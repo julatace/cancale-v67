@@ -11,16 +11,23 @@
   const T = (k, v) => (U ? U.T(k, v) : k);
   try { document.documentElement.lang = U ? U.langue() : 'fr'; } catch (_) {}
   const LBC = 'https://*.leboncoin.fr/*', VC = 'https://*.vestiairecollective.com/*';
+  // (29 déc.) Les bordereaux PDF de Vestiaire sont sur un stockage S3 : cet accès n'est plus obligatoire, il part AVEC Vestiaire
+  //  (background.js `SITES_FACULTATIFS.vestiaire`, mêmes origines : la demande et la vérification disent la même chose).
+  const S3 = 'https://*.amazonaws.com/*';
   // (24 déc.) eBay.de, eBay.it, eBay.es demandés avec eBay.fr et eBay.com, dans le même toucher : l'étiquette déjà payée
   // d'une vente sur ces sites (background.js `ORIGINES_EBAY_PAYS`).
   const CARTES = {
     ebay: { origines: ['https://*.ebay.fr/*', 'https://*.ebay.com/*', 'https://i.ebayimg.com/*', 'https://*.ebay.de/*', 'https://*.ebay.it/*', 'https://*.ebay.es/*'], lettre: 'e', titre: 'ae_titre', texte: 'ae_texte', lignes: ['ae_preparer', 'ae_etiquette', 'ae_photos'], bouton: 'ae_autoriser', ok: 'ae_ok', refus: 'ae_refus' },
-    sites: { origines: [LBC, VC], lettre: 'L·V', titre: 'as_titre', texte: 'as_texte', lignes: ['as_lire', 'as_gestes', 'as_rien'], bouton: 'as_autoriser', ok: 'as_ok', refus: 'as_refus' },
+    sites: { origines: [LBC, VC, S3], lettre: 'L·V', titre: 'as_titre', texte: 'as_texte', lignes: ['as_lire', 'as_gestes', 'as_rien'], bouton: 'as_autoriser', ok: 'as_ok', refus: 'as_refus' },
     leboncoin: { origines: [LBC], lettre: 'L', titre: 'as_titre_lbc', texte: 'as_texte', lignes: ['as_lire', 'as_gestes', 'as_rien'], bouton: 'as_autoriser_lbc', ok: 'as_ok', refus: 'as_refus' },
-    vestiaire: { origines: [VC], lettre: 'V', titre: 'as_titre_vc', texte: 'as_texte', lignes: ['as_lire', 'as_gestes', 'as_rien'], bouton: 'as_autoriser_vc', ok: 'as_ok', refus: 'as_refus' },
+    vestiaire: { origines: [VC, S3], lettre: 'V', titre: 'as_titre_vc', texte: 'as_texte', lignes: ['as_lire', 'as_gestes', 'as_rien'], bouton: 'as_autoriser_vc', ok: 'as_ok', refus: 'as_refus' },
   };
+  // (1er janv. 2027) Une carte n'est proposée que si CE paquet déclare ses accès (le paquet de la boutique n'a ni Leboncoin ni Vestiaire :
+  // Chrome refuserait la demande). Manifeste illisible ⇒ comme avant.
+  const declares = (() => { try { const m = chrome.runtime.getManifest(); return [].concat(m.optional_host_permissions || [], m.host_permissions || [], m.optional_permissions || [], m.permissions || []); } catch (_) { return null; } })();
+  const offerte = (s) => !declares || CARTES[s].origines.every((o) => declares.includes(o));
   let site = 'ebay';
-  try { const s = new URLSearchParams(location.search).get('site'); if (s && CARTES[s]) site = s; } catch (_) {}
+  try { const s = new URLSearchParams(location.search).get('site'); if (s && CARTES[s] && offerte(s)) site = s; } catch (_) {}
   const C = CARTES[site];
   const $ = (id) => document.getElementById(id);
   try { document.body.setAttribute('data-autoriser-carte', site); } catch (_) {}

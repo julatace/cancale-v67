@@ -46,7 +46,7 @@
     font: var(--n-t-controle); letter-spacing: normal; text-align: center; text-decoration: none;
     cursor: pointer; touch-action: manipulation; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none;
     -webkit-tap-highlight-color: transparent;
-    transition: filter var(--n-duree-appui) ease-out, background-color var(--n-duree-appui) ease-out, color var(--n-duree-appui) ease-out;
+    transition: background-color var(--n-duree-appui) ease-out, color var(--n-duree-appui) ease-out;
   }
   .n-bouton[data-n-variante="plein"] {
     padding-inline: 14px; background-color: var(--n-plein); color: var(--n-sur-plein); box-shadow: none; font: var(--n-t-controle);
@@ -164,6 +164,9 @@
   .n-vide-phrase { margin: 0; font: var(--n-t-corps); color: var(--n-encre-2); max-width: 32ch; }
   .n-vide-detail { margin: 0; font: var(--n-t-second); color: var(--n-encre-2); max-width: 36ch; }
   .n-vide-action { margin-top: 8px; }
+  /* (1er janv.) L'écran vide qui propose un GESTE se lit de loin : le titre en blanc, l'explication lisible. */
+  .n-vide[data-vrm-d145] > .n-vide-phrase { font: 650 20px/26px var(--n-police); color: var(--n-encre); }
+  .n-vide[data-vrm-d145] > .n-vide-detail { font: 400 15px/22px var(--n-police); }
 
   /* ── Attente (squelette) ────────────────────────────────────────────────── */
   .n-attente { position: relative; }
@@ -231,6 +234,10 @@
   .n-segmente-choix[aria-checked="true"] { font: var(--n-t-second-fort); }
   .n-segmente-choix:active .n-segmente-libelle { opacity: .6; }
   .n-segmente-libelle { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .n-segmente-n[data-n-seg-cale] { display: inline-grid !important; font-variant-numeric: tabular-nums !important; }
+  .n-segmente-n[data-n-seg-cale]::before { content: attr(data-n-seg-cale); visibility: hidden; grid-area: 1 / 1; }
+  .n-segmente-n[data-n-seg-cale] > span { grid-area: 1 / 1; }
+  .n-segmente-n[data-n-seg-place]::before { content: attr(data-n-seg-place); visibility: hidden; }
   .n-segmente-n { flex: 0 0 auto; font: var(--n-t-second); font-variant-numeric: tabular-nums; color: var(--n-encre); }
   .n-segmente[data-n-seg-attente] .n-segmente-choix > * { visibility: hidden; }   /* (8 déc.) les comptes pas encore sus : le rail tient la place */
   /* (22 nov., bugs-totale) Quatre choix ou plus au téléphone : des colonnes de 84–88 px. « En ligne 264 » y était coupé en
@@ -258,6 +265,9 @@
     font: inherit; color: inherit; text-transform: inherit; letter-spacing: inherit; cursor: pointer;
     touch-action: manipulation; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent;
   }
+  .n-groupe-titre:has(> .n-groupe-repli) { overflow: visible; }   /* (1er janv.) le titre rognait son bouton à 18 px de haut */
+  .n-groupe-repli { position: relative; }
+  .n-groupe-repli::after { content: ""; position: absolute; inset-inline: 0; inset-block: min(0px, calc((100% - 44px) / 2)); }   /* (1er janv.) 44 px au doigt, même quand un écran le veut plus bas */
   /* (19 nov., intégration) Un repli d'en-tête n'a pas de fond : un ancien fond de bouton (#E3E3E8) y tombait sous l'encre seconde (4,09:1). */
   .n-groupe-repli, .n-groupe-repli:hover { background: transparent !important; }
   .n-groupe-fleche { color: var(--n-encre-3); transition: transform var(--n-duree) var(--n-courbe); }
@@ -373,7 +383,7 @@
     background: var(--n-appui); color: var(--n-encre); box-shadow: inset 0 0 0 1px var(--n-bord);
     font: var(--n-t-legende-fort); letter-spacing: normal; white-space: nowrap; cursor: pointer;
     touch-action: manipulation; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent;
-    transition: filter var(--n-duree-appui) ease-out;
+    transition: none;
   }
   .n-rangee-action[data-n-ton="ambre"] { font-weight: 700; }
   .n-rangee-action-libelle { display: block; line-height: 16px; }

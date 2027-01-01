@@ -27,6 +27,7 @@ import './guichet.css';
 import { chargerCssArgentV4 } from './cssArgentV4.js';   // (9 déc., maquette v4 11) le comptoir au téléphone : sa feuille de styles à la demande (budget d'Achats)
 import { IconeV3 } from './v3.jsx';
 import { copierCode } from '../copier.js';
+import { useFaitsAgir } from '../agir/porte.js';
 import { verrouillerDefilement } from '../verrouDefilement.js';
 
 // « 978216 » ⇒ ['978', '216'] (la même découpe que la rangée : src/natif/RetraitsPoints.jsx `grouperCode`).
@@ -176,7 +177,9 @@ function Diapo({ x, aides, Photo, Icon = null, apres = null, etat, onRetire, onA
           {apres ? <span className="n-gc-apres">
             {apres.lien ? <a className="n-gc-b" href={apres.lien} target="_blank" rel="noopener noreferrer" data-gc-bon="">{tr('gt.bon')}</a> : null}
             {apres.lien ? <a className="n-gc-b" href={apres.lien} target="_blank" rel="noopener noreferrer" data-gc-probleme="">{tr('gt.probleme')}</a> : null}
-            {apres.vendre ? <button type="button" className="n-gc-b" data-gc-vendre="" onClick={apres.vendre}>{tr('gt.vendre')}</button> : null}</span> : null}
+            {apres.vendre ? <button type="button" className="n-gc-b" data-gc-vendre="" onClick={apres.vendre}>{tr('gt.vendre')}</button> : null}
+            {/* (31 déc.) pourquoi « Tout est bon » n'est pas là : dit, jamais un vide muet (décision du 27 déc. : seulement si l'extension est sur CE compte) */}
+            {!apres.lien && apres.attend ? <span className="n-gc-pas-la" data-gc-pas-la="">{tr('gt.bon') + ' · ' + tr('agir.court.connexion')}</span> : null}</span> : null}
           {etat.id != null && onAnnuler ? <button type="button" className="n-gc-b" data-gc-annuler="" onClick={onAnnuler}>{tr('retraits.g.annuler')}</button> : null}
         </> : onRetire ? <button type="button" className="n-gc-b is-plein" data-gc-retirer={x.cle || x.id} onClick={onRetire}><span className="n-gc-v4-coche" aria-hidden="true"><IconeV3 nom="coche" taille={18}/></span>{tr('retraits.g.retire')}</button> : null}
         {aides.details && aides.details(x) ? <button type="button" className="n-gc-b is-lien" data-gc-details="" onClick={aides.details(x)}>{tr('retraits.g.details')}</button> : null}
@@ -200,6 +203,7 @@ function GuichetCorps({ point, colis = [], depart = '', aides, Photo, Icon, Logo
   const [idx, setIdx] = React.useState(i0);
   const rail = React.useRef(null);
   const veille = useEcranAllume();
+  useFaitsAgir();   // (31 déc.) l'extension arrive sur ce compte pendant que le comptoir est ouvert : « Tout est bon » et « Un problème » apparaissent sans rien toucher
   const enLigne = useEnLigne();
   const loc = localeCourante();
   const n = liste.length;
@@ -226,7 +230,7 @@ function GuichetCorps({ point, colis = [], depart = '', aides, Photo, Icon, Logo
   const boite = React.useRef(null);
   React.useLayoutEffect(() => { grandir(boite.current && boite.current.querySelector('[data-gc-diapo][aria-hidden]:not([aria-hidden="true"]), [data-gc-diapo]:not([aria-hidden])')); }, []);
   // Pendant le comptoir, l'atelier d'arrivée attend (Comptabilite.jsx `retraitsANumeroter`) ; il passe à la fermeture.
-  React.useEffect(() => { window.__vrmComptoir = true; return () => { window.__vrmComptoir = false; try { window.dispatchEvent(new Event('vrm:comptoir-ferme')); } catch (_) {} }; }, []);
+  React.useEffect(() => { window.__vrmComptoir = true; try { window.dispatchEvent(new Event('vrm:comptoir-ouvert')); } catch (_) {} return () => { window.__vrmComptoir = false; try { window.dispatchEvent(new Event('vrm:comptoir-ferme')); } catch (_) {} }; }, []);
   const suite = React.useRef(null); React.useEffect(() => () => clearTimeout(suite.current), []);
   const transp = ((point && point.transporteurs) || [])[0] || '';
   const nRetires = Object.values(etats).filter((e) => e && e.fait).length;

@@ -13,13 +13,13 @@
 //      le viseur montré (capture de l'écran comparée à la photo : écart moyen ≤ 12/255), au rapport 3:4, à la pleine
 //      définition du flux ; une prise revue puis supprimée sort de la bande ; les pistes sont ARRÊTÉES quand l'app passe
 //      derrière (puis la caméra revient) et à la fermeture ;
-//   N  (390 tactile) caméra REFUSÉE : le déclencheur ouvre l'appareil photo du téléphone (`<input capture="environment">`),
-//      la photo rendue = le fichier de l'appareil, octet pour octet ;
+//   N  (390 tactile) caméra REFUSÉE : dit, et la photothèque (plusieurs d'un coup) — jamais l'appareil du téléphone (31 déc.) ;
+//      la photo rendue = le fichier choisi, octet pour octet ;
 //   C  couleurs : la mire (24 couleurs connues) relue dans la photo — ΔE76 moyen entre l'aperçu et la photo (ce que VRM
 //      fait) et entre la mire et la photo ; puis la chaîne entière jusqu'à la photo FILIGRANÉE du dossier ;
-//   I  (12 déc. soir) iPhone et iPad (agent Safari, tactile, caméra AUTORISÉE) : getUserMedia JAMAIS appelé ; le déclencheur =
-//      `<input accept="image/*" capture="environment">`, « Importer » = plusieurs ; « 3 photos », on reste ; clair et sombre.
-//      (D à 390 se joue donc à la souris : le direct ne reste qu'à l'ordinateur.)
+//   I  (31 déc., écran blanc — remplace le 12 déc.) iPhone et iPad (agent Safari, tactile, caméra AUTORISÉE) : la caméra est DANS la
+//      page (« Utiliser la photo » jamais) ; aucun champ `capture`, aucun sélecteur ouvert ; micro jamais demandé ; une prise + deux
+//      importées ⇒ « 3 photos », on reste ; la prise fait au moins les 1200 px de la copie envoyée ; caméra rendue en quittant.
 //   S  aucun mot de chaussure ni guide de vue dans le studio (texte visible, aria-label, alt, title, data-*) ;
 //   P  « Pas encore en ligne » : les N° des articles en attente dont aucune annonce ne porte le N° (228, 231), jamais 232
 //      (en ligne), 233 (retiré), 240 (pas du studio) ; chacun sa couverture ; toucher ⇒ ses 3 photos lues ;
@@ -52,8 +52,9 @@ const MUTATIONS = {
   'guide-remis': ['src/atelier/Studio.jsx', 'data-stu-fente-vide=""', 'data-stu-fente-vide="" data-stu-vue="semelle"'],
   'enregistreur': ['src/atelier/Studio.jsx', '      refFlux.current = flux;\n', '      refFlux.current = flux; try { new MediaRecorder(flux); } catch (_) {}\n'],
   'deux-entrees': ['src/atelier/Atelier.jsx', "{enregistrer}</> : ordinateur ? appareilBouton(true)", "{enregistrer}</> : ordinateur ? appareilBouton(true) : !ordinateur ? <>{appareilBouton(true)}<BoutonFichier onFichiers={ajouter} attrs={{ 'data-atv-galerie-bouton': '' }}>G</BoutonFichier></>"],
-  // (12 déc. soir) l'iPhone reprend la caméra EN DIRECT (la pastille rouge de Julien) ⇒ I DOIT rougir.
-  'iphone-flux': ['src/atelier/camera.js', 'export const cameraNative = () => {\n  try {', 'export const cameraNative = () => { return false;\n  try {'],
+  // (31 déc.) le téléphone privé de la caméra de la page, ou l'appareil du téléphone remis ⇒ I et N DOIVENT rougir.
+  'iphone-sans-camera': ['src/atelier/camera.js', 'export const cameraDirectPossible = () => { try', 'export const cameraDirectPossible = () => { if (cameraNative()) return false; try'],
+  'appareil-du-telephone': ['src/atelier/Studio.jsx', 'multiple={reste > 1} className="atv-fichier" onChange={galerie} data-stu-choisir-input=""', 'capture="environment" className="atv-fichier" onChange={galerie} data-stu-choisir-input=""'],
   // (20 déc.) les couleurs de la PHOTO décalées, pendant que l'aperçu dérive comme sur le runner sans GPU (APERCU_DERIVE) :
   // la référence passe à la mire et la photo décalée DOIT rougir quand même.
   'photo-decalee': ['src/atelier/camera.js', 'try { g.drawImage(src, z.x, z.y, z.w, z.h, 0, 0, W, H); }', "try { g.filter = 'brightness(1.12) saturate(1.25)'; g.drawImage(src, z.x, z.y, z.w, z.h, 0, 0, W, H); }"],
@@ -171,8 +172,10 @@ const ECART = async ([a, b]) => {
 };
 const LIRE_REPRISE = () => new Promise((ok) => { const r = indexedDB.open('vrm-studio', 1);
   r.onupgradeneeded = () => { try { r.result.createObjectStore('prises'); } catch (_) {} };
-  r.onsuccess = () => { try { const t = r.result.transaction('prises', 'readonly').objectStore('prises').get('courante'); t.onsuccess = async () => { const x = t.result; if (!x || !x.photos) { ok([]); return; }
-    const out = []; for (const p of x.photos) { const b = p.blob; let w = 0, h = 0; try { const bm = await createImageBitmap(b); w = bm.width; h = bm.height; bm.close(); } catch (_) {}
+  // (31 déc.) l'index (`courante`) dit l'ordre, chaque photo a SA ligne (`courante/<clé>`).
+  r.onsuccess = () => { try { const st = r.result.transaction('prises', 'readonly').objectStore('prises'); const t = st.get('courante'); t.onsuccess = async () => { const x = t.result; if (!x || !x.ordre) { ok([]); return; }
+    const photos = (await Promise.all(x.ordre.map((p) => new Promise((k) => { const q = st.get('courante/' + p.cle); q.onsuccess = () => k({ blob: q.result && q.result.octets ? new Blob([q.result.octets], { type: q.result.type }) : q.result }); q.onerror = () => k({}); })))).filter((p) => p.blob instanceof Blob);
+    const out = []; for (const p of photos) { const b = p.blob; let w = 0, h = 0; try { const bm = await createImageBitmap(b); w = bm.width; h = bm.height; bm.close(); } catch (_) {}
       const url = await new Promise((k) => { const f = new FileReader(); f.onload = () => k(f.result); f.readAsDataURL(b); }); out.push({ taille: b.size, type: b.type, w, h, url }); } ok(out); }; t.onerror = () => ok(null); } catch (_) { ok(null); } };
   r.onerror = () => ok(null); });
 
@@ -197,17 +200,17 @@ const toucher = (page, tactile, sel) => (tactile ? page.tap(sel, { force: true }
 
 async function passeNatif(nav, jpegMire) {
   const nom = 'N390';
-  console.log('— 390 tactile, sombre : caméra refusée ⇒ l’appareil photo du téléphone');
+  console.log('— 390 tactile, sombre : caméra refusée ⇒ la photothèque');
   const { ctx, page, erreurs } = await ouvrirPage(nav, { largeur: 390, hauteur: 844, tactile: true, camera: false });
   const shot = async (n) => { if (!PROUVE) await page.screenshot({ path: path.join(SHOTS, `390-${n}.png`) }); };
   await page.evaluate(() => window.__ouvrir({ appareil: true }));
   await page.waitForSelector('[data-stu-viseur]', { timeout: 15000 });
   await page.waitForTimeout(700);
-  const e0 = await page.evaluate(() => { const v = document.querySelector('[data-stu-viseur]'); const inp = v.querySelector('[data-stu-declencheur] input[type="file"]');
+  const e0 = await page.evaluate(() => { const v = document.querySelector('[data-stu-viseur]'); const inp = v.querySelector('[data-stu-choisir-input]');
     const t = v.querySelector('[data-stu-terminer]');
-    return { mode: v.getAttribute('data-stu-mode'), repli: !!v.querySelector('[data-stu-repli]'), vivantes: window.__flux.reduce((n, f) => n + f.getTracks().filter((t) => t.readyState === 'live').length, 0), capture: inp ? inp.getAttribute('capture') : null, accept: inp ? inp.getAttribute('accept') : null, terminerEteint: !!(t && t.disabled) }; });
-  dit(e0.mode === 'natif' && e0.repli && e0.vivantes === 0, `${nom} N caméra refusée : la raison est dite, aucun flux vivant`, e0);
-  dit(e0.capture === 'environment' && /^image\//.test(e0.accept || ''), `${nom} N le déclencheur ouvre l’appareil du téléphone (input capture="environment")`, e0);
+    return { mode: v.getAttribute('data-stu-mode'), repli: !!v.querySelector('[data-stu-repli]'), vivantes: window.__flux.reduce((n, f) => n + f.getTracks().filter((t) => t.readyState === 'live').length, 0), capture: !!document.querySelector('input[capture]'), multiple: !!(inp && inp.multiple), accept: inp ? inp.getAttribute('accept') : null, etat: v.getAttribute('data-etat'), declencheurEteint: !!v.querySelector('button[data-stu-declencheur]:disabled'), terminerEteint: !!(t && t.disabled) }; });
+  dit(e0.mode === 'galerie' && e0.etat === 'refus' && e0.repli && e0.vivantes === 0 && e0.declencheurEteint, `${nom} N caméra refusée : la raison est dite, aucun flux vivant`, e0);
+  dit(!e0.capture && e0.multiple && /^image\//.test(e0.accept || ''), `${nom} N « Choisir dans mes photos » : plusieurs d’un coup, jamais l’appareil du téléphone`, e0);
   dit(e0.terminerEteint, `${nom} N « Terminé » éteint tant qu’aucune photo n’est prise`, e0);
   await shot('07-camera-refusee');
   const geo = await page.evaluate(() => { const r = (q) => { const e = document.querySelector(q); if (!e) return null; const b = e.getBoundingClientRect(); return { l: b.left, t: b.top, r: b.right, b: b.bottom, cx: (b.left + b.right) / 2 }; };
@@ -215,11 +218,11 @@ async function passeNatif(nav, jpegMire) {
   dit(geo.cadre && geo.decl && Math.abs(geo.decl.cx - geo.w / 2) <= 2 && geo.decl.t >= geo.cadre.b - 0.5, `${nom} + déclencheur au centre, SOUS le cadre (rien sur l’image)`, geo);
   const s0 = await page.evaluate(CHAUSSURES, '[data-stu-viseur]');
   dit(!s0.length, `${nom} S le viseur : aucun mot de chaussure, aucune vue imposée`, s0);
-  await page.setInputFiles('[data-stu-declencheur] input[type="file"]', { name: 'IMG_0001.jpg', mimeType: 'image/jpeg', buffer: jpegMire.buffer });
+  await page.setInputFiles('[data-stu-choisir-input]', { name: 'IMG_0001.jpg', mimeType: 'image/jpeg', buffer: jpegMire.buffer });
   await page.waitForFunction(() => document.querySelector('[data-stu-viseur]').getAttribute('data-stu-prises') === '1', null, { timeout: 8000 }).catch(() => {});
   await page.waitForTimeout(500);
   const e1 = await page.evaluate(() => ({ n: document.querySelector('[data-stu-viseur]').getAttribute('data-stu-prises'), terminer: !document.querySelector('[data-stu-terminer]').disabled, bande: !!document.querySelector('[data-stu-photo-bande="1"] img') }));
-  dit(e1.n === '1' && e1.terminer && e1.bande, `${nom} N une photo de l’appareil ⇒ dans la bande, « Terminé » allumé`, e1);
+  dit(e1.n === '1' && e1.terminer && e1.bande, `${nom} N une photo choisie ⇒ dans la bande, « Terminé » allumé`, e1);
   await shot('08-camera-refusee-photo');
   const c1 = await page.evaluate(CIBLES, '[data-stu-viseur]'); dit(!c1.length, `${nom} + viseur : cibles ≥ 44`, c1);
   await toucher(page, true, '[data-stu-terminer]');
@@ -227,7 +230,7 @@ async function passeNatif(nav, jpegMire) {
   await page.waitForTimeout(800);
   const rep = await page.evaluate(LIRE_REPRISE);
   const p0 = rep && rep[0];
-  dit(!!p0 && p0.taille === jpegMire.buffer.length && p0.w === jpegMire.w && p0.h === jpegMire.h, `${nom} N la photo gardée = le fichier de l’appareil, octet pour octet (${jpegMire.w} × ${jpegMire.h})`, p0 ? { taille: p0.taille, attendu: jpegMire.buffer.length, w: p0.w, h: p0.h } : rep);
+  dit(!!p0 && p0.taille === jpegMire.buffer.length && p0.w === jpegMire.w && p0.h === jpegMire.h, `${nom} N la photo gardée = le fichier choisi, octet pour octet (${jpegMire.w} × ${jpegMire.h})`, p0 ? { taille: p0.taille, attendu: jpegMire.buffer.length, w: p0.w, h: p0.h } : rep);
   // C — la chaîne entière : la photo de l'appareil → la mise au format → la marque → la photo du DOSSIER.
   await page.waitForFunction(() => { const b = document.querySelector('[data-stu-enregistrer-bouton]'); return b && !b.disabled; }, null, { timeout: 15000 }).catch(() => {});
   await toucher(page, true, '[data-stu-enregistrer-bouton]');
@@ -246,46 +249,47 @@ async function passeNatif(nav, jpegMire) {
   await ctx.close();
 }
 
-// ── I : l'iPhone et l'iPad (12 déc. soir — Julien, capture de son iPhone : la pastille ROUGE de la caméra en direct, « Toujours
-// le même pb de merde »). Un vrai agent Safari d'iPhone (ou d'iPad, qui se dit « Macintosh » avec des points de toucher), écran
-// tactile, la fausse caméra AUTORISÉE (si VRM la demandait, elle répondrait) : getUserMedia n'est JAMAIS appelé ; le déclencheur
-// est l'appareil photo du téléphone (`<input type="file" accept="image/*" capture="environment">`), « Importer » en prend
-// plusieurs ; aucun mot de chaussure ; une photo de l'appareil ⇒ « 1 photo », on reste dans le studio.
+// ── I : l'iPhone et l'iPad (31 déc., écran blanc de Julien — remplace la règle du 12 déc. « jamais de flux au téléphone »). Un vrai
+// agent Safari (l'iPad se dit « Macintosh » avec des points de toucher), écran tactile, la fausse caméra AUTORISÉE : elle est dans la
+// page ; aucun champ `capture`, aucun sélecteur ouvert par le déclencheur.
 const UA_IPHONE = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.1 Mobile/15E148 Safari/604.1';
 const UA_IPAD = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.1 Safari/605.1.15';
 async function passeIphone(nav, jpegMire, theme, appareil = 'iphone') {
   const ipad = appareil === 'ipad';
   const largeur = ipad ? 820 : 390, hauteur = ipad ? 1180 : 844;
   const nom = `I${largeur}${theme === 'dark' ? 's' : 'c'}`;
-  console.log(`— ${ipad ? 'iPad' : 'iPhone'} ${largeur} tactile, ${theme === 'dark' ? 'sombre' : 'clair'} : l’appareil photo du téléphone, jamais de flux`);
+  console.log(`— ${ipad ? 'iPad' : 'iPhone'} ${largeur} tactile, ${theme === 'dark' ? 'sombre' : 'clair'} : la caméra dans VRM`);
   const { ctx, page, erreurs } = await ouvrirPage(nav, { largeur, hauteur, tactile: true, camera: true, theme, userAgent: ipad ? UA_IPAD : UA_IPHONE });
   const shot = async (n) => { if (!PROUVE) await page.screenshot({ path: path.join(SHOTS, `${ipad ? 'ipad' : 'iphone'}-${largeur}-${theme}-${n}.png`) }); };
   await page.evaluate(() => window.__ouvrir({ appareil: true }));
   await page.waitForSelector('[data-stu-viseur]', { timeout: 15000 });
-  await page.waitForTimeout(1500);
-  const e0 = await page.evaluate(() => { const v = document.querySelector('[data-stu-viseur]');
-    const inp = v.querySelector('[data-stu-declencheur] input[type="file"]'), gal = v.querySelector('[data-stu-galerie] input[type="file"]');
-    return { gum: window.__getUserMedia, flux: window.__flux.length, video: !!v.querySelector('video'), mode: v.getAttribute('data-stu-mode'), etat: v.getAttribute('data-etat'),
-      capture: inp ? inp.getAttribute('capture') : null, accept: inp ? inp.getAttribute('accept') : null, multiple: !!(inp && inp.multiple),
-      galerie: gal ? { multiple: gal.multiple, accept: gal.getAttribute('accept'), capture: gal.getAttribute('capture') } : null,
-      reessayer: !!v.querySelector('[data-stu-reessayer]') }; });
-  dit(e0.gum === 0 && e0.flux === 0 && !e0.video, `${nom} I getUserMedia n’est JAMAIS appelé (aucun flux, aucune vidéo : aucun voyant)`, e0);
-  dit(e0.mode === 'natif' && e0.etat === 'natif' && !e0.reessayer, `${nom} I l’appareil photo du téléphone d’emblée (ni « refusée » ni « Réessayer »)`, e0);
-  dit(e0.capture === 'environment' && /^image\//.test(e0.accept || '') && !e0.multiple, `${nom} I le déclencheur = input accept="image/*" capture="environment" (une photo par ouverture)`, e0);
-  dit(!!e0.galerie && e0.galerie.multiple && !e0.galerie.capture && /^image\//.test(e0.galerie.accept || ''), `${nom} I « Importer » : plusieurs photos de la galerie`, e0.galerie);
+  let selecteurs = 0; page.on('filechooser', () => { selecteurs++; });
+  await page.waitForFunction(() => document.querySelector('[data-stu-viseur]').getAttribute('data-etat') === 'pret', null, { timeout: 15000 }).catch(() => {});
+  const e0 = await page.evaluate(() => { const v = document.querySelector('[data-stu-viseur]'); const gal = v.querySelector('[data-stu-galerie] input[type="file"]'), vi = v.querySelector('video');
+    return { gum: window.__getUserMedia, c: window.__contraintes, video: vi ? vi.videoWidth : 0, vue: vi ? getComputedStyle(vi).opacity : '0', mode: v.getAttribute('data-stu-mode'), etat: v.getAttribute('data-etat'),
+      capture: !!document.querySelector('input[capture]'), galerie: gal ? { multiple: gal.multiple, accept: gal.getAttribute('accept') } : null }; });
+  dit(e0.gum === 1 && e0.video > 0 && e0.mode === 'direct' && e0.etat === 'pret', `${nom} I la caméra est DANS la page, demandée une fois`, e0);
+  dit(e0.c.every((x) => x && x.audio === false && Math.max(x.video.width.ideal, x.video.height.ideal) >= 1920 && Math.min(x.video.width.ideal, x.video.height.ideal) >= 1440), `${nom} I sans micro, au moins 1920 × 1440 demandés (plus que les 1200 px envoyés)`, e0.c);
+  dit(!e0.capture, `${nom} I aucun champ capture : jamais « Utiliser la photo »`, e0);
+  dit(!!e0.galerie && e0.galerie.multiple && /^image\//.test(e0.galerie.accept || ''), `${nom} I « Importer » : plusieurs photos de la galerie`, e0.galerie);
   const s0 = await page.evaluate(CHAUSSURES, '[data-stu-viseur]');
   dit(!s0.length, `${nom} S aucun mot de chaussure ni vue imposée sur l’écran de prise`, s0);
   const c0 = await page.evaluate(CIBLES, '[data-stu-viseur]'); dit(!c0.length, `${nom} + cibles ≥ 44`, c0);
   await shot('1-pret');
-  await page.setInputFiles('[data-stu-declencheur] input[type="file"]', { name: 'IMG_0001.jpg', mimeType: 'image/jpeg', buffer: jpegMire.buffer });
+  await toucher(page, true, '[data-stu-declencheur]');
   await page.waitForFunction(() => document.querySelector('[data-stu-viseur]').getAttribute('data-stu-prises') === '1', null, { timeout: 8000 }).catch(() => {});
   await page.setInputFiles('[data-stu-galerie] input[type="file"]', [1, 2].map((k) => ({ name: `IMG_000${k + 1}.jpg`, mimeType: 'image/jpeg', buffer: jpegMire.buffer })));
   await page.waitForFunction(() => document.querySelector('[data-stu-viseur]').getAttribute('data-stu-prises') === '3', null, { timeout: 8000 }).catch(() => {});
   await page.waitForTimeout(400);
   const e1 = await page.evaluate(() => { const v = document.querySelector('[data-stu-viseur]'); const c = v.querySelector('[data-stu-compte]');
     return { n: v.getAttribute('data-stu-prises'), compte: c ? c.getAttribute('data-stu-compte') : null, bande: v.querySelectorAll('[data-stu-photo-bande] img').length, gum: window.__getUserMedia, ouvert: !!v.isConnected }; });
-  dit(e1.n === '3' && e1.compte === '3' && e1.bande === 3 && e1.gum === 0, `${nom} I une photo de l’appareil + deux importées ⇒ « 3 photos », on reste dans le studio, toujours aucun flux`, e1);
+  dit(e1.n === '3' && e1.compte === '3' && e1.bande === 3 && selecteurs === 0, `${nom} I une prise + deux importées ⇒ « 3 photos », on reste dans le studio, aucun sélecteur ouvert`, { ...e1, selecteurs });
   await shot('2-trois-photos');
+  const prise = (await page.evaluate(LIRE_REPRISE) || [])[0];
+  dit(!!prise && Math.max(prise.w, prise.h) >= 1200 && Math.abs(prise.w / prise.h - 0.75) < 0.01, `${nom} I la prise (${prise ? prise.w + ' × ' + prise.h : '—'}) : 3:4, au moins les 1200 px de la copie envoyée`, prise && { w: prise.w, h: prise.h });
+  await toucher(page, true, '[data-stu-terminer]'); await page.waitForSelector('[data-stu-viseur]', { state: 'detached', timeout: 8000 }).catch(() => {});
+  const viv = await page.evaluate(() => window.__flux.reduce((n, f) => n + f.getTracks().filter((t) => t.readyState === 'live').length, 0));
+  dit(viv === 0, `${nom} I la caméra est rendue en quittant`, viv);
   dit(!erreurs.length, `${nom} aucune erreur de page`, erreurs);
   await ctx.close();
 }

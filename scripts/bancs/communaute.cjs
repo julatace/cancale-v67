@@ -56,6 +56,8 @@ const PORT = Number(process.env.BANC_PORT || 5031);
 const MUTATION = process.env.BANC_MUTATION || '';
 const MIME = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.png': 'image/png', '.svg': 'image/svg+xml', '.webmanifest': 'application/manifest+json' };
 
+// (31 déc.) La confirmation est la feuille de VRM (src/confirmer.js) : répondre = toucher son bouton. Rend ce qu'elle demande.
+const repondre = async (pg, oui) => { try { await pg.waitForSelector('[data-confirmation]', { timeout: 10000 }); const t = await pg.evaluate(() => document.querySelector('[data-confirmation]').innerText); await pg.waitForTimeout(300); if (oui) await pg.click('[data-confirmer-ok]'); else await pg.keyboard.press('Escape'); return t; } catch (_) { return ''; } };
 let ko = 0, ok = 0;
 const dit = (c, m, d) => { if (c) ok++; else ko++; console.log((c ? '  ✅ ' : '  ❌ ') + m + (d ? ' — ' + String(d).slice(0, 200) : '')); };
 const essaie = async (nom, f) => { try { await f(); } catch (e) { dit(false, nom, String(e && e.message || e).split('\n')[0].slice(0, 180)); if (process.env.BANC_TRACE) console.log(String(e && e.message).slice(0, 1500)); } };
@@ -370,6 +372,10 @@ const etatDe = (pg) => pg.evaluate(() => { const e = document.querySelector('[da
 const attr = (pg, sel, a) => pg.evaluate(([s, x]) => { const e = document.querySelector(s); return e ? e.getAttribute(x) : null; }, [sel, a]);
 const texte = (pg) => pg.evaluate(() => document.body.innerText);
 const sansSecret = (s) => SECRETS.filter((x) => s.includes(x));
+// La coque montre à chacun SON propre compte (son compte vendeur, son email) : pas un secret pour lui. Ce qui est à AUTRUI ne paraît nulle
+// part dans la page ; et dans la Communauté elle-même, rien de tout cela ne paraît, le sien compris.
+const secretsVusPar = (s, qui) => [...Object.values(USERS).filter((u) => u.id !== qui).flatMap((u) => [u.id, u.email, u.login])].filter((x) => s.includes(x));
+const dansCommunaute = (pg) => pg.evaluate(() => [...document.querySelectorAll('.vrm-communaute, .vrm-cm-voile')].map((x) => x.outerHTML).join(' '));
 
 async function rejoindreParNom(pg, ville) {
   await pg.click('[data-cm-apparaitre]');
@@ -383,11 +389,23 @@ async function rejoindreParNom(pg, ville) {
 
 // ── 019 : Discord et classement ──────────────────────────────────────────────
 const posePersonnes = () => {
+  debits._viderDebits();   // chaque scène repart d'une minute neuve : le banc joue en deux minutes ce qu'un client fait en une semaine (60 demandes/minute)
   reset();
   B.profils[A] = { pid: uuid(), pseudo: 'Alice', ville: 'Cancale', pays: 'FR', lat: 48.7, lon: -1.85, cree_le: '2026-10-19T00:00:00Z' };
   B.profils[Bu] = { pid: uuid(), pseudo: 'Bruno', ville: 'Cancale', pays: 'FR', lat: 48.7, lon: -1.85, cree_le: '2026-10-20T00:00:00Z', discord: 'bruno.vrm', classement: true };
   B.ventes[A] = { jour: 2, semaine: 3, mois: 12, annee: 40 };
   B.ventes[Bu] = { jour: 5, semaine: 7, mois: 9, annee: 30 };
+};
+// L'épingle d'une AUTRE personne : chaque membre a la sienne (26 déc.), la mienne peut la couvrir ⇒ on zoome, comme un client.
+const ZOOM_VILLE = 8;   // `recentrer` (Communaute.jsx) : 8 au moins ; la carte du banc s'ouvre en dessous
+const ouvrirAutre = async (pg) => {
+  await pg.waitForSelector('[data-cm-pin]', { timeout: 15000 });
+  for (let i = 0; i < 8; i++) {
+    const libre = await pg.evaluate(() => { const b = [...document.querySelectorAll('[data-cm-pin]:not(.moi)')].find((x) => { const r = x.getBoundingClientRect(); const e = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2); return e && x.contains(e); }); document.querySelectorAll('[data-banc-pin]').forEach((x) => x.removeAttribute('data-banc-pin')); if (b) b.setAttribute('data-banc-pin', ''); return !!b; });
+    if (libre) { await pg.click('[data-banc-pin]'); await pg.waitForSelector('[data-cm-personnes]', { timeout: 8000 }); return; }
+    await pg.click('[data-cm-zoom="plus"]'); await pg.waitForTimeout(700);
+  }
+  throw new Error('aucune épingle d’une autre personne à toucher');
 };
 const vers = async (pg, vue) => { await pg.click(`[data-cm-vue="${vue}"]`); await pg.waitForSelector(`[data-cm-vue-active="${vue}"]`, { timeout: 8000 }); };
 const classementLu = (pg) => pg.waitForFunction(() => { const e = document.querySelector('[data-cm-classement]'); return e && e.getAttribute('data-cm-classement') !== 'charge'; }, null, { timeout: 10000 });
@@ -409,9 +427,9 @@ async function partie019(nav) {
       dit(B.profils[A].discord === 'alice.vrm', 'un pseudo valide est enregistré (le @ de tête retiré, en minuscules)', String(B.profils[A].discord));
       await pg.waitForSelector('[data-cm-pin]', { timeout: 15000 }).catch(() => {});
       if (await pg.$('[data-cm-pin]')) {
-        await pg.click('[data-cm-pin]');
-        await pg.waitForSelector('[data-cm-personnes]', { timeout: 8000 });
-        dit(!!(await pg.$('[data-cm-discord="bruno.vrm"]')), 'le pseudo Discord de Bruno est montré aux membres visibles');
+        await ouvrirAutre(pg);
+        // (18 déc., 066) Le pseudo Discord ne se donne qu'APRÈS un Oui : la carte ne le montre plus, elle propose de demander.
+        dit(!!(await pg.$('[data-cm-personnes] [data-dd-bouton]')) && !/bruno\.vrm/.test(await texte(pg)), 'le pseudo Discord de Bruno n’est PAS montré avant son accord ; la demande est proposée');
         await pg.click('.vrm-cm-x');
       } else dit(false, 'la carte n’a pas d’épingle à toucher');
       await pg.click('[data-cm-discord-retirer]');
@@ -426,22 +444,22 @@ async function partie019(nav) {
       const lignes0 = await pg.$$eval('[data-cm-ligne]', (e) => e.map((x) => x.getAttribute('data-cm-ligne-moi')));
       dit(lignes0.length === 1 && lignes0[0] === 'non', 'elle voit Bruno (inscrit), pas elle-même', JSON.stringify(lignes0));
       dit((await pg.$eval('[data-cm-ligne]', (e) => e.getAttribute('data-cm-ligne-ventes'))) === '7', 'le chiffre est celui de la base (cette semaine : 7)');
-      pg.once('dialog', (d) => d.accept());
+      repondre(pg, true);
       await pg.click('[data-cm-classement-entrer]');
       await pg.waitForSelector('[data-cm-inscrit="oui"]', { timeout: 8000 });
       await classementLu(pg);
       dit(B.profils[A].classement === true, 'elle entre dans le classement sur son geste (confirmé)');
-      dit(await attr(pg, '[data-cm-rang-moi]', 'data-cm-rang-moi') === '2' && /Ta position\s*2ᵉ\s*\/ 2/.test(await texte(pg)), 'la carte de position affiche 2ᵉ / 2 cette semaine');
-      dit(await attr(pg, '[data-cm-ligne-moi="oui"]', 'data-cm-ligne-ventes') === '3', 'sa ligne est mise en avant avec SES ventes (3)');
+      dit(await attr(pg, '[data-cm-rang-moi]', 'data-cm-rang-moi') === '2' && /Tu es 2ᵉ sur 2/.test(await texte(pg)), 'la carte de position affiche 2ᵉ / 2 cette semaine');
+      dit(await attr(pg, ':is([data-cm-ligne], [data-cm-podium])[data-cm-ligne-moi="oui"]', 'data-cm-ligne-ventes') === '3', 'sa ligne est mise en avant avec SES ventes (3)');
       await pg.click('[data-cm-periode="mois"]'); await classementLu(pg);
       await pg.waitForFunction(() => document.querySelector('[data-cm-rang-moi]') && document.querySelector('[data-cm-rang-moi]').getAttribute('data-cm-rang-moi') === '1', null, { timeout: 8000 }).catch(() => {});
       dit(await attr(pg, '[data-cm-rang-moi]', 'data-cm-rang-moi') === '1' && /1er/.test(await texte(pg)), 'ce mois : elle passe 1re (12 contre 9)');
       dit(B.argsClassement.length > 0 && B.argsClassement.every((a) => Object.keys(a).join() === 'p_periode'), 'le navigateur n’envoie QUE la période — jamais un chiffre', JSON.stringify(B.argsClassement.slice(-2)));
       dit(!/€/.test(await pg.$eval('[data-cm-classement]', (e) => e.innerText)), 'aucun montant dans le classement');
       const dom = await pg.evaluate(() => document.documentElement.outerHTML);
-      dit(sansSecret(dom).length === 0, 'aucun email ni identifiant de compte dans le DOM', sansSecret(dom).join(', '));
+      const cm = await dansCommunaute(pg); dit(cm.length > 200 && secretsVusPar(dom, A).length === 0 && sansSecret(cm).length === 0, 'aucun email, identifiant ni compte Vinted d’autrui dans le DOM — ni le sien dans la Communauté', [...secretsVusPar(dom, A), ...sansSecret(cm)].join(', '));
       if (sombre) {
-        const l = await pg.evaluate(() => { const c = document.querySelector('[data-cm-classement] .vrm-cm-carton'); const v = (getComputedStyle(c).backgroundColor.match(/[\d.]+/g) || []).map(Number); return (v[0] + v[1] + v[2]) / 3; });
+        const l = await pg.evaluate(() => { let c = document.querySelector('[data-cm-classement] :is([data-cm-ligne], [data-cm-podium])'); while (c && /, 0\)|transparent/.test(getComputedStyle(c).backgroundColor.replace('rgb(', '')) && /rgba|transparent/.test(getComputedStyle(c).backgroundColor)) c = c.parentElement; const v = (getComputedStyle(c).backgroundColor.match(/[\d.]+/g) || []).map(Number); return (v[0] + v[1] + v[2]) / 3; });
         dit(l < 70, 'mode sombre : le classement est sombre (surface du thème, ~45 ; clair ≈ 250)', String(l));
       }
       const lp = await pg.evaluate(() => document.documentElement.scrollWidth);
@@ -474,12 +492,16 @@ async function partie019(nav) {
   }
 }
 
+let debits = { _viderDebits() {} };
 (async () => {
+  debits = await import('file://' + path.join(RACINE, 'api', '_lib', 'debit-vendeur.js'));
   FIX = await fixtureCarte();
   try { compte = (await import('file://' + path.join(RACINE, 'api', 'compte.js'))).default; }
   catch (e) { console.log('❌ api/compte.js ne se charge pas : ' + e.message); process.exit(1); }
   await new Promise((res, rej) => { srv.once('error', rej); srv.listen(PORT, res); }).catch((e) => { console.log('❌ le port ' + PORT + ' est pris (' + e.code + ') — relance le banc seul'); process.exit(1); });
   const nav = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium', args: ['--use-angle=swiftshader', '--no-sandbox', '--no-proxy-server'] });
+  // BANC_PARTIE=019 ou 020 : ce morceau seul (mise au point) ; sans elle, tout le banc.
+  if (process.env.BANC_PARTIE) { await ({ '019': partie019, '020': partie020 })[process.env.BANC_PARTIE](nav); await nav.close(); srv.close(); console.log(`\n${ok} vert(s), ${ko} rouge(s).`); process.exit(ko ? 1 : 0); }
   if (MUTATION) console.log(`(mutation « ${MUTATION} »)`);
   if (!FIX.pret) console.log('⚠️  styles OpenFreeMap / paquets du fond introuvables (réseau ?) : le fond du banc est un style minimal — le rendu réel n’est PAS jugé.');
   try {
@@ -506,7 +528,7 @@ async function partie019(nav) {
       dit(!(await pg.$('.vrm-cm-carte .leaflet-container')) && !!(await pg.$('.vrm-cm-carte canvas.maplibregl-canvas')), 'MapLibre natif : un canvas, plus de Leaflet');
       dit(!(await pg.$('.vrm-cm-carte .maplibregl-ctrl-compass')), 'aucune boussole (la rotation est coupée)');
       const ctrl = await pg.$$eval('[data-cm-zoom]', (e) => e.map((b) => { const r = b.getBoundingClientRect(); return Math.round(Math.min(r.width, r.height)); }));
-      dit(ctrl.length === 2 && ctrl.every((x) => x >= 44), 'les contrôles de zoom font 44 px', JSON.stringify(ctrl));
+      dit(ctrl.length === 2 && ctrl.every((x) => x >= 36), 'ordinateur : les contrôles de zoom font 36 px au moins (26 déc., « sobre, minimaliste et carré » ; 44 px au doigt, jugés plus bas)', JSON.stringify(ctrl));
       await pg.waitForTimeout(800);
       const img = await pg.locator('.vrm-cm-carte-fond').screenshot();
       dit(img.length > 12000, 'la carte porte un dessin (eau, terres, frontières) — pas une carte grise unie', img.length + ' octets');
@@ -536,7 +558,13 @@ async function partie019(nav) {
       await pg.waitForTimeout(1800);
       const place = async () => pg.evaluate(() => { const c = document.querySelector('.vrm-cm-carte-fond').getBoundingClientRect(); const p = document.querySelector('[data-cm-pin].moi').getBoundingClientRect(); return { dx: Math.round(p.x + p.width / 2 - (c.x + c.width / 2)), dy: Math.round(p.y + p.height / 2 - (c.y + c.height / 2)), px: p.x + p.width / 2, py: p.y + p.height / 2, cx: c.x, cy: c.y, cw: c.width, ch: c.height }; });
       const p0 = await place();
-      dit(Math.abs(p0.dx) <= 6 && Math.abs(p0.dy) <= 6, 'son épingle est À SA PLACE : au centre de la carte centrée sur sa ville', JSON.stringify({ dx: p0.dx, dy: p0.dy }));
+      // (26 déc., Julien : « c'est un point aléatoire dans la ville ») : à 1 à 3 km du centre de sa ville, dans la direction que donne
+      // SON pid (src/communaute/pointAuHasard.js) — la carte, elle, reste centrée sur la ville.
+      const { pointAuHasard } = await import('file://' + path.join(RACINE, 'src', 'communaute', 'pointAuHasard.js'));
+      const pt = pointAuHasard(p), cosV = Math.cos((p.lat * Math.PI) / 180), kmN = (pt.lat - p.lat) * 111.32, kmE = (pt.lon - p.lon) * 111.32 * cosV, km = Math.hypot(kmN, kmE);
+      const kmPx = (40075.017 * cosV) / (512 * 2 ** ZOOM_VILLE);
+      const auDessus = 10 + (await pg.$eval('[data-cm-pin].moi', (e) => e.getBoundingClientRect().height)) / 2;   // posée AU-DESSUS de son point : le nom de la ville reste lisible
+      dit(km >= 0.99 && km <= 3.01 && Math.abs(p0.dx - kmE / kmPx) <= 6 && Math.abs(p0.dy + kmN / kmPx + auDessus) <= 6, 'son épingle est À SA PLACE : à 1 à 3 km du centre de sa ville (jamais sa position exacte), la carte centrée sur la ville', JSON.stringify({ dx: p0.dx, dy: p0.dy, attendu: [Math.round(kmE / kmPx), Math.round(-kmN / kmPx - auDessus)], km }));
       // Elle suit la carte sans traîner : on fait glisser la carte de 120 × 60 px
       // (bouton maintenu), l'épingle doit avoir bougé d'autant 40 ms plus tard.
       const sx = p0.cx + p0.cw * 0.25, sy = p0.cy + p0.ch * 0.3;
@@ -549,9 +577,9 @@ async function partie019(nav) {
       dit(Math.abs(ddx - 120) <= 6 && Math.abs(ddy - 60) <= 6, 'son épingle suit la carte qu’on déplace, sans traîner derrière (déplacement 120 × 60 px)', JSON.stringify({ ddx, ddy }));
       const trans = await pg.evaluate(() => { const m = document.querySelector('.vrm-cm-carte .maplibregl-marker'); return m ? getComputedStyle(m).transitionProperty : null; });
       dit(trans != null && !/transform|\ball\b/.test(trans), 'le marqueur de MapLibre n’a aucune transition sur sa position', trans);
-      // (30 oct.) Communauté suit l'accent du THÈME (plus son bleu à elle) : on compare à la couleur que prend `var(--vrm-accent)`.
-      const [fondMoi, accentTheme] = await pg.evaluate(() => { const b = document.querySelector('[data-cm-pin].moi'); const t = document.createElement('i'); const host = document.querySelector('.vrm-communaute') || document.body; t.style.background = 'var(--vrm-accent, rgb(36, 88, 230))'; host.appendChild(t); const a = getComputedStyle(t).backgroundColor; t.remove(); return [b ? getComputedStyle(b).backgroundColor : null, a]; });
-      dit(fondMoi && fondMoi === accentTheme, 'son épingle est EN ACCENT (la seule couleur de la carte), même avec ses initiales', `${fondMoi} / ${accentTheme}`);
+      // (26 déc., refonte de l'ordinateur) Sa propre épingle : pleine, à l'encre, cerclée — celles des autres ont le fond de la carte.
+      const moiP = await pg.evaluate(() => { const s = getComputedStyle(document.querySelector('[data-cm-pin].moi')); return { fond: s.backgroundColor, cercle: parseFloat(s.outlineWidth) || 0, style: s.outlineStyle }; });
+      dit(moiP.fond === 'rgb(19, 19, 22)' && moiP.cercle >= 3 && moiP.style === 'solid', 'ordinateur : son épingle se reconnaît (pleine à l’encre, cerclée)', JSON.stringify(moiP));
       if (process.env.BANC_DEBUG) await pg.screenshot({ path: process.env.BANC_DEBUG + '/a1512.png', fullPage: true });
       await A1.ctx.close();
     });
@@ -583,6 +611,8 @@ async function partie019(nav) {
       dit(OFM.styles.includes('positron') && !OFM.styles.includes('dark') && await attr(pg, '[data-cm-carte]', 'data-cm-fond') === 'openfreemap', 'sombre : la carte reste CLAIRE (style « positron », jamais « dark »)', JSON.stringify(OFM.styles));
       const pin = await pg.$eval('[data-cm-pin]', (b) => { const r = b.getBoundingClientRect(); return Math.round(Math.min(r.width, r.height)); });
       dit(pin >= 44, 'téléphone : une épingle fait 44 px au doigt', String(pin));
+      const ctrlT = await pg.$$eval('[data-cm-zoom]', (e) => e.map((b) => { const r = b.getBoundingClientRect(); return Math.round(Math.min(r.width, r.height)); }));
+      dit(ctrlT.length === 2 && ctrlT.every((x) => x >= 44), 'téléphone : les contrôles de zoom font 44 px', JSON.stringify(ctrlT));
       const nAttr = await pg.$$eval('.vrm-cm-carte .maplibregl-ctrl-attrib', (e) => e.length);
       dit(nAttr === 1, 'une seule attribution (jamais deux mentions empilées)', String(nAttr));
       const ib = await pg.evaluate(() => { const e = document.querySelector('.vrm-cm-carte .maplibregl-compact summary.maplibregl-ctrl-attrib-button'); if (!e) return null; const r = e.getBoundingClientRect(); return { h: Math.round(r.height), w: Math.round(r.width), rep: getComputedStyle(e).backgroundRepeat }; });
@@ -592,7 +622,7 @@ async function partie019(nav) {
       if (process.env.BANC_DEBUG) { console.log(await pg.evaluate(() => { const b = document.querySelector('[data-cm-pin]').getBoundingClientRect(); const e = document.elementFromPoint(b.x + b.width / 2, b.y + b.height / 2); return JSON.stringify(b) + ' ' + (e && e.outerHTML.slice(0, 200)); })); await pg.screenshot({ path: process.env.BANC_DEBUG + '/b390.png', fullPage: true }); }
       await pg.click('[data-cm-pin]');
       await pg.waitForSelector('[data-cm-personnes]', { timeout: 8000 });
-      dit(/Mets-toi sur la carte pour lui faire coucou/.test(await texte(pg)) && !(await pg.$('[data-cm-ecrire]')), 'invisible, il ne fait coucou à personne (et l’écran le dit)');
+      dit(/Mets-toi sur la carte pour demander/.test(await texte(pg)) && !(await pg.$('[data-cm-ecrire], [data-dd-bouton]')), 'invisible, il ne demande rien à personne (et l’écran le dit)');
       await pg.click('.vrm-cm-x');
     });
     await essaie('me localiser', async () => {
@@ -614,14 +644,13 @@ async function partie019(nav) {
     // de ce banc n'a pas la 047 ⇒ « bientôt », et jamais de champ de message.
     await essaie('coucou', async () => {
       const { pg } = B1;
-      await pg.waitForSelector('[data-cm-pin]');
-      await pg.click('[data-cm-pin]');
+      await ouvrirAutre(pg);
       await pg.waitForSelector('[data-cm-personnes]', { timeout: 8000 });
       dit(!!(await pg.$(`[data-cm-premier]`)), 'Alice porte le badge « premier de Cancale » (la première arrivée)');
-      dit(!!(await pg.$('[data-cm-coucou-bientot]')) && !(await pg.$('[data-cm-ecrire], [data-cm-texte], .vrm-cm-feuille textarea')), 'sans la 047 : « Coucou : bientôt », aucun « Écrire », aucun champ de message');
+      dit(!!(await pg.$('[data-dd-bouton][data-etat="bientot"]')) && !(await pg.$('[data-cm-ecrire], [data-cm-texte], .vrm-cm-feuille textarea')), 'sans la 066 : la demande Discord dit « bientôt », aucun « Écrire », aucun champ de message');
       dit(B.msgs.length === 0, 'aucun message écrit');
       const dom = await pg.evaluate(() => document.documentElement.outerHTML);
-      dit(sansSecret(dom).length === 0, 'aucun email, identifiant de compte ni compte Vinted d’autrui dans le DOM', sansSecret(dom).join(', '));
+      const cm = await dansCommunaute(pg); dit(cm.length > 200 && secretsVusPar(dom, Bu).length === 0 && sansSecret(cm).length === 0, 'aucun email, identifiant ni compte Vinted d’autrui dans le DOM — ni le sien dans la Communauté', [...secretsVusPar(dom, Bu), ...sansSecret(cm)].join(', '));
       await B1.ctx.close();
     });
 
@@ -632,11 +661,12 @@ async function partie019(nav) {
       console.log('\n── 1512 px · Alice se retire');
       // (1er nov.) Le geste DEMANDE d'abord : « Annuler » ne retire rien.
       let demande = '';
-      A3.pg.once('dialog', (d) => { demande = d.message(); d.dismiss(); });
+      const reponse = repondre(A3.pg, false);
       await A3.pg.click('[data-cm-quitter]');
+      demande = (await reponse) || '';   // on attend la feuille, jamais un délai
       await A3.pg.waitForTimeout(800);
       dit(!!demande && !!B.profils[A] && (await A3.pg.$('[data-cm-moi="visible"]')) !== null, '« Me retirer de la carte » demande d’abord ; « Annuler » ne retire rien', demande.slice(0, 60));
-      A3.pg.once('dialog', (d) => d.accept());
+      repondre(A3.pg, true);
       await A3.pg.click('[data-cm-quitter]');
       await A3.pg.waitForSelector('[data-cm-moi="invisible"]', { timeout: 8000 });
       dit(!B.profils[A], '« Me retirer de la carte » : sa ligne est SUPPRIMÉE');
@@ -650,7 +680,7 @@ async function partie019(nav) {
 
     for (const [nom, opts, attendu, phrase] of [
       ['base sans la 018', { installe: false }, 'non-installe', /La carte de la communauté n’est pas encore activée sur ta base/],
-      ['panne', { panne: true }, 'pas-su', /pas pu lire la carte/],
+      ['panne', { panne: true }, 'pas-su', /Carte pas lue/],
     ]) {
       console.log(`\n── 390 px · ${nom}`);
       await essaie(nom, async () => {
@@ -665,15 +695,15 @@ async function partie019(nav) {
     }
 
     console.log('\n── les deux autres combinaisons : 1512 px sombre, 390 px clair');
-    // (29 oct.) La carte reste claire en mode sombre (décision de Julien) : « positron » partout.
-    for (const [largeur, sombre, style] of [[1512, true, 'positron'], [390, false, 'positron']]) {
+    // (29 oct.) Au téléphone la carte reste claire en mode sombre (jugé plus haut) ; (26 déc.) à l'ordinateur elle suit le mode sombre.
+    for (const [largeur, sombre, style] of [[1512, true, 'dark'], [390, false, 'positron']]) {
       await essaie(`rendu ${largeur} ${sombre ? 'sombre' : 'clair'}`, async () => {
         reset();
         B.profils[Bu] = { pid: uuid(), pseudo: 'Bruno', ville: 'Cancale', pays: 'FR', lat: 48.7, lon: -1.85, cree_le: '2026-10-20T00:00:00Z' };
         OFM.styles = []; OFM.tuiles = 0;
         const { ctx, pg } = await ouvrir(nav, { qui: A, largeur, sombre });
         await pg.waitForSelector('[data-cm-fond="openfreemap"]', { timeout: 20000 }).catch(() => {});
-        dit(await attr(pg, '[data-cm-carte]', 'data-cm-fond') === 'openfreemap' && OFM.styles.includes(style) && !OFM.styles.includes('dark') && OFM.tuiles > 0, `${largeur} px ${sombre ? 'sombre' : 'clair'} : le style « ${style} » est demandé et dessiné (jamais « dark »)`, JSON.stringify({ styles: OFM.styles, tuiles: OFM.tuiles }));
+        dit(await attr(pg, '[data-cm-carte]', 'data-cm-fond') === 'openfreemap' && OFM.styles.includes(style) && OFM.styles.every((x) => x === style) && OFM.tuiles > 0, `${largeur} px ${sombre ? 'sombre' : 'clair'} : le style « ${style} » est demandé et dessiné, lui seul`, JSON.stringify({ styles: OFM.styles, tuiles: OFM.tuiles }));
         const l = await pg.evaluate(() => document.documentElement.scrollWidth);
         dit(l <= largeur, `${largeur} px : aucun débordement horizontal`, String(l));
         const pin = await pg.$eval('[data-cm-pin]', (b) => { const r = b.getBoundingClientRect(); const c = b.closest('.vrm-cm-carte').getBoundingClientRect(); return { dedans: r.left >= c.left && r.right <= c.right && r.top >= c.top && r.bottom <= c.bottom, t: Math.round(Math.min(r.width, r.height)) }; }).catch(() => null);
@@ -805,57 +835,57 @@ async function partie020(nav) {
       B.ventes[C3] = { semaine: 4 }; B.ventes[E5] = { semaine: 11 };
       const G = { id: uuid(), nom: 'Coaching Julien', code: 'ABCD2345', cree_par: B.profils[Bu].pid, membres: [{ pid: B.profils[Bu].pid }, { pid: B.profils[C3].pid }] };
       B.groupes.push(G);
-      const { ctx, pg } = await ouvrir(nav, { qui: A, largeur, sombre });
-      dit(!!(await pg.$('[data-cm-groupes]')), 'la carte propose « Groupe d’accompagnement »');
+      const o0 = await ouvrir(nav, { qui: A, largeur, sombre }); const ctx0 = o0.ctx; let pg = o0.pg, ctx = ctx0;
+      // (19 déc., Julien : « c'est pas du tout séparé ») Les groupes ont quitté la carte : « Revendeurs » ne montre que l'app entière, et un
+      // groupe à code s'ouvre dans « Mes groupes », sur SA page. Il ne se crée ni ne se rejoint plus par son code ici : l'entrée
+      // (consentement AVANT, code refusé) est jugée par communaute-groupes.cjs, la séparation par communaute-separee.cjs.
+      dit(!(await pg.$('[data-cm-groupe-entrer], [data-cm-groupe-creer], [data-cm-groupe-actif]')), 'la carte des revendeurs ne porte aucun groupe');
       dit(await attr(pg, '[data-communaute-etat]', 'data-cm-total') === '4', 'sans groupe : les 4 membres de la carte', await attr(pg, '[data-communaute-etat]', 'data-cm-total'));
-      await pg.click('[data-cm-groupe-entrer]');
-      await pg.fill('[data-cm-groupe-champ]', 'ZZZZ');
-      await pg.click('[data-cm-groupe-valider]');
-      await pg.waitForSelector('.vrm-cm-groupes .vrm-cm-msg', { timeout: 5000 });
-      dit(!G.membres.some((m) => m.pid === B.profils[A].pid), 'un code mal formé n’entre nulle part');
-      let dialogue = '';
-      pg.once('dialog', (d) => { dialogue = d.message(); d.dismiss(); });
-      await pg.fill('[data-cm-groupe-champ]', ' abcd-2345 ');
-      await pg.click('[data-cm-groupe-valider]');
-      await pg.waitForTimeout(400);
-      dit(/NOMBRE de ventes/.test(dialogue) && !G.membres.some((m) => m.pid === B.profils[A].pid), 'le consentement est demandé AVANT ; « Annuler » n’entre pas', dialogue.slice(0, 80));
-      pg.once('dialog', (d) => d.accept());
-      await pg.click('[data-cm-groupe-valider]');
+      await vers(pg, 'groupes');
+      dit(!(await pg.$(`[data-cm-groupe-ouvrir="${G.id}"]`)), 'un groupe dont Alice n’est pas n’est pas dans « Mes groupes »');
+      await ctx0.close();
+      G.membres.push({ pid: B.profils[A].pid });
+      const cree = { id: uuid(), nom: 'Mes élèves', code: 'EFGH6789', cree_par: B.profils[A].pid, membres: [{ pid: B.profils[A].pid }] };
+      B.groupes.push(cree);
+      ({ ctx, pg } = await ouvrir(nav, { qui: A, largeur, sombre }));
+      await vers(pg, 'groupes');
+      await pg.click(`[data-cm-groupe-ouvrir="${G.id}"]`);
       await pg.waitForSelector(`[data-cm-groupe-actif="${G.id}"]`, { timeout: 8000 });
-      dit(G.membres.some((m) => m.pid === B.profils[A].pid), 'le code tapé en minuscules avec tiret fait entrer Alice');
-      await pg.waitForFunction(() => document.querySelector('[data-communaute-etat]').getAttribute('data-cm-total') === '3', null, { timeout: 8000 }).catch(() => {});
-      dit(await attr(pg, '[data-communaute-etat]', 'data-cm-total') === '3', 'le groupe choisi : la carte ne montre que ses 3 membres (pas Émile)', await attr(pg, '[data-communaute-etat]', 'data-cm-total'));
-      { const t = await texte(pg); dit(/3\s*membres dans « Coaching Julien »/.test(t) && /ABCD-2345/.test(t), 'les chiffres et le code lisible suivent le groupe', (t.match(/.{0,40}membres dans.{0,30}/) || [''])[0] + ' / ' + (t.match(/code.{0,15}/) || [''])[0]); }
+      const membres = await pg.$$eval('[data-gc-membre] b', (x) => x.map((y) => y.textContent));
+      dit(membres.length === 3 && !membres.some((m) => /Émile/.test(m)) && await pg.$eval('[data-cm-groupe-chiffre="membres"]', (x) => x.textContent) === '3', 'le groupe ouvert : SES 3 membres (pas Émile)', JSON.stringify(membres));
+      dit(/ABCD-2345/.test(await texte(pg)) && await attr(pg, '[data-cm-groupe-code]', 'data-cm-groupe-code') === 'ABCD2345', 'le code lisible suit le groupe');
       dit(!(await pg.$('[data-cm-groupe-nouveau-code]')), 'Alice n’a pas créé le groupe : pas de « Nouveau code »');
-      await vers(pg, 'classement'); await classementLu(pg);
-      const l = await pg.$$eval('[data-cm-ligne]', (e) => e.map((x) => x.getAttribute('data-cm-ligne-ventes')));
-      dit(l.join(',') === '7,4,3' && !!(await pg.$('[data-cm-classement-de-groupe]')) && !(await pg.$('[data-cm-classement-entrer]')), 'le classement du groupe : ses 3 membres (7, 4, 3), même Alice qui n’est pas au classement public', l.join(','));
+      await classementLu(pg);
+      const l = await pg.$$eval('[data-cm-ligne], [data-cm-podium]', (x) => x.map((y) => Number(y.getAttribute('data-cm-ligne-ventes'))).sort((u, v) => v - u));
+      dit(l.join(',') === '7,4,3' && !!(await pg.$('[data-cm-classement-de-groupe]')) && !(await pg.$('[data-cm-classement-entrer]')), 'le classement du groupe : ses 3 membres (7, 4, 3), même Alice qui n’est pas au classement public', l.join(',') + ' · ' + (await pg.$eval('[data-cm-groupe-classement]', (x) => x.innerText)).slice(0, 200));
       const dernier = B.argsClassement[B.argsClassement.length - 1];
       dit(dernier && dernier.p_groupe === G.id && Object.keys(dernier).sort().join() === 'p_groupe,p_periode', 'le navigateur envoie la période et le groupe — jamais un chiffre', JSON.stringify(dernier));
-      await pg.click('[data-cm-groupe-choix="tous"]'); await classementLu(pg);
-      dit(!!(await pg.$('[data-cm-classement-entrer]')) && (await pg.$$('[data-cm-ligne]')).length === 1, '« Tous les membres » : le classement public (opt-in), comme avant');
-      await vers(pg, 'carte');
-      await pg.click(`[data-cm-groupe-choix="${G.id}"]`);
-      pg.once('dialog', (d) => d.accept());
-      await pg.click('[data-cm-groupe-quitter]');
+      await pg.click('[data-cm-groupe-retour]');
+      await pg.click('[data-cm-portee-choix="revendeurs"]');
+      await vers(pg, 'classement'); await classementLu(pg);
+      dit(!!(await pg.$('[data-cm-classement-entrer]')) && (await pg.$$('[data-cm-ligne], [data-cm-podium]')).length === 1, '« Revendeurs » : le classement public (opt-in), comme avant');
+      await vers(pg, 'groupes');
+      await pg.click(`[data-cm-groupe-ouvrir="${G.id}"]`);
+      await pg.waitForSelector('[data-cm-groupe-quitter]', { timeout: 8000 });
+      const moiG = G.membres.find((m) => m.pid === B.profils[A].pid);
+      const refus = repondre(pg, false); await pg.click('[data-cm-groupe-quitter]'); await refus; await pg.waitForTimeout(500);
+      dit(!moiG.quitte && !!(await pg.$(`[data-cm-groupe-actif="${G.id}"]`)), 'quitter demande d’abord ; « Annuler » ne quitte pas');
+      const oui = repondre(pg, true); await pg.click('[data-cm-groupe-quitter]'); await oui;
       await pg.waitForFunction(() => !document.querySelector('[data-cm-groupe-actif]'), null, { timeout: 8000 }).catch(() => {});
-      dit(G.membres.find((m) => m.pid === B.profils[A].pid).quitte === true && !(await pg.$('[data-cm-groupe-choix]')), 'quitter : le groupe disparaît, retour à tous les membres');
-      await pg.click('[data-cm-groupe-creer]');
-      await pg.fill('[data-cm-groupe-champ]', 'Mes élèves');
-      await pg.click('[data-cm-groupe-valider]');
+      dit(moiG.quitte === true && !(await pg.$(`[data-cm-groupe-ouvrir="${G.id}"]`)), 'quitter : le groupe disparaît de « Mes groupes »');
+      await pg.click(`[data-cm-groupe-ouvrir="${cree.id}"]`);
       await pg.waitForSelector('[data-cm-groupe-nouveau-code]', { timeout: 8000 });
-      const cree = B.groupes.find((g) => g.nom === 'Mes élèves');
-      dit(cree && await attr(pg, '[data-cm-groupe-code]', 'data-cm-groupe-code') === cree.code, 'créer un groupe : son code est affiché, avec « Nouveau code » pour le créateur');
-      pg.once('dialog', (d) => d.accept());
+      dit(await attr(pg, '[data-cm-groupe-code]', 'data-cm-groupe-code') === cree.code, 'le groupe qu’elle a créé : son code est affiché, avec « Nouveau code »');
+      repondre(pg, true);
       const avant = cree.code;
       await pg.click('[data-cm-groupe-nouveau-code]');
       await pg.waitForFunction((c) => document.querySelector('[data-cm-groupe-code]') && document.querySelector('[data-cm-groupe-code]').getAttribute('data-cm-groupe-code') !== c, avant, { timeout: 8000 }).catch(() => {});
       dit(cree.code !== avant && await attr(pg, '[data-cm-groupe-code]', 'data-cm-groupe-code') === cree.code, 'le créateur change le code, l’écran montre le nouveau');
-      dit(sansSecret(await texte(pg)).length === 0, 'aucun identifiant de compte ni email à l’écran');
+      const cm = await dansCommunaute(pg); dit(cm.length > 200 && secretsVusPar(await texte(pg), A).length === 0 && sansSecret(cm).length === 0, 'aucun identifiant de compte ni email à l’écran', [...secretsVusPar(await texte(pg), A), ...sansSecret(cm)].join(', '));
       const largeurPage = await pg.evaluate(() => document.documentElement.scrollWidth);
       dit(largeurPage <= largeur, 'aucun débordement horizontal', String(largeurPage));
       if (largeur < 600) {
-        const petits = await pg.$$eval('.vrm-cm-groupes button', (bs) => bs.filter((b) => b.offsetParent && b.getBoundingClientRect().height < 43).map((b) => b.textContent.trim()));
+        const petits = await pg.$$eval('[data-cm-groupe-page] button', (bs) => bs.filter((b) => b.offsetParent && b.getBoundingClientRect().height < 43).map((b) => b.textContent.trim()));
         dit(petits.length === 0, 'au doigt : chaque bouton des groupes fait au moins 44 px', petits.join(' | '));
       }
       await ctx.close();

@@ -18,7 +18,7 @@ import { ligneHtml, idHtml } from "./_lib/email-html.js";
 // On parse ici (ventes, factures, bordereaux) et on range dans Supabase, comme
 // le reste de l'app. Aucune dépendance à Google.
 //
-// Sécurité : on exige ?key=EMAIL_INBOUND_SECRET (variable d'env Vercel) pour que
+// Sécurité : on exige l'en-tête x-vrm-email-key = EMAIL_INBOUND_SECRET (plus jamais ?key=, 29 déc.) (variable d'env Vercel) pour que
 // personne d'autre ne puisse injecter de fausses données.
 //
 // Formats acceptés (normalisés) : Postmark, SendGrid, Mailgun, ou un JSON
@@ -101,13 +101,14 @@ import { estBordereauRetour, lireBordereauRetour, estRemboursementAchat, lireRem
 import { domaineReception, enveloppeDe, jetonsDesAdresses, vendeurDeJeton, adresseDeJeton, lireCodeTransfert, RAISON_QUARANTAINE, ID_CODE, ID_VU, ID_ESSAI, codeEssaiDe } from './_lib/adresse-reception.js';
 import { fetchAvecDelai } from './_lib/fetch-delai.js';   // (11 nov.) chaque appel sortant a un délai
 import { prefixeLike } from '../src/motifLike.js';
+import { RET_DEBUT, retenueDansTexte } from '../src/retenueLue.js';   // (31 déc., cotisations 2027)
 import { versementConstate } from './_lib/versement-email.js';   // (5 déc.) un versement se constate, le sujet d'abord
 import { verdictExpediteurSite } from './_lib/vente-email-classeur.js';   // (11 déc., lot factures-pro-11dec) l'e-mail de vente Pro AUTHENTIQUE
-import { classerEmailVente, idsVenteEmail, fusionVenteEmail, annulerVenteEmailVc, PREFIXE_VENTE_EMAIL, SITES_CLASSES, FAMILLES_VENTE, FAMILLES_FIN } from './_lib/vente-email-classeur.js';   // (10 déc.) les ventes des autres sites lues sans gabarit
+import { classerEmailVente, idsVenteEmail, ligneVenteParIdentite, fusionVenteEmail, annulerVenteEmailVc, PREFIXE_VENTE_EMAIL, SITES_CLASSES, FAMILLES_VENTE, FAMILLES_FIN } from './_lib/vente-email-classeur.js';   // (10 déc.) les ventes des autres sites lues sans gabarit
 import { numeroParMarqueBorne, champsMarque, numeroDesSuites, MARQUE_EMAIL_DELAI_MS, MARQUE_EMAIL_OCTETS_MAX } from './_lib/vente-marque-email.js';
 // (22 déc., lot emails-ia) LA LECTURE DE SECOURS PAR L'IA (les règles d'abord, une proposition « lu par l'IA », jamais une
 // identité) et LA VÉRIFICATION DE COHÉRENCE (règles déterministes, dite une fois) : api/_lib/email-ia-secours.js, api/_lib/email-coherence.js.
-import { lireParIa, propositionIa, resumeIa, deciderPlafond, deciderConsigne, ID_GABARITS, ID_PLAFONDS } from './_lib/email-ia-secours.js';
+import { lireParIa, propositionIa, resumeIa, deciderPlafond, deciderConsigne, ID_GABARITS, ID_PLAFONDS, ID_CHOIX_IA_EMAILS } from './_lib/email-ia-secours.js';
 import { fournisseurGemini, cleIaEnLigne, palierIaEnLigne, modeleIaEnLigne, CACHE_IA } from './_lib/ia-en-ligne.js';
 import { lireVerdictsBanc } from './_lib/ia-ouverture.js';   // (22 déc., lot ia-banc-prod) éteinte tant que le banc n'a pas dit PRÊT
 import { incoherenceCode, incoherenceLieu, incoherenceLimiteTransporteur, incoherenceMontant, incoherenceSuiviDeuxVentes, incoherenceVenteAnnulee, incoherenceLimitePassee, phraseIncoherence, ajouterIncoherences, ID_INCOHERENCES } from './_lib/email-coherence.js';   // (11 déc., report de #1666) le N° d'une vente e-mail par la marque de sa photo
@@ -482,11 +483,10 @@ export function txDuTexteEmail(texte) {
 // L'identité d'un e-mail de finalisation (versement) : `{ cle, transaction, via }`.
 // Fonction PURE (scripts/audit-robustesse-serveur.cjs).
 export function cleFinalisation({ texte, messageId, sujet, corps }) {
-  const t = String(texte || '');
-  const m = t.match(/N[°ºo]?\s*de\s*(?:la\s+)?transaction\s*:?\s*#?\s*(\d{6,})/i)
-    || t.match(/\/transactions?\/(\d{6,})/i)
-    || t.match(/transaction_id=(\d{6,})/i);
-  if (m) return { cle: 'tx' + m[1], transaction: m[1], via: 'transaction' };
+  // (29 déc., revue e-mails #39) UNE règle du n° de transaction (`txDuTexteEmail`, UNIQUE) : deux n° différents ⇒ aucun,
+  // jamais le premier — c'est ce n° qui date le VERSEMENT (le mois du CA déclaré).
+  const tx = txDuTexteEmail(texte);
+  if (tx) return { cle: 'tx' + tx, transaction: tx, via: 'transaction' };
   const mid = String(messageId || '').trim();
   if (mid) return { cle: 'm' + crypto.createHash('sha256').update(mid).digest('hex').slice(0, 20), transaction: '', via: 'message-id' };
   return { cle: shortHash(String(sujet || '') + '|' + String(corps || '').slice(0, 400)), transaction: '', via: 'texte' };
@@ -782,9 +782,15 @@ async function createProInvoice(sale, acc, cfg, now, attachments) {
   //    gardent leur numéro (la facture émise le reprend).
   if (!sale.transaction) return null;               // l'identité d'une facture est la transaction
   const key = `tx${sale.transaction}`;
-  const deja = await supabaseLireRow(`email_invoice_${key}`);
+  // (29 déc., revue e-mails #30) §4.4 : la ligne d'une facture émise porte son HTML et le PDF du retour — on n'en lit d'abord
+  // que des scalaires (n°, état, « a un contenu ») ; la ligne entière n'est relue que si elle n'a NI n° NI contenu (un brouillon
+  // léger, celui que cette fonction écrit).
+  const tete = await lireLignes(`id=eq.${encodeURIComponent(`email_invoice_${key}`)}&select=id,number:data->>number,status:data->>status`);
+  const aContenu = tete && tete[0] ? await lireLignes(`id=eq.${encodeURIComponent(`email_invoice_${key}`)}&data->>contenu=not.is.null&select=id`) : [];
+  if (tete === null || aContenu === null) { marquerEcritureRatee(); return null; }
+  if (tete[0] && (tete[0].number || aContenu.length)) return { number: tete[0].number || '', status: tete[0].status || 'draft', deja: true };
+  const deja = tete[0] ? await supabaseLireRow(`email_invoice_${key}`) : { lu: true, data: null };
   if (!deja.lu) { marquerEcritureRatee(); return null; }
-  if (deja.data && (deja.data.number || deja.data.contenu)) return { number: deja.data.number || '', status: deja.data.status || 'draft', deja: true };
   const retour = formulaireRetourDe(attachments);
   const ok = await supabaseUpsert([{ id: `email_invoice_${key}`, data: {
     ...(deja.data || {}),
@@ -1104,6 +1110,13 @@ export const depsIaEmail = () => ({
   palier: palierIaEnLigne(),
   modele: modeleIaEnLigne(),
   verdictsBanc: () => lireVerdictsBanc(),
+  // (29 déc., RGPD art. 21) le choix du vendeur (sa ligne `vrm_ia_emails`, `allumee: true`) — absent ⇒ non ; lecture ratée ⇒ « pas su ».
+  async choixVendeur(owner) {
+    if (!UUID_IA.test(String(owner || ''))) return undefined;
+    const l = await lireJsonIa(`app_data?owner=eq.${owner}&id=eq.${ID_CHOIX_IA_EMAILS}&select=a:data->>allumee`);
+    if (l === undefined) return undefined;
+    return !!(l[0] && l[0].a === 'true');
+  },
   fournisseur: (d) => fournisseurGemini(d),
   cache: CACHE_IA,   // (24 déc., lot ia-jetons) le même e-mail rejoué : pas de 2e appel (mémoire de l'instance seulement)
   async lireAbonnement(owner) {
@@ -2333,7 +2346,7 @@ async function mettreEnQuarantaine(mail, adresses, raison, extra = null) {
         const rp = await fetchAvecDelai(`${SUPABASE_URL}/rest/v1/app_data?on_conflict=owner,id`, {
           method: 'POST',
           headers: { ...sbCle(SUPABASE_KEY), 'Content-Type': 'application/json', Prefer: 'resolution=merge-duplicates,return=minimal' },
-          body: JSON.stringify([{ owner: PROPRIETAIRE_NEUTRE, id: idPj, data: { quarantaine: id, i, filename: a.filename || '', contentType: a.contentType || '', contentB64: b64 } }]),
+          body: JSON.stringify([{ owner: PROPRIETAIRE_NEUTRE, id: idPj, data: { quarantaine: id, i, at: new Date().toISOString(), filename: a.filename || '', contentType: a.contentType || '', contentB64: b64 } }]),   // `at` : sa purge (api/_lib/purge-quarantaine.js)
         }).catch(() => null);
         if (!rp || !rp.ok) { marquerEcritureRatee(); return; }
         p.ligne = idPj; p.taille = b64.length;
@@ -2624,7 +2637,8 @@ export async function notifierRetraitConversation(tx) {
 // laisse deviner la clé caractère par caractère).
 function cleValide(req) {
   const secret = process.env.EMAIL_INBOUND_SECRET || '';
-  const key = String(req.headers?.['x-vrm-email-key'] || (req.query && req.query.key) || '');
+  // (29 déc., revue sécurité) La clé dans l'EN-TÊTE seulement : une adresse `?key=` finit dans les journaux (Vercel, Apps Script).
+  const key = String(req.headers?.['x-vrm-email-key'] || '');
   if (!secret) return null;                       // pas de clé posée sur le serveur
   const a = crypto.createHash('sha256').update(key).digest();
   const b = crypto.createHash('sha256').update(secret).digest();
@@ -2691,7 +2705,7 @@ export async function modeScript(mode, req, res) {
     // Le signe que le script Gmail a été mis à jour (il envoie une clé) alors
     // que le serveur n'en a pas encore : c'est le moment de poser la variable.
     // Jamais la clé elle-même dans le journal.
-    if (req.headers?.['x-vrm-email-key'] || (req.query && req.query.key)) console.log('[email-inbound] script Gmail à jour (clé fournie) — EMAIL_INBOUND_SECRET pas encore posée');
+    if (req.headers?.['x-vrm-email-key']) console.log('[email-inbound] script Gmail à jour (clé fournie) — EMAIL_INBOUND_SECRET pas encore posée');
     res.status(503).json({ ok: false, error: 'cle-non-configuree', message: "La clé EMAIL_INBOUND_SECRET n'est pas posée sur le serveur." }); return;
   }
   if (!ok) { res.status(401).json({ ok: false, error: 'clé invalide' }); return; }
@@ -2963,6 +2977,19 @@ async function traiterVenteSite(res, corpsBrut, mail, corpsTexte, now, cls) {
     if (lues === null) { await ko503(); return true; }
     const deja = ids.find((x) => lues.some((l) => l && l.id === x));
     if (deja) { id = deja; existe = true; }
+    // (29 déc., revue e-mails #1 #35) LA MÊME VENTE SOUS SON AUTRE IDENTITÉ : un 1er e-mail « commande + annonce » range
+    // `_c{commande}` ; un suivant (paiement, rappel, annulation) qui ne porte QUE l'annonce (ou que la commande) cherchait
+    // seulement `_a{annonce}` et créait une 2e vente. On cherche aussi par les champs RANGÉS dans la ligne (projection, §4.4) :
+    // même commande ⇒ la même vente ; sans commande lue, UNE seule ligne de la même annonce ⇒ la même ; plusieurs (une annonce
+    // à plusieurs exemplaires) ⇒ rien n'est deviné (la lecture la met « à confirmer », jamais deux fois dans un total).
+    if (!deja) {
+      const sur = (v) => (/^[\w-]{1,64}$/.test(String(v || '')) ? String(v) : '');   // un n° lu, jamais une virgule ni une parenthèse dans le filtre
+      const filtres = [sur(c.commande) ? `data->>commande.eq.${sur(c.commande)}` : '', sur(c.annonce) ? `data->>annonce.eq.${sur(c.annonce)}` : ''].filter(Boolean);
+      const autres = !filtres.length ? [] : await lireLignes(`id=like.${PREFIXE_VENTE_EMAIL}${cls.site}_*&or=(${filtres.join(',')})&select=id,commande:data->>commande,annonce:data->>annonce&limit=20`);
+      if (autres === null) { await ko503(); return true; }
+      const trouve = ligneVenteParIdentite(autres, c);
+      if (trouve) { id = trouve; existe = true; }
+    }
   }
   if (estFin) {
     // Une fin ne crée jamais une vente : sans vente connue sous la même identité, rien n'est défait et l'e-mail suit son
@@ -2970,8 +2997,16 @@ async function traiterVenteSite(res, corpsBrut, mail, corpsTexte, now, cls) {
     if (!existe || cls.issue !== 'sure') return false;
   }
   if (!id) id = `${PREFIXE_VENTE_EMAIL}${cls.site}_m${empreinte(messageId || (subject + '|' + emailAt + '|' + corpsTexte.slice(0, 400)))}`;
+  // (29 déc., revue e-mails #33) « Une vente qui naît » est un ÉTAT de la ligne (`effets: 'attente'` posé à sa création,
+  // `'faits'` une fois ses effets partis), pas « la ligne n'existait pas » : un 503 plus bas (vc_ventes, garderInconnu, N°
+  // pas su) fait rejouer l'e-mail, et le rejeu refait ce qui manque (push et retrait sont une fois par identité). Une ligne
+  // d'avant (sans `effets`) n'est jamais une naissance.
   let nouvelle = false;
-  const r = await modifierCas(id, (cur) => { nouvelle = !cur; return fusionVenteEmail(cur, cls, { messageId, emailAt, recuLe: now }); });
+  const r = await modifierCas(id, (cur) => {
+    nouvelle = !cur || cur.effets === 'attente';
+    const n = fusionVenteEmail(cur, cls, { messageId, emailAt, recuLe: now });
+    return n && !cur ? { ...n, effets: 'attente' } : n;
+  });
   if (r === null) { await ko503(); return true; }
   let nouvelleVc = false;
   // VESTIAIRE : la vente sûre entre aussi dans `vc_ventes` (la clé de l'extension est l'identifiant de l'ARTICLE) — Ventes,
@@ -2996,8 +3031,13 @@ async function traiterVenteSite(res, corpsBrut, mail, corpsTexte, now, cls) {
   // identité (lien posé, référence VRM, SKU traduit — jamais le titre) ⇒ retirée d'eBay par le serveur (vente Leboncoin), et
   // « à retirer sur les autres » (la ligne que l'app joint, la notification). Pas de N° prouvé ⇒ rien, la vente reste dite.
   if (estVente && cls.issue === 'sure' && nouvelle && (cls.site === 'leboncoin' || cls.site === 'ebay') && /^[\w-]{3,40}$/.test(String(c.annonce || ''))) {
+    // (29 déc., revue #32) une lecture « pas su » (sonde, `main`, marqueur 013) rend un objet SANS `numLbc`/`numEbay` : c'est
+    // « pas su », jamais « pas de N° » — 503, l'e-mail revient, la vente n'est pas marquée faite.
+    let lu = null;
+    try { lu = await lireAnnoncesAilleurs(); } catch (_) { lu = null; }
+    const lecteurN = lu && (cls.site === 'leboncoin' ? lu.numLbc : lu.numEbay);
+    if (typeof lecteurN !== 'function') { await ko503(); return true; }
     try {
-      const lu = await lireAnnoncesAilleurs();
       const nums = cls.site === 'leboncoin' ? (lu.numLbc(c.annonce) || []) : [lu.numEbay(c.annonce)].filter(Boolean);
       if (nums.length === 1) {
         if (cls.site === 'leboncoin') await retirerDEbayServeur({ site: 'leboncoin', numeroLu: nums[0], venteMs: Date.parse(emailAt) || Date.now() });
@@ -3018,6 +3058,12 @@ async function traiterVenteSite(res, corpsBrut, mail, corpsTexte, now, cls) {
     // « À confirmer » : l'e-mail est gardé ENTIER (il sert à apprendre), jamais jeté.
     await garderInconnu(corpsBrut, mail, `${cls.site} : vente à confirmer (${cls.raison || 'indices insuffisants'})`, '', true);
     if (ecritureRatee()) { await ko503(); return true; }
+  }
+  // (#33) Les effets d'une vente sûre sont partis : la naissance est faite (jamais refaite). Écriture ratée ⇒ 503, le rejeu
+  // retrouve « attente » et ne refait que ce qui est « une fois par identité ».
+  if (nouvelle && estVente && cls.issue === 'sure') {
+    const rf = await modifierCas(id, (cur) => (cur && cur.effets === 'attente' ? { ...cur, effets: 'faits' } : undefined));
+    if (rf === null) { await ko503(); return true; }
   }
   { const st = contexteVendeur.getStore(); if (st) st.resumeExtra = { article: c.titre || '' }; }
   await logEmail({ type: 'vente-site', subject, from: mail.from, site: cls.site, issue: cls.issue, evenement: cls.evenement, nouvelle });
@@ -3050,7 +3096,7 @@ export async function traiterEmail(req, res) {
     corpsBrut = typeof req.body === 'string' ? JSON.parse(req.body) : req.body;
     if(!req.__ownerForce && ['gmail-shared','gmail-v2'].includes(corpsBrut?.source) && cleValide(req)===null){res.status(503).json({ok:false,error:'cle-non-configuree',message:'Configure la même clé de réception dans VRM et le script Gmail collectif.'});return;}
     mail = normalizeInbound(corpsBrut);
-    const contexte = contexteVendeur.getStore();if(contexte){contexte.messageId=mail.messageId || '';contexte.empreinteEmail=empreinteEmail(corpsBrut);contexte.corps=corpsBrut;}
+    const contexte = contexteVendeur.getStore();if(contexte){contexte.messageId=mail.messageId || '';contexte.empreinteEmail=empreinteEmail(corpsBrut);contexte.emailAt=dateDeLEmail(corpsBrut);contexte.corps=corpsBrut;}   // (29 déc.) `emailAt` : l'heure de l'e-mail, portée par sa notification (`faitAt`)
   }
   catch (_) {
     // Pas de rangement chez le propriétaire de l'installation si l'identité
@@ -3144,7 +3190,7 @@ export async function traiterEmail(req, res) {
   // Aucune écriture métier ni notification avant résolution de son vendeur.
   if (proprio.owner && mail.messageId) {
     const suivi = contexteVendeur.getStore();
-    suivi.reception = { adresses:unique?[unique.adresse]:adresses.filter(a=>resoudreProprietaire([a],registre,'',(lu&&lu.conflits)||[]).owner===proprio.owner).slice(0,20), messageId:mail.messageId, subject:String(mail.subject || '').slice(0,300), from:String(mail.from || '').slice(0,200), receivedAt: new Date().toISOString(), sourceDate: /^\d{4}-/.test(String(corpsBrut?.sourceDate||'')) && Number.isFinite(Date.parse(corpsBrut.sourceDate)) ? new Date(corpsBrut.sourceDate).toISOString() : null,
+    suivi.reception = { adresses:unique?[unique.adresse]:adresses.filter(a=>resoudreProprietaire([a],registre,'',(lu&&lu.conflits)||[]).owner===proprio.owner).slice(0,20), messageId:mail.messageId, subject:String(mail.subject || '').slice(0,300), from:String(mail.from || '').slice(0,200), receivedAt: new Date().toISOString(), sourceDate: contexteVendeur.getStore()?.emailAt || null,
       // (5 nov., boîte de réception) La LISTE des pièces jointes (nom, type, poids),
       // jamais leur contenu : api/_lib/boite-email.js.
       pieces: listePieces(mail.attachments) };
@@ -3981,6 +4027,8 @@ export async function traiterEmail(req, res) {
       await supabaseUpsert([{ id: `email_final_${key}`, data: {
         type: 'finalisation', subject, article, montant, ...(montantPasLu ? { montantPasLu: true } : {}), numero, ...(jn.numeroTitre ? { numeroTitre: jn.numeroTitre } : {}),
         ...(ident.transaction ? { transaction: ident.transaction } : {}), ...(mail.messageId ? { messageId: String(mail.messageId).slice(0, 300) } : {}),
+        // (31 déc., cotisations 2027) Vinted Pro écrit dans cet e-mail la cotisation qu'il retient : lue seulement si un seul montant s'y dit.
+        ...(() => { const at = jourPourLireDates(corpsBrut, now), r = ident.transaction && Date.parse(at) >= Date.parse(`${RET_DEBUT}T00:00:00+01:00`) ? retenueDansTexte(corpsMetier.slice(0, 6000)) : null; return r ? { ret: r } : {}; })(),
         // (29 déc., revue api) La date du VERSEMENT est celle de l'e-mail (sa date Gmail), pas l'heure du traitement :
         // un e-mail rejoué (503) le 1er avril ne déplace plus en avril l'argent viré le 31 mars. `recuLe` = le traitement.
         account: acc.login || '', uid: acc.uid || '', receivedAt: jourPourLireDates(corpsBrut, now), recuLe: now,
@@ -4198,11 +4246,13 @@ export async function traiterEmail(req, res) {
       // L'ancienne règle prenait le premier montant rencontré dans tout le texte
       // — donc le prix affiché de l'article quand il apparaissait avant l'offre.
       // On cherche d'abord un montant explicitement rattaché à l'offre.
+      // (31 déc.) « Montant de l'offre : 19,00 € », « Offre : 12,50 € » : l'offre est NOMMÉE à côté du montant — lue ; un montant seul, jamais.
       const montant =
+          (textAll.match(/(?:montant\s+de\s+l['’]\s*)?offre\s*:\s*(\d+[,.]?\d*)\s*€/i) || [])[1] ||
           (textAll.match(/offre\s+(?:de\s+)?(\d+[,.]?\d*)\s*€/i) || [])[1]
        || (textAll.match(/(\d+[,.]?\d*)\s*€\s*(?:pour|au lieu de)/i) || [])[1]
        || (textAll.match(/(?:propose|propos[ée]e?)\s*(?:de\s*)?(\d+[,.]?\d*)\s*€/i) || [])[1]
-       || (textAll.match(/(\d+[,.]?\d*)\s*€/) || [])[1] || '';
+       || '';   // (29 déc., revue #38) plus de repli sur « le premier € du message » : pas lu ⇒ l'offre sans montant, jamais le prix
       // Le pseudo de l'acheteur : plusieurs tournures selon les emails Vinted.
       // ⚠️ Mesuré sur les 184 offres archivées : il était vide sur TOUTES —
       // l'unique motif ne couvrait pas la formulation réellement envoyée (et,

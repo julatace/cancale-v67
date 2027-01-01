@@ -17,7 +17,7 @@ export default {
   "scan.r.ok": "OK",
   "scan.r.okRaison": "Scrivi prima il numero di tracciamento",
   "scan.r.attente": "Lettura delle tue vendite e dei tuoi acquisti…",
-  "scan.r.autre": "Scansiona un altro pacco",
+  "scan.r.autre": "Scansiona un altro codice",
   "scan.r.sansTitre": "Senza titolo",
   "scan.r.taille": "Taglia {t}",
   "scan.r.code": "Codice di ritiro",

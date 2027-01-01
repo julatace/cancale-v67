@@ -42,8 +42,14 @@ export default {
     "other": "{n} vendite {site} non ancora datate"
   },
   "dg.m.aDaterVinted": "L’estensione la recupera con vinted.fr aperto.",
-  "dg.m.aDaterLbc": "Una data da inserire a mano.",
-  "dg.m.aDaterSous": "Contata il giorno in cui il denaro viene ricevuto.",
+  "dg.m.aDaterLbc": {
+    "one": "L’estensione la data leggendo «Le mie transazioni» su leboncoin.fr.",
+    "other": "L’estensione le data leggendo «Le mie transazioni» su leboncoin.fr."
+  },
+  "dg.m.aDaterSous": {
+    "one": "Contata il giorno in cui il denaro viene ricevuto.",
+    "other": "Contate il giorno in cui il denaro viene ricevuto."
+  },
   "dg.m.nc": {
     "one": "{n} vendita {site} non contata",
     "other": "{n} vendite {site} non contate"
@@ -54,8 +60,14 @@ export default {
   "dg.nc.pro-pas-lu": "Prezzo non ancora letto.",
   "dg.nc.prix-pas-lu": "Prezzo non ancora letto.",
   "dg.nc.montant-pas-sur": "Importo non sicuro.",
-  "dg.nc.pas-datee": "Non ancora datata.",
-  "dg.nc.autre": "Non contata per ora.",
+  "dg.nc.pas-datee": {
+    "one": "Non ancora datata.",
+    "other": "Non ancora datate."
+  },
+  "dg.nc.autre": {
+    "one": "Non contata per ora.",
+    "other": "Non contate per ora."
+  },
   "dg.m.pasLu": "{site} non ancora letto",
   "dg.m.pasLuSous": "Le sue vendite non sono contate.",
   "dg.m.ventes": "Importo non ancora calcolato",
@@ -70,6 +82,7 @@ export default {
   "dg.e3.taux": "{taux} %",
   "dg.e3.pq": "{ca} × {taux} % = {cotis}. L’aliquota viene dal tuo profilo: contributi sociali e formazione professionale, più l’imposta liberatoria o l’ACRE se li hai indicati. L’URSSAF mostra l’importo esatto da pagare.",
   "dg.e3.pqSans": "Aliquota impostata: {taux} %. I contributi si calcolano appena l’importo è noto.",
+  "dg.e3.pqPartiel": "{ca} × {taux} % = {cotis}, sulle vendite già contate (una parte non è ancora inclusa). L’URSSAF mostra l’importo esatto da pagare.",
   "dg.regime": "{statut} · {activite}",
   "dg.activite.vente": "compravendita",
   "dg.activite.services": "prestazione di servizi",
@@ -101,9 +114,25 @@ export default {
   "dg.rythme.pq": "L’URSSAF propone due ritmi: ogni mese o ogni trimestre. Scegli lo stesso del tuo spazio: VRM non lo indovina mai.",
   "dg.rythme.mois": "Mensile",
   "dg.rythme.trimestre": "Trimestrale",
+  "dg.comptes.titre": "{comptes}: vendite non ancora lette",
+  "dg.comptes.phrase": { one: "Apri questo account su vinted.fr: l’importo comparirà qui.", other: "Apri questi account su vinted.fr: l’importo comparirà qui." },
+  "dg.comptes.sous": { one: "L’importo non conta le sue ultime vendite.", other: "L’importo non conta le loro ultime vendite." },
   "dg.ventes.titre": "Importo non ancora calcolato",
   "dg.ventes.phrase": "VRM sta calcolando, comparirà qui.",
   "dg.ventes.geste": "Apri Vendite",
   "dg.aucune.titre": "Nessuna scadenza in arrivo",
-  "dg.aucune.phrase": "Niente da dichiarare per ora."
+  "dg.aucune.phrase": "Niente da dichiarare per ora.",
+  "dg.nj.rythme": "Dichiarazione URSSAF: scegli il ritmo",
+  "dg.nj.rythmeSous": "Ogni mese o ogni trimestre? VRM non lo indovina.",
+  "dg.nj.aujourdhui": "oggi",
+  "dg.nj.demain": "domani",
+  "dg.nj.dans": {"one": "tra {n} giorno", "other": "tra {n} giorni"},
+  "dg.nj.proche": "Dichiarazione URSSAF {periode} entro il {date} ({quand})",
+  "dg.nj.nouveau": "Dichiarazione URSSAF {periode} entro il {date}",
+  "dg.nj.sansMontant": "L’importo si calcola in Vendite (aprilo una volta).",
+  "dg.nj.montant": "{ca} ricevuti · contributi ≈ {cotis}",
+  "dg.nj.montantPrecompte": "{ca} da dichiarare esclusa la ritenuta · contributi ≈ {cotis}",
+  "dg.nj.partiel": "una parte non ancora inclusa",
+  "dg.nj.dac7": "{site}: presto comunicato al fisco (DAC7)",
+  "dg.nj.dac7Sous": {"one": "Ancora {n} vendita o {m} quest’anno. {site} ti chiederà i dati fiscali: è una dichiarazione, non un’imposta.", "other": "Ancora {n} vendite o {m} quest’anno. {site} ti chiederà i dati fiscali: è una dichiarazione, non un’imposta."}
 };

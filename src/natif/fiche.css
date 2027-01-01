@@ -187,7 +187,7 @@
 
   /* ── 7. L'histoire : une frise fine, la date à gauche ── */
   .nf-frise { list-style: none; padding: 6px 0; }
-  .nf-etape { position: relative; display: grid; grid-template-columns: 64px 14px minmax(0, 1fr); column-gap: 8px; padding: 6px 16px 6px 12px; min-height: 40px; box-sizing: border-box; }
+  .nf-etape { position: relative; display: grid; grid-template-columns: 84px 14px minmax(0, 1fr); column-gap: 8px; padding: 6px 16px 6px 12px; min-height: 40px; box-sizing: border-box; }
   .nf-etape-date { padding-top: 1px; font: var(--n-t-legende); color: var(--n-encre-2); text-align: end; font-variant-numeric: tabular-nums; white-space: nowrap; }
   .nf-etape-point { position: relative; }
   .nf-etape-point::before { content: ""; position: absolute; left: 50%; top: 0; bottom: -12px; width: 1px; margin-left: -.5px; background: var(--n-trait); }

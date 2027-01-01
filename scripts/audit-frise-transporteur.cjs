@@ -38,7 +38,7 @@ const MUTATIONS = {
   'pourquoi-muet': { 'src/natif/ecrans/AchatsSuivi.jsx': [["<Pourquoi attrs={{ 'data-ak-pourquoi': 'sources'", "<Pourquoi attrs={{ 'data-ak-pourquoi-x': 'sources'"]] },
 };
 
-const MODULES = ['src/achatsKops.js', 'api/_lib/retrait-colis.js', 'api/_lib/entites-html.js'];
+const MODULES = ['src/achatsKops.js', 'api/_lib/retrait-colis.js', 'api/_lib/entites-html.js', 'api/_lib/limite-envoi.js'];
 const appliquer = (mut, f, t) => { for (const [a, b] of (mut[f] || [])) { if (!t.includes(a)) throw new Error('mutation introuvable : ' + a.slice(0, 70)); t = t.split(a).join(b); } return t; };
 async function charger(mut = {}) {
   // L'app : src/achatsKops.js et ses deux règles serveur, copiés (mutations appliquées).

@@ -3,7 +3,7 @@
 // ÊTRE PRÉVENU DES PANNES DE LA PAGE STATUT (24 déc., lot comptes-confiance — Julien, proposition 76)
 // ════════════════════════════════════════════════════════════════════════════
 // Pendant une panne, le vendeur sait que c'est connu et que ça revient, et n'écrit pas au support.
-//   · OPT-IN : éteint pour tout le monde ; il l'allume LUI-MÊME (Réglages → Notifications, où mène le lien de
+//   · OPT-IN : éteint pour tout le monde ; il l'allume LUI-MÊME (Paramètres → Notifications, où mène le lien de
 //     vrm.center/statut — la page publique ne lit aucune session, elle le reste). La ligne `statut_abonnement`
 //     ({ abonne: true|false, at }) est à LUI (owner = son compte), écrite par le serveur sur SA session ;
 //   · deux e-mails par panne, pas plus : au DÉBUT (l'incident vient de s'ouvrir : deux vérifications de suite ont

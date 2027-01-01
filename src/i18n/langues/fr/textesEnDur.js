@@ -515,7 +515,7 @@ export default {
   "td.cfg.motsAdaptes": "C’est noté : VRM adapte ses mots.",
   "td.cfg.choisirPlusTard": "Tu pourras choisir dans Paramètres → Stock et numéros → Je vends.",
   "td.cfg.enregistree": "Ta configuration est enregistrée.",
-  "td.cfg.choixGardes": "Tes choix sont gardés. Tu peux reprendre dans Paramètres → Aide → Revoir les guides → Ma configuration.",
+  "td.cfg.choixGardes": "Tes choix sont gardés. Tu peux reprendre dans Paramètres → Aide → Revoir les guides → Refaire ma configuration.",
   "td.stk.meubleDisparu": "« {meuble} » n’existe plus : range le N°{num} à la main.",
   "td.stk.remis": "N°{num} remis dans « {meuble} ». Il ne sera plus retiré tout seul.",
   "td.stk.dejaRange": "N°{num} déjà rangé dans « {meuble} »{piece} — retire-le de là-bas d’abord.",

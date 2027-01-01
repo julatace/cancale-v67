@@ -92,6 +92,8 @@ const commandes = () => (M.st.tables.app_data || []).filter((r) => /^cmd_dist_/.
 
 let VIDEO_ICI = '';
 async function contexte(nav, { mobile, sombre }) {
+  // (1er janv.) Le faux nuage garde le « clair » du passage d'avant et l'app le relit : « sombre » n'était pas jugé. L'apparence voulue y est posée aussi.
+  { const m = (M.st.tables.app_data || []).find((r) => r.id === 'main'); if (m && m.data) { m.data.vinted_dark = !!sombre; m.data.vrm_apparence = sombre ? 'sombre' : 'clair'; } }
   const ctx = await nav.newContext(Object.assign(VIDEO_ICI ? { recordVideo: { dir: VIDEO_ICI, size: mobile ? { width: 390, height: 844 } : { width: 1470, height: 920 } } } : {}, { viewport: mobile ? { width: 390, height: 844 } : { width: 1470, height: 920 }, timezoneId: 'Europe/Paris', locale: 'fr-FR', ignoreHTTPSErrors: true, serviceWorkers: 'block' },
     mobile ? { isMobile: true, hasTouch: true, deviceScaleFactor: 2 } : {}));
   const s = M.ouvrir(M.USERS.get(U.email));
@@ -122,7 +124,11 @@ const photo = async (pg, nom) => { if (!CAPT) return; try { fs.mkdirSync(CAPT, {
 const attendreQue = async (pg, f, a, ms = 40000) => { const t0 = Date.now(); while (Date.now() - t0 < ms) { presenceFraiche(); const v = await pg.evaluate(f, a).catch(() => null); if (v) return v; await attendre(500); } return null; };
 const LIRE = () => {
   const r = document.querySelector('[data-vmf]'); if (!r) return null;
-  const sec = (s) => [...r.querySelectorAll(`[data-vmf-section="${s}"] [data-vmf-rangee]`)].map((x) => ({ id: x.getAttribute('data-vmf-rangee'), etat: x.getAttribute('data-vmf-etat'), coche: x.getAttribute('data-vmf-coche'), tag: (x.querySelector('[data-vmf-tag]') || {}).innerText || '' }));
+  // (31 déc., favoris-iphone) Au téléphone : UNE liste, une rangée par personne ; les deux sections d'avant sont l'état de chaque rangée.
+  const NOUV = ['choisir', 'attente', 'cours', 'pas', 'exclu'];
+  const tel = !!r.querySelector('[data-vfi]');
+  const lignes = (s) => (tel ? [...r.querySelectorAll('[data-vfi-rangee]')].filter((x) => NOUV.includes(x.getAttribute('data-vmf-etat')) === (s === 'nouveaux')) : [...r.querySelectorAll(`[data-vmf-section="${s}"] [data-vmf-rangee]`)]);
+  const sec = (s) => lignes(s).map((x) => ({ id: x.getAttribute('data-vmf-rangee'), etat: x.getAttribute('data-vmf-etat'), coche: x.getAttribute('data-vmf-coche'), tag: (x.querySelector('[data-vmf-tag]') || {}).innerText || '' }));
   const env = r.querySelector('[data-vmf-envoyer]'); const prog = r.querySelector('[data-vmf-programmer]');
   const seg = [...document.querySelectorAll('[data-msg-seg]')].map((b) => ({ v: b.getAttribute('data-msg-seg'), on: b.getAttribute('aria-selected'), diode: !!b.querySelector('.vms-diode'), rayon: parseFloat(getComputedStyle(b).borderTopLeftRadius), h: b.getBoundingClientRect().height }));
   const pleins = [...document.querySelectorAll('.n-bouton[data-n-variante="plein"], .sb-btn-plein')].filter((b) => b.offsetParent && !b.closest('[data-vmf-feuille-programme]')).length;
@@ -135,7 +141,8 @@ const LIRE = () => {
     avion: !!document.querySelector('[data-vmf-avion]'), deb: document.documentElement.scrollWidth - document.documentElement.clientWidth };
 };
 async function cliquer(pg, sel) { await pg.evaluate((s) => { const b = document.querySelector(s); if (b) b.click(); }, sel).catch(() => {}); }
-const cocher = (pg, id) => pg.evaluate((id) => { const c = document.querySelector(`[data-vmf-rangee="${id}"] input[type=checkbox]`); if (c) c.click(); return !!c; }, id).catch(() => false);
+// Au téléphone, « Choisir » allume les cases (31 déc.).
+const cocher = (pg, id) => pg.evaluate(async (id) => { const m = document.querySelector('[data-vfi-choisir="non"]'); if (m) { m.click(); await new Promise((f) => setTimeout(f, 250)); } const c = document.querySelector(`[data-vmf-rangee="${id}"] input[type=checkbox]`); if (c) c.click(); return !!c; }, id).catch(() => false);
 // La boîte de CE compte (harvest_{uid}_inbox), à sa vraie forme : capturedAt + payload.conversations[{ opposite_user.id, updated_at }].
 function boite(lueIlYa, convs) {
   const app = M.st.tables.app_data; const t = Date.now();
@@ -173,21 +180,31 @@ function boite(lueIlYa, convs) {
       else dit(S.length === 2 && S.find((x) => x.v === 'favoris' && x.on === 'true') && S.every((x) => x.diode && x.rayon <= 14 && x.h >= 44), 'M1 segment : deux tuiles (rayon ≤ 14, 44 px), diode, « Favoris » choisi — aucune pilule', JSON.stringify(S));
       const N = v ? v.nouveaux.map((x) => x.id).sort().join() : '', E = v ? v.envoyes.map((x) => x.id).sort().join() : '';
       dit(N === 'n2,n3,n4,n6,n7,n8' && E === 'n1,n5', 'M2 « Nouveaux favoris » (à écrire, en file, pas parti) et « Message envoyé » (relu, déjà écrit)', JSON.stringify({ N, E }));
-      const n1 = v && v.envoyes.find((x) => x.id === 'n1');
+      let n1 = v && v.envoyes.find((x) => x.id === 'n1');
+      if (mobile) { await cliquer(pg, '[data-vmf-rangee="n1"] .n-rangee-corps'); const t = await attendreQue(pg, () => { const a = document.querySelector('[data-vfi-article-fil="envoye"]'); return a && a.innerText.trim() ? a.innerText.replace(/\s+/g, ' ') : null; }, null, 6000); if (n1) n1 = { ...n1, tag: t || '' }; await pg.keyboard.press('Escape'); await attendre(600); }
       dit(n1 && /\d\d[:h]\d\d/.test(n1.tag), 'M2 « Envoyé hh:mm » : l\'heure relue de la file', n1 && n1.tag);
       dit(v && v.deb <= 0, 'M2 aucun débordement horizontal', v && v.deb);
       // ── M3 choisir deux, envoyer
       await cocher(pg, 'n3'); await cocher(pg, 'n6'); await attendre(400);
       v = await pg.evaluate(LIRE).catch(() => null);
       await photo(pg, `choisis-${nom}`);
-      const barre = await pg.evaluate(() => [...document.querySelectorAll('[data-vmf-barre] .n-bouton')].map((b) => ({ h: Math.round(b.getBoundingClientRect().height), sw: b.scrollWidth, cw: b.clientWidth })));
-      dit(barre.length === 2 && barre.every((b) => b.h >= 44 && b.h <= 56 && b.sw <= b.cw + 1), 'M3 la barre du bas : deux boutons sur une ligne, 44 px, aucun libellé coupé', JSON.stringify(barre));
+      const barre = await pg.evaluate(() => [...document.querySelectorAll('[data-vmf-barre] .n-bouton')].map((b) => ({ h: Math.round(b.getBoundingClientRect().height), y: Math.round(b.getBoundingClientRect().top), sw: b.scrollWidth, cw: b.clientWidth, l: Math.round(b.getBoundingClientRect().width), texte: (() => { const r = document.createRange(); r.selectNodeContents(b); return Math.round(r.getBoundingClientRect().width); })(), pad: getComputedStyle(b).paddingLeft, police: getComputedStyle(b).font.slice(0, 40) })));
+      // Au doigt : deux boutons, 44 px. À la souris, la barre flottante (src/natif/refonte-modifier.css) porte aussi « Tout décocher » et ses
+      // boutons font 36 px, comme les autres outils de l'ordinateur (docs/passation/2026-12-10-v4-ordinateur.md, D6).
+      const [nbB, hMin] = mobile ? [2, 44] : [3, 36]; const ligneB = new Set(barre.map((b) => b.y)).size === 1;
+      dit(barre.length === nbB && ligneB && barre.every((b) => b.h >= hMin && b.h <= 56 && b.sw <= b.cw + 1), `M3 la barre du bas : ${nbB} boutons sur une ligne, ${hMin} px, aucun libellé coupé`, JSON.stringify(barre));
+      if (mobile) {   // (1er janv.) une police un peu plus large (celle de la CI) et le texte « Très grand » de l'iPhone : côte à côte, puis l'un sous l'autre, jamais coupé ni hors de l'écran
+        const essai = (css) => pg.evaluate((c) => { const st = document.createElement('style'); st.textContent = c; document.head.append(st); const r = [...document.querySelectorAll('[data-vmf-barre] .n-bouton')].map((b) => { const q = b.getBoundingClientRect(); return { x: Math.round(q.left), y: Math.round(q.top), d: Math.round(q.right), h: Math.round(q.height), coupe: b.scrollWidth > b.clientWidth + 1 || b.scrollHeight > b.clientHeight + 1 }; }); st.remove(); return r; }, css);
+        const large = await essai('[data-vmf-barre] .n-bouton, [data-vmf-barre] .n-bouton * { letter-spacing: .9px !important; }'), grand = await essai('[data-vmf-barre] { zoom: 1.6; }');
+        dit(large.length === 2 && Math.abs(large[0].y + large[0].h / 2 - large[1].y - large[1].h / 2) <= 1 && large.every((b) => !b.coupe && b.h >= 44 && b.d <= 390), 'M3 une police plus large : toujours une ligne, rien de coupé', JSON.stringify(large));
+        dit(grand.length === 2 && grand.every((b) => !b.coupe && b.x >= 0 && b.d <= 390), 'M3 texte « Très grand » : rien de coupé ni hors de l\'écran', JSON.stringify(grand));
+      }
       dit(v && v.envoyer && v.envoyer.n === '2' && v.envoyer.permis === 'oui' && /2/.test(v.envoyer.txt) && v.pleins === 1, 'M3 deux choisis ⇒ « Envoyer à 2 personnes », le SEUL plein de l\'écran', JSON.stringify(v && { envoyer: v.envoyer, pleins: v.pleins }));
       await cliquer(pg, '[data-vmf-envoyer]');
       const F = await attendreQue(pg, () => document.querySelector('[data-fc-feuille-ecrire] [data-fc-envoyer]') ? true : null, null, 8000);
       await attendre(500); if (plein) await photo(pg, `feuille-${nom}`);
       dit(!!F, 'M3 « Envoyer » ouvre la feuille « Écrire » (rythme, plafonds, offre au plancher)', '');
-      await cliquer(pg, '[data-fc-feuille-ecrire] [data-fc-envoyer]'); await attendre(2000);
+      await cliquer(pg, '[data-fc-feuille-ecrire] [data-fc-envoyer]'); for (let k = 0; k < 24 && !commandes().some((c) => c.geste === 'favoris'); k++) await attendre(500); await attendre(1500);
       const fav = commandes().filter((c) => c.geste === 'favoris');
       const ids = fav[0] && fav[0].args && fav[0].args.ids ? [...fav[0].args.ids].sort().join() : '';
       dit(fav.length === 1 && fav[0].confirme === true && fav[0].compte === A && ids === 'n3,n6', 'M3 UNE commande `favoris` confirmée, au nom du compte, ces deux-là', JSON.stringify(fav));
@@ -223,7 +240,7 @@ function boite(lueIlYa, convs) {
       await attendreQue(pg, () => document.querySelector('[data-vmf-prog-texte]') ? true : null, null, 6000);
       await pg.fill('[data-vmf-prog-texte]', 'Bonjour {prenom}, je te fais un prix ?').catch(() => {});
       await attendre(300); await photo(pg, `programmer-${nom}`);
-      await cliquer(pg, '[data-vmf-prog-confirmer]'); await attendre(800);
+      await cliquer(pg, '[data-vmf-prog-confirmer]'); await attendreQue(pg, () => localStorage.getItem('vrm_favoris_programme') && document.querySelector('[data-vmf-programme]') ? 1 : null, null, 12000); await attendre(300);
       const rangé = await pg.evaluate(() => { try { return JSON.parse(localStorage.getItem('vrm_favoris_programme') || 'null'); } catch (_) { return null; } });
       const P = rangé && rangé[A];
       v = await pg.evaluate(LIRE).catch(() => null);

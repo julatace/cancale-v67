@@ -108,6 +108,8 @@ const convConfirm = (tx, msgs, side = 'seller') => ({ conversation: { id: 700000
     const mAchat = { ...msgConfirm('2025-12-31T10:00:00+01:00', '02 janv. 10:00'), event_group: 'delivery' };
     const n = f.ctx.confirmationDeConversation(convConfirm(21802559255, [mAchat], 'buyer'));
     dit(n && n.limite === '2026-01-02T10:00' && n.quoi === 'achat', 'passage d’année : 2 janv. après un message du 31 déc. 2025 ⇒ 2026 (et côté acheteur : un achat)', n && `${n.limite} ${n.quoi}`);
+    const nA = (msg, txt) => { const x = f.ctx.confirmationDeConversation(convConfirm(21802559257, [msgConfirm(msg, txt)])); return x && x.limite; };
+    dit(nA('2026-12-30T10:00:00+01:00', '1er janv. 15:59') === '2027-01-01T15:59' && nA('2027-01-01T00:10:00+01:00', '31 déc. 15:59') === '2026-12-31T15:59', '« 1er janv. » se lit ; « 31 déc. » écrit le 1er janvier est la veille', [nA('2026-12-30T10:00:00+01:00', '1er janv. 15:59'), nA('2027-01-01T00:10:00+01:00', '31 déc. 15:59')].join(' · '));
     const p = f.ctx.confirmationDeConversation(convConfirm(21802559256, [msgConfirm('2026-09-19T15:59:07+02:00', 'bientôt')]));
     dit(p && !p.resolu && p.limiteMs === null && p.limite === null, 'texte illisible ⇒ « pas su » (aucune date inventée)', p && JSON.stringify({ l: p.limite, m: p.limiteMs }));
     const loin = f.ctx.confirmationDeConversation(convConfirm(21802559257, [msgConfirm('2026-09-19T15:59:07+02:00', '21 mars 15:59')]));

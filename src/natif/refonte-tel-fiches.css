@@ -17,13 +17,18 @@
   .n-v4f .n-v4f-passu { font: 400 13px/18px var(--n-police) !important; color: var(--ro-t3) !important; }
   .n-v4f .gp-bande { height: 100% !important; }
   .n-v4f .gp-photo { height: 100% !important; }
-  .n-v4f .gp :is(.n-v4-vig, .n-v4-vig > img) { width: 100% !important; height: 100% !important; border-radius: 0 !important; object-fit: contain !important; }
+  .n-v4f .gp :is(.n-v4-vig, .n-v4-vig > img) { width: 100% !important; height: 100% !important; border-radius: 0 !important; object-fit: cover !important; }   /* (1er janv. 2027) `contain` laissait deux bandes grises dès que la hauteur était bornée ; la photo entière s'ouvre d'un toucher */
   .n-v4f .gp .gp-compteur { border-radius: 6px !important; }
   .n-v4f .n-v4f-tete { display: flex !important; align-items: center !important; gap: 12px !important; margin: 0 !important; padding: 16px 16px 0 !important; }
   .n-v4f .n-v4f-tete-t { flex: 1 1 0 !important; min-width: 0 !important; }
-  .n-v4f .n-v4f-titre { margin: 0 !important; font: 700 22px/28px var(--n-police) !important; letter-spacing: -.02em !important; color: var(--ro-t) !important; }
+  .n-v4f .n-v4f-titre { margin: 0 !important; font: 700 22px/28px var(--n-police) !important; letter-spacing: -.02em !important; color: var(--ro-t) !important;}
+  /* (1er janv. 2027) Un titre long s'écrit plus petit, jamais coupé : sur six lignes il poussait le prix et l'état sous le bouton du bas. */
+  .n-v4f .n-v4f-titre[data-long] { font: 700 17px/21px var(--n-police) !important; letter-spacing: -.01em !important; }
+  /* La feuille porte déjà ce titre. */
+  :is([data-fd-v4-feuille="infos"], [data-fd-v4-feuille="histoire"]) .nf-section:first-of-type > .nf-section-titre { display: none !important; }
   .n-v4f .n-v4f-sous { margin: 2px 0 0 !important; font: 400 14px/20px var(--n-police) !important; color: var(--ro-t2) !important; }
   .n-v4f .n-v4f-plaque .n-plaque { height: 48px !important; min-width: 56px !important; padding: 0 12px !important; border: 1px solid var(--ro-filet-2) !important; border-radius: 8px !important; background: var(--ro-1) !important; box-shadow: none !important; }
+  .n-v4f .n-v4f-plaque .n-plaque[data-n-doublon] { border-color: var(--n-doublon) !important; background: var(--n-doublon) !important; color: var(--n-sur-doublon) !important; }
   .n-v4f .n-v4f-plaque .n-plaque-numero { font: 700 22px/46px var(--n-police) !important; font-variant-numeric: tabular-nums !important; }
   .n-v4f .n-v4-duo { display: grid !important; grid-template-columns: repeat(2, minmax(0, 1fr)) !important; gap: 8px !important; margin: 16px 16px 0 !important; padding: 0 !important; width: auto !important; }
   .n-v4f .n-v4-case { height: auto !important; min-height: 72px !important; padding: 12px 14px !important; border: 1px solid var(--ro-filet) !important; border-radius: 10px !important; background: var(--ro-1) !important; box-shadow: none !important; display: flex !important; flex-direction: column-reverse !important; align-items: flex-start !important; justify-content: center !important; gap: 2px !important; }

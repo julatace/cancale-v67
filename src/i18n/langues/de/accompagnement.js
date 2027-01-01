@@ -12,7 +12,7 @@ export default {
 
   "acc.raison.horsligne": "du bist offline",
   "acc.raison.reseau": "die Verbindung ist abgebrochen",
-  "acc.raison.limite": "die Seite bittet um Pause",
+  "acc.raison.limite": "Diskretionspause, ich mache von selbst weiter",
   "acc.raison.session": "deine Sitzung ist abgelaufen",
   "acc.raison.refus": "die Seite hat abgelehnt",
   "acc.raison.extension": "die Erweiterung antwortet in diesem Browser nicht",

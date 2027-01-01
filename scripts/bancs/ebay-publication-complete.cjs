@@ -86,19 +86,9 @@ async function page(b, largeur, sombre) {
     const nom = `${largeur}-${sombre ? 'sombre' : 'clair'}`;
     const { pg, errs } = await page(b, largeur, sombre);
     // ── 1. LE FORMULAIRE ──
-    // (19 nov., Annonces natif) L'écran d'un SITE s'ouvre comme Julien : Annonces → filtre « eBay » → « ⋯ » → « Écran eBay ».
-    await pg.goto(`http://localhost:${PORT}/?tab=annonces`, { waitUntil: 'domcontentloaded' });
-    await pg.waitForSelector('[data-eg-ecran]', { timeout: 60000 }).catch(() => {});
-    await pg.waitForTimeout(1500);
-    const puce = await pg.$('[data-fp-site="ebay"]');
-    const filtreTt = await pg.$('[data-tt-filtre="site"]');   // l'ordinateur : le tableau de travail, filtre « Site »
-    if (filtreTt) { await filtreTt.click(); await pg.waitForTimeout(400); await pg.getByText('eBay', { exact: true }).last().click().catch(() => {}); }
-    else if (puce) await puce.click();
-    else { const f = await pg.$('[data-eg-filtre]'); if (f) { await f.click(); await pg.waitForTimeout(400); await pg.getByText('eBay', { exact: true }).last().click().catch(() => {}); } }
-    await pg.waitForTimeout(600);
-    const act = await pg.$('[data-eg-actions]'); if (act && !(await pg.$('[data-eg-ecran-site="ebay"]'))) { await act.click(); await pg.waitForTimeout(600); const av = await pg.$('[data-eg-avance]'); if (av) { await av.click(); await pg.waitForTimeout(600); } }
-    const ecran = await pg.waitForSelector('[data-eg-ecran-site="ebay"]', { timeout: 8000 }).catch(() => null);
-    if (ecran) await ecran.click();
+    // (1er janv. 2027 ; 23 déc., navigation « comme Boursorama ») Annonces d'eBay est l'onglet « Annonces » de l'espace eBay : son lien.
+    //  L'ancien chemin (Annonces → filtre → « ⋯ » → « Avancé ») est celui de ebay-un-clic.cjs, qui le joue toujours.
+    await pg.goto(`http://localhost:${PORT}/?tab=annonces&site=ebay`, { waitUntil: 'domcontentloaded' });
     await pg.waitForSelector('[data-poster="ebay"]', { timeout: 30000 }).catch(() => {});
     await pg.waitForTimeout(1500);
     await pg.screenshot({ path: path.join(SHOTS, `ecran-${nom}.png`) });
@@ -110,7 +100,7 @@ async function page(b, largeur, sombre) {
     const ouvrir = await pg.$('[data-poster="ebay"]');
     if (ouvrir) await ouvrir.click();
     await pg.waitForTimeout(500);
-    const paire = await pg.$('text=N°401');
+    const paire = await pg.waitForSelector('[data-choix-paire="401"]', { timeout: 8000 }).catch(() => null);   // par SON attribut (« N° 401 », espace insécable)
     if (paire) await paire.click();
     await pg.waitForSelector('[data-ebay-aspect="conseille"]', { timeout: 15000 }).catch(() => {});
     const requis = await pg.$$eval('[data-ebay-aspect="requis"] label', (l) => l.map((x) => x.textContent.trim()));
@@ -130,15 +120,14 @@ async function page(b, largeur, sombre) {
     const verif = pg.getByRole('button', { name: /^Vérifier/ }).first();
     if (await verif.count()) { await verif.click().catch(() => {}); await pg.waitForTimeout(600); }
     dit(envois.filter((x) => x.action === 'pubverify').length === avant, `${nom} · « Vérifier » avec une valeur hors liste : RIEN envoyé à eBay`);
-    // §7 : une phrase courte visible (« Tu ne paies jamais le port. »), le détail sous « Pourquoi ? » — on l'ouvre, comme lui.
-    const ete = await pg.$('details[data-pourquoi]:has([data-ebay-livraison-publication]) > summary');
-    if (ete) { await ete.scrollIntoViewIfNeeded({ timeout: 3000 }).catch(() => {}); await ete.click().catch(() => {}); }
-    const liv = await pg.waitForSelector('[data-pourquoi-feuille] [data-ebay-livraison-publication]', { timeout: 8000 }).catch(() => null);
-    const livT = liv ? await liv.innerText() : '';
-    dit(!!liv && (await liv.isVisible()) && /L'acheteur paie le port à eBay/.test(livT) && !/gratuit/i.test(livT), `${nom} · livraison : l'acheteur paie le port à eBay, jamais « gratuit »`, livT);
-    const visibleCourt = await pg.evaluate(() => { const d = [...document.querySelectorAll('.vrm-aide')].find((x) => /Tu ne paies jamais le port/.test(x.textContent)); return !!d; });
-    dit(visibleCourt, `${nom} · la phrase courte « Tu ne paies jamais le port. » reste posée (hors repli)`);
-    if (liv) { await pg.waitForTimeout(300); await pg.screenshot({ path: path.join(SHOTS, `livraison-${nom}.png`) }); await pg.keyboard.press('Escape'); await pg.waitForTimeout(400); }
+    // (11 déc., lot ebay-publier) Le bloc « Livraison » dit, À L'ÉCRAN, que l'acheteur paie le port et que lui ne le paie jamais ;
+    //  « gratuit » n'est écrit nulle part dans ce bloc (§2.8), repli « Pourquoi ? » compris hors de sa phrase de refus.
+    const liv = await pg.$('[data-ebay-bloc="livraison"]');
+    if (liv) await liv.scrollIntoViewIfNeeded({ timeout: 3000 }).catch(() => {});
+    const L = liv ? await liv.evaluate((b) => { const v = (q) => { const e = b.querySelector(q); return e && e.getClientRects().length ? e.innerText.trim() : ''; }; return { a: v('[data-ebay-liv-acheteur]'), j: v('[data-ebay-liv-jamais]'), t: b.innerText }; }) : { a: '', j: '', t: '' };
+    dit(/acheteur.*paie le port/i.test(L.a) && !/gratuit/i.test(L.t), `${nom} · livraison : l'acheteur paie le port à eBay, jamais « gratuit »`, L.a);
+    dit(/Tu ne paies jamais le port/.test(L.j), `${nom} · la phrase courte « Tu ne paies jamais le port. » est visible (hors repli)`);
+    if (liv) { await pg.waitForTimeout(300); await pg.screenshot({ path: path.join(SHOTS, `livraison-${nom}.png`) }); }
     const bloc = await pg.$('[data-ebay-aspect="requis"]');
     if (bloc) { await bloc.scrollIntoViewIfNeeded({ timeout: 3000 }).catch(() => {}); await pg.waitForTimeout(200); }
     await pg.screenshot({ path: path.join(SHOTS, `formulaire-${nom}.png`), fullPage: false });

@@ -28,7 +28,8 @@ export const SITES_SV = ['Vinted', 'Leboncoin', 'eBay', 'Vestiaire'];
 export const PERIODES_SV = ['jour', 'semaine', 'mois', 'annee', 'perso'];
 export const AXES_SV = ['marque', 'taille', 'prix', 'site', 'compte', 'pays'];
 export const STATUTS_SV = ['tous', 'relies', 'arelier', 'offre'];
-export const MIN_CAS = 3;            // une moyenne, une médiane ou un taux sur moins de 3 cas vaut null (« — »)
+import { MIN_CAS } from './statsMinCas.js';
+export { MIN_CAS } from './statsMinCas.js';
 export const MIN_CLASSER = 5;        // un groupe n'est CLASSÉ (meilleur / moins bon) qu'à partir de 5 ventes au prix d'achat connu
 export const FENETRES_APRES = [7, 14, 30];
 // L'heure d'une vente n'est LUE que là où la source la porte (mesuré le 19 déc. : commandes Vinted et eBay horodatées

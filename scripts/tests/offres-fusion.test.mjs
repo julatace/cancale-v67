@@ -80,4 +80,26 @@ for (const [nom, fusion] of [
         assert.equal(fusion(c(m(20)), c(m(10, true, extra))), null);
     },
   );
+  // (29 déc., revue messages n° 4) la règle « n° OU uuid » du 27 déc. : un fil rangé sous son uuid, relu avec son n°, est le MÊME fil.
+  test(nom + " : une conversation nommée par son uuid puis par son n° reste la même", () => {
+    const r = fusion({ id: "a1b2-uuid", uuid: "a1b2-uuid", messages: [] }, { id: 123456, uuid: "a1b2-uuid", messages: [m(10)] });
+    assert.notEqual(r, null);
+    assert.equal(r.messages.length, 1);
+    assert.equal(fusion({ id: 1, uuid: "x", messages: [] }, { id: 2, uuid: "y", messages: [] }), null);
+  });
+  // (29 déc., revue messages n° 26) un message sans identifiant (status_message de Vinted) n'est jamais recopié à chaque fusion.
+  test(nom + " : un évènement sans identifiant n'est pas doublé par la fusion", () => {
+    const ev = () => ({ entity_type: "status_message", created_at_ts: 1700000000, entity: { title: "Commande finalisée" } });
+    const r1 = fusion(c(ev()), c(ev())), r2 = fusion(r1, c(ev()));
+    assert.equal(r1.messages.length, 1);
+    assert.equal(r2.messages.length, 1);
+    const autre = fusion(c(ev()), c({ ...ev(), entity: { title: "Colis déposé" } }));
+    assert.equal(autre.messages.length, 2);
+  });
 }
+// (29 déc., revue messages n° 4) les DEUX copies sont identiques : le bloc du worker est celui de src/conversations.js
+// (node scripts/sync-conversations.cjs) — une copie restée en arrière ne passe plus.
+test("le bloc CONVERSATION PARTAGEE du worker est src/conversations.js tel quel", () => {
+  const src = fs.readFileSync(new URL("../../src/conversations.js", import.meta.url), "utf8").replace(/^\/\/.*\n/, "").replace(/^export /, "").trim();
+  assert.equal(code.trim(), src);
+});

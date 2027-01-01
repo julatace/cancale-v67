@@ -8,7 +8,7 @@
 // ════════════════════════════════════════════════════════════════════════════
 import { poserDonnees, beneficeDe, beneficeDuMoisPub, beneficePeriode, joursAuVersement, tauxUrssaf, regimeFiscal, comptaChargesAnnee, urssafConcerne, montantPeriodeUrssaf, nextUrssafDeadline, moisPeriodeUrssaf, moisDeclare, aPayerUrssaf, suiviUrssaf } from 'app-regles';
 import { previsionUrssaf } from '../previsionUrssaf.js';
-import { precomptePour, lireReleve } from '../urssafPrecompte.js';
+import { precomptePour, lireReleve, CLE_RETENUES, precompteDeDeclaration } from '../urssafPrecompte.js';
 import { jaugeSeuils, caAnnee, cotisationsAnnee } from '../microEntreprise.js';
 import { dac7ParPlateforme, DAC7 } from '../seuilsAnnee.js';
 import { ligneDatesVersement } from '../versementRaisons.js';
@@ -18,6 +18,7 @@ import { finDuMois } from '../beneficeNoms.js';
 import { livreDesRecettes } from '../registres.js';
 import { cascadeDe } from '../argent/reste.js';
 import { porteMonnaieParCompte } from '../porteMonnaie.js';
+import { moisLu, zeroPasSuPeriode } from '../periodeLue.js';
 import { comptesHorsTotaux } from '../rolesComptes.js';
 import { jourVente } from '../ventesJours.js';
 import { donneesExportComptable, csvExportComptable, csvImportComptable, nomFichierExport, nomFichierImport, bornesPeriode } from '../exportComptable.js';
@@ -38,7 +39,7 @@ const REGLE = { nextUrssafDeadline, moisPeriodeUrssaf, montantPeriodeUrssaf, moi
 export function preparer({ main, pub, ext } = {}) {
   const m = superposerDeltas(main || {}, ext);
   const p = pub && typeof pub === 'object' ? pub : null;
-  poserDonnees({ ...m, [CLE_PAYS]: p && p.pays ? p.pays : m[CLE_PAYS] });
+  poserDonnees({ ...m, __vrm_types_comptes: p && p.pc ? p.pc : {}, [CLE_PAYS]: p && p.pays ? p.pays : m[CLE_PAYS] });
   const fe = p && p.fe && Array.isArray(p.fe.lus) ? p.fe : null;
   poserFraisHorsVente(fe ? fe.lus.map((x) => (x ? { ligne: { m: x.mois } } : null)) : []);
   return m;
@@ -49,11 +50,16 @@ export function preparer({ main, pub, ext } = {}) {
 export function quatreCarres({ main, pub, ext, s = null, pm = null, periode, maintenant = Date.now() } = {}) {
   const m = preparer({ main, pub, ext }), ligne = ligneDe(m), p = String(periode), an = p.length === 4, T = ventesDeStats(s), dans = (l) => jourVente(l.ts).slice(0, p.length) === p;
   const V = T ? T.filter(dans) : null, hors = comptesHorsTotaux(Array.isArray(m.vinted_accounts_hidden) ? m.vinted_accounts_hidden : [], m.vrm_roles_comptes);
-  const A = an ? caAnnee(ligne, Number(p)) : null, x = !an && ligne ? ligne.mois.find((q) => q && q.ym === p) : null, r = !ligne ? null : an ? (A ? A.ca : null) : ligne.recu && ligne.recu[p] != null ? nombre(ligne.recu[p]) : 0;
+  const A = an ? caAnnee(ligne, Number(p)) : null, x = !an && ligne ? ligne.mois.find((q) => q && q.ym === p) : null, r0 = !ligne ? null : an ? (A ? A.ca : null) : ligne.recu && ligne.recu[p] != null ? nombre(ligne.recu[p]) : 0;
+  // (1er janv. 2027) Une période publiée AVANT son début, ou sans lecture des ventes depuis : son 0 n'est pas su ⇒ « — », comme l'app
+  // (src/periodeLue.js). Le 1er janvier, le panneau disait « 0,00 € » quand l'app et le widget disaient « — ».
+  const avant = (t) => Number(t) > 0 && moisLu(t).slice(0, p.length) < p, luDepuis = ligne && ligne.luDepuis;
+  const r = r0 === 0 && ligne && (avant(ligne.at) || zeroPasSuPeriode(0, luDepuis, p)) ? null : r0;
+  const v0 = V && !V.length && (avant(pub && pub.at) || zeroPasSuPeriode(0, luDepuis, p));
   const P = pm && Array.isArray(pm.lignes) ? porteMonnaieParCompte({ billing: pm.lignes, releves: [], comptes: (pm.comptes || []).map((c) => ({ uid: c.uid, nom: c.login })), ecarte: (u) => hors.has(String(u)), maintenant }) : null, t = P && P.etat === 'lu' ? P.total : null;
   const ats = P && P.lignes ? P.lignes.filter((l) => !l.exclu && !l.jamais && l.at).map((l) => l.at) : [];
   const J = an ? null : Array.from({ length: new Date(Number(p.slice(0, 4)), Number(p.slice(5)), 0).getDate() }, (_, i) => { const j = `${p}-${deuxChiffres(i + 1)}`; return { j, v: V ? V.filter((l) => jourVente(l.ts) === j).reduce((q, l) => q + Math.round(l.eur * 100), 0) : null, r: ligne && ligne.recuJours ? Math.round((Number(ligne.recuJours[j]) || 0) * 100) : null, futur: j > jourVente(maintenant) }; });
-  return { periode: p, vendu: V ? { v: V.reduce((q, l) => q + Math.round(l.eur * 100), 0) / 100, n: V.length, L: V.slice().sort((a, b) => b.ts - a.ts) } : null,
+  return { periode: p, vendu: V && !v0 ? { v: V.reduce((q, l) => q + Math.round(l.eur * 100), 0) / 100, n: V.length, L: V.slice().sort((a, b) => b.ts - a.ts) } : null,
     recu: r == null ? null : { v: r, n: an ? A.n : x ? Number(x.n) || 0 : 0, partiel: an ? A.partiel : !!(ligne.aDater && ligne.aDater.parMois && ligne.aDater.parMois[p]) },
     attente: t && t.attente != null ? { v: t.attente } : null, dispo: t && t.dispo != null ? { v: t.dispo } : null, pm: t ? { lus: t.lus, sur: t.sur, at: ats.length ? Math.min(...ats) : null, L: P.lignes.filter((l) => !l.exclu && !l.jamais) } : null, jours: J };
 }
@@ -65,9 +71,9 @@ export function modeleCompta({ main, pub, ext, maintenant = Date.now(), annee = 
   const regime = regimeFiscal(), rythmeBrut = m.vinted_urssaf_freq, rythme = rythmeBrut === 'mensuel' || rythmeBrut === 'trimestriel' ? rythmeBrut : null;
   const declare = m.vrm_urssaf_declare && typeof m.vrm_urssaf_declare === 'object' && !Array.isArray(m.vrm_urssaf_declare) ? m.vrm_urssaf_declare : {};
   const pc = pub && pub.pc ? pub.pc : {}, an = Number(annee) || now.getFullYear(), micro = urssafConcerne(regime);
-  const precompte = precomptePour({ ligne, types: pc.types, typesVinted: pc.typesVinted, releve: lireReleve(m.vrm_urssaf_precompte || null) });
+  const precompte = precomptePour({ ligne, types: pc.types, typesVinted: pc.typesVinted, releve: lireReleve(m.vrm_urssaf_precompte || null), reglage: m[CLE_RETENUES] || null, taux: tauxUrssaf });
   const prev = previsionUrssaf({ regime, rythme, now, ligne, declare, taux: tauxUrssaf, regle: REGLE, precompte });
-  const suivi = micro && rythme ? suiviUrssaf({ freq: rythme, now, declare, ligne, taux: tauxUrssaf }) : null;
+  const suivi = micro && rythme ? suiviUrssaf({ freq: rythme, now, declare, ligne, taux: tauxUrssaf, precompte }) : null;
   const ad = ligne && ligne.aDater ? ligne.aDater : null, courant = `${now.getFullYear()}-${deuxChiffres(now.getMonth() + 1)}`;
   const min = !!(ligne && ((ligne.nonComptees && Number(ligne.nonComptees.n) > 0) || Object.values(ligne.sources || {}).some((x) => x === 'pasSu')));
   const mois = (y) => Array.from({ length: 12 }, (_, i) => {
@@ -142,8 +148,12 @@ export function noterDeclares({ main, pub, ext, mois, maintenant = Date.now() } 
     const D = declDuMois(pub, ym), ids = vide ? [] : D.lignes.map((l) => String(l.id));
     out[ym] = { ids, n: ids.length, ca: vide ? 0 : Math.round(x.ca * 100) / 100, montant: null, paye: null, regle: 'versement', at: maintenant };
   }
-  const pcp = precomptePour({ ligne, types: pub && pub.pc ? pub.pc.types : undefined, typesVinted: pub && pub.pc ? pub.pc.typesVinted : undefined, releve: lireReleve(m.vrm_urssaf_precompte || null) })(Object.keys(out));
-  if (pcp && pcp.concerne) return { ok: false, code: 'precompte' };
+  const pcpDe = precomptePour({ ligne, types: pub && pub.pc ? pub.pc.types : undefined, typesVinted: pub && pub.pc ? pub.pc.typesVinted : undefined, releve: lireReleve(m.vrm_urssaf_precompte || null), reglage: m[CLE_RETENUES] || null, taux: tauxUrssaf }), pcp = pcpDe(Object.keys(out));
+  // (31 déc., cotisations 2027) Tout est su ⇒ la déclaration garde le reste, mois par mois, comme l'app ; un compte « à vérifier » ⇒ refusé.
+  if (pcp && pcp.concerne) {
+    if (pcp.etat !== 'lu') return { ok: false, code: 'precompte' };
+    for (const ym of Object.keys(out)) { const p = precompteDeDeclaration(pcpDe([ym])); if (p) out[ym].precompte = p; }
+  }
   return { ok: true, declare: out };
 }
 

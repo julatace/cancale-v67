@@ -43,16 +43,19 @@ export function OffresSoloPro({ x, choix, onChoix, onChanger, occupe, formule = 
   React.useEffect(() => { const c = cibleDe(voulue); if (c) setVue(c); }, [voulue, plan]);
   // (26 déc.) Des boutons nus : le bouton commun impose sa pilule et son gris (règles en couche), la carte garde SON dessin (cartesOffres.css).
   const geste = (cle) => {
+    // (29 déc., revue abonnement) Aucun bouton qui ne dit qu'un état (§7) : SA carte porte déjà le badge « Ton offre » (`co-lui`),
+    // la carte choisie est allumée ; une offre prévue ou fermée s'écrit en texte gris. Seul le bouton qui paie (chez l'appelant) est plein.
+    const etat = (cle2) => <p className="co-suite" data-offre-etat="">{tr(cle2)}</p>;
     if (plan) {
-      if (cle === plan) return <button type="button" className="co-btn" disabled>{tr('offres.tonOffre')}</button>;
-      if (cle === prevue) return <button type="button" className="co-btn" disabled>{tr('co.prevue')}</button>;
+      if (cle === plan) return null;
+      if (cle === prevue) return etat('co.prevue');
       return ouverte(cle) && typeof onChanger === 'function'
         ? <button type="button" className="co-btn" disabled={!!occupe} onClick={() => onChanger(cle)} data-passer-offre={cle}>{occupe === cle ? tr('plans20.unInstant') : tr('offres.passer', { nom: tr(cleNomOffre(cle)) })}</button>
-        : <button type="button" className="co-btn" disabled>{tr('plans20.ferme')}</button>;
+        : etat('plans20.ferme');
     }
     if (cle === 'gratuit') return null;
-    return ouverte(cle) ? <button type="button" className="co-btn" aria-pressed={choix === cle} onClick={() => onChoix && onChoix(cle)}>{tr(choix === cle ? 'co.choisie' : 'plans20.choisirOffre', { nom: tr(cleNomOffre(cle)) })}</button>
-      : <button type="button" className="co-btn" disabled>{tr('plans20.ferme')}</button>;
+    if (!ouverte(cle)) return etat('plans20.ferme');
+    return choix === cle ? null : <button type="button" className="co-btn" onClick={() => onChoix && onChoix(cle)}>{tr('plans20.choisirOffre', { nom: tr(cleNomOffre(cle)) })}</button>;
   };
   // Ce qu'on gagne en montant : trois points, les mêmes que la proposition de l'app (ProposerOffre `AVANTAGES`).
   const etatOffres = useEtatOffres();

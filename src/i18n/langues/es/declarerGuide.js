@@ -42,8 +42,14 @@ export default {
     "other": "{n} ventas de {site} aún sin fecha"
   },
   "dg.m.aDaterVinted": "La extensión la obtiene con vinted.fr abierto.",
-  "dg.m.aDaterLbc": "Una fecha para poner a mano.",
-  "dg.m.aDaterSous": "Se cuenta el día en que se recibe el dinero.",
+  "dg.m.aDaterLbc": {
+    "one": "La extensión la fecha al leer «Mis transacciones» en leboncoin.fr.",
+    "other": "La extensión las fecha al leer «Mis transacciones» en leboncoin.fr."
+  },
+  "dg.m.aDaterSous": {
+    "one": "Se cuenta el día en que se recibe el dinero.",
+    "other": "Se cuentan el día en que se recibe el dinero."
+  },
   "dg.m.nc": {
     "one": "{n} venta de {site} sin contar",
     "other": "{n} ventas de {site} sin contar"
@@ -54,8 +60,14 @@ export default {
   "dg.nc.pro-pas-lu": "Precio aún sin leer.",
   "dg.nc.prix-pas-lu": "Precio aún sin leer.",
   "dg.nc.montant-pas-sur": "Importe no seguro.",
-  "dg.nc.pas-datee": "Aún sin fecha.",
-  "dg.nc.autre": "Sin contar por ahora.",
+  "dg.nc.pas-datee": {
+    "one": "Aún sin fecha.",
+    "other": "Aún sin fecha."
+  },
+  "dg.nc.autre": {
+    "one": "Sin contar por ahora.",
+    "other": "Sin contar por ahora."
+  },
   "dg.m.pasLu": "{site} aún sin leer",
   "dg.m.pasLuSous": "Sus ventas no se cuentan.",
   "dg.m.ventes": "Importe aún sin calcular",
@@ -70,6 +82,7 @@ export default {
   "dg.e3.taux": "{taux} %",
   "dg.e3.pq": "{ca} × {taux} % = {cotis}. El tipo viene de tu perfil: cotizaciones sociales y formación profesional, más el impuesto liberatorio o la ACRE si los indicaste. La URSSAF muestra el importe exacto a pagar.",
   "dg.e3.pqSans": "Tipo fijado: {taux} %. Las cotizaciones se calculan en cuanto se conoce el importe.",
+  "dg.e3.pqPartiel": "{ca} × {taux} % = {cotis}, sobre las ventas ya contadas (una parte aún no está incluida). La URSSAF muestra el importe exacto a pagar.",
   "dg.regime": "{statut} · {activite}",
   "dg.activite.vente": "compraventa",
   "dg.activite.services": "prestación de servicios",
@@ -101,9 +114,25 @@ export default {
   "dg.rythme.pq": "La URSSAF ofrece dos ritmos: cada mes o cada trimestre. Elige el mismo que en tu espacio: VRM nunca lo adivina.",
   "dg.rythme.mois": "Mensual",
   "dg.rythme.trimestre": "Trimestral",
+  "dg.comptes.titre": "{comptes}: ventas aún sin leer",
+  "dg.comptes.phrase": { one: "Abre esta cuenta en vinted.fr: el importe aparecerá aquí.", other: "Abre estas cuentas en vinted.fr: el importe aparecerá aquí." },
+  "dg.comptes.sous": { one: "El importe no cuenta sus últimas ventas.", other: "El importe no cuenta sus últimas ventas." },
   "dg.ventes.titre": "Importe aún sin calcular",
   "dg.ventes.phrase": "VRM lo calcula, aparecerá aquí.",
   "dg.ventes.geste": "Abrir Ventas",
   "dg.aucune.titre": "Ningún plazo próximo",
-  "dg.aucune.phrase": "Nada que declarar por ahora."
+  "dg.aucune.phrase": "Nada que declarar por ahora.",
+  "dg.nj.rythme": "Declaración URSSAF: elige tu ritmo",
+  "dg.nj.rythmeSous": "¿Cada mes o cada trimestre? VRM no lo adivina.",
+  "dg.nj.aujourdhui": "hoy",
+  "dg.nj.demain": "mañana",
+  "dg.nj.dans": {"one": "en {n} día", "other": "en {n} días"},
+  "dg.nj.proche": "Declaración URSSAF {periode} antes del {date} ({quand})",
+  "dg.nj.nouveau": "Declaración URSSAF {periode} antes del {date}",
+  "dg.nj.sansMontant": "El importe se calcula en Ventas (ábrelo una vez).",
+  "dg.nj.montant": "{ca} recibidos · cotizaciones ≈ {cotis}",
+  "dg.nj.montantPrecompte": "{ca} por declarar sin la retención · cotizaciones ≈ {cotis}",
+  "dg.nj.partiel": "una parte aún no incluida",
+  "dg.nj.dac7": "{site}: pronto comunicado a Hacienda (DAC7)",
+  "dg.nj.dac7Sous": {"one": "Falta {n} venta o {m} este año. {site} te pedirá tus datos fiscales: es una declaración, no un impuesto.", "other": "Faltan {n} ventas o {m} este año. {site} te pedirá tus datos fiscales: es una declaración, no un impuesto."}
 };

@@ -84,7 +84,7 @@ export default {
   "tete.relire": "Refresh now",
   "tete.chercher": "Search (No., username, tracking…)",
   "tete.notifs": "Notifications",
-  "tete.notifsN": "Notifications · {n} unread",
+  "tete.notifsN": {"one": "Notifications · {n} unread", "other": "Notifications · {n} unread"},
   "cn.nonLue1": "{n} unread here",
   "cn.nonLuesN": "{n} unread here",
   "cn.dejaDans": "Already counted elsewhere: {liste}",

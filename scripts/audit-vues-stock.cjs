@@ -127,7 +127,7 @@ async function regles(dossier, { titre = '' } = {}) {
 const MUTATIONS = [
   { nom: 'chaque annonce sommée (une paire sur deux sites comptée deux fois)', f: 'stockValeurAffiche.js', de: 'if (v) { p = cents(v.prix); nVinted += 1; }', vers: 'if (v) { p = L.reduce((t, x) => t + (cents(x.prix) || 0), 0); nVinted += 1; }' },
   { nom: 'le prix le plus HAUT au lieu du plus bas', f: 'stockValeurAffiche.js', de: 'p = Math.min(...ps)', vers: 'p = Math.max(...ps)' },
-  { nom: 'à confirmer comptée en ligne', f: 'stockValeurAffiche.js', de: "x && x.etat === 'enligne'", vers: "x && (x.etat === 'enligne' || x.etat === 'aconfirmer')" },
+  { nom: 'à confirmer comptée en ligne', f: 'stockValeurAffiche.js', de: "x && EN_LIGNE_SEGMENT.includes(x.etat)", vers: "x && (EN_LIGNE_SEGMENT.includes(x.etat) || x.etat === 'aconfirmer')" },   // (29 déc.) le segment « En ligne » (en vérification comprise)
   { nom: 'publier sur une lecture ratée (stock)', f: 'stockValeurAffiche.js', de: "if (!v || !Number.isFinite(v.n)) return false;", vers: "if (!v) { try { localStorage.removeItem(CLE_STOCK_VALEUR); } catch (_) {} return false; }" },
   { nom: 'un « pas su » écrit par-dessus le chiffre', f: 'vuesFavoris.js', de: 'if (vues == null && fav == null) continue;', vers: '' , aussi: { de: 'if (v != null) return { v, t: p[0] };', vers: 'return v == null ? null : { v, t: p[0] };' } },
   { nom: 'le point daté par l’heure de l’écran', f: 'vuesFavoris.js', de: 'let n = [...L, [Math.round(ts), vues, fav]];', vers: 'let n = [...L, [Math.round(maintenant), vues, fav]];' },

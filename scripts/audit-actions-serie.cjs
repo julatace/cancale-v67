@@ -65,7 +65,9 @@ async function verifier(textes) {
   const ok = (bon, quoi, det) => res.push({ bon: !!bon, quoi, det });
   // ── 1. LA RÈGLE, exécutée ──
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'serie-'));
-  const f = path.join(tmp, 'selectionSerie.mjs'); fs.writeFileSync(f, textes.regle);
+  // (29 déc., revue Ventes n° 26) la règle importe src/celluleCsv.js (une cellule n'est jamais une formule) : servie à côté
+  fs.writeFileSync(path.join(tmp, 'celluleCsv.mjs'), fs.readFileSync(path.join(__dirname, '..', 'src', 'celluleCsv.js'), 'utf8'));
+  const f = path.join(tmp, 'selectionSerie.mjs'); fs.writeFileSync(f, textes.regle.replace("from './celluleCsv.js'", "from './celluleCsv.mjs'"));
   let R; try { R = await import('file://' + f + '?v=' + Math.random()); } catch (e) { ok(false, 'R0 module chargé', e.message); return res; }
   const manque = ['basculer', 'plage', 'toutSelectionner', 'garderVisibles', 'trierSerie', 'executerSerie', 'resumeSerie'].filter((n) => typeof R[n] !== 'function');
   ok(!manque.length, 'R0 la règle existe (src/selectionSerie.js)', manque.join(', '));

@@ -9,7 +9,7 @@
 //      mais je peux enregistrer ça ») Vinted, Leboncoin, Vestiaire restent choisissables « plus tard », eBay (son API, jeton absent)
 //      éteint avec sa raison ; le bouton dit « Enregistrer pour plus tard » ; rien n'est écrit sans SON toucher ;
 //   1. « Où vendre » : un compte par site (photo + pseudo), Vestiaire éteint (porte), N° · case du Stock · prix · prix mini ;
-//      un prix sous le plancher ⇒ rien n'est écrit, la confirmation du CHIFFRE est demandée ;
+//      un prix sous SON prix mini ⇒ retenu à l'étape Prix, rien n'est écrit (23 déc. : plus de plancher tiré du prix d'achat) ;
 //   2. « Publier sur 3 sites » : la file reçoit Vinted seulement (Leboncoin a sa catégorie à choisir ⇒ « Choisir », rien n'est
 //      parti) ; eBay ne passe jamais par la file (son API, catégorie à choisir d'abord) ;
 //   3. le fond publie Vinted par le dépôt existant (une fois) ⇒ « En cours · relecture », JAMAIS « En ligne » avant que
@@ -42,9 +42,14 @@ const cleNum = (v) => { let s = String(v == null ? '' : v).trim().toUpperCase().
 const MUTATIONS = {   // [fichier, [[avant, après], …]] — chaque remplacement doit s'appliquer
   'en-ligne-sans-lecture': ['src/atelier/publier.js', [["if (t.etat === 'fait') return { etat: 'cours', code: 'lecture' };", "if (t.etat === 'fait') return { etat: 'enligne', code: 'lecture' };"]]],
   // la porte est tenue deux fois (le choix par défaut ET avant l'envoi) : les deux verrous retirés ⇒ le banc rougit
-  'porte-ignoree': ['src/atelier/Publier.jsx', [["if (!v.ok && !plusTardPossible(site, v)) return { code: 'porte', verdict: v };", ''], ["(s, u) => modeDe(s, u) !== '')", '() => true)'], ['disabled={!md && !on}', '']]],
-  'garde-ignoree': ['src/atelier/Publier.jsx', [["if (g && g.bloque) {", 'if (false) {'], ["if (g && g.aConfirmer) { setConfirmeC(prixC);", 'if (false) { setConfirmeC(prixC);']]],
-  'ebay-sans-sa-categorie': ['src/atelier/Publier.jsx', [["if (!cat) { const e = { etat: 'choisir' }; setEbay(e); ecrirePub({ ebay: e }); return; }", '']]],
+  'porte-ignoree': ['src/atelier/Publier.jsx', [["if (!v.ok && !plusTardPossible(site, v)) return { code: 'porte', verdict: v };", ''], ["(s, u) => modeDe(s, u) !== '' && !verrou(s, u))", '() => true)'], ['disabled={(!md && !on) || !!vr}', '']]],
+'garde-ignoree': ['src/atelier/Publier.jsx', [["if (Number.isInteger(miniC) && miniC > prixC) { setDit(", 'if (false) { setDit('], ["Number.isInteger(miniC) && miniC > prixC ? tr('atvp.miniAuDessus')", "false ? ''"], ["if (g && g.bloque) {", 'if (false) {'], ["if (g && g.aConfirmer) { setConfirmeC(prixC);", 'if (false) { setConfirmeC(prixC);']]],
+  'ebay-sans-sa-categorie': ['src/atelier/Publier.jsx', [["if (!cat) { const e = { etat: 'choisir' }; setEbay(e); ecrirePub({ ebay: e }); return; }", ''], ["return { code: 'choisir', champs: ['categorie'] };", 'return null;']]],   // (1er janv.) la catégorie est tenue deux fois : à « Vérifier » et avant l'envoi
+  'ebay-pret-champ-vide': ['src/atelier/Publier.jsx', [["if (mE.manque.length) return { code: 'choisir', champs: mE.manque.map((x) => x.champ) }; }", '}']]],
+  'ebay-pret-pas-lu': ['src/atelier/Publier.jsx', [["if (mE === undefined) return { code: 'lecture' };", ''], ["if (mE === null) return { code: 'passu' };", 'if (!mE) return null;']]],
+  'ebay-question-fermee': ['src/atelier/Publier.jsx', [["if (q) { setQuestionE(q); return; }", 'if (q) return;']]],
+  'ebay-champ-sans-nom': ['src/atelier/Publier.jsx', [["String(k).startsWith('aspect:') ? String(k).slice(7)", "false ? ''"]]],
+  'ebay-pret-sans-categorie': ['src/atelier/Publier.jsx', [["return { code: 'choisir', champs: ['categorie'] };", 'return null;']]],
 };
 
 function construire(mutation) {
@@ -167,6 +172,13 @@ async function passe(nav, { largeur, hauteur, tactile, theme }) {
   const tete = () => page.evaluate(() => { const e = document.querySelector('[data-atv-ecran="publication"]'); return e ? { k: e.getAttribute('data-atvp-k'), n: e.getAttribute('data-atvp-n'), partout: e.getAttribute('data-atvp-partout') } : null; });
   const signal = async () => { await page.evaluate(() => window.__signal()); await page.waitForTimeout(400); };
 
+  // (1er janv. 2027 ; lot publier-refonte, 21 déc.) « Publier cet article » est un parcours guidé : Où vendre › Détails › Prix › Vérifier. Le banc
+  //  avance comme lui (« Continuer ») et revient par « ‹ » ; les mêmes choses sont jugées, à l'étape où elles sont.
+  const ETAPES = ['sites', 'details', 'prix', 'verifier'];
+  const etapeVue = () => page.evaluate(() => { const c = document.querySelector('[data-pg-continuer]'); return c ? c.getAttribute('data-pg-continuer') : document.querySelector('[data-atvp-publier]') ? 'verifier' : ''; });
+  const vers = async (but) => { for (let i = 0; i < 6; i++) { const e = await etapeVue(); if (e === but || !e) return e; const d = ETAPES.indexOf(but) - ETAPES.indexOf(e);
+    await toucher(page, tactile, d > 0 ? '[data-pg-continuer]' : '[data-atv-fermer]'); await page.waitForTimeout(260); } return etapeVue(); };
+
   // ── J. La règle du jour (27 déc., Julien, compte propriétaire : Leboncoin et Vestiaire ne sont plus PROPOSÉS) ; les étapes 0 à 6 jouent
   //    la réouverture (_sites-rouverts.cjs). ──
   if (global.__regleDuJour) {
@@ -179,6 +191,9 @@ async function passe(nav, { largeur, hauteur, tactile, theme }) {
   // ── 0. Extension absente ──
   await ouvrir('ou-vendre', {});
   const l0 = await lignes();
+  const c0 = await page.evaluate(() => [...document.querySelectorAll('[data-atvp-compte]')].filter((e) => !e.disabled && e.getAttribute('data-atvp-on') !== '1').map((e) => Number(getComputedStyle(e.querySelector('.atvp-site')).opacity)));
+  dit(c0.length > 0 && c0.every((x) => x === 1), `${nom} 0. un compte éteint mais choisissable se lit en entier (seul l'interdit est grisé)`, c0);
+  dit((await vers('verifier')) === 'verifier', `${nom} 0. les quatre étapes se suivent jusqu'à « Vérifier »`);
   const b0 = await page.evaluate(() => { const b = document.querySelector('[data-atvp-publier]'); return b ? { n: b.getAttribute('data-atvp-publier'), off: b.disabled, k: b.getAttribute('data-atvp-bouton'), carte: !!document.querySelector('[data-atvp-eteinte]') } : null; });
   const eb0 = l0.find((x) => x.c === 'ebay:principal'), aut0 = l0.filter((x) => x.c !== 'ebay:principal');
   dit(l0.length === 5 && l0.every((x) => x.porte !== 'ok') && eb0 && eb0.off && eb0.on === '0' && aut0.every((x) => !x.off && x.mode === 'plustard'), `${nom} 0. extension absente : eBay éteint (sa raison), les autres choisissables « plus tard »`, l0);
@@ -194,22 +209,33 @@ async function passe(nav, { largeur, hauteur, tactile, theme }) {
   const vc1 = l1.find((x) => x.c === 'vestiaire:vc-1');
   dit(on.join(',') === 'vinted:111,leboncoin:lbc-1,ebay:principal,vestiaire:vc-1' && vc1.porte !== 'ok' && vc1.mode === 'plustard', `${nom} 1. un compte par site (le premier) ; Vestiaire, refusé par la porte, part « plus tard »`, l1);
   await toucher(page, tactile, '[data-atvp-compte="vestiaire:vc-1"]');   // il l'éteint (le reste du parcours : 3 sites)
-  const t1 = await page.evaluate(() => ({ prix: document.querySelector('[data-atvp-prix]').value, mini: document.querySelector('[data-atvp-mini]').value, kase: document.querySelector('[data-atvp-case]').getAttribute('data-atvp-case'), n: document.querySelector('[data-atvp-publier]').getAttribute('data-atvp-publier'), av: document.querySelectorAll('[data-atvp-comptes] .n-v4-av').length }));
+  await shot('A9-ou-vendre'); await visuels(page, nom, 'A9');
+  const av1 = await page.evaluate(() => document.querySelectorAll('[data-atvp-comptes] .n-v4-av').length);
+  await vers('prix');
+  const t1 = await page.evaluate(() => ({ prix: document.querySelector('[data-atvp-prix]').value, mini: document.querySelector('[data-atvp-mini]').value, kase: document.querySelector('[data-atvp-case]').getAttribute('data-atvp-case') }));
+  t1.av = av1; await shot('A9-prix'); await visuels(page, nom, 'A9 prix');
+  await vers('verifier'); t1.n = await page.evaluate(() => (document.querySelector('[data-atvp-publier]') || { getAttribute: () => '' }).getAttribute('data-atvp-publier'));
+  // (1er janv. 2027) eBay sans catégorie n'est JAMAIS dit « Prêt » à « Vérifier » : la catégorie à choisir se dit avant « Publier ».
+  const r1 = await page.evaluate(() => Object.fromEntries([...document.querySelectorAll('[data-pg-recap-site]')].map((e) => [e.getAttribute('data-pg-recap-site'), e.getAttribute('data-pg-recap-etat')])));
+  dit(r1.vinted === 'pret' && r1.leboncoin === 'choisir' && r1.ebay === 'choisir', `${nom} 1. « Vérifier » : Vinted prêt, Leboncoin et eBay « à choisir » (jamais « Prêt » sans catégorie)`, r1);
   dit(t1.prix === '65' && t1.mini === '55' && t1.kase === 'A8' && t1.n === '3' && t1.av === 5, `${nom} 1. N° · case du Stock (A8) · prix · prix mini ; « Publier sur 3 sites » ; une photo de profil par compte`, t1);
-  await shot('A9-ou-vendre');
-  await visuels(page, nom, 'A9');
+  await shot('A9-verifier'); await visuels(page, nom, 'A9 vérifier');
+  await vers('sites');
   // un autre compte Vinted remplace le premier (jamais deux)
   await toucher(page, tactile, '[data-atvp-compte="vinted:222"]');
   const l1b = (await lignes()).filter((x) => x.on === '1' && x.c.startsWith('vinted'));
   await toucher(page, tactile, '[data-atvp-compte="vinted:111"]');
   dit(l1b.length === 1 && l1b[0].c === 'vinted:222', `${nom} 1. toucher un autre compte Vinted le remplace (un seul par site)`, l1b);
-  // la garde du prix : sous le plancher (prix mini 55) ⇒ confirmer le chiffre, rien n'est écrit
-  await page.fill('[data-atvp-mini]', ''); await page.fill('[data-atvp-prix]', '40');   // sans prix mini : le plancher = achat (40 €) + 10 % = 44 €
-  await toucher(page, tactile, '[data-atvp-publier]');
+  // (23 déc., Julien : « Prix d'achat plus 10 %, tu enlèves totalement cette règle ») Le seul plancher est SON prix mini (55) : un prix
+  // de 40 € ne quitte pas l'étape Prix, c'est dit, rien n'est écrit ni envoyé. (Le prix d'achat, 40 €, ne sert plus jamais de plancher.)
+  await vers('prix');
+  await page.fill('[data-atvp-prix]', '40');
+  await toucher(page, tactile, '[data-pg-continuer]');
   await page.waitForTimeout(250);
-  const g1 = await page.evaluate(() => ({ dit: !!document.querySelector('[data-atvp-dit]'), texte: (document.querySelector('[data-atvp-dit]') || {}).textContent || '', ecran: document.querySelector('[data-atv-ecran]').getAttribute('data-atv-ecran') }));
-  dit(g1.dit && /40/.test(g1.texte) && /44/.test(g1.texte) && g1.ecran === 'ou-vendre' && !fond.S.demandes.length, `${nom} 1. prix sous le plancher : la garde demande de confirmer le chiffre, rien n'est écrit`, { g1, d: fond.S.demandes.length });
-  await page.fill('[data-atvp-prix]', '65'); await page.fill('[data-atvp-mini]', '55');
+  const g1 = await page.evaluate(() => ({ dit: !!document.querySelector('[data-atvp-dit]'), texte: (document.querySelector('[data-atvp-dit]') || {}).textContent || '', etape: (document.querySelector('[data-pg-continuer]') || { getAttribute: () => '' }).getAttribute('data-pg-continuer'), prix: window.__store.vrm_fiches_neuves.emj3k2abc12.prix }));
+  if (g1.etape !== 'prix') { await toucher(page, tactile, '[data-atvp-publier]'); await page.waitForTimeout(400); }
+  dit(g1.dit && !!g1.texte && g1.etape === 'prix' && g1.prix === 65 && !fond.S.demandes.length, `${nom} 1. un prix sous SON prix mini : retenu à l'étape Prix et dit, rien n'est écrit ni envoyé`, { g1, d: fond.S.demandes.length });
+  await vers('prix'); await page.fill('[data-atvp-prix]', '65'); await page.fill('[data-atvp-mini]', '55'); await vers('verifier');
 
   // ── 2. Publier sur 3 sites ──
   await toucher(page, tactile, '[data-atvp-publier]');
@@ -267,6 +293,41 @@ async function passe(nav, { largeur, hauteur, tactile, theme }) {
   await visuels(page, nom, 'A12');
   const parSite = {}; for (const d of fond.S.demandes) parSite[d.site] = (parSite[d.site] || 0) + 1;
   dit(Object.values(parSite).every((n) => n === 1) && !fond.S.refus.length, `${nom} jamais deux demandes pour un site et un N°`, { parSite, refus: fond.S.refus });
+
+  // ── 5bis. (1er janv. 2027) eBay JAMAIS « Prêt » avec une caractéristique obligatoire vide : « Vérifier » la NOMME, SON toucher ouvre la question
+  //    (les valeurs d'eBay), chaque réponse fait nommer la suivante, puis « Prêt » ; lecture pas finie ou ratée ⇒ jamais « Prêt ». ──
+  const recapE = () => page.evaluate(() => { const e = document.querySelector('[data-pg-recap-site="ebay"]'); return e ? { etat: e.getAttribute('data-pg-recap-etat'), champ: e.getAttribute('data-pg-recap-champ') || '', titre: (document.querySelector('[data-pg-phrase]') || {}).textContent || '', texte: (e.querySelector('small') || {}).textContent || '', coche: !!e.querySelector('.atvp-rond.is-ok'), geste: !!e.querySelector('[data-pg-recap-geste]') } : null; });
+  const neuve = async (mode) => { await page.evaluate(() => { const s = JSON.parse(JSON.stringify(window.__store)); const f = s.vrm_fiches_neuves.emj3k2abc12; delete f.atelierPub; delete f.lienLbc; f.sites = { ebay: { categorie: { id: '15709', noms: ['Chaussures', 'Baskets homme'] } } }; localStorage.setItem('banc_store', JSON.stringify(s)); });
+    fond.S.vus = { vinted: [], leboncoin: [], vestiaire: [], ebay: [] }; await page.addInitScript((m) => { window.__ebayChamps = m; }, mode); await ouvrir('ou-vendre', { 'ebay:principal': true }); return vers('verifier'); };
+  const avant5 = await page.evaluate(() => localStorage.getItem('banc_store')); const vusAvant = fond.S.vus;
+  await neuve('attend'); let re = await recapE();
+  dit(re && re.etat === 'lecture' && !re.coche, `${nom} 5b. les champs d'eBay pas encore lus : jamais « Prêt »`, re);
+  await neuve('passu'); await page.waitForTimeout(200); re = await recapE();
+  dit(re && re.etat === 'passu' && !re.coche && re.geste && !/Tout est prêt/.test(re.titre) && re.titre, `${nom} 5b. lecture ratée : dite, avec « Réessayer », jamais « Prêt »`, re);
+  await shot('B1-ebay-pas-lu'); await visuels(page, nom, 'B1');
+  await page.evaluate(() => { window.__ebayChamps = 'ok'; }); await toucher(page, tactile, '[data-pg-recap-geste="ebay"]').catch(() => {}); await page.waitForTimeout(300); re = await recapE();
+  dit(re && re.etat === 'choisir' && re.champ === 'aspect:Département' && /Département/.test(re.texte) && !re.coche, `${nom} 5b. « Réessayer » relit ; le champ vide est NOMMÉ : « Département à choisir »`, re);
+  await shot('B2-ebay-manque'); await visuels(page, nom, 'B2');
+  await toucher(page, tactile, '[data-pg-recap-geste="ebay"]').catch(() => {}); await page.waitForTimeout(450);
+  const qE = await page.evaluate(() => { const l = document.querySelector('[data-fs-valeurs="ebay:aspect:Département"]'); return l ? [...l.querySelectorAll('[data-fs-valeur]')].map((x) => x.getAttribute('data-fs-valeur')) : null; });
+  dit(qE && qE.join(',') === 'Homme,Femme,Unisexe', `${nom} 5b. SON toucher ouvre la question, avec les valeurs d'eBay`, qE);
+  await shot('B3-ebay-question'); await visuels(page, nom, 'B3');
+  await toucher(page, tactile, '[data-fs-valeur="Homme"]').catch(() => {}); await page.waitForTimeout(350); re = await recapE();
+  dit(re && re.etat === 'choisir' && re.champ === 'aspect:Style', `${nom} 5b. répondu : le champ suivant est nommé`, re);
+  // « Publier » quand même : rien ne part, le suivi nomme le champ ; SA réponse y relance eBay, avec ses caractéristiques.
+  await toucher(page, tactile, '[data-atvp-publier]').catch(() => {}); await page.waitForTimeout(600);
+  const p5 = await page.evaluate(() => { const e = document.querySelector('[data-atvp-site="ebay"]'); return { n: window.__ebay.length, geste: e && e.getAttribute('data-atvp-geste'), texte: e ? (e.querySelector('[data-atvp-phrase]') || {}).textContent : '' }; });
+  dit(p5.n === 0 && p5.geste === 'choisir' && /Style/.test(p5.texte || ''), `${nom} 5b. « Publier » avec un champ vide : rien ne part, le suivi le nomme`, p5);
+  await shot('B4-ebay-suivi-manque'); await visuels(page, nom, 'B4');
+  await toucher(page, tactile, '[data-atvp-faire="ebay"]').catch(() => {}); await page.waitForTimeout(450); await toucher(page, tactile, '[data-fs-valeur="Baskets"]').catch(() => {}); await page.waitForTimeout(700);
+  const p6 = await page.evaluate(() => window.__ebay); const lu5 = await page.evaluate(() => (window.__ebayLus || []).slice(-1)[0]);
+  dit(p6.length === 2 && p6[0].quoi === 'preparer' && p6[1].quoi === 'publier' && (await suivi()).ebay.etat === 'enligne', `${nom} 5b. la dernière réponse ⇒ publiée, « En ligne »`, p6);
+  dit(lu5 && lu5.etat === 'Très bon état' && lu5.taille === '42' && lu5.categorie === '15709', `${nom} 5b. l'état et la taille de la fiche partent vers eBay`, lu5);
+  await page.addInitScript(() => { window.__ebayChamps = 'rien'; });
+  await neuve('rien'); await page.waitForTimeout(200); re = await recapE();
+  dit(re && re.etat === 'pret' && re.coche, `${nom} 5b. tout rempli ⇒ « Prêt »`, re);
+  await shot('B5-ebay-pret');
+  await page.evaluate((s) => localStorage.setItem('banc_store', s), avant5); fond.S.vus = vusAvant;
 
   // ── 6. La reprise ──
   await ouvrir('publication', { 'vinted:111': true, 'leboncoin:lbc-1': true, 'ebay:principal': true });

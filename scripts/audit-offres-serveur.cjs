@@ -302,6 +302,8 @@ const req = ({ mode, jwt, corps }) => {
       'refus sous SON seuil : permis sans décompte ; « vérifier » dit le quota plein ; une contre-offre automatique : refusée (« plan »)', JSON.stringify([ofRef.code, ofVer.code, ofContre.code, ofContre2.code]));
     const ach = await permis('aa.bb.G', 'achat', 'vinted', { cle: 'achat:1' });
     dit(ach.code === 403 && ach.corps.raison === 'plan', 'Gratuit : plus de quota d’achats reliés (403 « plan »)', JSON.stringify([ach.code, ach.corps]));
+    // (29 déc., revue api-sécurité) Relier un achat est dans Pro : la phrase ne l'envoie pas vers Starter (qui le refuse aussi).
+    dit(/Pro \(19,99/.test(ach.corps.message || '') && !/Starter/.test(ach.corps.message || ''), 'Gratuit + relier un achat : la phrase nomme l’offre qui l’ouvre vraiment (Pro), jamais Starter', ach.corps.message);
     const auto = await permis('aa.bb.G', 'auto', 'vinted'), baisse = await permis('aa.bb.G', 'baisse_prix', 'vinted'), lbc = await permis('aa.bb.G', 'republier', 'leboncoin');
     dit(auto.code === 403 && auto.corps.raison === 'plan' && baisse.code === 403 && baisse.corps.raison === 'plan' && lbc.code === 403 && lbc.corps.raison === 'plateforme', 'Gratuit : republication automatique et baisse par règle refusées (403 « plan ») ; Leboncoin refusé (« plateforme »)', JSON.stringify([auto.corps, baisse.corps, lbc.corps]));
     const bord = await permis('aa.bb.G', 'bordereau', 'vinted');

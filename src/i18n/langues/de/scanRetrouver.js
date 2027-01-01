@@ -17,7 +17,7 @@ export default {
   "scan.r.ok": "OK",
   "scan.r.okRaison": "Gib zuerst die Sendungsnummer ein",
   "scan.r.attente": "Deine Verkäufe und Käufe werden gelesen…",
-  "scan.r.autre": "Weiteres Paket scannen",
+  "scan.r.autre": "Weiteren Code scannen",
   "scan.r.sansTitre": "Ohne Titel",
   "scan.r.taille": "Größe {t}",
   "scan.r.code": "Abholcode",

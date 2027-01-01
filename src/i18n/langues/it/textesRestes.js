@@ -23,7 +23,7 @@ export default {
   "appareils.anciennes.desc": "Inattivi da più di 30 giorni. Nient’altro cambia.",
   "appareils.anciennes.fait": {"one": "✓ {n} accesso chiuso.", "other": "✓ {n} accessi chiusi."},
   "appareils.anciennes.partiel": "⚠️ {n} su {total} chiusi. Riprova per gli altri.",
-  "appareils.lireErreur": "Non sono riuscito a leggere i tuoi dispositivi — riprova tra un attimo.",
+  "appareils.lireErreur": "Dispositivi non letti. Riprova tra un attimo.",
   "appareils.fermer.titre": "Disconnettere {appareil}?",
   "appareils.fermer.desc": "VRM si chiuderà lì entro un’ora.",
   "appareils.fermer.fait": "✓ {appareil} disconnesso.",

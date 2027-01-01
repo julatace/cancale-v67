@@ -34,13 +34,14 @@ import { tr, listeDansLaLangue, monnaie } from './i18n/index.js';
 import { useLangue } from './i18n/react.js';
 import ChoixLangue from './i18n/ChoixLangue.jsx';
 import { contactEmail, CONTACT_A_VENIR } from './contact.js';
-import { MESURE_AUDIENCE, SANS_CARTE_BANCAIRE, PRIX_MOIS, PRIX_PRO_MOIS, PRIX_EXTENSION_MOIS, PRIX_PRO_JOUR, ESSAI_JOURS, PARRAINAGE_PUBLIC, VIDEO_ACCUEIL, SIMULATIONS_ACCUEIL, MOUVEMENT_ACCUEIL, FILM_ACCUEIL, ACCUEIL_MIS_A_JOUR, PRIX_ILLIMITE_MOIS } from './accueil-reglages.js';
+import { EXTENSION_SUR_LE_STORE, MESURE_AUDIENCE, SANS_CARTE_BANCAIRE, PRIX_MOIS, PRIX_PRO_MOIS, PRIX_EXTENSION_MOIS, PRIX_PRO_JOUR, ESSAI_JOURS, PARRAINAGE_PUBLIC, VIDEO_ACCUEIL, SIMULATIONS_ACCUEIL, MOUVEMENT_ACCUEIL, FILM_ACCUEIL, ACCUEIL_MIS_A_JOUR, PRIX_ILLIMITE_MOIS } from './accueil-reglages.js';
 // (21 déc., landing-seo) Les questions : une liste, la même que les données structurées du build (src/seo/pagesPubliques.js).
 import { FAQ_IDS, reponsesFaq } from './accueil/faq.js';
 // (21 déc., landing-seo) La mesure des parcours (Clarity / PostHog) : préparée, ÉTEINTE, jamais sans consentement.
 import { mesureParcoursPrevue, mesureChargee } from './accueil/mesureParcours.js';
 // (9 nov.) Deux offres : Solo (un compte vendeur par plateforme + comptes d'achat) et Pro (les ventes de tous les comptes).
 import { OFFRES_VENDUES } from './abonnement/offresInclus.js';   // (21 déc.) les trois offres et ce qu'elles comprennent (api/_lib/plan-offres.js)   // (16 nov.) le petit module des offres (plan-regle.js les ré-exporte)
+import { useEtatOffres } from './abonnement/mentionPro.js';
 import { phraseEssaiPrix } from './offrePublique.js';   // (18 déc., B4) l'essai et le prix : UNE phrase pour toutes les pages publiques
 import { useMoinsDeMouvement, useSansSouris } from './accueil-media.js';
 // (15 nov.) Les liens d'entrée portent la suite de l'adresse (code d'un partenaire, utm…) jusqu'au formulaire.
@@ -63,8 +64,8 @@ const ComparatifOffres = lazySur(() => import('./abonnement/ComparatifOffres.jsx
 import CartesOffres from './abonnement/CartesOffres.jsx';
 import CeQueVrmFait from './abonnement/CeQueVrmFait.jsx';
 const Demonstration = lazySur(() => import('./accueil/Demonstration.jsx'));
-// (23 déc.) « Installer l'extension » : la fiche du Chrome Web Store quand elle est posée (src/extensionLien.js), sinon le zip.
-import { lienAjouterExtension, ajoutParBoutique } from './extensionLien.js';
+// (23 déc.) « Installer l'extension » : la fiche du Chrome Web Store quand elle est posée (src/extensionLien.js), sinon la page d'aide.
+import { lienAjouterExtension } from './extensionLien.js';
 // (22 déc., lot accueil-iphone) Le film de 30 s : un morceau à part, demandé à l'approche de sa section (rien avant de défiler).
 const FilmVente = lazySur(() => import('./accueil/FilmVente.jsx'));
 // (3 déc.) Pas d'Inter sur la page publique : la police du système (src/accueil/accueil.css, `--police`).
@@ -156,6 +157,7 @@ const LEGAL = [
 
 export default function Accueil({ onEntrer }) {
   const langue = useLangue();
+  const paiement = useEtatOffres().paiement;   // (1er janv. 2027) l'essai n'est promis « maintenant » que si le serveur dit le paiement ouvert
   const moinsSysteme = useMoinsDeMouvement();
   // (1er déc., Julien : « aucun mouvement pour l'instant ») MOUVEMENT_ACCUEIL éteint ⇒ la page se comporte comme sous
   // « Réduire les animations » : rien n'apparaît, ne glisse ni ne flotte (src/accueil-reglages.js).
@@ -292,11 +294,12 @@ export default function Accueil({ onEntrer }) {
     <a href="/?exemple" className="av-btn av-btn-exemple" data-cta="exemple" onPointerEnter={prepare} onFocus={prepare} {...extra}>{tr('accueil.cta.voirExemple')}</a>
   );
   // (23 déc., accueil-parcours) « Installer l'extension » : une TOUCHE (jamais un second plein). La fiche du Chrome Web Store
-  // quand elle est posée et valide (src/extensionLien.js, EXTENSION_STORE_URL) ; sinon le zip, téléchargé.
-  const lienExt = lienAjouterExtension();
+  // quand elle est posée et valide (src/extensionLien.js, EXTENSION_STORE_URL) ; sinon (1er janv.) la page d'aide, qui a le bouton de
+  // téléchargement ET les pas à suivre — avant, un zip nu, même sur un iPhone (CLAUDE.md §2.7 : « pas développeur »).
+  const lienExt = EXTENSION_SUR_LE_STORE ? lienAjouterExtension() : '/aide/extension';
   const extension = (extra) => (
-    <a href={lienExt} className="av-btn av-btn-exemple" data-cta="extension" data-extension-lien={ajoutParBoutique() ? 'boutique' : 'zip'}
-      {...(ajoutParBoutique() ? { target: '_blank', rel: 'noopener' } : { download: '' })} {...extra}>{tr('accueil.cta.extension')}</a>
+    <a href={lienExt} className="av-btn av-btn-exemple" data-cta="extension" data-extension-lien={EXTENSION_SUR_LE_STORE ? 'boutique' : 'aide'}
+      {...(EXTENSION_SUR_LE_STORE ? { target: '_blank', rel: 'noopener' } : {})} {...extra}>{tr('accueil.cta.extension')}</a>
   );
   const connexion = (extra) => (
     <a href={hrefConnexion} className="av-lien" onPointerEnter={prepare} onFocus={prepare} onClick={entrer('in')} {...extra}>{tr('auth.titre.in')}<span aria-hidden="true">›</span></a>
@@ -357,7 +360,7 @@ export default function Accueil({ onEntrer }) {
               <div className="av-prix-ligne" data-prix-ligne="">
                 <ul className="av-risque">
                   {SANS_CARTE_BANCAIRE && <li data-sans-carte-haut=""><Coche />{tr('accueil.risque.carte')}</li>}
-                  <li data-essai={ESSAI_JOURS}><Coche />{tr('accueil.risque.essai', { n: ESSAI_JOURS })}</li>
+                  <li data-essai={ESSAI_JOURS}><Coche />{tr(paiement === true ? 'accueil.risque.essai' : 'accueil.risque.essaiOuverture', { n: ESSAI_JOURS })}</li>
                   <li><Coche />{tr('accueil.risque.resiliable')}</li>
                 </ul>
                 {/* (21 déc., décision finale de Julien) TROIS lignes courtes : Gratuit, Extension 10 €, Tout VRM 20 € — les montants
@@ -446,7 +449,7 @@ export default function Accueil({ onEntrer }) {
             <ol className="av-etapes" data-reveil="">
               <li><span className="n">1</span><div><h3>{tr('accueil.etape1.titre')}</h3><p>{tr('accueil.comment.1')}{SANS_CARTE_BANCAIRE && <span data-sans-carte="">{tr('accueil.etape1.sansCarte')}</span>}</p></div></li>
               {/* (23 déc., Julien : « il faut que la personne crée le compte d'abord ») 1 compte, 2 l'extension, 3 VRM fait le reste. */}
-              <li data-etape="extension"><span className="n">2</span><div><h3>{tr('accueil.comment.ext.titre')}</h3><p>{tr('accueil.comment.ext', { navs: navsOrdi })}</p></div></li>
+              <li data-etape="extension"><span className="n">2</span><div><h3>{tr('accueil.comment.ext.titre')}</h3><p>{tr(EXTENSION_SUR_LE_STORE ? 'accueil.comment.ext' : 'accueil.comment.ext.guide', { navs: navsOrdi })}</p></div></li>
               <li data-etape="reste"><span className="n">3</span><div><h3>{tr('accueil.comment.reste.titre')}</h3><p>{tr('accueil.comment.reste')}</p></div></li>
             </ol>
             <details className="av-besoin" data-besoin="">

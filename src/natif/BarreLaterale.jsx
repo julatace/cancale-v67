@@ -4,6 +4,9 @@
 //   tete       nœud en haut (la marque, le compte)
 //   groupes    [{ titre, entrees: [{ cle, libelle, icone, pastille, libellePastille, attrs }] }]
 //              icone : nœud (icône de l'app, taille 20)
+//              sansPage : vrai ⇒ l'entrée ouvre une feuille, un panneau ou un autre onglet (Publications, Scanner, Automatisations…),
+//              jamais un écran : elle ne s'allume pas au toucher (29 déc., coutures-coque — « Automatisations » restait allumé 4 s
+//              sur Aujourd'hui, l'entrée disait « page » pour un écran qui n'était pas le sien).
 //   actif      la `cle` de l'entrée courante
 //   onChoisir  (cle) => …
 //   pied       nœud en bas (le compte, l'aide)
@@ -107,8 +110,9 @@ export function BarreLaterale({ tete = null, groupes = [], actif = '', onChoisir
                 type="button"
                 className="n-laterale-entree"
                 data-n-entree={o.cle}
+                data-n-sans-page={o.sansPage ? '' : undefined}
                 aria-current={o.cle === allumee ? 'page' : undefined}
-                onClick={() => { viser(o.cle); if (o.onChoisir) o.onChoisir(o.cle); else if (onChoisir) onChoisir(o.cle); }}
+                onClick={() => { if (!o.sansPage) viser(o.cle); if (o.onChoisir) o.onChoisir(o.cle); else if (onChoisir) onChoisir(o.cle); }}
                 {...(g.rangee ? { 'aria-label': o.libelle, 'data-bulle': o.libelle } : {})}
                 {...(o.attrs || {})}
               >

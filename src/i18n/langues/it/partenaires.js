@@ -124,7 +124,7 @@ export default {
   "partenaires.copierCode": "Copia il codice",
   "partenaires.codeCreateur.champ": "Codice creator",
   "partenaires.codeCreateur.exemple": "es. LEO",
-  "partenaires.codeCreateur.ouvrir": "Ho un codice creator",
+  "partenaires.codeCreateur.ouvrir": "Ho un codice",
   "partenaires.codeCreateur.refus": "Questo codice creator non è stato accettato. Svuota il campo per continuare.",
   "partenaires.connect.pret": "Conto di pagamento pronto",
   "partenaires.connect.aFinir": "Conto di pagamento da completare",

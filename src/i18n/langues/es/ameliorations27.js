@@ -24,5 +24,8 @@ export default {
   "lectAnc.compris": "Entendido",
   "adist.jour.eteintSous": "Nada sale mientras esté apagado",
   "adist.jour.pqManque": "Mientras tanto, las acciones «A distancia» (mensajes, ofertas, precios, etiquetas) esperan a tu ordenador 24 h como máximo, y Vinted ya no se lee: tus ventas, ofertas y mensajes llegan a VRM con retraso.",
-  "adist.jour.pqGeste": "Enciende tu ordenador y abre el navegador donde está la extensión VRM, conectado a Vinted: todo vuelve a funcionar solo."
+  "adist.jour.pqGeste": "Enciende tu ordenador y abre el navegador donde está la extensión VRM, conectado a Vinted: todo vuelve a funcionar solo.",
+  "lectAnc.gesteCompte": "Ábrelo con la cuenta {nom}, en el navegador de la extensión",
+  "lectAnc.autreSansNom": {"one": "{site} ({n} día)", "other": "{site} ({n} días)"},
+  "lectAnc.pourquoiSansNom": "Tu cuenta de {site} no se ha leído desde el {date}. Sus ventas, anuncios y mensajes pueden estar desfasados; sus anuncios en línea están «por confirmar». Abre {site} en el navegador donde está la extensión VRM: la vuelve a leer sola."
 };

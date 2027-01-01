@@ -26,9 +26,28 @@ export function useHeureDonnees(flux) {
   React.useEffect(() => { const f = () => setT(heureDonnees(flux)); f(); _ecoutes.add(f); return () => { _ecoutes.delete(f); }; }, [flux]);
   return t;
 }
+// (1er janv.) LES CAPTURES DE CES FLUX, PAR COMPTE, en une signature : un calcul qui compare deux captures d'un même compte se refait quand
+// l'une ARRIVE. Au rechargement, comptes et listes sortent de la copie de l'appareil AVANT leurs dates de capture : le calcul fait sans elles
+// n'était jamais refait (« ventes pas à jour » disparaissait). Regroupé (un rendu, pas un par compte).
+export const signatureCaptures = (carte, flux) => { const types = flux.flatMap((f) => TYPES_FLUX[f] || []); return Object.entries(carte || {}).filter(([k, v]) => { const i = k.indexOf('_'); return i > 0 && types.includes(k.slice(i + 1)) && Number.isFinite(v); }).map(([k, v]) => k + ':' + v).sort().join('|'); };
+export function useCaptures(...flux) {
+  const cle = flux.join(',');
+  const [s, setS] = React.useState(() => signatureCaptures(_carte(), flux));
+  React.useEffect(() => {
+    let m = null; const lire = () => { m = null; setS(signatureCaptures(_carte(), cle.split(','))); };
+    const f = () => { if (m == null) m = setTimeout(lire, 120); };
+    lire(); _ecoutes.add(f); return () => { _ecoutes.delete(f); clearTimeout(m); };
+  }, [cle]);
+  return s;
+}
 // « à 19:41 » aujourd'hui, sinon « le 24 déc. » (heure de Paris) : la suite de « Vinted lu … ».
 export function quandLu(at, maintenant = Date.now()) {
   if (!Number.isFinite(at)) return '';
   const auj = jourParis(at) === jourParis(maintenant);
   return auj ? tr('hd.a', { heure: dateLangue(at, { hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Paris' }) }) : tr('hd.le', { jour: dateLangue(at, { day: 'numeric', month: 'short', timeZone: 'Europe/Paris' }) });
 }
+// Un compte Vinted relié, lu sur l'appareil (Aujourd'hui, Achats) : sans lui, « Vinted lu … » n'a rien à dire.
+const comptesVintedIci = () => { try { const a = JSON.parse(localStorage.getItem('vinted_accounts') || 'null'); return Array.isArray(a) ? a.length : null; } catch (_) { return 0; } };
+export const vendSurVinted = () => comptesVintedIci() > 0;
+// (1er janv.) Achats : la place de l'heure. Jamais lu ici (appareil neuf) ⇒ « pas su », la place est tenue ; une liste lue VIDE ⇒ aucune place.
+export const vintedPeutDireLu = () => comptesVintedIci() !== 0;

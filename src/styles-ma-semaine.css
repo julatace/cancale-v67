@@ -44,7 +44,7 @@
 :root:root body .vrm-ms button.vrm-ms-w { cursor: pointer; }
 :root:root body .vrm-ms button.vrm-ms-w:focus-visible, :root:root body .vrm-ms .vrm-ms-nav-b:focus-visible { outline: 3px solid var(--ms-accent) !important; outline-offset: 2px !important; }
 :root:root body .vrm-ms .vrm-ms-l { font: 600 13px/1.25 var(--ms-police) !important; color: var(--ms-gris) !important; letter-spacing: 0 !important; }
-:root:root body .vrm-ms .vrm-ms-v { font: 700 28px/1.08 var(--ms-police) !important; letter-spacing: -.025em !important; font-variant-numeric: tabular-nums !important; color: var(--ms-encre) !important; white-space: nowrap !important; }
+:root:root body .vrm-ms .vrm-ms-v { font: 700 28px/1.08 var(--ms-police) !important; letter-spacing: -.025em !important; font-variant-numeric: tabular-nums !important; color: var(--ms-encre) !important; white-space: normal !important; overflow-wrap: normal !important; }   /* (1er janv.) « au moins » passe au-dessus du chiffre dans une carte étroite : il sortait de la carte */
 :root:root body .vrm-ms .vrm-ms-v.is-grand { font-size: 34px !important; }
 @media (min-width: 1024px) { :root:root body .vrm-ms .vrm-ms-v.is-grand { font-size: 44px !important; } }
 :root:root body .vrm-ms .vrm-ms-v.is-vide { color: var(--ms-gris) !important; }

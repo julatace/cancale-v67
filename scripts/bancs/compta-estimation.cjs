@@ -14,6 +14,9 @@ process.env.BANC_DESIGN_V2 = process.env.BANC_DESIGN_V2 || 'defaut';
 //  Un build d'avant (sans la carte) est ROUGE. Captures : SORTIE (par défaut <tmp>/vrm-bancs/compta-estimation).
 // ════════════════════════════════════════════════════════════════════════════
 'use strict';
+// (1er janv. 2027) Le jeu se joue le 14 décembre 2026 (novembre à déclarer) : l'horloge est posée là, sinon en janvier la période demandée n'est plus la sienne.
+process.env.FAUSSE_HEURE = process.env.FAUSSE_HEURE || '2026-12-14T09:00:00Z';
+require('./_horloge-fausse.cjs');
 const path = require('path'), fs = require('fs'), http = require('http'), os = require('os');
 require('./_porte-banc.cjs');
 const { chromium } = require('playwright');
@@ -68,11 +71,13 @@ const ETATS = [['rien', 0], ['partiel', 12], ['tout', 67]];
       await pg.addInitScript((sombre) => { localStorage.setItem('vrm_acces_direct', '1'); localStorage.setItem('vinted_regime', JSON.stringify('micro')); localStorage.setItem('vinted_urssaf_freq', JSON.stringify('mensuel')); localStorage.setItem('vinted_dark', sombre ? 'true' : 'false'); localStorage.setItem('vrm_apparence', JSON.stringify(sombre ? 'sombre' : 'clair')); }, sombre);
       await pg.route(/^https?:\/\/(?!localhost)/, (r) => (/supabase/.test(r.request().url()) ? r.fallback() : r.abort()));
       await pg.route('**/rest/v1/**', async (route) => { const rq = route.request(); if (rq.method() !== 'GET') return route.fulfill({ status: 201, body: '[]', contentType: 'application/json' }); const h = await rq.allHeaders(); const rep = repondre(rq.url(), h.range, base); route.fulfill({ status: rep.status, contentType: 'application/json', headers: { 'access-control-allow-origin': '*', ...(rep.headers || {}) }, body: JSON.stringify(rep.body) }); });
-      await pg.route('**/api/**', (r) => r.fulfill({ status: 200, contentType: 'application/json', body: /abonnement/.test(r.request().url()) ? '{"ok":true,"acces":true,"statut":"active","configure":true}' : '{"pret":true,"devices":1}' }));
+      await pg.route('**/api/**', (r) => r.fulfill({ status: 200, contentType: 'application/json', body: require('./_offre-servie.cjs').corpsApi(r.request().url(), '{"pret":true,"devices":1}') }));
       await pg.goto(U + '/?tab=compta'); await pg.waitForTimeout(12000);
       for (const [nom, n] of ETATS) {
         const P = publication(n);
         await pg.evaluate((v) => { const { attendu, ...ligne } = v; localStorage.setItem('vinted_urssaf_mois', JSON.stringify(ligne)); window.dispatchEvent(new CustomEvent('vrm:save', { detail: { k: 'vinted_urssaf_mois' } })); }, P);
+        // (27 déc.) les années sont derrière « Plus d'analyses » : il l'ouvre, comme lui.
+        { const plus = pg.locator('[data-q4-plus="analyses"][aria-expanded="false"]:visible').first(); await plus.waitFor({ timeout: 15000 }).catch(() => {}); if (await plus.count()) await plus.click().catch(() => {}); }
         await pg.waitForSelector('[data-cest-annee="2025"]', { timeout: 15000 }).catch(() => {});
         await pg.waitForTimeout(800);
         const lu = await pg.evaluate(() => {
@@ -116,8 +121,9 @@ const ETATS = [['rien', 0], ['partiel', 12], ['tout', 67]];
         const P = publication(12, true);
         await pg.evaluate((v) => { const { attendu, ...ligne } = v; localStorage.setItem('vinted_urssaf_mois', JSON.stringify(ligne)); window.dispatchEvent(new CustomEvent('vrm:save', { detail: { k: 'vinted_urssaf_mois' } })); }, P);
         const sel = `[data-v2-argent-nav] [data-section="declarer"]:visible, [data-arg-pages-v3] [data-section="declarer"]:visible, [data-arg-pilules] [data-section="declarer"]:visible`;
-        if (await pg.locator('[data-arg-v4-feuille]:visible').count()) { await pg.keyboard.press('Escape').catch(() => {}); await pg.waitForTimeout(400); }
+        if (await pg.locator('[data-arg-v4-feuille]:visible, [data-arg-v4-detail]:visible').count()) { await pg.keyboard.press('Escape').catch(() => {}); await pg.waitForTimeout(400); }
         await pg.locator(sel).first().click({ timeout: 20000 }).catch(() => {});
+        await require('./_cotisations.cjs').ouvrirPas(pg);
         await pg.waitForSelector('[data-arg-v4-estime-c], [data-urssaf-estime-c]', { timeout: 15000 }).catch(() => {});
         await pg.waitForTimeout(600);
         const u = await pg.evaluate(() => {

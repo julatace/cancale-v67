@@ -100,6 +100,7 @@ export function etatSite(site, x = {}) {
   if (v.enLigne === true) return { etat: 'enligne', code: 'vue' };
   const av = v.avant;
   if (av && av.code === 'choisir') return { etat: 'geste', geste: 'choisir', champ: str((av.champs || [])[0]) || 'categorie', code: 'avant' };
+  if (av && av.code === 'passu') return { etat: 'geste', geste: 'relire', code: 'passu' };   // (1er janv. 2027) eBay : les champs de la catégorie pas lus ⇒ rien n'est parti, « Réessayer »
   if (av && av.code === 'porte') return { etat: 'geste', geste: 'ouvrir', code: str(av.verdict && av.verdict.raison) || 'porte' };
   if (site === 'ebay') {
     const e = v.ebay;
@@ -206,9 +207,10 @@ export function libellePublier(choisis, modes) {
 // Une tâche de la file qu'il peut encore ANNULER : rien n'est parti (en attente, ou un champ à choisir). En cours / faite : trop tard.
 export const annulable = (t) => !!t && (t.etat === 'attente' || t.etat === 'a-choisir');
 // Le lien de l'annonce EN LIGNE (vue par identité) : rendu par le site à la tâche, sinon bâti de SON identifiant. Jamais deviné.
-export function lienAnnonce(site, { tache = null, ebay = null, fiche = null, idVinted = '' } = {}) {
+// (29 déc., revue) eBay : `marcheEbay` = le marché du COMPTE (eBay.co.uk, .de…, api/_lib/ebay-marches-table.js) ; absent ⇒ ebay.fr.
+export function lienAnnonce(site, { tache = null, ebay = null, fiche = null, idVinted = '', marcheEbay = null } = {}) {
   const t = tache || {};
-  if (site === 'ebay') { const id = str(ebay && ebay.itemId); return /^\d{6,20}$/.test(id) ? 'https://www.ebay.fr/itm/' + id : ''; }
+  if (site === 'ebay') { const id = str(ebay && ebay.itemId); return /^\d{6,20}$/.test(id) ? 'https://' + ((marcheEbay && /^www\.ebay\.[a-z.]{2,8}$/.test(str(marcheEbay.domaine))) ? str(marcheEbay.domaine) : 'www.ebay.fr') + '/itm/' + id : ''; }
   if (/^https:\/\/([a-z0-9-]+\.)*(vinted\.fr|leboncoin\.fr|vestiairecollective\.com)\//i.test(str(t.lien))) return str(t.lien);
   if (site === 'vinted') { const id = str(t.id) || str(idVinted); return /^\d{4,15}$/.test(id) ? 'https://www.vinted.fr/items/' + id : ''; }
   if (site === 'leboncoin') { const id = str(fiche && fiche.lienLbc && fiche.lienLbc.adId) || str(t.id); return /^\d{6,14}$/.test(id) ? 'https://www.leboncoin.fr/ad/x/' + id : ''; }

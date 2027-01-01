@@ -42,6 +42,7 @@ export default {
   "v4g.brutEn": "Beneficio bruto en {p}",
   "v4g.manqueSous": "Escríbelos para ver tu beneficio.",
   "v4g.raison.rien": "ninguna venta",
+  "v4g.raison.pasRelu": "Sin leer: abre Vinted",
   "v4g.raison.achats": "faltan precios de compra",
   "v4g.raison.frais": "gastos de venta aún no leídos",
   "v4g.raison.cotisations": "URSSAF sin calcular",
@@ -62,7 +63,7 @@ export default {
   "v4g.pasCalcule": "Aún sin calcular",
   "v4g.pasLusNoms": "Sin leer: {noms}.",
   "v4g.beneficeParMois": "Beneficio por mes",
-  "v4g.avantDep": "beneficio antes de tus gastos",
+  "v4g.avantDep": "ninguno anotado · añadir",
   "v4g.choixMois": "Elegir el mes",
   // (11 déc., lot confiance-argent) Argent « Par compte ».
   "v4pc.titre": "Por cuenta",

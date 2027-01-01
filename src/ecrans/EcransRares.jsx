@@ -1,8 +1,10 @@
 // Découpé d'App.jsx (démarrage léger, 8 nov.) : chargé à la demande par App.jsx.
 // Déplacement MÉCANIQUE (le code est celui d'App.jsx, inchangé) — voir docs/passation/2026-11-08-demarrage-leger.md.
+import { VideAccompagne } from '../premiersPas/VideAccompagne.jsx';
 import { ouvrirPanneau } from '../ouvrirPanneau.js';
 import { chargerCssMenuV4, cssMenuV4Pret } from '../natif/cssArgentV4.js';
-import { automatisationsActives, AUTOMATISATIONS_COMPTEES } from '../automatisationsEtat.js';
+import { automatismesAllumes, GROUPES_AUTOMATISMES } from '../automatisationsEtat.js';
+import { bleamDe as bleamDeAuto } from '../reglagesAutoLigne.js';   // (29 déc., revue automatisations n° 12) la règle UNIQUE des automatismes allumés
 import { vcFloute } from '../flouCompte.js';
 import { PastilleProfil, useNomCoque } from '../profil/MenuProfil.jsx';
 import { revenirSurOnglet } from '../defilementNavigation.js';
@@ -47,13 +49,23 @@ const StatsPilotageV2 = function StatsPilotageV2(props) {
 // (23 déc., navigation « comme Boursorama ») « Modifier les onglets » ouvre « Modifier la barre » du NIVEAU 1 (SA barre, `vrm_barres`).
 const ouvrirModifierOnglets = () => { try { window.dispatchEvent(new CustomEvent('vrm:barre-modifier', { detail: { barre: 'n1' } })); } catch (_) {} };
 // ⟦← App.jsx #7⟧   // (24 déc.) le Menu n'est jamais une place de la barre (plus de « Plus ») : pas de barre sous lui
+// (29 déc., revue Menu n° 14) L'attente des sites (12 s au plus) se paie UNE fois par session, comme la barre du bas : le Menu est démonté
+// dès qu'on le quitte, et son état local repartait à zéro à chaque ouverture (12 s de Menu vide à répétition, base lente).
+const ATTENTE_MENU = { debut: 0, finie: false };
+const ATTENTE_MENU_MS = 12000;
 function EcranMenu({ tab, setTab, badges, sites, entreprise, streamVisible = false, etats = null, sombre = false, basculerSombre = null, attenteSites = false }) {
   useProfilVendeur(); useEcransVusTick(); useEtatActionsVu();
   // (28 déc., visuel3 — « tout doit être fixe ») Les grilles d'écrans dépendent des sites lus (le groupe « Sites » arrive avec eux) :
   // elles attendent ces sites, comme la barre du bas (au plus 12 s), puis se posent en une fois SOUS ce qui est déjà là. Avant, le
   // groupe s'insérait en tête des grilles et poussait le reste de 98 px au téléphone.
-  const [attenteMenuFinie, poserAttenteMenuFinie] = React.useState(false);
-  React.useEffect(() => { if (!attenteSites) return undefined; const t = setTimeout(() => poserAttenteMenuFinie(true), 12000); return () => clearTimeout(t); }, [attenteSites]);
+  const [attenteMenuFinie, poserAttenteMenuFinie] = React.useState(() => ATTENTE_MENU.finie);
+  React.useEffect(() => {
+    if (!attenteSites || ATTENTE_MENU.finie) return undefined;
+    if (!ATTENTE_MENU.debut) ATTENTE_MENU.debut = Date.now();
+    const reste = Math.max(0, ATTENTE_MENU_MS - (Date.now() - ATTENTE_MENU.debut));
+    const t = setTimeout(() => { ATTENTE_MENU.finie = true; poserAttenteMenuFinie(true); }, reste);
+    return () => clearTimeout(t);
+  }, [attenteSites]);
   const menuEnAttente = !!attenteSites && !attenteMenuFinie;
   const aboMenu = useAbonnementLu();   // (22 déc., audit légal) « Résilier mon abonnement » à un abonnement vivant seul
   const nbNotifsMenu = useNbNotifsNonLues();   // (23 déc.) la rangée « Notifications · N » en tête
@@ -64,6 +76,8 @@ function EcranMenu({ tab, setTab, badges, sites, entreprise, streamVisible = fal
   const mail = String((AUTH.user && AUTH.user.email) || '').trim();
   // (13 déc., vidéo de Julien : le Menu disait le nom de la FACTURE — la raison sociale — et Paramètres « Julien ») Un seul nom de
   // la personne partout : son prénom (`vrm_prenom`, celui de la carte de Paramètres), sinon le nom de « Ma facture ». Banc : nom-partout.
+  // (29 déc., revue Menu n° 11) Écrit par `nomCoque.texte` SEUL (la règle de `useNomCoque`, prénom d'abord) : « Masquer mon nom » allumé
+  // ou pas encore lu ⇒ « Mon compte ». Avant, `prenomCoque ||` passait devant et affichait le prénom nom masqué.
   const prenomCoque = String(load('vrm_prenom', '') || '').trim();
   const nomCompte = prenomCoque || (entreprise && entreprise.nom) || '';
   const nomCoque = useNomCoque({ owner: uid, headers: enTeteSession, nom: nomCompte, email: mail });
@@ -80,43 +94,54 @@ function EcranMenu({ tab, setTab, badges, sites, entreprise, streamVisible = fal
   // Menu (rangée entière touchable) alors que Julien l'avait voulu caché tant qu'il ne l'a pas choisi (6 nov.) ; allumé par
   // mégarde, il floutait l'aperçu des bordereaux sans rien dire au téléphone. Allumé, il reste visible pour l'éteindre.
   // (10 déc., budget de vitesse) sa feuille v4 arrive à l'ouverture (src/natif/cssArgentV4.js) : rien n'est dessiné sans elle.
+  // (29 déc., revue Menu n° 17, 23) Ratée : un essai de plus tout seul, puis « pas pu se charger » + Réessayer (jamais un Menu sans styles).
   const [cssPret, poserCssPret] = React.useState(cssMenuV4Pret);
-  React.useEffect(() => { if (cssPret) return undefined; let vivant = true; chargerCssMenuV4().then(() => { if (vivant) poserCssPret(true); }); return () => { vivant = false; }; }, [cssPret]);
-  if (!cssPret) return null;
+  const [cssEssai, poserCssEssai] = React.useState(0);
+  const [cssRate, poserCssRate] = React.useState(false);
+  React.useEffect(() => {
+    if (cssPret) return undefined; let vivant = true;
+    chargerCssMenuV4().catch(() => chargerCssMenuV4()).then(() => { if (vivant) poserCssPret(true); }, () => { if (vivant) poserCssRate(true); });
+    return () => { vivant = false; };
+  }, [cssPret, cssEssai]);
+  if (!cssPret) return cssRate ? <div className="n-menu" data-n-menu="" data-n-menu-css-rate=""><Natif.Vide icone={<Icon name="cloudOff" size={40}/>} phrase={tr('menu.pasCharge')}
+    action={<Natif.Bouton variante="secondaire" onClick={() => { poserCssRate(false); poserCssEssai((n) => n + 1); }} attrs={{ 'data-n-menu-reessayer': '' }}>{tr('menu.reessayer')}</Natif.Bouton>}/></div> : null;
+  // (29 déc., revue Menu n° 7, 21) Les rangées des réglages, calculées AVANT le rendu : aucune ⇒ pas de groupe (une carte vide bordée
+  // restait au pied du Menu). Elles ne dépendent pas des sites : elles ne les attendent plus (Stream ou Présentation allumés
+  // s'éteignent d'un toucher dès l'ouverture, même base lente).
+  const rangeesReglages = [
+    resiliationDirecteVisible(aboMenu) ? <Natif.Rangee key="resilier" titre={tr('abo.resilierDirect')} icone={<Icon name="close" size={22}/>} fin="chevron" onClick={() => { revenirSurOnglet(); ouvrirResiliation(setTab); }} attrs={{ 'data-resilier-direct': 'telephone' }}/> : null,
+    // (12 déc., parametres-propres) « Cacher les montants » et « Mode présentation » doublaient Paramètres → Apparence → Quand tu
+    // filmes : comme le Stream (#2005), ils ne sont ici que ALLUMÉS (pour les éteindre d'un toucher).
+    montants ? <Natif.Rangee key="montants" titre={tr('coque.cacherMontants')} icone={<Icon name="eyeOff" size={22}/>} interrupteur={{ actif: montants, onChange: (v) => poserMontants(v), attrs: { 'data-bouton-montants': '', 'data-montants-caches': montants ? '1' : '0' } }} attrs={{ 'data-n-plus-entree': 'montants' }}/> : null,
+    streamVisible || stream ? <Natif.Rangee key="stream" titre={tr('natif.plus.stream')} icone={<Icon name="stream" size={22}/>} interrupteur={{ actif: stream, onChange: (v) => poserStream(v), attrs: { 'data-bouton-stream': '', 'data-stream-on': stream ? '1' : '0' } }} attrs={{ 'data-n-plus-entree': 'stream' }}/> : null,
+    presentation ? <Natif.Rangee key="presentation" titre={tr('presentation.lib')} icone={<Icon name="presentation" size={22}/>} interrupteur={{ actif: presentation, onChange: (v) => poserPresentation(v), attrs: { 'data-bouton-presentation': '', 'data-presentation-on': presentation ? '1' : '0' } }} attrs={{ 'data-n-plus-entree': 'presentation' }}/> : null,
+    // (9 déc., onglets-au-choix) Choisir les onglets de la barre du bas (comme « Modifier » de l'onglet Plus d'iPhone).
+    // (19 déc., sans-doublons) Quand « Autres écrans » porte déjà « Modifier » en tête (le même geste), la rangée se tait (pendant
+    // l'attente des sites, « Autres écrans » n'est pas encore là : la rangée attend avec lui, pour ne pas paraître puis partir).
+    menuEnAttente || groupePlus ? null : <Natif.Rangee key="onglets" titre={tr('onglets.reglage.lib')} icone={<Icon name="ongletsBas" size={22}/>} fin="chevron" onClick={ouvrirModifierOnglets} attrs={{ 'data-n-plus-entree': 'onglets', 'data-onglets-modifier-ouvrir': 'menu' }}/>,
+  ].filter(Boolean);
   return (
     <div className="n-menu n-menu-v4" data-n-menu="" data-n-feuille-plus="" data-onglets-plus={groupePlus ? '1' : '0'}>
       {/* (26 déc.) À l'ordinateur, le nom de l'écran sur la ligne du haut (au téléphone, la coque l'écrit). */}
       <h1 className="ro-menu-titre">{nomDuMenu()}</h1>
       {/* (26 déc.) Deux colonnes à l'ordinateur (les écrans · le compte et l'état) ; au téléphone, l'ordre d'avant (CSS `order`). */}
       <div className="ro-menu-cote">
-      {/* (23 déc., finitions — décision réversible) Le centre de notifications en tête du Menu : 2 touchers au téléphone (rond grille,
-          puis cette rangée) au lieu de 3 par Paramètres. Le nombre vient de la même source que la cloche ; rien à 0 ni pas su. */}
-      <Natif.Groupe attrs={{ 'data-n-menu-notifs': String(nbNotifsMenu) }}>
+      {/* (31 déc., Julien : « mieux trier, mieux ranger ») LE COMPTE d'abord, puis UNE carte : chercher, les notifications (la même source que la
+          cloche ; rien à 0 ni pas su) ; l'état de l'extension dessous. Avant : quatre cartes séparées, le compte en dernier. */}
+      <CarteCompte avatar={uid ? <PastilleProfil owner={uid} headers={enTeteSession} nom={nomCompte} email={mail} taille={40} className="vrm-sensible"/> : <Natif.Avatar compte={{ initiales: 'V' }} taille={40}/>}
+        nom={<span className="vrm-sensible">{uid ? nomCoque.texte : tr('menu.compte')}</span>} sousTitre={tr('menu.parametres')}
+        onChoisir={() => { revenirSurOnglet(); ouvrirEntree(ONGLET_PARAMETRES, setTab); }} attrs={{ 'data-n-plus-entree': 'settings', 'data-nav-entree': 'settings', 'data-profil-tete': '' }}/>
+      <Natif.Groupe attrs={{ 'data-n-menu-notifs': String(nbNotifsMenu), 'data-n-menu-recherche': '' }}>
+        {/* (22 déc., recherche-unique) LA recherche de VRM, atteignable de chaque onglet au téléphone : la même loupe que ⌘K. */}
+        <Natif.Rangee titre={tr('rechu.menu')} sousTitre={tr('rechu.menuSous')} icone={<Icon name="search" size={22}/>} fin="chevron" onClick={() => { try { window.dispatchEvent(new Event('vrm:recherche-ouvrir')); } catch (_) {} }} attrs={{ 'data-recherche-loupe': '', 'data-recherche-zone': '' }}/>
         <Natif.Rangee titre={nbNotifsMenu ? tr('menu.notifications') + ' · ' + (nbNotifsMenu > 99 ? '99+' : String(nbNotifsMenu)) : tr('menu.notifications')} icone={<Icon name="bell2" size={22}/>} fin="chevron"
           onClick={ouvrirCentreNotifs} attrs={{ 'data-n-plus-entree': 'notifications', 'data-menu-ouvrir-centre': '' }}/>
       </Natif.Groupe>
       {/* (19 déc., extension-etat-visible) l'état de l'extension, atteignable de chaque onglet : un toucher ⇒ sa feuille. */}
       <div className="n-voyant-menu" data-voyant-menu="">{voyantApp('pied')}</div>
-      {/* (22 déc., recherche-unique) LA recherche de VRM, atteignable de chaque onglet au téléphone (le rond du Menu est partout ;
-          Aujourd'hui n'a pas de place pour une 4e icône — banc onglets-v3, 3 ronds au plus) : la même loupe que ⌘K. */}
-      <Natif.Groupe attrs={{ 'data-n-menu-recherche': '' }}><Natif.Rangee titre={tr('rechu.menu')} sousTitre={tr('rechu.menuSous')} icone={<Icon name="search" size={22}/>} fin="chevron" onClick={() => { try { window.dispatchEvent(new Event('vrm:recherche-ouvrir')); } catch (_) {} }} attrs={{ 'data-recherche-loupe': '', 'data-recherche-zone': '' }}/></Natif.Groupe>
-      <CarteCompte avatar={uid ? <PastilleProfil owner={uid} headers={enTeteSession} nom={nomCompte} email={mail} taille={40} className="vrm-sensible"/> : <Natif.Avatar compte={{ initiales: 'V' }} taille={40}/>}
-        nom={<span className="vrm-sensible">{uid ? (prenomCoque || nomCoque.texte) : tr('menu.compte')}</span>} sousTitre={tr('menu.parametres')}
-        onChoisir={() => { revenirSurOnglet(); ouvrirEntree(ONGLET_PARAMETRES, setTab); }} attrs={{ 'data-n-plus-entree': 'settings', 'data-nav-entree': 'settings', 'data-profil-tete': '' }}/>
-      {/* (9 déc., maquette v4 23) Les trois interrupteurs, dans l'ordre de la maquette ; le thème, la langue et la déconnexion sont dans
-          Paramètres (Apparence, Mon compte) ; l'état de la synchronisation, dans « Tout va bien ? ». */}
-      {menuEnAttente ? null : <Natif.Groupe attrs={{ 'data-n-menu-reglages': '' }}>
-        {resiliationDirecteVisible(aboMenu) ? <Natif.Rangee titre={tr('abo.resilierDirect')} icone={<Icon name="close" size={22}/>} fin="chevron" onClick={() => { revenirSurOnglet(); ouvrirResiliation(setTab); }} attrs={{ 'data-resilier-direct': 'telephone' }}/> : null}
-        {/* (22 déc.) « Administration » : au PROPRIÉTAIRE seul, un toucher ⇒ Paramètres → Propriétaire → Administration. */}
-        {/* (12 déc., parametres-propres) « Cacher les montants » et « Mode présentation » doublaient Paramètres → Apparence → Quand tu
-            filmes : comme le Stream (#2005), ils ne sont ici que ALLUMÉS (pour les éteindre d'un toucher). */}
-        {montants ? <Natif.Rangee titre={tr('coque.cacherMontants')} icone={<Icon name="eyeOff" size={22}/>} interrupteur={{ actif: montants, onChange: (v) => poserMontants(v), attrs: { 'data-bouton-montants': '', 'data-montants-caches': montants ? '1' : '0' } }} attrs={{ 'data-n-plus-entree': 'montants' }}/> : null}
-        {streamVisible || stream ? <Natif.Rangee titre={tr('natif.plus.stream')} icone={<Icon name="stream" size={22}/>} interrupteur={{ actif: stream, onChange: (v) => poserStream(v), attrs: { 'data-bouton-stream': '', 'data-stream-on': stream ? '1' : '0' } }} attrs={{ 'data-n-plus-entree': 'stream' }}/> : null}
-        {presentation ? <Natif.Rangee titre={tr('presentation.lib')} icone={<Icon name="presentation" size={22}/>} interrupteur={{ actif: presentation, onChange: (v) => poserPresentation(v), attrs: { 'data-bouton-presentation': '', 'data-presentation-on': presentation ? '1' : '0' } }} attrs={{ 'data-n-plus-entree': 'presentation' }}/> : null}
-        {/* (9 déc., onglets-au-choix) Choisir les onglets de la barre du bas (comme « Modifier » de l'onglet Plus d'iPhone).
-            (19 déc., sans-doublons) Quand « Autres écrans » porte déjà « Modifier » en tête (le même geste), la rangée se tait. */}
-        {groupePlus ? null : <Natif.Rangee titre={tr('onglets.reglage.lib')} icone={<Icon name="ongletsBas" size={22}/>} fin="chevron" onClick={ouvrirModifierOnglets} attrs={{ 'data-n-plus-entree': 'onglets', 'data-onglets-modifier-ouvrir': 'menu' }}/>}
-      </Natif.Groupe>}
+      {/* (9 déc., maquette v4 23) Les interrupteurs ; le thème, la langue et la déconnexion sont dans Paramètres (Apparence, Mon
+          compte) ; l'état de la synchronisation, dans « Tout va bien ? ». */}
+      {rangeesReglages.length ? <Natif.Groupe attrs={{ 'data-n-menu-reglages': '' }}>{rangeesReglages}</Natif.Groupe> : null}
       </div>
       <div className="ro-menu-ecrans" data-n-menu-attente={menuEnAttente ? '' : undefined}>
       {menuEnAttente ? null : groupePlus ? <GrilleMenu key="plus" titre={groupePlus.titre} action={boutonModifier} tuiles={groupePlus.tuiles} attrs={{ 'data-n-menu-groupe': 'plus' }}/> : null}
@@ -138,8 +163,7 @@ function StatsNouveau({ etat, onNav, sousNav = null }) {
       {etat === 'attente' ? <Natif.Attente forme="faits" n={4} colonnes={2}/>
         : etat === 'pasSu' ? <div className="ux-vide-hote" data-ux-vide=""><Natif.Vide icone={<Icon name="cloudOff" size={40}/>} phrase={tr('af.stats.pasSu')} detail={tr('af.stats.pasSuDetail')}
             action={<Bouton variante="secondaire" icone="sync" data-stats-reessayer="" onClick={() => { try { window.location.reload(); } catch (_) {} }}>{tr('af.stats.reessayer')}</Bouton>}/></div>
-        : <div className="ux-vide-hote" data-ux-vide="" data-ux-vide-ecran="stats"><Natif.Vide icone={<Icon name="chart" size={40}/>} phrase={tr('af.stats.vide')} detail={tr('af.stats.videDetail')}
-            action={onNav ? <Bouton variante="secondaire" icone="link" data-stats-relier="" onClick={() => onNav('vintedaccounts')}>{tr('uxr.vide.relier')}</Bouton> : null}/></div>}
+        : <div data-ux-vide=""><VideAccompagne ecran="stats" attrsGeste={{ 'data-stats-relier': '' }} ligne={tr('va.l.stats')} arrive={tr('va.a.stats')} onRelier={onNav ? () => onNav('messites') : null}/></div>}
     </div>
   );
 }
@@ -175,12 +199,14 @@ function StatsPilotageApp({ liveStats, onNav, comptes = null, panelOff = null })
   const valeurSel = React.useCallback((id, p, sel) => sansCompteSur(valeurChiffre(id, { id, p }, S, sel, REGLES_CARTE, Date.now()), S), [S]);
   const somme = (x) => (Math.abs(Number(x)) < 1000 ? montant(x) : montant(x, { centimes: 'jamais' }));
   // Les automatisations actives : LA règle de la rangée de Paramètres (src/automatisationsEtat.js), lue, jamais devinée.
-  let auto = null; try { auto = { n: automatisationsActives(load), sur: AUTOMATISATIONS_COMPTEES }; } catch (_) { auto = null; }
+  // (29 déc., revue automatisations n° 11, 12) LA règle de l'écran Automatismes, de Paramètres et du Menu (`automatismesAllumes` : les
+  //    groupes du panneau ; « pas su » ⇒ null, la rangée se tait, jamais « 0 ») ; la rangée ouvre l'écran Automatismes de VRM.
+  let auto = null; try { const nA = automatismesAllumes(load, bleamDeAuto); auto = nA == null ? null : { n: nA, sur: GROUPES_AUTOMATISMES.length }; } catch (_) { auto = null; }
   const large = useArgentLarge();
   const comptesLien = large && onNav ? <BoutonComptesArgent comptes={comptes} panelOff={panelOff} className="n-arg-comptes n-ps-comptes" onClick={() => onNav('vintedaccounts')}/> : null;
   return <StatsPilotageV2 valeurSel={valeurSel} live={live} outils={OUTILS_AUJOURDHUI} montant={somme} Icon={Icon} onNav={onNav} automatisations={auto} comptesLien={comptesLien}
     onSaisirPrix={() => { DEMANDE_SAISIE_PRIX.ouvrir(); }}
-    onAutomatisations={() => { try { ouvrirPanneau({ site: 'vinted', page: 'automatisations' }); } catch (_) { if (onNav) onNav('settings'); } }}
+    onAutomatisations={() => { if (onNav) onNav('automatisations'); }}
     onDorment={() => { demanderVue('dorment'); if (onNav) onNav('cat_annonces'); }}/>;
 }
 // ⟦← App.jsx #11⟧

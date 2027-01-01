@@ -106,7 +106,7 @@ async function verifier(src, ecrire) {
   // cadre fantôme, ni bande de vues, ni « il manque » ; les photos reviennent dans l'ordre de prise (la 1re = la couverture).
   const corpsRendus = (/const blobsRendus = \(\) => ([^\n]*)/.exec(raf) || [])[1] || '';
   dit(/refPrises\.current\.map\(\(p\) => p\.blob\)/.test(corpsRendus) && !/ordonnerPrises|photosGuidees|CadreFantome|data-pg-|tr\('pg\./.test(raf), 'A. (12 déc.) l’appareil n’a plus de guide : ordre de prise, ni cadre fantôme ni « il manque »', corpsRendus.slice(0, 200));
-  dit(/terminer\(\[\.\.\.blobsRendus\(\), \.\.\.l\]\)/.test(raf) && /data-ea-raf-choisir/.test(raf) && /'refus'/.test(raf) && /'absente'/.test(raf), 'A. caméra refusée / absente : dit, et la photothèque reste proposée');
+  dit(/if \(l\.length\) terminer\(l\);/.test(raf) && /onTerminer\(\[\.\.\.blobsRendus\(\), \.\.\.plus\]\)/.test(raf) && /data-ea-raf-choisir/.test(raf) && /'refus'/.test(raf) && /'absente'/.test(raf), 'A. caméra refusée / absente : dit, et la photothèque reste proposée');
   dit(!/fetch\(|publier|chrome\.runtime|sendMessage/i.test(raf.replace(/onPublier|ea\.raf/g, '')), 'A. l’appareil n’envoie rien à un site');
   // ⚠️ (12 déc., studio-qualite — Julien : « arrête de supposer des chaussures », « aucun tutoriel ») : RENVERSÉ. Aucun appareil
   // n'impose plus de vues : le nouvel article ouvre l'appareil SANS guide, et le studio (src/atelier/) n'importe plus ce module.

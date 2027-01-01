@@ -9,7 +9,7 @@ export default {
   },
   "sr.deplacer.avant": "Aujourd'hui : {ou}",
   "sr.ici.l": "Pose-le ici",
-  "sr.ici.suite": "À la suite de la précédente",
+  "sr.ici.suite": "À la suite du précédent",
   "sr.ici.case": "Rangée {r} · colonne {c}",
   "sr.ici.plein": "Plus aucune case libre : choisis une autre place ou ajoute un meuble.",
   "sr.ici.aucunMeuble": "Aucun meuble encore : ajoute ton premier meuble pour ranger.",

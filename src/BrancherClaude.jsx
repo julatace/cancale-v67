@@ -38,7 +38,6 @@ export function BrancherClaude({ appel, Bouton }) {
   const cs = E && E.connexions ? E.connexions : [];
   return (
     <div className="vrm-claude-reglage" data-brancher-claude={E === undefined ? 'encours' : E === null ? 'passu' : String(cs.length)}>
-      <Pourquoi>{tr('claude.reglage.ce')}</Pourquoi>
       <ol className="pr-etapes" style={{ margin: '4px 0 12px' }}>
         <li>{tr('claude.reglage.etape1')}</li>
         <li>{tr('claude.reglage.etape2')}</li>
@@ -50,10 +49,11 @@ export function BrancherClaude({ appel, Bouton }) {
         </span>
         <Bouton variante="secondaire" data-claude-copier="" onClick={copier}>{copie ? tr('claude.reglage.copie') : tr('claude.reglage.copier')}</Bouton>
       </div>
-      <ol className="pr-etapes" start={3} style={{ margin: '0 0 4px' }}>
+      <ol className="pr-etapes rv20-suite" start={3} style={{ margin: '0 0 4px' }}>
         <li>{tr('claude.reglage.etape3')}</li>
       </ol>
       <p style={{ ...meta, margin: '0 0 16px' }}>{tr('claude.reglage.exemple')}</p>
+      <Pourquoi>{tr('claude.reglage.ce')}</Pourquoi>
       {E === undefined ? <p role="status" style={meta}>{tr('claude.reglage.lecture')}</p> : E === null ? <p data-claude-passu="" style={meta}>{tr('claude.reglage.passu')}</p> : (
         <>
           <h3 style={{ margin: '0 0 4px', font: '700 15px/20px var(--n-police)', color: 'var(--n-encre)' }} data-claude-actives={cs.length}>{cs.length ? tr('claude.reglage.actives', { n: cs.length }) : tr('claude.reglage.aucune')}</h3>

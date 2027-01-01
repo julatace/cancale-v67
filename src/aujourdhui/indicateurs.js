@@ -21,6 +21,13 @@ export function joursEcoules(bornes, maintenant = Date.now()) {
   return Math.max(0, Math.round((m.getTime() - bornes.de) / JOUR)) + 1;
 }
 
+// (1er janv. 2027) EN LECTURE, ou PAS SU ? Une seule règle pour les cases de Ma journée. Sans chiffres, c'est une lecture… sauf si la coque a
+// répondu « pas su » (hors ligne, base muette, rien gardé sur l'appareil) : la case dit « — », jamais un bloc gris sans fin.
+export function indicateursEnLecture(chiffres, { lu = false, stats = null } = {}) {
+  const etat = chiffres ? chiffres.etat : undefined;
+  return (etat === 'encours' && !lu) || (!stats && etat !== 'passu');
+}
+
 export function indicateursPeriodes({ stats = null, parPeriode, ecoulement = null, bornes = null, maintenant = Date.now(), enLecture = false }) {
   const out = {};
   for (const p of PERIODES_INDICATEURS) {
@@ -45,9 +52,13 @@ export function indicateursPeriodes({ stats = null, parPeriode, ecoulement = nul
     // `pasLus` de valeurChiffre) — « au moins 0 » ne se dit jamais (§5), mais « — » sans raison non plus. `lecture` : en cours.
     const pourquoiCa = ca === null && V ? (() => {
       const m = [...new Set([...(Array.isArray(V.pasLus) ? V.pasLus : []), ...(Array.isArray(V.manque) ? V.manque : [])].filter((x) => x && !/lecture en cours/i.test(String(x))))];
-      return m.length ? { manque: m.length } : V.attente || V.raison === 'encours' ? { lecture: true } : null;
+      return m.length ? { manque: m.length, noms: m.map(String) } : V.attente || V.raison === 'encours' ? { lecture: true } : null;   // (29 déc.) NOMMÉS : sites et comptes
     })() : null;
-    const P = { ca, ventes, panier, benefice, delai, marge, marque, ecart: S && Number.isFinite(S.ecart) ? S.ecart : null, pourquoiCa };
+    // (29 déc., revue Aujourd'hui) Le panier et le bénéfice « — » disent AUSSI pourquoi, quand le CA, lui, est lu (sinon la raison du CA
+    // vaut pour les trois) : le panier ne se calcule que sur un CA lu EN ENTIER (« incomplet ») ; le bénéfice, la note de SA règle.
+    const pourquoiPanier = panier === null && ca ? (Pn && Pn.note === 'aucune' ? null : { partiel: true }) : null;
+    const pourquoiBenef = benefice === null && ca ? { note: String((Br && Br.note) || '') } : null;
+    const P = { ca, ventes, panier, benefice, delai, marge, marque, ecart: S && Number.isFinite(S.ecart) ? S.ecart : null, pourquoiCa, pourquoiPanier, pourquoiBenef };
     if (p === 'mois') {
       // Sans bornes données : le mois du calendrier (la règle de l'app, `bornesPeriode` de src/design/carteChiffres.js).
       const d0 = new Date(maintenant); d0.setHours(0, 0, 0, 0); d0.setDate(1);

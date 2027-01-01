@@ -22,6 +22,7 @@ import ChoixLangue from '../i18n/ChoixLangue.jsx';
 import { ESSAI_JOURS, PRIX_EXTENSION_CENTIMES, PRIX_PRO_CENTIMES, montantCourt } from '../accueil-reglages.js';
 import { OFFRES_VENDUES, LIMITES_OFFRES, inclusDe } from '../abonnement/offresInclus.js';   // (21 déc.) les trois offres, de la source
 import { phraseEssaiPrix } from '../offrePublique.js';
+import { useEtatOffres } from '../abonnement/mentionPro.js';
 import ComparatifOffres from '../abonnement/ComparatifOffres.jsx';
 import OffresV3 from '../abonnement/OffresV3.jsx';   // (23 déc., offres-v3) les offres de l'étude, aussi sur la page publique   // (23 déc.) le comparatif détaillé, ligne par ligne
 import { poserIcone, iconePosee } from '../natif/icones.jsx';
@@ -84,6 +85,7 @@ function usePlacesPremiers(setGaranti) {
 export default function Tarifs() {
   const langue = useLangue();
   const editeur = useEditeur();
+  const paiement = useEtatOffres().paiement;   // (1er janv. 2027) le serveur dit si le paiement est ouvert
   const [garanti, setGaranti] = React.useState(false);
   const premiers = usePlacesPremiers(setGaranti);
   const [connecte] = React.useState(() => !!jetonSession());
@@ -115,11 +117,11 @@ export default function Tarifs() {
         <section className="vt-offres" data-offres-vitrine="" data-offres-v3-page="" aria-label={tr('tarifs.offres.titre')}>
           {/* (24 déc., nouveau-client D3) Le lien d'une offre porte SON offre (`?offre=<cle>`) : captée à l'inscription
               (src/abonnement/ouvrirOffres.js `capterOffreDeLAdresse`), l'écran des offres s'ouvre ensuite sur la bonne. */}
-          <OffresV3 niveau={1} parrain="/?inscription" lien={(offre) => (connecte ? LIEN_GERER : '/?inscription' + (offre && offre !== 'gratuit' ? '&offre=' + offre : ''))} bientot={() => false}
+          <OffresV3 niveau={1} parrain="/?inscription" lien={(offre) => (connecte ? LIEN_GERER : '/?inscription') + (offre && offre !== 'gratuit' ? '&offre=' + offre : '')} bientot={() => false}
             avant={<>
               {/* (23 déc., Julien : « Oui ») Le prix gelé : vrai techniquement (l'abonnement garde SON prix Stripe ; CGV §2). */}
               <p className="vt-ligne-etat" data-prix-gele="" data-prix-garanti={garanti ? '' : undefined}>{garanti ? tr('tarifs.prixGaranti') : tr('tarifs.prixGele')}</p>
-              {editeur === false ? <div className="vt-ligne-etat" role="note" data-etat-paiement="ferme"><span data-paiement-ferme="">{tr('tarifs.etat.ferme')}</span></div> : null}
+              {editeur === false || paiement === false ? <div className="vt-ligne-etat" role="note" data-etat-paiement="ferme"><span data-paiement-ferme="">{tr('tarifs.etat.ferme')}</span></div> : null}
               {Number.isInteger(premiers) && premiers > 0 ? <p className="vt-ligne-etat" data-places-premiers={premiers}>{tr('vitrine.lancementPremiers', { n: premiers })}</p> : null}
             </>}/>
         </section>

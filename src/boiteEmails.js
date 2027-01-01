@@ -10,7 +10,7 @@
 // ⚠️ « Pas su » ≠ « rien » : pièces jointes non gardées (email classé avant le
 //    5 nov.) ⇒ `null` et la phrase le dit ; `[]` seulement si on a lu « aucune ».
 import { lectureEmail, expediteurLisible, codeLisible, arriveeAchatVinted } from './journalEmail.js';
-import { tr, localeCourante, langueCourante } from './i18n/index.js';
+import { tr, trOu, localeCourante, langueCourante } from './i18n/index.js';
 import FR_MAILS from './i18n/langues/fr/emailsMail.js';   // (29 déc.) « Achat via Kops · <état> » : le français de SA clé
 import { rubriqueEmail } from '../api/_lib/boite-email.js';
 
@@ -75,10 +75,13 @@ export function poidsLisible(o) {
 
 const enc = encodeURIComponent;
 // L'adresse d'UN achat dans l'écran Achats, par SON n° de transaction (« Voir l’achat » et « Achat via Kops » l'ouvrent pareil).
-const urlAchat = (tx) => `?tab=achats&cible=achat&tx=${enc(tx)}`;
+const urlAchat = (tx) => lienAchat(tx);
 // L'objet relié dans VRM, PAR IDENTITÉ — ou `null`. Rend `{ k, url, mot }` :
 // `url` est un chemin `?tab=…&cible=…` (src/cibleNotif.js), `k === 'num'` ouvre
 // « Tout sur le N° ».
+// L'adresse d'un achat dans VRM (son n°).
+const lienAchat = (tx) => '?' + new URLSearchParams({ tab: 'achats', cible: 'achat', tx: String(tx) });
+const IDENT_OBJ = /^[A-Za-z0-9_-]{1,40}$/;
 export function objetRelie(e, delies = {}) {
   if (!e) return null;
   const l = lectureEmail(e, delies);
@@ -87,6 +90,14 @@ export function objetRelie(e, delies = {}) {
   const c = l.cible;
   if (c && c.k === 'suivi' && r.t === 'suivi' && r.sens !== 'sortant') return { k: 'retrait', url: `?tab=cat_bord&cible=retrait&suivi=${enc(c.v)}`, mot: r.st === 'available' ? 'Voir le colis à retirer' : 'Voir le colis', ident: `colis n° ${c.v}` };
   if (c && c.k === 'tx' && r.t === 'bordereau') return { k: 'colis', url: `?tab=cat_bord&cible=colis&tx=${enc(c.v)}`, mot: 'Voir le colis à envoyer', ident: `vente n° ${c.v}` };
+  // (29 déc., revue e-mails #10) Un achat Leboncoin / eBay / Vestiaire : par le n° de COMMANDE lu (la cible `commande`).
+  if (c && c.k === 'commande' && r.t === 'achat-site' && IDENT_OBJ.test(String(c.v || ''))) return { k: 'achat', url: lienAchat(c.v), mot: 'Voir l’achat', ident: `commande n° ${c.v}` };
+  // (29 déc., revue e-mails #2) Une vente Leboncoin / eBay / Vestiaire : les ventes de SON site (Vestiaire : par l'annonce lue).
+  if (c && (c.k === 'commandeVente' || c.k === 'annonceVente') && r.t === 'vente-site' && IDENT_OBJ.test(String(c.v || ''))) {
+    if (r.si === 'vestiaire' && c.k === 'annonceVente') return { k: 'vcvente', url: `?tab=cat_ventes&cible=vcvente&vc=${enc(c.v)}`, mot: 'Voir la vente Vestiaire', ident: `annonce n° ${c.v}` };
+    if (r.si === 'leboncoin' && c.k === 'commandeVente') return { k: 'vente', url: `?tab=cat_ventes&cible=lbcvente&tx=${enc(c.v)}`, mot: 'Voir la vente', ident: `commande n° ${c.v}` };
+    return { k: 'vente', url: '?tab=cat_ventes', mot: trOu('bm.ouvrirVentes', 'Ouvrir Ventes'), ident: (c.k === 'commandeVente' ? 'commande' : 'annonce') + ` n° ${c.v}` };
+  }
   if (c && c.k === 'tx' && r.t === 'achat' && l.etat !== 'delie') return { k: 'achat', url: urlAchat(c.v), mot: 'Voir l’achat', ident: `achat n° ${c.v}` };
   if (l.num) return { k: 'num', num: l.num, mot: `Voir le N°${l.num}`, ident: `N°${l.num}` };
   return null;
@@ -568,12 +579,14 @@ const MOTS_FIXES = {
   'Date non lue': 'bm.dateNonLue', 'Voir le colis à retirer': 'bm.voirColisRetirer', 'Voir le colis': 'bm.voirColis', 'Voir le colis à envoyer': 'bm.voirColisEnvoyer',
   ...Object.fromEntries(Object.entries(MOT_ACHAT_KOPS).map(([k, v]) => [v, 'bm.kops.' + k])),
   'Voir l’achat': 'bm.voirAchat', 'Voir la vente': 'bm.voirVente', 'Voir la vente Vestiaire': 'bm.voirVenteVestiaire', 'Ouvrir les offres dans Messages': 'bm.ouvrirOffres',
+  'Ouvrir Ventes': 'bm.ouvrirVentes',   // (29 déc., revue e-mails #2)
 };
 const FORMES = [
   [/^code (.+)$/, 'bm.code'], [/^à envoyer avant le (.+?) \(aujourd’hui\)$/, 'bm.envoyerAvantAuj'], [/^à envoyer avant le (.+?) \(demain\)$/, 'bm.envoyerAvantDemain'],
   [/^à envoyer avant le (.+)$/, 'bm.envoyerAvant'], [/^avant le (.+?) \(aujourd’hui\)$/, 'bm.avantAuj'], [/^avant le (.+?) \(demain\)$/, 'bm.avantDemain'],
   [/^avant le (.+)$/, 'bm.avant'], [/^délai passé \((.+)\)$/, 'bm.delaiPasse'], [/^tu reçois (.+)$/, 'bm.tuRecois'], [/^sur (.+)$/, 'bm.sur'],
   [/^de (.+)$/, 'bm.de'], [/^par (.+)$/, 'bm.par'], [/^Voir le N°(.+)$/, 'bm.voirNum'], [/^colis n° (.+)$/, 'bm.identColis'], [/^vente n° (.+)$/, 'bm.identVente'],
+  [/^commande n° (.+)$/, 'bm.identCommande'], [/^annonce n° (.+)$/, 'bm.identAnnonce'],   // (29 déc., revue e-mails #2 #10)
   [/^achat Kops n° (.+)$/, 'bm.identAchatKops'], [/^achat n° (.+)$/, 'bm.identAchat'], [/^annonce Vestiaire n° (.+)$/, 'bm.identVestiaire'],
 ];
 export function enClair(mot) {

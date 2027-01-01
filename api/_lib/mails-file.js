@@ -120,6 +120,14 @@ export const deciderRetirer = (cles) => (d) => {
   if (reste.length === items.length) return { valeur: true };
   return { data: { ...d, items: reste, n: reste.length }, valeur: true };
 };
+// (31 déc.) Un e-mail SANS registre d'origine (bilans) est marqué « tenté » dans la file AVANT l'envoi : une coupure entre
+// l'envoi et son retrait ne le renvoie jamais le lendemain. `t` null : la marque est rendue (refus SMTP, rien n'est parti).
+export const ENVOI_EN_COURS_MS = 10 * 60e3;
+export const deciderTenter = (cles, t) => (d) => {
+  const items = d && Array.isArray(d.items) ? d.items : [];
+  if (!items.some((x) => x && cles.includes(x.cle))) return { valeur: true };
+  return { data: { ...d, items: items.map((x) => { if (!x || !cles.includes(x.cle)) return x; const { tente, ...reste } = x; void tente; return t == null ? reste : { ...reste, tente: t }; }) }, valeur: true };
+};
 
 // ── METTRE EN FILE (appelé par les producteurs à la place de l'envoi) ────────
 // item : { cle, nature, sujet, texte, html, lien?, bouton?, desinscription (URL https, OBLIGATOIRE), registre?: { id, cle },
@@ -229,6 +237,10 @@ export async function passageFile({ maintenant = Date.now(), heure = maintenant,
     // Ce qui n'a plus de sens (passé sa date, ou 30 jours sans pouvoir partir) : retiré, et dit.
     const vieux = items.filter((x) => (Number.isFinite(x.jusqua) && x.jusqua <= maintenant) || maintenant - Number(x.depuis || maintenant) > JOURS_GARDE * JOUR);
     let vivants = items.filter((x) => !vieux.includes(x));
+    // Déjà tenté : un autre passage l'envoie en ce moment ⇒ on attend ; coupé depuis ⇒ il a PU partir, retiré, jamais renvoyé.
+    const tentes = vivants.filter((x) => Number(x.tente) > 0);
+    if (tentes.some((x) => maintenant - Number(x.tente) < ENVOI_EN_COURS_MS)) { att('envoi en cours'); continue; }
+    vivants = vivants.filter((x) => !tentes.includes(x));
     // Le choix de la personne, relu au serveur juste avant : pas su ⇒ rien ne part, rien n'est retiré.
     const choixLus = new Map(); let choixPasSu = false;
     for (const id of new Set(vivants.map((x) => x.choixId).filter(Boolean))) {
@@ -239,7 +251,7 @@ export async function passageFile({ maintenant = Date.now(), heure = maintenant,
     if (choixPasSu) { att('choix pas su'); continue; }
     const refuses = vivants.filter((x) => x.choixId && choixRefuse(choixLus.get(x.choixId)));
     vivants = vivants.filter((x) => !refuses.includes(x));
-    const aRetirer = [...vieux, ...refuses].map((x) => x.cle);
+    const aRetirer = [...vieux, ...tentes, ...refuses].map((x) => x.cle);
     perimes += vieux.length; desinscrits += refuses.length;
     if (!vivants.length) { if (aRetirer.length) await deps.modifier(idFile(owner), deciderRetirer(aRetirer)); continue; }
     const adr = await deps.adresse(owner);
@@ -270,6 +282,12 @@ export async function passageFile({ maintenant = Date.now(), heure = maintenant,
       await rendreRegistres();
       continue;
     }
+    const sansRegistre = reserves.filter((x) => !x.registre).map((x) => x.cle);
+    if (sansRegistre.length && !(await deps.modifier(idFile(owner), deciderTenter(sansRegistre, maintenant)))) {
+      att('file pas confirmée');
+      await rendrePersonne(); await rendreRegistres(); await deps.modifier(idBudget(jour), deciderRendreBudget);
+      continue;
+    }
     const desins = deps.desinscription(owner) || reserves[0].desinscription;
     const m = regrouper(reserves, { langue: adr.langue, desinscription: desins });
     let r;
@@ -283,6 +301,7 @@ export async function passageFile({ maintenant = Date.now(), heure = maintenant,
       // Rien n'est parti : les deux compteurs sont rendus, la file reste.
       await rendrePersonne();
       await deps.modifier(idBudget(jour), deciderRendreBudget);
+      if (sansRegistre.length) await deps.modifier(idFile(owner), deciderTenter(sansRegistre, null));
       att('smtp refusé');
       if (aRetirer.length) await deps.modifier(idFile(owner), deciderRetirer(aRetirer));
       continue;

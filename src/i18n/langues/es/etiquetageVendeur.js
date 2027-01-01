@@ -6,7 +6,6 @@ export default {
   "etqv.bord.titre": "Etiquetas por imprimir",
   "etqv.bord.pied": "Cada etiqueta lleva tu número.",
   "etqv.bord.pasSu": "Aún no leído",
-  "etqv.bord.pasSuSous": "Abre Ventas una vez",
   "etqv.bord.aucun": "Ninguna etiqueta por imprimir",
   "etqv.sansTitre": "Anuncio sin título",
   "etqv.imprimer": "Imprimir etiquetas",

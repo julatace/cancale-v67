@@ -33,7 +33,7 @@ const MUTATIONS = {
   'langue-navigateur': ['src/ecrans/Connexion.jsx', 'return LANGUES_COMPTE.includes(l) ? l : langueNavigateur(); };', 'return langueNavigateur(); };'],
   'sans-prenom': ['src/ecrans/Connexion.jsx', '...(p ? { prenom: p } : {}), ', ''],
   'prenom-par-dessus': ['src/App.jsx', "if (!String(load('vrm_prenom', '') || '').trim()) save('vrm_prenom', p);", "save('vrm_prenom', p);"],
-  'prenom-differe': ['src/ecrans/Connexion.jsx', "localStorage.setItem('vrm_prenom', JSON.stringify(prenom.trim())); ", ''],
+  'pays-devine-envoye': ['src/ecrans/Connexion.jsx', "authSignUp(email, pw, '', null, majeur", "authSignUp(email, pw, '', paysDevine(), majeur"],
   'mfa-en-dur': ['src/App.jsx', "const MFA_TROP = () => tr('cx.mfa.trop');", "const MFA_TROP = () => 'Trop d’essais d’un coup.';"],
   'connexion-en-dur': ['src/ecrans/Connexion.jsx', "return { ok: false, error: tr('cx.in.incorrect') };", "return { ok: false, error: 'E-mail ou mot de passe incorrect.' };"],
 };
@@ -176,7 +176,9 @@ const TEMOIN = (k) => '⟦' + k + '⟧';
   }
   {
     const sub = entre(CX, "} else if (mode === 'up') {", 'const r = await authSignUp(');
-    dit(/localStorage\.setItem\(\s*'vrm_prenom'/.test(sub), 'S3 le prénom tapé est rangé tout de suite (la sauvegarde différée est annulée à l’arrivée de la session)');
+    // (1er janv. 2027, décision « oui aux trois ») l'inscription ne demande ni prénom ni pays : rien n'est rangé ni envoyé qu'il n'a pas tapé.
+    const appel = CX.slice(CX.indexOf('const r = await authSignUp('), CX.indexOf('\n', CX.indexOf('const r = await authSignUp(')));
+    dit(!/vrm_prenom|CLE_PAYS|valeurPays|paysDevine/.test(sub) && /authSignUp\(email, pw, '', null, majeur, codeCreateur\)/.test(appel) && !/autoComplete="(?:given-name|country)"/.test(CX), 'S3 ni prénom ni pays à l’inscription : rien de deviné n’est rangé ni envoyé', appel);
   }
 
   // ── T. Les erreurs passent par tr() ───────────────────────────────────────

@@ -33,3 +33,16 @@ export function leverSiteMessages() { DEMANDE.site = ''; DEMANDE.at = 0; }
 
 // Les sites montrés : le site du lien s'il y en a un, sinon le choix de la rangée.
 export const sitesMontresMessages = (siteLien, sitesChoisis) => (siteLien ? [siteLien] : (Array.isArray(sitesChoisis) ? sitesChoisis : []));
+
+// (31 déc., v19) LA CONVERSATION D'UNE NOTIFICATION. L'écran ne montrait que ce que la vue, la recherche, le compte filtré et « Voir plus »
+// laissaient passer : une conversation demandée hors de là était dite « plus dans la liste » alors qu'elle y était. La demande vit une
+// minute ; le n° d'avant ou l'uuid de la nouvelle messagerie désignent la même conversation (identités, jamais un pseudo).
+const CONV = { conv: '', compte: '', at: 0 };
+export const EVT_CONVERSATION = 'vrm:messages-conv';
+export function demanderConversation(c, maintenant = Date.now()) {
+  CONV.conv = String((c && c.conv) || ''); CONV.compte = String((c && c.compte) || ''); CONV.at = maintenant;
+  try { window.dispatchEvent(new Event(EVT_CONVERSATION)); } catch (_) {}
+}
+export const conversationDemandee = (maintenant = Date.now()) => (CONV.at && maintenant - CONV.at >= 0 && maintenant - CONV.at < FRAIS_MS ? { conv: CONV.conv, compte: CONV.compte } : null);
+export const estConversationDemandee = (f, d) => !!d && !!d.conv && !!f && Array.isArray(f.convs)
+  && f.convs.some((c) => c && (String(c.conv) === d.conv || (c.uuid && String(c.uuid) === d.conv)) && (!d.compte || !c.compte || String(c.compte) === d.compte));

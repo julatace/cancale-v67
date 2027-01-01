@@ -25,7 +25,7 @@ const MUTATIONS = {
   'annules-dans-toutes': { 'src/achatsKops.js': [["const HORS_TOUTES = new Set(['annulees']);", 'const HORS_TOUTES = new Set([]);']] },
   'valider-terminees': { 'src/achatsKops.js': [["? 'terminees' : 'valider'", "? 'terminees' : 'terminees'"]] },
   'estimee-depasse': { 'src/achatsKops.js': [["return j < 0 ? { estimee: true, passee: true, jour: e.jour } : { jours: j, estimee: true, jour: e.jour };", "return j < 0 ? { estimee: true, depasse: true, sure: true, jour: e.jour } : { jours: j, estimee: true, jour: e.jour };"]] },
-  'lue-jamais-depasse': { 'src/achatsKops.js': [['depasse: j < 0, jour: limite', 'depasse: false, jour: limite']] },
+  'lue-jamais-depasse': { 'src/achatsKops.js': [['depasse: fin != null ? maintenant > fin : j < 0, jour: limite', 'depasse: false, jour: limite']] },
   'frise-ordre': { 'src/achatsKops.js': [['return out.sort((a, b) => b.ms - a.ms ||', 'return out.sort((a, b) => a.ms - b.ms ||']] },
   'frise-sans-date': { 'src/achatsKops.js': [['const ms = msDe(e.at); if (ms == null) continue;', 'const ms = msDe(e.at) ?? Date.now();']] },
   'frise-doublon': { 'src/achatsKops.js': [['if (vus.has(cle)) continue; vus.add(cle);', 'vus.add(cle);']] },
@@ -34,7 +34,7 @@ const MUTATIONS = {
 
 async function charger(mut = {}) {
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'audit-achats-kops-'));
-  for (const f of ['src/achatsKops.js', 'api/_lib/retrait-colis.js', 'api/_lib/entites-html.js']) {
+  for (const f of ['src/achatsKops.js', 'api/_lib/retrait-colis.js', 'api/_lib/entites-html.js', 'api/_lib/limite-envoi.js']) {
     let t = lire(f);
     for (const [a, b] of (mut[f] || [])) { if (!t.includes(a)) throw new Error('mutation introuvable : ' + a.slice(0, 60)); t = t.split(a).join(b); }
     fs.mkdirSync(path.dirname(path.join(tmp, f)), { recursive: true });

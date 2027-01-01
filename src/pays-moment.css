@@ -1,0 +1,6 @@
+/* (1er janv. 2027) « Où déclares-tu ? » : une carte, une fois, en tête d'Argent pour un compte neuf (src/PaysVendeur.jsx). */
+.vrm-pays-moment { max-width: 560px; padding: 16px; border: 1px solid var(--n-bord); border-radius: 12px; background: var(--n-carte); color: var(--n-encre); }
+html body .vrm-pays-moment.vrm-pays-moment > h2 { margin: 0 0 4px; font: 600 17px/22px var(--n-police, system-ui) !important; }
+.vrm-pays-moment > p { margin: 0 0 8px; color: var(--n-encre-2); font: 400 14px/19px var(--n-police, system-ui); }
+.vrm-pays-moment select { width: 100%; min-height: 44px; }
+html body .vrm-pays-moment.vrm-pays-moment .sb-btn-plein { width: auto !important; height: auto !important; min-height: 44px !important; aspect-ratio: auto !important; padding: 0 20px !important; border-radius: 10px !important; }

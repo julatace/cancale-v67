@@ -19,6 +19,8 @@
 //   R7 sans session : 401 ; un `owner` glissé dans l'adresse ne change rien ;
 //   R8 compte.json : ses comptes, son abonnement, son parrainage EN NOMBRES (pas
 //      l'identifiant des autres), ses signalements sans `de`, ses adresses prouvées ;
+//   R10 (31 déc.) la fausse base rend 1 000 lignes AU PLUS par réponse, comme Supabase (§4.5) : une liste plus longue
+//      (journal de l'agent, commandes, IA, messages, gains, filleuls) sort ENTIÈRE, sans doublon, une page ratée ⇒ incomplet ;
 //   R9 le zip se relit (CRC) ; l'écran branche l'export sans le fermer quand
 //      l'abonnement a pris fin ; la politique de confidentialité le dit.
 // Données inventées (le dépôt est public).
@@ -32,15 +34,18 @@ if (process.argv.includes('--prouve')) {
     'filtre owner oublié (résumés)': [['api/_lib/export-rgpd.js', "app_data?owner=eq.${o}&${ou}", "app_data?${ou}"]],
     'secrets laissés': [['api/_lib/export-rgpd.js', "export const SECRETS = ['ebay_tokens*', 'push_subs',", "export const SECRETS = ['zz_rien',"]],
     'champs de jeton laissés': [['api/_lib/export-rgpd.js', 'for (const k of Object.keys(v)) if (!CLE_SECRETE.test(k) && !CLE_SECRETE_LIGNE.test(k)) o[k] = sansSecrets(v[k], prof + 1);', 'for (const k of Object.keys(v)) o[k] = sansSecrets(v[k], prof + 1);']],
+    'jeton des liens publics laissé (29 déc., revue api-sécurité)': [['api/_lib/export-rgpd.js', '|api_key|apiKey|token|jeton)$/i;', '|api_key|apiKey|token)$/i;']],
     'clé du widget laissée dans main (29 déc.)': [['api/_lib/export-rgpd.js', 'if (!CLE_SECRETE.test(k) && !CLE_SECRETE_LIGNE.test(k)) o[k]', 'if (!CLE_SECRETE.test(k)) o[k]']],
     'lourds en entier': [['api/_lib/export-rgpd.js', "&and=(${pas(SECRETS)},${pas(LOURDS)})", "&and=(${pas(SECRETS)})"]],
-    'PDF sautés (22 déc.)': [['api/_lib/export-rgpd.js', "const suite = lignes.length < 500 ? { p: 'pieces', a: '', m: 0 }", "const suite = lignes.length < 500 ? { p: 'compte', a: '', m: 0 }"]],
+    'PDF sautés (22 déc.)': [['api/_lib/export-rgpd.js', "const suite = lignes.length < 500 ? { p: pieces ? 'pieces' : 'compte', a: '', m: 0 }", "const suite = lignes.length < 500 ? { p: 'compte', a: '', m: 0 }"]],
     'PDF sans filtre owner (22 déc.)': [['api/_lib/export-rgpd.js', "app_data?${ou}&owner=eq.${o}&and=", "app_data?${ou}&and="], ['api/_lib/export-rgpd.js', "if (l.owner && l.owner !== utilisateur.id) return pasSu;", ""]],
     'PDF coupé sans reprise (22 déc.)': [['api/_lib/export-rgpd.js', "suite = { p: 'pieces', a: c.a, cur: l.id, m: depuis + MORCEAU }", "suite = { p: 'pieces', a: l.id, m: 0 }"]],
     'morceau trop grand': [['api/_lib/export-rgpd.js', 'export const MORCEAU = 1500000;', 'export const MORCEAU = 9000000;']],
     'lecture ratée = vide': [['api/_lib/export-rgpd.js', "    if (!r.ok) return null;\n    const j = await r.json();\n    return Array.isArray(j) ? j : null;", "    if (!r.ok) return [];\n    const j = await r.json();\n    return Array.isArray(j) ? j : [];"]],
-    'identité des filleuls': [['api/_lib/export-rgpd.js', "lire(url, service, `parrainages?parrain=eq.${o}&select=paye_le,credit_parrain_le`, fetcher)", "lire(url, service, `parrainages?parrain=eq.${o}&select=filleul,paye_le,credit_parrain_le`, fetcher)"], ['api/_lib/export-rgpd.js', "tes_filleuls: { inscrits: parrain.length,", "tes_filleuls: { liste: parrain, inscrits: parrain.length,"]],
+    'identité des filleuls': [['api/_lib/export-rgpd.js', "lireListe(url, service, `parrainages?parrain=eq.${o}&select=paye_le,credit_parrain_le&order=inscrit.asc,filleul.asc`, fetcher)", "lireListe(url, service, `parrainages?parrain=eq.${o}&select=filleul,paye_le,credit_parrain_le&order=inscrit.asc,filleul.asc`, fetcher)"], ['api/_lib/export-rgpd.js', "tes_filleuls: { inscrits: parrain.length,", "tes_filleuls: { liste: parrain, inscrits: parrain.length,"]],
     'assembleur qui ignore une page ratée': [['src/exportRgpd.js', "if (!j || j.ok !== true || !Array.isArray(j.morceaux)) return { ok: false, raison: 'page', pages };", "if (!j || j.ok !== true || !Array.isArray(j.morceaux)) return { ok: true, pages, fichiers: [...fichiers].map(([nom, texte]) => ({ nom, texte })) };"]],
+    'suite des longues listes oubliée (31 déc.)': [['api/_lib/export-rgpd.js', "const longue = [iaGen, agentJournal, agentCommandes, commuMessages].findIndex((l) => l.length >= PAGE_BASE);", 'const longue = -1;']],
+    'gains lus sur une seule page (31 déc.)': [['api/_lib/export-rgpd.js', 'lireListe(url, service, `parrainage_gains?', 'lire(url, service, `parrainage_gains?']],
   }, ['public']);
   return;
 }
@@ -68,6 +73,12 @@ const lignesDe = (o, m) => [
   { owner: o, id: 'ebay_tokens', data: { refresh: m + '-EBAY-SECRET' } },
   { owner: o, id: 'push_subs', data: [{ endpoint: 'https://push.exemple/' + m, keys: { p256dh: m + '-CLE', auth: m + '-AUTH' } }] },
   { owner: o, id: 'vrm_widget_token', data: { jeton: m + '-WIDGET' } },
+  // (29 déc., revue api-sécurité) Les liens publics VIVANTS : comptable, agenda, aidant (liste), catalogue, facture.
+  { owner: o, id: 'vrm_comptable', data: { jeton: m + '-LIENCOMPTA', exp: 1900000000000, vues: 2 } },
+  { owner: o, id: 'vrm_agenda', data: { jeton: m + '-LIENAGENDA', actif: true } },
+  { owner: o, id: 'vrm_aidant', data: { liens: [{ jeton: m + '-LIENAIDANT', cree: '2026-12-01', heures: 24 }], vue: { n: 1 } } },
+  { owner: o, id: 'vrm_catalogue_c1', data: { jeton: m + '-LIENCATALOGUE', titre: m + ' sélection' } },
+  { owner: o, id: 'vrm_facture_pro_9', data: { numero: 'F9', lien: { jeton: m + '-LIENFACTURE', exp: 1900000000000 } } },
 ];
 const reset = () => {
   const B_ = {
@@ -81,6 +92,15 @@ const reset = () => {
     vinted_accounts: [{ owner: A, vinted_user_id: '111', login: 'aaa_login', domain: 'www.vinted.fr', access_token: 'AAA-VINTED-SECRET' }, { owner: B, vinted_user_id: '222', login: 'bbb_login', domain: 'www.vinted.fr', access_token: 'BBB-VINTED-SECRET' }],
     abonnements: [{ owner: A, statut: 'canceled', plan: 'solo', fin_periode: '2026-11-01T00:00:00Z', annule_fin_periode: true, mode_test: false, client_stripe: 'cus_A' }, { owner: B, statut: 'active', plan: 'pro', client_stripe: 'cus_B' }],
     parrainage_codes: [{ owner: A, code: 'AAAACODE' }, { owner: B, code: 'BBBBCODE' }],
+    // (29 déc., revue sécurité v18) ce que VRM garde en son nom hors de app_data.
+    ia_generations: [{ owner: A, generation: 'gen-aaa-0001', periode: '2026-12', sorte: 'annonce', article: 'AAA-article-ia', rang: 0, credit: false, demandes: 1, cree: '2026-12-01T00:00:00Z' },
+      { owner: B, generation: 'gen-bbb-0001', periode: '2026-12', sorte: 'annonce', article: 'BBB-article-ia', rang: 0, credit: false, demandes: 1, cree: '2026-12-01T00:00:00Z' }],
+    numeros_gardes: [{ owner: A, numeros: { '12': 'AAA-num' }, garde_le: '2026-12-02T00:00:00Z' }, { owner: B, numeros: { '9': 'BBB-num' }, garde_le: '2026-12-02T00:00:00Z' }],
+    vrm_agent_journal: [{ owner: A, at: '2026-12-03T00:00:00Z', compte: 'aaa_ebay', geste: 'message', cible: '01-1', numero: '12', resultat: 'ok', texte: 'AAA-message-agent', ref: 'r1', source: 'agent' },
+      { owner: B, at: '2026-12-03T00:00:00Z', compte: 'bbb_ebay', geste: 'message', cible: '02-1', numero: '9', resultat: 'ok', texte: 'BBB-message-agent', ref: 'r2', source: 'agent' }],
+    vrm_agent_commandes: [{ owner: A, plateforme: 'ebay', compte: 'aaa_ebay', commande: '01-1', etape: 'expedier', rang: 1 }, { owner: B, plateforme: 'ebay', compte: 'bbb_ebay', commande: '02-1', etape: 'expedier', rang: 1 }],
+    vrm_communaute_profils: [{ owner: A, pseudo: 'AAA-pseudo', ville: 'Rennes', pays: 'FR', lat: 48.1, lon: -1.7 }, { owner: B, pseudo: 'BBB-pseudo', ville: 'Lyon', pays: 'FR', lat: 45.75, lon: 4.85 }],
+    vrm_communaute_messages: [{ conv: 'c1', de: A, texte: 'AAA-message-communaute', envoye_le: '2026-12-04T00:00:00Z' }, { conv: 'c1', de: B, texte: 'BBB-message-communaute', envoye_le: '2026-12-04T00:01:00Z' }],
     parrainages: [{ filleul: B, parrain: A, inscrit: '2026-10-05T00:00:00Z', paye_le: '2026-10-12T00:00:00Z', credit_parrain_le: '2026-10-12T00:00:00Z', credit_filleul_le: '2026-10-12T00:00:00Z' }],
   };
   return B_;
@@ -101,9 +121,9 @@ function servir(u, h) {
   const url = new URL(u), table = url.pathname.split('/').pop();
   if (!String(h.apikey || '') === SERVICE) return { status: 401, body: [] };
   let l = (base[table] || []).slice();
-  let select = null, order = null, limit = null;
+  let select = null, order = null, limit = null, offset = 0;
   for (const [k, v] of url.searchParams) {
-    if (k === 'select') { select = v; continue; } if (k === 'order') { order = v; continue; } if (k === 'limit') { limit = Number(v); continue; }
+    if (k === 'select') { select = v; continue; } if (k === 'order') { order = v; continue; } if (k === 'limit') { limit = Number(v); continue; } if (k === 'offset') { offset = Number(v); continue; }
     if (k === 'and') { const g = groupe(v.slice(1, -1)); l = l.filter((x) => g.every(([c, o, w]) => cond(x, c, o, w))); continue; }
     if (k === 'or') { const g = groupe(v.slice(1, -1)); l = l.filter((x) => g.some(([c, o, w]) => cond(x, c, o, w))); continue; }
     const m = /^(not\.is|is|eq|gt|gte|like|not\.like)\.(.*)$/.exec(v);
@@ -111,7 +131,8 @@ function servir(u, h) {
     l = l.filter((x) => cond(x, k, m[1], m[2]));
   }
   if (order === 'id.asc') l.sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
-  if (limit != null) l = l.slice(0, limit);
+  else if (order) { const cles = order.split(',').map((c) => c.split('.')[0]); l.sort((a, b) => { for (const c of cles) { const x = a[c], y = b[c]; if (x < y) return -1; if (x > y) return 1; } return 0; }); }
+  l = l.slice(offset, offset + Math.min(limit == null ? 1000 : limit, 1000));   // le plafond muet de Supabase : 1 000 lignes par réponse
   if (select) {
     const champs = select.split(',').map((s) => { const m = /^([a-z_]+):(.+)$/.exec(s); return m ? [m[1], m[2]] : [s, s]; });
     l = l.map((x) => Object.fromEntries(champs.map(([n, c]) => [n, /^data->>/.test(c) ? valeur(x, c) : x[c] === undefined ? null : x[c]])));
@@ -177,8 +198,8 @@ global.fetch = async (u, o = {}) => {
     const tout = res.fichiers.map((f) => f.nom + '\n' + f.texte).join('\n');
     const fuites = ['BBB', 'bbb_login', 'b-recoit', B, 'BBBBCODE', 'cus_B'].filter((m) => tout.includes(m));
     dit(!fuites.length, 'R2 · RIEN de la vendeuse B (lignes, compte, preuve, signalement, code, client Stripe)', fuites.join(','));
-    const secrets = ['JETON-SECRET', 'EBAY-SECRET', 'AAA-CLE', 'AAA-AUTH', 'AAA-WIDGET', 'VINTED-SECRET', 'PREUVE-SECRET', 'INDEX-SECRET'].filter((m) => tout.includes(m));
-    dit(!secrets.length, 'R3 · aucun jeton ni clé (Vinted, eBay, téléphones, widget, preuve, index)', secrets.join(','));
+    const secrets = ['JETON-SECRET', 'EBAY-SECRET', 'AAA-CLE', 'AAA-AUTH', 'AAA-WIDGET', 'VINTED-SECRET', 'PREUVE-SECRET', 'INDEX-SECRET', 'AAA-LIENCOMPTA', 'AAA-LIENAGENDA', 'AAA-LIENAIDANT', 'AAA-LIENCATALOGUE', 'AAA-LIENFACTURE'].filter((m) => tout.includes(m));
+    dit(!secrets.length, 'R3 · aucun jeton ni clé (Vinted, eBay, téléphones, widget, preuve, index, liens publics comptable/agenda/aidant/catalogue/facture)', secrets.join(','));
     dit(!tout.includes('BRUT-TRANSACTION'), 'R4 · aucune transaction brute');
     const pieces = new Map(res.fichiers.filter((f) => /\/pieces\//.test(f.nom)).map((f) => [f.nom.split('/').pop(), f.texte]));
     const lu = (n) => { try { return JSON.parse(pieces.get(n)); } catch (_) { return null; } };
@@ -203,6 +224,14 @@ global.fetch = async (u, o = {}) => {
     dit(c.parrainage.ton_code === 'AAAACODE' && c.parrainage.tes_filleuls.inscrits === 1 && c.parrainage.tes_filleuls.ont_paye === 1 && Object.keys(c.parrainage.tes_filleuls).length === 3, '  parrainage : son code et des NOMBRES (jamais l’identifiant du filleul)', JSON.stringify(c.parrainage));
     dit(c.signalements_envoyes.length === 1 && c.signalements_envoyes[0].texte === 'AAA ne marche pas' && !('de' in c.signalements_envoyes[0]), '  ses signalements, sans « de »', JSON.stringify(c.signalements_envoyes));
     dit(c.adresses_prouvees.length === 1 && c.adresses_prouvees[0].adresse === 'a-recoit@exemple.test', '  son adresse prouvée (sans le jeton de preuve)', JSON.stringify(c.adresses_prouvees));
+    // (29 déc., revue sécurité v18 — RGPD art. 15/20) l'IA, les N° gardés, l'agent eBay, la communauté : les siens, et seulement eux.
+    dit(c.historique_ia && c.historique_ia.length === 1 && c.historique_ia[0].article === 'AAA-article-ia' && c.numeros_gardes && c.numeros_gardes.numeros['12'] === 'AAA-num'
+      && c.agent_ebay && c.agent_ebay.journal.length === 1 && c.agent_ebay.journal[0].texte === 'AAA-message-agent' && c.agent_ebay.commandes_suivies.length === 1
+      && c.communaute && c.communaute.profil && c.communaute.profil.pseudo === 'AAA-pseudo' && c.communaute.messages_envoyes.length === 1 && c.communaute.messages_envoyes[0].texte === 'AAA-message-communaute',
+      '  (29 déc.) l’historique de l’IA, ses N° gardés, le journal de l’agent eBay, son profil et SES messages de la communauté', JSON.stringify({ ia: c.historique_ia, ag: c.agent_ebay, co: c.communaute }).slice(0, 300));
+    const horsAppData = requetes.filter((u) => /\/rest\/v1\/(ia_generations|numeros_gardes|vrm_agent_journal|vrm_agent_commandes|vrm_communaute_profils)\?/.test(u) && !/owner=eq\./.test(u))
+      .concat(requetes.filter((u) => /\/rest\/v1\/vrm_communaute_messages\?/.test(u) && !/de=eq\./.test(u)));
+    dit(!horsAppData.length, '  … chaque lecture porte son identifiant (owner=eq. / de=eq.)', horsAppData[0]);
     const lis = res.fichiers.find((f) => /LISEZMOI\.txt$/.test(f.nom));
     dit(lis && /ne figure pas/.test(lis.texte) && /PDF/.test(lis.texte) && /jetons/.test(lis.texte), '  LISEZMOI dit ce qui manque exprès, et pourquoi');
   });
@@ -222,6 +251,33 @@ global.fetch = async (u, o = {}) => {
     dit(r3.code === 400, '  un curseur forgé : refusé', `HTTP ${r3.code}`);
     const r4 = await appeler(compte, { method: 'POST', query: { mode: 'mes-donnees' }, headers: { authorization: 'Bearer aa.bb.A' } });
     dit(r4.code === 405, '  lecture seule : POST refusé', `HTTP ${r4.code}`);
+  });
+  await essaie('R10', async () => {
+    const N = 2300, at = (i) => new Date(Date.UTC(2026, 0, 1) + Math.floor(i / 3) * 60000).toISOString();   // trois lignes par minute : l'ordre par date seul n'est pas stable
+    const serie = (f, n = N) => Array.from({ length: n }, (_, i) => f(i)).reverse();
+    base = reset();
+    base.vrm_agent_journal.push(...serie((i) => ({ owner: A, id: i, at: at(i), geste: 'message', resultat: 'ok', texte: `AAA-jl-${i}-` + 'x'.repeat(700) })));
+    base.vrm_agent_commandes.push(...serie((i) => ({ owner: A, plateforme: 'ebay', compte: 'aaa_ebay', commande: 'AAA-cd-' + String(i).padStart(5, '0') })));
+    base.vrm_communaute_messages.push(...serie((i) => ({ de: A, id: i, texte: `AAA-ms-${i}-`, envoye_le: at(i) })));
+    base.ia_generations.push(...serie((i) => ({ owner: A, generation: `AAA-ia-${i}-`, periode: '2026-01', sorte: 'annonce', cree: at(i) }), 1000));
+    base.parrainages.push(...serie((i) => ({ parrain: A, filleul: 'f' + String(i).padStart(6, '0'), inscrit: at(i) })));
+    base.parrainage_gains = serie((i) => ({ parrain: A, facture: 'in_' + String(i).padStart(6, '0'), filleul: 'f' + String(i).padStart(6, '0'), montant_centimes: 100, facture_centimes: 500, paye_le: at(i), mois: '2026-01', due_le: at(i) }));
+    reponses = [];
+    const r = await tirer('aa.bb.A');
+    const tout = (r.fichiers || []).map((f) => f.texte).join('\n');
+    const manque = (re, n = N) => { const v = (tout.match(re) || []); return `${new Set(v).size}/${n}${v.length !== new Set(v).size ? ' avec doublons' : ''}`; };
+    const vus = { journal: manque(/AAA-jl-\d+-/g), commandes: manque(/AAA-cd-\d+/g), messages: manque(/AAA-ms-\d+-/g) };
+    dit(r.ok === true && Object.values(vus).every((x) => x === `${N}/${N}`) && manque(/AAA-ia-\d+-/g, 1000) === '1000/1000', 'R10 · une liste de plus de 1 000 lignes sort entière, une fois chacune', JSON.stringify({ ...vus, ia: manque(/AAA-ia-\d+-/g, 1000) }));
+    const c = JSON.parse(r.fichiers.find((f) => /\/compte\.json$/.test(f.nom)).texte);
+    dit(c.parrainage.tes_filleuls.inscrits === N + 1 && c.parrainage.tes_gains.total_centimes === N * 100, '  filleuls et gains comptés jusqu’au bout', JSON.stringify([c.parrainage.tes_filleuls.inscrits, c.parrainage.tes_gains.total_centimes]));
+    dit(!/BBB|bbb_/.test(tout) && Math.max(...reponses) < 4.5e6, `  rien de B, chaque réponse sous 4,5 Mo (${(Math.max(...reponses) / 1e6).toFixed(2)} Mo)`);
+    const T = await import('file://' + path.join(R, 'src', 'toutTelecharger.js'));
+    const a = T.assemblerTout({ fichiers: r.fichiers.filter((f) => !/\/pieces\//.test(f.nom)) });
+    dit(a.ok && (JSON.stringify(a.fichier).match(/AAA-jl-\d+-/g) || []).length === N, '  « Tout télécharger » garde la suite aussi', a.raison);
+    const n0 = requetes.length; await tirer('aa.bb.A'); const n = requetes.length - n0;
+    panne = n; const r2 = await tirer('aa.bb.A'); panne = 0;
+    dit(r2.ok === false, '  la dernière page de la suite ratée : pas donné pour complet', JSON.stringify({ ok: r2.ok, raison: r2.raison }));
+    base = reset();
   });
   await essaie('R9', async () => {
     const z = zip.zipStocke(res.fichiers);

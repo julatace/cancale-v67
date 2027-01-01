@@ -12,7 +12,7 @@ export default {
 
   "acc.raison.horsligne": "sei offline",
   "acc.raison.reseau": "la connessione si è interrotta",
-  "acc.raison.limite": "il sito chiede di rallentare",
+  "acc.raison.limite": "pausa di discrezione, riprendo da solo",
   "acc.raison.session": "la tua sessione è scaduta",
   "acc.raison.refus": "il sito ha rifiutato",
   "acc.raison.extension": "l’estensione non risponde in questo browser",

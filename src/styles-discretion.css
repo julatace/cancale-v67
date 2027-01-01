@@ -68,9 +68,10 @@ html body button.vrm-ga-bascule:focus-visible { outline: 2px solid var(--n-encre
   .vrm-gestes-auto[data-gestes-etat="relance"] { animation: none; }
 }
 
-.vrm-disc { display: flex; flex-direction: column; gap: 4px; font-variant-numeric: tabular-nums; }
+.vrm-disc { box-sizing: border-box; padding: 14px 16px; display: flex; flex-direction: column; gap: 4px; font-variant-numeric: tabular-nums; }
 .vrm-disc-reglage { padding: 0 0 8px; border-bottom: 0.5px solid var(--w-filet, rgba(60,60,67,.18)); }
 .vrm-disc-champ { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 44px; font-size: 15px; color: var(--w-encre, #1D1D1F); }
+.vrm-disc-champ + .vrm-disc-champ { margin-top: 8px; }
 .vrm-disc-champ input {
   width: 84px; min-height: 44px; box-sizing: border-box; padding: 0 12px; border-radius: 12px; text-align: right;
   border: 0.5px solid var(--w-filet, rgba(60,60,67,.18)); background: var(--w-remplir, rgba(118,118,128,.12));

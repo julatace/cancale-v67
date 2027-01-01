@@ -237,7 +237,7 @@ function jeu() {
   console.log('\n── S. Le branchement dans l’app');
   dit(/^\s*'vrm_liaison_refus',\s*$/m.test(APPS) && /setLiaisonRefus\(\(v\) => \(v && Object\.keys\(v\)\.length\) \? v : lu\('vrm_liaison_refus'\)\)/.test(APPS) && /k: 'vrm_liaison_refus', type: 'cle'/.test(APPS), 'S1 « Ce n’est pas lui » : synchronisé (SYNC_KEYS), relu quand le nuage arrive, posé par SON geste');
   dit(/const fileVendus = useMemo\(/.test(APPS) && /classifyOrderStatus\(o\.status\) === 'cancelled'/.test(APPS) && /365 \* 86400e3/.test(APPS) && /\.concat\(\(fileVendus \|\| \[\]\)\.map\(\(x\) => x\.cible\)\)/.test(APPS), 'S2 les VENDUS des 12 derniers mois, sans achat ni prix, entrent dans l’affectation');
-  dit(/affecterPropositions\(\{ cibles, achats: achatsLiaison, liens: liensAchats, refus: liaisonRefus/.test(APPS) && /receptionDe: \(a\) => dateReception\(a,/.test(APPS), 'S3 l’affectation lit les liens posés, ses refus et la date de retrait LUE');
+  dit(/affecterParMorceaux\(\{ cibles, achats: achatsLiaison, liens: liensAchats, refus: liaisonRefus/.test(APPS) && /receptionDe: \(a\) => dateReception\(a,/.test(APPS), 'S3 l’affectation lit les liens posés, ses refus et la date de retrait LUE');
   dit(/<PropositionAchat p=\{lp\} art=\{art\}/.test(APPS) && /\(numA == null \|\| numA === ''\) && liaison/.test(APPS), 'S4 Achats : sous un achat sans article relié, l’article proposé');
   // (31 déc., v18-relier-unique) Chaque « Relier » ouvre LE tableau (src/relier/demandeTableau.js, audit-relier-unique) ;
   // le lien posé depuis le tableau est l'écriture de « Relier un achat » : le prix du REÇU (propositionPrixAchat, par

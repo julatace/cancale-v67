@@ -39,8 +39,12 @@ scripts/ia-qualite/rapports/
 .*-mut-*/
 .mut-*/
 .mutation-*/
+.tmp-rv2colis-*/
 .audit-pause-*/
 .vrm-pp-pur-*/
 .banc-envoi-*/
 .cles-*/
 /.audit-fiche-ebay-*/
+
+# Copies temporaires des audits (effacées à la fin ; une coupure en laissait dans src/)
+src/**/.audit-*

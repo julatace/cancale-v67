@@ -116,7 +116,9 @@ async function verifier(racine, { muet = false, mutation = null } = {}) {
   // (sa décision, 8c0f995769). La règle reste : `videPhrase` rend tr(cle) hors eBay, et chaque écran vide porte SON bouton.
   const vPh = "(?:tr|videPhrase)\\('";
   const videOk = /const videPhrase = \(cle\) => \(dansEbay\(\) \? tr\('[^']+'\) : tr\(cle\)\)/.test(ve);
-  dit(videOk && (ve.match(new RegExp('phrase=\\{' + vPh + "v2v\\.vide\\.envoyer'\\)\\} action=\\{<Bouton[^]*?'data-vide-geste'", 'g')) || []).length === 2, 'V2 Ventes « Rien à envoyer » ⇒ un bouton (téléphone et ordinateur)');
+  dit(videOk && ((ve.match(new RegExp('phrase=\\{' + vPh + "v2v\\.vide\\.envoyer'\\)\\} action=\\{<Bouton[^]*?'data-vide-geste'", 'g')) || []).length === 2
+    // (1er janv.) un compte pas lu : la phrase le nomme et le bouton ouvre Vinted ; sinon « Rien à envoyer » et SON bouton, aux deux largeurs.
+    || ((ve.match(/phrase=\{videEnvoyer\(m\)\} action=\{pasLusDe\(m\)\.length \? <OuvrirVintedPasLu\/> : <Bouton[^]*?'data-vide-geste'/g) || []).length === 2 && /OuvrirVintedPasLu = \(\) => <Bouton [^]*?'data-vide-geste'/.test(ve) && /videEnvoyer = [^\n]*videPhrase\('v2v\.vide\.envoyer'\)/.test(ve))), 'V2 Ventes « Rien à envoyer » ⇒ un bouton (téléphone et ordinateur)');
   dit(videOk && (ve.match(new RegExp('phrase=\\{' + vPh + "v2v\\.vide\\.route'\\)\\} action=\\{<Bouton[^]*?'data-vide-geste'", 'g')) || []).length === 2, 'V3 Ventes « Aucun colis en route » ⇒ un bouton');
   dit(/tr\('fc\.vide'\)[\s\S]{0,300}'data-vide-geste'/.test(fc), 'V4 Favoris vide ⇒ un bouton');
 

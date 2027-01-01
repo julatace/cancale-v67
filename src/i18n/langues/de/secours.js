@@ -11,6 +11,6 @@ export default {
   "secours.page.geste.pourquoi": "Die Erweiterung hat auf vinted.fr nicht gefunden, was sie erwartet hat. Statt zu raten, hält sie an: 30 Minuten lang geht keine Aktion raus. Ein Update der Erweiterung behebt das.",
   "secours.page.lecture.phrase": "Vinted hat eine Seite geändert",
   "secours.page.lecture.pourquoi": "Eine Antwort von Vinted hat nicht mehr die bekannte Form. VRM behält die zuletzt gelesenen Daten mit Datum und erfindet nichts. Nichts zu tun: Es geht von allein weiter.",
-  "secours.frein.phrase": "Vinted bremst, VRM wartet",
-  "secours.frein.pourquoi": "Vinted hat Anfragen abgelehnt. Die Erweiterung hat sich selbst pausiert und macht von allein weiter. Starte nichts von Hand neu: Drängeln verlängert die Pause.",
+  "secours.frein.phrase": "Diskretionspause, VRM macht von selbst weiter",
+  "secours.frein.pourquoi": "Die Erweiterung hat sich selbst pausiert, um diskret zu bleiben, nachdem Vinted Anfragen abgelehnt hat. Das ist keine Sperre deines Kontos: sie macht von selbst weiter. Starte nichts von Hand neu: Drängen würde die Pause verlängern.",
 };

@@ -199,7 +199,7 @@ export async function semaineVendeur({ owner, maintenant = Date.now(), lireChoix
   const s = calculerSemaine({ d, pub: pub || null, main, colis: co, sem, maintenant, relecture });
   // (7 déc.) LE GARDE-FOU : des ventes « — » à côté de colis à envoyer ou d'e-mails de vente ⇒ rien ne part, la semaine
   // n'est PAS réservée (elle repart au passage suivant), l'écart est noté pour le contrôle de nuit.
-  const inc = incoherenceVentes({ vendu: s.vendu, colis: s.aEnvoyer && s.aEnvoyer.etat !== 'pas-su' ? s.aEnvoyer.n : null });
+  const inc = incoherenceVentes({ vendu: s.vendu, colis: s.aEnvoyer && s.aEnvoyer.etat !== 'pas-su' ? s.aEnvoyer.n + ((co && co.aVerifier) || 0) : null });   // (31 déc.) + les colis « à vérifier » : ils prouvent des ventes
   if (inc) {
     const base0 = { ...((envois && envois.semaines) || {}) };
     await ecrireEnvois({ semaines: { ...base0, [sem.lundi]: { at: new Date(maintenant).toISOString(), issue: 'retenu', raison: inc.raison } } });
@@ -266,12 +266,12 @@ export async function routeBilanSemaineMail({ req, methode, utilisateurDe, lireC
   const d = String((req.query && req.query.d) || '');
   if (d) {
     const owner = lireJetonSemaine(d);
-    if (!owner) return methode === 'GET' ? { code: 400, page: { titre: 'Lien non reconnu', texte: "Ce lien n'est pas valable. Tu peux aussi couper « Ta semaine » dans VRM : Réglages → Notifications." } } : { code: 400, corps: { ok: false } };
-    if (methode === 'GET') return { code: 200, page: { titre: 'Ne plus recevoir « Ta semaine » ?', texte: 'Un seul geste : le bouton ci-dessous. Tu pourras le réactiver dans VRM : Réglages → Notifications.', action: `/api/compte?mode=bilan-semaine-mail&d=${encodeURIComponent(d)}&page=1` } };
+    if (!owner) return methode === 'GET' ? { code: 400, page: { titre: 'Lien non reconnu', texte: "Ce lien n'est pas valable. Tu peux aussi couper « Ta semaine » dans VRM : Paramètres → Notifications." } } : { code: 400, corps: { ok: false } };
+    if (methode === 'GET') return { code: 200, page: { titre: 'Ne plus recevoir « Ta semaine » ?', texte: 'Un seul geste : le bouton ci-dessous. Tu pourras le réactiver dans VRM : Paramètres → Notifications.', action: `/api/compte?mode=bilan-semaine-mail&d=${encodeURIComponent(d)}&page=1` } };
     const ok = await ecrireChoixSemaine(owner, false);
     if (String((req.query && req.query.page) || '') !== '1') return { code: ok ? 200 : 503, corps: { ok } };
     return ok
-      ? { code: 200, page: { titre: "C'est fait", texte: 'Tu ne recevras plus « Ta semaine » par e-mail. Tu peux le réactiver dans VRM : Réglages → Notifications.' } }
+      ? { code: 200, page: { titre: "C'est fait", texte: 'Tu ne recevras plus « Ta semaine » par e-mail. Tu peux le réactiver dans VRM : Paramètres → Notifications.' } }
       : { code: 503, page: { titre: 'Pas encore enregistré', texte: "Le serveur n'a pas pu enregistrer ton choix. Réessaie dans un instant avec le même lien." } };
   }
   const u = await utilisateurDe(req);

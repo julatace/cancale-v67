@@ -12,6 +12,8 @@
 'use strict';
 // Les fichiers animés du début qui n'ont PAS leur ligne, et pourquoi (l'audit refuse un fichier muet).
 const HORS_CATALOGUE = Object.freeze({
+  'src/premiersPas/VideAccompagne.jsx': "l'écran vide d'un compte neuf : trois lignes qui montent une fois (280 ms), aucune scène à rejouer",
+  'src/premiersPas/vide-accompagne.css': "le style de cet écran vide (la même montée de trois lignes)",
   'src/reconnu/Decouverte.jsx': 'la feuille ouverte par la ligne « filigrane » du début : son avant / après se joue sur SA photo, pas une animation du parcours',
   'src/accueil/TempsGagne.jsx': 'un calculateur : rien ne bouge',
   'src/accueil/ConsentementMesure.jsx': 'une question fixe : rien ne bouge',
@@ -23,6 +25,7 @@ const HORS_CATALOGUE = Object.freeze({
   'src/demos/DemoVideo.jsx': 'la page de tournage des films, hors de l’app',
   'src/guides/GuidesPremiereFois.jsx': 'les mêmes bulles que visite-ecran, sur d’autres écrans',
   'src/reconnu/Pourquoi.jsx': 'une phrase fixe',
+  'src/accueilNouveaux/LangueDetectee.jsx': 'une question fixe (garder la langue, ou changer), sortie de AccueilNouveaux.jsx : rien ne bouge',
   'src/AccueilFilm.jsx': 'l’outil de tournage du film (?film) : aucun utilisateur ne le voit',
   'src/accueil-scenes.jsx': 'les scènes de cet outil de tournage',
   'src/accueil-carte.jsx': 'la carte de cet outil de tournage',
@@ -70,7 +73,7 @@ async function juger(mut = {}) {
   const voulues = A.filter((a) => a.sorte === 'scene' && !a.film && !a.arrivee).map((a) => a.id);
   dit(!voulues.filter((x) => !scenes.includes(x)).length && !scenes.filter((x) => !voulues.includes(x)).length, 'C2 une scène par ligne, une ligne par scène', [voulues.filter((x) => !scenes.includes(x)), scenes.filter((x) => !voulues.includes(x))].join(' / '));
   dit(A.filter((a) => a.sorte === 'app').every((a) => a.voir && (a.evt || a.onglet)), 'C2 chaque ligne « app » a son geste et la preuve qu’elle est à l’écran');
-  const evts = A.filter((a) => a.evt && !/^vrm:comptes-relies-revoir$/.test(a.evt)).filter((a) => !lire('src/App.jsx').includes(`'${a.evt}'`) && !lire(a.source).includes(`'${a.evt}'`));
+  const evts = A.filter((a) => a.evt && !/^vrm:comptes-relies-revoir$/.test(a.evt)).filter((a) => !lire('src/App.jsx').includes(`'${a.evt}'`) && ![a.source, ...(a.aussi || [])].some((p) => lire(p).includes(`addEventListener('${a.evt}'`) || (p === a.source && lire(p).includes(`'${a.evt}'`))));   // (1er janv.) les scènes se chargent à l'ouverture : l'écoute vit dans la coque (`aussi`)
   dit(!evts.length, 'C2 chaque événement joué est écouté par l’app', evts.map((a) => a.evt).join(', '));
   // la scène monte le VRAI fichier : `source` importé par Scenes.jsx (ou, dans l'extension, par fichiersExtension.js)
   // (28 déc., budget-vitesse) ses pièces de l'app passent par ./piecesApp.js (demandées depuis le morceau App) : le vrai fichier y est importé

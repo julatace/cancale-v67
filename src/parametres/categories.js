@@ -87,7 +87,7 @@ export const CATEGORIES = [
   // elles-mêmes. (Le rythme et la discrétion des comptes sont passés dans « Extension et automatismes ».)
   { id: 'donnees', ic: 'donnees', expert: true, groupes: [
     { id: 'securite', items: ['securite'] },
-    { id: 'sauvegarde', titre: 'parametres.g.sauvegarde', items: ['export', 'restaurer', 'revenir', 'corbeille'], pied: 'sauvegarde' },
+    { id: 'sauvegarde', titre: 'parametres.g.sauvegarde', items: ['export', 'tout-telecharger', 'restaurer', 'restaurer-tout', 'revenir', 'corbeille'], pied: 'sauvegarde' },
     { id: 'fichiers', titre: 'parametres.g.fichiers', items: ['donnees', 'sheets', 'copieannonces', 'importer'] },
     { id: 'confidentialite', titre: 'reglages.groupe.donnees', items: ['tes-donnees', 'journal-vrm', 'mesure-demarrage', 'usage-aide', 'conditions'] },
   ] },
@@ -181,6 +181,10 @@ export const rangeeDuLien = (id) => { const k = String(id || ''); return ALIAS_L
 // n'en avaient pas — « Voir » ouvrait Paramètres à la racine (scripts/audit-liens-ecrans.cjs).
 export const rangeeDeSection = (section) => { const k = String(section || ''); if (!k) return null; if (SECTIONS_ANCIENNES[k]) return SECTIONS_ANCIENNES[k]; if (ALIAS_LIENS[k]) return ALIAS_LIENS[k]; return LIENS_PROFONDS.includes(k) ? k : null; };
 
+// (1er janv. 2027, v20-reglages) `?tab=settings&reglage=X` ouvre TOUTE rangée nommée ci-dessus. Avant, une liste à part (LIENS_PROFONDS)
+// décidait : 27 rangées sur 42 essayées (pays, langue, notifications…) laissaient le lien à la racine de Paramètres, sans rien dire.
+export const lienReglageConnu = (id) => { const k = rangeeDuLien(id); return !!ITEM_CAT[k] || LIENS_PROFONDS.includes(k); };
+
 // ── L'ÉTAT DIT À DROITE D'UNE CATÉGORIE ─────────────────────────────────────
 // La valeur d'UNE rangée de la catégorie, lue telle qu'elle est déjà dite sur sa ligne (§11 : une
 // source). `null` ⇒ rien d'écrit (jamais « — » ni « n/d »).
@@ -191,6 +195,6 @@ export const SECTIONS_PARAMETRES = [
   ['affichage', ['apparence']],
   ['rarement', ['securite-donnees', 'aide']],
 ];
-export const VALEUR_DE_CATEGORIE = { ventes: 'imprimante', extension: 'automatisations-ext', argent: 'regime', apparence: 'langue' };
+export const VALEUR_DE_CATEGORIE = { ventes: 'imprimante', extension: 'automatismes-ecran', argent: 'regime', apparence: 'langue' };   // (29 déc., revue-parametres #12)
 // La disposition v4 (9 déc.) est dans src/parametres/categoriesV4.js : ce fichier part au démarrage (App lit LIENS_PROFONDS),
 // elle ne sert qu'à Réglages, chargé à la demande (10 déc., budget de vitesse).

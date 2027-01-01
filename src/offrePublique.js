@@ -12,6 +12,7 @@
 // SANS_CARTE_BANCAIRE dérivée d'ACCES_OFFERT : « sans carte » disparaît le jour où l'essai passe
 // par Stripe). Juges : scripts/audit-offre-publique.cjs, bancs accueil et accueil-nouveaux.
 import { PRIX_MOIS, ESSAI_JOURS, SANS_CARTE_BANCAIRE, PRIX_EXTENSION_MOIS, PRIX_PRO_MOIS, PRIX_ILLIMITE_MOIS } from './accueil-reglages.js';
+import { paiementOuvertLu } from './abonnement/mentionPro.js';
 // (22 déc., nouvelle grille) LES OFFRES PAYANTES montrées par les pages publiques (accueil, /tarifs), dans l'ordre : la clé
 // d'`OFFRES` (api/_lib/plan-offres.js) et son montant. UNE liste pour toutes les pages.
 export const OFFRES_PUBLIQUES = Object.freeze([['extension', PRIX_EXTENSION_MOIS], ['pro', PRIX_PRO_MOIS], ['illimite', PRIX_ILLIMITE_MOIS]]);
@@ -20,6 +21,9 @@ export const CLE_PHRASE_ESSAI = SANS_CARTE_BANCAIRE ? 'accueil.offre.essaiPrixSa
 
 // `tr` : celui de la page (src/i18n) ; `prixTexte` : le montant dans le format de la langue
 // (« 20,00 € » en français, « €20.00 » ailleurs) — jamais une autre valeur que PRIX_MOIS.
+// (1er janv. 2027) Paiement fermé (ou pas su) ⇒ « à l'ouverture des abonnements » : l'app ne donne pas l'essai avant. Même source
+// que l'app : `paiementOuvert` du serveur (src/abonnement/mentionPro.js). La page appelle `useEtatOffres()`.
+export const CLE_PHRASE_OUVERTURE = 'accueil.offre.essaiOuverture';
 export function phraseEssaiPrix(tr, prixTexte) {
-  return tr(CLE_PHRASE_ESSAI, { n: Number(ESSAI_JOURS), prix: prixTexte(PRIX_MOIS) });
+  return tr(paiementOuvertLu() ? CLE_PHRASE_ESSAI : CLE_PHRASE_OUVERTURE, { n: Number(ESSAI_JOURS), prix: prixTexte(PRIX_MOIS) });
 }

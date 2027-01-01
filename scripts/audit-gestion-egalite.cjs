@@ -17,13 +17,14 @@ const NOW = Date.parse('2026-12-26T18:00:00+01:00'), J = 86400000;
 // horloge devenait 2027 au nouvel an, et l'audit comparait deux années.
 { const V = Date; globalThis.Date = class extends V { constructor(...a) { if (a.length) super(...a); else super(NOW); } static now() { return NOW; } }; }
 let ko = 0; const dit = (ok, t, d) => { if (!ok) ko++; console.log(`  ${ok ? '✅' : '❌'} ${t}${ok || d === undefined ? '' : ' — ' + JSON.stringify(d).slice(0, 300)}`); };
+const DateNow = class extends Date { constructor(...a) { super(...(a.length ? a : [NOW])); } static now() { return NOW; } };
 const app = async () => {
   const R = reglesApp(['ventesFaites', 'ventesDeclarables', 'caDeclarableParMois', 'caLigne', 'ajouterVenteBenefice', 'jourBeneficeEnTableau', 'beneficeVide', 'montantCommandeLu', 'classifyOrderStatus', 'beneficeDe', 'beneficeDuMoisPub', 'montantPeriodeUrssaf', 'nextUrssafDeadline', 'aPayerUrssaf', 'tauxUrssaf', 'ymDeTs', 'moisPeriodeUrssaf', 'moisDeclare']);
   const e = `export * from 'app-regles'; export { joursBenefice } from './src/ventesJours.js'; export { caAnnee, jaugeSeuils, cotisationsAnnee } from './src/microEntreprise.js'; export { aDaterParAnnee, repartirADater, anneeVersee } from './src/aDaterAnnee.js'; export { livreDesRecettes } from './src/registres.js'; export { donneesExportComptable, csvImportComptable } from './src/exportComptable.js'; export { publicationMois, statsPubliees } from './src/gestionExt/publication.js'; export * as K from './src/graphes/calculs.js'; export { beneficeReleve } from './src/vraiBenefice.js'; export { gestesARependre, ligneAvecGeste, superposerDeltas } from './src/gestionExt/deltas.js'; export { dac7ParPlateforme } from './src/seuilsAnnee.js';`;
   const r = await esbuild.build({ stdin: { contents: e, resolveDir: RACINE, loader: 'js' }, bundle: true, write: false, format: 'cjs', define: { localStorage: 'undefined' }, plugins: [{ name: 'a', setup(b) { b.onResolve({ filter: /^app-regles$/ }, () => ({ path: 'a', namespace: 'a' })); b.onLoad({ filter: /.*/, namespace: 'a' }, () => ({ contents: R.texte, resolveDir: path.join(RACINE, 'src'), loader: 'jsx' })); } }] });
-  const m = { exports: {} }; new Function('module', 'exports', 'require', r.outputFiles[0].text)(m, m.exports, require); return m.exports;
+  const m = { exports: {} }; new Function('module', 'exports', 'require', 'Date', r.outputFiles[0].text)(m, m.exports, require, DateNow); return m.exports;   // (1er janv. 2027) l'app à la MÊME heure que le panneau : sinon « l'année » devient 2027
 };
-const panneau = (t) => new Function('Date', t + ';return __vrmGestionRegles;')(class extends Date { constructor(...a) { super(...(a.length ? a : [NOW])); } static now() { return NOW; } });
+const panneau = (t) => new Function('Date', t + ';return __vrmGestionRegles;')(DateNow);
 
 function ventes() {   // brutes, comme lues chez Vinted et eBay
   let g = 7; const R = () => { g = (g * 16807) % 2147483647; return g / 2147483647; }, V = [], vers = {}, fiches = {}, E = [];

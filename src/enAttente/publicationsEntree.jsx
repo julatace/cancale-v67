@@ -16,23 +16,36 @@ export function ouvrirPublications() { try { window.dispatchEvent(new Event(EVT_
 const CLE_N = 'vrm_pub_n';
 const moi = () => { try { return localStorage.getItem('vrm_local_owner') || ''; } catch (_) { return ''; } };
 const memoire = () => { try { const x = JSON.parse(localStorage.getItem(CLE_N) || 'null'); return x && x.o && x.o === moi() && Number.isInteger(x.n) ? x.n : null; } catch (_) { return null; } };
-let nb = null, luA = 0, enVol = false, modules = null;
+// (29 déc., revue Menu n° 1) `nb` n'est QUE le nombre lu PENDANT cette session : `undefined` = pas encore lu, `null` = pas su (lecture
+// ratée), un entier = lu. Le souvenir de l'appareil (`memoire`) ne s'écrit plus jamais comme un nombre : il ne sert qu'à garder la
+// place de la rangée d'Annonces (« — ») le temps de la première lecture. Avant, la pastille du Menu montrait le nombre d'hier, et une
+// relecture ratée le gardait (« 3 » alors que la file était vide).
+let nb = undefined, luA = 0, enVol = false, relireApres = false, modules = null;
 const abonnes = new Set();
 export function poserNbPublications(n) { const v = Number.isInteger(n) ? n : null; if (v === nb) return; nb = v; try { if (v != null && moi()) localStorage.setItem(CLE_N, JSON.stringify({ o: moi(), n: v })); } catch (_) {} for (const f of abonnes) { try { f(v); } catch (_) {} } }
 export function poserModulePublications(M) { modules = M; }   // ce que l'app fournit (base, session) — la coque, une fois
+// (29 déc., revue Menu n° 24) Un signal forcé (« aussifile » de l'extension) qui arrive PENDANT une lecture n'est plus perdu : il est
+// noté et relancé à la fin de celle-ci (la lecture en vol a pu partir avant le changement).
 async function relire(force) {
-  if (enVol || !modules || (!force && Date.now() - luA < 60000)) return;
+  if (!modules) return;
+  if (enVol) { if (force) relireApres = true; return; }
+  if (!force && Date.now() - luA < 60000) return;
   enVol = true; luA = Date.now();
+  let lu = false;
   try {
     const [{ lireFileAussi }, { pbNombre }] = await Promise.all([import('./fileAussiApp.js'), import('./publications.js')]);
     const j = await lireFileAussi(modules);
-    if (j) poserNbPublications(pbNombre(j));   // une lecture ratée garde le dernier nombre lu
-  } catch (_) {} finally { enVol = false; }
+    if (j) { poserNbPublications(pbNombre(j)); lu = true; }
+  } catch (_) {} finally {
+    enVol = false;
+    if (!lu) { poserNbPublications(null); luA = 0; }   // une lecture ratée ⇒ « pas su » (aucune pastille), jamais le vieux nombre
+    if (relireApres) { relireApres = false; relire(true); }
+  }
 }
 export function useNbPublications() {
-  const [n, setN] = React.useState(() => (nb == null ? memoire() : nb));
+  const [n, setN] = React.useState(() => nb);
   React.useEffect(() => {
-    abonnes.add(setN); if (nb != null) setN(nb);
+    abonnes.add(setN); setN(nb);
     const t = setTimeout(() => relire(false), 2500);
     const v = () => { if (document.visibilityState === 'visible') relire(false); };
     const e = (ev) => { const x = ev && ev.detail; if (x && x.quoi === 'aussifile') relire(true); };
@@ -48,6 +61,8 @@ export function VoirPublications({ avant = null }) {
 // En tête d'Annonces : seulement quand quelque chose attend (vide, elle se tait : la liste reste au Menu).
 export function RangeePublications() {
   const n = useNbPublications();
+  // Pas encore lu : la place gardée (souvenir de l'appareil) se dit « — », jamais le vieux nombre.
+  if (n === undefined && memoire() > 0) return <Groupe attrs={{ 'data-pub-entree': '' }}><Rangee titre={tr('pubf.titre')} icone={<Glyphe nom="send" taille={20}/>} valeur="—" fin="chevron" onClick={ouvrirPublications} attrs={{ 'data-pub-ouvrir': '' }}/></Groupe>;
   if (!n) return null;
   return <Groupe attrs={{ 'data-pub-entree': String(n) }}><Rangee titre={tr('pubf.titre')} icone={<Glyphe nom="send" taille={20}/>} valeur={String(n)} fin="chevron" onClick={ouvrirPublications} attrs={{ 'data-pub-ouvrir': '' }}/></Groupe>;
 }

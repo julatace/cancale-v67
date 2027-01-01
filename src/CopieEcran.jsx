@@ -16,6 +16,8 @@ import { tr } from './i18n/index.js';
 import { ageCopieMin, remettreDefilements, masquerVersionsAutreBuild, heureCopie } from './copieEcran.js';
 export { heureCopie };
 import './copie-ecran.css';
+import { horsLigneMaintenant } from './horsLigneEtat.js';
+import { LigneReseau } from './LigneReseau.jsx';
 
 // (1er déc., chargement sans écran vide — Julien : « Vu à hh:mm » discret) L'HEURE de la copie, pas son âge : une copie ne se
 // montre que le jour de sa capture (src/copieEcran.js), l'heure suffit. `data-copie-heure` la porte (banc chargement-sans-vide).
@@ -156,6 +158,20 @@ function Mention({ place, pasAJour, age, t = 0, onReessayer, rappel = false }) {
 
 // LA COQUE COPIÉE (barre du haut, grand titre, l'écran, barre d'onglets), peinte AVANT l'app dans l'écran de démarrage
 // (src/OuvertureInstantanee.jsx). Inerte, datée : la même mention que dans l'app.
+// (31 déc., v19) Hors ligne, l'état d'une lecture (« Favoris en cours de lecture ») se tait dans l'écran vrai (src/EtatLecture.jsx) : il sort
+// aussi de la copie, sinon l'écran vrai remontait de sa place.
+const taireLectures = (h) => { try { for (const e of h.querySelectorAll('[data-etat-lecture]')) e.remove(); } catch (_) {} };
+// (1er janv., banc attente-fixe — Ventes « copie ») LA PUCE DES SITES que l'écran vrai n'aura pas : posée d'avance au tout premier lancement (les comptes
+// n'étaient pas lus), elle était dans la copie ; à l'ouverture suivante (un seul compte, un seul site) ni la forme d'avant l'app ni l'écran vrai ne
+// l'ont, et toute la ligne des statuts glissait de 80 px à l'aller puis au retour. La même règle que src/natif/FiltrePlateformes.jsx (`fusion`).
+const tairePuceSeule = (h) => { try { if (window.__vrmPuceSites !== false) return;
+  for (const e of h.querySelectorAll('.n-fsc-fusion')) { const sites = String(e.getAttribute('data-fsc-options') || '').split('|').length - 1;
+    if (sites <= 1 && !e.getAttribute('data-fsc-sites') && !e.getAttribute('data-fsc-comptes')) e.remove(); } } catch (_) {} };
+// (1er janv., banc attente-fixe) La case du nombre d'une puce a dans la copie la largeur d'AVANT la lecture (3 chiffres) ; la forme d'avant l'app et
+// l'écran vrai la tiennent d'après le souvenir (`vrm_stc_chiffres`, src/natif/StatutsChoix.jsx) : la ligne glissait de 9 à 18 px, aller puis retour.
+const recalerPuces = (h) => { try { const C = JSON.parse(localStorage.getItem('vrm_stc_chiffres') || 'null'); if (!C) return;
+  for (const g of h.querySelectorAll('.stc-b [role="radiogroup"]')) { const v = C[g.getAttribute('aria-label')]; if (!v) continue;
+    for (const b of g.querySelectorAll('[data-stc-cle]')) { const n = b.querySelector('.stc-puce-n'), l = v[b.getAttribute('data-stc-cle')]; if (n && Number.isFinite(l)) n.style.minWidth = l + 'ch'; } } } catch (_) {} };
 export function CoqueCopie({ copie, maintenant = null }) {
   const hote = React.useRef(null), enveloppe = React.useRef(null);
   const [place, setPlace] = React.useState(null);
@@ -164,7 +180,9 @@ export function CoqueCopie({ copie, maintenant = null }) {
     try { h.inert = true; } catch (_) {}
     h.setAttribute('inert', '');
     const z = h.querySelector('.vrm-ce-zone'); if (z) z.setAttribute('data-copie-contenu', '');
+    tairePuceSeule(h); recalerPuces(h);
     remettreDefilements(h);
+    if (horsLigneMaintenant()) taireLectures(h);
     masquerVersionsAutreBuild(h, copie);   // (30 nov., copie fraîche) une version écrite par un autre build ne se montre pas
     // (30 nov., apparition fluide) La place de la mention se cherche AVANT la première image : la copie et sa date paraissent
     // ENSEMBLE (avant : la date surgissait après coup, en fondu, sur l'en-tête — vidéo de Julien, Ventes et Argent).
@@ -174,11 +192,12 @@ export function CoqueCopie({ copie, maintenant = null }) {
   useMentionLibre(hote, () => enveloppe.current, place, setPlace, true);
   if (!copie || !copie.coque || !copie.coque.html) return null;
   const age = ageCopieMin(copie, maintenant || Date.now());
+  const hl = horsLigneMaintenant();   // (31 déc., v19) hors ligne, la copie se tait : la ligne du réseau, déjà à SA place (src/horsLigneRegle.js §4)
   return (
     <div ref={enveloppe} className="vrm-ji vrm-ce vrm-ce-coque" data-copie-ecran={copie.ecran} data-copie-t={String(copie.t)} data-copie-age={String(age)} data-copie-etat="mise-a-jour" aria-busy="true" style={{ position: 'absolute', inset: 0 }}>
       <span className="vrm-sr-seul" role="status">{tr('natif.copie.nom')}</span>
       <div ref={hote} className="vrm-ce-contenu" dangerouslySetInnerHTML={{ __html: copie.coque.html }}/>
-      <Mention place={place} pasAJour={false} age={age} t={copie.t}/>
+      {hl ? <LigneReseau dansLaCopie uid={copie.owner} action={{ libelle: tr('popups.panne.recharger'), onClick: () => { try { window.location.reload(); } catch (_) {} } }}/> : <Mention place={place} pasAJour={false} age={age} t={copie.t}/>}
     </div>
   );
 }
@@ -213,7 +232,9 @@ export function VueCopie({ copie, etat = 'maj', onReessayer = null, maintenant =
     const h = hote.current; if (!h) return;
     try { h.inert = true; } catch (_) {}
     h.setAttribute('inert', '');
+    tairePuceSeule(h); recalerPuces(h);
     remettreDefilements(h);
+    if (horsLigne) taireLectures(h);
     masquerVersionsAutreBuild(h, copie);
     // (27 déc., vitesse) La photo de la carte des retraits reste à portée quand la copie s'efface (src/natif/CartePoints.jsx `vueGardee`).
     try { const i = h.querySelector('img[data-cp-vue]'); if (i) window.__vrmCartePhoto = i.cloneNode(false); } catch (_) { /* le dessin de secours */ }

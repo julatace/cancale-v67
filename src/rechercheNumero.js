@@ -22,6 +22,7 @@
 // Module PUR, sans React : l'écran et l'audit (`audit-recherche-numero.cjs`)
 // appellent la même fonction.
 
+import { trOu } from './i18n/index.js';
 const arr = (a) => (Array.isArray(a) ? a : []);
 const str = (v) => String(v == null ? '' : v).trim();
 
@@ -67,7 +68,7 @@ export const toutSurLeNumero = (q, d, o, series = []) => {
 
   // 1. Les fiches (annonces numérotées) qui portent CE numéro.
   const fiches = D.fiches;
-  const annonces = [], reattribues = [];
+  const annonces = [], reattribues = [], horsSelection = [];
   if (fiches == null) manques.push('tes fiches numérotées');
   else {
     for (const [id, f] of Object.entries(fiches)) {
@@ -76,7 +77,13 @@ export const toutSurLeNumero = (q, d, o, series = []) => {
       // Ce N° a été DONNÉ à une autre paire par le règlement d'un doublon.
       if (r && meme(r.de) && !meme(f.numero)) reattribues.push({ sens: 'parti', id: String(id), de: str(r.de), vers: str(f.numero), ecrit: !!r.ecrit, title: f.title || '' });
       if (!meme(f.numero)) continue;
-      if (D.comptesOk && f.accountId && !D.comptesOk.has(String(f.accountId))) continue;
+      // (29 déc., revue Stock n° 6) Une annonce d'un compte que la recherche ne regarde pas n'est pas MONTRÉE, mais elle porte ce N°
+      // (le carton est physique) : elle compte dans le double, et le compte écarté est NOMMÉ dans les manques.
+      if (D.comptesOk && f.accountId && !D.comptesOk.has(String(f.accountId))) {
+        const e2 = D.enLigne == null ? 'passu' : (D.venduesMail && D.venduesMail.has(String(id))) ? 'vendue-mail' : D.enLigne.has(String(id)) ? 'en-ligne' : (D.aConfirmer && D.aConfirmer.has(String(id))) ? 'a-confirmer' : (D.masquees && D.masquees.has(String(id))) ? 'masquee' : 'autre';
+        horsSelection.push({ id: String(id), title: f.title || '', etat: e2, accountId: String(f.accountId) });
+        continue;
+      }
       // (24 nov.) `venduesMail` : vendue d'après l'e-mail de vente (src/venteMailAnnonce.js), Vinted pas encore relu — plus « en ligne ».
       const etat = D.enLigne == null ? 'passu' : (D.venduesMail && D.venduesMail.has(String(id))) ? 'vendue-mail' : D.enLigne.has(String(id)) ? 'en-ligne' : (D.aConfirmer && D.aConfirmer.has(String(id))) ? 'a-confirmer' : (D.masquees && D.masquees.has(String(id))) ? 'masquee' : 'plus-en-ligne';
       annonces.push({ id: String(id), title: f.title || '', photo: f.photo || null, price: f.price || null, etat, accountId: f.accountId || null });
@@ -184,6 +191,9 @@ export const toutSurLeNumero = (q, d, o, series = []) => {
   // Une annonce MASQUÉE par Vinted est une paire sur l'étagère (22 oct., la
   // règle de `porteursNum`) : elle porte son numéro.
   for (const a of annonces) if (a.etat === 'en-ligne' || a.etat === 'a-confirmer' || a.etat === 'masquee') porteurs.push({ type: 'annonce', titre: a.title, id: a.id, aConfirmer: a.etat === 'a-confirmer', masquee: a.etat === 'masquee' });
+  const presentsHors = horsSelection.filter((a) => a.etat === 'en-ligne' || a.etat === 'a-confirmer' || a.etat === 'masquee');
+  for (const a of presentsHors) porteurs.push({ type: 'annonce', titre: a.title, id: a.id, aConfirmer: a.etat === 'a-confirmer', masquee: a.etat === 'masquee', horsSelection: true });
+  if (presentsHors.length) manques.push(trOu('rnum.compteMasque', 'un compte masqué'));
   for (const v of ventesVinted) {
     // `item` : l'identité de l'annonce vendue (transaction → item_id) — seule
     // preuve qu'une vente et son annonce encore ouverte sont UNE paire (1er nov.,

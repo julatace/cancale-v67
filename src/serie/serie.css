@@ -173,3 +173,8 @@
 .se-mini .se-couv img { display: block; }
 .se-mini .se-couv.is-couv { box-shadow: 0 0 0 2px var(--n-encre); }
 .se-desc-prop { margin-top: 12px; }
+
+/* (31 déc., revue) l'article relu : son rang à droite du retour ; validé, le suivant entre par la droite. */
+.se-relu-tete { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+@media (prefers-reduced-motion: no-preference) { .se-entre { animation: se-entre 220ms cubic-bezier(.22, 1, .36, 1) both; } }
+@keyframes se-entre { from { opacity: 0; transform: translateX(24px); } }

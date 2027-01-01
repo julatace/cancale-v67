@@ -1,5 +1,17 @@
 // (26 déc.) Communauté : catégories du classement, position au hasard, étape d'arrivée, lien de groupe, porte-monnaie.
 export default {
+  "conf.retirer": "Remove me",
+  "conf.oui": "Yes, continue",
+  "cr.toi": "You",
+  "cr.taPlace": "You’re {rang} of {n}",
+  "cr.pasEncore": "Not ranked yet",
+  "cr.premier": "Nobody ahead of you.",
+  "cr.encore.ventes": {"one": "{n} more sale to catch up with {pseudo}.", "other": "{n} more sales to catch up with {pseudo}."},
+  "cr.encore.achats": {"one": "{n} more purchase to catch up with {pseudo}.", "other": "{n} more purchases to catch up with {pseudo}."},
+  "cr.encoreEuros": "{m} more to catch up with {pseudo}.",
+  "cr.continue": "Every sale VRM reads counts.",
+  "cr.absent": "Join the ranking to see your place.",
+  "cr.crit.vendu": "Sold",
   "rc.activer": "Turn on my location",
   "rc.hasard": "Random point in the city, never your address.",
   "rc.cat.vendeurs": "Sellers",

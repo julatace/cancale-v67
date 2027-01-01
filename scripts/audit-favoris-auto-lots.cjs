@@ -120,7 +120,8 @@ async function serveur() {
   const t = T0 + 2 * H;
   const cibles = [{ id: 'n1', date: new Date(t - 30 * MIN).toISOString(), itemId: '101', recipientId: '201' }, { id: 'n2', date: new Date(t - 20 * MIN).toISOString(), itemId: '102', recipientId: '201' },
     { id: 'n3', date: new Date(t - 10 * MIN).toISOString(), itemId: '103', recipientId: '202' }, { id: 'n0', date: new Date(T0 - H).toISOString(), itemId: '104', recipientId: '203' }];
-  const choisi = { l: { id: 'n1', nom: 'pseudo_banc' }, cible: { notificationId: 'n1', itemId: '101', recipientId: '201', initiator: 'native-banc' } };
+  const choisi = { l: { id: 'n1', nom: 'pseudo_banc', date: new Date(t - 30 * MIN).toISOString() },   // (29 déc.) un favori DATÉ : sans date, jamais de message automatique (src/favorisAge.js)
+  cible: { notificationId: 'n1', itemId: '101', recipientId: '201', initiator: 'native-banc' } };
   const r1 = A.ajouterAuto(allume(), { owner: OWNER, maintenant: t, choisi, message: 'Bonjour {username} !', offre: null, cibles });
   const job = r1.data && r1.data.groupes[OWNER].jobs.find((x) => x.id === '101:201');
   dit(r1.valeur.ajoute === true && job && job.lotAuto === true, 'S5 le job automatique porte « lotAuto » (réglage par défaut)', job);

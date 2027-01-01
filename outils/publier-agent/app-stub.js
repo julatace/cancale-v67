@@ -27,4 +27,5 @@ export async function vmrCmd(msg) {
   setTimeout(() => { __vmrJobs[jobId] = { etape: 'fait', at: NOW }; B.enVol--; }, 400);
   return { accepte: true, jobId, etape: 'depot' };
 }
+export const avecToutesPhotos = async (pages) => pages;   // (27 déc., vers-ebay) lu par PublierAgent.jsx : les fiches du banc portent déjà toutes leurs photos
 export const __NOW = NOW;

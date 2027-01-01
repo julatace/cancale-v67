@@ -20,7 +20,7 @@ export default {
   "claude.reglage.couper": "Cut off",
   "claude.reglage.toutCouper": "Cut off all",
   "claude.reglage.lecture": "Reading…",
-  "claude.reglage.passu": "Your connections could not be read. Try again in a moment.",
+  "claude.reglage.passu": "Connections not read. Try again soon.",
   "claude.reglage.erreur": "Nothing changed. Try again in a moment.",
   "claude.accord.titre": "Allow Claude?",
   "claude.accord.demande": "{hote} asks to read your VRM account.",

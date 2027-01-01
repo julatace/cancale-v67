@@ -46,8 +46,9 @@ function donnees() {
   const at = iso(T0);
   b.rows.push({ id: 'ebay_comptes', data: { comptes: [{ principal: true, cle: 'aaaaaaaaaaaaaaaa', pseudo: 'boutique_essai', type: 'particulier', site: 'FR' }] } },
     { id: 'ebay_listings', data: { capturedAt: at, complet: true, items: [
+      // (1er janv.) Publiée APRÈS que l'article a reçu son N° : sinon l'app refuse, à raison, de la relier (numéro donné après la publication).
       // P1 : l'annonce eBay reliée par SON SKU au N° d'un article qui est aussi sur Vinted.
-      { itemId: '330000000001', title: 'EBAYSEUL annonce reliee', price: '90.0', sku: 'VRM-' + NUM_RELIE, currency: 'EUR', photo: 'https://i.ebayimg.com/images/g/p1/s-l500.jpg', depuis: iso(T0 - 5 * J) },
+      { itemId: '330000000001', title: 'EBAYSEUL annonce reliee', price: '90.0', sku: 'VRM-' + NUM_RELIE, currency: 'EUR', photo: 'https://i.ebayimg.com/images/g/p1/s-l500.jpg', depuis: iso(T0 - 1 * J) },
       { itemId: '330000000002', title: 'EBAYSEUL annonce seule', price: '70.0', sku: '', currency: 'EUR', photo: 'https://i.ebayimg.com/images/g/p2/s-l500.jpg', depuis: iso(T0 - 9 * J), observateurs: 2 },
     ] } },
     { id: 'ebay_orders', data: { capturedAt: at, orders: SANS_VENTE ? [] : [commande(0, 'NOT_STARTED'), commande(1, 'FULFILLED')] } },
@@ -112,7 +113,8 @@ async function largeur(nav, W, erreurs) {
     }
     await pg.waitForTimeout(5000);
   };
-  for (const onglet of ['annonces', 'commandes', 'messages', 'offres', 'retours']) {
+  // (31 déc., Julien) « Retours et litiges » n'est plus un onglet : ce sont des onglets de Commandes, jugés par le banc ebay-que-ebay.
+  for (const onglet of ['annonces', 'commandes', 'messages', 'offres']) {
     await allerEspace(onglet);
     const v = await juger(pg, t, 'eBay-' + onglet);
     if (onglet === 'annonces') {

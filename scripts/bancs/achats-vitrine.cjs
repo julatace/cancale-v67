@@ -68,7 +68,8 @@ function base(cas) {
   for (const vue of ['tel-sombre', 'ordi-sombre']) for (const cas of ['aucun', 'un', 'plusieurs', 'depasse', 'sites']) {
     const nom = `${vue} ${cas}`;
     const bb = base(cas); const titreCommun = bb.lbcTitreCommun || '';
-    const { pg, ctx, J: Jp } = await B.ouvrir(nav, vue, bb);
+    // (29 déc., coutures-sites-bientot) Ses achats Leboncoin : Leboncoin lui est OUVERT (`proprio`) ; fermé, ils ne sont plus montrés.
+    const { pg, ctx, J: Jp } = await B.ouvrir(nav, vue, bb, { proprio: true });
     try {
       await B.demarrer(pg, ICI, 'achats');
       const vu = await pg.waitForSelector('[data-av]', { timeout: 30000 }).then(() => true).catch(() => false);

@@ -20,6 +20,7 @@
 // « Pas su » ≠ 0 : `undefined` en cours · `null` pas su · valeur lue. Aucun prix n'est produit ici (refusé, §3).
 // Exécuté par scripts/audit-ebay-chiffres.cjs (+ --mutation).
 // ════════════════════════════════════════════════════════════════════════════
+import { sansFormule } from '../celluleCsv.js';   // (29 déc., revue) aucune cellule d'export n'est une formule
 import { delaisPar } from '../statsVentes.js';
 import { SEUIL_CONCLUSION } from '../vendrePlus.js';
 
@@ -168,7 +169,8 @@ export function releveMoisEbay({ decl, ym, finances = null, publie = undefined, 
 const eurCsv = (c) => (c == null ? '' : (c < 0 ? '-' : '') + String(Math.floor(Math.abs(c) / 100)) + ',' + String(Math.abs(c) % 100).padStart(2, '0'));
 const jourIso = (t) => { if (t == null) return ''; const d = new Date(t); return d.toLocaleDateString('en-CA', { timeZone: 'Europe/Paris' }); };
 export function csvReleveEbay(R, t) {
-  const e = (v) => { const s = String(v == null ? '' : v); return /[;"\n\r]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s; };
+  // (29 déc., revue) une cellule n'est JAMAIS une formule (« +boîte Nike », « =HYPERLINK(…) ») — LA règle des exports (src/celluleCsv.js).
+  const e = (v) => { const s = sansFormule(v); return /[;"\n\r]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s; };
   const L = [];
   L.push([t('ebc.csv.titre', { mois: R.ym })]);
   L.push([t('ebc.csv.ventes'), String(R.n)]);

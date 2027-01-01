@@ -101,6 +101,8 @@ const MESURE = (tel) => {
         await p.waitForSelector('[data-qr-image]', { timeout: 5000 }).catch(() => {});
         const img = await p.evaluate(() => { const i = document.querySelector('[data-qr-image]'); return i ? { src: /^data:image\/gif|^data:image\/png/.test(i.src), w: i.getBoundingClientRect().width } : null; });
         dit(img && img.src && img.w >= 200, `${tag} 119 l'ordinateur montre le QR (dessiné ici, aucune image externe)`, img);
+        const cd = await p.evaluate(() => { const e = document.querySelector('[data-qr-code]'); return { code: e && e.getAttribute('data-qr-code'), nom: !!document.querySelector('[data-qr-nom]'), envoye: window.__appels.filter((x) => x.corps && x.corps.action === 'creer').map((x) => Object.keys(x.corps).join()) }; });
+        dit(cd.code === '47' && !cd.nom && cd.envoye.join() === 'action', `${tag} 119 l'ordinateur montre le code à taper ; il n'envoie plus aucun nom choisi`, cd);
         await capture(p, 'qr-ordi');
         await p.waitForFunction(() => window.__session, null, { timeout: 12000 }).catch(() => {});
         const a = await p.evaluate(() => ({ s: !!window.__session, appels: window.__appels.map((x) => ({ a: x.corps && x.corps.action, secret: !!(x.corps && x.corps.secret), auth: x.auth })) }));
@@ -111,11 +113,15 @@ const MESURE = (tel) => {
       { const p = await ouvrir('qr-iphone');
         await p.waitForSelector('[data-qr-approuver="question"]', { timeout: 5000 }).catch(() => {});
         const v = await p.evaluate(() => ({ t: (document.querySelector('[data-qr-approuver]') || {}).innerText || '', appels: window.__appels.map((x) => x.corps.action) }));
-        dit(/Connecter « Mac de Julien » \?/.test(v.t) && v.appels.join() === 'voir', `${tag} 119 l'iPhone : « Connecter “Mac de Julien” ? », RIEN n'est approuvé sans son clic`, v);
+        dit(/Connecter « Chrome · Mac » \?/.test(v.t) && /Paris, FR/.test(v.t) && v.appels.join() === 'voir', `${tag} 119 l'iPhone : « Connecter “Chrome · Mac” ? » + le lieu constaté, RIEN n'est approuvé sans son clic`, v);
+        const bloque = await p.evaluate(() => { const b = document.querySelector('[data-qr-oui]'); return !!(b && b.disabled); });
+        dit(bloque, `${tag} 119 sans le code de l'ordinateur, « Connecter » reste éteint`, bloque);
+        await p.fill('[data-qr-code-champ]', '47');
         await capture(p, 'qr-iphone'); await forme(p, '119 iPhone');
         await p.click('[data-qr-oui]'); await p.waitForSelector('[data-qr-approuve]', { timeout: 5000 }).catch(() => {});
         const w2 = await p.evaluate(() => ({ ok: !!document.querySelector('[data-qr-approuve]'), appels: window.__appels.map((x) => x.corps.action + (x.auth ? '+session' : '')) }));
-        dit(w2.ok && w2.appels.join() === 'voir+session,approuver+session', `${tag} 119 SON clic : un seul « approuver », avec SA session`, w2);
+        const codeEnvoye = await p.evaluate(() => (window.__appels.find((x) => x.corps.action === 'approuver') || { corps: {} }).corps.code);
+        dit(w2.ok && w2.appels.join() === 'voir+session,approuver+session' && codeEnvoye === '47', `${tag} 119 SON clic : un seul « approuver », avec SA session et le code tapé`, { w2, codeEnvoye });
         await p.close(); }
       // ── 120 la page de l'aide ──
       { const p = await ouvrir('aide');

@@ -1,6 +1,7 @@
 // State machine only. The HTTP adapter authenticates the owner and resolves
 // recipients from native captures before passing targets here. No network IO
 // inside a CAS decision: a retry must never repeat a Vinted request.
+import {favoriAutoPermis} from '../../src/favorisAge.js';   // 29 déc. : pas de message automatique à un favori de plus de 3 semaines
 export class RefusFavoris extends Error { constructor(message,status=409){super(message);this.status=status;} }
 import {favoriRejouable,RAISONS_FAVORIS,bilanFavoris,ETAPE_ACCUSE,CAUSE_ACCUSE,refusLocal,REFUS_LOCAUX_MAX,MOTS_REFUS,phraseRaisonFile,sautSuspect} from '../../src/favorisProgression.js';
 import {avanceJour} from '../../src/favorisAvance.js';
@@ -104,7 +105,10 @@ export function archiverTraites(g,garder,maintenant){
   const l=g.jobs.map(j=>({j,e:etatTraite(j,maintenant)})).filter(x=>x.e).sort((a,b)=>(a.e==='x'?0:1)-(b.e==='x'?0:1)||age(a.j)-age(b.j)).slice(0,g.jobs.length-garder);
   if(!l.length)return false;
   const t=g.traites&&typeof g.traites==='object'?{...g.traites}:{};
-  for(const {j,e} of l)if(e!=='x')t[j.id]=[Number(j.traiteLe||j.envoyeLe)||null,e];
+  // 29 déc. (revue favoris) la RAISON est archivée avec l'état ([heure, état, raison]) : un favori sauté pour « autre personne »
+  // ne devient jamais « déjà une conversation » une fois archivé.
+  const entree=(j,e)=>{const h=Number(j.traiteLe||j.envoyeLe)||null,r=typeof j.raison==='string'&&/^[a-z_]{2,40}$/.test(j.raison)?j.raison:'';return r?[h,e,r]:[h,e];};
+  for(const {j,e} of l)if(e!=='x')t[j.id]=entree(j,e);
   const partis=new Set(l.map(x=>x.j));
   g.traites=t;g.jobs=g.jobs.filter(j=>!partis.has(j));
   return true;
@@ -112,7 +116,7 @@ export function archiverTraites(g,garder,maintenant){
 export const traitesDe=g=>Object.entries(g&&g.traites&&typeof g.traites==='object'?g.traites:{}).filter(([,v])=>Array.isArray(v));
 const NOM_TRAITE={e:'envoye',i:'ignore',v:'verifie',q:'incertain',r:'refuse'};
 // Pour la liste : les 500 plus récents archivés restent dits « déjà contacté » (par l'identité article:personne), sans rien d'autre.
-const vueTraites=g=>traitesDe(g).filter(([,v])=>NOM_TRAITE[v[1]]).sort((a,b)=>(Number(b[1][0])||0)-(Number(a[1][0])||0)).slice(0,500).map(([id,v])=>({id,notificationId:null,etat:NOM_TRAITE[v[1]],lot:'archive',...(v[0]?{traiteLe:v[0],...(v[1]==='e'?{envoyeLe:v[0]}:{})}:{}),...(v[1]==='r'?{ecrits:1}:{})}));
+const vueTraites=g=>traitesDe(g).filter(([,v])=>NOM_TRAITE[v[1]]).sort((a,b)=>(Number(b[1][0])||0)-(Number(a[1][0])||0)).slice(0,500).map(([id,v])=>({id,notificationId:null,etat:NOM_TRAITE[v[1]],lot:'archive',...(v[0]?{traiteLe:v[0],...(v[1]==='e'?{envoyeLe:v[0]}:{})}:{}),...(v[1]==='r'?{ecrits:1}:{}),...(typeof v[2]==='string'&&v[2]?{raison:v[2]}:{})}));
 export function vueFile(d,owner){
   const g=d?.groupes?.[owner];
   const auto=vueAuto(d,g);
@@ -251,6 +255,13 @@ export function reserverFile(d,{owner,maintenant,jeton,suivi='',exclus=new Set()
   let exclusAnnules=0;
   for(const x of g.jobs)if(x.etat==='attente'&&(exclus.has(String(x.recipientId))||pseudosExclus instanceof Set&&pseudosExclus.size&&pseudosExclus.has(pseudoVinted(x.nom)))){x.etat='annule';x.raison='exclu';x.traiteLe=maintenant;exclusAnnules++;}
   if(exclusAnnules&&!g.jobs.some(x=>x.etat==='attente')){g.active=false;return {data:d,valeur:{vue:vueFile(d,owner)}};}
+  // 29 déc. (Julien : « je veux pas que l'extension envoie elle-même des messages aux favoris s'ils ont plus de 3 semaines ») : un message
+  //    AUTOMATIQUE (`auto`) vers un favori de plus de 21 jours de Paris (`le`, l'heure du favori), ou dont l'heure n'est pas sue, n'est
+  //    jamais réservé — annulé « favori_plus_3_semaines », rien n'est parti. Lu ICI, sur SA ligne (réglage `anciens` du mode automatique,
+  //    jamais un champ envoyé avec la demande) : une extension plus ancienne ne peut pas l'envoyer. Ses favoris choisis à la main : inchangés.
+  let vieuxAnnules=0;const anciensOk=g.auto?.reglages?.anciens===true;
+  for(const x of g.jobs)if(x.etat==='attente'&&x.auto===true&&!favoriAutoPermis(x.le,maintenant,anciensOk)){x.etat='annule';x.raison='favori_plus_3_semaines';x.traiteLe=maintenant;vieuxAnnules++;}
+  if(vieuxAnnules&&!g.jobs.some(x=>x.etat==='attente')){g.active=false;return {data:d,valeur:{vue:vueFile(d,owner)}};}
   // 5.459.1 : un envoi « à vérifier » n'arrête plus toute la file (il bloquait chaque favori suivant, sans fin) : il reste écarté
   //    pour SON favori seulement (jamais renvoyé, `connus` au lancement), les autres partent.
   if(expirerBail(d,maintenant))return {data:d,valeur:{vue:vueFile(d,owner)}};   // 5.459.1 : constaté, la file continue ensuite

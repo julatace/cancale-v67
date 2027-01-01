@@ -21,7 +21,7 @@
 // ════════════════════════════════════════════════════════════════════════════
 import React from 'react';
 import { tr } from '../../i18n/index.js';
-import { Carte, Plaque, Attente, useOrdinateur, TIRET, Segmente, Pourquoi, BoutonIcone } from '../index.js';
+import { Carte, Plaque, Attente, useOrdinateur, TIRET, Segmente, BoutonIcone } from '../index.js';
 import { attenteDe, attrsAttente, estLecture } from '../outils.js';
 import { AideArgent } from './AideArgent.jsx';
 import { AnneauObjectif, BarreChiffre, CouvertureBarre, AVenirCartes } from './ArgentVisuel.jsx';
@@ -35,7 +35,6 @@ import { QUESTIONS_ARGENT, useQuestionArgent, useArgentLarge } from './argentQue
 import { GrandChiffre, BarresMois, ListeChiffres } from '../v4.jsx';   // (9 déc.) la maquette v4 au téléphone
 import { PilulesArgentV4, AnneeV4, useVueArgentV4, ParSiteLazy, LabBaseVentes, valeurBenefice, lignesBenefice, couvrir, LigneCouverture, VueArgentV4, VueArgentTout, chiffreHeros } from './ArgentV4.jsx';   // (9 déc.) la maquette 13 (Année), en place
 import { Feuille, Groupe, Rangee } from '../index.js';
-import { comparerMois, textePct } from '../../argentComparaison.js';   // (5 déc.) l'écart au mois d'avant, une règle
 import { useFeuilleEtat } from '../../reprise/useReprise.js';   // (15 déc., reprise-partout)
 import { lazySur } from '../../chargementSur.js';
 // (17 déc., recap-pdf-17dec) « Récap comptable » : la feuille (période · Télécharger le PDF) et pdf-lib se chargent au toucher.
@@ -122,7 +121,7 @@ function SixMois({ barres, quoi, valeurAffichee, montant, neuf, moisAffiche = nu
             <span className="n-arg-m6-nom">{x.long.replace(/\s+\d{4}$/, '')}</span>
             <span className="n-arg-m6-piste" aria-hidden="true"><span className={'n-arg-m6-plein' + (neuf ? ' n-agv-pousse' : '')} style={{ width: h + '%', ...(neuf ? { animationDelay: retard(i) + 'ms' } : {}) }}/></span>
             {/* Le mois en cours EST le grand chiffre juste au-dessus : sa rangée ne le redit pas à l'œil (§7), le lecteur d'écran l'entend. */}
-            <span className="n-arg-m6-v" data-arg-montant="" data-arg-m6-affiche={affiche ? '1' : undefined}>{affiche
+            <span className="n-arg-m6-v" data-arg-montant="" data-arg-m6-affiche={affiche ? '1' : undefined}>{affiche && recu   /* (31 déc., revue) Vendu : la rangée du mois porte son montant, une ligne sans nombre semblait vide */
               ? <span className="n-lu-seul">{(x.partiel ? tr('journee.moins') + ' ' : '') + montant(x.v)}</span>
               : <>{x.v == null ? TIRET : (x.partiel ? tr('journee.moins') + ' ' : '') + montant(x.v)}</>}{x.aDater > 0 ? <span className="n-arg-m6-adater">{tr('arn.aDaterN', { n: x.aDater })}</span> : null}</span>
           </li>
@@ -154,14 +153,18 @@ function Grand({ valeur, partiel, montant, raison, texte = null, attrs = null, o
 const ICONES_QUESTION = { vendu: 'bag', gagne: 'euro', declare: 'receipt', attends: 'clock' };
 
 export default function ArgentMois({ couvertureRecu = '', poster, phrase, note = '', moisLong, barres, faits, geste, versements, montant, vendu = null, comptes = null, sansBarres = false, objectif = null, avenir = null, seuils = null, nombre = undefined, onPasSu = null,
-  vendu6 = null, venduAvant = null, reglageObjectif = null, declarer = null, depenses = null, allerDeclarer = null, allerStats = null, allerFactures = null, question: questionImposee = null,
-  aVenirA = undefined, aRevenirP = undefined, ouvrirAVenir = null, ouvrirARevenir = null, allerGains = null, Icon = null, repartition = null, vsMois = null, annee = null, vues = null, aRegler = null, sansCompte = null, recap = null }) {
+  vendu6 = null, reglageObjectif = null, declarer = null, depenses = null, allerDeclarer = null, allerStats = null, allerFactures = null, question: questionImposee = null,
+  aVenirA = undefined, aRevenirP = undefined, ouvrirAVenir = null, ouvrirARevenir = null, allerGains = null, Icon = null, repartition = null, vsMois = null, vsVendu = null, echeanceJour = null, annee = null, vues = null, aRegler = null, sansCompte = null, recap = null }) {
   const ordi = useOrdinateur();
   const [qChoisie, choisir] = useQuestionArgent();
   const q = QUESTIONS_ARGENT.includes(questionImposee) ? questionImposee : qChoisie;
   // (8 déc., v3 — « aucun ancien design ») Dès 760 px, les questions et les autres pages d'Argent sont UNE rangée de pilules dans la
   // tête de l'écran (App.jsx `ArgentNav`) : la capsule et la liste des pages ne se posent plus ici (deux segmentés empilés, avant).
   const large = useArgentLarge();
+  const [feuilleV4, setFeuilleV4] = React.useState(false), [detailV4, setDetailV4] = React.useState(false);
+  // (29 déc., revue argent-resume n° 8) Le panneau d'une question vit dans SA feuille (v4, 31 déc. : `detailV4`, après le « ⋯ ») : une rangée qui mène à une carte de la
+  // page (porte-monnaie, bénéfice, gains) ferme d'abord la feuille — sinon la carte s'ouvre derrière son voile et le toucher semble mort.
+  const viaF = (f) => (typeof f === 'function' && (feuilleV4 || detailV4) ? (...x) => { setFeuilleV4(false); setDetailV4(false); return f(...x); } : f);
   // Les barres ne poussent que si les mois ARRIVENT sous les yeux (jamais vus dans la session).
   const moisPrets = barres.some((x) => x.v != null) || versements.etat !== 'encours';
   const neuf6 = useArrive(moisPrets, 'argent-mois6');
@@ -175,7 +178,7 @@ export default function ArgentMois({ couvertureRecu = '', poster, phrase, note =
     {tr('arn.prixASaisir', { n: geste.n, sur: geste.sur })}</span> : null;
   const fait = (f, libelle, extra = {}) => {
     if (!f) return null;
-    return <Ligne key={f.id} libelle={libelle || f.l} valeur={f.pasSu ? null : f.v} onClick={extra.onClick || f.onClick}
+    return <Ligne key={f.id} libelle={libelle || f.l} valeur={f.pasSu ? null : f.v} onClick={viaF(extra.onClick || f.onClick)}
       sous={extra.sous !== undefined ? extra.sous : f.pasSu ? (f.sous || tr('v2.ar.pasSu')) : f.auMoins ? tr('journee.moins') : ''} tonSous={extra.ton || 'neutre'}
       attrs={{ 'data-v2-argent-fait': f.id, 'data-v2-argent-valeur': f.cents, 'data-v2-pas-su': f.pasSu ? '' : undefined, ...(extra.attrs || {}) }}/>;
   };
@@ -200,9 +203,10 @@ export default function ArgentMois({ couvertureRecu = '', poster, phrase, note =
   // déclaration), la rangée « Comptes » est déjà dans le groupe des pages : le panneau ne la redit pas.
   const comptesDansFeuille = (!!vues || (!ordi && !large)) && comptes && comptes.onClick;
   const comptesRangee = comptes && !comptesDansFeuille ? <Ligne libelle={tr('arn.comptes')} valeur={comptes.texte} onClick={comptes.onClick} attrs={{ 'data-v2-argent-comptes': comptes.dedans == null ? '' : String(comptes.dedans), 'data-arg-comptes-ligne': '' }}/> : null;
-  const tete = (id) => (
+  const tete = (id, aide = null) => (
     <div className="n-arg-recu-haut">
       <h2 className="n-arg-recu-lib n-arg-question" data-arg-question-titre={id}>{tr('arq.t.' + id)}</h2>
+      {aide}
     </div>
   );
 
@@ -212,24 +216,15 @@ export default function ArgentMois({ couvertureRecu = '', poster, phrase, note =
     return (<>
       <Carte className="n-arg-affiche" attrs={{ 'data-arg-panneau': 'vendu', 'data-arg-vendu': cents(vv) }}>
         <div className="n-arg-recu">
-          {tete('vendu')}
+          {tete('vendu', <AideArgent titre={tr('arn.comment')} detente="auto" attrs={{ 'data-arg-vendu-pourquoi': '' }}><p>{tr('arq.venduEn', { mois: moisLong })}</p></AideArgent>)}
           <div className="n-arg-recu-ligne">
             <Grand compte="vendu" valeur={vv} partiel={!!(vendu && vendu.partiel)} montant={montant} raison={vendu ? vendu.note : ''}/>
             {anneau('vendu', vv != null)}
           </div>
-          {/* (8 déc., moins-de-phrases — « le moins de phrases possible ») « En décembre » à l'écran ; la règle (« au jour de la vente ») sous « Pourquoi ? ». */}
-          <p className="n-arg-recu-note" data-arg-grand-note="">{vv == null ? (vendu && vendu.note) || tr('v2.ar.pasSu') : tr('arq.venduEnCourt', { mois: moisLong }) + (vendu && vendu.note && !vendu.partiel ? ' · ' + vendu.note : '')}</p>
-          {/* (8 déc., CI « rien ne bouge ») toujours là : la règle ne dépend pas du chiffre (il arrivait après et poussait l'écran) */}
-          <Pourquoi attrs={{ 'data-arg-vendu-pourquoi': '', style: { padding: 0 } }}>{tr('arq.venduEn', { mois: moisLong })}</Pourquoi>
+          {/* (31 déc., captures de Julien) La période et SA comparaison sur UNE ligne (elles flottaient l'une sous l'autre, « Pourquoi ? » entre les deux) ; l'écart
+              est celui du carré « Vendu », le même texte (`vsVendu`, src/comparaisonMemePoint.js) ; pas comparable ⇒ rien. La règle : le « ? » du titre. */}
+          <p className="n-arg-recu-note" data-arg-grand-note="" data-arg-comparaison={vsVendu && vsVendu.texte ? String(vsVendu.pct) : undefined} data-arg-comparaison-vide={vsVendu && vsVendu.texte ? undefined : ''}>{vv == null ? (vendu && vendu.note) || tr('v2.ar.pasSu') : [tr('arq.venduEnCourt', { mois: moisLong }), vendu && vendu.note && !vendu.partiel ? vendu.note : '', vsVendu && vsVendu.texte ? vsVendu.texte + ' ' + vsVendu.suite : ''].filter(Boolean).join(' · ')}</p>
         </div>
-        {(() => {
-          // (5 déc., Argent lisible) L'écart au MÊME MOMENT du mois d'avant (src/argentComparaison.js) ; pas comparable ⇒ rien.
-          const cmp = venduAvant ? comparerMois({ v: vv, partiel: !!(vendu && vendu.partiel) }, venduAvant) : null;
-          if (!cmp) return <p className="n-arg-compare-mois" aria-hidden="true" data-arg-comparaison-vide="">{'\u00a0'}</p>;   // (8 déc.) sa ligne gardée : rien ne bouge quand l'écart arrive
-          const moisAvant = venduAvant.long || '';
-          return <p className="n-arg-compare-mois" data-arg-comparaison={String(cmp.pct)} data-arg-comparaison-mois={cmp.cle} data-arg-comparaison-avant={String(Math.round(Number(venduAvant.v) * 100))} data-arg-comparaison-moins={cmp.auMoins ? '1' : undefined} data-sens={cmp.hausse ? 'hausse' : cmp.baisse ? 'baisse' : 'egal'}>
-            {tr(cmp.auMoins ? 'arq.vsMoisMoinsCourt' : 'arq.vsMoisCourt', { pct: textePct(cmp.pct), mois: moisAvant })}</p>;
-        })()}
         <SixMois barres={vendu6} quoi="vendu" valeurAffichee={vv} montant={montant} neuf={neuf6}/>
       </Carte>
       <Carte className="n-arg-lignes">
@@ -248,7 +243,7 @@ export default function ArgentMois({ couvertureRecu = '', poster, phrase, note =
       <div className="n-arg-recu" {...(B ? { 'data-v2-argent-fait': 'benefice', 'data-v2-argent-valeur': B.cents, 'data-v2-avant-depenses': B.avantDepenses ? '' : undefined, 'data-v2-pas-su': B.pasSu ? '' : undefined, 'data-benef-notion': B.connu ? 'connu' : B.brut ? 'brut' : 'benefice', 'data-arg-net-connu': B.connu ? `${B.nCout}/${B.n}` : undefined } : {})}>
         {tete('gagne')}
         <div className="n-arg-recu-ligne">
-          {B ? <Grand compte="benefice" valeur={bV} partiel={!!B.auMoins} montant={montant} raison={B.sous || ''} onClick={B.onClick} nomTouche={B.pasSu ? '' : `${B.l} : ${B.v}`}
+          {B ? <Grand compte="benefice" valeur={bV} partiel={!!B.auMoins} montant={montant} raison={B.sous || ''} onClick={viaF(B.onClick)} nomTouche={B.pasSu ? '' : `${B.l} : ${B.v}`}
 /> : <Grand valeur={null} montant={montant}/>}
           {anneau('gagne', bV != null)}
         </div>
@@ -260,7 +255,7 @@ export default function ArgentMois({ couvertureRecu = '', poster, phrase, note =
         <Ligne libelle={tr('arn.vendu')} valeur={vV == null ? null : montant(vV)} onClick={vendu && vendu.onClick} chevron={false}
           visuel={<BarreChiffre part={partDe(vV)} partiel={!!(vendu && vendu.partiel)} ton="accent" neuf={neufL} rang={0} attrs={{ 'data-agv-barre': 'vendu' }}/>}
           sous={vV == null ? ((vendu && vendu.note) || tr('v2.ar.pasSu')) : vendu.partiel ? tr('journee.moins') : ''}/>
-        {B ? <Ligne libelle={tr('arq.gagne')} valeur={B.pasSu ? null : <span className="n-lu-seul">{B.v}</span>} onClick={geste ? geste.onClick : B.onClick}
+        {B ? <Ligne libelle={tr('arq.gagne')} valeur={B.pasSu ? null : <span className="n-lu-seul">{B.v}</span>} onClick={viaF(geste ? geste.onClick : B.onClick)}
           sous={prix || ''} tonSous={geste ? 'ambre' : 'neutre'}
           visuel={geste && kn ? <CouvertureBarre k={kn[0]} n={kn[1]}/>
             : <BarreChiffre part={partDe(bV)} partiel={!!(B.auMoins || B.connu || B.brut)} ton="vert" neuf={neufL} rang={1} attrs={{ 'data-agv-barre': 'benefice' }}/>}
@@ -375,7 +370,7 @@ export default function ArgentMois({ couvertureRecu = '', poster, phrase, note =
         <div className="n-arg-recu">
           {tete('attends')}
           <div className="n-arg-recu-ligne">
-            <Grand compte="avenir" valeur={aV} partiel={!!(A && A.auMoins)} montant={montant} raison={A ? A.sous : ''} onClick={A ? A.onClick : null} nomTouche={A && !A.pasSu ? `${A.l} : ${A.v}` : ''}
+            <Grand compte="avenir" valeur={aV} partiel={!!(A && A.auMoins)} montant={montant} raison={A ? A.sous : ''} onClick={A ? viaF(A.onClick) : null} nomTouche={A && !A.pasSu ? `${A.l} : ${A.v}` : ''}
               attrs={A ? { 'data-v2-argent-fait': 'attente', 'data-v2-argent-valeur': A.cents, 'data-v2-pas-su': A.pasSu ? '' : undefined, 'data-v2-argent-source': A.source || undefined } : null}/>
           </div>
           {/* Le NOM de ce chiffre : l'argent à venir des ventes, ou le porte-monnaie LU chez Vinted (jamais confondus). */}
@@ -408,7 +403,7 @@ export default function ArgentMois({ couvertureRecu = '', poster, phrase, note =
         <div className="n-arg-recu">
           {tete('attends')}
           <div className="n-arg-recu-ligne">
-            <Grand compte="avenir" valeur={aV} partiel={!!(A && A.auMoins)} montant={montant} raison={A ? A.sous : ''} onClick={A ? A.onClick : null} nomTouche={A && !A.pasSu ? `${A.l} : ${A.v}` : ''} sansChevron
+            <Grand compte="avenir" valeur={aV} partiel={!!(A && A.auMoins)} montant={montant} raison={A ? A.sous : ''} onClick={A ? viaF(A.onClick) : null} nomTouche={A && !A.pasSu ? `${A.l} : ${A.v}` : ''} sansChevron
               attrs={A ? { 'data-v2-argent-fait': 'attente', 'data-v2-argent-valeur': A.cents, 'data-v2-pas-su': A.pasSu ? '' : undefined, 'data-v2-argent-source': A.source || undefined } : null}/>
           </div>
           {A && A.pasSu ? <p className="n-arg-recu-note" data-arg-grand-note="">{A.sous || tr('v2.ar.pasSu')}</p> : null}
@@ -420,13 +415,13 @@ export default function ArgentMois({ couvertureRecu = '', poster, phrase, note =
       </Carte>
       <AVenirCartes A={aVenirA} montant={montant} onOuvrir={ouvrirAVenir} Icon={Icon} sansTitre/>
       <ListeGroupee className="n-arg-liste-v3" attrs={{ 'data-arg-liste-v3': '' }}>
-        {valRv != null ? <LigneListe icone={ic('repub')} titre={P ? tr('arq.v3.aRevenir', { n: P.n }) : tr('rv.titre')} valeur={valRv} fin="chevron" onClick={ouvrirARevenir || undefined}
+        {valRv != null ? <LigneListe icone={ic('repub')} titre={P ? tr('arq.v3.aRevenir', { n: P.n }) : tr('rv.titre')} valeur={valRv} fin="chevron" onClick={viaF(ouvrirARevenir) || undefined}
           attrs={{ 'data-rv-tuile': P ? 'lu' : 'passu', 'data-rv-eur': P && P.eurC != null ? String(P.eurC) : '', 'data-rv-n': P ? String(P.n) : '' }}/> : null}
-        {D ? <LigneListe icone={ic('euro')} titre={D.l} valeur={D.pasSu ? TIRET : D.v} fin="chevron" onClick={D.onClick || undefined}
+        {D ? <LigneListe icone={ic('euro')} titre={D.l} valeur={D.pasSu ? TIRET : D.v} fin="chevron" onClick={viaF(D.onClick) || undefined}
           attrs={{ 'data-v2-argent-fait': D.id, 'data-v2-argent-valeur': D.cents, 'data-v2-pas-su': D.pasSu ? '' : undefined }}/> : null}
         {comptes ? <LigneListe icone={ic('personne')} titre={tr('arn.comptes')} valeur={comptes.texte} fin="chevron" onClick={comptes.onClick || undefined}
           attrs={{ 'data-v2-argent-comptes': comptes.dedans == null ? '' : String(comptes.dedans), 'data-arg-comptes-ligne': '' }}/> : null}
-        {allerGains ? <LigneListe icone={ic('horloge')} titre={tr('ars.gr.gains')} fin="chevron" onClick={allerGains} attrs={{ 'data-arg-gains-v3': '' }}/> : null}
+        {allerGains ? <LigneListe icone={ic('horloge')} titre={tr('ars.gr.gains')} fin="chevron" onClick={viaF(allerGains)} attrs={{ 'data-arg-gains-v3': '' }}/> : null}
       </ListeGroupee>
     </>);
   };
@@ -436,15 +431,17 @@ export default function ArgentMois({ couvertureRecu = '', poster, phrase, note =
   const racine = React.useRef(null);
   React.useLayoutEffect(() => {
     const part = racine.current && racine.current.closest('[data-argent-vue]'); if (!part) return undefined;
-    if (!ordi && q === 'attends' && aVenirA !== undefined) part.setAttribute('data-arg-q-v3', 'attends'); else part.removeAttribute('data-arg-q-v3');
+    // (29 déc., revue argent-resume n° 7) En v4 le panneau vit dans la feuille « ⋯ » : le détail de la PAGE ne se cache jamais (il restait
+    // caché après la fermeture, et à chaque retour : « Dépenses » ne menait plus nulle part).
+    const v4ici = !!vues || (!ordi && !large);
+    if (!v4ici && !ordi && q === 'attends' && aVenirA !== undefined) part.setAttribute('data-arg-q-v3', 'attends'); else part.removeAttribute('data-arg-q-v3');
     return () => part.removeAttribute('data-arg-q-v3');
-  }, [q, ordi, aVenirA !== undefined]);
+  }, [q, ordi, large, !!vues, aVenirA !== undefined]);
   const panneau = q === 'gagne' ? pGagne() : q === 'declare' ? pDeclare() : q === 'attends' ? pAttends() : pVendu();
   // ── (9 déc., maquette v4 VALIDÉE 12-argent-mois.png) AU TÉLÉPHONE : Mois · Année · Déclarer ; « Reçu en {mois} » (le reçu du mois,
   // la MÊME valeur que l'affiche d'hier, « ≥ » si partiel) ; « bénéfice … » (la case Bénéfice) ; six barres (le reçu par mois, le mois
   // en cours en blanc) ; Ventes · Achats · Frais · Bénéfice (le cumul du bénéfice du mois, `resumeBenefice` : aucune règle neuve).
   // Les quatre questions d'hier (Vendu · Gagné · À déclarer · À venir), Factures, Statistiques et le Menu : dans le « ⋯ » du haut.
-  const [feuilleV4, setFeuilleV4] = React.useState(false);
   const [recapOuvert, setRecapOuvert] = React.useState(false);   // (17 déc., recap-pdf-17dec)
   // (10 déc. après-midi) La vue v4 d'Argent (bénéfice en tête, graphique, par site…) est la MÊME au téléphone et à l'ordinateur ;
   // à l'ordinateur elle se pose sur deux colonnes (le graphique large, « Par site » à côté — v4-argent.css).
@@ -498,6 +495,7 @@ export default function ArgentMois({ couvertureRecu = '', poster, phrase, note =
         {/* (10 déc., bugs iPhone) Aucun compte relié sur aucun site (src/aucunCompte.js, PROUVÉ) : l'état vide v4 à la place des
             chiffres qui attendaient pour toujours (« — », « ouvre Ventes une fois », le paragraphe de l'ancien design). */}
         {sansCompte ? <div className="n-v4-col" data-arg-v4-sans-compte="">{sansCompte}</div> : <>
+        {echeanceJour}
         <div className="n-v4a-barre" data-arg-v4-barre="">
           <PilulesArgentV4 avecPages={v4Large} valeur={vueV4} onChange={(k) => { if (k === 'declarer') { if (allerDeclarer) allerDeclarer(); } else if (k === 'stats') { if (allerStats) allerStats(); } else if (k === 'factures') { if (allerFactures) allerFactures(); } else poserVueV4(k); }}/>
           {/* (10 déc. après-midi) À l'ordinateur, la tête d'Argent n'a pas le « ⋯ » du téléphone : le même rond, à droite des pilules. */}
@@ -516,18 +514,21 @@ export default function ArgentMois({ couvertureRecu = '', poster, phrase, note =
         </>}
         {/* (17 déc., sans-bordures-feuilles) le « ⋯ » d'Argent dans la feuille de Ventes et d'Annonces : grand titre à gauche, une
             icône par rangée (chacune la sienne), aucun contour (src/natif/v4-annonces.css, `.n-v4a-feuille`). */}
+        {/* (31 déc., captures de Julien : « le même chiffre derrière la feuille et dedans », un menu, une échéance et un écran entier empilés) DEUX TEMPS. Le « ⋯ » est un
+            menu et rien d'autre : ce qui est à faire, les quatre questions (chacune dit ce qu'on y trouve), les autres pages. Une question s'ouvre dans SA
+            feuille, à toute hauteur : son chiffre n'est plus écrit deux fois à l'écran. Rien n'est retiré. */}
         <Feuille ouverte={feuilleV4} onFermer={() => setFeuilleV4(false)} titre={tr('v4.argent')} detente="moitie" className="n-v4a-feuille" attrs={{ 'data-arg-v4-feuille': '', 'data-feuille-plus': 'argent' }}>
-          {/* (9 déc.) Choisir une question GARDE la feuille ouverte : son panneau (« En attente », l'objectif du mois…) vit dessous,
-              dans la feuille ; la refermer le rendait introuvable. */}
           {aRegler}
-          <Groupe>
-            {QUESTIONS_ARGENT.map((id) => <Rangee key={id} icone={icoFeuille(ICONES_QUESTION[id])} titre={tr('arq.q.' + id)} fin={id === q ? 'coche' : 'chevron'} onClick={() => choisir(id)} attrs={{ 'data-arg-q': id, 'aria-current': id === q ? 'true' : undefined }}/>)}
+          <Groupe titre={tr('arg31.detail', { mois: moisLong })}>
+            {QUESTIONS_ARGENT.map((id) => <Rangee key={id} icone={icoFeuille(ICONES_QUESTION[id])} titre={tr('arq.q.' + id)} sousTitre={tr('arg31.q.' + id)} fin="chevron" onClick={() => { choisir(id); setFeuilleV4(false); setDetailV4(true); }} attrs={{ 'data-arg-q': id, 'aria-current': id === q ? 'true' : undefined }}/>)}
           </Groupe>
-          <Groupe>
+          <Groupe titre={tr('arg31.pages')}>
             {pages.map(([id, f, ico, titre]) => <Rangee key={id} icone={icoFeuille(ico)} titre={titre} fin="chevron" onClick={() => { setFeuilleV4(false); f(); }} attrs={{ 'data-arg-page-v3': id, 'data-section': id }}/>)}
             {comptes && comptes.onClick ? <Rangee icone={icoFeuille('users')} titre={tr('arn.comptes')} valeur={comptes.texte || ''} fin="chevron" onClick={() => { setFeuilleV4(false); comptes.onClick(); }} attrs={{ 'data-v2-argent-comptes': comptes.dedans == null ? '' : String(comptes.dedans), 'data-arg-comptes-ligne': '' }}/> : null}
             {recap ? <Rangee icone={icoFeuille('doc')} titre={tr('rcp.entree')} fin="chevron" onClick={() => { setFeuilleV4(false); setRecapOuvert(true); }} attrs={{ 'data-rcp-entree': '' }}/> : null}
           </Groupe>
+        </Feuille>
+        <Feuille ouverte={detailV4} onFermer={() => setDetailV4(false)} titre={tr('arq.q.' + q)} detente="pleine" className="n-v4a-feuille" attrs={{ 'data-arg-v4-detail': q }}>
           <div className="n-arg-col n-arg-panneau" data-arg-panneau-actif={q}>{panneau}</div>
         </Feuille>
         {recap && recapOuvert ? <React.Suspense fallback={null}><RecapPdfFeuille recap={recap} onFermer={() => setRecapOuvert(false)}/></React.Suspense> : null}

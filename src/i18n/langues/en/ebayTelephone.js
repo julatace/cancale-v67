@@ -58,4 +58,5 @@ export default {
   "etel.eva.aucune": "No feedback to leave right now.",
   "etel.eva.aria": "Comment for {nom}",
   "etel.eva.geste": "Rate (positive)",
+  "etel.suite.titre": "Drafts and tracking",
 };

@@ -45,7 +45,7 @@ const FICHIERS = [
   // (30 déc.) l'interrupteur visuel et ce qu'il cache
   'src/plateformesVisibles.js', 'src/natif/BientotLigne.jsx', 'src/navigation/espaces.js', 'src/nouveautes.js', 'src/nouveautesRegles.js', 'src/nouveautesLangues.js', 'src/dateParis.js',
   'src/nouveautesPubliques.js', 'src/connexions/toutesConnexions.js', 'src/parcoursNouveau/Demarrage.jsx', 'src/PublierPartout.jsx', 'src/publier/PublierDeuxSites.jsx',
-  'src/ecrans/Reglages.jsx', 'src/natif/PlateformeBientot.jsx', 'src/ecrans/Stats.jsx', 'vinted-sync-extension/background.js', 'vinted-sync-extension/vrm-ui.js', 'vinted-sync-extension/vrm-visite.js',
+  'src/ecrans/Reglages.jsx', 'src/natif/PlateformeBientot.jsx', 'src/ecrans/Stats.jsx', 'src/ecrans/FilsTous.jsx', 'vinted-sync-extension/background.js', 'vinted-sync-extension/vrm-ui.js', 'vinted-sync-extension/vrm-visite.js',
   'vinted-sync-extension/vrm-accueil.js', 'vinted-sync-extension/popup.js', 'src/i18n/index.js',
   ...['fr', 'en', 'es', 'it', 'de'].flatMap((l) => [`src/i18n/langues/${l}-accueil.js`, `src/i18n/langues/${l}/tarifs.js`, `src/i18n/langues/${l}/plateformesBientot.js`]),
 ];
@@ -81,6 +81,7 @@ const MUTATIONS = [
   ['visuel : démarrage sans ligne « Bientôt »', 'src/parcoursNouveau/Demarrage.jsx', "      <BientotLigne/>\n", ""],
   ['visuel : réglages Leboncoin dans Paramètres', 'src/ecrans/Reglages.jsx', "SITES_REGLAGES.filter((site) => !plateformeCachee(site)).map(", "SITES_REGLAGES.map("],
   ['visuel : Statistiques nomment Leboncoin', 'src/ecrans/Stats.jsx', "{regrouperCachees(plateformes, tr('stats.autresSites')).map(", "{plateformes.map("],
+  ['visuel : l’avis « pas pu lire » de Messages nomme Leboncoin', 'src/ecrans/FilsTous.jsx', "nomsAffiches(pasLus, tr('pf.autreSite'), (p) => p)", "pasLus"],
   ['visuel : la fonte perd un euro', 'src/plateformesVisibles.js', "  return [...vues, ligne ? ligne(lues[0], total, auMoins) : { [cle]: nom, [montant]: total, auMoins, groupe: true }];", "  return vues;"],
   ['visuel : ligne « Bientôt » cliquable', 'src/natif/BientotLigne.jsx', " aria-disabled=\"true\"", ""],
   ['extension : copie dérivée', 'vinted-sync-extension/vrm-ui.js', "const PLATEFORMES_BIENTOT = Object.freeze(['leboncoin', 'vestiaire']);", "const PLATEFORMES_BIENTOT = Object.freeze(['leboncoin']);"],
@@ -266,6 +267,13 @@ const NOMME_SANS_PROMETTRE = new Set(['accueil.pied.affiliation', 'accueil.faq.e
   dit(/const connus = \([\s\S]{0,200}\)\.filter\(\(id\) => !plateformeCachee\(id\)\);/.test(app), 'V le Menu : le groupe « Sites » sans site caché');
   const rgl = sansCommentaires(lire('src/ecrans/Reglages.jsx'));
   dit(/liste === undefined \|\| plateformeCachee\(plateforme\) \? null/.test(rgl) && /SITES_REGLAGES\.filter\(\(site\) => !plateformeCachee\(site\)\)\.map/.test(rgl) && /sitesNiveau1\(sitesReglages\)\.filter\(\(site\) => !plateformeCachee\(site\)\)/.test(rgl), 'V Paramètres : ni comptes, ni « Réglages Leboncoin / Vestiaire »');
+  // (1er janv. 2027) Messages : l'avis « pas pu lire » passe par `nomsAffiches`, EXÉCUTÉ sur la vraie ligne de l'écran.
+  {
+    const src = lire('src/ecrans/FilsTous.jsx'), m = /const nomsPasLus = ([^\n]+);\n/.exec(src);
+    const rend = (pasLus) => { try { return new Function('pasLus', 'nomsAffiches', 'tr', 'NOM_SITE', 'return ' + m[1])(pasLus, PV && PV.nomsAffiches, () => 'autre site', { vinted: 'Vinted', leboncoin: 'Leboncoin', vestiaire: 'Vestiaire', ebay: 'eBay' }); } catch (e) { return 'ERREUR ' + e.message; } };
+    const r = [rend(['leboncoin', 'vestiaire', 'ebay']), rend(['ebay', 'leboncoin']), rend(['vinted'])];
+    dit(JSON.stringify(r) === '["Autre site, eBay","eBay, autre site","Vinted"]' && /messages\.puLireRien', \{ x: nomsPasLus \}/.test(src), 'V Messages : « pas pu lire » ne nomme aucun site caché, et le dit quand même', JSON.stringify(r));
+  }
   // Les TOTAUX : aucun module de calcul ne lit l'interrupteur (cacher est VISUEL, aucun euro ne sort d'un total).
   const lecteurs = execFileSync('git', ['-C', RACINE, 'ls-files', 'src', 'api'], { encoding: 'utf8' }).split('\n').filter((x) => /\.(jsx?|mjs)$/.test(x) && /plateformesVisibles/.test(lire(x)));
   const CALCUL = /(^|\/)(argent|compta|urssaf|benefice|ventes?(Faites|Declarables|Regle)|bilan|totaux?|dac7|stats?|declar|recettes|chiffres)[^/]*\.(m?js|jsx)$|^api\//i;
@@ -345,7 +353,9 @@ const NOMME_SANS_PROMETTRE = new Set(['accueil.pied.affiliation', 'accueil.faq.e
     const osv = sansCommentaires(lire('api/_lib/offres-serveur.js'));
     dit(/if \(plan === PLAN_ILLIMITE && !illimiteOuvertAuxClients\(\)\) return repondre\(res, 409, \{ ok: false, raison: 'bientot'/.test(osv), 'O pas d’essai 24,99 tant qu’eBay est fermé');
     const rg = sansCommentaires(lire('src/ecrans/Reglages.jsx'));
-    dit(/if \(cle === 'illimite' && !e\.proprietaire && !illimiteOuvertAuxClients\(\)\) return <button type="button" className="co-btn" disabled data-forfait-bientot=\{cle\}>\{tr\('pf\.bientot'\)\}<\/button>;/.test(rg), 'O la carte 24,99 : « Bientôt », aucun bouton Payer');
+    // (29 déc., revue abonnement) Le pied de la carte 24,99 ne porte plus un bouton mort « Bientôt » (le badge du haut le dit, contrôlé
+    // ci-dessous) : la même règle — AUCUN bouton Payer tant qu'eBay est fermé — et la carte ne se choisit pas.
+    dit(/if \(cle === 'illimite' && !e\.proprietaire && !illimiteOuvertAuxClients\(\)\) return null;/.test(rg) && /onChoix=\{\(c\) => \{ if \(!bientotIci\(c\)\) setOffreChoisie\(c\); \}\}/.test(rg), 'O la carte 24,99 : « Bientôt », aucun bouton Payer, pas choisie');
     // (26 déc., les cartes neuves de Julien : src/abonnement/CartesOffres.jsx remplacent les tuiles) « Bientôt » sur la carte elle-même, et chaque écran
     // qui vend passe SA règle `bientot` (sinon 24,99 paraîtrait ouvert tant qu’eBay est fermé).
     const co = sansCommentaires(lire('src/abonnement/CartesOffres.jsx'));

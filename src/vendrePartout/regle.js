@@ -77,18 +77,26 @@ export function avecFiche(fiches, fiche) {
 // `champs` : { leboncoin, ebay } — les champs de la catégorie choisie (undefined lecture · null pas lus · [champs]) ;
 // `taches` : `vrm_aussi_file` (null = pas lue) ; `ebayBrouillon` : true si un brouillon `VRM-{N°}` existe déjà (null = pas su).
 // Rend { [site]: { etat, manque: [{ cle, nom }], tache? } } — etat : 'deja' · 'en-file' · 'pret' · 'manque' · 'pas-su' · 'lecture'.
-export function etatsVendre({ fiche, sur = {}, champs = {}, taches = {}, ebayBrouillon = null, cle = cleDefaut } = {}) {
+// (29 déc., revue) `taches` PASSÉ undefined = la file encore en lecture (« rien lu » ≠ « rien ») : Leboncoin et Vestiaire « en lecture »,
+// jamais « Prête » ; absent de l'appel = aucune file (les anciens appels).
+export function etatsVendre(o = {}) {
+  // `ebayBrouillon` : true = un brouillon attend · false/absent = aucun · 'lecture' = en lecture · null PASSÉ = pas su (jamais « Prête »).
+  const { fiche, sur = {}, champs = {}, ebayBrouillon = false, cle = cleDefaut } = o || {};
+  const taches = o && 'taches' in o ? o.taches : {};
   const out = {};
   const f = obj(fiche) || {};
   for (const site of SITES_VP) {
     const ici = obj(sur) ? sur[site] : null;
     if (ici === true) { out[site] = { etat: 'deja', manque: [] }; continue; }
     if (site !== 'ebay') {
+      if (taches === undefined) { out[site] = { etat: 'lecture', manque: [] }; continue; }
       if (taches === null) { out[site] = { etat: 'pas-su', manque: [{ cle: 'file', nom: '' }] }; continue; }
       const t = f.numero ? obj(taches) && taches[faCle(site, f.numero, cle)] : null;
       if (t && t.etat === 'fait') { out[site] = { etat: 'deja', manque: [], tache: t }; continue; }
       if (t && ['attente', 'en-cours', 'pas-su'].includes(t.etat)) { out[site] = { etat: 'en-file', manque: [], tache: t }; continue; }
     } else if (ebayBrouillon === true) { out[site] = { etat: 'en-file', manque: [] }; continue; }
+    else if (ebayBrouillon === 'lecture') { out[site] = { etat: 'lecture', manque: [] }; continue; }
+    else if (ebayBrouillon === null) { out[site] = { etat: 'pas-su', manque: [{ cle: 'file', nom: '' }] }; continue; }
     const s = obj(f.sites) ? f.sites[site] : null;
     const ch = site === 'vestiaire' ? [] : obj(champs) ? champs[site] : undefined;
     if (s && s.categorie && ch === undefined) { out[site] = { etat: 'lecture', manque: [] }; continue; }

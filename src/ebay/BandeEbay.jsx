@@ -10,7 +10,9 @@ import { chiffresBandeEbay } from './bandeChiffres.js';
 
 const LIBELLE = { enligne: 'ebe.tuile.enligne', expedier: 'ebe.tuile.expedier', offres: 'ebe.tuile.offres', mois: 'journee.ventesMois' };
 
-export default function BandeEbay({ donnees, onAller, actif = null }) {
+// `actifSous` (29 déc., coutures) : la pilule ou le filtre de la partie ouverte — une case n'est « la page » que si elle mène à CE
+// qu'on voit (Ventes filtrée « À envoyer » ≠ « Ventes ce mois », deux cases qui mènent à la même partie).
+export default function BandeEbay({ donnees, onAller, actif = null, actifSous = null }) {
   const cases = chiffresBandeEbay(donnees || {});
   return (
     <div className="n-v3-compteurs vrm-ebe-bande" role="group" aria-label={tr('ebt.tableau.titre')} data-ebe-bande="" style={{ '--n-v3-cases': cases.length }}>
@@ -19,7 +21,7 @@ export default function BandeEbay({ donnees, onAller, actif = null }) {
         const lib = tr(LIBELLE[c.cle]);
         return (
           <button key={c.cle} type="button" className="n-v3-compteur vrm-ebe-bande-case" aria-label={lib + ' · ' + txt}
-            aria-current={actif && actif === c.aller[0] ? 'page' : undefined}
+            aria-current={actif && actif === c.aller[0] && (c.aller[1] || null) === (actifSous || null) ? 'page' : undefined}
             onClick={onAller ? () => onAller(c.aller[0], c.aller[1]) : undefined}
             data-ebe-bande-case={c.cle} data-n={c.n === undefined ? 'en-cours' : c.n === null ? 'pas-su' : String(c.n)}>
             <b key={'n' + txt} className="n-v3-compteur-n" aria-hidden="true">{txt}</b>

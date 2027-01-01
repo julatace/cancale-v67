@@ -233,7 +233,7 @@ const facture = (client, o = {}) => {
   const abonne = (owner, client) => { db.t.abonnements.push({ owner, client_stripe: client, statut: 'active', plan: 'pro', abonnement_stripe: 'sub_' + client.slice(4) }); };
   const mails = [];
   const passer = (quand) => passagePartenaires({ maintenant: quand, envoyerMail: async (owner, sujet, texte) => { mails.push({ owner, sujet, texte, quand }); return true; } });
-  const VERSION = '2026-12-22';
+  const VERSION = '2026-12-23';
 
   reset();
   let NINA, ZED, INT, jNina = '', jZed = '';
@@ -268,9 +268,9 @@ const facture = (client, o = {}) => {
     const n = db.t.partenaires.find((p) => p.id === NINA.id);
     dit(r.code === 200 && n.acces_compte === NINA_VRM && n.conditions_version === VERSION && n.conditions_le, 'Nina ouvre son accès : son compte, la version acceptée et la date rangées', JSON.stringify(r.corps));
     const p1 = await planServeur(NINA_VRM, { obligatoire: true });
-    dit(p1.plan === 'pro', 'son compte a tout VRM (le serveur décide : « Toutes les plateformes »)', p1.plan);
+    dit(p1.plan === 'illimite', 'son compte a tout VRM (le serveur décide : « Toutes les plateformes »)', p1.plan);
     const p2 = await planServeur(AUTRE, { obligatoire: true });
-    dit(p2.plan !== 'pro', 'un autre compte n’a rien de plus', p2.plan);
+    dit(!['pro', 'illimite'].includes(p2.plan), 'un autre compte n’a rien de plus', p2.plan);
     const vol = await appel({ method: 'POST', mode: 'partenaire', headers: session(AUTRE), corps: { action: 'acces', j: jNina, conditions: VERSION } });
     dit(vol.code === 409 && db.t.partenaires.find((p) => p.id === NINA.id).acces_compte === NINA_VRM, 'le même lien sur un autre compte : refusé (autre-compte)', JSON.stringify(vol.corps));
     const zr = await appel({ method: 'POST', mode: 'partenaire', headers: session(ZED_VRM), corps: { action: 'acces', j: jZed, conditions: VERSION } });
@@ -300,7 +300,7 @@ const facture = (client, o = {}) => {
     ok -= CL.length;
     db.t.partenaire_filleuls.forEach((l) => { l.inscrit = iso(NOW - 24 * J); });
     stripe = [];
-    const co = await appel({ method: 'POST', mode: 'checkout', headers: session(CL[0]), corps: { cgv: true, accesImmediat: true, risques: true } });
+    const co = await appel({ method: 'POST', mode: 'checkout', headers: session(CL[0]), corps: { cgv: true, accesImmediat: true, risques: true, plateforme: 'vinted' } });
     const s0 = stripe.find((x) => x.chemin === 'checkout/sessions');
     dit(co.code === 200 && s0 && s0.corps.get('discounts[0][coupon]') === 'VRM_PARRAINAGE_10' && !s0.corps.get('discounts[1][coupon]'), 'venu par son code : −10 % le premier mois, une seule remise', co.code + ' ' + JSON.stringify(co.corps).slice(0, 120));
     CL.forEach((id, i) => abonne(id, 'cus_c' + (i + 1)));
@@ -322,18 +322,18 @@ const facture = (client, o = {}) => {
     dit(mails.length === 1 && mails[0].owner === ZED_VRM && /se ferme le /.test(mails[0].texte) && !/@/.test(mails[0].texte) && db.t.partenaires.find((p) => p.id === ZED.id).prevenu_j7_le, 'J-5 : Zed est prévenu, une phrase, à SON compte', JSON.stringify(mails));
     await passer(ech - 4 * J);
     dit(mails.length === 1, 'le préavis ne part qu’une fois');
-    dit((await planServeur(ZED_VRM, { obligatoire: true, maintenant: ech + J })).plan !== 'pro', 'le lendemain de l’échéance, même avant le passage du matin : plus d’accès gratuit (la règle, pas le passage)');
+    dit(!['pro', 'illimite'].includes((await planServeur(ZED_VRM, { obligatoire: true, maintenant: ech + J })).plan), 'le lendemain de l’échéance, même avant le passage du matin : plus d’accès gratuit (la règle, pas le passage)');
     await passer(ech + J);
     const z = db.t.partenaires.find((p) => p.id === ZED.id);
     dit(z.acces_ferme_le && z.acces_raison === 'premier-mois' && z.pause_le && mails.length === 2, 'échéance passée sans payant : accès fermé, code en pause, prévenu le jour même', JSON.stringify({ f: z.acces_ferme_le, r: z.acces_raison, p: z.pause_le, m: mails.length }));
-    dit((await planServeur(ZED_VRM, { obligatoire: true, maintenant: ech + J })).plan !== 'pro', 'Zed n’a plus l’accès gratuit');
+    dit(!['pro', 'illimite'].includes((await planServeur(ZED_VRM, { obligatoire: true, maintenant: ech + J })).plan), 'Zed n’a plus l’accès gratuit');
     dit((await rattacher(nouveauCompte(60), 'ZED')).corps.raison === 'pause', 'son code n’attache plus personne');
     const n = db.t.partenaires.find((p) => p.id === NINA.id);
     await passer(Date.parse(n.acces_echeance) + J);
-    dit(!db.t.partenaires.find((p) => p.id === NINA.id).acces_ferme_le && (await planServeur(NINA_VRM, { obligatoire: true, maintenant: Date.parse(n.acces_echeance) + J })).plan === 'pro', 'Nina a eu un payant avant l’échéance : son accès reste ouvert');
+    dit(!db.t.partenaires.find((p) => p.id === NINA.id).acces_ferme_le && (await planServeur(NINA_VRM, { obligatoire: true, maintenant: Date.parse(n.acces_echeance) + J })).plan === 'illimite', 'Nina a eu un payant avant l’échéance : son accès reste ouvert');
     const ro = await admin({ action: 'acces', id: ZED.id, ouvrir: true });
     const z2 = db.t.partenaires.find((p) => p.id === ZED.id);
-    dit(ro.code === 200 && !z2.acces_ferme_le && !z2.pause_le && Date.parse(z2.acces_echeance) > NOW && (await planServeur(ZED_VRM, { obligatoire: true })).plan === 'pro', 'Julien rouvre en un geste : nouvelle échéance, code repris, accès rendu');
+    dit(ro.code === 200 && !z2.acces_ferme_le && !z2.pause_le && Date.parse(z2.acces_echeance) > NOW && (await planServeur(ZED_VRM, { obligatoire: true })).plan === 'illimite', 'Julien rouvre en un geste : nouvelle échéance, code repris, accès rendu');
     dit((await admin({ action: 'acces', id: INT.id, ouvrir: true })).code === 400, 'un code interne n’a pas d’accès à rouvrir');
   });
 
@@ -459,7 +459,7 @@ const facture = (client, o = {}) => {
     dit(!err && !stripe.some((x) => x.chemin === 'transfers' && x.m === 'POST'), 'le passage du soir : aucune erreur, aucun virement', err ? err.message : JSON.stringify(p).slice(0, 160));
     const pa = await appel({ mode: 'parrainage', headers: session(AUTRE) });
     dit(pa.code === 200 && (pa.corps.connect === null || pa.corps.connect === undefined || pa.corps.connect === 'aucun'), 'l’écran Parrainage se lit (Connect « — »)', JSON.stringify({ c: pa.code, connect: pa.corps && pa.corps.connect }));
-    const co = await appel({ method: 'POST', mode: 'checkout', headers: session(k), corps: { cgv: true, accesImmediat: true, risques: true } });
+    const co = await appel({ method: 'POST', mode: 'checkout', headers: session(k), corps: { cgv: true, accesImmediat: true, risques: true, plateforme: 'vinted' } });
     dit(co.code === 200 || co.code === 409, 'le paiement du client s’ouvre (ou refuse proprement), jamais une erreur serveur', String(co.code) + ' ' + JSON.stringify(co.corps).slice(0, 160));
   });
 

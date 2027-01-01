@@ -1,0 +1,23 @@
+/* La ligne du réseau (src/LigneReseau.jsx) : une seule place, hors de la page. */
+.vrm-lr {
+  position: fixed; left: 0; right: 0; bottom: var(--vrm-barre-bas, var(--lr-barre, 84px)); z-index: 60; box-sizing: border-box; height: 28px;
+  display: flex; align-items: center; justify-content: center; gap: 6px; padding: 0 16px; animation: vrm-lr-entre .2s ease-out both;
+  background: var(--n-v3-surface, #17171A); color: var(--n-v3-gris, #A1A1A8); border-top: 1px solid var(--n-v3-trait, rgba(255, 255, 255, .08));
+  font: 500 13px/18px var(--n-police, system-ui, sans-serif); font-variant-numeric: tabular-nums;
+}
+:root:not([data-theme="dark"]) .vrm-lr { background: #FFFFFF; color: #5B5B63; border-top-color: rgba(0, 0, 0, .1); }
+.vrm-lr-ic { flex: none; }
+.vrm-lr-texte { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.vrm-lr-geste { position: relative; flex: none; margin: 0 0 0 6px; padding: 0; border: 0; background: none; color: var(--n-v3-encre, #F5F5F7); font: inherit; font-weight: 600; cursor: pointer; }
+:root:not([data-theme="dark"]) .vrm-lr-geste { color: #0B0B0D; }
+/* La cible au doigt : 44 px, prise vers le haut (sous la ligne, c'est la barre d'onglets). */
+.vrm-lr-geste::after { content: ''; position: absolute; left: -12px; right: -12px; bottom: -5px; height: 44px; }
+.vrm-lr-tap { display: flex; align-items: center; min-width: 0; min-height: 0 !important; max-width: 100%; margin: 0; }
+.vrm-lr-tap::after { left: 0; right: 0; }
+.vrm-lr-geste:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; border-radius: 4px; }
+@media (min-width: 1024px) { .vrm-lr { bottom: 0; } }
+/* La fin de chaque écran défile au-dessus d'elle. Une autre pastille flottante se pose plus haut, jamais dessus. */
+html[data-ligne-reseau]:not([data-pastille-flotte]) .vrm-main::after { content: '' !important; display: block !important; height: 36px !important; pointer-events: none; }
+html[data-ligne-reseau] body .n-v4-pastille { margin-bottom: 28px !important; }
+@keyframes vrm-lr-entre { from { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .vrm-lr { animation: none; } }

@@ -67,7 +67,7 @@ const EXEMPTS = {
 // Les fichiers IMPORTÉS que le calcul atteint : un état de module (`let`, table vide remplie en place, `new …`)
 // n'y est admis qu'ici, avec sa raison (sinon il serait lu figé). Clé : « fichier:nom ».
 const MODULES_ADMIS = {
-  'impression/lecturesTampon.js:accepteLe': 'lu au moment d’imprimer (il a répondu « Imprimer sans numéro », une minute), jamais par le rendu d’une rangée',
+  'impression/lecturesTampon.js:accepteLe': 'versionné (toucherMemoire) et lu seulement AU TOUCHER d’« Imprimer » (attendreOffre), jamais pour écrire une ligne',
   // (28 déc., v18-defauts) Ventes ne montre plus les ventes d'un site fermé (« Bientôt ») : `estBientotIci` lit l'état du module ;
   // la liste ouverte est DANS la clé (`clePlateformes` = plateformesOuvertesIci()), `ecoutes` n'est que l'ensemble des écouteurs.
   'plateformesOuvertesApp.js:ecoutes': 'ensemble des écouteurs, jamais lu par le calcul ; les plateformes ouvertes sont dans la clé (`clePlateformes`)',
@@ -79,6 +79,8 @@ const MODULES_ADMIS = {
   'memoireLocale.js:_get': 'lu par `load()` (via `lireValeur`) : la copie EXACTE du stockage, oubliée à chaque écriture ; chaque lecture passe d\'abord par `localStorage.getItem`, noté par `suivreStockage` (la clé du stockage le porte, audit-memoire-locale M7/M9)',
   'transporteursVisuels.js:_emailsParSuivi': 'WeakMap rangée par la liste elle-même (une autre liste = une autre entrée)',
   'departVente.js:_partis': 'publiée par `publierDepartsVinted`, qui appelle toucherMemoire() (versionMemoire est dans la clé)',
+  'beneficePaire.js:FORFAIT_EMBALLAGE': 'posé par `reposerForfaitEmballage`, qui appelle toucherMemoire() (versionMemoire est dans la clé)',
+  'dateParis.js:_fmt': 'formateur de date créé une fois',
   '../api/_lib/limite-envoi.js:_fmt': 'formateur de date créé une fois',
   '../api/_lib/transporteurs.js:VG_RETOUR_GROUPES': 'ensemble constant', '../api/_lib/transporteurs.js:VG_GROUPES_DE_ROUTE': 'ensemble constant',
   '../api/_lib/transporteurs.js:ETATS_A_RELIRE': 'ensemble constant', '../api/_lib/transporteurs.js:AMBRE': 'ensemble constant',

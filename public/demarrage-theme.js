@@ -40,6 +40,8 @@
     var st = lire('vrm_style');
     if (['graphite', 'ardoise', 'pierre', 'encre', 'papier', 'verre', 'nuit', 'menthe', 'studio', 'arcade', 'monochrome', 'c3doux'].indexOf(st) >= 0) document.documentElement.setAttribute('data-style', st);
   } catch (e) { document.documentElement.setAttribute('data-theme', 'dark'); }   // (25 nov.) le défaut est sombre
+  // (31 déc., écran blanc) Le fond d'avant les scripts (index.html) s'efface : `data-vrm-boot` prend la suite, au bon thème. À part : rien d'autre ne doit en dépendre.
+  try { document.documentElement.removeAttribute('data-vrm-avant'); } catch (e) {}
   // (1er déc., chargement sans écran vide — Julien : « jamais d'écran blanc ni de Chargement… nu ») UNE SESSION est sur
   // l'appareil et la page est l'app : l'écran de démarrage peint la FORME de la coque (index.html `.vrm-boot-sq`) au lieu du
   // logo seul. La forme suit l'écran du lien (`?tab=`) : Aujourd'hui, Argent, ou une liste ; un autre lien (connexion,
@@ -63,7 +65,8 @@
         if (loc && loc.owner === ow && loc.valeur) cand.push({ tab: loc.valeur.tab, sub: loc.valeur.sub, vue: loc.valeur.vue, at: loc.at });
         if (car && (!car.owner || car.owner === ow) && car.ecran) cand.push(car.ecran);
         cand = cand.filter(function (c) { return typeof c.tab === 'string' && c.at > 0 && c.at <= maint && maint - c.at < 12 * 3600000; }).sort(function (a, b) { return b.at - a.at; });
-        if (cand[0] && !cand[0].vue && /^(annonces|ventes|achats|messages|garage|emails|compta)$/.test(cand[0].tab)) { t = cand[0].tab; sub = typeof cand[0].sub === 'string' && /^[a-z_]{2,20}(\.[a-z_]{2,20})?$/.test(cand[0].sub) ? cand[0].sub : ''; colis = loc && loc.owner === ow && loc.valeur && /^(envoyer|envoyes|toutes|annulees)$/.test(loc.valeur.colis || '') ? loc.valeur.colis : ''; }
+        // (1er janv.) Les commandes d'eBay (`vue` = le site, `sub` = ses ventes) sont la liste de Ventes : sa forme, plus celle d'Aujourd'hui.
+        if (cand[0] && (!cand[0].vue || (cand[0].vue === 'ebay' && cand[0].tab === 'ventes' && cand[0].sub === 'ebay.ventes')) && /^(annonces|ventes|achats|messages|garage|emails|compta)$/.test(cand[0].tab)) { t = cand[0].tab; sub = typeof cand[0].sub === 'string' && /^[a-z_]{2,20}(\.[a-z_]{2,20})?$/.test(cand[0].sub) ? cand[0].sub : ''; colis = loc && loc.owner === ow && loc.valeur && /^(envoyer|envoyes|toutes|annulees)$/.test(loc.valeur.colis || '') ? loc.valeur.colis : ''; }
       } catch (e2) {}
     }
     var autresLiens = /[?&](connexion|inscription|code|error|error_description|type|lier-extension|confirmer-adresse|parrain|film|exemple|print|achat|ebay|discord)(=|&|$)/.test(location.search || '');

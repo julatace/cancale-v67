@@ -51,6 +51,11 @@ const PREUVES = {
   'auto-offres': [[BG, 'const actif = m.vinted_offres_auto === true;']],
   'auto-ebay-offres': [['api/ebay.js', 'BestOfferAutoAcceptPrice']],
   'auto-favoris': [['src/favorisAuto.js', 'export const AUTO_DEFAUT']],
+  // (1er janv.) Les automatismes que la page taisait : chacun éteint tant que SA règle ne dit pas « oui » (jugé en G11).
+  'auto-republier': [[BG, 'const REPUB_PAR_JOUR = 30;'], ['src/automatisations/cles.js', "cle: 'repub_programme'"]],
+  'auto-baisse': [[BG, "const REGLE_BAISSE_CLE = 'vinted_baisse_regle';"], ['src/automatisations/cles.js', "cle: 'prix_baisse'"], ['src/automatisations/cles.js', "cle: 'ebay_baisse'"]],
+  'auto-reponses': [[BG, "R[k] && R[k].actif === true);"], ['src/automatisations/cles.js', "cle: 'av_msg_vente'"]],
+  'auto-masquer': [[BG, 'async function masquerAilleursTickUn'], ['src/automatisations/cles.js', "cle: 'masquer_ailleurs', groupe: 'partout', sites: ['vinted'], regler: null, lit: { toujours: true }"]],
   // (9 déc., décision de Julien « tu enlèves sur eBay, ou alors tu mets en pause ») ALLUMÉ par défaut, SON « false » l'éteint,
   // le serveur relit le réglage (pas su ⇒ 503) avant chaque retrait.
   'auto-ebay': [['src/ecrans/Ebay.jsx', "load('vrm_ebay_retrait_auto', true) !== false"], ['api/ebay.js', "if (retraitEbayAllume(v) === false) return { status: 403"]],
@@ -63,15 +68,15 @@ const PREUVES = {
   'limite-pause': [[BG, 'const PAUSE_PALIERS_MIN ='], [BG, 'const PRUDENCE_ACTIONS_HEURE =']],
   'limite-verification': [[BG, 'captchaEnCours'], [BG, '« Reprendre »']],
   'limite-compte': [[BG, 'async function gardeStricte']],
-  'jamais-souris': [['vinted-sync-extension/manifest.json', '"content_scripts"']],
+  'jamais-souris': [['vinted-sync-extension/manifest.json', '"content_scripts"'], [BG, "return v === 'formulaire' ? 'formulaire' : 'requetes';"], [BG, "if (v !== 'requetes') return { ok: false"]],
   'jamais-supprimer': [[BG, 'const EXEC_PERMIS = [']],
-  'jamais-etiquette': [['api/ebay.js', 'VRM ne pose jamais « livraison gratuite »']],
-  'jamais-prix-achat': [['src/prixAchatPropose.js', 'rien n\'est écrit sans son tap']],
+  'jamais-etiquette': [['api/ebay.js', 'VRM ne pose jamais « livraison gratuite »'], ['api/_lib/ebay-etiquette-achat.js', 'return { actif: x.actif === true,'], ['api/_lib/ebay-etiquette-achat.js', "if (t.prixC !== x.prixVuC) return refus('prix-change'"]],
+  'jamais-prix-achat': [['src/prixAchatRecu.js', 'LE PRIX D\'ACHAT SE POSE SEUL, DEPUIS LE REÇU'], ['src/prixAchatRecu.js', 'champsSiVide']],
   'jamais-vendre': [['public/legal/confidentialite.html', 'VRM ne vend aucune donnée']],
   'donnees-ou': [['public/legal/confidentialite.html', 'région eu-west-1'], ['supabase/migrations/001-multi-utilisateurs.sql', 'using (owner = auth.uid())']],
-  'donnees-journal': [['src/i18n/langues/fr.js', '"reglages.tes-donnees.lib": "Confidentialité : ce que VRM lit et garde"']],
-  'donnees-exporter': [['src/composants/TesDonnees.jsx', "titre={tr('reglages.donnees.lib')}"], ['src/i18n/langues/fr.js', '"reglages.donnees.lib": "Exporter mes données"'], ['public/legal/confidentialite.html', 'Seuls les PDF de bordereau, les pièces jointes et les jetons de connexion n’y sont pas']],
-  'donnees-supprimer': [['src/ecrans/Reglages.jsx', 'Supprimer mon compte'], ['public/legal/confidentialite.html', 'après la suppression de ton compte, sans accès'], ['public/legal/confidentialite.html', 'si tu veux qu’une suppression les couvre aussi, écris-nous']],
+  'donnees-journal': [['src/i18n/langues/fr.js', '"reglages.tes-donnees.lib": "Confidentialité : ce que VRM lit et garde"'], ['src/i18n/langues/fr.js', '"reglages.journal-vrm.lib": "Journal : ce que VRM a fait"']],
+  'donnees-exporter': [['src/composants/TesDonnees.jsx', "titre={tr('reglages.donnees.lib')}"], ['src/i18n/langues/fr.js', '"reglages.donnees.lib": "Exporter mes données"'], ['public/legal/confidentialite.html', 'Seuls les jetons et clés de connexion n’y sont pas']],
+  'donnees-supprimer': [['src/ecrans/Reglages.jsx', 'Supprimer mon compte'], ['api/_lib/suppression-differee.js', 'export const DELAI_GRACE_JOURS = 30;'], ['public/legal/confidentialite.html', '<b>30 jours pour changer d’avis</b>'], ['public/legal/confidentialite.html', 'après la suppression de ton compte, sans accès'], ['public/legal/confidentialite.html', 'si tu veux qu’une suppression les couvre aussi, écris-nous']],
 };
 
 (async () => {
@@ -129,6 +134,13 @@ const PREUVES = {
   const attendus = [
     ['actions-heure', nombre(bg, /const ACTIONS_MAX_HEURE = (\d+)/), 'ACTIONS_MAX_HEURE'],
     ['actions-jour', nombre(bg, /const DISCRETION_JOUR_DEFAUT = (\d+)/), 'DISCRETION_JOUR_DEFAUT'],
+    // (1er janv.) les bornes que le vendeur peut régler, et les autres nombres de la page, relus dans le code.
+    ['actions-heure-min', nombre(bg, /const RA_CADENCE_BORNES = \{[^\n]*?actionsHeure: \[(\d+), \d+\]/), 'RA_CADENCE_BORNES.actionsHeure[0]'],
+    ['actions-heure-max', nombre(bg, /const RA_CADENCE_BORNES = \{[^\n]*?actionsHeure: \[\d+, (\d+)\]/), 'RA_CADENCE_BORNES.actionsHeure[1]'],
+    ['actions-jour-min', nombre(bg, /const RA_CADENCE_BORNES = \{[^\n]*?parJour: \[(\d+), \d+\]/), 'RA_CADENCE_BORNES.parJour[0]'],
+    ['actions-jour-max', nombre(bg, /const RA_CADENCE_BORNES = \{[^\n]*?parJour: \[\d+, (\d+)\]/), 'RA_CADENCE_BORNES.parJour[1]'],
+    ['repub-jour', nombre(bg, /const REPUB_PAR_JOUR = (\d+)/), 'REPUB_PAR_JOUR'],
+    ['suppression-jours', nombre(lire('api/_lib/suppression-differee.js'), /export const DELAI_GRACE_JOURS = (\d+)/), 'DELAI_GRACE_JOURS'],
     ['prudence-heure', nombre(bg, /const PRUDENCE_ACTIONS_HEURE = (\d+)/), 'PRUDENCE_ACTIONS_HEURE'],
     ['pause-min', paliers ? paliers[0] : NaN, 'PAUSE_PALIERS_MIN[0] (min)'],
     ['pause-max', paliers ? paliers[paliers.length - 1] / 60 : NaN, 'PAUSE_PALIERS_MIN[fin] (h)'],
@@ -158,6 +170,10 @@ const PREUVES = {
   dit(/load\('vrm_ebay_retrait_auto', true\) !== false/.test(lire('src/ecrans/Ebay.jsx')) && /if \(v === undefined\) return \{ status: 503/.test(lire('api/ebay.js')) && /if \(retraitEbayAllume\(v\) === false\) return \{ status: 403/.test(lire('api/ebay.js'))
     && /export function retraitEbayAllume\(v\) \{\s*if \(v === undefined\) return undefined;\s*return String\(v == null \? '' : v\)\.trim\(\) !== 'false';/.test(lire('api/_lib/ebay-pause.js')), 'G3 le retrait eBay automatique : allumé par défaut (9 déc.), SON « false » l’éteint, le serveur relit le réglage (pas su ⇒ rien)');
   dit(/return rows\.length === 1 && rows\[0\]\?\.data\?\.active === true;/.test((/async function bordereauxAutoActifs[\s\S]*?\n\}/.exec(bg) || [''])[0]), 'G4 bordereaux automatiques : éteints tant que la ligne ne dit pas « active: true »');
+  // (1er janv.) G11 : les automatismes nommés par la page (« éteint au départ ») ne s'allument que par un vrai `actif: true` ; le chemin
+  // de la republication n'est plus un choix ; aucune phrase de la page ne dit l'ancien monde.
+  dit(/const allume = \['msgVente'[^\n]*R\[k\]\.actif === true\);/.test(bg) && /cp\(x\.vinted_baisse_regle\)\.some\(\(c\) => c && c\.actif === true\)/.test(bg), 'G11a baisse par règle et messages après la vente : seul un vrai « oui » les allume');
+  dit(!/remplit par défaut le formulaire|autre méthode, au choix|Rien de tout ça ne part sans toi|effacé tout de suite|Paramètres → Mon compte|eBay et Vestiaire Collective arrivent/.test(texte), 'G11b aucune phrase d’avant (formulaire, « rien ne part sans toi », « effacé tout de suite », eBay « bientôt », ancien chemin)');
   // Rien n'est simulé sur Vinted : ni les scripts injectés sur Vinted, ni le service worker
   // (d'où partent les fonctions injectées) ne fabriquent un clic, une frappe ou un évènement.
   let man = null; try { man = JSON.parse(lire('vinted-sync-extension/manifest.json')); } catch (_) {}
@@ -198,12 +214,13 @@ const PREUVES = {
   const tour = tour0 + (freins && /await freinsReponseVinted\(r, quoi, qui, req\)/.test(tour0) ? '\n' + freins : '');
   dit(/const p = await pauseVinted\(\);\s*\n\s*if \(p\) \{[^\n]*return \{[^\n]*pause: true/.test(tour) && /_fileRequetes = suite\.then/.test(tour) && /if \(r && freinVinted\(r\.status\)\) await poserPauseVinted/.test(tour), 'G8 une requête Vinted à la fois ; pendant une pause, rien ne part ; un 429/403 pose la pause');
   dit(/const freinVinted = \(s\) => s === 429 \|\| s === 403;/.test(bg), 'G9 « Vinted refuse » = 429 ou 403');
-  // La carte VRM porte UN champ de mot de passe : celui de VRM (« Mot de passe VRM »), dans sa
+  // La carte VRM porte UN champ de mot de passe : celui de VRM (« Mot de passe VRM », traduit depuis le 29 déc. par la clé
+  // `cx_mdp_lab` de vrm-ui.js, dont le français est ce texte), dans sa
   // shadow root fermée. Aucun autre script injecté ne cherche ni ne lit un champ de mot de passe.
   const PASSE = /type=["']?password|\[type=["']?password|input\[type="password"\]|\.type\s*===?\s*['"]password/i;
   const motsDePasse = (man ? [...new Set((man.content_scripts || []).flatMap((c) => c.js || []))] : []).filter((f) => {
     const s = sansCommentaires(lire('vinted-sync-extension/' + f));
-    if (f === CARTE) return !(carteBornee && (s.match(/type="password"/g) || []).length === 1 && /type="password"[^>]*placeholder="Mot de passe VRM"/.test(s) && !/querySelector(?:All)?\([^)]*password/i.test(s));
+    if (f === CARTE) return !(carteBornee && (s.match(/type="password"/g) || []).length === 1 && (/type="password"[^>]*placeholder="Mot de passe VRM"/.test(s) || (/type="password"[^>]*placeholder="\$\{esc\(TU\('cx_mdp_lab'\)\)\}"/.test(s) && /^\s*cx_mdp_lab: \{ fr: "Mot de passe VRM",/m.test(lire('vinted-sync-extension/vrm-ui.js')))) && !/querySelector(?:All)?\([^)]*password/i.test(s));
     return PASSE.test(s);
   });
   dit(man && !motsDePasse.length, 'G10 aucun script injecté ne touche un mot de passe de site de revente (la carte : le seul « Mot de passe VRM »)', motsDePasse);
@@ -268,6 +285,10 @@ const PREUVES = {
     const MUT = [
       ['TÉMOIN : la copie sans mutation doit rester VERTE', 'public/confiance.html', '<main data-confiance="">', '<main data-confiance="">'],
       ['plafond d’actions monté à 60 sans changer la page', BG, 'const ACTIONS_MAX_HEURE = 50', 'const ACTIONS_MAX_HEURE = 60'],
+      ['le délai de suppression passe à 7 jours sans changer la page', 'api/_lib/suppression-differee.js', 'export const DELAI_GRACE_JOURS = 30;', 'export const DELAI_GRACE_JOURS = 7;'],
+      ['la page redit « effacé tout de suite »', 'public/confiance.html', 'puis tout est effacé par le serveur', 'puis tout est effacé tout de suite'],
+      ['cadence réglable jusqu’à 200 sans changer la page', BG, 'actionsHeure: [10, 100]', 'actionsHeure: [10, 200]'],
+      ['l’achat d’étiquettes allumé si le réglage manque', 'api/_lib/ebay-etiquette-achat.js', 'return { actif: x.actif === true,', 'return { actif: x.actif !== false,'],
       ['pause de 5 min au lieu de 15', BG, 'const PAUSE_PALIERS_MIN = [15,', 'const PAUSE_PALIERS_MIN = [5,'],
       ['G8 : une requête part pendant la pause', BG, "if (p) { noterDiag('vinted_pause_refus');", "if (false) { noterDiag('vinted_pause_refus');"],
       ['G8 : un 403 ne pose plus la pause', BG, 'if (r && freinVinted(r.status)) await poserPauseVinted(', 'if (r && false) await poserPauseVinted('],
@@ -287,7 +308,9 @@ const PREUVES = {
     for (const [nom, f, avant, apres] of MUT) {
       const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'confiance-mut-'));
       const ecrire = (rel, s) => { fs.mkdirSync(path.dirname(path.join(dir, rel)), { recursive: true }); fs.writeFileSync(path.join(dir, rel), s); };
-      const tous = new Set(['public/confiance.html', 'public/confiance.js', 'public/etat.html', 'public/etat.js', 'public/sw.js', 'public/sitemap.xml', 'public/vrm-logo-v7-96.png', 'public/vrm-icon-v7-192.png', 'vercel.json', 'src/Accueil.jsx', 'src/App.jsx', 'src/favorisAuto.js', 'src/discretion.js', 'src/freinRelaisVinted.js', 'src/ecrans/Ebay.jsx', 'src/ecrans/Reglages.jsx', 'src/composants/TesDonnees.jsx', 'src/prixAchatPropose.js', 'vinted-sync-extension/vrm-badge.js', 'src/i18n/langues/fr.js', 'api/ebay.js', 'api/email-inbound.js', 'api/vinted-connect.js', 'public/legal/confidentialite.html', 'supabase/migrations/001-multi-utilisateurs.sql', ...['fr', 'en', 'es', 'it', 'de'].map((l) => `src/i18n/langues/${l}-accueil.js`)]);
+      const tous = new Set(['public/confiance.html', 'public/confiance.js', 'public/etat.html', 'public/etat.js', 'public/sw.js', 'public/sitemap.xml', 'public/vrm-logo-v7-96.png', 'public/vrm-icon-v7-192.png', 'vercel.json', 'src/Accueil.jsx', 'src/App.jsx', 'src/favorisAuto.js', 'src/discretion.js', 'src/freinRelaisVinted.js', 'src/ecrans/Ebay.jsx', 'src/ecrans/Reglages.jsx', 'src/composants/TesDonnees.jsx', 'src/prixAchatRecu.js', 'src/automatisations/cles.js', 'api/_lib/ebay-etiquette-achat.js', 'api/_lib/suppression-differee.js', 'vinted-sync-extension/vrm-badge.js', 'src/i18n/langues/fr.js', 'api/ebay.js', 'api/email-inbound.js', 'api/vinted-connect.js', 'public/legal/confidentialite.html', 'supabase/migrations/001-multi-utilisateurs.sql', ...['fr', 'en', 'es', 'it', 'de'].map((l) => `src/i18n/langues/${l}-accueil.js`)]);
+      // (1er janv.) le TÉMOIN était rouge : la copie n'avait ni les écrans découpés, ni la règle de pause eBay — aucune mutation ne prouvait rien.
+      tous.add('api/_lib/ebay-pause.js'); for (const x of fs.readdirSync(path.join(R, 'src/ecrans'))) if (/\.jsx?$/.test(x)) tous.add('src/ecrans/' + x);
       for (const x of fs.readdirSync(path.join(R, 'vinted-sync-extension'))) if (/\.(js|json)$/.test(x)) tous.add('vinted-sync-extension/' + x);
       for (const rel of tous) { const p = path.join(R, rel); if (fs.existsSync(p)) ecrire(rel, fs.readFileSync(p)); }
       const src = fs.readFileSync(path.join(dir, f), 'utf8');

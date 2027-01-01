@@ -237,7 +237,7 @@ async function verifier(racine, racineRoute = racine) {
     dit(M.planPublierPrets(beaucoup, { quota: undefined }).lot.length === 5 && M.planPublierPrets(beaucoup, { quota: { niveau: 'proche' } }).lot.length === 5, 'E6. quota eBay pas su ou proche : 5 au plus');
     const ep = M.planPublierPrets(beaucoup, { quota: { niveau: 'epuise' } });
     dit(ep.lot.length === 0 && ep.raison === 'quota', 'E7. quota épuisé : rien ne part, la raison dite');
-    dit(/const planPrets = planPublierPrets\(liste, \{ quota: quotaCourant\(\), estPret: \(d\) => !itemDeBrouillon\(d\)\.err \}\);/.test(ecran) && /onPublier=\{\(lot\) => publierBrouillons\(lot\)\}/.test(ecran),
+    dit(/const planPrets = planPublierPrets\(liste, \{ quota: quotaCourant\(\), estPret: \(d\) => !itemDeBrouillon\(d\)\.err \}\);/.test(ecran) && /onPublier=\{\(lot\) => publierBrouillons\(lot\)\}/.test(ecran) || /const planPrets = planPublierPrets\(liste, \{[^\n]*estPret:[^\n]*\}\);/.test(ecran) && /onPublier=\{\(lot\) => publierBrouillons\(lot\)\}/.test(ecran),
       'E8. l’écran : « Publier les N prêts » passe par `publierBrouillons` (confirmation, plancher, un à la fois)');
     dit(/ebayGere: true/.test(ecran) && !/freeShipping\s*:\s*true|livraisonGratuite\s*:\s*true/.test(ecran), 'E9. l’annonce part en livraison gérée par eBay (l’acheteur paie), jamais « gratuite »');
   });

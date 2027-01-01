@@ -21,7 +21,7 @@ import { LECTURE_FRAICHE_MS } from './etatBrancher.js';
 
 export const SITES_TABLEAU = ['vinted', 'leboncoin', 'vestiaire', 'ebay'];
 // Les gestes qu'une carte peut proposer (un bouton chacun, `edc.b.{geste}`) — ceux d'etatBrancher et « Voir sur Vinted ».
-export const GESTES_TABLEAU = ['ouvrir-vinted', 'ouvrir-leboncoin', 'ouvrir-vestiaire', 'relier-ebay', 'reprendre', 'revoir', 'voir-vinted'];
+export const GESTES_TABLEAU = ['ouvrir-vinted', 'ouvrir-leboncoin', 'ouvrir-vestiaire', 'relier-ebay', 'reprendre', 'revoir', 'voir-vinted', 'ordinateur'];   // (30 déc.) « Sur ton ordinateur » : pas d'extension ici
 const VERIFS = { verification: 'captcha', captcha: 'captcha', moderation: 'moderation', deconnecte: 'deconnecte' };
 
 const nb = (v) => (v !== null && v !== undefined && v !== '' && Number.isFinite(Number(v)) ? Number(v) : null);

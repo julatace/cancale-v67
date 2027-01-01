@@ -10,6 +10,7 @@
 // ═══════════════════════════════════════════════════════════════════════════
 import { BadgeLectureSeule } from '../agir/Agir.jsx';   // (24 nov., lot agir-si-connecte) le compte où VRM ne peut pas agir
 import React from 'react';
+import { AvatarCompte } from '../natif/CompteV4.jsx';
 import { tr, dateRelative } from '../i18n/index.js';
 import { Page, Groupe, Rangee, Actions, Pourquoi, Pastille, Attente, poserIcone, iconePosee } from '../natif/index.js';
 import { vueConnexions, requeteConnexions, SANTE_DEPUIS } from './connexions.js';
@@ -90,6 +91,15 @@ export function calculerVue(f, { comptesVinted, ecarte = () => false, ici = '', 
 
 // ── Gestes ──────────────────────────────────────────────────────────────────
 function ouvrir(lien, nouveau = true) { try { window.open(lien, nouveau ? '_blank' : '_self', 'noopener'); } catch (_) {} }
+// Les comptes pas relus depuis 24 h, sans autre souci, dits ensemble (à partir de deux).
+// L'ordre : un compte arrêté d'abord (il attend un geste), puis le plus fraîchement relu ; jamais relu en dernier.
+const rangerCnx = (comptes) => comptes.map((c, i) => [c, i]).sort(([a, i], [b, j]) => (b.arret ? 1 : 0) - (a.arret ? 1 : 0) || (Number(b.at) || 0) - (Number(a.at) || 0) || i - j).map(([c]) => c);
+const vieuxDe = (comptes) => { const l = (comptes || []).filter((c) => c.relu === 'vieux' && !c.arret); return l.length > 1 ? l : []; };
+function VieuxEnsemble({ l }) {
+  if (!l.length) return null;
+  return <Rangee titre={tr('cnx.comptes.vieux', { n: l.length })} lignes={2} pied={<div className="cnx-probleme"><Actions elements={[...new Set(l.map((c) => c.site))].map((s) => ({ ...gesteBouton('ouvrir-site', s), cle: 'ouvrir-' + s }))}/></div>}
+    attrs={{ 'data-cnx-vieux-ensemble': String(l.length) }}/>;
+}
 function gesteBouton(geste, site, n) {
   if (geste === 'mettre-a-jour') { const inst = installerExtensionIci(); return { cle: 'maj', icone: <Icon name="sync" size={18}/>, libelle: tr('cnx.geste.maj'), onClick: () => ouvrir(inst.lien, inst.boutique), plein: true }; }
   if (geste === 'ouvrir-site') return { cle: 'ouvrir', icone: <Icon name="link" size={18}/>, libelle: tr('cnx.geste.ouvrir', { site: NOMS_SITES[site] || 'Vinted' }), onClick: () => ouvrir(DOMAINES[site] || DOMAINES.vinted) };
@@ -141,15 +151,18 @@ function texteJauge(j) {
   if (!j) return null;
   return tr('cnx.jauge', { n: j.n, max: j.max });
 }
-function RangeeCompte({ c, maintenant }) {
+// (31 déc., v19-extfeuille) `vieuxDit` : plusieurs comptes pas relus depuis 24 h ⇒ la phrase et SON geste sont dits UNE fois en tête du
+// groupe (`VieuxEnsemble`), plus sous chacun ; l'heure de chaque compte reste sur sa ligne.
+function RangeeCompte({ c, maintenant, vieuxDit = false }) {
   const par = c.par ? nomNavigateur(c.par) + (c.par.ici ? ' · ' + tr('cnx.ici') : '') : '';
   const relu = c.relu === 'passu' ? tr('cnx.relu.passu') : c.relu === 'jamais' ? tr('cnx.relu.jamais') : tr('cnx.relu.age', { age: ilYa(c.at, maintenant) });
   const arret = c.arret ? (c.arret === 'deconnecte' ? 'session' : c.arret === 'moderation' ? 'moderation' : 'verification') : '';
-  const geste = arret || c.relu === 'vieux' ? gesteBouton('ouvrir-site', c.site) : null;
-  const phrase = arret ? tr('cnx.compte.' + arret) : c.relu === 'vieux' ? tr('cnx.compte.vieux') : '';
+  const seulVieux = c.relu === 'vieux' && !vieuxDit;
+  const geste = arret || seulVieux ? gesteBouton('ouvrir-site', c.site) : null;
+  const phrase = arret ? tr('cnx.compte.' + arret) : seulVieux ? tr('cnx.compte.vieux') : '';
   const prudence = c.jauge && c.jauge.prudence ? tr('cnx.prudence') : '';
   return (
-    <Rangee titre={<>{c.nom || '—'} <BadgeLectureSeule forme="icone" site={c.site} compte={c.id}/></>} sousTitre={[NOMS_SITES[c.site], relu].filter(Boolean).join(' · ')} note={par}
+    <Rangee icone={<AvatarCompte compte={{ uid: c.id, login: c.nom, site: c.site }} taille={28} site={false}/>} titre={<>{c.nom || '—'} <BadgeLectureSeule forme="icone" site={c.site} compte={c.id}/></>} sousTitre={[NOMS_SITES[c.site], relu].filter(Boolean).join(' · ')} note={par}
       valeur={c.site === 'vinted' ? texteJauge(c.jauge) : null} detailValeur={c.site === 'vinted' && c.jauge ? (prudence || tr('cnx.jauge.heure')) : ''}
       pied={phrase ? (
         <div className="cnx-probleme" data-cnx-compte-probleme={arret || 'vieux'}>
@@ -223,7 +236,7 @@ export default function EcranConnexions({ comptesVinted, ecarte = () => false, f
       <Groupe titre={tr('cnx.groupe.comptes')} attrs={{ 'data-cnx-groupe': 'comptes' }}>
         {comptesVinted === undefined ? <Attente forme="rangees" n={2}/>
           : !vue.comptes.length ? <Rangee titre={tr('cnx.comptes.aucun')}/>
-          : vue.comptes.map((c) => <RangeeCompte key={`${c.site}:${c.id}`} c={c} maintenant={maintenant}/>)}
+          : <><VieuxEnsemble l={vieuxDe(vue.comptes)}/>{rangerCnx(vue.comptes).map((c) => <RangeeCompte key={`${c.site}:${c.id}`} c={c} maintenant={maintenant} vieuxDit={vieuxDe(vue.comptes).length > 0}/>)}</>}
         {/* (17 déc., sites-suite — audit : « Lecture seule » sur chaque compte, sans raison) Un cadenas par compte (sa raison au survol et au
             lecteur d'écran), et la raison commune UNE fois ici. */}
         {vue.comptes && vue.comptes.length ? <Pourquoi attrs={{ 'data-cnx-lecture-pourquoi': '' }}><p>{tr('cnx.lecture.pourquoi')}</p></Pourquoi> : null}

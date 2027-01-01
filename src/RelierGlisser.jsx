@@ -16,7 +16,7 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { paletteV4 } from './natif/paletteV4.js';
 import { createPortal } from 'react-dom';
 import { tr, monnaie, localeCourante } from './i18n/index.js';
-import { appuiSuivant, vitesseBord, listesGlisser, marquerPour, achatsRelies, chercherAchats, chercherCibles, phraseConfirmation, vibrerSiPossible, DELAI_APPUI_MS, ATTENTE_BORD_MS,
+import { appuiSuivant, vitesseBord, listesGlisser, marquerPour, chercherAchats, chercherCibles, phraseConfirmation, vibrerSiPossible, DELAI_APPUI_MS, ATTENTE_BORD_MS,
   plusRecentDabord, seulementRecus, lireFiltresGardes } from './relierGlisser.js';
 // (1er déc., lot relier-filtres) Compte · Statut · Type · Filtres — src/relierFiltres.js (les statuts TRADUITS des règles de l'app).
 import { filtrerRelier, compterRelier, couleursDevinees, nombreActifs, basculerType, typesChoisis, choixPropre, lireChoixGardes, garderChoix,
@@ -24,7 +24,8 @@ import { filtrerRelier, compterRelier, couleursDevinees, nombreActifs, basculerT
 import { TEINTES } from './couleurPhoto.js';
 import { mesurer, relierAchatCible } from './natif/relier-anim.js';   // (3 déc., animations-voyage) l'aimant APRÈS l'écriture
 import BoutonRelie from './natif/BoutonRelie.jsx';   // (1er déc.) « Déjà reliés » : « ✓ Relié » en vert
-import { lotDe } from './suggestionsAchat.js';
+import { lotDe, tousAchatsLibresDetail } from './suggestionsAchat.js';
+import { suggestionsTableau, rangerGauche } from './relier/suggestionsTableau.js';   // (31 déc., v19-relier) les suggestions de l'article choisi, en tête
 import { FaitsAchat, NoteTailleAchats } from './FaitsAchat.jsx';   // (17 nov., lot relier-taille)
 import { faitsAchat, sansTailleLue } from './faitsAchat.js';
 import { choixOuverture } from './relierAttente.js';   // (2 déc., lot relier-attente) le filtre « Pas encore en ligne » posé à l'ouverture
@@ -159,12 +160,18 @@ function FeuilleFiltres({ cote, comptes, choix, onChoix, onBornes, onEffacer, on
       </div>
     </div>, document.body);
 }
+// POURQUOI cette suggestion, en DEUX mots (« Même modèle ») : le modèle, la taille, la couleur et le prix sont déjà écrits sur la rangée.
+const RAISONS_COURTES = { photo: 'rel.r.photo', photoProche: 'rel.r.photo', photoIa: 'rel.r.photo', defaut: 'rel.r.defaut', modele: 'rel.r.modele', marque: 'rel.r.marque' };
+const raisonCourte = (morceaux) => { const cles = (Array.isArray(morceaux) ? morceaux : []).map((m) => m && m.cle); const k = Object.keys(RAISONS_COURTES).find((c) => cles.includes(c)); return k ? tr(RAISONS_COURTES[k]) : tr('rel.r.proche'); };
 const jourCourt = (d) => { const t = Date.parse(d || ''); if (!Number.isFinite(t)) return ''; try { return new Date(t).toLocaleDateString(localeCourante(), { day: 'numeric', month: 'short' }); } catch (_) { return ''; } };
 
 export default function RelierGlisser({ achats, liens, tresProbables = null, cibles = [], prixDe, compteDe = () => '', photoDe = () => '', tailleDe = () => '',
   onRelier, onListe = null, onFermer, Photo, Icon, Retour = null, zIndex = 1400, C = {}, achatInitial = '', cibleInitiale = '', filtreInitial = '',
   details = undefined, marqueDe = null, couleursDe = null, recuDe = null, siteDe = () => 'vinted', ciblesPretes = true,
-  compteCleDe = null, statutAchatDe = null, gestes = null, onDelier = null }) {
+  compteCleDe = null, statutAchatDe = null, gestes = null, onDelier = null,
+  // (31 déc., v19-relier) les suggestions pour l'article choisi (`regles` : les lectures de l'app ; `refus` : « Pas celui-ci ») et les gestes de
+  // l'ancienne feuille que le tableau avait perdus : prendre un achat déjà relié ailleurs (détaché APRÈS sa confirmation), « Je l'ai retiré ».
+  refus = null, regles = null, onEcarter = null, dejaRelie = null, onRetire = null, horsTotaux = null }) {
   // (20 déc.) La palette d'avant (`C`, ardoise #22262B la nuit) cède aux jetons v4 de la coque : plus de fond gris sur l'app noire.
   C = paletteV4(C);
   // (20 nov., Julien) Seuls les achats REÇUS ou RETIRÉS (`recuDe`, l'étape « Arrivé » de l'app) ; les deux listes du plus
@@ -345,17 +352,25 @@ export default function RelierGlisser({ achats, liens, tresProbables = null, cib
     relierAchatCible({ a: { ...mA, photo: mA.photo || photoDe(confirme.a) || '', titre: confirme.a.title || '' }, b: { ...mB, photo: mB.photo || confirme.cible.photo || '', numero: confirme.cible.num || '', titre: confirme.cible.titre || '' },
       numero: confirme.cible.num || '', gestes, avant, ok: !!ok });
     setEnCours(false); setConfirme(null);
+    if (ok && seule) { onFermer(); return; }   // l'article demandé a son achat : retour à l'écran d'où il venait (« Annuler » reste dans la pilule)
     if (ok) { setChoisi(''); setCibleChoisie(''); }
   };
   const relierIci = (c) => { const x = parTx.get(choisi); if (x && c) setConfirme({ a: x.a, cible: c }); };
   // Toucher une vente / annonce : l'achat est choisi ⇒ la question ; sinon elle devient LE choix (sens inverse).
   const toucherCible = (c) => { if (leve || vientDeGlisser.current || !c) return; if (choisi) relierIci(c); else setCibleChoisie((k) => (k === String(c.key) ? '' : String(c.key))); };
   const toucherAchat = (x) => { if (leve || vientDeGlisser.current || !x) return; const c = cibleChoisie ? parCle.get(cibleChoisie) : null; if (c) { setConfirme({ a: x.a, cible: c }); return; } setChoisi((v) => (v === x.tx ? '' : x.tx)); };
+  // Un achat déjà relié ailleurs : la même question d'abord (« Oui » est le seul chemin), puis l'app demande de le détacher de là-bas.
+  const prendreRelie = (x) => { const c = cibleChoisie ? parCle.get(cibleChoisie) : null; if (x && c && !enCours) setConfirme({ a: x.a, cible: { ...c, deplacer: true } }); };
   const changer = () => { setChoisi(''); setCibleChoisie(''); setConfirme(null); };
   const mode = choisi ? 'achat' : cibleChoisie ? 'cible' : '';
   // (2 déc., Julien sur iPhone : « je veux les deux colonnes côte à côte comme sur ordi ») Au téléphone aussi, les DEUX listes
   // côte à côte (achats à gauche, ventes / annonces à droite), en lignes compactes ; plus d'onglets ni de liste cachée.
   const cote = !large;
+  // (31 déc., v19-relier — Julien, sa capture « Relier un achat ») Ouvert SUR un article, et lui toujours choisi : on choisit SON achat. L'en-tête se
+  // resserre ; au téléphone, les achats prennent TOUTE la largeur (l'article est déjà dans le bandeau, « Changer » rend le tableau à deux colonnes).
+  // Ouvert sans article, depuis un achat, ou à l'ordinateur : le tableau à deux colonnes, tel quel (sa décision des 2 et 30 déc.).
+  const pose = cibleInitiale && cibleChoisie && cibleChoisie === String(cibleInitiale) ? 'achats' : '';
+  const seule = cote && pose === 'achats';
   // La tranche suivante arrive quand la fin de la liste approche (défilement de la feuille, ou de la liste à l'ordinateur).
   useEffect(() => {
     if (typeof IntersectionObserver !== 'function') return undefined;
@@ -378,8 +393,12 @@ export default function RelierGlisser({ achats, liens, tresProbables = null, cib
       {f.accord === 'meme' ? tr('faits.memeCible') : tr('faits.diffCible', { taille: f.taille })}</span>;
   };
   const nSansTaille = useMemo(() => (details && Array.isArray(L.achats) ? sansTailleLue(L.achats.map((x) => x.a), details) : 0), [details, L.achats]);
+  const nHorsTotaux = useMemo(() => (typeof horsTotaux === 'function' && Array.isArray(L.achats) ? L.achats.filter((x) => { try { return horsTotaux(x.a) === true; } catch (_) { return false; } }).length : 0), [L.achats]);   // eslint-disable-line react-hooks/exhaustive-deps
   const nA = Array.isArray(L.achats) ? L.achats.length : null;
-  const relies = useMemo(() => achatsRelies({ achats, liens }), [achats, liens]);
+  // (31 déc., v19-relier) UNE lecture du partage (libres · déjà reliés · au point relais · en route · hors relier) : les listes et les
+  // nombres de « Pourquoi ? » viennent du même calcul.
+  const partage = useMemo(() => (Array.isArray(achats) ? tousAchatsLibresDetail({ achats, liens }) : null), [achats, liens]);
+  const relies = useMemo(() => (partage ? partage.pris.map((a) => ({ a, tx: String(a.transaction_id), relie: true })) : achats === null ? null : undefined), [partage, achats]);
   const nRelies = Array.isArray(relies) ? relies.length : null;
   // « Très probable » : seulement pour la vente / l'annonce CHOISIE, et ces achats-là en tête.
   // (1er déc.) La recherche d'abord, puis le choix (Compte, Statut, Filtres) ; les compteurs : le même calcul que la liste.
@@ -393,6 +412,18 @@ export default function RelierGlisser({ achats, liens, tresProbables = null, cib
   const comptesC = useMemo(() => compterRelier(baseC, choixC, lireC, { ordreStatuts: STATUTS_CIBLE }), [baseC, choixC, lireC]);
   const ciblesVues = useMemo(() => filtrerRelier(baseC, choixC, lireC), [baseC, choixC, lireC]);
   const typesC = typesChoisis(choixC);
+  // (31 déc., v19-relier) L'article choisi : ses suggestions EN TÊTE (les règles d'avant, src/relier/suggestionsTableau.js), puis tous ses
+  // achats. Une recherche ou un filtre posé ⇒ une seule liste. Rien n'est relié ici : son toucher, puis « Oui » (§5).
+  const cibleS = cibleChoisie ? parCle.get(cibleChoisie) || null : null;
+  const filtreePar = !!qA.trim() || nombreActifs(choixA) > 0;
+  const suggestions = useMemo(() => (cibleS && regles && Array.isArray(L.achats) ? suggestionsTableau({ cible: cibleS, achats: L.achats.map((x) => x.a), liens, refus, regles, prixDe, photoDe }) : []),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [cibleS, L.achats, refus, regles]);
+  const gauche = useMemo(() => (cibleS && filtreA === 'libres' && !filtreePar ? rangerGauche(achatsVus, suggestions) : { sugg: [], reste: achatsVus }), [cibleS, filtreA, filtreePar, achatsVus, suggestions]);
+  // Un achat déjà relié ailleurs se prend pour CET article (vente ou annonce Vinted) : l'app DEMANDE d'abord de le détacher.
+  const peutDeplacer = !!(cibleS && dejaRelie && !cibleS.article && (cibleS.genre === 'vente' || cibleS.genre === 'annonce'));
+  const [pointOuvert, setPointOuvert] = useState(false);
+  const auPoint = partage && filtreA === 'libres' && !filtreePar && onRetire ? partage.auPoint || [] : [];
   // (30 déc., v18-relier-unique) Trois sections à droite — Ventes · En ligne · Préparées —, l'article touché en tête de la sienne.
   const groupesC = useMemo(() => { const k0 = String(cibleInitiale || '');
     return ['vente', 'annonce', 'attente'].map((g) => { const l = ciblesVues.filter((c) => (c.genre || 'annonce') === g); const i = k0 ? l.findIndex((c) => String(c.key) === k0) : -1;
@@ -402,7 +433,8 @@ export default function RelierGlisser({ achats, liens, tresProbables = null, cib
   useEffect(() => { if (focusVu.current || !cibleInitiale) return; const el = typeof document !== 'undefined' ? document.querySelector(`[data-glisser-focus="1"]`) : null;
     if (el && el.scrollIntoView) { focusVu.current = true; try { el.scrollIntoView({ block: 'nearest' }); } catch (_) {} } });
   // Un choix fait (achat ou article) : la liste d'en face revient à « Libres » / garde son filtre.
-  useEffect(() => { if (cibleChoisie && filtreA !== 'libres') setFiltreA('libres'); }, [cibleChoisie, filtreA]);
+  // (31 déc.) seulement au moment du choix : « Déjà reliés » reste ouvrable ensuite (prendre un achat relié ailleurs).
+  useEffect(() => { if (cibleChoisie) setFiltreA('libres'); }, [cibleChoisie]);
   // (8 déc., lot relier-colonnes) « Libres · Déjà reliés » et les types (Annonces · Ventes · Pas encore en ligne) : à l'ordinateur
   // sur la ligne du titre ; au téléphone dans la feuille de chaque colonne, ouverte par SA pilule.
   const filtresAchats = (
@@ -449,27 +481,53 @@ export default function RelierGlisser({ achats, liens, tresProbables = null, cib
           <span className="vrm-rg-titre">{a.title || '—'}</span>
           <span className="vrm-rg-sous">{sous}</span>
           {x.pour && !flottante ? <span className="vrm-rg-propose" data-glisser-propose={cibleChoisie}>{tr('liaison.niveau.tresProbable')}</span> : null}
-          {x.relie ? <BoutonRelie titre={a.title || ''} attrs={{ 'data-glisser-deja-relie': '' }}/> : null}
+          {!flottante && !x.pour && Array.isArray(x.morceaux) ? <span className="vrm-rg-raison" data-glisser-raison="">{raisonCourte(x.morceaux)}</span> : null}
+          {x.relie && dejaRelie && dejaRelie(a) ? <span className="vrm-rg-raison" data-glisser-relie-a="">{dejaRelie(a)}</span> : null}
+          {x.relie && !(seule && dejaRelie) ? <BoutonRelie titre={a.title || ''} attrs={{ 'data-glisser-deja-relie': '' }}/> : null}
         </span>
         <span className="vrm-rg-prix">{lot ? tr('glisser.lot') : px != null ? montant(px) : '—'}</span>
+        {seule && !flottante && (!x.relie || peutDeplacer) ? <span className="vrm-rg-relier" aria-hidden="true" data-glisser-relier-mot="">{tr(x.relie ? 'relierTout.choisir' : 'rsf.relier')}</span> : null}
       </>
     );
   };
 
+  // Une rangée de gauche. Un achat déjà relié (« Déjà reliés ») se touche seulement quand un article est choisi (`peutDeplacer`).
+  const ligneAchat = (x, premier, dernier, sugg = false) => { const cl = (premier ? 'is-premier ' : '') + (dernier ? 'is-dernier' : ''); return x.relie ? (
+    <li key={'r' + x.tx} className={cl}>
+      {peutDeplacer ? <button type="button" className="vrm-rg-carte vrm-rg-achat is-relie" data-glisser-relie={x.tx} data-glisser-deplacer={x.tx} data-rf-statut={lireA.statut(x) || undefined} data-rf-compte={(lireA.compte(x) || {}).cle || undefined} onClick={() => prendreRelie(x)}>{carteAchat(x)}</button>
+        : <div className="vrm-rg-carte vrm-rg-achat is-relie" data-glisser-relie={x.tx} data-rf-statut={lireA.statut(x) || undefined} data-rf-compte={(lireA.compte(x) || {}).cle || undefined}>{carteAchat(x)}</div>}
+    </li>) : (
+    <li key={x.tx} className={cl} data-glisser-sugg={sugg ? '1' : undefined}>
+      <button type="button" className="vrm-rg-carte vrm-rg-achat" data-glisser-achat={x.tx} data-glisser-ts={Date.parse((x.a && x.a.date) || '') || undefined} aria-pressed={choisi === x.tx}
+        data-rf-statut={lireA.statut(x) || undefined} data-rf-compte={(lireA.compte(x) || {}).cle || undefined}
+        data-glisser-source={leve && leve.tx === x.tx ? '1' : undefined}
+        onPointerDown={(e) => debut(e, x)} onContextMenu={(e) => e.preventDefault()}
+        onClick={() => toucherAchat(x)}>
+        {carteAchat(x)}
+      </button>
+      {sugg && onEcarter && cibleS && /^[av]:/.test(String(cibleS.key)) ? <button type="button" className="vrm-rg-ecarter" data-glisser-ecarter={x.tx} aria-label={tr('rsf.pasCelui')} onClick={() => onEcarter(cibleS, x.tx)}><Icon name="close" size={14}/></button> : null}
+    </li>); };
+  const sousCible = cChoisie ? [cChoisie.taille ? tr('faits.taille', { taille: String(cChoisie.taille).replace('.', ',') }) : '', cChoisie.prix != null && Number.isFinite(Number(cChoisie.prix)) ? montant(Number(cChoisie.prix)) : ''].filter(Boolean).join(' · ') : '';
+
   return createPortal(
-    <div className="vrm-rg" data-relier-glisser="" data-relier-depuis={achatInitial || undefined} data-glisser-ouvert-sur={cibleInitiale || undefined} data-glisser-mode={mode || undefined} data-glisser-large={large ? '1' : '0'} data-glisser-cote={cote ? '1' : undefined} data-glisser-leve={leve ? leve.tx : undefined} data-glisser-clavier={clavier ? '1' : undefined} role="dialog" aria-modal="true" aria-label={tr('glisser.titre')}
+    <div className="vrm-rg" data-relier-glisser="" data-glisser-pose={pose || undefined} data-glisser-seule={seule ? '1' : undefined} data-relier-depuis={achatInitial || undefined} data-glisser-ouvert-sur={cibleInitiale || undefined} data-glisser-mode={mode || undefined} data-glisser-large={large ? '1' : '0'} data-glisser-cote={cote ? '1' : undefined} data-glisser-leve={leve ? leve.tx : undefined} data-glisser-clavier={clavier ? '1' : undefined} role="dialog" aria-modal="true" aria-label={tr('glisser.titre')}
       style={{ zIndex, ...(clavier ? { top: clavier.t, height: clavier.h, bottom: 'auto' } : null), '--rg-fond': C.bg, '--rg-carte': C.card, '--rg-encre': C.text, '--rg-gris': C.muted, '--rg-filet': C.border, '--rg-accent': C.accent, '--rg-sur-accent': C.onAccent }}>
       {Retour ? <Retour fermer={onFermer}/> : null}
       <div className="vrm-rg-poignee" data-glisser-poignee="" aria-hidden="true" onPointerDown={tirerDebut} onPointerUp={tirerFin} onPointerCancel={() => { tirer.current = null; }}><span/></div>
       <header className="vrm-rg-tete" onPointerDown={tirerDebut} onPointerUp={tirerFin} onPointerCancel={() => { tirer.current = null; }}>
         <div className="vrm-rg-tete-texte">
-          <h2 className="vrm-rg-h">{tr('glisser.titre')}</h2>
+          <h2 className="vrm-rg-h">{tr(pose === 'achats' ? 'relierTout.titreFeuille' : 'glisser.titre')}</h2>
           <p className="vrm-rg-aide" data-glisser-aide="">{choisi ? tr('glisser.aideChoisi') : cibleChoisie ? tr('glisser.aideCible') : tr('glisser.aideCourt')}</p>
           {/* (8 déc., lot relier-colonnes) Une phrase visible (≤ 8 mots, §7) ; le mode d'emploi entier et « N achats sans taille lue »
               derrière « Pourquoi ? » — le long paragraphe ne se coupe plus sous la barre du clavier. */}
           <Pourquoi attrs={{ 'data-glisser-pourquoi': '' }}>
             <p className="vrm-rg-pourquoi-p">{tr('glisser.aide')}</p>
             {details && nSansTaille && Array.isArray(L.achats) && L.achats.length ? <NoteTailleAchats n={nSansTaille} className="vrm-rg-note"/> : null}
+            {/* (31 déc.) Ce que la liste ne montre pas, et combien : les mêmes nombres que l'ancienne feuille, derrière UN « Pourquoi ? ». */}
+            {partage && partage.pasChez > 0 ? <p className="vrm-rg-pourquoi-p" data-glisser-pas-chez={partage.pasChez}>{tr('la.pasChez', { n: String(partage.pasChez) })}</p> : null}
+            {/* (31 déc.) « 1 897 à relier » dans Achats face à « Libres · 2 053 » ici : la différence, ce sont les comptes qu'il a retirés de ses totaux. */}
+            {nHorsTotaux ? <p className="vrm-rg-pourquoi-p" data-glisser-hors-totaux={nHorsTotaux}>{tr('glisser.horsTotaux', { n: nHorsTotaux })}</p> : null}
+            {partage && partage.exclus.total > 0 ? <p className="vrm-rg-pourquoi-p" data-glisser-masques={partage.exclus.total}>{tr('relierTout.masques', { n: String(partage.exclus.total) })}</p> : null}
           </Pourquoi>
         </div>
         {onListe ? <button type="button" className="vrm-rg-lien" data-glisser-liste="" onClick={onListe}>{tr('glisser.liste')}</button> : null}
@@ -488,9 +546,11 @@ export default function RelierGlisser({ achats, liens, tresProbables = null, cib
             {mode === 'cible' && cChoisie ? (cChoisie.lienActuel
               ? <span className="vrm-vl-etat vrm-rg-achat-etat is-relie" data-glisser-achat-etat="relie">{tr('ru.relieA', { titre: String(cChoisie.lienActuel.titre || '').slice(0, 40) || '—' })}</span>
               : <span className="vrm-vl-etat vrm-rg-achat-etat" data-glisser-achat-etat="aucun">{tr('glisser.pasAchatRelie')}</span>) : null}
+            {mode === 'cible' && sousCible ? <span className="vrm-rg-choisi-meta" data-glisser-choisi-meta="">{sousCible}</span> : null}
           </span>
           {mode === 'achat' && xChoisi ? <span className="vrm-rg-prix">{lotDe(xChoisi.a).lot ? tr('glisser.lot') : prixDe(xChoisi.a) != null ? montant(prixDe(xChoisi.a)) : '—'}</span> : null}
-          <button type="button" className="vrm-rg-changer" data-glisser-changer="" onClick={changer}>{tr('glisser.changer')}</button>
+          <span className="vrm-rg-choisi-gestes">{seule && cChoisie && cChoisie.lienActuel && onDelier && cChoisie.lienActuel.delier ? <button type="button" className="vrm-rg-changer" data-glisser-delier={cChoisie.key} onClick={() => onDelier(cChoisie)}>{tr('ru.delier')}</button> : null}
+            <button type="button" className="vrm-rg-changer" data-glisser-changer="" onClick={changer}>{tr('glisser.changer')}</button></span>
         </div>
       ) : null}
       <div className="vrm-rg-corps" ref={corpsRef} data-glisser-defile="">
@@ -509,32 +569,30 @@ export default function RelierGlisser({ achats, liens, tresProbables = null, cib
             actif={filtreA === 'relies' || nFiltresA > 0} badge={nombreActifs(choixA, DANS_FILTRES)} onOuvrir={() => setFeuille('achats')} attrs={{ 'data-glisser-filtre-achats': filtreA }}/>
             : <RangeeFiltres cote="achats" comptes={comptesA} choix={choixA} Icon={Icon} onChoix={(k, v) => choisirFacette('achats', k, v)} onFiltres={() => setFeuille('achats')}
             onEffacer={() => poserChoix('achats', () => ({}))}/>}
-          <ul className="vrm-rg-liste" data-glisser-achats={nA == null ? '' : String(nA)} data-glisser-achats-vus={Array.isArray(achatsVus) ? String(achatsVus.length) : ''}>
+          <ul key={filtreA} className="vrm-rg-liste" data-glisser-achats={nA == null ? '' : String(nA)} data-glisser-achats-vus={Array.isArray(achatsVus) ? String(achatsVus.length) : ''}>
             {achatsVus === undefined ? <li className="vrm-rg-attente" data-glisser-attente="achats" aria-busy="true"><span className="vrm-rg-sr">{tr('glisser.lecture')}</span>{[0, 1, 2, 3].map((i) => <span key={i} className="vrm-rg-attente-rangee" aria-hidden="true"><span className="vrm-rg-attente-photo"/><span className="vrm-rg-attente-traits"><span/><span/></span></span>)}</li>
               : achatsVus === null ? <li className="vrm-rg-vide">{tr('glisser.pasSu')}</li>
               : !achatsVus.length ? <li className="vrm-rg-vide" data-glisser-vide="achats">{qA || nombreActifs(choixA) ? tr('glisser.aucuneFiltre') : filtreA === 'relies' ? tr('glisser.aucunRelie') : tr('glisser.aucunAchat')}
                 {/* (21 déc.) une sortie : effacer la recherche et les filtres, sinon passer à l'autre liste (libres ⇄ reliés) */}
                 {qA || nombreActifs(choixA) ? <button type="button" className="vrm-rg-vide-sortie" data-glisser-vide-sortie="effacer" onClick={() => { setQA(''); poserChoix('achats', () => ({})); }}>{tr('rlf.effacer')}</button>
                   : <button type="button" className="vrm-rg-vide-sortie" data-glisser-vide-sortie={filtreA === 'relies' ? 'libres' : 'relies'} onClick={() => { setFiltreA(filtreA === 'relies' ? 'libres' : 'relies'); setNVusA(60); }}>{tr(filtreA === 'relies' ? 'glisser.voirLibres' : 'glisser.voirRelies')}</button>}</li>
-              : achatsVus.slice(0, nVusA).map((x) => (x.relie ? (
-                <li key={'r' + x.tx}>
-                  <div className="vrm-rg-carte vrm-rg-achat is-relie" data-glisser-relie={x.tx} data-rf-statut={lireA.statut(x) || undefined} data-rf-compte={(lireA.compte(x) || {}).cle || undefined}>{carteAchat(x)}</div>
-                </li>) : (
-                <li key={x.tx}>
-                  <button type="button" className="vrm-rg-carte vrm-rg-achat" data-glisser-achat={x.tx} data-glisser-ts={Date.parse((x.a && x.a.date) || '') || undefined} aria-pressed={choisi === x.tx}
-                    data-rf-statut={lireA.statut(x) || undefined} data-rf-compte={(lireA.compte(x) || {}).cle || undefined}
-                    data-glisser-source={leve && leve.tx === x.tx ? '1' : undefined}
-                    onPointerDown={(e) => debut(e, x)} onContextMenu={(e) => e.preventDefault()}
-                    onClick={() => toucherAchat(x)}>
-                    {carteAchat(x)}
-                  </button>
-                </li>)))}
+              : <>
+                {gauche.sugg.length ? <li className="vrm-rg-groupe" data-glisser-suggestions={String(gauche.sugg.length)} role="presentation"><span>{tr('relierTout.suggestions')}</span><span className="vrm-rg-n">{gauche.sugg.length}</span></li> : null}
+                {gauche.sugg.map((x, i) => ligneAchat(x, i === 0, i === gauche.sugg.length - 1, true))}
+                {gauche.sugg.length && gauche.reste.length ? <li className="vrm-rg-groupe" data-glisser-tous={String(gauche.reste.length)} role="presentation"><span>{tr('rsf.tousAchats')}</span><span className="vrm-rg-n">{gauche.reste.length}</span></li> : null}
+                {gauche.reste.slice(0, nVusA).map((x, i) => ligneAchat(x, i === 0, i === Math.min(nVusA, gauche.reste.length) - 1))}
+              </>}
             {/* La phrase « N achats sans taille lue », une fois, au BAS de la liste : au téléphone la moitié haute de
                 l'écran reste aux achats eux-mêmes. */}
-            {Array.isArray(achatsVus) && achatsVus.length > nVusA ? <li ref={finA} className="vrm-rg-plus-li"><button type="button" className="vrm-rg-plus" data-glisser-plus="achats" onClick={() => setNVusA((n) => n + 60)}>{tr('relierTout.plus', { n: String(achatsVus.length - nVusA) })}</button></li> : null}
+            {Array.isArray(gauche.reste) && gauche.reste.length > nVusA ? <li ref={finA} className="vrm-rg-plus-li"><button type="button" className="vrm-rg-plus" data-glisser-plus="achats" onClick={() => setNVusA((n) => n + 60)}>{tr('relierTout.plus', { n: String(gauche.reste.length - nVusA) })}</button></li> : null}
+            {auPoint.length ? <li className="vrm-rg-point" data-glisser-point={String(auPoint.length)} data-glisser-point-ouvert={pointOuvert ? '1' : '0'}>
+              <button type="button" className="vrm-rg-plus" aria-expanded={pointOuvert} data-glisser-point-bascule="" onClick={() => setPointOuvert((v) => !v)}>{tr('la.point.titre', { n: String(auPoint.length) })}</button>
+              {pointOuvert ? auPoint.map((a) => <div key={a.transaction_id} className="vrm-rg-carte vrm-rg-point-carte" data-glisser-point-achat={String(a.transaction_id)}>{carteAchat({ a, tx: String(a.transaction_id) }, true)}
+                <button type="button" className="vrm-rg-delier" data-glisser-retire={String(a.transaction_id)} onClick={() => onRetire(a)}>{tr('la.point.retire')}</button></div>) : null}
+            </li> : null}
           </ul>
         </section>
-        <section className="vrm-rg-col vrm-rg-cibles" aria-label={tr('glisser.cibles')}>
+        {seule ? null : <section className="vrm-rg-col vrm-rg-cibles" aria-label={tr('glisser.cibles')}>
           <div className="vrm-rg-entete">
           <h3 className="vrm-rg-h3">{tr('ru.cibles')}</h3>
           {!cote && L.cibles.length ? filtresCibles : null}
@@ -587,7 +645,7 @@ export default function RelierGlisser({ achats, liens, tresProbables = null, cib
                   {g.liste.length > nVusC ? <li ref={gi === groupesC.findIndex((y) => y.liste.length > nVusC) ? finC : null} className="vrm-rg-plus-li"><button type="button" className="vrm-rg-plus" data-glisser-plus="cibles" data-glisser-plus-groupe={g.genre} onClick={() => setNVusC((n) => n + 60)}>{tr('relierTout.plus', { n: String(g.liste.length - nVusC) })}</button></li> : null}
                 </React.Fragment>))}
           </ul>
-        </section>
+        </section>}
       </div>
       {leve && achatLeve ? (
         <div className="vrm-rg-flotte" data-glisser-flotte={leve.tx} aria-hidden="true"

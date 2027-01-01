@@ -25,6 +25,7 @@
 // Tables absentes (043 pas passée) ⇒ le programme se dit « pas installé », le
 // webhook acquitte sans rien écrire, le reste de VRM ne change pas.
 // ═══════════════════════════════════════════════════════════════════════════
+import { commenceParFormule } from './cellule-csv.js';
 import crypto from 'crypto';
 import { sbCle } from './cle.js';
 import { stripeApi, stripePret } from './stripe.js';
@@ -553,7 +554,7 @@ export async function vuePartenaire(jeton, maintenant = Date.now()) {
 }
 
 // ── L'ADMINISTRATION (Julien seul) ──────────────────────────────────────────
-const nomValide = (n) => { const t = String(n == null ? '' : n).normalize('NFC').replace(/\s+/g, ' ').trim(); return t.length >= 2 && t.length <= 40 && !/[<>{}\\]/.test(t) ? t : ''; };
+const nomValide = (n) => { const t = String(n == null ? '' : n).normalize('NFC').replace(/\s+/g, ' ').trim(); return t.length >= 2 && t.length <= 40 && !/[<>{}\\]/.test(t) && !commenceParFormule(t) ? t : ''; };   // (29 déc.) jamais un nom-formule
 const contactValide = (c) => { const t = String(c == null ? '' : c).replace(/\s+/g, ' ').trim(); if (!t) return null; return t.length <= 120 && !/[<>{}\\]/.test(t) ? t : undefined; };
 const jourValide = (d) => (/^\d{4}-\d{2}-\d{2}$/.test(String(d || '')) && Number.isFinite(Date.parse(d + 'T12:00:00Z')) ? String(d) : '');
 const ligneAdmin = (p, d, transferts) => ({
@@ -734,10 +735,25 @@ export async function actionAdmin(corps, maintenant = Date.now()) {
     if (!RE_MOIS.test(mois)) return { http: 400, corps: { ok: false, raison: 'mois' } };
     if (!le || Date.parse(le + 'T00:00:00Z') > maintenant + 86400000) return { http: 400, corps: { ok: false, raison: 'date' } };
     if (!Number.isInteger(cts) || cts <= 0 || cts > 10000000) return { http: 400, corps: { ok: false, raison: 'montant' } };
-    const w = await ecrire('POST', 'partenaire_versements', [{ partenaire: id, mois, montant_centimes: cts, verse_le: le, cree: new Date(maintenant).toISOString() }], 'return=minimal');
+    // (31 déc.) L'`id` (clé primaire de la 043) est DÉTERMINÉ par (créateur, mois, déjà versé pour ce mois) : rejoué, ou fait deux
+    // fois au même instant, le même versement porte le même id et la base refuse le second. Un vrai versement de plus part d'un
+    // « déjà versé » plus grand. `dejaVerse` : lu par l'appelant avec son reste dû ; absent ⇒ lu ici. Pas su ⇒ rien n'est écrit.
+    let deja = corps.dejaVerse;
+    if (!Number.isInteger(deja) || deja < 0) {
+      const lv = await lireTout(`partenaire_versements?partenaire=eq.${enc(id)}&mois=eq.${enc(mois)}&select=id,montant_centimes`, 'id.asc');
+      if (!lv.ok) return { http: 503, corps: { ok: false, raison: 'pas-su' } };
+      deja = lv.lignes.reduce((s, v) => s + (Number(v.montant_centimes) || 0), 0);
+    }
+    const w = await ecrire('POST', 'partenaire_versements', [{ id: idVersementCreateur(id, mois, deja), partenaire: id, mois, montant_centimes: cts, verse_le: le, cree: new Date(maintenant).toISOString() }], 'return=minimal');
+    if (!w.ok && (w.status === 409 || /23505/.test(w.texte))) return { http: 409, corps: { ok: false, raison: 'deja-verse' } };
     return w.ok ? { http: 200, corps: { ok: true } } : { http: 503, corps: { ok: false, raison: 'ecriture' } };
   }
   return { http: 400, corps: { ok: false, raison: 'action' } };
+}
+// L'identifiant (uuid) d'un versement créateur : le même pour deux requêtes qui partent du même « déjà versé ».
+export function idVersementCreateur(partenaire, mois, dejaVerse) {
+  const h = crypto.createHash('sha256').update(`vrm-partenaire-versement:${String(partenaire).toLowerCase()}:${mois}:${Number(dejaVerse)}`).digest('hex');
+  return `${h.slice(0, 8)}-${h.slice(8, 12)}-5${h.slice(13, 16)}-${((parseInt(h[16], 16) & 3) | 8).toString(16)}${h.slice(17, 20)}-${h.slice(20, 32)}`;
 }
 
 // ── (22 déc.) LE CRÉATEUR OUVRE SON ACCÈS GRATUIT ───────────────────────────

@@ -55,6 +55,7 @@ export const previsionUrssaf = ({ regime, rythme, now = new Date(), ligne = null
   const yms = moisPeriodeUrssaf(due);
   const declares = yms.filter((ym) => moisDeclare(declare, ym));
   let { ca, apayer, partiel } = montantPeriodeUrssaf(due, ligneSansMois(ligne, declares), taux);
+  const partielVentes = !!partiel;   // (29 déc., revue) le partiel des VENTES seules, avant le précompte (« à vérifier » se dit sur sa ligne)
   // (22 déc.) LE PRÉCOMPTE : sur les MÊMES mois (ceux pas encore notés « déclarés »), de la MÊME ligne.
   const pc = typeof precompte === 'function' ? precompte(yms.filter((ym) => !declares.includes(ym))) : null;
   const pcIci = pc && pc.concerne ? pc : null;
@@ -73,5 +74,5 @@ export const previsionUrssaf = ({ regime, rythme, now = new Date(), ligne = null
   const aDater = ligne && ligne.aDater && Number(ligne.aDater.n) > 0 ? Number(ligne.aDater.n) : 0;
   const base = { precompte: pcIci, rythme, label: due.label, dueDate: due.dueDate, daysLeft: due.daysLeft, periodStart: due.periodStart, periodEnd: due.periodEnd, mois: yms, declares, sautees, enCours };
   if (ca == null) return { etat: 'passu', ...base, ca: null, apayer: null, partiel: false, aDater };
-  return { etat: 'lu', ...base, ca, apayer, partiel, aDater: partiel ? aDater : 0, taux: typeof taux === 'function' ? taux(yms[0]) : taux };
+  return { etat: 'lu', ...base, ca, apayer, partiel, partielVentes, aDater: partiel ? aDater : 0, taux: typeof taux === 'function' ? taux(yms[0]) : taux };
 };

@@ -17,6 +17,8 @@ const B = require('./_bt-commun.cjs');
     try {
       await B.demarrer(pg, ICI, 'annonces');
       await pg.evaluate(() => window.dispatchEvent(new CustomEvent('vrm:preparer-photos', { detail: {} })));
+      await B.unePhoto(pg);
+      await pg.waitForSelector('[data-ea-marquer]', { state: 'attached', timeout: 20000 }).catch(() => {}); await pg.locator('[data-na-reglages-photos] [data-na-pli-ouvrir]').first().click({ timeout: 4000 }).catch(() => {});
       const vu = await pg.waitForSelector('[data-ea-marquer]', { timeout: 20000 }).then(() => true).catch(() => false);
       J.dit(vue, '« Préparer mes photos » s’ouvre et montre « Marquer mes photos »', vu);
       if (!vu) continue;

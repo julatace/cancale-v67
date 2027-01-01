@@ -107,7 +107,9 @@ export function recuParCommande(commandes, recu, ledger = null) {
   const garder = recu && typeof recu.garder === 'function' ? recu.garder : () => true;
   const lignes = [], ecartees = [];
   for (const o of commandes) {
-    if (!o || !o.orderId || !garder(o)) continue;
+    if (!o || !o.orderId) continue;
+    // ⚠️ (29 déc., revue) Remboursée EN PARTIE : ni sommée ni oubliée — à part, NOMMÉE (le total devient « au moins »), comme le Bilan et le CA.
+    if (!garder(o)) { if (String(o.orderPaymentStatus || '').toUpperCase() === 'PARTIALLY_REFUNDED') ecartees.push({ id: String(o.orderId), o, raison: 'rembourse-partiel' }); continue; }
     const r = recuDe(o) || { eur: null, raison: '' };
     const l = ledger && ledger[o.orderId] ? ledger[o.orderId] : null;
     if (l && l.rembourse) { ecartees.push({ id: String(o.orderId), o, raison: 'rembourse' }); continue; }
@@ -118,4 +120,16 @@ export function recuParCommande(commandes, recu, ledger = null) {
   lignes.sort((a, b) => b.quand - a.quand || a.id.localeCompare(b.id));
   const c = (v) => Math.round(v * 100);
   return { lignes, ecartees, total: lignes.reduce((t, x) => t + c(x.eur), 0) / 100, frais: lignes.reduce((t, x) => t + c(x.frais || 0), 0) / 100, partiel: ecartees.length > 0 };
+}
+
+// (29 déc., coutures — « un toucher dans eBay reste dans eBay ») « Publier » d'un écran eBay rendu DANS l'onglet eBay (Ventes vide,
+// Gérer sans annonce) : l'onglet ouvre SON formulaire (Annonces · Brouillons, `vrm:ebe-publier`, src/ecrans/EspaceEbay.jsx) ;
+// ailleurs (Ventes · eBay, Paramètres), le chemin d'avant (`?tab=plat_ebay&section=annonces`). Avant, depuis l'onglet eBay, il
+// partait sur l'écran Annonces de tous les sites.
+export function publierEbayIci() {
+  try {
+    if (typeof document !== 'undefined' && document.querySelector('[data-espace-ebay]')) { window.dispatchEvent(new Event('vrm:ebe-publier')); return 'espace'; }
+    window.dispatchEvent(new CustomEvent('vrm:aller', { detail: '?tab=plat_ebay&section=annonces' }));
+    return 'annonces';
+  } catch (_) { return null; }
 }

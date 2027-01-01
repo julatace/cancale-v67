@@ -104,6 +104,7 @@ const sansCommentaires = (s) => s.replace(/\/\*[\s\S]*?\*\//g, '').split('\n').m
       const txt = fs.readFileSync(path.join(RACINE, 'src', f), 'utf8');
       fs.mkdirSync(path.dirname(path.join(dir, 'src', f)), { recursive: true });
       fs.writeFileSync(path.join(dir, 'src', f), txt);
+      for (const m of txt.matchAll(/from\s+['"](?:\.\.\/)+(api\/_lib\/[^'"]+\.js)['"]/g)) { fs.mkdirSync(path.join(dir, 'api', '_lib'), { recursive: true }); fs.copyFileSync(path.join(RACINE, m[1]), path.join(dir, m[1])); }   // (31 déc.) i18n lit une règle du serveur
       for (const m of txt.matchAll(/(?:^|\n)\s*(?:import|export)\s[^'"]*?from\s+['"](\.\/[^'"]+\.js)['"]/g)) copier(path.posix.normalize(path.posix.join(path.posix.dirname(f), m[1])));
     };
     for (const f of ['publierAilleurs.js', 'verifAnnonce.js']) copier(f);

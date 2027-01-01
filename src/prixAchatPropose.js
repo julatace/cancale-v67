@@ -29,7 +29,7 @@
 // ─────────────────────────────────────────────────────────────────────────────
 
 // Un achat qui n'a rien coûté (remboursé, annulé, échoué, refusé, retour).
-export const ACHAT_SANS_COUT = /annul|cancel|refus|rembours|retour|suspend|[ée]chou|failed/i;
+export const ACHAT_SANS_COUT = /annul|cancel|refus|rembours|retour|suspend|[ée]chou|failed|refund/i;
 
 const euros = (c) => {
   const n = Math.abs(c);
@@ -163,10 +163,11 @@ export function texteProposition(p, dit = (cle, francais) => francais) {
   if (!p || !Number.isSafeInteger(p.centimes)) return null;
   const recu = p.source === 'recu';
   return {
-    libelle: recu ? 'Payé sur Vinted' : dit('arr.prix.article', 'Article seul sur Vinted'),
+    // (29 déc., revue vinted-achats n° 12) les trois textes passent aussi par la traduction de l'écran
+    libelle: recu ? dit('rv2a.pap.payeVinted', 'Payé sur Vinted') : dit('arr.prix.article', 'Article seul sur Vinted'),
     montant: texteCentimes(p.centimes),
     detail: recu ? (p.detail || '') : dit('pap.sansPort', 'sans le port ni les frais Vinted (reçu pas lu)'),
-    garder: 'Garder', corriger: 'Corriger',
+    garder: dit('rv2a.pap.garder', 'Garder'), corriger: dit('rv2a.pap.corriger', 'Corriger'),
   };
 }
 

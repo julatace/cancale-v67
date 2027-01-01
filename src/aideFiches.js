@@ -45,7 +45,7 @@ export const FICHES_AIDE = [
   { id: 'journee-faire', ecran: 'journee', q: 'Voir ce que j’ai à faire aujourd’hui', etapes: ['Ouvre Aujourd’hui.', 'Le plus pressé est en haut.', 'Touche une tâche pour faire son geste.'], aller: { lien: '?tab=journee' }, mots: ['taches', 'aujourd', 'accueil', 'priorite', 'urgent'] },
   { id: 'journee-semaine', ecran: 'journee', q: 'Voir le bilan de ma semaine', etapes: ['Aujourd’hui → Ma semaine.', 'Ventes, colis et argent des sept derniers jours.'], aller: { lien: '?tab=semaine' }, mots: ['bilan', 'semaine', 'recap', 'resume', 'hebdo'] },
   { id: 'journee-trancher', ecran: 'journee', q: 'Trancher ce que VRM n’a pas su décider', etapes: ['Ouvre « À trancher ».', 'Chaque ligne te mène au bon endroit.', 'Ton choix règle la question.'], aller: { lien: '?tab=trancher' }, mots: ['trancher', 'decider', 'choisir', 'doute', 'question'] },
-  { id: 'journee-notifs', ecran: 'journee', q: 'Être prévenu sur mon téléphone', etapes: ['Paramètres → Notifications → Sur le téléphone.', 'Allume ce qui t’intéresse.'], aller: { lien: '?tab=settings&reglage=push' }, mots: ['notification', 'notifs', 'alerte', 'prevenir', 'push', 'telephone'] },
+  { id: 'journee-notifs', ecran: 'journee', q: 'Être prévenu sur mon téléphone', etapes: ['Paramètres → Notifications → Activer sur cet appareil.', 'Allume ce qui t’intéresse.'], aller: { lien: '?tab=settings&reglage=push' }, mots: ['notification', 'notifs', 'alerte', 'prevenir', 'push', 'telephone'] },
   { id: 'journee-agenda', ecran: 'journee', niveau: 'complet', q: 'Mettre mes échéances dans mon agenda', etapes: ['Paramètres → Notifications → Agenda.', 'Copie le lien dans ton agenda.'], aller: { lien: '?tab=settings&reglage=agenda' }, mots: ['agenda', 'calendrier', 'echeance', 'rappel', 'google', 'ical'] },
 
   // Annonces
@@ -107,7 +107,7 @@ export const FICHES_AIDE = [
   { id: 'argent-benefice', ecran: 'compta', q: 'Voir mon bénéfice du mois', etapes: ['Ouvre Argent.', 'Le bénéfice est en tête.', '« Au moins » : un prix d’achat manque.'], aller: { lien: '?tab=argent' }, mots: ['benefice', 'gagne', 'marge', 'mois', 'argent'] },
   { id: 'stats-meilleur', ecran: 'dashboard', q: 'Voir ce qui se vend le mieux', etapes: ['Argent → Statistiques.', 'Choisis la période en haut.'], aller: { lien: '?tab=stats' }, mots: ['statistiques', 'stats', 'mieux', 'vend', 'meilleur', 'top'] },
   { id: 'stats-periode', ecran: 'dashboard', q: 'Changer la période des statistiques', etapes: ['Argent → Statistiques.', 'Choisis la période en haut : mois, année…'], aller: { lien: '?tab=stats' }, mots: ['periode', 'mois', 'annee', 'semaine', 'dates', 'changer'] },
-  { id: 'stats-ambre', ecran: 'dashboard', q: 'Comprendre un chiffre en ambre', etapes: ['L’ambre veut dire : un geste t’attend.', 'Touche le chiffre pour voir lequel.'], aller: { lien: '?tab=stats' }, mots: ['ambre', 'orange', 'couleur', 'jaune', 'chiffre'] },
+  { id: 'stats-tiret', ecran: 'dashboard', q: 'Comprendre un tiret « — »', etapes: ['Le tiret veut dire : VRM ne le sait pas encore.', 'Dessous, il dit ce qui manque.'], aller: { lien: '?tab=stats' }, mots: ['tiret', 'vide', 'manque', 'chiffre', 'ambre', 'couleur'] },
   { id: 'stats-prix-marche', ecran: 'dashboard', niveau: 'complet', q: 'Voir le prix du marché d’un modèle', etapes: ['Argent → Statistiques → Prix qui marche.', 'Cherche le modèle.'], aller: { lien: '?tab=prixmarche' }, mots: ['prix', 'marche', 'cote', 'modele', 'combien', 'vaut'] },
 
   // Paramètres

@@ -52,7 +52,10 @@ export default function ObjectifMoisAnneau({ objectif: o, montant = (x) => Strin
   // Rien vendu encore : « 3 000 € à faire » dit déjà la cible ; « sur 3 000 € » l'écrirait une seconde fois.
   const ligne3 = [lu && reste === o.cible ? '' : tr('oma.sur', { cible: q(o.cible) }), joursTexte].filter(Boolean).join(' · ');
   const centre = lu ? nombre(pct) + '\u00a0%' : '—';
-  const ouvrir = () => { setSaisie(String(o.cible).replace('.', ',')); setKo(false); setOuvert(true); };
+  // (29 déc., revue Aujourd'hui) la saisie pré-remplie avec le séparateur décimal de la LANGUE (« 1500.5 » en anglais), sans groupement
+  // (`lireSaisieObjectif` lit la virgule comme le point).
+  const enLangue = (v) => { try { return new Intl.NumberFormat(localeCourante(), { useGrouping: false, maximumFractionDigits: 2 }).format(Number(v)); } catch (_) { return String(v); } };
+  const ouvrir = () => { setSaisie(enLangue(o.cible)); setKo(false); setOuvert(true); };
   const enregistrer = () => { if (typeof o.enregistrer === 'function' && o.enregistrer(saisie)) setOuvert(false); else setKo(true); };
   return (
     <>
@@ -74,7 +77,9 @@ export default function ObjectifMoisAnneau({ objectif: o, montant = (x) => Strin
           <span className="n-oma-titre">{tr('oma.titre', { mois })}</span>
           <span className="n-oma-montant"><b data-oma-grand="" className={lu ? undefined : 'n-oma-inconnu'}>{grand}</b>{lu && !atteint ? <small>{tr('oma.aFaire')}</small> : null}</span>
           <span className="n-oma-jours" data-oma-reste="">{ligne3 || '\u00a0'}</span>
-          <span className="n-oma-couv" data-oma-couverture={couverture ? '1' : '0'}>{couverture || '\u00a0'}</span>
+          {/* (29 déc., revue Aujourd'hui) Deux manques ou plus : la tuile (220 px) dit leur NOMBRE ; les noms sont dans l'étiquette du bouton
+              (au lecteur d'écran) et au survol — « Pas encore lu : compte-a, Le… » coupait le site manquant. */}
+          <span className="n-oma-couv" data-oma-couverture={couverture ? '1' : '0'} title={lu && o.partiel && manque.length >= 2 ? couverture : undefined}>{(lu && o.partiel && manque.length >= 2 ? tr('oma.pasLuN', { n: manque.length }) : couverture) || '\u00a0'}</span>
         </span>
       </button>
       <Feuille ouverte={ouvert} onFermer={() => setOuvert(false)} titre={tr('oma.feuille')} detente="moitie" attrs={{ 'data-oma-feuille': '' }}

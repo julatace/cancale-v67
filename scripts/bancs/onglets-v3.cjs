@@ -39,6 +39,7 @@
 //  Un banc ne meurt pas, il rapporte : une ligne par défaut, code de sortie 1.
 // ════════════════════════════════════════════════════════════════════════════
 'use strict';
+require('./_milieu-de-mois.cjs');   // (1er janv.) le 1er du mois, Argent n'a aucune vente : « Aucune vente », pas de graphique à juger (V16)
 const path = require('path'), fs = require('fs');
 require('./_porte-banc.cjs');
 if (!process.env.VIGNETTES_V4) process.env.VIGNETTES_V4 = '1';   // (9 déc.) les photos inventées de la maquette v4
@@ -66,6 +67,12 @@ function sonde() {
       // (11 déc., decisions-expliquees) L'ÎLE du haut (position fixe, elle ne pousse rien) s'ouvre en grandissant : comme ses rectangles
       // (V1, `.n-ile-zone` écartée plus bas), ses décalages se comptent À PART (`clsIle`) ; un décalage qui touche AUSSI autre chose compte.
       const src = e.sources || []; if (src.length && src.every((x) => x.node && x.node.nodeType === 1 && x.node.closest && x.node.closest('.n-ile-zone'))) { S.clsIle = (S.clsIle || 0) + e.value; continue; }
+      // (1er janv.) Artefact de Chrome, pas un mouvement : quand l'ancêtre d'une barre FIXE passe de caché à montré, il donne le rectangle
+      // « d'avant » dans le repère de la barre elle-même (« Comptes » 8,8 → 468,8 alors que, relevé à CHAQUE image, il est resté à 468).
+      // Écarté seulement si le rectangle d'avant est EXACTEMENT la place du nœud dans SA barre fixe ; un vrai glissement ne l'est pas.
+      const dansFixe = (x) => { let f = x.node && x.node.nodeType === 1 ? x.node : null; while (f && getComputedStyle(f).position !== 'fixed') f = f.parentElement; if (!f) return false;
+        const b = f.getBoundingClientRect(); if (b.x < 24 && b.y < 24) return false; return Math.abs(x.previousRect.x - (x.currentRect.x - b.x)) < 1 && Math.abs(x.previousRect.y - (x.currentRect.y - b.y)) < 1 && x.previousRect.width === x.currentRect.width; };
+      if (src.length && src.every(dansFixe)) { S.clsFixe = (S.clsFixe || 0) + e.value; continue; }
       S.cls += e.value;
       if (S.sources.length < 8) for (const s of e.sources || []) { const n = s.node; S.sources.push((n && n.nodeType === 1 ? (n.className && typeof n.className === 'string' ? n.tagName.toLowerCase() + '.' + n.className.split(' ')[0] : n.tagName.toLowerCase()) : n ? '#texte' : '?') + ` ${Math.round(s.previousRect.y)}→${Math.round(s.currentRect.y)}` + (Math.round(s.previousRect.x) !== Math.round(s.currentRect.x) || Math.round(s.previousRect.width) !== Math.round(s.currentRect.width) ? ` (x ${Math.round(s.previousRect.x)}→${Math.round(s.currentRect.x)}, l ${Math.round(s.previousRect.width)}→${Math.round(s.currentRect.width)})` : '') + (n && n.nodeType === 1 && n.textContent ? ` « ${n.textContent.trim().slice(0, 20)} »` : '') + ` @${Math.round(e.startTime)} ms`); } } })
       .observe({ type: 'layout-shift', buffered: true });
@@ -110,7 +117,13 @@ function juger({ W, sombre, onglet }) {
   // (9 déc., maquette v4 validée) la gouttière du téléphone : 22 ; (26 déc., refonte du téléphone) 16 pour les écrans d'un site refaits.
   const REFAIT = W < 768 && ['annonces', 'ventes', 'messages', 'achats', 'retirer', 'argent'].includes(onglet);
   const G4 = REFAIT ? 16 : 22;
-  const out = { dessus: [], deborde: [], rogne: [], gouttiere: [], cibles: [], transfo: [], encre: [], geo: [], alerte: [], bord: [], hauteurs: [], vus: { pilules: 0, blocs: 0, v4: !!document.querySelector('[data-v4-journee] .n-v4-heros [data-v4-vendu], [data-v4-journee] [data-v4-vendu]') } };
+  const out = { recouvre: [], dessus: [], deborde: [], rogne: [], gouttiere: [], cibles: [], transfo: [], encre: [], geo: [], alerte: [], bord: [], hauteurs: [], vus: { pilules: 0, blocs: 0, v4: !!document.querySelector('[data-v4-journee] .n-v4-heros [data-v4-vendu], [data-v4-journee] [data-v4-vendu]') } };
+  // V20 · (1er janv., Achats 1512 : « Comptes » posé sur « Vinted lu à 15:01 ») à l'ordinateur, rien ne se recouvre sur la ligne du titre
+  if (W > 1000 ) { const vu = (e) => { const b = e.getBoundingClientRect(); return b.width > 4 && b.height > 4 && b.top < 64 && getComputedStyle(e).visibility !== 'hidden'; };
+    const L = [...document.querySelectorAll('.vrm-main h1, .vrm-main .vrm-aide-bouton, .vrm-main .av3-puce, .vrm-main .vms-tuile, .vrm-main .n-fsc-colle button')].filter(vu).map((e) => { let b = e.getBoundingClientRect(); if (e.tagName === 'H1') { const r = document.createRange(); r.selectNodeContents(e); b = r.getBoundingClientRect(); } return { e, b }; });
+    out.vus.ligneTitre = L.length;
+    for (let i = 0; i < L.length; i++) for (let j = i + 1; j < L.length; j++) { const A = L[i], B = L[j]; if (A.e.contains(B.e) || B.e.contains(A.e)) continue;
+      const x = Math.min(A.b.right, B.b.right) - Math.max(A.b.left, B.b.left), y = Math.min(A.b.bottom, B.b.bottom) - Math.max(A.b.top, B.b.top); if (x > 2 && y > 2) out.recouvre.push(`« ${A.e.textContent.trim().slice(0, 24)} » et « ${B.e.textContent.trim().slice(0, 24)} » sur ${Math.round(x)} px`); } }
   const vis = (el) => { if (!el || !el.isConnected) return false; if (el.closest('[hidden],[inert],[data-ecran-cache],.vrm-sr-only,.sr-only,.n-lu-seul,.n-feuille,[role="dialog"]')) return false;
     if (el.checkVisibility && !el.checkVisibility({ checkOpacity: true, checkVisibilityCSS: true })) return false; const r = el.getBoundingClientRect(); return r.width >= 2 && r.height >= 2 && r.bottom > 0 && r.top < innerHeight; };
   const nom = (el) => { const c = typeof el.className === 'string' ? el.className.split(/\s+/).filter(Boolean).slice(0, 2).join('.') : '';
@@ -126,6 +139,9 @@ function juger({ W, sombre, onglet }) {
   const rb = barre ? barre.getBoundingClientRect() : null;
   const tel = W < 600;
   const defileCote = (el) => { for (let q = el.parentElement; q && q !== document.body; q = q.parentElement) { const cs = getComputedStyle(q); if (/(auto|scroll)/.test(cs.overflowX) && q.scrollWidth > q.clientWidth + 1) return q; } return null; };
+  // (1er janv. 2027, la ligne de la semaine) Un TRAIT (le dessin d'un <svg>, jamais un texte ni une boîte) qui part d'avant le bord et que SON graphique COUPE dans l'écran ne
+  // dépasse de rien : rien n'est peint dehors. Le cadre lui-même reste jugé comme tout le reste.
+  const traitCoupe = (el) => { if (!/^(path|line|polyline)$/i.test(el.tagName)) return false; const fig = el.closest('[role="img"], figure'); if (!fig) return false; for (let q = el.parentElement; q && fig.contains(q); q = q.parentElement) { if (!/(hidden|clip)/.test(getComputedStyle(q).overflowX) || q.ownerSVGElement || q.tagName.toLowerCase() === 'svg') continue; const c = q.getBoundingClientRect(); return c.left >= -1 && c.right <= innerWidth + 1; } return false; };
   const zone = (el) => { // la zone touchée : le rectangle, agrandi par un ::after positionné (inset négatif)
     const r = el.getBoundingClientRect(); const a = getComputedStyle(el, '::after');
     if (!a || a.content === 'none' || a.content === 'normal' || a.position !== 'absolute') return { l: r.width, h: r.height };
@@ -165,7 +181,7 @@ function juger({ W, sombre, onglet }) {
   for (const el of main.querySelectorAll('*')) {
     if (out.deborde.length > 12) break;
     const r = el.getBoundingClientRect(); if (r.right <= innerWidth + 1 && r.left >= -1) continue;
-    if (!vis(el) || defileCote(el)) continue;
+    if (!vis(el) || defileCote(el) || traitCoupe(el)) continue;
     out.deborde.push({ quoi: nom(el), de: Math.round(Math.max(r.right - innerWidth, -r.left)) });
   }
   for (const el of main.querySelectorAll('.n-v3-pilule, .n-v3-capsule-choix, .n-v3-tuile-valeur, .n-v3-heros-valeur, .n-v3-ligne-valeur, .n-v3-alerte-lien, .n-v3-entete-action, .n-barre-titre h1')) {
@@ -337,7 +353,10 @@ function juger({ W, sombre, onglet }) {
         // et jamais coupé. Mesuré sur le titre lui-même, à chaque taille (style posé puis retiré) : un titre resserré alors que 32 tenait
         // est ROUGE, un titre coupé aussi.
         const tient = (px, ls) => { const av = h1.getAttribute('data-v3-serre'); h1.removeAttribute('data-v3-serre'); h1.style.setProperty('font-size', px + 'px', 'important'); h1.style.setProperty('letter-spacing', ls, 'important'); const ok = h1.scrollWidth <= h1.clientWidth + 1; h1.style.removeProperty('font-size'); h1.style.removeProperty('letter-spacing'); if (av != null) h1.setAttribute('data-v3-serre', av); return ok; };
-        const attendu = tient(34, '-.85px') ? 34 : tient(28, '-.6px') ? 28 : 22;   // (9 déc., v4) 34 s'il tient, sinon 28 puis 22
+        // (1er janv.) Aujourd'hui garde SA mise en page (31 déc., Julien) : son titre était à 28 à côté du rond Messages ; le rond retiré
+        // (« enlève le logo avec les messages en haut »), il ne grossit pas (Page.jsx `serre`, 97fb2a25) : 28 exactement, coupé = rouge.
+        const plafond = document.querySelector('.vrm-main[data-ecran="journee"]') ? 28 : 34;
+        const attendu = plafond === 34 && tient(34, '-.85px') ? 34 : tient(28, '-.6px') ? 28 : 22;   // (9 déc., v4) 34 s'il tient, sinon 28 puis 22
         ecart('titre : taille (34 s’il tient, sinon le palier où il tient)', parseFloat(getComputedStyle(h1).fontSize), attendu, 0.1); ecart('titre : graisse', Number(cs.fontWeight), 700, 0);
         if (h1.scrollWidth > h1.clientWidth + 1) out.geo.push(`titre coupé (${h1.scrollWidth} > ${h1.clientWidth})`);
         ecart('titre : gauche', tx.left, G4, 1.5);
@@ -349,7 +368,11 @@ function juger({ W, sombre, onglet }) {
           const ri = ics.map(dessin);
           // (10 déc., Julien : « en haut, je n'ai plus l'onglet pour voir tous les onglets ») Un onglet de la barre du bas porte, en DERNIER
           // à droite, le rond qui ouvre le Menu (`data-v4-rond="grille"`) : 3 ronds au plus (les 2 de la maquette + le Menu).
-          if (!dessous && !bandeau && !ics[ics.length - 1].matches('[data-v4-rond="grille"]')) out.geo.push('le rond du Menu n’est pas le dernier à droite');
+          // (29 déc., revue coque) « Toutes les ventes » (deux sites ou plus) n'est à aucune place de la barre : son rond de RETOUR mène au
+          // Menu (`data-v4-hors-place`) — la grille n'y est pas (deux portes vers le même Menu), 3 ronds au plus comme ailleurs.
+          const horsPlace = !!barre.querySelector('[data-v4-hors-place]');
+          if (horsPlace && ics.some((b) => b.matches('[data-v4-rond="grille"]'))) out.geo.push('hors place : la grille du Menu en double du rond de retour');
+          if (!dessous && !bandeau && !horsPlace && !ics[ics.length - 1].matches('[data-v4-rond="grille"]')) out.geo.push('le rond du Menu n’est pas le dernier à droite');
           if (bandeau && ics.some((b) => b.matches('[data-v4-rond="grille"], [data-v4-rond="menu"]'))) out.geo.push('espace : un rond Menu en double du « ⋯ » de la tête');
           if (ri.length > (dessous ? 2 : 3)) out.geo.push(`${ri.length} ronds (${dessous ? 2 : 3} au plus)`);
           for (const q of ri) { ecart('icône : côté', q.width, 38, 0.6); ecart('icône : haut', q.height, 38, 0.6); }
@@ -426,7 +449,8 @@ function juger({ W, sombre, onglet }) {
   for (const [x, y] of [[innerWidth * 0.6, innerHeight - 24], [innerWidth - 24, innerHeight / 2], [12, innerHeight / 2]]) {
     let fond = null;
     // (14 déc.) Un BOUTON plein largeur (« Imprimer N bordereaux », blanc en sombre par dessin) n'est pas le fond de la page : on le traverse.
-    for (const e of document.elementsFromPoint(x, y)) { if (e.closest && e.closest('button, a, [role="button"]')) continue; const c = rgba(getComputedStyle(e).backgroundColor); if (c && c.a > 0.5) { fond = c; break; } }
+    // (1er janv.) La CARTE des relais aussi : sombre dans les deux thèmes, par dessin ; passée sous les onglets, elle est au milieu de l'écran.
+    for (const e of document.elementsFromPoint(x, y)) { if (e.closest && e.closest('button, a, [role="button"], .apt-geo')) continue; const c = rgba(getComputedStyle(e).backgroundColor); if (c && c.a > 0.5) { fond = c; break; } }
     if (!fond) fond = rgba(getComputedStyle(document.body).backgroundColor) || rgba(getComputedStyle(document.documentElement).backgroundColor);
     const L = fond ? lum(fond) : null;
     if (L == null || (sombre ? L > 0.2 : L < 0.5)) out.theme.push(`fond (${Math.round(x)},${Math.round(y)}) ${fond ? `rgb(${Math.round(fond.r)},${Math.round(fond.g)},${Math.round(fond.b)})` : 'aucun'} en ${sombre ? 'sombre' : 'clair'}`);
@@ -548,9 +572,12 @@ async function jouerGraphe(pg, onglet) {
   await pg.mouse.move(r.x + r.w * 0.02, r.y + r.h / 2);
   await pg.waitForTimeout(150);
   const etat = () => pg.evaluate((s) => { const g = document.querySelector(s); const v = g.querySelector('.n-v4-touche-val'); const t = g.querySelector('.n-v4-touche-trait');
+    // (1er janv.) la ligne de la semaine : le POINT glisse sur le jour choisi — il compte s'il est sous SA lettre (2 px), pas s'il existe.
+    const pt = g.querySelector('[data-v4-dernier] > i'), jr = g.querySelector(`[data-v4-jour="${g.getAttribute('data-v4-touche')}"]`), cx = (e) => { const q = e.getBoundingClientRect(); return q.left + q.width / 2; }, point = !!(pt && jr && Math.abs(cx(pt) - cx(jr)) <= 2);
     const barres = [...g.querySelectorAll(':scope > div i, .n-v4a-gr-barres > span i')].map((i) => getComputedStyle(i).backgroundColor);
     const futur = !!g.querySelector('.n-v4a-gr-barres > span.touche.is-futur');   // (10 déc.) un jour sans donnée (à venir, pas su) n'a pas de barre à blanchir
-    return { i: g.getAttribute('data-v4-touche'), val: v && !v.hasAttribute('data-v4-val-defaut') ? v.textContent.trim() : null, h: v ? Math.round(v.getBoundingClientRect().height) : 0, trait: !!t, barres, futur }; }, sel);
+    return { i: g.getAttribute('data-v4-touche'), val: v && !v.hasAttribute('data-v4-val-defaut') ? v.textContent.trim() : null, h: v ? Math.round(v.getBoundingClientRect().height) : 0, trait: !!t || point, barres, futur }; }, sel);
+  if (onglet === 'journee') await pg.waitForTimeout(350);   // le point glisse en 180 ms
   const e0 = await etat();
   if (e0.i !== '0') pb.push(`le premier point n’est pas choisi (data-v4-touche=${e0.i})`);
   if (!e0.val) pb.push('aucune valeur écrite au-dessus');
@@ -661,6 +688,7 @@ async function allerRetirer(pg) {
         const lignes = [
           ['V1 rien ne bouge au chargement', bouge],
           ['V2 rien au-dessus de la barre', r.dessus.map((x) => `${x.quoi} à (${x.x},${x.y})`)],
+          ['V20 rien ne se recouvre sur la ligne du titre', r.recouvre],
           ['V3 aucun débordement ni texte rogné', [...r.deborde.map((x) => `${x.quoi} +${x.de}px`), ...r.rogne.map((x) => `rogné ${x.quoi} +${x.de}px`)]],
           ['V4 gouttière 22 px', r.gouttiere.map((x) => `${x.quoi} ${x.g}/${x.d}`)],
           ['V5 cibles ≥ 44', r.cibles.map((x) => `${x.quoi} ${x.l}×${x.h}`)],
@@ -729,7 +757,7 @@ async function allerRetirer(pg) {
       const ecranCopie = URL_ONGLET[onglet];
       let rangee = false;
       for (let i = 0; i < 30 && !rangee; i++) { await o.pg.waitForTimeout(1000);
-        rangee = await o.pg.evaluate((ec) => new Promise((ok) => { try { const rq = indexedDB.open('vrm-copies-ecrans', 1); rq.onsuccess = () => { try { const t = rq.result.transaction('copies', 'readonly').objectStore('copies').getAll(); t.onsuccess = () => ok((t.result || []).some((c) => c.ecran === ec)); t.onerror = () => ok(false); } catch (_) { ok(false); } }; rq.onerror = () => ok(false); } catch (_) { ok(false); } }), ecranCopie); }
+        rangee = await o.pg.evaluate((ec) => new Promise((ok) => { try { const rq = indexedDB.open('vrm-copies-ecrans', 1); rq.onupgradeneeded = () => { try { rq.transaction.abort(); } catch (_) {} };   /* (1er janv.) ouverte AVANT l'app, la base naissait vide, sans son magasin : l'app n'y rangeait plus jamais rien */ rq.onsuccess = () => { try { const t = rq.result.transaction('copies', 'readonly').objectStore('copies').getAll(); t.onsuccess = () => ok((t.result || []).some((c) => c.ecran === ec)); t.onerror = () => ok(false); } catch (_) { ok(false); } }; rq.onerror = () => ok(false); } catch (_) { ok(false); } }), ecranCopie); }
       // … et cette copie devient celle d'une VERSION D'AVANT : son schéma d'alors (1), un autre build, et une autre disposition (les
       // blocs d'hier en tête : « À envoyer », « N° à écrire »).
       const vieillie = rangee && await o.pg.evaluate((ec) => new Promise((ok) => { try { const rq = indexedDB.open('vrm-copies-ecrans', 1); rq.onsuccess = () => { try {

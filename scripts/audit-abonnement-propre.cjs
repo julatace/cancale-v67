@@ -163,6 +163,10 @@ const evt = (type, objet, created) => JSON.stringify({ id: 'evt_' + created, typ
     const r3 = E.rappelEssai(e3), r1 = E.rappelEssai(e1);
     dit(r3 && r3.seuil === 'j3' && /dans 3 jours/.test(r3.texte) && /16,99 € \/ mois/.test(r3.texte) && /résilies avant/.test(r3.texte), 'J-3 : la ligne dit quand, combien, et qu’on peut résilier avant', r3 && r3.texte);
     dit(r1 && r1.seuil === 'j1' && /demain/.test(r1.texte), 'J-1 : « demain »', r1 && r1.texte);
+    // (1er janv.) L'essai sans carte terminé, jamais abonné ensuite ⇒ « essai terminé » ; un vrai ancien abonné, un essai en cours ⇒ non.
+    { const J = 864e5, iso = (t) => new Date(t).toISOString(), g = { ok: true, acces: true, plan: 'gratuit', finAncien: iso(T0 - J) }, ess = (f) => ({ plan: 'pro', debut: iso(f - 3 * J), fin: iso(f) });
+      dit(E.etatAbonnement({ ...g, essaiServeur: ess(T0 - J) }, T0).essaiFini === true && !E.etatAbonnement({ ...g, statut: 'canceled', peutGerer: true, essaiServeur: ess(T0 - 9 * J) }, T0).essaiFini
+        && !E.etatAbonnement({ ...g, finAncien: null, plan: 'pro', essaiServeur: ess(T0 + J) }, T0).essaiFini, 'essai sans carte terminé ⇒ « Ton essai est terminé », jamais « Ton abonnement a pris fin »'); }
     const er = E.etatAbonnement(srv(1, { annuleFinPeriode: true }), T0), rr = E.rappelEssai(er);
     dit(er.etat === 'essai-resilie' && rr && /Rien ne sera prélevé/.test(rr.texte), 'essai résilié, J-1 : « rien ne sera prélevé »', rr && rr.texte);
     const sansPrix = E.rappelEssai(E.etatAbonnement(srv(2, { prixAbonnement: null }), T0));

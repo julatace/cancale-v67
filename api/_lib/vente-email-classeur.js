@@ -547,6 +547,25 @@ export function idsVenteEmail(site, champs) {
   return out;
 }
 
+// (29 déc., revue e-mails #1 #35) LA LIGNE DÉJÀ RANGÉE d'une vente, trouvée par les champs qu'elle PORTE (`commande`, `annonce`),
+// quand son id est l'autre identité. `lignes` : `{ id, commande, annonce }` projetées. Règle (identité seule, §5) :
+//   · l'e-mail porte une commande ⇒ la ligne de la MÊME commande ; sinon une ligne SANS commande de la même annonce, si elle est seule ;
+//   · l'e-mail ne porte que l'annonce ⇒ la ligne de cette annonce si elle est SEULE (deux commandes d'une même annonce ⇒ '' : rien deviné).
+export function ligneVenteParIdentite(lignes, champs) {
+  const c = champs || {}, s = (v) => String(v == null ? '' : v).trim();
+  const L = (Array.isArray(lignes) ? lignes : []).filter((l) => l && s(l.id).startsWith(PREFIXE_VENTE_EMAIL));
+  const cmd = s(c.commande), ann = s(c.annonce);
+  if (cmd) {
+    const m = L.filter((l) => s(l.commande) === cmd);
+    if (m.length) return s(m[0].id);
+    const sans = ann ? L.filter((l) => !s(l.commande) && s(l.annonce) === ann) : [];
+    return sans.length === 1 ? s(sans[0].id) : '';
+  }
+  if (!ann) return '';
+  const m = L.filter((l) => s(l.annonce) === ann);
+  return m.length === 1 ? s(m[0].id) : '';
+}
+
 // LA FUSION d'un e-mail dans SA ligne (comparer-et-échanger côté route). Rend la nouvelle
 // donnée, ou `undefined` si rien ne change (un rejeu du même e-mail ne change rien).
 //   · une valeur connue n'est jamais remplacée par une autre (un vide ne remplace rien) ;

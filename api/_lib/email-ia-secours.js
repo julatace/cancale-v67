@@ -50,11 +50,13 @@ export const IA_EMAIL = Object.freeze({
   delaiMs: 15000,
   gabaritsMax: 300,
   gabaritMax: 1500,
+  gabaritJours: 90,            // (29 déc.) un gabarit non revu depuis 90 jours sort de la ligne gardée
   appelsSansReponse: 3,
 });
 export const CHAMPS_EMAIL = Object.freeze(['code', 'suivi', 'lieu', 'limite', 'transaction', 'montant']);
 export const ID_GABARITS = 'email_ia_gabarits';
 export const ID_PLAFONDS = 'email_ia_plafonds';
+export const ID_CHOIX_IA_EMAILS = 'vrm_ia_emails';   // (29 déc.) la ligne du VENDEUR : { allumee: true } = son oui (absente = non)
 const NEUTRE = '00000000-0000-0000-0000-000000000000';
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -94,12 +96,18 @@ const PIED = /\n[^\n]{0,80}(?:se\s+d[ée]sinscrire|d[ée]sabonner|unsubscribe|me
 const SIGNATURE = /\n--\s*\n|\n(?:cordialement|bien\s+[àa]\s+(?:vous|toi)|best\s+regards|envoy[ée]\s+de\s+mon\s+(?:iphone|android))[\s,]*\n/i;
 const RE_EMAIL = /[A-Za-z0-9._%+-]{1,64}@[A-Za-z0-9.-]{1,120}\.[A-Za-z]{2,24}/g;
 const RE_LIEN = /\bhttps?:\/\/[^\s<>"')]{1,800}|<https?:[^>]{1,800}>/gi;
+const RE_PERSONNE = /((?:destinataire|acheteu(?:r|se)|exp[ée]di(?:teur|trice|teuse)|[àa]\s+l['’]attention\s+de|nom(?:\s+complet)?|pr[ée]nom)\s*:\s*)[^\n]{2,120}/gi;
+const RE_TEL = /(?:\+33\s?|\b0)[1-9](?:[\s.-]?\d{2}){4}\b/g;
 export const normEsp = (s) => String(s == null ? '' : s).replace(/[\u00a0\u2007\u202f\u200b\t\r]+/g, ' ').replace(/\s+/g, ' ').trim();
 export function texteReduit(texte) {
   let t = String(texte == null ? '' : texte).replace(/\r/g, '');
   const p = PIED.exec(t); if (p && p.index > 120) t = t.slice(0, p.index);
   const s = SIGNATURE.exec(t); if (s && s.index > 120) t = t.slice(0, s.index);
   t = t.replace(RE_LIEN, '[lien]').replace(RE_EMAIL, '[e-mail]').replace(/<[^>]{0,400}>/g, ' ');
+  // (29 déc., revue sécurité — RGPD art. 5(1)(c)) Aucune personne ne part chez le sous-traitant : le nom (et ce qui le suit
+  // sur sa ligne : l'adresse d'un acheteur) sous une étiquette de PERSONNE, et tout téléphone. Le lieu d'un point relais
+  // (« Livré à : Relais … ») reste : c'est un des champs cherchés, et un commerce n'est pas une personne.
+  t = t.replace(RE_PERSONNE, '$1[nom]').replace(RE_TEL, '[tél]');
   t = t.replace(/[ \t\u00a0]+/g, ' ').replace(/\n\s*\n(\s*\n)+/g, '\n\n').trim();
   return t.length > IA_EMAIL.texteMax ? t.slice(0, IA_EMAIL.texteMax) : t;
 }
@@ -196,6 +204,56 @@ export function verifierExtraction(sortie, texteVu, { recuLe = null, seulement =
 
 // ── 5. LE GABARIT ANONYMISÉ (ce qui est consigné : jamais une valeur, une adresse, un nom) ──
 const MOIS = '(?:janv(?:ier)?|f[ée]vr?(?:ier)?|mars|avr(?:il)?|mai|juin|juil(?:let)?|ao[uû]t|sept?(?:embre)?|oct(?:obre)?|nov(?:embre)?|d[ée]c(?:embre)?)\\.?';
+// (29 déc., revue sécurité v18 — RGPD) LE GABARIT EST STRUCTUREL : après les jetons ci-dessous, chaque MOT qui n'est pas dans
+// ce vocabulaire (formules d'e-mail, transporteurs, sites, colis, dates, en français et en anglais) devient ⟨MOT⟩. Un nom de
+// personne hors étiquette (« Marie Dupont a acheté… », « Colis de Jean Martin »), un pseudo (« marie_dpt34 ») ne restent
+// jamais dans la ligne gardée. Les ancres utiles aux règles (« le code est », « point relais ») restent.
+const VOCAB_GABARIT = new Set([
+  'a accepte accepté acceptée account achat achats acheminement acheminé achete acheteur acheteuse acheté adresse',
+  'adresses after agence aide an and annonce annonces annulation annule annulé annulée aout août app application',
+  'apres après are arrive arrivee arrivé arrivée article articles at attend attente attention au aucun aucune',
+  'aujourd aussi autre autres aux available avant avec avez avoir avril ayant banque be been before bien',
+  'bienvenue boite bon bonjour bonne bordereau bordereaux boîte bureau buyer by can car casier ce ceci cela celle',
+  'celui ces cet cette cher chronopost chère ci client clients cliquer cliquez code codes colis colissimo collect',
+  'collected collective commande commandes comme comment commercant commerçant compte confirmation confirme',
+  'confirmé confirmée consigne consulter cordialement couleur cours dans date day days de dear decembre deja',
+  'delai delivered delivery demain depose deposee depot dernier derniere dernière des destinataire destinataires',
+  'details dhl dimanche disponible disponibles distribue distribué distribuée donc dont dpd du dès décembre déjà',
+  'délai déposé déposée dépôt détails ebay elle en encore entre envoi envois envoye envoyé envoyée equipe est et',
+  'etiquette etre eu expedie expediteur expedition expéditeur expédition expédié expédiée facture factures faire',
+  'fait fedex fevrier fois for frais from février gls gratuit gratuite guichet has have hello heure heures hi',
+  'hier hours hui ici identite identité il ils important impression imprime imprimer in information informations',
+  'inpost is it item items its janvier je jeudi jour jours juillet juin jusqu justificatif la label laposte le',
+  'leboncoin les lettres leur leurs lien litige livraison livre livree livrer livré livrée locker lockers lui',
+  'lundi ma magasin mai mais mardi marque mars matin me merci mercredi mes message messages midi minute minutes',
+  'moi moins mois mon mondial monnaie montant même ne ni no non nos notre nous nouveau nouveaux nouvelle',
+  'nouvelles novembre number numero numéro n° objet objets obligatoire octobre of offre offres on or order orders',
+  'ou our ouvrables ouvres ouvrés où package page paid paiement paquet par parcel partenaire pas paye payment',
+  'payé pdf peu peut peux photo photos pickup piece pièce please plus point points porte poste pour pourquoi',
+  'pouvez premier premiere première presentez prix probleme problème prochain prochaine produit produits',
+  'protection présenter présentez puis purchase qr qu que quel quelle quelles quels question questions qui rappel',
+  'reclamation recu recupere recuperer ref reference refund refuse refusé relais relay remboursement remboursé',
+  'remboursée remis remise renvoi renvoye renvoyé retire retirer retiré retour retourné retours retrait return',
+  'reçu reçue réclamation récupération récupérer récupéré référence sa sale salut samedi sans scanne scanner',
+  'scannez se seller semaine semaines septembre service ses shipment shipped shipping shop2shop si site soir sold',
+  'solde son sont sous store suivi suivre support sur ta taille te tes thank thanks that the this to today toi',
+  'tomorrow ton total tous tout toute toutes track tracking transaction transit transporteur transporteurs très',
+  'tu un une until ups urgent vendeur vendeuse vendredi vendu vendue vente ventes vers versement vestiaire vinted',
+  'virement voir vos votre vous was we will with y you your à équipe étiquette été être',
+].join(' ').split(' '));
+const motDuVocab = (m) => VOCAB_GABARIT.has(m.toLowerCase()) || VOCAB_GABARIT.has(m.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, ''));
+export function gabaritStructurel(t) {
+  return String(t || '').replace(/[\p{L}\p{N}_][\p{L}\p{N}_'’-]*/gu, (m, i, tout) => {
+    if (tout[i - 1] === '⟨') return m;                                   // l'intérieur d'un jeton (⟨NUM⟩, ⟨CP_VILLE⟩)
+    const coeur = m.replace(/['’-]+$/, '');
+    if (motDuVocab(coeur)) return m;
+    const parts = coeur.split(/['’-]/).filter(Boolean);
+    if (parts.length > 1 && parts.every(motDuVocab)) return m;           // « aujourd’hui », « point-relais »
+    const el = /^([dljmnstc]|qu)['’](.+)$/i.exec(coeur);                  // « l’article », « d’envoi »
+    if (el && motDuVocab(el[2])) return m;
+    return '⟨MOT⟩';
+  }).replace(/(?:⟨MOT⟩[\s,.;:!?-]*){2,}/g, (x) => '⟨MOT⟩' + (/\s$/.test(x) ? ' ' : ''));
+}
 export function anonymiser(texte, valeurs = {}) {
   let t = String(texte == null ? '' : texte);
   for (const [k, x] of Object.entries(valeurs || {})) {
@@ -207,7 +265,7 @@ export function anonymiser(texte, valeurs = {}) {
     .replace(/((?:bonjour|salut|hello|hi|coucou|cher|ch[èe]re)\s+)[^\s,!:;.]{2,40}/gi, '$1⟨NOM⟩')
     // (22 déc.) Une personne n'apparaît jamais dans un gabarit : nom sous une étiquette (destinataire, acheteur…), rue,
     // code postal et ville, téléphone. Le nom d'un COMMERCE (point relais) reste : il n'est pas une personne.
-    .replace(/((?:destinataire|acheteu(?:r|se)|exp[ée]diteu(?:r|se)|vendeu(?:r|se)|[àa]\s+l['’]attention\s+de|livr[ée]e?\s+[àa]|nom(?:\s+complet)?|pr[ée]nom)\s*:?\s*)[^\n]{2,80}/gi, '$1⟨NOM⟩')
+    .replace(/(?<!⟨)((?:destinataire|acheteu(?:r|se)|exp[ée]diteu(?:r|se)|vendeu(?:r|se)|[àa]\s+l['’]attention\s+de|livr[ée]e?\s+[àa]|nom(?:\s+complet)?|pr[ée]nom)\s*:?\s*)[^\n]{2,80}/gi, '$1⟨NOM⟩')
     .replace(/(?:\+33\s?|\b0)[1-9](?:[\s.-]?\d{2}){4}\b/g, '⟨TEL⟩')
     .replace(/\b\d{1,4}\s*(?:bis|ter)?\s*,?\s*(?:rue|avenue|av\.|boulevard|bd|chemin|place|all[ée]e|impasse|quai|route|cours|square|r[ée]sidence|lotissement|lieu-dit)\b[^\n,]{0,60}/gi, '⟨RUE⟩')
     .replace(/\b\d{5}\s+[A-Za-zÀ-ÿ'’ -]{2,40}/g, '⟨CP_VILLE⟩')
@@ -217,7 +275,7 @@ export function anonymiser(texte, valeurs = {}) {
     .replace(/\b\d{1,2}\s?(?:h|:)\s?\d{2}\b/gi, '⟨HEURE⟩')
     .replace(/\b(?=[A-Z0-9]*\d)[A-Z0-9]{3,30}\b/gi, '⟨NUM⟩')
     .replace(/\b\d+\b/g, '⟨NUM⟩');
-  return normEsp(t).slice(0, IA_EMAIL.gabaritMax);
+  return normEsp(gabaritStructurel(t)).slice(0, IA_EMAIL.gabaritMax);
 }
 export function gabaritDe({ from = '', subject = '', texteVu = '', manquants = [], valeurs = {} } = {}) {
   const domaine = domaineExpediteur(from) || '—';
@@ -248,6 +306,14 @@ export function deciderConsigne(d, g, resultat, maintenant = Date.now()) {
   for (const k of Object.keys((resultat && resultat.champs) || {})) x.trouves[k] = (Number(x.trouves[k]) || 0) + 1;
   x.rejets += ((resultat && resultat.rejetes) || []).length;
   tous[g.cle] = x;
+  // (29 déc., revue sécurité v18 — RGPD) un gabarit qu'aucun e-mail n'a revu depuis `gabaritJours` sort (durée bornée), et
+  // un gabarit gardé d'avant le gabarit structurel est re-tokenisé (aucun mot hors vocabulaire ne reste dans la ligne).
+  const limite = maintenant - IA_EMAIL.gabaritJours * 864e5;
+  for (const c of Object.keys(tous)) {
+    const t = Date.parse((tous[c] && tous[c].dernier) || '');
+    if (!(t >= limite)) { delete tous[c]; continue; }
+    if (c !== g.cle) tous[c] = { ...tous[c], gabarit: gabaritStructurel(String(tous[c].gabarit || '')), sujet: gabaritStructurel(String(tous[c].sujet || '')) };
+  }
   const cles = Object.keys(tous);
   if (cles.length > IA_EMAIL.gabaritsMax) cles.sort((a, b) => String(tous[a].dernier).localeCompare(String(tous[b].dernier))).slice(0, cles.length - IA_EMAIL.gabaritsMax).forEach((c) => delete tous[c]);
   return { data: { gabarits: tous }, valeur: true };
@@ -273,6 +339,13 @@ export async function lireParIa({ owner = '', from = '', subject = '', texte = '
     if (deps.allumee !== true) return { appele: false, raison: 'eteinte' };
     if (!String(deps.cle || '').trim()) return { appele: false, raison: 'pas-branche' };
     if (!UUID.test(String(owner)) || String(owner) === NEUTRE) return { appele: false, raison: 'sans-vendeur' };
+    // (29 déc., revue sécurité — RGPD art. 21) LE CHOIX DU VENDEUR, lu côté serveur (sa ligne `vrm_ia_emails`), ÉTEINT par
+    // défaut : sans son « oui », ses e-mails ne partent jamais chez le sous-traitant. « Pas su » ⇒ pas d'appel.
+    {
+      const ch = typeof deps.choixVendeur === 'function' ? await deps.choixVendeur(owner) : undefined;
+      if (ch === undefined) return { appele: false, raison: 'pas-su' };
+      if (ch !== true) return { appele: false, raison: 'pas-choisi' };
+    }
     // (22 déc., lot ia-banc-prod) Éteinte tant que le banc qualité n'a pas dit « PRÊT » pour le modèle en service
     // (api/_lib/ia-en-ligne.js `iaOuverteDe`) ; « pas su » ⇒ rien n'est appelé.
     {

@@ -2,18 +2,18 @@
 //
 // Rendu réel, données INVENTÉES (dépôt public), 390 tactile et 1512 souris, clair et sombre :
 //   A  Stock → « Inventaire » → « Commencer » ; « 1 » + Entrée ⇒ « ✓ Attendu » à l'ENCRE (neutre) ;
-//      « 007 » + OK ⇒ AMBRE « vendu — à sortir » (N°7 prouvée vendue) ; « 125 » ⇒ neutre
+//      « 007 » + OK ⇒ à l'ACCENT « vendu — à sortir » (N°7 prouvée vendue) ; « 125 » ⇒ neutre
 //      « pas su » (B125 ≠ 125, et un compte n'est pas lu : jamais « en trop ») ; « 60 »
-//      (numérotée, plus en annonce) ⇒ AMBRE « en trop » ; « b125 » ⇒ attendu (B125 en ligne) ;
-//      et dans toute la feuille, AUCUNE teinte hors des jetons (§7 : neutre, bleu d'accent,
-//      ambre ; le rouge seulement sur un doublon de N°) — jugé sur les couleurs CALCULÉES ;
+//      (numérotée, plus en annonce) ⇒ à l'ACCENT « en trop » ; « b125 » ⇒ attendu (B125 en ligne) ;
+//      et dans toute la feuille, AUCUNE teinte hors des jetons (§7 : neutre, accent teal,
+//      plus d'orange depuis le 23 nov. ; le rouge seulement sur un doublon de N°) — jugé sur les couleurs CALCULÉES ;
 //      « 2 » ⇒ ROUGE (N°2 portée par deux paires, `vrm_num_doublons`) — le seul rouge ;
 //      « Annuler » retire le dernier ; les couleurs sont lues sur le rendu (teinte calculée) ;
 //   B  l'inventaire SURVIT : rechargement de la page, puis un AUTRE appareil (stockage
 //      vide) le retrouve par la ligne `vrm_inventaire` (écrite avec `rev`, PATCH gardé) ;
 //   C  « Terminer » ⇒ le bilan : manque (N°3, N°40), en trop (N°60), vendue rangée (N°7),
 //      le compte pas lu NOMMÉ et sa N°30 jamais « manque » ;
-//   D  Ma journée dit « Inventaire en cours » (avant « Terminer ») et y ramène ;
+//   D  Stock → « À régler » dit « Inventaire en cours » (avant « Terminer ») et y ramène ;
 //   E  lecture de `vrm_inventaire` en panne : la saisie reste sur l'appareil, AUCUNE
 //      écriture n'est envoyée (« lecture KO, écriture OK » est le cas qui détruit, §5) ;
 //   F  aucune erreur de page, aucun défilement horizontal.
@@ -39,6 +39,7 @@ const DIST = process.env.BANC_DIST ? path.resolve(process.env.BANC_DIST) : path.
 const PORT = Number(process.env.BANC_PORT) || 10310;
 const CHROMIUM = process.env.CHROMIUM_PATH || '/opt/pw-browsers/chromium';
 const AUJ = Date.now();
+const UID_BANC = '0b0b0b0b-0b0b-4b0b-8b0b-0b0b0b0b0b0b';   // la session posée par la garde des bancs (_garde-reseau.cjs)
 const ts = (iso) => Math.floor(Date.parse(iso) / 1000);
 
 const MAIN = {
@@ -67,6 +68,13 @@ const ROWS = () => [
   { id: 'ebay_listings', data: { capturedAt: new Date(AUJ - 3600000).toISOString(), items: [{ itemId: '9040', sku: 'VRM-40', title: 'Paire inventée sur eBay', photo: null, depuis: '2026-10-02T10:00:00Z' }] } },
   // Vestiaire lu (frais, complet, aucune annonce) : sinon rien ne serait « jugeable ».
   { id: 'vc_listings', data: { capturedAt: new Date(AUJ - 3600000).toISOString(), items: {}, liens: {}, complet: true } },
+  // (1er janv. 2027) Ventes, achats et messages LUS (rien dedans), pour les deux comptes : sans eux, Aujourd'hui dit « pas su » et,
+  // c'est voulu, ne publie rien à « À régler » (D). Le compte 222 reste pas lu pour ses ANNONCES, la seule lecture que juge A-C.
+  ...['111', '222'].flatMap((u) => [
+    { id: `harvest_${u}_orders_sold`, data: { capturedAt: new Date(AUJ - 600000).toISOString(), nItems: 0, payload: { my_orders: [] } } },
+    { id: `harvest_${u}_orders_purchased`, data: { capturedAt: new Date(AUJ - 600000).toISOString(), nItems: 0, payload: { my_orders: [] } } },
+    { id: `harvest_${u}_inbox`, data: { capturedAt: new Date(AUJ - 600000).toISOString(), nItems: 0, payload: { conversations: [] } } },
+  ]),
 ];
 
 let ko = 0;
@@ -144,7 +152,7 @@ async function rendre(b, { tel, sombre, tab, base, vide = false, vib = false }) 
     // `lireDressings`) : PostgREST rend les lignes qui existent, il ne fait pas échouer UNE ligne d'un lot. L'ancien
     // 500 sur toute adresse qui nommait 222 faisait rater le lot ENTIER — compte_banc devenait « lecture ratée » lui
     // aussi, et tout l'inventaire « pas su » (une fiction). Le lot est servi comme PostgREST ; 222 reste pas lu.
-    if (/harvest_222_/.test(u) && !/[?&]id=in\./.test(u)) return j({ message: 'panne' }, 500);
+    if (/harvest_222_(?!orders|inbox)/.test(u) && !/[?&]id=in\./.test(u)) return j({ message: 'panne' }, 500);
     const forme = (r) => (sel && !/^id,data$|^data$/.test(sel) ? projette(r, sel) : { ...r, updated_at: new Date(AUJ).toISOString() });
     const inn = /[?&]id=in\.\(([^)]*)\)/.exec(u);
     if (inn) { const ids = inn[1].split(',').map((x) => x.replace(/^"|"$/g, '')); return j(ROWS().filter((r) => ids.includes(r.id)).map(forme)); }
@@ -157,7 +165,9 @@ async function rendre(b, { tel, sombre, tab, base, vide = false, vib = false }) 
   // (14 nov., bancs au vert) L'abonnement servi comme la route réelle (`{ ok: true, acces: true, … }`) : sans lui l'appareil
   // ne connaît pas l'état de l'abonnement de ce compte, et la porte hors ligne (src/porteHorsLigne.js) refuse — H « rechargé
   // SANS réseau » ne pouvait pas se jouer.
-  await pg.route('**/api/**', (r) => r.fulfill({ status: 200, contentType: 'application/json', body: /mode=abonnement/.test(r.request().url()) ? JSON.stringify({ ok: true, actif: true, acces: true, statut: 'active', configure: false, obligatoire: false }) : '{"pret":true}' }));
+  // (1er janv. 2027) Réseau coupé, NOS routes ne répondent pas non plus (elles répondaient 200 « hors ligne » : la porte prenait ça
+  // pour un refus du serveur et fermait l'app), et la vérification du compte a la forme de la vraie route (`{ ok, uid }`).
+  await pg.route('**/api/**', (r) => base.horsLigne ? r.abort('internetdisconnected').catch(() => {}) : r.fulfill({ status: 200, contentType: 'application/json', body: /mode=confidentialite/.test(r.request().url()) ? JSON.stringify({ ok: true, uid: UID_BANC }) : /mode=abonnement/.test(r.request().url()) ? JSON.stringify({ ok: true, actif: true, acces: true, statut: 'active', configure: false, obligatoire: false }) : '{"pret":true}' }));
   // (9 nov.) La vibration relevée (le banc n'a pas de moteur) : la forme de chaque appel.
   if (vib) await pg.addInitScript(() => { try { Object.defineProperty(Navigator.prototype, 'vibrate', { configurable: true, value: function (p) { (window.__vib = window.__vib || []).push(p); return true; } }); } catch (_) {} });
   await pg.addInitScript(({ m, sombre, vide }) => {
@@ -165,6 +175,8 @@ async function rendre(b, { tel, sombre, tab, base, vide = false, vib = false }) 
       if (sessionStorage.getItem('banc_pose')) return;          // un rechargement garde CE stockage
       sessionStorage.setItem('banc_pose', '1');
       localStorage.setItem('vrm_acces_direct', '1');
+      // (1er janv. 2027) Le Stock D'AUJOURD'HUI (src/stockV2/) : la garde des bancs rendait le DOM d'avant le 17 nov., que personne ne voit.
+      localStorage.setItem('vrm_design_v2', '1'); localStorage.setItem('vrm_banc_dom_ancien', '');
       for (const k in m) localStorage.setItem(k, JSON.stringify(m[k]));
       localStorage.setItem('vinted_dark', JSON.stringify(!!sombre));
       localStorage.setItem('vinted_garage_view', JSON.stringify('meubles'));
@@ -184,16 +196,18 @@ const teinte = (rgb) => {
   if (mx !== mn) { const d = mx - mn; s = l > 0.5 ? d / (2 - mx - mn) : d / (mx + mn); if (mx === r) h = (g - bb) / d + (g < bb ? 6 : 0); else if (mx === g) h = (bb - r) / d + 2; else h = (r - g) / d + 4; h *= 60; }
   return { h, s };
 };
-const famille = (t) => (!t || t.s < 0.3 ? 'neutre' : (t.h >= 90 && t.h <= 160 ? 'vert' : (t.h >= 20 && t.h <= 50 ? 'ambre' : ((t.h >= 345 || t.h <= 12) ? 'rouge' : (t.h >= 195 && t.h <= 225 ? 'bleu' : 'autre')))));
+const famille = (t) => (!t || t.s < 0.3 ? 'neutre' : (t.h >= 90 && t.h <= 160 ? 'vert' : (t.h >= 20 && t.h <= 50 ? 'ambre' : ((t.h >= 345 || t.h <= 12) ? 'rouge' : (t.h >= 170 && t.h < 195 ? 'accent' : (t.h >= 195 && t.h <= 225 ? 'bleu' : 'autre'))))));
 // Toutes les couleurs CALCULÉES de la feuille d'inventaire (texte, fond, bords, pas les
-// transparentes) : chacune doit être neutre, le bleu d'accent ou l'ambre ; le rouge
+// transparentes) : chacune doit être neutre ou l'accent (23 nov. : plus d'orange ; 30 déc. :
+// l'accent est teal — CLAUDE.md §3 « Palette », §7), donc ni ambre ni bleu ; le rouge
 // seulement dans un doublon de N° (.vrm-inv-double, pastille `doublon`). Rend les fautes.
 const horsJetons = (pg) => pg.evaluate(() => {
   const out = [];
   const lire = (c) => { const m = /rgba?\((\d+),\s*(\d+),\s*(\d+)(?:,\s*([\d.]+))?/.exec(c || ''); return m && (m[4] == null || Number(m[4]) > 0.05) ? [Number(m[1]), Number(m[2]), Number(m[3])] : null; };
   const fam = ([r, g, b]) => { r /= 255; g /= 255; b /= 255; const mx = Math.max(r, g, b), mn = Math.min(r, g, b); let h = 0, s = 0; const l = (mx + mn) / 2;
     if (mx !== mn) { const d = mx - mn; s = l > 0.5 ? d / (2 - mx - mn) : d / (mx + mn); if (mx === r) h = (g - b) / d + (g < b ? 6 : 0); else if (mx === g) h = (b - r) / d + 2; else h = (r - g) / d + 4; h *= 60; }
-    return s < 0.3 ? 'neutre' : (h >= 20 && h <= 50 ? 'ambre' : ((h >= 345 || h <= 12) ? 'rouge' : (h >= 195 && h <= 225 ? 'bleu' : 'autre:' + Math.round(h)))); };
+    if (l > 0.9) return 'neutre';   // un blanc à peine teinté (la poignée de nuit, rgba(235,235,245,.3)) : même règle que stock-hors-reseau (15 nov.)
+    return s < 0.3 ? 'neutre' : (h >= 20 && h <= 50 ? 'ambre' : ((h >= 345 || h <= 12) ? 'rouge' : (h >= 170 && h < 195 ? 'accent' : 'autre:' + Math.round(h)))); };
   for (const el of document.querySelectorAll('[data-inventaire], [data-inventaire] *')) {
     const cs = getComputedStyle(el);
     for (const prop of ['color', 'backgroundColor', 'borderTopColor', 'borderLeftColor']) {
@@ -201,7 +215,7 @@ const horsJetons = (pg) => pg.evaluate(() => {
       const c = lire(cs[prop]); if (!c) continue;
       const f = fam(c);
       const dbl = !!el.closest('.vrm-inv-double, [data-num-etat="doublon"]');
-      if (f === 'neutre' || f === 'bleu' || f === 'ambre' || (f === 'rouge' && dbl)) continue;
+      if (f === 'neutre' || f === 'accent' || (f === 'rouge' && dbl)) continue;
       out.push(`${el.tagName}.${String(el.className).slice(0, 40)} ${prop} ${cs[prop]} (${f})`);
     }
   }
@@ -228,10 +242,23 @@ async function cliquer(pg, tel, sel, timeout = 30000) {
   try { if (tel) await pg.tap(sel, { timeout }); else await pg.click(sel, { timeout }); }
   catch (e) { throw new Error(`${sel} : ${String(e && e.message).split('\n')[0]} — sous le doigt : ${await dessous(pg, sel).catch(() => '?')}`); }
 }
-async function ouvrirInventaire(pg, tel) {
-  await pg.waitForSelector('[data-stock-inventaire-ouvrir]', { timeout: 25000 });
+// « ⋯ » puis « Faire l'inventaire » : le chemin d'aujourd'hui (src/stockV2/StockV2.jsx, `FeuillePlus`).
+async function ouvrirParPlus(pg, tel, timeout = 30000) {
+  const plus = tel ? '[data-v4-rond="menu"]' : '[data-sr-plus-ouvrir]';
+  await pg.waitForSelector('[data-sr-ecran]', { timeout });
+  await pg.waitForSelector(plus, { timeout });
   await pg.waitForTimeout(800);
-  await cliquer(pg, tel, '[data-stock-inventaire-ouvrir]');
+  await cliquer(pg, tel, plus, 10000);
+  await pg.waitForSelector('[data-stock-inventaire-ouvrir]', { timeout: 10000 });
+  await pg.waitForTimeout(500);
+  await cliquer(pg, tel, '[data-stock-inventaire-ouvrir]', 10000);
+}
+// Un inventaire COMMENCÉ peut se rouvrir seul au rechargement (l'écran revient où il en était) : la feuille déjà là, rien à toucher.
+const dejaOuvert = (pg, ms = 4000) => pg.waitForSelector('[data-inventaire] [data-inv-vue]', { timeout: ms }).then(() => true, () => false);
+async function ouvrirInventaire(pg, tel) {
+  await pg.waitForSelector('[data-sr-ecran]', { timeout: 30000 });
+  // … et elle peut se rouvrir APRÈS ces 4 s (machine chargée) : un toucher arrêté par la feuille ouverte n'est pas un défaut, elle est là.
+  if (!(await dejaOuvert(pg))) await ouvrirParPlus(pg, tel).catch(async (e) => { if (!(await dejaOuvert(pg))) throw e; });
   await pg.waitForSelector('[data-inventaire]', { timeout: 10000 });
 }
 
@@ -269,14 +296,14 @@ async function ouvrirInventaire(pg, tel) {
         dit(r && r.etat === 'attendu' && famille(teinte(r.couleur)) === 'neutre' && r.couleur === encre && /✓ Attendu/.test(r.texte), `${t} : A — « 1 » + Entrée ⇒ « ✓ Attendu » à l'encre (neutre, aucune couleur nouvelle)`, JSON.stringify({ r, encre }));
         await taper(pg, tel, '007', { ok: true });
         r = await lireRetour(pg);
-        dit(r && r.etat === 'vendu' && famille(teinte(r.couleur)) === 'ambre' && /N°7/.test(r.texte), `${t} : A — « 007 » + OK ⇒ N°7, AMBRE « vendu — à sortir »`, JSON.stringify(r));
+        dit(r && r.etat === 'vendu' && famille(teinte(r.couleur)) === 'accent' && /N°7/.test(r.texte), `${t} : A — « 007 » + OK ⇒ N°7, à l'ACCENT (jamais l'ambre) « vendu — à sortir »`, JSON.stringify(r));
         await shot(pg, nomShot('vendu'));
         await taper(pg, tel, '125');
         r = await lireRetour(pg);
         dit(r && r.etat === 'passu' && /N°125/.test(r.texte) && famille(teinte(r.couleur)) === 'neutre', `${t} : A — « 125 » n'est PAS B125 ; un compte n'est pas lu ⇒ « pas su », neutre (jamais « en trop »)`, JSON.stringify(r));
         await taper(pg, tel, '60');
         r = await lireRetour(pg);
-        dit(r && r.etat === 'trop' && famille(teinte(r.couleur)) === 'ambre', `${t} : A — « 60 » (numérotée, plus en annonce, son compte lu) ⇒ AMBRE « en trop »`, JSON.stringify(r));
+        dit(r && r.etat === 'trop' && famille(teinte(r.couleur)) === 'accent', `${t} : A — « 60 » (numérotée, plus en annonce, son compte lu) ⇒ à l'ACCENT « en trop »`, JSON.stringify(r));
         await toucher(pg, tel, '.vrm-inv-abc');
         const im2 = await pg.getAttribute('[data-inv-champ]', 'inputmode');
         await taper(pg, tel, 'b125');
@@ -299,7 +326,7 @@ async function ouvrirInventaire(pg, tel) {
         const rouges = await pg.evaluate(() => [...document.querySelectorAll('[data-inv-ligne]')].filter((li) => li.getAttribute('data-inv-etat') !== 'doublon').map((li) => getComputedStyle(li.querySelector('.vrm-inv-point')).backgroundColor));
         dit(rouges.every((c) => famille(teinte(c)) !== 'rouge'), `${t} : A — aucun point rouge hors du doublon`, rouges.join(' '));
         const fautes = await horsJetons(pg);
-        dit(fautes.length === 0, `${t} : A — aucune teinte hors des jetons dans la feuille (neutre, accent, ambre ; rouge au doublon)`, fautes.slice(0, 4).join(' | '));
+        dit(fautes.length === 0, `${t} : A — aucune teinte hors des jetons dans la feuille (neutre, accent ; rouge au doublon)`, fautes.slice(0, 4).join(' | '));
         await shot(pg, nomShot('saisie'));
         await pg.waitForFunction(() => { const el = document.querySelector('[data-inv-sync]'); return el && el.getAttribute('data-inv-sync') === 'ok'; }, null, { timeout: 10000 }).catch(() => {});
         const sy = await pg.getAttribute('[data-inv-sync]', 'data-inv-sync');
@@ -314,18 +341,31 @@ async function ouvrirInventaire(pg, tel) {
         dit(n1 === '6', `${t} : B — après rechargement, l'inventaire reprend (6 N° vus)`, String(n1));
         dit(errs.length === 0, `${t} : F — aucune erreur de page (saisie)`, errs.join(' | ').slice(0, 300));
         await ctx.close();
-        // D — Ma journée (un AUTRE appareil : stockage vide, la ligne seule).
+        // D — un AUTRE appareil (stockage vide, la ligne seule). (19 nov., Julien : « ça doit être rangé dans les onglets dédiés »)
+        // Aujourd'hui CALCULE « Inventaire en cours » et le publie ; c'est l'onglet Stock qui le montre, dans « À régler »
+        // (src/designV2/aRegler.js, 'inventaire-en-cours': 'stock') — plus une carte en plein Aujourd'hui.
         ({ ctx, pg, errs } = await rendre(b, { tel, sombre, tab: 'journee', base, vide: true }));
-        await pg.waitForSelector('[data-job="inventaire-en-cours"]', { timeout: 60000 }).catch(() => {});
-        const job = await pg.evaluate(() => { const el = document.querySelector('[data-job="inventaire-en-cours"]'); return el ? { n: el.getAttribute('data-n'), txt: el.innerText.replace(/\s+/g, ' ') } : null; });
-        dit(job && job.n === '6', `${t} : D — Ma journée (autre appareil) : « Inventaire en cours », 6 N° vus`, JSON.stringify(job));
+        await pg.waitForFunction(() => /inventaire-en-cours/.test(localStorage.getItem('vrm_a_regler_v1') || ''), null, { timeout: 60000 }).catch(() => {});
         await shot(pg, nomShot('journee'));
+        const carte = await pg.evaluate(() => [...document.querySelectorAll('[data-job="inventaire-en-cours"]')].filter((e) => e.getClientRects().length).length);
+        dit(carte === 0, `${t} : D — pas de carte « Inventaire en cours » en plein Aujourd'hui`, String(carte));
+        const nav = pg.locator('nav button:has-text("Stock"), nav a:has-text("Stock")').first();
+        if (tel) await nav.tap({ timeout: 10000 }); else await nav.click({ timeout: 10000 });
+        await pg.waitForSelector('[data-sr-ecran]', { timeout: 25000 });
+        if (tel) { await pg.waitForTimeout(800); await cliquer(pg, tel, '[data-v4-rond="menu"]', 10000); await pg.waitForSelector('[data-v4st-vers-liste]', { timeout: 8000 }); await pg.waitForTimeout(500); await cliquer(pg, tel, '[data-v4st-vers-liste]', 10000); }
+        const bloc = '[data-v2-regler="stock"]', rangee = bloc + ' [data-v2-regler-groupe="inventaire-en-cours"]';
+        await pg.waitForSelector(bloc, { timeout: 20000 }).catch(() => {});
+        if (await pg.locator(bloc + '[data-v2-regler-ouvert="0"]').count()) { await pg.waitForTimeout(600); const b0 = pg.locator(bloc + ' button').first(); if (tel) await b0.tap({ timeout: 8000 }); else await b0.click({ timeout: 8000 }); }
+        await pg.waitForSelector(rangee, { timeout: 8000 }).catch(() => {});
+        const job = await pg.evaluate((sel) => { const el = document.querySelector(sel); return el && el.getClientRects().length ? { n: el.getAttribute('data-n'), txt: el.innerText.replace(/\s+/g, ' ') } : null; }, rangee);
+        dit(job && job.n === '6' && /Inventaire en cours/.test(job.txt), `${t} : D — Stock → « À régler » (autre appareil) : « Inventaire en cours », 6 N° vus`, JSON.stringify(job));
+        await shot(pg, nomShot('a-regler'));
         if (job) {
-          await pg.evaluate(() => document.querySelector('[data-job="inventaire-en-cours"]').scrollIntoView({ block: 'center' }));
-          await toucher(pg, tel, '[data-job="inventaire-en-cours"]');
+          await cliquer(pg, tel, rangee, 10000);
           await pg.waitForSelector('[data-inv-vue="saisie"]', { timeout: 25000 }).catch(() => {});
           const n2 = await pg.getAttribute('[data-inv-vue="saisie"]', 'data-inv-n').catch(() => null);
-          dit(n2 === '6', `${t} : B+D — « Inventaire en cours » ouvre le Stock sur l'inventaire, retrouvé par la LIGNE (6 N° vus)`, String(n2));
+          dit(n2 === '6', `${t} : B+D — « Inventaire en cours » ouvre l'inventaire, retrouvé par la LIGNE (6 N° vus)`, String(n2));
+          await shot(pg, nomShot('a-regler-ouvert'));
         }
         dit(errs.length === 0, `${t} : F — aucune erreur de page (Ma journée)`, errs.join(' | ').slice(0, 300));
         await ctx.close();
@@ -369,6 +409,10 @@ async function ouvrirInventaire(pg, tel) {
         // Une ouverture EN LIGNE sous son contrôle : il range la page (« / ») pour plus tard.
         await pg.reload({ waitUntil: 'domcontentloaded' });
         await pg.waitForFunction(() => !!(navigator.serviceWorker && navigator.serviceWorker.controller), null, { timeout: 15000 }).catch(() => {});
+        // Tous les morceaux de l'app rangés pour le hors ligne (comme stock-hors-reseau O) : un morceau manquant n'est pas l'inventaire.
+        const rangs = () => pg.evaluate(async () => { const c = await caches.open('vrm-shell-v6'); const r = await c.match('/hors-ligne-assets.json'); if (!r) return 'liste absente'; const l = (await r.json()).fichiers || []; let n = 0; for (const f of l) if (await c.match(f)) n++; return n === l.length && n > 10 ? 'ok' : n + '/' + l.length; }).catch((e) => String(e).slice(0, 80));
+        let rg = ''; for (let i = 0; i < 180 && rg !== 'ok'; i++) { rg = await rangs(); if (rg !== 'ok') await pg.waitForTimeout(500); }
+        dit(rg === 'ok', `${t} : H — les morceaux de l'app sont rangés sur l'appareil avant la coupure`, rg);
         await ouvrirInventaire(pg, tel);
         await pg.waitForSelector('[data-inv-commencer]:not([disabled])', { timeout: 25000 });
         // La liste FIGÉE de ce vendeur (src/inventaireHorsLigne.js), écrite par le Stock qui l'a lue.
@@ -402,7 +446,7 @@ async function ouvrirInventaire(pg, tel) {
         // H — le réseau coupe PENDANT le tour.
         bh.horsLigne = true; await ctx.setOffline(true);
         await pg.waitForSelector('[data-inventaire-hl] [data-inv-vue="saisie"]', { timeout: 20000 }).catch(() => {});
-        const hl = await pg.evaluate(() => { const el = document.querySelector('[data-inventaire-hl]'); const v = el && el.querySelector('[data-inv-vue="saisie"]'); const h = el && el.querySelector('[data-inv-hors-ligne]'); return { feuille: !!el, n: v ? v.getAttribute('data-inv-n') : null, tete: h ? h.innerText : '', vue: (document.querySelector('[data-hors-ligne]') || { getAttribute: () => '' }).getAttribute('data-hors-ligne') || (document.querySelector('[data-stock-hl-etat]') ? 'stock' : '') }; });
+        const hl = await pg.evaluate(() => { const el = document.querySelector('[data-inventaire-hl]'); const v = el && el.querySelector('[data-inv-vue="saisie"]'); const h = el && el.querySelector('[data-inv-hors-ligne]'); return { feuille: !!el, n: v ? v.getAttribute('data-inv-n') : null, tete: h ? h.innerText : '', vue: (document.querySelector('[data-hors-ligne]') || { getAttribute: () => '' }).getAttribute('data-hors-ligne') || (document.querySelector('[data-sr-ecran]') && document.querySelectorAll('[data-hors-ligne-badge]').length === 1 ? 'stock' : '') }; });
         dit(hl.feuille && hl.n === '2' && /^Hors connexion · liste des (paires|articles) du \d{1,2} \S+ à \d{2}:\d{2}\./.test(hl.tete) && hl.vue === 'stock', `${t} : H — réseau coupé pendant le tour : la feuille revient hors connexion, au même point (2 N° vus), l'heure de la liste DITE`, JSON.stringify(hl));
         await shot(pg, nomShot('hors-ligne'));
         for (const [n, attendu] of [['60', 'trop'], ['125', 'passu'], ['40', 'attendu']]) {
@@ -418,13 +462,10 @@ async function ouvrirInventaire(pg, tel) {
         const sw = await pg.evaluate(() => !!(navigator.serviceWorker && navigator.serviceWorker.controller));
         if (sw) {
           await pg.goto(`http://localhost:${PORT}/?tab=garage`, { waitUntil: 'domcontentloaded' }).catch(() => {});
-          // (13 nov., lot 45) Le Stock se dessine hors réseau avec son dernier état et porte SON « Faire l'inventaire »
-          // (`data-stock-inventaire-ouvrir`) ; le bloc de la coque (`data-hl-inventaire-ouvrir`) ne sert plus qu'à un
-          // appareil où le Stock n'a jamais été gardé. Un seul des deux est rendu : le banc touche celui qui est là.
-          const ouvrirHl = '[data-hl-inventaire-ouvrir], [data-stock-inventaire-ouvrir]';
-          await pg.waitForSelector(ouvrirHl, { timeout: 20000 }).catch(() => {});
+          // (13 nov., lot 45) Le Stock se dessine hors réseau avec son dernier état et porte SON « Faire l'inventaire ».
+          await pg.waitForSelector('[data-sr-ecran]', { timeout: 20000 }).catch(() => {});
           await shot(pg, nomShot('recharge-hors-ligne'));
-          await cliquer(pg, tel, ouvrirHl, 10000).catch(() => {});
+          if (!(await dejaOuvert(pg))) await ouvrirParPlus(pg, tel, 15000).catch((e) => console.log('    ' + String(e && e.message).slice(0, 200)));
           await pg.waitForSelector('[data-inventaire-hl] [data-inv-vue="saisie"]', { timeout: 15000 }).catch(() => {});
           const n5 = await pg.getAttribute('[data-inventaire-hl] [data-inv-vue="saisie"]', 'data-inv-n').catch(() => null);
           dit(n5 === '5', `${t} : H — rechargé SANS réseau : Stock → « Faire l'inventaire » reprend au même point (5 N° vus)`, String(n5));

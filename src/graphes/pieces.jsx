@@ -221,7 +221,7 @@ export function Cascade({ etapes, montant, court, aria, h = 240 }) {
   const Y = (v) => m.h + ((hi - v) / (hi - lo)) * (h - m.h - m.b), pas = w ? (w - m.g - m.d) / n : 0, lar = Math.min(96, pas * 0.72), s = i == null ? null : P[i];
   return (
     <div>
-      <Lecture texte={s ? `${s.nom} · ${s.total ? '' : '−'}${montant(s.v)}` : ''}/>
+      <Lecture texte={s ? `${s.nom} · ${s.total || !Math.round(s.v) ? '' : '−'}${montant(s.v)}` : ''}/>
       <Zone h={h} ref={ref}>{w ? (
         <svg width={w} height={h} role="img" aria-label={aria} {...attrs} data-gx-cascade={etapes.map((e) => e.v).join(',')}>
           <line x1={m.g} x2={w - m.d} y1={Y(0)} y2={Y(0)} className="gx-trait is-base"/>
@@ -231,7 +231,7 @@ export function Cascade({ etapes, montant, court, aria, h = 240 }) {
               {k < n - 1 ? <line x1={x + lar} x2={x + pas} y1={Y(p.fin)} y2={Y(p.fin)} className="gx-lien"/> : null}
               {/* (29 déc., v18-stats — Julien : « Il reste » sans montant) Chaque marche dit SON montant, la dernière aussi (dans la grille, la carte
                   ne porte pas d'en-tête chiffré) ; une marche pas sue (`ecrit`) dit « — », jamais « −0 € ». */}
-              <text x={x + lar / 2} y={y - 8} textAnchor="middle" className="gx-valeur" data-gx-marche={p.k}>{p.ecrit != null ? p.ecrit : `${p.total ? (p.v < 0 ? '−' : '') : '−'}${court(Math.abs(p.v) / 100)}`}</text>
+              <text x={x + lar / 2} y={y - 8} textAnchor="middle" className="gx-valeur" data-gx-marche={p.k}>{p.ecrit != null ? p.ecrit : `${Math.round(Math.abs(p.v)) === 0 ? '' : p.total ? (p.v < 0 ? '−' : '') : '−'}${court(Math.abs(p.v) / 100)}`}</text>
               <text x={x + lar / 2} y={h - 22} textAnchor="middle" className="gx-axe is-fort">{p.lib}</text>
               {p.part && !fin ? <text x={x + lar / 2} y={h - 6} textAnchor="middle" className="gx-axe">{p.part}</text> : null}
             </g>); })}
@@ -352,7 +352,7 @@ export function Cadre({ d, h = 220, grand = false, tableVue = false, agrandir = 
       {d.choix || null}
       {entre}
       <LectureCtx.Provider value={setLu}>
-        <div className="gx-corps" style={{ minHeight: vide ? Math.min(h, 260) : undefined }}>{d.etat === 'lu' ? d.corps(h) : null}</div>
+        <div key={d.periode || '_'} className="gx-corps" style={vide && !h ? { display: 'none' } : { minHeight: vide ? Math.min(h, 260) : undefined }}>{d.etat === 'lu' ? d.corps(h) : null}</div>
       </LectureCtx.Provider>
       {d.geste ? <div className="gx-geste">{d.geste}</div> : null}
       {sous || (table && plus === 'table') ? <Tableau table={table} remplit={sous}/> : null}

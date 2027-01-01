@@ -34,6 +34,7 @@ import { prendreDebit, refuserTropVite } from './_lib/debit-vendeur.js';   // (2
 import { vendeurExige, lireCommeVendeur, modifierCommeVendeur, insererCommeVendeur, entetesVendeur, URL_SUPABASE_SESSION } from './_lib/session.js';
 import { renouvelerSousBail, bailRenouv } from './_lib/renouvellement-vinted.js';   // (16 nov., H21)
 import { prendrePlaceServeur } from './_lib/frein-relais-serveur.js';
+import { pauseServeurEnCours, poserPauseServeur, retryAfterMs } from './_lib/pause-vinted-serveur.js';   // (29 déc.) la pause 403/429 et la vérification anti-robot
 import { HOTES_API, HOTES_SITE, hoteSiteVinted } from './_lib/pays-vinted.js';
 import { fetchAvecDelai } from './_lib/fetch-delai.js';   // (11 nov.) chaque appel sortant a un délai
 
@@ -181,6 +182,15 @@ export default async function handler(req, res) {
     res.status(403).json({ erreur: 'compte', message: 'Ce compte Vinted n\'est pas relié à ta boutique.' });
     return;
   }
+  // (29 déc., revue des garde-fous) LA PAUSE DE CE COMPTE, AVANT TOUT : posée par l'extension (un 403/429 reçu dans le
+  // navigateur, ou une vérification anti-robot) ou par ce relais (un 403/429 reçu ici) — `api/_lib/pause-vinted-serveur.js`.
+  // Pause en cours, vérification en cours, ou ligne illisible ⇒ rien ne part vers Vinted, aucune place n'est prise.
+  const pz = await pauseServeurEnCours((chemin) => lireCommeVendeur(req, chemin), u.id, uid, Date.now());
+  if (!pz.ok) {
+    if (pz.raison === 'base') res.status(503).json({ erreur: 'pause-illisible', message: 'La base ne répond pas — réessaie dans un instant.' });
+    else res.status(429).json({ erreur: pz.raison === 'robot' ? 'robot' : 'pause', resteMs: pz.resteMs, message: pz.raison === 'robot' ? 'Vinted a demandé une vérification sur ce compte : VRM ne lui demande plus rien jusqu’à ce que tu l’aies faite sur vinted.fr.' : 'Vinted a demandé de ralentir : VRM attend avant de lui redemander.' });
+    return;
+  }
   // ⚠️ 5 nov. : la réserve du COMPTE, tous appareils confondus (le frein de
   // l'app est compté par appareil) — `api/_lib/frein-relais-serveur.js`.
   // Freiné, ou réserve illisible ⇒ rien ne part vers Vinted.
@@ -241,6 +251,16 @@ export default async function handler(req, res) {
       }
     }
 
+    // (29 déc.) Vinted freine CE relais (403/429) : la pause du compte est posée, comme dans l'extension — plus rien ne part
+    // d'ici (ni de l'app par ici) avant sa fin.
+    if (vintedRes.status === 403 || vintedRes.status === 429) {
+      let ra = null; try { ra = vintedRes.headers && vintedRes.headers.get ? vintedRes.headers.get('retry-after') : null; } catch { ra = null; }
+      await poserPauseServeur({
+        lire: (chemin) => lireCommeVendeur(req, chemin),
+        inserer: (ligne) => insererCommeVendeur(req, 'app_data', ligne),
+        modifier: (chemin, corps) => modifierCommeVendeur(req, chemin, corps),
+      }, u.id, uid, vintedRes.status, retryAfterMs(ra), Date.now()).catch(() => null);
+    }
     const text = await vintedRes.text();
     let json;
     // Une page HTML (Cloudflare, maintenance) : 2 Ko au plus, jamais la page entière.

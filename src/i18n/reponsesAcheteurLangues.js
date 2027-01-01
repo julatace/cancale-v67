@@ -157,5 +157,39 @@ const RAC_RESUME = {
   it: { mesures: 'Misure chieste per {t}: dalle una volta, le ricorderò', sujet: 'Argomento: {s}', offres: 'offerte fatte: {l}', dernier: 'ultimo prezzo detto: {m}', manque: 'manca: {m}', raisons: { lot: 'un lotto', litige: 'una controversia', retour: 'un reso', info_absente: 'una domanda senza risposta nell’annuncio', garde: 'la guardia del prezzo ha rifiutato', dernier_refuse: 'il tuo ultimo prezzo rifiutato', agressif: 'un messaggio aggressivo', eviter_litige: 'acquirente da prudenza: controversia passata', eviter_note: 'acquirente da prudenza: voto {n}/5', proposition: 'il suo prezzo proposto, da confermare', ia: 'l’IA non ha risposto', quota: 'l’IA ha raggiunto il limite del mese', refus: 'Vinted ha rifiutato l’invio', securite: 'il limite di azioni è raggiunto' } },
   de: { mesures: 'Maße für {t} gefragt: gib sie einmal an, ich merke sie mir', sujet: 'Thema: {s}', offres: 'gemachte Angebote: {l}', dernier: 'zuletzt genannter Preis: {m}', manque: 'es fehlt: {m}', raisons: { lot: 'ein Paket', litige: 'ein Streitfall', retour: 'eine Rückgabe', info_absente: 'eine Frage ohne Antwort in der Anzeige', garde: 'die Preisgarde hat abgelehnt', dernier_refuse: 'dein letzter Preis abgelehnt', agressif: 'eine aggressive Nachricht', eviter_litige: 'vorsichtiger Käufer: früherer Streitfall', eviter_note: 'vorsichtiger Käufer: Bewertung {n}/5', proposition: 'der vorgeschlagene Preis, zu bestätigen', ia: 'die KI hat nicht geantwortet', quota: 'die KI hat ihr Monatslimit erreicht', refus: 'Vinted hat den Versand abgelehnt', securite: 'das Aktionslimit ist erreicht' } },
 };
+// (30 déc., Julien : « Les messages doivent être vraiment envoyés lorsque les personnes ont des questions ») — CE QUI DIT qu'un message
+//    ATTEND une réponse (la règle : `raAttendReponse`, src/reponseAcheteur.js). Mots mis à plat (`rrNormaliser` : sans accent ni ponctuation).
+//    · RAC_INTERRO_L : les mots et tournures d'une QUESTION (même sans « ? ») ;
+//    · RAC_DEMANDE_L : une DEMANDE ou une PROPOSITION (« envoie-moi », « je voudrais », « je te propose ») ;
+//    · RAC_POLITESSE_L : une salutation, une formule (« bonjour, ça va ? ») — un message fait SEULEMENT de ces mots n'attend rien ;
+//    · RAC_SYSTEME_L : ce que la PLATEFORME écrit dans le fil (« Vérifie ta commande avant le 31 déc. ») — jamais une question d'acheteur.
+const RAC_INTERRO_L = {
+  fr: ['est ce que', 'est ce qu', 'combien', 'quel', 'quelle', 'quels', 'quelles', 'lequel', 'laquelle', 'quand', 'ou est', 'ou sont', 'd ou', 'comment', 'pourquoi', 'avez vous', 'as tu', 'pouvez vous', 'peux tu', 'pourriez vous', 'pourrais tu', 'serait il', 'serait ce', 'est elle', 'est il', 'sont elles', 'sont ils', 'faites vous', 'fais tu', 'acceptez vous', 'acceptes tu', 'accepteriez', 'accepterais', 'tu peux', 'vous pouvez', 'tu pourrais', 'vous pourriez', 'toujours dispo', 'encore dispo', 'toujours disponible', 'encore disponible', 'possible de', 'c est possible', 'ca taille'],
+  en: ['what', 'which', 'when', 'where', 'how', 'why', 'is it', 'are they', 'is this', 'are these', 'do you', 'does it', 'did you', 'can you', 'could you', 'would you', 'will you', 'have you', 'any chance', 'still available', 'is there'],
+  es: ['cuanto', 'cuanta', 'cuantos', 'cuantas', 'cual', 'cuales', 'cuando', 'donde', 'por que', 'puedes', 'podrias', 'podria', 'aceptas', 'aceptarias', 'haces', 'sigue disponible', 'esta disponible'],
+  it: ['quanto', 'quanta', 'quanti', 'quante', 'quale', 'quali', 'quando', 'dove', 'come mai', 'perche', 'puoi', 'potresti', 'potrebbe', 'accetti', 'accetteresti', 'faresti', 'ancora disponibile', 'e disponibile'],
+  de: ['was', 'welche', 'welcher', 'welches', 'wann', 'wo', 'wie', 'warum', 'wieviel', 'wie viel', 'kannst du', 'konnen sie', 'konnten sie', 'konntest du', 'hast du', 'haben sie', 'ist sie', 'ist es', 'sind sie', 'gibt es', 'wurdest du', 'nimmst du', 'machst du', 'noch verfugbar', 'noch da'],
+};
+const RAC_DEMANDE_L = {
+  fr: ['svp', 's il vous plait', 's il te plait', 'stp', 'envoie moi', 'envoyez moi', 'envoie m', 'envoyez m', 'j aimerais', 'je voudrais', 'je souhaiterais', 'je souhaite', 'merci de m', 'une photo', 'des photos', 'propose', 'proposerais', 'je peux faire', 'je peux mettre', 'je peux vous proposer', 'je vous offre', 'je t offre', 'je prends a', 'je prends pour', 'dis moi', 'dites moi', 'tenez moi au courant'],
+  en: ['please', 'pls', 'plz', 'send me', 'i would like', 'i d like', 'i want to buy', 'let me know', 'tell me', 'i offer', 'i can offer', 'i can do', 'i can give', 'i could give', 'i could do', 'i can pay', 'would take', 'would you accept', 'i ll give', 'more photos', 'a photo', 'a picture'],
+  es: ['por favor', 'porfa', 'mandame', 'enviame', 'me gustaria', 'quisiera', 'quiero comprar', 'te ofrezco', 'ofrezco', 'propongo', 'dime', 'una foto', 'mas fotos'],
+  it: ['per favore', 'per piacere', 'mandami', 'inviami', 'vorrei', 'mi piacerebbe', 'ti offro', 'offro', 'propongo', 'fammi sapere', 'dimmi', 'una foto', 'altre foto'],
+  de: ['bitte', 'schick mir', 'schicken sie mir', 'ich hatte gerne', 'ich mochte', 'ich wurde gerne', 'ich biete', 'biete', 'sag mir', 'lass mich wissen', 'ein foto', 'mehr fotos'],
+};
+const RAC_POLITESSE_L = {
+  fr: ['bonjour', 'bonsoir', 'salut', 'coucou', 'cc', 'slt', 'bjr', 'bsr', 're', 'hello', 'hey', 'ca', 'va', 'vas', 'allez', 'comment', 'tu', 'vous', 'et', 'toi', 'bien', 'oui', 'madame', 'monsieur', 'mme', 'mr', 'merci', 'bonne', 'journee', 'soiree', 'a', 'bientot', 'cordialement', 'bisous', 'bises'],
+  en: ['hi', 'hello', 'hey', 'how', 's', 'are', 'you', 'doing', 'is', 'it', 'going', 'good', 'morning', 'evening', 'afternoon', 'thanks', 'regards', 'cheers'],
+  es: ['hola', 'buenas', 'buenos', 'dias', 'tardes', 'noches', 'que', 'tal', 'como', 'estas', 'esta', 'saludos', 'gracias'],
+  it: ['ciao', 'salve', 'buongiorno', 'buonasera', 'come', 'stai', 'sta', 'va', 'tutto', 'bene', 'saluti', 'grazie'],
+  de: ['hallo', 'hi', 'guten', 'tag', 'morgen', 'abend', 'servus', 'moin', 'wie', 'gehts', 'geht', 's', 'es', 'dir', 'ihnen', 'gruss', 'grusse', 'danke'],
+};
+const RAC_SYSTEME_L = {
+  fr: ['verifie ta commande', 'verifiez votre commande', 'ta commande a', 'votre commande a', 'ton colis a', 'votre colis a', 'a ete expedie', 'a ete livre', 'a ete depose', 'bordereau d envoi', 'l equipe vinted', 'confirme que tout va bien'],
+  en: ['check your order', 'your order has', 'your parcel has', 'has been shipped', 'has been delivered', 'shipping label', 'the vinted team', 'confirm everything is ok'],
+  es: ['revisa tu pedido', 'tu pedido ha', 'tu paquete ha', 'ha sido enviado', 'ha sido entregado', 'etiqueta de envio', 'el equipo de vinted'],
+  it: ['controlla il tuo ordine', 'il tuo ordine e', 'il tuo pacco e', 'e stato spedito', 'e stato consegnato', 'etichetta di spedizione', 'il team di vinted'],
+  de: ['prufe deine bestellung', 'deine bestellung wurde', 'dein paket wurde', 'wurde versendet', 'wurde zugestellt', 'versandetikett', 'das vinted team'],
+};
 // </reponse-acheteur-langues>
-export { RAC_LANGUE_MOTS_L, RAC_MOTS_ENVOI_L, RAC_MOTS_QUAND_L, RAC_MOTS_RESERVE_L, RAC_MOTS_COUPE_Q_L, RAC_MOTS_BOITE_L, RAC_MOTS_REMISE_L, RAC_MOTS_MESURES_L, RAC_HORS_VINTED_L, RAC_DELAIS_L, RAC_ETATS_L, RAC_AUTH_L, RAC_COUPE_L, RAC_SAL, RAC_FIN, RAC_CORPS, RAC_RESUME, RAC_ACCUSE_L };
+export { RAC_LANGUE_MOTS_L, RAC_MOTS_ENVOI_L, RAC_MOTS_QUAND_L, RAC_MOTS_RESERVE_L, RAC_MOTS_COUPE_Q_L, RAC_MOTS_BOITE_L, RAC_MOTS_REMISE_L, RAC_MOTS_MESURES_L, RAC_HORS_VINTED_L, RAC_DELAIS_L, RAC_ETATS_L, RAC_AUTH_L, RAC_COUPE_L, RAC_SAL, RAC_FIN, RAC_CORPS, RAC_RESUME, RAC_ACCUSE_L, RAC_INTERRO_L, RAC_DEMANDE_L, RAC_POLITESSE_L, RAC_SYSTEME_L };

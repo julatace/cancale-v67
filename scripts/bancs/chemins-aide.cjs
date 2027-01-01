@@ -24,7 +24,7 @@ const path = require('path'), fs = require('fs'), http = require('http');
 const { pathToFileURL } = require('url');
 const R = path.join(__dirname, '..', '..');
 const { chromium } = require(path.join(R, 'node_modules', 'playwright'));
-const DIST = process.env.DIST || path.join(R, 'dist');
+const DIST = process.env.BANC_DIST || process.env.DIST || path.join(R, 'dist');
 const PORT = Number(process.env.BANC_PORT) || 4983;
 const FILTRE = process.env.CHEMIN || '';
 const MIME = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.svg': 'image/svg+xml', '.webmanifest': 'application/manifest+json', '.png': 'image/png', '.woff2': 'font/woff2' };
@@ -141,8 +141,14 @@ async function suivre(pg, segs) {
     const nom = segs[i];
     const dernier = i === segs.length - 1;
     let r = await pg.evaluate(TROUVER, { nom, premier: i === 0, dernier });
+    // (23 déc., navigation par sites) Annonces, Ventes, Achats, Messages, Favoris vivent sous l'onglet du site : on y entre, comme le vendeur.
+    if (!r.trouve && i === 0 && ['Annonces', 'Ventes', 'Achats', 'Messages'].includes(nom)) {
+      await pg.locator('nav[data-n-onglets] button:has-text("Vinted")').first().click({ timeout: 4000 }).catch(() => {});
+      await pg.waitForTimeout(1500);
+      r = await pg.evaluate(TROUVER, { nom, premier: true, dernier });
+    }
     if (!r.trouve && i === 0) {   // pas dans la barre : le menu du haut (☰)
-      await pg.locator('[aria-label="Menu et compte"]').first().click({ timeout: 4000 }).catch(() => {});
+      await pg.locator('[aria-label="Menu et compte"], .vrm-main [aria-label="Menu"]').first().click({ timeout: 4000 }).catch(() => {});
       await pg.waitForTimeout(800);
       r = await pg.evaluate(TROUVER, { nom, premier: true, dernier });
     }
@@ -194,6 +200,8 @@ async function suivre(pg, segs) {
     // Une page neuve (aussi après un plantage de l'onglet : machine partagée, mémoire juste — un banc ne meurt pas).
     let ctx = null, pg = null;
     const nouvellePage = async () => {
+      // L'app est quittée AVANT de fermer : une requête lancée pendant la fermeture échapperait aux réponses du banc (refusée par la garde, mais rouge).
+      if (pg) await pg.goto('about:blank').catch(() => {});
       if (ctx) await ctx.close().catch(() => {});
       if (!nav.isConnected()) { console.log('   (le navigateur s’est fermé : relancé)'); nav = await lancer(); }
       ctx = await nav.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: 1 });
@@ -208,6 +216,8 @@ async function suivre(pg, segs) {
       await pg.route('**/auth/v1/**', (r) => r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ access_token: 'jeton-de-banc', refresh_token: 'r', expires_in: 3600, user: SESSION.user }) }));
       await pg.route('**/rest/v1/**', (r) => r.fulfill({ status: 200, contentType: 'application/json', headers: { 'content-range': '0-0/0' }, body: /vinted_accounts/.test(decodeURIComponent(r.request().url())) ? JSON.stringify(COMPTES) : '[]' }));
       await pg.route('**/api/**', (r) => r.fulfill({ status: 200, contentType: 'application/json', body: '{}' }));
+      // (1er janv. 2027) « {} » à la question de l'offre ne veut rien dire : Argent reste fermé. Un abonné Elite les ouvre tous.
+      await pg.route(/mode=abonnement/, (r) => r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ ok: true, obligatoire: true, acces: true, statut: 'active', plan: 'illimite' }) }));
     };
     await nouvellePage();
     // Le premier écran doit être l'app (pas la porte, pas la connexion) — sinon tout rougirait pour rien.
@@ -224,7 +234,7 @@ async function suivre(pg, segs) {
     } else if (app) for (const c of liste) {
       let r = null;
       for (let essai = 0; essai < 2 && !r; essai++) {
-        try { r = await suivre(pg, c.segs); }
+        try { await nouvellePage(); r = await suivre(pg, c.segs); }   // (1er janv. 2027) page neuve : la barre d'un site ou un guide ouvert par le chemin d'avant faisait rougir les suivants
         catch (e) {
           if (!/crash|closed|Target/i.test(String(e && e.message))) throw e;
           console.log(`   (l’onglet a planté sur « ${c.segs.join(' → ')} » : page neuve)`);

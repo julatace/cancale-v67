@@ -64,8 +64,10 @@ const CLES = ['pn.numeros.vrm.desc', 'acc.numero.donne.apres', 'acc.numero.deman
   'ru.rep.ecris', 'nn.reglage.vrm.phrase', 'annonces.passer', 'annonces.donnerNeufArticle',
   // (12 déc., lot annonces) « Nouvel article » : après « Réserver le N° », la feuille et la rangée disaient « Note ce N° sur
   // l'article » (en ambre) — la même invitation, sous un autre verbe.
-  'ea.geste.carton', 'ea.prep.pied', 'ea.ecrisCarton'];
-const INVITE = /[ée]cri[st]|à écrire|\{nextNumero\}|\bnote[rz]?\b[^.]*\bN°/i;
+  'ea.geste.carton', 'ea.prep.pied', 'ea.ecrisCarton',
+  // (29 déc., revue vinted-annonces) le toast de l'import (« N°12 : à noter sur ton article ») : un constat, jamais une invitation.
+  'imps.neufsToast1', 'imps.neufsToast'];
+const INVITE = /[ée]cri[st]|à écrire|à noter|\{nextNumero\}|\bnote[rz]?\b[^.]*\bN°/i;   // (29 déc.) + « à noter »
 for (const k of CLES) dit(fr[k] != null && !INVITE.test(fr[k]), `« ${k} » : ${String(fr[k] || '(absente)').slice(0, 70)}`);
 dit(INVITE.test('Note ce N° sur l’article') && !INVITE.test('Ce N° lui est réservé'), 'la règle reconnaît « Note ce N° » (contrôle du contrôle)');
 dit(!/[ée]cris-le sur le carton/.test(lire('vinted-sync-extension/vinted-capture.js')), 'l’extension ne dit plus « écris-le sur le carton » à côté de « Publier »');

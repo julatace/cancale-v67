@@ -23,7 +23,26 @@ const path = require('path'), fs = require('fs'), http = require('http'), zlib =
 const RACINE = path.join(__dirname, '..', '..');
 const { chromium } = require(path.join(RACINE, 'node_modules', 'playwright'));
 const { fabriquer, repondre } = require(path.join(__dirname, '_base-volume.cjs'));
-const base = fabriquer({ volumeReel: true, qr: true, ventes: 1500, achats: 800, annonces: 600 });
+// (29 déc., lot vitesse) VOLUME=ventes:5000,comptes:3 : une autre base (défaut : 1 500 ventes, 800 achats, 600 annonces, 7 comptes).
+const VOLUME = Object.fromEntries(String(process.env.VOLUME || '').split(',').filter(Boolean).map((x) => { const [k, v] = x.split(':'); return [k, +v]; }));
+const base = fabriquer({ volumeReel: true, qr: true, ventes: 1500, achats: 800, annonces: 600, ...VOLUME });
+// (29 déc.) PROFIL=<fichier> : profil processeur (CDP, 500 µs) de chaque geste, agrégé par fonction (temps propre et inclusif)
+// et par écran (`W:écran:visite1|retour`) — build NON minifié pour des noms lisibles (npx vite build --minify false --outDir …).
+const PROFILS = {};
+function agreger(profil, cle) {
+  const parId = new Map(); for (const n of profil.nodes) parId.set(n.id, n);
+  const parent = new Map(); for (const n of profil.nodes) for (const c of n.children || []) parent.set(c, n.id);
+  const P = PROFILS[cle] = PROFILS[cle] || { propre: {}, inclusif: {}, n: 0 }; P.n++;
+  const nom = (n) => (n.callFrame.functionName || '(anonyme)') + ':' + (n.callFrame.lineNumber + 1) + '@' + path.basename(n.callFrame.url || '?').replace(/-[A-Za-z0-9_-]{8}\.js$/, '');
+  const dt = profil.timeDeltas || [], ech = profil.samples || [];
+  for (let i = 0; i < ech.length; i++) {
+    const ms = (dt[i + 1] || dt[i] || 0) / 1000; let id = ech[i]; const n0 = parId.get(id);
+    if (!n0 || /^\((idle|program)\)$/.test(n0.callFrame.functionName)) continue;
+    P.propre[nom(n0)] = (P.propre[nom(n0)] || 0) + ms;
+    const vus = new Set();
+    while (id != null) { const n = parId.get(id); const k = nom(n); if (!vus.has(k)) { vus.add(k); P.inclusif[k] = (P.inclusif[k] || 0) + ms; } id = parent.get(id); }
+  }
+}
 // `<dist>` ou `<dist>@<écrans gardés>` (ex. `dist@journee+achats+ventes+annonces+compta+messages`) : la même construction avec une
 // autre liste d'écrans gardés (`window.__VRM_ECRANS_GARDABLES`, src/ecransGardes.jsx), pour juger un réglage sans reconstruire.
 const ENTREES = String(process.argv[2] || path.join(RACINE, 'dist')).split(',').map((x) => { const [d, g] = x.split('@'); return { dist: path.resolve(d), gardes: g ? g.split('+') : null, nom: path.basename(d) + (g ? '@' + g.split('+').length : '') }; });
@@ -78,8 +97,9 @@ function pretVisible(id) {
 const calme = (pg, sans = 1200, max = 20000) => borne(pg.evaluate(([sans, max]) => new Promise((ok) => { const t0 = performance.now();
   const iv = setInterval(() => { const L = window.__lt; const der = L.length ? Math.max(t0, ...L.slice(-5).map((x) => x[0] + x[1])) : t0; if (performance.now() - der > sans || performance.now() - t0 > max) { clearInterval(iv); ok(); } }, 100); }), [sans, max]).catch(() => {}), max + 30000);
 // Un geste : `vrm:aller` vers l'écran, puis pret (1re image prête) et stable (fin de la dernière tâche longue).
-async function geste(pg, id) {
+async function geste(pg, id, cdp = null, cleProfil = '') {
   await calme(pg, 1000, 15000);
+  if (cdp && process.env.PROFIL) await cdp.send('Profiler.start').catch(() => {});
   journal('geste ' + id);
   const pret = await borne(pg.evaluate((id) => new Promise((ok) => { const f = window.__pretVisible;
     window.__t0 = performance.now(); window.__n0 = window.__lt.length;
@@ -90,6 +110,7 @@ async function geste(pg, id) {
   const r = await borne(pg.evaluate(() => { const L = window.__lt.slice(window.__n0).filter((x) => x[0] >= window.__t0 - 5);
     const m = document.querySelector('#root .vrm-main');
     return { stable: Math.round(L.length ? Math.max(...L.map((x) => x[0] + x[1])) - window.__t0 : 0), longues: Math.round(L.reduce((a, x) => a + x[1], 0)), noeuds: m ? m.getElementsByTagName('*').length : 0 }; }).catch(() => ({})), 60000, {});
+  if (cdp && process.env.PROFIL) { const pr = await cdp.send('Profiler.stop').catch(() => null); if (pr && pr.profile) agreger(pr.profile, cleProfil); }
   return { pret, stable: pret == null ? null : Math.max(pret, r.stable || 0), longues: r.longues, noeuds: r.noeuds };
 }
 
@@ -111,14 +132,21 @@ async function passe(nav, dist, port, W, R, gardes) {
 async function passeUne(nav, dist, port, W, R, gardes) {
   const ctx = await contexte(nav, W, '', gardes); const pg = await ctx.newPage(); let tuee = false; pg.on('crash', () => { tuee = true; });
   const cdp = await ctx.newCDPSession(pg); await cdp.send('Emulation.setCPUThrottlingRate', { rate: W < 700 ? +(process.env.CPU || 4) : +(process.env.CPU_ORDI || 1) });
+  if (process.env.PROFIL) { await cdp.send('Profiler.enable'); await cdp.send('Profiler.setSamplingInterval', { interval: 500 }); }
   const erreurs = []; pg.on('pageerror', (e) => erreurs.push(String(e.message || e)));
   journal('ouverture'); await pg.goto(`http://localhost:${port}/?tab=journee`, { waitUntil: 'commit', timeout: 90000 }).catch(() => {});
   await pg.waitForFunction((id) => window.__pretVisible(id), 'journee', { timeout: 120000, polling: 500 }).catch(() => {});
   journal('journée prête'); await calme(pg, 2500, 40000); journal('calme');
   if (tuee) { await ctx.close().catch(() => {}); return false; }
   for (const tour of [1, 2, 3]) for (const id of ECRANS) {
-    const g = await geste(pg, id);
     const cle = `${W}:${id}:${tour === 1 ? 'visite1' : 'retour'}`;
+    // (29 déc.) TRACE=<dossier> : une trace du navigateur (style, mise en page, script) de chaque retour (tour 2) — `<build>-<W>-<écran>.json`.
+    const tracer = process.env.TRACE && tour === 2;
+    if (tracer) { fs.mkdirSync(process.env.TRACE, { recursive: true }); await calme(pg, 1000, 15000); await nav.startTracing(pg, { path: path.join(process.env.TRACE, `${path.basename(dist)}-${W}-${id}.json`), categories: ['devtools.timeline', 'blink', 'disabled-by-default-devtools.timeline', ...(process.env.TRACE_SELECTEURS ? ['disabled-by-default-blink.debug'] : [])] }); }
+    const g = await geste(pg, id, cdp, path.basename(dist) + ' ' + cle);
+    if (tracer) await nav.stopTracing();
+    // (29 déc.) APRES_GESTE=<expression> : évaluée dans la page après chaque geste, rapportée (diagnostic : ce que l'écran contient).
+    if (process.env.APRES_GESTE) console.log(`  · ${id} : ` + JSON.stringify(await pg.evaluate(process.env.APRES_GESTE).catch((e) => String(e))).slice(0, 1500));
     (R[cle] = R[cle] || []).push(g);
     console.log(`  ${path.basename(dist)} ${W} ${id.padEnd(9)} ${tour === 1 ? '1re visite' : 'retour ' + (tour - 1)}  prêt ${g.pret ?? 'PAS ATTEINT'} · stable ${g.stable ?? '—'} · longues ${g.longues} ms · ${g.noeuds} nœuds`);
     if (tuee) { await ctx.close().catch(() => {}); return false; }
@@ -158,5 +186,7 @@ async function captures(nav0, dist, port, dossier) {
   }
   R.forEach((r, i) => { if (r.__ko && [].concat(r.__ko).reduce((a, b) => a + b, 0)) { ko++; console.log(`KO ${ENTREES[i].nom} : ${[].concat(r.__ko).reduce((a, b) => a + b, 0)} écran(s) ou passe(s) jamais prêt(s)`); } if (r.__erreurs) { ko++; console.log(`KO ${ENTREES[i].nom} : erreurs de page : ${[...new Set(r.__erreurs)].slice(0, 5).join(' | ')}`); } });
   if (process.env.JSON) fs.writeFileSync(process.env.JSON, JSON.stringify(R, null, 1));
+  if (process.env.PROFIL) { const top = (o, k) => Object.entries(o).sort((a, b) => b[1] - a[1]).slice(0, k).map(([f, ms]) => [f, Math.round(ms)]);
+    fs.writeFileSync(process.env.PROFIL, JSON.stringify(Object.fromEntries(Object.entries(PROFILS).map(([c, P]) => [c, { gestes: P.n, propre: top(P.propre, 40), inclusif: top(P.inclusif, 100) }])), null, 1)); }
   process.exit(ko ? 1 : 0);
 })().catch((e) => { console.error(e); process.exit(1); });

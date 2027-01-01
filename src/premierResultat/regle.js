@@ -240,6 +240,8 @@ export function texteChiffre(c, { montant = false, fmtNombre = String, fmtMontan
   if (c === null) return { texte: '—', etat: 'passu' };
   // « Au moins 0,00 € » ne se dit jamais (§5) : un montant partiel à zéro n'est pas su.
   if (montant && c.auMoins && !(c.eur > 0)) return { texte: '—', etat: 'passu' };
+  // (30 déc., revue onboarding) …ni « au moins 0 » pour un nombre (14 déc. : « jamais au moins 0 ») : partiel à zéro = pas su.
+  if (!montant && c.auMoins && !(c.n > 0)) return { texte: '—', etat: 'passu' };
   // (24 déc.) « 12 sur 20 » : une part (les annonces eBay qui portent un N° VRM).
   const v = montant ? fmtMontant(c.eur) : Number.isInteger(c.sur) ? tr('pres.sur', { n: fmtNombre(c.n), sur: fmtNombre(c.sur) }) : fmtNombre(c.n);
   return { texte: c.auMoins ? tr('pres.auMoins', { v }) : v, etat: 'lu' };

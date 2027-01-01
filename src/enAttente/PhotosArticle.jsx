@@ -15,7 +15,7 @@ import React from 'react';
 import { Feuille, Groupe, Bouton, Actions, Pourquoi, Glyphe, Segmente } from '../natif/index.js';
 import { mouvementReduit } from '../natif/outils.js';
 import { tr } from '../i18n/index.js';
-import { GrillePhotos, Appareil, Preparation, cameraPossible } from './Rafale.jsx';
+import { GrillePhotos, Appareil, Preparation } from './Rafale.jsx';
 import { CLE_FICHES } from '../enAttente.js';
 import { changerPar, marqueAPoser, marquerNouvelles, ficheApres, idPhoto, placeLibre, PHOTOS_ARTICLE_MAX } from './dossierPhotos.js';
 
@@ -183,7 +183,7 @@ export default function PhotosArticle({ M, f, onPremiere = null }) {
   // « Réessayer » sur une photo : son étape ratée est refaite (illisible ⇒ remise au format ; marque ⇒ remarquée ; écriture ⇒ réécrite).
   const reessayer = (k) => { const a = lu(k); if (!a) return; if (a.etat === 'erreur') un(a, { etat: 'file', img: null }); lancer(); };
   const choisir = (e) => { const l = [...((e.target && e.target.files) || [])]; e.target.value = ''; ajouter(l); };
-  const rafale = () => { if (cameraPossible()) setCam(true); else if (refFichier.current) refFichier.current.click(); return ''; };
+  const rafale = () => { setCam(true); return ''; };
 
   const occupees = () => (refPhotos.current || []).filter((p) => !refRetrait.current || idPhoto(p) !== refRetrait.current.id).length
     + refAjouts.current.filter((a) => a.etat !== 'enregistre').length;

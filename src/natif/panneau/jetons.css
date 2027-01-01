@@ -1,0 +1,23 @@
+/* ⚠️ FABRIQUÉ par scripts/fabriquer-dessin-panneau.cjs depuis vinted-sync-extension/vrm-badge-css.js. Ne pas modifier à la main. */
+:root {
+  --px-filet: color-mix(in srgb, var(--n-encre) 9%, transparent);
+  --px-filet-2: color-mix(in srgb, var(--n-encre) 17%, transparent);
+  --px-voile-1: color-mix(in srgb, var(--n-encre) 4%, transparent);
+  --px-voile-2: color-mix(in srgb, var(--n-encre) 7%, transparent);
+  --px-voile-3: color-mix(in srgb, var(--n-encre) 11%, transparent);
+  --px-onglet-h: 32px;
+  --px-onglet-r: 8px;
+  --px-onglet-t: 500 13.5px/20px var(--n-police);
+  --px-groupe-p: 12px 12px 2px;
+  --px-groupe-t: 500 12px/16px var(--n-police);
+  --px-actif-ombre: inset 2px 0 0 0 var(--vrm-vif);
+  --px-titre-t: 600 17px/24px var(--n-police);
+  --px-maj-t: 400 13px/18px var(--n-police);
+  --px-bouton-r: 8px;
+  --px-bouton-t: 500 13.5px/20px var(--n-police);
+  --px-plein-r: 8px;
+  --px-plein-t: 600 13.5px/20px var(--n-police);
+  --px-pages-t: 500 13.5px/20px var(--n-police);
+  --px-pages-g: 20px;
+  --px-carte-r: 12px;
+}

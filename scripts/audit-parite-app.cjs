@@ -238,7 +238,7 @@ const J = 864e5;
   } else dit(false, 'L src/rechercheNumero.js porte toutSurLeNumero');
   const app = sansCommentaires(lire('src/App.jsx'));
   const rpn = (/function rechercheParNumero\([\s\S]*?\n\}/.exec(app) || [''])[0];
-  dit(/vcVentes: lu\(nd\.vcVentes\), lbcAnnonces: lu\(nd\.lbcItems\), vcAnnonces: lu\(nd\.vcItems\)/.test(rpn) && /numLbcAnnonce: \(ad, id\) => numeroLbcIdentite\(/.test(rpn) && /numVcAnnonce: \(it, id\) => numeroVcIdentite\(id, it,/.test(rpn),
+  dit(/vcVentes: vcFermeIci \? \[\] : lu\(nd\.vcVentes\), lbcAnnonces: lbcFermeIci \? \{\} : lu\(nd\.lbcItems\), vcAnnonces: vcFermeIci \? \{\} : lu\(nd\.vcItems\)/.test(rpn) && /numLbcAnnonce: \(ad, id\) => numeroLbcIdentite\(/.test(rpn) && /numVcAnnonce: \(it, id\) => numeroVcIdentite\(id, it,/.test(rpn),
     'L7 la coque passe à la règle les ventes Vestiaire et les annonces, avec les règles d’identité de l’app');
   dit(/vcVentes=vcLu \? \(ventesVcDe\(avecNumerosVc\(vcLu\)\)\|\|null\) : null/.test(app) && /sb\('app_data\?id=eq\.vc_listings&select=items:data->items,liens:data->liens'\)/.test(app) && /setNumData\(\{[^}]*vcVentes,vcItems,vcLiens/.test(app),
     'L8 la coque les LIT (projeté, §4.4) ; une lecture ratée ⇒ `null`');

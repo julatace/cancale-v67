@@ -93,7 +93,7 @@ const dit = (c, nom, det = '') => { if (c) { ok++; console.log('  ✅ ' + nom); 
   dit(/email_reception_\*&data->>at=gte\.\$\{encodeURIComponent\(depuisSeptJours\(\)\)\}/.test(jv), 'écran : les e-mails bornés aux 7 derniers jours');
   dit(/load\(CLE_JOURNAL_NUMEROS_VU, \[\]\)/.test(jv) && !/save\(/.test(jv), 'écran : le journal des N° est LU (aucun second registre, rien écrit)');
   dit(/const pasLuPlus = \['factures', 'numeros', 'emails', 'colis', 'retraits'\]\.filter\(\(k\) => plus\[k\] === null\);/.test(jv) && /data-journal-pas-lu-plus/.test(jv), 'écran : une source pas lue est nommée sous la liste');
-  dit(/PERIODES_JOURNAL\.map/.test(jv) && /useState\('semaine'\)/.test(jv), 'écran : la période (aujourd’hui · 7 jours · tout), 7 jours d’abord');
+  dit(/PERIODES_JOURNAL\.map/.test(jv) && /useState\((?:'semaine'|periode === 'jour' \|\| periode === 'tout' \? periode : 'semaine')\)/.test(jv), 'écran : la période (aujourd’hui · 7 jours · tout), 7 jours d’abord');
   console.log(ko ? `\n❌ journal-vrm-plus : ${ko} rouge(s), ${ok} vert(s)` : `\n✅ journal-vrm-plus : ${ok} vert(s), 0 rouge(s)`);
   process.exit(ko ? 1 : 0);
 })();

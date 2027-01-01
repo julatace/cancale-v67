@@ -37,6 +37,23 @@ jobs:
           path: dist
           retention-days: 2
 
+  dependances:
+    name: Dépendances de production (npm audit)
+    # (29 déc., lot dépendances) `npm audit --omit=dev --audit-level=high` : chaque avis high/critical d'un paquet
+    # LIVRÉ (app, api/) devient une annotation visible sur la PR (scripts/ci-npm-audit.cjs). NON BLOQUANT au début
+    # (continue-on-error) : à rendre bloquant après plusieurs passages verts de suite. Les mises à jour arrivent par
+    # Dependabot (.github/dependabot.yml). Garde : scripts/audit-dependances.cjs.
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: npm audit --omit=dev --audit-level=high
+        run: node scripts/ci-npm-audit.cjs
+
   audits:
     name: Audits (part ${{ matrix.part }}/3)
     needs: construire
@@ -181,7 +198,7 @@ jobs:
           # écran que le geste ouvre vraiment ; la grille du 21 déc. bloque, `--prouve` 13/13 (docs/qa/matrice.md).
           # (21 déc., train app 3) + vrai-benefice, nouveau-vendeur, onglets-v3 venus de la part 3 (~5 min) : la part 3 dépassait ses 45 min avec les bancs de main.
           # (21 déc., achats-design, train ext 11) + achats-design et anneau-delai (cartes « À retirer », rond comme Kops).
-            lot: etiquetage-sku scanner-lecture annonces-colonnes-fixes journee-indicateurs accessibilite-contrat@BANC_SEUL=J studio-photo cloture-portes facture-numero budget-vitesse@ECRANS=journee,ventes,annonces,achats budget-vitesse@ECRANS=garage,messages,compta,emails accessibilite@BANC_LARGEUR=390 defilement-navigation imprimer-compte-exact annonces-actions barre-achats journee-coherence retraits-suivi ecran-pret-une-fois declare-urssaf dac7-comptes urssaf export-donnees aujourdhui-portes-27nov statut-fiscal vestiaire-messages-comptes pannes-balayage@MODES=p500,p503 lbc-interface traduction-rendue@LANGUES=en traduction-rendue@LANGUES=de coherence-donnees publier-article compte-pro-siret@SCENARIOS=recharge,dejaremplie,ratee entreprise-une-fois vendue-bandeau scanner-colis-identite apprentie-enregistre publier-geste-appris publier-lbc-progression vrai-benefice nouveau-vendeur onglets-v3 achats-design anneau-delai achats-retraits-23dec tarifs-prix accueil-nouveaux parcours-offres
+            lot: etiquetage-sku scanner-lecture annonces-colonnes-fixes journee-indicateurs accessibilite-contrat@BANC_SEUL=J studio-photo cloture-portes facture-numero budget-vitesse@ECRANS=journee,ventes,annonces,achats budget-vitesse@ECRANS=garage,messages,compta,emails accessibilite@BANC_LARGEUR=390 defilement-navigation imprimer-compte-exact annonces-actions barre-achats journee-coherence retraits-suivi ecran-pret-une-fois declare-urssaf dac7-comptes urssaf urssaf-precompte export-donnees aujourdhui-portes-27nov statut-fiscal vestiaire-messages-comptes pannes-balayage@MODES=p500,p503 lbc-interface traduction-rendue@LANGUES=en traduction-rendue@LANGUES=de coherence-donnees publier-article compte-pro-siret@SCENARIOS=recharge,dejaremplie,ratee entreprise-une-fois vendue-bandeau scanner-colis-identite apprentie-enregistre publier-geste-appris publier-lbc-progression vrai-benefice nouveau-vendeur onglets-v3 achats-design anneau-delai achats-retraits-23dec tarifs-prix accueil-nouveaux parcours-offres scanner-plein-ecran@SCENES=D
           - part: 2
           # (21 déc., argent-pas-calcule) + argent-pas-calcule (part 2, ~2 min) : bénéfice pas encore publié et comptes LUS ⇒ « Pas encore
           # calculé » (porte vers Ma journée), jamais « 1 compte pas lu » ; un compte vraiment pas lu ⇒ le message reste (rouge sur main).
@@ -205,7 +222,8 @@ jobs:
           # (21 déc., bancs-publier) + atelier-vente (part 2, ~7 min) : le studio — « Photo » = viseur natif au téléphone (aucun flux), dossier
           # enregistré sur SON toucher, marquage n sur N, vrac trié en paquets, IA ordinateur seul ; 390 et 1512, `--prouve` 6/6.
           # (21 déc., train app 3) + barre-sites-prouves, puces-egales, imprimer-ligne venus de la part 3 (~3 min).
-            lot: argent-pas-calcule ventes-email-annonces ligne-transport rangees-articles charge-navigateur@SCENARIOS=prouve francais-filet@ECRANS=journee,ventes,messages,achats ventes-une-voix ventes-ligne-etat apercu-net etiquetage-ecrans studio-qualite attente-levee espace-demo messages-etat-frais accessibilite@BANC_LARGEUR=1512 lectures-locales rendus-moteur ventes-e2@SCENARIOS=annul,ko ventes-e2@SCENARIOS=egal,gros,vide accessibilite-clavier chiffres-coherents ventes-ligne-propre garde-ecrans compta-export paires-dorment achats-export suivi-urssaf compta-claire morceau-rate-message choix-compte seuils-prevision iphone-reprise prix-mini-en-ligne pannes-balayage@MODES=p401,p429 pannes-balayage@MODES=api,coupe argent-ecrans traduction-rendue@LANGUES=es atelier-vente notif-choix fete-vente relier-colonnes compte-pro-siret@LARGEURS=1512 photos-nettes fiche-mini-auto apercu-cache-cache barre-sites-prouves puces-egales imprimer-ligne ebay-write ebay-relecture-cron ebay-gestion ile-mis-a-jour coup-doeil-app inscription-code-faux inscription-fiable
+          # (31 déc., menu-offres) + voir-comme (~5 min) : « Voir comme » Gratuit et Starter, écran par écran, aucune somme du propriétaire.
+            lot: argent-pas-calcule ventes-email-annonces ligne-transport rangees-articles charge-navigateur@SCENARIOS=prouve francais-filet@ECRANS=journee,ventes,messages,achats ventes-une-voix ventes-ligne-etat apercu-net voir-comme etiquetage-ecrans studio-qualite attente-levee espace-demo messages-etat-frais accessibilite@BANC_LARGEUR=1512 lectures-locales rendus-moteur ventes-e2@SCENARIOS=annul,ko ventes-e2@SCENARIOS=egal,gros,vide accessibilite-clavier chiffres-coherents ventes-ligne-propre garde-ecrans compta-export paires-dorment achats-export suivi-urssaf compta-claire morceau-rate-message choix-compte seuils-prevision iphone-reprise prix-mini-en-ligne pannes-balayage@MODES=p401,p429 pannes-balayage@MODES=api,coupe argent-ecrans traduction-rendue@LANGUES=es atelier-vente notif-choix fete-vente relier-colonnes compte-pro-siret@LARGEURS=1512 photos-nettes fiche-mini-auto apercu-cache-cache barre-sites-prouves puces-egales imprimer-ligne ebay-write ebay-relecture-cron ebay-gestion ile-mis-a-jour coup-doeil-app inscription-code-faux inscription-fiable appareil-suite
           # (13 déc., annulation-email) + annulation-email (part 3, ~2 min) : la vente annulée par e-mail sort d'« à envoyer ».
           # (16 déc., vente-mail-direct) + vente-mail-annonce-direct (part 3, ~3 min) : l'e-mail de vente rangé APP OUVERTE sort SON annonce
           # (la photo exacte, 1 sur 50 identiques) d'« En ligne » sans recharger ; sans identité rien ne sort (rouge sur main : jamais).
@@ -238,6 +256,10 @@ jobs:
           # (23 déc., train app 6) + paiement-bout-en-bout (part 3, ~1 min) : du choix d'une offre au retour de Stripe, le prix dit avant
           # « S'abonner » est celui payé (remise du 1er paiement, règle serveur `remisePremierPaiement`) — bloquant, décision du coordinateur.
             lot: recherche-reglages iphone-stabilite paiement-bout-en-bout extension-sobre iphone-natif annonces-gestes-ligne tuto-boite sans-filigrane scanner-filigrane annulation-email vente-mail-annonce-direct lbc-boite liens-ecrans lbc-vendeur-seul lbc-demarrage lbc-identite-privee accessibilite-contrat@BANC_SEUL=G accessibilite-contrat@BANC_SEUL=H accessibilite-contrat@BANC_SEUL=I charge-navigateur@SCENARIOS=coupe sans-feuille-seule navigation-tache rendus-coque ventes-e2@SCENARIOS=jeu,exclu argent-mois titre-sous-icones morceau-perime statut-colis colis-retirer-propre achats-annules ce-matin retrait-contenu-code registres tout-va-bien-sondes compta-finitions feuille-intacte@LARGEURS=390 feuille-intacte@LARGEURS=1512 mode-clair@ECRANS=annonces.vinted,messages.vinted,stock annonces-nouvel-article notifs-iphone panneau-simple panneau-reglages-conserves pannes-balayage@MODES=quota,lent compte-pro-siret@LARGEURS=390 feuille-mot-de-passe traduction-rendue@LANGUES=it chiffres-croises carte-orion-sans-onglet robot-guide robot-differences-page robot-differences-app espace-tuiles-uniques relier-unique
+          - part: 4
+            # (31 déc., favoris-iphone) L'onglet Favoris et offres, jamais jugé sur un build en CI avant : le téléphone (sombre, clair, mutations),
+            # et deux bancs voisins verts aux deux tailles ; messages-favoris-21dec, favoris-centre, favoris-depuis-vrm : verts et ajoutés le 1er janv. (docs/passation/2027-01-01-bancs-2.md).
+            lot: favoris-iphone@FORMES=sombre,clair favoris-iphone@FORMES=mutation favoris-telephone-28dec favoris-exclus messages-favoris-21dec favoris-centre favoris-depuis-vrm
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -363,9 +385,54 @@ jobs:
           # (24 nov., ci-rapide) Les mêmes 11 bancs, 3 à la fois (37 à 67 min l'un après l'autre) ;
           # ventes-e2 (16 min sous WebKit) en trois morceaux de scénarios.
           BANCS_PARALLELE: '3'
+          # (1er janv. 2027) Le scanner filme un canvas (fausse caméra) et le lit en WebAssembly : avec deux autres bancs, la page de WebKit tombait ou
+          # se figeait 30 s, une fois sur deux. SEUL, avant les autres ; mêmes contrôles, toujours bloquant.
+          BANCS_SEULS: scanner-plein-ecran
           # (18 déc., B5) + parcours-iphone : la journée au doigt sur le VRAI design du téléphone. Pas en part Chromium bloquante :
           # en CI, 3 bancs à la fois, son P10 (visible < 1 s, strict) mesure 1,5 à 2,2 s — rapporté ici, jamais assoupli.
-        run: node scripts/lancer-bancs.cjs connexion-claire journee-coherence ventes-e2@SCENARIOS=jeu,exclu ventes-e2@SCENARIOS=annul,ko ventes-e2@SCENARIOS=egal,gros,vide colis-retirer-propre retraits-suivi nouveau-vendeur defilement-navigation ventes-ligne-propre barre-depuis-journee toucher-webkit garde-sortie-webkit scanner-plein-ecran relier-colonnes feuille-intacte iphone-stabilite
+        run: node scripts/lancer-bancs.cjs connexion-claire journee-coherence ventes-e2@SCENARIOS=jeu,exclu ventes-e2@SCENARIOS=annul,ko ventes-e2@SCENARIOS=egal,gros,vide colis-retirer-propre retraits-suivi nouveau-vendeur defilement-navigation ventes-ligne-propre barre-depuis-journee toucher-webkit garde-sortie-webkit scanner-plein-ecran relier-colonnes feuille-intacte iphone-stabilite appareil-suite@SCENES=AUHBE
+
+  bancs-ebay:
+    # (31 déc., v19-ebay — Julien : « ça me montre mon chiffre d'affaires Vinted alors que j'ai fait 0 € sur eBay ») eBay ne montre que de
+    # l'eBay (sa boutique : 0 vente, 2 annonces), chaque chiffre égal à un calcul indépendant, chaque état et chaque bouton de l'espace.
+    name: Bancs eBay (${{ matrix.banc }})
+    needs: construire
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        banc: [ebay-que-ebay, ebay-verite, ebay-etats, ebay-stats]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - uses: actions/download-artifact@v4
+        with:
+          name: dist
+          path: dist
+      - name: Installer Chromium
+        run: |
+          echo 'Acquire::Retries "5";' | sudo tee /etc/apt/apt.conf.d/80-vrm-retries >/dev/null
+          bash scripts/ci-installer-navigateurs.sh chromium
+          sudo mkdir -p /opt/pw-browsers
+          sudo ln -sf "$(node -e 'console.log(require("playwright").chromium.executablePath())')" /opt/pw-browsers/chromium
+      - name: Lancer le banc
+        env:
+          SHOTS: captures-ebay
+          BANC_CAPT: captures-ebay
+          BANC_PORT: '10071'
+          BANC: ${{ matrix.banc }}
+        run: node "scripts/bancs/$BANC.cjs"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: captures-${{ matrix.banc }}
+          path: captures-ebay
+          retention-days: 3
 
   vitesse-ouverture:
     # (5 déc., vitesse) LA VITESSE D'OUVERTURE DE VENTES — scripts/bancs/ouverture.cjs scénario 11 : iPhone 390 tactile, CPU ×4,
@@ -475,6 +542,15 @@ jobs:
         env:
           BANC_PORT: '10062'
         run: node scripts/bancs/extension-gestes.cjs
+      - name: Lancer le banc memoire-parcours
+        # (31 déc., écran blanc de Julien) Quatre tours des écrans lourds sans recharger, base de volume : le tas, les nœuds DOM et les écouteurs
+        # ne grandissent plus après le 2e tour (docs/passation/2026-12-31-ecran-blanc-camera.md). À rendre bloquant après trois verts.
+        if: always()
+        env:
+          BANC_PORT: '10063'
+          LECTURES: '1'
+          TOUT: '1'
+        run: node scripts/bancs/memoire-parcours.cjs
       - uses: actions/upload-artifact@v4
         if: always()
         with:

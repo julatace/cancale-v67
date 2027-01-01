@@ -21,7 +21,7 @@
 //   · `fixesMois`: les frais fixes du mois (fixes + échéances d'abonnement du mois, la règle `comptaChargesMois`).
 // Exécuté par scripts/audit-constats-decisions.cjs (jeu inventé calculé à la main, mutations).
 // ═══════════════════════════════════════════════════════════════════════════
-import { MIN_CAS } from '../statsVendeur.js';
+import { MIN_CAS } from '../statsMinCas.js';
 import { achatsComptes } from '../achats/statsAchats.js';
 
 export { MIN_CAS };

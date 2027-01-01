@@ -159,7 +159,11 @@ function verifierPaquet(zipBuf, opts = {}) {
   try { man = JSON.parse(f['manifest.json'].toString('utf8')); } catch (_) { erreurs.push('manifest.json absent de la racine du zip (ou illisible)'); }
   const attendus = fs.readdirSync(source).filter((x) => fs.statSync(path.join(source, x)).isFile() && x !== 'README.md');
   const manquants = attendus.filter((x) => !f[x]);
-  const differents = attendus.filter((x) => f[x] && !Buffer.from(f[x]).equals(fs.readFileSync(path.join(source, x))));
+  // Le paquet EST la source, à trois différences près (scripts/_paquet-boutique.cjs) : la ligne <paquet-boutique>, les accès facultatifs
+  // des sites fermés, les commentaires. `comparer` le prouve sur l'arbre du programme, fichier par fichier.
+  const PB = require('./_paquet-boutique.cjs');
+  const differents = attendus.filter((x) => f[x]).map((x) => { const r = PB.comparer(x, fs.readFileSync(path.join(source, x)), Buffer.from(f[x])); return r && x + ' (' + r + ')'; }).filter(Boolean);
+  for (const n of noms) { const c = PB.concurrents(n, Buffer.from(f[n])); if (c.length) erreurs.push(`nom d’un outil concurrent dans ${n} : ${c.slice(0, 5).join(', ')}`); }
   const en_trop = noms.filter((x) => !attendus.includes(x) && !LOCALE.test(x));
   if (manquants.length) erreurs.push('fichiers manquants : ' + manquants.join(', '));
   if (differents.length) erreurs.push('fichiers différents de la source (zip périmé — node scripts/zip-extension.cjs) : ' + differents.join(', '));

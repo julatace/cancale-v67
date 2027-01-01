@@ -195,6 +195,10 @@ export function etatFavori({job=null,journal=[],vendue=false}={}){
   if(job&&(job.etat==='ignore'&&favoriRejouable(job)||job.etat==='refuse'&&job.aucunEnvoi===true))return {code:'a_envoyer',dernier:CODE_RAISON[job.raison]||String(job.raison||'interrompu')};
   if(job&&!jobBloqueFavori(job))job=null;
   if(job){
+    // 29 déc. (revue favoris) un job ARCHIVÉ (`lot:'archive'`, au-delà de 400) sans raison gardée : « déjà traité », jamais une
+    // conversation inventée ; un refus archivé APRÈS une écriture (« quelque chose est parti ») : « à vérifier », jamais « interrompu ».
+    if(job.lot==='archive'&&job.etat==='refuse')return {code:'a_verifier'};
+    if(job.lot==='archive'&&job.etat==='ignore'&&!job.raison)return {code:'pas_envoye',raison:'deja_traite'};
     if(job.etat==='ignore')return {code:'pas_envoye',raison:CODE_RAISON[job.raison]||'conversation'};   // (27 déc.) SA raison ; sans raison notée (vieilles files) : la conversation
     if(job.etat==='annule')return {code:'pas_envoye',raison:'annule'};
     if(job.etat==='verifie')return {code:'pas_envoye',raison:'verifie'};
@@ -311,7 +315,10 @@ const REFUS_VINTED=new Set(['vinted_refus','offre_refusee','vinted_frein','vinte
 //    compris) · Vendu / réservé · Refusé par Vinted (seulement quand Vinted a refusé). Plus aucun « Pas envoyé » ni « Ignoré ».
 const PUCE_RAISON={
   conversation:'Message envoyé',contacte_30j:'Message envoyé',deja_contacte:'Message envoyé',conversation_deja_contactee:'Message envoyé',conversation_existante:'Message envoyé',
-  vendue:'Vendu / réservé',reservee:'Vendu / réservé',en_pause:'Vendu / réservé',fermee:'Vendu / réservé',annonce_absente:'Vendu / réservé',annonce_indisponible:'Vendu / réservé',article_vendu:'Vendu / réservé',
+  vendue:'Vendu / réservé',reservee:'Vendu / réservé',article_vendu:'Vendu / réservé',
+  // 29 déc. (revue favoris, §5) en pause, fermée, absente du dressing lu : jamais « vendu » (rien ne le prouve).
+  en_pause:'Annonce en pause ou plus en ligne',fermee:'Annonce en pause ou plus en ligne',annonce_absente:'Absente du dressing lu',annonce_indisponible:'Annonce en pause ou plus en ligne',
+  deja_traite:'Déjà traité',
   limite_heure:'En attente',quota_extension:'En attente',notification_pas_trouvee:'En attente',fil_non_relu:'En attente',pause_vinted:'Refusé par Vinted',
 };
 Object.assign(PUCE_RAISON,{indisponible:PUCE_RAISON.vendue,vrm_muet:PUCE_RAISON.limite_heure,conversation_refusee:PUCE_RAISON.pause_vinted});

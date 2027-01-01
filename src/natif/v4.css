@@ -499,7 +499,7 @@
 :root:root body .n-v4-pastille[data-pastille-ouverte] { border-radius: 20px !important; }
 :root:root body .n-v4-pastille-texte > span, :root:root body .vrm-maj-texte { color: var(--n-v3-gris, #8E8E95) !important; }
 :root:root body .n-v4-pastille-geste, :root:root body .vrm-maj-oui {
-  position: relative; flex: none; min-height: 40px !important; padding: 0 16px !important; border: 0 !important; border-radius: 20px !important;
+  position: relative; flex: none; min-height: 44px !important; padding: 0 16px !important; border: 0 !important; border-radius: 22px !important;
   background: var(--n-v3-encre, #F5F5F7) !important; color: var(--n-v3-fond, #0B0B0D) !important; font: 600 14px/18px var(--n-police) !important; cursor: pointer; white-space: nowrap;
 }
 :root:root body .n-v4-pastille-geste::after { content: ''; position: absolute; inset: -2px; }
@@ -803,7 +803,7 @@
 :root body .n-delai.is-presse .n-delai-texte { font-weight: 700; }
 /* (21 déc., Julien : « comme dans Kops, un rond qui se remplit ») l'anneau SE REMPLIT (AnneauDelai) : remplissage doux au premier
    affichage et à chaque minute ; neutre, l'accent seulement vers la fin (.is-presse) ; mouvement réduit ⇒ aucune transition. */
-:root body .n-delai .n-delai-remplit { transition: stroke-dashoffset 900ms cubic-bezier(.22, 1, .36, 1); }
+:root body .n-delai .n-delai-remplit { transition: stroke-dashoffset 300ms cubic-bezier(.22, 1, .36, 1); }
 @media (prefers-reduced-motion: reduce) { :root body .n-delai .n-delai-remplit { transition: none; } }
 /* l'anneau sur la ligne du transporteur : il ne rétrécit jamais, le nom du transporteur se coupe avant lui. */
 :root body .av3-sous-logo > span:not(.av3-sous-anneau) { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -964,3 +964,19 @@ html[data-pastille-flotte] .vrm-main::after { content: '' !important; display: b
 html[data-pastille-flotte][data-etat-flotte] .vrm-main::after { height: calc(var(--vrm-etat-flotte-h, 44px) + var(--vrm-pastille-h, 52px) + 50px) !important; }
 :root:root[data-pastille-flotte], :root:root:root[data-pastille-flotte] body .vrm-app-shell .vrm-main { scroll-padding-bottom: calc(var(--vrm-pastille-h, 52px) + 116px + env(safe-area-inset-bottom, 0px)); }
 :root:root body .n-v4-pastille[data-pastille-saisie] { opacity: 0 !important; visibility: hidden !important; transition: opacity .16s ease, visibility 0s linear .16s; }
+
+/* (29 déc.) « Montant des articles à envoyer » collait aux lettres des jours (4 px) : la ligne part 12 px sous elles, dans la même place
+   de 28 px (rien ne bouge en dessous). */
+:root:root body .n-v4-a-envoyer:not(:empty) { align-items: flex-start !important; padding-top: 12px !important; box-sizing: border-box !important; }
+:root:root body .n-v4-a-envoyer-l { margin: 0 !important; }
+
+/* (29 déc., revue Aujourd'hui) La raison d'un « — » (ou ce qui manque à un « au moins ») dans la rangée : sur la même ligne que le libellé,
+   en gris, la rangée garde ses 54 px ; trop longue, elle s'arrête net (le texte entier est au survol et au lecteur d'écran). */
+:root:root body .n-v4-r > span { min-width: 0 !important; overflow: hidden !important; text-overflow: ellipsis !important; white-space: nowrap !important; }
+:root:root body .n-v4-r > span .n-v4-r-raison { margin-left: 8px !important; font-size: 13px !important; font-weight: 400 !important; color: var(--n-v3-gris) !important; }
+
+/* (29 déc., revue Aujourd'hui) « 12 ventes · +3 sans montant · il manque 2 comptes · il manque 1 site » ne tient pas sur une ligne à 390 px :
+   ce qui MANQUE au total (§5, nommé) était coupé par « … ». Sous un vendu partiel (`data-v4-manque`), la ligne prend DEUX lignes au plus. */
+:root:root body .n-v4-heros[data-v4-manque] .n-v4-sous { height: auto !important; min-height: 22px !important; max-height: 44px !important; white-space: normal !important; display: -webkit-box !important; -webkit-line-clamp: 2 !important; -webkit-box-orient: vertical !important; }
+/* (29 déc., revue Aujourd'hui) « Dernières ventes » pas sues : « — ventes pas relues », à la hauteur d'une ligne, jamais une grille vide. */
+:root:root body .n-v4-dv-passu { margin: 0 0 8px !important; font: 400 15px/22px var(--n-police) !important; color: var(--n-v3-gris) !important; }

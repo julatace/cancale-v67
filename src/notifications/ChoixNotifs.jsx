@@ -23,6 +23,7 @@ import { Interrupteur } from '../natif/Interrupteur.jsx';
 import { ecrireDifference } from '../ligneCas.js';
 import { groupesChoix, clesApercu, apercuChoix, familleChoixActive, poserFamille, nombreActives, famillesChoix } from '../../api/_lib/notif-choix.js';
 import { EVT_CHOIX_NOTIFS, direPrefsNotifsEcrites } from './ouvrir.js';
+import { usePushIci, recoitRien, pushIci, lirePushIci } from './iciEtat.js';
 import './choix-notifs.css';
 
 const trOu = (cle, defaut) => { const v = tr(cle); return v && v !== cle ? v : defaut; };
@@ -54,8 +55,8 @@ function RangeeType({ f, on, indisponible, onBascule, onTester }) {
     <div className="vrm-nc-rangee" data-nc-type={f.id} data-nc-etat={on === null ? 'pas-su' : on ? 'on' : 'off'}>
       <div className="vrm-nc-ligne">
         <span className="vrm-nc-nom"><b>{nom}</b>{court ? <small>{court}</small> : null}</span>
-        <Interrupteur actif={on === null ? undefined : on} element="bouton" indisponible={indisponible} onChange={onBascule}
-          libelle={tr('notifChoix.etat', { nom, etat: tr(on ? 'notifChoix.recue' : 'notifChoix.coupee') })} attrs={{ 'data-nc-switch': f.id }}/>
+        <Interrupteur actif={on} element="bouton" indisponible={indisponible} onChange={onBascule}
+          libelle={on === null ? nom : tr('notifChoix.etat', { nom, etat: tr(on ? 'notifChoix.recue' : 'notifChoix.coupee') })} attrs={{ 'data-nc-switch': f.id }}/>
       </div>
       {titre ? <ApercuEcranVerrouille titre={titre} corps={corps} eteint={on === false} attrs={{ 'data-nc-apercu': f.id }}/> : null}
       <div className="vrm-nc-pied">
@@ -66,14 +67,17 @@ function RangeeType({ f, on, indisponible, onBascule, onTester }) {
 }
 
 // Le contenu (aussi rendu seul par les bancs).
-export function ChoixNotifs({ prefs, busy, onBascule, onTester }) {
+export function ChoixNotifs({ prefs, busy, onBascule, onTester, onActiver = null }) {
   useLangue();
+  const ici = usePushIci(), rien = recoitRien(ici);   // (31 déc., revue) « 20 sur 20 reçues » n'est vrai que si CET appareil est abonné
+  React.useEffect(() => { if (pushIci() === 'checking') lirePushIci(); }, []);
   const lu = prefs && typeof prefs === 'object';
   const total = famillesChoix().length;
   return (
     <div className="vrm-nc" data-nc-actives={lu ? String(nombreActives(prefs)) : 'pas-su'} data-nc-total={total}>
+      {rien ? <div className="vrm-nc-rien" role="status" data-nc-rien={ici}><b>{tr('notifIci.rien')}</b>{onActiver ? <button type="button" onClick={onActiver} data-nc-activer="">{tr('notifIci.activer')}</button> : null}</div> : null}
       <p className="vrm-nc-intro">{tr('notifChoix.intro')}</p>
-      <p className="vrm-nc-compte" data-nc-compte="">{lu ? tr('notifChoix.nSur', { n: nombreActives(prefs), total }) : prefs === undefined ? '…' : tr('notifChoix.pasLu')}</p>
+      <p className="vrm-nc-compte" data-nc-compte="">{lu ? tr(rien ? 'notifIci.prets' : 'notifChoix.nSur', { n: nombreActives(prefs), total }) : prefs === undefined ? '…' : tr('notifChoix.pasLu')}</p>
       {groupesChoix().map((g) => (
         <section key={g.id} className="vrm-nc-groupe" data-nc-groupe={g.id}>
           <h3 className="vrm-nc-groupe-titre">{tr('notifChoix.g.' + g.id)}</h3>
@@ -143,7 +147,7 @@ export function ChoixNotifsHote({ deps, initial = null }) {
       terminer={accueil ? '' : tr('notifChoix.ok')}
       pied={accueil ? <Bouton variante="plein" onClick={fermer} attrs={{ 'data-nc-termine': '' }}>{tr('notifChoix.termine')}</Bouton> : null}
       attrs={{ 'data-nc-feuille': mode || '' }}>
-      {mode ? <ChoixNotifs prefs={prefs} busy={busy} onBascule={bascule} onTester={tester}/> : null}
+      {mode ? <ChoixNotifs prefs={prefs} busy={busy} onBascule={bascule} onTester={tester} onActiver={() => { fermer(); try { window.dispatchEvent(new CustomEvent('vrm:aller', { detail: '?tab=settings&reglage=push' })); } catch (_) { /* hors navigateur */ } }}/> : null}
     </Feuille>
   );
 }

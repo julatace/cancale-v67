@@ -1,3 +1,4 @@
+import { sansFormule } from './celluleCsv.js';
 // ════════════════════════════════════════════════════════════════════════════
 //  LA TVA SUR MARGE — BIENS D'OCCASION (11 nov. 2026, lot tva-marge)
 // ════════════════════════════════════════════════════════════════════════════
@@ -148,7 +149,7 @@ export const jourParisTs = (ts) => {
 // Une ligne par vente de la période (comptée ou exclue, avec la raison), puis le
 // total — le même chiffre que la carte (`declarationMarge`), jamais recalculé.
 export function csvDeclarationMarge(d) {
-  const q = (x) => `"${String(x == null ? '' : x).replace(/"/g, '""')}"`;
+  const q = (x) => `"${sansFormule(String(x == null ? '' : x)).replace(/"/g, '""')}"`;   // (29 déc.) jamais une formule
   const rows = [
     [`TVA sur marge — biens d'occasion — ${d.libelle}`],
     ['Date (livraison retenue)', 'Plateforme', 'N°', 'Article', 'Prix de vente', "Prix d'achat", 'Marge TTC', 'Base HT', 'TVA due', 'État'],

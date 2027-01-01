@@ -313,7 +313,8 @@ function juger(m, suf, tel) {
     const tetes = S.groupes.map((g) => g.ats[0] || 0).slice(iOng === 0 ? 1 : 0);
     dit(tetes.every((t, i) => !i || t <= tetes[i - 1]), `M2 ${suf} : les autres comptes, le plus récent d'abord`, tetes.join(','));
     dit(S.sansPlaque === 0, `M3 ${suf} : chaque conversation reliée à une paire montre sa plaque N° (${S.avecNum})`, String(S.sansPlaque));
-    dit(S.vues.length === 3 && S.vues.every((v) => v.h >= 44) && S.vues.filter((v) => v.on).length === 1, `M4 ${suf} : « Toutes · Offres · Non lues », 44 px, un seul allumé`, JSON.stringify(S.vues));
+    // (31 déc., messages) la vue « Offres » est partie : Toutes · À répondre · Non lues, et Litiges seulement quand il y en a.
+    dit(['toutes,arepondre,nonlues', 'toutes,arepondre,nonlues,litiges'].includes(S.vues.map((v) => v.k).join()) && S.vues.every((v) => v.h >= 44) && S.vues.filter((v) => v.on).length === 1, `M4 ${suf} : « Toutes · À répondre · Non lues » (Litiges s'il y en a), 44 px, un seul allumé`, JSON.stringify(S.vues));
     if (tel) dit(S.premiereLigne != null && S.premiereLigne <= 844 * 0.5 && S.visibles >= 6, `M5 ${suf} : la 1re conversation à mi-écran au plus, 6 au moins visibles`, `${S.premiereLigne} px · ${S.visibles} visibles`);
   }
   if (m.vue === 'messages-offre') {

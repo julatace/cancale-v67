@@ -106,8 +106,9 @@ async function ailleurs(nav, vue) {
   // Le lien est touché dans Safari / sur un autre appareil : Supabase confirme l'adresse. Puis il revient sur VRM.
   etat.confirme = true;
   await pg.evaluate(() => { document.dispatchEvent(new Event('visibilitychange')); window.dispatchEvent(new Event('focus')); });
-  await pause(3500);
-  const app = await dansApp(pg);
+  // (1er janv.) On attend l'app elle-même, pas un délai fixe : la session relue puis la page rechargée (20 s au plus).
+  let app = false;
+  for (let i = 0; i < 40 && !app; i++) { await pause(500); app = etat.token >= 1 && await dansApp(pg).catch(() => false) && await pg.evaluate(() => !!document.querySelector('.vrm-app-shell, [data-parcours-nouveau], .pps-visite')).catch(() => false); }
   await cliche('A2-retour');
   dit(etat.token >= 1 && app, `${nom} A : lien touché ailleurs ⇒ au retour, l'app se connecte seule`, JSON.stringify({ token: etat.token, app }));
   dit(!erreurs.length, `${nom} A : aucune erreur JavaScript`, erreurs.slice(0, 2).join(' | '));

@@ -1,0 +1,120 @@
+/* ── src/messages/fil-favoris.css — « FAVORIS ET OFFRES » AU TÉLÉPHONE (31 déc. 2026, lot favoris-iphone) ────────────────────────
+   Le dessin du téléphone d'aujourd'hui (src/natif/refonte-tel.css) : cadres à filet, coins 8 à 10, photos carrées en couleur, une seule
+   teinte (--vrm-vif) pour ce qui VIT (allumé, le prochain, choisi). Tout s'aligne sur deux bords : 16 px et 16 px.
+   Chargée avec FilFavoris.jsx ; rien ici ne touche l'ordinateur (`.vfi` n'y est pas rendu). */
+@layer vrm-ordi {
+  .vmf.vmf-tel { display: block !important; min-width: 0 !important; max-width: 100% !important; padding: 0 0 24px !important; }
+  .vrm-main[data-vfi-ecran]:not([data-vfi-alerte-haut]) [data-alertes-ligne="0"]:not(.vfi-alertes > *), .vrm-main[data-vfi-alerte-haut] .vfi-alertes > *, .vfi-alertes > :not([data-alertes-ligne="0"]) { display: none !important; }
+  .vfi-alertes { margin-top: 12px; }
+  .vrm-main[data-vfi-ecran][data-ecran] .vfi-alertes > .n-groupe[data-alertes-ligne] { margin: 0 !important; }
+  .vfi { --vfi-haut: calc(env(safe-area-inset-top, 0px) + 60px); min-width: 0; max-width: 100%; --vfi-t: 600 15px/20px var(--n-police); color: var(--ro-t); font: 400 15px/20px var(--n-police); overflow-anchor: none; }
+  .vfi :is(.vfi-etat-corps, .vfi-lien, .vfi-filtre) { background: none !important; box-shadow: none !important; border: 0 !important; border-radius: 0 !important; }
+  .vfi button { -webkit-tap-highlight-color: transparent; }
+  .vfi .vfi-cherche input { background: transparent !important; box-shadow: none !important; border: 0 !important; }
+  .vfi :is(button, a):focus-visible { outline: 2px solid var(--vrm-vif); outline-offset: 2px; }
+
+  /* 1. La ligne d'état */
+  .vfi-etat { display: flex; align-items: center; gap: 8px; box-sizing: border-box; height: 48px; padding: 0 8px 0 0; border: 1px solid var(--ro-filet); border-radius: 10px; background: var(--ro-1); }
+  .vfi-etat-corps { flex: 1; min-width: 0; height: 46px; display: flex; align-items: center; gap: 10px; padding: 0 4px 0 14px; border: 0; background: none; color: inherit; text-align: left; }
+  .vfi-temoin { flex: none; width: 8px; height: 8px; border-radius: 50%; box-shadow: inset 0 0 0 1.5px var(--ro-t3); }
+  .vfi-etat[data-vfi-etat="marche"] .vfi-temoin { background: var(--vrm-vif); box-shadow: 0 0 0 4px var(--vrm-vif-fond); }
+  .vfi-etat-t { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 600 14px/20px var(--n-police); font-variant-numeric: tabular-nums; }
+  .vfi-etat-n { flex: none; font: 400 13px/20px var(--n-police); color: var(--ro-t2); font-variant-numeric: tabular-nums; }
+  .vfi-chevron { flex: none; color: var(--ro-t3); }
+  .vfi .vfi-touche { flex: none; position: relative; height: 32px !important; min-height: 0 !important; padding: 0 12px !important; border: 1px solid var(--vrm-vif-trait) !important; border-radius: 8px !important; background: var(--vrm-vif-fond) !important; color: var(--ro-t) !important; font: 600 13px/18px var(--n-police) !important; }
+  .vfi-touche::after { content: ""; position: absolute; inset: -6px 0; }
+  .vfi-porte { display: flex; align-items: center; gap: 8px; margin: 8px 0 0; padding: 0 2px; min-height: 28px; font: 400 13px/18px var(--n-police); color: var(--ro-t2); }
+
+  /* Les titres de groupe */
+  .vfi-h { display: flex; align-items: center; gap: 8px; min-height: 44px; margin: 0; font: 600 13px/18px var(--n-police); color: var(--ro-t2); }
+  .vfi-h > b { font: 600 13px/18px var(--n-police); color: var(--vrm-vif); font-variant-numeric: tabular-nums; }
+  .vfi-h-gestes { margin-left: auto; display: flex; gap: 16px; }
+  .vfi-lien { min-height: 44px; min-width: 44px; padding: 0; border: 0; background: none; color: var(--vrm-vif) !important; text-align: right; font: 500 14px/20px var(--n-police) !important; }
+  .vfi-autres { display: block; margin: 0; text-align: left; }
+
+  /* 2. Les offres */
+  .vfi-offres { margin-top: 4px; }
+  .vfi-offres-rail { display: flex; gap: 8px; margin: 0 -16px; padding: 0 16px; overflow-x: auto; scroll-snap-type: x mandatory; scroll-padding-inline: 16px; scrollbar-width: none; overscroll-behavior-x: contain; }
+  .vfi-offres-rail::-webkit-scrollbar { display: none; }
+  .vfi-offre { flex: 0 0 calc(100% - 28px); box-sizing: border-box; min-width: 0; scroll-snap-align: start; padding: 12px; border: 1px solid var(--ro-filet-2); border-radius: 10px; background: var(--ro-1); }
+  .vfi-offre:only-child { flex-basis: 100%; }
+  .vfi-offre-tete { display: flex; align-items: center; gap: 12px; }
+  .vfi-offre-qui { flex: 1; min-width: 0; display: grid; }
+  .vfi-offre-qui > :not(span) { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .vfi-offre-qui > b { font: var(--vfi-t); }
+  .vfi-offre-qui > span { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; font: 400 13px/18px var(--n-police); color: var(--ro-t2); }
+  .vfi-offre-qui > small, .vfi-offre-qui > small * { font: 400 12px/18px var(--n-police); color: var(--ro-t3); }
+  .vfi-offre-prix { flex: none; display: grid; justify-items: end; font-variant-numeric: tabular-nums; }
+  .vfi-offre-prix > b { font: 700 20px/24px var(--n-police); letter-spacing: -.01em; }
+  .vfi-offre-prix > small { font: 400 12px/18px var(--n-police); color: var(--ro-t2); }
+
+  .vfi-offre.is-place { height: 152px; border-color: var(--ro-filet); }
+  .vfi-offre .vrm-agir-offre { display: grid !important; grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr) minmax(0, 1.3fr); gap: 6px 6px !important; margin: 12px 0 0 !important; padding: 0 !important; }
+  .vfi-offre :is(.vrm-mp-gestes-l, .vrm-mp-contre-autre) { display: contents !important; }
+  .vfi-offre .vrm-agir-offre > :not(.vrm-mp-gestes-l, .vrm-mp-contre-autre), .vfi-offre .vrm-mp-contre-autre > :not(:first-child), .vfi-offre .vrm-mp-contre-saisie { grid-column: 1 / -1; order: 4; }
+  .vfi-offre .vrm-mp-gestes-l > :first-child { order: 1; }
+  .vfi-offre .vrm-mp-contre-autre > :first-child { order: 2; }
+  .vfi-offre .vrm-mp-contre-autre > .vrm-mp-contre-saisie:first-child { order: 4; }
+  .vfi-offre .vrm-mp-gestes-l > :last-child { order: 3; }
+  .vfi-offre .vrm-agir-offre .n-bouton { width: 100% !important; min-width: 0 !important; min-height: 44px !important; height: 44px !important; padding: 0 4px !important; border-radius: 8px !important; font: 600 13px/20px var(--n-police) !important; white-space: nowrap !important; }
+  .vfi-offre .vrm-mp-accepter :is(svg, .n-bouton-icone) { display: none !important; }
+  .vfi-offre .vrm-mp-gestes-l > :first-child .n-bouton, .vfi-offre .vrm-mp-gestes-l > .n-bouton:first-child, .vfi-offre .vrm-mp-autre-prix, .vfi-offre .vrm-mp-autre-prix .n-bouton { background: var(--ro-2) !important; }
+  .vfi-offre .vrm-mp-gestes-l .n-bouton:not([aria-disabled="true"], .vrm-mp-accepter *), .vfi-offre .vrm-mp-autre-prix .n-bouton { color: var(--ro-t); }
+  /* La contre-offre n'est pas permise ici (extension pas connectée) : deux gestes, la raison dite UNE fois sous eux. */
+  .vfi-offre .vrm-agir-offre:not([data-mp-contre]) { grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr); }
+  .vfi-offre .vrm-mp-offre-raison { margin: 0 !important; }
+
+  /* 3. Chercher, compte, filtres : une seule bande qui reste en haut */
+  .vfi-outils { position: sticky; top: var(--vfi-haut); z-index: 4; margin: 8px -16px 0; padding: 4px 16px 0; background: var(--n-v3-fond, var(--ro-page)); }
+  .vfi-cherche { display: flex; align-items: center; gap: 8px; }
+  .vfi-cherche > :first-child { flex: 1; min-width: 0; margin: 0 !important; }
+  .vfi-cherche .n-recherche, .vfi-cherche .n-recherche > * { border-radius: 8px !important; }
+  .vfi-cherche .n-recherche { height: 44px !important; min-height: 44px !important; padding-left: 12px !important; font-size: 15px !important; }
+  .vfi-cherche .vfi-compte.vfi-compte { flex: 0 1 auto; max-width: 46%; height: 44px !important; min-height: 44px !important; padding: 0 10px !important; gap: 6px !important; border: 1px solid var(--ro-filet-2) !important; border-radius: 8px !important; background: transparent !important; box-shadow: none !important; font: 500 14px/20px var(--n-police) !important; }
+  .vfi-compte > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  /* Cinq cases égales : quatre rangements dont la somme fait « Tous ». Le nombre au-dessus du mot. */
+  .vfi-filtres { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; margin: 8px 0 0; padding-bottom: 4px; }
+  .vfi .vfi-filtre { display: grid !important; align-content: center; justify-items: center; height: 48px !important; min-width: 0; padding: 0 2px !important; border: 1px solid var(--ro-filet-2) !important; border-radius: 8px !important; color: var(--ro-t2) !important; }
+  .vfi-filtre > b { order: -1; font: 600 15px/18px var(--n-police); color: var(--ro-t); font-variant-numeric: tabular-nums; }
+  .vfi-filtre > span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 400 12px/16px var(--n-police); }
+  .vfi .vfi-filtre[aria-checked="true"] { border-color: var(--vrm-vif) !important; background: var(--vrm-vif-fond) !important; color: var(--ro-t) !important; }
+  .vfi-filtre[aria-checked="true"] > b { color: var(--vrm-vif); }
+  .vfi-dessus::after { content: ""; position: absolute; inset: -4px 0; }
+  .vfi .vfi-dessus { min-height: 0 !important; height: 36px !important; border: 0 !important; background: var(--vrm-vif) !important; color: var(--vrm-sur-vif) !important; }
+  .vfi-dessus { position: sticky; top: calc(var(--vfi-haut) + 116px); z-index: 4; display: block; width: fit-content; height: 36px; margin: 0 auto -36px; padding: 0 14px; border: 0; border-radius: 8px; background: var(--vrm-vif); color: var(--vrm-sur-vif); font: 600 13px/18px var(--n-police) !important; box-shadow: 0 6px 18px rgb(0 0 0 / .35); }
+
+  /* 4. Les personnes */
+  .vfi-carte { border: 1px solid var(--ro-filet); border-radius: 10px; background: var(--ro-1); overflow: clip; }
+  .vfi-carte .n-rangee-valeur, .vfi-carte .n-rangee-valeur * { font: 400 13px/20px var(--n-police) !important; color: var(--ro-t2) !important; }
+  .vfi-carte .n-rangee-titre .vrm-nouveau { margin: 0 0 0 8px; vertical-align: 1px; }
+  .vfi-carte :is(.n-vignette, .n-vignette > *) { border-radius: 8px !important; }
+  .vfi-nom { font: inherit; }
+  .vfi-bas { display: flex; align-items: baseline; gap: 6px; min-width: 0; }
+  .vfi-bas > .vfi-prix { font: 600 13px/18px var(--n-police); }
+  .vfi-aussi { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 400 12px/18px var(--n-police); color: var(--ro-t3); }
+  .vfi-bas > .vfi-mot { flex: none; margin-left: auto; }
+  .vfi-cherche[data-vfi-seul] .vfi-compte.vfi-compte { max-width: 100%; }
+  .vfi-prix { flex: none; color: var(--ro-t); font-variant-numeric: tabular-nums; }
+  .vfi-mot { font: 400 13px/18px var(--n-police); color: var(--ro-t3); font-variant-numeric: tabular-nums; }
+  .vfi-mot[data-vfi-ton="fort"] { font-weight: 600; color: var(--ro-t); }
+  .vfi-mot[data-vfi-ton="vif"] { font-weight: 600; color: var(--vrm-vif); }
+  .vfi-vide { padding: 40px 16px; text-align: center; }
+  .vfi-vide > p { margin: 0; font: var(--vfi-t); }
+  .vfi-vide > small { display: block; margin-top: 4px; font: 400 13px/18px var(--n-police); color: var(--ro-t2); }
+  .vfi-pied { margin: 12px 0 0; font: 400 13px/18px var(--n-police); color: var(--ro-t2); }
+  .vfi-pied:empty { display: none; }
+  .vfi-sq { display: flex; align-items: center; gap: 12px; height: 72px; box-sizing: border-box; padding: 8px 14px; }
+  .vfi-sq + .vfi-sq { border-top: 1px solid var(--ro-filet); }
+  .vfi-sq > i { flex: none; width: 56px; height: 56px; border-radius: 8px; background: var(--ro-2); }
+  .vfi-sq > span { flex: 1; display: grid; gap: 8px; }
+  .vfi-sq span > i { height: 12px; width: 44%; border-radius: 4px; background: var(--ro-2); }
+  .vfi-sq span > i + i { width: 72%; }
+
+  .vfi-feuille { display: grid; gap: 16px; padding: 4px 16px 20px; color: var(--ro-t); }
+  .vfi-feuille .vav-h { display: none; }
+  .vfi-feuille .vav-oui { padding-top: 14px; }
+  .vfi-feuille .n-groupe { margin: 0 !important; }
+  .vfi-dit { margin: 0; font: 400 15px/22px var(--n-police); color: var(--ro-t2); }
+}
+/* La limite de 15 se dit aussi au téléphone (la phrase de la barre y est cachée sans raison à dire). */
+@media (max-width: 520px) { .vmf-barre { flex-wrap: wrap; } .vmf-barre .vmf-barre-sel[data-vmf-plein] { display: block; flex: 1 0 100%; } }

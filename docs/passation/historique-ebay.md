@@ -2111,3 +2111,16 @@ Julien : « sur eBay, essaye d'améliorer tout ça, parce que j'aime pas trop le
 ## Déplacé de CLAUDE.md §9 le 28 déc. (place pour la ligne « Chrome Web Store »)
 
 - **28 déc. · Vers eBay : toutes les photos ; brouillon publié sorti ; export ZIP complet ; pastille qui ne cache rien** : « couverture seule » ≠ « 1 photo » (extension + `src/photosAnnonce.js`), `src/ebay/brouillonPublie.js` (ItemID = preuve), photos du coffre dans les deux exports ZIP · `historique-ebay.md` (28 déc.) · geste : installer l'extension 5.818.0.
+
+### 29 déc. · eBay « plus beau, en raccord avec VRM » (branche `claude/v18-ebay-beau-29dec`)
+Julien : « Fait plus beau et en raccord avec vrm pour eBay », puis « trop vibe codé ». Rien de métier ne change (mêmes `data-*`, mêmes gestes, mêmes chiffres).
+- Annonces au téléphone : la rangée = celle d'Annonces · Vinted (photo pleine hauteur, titre 15/600 sur deux lignes au plus, N° + une ligne grise,
+  prix en haut à droite, « ⋯ » discret dessous) ; le nombre de photos est replié au téléphone (`.ebv-photos`).
+- La barre tient sur une ligne : champ, micro, réglages, « Vendre sur eBay » en icône étiquette ; « Titres eBay » passe dans « Réglages eBay »
+  (comme l'onglet), « Importer » rejoint la rangée des cases.
+- Sous la liste : UN groupe titré « Brouillons et suivi » (`etel.suite.titre`) au lieu de cinq cartes ; « Ventes payées » y est une rangée ;
+  « Lecture… » devient une barre qui respire (`.ebv-os`, le mot reste au lecteur d'écran).
+- Brouillons : Vérifier / Programmer / Publier la sélection n'apparaissent qu'avec une sélection (`.ebv-selection`).
+- Offres : la contre-offre est un lien ; à l'ordinateur, « Accepter » n'est plus un plein noir par offre (un plein par écran).
+- `src/ebay/sobre-ebay.css` : rayon des touches 8 (celui de Vinted) au lieu du carré de 4.
+Bancs : `ebay-telephone` 107/1 (E6 Commandes rouge AVANT aussi), `vendre-partout` 157/9 (les 9 rouges 1512 AVANT aussi).

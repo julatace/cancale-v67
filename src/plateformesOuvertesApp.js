@@ -67,9 +67,14 @@ export function filtrerOuvertes(sites, proprio = ETAT.proprio) {
   return sites instanceof Set ? new Set(l) : l;
 }
 
+// (31 déc., réunion des branches) LES DONNÉES ET LES TOTAUX, PAS L'ÉCRAN. Le portillon du 29 déc. (un site fermé n'entre dans aucun total) est
+// REMPLACÉ, pour une plateforme CACHÉE, par la décision du 30 déc. (src/plateformesVisibles.js) : « rien ne sort d'un total, un total
+// qui la compte la compte encore, sans la nommer » — propriétaire compris. Fermée sans être cachée ⇒ le portillon du 29 déc.
+export const horsTotauxPour = (site, proprio = ETAT.proprio) => { const p = plateformePO(site); return !!p && !plateformeCachee(p) && !ouvertesPour(proprio).includes(p); };
+
 export function usePlateformesOuvertes() {
   const [, maj] = React.useReducer((x) => x + 1, 0);
   React.useEffect(() => { ecoutes.add(maj); return () => { ecoutes.delete(maj); }; }, []);
   const proprio = ETAT.proprio;
-  return { proprio, ouvertes: ouvertesPour(proprio), bientot: bientotPour(proprio), estBientot: (s) => { const p = plateformePO(s); return !!p && !ouvertesPour(proprio).includes(p); } };
+  return { proprio, ouvertes: ouvertesPour(proprio), bientot: bientotPour(proprio), estBientot: (s) => { const p = plateformePO(s); return !!p && !ouvertesPour(proprio).includes(p); }, horsTotaux: (s) => horsTotauxPour(s, proprio) };
 }

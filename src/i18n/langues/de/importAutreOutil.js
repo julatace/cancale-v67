@@ -10,8 +10,8 @@ export default {
   "imps.ouDescription": " oder „Beschreibung“",
   "imps.neuf": "Neue Nr.",
   "imps.neufs": {"one": "{n} mit neuer Nummer", "other": "{n} mit neuer Nummer"},
-  "imps.neufsToast1": "Nr. {n}: auf deinem Artikel notieren",
-  "imps.neufsToast": "Nr. {de} bis {a}: auf deinen Artikeln notieren",
+  "imps.neufsToast1": "Nr. {n} dem neuen Artikel gegeben",
+  "imps.neufsToast": "Nr. {de} bis {a} den neuen Artikeln gegeben",
   // (11 déc., accueil-vendeurs)
   "imps.colle.ouvrir": "Aus meiner Tabelle einfügen",
   "imps.colle.lib": "Füge deine Zeilen samt Spaltenköpfen ein",

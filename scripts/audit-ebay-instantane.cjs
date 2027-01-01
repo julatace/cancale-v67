@@ -83,7 +83,7 @@ const etatInitial = (o = {}) => [
   { owner: V1, id: 'ebay_comptes', data: { comptes: [{ cle: CLE1, pseudo: 'vendeur_un', principal: true, ajouteLe: 1 }], rev: 1 } },
   { owner: V1, id: 'ebay_tokens', data: { refresh_token: 'rt-de-banc', savedAt: 1 } },
   { owner: V1, id: 'main', data: { vrm_numerotation: null, vinted_annonce_numeros: o.fiches || fiches(), vrm_ebay_liens: {}, vrm_annonces_retirees: {}, vrm_lbc_liens: {} } },
-  { owner: V1, id: 'ebay_listings', data: { items: [{ itemId: ITEM, sku: 'VRM-17', title: 'Nike Air Max 90 blanc taille 42' }, { itemId: ITEM2, sku: 'VRM-18', title: 'Nike Air Max 90 blanc taille 42' }] } },
+  { owner: V1, id: 'ebay_listings', data: { items: [{ itemId: ITEM, sku: 'VRM-17', title: 'Nike Air Max 90 blanc taille 42', depuis: '2026-12-20T10:00:00.000Z' }, { itemId: ITEM2, sku: 'VRM-18', title: 'Nike Air Max 90 blanc taille 42', depuis: '2026-12-20T10:00:00.000Z' }] } },
   { owner: V1, id: `harvest_${UID}_listings`, data: { uid: Number(UID), capturedAt: iso(Date.now() - 600000), payload: { items: [VA, VB, VC].map((id) => ({ id: Number(id), title: 'Nike Air Max 90 blanc', is_closed: false, is_hidden: false, is_draft: false, price: { amount: '90', currency_code: 'EUR' } })) } } },
   { owner: V1, id: `harvest_${UID}_enligne`, data: { capturedAt: iso(Date.now() - 600000), complet: true, ids: [VA, VB, VC], items: null } },
   { owner: V1, id: 'lbc_listings', data: { items: { [LBC]: { id: LBC, status: 'active', ref: '17', account: 'lbcacc1', subject: 'Nike Air Max 90', seenAt: iso(Date.now() - 600000) } }, lectures: { lbcacc1: { at: iso(Date.now() - 600000), total: 1, n: 1, ids: [LBC] } } } },
@@ -129,6 +129,10 @@ global.fetch = async (url, o = {}) => {
 };
 const fauxRes = () => { const r = { code: 0, corps: null, status(n) { r.code = n; return r; }, json(b) { r.corps = b; return r; }, setHeader() {}, end() { return r; } }; return r; };
 const journal = () => { const d = (ligne(V1, 'push_journal') || {}).data; const l = d && (d.entrees || d.items || d.liste || d.notifs); return Array.isArray(l) ? l : []; };
+// (31 déc.) la seconde notification d'une vente eBay : « Vendu : N°17 · à retirer sur Vinted » (urgente, ouvre « Retirée partout »).
+const urgentes = () => journal().filter((x) => /retirerpartout/.test(String((x && x.url) || '')));
+const vendus = () => journal().filter((x) => !/retirerpartout/.test(String((x && x.url) || '')));
+const ve = () => ((ligne(V1, 'vrm_vendu_ebay') || {}).data) || {};
 const vd = () => ((ligne(V1, 'ebay_tokens_vendu_direct') || {}).data) || {};
 const getOrders = () => ebay.appels.filter((a) => /\/sell\/fulfillment\/v1\/order\//.test(a));
 const reinit = (o) => { lignes = copie(etatInitial(o)); mode = {}; ebay = { commandes: {}, appels: [] }; };
@@ -149,14 +153,17 @@ async function serveur() {
   dit(getOrders().length === 1 && /12-34567-89012$/.test(getOrders()[0]), 'S1 la commande est RELUE chez eBay (getOrder, le n° de la notification), une fois', getOrders().join(','));
   dit(m.length === 1 && m[0].id === VA && m[0].uid === UID && m[0].num === '17' && m[0].o === '12-34567-89012', 'S1 l\'annonce Vinted du N°17 (et SON compte) est rangée à masquer', JSON.stringify(m));
   dit(rt.length === 1 && rt[0].site === 'leboncoin' && rt[0].id === LBC && rt[0].venduSur === 'eBay', 'S1 l\'annonce Leboncoin du N°17 est rangée à retirer', JSON.stringify(rt));
-  dit(journal().length === 1, 'S1 « Vendu ! » sonne une fois', `n=${journal().length}`);
+  dit(vendus().length === 1, 'S1 « Vendu ! » sonne une fois', `n=${vendus().length}`);
+  const u1 = urgentes();
+  dit(u1.length === 1 && /N°17/.test(u1[0].titre + u1[0].texte) && /à retirer sur Vinted/i.test(u1[0].texte) && !/Leboncoin/.test(u1[0].texte) && /num=17/.test(u1[0].url), 'S10 UNE notification urgente : le N°, « à retirer sur Vinted », elle ouvre SA feuille ; un site fermé n’est pas nommé', JSON.stringify(u1.map((x) => [x.titre, x.texte, x.url])));
+  dit((ve().masquer || []).length === 1 && ve().masquer[0].id === VA && ve().masquer[0].uid === UID && !(ve().retirer || []).length, 'S10 la ligne que l’extension lit (`vrm_vendu_ebay`) porte SON annonce Vinted, rien d’autre', JSON.stringify(ve()));
   dit(!m.some((x) => x.id === VB || x.id === VC), 'S2 la jumelle de MÊME titre sous un autre N° (et l\'annonce sans fiche) ne sont pas touchées', JSON.stringify(m.map((x) => x.id)));
   // S3
   let avant = empreinte(); const nAppels = ebay.appels.length;
   r = await envoyer(vente());
   dit(r.code === 200 && r.corps.doublon === true && empreinte() === avant && ebay.appels.length === nAppels, 'S3 rejouée ⇒ 200 doublon, aucun appel à eBay, base inchangée', `${r.code} ${JSON.stringify(r.corps)}`);
   r = await envoyer(vente({ evenement: 'AuctionCheckoutComplete' }));
-  dit(r.code === 200 && r.corps.doublon === true && empreinte() === avant && journal().length === 1, 'S3 AuctionCheckoutComplete de la même commande ⇒ doublon, toujours une notification');
+  dit(r.code === 200 && r.corps.doublon === true && empreinte() === avant && vendus().length === 1 && urgentes().length <= 1, 'S3 AuctionCheckoutComplete de la même commande ⇒ doublon, toujours une notification');
   // S4
   reinit(); ebay.commandes['12-34567-89012'] = commande('12-34567-89012'); avant = empreinte();
   r = await envoyer(vente(), { signature: sig(new Date().toISOString(), 'autre-cert') });
@@ -165,11 +172,11 @@ async function serveur() {
   reinit(); ebay.commandes['12-34567-89012'] = commande('12-34567-89012'); mode.ebayMuet = true;
   r = await envoyer(vente());
   const direct = ((ligne(V1, 'ebay_direct') || {}).data) || {};
-  dit(r.code === 503 && !(vd().masquer || []).length && Object.keys(direct.aRelire || {}).length === 1 && journal().length === 1, 'S5 eBay muet à la relecture ⇒ 503, « à relire », rien retiré, « Vendu ! » sonné une fois', `${r.code} ${JSON.stringify(direct.aRelire || null)}`);
+  dit(r.code === 503 && !(vd().masquer || []).length && Object.keys(direct.aRelire || {}).length === 1 && vendus().length === 1 && urgentes().length <= 1, 'S5 eBay muet à la relecture ⇒ 503, « à relire », rien retiré, « Vendu ! » sonné une fois', `${r.code} ${JSON.stringify(direct.aRelire || null)}`);
   mode = {};
   r = await envoyer(vente());
   const d2 = ((ligne(V1, 'ebay_direct') || {}).data) || {};
-  dit(r.code === 200 && (vd().masquer || []).length === 1 && !Object.keys(d2.aRelire || {}).length && journal().length === 1, 'S5 rejouée ⇒ 200, rangée une fois, sortie de « à relire », aucune seconde notification', `${r.code} ${JSON.stringify(r.corps)}`);
+  dit(r.code === 200 && (vd().masquer || []).length === 1 && !Object.keys(d2.aRelire || {}).length && vendus().length === 1 && urgentes().length <= 1, 'S5 rejouée ⇒ 200, rangée une fois, sortie de « à relire », aucune seconde notification', `${r.code} ${JSON.stringify(r.corps)}`);
   const ev = (d2.derniers || []).find((e) => e.sorte === 'vente');
   dit(!!(ev && ev.retrait && ev.retrait.masquer === 1 && ev.retrait.retirer === 1), 'S5 l\'événement dit ce qui est parti (1 Vinted, 1 Leboncoin)', JSON.stringify(ev && ev.retrait));
   r = await envoyer(vente());
@@ -192,7 +199,20 @@ async function serveur() {
   r = await envoyer(vente());
   const r9 = r.code;
   r = await envoyer(vente());
-  dit(r9 === 503 && r.code === 200 && (vd().masquer || []).length === 1 && (vd().retirer || []).length === 1 && journal().length === 1, 'S9 retrait rangé mais « à relire » pas noté ⇒ 503, rejouée ⇒ toujours UNE entrée par annonce, une notification', `${r9} puis ${r.code} ${JSON.stringify(vd().masquer || [])}`);
+  dit(r9 === 503 && r.code === 200 && (vd().masquer || []).length === 1 && (vd().retirer || []).length === 1 && vendus().length === 1 && urgentes().length <= 1, 'S9 retrait rangé mais « à relire » pas noté ⇒ 503, rejouée ⇒ toujours UNE entrée par annonce, une notification', `${r9} puis ${r.code} ${JSON.stringify(vd().masquer || [])}`);
+  // S11 le dressing n'a pas été relu depuis 30 h : « en ligne » n'est pas prouvé ⇒ rien de masqué, mais DIT (« à vérifier »).
+  reinit(); ebay.commandes['12-34567-89012'] = commande('12-34567-89012');
+  for (const l of lignes) if (/^harvest_111_/.test(l.id)) l.data.capturedAt = iso(Date.now() - 30 * 3600000);
+  r = await envoyer(vente());
+  dit(r.code === 200 && !(vd().masquer || []).length && urgentes().length === 1 && /à vérifier sur Vinted/i.test(urgentes()[0].texte), 'S11 Vinted pas relu depuis 30 h ⇒ rien d’automatique, une notification « à vérifier sur Vinted »', JSON.stringify([vd(), urgentes().map((x) => x.texte)]).slice(0, 300));
+  // S12 deux annonces Vinted en ligne sous le N°17 au même titre, sans lien entre elles ⇒ on ne sait pas laquelle ⇒ rien, dit.
+  reinit({ fiches: fiches({ [VC]: { numero: '17', title: 'Nike Air Max 90 blanc' } }) }); ebay.commandes['12-34567-89012'] = commande('12-34567-89012');
+  r = await envoyer(vente());
+  dit(!(vd().masquer || []).length && !(ve().masquer || []).length && urgentes().length === 1 && /à vérifier sur Vinted/i.test(urgentes()[0].texte), 'S12 deux articles en ligne sous le même N° ⇒ aucun masqué, une notification « à vérifier »', JSON.stringify([vd().masquer, urgentes().map((x) => x.texte)]).slice(0, 300));
+  // S13 les deux en ligne, l'une republication de l'autre ⇒ le même article ⇒ les deux.
+  reinit({ fiches: fiches({ [VC]: { numero: '17', title: 'Nike Air Max 90 blanc', recreeDe: VA } }) }); ebay.commandes['12-34567-89012'] = commande('12-34567-89012');
+  r = await envoyer(vente());
+  dit((vd().masquer || []).length === 2, 'S13 l’annonce et sa republication encore en ligne toutes les deux ⇒ les deux à masquer', JSON.stringify(vd().masquer));
   // S8
   reinit({ fiches: fiches({ [VC]: { numero: '17', title: 'Adidas Samba noir' } }) }); ebay.commandes['12-34567-89012'] = commande('12-34567-89012');
   r = await envoyer(vente());
@@ -204,6 +224,8 @@ async function serveur() {
 
 // ── M. LES MUTATIONS ────────────────────────────────────────────────────────
 const MUTATIONS = [
+  ['deux articles au même N° masqués tous les deux', "if (enV.length > 1 && !unSeulArticle(enV.map((v) => v.id), fiches)) { pasSurs.push(k); }\n    else for", 'for', 'api/_lib/ebay-vente-direct.js'],
+  ['la notification urgente ne part plus', "    await dire();\n    return { ok: true, numeros", "    return { ok: true, numeros", 'api/_lib/ebay-vente-direct.js'],
   ['signature non exigée', "if (!v.ok) return rep(412", "if (false) return rep(412", 'api/_lib/ebay-temps-reel.js'],
   ['le corps cru sans relecture', "const p = commandeProuvee(c.data, { orderId, itemId });", "const p = { ok: true, lignes: [{ itemId: String(itemId), sku: 'VRM-17' }] };", 'api/_lib/ebay-vente-direct.js'],
   ['annulée prise pour vendue', "if (!KINDS_VENDUE.has(kind))", "if (false)", 'api/_lib/ebay-vente-direct.js'],

@@ -10,14 +10,14 @@
 //    texte », un email à la fois ; aucune relecture automatique.
 // ⚠️ Le texte s'affiche en TEXTE (React l'échappe) : aucun HTML actif.
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { lectureEmail, ETATS_JOURNAL, FILTRES_TYPE } from './journalEmail.js';
+import { lectureEmail, ETATS_JOURNAL, FILTRES_TYPE, filtresType } from './journalEmail.js';
 import { requeteJsonBornee } from './requeteJsonBornee.js';
 import { EtatPanne } from './composants/EtatPanne.jsx';
 import './journal-emails.css';
 import { tr, localeCourante } from './i18n/index.js';
 import { trj } from './i18n/react.js';
 
-const quand = (v) => { const t = Date.parse(v || ''); return Number.isFinite(t) ? new Date(t).toLocaleString(localeCourante(), { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : 'date non lue'; };
+const quand = (v) => { const t = Date.parse(v || ''); return Number.isFinite(t) ? new Date(t).toLocaleString(localeCourante(), { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Paris' }) : tr('jrn.dateNonLue'); };   // (29 déc., revue e-mails #27 #40)
 const formeOk = (j) => j && j.ok === true && Array.isArray(j.emails) && j.compteurs && typeof j.compteurs.sur === 'number';
 
 function TexteEmail({ id, headers }) {
@@ -101,7 +101,7 @@ export default function JournalEmails({ headers, filtreInitial = '', typeInitial
   useEffect(() => { if (filtreInitial === 'a-verifier' || filtreInitial === 'erreur') setEtat(filtreInitial); }, [filtreInitial]);
 
   const c = pages && pages.compteurs;
-  const segments = [['', 'Tout'], ['a-verifier', 'À vérifier'], ['erreur', 'En attente']];
+  const segments = [['', tr('jrn.tout')], ['a-verifier', tr('jrn.aVerifier')], ['erreur', tr('jrn.enAttente')]];   // (29 déc., revue e-mails #27)
   return (
     <section className="vrm-journal" data-journal-emails="" aria-label={tr('emails.eMailsVrm')}>
       <header className="vrm-journal-entete">
@@ -124,7 +124,7 @@ export default function JournalEmails({ headers, filtreInitial = '', typeInitial
         </div>
         <label className="vrm-journal-choix"><span>{tr('emails.type')}</span>
           <select value={type} onChange={(ev) => setType(ev.target.value)} data-journal-type="">
-            {FILTRES_TYPE.map(([k, mot]) => <option key={k || 'tous'} value={k}>{mot}</option>)}
+            {filtresType().map(([k, mot]) => <option key={k || 'tous'} value={k}>{mot}</option>)}
           </select>
         </label>
         {pages && Array.isArray(pages.adresses) && pages.adresses.length > 0 && <label className="vrm-journal-choix"><span>{tr('emails.compteAdresse')}</span>
@@ -136,14 +136,14 @@ export default function JournalEmails({ headers, filtreInitial = '', typeInitial
       </div>
       {pages === undefined && <p className="vrm-journal-vide" role="status">{tr('emails.lectureJournal')}</p>}
       {/* (5 nov., chantier G, revue 1.10) La panne par `EtatPanne`. */}
-      {pages === null && <EtatPanne role="alert" data-journal="pas-su" quoi="Le journal de tes e-mails" raison="Rien n’est perdu : ils restent rangés." onReessayer={() => charger(0)}/>}
+      {pages === null && <EtatPanne role="alert" data-journal="pas-su" quoi={tr('jrn.panne.quoi')} raison={tr('jrn.panne.raison')} onReessayer={() => charger(0)}/>}
       {pages && <>
-        {c && <p className="vrm-journal-couverture" data-journal-sur={c.sur}>{tr('emails.texte4')} {c.sur} {tr('emails.derniersEMails')}{c.adresse ? tr('emails.recus', { adresse: String(c.adresse) }) : ''}{c.plus ? tr('emails.plusAnciensSont') : ''}{c.incompris ? tr('emails.dontCompris', { incompris: String(c.incompris) }) : ''}.</p>}
+        {c && <p className="vrm-journal-couverture" data-journal-sur={c.sur}>{tr('jrn.sur', { n: c.sur })}{c.adresse ? tr('emails.recus', { adresse: String(c.adresse) }) : ''}{c.plus ? tr('emails.plusAnciensSont') : ''}{c.incompris ? tr('emails.dontCompris', { incompris: String(c.incompris) }) : ''}.</p>}
         {pages.emails.length === 0 && <p className="vrm-journal-vide" data-journal="vide">{etat || type || adresse ? tr('emails.aucunEMail3') : tr('emails.aucunEMail4')}</p>}
         <ul className="vrm-journal-liste">
           {pages.emails.map((e) => <LigneEmail key={e.id} e={e} headers={entetes} delies={delies} onNav={onNav} onNum={onNum} onDelier={onDelier} onRelier={onRelier}/>)}
         </ul>
-        {pages.suiteKO && <EtatPanne compact role="alert" data-journal-suite="pas-su" quoi="La suite du journal" raison="Les e-mails ci-dessus restent lus." onReessayer={() => charger((pages.page || 0) + 1)}/>}
+        {pages.suiteKO && <EtatPanne compact role="alert" data-journal-suite="pas-su" quoi={tr('jrn.suite.quoi')} raison={tr('jrn.suite.raison')} onReessayer={() => charger((pages.page || 0) + 1)}/>}
         {pages.suite && <button type="button" className="vrm-journal-plus" data-journal-plus="" disabled={lecture} onClick={() => charger((pages.page || 0) + 1)}>{lecture ? tr('messages.lecture') : tr('achats.voirPlus')}</button>}
       </>}
     </section>

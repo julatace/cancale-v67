@@ -103,8 +103,9 @@ function prouver() {
   const app = sansCommentaires(lire('src/App.jsx'));
   // (30 nov., structure-s2a) `badges` retiré de <TeteNative> (elle ne le lisait pas) : la bulle lit `nonLus`, le même nombre.
   dit(/<TeteNative [^>]*?nonLus=\{nMessagesPastille\}/.test(app), 'M1 la bulle Messages du haut dit le nombre de l’écran (le même que l’onglet)');
-  dit(/messages: nMessagesPastille \|\| false/.test(app) && /messages: nMessagesPastille>0 \? nMessagesPastille : undefined/.test(app), 'M2 l’onglet et la colonne : le même nombre');
-  dit(/const nMessagesPastille=typeof pastilleMsg==='number' \? pastilleMsg : \(msgNonLus>0 \? msgNonLus : 0\);/.test(app), 'M3 UNE source : `pastilleMessages` (non lues de l’écran + eBay), sinon les non lues Vinted');
+  dit(/messages: nMessagesPastille \|\| false/.test(app) && /messages: (?:nMessagesPastille===true \|\| )?nMessagesPastille>0 \? nMessagesPastille : undefined/.test(app), 'M2 l’onglet et la colonne : le même nombre');
+  // (29 déc., revue messages n° 11) le nombre que l'écran Messages PUBLIE d'abord ; jamais lu ⇒ la pastille d'avant, « partielle » (un point) si un site manque.
+  dit(/const nMessagesPastille=typeof nonLuesEcran==='number' \? nonLuesEcran : pastilleMessagesPartielle\(typeof pastilleMsg==='number' \? pastilleMsg : msgNonLus, msgPartiel\);/.test(app), 'M3 UNE source : le nombre publié par l’écran Messages, sinon `pastilleMessages`, sinon les non lues Vinted (partielles dites)');
   const cpt = /const compterNonLuesNotifs = async \(\) => \{[\s\S]*?\n\};/.exec(app);
   dit(!!cpt && /ix:data->ix/.test(cpt[0]) && /nombreNonLuesCloche\(j\.ligne\.ix, lu\)/.test(cpt[0]) && !/entrees/.test(cpt[0]), 'B1 la cloche lit l’index projeté (jamais la liste) et le compte par la règle');
 

@@ -86,7 +86,7 @@ function etatLigne(l, cat) {
 // argent({ ordi }) : le bloc « Annulés et retours » (src/natif/ecrans/AnnulesRetours.jsx, 8 déc. : il remplace la carte « Argent à
 // revenir » et le lien des remboursés) — rendu par l'écran, posé ici à SA place ; txHors : les n° de ses achats (ni à retirer ni en route).
 export default function AchatsVitrine({ mois, lignes, aRelier, onOuvrir, Photo, Icon, ordi = false, argent = null, rembourses = null, txHors = null, txRetours = null,
-  onRelier = null, onRetirePret = null, onAjouter = null, onListe = null, onPoints = null, aucunAchat = false,
+  onRelier = null, onRecu = null, onRetirePret = null, onAjouter = null, onListe = null, onPoints = null, aucunAchat = false,
   // (21 déc., Julien) `owner` : le compte VRM (registre des achats vus) ; `lecture` : { complet, enCours, nLus, comptesKo } —
   // une liste pas finie se DIT (« en cours », ce qui est déjà lu), jamais montrée comme complète.
   owner = '', lecture = null,
@@ -100,7 +100,9 @@ export default function AchatsVitrine({ mois, lignes, aRelier, onOuvrir, Photo, 
   // (27 déc.) `limites` : Map n° de transaction → jusqu'à quand signaler un problème (ms, src/achatsAVerifier.js) ; `PhotoFiche` : la photo des cartes complètes.
   limites = null, PhotoFiche = null,
   // (27 déc.) « Remettre à retirer » : `onRemettre(ligne)` ; `cochesSeuls` : les colis marqués « Retiré » qu'aucun achat ne porte ({ …, remettre }).
-  onRemettre = null, cochesSeuls = [], numerosALire = [] }) {
+  onRemettre = null, cochesSeuls = [], numerosALire = [],
+  // (30 déc., colisstats) `colisStats` : { emails, lireFrises } — les colis d'e-mail entrants et la lecture des frises (Comptabilite.jsx).
+  colisStats = null }) {
   // L'écran Achats attend sa « carte » (src/App.jsx `ESSENTIELS_ECRAN.achats`) : c'était la carte de chiffres ; en vitrine, c'est la
   // ligne du mois. Sans ce signal, l'attente gardait la copie de l'écran par-dessus le titre (vu au banc achats-vitrine).
   useEssentiel('carte', mois ? true : undefined);
@@ -201,7 +203,10 @@ export default function AchatsVitrine({ mois, lignes, aRelier, onOuvrir, Photo, 
   const sigColis = aRetirer.map((c) => c.cle + '~' + c.code + '~' + (c.compte ? 1 : 0) + '~' + c.tx).join(',');
   const P = React.useMemo(() => troisCases({ tuiles: filtre.tuiles.filter(duSite), colis: vintedVu && points ? aRetirer : [], annulesTx: txHors, retoursTx: txRetours }),
     [filtre, origine, sigColis, txHors, sigRetours, (sitesC || []).join(','), (comptesC || []).join(','), vintedVu, !!points]);   // eslint-disable-line react-hooks/exhaustive-deps
-  const nRelier = P.cours.concat(P.finalises).filter((t) => t.cat === 'relier').length;
+  // (29 déc., revue vinted-achats n° 5) « N à relier » ouvre EXACTEMENT ces N achats (leurs n°, sites, comptes et filtres de la vitrine).
+  const txRelier = P.cours.concat(P.finalises).filter((t) => t.cat === 'relier').map((t) => String(t.cle));
+  const nRelier = txRelier.length;
+  const onRelierVus = onRelier ? () => onRelier(txRelier) : null;
   // (22 déc.) UNE source choisie et aucun achat d'elle : une ligne le dit, avec le geste (jamais un écran muet).
   // Jugé AVANT les filtres de période / montant / relié (un filtre qui vide la liste n'est pas « aucun achat de cette source »).
   const sourceVide = (sitesC || []).length === 1 && P.total === 0 && !(P.retirer || []).length && !tuilesVues.some((t) => voitSource(sitesC, t)) ? sitesC[0] : '';
@@ -216,7 +221,8 @@ export default function AchatsVitrine({ mois, lignes, aRelier, onOuvrir, Photo, 
   };
   // (20 déc.) Un achat hors plateforme (tuile publiée par Comptabilité) s'ouvre dans SA feuille de modification (`t.ouvrir`).
   // (22 déc.) Un achat d'un autre site (Leboncoin, Vestiaire) dont l'identité est connue s'ouvre dans la feuille « Relier » depuis lui.
-  const toucher = (t) => (!t.ligne && !t.colis && onRelierAchat && /^(lbc|vc|ebay):/.test(identiteRelier(t)) ? () => onRelierAchat(identiteRelier(t)) : typeof t.ouvrir === 'function' && !t.colis && !t.ligne ? t.ouvrir : t.colis || (t.ligne && onOuvrir) ? () => { if (t.colis) ouvrirGuichet(t.colis); else onOuvrir(t.ligne); } : null);
+  // (29 déc., revue vinted-achats n° 4) Un achat annulé, remboursé ou en retour n'ouvre JAMAIS « Relier » (il n'est pas un article à vendre).
+  const toucher = (t) => (!t.ligne && !t.colis && onRelierAchat && t.etat3 !== 'annules' && t.etat3 !== 'retours' && /^(lbc|vc|ebay):/.test(identiteRelier(t)) ? () => onRelierAchat(identiteRelier(t)) : typeof t.ouvrir === 'function' && !t.colis && !t.ligne ? t.ouvrir : t.colis || (t.ligne && onOuvrir) ? () => { if (t.colis) ouvrirGuichet(t.colis); else onOuvrir(t.ligne); } : null);
   const nomPoint = (p) => p.nom || tr('av.pointRelais');
 
   const feuilleGuichet = guichet && aides ? (() => { const d = colisDesCartes(guichet.p); const nomT = ((guichet.p.transporteurs || [])[0] && aides.nomTransporteur) ? aides.nomTransporteur(guichet.p.transporteurs[0]) : '';
@@ -227,11 +233,11 @@ export default function AchatsVitrine({ mois, lignes, aRelier, onOuvrir, Photo, 
   // sur les MÊMES nombres et les mêmes listes. La ligne « {Mois} · … » n'est plus sur Achats (elle vit dans Argent : jamais « 0 € »
   // pour une valeur inconnue) ; la grille de tuiles laisse la place aux rangées (le tableau reste derrière « Liste »).
   return (<>
-    <AchatsV3 P={P} nCours={nCours} nRelier={nRelier} gestes={{ onRemettre, onRetirePret, onRelier, onAjouter, onListe, onPoints }} vintedVu={vintedVu} groupesPoints={groupesPoints}
+    <AchatsV3 P={P} nCours={nCours} nRelier={nRelier} gestes={{ onRemettre, onRetirePret, onRelier: onRelierVus, onRecu, onAjouter, onListe, onPoints }} vintedVu={vintedVu} groupesPoints={groupesPoints}
       lignes={lignes} aucunAchat={aucunAchat} nomTransp={nomTransp} nomPoint={nomPoint} Logo={ret && ret.Logo} Photo={Photo} toucher={toucher} ouvrirGuichet={ouvrirGuichet}
       q={q} setQ={setQ} tri={tri} setTri={setTri} ordi={ordi} argent={argent} entetesEmail={(aides && aides.entetes) || null} pointsVinted={(aides && aides.pointsVinted) || null} rembourses={rembourses} txBloc={txHors}
       retirer={aides && aides.retirer ? (c) => { try { aides.retirer(c.x); } catch (_) { /* rien */ } } : null} retirerTous={aides && aides.retirerTous ? (l) => aides.retirerTous(l.map((c) => c.x)) : null} attente={attendTout && !posee}
-      lecture={lecture} nNouveaux={allumes.size} sourceVide={sourceVide} retoursLitiges={retoursLitiges} cochesSeuls={cochesSeuls} numerosALire={numerosALire} limites={limites} PhotoFiche={PhotoFiche} Icon={Icon}/>
+      lecture={lecture} nNouveaux={allumes.size} sourceVide={sourceVide} retoursLitiges={retoursLitiges} cochesSeuls={cochesSeuls} numerosALire={numerosALire} limites={limites} PhotoFiche={PhotoFiche} Icon={Icon} colisStats={colisStats}/>
     {feuilleGuichet}
   </>);
 }

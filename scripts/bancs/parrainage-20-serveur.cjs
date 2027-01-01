@@ -169,7 +169,7 @@ global.fetch = async (url, opts = {}) => {
     if (chemin === 'invoice_payments') return rep({ object: 'list', data: [{ object: 'invoice_payment', payment: { type: 'payment_intent', payment_intent: 'pi_lu_' + corps.get('invoice') } }] });
     if (chemin === 'coupons' && m === 'POST') { const id = corps.get('id'); coupons[id] = { id, valid: true, percent_off: Number(corps.get('percent_off')), duration: corps.get('duration'), duration_in_months: Number(corps.get('duration_in_months')) || null }; return garder(coupons[id]); }
     if (chemin.startsWith('coupons/')) { const c = coupons[decodeURIComponent(chemin.split('/')[1])]; return c ? rep(c) : rep({ error: { message: 'No such coupon' } }, 404); }
-    if (chemin === 'prices') return rep({ data: [{ id: 'price_banc', unit_amount: 1500, currency: 'eur', recurring: { interval: 'month', interval_count: 1 } }] });
+    if (chemin === 'prices') return rep({ data: [{ id: 'price_banc', active: true, lookup_key: corps.get('lookup_keys[]') || null, unit_amount: 1999, currency: 'eur', recurring: { interval: 'month', interval_count: 1 } }] });
     if (chemin === 'checkout/sessions' && m === 'GET') return rep({ object: 'list', data: [] });   // aucune session ouverte avant (la forme d'une liste Stripe)
     if (chemin === 'checkout/sessions') return rep({ id: 'cs_banc', url: 'https://checkout.stripe.com/c/pay/cs_banc' });
     if (chemin === 'payment_methods') { const c = corps.get('customer'); return rep({ object: 'list', data: (cartes[c] || []).map((f, i) => ({ id: 'pm_' + i, card: { fingerprint: f } })) }); }
@@ -458,10 +458,10 @@ const facture = (client, o = {}) => {
     dit(fl && fl.map((x) => x.etat).join(',') === 'paie,paie,essai,inscrit,arrete', 'cinq filleuls, dans l’ordre d’inscription : paie · paie · en essai · inscrit · a arrêté', fl && fl.map((x) => x.etat).join(','));
     dit(fl && fl.map((x) => x.rang).join(',') === '1,2,3,4,5', '  numérotés 1 à 5 (stables, ordre d’inscription)');
     dit(fl && fl[0].moisPayes === 2 && fl[0].gagneCentimes === 678 && fl[0].prochainCentimes === 300 && fl[0].paiements.length === 2, '  Filleul 1 (Une plateforme) : 2 mois payés, 6,78 € gagnés, 3,00 € le mois prochain (20 % de 15,00 €), ses 2 paiements', JSON.stringify(fl && fl[0]).slice(0, 200));
-    dit(fl && fl[1].plan === 'pro' && fl[1].prochainCentimes === 400, '  Filleul 2 (Toutes) : 4,00 € le mois prochain (20 % de 20,00 €, pas de 15,00 €)');
-    dit(fl && fl[2].jusquau === iso(NOW + 4 * J).slice(0, 10) && fl[2].pourraitCentimes === 400 && fl[2].prochainCentimes === null, '  Filleul 3 en essai (Toutes) jusqu’au …, pourrait rapporter 4,00 €/mois');
-    dit(fl && fl[3].pourraitCentimes === 300 && fl[4].pourraitCentimes === null && fl[4].le === iso(NOW - 5 * J).slice(0, 10), '  Filleul 4 inscrit : ~3,00 € possibles ; Filleul 5 a arrêté le … : rien d’estimé');
-    dit(g.potentiel.estimation === true && g.potentiel.moisCentimes === 700 && g.potentiel.siTousCentimes === 700 + 400 + 300, '« Potentiel / mois » 7,00 € ; « si tous payaient » 14,00 € — marqués ESTIMATION', JSON.stringify(g.potentiel));
+    dit(fl && fl[1].plan === 'pro' && fl[1].prochainCentimes === 399, '  Filleul 2 (Toutes) : 3,99 € le mois prochain (20 % de 19,99 €, le prix des CGV ; pas de 15,00 €)');
+    dit(fl && fl[2].jusquau === iso(NOW + 4 * J).slice(0, 10) && fl[2].pourraitCentimes === 399 && fl[2].prochainCentimes === null, '  Filleul 3 en essai (Toutes) jusqu’au …, pourrait rapporter 3,99 €/mois');
+    dit(fl && fl[3].pourraitCentimes === 399 && fl[4].pourraitCentimes === null && fl[4].le === iso(NOW - 5 * J).slice(0, 10), '  Filleul 4 inscrit : ~3,99 € possibles (l’offre à 19,99 €) ; Filleul 5 a arrêté le … : rien d’estimé');
+    dit(g.potentiel.estimation === true && g.potentiel.moisCentimes === 300 + 399 && g.potentiel.siTousCentimes === 300 + 399 * 3, '« Potentiel / mois » 6,99 € ; « si tous payaient » 14,97 € — marqués ESTIMATION', JSON.stringify(g.potentiel));
     dit(g.chiffres.totalCentimes === 339 * 2 + 399 + 339 && g.chiffres.totalCentimes !== g.chiffres.totalCentimes + g.potentiel.moisCentimes, '  le gagné (14,16 €) reste le gagné : l’estimation n’y est jamais ajoutée', g.chiffres.totalCentimes);
     const texte = JSON.stringify(brut);
     const fuites = F.filter((f) => texte.includes(f)).length + (texte.match(/secret@|pseudo_vinted_|cus_q/g) || []).length;
@@ -511,15 +511,15 @@ const facture = (client, o = {}) => {
     const code = (await vue(p)).code;
     await appel({ method: 'POST', mode: 'parrainage', headers: session(f), corps: { action: 'rattacher', code } });
     stripe = [];
-    const c1 = await appel({ method: 'POST', mode: 'checkout', headers: session(f), corps: { cgv: true, accesImmediat: true, risques: true } });
+    const c1 = await appel({ method: 'POST', mode: 'checkout', headers: session(f), corps: { cgv: true, accesImmediat: true, risques: true, plateforme: 'vinted' } });
     const s1 = stripe.find((x) => x.chemin === 'checkout/sessions' && x.m === 'POST');
     dit(c1.code === 200 && s1 && s1.corps.get('discounts[0][coupon]') === 'VRM_PARRAINAGE_10', 'le paiement du filleul porte le coupon −10 %', c1.code + ' ' + (s1 && s1.corps.toString().slice(0, 120)));
     dit(coupons.VRM_PARRAINAGE_10 && coupons.VRM_PARRAINAGE_10.percent_off === 10 && coupons.VRM_PARRAINAGE_10.duration === 'repeating' && coupons.VRM_PARRAINAGE_10.duration_in_months === 1, 'coupon créé chez Stripe : 10 %, un mois (jamais consommé par la facture à 0 € de l’essai)');
     stripe = [];
-    await appel({ method: 'POST', mode: 'checkout', headers: session(f), corps: { cgv: true, accesImmediat: true, risques: true } });
+    await appel({ method: 'POST', mode: 'checkout', headers: session(f), corps: { cgv: true, accesImmediat: true, risques: true, plateforme: 'vinted' } });
     dit(!stripe.some((x) => x.chemin === 'coupons' && x.m === 'POST'), 'un 2e paiement ne recrée pas le coupon');
     const seul = nouveauCompte(702); stripe = [];
-    await appel({ method: 'POST', mode: 'checkout', headers: session(seul), corps: { cgv: true, accesImmediat: true, risques: true } });
+    await appel({ method: 'POST', mode: 'checkout', headers: session(seul), corps: { cgv: true, accesImmediat: true, risques: true, plateforme: 'vinted' } });
     dit(!stripe.find((x) => x.chemin === 'checkout/sessions' && x.m === 'POST').corps.get('discounts[0][coupon]'), 'un compte sans parrain : aucune remise');
     // Un compte venu par un code partenaire (coupon LEO50) : le coupon partenaire seul, jamais les deux.
     const rc = await appel({ method: 'POST', mode: 'partenaires', headers: session(JULIEN), corps: { action: 'creer', nom: 'Leo', code: 'LEO' } });
@@ -530,7 +530,7 @@ const facture = (client, o = {}) => {
     await appel({ method: 'POST', mode: 'partenaire', headers: session(pf), corps: { action: 'rattacher', code: 'LEO' } });
     db.t.parrainages.push({ filleul: pf, parrain: p, code, inscrit: iso(NOW) });   // forcé : la base ne devrait jamais l'avoir
     stripe = [];
-    await appel({ method: 'POST', mode: 'checkout', headers: session(pf), corps: { cgv: true, accesImmediat: true, risques: true } });
+    await appel({ method: 'POST', mode: 'checkout', headers: session(pf), corps: { cgv: true, accesImmediat: true, risques: true, plateforme: 'vinted' } });
     const s3 = stripe.find((x) => x.chemin === 'checkout/sessions' && x.m === 'POST');
     dit(s3 && s3.corps.get('discounts[0][coupon]') === 'LEO50' && !s3.corps.get('discounts[1][coupon]') && !s3.corps.toString().includes('VRM_PARRAINAGE_10'), 'code partenaire : son coupon seul, jamais cumulé avec −10 %', s3 && [...s3.corps.entries()].filter(([k]) => /discount|coupon|promotion/.test(k)).map((e) => e.join('=')).join(' ') || 'aucune remise');
   });

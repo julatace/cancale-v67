@@ -102,7 +102,7 @@ function prouver() {
       "  if (!autorise) { res.status(401).json({error:'clé invalide'});return; }",
       "  if (false) { res.status(401).json({error:'clé invalide'});return; }", 'ship-reminders'],
     ['les e-mails entrants sans clé', 'api/email-inbound.js',
-      "const key = String(req.headers?.['x-vrm-email-key'] || (req.query && req.query.key) || '');",
+      "const key = String(req.headers?.['x-vrm-email-key'] || '');",
       "const key = process.env.EMAIL_INBOUND_SECRET || '';", 'email-inbound'],
     ['le widget lit le premier main venu', 'api/widget.js',
       "    if (deux.length === 1 && !deux[0].vrm_widget_token) return deux[0].owner || '';",

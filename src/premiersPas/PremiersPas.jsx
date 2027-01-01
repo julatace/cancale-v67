@@ -61,7 +61,7 @@ function useNeuves(etapes) {
     const prec = avant.current;
     avant.current = new Map(etapes.map((x) => [x.cle, x.etat]));
     if (!prec) return;
-    const n = etapes.filter((x) => x.etat === 'fait' && prec.get(x.cle) && prec.get(x.cle) !== 'fait').map((x) => x.cle);
+    const n = etapes.filter((x) => x.etat === 'fait' && prec.get(x.cle) && !['fait', 'lecture', 'passu'].includes(prec.get(x.cle))).map((x) => x.cle);
     if (n.length) setNeuves((s) => new Set([...s, ...n]));
   }, [cle]); // eslint-disable-line react-hooks/exhaustive-deps
   return neuves;
@@ -78,6 +78,8 @@ export function EcranPremiersPas({ comptesVinted, ecarte }) {
   const nFaites = etat.faites + gFaits, nTotal = etat.total + pe.gestes.length;
   const essaiFin = pe.serveur && pe.serveur.essai && !pe.serveur.essai.fini ? pe.serveur.essai.fin : null;
   const req = etat.etapes.filter(requise);
+  const [voirFaites, setVoirFaites] = React.useState(false);
+  const faitesR = req.filter((x) => x.etat === 'fait' && !neuves.has(x.cle)), aFaireR = req.filter((x) => !faitesR.includes(x));   // une coche qui vient d'arriver reste sous ses yeux
   // Un site qu'il n'a pas choisi (« inutile ») n'est PAS une rangée éteinte sans geste : il n'est pas dans la liste.
   const autres = etat.etapes.filter((x) => !requise(x) && x.etat !== 'inutile');
   const cour = etat.etapes.find((x) => x.cle === etat.courante) || null;
@@ -118,7 +120,13 @@ export function EcranPremiersPas({ comptesVinted, ecarte }) {
           ) : <div className="pp-geste-place" aria-hidden="true"/>}
         </div>
       </Groupe>
-      <Groupe titre={tr('pp.g.etapes')} attrs={{ 'data-pp-liste': '' }}>{req.map(ligne)}</Groupe>
+      {/* (31 déc., revue, constat 22) Ce qui RESTE d'abord ; les étapes faites tiennent sur une rangée (« 3 faites »), un toucher les montre.
+          L'étape en cours est déjà dite, en grand, par le robot : elle n'est plus réécrite dans la liste quand elle est seule. */}
+      {aFaireR.length ? <Groupe titre={tr('pp.g.etapes')} attrs={{ 'data-pp-liste': '' }}>{aFaireR.map(ligne)}</Groupe> : null}
+      {faitesR.length ? <Groupe attrs={{ 'data-pp-faites': String(faitesR.length), ...(aFaireR.length ? {} : { 'data-pp-liste': '' }) }}>
+        <Rangee icone={<Icon name="check" size={22}/>} titre={tr('pp.faitesN', { n: faitesR.length })} sousTitre={voirFaites ? '' : faitesR.slice(0, 3).map((x) => tr('pp.t.' + x.cle)).join(' · ')} fin="chevron" onClick={() => setVoirFaites((v) => !v)} attrs={{ 'data-pp-voir-faites': voirFaites ? '1' : '0', 'aria-expanded': voirFaites ? 'true' : 'false' }}/>
+        {voirFaites ? faitesR.map(ligne) : null}
+      </Groupe> : null}
       <GroupeGestes gestes={pe.gestes} neuves={neuves}/>
       <GroupeDejaFait nombres={pe.nombres}/>
       {autres.length ? <Groupe titre={tr('pp.g.autres')} attrs={{ 'data-pp-autres': '' }}>{autres.map(ligne)}</Groupe> : null}
@@ -133,9 +141,9 @@ export function EcranPremiersPas({ comptesVinted, ecarte }) {
 
 // ── LA CARTE D'AUJOURD'HUI ───────────────────────────────────────────────────
 // Montée seulement pour un compte NOUVEAU (la coque l'a déjà vérifié) : les lectures ne partent que là.
-function CarteLue({ comptesVinted, onMasquer, onFini }) {
+function CarteLue({ comptesVinted, ecarte, onMasquer, onFini }) {
   useLangue();
-  const etat0 = usePremiersPas({ comptesVinted });
+  const etat0 = usePremiersPas({ comptesVinted, ecarte });   // (30 déc.) le même `ecarte` que la page
   const proprio = useEstProprietaire();
   // (23 déc.) La carte compte AUSSI les premiers gestes : elle reste tant qu'un geste manque (un seul parcours).
   const pe = useParcoursEssai(etat0.etapes);
@@ -171,7 +179,7 @@ function CarteLue({ comptesVinted, onMasquer, onFini }) {
     </Groupe>
   );
 }
-export function CartePremiersPas({ comptesVinted, bienDemarrer = false }) {
+export function CartePremiersPas({ comptesVinted, ecarte, bienDemarrer = false }) {
   const proprio = useEstProprietaire();
   const [reglage, setReglage] = useStateCle(CLE_BIEN_DEMARRER, () => load(CLE_BIEN_DEMARRER, null));
   // Les conditions qui ne demandent aucune lecture, d'abord : rien n'est lu pour Julien, un compte d'avant ou une carte fermée.
@@ -184,6 +192,6 @@ export function CartePremiersPas({ comptesVinted, bienDemarrer = false }) {
   const fermer = () => { const v = reglageMasque(); save(CLE_BIEN_DEMARRER, v); setReglage(v); };
   // (23 déc.) « Masquer » (son toucher) est aussi rangé au serveur : sur tout appareil, une fois. La fin seule ne range rien.
   const masquer = () => { fermer(); ecrireParcoursServeur({ masque: true }); };
-  return <CarteLue comptesVinted={comptesVinted} onMasquer={masquer} onFini={fermer}/>;
+  return <CarteLue comptesVinted={comptesVinted} ecarte={ecarte} onMasquer={masquer} onFini={fermer}/>;
 }
 export default EcranPremiersPas;

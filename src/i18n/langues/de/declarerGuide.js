@@ -42,8 +42,14 @@ export default {
     "other": "{n} Verkäufe auf {site} noch ohne Datum"
   },
   "dg.m.aDaterVinted": "Die Erweiterung holt es bei offenem vinted.fr.",
-  "dg.m.aDaterLbc": "Ein Datum zum Eintragen von Hand.",
-  "dg.m.aDaterSous": "Gezählt am Tag, an dem das Geld eingeht.",
+  "dg.m.aDaterLbc": {
+    "one": "Die Erweiterung datiert ihn beim Lesen von „Meine Transaktionen“ auf leboncoin.fr.",
+    "other": "Die Erweiterung datiert sie beim Lesen von „Meine Transaktionen“ auf leboncoin.fr."
+  },
+  "dg.m.aDaterSous": {
+    "one": "Gezählt am Tag, an dem das Geld eingeht.",
+    "other": "Gezählt am Tag, an dem das Geld eingeht."
+  },
   "dg.m.nc": {
     "one": "{n} Verkauf auf {site} nicht gezählt",
     "other": "{n} Verkäufe auf {site} nicht gezählt"
@@ -54,8 +60,14 @@ export default {
   "dg.nc.pro-pas-lu": "Preis noch nicht gelesen.",
   "dg.nc.prix-pas-lu": "Preis noch nicht gelesen.",
   "dg.nc.montant-pas-sur": "Betrag nicht sicher.",
-  "dg.nc.pas-datee": "Noch nicht datiert.",
-  "dg.nc.autre": "Vorerst nicht gezählt.",
+  "dg.nc.pas-datee": {
+    "one": "Noch nicht datiert.",
+    "other": "Noch nicht datiert."
+  },
+  "dg.nc.autre": {
+    "one": "Vorerst nicht gezählt.",
+    "other": "Vorerst nicht gezählt."
+  },
   "dg.m.pasLu": "{site} noch nicht gelesen",
   "dg.m.pasLuSous": "Seine Verkäufe werden nicht gezählt.",
   "dg.m.ventes": "Betrag noch nicht berechnet",
@@ -70,6 +82,7 @@ export default {
   "dg.e3.taux": "{taux} %",
   "dg.e3.pq": "{ca} × {taux} % = {cotis}. Der Satz kommt aus deinem Profil: Sozialbeiträge und Berufsbildung, dazu die pauschale Einkommensteuer oder ACRE, wenn du sie angegeben hast. Die URSSAF zeigt den genauen Betrag.",
   "dg.e3.pqSans": "Eingestellter Satz: {taux} %. Die Beiträge werden berechnet, sobald der Betrag bekannt ist.",
+  "dg.e3.pqPartiel": "{ca} × {taux} % = {cotis}, auf die bereits gezählten Verkäufe (ein Teil ist noch nicht enthalten). Die URSSAF zeigt den genauen Betrag.",
   "dg.regime": "{statut} · {activite}",
   "dg.activite.vente": "An- und Verkauf",
   "dg.activite.services": "Dienstleistungen",
@@ -101,9 +114,25 @@ export default {
   "dg.rythme.pq": "Die URSSAF bietet zwei Rhythmen: jeden Monat oder jedes Quartal. Wähle denselben wie in deinem Konto: VRM rät ihn nie.",
   "dg.rythme.mois": "Monatlich",
   "dg.rythme.trimestre": "Vierteljährlich",
+  "dg.comptes.titre": "{comptes}: Verkäufe noch nicht gelesen",
+  "dg.comptes.phrase": { one: "Öffne dieses Konto auf vinted.fr: Der Betrag erscheint dann hier.", other: "Öffne diese Konten auf vinted.fr: Der Betrag erscheint dann hier." },
+  "dg.comptes.sous": { one: "Der Betrag enthält seine letzten Verkäufe nicht.", other: "Der Betrag enthält ihre letzten Verkäufe nicht." },
   "dg.ventes.titre": "Betrag noch nicht berechnet",
   "dg.ventes.phrase": "VRM rechnet, es erscheint hier.",
   "dg.ventes.geste": "Verkäufe öffnen",
   "dg.aucune.titre": "Keine Frist in Sicht",
-  "dg.aucune.phrase": "Vorerst nichts zu melden."
+  "dg.aucune.phrase": "Vorerst nichts zu melden.",
+  "dg.nj.rythme": "URSSAF-Erklärung: wähle deinen Rhythmus",
+  "dg.nj.rythmeSous": "Monatlich oder vierteljährlich? VRM rät nie.",
+  "dg.nj.aujourdhui": "heute",
+  "dg.nj.demain": "morgen",
+  "dg.nj.dans": {"one": "in {n} Tag", "other": "in {n} Tagen"},
+  "dg.nj.proche": "URSSAF-Erklärung {periode} bis zum {date} ({quand})",
+  "dg.nj.nouveau": "URSSAF-Erklärung {periode} bis zum {date}",
+  "dg.nj.sansMontant": "Der Betrag wird in Verkäufe berechnet (einmal öffnen).",
+  "dg.nj.montant": "{ca} erhalten · Beiträge ≈ {cotis}",
+  "dg.nj.montantPrecompte": "{ca} zu erklären ohne Vorabmeldung · Beiträge ≈ {cotis}",
+  "dg.nj.partiel": "ein Teil noch nicht enthalten",
+  "dg.nj.dac7": "{site}: bald ans Finanzamt gemeldet (DAC7)",
+  "dg.nj.dac7Sous": {"one": "Noch {n} Verkauf oder {m} dieses Jahr. {site} fragt nach deinen Steuerdaten: eine Meldung, keine Steuer.", "other": "Noch {n} Verkäufe oder {m} dieses Jahr. {site} fragt nach deinen Steuerdaten: eine Meldung, keine Steuer."}
 };

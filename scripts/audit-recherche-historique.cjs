@@ -27,6 +27,7 @@ const MUTATIONS = {
   'serie-sans-porte': ['src/agir/porte.js', "  const v = agirMaintenant(site, compte, geste, 'file');\n  if (!v.ok) return { ok: false, raison: v.raison, verdict: v };\n  if (!depsEnvoi", "  const v = { ok: true, voie: 'ici' };\n  if (!depsEnvoi"],
   'serie-suppression': ['src/agir/porte.js', "if (geste === 'supprimer' || distGeste === 'supprimer') return", "if (false) return"],
   'stock-vendue-agit': ['src/stockV2/serieStock.js', "const annonceVivante = (l) => (l && l.statut === 'vendue' ? 'vendue' :", "const annonceVivante = (l) => (false ? 'vendue' :"],
+  'stock-ids-prefixes': ['src/stockV2/serieStock.js', "const m = /^(?:v:)?(\\d+)$/.exec(", "const m = /^(.+)$/.exec("],
   'annonces-par-titre': ['src/ecrans/Comptabilite.jsx', "const parId=new Map((annSelectionnables||[]).map(a=>[String(a.id), a]));", "const parId=new Map((annSelectionnables||[]).map(a=>[String(a.titre||a.id), a]));"],
 };
 
@@ -163,6 +164,12 @@ const importer = (rel) => import(pathToFileURL(source(rel).chemin).href);
   dit(g.deplacer.peut(enLigne) === true && g.deplacer.peut(prete) === 'pasRange' && g.ranger.peut(vendue) === 'vendue', 'déplacer : rangé seulement ; ranger : jamais un vendu');
   dit(g.etiquettes.peut(enLigne) === 'etiquettesReglage', 'étiquettes : seulement si le réglage les imprime');
   const st = fs.readFileSync(F('src/ecrans/Stock.jsx'), 'utf8');
+  // (29 déc., revue Stock n° 0) La VRAIE forme : les ids du Stock sont préfixés par site ('v:5001', 'ebay:12', doublure 'v:5001:12').
+  // Annonces ne connaît que l'id Vinted NU : seuls les ids Vinted partent, préfixe ôté.
+  const nus = S.idsVintedNus(['v:5001', 'ebay:12', 'leboncoin:77', 'vc:9', 'v:5002:12', '5003', 'v:5001']);
+  dit(JSON.stringify(nus) === JSON.stringify(['5001', '5003']), 'gestes en série : seuls les ids Vinted partent vers Annonces, sans préfixe', nus);
+  dit(g.prix.peut({ ...enLigne, ids: S.idsVintedNus(['v:5001']) }) === true && g.prix.peut({ ...enLigne, ids: S.idsVintedNus(['ebay:12']) }) === 'sansAnnonce', 'un article « À ranger » en ligne sur Vinted (id v:…) garde son annonce ; une annonce eBay seule ne part pas vers Vinted › Annonces');
+  dit(/ids: idsVintedNus\(a\.ids\)/.test(st) && /ids: idsVintedNus\(\[f\.id\]\)/.test(st) && !/ids: a\.ids\.map\(String\)/.test(st), 'le Stock (rangés ET « À ranger ») donne à Annonces les ids Vinted nus');
   dit(/demanderActionAnnonces\(k, l\.map\(\(id\) => \(\{ uid: '', id \}\)\)\)/.test(st), 'le Stock demande l\'action d\'Annonces par l\'IDENTIFIANT des annonces');
   const cp = source('src/ecrans/Comptabilite.jsx').texte;
   const mId = /const parId=new Map\(\(annSelectionnables\|\|\[\]\)\.map\(a=>\[String\(a\.id\), a\]\)\);/.test(cp);

@@ -160,10 +160,10 @@ const attendre = (pg, sel, ms = 12000) => pg.waitForSelector(sel, { timeout: ms 
           const b = document.querySelector('[data-parrain-offert]');
           const h = document.getElementById('vrm-cx-titre-formulaire');
           let code = null; try { code = localStorage.getItem('vrm_parrain_code'); } catch (_) {}
-          return { b: b ? b.innerText.replace(/\s+/g, ' ') : null, attr: b && b.getAttribute('data-parrain-offert'), titre: h ? h.innerText : null, prenom: !!document.querySelector('input[autocomplete="given-name"]'), code, deborde: document.documentElement.scrollWidth - window.innerWidth };
+          return { b: b ? b.innerText.replace(/\s+/g, ' ') : null, attr: b && b.getAttribute('data-parrain-offert'), titre: h ? h.innerText : null, inscription: !!document.querySelector('[data-connexion][data-cx-mode="up"]'), code, deborde: document.documentElement.scrollWidth - window.innerWidth };
         });
-        dit(vu && r.attr === 'Julie' && /Offert par Julie/.test(r.b) && /3 jours offerts, puis −10 %/.test(r.b) && !/semaine/.test(r.b), `${chemin} : « Offert par Julie » (le nom choisi)`, JSON.stringify(r));
-        dit(r.prenom && /Crée|Créer|compte/i.test(r.titre || ''), '  c’est l’INSCRIPTION qui s’ouvre (jamais la page d’accueil)', JSON.stringify(r.titre));
+        dit(vu && r.attr === 'Julie' && /Offert par Julie/.test(r.b) && /À l’ouverture : 3 jours d’essai, 1er mois −10 %/.test(r.b) && !/semaine/.test(r.b), `${chemin} : « Offert par Julie » (le nom choisi)`, JSON.stringify(r));
+        dit(r.inscription && /Crée|Créer|compte/i.test(r.titre || ''), '  c’est l’INSCRIPTION qui s’ouvre (jamais la page d’accueil)', JSON.stringify(r.titre));
         dit(r.code === CODE, '  le code est gardé pour le rattachement après connexion', JSON.stringify(r.code));
         const pub = appels.filter((a) => /code=/.test(a.u));
         dit(pub.length >= 1 && pub.every((a) => a.m === 'GET' && !a.auth), '  le nom est lu SANS session (GET public)', JSON.stringify(pub.map((a) => a.m + (a.auth ? '+auth' : ''))));

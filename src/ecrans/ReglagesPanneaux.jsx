@@ -6,6 +6,8 @@ import { souvenir, retenir } from '../memoireEcrans.js';
 import React from 'react';
 import { VerificationInstallation } from '../GuideDemarrage.jsx';
 import { verifierInstallation } from '../guideDemarrage.js';
+import { useAppareils } from '../brancher/useBrancher.js';
+import { lusCompteVinted } from '../brancher/compteLu.js';
 import { mobileIci, ouExtensionIci } from '../navigateurExtension.js';
 import { carteNumerosVc } from '../numerosVestiaire.js';
 import { CLE_STOCK_IMPORTE, CLE_VENTES_IMPORTEES, CLE_IMPORTS, annulerImport, refVente, poserCompletes } from '../importStock.js';
@@ -14,7 +16,7 @@ import { CLE_CORBEILLE, joursRestants, nomType } from '../corbeille.js';
 import { combiner as combinerIssues } from '../gesteAnnulable.js';
 import { idPoint, instantaneValide, lirePoints, pointSuivant, apercu as apercuRestauration, texteResume, morceauxChoisis, morceauxAnnulation, ecrireRestauration, instantaneFichier, CATEGORIES as CATEGORIES_RESTAURATION, RAISONS as RAISONS_POINT, MAX_POINTS as MAX_POINTS_RESTAURATION } from '../restauration.js';
 import { useReceptionEmails } from '../App.jsx';   // (2 déc.) resté dans App.jsx (son banc scripts/tests/guide-reception-isolation.cjs le lit là)
-import { AUTH, Bouton, CLES_ECRITURE_NUMEROS, Icon, NUM_OK, SUPABASE_URL, Segmente, _acctCache, _pointsAbonnes, _saveTimers, aLaDemande, archiveNumeros, askConfirm, cleNum, ecrireCleCorbeille, ecrirePointServeur, emettreClesRelues, emettrePoints, entreePool, extEnRetard, extractBrand, fetchVintedAccounts, filtreProprio, isCloudReady, lienInstallerIci, lireBaseRelue, lireCapturesDetail, lireCleRestauration, lireListeCle, lireListeCorbeille, lireStockImporte, lireVentesImportees, listerPointsServeur, load, noterJournalNumeros, numeroExterne, numerosReserves, numerotationPermise, onCloudReady, ouvrirEmailsRelier, poserPoint, purgerCorbeille, restaurerCorbeille, save, sbAuth, sonderPonts, toast, triPool, useEtapePont, useProfilVendeur, useSansSouris, useStateCle, vcCarte, versionNumerotation, vmrExtVersion } from '../App.jsx';
+import { cmpVersion, EXT_ATTENDUE, AUTH, Bouton, CLES_ECRITURE_NUMEROS, Icon, NUM_OK, SUPABASE_URL, Segmente, _acctCache, _pointsAbonnes, _saveTimers, aLaDemande, archiveNumeros, askConfirm, cleNum, ecrireCleCorbeille, ecrirePointServeur, emettreClesRelues, emettrePoints, entreePool, extEnRetard, extractBrand, fetchVintedAccounts, filtreProprio, isCloudReady, lienInstallerIci, lireBaseRelue, lireCapturesDetail, lireCleRestauration, lireListeCle, lireListeCorbeille, lireStockImporte, lireVentesImportees, listerPointsServeur, load, noterJournalNumeros, numeroExterne, numerosReserves, numerotationPermise, onCloudReady, ouvrirEmailsRelier, poserPoint, purgerCorbeille, restaurerCorbeille, save, sbAuth, sonderPonts, toast, triPool, useEtapePont, useProfilVendeur, useSansSouris, useStateCle, vcCarte, versionNumerotation, vmrExtVersion } from '../App.jsx';
 
 // ⟦← App.jsx #1⟧
 // ⟦→ ecrans/Comptabilite.jsx #1⟧
@@ -486,16 +488,20 @@ function VerifierInstallationApp({ comptes: comptesCoque, onNav, onFermer = null
       const [c, caps] = await Promise.all([aLaCoque ? Promise.resolve(comptesCoque) : fetchVintedAccounts(), lireCapturesDetail({ force: !aLaCoque })]);
       if (stop) return;
       setComptesLus(Array.isArray(c) ? c : null);
-      setRelu(caps && caps.by ? caps.by : null);
+      setRelu(caps ? lusCompteVinted(caps) : null);   // (30 déc.) la règle unique « compte lu » (annonces, ventes, achats)
     })();
     return () => { stop = true; };
   }, [tour]); // eslint-disable-line react-hooks/exhaustive-deps
   const comptes = aLaCoque ? comptesCoque : comptesLus;
   const v = pont.v || vmrExtVersion();
-  const verif = verifierInstallation({ pont: { etape: pont.on ? etape : 'absente', version: v, enRetard: !!v && extEnRetard(v), telephone: sansSouris, ici: ['ios-orion', 'firefox-android'].includes(mobileIci()), ou: ouExtensionIci() }, comptes, emails, relu });
+  // (30 déc., revue onboarding) Au téléphone sans extension ici : l'extension de l'ordinateur est-elle VIVANTE (24 h) et À JOUR ?
+  const ici = ['ios-orion', 'firefox-android'].includes(mobileIci());
+  const appareils = useAppareils(!!sansSouris && !ici);
+  const ailleurs = !Array.isArray(appareils) ? undefined : appareils.some((a) => Date.now() - Number(a.atMs) < 24 * 3600e3 && !!a.ver && cmpVersion(a.ver, EXT_ATTENDUE) >= 0);
+  const verif = verifierInstallation({ pont: { etape: pont.on ? etape : 'absente', version: v, enRetard: !!v && extEnRetard(v), telephone: sansSouris, ici, ou: ouExtensionIci(), ailleurs }, comptes, emails, relu });
   const lienGeste = (cle) => cle === 'installer' ? lienInstallerIci(sansSouris) : cle === 'maj' ? (lienInstallerIci(sansSouris) || '/VRM-extension.zip') : (cle === 'vinted' || cle === 'relire') ? 'https://www.vinted.fr' : '';
   const onGeste = (cle) => {
-    if (cle === 'emails') { ouvrirEmailsRelier(); return; }
+    if (cle === 'emails') { ouvrirEmailsRelier(); if (onNav) onNav('emails'); return; }   // (1er janv.) sans l'écran E-mails, le bouton ne faisait rien depuis Paramètres
     if (cle === 'installer') { onNav && onNav('journee'); return; }
     if (cle === 'reessayer') { setTour((t) => t + 1); relire(); sonderPonts(); }
   };

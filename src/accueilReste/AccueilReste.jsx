@@ -22,7 +22,7 @@ import { numerosVrmPermis } from '../abonnement/numerosOffre.js';
 import { reglePlanCourante } from '../abonnement/planVentes.js';
 import { lireReglageNumeroEcrit } from '../numeroEcrit.js';
 import { Pourquoi } from '../natif/Actions.jsx';
-import { lignesTrouve, carteTrouve, lireSansNumero, importPret, CLE_PUB_SANS_NUMERO } from './trouveChezToi.js';
+import { lignesTrouve, carteTrouve, lireSansNumero, importPret, CLE_PUB_SANS_NUMERO, aNumeroterDe } from './trouveChezToi.js';
 import { conseilDuJour, jourLocal } from './conseilDuJour.js';
 import { estMot, cleMot, cleDef, entreesGlossaire } from './glossaire.js';
 import { bilanEssai, SECONDES_PAR } from './essaiBilan.js';
@@ -180,7 +180,7 @@ function CarteCartons({ p, onRepondre, enCours }) {
 // `numerosVrm`), aucun N° jamais donné, des articles présents sans N°. « Oui » ⇒ SON modèle s'écrit et la numérotation donne un
 // N° à chaque article déjà là (du plus ancien au plus récent, compte par compte) ; « Plus tard » ⇒ rien n'est numéroté, la
 // question ne revient pas (Paramètres → Stock → Étiquetage). Les articles publiés ensuite reçoivent leur N° tout seuls.
-function CarteDepart({ n, archive, comptes, enCours, onRepondre }) {
+function CarteDepart({ n, archive, comptes, enCours, onRepondre, surJournee = false }) {
   const [modele, setModele] = React.useState(() => lireModele(OUTILS.load(CLE_MODELE, null), OUTILS.load('vrm_num_prefixe', '')));
   const [refus, setRefus] = React.useState(null);
   const choisir = (choix) => { const r = ecrituresModele(choix, { archive }); setRefus(r.refus); if (!r.refus) setModele(lireModele(r.ecritures[0].valeur)); };
@@ -195,7 +195,9 @@ function CarteDepart({ n, archive, comptes, enCours, onRepondre }) {
         <ChoixModele valeur={modele} onChange={choisir} archive={archive} comptes={comptes} titre={false}/>
         {refus ? <p className="etq-refus" role="alert" data-depart-refus={refus}>{tr('edp.refus.' + refus, { l: archive })}</p> : null}
         <div className="etq-depart-gestes">
-          <BoutonBase variante="primaire" data-depart-oui="" disabled={enCours} onClick={() => onRepondre(true, modele)}>{tr('edp.numeroterN', { n })}</BoutonBase>
+          {/* (29 déc., revue Aujourd'hui) Sur Aujourd'hui, le plein de l'écran est le geste du jour (« Imprimer N bordereaux ») : la question
+              y garde un bouton TEINTÉ — un seul plein par écran (§7). Ailleurs (Accueil), le plein. */}
+          <BoutonBase variante={surJournee ? 'secondaire' : 'primaire'} data-depart-oui="" data-depart-plein={surJournee ? '0' : '1'} disabled={enCours} onClick={() => onRepondre(true, modele)}>{tr('edp.numeroterN', { n })}</BoutonBase>
           <BoutonBase variante="discret" data-depart-plus-tard="" disabled={enCours} onClick={() => onRepondre(false, null)}>{tr('edp.plusTard')}</BoutonBase>
         </div>
         <Pourquoi>{tr('edp.pourquoi')}</Pourquoi>
@@ -219,7 +221,7 @@ export function DepartEtiquetageJournee() {
   const poolVide = !(Array.isArray(pool) && pool.length) && !avecN(fiches) && !avecN(ventes);
   const uid = typeof OUTILS.uid === 'function' ? OUTILS.uid() : '';
   const sansNum = uid ? lireSansNumero(localStorage, uid) : null;
-  const n = sansNum && Number.isInteger(Number(sansNum.n)) ? Number(sansNum.n) : null;
+  const n = aNumeroterDe(sansNum);
   const droit = (() => { try { return numerosVrmPermis((reglePlanCourante() || {}).plan); } catch (_) { return false; } })();
   const voir = !OUTILS.exemple() && departAPoser({ droit, depart: departBrut, poolVide, sansNumero: n, moi: lireReglageNumeroEcrit(reglageEcrit).actif });
   React.useEffect(() => { if (!voir) return; const a = arriveeDepart(OUTILS.load(CLE_DEPART, null)); if (a) OUTILS.save(CLE_DEPART, a); }, [voir]);
@@ -234,7 +236,7 @@ export function DepartEtiquetageJournee() {
     } catch (_) {}
     setTimeout(() => setEnCours(false), 600);
   };
-  return <div className="vrm-ar-journee" data-depart-v4=""><CarteDepart n={n} archive="B" comptes={comptes} enCours={enCours} onRepondre={repondre}/></div>;
+  return <div className="vrm-ar-journee" data-depart-v4=""><CarteDepart n={n} archive="B" comptes={comptes} enCours={enCours} onRepondre={repondre} surJournee/></div>;
 }
 
 // ── 133 · CE QUE VRM A TROUVÉ CHEZ TOI ──────────────────────────────────────
@@ -371,7 +373,7 @@ export function AccueilResteJournee({ apercu, poolVide, reprenable, porteurs, ui
   // (24 déc.) Le départ de l'étiquetage : la porte de l'offre (`numerosVrm`, plan `null` = tout), « je numérote moi-même » exclu.
   const departBrut = useCle(CLE_DEPART, null);
   const sansNum = lireSansNumero(localStorage, uid);
-  const nSansNum = sansNum && Number.isInteger(Number(sansNum.n)) ? Number(sansNum.n) : null;
+  const nSansNum = aNumeroterDe(sansNum);
   const droitNum = (() => { try { return numerosVrmPermis((reglePlanCourante() || {}).plan); } catch (_) { return false; } })();
   const voirDepart = !exemple && departAPoser({ droit: droitNum, depart: departBrut, poolVide, sansNumero: nSansNum, moi: lireReglageNumeroEcrit(reglageEcrit).actif });
   React.useEffect(() => { if (!voirDepart) return; const a = arriveeDepart(OUTILS.load(CLE_DEPART, null)); if (a) OUTILS.save(CLE_DEPART, a); }, [voirDepart]);

@@ -135,6 +135,9 @@
     // le vrai motif et le vrai statut au lieu de les déduire du statut de vente.
     { re: /\/api\/v\d+\/complaints(?:\?|$)/,     type: 'complaints' },
     { re: /\/api\/v\d+\/complaints\/(\d+)(?:\?|$)/, type: 'complaint' },
+    // (31 déc., cotisations 2027) La page « Cotisations sociales (Urssaf) » du porte-monnaie : captée quand TU l'ouvres. Son adresse n'est pas
+    // connue ⇒ un mot du chemin ; le fond ne garde que la FORME (mois, taux, chiffre d'affaires, cotisations).
+    { re: /\/api\/[^?#]*(?:social[_-]?(?:security[_-]?)?contributions?|urssaf|cotisations?|withholding)/i, type: 'billing' },
     // Facturation / porte-monnaie : c'est là que Vinted liste tes dépenses de
     // BOOST (remontées d'annonce, mise en avant du dressing). Capté passivement
     // quand tu ouvres ton porte-monnaie / ta facturation → l'app calcule ton
@@ -365,7 +368,7 @@ function clocheFavorisNative(activer=false,origine){
     return String(p == null ? '' : p)
       .replace(/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/gi, '{uuid}')
       .replace(/\/(?=[0-9a-f]*\d)[0-9a-f]{20,}(?=\/|$)/gi, '/{hex}')
-      .replace(/\/\d{3,}/g, '/{id}');
+      .replace(/\/\d{3,}[^/]*/g, '/{id}');   // (29 déc.) « /123-nike-air-max » : le titre qui suit l'identifiant part avec lui
   }
   // </chemin-regle>
   const chemin = (url) => {

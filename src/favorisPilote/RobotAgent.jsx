@@ -7,6 +7,8 @@
 import React from 'react';
 import { tr, localeCourante } from '../i18n/index.js';
 import { rfLue, rfPhrases, rfDans } from '../robotFavoris.js';
+// (29 déc., robot-anim) la série se VOIT avancer : le fil de la part faite (le nombre est dans la phrase).
+import { BandeEtape } from '../natif/Mouvement.jsx';
 
 // La série la plus fraîche de CE compte parmi les présences (null : aucune publiée).
 export function serieAgentDe(presences, uid) {
@@ -42,7 +44,8 @@ export default function RobotAgent({ presences, uid, Icon }) {
   return (
     <p className="vfp-robot" role="status" aria-live="polite" data-fp-robot={s.etat} data-fp-robot-code={s.code || undefined} data-fp-robot-n={s.n}>
       <span className="vfp-robot-ic" aria-hidden="true">{Icon ? <Icon name="automatique" size={16}/> : null}</span>
-      <span className="vfp-robot-t"><b>{ph[0]}</b>{ph[1] ? <small>{ph[1]}</small> : null}</span>
+      <span className="vfp-robot-t"><b>{ph[0]}</b>{ph[1] ? <small>{ph[1]}</small> : null}
+        {s.total > 0 && (s.etat === 'cours' || s.etat === 'fini') ? <BandeEtape sansNom fait={s.faits} total={s.total} fini={s.etat === 'fini'} attrs={{ 'data-fp-robot-bande': `${s.faits}/${s.total}` }}/> : null}</span>
     </p>
   );
 }

@@ -12,9 +12,11 @@
 // horaire crient (« page publique et accès en désaccord »). scripts/audit-vitrine-acces.cjs le prouve.
 export const ACCES_OFFERT = true;
 
-// `true` le jour où la fiche de l'extension existe sur le Chrome Web Store
-// (aujourd'hui elle s'installe à la main, VRM guide pas à pas).
-export const EXTENSION_SUR_LE_STORE = false;
+// `true` le jour où la fiche de l'extension existe sur le Chrome Web Store (aujourd'hui elle s'installe à la main, VRM guide
+// pas à pas). (1er janv.) DÉDUIT de l'adresse de la fiche (src/extensionLien.js `EXTENSION_STORE_URL`, le seul réglage) : l'accueil
+// ne peut plus dire « en un clic » quand l'extension s'installe à la main, ni l'inverse.
+import { ajoutParBoutique } from './extensionLien.js';
+export const EXTENSION_SUR_LE_STORE = ajoutParBoutique();
 
 // `true` quand la page d'accueil parle du détourage du Studio photo (18 déc. : il se fait dans le navigateur, sans
 // clé, pour tous). Tant qu'il vaut `false`, la page n'en dit RIEN (Julien n'a pas demandé d'en parler).
@@ -97,7 +99,7 @@ export const MESURE_POSTHOG_CLE = null;     // ex. 'phc_…' (la clé PUBLIQUE d
 // (21 déc., landing-seo — conseil #73 « date de mise à jour visible ») LA DATE DU CONTENU DE CETTE PAGE ET DE /tarifs :
 // à changer QUAND leur texte, leurs offres ou leurs prix changent (pas à chaque mise en ligne). Elle est dite en bas de page,
 // dans les données structurées (`dateModified`) et dans le plan du site (sitemap.xml `lastmod`). AAAA-MM-JJ.
-export const ACCUEIL_MIS_A_JOUR = '2026-12-27';
+export const ACCUEIL_MIS_A_JOUR = '2027-01-01';
 
 // (1er déc., passe conversion) « Sans carte bancaire », sous le bouton du haut. VRAI tant que l'abonnement n'est pas
 // exigé (`vrm_reglages.abonnement_obligatoire` = '0', MESURÉ le 1er déc.) : l'inscription ne passe alors par aucun

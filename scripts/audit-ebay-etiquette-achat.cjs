@@ -62,6 +62,7 @@ const PDF = Buffer.from('%PDF-1.4\n% faux\n%%EOF');
     }
     if (u.pathname.endsWith('/create_from_shipping_quote')) {
       if (panneAchat === 'muet') throw Object.assign(new Error('délai dépassé'), { name: 'TimeoutError' });
+      if (panneAchat === 'coupee') return new Response('{"shipmentId":"S9', { status: 201, headers: { 'Content-Type': 'application/json' } });
       const b = JSON.parse(o.body || '{}');
       return json({ shipmentId: 'S' + (prochainShip++), shipmentTrackingNumber: 'MR' + Date.now(), rate: { rateId: b.rateId, baseShippingCost: { value: b.rateId === 'R-MR' ? '4.95' : '7.10', currency: 'EUR' } } }, 201);
     }
@@ -146,6 +147,26 @@ const PDF = Buffer.from('%PDF-1.4\n% faux\n%%EOF');
   await E.verifie({ orderId: O3, confirme: true }, ctx);
   const r4 = await E.devis({ orderId: O3 }, ctx);
   dit(r4.status === 200, 'E10 après « vérifié chez eBay » : un nouveau devis redevient possible', '');
+  // E10b (31 déc.) eBay dit OUI (201) mais la réponse est coupée : l'étiquette est peut-être payée ⇒ « incertain », aucun rachat
+  const O8 = '11-00000-00008', lot8 = { orderId: O8, rateId: 'R-MR', prixVuC: 495, confirme: true };
+  await E.devis({ orderId: O8 }, ctx);
+  panneAchat = 'coupee';
+  r = await E.acheter(lot8, ctx);
+  panneAchat = null;
+  const nCoupe = achats();
+  const r8 = await E.acheter(lot8, ctx), d8 = await E.devis({ orderId: O8 }, ctx);
+  dit(r.body.faits && r.body.faits[0].reason === 'incertain' && r8.body.reason === 'incertain' && d8.body.reason === 'incertain' && achats() === nCoupe, 'E10b réponse d’achat coupée (201 illisible) : « incertain », ni nouveau prix ni second achat', JSON.stringify([r.body.faits, r8.body.reason, d8.body.reason, achats() - nCoupe]));
+  // E10c (31 déc.) une réservation restée « achat » (fonction coupée) devient « incertain » après 10 min : à vérifier, jamais rachetée seule
+  const enAchat = (min) => ({ etat: 'achat', depuis: Date.now() - min * 60000, devis: { at: Date.now(), tarifs: [] } });
+  dit(A.peutAcheter(enAchat(1)).raison === 'achat-en-cours' && A.peutAcheter(enAchat(11)).raison === 'incertain' && A.peutAcheter({ ...enAchat(11), verifie: true }).raison === 'incertain', 'E10c achat coupé en route : « en cours » 10 min, puis « incertain » (vérifiable), jamais libre', '');
+  // E10d (1er janv.) SA vérification dans les deux sens : « elle existe » ⇒ jamais rachetée ; « n'existe pas » ⇒ un nouveau prix.
+  const v1 = await E.verifie({ orderId: O8, existe: true, confirme: true }, ctx), a1 = await E.acheter(lot8, ctx), d1 = await E.devis({ orderId: O8 }, ctx), nEx = achats();
+  const v2 = await E.verifie({ orderId: O8, existe: false, confirme: true }, ctx), d2 = await E.devis({ orderId: O8 }, ctx);
+  dit(v1.status === 200 && a1.body.reason === 'deja-ailleurs' && d1.body.reason === 'deja-ailleurs' && v2.body.reason === 'deja-ailleurs' && d2.status !== 200 && achats() === nEx, 'E10d « elle existe » : notée achetée sur eBay, ni nouveau prix ni achat, même après un « n’existe pas »', JSON.stringify([v1, a1.body, d1.body.reason, v2.body]));
+  const O9 = '11-00000-00010'; await E.devis({ orderId: O9 }, ctx); panneAchat = 'muet';
+  r = await E.acheter({ orderId: O9, rateId: 'R-MR', prixVuC: 495, confirme: true }, ctx); panneAchat = null;
+  const sans = await E.verifie({ orderId: O9, existe: false }, ctx), v3 = await E.verifie({ orderId: O9, existe: false, confirme: true }, ctx), d3 = await E.devis({ orderId: O9 }, ctx);
+  dit(r.body.reason === 'incertain' && sans.status === 400 && v3.status === 200 && d3.status === 200, 'E10e l’écran reçoit la raison « incertain » ; « elle n’existe pas » (confirmé) ⇒ un nouveau prix', JSON.stringify([r.body, sans.status, v3.status, d3.status]));
   // E11 lot
   await E.devis({ orderId: O4 }, ctx); await E.devis({ orderId: O3 }, ctx);
   const nLot = achats();

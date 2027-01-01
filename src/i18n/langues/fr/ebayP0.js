@@ -4,7 +4,7 @@ export default {
   "ebp0.etat.choisir": "Choisis l’état",
   "ebp0.etat.manque": "Choisis l’état de l’article.",
   "ebp0.gerer.chercher": "N° ou titre",
-  "ebp0.gerer.compte": "{vues} sur {n} annonces",
+  "ebp0.gerer.compte": {"one": "{vues} sur {n} annonce", "other": "{vues} sur {n} annonces"},
   "ebp0.gerer.rien": "Aucune annonce trouvée.",
   "ebp0.gerer.suite": "Voir {n} de plus",
   "ebp0.hors.titre": "eBay sanctionne ces mots",

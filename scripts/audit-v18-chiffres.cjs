@@ -155,6 +155,9 @@ async function controles(A, G) {
     const R = { parSite: [{ site: 'Vinted', n: 4, nCout: 3, net: 61.2, ca: 136.25 }, { site: 'eBay', n: 1, nCout: 0, net: null, ca: 45 }] }, bV = CO.beneficeDuCote(R, 'vinted'), bE = CO.beneficeDuCote(R, 'ebay');
     dit(bV.net === 61.2 && bV.nCout === 3 && bE.net === null && bE.n === 1 && CO.beneficeDuCote(R, 'tous') === null, 'C6 côté · le bénéfice : SA rangée de « Par site » ; aucun prix connu ⇒ « — », jamais 0', [bV, bE]);
     dit(CO.choixCotes(new Set(['Vinted'])) === null && CO.choixCotes(new Set(['Vinted', 'eBay'])).autres === false && CO.choixCotes(new Set(['Vinted', 'eBay', 'Leboncoin'])).autres === true && CO.coteValide('x') === 'tous', 'C7 côté · offert seulement à qui vend sur les deux ; « Tous les sites » quand Leboncoin ou Vestiaire comptent aussi');
+    // (31 déc.) eBay RELIÉ sans aucune vente : son côté existe, à 0 € lu — jamais les totaux de Vinted à la place.
+    dit(CO.choixCotes(new Set(['Vinted']), { ebay: true }) !== null && CO.choixCotes(new Set(['Vinted']), { ebay: false }) === null && CO.duCote([{ site: 'Vinted', c: 5 }], 'ebay').length === 0
+      && CO.beneficeDuCote({ parSite: [] }, 'ebay', { aucune: true }).net === 0 && CO.beneficeDuCote({ parSite: [] }, 'ebay').net === null, 'C7b côté · eBay relié, 0 vente ⇒ son côté à 0 € ; pas su reste « — »');
     dit(CO.duCote(null, 'ebay') === null && CO.duCote(undefined, 'vinted') === undefined, 'C8 côté · pas lu reste pas lu (jamais une liste vide)'); }
 }
 (async () => {
@@ -171,7 +174,7 @@ async function controles(A, G) {
   dit(/resumePorteMonnaie\(pc,/.test(lire('src/ecrans/Comptabilite.jsx')), 'Aujourd’hui : la même somme');
   // (28 déc., constats app-chiffres.json) Ce qui vit dans la coque, la route du widget et l'écran « Argent à venir ».
   { const co = lire('src/ecrans/Compta.jsx'), v4 = lire('src/natif/ecrans/ArgentV4.jsx');
-    dit(/const vendu = duCote\(venduT, cote\), recu = duCote\(recuT, cote\)/.test(co) && /V\.jours = parJour\(vendu, recu, V\.cle\)/.test(co) && /ecrireLocal\(CLE_COTE, x\)/.test(co), 'C9 Argent : carrés, listes et barres d’un côté viennent des MÊMES lignes filtrées ; le choix est retenu sur l’appareil');
+    dit(/const vendu = ebayKO \? null : duCote\(venduT, cote\), recu = ebayKO \|\| \(recuT && !versLus && cote !== 'ebay'\) \? null : duCote\(recuT, cote\)/.test(co) && /V\.jours = parJour\(vendu, recu, V\.cle, Date\.now\(\), S\.vendu && S\.vendu\.luAt\)/.test(co) && /ecrireLocal\(CLE_COTE, x\)/.test(co), 'C9 Argent : carrés, listes et barres d’un côté viennent des MÊMES lignes filtrées ; le choix est retenu sur l’appareil');
     dit(/\{unCote \? <BlocCote /.test(v4) && /data-arg-cote-choix/.test(v4), 'C10 Argent : sur un seul côté, rien qui mêle les sites (Par site, Ce qui sort, À venir, autres graphiques) ; le choix Vinted · eBay · Les deux en tête'); }
   dit(/annPasLus:annKO\.map\(/.test(app), 'K5 la coque publie les comptes aux annonces pas lues (`annPasLus`) avec « en ligne »');
   { const r = /const relireVentesCompte = async[\s\S]*?\n {4}\};/.exec(app); dit(!!r && /setAnnoncesTick\(/.test(r[0]), 'K7 une vente relue sur un compte relance le calcul de la coque : « Finalisé », le CA par compte et les vendues suivent « Vendu »'); }

@@ -135,17 +135,21 @@ async function main() {
           await pg.evaluate((h) => { try { if (h) localStorage.setItem('vrm_base_ko_depuis', new Date(Date.now() - h * 3600e3).toISOString()); else localStorage.removeItem('vrm_base_ko_depuis'); } catch (_) {} }, heures);
           await pg.goto(`http://localhost:${PORT}/?tab=achats`, { waitUntil: 'domcontentloaded' });
           // On attend l'ÉTAT (la panne mesurée), jamais un délai fixe : sous charge, les trois essais de la sonde dépassent 2,5 s.
-          await pg.waitForFunction(() => !!document.querySelector('[data-base-injoignable]'), null, { timeout: 20000 }).catch(() => {});
-          await pg.waitForFunction(() => /1234/.test((document.querySelector('[data-codes-hors-ligne]') || {}).innerText || ''), null, { timeout: 8000 }).catch(() => {});
+          // (31 déc., v19) Une base qui RÉPOND une erreur est du « hors ligne » comme les autres (src/horsLigneRegle.js) : l'écran du jour reste,
+          // avec sa ligne ; la carte à part ne vient qu'après une heure. Le code se juge VISIBLE, dans l'écran ou dans la carte.
+          await pg.waitForFunction((l) => !!document.querySelector(l ? '[data-base-injoignable="vendeur"],[data-base-injoignable="proprio"]' : '[data-hors-ligne-badge]'), !!heures, { timeout: 20000 }).catch(() => {});
+          await pg.waitForFunction(() => /1234/.test(document.body.innerText || ''), null, { timeout: 8000 }).catch(() => {});
           return pg.evaluate(() => {
             const m = document.querySelector('[data-base-injoignable]'), bloc = document.querySelector('[data-codes-hors-ligne]');
             const visible = (e) => !!e && e.getClientRects().length > 0 && getComputedStyle(e).visibility !== 'hidden';
-            return { forme: m ? m.getAttribute('data-base-injoignable') : null, aBloc: visible(bloc), texte: bloc ? bloc.innerText : '', badge: !!document.querySelector('[data-hors-ligne-badge]') };
+            const w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT); let lu = '';
+            while (w.nextNode()) if (/1234/.test(w.currentNode.data) && visible(w.currentNode.parentElement)) { lu = w.currentNode.data; break; }
+            return { forme: m ? m.getAttribute('data-base-injoignable') : null, aBloc: visible(bloc), texte: bloc ? bloc.innerText : '', lu, badges: document.querySelectorAll('[data-hors-ligne-badge]').length };
           });
         };
         const courte = await panne(0);
-        dit(courte.forme === 'courte' && courte.badge, `${T} phase 2 : panne de la base de moins d'une heure — le badge « Hors ligne », pas de carte`, JSON.stringify({ forme: courte.forme, badge: courte.badge }));
-        dit(courte.aBloc && /1234/.test(courte.texte), `${T} phase 2 : le code 1234 est lisible DÈS la panne courte`, courte.aBloc ? courte.texte.replace(/\s+/g, ' ').slice(0, 90) : 'bloc absent');
+        dit((courte.forme === null || courte.forme === 'courte') && courte.badges === 1, `${T} phase 2 : panne de la base de moins d'une heure — UNE ligne « Hors ligne », pas de carte`, JSON.stringify({ forme: courte.forme, badges: courte.badges }));
+        dit(/1234/.test(courte.lu), `${T} phase 2 : le code 1234 est lisible DÈS la panne courte`, courte.lu || 'code absent de l’écran');
         const longue = await panne(2);
         dit(longue.forme === 'vendeur' || longue.forme === 'proprio', `${T} phase 2 : panne de plus d'une heure — la carte de la panne longue`, JSON.stringify({ forme: longue.forme }));
         dit(longue.aBloc && /1234/.test(longue.texte), `${T} phase 2 : le code 1234 reste affiché pendant la panne longue`, longue.aBloc ? longue.texte.replace(/\s+/g, ' ').slice(0, 90) : 'bloc absent');
@@ -192,6 +196,7 @@ async function main() {
         // sur Aujourd'hui (l'écran d'arrivée) PUIS sur Achats : le code 1234 est lisible sur chacun, sans aucun geste.
         for (const [nom, url] of [['Aujourd’hui', '/'], ['Achats', '/?tab=achats']]) {
           const pf = await ctx.newPage();
+          await pf.route(/^https?:\/\/(?!localhost|127\.0\.0\.1)/i, (r) => r.abort('internetdisconnected'));   // (1er janv.) hors ligne ET sans jamais viser la production
           let ouvert = true;
           await pf.goto(`http://localhost:${PORT}${url}`, { waitUntil: 'domcontentloaded', timeout: 20000 }).catch(() => { ouvert = false; });
           await pf.waitForFunction(() => /1234/.test(document.body.innerText), null, { timeout: 20000 }).catch(() => {});

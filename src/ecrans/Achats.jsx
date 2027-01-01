@@ -11,7 +11,7 @@ import { FaitsAchat, NoteTailleAchats } from '../FaitsAchat.jsx';   // (17 nov.,
 import { sansTailleLue } from '../faitsAchat.js';
 import { texteDejaRelieTr } from '../relierAutreAchat.js';
 import { metaDistincte } from '../achatDistinct.js';   // (23 nov., revue UX #10) n° court + date et heure : deux achats ne se ressemblent jamais   // (17 nov., lot relier-tout-achat)
-import { useState, useMemo, useEffect, useRef } from 'react';
+import { useState, useMemo, useEffect, useRef, useDeferredValue } from 'react';
 import { tr, localeCourante, monnaie } from '../i18n/index.js';
 import { createPortal } from 'react-dom';
 import { pairesDuModele } from '../dejaEnStock.js';
@@ -22,6 +22,9 @@ import { PastilleFacture, messageFichier } from '../FactureAchat.jsx';
 import { BlocGrosLot, LOT0, repartitionDuLot, casesDuLot } from '../GrosLot.jsx';
 import { nombreArticles, centimesTapes, listeRangs } from '../grosLot.js';
 import { SegmenteBase } from '../composants/Bouton.jsx';
+import { LogoSite } from '../natif/LogoSite.jsx';   // (29 déc., revue vinted-achats n° 26) le petit logo du reçu
+import { Pourquoi } from '../natif/Actions.jsx';   // (29 déc., revue vinted-achats n° 8) une phrase visible, le détail sous « Pourquoi ? »
+import { siteDeAchat } from '../achatsAutresRelier.js';   // (29 déc., revue vinted-achats n° 23) le site d'un achat
 import { DejaEnStock } from '../DejaEnStock.jsx';
 import { prendreDemandeAchat, EVT_ACHAT_LIEN } from '../raccourcisSiri.js';
 import { ReventeModele } from '../ReventeModele.jsx';
@@ -30,7 +33,7 @@ import { prendrePhotoPartagee } from '../partagePhoto.js';
 import ChoixPaiement from '../composants/ChoixPaiement.jsx';   // (11 nov., lot livre-registre) « Payé en », facultatif
 import { modePaiementLu } from '../modePaiement.js';
 import { paletteV4 } from '../natif/paletteV4.js';   // (20 déc.) feuilles d'Achats sur les jetons v4
-import { exemplesActuels, Bouton, C, C as CApp, FermeAuRetour, SheetShell, Icon, NOM_RECU_ACHAT, PhotoVinted, SB_CONFLICT, SUPABASE_URL, askConfirm, b64ToBytes, centimesRecu, clavierNum, compressImage, dateLocaleISO, dateMiseEnLigneMs, ecouterFenetreCsp, estIOS, estOctetsPdf, extractBrand, extractColors, extractModel, libelleSourceAchat, lignesRecu, lireExtrasRepartition, lirePdfLigne, lireReleveVentes, orderPhoto, ouvrirPdfOnglet, prixAchatHorsNombre, prixCourt, sbAuth, texteCentimesRecu, toast, txRecuAchat, ventilationRecuAchat, withOwner } from '../App.jsx';
+import { exemplesActuels, Bouton, C, C as CApp, FermeAuRetour, SheetShell, Icon, NOM_RECU_ACHAT, nomRecuAchat, PhotoVinted, SB_CONFLICT, SUPABASE_URL, askConfirm, b64ToBytes, centimesRecu, clavierNum, compressImage, dateLocaleISO, dateMiseEnLigneMs, ecouterFenetreCsp, estIOS, estOctetsPdf, extractBrand, extractColors, extractModel, libelleSourceAchat, lignesRecu, lireExtrasRepartition, lirePdfLigne, lireReleveVentes, orderPhoto, ouvrirPdfOnglet, prixAchatHorsNombre, prixCourt, sbAuth, texteCentimesRecu, toast, txRecuAchat, ventilationRecuAchat, withOwner } from '../App.jsx';
 import { trj } from '../i18n/react.js';
 
 
@@ -115,8 +118,8 @@ const openReceipt = (a) => {
     </div>
     <div style="max-width:520px;margin:0 auto;padding:4px 16px 40px">
       <div style="background:#fff;border-radius:20px;overflow:hidden;box-shadow:0 2px 14px rgba(0,0,0,.07)">
-        <div style="background:${COULEUR_PLATEFORME.vinted};color:#fff;padding:18px 20px">
-          <div style="font-size:12px;opacity:.85;font-weight:700;text-transform:none">${esc(tr('achats.recuAchatVinted'))}</div>
+        <div style="padding:18px 20px;border-bottom:1px solid #F2F2F7">
+          <div style="font-size:12px;color:#667;font-weight:700;text-transform:none">${esc(tr('achats.recuAchatVinted'))}</div>
           <div style="font-size:20px;font-weight:800;margin-top:3px">${esc(article)}</div>
         </div>
         ${hasStructured ? `
@@ -187,14 +190,14 @@ function FeuilleRecuAchat({ recu, fermer, z = 1400 }) {   // (16 nov.) `z` : ouv
   const [pj, setPj] = useState(null);
   useEffect(() => () => { if (pj && pj.url) { try { URL.revokeObjectURL(pj.url); } catch (_) {} } }, [pj]);
   const ouvrirPj = async () => {
-    if (pj && pj.url) { if (!ouvrirPdfOnglet(pj.url, recu.filename || 'recu-achat.pdf', NOM_RECU_ACHAT)) window.open(pj.url, '_blank'); return; }
+    if (pj && pj.url) { if (!ouvrirPdfOnglet(pj.url, recu.filename || 'recu-achat.pdf', nomRecuAchat())) window.open(pj.url, '_blank'); return; }
     setPj({ etat: 'lecture' });
     const lu = recu.pdfB64 ? { octets: b64ToBytes(recu.pdfB64) } : await lirePdfLigne(recu._emailId);
     if (lu === null) { setPj({ etat: 'passu' }); return; }
     if (!lu || !lu.octets || !estOctetsPdf(lu.octets)) { setPj({ etat: 'absent' }); return; }
     const url = URL.createObjectURL(new Blob([lu.octets], { type: 'application/pdf' }));
     setPj({ etat: 'pret', url });
-    ouvrirPdfOnglet(url, recu.filename || 'recu-achat.pdf', NOM_RECU_ACHAT);
+    ouvrirPdfOnglet(url, recu.filename || 'recu-achat.pdf', nomRecuAchat());
   };
   const defile = useRef(null);
   const fermerRef = useRef(fermer); fermerRef.current = fermer;
@@ -236,24 +239,27 @@ function FeuilleRecuAchat({ recu, fermer, z = 1400 }) {   // (16 nov.) `z` : ouv
   return createPortal(
     <ModaleAccessible onFermer={fermer} data-noswipe="1" data-recu-voile="" onClick={fermer} style={{position:'fixed',inset:0,background:'rgba(0,0,0,0.5)',zIndex:z,display:'flex',alignItems:'flex-end',justifyContent:'center'}}>
       <FermeAuRetour fermer={fermer}/>
-      <div ref={boite} className="vrm-recu-feuille" data-recu-feuille="" role="dialog" aria-modal="true" aria-label={NOM_RECU_ACHAT} tabIndex={-1} onClick={e=>e.stopPropagation()} style={{background:C.bg,color:C.text,width:'100%',maxWidth:520,borderRadius:'18px 18px 0 0',display:'flex',flexDirection:'column',overflow:'hidden',outline:'none'}}>
+      <div ref={boite} className="vrm-recu-feuille" data-recu-feuille="" role="dialog" aria-modal="true" aria-label={nomRecuAchat()} tabIndex={-1} onClick={e=>e.stopPropagation()} style={{background:C.bg,color:C.text,width:'100%',maxWidth:520,borderRadius:'18px 18px 0 0',display:'flex',flexDirection:'column',overflow:'hidden',outline:'none'}}>
         <div style={{display:'flex',alignItems:'center',gap:10,padding:'10px 12px',borderBottom:`1px solid ${C.border}`,flexShrink:0}}>
-          <button type="button" data-recu-retour="" onClick={fermer} aria-label={tr('ebay.param.politique.retour')} style={{...cible,width:44,height:44,padding:0,fontSize:20,fontWeight:600,lineHeight:1}}>‹</button>
-          <div style={{flex:1,minWidth:0,fontSize:17,fontWeight:700,color:C.text}}>{NOM_RECU_ACHAT}</div>
-          <button type="button" data-recu-pdf="" onClick={()=>openReceipt(recu)} title={tr('achats.imprimerPdf')} style={{...cible,gap:6,padding:'0 14px',fontSize:15,fontWeight:600}}><Icon name="printer" size={15}/>PDF</button>
+          {/* (29 déc., revue vinted-achats n° 10, 24, 25) La feuille monte du bas : « × » comme les autres feuilles (« Fermer », jamais la
+              « politique de retour » d'eBay) ; « Imprimer » dit ce qu'il fait (la version VRM) ; « Reçu Vinted » ouvre la pièce jointe. */}
+          <button type="button" data-recu-retour="" onClick={fermer} aria-label={tr('commun.fermer')} style={{...cible,width:44,height:44,padding:0,fontSize:20,fontWeight:600,lineHeight:1}}>×</button>
+          <div style={{flex:1,minWidth:0,fontSize:17,fontWeight:700,color:C.text}}>{nomRecuAchat()}</div>
+          <button type="button" data-recu-pdf="" onClick={()=>openReceipt(recu)} title={tr('achats.imprimerPdf')} style={{...cible,gap:6,padding:'0 14px',fontSize:15,fontWeight:600}}><Icon name="printer" size={15}/>{tr('rv2a.recu.imprimer')}</button>
         </div>
         {aPdf && (
           <div data-recu-pj={pj ? pj.etat : 'repos'} style={{display:'flex',alignItems:'center',flexWrap:'wrap',gap:8,padding:'8px 12px',borderBottom:`1px solid ${C.border}`,flexShrink:0}}>
-            <button type="button" data-recu-pj-ouvrir="" disabled={!!(pj && pj.etat === 'lecture')} onClick={ouvrirPj} style={{...cible,gap:6,padding:'0 14px',fontSize:15,fontWeight:600}}><Icon name="receipt" size={15}/>{pj && pj.etat === 'lecture' ? tr('achats.lecturePdf') : tr('achats.pdfJointE')}</button>
+            <button type="button" data-recu-pj-ouvrir="" disabled={!!(pj && pj.etat === 'lecture')} onClick={ouvrirPj} style={{...cible,gap:6,padding:'0 14px',fontSize:15,fontWeight:600}}><Icon name="receipt" size={15}/>{pj && pj.etat === 'lecture' ? tr('achats.lecturePdf') : tr('rv2a.recu.recuVinted')}</button>
             {pj && pj.etat === 'pret' && estIOS() && <a data-recu-pj-lien="" href={pj.url} target="_blank" rel="noopener" style={{...cible,padding:'0 14px',fontSize:15,fontWeight:600,textDecoration:'none'}}>{tr('achats.ouvrirPdf')}</a>}
             {pj && pj.etat === 'passu' && <span style={{fontSize:13,color:C.muted}}>{tr('achats.baseReponduReessaie')}</span>}
-            {pj && pj.etat === 'absent' && <span style={{fontSize:13,color:C.muted}}>{tr('achats.recuPlusPdf')}</span>}
+            {pj && pj.etat === 'absent' && <span style={{fontSize:13,color:C.muted}}>{r.hasStructured ? tr('rv2a.recu.plusPdfLu') : tr('achats.recuPlusPdf')}</span>}
           </div>
         )}
         <div ref={defile} className="vrm-recu-defile" data-recu-defile="" tabIndex={0} role="region" aria-label={tr('achats.detailRecu')} style={{flex:1,minHeight:0,overflowY:'auto',overscrollBehavior:'contain',WebkitOverflowScrolling:'touch'}}>
           <div style={{background:C.card,borderRadius:12,overflow:'hidden',border:`1px solid ${C.border}`}}>
-            <div style={{background:COULEUR_PLATEFORME.vinted,color:'#fff',padding:'16px 18px'}}>
-              <div style={{fontSize:11,opacity:0.9,fontWeight:400,letterSpacing:0.4,textTransform:'none'}}>{tr('achats.recuAchatVinted')}</div>
+            {/* (29 déc., revue vinted-achats n° 26) la carte neutre : la couleur de Vinted reste dans SON petit logo (§7, une couleur rare) */}
+            <div data-recu-entete="neutre" style={{padding:'16px 18px',borderBottom:`1px solid ${C.border}`}}>
+              <div style={{display:'flex',alignItems:'center',gap:6,fontSize:12,color:C.muted,fontWeight:600}}><LogoSite site="vinted" taille={16}/>{tr('achats.recuAchatVinted')}</div>
               <div style={{fontSize:20,fontWeight:600,marginTop:3,lineHeight:1.3,overflowWrap:'anywhere'}}>{r.article}</div>
             </div>
             {r.hasStructured ? (
@@ -277,7 +283,7 @@ function FeuilleRecuAchat({ recu, fermer, z = 1400 }) {   // (16 nov.) `z` : ouv
               <div style={{padding:'16px 18px',whiteSpace:'pre-wrap',lineHeight:1.6,fontSize:15,color:C.text}}>{r.cleaned}</div>
             )}
           </div>
-          <div data-recu-fin="" style={{textAlign:'center',color:C.muted,fontSize:12,marginTop:12,lineHeight:1.5}}>{tr('achats.recuReconstruitDepuis')}</div>
+          <div data-recu-fin="" style={{textAlign:'center',color:C.muted,fontSize:12,marginTop:12,lineHeight:1.5}}>{tr('rv2a.recu.reconstruit')}<Pourquoi>{tr('achats.recuReconstruitDepuis')}</Pourquoi></div>
         </div>
       </div>
     </ModaleAccessible>, document.body);
@@ -587,42 +593,8 @@ function AchatsHorsPlateforme({ achats, ouvert, onBasculer, onAjouter, onModifie
           {/* (11 nov., lot gros-lot) Un article · Un lot de N articles (même formulaire, une saisie). */}
           {!editId && lot ? <SegmenteBase label={tr('groslot.type')} plein value={form.mode} onChange={(v) => { setErreur(''); setErreursNum(null); setForm(d => ({ ...d, mode: v })); }}
             options={[{ v: 'article', l: tr('groslot.unArticle'), data: { 'data-achat-mode': 'article' } }, { v: 'lot', l: tr('groslot.unLot'), data: { 'data-achat-mode': 'lot' } }]} /> : null}
-          {!enLot && <h3 className="vrm-ahp-etape" data-achat-hors-etape="1" style={{ margin: '6px 0 -4px', fontSize: 13, fontWeight: 700, color: C.text, display: 'flex', alignItems: 'center', gap: 8 }}><span aria-hidden="true" style={{ display: 'inline-grid', placeItems: 'center', width: 22, height: 22, borderRadius: 11, background: C.card2 || C.border, fontSize: 12 }}>1</span>{tr('ahp.e.photo')}</h3>}
-          {/* 1. La photo d'abord : une grande tuile, un toucher (appareil photo ou galerie). */}
-          {!enLot && <button type="button" className="vrm-ahp-photo" data-achat-hors-photo data-achat-hors-photo-pleine={photoForm ? '1' : '0'} onClick={() => fichierRef.current && fichierRef.current.click()} aria-label={photoForm ? tr('achats.changerPhotoArticle') : tr('achats.photoArticleAjouter')} style={{ borderColor: C.border, background: C.card, color: C.text }}>
-            {photoForm ? <img data-achat-hors-apercu src={photoForm} alt="" /> : <span className="vrm-ahp-photo-vide"><Icon name="camera" size={28} /><span>{tr('achats.photoArticle')}</span></span>}
-            {photoForm ? <span className="vrm-ahp-photo-changer">{tr('achats.changer')}</span> : null}
-          </button>}
-          {!enLot && form.photo && <Bouton variante="discret" onClick={() => setForm(d => ({ ...d, photo: null }))} style={{ alignSelf: 'flex-start', minHeight: 44 }}>{tr('achats.retirerPhoto')}</Bouton>}
-          <input data-achat-hors-fichier ref={fichierRef} type="file" accept="image/*" onChange={choisirPhoto} style={{ display: 'none' }} />
-          <h3 className="vrm-ahp-etape" data-achat-hors-etape="2" style={{ margin: '6px 0 -4px', fontSize: 13, fontWeight: 700, color: C.text, display: 'flex', alignItems: 'center', gap: 8 }}><span aria-hidden="true" style={{ display: 'inline-grid', placeItems: 'center', width: 22, height: 22, borderRadius: 11, background: C.card2 || C.border, fontSize: 12 }}>{enLot ? 1 : 2}</span>{tr('ahp.e.quoi')}</h3>
-          {/* 2. Ce que c'est. */}
-          {champ(enLot ? tr('groslot.nomLot') : tr('ahp.c.titre'), <input data-champ="titre" value={form.title} onChange={e => { setErreur(""); setForm(d => ({ ...d, title: e.target.value })); }} placeholder={exemplesActuels().achat} enterKeyHint="next" autoComplete="off" style={inp} />)}
-          {!editId && !enLot && <DejaEnStock r={dejaStock} C={C} Photo={PhotoVinted} />}
-          {/* (10 nov., lot AV) Ce que tu as revendu ce modèle : le passé, jamais un conseil (src/reventeModele.js). */}
-          {!enLot && titreForm.trim().length >= 3 && <ReventeModele C={C} cible={{ titre: titreForm }} lireReleve={lireReleveVentes} lireExtras={lireExtrasRepartition} dateEnLigne={dateMiseEnLigneMs} />}
-          <h3 className="vrm-ahp-etape" data-achat-hors-etape="3" style={{ margin: '6px 0 -4px', fontSize: 13, fontWeight: 700, color: C.text, display: 'flex', alignItems: 'center', gap: 8 }}><span aria-hidden="true" style={{ display: 'inline-grid', placeItems: 'center', width: 22, height: 22, borderRadius: 11, background: C.card2 || C.border, fontSize: 12 }}>{enLot ? 2 : 3}</span>{tr('ahp.e.prix')}</h3>
-          {/* 3. Le prix payé, en grand : c'est LUI qui le tape (§2.5). */}
-          {champ(prixEncoreLu(form) ? <span data-prix-lu-note="" style={{ color: C.warn }}>{tr('achats.luTicketVerifie')}</span> : (enLot ? tr('groslot.prixTotal') : tr('ahp.c.prix')), <div className="vrm-ahp-prix" style={{ position: 'relative' }}><input data-champ="prix" data-prix-lu={prixEncoreLu(form) ? '1' : undefined} aria-label={tr('achats.prixPaye')} readOnly={!!(editId && (liste.find(x => x.id === editId) || {}).lot)} value={form.price} onChange={e => { setErreur(""); setForm(d => ({ ...d, price: e.target.value })); }} inputMode="decimal" enterKeyHint="next" placeholder="0,00" autoComplete="off" style={{ ...inp, height: 58, fontSize: 28, fontWeight: 700, paddingRight: 40, fontVariantNumeric: 'tabular-nums', ...(prixEncoreLu(form) ? { borderColor: C.warn, boxShadow: `0 0 0 3px ${C.warnSoft || 'transparent'}`, background: C.warnSoft || C.card } : null) }} /><span aria-hidden="true" style={{ position: 'absolute', right: 14, top: '50%', transform: 'translateY(-50%)', color: C.muted, fontSize: 20, fontWeight: 600, pointerEvents: 'none' }}>€</span></div>)}
-          {enLot ? <BlocGrosLot lot={form.lot} setLot={(f) => { setErreursNum(null); setForm(d => d && ({ ...d, lot: typeof f === 'function' ? f(d.lot) : f })); }} totalTexte={form.price} C={C} Icon={Icon} Bouton={Bouton}
-            moiMeme={!!lot.moiMeme} apercuNumeros={lot.apercu} apercuCases={lot.cases} compresser={compressImage} clavier={clavierNum()} cleNum={lot.cleNum} erreursNum={erreursNum} /> : null}
-          <h3 className="vrm-ahp-etape" data-achat-hors-etape="4" style={{ margin: '6px 0 -4px', fontSize: 13, fontWeight: 700, color: C.text, display: 'flex', alignItems: 'center', gap: 8 }}><span aria-hidden="true" style={{ display: 'inline-grid', placeItems: 'center', width: 22, height: 22, borderRadius: 11, background: C.card2 || C.border, fontSize: 12 }}>{enLot ? 3 : 4}</span>{tr('ahp.e.date')}</h3>
-          {/* 5. La date (aujourd'hui par défaut). */}
-          {champ(champEncoreLu(form, 'date') ? tr('ahp.c.dateLue') : tr('ahp.c.date'), <input data-champ="date" data-champ-lu={champEncoreLu(form, 'date') ? '1' : undefined} type="date" value={form.date} onChange={e => setForm(d => ({ ...d, date: e.target.value }))} style={inp} />)}
-          <h3 className="vrm-ahp-etape" data-achat-hors-etape="5" style={{ margin: '6px 0 -4px', fontSize: 13, fontWeight: 700, color: C.text, display: 'flex', alignItems: 'center', gap: 8 }}><span aria-hidden="true" style={{ display: 'inline-grid', placeItems: 'center', width: 22, height: 22, borderRadius: 11, background: C.card2 || C.border, fontSize: 12 }}>{enLot ? 4 : 5}</span>{tr('ahp.e.ou')}</h3>
-          {/* 4. Où : ses derniers lieux d'abord, puis la liste courte ; un champ libre. */}
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 7 }}>
-            {champ(champEncoreLu(form, 'source') ? tr('ahp.c.ouLu') : tr('ahp.c.ou'), <input data-champ="lieu" data-champ-lu={champEncoreLu(form, 'source') ? '1' : undefined} value={form.source} onChange={e => setForm(d => ({ ...d, source: e.target.value }))} placeholder={tr('achats.brocanteVideGrenier')} autoComplete="off" style={inp} />)}
-            <div className="vrm-rangee vrm-ahp-lieux" data-achat-hors-lieux={lieux.filter((x) => x.recent).length} style={{ display: 'flex', gap: 6, overflowX: 'auto', paddingBottom: 2 }}>
-              {lieux.map(({ l: s, recent }) => {
-                const actif = form.source.trim().toLowerCase() === s.toLowerCase();
-                return <button key={s} type="button" className="vrm-ahp-puce" data-source={s} data-source-recent={recent ? '1' : undefined} onClick={() => setForm(d => ({ ...d, source: s }))} aria-pressed={actif}
-                  style={{ flexShrink: 0, minHeight: 44, padding: '0 15px', borderRadius: 999, border: `1px solid ${actif ? C.text : C.border}`, background: actif ? C.text : C.card, color: actif ? C.card : C.text, fontSize: 15, fontWeight: 600, cursor: 'pointer', fontFamily: 'inherit', whiteSpace: 'nowrap', display: 'flex', alignItems: 'center', gap: 6 }}>{recent ? <Icon name="clock" size={14} /> : null}{texteSourceAchat(s)}</button>;
-              })}
-            </div>
-          </div>
-          <h3 className="vrm-ahp-etape" data-achat-hors-etape="6" style={{ margin: '6px 0 -4px', fontSize: 13, fontWeight: 700, color: C.text, display: 'flex', alignItems: 'center', gap: 8 }}><span aria-hidden="true" style={{ display: 'inline-grid', placeItems: 'center', width: 22, height: 22, borderRadius: 11, background: C.card2 || C.border, fontSize: 12 }}>{enLot ? 5 : 6}</span>{tr('ahp.e.recu')}</h3>
-          {/* 0. (11 nov., lot achat-photo) Le TICKET en photo : il propose prix, date et lieu. */}
+          {/* 0. (11 nov., lot achat-photo) Le TICKET en photo : il propose prix, date et lieu. (29 déc., revue vinted-achats n° 7) EN TÊTE :
+              un raccourci qui remplit les champs VIDES — placé avant eux, jamais après un prix déjà tapé. */}
           {!editId && (() => {
             const t = form.ticket;
             const lecture = !!(t && t.etat === 'lecture');
@@ -660,6 +632,41 @@ function AchatsHorsPlateforme({ achats, ouvert, onBasculer, onAjouter, onModifie
               </div>
             );
           })()}
+          {!enLot && <h3 className="vrm-ahp-etape" data-achat-hors-etape="1" style={{ margin: '6px 0 -4px', fontSize: 13, fontWeight: 700, color: C.text, display: 'flex', alignItems: 'center', gap: 8 }}><span aria-hidden="true" style={{ display: 'inline-grid', placeItems: 'center', width: 22, height: 22, borderRadius: 11, background: C.card2 || C.border, fontSize: 12 }}>1</span>{tr('ahp.e.photo')}</h3>}
+          {/* 1. La photo d'abord : une grande tuile, un toucher (appareil photo ou galerie). */}
+          {!enLot && <button type="button" className="vrm-ahp-photo" data-achat-hors-photo data-achat-hors-photo-pleine={photoForm ? '1' : '0'} onClick={() => fichierRef.current && fichierRef.current.click()} aria-label={photoForm ? tr('achats.changerPhotoArticle') : tr('achats.photoArticleAjouter')} style={{ borderColor: C.border, background: C.card, color: C.text }}>
+            {photoForm ? <img data-achat-hors-apercu src={photoForm} alt="" /> : <span className="vrm-ahp-photo-vide"><Icon name="camera" size={28} /><span>{tr('achats.photoArticle')}</span></span>}
+            {photoForm ? <span className="vrm-ahp-photo-changer">{tr('achats.changer')}</span> : null}
+          </button>}
+          {!enLot && form.photo && <Bouton variante="discret" onClick={() => setForm(d => ({ ...d, photo: null }))} style={{ alignSelf: 'flex-start', minHeight: 44 }}>{tr('achats.retirerPhoto')}</Bouton>}
+          <input data-achat-hors-fichier ref={fichierRef} type="file" accept="image/*" onChange={choisirPhoto} style={{ display: 'none' }} />
+          <h3 className="vrm-ahp-etape" data-achat-hors-etape="2" style={{ margin: '6px 0 -4px', fontSize: 13, fontWeight: 700, color: C.text, display: 'flex', alignItems: 'center', gap: 8 }}><span aria-hidden="true" style={{ display: 'inline-grid', placeItems: 'center', width: 22, height: 22, borderRadius: 11, background: C.card2 || C.border, fontSize: 12 }}>{enLot ? 1 : 2}</span>{tr('ahp.e.quoi')}</h3>
+          {/* 2. Ce que c'est. */}
+          {champ(enLot ? tr('groslot.nomLot') : tr('ahp.c.titre'), <input data-champ="titre" value={form.title} onChange={e => { setErreur(""); setForm(d => ({ ...d, title: e.target.value })); }} placeholder={exemplesActuels().achat} enterKeyHint="next" autoComplete="off" style={inp} />)}
+          {!editId && !enLot && <DejaEnStock r={dejaStock} C={C} Photo={PhotoVinted} />}
+          {/* (10 nov., lot AV) Ce que tu as revendu ce modèle : le passé, jamais un conseil (src/reventeModele.js). */}
+          {!enLot && titreForm.trim().length >= 3 && <ReventeModele C={C} cible={{ titre: titreForm }} lireReleve={lireReleveVentes} lireExtras={lireExtrasRepartition} dateEnLigne={dateMiseEnLigneMs} />}
+          <h3 className="vrm-ahp-etape" data-achat-hors-etape="3" style={{ margin: '6px 0 -4px', fontSize: 13, fontWeight: 700, color: C.text, display: 'flex', alignItems: 'center', gap: 8 }}><span aria-hidden="true" style={{ display: 'inline-grid', placeItems: 'center', width: 22, height: 22, borderRadius: 11, background: C.card2 || C.border, fontSize: 12 }}>{enLot ? 2 : 3}</span>{tr('ahp.e.prix')}</h3>
+          {/* 3. Le prix payé, en grand : c'est LUI qui le tape (§2.5). */}
+          {champ(prixEncoreLu(form) ? <span data-prix-lu-note="" style={{ color: C.warn }}>{tr('achats.luTicketVerifie')}</span> : (enLot ? tr('groslot.prixTotal') : tr('ahp.c.prix')), <div className="vrm-ahp-prix" style={{ position: 'relative' }}><input data-champ="prix" data-prix-lu={prixEncoreLu(form) ? '1' : undefined} aria-label={tr('achats.prixPaye')} readOnly={!!(editId && (liste.find(x => x.id === editId) || {}).lot)} value={form.price} onChange={e => { setErreur(""); setForm(d => ({ ...d, price: e.target.value })); }} inputMode="decimal" enterKeyHint="next" placeholder="0,00" autoComplete="off" style={{ ...inp, height: 58, fontSize: 28, fontWeight: 700, paddingRight: 40, fontVariantNumeric: 'tabular-nums', ...(prixEncoreLu(form) ? { borderColor: C.warn, boxShadow: `0 0 0 3px ${C.warnSoft || 'transparent'}`, background: C.warnSoft || C.card } : null) }} /><span aria-hidden="true" style={{ position: 'absolute', right: 14, top: '50%', transform: 'translateY(-50%)', color: C.muted, fontSize: 20, fontWeight: 600, pointerEvents: 'none' }}>€</span></div>)}
+          {enLot ? <BlocGrosLot lot={form.lot} setLot={(f) => { setErreursNum(null); setForm(d => d && ({ ...d, lot: typeof f === 'function' ? f(d.lot) : f })); }} totalTexte={form.price} C={C} Icon={Icon} Bouton={Bouton}
+            moiMeme={!!lot.moiMeme} apercuNumeros={lot.apercu} apercuCases={lot.cases} compresser={compressImage} clavier={clavierNum()} cleNum={lot.cleNum} erreursNum={erreursNum} /> : null}
+          <h3 className="vrm-ahp-etape" data-achat-hors-etape="4" style={{ margin: '6px 0 -4px', fontSize: 13, fontWeight: 700, color: C.text, display: 'flex', alignItems: 'center', gap: 8 }}><span aria-hidden="true" style={{ display: 'inline-grid', placeItems: 'center', width: 22, height: 22, borderRadius: 11, background: C.card2 || C.border, fontSize: 12 }}>{enLot ? 3 : 4}</span>{tr('ahp.e.date')}</h3>
+          {/* 5. La date (aujourd'hui par défaut). */}
+          {champ(champEncoreLu(form, 'date') ? tr('ahp.c.dateLue') : tr('ahp.c.date'), <input data-champ="date" data-champ-lu={champEncoreLu(form, 'date') ? '1' : undefined} type="date" value={form.date} onChange={e => setForm(d => ({ ...d, date: e.target.value }))} style={inp} />)}
+          <h3 className="vrm-ahp-etape" data-achat-hors-etape="5" style={{ margin: '6px 0 -4px', fontSize: 13, fontWeight: 700, color: C.text, display: 'flex', alignItems: 'center', gap: 8 }}><span aria-hidden="true" style={{ display: 'inline-grid', placeItems: 'center', width: 22, height: 22, borderRadius: 11, background: C.card2 || C.border, fontSize: 12 }}>{enLot ? 4 : 5}</span>{tr('ahp.e.ou')}</h3>
+          {/* 4. Où : ses derniers lieux d'abord, puis la liste courte ; un champ libre. */}
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 7 }}>
+            {champ(champEncoreLu(form, 'source') ? tr('ahp.c.ouLu') : tr('ahp.c.ou'), <input data-champ="lieu" data-champ-lu={champEncoreLu(form, 'source') ? '1' : undefined} value={form.source} onChange={e => setForm(d => ({ ...d, source: e.target.value }))} placeholder={tr('achats.brocanteVideGrenier')} autoComplete="off" style={inp} />)}
+            <div className="vrm-rangee vrm-ahp-lieux" data-achat-hors-lieux={lieux.filter((x) => x.recent).length} style={{ display: 'flex', gap: 6, overflowX: 'auto', paddingBottom: 2 }}>
+              {lieux.map(({ l: s, recent }) => {
+                const actif = form.source.trim().toLowerCase() === s.toLowerCase();
+                return <button key={s} type="button" className="vrm-ahp-puce" data-source={s} data-source-recent={recent ? '1' : undefined} onClick={() => setForm(d => ({ ...d, source: s }))} aria-pressed={actif}
+                  style={{ flexShrink: 0, minHeight: 44, padding: '0 15px', borderRadius: 999, border: `1px solid ${actif ? C.text : C.border}`, background: actif ? (C.card2 || C.bg) : C.card, boxShadow: actif ? 'inset 0 1px 3px rgba(0,0,0,.18)' : 'none', color: C.text, fontSize: 15, fontWeight: actif ? 700 : 600, cursor: 'pointer', fontFamily: 'inherit', whiteSpace: 'nowrap', display: 'flex', alignItems: 'center', gap: 6 }}>{/* (29 déc., revue vinted-achats n° 9) actif = enfoncé + diode, jamais un aplat d'encre */}{actif ? <span data-diode="" aria-hidden="true" style={{ width: 6, height: 6, borderRadius: 3, background: 'currentColor', flexShrink: 0 }} /> : null}{recent ? <Icon name="clock" size={14} /> : null}{texteSourceAchat(s)}</button>;
+              })}
+            </div>
+          </div>
+          <h3 className="vrm-ahp-etape" data-achat-hors-etape="6" style={{ margin: '6px 0 -4px', fontSize: 13, fontWeight: 700, color: C.text, display: 'flex', alignItems: 'center', gap: 8 }}><span aria-hidden="true" style={{ display: 'inline-grid', placeItems: 'center', width: 22, height: 22, borderRadius: 11, background: C.card2 || C.border, fontSize: 12 }}>{enLot ? 5 : 6}</span>{tr('ahp.e.recu')}</h3>
           {facture ? (() => {
             const cf = editId ? cleFacture('hors', editId) : '';
             const deja = cf && facture.factures ? facture.factures[cf] : null;
@@ -688,17 +695,18 @@ function AchatsHorsPlateforme({ achats, ouvert, onBasculer, onAjouter, onModifie
           </div>}
           {/* (10 nov., lot BH) La référence de l'achat : c'est ELLE (jamais le nom ni le prix) qui dit qu'un achat est saisi deux fois. */}
           {champ(tr('achats.commandeFactureFacultatif'), <input data-champ="ref" value={form.ref || ''} onChange={e => setForm(d => ({ ...d, ref: e.target.value }))} placeholder={tr('achats.exTransactionVinted')} autoComplete="off" spellCheck={false} maxLength={40} style={inp} />)}
-          {!enLot && <details data-achat-hors-relier style={{ fontSize: 13, color: C.text }} >
-            <summary style={{ cursor: 'pointer', minHeight: 44, display: 'flex', alignItems: 'center', color: C.muted, fontSize: 13 }}>{tr('achats.relierAnnonceFacultatif')}</summary>
+          {/* (29 déc., revue vinted-achats n° 29) À PLAT dans « Plus de détails » : jamais un tiroir dans un tiroir */}
+          {!enLot && <div data-achat-hors-relier="" style={{ fontSize: 13, color: C.text }} >
+            <div style={{ minHeight: 28, display: 'flex', alignItems: 'center', color: C.muted, fontSize: 13 }}>{tr('achats.relierAnnonceFacultatif')}</div>
             <div style={{ display: 'flex', flexDirection: 'column', gap: 9, marginTop: 4 }}>
               {Array.isArray(paires) && paires.length > 0 && champ(tr('achats.annoncesLigne'),
                 <select value="" onChange={e => { const p = paires.find(x => String(x.id) === e.target.value); if (!p) return; setForm(d => ({ ...d, numero: p.num, title: d.title.trim() ? d.title : (p.title || '') })); }} style={inp}>
                   <option value="">{tr('achats.choisir')}</option>
                   {paires.map(p => <option key={p.id} value={String(p.id)}>N°{p.num} · {(p.title || '').slice(0, 40)}</option>)}
                 </select>)}
-              <div className="vrm-aide" style={{ fontSize: 12, color: C.muted, lineHeight: 1.45 }}>{tr('achats.avecPrixDevient')}</div>
+              <div className="vrm-aide" style={{ fontSize: 12, color: C.muted, lineHeight: 1.45 }}>{tr('rv2a.hors.prixCout')}<Pourquoi>{tr('achats.avecPrixDevient')}</Pourquoi></div>
             </div>
-          </details>}
+          </div>}
             </div>
           </details>
           {erreur && <div role="alert" data-achat-hors-erreur style={{ fontSize: 13, color: C.warn, lineHeight: 1.4 }}>{erreur}</div>}
@@ -737,7 +745,7 @@ function AchatsHorsPlateforme({ achats, ouvert, onBasculer, onAjouter, onModifie
                     {facture && facture.factures && facture.factures[cleFacture('hors', b.id)] ? <span data-achat-hors-a-facture="" style={{ flexShrink: 0, display: 'inline-flex', alignItems: 'center', gap: 3, fontSize: 11, fontWeight: 600, color: C.text }}><Icon name="doc" size={12} />{tr('achats.facture')}</span> : null}
                   </span>
                 </span>
-                <span data-achat-hors-prix style={{ flexShrink: 0, fontSize: 15, fontWeight: 700, letterSpacing: -0.2 }}>{p != null ? `${p.toFixed(2).replace('.', ',')}\u00a0€` : '—'}</span>
+                <span data-achat-hors-prix style={{ flexShrink: 0, fontSize: 15, fontWeight: 700, letterSpacing: -0.2 }}>{p != null ? monnaie(p) : '—'}</span>
               </button>
             );
           })}
@@ -782,7 +790,7 @@ const COULEUR_PLATEFORME = { vinted: '#007782', leboncoin: '#EC5A13', ebay: '#16
 // remboursés ou annulés n'y sont jamais, mais la feuille dit combien sont masqués et pourquoi. Rien n'est relié sans SON
 // toucher (`onRelier`, l'achat de la LIGNE, par son n°).
 const PAS_LISTE = 60;
-function RelierAchatCorps({ cible, achats: achatsBruts, liens, curTx, compteDe, prixDe, receptionDe = null, receptionEtat = 'lu', onFiltres = null, onRelier, C, autre = false, actuel = null, onDelier = null, dejaRelie = null,
+function RelierAchatCorps({ cible, achats: achatsBruts, liens, refus = undefined, enCours = false, curTx, compteDe, prixDe, receptionDe = null, receptionEtat = 'lu', onFiltres = null, onRelier, C, autre = false, actuel = null, onDelier = null, dejaRelie = null,
   details = undefined, marqueDe = null, couleursDe = null, declares = null, nArticlesTx = null, chezMoiDe = null, chezMoiCle = null, onRetire = null }) {
   // (21 nov., lot relier-retires) Seuls les achats CHEZ LUI se relient (src/achatChezMoi.js) ; au point relais pas retiré ⇒
   // « Pas encore retirés · N », replié, « Je l'ai retiré » (SON toucher) le rend reliable.
@@ -817,9 +825,10 @@ function RelierAchatCorps({ cible, achats: achatsBruts, liens, curTx, compteDe, 
     for (const [tx, d] of Object.entries(details || {})) if (d && d.nb != null) nbTx[tx] = d.nb;
     return achatsBruts.map((a) => { const n = nombreLot(a, { nArticlesTx: nbTx, declares }); return n && n > 1 && Number(a && a._nbArticles) !== n ? { ...a, _nbArticles: n } : a; });
   }, [achatsBruts, details, declares, nArticlesTx]);
-  const regles = { marqueDe: extractBrand, couleursDe: extractColors, modeleDe: extractModel, receptionDe };
-  const sugg = useMemo(() => (Array.isArray(achats) ? propositionsArticle({ cible, achats, liens, ...regles }) : []), [cible, achats, liens, receptionDe, chezMoiCle]);   // eslint-disable-line react-hooks/exhaustive-deps
-  const pistes = useMemo(() => (Array.isArray(achats) ? pistesArticle({ cible, achats, liens, ...regles }) : []), [cible, achats, liens, receptionDe, chezMoiCle]);   // eslint-disable-line react-hooks/exhaustive-deps
+  // (29 déc., revue vinted-achats n° 20) les « Ce n'est pas lui » (`refus`) passent aussi : un couple refusé ne revient jamais en tête.
+  const regles = { marqueDe: extractBrand, couleursDe: extractColors, modeleDe: extractModel, receptionDe, ...(refus !== undefined ? { refus } : {}) };
+  const sugg = useMemo(() => (Array.isArray(achats) ? propositionsArticle({ cible, achats, liens, ...regles }) : []), [cible, achats, liens, refus, receptionDe, chezMoiCle]);   // eslint-disable-line react-hooks/exhaustive-deps
+  const pistes = useMemo(() => (Array.isArray(achats) ? pistesArticle({ cible, achats, liens, ...regles }) : []), [cible, achats, liens, refus, receptionDe, chezMoiCle]);   // eslint-disable-line react-hooks/exhaustive-deps
   const [pistesOuvertes, setPistesOuvertes] = useState(false);
   // La taille LUE chez Vinted et le vendeur (détail de la transaction, par SON n°) servent aussi à la recherche.
   const tailleDe = (a) => { const d = details && a ? details[String(a.transaction_id || '')] : null; return d && d.tailles && d.tailles[0] ? d.tailles[0] : ''; };
@@ -827,12 +836,16 @@ function RelierAchatCorps({ cible, achats: achatsBruts, liens, curTx, compteDe, 
   // (relecture du 5 nov.) Les dates de réception se lisent à la demande (son tap sur « Filtres ») : tant qu'elles
   // arrivent, le filtre de date attend — il n'écarte rien sur une lecture pas faite (« pas su » ≠ « pas reçu »).
   const dateEnAttente = receptionEtat === 'lecture' && !!(recuDu || recuAu);
-  const detail = useMemo(() => (Array.isArray(achats) ? tousAchatsLibresDetail({ achats, liens, curTx, q, compte, mois, compteDe, marqueDe: extractBrand,
+  // (29 déc., revue vinted-achats n° 36) la recherche passe par une valeur DIFFÉRÉE : la frappe reste fluide, la liste suit
+  const qDiffere = useDeferredValue(q);
+  const detail = useMemo(() => (Array.isArray(achats) ? tousAchatsLibresDetail({ achats, liens, curTx, q: qDiffere, compte, mois, compteDe, marqueDe: extractBrand,
     prixMin, prixMax, prixAchat: prixDe, recuDu: dateEnAttente ? '' : recuDu, recuAu: dateEnAttente ? '' : recuAu, receptionDe, marque, taille, tailleDe, vendeurDe, ...(typeof chezMoiDe === 'function' ? { chezMoiDe } : {}) })
-    : { liste: [], pris: [], sansReception: 0, exclus: { total: 0, parRaison: {} }, auPoint: [], pasChez: 0 }), [achats, liens, curTx, q, compte, mois, prixMin, prixMax, recuDu, recuAu, marque, taille, receptionDe, dateEnAttente, details, chezMoiCle]);   // eslint-disable-line react-hooks/exhaustive-deps
+    : { liste: [], pris: [], sansReception: 0, exclus: { total: 0, parRaison: {} }, auPoint: [], pasChez: 0 }), [achats, liens, curTx, qDiffere, compte, mois, prixMin, prixMax, recuDu, recuAu, marque, taille, receptionDe, dateEnAttente, details, chezMoiCle]);   // eslint-disable-line react-hooks/exhaustive-deps
   const liste = detail.liste;
   const prisL = detail.pris || [];
   const filtres = useMemo(() => (Array.isArray(achats) ? filtresAchats(tousAchatsLibres({ achats, liens, curTx }), compteDe, extractBrand, tailleDe) : { mois: [], comptes: [], marques: [], tailles: [] }), [achats, liens, curTx, details]);   // eslint-disable-line react-hooks/exhaustive-deps
+  // (29 déc., revue vinted-achats n° 23) le VRAI site de chaque compte du filtre (un compte Leboncoin porte le logo de Leboncoin)
+  const siteDuCompte = useMemo(() => { const m = new Map(); for (const a of (Array.isArray(achats) ? achats : [])) { const c = compteDe(a); if (c && !m.has(c)) m.set(c, siteDeAchat(a)); } return m; }, [achats]);   // eslint-disable-line react-hooks/exhaustive-deps
   const nFiltres = [prixMin, prixMax, recuDu, recuAu, marque].filter((x) => String(x || '').trim()).length;
   // (17 nov., lot relier-taille) Combien des achats LIBRES (ceux qu'on peut relier) n'ont pas de taille lue chez Vinted.
   const nSansTaille = useMemo(() => (details && Array.isArray(achats) ? sansTailleLue(tousAchatsLibres({ achats, liens, curTx }), details) : 0), [details, achats, liens, curTx]);
@@ -871,14 +884,14 @@ function RelierAchatCorps({ cible, achats: achatsBruts, liens, curTx, compteDe, 
               </li>)}
             </ul> : null}
             <FaitsAchat achat={a} details={details || null} cible={cible} marqueDe={marqueDe} couleursDe={couleursDe} avant={null}
-              date={metaDistincte(a, { avecTx: true })} compte={(() => { const v = a && a._via === 'kops' ? 'Kops' : a && a._via === 'souk' ? 'Souk' : 'Vinted'; return compteDe(a) ? `${v} · ${compteDe(a)}` : v; })()}/>
+              date={metaDistincte(a, { avecTx: true })} compte={(() => { if (siteDeAchat(a) !== 'vinted') return compteDe(a) || ''; const v = a && a._via === 'kops' ? 'Kops' : a && a._via === 'souk' ? 'Souk' : 'Vinted'; return compteDe(a) ? `${v} · ${compteDe(a)}` : v; })()}/>
             {l.lot ? <div data-relier-lot-prix style={{ fontSize: 12, color: C.muted, marginTop: 2, overflowWrap: 'anywhere' }}>{tr('relierTout.lotPrix', { total: String(l.n || '?'), prix: px != null ? prixCourt(px) : '—' })}</div> : null}
             {pris ? <div data-relier-deja={pris} style={{ fontSize: 12, fontWeight: 600, color: C.text, marginTop: 2, overflowWrap: 'anywhere' }}>{pris}</div> : null}
           </div>
           {!l.lot ? <div data-relier-prix style={{ fontSize: 15, fontWeight: 700, color: C.text, flexShrink: 0 }}>{px != null ? prixCourt(px) : '—'}</div> : null}
         </div>
-        {pris ? <Bouton variante="discret" data-relier-deplacer={String(a.transaction_id)} onClick={() => onRelier(a, { deplacer: true })} style={{ flexShrink: 0, minHeight: 44 }}>{tr('relierTout.choisir')}</Bouton>
-          : <Bouton variante="secondaire" data-relier-achat={String(a.transaction_id)} onClick={() => onRelier(a)} style={{ flexShrink: 0, minHeight: 44 }}>{tr('journee.relier')}</Bouton>}
+        {pris ? <Bouton variante="secondaire" data-relier-deplacer={String(a.transaction_id)} disabled={!!enCours} onClick={() => onRelier(a, { deplacer: true })} style={{ flexShrink: 0, minHeight: 44 }}>{tr('rv2a.relier.deplacer')}</Bouton>
+          : <Bouton variante="secondaire" data-relier-achat={String(a.transaction_id)} disabled={!!enCours} onClick={() => onRelier(a)} style={{ flexShrink: 0, minHeight: 44 }}>{tr('journee.relier')}</Bouton>}
       </div>
     );
   };
@@ -905,12 +918,12 @@ function RelierAchatCorps({ cible, achats: achatsBruts, liens, curTx, compteDe, 
         <section data-relier-section="suggestions">
           <h3 style={titreSection}>{tr('relierTout.suggestions')}</h3>
           {montrerSugg ? <div data-suggestions-achat={sugg.length}>{sugg.map((x) => ligne(x.achat, { 'data-suggestion-achat': String(x.achat.transaction_id), 'data-rang': x.rang, 'data-niveau': x.niveau }))}</div>
-            : <div data-suggestions-aucune style={{ fontSize: 13, color: C.muted, padding: '4px 0 6px', lineHeight: 1.4 }}>{tr('relierTout.aucuneSuggestion')}</div>}
+            : <div data-suggestions-aucune style={{ fontSize: 13, color: C.muted, padding: '4px 0 6px', lineHeight: 1.4 }}>{tr('rv2a.relier.aucuneSugg')}<Pourquoi>{tr('relierTout.aucuneSuggestion')}</Pourquoi></div>}
           {pistes.length > 0 && (
             <div data-pistes-achat={pistes.length} data-pistes-ouvertes={pistesOuvertes ? '1' : '0'} style={{ marginTop: 6 }}>
               <Bouton variante="discret" data-pistes-bouton aria-expanded={pistesOuvertes} onClick={() => setPistesOuvertes((v) => !v)} style={{ alignSelf: 'flex-start', minHeight: 44 }}>{tr('liaison.pistes', { n: pistes.length })}</Bouton>
               {pistesOuvertes ? <>
-                <div style={{ fontSize: 12, color: C.muted, padding: '2px 0 4px' }}>{tr('liaison.pistesAide')}</div>
+                <div style={{ fontSize: 12, color: C.muted, padding: '2px 0 4px' }}>{tr('rv2a.relier.pistesCourt')}<Pourquoi>{tr('liaison.pistesAide')}</Pourquoi></div>
                 {pistes.map((x) => ligne(x.achat, { 'data-piste-achat': String(x.achat.transaction_id), 'data-niveau': 'piste' }))}
               </> : null}
             </div>
@@ -918,17 +931,16 @@ function RelierAchatCorps({ cible, achats: achatsBruts, liens, curTx, compteDe, 
         </section>
       ) : null}
       <section data-tous-achats={liste.length} data-tous-achats-pris={prisL.length} data-relier-section="tous" data-relier-vue-active={vue}>
-        <div role="tablist" data-relier-vues style={{ display: 'flex', gap: 6, margin: '12px 0 8px', flexWrap: 'wrap' }}>
-          {[['tous', tr('relierTout.vueTous', { n: String(liste.length) })], ['relies', tr('relierTout.vueRelies', { n: String(prisL.length) })]].map(([k, lib]) => (
-            <button key={k} type="button" role="tab" aria-selected={vue === k} data-relier-vue={k} data-actif={vue === k ? '1' : '0'} onClick={() => setVue(k)}
-              style={{ minHeight: 44, padding: '0 14px', borderRadius: 22, border: `1px solid ${vue === k ? C.text : C.border}`, background: vue === k ? C.text : 'transparent', color: vue === k ? C.bg : C.text, fontSize: 13, fontWeight: 600, fontFamily: 'inherit', cursor: 'pointer' }}>{lib}</button>
-          ))}
+        {/* (29 déc., revue vinted-achats n° 9) LE contrôle segmenté de l'app (`SegmenteBase`), jamais une 5ᵉ forme de bouton (aplat d'encre) */}
+        <div data-relier-vues style={{ margin: '12px 0 8px' }}>
+          <SegmenteBase label={tr('rv2a.relier.vues')} plein value={vue} onChange={setVue}
+            options={[['tous', tr('relierTout.vueTous', { n: String(liste.length) })], ['relies', tr('relierTout.vueRelies', { n: String(prisL.length) })]].map(([k, lib]) => ({ v: k, l: lib, data: { 'data-relier-vue': k, 'data-actif': vue === k ? '1' : '0' } }))}/>
         </div>
         <input value={q} onChange={(e) => setQ(e.target.value)} onFocus={() => setRechercheD(true)} placeholder={tr('relierTout.chercherCourt')} data-tous-achats-recherche autoFocus={!!autre && rechercheD} type="search" enterKeyHint="search" aria-label={tr('relierTout.chercher')}
           style={{ width: '100%', boxSizing: 'border-box', minHeight: 44, padding: '0 11px', border: `1px solid ${C.border}`, borderRadius: 12, background: C.card, color: C.text, fontSize: 17, fontFamily: 'inherit' }}/>
         <div data-relier-recherche-aide style={{ fontSize: 12, color: C.muted, marginTop: 4, lineHeight: 1.4 }}>{tr('relierTout.recherche')}</div>
         <div data-filtres-rapides style={{ display: 'flex', gap: 8, marginTop: 8, flexWrap: 'wrap' }}>
-          {filtres.comptes.length > 1 && <ChoixCompte data-filtre-compte={compte || ''} comptes={filtres.comptes.map((c) => ({ id: c, nom: c, site: 'vinted' }))} valeur={compte} onChange={(v) => setCompte(v || '')}/>}
+          {filtres.comptes.length > 1 && <ChoixCompte data-filtre-compte={compte || ''} comptes={filtres.comptes.map((c) => ({ id: c, nom: c, site: siteDuCompte.get(c) || 'vinted' }))} valeur={compte} onChange={(v) => setCompte(v || '')}/>}
           {filtres.mois.length > 1 && <select aria-label={tr('achats.mois')} data-filtre-mois value={mois} onChange={(e) => setMois(e.target.value)} style={selR}><option value="">{tr('achats.tousMois')}</option>{filtres.mois.map((m) => <option key={m} value={m}>{new Date(m + '-15').toLocaleDateString(localeCourante(), { month: 'long', year: 'numeric' })}</option>)}</select>}
           {filtres.tailles.length > 1 && <select aria-label={tr('achats.taille')} data-filtre-taille value={taille} onChange={(e) => setTaille(e.target.value)} style={selR}><option value="">{tr('achats.toutesTailles')}</option>{filtres.tailles.map((t) => <option key={t} value={t}>{String(t).replace('.', ',')}</option>)}</select>}
           <Bouton variante="discret" data-filtres-plus={nFiltres} aria-expanded={plus} onClick={() => { setPlus((v) => !v); if (onFiltres) onFiltres(); }} style={{ minHeight: 44, flex: '0 0 auto' }}>{nFiltres ? tr('achats.filtres', { nFiltres: String(nFiltres) }) : tr('achats.filtres2')}</Bouton>
@@ -937,7 +949,7 @@ function RelierAchatCorps({ cible, achats: achatsBruts, liens, curTx, compteDe, 
           <div data-filtres-achat="" style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 8, marginTop: 8 }}>
             <label style={{ display: 'flex', flexDirection: 'column', gap: 4, fontSize: 12, color: C.muted, minWidth: 0 }}>{tr('achats.prixPaye2')}
               <input inputMode="decimal" value={prixMin} onChange={(e) => setPrixMin(e.target.value)} placeholder="€" data-filtre-prix-min style={{ ...sel, flex: 'none', fontSize: 17 }}/></label>
-            <label style={{ display: 'flex', flexDirection: 'column', gap: 4, fontSize: 12, color: C.muted, minWidth: 0 }}>à
+            <label style={{ display: 'flex', flexDirection: 'column', gap: 4, fontSize: 12, color: C.muted, minWidth: 0 }}>{tr('rv2a.filtre.prixA')}
               <input inputMode="decimal" value={prixMax} onChange={(e) => setPrixMax(e.target.value)} placeholder="€" data-filtre-prix-max style={{ ...sel, flex: 'none', fontSize: 17 }}/></label>
             {receptionDe ? <>
               <label style={{ display: 'flex', flexDirection: 'column', gap: 4, fontSize: 12, color: C.muted, minWidth: 0 }}>{tr('achats.recu')}
@@ -951,8 +963,13 @@ function RelierAchatCorps({ cible, achats: achatsBruts, liens, curTx, compteDe, 
         )}
         {plus && receptionDe && receptionEtat !== 'lu' ? <div data-receptions-etat={receptionEtat} style={{ fontSize: 12, color: C.muted, marginTop: 8 }}>{receptionEtat === 'lecture' ? tr('achats.jeLisDates') : tr('achats.datesReceptionLues')}</div> : null}
         {detail.sansReception > 0 && <div data-achats-sans-reception={detail.sansReception} style={{ fontSize: 12, color: C.muted, marginTop: 8 }}>{trj('achats.achatsSansDate', { n: detail.sansReception })}</div>}
-        {detail.pasChez > 0 ? <div data-relier-pas-chez={detail.pasChez} style={{ fontSize: 12, color: C.muted, marginTop: 8, lineHeight: 1.4 }}>{tr('la.pasChez', { n: String(detail.pasChez) })}</div> : null}
-        {detail.exclus && detail.exclus.total > 0 ? <div data-relier-masques={detail.exclus.total} style={{ fontSize: 12, color: C.muted, marginTop: 8, lineHeight: 1.4 }}>{tr('relierTout.masques', { n: String(detail.exclus.total) })}</div> : null}
+        {/* (29 déc., revue vinted-achats n° 8) UNE ligne de compte pour ce qui n'est pas montré (en route · masqués), le détail sous « Pourquoi ? » */}
+        {detail.pasChez > 0 || (detail.exclus && detail.exclus.total > 0) ? (
+          <div data-relier-caches={String((detail.pasChez || 0) + ((detail.exclus && detail.exclus.total) || 0))} style={{ fontSize: 12, color: C.muted, marginTop: 8, lineHeight: 1.4 }}>
+            {[detail.pasChez > 0 ? <span key="r" data-relier-pas-chez={detail.pasChez}>{tr('rv2a.relier.enRoute', { n: detail.pasChez })}</span> : null,
+              detail.exclus && detail.exclus.total > 0 ? <span key="m" data-relier-masques={detail.exclus.total}>{tr('rv2a.relier.masques', { n: detail.exclus.total })}</span> : null].filter(Boolean).reduce((acc, x, i) => (i ? [...acc, ' · ', x] : [x]), [])}
+            <Pourquoi>{[detail.pasChez > 0 ? tr('la.pasChez', { n: String(detail.pasChez) }) : '', detail.exclus && detail.exclus.total > 0 ? tr('relierTout.masques', { n: String(detail.exclus.total) }) : ''].filter(Boolean).join(' ')}</Pourquoi>
+          </div>) : null}
         {vus.length ? vus.map((x) => (x.pris ? ligne(x.a, { 'data-achat-pris': String(x.a.transaction_id) }, quiDeja(x.a)) : ligne(x.a, { 'data-achat-libre': String(x.a.transaction_id) })))
           : <div data-tous-achats-vide style={{ fontSize: 13, color: C.muted, textAlign: 'center', padding: '20px 0' }}>{vue === 'relies' && !q.trim() ? tr('relierTout.aucunRelie') : tr('relierTout.aucun')}</div>}
         {restants > 0 ? <div ref={finRef} style={{ display: 'flex', justifyContent: 'center', padding: '8px 0' }}>
@@ -963,7 +980,7 @@ function RelierAchatCorps({ cible, achats: achatsBruts, liens, curTx, compteDe, 
         <section data-relier-section="au-point" data-la-point={String(detail.auPoint.length)} data-la-point-ouvert={pointOuvert ? '1' : '0'} style={{ marginTop: 8 }}>
           <Bouton variante="discret" data-la-point-bascule="" aria-expanded={pointOuvert} onClick={() => setPointOuvert((v) => !v)} style={{ minHeight: 44, alignSelf: 'flex-start' }}>{tr('la.point.titre', { n: String(detail.auPoint.length) })}</Bouton>
           {pointOuvert ? <>
-            <div style={{ fontSize: 12, color: C.muted, padding: '2px 0 4px', lineHeight: 1.4 }}>{tr('la.point.phrase')}</div>
+            <div style={{ fontSize: 12, color: C.muted, padding: '2px 0 4px', lineHeight: 1.4 }}>{tr('rv2a.relier.pointCourt')}<Pourquoi>{tr('la.point.phrase')}</Pourquoi></div>
             {detail.auPoint.map((a) => (
               <div key={a.transaction_id} data-la-point-achat={String(a.transaction_id)} className="vrm-relier-ligne" style={{ display: 'flex', gap: 10, alignItems: 'center', padding: '8px 0', borderBottom: `1px solid ${C.border}`, minHeight: 56, opacity: 0.85 }}>
                 <div style={{ width: 44, height: 44, borderRadius: 10, background: C.border, flexShrink: 0, overflow: 'hidden' }}>{orderPhoto(a) ? <PhotoVinted src={orderPhoto(a)} alt="" loading="lazy" style={{ width: '100%', height: '100%', objectFit: 'cover' }}/> : null}</div>

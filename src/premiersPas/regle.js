@@ -108,7 +108,10 @@ export function etapesPremiersPas(f = {}) {
   const vendVinted = vendSur(f.plateformes, 'vinted');
   const etVinted = comptesLus('vinted', vente, f.lus, { requis: vendVinted || (Array.isArray(vente) && vente.length > 0), siVide: vendVinted ? 'afaire' : 'inutile', attend: sansExtension });
   // Comptes d'achat : facultatif tant qu'aucun compte n'est marqué « achats » (Mes comptes) ; sinon chacun lu.
-  const etAchats = comptesLus('achats', achats, f.lus, { requis: Array.isArray(achats) && achats.length > 0, siVide: 'facultatif', attend: sansExtension });
+  let etAchats = comptesLus('achats', achats, f.lus, { requis: Array.isArray(achats) && achats.length > 0, siVide: 'facultatif', attend: sansExtension });
+  // (30 déc., revue onboarding) « ouvre {compte} » : le geste qui le PROUVE est d'ouvrir vinted.fr sur ce compte — Mes comptes ne
+  // fait rien lire. Mes comptes reste le geste de « Marque-les dans Mes comptes » (facultatif).
+  if (etAchats.etat === 'afaire' && (etAchats.raison === 'manque' || etAchats.raison === 'jamais')) etAchats = { ...etAchats, geste: 'vinted' };
 
   // Leboncoin et Vestiaire : choisis dans « Où vends-tu ? », ou un compte déjà vu ⇒ demandés.
   const site = (cle, liste, preuve) => {
@@ -153,7 +156,9 @@ export function etapesPremiersPas(f = {}) {
     if (a === undefined || a === 'chargement') etAbo = e('abonnement', 'lecture');
     else if (a === 'pas-su') etAbo = e('abonnement', 'passu');
     else if (a === 'essai' || a === 'essai-resilie' || a === 'actif' || a === 'resilie' || a === 'proprietaire') etAbo = e('abonnement', 'fait', { raison: a, jours: f.abonnement.jours });
-    else if (a === 'non-branche') etAbo = e('abonnement', 'inutile');
+    // (30 déc., revue onboarding) L'essai SANS CARTE (le seul depuis le 20 déc. : `essaiServeur`, sans statut Stripe) est un essai en cours.
+    else if (f.abonnement.essaiSansCarte) etAbo = e('abonnement', 'fait', { raison: 'essai', jours: f.abonnement.essaiSansCarte.jours });
+    else if (a === 'non-branche' || (a === 'sans' && f.abonnement.ferme)) etAbo = e('abonnement', 'inutile');
     else etAbo = e('abonnement', 'afaire', { raison: a }); }
 
   return [ext, br, etVinted, etAchats, etLbc, etVc, etEbay, etKops, etMails, etAbo];
@@ -192,9 +197,19 @@ export function carteAMontrer({ etat, reglage = null, proprietaire, inscritLe = 
 // La clé de la phrase courte (≤ 8 mots) d'une étape : `pp.s.<cle>.<etat|raison>` d'abord, sinon `pp.s.<etat>`.
 export function clePhrase(x) {
   if (!x) return 'pp.s.lecture';
-  if (x.etat === 'fait') return x.cle === 'abonnement' && /^essai/.test(x.raison) ? 'pp.s.abonnement.essai' : x.cle === 'extension' && x.telephone ? 'pp.s.extension.telephone' : 'pp.s.fait';
+  // (30 déc., revue onboarding) « Lecture seule sur iPhone (Orion) » seulement quand l'extension est ICI (Orion) : constatée sur
+  // l'ordinateur (`relais`, `ailleurs`), elle est « Sur ton ordinateur ».
+  if (x.etat === 'fait') return x.cle === 'abonnement' && /^essai/.test(x.raison) ? 'pp.s.abonnement.essai'
+    : x.cle === 'extension' && (x.raison === 'relais' || x.raison === 'ailleurs') ? 'pp.s.extension.ordinateur'
+      : x.cle === 'extension' && x.telephone ? 'pp.s.extension.telephone' : 'pp.s.fait';
   if (x.etat === 'afaire') {
     if (x.raison === 'aucun' || x.raison === 'aucune' || x.raison === 'aprouver' || x.raison === 'delie' || x.raison === 'maj') return `pp.s.${x.cle}.${x.raison}`;
+    // (30 déc., revue onboarding) Une extension installée mais trop ancienne, en double ou sur son ancien code : SA phrase — jamais
+    // « Sur ordinateur, ou Orion sur iPhone » (qui dit de l'installer). Un abonnement impayé, fini ou en pause : jamais « Commence
+    // ton essai gratuit » (un geste qu'il ne peut pas faire).
+    if (x.cle === 'extension' && (x.raison === 'retard' || x.raison === 'relais-retard')) return 'pp.s.extension.maj';
+    if (x.cle === 'extension' && (x.raison === 'plusieurs' || x.raison === 'perime')) return `pp.s.extension.${x.raison}`;
+    if (x.cle === 'abonnement' && (x.raison === 'impaye' || x.raison === 'expire' || x.raison === 'pause')) return `pp.s.abonnement.${x.raison}`;
     if (x.raison === 'manque' || x.raison === 'jamais') return x.compte ? 'pp.s.compte' : 'pp.s.compteSans';
     return `pp.s.${x.cle}.afaire`;
   }

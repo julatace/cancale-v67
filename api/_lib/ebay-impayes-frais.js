@@ -22,6 +22,7 @@
 //    réponse réelle vue : developer.ebay.com n'est pas joignable depuis la session). Un refus
 //    du motif par eBay rend `raison-refusee` et dit d'annuler sur ebay.fr — jamais « fait ».
 // VRM n'achète jamais d'étiquette ici ; aucune donnée d'acheteur n'est rangée.
+import { champCsv } from './cellule-csv.js';
 import { entetesSignes, refusSignature } from './ebay-signature.js';
 import { fetchAvecDelai } from './fetch-delai.js';
 
@@ -158,7 +159,7 @@ export function bilanFrais(lignes, mois) {
 // (23 déc., lot ebay-gestion) `sansTotal` : à 9,99 € la ligne de total (une somme) n'est pas écrite — Tout VRM.
 export function csvFrais(bilan, { entetes, raison = (r) => r, total = 'Total', dateTexte = (t) => new Date(t).toISOString().slice(0, 10), sansTotal = false }) {
   const n = (v) => (Number.isFinite(v) ? v.toFixed(2).replace('.', ',') : '');
-  const cel = (s) => { const x = String(s == null ? '' : s); return /[;"\n\r]/.test(x) ? '"' + x.replace(/"/g, '""') + '"' : x; };
+  const cel = champCsv;   // (29 déc., revue api-sécurité) neutralisée : jamais une formule
   const rangs = [entetes];
   for (const l of bilan.comptees) rangs.push([dateTexte(l.date), l.orderId, n(l.paye), n(l.fvf), n(l.fixe), n(l.pub), n(l.autres), n(l.recu), l.devise, '']);
   for (const l of bilan.aPart) rangs.push([l.date == null ? '' : dateTexte(l.date), l.orderId, '', '', '', '', '', '', '', raison(l.ecart)]);

@@ -114,13 +114,14 @@ export const ONGLETS_ESPACE = Object.freeze({
     O('messages', 'esp.o.messages', 'chat', 'plat_vinted', 'messages'),
     Object.freeze({ ...O('favoris', 'esp.o.favoris', 'heart', 'favoris'), court: 'esp.o.favoris.court' }),
   ]),
-  // Julien : « eBay : Annonces · Commandes · Messages · Offres · Retours et litiges (Performances dans Plus) ».
+  // Julien (23 déc.) : « eBay : Annonces · Commandes · Messages · Offres · Retours et litiges (Performances dans Plus) ».
+  // ⚠️⚠️ (31 déc., Julien) PLUS D'ONGLET « RETOURS ET LITIGES » : rangés dans Commandes, sous les mêmes onglets que Ventes · Vinted (À expédier ·
+  // En route · Terminées · Litiges · Retours · Annulées). Un ancien lien (`section=agent`) ouvre Commandes sur Retours (App.jsx).
   ebay: Object.freeze([
     O('annonces', 'esp.o.annonces', 'doc', 'plat_ebay', 'annonces'),
     O('commandes', 'esp.o.commandes', 'box', 'plat_ebay', 'ventes'),
     O('messages', 'esp.o.messages', 'chat', 'plat_ebay', 'messages'),
     O('offres', 'esp.o.offres', 'sync', 'plat_ebay', 'offres'),
-    Object.freeze({ ...O('retours', 'esp.o.retours', 'undo', 'plat_ebay', 'agent'), court: 'esp.o.retours.court' }),
   ]),
   // Recommandation n° 4 : Leboncoin et Vestiaire, une fois ouverts, ont chacun leur espace, mêmes règles.
   leboncoin: Object.freeze([
@@ -163,7 +164,7 @@ const siteDuSub = (tab, sub) => {
 };
 const sectionDuSub = (sub) => (typeof sub === 'string' && sub.includes('.') ? sub.split('.')[1] : '');
 // Ventes · eBay : chaque section dit l'onglet allumé (Commandes, Offres, Retours et litiges ; Performances est dans « Plus »).
-const ONGLET_VENTES_EBAY = Object.freeze({ ventes: 'commandes', tableau: 'commandes', clients: 'commandes', argent: 'commandes', chiffres: 'commandes', offres: 'offres', agent: 'retours', sante: 'performances' });
+const ONGLET_VENTES_EBAY = Object.freeze({ ventes: 'commandes', tableau: 'commandes', clients: 'commandes', argent: 'commandes', chiffres: 'commandes', offres: 'offres', agent: 'commandes', sante: 'performances' });
 
 // L'écran ⇒ { site, onglet } ou null. `zone` : la zone de Messages montrée (« favoris » : Favoris et offres de Vinted).
 export function ongletDeLEcran(tab, sub, zone = '') {
@@ -289,10 +290,6 @@ export function barresPlusRecentes(a, b) {
   return (Number(b.at) || 0) > (Number(a.at) || 0) ? b : a;
 }
 
-// ── LE ROND MESSAGES ────────────────────────────────────────────────────────────────────────────────────────────────────────────
-// Julien : le rond Messages en haut à droite est RETIRÉ dès qu'un onglet Messages est visible dans la barre en cours ; il reste ailleurs.
-export const messagesDansBarre = (ids) => Array.isArray(ids) && ids.includes('messages');
-
 // ── L'HISTORIQUE (retour du système, glisser du bord, ‹) ────────────────────────────────────────────────────────────────────────
 // La zone d'une entrée : 'n1' ou 'espace:<site>'. Entre deux onglets du MÊME espace, l'entrée est REMPLACÉE (comme entre deux onglets
 // de la barre : le retour n'a pas d'onglet voisin à montrer) ; entrer dans un espace depuis le niveau 1 EMPILE (le retour, le glisser
@@ -306,12 +303,17 @@ export function entreeEspace(zoneAvant, zoneApres) {
 }
 
 // ── L'ÉTAT PARTAGÉ DE LA PAGE ───────────────────────────────────────────────────────────────────────────────────────────────────
-// La coque pose l'espace calculé (une source) ; la barre du bas, la colonne, la tête et le rond Messages le lisent. Un seul écrivain
+// La coque pose l'espace calculé (une source) ; la barre du bas, la colonne, la tête le lisent. Un seul écrivain
 // (`poserEspacePage`, la coque), plusieurs lecteurs (`lireEspacePage`, l'événement `vrm:espace`).
 // `n1` : la barre du NIVEAU 1 de CET appareil (SA barre, `barreDe(…, { barre: 'n1' })`), même dans un espace — la colonne de
 // l'ordinateur, le Menu et l'onglet allumé la lisent ici ; il n'y a plus d'autre catalogue (src/ongletsChoix.js n'en exporte plus).
 let page = Object.freeze({ espace: null, ids: [], n1: [], collant: null });
 export const lireEspacePage = () => page;
+// (1er janv., banc attente-fixe — Annonces au premier lancement) L'espace est ATTENDU : sa tête est dessinée, les sites se lisent encore (`attenteEsp`, la
+// coque). Un écran ne pose rien qu'il retirerait à l'arrivée de l'espace (la puce « Tous » poussait « En ligne » de 125 px, puis partait).
+let espaceAttendu = false;
+export const espaceAttenduPage = () => espaceAttendu;
+export function poserEspaceAttendu(oui) { espaceAttendu = oui === true; }
 export function poserEspacePage(espace, ids, n1) {
   const e = espace && espace.site ? Object.freeze({ site: espace.site, onglet: espace.onglet || '' }) : null;
   const l = Object.freeze(Array.isArray(ids) ? ids.slice() : []);
@@ -329,7 +331,6 @@ export const annoncerEspacePage = () => { try { if (typeof window !== 'undefined
 // La page « Plus » d'un espace (Comptes, Réglages de ce site) : elle garde la barre de l'espace tant qu'elle est montrée.
 export function poserCollant(c) { page = Object.freeze({ ...page, collant: c && c.site && c.tab ? Object.freeze({ site: c.site, tab: c.tab, onglet: c.onglet || '' }) : null }); }
 export const lireCollant = () => page.collant;
-export function ongletMessagesVisible() { return messagesDansBarre(page.ids); }
 
 // Le dernier onglet ouvert de chaque espace (CET appareil : « retour sur le dernier onglet ouvert ») et le dernier écran du niveau 1
 // (là où « ‹ » ramène quand le retour du navigateur ne peut pas : un espace ouvert par un lien).
@@ -350,7 +351,7 @@ export const ongletEntree = (site, ids, dernier) => (dernier && ids.includes(der
 export function sectionsSousOnglet(site, onglet, sous) {
   if (!Array.isArray(sous)) return null;
   if (site !== 'ebay') return sous;
-  const l = sous.filter(([id]) => (ONGLET_VENTES_EBAY[id] || 'commandes') === onglet);
+  const l = sous.filter(([id]) => id !== 'agent' && (ONGLET_VENTES_EBAY[id] || 'commandes') === onglet);   // (31 déc.) « À traiter » vit sous les onglets Retours et Litiges
   return l.length >= 2 ? l : null;
 }
 

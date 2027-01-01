@@ -126,7 +126,7 @@ const offreXml = ({ id = '5011111111', itemId = '110011112222', prix = '80.0', b
   const eb = sansCommentaires(L('src/ecrans/Ebay.jsx'));
   dit(/data-ebay-ventes-vide="premiere"/.test(eb) && /data-ebay-ventes-publier/.test(eb), 'T1 (36) aucune vente et aucun filtre : « Tes ventes eBay arriveront ici » + Publier');
   dit(/data-ebay-brouillons-importer/.test(eb) && /data-ebg-vide-publier/.test(L('src/ebay/gerer/GererEbay.jsx')), 'T2 (37) brouillons et Gérer vides : un geste');
-  dit(/sousTitre=\{tr\('ebf2\.boutique\.pourquoi'\)\}/.test(L('src/ebay/gerer/GererEbay.jsx')), 'T3 (38) « Pas de boutique » dit à quoi elle sert');
+  dit(/sousTitre=\{tr\('ebf2\.boutique\.pourquoi'\)\}|<Pourquoi attrs=\{\{ 'data-ebg-pourquoi': 'boutique' \}\}>\{tr\('ebf2\.boutique\.pourquoi'\)\}<\/Pourquoi>/.test(L('src/ebay/gerer/GererEbay.jsx')), 'T3 (38) « Pas de boutique » dit à quoi elle sert (29 déc. : sous « Pourquoi ? »)');
   const TB = await imp('api/_lib/ebay-tableau.js'), AN = await imp('src/ebay/analyse.js');
   await essaie('T seuil', async () => {
     const vieux = '2026-11-01T00:00:00.000Z';

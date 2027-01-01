@@ -196,12 +196,11 @@ export function ToutVaBien({ onComptes }) {
   const resume = nTout ? tr('tvb.resume.points', { n: nTout }) : r.etat === 'passu' || bs.passu.length ? tr('tvb.resume.passu') : r.etat === 'savoir' ? tr('fraich.tvb.resume') : bs.lecture ? tr('tvb.verif') : !lignes.length ? tr('tvb.resume.aucun') : tr('tvb.resume.ok');
   return (
     <div className="vrm-tvb" data-tout-va-bien={ton} data-tvb-a-faire={nTout}>
-      <PublierARegler n={nTout}/>{/* (12 déc., une-verite) LE nombre « à régler » de l'app : la rangée d'Aide le lit */}
+      <PublierARegler n={nTout ? nTout : ton === 'passu' ? null : ton === 'lecture-sondes' ? undefined : 0}/>{/* (12 déc., une-verite) LE nombre « à régler » de l'app : la rangée d'Aide le lit */}
       <Groupe>
         <Rangee titre={resume} sousTitre={tr('tvb.verifie', { quand: quandRelu(maintenant) })} valeur={tr('tvb.g.relire')} onClick={relire} className="vrm-tvb-point"
           attrs={{ 'data-tvb-resume': '', 'data-tvb-relire': '' }}/>
       </Groupe>
-      <SondesToutVaBien sondes={sondes} faire={faire} gesteDe={(x) => gesteSonde(x, { gestePoint, inst, liensSite: LIENS_SITE_TVB })}/>
       {pointsVus.length ? (
         <Groupe titre={tr(pointsVus.some((pt) => pt.type !== 'forme' && pt.type !== 'passu' && pt.ton !== 'neutre') ? 'tvb.groupe.regler' : 'tvb.groupe.savoir')} attrs={{ 'data-tvb-points': pointsVus.length }}>
           {pointsVus.map((pt, i) => {
@@ -213,6 +212,8 @@ export function ToutVaBien({ onComptes }) {
           })}
         </Groupe>
       ) : null}
+      {/* (31 déc., revue, constat 21) Les gestes d'abord ; ce qui tourne ensuite (avant : quatre « — » au-dessus des trois choses à régler). */}
+      <SondesToutVaBien sondes={sondes} faire={faire} gesteDe={(x) => gesteSonde(x, { gestePoint, inst, liensSite: LIENS_SITE_TVB })}/>
       <Groupe>
         <Rangee titre={tr('tvb.details')} fin={details ? <span className="vrm-tvb-replier" aria-hidden="true">{tr('tvb.replier')}</span> : 'chevron'} onClick={() => setDetails((d) => !d)}
           attrs={{ 'data-tvb-details': details ? 'ouvert' : 'ferme', 'aria-expanded': details ? 'true' : 'false' }}/>
