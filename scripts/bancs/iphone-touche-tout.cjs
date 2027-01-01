@@ -124,7 +124,8 @@ async function ecran(pg, tab, vues, erreurs) {
     const fini = await pg.evaluate(() => { const z = window.__t.defileur(document.querySelector('.vrm-main')); if (!z) return true; const a = z.scrollTop; z.scrollTop += 560; return Math.abs(z.scrollTop - a) < 4; }); await pg.waitForTimeout(260); if (fini) break;
   }
   bas = await pg.evaluate(async () => { const T = window.__t, m = document.querySelector('.vrm-main'), z = T.defileur(m); if (z) { let a = -1, i = 0; for (; i < 8 && a !== z.scrollHeight; i++) { a = z.scrollHeight; z.scrollTop = a; await new Promise((k) => setTimeout(k, 350)); } if (a !== z.scrollHeight) return null; /* une liste qui se charge sans fin n'a pas de dernier bouton */ } const b = [...document.querySelectorAll('.n-barre-onglets, .vrm-bottom-nav, nav')].filter(T.vu).map((e) => e.getBoundingClientRect()).filter((r) => r.top > 600 && r.width > 200).sort((a, c) => a.top - c.top)[0]; const lim = b ? b.top : innerHeight - 20; const d = T.dernier(z || m, lim); return d ? { ...d, lim: Math.round(lim) } : null; });
-  if (bas) dit(bas.ok, 'E2', tab, bas); await shot(pg, `e-${tab}-bas`);
+  // Le contrôle vise la BARRE DU BAS : un dernier bouton remonté sous l'en-tête (écran presque sans bouton) n'est pas caché par elle.
+  if (bas) dit(bas.ok || bas.bas < 200, 'E2', tab, bas); await shot(pg, `e-${tab}-bas`);
   // E9 : en bas d'une longue liste, l'écran est REMPLI (texte agrandi : la liste fenêtrée montait les mauvaises rangées, une seule visible sur 262).
   const vide = await pg.evaluate(() => { const g = [...document.querySelectorAll('[data-inv-grille]')].find((e) => { const r = e.getBoundingClientRect(); return r.top < 0 && r.bottom > 300; }); if (!g) return null;
     const r = g.getBoundingClientRect(), haut = 110, bas = Math.min(innerHeight - 90, r.bottom); const c = [...g.children].map((x) => x.getBoundingClientRect()).filter((x) => x.bottom > haut && x.top < bas);
