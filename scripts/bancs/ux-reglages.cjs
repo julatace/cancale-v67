@@ -287,7 +287,8 @@ async function partieM(nav, W) {
       dit(/^0\.28s/.test(f), `${T} M2 feuille : 280 ms (--mvt-long)`, f);
       dit(/n-fondu-court 0\.16s/.test(m.fondu), `${T} M3 segment : fondu 160 ms (--mvt-court)`, m.fondu);
     } else {
-      dit(!/\b(scale|transform)\b/.test(m.bProp), `${T} M4 réduit : pas d'enfoncement animé`, m);
+      // « réduit » : la règle globale coupe toute durée à 0,01 ms ; au-delà de 1 ms, l'enfoncement est animé.
+      dit(!/\b(scale|transform)\b/.test(m.bProp) || m.bDur.split(',').every((d) => parseFloat(d) <= 0.001), `${T} M4 réduit : pas d'enfoncement animé`, m);
       dit(!/n-fondu-court/.test(m.fondu), `${T} M4 réduit : pas de fondu`, m.fondu);
       dit(!/^0\.(2|3)/.test(f), `${T} M4 réduit : la feuille ne glisse pas`, f);
     }
