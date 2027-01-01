@@ -11,6 +11,7 @@
 //   F  mémoire : quinze photos de 4032 × 3024 ⇒ la bande décode ≤ 6 Mo (avant : 48,8 Mo par photo, 731 Mo) ;
 //   G  « Reprendre » remplace LA photo, à sa place.
 //   H  un décodage qui ne répond jamais (vu sur iPhone) ⇒ la photo arrive quand même, la suivante aussi ;
+//   K  capteur et image de la caméra ratés ⇒ la vidéo sert, rien de perdu ;
 //   U  une photo UNIQUE (ticket, carton, message : un champ `capture`) ⇒ le viseur de VRM, une prise, remise au même champ ;
 //  Moteur : `NAVIGATEUR=webkit` (celui de l'iPhone ; job « Bancs sous WebKit » de la CI) ou Chromium.
 //  `--prouve` : mutations ⇒ le banc DOIT rougir. SHOTS : captures.
@@ -36,11 +37,12 @@ const MUTATIONS = {
   'appareil-du-telephone': ['src/atelier/Studio.jsx', 'multiple={reste > 1} className="atv-fichier" onChange={galerie} data-stu-choisir-input=""', 'capture="environment" className="atv-fichier" onChange={galerie} data-stu-choisir-input=""'],
   'piste-vivante': ['src/atelier/camera.js', 'try { t.stop(); n++; } catch (_) {}', 'void t;'],
   'decodage-sans-delai': ['src/atelier/camera.js', 'await avantDelai(createImageBitmap(blob, { imageOrientation: \'from-image\' }), DELAI_PHOTO_MS)', 'await createImageBitmap(blob, { imageOrientation: \'from-image\' })'],
+  'sans-dernier-recours': ['src/atelier/Studio.jsx', '{ brut: true }', '{ photo: false }'],
   'photo-unique-native': ['src/atelier/appareilPartout.js', 'e.preventDefault(); ouvrir(e.target);', ''],
   'telephone-sans-camera': ['src/atelier/camera.js', 'export const cameraDirectPossible = () => { try', 'export const cameraDirectPossible = () => { if (cameraNative()) return false; try'],
 };
 // Le scénario qui doit voir chaque mutation.
-const OU = { 'liste-recopiee': 'A', 'decodage-sans-delai': 'H', 'une-prise-perdue': 'A', 'image-montree-trop-tot': 'B', 'terminer-sans-attendre': 'A', 'prises-pas-gardees': 'D', 'bande-pleine-taille': 'E', 'appareil-du-telephone': 'E', 'piste-vivante': 'U', 'photo-unique-native': 'U', 'telephone-sans-camera': 'B' };
+const OU = { 'sans-dernier-recours': 'K', 'liste-recopiee': 'A', 'decodage-sans-delai': 'H', 'une-prise-perdue': 'A', 'image-montree-trop-tot': 'B', 'terminer-sans-attendre': 'A', 'prises-pas-gardees': 'D', 'bande-pleine-taille': 'E', 'appareil-du-telephone': 'E', 'piste-vivante': 'U', 'photo-unique-native': 'U', 'telephone-sans-camera': 'B' };
 function construire(mutation) {
   const m = fs.readFileSync(path.join(RACINE, 'src', 'App.jsx'), 'utf8').match(/const ICON_PATHS = \{[\s\S]*?\n\};/);
   const gen = path.join(DOSSIER, 'icones.gen.jsx'); fs.writeFileSync(gen, "import React from 'react';\nexport " + m[0] + '\n');
@@ -62,7 +64,7 @@ const servir = () => new Promise((ok) => { const s = http.createServer((q, r) =>
 const UA = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_7 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/27.2 Mobile/15E148 Safari/604.1';
 // LA CAMÉRA INVENTÉE : un canvas (une table, un objet, le numéro de l'image), rendu par getUserMedia. `?saute` : elle s'allume en
 // 320 × 240 puis passe à sa vraie taille (ce que fait l'iPhone). `takePhoto` du même capteur, une demi-seconde comme un téléphone.
-const CAMERA = ({ refus, saute, fige }) => {
+const CAMERA = ({ refus, saute, fige, casse }) => {
   if (fige) window.createImageBitmap = () => new Promise(() => {});   // un décodage qui ne répond jamais (vu sur iPhone)
   // WebKit : `mediaDevices` peut manquer sur http, et son objet est RECRÉÉ s'il n'est tenu par personne (les fonctions posées dessus partent
   // avec lui) : posé s'il manque, et tenu.
@@ -80,9 +82,10 @@ const CAMERA = ({ refus, saute, fige }) => {
     allumer(); const c0 = cv; const f = cv.captureStream(30); (window.__vrais = window.__vrais || []).push(f); if (saute) setTimeout(() => { c0.width = W; c0.height = H; peindre(c0); }, 420); return f; };
   window.__photo = 0;
   window.ImageCapture = class { constructor(t) { this.t = t; } async getPhotoCapabilities() { return {}; }
-    async takePhoto() { await new Promise((r) => setTimeout(r, 350)); const k = ++window.__photo; const c = document.createElement('canvas'); c.width = 1280; c.height = 960; const g = c.getContext('2d'); g.drawImage(cv, 0, 0, 1280, 960);
+    async takePhoto() { if (casse) throw new Error('capteur'); await new Promise((r) => setTimeout(r, 350)); const k = ++window.__photo; const c = document.createElement('canvas'); c.width = 1280; c.height = 960; const g = c.getContext('2d'); g.drawImage(cv, 0, 0, 1280, 960);
       g.fillStyle = '#111'; g.font = '700 165px sans-serif'; g.textAlign = 'center'; g.fillText(String(k), 640, 555); return new Promise((r) => c.toBlob(r, 'image/jpeg', .8)); }
-    async grabFrame() { window.__grab = (window.__grab || 0) + 1; return createImageBitmap(cv); } };
+    async grabFrame() { if (casse) return { width: cv.width, height: cv.height, close() {} };   // une image que le navigateur ne sait pas dessiner
+      window.__grab = (window.__grab || 0) + 1; return createImageBitmap(cv); } };
 };
 const VIVANTES = () => (window.__vrais || []).reduce((n, f) => n + f.getTracks().filter((t) => t.readyState === 'live').length, 0);
 async function page(ctx, o = {}) { const p = await ctx.newPage(); p.erreurs = []; p.on('pageerror', (e) => p.erreurs.push(String(e.message || e))); await p.addInitScript(CAMERA, o); await p.goto(`http://127.0.0.1:${PORT}/?camera=1&theme=dark`); await p.waitForSelector('[data-banc-ouvrir]'); return p; }
@@ -94,7 +97,7 @@ const RANGEES = () => new Promise((ok) => { const r = indexedDB.open('vrm-studio
 const DECODE = (sel) => [...document.querySelectorAll(sel)].reduce((n, i) => n + i.naturalWidth * i.naturalHeight * 4, 0) / 1e6;
 const shot = (p, n) => (SHOTS && !PROUVE ? p.screenshot({ path: path.join(SHOTS, n + '.png') }) : null);
 
-async function jouer(nav, quoi = 'AUHBDE') {
+async function jouer(nav, quoi = 'AGUHKBDE') {
   const neuf = () => nav.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, deviceScaleFactor: 2, colorScheme: 'dark', userAgent: UA });
   A: if (quoi.includes('A')) { // A, C
     const ctx = await neuf(); const p = await page(ctx);
@@ -119,20 +122,19 @@ async function jouer(nav, quoi = 'AUHBDE') {
     dit(n === 13, 'C « Terminé » pendant une prise ⇒ les treize photos sont dans l’atelier', n);
     dit(await p.evaluate(VIVANTES) === 0, 'C la caméra est rendue en quittant');
     await shot(p, '3-atelier');
-    // G — reprendre la 2e
-    await p.evaluate(() => document.querySelectorAll('[data-atv-photo]')[1].click()); await p.waitForTimeout(200);
-    const av = await p.evaluate(() => [...document.querySelectorAll('[data-atv-photo]')].map((x) => x.getAttribute('data-atv-photo')));
-    await p.evaluate(() => { const b = document.querySelector('[data-atv-reprendre]'); if (b) b.click(); });
-    if (process.env.DETAIL) console.log('    0 0 hors app', JSON.stringify(await p.evaluate(async () => { const f = await navigator.mediaDevices.getUserMedia({ audio: false, video: true }); const v = document.createElement('video'); v.muted = true; v.playsInline = true; document.body.appendChild(v); v.srcObject = f; v.play().catch(() => {}); await new Promise((r) => setTimeout(r, 3000)); const o = { w: v.videoWidth, rs: v.readyState, ct: v.currentTime };
-      const c = document.createElement('canvas'); c.width = 400; c.height = 300; const g = c.getContext('2d'); let n = 0; const t = setInterval(() => { g.fillStyle = 'hsl(' + (n++ % 360) + ' 50% 50%)'; g.fillRect(0, 0, 400, 300); }, 50); const v2 = document.createElement('video'); v2.muted = true; document.body.appendChild(v2); v2.srcObject = c.captureStream(30); v2.play().catch(() => {}); await new Promise((r) => setTimeout(r, 3000)); clearInterval(t); o.brut = { w: v2.videoWidth, rs: v2.readyState }; v.remove(); v2.remove(); return o; })));
-    if (process.env.DETAIL) for (let k = 0; k < 7; k++) { await p.waitForTimeout(1200); console.log('    0 0 rouverte', JSON.stringify(await p.evaluate(() => { const v = document.querySelector('[data-stu-video]'), t = v && v.srcObject && v.srcObject.getVideoTracks()[0]; return { etat: (document.querySelector('[data-stu-viseur]') || { getAttribute: () => null }).getAttribute('data-etat'), v: v && { w: v.videoWidth, h: v.videoHeight, rs: v.readyState, ct: v.currentTime, pause: v.paused, piste: t && t.readyState, muette: t && t.muted, s: t && t.getSettings() }, flux: (window.__vrais || []).map((f) => f.getTracks().map((x) => x.readyState).join()) }; }))); }
-    await attendre(p, () => { const v = document.querySelector('[data-stu-viseur]'); return v && v.getAttribute('data-etat') === 'pret'; }, null, 15000);
-    await attendre(p, () => { const b = document.querySelector('[data-stu-declencheur]'); return b && !b.disabled; }, null, 30000);
-    await p.evaluate(() => { const b = document.querySelector('[data-stu-declencheur]'); if (b) b.click(); }); await p.waitForSelector('[data-stu-viseur]', { state: 'detached', timeout: 45000 }).catch(() => {});
-    await p.evaluate(() => { const b = document.querySelector('[data-stu-terminer]'); if (b) b.click(); }); await p.waitForSelector('[data-stu-viseur]', { state: 'detached', timeout: 6000 }).catch(() => {}); await p.waitForTimeout(300);
-    const ap = await p.evaluate(() => [...document.querySelectorAll('[data-atv-photo]')].map((x) => x.getAttribute('data-atv-photo')));
-    dit(ap.length === 13 && ap.every((x, i) => (i === 1 ? x !== av[1] : x === av[i])), 'G « Reprendre » remplace la photo à sa place, les autres ne bougent pas', { av, ap, v: await V(p), importe: await p.evaluate(() => document.querySelectorAll('[data-atv-reprendre]').length) });
     dit(!p.erreurs.length, 'A aucune erreur de page', p.erreurs); await ctx.close();
+  }
+  if (quoi.includes('G')) { // G — trois photos de la galerie, puis « Reprendre » la 2e (une SEULE ouverture de caméra par page : le WebKit des
+    // bancs ne rend plus d'image d'un 2e flux de canvas, vérifié hors de l'app).
+    const ctx = await neuf(); const p = await page(ctx); await p.evaluate(() => window.__ouvrir({}));
+    const cles = () => p.evaluate(() => [...document.querySelectorAll('[data-atv-photo]')].map((x) => x.getAttribute('data-atv-photo')));
+    await p.waitForSelector('[data-stu-geste="importer"] input[type="file"]', { state: 'attached', timeout: 20000 });
+    for (let i = 1; i <= 3; i++) { const jpg = Buffer.from(await p.evaluate((i) => { const c = document.createElement('canvas'); c.width = 600; c.height = 800; const g = c.getContext('2d'); g.fillStyle = `hsl(${i * 80} 40% 50%)`; g.fillRect(0, 0, 600, 800); return c.toDataURL('image/jpeg', .7).split(',')[1]; }, i), 'base64');
+      await p.setInputFiles('[data-stu-geste="importer"] input[type="file"]', [{ name: `g${i}.jpg`, mimeType: 'image/jpeg', buffer: jpg }]); await attendre(p, (n) => document.querySelectorAll('[data-atv-photo]').length === n, i, 20000); }
+    const av = await cles(); await p.evaluate(() => document.querySelectorAll('[data-atv-photo]')[1].click()); await p.waitForTimeout(250); await p.evaluate(() => document.querySelector('[data-atv-reprendre]').click());
+    await attendre(p, () => { const b = document.querySelector('[data-stu-declencheur]'); return b && !b.disabled; }, null, 30000); await p.evaluate(() => { const b = document.querySelector('[data-stu-declencheur]'); if (b) b.click(); });
+    await p.waitForSelector('[data-stu-viseur]', { state: 'detached', timeout: 45000 }).catch(() => {}); await p.waitForTimeout(300); const ap = await cles();
+    dit(av.length === 3 && ap.length === 3 && ap.every((x, i) => (i === 1 ? x !== av[1] : x === av[i])), 'G « Reprendre » : une prise remplace la photo à sa place, les autres ne bougent pas', { av, ap, v: await V(p) }); await ctx.close();
   }
   if (quoi.includes('U')) { // U
     const ctx = await neuf(); const p = await page(ctx); let selecteurs = 0; p.on('filechooser', () => { selecteurs++; });
@@ -147,6 +149,11 @@ async function jouer(nav, quoi = 'AUHBDE') {
     const ctx = await neuf(); const p = await page(ctx, { fige: true }); await ouvrirCam(p); await attendre(p, () => { const b = document.querySelector('[data-stu-declencheur]'); return b && !b.disabled; }, null, 30000);
     await p.evaluate(() => { document.querySelector('[data-stu-declencheur]').click(); document.querySelector('[data-stu-declencheur]').click(); });
     const la = await attendre(p, () => document.querySelector('[data-stu-viseur]').getAttribute('data-stu-prises') === '2', null, 45000); dit(la, 'H un décodage qui ne répond jamais ⇒ les deux photos arrivent quand même', await V(p)); await ctx.close();
+  }
+  if (quoi.includes('K')) { // K
+    const ctx = await neuf(); const p = await page(ctx, { casse: true }); await ouvrirCam(p); await attendre(p, () => { const b = document.querySelector('[data-stu-declencheur]'); return b && !b.disabled; }, null, 30000);
+    await p.evaluate(() => { document.querySelector('[data-stu-declencheur]').click(); }); const la = await attendre(p, () => document.querySelector('[data-stu-viseur]').getAttribute('data-stu-prises') === '1', null, 30000);
+    dit(la, 'K la photo du capteur ET l’image de la caméra ratent ⇒ la vidéo sert, la photo n’est pas perdue', await V(p)); await ctx.close();
   }
   if (quoi.includes('B')) { // B
     const ctx = await neuf(); const p = await page(ctx, { saute: true });

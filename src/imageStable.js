@@ -30,12 +30,11 @@ export function suivreImageStable(video, quand, { images = IMAGES_STABLES, duree
     if (n >= images && t - depuis >= duree && (t - premiere >= ATTENTE_VRAIE_MS || !provisoire(video, w, h))) dire(true);
   };
   const parImage = typeof video.requestVideoFrameCallback === 'function';
-  let vueA = -1e9;
-  const suite = () => { if (!vivant) return; vueA = performance.now(); voir(true); rappel = video.requestVideoFrameCallback(suite); };
+  const suite = () => { if (!vivant) return; voir(true); rappel = video.requestVideoFrameCallback(suite); };
   if (parImage) rappel = video.requestVideoFrameCallback(suite);
-  // Sans `requestVideoFrameCallback`, ou quand il ne répond pas (image fixe ; WebKit, à la 2e ouverture de la caméra : la vidéo avance, le
-  // rappel ne vient jamais), une montre courte fait foi.
-  minuteur = setInterval(() => voir(video.readyState >= 2 && performance.now() - vueA > 150), 60);
+  // Sans `requestVideoFrameCallback` (ou une caméra qui n'en donne pas : image fixe), une montre courte fait foi.
+  let dernier = -1;
+  minuteur = setInterval(() => { const avance = video.currentTime !== dernier; dernier = video.currentTime; voir(!parImage || !avance ? video.readyState >= 2 : false); }, 60);
   const change = () => voir(false);
   for (const e of ['resize', 'loadedmetadata', 'emptied']) video.addEventListener(e, change);
   return () => { vivant = false; clearInterval(minuteur); try { if (parImage && video.cancelVideoFrameCallback) video.cancelVideoFrameCallback(rappel); } catch (_) {}
