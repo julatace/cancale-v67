@@ -88,7 +88,7 @@ async function leWidget(X) {
 // ── LA COMPARAISON : { endroit: valeur } — la 1re est la vérité comptée à la main ; `null` = « — ». `euro` : un endroit qui arrondit à l'euro. ──
 const c = (x) => (x == null ? null : Math.round(Number(x) * 100));
 function egal(nom, vrai, endroits, euros = {}) {
-  const faux = Object.entries(endroits).filter(([, v]) => (v === undefined ? true : c(v) !== c(vrai))), fe = Object.entries(euros).filter(([, v]) => (v === undefined ? true : vrai == null ? v !== null : v !== Math.round(vrai)));
+  const faux = Object.entries(endroits).filter(([, v]) => (v === undefined ? true : c(v) !== c(vrai))), fe = Object.entries(euros).filter(([, v]) => (v === undefined ? true : vrai == null ? v !== '—' : v !== Math.round(vrai)));
   dit(!faux.length && !fe.length, `${nom} : ${vrai == null ? '« — »' : vrai} (${Object.keys(endroits).concat(Object.keys(euros)).join(' · ')})`, { vrai, differents: Object.fromEntries([...faux, ...fe].map(([k, v]) => [k, v === undefined ? 'absent' : v])) });
 }
 const main0 = (L, f, k) => L.filter(f).reduce((s, v) => s + Math.round(v[k] * 100), 0) / 100;   // la somme à la main
@@ -111,11 +111,16 @@ async function controles() {
     const q = (p) => G.quatreCarres({ main: X.main, pub: X.pub, ext: null, s: X.s, pm: { lignes: X.billing, comptes: X.comptes.map((k) => ({ uid: k.vinted_user_id, login: k.login })) }, periode: p, maintenant: I.t }), qm = q(ym), qa = q(an), val = (x) => (x ? x.v : null);
     const bm = bilan(debut.mois.getTime(), I.t + 1), bs = bilan(debut.semaine.getTime(), I.t + 1), duBilan = (x) => (x.etat === 'su' ? x.eur : null);
     egal('Vendu ce mois', vendu(debut.mois), { 'app : Aujourd’hui et Argent': v('vendu', 'mois'), 'panneau de l’extension': val(qm.vendu), 'bilan du mois (e-mail)': duBilan(bm.vendu) }, { widget: w.moneyMonth });
-    egal('Nombre de ventes du mois', vendu(debut.mois) == null ? null : X.ventes.filter((x) => garde(x) && P(x[2]) >= debut.mois.getTime()).length, { app: v('ventes', 'mois'), panneau: qm.vendu ? qm.vendu.n : null, widget: w.salesMonth });
+    egal('Nombre de ventes du mois', vendu(debut.mois) == null ? null : X.ventes.filter((x) => garde(x) && P(x[2]) >= debut.mois.getTime()).length, { app: v('ventes', 'mois'), panneau: qm.vendu ? qm.vendu.n : null }, { widget: w.salesMonth });
     egal('Vendu cette semaine', vendu(debut.semaine), { 'app : Aujourd’hui et Ma semaine': v('vendu', 'semaine'), 'bilan de la semaine (e-mail, notification)': duBilan(bs.vendu) });
     egal('Vendu aujourd’hui', vendu(debut.jour), { app: v('vendu', 'jour') });
     egal('Vendu cette année', vendu(debut.annee), { 'app : Argent, Année': v('vendu', 'annee'), panneau: val(qa.vendu) });
     egal('Reçu ce mois (CA déclaré)', recu(ym, debut.mois), { 'app : Argent et Déclarer': v('recu', 'mois'), panneau: val(qm.recu), 'bilan du mois (e-mail)': duBilan(bm.recu) }, { widget: w.received });
+    // (1er janv. 2027) LE SCRIPT DÉJÀ INSTALLÉ (Scriptable, absent du dépôt) : les écritures courantes ne montrent ni « null » ni un faux 0.
+    for (const [k, drap] of [['moneyMonth', 'venduPasSu'], ['salesMonth', 'venduPasSu'], ['received', 'recuPasSu']]) {
+      const x = w[k], pasSu = w[drap], lus = [`${x}`, String(x || 0), String(x ?? 0), (x || 0).toLocaleString('fr-FR')];
+      dit(typeof pasSu === 'boolean' && (pasSu ? lus.every((q) => q === '—') : typeof x === 'number'), `widget, ancien script : ${k} se lit ${pasSu ? '« — »' : 'en nombre'}, et ${drap} le dit à part`, { x, pasSu, lus });
+    }
     egal('Porte-monnaie, en attente', 172.21, { 'app : Aujourd’hui et Argent': X.pm.attente, 'écran Porte-monnaie': A.porteMonnaieParCompte({ billing: X.billing, releves: [], comptes: X.comptes.map((k) => ({ uid: k.vinted_user_id, nom: k.login })), ecarte: (u) => u === EX, maintenant: I.t }).total.attente, panneau: val(qm.attente) }, { widget: w.pending });
     egal('Porte-monnaie, disponible', 4.2, { app: X.pm.dispo, panneau: val(qm.dispo) }, { widget: w.available });
     const dep = A.depensesPeriodes(X.pubA, I.t), ind = A.indicateursAchats(X.pubA, { maintenant: I.t });
@@ -133,6 +138,7 @@ const MUTATIONS = [
   { nom: 'le panneau croit le 0 d’un mois pas relu', f: 'src/gestionExt/modele.js', de: /const v0 = V && !V\.length/, par: 'const v0 = false && !V.length' },
   { nom: 'le panneau : reçu 0 sans lecture', f: 'src/gestionExt/modele.js', de: /const r = r0 === 0 && ligne/, par: 'const r = false && ligne' },
   { nom: 'le widget : 0 € vendu sans lecture', f: 'api/widget.js', de: /const venduPasSu = salesMonth === 0/, par: 'const venduPasSu = false && salesMonth === 0' },
+  { nom: 'le widget : null pour l’ancien script', f: 'api/widget.js', de: /export const PAS_SU_WIDGET = '—'/, par: 'export const PAS_SU_WIDGET = null' },
   { nom: 'le widget : 0 € reçu sans lecture', f: 'api/widget.js', de: /if \(recu === 0 && /, par: 'if (false && ' },
   { nom: 'un compte écarté compté dans le porte-monnaie du panneau', f: 'src/gestionExt/modele.js', de: /ecarte: \(u\) => hors\.has\(String\(u\)\)/, par: 'ecarte: () => false' },
   { nom: 'les achats : 0 € sans lecture', f: 'src/achats/depensesPeriodes.js', de: /relu = pasLu\(S\.n, de\)/, par: 'relu = false' },
