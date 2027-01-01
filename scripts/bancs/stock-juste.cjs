@@ -32,7 +32,7 @@ const path = require('path');
 const { chromium } = require(path.join(__dirname, '..', '..', 'node_modules', 'playwright'));
 const { metaVersData } = require('./_meta.cjs');
 const fs = require('fs'), http = require('http'), os = require('os');
-const DIST = process.argv[2] || path.join(__dirname, '..', '..', 'dist');
+const DIST = process.env.BANC_DIST || process.argv[2] || path.join(__dirname, '..', '..', 'dist');
 const PORT = Number(process.env.BANC_PORT || 4617);
 const SHOTS = process.env.SHOTS || path.join(os.tmpdir(), 'banc-stock-juste');
 const SEUL = process.env.SJ_SEUL || '';
