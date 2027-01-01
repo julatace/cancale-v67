@@ -8,6 +8,7 @@ export default {
   "r20.disc.pied": "Die letzten 7 Tage.",
   "r20.disc.sansFrein": "Keine Bremse in 7 Tagen",
   "r20.disc.pasDit": "— von der Erweiterung noch nicht gemeldet",
+  'pmc.sous.emails': "Empfangsadressen, Import",
   'r20.modeles.vide': "Einmal schreiben, überall verwenden.",
   'r20.modeles.supprimer': "Löschen",
   'r20.gi.titre': "VRM auf dem iPhone installieren",

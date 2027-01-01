@@ -8,6 +8,7 @@ export default {
   "r20.disc.pied": "The last 7 days.",
   "r20.disc.sansFrein": "No slowdown in 7 days",
   "r20.disc.pasDit": "— not reported by the extension yet",
+  'pmc.sous.emails': "Receiving addresses, import",
   'r20.modeles.vide': "Write it once, reuse it everywhere.",
   'r20.modeles.supprimer': "Delete",
   'r20.gi.titre': "Install VRM on your iPhone",

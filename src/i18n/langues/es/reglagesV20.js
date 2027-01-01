@@ -8,6 +8,7 @@ export default {
   "r20.disc.pied": "Los últimos 7 días.",
   "r20.disc.sansFrein": "Ningún freno en 7 días",
   "r20.disc.pasDit": "— la extensión aún no lo ha dicho",
+  'pmc.sous.emails': "Direcciones de recepción, importación",
   'r20.modeles.vide': "Escríbelo una vez, reutilízalo siempre.",
   'r20.modeles.supprimer': "Eliminar",
   'r20.gi.titre': "Instala VRM en el iPhone",
