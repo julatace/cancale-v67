@@ -289,35 +289,17 @@
   const ST = { s: undefined, at: 0, enVol: false, P: null, site: '', g: '', y: 0, mq: '', dt: null };
   function lireStats() {
     if (ST.enVol || (ST.s !== undefined && Date.now() - ST.at < 300000)) return; ST.enVol = true; ST.at = Date.now();
-    O.demander({ action: 'gestionLire', quoi: 'stats' }, (r) => { ST.enVol = false; ST.s = r && r.ok ? r.s || null : null; ST.cg = r && r.ok ? r.cg || null : null; ST.pa = r && r.ok ? Number(r.at) || 0 : 0; ST.raison = r && r.ok ? 'calcul' : 'lecture'; O.rendre(); });
+    O.demander({ action: 'gestionLire', quoi: 'stats' }, (r) => { ST.enVol = false; ST.s = r && r.ok ? r.s || null : null; ST.pa = r && r.ok ? Number(r.at) || 0 : 0; ST.raison = r && r.ok ? 'calcul' : 'lecture'; O.rendre(); });
   }
-  // ── (31 déc., stats-simples — Julien : « des statistiques simples… c'est bien global ») TOUS TES COMPTES, EN UN COUP D'ŒIL. AUCUN CALCUL :
-  // `G.coupDoeilPanneau` (la règle de l'app, src/coupDoeil.js) sur ce que l'app a publié (`vrm_gestion.cg`), à la période de la barre. Le
-  // panneau vit sur UN compte (celui de l'onglet) : ces tuiles comptent TOUS les comptes choisis dans VRM, et le disent. Pas publié ⇒ « — ».
-  const CGT = ['recupere', 'retirer', 'route', 'aVenir', 'stock', 'achats'], CGL = { recupere: 'achats', retirer: 'achats', route: 'achats', aVenir: 'sales', stock: 'vinted_annonces', achats: 'achats' };
-  const pl = (k, n) => T('ge_cg_n_' + k + (Number(n) === 1 ? '_1' : '_n'), { n: nb(n) });
-  function coup(P) {
-    const X = ST.cg ? G.coupDoeilPanneau({ cg: ST.cg, P }) : null, Tl = X ? X.tuiles : CGT.map((k) => ({ cle: k, etat: 'passu', raison: ST.cg === undefined ? 'enCours' : 'pasPublie' }));
-    const un = (t, n) => pl(t === 'retirer' ? 'colis' : t === 'aVenir' ? 'ventes' : t === 'achats' ? 'achats' : 'articles', n);
-    const ra = (t) => (t.raison === 'pasPublie' ? T('ge_cg_pas_publie') : T('ge_cg_r_' + t.raison));
-    const sous = (t) => (t.etat !== 'lu' ? (X ? ra(t) : '') : [un(t.cle, t.n || 0), t.k < t.m && t.n > 0 ? T('ge_cg_avecPrix', { k: nb(t.k), m: nb(t.m) }) : '', t.cle === 'stock' && t.prix != null ? T('ge_cg_affiche', { v: (t.prixAuMoins ? T('ge_cg_auMoins') + ' ' : '') + eurC(t.prix) }) : ''].filter(Boolean).join(' · '));
-    const C = X ? X.comptes : [], av = C.slice(0, 5).map((c) => `<i aria-hidden="true">${esc(String(c.login || '?').replace(/^[^0-9a-zA-ZÀ-ÿ]+/, '').charAt(0).toUpperCase() || '?')}</i>`).join('');
-    // Pas publié : UNE phrase sous le titre (pas la même sur chaque tuile), aucun compte annoncé.
-    const tete = `<header><h2>${esc(T('ge_cg_titre'))}</h2>${aide('ge_cg_q_ext')}<span class="ge-cg-c" data-ge-cg-comptes="${C.length}"${X ? '' : ' hidden'}>${av}<span>${esc(C.length ? T('ge_cg_comptes' + (C.length === 1 ? '_1' : '_n'), { n: nb(C.length) }) : T('ge_cg_aucunCompte'))}</span></span></header>${X ? '' : `<p class="ge-gris" data-ge-cg-raison="">${esc(ra(Tl[0]))}</p>`}`;
-    const tu = Tl.map((t) => { const v = t.etat === 'lu' && t.c != null; return `<button type="button" class="ge-cg-t" data-ge-cg-t="${t.cle}" data-ge-cg-etat="${t.etat}" data-ge-cg-c="${v ? t.c : ''}" data-ge-cg-n="${t.n == null ? '' : t.n}" data-ge-cg-au-moins="${v && t.auMoins ? 1 : 0}" aria-expanded="${ST.cgo === t.cle}"><span>${esc(T('ge_cg_t_' + t.cle))}</span><b>${v && t.auMoins ? `<small>${esc(T('ge_cg_auMoins'))}</small>` : ''}${esc(v ? eurC(t.c) : '—')}</b><small>${esc(sous(t))}</small></button>`; }).join('');
-    const o = Tl.find((t) => t.cle === ST.cgo);
-    const nomP = (p) => (p.cle === '_sans' ? T('ge_cg_sansAchat') : [p.compte || ({ vinted: 'Vinted', leboncoin: 'Leboncoin', ebay: 'eBay', vestiaire: 'Vestiaire' })[p.site] || '—', p.site && p.site !== 'vinted' && p.compte ? ({ leboncoin: 'Leboncoin', ebay: 'eBay', vestiaire: 'Vestiaire', hors: '' })[p.site] || '' : ''].filter(Boolean).join(' · '));
-    const det = !o ? '' : `<div class="ge-cg-d" data-ge-cg-detail="${o.cle}"><h3>${esc(T('ge_cg_t_' + o.cle))} · ${esc(T('ge_cg_parCompte'))}</h3>${Array.isArray(o.parts) && o.parts.length ? `<ul class="ge-li">${o.parts.map((p) => `<li data-ge-cg-part="${esc(p.cle)}" data-ge-cg-part-c="${p.c == null ? '' : p.c}"><span>${esc(nomP(p))}<small>${esc(un(o.cle === 'stock' || o.cle === 'recupere' || o.cle === 'route' ? 'x' : o.cle, p.n))}</small></span><b>${esc(p.c == null ? '—' : (p.auMoins ? T('ge_cg_auMoins') + ' ' : '') + eurC(p.c))}</b></li>`).join('')}</ul>` : `<p class="ge-gris">${esc(o.etat === 'lu' && !o.n ? T('ge_cg_rien') : o.etat === 'lu' ? T('ge_cg_r_pasParCompte') : ra(o))}</p>`}<p class="ge-gris">${esc(T('ge_cg_q_' + o.cle) + ' ' + T('ge_cg_q_global'))}</p><div class="ge-rg">${lien(CGL[o.cle], 'ge_cg_voirListe', false)}</div></div>`;
-    const quand = X && X.at ? `<small class="ge-cg-at">${esc(T('ge_cg_publie', { d: new Date(X.at).toLocaleString(loc(), { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) }))}</small>` : '';
-    return `<section class="ge-b ge-cg" data-ge-cg=""${X ? '' : ' data-ge-cg-vide'}>${tete}<div class="ge-cg-g">${tu}</div>${det}${quand}</section>`;
-  }
+  // (1er janv. 2027 — Julien : « Pas les autres. », <un-compte-regle>) le panneau est celui d'UN compte : « Tous tes comptes » (récupéré, à
+  // retirer, en route, argent qui arrive, stock, achats) est dans VRM seul, en tête de ses Statistiques ; ici, une rangée tout en bas y mène.
+  const tousVrm = () => `<a class="ge-b ge-vrm" href="https://vrm.center/?tab=dashboard" target="_blank" rel="noopener" data-ge-app="dashboard"><b>${esc(T('ge_tous_vrm'))}</b>${IC.ext}</a>`;
   const jC = (t) => new Date(t).toLocaleDateString(loc(), { day: 'numeric', month: 'short', year: 'numeric' }), iso = (t) => { const d = new Date(t); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
   const nomP = (P) => (P.type === 'plage' ? T('ge_du_au', { de: jC(P.de), a: jC(P.a - 864e5) }) : P.type === 'tout' ? T('ge_p_tout') : P.type === 'annee' ? String(P.annee) : maj(new Date(P.annee, P.mois, 1).toLocaleDateString(loc(), { month: 'long', year: 'numeric' })));
   function rangees(R, nom = (k) => k) { const L = R.L.map((x) => ({ nom: nom(x.k), v: x.n, dit: nb(x.n), tip: nom(x.k) + '\n' + nV(x.n) + ' · ' + eurC(x.c) })); if (R.autres) L.push({ nom: T('ge_autres', { n: nb(R.autres.groupes) }), v: R.autres.n, dit: nb(R.autres.n), gris: true, autres: true }); return barres(L); }
   function statistiques() {
     lireStats(); lire(false);
     if (ST.s === undefined) return `<p class="ge-gris" role="status">${esc(T('ge_lecture'))}</p>`;
-    if (!ST.s && ST.cg) return coup(ST.P || { type: 'annee', annee: new Date().getFullYear() }) + (ST.raison === 'calcul' ? calculer() : '');
     if (!ST.s) return ST.raison === 'calcul' ? calculer() : bloc(T('pg9_statistiques'), `<div class="ge-gr" data-ge-pas-lu>—</div><div class="ge-rg"><button type="button" class="ge-bt" data-ge-relire>${esc(T('ge_relire'))}</button></div>`);
     const d = new Date(), P = ST.P || { type: 'annee', annee: d.getFullYear() }, m = G.modeleStats({ s: ST.s, P, site: ST.site, main: S.d ? S.d.main : null, pub: S.d ? S.d.pub : null, ext: S.d ? S.d.ext : null });
     // 31 déc. (refonte « carré ») UNE barre de période : ‹ la période › à gauche ; 7 j · 30 j · Mois · Année · Depuis le début en un segment ;
@@ -337,7 +319,7 @@
       const min = new Date(); min.setHours(0, 0, 0, 0);
       const vj = O.venduJour ? O.venduJour() : null, retard = !!(vj && vj.n > 0 && ST.pa && (!ST.site || ST.site === 'Vinted') && !(m.b && m.b.a <= min.getTime()));   // VRM a envoyé CE matin, avant la vente que le panneau a déjà lue
       const ancien = retard || (!!ST.pa && ST.pa < min.getTime() && !(m.b && m.b.a <= ST.pa)), dE = jour(ST.pa) + (ST.pa < min.getTime() ? '' : ', ' + new Date(ST.pa).toLocaleTimeString(loc(), { hour: '2-digit', minute: '2-digit' })), av = m.precedente ? `<button type="button" class="ge-bt" data-ge-va="-1">${esc(T('ge_voir_p', { p: nomP(m.precedente) }))}</button>` : '';
-      return tete + coup(P) + `<section class="ge-b" data-ge-vide="${ancien ? 'ancien' : 'zero'}"><div class="ge-gr">${ancien ? '—' : '0'}</div><small>${esc(ancien ? T('ge_envoi_ancien', { d: dE }) : T('ge_aucune_p'))}</small><div class="ge-rg">${av}${ancien ? lien('sales', 'ge_ouvrir_vrm', false) : ''}</div></section>`;
+      return tete + `<section class="ge-b" data-ge-vide="${ancien ? 'ancien' : 'zero'}"><div class="ge-gr">${ancien ? '—' : '0'}</div><small>${esc(ancien ? T('ge_envoi_ancien', { d: dE }) : T('ge_aucune_p'))}</small><div class="ge-rg">${av}${ancien ? lien('sales', 'ge_ouvrir_vrm', false) : ''}</div></section>` + tousVrm();
     }
     const k = m.cascade;
     const V1 = [], V2 = [], V3 = [], V4 = [], tv = T('ge_k_ventes'), pcV = (v, n) => Math.round(v / Math.max(1, n) * 100) + PS();
@@ -400,7 +382,7 @@
     const band = kv([...(enM && !ST.site ? [] : [[T('ge_vendu'), eurC(m.c), 'vendu'], [T('ge_k_ventes'), nb(m.n), 'ventes']]), [T('ge_moyen'), F && F.moyen != null ? eurC(F.moyen) : '—', 'moyen'], [T('ge_marge_connue'), k && k.k ? eurC(k.reste) : '—', 'marge', k ? T('ge_prix_connus', { n: nb(k.k), m: nb(k.n) }) : ''], [T('ge_g_delai'), E && E.mediane != null ? nJ(E.mediane) : '—', 'delai', T('ge_mediane')]]);
     const cum = de('cumul'), petits = ORD.map(de).filter(Boolean), haut = (x) => { const t = x.grand(150); return 90 + (/ge-ba/.test(t) ? (t.match(/<li/g) || []).length * 44 : /ge-tp/.test(t) ? (t.match(/<li/g) || []).length * 60 : 190); };
     let cols; if (etroit) cols = `<div class="ge-c1">${petits.map((x) => cadre(x, 150)).join('')}</div>`; else { const A = [[], []], H2 = [0, 0]; for (const x of petits) { const q = H2[0] <= H2[1] ? 0 : 1; A[q].push(cadre(x, 150)); H2[q] += haut(x) + 14; } cols = `<div class="ge-c2">${A.map((q) => `<div class="ge-c1">${q.join('')}</div>`).join('')}</div>`; }
-    return tete + coup(P) + (enM && !ST.site ? carres(enM) : '') + band + (cum ? cadre({ ...cum, nom: T('ge_g_cumul') }, 200, true) : '') + cols;
+    return tete + (enM && !ST.site ? carres(enM) : '') + band + (cum ? cadre({ ...cum, nom: T('ge_g_cumul') }, 200, true) : '') + cols + tousVrm();
   }
 
   // ── STOCK : le dressing que le panneau a lu, et ses numéros (la liste entière et ses gestes : l'onglet Annonces). ──
@@ -450,7 +432,6 @@
     s('[data-ge-relire]', () => { S.d = undefined; S.at = 0; ST.s = undefined; O.rendre(); });
     s('[data-ge-q4]', (b) => { const k = a(b, 'q4'); Q.cle = Q.cle === k ? '' : k; Q.n = 40; O.rendre(); });
     s('[data-ge-q4plus]', () => { Q.n += 200; O.rendre(); });
-    s('[data-ge-cg-t]', (b) => { const k = a(b, 'cg-t'); ST.cgo = ST.cgo === k ? '' : k; O.rendre(); });
     s('[data-ge-p]', (b) => { const d = new Date(), t = a(b, 'p'); ST.P = t === 'mois' ? { type: 'mois', annee: d.getFullYear(), mois: d.getMonth() } : t === 'annee' ? { type: 'annee', annee: d.getFullYear() } : { type: 'tout' }; O.rendre(); });
     s('[data-ge-dates]', (b) => { ST.dt = b.getAttribute('aria-expanded') !== 'true'; O.rendre(); });
     s('[data-ge-r]', (b) => { const q = G.plageDe(a(b, 'r')); if (q) { ST.P = q; ST.dmanque = false; O.rendre(); } });
