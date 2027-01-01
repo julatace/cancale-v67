@@ -3,7 +3,7 @@
 //  partout c'est pas ouf », « ça fait pas qualité »). Récit : docs/passation/2026-11-30-bugs-iphone.md
 //
 //    node scripts/bancs/ecran-immobile.cjs <dist> [port]
-//    CPU=4 · ECRANS=journee,paires,… · DUREE=15000 · FILM=<dossier> (planche d'images 0–15 s par écran) · JSON=<fichier>
+//    CPU=4 · ECRANS=journee,paires,… · DUREE=15000 · MESURER=achats (tous visités, un seul mesuré) · FILM=<dossier> (planche d'images 0–15 s par écran) · JSON=<fichier>
 //    SEUIL_BOUGES=<n> (défaut 0) · SEUIL_CLS=<x> (défaut 0.05)
 //
 //  COMME UN IPHONE (le même réglage que toucher-juste.cjs) : Chromium 390 × 844 @3, tactile, processeur ×4, réseau lent,
@@ -31,7 +31,8 @@ const DIST = path.resolve(process.argv[2] || path.join(RACINE, 'dist'));
 const PORT = +(process.argv[3] || process.env.BANC_PORT || (21000 + Math.floor(Math.random() * 9000)));
 const CPU = +(process.env.CPU || 4);
 const RTT = 150, DEBIT = 9e6 / 8;
-const ECRANS = String(process.env.ECRANS || 'journee,paires,ventes,achats,compta,colis,messages,stock').split(',');
+// (1er janv. 2027) `garage` = le Stock : `?tab=stock` n'existe pas, le banc mesurait Aujourd'hui une seconde fois sous ce nom.
+const ECRANS = String(process.env.ECRANS || 'journee,paires,ventes,achats,compta,colis,messages,garage').split(',');
 const DUREE = +(process.env.DUREE || 15000);
 const FILM = process.env.FILM || '';
 const SEUIL_BOUGES = +(process.env.SEUIL_BOUGES || 0);
@@ -58,7 +59,7 @@ function sondes() {
   window.__vrmImmobile = M;
   try { new PerformanceObserver((l) => { for (const e of l.getEntries()) if (!e.hadRecentInput) M.shifts.push({ t: Math.round(e.startTime), v: e.value, src: (e.sources || []).slice(0, 2).map((s) => { const n = s.node; return n && n.nodeType === 1 ? n.localName + (typeof n.className === 'string' && n.className ? '.' + n.className.trim().split(/\s+/)[0] : '') : n ? '#texte' : '?'; }).join(' ') }); }).observe({ type: 'layout-shift', buffered: true }); } catch (_) {}
   const SEL = 'h1,h2,h3,p,button,a[href],[role="button"],[role="tab"],li,img,[data-fiche-ligne],.n-rangee,.n-groupe,.n-tuile,section,article,details,summary';
-  const BRIQUES = '.n-os, .vrm-sq-barre, .vrm-skeleton';
+  const BRIQUES = '.n-os, .vrm-sq-barre, .vrm-skeleton, .vrm-boot-sq i';   // (1er janv.) `.vrm-boot-sq i` : les briques de la forme de démarrage, gardée par l'écran vrai — une rangée grise reste une brique, avant comme après
   const nom = (el) => {
     const d = [...el.attributes].filter((a) => /^data-/.test(a.name)).slice(0, 1).map((a) => a.name).join('');
     const txt = (el.textContent || '').replace(/\s+/g, ' ').trim().slice(0, 28);
@@ -94,9 +95,17 @@ function sondes() {
     const aContenu = [...vu.keys()].some((el) => /\S/.test(el.textContent || '') && !el.closest(BRIQUES));
     if (aContenu && M.premierContenu == null) M.premierContenu = t;
     // I3 : briques d'attente visibles APRÈS du contenu montré
-    let briques = 0;
-    for (const b of main.querySelectorAll(BRIQUES)) { const r = b.getBoundingClientRect(); if (r.height > 0 && r.top < H() && r.bottom > 0 && !b.closest('.vrm-attente-cache')) briques++; }
-    if (contenuMontre && briques > briquesAvant) M.clignotes.push({ t, briques, avant: briquesAvant });
+    let briques = 0; const quelles = [];
+    // (1er janv. 2027) Une brique de largeur nulle ne se voit pas : celle de la ligne de fraîcheur, gardée pour les seuls lecteurs d'écran (boîte de 1 px
+    // découpée, src/styles-systeme.css §3.2), passait pour un squelette revenu sur les huit écrans. `BRIQUE_TEMOIN=1` en pose une vraie : rouge exigé.
+    for (const b of main.querySelectorAll(BRIQUES)) { const r = b.getBoundingClientRect(); if (r.width > 0 && r.height > 0 && r.top < H() && r.bottom > 0 && !b.closest('.vrm-attente-cache')) { briques++; if (quelles.length < 3) quelles.push(nom(b) + ' ' + Math.round(r.left) + ',' + Math.round(r.top) + ' ' + Math.round(r.width) + '×' + Math.round(r.height) + (dansCopie(b) ? ' (copie)' : '') + ' dans ' + nom(b.parentElement).slice(0, 60)); } }
+    // I4 (1er janv. 2027) : les rangées grises gardent leur colonne d'un dessin à l'autre (forme de démarrage → écran vrai → liste) ; les éléments
+    // changent, l'œil voit la même rangée : on compare le bord gauche et la largeur de la plus haute carte grise, tant qu'elles se suivent.
+    { const c = [...main.querySelectorAll('.vrm-boot-sq [data-sq-repere="rangee"], .n-ar-os')].filter((x) => !x.closest('.vrm-attente-cache')).map((x) => x.getBoundingClientRect()).filter((r) => r.width > 100 && r.top < H() && r.bottom > 0).sort((a, b) => a.top - b.top)[0];
+      const g = c ? [c.left, c.top, c.width].map(Math.round) : null;
+      if (g && M.grise && Math.max(...g.map((v, i) => Math.abs(v - M.grise[i]))) > 2) M.bouges.push({ t, cause: '(rangée grise)', el: 'rangée grise ' + M.grise.join(',') + ' → ' + g.join(','), copie: false, dx: g[0] - M.grise[0], dy: g[1] - M.grise[1], dw: g[2] - M.grise[2], dh: 0 });
+      M.grise = g; }
+    if (contenuMontre && briques > briquesAvant) M.clignotes.push({ t, briques, avant: briquesAvant, quelles });
     briquesAvant = briques;
     if (aContenu) contenuMontre = true;
     // I1 : un bloc déjà affiché qui change de place ou de taille
@@ -127,6 +136,7 @@ function sondes() {
 async function preparer(ctx) {
   await ctx.addInitScript(() => { try { localStorage.setItem('vrm_acces_direct', '1'); } catch (_) {} });
   await ctx.addInitScript(sondes);
+  if (process.env.BRIQUE_TEMOIN) await ctx.addInitScript(() => setTimeout(() => { const e = document.createElement('div'); e.className = 'n-os'; e.style.cssText = 'width:120px;height:12px'; const m = document.querySelector('.vrm-main'); if (m) m.prepend(e); }, 9000));
   if (process.env.SUIVRE) await ctx.addInitScript(`window.__vrmSuivre = () => (${process.env.SUIVRE});`);
   await ctx.route(/^https?:\/\/(?!localhost|127\.0\.0\.1)/i, (r) => r.abort());
   await ctx.route('**/rest/v1/**', async (route) => {
@@ -158,7 +168,7 @@ async function preparer(ctx) {
       await pg.waitForSelector('[data-attente-ecran="journee"][data-attente="pret"], [data-attente-ecran="journee"][data-attente="plafond"]', { timeout: 90000 }).catch(() => {});
       for (const id of ECRANS) { await pg.evaluate((e) => window.dispatchEvent(new CustomEvent('vrm:aller', { detail: e })), id).catch(() => {}); await attendre(6000); }
       await attendre(3000); await pg.close(); }
-    for (const id of ECRANS) {
+    for (const id of ECRANS.filter((e) => !process.env.MESURER || process.env.MESURER.split(',').includes(e))) {
       const pg = await ctx.newPage();
       const erreurs = [];
       pg.on('pageerror', (e) => erreurs.push(e.message.slice(0, 160)));
@@ -183,7 +193,8 @@ async function preparer(ctx) {
       const grouper = new Map();
       for (const b of bougesApres) { const k = b.el; const g = grouper.get(k) || { n: 0, t: [], ex: b }; g.n++; g.t.push(b.t); grouper.set(k, g); }
       for (const [k, g] of [...grouper].sort((a, b) => b[1].n - a[1].n).slice(0, Number(process.env.DETAIL || 8))) console.log(`      ${g.n}× ${k}${g.ex.copie ? ' (copie)' : ''} · dx ${g.ex.dx} dy ${g.ex.dy} dw ${g.ex.dw} dh ${g.ex.dh} · à ${g.t.slice(0, 6).join(', ')} ms${process.env.CAUSE ? '\n         cause : ' + g.ex.cause : ''}`);
-      if (process.env.SUIVRE) { const S = await pg.evaluate(() => window.__vrmImmobile.suivi || []).catch(() => []); for (const x of S.slice(0, 40)) console.log(`      ~ ${x.t} ms · ${String(x.v).slice(0, 200)}`); }
+      for (const c of M.clignotes.slice(0, 3)) console.log(`      ◌ ${c.t} ms · ${c.avant} → ${c.briques} brique(s) : ${(c.quelles || []).join(' | ')}`);
+      if (process.env.SUIVRE) { const S = await pg.evaluate(() => window.__vrmImmobile.suivi || []).catch(() => []); for (const x of S.slice(0, 40)) console.log(`      ~ ${x.t} ms · ${String(x.v).slice(0, +(process.env.SUIVRE_L || 200))}`); }
       if (process.env.SONDE_JS) console.log('      sonde : ' + JSON.stringify(await pg.evaluate(process.env.SONDE_JS).catch((e) => 'ERR ' + e.message)).slice(0, 3000));
       if (process.env.CAUSE) { const A = await pg.evaluate(() => window.__vrmImmobile.ajouts).catch(() => []); for (const a of A.filter((a) => a.t > (M.premierContenu || 0) + 500).slice(0, 25)) console.log(`      + ${a.t} ms · ${a.h} px à y=${a.y} · ${a.ch} « ${a.txt} »`); }
       for (const e of erreurs.slice(0, 3)) console.log('      ✗ ' + e);

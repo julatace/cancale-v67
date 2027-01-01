@@ -117,7 +117,7 @@ export function filtreQuiOuvre(stock, search, uid, maintenant = Date.now()) {
 }
 // (31 déc., v19) Les anciens noms d'un lien (notification d'un code de retrait : `?tab=retraits`) ouvrent Achats ou Ventes (src/App.jsx) : leur
 // copie se peint aussi avant l'app — sans elle, « À retirer » restait vide tant que le réseau traînait, au comptoir.
-const ALIAS_COPIE = { retraits: 'achats', cat_achats: 'achats', colis: 'ventes', cat_bord: 'ventes', cat_expedition: 'ventes' };
+const ALIAS_COPIE = { retraits: 'achats', cat_achats: 'achats', colis: 'ventes', cat_bord: 'ventes', cat_expedition: 'ventes', paires: 'annonces', inventory: 'garage' };
 export function ecranQuiOuvre(stock, search, uid, maintenant = Date.now()) {
   const q = String(search || '');
   if (LIENS_AUTRES.test(q)) return null;

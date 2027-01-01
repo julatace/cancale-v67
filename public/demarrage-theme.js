@@ -53,6 +53,8 @@
     var chemin = location.pathname || '/';
     var q = new URLSearchParams(location.search || '');
     var t = q.get('tab') || '';
+    // (1er janv. 2027) Deux anciens noms d'écran ouvrent Annonces et le Stock (src/App.jsx `ongletLienSimple`) : leur forme d'attente aussi.
+    if (t === 'paires') t = 'annonces'; else if (t === 'inventory') t = 'garage';
     // (26 déc., chargement à sa place — Julien : « les boutons ont une place précise ») SANS LIEN, l'app rouvre l'écran de la dernière
     // fois (moins de 12 h : src/repriseSynchro.js `ecranAOuvrir`, le plus frais de l'appareil et du compte) : la forme d'attente est la
     // sienne, plus celle d'Aujourd'hui remplacée d'un bloc. Seulement les écrans qui ont leur forme ; rien de sûr ⇒ Aujourd'hui.

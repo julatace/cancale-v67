@@ -33455,7 +33455,9 @@ function ongletLienSimple(search) {
   try { const p = new URLSearchParams(search || ''); const t = p.get('tab'); if (!t || [...p.keys()].length !== 1) return null;
     // (26 déc.) `?tab=favoris` (Favoris et offres de Messages) montait d'abord Aujourd'hui, puis « Messages », puis « Favoris » : trois titres.
     if (t === 'favoris') { window.__vrmMsgZone = 'favoris'; window.__vrmMsgZoneEspace = 'favoris'; return 'messages'; }
-    return ECRANS_COPIE.includes(t) || ECRANS_SANS_COMPTA.includes(t) ? t : null; } catch (_) { return null; }
+    // (1er janv. 2027) Un ancien nom d'écran (`paires`, `inventory`…) montait aussi Aujourd'hui d'abord : son squelette passait devant la copie d'Annonces.
+    const d = ONGLETS_DEPLACES[t], v = t === ID_PAIRES ? dernierePaire() : d && d[1] == null && !ongletColisLien(search) ? d[0] : t;
+    return ECRANS_COPIE.includes(v) || ECRANS_SANS_COMPTA.includes(v) ? v : null; } catch (_) { return null; }
 }
 const ESSENTIELS_ECRAN = {
   // (21 nov., lot journee-stats — captures de Julien : « Mis à jour il y a 2 h » et la roue, longtemps) Ma journée n'attend
