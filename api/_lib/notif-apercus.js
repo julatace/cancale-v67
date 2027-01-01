@@ -159,7 +159,7 @@ export const APERCUS_NOTIF = {
   poster: {
     quoi: 'Un bordereau reçu.',
     exemples: [
-      { ...texteBordereau({ modele: 'Air Max 90', numero: '124', tamponne: true, dateLimite: '12/11 12:00' }), mene: 'Colis · À envoyer · la carte du colis' },
+      { ...texteBordereau({ modele: 'Air Max 90', numero: '124', tamponne: true, dateLimite: '12/11/2026 12:00' }), mene: 'Colis · À envoyer · la carte du colis' },
     ],
   },
   arrives: {
