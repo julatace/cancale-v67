@@ -23759,6 +23759,13 @@ function VintedResume({ liveStats, baseKO, siAJour = true, sauf = null, sansMont
 // un autre appareil (ou plus tard), un écran peut montrer moins que tout : la ligne le dit,
 // sous la barre du haut, et un toucher remet le défaut. « Réinitialiser l'écran » remet tout
 // (filtres, tri, recherche, compte choisi). Rien n'est caché en silence.
+// (1er janv. 2027) Achats à l'ordinateur : la ligne du titre est DANS l'écran et « Comptes » y est posé en fixe. Le bandeau, rendu au-dessus de
+// l'écran, recouvrait ce bouton et poussait le titre de 48 px. L'écran lui garde une place SOUS son titre : il s'y range.
+const _placesReprise = new Map();
+function PlaceReprise({ tab }) {
+  const poser = React.useCallback((el) => { if (el) _placesReprise.set(tab, el); else _placesReprise.delete(tab); signalerVuesMontees(); }, [tab]);
+  return <div className="vrm-reprise-place" ref={poser}/>;
+}
 function RepriseRetenue({ tab, compteChoisi, effacerCompte }) {
   const [, maj] = React.useReducer((x) => x + 1, 0);
   React.useEffect(() => { window.addEventListener('vrm:vues-montees', maj); return () => window.removeEventListener('vrm:vues-montees', maj); }, []);
@@ -23766,7 +23773,8 @@ function RepriseRetenue({ tab, compteChoisi, effacerCompte }) {
   if (!liste.length) return null;
   const effacer = (nom) => { for (const m of _vuesMontees.values()) if (m.nom === nom) m.poser(m.initial); };
   const reinitialiser = () => { for (const x of liste) effacer(x.nom); if (compteChoisi && effacerCompte) effacerCompte(); };
-  return (
+  const place = _placesReprise.get(tab);
+  const bandeau = (
     <div className="vrm-reprise-retenue" role="status" data-reprise-retenue={liste.map((x) => x.nom).join(' ')}>
       <span className="vrm-reprise-titre">Affiché avec</span>
       {liste.map((x) => (
@@ -23778,6 +23786,7 @@ function RepriseRetenue({ tab, compteChoisi, effacerCompte }) {
       {liste.length > 1 ? <button type="button" className="vrm-reprise-effacer" data-reinitialiser-ecran="" onClick={reinitialiser}>Réinitialiser l’écran</button> : null}
     </div>
   );
+  return place && place.isConnected ? createPortal(bandeau, place) : bandeau;
 }
 function useVueSession(nom, initial) {
   const owner=readSession()?.user?.id||'';
@@ -38317,6 +38326,7 @@ function AppCoeur() {
           </span> : null}
           {t === 'ventes' && !designV2App && !baseKO ? <span className="vv-tete-place" data-vv-tete-place="ventes"/> : null}
         </header>}
+        {ordi && designV2App && t === 'achats' && !natifV && !lbcNatif && !sansEbay ? <PlaceReprise tab={t}/> : null}
         {natifV || lbcNatif || !ECRANS_ROBOT.includes(t) ? null : <PlaceRobot ecran={t}/>}
         {/* (20 nov., « même squelette ») Le compte Vinted et l'aide SOUS le sélecteur : le sélecteur est à la même hauteur sur
             chaque site (Vinted ajoutait sa ligne de compte au-dessus). */}

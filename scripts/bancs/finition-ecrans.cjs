@@ -288,7 +288,9 @@ async function sousLaBarre(pg) {
   });
 }
 
-(async () => {
+// (1er janv.) La mesure et la base servent aussi au tour visuel (tour-visuel.cjs) : chargé par un autre banc, celui-ci ne joue rien.
+module.exports = { base, mesurerPage, SURVEILLES, attendre, toucher };
+if (require.main === module) (async () => {
   if (OUT) fs.mkdirSync(OUT, { recursive: true });
   await new Promise((r) => P.srv.listen(P.PORT, r));
   const lancer = () => P.chromium.launch({ executablePath: '/opt/pw-browsers/chromium', args: ['--no-sandbox', '--use-angle=swiftshader', '--no-proxy-server', '--disable-dev-shm-usage'] });

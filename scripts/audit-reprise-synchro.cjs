@@ -154,6 +154,8 @@ const sansCommentaires = (s) => s.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[
     dit(v.map((x) => x.nom).join() === 'ventes-filtre,commandes-recherche' && v[0].valeur === 'En transit' && v[1].valeur === '« nike »', 'Ventes dit son filtre et sa recherche retenus, en clair', v);
     dit(S.retenusAffiches(m, 'achats').map((x) => x.nom).join() === 'commandes-recherche', 'Achats : un filtre au défaut n’est pas dit, la recherche partagée l’est');
     dit(S.retenusAffiches(m, 'messages').length === 0, 'une recherche vide n’est pas dite');
+    // (1er janv. 2027) « Tout » ne cache rien : jamais « Affiché avec Filtre : Tout » ; un vrai filtre d'Achats reste dit.
+    dit(S.retenusAffiches([{ nom: 'achats-filtre', valeur: 'all', initial: 'attente' }], 'achats').length === 0 && S.retenusAffiches([{ nom: 'achats-filtre', valeur: 'recus', initial: 'attente' }], 'achats').length === 1, '« Tout » n’est pas un filtre à rappeler ; un vrai filtre l’est');
     // (12 nov., finitions) « Republier » est un filtre (même vue que le tri) ; un choix fait ICI n'est pas redit.
     const fr = S.retenusAffiches([{ nom: 'annonces-tri', valeur: 'republier', initial: 'oldest' }], 'annonces');
     dit(fr.length === 1 && fr[0].quoi === 'Filtre' && fr[0].valeur === 'Republier', '« Republier » revenu d’ailleurs : dit « Filtre : Republier » (pas « Tri »)', fr);
