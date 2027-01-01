@@ -134,7 +134,7 @@ function Gardes({ g, sit, maintenant }) {
     ...l.slice(0, 3).map((x) => `${tr(NOMS_GESTES.has(x.geste) ? 'adist.g.' + x.geste : 'voy.r.autre')}${x.n > 1 ? ' × ' + x.n : ''}`), l.length > 3 ? '+ ' + l.slice(3).reduce((a, x) => a + x.n, 0) : ''].filter(Boolean).join(' · ');
   return (
     <Groupe titre={tr(retour ? 'voy.r.titre' : 'voy.r.attente')} attrs={{ 'data-fv-gardes': g ? String(g.n) : 'passu' }}>
-      <Rangee titre={g === null ? '—' : g.n ? tr('voy.r.n', { n: g.n }) : tr('voy.r.zero')} lignes={2} sousTitre={g === null ? tr('voy.r.passu') : g.n ? quoi : tr('voy.r.relit')} sousLignes={3}
+      <Rangee titre={g === null ? '—' : g.n ? tr('voy.r.n', { n: g.n }) : tr('voy.r.zero')} lignes={2} sousTitre={g === null ? tr('voy.r.passu') : g.n ? quoi : tr('voy.r.relit')} sousLignes={2}
         fin={g && g.n ? 'chevron' : null} onClick={g && g.n ? () => aller('?tab=adistance') : null}/>
     </Groupe>
   );
