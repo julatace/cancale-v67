@@ -12,8 +12,8 @@ promettent). Version NON montée, zip NON refait : à faire par qui assemble.
 
 | écran | avant | après | ce qui reste pour mieux |
 |---|---|---|---|
-| Accueil public | 6 | 8 | lourd avant de défiler (1,4 Mo à 390) ; captures à refaire après les refontes des autres sessions |
-| Tarifs | 8,5 | 8,5 | essai non proposé tant que le paiement est fermé : question plus bas |
+| Accueil public | 6 | 8 | 338 Ko compressés avant de défiler, 3,2 s en 4G (inchangé) ; captures à refaire après les refontes des autres sessions |
+| Tarifs | 8,5 | 8,5 | la page annonce « 3 jours gratuits, sans carte », l'app ne le propose pas tant que le paiement est fermé : question plus bas |
 | Inscription | 7,5 | 9 | — |
 | Connexion | 8,5 | 9 | — |
 | Mot de passe oublié | 7 | 9 | — |
@@ -37,7 +37,7 @@ promettent). Version NON montée, zip NON refait : à faire par qui assemble.
 | Essai fini | 7 | 8,5 | |
 | Abonnement terminé | 8,5 | 8,5 | |
 | Prélèvement refusé, pause | 9 | 9 | |
-| Serveur en panne | 7 | 7 | sans offre gardée, un abonné voit des cadenas dans la carte du mois |
+| Serveur en panne | 3 | 7,5 | la pastille dit « données de hh:mm » même sans donnée à l'écran ; sans offre gardée, un abonné voit des cadenas dans la carte du mois |
 
 **Sous 9 et pas repris** : la plupart touchent des écrans que d'autres sessions refont (Achats, Stock, eBay, Messages), je les
 note sans les corriger.
@@ -50,12 +50,13 @@ note sans les corriger.
   dernière offre lue est gardée.
 - **Essai fini** : VRM disait « Ton abonnement a pris fin » à quelqu'un qui n'en a jamais eu ⇒ « Ton essai est terminé ».
 - **Première ouverture** : accueil, guide, bulle « Nouveau » et « compte relié » s'empilaient ⇒ un à la fois ; « compte relié » attend
-  aussi 3 s après un toucher.
+  aussi 3 s après un toucher et revérifie juste avant de paraître.
 - **Guide d'Argent** : il visait des blocs disparus et ne partait plus. Guide de l'extension : pareil.
 - **« Clôturer l'année »** proposé à un compte sans aucune vente cette année-là ⇒ plus proposé.
 - **Installation** : « Pas encore là » au-dessus de « pas encore branchée » ⇒ « À brancher ».
 - **Exemple** : écrans vides ou à « — » remplis ; Favoris répondait par un refus ; bandeau « Exemple — do… » coupé au téléphone.
 - **Ventes vide à l'ordinateur** : aucun geste ⇒ « Voir mes annonces », comme au téléphone.
+- **Serveur en panne, rien de gardé sur l'appareil** : Aujourd'hui était un écran vide ⇒ « Ta journée n'a pas pu être lue ».
 - Connexion : un seul titre, touches de 44 px, QR caché sur iPhone, e-mail incomplet dit.
 
 ## Bancs remis sur l'app d'aujourd'hui (jamais affaiblis)
@@ -65,11 +66,27 @@ note sans les corriger.
 une autre compilation que celle demandée. `_porte-banc.cjs` : un banc qui ne répond rien à la question de l'offre joue un abonné dont
 le serveur se tait (la dernière offre lue) ; sinon les sommes restent cachées, ce qui est voulu dans l'app.
 
-@@RESULTATS@@
+## Résultats des contrôles
+
+**Verts sur la dernière compilation** : `parcours-inconnu`, `compte-relie`, `demos`, `mode-exemple`, `premieres-minutes`.
+**Verts sur une compilation de la même nuit, avant les deux ou trois dernières corrections** : `premier-contact`, `inscription-parcours`,
+`demarrage-parcours`, `premier-lancement`, `compte-ajoute`, `recuperation-auth`, `connexion-claire`, `parcours-essai`, `tarifs-prix`,
+`accueil-demo`, `accueil-installation`, `apercu-net`, `guides-premiere-fois`.
+`etats-client` : 271 verts, aucun rouge, mais coupé à 15 minutes avant la fin. `parcours-nouveau` : deux parties sur l'ensemble, à 390 clair.
+
+**Rouges, nombre identique ou voisin sur la compilation d'avant** (attentes anciennes, non réécrites) : `accueil-design` 13,
+`tarifs-versions` 11, `hors-ligne-ecrans` 9 (dont le geste « Retiré » hors ligne introuvable : à regarder par qui tient Colis),
+`site-public` 20 (21 avant), `rentabilite` 13.
+**Rouges non comparés** (ces bancs lisent toujours `dist/`, ou pas rejoués avant) : `carte-stats` 12, `journee-v2` 13, `panne` 48 (il cherche
+l'ancienne grande carte ; une panne courte se dit par la pastille depuis le 17 déc. ; aucun écran n'affirme une chose fausse),
+`offres-detail` 16 (IA « Bientôt » et Elite ouverte), `abonnement-pause` 4, `offres-un-ecran` 2, `offres-partout` 2, `studio-journee` 4,
+`accueil` (ancien site). `abonnement` et `abonnement-propre` : environ 45 chacun, coupés avant la fin.
+`ventes-e2` : pas terminé (arrêté).
 
 ## À trancher par Julien
 
 1. **Essai de 3 jours pendant que le paiement est fermé** : le serveur l'accepterait, l'app ne le propose pas. L'ouvrir ?
+   La page des tarifs, elle, l'annonce déjà : il faut l'ouvrir ou l'enlever de la page.
 2. **CGV, non modifiées** : art. 2 (Gratuit « extrait flouté », plus vrai) ; art. 4 (impression refusée à un compte expiré ; chemin de
    suppression du compte, 30 jours) ; art. 9 (« éteints par défaut ») ; chemins « Paramètres → Abonnement » et export.
    « Mon compte » reste écrit dans `cgu.html` et `confidentialite.html`.
