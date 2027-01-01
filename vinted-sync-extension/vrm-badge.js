@@ -959,14 +959,14 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
   /* 5.783 (ext-accueil) : premiers pas, réponses de chaque article */
   .pp7-t { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
   .pp7-l0 { list-style: none; margin: 6px 0; padding: 0; display: grid; gap: 2px; }
-  .pp7-e { display: flex; align-items: center; gap: 10px; min-height: 44px; border-top: 1px solid var(--n-trait, rgb(60 60 67/.18)); }
+  .pp7-e { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 10px; min-height: 44px; border-top: 1px solid var(--n-trait, rgb(60 60 67/.18)); }
   .pp7-e:first-child { border-top: 0; }
   .pp7-c { flex: none; width: 22px; height: 22px; border-radius: 50%; border: 1.5px solid var(--n-trait-fort, var(--n-encre-2, #6E6E73)); display: grid; place-content: center; font: 700 13px/1 -apple-system, Inter, system-ui, sans-serif; color: var(--n-carte, #fff); }
   .rv31 { display: grid; gap: 8px; margin: 0 0 12px; } .rv31-l { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 14px; border-radius: 12px; border: 1px solid var(--n-trait, #8884); } .rv31-l > p { margin: 0; } .rv31-b { display: flex; gap: 8px; } .rv31-b > .vu-btn { min-height: 44px; margin: 0; white-space: nowrap; }
   .pp7-e[data-pp-fait="oui"] .pp7-c { background: var(--n-accent, #3D4B5B); border-color: var(--n-accent, #3D4B5B); }
-  .pp7-l { flex: 1; min-width: 0; font: 500 14px/19px -apple-system, Inter, system-ui, sans-serif; color: var(--n-encre, #111114); }
+  .pp7-l { flex: 1 1 140px; min-width: 0; font: 500 14px/19px -apple-system, Inter, system-ui, sans-serif; color: var(--n-encre, #111114); }
   .pp7-e[data-pp-fait="oui"] .pp7-l { color: var(--n-encre-2, #6E6E73); }
-  .pp7-e .outils { display: flex; gap: 6px; align-items: center; }
+  .pp7-e .outils { display: flex; gap: 6px; align-items: center; margin-inline-start: auto; }
   .rart7-f { display: grid; gap: 6px; padding-top: 6px; }
   .rart7-f label { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--n-encre-2, #6E6E73); }
   .rart7-f select, .rart7-f textarea { font: 400 14px/19px -apple-system, Inter, system-ui, sans-serif; color: var(--n-encre, #111114); background: var(--n-carte, #fff); border: 1px solid var(--n-trait, rgb(60 60 67/.18)); border-radius: 8px; padding: 6px 8px; min-height: 36px; }

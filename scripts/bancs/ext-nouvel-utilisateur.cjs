@@ -109,6 +109,18 @@ const visibles = async (pg) => (await panneau(pg, (R) => {
   return { texte: (c.innerText || '').replace(/\s+/g, ' ').trim(), sansNom: [...c.querySelectorAll('button, a[href], [role="button"]')].filter((b) => v(b) && !nom(b)).map((b) => b.outerHTML.slice(0, 140)).slice(0, 5),
     depasse: [...c.querySelectorAll('button, p, h1, h2, h3, b, span')].filter((e) => v(e) && e.textContent.trim() && e.getBoundingClientRect().right > innerWidth + 1 && !defile(e)).map((e) => e.textContent.trim().slice(0, 50)).slice(0, 5) };
 })) || { texte: '', sansNom: [], depasse: [] };
+// Un bouton posé SUR un texte : au milieu et au bout de chaque morceau de texte VISIBLE, l'élément touché ne doit pas être un bouton d'à côté
+// (un élément flottant — barre collée, menu — n'est pas un chevauchement). Le panneau est défilé jusqu'en bas.
+const chevauchements = (pg) => panneau(pg, async (R) => {
+  const out = new Set(), flotte = (e, fin) => { for (let p = e; p && p !== fin; p = p.parentElement) if (['absolute', 'fixed', 'sticky'].includes(getComputedStyle(p).position)) return true; return false; };
+  const carte = R.querySelector('.carte.on'); if (!carte) return ['panneau fermé'];
+  const rouleaux = [carte, ...carte.querySelectorAll('*')].filter((e) => e.scrollHeight > e.clientHeight + 20 && /auto|scroll/.test(getComputedStyle(e).overflowY) && e.clientHeight > 200), D = rouleaux[0] || carte;
+  const passe = () => { const w = document.createTreeWalker(carte, NodeFilter.SHOW_TEXT); for (let n = w.nextNode(); n; n = w.nextNode()) { const e = n.parentElement; if (!n.data.trim() || !e || !e.checkVisibility({ visibilityProperty: true }) || /^(STYLE|SCRIPT|OPTION)$/.test(e.tagName)) continue;
+    const r = document.createRange(); r.selectNodeContents(n); for (const q of r.getClientRects()) { let g = q.left, d = q.right, h = q.top, b = q.bottom;
+      for (let p = e; p && p !== carte.parentElement; p = p.parentElement) { if (getComputedStyle(p).overflow !== 'visible') { const z = p.getBoundingClientRect(); g = Math.max(g, z.left); d = Math.min(d, z.right); h = Math.max(h, z.top); b = Math.min(b, z.bottom); } }
+      if (d - g < 6 || b - h < 6) continue; for (const x of [g + 2, (g + d) / 2, d - 3]) { const t = R.elementFromPoint(x, (h + b) / 2), B = t && t.closest && t.closest('button, a, input, select'); if (!B || B.contains(e) || e.contains(B)) continue; let c = B; while (c && !c.contains(e)) c = c.parentElement; if (flotte(t, c) || flotte(e, c)) continue; out.add((B.textContent || B.tagName).trim().slice(0, 30) + ' sur « ' + n.data.trim().slice(0, 30) + ' »'); } } } };
+  for (let y = 0, k = 0; k < 15; k++, y += D.clientHeight * 0.7) { D.scrollTop = y; await new Promise((f) => requestAnimationFrame(() => f())); passe(); if (D.scrollTop + D.clientHeight >= D.scrollHeight - 2) break; } D.scrollTop = 0;
+  return [...out]; }, null);
 async function tuerFond(t) { const cdp = await t.ctx.newCDPSession(t.pg); const { targetInfos } = await cdp.send('Target.getTargets'); const w = targetInfos.find((x) => x.type === 'service_worker' && x.url.includes(ID)); if (!w) return false; await cdp.send('Target.closeTarget', { targetId: w.targetId }).catch(() => {}); await attendre(400); return true; }
 
 const S = {
@@ -195,14 +207,16 @@ const S = {
   },
   async langues(i) {
     console.log('\n— LANGUES ET FENÊTRE ÉTROITE');
-    await Promise.all([['en-US', /\b(your|store|sales)\b/i], ['de-DE', /\b(deine|speichern|Verkäufe)\b/i]].map(async ([lang, mots], k) => {
+    await Promise.all([['fr-FR', /\b(Ranger|ventes)\b/i], ['en-US', /\b(your|store|sales)\b/i], ['de-DE', /\b(deine|speichern|Verkäufe)\b/i]].map(async ([lang, mots], k) => {
       const t = await ouvrir(i + 30 + k, { lang, viewport: { width: 360, height: 740 } }); try {
         const q = await attendreQue(() => question(t.pg), 12000); await t.photo('langue-' + lang + '-question');
-        dit(!!q && mots.test(q.texte) && !/\b(Ranger|Oui|porte-monnaie)\b/.test(q.texte), `L1 ${lang} : la question est dans sa langue`, q && q.texte);
+        dit(!!q && mots.test(q.texte) && (lang === 'fr-FR' || !/\b(Ranger|Oui|porte-monnaie)\b/.test(q.texte)), `L1 ${lang} : la question est dans sa langue`, q && q.texte);
         dit(!!(await panneau(t.pg, (R) => { const c = R.querySelector('.question.on'); const b = c.getBoundingClientRect(); return b.left >= 0 && b.right <= innerWidth && b.top >= 0 && c.scrollWidth <= c.clientWidth + 1; })), `L2 ${lang} 360 px : la question tient entière dans l’écran`);
         await repondre(t, 'oui', 'oui'); await promener(t); await attendre(5000); await ouvrirPanneau(t); await attendre(2500); await t.photo('langue-' + lang + '-panneau');
-        const x = await visibles(t.pg); const fr = /\b(Annonces|Ventes|Achats|Aujourd’hui|Réglages|Paramètres)\b/.exec(x.texte); dit(!fr && x.texte.length > 60, `L3 ${lang} : le panneau ne parle pas français`, (fr && fr[0]) + ' ' + x.texte.slice(0, 300));
-        dit(!x.depasse.length, `L4 ${lang} 360 px : rien ne dépasse`, x.depasse.join(' | ')); dit(!t.erreurs.length, `L5 ${lang} : aucune erreur de console`, t.erreurs.join(' | '));
+        const x = await visibles(t.pg); const fr = /\b(Annonces|Ventes|Achats|Aujourd’hui|Réglages|Paramètres)\b/.exec(x.texte); dit((!fr || lang === 'fr-FR') && x.texte.length > 60, `L3 ${lang} : le panneau parle sa langue`, (fr && fr[0]) + ' ' + x.texte.slice(0, 300));
+        dit(!x.depasse.length, `L4 ${lang} 360 px : rien ne dépasse`, x.depasse.join(' | '));
+        for (const o of ['', ...await lireOnglets(t.pg)]) { if (o) { await toucher(t.pg, `[data-onglet-b="${o}"]`); await attendre(900); } const c = await chevauchements(t.pg); dit(Array.isArray(c) && !c.length, `L6 ${lang} 360 px ${o || 'ouverture'} : aucun bouton sur un texte`, (c || ['pas lu']).join(' | ')); }
+        dit(!t.erreurs.length, `L5 ${lang} : aucune erreur de console`, t.erreurs.join(' | '));
       } finally { await t.fermer(); } }));
   },
   // Un acheteur ou un vendeur malveillant écrit du code dans un titre, un pseudo, un message : rien ne s'exécute, rien ne devient une balise.
