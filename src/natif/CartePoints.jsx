@@ -16,12 +16,19 @@ export const PICTO_COLIS = '<svg viewBox="0 0 24 24" width="14" height="14" aria
 let derniereVue = null;
 export const cleDesReperes = (l) => (l || []).map((r) => `${r.cle}:${r.lat},${r.lon}:${r.n}:${r.sorte}`).join('|');
 // `points` : [{ cle, n }] de la carte à montrer. Tous les repères de la photo doivent y être, avec le MÊME nombre (les positions peuvent encore arriver).
-export function vueGardee(points) {
+export const themeSombre = () => { try { return document.documentElement.getAttribute('data-theme') === 'dark'; } catch (_) { return false; } };
+// Le thème de l'app, suivi : la carte est claire en clair, sombre en sombre (1er janv. 2027 : elle restait noire au milieu de l'écran clair).
+export function useThemeSombre() {
+  const [s, setS] = React.useState(themeSombre);
+  React.useEffect(() => { const f = () => setS(themeSombre()); f(); let o = null; try { o = new MutationObserver(f); o.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] }); } catch (_) {} return () => { if (o) o.disconnect(); }; }, []);
+  return s;
+}
+export function vueGardee(points, sombre = true) {
   if (!derniereVue) {
-    try { const i = document.querySelector('[data-copie-ecran] img[data-cp-vue]') || window.__vrmCartePhoto, v = i && { cle: i.getAttribute('data-cp-vue'), src: i.getAttribute('src'), places: JSON.parse(i.getAttribute('data-cp-places') || '[]') };
+    try { const i = document.querySelector('[data-copie-ecran] img[data-cp-vue]') || window.__vrmCartePhoto, v = i && { cle: i.getAttribute('data-cp-vue'), src: i.getAttribute('src'), sombre: i.getAttribute('data-cp-sombre') !== '0', places: JSON.parse(i.getAttribute('data-cp-places') || '[]') };
       if (v && v.src && Array.isArray(v.places) && v.places.length) derniereVue = v; } catch (_) { /* pas de photo : le dessin de secours */ }
   }
-  if (!derniereVue) return null;
+  if (!derniereVue || derniereVue.sombre !== sombre) return null;   // la photo d'un autre thème ne se montre pas
   const ici = new Map((points || []).map((x) => [String(x.cle), Number(x.n)])), la = derniereVue.cle.split('|').map((t) => /^(.*):-?[\d.]+,-?[\d.]+:(\d+):\w+$/.exec(t));
   return la.length && la.every((m) => m && ici.get(m[1]) === Number(m[2])) ? derniereVue : null;
 }
@@ -61,7 +68,6 @@ export function CartePoints({ reperes = [], onPoint = null, label = '', fige = f
     if (!avec || !boite.current) return undefined;
     if (!webglDispo()) { poser('echec'); return undefined; }
     let carte = null, fini = false, perdue = false, attend = 0;
-    const sombre = () => { try { return document.documentElement.getAttribute('data-theme') === 'dark'; } catch (_) { return false; } };
     // Refaire la carte : seulement écran à l'écran et réseau là (sinon au prochain retour).
     const refaire = () => { if (fini || !perdue || document.visibilityState === 'hidden' || (typeof navigator !== 'undefined' && navigator.onLine === false)) return; perdue = false; clearTimeout(attend); attend = setTimeout(() => { if (!fini) { poser('attente'); setEssai((n) => n + 1); } }, 120); };
     const perdre = () => { if (fini || perdue) return; perdue = true; poser('attente'); refaire(); };
@@ -73,7 +79,7 @@ export function CartePoints({ reperes = [], onPoint = null, label = '', fige = f
         carte = new ml.Map({ container: boite.current, style: { version: 8, sources: {}, layers: [] }, center: [Number(R[0].lon), Number(R[0].lat)], zoom: 13, attributionControl: false, dragRotate: false, pitchWithRotate: false, touchPitch: false, fadeDuration: reduit() ? 0 : 150 });
         doigt(carte, refs.current.fige);
         carte.getCanvas().addEventListener('webglcontextlost', perdre);
-        await poserFond(carte, { sombre: noir || sombre(), annule: () => fini, lisible: noir });
+        await poserFond(carte, { sombre: noir || (!picto && themeSombre()), annule: () => fini, lisible: noir });
         if (fini) return;
         const cadre = (l, duree = 0) => { const x = l.map((q) => Number(q.lon)), y = l.map((q) => Number(q.lat));
           carte.fitBounds([[Math.min(...x), Math.min(...y)], [Math.max(...x), Math.max(...y)]], { padding: refs.current.marge, maxZoom: l.length > 1 && duree ? 16 : 13.5, duration: reduit() ? 0 : duree }); };
@@ -120,7 +126,7 @@ export function CartePoints({ reperes = [], onPoint = null, label = '', fige = f
           if (touchee || !refs.current.fige || L < 80 || H < 80) return;
           carte.once('render', () => { try { const src = photographier(carte.getCanvas(), L, H); if (!src || fini) return;
             const pl = [...reps.current].filter(([, x]) => x.cache !== 'none').map(([k, x]) => { const p = carte.project([Number(x.r.lon), Number(x.r.lat)]); return { cle: k, x: Math.round(p.x / L * 1000) / 10, y: Math.round(p.y / H * 1000) / 10, n: Number(x.el.getAttribute('data-cp-n')) || Number(x.r.n) || 0 }; }).filter((p) => p.x > 0 && p.x < 100 && p.y > 0 && p.y < 100);
-            if (!pl.length) return; derniereVue = { cle: c0, src, places: pl }; setPhoto(derniereVue); } catch (_) { /* pas de photo : la carte reste */ } });
+            if (!pl.length) return; derniereVue = { cle: c0, src, places: pl, sombre: noir }; setPhoto(derniereVue); } catch (_) { /* pas de photo : la carte reste */ } });
           carte.triggerRepaint(); };
         const photoPlusTard = () => { carte.once('idle', prendre); };
         vue.current = { carte, cadrer: (d, force) => { if (force) touchee = false; if (!touchee) cadrer(d); }, mettre: () => { mettre(); photoPlusTard(); } };
@@ -148,7 +154,7 @@ export function CartePoints({ reperes = [], onPoint = null, label = '', fige = f
   if (!reperes.length || etat === 'echec') return null;
   return (
     <div className="n-cp" data-cp={etat} data-cp-n={String(reperes.length)} role="region" aria-label={label}>
-      {photo && photo.cle === cle ? <img className="n-cp-image" alt="" src={photo.src} data-cp-vue={photo.cle} data-cp-places={JSON.stringify(photo.places)}/> : null}
+      {photo && photo.cle === cle && photo.sombre === noir ? <img className="n-cp-image" alt="" src={photo.src} data-cp-vue={photo.cle} data-cp-sombre={photo.sombre ? '1' : '0'} data-cp-places={JSON.stringify(photo.places)}/> : null}
       <div className="n-cp-fond" ref={boite}/>
       {etat === 'dessine' ? (picto ? <details className="n-cp-attr n-cp-attr-pli"><summary aria-label={ATTRIBUTION_TEXTE}>i</summary><a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">{ATTRIBUTION_TEXTE}</a></details> : <span className="n-cp-attr">{ATTRIBUTION_TEXTE}</span>) : null}
     </div>

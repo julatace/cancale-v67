@@ -93,7 +93,7 @@ async function dictionnaires() {
 // (17 déc., squelette-a-sa-place) Les noms des onglets d'état, écrits dans la forme d'attente (index.html `data-bs-texte`) : les
 // MÊMES clés que l'écran (Ventes.jsx `CASES_V`, AchatsV3.jsx `LIB`, Annonces.jsx `optionsV4`) — leurs nombres restent gris.
 // (26 déc., chargement à sa place) + les boutons des écrans d'un site : LEURS clés, dessinés pour de vrai par `formes` (plus bas).
-const ONGLETS_ETAT = ['vq.expedier', 'vv.seg.route', 'vq.terminees', 'vq.litiges', 'vq.retours', 'vq.annulees', 'vq.toutes', 'vv.seg.label', 'v4.imprimer', 'a3.o.retirer', 'a3.o.route', 'a3.o.confirmer',
+const ONGLETS_ETAT = ['vq.expedier', 'vv.seg.route', 'vq.terminees', 'vq.litiges', 'vq.retours', 'vq.annulees', 'vq.toutes', 'vv.seg.label', 'v4.imprimer', 'a3.o.retirer', 'a3.o.route', 'a3.o.finalisee', 'a3.o.confirmer',
   'egalite.etat.enligne', 'v4a.brouillons', 'v4a.toutes', 'v4a.chercher', 'ea.nouveau', 'v4a.tri.recent', 'va.regrouperCourt', 'fsc.toutesCourt', 'onglets.site.vinted', 'onglets.site.ebay',
   'verre2.msg.toutes', 'verre2.msg.aRepondre', 'verre2.msg.nonLues'];
 function cles() { return [...new Set([...Object.values(ECRANS).map((e) => e.k), ...ONGLETS_ETAT])].sort(); }
@@ -180,10 +180,10 @@ function formes() {
   F.achats = function () {
     // (28 déc., v18-visuel2) La place de la ligne des cases PAR CASE (`achats:retirer`, `achats:route` ; src/attente/formesVues.js `carteAchatsAttendue`,
     // la même règle) : jamais vue ⇒ la ligne des cases en haut, la carte n'est tenue que si elle a été vue.
-    var route = lire('vrm_achats_onglet_vu') === 'route', V = vue(route ? 'achats:route' : 'achats:retirer'), s = '', N = [['fsc.toutesCourt'], ['a3.o.route', route], ['a3.o.retirer', !route], ['a3.o.confirmer']];
+    var route = lire('vrm_achats_onglet_vu') === 'route', V = vue(route ? 'achats:route' : 'achats:retirer'), s = '', N = [['a3.o.route', route], ['a3.o.retirer', !route], ['a3.o.confirmer'], ['a3.o.finalisee']];
     if (!(Number(V.o) >= 0) && !route) V = vue('achats');
     // (31 déc.) La bande « Dépensé » (src/natif/ecrans/DepensesBande.jsx) : 62 px et 10 de marge, toujours en tête.
-    var h0 = Number(V.o); if (!(h0 >= 80 && h0 < 500)) h0 = 80;
+    var h0 = Number(V.o); if (!(h0 >= 80 && h0 < 500)) h0 = route ? 80 : 270;   // (1er janv.) jamais vue : la carte de « À retirer » (180 px) a sa place
     s += bloc('fe-c', 'abande', { top: 8, height: 62 });
     if (h0 > 132) s += bloc('fe-c', 'acarte', { top: 80, height: h0 - 90 });
     s += '<div class="fe-l fe-ac" data-sq-onglets="" style="top:' + h0 + 'px">'; for (var i = 0; i < N.length; i++) s += '<span class="fe-p' + (N[i][1] ? ' fe-on' : '') + '" data-sq-repere="acase"><em>' + T(N[i][0]) + '</em><b></b></span>'; s += '</div>';
@@ -225,7 +225,8 @@ function formes() {
     return s;
   };
   // Favoris : ce qui suit dépend de l'extension (branchée ou pas) — le fond gris seulement, aucun bouton promis.
-  F.favoris = function () { return alertes + os('', 16, 68, 200, 26, 8) + os('', 16, 120, 125, 12, 4) + bloc('fe-c', '', { top: 144, height: 51 }) + os('', 16, 216, 136, 12, 4) + bloc('fe-c', '', { top: 240, height: 51 }); };
+  // (1er janv. 2027) Favoris à sa vraie place : l'alerte, les messages automatiques, la porte, la recherche et le compte, puis la liste.
+  F.favoris = function () { return alertes + bloc('fe-c', 'fauto', { top: 58, height: 48 }) + os('', 20, 122, 250, 12, 4) + (plusieurs() ? bloc('fe-c', 'frecherche', { top: 154, left: 16, width: 167, height: 44 }) + bloc('fe-c', 'fcompte', { top: 154, left: 191, right: 16, height: 44 }) : bloc('fe-c', 'frecherche', { top: 154, height: 44 })) + os('', 16, 226, 180, 12, 4) + os('', 16, 254, 240, 12, 4); };
   return function (tab, site) { try { return Object.prototype.hasOwnProperty.call(F, tab) ? '<div class="fe">' + F[tab](site || '') + '</div>' : ''; } catch (e) { return ''; } };
 }
 
@@ -514,7 +515,7 @@ function executer(code, { ls = {}, search = '', forme = 'liste', largeur = 390, 
   //      au téléphone seulement ; la même fonction pour l'app (`window.__vrmFormeEcran`) ; aucun chiffre ; un souvenir abîmé ne casse rien.
   const sansBalise = (h) => String(h).replace(/<[^>]*>/g, '|');
   const NOMS = { ventes: ['vq.expedier', 'vv.seg.route', 'vq.terminees', 'vq.litiges', 'vq.retours', 'vq.annulees', 'vq.toutes', 'v4.imprimer'], annonces: ['v4a.chercher', 'ea.nouveau', 'egalite.etat.enligne', 'v4a.brouillons', 'v4a.toutes', 'v4a.tri.recent'],
-    achats: ['fsc.toutesCourt', 'a3.o.retirer', 'a3.o.route', 'a3.o.confirmer'], messages: ['verre2.msg.toutes', 'verre2.msg.aRepondre', 'verre2.msg.nonLues'] };
+    achats: ['a3.o.finalisee', 'a3.o.retirer', 'a3.o.route', 'a3.o.confirmer'], messages: ['verre2.msg.toutes', 'verre2.msg.aRepondre', 'verre2.msg.nonLues'] };
   const e9 = [];
   for (const [t, ks] of Object.entries(NOMS)) for (const L of ['fr', 'de']) {
     const r = executer(code, { ls: { ...session, vrm_langue: JSON.stringify(L) }, search: '?tab=' + t }), x = sansBalise(r.formeHtml);

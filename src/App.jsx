@@ -1832,7 +1832,7 @@ import { installerFonduPhotos } from "./fonduPhotos.js";   // (8 nov., « beaut�
 installerFonduPhotos();
 // (30 nov., apparition fluide) Les animations d'entrée de l'écran : un fondu court identique, jamais rejoué au retour.
 import { installerEntreesCalmes } from "./entreesCalmes.js";
-import { LigneAlertes, FeuilleAlertes, AlerteGroupee } from "./aujourdhui/AlertesGroupees.jsx";   // (30 nov., « ok fais tout ») les alertes d'Aujourd'hui en une ligne
+import { LigneAlertes, PlaceAlerteFavoris, FeuilleAlertes, AlerteGroupee } from "./aujourdhui/AlertesGroupees.jsx";   // (30 nov., « ok fais tout ») les alertes d'Aujourd'hui en une ligne
 import { poserBaseKO, relancePanne, EVT_BASE_REVENUE, poserSessionRefusee, useSessionRefusee, useBaseKO, baseKOActuel, causePanne, noterCausePanne, useCausePanne } from "./baseJoignable.js";   // (12 déc., lot « pannes ») la base revient ⇒ le bandeau part seul ; « Tout va bien » jamais sur une base muette
 installerEntreesCalmes();
 // (6 nov., vitesse 2) ScannerColis : à la demande ; sa feuille de style reste ICI (même ordre).
@@ -2656,7 +2656,6 @@ import { echelleTotale, lireTailleTexte } from "./tailleTexte.js";   // (15 nov.
 import { langueNavigateur, poserLangueUneFois, alignerLangueCompte, langueDesMails } from "./langueCompte.js";
 // ⟦→ ecrans/Connexion.jsx #1⟧
 import { BandeauSecours } from "./secours/BandeauSecours.jsx";   // (22 déc.) le mode secours : Vinted bloque ou casse l'extension ⇒ lecture claire, une phrase
-import { PastilleEtat } from "./natif/PastilleEtat.jsx";   // (10 déc., pop-ups v4) les états de la coque en pastille flottante
 import { CaseRisques, avecRisques } from './abonnement/risques.jsx';
 // ⟦→ ecrans/EcransRares.jsx #5⟧
 import './abonnement/plans.css'; // (8 nov.) style de ./abonnement/RecapPaiement.jsx, gardé à sa place (son écran est chargé à la demande)
@@ -19432,8 +19431,6 @@ function Toaster() {
       document.removeEventListener('focusout', recaler, true); clearTimeout(tRecale);
     };
   }, []);
-  // (27 déc., src/baseDouce.js) La base peine : dit UNE fois par ouverture ; ce qui est à l'écran reste, les lectures s'espacent seules.
-  React.useEffect(() => { let dit = false; const f = (e) => { if (dit || !(e && e.detail && e.detail.lente)) return; dit = true; toast(tr('base.lente'), 'info'); }; window.addEventListener('vrm:base-lente', f); try { if (window.__vrmBaseDouce && window.__vrmBaseDouce.etat().lente) f({ detail: { lente: true } }); } catch (_) {} return () => window.removeEventListener('vrm:base-lente', f); }, []);
   // (23 nov.) Un message court demandé par un module sans accès à `toast` (et par les bancs) : `vrm:toast` { texte }.
   React.useEffect(() => { const f = (e) => { const t = e && e.detail && e.detail.texte; const ton = e && e.detail && ['ok','err','info'].includes(e.detail.ton) ? e.detail.ton : undefined; if (typeof t === 'string' && t.trim() && t.length <= 300) toast(t, ton); }; window.addEventListener('vrm:toast', f); return () => window.removeEventListener('vrm:toast', f); }, []);
   // (19 nov., fiche directe) Une fiche ouverte pose sa zone (src/natif/zoneMessages.js) : la pile s'y range DANS le flux, en
@@ -21836,6 +21833,11 @@ function EnAttenteEnvoi() {
   // sauvegarde réussie), 4 s — jamais avant, jamais sur une simple supposition.
   const dit = React.useRef(false);
   const [fait, setFait] = React.useState(0);
+  // (27 déc., src/baseDouce.js) La base peine : dit UNE fois par ouverture ; ce qui est à l'écran reste, les lectures s'espacent seules.
+  // (1er janv. 2027, iphone) Dans la ligne fine au-dessus de la barre d'onglets : en bulle, ce mot couvrait les boutons du haut.
+  const [peine, setPeine] = React.useState(0);
+  React.useEffect(() => { let vu = false; const f = (e) => { if (vu || !(e && e.detail && e.detail.lente)) return; vu = true; setPeine(Date.now()); }; window.addEventListener('vrm:base-lente', f); try { if (window.__vrmBaseDouce && window.__vrmBaseDouce.etat().lente) f({ detail: { lente: true } }); } catch (_) {} return () => window.removeEventListener('vrm:base-lente', f); }, []);
+  React.useEffect(() => { if (!peine) return undefined; const t = setTimeout(() => setPeine(0), 6000); return () => clearTimeout(t); }, [peine]);
   const horsLigneMesure = typeof navigator !== 'undefined' && navigator.onLine === false;
   // (22 nov., latence) Le compte des changements en attente relit la file et compare chaque clé à sa copie locale (≈ 70 ms
   // au téléphone ×4, à CHAQUE rendu de la coque — chaque toucher d'onglet). Il ne sert que hors ligne, sur une base en
@@ -21860,8 +21862,8 @@ function EnAttenteEnvoi() {
   if (lectureSeuleActive()) return null;
   // (10 déc., lot « Pop-ups v4 » — « rien ne bouge au chargement ») Plus un bandeau posé en tête de l'écran (il poussait la page de
   // 60 px quand il arrivait) : la pastille v4 FLOTTANTE (src/natif/PastilleEtat.jsx), une ligne, hors de la page.
-  if (!montre && fait && !n) return <PastilleEtat icone={<Icon name="check" size={16}/>} texte={tr('pastille.envoi.fait')} sous={tr('pastille.envoi.faitSous')} attrs={{ 'data-envoi-fait': '' }}/>;
-  if (!montre) return null;
+  if (!montre && fait && !n) return <LigneReseau etat="enregistre" texte={tr('pastille.envoi.fait') + ' · ' + tr('pastille.envoi.faitSous')} attrs={{ 'data-envoi-fait': '' }}/>;
+  if (!montre) return peine && !horsLigneMesure && !horsLigneActif() && !baseKOActuel() ? <LigneReseau etat="peine" texte={tr('base.lente')} attrs={{ 'data-base-peine': '' }}/> : null;
   // (17 déc., hors-ligne-pareil) Hors ligne (réseau mesuré, porte) ou base muette : le badge « Hors ligne » est le SEUL signe —
   // la file garde tout sur l'appareil et l'envoie au retour ; « Enregistré ✓ » se dit quand le nuage l'a accepté (plus haut).
   if (horsLigneMesure || horsLigneActif() || baseKOActuel()) return null;
@@ -21875,7 +21877,8 @@ function EnAttenteEnvoi() {
   const reseau = raisonEstReseau(_syncInfo.raison, horsLigneMesure);
   const detail = tr('pastille.envoi.detail', { n }) + (_syncInfo.raison ? ' · ' + raisonSyncTr(_syncInfo.raison) : '');
   // Gardé sur cet appareil, même si l'app se ferme (src/fileEnvoi.js) : la file le garantit.
-  return <PastilleEtat icone={<Icon name="sync" size={16}/>} texte={reseau ? tr('pastille.envoi.n', { n }) : tr('pastille.envoi.enCours')} sous={tr(reseau ? 'pastille.envoi.horsLigne' : 'pastille.envoi.reessai')}
+  // (1er janv. 2027, iphone) La ligne fine, plus une bulle posée sur la liste : elle ne couvre aucun bouton.
+  return <LigneReseau etat="enattente" texte={(reseau ? tr('pastille.envoi.n', { n }) : tr('pastille.envoi.enCours')) + ' · ' + tr(reseau ? 'pastille.envoi.horsLigne' : 'pastille.envoi.reessai')}
     detail={detail} onToucher={reseau ? null : () => { try { cloudPush(); } catch (_) {} }} attrs={{ 'data-file-envoi': n, 'data-file-envoi-reseau': reseau ? '1' : '0' }}/>;
 }
 // ── (11 nov.) « HORS LIGNE · 3 GESTES EN ATTENTE » (src/gestesHorsLigne.js) ────
@@ -39752,7 +39755,7 @@ const mis=RF.fichierAbime(data.keys)?0:RF.poserFichier({ cles:Object.fromEntries
             </>}</GardeEcran>}
         {/* (8 déc., cases-fixes — Julien : « ça bouge quand ça charge ») La carte de connexion eBay arrive avec les comptes eBay, APRÈS
             l'écran : posée SOUS les messages (elle poussait toute la liste de 71 px quand elle était au-dessus). */}
-        {tab==='messages'&&designV2App&&!ordi&&<GardeEcran nom="messages:alertes"><LigneAlertes Icon={Icon}/></GardeEcran>}
+        {tab==='messages'&&designV2App&&!ordi&&<GardeEcran nom="messages:alertes"><PlaceAlerteFavoris/><LigneAlertes Icon={Icon}/></GardeEcran>}
         {/* (18 déc., Julien : « dans les messages, je veux retrouver la partie Kops avec les différents comptes ») lu seulement. */}
         {tab==='messages'&&!baseKO&&!(ordi&&designV2App)&&<GardeEcran nom="messages:kops"><Suspense fallback={null}><MessagesKops lireTout={lireTout}/></Suspense></GardeEcran>}
         {tab==='messages'&&<GardeEcran nom="messages">{rendreTache('messages')}</GardeEcran>}
