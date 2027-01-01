@@ -319,7 +319,8 @@ const EN = csv(EN_ENTETES, LIGNES.map((r) => { const c = r.slice(); c[3] = ROLE_
     dit(cpt.includes(': ventilationImport(importesParTx.get(String(tx)) || null); };'), 'W6 le reçu importé sert la règle du prix');
     dit(/fusionAchatsImportes\(out, imp, \{ exclus: achatsMasques\(\)(?:, liensKops)? \}\)/.test(cpt), 'W7 « Relier un achat » propose aussi les achats importés');
     dit(/onImporter=\{\(\)=>setImportCsvOuvert\(true\)\}/.test(cpt) && /data-aso-ouvrir="importer"/.test(lire('src/AchatsOutils.jsx')), 'W8 Achats → menu → « Importer »');
-    dit(/importe: !!o\._importe/.test(cpt) && /l\.importe \? tr\('aic\.pastille'\)/.test(lire('src/natif/ecrans/AchatsTableau.jsx')), 'W9 la ligne d’un achat importé le dit (« importé »)');
+    dit(/importe: !!o\._importe/.test(cpt) && /l\.importe && !l\.via \? tr\('aic\.pastille'\)/.test(lire('src/natif/ecrans/AchatsTableau.jsx')), 'W9 la ligne d’un achat importé le dit (« importé ») ; lu sur un outil, c’est W10');
+    dit(/marqueArticle: l\.via === 'kops' \|\| l\.via === 'souk' \? <span[^>]*data-achat-logo=\{l\.via\}><LogoSite site=\{l\.via\}[^>]*nom=\{/.test(lire('src/natif/ecrans/AchatsTableau.jsx')), 'W10 un achat lu sur un outil porte SON logo, nommé (jamais rien, jamais « importé »)');
     const textes = ['fr', 'en', 'es', 'it', 'de'].map((l) => lire(`src/i18n/langues/${l}/importAchatsCsv.js`)).join('\n') + lire('src/composants/ImportAchatsCsv.jsx');
     dit(!/kops|v-?tools|vtools/i.test(textes), 'W10 aucun nom d’outil tiers dans un texte visible');
     const fr = (await imp('src/i18n/langues/fr/importAchatsCsv.js')).default;

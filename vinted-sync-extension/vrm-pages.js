@@ -405,7 +405,7 @@
   /* Au téléphone étroit, une annonce se lit en lignes : le titre (deux au plus) et le prix ; le N°, l'âge et les vues ; l'état s'il y en a un. L'état à côté
      du titre ne lui laissait que dix lettres par ligne, et le N° passait par-dessus. */
   @media (max-width: 400px) { .table6:is(#z9, [data-compact9]) { & .tr6.tr6 { grid-template-rows: auto auto auto !important; }
-    & .tr6 > .art6.art6 { align-self: stretch !important; align-content: space-between !important; & > .ti { align-self: start; white-space: normal !important; max-height: 38px; } & > .ti9s { align-self: end; } }
+    & .tr6 > .art6.art6 { align-self: stretch !important; align-content: space-between !important; & > .ti.ti { align-self: start; display: -webkit-box !important; -webkit-box-orient: vertical; -webkit-line-clamp: 2 !important; white-space: normal !important; max-height: 38px; } & > .ti9s { align-self: end; } }
     & .tr6 > .case9.case9 { align-self: end !important; margin-bottom: -8px !important; }
     & .tr6 > .cels6.cels6 { display: contents !important; & > .cel6[data-col="prix"] { grid-area: 1 / 3 / 2 / 4 !important; align-self: start !important; } & > .cel6[data-col="statut"] { grid-area: 3 / 2 / 4 / 4 !important; justify-self: start !important; margin: 6px 0 2px 60px !important; text-align: left; } } } }
   @media (min-width: 761px) and (max-width: 1180px) { :is(#z9, .vx6)[data-page="achats"] .ac9-seg.ac9-seg { flex-wrap: wrap !important; } .fav6-table .cel6[data-col="etat"] .et6:is(#z9, *) { white-space: normal !important; } }

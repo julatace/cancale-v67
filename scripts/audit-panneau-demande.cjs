@@ -90,6 +90,8 @@ juge('A2 <scripts-sites> (Leboncoin, Vestiaire)', blocPanneau(sites), sites);
   const vinted = new Set();
   for (const c of man.content_scripts || []) if ((c.matches || []).some((h) => /vinted\.fr/.test(h))) for (const f of c.js || []) vinted.add(f);
   const octets = [...vinted].reduce((s, f) => { try { return s + fs.statSync(path.join(EXT, f)).size; } catch (_) { return s; } }, 0);
+  // (1er janv. 2027) vrm-bilan.js ne montre plus rien sur Vinted depuis le 29 déc. (c'est le robot qui parle) : il n'y est plus chargé ; l'outil le reçoit par son propre enregistrement.
+  dit(![...vinted].some((f) => /vrm-bilan\.js$/.test(f)), 'A4 vrm-bilan.js, muet sur Vinted, n’est pas chargé sur ses pages');
   dit(octets > 0 && octets <= BUDGET_OCTETS, `A4 injecté dans chaque page Vinted : ${octets} octets, ${vinted.size} fichiers (budget ${BUDGET_OCTETS})`);
   dit(chargeur.length > 0 && Buffer.byteLength(chargeur) <= CHARGEUR_MAX, `A4 le chargeur pèse ${Buffer.byteLength(chargeur)} octets (≤ ${CHARGEUR_MAX})`);
 }
