@@ -34,6 +34,8 @@
 'use strict';
 const { basculerSombre } = require('./_sombre.cjs');   // 9 déc. : « Mode sombre » = la pilule « Sombre » d'Apparence
 process.env.BANC_PORT = process.env.BANC_PORT || '9310';
+// (1er janv., v20-réglages) On juge l'écran SERVI aux vendeurs (src/designV2/reglage.js) : l'ancien arbre ne vit plus que pour les bancs.
+process.env.BANC_DESIGN_V2 = process.env.BANC_DESIGN_V2 || 'defaut';
 require('./_porte-banc.cjs');
 const path = require('path'), fs = require('fs');
 const NV = require('./nouveau-vendeur.cjs');
@@ -68,15 +70,24 @@ const VUS = { 73000: 'autre', 73001: 'autre', 73002: 'autre' };
 
 // (14 nov., refonte de la coque) Au téléphone, la pastille « Actions Vinted » ne tient plus dans la barre du haut
 // (loupe · cloche · compte) : son panneau s'ouvre par le menu du compte. À l'ordinateur, l'île la montre.
-const ouvrirEtatActions = async (pg) => {
-  const b = pg.locator('.vrm-app-header [data-etat-actions]').first();
-  if (await b.isVisible().catch(() => false)) { await b.click().catch(() => {}); return; }
-  await pg.locator('[data-profil-tete]').first().click().catch(() => {}); await pg.waitForTimeout(800);
-  await pg.locator('[data-profil-menu="etat-actions"]').first().click().catch(() => {}); await pg.waitForTimeout(400);
+// (14 déc., barre-laterale ; 31 déc., Menu en quatre groupes) Aujourd'hui : « État des actions » est une ligne de la colonne à
+// l'ordinateur (Outils) ; au téléphone, Paramètres › Aide › Tout va bien ? › État des actions. Par SES touchers, jamais par l'événement.
+const toucher = async (pg, sel, att = 900) => { const b = pg.locator(sel).filter({ visible: true }).first(); const vu = await b.waitFor({ state: 'visible', timeout: 8000 }).then(() => true, () => false); if (vu) await b.click({ timeout: 8000 }).catch(() => {}); await pg.waitForTimeout(att); return vu; };
+const ouvrirEtatActions = async (pg, W) => {
+  if (W >= 600) return toucher(pg, '.vrm-app-header [data-etat-actions], [data-n-plus-entree="etat-actions"]');
+  await pg.goto(`http://localhost:${PORT}/?tab=settings`, { waitUntil: 'domcontentloaded' }); await attendre(2500);
+  for (const sel of ['[data-categorie-ouvrir="aide"]', '[data-sous-ouvrir="toutvabien"]', '[data-reglage-etat-actions]']) if (!await toucher(pg, sel)) return false;
+  return true;
+};
+// La cloche : la barre du haut à l'ordinateur ; au téléphone la 1re rangée du Menu (le rond grille porte le nombre, 23 déc.).
+const ouvrirCloche = async (pg, W) => {
+  if (W >= 600) return toucher(pg, 'button[data-tete-cloche], [data-centre-notifs-cloche]');
+  return (await toucher(pg, '[data-v4-rond="grille"], [data-n-coque-plus]')) && toucher(pg, '[data-menu-ouvrir-centre]');
 };
 const sonde = (pg) => pg.evaluate(() => {
   const vis = (e) => { if (!e || !e.getClientRects().length) return false; const r = e.getBoundingClientRect(); if (r.width < 1 || r.height < 1) return false; for (let p = e; p && p !== document.documentElement; p = p.parentElement) { const s = getComputedStyle(p); if (s.visibility === 'hidden' || s.display === 'none' || Number(s.opacity) < 0.05) return false; } return true; };
-  const tete = document.querySelector('.vrm-app-header');
+  // La barre RENDUE : celle de l'app à l'ordinateur, celle de l'écran (`n-barre-titre`) au téléphone ; l'ancienne barre y est cachée.
+  const tete = [...document.querySelectorAll('.vrm-app-header, [data-barre-haut-ronds], .n-barre-titre')].find(vis);
   const boutons = tete ? [...tete.querySelectorAll('button')].filter(vis) : [];
   const etat = tete && tete.querySelector('[data-etat-actions]');
   const apres = etat ? getComputedStyle(etat, '::after').content : '';
@@ -89,7 +100,10 @@ const sonde = (pg) => pg.evaluate(() => {
     iEnCss: /["']i["']/.test(apres || ''),
     point: point ? { vis: vis(point), w: Math.round(point.getBoundingClientRect().width), fond: ps.backgroundColor, ton: point.getAttribute('data-etat-point') } : null,
     oeilTete: tete ? [...tete.querySelectorAll('[data-bouton-montants]')].filter(vis).length : 0,
-    nuage: tete ? [...tete.querySelectorAll('.vrm-sync-status')].filter(vis).map((b) => b.getAttribute('data-sync-etat')) : [],
+    // (14 déc.) le nuage barré et son mot vivent au pied de la colonne à l'ordinateur ; au téléphone, la barre de Paramètres le dit
+    // (« Pas encore synchronisé », « Réessayer »).
+    echec: [...document.querySelectorAll('[data-statut-reglages="echec"]')].filter(vis).length, reessayer: [...document.querySelectorAll('[data-statut-reglages="echec"] button')].filter(vis).length,
+    nuage: tete ? [...document.querySelectorAll('.vrm-sync-status')].filter(vis).map((b) => b.getAttribute('data-sync-etat')) : [],
     stream: document.querySelectorAll('[data-bouton-stream]').length, oeil: document.querySelectorAll('[data-bouton-montants]').length,
   };
 });
@@ -101,17 +115,20 @@ async function enTete(nav, { W, theme }) {
   const s = await sonde(pg);
   if (W < 600) {
     dit(!s.iEnCss, 'H1', `${T} aucune icône « ⓘ » pour l'état au téléphone`, JSON.stringify(s));
-    dit(s.point && ((s.point.vis && s.point.w >= 8 && !/rgba\(0, 0, 0, 0\)/.test(s.point.fond)) || s.point.ton === 'ok'), 'H1', `${T} l'état est un point de couleur visible (sur la photo du compte ; rien quand tu peux agir)`, JSON.stringify(s.point));
-    dit(s.boutons.length <= 4, 'H1', `${T} au plus 4 commandes dans l'en-tête quand tout va bien (${s.boutons.length})`, s.boutons.join(' | '));
+    dit(s.boutons.length >= 1 && s.boutons.length <= 4, 'H1', `${T} au plus 4 commandes dans l'en-tête quand tout va bien (${s.boutons.length})`, s.boutons.join(' | '));
   }
-  dit(!s.nuage.length, 'H1', `${T} le nuage n'est pas dans l'en-tête quand rien n'a raté`, JSON.stringify(s.nuage));
+  dit(!s.nuage.length && !s.echec, 'H1', `${T} aucun nuage (en-tête, colonne) quand rien n'a raté`, JSON.stringify(s.nuage));
   // (6 nov.) « Stream » n'est dans l'en-tête que s'il est choisi dans les réglages
   // (éteint par défaut) ; sans lui, l'œil des montants (un seul des deux).
   // (14 nov.) Au téléphone, l'œil vit dans le menu du compte (trois icônes au plus dans la barre).
-  dit(s.stream === 0 && (W < 600 ? s.oeilTete === 0 : s.oeil === 1), 'H1', `${T} par défaut : ${W < 600 ? 'ni œil ni « Stream » dans la barre (l’œil est dans le menu du compte)' : 'l’œil des montants, pas de bouton « Stream »'}`, JSON.stringify({ stream: s.stream, oeil: s.oeil, oeilTete: s.oeilTete }));
+  // (14 déc., barre-laterale ; v4) L'œil des montants est une ligne NOMMÉE : menu de la carte du compte (colonne) à l'ordinateur ;
+  // au téléphone il n'est pas dans la barre (deux ronds). Un seul, jamais avec « Stream ».
+  let oeilMenu = null;
+  if (W >= 600) { await toucher(pg, '[data-nav-compte]', 600); oeilMenu = await pg.evaluate(() => [...document.querySelectorAll('[data-n-menu-compte] [data-bouton-montants]')].filter((e) => e.getClientRects().length).map((e) => Math.round(e.getBoundingClientRect().height))); await capture(pg, `ch-menu-compte-${W}-${theme}`); await pg.keyboard.press('Escape'); await attendre(300); }
+  dit(s.stream === 0 && s.oeilTete === 0 && (W < 600 || (oeilMenu.length === 1 && oeilMenu[0] >= 32)), 'H1', `${T} par défaut : ${W < 600 ? 'ni œil ni « Stream » dans la barre' : 'UN œil des montants, dans le menu du compte, pas de bouton « Stream »'}`, JSON.stringify({ stream: s.stream, oeilMenu, oeilTete: s.oeilTete }));
   await capture(pg, `ch-entete-${W}-${theme}`);
   // H2 — le panneau de la pastille.
-  await ouvrirEtatActions(pg);
+  const ouvertEtat = await ouvrirEtatActions(pg, W);
   await pg.waitForFunction(() => { const d = document.querySelector('[data-etat-derniere]'); return d && d.getAttribute('data-etat-derniere') !== 'encours'; }, null, { timeout: 8000 }).catch(() => {});
   await attendre(400);
   const p = await pg.evaluate(() => {
@@ -119,6 +136,9 @@ async function enTete(nav, { W, theme }) {
     const lignes = [...document.querySelectorAll('[data-fraicheur-compte]')].map((l) => ({ p: l.getAttribute('data-fraicheur-compte'), t: l.innerText }));
     return { etat: d && d.getAttribute('data-etat-derniere'), source: d && d.getAttribute('data-etat-derniere-source'), txt: d ? d.innerText : '', lignes };
   });
+  // H1 (suite) — l'état se dit d'un signe COLORÉ et d'un mot, à l'ouverture du panneau (v4 : plus de point sur une photo de compte).
+  const etatVu = await pg.evaluate(() => { const i = document.querySelector('[data-etat-tete] .vrm-etat-icone'), t = document.querySelector('[data-etat-verdict]'); const vis = (e) => !!e && e.getClientRects().length > 0; const c = vis(i) ? getComputedStyle(i) : null; return { ton: (document.querySelector('[data-etat-panneau]') || { getAttribute: () => null }).getAttribute('data-etat-ton'), w: vis(i) ? Math.round(i.getBoundingClientRect().width) : 0, couleur: c ? c.color : '', mot: vis(t) ? t.innerText.trim() : '' }; });
+  dit(ouvertEtat && !!etatVu.ton && etatVu.w >= 8 && !!etatVu.couleur && !/, 0\)$/.test(etatVu.couleur) && etatVu.mot.length > 2, 'H1', `${T} « État des actions » s'ouvre par ses touchers et dit l'état : un signe coloré, un mot`, JSON.stringify({ ouvertEtat, ...etatVu }));
   const relus = p.lignes.filter((l) => l.p === 'vinted' && /relu|ouvert/.test(l.t)).length;
   dit(relus >= 1 && p.etat === 'lue', 'H2', `${T} « Dernière capture » ne contredit pas la liste (${relus} compte(s) Vinted relus ⇒ capture « lue »)`, JSON.stringify(p));
   dit(relus >= 1 && p.source === 'comptes', 'H2', `${T} « Dernière capture » lit la MÊME source que la liste`, JSON.stringify({ source: p.source }));
@@ -157,9 +177,9 @@ async function enTete(nav, { W, theme }) {
   await pg.route('**/rest/v1/**', (route) => { const m = route.request().method(); if (m === 'POST' || m === 'PATCH') return route.fulfill({ status: 503, contentType: 'application/json', body: '{"message":"indisponible"}' }); return route.fallback(); });
   await pg.goto(`http://localhost:${PORT}/?tab=settings`, { waitUntil: 'domcontentloaded' }); await attendre(3000);
   await basculerSombre(pg).catch(() => {});   // un réglage SYNCHRONISÉ (vinted_dark)
-  await pg.waitForFunction(() => { const b = document.querySelector('.vrm-app-header .vrm-sync-status'); return b && /error|refus/.test(b.getAttribute('data-sync-etat') || ''); }, null, { timeout: 15000 }).catch(() => {});
+  await pg.waitForFunction(() => { const b = document.querySelector('.vrm-sync-status'); return (b && /error|refus/.test(b.getAttribute('data-sync-etat') || '')) || !!document.querySelector('[data-statut-reglages="echec"]'); }, null, { timeout: 15000 }).catch(() => {});
   const s2 = await sonde(pg);
-  dit(s2.nuage.some((x) => x === 'error' || x === 'refus'), 'H1', `${T} une sauvegarde ratée (503) fait apparaître le nuage`, JSON.stringify(s2.nuage));
+  dit((W < 600 || s2.nuage.some((x) => x === 'error' || x === 'refus')) && s2.echec === 1 && s2.reessayer === 1, 'H1', `${T} une sauvegarde ratée (503) se dit : ${W < 600 ? '' : 'le nuage barré, '}la phrase et « Réessayer »`, JSON.stringify({ nuage: s2.nuage, echec: s2.echec, reessayer: s2.reessayer }));
   await capture(pg, `ch-nuage-${W}-${theme}`);
   dit(!o.journal.erreurs.length, 'H0', `${T} aucune erreur JS (en-tête)`, o.journal.erreurs.join(' ¦ '));
   await o.ctx.close();
@@ -168,15 +188,23 @@ async function enTete(nav, { W, theme }) {
 async function parametres(nav, { W, theme }) {
   const T = `[${W}px ${theme}]`;
   const o = await NV.ouvrir(nav, { W, sombre: theme === 'sombre', base: { lignes: jeu(), comptes: NV.JEU_COMPTES, ecritures: 0 }, tab: 'settings' });
-  const { pg } = o; await attendre(3500);
+  const { pg } = o;
+  // (22 déc., panneau) le titre de CHAQUE écran est dans la barre du haut : on le compare à celui d'Aujourd'hui, mesuré ici, plus à un nombre fixe.
+  let gAilleurs = null;
+  if (W >= 1024) {
+    await pg.goto(`http://localhost:${PORT}/?tab=journee`, { waitUntil: 'domcontentloaded' }); await attendre(3500);
+    gAilleurs = await pg.evaluate(() => { const main = document.querySelector('.vrm-main'), h = [...document.querySelectorAll('h1')].find((e) => e.getClientRects().length && e.getBoundingClientRect().width > 1 && e.innerText.trim()); return main && h ? Math.round(h.getBoundingClientRect().left - main.getBoundingClientRect().left) : null; });
+    await pg.goto(`http://localhost:${PORT}/?tab=settings`, { waitUntil: 'domcontentloaded' });
+  }
+  await attendre(3500);
   const mesure = () => pg.evaluate(() => {
     const vis = (e) => { if (!e || !e.getClientRects().length) return false; const r = e.getBoundingClientRect(); if (r.width < 1 || r.height < 1) return false; for (let p = e; p && p !== document.documentElement; p = p.parentElement) { const s = getComputedStyle(p); if (s.visibility === 'hidden' || s.display === 'none') return false; } return true; };
     const plein = (c) => { const m = /rgba?\(([^)]+)\)/.exec(c || ''); if (!m) return false; const v = m[1].split(/[ ,/]+/).filter(Boolean).map(Number); return v.length < 4 || v[3] > 0.05; };
     const carte = (e) => { const s = getComputedStyle(e); return plein(s.backgroundColor) && (s.boxShadow !== 'none' || ['Top', 'Right', 'Bottom', 'Left'].every((c) => parseFloat(s['border' + c + 'Width']) > 0)); };
     const set = document.querySelector('.vrm-set');
     const icones = {}; const doublons = [];
-    for (const l of [...document.querySelectorAll('.vrm-set-liste .vrm-set-ligne, [data-categories-reglages] .vg-pm-tuile')].filter(vis)) {   /* (15 nov., verre 2) au téléphone, les catégories sont des TUILES (maquette validée) : la même règle, sur leur icône */
-      /* (15 nov.) une CATÉGORIE (plaque d'encre) et un réglage (icône gravée) ne se confondent pas : comparés chacun avec les siens */ const sv = l.querySelector('.vrm-set-ic svg, .vrm-pm-cat-ic svg, .vg-pm-tuile-ic svg'); if (!sv) continue; const k = (sv.closest('.vrm-pm-cat-ic, .vg-pm-tuile-ic') || l.closest('[data-categorie-ouvrir]') ? 'cat:' : 'reg:')   /* (9 déc., v4) une catégorie est une rangée `data-categorie-ouvrir` */ + sv.innerHTML.replace(/\s+/g, ''); const n = (l.querySelector('.vrm-set-lib b') || l).innerText.trim();
+    for (const l of [...document.querySelectorAll('.vrm-set-liste .vrm-set-ligne, [data-categories-reglages] .vg-pm-tuile, [data-categories-reglages] .v2-pm-rangee')].filter(vis)) {   /* (15 nov., verre 2) au téléphone, les catégories sont des TUILES (maquette validée) : la même règle, sur leur icône */
+      /* (15 nov.) une CATÉGORIE (plaque d'encre) et un réglage (icône gravée) ne se confondent pas : comparés chacun avec les siens */ const sv = l.querySelector('.vrm-set-ic svg, .vrm-pm-cat-ic svg, .vg-pm-tuile-ic svg') || (l.matches('.v2-pm-rangee') ? l.querySelector('svg') : null); if (!sv) continue; const k = (sv.closest('.vrm-pm-cat-ic, .vg-pm-tuile-ic') || l.closest('[data-categorie-ouvrir]') ? 'cat:' : 'reg:')   /* (9 déc., v4) une catégorie est une rangée `data-categorie-ouvrir` */ + sv.innerHTML.replace(/\s+/g, ''); const n = (l.querySelector('.vrm-set-lib b, .v2-pm-lib') || l).innerText.trim();
       if (icones[k] && icones[k] !== n) doublons.push(`${icones[k]} = ${n}`); else icones[k] = n;
     }
     // Carte dans une carte : une liste (déjà une carte) dans un groupe qui en est une aussi,
@@ -196,7 +224,8 @@ async function parametres(nav, { W, theme }) {
       statut: st && vis(st) && h1 ? { haut: Math.round(st.getBoundingClientRect().top), titreHaut: Math.round(h1.getBoundingClientRect().top), titreBas: Math.round(h1.getBoundingClientRect().bottom) } : null,
       gauche: h1 && main ? Math.round(h1.getBoundingClientRect().left - main.getBoundingClientRect().left) : null,
       texte: set ? set.innerText : '',
-      avatars: [...document.querySelectorAll('[data-profil-compte] .vrm-set-avatar, [data-photo-profil] span, .vrm-pm4-moi .vrm-pm4-av')]   /* (9 déc., maquette v4 26) l'avatar de la carte « Mon profil » */.filter((e) => vis(e) && /^[A-Z?]$|^$/.test(e.innerText.trim()) && e.getBoundingClientRect().width >= 40).length,
+// (26 déc.) à l'ordinateur l'avatar est celui de la ligne du compte, au sommaire : on compte TOUT rond à une lettre de Paramètres.
+      avatars: [...document.querySelectorAll('.vrm-set *')].filter((e) => vis(e) && /^[A-Z?]$/.test((e.innerText || '').trim()) && e.getBoundingClientRect().width >= 28 && parseFloat(getComputedStyle(e).borderTopLeftRadius) >= e.getBoundingClientRect().width / 2 - 1).filter((e, _, l) => !l.some((x) => x !== e && x.contains(e))).length,
       photoHors: [...document.querySelectorAll('[data-photo-profil]')].filter((e) => vis(e) && !e.closest('[data-profil-compte]')).length,
       // (15 nov., rouges-connus) Une RANGÉE par endroit : « Bientôt » (`data-connexion-indispo`) vit DANS la rangée Discord de
       // `ConnexionsCompte` (11 nov., DJ6) — elle était comptée une seconde fois.
@@ -206,19 +235,19 @@ async function parametres(nav, { W, theme }) {
   const m = await mesure();
   // (15 nov., Paramètres en dix catégories) Au téléphone, « Organisation » est sous « Stock et rangement », DANS la
   // catégorie « Ventes, colis et stock » depuis le 6 déc. (CLAUDE.md §3) : on la touche, comme lui, puis on revient.
-  if (!m.orgaLien && await pg.locator('[data-categorie-ouvrir="ventes"]').first().isVisible().catch(() => false)) {
-    await pg.locator('[data-categorie-ouvrir="ventes"]').first().click(); await attendre(700);
+  if (!m.orgaLien && await pg.locator('[data-categorie-ouvrir="rangement"]').first().isVisible().catch(() => false)) {
+    await pg.locator('[data-categorie-ouvrir="rangement"]').first().click(); await attendre(700);
     const s = await mesure(); m.orgaLien = s.orgaLien; m.orgaLigne = s.orgaLigne;
     await pg.locator('[data-categorie-retour]').first().click().catch(() => {}); await attendre(500);
   }
   // (15 nov., verre 2) Au téléphone : neuf tuiles à icône + « Mon compte » en carte à AVATAR (maquette validée) ⇒ 9 icônes distinctes.
-  // (9 déc., maquette v4 25) au téléphone : la carte du compte (avatar) + les HUIT catégories à icône ⇒ 8 icônes distinctes.
-  dit(!m.doublons.length && m.n >= (W < 600 ? 8 : 12), 'H3', `${T} Réglages : une icône par ligne (${m.n} distinctes)`, m.doublons.join(' ¦ '));
-  dit(!m.orgaLigne && m.orgaLien, 'H3', `${T} « Organisation » : UNE entrée, joignable (la rangée de Ventes › Stock)`, JSON.stringify({ ligne: m.orgaLigne, lien: m.orgaLien }));
+  // (30 déc.) au téléphone : la carte du compte (avatar) + les DIX catégories à icône ⇒ 10 icônes distinctes.
+  dit(!m.doublons.length && m.n >= (W < 600 ? 10 : 12), 'H3', `${T} Réglages : une icône par ligne (${m.n} distinctes)`, m.doublons.join(' ¦ '));
+  dit(!m.orgaLigne && m.orgaLien, 'H3', `${T} « Organisation » : UNE entrée, joignable (la rangée de Stock et numéros)`, JSON.stringify({ ligne: m.orgaLigne, lien: m.orgaLien }));
   dit(!m.cdc.length, 'H3', `${T} Réglages : aucune carte dans une carte`, m.cdc.join(' ¦ '));
   dit(!m.statut || (m.statut.haut >= m.statut.titreHaut - 4 && m.statut.haut <= m.statut.titreBas), 'H3', `${T} « Enregistrement… » dans la ligne du titre, pas au-dessus`, JSON.stringify(m.statut));
   if (W >= 1024) {
-    dit(m.gauche != null && m.gauche <= 24, 'H3', `${T} la colonne commence où commencent les autres écrans (titre à ${m.gauche} px du bord du contenu)`, String(m.gauche));
+    dit(m.gauche != null && gAilleurs != null && Math.abs(m.gauche - gAilleurs) <= 1, 'H3', `${T} la colonne commence où commencent les autres écrans (titre à ${m.gauche} px du bord du contenu, Aujourd'hui à ${gAilleurs})`, JSON.stringify({ parametres: m.gauche, ailleurs: gAilleurs }));
   }
   // (15 nov., rouges-connus) « E-mails » est le MOT RETENU (src/libelles.js `NOTIONS.emails` : titre « E-mails », écarté
   // « emails ») : l'ancienne expression `e-?mails` rejetait aussi le bon mot, montré depuis les dix catégories de Paramètres.
@@ -261,8 +290,8 @@ async function cloche(nav, { W, theme, scenario }) {
   await attendre(4000);
   // L'ancienne cloche lisait les achats 4 s après le chargement du nuage : on laisse le temps qu'elle aurait eu.
   await attendre(6000);
-  const pastille = await pg.evaluate(() => { const p = document.querySelector('[data-centre-notifs-cloche] .vrm-cn-pastille'); return p ? p.innerText.trim() : ''; });
-  await pg.locator('[data-centre-notifs-cloche]').first().click().catch(() => {});
+  const pastille = await pg.evaluate(() => { const p = [...document.querySelectorAll('[data-tete-cloche] .n-tb-rond-n, [data-centre-notifs-cloche] .vrm-cn-pastille')].find((e) => e.getClientRects().length); return p ? p.innerText.trim() : ''; });
+  await ouvrirCloche(pg, W);
   await pg.waitForSelector('[data-centre-notifs]', { timeout: 6000 }).catch(() => {});
   await attendre(1600);
   const f = await pg.evaluate(() => {

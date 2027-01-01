@@ -151,7 +151,7 @@ const resume = (l) => JSON.stringify(l.map((r) => ({ c: r.data.compte, g: r.data
       s = await lire(pg); const L = s.L;
       dit(L[A].etat === 'afaire' && L[A].bouton === null, 'B3 pendant : atelier_test « à faire », aucun second envoi proposé', JSON.stringify(L[A]));
       dit(L[B].etat === 'fait', 'A1b second_test, LU en vacances : fait, rien envoyé', JSON.stringify(L[B]));
-      dit(L[C].etat === 'passu' && L[C].bouton === 'lecture' && /vinted\.fr|ordinateur|onglet/i.test(L[C].texte), 'B5 troisieme, jamais lu : « pas su », bouton éteint, le geste dit', JSON.stringify(L[C]));
+      dit(L[C].etat === 'passu' && L[C].bouton === 'lecture' && /Ouvre [^.]*Vinted/i.test(L[C].texte), 'B5 troisieme, jamais lu : « pas su », bouton éteint, le geste dit', JSON.stringify(L[C]));
       dit(new Set([L[A].mot, L[B].mot, L[C].mot]).size === 3 && [A, B, C].every((u) => L[u].mot), 'A2 trois mots différents pour les trois états', [L[A].mot, L[B].mot, L[C].mot].join(' | '));
       dit(s.liens.some((h) => /vestiairecollective/.test(h)), 'A4 Vestiaire, à faire sur le site : un lien', s.liens.join(' '));
       dit(!s.orange, 'B6 aucun orange (décision du 23 nov.)');
@@ -190,7 +190,7 @@ const resume = (l) => JSON.stringify(l.map((r) => ({ c: r.data.compte, g: r.data
     await essaie('F ' + T.nom, async () => {
       const { ctx, pg } = await page(nav, T, { onglet: '42000999' }); await partir(pg); const s = await lire(pg);
       dit(!commandes().length, 'F1 l’onglet sur un autre compte : rien ne part', resume(commandes()));
-      dit(s && s.L[A].bouton === 'lecture' && s.L[C].bouton === 'lecture' && [A, C].every((u) => /vinted\.fr|ordinateur|onglet/i.test(s.L[u].texte)), 'F2 chaque compte pas en vacances dit quoi ouvrir', s && JSON.stringify(s.L));
+      dit(s && s.L[A].bouton === 'lecture' && s.L[C].bouton === 'lecture' && [A, C].every((u) => /Ouvre [^.]*Vinted/i.test(s.L[u].texte)), 'F2 chaque compte pas en vacances dit quoi ouvrir', s && JSON.stringify(s.L));
       await ctx.close();
     });
   }
