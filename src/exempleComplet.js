@@ -9,7 +9,7 @@
 // ⚠️ TOUTES LES DATES partent de `now`, à l'heure du visiteur, jamais dans le futur : un lundi, un 1er janvier ou à 0 h 05 la
 //    semaine et le mois restent justes (scripts/audit-exemple-complet.cjs joue ces instants).
 // `jeuExemple` (exempleDonnees.js) ne bouge pas : une quinzaine de bancs le servent tel quel.
-import { jeuExemple, ligneDUnSiteFerme, LIEU_EXEMPLE } from './exempleDonnees.js';
+import { ST_BORDEREAU, ST_ROUTE, RELAIS_ST, jeuExemple, ligneDUnSiteFerme, LIEU_EXEMPLE } from './exempleDonnees.js';
 import { photoDeLaPaire, descriptionDeLaPaire } from './exemplePhotos.js';
 import { UID_EXEMPLE } from './exempleIdentite.js';
 import { CLE_STATS_ACHATS, depuisPublication, ligneStatsAchat } from './achats/statsAchatsLigne.js';
@@ -21,7 +21,8 @@ const JOURS_HISTORIQUE = 76;
 const NB_EBAY = 5;                                    // les cinq premiers N° sont ceux des articles vendus sur eBay
 const TX_VENTE = 6299999, TX_ACHAT = 7399999;           // hors de la plage de Vinted ; le plus récent porte le plus grand
 const FINAL = 'Commande finalisée';
-const RELAIS_ST = "La livraison n'a pas encore eu lieu - colis déposé en bureau de Poste ou point relais";
+// francais-differe: repli dit — un texte d'exemple traduit par l'app (crochet `__vrmTrOu`) ; lu seul par un audit, le français.
+const dit = (cle, fr, v) => { const f = typeof globalThis !== 'undefined' ? globalThis.__vrmTrOu : null; return typeof f === 'function' ? f(cle, fr, v) : (v ? String(fr).replace(/\{(\w+)\}/g, (m, k) => (k in v ? String(v[k]) : m)) : fr); };
 // Les articles sans photo propre (une photo n'est JAMAIS prêtée à un second article, src/exemplePhotos.js).
 const SANS_PHOTO = [
   ['Nike', 'Blazer Mid blanche'], ['Adidas', 'Gazelle bleue'], ['New Balance', '2002R grise'], ['Puma', 'Palermo verte'], ['Asics', 'Gel-1130 argent'],
@@ -73,7 +74,7 @@ export function jeuExempleComplet(now = Date.now(), options = {}) {
     achats[uid].push({ transaction_id: tx, conversation_id: 84999 - n, title: titre, brand_title: marque, size_title: String(taille), price: { amount: prix.toFixed(2), currency_code: 'EUR' }, status: statut, transaction_user_status: tus, date: iso(t), photo: ph });
     const c = Math.round(prix * 100), p = paye(prix);
     pubAchats.push(ligneStatsAchat({ t, site: 'vinted', compte: LOGIN[uid], eur: p / 100, marque, marqueLue: true, etat: statut === FINAL ? 'a' : statut === RELAIS_ST ? 'p' : 'r' }));
-    recus.push({ id: `email_achat_${tx}`, data: { transaction: String(tx), type: 'vinted', subject: `Ton reçu pour la commande « ${titre} »`, article: titre, prix: virgule(p), account: LOGIN[uid], uid, receivedAt: iso(Math.min(now, t + 120000)), expediteur: 'authentifie',
+    recus.push({ id: `email_achat_${tx}`, data: { transaction: String(tx), type: 'vinted', subject: dit('exemple.recu.sujet', 'Ton reçu pour la commande « {titre} »', { titre }), article: titre, prix: virgule(p), account: LOGIN[uid], uid, receivedAt: iso(Math.min(now, t + 120000)), expediteur: 'authentifie',
       texte: `Montant payé ${eur(p)}\nArticle ${eur(c)}\nFrais de port ${eur(PORT)}\nFrais Vinted ${eur(frais(c))}\nMode de paiement : Porte-monnaie\nN° de transaction ${tx}` } });
     return tx;
   };
@@ -92,7 +93,7 @@ export function jeuExempleComplet(now = Date.now(), options = {}) {
     const uid = i % 3 === 1 ? U2 : U1, tx = TX_VENTE - i, item = 51999 - i, k = i < PHOTO_VENTE.length ? PHOTO_VENTE[i] : null;
     const taille = 38 + ((i * 5) % 7), prix = PRIX[i % PRIX.length], a = article(k, i, taille), ph = photo(k), t = jour(j, r ? 9.5 : 11 + (i % 8));
     const aEnvoyer = i < 3, enRoute = !aEnvoyer && j < 3, verse = jour(Math.max(0, j - 3), 10);
-    const statut = aEnvoyer ? 'Bordereau envoyé au vendeur' : enRoute ? "Colis en cours d'acheminement" : FINAL;
+    const statut = aEnvoyer ? ST_BORDEREAU : enRoute ? ST_ROUTE : FINAL;
     ventes[uid].push({ transaction_id: tx, conversation_id: 86999 - i, item_id: item, title: a.titre, brand_title: a.marque, size_title: String(taille), price: { amount: prix.toFixed(2), currency_code: 'EUR' }, status: statut, transaction_user_status: aEnvoyer ? 'needs_action' : enRoute ? 'waiting' : 'completed', date: iso(t), photo: ph });
     details.push({ id: `harvest_${uid}_txn_${tx}`, data: { capturedAt: lu, payload: { transaction: { id: tx, item_id: item, status: aEnvoyer ? 230 : enRoute ? 320 : 450, status_title: statut, status_updated_at: iso(aEnvoyer || enRoute ? t : verse) } } } });
     const cree = minuit(j + 6);
@@ -100,7 +101,7 @@ export function jeuExempleComplet(now = Date.now(), options = {}) {
     fiches[item].buyFromId = String(acheter(uid, { ...a, taille, prix: cout(prix), t: jour(j + 11, 13 + (i % 6)), ph }));
     if (statut === FINAL) { const m = new Date(verse), ym = `${m.getFullYear()}-${String(m.getMonth() + 1).padStart(2, '0')}`; (parMois[ym] = parMois[ym] || []).push(['vinted:' + tx, prix]); }
     if (aEnvoyer || enRoute) attente[uid] += prix; else if (j < 9) dispo[uid] += prix;
-    if (aEnvoyer) bordereaux.push({ id: `email_bord_${tx}`, data: { transaction: String(tx), filename: `bordereau-${tx}.pdf`, pdfB64: pdfExemple(i + 1), suivi: String(61840001 + i), modele: a.titre, account: LOGIN[uid], receivedAt: iso(Math.min(now, t + 600000)), dateLimite: new Date(minuit(-6 + i)).toLocaleDateString('fr-FR') + ' 23 h 59', type: 'vinted', transporteur: 'mondialrelay' } });
+    if (aEnvoyer) bordereaux.push({ id: `email_bord_${tx}`, data: { transaction: String(tx), filename: 'bordereau-' + tx + '.pdf', pdfB64: pdfExemple(i + 1), suivi: String(61840001 + i), modele: a.titre, account: LOGIN[uid], receivedAt: iso(Math.min(now, t + 600000)), dateLimite: new Date(minuit(-6 + i)).toLocaleDateString('fr-FR') + ' 23 h 59', type: 'vinted', transporteur: 'mondialrelay' } });
   });
   // Les N° des annonces suivent ceux des articles vendus (jamais un N° redonné, §5).
   listes.forEach((l) => { const uid = l.id.split('_')[1]; l.data.payload.items.forEach((x) => {
@@ -112,7 +113,7 @@ export function jeuExempleComplet(now = Date.now(), options = {}) {
   // 3. LES ACHATS EN COURS : un colis Vinted au point relais (son code), trois en route avec leur suivi.
   const enCours = [[16, U1, 4, 36, RELAIS_ST, 'needs_action', 41], [17, U2, 2, 41, 'Le vendeur a expédié la commande', 'waiting', 42], [18, U1, 1, 33, 'Le vendeur a expédié la commande', 'waiting', 43], [null, U1, 0, 28, 'Le vendeur a expédié la commande', 'waiting', 40]];
   const txEnCours = enCours.map(([k, uid, j, prix, statut, tus, taille]) => acheter(uid, { ...article(k, 9, taille), taille, prix, t: jour(j, 12), statut, tus, ph: photo(k) }));
-  enCours.forEach(([, uid, j], i) => { const tx = String(txEnCours[i]), at = iso(jour(j, 18)), pas = { t: 'Colis pris en charge', at };
+  enCours.forEach(([, uid, j], i) => { const tx = String(txEnCours[i]), at = iso(jour(j, 18)), pas = { t: dit('exemple.suivi.pris', 'Colis pris en charge'), at };
     suivis.push({ id: `harvest_${uid}_suivi_${tx}`, data: { tx, suivi: `EX${tx}`, transporteur: 'Mondial Relay', capturedAt: lu, etapes: [pas], dernier: pas, relaisNom: LIEU_EXEMPLE[0], relaisRue: LIEU_EXEMPLE[1], relaisCp: '99999', relaisVille: 'Villexemple' } }); });
 
   // 4. eBay : la boutique de la même vendeuse (les deux sites ouverts à tous).
@@ -159,8 +160,8 @@ export function jeuExempleComplet(now = Date.now(), options = {}) {
       { id: `harvest_${uid}_orders_purchased`, data: { capturedAt: lu, nItems: achats[uid].length, payload: { my_orders: achats[uid].sort((a, b) => (a.date < b.date ? 1 : -1)) } } },
       billet(uid),
     ]),
-    boite(U1, [conv(301, 'mme.martin', 'Vous feriez 50\u00a0€ ?', true, 1), conv(302, 'm.dupont', 'Merci, bien reçu !', false, 26), conv(303, 'acheteur_3', 'Super, je les prends.', false, 49)]),
-    boite(U2, [conv(401, 'acheteur_2', 'Toujours disponible en 42 ?', true, 3), conv(402, 'acheteur_5', 'Colis bien emballé, merci', false, 52)]),
+    boite(U1, [conv(301, 'mme.martin', dit('exemple.msg.offre', 'Vous feriez 50\u00a0€ ?'), true, 1), conv(302, 'm.dupont', dit('exemple.msg.recu', 'Merci, bien reçu !'), false, 26), conv(303, 'acheteur_3', dit('exemple.msg.prends', 'Super, je les prends.'), false, 49)]),
+    boite(U2, [conv(401, 'acheteur_2', dit('exemple.msg.dispo', 'Toujours disponible en 42 ?'), true, 3), conv(402, 'acheteur_5', dit('exemple.msg.emballe', 'Colis bien emballé, merci'), false, 52)]),
     { id: 'panel_colis_relais', data: { [txEnCours[0]]: { code: 'K48291', lieu: LIEU_EXEMPLE.join(', ') + ', France', transporteur: 'mondialrelay', at: iso(jour(1, 11)) } } },
     { ...colis, data: { ...colis.data, receivedAt: iso(jour(1, 9)), arriveLe: iso(jour(1, 9)), dateLimite: iso(minuit(-5)) } },
     { id: 'ext_appareil_e0e0e0e0e0e0e0e0', data: { get atMs() { return Date.now() - 20000; }, get ver() { return globalThis.__vrmExtAttendue || ''; }, get code() { return globalThis.__vrmExtAttendue || ''; }, appareil: { paquet: 'chromium', nav: 'chrome', systeme: 'mac' }, flux: {}, vus: { vinted: { get [U1]() { return Date.now() - 60000; }, get [U2]() { return Date.now() - 60000; } } } } },

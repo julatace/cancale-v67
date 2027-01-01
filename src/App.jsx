@@ -19121,7 +19121,7 @@ function CibleNotif({ tab, sub }) {
       // Sous une fiche ouverte, la liste se place sans animation (rien ne bouge à l'écran, rien ne se recalcule 300 ms).
       defiler(el, reduit || c.depuisFiche ? 'auto' : 'smooth');
       eclairer(el); el.setAttribute('data-cible-notif', c.type);
-      evts.forEach((e) => window.addEventListener(e, geste, { passive: true, once: true }));
+      evts.forEach((e) => window.addEventListener(e, geste, { once: true, passive: true }));
       // (1er nov.) L'écran peut se redessiner juste après (données qui arrivent) :
       // l'élément visé est alors un NOUVEAU nœud — on le re-marque, sinon la
       // surbrillance et la marque disparaissent avec l'ancien. (5 nov.) Le nouveau
@@ -19177,7 +19177,7 @@ function CibleNotif({ tab, sub }) {
       // regarde encore une minute (les comptes arrivent l'un après l'autre) : trouvée, la phrase s'en va et elle s'ouvre — sauf s'il a
       // déjà fait un geste (l'écran est à lui).
       if (!listeDepuis && (c.type === 'conv' || c.type === 'offre') && document.querySelector('[data-fils-tous]:not([data-fils-tous="charge"])')) listeDepuis = Date.now();
-      if (!dite && (listeDepuis ? Date.now() - listeDepuis > 5000 : Date.now() - t0 > (sel.cases ? 16000 : 12000))) { regle = true; dite = true; setAbsente(c); evts.forEach((e) => window.addEventListener(e, geste, { passive: true, once: true })); }
+      if (!dite && (listeDepuis ? Date.now() - listeDepuis > 5000 : Date.now() - t0 > (sel.cases ? 16000 : 12000))) { regle = true; dite = true; setAbsente(c); evts.forEach((e) => window.addEventListener(e, geste, { once: true, passive: true })); }
       if (dite && (fini || Date.now() - t0 > 60000)) return;
       minuteurs.push(setTimeout(essayer, dite ? 600 : 250));
     };
