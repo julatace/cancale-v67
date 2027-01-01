@@ -54,6 +54,8 @@ const M = {
   annulerFileAussi: async (c) => (window.__nodeAnnuler ? window.__nodeAnnuler(c) : { ok: false, raison: 'session' }),
   preparerEbayEnAttente: async (_M, f, { categorie } = {}) => { window.__ebay.push({ quoi: 'preparer', categorie: categorie && categorie.id, num: f.numero }); return { ok: true, brouillonId: 'brouillon-214', manque: [] }; },
   publierBrouillonEbayMaintenant: async (id, { compte, fraisOk } = {}) => { window.__ebay.push({ quoi: 'publier', id, compte, fraisOk }); return { etat: 'en-ligne', itemId: '356000000214' }; },
+  // (1er janv. 2027) ce qu'eBay exige encore (inventé), jugé sur SES caractéristiques de la fiche
+  manquesEbayPour: async (_p, { aspects } = {}) => ({ manque: [].filter((n) => !(aspects || {})[n]).map((n) => ({ champ: 'aspect:' + n, nom: n, valeurs: [], libre: true })), verifier: [] }),
   categoriesEbayPour: async () => [{ id: '15709', nom: 'Baskets homme' }, { id: '95672', nom: 'Baskets femme' }],
   relierLbcFiche: (_M, f, id) => { modifier(f.id, { lienLbc: { adId: String(id) } }); return { ok: true }; },
   relierVcFiche: (_M, f, id) => { modifier(f.id, { lienVc: { productId: String(id) } }); return { ok: true }; },

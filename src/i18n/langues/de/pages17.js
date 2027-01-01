@@ -161,7 +161,7 @@ export default {
   "pp17.ag.changer": "Link ändern",
   "pp17.ag.couper.titre": "Link abschalten?",
   "pp17.ag.couper.desc": "Dein Kalender bekommt dann keine Fristen mehr.",
-  "pp17.ag.note": "Sonst nichts: kein Anzeigentitel, kein Käufer, kein Betrag.",
+  "pp17.ag.note": "Nie Titel, Käufer oder Betrag.",
   "pp17.reessayer": "Erneut versuchen",
   "pp17.ag.ajouter": "Zu meinem Kalender hinzufügen",
   "pp17.ag.google": "Google Kalender",

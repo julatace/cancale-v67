@@ -223,9 +223,12 @@
   .vrm-main .n-v4-j-gauche > .n-v4-heros .n-v4-gros { font: 700 72px/80px var(--n-police) !important; letter-spacing: -.045em !important; height: 80px !important; min-height: 80px !important; color: var(--ro-t) !important; }
   .vrm-main.vrm-main .n-v4-j-gauche > .n-v4-heros .n-v4-gros > span:not(.n-v4-heros-coin), .vrm-main.vrm-main .n-v4-j-gauche > .n-v4-heros .n-v4-gros > span:not(.n-v4-heros-coin) * { font: 700 72px/80px var(--n-police) !important; letter-spacing: -.045em !important; }
   .vrm-main .n-v4-j-gauche > .n-v4-heros .n-v4-gros > small { font: 600 26px/32px var(--n-police) !important; letter-spacing: -.02em !important; color: var(--ro-t2) !important; margin-left: 8px !important; }
-  .vrm-main .n-v4-j-gauche > .n-v4-heros .n-v4-sous { font: 500 15px/20px var(--n-police) !important; color: var(--ro-t2) !important; margin: 0 !important; }
+  .vrm-main .n-v4-j-gauche > .n-v4-heros .n-v4-sous { font: 500 15px/20px var(--n-police) !important; color: var(--ro-t2) !important; margin: 0 !important; min-height: 21px !important; }   /* (1er janv.) 21 : la hauteur de la phrase lue ; à 20 pendant l'attente, tout l'écran descendait de 1 px */
   .vrm-main[data-ecran="journee"] .n-v4-j-gauche > .n-v4-plein { width: 100% !important; height: 56px !important; min-height: 56px !important; border: 0 !important; border-radius: 12px !important; background: var(--vrm-vif) !important; color: var(--vrm-sur-vif) !important; }
   .vrm-main[data-ecran="journee"] .n-v4-j-gauche > .n-v4-plein .n-v4-plein-txt { font: 600 17px/22px var(--n-police) !important; }
+  /* (1er janv.) Comme au téléphone, le libellé se centre hors du flux : « Imprimer les bordereaux » devient « Imprimer 6 bordereaux » sans glisser. */
+  html:not([data-grand-texte]) .vrm-main[data-ecran="journee"] .n-v4-j-gauche > .n-v4-plein { position: relative !important; }
+  html:not([data-grand-texte]) .vrm-main[data-ecran="journee"] .n-v4-j-gauche > .n-v4-plein .n-v4-plein-centre { position: absolute !important; left: 50% !important; top: 50% !important; translate: -50% -50% !important; max-width: calc(100% - 24px) !important; }
   .vrm-main[data-ecran="journee"] .n-v4-j-gauche > .n-v4-plein:is(.is-etat, .is-eteint) { background: var(--px-carte-fond) !important; color: var(--ro-t2) !important; }
   .vrm-main .n-v4-j-gauche > .n-v4-creer .n-groupe-carte { border: 0 !important; border-radius: var(--px-carte-r) !important; background: var(--px-carte-fond) !important; }
   html:root:root:root:root:root:root body .vrm-main .n-groupe.n-v4-creer :is(.n-rangee, .n-rangee-corps) { height: 48px !important; min-height: 48px !important; }

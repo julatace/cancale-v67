@@ -11,12 +11,12 @@ import { observerTaille } from '../tailleObservee.js';
 import { cx } from './outils.js';
 import './graphe-semaine.css';
 
-export const H = 102, BAS = 98, HAUT = 40;   // la zone ; la ligne à 0 ; le plus haut qu'elle monte (au-dessus : la place du libellé)
+export const H = 102, BAS = 94, HAUT = 38, ZERO = 78;   // la zone ; d'où part la ligne ; la semaine à 0 (le point ne touche pas les jours) ; le plus haut qu'elle monte (au-dessus : la place du libellé)
 const X = (i) => 50 + i * 100;              // 100 unités par jour, le point au milieu du sien ; dimanche soir d'avant = 0 €, hors de l'écran à gauche
 // Les totaux depuis lundi, en centimes, jusqu'au dernier jour lu d'affilée (`[]` si lundi n'est pas lu).
 export const totaux = (vals, avenir = []) => { const out = []; let t = 0; for (let i = 0; i < vals.length; i++) { if (vals[i] == null || avenir[i]) break; t += Math.round(vals[i] * 100); out.push(t); } return out; };
 // Les points de la ligne, le départ compris. Lundi monte à 55 % de la hauteur, jeudi et après à 100 %.
-export function pointsDe(T) { const fin = T.length ? T[T.length - 1] : 0, h = (BAS - HAUT) * Math.min(1, 0.55 + 0.15 * (T.length - 1)); return [[X(-1), BAS], ...T.map((t, i) => [X(i), fin > 0 ? BAS - (h * t) / fin : BAS])]; }
+export function pointsDe(T) { const fin = T.length ? T[T.length - 1] : 0, h = (BAS - HAUT) * Math.min(1, 0.55 + 0.15 * (T.length - 1)); return [[X(-1), fin > 0 ? BAS : ZERO], ...T.map((t, i) => [X(i), fin > 0 ? BAS - (h * t) / fin : ZERO])]; }
 // Une ligne douce qui ne dépasse jamais ses points (pentes monotones) : aucun sommet inventé entre deux jours. Rend les morceaux [p, c1, c2, q].
 export function morceaux(P) {
   const n = P.length, s = [], m = []; for (let i = 0; i < n - 1; i++) s.push((P[i + 1][1] - P[i][1]) / (P[i + 1][0] - P[i][0]));

@@ -11,6 +11,7 @@
 //  Refusé : une vue « pliée » ou « portée » générée ; tout serveur, toute clé, toute IA payante.
 // ══════════════════════════════════════════════════════════════════════════════════════════════════════════════════
 import React from 'react';
+import { observerTaille } from '../tailleObservee.js';
 import { lazySur } from '../chargementSur.js';
 import { Feuille, Bouton, Glyphe, Interrupteur, Pourquoi } from '../natif/index.js';
 import { IaClair } from '../ia/IaClair.jsx';   // (27 déc.) ce que l'IA fait, dit partout pareil
@@ -140,7 +141,7 @@ export default function Serie({ M: M0 = null, ouverte = true, fichiers = null, o
     const f = refHaut.current && refHaut.current.closest('.n-feuille'); const p = f && f.querySelector('.n-feuille-pied');
     if (!f || !p || typeof ResizeObserver === 'undefined') return undefined;
     const poser = () => f.style.setProperty('--se-pied', Math.ceil(p.getBoundingClientRect().height) + 'px');
-    poser(); const ro = new ResizeObserver(poser); ro.observe(p); return () => ro.disconnect();
+    poser(); return observerTaille([p], poser);
   }, [vue, ouverte]);
   React.useEffect(() => {
     const avant = refVue.current; refVue.current = vue; if (avant === vue || !refHaut.current) return;
@@ -795,7 +796,6 @@ export default function Serie({ M: M0 = null, ouverte = true, fichiers = null, o
         {a.photos.map((ip) => { const p = photos[ip]; return p && p.img ? <AvantApres key={p.cle} avant={p.src} apres={p.img} fond={p.fond}/> : null; }).slice(0, 1)}
         {/* (22 déc., annonce-complete) La couverture se CHOISIT : un toucher sur une autre photo la met en premier (Vinted montre la 1re). */}
         {a.photos.length > 1 ? <div className="se-mini" data-se-couvertures="">{a.photos.slice(1).map((ip) => { const p = photos[ip]; return p ? <button key={p.cle} type="button" className="se-couv" onClick={() => enCouverture(ip)} aria-label={tr('se.couverture')} data-se-couv={ip}><img src={p.vigImg || p.vig} alt="" loading="lazy"/></button> : null; })}</div> : null}
-        {photos[a.photos[0]] && photos[a.photos[0]].avert === 'detourage' ? <p className="se-note" data-se-avert="detourage">{tr('se.avertDetourage')}</p> : null}
         {/* (1er janv.) La catégorie lue mais pas prouvée : PROPOSÉE, un toucher (avant : l'arbre entier à parcourir pour chaque article). */}
         {!a.champs.categorie && (a.catProposees || []).length ? <div className="se-cats" role="group" aria-label={tr('na.pret.categorie')} data-se-cats={a.catProposees.length}><b>{tr('na.pret.categorie')}</b>
           {a.catProposees.map((c) => { const l = String(c).split(/\s*[>›]\s*/); const f = CV.feuilleDe(c); return <button key={c} type="button" onClick={() => poserPlusieurs({ categorie: c, catalogId: f ? String(f.id) : '' })} data-se-cat={c}>

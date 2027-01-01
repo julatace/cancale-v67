@@ -3,7 +3,7 @@
 export default {
   "accueil.film.titre": "A sale, in {n} seconds",
   "accueil.film.chapo": "It comes in, the label follows, the robot celebrates.",
-  "accueil.film.description": "Animation with sample data: a sale of a Nike Air Max 90 at €45 comes in, its shipping label is captured and stamped No. 124, then the VRM robot celebrates the sale.",
+  "accueil.film.description": "Animation with sample data: a €45 sale comes in, its shipping label is captured and stamped No. 124, then the VRM robot celebrates the sale.",
   "accueil.film.lire": "Play · {n} s",
   "accueil.film.pause": "Pause",
   "accueil.film.reprendre": "Resume",

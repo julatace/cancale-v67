@@ -104,7 +104,7 @@ export function BarresVenduRecu({ titre, J, montant, court, nomDe, libDe }) {
       <p className="q4-lu" aria-live="polite">{lu || titre}</p>
       <Points h={220} exact={(c) => montant(c / 100)} court={court} aria={`${titre} · ${tr('q4.vendu')} ${montant(series[series.length - 1].v.reduce((t, x) => t + (x || 0), 0) / 100)}`} libs={J.map(libDe)} series={series}
         lire={(i) => { const x = J[i]; return trou(x) ? `${nomDe(x)} · —` : `${nomDe(x)} · ${tr('q4.vendu')} ${montant(x.v / 100)}${x.r == null ? '' : ` · ${tr('q4.recu')} ${montant(x.r / 100)}`}`; }}
-        legende={recu ? [{ k: 'v', nom: tr('q4.vendu'), couleur: 'var(--vrm-vif)' }, { k: 'r', nom: tr('q4.recu'), couleur: 'var(--gx-avant, #6B7280)', tirets: true }] : null}/>
+        legende={[{ k: 'v', nom: tr('q4.vendu'), couleur: 'var(--vrm-vif)' }, ...(recu ? [{ k: 'r', nom: tr('q4.recu'), couleur: 'var(--gx-avant, #6B7280)', tirets: true }] : [])]}/>{/* (1er janv. 2027) toujours là : elle arrivait avec le reçu et poussait la page de 30 px */}
       {J.sansMois ? <p className="q4-sans-mois" data-q4-sans-mois-dit="">{tr('q4.sansMoisN', { v: montant(J.sansMois / 100) })}</p> : null}
     </section></LectureCtx.Provider>
   );

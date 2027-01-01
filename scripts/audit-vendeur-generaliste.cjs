@@ -243,6 +243,7 @@ async function verifier(racine, { muet = false } = {}) {
         if (rel === 'src/liaisonAchat.js' && x === "'air jordan'" && /^US_EU\.jordan = US_EU\.nike; US_EU\['air jordan'\] = US_EU\.nike;$/.test(l.trim())) continue;   // (26 nov.) clé de la table des pointures US→EU par marque (lecture d'un titre), pas un exemple
         if (rel === 'src/ebay/titre.js' && x === "'air jordan'" && /^const motsMarque = .*\['air jordan', 'jordan'\]/.test(l.trim())) continue;   // (9 déc.) mots de la marque RETIRÉS d'un titre (lecture), pas un exemple
         if (rel === 'src/FacturePro.jsx' && /^'Nike Air Max 90 — taille 42 \(exemple\)'$/.test(x) && /deps\.vendActuel\(\) !== 'sneakers'/.test(l0(f))) continue;   // remplacé hors Sneakers
+        if (rel === 'src/accueil/FilmVente.jsx' && /^const NEUVE = \['nike-air-max-90-blanche', 'Nike Air Max 90 · 39'\];$/.test(l.trim())) continue;   // (1er janv.) la démo PUBLIQUE de l'accueil (comme accueil-demo.js) : le nom est celui de SA photo (audit-exemple-complet H1, b6bfb97409 : une « veste en jean » portait une photo de basket)
         marques.push(`${rel}:${i + 1} ${x.slice(0, 90)}`);
       }
     });

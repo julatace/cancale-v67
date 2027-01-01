@@ -161,7 +161,7 @@ export default {
   "pp17.ag.changer": "Cambiar el enlace",
   "pp17.ag.couper.titre": "¿Desactivar el enlace?",
   "pp17.ag.couper.desc": "Tu agenda ya no recibirá tus vencimientos.",
-  "pp17.ag.note": "Nada más: ni título de anuncio, ni comprador, ni importe.",
+  "pp17.ag.note": "Nunca el título, comprador ni importe.",
   "pp17.reessayer": "Reintentar",
   "pp17.ag.ajouter": "Añadir a mi agenda",
   "pp17.ag.google": "Google Calendar",

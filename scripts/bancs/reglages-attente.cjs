@@ -9,11 +9,13 @@
 //  Sur le vrai `dist/` (ou `BANC_DIST`), base inventée, garde réseau, 390 tactile (`THEMES=sombre,clair`) :
 //    R1 l'attente est VUE (le morceau est TENU) ;
 //    R2 elle porte les trois blocs de l'écran (`data-sq-repere` recherche · compte · rubriques) ;
-//    R3 chaque bloc est À LA PLACE du bloc vrai (haut, gauche, largeur à ±2 px ; hauteur à ±2 px pour la recherche et le
-//       compte ; arrondi à ±1 px) : quand l'écran arrive, rien ne glisse.
+//       (1er janv., v20) depuis la refonte du 26 déc. : + les trois cases d'état (`etats`) et les deux derniers cadres (`affichage`,
+//       `rarement`) — SIX blocs, tous jugés en place ET en hauteur (avant : la liste des rubriques n'était jugée qu'en haut/largeur) ;
+//    R3 chaque bloc est À LA PLACE du bloc vrai (haut, gauche, largeur, hauteur à ±2 px ; arrondi à ±1 px) : quand l'écran arrive, rien ne glisse.
 //  `SHOTS=dossier` (l'attente et l'écran fini). Un banc ne meurt pas, il rapporte.
 // ════════════════════════════════════════════════════════════════════════════
 'use strict';
+process.env.BANC_DESIGN_V2 = process.env.BANC_DESIGN_V2 || 'defaut';   // (1er janv.) l'écran que voit le vendeur, pas le DOM d'échafaudage
 const path = require('path'), fs = require('fs');
 require('./_porte-banc.cjs');
 const P = require('./design-passe.cjs');
@@ -47,19 +49,20 @@ const boite = (e) => { if (!e) return null; const r = e.getBoundingClientRect();
       await o.pg.evaluate(() => window.dispatchEvent(new CustomEvent('vrm:aller', { detail: 'settings' })));
       const vue = await o.pg.waitForFunction(() => !!document.querySelector('.vrm-main [data-squelette="settings"], .vrm-main .vrm-squelette'), null, { timeout: 8000 }).then(() => true).catch(() => false);
       await o.pg.waitForTimeout(300);
-      const a = vue ? await o.pg.evaluate(`(${(() => { const bx = BOITE; const q = (n) => bx(document.querySelector('.vrm-main [data-sq-repere="' + n + '"]')); return { recherche: q('recherche'), compte: q('compte'), rubriques: q('rubriques'), forme: (document.querySelector('.vrm-main .vrm-squelette') || {}).getAttribute ? document.querySelector('.vrm-main .vrm-squelette').getAttribute('data-squelette') : null }; }).toString().replace('BOITE', boite.toString())})()`) : null;
+      const a = vue ? await o.pg.evaluate(`(${(() => { const bx = BOITE; const q = (n) => bx(document.querySelector('.vrm-main [data-sq-repere="' + n + '"]')); return { recherche: q('recherche'), compte: q('compte'), rubriques: q('rubriques'), etats: q('etats'), affichage: q('affichage'), rarement: q('rarement'), forme: (document.querySelector('.vrm-main .vrm-squelette') || {}).getAttribute ? document.querySelector('.vrm-main .vrm-squelette').getAttribute('data-squelette') : null }; }).toString().replace('BOITE', boite.toString())})()`) : null;
       if (SHOTS && vue) await o.pg.screenshot({ path: path.join(SHOTS, `reglages-${theme}-attente.png`) });
       lacher();
       await o.pg.waitForFunction(() => !document.querySelector('.vrm-main .vrm-squelette') && !!document.querySelector('.vrm-main .vrm-set-recherche'), null, { timeout: 20000 }).catch(() => {});
       await o.pg.waitForTimeout(1200);
-      const f = await o.pg.evaluate(`(${(() => { const bx = BOITE; const l = [...document.querySelectorAll('.vrm-main .v2-pm-liste, .vrm-main .vrm-set-liste')].filter((e) => e.getBoundingClientRect().height > 20); return { recherche: bx(document.querySelector('.vrm-main .vrm-set-recherche')), compte: bx(l[0]), rubriques: bx(l[1]) }; }).toString().replace('BOITE', boite.toString())})()`);
+      const f = await o.pg.evaluate(`(${(() => { const bx = BOITE; const q = (s) => [...document.querySelectorAll('.vrm-main ' + s)].find((e) => e.getBoundingClientRect().height > 20); return { recherche: bx(q('.vrm-set-recherche')), compte: bx(q('[data-pm-moi]')), etats: bx(q('[data-pr-etats]')), rubriques: bx(q('[data-pm-section="quotidien"]')), affichage: bx(q('[data-pm-section="affichage"]')), rarement: bx(q('[data-pm-section="rarement"]')) }; }).toString().replace('BOITE', boite.toString())})()`);
       if (SHOTS) await o.pg.screenshot({ path: path.join(SHOTS, `reglages-${theme}-fini.png`) });
       dit(vue, `R1 ${ou} : l'attente est vue`, { vue });
       if (!vue) continue;
-      dit(!!(a.recherche && a.compte && a.rubriques), `R2 ${ou} : l'attente porte la recherche, le compte et les rubriques (forme « ${a.forme} »)`, a);
-      for (const k of ['recherche', 'compte', 'rubriques']) {
+      const BLOCS = ['recherche', 'compte', 'etats', 'rubriques', 'affichage', 'rarement'];
+      dit(BLOCS.every((k) => a[k]), `R2 ${ou} : l'attente porte la recherche, le compte, les états et les trois cadres (forme « ${a.forme} »)`, a);
+      for (const k of BLOCS) {
         const x = a[k], y = f[k];
-        const okk = !!(x && y) && Math.abs(x.t - y.t) <= 2 && Math.abs(x.l - y.l) <= 2 && Math.abs(x.w - y.w) <= 2 && (k === 'rubriques' || Math.abs(x.h - y.h) <= 2) && Math.abs(x.r - y.r) <= 1;
+        const okk = !!(x && y) && Math.abs(x.t - y.t) <= 2 && Math.abs(x.l - y.l) <= 2 && Math.abs(x.w - y.w) <= 2 && Math.abs(x.h - y.h) <= 2 && Math.abs(x.r - y.r) <= 1;
         dit(okk, `R3 ${ou} : « ${k} » à la place du vrai (attente ${x ? `${x.t}/${x.l} ${x.w}×${x.h} r${x.r}` : '—'}, écran ${y ? `${y.t}/${y.l} ${y.w}×${y.h} r${y.r}` : '—'})`, { x, y });
       }
     } catch (e) { dit(false, `${ou} : banc interrompu`, String(e.message || e).slice(0, 160)); }
