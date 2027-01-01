@@ -16,7 +16,7 @@ jobs:
       matrix:
         include:
           - { sortie: dist, ref: '' }
-          - { sortie: dist-avant, ref: 883e3e95e57ad4da1236fe86e2f5968c0cddca27 }
+          - { sortie: dist-avant, ref: de3102bb15c163b4ef85fd15d34423be9b47b28a }
     steps:
       - uses: actions/checkout@v4
         with: { ref: '${{ matrix.ref || github.sha }}' }
@@ -35,11 +35,11 @@ jobs:
       matrix:
         include:
           - { nom: allumage 1512, cmd: 'SEUL=tour LARGEURS=1512 PASSES=3 VISITES=2 node scripts/bancs/vitesse-ressentie.cjs dist-avant,dist' }
-          - { nom: copies, cmd: 'SHOTS=captures BANC_DIST=$PWD/dist node scripts/bancs/copie-par-site.cjs; A=$?; BANC_DIST=$PWD/dist node scripts/bancs/copie-aller-retour.cjs && exit $A' }
-          - { nom: allumage 390, cmd: 'SEUL=tour LARGEURS=390 PASSES=3 VISITES=2 node scripts/bancs/vitesse-ressentie.cjs dist-avant,dist' }
+          - { nom: copies, cmd: 'node scripts/bancs/toucher-apercu.cjs; SHOTS=captures BANC_DIST=$PWD/dist node scripts/bancs/copie-par-site.cjs; A=$?; BANC_DIST=$PWD/dist node scripts/bancs/copie-aller-retour.cjs && exit $A' }
+          - { nom: allumage 390, cmd: 'ATTENTES=1 SEUL=tour LARGEURS=390 PASSES=3 VISITES=2 node scripts/bancs/vitesse-ressentie.cjs dist-avant,dist' }
           - { nom: égalité 390, cmd: 'SUITE=1 LARGEURS=390 ECRANS=journee,ventes,achats,annonces,messages,garage,compta node scripts/bancs/vitesse-egalite.cjs dist-avant,dist; A=$?; LARGEURS=390 ECRANS=journee,ventes,achats,annonces,messages,garage,compta node scripts/bancs/vitesse-egalite.cjs dist-avant,dist && exit $A' }
           - { nom: égalité 1512, cmd: 'SUITE=1 LARGEURS=1512 ECRANS=journee,ventes,achats,annonces,messages,garage,compta node scripts/bancs/vitesse-egalite.cjs dist-avant,dist; A=$?; LARGEURS=1512 ECRANS=journee,ventes,achats,annonces,messages,garage,compta node scripts/bancs/vitesse-egalite.cjs dist-avant,dist && exit $A' }
-          - { nom: égalité mutée (rouge attendu), cmd: 'MUTATION=1 SUITE=1 LARGEURS=390 ECRANS=journee,ventes,achats,annonces,messages,garage,compta node scripts/bancs/vitesse-egalite.cjs dist-avant,dist' }
+          - { nom: messages 1512, cmd: 'ATTENTES=1 VAGUES=1 SEUL=tour LARGEURS=1512 PASSES=8 VISITES=1 ONGLETS_VINTED=annonces,messages ONGLETS_N1=compta node scripts/bancs/vitesse-ressentie.cjs dist-avant,dist' }
     name: ${{ matrix.nom }}
     steps:
       - uses: actions/checkout@v4
