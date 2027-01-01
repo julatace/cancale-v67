@@ -160,10 +160,11 @@ export default function AnnoncesTableau({ articles, filtres = [], compte = '', m
     { cle: 'aconfirmer', libelle: tr('px.an.aconfirmer'), statuts: ['aconfirmer'] }, { cle: 'masquees', libelle: tr('px.an.masquees'), statuts: ['masquee', 'pause'] },
     { cle: 'vendues', libelle: tr('px.an.vendues'), statuts: ['vendue'] }, { cle: 'retirees', libelle: tr('px.an.retirees'), statuts: ['retiree'] }, { cle: 'toutes', libelle: tr('px.an.toutes'), statuts: [] },
   ];
+  // (1er janv.) Une lecture ratée ou un compte jamais lu (`pied` le dit sous la liste) : rien compté ⇒ « — », jamais « 0 en ligne » ; sinon « au moins ».
   const tetiere = ({ lignes: ls, lu }) => { const el = ls.filter((l) => EN_LIGNE.includes(l.statut)), comptesN = new Set(el.map((l) => l.compteArticle).filter(Boolean)).size;
     const somme = (k) => (el.length && el.every((l) => l.a[k] != null) ? el.reduce((x, l) => x + Number(l.a[k]), 0) : null), v = somme('vues'), f = somme('favoris');
     const reste = ls.filter((l) => l.statut === 'aconfirmer').length;
-    return <HerosListe surtitre={comptesN > 1 ? tr('px.an.surN', { n: comptesN }) : tr('px.an.sur')} valeur={lu === true ? el.length : lu} unite={tr('px.an.unite')} attrs={{ 'data-px-heros-de': 'annonces' }}
+    return <HerosListe surtitre={comptesN > 1 ? tr('px.an.surN', { n: comptesN }) : tr('px.an.sur')} plancher={pied && el.length ? tr('essai.auMoins') : ''} valeur={lu !== true ? lu : !el.length && (pied || nARelire) ? null : el.length} unite={tr('px.an.unite')} attrs={{ 'data-px-heros-de': 'annonces' }}
       sous={lu === true ? [v != null ? tr('egalite.vues', { n: v }) : '', f != null ? tr('egalite.favoris', { n: f }) : '', reste ? tr('px.an.reste', { n: reste }) : ''].filter(Boolean).join(' · ') : ''}
       geste={onPublier ? <Bouton variante="plein" ajuste icone={Icon ? <Icon name="plus" size={20}/> : null} onClick={onPublier} attrs={{ 'data-eg-publier': '', 'data-af-publier-tete': '' }}>{tr('egalite.publier')}</Bouton> : null}/>; };
   const rangements = React.useMemo(() => rangementsAnnonces(), [articles]);   // eslint-disable-line react-hooks/exhaustive-deps
@@ -172,7 +173,7 @@ export default function AnnoncesTableau({ articles, filtres = [], compte = '', m
     <TableauTravail id="annonces" tetiere={tetiere} ongletsStatut={ongletsStatut} rangements={rangements} menuTri vueDefaut="grille" apresOutils={filtrer && filtrer.actifs ? filtrer.actifs : null} titre={tr('egalite.titre')} compte={compte} majLe={majLe} onRafraichir={onRafraichir} rafraichit={rafraichit}
       lignes={lignes} statuts={statuts} statutsDefaut={[...STATUTS_EN_LIGNE, 'bloque']} carteGrille={carteGrille} carteCorps={96} filtres={filtresL} colonnes={colonnes}
       actions={acts} actionsPlus={actionsPlus} grouperActions={grouperActions} onAction={(cle, ls) => onAction(cle, unParArticle(ls))} menuLigne={menuLigne} gestesLigne={GESTES_LIGNE} onOuvrir={(l) => onOuvrir(l.a)} groupe={(l) => l.groupe}
-      unite={(n) => tr('egalite.groupe.n', { n })} placeholder={tr('tableau.chercherArticle')} plein={plein} haut={haut} pied={pied}
+      unite={(n) => tr('egalite.groupe.n', { n })} zeroPasSu={!!(pied || nARelire)} placeholder={tr('tableau.chercherArticle')} plein={plein} haut={haut} pied={pied}
       // (17 déc., annonces-filtres) « Filtrer » (Plateforme · Compte · Marque · Taille · Couleur) et, à côté, les filtres posés en puces.
       filtresUnis={filtrer ? { n: filtrer.n || 0, onPlus: filtrer.onOuvrir, attrs: { 'data-af-filtrer': String(filtrer.n || 0) } } : null}
       // (21 déc., niveau Revolut) « Filtrer » entre dans le menu « Filtres » de l'ordinateur (`filtresUnis`) ; le bouton à part ne reste que sans lui.
