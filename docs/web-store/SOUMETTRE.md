@@ -97,6 +97,7 @@ CE QUE TU VOIS
 • Tes annonces, avec leurs vues, leurs favoris et ton numéro de rangement.
 • Tes messages, tes offres et les acheteurs qui ont mis un article en favori.
 • Tes colis : où ils en sont, et les codes de retrait des colis qui t'attendent.
+• Tes achats faits avec Kops ou Souk, si tu autorises leur lecture (offre Tout VRM).
 
 CE QUE TU FAIS, EN UN CLIC
 • Imprimer les bordereaux de tes ventes, avec le numéro de rangement de l'article.
@@ -145,6 +146,7 @@ WHAT YOU SEE
 • Your listings, with their views, favourites and your storage number.
 • Your messages, your offers and the buyers who favourited an item.
 • Your parcels: where they are, and the pickup codes of those waiting for you.
+• Your purchases made with Kops or Souk, if you allow them to be read (Tout VRM plan).
 
 WHAT YOU DO, IN ONE CLICK
 • Print the shipping labels of your sales, with the item's storage number.
@@ -187,6 +189,7 @@ LO QUE VES
 • Tus anuncios, con sus visitas, sus favoritos y tu número de almacenaje.
 • Tus mensajes, tus ofertas y los compradores que marcaron un artículo como favorito.
 • Tus paquetes: por dónde van, y los códigos de recogida de los que te esperan.
+• Tus compras hechas con Kops o Souk, si autorizas su lectura (plan Tout VRM).
 
 LO QUE HACES, EN UN CLIC
 • Imprimir las etiquetas de envío de tus ventas, con el número de almacenaje del artículo.
@@ -229,6 +232,7 @@ COSA VEDI
 • I tuoi annunci, con visualizzazioni, preferiti e il tuo numero di magazzino.
 • I tuoi messaggi, le tue offerte e gli acquirenti che hanno messo un articolo tra i preferiti.
 • I tuoi pacchi: dove sono, e i codici di ritiro di quelli che ti aspettano.
+• I tuoi acquisti fatti con Kops o Souk, se ne autorizzi la lettura (piano Tout VRM).
 
 COSA FAI, CON UN CLIC
 • Stampare le etichette di spedizione delle tue vendite, con il numero di magazzino dell'articolo.
@@ -271,6 +275,7 @@ WAS DU SIEHST
 • Deine Anzeigen mit Aufrufen, Favoriten und deiner Lagernummer.
 • Deine Nachrichten, deine Angebote und die Käufer, die einen Artikel als Favorit markiert haben.
 • Deine Pakete: wo sie sind, und die Abholcodes der Pakete, die auf dich warten.
+• Deine Käufe mit Kops oder Souk, wenn du das Lesen erlaubst (Tarif Tout VRM).
 
 WAS DU MIT EINEM KLICK MACHST
 • Versandetiketten deiner Verkäufe drucken, mit der Lagernummer des Artikels.
@@ -384,7 +389,7 @@ Tell the user on their computer about an event on THEIR accounts: one of their a
 ### Les sites (Host permission) — une seule case
 
 ```text
-Vinted domains (*.vinted.*): read the signed-in user's own selling activity and carry out the actions they order. Vinted shipping-label storage (svc-shipping-labels on Amazon S3): download the PDF label of a sale. mondialrelay, chronopost, vintedgo: read the public status of parcels the user is waiting for. vrm.center and the VRM database (supabase.co): the user's own VRM account, where this data is stored. eBay is optional: nothing is read there until the user clicks "Allow". The extension does not run on any other site.
+Vinted domains (*.vinted.*): read the signed-in user's own selling activity and carry out the actions they order. Vinted shipping-label storage (svc-shipping-labels on Amazon S3): download the PDF label of a sale. mondialrelay, chronopost, vintedgo: read the public status of parcels the user is waiting for. vrm.center and the VRM database (supabase.co): the user's own VRM account, where this data is stored. Every other site is optional, and nothing is read there until the user clicks "Allow": eBay (the user's own seller account), and Kops and Souk (getkops.com, kops.gg, souk.to), buying tools the user may use, where the extension reads their own accounts, purchases, tracking, pick-up codes and conversation previews. The extension does not run on any other site.
 ```
 
 <details><summary>Le détail site par site, seulement si Google le demande</summary>
@@ -399,6 +404,7 @@ https://www.mondialrelay.fr/*, https://www.mondialrelay.be/*, https://ws.chronop
 https://www.chronopost.fr/tracking-no-cms/*, https://vintedgo.com/* (content scripts only) — On a tracking page the user opened, read only the page address (the tracking number), never its content.
 https://lgonxzrzjcqthjtbdpzo.supabase.co/* — VRM's database, where the user's space is stored (European Union).
 https://vrm.center/* — The VRM app, which drives the extension; the latest version number; a signed configuration made of DATA only (read paths, field names, status translations); a list of Vinted read addresses, not signed, whose shape the extension checks and which can only point to Vinted; read at most every 6 hours.
+optional (optional_host_permissions): https://getkops.com/*, https://*.getkops.com/*, https://kops.gg/*, https://*.kops.gg/*, https://souk.to/*, https://*.souk.to/* — Kops and Souk, buying tools the user may already use. Nothing is requested at install: Chrome asks only when the user chooses to read one of them and clicks "Allow" (paid Tout VRM plan). The extension then reads, in the user's own space on that tool, their buying accounts, purchases, tracking, pick-up point and pick-up code, and the preview of their conversations, to file them in their VRM account. It clicks nothing and sends no message there. Switched off ⇒ the access is given back to Chrome.
 ```
 
 </details>
@@ -481,6 +487,21 @@ Google l'examine dans les deux cas.
 
 - **Accepté** : envoie le lien de la fiche à Claude. Le bouton « Ajouter l'extension » de VRM y mènera.
 - **Refusé** : copie le message exact à Claude. Les réponses prêtes sont dans `LISEZMOI.md`. Ne renvoie rien avant.
+
+## 9. Après l'acceptation : passer de l'ancienne extension à celle de la boutique
+
+Pour Chrome, ce sont deux extensions différentes : celle de la boutique ne remplace pas celle installée avec le zip. Il ne faut jamais garder les deux.
+À faire dans chaque Chrome, et à dire à tes clients qui ont déjà le zip :
+
+1. Attends la fin d'une republication ou d'un envoi en cours.
+2. Ouvre `chrome://extensions` et, sur l'ancienne VRM, clique **Supprimer**.
+3. Installe VRM depuis la boutique.
+4. Recharge l'onglet Vinted, clique le logo VRM et **reconnecte-toi** à ton compte VRM.
+5. Réponds **« Oui, ranger dans VRM »** quand l'extension demande ton accord, pour chaque compte Vinted.
+
+Les ventes, les numéros et les réglages sont dans le compte VRM : ils reviennent après la connexion.
+
+**Toi, si tu te sers encore de Leboncoin ou de Vestiaire dans l'extension : garde le zip**, sans installer celle de la boutique. Elle n'a pas ces deux sites.
 
 ---
 
