@@ -5,6 +5,7 @@ export default {
   "fg.refus.marque": "Filigrana non applicata a una foto. Niente inviato, riprova.",
   "fg.refus.autre": "Una foto porta la filigrana di un altro articolo. Toglila, poi riprova.",
   "fg.refus.ecriture": "Filigrana non salvata. Niente inviato, riprova.",
+  "fg.refus.offre": "Il tuo piano non è ancora stato letto. Niente inviato, riprova.",
   "fg.refus.vide": "Scrivi prima il testo della tua filigrana.",
   "fg.refus.ext-pose": "La tua estensione non sa applicare la filigrana. Aggiornala, poi riprova.",
   "fg.refus.ext-article": "La filigrana per articolo attende la prossima estensione. Niente inviato.",

@@ -5,6 +5,7 @@ export default {
   "fg.refus.marque": "Marca de agua sin poner en una foto. No se envió nada, reintenta.",
   "fg.refus.autre": "Una foto lleva la marca de agua de otro artículo. Quítala y reintenta.",
   "fg.refus.ecriture": "Marca de agua sin guardar. No se envió nada, reintenta.",
+  "fg.refus.offre": "Tu plan aún no se ha leído. No se envió nada, reintenta.",
   "fg.refus.vide": "Escribe primero el texto de tu marca de agua.",
   "fg.refus.ext-pose": "Tu extensión no sabe poner tu marca de agua. Actualízala y reintenta.",
   "fg.refus.ext-article": "Tu marca de agua por artículo espera la próxima extensión. No se envió nada.",

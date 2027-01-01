@@ -5,6 +5,7 @@ export default {
   "fg.refus.marque": "Filigrane pas posé sur une photo. Rien n’est parti, réessaie.",
   "fg.refus.autre": "Une photo porte le filigrane d’un autre article. Retire-la, puis réessaie.",
   "fg.refus.ecriture": "Filigrane pas enregistré. Rien n’est parti, réessaie.",
+  "fg.refus.offre": "Ton offre n’est pas encore lue. Rien n’est parti, réessaie.",
   "fg.refus.vide": "Écris le texte de ton filigrane d’abord.",
   "fg.refus.ext-pose": "Ton extension ne sait pas poser ton filigrane. Mets-la à jour, puis réessaie.",
   "fg.refus.ext-article": "Ton filigrane article par article attend la prochaine extension. Rien n’est parti.",

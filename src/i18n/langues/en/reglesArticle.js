@@ -5,6 +5,7 @@ export default {
   "fg.refus.marque": "Watermark not applied to one photo. Nothing was sent, try again.",
   "fg.refus.autre": "One photo carries another item’s watermark. Remove it, then try again.",
   "fg.refus.ecriture": "Watermark not saved. Nothing was sent, try again.",
+  "fg.refus.offre": "Your plan isn’t loaded yet. Nothing was sent, try again.",
   "fg.refus.vide": "Write your watermark text first.",
   "fg.refus.ext-pose": "Your extension can’t apply your watermark. Update it, then try again.",
   "fg.refus.ext-article": "Per-item watermarks need the next extension. Nothing was sent.",

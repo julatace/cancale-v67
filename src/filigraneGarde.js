@@ -8,7 +8,7 @@
 //   · sinon les photos du dossier sont RELUES, marquées (celle qui porte déjà CETTE marque est laissée), réécrites, et la fiche le dit ;
 //   · une photo qui porte la marque d'un AUTRE article, une marque ratée, une lecture ou une écriture ratée ⇒ RIEN ne part, avec la raison.
 // ══════════════════════════════════════════════════════════════════════════════════════════════════════════════════
-import { filigranePermis } from './abonnement/filigraneOffre.js';
+import { filigraneIci, filigranePermis } from './abonnement/filigraneOffre.js';
 import { CLE_MARQUER, marquerActifLu } from './studioMarque.js';
 import { FV_CLE, fvDe, fvVisible } from './filigraneVisible.js';
 import { exceptionFiligrane, marqueVoulue, refusVisible } from './filigraneRegle.js';
@@ -20,6 +20,11 @@ const fichesDe = (M) => { try { return (M && typeof M.load === 'function' && M.l
 export function marqueVoulueIci(M, exception = null) {
   let general = true; try { general = marquerActifLu(M && typeof M.load === 'function' ? M.load(CLE_MARQUER, null) : null); } catch (_) { general = true; }
   return marqueVoulue({ general, offre: filigranePermis(), exception });
+}
+// L'offre pas encore lue alors qu'il veut la marque : « pas su » ne vaut pas « non » — rien ne part sans elle, il réessaie dans un instant.
+export function offrePasSue(M, exception = null) {
+  let general = true; try { general = marquerActifLu(M && typeof M.load === 'function' ? M.load(CLE_MARQUER, null) : null); } catch (_) { general = true; }
+  return marqueVoulue({ general, offre: true, exception }) && filigraneIci().raison === 'pas-su';
 }
 // Le réglage visible de CE compte Vinted : { reglage, general (allumé et montrable), montrable }.
 export function visibleDuCompte(M, uid) {
@@ -66,14 +71,15 @@ async function outilsDuNavigateur(M) {
   return { lireDossier: (k) => S.lireStudioTout(M.STUDIO_BASE, k), reecrire: (k, n, f) => S.reecrireDossier(M.STUDIO_BASE, k, n, f), marquer: P.marquerPhotosCle, lire: R.lireMarqueRapide, nouvelId: F.nouvelId, cle };
 }
 
-// `fiche` : la fiche de l'article. Rend { ok: true, deja | posee | sans } · { ok: false, raison: 'lecture' | 'cle' | 'marque' | 'autre' | 'ecriture' }.
+// `fiche` : la fiche de l'article. Rend { ok: true, deja | posee | sans } · { ok: false, raison: 'lecture' | 'cle' | 'marque' | 'autre' | 'ecriture' | 'offre' }.
 // `outils` : { lireDossier, reecrire, marquer, lire, nouvelId, cle } (l'audit les remplace).
 export async function garantirMarque({ M, fiche, outils = null }) {
   const id = fiche && fiche.id != null ? String(fiche.id) : '';
   const f = (id && fichesDe(M)[id]) || fiche || null;
   if (!f) return { ok: false, raison: 'lecture' };
-  if (!marqueVoulueIci(M, f.filigrane)) return { ok: true, sans: true };
   if (f.marquees) return { ok: true, deja: true };
+  if (offrePasSue(M, f.filigrane)) return { ok: false, raison: 'offre' };
+  if (!marqueVoulueIci(M, f.filigrane)) return { ok: true, sans: true };
   // Les photos d'une annonce déjà en ligne (« Vendre partout », reprise d'un compte bloqué) partent par leur adresse, telles quelles.
   if (Array.isArray(f.photosOrigine) && f.photosOrigine.length) return { ok: true, origine: true };
   if (M && typeof M.garantirMarque === 'function') return M.garantirMarque(f);   // le banc (base inventée)

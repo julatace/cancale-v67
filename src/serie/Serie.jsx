@@ -54,7 +54,7 @@ import { deciderDefaut, defautsEnAttente } from '../publier/defauts.js';
 import FeuilleRegles, { Puces } from './ReglesArticles.jsx';
 import FiligraneSerie from './FiligraneSerie.jsx';
 import { exceptionsDe, poserRegles, commeLesAutres } from './regles.js';
-import { marqueVoulueIci, visibleDuCompte, refusVisibleIci, garantirMarque, dejaDansVrm, autreArticle } from '../filigraneGarde.js';
+import { marqueVoulueIci, offrePasSue, visibleDuCompte, refusVisibleIci, garantirMarque, dejaDansVrm, autreArticle } from '../filigraneGarde.js';
 import { phraseFiligrane, phraseRefusFile } from '../filigranePhrase.js';
 const ModelesAnnonce = lazySur(() => import('../masse/ModelesAnnonce.jsx'));   // jamais React.lazy nu (audit-ouverture)
 
@@ -604,7 +604,7 @@ export default function Serie({ M: M0 = null, ouverte = true, fichiers = null, o
         const i = refArts.current.findIndex((x) => x.id === art.id);
         const imgs = art.photos.map((ip) => refPhotos.current[ip]).map((p) => p && (p.img || p.src)).filter(Boolean);   // (1er janv.) une retouche ratée ⇒ l'ORIGINALE part, jamais une photo perdue en silence
         // AVANT de réserver un N° : le filigrane visible tenable ? une photo déjà marquée pour un AUTRE article (jamais deux annonces du même) ?
-        const rv = refusV(art); if (rv) { nFili++; arreter(art.id, phraseFiligrane(rv)); continue; }
+        const rv = refusV(art) || (offrePasSue(M, art.filigrane) ? 'offre' : ''); if (rv) { nFili++; arreter(art.id, phraseFiligrane(rv)); continue; }
         const dejaA = await dejaDansVrm(M, art.photos.map((ip) => refPhotos.current[ip] && (refPhotos.current[ip].fichier || refPhotos.current[ip].src)).filter(Boolean), { lire: M.lireMarqueRapide || null });
         if (dejaA) { nDeja++; arreter(art.id, tr('fg.deja', { n: dejaA.numero || '—' })); continue; }
         const marquer = marqueVoulueIci(M, art.filigrane);

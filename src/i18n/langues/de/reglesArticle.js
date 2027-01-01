@@ -5,6 +5,7 @@ export default {
   "fg.refus.marque": "Wasserzeichen auf einem Foto nicht gesetzt. Nichts gesendet, versuch es noch einmal.",
   "fg.refus.autre": "Ein Foto trägt das Wasserzeichen eines anderen Artikels. Entferne es und versuch es erneut.",
   "fg.refus.ecriture": "Wasserzeichen nicht gespeichert. Nichts gesendet, versuch es noch einmal.",
+  "fg.refus.offre": "Dein Tarif ist noch nicht geladen. Nichts gesendet, versuch es noch einmal.",
   "fg.refus.vide": "Schreib zuerst den Text deines Wasserzeichens.",
   "fg.refus.ext-pose": "Deine Erweiterung kann dein Wasserzeichen nicht setzen. Aktualisiere sie und versuch es erneut.",
   "fg.refus.ext-article": "Wasserzeichen pro Artikel braucht die nächste Erweiterung. Nichts gesendet.",
