@@ -83,3 +83,4 @@
 .q4 .q4-c { justify-content: flex-start; }
 .q4 .q4-c > .q4-s { margin-top: auto; }
 .q4 .q4-ev[data-signe="+"] { display: block; width: fit-content; max-width: 100%; box-sizing: border-box; }
+.q4-rien { margin: 0; padding: 12px 0 16px; font-size: 20px; line-height: 28px; font-weight: 600; letter-spacing: -.01em; }

@@ -26,6 +26,8 @@ export default {
   "partage.image.marge": "margine {p}",
   "partage.image.connus": "prezzi d’acquisto {k}/{n}",
   "partage.image.pasSu": "prezzi d’acquisto ignoti",
+  "partage.image.beneficeRecu": "Utile sul denaro ricevuto",
+  "partage.image.parSiteRecu": "Denaro ricevuto, per sito",
   "partage.image.parSite": "Per sito",
   "partage.image.jours": "Giorno per giorno",
   "partage.image.ailleurs": "Altrove"

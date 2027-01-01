@@ -21,6 +21,7 @@ require('./_porte-banc.cjs');
 'use strict';
 const path = require('path'), fs = require('fs'), os = require('os');
 const P = require('./design-passe.cjs');
+const F = require('./_cellule-facture.cjs');   // (1er janv. 2027) au téléphone : la facture est sur la fiche de la vente
 const { ouvrir, base, srv, PORT, chromium } = P;
 const SHOTS = process.env.SHOTS || path.join(os.tmpdir(), 'banc-factures-acheteur');
 fs.mkdirSync(SHOTS, { recursive: true });
@@ -90,6 +91,7 @@ const mesure = (pg) => pg.evaluate(() => {
       const sombre = th === 'sombre'; const tel = W < 600; const nom = `${W}-${th}`;
       console.log(`\n— ${nom}`);
       const { b, t1, t2, t3, particulier } = baseFactures();
+      F.dejaVuPro(b.main[0].data, b.accounts.map((x) => x.vinted_user_id));
       const journal = [];
       const { ctx, pg, erreurs } = await ouvrir(nav, { W: tel ? 390 : 1512, sombre, b, url: '/?tab=ventes', dsf: DSF, api: api(journal) });
       await pg.waitForSelector('.vrm-main', { timeout: 30000 }).catch(() => {});
@@ -103,37 +105,41 @@ const mesure = (pg) => pg.evaluate(() => {
           await pg.waitForTimeout(1500);
         }
         const cel = (tx) => pg.locator(`[data-fa-cellule][data-fa-tx="${tx}"]`).first();
-        await cel(t1).waitFor({ timeout: 20000 }).catch(() => {});
-        await cel(t1).scrollIntoViewIfNeeded().catch(() => {});
+        await F.celluleFacture(pg, t1, { tel });
         const e1 = await cel(t1).locator('[data-fa-etat]').first().getAttribute('data-fa-etat').catch(() => null);
         const txt1 = await cel(t1).innerText().catch(() => '');
         dit(e1 === 'a-faire' && /Envoyer la facture/.test(txt1), `R1 ${tel ? 'rangée' : 'tableau, colonne « Facture »'} : « Envoyer la facture » à côté de la vente prouvée`, `${e1} ${txt1}`);
+        if (tel) await pg.screenshot({ path: path.join(SHOTS, `fa-fiche-${nom}.png`) });
+        if (tel) { const h = await cel(t1).locator('button').first().evaluate((x) => x.getBoundingClientRect().height); dit(h >= 43.5, 'K2 cible au doigt ≥ 44 px', h); }
+        await F.celluleFacture(pg, t2, { tel });
         const e2 = await cel(t2).locator('[data-fa-etat]').first().getAttribute('data-fa-etat').catch(() => null);
         dit(e2 === 'envoyee' && /Envoyée le/.test(await cel(t2).innerText().catch(() => '')) && await cel(t2).locator('.vrm-fa-envoyer').count() === 0, 'R2 facture envoyée : « Envoyée le … », aucun bouton', e2);
+        await F.celluleFacture(pg, t3, { tel });
         const e3 = await cel(t3).locator('[data-fa-etat]').first().getAttribute('data-fa-etat').catch(() => null);
         dit(e3 === 'echec' && /Échec : Le serveur d’envoi a refusé/.test(await cel(t3).innerText().catch(() => '')), 'R3 envoi refusé : « Échec : la raison » (ambre)', e3);
         const nPart = await pg.evaluate((u) => [...document.querySelectorAll('[data-fa-cellule]')].filter((c) => { const row = c.closest('tr, .n-rangee'); return row && row.getAttribute('data-toutes-compte') && row.getAttribute('data-toutes-compte') === u; }).length, particulier);
         dit(nPart === 0, 'R4 compte particulier : aucune cellule de facture');
         const m = await mesure(pg);
         dit(m.deb <= 1 && !m.hors.length, 'K1 rien ne déborde', m);
-        if (tel) { const h = await cel(t1).locator('button').first().evaluate((x) => x.getBoundingClientRect().height); dit(h >= 43.5, 'K2 cible au doigt ≥ 44 px', h); }
         await pg.screenshot({ path: path.join(SHOTS, `fa-ventes-${nom}.png`) });
       });
       await essaie('F', async () => {
-        const avant = await pg.evaluate(() => !!document.querySelector('[data-fiche-paire]'));
+        await F.celluleFacture(pg, t1, { tel });
+        const avant = await pg.evaluate(() => document.querySelectorAll('[data-fiche-paire]').length);
         await pg.locator(`[data-fa-cellule][data-fa-tx="${t1}"] .vrm-fa-envoyer`).first().click({ timeout: 8000 });
         const f = pg.locator(`[data-fp-feuille-vente="${t1}"]`);
         await f.waitFor({ timeout: 10000 });
         await pg.waitForTimeout(800);
         const t = (await f.innerText()).replace(/\s+/g, ' ');
-        const fiche = await pg.evaluate(() => !!document.querySelector('[data-fiche-paire]'));
+        const fiche = await pg.evaluate(() => document.querySelectorAll('[data-fiche-paire]').length);
         dit(/Camille Exemple/.test(t) && /camille@exemple\.test/.test(t) && !/Lou Exemple/.test(t), 'F1 la feuille : le destinataire PROUVÉ de CETTE vente', t.slice(0, 200));
-        dit(!avant && !fiche, 'F2 le toucher n’ouvre pas la fiche de la vente derrière la feuille', { avant, fiche });
+        dit(avant === fiche && (tel || !avant), 'F2 le toucher n’ouvre aucune fiche de plus derrière la feuille', { avant, fiche });
         dit(journal.filter((x) => x.action === 'emettre' || x.action === 'envoyer').length === 0, 'F3 rien n’est émis ni envoyé sans SON toucher dans la feuille');
         await pg.screenshot({ path: path.join(SHOTS, `fa-feuille-${nom}.png`) });
         dit(await fermerFeuille(pg, `[data-fp-feuille-vente="${t1}"]`), 'F4 la feuille se ferme');
       });
       await essaie('L', async () => {
+        await F.celluleFacture(pg, t3, { tel });
         const b3 = pg.locator(`[data-fa-cellule][data-fa-tx="${t3}"] button`).first();
         await b3.scrollIntoViewIfNeeded();
         // (un toast « Mis à jour » peut passer dessus au même moment) : le toucher, puis le clic du DOM s'il a été retenu.
