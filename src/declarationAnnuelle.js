@@ -20,7 +20,7 @@
 // Module PUR : exécuté par scripts/audit-argent-choix.cjs.
 // ═══════════════════════════════════════════════════════════════════════════
 import { valeurSue } from './sommeConnue.js';
-import { declarationRevenus, aDaterSurDansAnnee } from './microEntreprise.js';
+import { declarationRevenus, aDaterSurDansAnnee, nonCompteesAnnee } from './microEntreprise.js';
 
 const r2 = (x) => Math.round(x * 100) / 100;
 const c = (x) => Math.round(Number(x) * 100);
@@ -52,7 +52,7 @@ export function declarationAnnuelle({ ligne, now = new Date(), liberatoire = nul
   const horsCa = Math.max(0, r2(adCa - (sur ? sur.ca : 0)));
   const src = ligne.sources && typeof ligne.sources === 'object' ? ligne.sources : {};
   const pasSu = Object.keys(src).filter((k) => src[k] === 'pasSu');
-  const nonComptees = ligne.nonComptees && Number(ligne.nonComptees.n) > 0 ? Number(ligne.nonComptees.n) : 0;
+  const nonComptees = nonCompteesAnnee(ligne, annee).n;
   const totalC = caMoisC + (sur ? c(sur.ca) : 0);
   const parSites = Object.values(par).filter((x) => x.n > 0 || x.c !== 0).map((x) => ({ plateforme: x.plateforme, n: x.n, ca: x.c / 100 }))
     .sort((a, b) => b.ca - a.ca || (a.plateforme < b.plateforme ? -1 : 1));

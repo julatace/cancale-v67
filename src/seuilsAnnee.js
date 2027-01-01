@@ -18,7 +18,7 @@
 //    VRM ne sait pas si une plateforme additionne plusieurs comptes d'une même
 //    personne : ici, TOUS les comptes sélectionnés d'une plateforme ensemble
 //    (le détail compte par compte Vinted reste dans Ventes → Registre annuel).
-import { caAnnee, seuilsDe, aDaterSurDansAnnee } from './microEntreprise.js';
+import { caAnnee, seuilsDe, aDaterSurDansAnnee, nonCompteesAnnee } from './microEntreprise.js';
 
 export const DAC7 = { ventes: 30, centimes: 200000 };
 export const PLATEFORMES = ['Vinted', 'Leboncoin', 'eBay', 'Vestiaire'];
@@ -113,7 +113,7 @@ export const dac7ParPlateforme = ({ ligne, annee } = {}) => {
   if (sur) for (const [p, v] of Object.entries(sur.par)) { const c = cts(v && v.ca); if (!v || !isFinite(c)) continue; const q = de(p); q.n += Number(v.n) || 0; q.centimes += c; }
   // (27 déc.) « Peut-être » = celles qui PEUVENT être de cette année-là (`peut`, src/aDaterAnnee.js) ; publication d'avant : toutes.
   const ad0 = ligne.aDater || {}, fin = !!(ad0.peut && typeof ad0.peut === 'object'), adPar = fin ? ((ad0.peut[String(annee)] || {}).par || {}) : (ad0.par || {});
-  const ncPar = (ligne.nonComptees && ligne.nonComptees.par) || {};
+  const ncPar = nonCompteesAnnee(ligne, annee).par;
   const noms = [...new Set([...PLATEFORMES.filter((p) => p in src || acc[p]), ...Object.keys(acc)])];
   const liste = noms.map((p) => {
     const q = acc[p] || { plateforme: p, n: 0, centimes: 0 };

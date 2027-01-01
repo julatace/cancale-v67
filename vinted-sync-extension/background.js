@@ -80631,14 +80631,28 @@ ${[...new Set(reste)].join("\n")}`;
     if (d.currency !== "EUR") return { eur: null, raison: "devise " + (d.currency || "inconnue") };
     if (!f) return { eur: null, raison: "frais eBay inconnus" };
     if (f.currency !== "EUR") return { eur: null, raison: "devise " + (f.currency || "inconnue") };
+    const cE = (m) => m && m.currency === "EUR" ? Math.round(Number(m.value) * 100) : 0;
     const ps = o && o.pricingSummary, sous = lu(ps && ps.priceSubtotal), port = lu(ps && ps.deliveryCost), remise = lu(ps && ps.deliveryDiscount);
-    const dC = Math.round(Number(d.value) * 100);
-    let portC = 0;
-    if (sous && port && sous.currency === "EUR" && port.currency === "EUR") {
-      const pC = Math.max(0, Math.round(Number(port.value) * 100) - (remise && remise.currency === "EUR" ? Math.abs(Math.round(Number(remise.value) * 100)) : 0)), sC = Math.round(Number(sous.value) * 100);
-      if (pC > 0 && Math.abs(dC - (sC + pC)) < Math.abs(dC - sC)) portC = pC;
+    const dC = cE(d), fC = cE(f);
+    let portC = 0, taxeC = 0, net = false;
+    if (sous && sous.currency === "EUR") {
+      const sC = cE(sous) - Math.abs(cE(lu(ps.priceDiscount))), pC = Math.max(0, cE(port) - Math.abs(cE(remise)));
+      let tC = 0;
+      for (const l of Array.isArray(o.lineItems) ? o.lineItems : []) for (const t of l && Array.isArray(l.ebayCollectAndRemitTaxes) ? l.ebayCollectAndRemitTaxes : []) tC += Math.max(0, cE(lu(t && t.amount)));
+      let ecart = Infinity;
+      for (const n of fC > 0 ? [false, true] : [false]) for (const t of tC > 0 ? [0, tC] : [0]) for (const p of pC > 0 ? [0, pC] : [0]) {
+        const e = Math.abs(dC - (sC + p + t - (n ? fC : 0)));
+        if ((n || t) && e > 2) continue;
+        if (e < ecart) {
+          ecart = e;
+          net = n;
+          taxeC = t;
+          portC = p;
+        }
+      }
     }
-    return { eur: (dC - portC - Math.round(Number(f.value) * 100)) / 100, raison: "", ...portC ? { portRetire: portC / 100 } : {} };
+    const eurC = dC - portC - taxeC - (net ? 0 : fC);
+    return { eur: eurC / 100, raison: "", brut: (eurC + fC) / 100, ...portC ? { portRetire: portC / 100 } : {}, ...taxeC ? { taxeRetiree: taxeC / 100 } : {}, ...net ? { fraisDejaRetires: true } : {} };
   };
   var STATUT_FINALISEE_VERSEMENT = "Commande finalisée - argent reçu";
   var ETAT_VENTE_DEFINITIF = /rembours|refund|annul|cancel|refus|[ée]chou|[ée]chec|non\s*r[ée]clam|not\s+sent/i;

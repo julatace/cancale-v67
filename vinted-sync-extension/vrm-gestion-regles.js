@@ -101,6 +101,23 @@ var __vrmGestionRegles = (() => {
     if (!q || !(Number(q.n) > 0) || !Number.isFinite(Number(q.ca))) return null;
     return { n: Number(q.n), ca: Number(q.ca), par: q.par && typeof q.par === "object" ? q.par : {} };
   };
+  var nonCompteesAnnee = (ligne, annee) => {
+    const N = ligne && ligne.nonComptees;
+    if (!N) return { n: 0, par: {} };
+    const M = N.mois && typeof N.mois === "object" ? N.mois : null;
+    if (!M) return { n: Number(N.n) || 0, par: N.par || {} };
+    const par = {};
+    let n = 0;
+    for (const ym of Object.keys(M)) {
+      if (ym !== "" && ym.slice(0, 4) !== String(annee)) continue;
+      for (const [k, v] of Object.entries(M[ym] && M[ym].par || {})) {
+        const x = Number(v) || 0;
+        par[k] = (par[k] || 0) + x;
+        n += x;
+      }
+    }
+    return { n, par };
+  };
   var caAnnee = (ligne, annee) => {
     if (!ligne || !Array.isArray(ligne.mois)) return null;
     let ca = 0, mois = 0, illisibles = 0, n = 0;
@@ -129,8 +146,8 @@ var __vrmGestionRegles = (() => {
     const ad = ligne.aDater || null, doute = ad && ad.peut && typeof ad.peut === "object" ? ad.peut[String(annee)] || { n: 0, ca: 0 } : null;
     const nAdReste = doute ? (Number(doute.n) || 0) + (Number(ad.sansDateVente) || 0) : (ad ? Number(ad.n) || 0 : 0) - (sur ? sur.n : 0);
     if (nAdReste > 0) raisons.push(`${nAdReste} vente${nAdReste > 1 ? "s" : ""} sans date de réception`);
-    const nc = ligne.nonComptees && Number(ligne.nonComptees.n);
-    if (nc > 0) raisons.push(`${nc} vente${nc > 1 ? "s" : ""} dont l'argent ne se lit pas (${Object.keys(ligne.nonComptees.par || {}).map((k) => k.split("|")[0]).filter((x, i, a) => a.indexOf(x) === i).join(", ") || "plateforme non dite"})`);
+    const ncA = nonCompteesAnnee(ligne, annee), nc = ncA.n;
+    if (nc > 0) raisons.push(`${nc} vente${nc > 1 ? "s" : ""} dont l'argent ne se lit pas (${Object.keys(ncA.par).map((k) => k.split("|")[0]).filter((x, i, a) => a.indexOf(x) === i).join(", ") || "plateforme non dite"})`);
     const manques = { pasLus: pasSu, illisibles, sansDate: Math.max(0, nAdReste), nonComptees: nc > 0 ? nc : 0 };
     return { ca: r2(ca), n, mois, date, partiel: raisons.length > 0, raisons, manques, aDaterSur: sur ? { n: sur.n, ca: r2(sur.ca) } : null, peut: nAdReste > 0 ? { n: nAdReste, ca: doute ? r2(Number(doute.ca) || 0) : null } : null };
   };
@@ -1364,7 +1381,7 @@ var __vrmGestionRegles = (() => {
       q.centimes += c;
     }
     const ad0 = ligne.aDater || {}, fin = !!(ad0.peut && typeof ad0.peut === "object"), adPar = fin ? (ad0.peut[String(annee)] || {}).par || {} : ad0.par || {};
-    const ncPar = ligne.nonComptees && ligne.nonComptees.par || {};
+    const ncPar = nonCompteesAnnee(ligne, annee).par;
     const noms = [.../* @__PURE__ */ new Set([...PLATEFORMES.filter((p) => p in src || acc[p]), ...Object.keys(acc)])];
     const liste = noms.map((p) => {
       const q = acc[p] || { plateforme: p, n: 0, centimes: 0 };
@@ -1532,7 +1549,7 @@ var __vrmGestionRegles = (() => {
       // le versement (Vinted, Vestiaire) ; la vente (Leboncoin) ; la commande (eBay).
       // La date de vente d'une ligne Vinted est celle de SA commande (`dateVente`).
       tsVersement: DATEE_AU_VERSEMENT.has(l.plateforme) ? l.ts == null ? null : l.ts : null,
-      tsVente: DATEE_AU_VERSEMENT.has(l.plateforme) ? Number.isFinite(Date.parse(l.dateVente || "")) ? Date.parse(l.dateVente) : null : l.ts == null ? null : l.ts
+      tsVente: DATEE_AU_VERSEMENT.has(l.plateforme) ? Number.isFinite(Date.parse(l.dateVente || "")) ? Date.parse(l.dateVente) : null : l.plateforme === "eBay" && Number.isFinite(l.tsVente) ? l.tsVente : l.ts == null ? null : l.ts
     });
     const lignes = [], horsPeriode = [];
     for (const l of decl.lignes) {
