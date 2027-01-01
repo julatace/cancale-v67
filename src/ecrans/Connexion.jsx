@@ -970,7 +970,7 @@ function AuthScreen() {
                 disabled={busy} value={codeCreateur} onChange={e=>setCodeCreateur(e.target.value.toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,16))} style={field}/>
             </label>
           ) : (
-            <button type="button" className="sb-lien" style={{alignSelf:'flex-start',minHeight:44}} onClick={()=>setVoirCode(true)} data-cx-jai-un-code="" data-code-createur-ouvrir="">{tr('partenaires.codeCreateur.ouvrir')}</button>
+            <button type="button" className="sb-lien" style={{alignSelf:'flex-start',minHeight:44,marginBottom:6}} onClick={()=>setVoirCode(true)} data-cx-jai-un-code="" data-code-createur-ouvrir="">{tr('partenaires.codeCreateur.ouvrir')}</button>
           ))}
           {mode==='up' && confirmRequired() && (
             <p data-cx-confirmer-avant="" style={{fontSize:13,color:C.muted,margin:'10px 0 0',lineHeight:1.45,textAlign:'center'}}>
@@ -1004,9 +1004,9 @@ function AuthScreen() {
               C. civ., RGPD art. 13 : l'information est donnée au moment de la
               collecte). */}
           {mode==='up' && (
-            <div style={{fontSize:12,color:C.muted,lineHeight:1.5,marginTop:10,textAlign:'center'}}>
-              {tr('auth.cgu.1')}<a href="/legal/cgu.html" target="_blank" rel="noopener" style={{color:C.accentTexte,paddingBlock:15}}>{tr('auth.cgu.2')}</a>{tr('auth.cgu.3')}
-              <a href="/legal/confidentialite.html" target="_blank" rel="noopener" style={{color:C.accentTexte,paddingBlock:15}}>{tr('auth.cgu.4')}</a>.
+            <div style={{fontSize:12,color:C.muted,lineHeight:2.2,marginTop:10,textAlign:'center'}}>{/* (1er janv., v25) deux liens insécables, sans zones qui se marchent dessus : toucher « conditions » pouvait ouvrir « confidentialité » */}
+              {tr('auth.cgu.1')}<a href="/legal/cgu.html" target="_blank" rel="noopener" style={{color:C.accentTexte,paddingBlock:5,whiteSpace:'nowrap'}}>{tr('auth.cgu.2')}</a>{tr('auth.cgu.3')}
+              <a href="/legal/confidentialite.html" target="_blank" rel="noopener" style={{color:C.accentTexte,paddingBlock:5,whiteSpace:'nowrap'}}>{tr('auth.cgu.4')}</a>.
               {/* (22 déc., audit-legal) Le droit de s'opposer aux e-mails de conseils, dit AU MOMENT de la collecte (art. L34-5 CPCE). */}
               <span data-cx-mails-info=""> {tr('auth.cgu.mails')}</span>
             </div>

@@ -39,7 +39,7 @@
 @media (prefers-color-scheme: dark) { :root:root:not([data-theme="light"]) .vt .vt-btn { color: #1C1C20; } }
 /* Au téléphone, la barre des tarifs ne tient pas « VRM » + « Se connecter » + « Essayer gratuitement » :
    le mot « VRM » se tait (le logo reste et garde son nom lu), plus aucun chevauchement. */
-@media (max-width: 440px) { :root:root .vt .vt-marque b { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; } }
+@media (max-width: 440px) { :root:root .vt .vt-marque b { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; } :root:root .vt .vt-marque { min-width: 44px; } }
 /* ════════════════════════════════════════════════════════════════════════════
    15 nov. — « VERRE DÉPOLI » (Julien : « J'aime la 9 ») — les tarifs comme l'accueil
    (src/accueil/accueil.css) : un bleu profond dégradé, opaque ; les titres et les phrases du
