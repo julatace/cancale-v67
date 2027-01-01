@@ -8,6 +8,7 @@
 //   F  la signature du PDF préparé d'avance change quand l'offre arrive (le défaut : le PDF sans N° restait « prêt ») ;
 //   H  (1er janv.) un N° donné d'office à une vente dont l'article n'est pas prouvé n'est pas sûr : tu à l'écran, jamais imprimé, demandé ;
 //   I  (1er janv.) le N° réellement imprimé est gardé avec l'heure (src/impression/numeroImprime.js) ; l'article se révèle un autre ⇒ dit une fois ;
+//   J  (1er janv.) deux rendus dans la même tâche : la règle d'identité gardée (`memoVersion`) relit sa clé à CHAQUE rendu ;
 //   G  lot, rangée, préparation d'avance et impression directe passent par elle ; toujours pas lu ⇒ une question, dans les 5 langues.
 // L'app rendue : scripts/bancs/tout-imprimer.cjs (T). `--prouve` : chaque règle réaffaiblie doit rougir.
 'use strict';
@@ -57,6 +58,11 @@ let ko = 0; const dit = (c, m, d) => { if (!c) ko++; console.log(`${c ? '✅' : 
   const E = { permis: true, lue: true, tampons: { a4: { num: true }, th: { num: true }, types: {} } };
   dit(N.numSurEtiquette('27', E) === '27' && N.numSurEtiquette('27', { ...E, permis: false }) === '' && N.numSurEtiquette('27', { ...E, lue: false }) === '' && N.numSurEtiquette('27', { ...E, tampons: { a4: { num: false } } }) === '', 'I seul un N° vraiment écrit sur le papier est noté');
   dit((C.match(/noterApresImpression\(/g) || []).length >= 4 && /noterNumsImprimes\(its\.filter/.test(C) && /perimC \? \{ cle: 'etiquette-perimee'/.test(C) && /if \(!p \|\| p\.dit\) continue;/.test(C), 'I lot, rangée et impression directe le notent ; la rangée et un dialogue le disent');
+  { const i = C.indexOf('  const memoVersion = (nom, fn, cle) => (o) => {'), j = C.indexOf('\n  };', i) + 5, corps = C.slice(i, j);
+    const jouer = (src) => { const memosVersion = { current: {} }, o = { tx: 1 }, rendu = (n) => new Function('memosVersion', 'n', `const _renduMemo = {}; ${src} return memoVersion('effective', () => n, () => [n]);`)(memosVersion, n);
+      const a = rendu('27')(o), b = rendu('24')(o); return a + ',' + b; };
+    dit(i > 0 && jouer(corps) === '27,24', 'J deux rendus dans la même tâche : le second rend le N° à jour (24), jamais celui d’avant', i > 0 && jouer(corps));
+    dit(jouer(corps.replace('e.lue !== _renduMemo', '!e.lue')) === '27,27', 'J la règle d’avant (relue une fois par tâche) rendait encore 27 : ce contrôle le voit'); }
   for (const l of ['fr', 'en', 'es', 'it', 'de']) { const s = fs.readFileSync(path.join(R, `src/i18n/langues/${l}/impression.js`), 'utf8'); dit(['lecture', 'titre', 'offreTitre', 'desc', 'sans', 'attendre', 'pasSurTitre', 'pasSurDesc', 'choisir', 'choisirTitre', 'choisirDesc', 'autre'].every((k) => new RegExp(`"impr\\.nums\\.${k}": "[^"]{4,}"`).test(s)) && /"impr\.perim\.titre": "[^"]*\{a\}[^"]*\{b\}/.test(s), `G les textes en ${l}`); }
   console.log(ko ? `\n❌ audit-tampon-attend : ${ko} rouge(s)` : '\n✅ audit-tampon-attend : vert'); process.exit(ko ? 1 : 0);
 })();
