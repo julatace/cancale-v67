@@ -29903,7 +29903,7 @@ function MoteurCache({ attendre, ecran, children }) {
     if (monte) return undefined;
     if (!attendre) { setMonte(true); return undefined; }
     let fini = false, t = null; const ok = () => { if (!fini) { fini = true; try { window.__vrmLecturesPartagees.fondPendant(8000); } catch (_) {} React.startTransition(() => setMonte(true)); } };   // (27 déc.) ses lectures : celles que l'écran vient de faire
-    apresEcran('moteurCache:' + ecran, { plafondMs: 12000, ecran }).then(() => {
+    apresEcran('moteurCache:' + ecran, { plafondMs: 12000 }).then(() => {
       const voir = () => { if (fini) return; const reste = REPOS_DOIGT_MS - (instantMono() - _dernierDoigt); if (reste > 0) { t = setTimeout(voir, reste + 50); return; } try { if (typeof window.requestIdleCallback === 'function') { window.requestIdleCallback(ok, { timeout: 1500 }); return; } } catch (_) {} ok(); };
       if (!fini) t = setTimeout(voir, REPOS_MOTEUR_MS);
     });
