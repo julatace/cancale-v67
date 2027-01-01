@@ -27,6 +27,8 @@ de tes données » ne finissait jamais). Refaites : bureau, journee, numeros, co
 - « À vérifier » en tête (ordinateur, Messages, Favoris) ; la version de l'extension a été donnée à `presence_*`, effet pas rejoué.
 - Achats : les 4 achats en cours comptent l'article seul (36 € au lieu du reçu), cause pas trouvée.
 - Stock ouvert directement : « Doublons de N° pas vérifiés » (vérifié après Aujourd'hui). eBay : « Bien démarrer » reste à 2 sur 3.
+- Statistiques : « Pays de l'acheteur : pas encore lu » (le détail des ventes n'a pas de pays) ; le banc `nouveau-client` reste ROUGE là-dessus.
+- Aujourd'hui : « incomplet » vu dans 1 passage sur 4 le 14 janvier (horloge qui avance), pas expliqué.
 - `CLAUDE.md` n'a pas sa ligne : il est à 200 octets de sa limite (60 Ko).
 
 Preuves : `audit-exemple-complet` (9 rouges avant), banc `nouveau-client` (19 rouges avant).
