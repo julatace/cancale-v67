@@ -3,7 +3,7 @@
 export default {
   "accueil.film.titre": "Ein Verkauf, in {n} Sekunden",
   "accueil.film.chapo": "Er kommt rein, das Etikett folgt, der Roboter feiert.",
-  "accueil.film.description": "Animation mit Beispieldaten: Ein Verkauf eines Nike Air Max 90 für 45 € kommt rein, das Versandetikett wird erfasst und mit Nr. 124 gestempelt, dann feiert der VRM-Roboter den Verkauf.",
+  "accueil.film.description": "Animation mit Beispieldaten: Ein Verkauf für 45 € kommt rein, das Versandetikett wird erfasst und mit Nr. 124 gestempelt, dann feiert der VRM-Roboter den Verkauf.",
   "accueil.film.lire": "Abspielen · {n} s",
   "accueil.film.pause": "Pause",
   "accueil.film.reprendre": "Fortsetzen",

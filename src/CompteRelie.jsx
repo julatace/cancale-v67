@@ -175,7 +175,9 @@ export function AccueilComptesRelies({ comptesVinted, pret, silence = false, onN
         const g = await modifierLigne((m) => { cles = aAccueillir(m, presents); return cles.length ? marquer(m, cles, 'accueilli', Date.now()) : null; });
         if (g.etat !== 'ok' || !cles.length) return;          // pas ÉCRIT ⇒ pas montré (sinon il revient)
         memoRef.current = g.data;
-        if (monte.current) setFeuille({ cles, revoir: false });
+        // (1er janv.) Une feuille a pu s'ouvrir PENDANT l'écriture : elle passe d'abord, celle-ci paraît dès qu'elle est fermée.
+        const montrer = () => { if (!monte.current) return; if (autreFeuilleOuverte()) setTimeout(montrer, 1000); else setFeuille((f) => f || { cles, revoir: false }); };
+        montrer();
       } finally { enVol.current = false; if (aRefaire.current && monte.current) { aRefaire.current = false; setTour((t) => t + 1); } }
     })();
     return undefined;

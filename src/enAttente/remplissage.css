@@ -22,10 +22,10 @@
 [data-na-flux] > .na-analyse-dit { margin: -4px var(--n-marge) 0; }
 
 /* ── La barre du robot : collée en haut pendant qu'il écrit ─────────────────────────────────── */
-.na-rb { position: sticky; top: 0; z-index: 3; margin: 0 var(--n-marge); display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 10px;
+.na-rb { position: sticky; top: 0; z-index: 3; margin: 0 var(--n-marge); display: grid; grid-template-columns: auto minmax(0, 1fr) auto; grid-template-rows: minmax(32px, auto); align-items: center; gap: 10px;   /* (1er janv. 2027) 32 : la hauteur du geste « il reste… », réservée d'avance — la fiche descendait de 4 px à la fin de la lecture */
   padding: 10px 12px 12px; border-radius: 12px; background: var(--n-carte); border: 1px solid var(--n-bord); box-shadow: 0 6px 18px rgb(0 0 0 / .06); }
-.na-rb-phrase { margin: 0; min-width: 0; font: 650 15px/1.3 var(--n-police); color: var(--n-encre); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.na-rb-phrase span { display: inline-block; animation: na-rb-mot var(--n-anim-entree) var(--n-courbe-entree) both; }
+.na-rb-phrase { margin: 0; min-width: 0; min-height: 32px; display: grid; align-items: center; justify-items: start; font: 650 15px/1.3 var(--n-police); color: var(--n-encre); white-space: nowrap; overflow: hidden; }
+.na-rb-phrase span { display: block; max-width: 100%; overflow: hidden; text-overflow: ellipsis; animation: na-rb-mot var(--n-anim-entree) var(--n-courbe-entree) both; }
 @keyframes na-rb-mot { from { opacity: 0; transform: translateY(4px); } }
 .na-rb.is-regarde .na-rb-phrase span { background: linear-gradient(90deg, var(--n-encre) 0 40%, var(--n-encre-3) 50%, var(--n-encre) 60% 100%); background-size: 250% 100%;
   -webkit-background-clip: text; background-clip: text; color: transparent; animation: na-rb-mot var(--n-anim-entree) var(--n-courbe-entree) both, na-reflet 1600ms linear infinite; }

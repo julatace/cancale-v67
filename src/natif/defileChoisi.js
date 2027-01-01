@@ -9,6 +9,7 @@
 //   · montrerChoisi(d, el, marge) : l'applique (sans animation : c'est la position de repos, pas un geste).
 //   · bordsDefile(d) : 'g' · 'd' · 'gd' · '' — de quel côté il reste à défiler (le fondu se pose de CE côté seulement).
 // Gardien : scripts/bancs/ventes-iphone-15dec.cjs (D3, D1).
+import { observerTaille } from '../tailleObservee.js';
 const visibles = (d) => [...(d && d.children ? d.children : [])].filter((x) => x && x.getClientRects && x.getClientRects().length);
 
 export function cibleDefile(d, el, marge = 0) {
@@ -74,7 +75,6 @@ export function suivreBords(d) {
   const poser = () => { const b = bordsDefile(d); if (d.getAttribute('data-defile-bords') !== b) d.setAttribute('data-defile-bords', b); };
   poser();
   d.addEventListener('scroll', poser, { passive: true });
-  const ro = typeof ResizeObserver === 'function' ? new ResizeObserver(poser) : null;
-  if (ro) ro.observe(d);
-  return () => { d.removeEventListener('scroll', poser); if (ro) ro.disconnect(); };
+  const arreter = observerTaille([d], poser);
+  return () => { d.removeEventListener('scroll', poser); arreter(); };
 }

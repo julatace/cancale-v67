@@ -4,8 +4,9 @@
 //   H1 en tête, la carte du COMPTE : l'adresse de connexion se lit, un toucher ouvre « Mon compte » ;
 //   H2 (9 déc., maquette v4 25 VALIDÉE : plus de rangée « Tout va bien ? » en tête) « Tout va bien ? » reste joignable en DEUX
 //      touchers : Aide, puis sa première rangée, qui ouvre SON panneau ;
-//   H3 (9 déc., maquette v4 25 : plus de rubriques) les huit catégories en UNE liste, dans l'ordre de la maquette — plateformes,
-//      extension, ventes, argent, notifications, apparence, sécurité et données, aide —, chacune UNE fois, aucune rubrique ;
+//   H3 (9 déc., maquette v4 25 : plus de rubriques ; DIX catégories depuis les 21 et 30 déc.) toutes les catégories dans l'ordre décidé —
+//      plateformes, e-mails, automatisations, colis, stock, argent, notifications, apparence, sécurité et données, aide —, chacune UNE fois,
+//      aucune rubrique (un titre ou une phrase posé entre les rangées ; les trois cadres nus du 26 déc. n'en sont pas une) ;
 //   H4 dans « Mon compte › Connexion et sécurité », ce qui n'est pas encore proposé (Google, Discord, Apple) NE SE MONTRE PAS (12 déc.,
 //      parametres-propres : la rangée « Bientôt » ne faisait rien) — la page est bien ouverte (e-mail, mot de passe), aucune rangée
 //      « Bientôt », aucune rangée « Connexions » quand aucun fournisseur n'est ouvert (tous fermés dans ce jeu).
@@ -16,7 +17,9 @@ const path = require('path'), fs = require('fs'), os = require('os');
 const B = require('./_bt-commun.cjs');
 const VUES = String(process.env.VUES || 'tel-sombre,ordi').split(',');
 const SORTIE = process.env.SORTIE || path.join(os.tmpdir(), 'vrm-bancs', 'parametres-haut'); fs.mkdirSync(SORTIE, { recursive: true });
-const ATTENDU = ['plateformes', 'extension', 'ventes', 'argent', 'notifications', 'apparence', 'securite-donnees', 'aide'];
+// (1er janv., v20) L'ordre décidé les 21 et 30 déc. (src/parametres/categoriesV4.js `ORDRE_V4`) : « Ventes et colis » est coupé en deux pages
+// (`ventes`, `rangement`) et les e-mails ont la leur (Julien, 30 déc. : « bien ranger les e-mails ») ⇒ DIX catégories.
+const ATTENDU = ['plateformes', 'emails', 'extension', 'ventes', 'rangement', 'argent', 'notifications', 'apparence', 'securite-donnees', 'aide'];
 (async () => {
   const { srv, ICI } = await B.serveur(); const nav = await B.navigateur();
   const J = B.journal('parametres-haut');
@@ -33,16 +36,19 @@ const ATTENDU = ['plateformes', 'extension', 'ventes', 'argent', 'notifications'
         const vis = (e) => !!e && e.getClientRects().length > 0 && !e.closest('[hidden]');
         const zone = document.querySelector('[data-categories-reglages]'); if (!zone) return null;
         const suite = [...zone.querySelectorAll('[data-categorie-ouvrir], [data-pm-toutvabien], [data-pm-section]')].filter(vis).map((e) => e.hasAttribute('data-pm-section') ? { sec: e.getAttribute('data-pm-section') } : e.hasAttribute('data-pm-toutvabien') ? { tvb: true } : { cat: e.getAttribute('data-categorie-ouvrir'), adresse: ((e.querySelector('[data-moi-adresse]') || {}).textContent || '').trim() });
-        return { suite };
+        // (26 déc., refonte) Au téléphone la liste est posée en trois cadres SANS titre : une rubrique est un cadre qui ÉCRIT autre chose que ses rangées.
+        const titres = [...zone.querySelectorAll('[data-pm-section]')].filter(vis).map((s) => { const c = s.cloneNode(true); c.querySelectorAll('[data-categorie-ouvrir]').forEach((x) => x.remove()); return c.textContent.trim(); }).filter(Boolean)
+          .concat([...zone.querySelectorAll('.pr-listes > :not([data-pm-section]), h2, h3, h4')].filter(vis).filter((h) => !h.closest('[data-categorie-ouvrir], .pr-carte, [data-pr-carte]')).map((h) => h.textContent.trim()).filter(Boolean));
+        return { suite, titres };
       });
       const suite = r ? r.suite : [];
       const premier = suite[0] || {};
       J.dit(vue, 'H1 en tête, la carte du compte porte l’adresse de connexion', premier.cat === 'compte' && premier.adresse === 'banc@vrm.test', JSON.stringify(premier));
 
-      // H3 : une liste, les huit catégories dans l'ordre, chacune une fois, aucune rubrique.
+      // H3 : une liste, les dix catégories dans l'ordre, chacune une fois, aucune rubrique.
       const cats = suite.filter((x) => x.cat && x.cat !== 'compte').map((x) => x.cat);
-      const rubriques = suite.filter((x) => x.sec).length;
-      J.dit(vue, 'H3 une liste : les huit catégories dans l’ordre de la maquette, chacune une fois, aucune rubrique', JSON.stringify(cats) === JSON.stringify(ATTENDU) && rubriques === 0, JSON.stringify({ cats, rubriques }));
+      const rubriques = r ? r.titres : ['?'];
+      J.dit(vue, 'H3 une liste : les dix catégories dans leur ordre, chacune une fois, aucune rubrique', JSON.stringify(cats) === JSON.stringify(ATTENDU) && rubriques.length === 0, JSON.stringify({ cats, rubriques }));
       // H1 (geste) : la carte ouvre « Mon compte ».
       const carte = pg.locator('[data-categories-reglages] [data-categorie-ouvrir="compte"]:visible').first();
       const okCarte = await toucher(carte) && await pg.evaluate((t) => t ? document.querySelector('[data-parametres]').getAttribute('data-categorie-ouverte') === 'compte' : !!document.querySelector('[data-categorie-ecran="compte"]'), tel);

@@ -4762,7 +4762,7 @@ function ArgentMoisV2({ liveStats, onNav, lbcVentes, lbcCoqueLu, ebayCommandes, 
     const passuFinal = (B, recu) => !!B && Number(B.n) === 0 && recu === null;
     // (21 déc.) Publication du bénéfice pas encore posée (aucun compte en cause) : « Pas encore calculé » est la porte de Ma journée,
     // l'écran qui la publie (§11) — jamais un montage caché de Ventes (il écrit les clés des numéros).
-    const herosDe = (B, etat) => (etat === 'encours' ? undefined : { ...herosBenefice(B), onPrix: versSaisiePrix, pasLus: nPasLus, pasLusNoms, onCalculer: onNav ? () => onNav('journee') : null });
+    const herosDe = (B, etat) => (etat === 'encours' ? undefined : { ...herosBenefice(B), avantDepenses: !!B && B.depenses === 'jamais' && isCloudReady(), onPrix: versSaisiePrix, pasLus: nPasLus, pasLusNoms, onCalculer: onNav ? () => onNav('journee') : null });
     // À venir (pas lié à la période) : l'argent en attente des ventes en cours, et ce qui doit revenir des achats.
     const fA = faits.find((f) => f.id === 'attente');
     const aVenirL = [];

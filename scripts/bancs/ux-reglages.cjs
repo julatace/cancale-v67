@@ -69,6 +69,8 @@ const baseVide = () => ({ lignes: [MAIN({})], comptes: [], panne: null });
 const ANCIEN = iso(30);   // un compte d'avant la mise en ligne (pas de « Bien démarrer », pas d'accueil « compte relié »)
 
 // ── P. PARAMÈTRES ─────────────────────────────────────────────────────────────
+// Le « ⋯ » des e-mails : sur la rangée des outils à l'ordinateur ; dans la barre du haut au téléphone (9 déc., v4, `vrm:v4-plus`).
+const PLUS_MAIL = '[data-v2-mail-plus], [data-v4-plus="emails"]';
 async function partieP(nav, W, th) {
   const T = `[P ${W} ${th}]`;
   const base = baseVide();
@@ -77,7 +79,7 @@ async function partieP(nav, W, th) {
   await pg.waitForSelector('[data-categorie-ouvrir]', { timeout: 20000 }).catch(() => {});
   await pg.waitForTimeout(3500);
   const racine = await pg.evaluate(() => ({ rangees: document.querySelectorAll('[data-categorie-ouvrir]').length, tuiles: document.querySelectorAll('.vg-pm-tuile, .vg-pm-grille').length,
-    gauche: (() => { const e = document.querySelector('[data-categories-reglages] [data-categorie-ouvrir], .vrm-pm-sommaire [data-categorie-ouvrir]'); return e ? Math.round(e.getBoundingClientRect().left) : null; })() }));
+    gauche: (() => { const r = document.querySelector('[data-categories-reglages] [data-categorie-ouvrir], .vrm-pm-sommaire [data-categorie-ouvrir]'); const e = (r && r.closest('.v2-pm-liste')) || r;   /* (1er janv.) la CARTE, comparée à une carte (la rangée a 15 px de marge dedans) */ return e ? Math.round(e.getBoundingClientRect().left) : null; })() }));
   dit(racine.rangees >= 8 && racine.tuiles === 0, `${T} P1 le premier écran est une LISTE de rangées (aucune tuile)`, racine);
   dit(await visibles(pg, 'input[type="search"], input[type="text"][placeholder]') === 1, `${T} P2 une seule recherche`, await visibles(pg, 'input[type="search"], input[type="text"][placeholder]'));
   dit(await visibles(pg, '[data-statut-reglages="encours"]') === 0, `${T} P3 « Enregistrement… » absent au repos`);
@@ -86,7 +88,12 @@ async function partieP(nav, W, th) {
   if (W < 600) await pg.locator('[data-categorie-ouvrir="compte"]').first().click().catch(() => {});
   else await pg.locator('.vrm-pm-sommaire [data-categorie-ouvrir="compte"]').first().click().catch(() => {});
   await pg.waitForTimeout(1200);
-  const compte = await pg.evaluate(() => ({ carte: !!document.querySelector('[data-carte-mfa]'), double: (document.querySelector('[data-reglage-id="double"]') || {}).innerText || '' }));
+  // (9 déc., maquette v4 27) « Double vérification » est une rangée de « Connexion et sécurité », la sous-page de Mon compte : on l'y lit.
+  const compte = { carte: await pg.evaluate(() => !!document.querySelector('[data-carte-mfa]')), double: '' };
+  const lireDouble = () => pg.evaluate(() => { const e = [...document.querySelectorAll('[data-reglage-id="double"]')].find((x) => x.getClientRects().length); return e ? e.innerText : ''; });
+  const sousPage = async () => { await pg.locator('[data-sous-ouvrir="connexion-securite"]').filter({ visible: true }).first().click().catch(() => {}); await pg.waitForTimeout(900); compte.double = await lireDouble(); compte.carte = compte.carte || await pg.evaluate(() => !!document.querySelector('[data-carte-mfa]'));
+    await capture(pg, `p-connexion-${W}-${th}`); await pg.locator('[data-sous-retour]').filter({ visible: true }).first().click().catch(() => {}); await pg.waitForTimeout(700); };
+  await sousPage();
   dit(!compte.carte, `${T} P4 plus de carte « Protège ton compte » (§2.10)`);
   dit(/Désactivée/.test(compte.double), `${T} P4 la rangée « Double vérification » dit « Désactivée »`, compte.double);
   if (W < 600) {
@@ -97,7 +104,7 @@ async function partieP(nav, W, th) {
     const barre = await pg.evaluate(() => { const vis = (e) => !!e && e.getClientRects().length > 0 && getComputedStyle(e).visibility !== 'hidden';
       const vus = [...document.querySelectorAll('[data-n-retour-reglages], [data-categorie-retour], [data-sous-retour]')].filter(vis); const b = vus[0] || null;
       const fil = [...document.querySelectorAll('.vg-pm-nav-txt small')].filter((e) => e.getClientRects().length).length;
-      return { dansBarre: !!(b && b.closest('.n-barre-titre')), texte: b ? (b.innerText.trim() || b.getAttribute('aria-label') || '') : null,   /* (9 déc., maquette v4 26) le rond « ‹ » : son nom accessible dit « Paramètres » */ natif: !!(b && (b.classList.contains('n-barre-retour') || b.classList.contains('n-bouton'))), fil, retours: vus.length, titre: (document.querySelector('[data-ux-pm-titre]') || {}).innerText || '' }; });
+      return { dansBarre: !!(b && b.closest('.n-barre-titre')), texte: b ? (b.innerText.trim() || b.getAttribute('aria-label') || '') : null,   /* (9 déc., maquette v4 26) le rond « ‹ » : son nom accessible dit « Paramètres » */ natif: !!(b && (b.classList.contains('n-barre-retour') || b.classList.contains('n-bouton') || b.classList.contains('n-bouton-icone-seule'))), fil, retours: vus.length, titre: (document.querySelector('[data-ux-pm-titre]') || {}).innerText || '' }; });
     dit(barre.dansBarre && barre.natif && /Paramètres/.test(barre.texte || '') && barre.fil === 0 && barre.retours === 1, `${T} P5 sous-page : UN retour « ‹ Paramètres » en texte (dans la barre de titre), aucun fil d'Ariane`, barre);
     const g = await pg.evaluate(() => { const e = document.querySelector('[data-categorie-ecran] .vrm-set-liste, [data-categorie-ecran] .n-groupe-carte'); return e ? Math.round(e.getBoundingClientRect().left) : null; });
     dit(g != null && racine.gauche != null && Math.abs(g - racine.gauche) <= 2, `${T} P6 les groupes de la sous-page ont la même marge que le premier écran`, { sous: g, racine: racine.gauche });
@@ -113,7 +120,7 @@ async function partieP(nav, W, th) {
   await pg.locator('[data-sous-ouvrir="apparence"]').first().click().catch(() => {});
   await pg.waitForTimeout(900);
   const choix = await pg.evaluate(() => [...document.querySelectorAll('[data-apparence]')].filter((e) => e.getClientRects().length).map((e) => e.getAttribute('data-apparence')));
-  dit(JSON.stringify(choix) === '["clair","sombre","auto"]', `${T} P7 Apparence : Clair · Sombre · Comme l'appareil`, choix);
+  dit(JSON.stringify(choix) === '["sombre","clair","auto"]', `${T} P7 Apparence : Sombre · Clair · Comme l'appareil (sombre d'abord : le défaut depuis le 25 nov.)`, choix);
   await capture(pg, `p-apparence-${W}-${th}`);
   // L'écriture TENUE : « Enregistrement… » pendant, « Enregistré » après, puis rien.
   base.lent = 2500;
@@ -148,19 +155,34 @@ async function partieE(nav, W, th) {
   await pg.waitForTimeout(2500);
   const segs = await pg.evaluate(() => [...document.querySelectorAll('[data-boite-rubrique-v2]')].map((e) => e.getAttribute('data-boite-rubrique-v2')));
   dit(segs.length > 0 && segs.length <= 3 && segs.includes('colis') && segs.includes('tout'), `${T} E1 trois segments au plus (À traiter · Colis · Tout)`, segs);
-  dit(await visibles(pg, '.vrm-main input[type="search"], .vrm-main input[placeholder]') === 1, `${T} E2 une seule recherche`, await visibles(pg, '.vrm-main input[type="search"], .vrm-main input[placeholder]'));
+  const champs = () => visibles(pg, '.vrm-main input[type="search"], .vrm-main input[placeholder]');
+  // (9 déc., v4 ; 1er janv., v20 du banc) Au téléphone la recherche et les natures rares (Ventes, Achats…) sont dans « ⋯ » : au repos aucun champ,
+  // UNE rangée « Chercher » l'ouvre — jugée comme à l'ordinateur : une seule recherche, atteinte en deux touchers.
+  const telMail = W < 600, auRepos = await champs();
   dit(await visibles(pg, '[data-boite-email]') >= 1, `${T} E3 des e-mails en rangées`);
   await capture(pg, `e-boite-${W}-${th}`);
-  await pg.locator('[data-v2-mail-plus]').first().click().catch(() => {});
+  await pg.locator(PLUS_MAIL).filter({ visible: true }).first().click({ timeout: 8000 }).catch(() => {});
   await pg.waitForTimeout(900);
-  const plus = await pg.evaluate(() => [...document.querySelectorAll('[data-v2-mail-choix]')].map((e) => e.getAttribute('data-v2-mail-choix')));
+  const plus = await pg.evaluate(() => [...document.querySelectorAll('[data-v2-mail-choix], [data-mail-v4-nature]')].filter((e) => e.getClientRects().length).map((e) => e.getAttribute('data-mail-v4-nature') || e.getAttribute('data-v2-mail-choix')));
   dit(plus.includes('ventes') && plus.includes('achats'), `${T} E4 « Ventes » et « Achats » dans « Plus de filtres »`, plus);
   await capture(pg, `e-plus-${W}-${th}`);
-  // (1er déc., coque-logo-nom) « Ventes » est une PASTILLE de nature (au-dessus de la liste) : elle s'allume (aria-pressed) et filtre.
-  await pg.keyboard.press('Escape').catch(() => {}); await pg.waitForTimeout(500);
-  await pg.locator('[data-mail-filtre-nature="ventes"]').first().click().catch(() => {});
+  if (telMail) {
+    const portes = await visibles(pg, '[data-mail-v4-chercher]');
+    await pg.locator('[data-mail-v4-chercher]').filter({ visible: true }).first().click().catch(() => {}); await pg.waitForTimeout(900);
+    const ouverts = await champs();
+    dit(auRepos === 0 && portes === 1 && ouverts === 1, `${T} E2 une seule recherche (« ⋯ », puis « Chercher »)`, { auRepos, portes, ouverts });
+    await capture(pg, `e-chercher-${W}-${th}`);
+    await pg.locator(PLUS_MAIL).filter({ visible: true }).first().click({ timeout: 8000 }).catch(() => {}); await pg.waitForTimeout(900);
+    await pg.locator('[data-mail-v4-nature="ventes"]').filter({ visible: true }).first().click().catch(() => {});
+  } else {
+    dit(auRepos === 1, `${T} E2 une seule recherche`, auRepos);
+    // (1er déc., coque-logo-nom) « Ventes » est une PASTILLE de nature (au-dessus de la liste) : elle s'allume (aria-pressed) et filtre.
+    await pg.keyboard.press('Escape').catch(() => {}); await pg.waitForTimeout(500);
+    await pg.locator('[data-mail-filtre-nature="ventes"]').first().click().catch(() => {});
+  }
   await pg.waitForTimeout(1500);
-  const f = await pg.evaluate(() => { const c = document.querySelector('[data-mail-filtre-nature="ventes"]'); return { chip: c && c.getAttribute('aria-pressed') === 'true' ? (c.innerText || '') : '', n: document.querySelectorAll('[data-boite-email]').length }; });
+  const f = await pg.evaluate(() => { const vis = (e) => !!e && e.getClientRects().length > 0; const c = [...document.querySelectorAll('[data-mail-filtre-nature="ventes"], [data-v2-mail-filtre]')].find(vis); return { chip: c && (c.hasAttribute('data-v2-mail-filtre') || c.getAttribute('aria-pressed') === 'true') ? (c.innerText || '') : '', n: [...document.querySelectorAll('[data-boite-email]')].filter(vis).length }; });
+  await capture(pg, `e-ventes-${W}-${th}`);
   dit(/Ventes/.test(f.chip) && f.n === 1, `${T} E4 le filtre « Ventes » s'applique et se dit`, f);
   dit(!o.journal.erreurs.length, `${T} aucune erreur JS`, o.journal.erreurs.join(' ¦ '));
   await o.ctx.close();
@@ -236,14 +258,14 @@ async function partieM(nav, W) {
   for (const reduit of [false, true]) {
     const T = `[M ${W} ${reduit ? 'réduit' : 'normal'}]`;
     const o = await H.ouvrir(nav, { PORT, W, base: { lignes: [MAIN({})], comptes: H.COMPTE, panne: null }, tab: 'emails', creeLe: ANCIEN, api: apiMails(MAILS), reduit });
-    await o.pg.waitForSelector('[data-v2-mail-plus]', { timeout: 15000 }).catch(() => {});
+    await o.pg.waitForSelector('[data-v2-mail-plus]', { state: 'attached', timeout: 15000 }).catch(() => {});
     await o.pg.waitForTimeout(1500);
     const m = await o.pg.evaluate(() => {
       const b = document.querySelector('.n-bouton, .n-bouton-icone-seule'); const sb = b ? getComputedStyle(b) : null;
       const l = document.querySelector('[data-n-fondu]'); const sl = l ? getComputedStyle(l) : null;
       return { bProp: sb ? sb.transitionProperty : '', bDur: sb ? sb.transitionDuration : '', fondu: sl ? sl.animationName + ' ' + sl.animationDuration : '' };
     });
-    await o.pg.locator('[data-v2-mail-plus]').first().click().catch(() => {});
+    await o.pg.locator(PLUS_MAIL).filter({ visible: true }).first().click({ timeout: 8000 }).catch(() => {});
     await o.pg.waitForTimeout(700);
     const f = await o.pg.evaluate(() => { const e = document.querySelector('.n-feuille'); return e ? getComputedStyle(e).transitionDuration : ''; });
     if (!reduit) {
@@ -328,7 +350,7 @@ async function partieB(nav, W, th) {
     await o.pg.waitForTimeout(connecte ? 300 : 4000);
     s = await sondeBD(o.pg);
     const sous = await o.pg.evaluate(() => { const r = document.querySelector('[data-ux-bd-etape="extension"]'); return r ? r.textContent : ''; });
-    if (connecte) dit(!!s && s.n === '1/3' && s.etats.extension === 'fait', `${T} B10b extension connectée à CE compte VRM ⇒ cochée, 1/3`, s);
+    if (connecte) dit(!!s && s.n === '1/4' && s.etats.extension === 'fait', `${T} B10b extension connectée à CE compte VRM ⇒ cochée, 1/4`, s);
     else dit(!!s && s.n === '0/4' && s.etats.extension === 'afaire' && /VRM/.test(sous), `${T} B10a extension qui répond sans être connectée ⇒ « à faire » + « Connecte-la à ton compte VRM »`, { s, sous });
     if (connecte) await capture(o.pg, `b-ext-connectee-${W}-${th}`);
     await o.ctx.close();
@@ -337,7 +359,7 @@ async function partieB(nav, W, th) {
   o = await H.ouvrir(nav, { PORT, W, sombre: th === 'sombre', base: { lignes: [MAIN({ vinted_regime: 'micro' }), RELIES], comptes: H.COMPTE, panne: null }, tab: 'journee', creeLe: new Date().toISOString() });
   await o.pg.waitForTimeout(7500);
   s = await sondeBD(o.pg);
-  dit(!!s && s.n === '2/3' && s.etats.compte === 'fait' && s.etats.extension === 'fait' && s.etats.lecture !== 'fait', `${T} B2 compte relié ⇒ 2/3, cochés par les preuves`, s);
+  dit(!!s && s.n === '2/4' && s.etats.emails !== 'fait' && s.etats.compte === 'fait' && s.etats.extension === 'fait' && s.etats.lecture !== 'fait', `${T} B2 compte relié ⇒ 2/4, cochés par les preuves`, s);
   await capture(o.pg, `b-trois-${W}-${th}`);
   // « × » : partie, et rechargée elle ne revient pas.
   await o.pg.locator('[data-ux-bd-masquer]').first().click().catch(() => {});
@@ -346,10 +368,11 @@ async function partieB(nav, W, th) {
   await o.pg.reload({ waitUntil: 'domcontentloaded' }); await o.pg.waitForTimeout(7000);
   dit(!(await sondeBD(o.pg)), `${T} B3 rechargée : elle ne revient pas`);
   await o.ctx.close();
-  // 4. Tout prouvé (dressing lu) : 3/3 ⇒ partie d'elle-même.
+  // 4. Tout prouvé (dressing lu, un e-mail REÇU à son adresse VRM : 4e étape, 30 déc.) : 4/4 ⇒ partie d'elle-même.
   const cap = new Date(Date.now() - 600e3).toISOString();
+  const apiRecue = (u) => (/email-rattacher/.test(u) && /mode=adresse-unique/.test(u) ? { body: { ok: true, pret: true, adresse: 'vendeuse-ux@recu-vrm.exemple', actif: true, dernier: cap } } : null);
   const DRESSING = { id: 'harvest_9001_listings', data: { type: 'listings', uid: '9001', capturedAt: cap, nItems: 1, complete: true, payload: { items: [{ id: 70001, title: 'Baskets essai A', price: { amount: '45.00', currency_code: 'EUR' }, photos: [], is_hidden: false }] } }, meta: { capturedAt: cap } };
-  o = await H.ouvrir(nav, { PORT, W, sombre: th === 'sombre', base: { lignes: [MAIN({ vinted_regime: 'micro', vinted_annonce_numeros: { 70001: { numero: '1' } }, vinted_used_numeros: ['1'] }), RELIES, DRESSING], comptes: H.COMPTE, panne: null }, tab: 'journee', creeLe: new Date().toISOString() });
+  o = await H.ouvrir(nav, { PORT, W, sombre: th === 'sombre', base: { lignes: [MAIN({ vinted_regime: 'micro', vinted_annonce_numeros: { 70001: { numero: '1' } }, vinted_used_numeros: ['1'] }), RELIES, DRESSING], comptes: H.COMPTE, panne: null }, tab: 'journee', creeLe: new Date().toISOString() , api: apiRecue });
   await o.pg.waitForTimeout(8000);
   dit(!(await sondeBD(o.pg)), `${T} B4 tout prouvé ⇒ la carte part d'elle-même`, await sondeBD(o.pg));
   await o.ctx.close();

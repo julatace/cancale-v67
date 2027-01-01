@@ -14,40 +14,48 @@
 
 **Kurzbeschreibung** (aus dem Paket, `_locales/de/messages.json`, 101 von 132 Zeichen):
 <!-- resume -->
-Verbinde deine Konten bei Vinted, Leboncoin, eBay und Vestiaire Collective mit VRM: Anzeigen, Verkäufe, Pakete, Etiketten.
+Verbinde deine Vinted- und eBay-Konten mit VRM: Anzeigen, Verkäufe, Pakete und Etiketten, im Browser.
 <!-- /resume -->
 
 **Beschreibung**:
 <!-- description -->
-VRM ist das Verwaltungswerkzeug für Second-Hand-Wiederverkäufer (https://vrm.center). Diese Erweiterung verbindet die VRM-App mit deinen eigenen Vinted-Konten, direkt im Browser: nichts mehr von Hand abschreiben.
+VRM hilft Wiederverkäufern von Secondhand-Artikeln, alles an einem Ort zu führen. Die Erweiterung fügt auf Vinted ein Fenster hinzu und legt deine Anzeigen, Verkäufe und Pakete in deinem VRM-Konto ab. Du musst nichts mehr von Hand übertragen.
 
-Für wen: Second-Hand-Verkäufer, die ein oder mehrere Konten auf diesen Seiten führen und ihre Verkäufe, Pakete und Zahlen an einem Ort haben wollen.
+WAS DU SIEHST
+• Deine Verkäufe und deinen Gewinn, berechnet mit deinen Einkaufspreisen.
+• Deine Anzeigen mit Aufrufen, Favoriten und deiner Lagernummer.
+• Deine Nachrichten, deine Angebote und die Käufer, die einen Artikel als Favorit markiert haben.
+• Deine Pakete: wo sie sind, und die Abholcodes der Pakete, die auf dich warten.
 
-Was sie für dich tut
-• Sie legt in deinem VRM-Bereich ab, was diese Seiten über deine eigene Aktivität ohnehin anzeigen, wenn du sie öffnest: Anzeigen, Verkäufe, Käufe, Nachrichten, Angebote, Guthaben, Versandetiketten.
-• Sie holt die Versandetiketten deiner Verkäufe, druckfertig mit der Lagernummer des Artikels.
-• Sie liest die Abholcodes deiner Pakete und ihren Status beim Versanddienst.
-• Auf deinen Klick in VRM: eine Vinted-Anzeige neu einstellen oder bearbeiten, einen Preis senken oder zurücksetzen, eine Anzeige ausblenden oder zeigen, den Urlaubsmodus setzen, auf eine Nachricht antworten, ein Angebot annehmen, ablehnen oder machen, ein Versandetikett erstellen.
-• Nur wenn du sie in VRM einschaltest (standardmäßig aus): Vinted-Angebote über deinem Mindestpreis annehmen, Angebote in Stufen beantworten, ohne je unter deine Untergrenze zu gehen, einen Preis nach DEINER Regel nach einigen Tagen ohne Verkauf senken, auf Vinted eine Anzeige ausblenden, deren Verkauf auf einer anderen Seite belegt ist, deine Nachricht an Leute senden, die deine Anzeige favorisieren.
-• Für manche Aktionen (neu einstellen, das Formular einer Anzeige ausfüllen) klickt sie selbst in der Seite der Website, auf deinen Wunsch und vor deinen Augen. Während sie auf der Seite für dich handelt, zeigt ein Bildschirm das an, mit « Alles stoppen ».
-• Mit KI, wenn dein Tarif sie enthält und du sie anforderst oder einschaltest: eine Anzeige schreiben, eine Antwort vorschlagen, eine Nachricht an Favoriten schreiben. Zuerst die in Chrome integrierte KI auf deinem Gerät; sonst die Online-KI von VRM, die Google (Gemini-API) das betreffende Foto, die Anzeige oder die Unterhaltung sendet.
+WAS DU MIT EINEM KLICK MACHST
+• Versandetiketten deiner Verkäufe drucken, mit der Lagernummer des Artikels.
+• Eine oder mehrere Anzeigen neu einstellen, in der Reihenfolge, die du wählst.
+• Eine Anzeige bearbeiten, einen Preis ändern, einen Artikel verbergen.
+• Auf eine Nachricht antworten, ein Angebot annehmen, ablehnen oder machen.
+• Für eBay, wenn du es erlaubst: eine Anzeige vorbereiten und das Etikett eines Verkaufs abrufen.
 
-Ihre Schutzmechanismen
-• Sie handelt nur für das im Tab angemeldete Konto, nie für ein anderes.
-• Höchstens 50 Aktionen pro Stunde und Konto (Standardeinstellung), eine Anfrage nach der anderen; sie hält an, wenn die Seite eine Pause verlangt, und sofort bei der ersten Anti-Bot-Prüfung.
-• Sie liest nie das Passwort deiner Verkäuferkonten und nie deinen Browserverlauf.
-• Was sie liest, geht in DEIN VRM-Konto; die Online-KI sendet, nur wenn du sie nutzt, den nötigen Auszug an Google. Nichts wird verkauft, nichts dient der Werbung.
+WAS VON ALLEIN LAUFEN KANN, WENN DU ES EINSCHALTEST
+Am Anfang ist alles aus. Du kannst Angebote über deinem Mindestpreis annehmen oder einen Preis nach deiner Regel senken lassen. Keine Nachricht geht hinaus, bevor du Text und Empfänger gesehen hast.
 
-Vinted und eBay sind für alle offen; Leboncoin und Vestiaire Collective kommen bald. Ein VRM-Konto ist erforderlich (vrm.center); mit einem kostenlosen Tarif nutzt du die Erweiterung auf einem Vinted-Konto, die kostenpflichtigen Tarife, ihr Umfang und ihre Preise stehen auf https://vrm.center/tarifs; die VRM-App ist vorerst auf Französisch. Was die Erweiterung liest und sendet: https://vrm.center/legal/extension.html
+DU BEHÄLTST DIE KONTROLLE
+• VRM handelt nur für das Konto, das im Tab geöffnet ist.
+• Höchstens 50 Aktionen pro Stunde, außer du änderst diese Einstellung. Eine Sicherheitsabfrage der Website stoppt alles.
+• Während der Arbeit auf der Seite zeigt ein Bildschirm das an, mit einer Schaltfläche, die alles stoppt.
 
-Die Bedingungen von Vinted erlauben externe Werkzeuge nicht ohne Zustimmung: Vinted kann ein Konto einschränken oder sperren. Du schaltest die Automatisierungen selbst ein und nimmst dieses Risiko in Kauf.
+DEINE DATEN
+Die Erweiterung liest weder das Passwort deiner Verkaufskonten noch deinen Browserverlauf. Was sie liest, geht in dein VRM-Konto. Nichts wird verkauft, nichts dient der Werbung. Wenn du die Online-KI nutzt, wird die betreffende Anzeige oder Unterhaltung an Google gesendet, um den Text vorzubereiten. Einzelheiten: https://vrm.center/legal/extension.html
 
-VRM ist ein unabhängiges Werkzeug, weder verbunden mit noch unterstützt von Vinted, eBay, Leboncoin oder Vestiaire Collective.
+VOR DER INSTALLATION
+• Du brauchst ein VRM-Konto. Es gibt einen kostenlosen Tarif mit Grenzen; die bezahlten Tarife und ihre Preise stehen auf https://vrm.center/tarifs
+• Die Erweiterung ist auf Deutsch; die VRM-Web-App ist vorerst auf Französisch.
+• Die Bedingungen von Vinted erlauben keine externen Werkzeuge ohne Zustimmung: Die Website kann ein Konto einschränken oder sperren.
+• Leboncoin und Vestiaire Collective: bald.
+
+VRM ist ein unabhängiges Werkzeug. Es ist weder mit Vinted oder eBay verbunden noch von ihnen genehmigt.
 <!-- /description -->
 
 **Kategorie**: Produktivität → **Tools** (oder *Workflow & Planung*). Nie « Shopping ».
-**Bilder** (in `docs/web-store/images/`, erfundene Daten): `icone-128.png`; Screenshots `de-capture-1-journee.png` …
-`de-capture-5-extension.png` (1280 × 800); `de-tuile-440x280.png`; `de-tuile-1400x560.png`.
+**Bilder** (in `docs/web-store/images/`, erfundene Daten): `icone-128.png`; Screenshots in dieser Reihenfolge: `de/capture-1-accueil.png`, `de/capture-2-ventes.png`, `de/capture-3-annonces.png`, `de/capture-4-republication.png`, `de/capture-5-acheteurs.png` (1280 × 800). Die Kacheln gelten für alle Sprachen: `tuile-440x280.png`, `bandeau-1400x560.png`.
 
 ---
 

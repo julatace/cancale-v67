@@ -9,6 +9,8 @@ export default {
   "ee.panne.quotaProprio": "Das Datenbank-Kontingent ist erreicht: Neuladen hilft nicht.",
   "ee.panne.ouvrirUsage": "Supabase › Usage öffnen",
   "ee.panne.quotaVendeur": "VRM ist vorerst nicht verfügbar. Du musst nichts tun.",
+  "ee.journee.pasLue": "Dein Tag konnte nicht gelesen werden",
+  "ee.journee.rienPerdu": "Nichts ist verloren. Versuch es gleich noch einmal.",
   "ee.liste.pasLue": "Liste nicht gelesen. Nichts ist verloren, lade die Seite neu.",
   "ee.delai.pasLu": "Zahlungsdauer: — · nicht gelesen",
   "v4g.raison.base": "nicht gelesen: die Datenbank antwortet nicht",

@@ -52,3 +52,6 @@ Déjà rouges avant ce chantier, laissés tels quels : `extension-claire` (7), `
   comptes les plus fraîchement relus d'abord.
 - ⚠️ Trouvé en route : dans « Réglages Vinted », « Rythme des comptes », « Discrétion » et « Santé des comptes » n'ouvraient RIEN
   (`panneaux` était construit sans les réglages de site). Corrigé et jugé par le même banc.
+- **« Pas su » n'est pas « zéro »** : Rythme des comptes (`gestesDuJour`, `rienDit`) et Santé des comptes (`cleSousSante`) écrivent « — » et la
+  raison quand rien n'a été dit ou lu de ce compte. `scripts/audit-pas-su-comptes.cjs` (`--mutation`). Le bloc recopié dans l'extension n'a pas bougé.
+- L'heure des gestes gardés est sur la 2e ligne ; aucun texte coupé à 390 dans les 5 langues (banc `voyant-gestes`, `SEUL=langues`).

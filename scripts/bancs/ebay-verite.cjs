@@ -55,6 +55,7 @@ const api = (u, req) => {
     const cases = await pg.evaluate(() => Object.fromEntries([...document.querySelectorAll('[data-vq-case]')].filter((x) => x.getClientRects().length).map((x) => [x.getAttribute('data-vq-case'), x.getAttribute('data-colis-onglet-n')])));
     ligne(`${W} Commandes · À expédier`, cases.envoyer === '' ? null : cases.envoyer, B.NOMBRES.envoyer); ligne(`${W} Commandes · Annulées`, cases.annulees === '' ? null : cases.annulees, B.NOMBRES.annulees); await cap('commandes');
     await aller('/?tab=plat_ebay&section=annonces');
+    await pg.waitForFunction(() => /Toutes\s*\d+/.test((document.querySelector('.vrm-main') || { innerText: '' }).innerText), null, { timeout: 60000 }).catch(() => {});
     const an = await pg.evaluate(() => ((document.querySelector('.vrm-main') || {}).innerText || '')); ligne(`${W} Annonces eBay · nombre`, nb((/Toutes\s*(\d+)/.exec(an) || [])[1]), 3);
     }
     if (P('stats')) {

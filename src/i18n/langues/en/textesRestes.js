@@ -23,7 +23,7 @@ export default {
   "appareils.anciennes.desc": "Inactive for more than 30 days. Nothing else changes.",
   "appareils.anciennes.fait": {"one": "✓ {n} sign-in closed.", "other": "✓ {n} sign-ins closed."},
   "appareils.anciennes.partiel": "⚠️ {n} of {total} closed. Try again for the others.",
-  "appareils.lireErreur": "I couldn’t read your devices — try again in a moment.",
+  "appareils.lireErreur": "Devices not read. Try again in a moment.",
   "appareils.fermer.titre": "Sign out {appareil}?",
   "appareils.fermer.desc": "VRM will close there within the hour.",
   "appareils.fermer.fait": "✓ {appareil} signed out.",

@@ -49,7 +49,10 @@ const nu = (t) => String(t || '').replace(/\s+/g, ' ').trim();
             const b = pg.locator('.px-carte-plus [data-tt-plus]').filter({ visible: true }).first(); if (!await b.count()) return null;
             const cle = await b.getAttribute('data-tt-plus'); await b.click(); await pg.waitForTimeout(500);
             const gestes = await pg.evaluate(() => [...document.querySelectorAll('[data-tt-plus-choix^="geste:"]')].filter((e) => e.getClientRects().length).map((e) => e.getAttribute('data-tt-plus-choix').slice(6) + (e.getAttribute('data-tt-plus-permis') !== 'non' ? '' : ' (refusé)')));
+            // Chaque entrée se TOUCHE : rien ne la coupe ni ne la recouvre (la carte coupait le menu, la barre d'outils passait dessus).
+            const couvertes = await pg.evaluate(() => [...document.querySelectorAll('[data-tt-plus-choix]')].filter((e) => e.getClientRects().length).filter((e) => { const r = e.getBoundingClientRect(); const x = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); return !(x && e.contains(x)); }).map((e) => e.getAttribute('data-tt-plus-choix')));
             await pg.screenshot({ path: path.join(CAPT, `annonces-gestes-ligne-${vue}-carte.png`) });
+            dit(!couvertes.length, `${vue} G0 : chaque entrée du « ⋯ » de la carte se touche`, `coupées ou recouvertes : ${couvertes.join(', ')}`);
             await pg.keyboard.press('Escape'); await pg.waitForTimeout(300); return { cle, gestes };
           };
           const carte = await lireCarte();

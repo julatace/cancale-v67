@@ -353,6 +353,11 @@ async function passe(nav, { largeur, hauteur, tactile, theme }, { seulB = false 
       await page.waitForFunction(() => { const e = document.querySelector('[data-atvp-comptes]'); return e && !e.getAttribute('aria-busy'); }, null, { timeout: 6000 }).catch(() => {});
       await page.waitForTimeout(600);
       // (le bouton change d'écran sous le doigt : le geste est rendu tout de suite, sans attendre que Playwright le revoie)
+      // (1er janv. 2027) « Publier cet article » a quatre étapes depuis le 21 déc. (publier-refonte) : « Continuer » jusqu'à « Vérifier ».
+      for (let i = 0; i < 5 && !(await page.evaluate(() => !!document.querySelector('[data-atvp-publier]'))); i++) { await page.evaluate(() => { const b = document.querySelector('[data-pg-continuer]'); if (b) b.click(); }); await page.waitForTimeout(300); }
+      await page.waitForFunction(() => { const e = document.querySelector('[data-pg-recap-site="ebay"]'); return e && e.getAttribute('data-pg-recap-etat') !== 'lecture'; }, null, { timeout: 6000 }).catch(() => {});
+      const rE = await lire(page, () => { const e = document.querySelector('[data-pg-recap-site="ebay"]'); return e && { etat: e.getAttribute('data-pg-recap-etat'), champ: e.getAttribute('data-pg-recap-champ') }; });
+      dit(rE && rE.etat === 'pret', `${nom} A8 « Vérifier » : eBay « Prêt » avec SES caractéristiques choisies dans la fiche`, rE);
       await page.evaluate(() => document.querySelector('[data-atvp-publier]').click());
       await page.waitForFunction(() => window.__demandes.length >= 3 && window.__ebay.some((e) => e.quoi === 'preparer'), null, { timeout: 8000 }).catch(() => {});
       const d = await lire(page, () => ({ demandes: window.__demandes, ebay: window.__ebay }));

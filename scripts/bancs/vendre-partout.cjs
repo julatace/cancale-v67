@@ -109,7 +109,9 @@ const CIBLES = () => { const out = []; const box = document.querySelector('[data
   for (const el of d.querySelectorAll('button, [role="button"], [role="switch"], a[href]')) { const b = el.getBoundingClientRect(); if (b.width <= 1 || b.height <= 1) continue;
     // un interrupteur : sa zone de toucher est son label (44 × 44)
     const zone = el.matches('[role="switch"]') ? (el.closest('label') || el) : el; const z = zone.getBoundingClientRect();
-    if (z.width < 44 - 0.5 || z.height < 44 - 0.5) out.push({ q: (el.getAttribute('aria-label') || el.textContent || '').trim().slice(0, 24), w: Math.round(z.width), h: Math.round(z.height) }); }
+    // 44 au doigt, toujours ; 36 à la SOURIS (26 déc., Julien : « à la souris les contrôles font 36 », src/natif/refonte-ordi.css).
+    const mini = matchMedia('(hover: hover) and (pointer: fine)').matches ? 36 : 44;
+    if (z.width < mini - 0.5 || z.height < mini - 0.5) out.push({ q: (el.getAttribute('aria-label') || el.textContent || '').trim().slice(0, 24), w: Math.round(z.width), h: Math.round(z.height) }); }
   return out; };
 const DEBORD = () => Math.max(document.scrollingElement.scrollWidth - innerWidth, ...[...document.querySelectorAll('[role="dialog"]')].map((f) => f.scrollWidth - f.clientWidth),
   ...[...document.querySelectorAll('[data-vp-site]')].map((r) => { const rb = r.getBoundingClientRect(); return Math.max(0, ...[...r.querySelectorAll('*')].map((c) => c.getBoundingClientRect().right - rb.right)); }));
@@ -339,8 +341,10 @@ async function passeJour(nav, faitsBase, { largeur, hauteur, tactile, theme }) {
     dit(!x.publier.off && x.publier.sites === 'ebay' && /Publier sur eBay/.test(x.publier.texte), `${nom} eBay prête ⇒ « Publier sur eBay »`, x.publier);
     await toucher(page, tactile, '[data-vp-publier]'); x = await attendre(page, (e) => e.fini, 8000);
     dit(x.ebay.length === 1 && x.demandes.length === 0 && x.sites.ebay.issue === 'ok', `${nom} le brouillon eBay part, rien vers Leboncoin ni Vestiaire`, { e: x.ebay.length, d: x.demandes });
-    await aller('&lbcDeja=1'); x = await attendre(page, (e) => e.sites.leboncoin);
-    dit(x.sites.leboncoin && x.sites.leboncoin.etat === 'deja' && !x.sites.leboncoin.inter && /Déjà en ligne/.test(x.sites.leboncoin.texte) && !x.sites.vestiaire, `${nom} déjà sur Leboncoin : sa ligne « Déjà en ligne » reste, sans rien proposer`, x.sites);
+    // (30 déc., Julien : « il n'y a rien de visuellement présent […] Leboncoin et Vestiaire », src/plateformesVisibles.js) Même déjà en ligne
+    // là-bas, rien ne les montre ; V5 garde la règle « Déjà en ligne » pour la réouverture.
+    await aller('&lbcDeja=1'); x = await attendre(page, (e) => e.sites.ebay); await page.waitForTimeout(400); x = await lire(page, ETAT); t = await tete();
+    dit(x.sites.ebay && !x.sites.leboncoin && !x.sites.vestiaire && !/Leboncoin|Vestiaire/.test(t.tout), `${nom} déjà sur Leboncoin (site caché) : aucune ligne, aucun nom, eBay reste`, { s: x.sites, t: t.tout.slice(0, 160) });
     if (!PROUVE) { await page.waitForTimeout(450); await page.screenshot({ path: path.join(SHOTS, `vp-J-deja-${largeur}-${theme}.png`) }); }
     dit(!erreurs.length, `${nom} aucune erreur de page`, erreurs);
   } finally { await ctx.close(); }
