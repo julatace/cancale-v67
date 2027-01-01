@@ -191,6 +191,7 @@ async function relireCommandesCompteBrut({ owner, suffixe, token, compte, depuis
   // Un échec ici ne change rien à la relecture (les commandes sont rangées) : il est seulement dit (`suivis`).
   let suivis = null;
   if (r === true) { try { suivis = await relireSuivisCompte({ owner, suffixe, token: jeton, orders: toutes }); } catch (_) { suivis = { ok: false, reason: 'erreur' }; } }
+  if (r === true) { try { await relireMotifsAnnulation({ owner, suffixe, token: jeton, orders: res && res.orders }); } catch (_) { /* le motif reste « pas su » */ } }
   // (1er déc., tout-compter-2 — Julien : « comptabilise toutes les ventes, les achats ») SES ACHATS eBAY, rangés
   // (`ebay_achats{suffixe}`, api/_lib/ebay-achats.js) au plus toutes les 3 h par compte, sur LE MÊME jeton. Un échec ici
   // ne change rien aux commandes rangées : il est seulement dit (`achats`).
@@ -203,6 +204,31 @@ async function relireCommandesCompteBrut({ owner, suffixe, token, compte, depuis
   return { ok: r === true, range: r === true, reason: r === true ? undefined : (r === null ? 'base' : 'ecriture'), status: r === true ? 200 : 503,
     ...(europe && (europe.faits.length || europe.echecs.length) ? { europe: { faits: europe.faits.length, echecs: europe.echecs.length } } : {}),
     ...(depuis ? { increment: true } : {}), lues: toutes.length, pages: lu.pages.length, total: res && Number.isInteger(res.total) ? res.total : null, complet: !!(res && res.complet), capturedAt: at2, ...(suivis ? { suivis } : {}), ...(achats ? { achats: { ok: achats.ok, range: achats.range, reason: achats.reason } } : {}) };
+}
+
+// ── (1er janv. 2027, v24) QUI A ANNULÉ, ET POURQUOI ─────────────────────────────
+// `getOrders` rend toujours `cancelRequests` vide : le motif d'une annulation (Ventes annulées, src/ventesAnnulees.js) restait
+// « pas su » pour toutes les commandes eBay. `getOrder` le remplit : au plus `MOTIFS_MAX` commandes par relecture, relues
+// seulement quand leur état d'annulation a changé. Un échec ne change rien et n'est pas noté (réessayé au passage d'après).
+export const MOTIFS_MAX = 4;
+export function annulationsALire(orders) {
+  const etat = (o) => String((o && o.cancelStatus && o.cancelStatus.cancelState) || '').toUpperCase();
+  return (Array.isArray(orders) ? orders : []).filter((o) => o && o.orderId && etat(o) && etat(o) !== 'NONE_REQUESTED' && o._annulationEtat !== etat(o))
+    .sort((a, b) => (Date.parse(b.creationDate || '') || 0) - (Date.parse(a.creationDate || '') || 0)).slice(0, MOTIFS_MAX);
+}
+export async function relireMotifsAnnulation({ owner, suffixe = '', token, orders }) {
+  const lus = new Map();
+  for (const o of annulationsALire(orders)) {
+    const r = await ebayJson(`${EBAY_API}/sell/fulfillment/v1/order/${encodeURIComponent(o.orderId)}`, token);
+    const c = r.ok && r.data && r.data.orderId === o.orderId ? r.data.cancelStatus : null;
+    if (c && Array.isArray(c.cancelRequests)) lus.set(o.orderId, c);
+  }
+  if (!lus.size) return { ok: true, lus: 0 };
+  const w = await modifierDonnee('ebay_orders' + suffixe, owner, (d) => (!d || !Array.isArray(d.orders) ? undefined : { ...d, orders: d.orders.map((o) => {
+    const c = o && lus.get(o.orderId);
+    return c ? { ...o, cancelStatus: { ...o.cancelStatus, ...c }, _annulationEtat: String(c.cancelState || (o.cancelStatus && o.cancelStatus.cancelState) || '').toUpperCase() } : o;
+  }) }));
+  return { ok: w === true, lus: lus.size };
 }
 
 // Les dépendances de la relecture des achats (exportées pour la route `achats`, qui range ce qu'elle lit).

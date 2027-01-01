@@ -15,12 +15,20 @@ function suite(data,offset,count){
  }
  return {nextOffset:null,issue:null};
 }
+// (1er janv. 2027, v24) `getOrders` rend TOUJOURS `cancelRequests` vide (Fulfillment API : « this array is returned but is always
+// empty » ; seul `getOrder` le remplit). Le motif lu par `getOrder` (api/_lib/ebay-relecture.js) ne se perd donc pas à la page
+// d'après — tant que la commande porte encore une annulation.
+export function garderMotifAnnulation(avant,o){
+ const a=avant?.cancelStatus,n=o?.cancelStatus;
+ if(!n || !Array.isArray(a?.cancelRequests) || !a.cancelRequests.length || (Array.isArray(n.cancelRequests) && n.cancelRequests.length) || String(n.cancelState || '').toUpperCase()==='NONE_REQUESTED')return o;
+ return {...o,cancelStatus:{...n,cancelRequests:a.cancelRequests}};
+}
 export function fusionPageCommandesEbay(previous,data,offset,now,generation){
  if(!Number.isInteger(offset) || offset<0 || offset>MAX_OFFSET || !Array.isArray(data?.orders) || data.orders.some(o=>!o || typeof o.orderId!=='string' || !o.orderId.trim()))return null;
  if(data.offset!=null && data.offset!==offset)return null;
  if(offset>0 && (!previous?.pagination || previous.pagination.generation!==generation || previous.pagination.nextOffset!==offset))return null;
  const orders=new Map((Array.isArray(previous?.orders)?previous.orders:[]).filter(o=>typeof o?.orderId==='string').map(o=>[o.orderId,o]));
- for(const o of data.orders)orders.set(o.orderId,{...orders.get(o.orderId),...o,_capturedAt:now});
+ for(const o of data.orders)orders.set(o.orderId,{...orders.get(o.orderId),...garderMotifAnnulation(orders.get(o.orderId),o),_capturedAt:now});
  const total=Number.isInteger(data.total) && data.total>=0?data.total:null;
  const before=offset===0?null:previous.pagination;
  const ids=[...new Set([...(before?.ids || []),...data.orders.map(o=>o.orderId)])];
