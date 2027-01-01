@@ -78,7 +78,7 @@ import LigneFiligraneOffre from '../abonnement/LigneFiligraneOffre.jsx';
 import { InviteFiligrane } from '../reconnu/Decouverte.jsx';   // (27 déc.) la marque invisible, expliquée une fois
 import { SectionSites } from '../publier/FicheSites.jsx';
 import { manquesDepot } from '../depot/regles.js';
-import { titreVinted as titreRegle, descriptionVinted as descriptionRegle } from '../publier/annonceVinted.js';   // (22 déc., annonce-complete) le titre au format Vinted, la description fidèle
+import { titreVinted as titreRegle, descriptionVinted as descriptionRegle, nomMarque } from '../publier/annonceVinted.js';   // (22 déc., annonce-complete) le titre au format Vinted, la description fidèle
 // (3 déc., lot photos-parcours) Le parcours Photos → N° → Infos → Achat → Publier (règle pure) ; la frise, les pastilles, l'aperçu.
 import { parcoursArticle } from './parcours.js';
 import { Frise, Pastilles, Apercu } from './Parcours.jsx';
@@ -1285,7 +1285,10 @@ export function Creer({ M, ouverte, onFermer, onCree, global = false, appareil =
       return out;
     };
     // (7 déc., lot reglages-donnees) SON réglage « Marquer mes photos » est passé : éteint ⇒ aucune marque posée.
-    const r = await M.creerArticleEnAttente({ titre: String(v.titre || '').trim() || titreRegle(v), marque: v.marque, description: texteAPublier(String(v.description || '').trim() || descriptionRegle(v), motsDeLigne(v.motsCles)), prix: v.prix, site: ou.site, compte: ou.compte, photos: imgs, empreintes: prets.map((p) => p.empreinte).filter(Boolean), marquer, photosDe: imgs.length ? photosDe : null });
+    // (1er janv. 2027, v20-publier) HORS LIGNE : le code de la réservation arrive à la demande ; sans réseau il ne venait pas, rien n'attrapait
+    // l'échec et « Réservation du N°… » tournait sans fin. Un échec revient aux étapes, tout gardé, et le DIT.
+    let r = null;
+    try { r = await M.creerArticleEnAttente({ titre: String(v.titre || '').trim() || titreRegle(v), marque: v.marque, description: texteAPublier(String(v.description || '').trim() || descriptionRegle(v), motsDeLigne(v.motsCles)), prix: v.prix, site: ou.site, compte: ou.compte, photos: imgs, empreintes: prets.map((p) => p.empreinte).filter(Boolean), marquer, photosDe: imgs.length ? photosDe : null }); } catch (e) { r = { ok: false, raison: 'reseau' }; }
     if (!r || !r.ok) { const t = tr('ea.refus.' + ((r && r.raison) || 'numeros')); setPhotos(avant); setPhase('photos'); setEtapes(null); setRaison(t); return t; }
     setEtapes((e) => ({ ...e, numero: r.numero, dossier: 'fait' }));
     // (21 déc., nouvel-article) Tous les champs sur SA fiche, par SON id (le même chemin que l'atelier) — après SON « Réserver ».
@@ -1391,7 +1394,10 @@ export function Creer({ M, ouverte, onFermer, onCree, global = false, appareil =
     return (<>
       <Feuille ouverte={ouverte} onFermer={onFermer} titre={tr('ea.nouveau')} detente="pleine" attrs={{ 'data-ea-creer': '', 'data-ea-global': global ? '1' : undefined, 'data-ea-trt': phase }}
         pied={attendMarque ? <Bouton variante="teinte" large onClick={sansMarque} attrs={{ 'data-ea-sans-marque': '' }}>{tr('ea.trt.sansMarque')}</Bouton>
-          : e.enreg === 'erreur' ? <Bouton variante="plein" large onClick={continuerSansPhotos} attrs={{ 'data-ea-continuer': '' }}>{tr('ea.trt.continuer')}</Bouton> : null}>
+          : e.enreg === 'erreur' ? <div className="na-pied na-pied-deux" data-ea-pied-erreur="">
+            {/* (1er janv. 2027, v20-publier) Le geste d'abord : tout réessayer d'un toucher ; partir SANS ses photos reste possible, en second. */}
+            <Bouton variante="teinte" large onClick={continuerSansPhotos} attrs={{ 'data-ea-continuer': '' }}>{tr('na.trt.sansPhotos')}</Bouton>
+            <Bouton variante="plein" large icone={<Glyphe nom="restore" taille={18}/>} onClick={() => { reenregistrer(); return ''; }} attrs={{ 'data-ea-tout-reessayer': '' }}>{tr('ea.grille.reessayer')}</Bouton></div> : null}>
         <Preparation refCarte={refCarte} numero={e.numero} photos={photos} resume={resume} onReessayer={reessayer} attrsGrille={{ 'data-ea-photos': String(total) }} etapes={[
           { cle: 'dossier', titre: tr('ea.trt.etape.dossier'), etat: e.dossier === 'fait' ? 'fait' : e.dossier === 'attente' ? 'attente' : 'encours', valeur: e.numero ? tr('ea.trt.numero', { n: e.numero }) : '' },
           { cle: 'marque', titre: tr('ea.trt.etape.marque'), etat: etatMarque, valeur: mq && typeof mq === 'object' ? `${mq.fait} / ${mq.total}` : mq === 'sans' ? tr('ea.trt.sansMarqueCourt') : mq === 'impossible' ? tr('ea.trt.marqueImpossible') : '' },
@@ -1486,7 +1492,7 @@ export function Creer({ M, ouverte, onFermer, onCree, global = false, appareil =
         {/* Le filigrane : posé seul avec Tout VRM (publier est une fonction de Tout VRM) ; sinon UNE ligne et l'offre. */}
         <BoutonDictee onTexte={dicter}/>
         {/* (1er janv. 2027, v20-publier) LES RÉGLAGES DES PHOTOS, sous un pli : l'étape 1 demande des photos, pas six choix. */}
-        <Pli titre={tr('na.photos.reglages')} sous={[filigraneIci().ok ? tr(marquer ? 'na.photos.r.marque' : 'na.photos.r.sansMarque') : '', tr(detour.on ? 'na.photos.r.detour' : fondUn.fondPropre && filigraneIci().ok ? 'na.photos.r.fond' : 'na.photos.r.original')].filter(Boolean).join(' · ')} ouvert={detour.encours} attrs={{ 'data-na-reglages-photos': '' }}>
+        <Pli titre={tr('na.photos.reglages')} sous={[filigraneIci().ok ? tr(marquer ? 'na.photos.r.marque' : 'na.photos.r.sansMarque') : '', tr(detour.on ? 'na.photos.r.detour' : fondUn.fondPropre && filigraneIci().ok ? 'na.photos.r.fond' : 'na.photos.r.original')].filter(Boolean).join(' · ').replace(/^./, (c) => c.toUpperCase())} ouvert={detour.encours} attrs={{ 'data-na-reglages-photos': '' }}>
         {detourRangee}
         <ChoixEtatIA titre={tr('etatia.article')} valeur={etatIA} onChange={choisirEtatIA} defaut={etatDefaut.valeur} onGarder={etatDefaut.garder} attrs={{ 'data-na-etat-ia': '' }}/>
         {filigraneIci().ok ? <Groupe><Rangee titre={tr('ea.marquer')} sousTitre={tr('ea.marquerSous')} interrupteur={{ actif: marquer, onChange: basculerMarque }} attrs={{ 'data-ea-marquer': marquer ? 'oui' : 'non', 'data-na-filigrane': 'auto' }}/></Groupe>
@@ -1501,7 +1507,7 @@ export function Creer({ M, ouverte, onFermer, onCree, global = false, appareil =
       {etape === 'details' ? (<>
         {nPerdues ? <PhotosPerdues n={nPerdues} onRemettre={remettre} onSans={() => { for (const p of illisibles) retirer(p.cle); setPerdues(0); }}/> : null}
         {total > illisibles.length ? <Galerie photos={photos.filter((p) => (p.img || p.apercu) && !illisibles.includes(p)).map((p) => ({ cle: p.cle, src: srcPhoto(p) }))} lecture={rbEtat === 'regarde'} filigrane={!!marquer && filigraneIci().ok}
-          nom={an.etat === 'encours' ? '' : [v.marque, v.modele].map((x) => String(x || '').trim()).filter(Boolean).join(' ')} mode={motIA} onPrincipale={couverture}/>
+          nom={an.etat === 'encours' ? '' : [nomMarque(v.marque), v.modele].map((x) => String(x || '').trim()).filter(Boolean).join(' ')} mode={motIA} onPrincipale={couverture}/>
           : nPerdues ? null : <p className="na-annonce" data-na-annonce="sans-photo"><Glyphe nom="info" taille={14}/><span>{tr('na.an.sansPhoto')}</span></p>}
         {total ? <button type="button" className="na-photos-modifier" onClick={() => allerA('photos')} data-na-photos-modifier=""><Glyphe nom="image" taille={16}/><span>{tr('na.photos.modifier')}</span></button> : null}
         {an.etat !== 'avant' ? <BarreRobot etat={rbEtat} mode={motIA} champ={rb.cle || rb.pauseSur} fait={rb.fait} total={rb.total} verifier={an.bilan ? an.bilan.verifier : 0} bilan={an.bilan} manque={rbEtat === 'fini' ? manqueDet : []} requis={requisDet.length} onManque={versChamp}/> : null}
@@ -1516,7 +1522,7 @@ export function Creer({ M, ouverte, onFermer, onCree, global = false, appareil =
         <ChampsDetails M={M} v={v} poser={poserChamp} poserPlusieurs={poserPlusieurs} marques={marques} vu={vu} actif={ouverte} marqueAConfirmer={marqueAC} rb={an.etat === 'avant' ? null : rbChamps} ordre={motIA === 'ia' ? 'robot' : 'faits'}/>
         {motIA === 'ia' ? null : ecrireMoi}
         {an.dit && motIA !== 'ia' && manqueDet.length ? <p className="na-analyse-dit" data-na-sans-ia="">{an.dit}</p> : null}
-        {detourRangee ? <Pli titre={tr('na.photos.reglages')} sous={tr(detour.on ? 'na.photos.r.detour' : 'na.photos.r.original')} ouvert={detour.encours} attrs={{ 'data-na-detour-pli': '' }}>{detourRangee}</Pli> : null}
+        {detourRangee ? <Pli titre={tr('na.photos.reglages')} sous={tr(detour.on ? 'na.photos.r.detour' : 'na.photos.r.original').replace(/^./, (c) => c.toUpperCase())} ouvert={detour.encours} attrs={{ 'data-na-detour-pli': '' }}>{detourRangee}</Pli> : null}
         {an.etat === 'fini' && motIA !== 'ia' ? <Pourquoi attrs={{ 'data-na-pourquoi-ia': motIA }}>{tr(motIA === 'ia' ? 'av.pourquoi' : 'av.pourquoiSans')}</Pourquoi> : null}
       </>) : null}
       {etape === 'prix' ? <>{!qPrix && prixProp && prixProp.prix != null ? <PrixPropose p={prixProp} tape={!!String(v.prix || '').trim()} onPrendre={(x) => { poserChamp('prix', String(x)); setMarques((o) => ({ ...o, prix: 'sur' })); }}/> : null}<ChampsPrix sansPrix={qPrix && !prixOuvert} v={v} poser={poserChamp} marques={marques} vu={vu} propose={null}/>{!qPrix && prixProp && prixProp.prix == null ? <PrixPropose p={prixProp}/> : null}</> : null}
@@ -1548,7 +1554,7 @@ export function Creer({ M, ouverte, onFermer, onCree, global = false, appareil =
           (un toucher mène à l'étape). Au téléphone, l'écran garde ses étapes : cette colonne n'y est pas affichée. */}
       {total || String(v.titre || '').trim() ? <aside className="na-cote" data-na-apercu="" aria-label={tr('na.apercu')}>
         <div className="na-cote-carte"><p className="na-cote-tete">{tr('na.apercu')}</p>
-          <Apercu photo={(() => { const p = photos.find((x) => !illisibles.includes(x) && (x.img || x.apercu)); return p ? srcPhoto(p) : ''; })()} titre={v.titre || ''} prix={v.prix || null} marque={v.marque || ''} taille={v.taille || ''} description={v.description || ''}/></div>
+          <Apercu photo={(() => { const p = photos.find((x) => !illisibles.includes(x) && (x.img || x.apercu)); return p ? srcPhoto(p) : ''; })()} titre={ficheOu.titre} prix={v.prix || null} marque={v.marque || ''} taille={v.taille || ''} description={ficheOu.description}/></div>
         <div className="na-cote-carte"><p className="na-cote-tete">{tr('na.reste')}</p>
           {manqueOu.length ? <ul className="na-reste" data-na-reste={manqueOu.join(',')}>{manqueOu.map((k) => <li key={k}><button type="button" className="na-reste-champ" onClick={() => allerA(etapeDe(k))} data-na-reste-champ={k}><span>{tr('atvp.champ.' + k)}</span><Glyphe nom="chevron" taille={14}/></button></li>)}</ul>
             : <p className="na-reste-fini"><Glyphe nom="check" taille={16}/><span>{tr('na.resteFini')}</span></p>}</div>

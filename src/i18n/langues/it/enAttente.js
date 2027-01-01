@@ -661,6 +661,10 @@ export default {
   "mst.ia.demande": "DATI (solo questi): {faits}\nScrivi il titolo e la descrizione.",
   // (1er janv. 2027, v20-publier)
   "na.ecritVrm": "Scritto da VRM",
+  "na.champ.titreLivre": "Titolo del libro",
+  "na.ph.titreLivre": "Titolo e autore",
+  "na.trt.sansPhotos": "Senza le foto",
+  "ea.refus.reseau": "Nessuna connessione: nulla è perso, riprova quando torna.",
   "na.sansMarque": "Senza marca",
   "na.plus": "Più dettagli",
   "na.rb.reste1": "Manca 1: {l}",

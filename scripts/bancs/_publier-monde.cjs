@@ -23,7 +23,7 @@ const SUJETS = {
   chaussure: { formes: ['basket', '#8a4b2f'], q: 'baskets hommes', cat: 'Hommes > Chaussures > Baskets', taille: '42', marque: 'Nike', modele: 'Dunk Low', prix: '65' },
   vetement: { formes: ['robe', '#3f6b57'], q: 'robes ete', cat: "Femmes > Vêtements > Robes > Robes d'été", taille: 'M', marque: 'Sézane', modele: '', prix: '38' },
   enfant: { formes: ['robe', '#a9607c'], q: 'filles robes', cat: 'Enfants > Filles > Robes', taille: '4 ans / 104 cm', marque: 'Petit Bateau', modele: '', prix: '12' },
-  livre: { formes: ['livre', '#35527a'], q: 'littérature', cat: 'Divertissement > Livres > Littérature et fiction', taille: '', marque: '', modele: '', prix: '6' },
+  livre: { formes: ['livre', '#35527a'], q: 'littérature', cat: 'Divertissement > Livres > Littérature et fiction', taille: '', marque: '', modele: 'Le Grand Voyage, de C. Martin', prix: '6' },
 };
 async function photos(nav, sujet, n = 4) {
   const [forme, coul] = SUJETS[sujet].formes, fonds = ['#e9e6e0', '#dfe4e8', '#ece3d6', '#e3e8e0', '#e8e0e6'];

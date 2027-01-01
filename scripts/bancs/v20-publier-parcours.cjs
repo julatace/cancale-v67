@@ -43,6 +43,7 @@ async function parcours(nav, sujet, W, sombre) {
     await pg.locator('[data-arbre-recherche] input, input[data-arbre-recherche], [data-ca-recherche], input[type=search]').filter({ visible: true }).last().fill(X.q); tapes++; await pg.waitForTimeout(500); await snap('categorie');
     await pg.locator('[data-fs-feuille-id]').filter({ visible: true }).first().click(); touchers++; await pg.waitForTimeout(700);
     if (X.marque) await tape('marque', X.marque); else { await pg.locator('[data-na-sans-marque]').click({ timeout: 3000 }).then(() => touchers++).catch(() => {}); }
+    if (sujet === 'livre') { const q = (await lire('.na-rb', 'data-na-rb-manque')) || ''; ok(`${T} B8. sans son titre, un livre n'est pas « prêt » et rien n'est inventé`, /titre/.test(q), q); }
     if (X.modele) await tape('modele', X.modele);
     if (X.taille) await touche(`[data-na-choix="taille"][data-na-valeur="${X.taille}"]`);
     if (!X.taille) ok(`${T} B4. pas de taille demandée pour un livre`, !(await pg.locator(`${F} [data-na-saisie="taille"], ${F} [data-na-choix="taille"]`).filter({ visible: true }).count()));

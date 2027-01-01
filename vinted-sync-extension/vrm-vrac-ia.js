@@ -1114,15 +1114,18 @@ var __VRM_VRAC_IA = (() => {
     if (b && norm4(m) === norm4(b)) return "";
     return m;
   }
+  var estLivre = (categorie) => s4(categorie).split(/\s*[>›]\s*/).some((x) => /^(livres|books|libros|libri|bücher)\b/i.test(x));
   function titreVinted(v) {
     const x = v || {};
     const marque = nomMarque(x.marque), modele = modeleSansMarque(marque, x.modele);
     let type = typeDe(x.categorie);
     if (type && (contient(modele, type) || contient(modele, type.replace(/s$/, "")))) type = "";
     const taille = s4(x.taille), couleur = s4(x.couleur);
+    const livre = estLivre(x.categorie);
+    if (livre && !modele) return "";
     if (!marque && !modele && !type) return "";
     const tLong = taille ? tr("av.titre.taille", { t: taille }) : "", tCourt = taille ? tr("av.titre.tailleCourt", { t: taille }) : "";
-    const coul = couleur && !contient(modele, couleur) ? couleur.toLowerCase() : "";
+    const coul = couleur && !livre && !contient(modele, couleur) ? couleur.toLowerCase() : "";
     const essais = [[type, tLong, coul], [type, tCourt, coul], [type, tCourt, ""], ["", tCourt, ""], ["", "", ""]];
     for (const [ty, ta, co] of essais) {
       const t2 = calmer(sansEmoji([marque, modele, ty, ta, co].filter(Boolean).join(" ")), [marque]);
@@ -1141,9 +1144,10 @@ var __VRM_VRAC_IA = (() => {
     const x = v || {};
     const marque = nomMarque(x.marque), modele = modeleSansMarque(marque, x.modele);
     const type = typeDe(x.categorie);
-    const quoi = [type ? type.charAt(0).toUpperCase() + type.slice(1) : "", marque, modele].filter(Boolean).join(" ");
+    const quoi = estLivre(x.categorie) ? modele : [type ? type.charAt(0).toUpperCase() + type.slice(1) : "", marque, modele].filter(Boolean).join(" ");
     if (!marque && !type && !modele) return "";
-    const couleurs = [x.couleur, x.couleur2].map(s4).filter((c, i, l) => c && l.indexOf(c) === i).map((c) => c.toLowerCase());
+    if (estLivre(x.categorie) && !modele) return "";
+    const couleurs = (estLivre(x.categorie) ? [] : [x.couleur, x.couleur2]).map(s4).filter((c, i, l) => c && l.indexOf(c) === i).map((c) => c.toLowerCase());
     const lignes = [];
     lignes.push(couleurs.length ? tr("av.d.ouvertureCouleur", { quoi, c: couleurs.join(tr("av.d.et")) }) : tr("av.d.ouverture", { quoi }));
     if (s4(x.taille)) lignes.push(tr("av.d.taille", { t: s4(x.taille) }));

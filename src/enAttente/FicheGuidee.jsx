@@ -17,7 +17,7 @@ import { tr } from '../i18n/index.js';
 import { Glyphe } from '../natif/icones.jsx';
 import { Pourquoi } from '../natif/Actions.jsx';
 import { iaHorsOffre, BoutonIaHorsOffre } from '../abonnement/IaHorsOffre.jsx';   // (23 déc.) l'IA hors offre : visible, éteinte, la raison
-import { SANS_MARQUE } from '../publier/annonceVinted.js';
+import { SANS_MARQUE, estLivre } from '../publier/annonceVinted.js';
 import { mouvementReduit } from '../natif/outils.js';
 import Robot from '../robot/Robot.jsx';
 import { ETATS_DEPOT, COLIS_DEPOT } from '../depot/regles.js';
@@ -145,9 +145,6 @@ export function Pli({ titre, sous = '', ouvert = false, icone = 'filter', attrs 
       <div className="na-pli-corps" hidden={!o}>{children}</div>
     </section>);
 }
-// La teinte montrée à côté du nom d'une couleur (un repère, jamais un aplat).
-const TEINTES = { Blanc: '#FFFFFF', Noir: '#111214', Gris: '#8E9299', Beige: '#D9C7A5', Bleu: '#2F62B5', Rouge: '#C2352C', Vert: '#3E7F55', Rose: '#E39AB3', Marron: '#7A4B2E',
-  Multicolore: 'conic-gradient(#C2352C, #E0B23C, #3E7F55, #2F62B5, #8A5AA8, #C2352C)' };
 export const POINTURES = ['36', '37', '38', '39', '40', '40,5', '41', '42', '42,5', '43', '44', '44,5', '45', '46', '47'];
 export function pointurePropre(x) {
   const s = String(x || '').trim();
@@ -189,13 +186,13 @@ function Saisie({ cle, valeur, onChange, placeholder = '', inputMode, long = fal
 }
 // Des choix d'un toucher (radio) : une case par valeur, rayon 10, jamais une pilule ; toucher la choisie (facultatif) l'enlève ;
 // toucher la choisie d'un champ requis la CONFIRME (« à vérifier » s'éteint, la valeur reste).
-function Choix({ cle, valeur, options, onChange, facultatif = false, libelleDe = null, grille = false, teintes = null }) {
+function Choix({ cle, valeur, options, onChange, facultatif = false, libelleDe = null, grille = false }) {
   const l = valeur && !options.some((o) => normCategorie(o) === normCategorie(valeur)) ? [valeur, ...options] : options;
   return (
     <div className={'na-choix' + (grille ? ' na-choix-grille' : '')} style={grille ? { '--na-case-min': Math.max(60, Math.min(150, Math.max(...l.map((o) => String(o).length)) * 8 + 16)) + 'px' } : undefined} role="radiogroup" aria-labelledby={'na-lib-' + cle}>
       {l.map((o) => { const oui = normCategorie(o) === normCategorie(valeur); return (
         <button key={o} type="button" role="radio" aria-checked={oui} className={'na-case' + (oui ? ' is-choisie' : '')} onClick={() => { if (oui && !facultatif) return; onChange(oui ? '' : o); }} data-na-choix={cle} data-na-valeur={o}>
-          {oui ? <Glyphe nom="check" taille={14}/> : teintes && teintes[o] ? <i className="na-teinte" aria-hidden="true" style={{ background: teintes[o] }}/> : null}<span>{libelleDe ? libelleDe(o) : o}</span></button>); })}
+          {oui ? <Glyphe nom="check" taille={14}/> : null}<span>{libelleDe ? libelleDe(o) : o}</span></button>); })}
     </div>
   );
 }
@@ -224,15 +221,16 @@ export function ChampsDetails({ M, v, poser, poserPlusieurs, marques, vu, actif 
   if (!actif) return null;
   // (1er janv. 2027) Vide, mais VRM a de quoi l'écrire : le texte MONTRÉ est celui qui partira (`titreRegle` / `descriptionRegle`,
   // la même règle qu'à « Créer ») ; il porte « Écrit par VRM » et suit chaque champ. Taper dedans le remplace.
+  const livre = estLivre(v.categorie);
   const auto = { titre: !val('titre') && !m('titre') ? titreRegle(v) : '', description: !val('description') && !m('description') ? descriptionRegle(v) : '' };
-  const L = (k, enfants, facultatif = false) => <Ligne key={k} cle={k} libelle={tr('na.champ.' + k)} marque={m(k) || (auto[k] ? 'auto' : null)} onVu={() => vu(k)} facultatif={facultatif} rb={rb}>{enfants}</Ligne>;
+  const L = (k, enfants, facultatif = false) => <Ligne key={k} cle={k} libelle={tr(k === 'modele' && livre ? 'na.champ.titreLivre' : 'na.champ.' + k)} marque={m(k) || (auto[k] ? 'auto' : null)} onVu={() => vu(k)} facultatif={facultatif} rb={rb}>{enfants}</Ligne>;
   const cat = val('categorie');
   const C = {
     titre: L('titre', <Saisie cle="titre" valeur={val('titre')} onChange={(x) => poser('titre', x)} placeholder={titreRegle(v) || tr('na.ph.titre')} auto={!!auto.titre}/>),
     marque: L('marque', <><Saisie cle="marque" valeur={val('marque')} onChange={(x) => poser('marque', x)} placeholder={tr('na.ph.marque')}/>
       {/* (1er janv. 2027) Un livre, une pièce faite main : la valeur « Sans marque » de Vinted, d'un toucher. Jamais posée d'office. */}
       {val('marque') ? null : <button type="button" className="na-case na-sans-marque" onClick={() => poser('marque', SANS_MARQUE)} data-na-sans-marque="">{tr('na.sansMarque')}</button>}</>),
-    modele: L('modele', <Saisie cle="modele" valeur={val('modele')} onChange={(x) => poser('modele', x)} placeholder={tr('na.ph.modele')}/>, true),
+    modele: L('modele', <Saisie cle="modele" valeur={val('modele')} onChange={(x) => poser('modele', x)} placeholder={tr(livre ? 'na.ph.titreLivre' : 'na.ph.modele')}/>, !livre),
     categorie: L('categorie', <button type="button" className={'na-rangee' + (cat ? '' : ' is-vide')} onClick={() => setArbre(true)} aria-labelledby="na-lib-categorie" data-na-ouvrir="categorie">
       <span className="na-rangee-val">{cat ? String(cat).replace(/\s*>\s*/g, ' › ') : tr('na.choisir')}</span><Glyphe nom="chevron" taille={14}/></button>),
     taille: L('taille', grille && grille.sansTaille ? <p className="na-note" data-na-taille="sans">{tr('atv.taille.sans')}</p>
@@ -246,8 +244,8 @@ export function ChampsDetails({ M, v, poser, poserPlusieurs, marques, vu, actif 
         </>
           : <Saisie cle="taille" valeur={val('taille')} onChange={(x) => poser('taille', x)} placeholder={tr('na.ph.taille')}/>),
     etat: L('etat', <Choix cle="etat" valeur={v.etat} options={FC.etat && FC.etat.options.length ? FC.etat.options.map((o) => o.t) : ETATS_DEPOT.slice()} onChange={(x) => poser('etat', x)}/>),
-    couleur: L('couleur', <Choix cle="couleur" valeur={v.couleur} options={COULEURS_FICHE.slice()} teintes={TEINTES} onChange={(x) => poser('couleur', x)}/>),
-    couleur2: L('couleur2', <Choix cle="couleur2" valeur={v.couleur2} options={COULEURS_FICHE.filter((c) => c !== v.couleur)} teintes={TEINTES} onChange={(x) => poser('couleur2', x)} facultatif/>, true),
+    couleur: L('couleur', <Choix cle="couleur" valeur={v.couleur} options={COULEURS_FICHE.slice()} onChange={(x) => poser('couleur', x)}/>),
+    couleur2: L('couleur2', <Choix cle="couleur2" valeur={v.couleur2} options={COULEURS_FICHE.filter((c) => c !== v.couleur)} onChange={(x) => poser('couleur2', x)} facultatif/>, true),
     matiere: FC.matiere || (!F.lu && v.matiere) ? L('matiere', <Choix cle="matiere" valeur={v.matiere} options={FC.matiere && FC.matiere.options.length ? FC.matiere.options.map((o) => o.t) : MATIERES_FICHE.slice()} onChange={(x) => poser('matiere', x)} facultatif={!(FC.matiere && FC.matiere.requis)}/>, !(FC.matiere && FC.matiere.requis)) : null,
     // (22 déc., annonce-complete) Ce que la description dit des défauts et des mesures vient d'ICI, jamais d'ailleurs.
     defauts: L('defauts', <Saisie cle="defauts" valeur={v.defauts || ''} onChange={(x) => poser('defauts', x)} placeholder={tr('na.ph.defauts')}/>, true),

@@ -661,6 +661,10 @@ export default {
   "mst.ia.demande": "FACTS (only these): {faits}\nWrite the title and the description.",
   // (1er janv. 2027, v20-publier)
   "na.ecritVrm": "Written by VRM",
+  "na.champ.titreLivre": "Book title",
+  "na.ph.titreLivre": "Title and author",
+  "na.trt.sansPhotos": "Without photos",
+  "ea.refus.reseau": "No connection: nothing is lost, try again once it’s back.",
   "na.sansMarque": "No brand",
   "na.plus": "More details",
   "na.rb.reste1": "1 left: {l}",
