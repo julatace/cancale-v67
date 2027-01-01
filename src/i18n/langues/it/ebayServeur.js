@@ -370,7 +370,7 @@ export default {
   "ebs.refuseCetteReponse": "eBay ha rifiutato questa risposta.",
   "ebs.refuseChangementHeure": "eBay ha rifiutato il cambio di orario.",
   "ebs.refuseCles": "eBay ha rifiutato le chiavi",
-  "ebs.refuseConnexionCompteMot": "eBay ha rifiutato la connessione di questo account (password cambiata, accesso revocato o connessione troppo vecchia). Ricollegalo: Impostazioni → Account eBay → «Disconnetti» questo account, poi collegalo di nuovo.",
+  "ebs.refuseConnexionCompteMot": "eBay ha rifiutato la connessione di questo account (password cambiata, accesso revocato o connessione troppo vecchia). Ricollegalo: Impostazioni → eBay → «Disconnetti» questo account, poi collegalo di nuovo.",
   "ebs.refuseContestation": "eBay ha rifiutato la contestazione.",
   "ebs.refuseEchange": "eBay ha rifiutato lo scambio",
   "ebs.refuseMessage": "eBay ha rifiutato questo messaggio.",

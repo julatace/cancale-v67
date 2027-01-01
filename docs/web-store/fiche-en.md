@@ -118,7 +118,7 @@ executed.
 |---|---|---|
 | Personally identifiable information | ✅ | VRM account e-mail, reseller account usernames; buyers' name and delivery address on orders |
 | Health information | ❌ | — |
-| Financial and payment information | ✅ | sale and purchase amounts, Vinted wallet balance (never a card number) |
+| Financial and payment information | ✅ | sale and purchase amounts, Vinted wallet balance, social contributions shown or withheld by Vinted (never a card number) |
 | Authentication information | ✅ | reseller account session tokens, VRM session; VRM e-mail and password typed in the extension (sent once to VRM's sign-in service, never stored) |
 | Personal communications | ✅ | messages of sale conversations |
 | Location | ❌ | — (a pickup point address is a shop's, stored with the order) |

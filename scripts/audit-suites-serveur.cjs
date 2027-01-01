@@ -350,8 +350,8 @@ async function regleApp() {
       try { await widget({ method: 'GET', headers: {}, query: { k: 'jeton-' + L } }, w); } finally { Date.now = vraiNow; }
       const e = attendu(o);
       const c = w.corps || {};
-      // (1er janv. 2027) Des e-mails seuls ne prouvent pas « aucune vente » (src/periodeLue.js) : sans vente vue, `null` (« — »), jamais 0.
-      const su = e.n > 0 ? [e.n, e.eur] : [null, null];
+      // (1er janv. 2027) Des e-mails seuls ne prouvent pas « aucune vente » (src/periodeLue.js) : sans vente vue, le texte « — », jamais 0 ni `null` (l'ancien script de l'iPhone).
+      const su = e.n > 0 ? [e.n, e.eur] : ['—', '—'];
       dit(w.code === 200 && c.moneySource === 'emails' && c.salesMonth === su[0] && c.moneyMonth === su[1], `${L} — widget : ${e.n} vente(s) ce mois · ${euros(e.eur)} (e-mails)`, `HTTP ${w.code} · ${c.salesMonth} · ${c.moneyMonth} · ${c.moneySource}`);
     }
   });

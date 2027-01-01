@@ -14,7 +14,9 @@
 //        sur Annonces on la touche : la carte est dans SON pop-up (même règle, même texte) ; sur l'Accueil, la pastille seule ;
 //   V2 · son texte est celui de l'état de la série (« N sur M », l'article en cours, la phrase de SON état) ;
 //   V3 · la fin : la carte dit « M articles republiés » ; au plus UNE notification (fermé), aucune bulle ;
-//   V4 · les garde-fous : une seule mise en ligne de CE brouillon, aucun onglet ouvert ni rechargé par VRM.
+//   V4 · les garde-fous : CE brouillon accepté UNE fois, aucun onglet OUVERT par VRM. Depuis le 31 déc. (<session-recharge-regle>) VRM
+//        recharge lui-même SON onglet de travail : UNE fois, jamais un autre onglet ; Vinted refuse encore ⇒ « Connecte-toi à
+//        Vinted », et PLUS RIEN ne part tant que la session n'est pas revenue (un second tour n'envoie ni ne recharge rien).
 //  Données INVENTÉES (dépôt public). `BANC_EXT=<arbre d'avant>/vinted-sync-extension` : rouge attendu (V1).
 //  Captures : $BANC_CAPTURES/ext-repub-une-voix/ (sinon le dossier temporaire).
 // ════════════════════════════════════════════════════════════════════════
@@ -57,9 +59,9 @@ function vintedDe(v) {
     if (e.methode === 'POST' && /\/api\/v2\/photos$/.test(e.chemin)) return { status: 200, body: { id: ++v.nPhotos, orientation: 0, ai_detected: false, c2pa_read_error: false, digital_source_type: null } };
     if (e.methode === 'POST' && /\/item_upload\/drafts\/?$/.test(e.chemin)) { const a = v.courant; v.brouillon[a] = 'brouillon'; v.nDrafts++; return { status: 200, body: { draft: { id: Number(NOUV[a]) } } }; }
     const c = /\/item_upload\/drafts\/(\d+)\/completion$/.exec(e.chemin);
-    if (e.methode === 'POST' && c) { const a = IDS.find((x) => NOUV[x] === c[1]); v.mel[a] = (v.mel[a] || 0) + 1; if (v.session === '401') return REP_401; v.brouillon[a] = 'en-ligne'; return { status: 200, body: { item: { id: Number(c[1]) } } }; }
+    if (e.methode === 'POST' && c) { const a = IDS.find((x) => NOUV[x] === c[1]); (v.mel[a] = v.mel[a] || []).push(v.session === '401' ? 401 : 200); if (v.session === '401') return REP_401; v.brouillon[a] = 'en-ligne'; return { status: 200, body: { item: { id: Number(c[1]) } } }; }
     const d = /\/items\/(\d+)\/delete$/.exec(e.chemin);
-    if (e.methode === 'POST' && d) { v.ancienne[d[1]] = 'partie'; return { status: 200, body: {} }; }
+    if (e.methode === 'POST' && d) { v.ancienne[d[1]] = 'partie'; v.supp[d[1]] = (v.supp[d[1]] || 0) + 1; return { status: 200, body: {} }; }
     if (e.methode === 'GET' && /\/wardrobe\/111\/items/.test(e.chemin)) return { status: 200, body: { items: IDS.filter((a) => v.brouillon[a] === 'en-ligne').map((a) => ({ id: Number(NOUV[a]), is_draft: false })) } };
     return { status: 404, body: {} };
   };
@@ -106,7 +108,7 @@ const lirePage = (q) => {
 
 (async () => {
   const nav = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium', args: ['--use-angle=swiftshader', '--no-sandbox', '--no-proxy-server', '--disable-gpu', '--disable-dev-shm-usage'] });
-  const v = { ancienne: { 111000: 'en-ligne', 111001: 'en-ligne' }, brouillon: {}, mel: {}, nDrafts: 0, nPhotos: 500, session: 'ok', courant: '111000' };
+  const v = { ancienne: { 111000: 'en-ligne', 111001: 'en-ligne' }, brouillon: {}, mel: {}, supp: {}, nDrafts: 0, nPhotos: 500, session: 'ok', courant: '111000' };
   const lignes = {};
   for (const id of IDS) {
     lignes[`coffre_${UID}_${id}`] = { id, uid: UID, title: TITRES[id], price: 60, desc: 'Très bon état, peu portées', photos: PHOTOS(id) };
@@ -120,7 +122,7 @@ const lirePage = (q) => {
   const jeton = { 'www.vinted.fr': jwt(UID, Date.now() + 2 * 3600000, 1) };
   f.ctx.getCookie = async (dom, nom) => (nom === 'access_token_web' ? jeton[dom] || null : null);
   const notifs = []; f.ctx.chrome.notifications = { create(id, o, cb) { notifs.push({ id: String(id), t: String((o && o.title) || '') + ' ' + String((o && o.message) || '') }); if (typeof cb === 'function') cb(id); }, clear(id, cb) { if (typeof cb === 'function') cb(true); }, onClicked: { addListener() {} }, onButtonClicked: { addListener() {} }, onClosed: { addListener() {} } };
-  const ouverts = []; { const cr = f.ctx.chrome.tabs.create; f.ctx.chrome.tabs.create = (o, cb) => { ouverts.push('create:' + (o && o.url)); return cr ? cr(o, cb) : undefined; }; const rl = f.ctx.chrome.tabs.reload; f.ctx.chrome.tabs.reload = (...a) => { ouverts.push('reload'); return rl ? rl(...a) : undefined; }; }
+  const ouverts = []; { const cr = f.ctx.chrome.tabs.create; f.ctx.chrome.tabs.create = (o, cb) => { ouverts.push('create:' + (o && o.url)); return cr ? cr(o, cb) : undefined; }; const rl = f.ctx.chrome.tabs.reload; f.ctx.chrome.tabs.reload = (...a) => { ouverts.push('reload:' + a[0]); return rl ? rl(...a) : undefined; }; }
   const forcerDus = () => { const a = f.store.vrmRepubAttente || {}; for (const k of Object.keys(a)) a[k].du = Date.now() - 1; };
   const A = () => f.store.vrmAtelierRepub || {};
   const PA = (id) => (A().paires || {})[id] || {};
@@ -183,7 +185,9 @@ const lirePage = (q) => {
   v.session = '401'; forcerDus();
   await f.ctx.miseEnLigneTick().catch((e) => console.log('mel', e && e.message));
   await attendre(300);
-  await etape('2-session', { re: [/0 sur 2/, /Recharge l’onglet Vinted : VRM reprend seul/] });
+  await etape('2-session', { re: [/0 sur 2/, /Connecte-toi à Vinted : VRM reprend seul/] });
+  const avant2 = JSON.stringify({ mel: v.mel, ouverts }); forcerDus(); await f.ctx.miseEnLigneTick().catch(() => null); await attendre(300);
+  dit(JSON.stringify({ mel: v.mel, ouverts }) === avant2, 'V4 session absente : un second tour n’envoie ni ne recharge rien', avant2 + ' ⇒ ' + JSON.stringify({ mel: v.mel, ouverts }));
   // 3. Il recharge l'onglet (jeton neuf) et touche « Reprendre » ⇒ CE brouillon est mis en ligne.
   jeton['www.vinted.fr'] = jwt(UID, Date.now() + 2 * 3600000, 2); delete (f.store.vrmCaptcha || {})[UID]; v.session = 'ok';
   const r3 = await f.envoyer({ from: 'vrm-badge', action: 'atelierReprendre', id: '111000', confirme: true }, { tab: { id: 7, url: 'https://www.vinted.fr/catalog' }, id: 'x' }).catch((e) => ({ leve: e && e.message }));
@@ -202,8 +206,10 @@ const lirePage = (q) => {
   if (!process.env.SANS_PAGE) {
     dit(A().etat === 'finie' && IDS.every((id) => PA(id).etape === 'fait'), 'la série finit : les deux articles faits', JSON.stringify(A().etat));
     dit(notifs.length <= 1, 'V3 au plus UNE notification pour toute la série', JSON.stringify(notifs));
-    dit(ouverts.length === 0, 'V4 aucun onglet ouvert ni rechargé par VRM', JSON.stringify(ouverts));
-    dit(v.mel['111000'] === 2 && v.mel['111001'] === 1 && v.nDrafts === 2, 'V4 garde-fous : un brouillon par article ; CE brouillon remis en ligne une fois après la session (401 puis 200), aucun doublon', JSON.stringify({ mel: v.mel, drafts: v.nDrafts }));
+    const onglets = (await f.ctx.chrome.tabs.query({})) || [], vinted = onglets.filter((t) => /^https:\/\/www\.vinted\.fr\//.test(String(t.url || ''))).map((t) => 'reload:' + t.id);
+    dit(ouverts.length === 1 && vinted.includes(ouverts[0]), 'V4 aucun onglet ouvert ; l’onglet Vinted de VRM rechargé une seule fois', JSON.stringify({ ouverts, vinted }));
+    dit(JSON.stringify(v.mel) === JSON.stringify({ 111000: [401, 401, 200], 111001: [200] }) && v.nDrafts === 2, 'V4 garde-fous : un brouillon par article ; CE brouillon refusé, refusé après le rechargement, puis accepté UNE fois ; aucun doublon', JSON.stringify({ mel: v.mel, drafts: v.nDrafts }));
+    dit(v.supp['111000'] === 1 && v.supp['111001'] === 1, 'V4 chaque ancienne annonce supprimée une seule fois', JSON.stringify(v.supp));
   }
   await nav.close();
   console.log(`\n${ko ? '❌' : '✅'} banc ext-repub-une-voix : ${ok} vert(s), ${ko} rouge(s)`);

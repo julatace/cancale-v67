@@ -78,6 +78,10 @@ export function creerBaseDouce(fetchOrig, base, opts = {}) {
     if (!base || url0 == null || url0.indexOf(prefixe) !== 0) return fetchOrig(input, init);
     const m = String((init && init.method) || 'GET').toUpperCase(), url = motifIdExact(url0);
     if (m !== 'GET' && m !== 'HEAD') return envoyer(url, init, false);
+    // (1er janv.) La question « la base répond-elle ? » (`REQUETE_SONDE_BASE`, src/PorteConfidentialite.jsx) part toujours, sans tour
+    // d'attente : retenue ici, elle revenait « coupée » — un simple 429 passait pour une base morte, VRM se disait hors ligne, puis
+    // en sortait 15 s plus tard en effaçant l'heure du début de la panne.
+    if (url.indexOf('id=eq.__sonde__') > 0) return envoyer(url, init, false);
     if (fermee()) { e.stats.retenues++; return Promise.reject(new TypeError('vrm_base_lente')); }
     const d = m === 'GET' ? decouperTranches(url) : null;
     if (d) e.stats.tranches++;
