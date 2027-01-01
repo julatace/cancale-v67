@@ -43,6 +43,7 @@ export default {
   "dm.ext.repond": "Responde",
   "dm.ext.verif": "Comprobando…",
   "dm.ext.absente": "Aún no está",
+  "dm.ext.aBrancher": "Por conectar",
   "dm.ext.besoin.groupe": "Lee tus sitios",
   "dm.ext.besoin.val": "Necesaria",
   "dm.ext.besoin.pret": "Lista",
