@@ -42,6 +42,7 @@ async function jouer(W, forme) {
   const porteLue = (pg) => W.attendreQue(pg, () => { const e = document.querySelector('[data-vmf]'); return e && e.getAttribute('data-vmf-porte') !== 'lecture' ? 1 : null; }, null, 30000);
   const lire = (pg) => pg.evaluate(LIRE);
   const confirmer = async (pg, oui) => { const t = oui ? 'Allumer' : 'Annuler'; return pg.evaluate((t) => { const b = [...document.querySelectorAll('button')].filter((x) => x.getClientRects().length && x.innerText.trim() === t).pop(); if (b) b.click(); return !!b; }, t); };
+  const question = (pg) => W.attendreQue(pg, () => ([...document.querySelectorAll('button')].some((x) => x.getClientRects().length && x.innerText.trim() === 'Allumer') ? 1 : null), null, 12000).then(async (v) => { await attendre(500); return v; });
   const ouvrirMessages = async (pg) => { if (tel) { if (!(await pg.evaluate(VOIR, '[data-eva-messages]'))) { await clic(pg, '[data-vfi-etat-ouvrir]'); await W.attendreQue(pg, VOIR, '[data-eva-messages]', 8000); } await attendre(500); await clic(pg, '[data-eva-messages]'); } else await clic(pg, '[data-fpm-ouvrir]'); await W.attendreQue(pg, () => (document.querySelector('[data-fpm-editeur] textarea:not(:disabled)') ? 1 : null), null, 15000); await attendre(600); };
   const fermerFeuilles = async (pg) => { if (!tel) return; for (let i = 0; i < 2; i++) { await pg.keyboard.press('Escape'); await attendre(700); } };
   const choisirCompte = async (pg, n) => { if (!tel) return clic(pg, `[data-vmf-compte="${COMPTES.find((c) => c[1] === n)[0]}"]`); await clic(pg, '[data-vmf] [data-cc-bouton]'); await attendre(900); return pg.evaluate((n) => { const e = [...document.querySelectorAll('[data-cc-choix]')].filter((x) => x.getClientRects().length && x.innerText.includes(n)).pop(); if (!e) return false; (e.querySelector('.n-rangee-corps') || e).click(); return true; }, n); };
@@ -51,15 +52,15 @@ async function jouer(W, forme) {
     const v0 = await lire(pg); await photo(pg, 'eteint');
     dit(v0.bouton === 'non' && v0.coche === 'false' && v0.permis === 'oui', 'E1', 'éteint par défaut, et dit', { b: v0.bouton, p: v0.permis });
     dit(v0.zone && v0.zone[0] >= 44 && v0.zone[1] >= 44 && v0.hTuiles.length === 5 && v0.hTuiles.every((h) => h >= 44) && v0.deb <= 0, 'E8', 'interrupteur et nombres ≥ 44 px, rien ne déborde', { z: v0.zone, h: v0.hTuiles, d: v0.deb });
-    await clic(pg, '[data-eva-bouton]'); await attendre(900); const q = (await lire(pg)).page; await photo(pg, 'confirmer');
-    dit(/par heure/.test(q) && /par jour/.test(q) && !W.postes.length, 'E1', 'allumer DEMANDE d\'abord, limites dites ; rien n\'est parti', W.postes);
+    await clic(pg, '[data-eva-bouton]'); const posee = await question(pg), q = (await lire(pg)).page; await photo(pg, 'confirmer');
+    dit(posee && /par heure/.test(q) && /par jour/.test(q) && !W.postes.length, 'E1', 'allumer DEMANDE d\'abord, limites dites ; rien n\'est parti', W.postes);
     await confirmer(pg, false); await attendre(600); dit(!W.postes.length && (await lire(pg)).bouton === 'non', 'E1', '« Annuler » : rien', W.postes);
-    await clic(pg, '[data-eva-bouton]'); await attendre(800); await confirmer(pg, true); await W.attendreQue(pg, () => (document.querySelector('[data-eva-bouton="oui"]') ? 1 : null), null, 9000); await attendre(700);
+    await clic(pg, '[data-eva-bouton]'); await question(pg); await confirmer(pg, true); await W.attendreQue(pg, () => (document.querySelector('[data-eva-bouton="oui"]') ? 1 : null), null, 9000); await attendre(700);
     const p1 = W.postes.slice(), v1 = await lire(pg);
     dit(p1.length === 1 && p1[0].action === 'auto_regler' && p1[0].confirme === true && p1[0].reglages.actif === true && v1.bouton === 'oui' && v1.coche === 'true', 'E1', '« Allumer » : UNE demande confirmée, puis allumé (relu)', { p1, b: v1.bouton });
     W.postes = []; await clic(pg, '[data-eva-bouton]'); await W.attendreQue(pg, () => (document.querySelector('[data-eva-bouton="non"]') ? 1 : null), null, 9000); await attendre(500);
     dit(W.postes.length === 1 && W.postes[0].action === 'auto_stop' && (await lire(pg)).bouton === 'non', 'E2', 'éteindre : UNE demande, tout de suite', W.postes);
-    W.SCENE.refus = 'Phrase du serveur inventée.'; W.postes = []; await clic(pg, '[data-eva-bouton]'); await attendre(800); await confirmer(pg, true); await attendre(1500); const v2 = await lire(pg);
+    W.SCENE.refus = 'Phrase du serveur inventée.'; W.postes = []; await clic(pg, '[data-eva-bouton]'); await question(pg); await confirmer(pg, true); await attendre(1500); const v2 = await lire(pg);
     dit(v2.erreur.includes('Phrase du serveur inventée.') && v2.bouton === 'non', 'E3', 'le serveur refuse : sa phrase, et l\'interrupteur reste éteint', { e: v2.erreur, b: v2.bouton }); delete W.SCENE.refus;
     if (tel) { await clic(pg, '[data-vfi] [data-cc-bouton]'); await attendre(900); await photo(pg, 'comptes'); }
     const g = await pg.evaluate(() => ({ vinted: !!document.querySelector('[data-cc-groupe="vinted"]') || [...document.querySelectorAll('[data-cc-choix], [data-vmf-compte]')].length >= 2, ebay: [...document.querySelectorAll('[data-cc-choix], [data-cc-groupe], [data-vmf-compte]')].filter((x) => x.getAttribute('data-cc-groupe') === 'ebay' || /ebay/i.test(x.innerText)).length }));
