@@ -22,7 +22,8 @@ try { fs.mkdirSync(CAPT, { recursive: true }); } catch (_) {}
 const auj = new Date();
 const recent = (h) => new Date(Date.now() - h * 3600000).toISOString();
 const ACCS = [{ id: 1, vinted_user_id: '111', login: 'compte_test', domain: 'www.vinted.fr', updated_at: auj.toISOString() }];
-const annonce = (id, titre, prix) => ({ id, title: titre, price: { amount: String(prix), currency_code: 'EUR' }, brand_title: require('./_marque-banc.cjs')(titre), size_title: '', is_closed: false, is_hidden: false, is_draft: false, catalog_id: 1234, photo: { url: 'https://img.test/v' + id + '.jpg' } });
+// (1er janv. 2027) La forme d'aujourd'hui : le nombre de photos (règle du 27 déc. : prête = toutes ses photos) et l'état de Vinted (sans lui, VRM le demande).
+const annonce = (id, titre, prix) => ({ id, title: titre, price: { amount: String(prix), currency_code: 'EUR' }, brand_title: require('./_marque-banc.cjs')(titre), size_title: '', is_closed: false, nPhotos: 1, status: 'Très bon état', status_id: 2, is_hidden: false, is_draft: false, catalog_id: 1234, photo: { url: 'https://img.test/v' + id + '.jpg' } });
 const LISTINGS = { capturedAt: auj.toISOString(), payload: { items: [
   annonce(8031, 'Veste en jean bleue', 45),
   annonce(8032, 'Sac à main cuir noir', 60),
@@ -137,7 +138,7 @@ async function ouvrir(b, vp, sombre, { local = {} } = {}) {
     envois.push(body);
     if (body.action === 'status') return j({ ok: true, connected: true, comptes: [{ cle: '', pseudo: 'vendeur_banc', principal: true, relie: true, type: 'particulier', site: 'FR', siteLu: true, marche: { nom: 'eBay.fr', devise: 'EUR', domaine: 'www.ebay.fr', pays: 'FR' } }] });
     if (body.action === 'publish') return j({ ok: true, itemId: '110000009' + String(envois.length).padStart(3, '0'), url: 'https://www.ebay.fr/itm/110000009000', sku: body.item && body.item.numero ? 'VRM-' + body.item.numero : null });
-    if (body.action === 'pubinfo') return j({ ok: true, categorie: null });
+    if (body.action === 'pubinfo') return j(body.categoryId ? { ok: true, aspectsLus: true, categorie: { categoryId: String(body.categoryId), suggeree: { categoryId: String(body.categoryId), categoryName: 'Vêtements' } }, attributs: [], attributsObligatoires: [], conditions: [{ id: '1000', label: 'Neuf' }, { id: '3000', label: 'Occasion' }] } : { ok: true, categorie: null });
     if (body.action === 'finances') return j({ ok: false, reason: 'scope', error: 'x' });
     return j({ ok: true });
   });
@@ -145,20 +146,9 @@ async function ouvrir(b, vp, sombre, { local = {} } = {}) {
 }
 const vu = (pg, q) => pg.locator(q).filter({ visible: true }).first();
 async function versEcranEbay(pg) {
-  await pg.goto(`http://localhost:${PORT}/?tab=annonces`, { waitUntil: 'domcontentloaded' });
-  await pg.waitForSelector('[data-eg-ecran]', { timeout: 25000 }).catch(() => {});
-  await pg.waitForTimeout(1500);
-  // (11 déc., v4) Au téléphone, « Tout l'écran eBay » est une rangée de la feuille du « ⋯ » de la barre du haut (maquette 04).
-  if ((pg.viewportSize() || { width: 1512 }).width < 700 && !(await vu(pg, '[data-eg-ecran-site="ebay"]').isVisible().catch(() => false))) {
-    await vu(pg, '[data-v4-rond="menu"]').click({ timeout: 5000 }).catch(() => {});
-    await pg.waitForTimeout(500);
-  }
-  if (!(await vu(pg, '[data-eg-ecran-site="ebay"]').isVisible().catch(() => false))) {
-    await vu(pg, '[data-eg-actions]').click({ timeout: 15000 }).catch(() => {});
-    await vu(pg, '[data-eg-avance]').click({ timeout: 5000 }).catch(() => {});
-  }
-  if (!(await vu(pg, '[data-eg-ecran-site="ebay"]').isVisible().catch(() => false))) await pg.keyboard.press('Escape').catch(() => {});
-  await vu(pg, '[data-eg-ecran-site="ebay"]').click({ timeout: 15000 });
+  // (1er janv. 2027) Le chemin d'aujourd'hui (23 déc., onglets de site) : eBay → Annonces, le lien que les onglets posent.
+  await pg.goto(`http://localhost:${PORT}/?tab=annonces&site=ebay`, { waitUntil: 'domcontentloaded' });
+  await pg.waitForSelector('.vrm-ebay-annonces', { timeout: 25000 });
 }
 const deborde = (pg) => pg.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
 // La confirmation de l'app (askConfirm) : son bouton « oui » / « annuler ».
@@ -231,8 +221,9 @@ async function confirmer(pg, oui) {
         // Le N°36 : son prix (50 €) est sous son prix mini (70 €) ⇒ rien ne part.
         await vu(o.pg, '[data-brouillon-publier="b-36"]').click();
         await confirmer(o.pg, true);
-        await o.pg.waitForSelector('[data-brouillons-pub-bilan][data-arret="plancher"]', { timeout: 20000 });
-        dit(o.envois.filter((e) => e.action === 'publish').length === 1, `${nom} : sous son plancher ⇒ rien ne part, l'arrêt est dit`);
+        // (1er janv. 2027) Un refus ne coupe plus la série : il est dit, article par article, avec son geste (`data-brouillons-pub-refus`).
+        await o.pg.waitForSelector('[data-brouillons-pub-refus="b-36"][data-raison="plancher"]', { timeout: 20000 });
+        dit(o.envois.filter((e) => e.action === 'publish').length === 1, `${nom} : sous son plancher ⇒ rien ne part, le refus est dit`);
         dit((await deborde(o.pg)) <= 1, `${nom} : l'écran ne déborde pas`);
         await o.pg.locator('[data-brouillons-pub-bilan]').scrollIntoViewIfNeeded().catch(() => {});
         await o.pg.screenshot({ path: path.join(CAPT, `brouillons-${nom}.png`) });
