@@ -16,7 +16,7 @@ jobs:
       matrix:
         include:
           - { sortie: dist, ref: '' }
-          - { sortie: dist-avant, ref: 2ab81442bbba980636a3b96d0fa3ebf0c9274a2e }
+          - { sortie: dist-avant, ref: 883e3e95e57ad4da1236fe86e2f5968c0cddca27 }
     steps:
       - uses: actions/checkout@v4
         with: { ref: '${{ matrix.ref || github.sha }}' }
@@ -24,6 +24,7 @@ jobs:
         with: { node-version: 22, cache: npm }
       - run: npm ci
       - run: npm run build
+        env: { VRM_CARTES: '1', NODE_OPTIONS: '--max-old-space-size=12000' }
       - uses: actions/upload-artifact@v4
         with: { name: '${{ matrix.sortie }}', path: dist, retention-days: 1 }
   mesurer:
@@ -34,9 +35,8 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { nom: causes, cmd: 'CAUSES=2 VAGUES=1 SEUL=tour LARGEURS=390 RTT=40 MBITS=20 PASSES=1 VISITES=2 ONGLETS_VINTED=achats,ventes,annonces ONGLETS_N1=journee node scripts/bancs/vitesse-ressentie.cjs dist-avant,dist' }
-          - { nom: profil Achats, cmd: 'PROFIL=captures ARBRE=40 SEUL=tour LARGEURS=390 RTT=40 MBITS=20 PASSES=1 VISITES=1 ONGLETS_VINTED=achats,ventes ONGLETS_N1=journee node scripts/bancs/vitesse-ressentie.cjs dist' }
-          - { nom: temps 390, cmd: 'VAGUES=1 SEUL=tour LARGEURS=390 RTT=40 MBITS=20 PASSES=3 VISITES=2 node scripts/bancs/vitesse-ressentie.cjs dist-avant,dist' }
+          - { nom: inventaire, cmd: 'INVENTAIRE=1 PROFIL=captures SEUL=tour LARGEURS=390 RTT=40 MBITS=20 PASSES=1 VISITES=1 ONGLETS_VINTED=achats,ventes,annonces,messages ONGLETS_N1=garage,compta node scripts/bancs/vitesse-ressentie.cjs dist' }
+          - { nom: messages 1512, cmd: 'ATTENTES=1 VAGUES=1 SEUL=tour LARGEURS=1512 PASSES=8 VISITES=1 ONGLETS_VINTED=annonces,messages ONGLETS_N1=compta node scripts/bancs/vitesse-ressentie.cjs dist-avant,dist' }
     name: ${{ matrix.nom }}
     steps:
       - uses: actions/checkout@v4
