@@ -131,7 +131,8 @@ import { motEtatVente, aideEtatVente, comptesQuiAnnulent, fenetreAnnulations, ba
 import { journalSemaine } from '../journalSemaine.js';
 import { produitDeVinted } from '../lienVestiaire.js';
 import { liensParAchat, lotDe, ecritureLot, tailleDuTitre } from '../suggestionsAchat.js';
-import { affecterPropositions, propositionsArticle, publierAffectation, seriePropositions, aValider, morceauxPourquoi, couleursTexte, lectureAchat, cleArticleAnnonce, cleArticleVente, cleRefusLiaison } from '../liaisonAchat.js';
+import { parMorceaux } from '../calculMorceaux.js';
+import { affecterParMorceaux, propositionsArticle, publierAffectation, seriePropositions, aValider, morceauxPourquoi, couleursTexte, lectureAchat, cleArticleAnnonce, cleArticleVente, cleRefusLiaison } from '../liaisonAchat.js';
 import { articlesParAchat, delaisMiseEnLigne, dateReception, estLot as estLotAchat, nombreLot, totalARepartir, ecrituresRepartition, annulationRepartition, ecritureLienAchat, prixAchatCentimes, achatSansCout } from '../achatsSourcing.js';
 import { estLotSuivi, suiviLot, ecritureAjoutLot, indexRecus, etatArgentVente, rattacherVentes, candidatsMemeAchat } from '../lotsAchetes.js';   // (17 déc., lot lots-achetes) le suivi des lots achetés
 import { requeteDeLaVoix } from '../rechercheVocale.js';
@@ -20521,22 +20522,24 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
   useEffect(() => {
     if (!vueLiaison) return undefined;
     if (!fileAchat || achatsLiaison === undefined) { setLiaison(undefined); return undefined; }
-    const id = setTimeout(() => {
+    let parti = false;
+    const id = setTimeout(async () => {   // (31 déc., v19-vitesse) par morceaux (src/calculMorceaux.js) : 1,4 à 2,4 s d'un bloc à la 1re visite d'Achats, l'écran sourd
       try {
         const cibles = fileAchat.map((x) => { const c = cibleAnnonce(x.item); return { ...c, key: cleArticleAnnonce(x.id), prix: x.item.price, photo: x.item.photo || '', dateRef: c.dateRef || (x.fiche && x.fiche.numberedAt) || null }; })
           .concat((fileVendus || []).map((x) => x.cible)).concat(lotsLiaison.map((x) => x.cible));
-        const r = affecterPropositions({ cibles, achats: achatsLiaison, liens: liensAchats, refus: liaisonRefus, marqueDe: extractBrand, couleursDe: extractColors, modeleDe: extractModel,
-          receptionDe: (a) => dateReception(a, { infosTx: infosReception, recuClic: pickupDone }), couleurPhotoDe: (u) => (couleursLiaison && couleursLiaison.get(u)) || null });
+        const r = await parMorceaux(affecterParMorceaux({ cibles, achats: achatsLiaison, liens: liensAchats, refus: liaisonRefus, marqueDe: extractBrand, couleursDe: extractColors, modeleDe: extractModel,
+          receptionDe: (a) => dateReception(a, { infosTx: infosReception, recuClic: pickupDone }), couleurPhotoDe: (u) => (couleursLiaison && couleursLiaison.get(u)) || null }), { encore: () => !parti });
+        if (parti || !r) return;
         r.photosCibles = new Map(cibles.map((c) => [c.key, c.photo || '']));
         publierAffectation(r, cibles.map((c) => c.key), { liens: liensAchats, refus: liaisonRefus });   // (29 déc., revue vinted-achats n° 2) les liens et refus qui l'ont produite
         setLiaison(r);
-      } catch (_) { publierAffectation(null); setLiaison(null); }
+      } catch (_) { if (!parti) { publierAffectation(null); setLiaison(null); } }
       // (20 nov., bugs-terrain) Recalculée quand les données se sont POSÉES (0,9 s sans changement), pas à chaque arrivée :
       // à l'ouverture, ventes, achats, annonces, suivis et couleurs arrivent l'un après l'autre et l'affectation (2 500
       // articles × 2 700 achats) se refaisait à chacun (2,4 s de calcul au profil d'Achats, processeur ×4). La première, et
       // celle qui suit un geste (« Ce n'est pas lui », un lien posé), partent tout de suite comme avant.
     }, (() => { const geste = gesteLiaisonRef.current.refus !== liaisonRefus || gesteLiaisonRef.current.liens !== liensAchats; gesteLiaisonRef.current = { refus: liaisonRefus, liens: liensAchats }; return geste || (liaison === undefined && (glisserOuvert || only === 'completer' || !!relierDepuis)) ? 30 : 900; })());   /* (27 déc., vitesse) la première, sans feuille ouverte, attend aussi que les données se posent : elle se faisait sur des listes à moitié lues */
-    return () => clearTimeout(id);
+    return () => { parti = true; clearTimeout(id); };
   }, [vueLiaison, fileAchat, fileVendus, lotsLiaison, achatsLiaison, liensAchats, liaisonRefus, infosReception, pickupDone, couleursLiaison, achatsHorsRelierRes, chezMoiParTx]);
   // Les photos à lire : celles des articles qui ont des candidats et de leurs achats candidats (au plus 240 par passe,
   // chacune UNE fois par ouverture ; les couleurs déjà gardées sur l'appareil reviennent sans rien relire). Une photo

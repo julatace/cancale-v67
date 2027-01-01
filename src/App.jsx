@@ -398,7 +398,7 @@ import PorteSansCompte from './auth/PorteSansCompte.jsx';
 import MenuProfil,{PastilleProfil,useNomCoque} from './profil/MenuProfil.jsx';
 import {poserLecteurFiche} from './profil/AvatarPersonnel.jsx';
 import { SqueletteChargement } from "./Chargement.jsx";
-import { AttenteEcran, useEssentiel, useAttenteComplete, useEcranMontre, useLectureEcran, PLAFOND_ATTENTE_MS } from './AttenteEcran.jsx';
+import { AttenteEcran, useEssentiel, useAttenteComplete, useEcranMontre, useLectureEcran } from './AttenteEcran.jsx';
 import { PlaceGardee } from './natif/PlaceGardee.jsx';   // (25 nov., chargement propre) la place d'un bloc qui arrive tard
 // (9 nov.) Ma journée tout de suite : les derniers chiffres rendus sur CET appareil (src/journeeInstantanee.js).
 import { JourneeInstantanee } from './JourneeInstantanee.jsx';
@@ -409,7 +409,8 @@ import { AnnoncesCacheesCtx } from './annoncesCachees.js';   // (23 nov., latenc
 // l'écran, gardée par compte VRM dans IndexedDB, montrée INERTE et datée à la place du squelette (src/CopieEcran.jsx).
 import { copieDAutreCase } from './achats/caseAchats.js';
 import { ongletVentesDepart, ecrireCaseVentes, caseDOnglet } from './ventes/caseVentes.js';   // (10 déc. après-midi) la case de Ventes : SON dernier choix
-import { capturerCopie, ecrireCopie, perimerCopie, copieEnMemoire, prechargerCopies, effacerCopiesEcrans, ECRANS_COPIE, chargerFeuillesCopie, copieAnnoncee } from './copieEcran.js';
+import { contexteCopie } from './cleCopie.js';   // (31 déc.) la clé d'une copie d'écran : site, onglet, comptes, filtres, offre
+import { capturerCopie, ecrireCopie, perimerCopie, copieEnMemoire, copiesEnMemoire, copieMontrable, prechargerCopies, effacerCopiesEcrans, ECRANS_COPIE, chargerFeuillesCopie, copieAnnoncee } from './copieEcran.js';
 import { VueCopie } from './CopieEcran.jsx';
 // ⟦→ ecrans/PiecesEcrans.jsx #5⟧
 import { SqLignes, SqBarre, Squelette } from './Squelette.jsx';
@@ -444,6 +445,8 @@ import { AlerteDejaRelie } from './AlerteDejaRelie.jsx';
 import { REQUETE_LITIGES, requetePseudos, litigesDeLignes, pseudosDeLignes } from './vintedDejaRelie.js';
 import { installerGardeHorsLigne, horsLigneActif, etatHorsLigne, noterAbonnement, effacerLaissezPasser, suivreHorsLigne } from './porteHorsLigne.js';
 import * as MEMOIRE_LECTURES from './memoireLectures.js';   // (17 déc., hors-ligne-pareil) src/memoireLectures.js
+import { LigneReseau } from './LigneReseau.jsx';
+import { EVT_RETOUR, CLE_VU_NUAGE, PLAFOND_CALME_MS } from './horsLigneRegle.js';   // (31 déc., v19) LA règle du hors ligne
 import { useHorsLigneEtat } from './horsLigneEtat.js';   // (9 déc., hors ligne propre)
 import { installerLectureBornee } from './lectureBornee.js';
 import { installerJetonFrais } from './jetonFrais.js';   // (14 nov., fiabilité prod) jamais une requête avec un jeton déjà expiré
@@ -1323,8 +1326,8 @@ function prechargerOnglets(apresGeste) {
 // (budget-vitesse) ; au doigt posé, l'évaluation d'un morceau retardait même le clic.
 // Le tout premier toucher (le module part à ce toucher) : l'aperçu est posé dès que le module arrive, si l'écran n'est pas encore là.
 let _apercu = null, _apercuDemande = false, _apercuVoulu = null;
-function chargerApercu() { if (_apercuDemande || economiseDonnees()) return; _apercuDemande = true; import('./apercuInstant.js').then((m) => { _apercu = m; const v = _apercuVoulu; _apercuVoulu = null; if (v) poserApercuEcran(v[0], v[1]); }, () => { _apercuDemande = false; }); }
-function poserApercuEcran(tab, site) { try { if (!tab || !NAV_TACHE.montre || NAV_TACHE.montre === tab) return; if (_apercu) _apercu.poserApercu(tab, site); else _apercuVoulu = [tab, site]; } catch (_) {} }
+function chargerApercu() { if (_apercuDemande || economiseDonnees()) return; _apercuDemande = true; import('./apercuInstant.js').then((m) => { _apercu = m; const v = _apercuVoulu; _apercuVoulu = null; if (v) poserApercuEcran(v[0], v[1], v[2]); }, () => { _apercuDemande = false; }); }
+function poserApercuEcran(tab, site, sub) { try { if (!tab || !NAV_TACHE.montre || NAV_TACHE.montre === tab) return; if (_apercu) _apercu.poserApercu(tab, site, NAV_TACHE.copieDe ? NAV_TACHE.copieDe(tab, sub) : null); else _apercuVoulu = [tab, site, sub]; } catch (_) {} }
 function retirerApercuEcran() { _apercuVoulu = null; try { if (_apercu) _apercu.retirerApercu(); } catch (_) {} }
 if (typeof document !== 'undefined') for (const g of ['touchstart', 'pointerover']) document.addEventListener(g, () => chargerApercu(), { capture: true, passive: true, once: true });
 const SettingsScreen = aLaDemande(() => import('./ecrans/Reglages.jsx').then((m) => ({ default: m.SettingsScreen })), false, 'settings');
@@ -6247,7 +6250,9 @@ const lireStatutBouton = () => _statutBouton;
 const SYNC_PROBLEME = new Set(['error', 'refus']);
 function BoutonSync({ ouvert, onBasculer }) {
   const syncStatus = React.useSyncExternalStore(abonnerStatutBouton, lireStatutBouton);
+  const horsLigneSync = useHorsLigneEtat();   // (31 déc., v19) hors ligne, « Pas enregistré » serait une 2e mention (et poussait le pied de la colonne de 40 px)
   if (!SYNC_PROBLEME.has(syncStatus) && !ouvert) return null;
+  if (horsLigneSync && syncStatus === 'error' && !ouvert) return null;
   // (27 déc.) Gratuit / sans abonnement : la base n'écrit rien par règle, ce n'est pas une panne — un nouveau lisait « Pas enregistré »
   // en permanence dans sa colonne (la pastille d'envoi se tait déjà pareil).
   if (lectureSeuleActive() && !ouvert) return null;
@@ -6825,7 +6830,14 @@ const fileNonVideHL = () => { const f = lireFile(localStorage, AUTH.user?.id); r
 if (typeof window !== 'undefined') {
   window.addEventListener('online', () => rejouerGestesBientot(1500));
   // La porte « hors ligne à froid » se lève (vérifiée au retour du réseau) : les gestes partent.
-  try { suivreHorsLigne((v) => { if (!v) rejouerGestesBientot(800); signalerGestesHL(); }); } catch (_) {}
+  let enPanneBase = false;   // la panne finit quand LA BASE répond (src/PorteConfidentialite.jsx), pas à chaque vérification réussie
+  try { suivreHorsLigne((v) => { if (!v) rejouerGestesBientot(800); signalerGestesHL(); if (v && v.cause === 'base') { enPanneBase = true; noterPanneBase(true); } else if (!v && enPanneBase) { enPanneBase = false; noterPanneBase(false); } }); } catch (_) {}
+  // (31 déc., v19) LE RETOUR DU RÉSEAU, EN PLACE (src/horsLigneRegle.js §5) : les mêmes relectures qu'un retour au premier plan (la
+  // ligne `main`, la veille des lignes changées, les sites, la file d'envoi) — l'écran n'est ni rechargé ni remonté.
+  window.addEventListener(EVT_RETOUR, () => {
+    try { window.dispatchEvent(new CustomEvent('vrm:actualiser', { detail: { attendre: [] } })); } catch (_) {}
+    try { window.dispatchEvent(new Event('focus')); document.dispatchEvent(new Event('visibilitychange')); } catch (_) {}
+  });
   window.addEventListener('offline', () => signalerGestesHL());
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && _gestesHL.attente) rejouerGestesBientot(500); });
 }
@@ -19430,7 +19442,12 @@ const NAV_LARGEUR = 236;   // (31 oct., Vitrine) colonne blanche avec les libell
 // `demanderEcran(tab, faire)` : l'onglet s'allume (peint), puis l'écran est demandé en tâche interruptible (`startTransition`) ; un second
 // toucher remplace le premier ; un filet rejoue la demande d'un bloc si elle n'a pas abouti en 1,5 s (la même règle qu'`allerA`, BottomBar).
 // Déjà sur cet écran (Messages ↔ Favoris) : la zone est posée juste après l'image, d'un bloc.
-const NAV_TACHE = { jeton: 0, filet: 0, montre: '', demande: '' };
+const NAV_TACHE = { jeton: 0, filet: 0, montre: '', demande: '', copieDe: null };
+// (31 déc., v19-vitesse) La copie d'un écran déjà OUVERT dans cette page ne sert à l'aperçu que si rien n'y a changé depuis la prise : sinon on
+// verrait un instant un état d'avant. `ECRANS_OUVERTS` : les écrans ouverts ; `COPIES_FRAICHES` : ceux dont la dernière prise est encore exacte.
+const ECRANS_OUVERTS = new Set(), COPIES_FRAICHES = new Set();
+// Aujourd'hui et Stock déjà ouverts reviennent en ~0,35 s (390, ×4) : leur copie, posée par-dessus, retardait l'écran vrai de 0,2 à 0,4 s (CI, 31 déc.).
+const RETOURS_COURTS = new Set(['journee', 'garage']);
 // (30 déc., banc iphone-reprise B6) Le filet ne rejoue QUE la demande qui n'a jamais abouti : l'écran demandé une fois validé
 // (`montre`), la demande est close (`fermerDemandeEcran`) ; une navigation plus récente (l'onglet de la barre, `allerA`) l'annule.
 // Avant : E-mails ouvert du Menu, puis « Aujourd'hui » touché moins de 2 s après ⇒ Ma journée, puis E-mails rouvert par le filet.
@@ -19441,9 +19458,9 @@ function apresLImage(faire) {
   // Une image en retard n'est pas une image qui ne viendra pas : l'écran ne passe devant elle qu'onglet caché, ou après 700 ms.
   setTimeout(() => { let cache = false; try { cache = document.hidden; } catch (_) {} if (cache) partir(); else setTimeout(partir, 580); }, 120);
 }
-function demanderEcran(tab, faire, site = '') {
+function demanderEcran(tab, faire, site = '', sub = null) {   // `sub` : la section où mène ce toucher, quand on la sait (la copie à montrer)
   const jeton = ++NAV_TACHE.jeton; clearTimeout(NAV_TACHE.filet); NAV_TACHE.demande = tab;
-  poserApercuEcran(tab, site);   // (30 déc., v18-fluide) la forme de l'écran visé, dans l'image du toucher
+  poserApercuEcran(tab, site, sub);   // (30 déc., v18-fluide) la forme de l'écran visé, dans l'image du toucher
   noterNavigationSimple(tab);
   // (29 déc., barre-achats A9) L'ENTRÉE D'HISTORIQUE EST POSÉE AU TOUCHER, pas au rendu : l'écran arrive après l'image (jusqu'à 700 ms) puis en
   // tâche interruptible ; un « retour » touché entre-temps retombait sur l'écran d'avant SANS entrée à retirer, puis l'écran demandé
@@ -20641,7 +20658,7 @@ function BarreCoqueMenu() { return null; }
 // (le retour du navigateur quand l'espace a été empilé depuis le niveau 1, sinon le dernier écran du niveau 1), ouvrir son « Plus ».
 // La barre du bas, la colonne de l'ordinateur et la tête de l'espace appellent les MÊMES gestes (une source).
 const NAV_ESPACE = { aller: null, retour: null, plus: null };
-const allerEspace = (site, onglet) => { if (NAV_ESPACE.aller) NAV_ESPACE.aller(site, onglet, (tab, faire) => demanderEcran(tab, faire, site)); };   // SON toucher : l'image d'abord (`demanderEcran`)
+const allerEspace = (site, onglet) => { if (NAV_ESPACE.aller) NAV_ESPACE.aller(site, onglet, (tab, faire, sub) => demanderEcran(tab, faire, site, sub)); };   // SON toucher : l'image d'abord (`demanderEcran`)
 const retourNiveau1 = () => { if (NAV_ESPACE.retour) NAV_ESPACE.retour(); };
 // L'icône d'un site au niveau 1 (maquette validée : le sac pour Vinted, la vitrine pour eBay) ; sa pastille de couleur à côté du nom.
 const ICONE_SITE = { vinted: 'bag', ebay: 'shop', leboncoin: 'tag', vestiaire: 'cintre' };
@@ -21560,6 +21577,8 @@ function BlocCodesHorsLigne() {
           </div>
         );
 }
+// (31 déc., v19) La base en panne depuis plus d'une heure : le vrai geste se dit (Julien, 9 sept.), sous la même ligne « Hors ligne ».
+const panneLongueIci = (horsLigne) => { if (!horsLigne) return false; const e = etatHorsLigne(); const h = e && e.cause === 'base' ? dureePanne() : null; return h != null && h >= 1; };
 function BaseInjoignable({ avecCopie = false }) {
   // (1er nov.) Les consignes Supabase ne parlent qu'au PROPRIÉTAIRE de
   // l'installation : un autre vendeur lit que VRM est indisponible, pas qu'il
@@ -21788,24 +21807,8 @@ function EnAttenteEnvoi() {
 // (« vu à hh:mm », jamais « tout est à jour ») ou le nombre de gestes en attente ;
 // au retour « Envoi de 3 gestes… » puis « Envoyés ✓ » ; un conflit ⇒ « 1 geste à
 // trancher » (ambre : un geste à faire, §7), qui ouvre la feuille des deux versions.
-const CLE_VU_NUAGE = 'vrm_vu_nuage';
-onSyncChange((st) => { if (st === 'synced' && AUTH.user?.id) { try { localStorage.setItem(CLE_VU_NUAGE, JSON.stringify({ uid: AUTH.user.id, at: Date.now() })); } catch (_) {} } });
-const heureVuHorsLigne = () => {
-  const uid = AUTH.user?.id; const ts = [];
-  for (const k of [CLE_VU_NUAGE, 'vrm_copies_vu']) { try { const o = JSON.parse(localStorage.getItem(k) || 'null'); if (o && o.uid === uid && Number.isFinite(o.at)) ts.push(o.at); } catch (_) {} }
-  if (!ts.length) return null;
-  try { return new Date(Math.min(...ts)).toLocaleTimeString(langueCourante() === 'fr' ? 'fr-FR' : langueCourante(), { hour: '2-digit', minute: '2-digit' }); } catch (_) { return null; }
-};
-// (22 déc., hors-ligne-22dec — conversation B : « Hors ligne · données de <heure> ») Le jour, quand les dernières données lues ne
-// sont pas d'aujourd'hui (« 21/12 »), sinon null : l'heure seule mentirait (des données d'avant-hier à « 18:02 »).
-const jourVuHorsLigne = () => {
-  const uid = AUTH.user?.id; const ts = [];
-  for (const k of [CLE_VU_NUAGE, 'vrm_copies_vu']) { try { const o = JSON.parse(localStorage.getItem(k) || 'null'); if (o && o.uid === uid && Number.isFinite(o.at)) ts.push(o.at); } catch (_) {} }
-  if (!ts.length) return null;
-  const d = new Date(Math.min(...ts)), n = new Date();
-  if (d.getFullYear() === n.getFullYear() && d.getMonth() === n.getMonth() && d.getDate() === n.getDate()) return null;
-  try { return d.toLocaleDateString(langueCourante() === 'fr' ? 'fr-FR' : langueCourante(), { day: '2-digit', month: '2-digit' }); } catch (_) { return null; }
-};
+// (31 déc., v19) L'heure des données : `vuHorsLigne` (src/horsLigneRegle.js). Une lecture servie par l'appareil, hors ligne, ne la rajeunit JAMAIS.
+onSyncChange((st) => { if (st === 'synced' && AUTH.user?.id && !horsLigneMaintenant()) { try { localStorage.setItem(CLE_VU_NUAGE, JSON.stringify({ uid: AUTH.user.id, at: Date.now() })); } catch (_) {} } });
 function useHorsLigneTout() {
   const nav = useHorsLigne();
   const [porte, setPorte] = React.useState(() => horsLigneActif());
@@ -21820,13 +21823,6 @@ function useBadgeHorsLigne() {
   const baseKOIci = useBaseKO(), sessionKOIci = useSessionRefusee();
   const hPanne = baseKOIci ? dureePanne() : null;
   return horsLigneMesure || (baseKOIci && !sessionKOIci && !(hPanne != null && hPanne >= 1));
-}
-// (17 déc., revue — le badge flottant recouvrait la carte « À retirer ») La page garde en bas la hauteur du badge (52 px + son
-// écart) : défilée jusqu'en bas, rien d'important ne reste dessous. Posée APRÈS les écrans, dans le flux de la page.
-const RESERVE_BADGE_HL_PX = 64;
-function ReserveBadgeHorsLigne() {
-  const montre = useBadgeHorsLigne();
-  return montre ? <div aria-hidden="true" data-hors-ligne-reserve="" style={{ height: RESERVE_BADGE_HL_PX, flex: 'none', pointerEvents: 'none' }}/> : null;
 }
 // ⟦→ ecrans/Feuilles.jsx #13⟧
 function GestesHorsLigneCoque({ tab, ongletDedie }) {
@@ -21843,47 +21839,18 @@ function GestesHorsLigneCoque({ tab, ongletDedie }) {
   React.useEffect(() => { if (!recent) return undefined; const t = setTimeout(maj, 4100 - (Date.now() - _gestesHL.envoyesAt)); return () => clearTimeout(t); }, [recent, _gestesHL.envoyesAt]);
   const moi = _gestesHL.owner === AUTH.user?.id;
   const attente = moi ? _gestesHL.attente : 0, atrancher = moi ? _gestesHL.atrancher : 0;
-  let etat = '', texte = '';
-  // ⚠️ (17 déc., Julien : « un petit logo Wi-Fi barré, et c'est tout. Tu n'as pas besoin de faire d'état ») Hors ligne : UN badge
-  // flottant (la pastille v4, hors de la page : rien ne bouge), « Hors ligne » et le Wi-Fi barré. Ni heure, ni compte de gestes :
-  // les gestes attendent sur l'appareil et repartent seuls au retour (src/gestesHorsLigne.js). Seul un conflit (une action à
-  // faire) garde son bouton.
-  if (horsLigne) {
-    // Le « pourquoi » du badge : l'heure des dernières informations captées (au survol, au lecteur d'écran) — rien d'écrit en plus.
-    const heureVu = heureVuHorsLigne();
-    // (22 déc., hors-ligne-22dec) L'heure des données se LIT sur le badge, une fois (« Hors ligne · données de 14:32 ») : sans elle,
-    // le vendeur au relais ne sait pas si le code affiché date de ce matin ou d'avant-hier. Pas d'heure connue ⇒ rien (jamais « à jour »).
-    const jourVu = heureVu ? jourVuHorsLigne() : null;
-    const sousHL = heureVu ? (jourVu ? tr('horsligne.badge.donneesJour', { jour: jourVu, heure: heureVu }) : tr('horsligne.badge.donnees', { heure: heureVu })) : '';
-    return (
-      <>
-        {/* (17 déc., Julien : « avec un bouton pour recharger l'application pour voir si les données se captent à nouveau, comme sur
-            les applications classiques ») « Recharger » relance l'app : la coquille gardée par le service worker s'ouvre même sans
-            réseau, et tout se relit si la connexion est revenue. */}
-        <PastilleEtat icone={<Icon name="wifiOff" size={16}/>} texte={tr('horsligne.badge')} sous={sousHL} sousLigne
-          action={{ libelle: tr('popups.panne.recharger'), onClick: () => { try { window.location.reload(); } catch (_) {} }, attrs: { 'data-hors-ligne-recharger': '' } }}
-          attrs={{ 'data-hors-ligne-badge': '', 'data-gestes-hl': 'hors', 'data-gestes-attente': attente, 'data-gestes-atrancher': atrancher, ...(heureVu ? { title: tr('horsligne.badge.vuA', { heure: heureVu }), 'aria-label': tr('horsligne.badge') + ' · ' + tr('horsligne.badge.vuA', { heure: heureVu }), 'data-hors-ligne-vu': heureVu } : {}) }}/>
-        {atrancher ? <div className="vrm-gestes-hl" style={{ display: 'flex', marginBottom: 12 }}><button type="button" data-gestes-hl-trancher={atrancher} onClick={() => setOuvert(true)}
-          style={{ minHeight: 44, fontSize: 13, fontWeight: 600, color: C.text, border: `1px solid ${C.border}`, background: C.card, borderRadius: 999, padding: '0 14px', cursor: 'pointer', fontFamily: 'inherit' }}>
-          {tr('horsligne.coque.atrancher', { n: atrancher })} · {tr('horsligne.coque.voir')}</button></div> : null}
-        {ouvert ? <FeuilleGestesHL onFermer={() => setOuvert(false)}/> : null}
-      </>
-    );
-  } else if (attente && _gestesHL.enCours) { etat = 'envoi'; texte = tr('horsligne.coque.envoi', { n: attente }); }
-  else if (attente) { etat = 'attente'; texte = tr('horsligne.coque.attenteEnLigne', { n: attente }); }
-  else if (recent) { etat = 'envoyes'; texte = tr('horsligne.coque.envoyes'); }
-  if (!texte && !atrancher) return null;
+  // ⚠️ (31 déc., v19) UNE ligne, une place (src/LigneReseau.jsx) : hors ligne, l'heure des données et « Recharger » (17 déc., Julien : « un
+  // bouton pour recharger l'application, comme sur les applications classiques ») ; au retour, l'envoi des gestes. Avant : un badge
+  // flottant posé sur les codes, puis une rangée DANS la page qui la poussait de 56 px. Un conflit (une action à faire) y porte son bouton.
+  const voir = atrancher || attente ? { libelle: atrancher ? tr('horsligne.coque.atrancher', { n: atrancher }) : tr('horsligne.coque.voir'), onClick: () => setOuvert(true), attrs: atrancher ? { 'data-gestes-hl-trancher': atrancher } : { 'data-gestes-hl-voir': '' } } : null;
+  const recharger = { libelle: tr('popups.panne.recharger'), onClick: () => { try { window.location.reload(); } catch (_) {} }, attrs: { 'data-hors-ligne-recharger': '' } };
+  const etat = horsLigne ? 'hors' : attente && _gestesHL.enCours ? 'envoi' : attente ? 'attente' : recent ? 'envoyes' : atrancher ? 'trancher' : '';
+  if (!etat && !ouvert) return null;
+  const texte = etat === 'envoi' ? tr('horsligne.coque.envoi', { n: attente }) : etat === 'attente' ? tr('horsligne.coque.attenteEnLigne', { n: attente }) : etat === 'envoyes' ? tr('horsligne.coque.envoyes') : '';
   return (
     <>
-      <div className="vrm-gestes-hl" role="status" aria-live="polite" data-gestes-hl={etat || 'trancher'} data-gestes-attente={attente} data-gestes-atrancher={atrancher}
-        style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap', marginBottom: 12, minHeight: 32 }}>
-        {texte ? <span data-gestes-hl-texte="" style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: 13, fontWeight: 600, color: etat === 'envoyes' ? C.text : C.muted, border: `1px solid ${C.border}`, background: C.card, borderRadius: 999, padding: '6px 12px' }}>
-          <Icon name={horsLigne ? 'cloudOff' : 'sync'} size={14}/>{texte}</span> : null}
-        {atrancher ? <button type="button" data-gestes-hl-trancher={atrancher} onClick={() => setOuvert(true)}
-          style={{ minHeight: 44, fontSize: 13, fontWeight: 600, color: C.text, border: `1px solid ${C.warn || 'var(--n-ambre)'}`, background: C.card, borderRadius: 999, padding: '0 14px', cursor: 'pointer', fontFamily: 'inherit' }}>
-          {tr('horsligne.coque.atrancher', { n: atrancher })} · {tr('horsligne.coque.voir')}</button>
-          : attente ? <button type="button" data-gestes-hl-voir="" onClick={() => setOuvert(true)} style={{ minHeight: 44, fontSize: 13, color: C.muted, border: 'none', background: 'transparent', padding: '0 6px', cursor: 'pointer', fontFamily: 'inherit', textDecoration: 'underline' }}>{tr('horsligne.coque.voir')}</button> : null}
-      </div>
+      {etat ? <LigneReseau uid={AUTH.user?.id || ''} etat={etat} texte={texte} action={horsLigne ? (atrancher ? voir : recharger) : voir}
+        attrs={{ 'data-gestes-hl': etat, 'data-gestes-attente': attente, 'data-gestes-atrancher': atrancher }}/> : null}
       {ouvert ? <FeuilleGestesHL onFermer={() => setOuvert(false)}/> : null}
     </>
   );
@@ -32582,6 +32549,10 @@ const PROPRIO_ESSAIS_MS = [0, 1500, 4000];
 const _ecoutesProprio = new Set();
 function _annoncerProprio() { [..._ecoutesProprio].forEach((f) => { try { f(); } catch (_) {} }); }
 async function lireProprietaireServeur() {
+  // (31 déc., v19) HORS LIGNE, trois essais ne servent à rien : la DERNIÈRE réponse lue de CE compte tout de suite (affichage seul, aucune
+  // écriture ne part), relue au retour. Avant : la colonne de l'ordinateur restait vide 5,5 s, puis « eBay » et « Propriétaire » partaient.
+  if (horsLigneMaintenant()) { PROPRIO_ETAT.horsLigne = true; const uid = (AUTH.user && AUTH.user.id) || ''; let m = proprietaireMemorise(uid);
+    if (m === null) { const e = etatHorsLigne(), a = e && e.uid === uid && e.abo; if (a && typeof a.proprietaire === 'boolean') m = a.proprietaire; } return m === null ? false : m; }
   try {
     const r = await fetch('/api/compte?mode=proprietaire', { headers: enTeteSession(), cache: 'no-store' });
     if (r.ok) { const j = await r.json().catch(() => null); if (j && j.ok === true && typeof j.proprietaire === 'boolean') return j.proprietaire; }
@@ -32603,7 +32574,7 @@ function lireProprietaire() {
       if (PROPRIO_ETAT.uid !== uid) return proprietaireMemorise(uid);
       if (typeof v === 'boolean') {
         PROPRIO_ETAT.v = v;
-        try { localStorage.setItem(cleProprioVu(uid), v ? '1' : '0'); } catch (_) {}
+        if (!horsLigneMaintenant()) { try { localStorage.setItem(cleProprioVu(uid), v ? '1' : '0'); } catch (_) {} }   // seule une réponse du serveur s'écrit
         return v;
       }
     }
@@ -32624,6 +32595,8 @@ function relireProprietaire() {
 // La lecture repart quand le réseau revient ou que l'app revient au premier plan, si rien n'a été LU.
 if (typeof window !== 'undefined') {
   const relire = () => { const uid = (AUTH.user && AUTH.user.id) || ''; if (uid && !(PROPRIO_ETAT.uid === uid && typeof PROPRIO_ETAT.v === 'boolean') && _ecoutesProprio.size) lireProprietaire(); };
+  // (v19) Le réseau revient : la réponse de l'appareil est remplacée par celle du serveur, en place.
+  try { window.addEventListener(EVT_RETOUR, () => { if (!PROPRIO_ETAT.horsLigne) return; PROPRIO_ETAT.horsLigne = false; const uid = PROPRIO_ETAT.uid; lireProprietaireServeur().then((v) => { if (typeof v === 'boolean' && PROPRIO_ETAT.uid === uid) { PROPRIO_ETAT.v = v; try { localStorage.setItem(cleProprioVu(uid), v ? '1' : '0'); } catch (_) {} _annoncerProprio(); } }).catch(() => {}); }); } catch (_) {}
   try { window.addEventListener('online', relire); document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') relire(); }); } catch (_) {}
 }
 // Trois états, pour un écran qui doit dire « je vérifie » : `true` / `false` lus · `undefined` en cours · `null` pas su.
@@ -33267,7 +33240,7 @@ export default function App() {
   // L'équipe AVANT l'abonnement : un aide ne paie pas (c'est l'abonnement du
   // vendeur que la base vérifie). Sans invitation acceptée, rien ne change.
   return <>{(MULTI_USER && authState.user)
-    ? <PorteConfidentialite key={authState.user.id} session={authState.session} theme={C} onDeconnexion={authSignOut} onRafraichir={()=>authRefresh()} onVerifier={uid=>{_confidentialiteUid=uid; prechargerMagasinApresPorte(uid);}}><PorteEquipe key={authState.user.id} uid={authState.user.id}><PorteAbonnement uid={authState.user.id}>{coeur}</PorteAbonnement></PorteEquipe></PorteConfidentialite>
+    ? <PorteConfidentialite key={authState.user.id} session={authState.session} theme={C} onDeconnexion={authSignOut} urlBase={SUPABASE_URL} cleApi={SUPABASE_KEY} onRafraichir={()=>authRefresh()} onVerifier={uid=>{_confidentialiteUid=uid; prechargerMagasinApresPorte(uid);}}><PorteEquipe key={authState.user.id} uid={authState.user.id}><PorteAbonnement uid={authState.user.id}>{coeur}</PorteAbonnement></PorteEquipe></PorteConfidentialite>
     : coeur}<VisionneusePdf/><AideRectoSiOuverte/><PlaceurTampon/><ApercuUnCoque/>{authState.user && authState.user.id ? <ConfortCoque uid={authState.user.id} entetes={enTeteSession} onDeconnexion={authSignOut} ticketQr={QR_A_APPROUVER}/> : null}{authState.user && authState.user.id ? <CapteNotif feuilleOuverte={uneFeuilleOuverte} abonnerFeuilles={abonnerFeuilles} lireCopie={lireCopieArrivee}/> : null}{authState.user && authState.user.id ? <HoteFicheAcheteur headers={enTeteSession} confirm={askConfirm}/> : null}{authState.user && authState.user.id ? <FeuilleArrivee pret lire={(q)=>(MULTI_USER&&(!AUTH.user||_confidentialiteUid!==AUTH.user.id))?Promise.resolve(null):lireTout(q,{strict:true})} load={load} save={save} onCloudReady={onCloudReady} nomCompte={(p,c)=>p==='vinted'?String((load('vinted_account_labels',{})||{})[c]||''):''} exclu={(p,c)=>p==='vinted'&&!!lireComptesExclus()[c]} lireCopie={lireCopieArrivee} feuilleOuverte={uneFeuilleOuverte} abonnerFeuilles={abonnerFeuilles}/> : null}</>;
 }
 
@@ -33615,7 +33588,7 @@ try { if (typeof window !== 'undefined') window.addEventListener('vrm:copie-peri
 const GESTE_CALME_MS = 1200;
 let DERNIER_GESTE = 0;
 try { if (typeof window !== 'undefined') for (const ev of ['scroll', 'wheel', 'touchmove', 'pointerdown', 'keydown']) window.addEventListener(ev, () => { DERNIER_GESTE = Date.now(); }, { capture: true, passive: true }); } catch (_) {}
-function CaptureCopie({ uid, ecran, site = '' }) {
+function CaptureCopie({ uid, ecran, ctx = '', lireCtx = null, site = '' }) {   // (31 déc.) `ctx` : ce que l'écran montre (src/cleCopie.js) ; relu à la prise : changé entre-temps ⇒ rien n'est pris
   // (31 déc.) Le site MONTRÉ (posé avec le rendu, jamais pendant : une prise entre les deux garderait l'image de l'autre site sous ce nom).
   const siteRef = React.useRef(site); React.useLayoutEffect(() => { siteRef.current = site; }, [site]);
   React.useEffect(() => () => { COPIES_PERIMEES.delete(ecran); }, [ecran]);
@@ -33630,15 +33603,17 @@ function CaptureCopie({ uid, ecran, site = '' }) {
     const largeur0 = window.innerWidth || 0;
     const prendre = (sortie) => {
       t = null; if (mort || perimee) return;
+      if (sortie === true && Date.now() - DERNIER_GESTE < 1700) return;   // (31 déc.) un choix touché à l'instant n'est pas encore rangé : on ne saurait pas dire ce que la copie montre
       if (sortie !== true && Date.now() - DERNIER_GESTE < GESTE_CALME_MS) { t = setTimeout(auRepos, GESTE_CALME_MS); return; }
+      if (typeof lireCtx === 'function' && lireCtx() !== ctx) { t = setTimeout(auRepos, 1500); return; }
       const r = racine(); if (!r) return;
       // Sans abonnement (aperçu flouté) : rien n'est rangé, et ce qui l'était part.
       if (r.closest('[data-apercu]')) { effacerCopiesEcrans(); return; }
       if (!largeur0 || Math.abs((window.innerWidth || 0) - largeur0) > 2 || (window.innerHeight || 0) < 200) return;
       const theme = document.documentElement.getAttribute('data-theme') || '';
       const coque = document.visibilityState === 'visible' ? (r.closest('.vrm-app-shell') || r.closest('[data-n-coque]')) : null;
-      const c = capturerCopie(r, { owner: uid, ecran, maintenant: Date.now(), largeur: window.innerWidth || 0, theme, coque });
-      if (c && !copieDAutreCase(c, ecran)) ecrireCopie({ ...c, site: siteRef.current });   // (27 déc., vitesse) l'écran quitté sur un AUTRE onglet n'écrase pas la bonne copie : elle ne serait jamais montrée
+      const c = capturerCopie(r, { owner: uid, ecran, ctx, maintenant: Date.now(), largeur: window.innerWidth || 0, theme, coque });
+      if (c && !copieDAutreCase(c, ecran)) { ecrireCopie({ ...c, site: siteRef.current }); COPIES_FRAICHES.add(ecran + '|' + ctx); }   // (27 déc., vitesse) l'écran quitté sur un AUTRE onglet n'écrase pas la bonne copie : elle ne serait jamais montrée
     };
     // (8 déc., cases-fixes-2) Une ligne d'état gardée pour la prochaine ouverture (src/EtatLecture.jsx) : la copie part, et
     // rien n'est recopié pendant cette visite (l'écran montré n'a pas la ligne que la prochaine ouverture aura).
@@ -33648,13 +33623,14 @@ function CaptureCopie({ uid, ecran, site = '' }) {
     window.addEventListener('vrm:copie-perimee', surPerimee);
     let depuis = 0;
     const auRepos = () => { depuis = 0; try { (window.requestIdleCallback || ((f) => setTimeout(f, 0)))(() => prendre(false), { timeout: 2000 }); } catch (_) { prendre(false); } };
-    const bientot = (ms = 2500) => {   // 2,5 s de calme : pas entre deux arrivées de lecture
+    ECRANS_OUVERTS.add(ecran); COPIES_FRAICHES.delete(ecran + '|' + ctx);
+    const bientot = (ms = 2500) => { COPIES_FRAICHES.delete(ecran + '|' + ctx);   // 2,5 s de calme : pas entre deux arrivées de lecture
       const now = Date.now();
       if (!depuis) depuis = now;
       if (t && now - depuis >= CAPTURE_ATTENTE_MAX_MS) return;   // déjà prévue, et assez attendu : on ne la repousse plus
       if (t) clearTimeout(t); t = setTimeout(auRepos, Math.min(ms, Math.max(0, depuis + CAPTURE_ATTENTE_MAX_MS - now)));
     };
-    bientot(4000);   // (30 nov., copie fraîche) 4 s après l'écran montré, puis 2,5 s de calme : pas au milieu de son remplissage
+    bientot(1500);   // (31 déc., v19) 1,5 s après l'écran montré (4 s avant : un onglet regardé 5 s n'avait AUCUNE copie, l'aperçu du toucher suivant était gris) — (30 nov., copie fraîche) avant, 4 s après l'écran montré, puis 2,5 s de calme : pas au milieu de son remplissage
     let obs = null;
     try { const r = racine(); if (r) { obs = new MutationObserver(() => bientot()); obs.observe(r, { subtree: true, childList: true, characterData: true }); } } catch (_) {}
     const cache = () => { if (document.visibilityState === 'hidden') prendre(true); };
@@ -33662,7 +33638,7 @@ function CaptureCopie({ uid, ecran, site = '' }) {
     window.addEventListener('pagehide', quitte); document.addEventListener('visibilitychange', cache);
     return () => { mort = true; if (t) clearTimeout(t); try { if (obs) obs.disconnect(); } catch (_) {} window.removeEventListener('pagehide', quitte); document.removeEventListener('visibilitychange', cache); window.removeEventListener('vrm:copie-perimee', surPerimee); };
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [complet, montre, uid, ecran]);
+  }, [complet, montre, uid, ecran, ctx]);
   return null;
 }
 // (30 nov., S2a) La coque mémorisée (voir `memoCoque`) : chaque hôte n'est rendu de nouveau que si ce qu'il reçoit change. Le NOM reste
@@ -34180,7 +34156,7 @@ function AppCoeur() {
     setPlusEspOuvert(false);
     const c = o.cible;
     // L'écran où `setTab` mènera VRAIMENT (`plat_vinted` + « ventes » ⇒ Ventes) : c'est LUI que l'écran gardé et le filet reconnaissent.
-    if (demander) { demander(c.reglagesSite ? 'settings' : redirigerOnglet(c.tab, c.section || null, ONGLETS_DEPLACES).tab, () => NAV_ESPACE.aller(site, o.id)); return; }
+    if (demander) { const v = c.reglagesSite ? { tab: 'settings', sub: null } : redirigerOnglet(c.tab, c.section || null, ONGLETS_DEPLACES); demander(v.tab, () => NAV_ESPACE.aller(site, o.id), v.sub); return; }
     const estPlus = (PLUS_ESPACE[site] || []).some((x) => x.id === o.id);
     setCollantEsp(estPlus ? { site, tab: c.reglagesSite ? 'settings' : c.tab, onglet: '' } : null);
     if (c.reglagesSite) { demanderReglagesSite(c.reglagesSite); setTab('settings'); return; }
@@ -35311,7 +35287,7 @@ function AppCoeur() {
   const [copiesPretes,setCopiesPretes]=useState(0);
   useEffect(()=>{ const uid=AUTH.user&&AUTH.user.id; if(!uid) return undefined; let stop=false;
     // (22 nov.) Les feuilles de chaque copie (le morceau de son écran) sont posées avant qu'un toucher ne la montre : une copie dans l'app se peint mise en page.
-    prechargerCopies(uid,{ largeur: window.innerWidth||0 }).then(()=>Promise.all(ECRANS_COPIE.map((e)=>chargerFeuillesCopie(copieEnMemoire(uid,e),4000))).catch(()=>{})).then(()=>{ if(!stop) setCopiesPretes((n)=>n+1); },()=>{ if(!stop) setCopiesPretes((n)=>n+1); });
+    prechargerCopies(uid,{ largeur: window.innerWidth||0 }).then(()=>Promise.all(copiesEnMemoire(uid).map((c)=>chargerFeuillesCopie(c,4000))).catch(()=>{})).then(()=>{ if(!stop){ setCopiesPretes((n)=>n+1); setTimeout(chargerApercu,1500); } },()=>{ if(!stop) setCopiesPretes((n)=>n+1); });
     return ()=>{ stop=true; }; },[]);
   // Hors ligne MESURÉ (`navigator.onLine`, évènements online/offline) : la coque
   // montre la photo de Ma journée (src/journeeHorsLigne.js). Au retour du réseau,
@@ -35320,12 +35296,6 @@ function AppCoeur() {
   // (17 déc., hors-ligne-pareil) Le réseau mesuré OU la porte (une connexion morte que l'iPhone croit vivante : la porte l'a
   // constatée, src/PorteConfidentialite.jsx) : dans les deux cas, les écrans se lisent depuis la copie de l'appareil.
   const horsLigne = useHorsLigneTout();
-  const baseKORef = React.useRef(false); baseKORef.current = baseKO;
-  const etaitHorsLigne = React.useRef(horsLigne);
-  React.useEffect(() => {
-    if (etaitHorsLigne.current && !horsLigne && baseKORef.current) { try { window.location.reload(); } catch (_) {} }
-    etaitHorsLigne.current = horsLigne;
-  }, [horsLigne]);
   // ⚠️ §11 : « c'est son premier jour » est UNE notion. Trois écrans s'en
   //    servent (Ma journée, le tableau de bord, l'onboarding) — elle se décide
   //    ICI, une fois. Et elle exige les TROIS états : la lecture est revenue
@@ -35847,9 +35817,10 @@ function AppCoeur() {
     // (12 déc., lot « pannes ») La base revient ⇒ l'app aussi, SANS recharger : le bandeau « Je n'arrive pas à joindre
     // tes données » restait jusqu'au rechargement, la liste des comptes vide (banc pannes-balayage, partie RETOUR).
     const poser=(list)=>{
+      // (31 déc., v19) Hors ligne, la liste vient de l'appareil : elle ne dit rien de la base (ni « elle répond », ni « elle est en panne »).
+      if(!horsLigneMaintenant()) noterPanneBase(list===null);
       setBaseKO(list===null);                  // `null` = pas de réponse, pas « zéro compte »
       poserBaseKO(list===null);                // la même vérité pour les lignes sans prop (« Tout va bien »)
-      noterPanneBase(list===null);             // depuis quand ? (pour dire le bon geste au 3ᵉ jour)
       // (17 déc., hors-ligne-pareil) La base ne répond pas : la porte vérifie TOUT DE SUITE si c'est le réseau (aucune réponse ⇒
       // mode hors ligne, les écrans lus depuis l'appareil). Une réponse du serveur ne change rien ici (src/PorteConfidentialite.jsx).
       if(list===null){ try{ window.dispatchEvent(new Event('vrm:sonde-reseau')); }catch(_){} }
@@ -35906,10 +35877,11 @@ function AppCoeur() {
       for(const q of d.quoi){ if(!q||q.quoi!=='comptes') continue;
         if(q.uid==null||q.uid==='') return relire(0);
         if(!(comptesVintedRef.current||[]).some(a=>String(a&&a.vinted_user_id)===String(q.uid))) return relire(RELIRE_COMPTES_INCONNU_MS); } };
-    window.addEventListener('vrm:ext',surExt);
+    const surRetour=()=>relire(0);   // (31 déc., v19) le réseau est revenu : relu en place (src/horsLigneRegle.js §5)
+    window.addEventListener('vrm:ext',surExt); window.addEventListener(EVT_RETOUR,surRetour);
     window.addEventListener('vrm:neuf',surNeuf);
     document.addEventListener('visibilitychange',surVue);
-    return ()=>{ stop=true; stopT(); window.removeEventListener('vrm:ext',surExt); window.removeEventListener('vrm:neuf',surNeuf); document.removeEventListener('visibilitychange',surVue); };
+    return ()=>{ stop=true; stopT(); window.removeEventListener(EVT_RETOUR,surRetour); window.removeEventListener('vrm:ext',surExt); window.removeEventListener('vrm:neuf',surNeuf); document.removeEventListener('visibilitychange',surVue); };
   },[]);
 
   // Au démarrage : charger depuis le cloud Supabase (synchro Mac <-> iPhone)
@@ -37678,9 +37650,14 @@ function AppCoeur() {
   // (20 nov., affichage instantané) La COPIE de l'écran (src/copieEcran.js), lue d'IndexedDB au montage de la coque
   // (`copiesPretes`) : montrée d'abord, inerte et datée. Base injoignable : elle RESTE, « Pas à jour · Réessayer »
   // (jamais présentée comme fraîche). Sans abonnement : jamais (`instantaneAuMoinsPermis`).
-  const copieBrute = instantaneAuMoinsPermis && copiesPretes >= 0 && ECRANS_COPIE.includes(tab) ? copieDuSite(copieEnMemoire(uidInstantane, tab), siteDeCopie(tab, platSub)) : null;
+  // (31 déc. — Julien : « Je suis sur Vinted et ça me montre eBay ») Le contexte d'un écran (src/cleCopie.js) : aucune copie exacte ⇒ aucune copie.
+  // `subVise` : la section où mène le toucher (l'écran visé n'est pas encore l'écran montré).
+  // La section de l'écran qui arrive se pose dans l'effet de mise en page (`subPose`) : tant qu'elle ne l'est pas, on ne sait pas QUEL site c'est.
+  const ctxCopie = (t, subVise) => { if (subVise === undefined && t === tab && subPose !== tab) return 'inconnu:' + Date.now(); try { return contexteCopie(t, { sub: subVise !== undefined ? subVise : platSub, colis: ongletColis, zone: t === 'messages' ? zoneMsgEsp : '' }, window.localStorage, uidInstantane); } catch (_) { return 'inconnu:' + Date.now(); } };
+  const copieBrute = instantaneAuMoinsPermis && copiesPretes >= 0 && ECRANS_COPIE.includes(tab) ? copieDuSite(copieEnMemoire(uidInstantane, tab, ctxCopie(tab)), siteDeCopie(tab, platSub)) : null;
   // (10 déc., achats-trois-etats) Une copie d'Achats prise sur une AUTRE case que SON dernier choix (choisi puis page quittée
   // avant la reprise) : jamais montrée — la case aurait sauté de la copie à l'écran vrai. Le chargement ordinaire à la place.
+  NAV_TACHE.copieDe = (t, sub) => { if ((RETOURS_COURTS.has(t) && ECRANS_OUVERTS.has(t)) || (estTacheSite(t) && !sub) || !instantaneAuMoinsPermis || copiesPretes < 1 || !ECRANS_COPIE.includes(t) || (ECRANS_OUVERTS.has(t) && !COPIES_FRAICHES.has(t + '|' + ctxCopie(t, sub)))) return null; const ctx = ctxCopie(t, sub); const c = copieMontrable(copieEnMemoire(uidInstantane, t, ctx), { owner: uidInstantane, ecran: t, ctx, largeur: window.innerWidth || 0 }); return copieDuSite(c, siteDeCopie(t, sub)) && !copieDAutreCase(c, t) ? c : null; };
   const copieAutreCase = copieDAutreCase(copieBrute, tab);
   const copieIci = copieAutreCase ? null : copieBrute;
   // Hors ligne, l'écran VRAI se lit depuis les lignes gardées sur l'appareil (lot K) et ses gestes hors ligne restent
@@ -37691,7 +37668,7 @@ function AppCoeur() {
   // page) passait 1 s devant, puis la copie le remplaçait — deux écrans différents l'un après l'autre (banc ecran-immobile,
   // planche « colis » 4,3 → 5,4 s). Le démarrage reste devant (le squelette), la copie arrive d'un bloc.
   const copieEnRoute = !copieIci && !copieAutreCase && copiesPretes === 0 && instantaneAuMoinsPermis && ECRANS_COPIE.includes(tab)
-    && copieAnnoncee(uidInstantane, tab, { largeur: Math.round(window.innerWidth || 0) });
+    && copieAnnoncee(uidInstantane, tab, { ctx: ctxCopie(tab), largeur: Math.round(window.innerWidth || 0) });
   const instantaneEcranIci = copieIci ? <VueCopie copie={copieIci} horsLigne={horsLigne} etat={copieEnPanne ? 'pas-a-jour' : 'maj'} onReessayer={() => { try { window.location.reload(); } catch (_) {} }}/>
     : !instantanePermis || copieEnRoute ? null
     : tab === 'journee' && snapJournee ? <JourneeInstantanee snap={snapJournee} ScreenHead={ScreenHead} Icon={Icon} fmt={REGLES_CARTE.fmt}/>
@@ -39334,7 +39311,7 @@ function AppCoeur() {
         {/* (13 nov., point 45) Le Stock se dessine hors réseau avec son dernier état (et son propre inventaire) : ce bloc ne
             sert plus qu'à un appareil où le Stock n'a pas encore été gardé (la liste de l'inventaire du 9 nov. suffit). */}
         {horsLigne && tab === 'garage' && !lireStockHl((authState.user && authState.user.id) || (MULTI_USER ? '' : 'local'), localStorage) ? <div data-hors-ligne="stock-inventaire"><BlocInventaireHorsLigne uid={(authState.user && authState.user.id) || (MULTI_USER ? '' : 'local')}/></div> : null}
-        {(baseKO || sessionKO) && !horsLigne && <BaseInjoignable avecCopie={!!(copieIci || snapJourneeArret)}/>}
+        {((baseKO || sessionKO) && !horsLigne || panneLongueIci(horsLigne)) && <BaseInjoignable avecCopie={!!(copieIci || snapJourneeArret)}/>}
         {baseKO && !horsLigne && snapJourneeArret}
         {!baseKO && !horsLigne && <MentionCopie/>}   {/* (11 nov.) hors ligne, la pastille dit déjà « vu à hh:mm » */}
         {/* (11 nov., temps réel) La veille des lignes écrites par l'extension (src/tempsReel.js) : ce qui
@@ -39385,8 +39362,8 @@ function AppCoeur() {
         /* (24 déc.) 9,99 € : un écran fermé (lien direct, reprise, accueil) n'est PAS monté — la carte « Passer à 19,99 € » à sa place. */
         porteEcranApp(porteeCoque, tab)==='ferme' ? <GardeEcran nom="offre-app-ferme"><EcranOffreExtension ecran={tab} portee={porteeCoque}/></GardeEcran> :
         <EcransGardes ecran={tab} cle={(authState.user && authState.user.id) || ''} pret={subPose===tab}>
-        <AttenteEcran key={tab} ecran={tab} memoire={((authState.user && authState.user.id) || '') + ':' + tab} ordi={ordi} attendus={ESSENTIELS_ECRAN[tab] || []} donnees={essentielsCoque} instantane={instantaneEcranIci} garderInstantane={copieEnPanne} plafondInstantaneMs={horsLigne ? PLAFOND_ATTENTE_MS : undefined}>
-        {ECRANS_COPIE.includes(tab)&&uidInstantane&&!baseKO&&!horsLigne&&<GardeEcran nom="capture-copie"><CaptureCopie uid={uidInstantane} ecran={tab} site={siteDeCopie(tab, platSub)}/></GardeEcran>}
+        <AttenteEcran key={tab} ecran={tab} memoire={((authState.user && authState.user.id) || '') + ':' + tab} ordi={ordi} attendus={ESSENTIELS_ECRAN[tab] || []} donnees={essentielsCoque} instantane={instantaneEcranIci} garderInstantane={copieEnPanne} plafondMs={horsLigne ? PLAFOND_CALME_MS : undefined} plafondInstantaneMs={horsLigne ? PLAFOND_CALME_MS : undefined}>
+        {ECRANS_COPIE.includes(tab)&&uidInstantane&&!baseKO&&!horsLigne&&<GardeEcran nom="capture-copie"><CaptureCopie uid={uidInstantane} ecran={tab} site={siteDeCopie(tab, platSub)} ctx={ctxCopie(tab)} lireCtx={()=>ctxCopie(tab)}/></GardeEcran>}
         {/* (14 nov., ouverture instantanée) Jamais de capture pendant une panne ou hors ligne : un écran lu à moitié
             (« — » partout) remplacerait le dernier instantané COMPLET (§4.2). */}
         {tab==='journee'&&uidInstantane&&!baseKO&&!horsLigne&&<GardeEcran nom="capture-journee"><CaptureJournee uid={uidInstantane}/></GardeEcran>}
@@ -39766,7 +39743,6 @@ function AppCoeur() {
         {tab==='vintedaccounts'&&<GardeEcran nom="vintedaccounts"><Suspense fallback={<Squelette ecran="adistance"/>}><EcranADistance comptesVinted={!accountsLoaded ? undefined : baseKO ? null : vintedAccounts} setComptesVinted={setVintedAccounts} baseKO={baseKO} ecarte={(u) => compteEcarte(u, new Set(hAccCoqueCle ? hAccCoqueCle.split(',') : []), panelOffCoque || {})} onNav={(x, quoi) => { setTab(x); if (x === 'ventes' && quoi) choisirOngletColis(quoi); }} vue="comptes"/></Suspense></GardeEcran>}
         </AttenteEcran>
         </EcransGardes>}
-        <ReserveBadgeHorsLigne/>
         </>)}
         </GardeEcran>
         </BarreHautSlot.Provider>

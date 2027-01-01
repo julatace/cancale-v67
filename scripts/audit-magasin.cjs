@@ -44,6 +44,7 @@ async function charger() {
   fs.mkdirSync(path.join(dir, 'magasin'));
   for (const f of ['magasin.js', 'projection.js', 'familles.js', 'servir.js', 'appareil.js']) fs.copyFileSync(path.join(SRC, 'magasin', f), path.join(dir, 'magasin', f));
   fs.copyFileSync(path.join(SRC, 'copieLignes.js'), path.join(dir, 'copieLignes.js'));
+  fs.copyFileSync(path.join(SRC, 'horsLigneRegle.js'), path.join(dir, 'horsLigneRegle.js'));   // (31 déc., v19) copieLignes compte ses lectures
   fs.copyFileSync(path.join(SRC, 'lecturesPartagees.js'), path.join(dir, 'lecturesPartagees.js'));
   const u = (f) => pathToFileURL(path.join(dir, 'magasin', f)).href;
   const m = { M: await import(u('magasin.js')), P: await import(u('projection.js')), F: await import(u('familles.js')), S: await import(u('servir.js')), A: await import(u('appareil.js')), C: await import(pathToFileURL(path.join(dir, 'copieLignes.js')).href), LP: await import(pathToFileURL(path.join(dir, 'lecturesPartagees.js')).href) };

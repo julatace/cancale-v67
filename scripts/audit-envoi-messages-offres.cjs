@@ -189,7 +189,7 @@ const repondre = (texte = 'Oui, toujours disponible') => ['repondre', { conv: '5
     process.on('exit', () => { try { fs.rmSync(dir, { recursive: true, force: true }); } catch (_) {} });
     const vraie = (f) => pathToFileURL(path.join(racine, 'src', 'agir', f)).href;
     fs.writeFileSync(path.join(dir, 'suivi.js'), muter('suivi', fs.readFileSync(path.join(racine, 'src', 'agir', 'suivi.js'), 'utf8')));
-    let porte = muter('porte', fs.readFileSync(path.join(racine, 'src', 'agir', 'porte.js'), 'utf8')).replace("from './peutAgir.js'", `from '${vraie('peutAgir.js')}'`);
+    let porte = muter('porte', fs.readFileSync(path.join(racine, 'src', 'agir', 'porte.js'), 'utf8')).replace("from './peutAgir.js'", `from '${vraie('peutAgir.js')}'`).replace("from '../horsLigneEtat.js'", `from '${vraie('../horsLigneEtat.js')}'`).replace("from '../porteHorsLigne.js'", `from '${vraie('../porteHorsLigne.js')}'`);
     fs.writeFileSync(path.join(dir, 'porte.js'), porte);
     const P = await import(vraie('peutAgir.js'));
     const Porte = await import(pathToFileURL(path.join(dir, 'porte.js')).href);

@@ -118,6 +118,10 @@ export function poserA(val, chemin, nv) {
 }
 
 // ── Ce qu'un `save` a changé, sous-valeur par sous-valeur ───────────────────
+// ⚠️ (31 déc., v19) CE QUE VRM COMPLÈTE SEUL N'EST PAS UN GESTE : la photo, sa clé, le titre, le prix d'annonce, le compte d'une fiche
+// sont recopiés de l'annonce par l'app à l'ouverture. Notés comme des gestes (filmé : « Envoi de 214 gestes… » au retour, sans que
+// personne n'ait rien touché), ils retenaient l'envoi des vrais. Ils partent par la file d'envoi ordinaire (src/fileEnvoi.js).
+export const CHAMPS_RECOPIES_FICHE = Object.freeze(['photo', 'photoK', 'title', 'price', 'accountId']);
 export function differences(k, avant, apres) {
   const regle = REGLES_GESTES[k]; if (!regle) return [];
   const out = [];
@@ -142,7 +146,7 @@ export function differences(k, avant, apres) {
     if (regle.forme === 'fiches' && (estObjet(a[id]) || estObjet(b[id]))) {
       const fa = estObjet(a[id]) ? a[id] : {}, fb = estObjet(b[id]) ? b[id] : {};
       if (!estObjet(a[id]) || !estObjet(b[id])) { out.push({ chemin: [id], avant: a[id], apres: b[id] }); continue; }
-      for (const c of new Set([...Object.keys(fa), ...Object.keys(fb)])) if (!egal(fa[c], fb[c])) out.push({ chemin: [id, c], avant: fa[c], apres: fb[c] });
+      for (const c of new Set([...Object.keys(fa), ...Object.keys(fb)])) if (!(k === 'vinted_annonce_numeros' && CHAMPS_RECOPIES_FICHE.includes(c)) && !egal(fa[c], fb[c])) out.push({ chemin: [id, c], avant: fa[c], apres: fb[c] });
     } else out.push({ chemin: [id], avant: a[id], apres: b[id] });
   }
   return out;

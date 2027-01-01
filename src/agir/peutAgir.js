@@ -218,6 +218,9 @@ export function peutAgir(f, { site, compte, geste, par = '' } = {}) {
   const nom = (F.noms && F.noms[s] && F.noms[s][idCompte(s, compte)]) || idCompte(s, compte) || '—';
   const base = { compte: nom, site: NOMS_SITES_AGIR[s] || s };
   if (!SITES_AGIR.includes(s)) return non('site', base);
+  // (31 déc., v19) HORS LIGNE d'abord, sur tous les sites : la présence de l'extension, relue de l'appareil, pouvait encore dire « connectée »
+  // et le bouton paraissait marcher. Éteint, avec la vraie raison ; il se rallume seul au retour (src/horsLigneRegle.js).
+  if (F.horsLigne === true) return non('hors-ligne', base);
 
   // eBay : l'API officielle, gardée par SON jeton (jamais l'extension).
   if (s === 'ebay') {
