@@ -83,7 +83,7 @@ function construire(mutation) {
     });
     b.onLoad({ filter: /src[\\/]atelier[\\/]Atelier\.jsx$/ }, (a) => {
       let s = fs.readFileSync(a.path, 'utf8');
-      const ancre = 'const refPhotos = React.useRef([]); refPhotos.current = photos;';
+      const ancre = 'const refPhotos = React.useRef([]);';   // (1er janv.) la liste n'est plus recopiée pendant un rendu (a721a840f3)
       if (!s.includes(ancre)) throw new Error('ancre du banc absente');
       s = s.replace(ancre, ancre + ' window.__atvPhotos = photos;');
       if (mutation && MUTATIONS[mutation]) {

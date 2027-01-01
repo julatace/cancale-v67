@@ -45,3 +45,6 @@ scripts/ia-qualite/rapports/
 .banc-envoi-*/
 .cles-*/
 /.audit-fiche-ebay-*/
+
+# Copies temporaires des audits (effacées à la fin ; une coupure en laissait dans src/)
+src/**/.audit-*

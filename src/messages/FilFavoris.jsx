@@ -121,6 +121,9 @@ export default function FilFavoris({ uid, setUid, comptes = [], personnes = [], 
   const [source, setSource] = React.useState('');   // '' : Vinted (le compte `uid`) · 'ebay:<réf>' : SES annonces eBay
   const comptesE = ebay === null ? [{ id: 'ebay:', nom: 'eBay', site: 'ebay', sousTitre: tr('vfi.eb.passu') }] : (ebay && Array.isArray(ebay.comptes) ? ebay.comptes : []).map((c) => ({ id: 'ebay:' + String(c.ref || 'principal'), nom: c.pseudo || 'eBay', site: 'ebay' }));
   const choixComptes = [...comptes.map((c) => ({ id: String(c.uid), nom: c.nom || String(c.uid), site: 'vinted' })), ...comptesE];
+  // (1er janv.) Un choix de compte à côté de la recherche, la dernière fois : la forme d'attente lui garde sa place (scripts/audit-demarrage-titres.cjs).
+  const deuxCases = choixComptes.length > 1;
+  React.useEffect(() => { try { localStorage.setItem('vrm_favoris_choix', deuxCases ? '1' : '0'); } catch (_) { /* rien */ } }, [deuxCases]);
   const surEbay = source && comptesE.some((c) => c.id === source) ? source.slice(5) || 'principal' : '';
   const choisirCompte = (v) => { if (!v) return; quitterMode(); if (String(v).startsWith('ebay:')) setSource(String(v)); else { setSource(''); setUid(String(v)); } };
   const enMarche = !!(avance && avance.etat === 'marche');
