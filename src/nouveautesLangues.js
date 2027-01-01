@@ -54,6 +54,12 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     it: ['La tua estensione, chiara a colpo d’occhio', 'Tocca il suo cerchio: stato, cosa fare, i tuoi account.'],
     de: ['Deine Erweiterung auf einen Blick', 'Tippe auf ihren Kreis: Status, Schritt, deine Konten.'],
   },
+  'messages-dernier-mot': {
+    en: ['Messages: always the last word', 'Offer, step or message: each line says it.'],
+    es: ['Mensajes: siempre lo último', 'Oferta, etapa o mensaje: cada línea lo dice.'],
+    it: ['Messaggi: sempre l’ultima parola', 'Offerta, tappa o messaggio: ogni riga lo dice.'],
+    de: ['Nachrichten: immer der letzte Stand', 'Angebot, Schritt oder Nachricht: jede Zeile sagt es.'],
+  },
   'relier-panneau-extension': {
     en: ['Link in the extension too', 'Purchases on the left, items on the right, then “Yes”.'],
     es: ['Vincula también en la extensión', 'Compras a la izquierda, artículos a la derecha y luego «Sí».'],

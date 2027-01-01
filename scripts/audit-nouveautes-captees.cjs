@@ -149,7 +149,7 @@ async function verifier(cheminModule, { silencieux = false, lire = LIRE, modules
     const Lx = M.listeACacher(R0, 'messages', [{ id: 'v:3150000011:40000001', t: H + min }, { id: 'v:3150000011:40000002', t: H + min }], H + 5 * min);
     const Jx = M.journalVersGenres([{ p: 'vinted', c: '3150000000', s: 'messages', id: '3150000011@1', t: H + 30 * min }]);
     ok(M.compteGenre(R0, 'messages', Lx, Jx) === 3, 'H20 une entrée dont l’identité vaut le n° d’un AUTRE compte ne se fond avec aucune de ses lignes ⇒ 3');
-    ok(M.compteEspace({ ventes: 1, expedier: 2, annonces: 3, achats: 4, retraits: 5, messages: 7 }, 'vinted') === 15, 'H21 le site Vinted en tête de la colonne = ventes + colis + annonces + achats + retraits, sans Messages (qui a son entrée)');
+    ok(M.compteEspace({ ventes: 1, expedier: 2, annonces: 3, achats: 4, retraits: 5, messages: 7 }, 'vinted') === 22, 'H21 l’onglet Vinted = ventes + colis + annonces + achats + retraits + conversations nouvelles (31 déc. : plus de bulle Messages en haut)');
     ok(M.compteEspace({ messages: 2, offres: 1, favenvois: 1 }, 'vinted', 'messages') === 4 && M.compteEspace({ leboncoin: 2 }, 'leboncoin', 'ventes') === 2 && M.compteEspace({}, 'vinted') === null, 'H22 un onglet d’espace porte ses genres ; rien de su ⇒ pas su');
     const appSrc = lire('src/App.jsx');
     // (24 déc.) `place` ne règle que la position de la même diode.

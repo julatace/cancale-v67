@@ -2,6 +2,7 @@
 // Déplacement MÉCANIQUE (le code est celui d'App.jsx, inchangé) — voir docs/passation/2026-11-08-demarrage-leger.md.
 import { useHeureDonnees } from '../heureDonnees.js';
 import { tsLigne } from '../abonnement/offresApp.js';   // (20 déc.) la date d'une vente, pour l'aperçu d'un ancien abonné (nette avant sa fin)
+import { cibleRangVente } from '../cibleNotif.js';   // (31 déc., v19) une notification ouvre SA vente
 import { filtreVentesVersStatuts, statutsVersFiltreVentes, FILTRE_VENTES_DEFAUT } from '../repriseSynchro.js';
 import { souvenir, retenir } from '../memoireEcrans.js';
 import { motEtatVente, categorieVente } from '../ventesEcran.js';
@@ -726,7 +727,7 @@ function RangeeToutesV4({ l, caseL = '', prix, jour, onOuvrir, attrs, plusieurs 
         attrsTexte={{ 'data-vt-meta': '' }} texte={<>{jour(l.t) && !motDeux ? <span className="n-vt-jour" data-vt-jour="">{jour(l.t)}</span> : null}{mot ? <>{jour(l.t) && !motDeux ? ' · ' : ''}<span className="n-vr-etat" data-vr-etat={categorieVente(mot)}><span className="n-vr-mot">{mot}</span></span></> : null}</>}/>
         : <span className="n-v3-sous-bloc" style={{ display: 'contents' }}>{l.site ? <span className="n-vt-site-tel" data-vt-logo-site={l.site}><LogoSiteN site={l.site} taille={16} nom={NOMS_SITE_RANGEE[l.site] || l.site}/></span> : null}{plaque}<span className={'n-v3-sous-texte' + (motDeux ? ' n-vt-meta-deux' : '')} data-vt-meta="" data-vt-meta-deux={motDeux ? '' : undefined}>{jour(l.t) ? <span className="n-vt-jour" data-vt-jour="">{jour(l.t)}</span> : null}{mot ? <>{jour(l.t) ? (motDeux ? <br/> : ' · ') : ''}<span className="n-vr-etat" data-vr-etat={categorieVente(mot)}><span className="n-vr-mot">{mot}</span></span></> : null}{l.compte && !motDeux ? ((jour(l.t) || mot) ? ' · ' : '') + l.compte : ''}</span></span>}
       // L'IDENTITÉ de SA vente sur la rangée, comme la rangée d'avant (VentesTableau `LigneTermineeTel`) : site, id, date, statut.
-      attrs={{ 'data-vt-rang': l.cle, 'data-toutes-vente': l.site, 'data-toutes-id': l.id, 'data-vrm-ts': tsLigne(l.t), 'data-toutes-compte': l.compte || '', 'data-ordre-t': l.t != null ? String(l.t) : '', 'data-vt-statut': categorieVente(motLu), 'data-vt-mot': motLu || undefined, ...(attrs || {}) }}/>
+      attrs={{ 'data-cible': cibleRangVente({ site: l.site, id: l.id }), 'data-vt-rang': l.cle, 'data-toutes-vente': l.site, 'data-toutes-id': l.id, 'data-vrm-ts': tsLigne(l.t), 'data-toutes-compte': l.compte || '', 'data-ordre-t': l.t != null ? String(l.t) : '', 'data-vt-statut': categorieVente(motLu), 'data-vt-mot': motLu || undefined, ...(attrs || {}) }}/>
   );
 }
 export { VentesToutes };

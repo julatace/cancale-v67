@@ -9,11 +9,12 @@
 export const MS_PAR_COMPTE = 60;
 export const MS_PAS = 100;
 // groupes : [{ cle, fils: [...] }] (déjà ordonnés) · plusDe : { [cle]: n de plus } ⇒ [{ g, vus, restent }]
-export function filsMontresParCompte(groupes, plusDe = {}, parCompte = MS_PAR_COMPTE) {
+// `garder(f)` (31 déc.) : une conversation demandée par une notification est toujours montrée, avec celles qui la précèdent.
+export function filsMontresParCompte(groupes, plusDe = {}, parCompte = MS_PAR_COMPTE, garder = null) {
   const L = Array.isArray(groupes) ? groupes : [];
   return L.map((g) => {
     const fils = g && Array.isArray(g.fils) ? g.fils : [];
-    const n = Math.max(1, parCompte + (Number(plusDe && plusDe[g && g.cle]) || 0));
+    const n = Math.max(1, parCompte + (Number(plusDe && plusDe[g && g.cle]) || 0), garder ? fils.findIndex(garder) + 1 : 0);
     const vus = fils.slice(0, n);
     return { g, vus, restent: fils.length - vus.length };
   });

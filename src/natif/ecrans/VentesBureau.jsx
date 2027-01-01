@@ -2,6 +2,7 @@
 // Déplacé TEL QUEL de src/natif/ecrans/Ventes.jsx le 10 déc. 2026 (budget de vitesse : le téléphone et Aujourd'hui ne chargent plus
 // ce tableau ni TableauTravail). Les aides partagées viennent de ./Ventes.jsx (exportées), rien n'est réécrit.
 import React from 'react';
+import { cibleRangVente } from '../../cibleNotif.js';   // (31 déc., v19) une notification ouvre SA vente
 import { lazySur } from '../../chargementSur.js';   // (23 déc.) un morceau qui rate : relancé (audit-ouverture)
 // (23 déc., ebay-parite, chantier 1) Les bordereaux eBay « à la suite » : la feuille, chargée au toucher.
 const BordereauxEbaySuite = lazySur(() => import('../../ebay/BordereauxEbaySuite.jsx'));
@@ -108,8 +109,8 @@ export default function VentesBureau({ m, g, Icon, Logo, Photo, Generer, segment
       ...(r.lot ? { vignetteNoeud: <PileLot lot={r.lot} PhotoVinted={Photo} taille={48}/>, dessous: <ArticlesLotLigne lot={r.lot} tx={r.tx} onRelier={r.relierLot ? (tx, item, n) => r.relierLot(item, n) : null} PhotoVinted={Photo} titre={r.titre} Numero={({ n }) => <Plaque numero={n}/>}/> } : {}),
       avantTitre: marqueVente(r, !surEnvoyer),   // (21 déc.) « Nouveau » : le bordereau arrivé (« expedier »), sinon la vente
       attrs: surEnvoyer
-        ? { ...attrsArrivee(r), 'data-vn-rang': r.cle, 'data-lan-indice': r.annulEmail ? r.cle : undefined, 'data-envoi-jumelles': surEnvoyer && Array.isArray(r.jumelles) && r.jumelles.length ? r.jumelles.join(',') : undefined, 'data-envoi-meme-acheteur': surEnvoyer && r.memeAcheteur > 1 ? String(r.memeAcheteur) : undefined, 'data-vn-a-confirmer': r.aConfirmer ? '1' : undefined, 'data-vn-bordereau': r.bordereau || '', 'data-vn-limite': r.echeance ? r.echeance.sorte : '', 'data-vn-limite-code': r.echeance ? r.echeance.code : '', 'data-vn-num': r.num, 'data-vn-prix': r.prix, 'data-vt-site': r.site, 'data-vt-statut': 'envoyer', 'data-vt-transporteur': r.transporteurCle || '' }
-        : { 'data-vt-site': r.site, 'data-vn-route': r.cle, 'data-vn-num': r.num, 'data-vn-etape': String((r.etapes || []).filter((e) => e.fait).length), 'data-vt-statut': statutRangee(r), 'data-vco-etape-rang': st, 'data-vt-transporteur': r.transporteurCle || '' } };
+        ? { ...attrsArrivee(r), 'data-cible': cibleRangVente(r), 'data-vn-rang': r.cle, 'data-lan-indice': r.annulEmail ? r.cle : undefined, 'data-envoi-jumelles': surEnvoyer && Array.isArray(r.jumelles) && r.jumelles.length ? r.jumelles.join(',') : undefined, 'data-envoi-meme-acheteur': surEnvoyer && r.memeAcheteur > 1 ? String(r.memeAcheteur) : undefined, 'data-vn-a-confirmer': r.aConfirmer ? '1' : undefined, 'data-vn-bordereau': r.bordereau || '', 'data-vn-limite': r.echeance ? r.echeance.sorte : '', 'data-vn-limite-code': r.echeance ? r.echeance.code : '', 'data-vn-num': r.num, 'data-vn-prix': r.prix, 'data-vt-site': r.site, 'data-vt-statut': 'envoyer', 'data-vt-transporteur': r.transporteurCle || '' }
+        : { 'data-cible': cibleRangVente(r), 'data-vt-site': r.site, 'data-vn-route': r.cle, 'data-vn-num': r.num, 'data-vn-etape': String((r.etapes || []).filter((e) => e.fait).length), 'data-vt-statut': statutRangee(r), 'data-vco-etape-rang': st, 'data-vt-transporteur': r.transporteurCle || '' } };
   });
   const statutUniforme = surEnvoyer && Array.isArray(lignes) && lignes.length > 0 && lignes.every((l) => l.statutLibelle === lignes[0].statutLibelle);
   const presses = surEnvoyer ? rangsVus.filter((r) => r.echeance && r.echeance.ambre).length : 0;

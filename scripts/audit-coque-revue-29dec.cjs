@@ -74,10 +74,13 @@ const tranche = (src, debut, fin) => { const i = src.indexOf(debut); if (i < 0) 
   // ── K5 ──
   {
     const lat = tranche(app, 'const groupesRefonte = (() => {', 'const reste = groupes.map');
-    dit(!!lat && !/pastille:\s*messagesLu\.pastille/.test(lat) && /pastilleMessagesSite\(site/.test(lat), 'K5 la ligne « Messages » d’un site ne porte que SA part (plus le nombre de tous les sites)');
-    const f = tranche(app, 'const pastilleMessagesSite = ', 'const groupesRefonte');
-    let ok = false; try { const c = vm.createContext({ tr: (k, v) => k + (v ? JSON.stringify(v) : '') }); vm.runInContext(f + ';globalThis.p=pastilleMessagesSite;', c);
-      ok = c.p('vinted', { messages: 5, messagesVinted: 2 }).pastille === 2 && c.p('ebay', { messages: 5, messagesVinted: 2 }).pastille === undefined; } catch (_) {}
+    // (31 déc., v19) La bulle du haut est retirée : le nombre à lire est posé PAR SITE (`poserMessagesALire`), lu par la ligne Messages de CE site (`DiodeEspace`).
+    dit(!!lat && !/messagesLu\.pastille/.test(lat) && /nouveaux:\s*<DiodeEspace site=\{site\} onglet=\{o\.id\}/.test(lat) && /poserMessagesALire\(\{ vinted: msgPartiel \? null : vintedMsgVivant, ebay: ebayMsgLu \}\)/.test(app),
+      'K5 la ligne « Messages » d’un site ne porte que SA part ; un compte pas lu ⇒ jamais un nombre nu');
+    const nv = fs.readFileSync(path.join(RACINE, 'src/vu/Nouveaute.jsx'), 'utf8');
+    const f = tranche(nv, 'let aLire = {};', 'export function DiodeEspace').replace(/export function/g, 'function'), lu = (/const lire = (onglet === 'messages'[^;]+);/.exec(nv) || [])[1];
+    let ok = false; try { const c = vm.createContext({ signaler() {} }); vm.runInContext(`${f};globalThis.p=(o,site)=>{ poserMessagesALire(o); const onglet='messages'; return ${lu}; };`, c);
+      ok = c.p({ vinted: 2, ebay: null }, 'vinted') === 2 && c.p({ vinted: 2, ebay: null }, 'ebay') === null && c.p({ vinted: null, ebay: 3 }, 'vinted') === null; } catch (_) {}
     dit(ok, 'K5b Vinted ⇒ 2 (ses non lus), un autre site ⇒ rien');
   }
   // ── K6 ──

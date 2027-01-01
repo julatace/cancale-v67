@@ -237,7 +237,7 @@ export function nettoyer(el) {
       if (tag === 'style' && /url\s*\(|@import|expression\s*\(/i.test(c.textContent || '')) { c.remove(); retires++; continue; }
       for (const a of [...c.attributes]) {
         const nom = a.name.toLowerCase();
-        let garde = ATTRS.has(nom) || ARIA_OK.test(nom) || (nom.startsWith('data-') && !DATA_INTERDITS.test(nom));
+        let garde = ATTRS.has(nom) || ARIA_OK.test(nom) || (nom.startsWith('data-') && !DATA_INTERDITS.test(nom) && !/^data-cible-(notif|eclaire)/.test(nom));   // (31 déc.) la mise en évidence d'une notification n'est pas copiée : elle désignait encore l'élément d'hier
         if (garde && nom === 'id' && !/^[A-Za-z][\w-]{0,80}$/.test(a.value)) garde = false;
         if (garde && (nom === 'src')) { const s = srcSur(a.value); if (s == null) garde = false; }
         if (garde && nom === 'srcset' && !String(a.value).split(',').every((p) => srcSur(p.trim().split(/\s+/)[0]) != null)) garde = false;
@@ -384,11 +384,7 @@ export function capturerCopie(racine, { owner, ecran, maintenant = Date.now(), h
       // Dans la zone des écrans, seuls la barre du haut, le grand titre et l'écran lui-même : les bandeaux PASSAGERS
       // posés entre eux (fraîcheur, photos, statut, nouveautés) ne sont pas copiés — ils décaleraient la copie.
       const passager = (el) => { const p = el.parentElement; return !!p && p.classList.contains('vrm-main') && !el.contains(racine) && /(fraicheur|sous-ile|bandeau|neuf-hote|compte-bloque|liaison)/.test(String(el.className || '')); };
-      // (30 nov., copie fraîche) La pastille de la bulle Messages (en haut) n'est pas copiée : la coque montée la relit plus tard
-      // que la copie ne part — elle montrait « 21 », disparaissait à l'arrivée de l'app, puis revenait (un nombre qui clignote).
-      // Sans elle, elle apparaît UNE fois, avec sa valeur relue.
-      const pastilleMessages = (el) => !!(el.classList && el.classList.contains('n-coin-pastille') && el.closest && el.closest('[data-n-coque-messages]'));
-      const cc = copierElague(coque, (el) => { if (passager(el) || pastilleMessages(el)) return true; const r = el.getBoundingClientRect(); if (cacheParStyle(el, r)) return true; if (r.width === 0 && r.height === 0) return false; return r.top >= vh || r.bottom <= 0 || r.left >= vw || r.right <= 0; },
+      const cc = copierElague(coque, (el) => { if (passager(el)) return true; const r = el.getBoundingClientRect(); if (cacheParStyle(el, r)) return true; if (r.width === 0 && r.height === 0) return false; return r.top >= vh || r.bottom <= 0 || r.left >= vw || r.right <= 0; },
         (src, dst) => { if (src === racine) dst.classList.add('vrm-ce-zone'); });
       nettoyer(cc);
       const h = cc.outerHTML;

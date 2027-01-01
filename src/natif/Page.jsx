@@ -214,7 +214,7 @@ function useTitreReduit(refBarre, refTitre) {
 // 21) que s'il ne tient pas, puis passe à la ligne : jamais coupé (pages de Paramètres au téléphone).
 // (17 déc., accompagnement-app) `aide` : le « ? » de l'écran (src/composants/AideEcran.jsx, sa feuille chargée à la demande), posé
 // JUSTE APRÈS le grand titre, à sa place fixe — jamais un rond de plus dans la barre.
-export function TetePage({ titre = '', grandTitre = true, gauche = null, actions = null, recherche = null, attrs = null, v3 = false, titreDessous = false, aide = null }) {
+export function TetePage({ titre = '', grandTitre = true, gauche = null, actions = null, recherche = null, attrs = null, v3 = false, titreDessous = false, aide = null, serre = 0 }) {
   const refBarre = React.useRef(null), refTitre = React.useRef(null);
   useTitreReduit(refBarre, v3 ? refBarre : refTitre);
   // (8 déc., CI WebKit) Le titre de la v3 qui ne tient pas (une autre police, « Aujourd’hui » à côté de quatre ronds) se resserre
@@ -243,14 +243,15 @@ export function TetePage({ titre = '', grandTitre = true, gauche = null, actions
       h.removeAttribute('data-v3-serre'); if (tete) tete.removeAttribute('data-v3-serre-tete');
       // (23 déc., messages-design) Un 3ᵉ palier dans la barre : à 375 px, « Annonces » à côté de cinq ronds était encore coupé à 22 px.
       const paliers = titreDessous ? ['1', '2', '3', '4'] : ['1', '2', '3'];
-      for (const p of paliers) { if (h.scrollWidth <= h.clientWidth + 1) break; h.setAttribute('data-v3-serre', p); if (tete) tete.setAttribute('data-v3-serre-tete', p); }
+      if (serre) h.setAttribute('data-v3-serre', String(serre));   // (31 déc., v19) la taille connue de cet écran est un maximum : un rond de moins ne le grossit pas
+      for (const p of paliers) { if (Number(p) <= serre) continue; if (h.scrollWidth <= h.clientWidth + 1) break; h.setAttribute('data-v3-serre', p); if (tete) tete.setAttribute('data-v3-serre-tete', p); }
       vuTitre.current = h.isConnected ? vu(tete) : '';
     };
     ajuster();
     let ro = null; try { ro = new ResizeObserver(() => ajuster()); ro.observe(h.parentElement); } catch (_) { ro = null; }
     try { if (document.fonts && document.fonts.ready) document.fonts.ready.then(ajuster, () => {}); } catch (_) { /* rien */ }
     return () => { if (ro) ro.disconnect(); };
-  }, [titre, v3, titreDessous]);
+  }, [titre, v3, titreDessous, serre]);
   if (v3) {
     const barre = (
       <header className="n-barre-titre n-v3-tete" ref={refBarre} data-n-tete="" data-v3-tete="" data-v3-titre-dessous={titreDessous ? '' : undefined} {...(attrs || {})}>

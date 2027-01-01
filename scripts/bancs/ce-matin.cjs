@@ -59,7 +59,7 @@ const MESURER = (mut) => {
       const { ctx, pg, erreurs } = await ouvrir(nav, { W, sombre: theme === 'sombre', style: '', b });
       try {
         // (8 déc., maquette v3 de Julien) Au téléphone, Aujourd'hui = alerte · Porte-monnaie · Chiffres · Dernières ventes, RIEN d'autre :
-        // « Ce matin » n'y est plus. Ses lignes vivent là où est leur geste : les messages dans la bulle Messages de la tête, les
+        // « Ce matin » n'y est plus. Ses lignes vivent là où est leur geste : les messages dans l'onglet du site (31 déc.), les
         // bordereaux dans Ventes (« Imprimer N bordereaux »), les retraits dans Achats (« À retirer » et son nombre). On juge qu'il
         // n'est PLUS sur Aujourd'hui (une fois l'écran lu, jamais avant) et que chacune de ses portes est là, touchable, avec son nombre.
         // (14 déc., ordi-sobre — Julien : « pareil que l'iPhone ») À l'ordinateur aussi Aujourd'hui est la v4 (maquette 50) : jugé
@@ -69,13 +69,13 @@ const MESURER = (mut) => {
         if (W < 760 || ordiV4) {
           await pg.waitForFunction(() => !!document.querySelector('[data-v3-journee] [data-v2-chiffres="lu"]'), null, { timeout: 30000 }).catch(() => {});
           await pg.waitForTimeout(1500);
-          const j = await pg.evaluate(() => { const vis = (e) => !!e && e.getClientRects().length > 0; const m = [...document.querySelectorAll('[data-n-coque-messages], [data-nav-entree="messages"]')].find(vis) || null; const r = m ? m.getBoundingClientRect() : null;
+          const j = await pg.evaluate(() => { const vis = (e) => !!e && e.getClientRects().length > 0; const m = [...document.querySelectorAll('[data-nav-entree="messages"], [data-n-onglets] [data-nav-entree="vinted"]')].find(vis) || null; const r = m ? m.getBoundingClientRect() : null;
             return { lu: !!document.querySelector('[data-v3-journee] [data-v2-chiffres="lu"]'), bloc: vis(document.querySelector('[data-v2-bloc="ce-matin"]')), msg: !!m && vis(m), hMsg: r ? Math.round(Math.min(r.width, r.height)) : 0 }; });
           dit(j.lu && !j.bloc, 'E (téléphone, maquette v3) Aujourd’hui lu n’a plus « Ce matin »', j);
           // À l'ordinateur (souris), la porte est l'entrée Messages de la barre latérale : SA hauteur est celle de la barre (36 px,
           // 32 px en fenêtre basse — src/natif/natif.css, banc navigation-tache), pas la cible au doigt du téléphone.
           if (ordiV4) dit(j.msg && j.hMsg >= 32, 'messages : l’entrée Messages de la barre latérale est là', j);
-          else dit(j.msg && j.hMsg >= 44, 'messages : la bulle Messages de la tête est là, 44 px', j);
+          else dit(j.msg && j.hMsg >= 44, 'messages : l’onglet du site (qui porte Messages) est là, 44 px — plus de rond en tête (31 déc.)', j);
           const base = pg.url().replace(/\?.*$/, '');
           await pg.goto(base + '?tab=ventes', { waitUntil: 'domcontentloaded' });
           await pg.waitForFunction(() => !!document.querySelector('[data-colis-barre-btn="imprimer"][data-imprimer-prets]'), null, { timeout: 30000 }).catch(() => {});

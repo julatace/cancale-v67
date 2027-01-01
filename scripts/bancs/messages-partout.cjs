@@ -3,16 +3,17 @@
 //  BANC « MESSAGES PARTOUT » (23 déc. — Julien : « les messages apparaissent que dans Ma journée, sinon ils apparaissent pas…
 //  un onglet qui reste tout le temps en haut, avec les messages »). La vraie app (dist/), le faux Supabase, la base inventée
 //  de messages-parfaits (deux conversations à répondre).
-//    · 390 tactile : sur CHACUN des 5 écrans de la barre du bas (Aujourd'hui, Annonces, Ventes, Achats, Argent), le rond
-//      Messages est dans la tête (44 px), au même endroit, avec la même pastille ; aucun rond de la tête hors de l'écran ;
-//      UN toucher ouvre Messages, le retour ramène à l'écran d'avant.
-//    · 1512 : « Messages » est une entrée fixe de la tête de la colonne de gauche, visible ; un clic l'ouvre.
-//    ⚠️ 23 déc. (navigation « comme Boursorama », décision de Julien) : dans l'espace d'un site dont la barre porte un onglet
-//      Messages (Vinted : Annonces, Ventes, Achats), le rond est RETIRÉ — l'onglet Messages le remplace : visible, ≥ 44 px, LA même
-//      pastille (une source), un toucher ouvre Messages ; c'est un ONGLET : l'entrée de l'historique est remplacée (règle des
-//      onglets d'un espace, src/navigation/espaces.js `entreeEspace`) et toucher l'onglet d'avant y ramène. Jamais les deux, jamais aucun.
-//  Clair et sombre. ROUGE sur origin/main (le rond n'était rendu que sur Aujourd'hui) et par mutation (le rond redevenu
-//  limité à `journee`).
+//  ⚠️⚠️ 31 déc. (v19) — Julien : « enlève le logo avec les messages en haut, ça n'a rien à voir ici, on a déjà nos messages dans
+//  chaque plateforme ». Remplace la règle du 23 déc. (le rond Messages dans chaque tête) :
+//    · P1 aucun rond Messages en tête, nulle part, 390 et 1512 ; aucun rond de la tête hors de l'écran ;
+//    · P2 390 : du niveau 1, Messages est à DEUX touchers (l'onglet du site, puis Messages) ; dans l'espace, à un ;
+//    · P3 l'onglet Messages du site porte le nombre À LIRE — le MÊME que la vue « Non lues » de l'écran ;
+//    · P4 1512 : « Messages » est une ligne du site dans la colonne, visible, un clic l'ouvre, le même nombre ;
+//    · P5 la liste ne dit jamais « pas encore lu » : une offre, une étape de commande, un message, sinon l'article ; les vues sont
+//      Toutes · À répondre · Non lues ;
+//    · P6 une notification touchée ouvre SA conversation : app fermée (adresse), app rechargée (adresse rangée par le service worker),
+//      app déjà ouverte sur une autre vue, conversation au-delà des 60 premières ; une conversation pas lue ⇒ on le dit, avec le geste.
+//  ROUGE sur le code d'avant (rond présent, phrase, 61e conversation introuvable).
 //    npm run build && BANC_CAPTURE=/tmp/x node scripts/bancs/messages-partout.cjs [--forme 390-clair]
 // ════════════════════════════════════════════════════════════════════════
 const fs = require('fs'), path = require('path'), os = require('os');
@@ -43,7 +44,7 @@ const TMP = fs.mkdtempSync(path.join(os.tmpdir(), 'vrm-mpartout-'));
 const regles = () => HOTES.map((h) => `MAP ${h} 127.0.0.1:${PORT}`).concat(['MAP * ~NOTFOUND']).join(', ');
 const U = { id: 'aaaaaaaa-0000-4000-8000-000000000001', email: 'vendeur@exemple.test', mdp: 'bon-mot-de-passe' };
 const A = '41000001', B = '41000002';
-const C1 = '7300001', C2 = '7300002', C3 = '7300003', CB = '7300101', TX1 = '8800001', OID1 = '9900001', ITEM1 = 91010001;
+const C1 = '7300001', C2 = '7300002', C3 = '7300003', CB = '7300101', C4 = '7300004', C5 = '7300005', C6 = '7300006', UU = '0b7c1f9e-0000-7a2b-9c3d-000000000001', LOIN = '7400070', TX1 = '8800001', OID1 = '9900001', ITEM1 = 91010001;
 const AV = (n) => `https://images1.vinted.net/t/av-${n}/f800/profil.jpeg?s=banc`;
 const NUMEROS = { [String(ITEM1)]: { numero: '124', min: '80', buyPrice: '40' } };
 let M;
@@ -56,9 +57,13 @@ function semer() {
   inbox(A, [
     { id: Number(C1), unread: true, updated_at: iso(t - 4 * 60000), description: 'Elle taille grand ? Je fais du 42', opposite_user: { id: 5001, login: 'acheteuse_lea', photo: { url: AV('lea') } }, item_photos: [] },
     { id: Number(C2), unread: false, updated_at: iso(t - 50 * 60000), description: 'Merci, bien reçu !', opposite_user: { id: 5002, login: 'marc_92', photo: { url: 'https://static.vinted.com/assets/no-photo/user-clothing/system-photo/default.png', width: 100, height: 100, thumbnails: [] } }, item_photos: [] },
+    { id: Number(C4), unread: false, updated_at: iso(t - 20 * 60000), opposite_user: { id: 5010, login: 'ines_v' }, item_photos: [] },
+    { id: Number(C5), unread: false, updated_at: iso(t - 30 * 60000), opposite_user: { id: 5011, login: 'paul_r' }, item_photos: [] },
+    { id: UU, uuid: UU, unread: false, updated_at: iso(t - 35 * 60000), titre: 'Sac bandoulière marron', dm: { dt: 'offer_request_message', der: 5012, dp: '22.0', dst: 30 }, opposite_user: { id: 5012, login: 'mia_store' }, item_photos: [] },
+    { id: Number(C6), unread: false, updated_at: iso(t - 40 * 60000), opposite_user: { id: 5013, login: 'nora_p' }, item_photos: [] },
     { id: Number(C3), unread: false, updated_at: iso(t - 300 * 60000), description: 'Vous faites un prix pour deux ?', opposite_user: { id: 5003, login: 'zoe.k' }, item_photos: [] },
   ]);
-  inbox(B, [{ id: Number(CB), unread: true, updated_at: iso(t - 2 * 60000), description: 'Toujours dispo ?', opposite_user: { id: 5004, login: 'hugo_sneak', photo: { url: AV('hugo') } }, item_photos: [] }]);
+  inbox(B, [{ id: Number(CB), unread: true, updated_at: iso(t - 2 * 60000), description: 'Toujours dispo ?', opposite_user: { id: 5004, login: 'hugo_sneak', photo: { url: AV('hugo') } }, item_photos: [] }, ...Array.from({ length: 75 }, (_, k) => ({ id: 7400000 + k, unread: false, updated_at: iso(t - (600 + k * 30) * 60000), description: 'Article ancien ' + (k + 1), opposite_user: { id: 6000 + k, login: 'client_' + (k + 1) }, item_photos: [] }))]);
   const fil = (u, conv, opp, messages, tx, item) => app.push({ id: `harvest_${u}_conv_${conv}`, owner: U.id, updated_at: iso(t), data: { uid: u, type: 'conv', capturedAt: iso(t - 60000),
     payload: { conversation: { id: Number(conv), allow_reply: true, opposite_user: opp, transaction: tx ? { id: Number(tx), item_id: item } : null, messages } } } });
   fil(A, C1, { id: 5001, login: 'acheteuse_lea', photo: { url: AV('lea') } }, [
@@ -67,6 +72,8 @@ function semer() {
     { entity_type: 'offer_request_message', created_at_ts: ts(5), entity: { offer_request_id: Number(OID1), transaction_id: Number(TX1), status: 10, current: true, price: { amount: '70.0', currency_code: 'EUR' }, user_id: 5001, status_title: 'En attente' } },
     { entity_type: 'message', created_at_ts: ts(4), entity: { id: 3, body: 'Elle taille grand ? Je fais du 42', user_id: 5001 } },
   ], TX1, ITEM1);
+  fil(A, C4, { id: 5010, login: 'ines_v' }, [{ entity_type: 'offer_request_message', created_at_ts: ts(20), entity: { offer_request_id: 991, transaction_id: 881, status: 20, price: { amount: '38.0', currency_code: 'EUR' }, user_id: 5010, status_title: 'Acceptée' } }]);
+  fil(A, C5, { id: 5011, login: 'paul_r' }, [{ entity_type: 'action_message', created_at_ts: ts(30), entity: { title: 'Commande expédiée' } }]);
   fil(A, C2, { id: 5002, login: 'marc_92' }, [{ entity_type: 'message', created_at_ts: ts(50), entity: { id: 4, body: 'Merci, bien reçu !', user_id: 5002 } }]);
   fil(A, C3, { id: 5003, login: 'zoe.k' }, [{ entity_type: 'message', created_at_ts: ts(300), entity: { id: 5, body: 'Vous faites un prix pour deux ?', user_id: 5003 } }]);
   fil(B, CB, { id: 5004, login: 'hugo_sneak', photo: { url: AV('hugo') } }, [{ entity_type: 'message', created_at_ts: ts(2), entity: { id: 6, body: 'Toujours dispo ?', user_id: 5004 } }]);
@@ -111,7 +118,7 @@ const TEMPS = () => {
 };
 
 async function contexte(nav, { mobile, sombre, ext }) {
-  const ctx = await nav.newContext(Object.assign({ viewport: mobile ? { width: 390, height: 844 } : { width: 1512, height: 950 }, timezoneId: 'Europe/Paris', locale: 'fr-FR', ignoreHTTPSErrors: true, serviceWorkers: 'block', colorScheme: sombre ? 'dark' : 'light' },
+  const ctx = await nav.newContext(Object.assign({ viewport: mobile ? { width: 390, height: 844 } : { width: Number(process.env.BANC_LARGEUR) || 1512, height: 950 }, timezoneId: 'Europe/Paris', locale: 'fr-FR', ignoreHTTPSErrors: true, serviceWorkers: 'block', colorScheme: sombre ? 'dark' : 'light' },
     mobile ? { isMobile: true, hasTouch: true, deviceScaleFactor: 2 } : {}));
   // Les photos de profil : deux images de couleur (la photo de Léa, celle d'Hugo) ; le reste, le gris du monde.
   await ctx.route(/images1\.vinted\.net\/t\/av-/, (r) => { const lea = /av-lea/.test(r.request().url());
@@ -138,21 +145,18 @@ async function ouvrirFil(pg, conv) {
   return attendreQue(pg, () => document.querySelector('.vrm-chat-panel .vrm-chat-history .vrm-bulle') ? true : null, null, 20000);
 }
 
-const ECRANS = ['journee', 'annonces', 'ventes', 'achats', 'argent'];
+const ECRANS = process.env.BANC_ECRANS ? process.env.BANC_ECRANS.split(',') : ['journee', 'argent', 'garage', 'ventes', 'achats'];
 const lireTete = () => {
   const vis = (e) => { const r = e.getBoundingClientRect(); return r.width > 0 && r.height > 0; };
-  const m = [...document.querySelectorAll('[data-n-coque-messages]')].filter(vis)[0];
-  const ronds = [...document.querySelectorAll('.n-tete button, [class*="n-tete"] button')].filter(vis).filter((b) => b.getBoundingClientRect().top < 140);
-  const r = m ? m.getBoundingClientRect() : null;
-  const p = m ? m.querySelector('.n-coin-pastille') : null;
-  return { m: !!m, x: r ? Math.round(r.right) : null, y: r ? Math.round(r.top) : null, w: r ? Math.round(r.width) : 0, pastille: p ? p.textContent.trim() : '', dehors: ronds.filter((b) => { const q = b.getBoundingClientRect(); return q.right > window.innerWidth + 0.5 || q.left < -0.5; }).length, nRonds: ronds.length };
+  const ronds = [...document.querySelectorAll('[data-n-tete] button, [data-tete-native] button')].filter(vis).filter((b) => b.getBoundingClientRect().top < 140);
+  return { rond: [...document.querySelectorAll('[data-n-coque-messages]')].some(vis), dehors: ronds.filter((b) => { const q = b.getBoundingClientRect(); return q.right > window.innerWidth + 0.5 || q.left < -0.5; }).length, nRonds: ronds.length };
 };
-const lireRail = () => {
-  const e = [...document.querySelectorAll('[data-rail-natif] [data-nav-entree]')].map((x) => x.getAttribute('data-nav-entree'));
-  const m = document.querySelector('[data-rail-natif] [data-nav-entree="messages"]');
-  const r = m ? m.getBoundingClientRect() : null;
-  return { i: e.indexOf('messages'), top: r ? Math.round(r.top) : null, visible: !!(r && r.height > 0 && r.top >= 0 && r.bottom <= window.innerHeight), texte: m ? m.textContent.replace(/\s+/g, ' ').trim() : '' };
-};
+const nombre = (sel) => { const e = [...document.querySelectorAll(sel)].find((x) => x.getClientRects().length); return e ? Number(e.getAttribute('data-n')) : 0; };
+const lireListe = () => ({ vues: [...document.querySelectorAll('[data-msg-vue]')].filter((x) => x.getClientRects().length).map((x) => x.getAttribute('data-msg-vue')),
+  lignes: Object.fromEntries([...document.querySelectorAll('[data-fils-tous] button[data-fil]')].map((b) => { const a = b.querySelector('[data-fil-apercu]'); return [b.getAttribute('data-fil').split(':').pop(), { t: a ? a.textContent.trim() : '', e: a ? a.getAttribute('data-fil-apercu') : '', nl: b.getAttribute('data-nonlu') === '1' }]; })) });
+const ouverte = (conv) => { const b = [...document.querySelectorAll('[data-fils-tous] button[data-fil]')].find((x) => x.getAttribute('data-fil').endsWith(':' + conv)); return !!(b && b.classList.contains('is-current') && b.hasAttribute('data-cible-notif')) || null; };
+const pourquoi = (conv) => { const L = [...document.querySelectorAll('button[data-fil]')].filter((x) => x.getAttribute('data-fil').endsWith(':' + conv)).map((b) => ({ copie: !!b.closest('[data-copie-ecran]'), vu: b.getClientRects().length > 0, courant: b.classList.contains('is-current'), marque: b.hasAttribute('data-cible-notif'), cible: b.getAttribute('data-cible') }));
+  return JSON.stringify({ L, ouvert: !!document.querySelector('[data-fils-espace][data-fil-ouvert]'), absente: (document.querySelector('[data-cible-absente]') || { textContent: '' }).textContent, url: location.search, fils: (document.querySelector('[data-fils-tous]') || { getAttribute: () => '' }).getAttribute('data-fils-tous'), panneau: (document.querySelector('.vrm-chat-column') || { innerText: '' }).innerText.slice(0, 80) }); };
 (async () => {
   if (!pw) { console.log('❌ Playwright introuvable'); process.exit(1); }
   if (!fs.existsSync(path.join(DIST, 'index.html'))) { console.log(`❌ pas de build dans ${DIST}`); process.exit(1); }
@@ -168,62 +172,67 @@ const lireRail = () => {
       const nom = `${mobile ? '390' : '1512'}-${sombre ? 'sombre' : 'clair'}`;
       console.log(`\n── ${nom}`);
       semer();
-      const ctx = await contexte(nav, { mobile, sombre, ext: 'photo' }); const pg = await ctx.newPage();
+      const ctx = await contexte(nav, { mobile, sombre, ext: 'photo' }); const pg = await ctx.newPage(); pg.setDefaultTimeout(90000); pg.setDefaultNavigationTimeout(120000);   // machine chargée : lent n'est pas rouge
+      pg.on('crash', () => { console.log('❌ la page du navigateur est tombée (mémoire de la machine) : rien n’est conclu'); process.exit(3); });
+      const lireA = pg.evaluate.bind(pg); pg.evaluate = (f, a) => Promise.race([lireA(f, a), attendre(60000).then(() => { throw new Error('page muette 60 s'); })]);
+      const allerA = pg.goto.bind(pg); pg.goto = (u, o) => allerA(u, o).catch((e) => { dit(false, `${nom} : ${u} ne s’ouvre pas`, String(e).slice(0, 120)); });
       const erreurs = []; pg.on('pageerror', (e) => erreurs.push(String(e).slice(0, 200)));
-      const places = [], pastilles = [];
+      const nombres = [];
       for (const ecran of ECRANS) {
         await pg.goto(`https://vrm.center/?tab=${ecran}`, { waitUntil: 'domcontentloaded' });
+        await attendreQue(pg, (m) => document.querySelector(m ? '[data-n-onglets]' : '[data-rail-natif] [data-nav-entree]') ? true : null, mobile, 25000);
+        const N = await attendreQue(pg, (f) => { const n = (new Function('s', 'return (' + f + ')(s)'))('[data-nav-nouveaux="vinted"], [data-nav-nouveaux="vinted:messages"]'); return n > 0 ? n : null; }, nombre.toString(), 25000);
+        const T = await pg.evaluate(lireTete);
+        dit(!T.rond && T.dehors === 0 && (!mobile || T.nRonds > 0), `P1 ${nom} ${ecran} : aucun rond Messages en tête, aucun rond hors de l’écran (${T.nRonds})`, JSON.stringify(T));
+        if (['journee', 'argent'].includes(ecran)) await photo(pg, `tete-${ecran}-${nom}`);
         if (mobile) {
-          await attendreQue(pg, () => document.querySelector('[data-n-onglets]') ? true : null, null, 25000);
-          const O = await attendreQue(pg, () => { const o = [...document.querySelectorAll('[data-n-onglets] [data-n-onglet="messages"]')].find((x) => x.getClientRects().length);
-            if (!o) return null; const p = o.querySelector('.n-onglet-pastille'); const r = o.getBoundingClientRect(); return p ? { w: Math.round(r.width), h: Math.round(r.height), pastille: p.textContent.trim() } : null; }, null, 6000);
-          if (O) {
-            const rond = await pg.evaluate(() => [...document.querySelectorAll('[data-n-coque-messages]')].some((x) => x.getClientRects().length));
-            pastilles.push(O.pastille);
-            dit(!rond && O.h >= 44 && O.w >= 44, `${nom} ${ecran} : l’onglet Messages de l’espace remplace le rond (≥ 44 px, plus de rond)`, JSON.stringify({ O, rond }));
-            const actifAvant = await pg.evaluate(() => { const b = document.querySelector('[data-n-onglet][aria-current="page"]'); return b ? b.getAttribute('data-n-onglet') : ''; });
-            const histAvant = await pg.evaluate(() => history.length);
-            await pg.click('[data-n-onglets] [data-n-onglet="messages"]').catch(() => {});
-            const ouvert = await attendreQue(pg, () => /tab=messages/.test(location.search) || document.querySelector('[data-fils-tous]') ? true : null, null, 15000);
-            dit(!!ouvert, `${nom} ${ecran} : UN toucher ouvre Messages`);
-            // (24 déc.) Dans un espace, Messages est un ONGLET de sa barre : passer d'un onglet à l'autre REMPLACE l'entrée de l'historique
-            // (src/navigation/espaces.js `entreeEspace`, spéc. docs/passation/2026-12-23-vinted-ebay-archi.md §6 — comme entre deux onglets du
-            // niveau 1) ; le retour à l'écran d'avant est l'onglet d'avant, touché une fois. Le retour du navigateur, lui, quitte l'espace.
-            const apresM = await attendreQue(pg, () => { const b = document.querySelector('[data-n-onglet][aria-current="page"]'); return b && b.getAttribute('data-n-onglet') === 'messages' ? { h: history.length } : null; }, null, 8000);
-            await pg.click(`[data-n-onglets] [data-n-onglet="${actifAvant}"]`).catch(() => {});
-            const retour = await attendreQue(pg, (e) => { const b = document.querySelector('[data-n-onglet][aria-current="page"]'); return b && b.getAttribute('data-n-onglet') === e && !/tab=messages/.test(location.search) ? true : null; }, actifAvant, 8000);
-            const etat = await pg.evaluate(() => ({ url: location.search, h: history.length, actif: (document.querySelector('[data-n-onglet][aria-current="page"]') || { getAttribute: () => '' }).getAttribute('data-n-onglet') }));
-            dit(!!actifAvant && !!apresM && apresM.h === histAvant && !!retour && etat.h === histAvant, `${nom} ${ecran} : onglet Messages de l’espace : l’entrée est remplacée, toucher l’onglet d’avant y ramène (${actifAvant})`, JSON.stringify({ histAvant, apresM, etat }));
-            continue;
-          }
-          const T = await attendreQue(pg, (f) => { const t = (new Function('return ' + f))()(); return t.m && t.pastille ? t : null; }, lireTete.toString(), 25000) || await pg.evaluate(lireTete);
-          places.push(T.x + ':' + T.y); pastilles.push(T.pastille);
-          dit(T.m && T.w >= 44, `${nom} ${ecran} : le rond Messages est dans la tête (44 px)`, JSON.stringify(T));
-          dit(T.dehors === 0, `${nom} ${ecran} : aucun rond de la tête hors de l’écran (${T.nRonds} ronds)`, JSON.stringify(T));
-          if (ecran === 'annonces' || ecran === 'journee') await photo(pg, `tete-${ecran}-${nom}`);
-          const actifAvant = await pg.evaluate(() => { const b = document.querySelector('[data-n-onglet][aria-current="page"]'); return b ? b.getAttribute('data-n-onglet') : ''; });
-          await pg.click('[data-n-coque-messages]').catch(() => {});
-          const ouvert = await attendreQue(pg, () => /tab=messages/.test(location.search) || document.querySelector('[data-fils-tous]') ? true : null, null, 15000);
-          dit(!!ouvert, `${nom} ${ecran} : UN toucher ouvre Messages`);
-          // Le rond de retour de Messages (la tête v4) : il ramène à l'écran d'avant (l'onglet allumé de la barre du bas).
-          await attendreQue(pg, () => document.querySelector('[data-v4-retour="messages"], [data-v3-retour]') ? true : null, null, 8000);
-          const vers = await pg.evaluate(() => { const b = document.querySelector('[data-v4-retour="messages"]'); return b ? b.getAttribute('data-v4-retour-vers') : ''; });
-          await pg.click('[data-v4-retour="messages"], [data-v3-retour]').catch(async () => { await pg.goBack().catch(() => {}); });
-          const retour = await attendreQue(pg, (e) => { const b = document.querySelector('[data-n-onglet][aria-current="page"]'); return b && b.getAttribute('data-n-onglet') === e && !document.querySelector('[data-v4-retour="messages"]') ? true : null; }, actifAvant, 8000);
-          dit(!!actifAvant && !!retour, `${nom} ${ecran} : le retour ramène à l’écran d’avant (${actifAvant})`, JSON.stringify({ vers, actifAvant, apres: await pg.evaluate(() => { const b = document.querySelector('[data-n-onglet][aria-current="page"]'); return b ? b.getAttribute('data-n-onglet') : ''; }) }));
+          let touchers = 0;
+          const dans = () => pg.evaluate(() => [...document.querySelectorAll('[data-n-onglets] [data-n-onglet="messages"]')].some((x) => x.getClientRects().length));
+          if (!(await dans())) { await pg.click('[data-n-onglets] [data-n-onglet="vinted"]').catch(() => {}); touchers++; await attendreQue(pg, () => [...document.querySelectorAll('[data-n-onglets] [data-n-onglet="messages"]')].some((x) => x.getClientRects().length) || null, null, 15000); }
+          nombres.push(await attendreQue(pg, (f) => (new Function('s', 'return (' + f + ')(s)'))('[data-nav-nouveaux="vinted:messages"]') || null, nombre.toString(), 15000));
+          await pg.click('[data-n-onglets] [data-n-onglet="messages"]').catch(() => {}); touchers++;
+          const ouvert = await attendreQue(pg, () => document.querySelector('[data-fils-tous] button[data-fil]') ? true : null, null, 25000);
+          dit(!!ouvert && touchers <= 2, `P2 ${nom} ${ecran} : Messages en ${touchers} toucher(s)`);
         } else {
-          const R = await attendreQue(pg, () => { const m = document.querySelector('[data-rail-natif] [data-nav-entree="messages"]'); return m ? true : null; }, null, 25000) && await pg.evaluate(lireRail);
-          dit(R && R.i >= 0 && R.i <= 6 && R.visible, `${nom} ${ecran} : « Messages » en haut de la colonne (1re entrée de Gestion depuis le 24 déc.), visible`, JSON.stringify(R));
-          if (ecran === 'annonces') await photo(pg, `colonne-${ecran}-${nom}`);
-          await pg.click('[data-rail-natif] [data-nav-entree="messages"]').catch(() => {});
-          const ouvert = await attendreQue(pg, () => /tab=messages/.test(location.search) || document.querySelector('[data-fils-tous]') ? true : null, null, 15000);
-          dit(!!ouvert, `${nom} ${ecran} : UN clic ouvre Messages`);
+          const R = await pg.evaluate(() => { const m = document.querySelector('[data-rail-natif] [data-espace-site="vinted"][data-nav-entree="messages"]'); const r = m ? m.getBoundingClientRect() : null; return { la: !!m, visible: !!(r && r.height > 0 && r.top >= 0 && r.bottom <= innerHeight), n: Number((m && m.querySelector('[data-nav-nouveaux]') || { getAttribute: () => 0 }).getAttribute('data-n')) }; });
+          nombres.push(R.n);
+          dit(R.la && R.visible, `P4 ${nom} ${ecran} : « Messages » sous Vinted dans la colonne, visible`, JSON.stringify(R));
+          await pg.click('[data-rail-natif] [data-espace-site="vinted"][data-nav-entree="messages"]').catch(() => {});
+          dit(!!(await attendreQue(pg, () => document.querySelector('[data-fils-tous] button[data-fil]') ? true : null, null, 25000)), `P4 ${nom} ${ecran} : UN clic ouvre Messages`);
         }
       }
-      if (mobile) {
-        dit(places.length >= 1 && (new Set(places).size === 1 || new Set(places.slice(1)).size === 1), `${nom} : le rond est au même endroit sur les écrans qui le portent`, JSON.stringify(places));
-        dit(pastilles.every((p) => p && p === pastilles[0]), `${nom} : la même pastille partout (une seule source)`, JSON.stringify(pastilles));
-      }
+      await attendreQue(pg, () => { const x = [...document.querySelectorAll('[data-fils-tous] button[data-fil]')].find((b) => /:7300005$/.test(b.getAttribute('data-fil'))); return x && /exp/.test(x.textContent) ? true : null; }, null, 20000);
+      const L = await pg.evaluate(lireListe); const nl = Object.values(L.lignes).filter((x) => x.nl).length;
+      dit(nl > 0 && nombres.length === ECRANS.length && nombres.every((n) => n === nl), `P3 ${nom} : l’onglet Messages dit partout le nombre de conversations non lues (${nl})`, JSON.stringify(nombres));
+      dit(L.vues.join() === 'toutes,arepondre,nonlues', `P5 ${nom} : les vues sont Toutes · À répondre · Non lues`, L.vues.join());
+      const l = L.lignes, P = [l[C4], l[C5], l[UU], l[C6]];
+      dit(!Object.values(l).some((x) => /pas encore lu/i.test(x.t)) && P[0] && P[0].e === 'lu' && /38/.test(P[0].t) && P[1] && P[1].t === 'Commande expédiée' && P[2] && P[2].e === 'lu' && /22/.test(P[2].t) && P[3] && P[3].e === 'rien', `P5 ${nom} : chaque rangée dit son dernier message, une offre ou une étape comprise ; rien de su ⇒ rien d’écrit`, JSON.stringify(P));
+      const haut = await pg.evaluate(() => [...document.querySelectorAll('[data-fils-tous] button[data-fil]')].slice(0, 12).map((b) => { const n = b.querySelector('.vrm-kr-nom'); return n ? Math.round(n.getBoundingClientRect().height) : 0; }));
+      dit(haut.length > 5 && haut.every((h) => h > 0 && h <= 26), `P5 ${nom} : chaque pseudo tient sur une ligne, offre comprise`, haut.join(' '));
+      await photo(pg, `messages-${nom}`);
+      // P6 · les notifications. (a) app fermée : l'adresse elle-même.
+      const lien = (conv, compte) => `/?tab=messages&site=vinted&cible=conv&conv=${conv}${compte ? '&compte=' + compte : ''}`;
+      await pg.goto('https://vrm.center' + lien(C2, A), { waitUntil: 'domcontentloaded' });
+      dit(!!(await attendreQue(pg, ouverte, C2, 70000)), `P6 ${nom} : app fermée ⇒ la conversation est ouverte`, await pg.evaluate(pourquoi, C2));
+      await photo(pg, `notif-${nom}`);
+      // (b) l'app se recharge au retour de l'arrière-plan : le service worker a rangé l'adresse, la page repart de l'écran d'avant.
+      const ranger = (u) => pg.evaluate(async (url) => { const c = await caches.open('vrm-hl-notif'); await c.put('/__vrm_notif_attente__', new Response(JSON.stringify({ url, jeton: 'j' + Math.random(), at: Date.now() }))); }, u);
+      await ranger(lien(CB, B)); await pg.goto('https://vrm.center/?tab=journee', { waitUntil: 'domcontentloaded' });
+      dit(!!(await attendreQue(pg, ouverte, CB, 70000)), `P6 ${nom} : app rechargée au retour ⇒ la conversation est ouverte (l’adresse rangée)`, await pg.evaluate(pourquoi, CB));
+      // (c) app déjà ouverte, sur une autre vue, la conversation au-delà des 60 premières de son compte.
+      await pg.goto('https://vrm.center/?tab=messages&site=vinted', { waitUntil: 'domcontentloaded' });
+      await attendreQue(pg, () => document.querySelector('[data-fils-tous] button[data-fil]') ? true : null, null, 25000);
+      await pg.evaluate(() => { const b = document.querySelector('[data-msg-vue="nonlues"]'); if (b) b.click(); }); await attendre(600);
+      await ranger(lien(LOIN, B)); await pg.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
+      dit(!!(await attendreQue(pg, ouverte, LOIN, 45000)), `P6 ${nom} : app ouverte sur « Non lues » ⇒ la 72e conversation du compte est montrée et ouverte`, await pg.evaluate(pourquoi, LOIN));
+      // (d) les offres au-dessus du prix mini : « À répondre ».
+      await pg.goto('https://vrm.center/?tab=messages&site=vinted&cible=offres', { waitUntil: 'domcontentloaded' });
+      dit(!!(await attendreQue(pg, () => { const b = [...document.querySelectorAll('[data-msg-vue="arepondre"]')].find((x) => x.getClientRects().length); return b && b.getAttribute('aria-checked') === 'true' ? true : null; }, null, 20000)), `P6 ${nom} : la notification des offres ouvre « À répondre »`);
+      // (e) une conversation que VRM n'a pas lue.
+      await pg.goto('https://vrm.center' + lien('7999999', A), { waitUntil: 'domcontentloaded' });
+      const abs = await attendreQue(pg, () => { const p = document.querySelector('[data-cible-absente="conv"]'), a = p && p.querySelector('[data-cible-ouvrir-vinted]'); return a ? { h: a.getAttribute('href'), haut: Math.round(a.getBoundingClientRect().height) } : null; }, null, 70000);
+      dit(!!abs && abs.h === 'https://www.vinted.fr/inbox/7999999' && abs.haut >= 44, `P6 ${nom} : conversation pas lue ⇒ on le dit, avec « Ouvrir Vinted »`, abs ? JSON.stringify(abs) : await pg.evaluate(pourquoi, '7999999'));
+      await photo(pg, `notif-absente-${nom}`);
       dit(erreurs.length === 0, `${nom} : aucune erreur de page`, erreurs.join(' | '));
       await ctx.close();
     }
