@@ -25,6 +25,7 @@ const HORS_CATALOGUE = Object.freeze({
   'src/demos/DemoVideo.jsx': 'la page de tournage des films, hors de l’app',
   'src/guides/GuidesPremiereFois.jsx': 'les mêmes bulles que visite-ecran, sur d’autres écrans',
   'src/reconnu/Pourquoi.jsx': 'une phrase fixe',
+  'src/accueilNouveaux/LangueDetectee.jsx': 'une question fixe (garder la langue, ou changer), sortie de AccueilNouveaux.jsx : rien ne bouge',
   'src/AccueilFilm.jsx': 'l’outil de tournage du film (?film) : aucun utilisateur ne le voit',
   'src/accueil-scenes.jsx': 'les scènes de cet outil de tournage',
   'src/accueil-carte.jsx': 'la carte de cet outil de tournage',

@@ -11,7 +11,6 @@ import { tr, monnaie } from '../i18n/index.js';
 import { Feuille, Groupe, Rangee, Bouton, Vignette, Pourquoi } from '../natif/index.js';
 import { texteAcheteur } from './ChoixLivraisonEbay.jsx';
 import GpsrEbay from './GpsrEbay.jsx';   // (24 déc., lot ebay-europe-24dec, n° 69) sécurité des produits (UE), retenue par marque
-import '../ebay-interface.css';   // (1er janv. 2027) sa feuille, avec lui : elle n'est plus dans celle de l'app
 
 // (24 déc., ebay-p0) La devise DU COMPTE (« £ » sur eBay.co.uk), jamais « € » écrit en dur.
 let _devise = 'EUR';

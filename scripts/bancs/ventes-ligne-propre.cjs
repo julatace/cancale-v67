@@ -16,6 +16,7 @@ const path = require('path');
 const NV = require('./nouveau-vendeur.cjs');
 const PW = require(path.join(__dirname, '..', '..', 'node_modules', 'playwright'));
 const { lancer } = require('./_navigateur.cjs');
+const { chargementCoupeParLeBanc } = require('./_erreur-coupee.cjs');   // (1er janv. 2027) « Context is stopped » : l'ancien document, coupé par le `reload` du banc
 const SHOTS = process.env.SHOTS || '';
 
 let ko = 0, ok = 0;
@@ -78,7 +79,11 @@ const mesure = (pg) => pg.evaluate(() => {
       const { pg, journal } = o;
       await pg.setViewportSize({ width: W, height: W === 375 ? 667 : 844 });
       await pg.evaluate((t) => { try { if (t === 'normal') localStorage.removeItem('vrm_taille_texte'); else localStorage.setItem('vrm_taille_texte', t); } catch (_) {} }, taille);
+      // Une lecture coupée par CE rechargement (pendant, ou 3 s après) n'est pas une faute de l'app ; partout ailleurs le même message en reste une.
+      let navBanc = true, finNav = Infinity, coupees = 0;
+      pg.on('pageerror', (e) => { if (chargementCoupeParLeBanc(e.message || e, { navBanc, depuisFinNav: Date.now() - finNav }) && /Context is stopped/.test(String(e.message || e))) coupees += 1; });
       await pg.reload({ waitUntil: 'domcontentloaded' });
+      navBanc = false; finNav = Date.now();
       // (12 déc., ci-sante) Les rangées v4 (9 déc.) : « À envoyer » = `[data-vn-rang]`, « Terminées » = `[data-vt-rang][data-toutes-vente]`.
       // Les attentes ne connaissaient que les anciennes (`.n-rangee`) : 3 × 30 s perdues par gabarit (6 min par PR), et la liste
       // « À envoyer » n'était jamais mesurée (m1 vide). Mêmes contrôles, sur les rangées que l'écran montre.
@@ -98,7 +103,9 @@ const mesure = (pg) => pg.evaluate(() => {
       dit(m.n >= 3, `${T} des lignes de vente sont là (${m.n})`);
       dit(!m.chevauche.length, `${T} L1 aucun texte n’en recouvre un autre dans une ligne`, m.chevauche.join(' ¦ '));
       dit(!m.rognes.length, `${T} L2 le pseudo et l’état ne sont jamais rognés`, m.rognes.join(' ¦ '));
-      dit(!journal.erreurs.filter((x) => !/access control checks|lgonxzrzjcqthjtbdpzo\.supabase\.co/.test(x)).length, `${T} L3 aucune erreur de page`, journal.erreurs.filter((x) => !/access control checks|lgonxzrzjcqthjtbdpzo\.supabase\.co/.test(x)).join(' | '));
+      let aOter = coupees;
+      const fautes = journal.erreurs.filter((x) => !/access control checks|lgonxzrzjcqthjtbdpzo\.supabase\.co/.test(x) && !(/^(?:InvalidStateError: )?Context is stopped\.?$/.test(x.trim()) && aOter-- > 0));
+      dit(!fautes.length, `${T} L3 aucune erreur de page`, fautes.join(' | '));
       await o.ctx.close();
     }
   } catch (e) { dit(false, 'le banc a pu tourner', String(e && e.stack || e).slice(0, 400)); }

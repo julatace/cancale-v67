@@ -134,18 +134,24 @@ async function contexte(b, T, J0) {
     const lk = /[?&]id=like\.([^&]*)/.exec(u); if (lk) { const re = new RegExp('^' + lk[1].replace(/[.]/g, '\\.').replace(/[*%]/g, '.*') + '$'); return j(J0.rows.filter((r) => re.test(r.id)).map((r) => projette(r, S))); }
     return j([]);
   });
-  await pg.route('**/api/**', (r2) => r2.fulfill({ status: 200, contentType: 'application/json', body: '{}' }));
+  await pg.route('**/api/**', (r2) => r2.fulfill({ status: 200, contentType: 'application/json', body: require('./_offre-servie.cjs').corpsApi(r2.request().url(), '{}') }));
   return { ctx, pg, errs };
 }
 const aller = async (pg, tab, repere, ms = 1500) => {
   await pg.goto(`http://localhost:${PORT}/?tab=${tab}`, { waitUntil: 'domcontentloaded' });
   if (repere) await pg.waitForFunction((r) => document.querySelector(r) || /pas pu s'afficher/.test(document.body.innerText), repere, { timeout: 25000 }).catch(() => {});
   await pg.waitForTimeout(ms);
+  // (déc.) Au téléphone, « Mois bouclé » est sous la rangée « Documents, suivi, DAC7 » du pas-à-pas : on la touche, comme lui.
+  if (repere === '[data-mois-boucle]' && !(await pg.locator(repere).first().isVisible().catch(() => false))) {
+    await pg.locator('[data-dg-detail]').first().click({ timeout: 8000 }).catch(() => {});
+    await pg.locator(repere).first().waitFor({ state: 'visible', timeout: 8000 }).catch(() => {});
+  }
 };
 const attrs = (pg, sel) => pg.evaluate((s) => { const e = document.querySelector(s); if (!e) return null; const o = {}; for (const a of e.getAttributeNames()) if (a.startsWith('data-')) o[a.slice(5)] = e.getAttribute(a); return o; }, sel);
 const lignesMb = (pg) => pg.evaluate(() => Object.fromEntries([...document.querySelectorAll('[data-mb-ligne]')].map((e) => [e.getAttribute('data-mb-ligne'), { etat: e.getAttribute('data-mb-ligne-etat'), n: e.getAttribute('data-mb-n'), porte: e.hasAttribute('data-mb-porte'), txt: e.innerText.replace(/\s+/g, ' ').trim() }])));
 const deborde = (pg) => pg.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
-const petits = (pg, sel) => pg.evaluate((s) => [...document.querySelectorAll(s)].filter((e) => e.offsetParent).map((e) => { const r = e.getBoundingClientRect(); return { t: (e.innerText || e.getAttribute('aria-label') || '').trim().slice(0, 30), h: Math.round(r.height) }; }).filter((x) => x.h < 44), sel);
+// (1er janv.) 44 px est la cible du DOIGT (CLAUDE.md §7) ; à la souris, les listes de choix d'Argent font 36 px (src/natif/refonte-argent.css).
+const petits = (pg, sel) => pg.evaluate((s) => [...document.querySelectorAll(s)].filter((e) => e.offsetParent).map((e) => { const r = e.getBoundingClientRect(); return { t: (e.innerText || e.getAttribute('aria-label') || '').trim().slice(0, 30), h: Math.round(r.height) }; }).filter((x) => x.h < (matchMedia('(pointer: coarse)').matches ? 44 : 36)), sel);
 // Une couleur rouge ou verte (§7 : rouge seulement pour deux paires sous un N° ; la comparaison est neutre).
 const couleurs = (pg, sel) => pg.evaluate((s) => {
   const out = [];
@@ -200,7 +206,7 @@ const attendreMb = (pg) => pg.waitForFunction(() => { const e = document.querySe
         }
         if (nomJeu === 'D') {
           dit(A && A['mb-etat'] === 'manque' && A['mb-a-regler'] === '2', `${nom} : 2 choses à régler, pas prêt`, JSON.stringify(A));
-          dit(Lg.adater && Lg.adater.etat === 'manque' && Lg.adater.n === '1' && Lg.adater.porte, `${nom} : « Ventes à dater 1 » avec sa porte`, JSON.stringify(Lg.adater));
+          dit(Lg.adater && Lg.adater.etat === 'manque' && Lg.adater.n === '1' && !Lg.adater.porte, `${nom} : « Ventes à dater 1 », sans porte (15 nov. : l’extension lit les dates, il ne date rien)`, JSON.stringify(Lg.adater));
           dit(Lg.prix && Lg.prix.etat === 'manque' && Lg.prix.n === '1' && Lg.prix.porte, `${nom} : « Prix d’achat à saisir 1 » avec sa porte`, JSON.stringify(Lg.prix));
           dit(Lg.comptes && Lg.comptes.etat === 'ok', `${nom} : comptes relus (✓)`, JSON.stringify(Lg.comptes));
         }
@@ -226,13 +232,14 @@ const attendreMb = (pg) => pg.waitForFunction(() => { const e = document.querySe
           dit(!vu.mb && vu.h1 && vu.h1 !== 'Argent', `${nom} : la porte « comptes » ouvre ${vu.h1 || '?'}`, JSON.stringify(vu));
         }
         if (nomJeu === 'D') {
-          await pg.click('[data-mb-porte="adater"]'); await pg.waitForTimeout(1500);
-          const r = await pg.evaluate(() => { const vis = (e) => !!e && e.getClientRects().length > 0; const d = document.getElementById('compta-ca'); return { resume: vis(document.querySelector('[data-argent-vue="resume"]')), ouvert: !!(d && d.open) }; });
-          dit(r.resume && r.ouvert, `${nom} : la porte « à dater » ouvre « Vendu et reçu » (Résumé) — rien n'est daté par VRM`, JSON.stringify(r));
-          await aller(pg, 'argent_declarer', '[data-mois-boucle]', 600); await attendreMb(pg);
           await pg.click('[data-mb-porte="prix"]'); await pg.waitForTimeout(2000);
-          const a = await pg.evaluate(() => ({ mb: !!document.querySelector('[data-mois-boucle]') && document.querySelector('[data-mois-boucle]').getClientRects().length > 0, annonces: !!document.querySelector('[data-ecran="annonces"], [data-annonces], .vrm-annonces') || /Annonces/.test(([...document.querySelectorAll('.vrm-main h1')].find((e) => e.getClientRects().length) || {}).innerText || '') }));
-          dit(!a.mb && a.annonces, `${nom} : la porte « prix d’achat » ouvre Annonces (saisie en série)`, JSON.stringify(a));
+          // (22 déc.) La porte ouvre LA feuille de saisie en série, par-dessus l'écran : on juge ce qu'un doigt toucherait au centre de la feuille.
+          await pg.waitForSelector('[data-fillbuy-feuille] .vrm-feuille', { timeout: 20000 }).catch(() => {});
+          await pg.waitForTimeout(600);
+          const a = await pg.evaluate(() => { const f = document.querySelector('[data-fillbuy-feuille]'), d = f && f.querySelector('.vrm-feuille'), r = d && d.getBoundingClientRect();
+            const e = r && document.elementFromPoint(r.left + r.width / 2, r.top + Math.min(r.height, 300) / 2); return { ouverte: !!f, dessus: !!(f && e && f.contains(e)) }; });
+          dit(a.ouverte && a.dessus, `${nom} : la porte « prix d’achat » ouvre la saisie en série, AU-DESSUS de tout`, JSON.stringify(a));
+          await capture(pg, `prix-${nomJeu}-${T.nom}`);
         }
       });
       await essaie(`BL ${nom}`, async () => {

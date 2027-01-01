@@ -32,7 +32,6 @@ import { GrilleMenu, CarteCompte } from '../natif/GrilleMenu.jsx';
 import { groupesParCompte as groupesParCompteV2, rangerEmails as rangerEmailsV2 } from "../designV2/messagesV2.js";
 // ⟦← App.jsx #5⟧   // (27 déc.) le risque lié aux plateformes : une case à part au paiement
 import { RecapPaiement } from '../abonnement/RecapPaiement.jsx';
-import '../stats-vitrine.css';   // (1er janv. 2027) sa feuille, avec lui : elle n'est plus dans celle de l'app
 
 // ⟦← App.jsx #2⟧
 // (5 nov.) L'écran « E-mails » : boîte de réception + « Relier ma boîte » (src/BoiteEmails.jsx).

@@ -3,6 +3,7 @@
 //  « Hors ligne · données de 14:32 · Recharger », et au retour « Envoi de 3 gestes… » puis « Envoyés ». Toujours au même endroit :
 //  au ras du haut de la barre d'onglets (téléphone), au bas de la zone des écrans (ordinateur). Fixe, hors de la page : rien ne bouge
 //  quand elle arrive ou s'en va, et elle ne couvre rien (la fin de l'écran défile au-dessus d'elle, `.vrm-main::after`).
+//  Plusieurs demandes peuvent coexister : UNE seule est montrée, choisie par src/ligneReseauRegle.js.
 //  La MÊME ligne est peinte avant l'app avec la copie de l'écran (src/CopieEcran.jsx) : elle ne saute pas à l'arrivée de l'app.
 // ════════════════════════════════════════════════════════════════════════════
 import React from 'react';
@@ -10,6 +11,7 @@ import { createPortal } from 'react-dom';
 import { tr, localeCourante } from './i18n/index.js';
 import { observerTaille } from './tailleObservee.js';
 import { vuHorsLigne } from './horsLigneRegle.js';
+import { demander, retirer, ligneElue, suivreLigne } from './ligneReseauRegle.js';
 import './ligne-reseau.css';
 
 // « données de 14:32 », ou « données du 30/12 à 14:32 » si elles ne sont pas d'aujourd'hui ; '' si l'heure n'est pas sue.
@@ -27,14 +29,18 @@ const gauche = () => { try { if (window.innerWidth < 1024) return 0; const m = d
 export function LigneReseau({ uid = '', etat = 'hors', texte = '', detail = '', onToucher = null, action = null, attrs = null, dansLaCopie = false }) {
   const hors = etat === 'hors';
   const [x, setX] = React.useState(gauche), [ouvert, setOuvert] = React.useState(false);
+  const moi = React.useId(), elue = React.useSyncExternalStore(suivreLigne, ligneElue, () => null), montree = dansLaCopie || elue === moi;
+  React.useLayoutEffect(() => { if (!dansLaCopie) demander(moi, etat); }, [moi, etat, dansLaCopie]);
+  React.useLayoutEffect(() => () => retirer(moi), [moi]);
   React.useLayoutEffect(() => {
+    if (!montree) return undefined;
     const f = () => setX(gauche()); f();   // (la copie d'avant l'app aussi : sa zone d'écran n'est dans la page qu'après ce rendu)
     if (dansLaCopie) return undefined;
     const root = document.documentElement; root.setAttribute('data-ligne-reseau', ''); window.addEventListener('resize', f);
     const arreter = observerTaille([document.querySelector('.vrm-main')], f);
     return () => { root.removeAttribute('data-ligne-reseau'); window.removeEventListener('resize', f); arreter(); };
-  }, [dansLaCopie]);
-  if (typeof document === 'undefined' || !document.body) return null;
+  }, [dansLaCopie, montree]);
+  if (!montree || typeof document === 'undefined' || !document.body) return null;
   const d = hors ? texteDonnees(uid) : null;
   const ligne = (
     <div className="vrm-lr" role="status" aria-live="polite" data-etat-reseau={etat} style={{ '--lr-barre': barreConnue() + 'px', left: x || undefined }}

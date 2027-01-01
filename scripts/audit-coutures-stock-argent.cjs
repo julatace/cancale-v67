@@ -129,8 +129,10 @@ async function juger(src) {
   const rangees = (bloc) => { const i = sp.indexOf(`'data-ps-bloc': '${bloc}'`); const j = sp.indexOf('</Carte>', i); return i < 0 ? '' : sp.slice(i, j); };
   for (const [bloc, champ] of [['sites', 'x.cle'], ['comptes', 'x.site']]) {
     const b = rangees(bloc);
-    dit(b && new RegExp(`onClick=\\{ventesDe\\(${champ.replace('.', '\\.')}\\)\\}`).test(b) && !/onClick=\{ouvrirVentes\}/.test(b), `C3 Statistiques · ${bloc} : chaque rangée ouvre les ventes de SON site`, b.slice(0, 200));
+    dit(b && new RegExp(`onClick=\\{ventesDe\\(siteVers\\(${champ.replace('.', '\\.')}\\)\\)\\}`).test(b) && !/onClick=\{ouvrirVentes\}/.test(b), `C3 Statistiques · ${bloc} : chaque rangée ouvre les ventes de SON site`, b.slice(0, 200));
   }
+  // (1er janv.) Un site caché (« Autres sites ») n'a pas d'écran à lui : sa rangée ouvre toutes les ventes, jamais Aujourd'hui.
+  dit(/export const siteVers = \(site\) => \(plateformeCachee\(site\) \? '' : site\);/.test(lire('src/navigation/siteVersVentes.js')) && /import \{ siteVers \} from '\.\.\/\.\.\/navigation\/siteVersVentes\.js';/.test(sp), 'C3 un site caché ⇒ Ventes de tous les sites');
   dit(/const ventesDe = \(site\) => \(onNav \? \(\) => onNav\(ongletVentesSite\(site\)\)/.test(sp), 'C3 `ventesDe` passe par `ongletVentesSite` (une seule règle)');
 
   // ── C4 ──

@@ -200,7 +200,7 @@ export default {
   "accueil.cta.voirExemple": "Beispiel ansehen",
   "accueil.b.benefice.titre": "Dein echter Gewinn.",
   "accueil.b.benefice.texte": "Verkauf minus Einkauf, Artikel für Artikel. Fehlt ein Einkaufspreis? VRM sagt es – nie eine falsche Summe.",
-  "accueil.parrain.ligne": "Von einem Verkäufer eingeladen? 3 Tage gratis, dann 10 % Rabatt im ersten Monat.",
+  "accueil.parrain.ligne": "Von einem Verkäufer eingeladen? −10 % auf deinen ersten bezahlten Monat.",
   "accueil.avis.titre": "Sie nutzen VRM",
   "accueil.video.titreDuree": "VRM in {duree} ansehen",
   "accueil.video.chapo": "Ein Tag Wiederverkauf, vom ersten Paket bis zur Buchhaltung.",
@@ -210,6 +210,7 @@ export default {
   "accueil.video.legendeMusique": "Die echte App, mit Beispieldaten. Mit Musik, untertitelt in 5 Sprachen.",
   "accueil.risque.carte": "Ohne Kreditkarte",
   "accueil.risque.essai": { one: "{n} Tag kostenlos", other: "{n} Tage kostenlos" },
+  "accueil.risque.essaiOuverture": { one: "{n} Tag Test zum Start der Abos", other: "{n} Tage Test zum Start der Abos" },
   "accueil.risque.resiliable": "In der App kündbar",
   "accueil.prix.puisMois": "dann {prix}/Monat, ohne Bindung",
   "accueil.assure.compte.titre": "Dein Konto bleibt deins",
@@ -251,6 +252,7 @@ export default {
   "accueil.prix.proLigne@ebayOuvert": " · Vinted oder eBay nach Wahl, ganz VRM",   // (24 déc.) eBay ouvert à tous (PLATEFORMES_POUR_TOUS)
   "accueil.offre.essaiPrix": { one: "{n} Tag kostenlos, dann {prix}/Monat", other: "{n} Tage kostenlos, dann {prix}/Monat" },
   "accueil.offre.essaiPrixSansCarte": { one: "{n} Tag kostenlos, ohne Karte. Danach Pro für {prix}/Monat, wenn du willst.", other: "{n} Tage kostenlos, ohne Karte. Danach Pro für {prix}/Monat, wenn du willst." },
+  "accueil.offre.essaiOuverture": { one: "{n} Tag Test zum Start der Abos, ohne Karte. Danach Pro für {prix}/Monat, wenn du willst.", other: "{n} Tage Test zum Start der Abos, ohne Karte. Danach Pro für {prix}/Monat, wenn du willst." },
   "accueil.offre.achatsIllimites": "Unbegrenzte Einkaufskonten.",
   "accueil.benef.titre": "Was VRM für dich tut.",
   "accueil.benef.expedier": "Auf einmal gedruckt, jedes mit seinem Artikel beschriftet.",
@@ -402,7 +404,7 @@ export default {
   "accueil.faq.quoi.r1@ebayOuvert": "VRM ist das Verwaltungswerkzeug für Wiederverkäufer auf Vinted oder eBay: Verkäufe, Pakete, Etiketten, Lagernummern und Buchhaltung, an einem Ort.",   // (24 déc.) eBay ouvert à tous (PLATEFORMES_POUR_TOUS)
   "accueil.faq.quoi.r2": "Es öffnet sich im Browser, auf Computer und Handy. Eine Erweiterung verbindet deine Konten von deinem Computer aus.",
   "accueil.faq.prix.r1": "Vier Angebote: {nomGratuit} (0 €), {nomExt} ({ext} pro Monat oder {extAn} pro Jahr), {nomPro} ({pro} pro Monat oder {proAn} pro Jahr) und {nomIll} ({ill} pro Monat).",
-  "accueil.faq.prix.r2": { one: "{n} kostenloser Tag bei jedem bezahlten Angebot zum Start. Monatlich kündbar, direkt in der App.", other: "{n} kostenlose Tage bei jedem bezahlten Angebot zum Start. Monatlich kündbar, direkt in der App." },
+  "accueil.faq.prix.r2": { one: "{n} Tag Test bei jedem bezahlten Angebot, sobald die Abos starten. Monatlich kündbar, direkt in der App.", other: "{n} Tage Test bei jedem bezahlten Angebot, sobald die Abos starten. Monatlich kündbar, direkt in der App." },
   "accueil.faq.gratuit.q": "Was umfasst das Angebot Kostenlos?",
   "accueil.faq.gratuit.r1": "Auf {comptes} Vinted-Konto: {repub} Neueinstellungen und {fav} Nachrichten an Favoriten pro Monat, {offres} automatisch angenommene Angebote pro Tag.",
   "accueil.faq.gratuit.r2": "VRM bleibt eine Vorschau; deine Vinted-Verkäufe der letzten 30 Tage werden gespeichert.",

@@ -22,8 +22,6 @@ import { cmpVersion, EXT_ATTENDUE, AUTH, Bouton, CLES_ECRITURE_NUMEROS, Icon, NU
 // ⟦→ ecrans/Comptabilite.jsx #1⟧
 import ChoixPlateformes from '../ChoixPlateformes.jsx';
 import { tr, localeCourante } from '../i18n/index.js';
-import '../styles-restauration.css';   // (1er janv. 2027) sa feuille, avec lui : elle n'est plus dans celle de l'app
-import '../styles-corbeille.css';   // (1er janv. 2027) sa feuille, avec lui : elle n'est plus dans celle de l'app
 
 // ⟦← App.jsx #2⟧   // (16 nov., lot ecrans-restes) le stock importé, montré
 // (17 nov., fiabilité-vitesse) à la demande, hors du morceau App : { ImportStockReglage } (était importé en statique)
@@ -503,7 +501,7 @@ function VerifierInstallationApp({ comptes: comptesCoque, onNav, onFermer = null
   const verif = verifierInstallation({ pont: { etape: pont.on ? etape : 'absente', version: v, enRetard: !!v && extEnRetard(v), telephone: sansSouris, ici, ou: ouExtensionIci(), ailleurs }, comptes, emails, relu });
   const lienGeste = (cle) => cle === 'installer' ? lienInstallerIci(sansSouris) : cle === 'maj' ? (lienInstallerIci(sansSouris) || '/VRM-extension.zip') : (cle === 'vinted' || cle === 'relire') ? 'https://www.vinted.fr' : '';
   const onGeste = (cle) => {
-    if (cle === 'emails') { ouvrirEmailsRelier(); return; }
+    if (cle === 'emails') { ouvrirEmailsRelier(); if (onNav) onNav('emails'); return; }   // (1er janv.) sans l'écran E-mails, le bouton ne faisait rien depuis Paramètres
     if (cle === 'installer') { onNav && onNav('journee'); return; }
     if (cle === 'reessayer') { setTour((t) => t + 1); relire(); sonderPonts(); }
   };

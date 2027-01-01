@@ -16,7 +16,6 @@ import { SEUILS_FAVORIS, texteCompteur } from '../vendrePlus.js';
 import LigneGlissable from '../LigneGlissable.jsx';
 import { texteBeneficeSiVendue } from '../dormantes.js';
 import { tr } from '../i18n/index.js';
-import '../styles-baisse-prix.css';   // (1er janv. 2027) sa feuille, avec lui : elle n'est plus dans celle de l'app
 
 // (10 nov., lot C) `selection` (Set d'identifiants) + `onSelection` + `onBaisser` : une case
 // par ligne et « Baisser le prix (N) » — la feuille de baisse en série (src/BaissePrixSerie.jsx).

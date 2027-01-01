@@ -40,7 +40,7 @@ export function CaseAnnonce({ a, comptes = null, sites = false, euros, etat = ''
     <div {...(revele || {})} className={'g3' + (revele && revele.className ? ' ' + revele.className : '')} style={revele ? revele.style : undefined} role="button" tabIndex={0} aria-pressed={selection ? (selection.cochee ? 'true' : 'false') : undefined} aria-disabled={grise ? 'true' : undefined}
       aria-label={[a.titre || tr('egalite.sansTitre'), a.numero ? 'N° ' + a.numero : '', a.prix != null ? euros(a.prix) : '', comptes && comptes[0] ? nomDe(comptes[0]) : ''].filter(Boolean).join(' · ')}
       onClick={clic} onKeyDown={(e) => { if (e.target === e.currentTarget && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); clic(); } }} data-ad-carte="" data-ad-etat={a.etat} data-inv-photo={a.photo || ''} {...(attrs || {})}>
-      <span className="g3-photo"><VignetteV4 src={a.photo || ''} taille={null}/>
+      <span className="g3-photo" data-sans-visionneuse=""><VignetteV4 src={a.photo || ''} taille={null}/>
         {etat ? <span className="g3-etat" data-ad-bandeau={a.etat}><span>{etat}</span></span> : null}
         {a.numero ? (a.doublon ? <span className="g3-plaque"><Plaque numero={a.numero} doublon/></span> : <span className="g3-num" data-inv-n={a.numero}>{a.numero}</span>) : null}
         {selection ? <span className="g3-coche" data-ad-coche={selection.cochee ? '1' : '0'} aria-hidden="true">{selection.cochee ? <Glyphe nom="check" taille={16}/> : null}</span> : null}

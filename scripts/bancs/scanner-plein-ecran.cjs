@@ -296,6 +296,8 @@ const shot = async (pg, n) => { if (SHOTS) { fs.mkdirSync(SHOTS, { recursive: tr
       const b0 = await boites(pg);
       if (await pg.$('[data-scan-r-lampe]')) { await pg.tap('[data-scan-r-lampe]', { force: true }); await pg.waitForTimeout(400); }
       if (z) { await pg.tap('[data-scan-r-zoom]', { force: true }); await pg.waitForTimeout(400); }
+      // (1er janv. 2027) Les pilules ont fini de se remplir (un fondu) avant d'être jugées : 5 s au plus, jamais un délai fixe.
+      await pg.waitForFunction(() => { const r = document.querySelector('[data-scan-r]'); return !!r && !r.getAnimations({ subtree: true }).some((x) => x.playState === 'running' && x.effect && Number.isFinite(x.effect.getComputedTiming().endTime)); }, null, { timeout: 5000 }).catch(() => {});
       sansDecalage('B (lampe et 2× allumés)', b0, await boites(pg));
       const m = await mesure(pg);
       const lampeB = m.boutons.find((x) => x.lampe);

@@ -309,6 +309,7 @@
 
   /* Argent : ce qui est vendu en très grand, les trois autres à côté ; les boutons « Plus de… » sont des boutons, pas des barres. */
   .vrm-main .q4 { grid-template-columns: 1.5fr 1fr 1fr 1fr !important; gap: 16px !important; align-items: stretch !important; }
+  @media (max-width: 1000px) { .vrm-main .q4 { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; } }   /* (1er janv. 2027) sinon « 212,00 € » sortait de son carré */
   .vrm-main .q4 > .q4-c:first-child { padding-left: 0 !important; background: transparent !important; }
   .vrm-main .q4 > .q4-c .q4-mot { font: 500 15px/20px var(--n-police) !important; color: var(--ro-t2) !important; }
   .vrm-main .q4 > .q4-c:not(:first-child) .q4-n { font: 700 30px/36px var(--n-police) !important; letter-spacing: -.03em !important; }

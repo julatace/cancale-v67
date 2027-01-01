@@ -137,23 +137,10 @@ const aReglerAilleurs = (pub) => (pub && Number.isFinite(pub.n) && pub.n > 0 ? p
 const ouvrirToutVaBien = () => { poserOuverte(false); try { window.dispatchEvent(new CustomEvent('vrm:aller', { detail: '?tab=settings&section=toutvabien' })); } catch (_) {} };
 
 // LA ligne : toujours là, à la même place, la même hauteur.
-// (1er janv. 2027, iphone) Sur Favoris, la ligne n'est en tête que s'il y a une alerte : elle arrivait une fois l'écran montré et le poussait de
-// 54 px. Il y en avait une à la dernière visite (cet appareil) ⇒ sa place est tenue dès l'ouverture, quatre secondes au plus.
-const CLE_ALERTE_FAV = 'vrm_place_favoris-alerte';
-function usePlaceAlerte() {
-  const n = React.useSyncExternalStore(sAbonner, nombreAlertes, () => 0);
-  const [tenue, setTenue] = React.useState(() => { try { return localStorage.getItem(CLE_ALERTE_FAV) === '1'; } catch (_) { return false; } });
-  const noter = (v) => { try { if (localStorage.getItem(CLE_ALERTE_FAV) !== v) localStorage.setItem(CLE_ALERTE_FAV, v); } catch (_) { /* rien gardé */ } };
-  React.useEffect(() => { if (n > 0) { noter('1'); setTenue(false); return undefined; } const t = setTimeout(() => { noter('0'); setTenue(false); }, 4000); return () => clearTimeout(t); }, [n]);
-  return tenue && !n;
-}
-export function PlaceAlerteFavoris() { return usePlaceAlerte() ? <div className="vfi-place-alerte" aria-hidden="true"><span className="n-os"/></div> : null; }
-// La même ligne au pied de Favoris : elle se tait tant que l'alerte attendue en tête n'est pas arrivée (sinon elle part et la suite remonte).
-export function LigneAlertesPied({ Icon = null }) { return usePlaceAlerte() ? null : <LigneAlertes Icon={Icon}/>; }
 export function LigneAlertes({ Icon = null }) {
   const n = React.useSyncExternalStore(sAbonner, nombreAlertes, () => 0);
   // (1er janv.) En a-t-elle compté, la dernière fois, sur cet appareil : Favoris garde alors sa place en haut dès l'ouverture (src/messages/FilFavoris.jsx).
-  React.useEffect(() => { const t = setTimeout(() => { try { localStorage.setItem('vrm_alertes_vue', n > 0 ? '1' : '0'); } catch (_) { /* rien */ } }, 3000); return () => clearTimeout(t); }, [n]);
+  React.useEffect(() => { const t = setTimeout(() => { try { localStorage.setItem('vrm_alertes_vue', n > 0 ? '1' : '0'); } catch (_) { /* rien */ } }, n > 0 ? 0 : 3000); return () => clearTimeout(t); }, [n]);   // une alerte se note tout de suite ; son absence, une fois sûre
   const pub = useARegler();
   const ailleurs = aReglerAilleurs(pub);
   // (15 déc., revue-parfaite-c) « Tout va bien ? » n'a pas publié son nombre (jamais ouvert, plus vieux que 24 h) : on NE SAIT PAS

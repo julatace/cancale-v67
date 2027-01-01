@@ -26,6 +26,20 @@ export function useHeureDonnees(flux) {
   React.useEffect(() => { const f = () => setT(heureDonnees(flux)); f(); _ecoutes.add(f); return () => { _ecoutes.delete(f); }; }, [flux]);
   return t;
 }
+// (1er janv.) LES CAPTURES DE CES FLUX, PAR COMPTE, en une signature : un calcul qui compare deux captures d'un même compte se refait quand
+// l'une ARRIVE. Au rechargement, comptes et listes sortent de la copie de l'appareil AVANT leurs dates de capture : le calcul fait sans elles
+// n'était jamais refait (« ventes pas à jour » disparaissait). Regroupé (un rendu, pas un par compte).
+export const signatureCaptures = (carte, flux) => { const types = flux.flatMap((f) => TYPES_FLUX[f] || []); return Object.entries(carte || {}).filter(([k, v]) => { const i = k.indexOf('_'); return i > 0 && types.includes(k.slice(i + 1)) && Number.isFinite(v); }).map(([k, v]) => k + ':' + v).sort().join('|'); };
+export function useCaptures(...flux) {
+  const cle = flux.join(',');
+  const [s, setS] = React.useState(() => signatureCaptures(_carte(), flux));
+  React.useEffect(() => {
+    let m = null; const lire = () => { m = null; setS(signatureCaptures(_carte(), cle.split(','))); };
+    const f = () => { if (m == null) m = setTimeout(lire, 120); };
+    lire(); _ecoutes.add(f); return () => { _ecoutes.delete(f); clearTimeout(m); };
+  }, [cle]);
+  return s;
+}
 // « à 19:41 » aujourd'hui, sinon « le 24 déc. » (heure de Paris) : la suite de « Vinted lu … ».
 export function quandLu(at, maintenant = Date.now()) {
   if (!Number.isFinite(at)) return '';

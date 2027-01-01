@@ -11,7 +11,6 @@
 // « Répondre sur Vinted ↗ » (le profil des avis). Jamais un acheteur deviné.
 import React from 'react';
 import { alertesAMontrer, marquerVus, cleAlerte, texteDeLAvis, lienAvisVinted, lienVenteAvis } from './avisNegatif.js';
-import './styles-avis-bas.css';   // (1er janv. 2027) sa feuille, avec lui : elle n'est plus dans celle de l'app
 
 // lire() → { memo, vus, textes: { uid: liste brute }, pids: { uid: pid } } · undefined (pas su)
 // ecrireVus(fn) → true (écrit) · false — `fn(vusLus)` rend la ligne à écrire.

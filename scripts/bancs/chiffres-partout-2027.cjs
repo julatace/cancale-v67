@@ -1,9 +1,10 @@
 // BANC « LES MÊMES CHIFFRES PARTOUT, AU PASSAGE DU NOUVEL AN » (1er janv. 2027)
-//   node scripts/bancs/chiffres-partout-2027.cjs     (BANC_DIST=<dist> ; VUES=390-clair,… ; MOMENTS=minuit,… ; SCENARIOS=lu,muet)
+//   node scripts/bancs/chiffres-partout-2027.cjs     (BANC_DIST=<dist> ; VUES=390-clair,… ; MOMENTS=minuit,… ; SCENARIOS=lu,muet,type)
 // Un monde INVENTÉ (_monde-comptes-2027.cjs : un compte normal, un compte Pro Vinted, onze ventes autour de minuit) dont les totaux sont
 // calculés à la main, hors de l'app. Chaque écran est comparé au centime à ces totaux, à quatre moments (heure de Paris) :
 // 31 déc. 23 h 50 · 1er janv. 0 h 10 · 12 janv. 11 h · 1er févr. 9 h. Scénario `muet` : un compte dont les ventes ne sont jamais lues —
 // aucun écran ne compte zéro pour lui, chacun le NOMME ou dit « au moins », et Cotisations donne le geste au lieu de « ça arrive ici ».
+// Scénario `type` : VRM n'a jamais lu si les comptes sont Pro — dès 2027, « à déclarer » est « — » avec ses ventes à vérifier, jamais « 0,00 € ».
 'use strict';
 const { spawnSync } = require('child_process'), path = require('path');
 const MOMENTS = { reveillon: '2026-12-31T22:50:00Z', minuit: '2026-12-31T23:10:00Z', janvier: '2027-01-12T10:00:00Z', fevrier: '2027-02-01T08:00:00Z' };
@@ -27,9 +28,10 @@ const jours7 = (j) => { const t = Date.parse(j + 'T12:00:00Z'), lundi = t - ((ne
 (async () => {
   await new Promise((r) => P.srv.listen(P.PORT, r));
   const nav = await P.chromium.launch({ executablePath: '/opt/pw-browsers/chromium', args: ['--use-angle=swiftshader', '--no-sandbox', '--no-proxy-server', '--host-resolver-rules=MAP * ~NOTFOUND , EXCLUDE localhost'] });
-  for (const sc of String(process.env.SCENARIOS || 'lu,muet').split(',')) for (const vue of String(process.env.VUES || '390-clair,1512-sombre').split(',')) {
-    const W = Number(vue.split('-')[0]), muet = sc === 'muet', { b, vrai } = monde({ muet }); b.garderEcritures = true;
+  for (const sc of String(process.env.SCENARIOS || 'lu,muet,type').split(',')) for (const vue of String(process.env.VUES || '390-clair,1512-sombre').split(',')) {
+    const W = Number(vue.split('-')[0]), muet = sc === 'muet', { b, vrai } = monde({ muet, sansType: sc === 'type' }); b.garderEcritures = true;
     const { pg } = await P.ouvrir(nav, { W, sombre: /sombre/.test(vue), dsf: 1, b, url: '/manifest.webmanifest', ls: J.ls({ vrm_design_v2: '1' }), vignette: J.vignette });
+    let gestion = null; pg.on('request', (r) => { if (!/app_data/.test(r.url()) || r.method() !== 'POST') return; try { const l = [].concat(JSON.parse(r.postData())).find((x) => x && x.id === 'vrm_gestion'); if (l) gestion = l.data; } catch (_) {} });   // ce que l'app publie pour le panneau de l'extension
     const q = `${vue} ${sc} ·`, auj = jourParis(Date.now()), ym = auj.slice(0, 7), an = auj.slice(0, 4), prec = moisAvant(ym);
     const aller = async (t) => { await pg.goto(`http://localhost:${P.PORT}/?tab=${t}`, { waitUntil: 'domcontentloaded' }); await P.pret(pg); };
     // L'attribut `a` du premier élément VISIBLE de `sel` ; on attend qu'il soit posé, jusqu'à `ms`.
@@ -37,6 +39,29 @@ const jours7 = (j) => { const t = Date.parse(j + 'T12:00:00Z'), lundi = t - ((ne
       await pg.waitForFunction(f, [sel, a], { timeout: ms }).catch(() => {}); return pg.evaluate(f, [sel, a]); };
     const texte = () => pg.evaluate(() => (document.querySelector('.vrm-main') || document.body).innerText);
     const toucher = (sel) => pg.locator(sel).filter({ visible: true }).first().click({ timeout: 10000 }).catch(() => {});
+    if (sc === 'type') {
+      try {
+        const faux = async (ou) => { const t = await texte(); dit(!/au moins\s+0(,00)?\s?€/i.test(t), `${q} ${ou} : jamais « au moins 0 € »`, (t.match(/.*au moins\s+0(,00)?\s?€.*/i) || [])[0]); };
+        await aller('compta'); await lire('[data-arg-vendu]', 'data-arg-vendu'); await pg.waitForTimeout(1500); await faux('Argent');
+        await aller('argent_declarer'); await lire('[data-cot-periode]', 'data-cot-periode');
+        for (const k of [prec, ym]) {
+          const a = await pg.evaluate((v) => { const s = document.querySelector('[data-cot-periode]'); if (!s || ![...s.options].some((o) => o.value === v)) return false; if (s.value !== v) { s.value = v; s.dispatchEvent(new Event('change', { bubbles: true })); } return true; }, k); if (!a) continue;
+          await pg.waitForTimeout(1200); await faux(`Cotisations ${k}`);
+          const g = await pg.evaluate(() => { const e = document.querySelector('[data-cot-ventes]'); return e ? { c: e.getAttribute('data-cot-ventes'), t: e.innerText } : null; });
+          if (k < '2027') egal(`${q} Cotisations ${k} · 2026 : tout se déclare, type su ou pas`, g && g.c, vrai.declarer(k));
+          else if (vrai.recu(k)) dit(g && /—/.test(g.t) && !/(^|\D)0,00\s?€/.test(g.t.split('\n').slice(0, 4).join(' ')), `${q} Cotisations ${k} · type pas lu : « — », jamais « 0,00 € » à déclarer`, g && g.t.replace(/\n+/g, '|'));
+        }
+        // Le pas-à-pas « Déclarer », sur le mois de 2027 : c'est là que le montant se recopie.
+        if (ym >= '2027') {
+          await aller('argent_declarer'); await lire('[data-cot-periode]', 'data-cot-periode'); await require('./_cotisations.cjs').ouvrirPas(pg, { attendre: 25000 }).catch(() => {});
+          const D = () => pg.evaluate(() => { const e = document.querySelector('[data-dg-ca]'), p = document.querySelector('[data-dg-periode]'), x = document.querySelector('[data-echeance-ca]'); return e ? { ca: e.getAttribute('data-dg-ca'), per: p && p.getAttribute('data-dg-periode'), verif: (document.querySelector('[data-precompte-averifier]') || { getAttribute: () => null }).getAttribute('data-precompte-averifier'), ech: x && x.getAttribute('data-echeance-ca'), t: e.innerText } : null; });
+          await pg.waitForFunction(() => document.querySelector('[data-dg-ca]'), null, { timeout: 15000 }).catch(() => {}); await pg.waitForTimeout(1000); const d = await D();
+          if (d && d.per && d.per >= '2027') dit(d.ca === '' && Number(d.verif) === vrai.recu(d.per) && !/0,00/.test(d.t) && d.ech !== '0', `${q} pas-à-pas ${d.per} · type pas lu : « — » et ${vrai.recu(d.per)} c à vérifier, jamais « 0,00 € »`, JSON.stringify(d));
+          else if (d) egal(`${q} pas-à-pas ${d.per} · 2026 se déclare en entier`, d.ca, vrai.declarer(d.per)); else dit(false, `${q} le pas-à-pas s'ouvre`);
+        }
+      } catch (e) { dit(false, `${q} s'exécute`, e.message); }
+      await pg.context().close().catch(() => {}); continue;
+    }
     try {
       // ── AUJOURD'HUI ──
       await aller('journee'); const sem = jours7(auj), sVendu = sem.reduce((t, j) => t + vrai.vendu(j), 0);
@@ -94,6 +119,24 @@ const jours7 = (j) => { const t = Date.parse(j + 'T12:00:00Z'), lundi = t - ((ne
         egal(`${q} Statistiques · 30 derniers jours`, await lire('[data-ps-mois]', 'data-ps-mois'), d30.reduce((t, j) => t + vrai.vendu(j), 0));
         const mois = await pg.evaluate(() => Object.fromEntries([...document.querySelectorAll('[data-sa-bloc="mois"] [data-sg-mois], [data-sa-bloc="mois"][data-sg-mois]')].map((e) => [e.getAttribute('data-sg-mois'), Number(e.getAttribute('data-sg-v'))])));
         for (const k of [prec, ym]) if (k in mois) egal(`${q} Statistiques · mois ${k}`, mois[k], vrai.vendu(k));
+      }
+      // ── STOCK : le même nombre d'articles en ligne sur Aujourd'hui, Annonces et Stock ──
+      if (!muet) {
+        const stock = async () => { const f = () => { const m = /Articles\n+([\d\s\u202f]+)\n/.exec((document.querySelector('.vrm-main') || {}).innerText || ''); return m ? m[1].replace(/\D/g, '') : null; }; await pg.waitForFunction(f, null, { timeout: 20000 }).catch(() => {}); return pg.evaluate(f); };
+        await aller('journee'); egal(`${q} Aujourd'hui · en ligne`, await lire('[data-v4-info-n]', 'data-v4-info-n'), vrai.nEnLigne);
+        await aller('garage'); egal(`${q} Stock · articles`, await stock(), vrai.nEnLigne);
+        await aller('annonces'); egal(`${q} Annonces · en ligne`, W < 600 ? await lire('[data-eg-segment="enligne"]', 'data-eg-segment-n') : await lire('[data-px-onglet="enligne"]', 'data-px-onglet-n'), vrai.nEnLigne);
+        if (W < 600) { const av = Math.round(vrai.valeurEnLigne / 100), ta = (await texte()).replace(/[\s\u202f\u00a0]/g, ''); dit(ta.includes(av + '€') || ta.includes((vrai.valeurEnLigne / 100).toFixed(2).replace('.', ',') + '€'), `${q} Annonces · valeur en vente = ${av} €`, ta.slice(0, 300)); }   // l'ordinateur n'affiche pas ce total
+      }
+      // ── LE PANNEAU DE L'EXTENSION : le fichier LIVRÉ (vrm-gestion-regles.js) sur ce que l'app vient de publier ──
+      if (!muet) {
+        await aller('ventes'); for (let i = 0; i < 60 && !(gestion && gestion.s); i++) await pg.waitForTimeout(1000);
+        const G = new Function(require('fs').readFileSync(path.join(__dirname, '..', '..', 'vinted-sync-extension', 'vrm-gestion-regles.js'), 'utf8') + ';return __vrmGestionRegles;')();
+        const X = { main: b.main[0].data, pub: gestion, ext: null }, C = G.modeleCompta({ ...X, maintenant: Date.now() });
+        for (const k of [prec, ym, an]) { const Q = G.quatreCarres({ ...X, s: gestion && gestion.s, periode: k, maintenant: Date.now() }), c = (x) => (x ? Math.round(x.v * 100) : null);
+          // Une période à 0 dont la lecture date d'avant son début est « — » (src/periodeLue.js) ; ici tout vient d'être relu.
+          egal(`${q} Panneau · vendu ${k}`, c(Q.vendu), vrai.vendu(k)); egal(`${q} Panneau · reçu ${k}`, c(Q.recu), vrai.recu(k)); }
+        for (const k of [prec, ym]) { const l = C.suivi.lignes.find((x) => x.yms.includes(k)); if (l) egal(`${q} Panneau · à déclarer ${k}`, Math.round(l.caCalc * 100), vrai.declarer(k)); }
       }
     } catch (e) { dit(false, `${q} s'exécute`, e.message); }
     await pg.context().close().catch(() => {});
