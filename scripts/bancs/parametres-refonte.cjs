@@ -68,7 +68,7 @@ function mesurerEcran() {
     if (!vis(l)) continue;
     const lib = l.querySelector('.vrm-set-lib, .v2-pm-lib'), val = l.querySelector('.vrm-set-val, .v2-pm-val');
     if (lib && val && vis(val)) { const a = lib.getBoundingClientRect(), b = val.getBoundingClientRect(); if (a.right > b.left + 1 && a.bottom > b.top && b.bottom > a.top) out.chevauche.push(`nom/valeur ${nom(l)}`); }
-    const s = l.nextElementSibling; if (s && s.matches(RANG) && vis(s)) { const a = l.getBoundingClientRect(), b = s.getBoundingClientRect(); if (b.top < a.bottom - 1) out.chevauche.push(`rangées ${nom(l)} / ${nom(s)}`); }
+    const s = l.nextElementSibling; if (s && s.matches(RANG) && vis(s)) { const a = l.getBoundingClientRect(), b = s.getBoundingClientRect(); /* (1er janv.) à l'ordinateur une catégorie seule est sur DEUX colonnes (26 déc.) : deux rangées côte à côte ne se recouvrent que si leurs rectangles se croisent */ if (b.top < a.bottom - 1 && a.top < b.bottom - 1 && b.left < a.right - 1 && a.left < b.right - 1) out.chevauche.push(`rangées ${nom(l)} / ${nom(s)}`); }
   }
   // Les cibles de la STRUCTURE (rangées, retours, champ de recherche) — pas l'intérieur des panneaux d'avant.
   for (const e of racine.querySelectorAll('.vrm-set-ligne, .v2-pm-rangee, .pr-etat, [data-sous-retour], [data-categorie-retour], [data-recherche-reglages] input')) {

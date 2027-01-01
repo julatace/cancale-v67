@@ -69,6 +69,8 @@ const baseVide = () => ({ lignes: [MAIN({})], comptes: [], panne: null });
 const ANCIEN = iso(30);   // un compte d'avant la mise en ligne (pas de « Bien démarrer », pas d'accueil « compte relié »)
 
 // ── P. PARAMÈTRES ─────────────────────────────────────────────────────────────
+// Le « ⋯ » des e-mails : sur la rangée des outils à l'ordinateur ; dans la barre du haut au téléphone (9 déc., v4, `vrm:v4-plus`).
+const PLUS_MAIL = '[data-v2-mail-plus], [data-v4-plus="emails"]';
 async function partieP(nav, W, th) {
   const T = `[P ${W} ${th}]`;
   const base = baseVide();
@@ -159,7 +161,7 @@ async function partieE(nav, W, th) {
   const telMail = W < 600, auRepos = await champs();
   dit(await visibles(pg, '[data-boite-email]') >= 1, `${T} E3 des e-mails en rangées`);
   await capture(pg, `e-boite-${W}-${th}`);
-  await pg.locator('[data-v2-mail-plus]').first().click().catch(() => {});
+  await pg.locator(PLUS_MAIL).filter({ visible: true }).first().click({ timeout: 8000 }).catch(() => {});
   await pg.waitForTimeout(900);
   const plus = await pg.evaluate(() => [...document.querySelectorAll('[data-v2-mail-choix], [data-mail-v4-nature]')].filter((e) => e.getClientRects().length).map((e) => e.getAttribute('data-mail-v4-nature') || e.getAttribute('data-v2-mail-choix')));
   dit(plus.includes('ventes') && plus.includes('achats'), `${T} E4 « Ventes » et « Achats » dans « Plus de filtres »`, plus);
@@ -170,7 +172,7 @@ async function partieE(nav, W, th) {
     const ouverts = await champs();
     dit(auRepos === 0 && portes === 1 && ouverts === 1, `${T} E2 une seule recherche (« ⋯ », puis « Chercher »)`, { auRepos, portes, ouverts });
     await capture(pg, `e-chercher-${W}-${th}`);
-    await pg.locator('[data-v2-mail-plus]').filter({ visible: true }).first().click().catch(() => {}); await pg.waitForTimeout(900);
+    await pg.locator(PLUS_MAIL).filter({ visible: true }).first().click({ timeout: 8000 }).catch(() => {}); await pg.waitForTimeout(900);
     await pg.locator('[data-mail-v4-nature="ventes"]').filter({ visible: true }).first().click().catch(() => {});
   } else {
     dit(auRepos === 1, `${T} E2 une seule recherche`, auRepos);
@@ -256,14 +258,14 @@ async function partieM(nav, W) {
   for (const reduit of [false, true]) {
     const T = `[M ${W} ${reduit ? 'réduit' : 'normal'}]`;
     const o = await H.ouvrir(nav, { PORT, W, base: { lignes: [MAIN({})], comptes: H.COMPTE, panne: null }, tab: 'emails', creeLe: ANCIEN, api: apiMails(MAILS), reduit });
-    await o.pg.waitForSelector('[data-v2-mail-plus]', { timeout: 15000 }).catch(() => {});
+    await o.pg.waitForSelector('[data-v2-mail-plus]', { state: 'attached', timeout: 15000 }).catch(() => {});
     await o.pg.waitForTimeout(1500);
     const m = await o.pg.evaluate(() => {
       const b = document.querySelector('.n-bouton, .n-bouton-icone-seule'); const sb = b ? getComputedStyle(b) : null;
       const l = document.querySelector('[data-n-fondu]'); const sl = l ? getComputedStyle(l) : null;
       return { bProp: sb ? sb.transitionProperty : '', bDur: sb ? sb.transitionDuration : '', fondu: sl ? sl.animationName + ' ' + sl.animationDuration : '' };
     });
-    await o.pg.locator('[data-v2-mail-plus]').first().click().catch(() => {});
+    await o.pg.locator(PLUS_MAIL).filter({ visible: true }).first().click({ timeout: 8000 }).catch(() => {});
     await o.pg.waitForTimeout(700);
     const f = await o.pg.evaluate(() => { const e = document.querySelector('.n-feuille'); return e ? getComputedStyle(e).transitionDuration : ''; });
     if (!reduit) {
@@ -348,7 +350,7 @@ async function partieB(nav, W, th) {
     await o.pg.waitForTimeout(connecte ? 300 : 4000);
     s = await sondeBD(o.pg);
     const sous = await o.pg.evaluate(() => { const r = document.querySelector('[data-ux-bd-etape="extension"]'); return r ? r.textContent : ''; });
-    if (connecte) dit(!!s && s.n === '1/3' && s.etats.extension === 'fait', `${T} B10b extension connectée à CE compte VRM ⇒ cochée, 1/3`, s);
+    if (connecte) dit(!!s && s.n === '1/4' && s.etats.extension === 'fait', `${T} B10b extension connectée à CE compte VRM ⇒ cochée, 1/4`, s);
     else dit(!!s && s.n === '0/4' && s.etats.extension === 'afaire' && /VRM/.test(sous), `${T} B10a extension qui répond sans être connectée ⇒ « à faire » + « Connecte-la à ton compte VRM »`, { s, sous });
     if (connecte) await capture(o.pg, `b-ext-connectee-${W}-${th}`);
     await o.ctx.close();
@@ -357,7 +359,7 @@ async function partieB(nav, W, th) {
   o = await H.ouvrir(nav, { PORT, W, sombre: th === 'sombre', base: { lignes: [MAIN({ vinted_regime: 'micro' }), RELIES], comptes: H.COMPTE, panne: null }, tab: 'journee', creeLe: new Date().toISOString() });
   await o.pg.waitForTimeout(7500);
   s = await sondeBD(o.pg);
-  dit(!!s && s.n === '2/3' && s.etats.compte === 'fait' && s.etats.extension === 'fait' && s.etats.lecture !== 'fait', `${T} B2 compte relié ⇒ 2/3, cochés par les preuves`, s);
+  dit(!!s && s.n === '2/4' && s.etats.emails !== 'fait' && s.etats.compte === 'fait' && s.etats.extension === 'fait' && s.etats.lecture !== 'fait', `${T} B2 compte relié ⇒ 2/4, cochés par les preuves`, s);
   await capture(o.pg, `b-trois-${W}-${th}`);
   // « × » : partie, et rechargée elle ne revient pas.
   await o.pg.locator('[data-ux-bd-masquer]').first().click().catch(() => {});
@@ -366,10 +368,11 @@ async function partieB(nav, W, th) {
   await o.pg.reload({ waitUntil: 'domcontentloaded' }); await o.pg.waitForTimeout(7000);
   dit(!(await sondeBD(o.pg)), `${T} B3 rechargée : elle ne revient pas`);
   await o.ctx.close();
-  // 4. Tout prouvé (dressing lu) : 3/3 ⇒ partie d'elle-même.
+  // 4. Tout prouvé (dressing lu, un e-mail REÇU à son adresse VRM : 4e étape, 30 déc.) : 4/4 ⇒ partie d'elle-même.
   const cap = new Date(Date.now() - 600e3).toISOString();
+  const apiRecue = (u) => (/email-rattacher/.test(u) && /mode=adresse-unique/.test(u) ? { body: { ok: true, pret: true, adresse: 'vendeuse-ux@recu-vrm.exemple', actif: true, dernier: cap } } : null);
   const DRESSING = { id: 'harvest_9001_listings', data: { type: 'listings', uid: '9001', capturedAt: cap, nItems: 1, complete: true, payload: { items: [{ id: 70001, title: 'Baskets essai A', price: { amount: '45.00', currency_code: 'EUR' }, photos: [], is_hidden: false }] } }, meta: { capturedAt: cap } };
-  o = await H.ouvrir(nav, { PORT, W, sombre: th === 'sombre', base: { lignes: [MAIN({ vinted_regime: 'micro', vinted_annonce_numeros: { 70001: { numero: '1' } }, vinted_used_numeros: ['1'] }), RELIES, DRESSING], comptes: H.COMPTE, panne: null }, tab: 'journee', creeLe: new Date().toISOString() });
+  o = await H.ouvrir(nav, { PORT, W, sombre: th === 'sombre', base: { lignes: [MAIN({ vinted_regime: 'micro', vinted_annonce_numeros: { 70001: { numero: '1' } }, vinted_used_numeros: ['1'] }), RELIES, DRESSING], comptes: H.COMPTE, panne: null }, tab: 'journee', creeLe: new Date().toISOString() , api: apiRecue });
   await o.pg.waitForTimeout(8000);
   dit(!(await sondeBD(o.pg)), `${T} B4 tout prouvé ⇒ la carte part d'elle-même`, await sondeBD(o.pg));
   await o.ctx.close();
