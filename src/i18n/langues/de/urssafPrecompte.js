@@ -59,7 +59,7 @@ export default {
   "cot.prochaine": "Nächste Meldung",
   "cot.plusTard": "im {mois} einbehalten, bei einer Überweisung",
   "cot.virement": "bei einer Überweisung einbehalten",
-  "cot.manque": {"one": "{n} Verkauf noch nicht enthalten", "other": "{n} Verkäufe noch nicht enthalten"},
+  "cot.manqueQuoi": "{quoi} noch nicht enthalten",
   "cot.detail": "Beiträge · {site}",
   "cot.auto": "{site} kümmert sich darum",
   "cot.toiMeme": "Du meldest selbst",

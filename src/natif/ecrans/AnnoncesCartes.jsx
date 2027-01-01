@@ -62,8 +62,8 @@ export const seulementBloque = (a) => !!(a && Array.isArray(a.annonces) && a.ann
 export function Stats({ a, depuisTexte, Icon = null, className = '' }) {
   const ic = (n) => (Icon ? <Icon name={n} size={14}/> : null);
   const bouts = [];
-  if (a.vues != null) bouts.push(<span key="v" className="n-ad-stat" data-ad-stat="vues" aria-label={tr('egalite.vues', { n: a.vues })}>{ic('eye')}<span aria-hidden="true">{a.vues}</span></span>);
-  if (a.favoris != null) bouts.push(<span key="f" className="n-ad-stat" data-ad-stat="favoris" aria-label={tr('egalite.favoris', { n: a.favoris })}>{ic('heart')}<span aria-hidden="true">{a.favoris}</span></span>);
+  if (a.vues != null) bouts.push(<span key="v" className="n-ad-stat" data-ad-stat="vues" role="img" aria-label={tr('egalite.vues', { n: a.vues })}>{ic('eye')}<span aria-hidden="true">{a.vues}</span></span>);
+  if (a.favoris != null) bouts.push(<span key="f" className="n-ad-stat" data-ad-stat="favoris" role="img" aria-label={tr('egalite.favoris', { n: a.favoris })}>{ic('heart')}<span aria-hidden="true">{a.favoris}</span></span>);
   if (a.depuis != null && a.etat !== 'bloque') bouts.push(<span key="j" className="n-ad-stat" data-ad-stat="jours">{ic('clock')}<span>{depuisTexte(a.depuis)}</span></span>);
   if (!bouts.length) return null;
   return <span className={cx('n-ad-stats', className)}>{bouts}</span>;
@@ -147,8 +147,8 @@ export function CarteAnnonce({ a, onOuvrir, onGestes = null, selection = null, e
           {a.numero ? (a.doublon ? <span className="n-inv-plaque"><Plaque numero={a.numero} doublon/></span> : <EtiquetteN numero={a.numero} attrs={{ 'data-inv-n': a.numero }}/>) : null}
           <span className="n-inv-espace"/>
           {!trace && (a.favoris != null || a.vues != null) ? <span className="n-inv-stats">
-            {a.favoris != null ? <span className="n-inv-stat" data-ad-stat="favoris" aria-label={tr('egalite.favoris', { n: a.favoris })}>{ic('heart')}<span aria-hidden="true">{a.favoris}</span></span> : null}
-            {a.vues != null ? <span className="n-inv-stat" data-ad-stat="vues" aria-label={tr('egalite.vues', { n: a.vues })}>{ic('eye')}<span aria-hidden="true">{a.vues}</span></span> : null}
+            {a.favoris != null ? <span className="n-inv-stat" data-ad-stat="favoris" role="img" aria-label={tr('egalite.favoris', { n: a.favoris })}>{ic('heart')}<span aria-hidden="true">{a.favoris}</span></span> : null}
+            {a.vues != null ? <span className="n-inv-stat" data-ad-stat="vues" role="img" aria-label={tr('egalite.vues', { n: a.vues })}>{ic('eye')}<span aria-hidden="true">{a.vues}</span></span> : null}
           </span> : null}
         </span> : null}
         {bandeau ? <span className="n-ad-bandeau" data-ad-bandeau={bandeau} title={bandeau === 'verification' ? tr('egalite.verif.pourquoi') : undefined}>{tr('tableau.etat.' + bandeau)}</span> : null}
@@ -201,8 +201,8 @@ export function RangeeArticle({ a, forme = 'a', onOuvrir, onGestes = null, selec
   const bouts = [];
   if (trace) bouts.push(<span key="trace" className="n-ad-trace" data-ad-trace={trace.par}>{texteTrace(trace)}</span>);
   else {
-    if (a.favoris != null) bouts.push(<span key="favoris" className="n-ad-stat" data-ad-stat="favoris" aria-label={tr('egalite.favoris', { n: a.favoris })}>{ic('heart')}<span aria-hidden="true">{a.favoris}</span></span>);
-    if (a.vues != null) bouts.push(<span key="vues" className="n-ad-stat" data-ad-stat="vues" aria-label={tr('egalite.vues', { n: a.vues })}>{ic('eye')}<span aria-hidden="true">{a.vues}</span></span>);
+    if (a.favoris != null) bouts.push(<span key="favoris" className="n-ad-stat" data-ad-stat="favoris" role="img" aria-label={tr('egalite.favoris', { n: a.favoris })}>{ic('heart')}<span aria-hidden="true">{a.favoris}</span></span>);
+    if (a.vues != null) bouts.push(<span key="vues" className="n-ad-stat" data-ad-stat="vues" role="img" aria-label={tr('egalite.vues', { n: a.vues })}>{ic('eye')}<span aria-hidden="true">{a.vues}</span></span>);
     // (24 nov.) Moins d'un jour en ligne ⇒ « Aujourd'hui », jamais « 0 j » ; âge inconnu ⇒ aucune horloge.
     if (a.depuis != null) bouts.push(<span key="jours" className="n-ad-stat" data-ad-stat="jours">{ic('clock')}<span>{Date.now() - a.depuis < 864e5 ? tr('inv.age.jour') : depuisTexte(a.depuis)}</span></span>);
   }

@@ -148,7 +148,7 @@ window.pret = true;
   // (31 déc.) Depuis l'aperçu de l'écran visé (v18-fluide, a80344f421), le 3e argument est une flèche qui passe le site :
   // l'appel se lit jusqu'à SA fin de ligne (`…);`), et la flèche doit appeler `demanderEcran(tab, faire, …)`.
   const horsDemande = [...A.matchAll(/NAV_ESPACE\.aller\(site, onglet([^\n]*?)\);/g)].map((m) => m[1]);
-  dit(horsDemande.length === 1 && /^, (?:demanderEcran|\(tab, faire\) => demanderEcran\(tab, faire[,)])/.test(horsDemande[0]) && /if \(demander\) \{ demander\(c\.reglagesSite \? 'settings' : redirigerOnglet\(c\.tab, c\.section \|\| null, ONGLETS_DEPLACES\)\.tab, \(\) => NAV_ESPACE\.aller\(site, o\.id\)\); return; \}/.test(A), 'S10 un onglet d’un site (Vinted, eBay) passe par `demanderEcran` : l’écran gardé revient, le toucher répond', horsDemande.join(' | '));
+  dit(horsDemande.length === 1 && /^, (?:demanderEcran|\(tab, faire(?:, sub)?\) => demanderEcran\(tab, faire[,)])/.test(horsDemande[0]) && /if \(demander\) \{ const v = c\.reglagesSite \? \{ tab: 'settings', sub: null \} : redirigerOnglet\(c\.tab, c\.section \|\| null, ONGLETS_DEPLACES\); demander\(v\.tab, \(\) => NAV_ESPACE\.aller\(site, o\.id\), v\.sub\); return; \}/.test(A), 'S10 un onglet d’un site (Vinted, eBay) passe par `demanderEcran` : l’écran gardé revient, le toucher répond', horsDemande.join(' | '));
   dit(/\{ demanderEcran\(t\.id, \(\) => setTab\(t\.id\)\); return; \}/.test(A), 'S11 la colonne de l’ordinateur aussi');
   dit(/noterNavigationSimple\(t\); setTabBrut\(t\);/.test(A) && /noterNavigationSimple\(dernierN1Ref\.current \|\| 'journee'\); setTab\(/.test(A), 'S12 « ‹ » et le retour du téléphone reprennent l’écran gardé');
   void E;

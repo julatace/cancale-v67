@@ -59,7 +59,7 @@ export default {
   "cot.prochaine": "Próxima declaración",
   "cot.plusTard": "retenido en {mois}, en una transferencia",
   "cot.virement": "retenido en una transferencia",
-  "cot.manque": {"one": "{n} venta aún no incluida", "other": "{n} ventas aún no incluidas"},
+  "cot.manqueQuoi": "{quoi} aún fuera del importe",
   "cot.detail": "Cotizaciones · {site}",
   "cot.auto": "{site} se encarga",
   "cot.toiMeme": "Lo declaras tú",

@@ -59,7 +59,7 @@ export default {
   "cot.prochaine": "Prochaine déclaration",
   "cot.plusTard": "pris en {mois}, sur un virement",
   "cot.virement": "pris sur un virement",
-  "cot.manque": {"one": "{n} vente pas encore dedans", "other": "{n} ventes pas encore dedans"},
+  "cot.manqueQuoi": "{quoi} pas encore dedans",
   "cot.detail": "Cotisations · {site}",
   "cot.auto": "{site} s'en occupe",
   "cot.toiMeme": "Tu déclares toi-même",
