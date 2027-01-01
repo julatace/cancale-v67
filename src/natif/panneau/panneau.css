@@ -43,7 +43,7 @@
   .vrm-main .vrm-ms-stock .sm-tete { position: sticky !important; top: 0 !important; z-index: 7 !important; background: var(--ro-page) !important; }
   .vrm-main .vrm-ms-stock .sr-ecran > .n-fsc-colle:not(._):not(._) { right: auto !important; }
   .vrm-main h1.n-grand-titre { font: var(--px-titre-t) !important; border-bottom: 1px solid var(--ro-filet) !important; }
-  .vrm-main :is(h1.n-grand-titre, .vrm-tache-tete, .vrm-screen-head, .vrm-ebe-titre-ordi) { position: sticky !important; top: 0 !important; z-index: 7 !important; background: var(--ro-page) !important; }
+  .vrm-main :is(h1.n-grand-titre, .vrm-tache-tete, .v2-tete-tache[data-tache-tete], .vrm-screen-head, .vrm-ebe-titre-ordi) { position: sticky !important; top: 0 !important; z-index: 7 !important; background: var(--ro-page) !important; }
   .vrm-main > .vrm-barre-haut { position: fixed !important; top: 0 !important; background: transparent !important; right: 24px !important; left: auto !important; z-index: 9 !important; width: auto !important; display: flex !important; gap: 8px !important; }
   .vrm-main :is(.vrm-tache-tete, .v2-tete-tache[data-tache-tete], .vrm-ms-stock .sm-tete, .v2-tete-argent > .v2-titre-ligne) { padding-right: calc(var(--px-droite, 290px) + 12px) !important; }
   .vrm-main.vrm-main .vrm-ms > .vrm-ms-nav { right: calc(var(--px-droite, 290px) + 12px) !important; }
@@ -62,7 +62,7 @@
   .px-maj .px-rond[data-px-relire="1"] svg { animation: px-tour .9s linear infinite; }
   .vrm-main .n-tt-maj-bloc .n-tt-bouton[data-tt-rafraichir] svg { width: 16px !important; height: 16px !important; }
   .vrm-main.vrm-main.vrm-main .n-tt-maj-bloc .n-tt-bouton.n-tt-bouton[data-tt-rafraichir] { border-radius: 50% !important; background: var(--px-carte-fond) !important; }
-  .vrm-main .n-tt-maj-bloc { display: flex !important; align-items: center !important; gap: 10px !important; margin: 0 !important; }
+  .vrm-main .n-tt-maj-bloc { display: flex !important; align-items: center !important; justify-content: flex-end !important; gap: 10px !important; margin: 0 !important; }
   @media (max-width: 1279px) { :is(.px-maj .px-maj-t, .vrm-main .n-tt-maj-bloc .n-tt-maj) { display: none !important; } }
   /* la pastille du compte : 44, rayon 9, un filet, le nom en 600. */
   .vrm-main.vrm-main .n-fsc-colle .n-ad-puce[data-fsc-site] { height: 44px !important; min-height: 44px !important; border-radius: 9px !important; border-color: var(--ro-filet) !important; }
@@ -260,6 +260,13 @@
   .vrm-main .n-v4-journee > .n-v4-rep.n-v4-rep { background: transparent !important; }
   .vrm-main .n-v4-lab.n-v4-lab-section:not(.n-v4-j-droite > *) { margin: 12px 0 8px !important; padding: 0 !important; border: 0 !important; background: transparent !important; font: 600 16px/22px var(--n-police) !important; color: var(--ro-t) !important; }
   .vrm-main .n-pourquoi > summary { color: var(--ro-t2) !important; }
+
+  /* fenêtre étroite : le nom d'un article va sur deux lignes, « Créer une nouvelle annonce » tient en entier. */
+  @media (max-width: 1279px) {
+    .vrm-main [data-px] .n-tt-table .n-tt-article-titre { white-space: normal !important; display: -webkit-box !important; -webkit-box-orient: vertical !important; -webkit-line-clamp: 2 !important; overflow: hidden !important; }
+    .vrm-main .n-v4-creer .n-rangee-corps { padding-inline: 8px !important; gap: 8px !important; }
+    .vrm-main .n-v4-creer .n-rangee-titre { font-size: 14px !important; }
+  }
 
   /* les onglets d'Argent sur ses trois écrans (Mois, Statistiques, Déclarer, Factures) : les mêmes mots soulignés. */
   .vrm-main .n-v3-pilule[data-section] { height: 38px !important; padding: 0 !important; border: 0 !important; border-bottom: 2px solid transparent !important; border-radius: 0 !important; background: transparent !important; box-shadow: none !important; font: var(--px-pages-t) !important; color: var(--ro-t2) !important; }
