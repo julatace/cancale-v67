@@ -429,6 +429,11 @@
   .vrm-main .n-tt-table :is(.n-tt-td, .n-tt-th):not(.n-tt-td-case, .n-tt-th-case, .n-tt-td-menu, .n-tt-th-menu) { padding-inline: 10px !important; }
   .vrm-main .n-tt-table thead .n-tt-tri { padding-inline: 0 !important; }
   .vrm-main .n-tt-table :is(.n-tt-td, .n-tt-th):is([data-tt-col="statut"], [data-tt-th="statut"], [data-tt-col="limite"], [data-tt-th="limite"], [data-tt-col="transporteur"], [data-tt-th="transporteur"]) { padding-left: 22px !important; }
+  /* (1er janv.) Fenêtre étroite (1024) : le tableau dépassait de 77 px et le « ⋯ » collé à droite couvrait « Générer ». Les colonnes se serrent, le rond du délai passe sous sa date. */
+  @container tt (max-width: 760px) {
+    .vrm-main .n-vt .n-tt-table :is(.n-tt-td, .n-tt-th):not(.n-tt-td-case, .n-tt-th-case, .n-tt-td-menu, .n-tt-th-menu):not(#_) { padding-inline: 6px !important; }
+    .vrm-main .n-vt .n-tt-table .n-vt-limite:not(#_) { flex-direction: column !important; align-items: flex-start !important; gap: 2px !important; }
+  }
   .vrm-main .n-tt-carte { background: transparent !important; border: 1px solid var(--ro-filet) !important; border-radius: 10px !important; box-shadow: none !important; }
   .vrm-main .n-tt-carte:hover { border-color: var(--ro-t3) !important; }
   .vrm-main .n-tt-carte :is(.n-tt-carte-titre, .n-tt-carte-prix) { font: 500 13px/18px var(--n-police) !important; color: var(--ro-t) !important; }

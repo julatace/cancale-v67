@@ -164,7 +164,8 @@ const MESURE_BRUTE = (pg, { tel, sombre }) => pg.evaluate(({ tel, sombre }) => {
   // src/ventes/montantAExpedier.js `texteMontant` { centimes: 'jamais' }, scripts/audit-montant-a-expedier.cjs) : un chiffre d'affaires
   // résumé, PAS un prix d'article. On le retire du texte jugé par V6 (les prix de chaque RANGÉE gardent leurs deux décimales, et un
   // prix d'article sans centimes resterait rouge : la valeur du résumé — « 60 € » — n'est pas une sous-chaîne d'un « 60,00 € »).
-  const resumeMontants = [...document.querySelectorAll('[data-tache="ventes"] [data-vq-montant-texte]')].filter(vis).map((e) => (e.textContent || '').trim()).filter((s) => s && s !== '\u2014');
+  // (1er janv.) Même chose pour l'argent attendu d'« En route » (src/ventes/TeteRoute.jsx, 31 déc.) : la même fonction `texteMontant`, une somme.
+  const resumeMontants = [...document.querySelectorAll('[data-tache="ventes"] [data-vq-montant-texte], [data-tache="ventes"] [data-vco-route] .vco-attente > b')].filter(vis).map((e) => (e.textContent || '').trim()).filter((s) => s && s !== '\u2014');
   let texteV6 = texteZones;
   for (const m of resumeMontants) texteV6 = texteV6.split(m).join('');
   const zeros = (texteV6.match(/(?<![\d,])\d[\d\u202f\u00a0 ]*(?:,\d+)?[\u202f\u00a0 ]?€/g) || []).filter((m) => !/,\d\d[\u202f\u00a0 ]?€$/.test(m));   // (10 déc.) les prix SANS centimes
