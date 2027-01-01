@@ -89,7 +89,7 @@ export function BoutonCentreNotifs({ nonLues, onOuvrir, Icon, alerte = false, al
 // (5 nov., chantier H) La feuille est LA feuille de l'app (`SheetShell` : poignée,
 // titre, la même croix, portail, retour du navigateur). (15 nov.) Le bloc « À ranger » (un achat arrivé et
 // « Première case libre » — la même à tous) est RETIRÉ : on range un article au Stock, jamais un achat.
-export function FeuilleCentreNotifs({ onFermer, charger, ecrireLu, onAller, onReglages, Fermer, Icon, z = 9500, enTete = null }) {
+export function FeuilleCentreNotifs({ onFermer, charger, ecrireLu, onAller, onReglages, Fermer, Icon, z = 9500, enTete = null, ecrireLuLocal = null }) {
   const [etat, setEtat] = React.useState({ entrees: undefined, lu: null, ix: null });
   const [filtre, setFiltre] = React.useState('');
   const ordinateur = useOrdinateur();
@@ -100,7 +100,8 @@ export function FeuilleCentreNotifs({ onFermer, charger, ecrireLu, onAller, onRe
   const lire = React.useCallback(async () => {
     setEtat((e) => ({ ...e, entrees: undefined }));
     const r = await charger().catch(() => ({ journal: null, lu: null }));
-    if (vivant.current) { const en = entreesDuJournal(r.journal); setEtat({ entrees: en, lu: r.lu, ix: r.journal && Array.isArray(r.journal.ix) ? r.journal.ix : null }); }
+    if (vivant.current) { const jr = entreesDuJournal(r.journal), loc = Array.isArray(r.locales) ? r.locales : [], en = jr && loc.length ? [...loc, ...jr].sort((a, b) => b.t - a.t || b.seq - a.seq) : jr;   // (1er janv. 2027) + l'extension revenue en ligne
+      setEtat({ entrees: en, lu: r.lu, ix: r.journal && Array.isArray(r.journal.ix) ? r.journal.ix : null }); }
   }, [charger]);
   React.useEffect(() => { vivant.current = true; lire(); return () => { vivant.current = false; }; }, [lire]);
   const { entrees, lu, ix } = etat;
@@ -110,7 +111,7 @@ export function FeuilleCentreNotifs({ onFermer, charger, ecrireLu, onAller, onRe
   // (29 nov., finitions-29 — §5) L'en-tête dit le nombre de la PASTILLE (même règle, `repartitionNonLues`) ; le reste des non
   // lues est rangé dessous (« Déjà dans Messages · Ventes · Achats », « plus de 7 j ») — la liste, elle, reste complète.
   const rep = entrees && lu !== null ? repartitionNonLues(ix, lu) : { cloche: null, ailleurs: {}, anciennes: 0 };
-  const nonLues = rep.cloche != null ? rep.cloche : nonLuesToutes;
+  const nonLues = rep.cloche != null ? rep.cloche + entrees.filter((e) => e.local && !e.lue).length : nonLuesToutes;
   const reste = rep.cloche != null ? [...['messages', 'ventes', 'achats'].filter((o) => rep.ailleurs[o]).map((o) => tr('cn.deja.' + o, { n: rep.ailleurs[o] })), ...(rep.anciennes ? [tr('cn.deja.anciennes', { n: rep.anciennes })] : [])] : [];
   const resume = entrees && lu !== null && (nonLues > 0 || reste.length) ? (
     <p className="vrm-cn-resume" data-centre-cloche={String(nonLues)} data-centre-ailleurs={reste.length ? JSON.stringify(rep.ailleurs) : undefined} data-centre-anciennes={rep.anciennes ? String(rep.anciennes) : undefined}>
@@ -120,13 +121,14 @@ export function FeuilleCentreNotifs({ onFermer, charger, ecrireLu, onAller, onRe
   // Marquer lu sans attendre la base : l'écran suit tout de suite ; si
   // l'écriture échoue, la prochaine ouverture relit l'état réel.
   const poserLu = (next) => { setEtat((e) => ({ ...e, lu: next })); ecrireLu(next); };
+  const lireLocales = (ids) => { setEtat((x) => ({ ...x, entrees: (x.entrees || []).map((e) => (e.local && (ids === null || ids.includes(e.seq)) ? { ...e, lue: true } : e)) })); if (ecrireLuLocal) ecrireLuLocal(ids); };
   const ouvrir = (e) => {
-    if (lu !== null) poserLu(marquerLues(lu, [e.seq]));
+    if (e.local) lireLocales([e.seq]); else if (lu !== null) poserLu(marquerLues(lu, [e.seq]));
     const q = rechercheDe(e.url);
     onFermer();
     if (q) onAller(q);
   };
-  const toutMarquer = () => { if (entrees && entrees.length && lu !== null) poserLu(toutLu(entrees[0].seq, lu)); };
+  const toutMarquer = () => { if (!entrees || !entrees.length || lu === null) return; if (entrees.some((e) => e.local && !e.lue)) lireLocales(null); const max = Math.max(0, ...entrees.map((e) => e.seq)); if (max) poserLu(toutLu(max, lu)); };
   const groupes = visibles ? parJour(visibles) : [];
   const etatListe = entrees === undefined ? 'lecture' : entrees === null ? 'passu' : entrees.length ? 'lu' : 'vide';
   // ⚠️ (1er déc., coque-logo-nom — Julien : « là ça fait un pop-up qui apparaît comme ça ») À l'ordinateur, le centre n'est plus

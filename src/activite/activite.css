@@ -1,0 +1,40 @@
+/* ── « En direct », à droite du titre (1er janv. 2027, v25-direct) ── jetons --n-* seulement ; une zone de 44, 36 dessinés. */
+@layer vrm-v3 {
+:root:root body button.n-act { box-sizing: border-box !important; display: inline-flex !important; align-items: center !important; gap: 8px !important; flex: 0 0 auto !important; min-width: 44px !important; width: auto !important; height: 44px !important; min-height: 44px !important; margin: 0 !important; padding: 0 8px !important; border: 0 !important; border-radius: 999px !important; background: none !important; box-shadow: none !important; color: var(--n-encre) !important; text-align: left !important; cursor: pointer; overflow: hidden; animation: n-act-arrive 220ms cubic-bezier(.2, .8, .2, 1) both; }
+:root:root body button.n-act[data-act-forme="rond"] { padding: 0 8px !important; }
+:root:root body button.n-act[data-act-lieu="barre"], :root:root body button.n-act[data-act-lieu="journee"] { padding: 0 12px 0 8px !important; background: var(--n-carte) !important; }
+@media (hover: hover) { :root:root body button.n-act:hover { background: var(--n-appui) !important; } }
+:root:root body button.n-act:active { background: var(--n-appui) !important; }
+:root:root body button.n-act:focus-visible { outline: 2px solid var(--n-accent) !important; outline-offset: -2px !important; }
+:root:root body .n-act-rond { position: relative; display: inline-grid !important; place-items: center; flex: none; color: var(--n-encre); }
+:root:root body .n-act-rond > * { grid-area: 1 / 1; }
+:root:root body .n-act-rond > svg { display: block; }
+:root:root body .n-act-rail { stroke: var(--n-trait); }
+:root:root body .n-act-arc { stroke: var(--n-accent); transition: stroke-dashoffset 300ms ease-out; }
+:root:root body .n-act-rond[data-act-compte="0"][data-act-etat="cours"] > svg:first-child { animation: n-act-tourne 1.6s linear infinite; }
+:root:root body .n-act-rond:is([data-act-etat="pause"], [data-act-etat="prochain"]) .n-act-arc { stroke: var(--n-encre-3); }
+:root:root body .n-act-t { display: grid !important; min-width: 0; line-height: 1.2; }
+:root:root body .n-act-l1 { display: flex !important; gap: 6px; min-width: 0; font: 600 13px/17px var(--n-police); color: var(--n-encre); white-space: nowrap; }
+:root:root body .n-act-nom, :root:root body .n-act-l2 { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+:root:root body .n-act-l1 b, :root:root body .n-act-c { font-weight: 700; font-variant-numeric: tabular-nums; flex: none; }
+:root:root body .n-act-c { font: 700 14px/18px var(--n-police); }
+:root:root body .n-act-l2 { font: 400 12px/15px var(--n-police); color: var(--n-encre-2); }
+:root:root body .n-v3-aide:has(> button.n-act) { display: inline-flex !important; flex: none !important; width: auto !important; max-width: none !important; margin: 0 !important; }
+
+:root:root body .n-act-carte { display: flex !important; align-items: center; gap: 14px; padding: 14px 16px; border-bottom: 1px solid var(--n-trait); }
+:root:root body .n-act-carte:last-child { border-bottom: 0; }
+:root:root body .n-act-carte-t { flex: 1 1 auto; min-width: 0; }
+:root:root body .n-act-carte p { margin: 0; }
+:root:root body .n-act-carte-l1 { display: flex; justify-content: space-between; gap: 10px; font: var(--n-t-corps); color: var(--n-encre); font-variant-numeric: tabular-nums; }
+:root:root body .n-act-carte-l1 b { font-weight: 600; }
+:root:root body .n-act-carte-l2 { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; margin-top: 6px !important; font: var(--n-t-second); color: var(--n-encre-2); }
+:root:root body .n-act-carte-l2 b { font-weight: 600; color: var(--n-encre); }
+:root:root body .n-act-barre { display: block; height: 4px; margin-top: 8px; border-radius: 4px; background: var(--n-trait); overflow: hidden; }
+:root:root body .n-act-barre > span { display: block; height: 100%; border-radius: 4px; background: var(--n-accent); transition: width 300ms ease-out; }
+:root:root body .n-act-arret { margin: 4px var(--n-marge, 16px) 20px; }
+:root:root body .n-act-arret p { margin: 8px 0 0; font: var(--n-t-second); color: var(--n-encre); }
+:root:root body .n-act-aide { display: flex; align-items: center; justify-content: space-between; min-height: 44px; margin: 0 var(--n-marge, 16px) 16px; font: var(--n-t-corps); color: var(--n-encre-2); }
+}
+@keyframes n-act-arrive { from { opacity: 0; transform: translateY(3px); } }
+@keyframes n-act-tourne { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { :root:root body button.n-act, :root:root body .n-act-rond > svg { animation: none !important; } :root:root body .n-act-arc, :root:root body .n-act-barre > span { transition: none !important; } }

@@ -44,6 +44,7 @@ import ecran_espace_carre from './es/espaceCarre.js';   // (17 déc., onglet-vin
 import ecran_colis_couverture from './es/colisCouverture.js';   // (21 déc., aposter-pas-su) « au moins » : un compte Vinted pas lu
 import ecran_mes_sites from './es/mesSites.js';   // (17 déc., brancher-sites) « Mes sites »
 import ecran_etat_extension from './es/etatExtension.js';   // (19 déc., extension-etat-visible) le voyant de l'extension
+import ecran_activite from './es/activite.js';   // (1er janv. 2027, v25-direct) « En direct » à droite du titre
 import ecran_mentor from './es/mentor.js';   // (15 déc.) le conseiller : le robot et sa bulle (src/mentor/)   // (14 déc.) la feuille et l’action reprises après un rechargement
 import ecran_pilotage from './es/pilotage.js';   // (18 déc.) « Pilotage » : la mesure d'usage (src/composants/PilotageUsage.jsx)
 import ecran_adminTechnique from './es/adminTechnique.js';   // (19 déc.) « Technique et statistiques » (src/composants/AdminTechnique.jsx)
@@ -3077,7 +3078,7 @@ export default {
   ...ecran_scanner_colis,
   ...ecran_ticket_prix_achat,
   ...ecran_mes_sites,
-  ...ecran_etat_extension,
+  ...ecran_etat_extension, ...ecran_activite,
   ...ecran_kops_messages,
   ...ecran_kops_retours,
   ...ecran_litiges_sites,
