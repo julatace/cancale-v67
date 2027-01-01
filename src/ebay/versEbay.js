@@ -214,7 +214,9 @@ export function jugerCategories({ memoire = null, regle = null, titre = null, ca
   const rendre = (etat, c) => ({ etat, choix: nu(c), candidats: [c, ...bons, ...tous].filter((x, i, l) => l.findIndex((y) => y.id === x.id) === i).slice(1).map(nu) });
   const a1 = A[0] && vus.get(A[0].id), b1 = B[0] && vus.get(B[0].id);
   const tient = (c) => !!c && c.genre !== 'non' && famillesVont(c.famille, r.famille);
-  if (a1 && b1 && a1.id === b1.id && tient(a1)) return rendre('exact', a1);
+  // Les deux avis d'accord… sauf sur une famille seulement VOISINE (« Bijoux homme » pour une montre) quand eBay en propose une de la bonne.
+  const voisine = (c) => !!(c.famille && r.famille && c.famille !== r.famille && bons[0] && bons[0].famille === r.famille);
+  if (a1 && b1 && a1.id === b1.id && tient(a1) && !voisine(a1)) return rendre('exact', a1);
   if (!bons.length) return rendre('question', tous[0]);
   const choix = bons[0];
   // Proche : les deux avis tombent dans la même famille d'eBay (même branche, même genre) — la plus proche des deux est prise.
