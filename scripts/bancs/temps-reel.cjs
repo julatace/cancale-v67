@@ -36,7 +36,8 @@ const srv = http.createServer((q, r) => {
 const attendre = (ms) => new Promise((r) => setTimeout(r, ms));
 let verts = 0, rouges = 0;
 const juge = (ok, nom, detail = '') => { if (ok) verts++; else rouges++; console.log(`${ok ? '✓' : '✗ ROUGE'} ${nom}${detail ? ' — ' + detail : ''}`); };
-const dec = (u) => { try { return decodeURIComponent(u); } catch (_) { return u; } };
+// (v25) un filtre `like` s'écrit désormais `harvest\_315…\_orders\_*d` (tirets bas échappés) : même lecture, même ligne.
+const dec = (u) => { try { return decodeURIComponent(u).replace(/\\_/g, '_'); } catch (_) { return u; } };
 const LOURDE = /harvest_(\d+|\*)_(orders_(sold|purchased|\*d|\*)|listings|inbox)\b/;
 const estLourde = (u) => { const d = dec(u); return LOURDE.test(d.split('&select=')[0]) && /payload/.test(d.split('&select=')[1] || ''); };
 const estVeille = (u) => /owner=eq\./.test(dec(u)) && /rev:meta->>rev/.test(dec(u));
@@ -91,13 +92,19 @@ async function passe(b, { nom, largeur, hauteur, mobile, sombre }) {
     const o = await ouvrir('ventes');
     // (16 nov., vitesse-lectures) Ventes s'ouvre sur « À envoyer » depuis la refonte (g1, VentesVerre) :
     // la vente écrite plus bas (copie d'une vente déjà finie) est dans « Toutes ». Le banc y va d'abord.
-    for (let i = 0; i < 4; i++) {
-      await o.pg.click('[data-ventes-seg-choix="toutes"]', { timeout: 10000 }).catch(() => {});
-      if (await o.pg.waitForFunction(() => { const s = document.querySelector('[data-ventes-seg]'); return !!s && s.getAttribute('data-ventes-seg') === 'toutes'; }, null, { timeout: 4000 }).then(() => true, () => false)) break;
-    }
-    juge(await o.pg.evaluate(() => { const s = document.querySelector('[data-ventes-seg]'); return !s || s.getAttribute('data-ventes-seg') === 'toutes'; }), `[${nom}] V : la liste « Toutes » est ouverte`);
+    // (v25) « Toutes » range par étape et déroule : une vente finie y est tout en bas, hors de l'écran. Elle est EN TÊTE de « Terminées » : le banc
+    // ouvre ce tri, et le nombre du tri doit monter avec elle.
+    const nTerm = () => o.pg.evaluate(() => { const b = document.querySelector('[data-colis-onglet-choix="terminees"]'); return b ? Number(b.getAttribute('data-colis-onglet-n')) : null; });
+    await o.pg.waitForSelector('[data-colis-onglet-choix="terminees"]', { timeout: 20000 }).catch(() => {});
+    await o.pg.evaluate(() => { const b = document.querySelector('[data-colis-onglet-choix="terminees"]'); if (b) b.click(); });
+    await o.pg.waitForTimeout(1500);
+    const n0 = await nTerm();
+    juge(n0 > 0, `[${nom}] V : le tri « Terminées » est ouvert, compté`, `${n0}`);
     juge(!(await texte(o.pg)).includes(TITRE), `[${nom}] V : la vente n'est pas là avant l'écriture`);
     // Au calme : la veille ne lit que des versions.
+    // (v25) changer de tri relit une fois ce que ce tri montre : et l'app précharge UNE fois les bordereaux prêts (≈ 27 s après l'ouverture). Le calme
+    // commence quand plus rien ne se lit depuis 15 s (mesuré sur 190 s : rien ne revient ensuite).
+    { let n = o.reqs.length, d = Date.now(); const fin = Date.now() + 70000; while (Date.now() - d < 15000 && Date.now() < fin) { await attendre(250); const l = o.reqs.filter((r) => !estVeille(r.u)).length; if (l !== n) { n = l; d = Date.now(); } } }
     const tCalme = Date.now(); await o.pg.waitForTimeout(28000); const calme = bilan(o.reqs, tCalme);
     juge(calme.veille.length >= 1 && calme.lourdes.length === 0, `[${nom}] B : au calme (28 s), la veille ne lit que des versions`, `${calme.veille.length} lecture(s) de versions, ${calme.n} lectures, ${calme.Ko} Ko, ${calme.lourdes.length} lourde(s)`);
     const t1 = Date.now();
@@ -107,6 +114,7 @@ async function passe(b, { nom, largeur, hauteur, mobile, sombre }) {
     const ms = await attendreTexte(o.pg, TITRE, t1);
     const pastille = await vuPastille;
     juge(ms != null && ms < MAX_MS, `[${nom}] V : la vente neuve est à l'écran sans recharger`, ms != null ? `${(ms / 1000).toFixed(1)} s` : 'jamais (35 s)');
+    const n1 = await nTerm(); juge(n1 === n0 + 1, `[${nom}] V : le nombre monte avec elle, d'une seule vente`, `${n0} → ${n1}`);
     const navs = await o.pg.evaluate(() => performance.getEntriesByType('navigation').length);
     juge(navs === o.navs, `[${nom}] V : aucun rechargement de la page`);
     // (12 déc., une-verite) Au téléphone, l'île « Mis à jour » se tait (elle couvrait le titre de l'écran) ; à l'ordinateur elle reste.
@@ -133,7 +141,8 @@ async function passe(b, { nom, largeur, hauteur, mobile, sombre }) {
     const o = await ouvrir('annonces');
     juge(!(await texte(o.pg)).includes(TITRE), `[${nom}] A : l'annonce n'est pas là avant l'écriture`);
     const t1 = Date.now();
-    ecrireLigne(`harvest_${UID_V}_listings`, (d) => { const i0 = d.payload.items[0]; const items = [{ ...i0, id: 7099999902, title: TITRE, is_closed: false, is_hidden: false, is_draft: false, created_at_ts: new Date().toISOString() }, ...d.payload.items]; return { ...d, nItems: items.length, payload: { ...d.payload, items, pagination: { ...(d.payload.pagination || {}), total_entries: items.length } } }; });
+    ecrireLigne(`harvest_${UID_V}_listings`, (d) => { const i0 = d.payload.items[0]; const neuve = JSON.parse(JSON.stringify(i0).replace(/("(?:url|full_size_url|photo)":")(https?:[^"]+)/g, (_m, c, u) => c + u.replace(/\/([^/?]+)(\?|$)/, '/neuve-$1$2').replace(/\/t\/[^/]+/, '/t/neuve_7099999902'))); if (neuve.photo && neuve.photo.high_resolution) neuve.photo.high_resolution.timestamp = Math.floor(Date.now() / 1000); const items = [{ ...neuve, id: 7099999902, title: TITRE, is_closed: false, is_hidden: false, is_draft: false, created_at_ts: new Date().toISOString() }, ...d.payload.items]; return { ...d, nItems: items.length, payload: { ...d.payload, items, pagination: { ...(d.payload.pagination || {}), total_entries: items.length } } }; });
+    // (v25) SA photo à elle : une copie au même fichier photo est, à raison, regroupée comme le même article (§5).
     const ms = await attendreTexte(o.pg, TITRE, t1);
     juge(ms != null && ms < MAX_MS, `[${nom}] A : l'annonce neuve est à l'écran sans recharger`, ms != null ? `${(ms / 1000).toFixed(1)} s` : 'jamais (35 s)');
     const apres = bilan(o.reqs, t1);

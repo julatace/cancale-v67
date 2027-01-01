@@ -107,22 +107,20 @@ const vis = '(e) => e && e.getClientRects().length';
       const fois = await pg.evaluate((t) => { const s = (document.querySelector('.vrm-main') || document.body).innerText; return t.map((x) => [x, s.split(x).length - 1]); }, LOT_AU_POINT.map((a) => a.titre));
       dit(fois.every(([, n]) => n === 1), `P2 ${W} une carte par colis « au point » sous « À retirer »`, fois);
       await pg.locator('[data-av3-tuile="route"]:visible').first().click().catch(() => {}); await pg.waitForTimeout(900); await toutDeplier(pg);
-      const ch = await pg.evaluate(() => { const v = (e) => e.getClientRects().length; const r = [...document.querySelectorAll('[data-av-ch-rangee]')].filter(v);
+      // (1er janv. 2027, v25) C1-C4 RÉÉCRITS : depuis le 30 déc. (Julien : « un design pour tout », « toutes les informations sur cette ligne »)
+      // « En livraison » est faite de LA rangée (src/natif/ecrans/RangeeAchat.jsx, `data-ra`), plus de rangées-frises (`data-av-ch-rangee`) ; les
+      // mêmes questions : des rangées (jamais de grande carte par point), SON point et SON état sur chacune, lus en entier, aucune taille inventée.
+      const ch = await pg.evaluate(() => { const v = (e) => e.getClientRects().length; const r = [...document.querySelectorAll('[data-ra][data-ra-mode="route"]')].filter(v);
         const grand = [...document.querySelectorAll('[data-av3-grille-points], .av3-groupe-point, [data-av-arrivee]')].filter(v).length;
-        const etapes = r.map((x) => (x.querySelector('[data-av-ch-etape]') || {}).getAttribute && x.querySelector('[data-av-ch-etape]').getAttribute('data-av-ch-etape'));
-        const vers = r.map((x) => (x.querySelector('[data-av-relais]') || { textContent: '' }).textContent);
-        const nus = r.filter((x) => { const s = x.querySelector('[data-av-suivi]'); return s && !/\D/.test(s.textContent.trim()); }).length;
-        return { n: r.length, grand, etapes: [...new Set(etapes)], vers: [...new Set(vers)], nus, groupes: [...document.querySelectorAll('[data-av4-groupe^="chemin-"]')].filter(v).map((g) => g.getAttribute('data-av4-groupe')) }; });
-      dit(ch.n >= 20 && ch.grand === 0 && ch.etapes.every((e) => ['expedie', 'route', 'paye'].includes(e)) && !ch.nus, `C1 ${W} « En chemin » : des rangées-frises (${ch.n}), aucune grande carte par point ; chaque n° est dit « n° … »`, ch);
+        const de = (x, s) => x.querySelector(s); const et = r.map((x) => de(x, '[data-ra-etat]')), pt = r.map((x) => de(x, '[data-ra-point]'));
+        const coupe = (e) => e && v(e) && e.scrollWidth > e.clientWidth + 1;
+        return { n: r.length, grand, sansEtat: et.filter((e) => !e || !e.textContent.trim()).length, etats: [...new Set(et.filter(Boolean).map((e) => e.textContent.trim()))],
+          vers: [...new Set(pt.filter(Boolean).map((e) => e.textContent.trim()))], coupes: et.filter(coupe).map((e) => e.textContent).slice(0, 4), points: pt.filter(coupe).map((e) => e.textContent).slice(0, 4),
+          tailles: r.map((x) => x.textContent).filter((x) => /Kops lot\s*·\s*\d/.test(x)).slice(0, 3) }; });
+      dit(ch.n >= 20 && ch.grand === 0 && !ch.sansEtat, `C1 ${W} « En livraison » : des rangées (${ch.n}), aucune grande carte par point, SON état sur chacune`, ch);
       dit(ch.vers.some((x) => /Relais Exemple Port/.test(x)) && ch.vers.some((x) => /Tabac Exemple Gare/.test(x)), `C2 ${W} chaque colis dit SON point (deux points lus, jamais un seul par défaut)`, ch.vers);
-      // (29 déc., relier2) C3 les étapes de la frise se lisent en entier (aucune coupée par « … ») ; C4 « Kops lot 34 » n'est pas « Kops lot · 34 »
-      // (un nombre du titre n'est jamais une taille : la taille s'affiche seulement LUE dans un champ).
-      const fr = await pg.evaluate(() => { const v = (e) => e.getClientRects().length; const sp = [...document.querySelectorAll('[data-av-ch-rangee] .av3-ch-pas span')].filter(v);
-        const coupees = sp.filter((e) => e.scrollWidth > e.clientWidth + 1 || getComputedStyle(e).textOverflow === 'ellipsis' && e.scrollWidth > e.clientWidth).map((e) => e.textContent);
-        const titresT = [...document.querySelectorAll('[data-av-ch-rangee] .av3-ch-titre')].filter(v).map((e) => e.textContent);
-        return { n: sp.length, coupees: coupees.slice(0, 4), tailleInventee: titresT.filter((x) => /Kops lot\s*·\s*\d/.test(x)).slice(0, 3) }; });
-      dit(fr.n > 0 && !fr.coupees.length, `C3 ${W} les étapes de la frise se lisent en entier`, fr);
-      dit(!fr.tailleInventee.length, `C4 ${W} un nombre du titre n'est pas posé comme taille (« Kops lot · 34 »)`, fr.tailleInventee);
+      dit(ch.n > 0 && !ch.coupes.length, `C3 ${W} l’état se lit en entier sur chaque rangée`, ch.coupes);
+      dit(ch.n > 0 && !ch.tailles.length, `C4 ${W} un nombre du titre n'est pas posé comme taille (« Kops lot · 34 »)`, ch.tailles);
       await pg.screenshot({ path: path.join(SHOTS, `en-chemin-${W}.png`) });
       // R1 (29 déc., « ça appuie sur rien ») un achat « à relier à une vente » touché ⇒ LA feuille Relier de CET achat (un vrai clic).
       let rel = null;
@@ -149,7 +147,7 @@ const vis = '(e) => e && e.getClientRects().length';
       for (let i = 0; i < 3 && tel; i++) { await pg.keyboard.press('Escape'); await pg.waitForTimeout(300); }
       const vus = new Set();
       for (const c of onglets) { await pg.locator(`[data-av3-tuile="${c}"]:visible`).first().click().catch(() => {}); await pg.waitForTimeout(500); for (const x of await titres(pg)) vus.add(x); }
-      const marques = await pg.evaluate(() => [...document.querySelectorAll('[data-av-outil-marque]')].filter((e) => e.getClientRects().length).map((e) => e.getAttribute('data-av-outil-marque')));
+      const marques = await pg.evaluate(() => [...document.querySelectorAll('[data-ra-outil]')].filter((e) => e.getClientRects().length).map((e) => e.getAttribute('data-ra-outil')));
       dit(nK === AK.length && AK.every((a) => vus.has(a.titre)) && marques.every((m) => m === 'kops'), `F1 ${W} la source « Kops » (${nK}) : ses achats, marqués « via Kops »`, { nK, marques: [...new Set(marques)] });
       await pg.screenshot({ path: path.join(SHOTS, `kops-${W}.png`) });
       const deborde = await pg.evaluate(() => document.documentElement.scrollWidth > window.innerWidth + 1);

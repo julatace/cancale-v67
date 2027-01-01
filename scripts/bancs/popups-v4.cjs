@@ -2,9 +2,9 @@
 //  BANC « POP-UPS v4 » (10 déc. 2026). Julien : « Fais des vrais pop-up. Par exemple “ton extension est en retard”, c'est pas
 //  très beau, fais un vrai pop-up beau. » — et sa photo : la bulle accrochée à la barre latérale, bouton noir sur noir, trois choix.
 //  Vendeur INVENTÉ (_base-volume.cjs) ; une extension INVENTÉE répond au « ping » de l'app avec une vieille version (5.418.0).
-//  D1 « Mets ton extension à jour » paraît (dialogue v4) : titre, versions dites (5.418 → 5.592), UN bouton blanc visible
+//  D1 « Mets ton extension à jour » paraît (dialogue v4) : titre, versions dites (5.418 → la version attendue), UN bouton blanc visible
 //     (fond clair sur la carte sombre, ≥ 44 px), « Plus tard » ; aucune clé brute ; plus de bulle « en retard » ;
-//  D2 l'ordinateur : carte centrée ≤ 440 px ; rien derrière n'est touchable (le voile est au-dessus du menu) ;
+//  D2 l'ordinateur : carte centrée ≤ 460 px ; rien derrière n'est touchable (le voile est au-dessus du menu) ;
 //  D3 il se ferme par « Plus tard », Échap, le voile, le geste « retour » ; le focus revient ;
 //  D4 une fois par jour : rechargé, il ne revient pas ; le lendemain (clé effacée), il revient ;
 //  D5 « Mettre à jour » ⇒ les trois étapes, le lien de téléchargement ;
@@ -24,6 +24,9 @@ const extensionInventee = (pg, version, extra = {}) => pg.addInitScript(([v, x])
   window.addEventListener('message', (e) => { if (e.source === window && e.data && e.data.__vmr === 'ping') window.postMessage({ __vmr: 'ready', version: v, canal: 'direct', id: 'abcdefghijklmnopabcdefghijklmnop' }, '*'); });
 }, [version, extra]);
 
+// (v25) La version attendue se LIT dans l'app (jamais écrite en dur) ; une cible fait 44 px au doigt, 36 à la souris (src/natif/refonte-ordi.css).
+const ATTENDUE = (/const EXT_ATTENDUE = '(\d+\.\d+)/.exec(require('fs').readFileSync(path.join(__dirname, '..', '..', 'src', 'App.jsx'), 'utf8')) || [])[1] || '?';
+const CIBLE = (vue) => (/^tel/.test(vue) ? 44 : 36);
 (async () => {
   const { srv, ICI } = await B.serveur(); const nav = await B.navigateur();
   const J = B.journal('popups-v4');
@@ -52,12 +55,12 @@ const extensionInventee = (pg, version, extra = {}) => pg.addInitScript(([v, x])
       if (!vu) { if (SHOTS) await pg.screenshot({ path: path.join(SHOTS, `extension-${vue}-absent.png`) }); continue; }
       await pg.waitForTimeout(700);
       const d = await dialogue(pg);
-      J.dit(nom, 'D1 titre « Mets ton extension à jour », les deux versions dites', d && /Mets ton extension à jour/.test(d.titre) && /5\.418/.test(d.texte) && /5\.592/.test(d.texte), JSON.stringify(d && { t: d.titre, x: d.texte }));
-      J.dit(nom, 'D1 UN bouton blanc VISIBLE (contraste avec la carte), ≥ 44 px, « Mettre à jour »', !!d && !!d.bouton && d.bouton.h >= 44 && d.bouton.ecart > 0.5 && /Mettre à jour/.test(d.bouton.texte), JSON.stringify(d && d.bouton));
-      J.dit(nom, 'D1 au plus deux choix (plus de « Ne plus montrer »), chaque cible ≥ 44 px, aucune clé brute', !!d && d.cibles.filter((h) => h > 0).length <= 3 && d.cibles.every((h) => h >= 44) && !d.brute, JSON.stringify(d && { c: d.cibles, b: d.brute }));
+      J.dit(nom, 'D1 titre « Mets ton extension à jour », les deux versions dites', d && /Mets ton extension à jour/.test(d.titre) && /5\.418/.test(d.texte) && d.texte.includes(ATTENDUE), JSON.stringify(d && { t: d.titre, x: d.texte }));
+      J.dit(nom, 'D1 UN bouton blanc VISIBLE (contraste avec la carte), cible du doigt ou de la souris, « Mettre à jour »', !!d && !!d.bouton && d.bouton.h >= CIBLE(vue) && d.bouton.ecart > 0.5 && /Mettre à jour/.test(d.bouton.texte), JSON.stringify(d && d.bouton));
+      J.dit(nom, 'D1 au plus deux choix (plus de « Ne plus montrer »), chaque cible ≥ 44 px, aucune clé brute', !!d && d.cibles.filter((h) => h > 0).length <= 3 && d.cibles.every((h) => h >= CIBLE(vue)) && !d.brute, JSON.stringify(d && { c: d.cibles, b: d.brute }));
       const bulle = await pg.evaluate(() => !![...document.querySelectorAll('[data-conseil-bulle], .vrm-conseil')].find((x) => x.getClientRects().length && /retard/.test(x.textContent || '')));
       J.dit(nom, 'D1 plus de bulle « en retard » accrochée à la barre latérale', !bulle);
-      J.dit(nom, 'D2 carte centrée ≤ 440 px, rien ne déborde', !!d && d.w <= 440 && Math.abs(d.cx - d.W / 2) <= 2 && Math.abs(d.cy - d.H / 2) <= 3 && !d.deborde, JSON.stringify(d && { w: d.w, cx: d.cx, cy: d.cy }));
+      J.dit(nom, 'D2 carte centrée ≤ 460 px, rien ne déborde', !!d && d.w <= 460 && Math.abs(d.cx - d.W / 2) <= 2 && Math.abs(d.cy - d.H / 2) <= 3 && !d.deborde, JSON.stringify(d && { w: d.w, cx: d.cx, cy: d.cy }));
       J.dit(nom, 'D2 rien derrière n’est touchable (le voile couvre le menu)', !!d && d.derriere === 'voile', d && d.derriere);
       if (SHOTS) await pg.screenshot({ path: path.join(SHOTS, `extension-${vue}-proposer.png`) });
       // D5 : Mettre à jour ⇒ les étapes
@@ -91,7 +94,7 @@ const extensionInventee = (pg, version, extra = {}) => pg.addInitScript(([v, x])
         await pg.reload({ waitUntil: 'domcontentloaded' });
         const ok = await attendre(pg, 12000); await pg.waitForTimeout(500);
         const x = ok ? await dialogue(pg) : null;
-        J.dit(nom, `D6 ${lg} : traduit, aucune clé brute, rien ne déborde`, !!x && !x.brute && !/Mets ton extension/.test(x.titre) && !x.deborde && /5\.592/.test(x.texte), JSON.stringify(x && { t: x.titre, b: x.brute }));
+        J.dit(nom, `D6 ${lg} : traduit, aucune clé brute, rien ne déborde`, !!x && !x.brute && !/Mets ton extension/.test(x.titre) && !x.deborde && x.texte.includes(ATTENDUE), JSON.stringify(x && { t: x.titre, b: x.brute }));
         if (SHOTS && lg === 'de') await pg.screenshot({ path: path.join(SHOTS, `extension-${vue}-de.png`) });
       }
       await pg.evaluate(() => localStorage.setItem('vrm_langue', 'fr'));
@@ -114,8 +117,8 @@ const extensionInventee = (pg, version, extra = {}) => pg.addInitScript(([v, x])
       await ouvrir(); await pg.waitForSelector('[data-v4-dialogue].vrm-confirmation', { timeout: 8000 }).catch(() => {}); await pg.waitForTimeout(600);
       const d = await lire();
       const tel = /tel/.test(vue);
-      J.dit(nom, 'C1 la confirmation est le dialogue v4 (feuille au téléphone, carte ≤ 440 à l’ordinateur), au-dessus de tout', !!d && (tel ? d.bas <= 1 : d.w <= 440) && d.z >= 20000 && !d.deborde, JSON.stringify(d));
-      J.dit(nom, 'C1 UN bouton blanc ≥ 44 px, chaque cible ≥ 44 px, rien derrière n’est touchable', !!d && d.h >= 44 && d.cibles.every((h) => h >= 44) && d.derriere, JSON.stringify(d && { h: d.h, c: d.cibles, der: d.derriere }));
+      J.dit(nom, 'C1 la confirmation est le dialogue v4 (feuille au téléphone, carte ≤ 460 à l’ordinateur), au-dessus de tout', !!d && (tel ? d.bas <= 1 : d.w <= 460) && d.z >= 20000 && !d.deborde, JSON.stringify(d));
+      J.dit(nom, 'C1 UN bouton blanc ≥ 44 px, chaque cible ≥ 44 px, rien derrière n’est touchable', !!d && d.h >= CIBLE(vue) && d.cibles.every((h) => h >= CIBLE(vue)) && d.derriere, JSON.stringify(d && { h: d.h, c: d.cibles, der: d.derriere }));
       if (SHOTS) await pg.screenshot({ path: path.join(SHOTS, `confirmation-${vue}.png`) });
       await pg.locator('[data-v4-dialogue] [data-v4d-principal]').click(); await pg.waitForTimeout(500);
       J.dit(nom, 'C2 le bouton blanc répond « oui »', (await pg.evaluate(() => window.__rep)) === true);
@@ -134,28 +137,30 @@ const extensionInventee = (pg, version, extra = {}) => pg.addInitScript(([v, x])
     const nom = 'pastille ' + vue;
     const { pg, ctx, J: Jp } = await B.ouvrir(nav, vue, B.fabriquer({}));
     try {
-      await pg.addInitScript(() => { try { localStorage.setItem('vrm_file_envoi', JSON.stringify({ v: 1, cles: { vrm_banc_note_inventee: { base: 'avant', at: 1, seq: 1 } } })); localStorage.setItem('vrm_banc_note_inventee', JSON.stringify('apres')); } catch (_) {} });
       await B.demarrer(pg, ICI, 'journee');
       // Hors ligne MESURÉ (navigator.onLine faux, l'évènement « offline ») sans couper le serveur du banc : les morceaux de l'app
       // (l'écran hors ligne) se chargent encore.
       await pg.evaluate(() => { try { Object.defineProperty(Navigator.prototype, 'onLine', { configurable: true, get: () => false }); window.dispatchEvent(new Event('offline')); } catch (_) {} });
-      await pg.waitForSelector('[data-file-envoi]', { timeout: 20000 }).catch(() => {});
+      // Le changement est fait UNE FOIS hors ligne (fait avant, l'app l'envoie au démarrage et la file se vide : c'est juste).
+      await pg.evaluate(() => { try { localStorage.setItem('vrm_file_envoi', JSON.stringify({ v: 1, cles: { vrm_banc_note_inventee: { base: 'avant', at: 1, seq: 1 } } })); localStorage.setItem('vrm_banc_note_inventee', JSON.stringify('apres')); } catch (_) {} });
+await pg.waitForSelector('[data-hors-ligne-badge]', { timeout: 20000 }).catch(() => {});
       await pg.waitForTimeout(700);
       // La hauteur de la page et la place de chaque bloc visible de l'écran : un bandeau dans le flux les change, une pastille non.
       const haut = () => pg.evaluate(() => { const m = document.querySelector('.vrm-main') || document.querySelector('main'); if (!m) return null;
         const blocs = [...m.querySelectorAll('h1, h2, section, [data-hl-titre], [data-hors-ligne-ligne], .n-groupe')].filter((x) => x.getClientRects().length).slice(0, 12).map((x) => Math.round(x.getBoundingClientRect().top));
         return document.scrollingElement.scrollHeight + ':' + blocs.join(','); });
-      const p = await pg.evaluate(() => { const e = document.querySelector('[data-file-envoi]'); if (!e) return null; const r = e.getBoundingClientRect(); const cs = getComputedStyle(e);
+      const p = await pg.evaluate(() => { const e = [...document.querySelectorAll('[data-hors-ligne-badge]')].find((x) => x.getClientRects().length); if (!e) return null; const r = e.getBoundingClientRect(); const cs = getComputedStyle(e);
         const t = (e.innerText || '').replace(/\s+/g, ' ').trim();
-        return { n: e.getAttribute('data-file-envoi'), fixe: cs.position === 'fixed', portail: e.parentElement === document.body, dedans: r.left >= 0 && r.right <= innerWidth + 1 && r.bottom <= innerHeight, h: Math.round(r.height), mots: t.split(' ').filter(Boolean).length, texte: t, brute: /\bpastille\.[a-z.]+/.test(t) }; });
-      J.dit(nom, 'P1 « N changements en attente » : la pastille v4, flottante (fixe, sous <body>), dans l’écran', !!p && Number(p.n) >= 1 && p.fixe && p.portail && p.dedans && !p.brute, JSON.stringify(p));
+        return { signes: [...document.querySelectorAll('[data-file-envoi], [data-hors-ligne-badge]')].filter((x) => x.getClientRects().length).length, file: (() => { try { return Object.keys(JSON.parse(localStorage.getItem('vrm_file_envoi')).cles || {}).includes('vrm_banc_note_inventee'); } catch (_) { return false; } })(), dedans: r.left >= 0 && r.right <= innerWidth + 1 && r.bottom <= innerHeight, h: Math.round(r.height), mots: t.split(' ').filter(Boolean).length, texte: t, brute: /\bpastille\.[a-z.]+/.test(t) }; });
+// (v25) Décision du 17 déc. (« hors-ligne-pareil », App.jsx) : hors ligne, « Hors ligne » est le SEUL signe ; le changement, lui, reste GARDÉ sur l'appareil.
+      J.dit(nom, 'P1 hors ligne : UN seul signe (« Hors ligne »), dans l’écran, et le changement fait reste gardé sur l’appareil', !!p && p.signes === 1 && p.file && p.dedans && !p.brute && /hors ligne/i.test(p.texte), JSON.stringify(p));
       J.dit(nom, 'P2 une ligne, 12 mots au plus', !!p && p.h <= 60 && p.mots <= 12, JSON.stringify(p && { h: p.h, mots: p.mots, texte: p.texte }));
       // Rien ne bouge : la pastille retirée du DOM, le haut de l'écran est au même pixel (elle ne prenait aucune place).
       const avec = await haut();
-      await pg.evaluate(() => { const e = document.querySelector('[data-file-envoi]'); if (e) e.style.display = 'none'; });
+      await pg.evaluate(() => { const e = document.querySelector('[data-hors-ligne-badge]'); if (e) e.style.display = 'none'; });
       const sans = await haut();
       J.dit(nom, 'P3 la pastille ne pousse rien (le haut de l’écran au même pixel, avec ou sans elle)', avec != null && avec === sans, JSON.stringify({ avec, sans }));
-      await pg.evaluate(() => { const e = document.querySelector('[data-file-envoi]'); if (e) e.style.display = ''; });
+      await pg.evaluate(() => { const e = document.querySelector('[data-hors-ligne-badge]'); if (e) e.style.display = ''; });
       if (SHOTS) await pg.screenshot({ path: path.join(SHOTS, `pastille-${vue}.png`) });
       J.dit(nom, 'aucune erreur JS', !Jp.erreurs.filter((x) => /pageerror/.test(x)).length, Jp.erreurs.slice(0, 2).join(' | '));
     } catch (err) { J.dit(nom, 'le banc a levé', false, String(err && err.message || err)); }

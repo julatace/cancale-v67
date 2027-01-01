@@ -878,7 +878,7 @@ import { NoteMembreVu, NoteAcheteurOuVu } from '../NoteMembreVuApp.jsx';   // (1
 import { etatChezMoi, publierChezMoi, etatAchatChezMoi } from '../achatChezMoi.js';   // (22 nov., intégration finale)
 import { avecRemboursements, coutAchatNet, enAttenteDe, publierRemboursements, coutFicheNet, entreeAchatNet, rembFiche, texteRembPose } from '../coutAchatNet.js';   // (22 nov., intégration finale)
 import { publierAchatsSite, publierComptesAchats, usePartageAchats } from '../achats/nombresAchatsSites.js';
-import { useChoixAchats, voitCompte, voitSite as voitSiteAchats } from '../achats/FiltreAchats.jsx';   // (5 déc.) la rangée Plateformes · Comptes d'Achats
+import { useChoixAchats, voitCompte, voitSource } from '../achats/FiltreAchats.jsx';   // (5 déc.) la rangée Plateformes · Comptes d'Achats
 import { useEtatEgal, useMemoStable as useMemo, useIdentiteStable } from '../poseEgale.js';   // (30 nov., lot S2b) une pose d'état au même contenu garde la valeur d'avant
 import { InputDiffere } from '../composants/saisieDifferee.jsx';   // (28 nov., vitesse-fluide) la lettre d'abord, l'écran ensuite   // (25 nov.) le nombre d'achats Vinted montrés, pour le filtre par plateforme d'Achats
 
@@ -9799,7 +9799,9 @@ function Comptabilite({ besoins = null, filtreNatif = null, accounts, only, gara
   useEffect(() => () => { if (publieAchatsV) for (const s of ['vinted', 'kops']) publierComptesAchats(s, 'liste', null); }, [publieAchatsV]);
   const choixAchatsSC = useChoixAchats();
   // (18 déc.) + le SITE de l'achat (Kops ou Vinted) : choisir Kops ne montre que les achats lus sur Kops.
-  const compteAchatVu = (o) => voitSiteAchats(choixAchatsSC.sites, 'vinted') && voitCompte(choixAchatsSC.comptes, { compte: o && o._acc ? accNameOf(o._acc) : '', compteCle: cleCompteAchatV(o) });
+  // (1er janv. 2027, v25) La SOURCE, comme la vitrine (`voitSource` : le site de l'achat OU l'outil qui l'a lu). Demander « vinted » seul
+  // vidait la liste sous « Kops » : le nombre Kops tombait à 0, le filtre sautait, la liste revenait… et l'écran finissait à 0 partout.
+  const compteAchatVu = (o) => voitSource(choixAchatsSC.sites, { site: 'vinted', outil: o ? siteAchatDe(o) : '' }) && voitCompte(choixAchatsSC.comptes, { compte: o && o._acc ? accNameOf(o._acc) : '', compteCle: cleCompteAchatV(o) });
   // (5 nov.) LES ACHATS, PUBLIÉS JOUR PAR JOUR (`vrm_achats_jours`, synchronisé) et
   // achat par achat (`vrm_achats_releve`, cet appareil) — la règle de « Dépensé »
   // (hors annulés, `achatAnnule`, `montantCommande`, date de l'achat), son

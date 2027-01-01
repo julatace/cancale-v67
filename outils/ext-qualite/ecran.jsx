@@ -13,6 +13,7 @@ import { ajouterSourceApp } from '../../src/i18n/index.js';
 import frTout from '../../src/i18n/langues/fr.js';
 import { poserIcone, Coque, Page } from '../../src/natif/index.js';
 import VueAnnonces from '../../src/natif/ecrans/Annonces.jsx';
+import { grouperArticles } from '../../src/articles/groupesArticles.js';
 import PhotoEnDouble from '../../src/natif/ecrans/PhotoEnDouble.jsx';
 import AnnoncesFroides from '../../src/qualite/AnnoncesFroides.jsx';
 import PhotosAvantPublier from '../../src/qualite/PhotosAvantPublier.jsx';
@@ -83,7 +84,7 @@ function Ecran() {
   return (
     <Coque {...coque} titre="Annonces">
       <VueAnnonces articles={liste} comptes={compterArticles(M.articles, {})} filtre={filtre} onFiltre={setFiltre} sites={['vinted']} recherche="" onRecherche={() => {}} filtreSite={false}
-        actions={[]} onAction={() => {}} onFait={async () => ({ ok: true })} photoDouble={{ n: res.groupes.length, contenu }} froides={froides}
+        actions={[]} onAction={() => {}} onFait={async () => ({ ok: true })} photoDouble={{ n: res.groupes.length, contenu }} froides={froides} grouper={(arts, par) => grouperArticles(arts, par, {})}
         Photo={(src) => <img src={vignette(src)} alt=""/>} euros={euros} depuisTexte={() => '20 j'} nomSite={() => 'Vinted'} Icon={Icon}/>
     </Coque>
   );

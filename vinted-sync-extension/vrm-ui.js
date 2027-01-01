@@ -1800,15 +1800,12 @@ function plateformeCachee(site) { const p = plateformeBientotDe(site); return !!
     rt11_ouvrir_outil: { fr: "Ouvrir sur {via}", en: "Open on {via}", es: "Abrir en {via}", it: "Apri su {via}", de: "Auf {via} öffnen" },
     rt11_depose: { fr: "Déposé {d}", en: "Dropped off {d}", es: "Entregado {d}", it: "Consegnato {d}", de: "Abgegeben {d}" },
     v9_f_a_expedier: { fr: "À expédier", en: "To ship", es: "Por enviar", it: "Da spedire", de: "Zu versenden" },
-    v9_f_litiges: { fr: "Litiges", en: "Disputes", es: "Disputas", it: "Controversie", de: "Streitfälle" },
-    v9_f_retours: { fr: "Retours", en: "Returns", es: "Devoluciones", it: "Resi", de: "Rücksendungen" },
+    v9_f_retours: { fr: "Retours et litiges", en: "Returns and disputes", es: "Devoluciones y disputas", it: "Resi e controversie", de: "Rücksendungen und Streitfälle" },
     v9_f_annulees: { fr: "Annulées", en: "Cancelled", es: "Canceladas", it: "Annullate", de: "Storniert" },
     rv11_vendue: { fr: "Vendue {d}", en: "Sold {d}", es: "Vendida {d}", it: "Venduta {d}", de: "Verkauft {d}" },
     rv11_retour_geste: { fr: "L’article te revient", en: "The item is coming back", es: "El artículo vuelve a ti", it: "L’articolo torna da te", de: "Der Artikel kommt zurück" },
     rv11_rien: { fr: "Aucune commande ici", en: "No order here", es: "Ningún pedido aquí", it: "Nessun ordine qui", de: "Keine Bestellung hier" },
     rv11_rien_expedier: { fr: "Rien à expédier", en: "Nothing to ship", es: "Nada por enviar", it: "Niente da spedire", de: "Nichts zu versenden" },
-    rv11_rien_litiges: { fr: "Aucun litige en cours", en: "No dispute in progress", es: "Ninguna disputa en curso", it: "Nessuna controversia in corso", de: "Kein laufender Streitfall" },
-    rv11_rien_retours: { fr: "Aucun retour en cours", en: "No return in progress", es: "Ninguna devolución en curso", it: "Nessun reso in corso", de: "Keine laufende Rücksendung" },
     rv11_rien_annulees: { fr: "Aucune vente annulée", en: "No cancelled sale", es: "Ninguna venta cancelada", it: "Nessuna vendita annullata", de: "Kein stornierter Verkauf" },
     ac9_o_confirmer: { fr: "À valider", en: "To validate", es: "Por validar", it: "Da convalidare", de: "Freizugeben" },
     ac9_o_retours: { fr: "Retour / litige", en: "Return / dispute", es: "Devolución / disputa", it: "Reso / controversia", de: "Rückgabe / Streitfall" },
@@ -6873,7 +6870,7 @@ function plateformeCachee(site) { const p = plateformeBientotDe(site); return !!
     box-shadow: 0 14px 34px -10px rgb(0 0 0 / .62), 0 0 0 .5px rgb(255 255 255 / .07);
     transition: width var(--vrm-ile-rd, .62s) var(--vrm-ile-ressort, cubic-bezier(.2,1.3,.35,1)), height var(--vrm-ile-rd, .62s) var(--vrm-ile-ressort, cubic-bezier(.2,1.3,.35,1)), margin-left var(--vrm-ile-rd, .62s) var(--vrm-ile-ressort, cubic-bezier(.2,1.3,.35,1)), border-radius .45s ease, box-shadow .4s, opacity .18s linear, transform .3s ease; }
   .vrm-ile[data-phase="parti"] { opacity: 0; transform: scale(.85); }
-  .vrm-ile[data-place="logo"] { position: absolute; left: auto; margin-left: 0 !important; }
+  .vrm-ile[data-place="logo"] { position: absolute; top: auto; left: auto; margin-left: 0 !important; }
   .vrm-ile .vrm-ile-c { position: absolute; top: 0; left: 50%; width: var(--l, 300px); margin-left: calc(var(--l, 300px) / -2); box-sizing: border-box; display: flex; align-items: center; gap: 12px;
     min-height: 44px; padding: 12px 18px 12px 12px; opacity: 0; transform: scale(.9); filter: blur(3px); transition: opacity .12s, transform .2s, filter .12s; }
   .vrm-ile[data-place="logo"] .vrm-ile-c { left: 0; margin-left: 0; }

@@ -63,6 +63,9 @@ const servir = () => new Promise((res) => { const s = http.createServer((q, r) =
     console.log(`── ${T}`);
     // F — Ne plaisent pas
     { const { pg, erreurs } = await ouvrir('annonces');
+      // (1er janv. 2027, v25) Depuis le 31 déc. (« trier par marque, par taille »), au TÉLÉPHONE, ce groupe vit dans la feuille de la vue
+      // d'ensemble (« Détail », FeuilleRepartition `haut`) : on l'ouvre de SON geste ; à l'ordinateur il reste au-dessus de la liste.
+      if (tel) { const d = await pg.$('[data-ens-detail]'); dit(!!d, `${T} F « Détail » est là`); if (d) { await d.click(); await pg.waitForTimeout(700); } dit(!!(await pg.$('[data-ens-haut] [data-froides]')), `${T} F la feuille porte le groupe`); }
       const g = await pg.$('[data-froides]');
       dit(!!g && (await g.getAttribute('data-froides')) === '2' && (await g.getAttribute('data-froides-ouvert')) === '0', `${T} F « Ne plaisent pas » : 2, replié par défaut`, g ? [await g.getAttribute('data-froides'), await g.getAttribute('data-froides-ouvert')] : 'absent');
       dit((await pg.$$('[data-froide]')).length === 0, `${T} F replié : aucune rangée (jamais une carte qui s’impose)`);
