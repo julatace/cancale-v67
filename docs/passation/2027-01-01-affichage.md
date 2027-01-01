@@ -61,6 +61,28 @@ Cela ne concerne que la **toute première** ouverture sur un appareil : ensuite 
 - **annonces-nouvel-article N4** : le menu pouvait se refermer pendant un délai fixe ; on le rouvre jusqu'à ce que l'entrée reçoive le toucher.
   Vert deux fois sur deux ici ; le rouge de la CI n'a pas été reproduit.
 
+- **argent-pas-calcule A** : **défaut d'app**. Processeur ralenti : « Pas encore calculé » peint pendant 3 s alors que le calcul tournait (la patience de
+  l'écran finissait avant lui). Elle dure maintenant autant que le calcul, plus 1 s. Banc : `BANC_CPU=4`, rouge avant, vert après (390 et 1512).
+- **messages-etat-frais, témoin** : le banc lisait la **copie** à la place de l'écran et cliquait dans le vide. Il attend l'écran vrai. En le
+  rejouant avec un vrai toucher, il a montré un défaut d'app (ci-dessous).
+
+## Un toucher pendant l'ouverture : trois défauts d'app, corrigés
+À la 2ᵉ ouverture, la copie se peint avant que l'app réponde. Le toucher est gardé puis refait, mais :
+1. **la barre d'onglets** : le vrai bouton n'était jamais reconnu (la copie retire `data-n-onglet`). « Argent » s'enfonçait, rien ne s'ouvrait ;
+2. **une conversation** dont l'aperçu dit « accepté », « envoyé », « payé » : prise pour un geste qui engage, donc jamais refaite ;
+3. **tous les onglets, pas seulement à l'ouverture** : le filet qui force l'écran au bout de 1,5 s ne faisait plus rien depuis le 27 déc.
+   (`src/poseEgale.js` ignorait une valeur déjà demandée, même pas affichée). Les lectures retardaient l'écran, l'onglet déjà allumé.
+
+Toucher posé sur la copie ⇒ Argent ouvert, compté depuis la copie (390) :
+
+| processeur | avant | toucher reconnu, sans le filet | les deux |
+|---|---|---|---|
+| ralenti 4 fois | jamais | 2,3 à 15,7 s | 4,2 et 4,7 s |
+| ralenti 8 fois | jamais | 20 à 36 s, un passage perdu | 9,3 s |
+
+Les vrais gestes qui engagent ne sont toujours jamais refaits. Bancs : `copie-premier-toucher`, `messages-etat-frais`, `audit-toucher-copie`,
+`audit-v18-fluide` P4. Pas mesuré sur un vrai téléphone.
+
 ## Point 7 : trois causes
 1. Un morceau **préchargé** (`lazySur(...).precharger`) se disait prêt sans attendre la feuille de style demandée par la copie. Explication
    probable des trois tuiles (« Aujourd'hui », « Cette semaine », « Ce mois ») passées de deux rangées à une sous WebKit.
