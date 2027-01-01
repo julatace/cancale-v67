@@ -38,7 +38,7 @@ const attendre = (ms) => new Promise((r) => setTimeout(r, ms));
     for (const W of LARGEURS) for (const theme of THEMES) {
       const sombre = theme === 'sombre';
       const suf = `${W}-${theme}`;
-      const b = J.base(); b.abonnement = reponse('extension', 'vinted');
+      const b = J.base(); b.abonnement = reponse(process.env.BANC_MUTATION === 'offre' ? 'pro' : 'extension', 'vinted');   // BANC_MUTATION=offre : toute l'app ouverte ⇒ E1, E2, E4, E4b doivent rougir
       const o = await P.ouvrir(nav, { W, sombre, dsf: 2, b, url: '/?tab=journee', api: B.apiVolume, ls: J.ls(), vignette: J.vignette, contexte: J.contexte(W) });
       const pg = o.pg;
       try {
@@ -59,7 +59,15 @@ const attendre = (ms) => new Promise((r) => setTimeout(r, ms));
         await aller(pg, '?tab=settings');
         await attendre(1500);
         const e4 = await pg.evaluate(() => [...document.querySelectorAll('[data-v2-pm-section],[data-pm-cat],[data-v2-pm-cat]')].map((x) => x.getAttribute('data-v2-pm-section') || x.getAttribute('data-pm-cat') || x.getAttribute('data-v2-pm-cat')));
-        dit(!e4.some((c) => c && !['compte', 'moi', 'apparence', 'notifications'].includes(c)), `E4 ${suf} Réglages : Mon compte, Apparence, Notifications seuls`, JSON.stringify(e4));
+        // (26 déc., refonte) À l'ordinateur, « Vue générale » ouvre la page d'accueil de Paramètres : ce n'est pas une catégorie, et ce qu'elle
+        // montre est jugé comme le reste (E4b) — jamais la carte ni l'état d'un réglage hors de l'offre.
+        dit(e4.length > 0 && !e4.some((c) => c && !['accueil', 'compte', 'moi', 'apparence', 'notifications'].includes(c)), `E4 ${suf} Réglages : Mon compte, Apparence, Notifications seuls`, JSON.stringify(e4));
+        if (e4.includes('accueil')) {
+          await pg.click('[data-pr-accueil-ouvrir]').catch(() => {});
+          await pg.waitForSelector('[data-pr-accueil]', { timeout: 8000 }).catch(() => {});
+          const v = await pg.evaluate(() => { const r = document.querySelector('[data-pr-accueil]'); const l = (a) => (r ? [...r.querySelectorAll('[' + a + ']')].map((x) => x.getAttribute(a)) : []); return { la: !!r, cartes: l('data-pr-carte'), etats: l('data-pr-etat') }; });
+          dit(v.la && v.cartes.length > 0 && v.cartes.every((c) => ['compte', 'apparence', 'notifications'].includes(c)) && v.etats.every((c) => c === 'offre'), `E4b ${suf} « Vue générale » : les mêmes catégories et son offre, rien d'autre`, JSON.stringify(v));
+        }
         if (SHOTS) await pg.screenshot({ path: path.join(SHOTS, `reglages-${suf}.png`) });
       } catch (e) { dit(false, `${suf} sans exception`, e && e.message); }
       if (o.erreurs && o.erreurs.length) dit(false, `${suf} aucune erreur de page`, o.erreurs.join(' | '));

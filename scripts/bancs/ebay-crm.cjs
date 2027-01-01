@@ -128,12 +128,15 @@ const toucher = async (pg, tel, sel) => { const el = pg.locator(sel).locator('vi
 const aller = async (pg, q) => { try { await pg.goto(`http://localhost:${PORT}/?${q}`, { waitUntil: 'domcontentloaded' }); } catch (_) { await pg.waitForTimeout(500); await pg.goto(`http://localhost:${PORT}/?${q}`, { waitUntil: 'domcontentloaded' }); } };
 const regles = (pg, racine = '[data-crm-ebay]') => pg.evaluate((racine) => {
   const vis = (e) => { const r = e.getBoundingClientRect(); return e.getClientRects().length && r.width > 0 && r.height > 0 && r.bottom > 0 && r.top < innerHeight; };
+  // 44 px au doigt ; à la souris 36 px, la cible du design de l'ordinateur (26 déc., refonte-ordi.css ; comme le banc carte-stats). Le micro
+  // posé DANS le champ de recherche se mesure par son champ (36), à la souris seulement.
+  const SOURIS = matchMedia('(hover: hover) and (pointer: fine) and (min-width: 768px)').matches, MIN = SOURIS ? 36 : 44;
   const zones = [...document.querySelectorAll(racine + ', [data-n-feuille-couche][data-n-etat="ouverte"]')];
-  const petits = zones.flatMap((z) => [...z.querySelectorAll('button, a, [role="switch"], .n-rangee[data-n-touche="1"]')]).filter(vis).filter((b) => b.getBoundingClientRect().height < 43.5 && !b.closest('.n-segmente') && !(b.matches('[role="switch"]') && b.closest('label') && b.closest('label').getBoundingClientRect().height >= 43.5)).map((b) => (b.textContent || b.getAttribute('aria-label') || b.className || '').trim().slice(0, 24) + ':' + Math.round(b.getBoundingClientRect().height));
+  const petits = zones.flatMap((z) => [...z.querySelectorAll('button, a, [role="switch"], .n-rangee[data-n-touche="1"]')]).filter(vis).filter((b) => (b.closest('.n-recherche') && SOURIS ? b.closest('.n-recherche') : b).getBoundingClientRect().height < MIN - .5 && !b.closest('.n-segmente') && !(b.matches('[role="switch"]') && b.closest('label') && b.closest('label').getBoundingClientRect().height >= MIN - .5)).map((b) => (b.textContent || b.getAttribute('aria-label') || b.className || '').trim().slice(0, 24) + ':' + Math.round(b.getBoundingClientRect().height));
   const pleins = [...document.querySelectorAll('[data-n-variante="plein"]')].filter(vis).length;
   return { sw: document.documentElement.scrollWidth, iw: innerWidth, petits, pleins };
 }, racine);
-const verifQ = async (pg, t, quoi) => { const g = await regles(pg); dit(g.sw <= g.iw + 1 && !g.petits.length && g.pleins <= 1, `${t} Q — ${quoi} : pas de défilement de côté, cibles ≥ 44 px, un plein au plus`, JSON.stringify(g)); };
+const verifQ = async (pg, t, quoi) => { const g = await regles(pg); dit(g.sw <= g.iw + 1 && !g.petits.length && g.pleins <= 1, `${t} Q — ${quoi} : pas de défilement de côté, cibles ≥ 44 px au doigt (36 à la souris), un plein au plus`, JSON.stringify(g)); };
 
 async function rendu(b, { tel, sombre, nom }) {
   const t = nom;
@@ -157,7 +160,14 @@ async function rendu(b, { tel, sombre, nom }) {
     const actifs = await pg.$$eval('[data-crm-auto]', (x) => x.map((e) => e.getAttribute('data-crm-actif')));
     dit(actifs.length === 5 && actifs.every((v) => v === '0'), `${t} C3 — 5 automatismes, tous ÉTEINTS par défaut`, actifs.join());
     const n0 = envois.filter((e) => e.action === 'crmregler').length;
+    // (1er janv. 2027) « Merci après la vente » n'a plus de texte par défaut (9 déc. : SON texte) : allumer sans texte ouvre sa feuille, rien
+    // ne s'allume, rien ne part. La confirmation se juge ensuite sur « expédition », qui a un texte par défaut.
     await toucher(pg, tel, '[data-crm-auto="apresVente"]');
+    await pg.waitForSelector('[data-crm-feuille-auto="apresVente"]', { timeout: 6000 }).catch(() => {});
+    const sansTexte = await pg.evaluate(() => ({ feuille: !!document.querySelector('[data-n-etat="ouverte"] [data-crm-feuille-auto="apresVente"]'), actif: (document.querySelector('[data-crm-auto="apresVente"]') || { getAttribute() {} }).getAttribute('data-crm-actif') }));
+    dit(sansTexte.feuille && sansTexte.actif === '0' && envois.filter((e) => e.action === 'crmregler').length === n0, `${t} C3 — « Merci après la vente » sans texte : la feuille de SON texte s'ouvre, rien ne s'allume, rien ne part`, JSON.stringify(sansTexte));
+    await pg.keyboard.press('Escape'); await pg.waitForTimeout(600);
+    await toucher(pg, tel, '[data-crm-auto="expedition"]');
     await pg.waitForTimeout(400);
     const dialogue = await pg.$('[role="dialog"], [role="alertdialog"]');
     const annuler = await pg.$$('button');
@@ -165,13 +175,13 @@ async function rendu(b, { tel, sombre, nom }) {
     for (const x of annuler) { const tx = (await x.textContent() || '').trim(); if (tx === 'Annuler' && await x.isVisible()) { await x.click(); clicAnnuler = true; break; } }
     await pg.waitForTimeout(400);
     dit(!!dialogue && clicAnnuler && envois.filter((e) => e.action === 'crmregler').length === n0, `${t} C3 — allumer demande SA confirmation ; « Annuler » ⇒ rien n'est envoyé`, JSON.stringify({ dialogue: !!dialogue, clicAnnuler }));
-    await toucher(pg, tel, '[data-crm-auto="apresVente"]');
+    await toucher(pg, tel, '[data-crm-auto="expedition"]');
     await pg.waitForTimeout(400);
     for (const x of await pg.$$('button')) { const tx = (await x.textContent() || '').trim(); if (tx === 'Allumer' && await x.isVisible()) { await x.click(); break; } }
     await pg.waitForTimeout(800);
     const r = envois.filter((e) => e.action === 'crmregler').pop();
-    const actif = await pg.getAttribute('[data-crm-auto="apresVente"]', 'data-crm-actif').catch(() => null);
-    dit(r && r.quoi === 'apresVente' && r.actif === true && r.confirme === true && Array.isArray(r.textes) && r.textes.length === 2 && !/\{[a-z]+\}/i.test(r.textes.join('').replace(/\{(acheteur|article|suivi)\}/g, '')) && actif === '1', `${t} C3 — confirmé : \`crmregler\` actif + confirme, 2 versions par défaut dans SA langue ; l'interrupteur est allumé`, JSON.stringify(r));
+    const actif = await pg.getAttribute('[data-crm-auto="expedition"]', 'data-crm-actif').catch(() => null);
+    dit(r && r.quoi === 'expedition' && r.actif === true && r.confirme === true && Array.isArray(r.textes) && r.textes.length === 1 && /\{suivi\}/.test(r.textes[0]) && !/\{[a-z]+\}/i.test(r.textes.join('').replace(/\{(acheteur|article|suivi)\}/g, '')) && actif === '1', `${t} C3 — confirmé : \`crmregler\` actif + confirme, le texte par défaut dans SA langue (avec {suivi}) ; l'interrupteur est allumé`, JSON.stringify(r));
     const ml = await pg.getAttribute('[data-crm-modeles-liste]', 'data-crm-modeles-liste').catch(() => null);
     dit(ml === '2', `${t} C2 — les modèles de réponse se règlent sous les automatismes`, ml);
     const jl = await pg.getAttribute('[data-crm-journal]', 'data-crm-journal').catch(() => null);
