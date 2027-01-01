@@ -94,8 +94,11 @@ const gros = () => {
   return l;
 };
 const vide = () => [{ id: 'main', data: { vrm_bienvenue_vue: { at: iso(0) }, vrm_visite_vue: { at: iso(0) } } }];
+// (1er janv.) Un N° ne s'écrit « À envoyer » que si l'article de la vente est PROUVÉ (`numeroPasSur`, src/impression/lecturesTampon.js) ; sans sa
+// transaction, l'écran dit « N° à vérifier » (banc tampon-attend). V7 juge la plaque du N° : la vente à envoyer du jeu porte sa transaction lue.
+const jeuProuve = () => { const l = jeu(); l.push({ id: 'harvest_111_txn_62000', data: { capturedAt: iso(0.01), payload: { transaction: { id: 62000, item_id: 562000 } } } }); return l; };
 const JEUX = {
-  jeu: { lignes: jeu, comptes: NV.JEU_COMPTES },
+  jeu: { lignes: jeuProuve, comptes: NV.JEU_COMPTES },
   annul: { lignes: () => avecAnnulations(), comptes: NV.JEU_COMPTES },
   exclu: { lignes: exclu, comptes: NV.JEU_COMPTES },
   // Un TROISIÈME compte (vendeuse_c) a ses jetons mais AUCUNE ligne de ventes lisible : sa lecture
