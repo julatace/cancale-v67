@@ -110,8 +110,10 @@ export function FeuilleCentreNotifs({ onFermer, charger, ecrireLu, onAller, onRe
   const nonLuesToutes = entrees ? entrees.filter((e) => !estLue(e, lu)).length : 0;
   // (29 nov., finitions-29 — §5) L'en-tête dit le nombre de la PASTILLE (même règle, `repartitionNonLues`) ; le reste des non
   // lues est rangé dessous (« Déjà dans Messages · Ventes · Achats », « plus de 7 j ») — la liste, elle, reste complète.
-  const rep = entrees && lu !== null ? repartitionNonLues(ix, lu) : { cloche: null, ailleurs: {}, anciennes: 0 };
-  const nonLues = rep.cloche != null ? rep.cloche + entrees.filter((e) => e.local && !e.lue).length : nonLuesToutes;
+  const repJ = entrees && lu !== null ? repartitionNonLues(ix, lu) : { cloche: null, ailleurs: {}, anciennes: 0 };
+  // (1er janv. 2027) + celles de CET appareil (l'extension revenue en ligne) : la pastille de la cloche les compte aussi.
+  const rep = repJ.cloche != null ? { ...repJ, cloche: repJ.cloche + entrees.filter((e) => e.local && !e.lue).length } : repJ;
+  const nonLues = rep.cloche != null ? rep.cloche : nonLuesToutes;
   const reste = rep.cloche != null ? [...['messages', 'ventes', 'achats'].filter((o) => rep.ailleurs[o]).map((o) => tr('cn.deja.' + o, { n: rep.ailleurs[o] })), ...(rep.anciennes ? [tr('cn.deja.anciennes', { n: rep.anciennes })] : [])] : [];
   const resume = entrees && lu !== null && (nonLues > 0 || reste.length) ? (
     <p className="vrm-cn-resume" data-centre-cloche={String(nonLues)} data-centre-ailleurs={reste.length ? JSON.stringify(rep.ailleurs) : undefined} data-centre-anciennes={rep.anciennes ? String(rep.anciennes) : undefined}>
