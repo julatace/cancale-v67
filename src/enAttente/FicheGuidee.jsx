@@ -274,7 +274,7 @@ export function ChampsDetails({ M, v, poser, poserPlusieurs, marques, vu, actif 
           <p className="na-prop-tete"><Glyphe nom="spark" taille={14}/><span>{tr('av.marque.aConfirmer', { m: marqueAConfirmer })}</span></p>
           <button type="button" className="na-prop-modifier" onClick={() => poserPlusieurs({ marque: marqueAConfirmer, marqueConfirmee: marqueAConfirmer })} data-na-marque-oui=""><Glyphe nom="check" taille={16}/><span>{tr('av.marque.oui', { m: marqueAConfirmer })}</span></button>
         </div>) : null}
-      {groupes.map(([g, ks]) => <div key={g} className="na-carte" data-na-groupe={g}>{ks.map((k) => C[k])}{g === 'categorie' && idCat && schema !== undefined && !F.lu ? <p className="na-note" role="status" data-na-champs="pas-lus">{tr('cv.champs.lecture')}</p> : null}</div>)}
+      {groupes.map(([g, ks]) => <div key={g} className="na-carte" data-na-groupe={g}>{ks.map((k) => C[k])}{g === 'categorie' && idCat && !F.lu ? <p className="na-note" role="status" data-na-champs={schema === undefined ? 'lecture' : 'pas-lus'}>{tr(schema === undefined ? 'cv.champs.lecture' : 'cv.champs.pasLus')}</p> : null}</div>)}
       {guide ? <Pli titre={tr('na.plus')} sous={facultatifs.slice(0, 3).map((k) => tr('na.champ.' + k)).join(' · ')} ouvert={plein} icone="plus" attrs={{ 'data-na-facultatifs': '' }}>
         {facultatifs.map((k) => <div key={k} className="na-carte" data-na-groupe={k}>{C[k]}</div>)}</Pli> : null}
       {arbre ? <FeuilleArbre site="vinted" etat={arbreV} choisi={catExacte && arbreV && arbreV.arbre ? choixFeuille(arbreV.arbre, String(catExacte.id), arbreV.at) : null}

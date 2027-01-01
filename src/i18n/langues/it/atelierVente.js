@@ -472,6 +472,7 @@ export default {
   "cv.marques.pasAppris": "Scrivi una marca su vinted.fr una volta: VRM impara la ricerca.",
   "cv.surVinted": "Da compilare su Vinted",
   "cv.champs.pasSu": "Campi di Vinted non letti. Riprova.",
+  "cv.champs.pasLus": "Campi propri di questa categoria: non ancora letti.",
   "cv.champs.lecture": "VRM legge i campi di questa categoria.",
   "cv.mes.longueur": "Lunghezza",
   "cv.mes.largeur": "Larghezza",

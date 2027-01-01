@@ -472,6 +472,7 @@ export default {
   "cv.marques.pasAppris": "Tippe einmal eine Marke auf vinted.fr: VRM lernt die Suche.",
   "cv.surVinted": "Auf Vinted ausfüllen",
   "cv.champs.pasSu": "Vinted-Felder nicht gelesen. Versuch es erneut.",
+  "cv.champs.pasLus": "Felder dieser Kategorie: noch nicht gelesen.",
   "cv.champs.lecture": "VRM liest die Felder dieser Kategorie.",
   "cv.mes.longueur": "Länge",
   "cv.mes.largeur": "Breite",
