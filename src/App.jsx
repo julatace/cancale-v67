@@ -34243,8 +34243,11 @@ function AppCoeur() {
   React.useEffect(() => {
     if (ordi || !Array.isArray(sitesN1) || ebayPasSu) return;
     const ajoute = proprioBarre === true && Array.isArray(sitesN1Prouves) && sitesN1Prouves.length && sitesN1.includes('ebay') && !sitesN1Prouves.includes('ebay');
-    try { noterTetesSues(stTete, (t, s, z) => { const e = espaceCourant({ tab: t, sub: s, zone: z, sites: ajoute && s !== 'ebay' ? sitesN1Prouves : sitesN1 }); return e ? e.site : ''; }); } catch (_) {}
-  }, [ordi, Array.isArray(sitesN1) ? sitesN1.join(',') : '', Array.isArray(sitesN1Prouves) ? sitesN1Prouves.join(',') : '', proprioBarre === true, ebayPasSu]);   // eslint-disable-line react-hooks/exhaustive-deps
+    // (1er janv. 2027) « Propriétaire » pas encore lu : ses écrans eBay ne se notent pas (ils s'effaçaient pendant le passage par Ma journée d'un lien
+    // `?tab=plat_ebay`, et « Commandes » rouvert partait sans sa tête d'espace puis glissait de 7 px — banc reperes-fixes, plat_ebay · retour).
+    const ebayAVenir = proprioLuBarre == null && !sitesN1.includes('ebay');
+    try { noterTetesSues(stTete, (t, s, z) => { if (ebayAVenir && s === 'ebay') return undefined; const e = espaceCourant({ tab: t, sub: s, zone: z, sites: ajoute && s !== 'ebay' ? sitesN1Prouves : sitesN1 }); return e ? e.site : ''; }); } catch (_) {}
+  }, [ordi, Array.isArray(sitesN1) ? sitesN1.join(',') : '', Array.isArray(sitesN1Prouves) ? sitesN1Prouves.join(',') : '', proprioLuBarre, ebayPasSu]);   // eslint-disable-line react-hooks/exhaustive-deps
   // (1er janv., banc attente-fixe — eBay à 390) Un écran ouvert SUR un site (un lien, une notification : « ebay ») s'appelle déjà comme dans son espace
   // pendant que les sites se lisent : « Ventes » devenait « Commandes » et le « ? » glissait de 52 px.
   // Le propriétaire a toujours l'espace eBay, mais « propriétaire » se lit après les sites : ses commandes eBay rouvertes s'appelaient « Ventes » 1,4 s.
