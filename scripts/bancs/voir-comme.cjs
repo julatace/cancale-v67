@@ -104,6 +104,8 @@ const formes = (c) => { const n = Number(c); if (!Number.isFinite(n) || n <= 0) 
         const s = `V « ${vue} » · ${tab}`;
         dit(fuites.length === 0, s + ' : aucune somme du propriétaire, dès la première image', { fuites, peint: r.peint.slice(0, 12) });
         dit(r.bande.length > 3 && !/vc\./.test(r.bande) && entetes.includes(vue), s + ' : la bande dit la vue, l’en-tête part', { b: r.bande, entetes: entetes.slice(0, 4) });
+        const barre = await o.pg.evaluate(() => { const n = [...document.querySelectorAll('[data-n-onglets]')].find((e) => e.getBoundingClientRect().height > 0); return n ? { bas: Math.round(n.getBoundingClientRect().bottom), ecran: innerHeight } : null; });
+        if (W < 760) dit(!barre || barre.bas <= barre.ecran + 1, s + ' : la barre d’onglets tient dans l’écran, sous la bande', barre);
         if (process.env.VOIR) console.log('     ', JSON.stringify(r).slice(0, 700));
         if (vue === 'gratuit' && tab === 'journee') {
           const j = await o.pg.evaluate(() => ({ verrou: !!document.querySelector('[data-v2-chiffres] [data-calcul-ferme], [data-v2-bloc="chiffres"] [data-calcul-ferme]'), carte: !!document.querySelector('[data-journee-fermee]'), vendu: (document.querySelector('[data-v4-vendu]') || { getAttribute: () => null }).getAttribute('data-v4-vendu'), courbe: !!document.querySelector('[data-v4-courbe]'), ind: !!document.querySelector('[data-v4-ind-valeurs]'), ventes: document.querySelectorAll('[data-v2-vente]').length }));
