@@ -63,9 +63,9 @@ const termes={
  'mes-plateformes':'plateformes onglets visibles leboncoin vestiaire ebay vinted',
  'je-vends':'vends sneakers vetements categorie',
  // (1er janv., v20) ce qu'une vendeuse tape et qui ne trouvait rien : tampon, prix minimum, republier, photo, calme.
- 'proteger-prix':'prix minimum mini plancher protection proteger offre perte',
- 'publier-reglages':'ia photo photos publier brouillon annonce marge description marque invisible mise ligne en',
- 'choix-notifs':'notification calme nuit silence heures son email resume',
+ 'proteger-prix':'minimum mini plancher protection proteger offre perte',
+ 'publier-reglages':'ia photo photos publier brouillon marge description marque invisible ligne',
+ 'choix-notifs':'notification calme nuit silence heures sonnerie email resume',
  'automatismes-ecran':'ia automatisation automatique robot republier republication offres favoris baisse',
  'automatisations-ext':'ia automatisation automatique robot republier republication offres favoris baisse',
  widget:'widget iphone ecran accueil scriptable',

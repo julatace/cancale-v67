@@ -109,7 +109,7 @@ const dit = (c, m, d) => { if (c) ok++; else ko++; console.log((c ? 'OK  ' : 'KO
     ['Nouveau N° (carton)', /title: `Nouveau numéro pour « \$\{it\.title\} »`/.test(A)],
     ['Déclarer perdu', /Déclarer l'article N°\$\{n\} PERDU \?/.test(A)],
     ['Déconnecter un compte Vinted', /askConfirm\(\{title:`Déconnecter « \$\{accNameOf\(a\)\} » \?`/.test(A)],
-    ['Restaurer une sauvegarde', /askConfirm\(\{ title:tr\('r20\.rest\.titre'\)/.test(A) && /'r20\.rest\.titre': *"Restaurer cette sauvegarde \?"|"r20\.rest\.titre": *"Restaurer cette sauvegarde \?"/.test(require('fs').readFileSync(require('path').join(__dirname, '..', 'src/i18n/langues/fr/reglagesV20.js'), 'utf8'))],
+    ['Restaurer une sauvegarde', /askConfirm\(\{ ?title: ?['"`]Restaurer cette sauvegarde \?/.test(A)],
     ['Vestiaire « Un seul N° »', /title: `Un seul N° : N°\$\{numVinted\}`/.test(A)],
   ];
   for (const [nom, c, d] of gardees) dit(c, `D la confirmation reste : ${nom}`, d);
