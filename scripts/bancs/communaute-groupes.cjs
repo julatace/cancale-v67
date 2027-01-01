@@ -40,7 +40,9 @@ const MIME = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css
 const repondre = async (pg, oui) => { try { await pg.waitForSelector('[data-confirmation]', { timeout: 10000 }); const t = await pg.evaluate(() => document.querySelector('[data-confirmation]').innerText); await pg.waitForTimeout(300); if (oui) await pg.click('[data-confirmer-ok]'); else await pg.keyboard.press('Escape'); return t; } catch (_) { return ''; } };
 let ko = 0, ok = 0;
 const dit = (c, m, d) => { if (c) ok++; else ko++; console.log((c ? '  ✅ ' : '  ❌ ') + m + (d && !c ? ' — ' + String(d).slice(0, 220) : '')); };
-const essaie = async (nom, f) => { try { await f(); } catch (e) { dit(false, nom, String(e && e.message || e).split('\n')[0].slice(0, 200)); } };
+// Chaque scène repart d'une minute neuve : le vrai api/compte.js limite un vendeur à 60 demandes par minute, le banc en fait une semaine en deux.
+let debits = { _viderDebits() {} };
+const essaie = async (nom, f) => { debits._viderDebits(); try { await f(); } catch (e) { dit(false, nom, String(e && e.message || e).split('\n')[0].slice(0, 200)); } };
 
 // ── Les personnes (inventées) ────────────────────────────────────────────────
 const A = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', Bu = 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb';
@@ -239,6 +241,7 @@ const deborde = (pg) => pg.evaluate(() => document.documentElement.scrollWidth -
 const secretsDans = (s, autre) => [autre, USERS[autre].email, USERS[autre].login].filter((x) => s.includes(x));
 
 (async () => {
+  debits = await import('file://' + path.join(RACINE, 'api', '_lib', 'debit-vendeur.js'));
   try { compte = (await import('file://' + path.join(RACINE, 'api', 'compte.js'))).default; }
   catch (e) { console.log('❌ api/compte.js ne se charge pas : ' + e.message); process.exit(1); }
   await new Promise((res, rej) => { srv.once('error', rej); srv.listen(PORT, res); }).catch((e) => { console.log('❌ le port ' + PORT + ' est pris (' + e.code + ')'); process.exit(1); });
