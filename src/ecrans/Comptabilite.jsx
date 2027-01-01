@@ -9090,11 +9090,15 @@ function Comptabilite({ besoins = null, filtreNatif = null, accounts, only, gara
   // Le préfixe des nouveaux numéros (Réglages). Lu au montage puis rattrapé
   // quand le nuage arrive (§5.49), et suivi quand il change dans Réglages.
   const [prefNum, setPrefNum] = useState(() => prefixeNumeros());
+  // (1er janv. 2027, v20-stock) SA réponse à « Commencer avec l'étiquetage ? » relance la numérotation TOUT DE SUITE : avant,
+  // « Numéroter mes 22 articles » touché dans Aujourd'hui ne donnait aucun N° tant qu'un autre événement ne passait pas.
+  const [departTick, setDepartTick] = useState(0);
   useEffect(() => {
     const maj = () => setPrefNum(prefixeNumeros());
     const off = onCloudReady(maj);
-    window.addEventListener('vrm-prefixe', maj);
-    return () => { window.removeEventListener('vrm-prefixe', maj); if (typeof off === 'function') off(); };
+    const relancer = () => { maj(); setDepartTick((t) => t + 1); };
+    window.addEventListener('vrm-prefixe', relancer); window.addEventListener('vrm-etiquetage', relancer);
+    return () => { window.removeEventListener('vrm-prefixe', relancer); window.removeEventListener('vrm-etiquetage', relancer); if (typeof off === 'function') off(); };
   }, []);
   // (nextNumero est déclaré plus bas, après saleOv dont il dépend.)
   const garageNums = useMemo(()=>{ const s=new Set(); Object.values(garageGrid||{}).forEach(a=>{ if(Array.isArray(a)) a.forEach(v=>{const t=(v||'').trim().toLowerCase(); if(t)s.add(t);}); }); return s; }, [garageGrid]);
@@ -15112,7 +15116,7 @@ function Comptabilite({ besoins = null, filtreNatif = null, accounts, only, gara
   }, [annBase, numeros, listingDates, lbcAussi, deCoteReg]);
   // (14 nov., idée 133) « Ce que VRM a trouvé chez toi » CONSOMME ce nombre (la base même de la grille) :
   // Annonces le publie, Ma journée le lit (src/accueilReste/trouveChezToi.js). Liste pas lue ⇒ rien publié.
-  useEffect(() => { if (Array.isArray(listings.items) && !listings.error && !listings.incomplet) { try { if (publierSansNumero(localStorage, AUTH.user && AUTH.user.id, annStats.sansNum)) window.dispatchEvent(new CustomEvent('vrm:save', { detail: { k: 'vrm_trouve_sans_numero' } })); } catch (_) {} } }, [annStats.sansNum, listings.items, listings.error, listings.incomplet]);
+  useEffect(() => { if (Array.isArray(listings.items) && !listings.error && !listings.incomplet) { try { if (publierSansNumero(localStorage, AUTH.user && AUTH.user.id, annStats.sansNum, Date.now(), masqueesSurEtagere.filter((it) => !String((numeros[it.id] || {}).numero || '').trim()).length)) window.dispatchEvent(new CustomEvent('vrm:save', { detail: { k: 'vrm_trouve_sans_numero' } })); } catch (_) {} } }, [annStats.sansNum, listings.items, listings.error, listings.incomplet, masqueesSurEtagere, numeros]);
   // (9 nov., « vendre plus ») Les deux nombres de la vue « À relancer », sur la MÊME
   // base que la grille (`annBase`) : qui dorment au seuil choisi, favoris sans vente.
   // Annonces pas lues ⇒ `null` (le bouton ne dit pas 0).
@@ -17821,7 +17825,7 @@ function Comptabilite({ besoins = null, filtreNatif = null, accounts, only, gara
   // arrivent souvent APRÈS les annonces. Sans elle, une annonce déjà rendue
   // garderait le numéro neuf qu'on vient justement d'éviter.
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [listings.items, masqueesSurEtagere, listings.complets, cloudReady, numVentesParIdentite, sales.items, txnPret, verNumTick, listingDates, reservesNum, recreesEff, repubMain, repubMainEff, empreintesVinted, venduesVinted, pairsLost, reponsesRepubTick, eaTick, eaMarques, eaMarquesSans, eaCouv]);
+  }, [listings.items, masqueesSurEtagere, listings.complets, cloudReady, numVentesParIdentite, sales.items, txnPret, verNumTick, listingDates, reservesNum, recreesEff, repubMain, repubMainEff, empreintesVinted, venduesVinted, pairsLost, reponsesRepubTick, eaTick, eaMarques, eaMarquesSans, eaCouv, departTick]);
   // (15 nov., src/republieTelephone.js) LA MÉMOIRE DES EMPREINTES DES FICHES NUMÉROTÉES : l'extension efface
   // celle d'une annonce supprimée ; VRM la garde (60 jours) pour reconnaître sa republication.
   useEffect(() => {

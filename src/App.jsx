@@ -38538,12 +38538,23 @@ function AppCoeur() {
   // ouvre la 1re trouvaille (la fiche du N° quand un N° est tapé). Les lignes sont des
   // boutons : Entrée et Espace les ouvrent d'eux-mêmes. Une composition (accents, IME)
   // en cours n'est jamais interrompue.
-  const lignesClavier = () => { const p = document.getElementById('vrm-recherche-resultats'); return p ? [...p.querySelectorAll('[data-tout-parcours], .vrm-recherche-ligne, [data-recherche-recent]')].filter(x => !x.disabled && x.getClientRects().length) : []; };
+  // (1er janv. 2027, v20-stock) Un panneau PÉRIMÉ (les résultats du texte d'avant) n'offre aucune ligne au clavier.
+  const lignesClavier = () => { const p = document.getElementById('vrm-recherche-resultats'); return p && !p.hasAttribute('data-recherche-perimee') ? [...p.querySelectorAll('[data-tout-parcours], .vrm-recherche-ligne, [data-recherche-recent]')].filter(x => !x.disabled && x.getClientRects().length) : []; };
   const allerLigne = (l, j) => { if (j === -1) { try { gsChampRef.current && gsChampRef.current.focus({ preventScroll: true }); } catch (_) {} return; } const x = l[j]; if (!x) return; try { x.focus({ preventScroll: true }); x.scrollIntoView({ block: 'nearest' }); } catch (_) {} };
   const clavierChamp = (e) => {
     if (e.nativeEvent && e.nativeEvent.isComposing) return;
     if (e.key === 'ArrowDown') { const l = lignesClavier(); const j = voisinClavier(l.length, -1, 'ArrowDown'); if (j != null && j >= 0) { e.preventDefault(); allerLigne(l, j); } return; }
-    if (e.key === 'Enter') { const l = lignesClavier().filter(x => !x.hasAttribute('data-recherche-recent')); if (l[0]) { e.preventDefault(); l[0].click(); } }
+    if (e.key === 'Enter') {
+      // Entrée pressée avant que les résultats aient suivi : elle attend CEUX du texte tapé (3 s au plus), jamais ceux d'avant.
+      const voulu = FIL_RECHERCHE.lire().q, fin = Date.now() + 3000;
+      const ouvrirPremier = () => {
+        if (FIL_RECHERCHE.lire().q !== voulu) return true;
+        const p = document.getElementById('vrm-recherche-resultats'); if (p && p.hasAttribute('data-recherche-perimee')) return Date.now() > fin;
+        const l = lignesClavier().filter(x => !x.hasAttribute('data-recherche-recent')); if (l[0]) l[0].click(); return true;
+      };
+      if (voulu.trim()) e.preventDefault();
+      if (!ouvrirPremier()) { const t = setInterval(() => { if (ouvrirPremier()) clearInterval(t); }, 30); }
+    }
   };
   const clavierPanneau = (e) => {
     if (!['ArrowDown', 'ArrowUp', 'Home', 'End'].includes(e.key) || e.altKey || e.metaKey || e.ctrlKey) return;
