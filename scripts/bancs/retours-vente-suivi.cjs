@@ -93,10 +93,11 @@ const segment = async (pg, i) => { await pg.locator('[data-vn="ventes"] .n-segme
       console.log(`\n── Ventes · suivi des retours · ${W} · ${th}`);
       const { ctx, pg, erreurs } = await ouvrirVentes(nav, { W, sombre, b });
       await segment(pg, 1);
-      if (tel) { await pg.locator('[data-vq-case="retours"]').first().click({ timeout: 5000 }).catch(() => {}); await pg.waitForTimeout(1500); await pg.locator('[data-vr-anciens]').first().click({ timeout: 1500 }).catch(() => {}); await pg.waitForTimeout(400); }   // (1er janv. 2027) au téléphone : la case « Retours et litiges », une liste par avancement
+      if (tel) { await pg.locator('[data-vq-case="retours"]').first().click({ timeout: 5000 }).catch(() => {}); await pg.waitForTimeout(1500); }   // (1er janv. 2027) au téléphone : la case « Retours et litiges », une liste par avancement
       else { const replie = await pg.evaluate(() => (document.querySelector('[data-vr-groupe]') || {}).getAttribute && document.querySelector('[data-vr-groupe]').getAttribute('data-vr-groupe'));
         if (replie === 'replie') await pg.locator('[data-vr-groupe] .n-groupe-repli').first().click({ timeout: 5000 }).catch(() => {}); await pg.waitForTimeout(700); }
       await attendre(pg, (T) => !!document.querySelector(`[data-retour="${T.A}"][data-retour-suivi]`), 15000, T);
+      if (tel) { await pg.locator('[data-vr-anciens]').first().click({ timeout: 5000 }).catch(() => {}); await pg.waitForTimeout(500); }   // les terminés sont repliés
       await pg.evaluate(() => { const g = document.querySelector('[data-vr-groupe]'); if (g) g.scrollIntoView({ block: 'start' }); });
       await pg.waitForTimeout(500);
       const m = await pg.evaluate(mesure, T);
