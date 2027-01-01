@@ -53804,9 +53804,9 @@ async function gestionLire(msg, sender) {
     return r && r[0] ? { ok: true, m: Object.fromEntries(yms.map((k) => [k, r[0][k] || undefined])) } : { ok: false, code: 'lecture' };
   }
   if (msg.quoi === 'stats') {
-    // (31 déc., stats-simples) + `cg` : « Tous tes comptes » publié par l'app (src/coupDoeil.js `publicationCoupDoeil`) ; absent ⇒ null (« — »).
-    const r = await sbGet('app_data?id=eq.vrm_gestion&select=at:data->at,s:data->s,cg:data->cg');
-    return r === null ? { ok: false, code: 'lecture' } : { ok: true, at: r[0] ? r[0].at : null, s: r[0] ? r[0].s || null : null, cg: r[0] ? r[0].cg || null : null };
+    // <un-compte-regle> « Tous tes comptes » (`cg`) n'est plus lu ici : il est dans VRM seul (1er janv. 2027).
+    const r = await sbGet('app_data?id=eq.vrm_gestion&select=at:data->at,s:data->s');
+    return r === null ? { ok: false, code: 'lecture' } : { ok: true, at: r[0] ? r[0].at : null, s: r[0] ? r[0].s || null : null };
   }
   // (27 déc.) + le porte-monnaie LU de chaque compte (scalaires, jamais `data` entier) : « En attente » et « Disponible », comme dans l'app.
   // <un-compte-regle> le porte-monnaie du compte de L'ONGLET seul (filtré AVANT la lecture) ; pas su ⇒ aucun (« — »).

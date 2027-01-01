@@ -817,7 +817,6 @@ function plateformeCachee(site) { const p = plateformeBientotDe(site); return !!
     ve9_ia_epuise: { fr: "{a} sur {b} ce mois", en: "{a} of {b} this month", es: "{a} de {b} este mes", it: "{a} su {b} questo mese", de: "{a} von {b} diesen Monat" },
     or9_plus: { fr: "Autres gestes", en: "More actions", es: "Más acciones", it: "Altre azioni", de: "Weitere Aktionen" },
     ann9_mes: { fr: "Mes annonces", en: "My listings", es: "Mis anuncios", it: "I miei annunci", de: "Meine Anzeigen" },
-    pg9_achats_jamais: { fr: "Achats pas encore lus", en: "Purchases not read yet", es: "Compras aún no leídas", it: "Acquisti non ancora letti", de: "Käufe noch nicht gelesen" },
     ah9_achats: { fr: "Achats chez toi", en: "Bought from you", es: "Compras contigo", it: "Acquisti da te", de: "Käufe bei dir" },
     ah9_total: { fr: "Montant", en: "Amount", es: "Importe", it: "Importo", de: "Betrag" },
     ah9_dernier: { fr: "Dernier", en: "Latest", es: "Último", it: "Ultimo", de: "Letzter" },
