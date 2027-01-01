@@ -26,6 +26,7 @@ const dit = (ok, l, d) => { n++; if (!ok) ko++; console.log(`${ok ? 'OK  ' : 'KO
 
 // Mutations : (fichier, avant, après, contrôle attendu rouge)
 const MUTATIONS = {
+  'pays-aux-anciens': ['src/pays.js', ' && t >= PAYS_PLUS_TARD_DEPUIS', '', 'P5'],
   'defaut-espagne': ['src/pays.js', "export const PAYS_DEFAUT = 'FR';", "export const PAYS_DEFAUT = 'ES';", 'P1'],
   'urssaf-partout': ['api/_lib/rappel-urssaf.js', "if (main && mainHorsFrance(main)) return", 'if (false) return', 'P2'],
   'fiscal-partout': ['api/_lib/rappel-fiscal.js', "if (mainHorsFrance(m)) return", 'if (false) return', 'P2'],
@@ -88,8 +89,11 @@ async function auditer() {
   // P5
   const app = texte('src/App.jsx'), cnx = texte('src/ecrans/Connexion.jsx'), idx = texte('src/i18n/index.js');
   const sync = /CLES_PROFIL_FISCAL\s*=\s*\[[^\]]*CLE_PAYS/.test(app) && /\n\s*CLE_PAYS,\s*\n/.test(app);
-  dit(sync && /pays/.test(cnx) && /user_metadata|data:\s*\{[^}]*pays/.test(cnx + app) && /export const CHOIX_LANGUE_OUVERT = false;/.test(idx),
-    'P5 le pays est synchronisé (main), demandé à l’inscription, et la langue reste cachée (CHOIX_LANGUE_OUVERT = false)', { sync });
+  const D = { creeLe: '2027-01-02T10:00:00Z' }, ecranArgent = texte('src/ecrans/Compta.jsx');
+  // (1er janv. 2027, décision) plus à l'inscription : au premier passage dans Argent, à un compte neuf sans réponse seulement ; jamais à un compte d'avant.
+  const demande = P.paysADemander(D) === true && P.paysADemander({ ...D, range: { pays: 'IT' } }) === false && P.paysADemander({ ...D, meta: 'DE' }) === false && P.paysADemander({ creeLe: '2026-12-30T10:00:00Z' }) === false && P.paysADemander({}) === false && P.paysADemander() === false;
+  dit(sync && demande && /<PaysAuBonMoment /.test(ecranArgent) && !/valeurPays|paysDevine/.test(cnx) && /export const CHOIX_LANGUE_OUVERT = false;/.test(idx),
+    'P5 le pays est synchronisé (main), demandé une fois dans Argent à un compte neuf (jamais deviné à l’inscription, jamais redemandé aux anciens), et la langue reste cachée (CHOIX_LANGUE_OUVERT = false)', { sync });
 
   // P6
   const cps = texte('src/CompteProSiret.jsx');

@@ -69,7 +69,7 @@ const J = 864e5;
       // (1er janv., décision : « une phrase et un bouton ») Rien de publié : ni case, ni « — » répété, ni 0 — « pas su » n'est jamais un chiffre.
       ok(x.T.length === 0, `${vue} : rien de publié ⇒ aucune case vide`, x.T.map((q) => q.t));
       ok(!/\d+\s*€|(^|\s)0(\s|$)/.test(x.texte), `${vue} : « pas su » n'est jamais écrit 0 ni en euros`, x.texte.slice(0, 300));
-      ok((x.texte.match(/Ouvre VRM une fois/g) || []).length === 1, `${vue} : la raison dit le geste (ouvrir VRM), UNE fois`, x.texte.slice(0, 300));
+      ok((x.texte.match(/VRM s’ouvre dans un onglet/g) || []).length === 1, `${vue} : UNE phrase, qui dit ce que fait le bouton`, x.texte.slice(0, 300));
       const bo = await R(() => { const r = document.getElementById('vrm-badge').shadowRoot, l = [...r.querySelectorAll('[data-ge-cg] button[data-ge-calculer]')].filter((e) => e.getClientRects().length); return l.map((e) => Math.round(e.getBoundingClientRect().height)); });
       ok(bo.length === 1 && bo[0] >= (tel ? 44 : 32), `${vue} : UN bouton, qui calcule`, bo);
       ok(x.comptes === null || x.comptes === 0, `${vue} : aucun compte compté sans publication`);
