@@ -76,7 +76,12 @@
     html:root:root:root body .vrm-main .vrm-market-space:has(.vrm-noacc) .vrm-inbox-column [data-fils-pas-lus] { padding-inline: 0 !important; }
     /* Stock : la recherche 6 px plus bas que « Meubles · Articles ». Extension : « Détails » partait seul dans la 2e colonne. */
     html:root:root:root body .vrm-main .ro-outils > .sr-cherche-ligne { margin-top: 0 !important; }
-    html:root:root:root body .vrm-main [data-ecran-extension][data-br-global="afaire"] { columns: auto !important; max-width: 960px !important; }
+    html:root:root:root body .vrm-main [data-ecran-extension][data-br-global="afaire"] { columns: auto !important; }
+    html:root:root:root body .vrm-main [data-ecran-extension][data-br-global="afaire"] > :not(h1) { max-width: 960px !important; }
+    html:root:root:root body .vrm-main .vrm-market-space:has(.vrm-noacc) .vrm-chat-empty { display: none !important; }
+    /* Déclarer : les deux aides au doigt large touchaient la rangée ou l'option du dessus. */
+    html:root body .vrm-main [data-recap-imprimer-note] { margin-top: 20px !important; }
+    html:root body .vrm-main [data-statut-carte] .vrm-statut-grille { margin-bottom: 20px !important; }
     /* Le pied d'un groupe encadré est DANS le cadre : il prend la marge des lignes. */
     html:root body .vrm-main .vrm-set .vrm-ios-groupe > .vrm-ios-groupe-pied { margin: 0 !important; padding: 8px 16px 12px !important; }
     html:root body .vrm-main .vrm-ebay-panneau .n-groupe.n-groupe > .n-groupe-tete { padding-inline: 16px !important; }
@@ -87,7 +92,7 @@
     html:root body .vrm-main .pp-courante .pp-bulle { padding: 10px 14px !important; }
     /* eBay, retours : le titre du groupe collé au bord de sa carte, la rangée en gélule dans un cadre ; les tâches et les évaluations sans marge. */
     html:root body .vrm-main .n-groupe[data-lsi] { background: transparent !important; }
-    html:root body .vrm-main .n-groupe[data-lsi] > .n-groupe-carte, html:root body .vrm-main .n-groupe-carte:has(> [data-vrm-panneau="automatisations"]) { border-radius: 12px !important; box-shadow: none !important; }
+    html:root body .vrm-main .n-groupe-carte > .n-rangee { border-radius: 0 !important; box-shadow: none !important; }   /* une rangée en gélule DANS sa carte (Favoris, retours eBay) */
     html:root body .vrm-main .vrm-ebay-panneau > :is(.vrm-ebay-tasks, .vrm-ebay-evaluations) { padding: 12px 16px 14px !important; margin: 0 0 12px !important; }
     html:root body .vrm-main .vrm-set-carte details.n-pourquoi > summary, html:root body .vrm-main [data-imprimante-reglage] details:not(.vrm-settings-guide) > summary { padding-inline: 12px !important; }
     html:root body .vrm-main .vrm-verif-rangee .n-bouton, html:root body .vrm-main .vrm-verif-rangee button { margin-top: 8px !important; }
