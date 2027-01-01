@@ -132,7 +132,7 @@ async function juger(src) {
     dit(b && new RegExp(`onClick=\\{ventesDe\\(siteVers\\(${champ.replace('.', '\\.')}\\)\\)\\}`).test(b) && !/onClick=\{ouvrirVentes\}/.test(b), `C3 Statistiques · ${bloc} : chaque rangée ouvre les ventes de SON site`, b.slice(0, 200));
   }
   // (1er janv.) Un site caché (« Autres sites ») n'a pas d'écran à lui : sa rangée ouvre toutes les ventes, jamais Aujourd'hui.
-  dit(/const siteVers = \(site\) => \(plateformeCachee\(site\) \? '' : site\);/.test(sp), 'C3 un site caché ⇒ Ventes de tous les sites');
+  dit(/export const siteVers = \(site\) => \(plateformeCachee\(site\) \? '' : site\);/.test(lire('src/navigation/siteVersVentes.js')) && /import \{ siteVers \} from '\.\.\/\.\.\/navigation\/siteVersVentes\.js';/.test(sp), 'C3 un site caché ⇒ Ventes de tous les sites');
   dit(/const ventesDe = \(site\) => \(onNav \? \(\) => onNav\(ongletVentesSite\(site\)\)/.test(sp), 'C3 `ventesDe` passe par `ongletVentesSite` (une seule règle)');
 
   // ── C4 ──
