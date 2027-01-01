@@ -409,6 +409,10 @@ async function parcours(b, vp, sombre, nom) {
   await essaie(nom + ' A', async () => {
     await accueil(pg);
     await pg.click('[data-ebt-chiffre="avenir"]'); await attendre(pg, '[data-ebe-partie="chiffres"]');
+    // « À venir » ouvre « Par commande » (le détail de CE nombre) ; « Le mois » est la pilule d'à côté.
+    const venir = await pg.getAttribute('[data-ebe-chiffres]', 'data-ebe-chiffres').catch(() => null);
+    dit(venir === 'commandes', `A0 ${nom} : « À venir » ouvre Chiffres · Par commande, le détail de ce nombre`, venir);
+    await pg.click('[data-ebe-chiffres-choix="mois"]');
     await attendre(pg, '[data-ebc-bloc="mois-v4"][data-etat="lu"]');
     const c = await pg.evaluate(() => {
       const g = document.querySelector('[data-ebc-bloc="mois-v4"] [data-arg-graphe]');
