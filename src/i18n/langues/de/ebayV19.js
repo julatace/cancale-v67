@@ -9,4 +9,5 @@ export default {
   "ebv19.t.enligne": "Online",
   "ebv19.t.valeur": "Wert",
   "ebv19.t.observes": "Beobachtet",
+  "ebv19.numAVerifier": "Nr. prüfen",
 };

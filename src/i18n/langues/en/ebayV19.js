@@ -9,4 +9,5 @@ export default {
   "ebv19.t.enligne": "Live",
   "ebv19.t.valeur": "Value",
   "ebv19.t.observes": "Watched",
+  "ebv19.numAVerifier": "No. to check",
 };

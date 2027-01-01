@@ -82,7 +82,7 @@ for (const n of ast.program.body) {
   if (d.type === 'FunctionDeclaration' && d.id) decl.set(d.id.name, src.slice(d.start, d.end));
   if (d.type === 'VariableDeclaration') for (const v of d.declarations) if (v.id && v.id.name) decl.set(v.id.name, `${d.kind} ${src.slice(v.start, v.end)};`);
 }
-const VOULUS = ['BENEF_CHAMPS', 'beneficeVide', 'ajouterVenteBenefice', 'jourBeneficeEnTableau', 'cumulerBenefice', 'resumeBenefice', 'beneficeDesJours', 'caVintedDuMois', 'beneficeParSite', 'beneficePeriode',
+const VOULUS = ['noterDepuisEbay', 'BENEF_CHAMPS', 'beneficeVide', 'ajouterVenteBenefice', 'jourBeneficeEnTableau', 'cumulerBenefice', 'resumeBenefice', 'beneficeDesJours', 'caVintedDuMois', 'beneficeParSite', 'beneficePeriode',
   'ventesAutresBenefice', 'numeroLbcIdentite', 'numLigneEbay', 'couvertureBenefice', 'caBeneficeDuMois', 'comptaDepensesJour'];
 const manquants = VOULUS.filter((k) => !decl.has(k));
 dit(!manquants.length, 'les fonctions du bénéfice existent dans App.jsx', manquants.join(', '));
@@ -144,6 +144,8 @@ const charger = () => {
     const ctx = vm.createContext({ console, Date, Math, Number, String, Object, Array, JSON, isFinite, isNaN, parseFloat, parseInt, RegExp, Set, Map, localStorage: FAUX_LS, tr: (k) => (k === 'compta.couvertureAilleurs' ? 'vendu ailleurs' : k) });
     try {
       const out = vm.runInContext(code, ctx);
+      // (1er janv. 2027) Sans la date de publication de l'annonce, aucun N° (audit-ebay-date-publication) : la synchro l'a gardée.
+      out.noterDepuisEbay(Object.fromEntries(['111', '112', '113', '114', '115'].map((id) => [id, Date.now() - 864e5])));
       // Un appel « à blanc » pour faire lever ce qui manque à l'exécution.
       out.beneficePeriode({ jours: { '2026-01-02': [1, 100, 0, 1, 50, 100, 0] }, compta: {}, ligneUrssaf: { mois: [] }, taux: 13.5, periode: 'mois' });
       out.ventesAutresBenefice({ lbc: LBC_TEST, ebay: EBAY_TEST, numeros: FICHES, achat: (f) => Number(f.buyPrice), numLbc: (v) => out.numeroLbcIdentite(v, LBC_ITEMS, LBC_LIENS), numEbayLigne: (o, li) => out.numLigneEbay(o, li) });

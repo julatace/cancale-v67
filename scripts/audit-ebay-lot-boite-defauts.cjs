@@ -266,11 +266,11 @@ function extraire(src, nom) {
   // ═══ V · VENDU : chaque N° du lot passe par les chemins existants ═══════════
   await essaie('V', async () => {
     const APP = require(path.join(__dirname, '_source-app.cjs')).sourceAppDe(path.join(R, 'src', 'App.jsx'));
-    const srcs = ['numerosLigneEbay', 'numerosVendusEbay'].map((n) => extraire(APP, n));
+    const srcs = ['numLotEbay', 'numerosLigneEbay', 'numerosVendusEbay'].map((n) => extraire(APP, n));
     dit(srcs.every(Boolean), 'V0 `numerosLigneEbay` et `numerosVendusEbay` existent dans App.jsx');
     if (!srcs.every(Boolean) || !LD) return;
     const porteurs = { 12: 1, 15: 1, 4: 1, 37: 1, 22: 1 };   // une seule fiche par N° ; la N°99 n'a aucune fiche (« pas su »)
-    const ctx = { numerosDeSkuLot: LD.numerosDeSkuLot, cleNum: LD.cleNum, commandeEbayEngagee: (o) => !!o && o.annulee !== true,
+    const ctx = { _depuisEbay: new Map(), numerosDeSkuLot: LD.numerosDeSkuLot, cleNum: LD.cleNum, commandeEbayEngagee: (o) => !!o && o.annulee !== true,
       numEbayLu: (sku) => { const m = /^VRM-(\w+)$/.exec(String(sku || '')); const k = m ? LD.cleNum(m[1]) : ''; return k && porteurs[k] ? k : (k ? null : ''); },
       numLigneEbay: (o, li) => ctx.numEbayLu(li && li.sku) };
     vm.createContext(ctx);

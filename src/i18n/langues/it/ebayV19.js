@@ -9,4 +9,5 @@ export default {
   "ebv19.t.enligne": "In vendita",
   "ebv19.t.valeur": "Valore",
   "ebv19.t.observes": "Osservati",
+  "ebv19.numAVerifier": "N. da verificare",
 };
