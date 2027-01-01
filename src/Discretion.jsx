@@ -239,7 +239,7 @@ export function PanneauDiscretion({ uids = [], nomCompte = () => null }) {
         <summary className="vrm-disc-note" style={{ minHeight: 44, display: 'flex', alignItems: 'center', cursor: 'pointer' }}>{tr('voy.disc.muets', { n: muets.length })}</summary>
         <p className="vrm-disc-note vrm-sensible">{muets.map((u) => nomCompte(u) || `compte ${u}`).join(' · ')}</p>
       </details> : null}
-      <p className="vrm-disc-pied">{tr('r20.disc.pied')}</p>
+      {liste.length ? <p className="vrm-disc-pied">{tr('r20.disc.pied')}</p> : null}
     </div>
   );
 }

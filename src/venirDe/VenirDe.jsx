@@ -103,7 +103,7 @@ export default function VenirDe({ comptes = [], dep }) {
       </p>
       {lu.refus.map((x) => <p key={String(x.raison) + ':' + String(x.detail || '')} className="n-vdi-note" data-vdi-refus-lecture={x.raison}>{tr('vdi.refus.' + x.raison, { detail: x.detail || '' })}</p>)}
       {bilan && bilan.trop ? <p className="n-vdi-note" data-vdi-trop="">{tr('vdi.refus.trop-grand')}</p> : null}
-      <Bouton variante="teinte" indisponible={!uid || lu.forme === 'vide' || etat === 'lecture'} raison={!uid ? tr('vdi.choisirCompte') : ''} chargement={etat === 'lecture'} onClick={voir} attrs={{ 'data-vdi-voir': '' }}>{tr('vdi.voir')}</Bouton>
+      <Bouton variante="teinte" indisponible={!uid || lu.forme === 'vide' || etat === 'lecture'} raison={!uid && liste.length ? tr('vdi.choisirCompte') : ''} chargement={etat === 'lecture'} onClick={voir} attrs={{ 'data-vdi-voir': '' }}>{tr('vdi.voir')}</Bouton>
 
       {plan ? (
         <div className="n-vdi-apercu" data-vdi-apercu="" data-vdi-rien={plan.rien ? '1' : '0'}>
