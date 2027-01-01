@@ -27,7 +27,7 @@ CE QUE TU VOIS
 • Tes annonces, avec leurs vues, leurs favoris et ton numéro de rangement.
 • Tes messages, tes offres et les acheteurs qui ont mis un article en favori.
 • Tes colis : où ils en sont, et les codes de retrait des colis qui t'attendent.
-• Tes achats faits avec Kops ou Souk, si tu autorises leur lecture (offre Tout VRM).
+• Tes achats faits avec Kops ou Souk, si tu autorises leur lecture (offres Pro et Elite).
 
 CE QUE TU FAIS, EN UN CLIC
 • Imprimer les bordereaux de tes ventes, avec le numéro de rangement de l'article.
@@ -112,7 +112,7 @@ Relier les propres comptes de revente de l'utilisateur (Vinted ; eBay seulement 
 | `https://www.chronopost.fr/tracking-no-cms/*`, `https://vintedgo.com/*` (scripts de contenu seulement) | Sur une page de suivi ouverte par l'utilisateur, lire seulement l'adresse de la page (le n° de suivi), jamais son contenu. |
 | `https://lgonxzrzjcqthjtbdpzo.supabase.co/*` | La base de données de VRM, où l'espace de l'utilisateur est rangé (Union européenne). |
 | `https://vrm.center/*` | L'app VRM, qui commande l'extension ; le numéro de la dernière version ; une configuration signée qui ne contient que des DONNÉES (chemins de lecture, noms de champs, traductions de statuts) ; une liste d'adresses de lecture de Vinted, non signée, dont l'extension vérifie la forme et qui ne peut désigner que Vinted ; lue au plus toutes les 6 heures. |
-| facultatifs (`optional_host_permissions`) : `https://getkops.com/*`, `https://*.getkops.com/*`, `https://kops.gg/*`, `https://*.kops.gg/*`, `https://souk.to/*`, `https://*.souk.to/*` | Kops et Souk, des outils d'achat que l'utilisateur emploie peut-être. Rien n'est demandé à l'installation : Chrome pose la question seulement quand il choisit de lire l'un d'eux et touche « Autoriser » (offre payante Tout VRM). L'extension lit alors, dans son propre espace sur cet outil, ses comptes d'achat, ses achats, leur suivi, le point et le code de retrait, et l'aperçu de ses conversations, pour les ranger dans son compte VRM. Elle n'y clique rien et n'y envoie aucun message. Éteint ⇒ l'accès est rendu à Chrome. |
+| facultatifs (`optional_host_permissions`) : `https://getkops.com/*`, `https://*.getkops.com/*`, `https://kops.gg/*`, `https://*.kops.gg/*`, `https://souk.to/*`, `https://*.souk.to/*` | Kops et Souk, des outils d'achat que l'utilisateur emploie peut-être. Rien n'est demandé à l'installation : Chrome pose la question seulement quand il choisit de lire l'un d'eux et touche « Autoriser » (offres payantes Pro et Elite). L'extension lit alors, dans son propre espace sur cet outil, ses comptes d'achat, ses achats, leur suivi, le point et le code de retrait, et l'aperçu de ses conversations, pour les ranger dans son compte VRM. Elle n'y clique rien et n'y envoie aucun message. Éteint ⇒ l'accès est rendu à Chrome. |
 
 ### Code distant
 « **Non, je n'utilise pas de code distant** ». Tout le code est dans le paquet ; les scripts posés dans les pages

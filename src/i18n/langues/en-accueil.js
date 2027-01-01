@@ -277,7 +277,7 @@ export default {
   "offres.inclus.comptes": {"one": "{n} Vinted account", "other": "{n} Vinted accounts"},
   "offres.inclus.republications": {"one": "{n} relisting per month", "other": "{n} relistings per month"},
   "offres.inclus.favoris": {"one": "{n} message to favourites per month", "other": "{n} messages to favourites per month"},
-  "offres.inclus.apercu": "VRM as a preview, your recent sales kept",
+  "offres.inclus.apercu": "Your listings, messages and recent sales in the app",
   "offres.inclus.comptesJusqua": "Up to {n} Vinted accounts",
   "offres.inclus.sansCrmKops": "No CRM or buying bots",
   "offres.inclus.toutVrm": "Absolutely all of VRM",
@@ -407,7 +407,7 @@ export default {
   "accueil.faq.prix.r2": { one: "{n}-day trial on every paid plan, as soon as plans open. No monthly commitment, cancel from the app.", other: "{n}-day trial on every paid plan, as soon as plans open. No monthly commitment, cancel from the app." },
   "accueil.faq.gratuit.q": "What does the Free plan include?",
   "accueil.faq.gratuit.r1": "On {comptes} Vinted account: {repub} relistings and {fav} messages to favourites a month, {offres} offers accepted automatically a day.",
-  "accueil.faq.gratuit.r2": "VRM stays a preview; your Vinted sales under 30 days old are saved.",
+  "accueil.faq.gratuit.r2": "In the app: your listings, messages and sales under 30 days old. Totals, stock and accounting: with {nomPro}.",
   "accueil.faq.sites.q": "Which sites does VRM work with?",
   "accueil.faq.sites.r1": "Vinted, for every item: clothes, shoes, bags, objects. Leboncoin, eBay and Vestiaire Collective are coming soon.",
   "accueil.faq.sites.r1@ebayOuvert": "Vinted and eBay, for every item: clothes, shoes, bags, objects. Leboncoin and Vestiaire Collective are coming soon.",   // (24 déc.) eBay ouvert à tous (PLATEFORMES_POUR_TOUS)

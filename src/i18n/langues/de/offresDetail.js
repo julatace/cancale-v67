@@ -62,7 +62,7 @@ export default {
   "od.l.stock": "Einen Artikel mit mehreren Stück wieder einstellen",
   "od.d.stock": "Du gibst die Menge an, VRM stellt nach jedem Verkauf neu ein.",
   "od.l.appVrm": "Die VRM-App, alle Bildschirme",
-  "od.d.appVrm": "Bei Gratis öffnet sich die App als Vorschau. Für 9,99 € läuft Vinted über die Erweiterung; eBay behält Anzeigen, Verkäufe, Angebote und Etiketten.",
+  "od.d.appVrm": "Bei „Kostenlos“ öffnet sich die App als Vorschau. Für 9,99 € läuft Vinted über die Erweiterung; eBay behält Anzeigen, Verkäufe, Angebote und Etiketten.",
   "od.l.detail": "Jeden Verkauf und Einkauf sehen",
   "od.d.detail": "Betrag, Rücksendungen, Streitfälle, Pakete: der ganze Verlauf, geordnet.",
   "od.l.main": "Selbst antworten und Angebote entscheiden",

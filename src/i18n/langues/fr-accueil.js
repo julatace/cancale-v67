@@ -277,7 +277,7 @@ export default {
   "offres.inclus.comptes": {"one": "{n} compte Vinted", "other": "{n} comptes Vinted"},
   "offres.inclus.republications": {"one": "{n} republication par mois", "other": "{n} republications par mois"},
   "offres.inclus.favoris": {"one": "{n} message aux favoris par mois", "other": "{n} messages aux favoris par mois"},
-  "offres.inclus.apercu": "VRM en aperçu, tes ventes récentes gardées",
+  "offres.inclus.apercu": "Tes annonces, messages et ventes récentes dans l’app",
   "offres.inclus.comptesJusqua": "Jusqu’à {n} comptes Vinted",
   "offres.inclus.sansCrmKops": "Sans CRM ni bots d’achat",
   "offres.inclus.toutVrm": "Absolument tout VRM",
@@ -407,7 +407,7 @@ export default {
   "accueil.faq.prix.r2": { one: "{n} jour d’essai sur chaque offre payante, dès l’ouverture des abonnements. Sans engagement au mois, résiliable depuis l’app.", other: "{n} jours d’essai sur chaque offre payante, dès l’ouverture des abonnements. Sans engagement au mois, résiliable depuis l’app." },
   "accueil.faq.gratuit.q": "Que comprend l’offre Gratuit ?",
   "accueil.faq.gratuit.r1": "Sur {comptes} compte Vinted : {repub} republications et {fav} messages aux favoris par mois, {offres} offres acceptées seules par jour.",
-  "accueil.faq.gratuit.r2": "VRM reste en aperçu ; tes ventes Vinted de moins de 30 jours sont enregistrées.",
+  "accueil.faq.gratuit.r2": "Dans l’app : tes annonces, tes messages et tes ventes de moins de 30 jours. Les totaux, le stock et la compta : avec {nomPro}.",
   "accueil.faq.sites.q": "Avec quels sites VRM marche-t-il ?",
   "accueil.faq.sites.r1": "Vinted, pour tous les articles : vêtements, chaussures, sacs, objets. Leboncoin, eBay et Vestiaire Collective arrivent bientôt.",
   "accueil.faq.sites.r1@ebayOuvert": "Vinted et eBay, pour tous les articles : vêtements, chaussures, sacs, objets. Leboncoin et Vestiaire Collective arrivent bientôt.",   // (24 déc.) eBay ouvert à tous (PLATEFORMES_POUR_TOUS)
