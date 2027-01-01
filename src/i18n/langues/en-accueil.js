@@ -23,6 +23,7 @@ export default {
   "maj.horsLigne.court": "Reconnect, then try again.",   // (17 déc.) une phrase visible (§7) ; le détail sous « Pourquoi ? »
   "maj.pourquoi": "Why?",
   "maj.bouton": "Update",
+  "maj.ile": "New version of VRM",
   "maj.ecran.titre": "This screen didn’t load",
   "maj.ecran.texteMeme": "Your VRM is up to date. Reload to open it; your data stays as it is.",
   "maj.ecran.texte": "Reload to open it; your data stays as it is.",

@@ -23,6 +23,7 @@ export default {
   "ebl.imp.conf": "Ce réglage est celui d’eBay : c’est eBay qui annulera l’impayé et, si tu le choisis, remettra l’article en vente.",
   "ebl.imp.pourquoi": "Le réglage « Assistant impayés » d’eBay, lu chez eBay et relu après chaque changement. eBay accepte un délai de 4 à 30 jours. VRM n’annule rien lui-même : c’est eBay qui le fait.",
   "ebl.relais": "Point relais choisi par l’acheteur · {service}",
+  "ebl.etiquette.ebay": "L’étiquette d’eBay est prête à télécharger sur eBay",
   "ebl.lien.releves": "Relevés et factures eBay",
   "ebl.lien.brouillons": "Brouillons enregistrés sur eBay",
   "ebl.lien.surEbay": "eBay ne les donne qu’à son site",
