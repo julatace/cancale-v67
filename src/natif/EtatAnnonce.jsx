@@ -41,9 +41,9 @@ export function SigneEtat({ etat, seul = false, voile = false }) {
   if (!etat || !(TRACES[etat] || TRACE_DE[etat])) return null;
   const retrait = EN_RETRAIT.has(etat);
   if (voile && !retrait) return null;
-  return <span className="n-etat-signe" data-etat-signe={etat} data-etat-retrait={retrait ? '1' : undefined} {...(seul ? { role: 'img', 'aria-label': nomEtat(etat) } : { 'aria-hidden': 'true' })}>{voile ? null : <i><IconeEtat etat={etat}/></i>}</span>;
+  return <span className="n-etat-signe" data-etat-signe={etat} data-etat-retrait={retrait ? '1' : undefined} {...(seul ? { role: 'img', 'aria-label': nomEtat(etat), title: pourquoi(etat) } : { 'aria-hidden': 'true' })}>{voile ? null : <i><IconeEtat etat={etat}/></i>}</span>;
 }
-export function MotEtat({ etat, className = '', attrs = null }) {
+export function MotEtat({ etat, className = '', attrs = null, sansIcone = false }) {
   if (!etat) return null;
-  return <span className={cx('n-etat-mot', className)} data-ad-bandeau={etat} title={pourquoi(etat)} {...(attrs || {})}><IconeEtat etat={etat} taille={13}/><span>{nomEtat(etat)}</span></span>;
+  return <span className={cx('n-etat-mot', className)} data-ad-bandeau={etat} title={pourquoi(etat)} data-sans-icone={sansIcone ? '' : undefined} {...(attrs || {})}>{sansIcone ? null : <IconeEtat etat={etat} taille={13}/>}<span>{nomEtat(etat)}</span></span>;
 }

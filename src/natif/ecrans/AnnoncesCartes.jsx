@@ -303,7 +303,7 @@ export function RangeeArticle({ a, forme = 'a', onOuvrir, onGestes = null, selec
                 {grise && selection.raison ? <span className="n-ar-v4-lieu" data-ad-raison="">{selection.raison}</span> : trace ? <span className="n-ar-v4-lieu">{texteTrace(trace)}</span>
                   : <>{/* (1er janv. 2027, Julien : « je peux pas voir si elles sont masquées d'un coup d'œil ») L'état se dit sur la rangée, sauf si le
                         filtre le dit déjà (`etatDit`) ; un brouillon a sa 2e ligne (d'où il vient). Remplace « aucune étiquette » du 9 déc. */}
-                    {b && !brouillon ? <MotEtat etat={b}/> : null}
+                    {b && !brouillon ? <MotEtat etat={b} sansIcone/> : null}
                     {!brouillon && comptes ? <MotCompte comptes={comptes} sites={sitesMeles}/> : null}
                     {/* (31 déc.) dans l'espace d'un site, SA marque seule ne dit rien de plus : la place va au nom du compte */}
                     {/* … ; plusieurs sites mêlés : la marque est sur l'avatar de chaque compte (un site sans compte lu garde son logo) */}
@@ -328,7 +328,7 @@ export function RangeeArticle({ a, forme = 'a', onOuvrir, onGestes = null, selec
               {/* (8 déc., onglets v3) La plaque N° de la v3 (le chiffre seul, sans l'étiquette à encoche — « le crochet bizarre »). */}
               <EmplacementN a={a} selection={selection} onNumero={onNumero} enSaisie={saisieN} onSaisie={setSaisieN}/>
               <MotFiligrane f={a.filigrane}/>
-              {b && b !== 'bloque' ? <MotEtat etat={b} className="n-ad-etiquette"/> : null}
+              {b && b !== 'bloque' ? <MotEtat etat={b} className="n-ad-etiquette" sansIcone/> : null}
               {grise && selection.raison ? <span className="n-ad-etiquette" data-ad-raison="">{selection.raison}</span> : null}
               {signe ? <span className="n-ad-point" data-ad-signe={b0} role="img" aria-label={tr('tableau.etat.' + b0)}/> : null}
               {plusVue != null ? <span className="n-ad-etiquette" data-ad-conseil="plusvue" data-ad-plusvue={String(plusVue)}>{tr('af.pv.etiquette', { n: plusVue })}</span> : null}
