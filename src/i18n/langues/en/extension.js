@@ -85,8 +85,8 @@ export default {
   "ext.compte.nonIdentifie": "Account not recognised yet: open your shop on the site",
 
   "ext.avert.deuxComptes": "Two Vinted accounts are open in this browser. VRM only acts for {compte}, the one on vinted.fr. Keep one account per browser.",
-  "ext.avert.kops": "Kops is not allowed in this Chrome. Open kops.gg, tap the VRM icon, then “Allow”.",
-  "ext.pourquoi.kops": "Without this access, VRM no longer reads your Kops purchases. Chrome asks again when the extension folder changes.",
+  "ext.avert.kops": "Kops is not allowed in this browser. Open kops.gg, tap the VRM icon, then “Allow”.",
+  "ext.pourquoi.kops": "Without this access, VRM no longer reads your Kops purchases. The browser asks again when the extension folder changes.",
   "ext.avert.toutArrete": "Everything is stopped: no automatic action goes out, on any account.",
 
   "ext.pastille.ok": "VRM is acting",

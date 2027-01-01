@@ -32,6 +32,7 @@ import TableauComptes from '../brancher/TableauComptes.jsx';   // (5 déc., sant
 import BilansLecture from './BilansLecture.jsx';   // (8 déc., ext. 5.584 `bilanlecture`) « Ajouté à VRM », lecture seule
 import EnDirect from './EnDirect.jsx';   // (21 nov., ext. 5.428) « En direct »
 import ObservationVinted from './ObservationVinted.jsx';   // (24 nov., ext. 5.440.3) « Observer Vinted (10 min) »
+import { botDeId } from '../bots.js';   // où ouvrir Kops : la liste unique des outils d'achat
 import { RangeeCompte } from '../etatExtension/RangeeCompte.jsx';
 import './extension.css';
 import '../natif/refonte-onglets.css';   // (26 déc.) les onglets refaits
@@ -282,7 +283,7 @@ export default function EcranExtension({ comptesVinted, ecarte = () => false, fa
 
       {avertissements.length ? (
         <Groupe attrs={{ 'data-ext-groupe': 'avertissements' }}>
-          {avertissements.map((a) => <Rangee key={a.code} titre={dire(a.cle, a.vars)} lignes={2} fin={a.geste ? 'chevron' : null} onClick={a.geste === 'reprendre-tout' ? reprendreTout : a.geste === 'ouvrir-kops' ? () => ouvrir('https://kops.gg/purchases') : null} attrs={{ 'data-ext-avert': a.code }}/>)}
+          {avertissements.map((a) => <Rangee key={a.code} titre={dire(a.cle, a.vars)} lignes={2} fin={a.geste ? 'chevron' : null} onClick={a.geste === 'reprendre-tout' ? reprendreTout : a.geste === 'ouvrir-kops' ? () => ouvrir(botDeId('kops').origine) : null} attrs={{ 'data-ext-avert': a.code }}/>)}
           <Pourquoi cle={avertissements[0] && avertissements[0].pourquoi} id={'avert-' + avertissements[0].code}/>
         </Groupe>
       ) : null}
