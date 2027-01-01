@@ -147,9 +147,9 @@ export function preleveDit(precompte, aPayer, taux) {
 export function lignesPreleve(p) {
   if (!p) return [];
   const L = [];
-  if (p.lu != null) L.push(['Déjà prélevé par les plateformes', eurosTexte(p.lu), 'preleve']);
-  if (p.estime == null || p.estime > 0) L.push(['Déjà prélevé par les plateformes (estimé)', p.estime == null ? '—' : eurosTexte(p.estime), 'preleve-estime']);
-  L.push(['Reste à payer toi-même (estimé)', `${p.auMoins ? 'au moins ' : ''}${eurosTexte(p.reste)}`, 'reste-a-payer']);
+  if (p.lu != null) L.push([dit('t7.exp.preleve', 'Déjà prélevé par les plateformes'), eurosTexte(p.lu), 'preleve']);
+  if (p.estime == null || p.estime > 0) L.push([dit('t7.exp.preleveEst', 'Déjà prélevé par les plateformes (estimé)'), p.estime == null ? '—' : eurosTexte(p.estime), 'preleve-estime']);
+  L.push([dit('t7.exp.resteAPayer', 'Reste à payer toi-même (estimé)'), `${p.auMoins ? 'au moins ' : ''}${eurosTexte(p.reste)}`, 'reste-a-payer']);
   return L;
 }
 export function donneesExportComptable({ periode, recettes = null, achats = null, ligne = null, regime = null, taux = null, montantPeriode, aPayer, libelleRegime = (r) => String(r || ''), entreprise = null, maintenant = Date.now(), factures = null, compta, releve, achatsRef = null, precompte = null } = {}) {
