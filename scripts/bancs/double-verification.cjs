@@ -130,7 +130,7 @@ async function seConnecter(pg) {
   await pg.waitForTimeout(2500);
 }
 async function ouvrirPanneau(pg, taille) {
-  await pg.goto(`http://localhost:${PORT}/?tab=settings&vue=compte`, { waitUntil: 'domcontentloaded' });
+  await pg.goto(`http://localhost:${PORT}/?tab=settings&reglage=double`, { waitUntil: 'domcontentloaded' });
   await pg.waitForTimeout(2500);
   { const l = await pg.$('[data-sous-ouvrir="double"]'); if (l) { await l.click(); await pg.waitForTimeout(400); } }
   return attendre(pg, '[data-mfa-panneau="inactive"], [data-mfa-panneau="active"], [data-mfa-panneau="passu"]', 10000);
