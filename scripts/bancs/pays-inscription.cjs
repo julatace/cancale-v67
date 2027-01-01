@@ -4,9 +4,10 @@ require('./_porte-banc.cjs');
 //  BANC « LE PAYS À L'INSCRIPTION » (22 déc., international-22dec)
 //  Vraie app (dist/), faux service d'inscription : ni compte ni e-mail de production, aucune écriture en base.
 //  Il MESURE (attributs, corps de la demande, jamais un libellé) :
-//   I1  le pays est DEVINÉ du navigateur pour pré-remplir (it-IT ⇒ IT ; fr-FR ⇒ FR), toujours montré ;
-//   I2  il le change (Allemagne) : la demande d'inscription porte `data.pays = 'DE'`, et la langue envoyée reste celle
-//       de l'app (le français : le choix de la langue est CACHÉ, §3) — le pays ne choisit jamais la langue ;
+//   I1  (1er janv. 2027, « applique tout ») l'inscription ne demande que l'e-mail, le mot de passe et les 18 ans (les conditions restent
+//       écrites) ; « J'ai un code » ouvre les deux codes ; « Créer mon compte » se voit sans défiler ;
+//   I2  la demande ne porte NI pays NI prénom (rien de deviné n'est envoyé), l'écran reste en français (§3), la langue des E-MAILS est celle du navigateur ;
+//   Le pays se demande ensuite dans Argent (`paysADemander`, audit-pays P5).
 //   I3  aucun débordement à 390 ni à 1512 ; l'écran reste en français même pour un navigateur italien.
 //  `SHOTS=dossier` : captures à REGARDER (§6.2).
 // ════════════════════════════════════════════════════════════════════════════
@@ -37,20 +38,24 @@ const dit = (ok, l, d) => { if (!ok) ko++; console.log(`${ok ? 'OK  ' : 'KO  '}$
         if (u.startsWith(origine + '/')) return r.continue(); return r.abort();
       });
       await p.goto(origine + '/?inscription');
-      await p.locator('[data-inscription-pays]').waitFor({ timeout: 20000 }).catch(() => {});
-      const devine = await p.locator('[data-inscription-pays]').getAttribute('data-inscription-pays').catch(() => null);
-      dit(devine === attendu, `I1 ${T} : pays deviné du navigateur pour pré-remplir (${attendu}), montré`, devine);
+      await p.locator('[data-connexion][data-cx-mode="up"] #vrm-cx-password').waitFor({ timeout: 20000 }).catch(() => {});
+      const champs = () => p.evaluate(() => [...document.querySelectorAll('form.vrm-cx-form :is(input, select)')].filter((e) => e.getClientRects().length).map((e) => e.autocomplete || e.type || e.tagName));
+      const avant = await champs(), bas = await p.evaluate(() => Math.round(document.querySelector('[data-auth-valider]').getBoundingClientRect().bottom));
+      dit(avant.length === 3 && avant[0] === 'email' && avant[1] === 'new-password' && (await p.locator('a[href="/legal/cgu.html"]').count()) >= 1, `I1 ${T} : e-mail, mot de passe, 18 ans, conditions, rien d'autre`, avant);
+      dit(bas <= (largeur < 600 ? 844 : 900), `I1 ${T} : « Créer mon compte » sans défiler`, bas);
       const lang = await p.evaluate(() => document.documentElement.lang || '');
       const bouton = await p.getByRole('button', { name: 'Créer mon compte', exact: true }).count();
       dit(bouton === 1, `I3 ${T} : l'écran reste en français (choix de la langue caché)`, { lang, bouton });
       if (SHOTS) { fs.mkdirSync(SHOTS, { recursive: true }); await p.screenshot({ path: path.join(SHOTS, `inscription-${largeur}-${locale}.png`), fullPage: true }); }
       if (attendu === 'IT') {
-        await p.locator('[data-inscription-pays] select').selectOption('DE');
+        await p.locator('[data-cx-jai-un-code]').click(); await p.waitForTimeout(150);
+        const n = (await champs()).length; dit(n === 5 && !(await p.locator('[data-cx-jai-un-code]').count()), `I1 ${T} : « J'ai un code » ouvre le parrainage et le code créateur`, n);
+        await p.locator('[data-cx-majeur] input, form.vrm-cx-form input[type=checkbox]').first().check();
         await p.locator('input[type=email]').fill('client@exemple.test');
         await p.getByPlaceholder('Mot de passe', { exact: true }).fill('Secret1234');
         await p.getByRole('button', { name: 'Créer mon compte', exact: true }).click();
         for (let i = 0; i < 150 && !corps; i++) await p.waitForTimeout(20);
-        dit(corps && corps.data && corps.data.pays === 'DE' && corps.data.langue === 'fr', `I2 ${T} : la demande porte le pays CHOISI (DE) et la langue de l'app (fr), jamais celle du pays`, corps && corps.data);
+        dit(corps && corps.data && !('pays' in corps.data) && !('prenom' in corps.data) && corps.data.langue === 'it' && !!corps.data.majeur_declare, `I2 ${T} : ni pays ni prénom envoyés ; la langue des e-mails = celle du navigateur (`langueDesMails`, 23 déc.) ; les 18 ans déclarés`, corps && corps.data);
       }
       const r = await p.evaluate(() => ({ sw: document.documentElement.scrollWidth, cw: document.documentElement.clientWidth }));
       dit(r.sw <= r.cw + 1 && !errs.length, `I3 ${T} : aucun débordement, aucune erreur de page`, { ...r, errs });

@@ -10,7 +10,6 @@ export default {
   "pays.enregistre": "Paese salvato: {pays}.",
   "pays.pasEnregistre": "Non salvato. Riprova.",
   "pays.pourquoi": "La Francia ha l’URSSAF e la micro-impresa. Altrove, VRM mostra le tue cifre e la DAC7, senza calcoli inventati.",
-  "pays.inscription.aide": "Per la tua contabilità. Modificabile in Impostazioni.",
   "pays.declarer.titre": "Dichiarare in {pays}",
   "pays.declarer.sous": "Le tue cifre, senza calcoli inventati.",
   "pays.declarer.statut": "Il tuo regime: {statut}",
