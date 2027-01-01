@@ -12243,6 +12243,9 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
     if (!e || !['leboncoin', 'vestiaire'].includes(e.plateforme)) return null;
     if (e.vrm && e.vrm.connecte === false) return null;   // pas connecté : la connexion d'abord (le panneau flouté)
     const o = e.offre && typeof e.offre === 'object' ? e.offre : null;
+    // 1er janv. (v21) : Leboncoin et Vestiaire fermés (<plateformes-bientot-regle>, la liste du fond) le sont pour TOUTE offre : le fond refuse tout
+    //    sur ces pages, et un abonné Pro y voyait quand même un panneau ouvert, sans rien dedans. Chez le propriétaire, la capture tourne : rien ne change.
+    if (o && o.etat === 'lu' && o.proprietaire !== true && U.plateformeCachee && U.plateformeCachee(e.plateforme)) return 'plan';
     if (o && o.etat === 'libre') return null;
     if (o && o.etat === 'lu' && (!o.droits || !Array.isArray(o.droits.plateformes) || o.droits.plateformes.includes(e.plateforme))) return null;
     return o && o.etat === 'lu' ? 'plan' : 'pas-su';
