@@ -113,8 +113,8 @@ export function limiteRetraitDepuisTexte(texte, recuLe) {
     cands.push({ date, retrait: MOT_RETRAIT.test(avant) });
   };
   // 1) Avec l'année (formes d'avant : « jusqu'au vendredi 21 août 2026 »,
-  //    « jusqu'au 21/08/2026 », « À retirer avant le 29/09/2026 »).
-  for (const m of all.matchAll(new RegExp(`${AV}${DECO}+${JOURS}${DECO}*(\\d{1,2})\\s+([a-zà-ÿ]+)\\s+(\\d{4})`, 'gi'))) {
+  //    « jusqu'au 21/08/2026 », « À retirer avant le 29/09/2026 »). (31 déc.) « 1er janvier » aussi : le « er » perdait la date.
+  for (const m of all.matchAll(new RegExp(`${AV}${DECO}+${JOURS}${DECO}*(\\d{1,2})(?:er)?\\s+([a-zà-ÿ]+)\\s+(\\d{4})`, 'gi'))) {
     const mo = MOIS[m[2].toLowerCase()];
     if (mo && dateValide(+m[3], mo, +m[1]) != null) note(`${m[3]}-${pad(mo)}-${pad(+m[1])}`, m);
   }
@@ -125,7 +125,7 @@ export function limiteRetraitDepuisTexte(texte, recuLe) {
   for (const m of all.matchAll(new RegExp(`${AV}${DECO}+${JOURS}${DECO}*(\\d{1,2})[\\/.](\\d{1,2})(?![\\/.]?\\d)`, 'gi'))) {
     note(avecAnnee(+m[1], +m[2], recuLe), m);
   }
-  for (const m of all.matchAll(new RegExp(`${AV}${DECO}+${JOURS}${DECO}*(\\d{1,2})\\s+([a-zà-ÿ]+)(?!\\s+\\d{4})`, 'gi'))) {
+  for (const m of all.matchAll(new RegExp(`${AV}${DECO}+${JOURS}${DECO}*(\\d{1,2})(?:er)?\\s+([a-zà-ÿ]+)(?!\\s+\\d{4})`, 'gi'))) {
     const mo = MOIS[m[2].toLowerCase()];
     if (mo) note(avecAnnee(+m[1], mo, recuLe), m);
   }
