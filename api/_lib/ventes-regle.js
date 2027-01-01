@@ -122,14 +122,39 @@ export const montantRecuEbay = (o) => {
   // payé par l'acheteur (il est plus proche de « articles + port » que des articles seuls — `pricingSummary.priceSubtotal`,
   // `deliveryCost` − `deliveryDiscount`, en euros), ce port est retiré : il paie l'étiquette, il n'est pas une recette. Les
   // montants de la MÊME commande sont comparés, rien n'est deviné ; illisible ⇒ rien n'est retiré (le dû tel qu'avant).
+  // (1er janv. 2027, eBay de A à Z) LE DÛ PEUT ÊTRE DÉJÀ NET DE FRAIS. La définition d'eBay dit « tous frais d'articles, de port et
+  // de taxes compris », des réponses publiées le montrent frais déjà retirés : les retirer encore sous-comptait le reçu ET le CA.
+  // Aucune des deux formes n'est supposée : les montants de la MÊME commande tranchent. Le dû est comparé à « articles » ± port
+  // ± taxe étrangère qu'eBay collecte et reverse lui-même (`ebayCollectAndRemitTaxes`) ± frais ; frais déjà retirés
+  // ou taxe dedans seulement si le compte tombe juste (2 centimes), le port au plus proche comme avant. À égalité, la lecture d'avant (rien en plus, frais à retirer) gagne. Articles illisibles ⇒ la lecture d'avant.
+  // `brut` : le prix de vente, frais compris, port et taxe exclus — le chiffre d'affaires (18 déc., B1).
+  const cE = (m) => (m && m.currency === 'EUR' ? Math.round(Number(m.value) * 100) : 0);
   const ps = o && o.pricingSummary, sous = lu(ps && ps.priceSubtotal), port = lu(ps && ps.deliveryCost), remise = lu(ps && ps.deliveryDiscount);
-  const dC = Math.round(Number(d.value) * 100);
-  let portC = 0;
-  if (sous && port && sous.currency === 'EUR' && port.currency === 'EUR') {
-    const pC = Math.max(0, Math.round(Number(port.value) * 100) - (remise && remise.currency === 'EUR' ? Math.abs(Math.round(Number(remise.value) * 100)) : 0)), sC = Math.round(Number(sous.value) * 100);
-    if (pC > 0 && Math.abs(dC - (sC + pC)) < Math.abs(dC - sC)) portC = pC;
+  const dC = cE(d), fC = cE(f);
+  let portC = 0, taxeC = 0, net = false;
+  if (sous && sous.currency === 'EUR') {
+    const sC = cE(sous) - Math.abs(cE(lu(ps.priceDiscount))), pC = Math.max(0, cE(port) - Math.abs(cE(remise)));
+    let tC = 0;
+    for (const l of (Array.isArray(o.lineItems) ? o.lineItems : [])) for (const t of (l && Array.isArray(l.ebayCollectAndRemitTaxes) ? l.ebayCollectAndRemitTaxes : [])) tC += Math.max(0, cE(lu(t && t.amount)));
+    let ecart = Infinity;
+    for (const n of (fC > 0 ? [false, true] : [false])) for (const t of (tC > 0 ? [0, tC] : [0])) for (const p of (pC > 0 ? [0, pC] : [0])) {
+      const e = Math.abs(dC - (sC + p + t - (n ? fC : 0)));
+      if ((n || t) && e > 2) continue;   // « déjà net » et « taxe dedans » ne se concluent qu'à 2 centimes près, jamais au plus proche
+      if (e < ecart) { ecart = e; net = n; taxeC = t; portC = p; }
+    }
   }
-  return { eur: (dC - portC - Math.round(Number(f.value) * 100)) / 100, raison: '', ...(portC ? { portRetire: portC / 100 } : {}) };
+  const eurC = dC - portC - taxeC - (net ? 0 : fC);
+  return { eur: eurC / 100, raison: '', brut: (eurC + fC) / 100, ...(portC ? { portRetire: portC / 100 } : {}), ...(taxeC ? { taxeRetiree: taxeC / 100 } : {}), ...(net ? { fraisDejaRetires: true } : {}) };
+};
+
+export const dateePayeeEbay = (e) => {
+  const t0 = Date.parse((e && e.creationDate) || '');
+  let t = t0;
+  for (const p of (e && e.paymentSummary && Array.isArray(e.paymentSummary.payments) ? e.paymentSummary.payments : [])) {
+    const q = Date.parse((p && p.paymentDate) || '');
+    if (t0 && q > t && !/FAILED/i.test(String(p.paymentStatus || ''))) t = q;
+  }
+  return t;
 };
 
 export const ymDeTs = (t) => { try { return (ymDeTs._f || (ymDeTs._f = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Paris', year: 'numeric', month: '2-digit', day: '2-digit' }))).format(new Date(t)).slice(0, 7); } catch (_) { return ''; } };
@@ -274,7 +299,7 @@ export const ventesDeclarables = ({ vinted: vintedListe, lbc, ebay, vestiaire, m
     if (e && e.orderId && String(e.orderPaymentStatus || '').toUpperCase() === 'PARTIALLY_REFUNDED') {
       if (excluAutre && excluAutre('ebay', e)) { exclues += 1; continue; }
       const idp = 'ebay:' + e.orderId;
-      if (!vus.has(idp)) { vus.add(idp); ecartees.push({ id: idp, plateforme: 'eBay', raison: 'remboursement partiel — montant à vérifier sur eBay', titre: (Array.isArray(e.lineItems) && e.lineItems[0] && e.lineItems[0].title) || '', manque: true }); }
+      if (!vus.has(idp)) { vus.add(idp); ecartees.push({ id: idp, plateforme: 'eBay', raison: 'remboursement partiel — montant à vérifier sur eBay', titre: (Array.isArray(e.lineItems) && e.lineItems[0] && e.lineItems[0].title) || '', manque: true, ts: dateePayeeEbay(e) || null }); }   // (1er janv.) datée : à part dans SON mois, pas dans tous
       continue;
     }
     if (!e || String(e.orderPaymentStatus || '').toUpperCase() !== 'PAID' || !e.orderId) continue;
@@ -287,12 +312,13 @@ export const ventesDeclarables = ({ vinted: vintedListe, lbc, ebay, vestiaire, m
     const recu = montantRecuEbay(e);
     // (2 nov., audit des données G1) `manque` : elle n'est dans AUCUN mois, le
     // « reçu », le CA déclaré et la carte URSSAF disent « au moins » et la nomment.
-    if (recu.eur == null) { if (!vus.has(id)) { vus.add(id); ecartees.push({ id, plateforme: 'eBay', raison: recu.raison, titre: '', manque: true, ts: Date.parse(e.creationDate || '') || null }); } continue; }
+    if (recu.eur == null) { if (!vus.has(id)) { vus.add(id); ecartees.push({ id, plateforme: 'eBay', raison: recu.raison, titre: '', manque: true, ts: dateePayeeEbay(e) || null }); } continue; }
     const eur = recu.eur;
     // (15 déc., Julien : « tu ne calcules pas l'argent transféré du porte-monnaie vers un compte bancaire ») Datée à la
     // COMMANDE payée, toujours. Le versement d'eBay vers SA banque (Finances API, `_versementEbay`) ne date plus rien :
     // c'est un virement, pas une recette (`audit-argent-recu`).
-    const t = Date.parse(e.creationDate || '');
+    // (1er janv. 2027) … au jour où l'acheteur l'a PAYÉE, quand eBay le dit (`dateePayeeEbay`).
+    const t = dateePayeeEbay(e);
     // (4 déc., chasse chiffres) `tsVente` : la date de la COMMANDE, pour « Finalisé ».
     const tsVenteE = Date.parse(e.creationDate || '') || null;
     // (11 nov., export comptable) Les frais eBay LUS (`totalMarketplaceFee`, en euros : `montantRecuEbay` l'a vérifié).

@@ -38,14 +38,25 @@ export function recuEbayEn(o, devise) {
   if (!f) return { montant: null, devise: dev, raison: RAISON.frais };
   if (f.currency !== dev) return { montant: null, devise: dev, raison: 'devise ' + (f.currency || 'inconnue') };
   // §2.8 : le port payé par l'acheteur à eBay n'est pas une recette (même comparaison que `montantRecuEbay`).
+  // (1er janv. 2027) Le dû peut contenir le port, une taxe collectée par eBay, ou être DÉJÀ net de frais : la forme la plus proche des
+  // montants de la même commande (le récit : `montantRecuEbay`, App.jsx — audit-ebay-devise exige les deux règles égales).
+  const cD = (m) => (m && m.currency === dev ? centimes(m) : 0);
   const ps = o && o.pricingSummary, sous = lu(ps && ps.priceSubtotal), port = lu(ps && ps.deliveryCost), remise = lu(ps && ps.deliveryDiscount);
-  const dC = centimes(d);
-  let portC = 0;
-  if (sous && port && sous.currency === dev && port.currency === dev) {
-    const pC = Math.max(0, centimes(port) - (remise && remise.currency === dev ? Math.abs(centimes(remise)) : 0)), sC = centimes(sous);
-    if (pC > 0 && Math.abs(dC - (sC + pC)) < Math.abs(dC - sC)) portC = pC;
+  const dC = cD(d), fC = cD(f);
+  let portC = 0, taxeC = 0, net = false;
+  if (sous && sous.currency === dev) {
+    const sC = cD(sous) - Math.abs(cD(lu(ps.priceDiscount))), pC = Math.max(0, cD(port) - Math.abs(cD(remise)));
+    let tC = 0;
+    for (const l of (Array.isArray(o.lineItems) ? o.lineItems : [])) for (const t of (l && Array.isArray(l.ebayCollectAndRemitTaxes) ? l.ebayCollectAndRemitTaxes : [])) tC += Math.max(0, cD(lu(t && t.amount)));
+    let ecart = Infinity;
+    for (const n of (fC > 0 ? [false, true] : [false])) for (const t of (tC > 0 ? [0, tC] : [0])) for (const p of (pC > 0 ? [0, pC] : [0])) {
+      const e = Math.abs(dC - (sC + p + t - (n ? fC : 0)));
+      if ((n || t) && e > 2) continue;   // « déjà net » et « taxe dedans » ne se concluent qu'à 2 centimes près, jamais au plus proche
+      if (e < ecart) { ecart = e; net = n; taxeC = t; portC = p; }
+    }
   }
-  return { montant: (dC - portC - centimes(f)) / 100, devise: dev, raison: '', ...(portC ? { portRetire: portC / 100 } : {}) };
+  const nC = dC - portC - taxeC - (net ? 0 : fC);
+  return { montant: nC / 100, devise: dev, raison: '', brut: (nC + fC) / 100, ...(portC ? { portRetire: portC / 100 } : {}), ...(taxeC ? { taxeRetiree: taxeC / 100 } : {}), ...(net ? { fraisDejaRetires: true } : {}) };
 }
 
 // Une commande eBay est-elle une vente ? La MÊME garde que `ventesFaites` : payée, pas annulée (`engagee(o)` : la règle

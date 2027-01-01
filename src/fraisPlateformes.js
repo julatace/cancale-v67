@@ -1,3 +1,4 @@
+import { recuEbayEn } from './ebay/argentDevise.js';
 // ═══════════════════════════════════════════════════════════════════════════
 // CE QUE COÛTE CHAQUE SITE — LES FRAIS PAR PLATEFORME (4 novembre)
 // ═══════════════════════════════════════════════════════════════════════════
@@ -85,7 +86,7 @@ export function fraisParPlateforme({ releve, ebay, packs, de, a, excluAutre, R, 
       const dev = [o.paymentSummary && o.paymentSummary.totalDueSeller, o.totalMarketplaceFee].map((m) => (m && typeof m === 'object' && m.currency ? String(m.currency) : '')).find((x) => x && x !== 'EUR');
       if (dev) { S.nDevise += 1; S.devises.add(dev); continue; }
       if (du == null || f == null) continue;
-      S.nLus += 1; S.cBase += c(du); S.cFrais += c(f);
+      S.nLus += 1; S.cBase += c(recuEbayEn(o, 'EUR').brut); S.cFrais += c(f);   // (1er janv.) le prix de vente, jamais un dû déjà net de frais
     }
   } else site('eBay').passu = true;
 
