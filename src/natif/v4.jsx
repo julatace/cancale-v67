@@ -129,7 +129,7 @@ export function CourbeSept({ jours = null, libelle = '', attrs = null, valeurDef
     <figure className={cx('n-v4-graphe', 'gs', tj && 'is-touche')} role="img" aria-label={libelle + (tj ? ' · ' + lire : repos)} {...tAttrs} data-v4-courbe={vals.map((v) => (v == null ? '' : String(Math.round(v * 100)))).join(',')}
       data-v4-courbe-jours={semaine ? L.map((j) => (j ? j.cle : '')).join(',') : undefined} data-v4-courbe-avenir={semaine ? avenir.map((a) => (a ? '1' : '0')).join(',') : undefined}
       data-v4-courbe-auj={semaine ? String(iAuj) : undefined} data-v4-courbe-avant={avecAvant ? valsA.map((v) => (v == null ? '' : String(Math.round(v * 100)))).join(',') : undefined} {...(attrs || {})}>
-      <DessinSemaine jours={cases} vals={L.length ? vals : cases.map(() => null)} avant={valsA} avecAvant={avecAvant} avenir={L.length ? avenir : cases.map(() => true)} auj={L.length ? iAuj : -1} choisi={ti != null ? ti : null} lire={lire}/>
+      <DessinSemaine jours={cases} vals={L.length ? vals : cases.map(() => null)} avant={valsA} avecAvant={avecAvant} avenir={L.length ? avenir : cases.map(() => true)} auj={L.length ? iAuj : -1} choisi={ti != null ? ti : null} lire={lire} lecture={!valeurDefaut}/>
     </figure>
   );
 }
