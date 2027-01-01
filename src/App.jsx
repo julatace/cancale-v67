@@ -5821,7 +5821,14 @@ function _installerRetourFeuilles() {
     if (notreRetour) window.__vrmPopFeuille = e;   // la coque reconnaît CE retour (13 nov., voir onPop)
     const id = e && e.state && e.state.vrmFeuille;
     const i = id ? _feuillesOuvertes.findIndex(f => f.id === id) : -1;
-    if (id && i < 0) return;   // entrée d'une feuille déjà fermée : rien à fermer
+    if (id && i < 0) {   // entrée d'une feuille déjà fermée (orpheline)
+      // (1er janv. 2027, iphone-touche-tout F5 : la feuille « L'extension » après Messages) Le retour VOULU par la personne tombait sur cette
+      // entrée et ne faisait rien, alors qu'une feuille est ouverte au-dessus : celle du dessus se ferme, l'orpheline est résorbée.
+      const f = notreRetour ? null : _feuillesOuvertes[_feuillesOuvertes.length - 1]; if (!f) return;
+      f.consommee = true; try { f.fermer.current && f.fermer.current(); } catch (_) {}
+      setTimeout(() => { if (f.monte) { if (f.consommee) { f.consommee = false; _poserFeuille(f); } return; } _retourANous(); }, 0);
+      return;
+    }
     // (28 oct.) Ce retour est le NÔTRE (une feuille fermée retire son entrée) :
     // une feuille ouverte entre-temps (la question « Noir — publier » qui suit
     // aussitôt « Mettre en ligne ») n'est PAS fermée — elle reprend une entrée.
@@ -5849,6 +5856,12 @@ function _installerRetourFeuilles() {
       try { f.fermer.current && f.fermer.current(); } catch (_) {}
     }, 0);
   });
+}
+// Un retour fait par l'app (une entrée à retirer) : compté, pour que `popstate` ne le prenne pas pour celui de la personne.
+function _retourANous() {
+  window.__vrmRetoursN = (window.__vrmRetoursN || 0) + 1; window.__vrmRetourFeuille = true;
+  clearTimeout(window.__vrmRetoursFin); window.__vrmRetoursFin = setTimeout(() => { window.__vrmRetoursN = 0; window.__vrmRetourFeuille = false; }, 1200);
+  window.history.back();
 }
 function _poserFeuille(f) {
   try { window.history.pushState({ ...(window.history.state || {}), vrmFeuille: f.id }, ''); } catch (_) {}
@@ -5881,9 +5894,7 @@ function FermeAuRetour({ fermer }) {
           if (aNous && h.tab != null && (st.vrmTab !== h.tab || st.vrmSub !== h.sub)) {
             const { vrmFeuille, ...reste } = st;
             window.history.replaceState({ ...reste, vrmTab: h.tab, vrmSub: h.sub }, '');
-          } else { window.__vrmRetoursN = (window.__vrmRetoursN || 0) + 1; window.__vrmRetourFeuille = true;
-            clearTimeout(window.__vrmRetoursFin); window.__vrmRetoursFin = setTimeout(() => { window.__vrmRetoursN = 0; window.__vrmRetourFeuille = false; }, 1200);
-            window.history.back(); }
+          } else { _retourANous(); }
         } catch (_) {}
       }, 0);
     };

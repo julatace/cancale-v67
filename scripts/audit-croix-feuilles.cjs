@@ -13,7 +13,7 @@ function monter(code) {
   const history = { get state() { return pile[pos]; }, pushState(s) { pile.length = ++pos; pile[pos] = s; }, replaceState(s) { pile[pos] = s; },
     back() { file.push(() => { if (pos > 0) { pos--; const e = { state: pile[pos] }; for (const f of ec.popstate || []) f(e); } }); } };
   const window = { history, addEventListener: (t, f) => { (ec[t] = ec[t] || []).push(f); } };
-  const ctx = vm.createContext({ window, console, setTimeout: setT, clearTimeout() {}, Date, React: { useRef: (v) => ({ current: v }), useEffect: (f) => effets.push(f) } });
+  const ctx = vm.createContext({ window, console, adopterFeuille: () => () => {}, setTimeout: setT, clearTimeout() {}, Date, React: { useRef: (v) => ({ current: v }), useEffect: (f) => effets.push(f) } });
   vm.runInContext(`let _idFeuille = 0; const _feuillesOuvertes = []; const _notifierFeuilles = () => {};\n${code}\nglobalThis.FAR = FermeAuRetour; globalThis.vivantes = () => _feuillesOuvertes.length;`, ctx);
   (ec.popstate = ec.popstate || []);
   const ouvrir = (fermer) => { effets = []; ctx.FAR({ fermer }); return effets.map((f) => f())[0]; };
