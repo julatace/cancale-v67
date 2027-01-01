@@ -377,6 +377,8 @@ export function capturerCopie(racine, { owner, ecran, ctx = '', maintenant = Dat
   // Un squelette encore là (une partie de l'écran attend) : rien n'est rangé.
   if (racine.querySelector('.n-os, .vrm-squelette, .vrm-sq-barre')) return null;
   const vh = (typeof window !== 'undefined' ? window.innerHeight : 800) || 800;
+  // (31 déc., v19) Un graphique encore en attente DANS le premier écran (Argent, ses cartes) : pareil. Plus bas, il ne se lit qu'en défilant.
+  for (const q of racine.querySelectorAll('.argan-sq, .n-dg-attente')) { const r = q.getBoundingClientRect(); if (r.height > 0 && r.top < vh && r.bottom > 0) return null; }
   const vw = (typeof window !== 'undefined' ? window.innerWidth : 390) || 390;
   const H = hauteur || Math.max(600, vh * 2);
   const haut0 = racine.getBoundingClientRect().top;
