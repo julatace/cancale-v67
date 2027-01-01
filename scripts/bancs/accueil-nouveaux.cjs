@@ -329,6 +329,13 @@ async function scenarioT(nav, W, theme) {
   const o = await ouvrir(nav, { W, sombre, base: { lignes: [], comptes: [] }, chemin: '/tarifs', sansSession: true });
   const vu = await attendre(o.pg, async () => !!(await o.pg.$('[data-tarifs] [data-montant="pro"]')), 15000);
   dit(vu, `${T} T1 vrm.center/tarifs s'affiche`);
+  // (1er janv. 2027) DEUX états, chacun sa phrase (src/offrePublique.js) : paiement fermé ou pas su ⇒ l'essai « à l'ouverture des abonnements » ; ouvert ⇒ « 3 jours gratuits ».
+  for (const ouvert of [false, true]) {
+  const Te = `${T.slice(0, -1)} paiement ${ouvert ? 'ouvert' : 'fermé'}]`;
+  if (ouvert) {
+    await o.pg.route(/mode=places-lancement/, (r) => r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ ok: true, paiementOuvert: true, prixGaranti: false, proLePlusUtilise: false, iaEnLigne: false, lancement: null }) }));
+    await o.pg.reload({ waitUntil: 'domcontentloaded' }); await attendre(o.pg, async () => o.pg.evaluate(() => /3 jours gratuits/.test((document.querySelector('.co-carte[data-offre]') || {}).textContent || '')), 15000);
+  }
   const v = await o.pg.evaluate(() => {
     const t = (s) => (document.querySelector(s) || {}).textContent || '';
     const offres = [...document.querySelectorAll('[data-offre]')].map((e) => e.getBoundingClientRect());
@@ -347,15 +354,16 @@ async function scenarioT(nav, W, theme) {
       // cartes, la page le dit UNE fois. Les 2 offres acceptées par jour du Gratuit : la case du Gratuit de la ligne « Accepter ».
       titre: document.title, rangees: document.querySelectorAll('[data-ligne-offre]').length, lignesCles: ['iaAnnonce', 'filigrane', 'totaux'].every((id) => !!document.querySelector(`[data-ligne-offre="${id}"]`)),
       essaiFois: (() => { const c = document.body.cloneNode(true); c.querySelectorAll('.co-carte').forEach((e) => e.remove()); document.body.appendChild(c); c.style.cssText = 'position:absolute;left:-99999px;top:0'; const n = (c.innerText.match(/\d+ jours (?:gratuits|d.essai)/gi) || []).length; c.remove(); return n; })(),
-      essaiCartes: [...document.querySelectorAll('.co-carte[data-offre]')].map((e) => /\d+ jours gratuits/i.test(e.textContent || '')),
+      essaiCartes: [...document.querySelectorAll('.co-carte[data-offre]')].map((e) => /3 jours gratuits/i.test(e.textContent || '') ? 'donne' : /3 jours d.essai à l.ouverture/i.test(e.textContent || '') ? 'ouverture' : ''),
       offresJour: /2/.test((document.querySelector('[data-ligne-offre="offresAccepter"] [data-oc-offre="gratuit"]') || {}).textContent || '') };
   });
-  dit(/0/.test(v.gratuit) && new RegExp(String.raw`${PX.EXTENSION.motif}`).test(v.extension) && new RegExp(String.raw`${PX.PRO.motif}`).test(v.pro) && new RegExp(String.raw`${PX.ILLIMITE.motif}`).test(v.illimite), `${T} T2 (22 déc.) Gratuit ${v.gratuit} · 9,99 € ${v.extension} · 19,99 € ${v.pro} · 24,99 € ${v.illimite} (les prix de la source)`, JSON.stringify(v));
-  dit(o.tel ? v.empile : v.cote, `${T} T2 ${o.tel ? 'les quatre l’une sous l’autre au téléphone' : 'les trois offres côte à côte, le Gratuit dessous'}`, JSON.stringify(v));
+  dit(/0/.test(v.gratuit) && new RegExp(String.raw`${PX.EXTENSION.motif}`).test(v.extension) && new RegExp(String.raw`${PX.PRO.motif}`).test(v.pro) && new RegExp(String.raw`${PX.ILLIMITE.motif}`).test(v.illimite), `${Te} T2 (22 déc.) Gratuit ${v.gratuit} · 9,99 € ${v.extension} · 19,99 € ${v.pro} · 24,99 € ${v.illimite} (les prix de la source)`, JSON.stringify(v));
+  dit(o.tel ? v.empile : v.cote, `${Te} T2 ${o.tel ? 'les quatre l’une sous l’autre au téléphone' : 'les trois offres côte à côte, le Gratuit dessous'}`, JSON.stringify(v));
   // (18 déc., revue des experts, B4) UNE phrase pour l'offre (src/offrePublique.js) ; ni « Gratuit pour l'instant », ni « bientôt », ni supplément.
-  dit(!v.offert && !v.bientot && !v.contredit && new RegExp(String.raw`^3 jours gratuits, (?:(?:sans carte, )?puis|sans carte\. Puis Pro à) ${PX.PRO.motif}\s*€\/mois(?:, si tu veux\.)?$`).test(v.offre), `${T} T3 une seule phrase : « ${v.offre} », sans « bientôt » ni « pour l'instant »`, JSON.stringify(v));
+  dit(!v.offert && !v.bientot && !v.contredit && new RegExp(String.raw`^${ouvert ? '3 jours gratuits' : '3 jours d.essai à l.ouverture des abonnements'}, (?:(?:sans carte, )?puis|sans carte\. Puis Pro à) ${PX.PRO.motif}\s*€\/mois(?:, si tu veux\.)?$`).test(v.offre), `${Te} T3 une seule phrase : « ${v.offre} », sans « bientôt » ni « pour l'instant »`, JSON.stringify(v));
   // (24 déc.) 12 rangées : la ligne « compta » (décision de Julien du 23 déc. 14 h 27, commit bd322a96) a rejoint le tableau ; le banc attendait encore 11.
-  dit(v.cgv && v.conf && v.essai === '3' && v.rangees >= 12 && v.lignesCles && v.essaiFois === 1 && v.essaiCartes.length === 3 && v.essaiCartes.every(Boolean) && v.offresJour, `${T} T4 CGV, confidentialité, l'essai de 3 jours (UNE fois hors des cartes, une fois par carte payante), le comparatif (${v.rangees} lignes : IA, filigrane et « Totaux, analyses et comptabilité » du 23 déc. compris, 2 offres acceptées par jour au Gratuit)`, JSON.stringify(v));
+  dit(v.cgv && v.conf && v.essai === '3' && v.rangees >= 12 && v.lignesCles && v.essaiFois === 1 && v.essaiCartes.length === 3 && v.essaiCartes.every((x) => x === (ouvert ? 'donne' : 'ouverture')) && v.offresJour, `${Te} T4 CGV, confidentialité, l'essai de 3 jours (UNE fois hors des cartes, une fois par carte payante), le comparatif (${v.rangees} lignes : IA, filigrane et « Totaux, analyses et comptabilité » du 23 déc. compris, 2 offres acceptées par jour au Gratuit)`, JSON.stringify(v));
+  }
   dit(o.journal.base === 0, `${T} T5 aucune lecture de la base (page publique)`, String(o.journal.base));
   dit(!(await deborde(o.pg)), `${T} T5 rien ne déborde`);
   const barre = await o.pg.evaluate(() => [...document.querySelectorAll('.vt-nav a')].map((a) => Math.round(a.getBoundingClientRect().height)));
