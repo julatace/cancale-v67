@@ -8,7 +8,8 @@ require('./_porte-banc.cjs');
 //                      question est posée, même quand le pseudo n'est pas encore lu ; « Plus tard » ⇒ toujours rien, et le logo
 //                      repose la question ; « Non » ⇒ rien ; « Oui » ⇒ la capture part (règle « données de l'utilisateur »).
 //   --seul=ecrans    : pas connecté à VRM, pas connecté à Vinted, connexion, puis chaque onglet ; aucune erreur de console.
-//   --seul=pannes    : service worker tué en plein travail, hors ligne, session expirée, 403, 429, vérification anti-robot.
+//   --seul=pannes    : service worker tué en plein travail, hors ligne, session expirée.
+//   --seul=refus     : 429, 403, vérification anti-robot, chacun dans un navigateur neuf, sur SON toucher « Mettre à jour ».
 //   --seul=langues   : le navigateur en anglais et en allemand, fenêtre étroite (360 px).
 //   --seul=injection : du code écrit dans un titre, un pseudo, un message ne devient ni balise ni script.
 //  `BANC_EXT=<arbre>/vinted-sync-extension` : la preuve sur le code d'avant. `BANC_CAPTURE=<dossier>` : captures.
@@ -23,7 +24,7 @@ const DIST = path.resolve(process.env.BANC_DIST || path.join(RACINE, 'dist'));
 const PORT0 = Number(process.env.BANC_PORT) || 4860;
 const CAPT = process.env.BANC_CAPTURE || '';
 const arg = (n, d) => { const a = process.argv.find((x) => x.startsWith('--' + n + '=')); return a ? a.slice(n.length + 3) : d; };
-const SEULS = arg('seul', 'accord,ecrans,pannes,langues,injection').split(',');
+const SEULS = arg('seul', 'accord,ecrans,pannes,refus,langues,injection').split(',');
 const attendre = (ms) => new Promise((r) => setTimeout(r, ms));
 const attendreQue = async (fn, ms, pas = 250) => { const t0 = Date.now(); while (Date.now() - t0 < ms) { const v = await fn().catch(() => null); if (v) return v; await attendre(pas); } return null; };
 let ok = 0, ko = 0;
@@ -59,7 +60,7 @@ async function ouvrir(i, { lang = 'fr-FR', viewport = { width: 1400, height: 900
   const port = PORT0 + i, journal = [], dos = fs.mkdtempSync(path.join(TMP, 'p'));
   const M = monde({ tls: certificat(dos), port, dist: DIST, comptes: comptes || COMPTES(), journal, bearer: true });
   M.USERS.set(U.email, U); await M.ecouter();
-  const regles = HOTES.map((h) => `MAP ${h} 127.0.0.1:${port}`).concat(['MAP * ~NOTFOUND']).join(', ');
+  const regles = [...HOTES, 'api.vinted.fr', 'api.www.vinted.fr'].map((h) => `MAP ${h} 127.0.0.1:${port}`).concat(['MAP * ~NOTFOUND']).join(', ');
   const ctx = await pw.chromium.launchPersistentContext(path.join(dos, 'udd'), { executablePath: '/opt/pw-browsers/chromium', headless: true, ignoreDefaultArgs: ['--disable-extensions'], viewport, locale: lang,
     args: ['--no-sandbox', '--no-proxy-server', '--ignore-certificate-errors', `--host-resolver-rules=${regles}`, '--use-angle=swiftshader', `--lang=${lang}`, `--accept-lang=${lang}`, '--enable-unsafe-extension-debugging', `--disable-extensions-except=${EXT}`, `--load-extension=${EXT}`] });
   const erreurs = [];
@@ -73,6 +74,7 @@ async function ouvrir(i, { lang = 'fr-FR', viewport = { width: 1400, height: 900
     vinted: async (c = '/') => { await t.pg.bringToFront(); await t.pg.goto('https://www.vinted.fr' + c, { waitUntil: 'domcontentloaded' }); },
     // Ce que VRM a reçu de VINTED : lignes de capture et comptes (jamais les réglages ni les relevés de fonctionnement).
     // Toute ligne de capture, et toute ligne QUELCONQUE qui porte son n° de compte, son pseudo ou une de ses annonces.
+    dits: () => M.st.api.filter((x) => x.src !== 'app' && /\b111\b|vendeur_a|9101000|7001001|7002001|Cortez|Samba/.test(x.q + ' ' + x.corps)).map((x) => x.p + x.q + ' ' + x.corps.slice(0, 120)),
     recu: () => [...M.lignes('app_data').filter((r) => /^(harvest_|lbc_|label_)/.test(r.id) || /\b111\b|_111(_|$)|vendeur_a|9101000|7001001|7002001|Cortez|Samba/.test(r.id + ' ' + JSON.stringify(r.data || ''))).map((r) => r.id), ...M.lignes('vinted_accounts').map((r) => 'compte ' + r.vinted_user_id + (r.access_token ? ' + JETON' : ''))],
     fermer: async () => { await ctx.close().catch(() => {}); await M.fermer(); } };
   if (connecteVrm) await connecterVrm(t);
@@ -131,6 +133,8 @@ const S = {
       dit(t.relie, 'A0 la connexion à VRM par la fenêtre de l’icône marche');
       await promener(t); await attendre(9000);
       await t.photo('accord-1-question');
+      for (const u of ['/items/91010001-nike-cortez', '/inbox', '/']) { await t.vinted(u); await attendre(2500); }
+      dit(!t.dits().length, 'A1b avant toute réponse : aucun appel à VRM ne nomme son compte ni ses articles', t.dits().join(' | '));
       dit(t.recu().length === 0, 'A1 avant toute réponse : rien de Vinted n’est rangé dans VRM', t.recu().join(', '));
       const q = await attendreQue(() => question(t.pg), 6000);
       dit(!!q && q.capte, 'A2 la question « ranger ce compte dans VRM ? » est posée en premier', JSON.stringify(q));
@@ -184,17 +188,6 @@ const S = {
       dit(tue && !!s && await s.evaluate(async () => { const a = await authToken(); return !!(a && a.access_token); }), 'P1 fond tué : il repart, toujours connecté');
       dit(t.recu().length >= avant && t.recu().includes('harvest_111_listings'), 'P2 fond tué : les données sont là', t.recu().join(', '));
       await ouvrirPanneau(t); await attendre(2500); const p2 = await visibles(t.pg); await t.photo('pannes-1-fond-tue'); dit(p2.texte.length > 60, 'P3 fond tué : le panneau s’ouvre encore', p2.texte.slice(0, 200));
-      for (const [nom, status, html] of [['429', 429, null], ['403', 403, null], ['captcha', 403, '<html><body><script src="https://ct.captcha-delivery.com/c.js"></script>Verify you are human</body></html>']]) {
-        await (await t.sw()).evaluate(async () => { await chrome.storage.local.remove(['vrmPauseVinted', 'vrmCaptcha']); });
-        t.M.st.forcer.length = 0; t.M.st.forcer.push({ m: 'GET', re: /my_orders|wardrobe|inbox/, status, fois: 50, html });
-        await promener(t); await attendre(1500); const n0 = t.M.st.vinted.filter((x) => !x.site).length;
-        await t.pg.evaluate(() => {}); await attendre(4000);
-        const mem = await (await t.sw()).evaluate(async () => chrome.storage.local.get(['vrmPauseVinted', 'vrmCaptcha']));
-        t.M.st.forcer.length = 0; const n1 = t.M.st.vinted.filter((x) => !x.site).length;
-        await toucher(t.pg, '.btn'); await attendre(2000); await t.photo('pannes-2-' + nom); const x = await visibles(t.pg);
-        dit(n1 - n0 <= 1, `P4 ${nom} : l’extension ne redemande rien`, n1 - n0);
-        dit(!/undefined|NaN|\[object/.test(x.texte) && x.texte.length > 40, `P5 ${nom} : le panneau tient`, x.texte.slice(0, 260) + ' ' + JSON.stringify(mem)); }
-      await (await t.sw()).evaluate(async () => { await chrome.storage.local.remove(['vrmPauseVinted', 'vrmCaptcha']); });
       // hors ligne : plus aucun serveur ne répond
       await t.vinted('/'); t.M.st.horsLigne = true; t.M.srv.closeAllConnections(); t.M.srv.close(); await attendre(1000); await toucher(t.pg, '.btn'); await attendre(3500); await t.photo('pannes-3-hors-ligne');
       const h = await visibles(t.pg); dit(h.texte.length > 40 && !/undefined|NaN|\[object|Failed to fetch/.test(h.texte), 'P6 hors ligne : le panneau s’ouvre et reste lisible', h.texte.slice(0, 260));
@@ -205,6 +198,27 @@ const S = {
       const e = await visibles(t.pg); dit(/connect|session/i.test(e.texte), 'P7 session expirée : le panneau dit de se reconnecter', e.texte.slice(0, 260));
       dit(!t.erreurs.length, 'P8 aucune erreur de console', t.erreurs.join(' | '));
     } finally { await t.fermer(); }
+  },
+  // Vinted refuse : chacun dans un navigateur neuf (une pause posée par l'un ne fait pas passer l'autre).
+  async refus(i) {
+    console.log('\n— VINTED REFUSE : 429, 403, VÉRIFICATION');
+      await Promise.all([['429', 429, null], ['403', 403, null], ['captcha', 403, '<html><body><script src="https://ct.captcha-delivery.com/c.js"></script>Verify you are human</body></html>']].map(async ([nom, status, html], k) => {
+      const t = await ouvrir(i + 40 + k); try {
+        await repondre(t, 'oui', 'oui'); await promener(t); await attendre(4000);
+        t.M.st.forcer.length = 0; t.M.st.forcer.push({ m: 'GET', re: /my_orders|wardrobe|inbox/, status, fois: 50, html });
+        await promener(t); await attendre(1500); const n0 = t.M.st.vinted.filter((x) => !x.site).length;
+        await t.pg.evaluate(() => {}); await attendre(4000);
+        const mem = await (await t.sw()).evaluate(async () => chrome.storage.local.get(['vrmPauseVinted', 'vrmCaptcha']));
+        // SON toucher (« Mettre à jour ») pendant que Vinted refuse : l'extension demande une fois, s'arrête, et le panneau le dit.
+        await ouvrirPanneau(t); const clic = await toucher(t.pg, '[data-vx-maj]'); await attendre(9000); const n2 = t.M.st.vinted.filter((x) => !x.site).length, dit1 = await visibles(t.pg); await t.photo('pannes-2-' + nom + '-geste');
+        dit(clic && n2 - n0 <= 2, `P4b ${nom} : « Mettre à jour » s’arrête au premier refus`, `clic ${clic}, ${n2 - n0} demandes`);
+        dit((nom === 'captcha' ? /vérification/i : /pause|ralenti/i).test(dit1.texte), `P4c ${nom} : le panneau dit pourquoi`, dit1.texte.slice(0, 500));
+        if (process.env.BANC_SUIVI) console.log('     ' + nom, JSON.stringify(t.M.st.vinted.filter((x) => !x.site).slice(n0 - 3).map((x) => x.p + ' ' + x.status)), JSON.stringify(await (await t.sw()).evaluate(async () => { const l = await chrome.storage.local.get(null); return Object.fromEntries(Object.entries(l).filter(([k]) => /pause|captcha|secu|prudence|refus|relu/i.test(k)).map(([k, v]) => [k, JSON.stringify(v).slice(0, 300)])); })));
+        t.M.st.forcer.length = 0; const n1 = t.M.st.vinted.filter((x) => !x.site).length;
+        await toucher(t.pg, '.btn'); await attendre(2000); await t.photo('pannes-2-' + nom); const x = await visibles(t.pg);
+        dit(n1 - n0 <= 2, `P4 ${nom} : l’extension ne redemande rien`, n1 - n0);
+        dit(!/undefined|NaN|\[object/.test(x.texte) && x.texte.length > 40, `P5 ${nom} : le panneau tient`, x.texte.slice(0, 260) + ' ' + JSON.stringify(mem)); 
+      } finally { await t.fermer(); } }));
   },
   async langues(i) {
     console.log('\n— LANGUES ET FENÊTRE ÉTROITE');

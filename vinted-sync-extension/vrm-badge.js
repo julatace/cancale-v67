@@ -5515,7 +5515,7 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
       relire11Dit = !c || c === 'long' ? '' : c === 'plafond-heure' ? TU('rl11_plafond', { h: heureFin(x.reprise) || '—' }) : TU(DITS11[c] || 'rl11_ko');
       relire11DitAt = Date.now(); if (relire11Dit) setTimeout(() => { if (carte.classList.contains('on')) rendre(); }, 90500);
     };
-    demander(false, (x) => { montrer(); if (x && (x.ok === false || (x.fait === false && /^(?:vinted-pause|pas-lu)$/.test(String(x.code))))) { relire11Vol = false; dire(x.ok === false ? x : { ok: false, code: x.code }); rendre(); return; }
+    demander(false, (x) => { montrer(); if (x && (x.ok === false || (x.fait === false && /^(?:vinted-pause|pas-lu|secu-robot)$/.test(String(x.code))))) { relire11Vol = false; dire(x.ok === false ? x : { ok: false, code: x.code }); rendre(); return; }
       demander(true, (y) => { relire11Vol = false; dire(y); montrer(); rendre(); }); });
   }
   // 5.814 (Julien, 27 déc. : « ça s'actualise mal ») : l'extension vient de lire la boîte ou un fil (`vrmFilsVinted`) ⇒ Messages, ouvert, se remet à
@@ -13402,6 +13402,8 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
     const jour = (t) => { try { return new Date(Number(t)).toLocaleDateString(LOC6(), { day: 'numeric', month: 'short' }); } catch (_) { return ''; } };
     const ent = (x) => (Number.isInteger(x) && x >= 0 ? x : null);
     const r = ent(L.republications), m = ent(L.messages), o = ent(L.offres), v = ent(L.ventes);
+    // (1er janv. 2027) Une semaine où tout est à zéro (il vient d'installer) ne se fête pas : « ~0 min gagnées » ne dit rien. « Pas su » reste dit.
+    if ([r, m, o, v].every((x) => x === 0) && !(L.ca && Number(L.ca.c) > 0)) return '';
     const tuile = (k, n, cle, am) => `<div class="ls7-t" data-lundi-n="${k}" data-n="${n == null ? '' : n}"><b>${n == null ? '—' : (am ? TU('c_au_moins', { n: nbFr(n) }) : nbFr(n))}</b><span>${esc(TU(cle))}</span></div>`;
     const tp = L.temps && typeof L.temps === 'object' ? L.temps : {};
     const tTxt = tempsTexte6(tp.min);

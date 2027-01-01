@@ -35755,6 +35755,7 @@ async function sortesHeure(uid, sorte, t) {
 // au nom du vendeur (aucun texte, aucun pseudo dans le corps), une fois par vérification.
 async function signalerVerification(uid) {
   try {
+    if (await compteSansAccord(uid)) return false;   // <accord-avant-capture>
     const session = await authToken();
     if (!session || !session.access_token) return false;
     const r = await fetch('https://vrm.center/api/push', { method: 'POST', headers: { Authorization: `Bearer ${session.access_token}`, 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'verification', uid: String(uid) }), signal: signalDelai(SB_DELAI_ECRITURE_MS) });
@@ -40185,6 +40186,7 @@ let _favorisCarteEnVol = false, _favorisCarteMinuteur = null, _favorisCarteAperc
 async function apiFavorisCarte(uid, action, donnees) {
   const session = await authToken().catch(() => null);
   if (!session || !session.access_token) return { ok: false, status: 401, json: { message: 'Connecte d’abord l’extension à VRM (« Me connecter »).' } };
+  if (await compteSansAccord(uid)) return { ok: false, status: 0, json: null };   // <accord-avant-capture> : son n° ne part pas non plus
   const url = `https://vrm.center/api/compte?mode=favoris&uid=${encodeURIComponent(uid)}${action ? '' : '&carte=1'}`;
   if (action === 'suivant') donnees = Object.assign(await plageAutoFavoris(uid), donnees || {});   // 5.817 : SA pause entre deux favoris automatiques
   try {
@@ -49876,6 +49878,7 @@ async function arretsPushTick(maintenant = Date.now()) {
 }
 async function signalerArret(uid, quoi) {
   try {
+    if (await compteSansAccord(uid)) return null;   // <accord-avant-capture>
     const session = await authToken();
     if (!session || !session.access_token) return null;
     const r = await fetch('https://vrm.center/api/push', { method: 'POST', headers: { Authorization: `Bearer ${session.access_token}`, 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'arret', uid: String(uid), quoi }) });
@@ -52448,7 +52451,8 @@ async function relireVintedUn(msg, sender) {
   }
   await clocheVisite(String(uid)).catch(() => null);
   noterDiag('relire_clic_vite');
-  return { ok: true, fait: !!nb, code: nb ? 'lu' : (await pauseVinted()) ? 'vinted-pause' : 'pas-lu' };
+  // (1er janv. 2027) une vérification PROUVÉE se dit avant la pause qu'elle pose aussi : « Vinted demande une vérification », pas « une pause ».
+  return { ok: true, fait: !!nb, code: nb ? 'lu' : (await secuRobotDit('vinted', String(uid)).catch(() => null)) ? 'secu-robot' : (await pauseVinted()) ? 'vinted-pause' : 'pas-lu' };
 }
 // Le QR rangé avec le code de CET achat (panel_colis_relais) : une adresse https, sinon rien.
 const qrRetrait = (rt) => (rt && /^https:\/\/[\w.-]+\/[^\s"'<>]+$/.test(String(rt.qr || '')) ? String(rt.qr).slice(0, 700) : '');
