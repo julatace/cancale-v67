@@ -85,7 +85,7 @@ export default {
   "impr.perim.reimprimer": "Reimprimir",
   "impr.perim.compris": "Entendido",
   "impr.perim.fermer": "Cerrar",
-  "impr.offrePasLue": "Plan no leído: solo el título, sin número",
+  "impr.offrePasLue": "Suscripción aún sin cargar: solo el título, sin número",
   "impr.retour.pdfPied": "Etiqueta de devolución VRM · devuelves una compra",
   "impr.retour.titreBouton": {"one": "+ {n} etiqueta de devolución (una compra que devuelves), sellada DEVOLUCIÓN", "other": "+ {n} etiquetas de devolución (compras que devuelves), selladas DEVOLUCIÓN"},
   "impr.raison.retourSansPdf": "la etiqueta de devolución aún no ha llegado: abre el e-mail de Vinted",

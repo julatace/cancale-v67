@@ -464,7 +464,7 @@ sans la fonction.
 
 ## 9. État actuel et décisions récentes
 - **1er janv. · Caisse FERMÉE par défaut** (`VRM_PAIEMENTS_OUVERTS=1` sur Vercel, sur le mot de Julien) ; droits de chaque offre contrôlés route par route (`audit-offres-routes`, `audit-offres-textes`) · `2027-01-01-offres-*.md`.
-- **1er janv. · Extension 5.824.0 (lots v19 et v20 réunis, rien de retiré)** : paquet de la boutique à part (aucun message automatique, rien de Vinted ne part avant SON « Oui » : `2027-01-01-conformite.md`) ; lots et choix : `2026-12-31-branches-oubliees.md` §6 ; la 5.823.3 ne se dépose jamais sur le Web Store · geste : installer 5.824.0, déposer `public/VRM-extension-webstore.zip` en suivant `docs/web-store/SOUMETTRE.md`.
+- **1er janv. · Extension 5.825.0** : chaque fonction à son offre, un article compté une fois (`2027-01-01-bancs-panneau.md`, `-argent-3.md`) ; 5.824.0 : paquet de la boutique à part (aucun message automatique, rien de Vinted ne part avant SON « Oui » : `2027-01-01-conformite.md`) ; lots et choix : `2026-12-31-branches-oubliees.md` §6 ; la 5.823.3 ne se dépose jamais sur le Web Store · geste : installer 5.825.0, déposer `public/VRM-extension-webstore.zip` en suivant `docs/web-store/SOUMETTRE.md`.
 - **1er janv. · Zones v20** : `2027-01-01-*.md` · geste : laquelle des 3 portes « tout arrêter » garder
 - **31 déc. nuit · 5.823.3** : série de republication coupée ⇒ reprend seule, au même article et à la même étape ; VRM recharge SON onglet de travail (jamais le sien) ; « Tout arrêter » tient (`2026-12-31-republication-tient.md`) ; chiffres vérifiés un par un (`2026-12-31-verite.md`) ; ⚠️ une étiquette n'imprime JAMAIS un N° pas sûr : elle attend puis demande (`audit-tampon-attend`).
 - **31 déc. · Montée en douceur des comptes neufs RETIRÉE (Julien : « même pour les nouveaux »)** : SA cadence (50/h) dès le 1er jour (`MONTEE_RETIREE`) ; restent réserve 5, prudence 20/h, captcha, 403/429 ; « démarrer doucement » éteint par défaut · audits `plafond-dit`, `discretion`, `robot-limites` ; détail : `historique-divers.md`, fin.
@@ -479,14 +479,14 @@ sans la fonction.
 Une ligne par chantier ou décision, le plus récent d'abord (les lignes du 17 au 22 nov. : `historique-divers.md`, fin). Détail : le fichier
 d'historique du thème (cherche le titre ou la date).
 
-**Extension servie : 5.824.0** (1er janv. ; avant : `historique-divers.md`). **À lire en premier : `docs/passation/2026-12-31-passation-generale.md`, puis `docs/passation/2026-12-27-dossier-nuit-5818.md`** (la 5.818 en cours : demandes, branches, reste à faire) puis `2026-12-23-nuit-en-cours.md` et `2026-12-23-demandes-julien.md` ; les plus anciennes : `historique-divers.md`, « À lire en premier ». **Production** : https://vrm.center,
+**Extension servie : 5.825.0** (1er janv. ; avant : `historique-divers.md`). **À lire en premier : `docs/passation/2026-12-31-passation-generale.md`, puis `docs/passation/2026-12-27-dossier-nuit-5818.md`** (la 5.818 en cours : demandes, branches, reste à faire) puis `2026-12-23-nuit-en-cours.md` et `2026-12-23-demandes-julien.md` ; les plus anciennes : `historique-divers.md`, « À lire en premier ». **Production** : https://vrm.center,
 vérifier par `curl https://vrm.center/api/sante`.
 
 ### Gestes encore attendus de Julien
 - (24 déc., train app 7) Relancer le **banc qualité de l'IA** (Administration) ; poser `VRM_COFFRE_CLE` et `EBAY_JETON_CLE` sur Vercel ; l'URL des CGV dans Stripe → Checkout (sinon paiement refusé) ; Supabase « Secure email change ».
 - Affiliation (072 appliquée) : poser `AFFILIATION_IBAN_CLE` sur Vercel (`2026-12-23-affiliation.md`).
 - Appliquer la migration 066 (`066-droits-restants.sql`), puis le Security Advisor (`2026-12-22-securite-rls.md`).
-- Installer l’extension **5.824.0** (1er janv. ; avant : `historique-divers.md`, « Installer l’extension — 5.771 » ; remplacer le dossier, ⟳ dans CHAQUE Chrome ; Orion : `VRM-Orion-dossier.zip`).
+- Installer l’extension **5.825.0** (1er janv. ; avant : `historique-divers.md`, « Installer l’extension — 5.771 » ; remplacer le dossier, ⟳ dans CHAQUE Chrome ; Orion : `VRM-Orion-dossier.zip`).
 - Valider les CGV (`2027-01-01-cgv-a-valider.md`, 10 points) AVANT d'ouvrir la caisse ; `editeur.js` et `src/contact.js` sont remplis.
 ---
 

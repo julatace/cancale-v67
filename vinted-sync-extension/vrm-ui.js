@@ -5797,7 +5797,7 @@ function plateformeCachee(site) { const p = plateformeBientotDe(site); return !!
     tp_douteOk: {"fr":"J'ai vérifié, imprimer","en":"I’ve checked, print","es":"Lo he revisado, imprimir","it":"Ho verificato, stampa","de":"Geprüft, drucken"},
     // </tampon-question>
     // (28 déc., lot tampon) l'offre n'a pas été lue : le tampon n'écrit aucun N°, et le panneau le dit.
-    et_offre_passu: { fr: "Offre pas lue : titre seul, sans N°", en: "Plan not read: title only, no number", es: "Plan no leído: solo el título, sin número", it: "Piano non letto: solo il titolo, senza numero", de: "Abo nicht gelesen: nur der Titel, ohne Nummer" },
+    et_offre_passu: { fr: "Abonnement pas encore chargé : titre seul, sans numéro", en: "Subscription still loading: title only, no number", es: "Suscripción aún sin cargar: solo el título, sin número", it: "Abbonamento non ancora caricato: solo il titolo, senza numero", de: "Abo noch nicht geladen: nur der Titel, ohne Nummer" },
     et_replis: { fr: "{n} avec le titre de la vente à la place", en: "{n} with the sale title instead", es: "{n} con el título de la venta en su lugar", it: "{n} con il titolo della vendita al suo posto", de: "{n} mit dem Verkaufstitel stattdessen" },
     et_sans_texte: { fr: "Imprimé sans ton texte : pas lu", en: "Printed without your text: not read", es: "Impreso sin tu texto: no leído", it: "Stampato senza il tuo testo: non letto", de: "Ohne deinen Text gedruckt: nicht gelesen" },
     gb_titre: { fr: "Les mots qui arrêtent", en: "The words that stop it", es: "Las palabras que lo detienen", it: "Le parole che la fermano", de: "Die Wörter, die stoppen" },
