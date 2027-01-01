@@ -75,6 +75,14 @@ async function passe(memoPath, lpPath, appTexte, silencieux) {
   nCap = 0; nTxn = 0;
   await lp.fetch(`${BASE}/rest/v1/app_data?id=eq.harvest_12_listings`, { method: 'PATCH', body: '{}' });
   dit(nCap > 0 && nTxn === 0, '6. écrire un dressing fait oublier les dates de capture seulement', `${nCap}/${nTxn}`);
+  // (1er janv. 2027) L'enregistrement de l'app (`main`) n'écrit ni transaction ni litige : leur mémoire reste (elles étaient relues à chaque fois).
+  nCap = 0; nTxn = 0;
+  await lp.fetch(`${BASE}/rest/v1/app_data?on_conflict=owner,id`, { method: 'POST', body: JSON.stringify([{ id: 'main', data: {} }]) });
+  await lp.fetch(`${BASE}/rest/v1/app_data?id=eq.main&data->>rev=eq.4`, { method: 'PATCH', body: '{}' });
+  dit(nCap === 0 && nTxn === 0, '6. enregistrer `main` ne fait oublier ni captures ni transactions', `${nCap}/${nTxn}`);
+  let nMain = 0; lp.abonner('app_data?id=eq.main', () => nMain++);
+  await lp.fetch(`${BASE}/rest/v1/app_data?id=eq.main`, { method: 'PATCH', body: '{}' });
+  dit(nMain > 0, '6. … mais ceux qui gardent `main` sont prévenus', nMain);
   nCap = 0; nTxn = 0; lp.invalider();
   dit(nCap === 1 && nTxn === 1, '6. un vidage complet (signal, ligne non nommée) fait tout oublier');
   nCap = 0; await lp.fetch('/api/ebay', { method: 'POST', body: '{}' });

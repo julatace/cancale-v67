@@ -255,7 +255,11 @@ export function creerLecturesPartagees(fetchOrig, base, opts = {}) {
   const abonner = (chemin, f) => { if (typeof f !== 'function') return () => {}; const a = { chemin: String(chemin || ''), f }; abonnes.add(a); return () => abonnes.delete(a); };
   const duServeur = (k) => ligneDuServeur(k.slice(0, k.indexOf('\n')).slice(prefixe.length));
   // `ext` : un signal de l'extension — les lignes que seul le serveur écrit restent.
-  const invalider = (info) => { gen++; const ext = !!(info && info.ext === true); if (!ext) genServeur++; for (const k of [...cache.keys()]) if (!ext || !duServeur(k)) retirer(k); prevenir(null, info && Array.isArray(info.ids) ? { ids: info.ids } : null); };
+  const invalider = (info) => { gen++; const ext = !!(info && info.ext === true); if (!ext) genServeur++; for (const k of [...cache.keys()]) if (!ext || !duServeur(k)) retirer(k); 
+    // (1er janv. 2027) Les lignes écrites sont CONNUES (la ligne `main`, que le partage vide « tout » par prudence) : seuls ceux qui gardent une
+    // lecture pouvant les porter sont prévenus. Chaque enregistrement de l'app faisait relire la liste des transactions et les litiges.
+    const ids = info && Array.isArray(info.ids) && info.ids.length ? info.ids : null;
+    prevenir(ids ? (c) => lecturePeutPorter(c, ids) : null, ids ? { ids } : null); };
   // Ne retire que les lectures qui peuvent porter l'une de ces lignes (une
   // lecture EN COURS retirée n'est plus resservie : `cache.get(cle) !== ent`).
   const invaliderLignes = (ids) => { for (const k of [...cache.keys()]) if (lecturePeutPorter(k.slice(0, k.indexOf('\n')).slice(prefixe.length), ids)) retirer(k); prevenir((c) => lecturePeutPorter(c, ids), { ids }); };
