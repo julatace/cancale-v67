@@ -26,21 +26,22 @@ const SONDE = () => {
       const m = document.querySelector('.vrm-main'); const e = m && m.getAttribute('data-ecran'); if (e && e !== P.ecran) { P.ecran = e; (P.ecrans = P.ecrans || []).push([e, t]); }
       const en = document.querySelector('[data-touche]'); if (!P.enfonce && en) { P.enfonce = t; P.quoi = en.tagName + ' ' + (en.textContent || '').trim().slice(0, 40) + ' · ' + [...en.attributes].filter((a) => a.name.startsWith('data-')).map((a) => a.name + '=' + a.value).join(' ').slice(0, 160); const z = en.getBoundingClientRect(); P.ouEnfonce = [z.left, z.top, z.width, z.height].map(Math.round); }
     } catch (_) {}
-    requestAnimationFrame(tour);
+    setTimeout(tour, 100);
   };
-  requestAnimationFrame(tour);
+  setTimeout(tour, 100);
 };
 (async () => {
   await V.demarrer();
   const b = await V.chromium.launch({ executablePath: '/opt/pw-browsers/chromium', args: ['--use-angle=swiftshader', '--no-sandbox', '--no-proxy-server', '--explicitly-allowed-ports=' + V.PORT] });
   try {
     for (const cpu of String(process.env.BANC_CPU || '4,8').split(',').map(Number)) {
-      const r = await V.ouvrir(b, { width: 390, height: 844 }, 'journee', V.ECRANS[0][1], null, {
+      // La 1re ouverture, très ralentie, peut finir avant d'avoir rangé sa copie : rien à toucher, on rejoue (3 fois au plus), jamais un vert sans copie.
+      let r = null; for (let essai = 0; essai < 3; essai++) { r = await V.ouvrir(b, { width: 390, height: 844 }, 'journee', V.ECRANS[0][1], null, {
         cpu, deuxieme: true, initScript: `(${SONDE.toString()})()`,
         pendant: async (pg, t0, quelle) => {
           if (quelle !== 'deuxieme') return null;
           const lire = () => pg.evaluate(() => ({ ...(window.__pt || {}), t: Math.round(performance.now()) })).catch(() => null);
-          const jusque = async (f, ms) => { for (const t = Date.now(); Date.now() - t < ms;) { const x = await lire(); if (x && f(x)) return x; await new Promise((z) => setTimeout(z, 25)); } return null; };
+          const jusque = async (f, ms) => { for (const t = Date.now(); Date.now() - t < ms;) { const x = await lire(); if (x && f(x)) return x; await new Promise((z) => setTimeout(z, 120)); } return null; };
           // La page d'AVANT répond encore tant que la nouvelle n'est pas là : sa sonde a déjà `ecran`.
           await jusque((x) => x.t < 8000 && !x.coque || x.copie && x.t < 20000 && !x.ecrans, 30000);
           const c = await jusque((x) => !!x.copie, 60000); if (!c) return { pasDeCopie: true };
@@ -56,6 +57,7 @@ const SONDE = () => {
           return out;
         },
       });
+        if (r.deuxieme && r.deuxieme.observe && !r.deuxieme.observe.pasDeCopie) break; }
       const o = r.deuxieme && r.deuxieme.observe; console.log(`── processeur ralenti ${cpu} fois\n     ` + JSON.stringify(o));
       if (o && o.copie) console.log(`     copie à ${o.copie} ms · app montée à ${o.coque} ms · toucher à ${o.toucher} ms ⇒ répond en ${o.repond} ms (soit ${o.toucher + o.repond - o.copie} ms après la copie)`);
       dit(!!o && o.repond != null, `×${cpu} T1 un toucher sur « Argent », posé sur la copie, ouvre Argent (jamais perdu)`, o);
