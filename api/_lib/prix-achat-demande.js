@@ -24,6 +24,7 @@ import { sbCle } from './cle.js';
 import { fetchAvecDelai } from './fetch-delai.js';   // (11 nov.) chaque appel sortant a un délai
 import { ordreStable, finALaFrontiere } from './ordre-stable.js';
 import { sendPushToAll, pushCategorieActive } from './push.js';
+import { fonctionFermee } from './plan-vendeur.js';
 import { classifyOrderStatus } from './ventes-regle.js';
 import { prixAchatDe } from './prix-achat-regle.js';
 import { CLE_DEMANDES, estNuitParis, lienDemande, aDemander, reserver, MAX_GROUPE, ventesSansPrix, corpsDemande } from '../../src/prixAchatVente.js';
@@ -47,6 +48,8 @@ async function lire(chemin) {
   } catch (_) { return null; }
 }
 
+// (1er janv. 2027, offres) Le prix d'achat et le bénéfice sont dans Pro et Elite (`achatsRelies`) : à 9,99 €, la question ouvrirait un écran fermé.
+const HORS_OFFRE = Object.freeze({ status: 200, envoye: false, n: 0, raison: 'hors de l’offre' });
 // Le corps nettoyé : au plus 20 ventes, identités seulement.
 export function ventesDuCorps(body) {
   const l = Array.isArray(body && body.ventes) ? body.ventes.slice(0, 20) : [];
@@ -123,6 +126,7 @@ export async function notifierPrixAchat(body) {
   if (!demandees.length) return { status: 200, envoye: false, n: 0, raison: 'aucune vente' };
   if (estNuitParis(instant())) return { status: 200, envoye: false, n: 0, raison: 'nuit' };
   if (!(await pushCategorieActive('vente'))) return { status: 200, envoye: false, n: 0, raison: 'désactivé par le vendeur' };
+  if (await fonctionFermee(proprietaireCourant(), 'achatsRelies')) return HORS_OFFRE;
   const ok = await prouvees(demandees);
   if (ok === null) return { status: 503, envoye: false, n: 0, raison: 'transactions illisibles — rien envoyé' };
   const vraies = demandees.filter((v) => ok.has(v.tx));
@@ -168,6 +172,7 @@ async function lireTout(chemin) {
 export async function demandesDuCron({ maintenant = instant() } = {}) {
   if (!proprietaireCourant()) return { status: 401, envoye: false, n: 0, raison: 'vendeur inconnu' };
   if (estNuitParis(maintenant)) return { status: 200, envoye: false, n: 0, raison: 'nuit' };
+  if (await fonctionFermee(proprietaireCourant(), 'achatsRelies')) return HORS_OFFRE;
   const [main, txn, ventesL] = await Promise.all([
     lire('app_data?id=eq.main&select=f:data->vinted_annonce_numeros,b:data->vinted_buyprice_by_num'),
     lireTout('app_data?id=like.harvest_%25_txn_%25&select=id,it:meta->>item_id,ti:meta->>status_title'),

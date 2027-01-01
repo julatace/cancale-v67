@@ -316,6 +316,7 @@ export default {
   "eauto.raison.parametres": "impostazioni di pubblicazione eBay da rivedere (Impostazioni › Account e siti › eBay)",
   "eauto.raison.verification-sans-reponse": "eBay non ha risposto alla verifica: nuovo tentativo al prossimo passaggio",
   "eauto.raison.marche-hors-fr": "solo per un account eBay.fr",
+  "eauto.raison.offre": "solo con Elite (Vinted ed eBay)",
   "eauto.raison.annonces-pas-sues": "annunci Vinted non letti",
   "eauto.raison.fiches-pas-sues": "schede Vinted non lette",
   "eauto.raison.memoire-pas-sue": "le tue scelte di pubblicazione non lette",

@@ -316,6 +316,7 @@ export default {
   "eauto.raison.parametres": "réglages de publication eBay à revoir (Paramètres › Comptes et sites › eBay)",
   "eauto.raison.verification-sans-reponse": "eBay n'a pas répondu à la vérification : nouvel essai au prochain passage",
   "eauto.raison.marche-hors-fr": "seulement pour un compte eBay.fr",
+  "eauto.raison.offre": "Elite seulement (Vinted et eBay)",
   "eauto.raison.annonces-pas-sues": "annonces Vinted pas relues",
   "eauto.raison.fiches-pas-sues": "fiches Vinted pas relues",
   "eauto.raison.memoire-pas-sue": "tes choix de publication pas relus",

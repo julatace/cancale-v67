@@ -53,7 +53,7 @@ import { enfilerMail } from './mails-file.js';   // (24 déc., mails-lissage) le
 import { ordreDuJour } from './cron-lots.js';   // (14 déc., défaut 68) l'ordre tourne chaque jour
 import { lireLigneLettre, optinActif, lienDesinscriptionLettre } from './lettre-choix.js';   // (24 déc.) lettre et « préviens-moi »
 import { NOMS_OFFRES } from './plan-offres.js';
-import { planDuPrix } from './plan-regle.js';   // (21 déc., emails-signaler) le NOM de l'offre d'un prix (Extension · Tout VRM)
+import { planDuPrix, calculsOuverts } from './plan-regle.js';   // (21 déc., emails-signaler) le NOM de l'offre d'un prix (Extension · Tout VRM)
 
 export const ID_REGISTRE = 'cycle_mails';
 export const JOURS_APERCU = 14;                 // la base ferme l'accès 14 jours après le 1er échec (api/compte.js)
@@ -151,7 +151,8 @@ export async function routeStripeLien({ jeton, maintenant = Date.now(), service 
 
 // ── « CE QUE VRM A FAIT POUR TOI » (chiffres RÉELS, sinon rien) ─────────────
 // `ch` = { debut (ms), ventes: { etat: 'su'|'partiel'|'pas-su', n, eur }, comptes: entier|null } ou null.
-export function lignesChiffres(ch, langue = 'fr') {
+// (1er janv. 2027, offres) `sansMontants` (Starter) : le nombre de ventes et de comptes, jamais la somme — comme « Ta semaine ».
+export function lignesChiffres(ch, langue = 'fr', { sansMontants = false } = {}) {
   const L = langueMail(langue), T = (k, v) => tm(L, k, v);
   if (!ch || typeof ch !== 'object') return [];
   const out = [];
@@ -160,7 +161,7 @@ export function lignesChiffres(ch, langue = 'fr') {
   if (v && (v.etat === 'su' || (v.etat === 'partiel' && Number(v.n) > 0)) && Number.isInteger(v.n) && v.n >= 0) {
     const au = (x) => (v.etat === 'partiel' ? T('c.auMoins', { x }) : x);
     out.push([T('c.chVentes'), au(String(v.n)), note]);
-    if (Number(v.eur) > 0 && Number.isFinite(Number(v.eur))) out.push([T('c.chVendu'), au(eurosMail(v.eur, L)), '']);
+    if (!sansMontants && Number(v.eur) > 0 && Number.isFinite(Number(v.eur))) out.push([T('c.chVendu'), au(eurosMail(v.eur, L)), '']);
   }
   if (Number.isInteger(ch.comptes) && ch.comptes > 0) out.push([T('c.chComptes'), String(ch.comptes), '']);
   return out;
@@ -273,7 +274,7 @@ export function mailCycle(type, { langue = 'fr', date = null, montant = null, of
   if (M.semaine && !chiffresSurs(semaine)) return null;
   // (26 déc.) L'encadré de la date limite (L215-1) : le dernier jour AVANT le renouvellement, jamais le jour même.
   if (M.recap && !(recap && recap.nom && recap.recue)) return null;
-  const lignes = M.recap ? M.recap.filter((k) => recap[k]).map((k) => [T('rt.l.' + k), String(recap[k]), '']) : M.encadreLimite ? [[T(M.encadreLimite), dateMail(date - JOUR, L, { day: 'numeric', month: 'long', year: 'numeric' }), '']] : M.semaine ? lignesSemaine(semaine, L, { sansMontants: sansMontants === true }) : M.chiffres ? lignesChiffres(chiffres, L) : [];
+  const lignes = M.recap ? M.recap.filter((k) => recap[k]).map((k) => [T('rt.l.' + k), String(recap[k]), '']) : M.encadreLimite ? [[T(M.encadreLimite), dateMail(date - JOUR, L, { day: 'numeric', month: 'long', year: 'numeric' }), '']] : M.semaine ? lignesSemaine(semaine, L, { sansMontants: sansMontants === true }) : M.chiffres ? lignesChiffres(chiffres, L, { sansMontants: sansMontants === true }) : [];
   const p2 = M.p2 ? (M.p2sans && /\{ancienne\}/.test(brut(M.p2)) && !vars.ancienne ? T(M.p2sans, vars) : T(M.p2, vars)) : '';
   if (M.p2 && /\{date\}/.test(brut(M.p2)) && !vars.date) return null;
   const piedTexte = M.pied === 'abo' ? T('c.piedAbo') : M.pied === 'essai' ? T('c.piedEssai') : M.pied === 'inscrit' ? T('c.piedInscrit') : M.pied === 'nouvelles' ? T('c.piedNouvelles') : T('c.piedRelance');
@@ -678,6 +679,7 @@ export async function passageCycle({ maintenant = Date.now(), env = process.env,
       }
     }
     if (!etape) { ign('rien aujourd’hui'); continue; }
+    if (a.plan && !calculsOuverts(a.plan)) vars = { ...vars, sansMontants: true };
     const issue = await envoyerCycle({ owner, type: etape.type, cle: etape.cle, vars, maintenant, deps });
     issues[etape.type] = issues[etape.type] || {};
     issues[etape.type][issue] = (issues[etape.type][issue] || 0) + 1;
