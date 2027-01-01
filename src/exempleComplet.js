@@ -12,12 +12,13 @@
 import { jeuExemple, ligneDUnSiteFerme, LIEU_EXEMPLE } from './exempleDonnees.js';
 import { photoDeLaPaire, descriptionDeLaPaire } from './exemplePhotos.js';
 import { UID_EXEMPLE } from './exempleIdentite.js';
+import { vuesFavorisEnLigne, CLE_VUES_FAVORIS } from './vuesFavoris.js';
 
 const U1 = '111', U2 = '222';
 const LOGIN = { [U1]: 'vendeuse_a', [U2]: 'vendeuse_b' };
 const JOURS_HISTORIQUE = 76;
 const NB_EBAY = 5;                                    // les cinq premiers N° sont ceux des articles vendus sur eBay
-const TX_VENTE = 62999, TX_ACHAT = 73999;           // hors de la plage de Vinted ; le plus récent porte le plus grand
+const TX_VENTE = 6299999, TX_ACHAT = 7399999;           // hors de la plage de Vinted ; le plus récent porte le plus grand
 const FINAL = 'Commande finalisée';
 const RELAIS_ST = "La livraison n'a pas encore eu lieu - colis déposé en bureau de Poste ou point relais";
 // Les articles sans photo propre (une photo n'est JAMAIS prêtée à un second article, src/exemplePhotos.js).
@@ -133,13 +134,22 @@ export function jeuExempleComplet(now = Date.now(), options = {}) {
   // Les mois d'avant le mois dernier sont déclarés (le mois dernier, lui, reste à faire : c'est ce que montre Argent).
   const d0 = new Date(now), ymDe = (n) => { const d = new Date(d0.getFullYear(), d0.getMonth() - n, 1); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`; };
   for (const [ym, l] of Object.entries(parMois)) if (ym < ymDe(1)) { const ca = l.reduce((t, x) => t + x[1], 0); declare[ym] = { ids: l.map((x) => x[0]), n: l.length, ca, montant: null, paye: null, regle: 'versement', at: now - 86400000 }; }
-  const cases = Object.fromEntries(listes.flatMap((l) => l.data.payload.items).map((x, i) => [fiches[x.id].numero, { m: i < 8 ? 'm1' : 'm2', i: i < 8 ? i : i - 8 }]));
+  const enLigne = listes.flatMap((l) => l.data.payload.items.map((x) => ({ ...x, uid: l.id.split('_')[1] })));
+  // Les favoris : autant de notifications que les annonces disent de favoris.
+  const notifs = (uid) => enLigne.filter((x) => x.uid === uid).flatMap((x, i) => Array.from({ length: Number(x.favourite_count) || 0 }, (_, f) => ({ id: `${x.id}-${f}`, user_id: 7000 + i * 10 + f, body: `acheteur_${10 + i * 3 + f} a ajouté ton article « ${x.title} » à ses favoris.`, link: `/items/${x.id}/want_it/new?receiver_id=${7000 + i * 10 + f}`, created_at: iso(now - (i * 3 + f * 7 + 1) * 1800000) })));
+  const favoris = [U1, U2].flatMap((uid) => [
+    { id: `harvest_${uid}_notifications`, data: { type: 'notifications', uid, domain: 'www.vinted.fr', capturedAt: lu, payload: { notifications: notifs(uid), pagination: { current_page: 1, total_pages: 1 } } } },
+    { id: `harvest_${uid}_favoris_archive`, data: { type: 'notifications', uid, domain: 'www.vinted.fr', capturedAt: lu, archiveVersion: 1, sync: { complete: true }, limite: false, payload: { notifications: [] } } },
+  ]);
+  // La date de mise en ligne de chaque article vendu (ce que l'extension lit sur sa page) : le délai de vente se calcule.
+  const misEnLigne = Object.fromEntries(Object.entries(fiches).map(([id, f]) => [id, { ts: Date.parse(f.numberedAt), text: '' }]));
+  const cases = Object.fromEntries([...vendues.slice(0, 3).map((v, i) => fiches[51999 - i].numero), ...enLigne.slice(0, 10).map((x) => fiches[x.id].numero)].map((n, i) => [n, { m: i < 9 ? 'm1' : 'm2', i: i < 9 ? i : i - 9 }]));
   const base0 = (id) => base.lignes.find((l) => l.id === id);
   const vue = { at: iso(jour(90, 10)) };
   const colis = base0('email_track_mondialrelay_40817263');
   const neuves = [
     { id: 'main', data: { ...base0('main').data, vinted_annonce_numeros: fiches, vinted_used_numeros: Object.values(fiches).map((f) => Number(f.numero)), vinted_accounts_hidden: [],
-      vrm_meubles: [{ id: 'm1', name: 'Étagère', cols: 4, rows: 2 }, { id: 'm2', name: 'Entrée', cols: 2, rows: 2 }], vrm_slots: cases, vrm_urssaf_declare: declare,
+      vrm_meubles: [{ id: 'm1', name: 'Étagère', cols: 4, rows: 3 }, { id: 'm2', name: 'Entrée', cols: 3, rows: 2 }], vrm_slots: cases, vrm_urssaf_declare: declare,
       vrm_configuration: { etat: 'fait', at: vue.at, statut: null, version: 1 }, vrm_plateformes_affichees: { sites: ['vinted', 'ebay'], at: vue.at }, vrm_parcours: { etat: 'fini', at: vue.at }, vrm_bilan_minute: { vu: vue.at, fin: 'vu' } } },
     ...listes,
     ...[U1, U2].flatMap((uid) => [
@@ -151,12 +161,17 @@ export function jeuExempleComplet(now = Date.now(), options = {}) {
     boite(U2, [conv(401, 'acheteur_2', 'Toujours disponible en 42 ?', true, 3), conv(402, 'acheteur_5', 'Colis bien emballé, merci', false, 52)]),
     { id: 'panel_colis_relais', data: { [txEnCours[0]]: { code: 'K48291', lieu: LIEU_EXEMPLE.join(', ') + ', France', transporteur: 'mondialrelay', at: iso(jour(1, 11)) } } },
     { ...colis, data: { ...colis.data, receivedAt: iso(jour(1, 9)), arriveLe: iso(jour(1, 9)), dateLimite: iso(minuit(-5)) } },
-    { id: 'ext_appareil_e0e0e0e0e0e0e0e0', data: { get atMs() { return Date.now() - 20000; }, ver: '', code: '', appareil: { paquet: 'chromium', nav: 'chrome', systeme: 'mac' }, flux: {}, vus: { vinted: { get [U1]() { return Date.now() - 60000; }, get [U2]() { return Date.now() - 60000; } } } } },
+    { id: 'ext_appareil_e0e0e0e0e0e0e0e0', data: { get atMs() { return Date.now() - 20000; }, get ver() { return globalThis.__vrmExtAttendue || ''; }, get code() { return globalThis.__vrmExtAttendue || ''; }, appareil: { paquet: 'chromium', nav: 'chrome', systeme: 'mac' }, flux: {}, vus: { vinted: { get [U1]() { return Date.now() - 60000; }, get [U2]() { return Date.now() - 60000; } } } } },
     { id: 'panel_comptes_etat', data: { comptes: { [U1]: { etat: 'actif', at: lu }, [U2]: { etat: 'actif', at: lu } } } },
     // Le conseil « déclaration URSSAF » est déjà dit ce jour : il ne tombe pas sur le premier écran du visiteur (Argent le montre).
     { id: 'vrm_robot_conseils', data: { v: 1, rev: 1, ecartes: { urssaf: { f: '', at: now } } } },
-    ...details, ...bordereaux, ...suivis, ...recus, ...ebay,
+    { id: 'vinted_listing_dates', data: misEnLigne },
+    { id: 'import_ebay', data: { fini: true, lus: EBAY.length, borne: iso(jour(90, 10)), raisonFin: 'ebay' } }, { id: 'import_ebay_annonces', data: { fini: true, complet: true, lues: surEbay.length, total: surEbay.length } },
+    ...favoris, ...details, ...bordereaux, ...suivis, ...recus, ...ebay,
   ].filter((l) => !ligneDUnSiteFerme(l.id)).map((l) => ({ ...l, owner: UID_EXEMPLE, updated_at: lu, created_at: iso(jour(90, 10)) }));
   const refaites = new Set([...neuves.map((l) => l.id), 'email_bord_62000', 'harvest_111_txn_62002', 'harvest_222_txn_62005']);
-  return { lignes: [...neuves, ...base.lignes.filter((l) => !refaites.has(l.id))], comptes: base.comptes };
+  // « En ligne » de chaque site, par LA règle de l'écran Annonces.
+  const annonces = [...enLigne.map((x) => ({ site: 'vinted', id: String(x.id), etat: 'enligne', vues: x.view_count, favoris: x.favourite_count })), ...surEbay.map((x, i) => ({ site: 'ebay', id: String(910000001 + i), etat: 'enligne', vues: null, favoris: 3 + i }))];
+  const publications = { [CLE_VUES_FAVORIS]: { ...vuesFavorisEnLigne(annonces.map((a) => ({ annonces: [a] })), null, { maintenant: now }), owner: UID_EXEMPLE, at: now } };
+  return { publications, lignes: [...neuves, ...base.lignes.filter((l) => !refaites.has(l.id))], comptes: base.comptes };
 }

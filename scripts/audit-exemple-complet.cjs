@@ -65,8 +65,10 @@ const INSTANTS = ['2027-01-01T00:05:00+01:00', '2027-01-01T18:00:00+01:00', '202
   dit(!pb.A.length, 'A les deux comptes lus en entier', pb.A); dit(!pb.B.length, 'B des ventes chaque jour, en hausse, jamais dans le futur', pb.B);
   dit(!pb.C.length, 'C chaque vente a sa transaction, son N° unique et son prix d’achat = son reçu', pb.C); dit(!pb.D.length, 'D « en attente » = les ventes pas versées du compte', pb.D);
   dit(!pb.E.length, 'E un vrai PDF par vente à envoyer, retrouvé par la requête de l’app', pb.E); dit(!pb.F.length, 'F un code de retrait, une photo = un article, aucun site fermé', pb.F);
-  let abo = null; try { abo = (await mod('src/exempleAbonnement.js')).abonnementExemple(); } catch (_) {}
+  let abo = null; try { abo = (await mod('src/exempleServeur.js')).abonnementExemple(); } catch (_) {}
   dit(!!abo && abo.ok && abo.acces && abo.droits && abo.droits.compta && abo.droits.stats !== false && /mode === 'abonnement'/.test(me), 'G l’offre complète est répondue (Argent, Statistiques ouverts)', abo);
+  let eb = null; try { eb = (await mod('src/exempleServeur.js')).lectureEbayExemple; } catch (_) {}
+  dit(!!eb && eb({ action: 'status' }).connected === true && eb({ action: 'tableau' }).ok && ['publish', 'revise', 'terminerannonce', 'repondre', 'relire', undefined].every((a) => eb({ action: a }) === null), 'G2 lire son eBay répond ; publier, baisser, arrêter, répondre restent refusés');
   // H : l'accueil. Le nom à l'écran contient le modèle de la photo citée à côté.
   const cle = (t) => String(t).toLowerCase().replace(/[^a-z0-9]+/g, '-');
   const H = [], f1 = lire('src/accueil/FilmVente.jsx'), f2 = lire('src/accueil/Demonstration.jsx'), f3 = lire('src/abonnement/CeQueVrmFait.jsx');

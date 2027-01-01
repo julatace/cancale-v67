@@ -34,7 +34,7 @@
 // (la réponse arrive un instant plus tard, rien ne sort pour autant : le réseau est déjà coupé).
 import { UID_EXEMPLE, EMAIL_EXEMPLE } from './exempleIdentite.js';
 let _donneesExemple = null;
-const chargerDonneesExemple = () => _donneesExemple || (_donneesExemple = Promise.all([import('./exempleBase.js'), import('./exempleComplet.js'), import('./exempleAbonnement.js')]));
+const chargerDonneesExemple = () => _donneesExemple || (_donneesExemple = Promise.all([import('./exempleBase.js'), import('./exempleComplet.js'), import('./exempleServeur.js')]));
 
 export const CLE_EXEMPLE = 'vrm_mode_exemple';
 export { UID_EXEMPLE };
@@ -170,11 +170,18 @@ function repondreBase(chemin, url, methode, entetes, corps) {
 }
 
 // La réponse des fonctions de VRM (`/api/…`) dans l'exemple.
-function repondreApi(u, methode) {
+const refusExemple = () => reponse(409, { ok: false, erreur: 'exemple', message: "Mode exemple : rien n'est envoyé. Branche tes comptes pour le faire pour de vrai." });
+function repondreApi(u, methode, corps) {
   const mode = u.searchParams.get('mode') || '';
+  // (1er janv.) LIRE son compte eBay passe aussi par un POST : ces lectures-là sont répondues sur place (sans elles l'onglet eBay et
+  // Messages disaient « eBay n'a pas répondu »). Tout le reste — publier, baisser, répondre — est refusé juste après.
+  if (!ETAT.bac && methode === 'POST' && u.pathname === '/api/ebay') {
+    const etat = ETAT;
+    return etat.pret.then(() => etat.lectureEbay(corps), () => null).then((r) => { if (r) return reponse(200, r); etat.ecritures++; return refusExemple(); });
+  }
   if (methode !== 'GET' && methode !== 'HEAD') {
     ETAT.ecritures++;
-    return reponse(409, { ok: false, erreur: 'exemple', message: "Mode exemple : rien n'est envoyé. Branche tes comptes pour le faire pour de vrai." });
+    return refusExemple();
   }
   // La porte de confidentialité (src/PorteConfidentialite.jsx) attend SON uid.
   if (u.pathname === '/api/compte' && mode === 'confidentialite') return reponse(200, { ok: true, uid: ETAT.uid });
@@ -183,7 +190,7 @@ function repondreApi(u, methode) {
   // si la réponse ne le porte pas — ici, `acces` seul, rien d'inventé).
   if (ETAT.bac && u.pathname === '/api/compte' && mode === 'abonnement') return reponse(200, { ok: true, proprietaire: false, acces: true });
   // (1er janv.) L'exemple montre l'offre complète : sans cette réponse, Argent et Statistiques disaient « VRM n'a pas pu lire ton
-  // offre ». Les droits viennent de la RÈGLE du serveur (src/exempleAbonnement.js), rien n'est recopié ici.
+  // offre ». Les droits viennent de la RÈGLE du serveur (src/exempleServeur.js), rien n'est recopié ici.
   if (!ETAT.bac && u.pathname === '/api/compte' && mode === 'abonnement') { const etat = ETAT; return etat.pret.then(() => reponse(200, etat.abonnement()), () => reponse(503, { ok: false })); }
   if (!ETAT.bac && u.pathname === '/api/compte' && mode === 'proprietaire') return reponse(200, { ok: true, proprietaire: false });
   return reponse(200, {});
@@ -216,7 +223,9 @@ export function installerModeExemple(win = typeof window !== 'undefined' ? windo
       etat.base.lignes = jeu.lignes;
       etat.comptes.lignes = jeu.comptes;
       etat.servirTable = b.servirTable;
-      etat.abonnement = a.abonnementExemple;
+      etat.abonnement = a.abonnementExemple; etat.lectureEbay = a.lectureEbayExemple;
+      // Ce que l'écran Annonces aurait déjà publié (jamais par-dessus une valeur de la page) : « En ligne », site par site.
+      for (const [k, v] of Object.entries(jeu.publications || {})) { try { if (win.localStorage.getItem(k) == null) win.localStorage.setItem(k, JSON.stringify(v)); } catch (_) {} }
     });
     etat.pret.catch(() => {});
   }
@@ -264,7 +273,7 @@ export function installerModeExemple(win = typeof window !== 'undefined' ? windo
     let u = null;
     try { u = new URL(url, win.location.href); } catch (_) {}
     if (u && u.host === HOTE_BASE) { ETAT.surPlace++; return repondreBase(u.pathname, u.pathname + u.search, methode, entetes, corps); }
-    if (u && u.origin === win.location.origin && u.pathname.startsWith('/api/')) { ETAT.surPlace++; return repondreApi(u, methode); }
+    if (u && u.origin === win.location.origin && u.pathname.startsWith('/api/')) { ETAT.surPlace++; return repondreApi(u, methode, corps); }
     // (27 déc.) Une animation jouée seule ne demande rien à personne : ni lecture ailleurs (cartes, adresses), ni écriture.
     if (ETAT.bac && ETAT.bac.anim && u && u.origin !== win.location.origin && /^https?:$/.test(u.protocol)) { ETAT.refusees++; return reponse(503, {}); }
     if (methode !== 'GET' && methode !== 'HEAD') { ETAT.refusees++; return reponse(409, { ok: false, erreur: 'exemple' }); }
