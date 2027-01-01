@@ -607,6 +607,7 @@ function VentesToutes({ sites: sitesTous, seulSite = null, ventesVinted, ventesK
   // les calculs et la publication ci-dessus ont tourné ; elle ne dessine AUCUNE liste (ni tableau de 100 rangées, ni 60 rangées au
   // téléphone) et ne lit pas les factures Pro.
   if (compteSeul) return null;
+  const retoursEbay = caseL === 'retours' && (seulSite ? seulSite.size === 1 && seulSite.has('ebay') : !!sitesTous && sitesTous.size === 1 && sitesTous.has('ebay'));
   if (ordiT) {
     // (11 déc., train #1869) Ma journée « N ventes à vérifier sur Vinted › » à l'ordinateur : le tableau aussi n'a que celles-là
     // (`douteEnvoi`), et le filtre est DIT dans la barre (« À vérifier », retirable) — jamais un filtre caché.
@@ -652,6 +653,8 @@ function VentesToutes({ sites: sitesTous, seulSite = null, ventesVinted, ventesK
       {enBas ? null : repliJamais}
       {videPeriode ? videPeriode : lignes.length === 0 && enCours ? <div data-toutes-attente="" role="status" aria-busy="true" aria-label={PAS_SU.enCours}>{visiblesHaut.length
         ? <div aria-hidden="true" style={{ display: 'grid', gap: 8, padding: '0 16px' }}>{[0, 1, 2, 3, 4].map((k) => <span key={k} className="n-os" style={{ height: 84, borderRadius: 10, margin: 0 }}/>)}</div>
+        : retoursEbay ? <div aria-hidden="true" data-toutes-attente-retours="" style={{ boxSizing: 'border-box', height: 278, padding: '20px 16px 0' }}>{/* (1er janv. 2027) la forme de « Retours et litiges » : son titre et deux retours. Huit cartes de vente tenaient la place, puis disparaissaient : « Répondre à un retour » remontait de 321 px */}
+            <span className="n-os" style={{ display: 'block', width: 140, height: 14, margin: '0 0 18px' }}/><span className="n-os" style={{ display: 'block', height: 226, borderRadius: 10 }}/></div>
         : <AttenteSuite ecran="ventes"/>}</div>
         : lignesTel.length === 0 && lignesAnnul.length > 0 ? null
         : lignes.length === 0 && sitesTous && sitesTous.size === 1 && sitesTous.has('ebay') && ebayTous && Array.isArray(ebayTous.items) && !(ebayTous.illisibles || []).length ? null   /* (31 déc.) eBay sans vente : le bloc de src/ebay/stats/SansVente.jsx, jamais « sur tous tes sites » */
