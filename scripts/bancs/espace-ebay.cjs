@@ -254,11 +254,19 @@ async function parcours(b, vp, sombre, nom) {
     // (11 déc. nuit, fusion de ebay-publier) « Publier un article » ⇒ le FORMULAIRE complet (Annonces · Brouillons), celui du
     // récapitulatif avant « Publier » : un seul parcours.
     await pg.click(vp.width >= 900 ? '[data-ebe-titre-ordi] [data-ebe-publier-plein] [data-ebe-publier]' : '[data-ebe-publier-ligne]');
-    const j8 = await pg.waitForSelector('[data-ebe-partie="annonces"] [data-publier-brouillon-id]', { timeout: 15000 }).then(() => true, () => false);
+    const j8 = await pg.waitForSelector(vp.width >= 900 ? '[data-ebe-partie="annonces"] [data-publier-brouillon-id]' : '[data-ebay-vendre-page] [data-publier-brouillon-id]', { timeout: 15000 })   // au téléphone : une page poussée
+      .then(() => true, () => false);
     const sousA = await pg.$eval('[data-ebe-annonces]', (x) => x.getAttribute('data-ebe-annonces')).catch(() => '');
     dit(j8 && sousA === 'brouillons', `J8 ${nom} : « Publier un article » ouvre le formulaire complet (Annonces · Brouillons), celui du récapitulatif`, sousA);
     if (j8) await capt(pg, nom + '-publier-formulaire');
-    await pg.click('[data-ebe-annonces-choix="enligne"]').catch(() => {});
+    // (1er janv. 2027) « Retour » referme le formulaire pour de bon : il se rouvrait seul dans les 4 secondes.
+    if (vp.width < 900 && j8) {
+      await pg.click('[data-ebay-vendre-page] .n-barre-retour');
+      await pg.waitForSelector('[data-ebay-vendre-page]', { state: 'detached', timeout: 1500 }).catch(() => {});
+      let rouvert = false; for (let i = 0; i < 15 && !rouvert; i++) { await pg.waitForTimeout(150); rouvert = i > 2 && !!(await pg.$('[data-ebay-vendre-page][data-n-etat="ouverte"]')); }
+      dit(!rouvert, `J8b ${nom} : « Retour » referme le formulaire, il ne se rouvre pas seul`, rouvert);
+    }
+    await pg.click('[data-ebe-annonces-choix="enligne"]', { timeout: 5000 }).catch(() => {});
     await accueil(pg);
     // (11 déc. soir, coordination robot) LE robot qui conseille, par la SEULE voie : la ligne du moteur (src/conseils/), posée
     // par la coque sous le titre. UN conseil, le plus pressé (1 vente à envoyer), sa preuve ; « Pas maintenant » ⇒ le suivant
