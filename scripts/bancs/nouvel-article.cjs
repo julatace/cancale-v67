@@ -8,8 +8,8 @@
 //   E. la frise : « étape n sur 5 » à chaque écran (data-na-etape-n / -total), un seul plein, « Retour » dès l'étape 2 ;
 //   A. aucun prix d'achat demandé, à aucune étape (data-ea-champ / data-na-saisie « prixAchat ») ; rien écrit dans
 //      `vinted_buyprice_by_num` ; l'étape « Prix » dit « pas encore relié à un achat » ;
-//   C. TOUS les champs du formulaire : titre, marque, modèle, catégorie, taille, état, couleur(s), matière, description ;
-//      prix, colis ; les sites (Vinted, Leboncoin, Vestiaire, eBay) ;
+//   C. TOUS les champs du formulaire : titre, marque, modèle, catégorie, taille, état, couleur(s), description ;
+//      prix, colis ; les sites (Vinted et eBay ; Leboncoin et Vestiaire dans les passes « -rouverts ») ; la matière quand Vinted la propose ;
 //   I. l'analyse est ANNONCÉE avant (data-na-annonce), se voit pendant (data-na-analyse="encours", balayage), puis donne son
 //      bilan (data-na-remplis / data-na-averifier) = le nombre de champs marqués « rempli » / « à vérifier » ; toucher un champ
 //      « à vérifier » l'éteint ; iPhone : jamais « IA » ; ordinateur avec modèle : mode « ia » ; sans modèle : UNE ligne ;
@@ -53,17 +53,37 @@ function png(seed, w = 360, h = 450) {
   const ihdr = Buffer.alloc(13); ihdr.writeUInt32BE(w, 0); ihdr.writeUInt32BE(h, 4); ihdr[8] = 8; ihdr[9] = 2;
   return Buffer.concat([Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]), bloc('IHDR', ihdr), bloc('IDAT', zlib.deflateSync(raw)), bloc('IEND', Buffer.alloc(0))]);
 }
+// (1er janv. 2027) LE FORMULAIRE SUIT LA CATÉGORIE (26 déc., Julien — src/publier/champsCategorie.js) : la matière n'est demandée QUE si Vinted
+// la propose pour CETTE catégorie, avec SES valeurs. Le banc sert donc les trois cas, à la forme de PostgREST (catalogue, schéma
+// `vinted_champs_{id}`, grille) : 'avec' (le schéma lu la porte) · 'sans' (lu, elle n'y est pas) · absent (rien de lu chez Vinted).
+const CATALOGUE = { catalogs: [{ id: 5, title: 'Hommes', catalogs: [{ id: 1231, title: 'Chaussures', catalogs: [{ id: 1242, title: 'Baskets', catalogs: [] }] }] }] };
+const TAILLES = ['38', '39', '40', '41', '42', '43', '44', '45', '46'].map((t, i) => ({ id: 770 + i, t }));
+const MATIERES = [{ id: 43, t: 'Cuir' }, { id: 44, t: 'Toile' }];
+const champsServis = (schema) => [{ code: 'size', nom: 'Taille', requis: true, multi: false, options: TAILLES },
+  { code: 'status', nom: 'État', requis: true, multi: false, options: [{ id: 6, t: 'Neuf avec étiquette' }, { id: 2, t: 'Très bon état' }, { id: 3, t: 'Bon état' }] },
+  ...(schema === 'avec' ? [{ code: 'material', nom: 'Matière', requis: false, multi: true, max: 3, options: MATIERES }] : [])];
+function servirSchema(url, schema) {
+  const q = new URL(url).searchParams, id = q.get('id') || '', sel = q.get('select') || '';
+  if (!schema) return [];
+  if (id === 'eq.vinted_catalogue') return [{ at: '2026-12-20T08:00:00Z', ...(/corps/.test(sel) ? { c: JSON.stringify(CATALOGUE) } : {}) }];
+  if (id === 'eq.vinted_champs_1242') return [{ at: '2026-12-20T08:00:00Z', c: champsServis(schema) }];
+  if (/vinted_tailles_1242/.test(id)) return [{ id: 'vinted_tailles_1242', o: TAILLES, s: null }];
+  return [];
+}
 const fichier = (i) => ({ name: `photo-${i}.png`, mimeType: 'image/png', buffer: png(i) });
 
 // `avant` : la feuille d'origin/main (le code d'avant), pour prouver que le banc rougit.
-function construire(avant) {
+// `rouverts` : Leboncoin et Vestiaire rouverts (_sites-rouverts.cjs) — leur chemin reste jugé ; sans : la règle du JOUR, celle livrée.
+function construire(avant, rouverts = false) {
   const app = fs.readFileSync(path.join(RACINE, 'src', 'App.jsx'), 'utf8');
   const m = app.match(/const ICON_PATHS = \{[\s\S]*?\n\};/);
   const gen = path.join(DOSSIER, 'icones-app.gen.jsx');
   fs.writeFileSync(gen, "import React from 'react';\nexport " + m[0] + '\n');
   const ancien = avant ? execFileSync('git', ['show', 'origin/main:src/enAttente/EnAttente.jsx'], { cwd: RACINE, encoding: 'utf8', maxBuffer: 1 << 26 }) : null;
+  // L'adresse de la base du banc et son en-tête (sans eux, le catalogue et le schéma de Vinted n'étaient jamais lus ici).
+  const appBanc = path.join(DOSSIER, 'app-banc.gen.js'); fs.writeFileSync(appBanc, "export const SUPABASE_URL = ''; export const sbAuth = () => ({});\n");
   const muter = { name: 'muter', setup(b) {
-    b.onResolve({ filter: /^\.\.\/App\.jsx$/ }, () => ({ path: path.join(RACINE, 'outils', 'en-attente', 'app-banc.js') }));
+    b.onResolve({ filter: /^\.\.\/App\.jsx$/ }, () => ({ path: appBanc }));
     b.onResolve({ filter: /ecrans[\\/]Ebay\.jsx$/ }, () => ({ path: path.join(RACINE, 'outils', 'en-attente', 'app-banc.js') }));
     b.onResolve({ filter: /compteBloqueEtat\.js$/ }, () => ({ path: path.join(RACINE, 'outils', 'en-attente', 'compte-bloque-banc.js') }));
     b.onResolve({ filter: /BoutonExtension\.jsx$/ }, () => ({ path: path.join(RACINE, 'outils', 'en-attente', 'bouton-extension-banc.jsx') }));
@@ -71,7 +91,7 @@ function construire(avant) {
   } };
   return esbuild.build({ entryPoints: [path.join(RACINE, 'outils', 'en-attente', 'preparer.jsx')], bundle: true, outfile: path.join(DOSSIER, 'banc.js'),
     loader: { '.jsx': 'jsx', '.js': 'jsx', '.woff2': 'file', '.woff': 'file' }, jsx: 'automatic', define: { 'process.env.NODE_ENV': '"production"' },
-    alias: { 'vrm-icones-app': gen }, nodePaths: [NM], logLevel: 'error', external: ['/brands/*'], plugins: [muter] })
+    alias: { 'vrm-icones-app': gen }, nodePaths: [NM], logLevel: 'error', external: ['/brands/*'], plugins: [...(rouverts ? [require('./_sites-rouverts.cjs').sitesRouverts()] : []), muter] })
     .then(() => fs.copyFileSync(path.join(RACINE, 'outils', 'en-attente', 'index.html'), path.join(DOSSIER, 'index.html')));
 }
 const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.woff2': 'font/woff2', '.woff': 'font/woff' };
@@ -119,6 +139,9 @@ const ETAT = () => {
     clesBrutes: (texte.match(/\b(?:na|pg|atvp|atv|fs)\.[a-z]+(?:\.[a-zA-Z]+)?\b/g) || []).slice(0, 4), robot: box.querySelector('[data-na-robot]') ? box.querySelector('[data-na-robot]').getAttribute('data-na-robot') : null,
     etiquette: box.querySelector('[data-na-etiquette]') ? box.querySelector('[data-na-etiquette]').getAttribute('data-na-etiquette') : null,
     taillesBoutons: box.querySelectorAll('.na-choix-grille [data-na-choix="taille"]').length, tailleMenu: !!box.querySelector('select[data-na-saisie="taille"]'),
+    // (27 déc., Julien : « on ne sait pas trop ce que l'IA fait ») Avec l'IA, la bande « ce que l'IA fait » (src/ia/IaClair.jsx) ; son « Pourquoi ? ».
+    bandeIa: (() => { const b = [...box.querySelectorAll('[data-iac="annonce"]')].filter(vis)[0]; return b ? { mode: b.getAttribute('data-iac-mode'), moteur: b.getAttribute('data-iac-moteur'), pourquoi: !!b.querySelector('[data-iac-pourquoi="annonce"]') } : null; })(),
+    matieres: [...box.querySelectorAll('[data-na-choix="matiere"]')].map((x) => x.getAttribute('data-na-valeur')),
     ia: /(^|[^\p{L}])(IA|AI)([^\p{L}]|$)/u.test(texte),
     sites: [...box.querySelectorAll('[data-fs-site]')].map((e) => e.getAttribute('data-fs-site')),
     achat: box.querySelector('[data-na-achat]') ? box.querySelector('[data-na-achat]').getAttribute('data-na-achat') : null,
@@ -137,14 +160,15 @@ const CIBLES = () => {
   return out;
 };
 
-async function passe(nav, { largeur, hauteur, tactile, theme, ia = false, reduit = false }) {
+async function passe(nav, { largeur, hauteur, tactile, theme, ia = false, reduit = false, schema = '', rouverts = false }) {
   const ctx = await nav.newContext({ viewport: { width: largeur, height: hauteur }, hasTouch: tactile, isMobile: tactile, deviceScaleFactor: tactile ? 2 : 1, colorScheme: theme,
     reducedMotion: reduit ? 'reduce' : 'no-preference', ...(tactile ? { userAgent: UA_IPHONE } : {}),
     ...(process.env.VIDEO ? { recordVideo: { dir: process.env.VIDEO, size: { width: largeur, height: hauteur } } } : {}) });   // VIDEO=dossier : le parcours filmé
   const page = await ctx.newPage();
   const erreurs = []; page.on('pageerror', (e) => erreurs.push(String(e.message || e)));
-  const nom = `${largeur}-${theme}${ia ? '-ia' : ''}${reduit ? '-reduit' : ''}`;
+  const nom = `${largeur}-${theme}${ia ? '-ia' : ''}${reduit ? '-reduit' : ''}${rouverts ? '-rouverts' : ''}`;
   const toucher = (sel) => (tactile ? page.tap(sel) : page.click(sel));
+  await page.route('**/rest/v1/app_data?*', (r) => r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(servirSchema(r.request().url(), schema)) }).catch(() => {}));
   await page.goto(`http://127.0.0.1:${PORT}/?theme=${theme}&habitudes=1${ia ? '&ia=1&iams=2200&plan=pro&ventes=1' : ''}`);
   await page.waitForSelector('nav[data-n-onglets] [data-nav-plus]', { timeout: 15000 });
   await toucher('[data-nav-plus]'); await page.waitForSelector('[data-nv-action="preparer"]', { timeout: 6000 }).catch(() => {}); await page.waitForTimeout(350);
@@ -182,8 +206,10 @@ async function passe(nav, { largeur, hauteur, tactile, theme, ia = false, reduit
   const bil = e.rb || {};
   let marques2 = { remplis: [], verifier: [] };
   dit(bil.etat === 'fini' && Number(bil.remplis) > 0, `${nom} I. le robot finit sur un bilan (${bil.remplis} remplis · ${bil.verifier} à vérifier)`, bil);
-  dit(tactile ? !e.ia && e.pourquoiIa === 'regles' : ia ? e.pourquoiIa === 'ia' && !e.sansIa : e.pourquoiIa === 'regles',
-    `${nom} I. ${tactile ? 'iPhone : jamais « IA »' : ia ? 'Chrome avec modèle : l’IA lit la photo' : 'Chrome sans modèle : les règles, dit sous « Pourquoi ? »'}`, { p: e.pourquoiIa, ia: e.ia, sansIa: e.sansIa });
+  // (1er janv. 2027) Depuis le 27 déc. l'IA se dit dans SA bande (`IaClair`), plus sous l'ancien « Pourquoi ? » (gardé pour les règles) :
+  // la règle est la même — l'IA qui a servi est DITE, avec son « Pourquoi ? » ; sans IA, aucune bande ne prétend le contraire.
+  dit(tactile ? !e.ia && e.pourquoiIa === 'regles' && !e.bandeIa : ia ? !!e.bandeIa && e.bandeIa.pourquoi && e.bandeIa.moteur === 'chrome' && e.pourquoiIa !== 'regles' && !e.sansIa : e.pourquoiIa === 'regles' && !e.bandeIa,
+    `${nom} I. ${tactile ? 'iPhone : jamais « IA »' : ia ? 'Chrome avec modèle : l’IA lit la photo' : 'Chrome sans modèle : les règles, dit sous « Pourquoi ? »'}`, { p: e.pourquoiIa, ia: e.ia, sansIa: e.sansIa, bande: e.bandeIa });
   dit(!ia || (e.badge && e.badge.k === 'nom' && /Dunk Low Retro/.test(e.badge.t)), `${nom} M3. le badge passe au nom du modèle`, e.badge);
   dit(!e.clesBrutes.length, `${nom} M3. aucune clé de traduction brute à l'écran`, e.clesBrutes);
   dit(e.allume, `${nom} M3. le bouton principal s'allume quand le robot a fini`, e.allume);
@@ -198,8 +224,10 @@ async function passe(nav, { largeur, hauteur, tactile, theme, ia = false, reduit
   // (23 déc., nouvel-article-anime) L'état : « Très bon état » par défaut (tolérant), l'IA lisant « Très bon état » ou rien.
   { const et = await page.evaluate(() => { const x = document.querySelector('[data-na-choix="etat"][aria-checked="true"]'); return x ? x.getAttribute('data-na-valeur') : ''; });
     dit(et === 'Très bon état', `${nom} E. l'état par défaut « Très bon état »`, et); }
-  const C = ['titre', 'marque', 'modele', 'categorie', 'taille', 'etat', 'couleur', 'couleur2', 'matiere', 'description'];
+  const C = ['titre', 'marque', 'modele', 'categorie', 'taille', 'etat', 'couleur', 'couleur2', 'description'];
   dit(C.every((k) => e.champs.includes(k)), `${nom} C. les détails : ${C.join(', ')}`, e.champs);
+  dit(schema === 'avec' ? e.champs.includes('matiere') && e.matieres.join() === MATIERES.map((m) => m.t).join() : !e.champs.includes('matiere'),
+    `${nom} C. la matière ${schema === 'avec' ? 'demandée, avec les valeurs de Vinted (sa catégorie la propose)' : schema ? 'absente (Vinted ne la propose pas pour cette catégorie)' : 'absente (champs de Vinted pas lus : jamais devinée)'}`, { champs: e.champs, matieres: e.matieres });
   dit(e.prixAchat === 0 && e.points === 0, `${nom} A. ni prix d'achat ni « ⋯ » dans les détails`, { prixAchat: e.prixAchat, points: e.points });
   if (tactile) dit(!(await page.evaluate(CIBLES)).length, `${nom} E. cibles ≥ 44 aux détails`, await page.evaluate(CIBLES));
   if (!PROUVE) await page.screenshot({ path: path.join(SHOTS, `3-details-${nom}.png`) });
@@ -250,7 +278,11 @@ async function passe(nav, { largeur, hauteur, tactile, theme, ia = false, reduit
   // ÉTAPE 4 · où
   await toucher('[data-na-continuer="prix"]').catch(() => {}); await page.waitForTimeout(500);
   e = await page.evaluate(ETAT);
-  dit(e.n === 4 && ['vinted', 'leboncoin', 'vestiaire', 'ebay'].every((s) => e.sites.includes(s)) && e.pleins === 1, `${nom} C. « Étape 4 sur 5 » : Vinted, Leboncoin, Vestiaire, eBay ; un seul plein`, e);
+  // (1er janv. 2027) 27 et 30 déc. (Julien) : Leboncoin et Vestiaire ne sont plus proposés, ni nommés hors de « Bientôt » — exactement
+  // Vinted et eBay dans l'app livrée ; les quatre quand ils sont rouverts (passes « -rouverts »).
+  const attendus = rouverts ? 'vinted,leboncoin,vestiaire,ebay' : 'vinted,ebay';
+  const choixOu = await page.evaluate(() => [...document.querySelectorAll('[data-ea-ou-choix]')].map((x) => (x.getAttribute('data-ea-ou-choix') || '').split(':')[0]).filter((x) => x === 'leboncoin' || x === 'vestiaire').join());
+  dit(e.n === 4 && e.sites.join() === attendus && choixOu === (rouverts ? 'leboncoin,vestiaire' : '') && e.pleins === 1, `${nom} C. « Étape 4 sur 5 » : ${attendus.replace(/,/g, ', ')}, rien d'autre ; un seul plein`, { n: e.n, sites: e.sites, choixOu, pleins: e.pleins });
   if (!PROUVE) await page.screenshot({ path: path.join(SHOTS, `6-ou-${nom}.png`) });
   // ÉTAPE 5 · créer ⇒ prêt
   await toucher('[data-ea-reserver]').catch(() => {});
@@ -271,9 +303,10 @@ async function passe(nav, { largeur, hauteur, tactile, theme, ia = false, reduit
 (async () => {
   const serveur = await servir();
   const nav = await chromium.launch({ executablePath: fs.existsSync('/opt/pw-browsers/chromium') ? '/opt/pw-browsers/chromium' : undefined, args: ['--use-angle=swiftshader', '--no-sandbox'], slowMo: Number(process.env.LENT) || 0 });   // LENT=ms : la vidéo à un rythme regardable
-  const passes = [{ largeur: 390, hauteur: 844, tactile: true, theme: 'light' }, { largeur: 390, hauteur: 844, tactile: true, theme: 'dark' },
-    { largeur: 1512, hauteur: 900, tactile: false, theme: 'light', ia: true }, { largeur: 1512, hauteur: 900, tactile: false, theme: 'dark' },
+  const passes = [{ largeur: 390, hauteur: 844, tactile: true, theme: 'light', schema: 'avec' }, { largeur: 390, hauteur: 844, tactile: true, theme: 'dark', schema: 'sans' },
+    { largeur: 1512, hauteur: 900, tactile: false, theme: 'light', ia: true }, { largeur: 1512, hauteur: 900, tactile: false, theme: 'dark', schema: 'avec' },
     { largeur: 390, hauteur: 844, tactile: true, theme: 'light', reduit: true }];
+  const passesRouvertes = [{ largeur: 390, hauteur: 844, tactile: true, theme: 'dark', rouverts: true }, { largeur: 1512, hauteur: 900, tactile: false, theme: 'light', rouverts: true }];
   try {
     if (PROUVE) {
       await construire(true); rouges = 0; verts = 0;
@@ -283,6 +316,7 @@ async function passe(nav, { largeur, hauteur, tactile, theme, ia = false, reduit
     } else {
       await construire(false);
       for (const p of (process.env.PASSES ? process.env.PASSES.split(',').map(Number).map((i) => passes[i]) : passes)) await passe(nav, p);
+      if (!process.env.PASSES) { await construire(false, true); for (const p of passesRouvertes) await passe(nav, p); }
     }
   } catch (e) { rouges++; console.log('❌ ' + (e && e.stack || e)); }
   await nav.close(); serveur.close();
