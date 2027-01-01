@@ -11786,10 +11786,14 @@ function Comptabilite({ besoins = null, filtreNatif = null, accounts, only, gara
   // et une seule valeur différente (par identité) repart de zéro. Mesuré à 20 000 ventes : Comptabilite se rend
   // ~19 fois avant « prêt », et ces règles d'identité repartaient de zéro à chaque rendu.
   const memosVersion = useRef({});
+  // (1er janv.) « Relue une fois » vaut pour CE rendu seulement. React peut rendre deux fois dans la même tâche (un effet de mise en page qui pose un
+  // état) : la 2ᵉ fois, la clé n'était pas relue et la règle rendait la valeur d'AVANT — la rangée gardait le N° 27 quand la vente venait de
+  // recevoir le 24, et le calcul gardé (`useCalculParVersion`) le gardait jusqu'à une minute.
+  const _renduMemo = {};
   const memoVersion = (nom, fn, cle) => (o) => {
     if (!o || typeof o !== 'object') return fn(o);
     let e = memosVersion.current[nom];
-    if (!e || !e.lue) { const k = cle(); if (!e || e.k.length !== k.length || e.k.some((x, i) => x !== k[i])) e = memosVersion.current[nom] = { k, m: new WeakMap() }; e.lue = true; queueMicrotask(() => { e.lue = false; }); }
+    if (!e || e.lue !== _renduMemo) { const k = cle(); if (!e || e.k.length !== k.length || e.k.some((x, i) => x !== k[i])) e = memosVersion.current[nom] = { k, m: new WeakMap() }; const e0 = e; e.lue = _renduMemo; queueMicrotask(() => { if (e0.lue === _renduMemo) e0.lue = null; }); }
     if (e.m.has(o)) return e.m.get(o);
     const r = fn(o); e.m.set(o, r); return r;
   };
