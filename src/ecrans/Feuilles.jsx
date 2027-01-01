@@ -630,6 +630,9 @@ function attendreFinJob(jobId, ms = ATTENTE_DEPOT_MS) {
   });
 }
 // ⟦← App.jsx #18⟧
+// (1er janv. 2027) Ce qu'il reste à faire d'un brouillon eBay, dans la langue — la même phrase dans la feuille et dans le suivi.
+const direBrouillon = (e) => (e && e.brouillon ? { ...e, raison: e.complet ? tr(e.deja ? 'partout.brouillon.deja' : 'partout.brouillon.pret')
+  : e.manque && e.manque.length ? tr('partout.brouillon.choisir', { liste: e.manque.join(', ') }) : tr('partout.brouillon.finir') } : e);
 function HotePublierPartout({ comptes, nums, numData, onFermer }) {
   const { paires, pret } = useEbayPaires(comptes);
   useExtVivante();
@@ -708,9 +711,11 @@ function HotePublierPartout({ comptes, nums, numData, onFermer }) {
   const lancer = async ({ coches, surEtat, surTotal }) => {
     const plan = planPartout(lignes || [], coches);
     if (typeof surTotal === 'function') surTotal(plan.length);
-    const sv = suiviPourPartout(await chargerSuivi(), plan, { uid: String(vendActuel() || '') });
+    const sv = suiviPourPartout(await chargerSuivi(), plan, { uid: String(vendActuel() || ''),
+      // (1er janv. 2027) Rien que des brouillons eBay ⇒ le suivi dit « Préparer tes brouillons eBay », sans étape « Dépôt sur le site ».
+      ...(plan.every((e) => e.site === 'ebay') ? { titre: tr('partout.suivi.titre'), etapes: [['envoi', tr('partout.etat.prepare')]] } : {}) });
     const res = await executerPartout({ plan, envoyer, attendre: (j) => attendreFinJob(j),
-      surEtat: (cle, e) => { surEtat(cle, e); if (sv) sv.surEtat(cle, e); }, doitSArreter: sv ? sv.doitSArreter : undefined });
+      surEtat: (cle, e0) => { const e = direBrouillon(e0); surEtat(cle, e); if (sv) sv.surEtat(cle, e); }, doitSArreter: sv ? sv.doitSArreter : undefined });
     if (sv) sv.terminer();
     return res;
   };

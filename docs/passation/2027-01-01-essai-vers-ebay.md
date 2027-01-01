@@ -23,7 +23,7 @@ Il te manque une sorte ? Prends autre chose que des chaussures.
 5. Fais une **capture d'écran**.
 6. **STOP : ferme avec la croix, en haut à droite.**
 
-🛑 **Ne touche pas le gros bouton tout en bas, « Publier · 1 case sur 1 site ».**
+🛑 **Ne touche pas le gros bouton tout en bas, « Préparer 1 brouillon eBay ».**
 Si tu le touches par erreur, l'article n'est pas mis en vente : VRM prépare un brouillon, et il reste chez toi.
 Tu le retrouves dans **eBay › Annonces**, et tu peux le supprimer avec son **⋯**.
 

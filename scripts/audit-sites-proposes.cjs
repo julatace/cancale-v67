@@ -144,7 +144,7 @@ const egal = (a, b) => JSON.stringify(a) === JSON.stringify(b);
     dit(!trous.length, 'E1 le site restant est nommé dans les 5 langues', trous.join(' · '));
     dit(!noms.length, 'E2 aucun de ces textes ne nomme Leboncoin ni Vestiaire', noms.join(' · '));
     D.ajouterSourceApp(D.d.fr);
-    dit(D.t('vp.titre') === 'Vendre sur eBay' && D.t('partout.lancer', { n: 3, sites: 1 }) === 'Publier 3 articles sur eBay', 'E3 l’écran dit « Vendre sur eBay », plus « partout »', D.t('vp.titre') + ' · ' + D.t('partout.lancer', { n: 3, sites: 1 }));
+    dit(D.t('vp.titre') === 'Vendre sur eBay' && D.t('partout.lancer', { n: 3, sites: 1 }) === 'Préparer 3 brouillons eBay', 'E3 l’écran dit « Vendre sur eBay », plus « partout »', D.t('vp.titre') + ' · ' + D.t('partout.lancer', { n: 3, sites: 1 }));
   } catch (e) { dit(false, 'l’audit s’exécute', String((e && e.message) || e).slice(0, 600)); }
   fs.rmSync(DOS, { recursive: true, force: true });
   console.log(ko ? `\n${ko} rouge(s).` : '\nTout est vert : seuls les sites ouverts à tous sont proposés, à Julien aussi.');
