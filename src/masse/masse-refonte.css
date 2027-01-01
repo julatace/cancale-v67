@@ -114,7 +114,7 @@
 /* L'explication de l'IA s'aligne sur le reste de l'article (elle touchait le bord). */
 :root:root:root .n-feuille[data-se] [data-se-relu] > .iac { margin-inline: var(--n-marge) !important; }
 /* Tout est parti : les réglages du lot n'agissent plus sur rien, le bilan et les articles d'abord. */
-:root:root:root .n-feuille[data-se][data-se-vue="grille"][data-se-etape="ligne"] .se-cote > *:not(.ms-garde) { display: none !important; }
+:root:root:root .n-feuille[data-se][data-se-vue="grille"][data-se-etape="ligne"] :is(.se-cote > *:not(.ms-garde, .ms-pourtous), .se-cote > .ms-pourtous > *:not(.ms-pourtous-tete), .se-cote > .ms-pourtous > .ms-pourtous-tete > span) { display: none !important; }
 @media (max-width: 743px) { :root:root:root .n-feuille[data-se] .se-avap { max-height: 38vh !important; aspect-ratio: 1 !important; } }
 /* La catégorie proposée : un toucher. */
 .se-cats { margin: 0 var(--n-marge) !important; display: grid !important; gap: 8px !important; } .se-cats > b { font: 600 15px/20px var(--n-police) !important; color: var(--n-encre) !important; }
@@ -128,6 +128,7 @@
 .se-pied-duo.is-pile > * { flex: 1 1 auto !important; } .se-pied-duo .n-bouton { white-space: nowrap !important; }
 @media (max-width: 743px) { .se-pied-duo.is-pile { flex-direction: column-reverse !important; gap: 6px !important; }
   :root:root:root .n-feuille[data-se] .vr-actions { display: grid !important; grid-template-columns: 1fr 1fr !important; } :root:root:root .n-feuille[data-se] .vr-actions .vr-geste { padding: 6px 10px !important; line-height: 18px !important; text-align: left !important; } }
+:root:root:root .n-feuille[data-se] .se-cote .ms-garde-txt { padding-block: 10px !important; }
 /* La raison d'un prix proposé se lit en entier (elle était coupée net). */
 .ms-prix-txt small { white-space: normal !important; display: flex !important; align-items: flex-start !important; font-size: 13px !important; } .ms-prix-txt small .n-glyphe { flex: none !important; margin-top: 2px !important; }
 }

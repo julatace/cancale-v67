@@ -646,8 +646,8 @@ export default function Serie({ M: M0 = null, ouverte = true, fichiers = null, o
   // (24 déc., publier-masse) Tout est parti (en file, en ligne, en brouillon) : plus rien à toucher — la phrase rassure, le bouton ferme.
   else if (vue === 'grille' && articles.length && !enCours && (etapeIci === 'ligne' || arretSeul) && !(aEnvoyer + aRemettre)) pied = <>
     <p className="se-dit" role="status" data-ms-ligne-sous="">{arretSeul ? tr('pmasse.ligne.arretes') : dit || tr(nAttend ? 'pmasse.ligne.attend' : 'pmasse.ligne.sous')}</p>
-    {arretSeul ? <VoirPublications avant={onFermer}/> : null}
-    <Bouton variante="teinte" large icone={<Glyphe nom="check" taille={18}/>} onClick={onFermer} attrs={{ 'data-ms-fermer-fini': '' }}>{tr(nAttend || arretSeul ? 'pmasse.fermerGarde' : 'pmasse.fermer')}</Bouton></>;
+    <div className="se-pied-duo is-pile">
+    <Bouton variante="teinte" large icone={<Glyphe nom="check" taille={18}/>} onClick={onFermer} attrs={{ 'data-ms-fermer-fini': '' }}>{tr(nAttend || arretSeul ? 'pmasse.fermerGarde' : 'pmasse.fermer')}</Bouton>{arretSeul ? <VoirPublications avant={onFermer}/> : null}</div></>;
   else if (vue === 'grille') pied = <>
     {dit ? <p className="se-dit" role="status" data-se-dit="">{dit}</p> : null}
     {bilan.enFile > 0 && !enCours ? <VoirPublications avant={onFermer}/> : null}
