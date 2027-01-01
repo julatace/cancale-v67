@@ -354,7 +354,7 @@ export const GESTES_ACC = {
   'publier.lbc':      { ecran: 'leboncoin', sorte: 'publier-lbc',           ensuite: { lien: '?tab=plat_leboncoin' } },
   'publier.vinted':   { ecran: 'annonces',  sorte: 'publier-fiche-vinted',  ensuite: { lien: '?tab=annonces' } },
   'creer.vinted':     { ecran: 'annonces',  sorte: 'creer-vinted',          ensuite: { lien: 'https://www.vinted.fr/items/drafts', dehors: true } },
-  'publier.partout':  { ecran: 'annonces',  sorte: 'publier-partout',       ensuite: { lien: '?tab=annonces' } },
+  'publier.partout':  { ecran: 'annonces',  sorte: 'publier-partout',       ensuite: { lien: '?tab=plat_ebay&section=annonces' } },
   'publier.ebay':     { ecran: 'ebay',      sorte: 'publier-ebay',          ensuite: { lien: '?tab=plat_ebay' } },
   'lbc.supprimer':    { ecran: 'leboncoin', ensuite: { lien: '?tab=plat_leboncoin' } },
   // (15 nov., retrait-ailleurs) « À retirer ailleurs » : une annonce vendue ailleurs, retirée site par site.

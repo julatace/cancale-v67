@@ -56,7 +56,7 @@
   /* (11 déc., ebay-incroyable — capture renvoyée par Julien) Elle ne colle PLUS : collée, une rangée passait à moitié dessous au
      repos ; la barre du haut de l'écran (fixe) porte déjà le titre. */
   /* (11 déc.) « eBay en direct » par compte ; pas servi par le serveur ⇒ rien, pas même sa marge. */
-  .ebay-direct-hote { margin: 16px -16px 0; }
+  .ebay-direct-hote { margin: 16px 0 0; }
   .ebay-direct-hote:has(> [data-edirect="indispo"]) { display: none; }
   .ss-jeton { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; }
   .ss-etiquette { display: inline-flex; align-items: center; min-height: 20px; padding: 0 7px; border-radius: 999px;

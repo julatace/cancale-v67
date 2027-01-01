@@ -156,6 +156,8 @@ import { commandeEbayEngagee as commandeEbayEngageeRegle } from '../../api/_lib/
 import { commandesDuCompte } from '../ebay/commandesCompte.js';   // (23 déc.) « la meilleure heure » retirée (Julien : aucune suggestion où / quand ça se vend)
 import { motsInsecables } from '../motsInsecables.jsx';
 import { MarqueNouveau } from '../vu/Nouveaute.jsx';   // (21 déc.) « Nouveau » : une commande eBay captée pas encore vue
+import { completerAspects, etatPourCategorie } from '../ebay/versEbay.js';   // (1er janv. 2027, v22-vers-ebay)
+import { proposerCategorieEbay, retenirCategorieEbay, memoireReponses } from '../ebay/versEbayApp.js';
 import { aspectsDepuisFiche } from '../ebay/vintedVersEbay.js';   // (23 déc., ebay-innov) remplir depuis la fiche, en un toucher
 import { QualiteFormulaire } from '../ebay/QualiteAnnonce.jsx';   // (23 déc., ebay-innov) la qualité de l'annonce avant de publier
 import { iaHorsOffre } from '../abonnement/IaHorsOffre.jsx';   // (23 déc., ebay-innov) les aides à la publication dès 19,99 €
@@ -197,7 +199,8 @@ function BlocEbay({ n, titre: t, right, children, ancre = '' }) {
 // « Satisfaisant ») → 3000. Inconnu ou absent de la liste d'eBay ⇒ null.
 // (24 déc., ebay-p0) PAR L'IDENTIFIANT D'ÉTAT DE VINTED (`status_id`), puis son libellé EXACT dans ses cinq langues — plus
 // l'expression régulière en français (« Neu mit Etikett » ne donnait rien) : src/ebay/justesse.js.
-const etatEbayDeVinted = (etat, conditions, etatId) => etatEbayDeVintedJ(etat, conditions, etatId);
+// (1er janv. 2027, v22-vers-ebay) … sinon le plus proche que CETTE catégorie accepte, jamais meilleur que le vrai (src/ebay/versEbay.js).
+const etatEbayDeVinted = (etat, conditions, etatId) => etatEbayDeVintedJ(etat, conditions, etatId) || (etatPourCategorie(etat, conditions, etatId) || {}).id || null;
 // `faits` : ce que Vinted a ENREGISTRÉ pour la paire (marque, pointure) — pas
 // une déduction. Ils remplissent aussi un champ eBay en texte libre (la marque
 // n'a souvent pas de liste chez eBay) ; une déduction du titre, jamais.
@@ -210,6 +213,8 @@ const etatEbayDeVinted = (etat, conditions, etatId) => etatEbayDeVintedJ(etat, c
 let _catVintedApp = null, _catVintedAppAt = 0, _catVintedAppEnVol = null;
 async function cheminVintedApp(id) {
   if (id == null || id === '') return '';
+  // (1er janv. 2027) L'arbre public d'abord (embarqué) : `vinted_catalogue` (~550 Ko) ne se lit que pour une catégorie plus récente que lui.
+  try { const c = (await import('../ebay/arbreVinted.js')).cheminArbreVinted(id); if (c) return c; } catch (_) {}
   if (!_catVintedApp || Date.now() - _catVintedAppAt > 3600000) {
     if (!_catVintedAppEnVol) _catVintedAppEnVol = (async () => {
       try {
@@ -240,7 +245,7 @@ async function faitsVintedApp(p) {
   const chemin = (p && p.catalogId != null && p.catalogId !== '' ? await cheminVintedApp(p.catalogId).catch(() => '') : '') || String((p && p.cheminVinted) || '');
   const parChemin = chemin ? familleArticle({ chemin }) : { genre: '', sous: '' };
   const f = parChemin.sous ? parChemin : familleArticle({ titre: (p && p.title) || '', taille: (p && p.taille) || '', marque: (p && p.marque) || '' });
-  return { genre: parChemin.genre || '', type: f.sous || '', typeSur: !!parChemin.sous, couleur: await couleurVintedApp(p).catch(() => '') };
+  return { genre: parChemin.genre || '', type: f.sous || '', typeSur: !!parChemin.sous, chemin, couleur: await couleurVintedApp(p).catch(() => '') };
 }
 // Le TYPE d'article (« Type » eBay) d'après la famille de l'article (§ familleArticle) :
 // seulement une valeur de la liste d'eBay EXACTEMENT égale, et une seule.
@@ -887,18 +892,31 @@ function catDepuisPubinfoEbay(j, nomForce) {
 // Rend { accepte, etape: 'brouillon', complet, manque, brouillonId, deja } ou { accepte:false, code, raison }.
 // (1er janv. 2027) CE QUE VRM REMPLIT POUR eBAY, UNE SEULE FOIS : le brouillon l'écrit, « Vérifier » le juge (`manquesEbayPour`). `lue` :
 // eBay a rendu les caractéristiques de SA catégorie (sinon rien n'est dit « prêt »). Aucune écriture ici.
+const siteFrEbay = () => { const m = marcheEbayDeRef('principal'); return !m || !m.site || /^(France|FR|EBAY_FR)$/i.test(String(m.site)); };
 async function calculerBrouillonEbay(p, { titre: t = '', categorie = null, aspects: aspectsChoisis = null, etatEbay = '', lire = appelEbay } = {}) {
   let cat = null, lue = false;
-  const catChoisie = categorie && /^\d{1,9}$/.test(String(categorie.id || '')) ? { id: String(categorie.id), nom: String(categorie.nom || '') } : null;
+  let catChoisie = categorie && /^\d{1,9}$/.test(String(categorie.id || '')) ? { id: String(categorie.id), nom: String(categorie.nom || '') } : null;
+  const M = { load, appelEbay };
+  let lus = { genre: '', type: '', typeSur: false, couleur: '' }; try { lus = await faitsVintedApp(p); } catch (_) {}
+  // (1er janv. 2027, Julien : « on doit pouvoir bien publier un article de Vinted à eBay, même si les catégories ne sont pas exactement
+  // les mêmes ») Aucune catégorie donnée ⇒ la meilleure qu'eBay propose pour SA catégorie Vinted, dite « à vérifier » sur le brouillon ;
+  // SA réponse passée ⇒ la sienne. Avant, le brouillon restait sans catégorie. eBay muet ⇒ aucune, comme avant.
+  let catVerifier = !!(catChoisie && categorie.aVerifier);
+  if (!catChoisie && (lus.chemin || (p && p.catalogId))) {
+    const r = await proposerCategorieEbay(M, { catalogId: (p && p.catalogId) || '', chemin: lus.chemin || '', titre: t || (p && p.title) || '' }).catch(() => null);
+    if (r && r.choix) { catChoisie = { id: r.choix.id, nom: r.choix.nom }; catVerifier = r.aVerifier; }
+  }
   if (catChoisie) {
     try { const { j } = await lire({ action: 'pubinfo', title: t, categoryId: catChoisie.id }); cat = catDepuisPubinfoEbay(j, catChoisie.nom || ''); lue = !!cat && (cat.attributs.length > 0 || (j && j.aspectsLus === true)); } catch (_) { cat = null; }
     if (cat && String(cat.categoryId) !== catChoisie.id) { cat = null; lue = false; }          // jamais une autre que la sienne
     if (!cat) cat = { categoryId: catChoisie.id, categoryName: catChoisie.nom || catChoisie.id, required: [], attributs: [], cats: [], conditions: null };
   }
-  let lus = { genre: '', type: '', typeSur: false, couleur: '' }; try { lus = await faitsVintedApp(p); } catch (_) {}
   const deduits = {};
-  const aspects = cat ? autoRemplirAttributs(cat.attributs, { titre: p.title || '', marque: p.marque || extractBrand(p.title || '') || '', taille: p.taille || extractSize(p.title || '') || '',
+  let aspects = cat ? autoRemplirAttributs(cat.attributs, { titre: p.title || '', marque: p.marque || extractBrand(p.title || '') || '', taille: p.taille || extractSize(p.title || '') || '',
     faits: { marque: p.marque || '', taille: p.tailleVinted || '', ...lus }, deduits }) : {};
+  // … puis les équivalents écrits (couleurs, matières, genre, type, tailles dans LEUR système) et SES réponses passées (src/ebay/versEbay.js).
+  if (cat) aspects = completerAspects(cat.attributs, { deja: aspects, faits: { marque: p.marque || '', taille: p.tailleVinted || p.taille || '', couleur: lus.couleur || p.couleur || '', couleurs: p.couleurs, matiere: p.matiere || '', genre: lus.genre || '' },
+    chemin: lus.chemin || '', categorie: cat.categoryId, memoire: memoireReponses(M), siteFr: siteFrEbay() }).aspects;
   // (16 déc., fiche-sites) SES caractéristiques choisies dans la fiche (« Sur chaque site » → eBay), pour CETTE catégorie : elles
   // passent devant celles remplies d'après le titre. Seulement avec SA catégorie (jamais reportées sur une autre).
   if (cat && catChoisie && aspectsChoisis && typeof aspectsChoisis === 'object') {
@@ -909,7 +927,7 @@ async function calculerBrouillonEbay(p, { titre: t = '', categorie = null, aspec
   const conds = cat ? cat.conditions : null;
   const etatChoisi = /^\d{4}$/.test(String(etatEbay || '')) && (!Array.isArray(conds) || !conds.length || conds.some((c) => String(c && c.id) === String(etatEbay))) ? String(etatEbay) : null;
   const etat = etatChoisi || etatEbayDeVinted(p.etat, conds, p.etatId);
-  return { cat, lue, aspects, deduits, etat };
+  return { cat, lue, aspects, deduits, etat, catVerifier };
 }
 // (1er janv. 2027, « Publier cet article ») CE QU'eBAY EXIGE ENCORE, nommé, AVANT d'écrire quoi que ce soit : une caractéristique
 // obligatoire vide ou refusée par la liste d'eBay (`validerAspects`), l'état. null = pas su (catégorie ou caractéristiques pas lues).
@@ -963,14 +981,13 @@ async function preparerBrouillonPartout(p, { prix, titre, categorie, aspects: as
   { const d = memePaire(cur); if (d) { const x = await completerBrouillonDeja(d, p, { prix: px, categorie, aspects: aspectsChoisis, etatEbay }); return x ? dejaLa(x) : { accepte: false, code: 'ecriture', raison: tr('ebm.acc.ecriture') }; } }
   const t = String(titre || (p && p.title) || '').trim();
   // (15 nov.) LA catégorie eBay qu'il a choisie dans Publier partout, parmi celles qu'eBay propose
-  // (src/correspondances.js, retenue par catégorie Vinted). Aucune ⇒ AUCUNE devinée : la première
-  // suggestion d'eBay pour le titre envoyait des chaussures de randonnée en « Baskets » ; le brouillon
-  // l'attend (« la catégorie » manque) et se règle dans tes brouillons eBay.
-  const { cat, aspects, deduits, etat } = await calculerBrouillonEbay(p, { titre: t, categorie, aspects: aspectsChoisis, etatEbay });
+  // (src/correspondances.js, retenue par catégorie Vinted). Aucune ⇒ (1er janv. 2027) celle qu'eBay propose pour SA catégorie
+  // Vinted, « à vérifier » — jamais la première suggestion du titre (des chaussures de randonnée partaient en « Baskets »).
+  const { cat, aspects, deduits, etat, catVerifier } = await calculerBrouillonEbay(p, { titre: t, categorie, aspects: aspectsChoisis, etatEbay });
   const id = idBrouillonEbay(), at = Date.now();
   const b = { id, pairId, numero, titre: t, prix: String(px).replace('.', ','), quantite: '1', ...(etat ? { etat } : {}),
     description: (p.desc || descriptionDeFaits(p) || ''), photos: (p.photos || []).map((u) => String(u || '').trim()).filter((u) => /^https?:\/\//.test(u)),
-    categorie: cat && cat.categoryId ? { id: cat.categoryId, nom: cat.categoryName, requis: cat.required || [] } : null, aspects, ...(Object.keys(deduits).length ? { aspVerifier: deduits } : {}), cover: p.cover || null, ...(p.photosCompletes === false && p.nPhotos ? { photosTotal: Number(p.nPhotos) } : {}),
+    categorie: cat && cat.categoryId ? { id: cat.categoryId, nom: cat.categoryName, requis: cat.required || [], ...(catVerifier ? { aVerifier: true } : {}) } : null, aspects, ...(Object.keys(deduits).length ? { aspVerifier: deduits } : {}), cover: p.cover || null, ...(p.photosCompletes === false && p.nPhotos ? { photosTotal: Number(p.nPhotos) } : {}),
     creeLe: at, majLe: at, etatBrouillon: 'brouillon', verif: null, envoi: null, origine: 'partout' };
   const manque = [];
   if (!b.categorie) manque.push(tr('ebm.acc.categorie'));
@@ -980,7 +997,7 @@ async function preparerBrouillonPartout(p, { prix, titre, categorie, aspects: as
   const w = await modifierBrouillonsEbay((items) => { const d = memePaire(items); if (d) { doublon = d; return false; } items[id] = b; return items; });
   if (!w.ok) return { accepte: false, code: w.raison === 'lecture' ? 'lecture' : 'ecriture', raison: w.raison === 'lecture' ? tr('ebm.acc.lecture2') : tr('ebm.acc.ecriture') };
   if (doublon) return dejaLa(doublon);
-  return { accepte: true, etape: 'brouillon', complet: !manque.length && !itemDeBrouillon(b).err, manque, brouillonId: id };
+  return { accepte: true, etape: 'brouillon', complet: !manque.length && !itemDeBrouillon(b).err, manque, brouillonId: id, categorie: b.categorie };
 }
 // ── (9 déc., atelier-publier) LA MISE EN LIGNE D'UN BROUILLON, TOUT DE SUITE — le chemin des brouillons (« Programmer »,
 // `confirmer` de la liste) pour UN brouillon : l'UUID d'envoi rangé AVANT (488 : jamais deux annonces après une coupure), la
@@ -1600,7 +1617,9 @@ function EbayPublier({ onPublie, paires = [], dejaSurEbay = null, brouillon = nu
     const src = pairSel ? pairSel.title : titre;
     const marqueV = (pairSel && pairSel.marque) || '';
     const deduits = {};
-    const auto = autoRemplirAttributs(attributs, { titre: src, marque: marqueV || extractBrand(src) || '', taille: (pairSel && pairSel.taille) || extractSize(src) || '', faits: { marque: marqueV, taille: (pairSel && pairSel.tailleVinted) || '', genre: '', couleur: (pairSel && pairSel.couleur) || '', type: familleArticle({ titre: src, taille: (pairSel && pairSel.taille) || '', marque: marqueV }).sous, ...(lus || {}) }, deduits });
+    let auto = autoRemplirAttributs(attributs, { titre: src, marque: marqueV || extractBrand(src) || '', taille: (pairSel && pairSel.taille) || extractSize(src) || '', faits: { marque: marqueV, taille: (pairSel && pairSel.tailleVinted) || '', genre: '', couleur: (pairSel && pairSel.couleur) || '', type: familleArticle({ titre: src, taille: (pairSel && pairSel.taille) || '', marque: marqueV }).sous, ...(lus || {}) }, deduits });
+    // (1er janv. 2027, v22-vers-ebay) … puis les équivalents écrits (type, matière, genre, couleur) et SES réponses passées.
+    if (pairSel && lus) auto = completerAspects(attributs, { deja: auto, faits: { marque: marqueV, taille: pairSel.tailleVinted || pairSel.taille || '', couleur: lus.couleur || pairSel.couleur || '', matiere: pairSel.matiere || '', genre: lus.genre || '' }, chemin: lus.chemin || '', categorie: c.categoryId, memoire: memoireReponses({ load }), siteFr: siteFrEbay() }).aspects;
     // Changement de catégorie ⇒ on repart des valeurs prouvées (les anciennes
     // caractéristiques n'ont pas de sens dans la nouvelle catégorie).
     // (27 déc.) …sauf ce qu'IL a tapé, quand la nouvelle catégorie a le même champ.
@@ -1614,10 +1633,21 @@ function EbayPublier({ onPublie, paires = [], dejaSurEbay = null, brouillon = nu
     setAnalyse(true); setRes(null); setCheck(null);
     try {
       const body = { action: 'pubinfo', title: titre, ...corpsCompteEbay(comptePub) };
+      // (1er janv. 2027, v22-vers-ebay) Un article de Vinted : la catégorie vient de SA catégorie Vinted (src/ebay/versEbay.js), pas du seul
+      // titre ; elle est choisie, dite « à vérifier », et les autres restent à un toucher. SA réponse passée ⇒ la sienne.
+      let prop = null; const demandee = !!categoryId;
+      if (!categoryId && pairSel) {
+        let lus0 = null; try { lus0 = await (faitsRef.current || Promise.resolve(null)); } catch (_) { lus0 = null; }
+        const chemin0 = (lus0 && lus0.chemin) || String(pairSel.cheminVinted || '');
+        if (chemin0 || pairSel.catalogId) prop = await proposerCategorieEbay({ load, appelEbay: (x) => appelEbay({ ...x, ...corpsCompteEbay(comptePub) }) }, { catalogId: pairSel.catalogId, chemin: chemin0, titre }).catch(() => null);
+        if (prop && prop.choix) { categoryId = prop.choix.id; nomForce = prop.choix.nom; }
+      }
       if (categoryId) body.categoryId = categoryId;   // choisir une autre catégorie → ses caractéristiques
       const { j } = await appelEbay(body); if (!j) throw new Error('reseau');   // (24 déc.) le chemin commun : jamais levé, illisible ⇒ « réseau » comme avant
       let lus = null; try { lus = await (faitsRef.current || Promise.resolve(null)); } catch (_) { lus = null; }
-      appliquerPubinfo(j, nomForce, !!categoryId, lus);
+      appliquerPubinfo(j, nomForce, demandee, lus);
+      if (prop && prop.choix) setCat((c) => (c && String(c.categoryId) === prop.choix.id ? { ...c, aVerifier: prop.aVerifier, chemin: prop.choix.chemin || '', cats: prop.candidats.slice(0, 6).map((x) => ({ categoryId: x.id, categoryName: x.nom })) } : c));
+      else if (demandee && pairSel) retenirCategorieEbay({ load, save, isCloudReady }, pairSel.catalogId, { id: categoryId, nom: nomForce || '' });
     } catch (_) { setRes({ err: tr('ebm.pub.analyse') }); }
     setAnalyse(false);
   };
@@ -1660,7 +1690,7 @@ function EbayPublier({ onPublie, paires = [], dejaSurEbay = null, brouillon = nu
     photosTotal: photosPartielles ? photosPartielles.total : (photosManquent ? bilanPhotos.total : undefined),
     titre, prix, quantite: qty, etat: cond, description: desc,
     photos: photos.split(/\s+/).map(s => s.trim()).filter(s => /^https?:\/\//.test(s)),
-    categorie: cat ? { id: cat.categoryId, nom: cat.categoryName, requis: cat.required || [], ...(accAspectsDe(cat) ? { accAspects: accAspectsDe(cat) } : {}) } : null,
+    categorie: cat ? { id: cat.categoryId, nom: cat.categoryName, requis: cat.required || [], ...(cat.aVerifier ? { aVerifier: true } : {}), ...(accAspectsDe(cat) ? { accAspects: accAspectsDe(cat) } : {}) } : null,
     aspects: asp,
     aspVerifier: (() => { const v = Object.fromEntries(Object.entries(aspVerifier).filter(([k, x]) => asp[k] === x)); return Object.keys(v).length ? v : undefined; })(),
     cover: (pairSel && pairSel.cover) || null,
@@ -1784,7 +1814,7 @@ function EbayPublier({ onPublie, paires = [], dejaSurEbay = null, brouillon = nu
     if (c0) {
       const requis = c0.requis || [];
       const autres = Object.keys(d.aspects || {}).filter((n) => !requis.includes(n));
-      setCat({ categoryId: c0.id, categoryName: c0.nom || c0.id, required: requis, accAspects: c0.accAspects || null, attributs: [...requis.map((n) => ({ nom: n, requis: true, mode: 'FREE_TEXT', valeurs: [] })), ...autres.map((n) => ({ nom: n, requis: false, mode: 'FREE_TEXT', valeurs: [] }))], cats: [], conditions: null });
+      setCat({ categoryId: c0.id, categoryName: c0.nom || c0.id, ...(c0.aVerifier ? { aVerifier: true } : {}), required: requis, accAspects: c0.accAspects || null, attributs: [...requis.map((n) => ({ nom: n, requis: true, mode: 'FREE_TEXT', valeurs: [] })), ...autres.map((n) => ({ nom: n, requis: false, mode: 'FREE_TEXT', valeurs: [] }))], cats: [], conditions: null });
     } else setCat(null);
     setOuvert(true);
     try { setTimeout(() => { if (racine.current && racine.current.scrollIntoView) racine.current.scrollIntoView({ block: 'start', behavior: 'smooth' }); }, 60); } catch (_) {}
@@ -1792,7 +1822,7 @@ function EbayPublier({ onPublie, paires = [], dejaSurEbay = null, brouillon = nu
     // valeurs à lui ne sont jamais remplacées.
     if (c0 && d.titre) {
       let stop = false;
-      appelEbay({ action: 'pubinfo', title: d.titre, categoryId: c0.id, ...corpsCompteEbay(d.compte || comptePub) }).then(({ j }) => { if (stop) return; const c = catDepuisPubinfo(j, c0.nom); if (c) setCat(c); });
+      appelEbay({ action: 'pubinfo', title: d.titre, categoryId: c0.id, ...corpsCompteEbay(d.compte || comptePub) }).then(({ j }) => { if (stop) return; const c = catDepuisPubinfo(j, c0.nom); if (c) setCat({ ...c, ...(c0.aVerifier ? { aVerifier: true } : {}) }); });
       return () => { stop = true; };
     }
   }, [brouillon]);
@@ -2314,7 +2344,8 @@ function EbayPublier({ onPublie, paires = [], dejaSurEbay = null, brouillon = nu
               {!cat ? (
                 <button type="button" className="ebf-touche est-large" onClick={() => analyser()} disabled={analyse || !titre.trim()}>{analyse ? tr('eba.cat.lecture') : tr('ebx.trouverCategorieEbay')}</button>
               ) : (<>
-                <p className="ebf-cat-choisie"><Icon name="check" size={15} /><span>{tr('ebx.categorieEbay')} <b>{cat.categoryName}</b> <span className="ebf-gris">({cat.categoryId})</span></span></p>
+                <p className="ebf-cat-choisie"><Icon name="check" size={15} /><span>{tr('ebx.categorieEbay')} <b>{cat.categoryName}</b> <span className="ebf-gris">({cat.categoryId})</span>{cat.aVerifier ? <> · <b data-ebay-categorie-verifier="">{tr('cve.aVerifier')}</b></> : null}</span></p>
+                {cat.aVerifier ? <button type="button" className="ebf-lien" data-ebay-categorie-confirmer="" onClick={() => { if (pairSel) retenirCategorieEbay({ load, save, isCloudReady }, pairSel.catalogId, { id: cat.categoryId, nom: cat.categoryName, chemin: cat.chemin || '' }); setCat((c) => (c ? { ...c, aVerifier: false } : c)); }}>{tr('cve.confirmer')}</button> : null}
                 {/* Les autres catégories proposées par eBay — si la 1ʳᵉ n'est pas
                     la bonne, on en choisit une autre (ses caractéristiques se
                     rechargent). Comme sur eBay ; rien n'est deviné. */}
@@ -3983,7 +4014,7 @@ function EbayBrouillons({ brouillons, connected, paires = [], onModifier, onPlan
             <PhotoVente src={couverture(d)} size={48} />
             <div style={{ flex: '1 1 auto', minWidth: 0 }}>
               <div style={{ fontSize: 13, fontWeight: 600, color: E.text, lineHeight: 1.3, display: '-webkit-box', WebkitLineClamp: 3, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>{d.numero ? <b>N°{'\u00a0'}{cleNum(d.numero)} · </b> : null}{d.titre || tr('journee.sansTitre')}</div>
-              <div style={{ fontSize: 12, color: E.muted, marginTop: 2 }}>{d.prix ? deviseEbayTexte(Number(String(d.prix).replace(',', '.')) || 0, d.compte || compteDefaut) : tr('vcp.prixTiret')}{d.categorie && d.categorie.nom ? ` · ${String(d.categorie.nom).split(':').pop()}` : ''}{plusieurs && vue === '*' && d.compte ? <span data-brouillon-compte={d.compte}>{` · ${nomCompteEbay(comptesPub.find((c) => c.ref === d.compte) || { principal: d.compte === 'principal' })}`}</span> : null}{!d.numero ? <span style={{ color: E.warn }}> {tr('ebx.texte4')}</span> : null}{(() => { const a = montantSaisi(d.offreAccepte); return Number.isFinite(a) && a > 0 ? <span data-brouillon-offre={a.toFixed(2)}>{' ' + tr('ebx.offres2', { v: eurEbay(a) })}</span> : null; })()}</div>
+              <div style={{ fontSize: 12, color: E.muted, marginTop: 2 }}>{d.prix ? deviseEbayTexte(Number(String(d.prix).replace(',', '.')) || 0, d.compte || compteDefaut) : tr('vcp.prixTiret')}{d.categorie && d.categorie.nom ? ` · ${String(d.categorie.nom).split(':').pop()}` : ''}{d.categorie && d.categorie.aVerifier ? <b data-brouillon-cat-verifier={d.id}>{' · ' + tr('cve.aVerifier')}</b> : null}{plusieurs && vue === '*' && d.compte ? <span data-brouillon-compte={d.compte}>{` · ${nomCompteEbay(comptesPub.find((c) => c.ref === d.compte) || { principal: d.compte === 'principal' })}`}</span> : null}{!d.numero ? <span style={{ color: E.warn }}> {tr('ebx.texte4')}</span> : null}{(() => { const a = montantSaisi(d.offreAccepte); return Number.isFinite(a) && a > 0 ? <span data-brouillon-offre={a.toFixed(2)}>{' ' + tr('ebx.offres2', { v: eurEbay(a) })}</span> : null; })()}</div>
               {(() => { const c = completudeBrouillon(d); return <CompletudeBrouillon c={c} court={!!b.err && c.manque.length <= 1} />; })()}
               {d.envoi && d.envoi.ok === false && <div data-brouillon-echec={d.id} style={{ fontSize: 12, color: E.warn, marginTop: 3, lineHeight: 1.45 }}>{tr('ebx.echecProgrammation', { err: d.envoi.err })}</div>}
               {b.err && sansCat ? <span data-brouillon-categorie={d.id} style={{ display: 'inline-flex', alignItems: 'center', gap: 4, maxWidth: '100%', fontSize: 13, fontWeight: 600, color: E.text, marginTop: 4, lineHeight: 1.35 }}><span style={{ minWidth: 0, overflowWrap: 'anywhere' }}>{b.err}</span><Natif.Glyphe nom="chevron" taille={13}/></span>
@@ -5969,6 +6000,10 @@ function EbayAnnonces({ baseKO, comptes = [], vue = '*', comptesEbay, partie = '
   // (23 octobre, revue) Une FONCTION de ce que l'écran a déjà dit d'une panne
   // (`dits`, les sources de `lignePasSu` et du bloc des règles) : les inactives
   // ne la redisent pas (§7). Appelée là où ces lignes sont calculées.
+  // (1er janv. 2027) AU TÉLÉPHONE SANS AUCUNE ANNONCE eBAY — le vendeur qui débute : pas de rangée de cases, donc pas d'entrée « Importer ».
+  // Elle se montre alors en entier, avec le nombre prêt ; le bouton du bloc « Aucun brouillon », qui ouvre la MÊME feuille, lui laisse la place.
+  const importTelVide = telAnn && connected === true && Array.isArray(items) && !items.some((a) => dansVue(a)) && analyseImport.etat === 'lu'
+    && (analyseImport.liste.length > 0 || Number(analyseImport.ecartees['photos-manquent']) > 0);
   const outilsSuite = (dits) => (partie === 'enligne' ? null : <>
     {partie === 'terminees' ? null : <>
     {/* (28 déc., v18-ebay2) Vinted et eBay différents : par identité, une correction par toucher, dans SON sens. */}
@@ -5979,7 +6014,7 @@ function EbayAnnonces({ baseKO, comptes = [], vue = '*', comptesEbay, partie = '
     <EbayBrouillons brouillons={brouillons} connected={connected} paires={paires} vue={vueSeule ? vue : '*'} comptesPub={comptesPub}
       ventes={ventesConnues} dejaSurEbay={dejaSurEbay} vendusVinted={vendusVinted}
       autrePlein={!!(planif && brouillonsChoisis.length) || formOrdiOuvert}
-      planchers={planchersImport} compteDefaut={compteDefautPub} onPublie={() => resync()} onImporter={() => setImportOuvert(true)}
+      planchers={planchersImport} compteDefaut={compteDefautPub} onPublie={() => resync()} onImporter={importTelVide ? null : () => setImportOuvert(true)}
       onModifier={(d, ancre) => { setOuvrirBrouillon({ ...d }); if (ancre) setTimeout(() => { try { const n = document.querySelector(`[data-ebay-bloc="${ancre}"]`); if (n) n.scrollIntoView({ block: 'start', behavior: 'smooth' }); } catch (_) {} }, 350); }}
       onPlanifier={(ids) => setPlanif(ids)}
       onBrouillons={(b) => setBrouillons(b)} />
@@ -6404,7 +6439,7 @@ function EbayAnnonces({ baseKO, comptes = [], vue = '*', comptesEbay, partie = '
   // ⚠️ Une paire VENDUE sur eBay sort de cette liste (l'annonce est terminée) :
   //    c'est justement quand il n'en reste aucune que « retire-la de Vinted »
   //    compte le plus. Les alertes passent donc AVANT ce cas.
-  if (telAnn && !itemsVue.length) return wrap(<>{head(0)}{outilsTel(null)}{alertes}{importer}{ligneComptesIllisibles}
+  if (telAnn && !itemsVue.length) return wrap(<>{head(0)}{outilsTel(null)}{alertes}{importer}{/* (1er janv. 2027) « Importer » vit dans la rangée des cases (29 déc.), absente quand il n'a AUCUNE annonce eBay : l'entrée entière ici */}{importTelVide ? <div style={{ marginTop: 8 }}><EntreeImportVinted analyse={analyseImport} onOuvrir={() => setImportOuvert(true)} Icon={Icon}/></div> : null}{ligneComptesIllisibles}
     <p className="ebt-vide" data-ebay-annonces-vide="">{vueSeule ? tr('ebx.aucuneAnnonceCompte') : tr('ebx.aucuneAnnonceEbay')}</p>
     {connected === true ? null : <Bouton variante="primaire" data-vers-comptes-ebay="" onClick={allerComptesEbay} style={{ minHeight: 44 }}>{tr('rg.nom.relier-ebay')}</Bouton>}
     {relier}{lignePasSu}{ligneSansPreuve}{outilsSuite(pasSu)}{resume}</>);

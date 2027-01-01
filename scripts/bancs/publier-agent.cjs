@@ -109,7 +109,7 @@ async function juger(nav, mutant = '') {
         dit(JSON.stringify(r.th) === JSON.stringify(['x', 'x', 'vinted', 'leboncoin', 'vestiaire', 'ebay']), `T ${ou} : le tableau (article · catégorie · Vinted · Leboncoin · Vestiaire · eBay)`, r.th);
         dit(r.cases.length === r.n && r.cases.every((c) => c.etats.length === 4 && c.etats.every((e) => !/:null$/.test(e))), `T ${ou} : chaque case porte un état`, r.cases.find((c) => c.etats.length !== 4));
         if (v === 'melange') {
-          dit(etatDe(r, 'vinted#101', 'vinted') === 'deja' && etatDe(r, 'vinted#101', 'leboncoin') === 'pret' && etatDe(r, 'vinted#101', 'vestiaire') === 'pret' && etatDe(r, 'vinted#101', 'ebay') === 'question', `S ${ou} : catégorie lue ⇒ Leboncoin et Vestiaire prêts, eBay à préciser (SA catégorie)`, r.cases[0]);
+          dit(etatDe(r, 'vinted#101', 'vinted') === 'deja' && etatDe(r, 'vinted#101', 'leboncoin') === 'pret' && etatDe(r, 'vinted#101', 'vestiaire') === 'pret' && etatDe(r, 'vinted#101', 'ebay') === 'pret', `S ${ou} : catégorie lue ⇒ Leboncoin, Vestiaire et eBay prêts (eBay : catégorie proposée, à vérifier)`, r.cases[0]);
           dit(['vinted', 'leboncoin', 'vestiaire', 'ebay'].every((s) => etatDe(r, 'vinted#104', s) !== 'pret'), `S ${ou} : catégorie pas lue ⇒ aucun site « Prêt »`, r.cases.find((c) => c.cle === 'vinted#104'));
           dit(etatDe(r, 'vinted#105', 'vestiaire') === 'refus' && etatDe(r, 'vinted#102', 'vestiaire') === 'refus', `S ${ou} : livre et « Nike SB » ⇒ Vestiaire « Pas vendable ici »`, [etatDe(r, 'vinted#105', 'vestiaire'), etatDe(r, 'vinted#102', 'vestiaire')]);
         }

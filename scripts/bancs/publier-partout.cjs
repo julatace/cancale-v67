@@ -217,26 +217,36 @@ const cases = (pg) => pg.evaluate(() => [...document.querySelectorAll('[data-pp-
           await o.pg.waitForFunction(() => !document.querySelector('[data-pp-lecture]'), null, { timeout: 15000 }).catch(() => {}); await o.pg.waitForTimeout(500);
           const c = await cases(o.pg); const offertes = c.filter((x) => x.deja !== '1');
           dit(offertes.length === 2 && offertes.every((x) => x.site === 'ebay'), `${nomVp} · J · une case par article, eBay seul`, JSON.stringify(c.map((x) => [x.cle, x.deja])));
-          dit(c.filter((x) => x.site !== 'ebay').every((x) => x.deja === '1' && x.cochable === '0') && c.some((x) => x.site === 'vestiaire'), `${nomVp} · J · l'article DÉJÀ sur Vestiaire garde « déjà en ligne », rien à cocher`, JSON.stringify(c));
-          const t = await o.pg.evaluate(() => ({ h: (document.querySelector('[data-publier-partout] h2') || {}).textContent || '', r: [...document.querySelectorAll('[data-pp-reglage-site]')].map((x) => x.getAttribute('data-pp-reglage-site')), tout: (document.querySelector('[data-publier-partout]') || {}).textContent || '' }));
-          dit(/Publier sur eBay/.test(t.h) && !/partout|Leboncoin/i.test(t.tout), `${nomVp} · J · « Publier sur eBay », ni « partout » ni Leboncoin`, t.h);
+          // (30 déc., décision de Julien : « rien de visuellement présent […] hormis le fait que ça arrive ») Un site « Bientôt » n'a AUCUNE case, même déjà en ligne là-bas.
+          dit(c.length > 0 && c.every((x) => x.site === 'ebay'), `${nomVp} · J · aucune case Leboncoin ni Vestiaire, même pour l'article déjà sur Vestiaire`, JSON.stringify(c));
+          const t = await o.pg.evaluate(() => ({ h: (document.querySelector('[data-publier-partout] h2') || {}).textContent || '', r: [...document.querySelectorAll('[data-pp-reglage-site]')].map((x) => x.getAttribute('data-pp-reglage-site')), tout: (() => { const f = document.querySelector('[data-publier-partout]'); if (!f) return 'Leboncoin : feuille absente'; const k = f.cloneNode(true); k.querySelectorAll('[data-pf-bientot-ligne]').forEach((x) => x.remove()); return k.textContent || ''; })(), bientot: [...document.querySelectorAll('[data-publier-partout] [data-pf-bientot-ligne]')].filter((x) => !x.querySelector('button, input')).map((x) => x.textContent.trim()) }));
+          dit(/Publier sur eBay/.test(t.h) && !/partout|Leboncoin|Vestiaire/i.test(t.tout) && t.bientot.length === 1, `${nomVp} · J · « Publier sur eBay » ; les autres sites dans UNE ligne « Bientôt », sans geste`, JSON.stringify({ h: t.h, bientot: t.bientot, tout: t.tout.slice(0, 400) }));
           dit(t.r.join() === 'ebay', `${nomVp} · J · le prix ne se règle que pour eBay`, t.r.join());
           await capture(o.pg, `partout-jour-${nomVp}`); await sain(o.pg, `${nomVp} · J`);
           dit(!o.errs.length, `${nomVp} · J · aucune erreur`, o.errs.join(' | '));
         } finally { await o.ctx.close(); }
       });
       LIGNES = lignesDe(); POSTS.length = 0; ACTIONS_EBAY.length = 0;
-      await essaie('A. La fiche d’une annonce Vinted → Publier partout', async () => {
-        // (15 nov.) Le chemin d'aujourd'hui (Studio, 14 nov.) : toucher la rangée de l'annonce ⇒ au téléphone
-        // elle monte, son « ⋯ » ouvre LA fiche ; à l'ordinateur la fiche s'ouvre en plan ; puis son menu « ⋯ ».
+      await essaie('A. Annonces → « Publier ailleurs » → la feuille', async () => {
+        // (1er janv. 2027) Le chemin d'aujourd'hui. Téléphone : « ⋯ » d'Annonces → « Publier ailleurs » → toucher l'article → le bouton du bas.
+        // Ordinateur : cocher l'article dans le tableau → « Actions » → « Publier ailleurs ».
         await aller(pg, 'tab=annonces');
-        await pg.waitForSelector('[data-sb-avant-cle="111_9012"] [data-titre]', { timeout: 25000 });
-        await pg.locator('[data-sb-avant-cle="111_9012"] [data-titre]').click({ force: true, noWaitAfter: true });
-        if (doigt) { await pg.waitForSelector('[data-sb-avant="1"] [data-sb-avant-plus]', { timeout: 8000 }); await pg.locator('[data-sb-avant-plus]').click({ force: true, noWaitAfter: true }); }
-        await pg.waitForSelector('.vrm-fp [data-fiche-menu-ouvrir]', { timeout: 15000 });
-        await pg.locator('.vrm-fp [data-fiche-menu-ouvrir]').first().click({ force: true, noWaitAfter: true });
-        await pg.waitForSelector('[data-fiche-partout="12"]', { timeout: 8000 });
-        await pg.click('[data-fiche-partout="12"]');
+        const vis = (q) => pg.locator(q + ':visible').first();
+        await vis('[data-eg-article="vinted#9012"]').waitFor({ timeout: 25000 });
+        if (doigt) {
+          await vis('[data-v4-rond="menu"]').tap(); await vis('[data-ad-v4-geste="partout"]').tap({ timeout: 10000 });
+          await pg.waitForSelector('[data-eg-ecran][data-eg-selection="partout"]', { timeout: 8000 });
+          // Un toucher pendant l'arrivée de l'écran de choix peut se perdre (§6.5) : attendu, un 2ᵉ au plus.
+          const choisi = () => pg.waitForSelector('[data-eg-article="vinted#9012"][data-eg-coche="1"]', { timeout: 3000 }).then(() => true, () => false);
+          await vis('[data-eg-article="vinted#9012"] .n-ar-ouvrir').tap(); if (!(await choisi())) { await vis('[data-eg-article="vinted#9012"] .n-ar-ouvrir').tap(); await choisi(); }
+          await vis('[data-eg-lancer="partout"][data-eg-n="1"]').tap({ timeout: 8000 });
+        } else {
+          // L'action d'abord, puis l'article : « Choisir une action » → « Publier ailleurs », toucher la carte, le bouton de la barre.
+          await vis('[data-tt-ouvre="action"]').click({ timeout: 8000 }); await vis('[data-tt-action="partout"]').click({ timeout: 8000 });
+          await vis('[data-tt-ligne][data-eg-article="vinted#9012"]').click({ timeout: 8000 });
+          await pg.waitForSelector('[data-eg-article="vinted#9012"][data-tt-coche="1"]', { timeout: 8000 });
+          await vis('[data-tt-lancer="partout"][data-tt-lancer-n="1"]').click({ timeout: 8000 });
+        }
         await pg.waitForSelector('[data-publier-partout="1"] [data-pp-case]', { timeout: 25000 });
         await pg.waitForFunction(() => !document.querySelector('[data-pp-lecture]'), null, { timeout: 15000 }).catch(() => {});
         await pg.waitForTimeout(400);
@@ -316,18 +326,18 @@ const cases = (pg) => pg.evaluate(() => [...document.querySelectorAll('[data-pp-
         const l13b = await corr('[data-pp-case="9013:leboncoin"] [data-pp-corr]');
         dit(l13b && /Chaussures à lacets/.test(l13b.cible) && l13b.dem === 0, `${nomVp} · I · la fiche Leboncoin du N°13 est complète`, JSON.stringify(l13b));
         // eBay : SES catégories, demandées à eBay au toucher.
-        await pg.click('[data-pp-corr-ebay-chercher="9012"]');
-        await pg.waitForSelector('[data-pp-case="9012:ebay"] [data-pp-corr-ebay-cat="95672"]', { timeout: 8000 });
+        // (1er janv. 2027) … et la meilleure est déjà choisie, « à vérifier » ; rien n'est retenu avant SON toucher.
+        await pg.waitForSelector('[data-pp-case="9012:ebay"] [data-cve-choisie="95672"][data-cve-verifier="1"] [data-cve-cat="95672"]', { timeout: 12000 });
+        dit(!/95672/.test(JSON.stringify(await memoire() || {})), `${nomVp} · I · eBay : proposée « à vérifier », pas retenue sans SON toucher`);
         await pg.locator('[data-pp-case="9012:ebay"] [data-pp-corr]').scrollIntoViewIfNeeded();
         await capture(pg, `partout-corr-ebay-${nomVp}`);
-        if (doigt) { const h = await pg.evaluate(() => document.querySelector('[data-pp-corr-ebay-cat="95672"]').getBoundingClientRect().height); dit(h >= 43.5, `${nomVp} · G · une catégorie eBay se touche au doigt (≥ 44 px)`, String(h)); }
-        await pg.click('[data-pp-corr-ebay-cat="95672"]');
+        if (doigt) { const h = await pg.evaluate(() => document.querySelector('[data-pp-case="9012:ebay"] [data-cve-cat="95672"]').getBoundingClientRect().height); dit(h >= 43.5, `${nomVp} · G · une catégorie eBay se touche au doigt (≥ 44 px)`, String(h)); }
+        await pg.click('[data-pp-case="9012:ebay"] [data-cve-cat="95672"]');
         await pg.waitForFunction(() => /95672/.test(localStorage.getItem('vrm_correspondances') || ''), null, { timeout: 8000 }).catch(() => {});
         const e12 = await corr('[data-pp-case="9012:ebay"] [data-pp-corr]');
         dit(e12 && /Baskets \(inventée\)/.test(e12.cible) && e12.dem === 0, `${nomVp} · I · eBay : la catégorie qu’il a touchée, avec son chemin eBay`, JSON.stringify(e12));
-        await pg.click('[data-pp-corr-ebay-chercher="9013"]');
-        await pg.waitForSelector('[data-pp-corr-ebay-cat="53120"]', { timeout: 8000 });
-        await pg.click('[data-pp-corr-ebay-cat="53120"]');
+        await pg.waitForSelector('[data-pp-case="9013:ebay"] [data-cve-cat="53120"]', { timeout: 12000 });
+        await pg.click('[data-pp-case="9013:ebay"] [data-cve-cat="53120"]');
         await pg.waitForFunction(() => /53120/.test(localStorage.getItem('vrm_correspondances') || ''), null, { timeout: 8000 }).catch(() => {});
         const m2 = await memoire();
         dit(m2 && m2.cat['2632'] && m2.cat['2632'].ebay.id === '95672' && m2.cat['1238'].ebay.id === '53120', `${nomVp} · I · ses choix eBay sont retenus par catégorie Vinted`, JSON.stringify(m2 && m2.cat));
@@ -351,11 +361,26 @@ const cases = (pg) => pg.evaluate(() => [...document.querySelectorAll('[data-pp-
         if (e13 && e13.cochable === '1' && !e13.coche) await pg.click('[data-pp-coche="9013:ebay"]');
         const e14 = c.find((x) => x.cle === '9014:ebay');
         if (e14 && e14.coche) await pg.click('[data-pp-coche="9014:ebay"]');
+        // (1er janv. 2027) Le bouton dit ce qu'il fait : un BROUILLON eBay, avec le vrai nombre — jamais « Publier · 1 case sur 1 site ».
+        const bouton = async () => pg.$eval('[data-pp-lancer]', (e) => ({ n: e.getAttribute('data-pp-lancer'), t: e.textContent.replace(/\s+/g, ' ').trim() }));
+        const b1 = await bouton();
+        dit(b1.n === '1' && b1.t === 'Préparer 1 brouillon eBay', `${nomVp} · F · le bouton : « Préparer 1 brouillon eBay »`, JSON.stringify(b1));
+        if (e14 && e14.cochable === '1') {
+          await pg.click('[data-pp-coche="9014:ebay"]'); const b2 = await bouton();
+          dit(b2.n === '2' && b2.t === 'Préparer 2 brouillons eBay', `${nomVp} · F · deux cases : « Préparer 2 brouillons eBay »`, JSON.stringify(b2));
+          await pg.click('[data-pp-coche="9014:ebay"]');
+        }
+        const avantT = await pg.$eval('[data-acc-avant="publier.partout"]', (e) => e.textContent);
+        dit(/1 brouillon/.test(avantT) && /Rien n’est mis en ligne/.test(avantT) && !/publication/.test(avantT), `${nomVp} · F · la phrase d’avant dit un brouillon, rien en ligne`, avantT);
         await capture(pg, `partout-serie-${nomVp}`);
         await pg.click('[data-pp-lancer]');
         await pg.waitForSelector('[data-pp-bilan]', { timeout: 20000 });
         const r = await cases(pg);
         dit(r.find((x) => x.cle === '9013:ebay').resultat === 'a-finir', `${nomVp} · F · eBay : « à finir sur le site » (un brouillon, jamais « publié » d’ici)`, JSON.stringify(r.find((x) => x.cle === '9013:ebay')));
+        const suiteT = await pg.evaluate(() => ({ etat: (document.querySelector('[data-pp-case="9013:ebay"] [data-pp-etat]') || {}).textContent || '', bilan: (document.querySelector('[data-pp-bilan]') || {}).textContent || '', lien: ((document.querySelector('[data-pp-bilan] [data-acc-ensuite]') || { getAttribute() {} }).getAttribute('data-acc-ensuite')) || '',
+          suivi: (document.querySelector('[data-suivi-travail]') || {}).textContent || '' }));
+        dit(/^Brouillon eBay/.test(suiteT.etat) && /1 brouillon eBay préparé/.test(suiteT.bilan) && !/publiée|sur le site/.test(suiteT.etat + suiteT.bilan) && /plat_ebay/.test(suiteT.lien) && !/Publier partout|Dépôt sur le site/.test(suiteT.suivi),
+          `${nomVp} · F · la suite dit la même chose : « Brouillon eBay », « 1 brouillon eBay préparé », le lien mène à ses brouillons`, JSON.stringify(suiteT));
         const ecrit = POSTS.filter((p) => /ebay_brouillons/.test(p.url + ' ' + p.body));
         let br = null; try { const o = JSON.parse(ecrit[ecrit.length - 1].body); const d = Array.isArray(o) ? o[0].data : o.data; br = Object.values(d.items).find((x) => x.pairId === '9013'); } catch (_) { br = null; }
         // (15 nov.) la catégorie eBay est CELLE QU'IL A CHOISIE (I), plus la première suggestion d'eBay pour le titre.

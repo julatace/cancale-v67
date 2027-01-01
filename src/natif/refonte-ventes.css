@@ -268,7 +268,7 @@
   .vrm-main .vrm-ventes-toutes .vrm-toutes-repli > summary { min-height: 40px !important; padding: 0 16px !important; display: flex !important; align-items: center !important; justify-content: space-between !important; font: 500 13px/20px var(--n-police) !important; border-radius: 8px !important; cursor: pointer; }
   .vrm-main .vrm-ventes-toutes .vrm-toutes-repli > summary:hover { background: var(--ro-1) !important; }
   .vrm-main .vrm-ventes-toutes .vrm-toutes-repli-txt { font: inherit !important; color: var(--ro-t2) !important; }
-  .vrm-main .vrm-entree-litiges-hote { padding: 0 !important; margin: 0 0 12px !important; }
+  .vrm-main .vrm-entree-litiges-hote { padding: 0 !important; margin: 0 0 12px !important; min-height: 40px !important; }   /* (1er janv. 2027) sa place tenue pendant que la rangée arrive : la recherche descendait de 52 px (banc attente-fixe, Litiges à 1512) */
   .vrm-main .vrm-lit-entree { width: 100% !important; min-height: 40px !important; margin: 0 !important; padding: 0 16px !important; background: transparent !important; border: 1px solid var(--ro-filet) !important; border-radius: 8px !important; box-shadow: none !important; }
   .vrm-main .vrm-lit-entree:hover { background: var(--ro-1) !important; }
   .vrm-main .vrm-lit-entree-mot { font: 500 13px/20px var(--n-police) !important; color: var(--ro-t) !important; }

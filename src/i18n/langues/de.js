@@ -462,6 +462,7 @@ import ecran_ext_accueil from './de/extAccueil.js';
 import ecran_ebay_plus_22 from './de/ebayPlus22.js';
 import ecran_ebay_controle from './de/ebayControle.js';   // (28 déc., v18-ebay2) le contrôle eBay
 import ecran_publier_deux from './de/publierDeux.js';   // (23 déc., publier-deux-sites)
+import ecran_vers_ebay from './de/versEbay.js';   // (1er janv. 2027, v22-vers-ebay)
 import ecran_fiche_ebay_23 from './de/ficheEbay23.js';   // (23 déc., fiche eBay)
 import ecran_ebay_finitions2 from './de/ebayFinitions2.js';   // (24 déc., ebay-finitions2) offres, premier article, première connexion, textes
 import ecran_ebay_finitions3 from './de/ebayFinitions3.js';   // (24 déc., ebay-finitions3) prix mini du premier article, remise en vente à un autre prix
@@ -1370,11 +1371,20 @@ export default {
   "partout.etat.refuse": "Abgelehnt",
   "partout.etat.pasEnvoye": "Nicht gesendet",
   "partout.bilan": "{publies} veröffentlicht · {aFinir} auf der Seite fertigstellen · {refuses} abgelehnt",
+  "partout.etat.prepare": "Wird vorbereitet…",
+  "partout.etat.brouillon": "eBay-Entwurf",
+  "partout.brouillon.pret": "fertig: stell ihn aus deinen eBay-Entwürfen online",
+  "partout.brouillon.choisir": "noch zu ergänzen: {liste}",
+  "partout.brouillon.finir": "noch in deinen eBay-Entwürfen zu ergänzen",
+  "partout.brouillon.deja": "schon in deinen eBay-Entwürfen",
+  "partout.bilan.brouillons": {"one": "{n} eBay-Entwurf vorbereitet", "other": "{n} eBay-Entwürfe vorbereitet"},
+  "partout.bilan.refuses": {"one": "{n} abgelehnt", "other": "{n} abgelehnt"},
+  "partout.suivi.titre": "Deine eBay-Entwürfe vorbereiten",
   "partout.garde": "Eine Seite nach der anderen, auf dem üblichen Weg: im Tab angemeldetes Konto, 50 Aktionen pro Stunde, eine Anzeige zur Zeit. eBay: ein Entwurf, aus deinen Entwürfen online gestellt; der Käufer zahlt den Versand.",
   "partout.garde@unSite": "Eine Anzeige zur Zeit. {seul}: ein Entwurf, aus deinen Entwürfen online gestellt; der Käufer zahlt den Versand.",
-  "partout.enCours": "Wird gesendet…",
-  "partout.lancer": {"one": "Veröffentlichen · {n} Feld auf {sites} Seite", "other": "Veröffentlichen · {n} Felder auf {sites} Seite(n)"},
-  "partout.lancer@unSite": {"one": "{n} Artikel auf {seul} veröffentlichen", "other": "{n} Artikel auf {seul} veröffentlichen"},
+  "partout.enCours": "Wird vorbereitet…",
+  "partout.lancer": {"one": "{n} eBay-Entwurf vorbereiten", "other": "{n} eBay-Entwürfe vorbereiten"},
+  "partout.lancer@unSite": {"one": "{n} {seul}-Entwurf vorbereiten", "other": "{n} {seul}-Entwürfe vorbereiten"},
   "partout.rienCoche": "Mindestens eine Seite ankreuzen",
   "partout.rienCoche@unSite": "Mindestens ein Feld ankreuzen",
   "partout.entree": "Überall veröffentlichen",
@@ -3103,6 +3113,7 @@ export default {
   ...ecran_ebay_finitions2,
   ...ecran_ebay_finitions3,
   ...ecran_publier_deux,
+  ...ecran_vers_ebay,
   ...ecran_ebay_controle,
   ...ecran_ia_trois_idees,
   ...ecran_ia_cinq,

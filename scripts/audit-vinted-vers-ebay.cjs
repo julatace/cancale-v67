@@ -357,11 +357,18 @@ const clone = (x) => (x == null ? x : JSON.parse(JSON.stringify(x)));
     const j6 = (store[A.ID_AUTO].journal || []).find((e) => e.moteur === 'vinted' && e.vinted === '9102' && e.etat === 'fait');
     dit(j6 && j6.titre === 'Article inventé 9102' && j6.apresC === 6000 && j6.marque === 'numero', 'H6 le robot : « Article inventé 9102 publiée sur eBay, 60 € »', JSON.stringify(j6 && { titre: j6.titre, apresC: j6.apresC }));
     // H7 : une caractéristique OBLIGATOIRE sans fait ⇒ question, rien de publié.
-    taxo = { aspects: [...ASPECTS_BASKETS, { localizedAspectName: 'Style', aspectConstraint: { aspectRequired: true, aspectMode: 'SELECTION_ONLY' }, aspectValues: [{ localizedValue: 'Baskets' }] }] };
+    taxo = { aspects: [...ASPECTS_BASKETS, { localizedAspectName: 'Style', aspectConstraint: { aspectRequired: true, aspectMode: 'SELECTION_ONLY' }, aspectValues: [{ localizedValue: 'Compensées' }, { localizedValue: 'Plateformes' }] }] };
     ajouter('9103', '63', '60.0'); appels.length = 0;
     await passer();
     const q7 = (etats().questions || {})['9103'];
     dit(!adds().length && q7 && q7.champ === 'aspect' && q7.manquants.includes('Style'), 'H7 une caractéristique obligatoire sans fait ⇒ question nommée, rien de publié', JSON.stringify(q7));
+    // H7 bis (1er janv. 2027, v22-vers-ebay) : la même caractéristique, dont une valeur EST la catégorie Vinted ⇒ remplie, elle part.
+    taxo = { aspects: [...ASPECTS_BASKETS, { localizedAspectName: 'Style', aspectConstraint: { aspectRequired: true, aspectMode: 'SELECTION_ONLY' }, aspectValues: [{ localizedValue: 'Baskets' }, { localizedValue: 'Plateformes' }] }] };
+    Object.assign(store.main.vrm_planchers_ebay.parNum, { 66: [4000, null] });
+    ajouter('9106', '66', '60.0'); appels.length = 0;
+    await passer();
+    const a7 = adds();
+    dit(a7.length === 1 && /<Name>Style<\/Name><Value>Baskets<\/Value>/.test(a7[0].corps), 'H7 bis la catégorie Vinted dit la valeur ⇒ remplie, publiée', String(a7.length));
     // H8 : une photo refusée par eBay ⇒ rien ne part (jamais l'adresse Vinted en repli).
     taxo = null; pannes.upload = true;
     ajouter('9104', '64', '60.0'); appels.length = 0;

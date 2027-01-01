@@ -124,8 +124,10 @@ async function remplirEbay(page) {
   await clic(page, '[data-p2-champ="vinted-titre"] [data-p2-aussi="ebay"]');
   await allerA(page, 'specificites');
   await page.evaluate(() => { const t = document.querySelector('[data-p2-onglet="ebay"]'); if (t) t.click(); });
-  await page.waitForSelector('[data-p2-cat="15709"]', { timeout: 4000 }).catch(() => {});
-  await clic(page, '[data-p2-cat="15709"]');
+  // (1er janv. 2027) la meilleure catégorie est DÉJÀ choisie, « à vérifier » ; son toucher la confirme.
+  await page.waitForSelector('[data-cve-choisie="15709"]', { timeout: 6000 }).catch(() => {});
+  dit(!!(await page.$('[data-cve-choisie="15709"][data-cve-verifier="1"]')), 'catégorie eBay choisie d’avance, dite « à vérifier »');
+  await clic(page, '[data-cve-cat="15709"]');
   await page.waitForSelector('[data-p2-aspect="Marque"]', { timeout: 4000 }).catch(() => {});
   await page.evaluate(() => { const t = document.querySelector('[data-p2-onglet="vinted"]'); if (t) t.click(); });
   await attendre(60);
@@ -230,7 +232,7 @@ async function scenarios(nav, { captures = false } = {}) {
     await allerA(page, 'specificites');
     await page.fill('#p2-vinted-categorie', 'Hommes > Chaussures > Baskets'); await page.fill('#p2-vinted-marque', 'Adidas'); await page.fill('#p2-vinted-taille', '43');
     await page.selectOption('#p2-vinted-etat', 'Neuf sans étiquette'); await page.selectOption('#p2-vinted-couleur', 'Noir'); await page.selectOption('#p2-vinted-colis', 'moyen');
-    await page.waitForSelector('[data-p2-cat="15709"]', { timeout: 4000 }).catch(() => {}); await clic(page, '[data-p2-cat="15709"]');
+    await page.waitForSelector('[data-cve-choisie="15709"]', { timeout: 6000 }).catch(() => {}); await clic(page, '[data-cve-cat="15709"]');
     await page.waitForSelector('[data-p2-aspect="Marque"]', { timeout: 4000 }).catch(() => {});
     await clic(page, '[data-p2-champ="vinted-etat"] [data-p2-aussi="ebay"]'); await clic(page, '[data-p2-champ="vinted-marque"] [data-p2-aussi="ebay"]');
     if (captures) await page.screenshot({ path: path.join(SHOTS, 'ordi-deux-colonnes.png') });
@@ -264,7 +266,8 @@ async function scenarios(nav, { captures = false } = {}) {
     await ouvrir(page); await remplirEbay(page);
     const ap = await page.evaluate(() => ({ plan: document.querySelector('[data-p2-apercu="ebay"]').getAttribute('data-p2-plan'),
       nomme: [...document.querySelectorAll('[data-p2-manque-liste="ebay"] [data-p2-completer]')].map((x) => x.getAttribute('data-p2-completer') + ':' + x.textContent), bouton: document.querySelector('[data-p2-publier]').getAttribute('data-p2-publier') }));
-    dit(ap.plan === 'bloque' && ap.nomme.some((x) => /^aspect:Pointure EU$/.test(x)) && ap.bouton === 'vinted', 'E : eBay bloqué avant envoi, « Pointure EU » nommée', ap);
+    dit(ap.plan === 'bloque' && ap.nomme.some((x) => /^aspect:Technologie de semelle$/.test(x)) && ap.bouton === 'vinted', 'E : eBay bloqué avant envoi, le champ sans équivalent nommé', ap);
+    dit(!ap.nomme.some((x) => /Pointure EU/.test(x)), 'E : la pointure de Vinted remplit « Pointure EU » toute seule', ap.nomme);
     await publier(page); await attendre(300);
     const e = await etat(page);
     dit(!e.ebay.length && e.fileMises.length === 1, 'E : aucun appel eBay, Vinted parti seul', e);

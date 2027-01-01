@@ -108,7 +108,7 @@ function PrixMarche({ data, baseKO, sousNav = null }) {
         {vendReel() === 'sneakers' ? <Groupe attrs={{ 'data-snk-entree': 'prix-marche' }}><Rangee titre={tr('ars.pm.parReference')} fin="chevron" onClick={() => { try { window.dispatchEvent(new CustomEvent('vrm:sneakers', { detail: 'valeur' })); } catch (_) {} }} attrs={{ 'data-snk-ouvrir': 'valeur' }}/></Groupe> : null}
         {groups.length === 0 ? (
         <Card style={{ padding: 16 }}>
-          <div style={{ fontSize: 13, color: C.text, lineHeight: 1.55 }}>
+          <div data-stats-pas-assez="" style={{ fontSize: 13, color: C.text, lineHeight: 1.55 }}>
             {tr('stats.encoreAssezVentes')} <b>{tr('stats.moinsDeuxVentes')}</b> {tr('stats.memeModeleTaille')}
           </div>
         </Card>

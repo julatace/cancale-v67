@@ -16,3 +16,10 @@
   font: inherit; font-size: 13px; font-weight: 600; color: var(--fu-encre, #1d1d1f); text-decoration: underline; text-underline-offset: 3px;
 }
 .vrm-reprise-effacer:focus-visible { outline: 2px solid var(--fu-bleu, #16181D); outline-offset: -2px; border-radius: 12px; }
+
+/* (1er janv. 2027) À l'ordinateur, la ligne suit les bords du contenu (elle était en retrait de 18 px). */
+@layer vrm-v3 {
+  @media (min-width: 1024px) {
+    html:root:root:root:root:root:root:root:root body .vrm-app-shell .vrm-main[data-ecran] :is(.vrm-reprise-retenue, .vrm-reprise-place > .vrm-reprise-retenue) { margin: 10px 0 4px !important; max-width: none !important; }
+  }
+}

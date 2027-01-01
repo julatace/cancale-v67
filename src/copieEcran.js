@@ -40,6 +40,7 @@
 // Exécuté par scripts/tests/copie-ecran.test.mjs et scripts/bancs/copie-ecran.cjs.
 // ════════════════════════════════════════════════════════════════════════════
 
+import { feuilleEnRoute } from './feuillesEnRoute.js';
 import { DRAPEAUX } from './drapeauxRacine.table.js';
 // (1er déc.) L'heure « hh:mm » d'une copie ou d'un instantané (« Vu à 14:05 ») ; '' si l'instant n'est pas su.
 import { vueSansCopie } from './abonnement/voirComme.js';   // (31 déc.) « Voir comme » : ni montrée, ni prise
@@ -126,7 +127,7 @@ export function chargerFeuillesCopie(copie, ms = 1500, doc = (typeof document !=
     const l = doc.createElement('link');
     l.rel = 'stylesheet'; l.crossOrigin = ''; l.href = href;
     l.addEventListener('load', ok, { once: true }); l.addEventListener('error', () => { FEUILLES_ABSENTES.add(href); try { l.remove(); } catch (_) {} ok(); }, { once: true });
-    doc.head.appendChild(l);
+    feuilleEnRoute(l); doc.head.appendChild(l);
   });
   return Promise.race([Promise.all(L.map(une)).then(() => true), new Promise((r) => setTimeout(() => r(false), ms))]);
 }

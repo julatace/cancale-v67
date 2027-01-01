@@ -441,7 +441,7 @@ export async function executerPartout({ plan, envoyer = {}, attendre, surEtat, d
     }
     if (e.site === 'ebay') {
       // Un brouillon eBay : jamais « publié » d'ici.
-      dire(e.cle, { etat: 'a-finir', raison: r.complet ? 'brouillon prêt : mets-le en ligne depuis tes brouillons eBay' : `brouillon enregistré : ${arr(r.manque).length ? 'à choisir sur eBay — ' + arr(r.manque).join(', ') : 'à finir sur eBay'}`, complet: !!r.complet, brouillonId: r.brouillonId || null, deja: !!r.deja });
+      dire(e.cle, { etat: 'a-finir', raison: r.complet ? 'brouillon prêt : mets-le en ligne depuis tes brouillons eBay' : `brouillon enregistré : ${arr(r.manque).length ? 'à choisir sur eBay — ' + arr(r.manque).join(', ') : 'à finir sur eBay'}`, brouillon: true, manque: arr(r.manque).map(String), complet: !!r.complet, brouillonId: r.brouillonId || null, deja: !!r.deja });
       continue;
     }
     if (str(r.etape) === 'fait') { dire(e.cle, { etat: 'publie' }); continue; }

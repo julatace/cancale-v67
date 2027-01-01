@@ -44,6 +44,13 @@ async function verifier(mod) {
   // Un minuteur de 60 s qui tourne `n` minutes : combien de « lis » ?
   const tourner = (r, horloge, n, cle = 'k', periode = MIN) => { let lus = 0; for (let i = 0; i < n; i++) { horloge.t += MIN; if (r.doitLire(cle, periode)) lus++; } return lus; };
 
+  // (1er janv. 2027) 8. La veille qui sonde à SON rythme d'inactif (le plus lent) n'est jamais dite muette entre deux sondes, tic de 60 s compris.
+  await essaie('8', async () => {
+    const TR = await import(pathToFileURL(path.join(__dirname, '..', 'src', 'tempsReel.js')).href);
+    TR.noterRealtimeVivant(false); TR.noterLue(1e9);
+    dit(TR.veilleVivante(1e9 + mod.PERIODE_INACTIF_MIN_MS + 59000), '8. sans geste : vivante jusqu’à sa sonde suivante (5 min + un tic)');
+    dit(!TR.veilleVivante(1e9 + 2 * mod.PERIODE_INACTIF_MIN_MS), '8. … muette si cette sonde n’a pas répondu');
+  });
   await essaie('1', async () => {
     const F = faux(); const h = { t: 1e9 };
     const r = mod.creerRythme({ doc: F.doc, win: F.win, maintenant: () => h.t });

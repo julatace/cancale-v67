@@ -403,6 +403,8 @@ const mesurePanneau = (pg) => pg.evaluate(() => {
         pg = pg2;
         // B5 · menu ouvert, toucher une entrée y va et le ferme
         await ouvrirMenu(pg); await toucher(pg, '[data-n-menu] [data-nav-entree="emails"]');
+        // (1er janv. 2027) L'écran (chargé à la demande) remplace le Menu quand il est PRÊT : on l'attend, 5 s au plus — au-delà, le toucher n'a rien ouvert.
+        await pg.waitForFunction(() => { const m = document.querySelector('.vrm-main'), f = document.querySelector('[data-n-menu]'); return !!m && m.getAttribute('data-ecran') === 'emails' && !(f && f.getClientRects().length); }, null, { timeout: 5000 }).catch(() => {});
         const e5 = await ecran(pg);
         dit(e5.ecran === 'emails' && !(await menu()), `B5 ${qui} : menu ouvert, toucher E-mails y va et le ferme`, JSON.stringify(e5));
         // B6 · sur un écran du menu, la barre n'allume AUCUN autre onglet (l'onglet allumé = l'écran montré, ou rien)

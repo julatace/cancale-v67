@@ -27,7 +27,7 @@ export function BandeEnsemble({ cases = [], onDetail = null, attente = false }) 
     <div className="ens-bande" data-ens-bande="" aria-busy={attente ? 'true' : undefined} role="group" aria-label={tr('va.ensemble')}>
       <div className="ens-cases">
         {cases.map((c) => <button key={c.cle} type="button" className="ens-case" aria-pressed={c.actif ? 'true' : 'false'} onClick={c.onClick} disabled={attente || undefined} data-ens={c.cle} data-ens-v={c.ferme ? 'ferme' : c.v == null ? '' : String(c.v)} {...(c.attrs || {})}>
-          <span className="ens-v">{attente ? '' : c.ferme ? <GabaritChiffre type="eur"/> : c.v == null ? '—' : c.v}</span><span className="ens-lib">{c.lib}</span></button>)}
+          <span className="ens-v" data-ens-long={!attente && typeof c.v === 'string' && c.v.length > 9 ? '' : undefined}>{attente ? '' : c.ferme ? <GabaritChiffre type="eur"/> : c.v == null ? '—' : c.v}</span><span className="ens-lib">{c.lib}</span></button>)}
       </div>
       {onDetail ? <button type="button" className="ens-detail" onClick={onDetail} disabled={attente || undefined} aria-haspopup="dialog" data-ens-detail="">
         <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 20V11M12 20V4M19 20v-6"/></svg><span>{tr('va.detail')}</span></button> : null}

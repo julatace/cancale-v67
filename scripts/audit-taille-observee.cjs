@@ -26,9 +26,11 @@ for (const [f, v] of [['src/App.jsx', '--vrm-barre-bas'], ['src/natif/PastilleEt
 const fichiers = (d) => fs.readdirSync(path.join(R, d), { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? fichiers(d + '/' + e.name) : /\.jsx?$/.test(e.name) ? [d + '/' + e.name] : []));
 function ecrivains(f, s) {
   const out = [];
-  for (const m of s.matchAll(/new ResizeObserver\((?:\(\) => )?(\w+)(?:\(\))?\)/g)) {
-    const i = Math.max(s.lastIndexOf('const ' + m[1] + ' = ', m.index), s.lastIndexOf('const ' + m[1] + '=', m.index)); if (i < 0) continue;
-    const c = s.slice(i, m.index).replace(/^\s*\/\/.*$/gm, ''), fin = c.search(/\n\s{2,4}\};|\};\s*(?:\n|$|\w)/), corps = fin > 0 ? c.slice(0, fin) : c;
+  for (const m of s.matchAll(/new ResizeObserver\((?:\(\) => )?(\w+)(?:\([\w, ]*\))?\)/g)) {
+    let i = Math.max(s.lastIndexOf('const ' + m[1] + ' = ', m.index), s.lastIndexOf('const ' + m[1] + '=', m.index)), borne = m.index;
+    if (i < 0) { i = s.indexOf('const ' + m[1] + ' = ', m.index); borne = i + 4000; }   // (1er janv.) le rappel est parfois écrit APRÈS l'observateur (src/natif/panneau)
+    if (i < 0) continue;
+    const c = s.slice(i, borne).replace(/^\s*\/\/.*$/gm, ''), fin = c.search(/\n\s{2,4}\};|\};\s*(?:\n|$|\w)/), corps = fin > 0 ? c.slice(0, fin) : c;
     if (/\.style\.(?:setProperty|\w+ = )|\.setAttribute\(|classList\.(?:add|remove|toggle)/.test(corps) && !/requestAnimationFrame|setTimeout/.test(corps)) out.push(f + ' : ' + m[1]);
   }
   return out;

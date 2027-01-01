@@ -167,6 +167,15 @@ export function useLectureEcran(enCours) {
   React.useLayoutEffect(() => { if (ctx) ctx.signalerLecture(id, v); }, [ctx, id, v]);
   React.useLayoutEffect(() => () => { if (ctx) ctx.signalerLecture(id, false); }, [ctx, id]);
 }
+// (1er janv. 2027) UN BLOC MONTÉ MAIS CACHÉ (`CacheSiV2`, src/App.jsx) : ce qu'il annonce « en lecture » ne retient pas l'écran — personne ne le
+// voit. Ventes avait ses 30 lignes prêtes et restait gris jusqu'à l'arrivée du code d'un ancien bloc invisible. Ses données ESSENTIELLES, elles,
+// s'annoncent toujours : ce bloc peut être celui qui les lit.
+const RIEN = () => {};
+export function LectureMuette({ children }) {
+  const ctx = React.useContext(Ctx);
+  const muet = React.useMemo(() => (ctx ? { ...ctx, signalerLecture: RIEN } : ctx), [ctx]);
+  return <Ctx.Provider value={muet}>{children}</Ctx.Provider>;
+}
 // Le plafond est passé et l'écran s'est ouvert sans toutes ses données.
 export function useAttentePlafond() {
   const ctx = React.useContext(Ctx);

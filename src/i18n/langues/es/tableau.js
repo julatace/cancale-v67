@@ -217,7 +217,7 @@ export default {
   "vr.g.annulerRemise": "Deshacer vuelta al stock",
   "vr.voirAnciens": {"one": "Ver {n} antigua", "other": "Ver las {n} antiguas"},
   "vr.masquerAnciens": "Ocultar las antiguas",
-  "vr.note.livree": "entregada según Vinted",
+  "vr.note.livree": "entregada según {site}",
   "vr.note.nonReclamee": "no recogida",
   "vr.note.sansNum": "sin N.º vinculado",
   "vr.note.aNumeroter": "por numerar",

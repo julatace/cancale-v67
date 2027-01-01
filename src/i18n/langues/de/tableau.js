@@ -217,7 +217,7 @@ export default {
   "vr.g.annulerRemise": "Zurück ins Lager rückgängig",
   "vr.voirAnciens": {"one": "{n} alten zeigen", "other": "Die {n} alten zeigen"},
   "vr.masquerAnciens": "Die alten ausblenden",
-  "vr.note.livree": "laut Vinted zugestellt",
+  "vr.note.livree": "laut {site} zugestellt",
   "vr.note.nonReclamee": "nicht abgeholt",
   "vr.note.sansNum": "keiner Nr. zugeordnet",
   "vr.note.aNumeroter": "zu nummerieren",

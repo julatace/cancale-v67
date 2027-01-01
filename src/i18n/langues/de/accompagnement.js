@@ -124,11 +124,10 @@ export default {
   "acc.creer.vinted.apres": { "one": "{n} Entwurf auf Vinted bereit", "other": "{n} Entwürfe auf Vinted bereit" },
   "acc.creer.vinted.ensuite": "sie auf Vinted prüfen",
 
-  "acc.publier.partout.avant": { "one": "{n} Veröffentlichung, eine Seite nach der anderen, zum Preis pro Seite.", "other": "{n} Veröffentlichungen, eine Seite nach der anderen, zum Preis pro Seite." },
-  "acc.publier.partout.avant@unSite": {"one": "{n} Veröffentlichung auf {seul}, zum eingestellten Preis.", "other": "{n} Veröffentlichungen auf {seul}, zum eingestellten Preis."},
+  "acc.publier.partout.avant": {"one": "{n} Entwurf, zum eingestellten Preis. Jetzt geht nichts online.", "other": "{n} Entwürfe, zum eingestellten Preis. Jetzt geht nichts online."},
   "acc.publier.partout.pas": "Deine Vinted-Anzeige ändert sich nicht.",
-  "acc.publier.partout.apres": { "one": "{n} Veröffentlichung erledigt", "other": "{n} Veröffentlichungen erledigt" },
-  "acc.publier.partout.ensuite": "deine Anzeigen ansehen",
+  "acc.publier.partout.apres": {"one": "{n} eBay-Entwurf vorbereitet", "other": "{n} eBay-Entwürfe vorbereitet"},
+  "acc.publier.partout.ensuite": "deine eBay-Entwürfe ansehen",
 
   "acc.publier.ebay.avant": "Das Angebot wird auf eBay vorbereitet, zum Preis, den du siehst.",
   "acc.publier.ebay.pas": "Der Käufer zahlt den Versand: VRM kauft kein Etikett.",
