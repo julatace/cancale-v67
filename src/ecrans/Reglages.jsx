@@ -206,7 +206,7 @@ import { etatExtensionAffichage, etatDerniereLecture } from '../etatConnexions.j
 // ⟦← App.jsx #2⟧
 import { filtrerReglages } from '../rechercheReglages.js';
 // (15 nov.) Paramètres rangés par ce que le vendeur veut faire : dix catégories (src/parametres/categories.js).
-import { rangerParCategorie, rangeeDuLien, VALEUR_DE_CATEGORIE, SECTIONS_PARAMETRES } from '../parametres/categories.js';
+import { rangerParCategorie, rangeeDuLien, categorieDe, VALEUR_DE_CATEGORIE, SECTIONS_PARAMETRES } from '../parametres/categories.js';
 import { usePorteeApp } from '../abonnement/usePorteeApp.js';   // (24 déc.) la portée de l'app (9,99 €)
 import { reglageOuvertIci } from '../abonnement/porteApp.js';
 // (23 déc., navigation « comme Boursorama ») Les réglages PAR SITE : une rangée de site sort du général et vit dans « Réglages Vinted »
@@ -2903,7 +2903,7 @@ function SettingsScreen({ setTab, onPlateforme, comptes, onExport, onImport, dar
   // ouvre cette catégorie-là, jamais la catégorie générale qui le nomme encore sans le rendre (banc liens-ecrans n° 34).
   const categorieDeRangee = (id) => { const rg = rangementRef.current || []; if (estReglageDeSite(id)) { const s = rg.find((x) => x.site && x.ids.includes(id)); if (s) return s.id; } const c = rg.find((x) => x.ids.includes(id)); return c ? c.id : null; };
   // Aller à un réglage (lien profond, conseil, cloche) : sa catégorie, puis son panneau (ou sa rangée).
-  const allerAuReglage = (brut) => { const id = rangeeDuLien(brut); const c = categorieDeRangee(id) || (SOUS_PAGES_V4[id] ? SOUS_PAGES_V4[id].cat : null);   /* (22 déc., admin-visible) une sous-page v4 (« Administration ») se rejoint aussi */ setPousse({ cat: false, sous: false }); setCat(c); if (c && String(c).startsWith('site-')) setCatActive(c); ouvrirSous(id, true); return id; };
+  const allerAuReglage = (brut) => { const id = rangeeDuLien(brut); const vue = categorieDeRangee(id) || (SOUS_PAGES_V4[id] ? SOUS_PAGES_V4[id].cat : null), place = vue ? null : categorieDe(id), c = vue || ((rangementRef.current || []).some((x) => x.id === place) ? place : null);   /* (1er janv. 2027, v22-ecrans) une rangée que CE vendeur n'a pas ici (clé du widget pas encore créée, pas testeur) : SA place s'ouvre, jamais la racine ; elle s'ouvre d'elle-même si elle arrive */ if (!vue && c) setCatActive(c);   /* (22 déc., admin-visible) une sous-page v4 (« Administration ») se rejoint aussi */ setPousse({ cat: false, sous: false }); setCat(c); if (c && String(c).startsWith('site-')) setCatActive(c); ouvrirSous(id, true); return id; };
   // (21 déc., parametres-clairs) « Voir mes connexions » (Aujourd'hui, premier lancement : src/connexions/Connexions.jsx) :
   // la catégorie demandée AVANT d'arriver ici (lue au montage), ou dite par un événement si Paramètres est déjà ouvert.
   React.useEffect(() => { const servir = () => { const c = window.__vrmCategorieDemandee; if (!c) return; window.__vrmCategorieDemandee = null; setPousse({ cat: false, sous: false }); setSous(null); setCat(c); setCatActive(c); };
@@ -2941,7 +2941,7 @@ function SettingsScreen({ setTab, onPlateforme, comptes, onExport, onImport, dar
   React.useEffect(()=>{ if(DEMANDE_SIGNALEMENTS.on&&proprioInst){ DEMANDE_SIGNALEMENTS.on=false; setCat('aide'); setSous('signalements'); setTimeout(()=>{ try{ const el=document.getElementById('reglages-aide'); if(el) el.scrollIntoView({block:'start'}); }catch(_){} },50); } },[proprioInst]);
   const versPlateforme=(p)=>{ if(p==='plat_ebay'&&ebayCompte){ setCat('plateformes'); ouvrirSous('ebay'); return; } if(onPlateforme) onPlateforme(p); };
   // (9 déc., v4) Un panneau rangé dans une sous-page (« Double vérification » dans « Connexion et sécurité ») revient à elle.
-  const fermerSous = () => { const id = sous; const parent = estReglageDeSite(id) ? null : PARENT_V4[id];   /* (29 déc.) une rangée de site revient à « Réglages <site> », jamais à son ancienne page v4 */ if (!etroit && rechercheDavant.current && rechercheDavant.current.id === id) reprendreRecherche(); if (parent && parent in SOUS_PAGES_V4 || parent === 'toutvabien') { setSous(parent); setTimeout(() => { try { const l = racine.current && racine.current.querySelector(`[data-sous-ouvrir="${id}"]`); if (l && l.getClientRects().length) { l.scrollIntoView({ block: 'center' }); l.focus({preventScroll:true}); } } catch (_) {} }, 0); return; } setSous(null); setTimeout(() => { try { const l = racine.current && racine.current.querySelector(`[data-sous-ouvrir="${id}"]`); if (l) { l.scrollIntoView({ block: 'center' }); l.focus({preventScroll:true}); } } catch (_) {} }, 0); };
+  const fermerSous = () => { const id = ouvert ? ouvert.id : sous; const parent = estReglageDeSite(id) ? null : PARENT_V4[id];   /* (29 déc.) une rangée de site revient à « Réglages <site> », jamais à son ancienne page v4 */ if (!etroit && rechercheDavant.current && rechercheDavant.current.id === id) reprendreRecherche(); if (parent && parent in SOUS_PAGES_V4 || parent === 'toutvabien') { setSous(parent); setTimeout(() => { try { const l = racine.current && racine.current.querySelector(`[data-sous-ouvrir="${id}"]`); if (l && l.getClientRects().length) { l.scrollIntoView({ block: 'center' }); l.focus({preventScroll:true}); } } catch (_) {} }, 0); return; } setSous(null); setTimeout(() => { try { const l = racine.current && racine.current.querySelector(`[data-sous-ouvrir="${id}"]`); if (l) { l.scrollIntoView({ block: 'center' }); l.focus({preventScroll:true}); } } catch (_) {} }, 0); };
   // Les anciennes « vues » (onglets) ⇒ la catégorie Mon compte, l'abonnement, ou le premier écran.
   const setVue = (v) => { if (v === 'abonnement') { setCat('compte'); setSous('abonnement'); } else if (v === 'compte') { setCat('compte'); setSous(null); } else { setCat(null); setSous(null); } };
   // (8 nov.) La ligne de l'abonnement de la coque (J-3, J-1) ouvre cet onglet.
@@ -3643,7 +3643,9 @@ function SettingsScreen({ setTab, onPlateforme, comptes, onExport, onImport, dar
   // panneaux étaient lus dans `groupes` seul ⇒ `ouvert` restait nul, la rangée grisait au toucher et rien ne s'ouvrait. Les panneaux
   // se lisent dans TOUTES les rangées (`groupesTous`) : une rangée qui porte un chevron ouvre toujours sa cible (banc reglages-sites-ouvrent).
   const panneaux = [...groupesTous.flatMap((g) => g.items.filter((it) => it.type === 'panneau' && !it.bientot)).map((it) => itemsV4.get(it.id) || it), ...sousPagesV4];   // (20 déc.) une rangée « Bientôt » n'ouvre aucun panneau (ni lien `?reglage=`, ni recherche)
-  const ouvert = sous ? panneaux.find((it) => it.id === sous) : null;
+  // (1er janv. 2027, v22-ecrans) Un lien vers une rangée absente ici ouvre ce qui la remplace (au téléphone, « Taille du texte » tient lieu
+  // de zoom) ou la page qui la range (« Raccourcis » pour le widget sans clé).
+  const ouvert = sous ? panneaux.find((it) => it.id === sous) || panneaux.find((it) => it.id === (sous === 'zoom' ? 'taille-texte' : PARENT_V4[sous])) || null : null;
   // La page qui contient le panneau ouvert (une sous-page v4, « Tout va bien ? ») : le retour y ramène.
   const parentOuvert = ouvert && !estReglageDeSite(ouvert.id) && PARENT_V4[ouvert.id] && panneaux.some((it) => it.id === PARENT_V4[ouvert.id]) ? panneaux.find((it) => it.id === PARENT_V4[ouvert.id]) : null;
   // Le retour d'un panneau : sa page, sa catégorie (téléphone), ou « Paramètres » (ordinateur : tout est sur une page).

@@ -71,14 +71,14 @@
     html:root:root:root body .vrm-main [data-v4-sans-compte] > .n-colonnes-tb { padding-inline: 16px !important; }
     html:root:root:root body .vrm-main .n-groupe-carte:has(> [data-adist-comptes-vide]) { padding: 0 !important; background: var(--n-carte) !important; }
     html:root:root:root body .vrm-main [data-adist-comptes-vide] { border: 0 !important; }
-    html:root:root:root body .vrm-main .vrm-noacc ~ [data-msg-fils-hote] .vrm-message-workspace:has([data-fils-vide]) { height: auto !important; min-height: 0 !important; margin: 0 !important; }
-    html:root:root:root body .vrm-main .vrm-noacc ~ [data-msg-fils-hote] .vrm-inbox-column:has([data-fils-vide]) { border: 0 !important; height: auto !important; min-height: 0 !important; }
-    html:root:root:root body .vrm-main .vrm-noacc ~ [data-msg-fils-hote] .vrm-inbox-column [data-fils-pas-lus] { padding-inline: 0 !important; }
+    html:root:root:root body .vrm-main .vrm-market-space[data-vrm-d151] .vrm-message-workspace:has([data-fils-vide]) { height: auto !important; min-height: 0 !important; margin: 0 !important; }
+    html:root:root:root body .vrm-main .vrm-market-space[data-vrm-d151] .vrm-inbox-column:has([data-fils-vide]) { border: 0 !important; height: auto !important; min-height: 0 !important; }
+    html:root:root:root body .vrm-main .vrm-market-space[data-vrm-d151] .vrm-inbox-column [data-fils-pas-lus] { padding-inline: 0 !important; }
     /* Stock : la recherche 6 px plus bas que « Meubles · Articles ». Extension : « Détails » partait seul dans la 2e colonne. */
     html:root:root:root body .vrm-main .ro-outils > .sr-cherche-ligne { margin-top: 0 !important; }
     html:root:root:root body .vrm-main [data-ecran-extension][data-br-global="afaire"] { columns: auto !important; }
     html:root:root:root body .vrm-main [data-ecran-extension][data-br-global="afaire"] > :not(h1) { max-width: 960px !important; }
-    html:root:root:root body .vrm-main .vrm-noacc ~ [data-msg-fils-hote] .vrm-chat-empty { display: none !important; }
+    html:root:root:root body .vrm-main .vrm-market-space[data-vrm-d151] .vrm-chat-empty { display: none !important; }
     /* Déclarer : les deux aides au doigt large touchaient la rangée ou l'option du dessus. */
     html:root body .vrm-main [data-recap-imprimer-note] { margin-top: 20px !important; }
     html:root body .vrm-main [data-statut-carte] .vrm-statut-grille { margin-bottom: 20px !important; }
@@ -95,7 +95,7 @@
     html:root body .vrm-main .n-groupe-carte > .n-rangee { border-radius: 0 !important; box-shadow: none !important; }   /* une rangée en gélule DANS sa carte (Favoris, retours eBay) */
     html:root body .vrm-main .vrm-ebay-panneau > :is(.vrm-ebay-tasks, .vrm-ebay-evaluations) { padding: 12px 16px 14px !important; margin: 0 0 12px !important; }
     html:root body .vrm-main .vrm-set-carte details.n-pourquoi > summary, html:root body .vrm-main [data-imprimante-reglage] details:not(.vrm-settings-guide) > summary { padding-inline: 12px !important; }
-    html:root:root:root body .vrm-main .vrm-verif-rangee .vrm-verif-geste { margin-top: 8px !important; }
+    html:root body .vrm-main .vrm-verif-rangee .n-bouton, html:root body .vrm-main .vrm-verif-rangee button { margin-top: 8px !important; }
     html:root body .vrm-main .v2-argent-nav.n-arg-nav[data-v2-argent-nav]:not([data-v2-argent-nav="resume"]) { padding-right: 32px !important; }
     /* Paramètres, « Supprimer mon compte » : une carte dans la carte (deux traits l'un sur l'autre). */
     html:root body .vrm-main .vrm-set-panneau > [data-fermer-compte] { border: 0 !important; margin: 0 !important; }
@@ -121,8 +121,9 @@
     /* Catalogue : la recherche part du même bord que le reste. */
     html:root body .vrm-main .vrm-vieux > .n-page-recherche { padding-inline: 0 !important; }
     html:root body .vrm-main .vrm-vieux > .n-segmente { margin-inline: 0 !important; }
-    /* Paramètres : la colonne des rubriques a la même largeur sur « Abonnement ». */
+    /* Paramètres : la colonne des rubriques a la même largeur sur « Abonnement » ; une adresse longue se coupe d'un « … ». */
     html:root body .vrm-main .vrm-set > .vrm-pm-bureau[data-pm-bureau-panneau="abonnement"]:not(:has([data-cartes-offres])) { grid-template-columns: 220px minmax(0, 1fr) !important; gap: 32px !important; }
+    html:root body .vrm-main .vrm-pm-moi-mail { white-space: nowrap !important; overflow: hidden !important; text-overflow: ellipsis !important; }
     html:root body .vrm-main .n-vdi .n-bouton-raison { text-align: start !important; align-self: flex-start !important; padding-inline: 0 !important; }
   }
 }
