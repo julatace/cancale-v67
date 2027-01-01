@@ -179,6 +179,13 @@ const mesure = (pg) => pg.evaluate(() => [document.documentElement.scrollHeight,
       const b = await vu(pg);
       dit(!a.texte && da === 0 && /2 nouveaux achats/.test(b.texte), 'K7 onglet caché : rien de perdu, montré au retour', JSON.stringify({ a, da, b }));
       await ctx.close(); }
+    { const { ctx, pg } = await ouvrir(nav, {});   // deux messages à la suite (deux pages lues) : la carte se complète, pas une 2e carte
+      await arriver(pg, [ARR[0]]); await pg.waitForTimeout(3300); const a = await vu(pg);
+      await arriver(pg, ARR.slice(1)); await pg.waitForTimeout(1500); const b = await vu(pg);
+      const n = await pg.evaluate(() => document.querySelector('vrm-bilan').getAttribute('data-vrm-bilan-cartes'));
+      await pg.screenshot({ path: path.join(SORTIE, '7-complete.png') });
+      dit(/^1 nouvel achat/.test(a.texte) && /^2 nouveaux achats1 colis arrivé/.test(b.texte) && n === '1', 'K7 deux messages à la suite : une carte, complétée', JSON.stringify({ a: a.texte, b: b.texte, n }));
+      await ctx.close(); }
   } finally { await nav.close(); }
   console.log(`\nkops-logo : ${ok} ✅, ${ko} ❌`);
   process.exit(ko ? 1 : 0);

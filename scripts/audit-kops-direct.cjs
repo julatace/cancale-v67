@@ -16,6 +16,7 @@
 //   E  un onglet laissé ouvert continue de transmettre après 2000 messages (le plafond est par heure)
 //   F  une écriture ratée ⇒ rien n'est annoncé ; réussie ensuite ⇒ annoncé alors
 //   G  la veille de l'app reconnaît les lignes de Kops (achats, liens, conversations, retours) ; aucune autre ligne privée
+//   I  un AUTRE compte Kops : rien d'effacé, son passé rangé sous son nom sans être annoncé, son achat du jour annoncé
 //   H  « au point » : l'extension (la carte) et l'app (« À retirer », son lieu) lisent la MÊME phrase de la même façon
 // `--mutations` : chaque règle réaffaiblie ⇒ ROUGE.   `--src dossier` : un autre arbre (preuve sur le code d'avant).
 'use strict';
@@ -140,6 +141,14 @@ async function juger(ext, src) {
   const q = (id) => (tr.quoiDe(id) || {}).quoi || null;
   ok(q(L) === 'achatstiers' && q(`harvest_${OWNER}_achats_liens`) === 'achatstiers' && q(`harvest_${OWNER}_messages_tiers_t3`) === 'messagestiers' && q(`harvest_${OWNER}_retours_tiers_t3`) === 'retours' && q(`harvest_${OWNER}_bordretour_tiers_12345678`) === 'retours', 'G · la veille de l’app ne connaît pas une ligne de Kops', [q(L), q(`harvest_${OWNER}_achats_liens`), q(`harvest_${OWNER}_messages_tiers_t3`), q(`harvest_${OWNER}_retours_tiers_t3`)]);
   ok(q(`harvest_${AUTRE}_forme_tiers_t3`) === null, 'G · la ligne de forme signalée pour rien');
+  // ── I ── un AUTRE compte Kops sur le même navigateur : rien de perdu, son passé rangé sans être annoncé, son achat du jour annoncé
+  { F.arrivees.length = 0; const avI = Object.keys(F.lignes[L].achats); const vieux = new F.ctx.Date(F.ctx.Date.now() - 40 * J).toISOString(), frais = new F.ctx.Date(F.ctx.Date.now() - 3600000).toISOString();
+    const de = (i, quand, etat) => Object.assign(cmd(i, { etat, titre: 'Banc autre ' + i }), { account_name: 'kops_z', account_vinted_user_id: '71000009', created_at: quand });
+    const KB = { demandes: [], cmds: [de(61, frais, 'Colis en route'), de(62, vieux, 'Commande livrée'), de(63, vieux, 'Commande livrée'), de(64, vieux, 'Commande livrée')] };
+    P = page(ext, F, KB, { tab: 77 }); await lireMoi(P); await P.calme();
+    const ap = F.lignes[L].achats; ok(avI.every((k) => ap[k]), 'I · un autre compte Kops a effacé des achats rangés', avI.filter((k) => !ap[k]));
+    ok([61, 62, 63, 64].every((i) => ap[K(i)] && ap[K(i)].compte === 'kops_z'), 'I · ses achats pas rangés sous SON compte', [61, 62].map((i) => ap[K(i)]));
+    const an = annonces(F).filter((x) => /972000006/.test(x.k)); ok(an.length === 1 && an[0].k === 'achat:' + K(61), 'I · son passé annoncé « nouvel achat », ou son achat du jour tu', [ap[K(62)], an]); }
   // ── H ──
   const ia = await import(pathToFileURL(path.join(src, 'importAchatsCsv.js')).href + '?v=' + Math.random());
   for (const [f, veut] of [['Le colis est disponible au point relais', 1], ["La livraison n'a pas encore eu lieu - colis déposé en bureau de Poste ou point relais", 1], ['Prêt à être retiré', 1], ['Colis en livraison vers le point relais', 0], ['Colis déposé au point relais par le vendeur', 0], ['Commande livrée au point relais', 0], ['Commande annulée', 0], ['Colis en route', 0], ['Zorglub neuf', 0]]) {
@@ -164,6 +173,7 @@ const MUTATIONS = [
   ['le plafond à vie', 'tiers-relais.js', 'if (Date.now() - naDepuis >= 3600000) { na = 0; naDepuis = Date.now(); }', ''],
   ['au point, jamais un lieu', 'importAchatsCsv.js', "|| phraseAuPoint(phraseVintedDe(rec, ek)) ", ''],
   ['phrase de Vinted « inconnue »', 'kopsEtats.js', " && !(e && e.etat === 'inconnu')", ''],
+  ['le passé d’un autre compte annoncé', 'background.js', 'return lu > 0 && Number.isFinite(t) && t < lu - TIERS_PASSE_MS;', 'return false;'],
   ['la veille aveugle', 'tempsReel.js', "  [/^harvest_[0-9a-f-]{36}_(?:achats_tiers_t[134]|achats_liens)$/, 'achatstiers'],", ''],
 ];
 async function main() {

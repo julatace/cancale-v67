@@ -95024,6 +95024,10 @@ async function tiersDirect(msg, sender) {
 // La première lecture de l'outil : tant que tout n'est pas lu (24 h au plus), ses achats d'AVANT ne sont ni « nouveaux » à l'écran ni
 // sonnés au téléphone — une page fermée au milieu et rouverte le lendemain sonnait pour la suite. Tout lu ⇒ UN total, une fois.
 const TIERS_PREMIERE_MAX_MS = 24 * 3600000;
+// Un AUTRE compte de l'outil ouvert sur ce navigateur (ou un compte d'achat ajouté) apporte tout son passé : il est rangé, compté, jamais
+// annoncé « nouvel achat ». Passé = commandé plus de 3 jours avant la dernière lecture rangée (du même compte, elle l'aurait déjà lu).
+const TIERS_PASSE_MS = 3 * 86400000;
+const tiersHistorique = (o, rec) => { const t = Date.parse((rec && rec.commandee) || ''), lu = Number(o && o.ecrit); return lu > 0 && Number.isFinite(t) && t < lu - TIERS_PASSE_MS; };
 const tiersPremiere = (o) => !!(o.debut && !o.premierDit && Date.now() - o.debut < TIERS_PREMIERE_MAX_MS);
 function tiersPremierFini(code, o) {
   if (!tiersPremiere(o) || o.aEcrire || !o.ecrit || tiersCouverture(o).complet !== true) return [];
@@ -95736,10 +95740,10 @@ function tiersAppliquer(o, q, trace) {
     if (trace) { const v = !avant ? 'nouveau' : tiersEmpreinte(neuf) !== tiersEmpreinte(avant) ? 'maj' : 'inchange';
       // 5.785 (<bots-tout-lire>) : nouveau ICI mais déjà lu dans un autre bot (même identité) ⇒ pas un achat de plus dans VRM.
       if (v === 'nouveau' && trace.ailleurs && trace.ailleurs.trouver(tiersIds(neuf)) !== undefined) trace.dejaAilleurs = (trace.dejaAilleurs || 0) + 1;
-      else if (v === 'nouveau') { trace.nouveaux++; o.aDire = [...(o.aDire || []), neuf.cle].slice(-500); } else if (v === 'maj') trace.maj++;
+      else if (v === 'nouveau') { trace.nouveaux++; if (!tiersHistorique(o, neuf)) o.aDire = [...(o.aDire || []), neuf.cle].slice(-500); } else if (v === 'maj') trace.maj++;
       // 5.826 (<kops-direct>) : à montrer sur la page de l'outil APRÈS l'écriture (gardé si elle rate) — jamais un achat déjà lu ailleurs.
       const montre = (sorte) => { o.aMontrer = [...(o.aMontrer || []), { k: sorte + ':' + neuf.cle, c: neuf.cle, sorte, titre: String(neuf.titre || '').slice(0, 80), photo: String(neuf.photo || '') }].slice(-200); };
-      if (v === 'nouveau' && !(trace.ailleurs && trace.ailleurs.trouver(tiersIds(neuf)) !== undefined)) montre('achat');
+      if (v === 'nouveau' && !tiersHistorique(o, neuf) && !(trace.ailleurs && trace.ailleurs.trouver(tiersIds(neuf)) !== undefined)) montre('achat');
       if (avant && tiersAuRelais(neuf) && !tiersAuRelais(avant)) montre('colis');
       trace.lignes.push({ v, tx: neuf.tx || '', items: neuf.items || [], photo: neuf.photo || '' });
       // 5.619 (`kopsbilan`) : PAR COMPTE d'achat (son identifiant, sinon son pseudo lu sur la rangée) — le robot dit qui.
