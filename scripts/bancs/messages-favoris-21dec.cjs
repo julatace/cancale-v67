@@ -92,6 +92,8 @@ const commandes = () => (M.st.tables.app_data || []).filter((r) => /^cmd_dist_/.
 
 let VIDEO_ICI = '';
 async function contexte(nav, { mobile, sombre }) {
+  // (1er janv.) Le faux nuage garde le « clair » du passage d'avant et l'app le relit : « sombre » n'était pas jugé. L'apparence voulue y est posée aussi.
+  { const m = (M.st.tables.app_data || []).find((r) => r.id === 'main'); if (m && m.data) { m.data.vinted_dark = !!sombre; m.data.vrm_apparence = sombre ? 'sombre' : 'clair'; } }
   const ctx = await nav.newContext(Object.assign(VIDEO_ICI ? { recordVideo: { dir: VIDEO_ICI, size: mobile ? { width: 390, height: 844 } : { width: 1470, height: 920 } } } : {}, { viewport: mobile ? { width: 390, height: 844 } : { width: 1470, height: 920 }, timezoneId: 'Europe/Paris', locale: 'fr-FR', ignoreHTTPSErrors: true, serviceWorkers: 'block' },
     mobile ? { isMobile: true, hasTouch: true, deviceScaleFactor: 2 } : {}));
   const s = M.ouvrir(M.USERS.get(U.email));
