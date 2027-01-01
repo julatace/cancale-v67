@@ -115,6 +115,14 @@ async function jouer(W, mut) {
     dit(r.off.length >= 2 && r.off.every(Boolean) && r.dit && !r.q && !W.commandes().length, 'I2', 'extension pas connectée : gestes éteints, la raison dite, rien n\'est parti', r); await ctx.close();
   }
   if (!seul) { W.poser({ vide: true, offres: false }); const ctx = await contexte({}); const pg = await W.ouvrir(ctx); await pret(pg); await attendre(1200); await photo(pg, 'vide'); const t = await pg.evaluate(() => { const e = document.querySelector('.vfi-vide'); return e ? e.innerText.trim() : ''; }); dit(t && !/\b0\b/.test(t), 'I8', 'vide : une phrase, aucun zéro', t); await ctx.close(); }
+  // I10 (1er janv. 2027) le compte ouvert n'a aucun favori, un autre compte est essayé (réponse retenue 2,5 s) : gris, puis UN état. Jamais
+  // « aucun favori », puis gris, puis autre chose.
+  if (veut('I10')) for (const cas of ['rien nulle part', 'un autre compte en a']) {
+    W.poser({ vide: true, offres: false, autreLent: 2500, ...(cas === 'un autre compte en a' ? { autreListe: W.desFavoris(12) } : {}) });
+    const ctx = await contexte({}); await ctx.addInitScript(() => { const L = window.__etats = []; setInterval(() => { const vu = (q) => [...document.querySelectorAll(q)].some((e) => e.getClientRects().length && !e.closest('[data-copie-ecran], #vrm-apercu, #vrm-demarrage')); const e = vu('[data-vfi-rangee]') ? 'liste' : vu('.vfi-vide') ? 'vide' : vu('[data-vfi-squelette]') ? 'gris' : ''; if (e && L[L.length - 1] !== e) L.push(e); }, 16); });
+    const pg = await W.ouvrir(ctx); const fin = cas === 'rien nulle part' ? 'vide' : 'liste'; await W.attendreQue(pg, (f) => (window.__etats || []).includes(f) ? true : null, fin, 30000); await attendre(4500);
+    const L = await pg.evaluate(() => window.__etats); dit(L.join(' > ') === 'gris > ' + fin, 'I10', `${cas} : une seule transition (gris > ${fin})`, L); await ctx.close();
+  }
   if (veut('I6')) {
     W.poser({ offres: false }); const ctx = await contexte({}); const pg = await W.ouvrir(ctx); await pret(pg); await attendre(3500);
     const relire = () => pg.evaluate(() => window.dispatchEvent(new CustomEvent('vrm:exclus-change')));
