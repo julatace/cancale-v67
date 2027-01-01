@@ -33708,15 +33708,15 @@ function CaptureCopie({ uid, ecran, ctx = '', lireCtx = null, site = '' }) {   /
     let depuis = 0;
     const auRepos = () => { depuis = 0; try { (window.requestIdleCallback || ((f) => setTimeout(f, 0)))(() => prendre(false), { timeout: 2000 }); } catch (_) { prendre(false); } };
     ECRANS_OUVERTS.add(ecran); COPIES_FRAICHES.delete(ecran + '|' + ctx);
-    const bientot = (ms = 2500) => { COPIES_FRAICHES.delete(ecran + '|' + ctx); if (ctxVu) COPIES_FRAICHES.delete(ecran + '|' + ctxVu); ctxVu = null;   // 2,5 s de calme : pas entre deux arrivées de lecture
+    // (1er janv. 2027) Par petits pas et arrêtée par un doigt, la prise ne coûte plus rien au toucher : elle revient tôt. Un écran SANS copie n'attend que 1,2 s de calme :
+    // Argent (ses graphiques arrivent après lui) n'en avait aucune s'il le quittait avant ~5 s.
+    const bientot = (ms = copieEnMemoire(uid, ecran, ctx) ? 2500 : 1200) => { COPIES_FRAICHES.delete(ecran + '|' + ctx); if (ctxVu) COPIES_FRAICHES.delete(ecran + '|' + ctxVu); ctxVu = null;   // 2,5 s de calme : pas entre deux arrivées de lecture
       const now = Date.now();
       if (!depuis) depuis = now;
       if (t && now - depuis >= CAPTURE_ATTENTE_MAX_MS) return;   // déjà prévue, et assez attendu : on ne la repousse plus
       if (t) clearTimeout(t); t = setTimeout(auRepos, Math.min(ms, Math.max(0, depuis + CAPTURE_ATTENTE_MAX_MS - now)));
     };
-    // (31 déc., CI 1512) La prise bloque ~160 ms : à 1,5 s, elle tombait sur le toucher suivant (l'onglet s'allumait en 178 ms au lieu de 14). Tôt SEULEMENT quand cet
-    // écran n'a encore aucune copie ; sinon 4 s, comme avant.
-    bientot(copieEnMemoire(uid, ecran, ctx) ? 4000 : 1500);   // (31 déc., v19) 1,5 s après l'écran montré (4 s avant : un onglet regardé 5 s n'avait AUCUNE copie, l'aperçu du toucher suivant était gris) — (30 nov., copie fraîche) avant, 4 s après l'écran montré, puis 2,5 s de calme : pas au milieu de son remplissage
+    bientot(1500);   // (31 déc., v19) 1,5 s après l'écran montré (4 s avant : un onglet regardé 5 s n'avait AUCUNE copie, l'aperçu du toucher suivant était gris) — (30 nov., copie fraîche) avant, 4 s après l'écran montré, puis 2,5 s de calme : pas au milieu de son remplissage
     let obs = null;
     try { const r = racine(); if (r) { obs = new MutationObserver(() => { changements++; bientot(); }); obs.observe(r, { subtree: true, childList: true, characterData: true }); } } catch (_) {}
     const cache = () => { if (document.visibilityState === 'hidden') prendre(true); };
