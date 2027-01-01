@@ -2,6 +2,7 @@
 (() => {
   const U = globalThis.VRM_UI; if (!U || !U.MOTS || U.MOTS.ge_lecture) return;
   const L = ['fr', 'en', 'es', 'it', 'de'], M = {
+    ge_portee: ['Tous tes comptes VRM', 'All your VRM accounts', 'Todas tus cuentas VRM', 'Tutti i tuoi account VRM', 'Alle deine VRM-Konten'],
     ge_tous_vrm: ['Tous tes comptes dans VRM', 'All your accounts in VRM', 'Todas tus cuentas en VRM', 'Tutti i tuoi account in VRM', 'Alle deine Konten in VRM'],
     ge_pourquoi: ['Pourquoi ?', 'Why?', '¿Por qué?', 'Perché?', 'Warum?'],
     ge_lecture: ['Lecture…', 'Reading…', 'Leyendo…', 'Lettura…', 'Wird gelesen…'],

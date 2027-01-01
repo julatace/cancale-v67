@@ -19,9 +19,6 @@ require('./_porte-banc.cjs');
 'use strict';
 process.env.TZ = 'Europe/Paris';
 const path = require('path'), fs = require('fs'), os = require('os');
-// (1er janv.) La porte se juge sur le MOIS d'Argent : le 1er du mois, aucune vente « du mois », donc aucun prix manquant (juste) et rien à
-// toucher. Le jeu se pose au 15 décembre, node et navigateur ensemble, comme voir-comme ; FAUSSE_HEURE rejoue une autre date.
-require('./_milieu-de-mois.cjs');
 const P = require('./design-passe.cjs');
 const { baseCapture, ouvrir } = require('./aujourdhui-moins-texte.cjs');
 const SHOTS = process.env.SHOTS || path.join(os.tmpdir(), 'banc-aujourdhui-portes');
@@ -125,6 +122,8 @@ const fermerAlertes = async (p) => { await p.keyboard.press('Escape').catch(() =
         await p.waitForFunction(() => document.querySelector('.vrm-main') && document.querySelector('.vrm-main').getAttribute('data-ecran') === 'messages', null, { timeout: 15000 }).catch(() => {});
         await p.waitForSelector('[data-alertes-ligne]', { timeout: 15000 }).catch(() => {}); };
       await versAlertes(pg);
+      // (1er janv., §6.5) les deux alertes arrivent chacune avec SA lecture : on attend qu'elles soient deux, 15 s au plus (jamais là ⇒ rouge).
+      await pg.waitForFunction(() => { const l = document.querySelector('[data-alertes-ligne]'); return !!l && Number(l.getAttribute('data-alertes-ligne')) >= 2; }, null, { timeout: 15000 }).catch(() => {});
       const ligneN = await pg.evaluate(() => { const l = document.querySelector('[data-alertes-ligne]'); return l ? Number(l.getAttribute('data-alertes-ligne')) : null; });
       dit(ligneN >= 2, `${nom} : 1 la ligne « N choses à régler » compte la lecture ancienne et l'ordinateur éteint`, ligneN);
       await ouvrirAlertes(pg);

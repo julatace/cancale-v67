@@ -1,4 +1,4 @@
-import { jourParis } from './dateParis.js';
+import { anneeParis, jourParis } from './dateParis.js';
 // ══════════════════════════════════════════════════════════════════════════════
 //  « CLÔTURER L'ANNÉE » (11 nov., lot cloture-annee) — Argent → Déclarer
 // ══════════════════════════════════════════════════════════════════════════════
@@ -49,7 +49,7 @@ export function carteJournee({ maintenant = Date.now(), cloture, vue, regime, ve
   if (annee == null) return null;
   if (anneeCloturee(cloture, annee)) return null;
   if (vue && typeof vue === 'object' && vue[String(annee)]) return null;
-  if (!Array.isArray(ventes) || !ventes.some((v) => v && v.ts && new Date(v.ts).getFullYear() === annee)) return null;
+  if (!Array.isArray(ventes) || !ventes.some((v) => v && v.ts && Number(anneeParis(v.ts)) === annee)) return null;
   return { annee };
 }
 export const anneeCloturee = (cloture, annee) => !!(cloture && typeof cloture === 'object' && cloture[String(annee)] && Number(cloture[String(annee)].at) > 0);

@@ -8875,7 +8875,7 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
   //    donc le même chemin d'écriture et la même confirmation. État pas lu ⇒ « — » (jamais un interrupteur deviné).
   // 1er janv. — PAQUET DU CHROME WEB STORE : le fond n'y envoie aucun message seul (`messageAutoPermis`). Ces automatisations n'y ont donc ni
   //    rangée ni interrupteur (ils ne feraient rien) : UNE ligne dit pourquoi. L'envoi sur SON clic et le zip installé à la main ne changent pas.
-  const AUTO_COUPES9 = ['favoris', 'lot', 'relance', 'agent', 'ia-messages', 'stockauto', 'av-msgVente', 'av-msgFinalise', 'av-msgRelais', 'av-msgEvaluation', 'av-eval5'];
+  const AUTO_COUPES9 = ['favoris', 'lot', 'relance', 'agent', 'ia-messages', 'av-msgVente', 'av-msgFinalise', 'av-msgRelais', 'av-msgEvaluation', 'av-eval5'];
   const sansAuto9 = () => !!(etat && etat.site && etat.site.boutique === true);
   const coupe9 = (id) => sansAuto9() && AUTO_COUPES9.includes(id);
   const ditSansAuto9 = () => `<p class="note5" data-sans-auto role="note"><b>${esc(TU('sa9_t'))}</b> ${esc(TU('sa9_d'))}</p>`;
@@ -11037,6 +11037,7 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
     const st = (e && e.site) || {};
     const d = { automatismes: ditAllumees17(nAllumees17(l.automatisations)), maintenant: Date.now(), langue: LOC6(), jours: accJours9, pro, portee: (l.plateforme || (e && e.plateforme)) === 'vinted' && nomCompte !== '—' ? { compte: nomCompte } : null, offre: o && o.etat === 'lu' && ['extension', 'pro', 'solo', 'illimite'].includes(o.plan) ? { plan: o.plan, nom: TU(NOM_OFFRE[o.plan]), comptes: o.comptes || null, ia: chiffres9 && chiffres9.ia ? chiffres9.ia : null } : null, ventes: l.ventes || null,
       attend: (!listes || (achatsV === undefined && Date.now() - listesAt < 4000 && (l.plateforme || (e && e.plateforme)) === 'vinted')) && !listesErreur && !listesMuettes && !listesLentes,   // au téléphone, la suite se montre d'un coup, à sa place
+      achatsDus: typeof achatsDus9 === 'function' ? achatsDus9(l, e) : '',   // les achats lents : « À faire » garde leur place
       charge: !listes,   // (1er janv. 2027) les listes sont en route : chaque case garde sa place
       nombres: { favoris: somme9('favoris'), vues: somme9('vues'), ventesJour, ventesJourAuMoins, aExpedier, nonLus, nonLusAuMoins: !!(l.messages && l.messages.nonlusAuMoins), enVente, offres: offresL ? offresL.length : null, aRetirer: relais ? relais.length : null },
       afaire: { su: l.plateforme === 'vinted' ? !!vl && !!offresL && nonLus != null && relais !== null : !!vl, manque: vl && l.plateforme === 'vinted' ? [offresL && nonLus != null ? '' : 'messages', relais !== null ? '' : 'achats'].filter(Boolean).map((k) => [k, nomPage6(k)]) : null, prets: prets6.map((x) => String(x.tx)), lot: lotImp9(prets6).map((x) => String(x.tx)), sansBordereau: sansB.length, arretes: sansB.filter((x) => x.garde).length, offres: offresL ? offresL.length : 0, offreDit: offresL && offresL[0] ? `${euroTxt(offresL[0].prix)} · ${offresL[0].titre || ''}` : '',
@@ -11184,7 +11185,7 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
   const montrer9 = (k, e) => (NAV9[k] ? (k === 'aide' || !e || e.plateforme === 'vinted') && !LISTES && pageMontree6(NAV9[k].base, e) : pageMontree6(k, e));
   function barreTelephone6(cle, nav, e) {
     return `<button type="button" class="nav6 plusb6" data-vx-plus aria-expanded="${vxPlus ? 'true' : 'false'}" aria-current="${PLUS6.includes(cle) ? 'page' : 'false'}" title="${esc(TU('v6_plus'))}"><svg class="ico6" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="currentColor"><circle cx="5.5" cy="12" r="1.7"/><circle cx="12" cy="12" r="1.7"/><circle cx="18.5" cy="12" r="1.7"/></svg><span>${esc(TU('v6_plus'))}</span></button>
-        <div class="plus6g" data-vx-plus-feuille role="group" aria-label="${esc(TU('v6_plus_titre'))}"><b class="plus6t">${esc(TU('v6_plus_titre'))}</b>${montrer9('activite', e) ? nav('activite', 'tel7') : ''}${navMails6('tel7')}${montrer9('achats', e) ? nav('achats', 'tel7') : ''}${montrer9('retirer', e) ? nav('retirer', 'tel7') : ''}
+        <div class="plus6g" data-vx-plus-feuille role="group" aria-label="${esc(TU('v6_plus_titre'))}"><b class="plus6t">${esc(TU('v6_plus_titre'))}</b>${montrer9('activite', e) ? nav('activite', 'tel7') : ''}${navMails6('tel7')}${montrer9('achats', e) ? nav('achats', 'tel7') : ''}${montrer9('retirer', e) ? nav('retirer', 'tel7') : ''}${!LISTES && (!e || e.plateforme === 'vinted') ? nav('automatisations', 'tel7') : ''}
         ${pageMontree6('stock', e) ? `<div class="grp6" data-grp6-gestion>${esc(TU('pg9_gestion'))}</div>${GESTION9.map((k) => nav(k)).join('')}` : ''}
         <div class="bas6">${pageMontree6('moncompte', e) ? `<div class="grp6">${esc(TU('pg9_compte'))}</div>` : ''}${['moncompte', 'abonnement', 'parrainage'].map((k) => pageMontree6(k, e) ? nav(k) : '').join('')}${nav('parametres')}${LISTES ? '' : nav('aide')}</div></div>
       </nav>${vxPlus ? '<div class="voile6" data-vx-plus-voile aria-hidden="true"></div>' : ''}`;
@@ -11251,7 +11252,13 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
   //  compte de l'onglet d'abord), une lecture honnête par compte (jamais lu · lecture en cours · lu il y a… · « — » et la
   //  raison), « Aucun achat » seulement sur une lecture LUE. Kops (offre à 20 €) relié par identité, sinon à part.
   //  Aucun bouton d'action sur un achat : une rangée se lit (son lien ouvre la commande sur Vinted).
-  let achatsV, achatsAt = 0, achatsEnVol = false;
+  let achatsV, achatsAt = 0, achatsEnVol = false, achatsLents9 = false;
+  // (1er janv. 2027) PLUS DE 4 s pour lire les achats : l'Accueil se montre sans eux ; leur rangée est déjà là (« lecture en cours »), puis dit
+  //    ce qui a été lu — « 1 colis à retirer », « Aucun colis à retirer », « pas lu » —, à la même place : rien ne descend d'une rangée.
+  function achatsDus9(l, e) {
+    if (achatsV === undefined) { if (!listes || LISTES || (l.plateforme || (e && e.plateforme)) !== 'vinted' || Date.now() - listesAt < 4000) return ''; achatsLents9 = true; return 'lecture'; }
+    return !achatsLents9 ? '' : achatsV && achatsV.ok && Array.isArray(achatsV.groupes) && achatsV.groupes.some(lectureLue9) ? 'aucun' : 'paslu';
+  }
   function chargerAchats(force) {
     if (achatsEnVol || !vivant()) return;
     if (!force && achatsV && achatsV.ok && Date.now() - achatsAt < 60000) return;
@@ -11259,7 +11266,7 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
     try {
       chrome.runtime.sendMessage({ from: LISTES ? 'cancale-popup' : 'vrm-badge', action: 'carteAchats' }, (r) => {
         void chrome.runtime.lastError;
-        achatsEnVol = false; achatsAt = Date.now();
+        achatsEnVol = false; achatsAt = Date.now(); if (ongletListe !== 'accueil') achatsLents9 = false;
         achatsV = r && typeof r === 'object' ? r : { ok: false };
         // Le compte de l'onglet est relu dans le budget de lecture : la liste est redemandée quand elle a eu le temps d'arriver.
         if (achatsV.ok && Array.isArray(achatsV.groupes) && achatsV.groupes.some((g) => g.lecture && g.lecture.etat === 'en-cours') && !LISTES) setTimeout(() => { if (ongletListe === 'achats' && carte.classList.contains('on')) chargerAchats(true); }, 25000);

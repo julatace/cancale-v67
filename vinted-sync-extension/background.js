@@ -34,7 +34,7 @@ const RAISON_BOUTIQUE = 'Dans la version du Chrome Web Store, aucun message ne p
 
 // La version écrite DANS CE FICHIER (voir `viderTampon`) — égale au manifeste
 // dans le zip livré (`audit-extension-zip.cjs`). À monter avec lui.
-const CODE_VERSION = '5.823.3';
+const CODE_VERSION = '5.824.0';
 
 // ══════════════════════════════════════════════════════════════════════════
 // LE CODE QUI TOURNE N'ÉTAIT PAS CELUI QUE LE MANIFESTE ANNONCE (11 octobre)
@@ -7060,6 +7060,7 @@ function plateformeCachee(site) { const p = plateformeBientotDe(site); return !!
 // Rend false (elle tourne) · true (éteinte) · null (pas su : rien n'est retiré ni ajouté sur un doute).
 async function eteinteIci(site, opts) {
   if (!plateformeCachee(site)) return false;
+  if (PAQUET_BOUTIQUE === true) return true;   // (1er janv. 2027) le paquet de la boutique ne déclare pas ces accès : éteinte pour tous, le propriétaire compris
   const owner = await proprietaireConnu();
   if (!owner) return true;
   const p = await proprietaireExt(owner, opts);
@@ -91199,8 +91200,16 @@ function corpsEvaluation(appris, tx, texte) {
 }
 // LE GESTE d'après-vente (UN par passage) : message à l'acheteur, évaluation 5 étoiles, ou « stock auto ».
 let _avEnVol = null;
+// (1er janv. 2027) Paquet de la boutique : les messages à l'acheteur et l'évaluation d'après-vente restent coupés ; « Stock automatique »
+// n'écrit à personne (il remet une annonce en ligne) : lui seul garde SON réglage. Ailleurs : les réglages tels quels.
+const AV_ECRITS = ['msgVente', 'msgFinalise', 'msgRelais', 'msgEvaluation', 'eval5'];
+function apresVentePermis(R) {
+  if (!R || messageAutoPermis('apres_vente')) return R;
+  const seul = Object.assign({}, R);
+  for (const k of AV_ECRITS) seul[k] = Object.assign({}, R[k], { actif: false });
+  return seul;
+}
 function apresVenteTick(source) {
-  if (!messageAutoPermis('apres_vente')) return Promise.resolve({ saute: 'boutique' });   // 29 déc. : paquet de la boutique
   if (_avEnVol) return _avEnVol;
   _avEnVol = apresVenteTickUn(source).catch(() => ({ erreur: true })).finally(() => { _avEnVol = null; });
   return _avEnVol;
@@ -91250,7 +91259,7 @@ async function apresVenteTickUn() {
   if (!(await relaisSessionOwner())) return { saute: 'session' };
   const uid = await compteOngletPourAuto();
   if (!uid) return { saute: 'onglet' };
-  const R = await bleamCompte(uid);
+  const R = apresVentePermis(await bleamCompte(uid));
   if (!R) return { lu: false };
   const allume = ['msgVente', 'msgFinalise', 'msgRelais', 'msgEvaluation', 'eval5', 'stockAuto'].some((k) => R[k] && R[k].actif === true);
   if (!allume) return { saute: 'eteint' };                          // ÉTEINT par défaut : rien, pas même une lecture
@@ -91277,6 +91286,7 @@ async function apresVenteTickUn() {
   const a = ch.a, c0 = ch.c0;
   if (!a && ch.sansFil) await poserProchain(BLEAM_PROCHAIN, uid + ':av', t + tirerEntre(3 * 60000, 9 * 60000));
   if (!a) return { lu: true, rien: true, ...(ch.sansFil ? { sansFil: ch.sansFil } : {}) };
+  if (a.sorte !== 'stock' && !messageAutoPermis('apres_vente')) return { saute: 'boutique' };   // second verrou : rien d'écrit à personne
   if (!(await poserProchain(BLEAM_PROCHAIN, uid + ':av', t + tirerEntre(3 * 60000, 9 * 60000)))) return { saute: 'stockage' };
   // (22 déc. soir, ia-reponses) Un MESSAGE d'après-vente (le merci compris) ne part JAMAIS vers un acheteur à éviter (litige
   // passé chez CE vendeur, note sous SON seuil — `acheteurAEviter`, la règle des réponses, identité exacte : l'id de

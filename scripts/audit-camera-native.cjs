@@ -83,6 +83,9 @@ async function verifier(src, ecrire) {
   dit(/<input type="file" accept="image\/\*" multiple[^>]*data-ea-raf-fichiers/.test(app) && /'ea\.raf\.' \+ etat \+ 'Sous'/.test(app), 'C. rafale : sans caméra, dit, et la photothèque (plusieurs)');
   dit(/poserAppareilPartout\(\);/.test(src.tous['src/main.jsx'] || '') && /if \(!aIntercepter\(e\.target\)\) return; e\.preventDefault\(\); ouvrir\(e\.target\);/.test(src.tous['src/atelier/appareilPartout.js'] || '') && /cameraNative\(\) && cameraDirectPossible\(\)/.test(src.tous['src/atelier/appareilPartout.js'] || ''), 'C. photos uniques (ticket, carton, message…) : au téléphone, le champ `capture` ouvre le viseur de VRM');
   dit(/data-studio-fichier/.test(sp) && /accept="image\/\*" multiple data-studio-fichier/.test(sp), 'C. ancien studio : la photothèque (plusieurs)');
+  // P — la liste des prises fait foi dans sa référence : recopiée de l'état pendant un rendu, des photos prises à la suite se perdaient (WebKit).
+  for (const [nom, t, q] of [['studio', viseur, 'refPrises'], ['rafale', app, 'refPrises'], ['atelier', sansCommentaires(src.tous['src/atelier/Atelier.jsx'] || ''), 'refPhotos']])
+    dit(new RegExp('const ' + q + ' = React\\.useRef\\(').test(t) && !new RegExp('const ' + q + ' = [^\\n]*' + q + '\\.current = |useDernier\\(pr|const ' + q + ' = useDernier').test(t), `P. ${nom} : la liste des photos n’est jamais recopiée de l’état pendant un rendu`);
   // S — aucune vue imposée
   const MOTS = /photosGuidees|CadreFantome|tr\('pg\.|data-pg-|semelle|chaussure|sneaker|étiquette|arrière|'face'|'cote'/i;
   for (const [nom, t] of [['studio', viseur], ['appareil en rafale', app], ['ancien studio', sp]]) { const m = MOTS.exec(t); dit(!m, `S. ${nom} : aucune vue imposée ni mot de chaussure`, m && m[0]); }
@@ -110,6 +113,7 @@ async function verifier(src, ecrire) {
     ['un aperçu trop petit', rep('camera', 'width: { ideal: 1920 }, height: { ideal: 1440 }', 'width: { ideal: 1280 }, height: { ideal: 960 }')],
     ['studio : l’appareil du téléphone remis', rep('studio', 'multiple={reste > 1} className="atv-fichier" onChange={galerie} data-stu-choisir-input=""', 'capture="environment" className="atv-fichier" onChange={galerie} data-stu-choisir-input=""')],
     ['atelier : un champ capture remis', (s) => ({ ...s, tous: { ...s.tous, 'src/atelier/Atelier.jsx': s.tous['src/atelier/Atelier.jsx'] + '\n<input type="file" capture="environment"/>' } })],
+    ['la liste recopiée de l’état', rep('studio', '  const refPrises = React.useRef(prises);', '  const refPrises = React.useRef(prises); refPrises.current = prises;')],
     ['les photos uniques rendues à l’appareil du téléphone', (s) => ({ ...s, tous: { ...s.tous, 'src/main.jsx': s.tous['src/main.jsx'].replace('poserAppareilPartout();', '') } })],
     ['rafale : cadre de semelle remis', rep('raf', '<div className="ea-raf-vue">', '<div className="ea-raf-vue"><CadreFantome forme="semelle"/>')],
     ['un autre écran ouvre la caméra', (s) => ({ ...s, tous: { ...s.tous, 'src/Autre.jsx': 'navigator.mediaDevices.getUserMedia({ video: true });' } })],

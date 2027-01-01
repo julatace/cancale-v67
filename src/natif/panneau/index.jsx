@@ -10,6 +10,7 @@ import { ICONES, TRAIT } from './icones.js';
 import { tr } from '../../i18n/index.js';
 import { ecouterLue, derniereLue } from '../../tempsReel.js';
 import { useRienLu } from '../../rienLu.js';
+import { observerTaille } from '../../tailleObservee.js';
 
 export const IconePanneau = ({ nom, taille = 20 }) => (
   // Dessins constants, fabriqués depuis le paquet de l'extension : aucune donnée n'y passe.
@@ -70,7 +71,12 @@ export function suivreTitre(barre) {
   let vu = null, cle = '';
   const SUITE = '.vrm-aide-bouton, .av3-puce, .vms-tuile';   // ce qui suit le titre sur sa ligne : « ? », « À jour », Conversations · Favoris
   const drapeau = () => main.toggleAttribute('data-px-maj-tableau', !!main.querySelector('[data-tt-maj-bloc]'));
+  // (1er janv.) Ce qui suit le titre change de largeur SANS changer de nombre (la place tenue devient « Vinted lu à 15:01 ») : sa taille est suivie,
+  // sinon « Comptes » se posait par-dessus.
+  const suivis = new WeakSet(), roS = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(() => poser(true)) : null;
+  const suivre = () => { if (roS) for (const a of main.querySelectorAll(SUITE)) if (!suivis.has(a)) { suivis.add(a); roS.observe(a); } };
   const poser = (force) => {
+    suivre();
     drapeau();
     if (force !== true && vu && vu.isConnected && cle === vu.textContent + '|' + main.querySelectorAll(SUITE).length) return;   // rien de neuf : aucune mesure
     const h = [...main.querySelectorAll('h1')].find((x) => x.getClientRects().length); if (!h) { vu = null; return; }
@@ -83,10 +89,10 @@ export function suivreTitre(barre) {
   // La place que prend la barre à droite : les lignes de titre s'arrêtent avant elle (`--px-droite`), rien ne passe dessous.
   const droite = () => { const m = main.getBoundingClientRect(), b = barre.getBoundingClientRect(); if (!b.width) return; const z = (typeof main.currentCSSZoom === 'number' && main.currentCSSZoom > 0) ? main.currentCSSZoom : 1;
     const v = Math.ceil((m.right - b.left) / z) + 'px'; if (main.style.getPropertyValue('--px-droite') !== v) main.style.setProperty('--px-droite', v); };
-  const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(droite) : null; if (ro) ro.observe(barre); droite();
+  const arreter = observerTaille([barre], droite); droite();
   const force = () => { poser(true); droite(); };
   let im = 0; const mo = new MutationObserver(() => { if (!im) im = requestAnimationFrame(() => { im = 0; poser(); }); });
   mo.observe(main, { childList: true, subtree: true, attributes: true, attributeFilter: ['data-ecran'] }); poser(true);
   window.addEventListener('resize', force); if (document.fonts && document.fonts.ready) document.fonts.ready.then(force).catch(() => {});
-  return () => { mo.disconnect(); if (ro) ro.disconnect(); window.removeEventListener('resize', force); if (im) cancelAnimationFrame(im); };
+  return () => { mo.disconnect(); if (roS) roS.disconnect(); arreter(); window.removeEventListener('resize', force); if (im) cancelAnimationFrame(im); };
 }

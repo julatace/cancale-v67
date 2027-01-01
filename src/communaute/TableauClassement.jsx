@@ -31,7 +31,7 @@ export default function TableauClassement({ critere, titre, periode, n, lignes, 
     <section className="cr" data-cr={v} data-cr-critere={critere} data-cr-n={n} aria-label={titre} {...(attrs || {})}>
       <header className="cr-tete"><h2>{titre}</h2><p>{periode} · {tr('l13.cm.nMembres', { n })}</p></header>
       {podium.length ? <ol className="cr-podium" data-n={podium.length} aria-label={tr('td.premieresPlaces')}>
-        {podium.map((l, i) => <li key={l.pid} className={'cr-marche m' + (i + 1)} data-moi={l.moi ? '' : undefined} {...{ ['data-' + famille + '-podium']: l.rang }}>
+        {podium.map((l, i) => <li key={l.pid} className={'cr-marche m' + (i + 1)} data-moi={l.moi ? '' : undefined} {...{ ['data-' + famille + '-podium']: l.rang, 'data-cm-ligne-ventes': famille === 'cm' ? l.valeur : undefined, 'data-cm-ligne-moi': famille === 'cm' ? (l.moi ? 'oui' : 'non') : undefined }}>
           <span className="cr-photo">{Avatar ? <Avatar profil={l} grand/> : null}</span>
           <b className="cr-nom" title={l.pseudo}>{l.moi ? tr('cr.toi') : l.pseudo}</b>
           <small className="cr-ville">{l.ville || '\u00a0'}</small>

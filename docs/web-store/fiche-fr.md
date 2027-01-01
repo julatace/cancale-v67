@@ -27,6 +27,7 @@ CE QUE TU VOIS
 • Tes annonces, avec leurs vues, leurs favoris et ton numéro de rangement.
 • Tes messages, tes offres et les acheteurs qui ont mis un article en favori.
 • Tes colis : où ils en sont, et les codes de retrait des colis qui t'attendent.
+• Tes achats faits avec Kops ou Souk, si tu autorises leur lecture (offre Tout VRM).
 
 CE QUE TU FAIS, EN UN CLIC
 • Imprimer les bordereaux de tes ventes, avec le numéro de rangement de l'article.
@@ -36,7 +37,10 @@ CE QUE TU FAIS, EN UN CLIC
 • Pour eBay, si tu l'autorises : préparer une annonce et récupérer l'étiquette d'une vente.
 
 CE QUI PEUT TOURNER SEUL, SI TU L'ALLUMES
-Tout est éteint au départ. Tu peux faire accepter les offres au-dessus de ton prix minimum, ou baisser un prix selon ta règle. Aucun message ne part sans que tu aies vu le texte et le destinataire.
+Ces automatismes sont éteints au départ. Tu peux faire accepter les offres au-dessus de ton prix minimum, ou baisser un prix selon ta règle. Aucun message ne part sans que tu aies vu le texte et le destinataire.
+
+CE QUI EST TOUJOURS ACTIF
+Quand la vente d'un article est prouvée sur un autre site relié à VRM, son annonce est masquée sur Vinted, pour ne pas le vendre deux fois. Elle n'est pas supprimée.
 
 TU GARDES LA MAIN
 • VRM agit seulement pour le compte ouvert dans l'onglet.
@@ -44,12 +48,11 @@ TU GARDES LA MAIN
 • Pendant un travail sur la page, un écran le dit, avec un bouton « Tout arrêter ».
 
 TES DONNÉES
-L'extension ne lit ni le mot de passe de tes comptes de vente, ni ton historique de navigation. Ce qu'elle lit va dans ton compte VRM. Rien n'est vendu, rien ne sert à la publicité. Si tu utilises l'IA en ligne, l'annonce ou la conversation concernée est envoyée à Google pour préparer le texte. Le détail : https://vrm.center/legal/extension.html
+Rien de ton compte de vente ne part vers VRM avant ton accord. L'extension ne lit ni le mot de passe de tes comptes de vente, ni ton historique de navigation. Ce qu'elle lit va dans ton compte VRM. Rien n'est vendu, rien ne sert à la publicité. Si tu utilises l'IA en ligne, l'annonce ou la conversation concernée est envoyée à Google pour préparer le texte. Le détail : https://vrm.center/legal/extension.html
 
 À SAVOIR AVANT D'INSTALLER
 • Il faut un compte VRM. Une offre gratuite existe, avec des limites ; les offres payantes et leurs prix sont sur https://vrm.center/tarifs
 • Les conditions de Vinted n'autorisent pas les outils externes sans son accord : le site peut limiter ou suspendre un compte.
-• Leboncoin et Vestiaire Collective : bientôt.
 
 VRM est un outil indépendant. Il n'est ni affilié à Vinted ou eBay, ni approuvé par eux.
 <!-- /description -->
@@ -63,7 +66,7 @@ planification » (*Workflow & Planning*). Jamais « Shopping » : l'extension ne
 
 | case de la console | fichier |
 |---|---|
-| Icône 128 × 128 | `icone-128.png` (marge transparente de 16 px demandée par Google ; celle du paquet, `vinted-sync-extension/icon-128.png`, remplit tout le carré) |
+| Icône 128 × 128 | `icone-128.png` (la même que celle du paquet, avec la marge de 16 px demandée par Google) |
 | Captures 1280 × 800 (dans cet ordre) | `fr/capture-1-accueil.png`, `fr/capture-2-ventes.png`, `fr/capture-3-annonces.png`, `fr/capture-4-republication.png`, `fr/capture-5-acheteurs.png` |
 | Petite tuile 440 × 280 (la même pour toutes les langues : Google ne la traduit pas) | `tuile-440x280.png` |
 | Bandeau 1400 × 560 (facultatif, le même aussi) | `bandeau-1400x560.png` |
@@ -77,7 +80,7 @@ planification » (*Workflow & Planning*). Jamais « Shopping » : l'extension ne
 
 ### Objectif unique
 <!-- objectif -->
-Relier les propres comptes de revente de l'utilisateur (Vinted et eBay ; Leboncoin et Vestiaire Collective seulement sur son autorisation facultative) à son espace VRM : ranger dans VRM son activité de vente lue sur ces sites, et exécuter sur ces comptes les actions de vente qu'il commande depuis VRM.
+Relier les propres comptes de revente de l'utilisateur (Vinted ; eBay seulement sur son autorisation facultative) à son espace VRM : ranger dans VRM son activité de vente lue sur ces sites, et exécuter sur ces comptes les actions de vente qu'il commande depuis VRM.
 <!-- /objectif -->
 
 ### Justification des autorisations (une case par autorisation)
@@ -89,12 +92,12 @@ Relier les propres comptes de revente de l'utilisateur (Vinted et eBay ; Lebonco
 | `unlimitedStorage` | Ne jamais perdre cet état parce que le stockage local de 10 Mo serait plein : une écriture refusée ferait oublier une pause ou un plafond de sécurité. Rien n'est envoyé ailleurs pour autant. |
 | `alarms` | Relancer les tâches périodiques : relève des comptes (toutes les 10 à 20 minutes), photos en attente, renouvellement de la session VRM. |
 | `offscreen` | Ouvrir un document invisible de l'extension pour utiliser le modèle de langue intégré à Chrome (sur l'appareil) quand le service worker ne l'expose pas : rédiger une réponse à un acheteur, si le vendeur l'a activé et que son offre la comprend. Aucune page web chargée. Le modèle tourne sur l'appareil et rien ne part à un fournisseur d'IA ; seul le texte qu'il a écrit est noté dans le journal de l'IA du vendeur, dans son espace VRM (30 jours). |
-| `scripting` | Exécuter, dans l'onglet Vinted, Leboncoin ou Vestiaire Collective déjà ouvert par l'utilisateur, les lectures et les actions qu'il commande, depuis la page elle-même (même origine, mêmes cookies). Seuls des fichiers et des fonctions du paquet sont exécutés. Pour Leboncoin et Vestiaire Collective, accès facultatifs : leurs scripts de page sont enregistrés (`chrome.scripting.registerContentScripts`) seulement une fois l'accès accordé par l'utilisateur, et retirés s'il le reprend. |
+| `scripting` | Exécuter, dans l'onglet Vinted déjà ouvert par l'utilisateur, les lectures et les actions qu'il commande, depuis la page elle-même (même origine, mêmes cookies). Seuls des fichiers et des fonctions du paquet sont exécutés. |
 | `tabs` | Retrouver l'onglet du site ou de VRM déjà ouvert, ouvrir la page utile (VRM, dépôt d'annonce) quand l'utilisateur le demande, et dire à VRM quels sites de revente sont ouverts dans ce navigateur (oui ou non, sans leur adresse) ; l'adresse des onglets n'est ni gardée ni envoyée. |
 | `downloads` | Reconnaître le PDF d'un bordereau d'expédition que l'utilisateur télécharge depuis Vinted, pour le ranger avec la vente, et enregistrer les fichiers qu'il demande lui-même (bordereaux PDF, sauvegarde de ses réglages) ; tout autre téléchargement est ignoré. |
 | `contextMenus` | Ajouter au clic droit sur l'icône de l'extension l'entrée « État de l'extension ». Aucun autre menu, aucune lecture de page. |
 | `power` | Garder l'ordinateur éveillé (l'écran peut s'éteindre) seulement tant qu'une automatisation que l'utilisateur a lui-même allumée est en marche et que son réglage « Garde l'ordinateur éveillé » est allumé ; relâché sinon. |
-| `notifications` | Prévenir l'utilisateur sur son ordinateur d'un évènement sur SES comptes (par exemple Vestiaire Collective qui valide ou refuse une de ses annonces, un compte mis en pause par sécurité) ; un clic ouvre VRM. Aucune publicité. |
+| `notifications` | Prévenir l'utilisateur sur son ordinateur d'un évènement sur SES comptes : un de ses automatismes qui s'arrête (vérification ou pause demandée par le site), une action qu'il a commandée refusée par le contrôle de sécurité. Un clic ouvre VRM ou le panneau. Aucune publicité. |
 
 ### Autorisations d'hôte (une seule case : coller ce tableau en texte, une ligne par site)
 
@@ -102,16 +105,14 @@ Relier les propres comptes de revente de l'utilisateur (Vinted et eBay ; Lebonco
 |---|---|
 | `https://*.vinted.fr/*`, `https://*.vinted.com/*`, `https://*.vinted.it/*`, `https://*.vinted.de/*`, `https://*.vinted.be/*`, `https://*.vinted.nl/*`, `https://*.vinted.es/*`, `https://*.vinted.pt/*`, `https://*.vinted.at/*`, `https://*.vinted.lu/*`, `https://*.vinted.ie/*`, `https://*.vinted.fi/*`, `https://*.vinted.sk/*`, `https://*.vinted.lt/*`, `https://*.vinted.gr/*`, `https://*.vinted.hr/*` | Les comptes Vinted de l'utilisateur : lire son activité, exécuter ses actions. Seuls les pays Vinted en euros (plus vinted.com) : une autre monnaie n'est jamais lue ni convertie. |
 | `https://*.vinted.net/*` | Les photos de ses annonces Vinted (serveur d'images de Vinted), pour les joindre à la même annonce sur un autre site. |
-| `https://svc-shipping-labels.s3.amazonaws.com/*`, `https://svc-shipping-labels.s3.eu-central-1.amazonaws.com/*`, `https://svc-shipping-labels.s3-eu-central-1.amazonaws.com/*` ; facultatif, demandé avec Vestiaire : `https://*.amazonaws.com/*` | Les bordereaux PDF de Vinted et de Vestiaire Collective sont servis par un stockage Amazon S3 ; l'extension les télécharge pour les ranger avec la vente. |
-| facultatif (`optional_host_permissions`) : `https://*.leboncoin.fr/*` | Les comptes Leboncoin de l'utilisateur. Pas demandé à l'installation : seulement quand l'utilisateur touche « Autoriser » dans l'extension ; sans cet accès, rien n'est lu ni fait sur ce site. |
+| `https://svc-shipping-labels.s3.amazonaws.com/*`, `https://svc-shipping-labels.s3.eu-central-1.amazonaws.com/*`, `https://svc-shipping-labels.s3-eu-central-1.amazonaws.com/*` | Les PDF des bordereaux de Vinted sont servis par ce stockage Amazon S3, à ces adresses exactes ; l'extension télécharge celui d'une vente pour le ranger avec elle. |
 | facultatif (`optional_host_permissions`) : `https://*.ebay.fr/*`, `https://*.ebay.com/*`, `https://*.ebay.de/*`, `https://*.ebay.it/*`, `https://*.ebay.es/*` | Les comptes eBay de l'utilisateur : préparer une annonce depuis VRM, récupérer l'étiquette d'une vente. eBay.de, eBay.it et eBay.es : seulement récupérer l'étiquette d'expédition déjà payée par l'acheteur d'une vente sur ce site (jamais un achat d'étiquette). Pas demandé à l'installation : seulement quand l'utilisateur touche « Autoriser » dans l'extension ; sans cet accès, rien n'est lu ni fait sur ce site. |
 | facultatif (`optional_host_permissions`) : `https://i.ebayimg.com/*` | Les photos publiques de SES annonces eBay : seulement l'empreinte d'une photo (jamais l'image, sans cookie), pour reconnaître la même photo qu'une annonce Vinted. Pas demandé à l'installation : seulement quand l'utilisateur touche « Autoriser » dans l'extension ; sans cet accès, rien n'est lu ni fait sur ce site. |
-| facultatif (`optional_host_permissions`) : `https://*.vestiairecollective.com/*` | Les comptes Vestiaire Collective de l'utilisateur : lire son activité, publier ou relire l'annonce qu'il dépose depuis VRM. Pas demandé à l'installation : seulement quand l'utilisateur touche « Autoriser » dans l'extension ; sans cet accès, rien n'est lu ni fait sur ce site. |
 | `https://www.mondialrelay.fr/*`, `https://www.mondialrelay.be/*`, `https://ws.chronopost.fr/*`, `https://carrier.vintedgo.com/*` | Lire le statut public des colis que l'utilisateur attend (n° de suivi), quand le serveur de VRM ne peut pas le lire ; 12 lectures par heure et par transporteur au plus. |
 | `https://www.chronopost.fr/tracking-no-cms/*`, `https://vintedgo.com/*` (scripts de contenu seulement) | Sur une page de suivi ouverte par l'utilisateur, lire seulement l'adresse de la page (le n° de suivi), jamais son contenu. |
 | `https://lgonxzrzjcqthjtbdpzo.supabase.co/*` | La base de données de VRM, où l'espace de l'utilisateur est rangé (Union européenne). |
 | `https://vrm.center/*` | L'app VRM, qui commande l'extension ; le numéro de la dernière version ; une configuration signée qui ne contient que des DONNÉES (chemins de lecture, noms de champs, traductions de statuts) ; une liste d'adresses de lecture de Vinted, non signée, dont l'extension vérifie la forme et qui ne peut désigner que Vinted ; lue au plus toutes les 6 heures. |
-| facultatifs (`optional_host_permissions`) : `https://getkops.com/*`, `https://*.getkops.com/*`, `https://kops.gg/*`, `https://*.kops.gg/*`, `https://souk.to/*`, `https://*.souk.to/*` | Demandés SEULEMENT quand l'utilisateur l'allume (Paramètres de l'extension puis « Autoriser » de Chrome) : lire, dans son propre espace sur l'outil d'achat qu'il utilise, ses achats et leurs n° de suivi pour les ranger dans VRM. Éteint ⇒ droit rendu à Chrome. |
+| facultatifs (`optional_host_permissions`) : `https://getkops.com/*`, `https://*.getkops.com/*`, `https://kops.gg/*`, `https://*.kops.gg/*`, `https://souk.to/*`, `https://*.souk.to/*` | Kops et Souk, des outils d'achat que l'utilisateur emploie peut-être. Rien n'est demandé à l'installation : Chrome pose la question seulement quand il choisit de lire l'un d'eux et touche « Autoriser » (offre payante Tout VRM). L'extension lit alors, dans son propre espace sur cet outil, ses comptes d'achat, ses achats, leur suivi, le point et le code de retrait, et l'aperçu de ses conversations, pour les ranger dans son compte VRM. Elle n'y clique rien et n'y envoie aucun message. Éteint ⇒ l'accès est rendu à Chrome. |
 
 ### Code distant
 « **Non, je n'utilise pas de code distant** ». Tout le code est dans le paquet ; les scripts posés dans les pages
@@ -131,7 +132,7 @@ ni `new Function`, ni `import()`, ni `importScripts`, ni minuterie à chaîne, n
 | Communications personnelles | ✅ | messages des conversations de vente |
 | Position | ❌ | — (l'adresse d'un point relais est celle d'un commerce, rangée avec la commande) |
 | Historique Web | ❌ | l'adresse des onglets est lue sur l'appareil pour retrouver un onglet, jamais gardée ni envoyée |
-| Activité de l'utilisateur | ✅ | l'extension lit les réponses réseau que Vinted, Leboncoin et Vestiaire Collective envoient à la page ; ni frappes, ni clics enregistrés |
+| Activité de l'utilisateur | ✅ | l'extension lit les réponses réseau que Vinted envoie à la page ; ni frappes, ni clics enregistrés |
 | Contenu du site Web | ✅ | annonces, commandes, photos, bordereaux |
 | Autres données utilisateur (case annoncée par Google en déc. 2026 ; si elle est affichée) | ✅ | relevés techniques : version de l'extension, étapes, codes d'erreur, réglages. Texte à coller : `SOUMETTRE.md` §5 |
 
@@ -149,7 +150,12 @@ accorder un prêt.
 
 Compte : celui de démonstration que Julien crée (vide, aucune vraie donnée). Texte (en anglais : les relecteurs le lisent) :
 <!-- test -->
-Sign in at https://vrm.center with the demo account below (it holds no real data). Install the extension, then open vinted.fr while signed in to any Vinted seller account: the VRM logo card appears on the page and the VRM app lists that account's listings and sales. Actions are started by the user; optional automations are off by default and capped (50 actions per hour, one request at a time, stop at the first captcha). The extension acts only for the account signed in to the tab.
+Two demo accounts are needed: the VRM account below, and the Vinted seller account given under it (both hold no real customer data).
+1. Install the extension, open https://www.vinted.fr and sign in with the demo Vinted account.
+2. Click the VRM logo on the page and sign in with the demo VRM account.
+3. The extension asks for consent before anything from the Vinted account is sent to VRM: click "Yes, store in VRM".
+4. The panel lists that account's listings, sales and messages.
+Actions are started by the user. Optional automations are off by default and capped (50 actions per hour, one request at a time, stop at the first bot check). In this version, no message is sent automatically. One protection is always on: an item proven sold on another connected site is hidden on Vinted (not deleted). The extension acts only for the account signed in to the tab.
 <!-- /test -->
 
 ---
@@ -160,3 +166,15 @@ Sign in at https://vrm.center with the demo account below (it holds no real data
 - **Visibilité** : au choix de Julien le jour du dépôt. « Non répertoriée » (avec le lien seulement, son choix du 15 déc.) ou
   « Publique » (tout le monde la trouve). L'examen de Google a lieu dans les deux cas.
 - **Régions** : toutes.
+
+---
+
+## Hors de la boutique — ne rien coller d'ici
+
+Ces accès servent à la version installée à la main. Ils doivent être retirés du paquet de la boutique avant le dépôt (`audit-web-store` H le vérifie).
+
+| accès | |
+|---|---|
+| `https://*.amazonaws.com/*` | Vestiaire Collective |
+| facultatif (`optional_host_permissions`) : `https://*.leboncoin.fr/*` | Les comptes Leboncoin de l'utilisateur. Pas demandé à l'installation : seulement quand l'utilisateur touche « Autoriser » dans l'extension ; sans cet accès, rien n'est lu ni fait sur ce site. |
+| facultatif (`optional_host_permissions`) : `https://*.vestiairecollective.com/*` | Les comptes Vestiaire Collective de l'utilisateur : lire son activité, publier ou relire l'annonce qu'il dépose depuis VRM. Pas demandé à l'installation : seulement quand l'utilisateur touche « Autoriser » dans l'extension ; sans cet accès, rien n'est lu ni fait sur ce site. |

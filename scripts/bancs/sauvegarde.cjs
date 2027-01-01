@@ -63,17 +63,18 @@ async function monter(nav, { lignesKO = false, patchKO = false } = {}) {
   }, [SESSION, LOCAL]);
   await pg.route('**/auth/v1/**', (r) => r.fulfill({ status: 200, contentType: 'application/json',
     body: JSON.stringify({ access_token: 'jeton-de-banc', refresh_token: 'r', expires_in: 3600, user: SESSION.user }) }));
-  const patchs = [];
+  const patchs = []; let enBase = {};
   await pg.route('**/rest/v1/**', (r) => {
     const req = r.request(); const u = metaVersData(req.url()); const m = req.method();
     const J = (o, s = 200) => r.fulfill({ status: s, contentType: 'application/json', headers: { 'content-range': '0-0/0' }, body: JSON.stringify(o) });
     if (m === 'PATCH' && /id=eq\.main/.test(u)) {
       try { patchs.push(JSON.parse(req.postData() || '{}')); } catch (_) { patchs.push(null); }
-      return patchKO ? r.fulfill({ status: 522, contentType: 'text/html', body: '<html>522</html>' }) : r.fulfill({ status: 204, body: '' });
+      if (!patchKO && patchs.length && patchs[patchs.length - 1]) enBase = patchs[patchs.length - 1].data || enBase;
+      return patchKO ? r.fulfill({ status: 522, contentType: 'text/html', body: '<html>522</html>' }) : (/representation/.test(req.headers().prefer || '') ? J([{ id: 'main' }]) : r.fulfill({ status: 204, body: '' }));
     }
     if (m !== 'GET') return r.fulfill({ status: 201, contentType: 'application/json', body: '[]' });
     if (/select=owner/.test(u) || /select=id&limit=1/.test(u)) return J([]);
-    if (/id=eq\.main/.test(u)) return J([{ id: 'main', data: {} }]);
+    if (/id=eq\.main/.test(u)) return J([{ id: 'main', data: enBase }]);
     if (/app_data\?select=id,data&and=/.test(u)) {
       if (lignesKO) return r.fulfill({ status: 522, contentType: 'text/html', body: '<html>522</html>' });
       const ex = exclusDe(u);
@@ -117,7 +118,8 @@ async function restaurer(nav, opts, contenu) {
   fs.writeFileSync(tmp, JSON.stringify(contenu));
   let recharge = false, vu = '';
   try {
-    const [fc] = await Promise.all([pg.waitForEvent('filechooser', { timeout: 10000 }), pg.getByText('Restaurer une sauvegarde').first().click()]);
+    await pg.goto(`http://localhost:${PORT}/?tab=settings&reglage=restaurer`, { waitUntil: 'domcontentloaded' }); await pg.waitForTimeout(4000); patchs.length = 0;
+    const [fc] = await Promise.all([pg.waitForEvent('filechooser', { timeout: 10000 }), pg.getByText('Restaurer', { exact: true }).first().click()]);
     await fc.setFiles(tmp);
     // ⚠️ (20 octobre) `framenavigated` part aussi pour un `pushState`/`back` de
     //    l'historique (le retour ferme la feuille depuis le 18 octobre) : il

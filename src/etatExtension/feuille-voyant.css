@@ -26,7 +26,7 @@
 :root:root body .n-voyant-av.is-rangee[data-voyant-diode="vert"] > .n-voyant-diode, :root:root body .n-voyant-av.is-rangee[data-voyant-diode="ardoise"] > .n-voyant-diode { box-shadow: 0 0 0 2px var(--n-carte) !important; }
 /* Fermé : pas de point (le gris de onze comptes ne dit rien) — « ouvert » est ce qui se remarque. */
 :root:root body .n-voyant-av.is-rangee[data-voyant-diode="gris"] > .n-voyant-diode { display: none !important; }
-:root:root body .n-rc[aria-expanded="true"] .n-rangee-chevron, :root:root body .n-rc:has(> [aria-expanded="true"]) .n-rangee-chevron { transform: rotate(90deg) !important; }
+:root:root body .n-rc[aria-expanded="true"] .n-rangee-chevron, :root:root body .n-rc[data-vrm-d142] .n-rangee-chevron { transform: rotate(90deg) !important; }
 
 :root:root body .n-rc-detail { padding: 2px 16px 14px 62px !important; border-bottom: 1px solid var(--n-trait, var(--n-gris-bord)) !important; background: none !important; }
 :root:root body .n-rc-detail:last-child { border-bottom: 0 !important; }
