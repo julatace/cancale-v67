@@ -32,7 +32,7 @@ const corps = (src, debut) => { const i = src.indexOf(debut); if (i < 0) return 
   dit(/useDeclarablesCompta\(\{[^}]*comparer: true[^}]*\}\)/.test(mois2), 'R1 Argent lit la règle de la ligne publiée (déclarations comprises, `comparer`)');
   dit(/decl = calc\.etat === 'lu' && !calc\.attente && !refaitR \? calc\.declCompare : null/.test(mois2), 'R1 la liste du carré attend les sites et la ligne fraîche, et vient de `declCompare`');
   dit(/recuDiffere\(frais, L\.recu\) && signalerArgentPerime\(\)/.test(mois2), 'R1 « une seule source par page » : un calcul frais différent fait refaire la ligne');
-  dit(/recu = recuT && !versLus && cote !== 'ebay' \? null/.test(mois2) && /recuLecture \|\| V\.recu\.valeur === undefined \? undefined : null/.test(mois2), 'R2 dates de versement pas lues ⇒ reçu Vinted pas su (jamais 0), en lecture ⇒ en attente');
+  dit(/recu = ebayKO \|\| \(recuT && !versLus && cote !== 'ebay'\) \? null/.test(mois2) && /recuLecture \|\| V\.recu\.valeur === undefined \? undefined : null/.test(mois2), 'R2 dates de versement pas lues ⇒ reçu Vinted pas su (jamais 0), en lecture ⇒ en attente');
   dit(/etat: calc\.etat === 'encours' \|\| \(calc\.etat === 'lu' && versements === undefined\) \? 'encours'/.test(mois2), 'R2 le livre des versements attend les dates de versement');
   // ── R4
   const cfFr = lire('src/i18n/langues/fr/comptaFinitions.js');

@@ -137,7 +137,7 @@ async function sequenceTab(pg, n = 45) {
       // (`:focus-within`, loupe comprise), jamais sur elle-même : un seul contour par arrêt. Le contour de la pilule compte
       // s'il est un contour (outline) ou s'il CHANGE son ombre au focus (lue focalisée, puis au repos, puis le focus rendu) —
       // une ombre de repos (le filet de la pilule) n'est pas un anneau. Deux anneaux (zone de saisie ET pilule) ⇒ pas de contour.
-      const pilule = e.matches('input') ? e.closest('.n-recherche, .vrm-champ-recherche, .vrm-ui-outils-champ, .av3-cherche') : null;   // (22 déc.) + la recherche d'Achats
+      const pilule = e.matches('input') ? e.closest('.n-recherche, .vrm-champ-recherche, .vrm-ui-outils-champ, .av3-cherche, .sr-cherche') : null;   // (22 déc.) + la recherche d'Achats ; (1er janv.) + celle du Stock
       let contour, pil = null;
       if (pilule) {
         const pf = getComputedStyle(pilule), ombreFocus = pf.boxShadow, contourPil = pf.outlineStyle !== 'none' && parseFloat(pf.outlineWidth) >= 1;

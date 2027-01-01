@@ -62,6 +62,7 @@
   }
   .n-tt-pop[data-tt-droite="1"] { left: auto; right: 0; }
   .n-tt-pop[data-tt-haut="1"] { top: auto; bottom: calc(100% + 6px); }
+  .n-tt-pop[popover] { position: fixed; margin: 0; }   /* (1er janv.) menu d'une carte de la grille, dans la couche du dessus : TableauTravail.jsx `poserFlottant` */
   .n-tt-pop-liste { display: flex; flex-direction: column; }
   .n-feuille .n-tt-pop-liste { padding: 0 var(--n-marge); }
   /* (20 déc., menu en groupes) « Créer · Plusieurs annonces · Prix · Plus » : un titre court gris, un trait fin entre deux groupes. */

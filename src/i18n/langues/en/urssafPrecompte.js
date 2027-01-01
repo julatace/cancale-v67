@@ -59,7 +59,7 @@ export default {
   "cot.prochaine": "Next declaration",
   "cot.plusTard": "taken in {mois}, on a transfer",
   "cot.virement": "taken on a transfer",
-  "cot.manque": {"one": "{n} sale not included yet", "other": "{n} sales not included yet"},
+  "cot.manqueQuoi": "{quoi} not in yet",
   "cot.detail": "Contributions · {site}",
   "cot.auto": "{site} takes care of it",
   "cot.toiMeme": "You declare it yourself",

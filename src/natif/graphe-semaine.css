@@ -1,10 +1,11 @@
 /* La ligne de la semaine (src/natif/GrapheSemaine.jsx), de bord à bord. Bloc : 2 + 102 + 4 + 15 + 10 = 133 px ; la ligne suivante est à 16 px des jours (plus bas). */
 @layer vrm-ordi {
   html:root:root:root:root:root:root:root:root:root:root:root body .n-v4-journee .n-v4-graphe.gs { margin: 2px calc(-1 * var(--gs-gout)) 0 !important; width: auto !important; max-width: none !important; flex: 0 0 calc(100% + 2 * var(--gs-gout)) !important; height: 131px !important; }
-  html:root:root:root:root:root:root:root:root:root:root:root body .n-v4-journee .gs .gs-zone svg { position: absolute !important; inset: 0 !important; width: 100% !important; height: 102px !important; overflow: visible !important; }
+  html:root:root:root:root:root:root:root:root:root:root:root body .n-v4-journee .gs .gs-zone svg { position: absolute !important; inset: 30px 0 auto !important; width: 100% !important; height: 102px !important; overflow: visible !important; }
   html:root:root:root:root:root:root:root:root:root:root:root body .n-v4-journee .gs .gs-mots { position: absolute !important; top: 0 !important; left: 0 !important; right: auto !important; display: inline-flex !important; align-items: baseline !important; gap: 6px !important; width: max-content !important; height: auto !important; min-width: 0 !important; max-width: none !important; overflow: visible !important; white-space: nowrap !important; font: 400 13px/18px var(--n-police) !important; color: var(--n-v3-gris, var(--n-encre-2)) !important; font-variant-numeric: tabular-nums !important; }
   html:root:root:root:root:root:root:root:root:root:root:root body .n-v4-journee .gs .gs-mots > b { font-size: 15px !important; font-weight: 700 !important; color: var(--n-v3-encre, var(--n-encre)) !important; }
   html:root:root:root:root:root:root:root:root:root:root:root body .n-v4-journee .gs .gs-jours { top: 4px !important; margin: 0 !important; height: 15px !important; font: 400 12px/15px var(--n-police) !important; }
+  html:root:root:root:root:root:root:root:root:root:root:root body .n-v4-journee .gs .gs-jours span { white-space: nowrap !important; }
   html:root:root:root:root:root:root:root:root:root:root:root body .n-v4-journee .gs .gs-jours span.on { color: var(--n-v3-encre, var(--n-encre)) !important; font-weight: 700 !important; }
   html:root:root:root:root:root:root:root:root:root:root:root body .n-v4-journee .gs .gs-jours span.is-avenir { opacity: .5 !important; }
   html:root:root:root:root:root:root:root:root:root:root:root body .n-v4-journee .gs .n-v4-point { background: none !important; box-shadow: none !important; }
@@ -14,7 +15,7 @@
 @media (min-width: 768px) { .gs { --gs-gout: 17px; } }
 .gs-zone { position: relative; }
 /* La ligne naît du bord : elle s'efface vers la gauche, sans arête (le masque coupe aussi ce qui dépasse, à l'ordinateur). */
-.gs-trace { position: absolute; inset: 0; -webkit-mask: linear-gradient(90deg, transparent, #000 9%); mask: linear-gradient(90deg, transparent, #000 9%); }
+.gs-trace { position: absolute; inset: -30px 0; -webkit-mask: linear-gradient(90deg, transparent, #000 9%); mask: linear-gradient(90deg, transparent, #000 9%); }
 .gs-ligne, .gs-lueur path { fill: none; stroke-width: 3px; stroke-linecap: round; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
 .gs-lueur { filter: blur(8px); opacity: var(--gs-force); }
 .gs-lueur path { stroke: var(--gs-lueur); stroke-width: 6px; }
@@ -26,11 +27,11 @@
 /* L'entrée : la ligne se trace (500 ms), puis le point et ses mots arrivent. */
 .is-entree .gs-trace { animation: gs-trace 500ms cubic-bezier(.3, 0, .2, 1) backwards; }
 .is-entree .gs-point, .is-entree .gs-mots { animation: gs-parait 180ms ease-out 400ms backwards; }
-@keyframes gs-trace { from { clip-path: inset(-30px 100% -30px 0); } to { clip-path: inset(-30px calc(var(--gs-reste) - 2%) -30px 0); } }
+@keyframes gs-trace { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0 calc(var(--gs-reste) - 2%) 0 0); } }
 @keyframes gs-parait { from { opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .gs-point { transition: none; } .is-entree * { animation: none !important; } }
 /* 16 px sous les jours : « Montant des articles à envoyer » descend de 6 px, pris sur l'espace au-dessus du bouton (le bouton ne bouge pas). */
 @layer vrm-ordi { @media (max-width: 767px) {
-  html:root:root:root:root:root:root:root:root:root:root:root body .n-v4-journee .n-v4-graphe.gs + .n-v4-a-envoyer { height: 34px !important; }
+  html:root:root:root:root:root:root:root:root:root:root:root body .n-v4-journee .n-v4-graphe.gs + .n-v4-a-envoyer { box-sizing: border-box !important; align-items: flex-start !important; height: 34px !important; padding-top: 6px !important; }
   html:root:root:root:root:root:root:root:root:root:root:root body .n-v4-journee .n-v4-graphe.gs + .n-v4-a-envoyer + .n-v4-espace-geste { height: 22px !important; }
 } }
