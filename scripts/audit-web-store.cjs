@@ -118,8 +118,10 @@ const SRC = path.join(RACINE, 'vinted-sync-extension');
       const avant = fs.readFileSync(path.join(RACINE, 'docs', 'web-store', 'fiche-en.md'), 'utf8');
       const vu = W.verifierPaquet(buf, { textesFiches: { 'fiche-en.md': avant.split('`power`').join('power') } }).erreurs.some((x) => /« power » sans justification dans fiche-en\.md/.test(x));
       dit(vu, 'D mutation « justification de power retirée de fiche-en.md » ⇒ la vérification rougit');
-      const vuH = W.verifierPaquet(buf, { textesFiches: { 'fiche-fr.md': fs.readFileSync(path.join(RACINE, 'docs', 'web-store', 'fiche-fr.md'), 'utf8').split('`https://kops.gg/*`').join('kops') } }).erreurs.some((x) => /kops\.gg\/\* sans justification dans fiche-fr\.md/.test(x));
-      dit(vuH, 'D mutation « site facultatif kops.gg non justifié dans fiche-fr.md » ⇒ la vérification rougit');
+      // Un site facultatif RÉELLEMENT demandé par le paquet vérifié (kops.gg sort du paquet de la boutique) ; aucun ⇒ un site obligatoire.
+      const mH = JSON.parse(W.lireZip(buf)['manifest.json'].toString('utf8')), cible = (mH.optional_host_permissions || [])[0] || mH.host_permissions[0];
+      const vuH = W.verifierPaquet(buf, { textesFiches: { 'fiche-fr.md': fs.readFileSync(path.join(RACINE, 'docs', 'web-store', 'fiche-fr.md'), 'utf8').split('`' + cible + '`').join('retiré') } }).erreurs.some((x) => x.includes(`${cible} sans justification dans fiche-fr.md`));
+      dit(vuH, `D mutation « ${cible} non justifié dans fiche-fr.md » ⇒ la vérification rougit`);
     }
   }
 
