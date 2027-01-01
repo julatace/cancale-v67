@@ -53,6 +53,7 @@ import { requeteVentesEmailSites, ventesEmailSites, colisEmailAEnvoyer } from '.
 // encaissé ce mois, ventes ce mois.
 // ────────────────────────────────────────────────────────────────────────────
 
+const sansSommesDuSolde = (c) => (c && c.calculs && c.calculs.ferme ? { ...c, ...('available' in c ? { available: null } : {}), ...('aVenir' in c ? { aVenir: null } : {}) } : c);
 const SUPABASE_URL = process.env.SUPABASE_URL || 'https://lgonxzrzjcqthjtbdpzo.supabase.co';
 // ⚠️ CLÉ DE SERVICE QUAND ELLE EXISTE. Ces routes tournent sur le serveur, sans
 // vendeur connecté : à la seconde où la base est cloisonnée (RLS), la clé
@@ -1203,7 +1204,9 @@ export default async function handler(req, res) {
     const recu = recuDuMoisPublie(m.vinted_urssaf_mois, ym);
 
     // (23 déc., Julien : « tu peux voir le détail, mais pas la somme ») Gratuit et 9,99 € : les sommes sortent de la réponse.
-    res.status(200).json(masquerCalculs({
+    // (1er janv. 2027) + le solde (`available`) et « à venir » (`aVenir`), ajoutés au widget le 27 déc. sans passer par la liste de plan-regle. Ils sont
+    // retirés ICI : plan-regle.js est recopié dans l'extension, dont le contenu publié ne change pas.
+    res.status(200).json(sansSommesDuSolde(masquerCalculs({
       // (19 oct.) Ventes eBay comprises — le même nombre que Colis et Ma journée
       // (§11). eBay illisible ⇒ `ebay: null`, `auMoins: true` : le total Vinted
       // seul, dit « au moins » (jamais un total partiel présenté complet).
@@ -1276,7 +1279,7 @@ export default async function handler(req, res) {
       unread: snap && snap.unread != null ? snap.unread : null,
       appSyncedAt: snap ? snap.updatedAt : null,
       updatedAt: new Date().toISOString(),
-    }, regle && regle.plan));
+    }, regle && regle.plan)));
     }); // fin contexteVendeur.run
   } catch (e) {
     // Une exception n'est pas « aucun colis » : on ne renvoie aucun chiffre.
