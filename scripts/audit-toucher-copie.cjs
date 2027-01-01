@@ -19,4 +19,13 @@ if (m1 && m2) {
   for (const n of noms) { const a = 'data-' + n; dit(interdits.test(a) && ignores.test(a) === !ARTICLE.includes(n), ARTICLE.includes(n) ? `${a} : dit quel article, reste comparé (jamais un autre article touché)` : `${a} : retiré de la copie, donc pas comparé`); }
   dit(!ignores.test('data-nav-cible') && !ignores.test('data-nav-entree') && !ignores.test('data-tx'), 'ce que la copie garde reste comparé (onglet visé, transaction)');
 }
+// Ouvrir une conversation n'engage rien, même quand son aperçu dit « accepté » ; un vrai geste qui engage n'est toujours jamais refait.
+{ const src = lire('toucherCopie.js').replace(/^import .*$/gm, '').replace(/^demarrerToucherCopie\(\);$/m, '').replace(/^export /gm, '');
+  const { engage, signature } = new Function('document', src + '\nreturn { engage, signature };')({ body: null });
+  const bouton = (attrs, texte) => ({ tagName: 'BUTTON', textContent: texte, attributes: Object.entries(attrs).map(([name, value]) => ({ name, value })), getAttribute: (n) => (n in attrs ? attrs[n] : null), closest: () => null, parentElement: null });
+  const avant = bouton({ 'data-fil': 'vinted:7300003', 'data-nonlu': '1' }, 'Offre acceptée · 12:04'), apres = bouton({ 'data-fil': 'vinted:7300003' }, 'Colis envoyé · 12:09'), autre = bouton({ 'data-fil': 'vinted:7300004' }, 'Offre acceptée · 12:04');
+  const sg = (e) => JSON.stringify(signature(e, null));
+  dit(!engage(avant), 'une conversation dont l’aperçu dit « accepté » : l’ouvrir n’engage rien');
+  dit(sg(avant) === sg(apres) && sg(avant) !== sg(autre), 'la même conversation se reconnaît après un nouveau message, jamais une autre');
+  for (const t of ['Accepter', 'Supprimer', 'Envoyer', 'Imprimer 4 bordereaux', 'Republier', 'Payer']) dit(engage(bouton({ 'data-x': '1' }, t)), `« ${t} » engage : jamais refait`); }
 console.log(ko ? `❌ audit-toucher-copie : ${ko} non conforme(s)` : '✅ audit-toucher-copie : le toucher retrouve son bouton, jamais celui d’un autre article'); process.exit(ko ? 1 : 0);

@@ -26,22 +26,25 @@ const TOUCHABLE = 'button, a[href], summary, [role="button"], [role="tab"], [rol
 // Dans les cinq langues, et par le repère des boutons rouges. Mieux vaut un toucher à refaire qu'un geste de trop.
 export const RE_ENGAGE = /supprim|envo[iy]|accept|refus|pa[iy]e|publi|republi|retir|annul|imprim|masqu|delet|remov|send|decline|\bpay|publish|print|hide|cancel|elimin|borrar|enviar|acepta|rechaz|pagar|imprim|ocult|invia|accett|rifiut|paga|stamp|nascond|lösch|entfern|senden|annehm|ablehn|zahl|veröff|druck|ausblend|storn/i;
 const txt = (s) => String(s || '').replace(/\s+/g, ' ').trim();
+// (1er janv. 2027) UNE CONVERSATION (`data-fil`, son identifiant) se reconnaît à lui seul : son aperçu change à chaque message, et il contient souvent
+// « accepté », « envoyé », « payé » — pris pour un geste qui engage, le toucher n'était jamais refait. L'ouvrir n'engage rien.
+const filDe = (e) => e.getAttribute('data-fil') || '';
 const nomDe = (e) => txt(e.getAttribute('aria-label') || e.textContent).slice(0, 120);
 // Les repères stables : ni l'état (choisi, ouvert…), ni un nombre d'affichage qui a pu changer depuis la copie.
 // (1er janv. 2027) …ni ce que la COPIE retire (src/copieEcran.js `DATA_INTERDITS`) : la barre d'onglets y perd `data-n-onglet`, son vrai bouton n'était donc
 // JAMAIS reconnu — un toucher sur « Argent » pendant l'ouverture s'enfonçait puis se perdait. `fiche-ligne` / `fiche-paire` restent comparés exprès : ils
 // disent QUEL article, et la copie ne le sait plus ⇒ rien n'est touché (§5). Banc copie-premier-toucher.cjs, audit-toucher-copie.cjs.
 const IGNORES = /^data-(copie|touche|vu|n-photo|vrm-d\d|banc|n-etat|attente|demarrage|n-onglet$|reactroot)/;
-const reperes = (e) => [...e.attributes].filter((a) => a.name.startsWith('data-') && !IGNORES.test(a.name)).map((a) => a.name + '=' + (/^\d{1,4}$/.test(a.value) ? '#' : a.value)).sort().join('|');
+const reperes = (e) => filDe(e) ? 'data-fil=' + filDe(e) : [...e.attributes].filter((a) => a.name.startsWith('data-') && !IGNORES.test(a.name)).map((a) => a.name + '=' + (/^\d{1,4}$/.test(a.value) ? '#' : a.value)).sort().join('|');
 // La rangée : le plus proche ancêtre dont un repère porte un identifiant (cinq chiffres ou plus, ou un n° de suivi).
 export function rangeeDe(e, borne) {
   for (let p = e; p && p !== borne && p !== document.body; p = p.parentElement) for (const a of p.attributes) if (a.name.startsWith('data-') && !IGNORES.test(a.name) && /\d{5,}|^[A-Z]{2}\d{6,}/.test(a.value) && a.value.length < 90) return a.name + '=' + a.value;
   return '';
 }
-export const signature = (e, borne) => ({ balise: e.tagName, reperes: reperes(e), nom: nomDe(e), rangee: rangeeDe(e, borne) });
+export const signature = (e, borne) => ({ balise: e.tagName, reperes: reperes(e), nom: filDe(e) ? '' : nomDe(e), rangee: rangeeDe(e, borne) });
 // Un onglet, un filtre (« À retirer », « Annulées ») porte un état : il range l'écran, il n'engage rien.
 const range = (e) => /^(tab|radio)$/.test(e.getAttribute('role') || '') || ['aria-pressed', 'aria-selected', 'aria-current', 'aria-checked'].some((a) => e.getAttribute(a) != null);
-export const engage = (e) => !range(e) && (RE_ENGAGE.test(nomDe(e)) || /danger|suppr|envoy|imprim/i.test(e.getAttribute('data-n-variante') || '') || !!e.closest('form'));
+export const engage = (e) => !filDe(e) && !range(e) && (RE_ENGAGE.test(nomDe(e)) || /danger|suppr|envoy|imprim/i.test(e.getAttribute('data-n-variante') || '') || !!e.closest('form'));
 export function memeBouton(sig, racine, exclure = '[data-copie-ecran], [data-journee-instantane], #vrm-apercu') {
   if (!sig || (!sig.reperes && !sig.nom)) return null;
   const L = [...racine.querySelectorAll(sig.balise.toLowerCase())].filter((e) => e.isConnected && !e.closest(exclure) && !e.disabled && e.getAttribute('aria-disabled') !== 'true');
