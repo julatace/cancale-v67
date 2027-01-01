@@ -12,6 +12,12 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     it: ['L’estensione: tutto a colpo d’occhio', 'In quale browser, quale account e cosa puoi fare.'],
     de: ['Die Erweiterung: alles auf einen Blick', 'Welcher Browser, welches Konto und was du tun kannst.'],
   },
+  'ventes-retours-litiges': {
+    en: ['Sales: returns and disputes together', 'A single tab, with deadlines and proof.'],
+    es: ['Ventas: devoluciones y disputas juntas', 'Una sola pestaña, con plazos y pruebas.'],
+    it: ['Vendite: resi e controversie insieme', 'Una sola scheda, con scadenze e prove.'],
+    de: ['Verkäufe: Rücksendungen und Streitfälle vereint', 'Ein einziger Reiter, mit Fristen und Nachweisen.'],
+  },
   'lots-favoris-photos': {
     en: ['Favourites: bundles with their photos', 'Each item on its line, the price and “Send” below.'],
     es: ['Favoritos: los lotes con sus fotos', 'Cada artículo en su línea, el precio y «Enviar» debajo.'],
