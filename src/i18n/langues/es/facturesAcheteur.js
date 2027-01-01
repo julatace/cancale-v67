@@ -117,6 +117,11 @@ export default {
   "fa.attente.geste": "Abre «Mis ventas» en Vinted, en cada cuenta.",
   // (30 nov., lot facture-acheteur-pro-bouton)
   "fa.revoir": "Volver a ver",
+  "fa.retour": "Hoja de devolución",
+  "fa.retour.instant": "Un momento…",
+  "fa.retour.illisible": "No se pudo leer la hoja de devolución: inténtalo de nuevo en un momento.",
+  "fa.retour.ilManque": "Hoja de devolución: falta {quoi} (Dinero → Facturas → Mi factura).",
+  "fa.retour.ko": "No se pudo preparar la hoja de devolución: inténtalo de nuevo.",
   "fa.ilManque": "Falta: {quoi}",
   "fa.champ.nom": "tu nombre",
   "fa.champ.forme": "la forma jurídica",
