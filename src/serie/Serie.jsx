@@ -599,6 +599,7 @@ export default function Serie({ M: M0 = null, ouverte = true, fichiers = null, o
         if (!g || !g.ok) { nFili++; arreter(art.id, phraseFiligrane(g && g.raison)); continue; }
         demandes.push(...demandeDe(fiche, art, place0)); poses.push({ id: art.id, numero: art.numero, ficheId: art.ficheId });
       }
+      const nRemis = poses.length;   // ceux qui repartent vraiment (un article arrêté n'est pas compté)
       // 2. CRÉER les nouveaux : la fiche et SON N° sont ÉCRITS dans le journal (appareil + VRM) AVANT la file.
       for (const art of creer) {
         const i = refArts.current.findIndex((x) => x.id === art.id);
@@ -649,7 +650,7 @@ export default function Serie({ M: M0 = null, ouverte = true, fichiers = null, o
       }
       const filiDit = (nFili ? ' ' + tr('fg.dit', { n: nFili }) : '') + (nDeja ? ' ' + tr('fg.dejaDit', { n: nDeja }) : '');
       if (pl && poses.length) { setProgId(pl.id); setVue('file'); setDit(tr('se.prog.fait', { n: poses.length }) + filiDit + (refus ? ' ' + refus : '') + (restent ? ' ' + tr('se.restent', { n: restent }) : '')); return; }
-      setDit(((remettre.length ? tr('pmasse.remis', { n: remettre.length }) + ' ' : '') + (poses.length ? tr(mode !== 'ok' ? 'se.enregistres' : poses.every((p) => destinationDe(refArts.current.find((x) => x.id === p.id), tous) === 'brouillon') ? 'se.envoyesBrouillon' : 'se.envoyes', { n: poses.length }) : '') + (nEbay ? ' ' + tr('pmasse.ebay.brouillons', { n: nEbay }) : '') + (ebayRefus ? ' ' + tr('pmasse.ebay.refus') : '') + filiDit + (refus ? ' ' + refus : '') + (restent ? ' ' + tr('se.restent', { n: restent }) : '')).trim() || tr('se.rienPret'));
+      setDit(((nRemis ? tr('pmasse.remis', { n: nRemis }) + ' ' : '') + (poses.length ? tr(mode !== 'ok' ? 'se.enregistres' : poses.every((p) => destinationDe(refArts.current.find((x) => x.id === p.id), tous) === 'brouillon') ? 'se.envoyesBrouillon' : 'se.envoyes', { n: poses.length }) : '') + (nEbay ? ' ' + tr('pmasse.ebay.brouillons', { n: nEbay }) : '') + (ebayRefus ? ' ' + tr('pmasse.ebay.refus') : '') + filiDit + (refus ? ' ' + refus : '') + (restent ? ' ' + tr('se.restent', { n: restent }) : '')).trim() || tr('se.rienPret'));
       relireFile();
     } finally { setEnvoi(false); }
   };
