@@ -141,7 +141,6 @@ export default function AchatsVitrine({ mois, lignes, aRelier, onOuvrir, Photo, 
   // poussées de 101 px) et ses points poussaient la grille hors de l'écran (CLS 0,48 au banc cases-fixes, froid et chaud).
   // Leur place est une attente en rangées ; derrière une copie, la copie reste (`useLectureEcran`).
   const retAttend = vintedVu && !(ret && ret.lu);
-  useLectureEcran(retAttend);
   // (9 déc., onglets-v3 achats 1512) La vitrine se dit POSÉE quand sa liste est à sa hauteur finale : les colis à retirer lus (la case
   // montrée passe de « En route » à « À retirer » à ce moment-là, la liste rétrécit). Avant, posée au montage, les blocs d'après la liste
   // arrivaient avec elle et remontaient (layout-shift 0,28). Pas lus au bout de 15 s : posée quand même (les blocs ne restent jamais absents).
@@ -150,6 +149,9 @@ export default function AchatsVitrine({ mois, lignes, aRelier, onOuvrir, Photo, 
   // qu'ils ne sont pas lus (`txHors` nul), « En cours » attend aussi — sinon ses colis s'effaçaient sous les yeux (0,21 de décalage).
   const attendTout = retAttend || (vintedVu && txHors == null);
   React.useEffect(() => { if (!attendTout) { setPosee(true); return undefined; } const t = setTimeout(() => setPosee(true), 15000); return () => clearTimeout(t); }, [attendTout]);
+  // (1er janv. 2027) …et derrière une copie, la copie reste tant que l'écran vrai montrerait CETTE attente (mêmes mots que `attente` donné à
+  // AchatsV3) : elle cédait la place dès les colis lus, puis tout redevenait blocs gris jusqu'aux annulés (réseau lent, environ 1 s).
+  useLectureEcran(attendTout && !posee);
   React.useLayoutEffect(() => { if (!posee) return undefined; poserVitrineMontee(true); return () => poserVitrineMontee(false); }, [posee]);
 
   // Les tuiles : chaque achat une fois. (10 déc., trois états) TOUS les achats entrent (un achat annulé dont le colis est au point
