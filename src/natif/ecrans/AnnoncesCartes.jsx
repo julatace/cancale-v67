@@ -139,7 +139,9 @@ export function CarteAnnonce({ a, onOuvrir, onGestes = null, selection = null, e
     <div {...(revele || {})} className={cx('n-ad-carte n-inv', revele && revele.className)} style={revele ? revele.style : undefined} {...(contient ? {} : bouton)} data-ad-cochee={selection ? (selection.cochee ? '1' : '0') : undefined}
       data-ad-carte="" data-ad-sites={Array.isArray(a.sites) ? a.sites.join(',') : undefined} data-carte-annonce={idCarteAnnonce(a)} data-ad-etat={a.etat} data-ad-grise={grise ? '1' : undefined} data-inv-photo={a.photo || ''} data-inv-trace={trace ? '1' : undefined}
       onClick={clicCarte} {...(attrs || {})}>
-      <span className="n-ad-photo n-inv-photo">
+      {/* (1er janv.) La photo EST la carte : la toucher fait le geste de la carte (ouvrir la fiche, cocher), jamais la photo en grand
+          (src/visionneuse.js ne cédait qu'à un bouton entier, que la carte n'est plus). La photo en grand s'ouvre de la fiche. */}
+      <span className="n-ad-photo n-inv-photo" data-sans-visionneuse="">
         <PontPhoto.Provider value={Photo}><TaillePhoto.Provider value={taillePhoto}>
           <TuilePaire photo={a.photo || ''} numero='' Photo={PhotoPont} Icon={IconeGlyphe} icone={a.photo ? '' : 'image'} taille="xl"
             attrsN={{ 'data-inv-n': a.numero || '' }}/>
