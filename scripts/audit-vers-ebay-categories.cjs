@@ -150,6 +150,7 @@ async function controler(dir) {
   dit(!d([asp('Taille US', ['36', '38'])], { taille: '38' }).aspects['Taille US'], 'D4 une taille française n’est jamais posée dans un champ US');
   dit(!d([asp('Taille', ['36', '38', '40'])], { taille: '38' }, robe.chemin, { siteFr: false }).aspects.Taille, 'D5 … ni sur un site eBay d’un autre pays');
   const d6 = d([asp('Style', ['Bohème', 'Chic'])], {}); dit(d6.questions.length === 1 && d6.questions[0].valeurs.length === 2, 'D6 liste fermée sans équivalent ⇒ une question avec les valeurs d’eBay', JSON.stringify(d6.questions));
+  const d6b = d([asp('Style', ['Montante', 'Basse'], true, 'FREE_TEXT')], {}, 'Hommes > Chaussures > Baskets'); dit(!d6b.aspects.Style && d6b.questions.length === 1, 'D6 bis « Style » n’est jamais rempli avec le type d’article', JSON.stringify(d6b.aspects));
   const rep = V.retenirReponse(null, { categorie: '900001', nom: 'Style', valeur: 'Chic', faits: {} });
   dit(d([asp('Style', ['Bohème', 'Chic'])], {}, robe.chemin, { memoire: rep }).aspects.Style === 'Chic', 'D7 SA réponse est retenue pour la suite');
   const rc = V.retenirReponse(null, { categorie: '900001', nom: 'Couleur', valeur: 'Vert', faits: { couleur: 'Abricot' } });

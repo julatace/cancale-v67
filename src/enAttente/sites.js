@@ -114,7 +114,7 @@ export async function preparerEbayEnAttente(M, f, { categorie = null, aspects = 
 export function faitsFicheEbay(f, titreE = '') {
   const coul = Array.isArray(f && f.couleurs) ? f.couleurs.map(str).filter(Boolean) : [];
   return { id: 'en-attente:' + (f && f.id), num: str(f && f.numero), title: str(titreE) || str(f && f.titre), marque: str(f && f.marque), etat: str(f && f.etat), taille: str(f && f.taille), tailleVinted: str(f && f.taille),
-    ...(coul.length === 1 ? { couleur: coul[0] } : {}), ...(coul.length ? { couleurs: coul } : {}), ...(Array.isArray(f && f.matieres) && str(f.matieres[0]) ? { matiere: str(f.matieres[0]) } : {}), ...(str(f && f.catalogId) ? { catalogId: str(f.catalogId) } : {}), ...(/>/.test(str(f && f.categorie)) ? { cheminVinted: str(f.categorie) } : {}) };
+    ...(coul.length === 1 ? { couleur: coul[0] } : {}), ...(Array.isArray(f && f.matieres) && str(f.matieres[0]) ? { matiere: str(f.matieres[0]) } : {}), ...(str(f && f.catalogId) ? { catalogId: str(f.catalogId) } : {}), ...(/>/.test(str(f && f.categorie)) ? { cheminVinted: str(f.categorie) } : {}) };
 }
 // Ce qu'eBay exige encore pour CETTE fiche dans SA catégorie (src/ecrans/Ebay.jsx `manquesEbayPour` : la règle du brouillon).
 // Rend { manque: [{ champ, nom, valeurs, libre }], verifier: [{ nom, valeur }] } ou null (pas su — jamais « Prêt »).

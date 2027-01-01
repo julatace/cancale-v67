@@ -89,6 +89,7 @@ const PERMIS = [
   // modules PURS de correspondance (publier-agent, 19 nov.) — une catégorie « Chaussures » y vit à côté des autres, et n'est
   // proposée que pour un article de cette catégorie. Ce ne sont ni des exemples ni des phrases de VRM.
   ['src/correspondances.js', /./, 'catalogues des sites (LBC_RUBRIQUES, LBC_VALEURS, TABLE_VINTED, requêtes eBay) : libellés exacts des sites'],
+  ['src/ebay/arbreVinted.js', /./, 'l’arbre public des catégories de Vinted, mot pour mot (1er janv. 2027)'],
   ['src/publier/tables.js', /./, 'catégories VRM neutres ⇄ catégories des sites (familles chaussures/vêtements/…), données de correspondance'],
   ['src/publier/listes.js', /./, 'listes COMPLÈTES du catalogue de dépôt Vestiaire et des marques Leboncoin (relevées sur le site)'],
   ['src/ebay/europe.js', /^'Pointure EU'$/, '(9 déc., ebay-europe) nom de la caractéristique eBay.fr dans la table de correspondance des sites (`NOMS_ASPECTS`) : une clé du site, jamais affichée'],

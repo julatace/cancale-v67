@@ -331,7 +331,7 @@ export function completerAspects(attributs, { deja = {}, faits = {}, chemin = ''
     if (!v && role === 'matiere' && matieres.length) v = dansListe(l, matieres[0]) || premier(l, MATIERES[plat(matieres[0])] || []) || (fermee(a) ? '' : garder(matieres[0]));
     if (!v && role === 'genre' && genre) v = premier(l, DEPARTEMENTS[genre] || []) || (!l.length && !fermee(a) ? garder(MOT_GENRE[genre] ? MOT_GENRE[genre][0].toUpperCase() + MOT_GENRE[genre].slice(1) : '') : '');
     if (!v && role === 'taille') v = tailleEbay(a, F.taille, siteFr);
-    if (!v && role === 'type' && chemin) { v = typeDansListe(l, chemin); if (!v && a.requis && !fermee(a)) { const niv = str(chemin).split(/\s*[>›]\s*/).slice(1).reverse().find((n) => !EST_AUTRE.test(plat(n)) && !SANS_NOM.test(plat(n)) && !RAYON.test(plat(n))); v = garder(niv); } }
+    if (!v && role === 'type' && chemin) { v = typeDansListe(l, chemin); if (!v && a.requis && !fermee(a) && !/^(style|stil|stile|estilo)$/.test(plat(a.nom))) { const niv = str(chemin).split(/\s*[>›]\s*/).slice(1).reverse().find((n) => !EST_AUTRE.test(plat(n)) && !SANS_NOM.test(plat(n)) && !RAYON.test(plat(n))); v = garder(niv); } }
     if (v) { aspects[a.nom] = v; ajouts[a.nom] = v; }
     else if (a.requis === true) questions.push({ nom: str(a.nom).slice(0, 65), valeurs: l.map(str).filter(Boolean).slice(0, 200), libre: !fermee(a) });
   }
