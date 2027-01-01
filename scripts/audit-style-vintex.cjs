@@ -35,11 +35,10 @@ const MARQUES_FICHIERS = new Set([
   'src/transporteursVisuels.js',   // logos des transporteurs (Chronopost bleu, GLS…)
   'src/natif/logo-site.css',       // logos des sites (eBay : rouge, bleu, jaune, vert)
   'src/visuelsReseaux.js',         // les teintes qu'IL choisit pour ses visuels de réseaux sociaux (pas la palette de l'app)
-  'src/Room3D.jsx',                // décor de la pièce 3D (jeans, cartons) — pas l'interface
 ]);
 // (28 nov., S6) Les fichiers dont les couleurs sont celles d'un OBJET, pas de l'interface : la détection de la couleur d'une
 // paire sur sa photo (« orange » est une couleur de chaussure), le bois des meubles du stock, ses visuels de réseaux.
-const OBJETS_FICHIERS = new Set(['src/couleurPhoto.js', 'src/stockV2/meubles.css', 'src/visuelsReseaux.js', 'src/Room3D.jsx', 'src/natif/logo-site.css', 'src/transporteursVisuels.js']);
+const OBJETS_FICHIERS = new Set(['src/couleurPhoto.js', 'src/stockV2/meubles.css', 'src/visuelsReseaux.js', 'src/natif/logo-site.css', 'src/transporteursVisuels.js']);
 const estOrange = (rgb) => { const { h, s, l } = hsl(rgb); return h >= 18 && h <= 50 && s >= 0.55 && l >= 0.2 && l <= 0.97; };
 // Les couleurs de MARQUE écrites hors de ces fichiers (un logo posé dans un écran) : Discord (#5865F2, « blurple »).
 // (1er déc., icônes) + le bleu du « G » de Google (#4285F4) : un logo tiers garde ses couleurs officielles (NATIF-composants § Icônes).

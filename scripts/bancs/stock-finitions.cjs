@@ -1,8 +1,8 @@
 // Banc : FINITIONS DU STOCK — la pièce 3D n'existe plus à l'écran ; ce qu'elle savait faire, le meuble dessiné le fait.
 //
 // ⚠️ (1er janv. 2027) RÉÉCRIT. Ce banc (17 oct.) jugeait la pièce 3D. Le 5 nov., Julien : « garder seulement la méthode de rangement annonce →
-// case sur des étagères que l'on modélise comme on veut, en vue 2D » (docs/passation/2026-11-05-stock-2d.md) : `RoomPlan` n'est plus monté nulle
-// part, rien n'est effacé. L'attente est donc INVERSÉE (aucune 3D, `vrm_room` intacte) et chaque exigence est jugée sur l'écran SERVI
+// case sur des étagères que l'on modélise comme on veut, en vue 2D » (docs/passation/2026-11-05-stock-2d.md) : `RoomPlan` n'était plus monté nulle
+// part ; son code est retiré le 1er janv. 2027 (« Retirer le Stock 3D »), ses données gardées. L'attente est donc INVERSÉE (aucune 3D, `vrm_room` intacte) et chaque exigence est jugée sur l'écran SERVI
 // (StockV4 au téléphone, StockV2 à l'ordinateur), ici ou dans le banc qui la porte déjà. Les mêmes pièces d'hier sont servies.
 //   0    les pièces d'hier (en L, grande, portants, bacs, pile, table, bois, photos…), choix « pièce » mémorisé : aucune 3D, aucun plan de
 //        secours, le moteur 3D n'est pas téléchargé, `vrm_room` n'est jamais réécrite ni effacée, aucune erreur ;

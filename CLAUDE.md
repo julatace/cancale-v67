@@ -463,6 +463,7 @@ sans la fonction.
 ---
 
 ## 9. État actuel et décisions récentes
+- **1er janv. · Stock 3D RETIRÉ (Julien : « Retirer le Stock 3D »)** ; les plans rangés restent lus (`vrm_room`), ne pas le remettre (`audit-stock-2d`).
 - **1er janv. soir · Extension 5.826.0** : Kops de bout en bout, paquet contrôlé comme Google · `2027-01-01-conformite.md`, `2027-01-01-boutique.md`.
 - **1er janv. · API eBay revue** ; étiquette prépayée : aucun PDF par l'API ; Trading s'arrête le 30 juin 2027 · `2027-01-01-ebay-api.md`.
 - **1er janv. · eBay de A à Z** : reçu, taxe, mois, année corrigés · `2027-01-01-ebay-de-a-a-z.md`.
@@ -472,7 +473,6 @@ sans la fonction.
 - **1er janv. · Vinted vers eBay, toutes les catégories (Julien : « l'application doit pouvoir s'adapter »)** : la plus proche choisie, « à vérifier » ; auto : même famille, sinon UNE question par catégorie (`vrm_ebay_reponses`) ; 2 519 feuilles, 0 bloquée · `2027-01-01-vers-ebay.md` · geste : l'essai de `2027-01-01-essai-vers-ebay.md`.
 - **1er janv. · Scan des bordereaux de vente** : grand code et code carré Chronopost/Colissimo, codes gardés après le retrait du PDF (`vrm_codes_etiquettes`) · `2027-01-01-scan-bordereaux.md` · geste : scanner un colis de chaque transporteur.
 - **1er janv. · Créer une annonce (Julien : « tout pu la merde ici »)** : gros plans jamais détourés (`jugerMasque`), l'IA en ligne dit enfin marque et catégorie (`PRECISION_LISTES`), plus de fausse pause · `2027-01-01-publier-photos-ia.md` · geste : relancer le banc qualité de l'IA
-- **31 déc. nuit · 5.823.3** : série de republication coupée ⇒ reprend seule, au même article et à la même étape ; VRM recharge SON onglet de travail (jamais le sien) ; « Tout arrêter » tient (`2026-12-31-republication-tient.md`) ; chiffres vérifiés un par un (`2026-12-31-verite.md`) ; ⚠️ une étiquette n'imprime JAMAIS un N° pas sûr : elle attend puis demande (`audit-tampon-attend`).
 - **31 déc. · Montée en douceur des comptes neufs RETIRÉE (Julien : « même pour les nouveaux »)** : SA cadence (50/h) dès le 1er jour (`MONTEE_RETIREE`) ; restent réserve 5, prudence 20/h, captcha, 403/429 ; « démarrer doucement » éteint par défaut · audits `plafond-dit`, `discretion`, `robot-limites` ; détail : `historique-divers.md`, fin.
 - **31 déc. · Le panneau ne montre QUE le compte Vinted de l'onglet (Julien : « il n'y ait vraiment que les gens du compte Vinted connecté. Pas les autres. »)** : remplace §3 « Messages, comptes » pour l'EXTENSION seule (l'app garde tous les comptes) ; filtré AVANT de lire (`<un-compte-regle>`) ; N° toujours globaux (pool, `prochainLibre`, doublons) ; à confirmer : tuile « Tous tes comptes » de Gestion, compta, Mes comptes · `audit-un-compte` · geste : aucun.
 
