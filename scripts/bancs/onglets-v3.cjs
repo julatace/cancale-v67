@@ -117,7 +117,13 @@ function juger({ W, sombre, onglet }) {
   // (9 déc., maquette v4 validée) la gouttière du téléphone : 22 ; (26 déc., refonte du téléphone) 16 pour les écrans d'un site refaits.
   const REFAIT = W < 768 && ['annonces', 'ventes', 'messages', 'achats', 'retirer', 'argent'].includes(onglet);
   const G4 = REFAIT ? 16 : 22;
-  const out = { dessus: [], deborde: [], rogne: [], gouttiere: [], cibles: [], transfo: [], encre: [], geo: [], alerte: [], bord: [], hauteurs: [], vus: { pilules: 0, blocs: 0, v4: !!document.querySelector('[data-v4-journee] .n-v4-heros [data-v4-vendu], [data-v4-journee] [data-v4-vendu]') } };
+  const out = { recouvre: [], dessus: [], deborde: [], rogne: [], gouttiere: [], cibles: [], transfo: [], encre: [], geo: [], alerte: [], bord: [], hauteurs: [], vus: { pilules: 0, blocs: 0, v4: !!document.querySelector('[data-v4-journee] .n-v4-heros [data-v4-vendu], [data-v4-journee] [data-v4-vendu]') } };
+  // V20 · (1er janv., Achats 1512 : « Comptes » posé sur « Vinted lu à 15:01 ») à l'ordinateur, rien ne se recouvre sur la ligne du titre
+  if (W > 1000 ) { const vu = (e) => { const b = e.getBoundingClientRect(); return b.width > 4 && b.height > 4 && b.top < 64 && getComputedStyle(e).visibility !== 'hidden'; };
+    const L = [...document.querySelectorAll('.vrm-main h1, .vrm-main .vrm-aide-bouton, .vrm-main .av3-puce, .vrm-main .vms-tuile, .vrm-main .n-fsc-colle button')].filter(vu).map((e) => { let b = e.getBoundingClientRect(); if (e.tagName === 'H1') { const r = document.createRange(); r.selectNodeContents(e); b = r.getBoundingClientRect(); } return { e, b }; });
+    out.vus.ligneTitre = L.length;
+    for (let i = 0; i < L.length; i++) for (let j = i + 1; j < L.length; j++) { const A = L[i], B = L[j]; if (A.e.contains(B.e) || B.e.contains(A.e)) continue;
+      const x = Math.min(A.b.right, B.b.right) - Math.max(A.b.left, B.b.left), y = Math.min(A.b.bottom, B.b.bottom) - Math.max(A.b.top, B.b.top); if (x > 2 && y > 2) out.recouvre.push(`« ${A.e.textContent.trim().slice(0, 24)} » et « ${B.e.textContent.trim().slice(0, 24)} » sur ${Math.round(x)} px`); } }
   const vis = (el) => { if (!el || !el.isConnected) return false; if (el.closest('[hidden],[inert],[data-ecran-cache],.vrm-sr-only,.sr-only,.n-lu-seul,.n-feuille,[role="dialog"]')) return false;
     if (el.checkVisibility && !el.checkVisibility({ checkOpacity: true, checkVisibilityCSS: true })) return false; const r = el.getBoundingClientRect(); return r.width >= 2 && r.height >= 2 && r.bottom > 0 && r.top < innerHeight; };
   const nom = (el) => { const c = typeof el.className === 'string' ? el.className.split(/\s+/).filter(Boolean).slice(0, 2).join('.') : '';
@@ -675,6 +681,7 @@ async function allerRetirer(pg) {
         const lignes = [
           ['V1 rien ne bouge au chargement', bouge],
           ['V2 rien au-dessus de la barre', r.dessus.map((x) => `${x.quoi} à (${x.x},${x.y})`)],
+          ['V20 rien ne se recouvre sur la ligne du titre', r.recouvre],
           ['V3 aucun débordement ni texte rogné', [...r.deborde.map((x) => `${x.quoi} +${x.de}px`), ...r.rogne.map((x) => `rogné ${x.quoi} +${x.de}px`)]],
           ['V4 gouttière 22 px', r.gouttiere.map((x) => `${x.quoi} ${x.g}/${x.d}`)],
           ['V5 cibles ≥ 44', r.cibles.map((x) => `${x.quoi} ${x.l}×${x.h}`)],
