@@ -554,7 +554,7 @@ export function DetailVente({ r, g, Icon, Logo, Photo, Generer }) {
         {r.achat && r.achat.remb ? <RembAchat remb={r.achat.remb}/> : null}
         {G.imprimer ? <Rangee icone={<Icon name="printer" size={22}/>} titre={tr(G.facture ? 'vn.g.imprimerFacture' : 'vn.g.imprimer')} onClick={(ev) => G.imprimer(ev)} attrs={{ 'data-vn-geste': 'imprimer' }}/> : null}
         {G.recupererEbay ? <Rangee icone={<Icon name="printer" size={22}/>} titre={tr('eb9.bouton')} onClick={(ev) => G.recupererEbay(ev)} attrs={{ 'data-vn-geste': 'recuperer-ebay' }}/> : null}
-        {G.lien ? <Rangee icone={<Icon name="printer" size={22}/>} titre={tr('vn.g.lien.' + G.lien.sorte)} href={G.lien.url} fin="chevron" attrs={{ 'data-vn-geste': 'lien' }}/> : null}
+        {G.lien ? <Rangee icone={<Icon name="printer" size={22}/>} titre={tr('vn.g.lien.' + G.lien.sorte)} sousTitre={G.lien.sorte === 'etiquette-ebay' && !(r.bordExiste || r.pdf === true) ? tr('ebpub.bordereau.manque') : ''} href={G.lien.url} fin="chevron" attrs={{ 'data-vn-geste': 'lien', ...(G.lien.sorte === 'etiquette-ebay' && !(r.bordExiste || r.pdf === true) ? { 'data-vn-bordereau-manque': r.cle } : {}) }}/> : null}
         {G.commandeEbay ? <Rangee icone={<Icon name="doc" size={22}/>} titre={tr('ebayLiv.commande')} href={G.commandeEbay} fin="chevron" attrs={{ 'data-vn-geste': 'commande-ebay' }}/> : null}
         {G.depose ? <Rangee icone={<Icon name="check" size={22}/>} titre={tr(r.depose ? 'vv.volet.pasDepose' : 'vn.g.depose')} onClick={G.depose} attrs={{ 'data-vn-geste': 'depose' }}/> : null}
         {G.pasDepose ? <Rangee icone={<Icon name="undo" size={22}/>} titre={tr('vv.volet.pasDepose')} onClick={G.pasDepose} attrs={{ 'data-vn-geste': 'pas-depose' }}/> : null}
@@ -610,7 +610,7 @@ function DetailVentePlusV4({ r, g, Icon, Generer, onFermer = null }) {
     !route && r.num ? { cle: 'ou-est', icone: 'pin', titre: tr('oe.bouton'), onClick: puis(() => demanderOuEst(r.num, { titre: r.titre, photo: r.photo || '' })), chevron: true, attrs: { 'data-oe-ouvrir': 'fiche' } } : null,
     G.imprimer ? { cle: 'imprimer', icone: 'printer', titre: tr(G.facture ? 'vn.g.imprimerFacture' : 'vn.g.imprimer'), onClick: puis((ev) => G.imprimer(ev)) } : null,
     G.recupererEbay ? { cle: 'recuperer-ebay', icone: 'printer', titre: tr('eb9.bouton'), onClick: (ev) => G.recupererEbay(ev) } : null,
-    G.lien ? { cle: 'lien', icone: 'printer', titre: tr('vn.g.lien.' + G.lien.sorte), onClick: ouvrirUrl(G.lien.url), chevron: true } : null,
+    G.lien ? { cle: 'lien', icone: 'printer', titre: tr('vn.g.lien.' + G.lien.sorte), onClick: ouvrirUrl(G.lien.url), chevron: true, ...(G.lien.sorte === 'etiquette-ebay' && !(r.bordExiste || r.pdf === true) ? { sous: tr('ebpub.bordereau.manque'), attrs: { 'data-vn-bordereau-manque': r.cle } } : {}) } : null,
     G.commandeEbay ? { cle: 'commande-ebay', icone: 'doc', titre: tr('ebayLiv.commande'), onClick: ouvrirUrl(G.commandeEbay), chevron: true } : null,
     G.depose ? { cle: 'depose', icone: 'check', titre: tr(r.depose ? 'vv.volet.pasDepose' : 'vn.g.depose'), onClick: G.depose } : null,
     G.pasDepose ? { cle: 'pas-depose', icone: 'undo', titre: tr('vv.volet.pasDepose'), onClick: G.pasDepose } : null,
@@ -651,7 +651,7 @@ function DetailVentePlusV4({ r, g, Icon, Generer, onFermer = null }) {
       {gestes.length || prixAchat ? <ListeGroupee className="n-v4a-liste" plate attrs={{ 'data-vn-gestes': r.cle }}>
         {prixAchat ? <LigneListe icone={ic('tag')} titre={tr('vt.prixAchatChamp')} fin={<GestesAchat a={{ ...r.achat, ouvrir: null, titre: r.achat.titre || r.titre }} Icon={Icon} court/>} attrs={{ 'data-vn-geste': 'prix-achat' }}/> : null}
         {prixAchat && g && g.saisieSerie ? <LigneListe icone={ic('pencil')} titre={tr('vn.g.saisieSerie')} fin="chevron" onClick={puis(g.saisieSerie)} attrs={{ 'data-vn-geste': 'saisie-serie', 'data-saisie-serie-ouvrir': 'fiche' }}/> : null}
-        {gestes.map((x) => <LigneListe key={x.cle} icone={ic(x.icone)} titre={x.titre} fin={x.chevron ? 'chevron' : null} onClick={x.onClick} attrs={{ 'data-vn-geste': x.cle, ...(x.attrs || {}) }}/>)}
+        {gestes.map((x) => <LigneListe key={x.cle} icone={ic(x.icone)} titre={x.titre} sous={x.sous || null} fin={x.chevron ? 'chevron' : null} onClick={x.onClick} attrs={{ 'data-vn-geste': x.cle, ...(x.attrs || {}) }}/>)}
       </ListeGroupee> : null}
       {r.preuve ? <div className="n-v4-col" data-vn-preuve={r.cle}><Lab>{tr('ppc.titre')}</Lab><PhotosPreuve vente={{ ...r.preuve, num: r.num || '' }}/>
         <div className="vrm-ppc-pied"><Pourquoi libelle={tr('ppc.facultatif')}>{tr('ppc.pourquoi')}</Pourquoi></div></div> : null}
@@ -726,7 +726,7 @@ function DetailVenteV4({ r, g, Icon, Logo, Photo, Generer, onRetour }) {
         {/* (10 déc. soir, eBay sans extension) aucun bordereau à imprimer mais une page d'envoi (eBay : l'étiquette prépayée se prend
             chez eBay, §2.8) ⇒ le bouton y mène d'un toucher, au lieu d'un « Imprimer » éteint. */}
         {!imprimer && G.lien && G.lien.url
-          ? <BoutonBlanc icone={<IconeV3 nom="imprimer"/>} onClick={() => { try { window.open(G.lien.url, '_blank', 'noopener'); } catch (_) {} }} attrs={{ 'data-vn-geste': 'lien', 'data-href': G.lien.url, 'data-vn-v4-imprimer': 'lien' }}>{tr('vn.g.lien.' + G.lien.sorte)}</BoutonBlanc>
+          ? <><BoutonBlanc icone={<IconeV3 nom="imprimer"/>} onClick={() => { try { window.open(G.lien.url, '_blank', 'noopener'); } catch (_) {} }} attrs={{ 'data-vn-geste': 'lien', 'data-href': G.lien.url, 'data-vn-v4-imprimer': 'lien' }}>{tr('vn.g.lien.' + G.lien.sorte)}</BoutonBlanc>{G.lien.sorte === 'etiquette-ebay' ? <p className="n-v4-lab" role="status" data-vn-bordereau-manque={r.cle}>{tr('ebpub.bordereau.manque')}</p> : null}</>
           : imprimer ? <BoutonBlanc icone={<IconeV3 nom="imprimer"/>} onClick={(ev) => imprimer(ev)} attrs={{ 'data-vn-geste': 'imprimer', 'data-vn-v4-imprimer': '1' }}>{tr('v4v.imprimer')}</BoutonBlanc>
           /* (11 déc., revue de la fiche Vestiaire) Pas de bordereau : pas de bouton éteint, la raison en une ligne. */
           : <p className="n-v4-lab" data-vn-v4-imprimer="0" data-vn-v4-sans-bordereau="">{tr('v4v.sansBordereau')}</p>}

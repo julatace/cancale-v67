@@ -25,7 +25,8 @@ const dit = (c, m, d) => { if (c) { ok++; console.log('  ✅ ' + m); } else { ko
 const attendre = async (pg, f, ms = 30000, arg) => { const t0 = Date.now(); while (Date.now() - t0 < ms) { if (await pg.evaluate(f, arg).catch(() => false)) return true; await pg.waitForTimeout(300); } return false; };
 const J = 86400000, maint = Date.now();
 const iso = (dj) => new Date(maint + dj * J).toISOString();
-const PDF = Buffer.from('%PDF-1.4\n% etiquette inventee\n%%EOF\n').toString('base64');
+const PDFJS = fs.existsSync(path.join(__dirname, '..', '..', 'node_modules', 'pdfjs-dist')) ? path.join(__dirname, '..', '..', 'node_modules', 'pdfjs-dist') : '/opt/npm-tools/node_modules/pdfjs-dist';
+let PDF = '';   // (1er janv. 2027) un VRAI petit PDF, fabriqué au départ : sans lui, « Imprimer » ne pouvait pas aller au bout
 const A = '12-34567-89001', B = '12-34567-89002', C = '12-34567-89003';
 const cle = (o) => 'e:principal:' + o;
 const cmd = (id, dj) => ({
@@ -80,8 +81,11 @@ const fermer = async (pg) => { await pg.keyboard.press('Escape').catch(() => {})
 const visible = (pg, sel) => pg.evaluate((sel) => [...document.querySelectorAll(sel)].some((e) => e.getClientRects().length > 0), sel);
 
 (async () => {
+  const suite = srv.listeners('request').slice(); srv.removeAllListeners('request');
+  srv.on('request', (q, r) => { if (q.url.startsWith('/__pdfjs/')) { r.writeHead(200, { 'content-type': 'text/javascript' }); return r.end(fs.readFileSync(path.join(PDFJS, 'build', path.basename(q.url)))); } suite.forEach((f) => f(q, r)); });
   await new Promise((r) => srv.listen(PORT, r));
-  const nav = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium', args: ['--use-angle=swiftshader', '--no-sandbox'] }).catch(() => chromium.launch({ args: ['--no-sandbox'] }));
+  { const L = require('pdf-lib'), d = await L.PDFDocument.create(), pg = d.addPage([298, 420]), f = await d.embedFont(L.StandardFonts.Helvetica); pg.drawText('ETIQUETTE INVENTEE', { x: 40, y: 360, size: 14, font: f }); PDF = Buffer.from(await d.save()).toString('base64'); }
+  const nav = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium', args: ['--use-angle=swiftshader', '--no-sandbox', '--disable-dev-shm-usage'] }).catch(() => chromium.launch({ args: ['--no-sandbox'] }));
   try {
     for (const [W, version] of [[390, '5.538.0'], [1512, '5.538.0'], [1512, '5.521.0']]) {
       const sansCap = version !== '5.538.0';
@@ -92,6 +96,15 @@ const visible = (pg, sel) => pg.evaluate((sel) => [...document.querySelectorAll(
       pg.on('request', (q) => { const u = decodeURIComponent(q.url()); const m = /id=eq\.((?:email_bordebay_|ebay_label_)[0-9-]+)/.exec(u); if (m && /pdfB64|data/.test(u)) lus.push(m[1]); });
       await pg.exposeFunction('__bancRanger', (o) => { b.rows.push({ id: 'ebay_label_' + o, data: { type: 'etiquette-ebay', source: 'extension', orderId: o, pdfB64: PDF, filename: 'b.pdf', capturedAt: Date.now() } }); return true; });
       await pg.addInitScript(PONT, { version });
+      // La bibliothèque qui dessine l'aperçu (la même version que l'app), servie ici : sinon l'aperçu reste blanc.
+      await pg.route('**://cdn.jsdelivr.net/npm/pdfjs-dist@*/**', (r) => { const f = path.join(PDFJS, 'build', path.basename(new URL(r.request().url()).pathname).replace(/\.js$/, '.mjs'));
+        return fs.existsSync(f) ? r.fulfill({ status: 200, contentType: 'text/javascript', headers: { 'access-control-allow-origin': '*' }, body: fs.readFileSync(f) }) : r.fulfill({ status: 404, body: '' }); });
+      await pg.addInitScript((port) => {
+        import(`http://localhost:${port}/__pdfjs/pdf.min.mjs`).then((m) => { m.GlobalWorkerOptions.workerSrc = `http://localhost:${port}/__pdfjs/pdf.worker.min.mjs`; window.pdfjsLib = { ...m, GlobalWorkerOptions: { workerSrc: '' }, getDocument: (o) => { const t = m.getDocument(o); return { promise: t.promise.then((d) => { if (typeof d.destroy !== 'function') d.destroy = () => t.destroy(); return d; }), destroy: () => t.destroy() }; } }; }).catch(() => {});
+        window.__pdfs = []; window.open = () => null; window.print = () => {};
+        try { navigator.canShare = () => true; navigator.share = async (d) => { if (d && d.files && d.files[0]) window.__pdfs.push(d.files[0]); }; } catch (_) {}
+        const o = URL.createObjectURL.bind(URL); URL.createObjectURL = (b) => { try { if (b && b.type === 'application/pdf') window.__pdfs.push(b); } catch (_) {} return o(b); };
+      }, PORT);
       await pg.reload({ waitUntil: 'domcontentloaded' });
       await pg.waitForSelector('.vrm-main', { timeout: 30000 }).catch(() => {});
       await attendre(pg, (k) => !!document.querySelector(`[data-vn-rang="${k}"], [data-tt-ligne="${k}"]`), 40000, cle(A));
@@ -109,16 +122,37 @@ const visible = (pg, sel) => pg.evaluate((sel) => [...document.querySelectorAll(
           await ouvrirDetail(pg, cle(o));
           lus.length = 0;
           await pg.locator('[data-vn-geste="imprimer"]').first().click({ timeout: 6000 }).catch(() => {});
-          await attendre(pg, () => false, 2500);
+          // Ce que l'écran demande d'abord : l'imprimante (une seule fois), puis un N° pas posé (jamais imprimé au hasard).
+          const poses = [];
+          for (let i = 0; i < 12 && !lus.length; i++) { await pg.waitForTimeout(500); const q = await pg.evaluate(() => { const v = (e) => e && e.getClientRects().length; const b = [...document.querySelectorAll('[role="dialog"] button, [role="alertdialog"] button')].filter(v).find((x) => /^Classique/.test(x.innerText.trim()) || /sans N°|Imprimer quand même|sans numéro/i.test(x.innerText)); if (!b) return ''; const t = b.innerText.trim().split('\n')[0]; b.click(); return t; }).catch(() => ''); if (q) poses.push(q); }
+          const dessin = await attendre(pg, () => [...document.querySelectorAll('[data-impr-apercu-item] canvas, [data-impr-apercu] canvas')].some((c) => { try { const d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; let n = 0; for (let i = 0; i < d.length; i += 4) if (d[i + 3] > 200 && d[i] < 200 && d[i + 1] < 200) n++; return n > 40; } catch (_) { return false; } }), 20000);
+          // « Appliquer à tous » déjà choisi pour A : VRM peut ouvrir tout de suite le PDF prêt à imprimer, sans repasser par l'aperçu.
+          const direct = !dessin && await pg.evaluate(() => window.__pdfs.length > 0 && !!document.querySelector('iframe, embed')).catch(() => false);
+          dit(dessin || direct, `aperçu de ${o === A ? 'A' : 'C'} : l'étiquette est dessinée${direct ? ' (PDF prêt, sans repasser par l’aperçu)' : ''}`, await pg.evaluate(() => [...document.querySelectorAll('[data-impr-apercu] canvas, [data-impr-apercu] img')].map((c) => c.tagName + c.width + 'x' + c.height)).catch(() => ''));
+          await pg.screenshot({ path: path.join(SHOTS, `imprimer-${o === A ? 'A' : 'C'}-${W}.png`) });
+          const pret = await pg.evaluate(() => [...document.querySelectorAll('[role="dialog"]')].map((d) => d.innerText.replace(/\s+/g, ' ').slice(0, 200))).catch(() => []);
+          // Le PDF FINAL : ce qui part à l'imprimante, relu (une page, l'étiquette dedans).
+
+          await pg.locator('button:has-text("Imprimer 1 bordereau")').last().click({ timeout: 6000 }).catch(() => {});
+          for (let i = 0; i < 20 && !(await pg.evaluate(() => window.__pdfs.length).catch(() => 0)); i++) await pg.waitForTimeout(500);
+          const b64 = await pg.evaluate(async () => { const b = window.__pdfs.slice(-1)[0]; if (!b) return ''; const u = new Uint8Array(await b.arrayBuffer()); let t = ''; for (const c of u) t += String.fromCharCode(c); return btoa(t); }).catch(() => '');
+          const fini = b64 ? await require('pdf-lib').PDFDocument.load(Buffer.from(b64, 'base64')).catch(() => null) : null;
+          if (b64) fs.writeFileSync(path.join(SHOTS, `final-${o === A ? 'A' : 'C'}-${W}.pdf`), Buffer.from(b64, 'base64'));
+          await pg.screenshot({ path: path.join(SHOTS, `fini-${o === A ? 'A' : 'C'}-${W}.png`) });
+          dit(!!fini && fini.getPageCount() >= 1 && b64.length > PDF.length / 2, `« Imprimer 1 bordereau » sur ${o === A ? 'A' : 'C'} : le PDF de l'étiquette part`, { octets: b64.length, demande: poses });
           dit(lus.includes(id) && lus.every((x) => x === id), `« Imprimer » sur ${o === A ? 'A' : 'C'} lit ${id}`, lus);
           dit(!(await visible(pg, '[data-vn-geste="recuperer-ebay"]')), `${o === A ? 'A' : 'C'} : pas de « Récupérer le bordereau » (il est déjà là)`);
-          await fermer(pg);
           for (const p of pg.context().pages()) if (p !== pg) await p.close().catch(() => {});
-          if (!(await pg.locator(`[data-vn-rang="${cle(B)}"], [data-tt-ligne="${cle(B)}"]`).count())) { await pg.goto(`http://localhost:${PORT}/?tab=ventes`); await pg.waitForTimeout(4000); }
+          // une page neuve entre deux impressions : la suivante ne dépend pas de l'aperçu resté ouvert
+          await pg.goto(`http://localhost:${PORT}/?tab=ventes`, { waitUntil: 'domcontentloaded' });
+          await attendre(pg, (k) => !!document.querySelector(`[data-vn-rang="${k}"], [data-tt-ligne="${k}"]`), 40000, cle(B));
+          await pg.waitForTimeout(1500);
         }
       }
       // 3. / 4. B
       await ouvrirDetail(pg, cle(B));
+      if (!(await pg.evaluate(() => !!document.querySelector('[data-vn-bordereau-manque]')))) { await pg.locator('[data-vn-v4-plus-fiche]').first().click({ timeout: 4000 }).catch(() => {}); await pg.waitForTimeout(900); }
+      dit(await visible(pg, '[data-vn-bordereau-manque]'), 'B : « Pas reçu : imprime-le sur eBay. », écrit dans la fiche');
       const aBouton = await visible(pg, '[data-vn-geste="recuperer-ebay"]');
       const lien = await pg.evaluate(() => { const a = document.querySelector('[data-vn-geste="lien"]'); return a ? (a.getAttribute('href') || a.getAttribute('data-href') || (a.querySelector('a') || { getAttribute: () => '' }).getAttribute('href')) : null; });
       await pg.screenshot({ path: path.join(SHOTS, `detail-B-${W}-${version}.png`) });

@@ -669,7 +669,7 @@ textarea.ebt-europe-saisie { resize: vertical; min-height: 120px; }
 @media (prefers-reduced-motion: reduce) { .vrm-ebe .vrm-ebe-onglet { transition: none !important; } }
 @layer vrm-v3 { html:root:root:root:root:root:root body .vrm-ebe .vrm-ebe-publier-neuf { margin: 0 0 24px !important; } }
 /* (20 déc., refonte) « Relier » sur une annonce : une touche au rayon 10, pas une capsule (la règle d'avant est très précise : un cran de plus). */
-@layer vrm-v3 { :root:root:root:root:root:root:root:root:root body .vrm-ebe .ebe-a .ebe-a-relier { border-radius: var(--vrm-ebe-r, 10px) !important; } }
+@layer vrm-v3 { :root:root:root:root:root:root:root:root:root body .vrm-ebe .ebe-a :is(.ebe-a-relier, .ebe-a-vinted) { border-radius: var(--vrm-ebe-r, 10px) !important; } }
 
 /* (20 déc., refonte) Vendeur neuf : le plein « Publier un article » à l'encre, à sa largeur (pas une barre grise en travers). */
 @layer vrm-v3 { html:root:root:root:root:root:root body .vrm-ebe .vrm-ebe-publier-neuf { display: flex !important; max-width: 960px !important; } }

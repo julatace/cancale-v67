@@ -29,7 +29,9 @@ const A = '41000001', APP = 'aaaaaaaaaaaaaaaa';
 let M;
 const J = 86400000, iso = (ms) => new Date(ms).toISOString();
 const photo1 = (n) => 'https://i.ebayimg.com/images/g/' + n + '/s-l1600.jpg';
-const annonce = (id, title, o = {}) => ({ itemId: id, title, price: '45.00', currency: 'EUR', sku: '', qty: '1', depuis: iso(Date.now() - 9 * J), observateurs: 1, photo: photo1(id), url: 'https://www.ebay.fr/itm/' + id, ...o,
+// Dates FIXES : une annonce publiée depuis le 23 déc. 2026, 22 h 30 reçoit un N° toute seule (src/ebay/numeroEbay.js) ; celles-ci sont d'avant.
+// E4 est d'après, mais déjà partie vers Vinted : son article a déjà son annonce Vinted ⇒ aucun N° neuf non plus.
+const annonce = (id, title, o = {}) => ({ itemId: id, title, price: '45.00', currency: 'EUR', sku: '', qty: '1', depuis: '2026-12-10T09:00:00.000Z', observateurs: 1, photo: photo1(id), url: 'https://www.ebay.fr/itm/' + id, ...o,
   detail: { condition: 'Occasion', categoryId: '53159', categoryName: 'Vêtements, accessoires:Femmes: vêtements:Robes', photos: [photo1(id), photo1(id + 'b')], description: '<p>Portée deux fois, propre.</p>', specifics: { Marque: 'Zara', Taille: 'M', Couleur: 'Noir' }, ...(o.detail || {}) } });
 const E1 = '110000000001', E2 = '110000000002', E3 = '110000000003', E4 = '110000000004', E5 = '110000000005';
 function semer() {
@@ -41,7 +43,7 @@ function semer() {
   pose(`harvest_${A}_listings`, { uid: A, type: 'listings', nItems: 1, capturedAt: iso(t - 4 * 60000), payload: { code: 0, pagination: {}, items: [{ id: 91010001, title: 'Sac cuir', size: '', price: { amount: '45', currency_code: 'EUR' }, is_hidden: false, is_closed: false, is_draft: false, is_reserved: false, photo: { url: photo1('v17') } }] } });
   pose(`harvest_${A}_orders_sold`, { uid: A, type: 'orders_sold', capturedAt: iso(t - 3 * 60000), payload: { pagination: {}, my_orders: [] } });
   pose('ebay_listings', { items: [annonce(E1, 'Robe longue noire'), annonce(E2, 'Robe longue noire', { detail: { condition: '', specifics: {} } }),
-    annonce(E3, 'Sac cuir', { sku: 'VRM-17', detail: { categoryName: 'Vêtements, accessoires:Femmes: sacs, sacs à main' } }), annonce(E4, 'Pull laine gris'), annonce(E5, 'Lampe de bureau', { photo: '', detail: { photos: [] } })], capturedAt: t, complet: true });
+    annonce(E3, 'Sac cuir', { sku: 'VRM-17', detail: { categoryName: 'Vêtements, accessoires:Femmes: sacs, sacs à main' } }), annonce(E4, 'Pull laine gris', { depuis: '2026-12-28T09:00:00.000Z' }), annonce(E5, 'Lampe de bureau', { photo: '', detail: { photos: [] } })], capturedAt: t, complet: true });
   pose('ebay_orders', { orders: [], capturedAt: t, complet: true });
   pose('ebay_comptes', { comptes: [{ principal: true, pseudo: 'vendeur_banc', type: 'particulier', site: 'FR' }] });
   pose('ebay_programmees', { items: [], enLigne: [], complet: true, capturedAt: t });
