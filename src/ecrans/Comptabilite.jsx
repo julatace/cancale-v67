@@ -188,7 +188,8 @@ import { FRAICHEUR_ACHATS_J } from '../fraicheurPublie.js';
 import { venduesParMail, annonceDeVente, LIENS_VENTE_MAIL } from '../venteMailAnnonce.js';   // (2 déc.) plus de « Relier à l'annonce » : le lien vente ↔ annonce est AUTOMATIQUE (identité)
 import { ventesPasRelues, publierPasRelues } from '../ventes/ventesPasRelues.js';   // (11 déc., urgence ventes)
 import NoteVentesPasRelues from '../ventes/NoteVentesPasRelues.jsx';
-import { useCaptures } from '../heureDonnees.js';
+import { siOuvert } from '../siOuvert.js';
+import { useSelonCaptures } from '../heureDonnees.js';
 import { avecVentesEmail, gesteVenteEmail, STATUT_VENTE_EMAIL, groupesVentesEmailEnTete, statutVentesEmail, PREFIXE_SANS_TX } from '../venteEmailFraiche.js';
 import { TAMPONS as TAMPONS_IMPR } from '../impression/thermique.js';
 import { TAILLES_TAMPON, avecChoix, aEcrire, resoudreTampon, avecPlace, skuVeutDescription, avecEtiquetage } from '../impression/tampons.js';
@@ -11719,12 +11720,14 @@ function Comptabilite({ besoins = null, filtreNatif = null, accounts, only, gara
   // (11 déc., urgence ventes) LES COMPTES DONT LA LISTE DES VENTES EST PROUVÉE EN RETARD (src/ventes/ventesPasRelues.js) : une vente
   // reçue par e-mail après sa dernière lecture, ou ses annonces relues plus d'une heure après elle. Ventes et « Dernières ventes »
   // le disent (« Ventes de … lues le … · ouvre Mes ventes ») : une ancienne lecture ne passe jamais pour à jour.
-  const capturesLues = useCaptures('ventes', 'annonces');   // (1er janv.) les dates de lecture arrivent APRÈS les listes de l'appareil
-  const ventesPasReluesL = useMemo(() => { const l = ventesPasRelues({ comptes: accounts, lectures: lecturesVentesVinted(accounts),
+  const calculerPasRelues = () => ventesPasRelues({ comptes: accounts, lectures: lecturesVentesVinted(accounts),
     annonces: Object.fromEntries((accounts || []).map((a) => { const u = String((a && a.vinted_user_id) || ''); const t = u ? _harvestSeen[`${u}_listings`] : NaN; return [u, Number.isFinite(t) ? t : null]; })),
-    ventesEmail, ecarte: acctOff, nomDe: accNameOf }); publierPasRelues(l, { silencieux: true }); return l; },
+    ventesEmail, ecarte: acctOff, nomDe: accNameOf });
+  // (1er janv.) les dates de lecture arrivent APRÈS les listes de l'appareil : le calcul repasse, l'écran seulement si la liste change
+  const pasReluesSelon = useSelonCaptures(() => calculerPasRelues().map((x) => x.uid + ':' + x.lu + ':' + x.nEmail).join('|'));
+  const ventesPasReluesL = useMemo(() => { const l = calculerPasRelues(); publierPasRelues(l, { silencieux: true }); return l; },
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  [accounts, ventesEmail, sales.items, listings.items, hiddenAccts, panelAcctOff, capturesLues]);
+  [accounts, ventesEmail, sales.items, listings.items, hiddenAccts, panelAcctOff, pasReluesSelon]);
   useEffect(() => { publierPasRelues(ventesPasReluesL); }, [ventesPasReluesL]);   // (11 déc.) le robot ne redit pas ces comptes
 
   // ⚠️ `entryByTitle` / `entryKeyByTitle` ont été SUPPRIMÉS : ils rendaient la
@@ -15398,7 +15401,7 @@ function Comptabilite({ besoins = null, filtreNatif = null, accounts, only, gara
     return classerConseils(annBase.filter((it) => decisionsBaisse.has(String(it.id))).map((it) => { const e = numeros[it.id] || {}; const uid = String((it._acc && it._acc.vinted_user_id) || '');
       return { cle: uid + ':' + String(it.id), id: String(it.id), uid, it, numero: e.numero ? String(e.numero) : '', titre: it.title || '', photo: photoArticle(it) || '', age: listedAgeDays(it), d: decisionsBaisse.get(String(it.id)) }; }));
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [bcOuvert, decisionsBaisse, annBase, listings.items, numeros]);
+  }, siOuvert(!!bcOuvert, [bcOuvert, decisionsBaisse, annBase, listings.items, numeros]));
   // (22 déc., finitions-22dec — Julien : « alerte sur les articles qui stagnent ») « UN ARTICLE DORT » : les verdicts DÉJÀ rendus
   // par `baisseConseillee` (baisser, offre aux favoris, republier — src/articleDort.js `entreeVinted`, rien recalculé), sur Annonces
   // une fois les ventes comparables lues (sinon le verdict serait autre que celui de l'écran), au plus un appel par jour et par
@@ -16567,7 +16570,7 @@ function Comptabilite({ besoins = null, filtreNatif = null, accounts, only, gara
   const demandesSuivis = useMemo(() => {
     if (curSub !== 'achats') return '';
     return [...new Set(buysBase.filter(o=>o._acc&&/^\d+$/.test(String(o.transaction_id||''))).map(o=>`harvest_${o._acc?.vinted_user_id||o._acc}_txn_${o.transaction_id}`))].sort().join(',');
-  }, [curSub, buysBase]);
+  }, siOuvert(curSub === 'achats', [curSub, buysBase]));
   useEffect(()=>{
     if(!demandesSuivis)return;
     let stop=false;
@@ -18992,7 +18995,7 @@ function Comptabilite({ besoins = null, filtreNatif = null, accounts, only, gara
     const bestAccount = comptesVendeurs.length>=2 ? comptesVendeurs[0] : null;
     return { joursMoy: daysNb?daysSum/daysNb:null, joursNb:daysNb, bestBrand, caMois, ecoul, online, vendues, bestAccount, comptesVendeurs };
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [curSub, sales.items, annBase, numeros, saleOv, buyByNum, hiddenSales, hiddenAccts, panelAcctOff]);
+  }, siOuvert(curSub === 'ventes', [curSub, sales.items, annBase, numeros, saleOv, buyByNum, hiddenSales, hiddenAccts, panelAcctOff]));
 
   // ── REPÈRE D'ACHAT PAR MODÈLE (proposition 10, 6 octobre) ────────────────
   // « Combien je gagne en moyenne sur une Samba ? » : le prix moyen de REVENTE
@@ -19045,7 +19048,7 @@ function Comptabilite({ besoins = null, filtreNatif = null, accounts, only, gara
     const achatsSeuls = achatsNonLus.filter((nomC) => !(sales.failed || []).includes(nomC));
     return { lignes, tropPeu, nonLus, achatsSeuls };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [repereOuvert, buys.items, buys.error, buys.failed, buysBase, sales.items, sales.failed, ventesNonLues, accounts, hiddenAccts, panelAcctOff]);
+  }, siOuvert(!!repereOuvert, [repereOuvert, buys.items, buys.error, buys.failed, buysBase, sales.items, sales.failed, ventesNonLues, accounts, hiddenAccts, panelAcctOff]));
 
   // Pour le taux d'écoulement, on s'assure que les annonces en ligne sont
   // chargées même en étant sur l'onglet Ventes (harvest-first, donc gratuit).
@@ -19105,7 +19108,7 @@ function Comptabilite({ besoins = null, filtreNatif = null, accounts, only, gara
     const brandList = Object.keys(data).filter(b=>b!=='__ALL__').sort((a,b)=>data[b].total-data[a].total);
     return { months, series, brandList, hasData: brandList.length>0 };
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [showBrandCurves, sales.items, numeros, saleOv, buyByNum, hiddenSales, hiddenAccts]);
+  }, siOuvert(!!showBrandCurves, [showBrandCurves, sales.items, numeros, saleOv, buyByNum, hiddenSales, hiddenAccts]));
 
   // ── Wrapped du vendeur : rétrospective annuelle façon Spotify Wrapped ──
   const [showWrapped, setShowWrapped] = useState(false);
@@ -19187,7 +19190,7 @@ function Comptabilite({ besoins = null, filtreNatif = null, accounts, only, gara
     })).sort((a,b)=> b.nb-a.nb || (b.benefMoy||-1e9)-(a.benefMoy||-1e9));
     return { brands:finalize(brands), sizes:finalize(sizes), total };
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [showSourcing, sales.items, numeros, saleOv, buyByNum, hiddenSales, hiddenAccts]);
+  }, siOuvert(!!showSourcing, [showSourcing, sales.items, numeros, saleOv, buyByNum, hiddenSales, hiddenAccts]));
 
   // ── Saisonnalité : tes meilleurs mois de vente (pour acheter au bon moment) ─
   const seasonality = useMemo(() => {
@@ -20028,7 +20031,7 @@ function Comptabilite({ besoins = null, filtreNatif = null, accounts, only, gara
     const nums = new Map(lignes.map((l) => [l.cle, l.numero]));
     return { m, numero: (c) => nums.get(c) || '' };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [besoinPropositions, sales.items, numeros, saleOv, buyByNum, achatsIdentite, indexRecusAchat, linkedBuyIds, nArticlesTx, lotsDeclares]);
+  }, siOuvert(!!besoinPropositions, [besoinPropositions, sales.items, numeros, saleOv, buyByNum, achatsIdentite, indexRecusAchat, linkedBuyIds, nArticlesTx, lotsDeclares]));
   const propositionVente = (tx) => propositionsPrix.m.get('v:' + tx) || null;
   // ── (6 nov., vague 2 · point 1) LES VENTES ANNULÉES AVANT L'ENVOI, PAIRE CHEZ LUI ──
   // src/annuleesChezToi.js : annulée PROUVÉE par la transaction (`txnAnnuleeAvantEnvoi`,
@@ -20204,7 +20207,7 @@ function Comptabilite({ besoins = null, filtreNatif = null, accounts, only, gara
     try { tres = propositionsArticle(o); } catch (_) { tres = []; }
     try { pistes = pistesArticle(o); } catch (_) { pistes = []; }
     return { tres, pistes };
-  }, [pickerFor, cibleRelier, purchasesPick.loading, purchasesPick.items, liensAchats, liaisonRefus, receptionLiaison, chezMoiParTx]);
+  }, siOuvert(!!pickerFor, [pickerFor, cibleRelier, purchasesPick.loading, purchasesPick.items, liensAchats, liaisonRefus, receptionLiaison, chezMoiParTx]));
   // SON tap. Un achat simple : l'écriture de « Relier un achat » (prix payé du
   // reçu s'il tombe juste — `prixAchatPropose` —, sinon le prix de l'achat).
   // Un LOT : le prix de CET article est demandé (jamais deviné, jamais pré-rempli ;
@@ -20405,7 +20408,7 @@ function Comptabilite({ besoins = null, filtreNatif = null, accounts, only, gara
     const px = pickerFor && pickerFor.price != null ? Number(typeof pickerFor.price === 'object' ? pickerFor.price.amount : pickerFor.price) : NaN;
     return { titre: cibleRelier.titre, marque: cibleRelier.marque, taille: cibleRelier.taille, couleur: cibleRelier.couleur, photo: cibleRelier.photo || '', avantMs: Number.isFinite(ref) ? ref : null, refuses,
       enLigneMs: Number.isFinite(enLigne) ? enLigne : null, prix: Number.isFinite(px) && px > 0 ? px : null, description: String((pickerFor && pickerFor.description) || '') };
-  }, [cibleRelier, liaisonRefus, pickerFor, fichePicker]);
+  }, siOuvert(!!cibleRelier, [cibleRelier, liaisonRefus, pickerFor, fichePicker]));
   // (22 déc., lot achats-ia — Julien : « l'IA seulement sur le Chrome, sur ordinateur ; ça me coûte le moins possible ») QUAND LES
   // RÈGLES HÉSITENT, la photo départage (src/relier/departageAchat.js) : la mesure d'image sur l'appareil, puis l'IA de Chrome si
   // elle est DÉJÀ prête sur cet ordinateur. Aucune IA en ligne, aucune clé, 0 €. Un re-classement seulement : c'est SON toucher qui relie.
@@ -20439,7 +20442,7 @@ function Comptabilite({ besoins = null, filtreNatif = null, accounts, only, gara
     const conv = (p) => (p && p.achat ? { cle: String(p.achat.transaction_id), morceaux: raisonsProposition(p, { prixVente: pickerFor.price, prixAchat: prixPayeAchat(p.achat), genre: pickerFor._saleTx ? 'vente' : 'annonce' }) } : null);
     return { elements: libres.map(elAchat), certains, propositions: { meilleure: conv(r.meilleure), autres: (r.autres || []).map(conv).filter(Boolean), egalite: !!r.egalite } };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [pickerFor, numeros, saleOv, purchasesPick.loading, achatsPick, liensAchats, propsPicker, liaisonRefus, cibleRelier, chezMoiParTx, accounts.length]);
+  }, siOuvert(!!pickerFor, [pickerFor, numeros, saleOv, purchasesPick.loading, achatsPick, liensAchats, propsPicker, liaisonRefus, cibleRelier, chezMoiParTx, accounts.length]));
   const feuillePicker = siOuverte(feuillePickerLue);
   // « Délier » de la feuille : l'écriture de « Délier » de la fiche (`patchDelier`), en UN geste annulable — pas de question.
   // (26 déc., lot ro-relier) Le même article porte parfois son lien à deux endroits (l'annonce d'avant et sa republication, la vente
@@ -20712,7 +20715,7 @@ function Comptabilite({ besoins = null, filtreNatif = null, accounts, only, gara
     let l = []; try { l = achatsAutresVisiblesPourRelier({ lbcAchats: (lbcVentes && lbcVentes.achats) || null, vcAchats: ((vcEtat || vcBrut) && (vcEtat || vcBrut).achats) || null, ebayAchats: Array.isArray(ebayAchats) ? ebayAchats : null, annulee: lbcAnnulee }); } catch (_) { l = []; }
     return l;
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, glisserOuvert ? [true, lbcVentes, vcEtat, vcBrut, ebayAchats] : [false, null, null, null, null]);
+  }, siOuvert(!!glisserOuvert, [lbcVentes, vcEtat, vcBrut, ebayAchats]));
   const achatDepuis = useMemo(() => (relierDepuis ? (buys.items || []).find((o) => String(o.transaction_id) === String(relierDepuis.tx)) || autreAchatDepuis || null : null), [relierDepuis, buys.items, autreAchatDepuis]);
   // (29 déc., revue vinted-achats n° 4) L'achat ouvert n'est pas dans SA liste LUE (annulé, remboursé, disparu) : la feuille le DIT
   // (« achat introuvable »), jamais « chargement » sans fin ; une liste pas encore lue reste « en lecture ».
@@ -20753,12 +20756,12 @@ function Comptabilite({ besoins = null, filtreNatif = null, accounts, only, gara
         marque: String(an.marque || ''), taille: a.taille || '', couleur: '', num: a.numero ? String(a.numero) : '', site: NOM_SITE_ACHAT[a.porteur.site] || a.porteur.site || '', article: a }); }
     return out.sort((a, b) => (Number.isFinite(b.t) ? b.t : -Infinity) - (Number.isFinite(a.t) ? a.t : -Infinity));
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [relierDepuis, achatDepuis, sales.items, numeros, saleOv, fileAchat, accounts.length, articlesSitesGlisser, reliesSitesIci]);
+  }, siOuvert(!!relierDepuis, [relierDepuis, achatDepuis, sales.items, numeros, saleOv, fileAchat, accounts.length, articlesSitesGlisser, reliesSitesIci]));
   const propsDepuis = useMemo(() => {
     if (!relierDepuis || !Array.isArray(articlesDepuis) || !liaison) return null;
     const cles = new Set(articlesDepuis.map((x) => x.key));
     try { return propositionsPourAchat({ liaison, tx: relierDepuis.tx, montrable: (k) => cles.has(k), refus: liaisonRefus }); } catch (_) { return null; }
-  }, [relierDepuis, articlesDepuis, liaison, liaisonRefus]);
+  }, siOuvert(!!relierDepuis, [relierDepuis, articlesDepuis, liaison, liaisonRefus]));
   // (26 déc., lot ro-relier) Le suivant aussitôt : les achats arrivés qui ont un article « très probable » ; aucun ⇒ la feuille se ferme.
   const suivantCertain = (a, x) => {
     if (!liaison || !liaison.parAchat) return false;
@@ -20798,7 +20801,7 @@ function Comptabilite({ besoins = null, filtreNatif = null, accounts, only, gara
       site: [tr(x.genre === 'vente' || x.vendue ? 'rsf.vente' : 'rsf.annonce'), x.site].filter(Boolean).join(' · '), x })),
       propositions: propsDepuis ? { meilleure: (() => { const m = conv(propsDepuis.meilleure); return m && propsDepuis.meilleure.p && propsDepuis.meilleure.p.niveau === 'tres-probable' ? { ...m, sur: true } : m; })(), autres: (propsDepuis.autres || []).map(conv).filter(Boolean), egalite: !!propsDepuis.egalite } : null };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [relierDepuis, articlesDepuis, propsDepuis, numeros, saleOv, sales.items, achatDepuis]);
+  }, siOuvert(!!relierDepuis, [relierDepuis, articlesDepuis, propsDepuis, numeros, saleOv, sales.items, achatDepuis]));
   const feuilleDepuis = siOuverte(feuilleDepuisLue);
   // (18 déc., relier-achat-suggestions) L'achat LU, cible des articles proches (même marque, un mot du modèle, les plus récents d'abord).
   const cibleDepuisLue = useMemo(() => {
@@ -20811,7 +20814,7 @@ function Comptabilite({ besoins = null, filtreNatif = null, accounts, only, gara
     return { titre: achatDepuis.title || '', photo: orderPhoto(achatDepuis) || '', refuses, role: 'achat', recuMs: recMs, recuSource: recMs != null && rec.source === 'clic' ? 'clic' : 'livraison',
       prix: prixPayeAchat(achatDepuis), lot: !!lotDe(achatDepuis).lot };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [achatDepuis, liaisonRefus]);
+  }, siOuvert(!!achatDepuis, [achatDepuis, liaisonRefus]));
   const delierDepuisGeste = (el) => {
     const d = el && el.d; if (!d) return;
     const k = d.ou === 'vente' ? 'vinted_sale_overrides' : 'vinted_annonce_numeros'; const e = (d.ou === 'vente' ? saleOv[d.cle] : numeros[d.cle]) || null;
@@ -21121,7 +21124,7 @@ function Comptabilite({ besoins = null, filtreNatif = null, accounts, only, gara
     if (foc) { const i = out.findIndex((c) => String(c.key) === foc.key); if (i >= 0) out[i] = { ...out[i], lienActuel: foc.lienActuel || null }; else out.unshift(foc); }
     return out;
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [glisserOuvert, fileAchat, fileVendus, fileVendusTous, ventesListe, fileAchatHorsLigne, articlesSitesGlisser, reliesSitesIci, numeros, saleOv, eaGlisserTic, regleEA, lotsTx, lotLiens, buyByNum]);
+  }, siOuvert(!!glisserOuvert, [glisserOuvert, fileAchat, fileVendus, fileVendusTous, ventesListe, fileAchatHorsLigne, articlesSitesGlisser, reliesSitesIci, numeros, saleOv, eaGlisserTic, regleEA, lotsTx, lotLiens, buyByNum]));
   // (31 déc., v19-relier) `cible.deplacer` : l'achat est déjà relié ailleurs (« Déjà reliés » du tableau) — il est DÉTACHÉ de là-bas après SA
   // confirmation (`detacherAvantRelier`, la question d'avant), dans le même geste annulable. Un détenteur introuvable (une annonce d'un autre
   // site, une fiche préparée) ⇒ rien n'est écrit : jamais le même achat compté deux fois.
@@ -21264,7 +21267,7 @@ function Comptabilite({ besoins = null, filtreNatif = null, accounts, only, gara
   };
   const numeroCompleter = async (art, v) => { const it = annonceCompleter(art.id); if (!it) return; sansFeuillePrix.current = true; try { await poserNumero(it, v, ''); } finally { sansFeuillePrix.current = false; } };
   // L'achat qu'une IDENTITÉ désigne (le même fichier photo, src/prixAchatPropose.js) : proposé en tête, relié par SON toucher.
-  const achatsParPhotoCpl = useMemo(() => { if (!enCompleter || !Array.isArray(fillBuyAchats.items)) return null; const m = new Map(); for (const a of fillBuyAchats.items) { const k = a && photoKey(orderPhoto(a)); if (!k) continue; const l = m.get(k); if (l) l.push(a); else m.set(k, [a]); } return m; }, [enCompleter, fillBuyAchats.items]);
+  const achatsParPhotoCpl = useMemo(() => { if (!enCompleter || !Array.isArray(fillBuyAchats.items)) return null; const m = new Map(); for (const a of fillBuyAchats.items) { const k = a && photoKey(orderPhoto(a)); if (!k) continue; const l = m.get(k); if (l) l.push(a); else m.set(k, [a]); } return m; }, siOuvert(!!enCompleter, [enCompleter, fillBuyAchats.items]));
   const identiteCompleter = (art) => { if (!achatsParPhotoCpl || !art || !art.photo) return null; const k = photoKey(art.photo); if (!k) return null;
     return achatParIdentite({ photo: k, venteTx: art.tx || '', venteDate: art.genre === 'vente' && art.ts ? new Date(art.ts).toISOString() : null, achats: achatsParPhotoCpl.get(k) || [], cleDePhoto: (a) => photoKey(orderPhoto(a)), pris: linkedBuyIds }); };
 
@@ -21328,7 +21331,7 @@ function Comptabilite({ besoins = null, filtreNatif = null, accounts, only, gara
     const rattachables = horsRattachables(offBuys, reg, (b) => libelleSourceAchat(b && b.source)).map(enLigneHors);
     return { ...r, achats, hors, rattachables, ventesLues, partielSites: !Array.isArray(autresBenefice) };
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [curSub, asoOuvert, registreFo, sales.items, sales.error, numeros, saleOv, buyByNum, offBuys, autresBenefice, hiddenSales, hiddenAccts]);
+  }, siOuvert(curSub === 'achats' && asoOuvert === 'fournisseurs', [curSub, asoOuvert, registreFo, sales.items, sales.error, numeros, saleOv, buyByNum, offBuys, autresBenefice, hiddenSales, hiddenAccts]));
   // ── (10 nov., lot BG) D'OÙ VIENNENT MES ACHATS — publié pour Statistiques (src/sourceAchats.js) ──
   // Les MÊMES ventes que le relevé de Statistiques (`vrm_stats_ventes` : finalisées, hors
   // masquées ; Leboncoin, eBay, Vestiaire par `autresBenefice`), le bénéfice de la règle
@@ -21501,7 +21504,7 @@ function Comptabilite({ besoins = null, filtreNatif = null, accounts, only, gara
     if (Array.isArray(r.pasEnLigne)) r.pasEnLigne = r.pasEnLigne.map((x) => ({ ...x, titre: x.achat.title || '', photo: orderPhoto(x.achat) || (photosTxAchats[x.tx] && photosTxAchats[x.tx].photo) || '' }));
     return r;
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [curSub, asoOuvert, buys.items, buys.error, infosAchatsLues, pickupDone, articlesAchats, listings.items, listings.ko, listingDates, presentesAnnonceIds, annoncesVendues, photosTxAchats]);
+  }, siOuvert(curSub === 'achats' && asoOuvert === 'delai', [curSub, asoOuvert, buys.items, buys.error, infosAchatsLues, pickupDone, articlesAchats, listings.items, listings.ko, listingDates, presentesAnnonceIds, annoncesVendues, photosTxAchats]));
   // Les N° libres (fiche numérotée, aucun achat relié) : ce qu'il peut relier d'un tap.
   const asoFichesLibres = useMemo(() => {
     if (curSub !== 'achats' || !asoOuvert) return [];
@@ -21512,7 +21515,7 @@ function Comptabilite({ besoins = null, filtreNatif = null, accounts, only, gara
       out.push({ cle: k, numero: String(e.numero).trim(), titre: e.title || '', photo: e.photo || '' });
     }
     return out.sort((a, b) => (Number(b.numero) || 0) - (Number(a.numero) || 0));
-  }, [curSub, asoOuvert, numeros, offBuys]);
+  }, siOuvert(!!(curSub === 'achats' && asoOuvert), [curSub, asoOuvert, numeros, offBuys]));
   const asoLots = useMemo(() => {
     if (curSub !== 'achats' || asoOuvert !== 'lots') return undefined;
     if (!Array.isArray(buys.items) || infosAchatsLues === undefined) return buys.error ? null : undefined;
@@ -21531,14 +21534,14 @@ function Comptabilite({ besoins = null, filtreNatif = null, accounts, only, gara
     }
     return out.sort((x, y) => new Date(y.achat.date || 0) - new Date(x.achat.date || 0));
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [curSub, asoOuvert, buys.items, buys.error, infosAchatsLues, articlesAchats, numeros, saleOv, lotsDeclares, repartitionsLots, indexRecusAchat, photosTxAchats]);
+  }, siOuvert(curSub === 'achats' && asoOuvert === 'lots', [curSub, asoOuvert, buys.items, buys.error, infosAchatsLues, articlesAchats, numeros, saleOv, lotsDeclares, repartitionsLots, indexRecusAchat, photosTxAchats]));
   const asoDeclarables = useMemo(() => {
     if (curSub !== 'achats' || asoOuvert !== 'lots') return [];
     return buysBase.filter((a) => a && a.transaction_id != null && !achatSansCout(a) && !estLotApp(a))
       .sort((x, y) => new Date(y.date || 0) - new Date(x.date || 0)).slice(0, 200)
       .map((a) => ({ tx: String(a.transaction_id), titre: a.title || '', photo: orderPhoto(a) || '', prix: prixAchatCentimes(a), date: a.date ? new Date(a.date).toLocaleDateString(localeCourante()) : '' }));
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [curSub, asoOuvert, buysBase, lotsDeclares, nArticlesTx]);
+  }, siOuvert(curSub === 'achats' && asoOuvert === 'lots', [curSub, asoOuvert, buysBase, lotsDeclares, nArticlesTx]));
   // Les écritures — chacune sur SON clic.
   const poserPatchAchat = (cle, patch) => {
     if (cle.startsWith('v:')) setSaleOverride(cle.slice(2), patch);
@@ -21638,7 +21641,7 @@ function Comptabilite({ besoins = null, filtreNatif = null, accounts, only, gara
     }
     return m;
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [curSub, ventesComptees, declarables, autresBenefice, autresEnCoursBenefice, lbcLu, ebayCmd, numeros, saleOv, buyByNum, lotsTx]);
+  }, siOuvert(curSub === 'achats', [curSub, ventesComptees, declarables, autresBenefice, autresEnCoursBenefice, lbcLu, ebayCmd, numeros, saleOv, buyByNum, lotsTx]));
   // Le prix PAYÉ du lot : le reçu juste au centime (`totalARepartir(…, 'paye', …)`), sinon le prix de la commande — dit lequel.
   const prixDuLot = (a) => { const tx = String(a.transaction_id || ''); const p = totalARepartir(a, 'paye', ventilationDeTx(tx)); if (Number.isSafeInteger(p)) return { prixC: p, source: 'recu' }; const c = prixAchatCentimes(a); return Number.isSafeInteger(c) ? { prixC: c, source: 'commande' } : { prixC: null, source: null }; };
   // Le suivi d'UN achat, ou null s'il n'est pas un lot (la règle `estLotSuivi`).
@@ -21728,7 +21731,7 @@ function Comptabilite({ besoins = null, filtreNatif = null, accounts, only, gara
       out.push({ cle: k, numero: String(e.numero).trim(), titre: e.title || '', photo: e.photo || '', taille: e.size || '', at: e.numberedAt || '' });
     }
     return out;
-  }, [lotSuiviTx, numeros, offBuys]);
+  }, siOuvert(!!lotSuiviTx, [lotSuiviTx, numeros, offBuys]));
   // « Du même achat » : les articles libres dont la photo est EXACTEMENT un fichier de CET achat (identité, `candidatsMemeAchat`).
   // Sûrs ⇒ reliés tout seuls à l'ouverture de la feuille (cases libres, un geste annulable dit), une fois par lot ouvert.
   const candidatsLot = useMemo(() => {
@@ -21736,7 +21739,7 @@ function Comptabilite({ besoins = null, filtreNatif = null, accounts, only, gara
     const a = buysBase.find((o) => String(o.transaction_id) === String(lotSuiviTx)); if (!a) return [];
     return candidatsMemeAchat(fichesLibresLot, [orderPhoto(a), photosTxAchats[String(lotSuiviTx)] && photosTxAchats[String(lotSuiviTx)].photo].filter(Boolean), photoKey);
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [lotSuiviTx, fichesLibresLot, photosTxAchats, buysBase]);
+  }, siOuvert(!!lotSuiviTx, [lotSuiviTx, fichesLibresLot, photosTxAchats, buysBase]));
   const autoLotFait = useRef('');
   useEffect(() => {
     if (!lotSuiviTx || autoLotFait.current === lotSuiviTx || !candidatsLot.length) return;
@@ -21783,7 +21786,7 @@ function Comptabilite({ besoins = null, filtreNatif = null, accounts, only, gara
     }
     return m;
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [diviserTx, listings.items, sales.items, numeros, saleOv]);
+  }, siOuvert(!!diviserTx, [diviserTx, listings.items, sales.items, numeros, saleOv]));
   // Les N° VENDUS (une part vendue ⇒ « Regrouper » refusé). Ventes pas lues ⇒ null (pas su ⇒ refusé, dit).
   const numsVendusDiviser = useMemo(() => {
     if (!diviserTx || !Array.isArray(sales.items)) return null;
@@ -21796,7 +21799,7 @@ function Comptabilite({ besoins = null, filtreNatif = null, accounts, only, gara
     }
     return s;
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [diviserTx, sales.items, numeros, saleOv]);
+  }, siOuvert(!!diviserTx, [diviserTx, sales.items, numeros, saleOv]));
   const venduDuNum = (n) => (numsVendusDiviser ? numsVendusDiviser.has(cleNum(n)) : null);
   // Ses paires numérotées SANS achat relié : il peut en choisir une pour une part (sinon : un nouveau N°).
   const fichesLibresDiviser = useMemo(() => {
@@ -21809,7 +21812,7 @@ function Comptabilite({ besoins = null, filtreNatif = null, accounts, only, gara
         prixVente: prixVenteParNum ? (prixVenteParNum.get(cleNum(e.numero)) || null) : null });
     }
     return out.sort((a, b) => (Number(b.numero) || 0) - (Number(a.numero) || 0));
-  }, [diviserTx, numeros, prixVenteParNum]);
+  }, siOuvert(!!diviserTx, [diviserTx, numeros, prixVenteParNum]));
   const settersDivision = { vinted_annonce_numeros: setNumeros, vinted_buyprice_by_num: setBuyByNum, vrm_lots_declares: setLotsDeclares, [CLE_DIVISIONS]: setDivisionsAchats };
   const lusDivision = () => ({ fiches: load('vinted_annonce_numeros', {}) || {}, couts: load('vinted_buyprice_by_num', {}) || {}, neuves: load('vrm_fiches_neuves', {}) || {},
     declares: load('vrm_lots_declares', {}) || {}, divisions: load(CLE_DIVISIONS, {}) || {} });
@@ -22305,7 +22308,7 @@ function Comptabilite({ besoins = null, filtreNatif = null, accounts, only, gara
     const p = partageMois({ entree: entreeDeLignes(reportMonth, report.saleLines, Math.round(report.ca * 100) / 100), ...PCdecl.ctx });
     return p.concerne ? p : null;
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [report, reportMonth, PCdecl.ctx]);
+  }, siOuvert(!!report, [report, reportMonth, PCdecl.ctx]));
   const [declForm, setDeclForm] = useState(null);     // null | { regle, montant }
   useEffect(() => { setDeclForm(null); }, [reportMonth, showReport]);
   const moisAncienneRegle = reportMonth <= '2026-09';
@@ -22327,7 +22330,7 @@ function Comptabilite({ besoins = null, filtreNatif = null, accounts, only, gara
     const S = sommeConnue(lues, montantCommandeLu);
     return { ids, ca: S.total == null ? 0 : S.total, manque: S.manque };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [moisAncienneRegle, ventesComptees, reportMonth, hiddenAccts, panelAcctOff]);
+  }, siOuvert(!!moisAncienneRegle, [moisAncienneRegle, ventesComptees, reportMonth, hiddenAccts, panelAcctOff]));
   const declarerMois = (regle, montantTxt, payeTxt) => {
     // ⚠️ LA GARDE EST DANS LE GESTE, pas seulement sur le bouton (revue du
     //    6 octobre) : une lecture peut tomber PENDANT que le formulaire est
@@ -23180,7 +23183,7 @@ function Comptabilite({ besoins = null, filtreNatif = null, accounts, only, gara
     litiges: siteLitiges ? litigesDuSite(litigesVentesEcran, siteLitiges) : litigesVentesEcran,
     retours: retoursPourSite(retoursSuivis, siteLitiges || null), aReceptionner: retourAReceptionner })),
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  [curSub, litigesVentesEcran, retoursSuivis, siteLitiges]);
+  siOuvert(curSub === 'litiges', [curSub, litigesVentesEcran, retoursSuivis, siteLitiges]));
   // (24 déc., compta-juste-2, proposition 162) Ce que les retours du mois ont coûté, EN EUROS (src/coutRetours.js) : les mêmes lignes
   // que les cas (`retoursSuivis`), le prix d'achat SAISI par SON N° (jamais deviné), le prix de vente LU ; frais de retour : aucun lu.
   const coutRetoursDuMois = useMemo(() => (curSub !== 'litiges' ? undefined : coutRetoursMois(retoursPourSite(retoursSuivis, siteLitiges || null), {
@@ -23188,13 +23191,13 @@ function Comptabilite({ besoins = null, filtreNatif = null, accounts, only, gara
     montantVente: (l) => { if (!l || l.plateforme !== 'vinted' || !l.vente) return null; const e = montantCommandeLu(l.vente); return e == null ? null : Math.round(e * 100); },
     fraisRetour: () => null })),
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  [curSub, retoursSuivis, siteLitiges]);
+  siOuvert(curSub === 'litiges', [curSub, retoursSuivis, siteLitiges]));
   const retoursModeles = useMemo(() => {
     if (curSub !== 'litiges') return null;
     const ventes = sales.items === null || !txnPret ? undefined : (sales.error ? null : (sales.items || []).filter((o) => !acctOffOf(o)));
     return retoursParModele({ ventes, etats: TXN_ETATS_LU === false ? null : etatTxn, emails: emailsLitiges });
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [curSub, sales.items, sales.error, txnPret, emailsLitiges, accounts]);
+  }, siOuvert(curSub === 'litiges', [curSub, sales.items, sales.error, txnPret, emailsLitiges, accounts]));
   const actionsVentes = React.useRef(null);
   actionsVentes.current = { imprimerBordereauVente, markPairLost, unmarkPairLost, onLocate, openPicker, rechargerLabels, setSaleOverride, toggleHidden, demanderDepose: deposeVente.demander };
   const actionsVentesProxy = React.useMemo(() => {
