@@ -83,7 +83,7 @@ const etatInitial = (o = {}) => [
   { owner: V1, id: 'ebay_comptes', data: { comptes: [{ cle: CLE1, pseudo: 'vendeur_un', principal: true, ajouteLe: 1 }], rev: 1 } },
   { owner: V1, id: 'ebay_tokens', data: { refresh_token: 'rt-de-banc', savedAt: 1 } },
   { owner: V1, id: 'main', data: { vrm_numerotation: null, vinted_annonce_numeros: o.fiches || fiches(), vrm_ebay_liens: {}, vrm_annonces_retirees: {}, vrm_lbc_liens: {} } },
-  { owner: V1, id: 'ebay_listings', data: { items: [{ itemId: ITEM, sku: 'VRM-17', title: 'Nike Air Max 90 blanc taille 42' }, { itemId: ITEM2, sku: 'VRM-18', title: 'Nike Air Max 90 blanc taille 42' }] } },
+  { owner: V1, id: 'ebay_listings', data: { items: [{ itemId: ITEM, sku: 'VRM-17', title: 'Nike Air Max 90 blanc taille 42', depuis: '2026-12-20T10:00:00.000Z' }, { itemId: ITEM2, sku: 'VRM-18', title: 'Nike Air Max 90 blanc taille 42', depuis: '2026-12-20T10:00:00.000Z' }] } },
   { owner: V1, id: `harvest_${UID}_listings`, data: { uid: Number(UID), capturedAt: iso(Date.now() - 600000), payload: { items: [VA, VB, VC].map((id) => ({ id: Number(id), title: 'Nike Air Max 90 blanc', is_closed: false, is_hidden: false, is_draft: false, price: { amount: '90', currency_code: 'EUR' } })) } } },
   { owner: V1, id: `harvest_${UID}_enligne`, data: { capturedAt: iso(Date.now() - 600000), complet: true, ids: [VA, VB, VC], items: null } },
   { owner: V1, id: 'lbc_listings', data: { items: { [LBC]: { id: LBC, status: 'active', ref: '17', account: 'lbcacc1', subject: 'Nike Air Max 90', seenAt: iso(Date.now() - 600000) } }, lectures: { lbcacc1: { at: iso(Date.now() - 600000), total: 1, n: 1, ids: [LBC] } } } },

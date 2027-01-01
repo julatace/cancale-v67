@@ -410,20 +410,23 @@ const lignesToutes = (pg) => pg.evaluate(() => [...document.querySelectorAll('[d
         dit(!!fl && fl.choix === 'toutes' && fl.sites.join('|') === 'toutes|vinted|leboncoin|vestiaire|ebay', 'B. (rouvert) Ventes : Toutes · Vinted · Leboncoin · Vestiaire · eBay (ORDRE_FILTRE), sur « Toutes »', JSON.stringify(fl));
         await ctx.close();
       });
-      await essaie(`${qui} : filtre ventes`, async () => {
-        const { ctx, pg, errs } = await ouvrir(b, tel, 'ventes');
+      // (30 déc., Julien : « il n'y a rien de visuellement présent dans l'application pour l'instant ») Leboncoin et Vestiaire cachés :
+      // aucune pilule, même avec des ventes Leboncoin lues (elles restent dans « Toutes »). C et G se jugent sur eBay, et sur
+      // Leboncoin une fois rouvert.
+      for (const [rouvertF, siteF, nF] of tel ? [[false, 'ebay', 1], [true, 'leboncoin', 2]] : [[false, '', 0]]) await essaie(`${qui} : filtre ventes${rouvertF ? ' (rouvert, choisi)' : ''}`, async () => {
+        const { ctx, pg, errs } = await ouvrir(b, tel, 'ventes', rouvertF ? { rouvert: true } : undefined);
         await terminees(pg, tel);
         let fl = await filtre(pg, 'ventes');
-        dit(!!fl && fl.choix === 'toutes' && (!tel || fl.sites.join('|') === 'toutes|vinted|leboncoin|ebay'), 'B. Ventes : Toutes · Vinted · Leboncoin (ses ventes lues) · eBay, sans Vestiaire (caché), sur « Toutes » (rien de retenu)', JSON.stringify(fl));
+        if (!rouvertF) dit(!!fl && fl.choix === 'toutes' && (!tel || (fl.sites.join('|') === 'toutes|vinted|ebay' && fl.n.toutes === '6')), 'B. Ventes : Toutes (les 2 ventes Leboncoin comptées) · Vinted · eBay, sans Leboncoin ni Vestiaire (cachés), sur « Toutes » (rien de retenu)', JSON.stringify(fl));
         if (tel) {
-          await FSC.choisirSite(pg, tel, 'ventes', 'leboncoin');
+          await FSC.choisirSite(pg, tel, 'ventes', siteF);
           const rows = await lignesToutes(pg); fl = await filtre(pg, 'ventes');
-          dit(fl && fl.choix === 'leboncoin' && rows.length === 2 && rows.every((r) => r.site === 'leboncoin'), 'C. « Leboncoin » ne montre QUE ses ventes', JSON.stringify(rows.map((r) => r.site + ':' + r.id)));
+          dit(fl && fl.choix === siteF && rows.length === nF && rows.every((r) => r.site === siteF), `C. « ${siteF} » ne montre QUE ses ventes`, JSON.stringify(rows.map((r) => r.site + ':' + r.id)));
           await toucher(pg, tel, 'nav[data-n-onglets] [data-nav-entree="achats"]');
           await toucher(pg, tel, 'nav[data-n-onglets] [data-nav-entree="ventes"]');
           await terminees(pg, tel);
           fl = await filtre(pg, 'ventes');
-          dit(!!fl && fl.choix === 'leboncoin', 'G. Ventes rouvre sur le dernier filtre choisi (Leboncoin)', JSON.stringify(fl));
+          dit(!!fl && fl.choix === siteF, `G. Ventes rouvre sur le dernier filtre choisi (${siteF})`, JSON.stringify(fl));
         }
         dit(errs.length === 0, `${qui} : aucune erreur`, errs.join(' | '));
         await ctx.close();

@@ -27,7 +27,7 @@ export function lireFormeVue(tab) {
   const rm = main.getBoundingClientRect(), k = main.offsetWidth ? rm.width / main.offsetWidth : 1;   // la densité choisie (zoom)
   // Le haut du contenu : 4 px sous la tête de l'écran (une ligne ; Messages : le bloc qui porte son titre).
   const haut = (tete.closest('.n-v3-bloc') || tete).getBoundingClientRect().bottom / k + 4;
-  if (tab === 'achats') { const b = main.querySelector('.apt-barre'), y = b && b.getClientRects().length ? Math.round(b.getBoundingClientRect().top / k - haut) : -1; return y >= 0 && y < 500 ? { o: y } : null; }
+  if (tab === 'achats') { const b = main.querySelector('.apt-barre'), y = b && b.getClientRects().length ? Math.round(b.getBoundingClientRect().top / k - haut) : -1; const g = main.querySelector('.av3-tel > .apt-geo'); return y >= 0 && y < 500 ? { o: y, c: g && g.getClientRects().length ? 1 : 0 } : null; }   // (1er janv.) `c` : une carte SOUS les onglets
   // (28 déc., v18-defauts — banc reperes-fixes, Ventes « retour ») Les rangées qui commencent JUSTE sous le bas de l'écran sont notées aussi :
   // la forme d'attente en dessine jusqu'à ~760 px du haut, et une rangée devinée au pas des précédentes tombait 35 px trop haut quand un
   // en-tête de groupe (« En route ») la précédait. Des nombres de pixels seulement, comme avant.
@@ -47,11 +47,13 @@ export function noterFormeVue(tab, stockage = (typeof localStorage !== 'undefine
 }
 
 // (28 déc., v18-visuel2) Pendant la lecture d'Achats (téléphone), la place de la carte des relais n'est tenue que si CETTE case l'avait la dernière
-// fois (sa ligne des cases notée sous une carte : plus de 132 px du haut — les 72 px de la bande « Dépensé », 31 déc., puis 60) ; jamais vue ⇒ aucune case ne la tient. La même règle que la forme d'avant l'app (scripts/audit-demarrage-titres.cjs `F.achats`).
+// fois (notée avec la place de la ligne des cases) ; jamais vue ⇒ aucune case ne la tient. La même règle que la forme d'avant l'app (scripts/audit-demarrage-titres.cjs `F.achats`).
 export function carteAchatsAttendue(vue, stockage = (typeof localStorage !== 'undefined' ? localStorage : null)) {
-  let o = null;
-  try { const t = JSON.parse((stockage && stockage.getItem(CLE_FORMES)) || 'null') || {}; const v = t['achats:' + vue] || (vue === 'retirer' ? t.achats : null); o = v && Number(v.o); } catch (_) { o = null; }
-  if (Number.isFinite(o) && o >= 0 && o < 500) return o > 132;
+  let v = null;
+  try { const t = JSON.parse((stockage && stockage.getItem(CLE_FORMES)) || 'null') || {}; v = t['achats:' + vue] || (vue === 'retirer' ? t.achats : null); } catch (_) { v = null; }
+  // Noté avant le 1er janv. (la carte AU-DESSUS des onglets) : pas de `c`, la ligne des cases à plus de 132 px disait la carte.
+  const o = v && typeof v === 'object' ? Number(v.o) : NaN;
+  if (Number.isFinite(o) && o >= 0 && o < 500) return v.c === undefined ? o > 132 : v.c === 1;
   // Jamais vue sur cet appareil : rien n'est tenu (la carte n'existe que si un point a sa place sur la carte) — la réserver d'office
   // faisait remonter les cases de 220 px quand elle ne venait pas (banc boutons-stables-partout S1, Achats 390 : CLS 0,033).
   return false;

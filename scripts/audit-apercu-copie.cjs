@@ -22,7 +22,7 @@ function controler(ap, app, copies, D) {
   const l = (/NAV_TACHE\.copieDe = \(t, sub\) => \{[^\n]*/.exec(app) || [''])[0];
   D(/!instantaneAuMoinsPermis/.test(l), 'sans abonnement : jamais de copie lisible');
   D(/copieMontrable\(copieEnMemoire\(uidInstantane, t, ctx\), \{ owner: uidInstantane, ecran: t, ctx, largeur:/.test(l), 'LA règle des copies juge au moment du toucher (vendeur, contexte, jour, largeur)');
-  D(/ECRANS_OUVERTS\.has\(t\) && !COPIES_FRAICHES\.has\(t \+ '\|' \+ ctxCopie\(t, sub\)\)/.test(l) && /const bientot = \(ms = 2500\) => \{ COPIES_FRAICHES\.delete\(ecran \+ '\|' \+ ctx\);/.test(app), 'un écran déjà ouvert qui a changé depuis la prise : pas sa copie d\'avant');
+  D(/ECRANS_OUVERTS\.has\(t\) && !COPIES_FRAICHES\.has\(t \+ '\|' \+ ctxCopie\(t, sub\)\)/.test(l) && /const bientot = \(ms = [^)]*\)[^)=]*\) => \{ COPIES_FRAICHES\.delete\(ecran \+ '\|' \+ ctx\);/.test(app), 'un écran déjà ouvert qui a changé depuis la prise : pas sa copie d\'avant');
   D(/copieDAutreCase\(c, t\)/.test(l), 'Achats : jamais une autre case que son choix');
   D(/pointer-events:none/.test(ap.slice(ap.indexOf('function poserCopie'))) && /setAttribute\('inert', ''\)/.test(ap) && /natif\.copie\.vuA/.test(ap), 'inerte, datée, et le doigt traverse');
   D(/_memoire\.set\(cle, c\);/.test(copies), 'la page garde la copie la plus récente');

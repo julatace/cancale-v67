@@ -113,3 +113,16 @@ Non joué : deux extensions installées côte à côte, et la vraie boutique.
 ⚠️ Qui a besoin de Leboncoin ou de Vestiaire dans l'extension (le propriétaire) garde le paquet installé à la main.
 
 À refaire à la livraison : les zips de `public/` (les audits de zip restent rouges d'ici là, prouvés verts sur une copie aux zips refaits).
+
+## Deux VRM ensemble (le zip et la boutique), essayées côte à côte
+
+Une seule agit : la boutique d'abord, sinon la plus récente (règle `copieGagne`, 5.775). L'essai dans Chromium a montré trois manques, corrigés :
+
+- un onglet Vinted ouvert AVANT l'installation n'annonçait rien, et la page ne s'annonçait que sept fois : les deux copies pouvaient
+  s'ignorer. Le fond s'annonce maintenant à l'installation et avant tout geste (au plus toutes les 4 min), `<copie-dite-regle>` ;
+- la carte affichée restait celle de la première arrivée, même en pause : celle qui travaille prend sa place ;
+- rien ne disait de retirer l'ancienne : bandeau dans le panneau et ligne dans la fenêtre de l'icône, avec « Ouvrir les extensions ».
+
+Banc : `ext-nouvel-utilisateur.cjs --seul=deux` (D0 à D16), la vraie 5.823.2 à côté du paquet fabriqué. Limites : une version
+d'avant la 5.775 n'entend pas l'annonce (l'app, elle, passe en lecture seule dès que deux extensions répondent) ; si la copie de la
+boutique n'est pas connectée à VRM, aucune des deux n'agit.

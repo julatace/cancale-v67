@@ -417,7 +417,7 @@ optional (optional_host_permissions): https://getkops.com/*, https://*.getkops.c
 |---|---|---|
 | Informations permettant d'identifier personnellement l'utilisateur | **oui** ✅ | e-mail du compte VRM, pseudos des comptes de revente ; nom et adresse de livraison des acheteurs sur les commandes |
 | Informations sur la santé | non ❌ | — |
-| Informations financières et de paiement | **oui** ✅ | montants des ventes et des achats, soldes du porte-monnaie Vinted (jamais un numéro de carte) |
+| Informations financières et de paiement | **oui** ✅ | montants des ventes et des achats, soldes du porte-monnaie Vinted, cotisations sociales affichées ou retenues par Vinted (jamais un numéro de carte) |
 | Informations d'authentification | **oui** ✅ | jetons de session des comptes de revente, session VRM ; e-mail et mot de passe VRM tapés dans l'extension (envoyés une fois au service de connexion de VRM, jamais gardés) |
 | Communications personnelles | **oui** ✅ | messages des conversations de vente |
 | Position | non ❌ | — (l'adresse d'un point relais est celle d'un commerce, rangée avec la commande) |
