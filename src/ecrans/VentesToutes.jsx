@@ -125,12 +125,16 @@ function LiensDansFiche({ l }) {
 // Le transporteur d'une vente de la liste : celui que Colis dit pour SA transaction (toutes ses sources), sinon le bordereau de la ligne. Jamais deviné.
 const transporteurLigne = (l) => (l && l.site === 'vinted' && NET_VENTES.transporteur && NET_VENTES.transporteur(l.id)) || (l && l.tr && l.tr.cle ? l.tr : null);
 // (31 déc., v19-ventes) LA PISTE DE LA VENTE OUVERTE (du dépôt à l'argent reçu, avec les dates lues) dans SA fiche, au téléphone et à l'ordinateur.
-// Calculée pour la seule fiche ouverte ; rien de lu que l'argent ⇒ pas de piste vide (la fiche dit déjà la date de l'argent).
+// Calculée pour la seule fiche ouverte.
 function PisteVenteOuverte() {
   const x = React.useSyncExternalStore(abonner, ligneOuverte, ligneOuverte);
   if (!x || x.contexte !== 'vente' || x.site !== 'vinted' || !x.tx || !NET_VENTES.parcours) return null;
   const p = NET_VENTES.parcours(x.tx);
-  if (!p || p.parcours.etapes.filter((e) => e.etat === 'fait').length < 2) return null;
+  const faits = p ? p.parcours.etapes.filter((e) => e.etat === 'fait') : [];
+  if (!faits.length) return null;
+  // Rien de lu que l'argent (un vieux colis) : UNE ligne, pas quatre étapes « pas encore su ».
+  if (faits.length === 1 && faits[0].cle === 'argent') return <DansFiche cle={x.cle} place="actions" seulementFiche><div data-vn-parcours={'v:' + x.tx} data-envoi-parcours={x.tx} data-envoi-groupe="argent"><div data-envoi-etape="argent" data-envoi-etat="fait" data-envoi-t={faits[0].t != null ? String(faits[0].t) : ''}>
+    <Natif.Groupe><Natif.Rangee titre={tr('fd.h.verse')} valeur={faits[0].t != null ? dateLoc(faits[0].t, { day: 'numeric', month: 'long', year: 'numeric' }) : ''}/></Natif.Groupe></div></div></DansFiche>;
   return <DansFiche cle={x.cle} place="actions" seulementFiche><div data-vn-parcours={'v:' + x.tx}><ParcoursEnvoi parcours={p.parcours} transporteur={p.transporteur} lien={p.lien} cle={x.tx}/></div></DansFiche>;
 }
 function VentesToutes({ sites: sitesTous, seulSite = null, ventesVinted, ventesKO, comptes, panelOff, lbcVentes, lbcLu, ebayTous, onOuvrir, onPro, seulesAnnulees = false, caseListe = '', ventesEmail = null, onGererEbay = null, compteSeul = false }) {
