@@ -11,6 +11,7 @@ require('./_porte-banc.cjs');
 //   --seul=pannes    : service worker tué en plein travail, hors ligne, session expirée.
 //   --seul=refus     : 429, 403, vérification anti-robot, chacun dans un navigateur neuf, sur SON toucher « Mettre à jour ».
 //   --seul=langues   : le navigateur en anglais et en allemand, fenêtre étroite (360 px).
+//   --seul=acces     : clavier, noms des boutons, contrastes, onglet par onglet ; --seul=poids : la page Vinted avec et sans elle.
 //   --seul=injection : du code écrit dans un titre, un pseudo, un message ne devient ni balise ni script.
 //  `BANC_EXT=<arbre>/vinted-sync-extension` : la preuve sur le code d'avant. `BANC_CAPTURE=<dossier>` : captures.
 // ════════════════════════════════════════════════════════════════════════════
@@ -24,7 +25,7 @@ const DIST = path.resolve(process.env.BANC_DIST || path.join(RACINE, 'dist'));
 const PORT0 = Number(process.env.BANC_PORT) || 4860;
 const CAPT = process.env.BANC_CAPTURE || '';
 const arg = (n, d) => { const a = process.argv.find((x) => x.startsWith('--' + n + '=')); return a ? a.slice(n.length + 3) : d; };
-const SEULS = arg('seul', 'accord,ecrans,pannes,refus,langues,injection').split(',');
+const SEULS = arg('seul', 'accord,ecrans,pannes,refus,langues,acces,poids,injection').split(',');
 const attendre = (ms) => new Promise((r) => setTimeout(r, ms));
 const attendreQue = async (fn, ms, pas = 250) => { const t0 = Date.now(); while (Date.now() - t0 < ms) { const v = await fn().catch(() => null); if (v) return v; await attendre(pas); } return null; };
 let ok = 0, ko = 0;
@@ -158,6 +159,10 @@ const S = {
       await toucher(n.pg, '[data-choix="non"]'); await promener(n); await attendre(6000); await n.photo('accord-4-refus');
       dit(n.recu().length === 0, 'A13 « Non » : rien n’est rangé', n.recu().join(', '));
       dit(!(await question(n.pg)), 'A14 « Non » : plus aucune question', JSON.stringify(await question(n.pg)));
+      // … et il change d'avis : un bouton du panneau le permet, et la lecture commence.
+      await n.vinted('/'); await attendre(3000); await ouvrirPanneau(n); await attendre(1500); await n.photo('accord-5-refus-panneau'); let rev = await toucher(n.pg, '[data-capter]');
+      if (!rev) for (const o of ['moncompte', 'parametres']) { await toucher(n.pg, `[data-onglet-b="${o}"]`); await attendre(1500); await n.photo('accord-6-' + o); rev = await toucher(n.pg, '[data-capter]'); if (rev) break; }
+      dit(rev && !!(await attendreQue(async () => n.recu().some((x) => /^compte 111/.test(x)), 9000)), 'A15 après un « Non », il peut dire oui depuis le panneau', rev + ' ' + n.recu().join(', '));
     } finally { await n.fermer(); }
   },
   // Il installe, il regarde : pas connecté à VRM, pas connecté à Vinted, puis il se connecte et ouvre chaque onglet.
@@ -233,6 +238,49 @@ const S = {
         for (const o of ['', ...await lireOnglets(t.pg)]) { if (o) { await toucher(t.pg, `[data-onglet-b="${o}"]`); await attendre(900); } const c = await chevauchements(t.pg); dit(Array.isArray(c) && !c.length, `L6 ${lang} 360 px ${o || 'ouverture'} : aucun bouton sur un texte`, (c || ['pas lu']).join(' | ')); }
         dit(!t.erreurs.length, `L5 ${lang} : aucune erreur de console`, t.erreurs.join(' | '));
       } finally { await t.fermer(); } }));
+  },
+  // Au clavier, pour un lecteur d'écran, et les contrastes (WCAG AA : 4,5 ; 3 pour un grand texte), onglet par onglet.
+  async acces(i) {
+    console.log('\n— CLAVIER, NOMS, CONTRASTES');
+    const t = await ouvrir(i + 50); try {
+      await repondre(t, 'oui', 'oui'); await promener(t); await attendre(5000); await t.vinted('/'); await attendre(3000);
+      const foyer = () => panneau(t.pg, (R) => { const e = R.activeElement; if (!e) return null; const c = getComputedStyle(e), b = e.getBoundingClientRect(); return { nom: (e.getAttribute('aria-label') || e.textContent || '').trim().slice(0, 40), cl: e.className, on: !!R.querySelector('.carte.on'), dedans: !!e.closest('.carte'), vu: b.width > 0 && (c.outlineStyle !== 'none' && parseFloat(c.outlineWidth) > 0 || c.boxShadow !== 'none') }; });
+      let f = null; for (let k = 0; k < 25 && !(f && /btn/.test(f.cl)); k++) { await t.pg.keyboard.press('Tab'); f = await foyer(); }
+      dit(f && /btn/.test(f.cl) && f.vu, 'C1 le logo s’atteint au clavier et son foyer se voit', JSON.stringify(f));
+      await t.pg.keyboard.press('Enter'); await attendre(2500); dit(await ouvertP(t.pg), 'C2 Entrée ouvre le panneau');
+      const vus = []; for (let k = 0; k < 30; k++) { await t.pg.keyboard.press('Tab'); vus.push(await foyer()); }
+      const d = vus.filter((x) => x && x.dedans); dit(new Set(d.map((x) => x.nom)).size >= 12, 'C3 Tab parcourt le panneau', JSON.stringify(vus.map((x) => x && x.nom)));
+      dit(d.every((x) => x.vu), 'C4 le foyer se voit sur chaque bouton', d.filter((x) => !x.vu).map((x) => x.nom).join(' | '));
+      await t.pg.keyboard.press('Escape'); await attendre(900); dit(!(await ouvertP(t.pg)), 'C5 Échap le ferme'); await ouvrirPanneau(t);
+      for (const o of await lireOnglets(t.pg)) { await toucher(t.pg, `[data-onglet-b="${o}"]`); await attendre(1300);
+        const r = await panneau(t.pg, (R) => { const C = R.querySelector('.carte.on'); if (!C) return null; const vu = (e) => e.checkVisibility({ visibilityProperty: true, opacityProperty: true }) && e.getBoundingClientRect().width > 1;
+          const muets = [...C.querySelectorAll('button, a[href], [role=button], [role=switch], input:not([type=hidden]), select, textarea')].filter(vu).filter((e) => !(e.getAttribute('aria-label') || e.getAttribute('title') || e.textContent.trim() || e.getAttribute('aria-labelledby') || e.placeholder || (e.labels && e.labels.length && [...e.labels].some((l) => l.textContent.trim())))).map((e) => e.outerHTML.slice(0, 120));
+          const cv = document.createElement('canvas').getContext('2d', { willReadFrequently: true }); cv.canvas.width = cv.canvas.height = 1;
+          const rgba = (c) => { cv.clearRect(0, 0, 1, 1); cv.fillStyle = '#000'; cv.fillStyle = c; cv.fillRect(0, 0, 1, 1); const d = cv.getImageData(0, 0, 1, 1).data; return [d[0], d[1], d[2], d[3] / 255]; };
+          const sur = (a, b) => [0, 1, 2].map((k) => a[k] * a[3] + b[k] * (1 - a[3])).concat(1), lum = (c) => { const f = (v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }; return 0.2126 * f(c[0]) + 0.7152 * f(c[1]) + 0.0722 * f(c[2]); };
+          const faibles = new Set(), w = document.createTreeWalker(C, NodeFilter.SHOW_TEXT); let n = 0;
+          for (let x = w.nextNode(); x; x = w.nextNode()) { const e = x.parentElement; if (!x.data.trim() || !e || /^(STYLE|SCRIPT|OPTION)$/.test(e.tagName) || !vu(e) || e.closest('[disabled], [aria-disabled="true"], [inert], [aria-hidden="true"], svg')) continue;
+            const pile = []; let inconnu = false, op = 1; for (let p = e; p; p = p.parentElement || (p.getRootNode() !== document && p.getRootNode().host) || null) { const c = getComputedStyle(p); op *= Number(c.opacity); if (c.backgroundImage !== 'none') { inconnu = true; break; } const b = rgba(c.backgroundColor); if (b[3] > 0) pile.push(b); if (b[3] >= 0.999) break; }
+            if (inconnu) continue; let fond = [11, 11, 13, 1]; for (const b of pile.reverse()) fond = sur(b, fond); const cs = getComputedStyle(e), q = rgba(cs.color); q[3] *= op; const te = sur(q, fond), l1 = lum(te), l2 = lum(fond), k = (Math.max(l1, l2) + 0.05) / (Math.min(l1, l2) + 0.05), px = parseFloat(cs.fontSize), gros = px >= 24 || (px >= 18.6 && Number(cs.fontWeight) >= 700); n++;
+            if (k < (gros ? 3 : 4.5)) faibles.add(x.data.trim().slice(0, 30) + ' ' + k.toFixed(2)); }
+          return { muets, faibles: [...faibles], n }; }, null);
+        dit(r && !r.muets.length, `C6 ${o} : chaque bouton et champ a un nom`, r && r.muets.slice(0, 5).join(' | ')); dit(r && r.n > 5 && !r.faibles.length, `C7 ${o} : contrastes lisibles (${r && r.n} textes)`, r && r.faibles.slice(0, 12).join(' | ')); }
+    } finally { await t.fermer(); }
+  },
+  // Ce que l'extension coûte à une page Vinted : la même page, avec et sans elle.
+  async poids(i) {
+    console.log('\n— LE POIDS SUR LA PAGE VINTED');
+    const t = await ouvrir(i + 60); try {
+      await repondre(t, 'oui', 'oui'); await promener(t); await attendre(6000);
+      const mesurer = async (pg, aller) => { const cdp = await pg.context().newCDPSession(pg); await cdp.send('Performance.enable'); const L = [];
+        for (let k = 0; k < 6; k++) { await aller('/?m=' + k); await attendre(2500); const { metrics } = await cdp.send('Performance.getMetrics'), m = Object.fromEntries(metrics.map((x) => [x.name, x.value])); L.push({ script: m.ScriptDuration * 1000, tache: m.TaskDuration * 1000, tas: m.JSHeapUsedSize / 1e6, noeuds: m.Nodes, dcl: await pg.evaluate(() => performance.getEntriesByType('navigation')[0].domContentLoadedEventEnd) }); }
+        const med = (c) => L.slice(1).map((x) => x[c]).sort((a, b) => a - b)[2]; return Object.fromEntries(Object.keys(L[0]).map((c) => [c, Math.round(med(c) * 10) / 10])); };
+      const avec = await mesurer(t.pg, (c) => t.vinted(c));
+      const nu = await require('playwright').chromium.launch({ executablePath: '/opt/pw-browsers/chromium', headless: true, args: ['--no-sandbox', '--no-proxy-server', '--ignore-certificate-errors', `--host-resolver-rules=MAP www.vinted.fr 127.0.0.1:${t.port}, MAP * ~NOTFOUND`] }), pn = await nu.newPage();
+      const sans = await mesurer(pn, (c) => pn.goto('https://www.vinted.fr' + c, { waitUntil: 'domcontentloaded' })); await nu.close();
+      console.log('     avec', JSON.stringify(avec), '\n     sans', JSON.stringify(sans));
+      dit(avec.dcl - sans.dcl < 400, `M1 la page est prête moins de 400 ms plus tard (${Math.round(avec.dcl - sans.dcl)} ms)`); dit(avec.tache - sans.tache < 1500, `M2 moins de 1,5 s de travail en tout au chargement (${Math.round(avec.tache - sans.tache)} ms)`);
+    } finally { await t.fermer(); }
   },
   // Un acheteur ou un vendeur malveillant écrit du code dans un titre, un pseudo, un message : rien ne s'exécute, rien ne devient une balise.
   async injection(i) {

@@ -44,5 +44,7 @@ let ok = 0, ko = 0; const dit = (c, m, d) => { if (c) ok++; else ko++; console.l
     const intact = AUTRES.every(([id, d]) => r.parti.some((x) => x.id === id && JSON.stringify(x.data) === JSON.stringify(d))); dit(intact, `${nom} : les autres lignes sont intactes`, r.ids.join(', '));
   };
   await juger('boutique, pas répondu', fB, null, false); await juger('boutique, « non »', fB, 'non', false); await juger('boutique, « oui »', fB, 'oui', true); await juger('zip à la main, pas répondu', fS, null, true);
+  // C7 chaque clé de texte du panneau existe UNE fois (une seconde, du même nom, remplace la première sans rien dire).
+  { const n = {}; for (const m of fs.readFileSync(path.join(R, 'vinted-sync-extension/vrm-ui.js'), 'utf8').matchAll(/^    ([a-z]\w*): \{ fr:/gm)) n[m[1]] = (n[m[1]] || 0) + 1; const d = Object.keys(n).filter((k) => n[k] > 1); dit(Object.keys(n).length > 1500 && !d.length, 'aucune clé de texte en double', Object.keys(n).length + ' ' + d.join(', ')); }
   console.log(`\n${ko ? '❌' : '✅'} audit-accord-avant-capture : ${ok} vert(s), ${ko} rouge(s)`); process.exit(ko ? 1 : 0);
 })().catch((e) => { console.log('❌ ' + (e && e.stack)); process.exit(1); });

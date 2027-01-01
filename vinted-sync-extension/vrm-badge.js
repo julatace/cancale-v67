@@ -13904,7 +13904,7 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
     let compteSite;
     if (!e.capte && !e.mesure) compteSite = `<div class="val gris">${esc(TU('lg_capte_pas', { s: nomSite }))}</div>`;
     else if (!e.capte) compteSite = `<div class="val gris">${esc(TU('lg_pas_reconnu'))}</div>`;
-    else if (e.site && e.site.nom && e.site.choix === 'non') compteSite = `<div class="val gris" data-compte-ignore>${esc(TU('lg_ignore', { n: e.site.nom }))}</div><button class="b sec" data-capter>${esc(TU('lg_capter'))}</button>`;
+    else if (e.site && (e.site.nom || e.site.id) && e.site.choix === 'non') compteSite = `<div class="val gris" data-compte-ignore>${esc(TU('lg_ignore', { n: e.site.nom || 'n°\u00a0' + e.site.id }))}</div><button class="b sec" data-capter>${esc(TU('lg_capter'))}</button>`;
     else if (e.site && e.site.nom) compteSite = `<div class="val">${esc(e.site.nom)}${e.site.type === 'pro' ? ' · pro' : ''}</div>`;
     else if (e.site && e.site.id && e.plateforme !== 'leboncoin') compteSite = `<div class="val">${esc(TU('lg_compte_n', { id: e.site.id }))}</div>`;
     else if (e.plateforme === 'vestiaire') compteSite = (e.vcCapte && Object.keys(e.vcCapte).length)
@@ -14310,13 +14310,13 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
     const montrer = aDemander(e);
     question.classList.toggle('on', montrer);
     if (!montrer) { if (question.childNodes.length) question.replaceChildren(); if (rouvrirApresQ9) { rouvrirApresQ9 = false; carte.classList.add('on'); } return; }
-    const nom = e.site.nom, bout = boutique9(e), titreQ = bout ? (nom ? 'cb_titre' : 'cb_titre_0') : 'cc_titre';
+    const nom = e.site.nom, bout = boutique9(e), titreQ = bout ? (nom ? 'cap_titre' : 'cap_titre_0') : 'cc_titre';
     poserHtml(question, `<button class="fermer" data-plus-tard title="${esc(TU('jt_plus_tard'))}" aria-label="${esc(TU('jt_plus_tard'))}">×</button>
       <div class="tete"><b>VRM</b></div>
       <div class="q" data-question-login="${esc(nom)}">${esc(TU(titreQ, { nom: '\u0001' })).replace('\u0001', () => `<b>${esc(nom)}</b>`)}</div>
-      <div class="val gris"${bout ? ' data-accord-capture' : ''}>${bout ? `${esc(TU('cb_quoi'))} <a href="https://vrm.center/legal/extension.html" target="_blank" rel="noopener">${esc(TU('jt_conf'))}</a>` : esc(TU('cc_quoi'))}</div>
-      <button class="b" ${boutonRepVol('choix', 'oui', choixEnVol, TU(bout ? 'cb_oui' : 'cc_oui'))}</button>
-      <button class="b sec" ${boutonRepVol('choix', 'non', choixEnVol, TU(bout ? 'cb_non' : 'cc_non'))}</button>
+      <div class="val gris"${bout ? ' data-accord-capture' : ''}>${bout ? `${esc(TU('cap_quoi'))} <a href="https://vrm.center/legal/extension.html" target="_blank" rel="noopener">${esc(TU('jt_conf'))}</a>` : esc(TU('cc_quoi'))}</div>
+      <button class="b" ${boutonRepVol('choix', 'oui', choixEnVol, TU(bout ? 'cap_oui' : 'cc_oui'))}</button>
+      <button class="b sec" ${boutonRepVol('choix', 'non', choixEnVol, TU(bout ? 'cap_non' : 'cc_non'))}</button>
       ${questionErreur ? `<div class="err">${esc(questionErreur)}</div>` : ''}`);
     question.querySelector('[data-choix="oui"]').addEventListener('click', () => envoyerChoix('oui'));
     question.querySelector('[data-choix="non"]').addEventListener('click', () => envoyerChoix('non'));
