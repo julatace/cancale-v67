@@ -763,6 +763,7 @@ function plateformeCachee(site) { const p = plateformeBientotDe(site); return !!
     cl9_f_remettre: { fr: "Plus en ligne", en: "No longer online", es: "Ya no en línea", it: "Non più online", de: "Nicht mehr online" },
     cl9_tout: { fr: "Tout sauvegarder", en: "Save all", es: "Guardar todo", it: "Salva tutto", de: "Alles sichern" },
     cl9_en_cours: { fr: "Sauvegarde…", en: "Saving…", es: "Guardando…", it: "Salvataggio…", de: "Wird gesichert…" },
+    cl9_tout_partiel: { fr: "Encore {n} annonces à garder : VRM continue à tes prochaines visites de Vinted.", en: "{n} listings left to save: VRM carries on next time you visit Vinted.", es: "Quedan {n} anuncios por guardar: VRM sigue en tus próximas visitas a Vinted.", it: "Ancora {n} annunci da salvare: VRM continua alle tue prossime visite su Vinted.", de: "Noch {n} Anzeigen zu sichern: VRM macht bei deinen nächsten Vinted-Besuchen weiter." },
     cl9_tout_ok: { fr: "{n} annonces gardées.", en: "{n} listings saved.", es: "{n} anuncios guardados.", it: "{n} annunci salvati.", de: "{n} Anzeigen gesichert." },
     cl9_remettre: { fr: "Remettre en vente", en: "Put back on sale", es: "Volver a poner en venta", it: "Rimetti in vendita", de: "Wieder verkaufen" },
     cl9_main: { fr: "Recréer l’annonce", en: "Recreate the listing", es: "Recrear el anuncio", it: "Ricrea l’annuncio", de: "Anzeige neu erstellen" },
