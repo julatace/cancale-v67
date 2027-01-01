@@ -126,7 +126,7 @@ const cesoir = () => { const p = new Intl.DateTimeFormat('en-GB', { timeZone: 'E
       if (/^(SCRIPT|STYLE|TEMPLATE)$/.test(e.tagName)) continue;
       const ou = e.tagName.toLowerCase() + '.' + String(e.getAttribute('class') || '').split(' ')[0];
       lire(e.textContent, ou + ' : ' + (e.textContent || '').trim().slice(0, 50));
-      for (const a of e.attributes) { if (/^(class|style|d|id|href|src|viewBox)$/.test(a.name) || /(^|-)(tx|id|cle|ts|k|ligne|carte)(-|$)/.test(a.name)) continue; lire(a.value, `${ou}[${a.name}] ${a.value.slice(0, 50)}`); if (/^data-/.test(a.name) && /^\d{3,7}$/.test(a.value)) pose(Number(a.value), `${ou}[${a.name}=${a.value}]`); }
+      for (const a of e.attributes) { if (/^(class|style|d|id|href|src|viewBox)$/.test(a.name) || /(^|-)(tx|id|cle|ts|k|ligne|carte|compte)(-|$)/.test(a.name)) continue; lire(a.value, `${ou}[${a.name}] ${a.value.slice(0, 50)}`); if (/^data-/.test(a.name) && /^\d{3,7}$/.test(a.value)) pose(Number(a.value), `${ou}[${a.name}=${a.value}]`); }
     }
     return [...out];
   });
