@@ -19127,7 +19127,10 @@ function CibleNotif({ tab, sub }) {
       // terminés), une à la fois, jamais après un geste de sa part.
       if (sel.cases && !fini) {
         if (!casesDepuis && vrai(sel.liste)) casesDepuis = Date.now();
-        if (iCase < sel.cases.length && (casesDepuis ? Date.now() - casesDepuis > 1500 : Date.now() - t0 > 8000) && Date.now() - derniereCase > 1800) { derniereCase = Date.now(); deplierUn([...document.querySelectorAll(sel.cases[iCase++])].find(vu)); }
+        if (iCase < sel.cases.length && (casesDepuis ? Date.now() - casesDepuis > 1500 : Date.now() - t0 > 8000) && Date.now() - derniereCase > 1800) {
+          const b = [...document.querySelectorAll(sel.cases[iCase])].find((x) => vu(x) && !x.closest(COPIES_ECRAN));   // pas encore dessinée : on l'attend (10 s), sans la sauter
+          if (b) { derniereCase = Date.now(); iCase++; deplierUn(b); } else if (casesDepuis && Date.now() - casesDepuis > 10000) iCase++;
+        }
       }
       // (31 déc., v19) La liste des conversations est là et celle-ci n'y est pas : le dire au bout de 5 s, avec le geste — pas 12. Dit, on
       // regarde encore une minute (les comptes arrivent l'un après l'autre) : trouvée, la phrase s'en va et elle s'ouvre — sauf s'il a
@@ -20339,7 +20342,7 @@ function TeteNative({ tab, setTab, ordi, titre, nonLus = 0, rechercheOuverte = f
       if (pris) return; menu(); };
   // (29 déc., revue coque) Le « ⋯ » d'Annonces, de Ventes et d'Achats ouvre la feuille d'ACTIONS de l'écran (Sélectionner, Republier,
   // Choisir les bordereaux…) : il porte ce nom-là, plus « Menu et compte » (le Menu a son propre rond, la grille, ou le ☰ de l'espace).
-  const libelleRondMenu = ongletV4 === 'annonces' ? tr('cq.tete.actions.annonces') : ongletV4 === 'ventes' ? tr('cq.tete.actions.ventes') : ongletV4 === 'achats' ? tr('cq.tete.actions.achats') : tr('menu.ouvrirCompte');
+  const libelleRondMenu = ongletV4 === 'annonces' ? tr('cq.tete.actions.annonces') : ongletV4 === 'ventes' ? tr('cq.tete.actions.ventes') : ongletV4 === 'achats' ? tr('cq.tete.actions.achats') : ongletV4 === 'garage' ? tr('cq.tete.actions.garage') : tr('menu.ouvrirCompte');
   const rondMenu = <Natif.BoutonIcone libelle={libelleRondMenu + (horsLigneTete ? ' · ' + tr('fluide.horsLigne') : '')} icone={<Natif.IconeV3 nom="points" taille={18}/>} onClick={ouvrirPlusV4}
     attrs={{ 'data-n-coque-plus': '', 'data-n-coque-compte': '', 'data-v4-rond': 'menu', 'data-hors-ligne-point': horsLigneTete ? '' : undefined }} pastille={etat && etat.ton === 'ambre' ? <><span className="n-coin-point" aria-hidden="true"/>{pointHL}</> : pointHL}/>;
   // (23 déc., finitions) Au téléphone, aucun rond ne disait les notifications non lues : le rond grille porte leur nombre (pastille

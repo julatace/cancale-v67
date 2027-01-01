@@ -76,7 +76,7 @@ const projette = (row, sel) => {
 const photoSvg = (k) => `<svg xmlns="http://www.w3.org/2000/svg" width="400" height="400"><rect width="400" height="400" fill="${['#dfe3e8', '#e8e1d8', '#dfe5dd'][k % 3]}"/></svg>`;
 
 const contexte = async (b, vp, sombre) => {
-  const ctx = await b.newContext({ viewport: vp, ...(vp.width < 600 ? { isMobile: true, hasTouch: true, deviceScaleFactor: 2 } : {}) });
+  const ctx = await b.newContext({ serviceWorkers: 'block' /* servi construit, sw.js irait chercher les photos hors des routes du banc */, viewport: vp, ...(vp.width < 600 ? { isMobile: true, hasTouch: true, deviceScaleFactor: 2 } : {}) });
   await ctx.addInitScript((s) => { try {
     localStorage.setItem('vrm_acces_direct', '1'); localStorage.setItem('vinted_dark', JSON.stringify(s));
     localStorage.setItem('vrm_visite_vue', JSON.stringify(true));
