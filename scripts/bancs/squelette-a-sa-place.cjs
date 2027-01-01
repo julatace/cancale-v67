@@ -64,7 +64,8 @@ const CENTRE = new Set(['tri', 'jcreer']);
 const LIGNE = new Set(['statuts']);
 // Ce dont la place dépend des DONNÉES (un groupe daté, un colis pressé en tête) : jugé à la visite « revenu » (l'appareil a vu l'écran
 // une fois, src/attente/formesVues.js), pas à la toute première. Les boutons, les titres et les onglets sont jugés aux DEUX visites.
-const DES_DONNEES = new Set(['rangee', 'vignette', 'rtitre', 'rsous', 'mrangee', 'lab']);
+const DES_DONNEES = new Set(['rangee', 'vignette', 'rtitre', 'rsous', 'mrangee', 'lab',
+  'fetat', 'fcherche']);   // (1er janv.) Favoris : sous la ligne des alertes, en haut seulement quand elle en compte une
 const TETE = ['espretour', 'espplus', 'titre', 'rond'];
 const REQUIS = {
   ventes: [...TETE, 'aide', 'statuts', 'spuce', 'filtre', 'plein', 'rangee', 'vignette'],

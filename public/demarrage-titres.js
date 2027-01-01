@@ -111,10 +111,10 @@
     return s;
   };
   F.favoris = function () {
-    var haut = lire('vrm_alertes_vue') === '1', y = haut ? 58 : 4, s = haut ? alertes : '';
+    var haut = lire('vrm_alertes_vue') === '1', y = haut ? 58 : 4, cx = lire('vrm_favoris_choix'), deux = cx ? cx === '1' : plusieurs(), s = haut ? alertes : '';
     s += bloc('fe-c', 'fetat', { top: y, height: 48 }) + os('', 31, y + 20, 8, 8, 4) + os('', 49, y + 18, 190, 12, 4) + os('', 40, y + 64, 210, 11, 4);
     y += 96; if (Number(lire('vrm_favoris_offres_n')) > 0) { s += os('', 16, y - 2, 70, 12, 4) + bloc('fe-c', '', { top: y + 24, height: 152 }); y += 200; }
-    s += bloc('fe-ch', 'fcherche', { top: y, left: 16, right: plusieurs() ? 207 : 16, height: 44 }, svg('loupe', 17, 1.6)) + (plusieurs() ? bloc('fe-c', '', { top: y, left: 191, right: 16, height: 44 }) : '');
+    s += bloc('fe-ch', 'fcherche', { top: y, left: 16, right: deux ? 207 : 16, height: 44 }, svg('loupe', 17, 1.6)) + (deux ? bloc('fe-c', '', { top: y, left: 191, right: 16, height: 44 }) : '');
     for (var f = 0; f < 5; f++) s += '<i style="' + px({ left: 'calc(16px + ' + f + ' * (100% - 26px) / 5)', top: y + 52, width: 'calc((100% - 56px) / 5)', height: 48, 'border-radius': 8 }) + '"></i>';
     s += os('', 16, y + 120, 80, 12, 4) + bloc('fe-c', '', { top: y + 148, height: 360 });
     for (var g = 0; g < 5; g++) { var gy = y + 148 + 72 * g; s += os('', 31, gy + 8, 56, 56, 8) + os('', 99, gy + 20, 120, 12, 4) + os('', 99, gy + 42, 190, 10, 4); }
