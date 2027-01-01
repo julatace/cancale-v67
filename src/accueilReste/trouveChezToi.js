@@ -19,16 +19,20 @@ export const CLE_PUB_SANS_NUMERO = 'vrm_trouve_sans_numero';
 export const FRAIS_MS = 12 * 3600e3;          // la règle des badges de Colis (`publicationColisFraiche`)
 export const FRAIS_URSSAF_MS = 3 * 86400e3;   // celle du widget pour le CA déclaré
 
-// La publication d'Annonces : { uid, n, at } (local à l'appareil ET au compte VRM).
-export function publierSansNumero(storage, uid, n, maintenant = Date.now()) {
+// La publication d'Annonces : { uid, n, m, at } (local à l'appareil ET au compte VRM). `n` : en ligne sans N° ; `m` : masquées par
+// Vinted et sans N° (toujours chez lui : la numérotation leur en donne un aussi — « Numéroter mes N articles » les compte).
+export function publierSansNumero(storage, uid, n, maintenant = Date.now(), masquees = 0) {
   if (!storage || !uid || !(Number.isInteger(n) && n >= 0)) return false;
   try {
     const avant = JSON.parse(storage.getItem(CLE_PUB_SANS_NUMERO) || 'null');
-    if (avant && avant.uid === String(uid) && avant.n === n && maintenant - Number(avant.at) < 3600e3) return false;
-    storage.setItem(CLE_PUB_SANS_NUMERO, JSON.stringify({ uid: String(uid), n, at: maintenant }));
+    const m = Number.isInteger(masquees) && masquees > 0 ? masquees : 0;
+    if (avant && avant.uid === String(uid) && avant.n === n && (avant.m || 0) === m && maintenant - Number(avant.at) < 3600e3) return false;
+    storage.setItem(CLE_PUB_SANS_NUMERO, JSON.stringify({ uid: String(uid), n, ...(m ? { m } : {}), at: maintenant }));
     return true;
   } catch (_) { return false; }
 }
+// Ce que « Oui » numérotera : en ligne ET masquées. null = pas lu.
+export const aNumeroterDe = (v) => (v && Number.isInteger(Number(v.n)) ? Number(v.n) + (Number.isInteger(v.m) && v.m > 0 ? v.m : 0) : null);
 export function lireSansNumero(storage, uid) {
   try { const v = JSON.parse(storage.getItem(CLE_PUB_SANS_NUMERO) || 'null'); return v && v.uid === String(uid) ? v : null; } catch (_) { return null; }
 }
