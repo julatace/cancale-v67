@@ -153,7 +153,7 @@ async function main() {
     const GESTES = [
       { id: 'imprimer', nom: 'imprimer les bordereaux (Colis)', tab: 'cat_bord', attente: 8000, cible: '[data-colis-barre-btn="imprimer"]',
         fait: () => { const a = document.querySelector('[data-impr-apercu], [data-impr-papier-choix]'); const d = a && a.closest('[role="dialog"]'); return { fait: !!a, focus: !!(d && d.contains(document.activeElement)) }; } },
-      { id: 'article', nom: 'ouvrir un article (Annonces)', tab: 'annonces', cible: '.vrm-main [data-tt-ligne]',   // (1er janv.) carte de la grille (vue d'office depuis le 31 déc., v19-onglets) ou ligne du tableau
+      { id: 'article', nom: 'ouvrir un article (Annonces)', tab: 'annonces', cible: '.vrm-main [data-tt-ligne], .vrm-main [data-tt-ligne] .n-ad-titre',   // (1er janv.) la ligne du tableau, ou le titre de la carte (grille d'office depuis le 31 déc., v19-onglets)
         fait: () => { const d = [...document.querySelectorAll('[role="dialog"], aside[data-vn-detail], [data-n-poussee]')].filter((e) => e.getClientRects().length).pop(); return { fait: !!d, focus: !!(d && d.contains(document.activeElement)) }; } },
       { id: 'republier', nom: 'republier (Annonces, filtre « à republier »)', tab: 'annonces', cible: '[data-tt-filtre="dort"], [data-tt-ouvre="filtres"]',   // (21 déc.) à l'ordinateur : le menu « Filtres » unique
         suite: async (pg) => { await pg.waitForTimeout(500); for (let k = 0; k < 12; k++) { if (await pg.evaluate(() => !!(document.activeElement && document.activeElement.matches('[data-tt-filtre-choix="dort:arepublier"]')))) break; await pg.keyboard.press('ArrowDown'); } await pg.keyboard.press('Enter'); await pg.waitForTimeout(1200); },
