@@ -85,7 +85,7 @@ export default {
   "impr.perim.reimprimer": "Neu drucken",
   "impr.perim.compris": "Verstanden",
   "impr.perim.fermer": "Schließen",
-  "impr.offrePasLue": "Abo noch nicht geladen: nur der Titel, ohne Nummer",
+  "impr.offrePasLue": "Abo nicht gelesen: nur der Titel, ohne Nummer",
   "impr.retour.pdfPied": "VRM-Rücksendeetikett · du schickst einen Kauf zurück",
   "impr.retour.titreBouton": {"one": "+ {n} Rücksendeetikett (ein Kauf, den du zurückschickst), gestempelt RÜCKSENDUNG", "other": "+ {n} Rücksendeetiketten (Käufe, die du zurückschickst), gestempelt RÜCKSENDUNG"},
   "impr.raison.retourSansPdf": "Rücksendeetikett noch nicht da: öffne die E-Mail von Vinted",

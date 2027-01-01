@@ -85,7 +85,7 @@ export default {
   "impr.perim.reimprimer": "Print again",
   "impr.perim.compris": "Got it",
   "impr.perim.fermer": "Close",
-  "impr.offrePasLue": "Subscription not loaded yet: title only, no number",
+  "impr.offrePasLue": "Plan not read: title only, no number",
   "impr.retour.pdfPied": "VRM return label · you are sending back a purchase",
   "impr.retour.titreBouton": {"one": "+ {n} return label (a purchase you send back), stamped RETURN", "other": "+ {n} return labels (purchases you send back), stamped RETURN"},
   "impr.raison.retourSansPdf": "return label not here yet: open Vinted’s e-mail",
