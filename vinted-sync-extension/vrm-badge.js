@@ -53,14 +53,7 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
 //  - aucune couleur quand tout va bien (§7). L'ambre ne s'allume que s'il y a
 //    quelque chose à faire, et « pas su » reste gris — jamais un faux vert.
 (function demarrerBadge() {
-  // 5.332 (défaut #6, décision de Julien du 9 nov.) : sur Chrome / Edge /
-  // Firefox, le formulaire de connexion vit dans un IFRAME de l'extension
-  // (`popup.html?mode=carte`) — l'origine de l'extension, que la page du site ne
-  // peut ni lire ni écouter (ses écouteurs de clavier, même posés en capture
-  // AVANT nous, n'entendent rien). Cette page-là charge CE fichier en mode
-  // « cadre » (`__vrmCadre`, posé par popup.js — une variable que la page d'un
-  // site ne peut pas écrire dans le monde de l'extension) : le formulaire seul,
-  // sans logo ni état (la carte du site les montre).
+  // 5.332 (défaut #6, décision de Julien du 9 nov.) : sur Chrome / Edge / (récit : historique)
   const CADRE = (() => { try { return globalThis.__vrmCadre === true && window.top !== window; } catch (_) { return false; } })();
   const MDP_PERMIS = CADRE;
   // 5.377 : la fenêtre de l'extension (popup.html?mode=onglet) charge CE fichier en mode
@@ -3103,13 +3096,7 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
     return `<div class="val" data-secours="envoi">${esc(TU('lg_secours_envoi', { q: depuis(s.at), t: tailleLisible(s.octets) }))}</div>`;
   }
 
-  // ══ 5.351 (lot extension-visuel) : UN MESSAGE PRINCIPAL ══
-  // Julien : « l'extension aussi belle et pratique que l'app ». En tête de la carte,
-  // une ligne qui dit l'état (« angeled92 · à jour à 14:05 ✓ »), puis les gestes ;
-  // le détail (comptes, envois, refus) est replié — OUVERT dès qu'il y a un geste
-  // à faire. Tout vient de l'état que la carte avait déjà (aucune lecture de plus) :
-  // la ligne ne dit jamais plus que les lignes du détail. `geste` = ambre, `pause` =
-  // Vinted freine (gris), `ok` (gris, ✓), `attente` (gris, pas su ou rien encore).
+  // ══ 5.351 (lot extension-visuel) : UN MESSAGE PRINCIPAL ══ (récit : historique)
   const heureCourte = (t) => { try { const n = Number(t); if (!(n > 0)) return ''; if (Date.now() - n > 20 * 3600000) return depuis(n); return TU('d_a_heure', { h: new Date(n).toLocaleTimeString(LOC6(), { hour: '2-digit', minute: '2-digit' }) }); } catch (_) { return ''; } };
   // (27 déc.) Une pause de 24 h finit DEMAIN : « 14:30 (demain) », jamais « 14:30 » seul, qui se lit aujourd'hui.
   const heureFin = (t) => { try { const d = new Date(Number(t)); if (!(Number(t) > 0)) return ''; const h = d.toLocaleTimeString(LOC6(), { hour: '2-digit', minute: '2-digit' }), j = Math.round((new Date(d).setHours(0, 0, 0, 0) - new Date().setHours(0, 0, 0, 0)) / 864e5); return j === 1 ? TU('d_demain', { h }) : j > 1 ? `${d.toLocaleDateString(LOC6(), { weekday: 'short' })} ${h}` : h; } catch (_) { return ''; } };
@@ -3193,23 +3180,11 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
   }
   const resumeHtml = (r) => `<div class="resume" data-resume="${esc(r.etat)}" role="status"><span class="d" aria-hidden="true"></span><span class="t">${esc(r.texte)}${r.coche ? ` <span class="coche" aria-label="${esc(TU('rv29_verifie'))}">✓</span>` : ''}</span></div>`;
 
-  // ══ 5.376 (Julien, 14 nov., midi) : LA CARTE OUVRE LE SITE, JAMAIS VRM ══════════
-  // « Quand tu appuies dessus ça ouvre juste les ventes de ce compte, les messages de
-  // ce compte, mais pas plus, ça n'ouvre pas VRM. » Les liens viennent du service
-  // worker (`liensCartePour` : des pages du MÊME site que l'onglet, celles du compte
-  // connecté) ; la carte ne compose aucune adresse, et n'en garde aucune d'un autre
-  // site. Pendant que des messages partent depuis cet onglet, un lien s'ouvre dans un
-  // NOUVEL onglet du même site (l'envoi garde le sien).
+  // ══ 5.376 (Julien, 14 nov., midi) : LA CARTE OUVRE LE SITE, JAMAIS VRM ══════════ (récit : historique)
   const ORIGINE_ICI = (() => { try { return String(location.origin || ''); } catch (_) { return ''; } })();
   // (27 déc.) Les liens vers Vinted restent sur le pays de l'onglet : sur vinted.be, ouvrir vinted.fr menait à un site où il n'est pas connecté.
   const VINTED_ICI = (() => { try { return /(^|\.)vinted\.[a-z]{2,3}$/.test(location.hostname) ? String(location.origin) : 'https://www.vinted.fr'; } catch (_) { return 'https://www.vinted.fr'; } })();
-  // 5.379 (capture « Page not found ») : la carte n'affiche un lien que si son chemin est
-  // ATTESTÉ — une page que l'app ou l'extension ouvre ou lit déjà, servie par le site :
-  //   Vinted    `/inbox` (conversations, ouvertes par l'app), `/member/{id}` (Réglages →
-  //             « Ouvrir ») — l'id du compte de l'onglet, sinon pas de lien ;
-  //   Leboncoin `/compte/part/mes-annonces`, `/compte/part/mes-transactions` (pages lues par
-  //             l'extension), `/messages` ;  eBay `/sh/lst/active`, `/sh/ord` (Seller Hub).
-  // `/my_orders/sold` n'a JAMAIS été vue chez Vinted (404) : elle ne passe plus.
+  // 5.379 (capture « Page not found ») : la carte n'affiche un lien que si son chemin est (récit : historique)
   const CHEMINS_ATTESTES = {
     vinted: [/^\/inbox$/, /^\/member\/[1-9]\d{0,19}$/],
     leboncoin: [/^\/compte\/part\/mes-annonces$/, /^\/compte\/part\/mes-transactions$/, /^\/messages$/],
@@ -3224,14 +3199,7 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
       + '</nav>';
   }
 
-  // ══ 5.376 / 5.379 : LES MESSAGES AUX FAVORIS, LANCÉS D'ICI ══
-  // « Comme ça on peut lancer les messages aux favoris directement quand on est sur le
-  // compte. » Tout vient du service worker : l'aperçu (calculé par VRM avec les règles
-  // de l'app), la file en cours (`vrmFavorisCarte`). Rien ne part sans SON clic.
-  // 5.379 (Julien, 15 nov., capture : « Favoris » n'affichait qu'une phrase) : l'onglet
-  // Favoris MONTRE la liste dès qu'elle est lue — du plus récent au plus ancien, photo,
-  // article, qui, quand — et dit ce qui manque pour écrire, avec le geste (« Écris
-  // d'abord ton message dans VRM › »). Plus d'étape « Voir » : la liste est là.
+  // ══ 5.376 / 5.379 : LES MESSAGES AUX FAVORIS, LANCÉS D'ICI ══ (récit : historique)
   let vueFav = null, apercuFav = null, apercuFavAt = 0, favEnVol = false, favErreur = '', favLectureKo = '', favOccupe = false, aideFav = false, minuteurFav = null;
   // 5.377 : ce qu'il a coché (identifiants de l'aperçu), du plus récent au plus ancien.
   let selFav = new Set(), selFavIds = '';
@@ -3513,13 +3481,7 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
       <div class="outils"><button class="lien" data-fav-aide aria-expanded="${aideFav ? 'true' : 'false'}">${esc(TU('lw_comment'))}</button></div>${aide}
     </section>`;
   }
-  // ══ 5.407 — LA LISTE DES FAVORIS À COCHER (Julien, 17 nov. : « il faut une liste avec les
-  // La liste est celle que VRM calcule (`apercu.tous`, api/_lib/favoris-carte.js, les règles de
-  // l'app : article ENCORE en vente, état de l'envoi par etatFavori, destinataire prouvé) — la carte
-  // n'en décide rien : elle trie (date du favori, le plus récent en haut), filtre (une annonce,
-  // « pas encore contactés ») et coche. Seuls les `cochable` ont une case active ; les autres disent
-  // pourquoi. Au plus `max` (15) par envoi. Le choix survit à un rechargement (chrome.storage.local,
-  // PAR COMPTE). « Envoyer à N favoris » ouvre un récapitulatif ; seul « Confirmer l'envoi » lance.
+  // ══ 5.407 — LA LISTE DES FAVORIS À COCHER (Julien, 17 nov. : « il faut une liste avec les (récit : historique)
   const SEL_CLE = 'vrmFavSelection';
   const LOT_CLE = 'vrmFavLot', PAGE_FL = 100;
   let filtreAnnonce = '', filtreNouveaux = false, selTimer = null, lotFav = null, vusFl = PAGE_FL;
@@ -3947,12 +3909,7 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
       <div class="fl-retour"><button class="vu-lien" data-fav-retour>${esc(TU('fr_retour'))}</button></div>
     </section>`;
   }
-  // ══ 5.410.7 — LES FAVORIS EN TABLEAU, COMME LES COMMANDES (Julien, 21 nov. : « je veux qu'on ait une liste pour les
-  //    Le grand panneau : plus de parcours en étapes. Une rangée par favori du compte de l'onglet (`apercu.tous`, la règle
-  //    du serveur), mêmes pièces que « Commandes » (`table6`, `tr6`, `case5`, `art6`, `cels6`, `et6`, `plaque`) ; l'ÉTAT de
-  //    chaque rangée vient de l'aperçu, puis, pendant et après un envoi, de la file du serveur (`file.jobs`, copiée par le
-  //    fond, `jobsDuLot`) — aucune règle nouvelle. Les réglages et la confirmation sont des FEUILLES ; rien ne part sans
-  //    « Confirmer l'envoi » (le chemin `lancer` d'avant, ses gardes). Un refus du serveur se dit sur les rangées concernées.
+  // ══ 5.410.7 — LES FAVORIS EN TABLEAU, COMME LES COMMANDES (Julien, 21 nov. : « je veux qu'on ait une liste pour les (récit : historique)
   let favFiltre = 'tous', favCherche = '', favTri = { col: 'date', sens: -1 }, favFeuille = null, favRefus = null, favArret6 = false, dernierApercuFav = null;
   const DERNIER_CLE = 'vrmFavDernier';
   const COLS_F6 = ['prix', 'acheteur', 'date', 'etat'];
@@ -5335,23 +5292,7 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
     horlogeFav();
   }
 
-  // ══ 5.377 — FAVORIS · ANNONCES · VENTES, LE COMPTE DE L'ONGLET D'ABORD ══════════
-  // Julien : « que l'on puisse voir les favoris du plus récent au plus vieux pour
-  // envoyer des messages aux favoris, voir les annonces et ventes à chaque fois sur le
-  // compte connecté ; les autres comptes sont floutés sauf si la personne met tous les
-  // comptes sélectionnés, mais aucune action n'est possible dessus ».
-  //   · trois onglets (touches, l'actif enfoncé + diode) : Favoris · Annonces · Ventes ;
-  //   · « Ce compte · Tous les comptes » : par défaut le compte de l'onglet seul ; « Tous »
-  //     ajoute les autres comptes FLOUTÉS, `inert`, détails `aria-hidden`, sans aucune
-  //     commande (« Connecte-toi à ce compte pour agir ») — le fond refuse de toute façon
-  //     toute commande pour un autre compte que celui de l'onglet ;
-  //   · une rangée n'a pas de bouton : une annonce s'ouvre en la touchant (sa page sur le
-  //     site), une vente est une ligne ; les liens du site restent ceux de la carte.
-  // Tout vient du service worker (`carteListes`, lecture seule) ; pas su ⇒ « — », dit.
-  // 5.409 (Julien, 19 nov. : « Fais un onglet Messages (très important), Mes annonces / mon dressing, Favoris, et
-  // Ventes […] Tu peux faire des Paramètres dans l'extension ») : cinq onglets ; « Messages » d'abord.
-  // 5.473 (Julien, 1er déc. : « non enlève ») : la page « Notifications » est RETIRÉE du panneau (le journal capté et les
-  // notifications du téléphone restent) ; un onglet rangé, un lien ou un état d'avant qui la nomme retombe sur Accueil.
+  // ══ 5.377 — FAVORIS · ANNONCES · VENTES, LE COMPTE DE L'ONGLET D'ABORD ══════════ (récit : historique)
   const ONGLETS5 = ['accueil', 'messages', 'regleoffres', 'annonces', 'publier', 'favoris', 'ventes', 'achats', 'automatisations', 'file', 'sante', 'parrainage', 'parametres', 'activite', 'cloud', 'statistiques', 'comptabilite', 'stock', 'moncompte', 'abonnement'];   // 5.574 : « File d’actions » (absente, son bouton ramenait à l’Accueil)
   let ficheOuverte = '';   // 'a:{id}' (une annonce) ou 'v:{tx}' (une vente) dépliée — une à la fois
   let ongletListe = 'accueil', listes = null, listesAt = 0, listesRateAt = 0, listesParti = 0, listesMuettes = false, listesEnVol = false, listesErreur = '';
@@ -7655,11 +7596,7 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
   //    Transporteur (son logo, la copie de l'app ; rien relié ⇒ « — », jamais « inconnu »), état en étiquette (« Action
   //    requise » en ambre, le reste neutre), ⋯ (la fiche). « Choisir une action » : ouvrir la conversation, voir dans VRM.
   const COLS_V6 = ['prix', 'date', 'transporteur', 'limite', 'statut', 'bordereau'];
-  // ══ 5.410.2 — LE BORDEREAU ET LE LIVREUR DE CHAQUE VENTE (Julien, 20 nov. : « quand j'ai fait une vente, on doit
-  // Transporteur (SON logo + nom), n° de suivi et date limite LUS (e-mail du bordereau, suivi) — jamais devinés ;
-  // « Imprimer le bordereau » ouvre le PDF que VRM a déjà rangé (`bordereauCarte` : lecture seule, compte de l'onglet,
-  // aucune requête vers Vinted, rien d'acheté) ; « Imprimer les N » pour une sélection (un fichier par bordereau).
-  // Vinted ne l'a pas encore fourni ⇒ « Pas encore de bordereau », dit ; la base muette ⇒ « pas su », dit.
+  // ══ 5.410.2 — LE BORDEREAU ET LE LIVREUR DE CHAQUE VENTE (Julien, 20 nov. : « quand j'ai fait une vente, on doit (récit : historique)
   const venSel = new Set();
   let impEtat = null, impEnVol = false;
   // 5.813 (audit du panneau) CE QUI A DÉJÀ ÉTÉ IMPRIMÉ (noté par le fond, sur CET ordinateur) : range seulement — au-delà de 10 prêts, « Imprimer »
@@ -8580,11 +8517,7 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
       + (enPro9() && !LISTES && listes && listes.plateforme === 'vinted' ? achHtml9(ach9 && ach9.parTx[x.tx]) : '')
       + `<div class="ge5">${imprimable(x) ? boutonImp6(x) : ''}${conv ? `<a class="vu-btn vu-sec" href="${esc(ici + '/inbox/' + conv)}" target="_top" data-geste="conv">${esc(TU('p_ouvrir_conv'))}</a>` : ''}${porteeApp6() === 'extension' ? '' : `<a class="vu-btn vu-sec" href="https://vrm.center/?tab=ventes&site=vinted&cible=vente&tx=${encodeURIComponent(x.tx)}" target="_blank" rel="noopener" data-geste="vrm">${esc(TU('p_gerer_vrm'))}</a>`}</div></div>`;
   }
-  // ══ 5.409 — MESSAGES : les conversations du compte de l'onglet (la boîte rangée), du plus récent ═════════
-  // Toucher une conversation l'ouvre sur Vinted (la réponse part de Vinted : la carte n'envoie pas encore).
-  // 5.409 (captures « Conversations » de Vintex envoyées par Julien) : deux volets à l'ordinateur — la liste à gauche
-  // (filtre « Non lus · N », recherche), la conversation choisie à droite (article, pseudo, dernier message, la
-  // réponse s'ouvre sur Vinted) ; au téléphone, la liste seule, une conversation dépliée sous sa rangée.
+  // ══ 5.409 — MESSAGES : les conversations du compte de l'onglet (la boîte rangée), du plus récent ═════════ (récit : historique)
   let convChoisie = '', msgNonLus = false, msgCherche = '';
   const brouillons = new Map(); const repConv = {}; let repEnVol = false;
   function envoyerReponse(conv) {
@@ -8867,13 +8800,7 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
   //    baisse automatique (pas encore livrée : dit). Ils se changent dans VRM (les mêmes clés, le même serveur) : la
   //    carte n'écrit pas `main` (l'extension n'écrit JAMAIS la ligne `main`, CLAUDE.md §5).
   const pastilleEtat = (on) => `<span class="et5" data-etat="${on === true ? 'on' : on === false ? 'off' : 'pas-su'}">${esc(TU(on === true ? 'au_active' : on === false ? 'au_desactive' : 'au_pas_su'))}</span>`;
-  // ══ 5.410 — AUTOMATISATIONS EN DEUX VOLETS (comme Vintex) : à gauche la liste des automatismes avec leur état
-  //    « Activé / Désactivé » (LU dans les vrais réglages) ; à droite le détail en sections MESSAGES · CIBLAGE · DÉLAIS
-  //    (négociation : l'aperçu « 100 → 93 → 88 → 85 »), en bas « Modifier dans VRM » et un plein « Démarrer ». Les
-  //    réglages se changent dans VRM (l'extension n'écrit jamais la ligne `main`) ; « Démarrer » des favoris ouvre le
-  //    parcours pas à pas de la carte (rien ne part sans SA confirmation).
-  // 12 déc. : l'enregistrement au fil de l'eau — un réglage touché part ~0,4 s après (un envoi à la fois : s'il y en a un en vol,
-  //    on attend qu'il revienne). Les boutons de choix qui l'appellent (jamais un interrupteur : il a sa confirmation).
+  // ══ 5.410 — AUTOMATISATIONS EN DEUX VOLETS (comme Vintex) : à gauche la liste des automatismes avec leur état (récit : historique)
   const AUTO_CLICS_SAUVES6 = '[data-bm-choix],[data-bm-jour],[data-ra-pct],[data-ra-jours],[data-pp-flexible],[data-pp-pas],[data-pp-intel],[data-rf-rythme],[data-rr-reveler]';
   let autoSauverFn6 = null, autoMinut6 = null;
   function autoSauverBientot6() {
@@ -14574,22 +14501,7 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
   };
   const NOM_FOURN = { google: 'Google', discord: 'Discord' };
   const champ = (id) => (formulaireEl ? formulaireEl.querySelector('#' + id) : null);
-  // ══ 5.330 : TROIS FAÇONS, DANS LA CARTE, DANS CET ORDRE ════════
-  // Julien, 8 nov. : « il n'y a pas la connexion Discord et Google, parce que
-  // certains ont créé leur compte comme ça » — ces comptes n'ont pas de mot de
-  // passe. ⇒ 1. l'e-mail et « Me connecter avec un code » (un code reçu par
-  // e-mail, marche pour TOUS les comptes VRM) ; 2. « J'ai un mot de passe »
-  // (déplie le champ) ; 3. Google, Discord — dans une petite fenêtre sur
-  // ordinateur, dans CET onglet sur Orion (il revient ici, connecté).
-  // `modeCx` : 'code' (l'e-mail) · 'mdp' (e-mail + mot de passe) · 'saisie' (les cases du code).
-  // 5.460 (Julien, 27 nov. : « je veux pouvoir bien se connecter avec l'adresse mail et le mot de passe ») : là où le mot
-  //    de passe est permis (le cadre de l'extension), il est le PREMIER moyen ; la carte dessinée (Orion) garde le code.
-  //    `modeCx` : 'mdp' · 'code' · 'creer' (créer un compte, par code) · 'saisie' (les cases du code).
-  // 12 déc. : la surface de connexion s'ouvre sur le CHOIX (phrase, état, « Se connecter avec VRM », lien e-mail) ; le formulaire
-  //    e-mail est derrière le lien. `cxAttente6` : la liaison par vrm.center est demandée (« En attente de VRM… »).
-  // 5.729 (20 déc., `orioncode`) : sur ORION (iPhone), la carte s'ouvre sur le CODE PAR E-MAIL, pas sur « Se connecter avec
-  //    VRM » (12 déc.), qui part sur vrm.center : Julien, 8 nov., sur Orion : « que ça n'ouvre AUCUN autre onglet ». La liaison
-  //    par vrm.center reste en lien sous le formulaire. Ailleurs (Chrome, Edge, Firefox) : le choix, inchangé.
+  // ══ 5.330 : TROIS FAÇONS, DANS LA CARTE, DANS CET ORDRE ════════ (récit : historique)
   const ORION_CODE = (() => { try { return globalThis.__vrmOrionCompat === true; } catch (_) { return false; } })();
   let cxVue6 = ORION_CODE ? 'formulaire' : 'choix', cxAttente6 = false;
   // 5.729 : le verrou du champ de code (dit par le fond, `<code-verrou-ext>`) — l'heure où il se rouvre.
@@ -14616,21 +14528,7 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
     try { const p = champ('vrm-cx-mdp'); if (p) p.value = ''; } catch (_) {}
     try { const c = champ('vrm-cx-code'); if (c) c.value = ''; } catch (_) {}
   }
-  // ══ 5.332 : L'IFRAME DE L'EXTENSION (Chrome, Edge, Firefox) ════════
-  // Décision de Julien (9 nov., défaut #6 de la revue sécurité) : là où une page
-  // d'extension s'affiche dans un iframe, le formulaire y vit (`popup.html?
-  // mode=carte`, origine de l'extension) : la page du site n'entend AUCUNE
-  // touche, même avec un écouteur posé en capture avant nous. Orion est exclu
-  // d'office (paquet MV2, `__vrmOrionCompat` : l'iframe ne s'y affichait pas,
-  // 5.328). Ailleurs, le cadre doit dire « prête » DEPUIS l'origine de
-  // l'extension en 1,5 s ; sinon (cadre muet) : le formulaire dessiné dans la
-  // carte (shadow root fermée), comme avant — jamais un onglet. Le cadre reste
-  // CACHÉ tant qu'il n'a pas dit « prête », et se re-cache à chaque nouveau
-  // chargement : une page qui ferait naviguer l'iframe vers SA page (une fausse
-  // connexion) n'est jamais montrée — la carte retombe sur son formulaire.
-  // 5.460 : 4 s (1,5 s avant). Mesuré au banc : le cadre (popup.html + vrm-ui.js + popup.js + vrm-badge.js) se dit prêt en
-  //    1,3 à 1,6 s sur une machine chargée — il retombait sur la carte dessinée, qui n'a PAS de mot de passe. Un cadre
-  //    vraiment muet attend « Connexion… » 4 s, puis la carte dessinée.
+  // ══ 5.332 : L'IFRAME DE L'EXTENSION (Chrome, Edge, Firefox) ════════ (récit : historique)
   const CADRE_DELAI_MS = 4000;
   // ⚠️ 5.362 (revue, moyenne 69) — JAMAIS LE MOT DE PASSE DANS LA CARTE DESSINÉE.
   //    Dessinée (Orion, ou cadre muet), la carte vit dans le DOM de la page du site :
@@ -15699,19 +15597,7 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { appliquerTeinte(); rafraichir(); } });
 
 
-  // ══ 5.377 — « VRM A CAPTÉ » : LE PETIT MESSAGE PRÈS DU LOGO ════════
-  // Julien : « on a un petit popup qui dit que l'extension a capté ça ». Le fond
-  // (background.js `annoncerCapte`) a compté, PAR IDENTITÉ, ce qu'une écriture
-  // réussie vient de ranger pour le compte de CET onglet ; ici on le dit, une fois :
-  //   · « VRM a capté · shop_x » puis « 2 nouvelles ventes · 1 bordereau » ; à la
-  //     connexion « Compte relié · shop_x » puis « 14 annonces · 3 ventes lues » ;
-  //   · « Voir » ouvre la page du SITE (Mes ventes, Messages, dressing) — jamais VRM ;
-  //   · il part seul après ~6 s, se ferme d'un toucher (× de 44 px, ou la bulle),
-  //     ne recouvre JAMAIS un bouton ni un lien du site (mesuré à l'affichage, sinon
-  //     il attend), jamais par-dessus la carte ouverte ; montré ⇒ noté vu (`capteVu`),
-  //     il ne revient pas ;
-  //   · rien de nouveau, lecture ratée, réglage coupé ⇒ rien (jamais « 0 »).
-  // Aucune requête : le stockage de l'extension seulement (Chrome, Edge, Firefox, Orion).
+  // ══ 5.377 — « VRM A CAPTÉ » : LE PETIT MESSAGE PRÈS DU LOGO ════════ (récit : historique)
   const capteEl = ombre.querySelector('.capte');
   // 5.565 (revue des pastilles) : les noms de l'île dans SA langue (vrm-ui.js, clés `cp_*` : « un|plusieurs|un (relié)|
   //    plusieurs (relié)|genre ») ; « paire » / « article » selon son profil (`cp_numerotes_art`, vrm-mots.js).
