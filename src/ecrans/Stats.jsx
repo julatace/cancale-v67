@@ -30,6 +30,7 @@ import { retourParTransaction } from '../retoursStock.js';   // (29 déc., revue
 import { versionMemoire } from '../versionDonnees.js';
 import { caAutresParJour, sommePlage, resumeFinaliseVestiaire } from '../caAutresParJour.js';   // (11 nov., parité) le finalisé des autres plateformes par jour
 import { phrasePlage } from '../periodeCalendrier.js';
+import { nomsComptesPasLus } from '../calculs/ComptesPasLus.jsx';
 import { CoupDoeil } from '../natif/CoupDoeil.jsx';   // (31 déc., stats-simples) Tous tes comptes — en un coup d'œil
 import { lireSupprimes, CLE_SUPPRIMES } from '../comptesSupprimes.js';
 import { recuPublieEntre, valeurObjectif, valeurObjectifMois } from '../design/carteChiffres.js';
@@ -821,7 +822,8 @@ function Dashboard({pilotage=null,catalog,sales,garageGrid,invoices,liveStats,on
   const bCg = React.useMemo(() => bornesPeriode(periodeVue, Date.now()), [periodeVue]);
   // (31 déc., revue n° 18) UNE période pour tout l'écran : celle des graphiques, juste au-dessus ; les cases la reçoivent (`avant`). Sans
   // graphiques (jamais montés), la période de la page, écrite à côté du titre.
-  const cgDe = (b, nom) => <CoupDoeil b={b} ecarte={ecarteG} aVenir={liveStats ? liveStats.aVenir : undefined} onGo={onGo} nomPeriode={nom}/>;
+  const pasLusCg = nomsComptesPasLus((liveStats || {}).venduManque);
+  const cgDe = (b, nom) => <CoupDoeil pasLus={pasLusCg} b={b} ecarte={ecarteG} aVenir={liveStats ? liveStats.aVenir : undefined} onGo={onGo} nomPeriode={nom}/>;
   const cgEl = murG ? null : cgDe(bCg, titrePeriodeStats(bCg));
   const pageAvant = (
     <div className="vrm-finance-page vrm-statistiques-premium" data-espace="argent" style={{padding:16,display:'flex',flexDirection:'column',gap:18}}>
@@ -2403,7 +2405,7 @@ function StatsVitrine({ liveStats, panelOff, periode, onSaisirPrix = null, onGo 
       {/* (14 nov., lot argent-choix — proposition 80) Modèle ET taille, sur les ventes RELIÉES seulement ; « À racheter » (src/quoiRacheter.js). */}
       <QuoiRacheter lignes={lp} Segmente={Segmente} fmt={fmt} etat={!releve ? 'passu' : 'encours'} onSaisirPrix={onSaisirPrix}/>
       {/* (9 déc., lot message-vente-source) « Bénéfice par source » : la même publication, sommée par compte Vinted d'achat, Leboncoin, boutique, autre. */}
-      <React.Suspense fallback={null}><RentabiliteSources owner={(AUTH.user && AUTH.user.id) || ''} de={b.de} a={b.a}/></React.Suspense>
+      <React.Suspense fallback={null}><RentabiliteSources pasLus={nomsComptesPasLus((liveStats || {}).venduManque)} owner={(AUTH.user && AUTH.user.id) || ''} de={b.de} a={b.a}/></React.Suspense>
       {/* (10 nov., lot BG) « D'où viennent mes achats » : lu dans `vrm_sources_ventes` (src/sourceAchats.js), sur la période. */}
       <SourcesAchats owner={(AUTH.user && AUTH.user.id) || ''} de={b.de} a={b.a}/>
       {/* (11 nov.) « Tes meilleures sources » : lu dans `vrm_meilleures_sources` (src/meilleuresSources.js), depuis le début. */}

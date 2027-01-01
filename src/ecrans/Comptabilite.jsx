@@ -16691,9 +16691,11 @@ function Comptabilite({ besoins = null, filtreNatif = null, accounts, only, gara
       if (curSub === 'achats' || curSub === 'journee' || curSub === 'bordereaux') { loadOrders('purchased', setBuys, false, { silencieux: true }); lireSuivis(); }
       if (curSub === 'annonces' || curSub === 'journee' || curSub === 'messages') loadListings();
       if (curSub === 'messages' || curSub === 'journee') loadConvs();
+      if (curSub === 'journee') { offresJourneeAt.current = Date.now(); fetchOffresConversations().then((m) => { if (m) setOffresConv(m); }); }
     });
-    window.addEventListener('online', auRetour);
-    return () => window.removeEventListener('online', auRetour);
+    // (1er janv. 2027) `vrm:relire-copies` : les lectures étaient retenues (src/baseDouce.js) à l'heure d'`online`, elles viennent de rouvrir.
+    window.addEventListener('online', auRetour); window.addEventListener('vrm:relire-copies', auRetour);
+    return () => { window.removeEventListener('online', auRetour); window.removeEventListener('vrm:relire-copies', auRetour); };
   /* eslint-disable-next-line */ }, [curSub, cleComptes]);
   // ── LES VENTES ARRIVENT TOUTES SEULES (2 octobre) ─────────────────────────
   // « Ça doit être presque instantanément mis à jour dès que je fais une

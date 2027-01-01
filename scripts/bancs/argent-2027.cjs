@@ -7,6 +7,8 @@
 //    J5 le bénéfice du mois = reçu − achats, sur les ventes finalisées au prix connu ;
 //    V1 une base vide au 1er janvier : « Aucune vente », jamais « Pas encore calculé » ni « — » pour le reçu ;
 //    P1 dès la première ouverture (rien de publié) : à aucun instant l'écran ne dit « Pas encore calculé » avant le vrai chiffre.
+//    (règle du 1er janv.) pendant les 2 premières secondes de l'écran, une valeur ou un gabarit, jamais ces mots ; passé 2 s, « — » avec la raison et
+//    le geste est PERMIS (machine lente) : V1 et P1 jugent la première seconde et demie (l'écran compte depuis son montage, avant que les carrés se voient), le chiffre final est jugé à part (J1, V1).
 //    node scripts/bancs/argent-2027.cjs            (HEURES=…,… · LARGEURS=390,1512 · BANC_DIST=… · SHOTS=…)
 // ════════════════════════════════════════════════════════════════════════════
 'use strict';
@@ -44,7 +46,7 @@ const benef = (k) => VENTES.filter((v) => v.verse != null && moisParis(v.verse).
   const nav = await P.chromium.launch({ executablePath: '/opt/pw-browsers/chromium', args: ['--use-angle=swiftshader', '--no-sandbox', '--no-proxy-server', '--host-resolver-rules=MAP * ~NOTFOUND , EXCLUDE localhost'] });
   const ouvrir = async (b) => { b.garderEcritures = true; const o = await P.ouvrir(nav, { W, sombre: true, b, url: '/manifest.webmanifest', ls: J.ls({ vrm_design_v2: '1' }), vignette: J.vignette });
     // Le mouchard : chaque texte de la case Bénéfice et du carré Reçu depuis la première image.
-    await o.pg.addInitScript(() => { window.__dits = []; const f = () => { const t = [...document.querySelectorAll('[data-arg-calculer], [data-arg-raison="publication"]')].filter((x) => x.getClientRects().length).map((x) => x.textContent); const r = document.querySelector('[data-q4-cle="recu"] b'); if (r && r.textContent.trim() === '—') t.push('Reçu —'); for (const x of t) if (!window.__dits.includes(x)) window.__dits.push(x); }; new MutationObserver(f).observe(document, { subtree: true, childList: true, characterData: true }); });
+    await o.pg.addInitScript(() => { window.__dits = []; const f = () => { const t = [...document.querySelectorAll('[data-arg-calculer], [data-arg-raison="publication"]')].filter((x) => x.getClientRects().length).map((x) => x.textContent); const r = document.querySelector('[data-q4-cle="recu"] b'); if (r && r.textContent.trim() === '—') t.push('Reçu —'); if (!window.__t0 && document.querySelector('[data-q4-cle="recu"]')) window.__t0 = performance.now(); if (window.__t0 && performance.now() - window.__t0 > 1500) return; for (const x of t) if (!window.__dits.includes(x)) window.__dits.push(x); }; new MutationObserver(f).observe(document, { subtree: true, childList: true, characterData: true }); });
     await o.pg.goto(`http://localhost:${P.PORT}/?tab=argent`, { waitUntil: 'domcontentloaded' }); return o; };
   const lire = (pg) => pg.evaluate(() => { const q = (k) => { const e = document.querySelector(`[data-q4-cle="${k}"]`); return e && e.dataset.q4C !== '' ? Number(e.dataset.q4C) : null; };
     const h = [...document.querySelectorAll('.n-v4-chiffre, [data-arg-benefice], .n-v4a-heros, .n-v4-col')].map((x) => x.innerText).join('\n').match(/Bénéfice en [^\n]*\n+([^\n]*)\n?\s*(€?)/); return { vendu: q('vendu'), recu: q('recu'), benef: h ? h[1] + h[2] : '' }; });

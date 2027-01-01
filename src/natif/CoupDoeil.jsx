@@ -13,6 +13,7 @@ import { coupDoeil, valeurTuile, couvertureTuile } from '../coupDoeil.js';
 import { CLE_STATS_ACHATS } from '../achats/statsAchatsLigne.js';
 import { AvatarCompte } from './CompteV4.jsx';
 import { useCalcul } from '../calculs/useCalcul.js';   // (31 déc., revue) ce qui manque se calcule seul
+import { ComptesPasLus } from '../calculs/ComptesPasLus.jsx';
 import './coup-doeil.css';
 
 const lire = (k) => { try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch (_) { return null; } };
@@ -44,7 +45,7 @@ function sousLigne(t, calcule = false) {
   return morceaux.join(' · ');
 }
 
-export function CoupDoeil({ b, ecarte = null, aVenir, onGo = null, nomPeriode = '' }) {
+export function CoupDoeil({ b, ecarte = null, aVenir, onGo = null, nomPeriode = '', pasLus = [] }) {
   const [tick, setTick] = React.useState(0);
   const [ouvert, setOuvert] = React.useState('');
   const calcul = useCalcul();
@@ -98,7 +99,8 @@ export function CoupDoeil({ b, ecarte = null, aVenir, onGo = null, nomPeriode = 
           })}
         </div>
       </div>)}
-      {!calcul.calcule && T.some((t) => t.etat !== 'lu' && CALCULE.has(t.raison)) ? <p className="n-cg-echec" role="status" data-cg-echec=""><span>{tr('calcul.echec')}</span><button type="button" className="n-cg-liste" data-cg-relancer="" onClick={calcul.relancer}>{tr('commun.reessayer')}</button></p> : null}
+      <ComptesPasLus noms={pasLus}/>
+      {!pasLus.length && !calcul.enCours && T.some((t) => t.etat !== 'lu' && CALCULE.has(t.raison)) ? <p className="n-cg-echec" role="status" data-cg-echec=""><span>{tr('calcul.echec')}</span><button type="button" className="n-cg-liste" data-cg-relancer="" onClick={calcul.relancer}>{tr('commun.reessayer')}</button></p> : null}
       {choisie ? <div className="n-cg-detail" data-cg-detail={choisie.cle} role="region" aria-label={tr('cg.t.' + choisie.cle)}>
         <div className="n-cg-detail-tete"><b>{tr('cg.t.' + choisie.cle)}</b><span>{tr('cg.parCompte')}</span><button type="button" className="n-cg-fermer" onClick={() => setOuvert('')} aria-label={tr('cg.fermer')}>×</button></div>
         {Array.isArray(choisie.parts) && choisie.parts.length ? <ul className="n-cg-parts">
