@@ -117,9 +117,9 @@ async function passe(nav, { largeur, hauteur, tactile, theme }) {
   await page.click('[data-ea-nouveau]');
   // (21 déc.) « Où le publier » est l'étape 4 du pas à pas : Continuer ×3 pour y arriver.
   for (const e of ['photos', 'details', 'prix']) { await page.waitForSelector(`[data-na-continuer="${e}"]`, { timeout: 5000 }).catch(() => {}); await page.click(`[data-na-continuer="${e}"]`, { timeout: 5000 }).catch(() => {}); await page.waitForTimeout(250); }
-  await page.waitForSelector('[data-ea-ou-ouvrir]', { timeout: 6000 });
+  await page.waitForSelector('[data-ea-ou-ouvrir], [data-ea-ou-choix]', { timeout: 6000 });
   await page.waitForTimeout(300);
-  await page.click('[data-ea-ou-ouvrir]');
+  if (await page.$('[data-ea-ou-ouvrir]')) await page.click('[data-ea-ou-ouvrir]');   // (1er janv. 2027) à la création les comptes sont déjà montrés
   const opts = await page.evaluate(() => [...document.querySelectorAll('[data-ea-ou-choix]')].map((x) => x.getAttribute('data-ea-ou-choix')));
   dit(opts.includes('v:9100001') && opts.includes('v:9100002') && opts.includes('leboncoin') && opts.includes('vestiaire') && opts.includes('ebay'), `${nom} O. « Où le publier » : 2 comptes Vinted + Leboncoin, Vestiaire, eBay`, opts);
   await page.click('[data-ea-ou-choix="v:9100002"]');

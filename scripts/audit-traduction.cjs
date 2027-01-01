@@ -629,7 +629,7 @@ if (process.argv.includes('--prouve')) {
     ['un pluriel sans `one` en espagnol', 'src/i18n/langues/es.js', /("reglages\.recherche\.trouves": \{ )one: "[^"]*", /, '$1'],
     ['un texte anglais trois fois trop long', 'src/i18n/langues/en.js', /("nav\.annonces": ")([^"]*)"/, '$1$2 $2 $2 $2 $2 and more words to overflow"'],
     ['« Se déconnecter » remis en dur dans le menu du profil', 'src/profil/MenuProfil.jsx', "tr('profil.deconnexion'),onDeconnexion", "'Se déconnecter',onDeconnexion"],
-    ['un placeholder en dur à la connexion', 'src/ecrans/Connexion.jsx', "placeholder={tr('auth.champ.prenomPlaceholder')}", 'placeholder="Ton prénom (facultatif)"'],
+    ['un placeholder en dur à la connexion', 'src/ecrans/Connexion.jsx', "placeholder={tr('auth.parrain.codePlaceholder')}", 'placeholder="Ton code (facultatif)"'],
     ['une ligne de Paramètres en dur', 'src/ecrans/Reglages.jsx', "lib:tr('reglages.corbeille.lib')", "lib:'Corbeille'"],
     ['une clé appelée mais absente du français', 'src/ecrans/Reglages.jsx', "tr('reglages.recherche.effacer')", "tr('reglages.recherche.effacerTout')"],
     ['la phrase Solo recopiée de travers', 'src/i18n/langues/fr-accueil.js', /("accueil\.offre\.solo\.phrase": "Un compte)/, '$1 et demi'],

@@ -206,7 +206,7 @@
   .fz .fv8-faits { margin-top: 12px; padding-top: 12px; border-top: 1px solid color-mix(in srgb, var(--n-encre, #16181D) 10%, transparent); } .fz .fv8-faits ul { margin: 6px 0 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 6px; } .fz .fv8-faits li { font: 400 13.5px/19px var(--n-police, system-ui); } .fz .fv8-vide { margin-top: 10px; color: var(--n-gris, #8E8E95); font-size: 13.5px; }
   .fz-n [data-fz-plein] b { text-decoration: underline 2px; text-underline-offset: 4px; }
   .fz-1 { display: flex; align-items: center; gap: 8px; margin: 0; font: 500 14px/20px var(--n-police, system-ui); }
-  [data-vf-vol] { transition: transform .12s ease-out; } [role="switch"][data-vf-vol]:active { transform: scale(.94); }
+  [data-vf-vol] { transition: transform .12s ease-out; } [role="switch"][data-vf-vol]:active { filter: brightness(.93); }
   .fz-ko { margin: 6px 0 0; font: 600 13px/18px var(--n-police, system-ui); color: var(--n-encre, #16181D); }
   @media (prefers-reduced-motion: reduce) { .fz-d { animation: none !important; } [data-vf-vol] { transition: none; } }
   `;

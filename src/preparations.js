@@ -67,6 +67,23 @@ export function usePreparation(cle, actif, lu, rate = false) {
   }, [cle, actif, lu]);
 }
 
+// (1er janv. 2027) CELUI QUI VA MONTER l'écran qui publie (le calcul d'argent caché, src/App.jsx `CalculArgentSeul`) : les clés sont en
+// préparation dès maintenant, jusqu'à ce que l'écran prenne le relais (SA préparation commence), qu'il publie, ou `BORNE_MS` au plus. Le
+// relais rend aussitôt la main : un échec dit par l'écran (`rate`) se voit donc sans attendre.
+export function usePreparationAvant(cles, actif) {
+  React.useLayoutEffect(() => {
+    if (!actif) return undefined;
+    const fins = new Map(cles.map((k) => [k, commencer(k)]));
+    const finir = (k) => { const f = fins.get(k); if (f) { fins.delete(k); f(); } };
+    const relais = () => { for (const k of [...fins.keys()]) if ((actifs.get(k) || 0) > 1) finir(k); };
+    const publie = (e) => { if (e && e.detail) finir(e.detail.k); };
+    window.addEventListener('vrm:preparation', relais); window.addEventListener('vrm:save', publie);
+    const t = setTimeout(() => { for (const k of [...fins.keys()]) finir(k); }, BORNE_MS);
+    return () => { clearTimeout(t); window.removeEventListener('vrm:preparation', relais); window.removeEventListener('vrm:save', publie); for (const k of [...fins.keys()]) finir(k); };
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [actif]);
+}
+
 // Le lecteur : l'ensemble des clés en préparation, relu à chaque changement.
 export function useEnPreparation(cles) {
   const lire = () => cles.filter(enPreparation).join('|');

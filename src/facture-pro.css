@@ -228,7 +228,7 @@ button.vrm-fp-rangee:active { background: var(--w-remplir, rgba(120,120,128,.12)
 .vrm-fa-filtres::-webkit-scrollbar { display: none; }
 .vrm-fa-chip { flex: none; display: inline-flex; align-items: center; gap: 6px; min-height: 36px; padding: 0 14px; border: 0; border-radius: 999px;
   font: inherit; font-size: 15px; font-weight: 600; background: var(--n-gris-fond); color: var(--n-encre-2); cursor: pointer; }
-.vrm-fa-chip[aria-pressed="true"] { background: var(--n-encre); color: var(--n-fond); }
+.vrm-fa-chip[aria-pressed="true"] { background: var(--n-accent); color: var(--n-sur-accent); }
 .vrm-fa-chip-n { font-weight: 500; opacity: .75; font-variant-numeric: tabular-nums; }
 @media (pointer: coarse) { .vrm-fa-chip { min-height: 44px; } }
 /* (29 nov., lot factures-acheteur-2) La langue du texte proposé : 5 choix en rangée qui se replie (44 px au doigt). */
@@ -372,3 +372,30 @@ html body .vrm-fp-apercu .vrm-fp-a-table tr:last-child td { border-bottom: 1px s
 .vrm-fm-tete b, .vrm-fm-tete span { overflow-wrap: anywhere; min-width: 0; }
 .vrm-fm-apercu pre { margin: 0; font: inherit; font-size: 15px; line-height: 1.45; white-space: pre-wrap; overflow-wrap: anywhere; }
 .vrm-fm-pj { font-size: 13px; color: var(--n-v3-gris, var(--vrm-muted)); }
+
+/* ── (1er janv. 2027, argent) « À envoyer » relu sur le vrai écran d'un vendeur Pro : rangées décalées de 2 px et trop hautes, montants gris,
+   ronds noirs, « Pourquoi ? » seul sur sa ligne et en retrait, aplat gris lourd sur l'alerte de TVA. ── */
+@layer vrm-ordi {
+  :root:root:root body :is(.vrm-main, .vrm-fp-feuille-corps):not(#ro) :is(.vrm-fp-a-envoyer, .vrm-fa-tel) .vrm-fa-liste { margin: 8px 0 0 !important; border: 0 !important; }
+  :root:root:root body :is(.vrm-main, .vrm-fp-feuille-corps):not(#ro) .vrm-fa-liste > .vrm-fa-ligne { margin: 0 !important; padding: 0 !important; border: 0 !important; }
+  :root:root:root body :is(.vrm-main, .vrm-fp-feuille-corps):not(#ro) .vrm-fa-liste > .vrm-fa-ligne + .vrm-fa-ligne { border-top: 1px solid var(--n-trait, var(--vrm-line)) !important; }
+  :root:root:root body :is(.vrm-main, .vrm-fp-feuille-corps):not(#ro) .vrm-fa-liste > .vrm-fa-ligne > .n-rangee { margin: 0 !important; padding: 0 !important; min-height: 0 !important; border: 0 !important; box-shadow: none !important; background: none !important; }
+  :root:root:root body :is(.vrm-main, .vrm-fp-feuille-corps):not(#ro) .vrm-fa-liste > .vrm-fa-ligne > .n-rangee::after, :root:root:root body :is(.vrm-main, .vrm-fp-feuille-corps):not(#ro) .vrm-fa-liste > .vrm-fa-ligne > .n-rangee::before { display: none !important; }
+  :root:root:root body :is(.vrm-main, .vrm-fp-feuille-corps):not(#ro) .vrm-fa-liste .n-rangee-valeur, :root:root:root body :is(.vrm-main, .vrm-fp-feuille-corps):not(#ro) .vrm-fa-liste .n-rangee-valeur * { color: var(--n-encre) !important; font-weight: 600 !important; }
+  :root:root:root body :is(.vrm-main, .vrm-fp-feuille-corps):not(#ro) .vrm-fa-icone.is-prete .vrm-fa-icone-disque { background: var(--n-accent) !important; color: var(--n-sur-accent, #fff) !important; }
+  :root:root:root body :is(.vrm-main, .vrm-fp-feuille-corps):not(#ro) :is(.vrm-fa-explique, .vrm-fa-groupe-phrase) .n-pourquoi { display: inline-block !important; margin: 0 0 0 4px !important; padding: 0 !important; vertical-align: middle !important; }
+  :root:root:root body :is(.vrm-main, .vrm-fp-feuille-corps):not(#ro) :is(.vrm-fa-explique, .vrm-fa-groupe-phrase) .n-pourquoi[open] { display: block !important; margin: 0 !important; }
+  :root:root:root body :is(.vrm-main, .vrm-fp-feuille-corps):not(#ro) :is(.vrm-fa-explique, .vrm-fa-groupe-phrase) .n-pourquoi > summary { padding: 0 !important; }
+  :root:root:root body :is(.vrm-main, .vrm-fp-feuille-corps):not(#ro) .vrm-fa-tel { display: grid !important; gap: 12px !important; margin: 0 0 28px !important; }
+  :root:root:root body :is(.vrm-main, .vrm-fp-feuille-corps):not(#ro) .vrm-fa-tel > .n-bouton { width: 100% !important; min-height: 50px !important; }
+  :root:root:root body :is(.vrm-main, .vrm-fp-feuille-corps):not(#ro) .vrm-fa-tel .vrm-fa-liste { margin: 0 !important; padding: 0 16px !important; border-radius: var(--n-r-carte, 16px) !important; background: var(--n-carte) !important; }
+  :root:root:root body :is(.vrm-main, .vrm-fp-feuille-corps):not(#ro) .vrm-fa-tel .vrm-fa-groupe { margin: 8px 0 0 !important; }
+  :root:root:root body :is(.vrm-main, .vrm-fp-feuille-corps):not(#ro) .vrm-fa-tel .vrm-fa-groupe .vrm-fa-liste { margin-top: 8px !important; }
+  :root:root:root body :is(.vrm-main, .vrm-fp-feuille-corps):not(#ro) .vrm-stva-alerte { padding: 0 !important; border: 0 !important; border-radius: 0 !important; background: none !important; }
+  :root:root:root body :is(.vrm-main, .vrm-fp-feuille-corps):not(#ro) .vrm-stva-alerte b { font-size: 17px !important; color: var(--n-encre) !important; }
+  :root:root:root body :is(.vrm-main, .vrm-fp-feuille-corps):not(#ro) .vrm-stva-alerte span { font-size: 15px !important; }
+  :root:root:root body :is(.vrm-main, .vrm-fp-feuille-corps):not(#ro) .vrm-stva-anneau-plein { stroke: var(--n-accent) !important; }
+  :root:root:root body :is(.vrm-main, .vrm-fp-feuille-corps):not(#ro) .vrm-fa-liste > .vrm-fa-ligne .n-rangee-corps { padding: 12px 0 !important; min-height: 72px !important; box-sizing: border-box !important; }
+  :root:root:root body :is(.vrm-main, .vrm-fp-feuille-corps):not(#ro) .vrm-fa-liste .n-rangee-valeur { font-size: 15px !important; line-height: 20px !important; }
+  :root:root:root body :is(.vrm-main, .vrm-fp-feuille-corps):not(#ro) [data-fac-v4-rangs] { padding-top: 12px !important; }
+}

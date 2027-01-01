@@ -39,7 +39,9 @@ export function anneeACloturer(maintenant = Date.now()) {
   return null;
 }
 // La carte de Ma journée : décembre et janvier seulement, une fois (pas vue, pas clôturée).
-export function carteJournee({ maintenant = Date.now(), cloture, vue, regime } = {}) {
+// (1er janv.) `ventes` : les ventes LUES (`liveStats.venduLignes`, date de vente `ts`). Aucune cette année-là, ou pas encore lues ⇒
+// aucune carte : un compte ouvert en janvier n'a pas d'année à clôturer.
+export function carteJournee({ maintenant = Date.now(), cloture, vue, regime, ventes } = {}) {
   const m = new Date(maintenant).getMonth();
   if (!(m === 11 || m === 0)) return null;
   if (regime === undefined || regime === 'particulier') return null;
@@ -47,6 +49,7 @@ export function carteJournee({ maintenant = Date.now(), cloture, vue, regime } =
   if (annee == null) return null;
   if (anneeCloturee(cloture, annee)) return null;
   if (vue && typeof vue === 'object' && vue[String(annee)]) return null;
+  if (!Array.isArray(ventes) || !ventes.some((v) => v && v.ts && new Date(v.ts).getFullYear() === annee)) return null;
   return { annee };
 }
 export const anneeCloturee = (cloture, annee) => !!(cloture && typeof cloture === 'object' && cloture[String(annee)] && Number(cloture[String(annee)].at) > 0);

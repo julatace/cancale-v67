@@ -25,7 +25,17 @@ export function formulaire(obj, prefixe = '', out = []) {
 
 export const DELAI_STRIPE_MS = 10000;
 // Un appel Stripe. Rend `{ ok, status, data }` — jamais d'exception.
+// (31 déc.) Deux touchers simultanés portent la même clé d'idempotence : pendant que Stripe traite la première demande, il répond à
+// la seconde 409 `idempotency_key_in_use`. La même demande est alors rejouée (3 fois, 0,7 s) : elle rend la réponse de la première.
 export async function stripeApi(methode, chemin, params, idempotence) {
+  let r = await unAppelStripe(methode, chemin, params, idempotence);
+  for (let i = 0; i < 3 && idempotence && r.status === 409 && r.data && r.data.error && r.data.error.code === 'idempotency_key_in_use'; i++) {
+    await new Promise((ok) => setTimeout(ok, 700));
+    r = await unAppelStripe(methode, chemin, params, idempotence);
+  }
+  return r;
+}
+async function unAppelStripe(methode, chemin, params, idempotence) {
   const cle = stripeCle();
   if (!cle) return { ok: false, status: 0, data: { error: { message: 'STRIPE_SECRET_KEY absente' } } };
   const get = methode === 'GET';

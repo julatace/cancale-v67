@@ -93,15 +93,14 @@ const situation = (pg) => pg.evaluate(() => { const s = document.querySelector('
         const { ctx, pg, erreurs } = await ouvrir(forme, 'eteint', { sous: { user_id: AUTRE.id, email: AUTRE.mail }, repond: false });
         await feuille(pg, 'eteint', 'autre-vrm');
         const sess = () => pg.evaluate(() => { try { return !!JSON.parse(localStorage.getItem('vrm_session') || 'null'); } catch (_) { return false; } });
-        await pg.locator('[data-voyant-geste="changer-vrm"]').click();
-        const q = pg.getByText('Changer de compte VRM ?', { exact: true });
-        await q.first().waitFor({ timeout: 30000 }).catch(() => {});
-        await attendre(500); await B.photo(pg, `geste-changer-${forme}`);
-        dit(await q.count() === 1 && await sess(), 'UNE question d’abord ; rien n’est déconnecté', await q.count());
+        // Deux questions possibles, toutes deux justes : la sienne, ou « N changements pas encore envoyés » quand l'appareil en garde.
+        const q = pg.getByText(/^(Changer de compte VRM ?\?|\d+ changements? pas encore envoyés?)$/);
+        const poser = async () => { await pg.locator('[data-voyant-geste="changer-vrm"]').click(); await q.first().waitFor({ timeout: 40000 }).catch(() => {}); await attendre(700); return (await q.allInnerTexts().catch(() => [])).join(' | '); };
+        const t1 = await poser(); await B.photo(pg, `geste-changer-${forme}`);
+        dit(t1 && await q.count() === 1 && await sess(), `UNE question d’abord (« ${t1} ») ; rien n’est déconnecté`, t1);
         await pg.getByRole('button', { name: 'Annuler', exact: true }).last().click(); await attendre(3000);
         dit(await sess() && await q.count() === 0 && (await situation(pg) || {}).code === 'autre-vrm', '« Annuler » : toujours là, la feuille aussi');
-        await pg.locator('[data-voyant-geste="changer-vrm"]').click(); await q.first().waitFor({ timeout: 30000 });
-        await pg.getByRole('button', { name: /^(Me déconnecter|Se déconnecter)$/ }).last().click();
+        await poser(); await pg.getByRole('button', { name: /^(Se déconnecter|Me déconnecter quand même)$/ }).last().click();
         const fin = await B.attendreQue(pg, 'eteint', () => (document.querySelector('input[type="email"], input[type="password"]') && !document.querySelector('[data-voyant-feuille]') ? true : null), undefined, 20000);
         await attendre(800); await B.photo(pg, `geste-changer-apres-${forme}`);
         const t = await pg.evaluate(() => document.body.innerText);
@@ -141,6 +140,17 @@ const situation = (pg) => pg.evaluate(() => { const s = document.querySelector('
         await pg.locator('[data-discretion-muets] summary').click().catch(() => {}); await attendre(400);
         dit(await pg.evaluate((l) => { const x = document.querySelector('[data-discretion-muets]'); return !!x && l.every((n) => x.innerText.includes(n)); }, C11.map((x) => x[1])), 'leurs onze noms au toucher');
         await pg.evaluate(() => { const g = document.querySelector('[data-discretion-muets]'); if (g) g.scrollIntoView({ block: 'center' }); }); await attendre(300); await B.photo(pg, `discretion-${forme}`);
+        // Les deux autres rangées de « Réglages Vinted » s'ouvrent aussi (elles grisaient au toucher et n'ouvraient rien) : par SON chemin,
+        // la roue de Vinted, puis la rangée. Jugé : la liste a quitté l'écran et le titre est celui de la rangée.
+        for (const [nom, id] of [['Rythme des comptes', 'securite-comptes'], ['Santé des comptes', 'santecomptes']]) {
+          await pg.goto('https://vrm.center/?tab=annonces', { waitUntil: 'domcontentloaded' });
+          await B.attendreQue(pg, 'eteint', () => (document.querySelector('.n-voyant') ? true : null)); await attendre(1500);
+          await pg.evaluate(() => { window.__vrmCategorieDemandee = 'site-vinted'; window.dispatchEvent(new CustomEvent('vrm:aller', { detail: '?tab=settings' })); });
+          const r2 = pg.locator('.vrm-set-ligne').filter({ hasText: nom }).filter({ visible: true }).first(); const la = await r2.waitFor({ timeout: 40000 }).then(() => true, () => false); await attendre(1500);
+          const vrai = la ? await r2.getAttribute('data-sous-ouvrir') : ''; if (la) await r2.click().catch(() => {});
+          const v = await B.attendreQue(pg, 'eteint', ([nom, k]) => (![...document.querySelectorAll(`[data-sous-ouvrir="${k}"]`)].some((x) => x.getClientRects().length) && [...document.querySelectorAll('h1,h2,h3')].some((x) => x.getClientRects().length && x.innerText.trim() === nom) ? true : null), [nom, vrai], 20000);
+          dit(la && v, `« ${nom} » s’ouvre au toucher`, { la, vrai }); await attendre(1200); await B.photo(pg, `${id}-${forme}`);
+        }
         dit(!erreurs.length, 'aucune erreur', erreurs); await ctx.close();
       }
     }

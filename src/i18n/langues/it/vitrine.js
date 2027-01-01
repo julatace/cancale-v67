@@ -95,7 +95,7 @@ export default {
   "vtr.cmp.q.essai": "Posso provarlo senza carta di credito?",
   "vtr.cmp.r.essai": "Sì: {n} giorni di prova, senza carta, una sola volta per account.",
   "vtr.cmp.q.prix": "Quanto costa?",
-  "vtr.cmp.r.prix": "Gratis con dei limiti, poi {ext} o {pro} al mese. Prezzi esatti: pagina Tariffe.",
+  "vtr.cmp.r.prix": "Gratis con dei limiti, poi {ext}, {pro} o {ill} al mese. Prezzi esatti: pagina Tariffe.",
   "vtr.cmp.q.arret": "Posso smettere facilmente?",
   "vtr.cmp.r.arret": "Sì: disdetta in pochi tocchi nell’app, effettiva alla fine del periodo pagato.",
   "vtr.cmp.q.donnees": "Che fine fanno i miei dati?",

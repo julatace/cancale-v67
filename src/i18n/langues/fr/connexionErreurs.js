@@ -1,11 +1,11 @@
 // fr · la connexion, l’inscription et le code de double vérification (7 déc., fix-premiere-connexion) — messages d’erreur et écran du code
 export default {
-  "cx.in.nonConfirme": "Ton compte existe, mais l'email n'est pas encore confirmé.",
+  "cx.in.nonConfirme": "Ton compte existe, mais l'e-mail n'est pas encore confirmé.",
   "cx.in.indispo": "Le service de connexion est momentanément indisponible. Réessaie dans un instant.",
   "cx.in.trop": "Trop de tentatives de connexion. Patiente un moment avant de réessayer.",
   "cx.in.incorrect": "E-mail ou mot de passe incorrect.",
   "cx.in.pasConfirmee": "La connexion n’a pas pu être confirmée. Réessaie : tes identifiants sont conservés.",
-  "cx.lien.vide": "Colle le lien reçu par email.",
+  "cx.lien.vide": "Colle le lien reçu par e-mail.",
   "cx.lien.niLienNiCode": "Ce n'est ni un lien, ni un code à 6 chiffres.",
   "cx.lien.recuperation": "Ce lien sert à changer ton mot de passe : ouvre-le directement depuis l’e-mail, sur cet appareil. Sinon, redemande un e-mail ci-dessous.",
   "cx.lien.sansJeton": "Ce lien est incomplet. Recopie-le en entier.",

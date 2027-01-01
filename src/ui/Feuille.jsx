@@ -20,6 +20,7 @@ import React, { useCallback, useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { tr } from '../i18n/index.js';
 import { FermeAuRetourUi, retourDisponible } from './retour.jsx';
+import { gesteFeuille } from '../composants/gesteFeuille.js';
 import './ui.css';
 
 const mouvementReduit = () => { try { return !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches); } catch (_) { return false; } };
@@ -84,6 +85,9 @@ export function Feuille({ titre, onClose, children, ouvert = true, className = '
     el.addEventListener('click', clic, true);
     return () => { el.removeEventListener('click', clic, true); clearTimeout(t); };
   }, [ouvert, fermeSiAutreCouche, fermer]);
+
+  // (1er janv., v20-iphone) … et depuis le contenu, quand sa liste est en haut.
+  useEffect(() => (ouvert ? gesteFeuille(ref.current, { fermer, permis: () => !refGeste.current }) : undefined), [ouvert, fermer]);
 
   // Glisser vers le bas : la poignée et la tête se prennent au doigt (pas « OK »).
   const debut = (e) => {

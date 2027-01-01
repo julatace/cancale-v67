@@ -5,6 +5,12 @@ const { chromium } = require("playwright"),
   fs = require("node:fs"),
   path = require("node:path"),
   assert = require("node:assert/strict");
+// (1er janv.) Un lien de récupération doit PROUVER qu'il vient d'un e-mail : la méthode `recovery` récente dans le jeton
+// (src/lienEmail.js `recuperationProuvee`). Le banc sert donc un jeton de la vraie forme ; le mode « sans-preuve » vérifie
+// qu'un fragment fabriqué (jeton de mot de passe) n'ouvre JAMAIS le changement de mot de passe.
+const b64 = (o) => Buffer.from(JSON.stringify(o)).toString("base64url");
+const jetonDe = (method) => { const t = Math.floor(Date.now() / 1000); return `${b64({ alg: "none" })}.${b64({ sub: "11111111-1111-4111-8111-111111111111", iat: t, exp: t + 3600, amr: [{ method, timestamp: t }] })}.jeton-de-banc`; };
+const JETON = jetonDe("recovery");
 (async () => {
   const dist = process.env.BANC_DIST || path.join(__dirname, "../../dist");
   const srv = http.createServer((q, r) => {
@@ -63,7 +69,7 @@ const { chromium } = require("playwright"),
             return j(200, { external: {}, mailer_autoconfirm: false });
           if (u.includes("/auth/v1/token"))
             return j(200, {
-              access_token: "jeton-de-banc",
+              access_token: JETON,
               refresh_token: "refresh-de-banc",
               expires_in: 3600,
               user,
@@ -84,7 +90,7 @@ const { chromium } = require("playwright"),
         await page.goto(
           origine +
             (mode === "fragment"
-              ? "/#access_token=jeton-de-banc&refresh_token=refresh-de-banc&expires_in=3600&type=recovery"
+              ? "/#access_token=" + JETON + "&refresh_token=refresh-de-banc&expires_in=3600&type=recovery"
               : "/?%63ode=code-fictif&type=recovery"),
         );
         await page
@@ -137,6 +143,19 @@ const { chromium } = require("playwright"),
           `OK retour récupération ${mode} ${width}px : formulaire immédiat, URL nettoyée, aucune lecture de boutique ni écriture de mot de passe.`,
         );
       }
+    // Un fragment FABRIQUÉ : `type=recovery` écrit par un tiers avec un jeton de mot de passe ⇒ jamais « Nouveau mot de passe ».
+    const faux = await browser.newPage({ viewport: { width: 390, height: 900 }, locale: "fr-FR" });
+    await faux.route("**/*", (r) => {
+      const u = r.request().url();
+      if (u.startsWith(origine + "/") && !u.includes("/api/")) return r.continue();
+      if (u.includes("/auth/v1/user")) return r.fulfill({ status: 200, json: { id: "11111111-1111-4111-8111-111111111111", email: "client@exemple.test" } });
+      if (u.includes("/rest/v1/")) return r.fulfill({ status: 200, json: [] });
+      return r.fulfill({ status: 200, json: { external: {} } });
+    });
+    await faux.goto(origine + "/#access_token=" + jetonDe("password") + "&refresh_token=r&expires_in=3600&type=recovery");
+    await faux.getByRole("button", { name: "Se connecter", exact: true }).first().waitFor({ timeout: 8000 });
+    assert.equal(await faux.getByRole("heading", { name: "Nouveau mot de passe", exact: true }).count(), 0, "Un jeton de mot de passe n’ouvre pas la récupération");
+    console.log("OK un lien fabriqué (jeton de mot de passe) n’ouvre pas « Nouveau mot de passe ».");
   } finally {
     await browser.close();
     await new Promise((r) => srv.close(r));

@@ -206,6 +206,7 @@ import ecran_styleClarte from './de/styleClarte.js';
 import ecran_coqueRevue from './de/coqueRevue.js';   // (29 déc.) revue coque : textes de la coque
 import ecran_panneau from './de/panneau.js';
 import ecran_moinsTexte from './de/moinsTexte.js';
+import ecran_reglagesV20 from './de/reglagesV20.js';
 import ecran_revueUx from './de/revueUx.js';   // (23 nov.) revue UX   // (22 nov.) style et clarté : tableau de bord, état de l’extension
 import ecran_lotachat from './de/lotAchat.js';   // (22 nov.) achats en lot : diviser un achat
 import ecran_etatchoisi from './de/etatChoisi.js';   // (27 déc.) l'état de l'article, son choix
@@ -581,15 +582,15 @@ export default {
   "oa.plafond.proche": "{n}/{max} diese Stunde: klick langsamer.",
   "oa.pause": { one: "Vinted bittet um Pause: {n} Min. geht nichts raus.", other: "Vinted bittet um Pause: {n} Min. geht nichts raus." },
   "oa.calme": "Vinted hat um {heure} gebremst. Ruhiger Tag empfohlen.",
-  "oa.toutArreter": "Alles stoppen",
+  "oa.toutArreter": "Angebote und Favoriten stoppen",
   "oa.annuler": "Abbrechen",
-  "oa.arret.titre": "Alles stoppen?",
+  "oa.arret.titre": "Angebote und Favoriten stoppen?",
   "oa.arret.desc": "Automatische Angebote aus. Automatische Nachrichten an Favoriten auf allen Vinted-Konten gestoppt.\n\nSonst ändert sich nichts. Jederzeit wieder einschalten.",
   "oa.arret.ko": "Nicht bestätigt: {noms}. Erneut versuchen.",
   "oa.arret.ok": "Gestoppt um {heure}.",
   "oa.arret.quoi": "Auto-Angebote und Favoriten auf einmal.",
   "oa.arret.toastKo": { one: "Auto-Angebote aus · Favoriten: {n} Konto nicht bestätigt", other: "Auto-Angebote aus · Favoriten: {n} Konten nicht bestätigt" },
-  "oa.arret.toastOk": "Alles gestoppt",
+  "oa.arret.toastOk": "Auto-Angebote und Favoriten gestoppt",
   "oa.attente.titre": "Offene Angebote",
   "oa.attente.siAllume": "Wenn du einschaltest",
   "oa.attente.lecture": "Angebote werden gelesen…",
@@ -894,8 +895,6 @@ export default {
   "reglages.mdp.codeDemande": "Ein per E-Mail erhaltener Code ist nötig. Tippe auf „Code erhalten“.",
   "reglages.mdp.renvoyer": "Code erneut senden",
   "reglages.mdp.renvoyerDans": "Erneut senden in {n} s",
-  "auth.champ.prenom": "Vorname",
-  "auth.champ.prenomPlaceholder": "Dein Vorname",
   "auth.confirmer.apres": " per Code aus der E-Mail.",
   "auth.confirmer.avant": "Danach ",
   "auth.confirmer.gras": "bestätige deine Adresse",
@@ -926,6 +925,7 @@ export default {
   "auth.err.mdpDoubleVerif": "Dein Konto hat die Zwei-Schritt-Verifizierung: Fordere die E-Mail „Passwort vergessen“ erneut an und öffne sie, sie fragt nach deinem Code.",
   "auth.err.demande": "Die Anfrage wurde nicht bestätigt. Versuch es gleich nochmal.",
   "auth.err.email": "Gib deine E-Mail ein.",
+  "auth.err.emailForme": "Diese E-Mail-Adresse ist unvollständig.",
   "auth.err.envoiLien": "Der Link-Versand ist nicht bestätigt. Versuch es in ein paar Minuten; hast du schon eine E-Mail, nimm den neuesten Link.",
   "auth.err.melange": "Mische Buchstaben und Zahlen — dieses Passwort schützt deine Buchhaltung.",
   "auth.err.long": "Passwort zu lang: höchstens 72 Zeichen.",
@@ -2858,6 +2858,7 @@ export default {
   ...ecran_coqueRevue,
   ...ecran_panneau,
   ...ecran_moinsTexte,
+  ...ecran_reglagesV20,
   ...ecran_revueUx,
   ...ecran_relier_retires,
   ...ecran_fiched,

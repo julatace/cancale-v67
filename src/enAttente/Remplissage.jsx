@@ -55,18 +55,21 @@ export function PhotosPerdues({ n = 1, onRemettre, onSans }) {
 
 // `etat` : 'regarde' · 'ecrit' · 'pause' · 'fini' ; `champ` : la clé du champ (écrit ou en pause) ; `fait`/`total` : la file.
 // `bilan` : { remplis, verifier } à la fin (les champs que VRM a écrits ; ceux qu'il a touchés n'y sont pas).
-export function BarreRobot({ etat, mode = 'regles', champ = '', fait = 0, total = 0, verifier = 0, bilan = null }) {
+export function BarreRobot({ etat, mode = 'regles', champ = '', fait = 0, total = 0, verifier = 0, bilan = null, manque = [], requis = 0, onManque = null }) {
   const nomChamp = champ ? tr('na.champ.' + champ) : '';
   const cle = phraseRobot({ etat, mode });
-  const phrase = etat === 'fini' && verifier ? tr('na.rb.finiVerifier', { v: verifier }) : etat === 'pause' && !nomChamp ? tr('na.rb.pauseSeule') : tr(cle, { champ: nomChamp });
+  // (1er janv. 2027, v20-publier) « Rempli » ne se dit que si c'est VRAI : `manque` = les champs obligatoires encore vides, nommés ;
+  // un toucher mène au premier. La barre compte ces champs-là, jamais la file du robot (« 2 / 2 » avec une fiche vide).
+  const reste = etat === 'fini' && manque.length;
+  const phrase = reste ? tr(manque.length === 1 ? 'na.rb.reste1' : 'na.rb.resteN', { n: manque.length, l: manque.map((k) => tr('ea.pret.champ.' + k)).join(', ') }) : etat === 'fini' && verifier ? tr('na.rb.finiVerifier', { v: verifier }) : etat === 'pause' && !nomChamp ? tr('na.rb.pauseSeule') : tr(cle, { champ: nomChamp });
   const attitude = etat === 'regarde' ? 'lit' : etat === 'ecrit' ? 'pose' : 'bien';
-  const part = total ? Math.min(1, fait / total) : etat === 'fini' ? 1 : 0;
+  const part = reste ? Math.max(0, requis - manque.length) / Math.max(1, requis) : etat === 'fini' ? 1 : total ? Math.min(1, fait / total) : etat === 'fini' ? 1 : 0;
   return (
-    <div className={'na-rb is-' + etat} data-na-robot-etat={etat} data-na-robot-champ={champ || undefined} data-na-robot-fait={String(fait)} data-na-robot-total={String(total)}
+    <div className={'na-rb is-' + etat + (reste ? ' is-reste' : '')} data-na-rb-manque={etat === 'fini' ? manque.join(',') : undefined} data-na-robot-etat={etat} data-na-robot-champ={champ || undefined} data-na-robot-fait={String(fait)} data-na-robot-total={String(total)}
       data-na-remplis={etat === 'fini' && bilan ? String(bilan.remplis) : undefined} data-na-averifier={etat === 'fini' && bilan ? String(bilan.verifier) : undefined}>
       <Robot attitude={attitude} taille={28} className="na-rb-tete"/>
-      <p className="na-rb-phrase" role="status" aria-live="polite"><span key={etat + champ}>{phrase}</span></p>
-      {etat === 'fini' ? <Glyphe nom="check" taille={16}/> : total ? <span className="na-rb-n" aria-hidden="true">{fait}/{total}</span> : null}
+      <p className="na-rb-phrase" role="status" aria-live="polite">{reste && onManque ? <button type="button" className="na-rb-aller" key={etat + champ} onClick={() => onManque(manque[0])} data-na-rb-aller={manque[0]}>{phrase}</button> : <span key={etat + champ}>{phrase}</span>}</p>
+      {reste ? <Glyphe nom="chevronBas" taille={16}/> : etat === 'fini' ? <Glyphe nom="check" taille={16}/> : total ? <span className="na-rb-n" aria-hidden="true">{fait}/{total}</span> : null}
       <span className="na-rb-barre" aria-hidden="true"><i style={{ transform: `scaleX(${part})` }}/></span>
     </div>
   );

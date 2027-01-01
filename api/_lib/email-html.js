@@ -147,7 +147,15 @@ const pxStyle = (style, prop) => { const m = new RegExp('(?:^|;)\\s*' + prop + '
 // ── LE LECTEUR ───────────────────────────────────────────────────────────────
 // Lit une balise à partir de `i` (sur « < ») ; rend { nom, fin, attrs, ferme, j }
 // ou null (ce n'est pas une balise : le « < » devient du texte).
-function lireBalise(s, i) {
+// (31 déc.) Le travail de lecture est borné (`PERDU_MAX`) ; au-delà, les « < » restants sont du texte échappé.
+const PERDU_MAX = 4e6;
+function lireBalise(s, i, perdu) {
+  if (perdu.n > PERDU_MAX || i > perdu.dernier) return null;
+  const b = lireBaliseNue(s, i);
+  if (!b && /[a-zA-Z/]/.test(s[i + 1] || '')) perdu.n += s.length - i;
+  return b;
+}
+function lireBaliseNue(s, i) {
   let j = i + 1;
   const fin = s[j] === '/';
   if (fin) j++;
@@ -242,6 +250,7 @@ export function assainirHtml(entree) {
   const compte = { images: 0, pixels: 0, liens: 0, liensRetires: 0, attributs: 0, balises: 0 };
   const o = [];
   let i = 0, pre = 0;
+  const perdu = { n: 0, dernier: s.lastIndexOf('>') };
   const pile = [];
   while (i < s.length) {
     const k = s.indexOf('<', i);
@@ -252,7 +261,7 @@ export function assainirHtml(entree) {
     // Commentaires, déclarations, instructions : rien n'en sort.
     if (s.startsWith('<!--', i)) { const f = s.indexOf('-->', i + 4); const f2 = s.indexOf('--!>', i + 4); const fin = [f, f2].filter((x) => x >= 0).sort((a, b) => a - b)[0]; i = fin == null ? s.length : fin + (fin === f ? 3 : 4); continue; }
     if (s[i + 1] === '!' || s[i + 1] === '?') { const f = s.indexOf('>', i); i = f < 0 ? s.length : f + 1; continue; }
-    const b = lireBalise(s, i);
+    const b = lireBalise(s, i, perdu);
     if (!b) { o.push('&lt;'); i++; continue; }
     i = b.j;
     const nom = b.nom;

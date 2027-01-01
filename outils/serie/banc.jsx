@@ -19,6 +19,7 @@ import frSC from '../../src/i18n/langues/fr/styleClarte.js';
 import frET from '../../src/i18n/langues/fr/etatChoisi.js';   // (27 déc.) l'état de l'article
 import frAV from '../../src/i18n/langues/fr/annonceVinted.js';   // (24 déc.) « Pourquoi ? » (natif.pourquoi)
 import frIAC from '../../src/i18n/langues/fr/iaClair.js';   // (28 déc.) la bande « IA claire » (27 déc.) : ses mots, sinon des clés crues
+import frPUB from '../../src/i18n/langues/fr/publications.js';   // (1er janv.) « Voir la liste » : une clé crue s'affichait dans le banc
 import { poserIcone } from '../../src/natif/index.js';
 import { publierAbonnement } from '../../src/abonnement/etatAbonnement.js';
 // (23 déc., photos-en-vrac) la porte de l'IA, posée comme par l'entrée de l'app (src/abonnement/porteIa.js) : sans elle, le plan
@@ -30,7 +31,7 @@ import { reprogrammer } from '../../src/serie/programme.js';
 import * as SERIE from '../../src/serie/serie.js';
 import { workerActif } from '../../src/serie/traitement.js';
 
-ajouterSourceApp(frIAC); ajouterSourceApp(frET); ajouterSourceApp(frNatif); ajouterSourceApp(frEA); ajouterSourceApp(frATV); ajouterSourceApp(frPG); ajouterSourceApp(frSE); ajouterSourceApp(frMS); ajouterSourceApp(frSC); ajouterSourceApp(frAV);
+ajouterSourceApp(frIAC); ajouterSourceApp(frPUB); ajouterSourceApp(frET); ajouterSourceApp(frNatif); ajouterSourceApp(frEA); ajouterSourceApp(frATV); ajouterSourceApp(frPG); ajouterSourceApp(frSE); ajouterSourceApp(frMS); ajouterSourceApp(frSC); ajouterSourceApp(frAV);
 const Icon = ({ name, size = 24 }) => { const d = ICON_PATHS[name]; if (!d) return null;
   return <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{d}</svg>; };
 poserIcone(Icon);
@@ -50,12 +51,26 @@ const SORTIES = [
   { marque: 'Converse', modele: 'Chuck 70', taille: '40', etat: 'Bon état', couleur: 'Beige', description: 'Converse Chuck 70 beige, toile en bon état.', tSur: false },
   { marque: 'Veja', modele: 'V-10', taille: '39', etat: 'Très bon état', couleur: 'Blanc', description: 'Veja V-10 blanche, cuir souple.', tSur: true },
 ];
+// (1er janv. 2027, scripts/bancs/serie-etats.cjs) `?jeu=varies` : un vêtement, une chaussure, un enfant, un livre (sans taille), le
+// catalogue et les grilles servis par le banc (scripts/bancs/_publier-monde.cjs). Tout est inventé.
+if (P.get('jeu') === 'varies') SORTIES.splice(0, SORTIES.length,
+  { marque: 'Sézane', modele: 'Gaspard', taille: 'M', etat: 'Très bon état', couleur: 'Vert', description: 'Robe d’été verte, portée deux fois.', tSur: true, categorie: "Femmes > Vêtements > Robes > Robes d'été" },
+  { marque: 'Nike', modele: 'Dunk Low', taille: '42', etat: 'Bon état', couleur: 'Marron', description: 'Nike Dunk Low marron, semelle propre.', tSur: true, categorie: 'Hommes > Chaussures > Baskets' },
+  { marque: 'Petit Bateau', modele: 'Marinière', taille: '4 ans / 104 cm', etat: 'Très bon état', couleur: 'Rose', description: 'Robe d’enfant rose, très propre.', tSur: true, categorie: 'Enfants > Filles > Robes' },
+  { marque: '', modele: '', taille: '', etat: 'Bon état', couleur: 'Bleu', description: 'Roman broché, couverture un peu usée.', tSur: false, categorie: 'Divertissement > Livres > Littérature et fiction' });
+// L'IA de `?jeu=varies` REGARDE la photo : sa couleur au centre dit lequel des quatre c'est (plusieurs questions par article).
+const parCouleur = async (m) => {
+  let b = null; const voir = (x) => { if (!x || b) return; if (x instanceof Blob || x instanceof ImageBitmap || x instanceof HTMLCanvasElement) { b = x; return; } if (typeof x === 'object') Object.values(x).forEach(voir); }; voir(m);
+  if (!b) return SORTIES[3];
+  const im = b instanceof Blob ? await createImageBitmap(b) : b, c = document.createElement('canvas'); c.width = c.height = 1; const x = c.getContext('2d'); x.drawImage(im, im.width * .47, im.height * .5, im.width * .06, im.height * .04, 0, 0, 1, 1);
+  const p = x.getImageData(0, 0, 1, 1).data, cs = [[63, 107, 87], [138, 75, 47], [169, 96, 124], [53, 82, 122]], d = cs.map((q) => q.reduce((t, v, i) => t + (v - p[i]) ** 2, 0)); return SORTIES[d.indexOf(Math.min(...d))];
+};
 let nIa = 0; window.__iaAppels = 0;
 if (P.get('ia') === '1') {
   const ms = Number(P.get('iams')) || 500;
-  window.LanguageModel = { availability: async () => 'available', create: async () => ({ prompt: () => new Promise((ok) => { const x = SORTIES[nIa++ % SORTIES.length]; window.__iaAppels = nIa;
+  window.LanguageModel = { availability: async () => 'available', create: async () => ({ prompt: (m) => new Promise(async (ok) => { const x = P.get('jeu') === 'varies' ? await parCouleur(m) : SORTIES[nIa % SORTIES.length]; nIa++; window.__iaAppels = nIa;
     setTimeout(() => ok(JSON.stringify({ marque: { valeur: x.marque, sur: true }, modele: { valeur: x.modele, sur: true }, taille: { valeur: x.taille, sur: x.tSur }, etat: { valeur: x.etat, sur: true },
-      couleur: { valeur: x.couleur, sur: true }, categorie: { valeur: 'Hommes > Chaussures > Baskets', sur: true }, description: { valeur: x.description, sur: true }, ...(P.get('defaut') === '1' ? { defautsVus: [{ type: 'tache', phrase: 'Tache nette sur le talon', confiance: 0.95, photo: 0 }] } : {}) })), ms); }), destroy() {} }) };
+      couleur: { valeur: x.couleur, sur: true }, categorie: { valeur: x.categorie || 'Hommes > Chaussures > Baskets', sur: true }, description: { valeur: x.description, sur: true }, ...(P.get('defaut') === '1' ? { defautsVus: [{ type: 'tache', phrase: 'Tache nette sur le talon', confiance: 0.95, photo: 0 }] } : {}) })), ms); }), destroy() {} }) };
 }
 // Le détourage du banc : la forme (tout ce qui s'écarte du coin de la photo) — un masque déterministe, sans modèle.
 if (P.get('masque') === 'forme') {

@@ -9297,8 +9297,32 @@ let _chaineResa = Promise.resolve();
 const unResaALaFois = (fn) => { const p = _chaineResa.then(fn, fn); _chaineResa = p.catch(() => {}); return p; };
 // Le prochain numéro jamais servi : APRÈS le plus haut (la règle `prochainLibre`
 // de l'app : jamais dans un trou), dans la série à lettre si elle est choisie.
-function prochainNumeroDe(main, resa, maintenant) {
-  const pref = String((main && main.vrm_num_prefixe) || '').toUpperCase().replace(/[^A-Z]/g, '').slice(0, 3);
+// (31 déc., v20-reglages) LE MODÈLE choisi dans l'app (`vrm_modele_numeros`, src/etiquetage/modeles.js) : la page de dépôt ne lisait que
+// l'ancienne lettre et montrait « 8 » quand l'app donne « Y26-001 ». Rend { prefixe, zeros, annee } — la même table que `serieDe` —
+// ou null quand le modèle demande ce que la page ne sait pas encore (la catégorie de l'article) : aucun N° réservé, l'app le donne après.
+function serieNumeros(main, uid, maintenant) {
+  const L = (v) => String(v == null ? '' : v).toUpperCase().replace(/[^A-Z]/g, '').slice(0, 3);
+  const ancien = { prefixe: L(main && main.vrm_num_prefixe), zeros: 0, annee: null };
+  const m = main && main.vrm_modele_numeros;
+  if (!m || typeof m !== 'object' || Array.isArray(m)) return ancien;
+  const deux = (prefixe, zeros, annee) => ({ prefixe, zeros: zeros || 0, annee: annee == null ? null : annee });
+  switch (m.id) {
+    case 'simple': return deux('');
+    case 'zeros3': return deux('', 3);
+    case 'zeros4': return deux('', 4);
+    case 'lettre': return deux(L(m.lettre) || 'A');
+    case 'lettreZeros': return deux(L(m.lettre) || 'A', 3);
+    case 'bac': return deux(L(m.mot) || 'BAC');
+    case 'compte': return deux(L(m.comptes && typeof m.comptes === 'object' ? m.comptes[String(uid || '')] : ''));
+    case 'annee': return deux(L(m.lettre) || 'Y', 3, new Date(Number(maintenant) || Date.now()).getFullYear() % 100);
+    case 'categorie': return null;
+    default: return ancien;
+  }
+}
+function prochainNumeroDe(main, resa, maintenant, uid) {
+  const serie = serieNumeros(main, uid, maintenant);
+  if (!serie) return null;
+  const pref = serie.prefixe;
   const cles = [];
   const add = (v) => { const c = cleNum(v); if (c) cles.push(c); };
   for (const x of (Array.isArray(main && main.vinted_used_numeros) ? main.vinted_used_numeros : [])) add(x);
@@ -9316,7 +9340,11 @@ function prochainNumeroDe(main, resa, maintenant) {
     if (!pref) { if (/^\d+$/.test(k) && Number(k) >= c) c = Number(k) + 1; }
     else { const m = /^([A-Z]{1,3})(\d+)$/.exec(k); if (m && m[1] === pref && Number(m[2]) >= c) c = Number(m[2]) + 1; }
   }
-  return pref ? pref + c : String(c);
+  if (serie.annee != null) {
+    c = Math.max(c, serie.annee * 1000 + 1);
+    if (c < (serie.annee + 1) * 1000) return `${pref}${serie.annee}-${String(c % 1000).padStart(3, '0')}`;
+  }
+  return pref + (serie.zeros ? String(c).padStart(serie.zeros, '0') : String(c));
 }
 // Le réglage de l'app (`vrm_numero_ecrit` : { actif, depuis }) : seul `actif === true`
 // l'allume ; absent ou illisible = éteint (comme avant).
@@ -9445,7 +9473,7 @@ async function reserverNumeroPourOnglet(tabId, domain) {
     if (deja && deja.item) { loc['lie_' + tabId + '_' + deja.at] = deja; delete loc[tabId]; }
     const uid = await activeAccountId(domain);
     if (!uid) return { ok: false, raison: 'compte' };
-    const main = await lireMain(['vinted_used_numeros', 'vinted_annonce_numeros', 'vinted_sale_overrides', 'vrm_num_prefixe', 'vrm_numero_ecrit']);
+    const main = await lireMain(['vinted_used_numeros', 'vinted_annonce_numeros', 'vinted_sale_overrides', 'vrm_num_prefixe', 'vrm_modele_numeros', 'vrm_numero_ecrit']);
     if (main === null) { noterDiag('resa_lecture_ratee'); return { ok: false, raison: 'lecture' }; }
     // 5.324 (7 nov.) « Je numérote moi-même dans mes annonces » (src/numeroEcrit.js de
     // l'app) : il écrit SON numéro dans l'annonce, VRM n'en donne plus aucun — aucune
@@ -9460,7 +9488,8 @@ async function reserverNumeroPourOnglet(tabId, domain) {
       const r = resaPropre(d);
       ficheLiee = '';
       if (ficheP && !numeroPorteAilleurs(main, r, ficheP.numero)) { numero = String(ficheP.numero); ficheLiee = String(ficheP.fiche); }
-      else numero = prochainNumeroDe(main, r);
+      else numero = prochainNumeroDe(main, r, undefined, uid);
+      if (!numero) return undefined;   // le modèle demande la catégorie : l'app donne le N° après la publication
       r.attente[numero] = { at: new Date().toISOString(), uid: String(uid), ...(ficheLiee ? { fiche: ficheLiee } : {}) };
       return corpsResa(r);
     });
@@ -19307,13 +19336,13 @@ function msDeParis(y, mo, d, h, mi) {
 }
 // « 21 sept. 15:59 » + l'instant du message ⇒ { limiteMs, limite: 'AAAA-MM-JJTHH:MM' } ou null.
 function limiteDeConfirmation(texte, msgMs) {
-  const m = String(texte || '').trim().match(/^(\d{1,2})\s+([a-zéûô]+)\.?(?:\s+(\d{1,2})[:h](\d{2}))?/i);
+  const m = String(texte || '').trim().match(/^(\d{1,2})(?:er)?\s+([a-zéûô]+)\.?(?:\s+(\d{1,2})[:h](\d{2}))?/i);   // (1er janv.) « 1er janv. » : le « er » perdait la date
   if (!m || !msgMs) return null;
   const mo = MOIS_FR[m[2].toLowerCase()];
   const d = Number(m[1]), h = m[3] != null ? Number(m[3]) : 23, mi = m[4] != null ? Number(m[4]) : 59;
   if (mo == null || d < 1 || d > 31 || h > 23 || mi > 59) return null;
   const y0 = new Date(msgMs).getUTCFullYear();
-  for (const y of [y0, y0 + 1]) {
+  for (const y of [y0 - 1, y0, y0 + 1]) {   // l'année d'avant : « 31 déc. » écrit le 1er janvier à 0 h 10 est la veille
     if (new Date(Date.UTC(y, mo, d)).getUTCMonth() !== mo) continue;     // 31 sept. : n'existe pas
     const ms = msDeParis(y, mo, d, h, mi);
     if (ms >= msgMs - 86400000 && ms <= msgMs + 30 * 86400000) {
@@ -34212,9 +34241,12 @@ async function publierActions(uid, list) {
   //    (`montee`), la vérification demandée par Vinted (`captcha`) et le carnet des 7 j
   //    (`ev` : heure + sorte seulement). Rien de personnel.
   const disc = {};
+  // (31 déc., v20-reglages) L'app affichait 50/h et le jour de Discrétion même quand CE compte a SA cadence : les plafonds APPLIQUÉS.
+  let maxHeure = ACTIONS_MAX_HEURE, cadP = null;
   if (/^\d{1,20}$/.test(String(uid))) {
+    try { cadP = await cadenceEffective(String(uid)); if (Number(cadP.actionsHeure) > 0) maxHeure = Number(cadP.actionsHeure); } catch (_) { cadP = null; }
     try { disc.jour = { d: jourParis(t), n: (await actionsDuJour(String(uid), t)).length }; } catch (_) {}
-    try { const reg = await reglagesDiscretion(); disc.parJour = reg.parJour; disc.maxJour = await plafondJourDe(String(uid), reg.parJour, t); } catch (_) {}
+    try { const reg = await reglagesDiscretion(); disc.parJour = (cadP && cadP.parJour) || reg.parJour; disc.maxJour = await plafondJourDe(String(uid), disc.parJour, t); } catch (_) {}
     try { const m = plafondMontee(await debutMontee(String(uid), t), t); if (m) disc.montee = m; } catch (_) {}
     try { const e = (await lireLocal('vrmCaptcha'))[String(uid)] || {}; const c = Number(e.depuis); if (c > 0) { disc.captcha = c; disc.arret = ARRETS.includes(e.quoi) ? e.quoi : 'captcha'; } } catch (_) {}
     try { const so = {}; for (const k of SORTES_LIMITEES) so[k] = await sortesHeure(String(uid), k, t); disc.so = so; } catch (_) {}
@@ -34230,7 +34262,7 @@ async function publierActions(uid, list) {
   }
   let ok = false;
   const maLigne = `${ACTIONS_PARTAGEES}${uid}_${moi}`; let mesDonnees = null;
-  try { ok = (await supabaseUpsert('app_data', [{ id: maLigne, data: mesDonnees = { uid: String(uid), nav: moi, ts: (list || []).filter((x) => t - x < 3600000), lec, ...(Object.keys(lecs).length ? { lecs } : {}), at: new Date(t).toISOString(), max: ACTIONS_MAX_HEURE, reserve: RESERVE_GESTES, maxLectures: LECTURES_MAX_HEURE, ...(pr ? { prudence: Number(pr.jusqua), maxPrudence: PRUDENCE_ACTIONS_HEURE } : {}), ...disc, v: CODE_VERSION } }], 'id')) === true; } catch (_) { ok = false; }
+  try { ok = (await supabaseUpsert('app_data', [{ id: maLigne, data: mesDonnees = { uid: String(uid), nav: moi, ts: (list || []).filter((x) => t - x < 3600000), lec, ...(Object.keys(lecs).length ? { lecs } : {}), at: new Date(t).toISOString(), max: maxHeure, reserve: RESERVE_GESTES, maxLectures: LECTURES_MAX_HEURE, ...(pr ? { prudence: Number(pr.jusqua), maxPrudence: PRUDENCE_ACTIONS_HEURE } : {}), ...disc, v: CODE_VERSION } }], 'id')) === true; } catch (_) { ok = false; }
   if (ok && mesDonnees) reporterMaLigne(maLigne, uid, mesDonnees);
   if (!ok) noterDiag('actions_partagees_pas_ecrites');
   return ok;
@@ -35107,7 +35139,8 @@ async function secuPourCarte(pf, compte) {
     const s = (await secuLire()) || {};
     let tout = {};
     try { const c = (await chrome.storage.local.get('vrmSecuReglages')).vrmSecuReglages; if (c && c.tout) tout = c.tout; } catch (_) {}
-    const arret = secuArretEffectif([...(Array.isArray(tout.evts) ? tout.evts : []), ...(Array.isArray(s.evts) ? s.evts : [])]);
+    // 1er janv. : le même état que toutes les portes (le plus récent gagne) — un arrêt levé depuis le téléphone ne se lit plus « arrêté » ici.
+    const taDepuis = await toutArreteDepuis(null); const arret = { arrete: taDepuis > 0, at: taDepuis || null };
     let cle = secuCle(pf, compte);
     if (!cle && pf === 'vestiaire') cle = Object.keys(s.comptes || {}).find((k) => /^vestiaire:/.test(k) && (s.comptes[k].robot || Number(s.comptes[k].prudence && s.comptes[k].prudence.jusqua) > Date.now())) || '';
     const c = (cle && s.comptes && s.comptes[cle]) || {};
@@ -35620,7 +35653,6 @@ async function robotDeLaRequete(qui) {
 async function arretPendantEcriture(uid, mode) {
   if (mode !== 'clic') {
     try { if ((await toutArreteDepuis(null)) > 0) return { code: 'tout-arrete', error: "« Tout arrêter » pendant l'écriture — rien n'est parti" }; } catch (_) {}
-    try { const s = await secuLire(); if (s && secuArretEffectif(s.evts).arrete) return { code: 'tout-arrete', error: "« Tout arrêter » pendant l'écriture — rien n'est parti" }; } catch (_) {}
   }
   const rb = await robotDeLaRequete(String(uid));
   if (rb) return { code: 'secu-robot', error: rb };
@@ -45388,11 +45420,12 @@ async function vracNumeros(ids, uid) {
   const of = await offrePanneau().catch(() => null);
   if (!of || of.etat !== 'lu') return { ok: false, code: 'offre-pas-sue' };
   if (of.plan && !(of.droits && of.droits.numerosVrm === true)) return { ok: true, sans: true };
-  const main = await lireMain(['vinted_used_numeros', 'vinted_annonce_numeros', 'vinted_sale_overrides', 'vrm_num_prefixe', 'vrm_numero_ecrit']);
+  const main = await lireMain(['vinted_used_numeros', 'vinted_annonce_numeros', 'vinted_sale_overrides', 'vrm_num_prefixe', 'vrm_modele_numeros', 'vrm_numero_ecrit']);
   if (main === null) return { ok: false, code: 'lecture' };
   if (numeroEcritAllume(main)) return { ok: true, sans: true };
+  if (!prochainNumeroDe(main, { attente: {}, items: {} }, undefined, uid)) return { ok: true, sans: true };   // (31 déc.) modèle « par catégorie » : l'app numérote ensuite
   let numeros = {};
-  const w = await unResaALaFois(() => modifierLigneCas(RESA_LIGNE, (d) => { const r = resaPropre(d); numeros = {}; for (const id of ids) { const deja = Object.entries(r.attente).find(([, v]) => v && v.fiche === id); const n = deja ? deja[0] : prochainNumeroDe(main, r); r.attente[n] = { at: new Date().toISOString(), uid: String(uid), fiche: id }; numeros[id] = n; } return corpsResa(r); }));
+  const w = await unResaALaFois(() => modifierLigneCas(RESA_LIGNE, (d) => { const r = resaPropre(d); numeros = {}; for (const id of ids) { const deja = Object.entries(r.attente).find(([, v]) => v && v.fiche === id); const n = deja ? deja[0] : prochainNumeroDe(main, r, undefined, uid); r.attente[n] = { at: new Date().toISOString(), uid: String(uid), fiche: id }; numeros[id] = n; } return corpsResa(r); }));
   if (w !== true) return { ok: false, code: 'ecriture' };
   try { notifierApp({ type: 'maj', quoi: 'numeros' }); } catch (_) {}
   return { ok: true, numeros };
@@ -47034,7 +47067,6 @@ async function poserAttenteFavori(jeton, e) {
 // Un « non » avant le message : la raison que le serveur comprend, sinon ''.
 async function arretAvantMessageFavori(uid, acc) {
   try { if ((await toutArreteDepuis(null)) > 0) return 'tout_arrete'; } catch (_) {}
-  try { const s = await secuLire(); if (s && secuArretEffectif(s.evts).arrete) return 'tout_arrete'; } catch (_) {}
   // 5.690 (17 déc., Julien : « Vinted n'a rien refusé ») : seul un VRAI captcha dit « vérification de Vinted » ; l'arrêt
   //    « déconnecté » (un 401 d'une requête de la page) ou une autre attente de VRM se nomme « VRM attend » + le geste.
   try { const c = (await lireLocal('vrmCaptcha'))[String(uid)]; if (c && Number(c.depuis) > 0) return (c.quoi || 'captcha') === 'captcha' ? 'vinted_robot' : 'vrm_attend'; } catch (_) {}
@@ -48102,11 +48134,13 @@ async function jaugePourCarte(uid) {
     autres = await avecDelai(actionsAutresNavigateurs(String(uid)), 1500, null).catch(() => null);
     _jaugeAutres.set(String(uid), { at: t, v: autres });
   }
-  let maxH = ACTIONS_MAX_HEURE;
+  // (31 déc., v20-reglages) SA cadence (la même que la porte), pas le 50 par défaut ni le jour de Discrétion.
+  let cad = null; try { cad = await avecDelai(cadenceEffective(String(uid)), 1500, null); } catch (_) { cad = null; }
+  let maxH = cad && Number(cad.actionsHeure) > 0 ? Number(cad.actionsHeure) : ACTIONS_MAX_HEURE;
   let pr = null; try { pr = await prudenceDe(String(uid)); } catch (_) {}
   if (pr) maxH = Math.min(maxH, PRUDENCE_ACTIONS_HEURE);
   try { const m = plafondMontee(await avecDelai(debutMontee(String(uid), t), 800, NaN), t); if (m) maxH = Math.min(maxH, m); } catch (_) {}
-  let maxJ = null; try { maxJ = await plafondJourDe(String(uid), (await reglagesDiscretion()).parJour, t); } catch (_) { maxJ = null; }
+  let maxJ = null; try { maxJ = await plafondJourDe(String(uid), (cad && cad.parJour) || (await reglagesDiscretion()).parJour, t); } catch (_) { maxJ = null; }
   return {
     h: local.length + (autres ? Number(autres.n) || 0 : 0), maxH,
     j: jour.length + (autres ? Number(autres.nJour) || 0 : 0), maxJ,
@@ -51753,7 +51787,8 @@ async function noterImprimes(txs) {
 }
 // (29 déc., bordereaux pareils — Julien : « exactement pareils dans l'extension que dans l'application, en respectant les abonnements »)
 //   Abonnement fini (lecture seule, la règle de l'app `lectureSeuleDe`) ⇒ rien ne s'imprime, comme l'app arrête le clic. Pas su ⇒ rien n'est fermé.
-async function abonnementFini() { const o = await offrePanneau().catch(() => null); return !!o && o.lectureSeule === true && o.proprietaire !== true; }
+//   (1er janv.) Le plan Gratuit jamais abonné n'est PAS un abonnement fini : ses bordereaux s'impriment (`abonnementFiniDe`, la règle de l'app).
+async function abonnementFini() { const o = await offrePanneau().catch(() => null); return !!o && o.abonnementFini === true && o.proprietaire !== true; }
 async function bordereauxUnPdf(msg, sender) {
   // (28 déc., lot tampon — Julien : « dans l'extension, il n'y a pas de tamponnage ») Le réglage LU suffit, comme dans l'app : jamais
   //   choisi ⇒ le réglage de l'app par défaut (« N° » et le titre ; à 9,99 € le titre). La feuille « Ce qui s'écrit » reste posée
@@ -59763,7 +59798,7 @@ function offreDeReponse(j, at) {
   const voirComme = typeof j.voirComme === 'string' && VUES_VOIR_COMME_EXT.includes(j.voirComme) ? j.voirComme : null;
   // 5.802 (`apercuapp`) la portée de l'app et son aperçu neutre (à la portée `extension` seulement).
   const portee = porteeAppDe(j), apercuApp = portee === 'extension' ? apercuAppDe(j) : null;
-  return { etat: 'lu', plan, quotas, comptes, droits, prix, at, proprietaire: j.proprietaire === true, ouvertes, voirComme, portee, apercuApp, lectureSeule: GARDES_APP.lectureSeuleDe(j) };   // (29 déc., bordereaux pareils) `lectureSeule` : l'abonnement est fini, la règle de l'app
+  return { etat: 'lu', plan, quotas, comptes, droits, prix, at, proprietaire: j.proprietaire === true, ouvertes, voirComme, portee, apercuApp, lectureSeule: GARDES_APP.lectureSeuleDe(j), abonnementFini: GARDES_APP.abonnementFiniDe(j) };   // (29 déc., bordereaux pareils) `lectureSeule` : l'abonnement est fini, la règle de l'app
 }
 // (24 déc., train ext 18, `arrivebientot` — Julien : « si on la connecte à Vestiaire Collective ou Le Bon Coin, le robot met
 //    "J'arrive bientôt", qu'on puisse quand même se connecter ») Un site FERMÉ à ce compte : seulement si le serveur l'a DIT
@@ -69531,6 +69566,7 @@ var __gardesApp = (() => {
     SOLIDE_FONCTIONS: () => SOLIDE_FONCTIONS,
     STAGNANTES_PLAFOND: () => PLAFOND_UN_COUP,
     aDireReconnu: () => aDire,
+    abonnementFiniDe: () => abonnementFiniDe,
     adresseMarquesApprise: () => adresseMarquesApprise,
     annonceEnLigneAussi: () => annonceEnLigneAussi,
     annoncesFroides: () => annoncesFroides,
@@ -78010,6 +78046,7 @@ ${[...new Set(reste)].join("\n")}`;
 
   // src/abonnement/lectureSeule.js
   var lectureSeuleDe = (x) => !!x && typeof x === "object" && !x.proprietaire && x.acces === false && x.lecture === true;
+  var abonnementFiniDe = (x) => lectureSeuleDe(x) && !(x.plan === "gratuit" && !x.finAncien);
 
   // api/_lib/fetch-delai.js
   var ACHAT_ETIQUETTE_INTERDIT = Object.freeze([
@@ -79918,6 +79955,7 @@ ${[...new Set(reste)].join("\n")}`;
         y = p.y;
         const essai = instantParis(y, mo, d);
         if (essai < maintenant - 60 * 864e5) y += 1;
+        else if (essai > maintenant + 300 * 864e5) y -= 1;
       }
       const heure = m[4] != null;
       const t2 = instantParis(y, mo, d, heure ? +m[4] : 12, heure && m[5] ? +m[5] : 0);
@@ -85461,7 +85499,6 @@ async function poserFileAimesVc(f) { try { if (f) await chrome.storage.local.set
 // Un « non » avant une offre Vestiaire : la raison dite, sinon ''.
 async function arretAvantOffreAimeVc(compte) {
   try { if ((await toutArreteDepuis(null)) > 0) return phraseArret('tout'); } catch (_) {}
-  try { const sa = await secuLire(); if (sa && secuArretEffectif(sa.evts).arrete) return phraseArret('tout'); } catch (_) {}
   const rb = await secuRobotDit('vestiaire', compte); if (rb) return rb.error;
   const pz = await pauseVc(); if (pz) return `Vestiaire a demandé de ralentir (${pz.statut || 'refus'}) — rien n'est parti`;
   const ot = await ongletVestiaire(compte);
@@ -87055,7 +87092,6 @@ function exclusionLbc(conv, ex) {
 // Un « non » avant un message de la série : la raison dite, sinon ''.
 async function arretAvantMessageLbc(compte) {
   try { if ((await toutArreteDepuis(null)) > 0) return phraseArret('tout'); } catch (_) {}
-  try { const sa = await secuLire(); if (sa && secuArretEffectif(sa.evts).arrete) return phraseArret('tout'); } catch (_) {}
   const rb = await secuRobotDit('leboncoin', compte); if (rb) return rb.error;
   const pz = await pauseLbcMsg(); if (pz) return `Leboncoin a demandé de ralentir (${pz.statut || 'refus'}) — rien n'est parti`;
   const o = await ongletLbcDuCompte(compte);

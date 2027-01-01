@@ -62,7 +62,7 @@ export default {
   "v4g.pasCalcule": "Pas encore calculé",
   "v4g.pasLusNoms": "Pas lus : {noms}.",
   "v4g.beneficeParMois": "Bénéfice par mois",
-  "v4g.avantDep": "bénéfice avant tes dépenses",
+  "v4g.avantDep": "aucune notée · ajouter",
   "v4g.choixMois": "Choisir le mois",
   // (11 déc., lot confiance-argent) Argent « Par compte ».
   "v4pc.titre": "Par compte",

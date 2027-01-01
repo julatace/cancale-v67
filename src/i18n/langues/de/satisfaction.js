@@ -22,6 +22,5 @@ export default {
   "satisf.semaine.aVenir": "Kommendes Geld",
   "satisf.semaine.temps": "Gesparte Zeit",
   "satisf.semaine.min": "{n} Min.",
-  "satisf.semaine.auMoinsMin": "mindestens {n} Min.",
   "satisf.semaine.estimation": "Schätzung",
 };

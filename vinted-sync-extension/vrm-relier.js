@@ -131,7 +131,8 @@
   // Les écrans Ventes, Achats, Annonces : « Relier » dans la ligne du titre ; la fiche ouverte d'une vente / annonce dit son lien.
   function decorer() {
     if (!R0) return;
-    const tete = R0.querySelector('.vx6 .tete6');
+    R0.querySelectorAll('[data-rl31-accueil]').forEach((b) => { if (!b.rl31) { b.rl31 = 1; b.addEventListener('click', (e) => { e.stopPropagation(); ouvrir(''); }); } });   // l'Accueil : le bénéfice sans prix d'achat ouvre ce geste
+    const tete = R0.querySelector('.vx6:not([data-page="accueil"]) .tete6');
     if (tete && !tete.querySelector('[data-rl31-ouvrir]')) {
       const b = document.createElement('button'); b.type = 'button'; b.className = 'vu-btn vu-sec rl31-e'; b.setAttribute('data-rl31-ouvrir', ''); b.textContent = T('rl31_relier');
       b.addEventListener('click', () => ouvrir('')); const maj = tete.querySelector('.maj6'); if (maj) tete.insertBefore(b, maj); else tete.appendChild(b);
@@ -147,7 +148,7 @@
   // Après chaque rendu du panneau (vrm-badge.js) : `ctx` = { onglet, envoyer? }.
   function lier(R, ctx = {}) {
     R0 = R; if (typeof ctx.envoyer === 'function') envoyer = ctx.envoyer;
-    if (!['ventes', 'achats', 'annonces'].includes(ctx.onglet)) { if (S.ouvert) fermer(); return; }
+    if (!['ventes', 'achats', 'annonces', 'accueil'].includes(ctx.onglet)) { if (S.ouvert) fermer(); return; }
     decorer(); if (S.ouvert) peindre();
     else if (S.d === undefined && R.querySelector('li[data-ouverte]')) charger();
   }

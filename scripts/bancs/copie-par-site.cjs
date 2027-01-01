@@ -37,7 +37,7 @@ const observer = (pg) => pg.evaluate(() => { window.__vues = []; const v = () =>
     // VRM rouvert (l'iPhone relance l'app sans cesse) : la copie rangée est relue, et l'écran n'est plus gardé monté — c'est là qu'elle se montre.
     const aller = async (site, onglet) => { await pg.goto(`http://127.0.0.1:${PORT}/?tab=journee`, { waitUntil: "commit", timeout: 90000 }); await pg.waitForSelector('[data-n-onglets]', { timeout: 60000 }); await pg.waitForFunction(() => !document.getElementById('vrm-demarrage'), null, { timeout: 40000 }).catch(() => {}); await pg.waitForTimeout(1500); await observer(pg); await toucher(pg, site); await pg.waitForTimeout(2500); await toucher(pg, onglet).catch(() => {}); await pg.waitForSelector('[data-attente-ecran="ventes"][data-attente="pret"]', { timeout: 120000 }); await pg.waitForTimeout(1500); return pg.evaluate(() => { window.__fini = true; const v = window.__vues; window.__fini = false; return v; }); };
     await aller('ebay', 'commandes'); await marquer(pg, 'ebay');
-    dit(await rangee(pg, 'ebay'), 'P1 la copie d’eBay · Commandes est rangée');
+    dit(await rangee(pg, 'ebay'), 'P1 la copie d’eBay · Commandes est rangée', await pg.evaluate(() => { try { return Object.keys(localStorage).filter((k) => k.startsWith('vrm_copie_index')).map((k) => localStorage.getItem(k)); } catch (_) { return null; } }));
     const v1 = await aller('vinted', 'ventes');
     await pg.screenshot({ path: path.join(SHOTS, 'vinted-apres-ebay.png') });
     dit(await espace(pg) === 'vinted' && !v1.includes('ebay'), 'P2 dans Vinted : aucune image d’eBay, à aucun instant', v1);

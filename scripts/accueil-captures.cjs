@@ -43,9 +43,9 @@ const ECRANS = [
   { nom: 'numeros', tab: process.env.TAB_NUMEROS || 'garage', w: 390, h: 844, dsf: 3, qualite: 28 },
   // (1er déc., accueil-public, Julien : « refais l'image de la compta ») Argent → Déclarer, la carte « Déclarer novembre » :
   // le chiffre d'affaires du mois DATÉ AU VERSEMENT, les cotisations URSSAF calculées (12,4 %), « Ce qui manque : rien ».
-  // L'horloge au 3 décembre : novembre est alors le mois à déclarer (les ventes d'exemple, datées depuis « maintenant »,
-  // sont versées fin novembre). Les dates de versement et le statut micro sont dans les données d'exemple (src/exempleDonnees.js).
-  { nom: 'compta', tab: 'ventes', w: 390, h: 844, attente: 6000, horloge: '2026-12-03T10:30:00+01:00', gestes: [/^\s*Argent\s*$/, /^\s*Déclarer\s*$/], vers: '[data-urssaf-parcours]', versHaut: 64, dsf: 3, qualite: 28 },
+  // (1er janv.) Argent a son onglet : on y va droit, puis « Déclarer ». L'horloge fixe tombe en milieu de mois : le mois d'avant
+  // est entier et reste à déclarer. Les dates de versement et le statut micro sont dans les données d'exemple (src/exempleComplet.js).
+  { nom: 'compta', tab: 'compta', w: 390, h: 844, horloge: '2027-01-14T10:30:00+01:00', gestes: [/^\s*Déclarer\s*$/], vers: '[data-urssaf-parcours]', versHaut: 64, dsf: 3, qualite: 28 },
   // (15 nov., lot site-public) « Imprimer en un toucher » : Ventes, « À expédier » en tête avec le plein « Imprimer N ».
   { nom: 'expedier', tab: 'ventes', w: 390, h: 844, dsf: 3, qualite: 28 },
   { nom: 'bureau', tab: 'journee', w: 1440, h: 900 },
@@ -67,7 +67,7 @@ const CATALOGUE_VARIE = [
   ['Samba OG noire', 'Adidas', '39'], ['Jean droit brut', 'A.P.C.', 'W32'], ['Doudoune sans manches noire', 'Uniqlo', 'M'],
   ['Lunettes de soleil écaille', 'Persol', ''], ['Chemise en lin blanche', 'Arket', 'L'], ['Bottines en cuir marron', 'Clarks', '40'],
 ];
-const HORLOGE_DEFAUT = '2026-11-26T10:30:00+01:00';
+const HORLOGE_DEFAUT = '2027-01-14T10:30:00+01:00';
 const SEUL = liste('SEUL', ECRANS.map((e) => e.nom).join(','));
 
 const srv = http.createServer((q, r) => {
@@ -81,6 +81,30 @@ const CSS_CAPTURE = `
   [data-mode-exemple-bandeau],[data-exemple-bandeau],.vrm-exemple-bandeau,[data-exemple-cadre]{display:none!important}
   *{caret-color:transparent!important}
 `;
+
+// (1er janv.) L'ÉCRAN EST PRÊT : plus aucun squelette ni « en cours de lecture », aucune notification qui tombe d'en haut, et le texte
+// ne bouge plus depuis 2 s. Avant, une attente fixe (3,5 s) photographiait le Stock encore en squelette ou l'îlot URSSAF sur le titre.
+// Pas prêt en 90 s ⇒ la capture est REFUSÉE (jamais une image à moitié chargée sur la page d'accueil).
+const PAS_PRET = () => {
+  const vu = (x) => { const b = x.getBoundingClientRect(); return b.width > 0 && b.height > 0 && b.bottom > 0 && b.top < innerHeight; };
+  const m = document.querySelector('.vrm-main'); if (!m) return 'pas de .vrm-main';
+  const sq = [...document.querySelectorAll('[class*="squelette"], [class*="skeleton"], [class*="vrm-sq-"], [aria-busy="true"]')].find(vu);
+  if (sq) return 'squelette : ' + String(sq.className || sq.tagName).slice(0, 60);
+  if ([...document.querySelectorAll('[data-ile]')].some(vu)) return 'une notification est affichée';
+  const t = m.innerText.match(/Vérification de tes données|en cours de lecture|Lecture en cours|Chargement/i);
+  return t ? '« ' + t[0] + ' »' : '';
+};
+async function attendrePret(pg, quoi, max = 90000) {
+  let avant = null, depuis = 0, raison = '';
+  for (const t0 = process.hrtime.bigint(); ;) {
+    const ms = Number((process.hrtime.bigint() - t0) / 1000000n);
+    raison = await pg.evaluate(PAS_PRET);
+    const texte = await pg.evaluate(() => { const m = document.querySelector('.vrm-main'); return m ? m.innerText : ''; });
+    if (raison || texte !== avant) { avant = texte; depuis = ms; } else if (ms - depuis >= 2000 && ms >= 4000) return;
+    if (ms > max) throw new Error(`${quoi} : écran pas prêt après ${max / 1000} s (${raison || 'le texte bouge encore'}) — capture refusée`);
+    await pg.waitForTimeout(300);
+  }
+}
 
 async function capturer(nav, e, theme) {
   const sombre = theme === 'sombre', tel = e.w < 600;
@@ -111,22 +135,22 @@ async function capturer(nav, e, theme) {
   // (1er déc., accueil-public) Une HORLOGE FIXE (milieu de mois) : les données d'exemple sont datées depuis
   // « maintenant » ; un 1er du mois laissait Argent presque vide (« rien à compter »). Mêmes données
   // inventées, seulement un autre jour. HORLOGE=non : l'heure réelle ; HORLOGE=2026-11-20T09:00:00+01:00 : une autre.
-  if (process.env.HORLOGE !== 'non') await ctx.clock.setFixedTime(new Date(process.env.HORLOGE || e.horloge || HORLOGE_DEFAUT));
+  if (process.env.HORLOGE !== 'non') await ctx.clock.install({ time: new Date(process.env.HORLOGE || e.horloge || HORLOGE_DEFAUT) });
   const pg = await ctx.newPage();
   const erreurs = [];
   pg.on('pageerror', (x) => erreurs.push(String(x.message || x).slice(0, 200)));
   await pg.goto(`http://localhost:${PORT}/?tab=${e.tab}`, { waitUntil: 'domcontentloaded' });
-  await pg.waitForSelector('.vrm-main', { timeout: 30000 }).catch(() => {});
+  await pg.waitForSelector('.vrm-main', { timeout: 120000 });
   await pg.addStyleTag({ content: CSS_CAPTURE });
   // (14 nov.) Le cadre hachuré et les marques « exemple » des codes et adresses (src/guide-demarrage.css) sont
   // retirés DE LA CAPTURE, comme le bandeau : la page écrit déjà « Données d'exemple » sous chaque image.
   await pg.evaluate(() => document.documentElement.removeAttribute('data-vrm-exemple'));
-  await pg.waitForTimeout(3500 + (e.attente || 0));
+  await attendrePret(pg, `${e.nom} ${theme}`);
   // Les gestes RÉELS qui amènent l'écran montré (un bouton, par son texte).
   for (const g of e.gestes || []) {
     const b = pg.locator('button, [role="tab"], [role="button"], a').filter({ hasText: g }).first();
-    if (await b.count()) { await b.click().catch(() => {}); await pg.waitForTimeout(1500); }
-    else console.log(`  (geste ${g} introuvable sur ${e.nom})`);
+    if (!(await b.count())) throw new Error(`${e.nom} ${theme} : geste ${g} introuvable — capture refusée`);
+    await b.click(); await pg.waitForTimeout(600); await attendrePret(pg, `${e.nom} ${theme} après ${g}`);
   }
   if (e.evenement) { await pg.evaluate((n) => window.dispatchEvent(new Event(n)), e.evenement); await pg.waitForTimeout(1500); }
   // `versBas` : l'élément posé au BAS de l'écran, juste au-dessus de la barre d'onglets (≈ 96 px), au lieu du haut.
@@ -151,6 +175,7 @@ async function capturer(nav, e, theme) {
     }
   }, ['^Favoris en cours de lecture', '^Porte-monnaie en cours de lecture', '^Extension pas joignable', '^Extension pas ouverte', '^Pas lu ?: bordereaux', '^eBay ?: pas pu lire', '^Achats en cours de lecture', '^Ventes en cours de lecture']);
   await pg.waitForTimeout(400);
+  await attendrePret(pg, `${e.nom} ${theme} avant la photo`);
   const exemple = await pg.evaluate(() => { try { return sessionStorage.getItem('vrm_mode_exemple') === '1'; } catch (_) { return false; } });
   const png = path.join(os.tmpdir(), `vrm-acc-${process.pid}-${e.nom}-${theme}.png`);
   await pg.screenshot({ path: png });

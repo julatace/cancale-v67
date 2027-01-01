@@ -8,6 +8,7 @@
 //  Style de SON app (offresDetail.css) : noir profond, cartes anthracite, gros chiffres blancs, aucun aplat de couleur.
 // ════════════════════════════════════════════════════════════════════════════
 import React from 'react';
+import { FermeAuRetourUi } from '../ui/retour.jsx';   // (1er janv.) le « retour » et le glisser la ferment aussi
 import { MentionTva } from './MentionTva.jsx';   // (24 déc.) la mention TVA
 import { createPortal } from 'react-dom';
 import { tr, langueCourante } from '../i18n/index.js';
@@ -119,6 +120,7 @@ export function Feuille({ ouverte, fermer, bientot, theme }) {
   if (!ouverte || typeof document === 'undefined') return null;
   return createPortal(
     <div className="od od-feuille-voile" data-od-theme={theme || undefined} onClick={(e) => { if (e.target === e.currentTarget) fermer(); }}>
+      <FermeAuRetourUi fermer={fermer}/>
       <div className="od-feuille" role="dialog" aria-modal="true" aria-label={tr('od.comparer')} data-od-feuille="">
         <div className="od-feuille-h"><b>{tr('od.comparer')}</b><button type="button" className="od-fermer" onClick={fermer}>{tr('od.fermer')}</button></div>
         <div className="od-feuille-c"><ComparatifOffres bientot={bientot} titre={false} theme={theme}/></div>

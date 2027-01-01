@@ -73,7 +73,7 @@ const lu = (id, d) => ({ id, etat: 'lu', ...d });
 const passu = (id, x, texte = '', geste = null) => ({ id, etat: 'passu', nom: nomDe(id, x), aide: [texte || tr('gx.aucune')], geste });
 // (27 déc., chiffres) Les ventes sont LUES et la période n'en a aucune (le 1er du mois, le 1er janvier) : « 0,00 € · 0 vente »,
 // comme la carte du dessous — jamais un grand « — » qui veut dire « pas su ». Lecture partielle, ou aucune vente depuis toujours (aucun compte relié ?) ⇒ « — », comme avant.
-const aucune = (id, x) => (x.partiel || !(Array.isArray(x.V) && x.V.length) ? { ...passu(id, x), couv: x.partiel ? '' : tr('gx.aucune') } : { ...passu(id, x), val: mC(0), couv: nV(0) });
+const aucune = (id, x) => (x.partiel || !(Array.isArray(x.V) && x.V.length) ? { ...passu(id, x), couv: x.partiel ? '' : tr('gx.aucune'), rienDuTout: !x.partiel && !x.site } : { ...passu(id, x), val: mC(0), couv: nV(0) });
 const lecture = (id, x) => ({ id, etat: 'lecture', nom: nomDe(id, x) });
 
 const BLOCS = {
@@ -466,13 +466,22 @@ function Tuiles({ L, prendre }) {
       <span className="gx-tuile-couv">{q.etat === 'lu' ? couv || '\u00a0' : '\u00a0'}</span></button>; })}</div>;
 }
 function Poste({ D, choisi, setChoisi, groupes, suite }) {
-  const [ref, w] = useLargeur(), haut = React.useRef(null), large = w >= 760;
-  const d = D.find((q) => q.id === choisi) || D[0]; if (!d) return null;
-  const G = (groupes || [['', D.map((q) => q.id)]]).map(([g, L]) => [g, L.map((k) => D.find((q) => q.id === k)).filter(Boolean)]).filter(([, L]) => L.length);
-  const liste = D.length * H_LIGNE + (groupes ? G.length * H_GROUPE : 0) + 2, table = !!(d.table && large && liste > 560);
-  const tuiles = d.id === 'cumul' ? TUILES.map((k) => D.find((q) => q.id === k)).filter(Boolean) : [], enTuile = new Set(tuiles.map((q) => q.id));
+  const [ref, w] = useLargeur(), haut = React.useRef(null), large = w >= 760, [vides, setVides] = React.useState(false);
+  const d0 = D.find((q) => q.id === choisi) || D[0]; if (!d0) return null;
+  // (1er janv. 2027) Rien de vendu : « Aucune vente » en grand et ce qui va se passer, jamais un « — » géant. Les sujets sans donnée se
+  // rangent sous une seule ligne (« Pas encore de données · 12 »), un toucher les montre : jamais un mur de tirets.
+  const d = d0.id === 'cumul' && d0.etat === 'passu' && !d0.val && d0.couv ? { ...d0, val: tr('gx.rien.titre'), couv: d0.rienDuTout ? tr('gx.rien.suite') : d0.couv } : d0, rien = d !== d0;
+  const plie = (q) => q.etat === 'passu' && q.id !== d.id, nPlies = D.filter(plie).length, plier = nPlies >= 3;
+  const G = (groupes || [['', D.map((q) => q.id)]]).map(([g, L]) => [g, L.map((k) => D.find((q) => q.id === k)).filter(Boolean)]).filter(([, L]) => L.length), Gv = plier ? G.map(([g, L]) => [g, L.filter((q) => !plie(q))]).filter(([, L]) => L.length) : G;
+  const liste = (D.length - (plier && !vides ? nPlies - 1 : plier ? -1 : 0)) * H_LIGNE + (groupes ? Gv.length * H_GROUPE : 0) + 2, table = !!(d.table && large && liste > 560);
+  const tuiles = d.id === 'cumul' ? TUILES.map((k) => D.find((q) => q.id === k)).filter((q) => q && !(rien && q.etat === 'passu')) : [], enTuile = new Set(tuiles.map((q) => q.id));
   const h = !w ? 260 : tuiles.length ? (large ? 260 : 200) : large ? Math.max(280, liste - 142 - (table ? 250 : 0) - (d.choix ? 46 : 0) - (d.geste ? 48 : 0) - (d.legende ? 28 : 0)) : 208 - (d.choix ? 54 : 0) - (d.legende ? 28 : 0) - (d.geste ? 40 : 0);
   const prendre = (id) => { setChoisi(id); if (!large && haut.current) { const y = haut.current.getBoundingClientRect().top; if (y < 60) haut.current.scrollIntoView({ block: 'start', behavior: window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); } };
+  const rangee = (q) => (
+        <button key={q.id} type="button" role="tab" aria-selected={q.id === d.id ? 'true' : 'false'} className="gx-ligne-choix" onClick={() => prendre(q.id)} data-gx-choix={q.id} data-gx-choix-etat={q.etat} data-gx-choix-val={q.etat === 'lecture' ? '' : q.val || '—'}>
+          {/* (29 déc., revue argent n° 8) Un nombre ne s'écrit qu'une fois : la ligne choisie le laisse à la grande carte, la grille des autres ne le répète pas. */}
+          {/* (29 déc., chiffres) ce qui précise le nombre (« · déc. 2024 », « · marque connue ») se lit sur sa propre ligne, jamais coupé par « … ». */}
+          <span className="gx-ligne-nom">{String(q.nom || '').split(' · ')[0]}{String(q.nom || '').includes(' · ') ? <small className="gx-ligne-sous">{String(q.nom).split(' · ').slice(1).join(' · ')}</small> : null}</span>{q.mini ? <Mini m={q.mini}/> : <span/>}<b>{q.etat === 'lecture' || (q.id === d.id && (q.etat === 'lu' || rien)) || enTuile.has(q.id) ? '\u00a0' : q.val || '—'}</b></button>);
   // LA GRILLE : tous les autres sujets, dans le même dessin, visibles en défilant ; un cadre touché passe en grand, en haut. Un sujet sans rien
   // de lu reste dans la liste seulement (jamais un mur de tirets).
   const autres = D.filter((q) => q.id !== d.id && q.etat === 'lu'), monter = (id) => { setChoisi(id); if (haut.current) haut.current.scrollIntoView({ block: 'start', behavior: window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); };
@@ -480,14 +489,13 @@ function Poste({ D, choisi, setChoisi, groupes, suite }) {
     <Cadre d={{ ...q, choix: null, geste: null }} h={large ? 200 : 180} agrandir={() => monter(q.id)} sansVal/></div>)}</div></div> : null;
   return (<>
     <div className="gx-poste" ref={ref} data-gx-poste={d.id}>
-      <div className="gx-scene" ref={haut} style={large ? { minHeight: liste } : undefined}><Cadre d={d} h={h} grand tableVue={table} entre={tuiles.length ? <Tuiles L={tuiles} prendre={prendre}/> : null}/></div>
-      <div className="gx-liste" role="tablist" aria-orientation="vertical" aria-label={tr('gx.listeAria')}>{G.map(([g, L]) => <React.Fragment key={g || '_'}>
+      <div className="gx-scene" ref={haut} style={large ? { minHeight: liste } : undefined}><Cadre d={d} h={rien ? 0 : h} grand tableVue={table} entre={tuiles.length ? <Tuiles L={tuiles} prendre={prendre}/> : null}/></div>
+      <div className="gx-liste" role="tablist" aria-orientation="vertical" aria-label={tr('gx.listeAria')}>{Gv.map(([g, L]) => <React.Fragment key={g || '_'}>
         {g && groupes ? <p className="gx-liste-groupe">{tr('gx.g.' + g)}</p> : null}
-        {L.map((q) => <button key={q.id} type="button" role="tab" aria-selected={q.id === d.id ? 'true' : 'false'} className="gx-ligne-choix" onClick={() => prendre(q.id)} data-gx-choix={q.id} data-gx-choix-etat={q.etat} data-gx-choix-val={q.etat === 'lecture' ? '' : q.val || '—'}>
-          {/* (29 déc., revue argent n° 8) Un nombre ne s'écrit qu'une fois : la ligne choisie le laisse à la grande carte, la grille des autres ne le répète pas. */}
-          {/* (29 déc., chiffres) ce qui précise le nombre (« · déc. 2024 », « · marque connue ») se lit sur sa propre ligne, jamais coupé par « … ». */}
-          <span className="gx-ligne-nom">{String(q.nom || '').split(' · ')[0]}{String(q.nom || '').includes(' · ') ? <small className="gx-ligne-sous">{String(q.nom).split(' · ').slice(1).join(' · ')}</small> : null}</span>{q.mini ? <Mini m={q.mini}/> : <span/>}<b>{q.etat === 'lecture' || (q.id === d.id && q.etat === 'lu') || enTuile.has(q.id) ? '\u00a0' : q.val || '—'}</b></button>)}
-      </React.Fragment>)}</div>
+        {L.map(rangee)}
+      </React.Fragment>)}
+        {plier ? <><button type="button" className="gx-ligne-choix gx-ligne-vides" aria-expanded={vides ? 'true' : 'false'} onClick={() => setVides((v) => !v)} data-gx-vides={String(nPlies)}><span className="gx-ligne-nom">{tr('gx.vides')}</span><span/><b>{nPlies}<i aria-hidden="true">{vides ? '−' : '+'}</i></b></button>
+          <div hidden={!vides} className="gx-vides-liste" data-gx-vides-liste="">{D.filter(plie).map(rangee)}</div></> : null}</div>
     </div>
     {suite === undefined ? grille : suite ? createPortal(grille, suite) : null}</>
   );
