@@ -1048,7 +1048,7 @@ const FactureVenteLigne = (props) => <Suspense fallback={null}><FactureVenteLign
 // (8 nov.) Le refus de facture commun à plusieurs lignes, dit une fois en tête de la liste (§7).
 const FactureRaisonsTeteParesseuse = lazySur(() => import('../FacturePro.jsx').then((m) => ({ default: m.FactureRaisonsTete })));
 const FactureRaisonsTete = (props) => <Suspense fallback={null}><FactureRaisonsTeteParesseuse {...props}/></Suspense>;
-const ScannerColis = aLaDemande(() => import('../ScannerColis.jsx'), true);
+const ScannerColis = aLaDemande(() => import('../ScannerColis.jsx'), 'noir');
 // ⟦← App.jsx #44⟧
 const ModeEmballage = aLaDemande(() => import('../ModeEmballage.jsx'), true);
 // (9 nov., lot AD) « Préparer mes colis » pas à pas : à la demande (sa feuille de style reste ICI).

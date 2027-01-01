@@ -198,7 +198,7 @@ jobs:
           # écran que le geste ouvre vraiment ; la grille du 21 déc. bloque, `--prouve` 13/13 (docs/qa/matrice.md).
           # (21 déc., train app 3) + vrai-benefice, nouveau-vendeur, onglets-v3 venus de la part 3 (~5 min) : la part 3 dépassait ses 45 min avec les bancs de main.
           # (21 déc., achats-design, train ext 11) + achats-design et anneau-delai (cartes « À retirer », rond comme Kops).
-            lot: etiquetage-sku scanner-lecture annonces-colonnes-fixes journee-indicateurs accessibilite-contrat@BANC_SEUL=J studio-photo cloture-portes facture-numero budget-vitesse@ECRANS=journee,ventes,annonces,achats budget-vitesse@ECRANS=garage,messages,compta,emails accessibilite@BANC_LARGEUR=390 defilement-navigation imprimer-compte-exact annonces-actions barre-achats journee-coherence retraits-suivi ecran-pret-une-fois declare-urssaf dac7-comptes urssaf urssaf-precompte export-donnees aujourdhui-portes-27nov statut-fiscal vestiaire-messages-comptes pannes-balayage@MODES=p500,p503 lbc-interface traduction-rendue@LANGUES=en traduction-rendue@LANGUES=de coherence-donnees publier-article compte-pro-siret@SCENARIOS=recharge,dejaremplie,ratee entreprise-une-fois vendue-bandeau scanner-colis-identite apprentie-enregistre publier-geste-appris publier-lbc-progression vrai-benefice nouveau-vendeur onglets-v3 achats-design anneau-delai achats-retraits-23dec tarifs-prix accueil-nouveaux parcours-offres
+            lot: etiquetage-sku scanner-lecture annonces-colonnes-fixes journee-indicateurs accessibilite-contrat@BANC_SEUL=J studio-photo cloture-portes facture-numero budget-vitesse@ECRANS=journee,ventes,annonces,achats budget-vitesse@ECRANS=garage,messages,compta,emails accessibilite@BANC_LARGEUR=390 defilement-navigation imprimer-compte-exact annonces-actions barre-achats journee-coherence retraits-suivi ecran-pret-une-fois declare-urssaf dac7-comptes urssaf urssaf-precompte export-donnees aujourdhui-portes-27nov statut-fiscal vestiaire-messages-comptes pannes-balayage@MODES=p500,p503 lbc-interface traduction-rendue@LANGUES=en traduction-rendue@LANGUES=de coherence-donnees publier-article compte-pro-siret@SCENARIOS=recharge,dejaremplie,ratee entreprise-une-fois vendue-bandeau scanner-colis-identite apprentie-enregistre publier-geste-appris publier-lbc-progression vrai-benefice nouveau-vendeur onglets-v3 achats-design anneau-delai achats-retraits-23dec tarifs-prix accueil-nouveaux parcours-offres scanner-plein-ecran@SCENES=D
           - part: 2
           # (21 déc., argent-pas-calcule) + argent-pas-calcule (part 2, ~2 min) : bénéfice pas encore publié et comptes LUS ⇒ « Pas encore
           # calculé » (porte vers Ma journée), jamais « 1 compte pas lu » ; un compte vraiment pas lu ⇒ le message reste (rouge sur main).
@@ -223,7 +223,7 @@ jobs:
           # enregistré sur SON toucher, marquage n sur N, vrac trié en paquets, IA ordinateur seul ; 390 et 1512, `--prouve` 6/6.
           # (21 déc., train app 3) + barre-sites-prouves, puces-egales, imprimer-ligne venus de la part 3 (~3 min).
           # (31 déc., menu-offres) + voir-comme (~5 min) : « Voir comme » Gratuit et Starter, écran par écran, aucune somme du propriétaire.
-            lot: argent-pas-calcule ventes-email-annonces ligne-transport rangees-articles charge-navigateur@SCENARIOS=prouve francais-filet@ECRANS=journee,ventes,messages,achats ventes-une-voix ventes-ligne-etat apercu-net voir-comme etiquetage-ecrans studio-qualite attente-levee espace-demo messages-etat-frais accessibilite@BANC_LARGEUR=1512 lectures-locales rendus-moteur ventes-e2@SCENARIOS=annul,ko ventes-e2@SCENARIOS=egal,gros,vide accessibilite-clavier chiffres-coherents ventes-ligne-propre garde-ecrans compta-export paires-dorment achats-export suivi-urssaf compta-claire morceau-rate-message choix-compte seuils-prevision iphone-reprise prix-mini-en-ligne pannes-balayage@MODES=p401,p429 pannes-balayage@MODES=api,coupe argent-ecrans traduction-rendue@LANGUES=es atelier-vente notif-choix fete-vente relier-colonnes compte-pro-siret@LARGEURS=1512 photos-nettes fiche-mini-auto apercu-cache-cache barre-sites-prouves puces-egales imprimer-ligne ebay-write ebay-relecture-cron ebay-gestion ile-mis-a-jour coup-doeil-app inscription-code-faux inscription-fiable
+            lot: argent-pas-calcule ventes-email-annonces ligne-transport rangees-articles charge-navigateur@SCENARIOS=prouve francais-filet@ECRANS=journee,ventes,messages,achats ventes-une-voix ventes-ligne-etat apercu-net voir-comme etiquetage-ecrans studio-qualite attente-levee espace-demo messages-etat-frais accessibilite@BANC_LARGEUR=1512 lectures-locales rendus-moteur ventes-e2@SCENARIOS=annul,ko ventes-e2@SCENARIOS=egal,gros,vide accessibilite-clavier chiffres-coherents ventes-ligne-propre garde-ecrans compta-export paires-dorment achats-export suivi-urssaf compta-claire morceau-rate-message choix-compte seuils-prevision iphone-reprise prix-mini-en-ligne pannes-balayage@MODES=p401,p429 pannes-balayage@MODES=api,coupe argent-ecrans traduction-rendue@LANGUES=es atelier-vente notif-choix fete-vente relier-colonnes compte-pro-siret@LARGEURS=1512 photos-nettes fiche-mini-auto apercu-cache-cache barre-sites-prouves puces-egales imprimer-ligne ebay-write ebay-relecture-cron ebay-gestion ile-mis-a-jour coup-doeil-app inscription-code-faux inscription-fiable appareil-suite
           # (13 déc., annulation-email) + annulation-email (part 3, ~2 min) : la vente annulée par e-mail sort d'« à envoyer ».
           # (16 déc., vente-mail-direct) + vente-mail-annonce-direct (part 3, ~3 min) : l'e-mail de vente rangé APP OUVERTE sort SON annonce
           # (la photo exacte, 1 sur 50 identiques) d'« En ligne » sans recharger ; sans identité rien ne sort (rouge sur main : jamais).
@@ -387,7 +387,7 @@ jobs:
           BANCS_PARALLELE: '3'
           # (18 déc., B5) + parcours-iphone : la journée au doigt sur le VRAI design du téléphone. Pas en part Chromium bloquante :
           # en CI, 3 bancs à la fois, son P10 (visible < 1 s, strict) mesure 1,5 à 2,2 s — rapporté ici, jamais assoupli.
-        run: node scripts/lancer-bancs.cjs connexion-claire journee-coherence ventes-e2@SCENARIOS=jeu,exclu ventes-e2@SCENARIOS=annul,ko ventes-e2@SCENARIOS=egal,gros,vide colis-retirer-propre retraits-suivi nouveau-vendeur defilement-navigation ventes-ligne-propre barre-depuis-journee toucher-webkit garde-sortie-webkit scanner-plein-ecran relier-colonnes feuille-intacte iphone-stabilite
+        run: node scripts/lancer-bancs.cjs connexion-claire journee-coherence ventes-e2@SCENARIOS=jeu,exclu ventes-e2@SCENARIOS=annul,ko ventes-e2@SCENARIOS=egal,gros,vide colis-retirer-propre retraits-suivi nouveau-vendeur defilement-navigation ventes-ligne-propre barre-depuis-journee toucher-webkit garde-sortie-webkit scanner-plein-ecran relier-colonnes feuille-intacte iphone-stabilite appareil-suite
 
   bancs-ebay:
     # (31 déc., v19-ebay — Julien : « ça me montre mon chiffre d'affaires Vinted alors que j'ai fait 0 € sur eBay ») eBay ne montre que de
@@ -539,6 +539,15 @@ jobs:
         env:
           BANC_PORT: '10062'
         run: node scripts/bancs/extension-gestes.cjs
+      - name: Lancer le banc memoire-parcours
+        # (31 déc., écran blanc de Julien) Quatre tours des écrans lourds sans recharger, base de volume : le tas, les nœuds DOM et les écouteurs
+        # ne grandissent plus après le 2e tour (docs/passation/2026-12-31-ecran-blanc-camera.md). À rendre bloquant après trois verts.
+        if: always()
+        env:
+          BANC_PORT: '10063'
+          LECTURES: '1'
+          TOUT: '1'
+        run: node scripts/bancs/memoire-parcours.cjs
       - uses: actions/upload-artifact@v4
         if: always()
         with:

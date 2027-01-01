@@ -787,6 +787,9 @@ function MorceauAttente({ feuille = false, ecran = null }) {
   useLectureEcran(!feuille);
   const [avecGeste] = React.useState(() => !feuille || gesteRecent());
   if (feuille && !avecGeste) return null;
+  // (31 déc., Julien : « ça fait un petit carré, après… un gros carré ») Le scanner est plein écran et noir : son attente aussi, dès la
+  // première image, au lieu de la pastille « Ouverture… » qui devenait tout l'écran.
+  if (feuille === 'noir') return createPortal(<div data-attente-noire="" role="status" aria-label={tr('scan.r.titre')} style={{ position: 'fixed', inset: 0, zIndex: 18000, background: '#000' }}/>, document.body);
   return feuille
     // Une feuille (portail plein écran) : une pastille discrète en bas, rien d'autre.
     // (30 nov., chargements) Dite dans la langue choisie, aux couleurs du thème (l'encre inversée de VRM natif, clair ET sombre),
@@ -1020,7 +1023,7 @@ poserMurGraphes(() => import('./graphes/Graphes.jsx'));   // (26 déc.) le mur d
 // ⟦→ ecrans/Plateformes.jsx #5⟧
 // ⟦→ ecrans/Comptabilite.jsx #43⟧
 // (15 nov.) Scanner pour retrouver : le code-barres d'un colis ⇒ SA vente, SON achat, SON retour (à la demande).
-const ScannerRetrouver = aLaDemande(() => import('./ScannerRetrouver.jsx'), true);
+const ScannerRetrouver = aLaDemande(() => import('./ScannerRetrouver.jsx'), 'noir');
 // ⟦→ ecrans/Comptabilite.jsx #44⟧
 const FichePaire = aLaDemande(() => import('./FichePaire.jsx'), true);
 const OutilsFicheIdeesP = lazySur(() => import('./autreTaille/OutilsFiche.jsx'));   // (14 nov., idée 157) « Dans une autre taille »

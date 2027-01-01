@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="fr" data-theme="dark">
+<html lang="fr" data-theme="dark" data-vrm-avant="">
 <head>
   <meta charset="UTF-8" />
   <meta name="referrer" content="strict-origin" />
@@ -119,6 +119,9 @@
        refuse le stockage ne doit pas empêcher l'app de démarrer (§4.1). -->
   <!-- ⚠️ Un FICHIER, plus un script en ligne : la politique de sécurité du
        contenu (vercel.json) refuse tout script en ligne. -->
+  <!-- (31 déc., écran blanc de Julien) SOMBRE DÈS LA PREMIÈRE IMAGE : les scripts ci-dessous retiennent le dessin, et tant qu'ils ne
+       sont pas arrivés rien d'autre ne donne un fond. Cette règle passe donc AVANT eux ; demarrage-theme.js retire l'attribut. -->
+  <style>html[data-vrm-avant]{background:#0B0B0D}</style>
   <script src="/demarrage-theme.js"></script>
   <script src="/demarrage-titres.js"></script>
   <style>
@@ -598,7 +601,11 @@
     html[data-vrm-boot-forme] #vrm-demarrage:not([data-apercu]){display:block}
     html[data-vrm-boot-forme] #vrm-demarrage:not([data-apercu]) > .vrm-boot-centre{display:none}
     html[data-vrm-boot-forme] #vrm-demarrage:not([data-apercu]) > .vrm-boot-sq{display:block}
-    html[data-vrm-boot-forme] #vrm-demarrage > .vrm-boot-lent{display:none}
+    /* (31 déc., écran blanc) La forme de la coque cachait AUSSI « Recharger » : un démarrage qui n'aboutit pas restait gris, sans un mot ni
+       un bouton. Il revient après 15 s, posé sur sa carte ; caché derrière une copie d'écran (l'app est alors lancée). */
+    html[data-vrm-boot-forme] #vrm-demarrage[data-apercu] > .vrm-boot-lent{display:none}
+    html[data-vrm-boot-forme] #vrm-demarrage > .vrm-boot-lent{animation-delay:15s!important;z-index:3;padding:18px;border-radius:18px;background:#F9FAFB;bottom:calc(96px + env(safe-area-inset-bottom,0px))}
+    html[data-theme="dark"][data-vrm-boot-forme] #vrm-demarrage > .vrm-boot-lent{background:#1F1F23}
     .vrm-boot-sq{--bs-os:rgb(60 60 67 / .06);--bs-reflet:rgb(60 60 67 / .025);--bs-carte:#F3F3F3;--bs-bord:#D6D6D6;--bs-lat:#F5F5F5;--bs-barre:rgb(255 255 255 / .94);--bs-encre:#16181D;position:absolute;inset:0;overflow:hidden}
     html[data-theme="dark"] .vrm-boot-sq{--bs-os:rgb(235 235 245 / .06);--bs-reflet:rgb(235 235 245 / .025);--bs-carte:#17171A;--bs-bord:#26262B;--bs-lat:#0B0B0D;--bs-barre:rgb(11 11 13 / .94);--bs-encre:#F4F4F5}
     .vrm-boot-sq i{display:block;flex:0 0 auto;border-radius:6px;background-color:var(--bs-os);background-image:linear-gradient(90deg,transparent 0%,var(--bs-reflet) 50%,transparent 100%);background-size:220% 100%;background-repeat:no-repeat;animation:vrmBootOs 1.8s cubic-bezier(.4,0,.2,1) infinite}

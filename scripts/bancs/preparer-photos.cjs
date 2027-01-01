@@ -134,19 +134,19 @@ async function passe(nav, { largeur, hauteur, tactile, theme }) {
   const f = await page.evaluate(() => {
     // (23 déc., créer-une-annonce) À vide, les sources en tuiles égales : « Prendre des photos » · « Galerie » (· « Déjà photographiés »).
     const p = document.querySelector('[data-na-source="prendre"]'), c = document.querySelector('[data-na-source="galerie"]');
-    const ip = document.querySelector('input[data-ea-prise]'), ic = document.querySelector('input[data-ea-fichiers]');
+    const ip = document.querySelector('input[capture]'), ic = document.querySelector('input[data-ea-fichiers]');
     const qp = p && p.getBoundingClientRect(), qc = c && c.getBoundingClientRect();
     return { ouverte: !!document.querySelector('[data-ea-creer][data-ea-global="1"]'), deux: !!(p && c), memeNiveau: !!(qp && qc && Math.abs(qp.top - qc.top) <= 2 && Math.abs(qp.height - qc.height) <= 2),
       prise: ip ? { capture: ip.getAttribute('capture'), multiple: ip.multiple, accept: ip.accept } : null, photo: ic ? { capture: ic.getAttribute('capture'), multiple: ic.multiple } : null,
       marquer: (document.querySelector('[data-ea-marquer]') || {}).getAttribute ? document.querySelector('[data-ea-marquer]').getAttribute('data-ea-marquer') : '' };
   });
   dit(f.ouverte && f.deux && f.memeNiveau, `${nom} F. le « + » ouvre « Créer une nouvelle annonce » : Prendre · Galerie, côte à côte, même taille`, f);
-  dit(f.prise && f.prise.capture === 'environment' && f.prise.multiple && /image/.test(f.prise.accept) && f.photo && f.photo.capture === null && f.photo.multiple, `${nom} F. prise : appareil (capture) ; photothèque : plusieurs d'un coup`, f);
+  dit(!f.prise && f.photo && f.photo.capture === null && f.photo.multiple, `${nom} F. prise : la caméra de VRM (31 déc. : aucun champ capture) ; photothèque : plusieurs d'un coup`, f);
   // (21 déc.) « Marquer mes photos » vit à l'étape « Où le publier » : lu là, plus bas.
   // M · plusieurs prises d'affilée, puis trois d'un coup
-  await page.setInputFiles('input[data-ea-prise]', [fichier(1)]);
+  await page.setInputFiles('input[data-ea-fichiers]', [fichier(1)]);
   await page.waitForFunction(() => document.querySelector('[data-ea-photos]') && document.querySelector('[data-ea-photos]').getAttribute('data-ea-photos') === '1', null, { timeout: 8000 }).catch(() => {});
-  await page.setInputFiles('input[data-ea-prise]', [fichier(2)]);
+  await page.setInputFiles('input[data-ea-fichiers]', [fichier(2)]);
   await page.waitForFunction(() => document.querySelector('[data-ea-photos]').getAttribute('data-ea-photos') === '2', null, { timeout: 8000 }).catch(() => {});
   await page.setInputFiles('input[data-ea-fichiers]', [fichier(3), fichier(4), fichier(5)]);
   await page.waitForFunction(() => document.querySelector('[data-ea-photos]').getAttribute('data-ea-photos') === '5', null, { timeout: 12000 }).catch(() => {});
@@ -172,7 +172,7 @@ async function passe(nav, { largeur, hauteur, tactile, theme }) {
   dit(m2.pleins === 1, `${nom} P. un seul plein (N° réservé)`, m2.pleins);
   await page.click('[data-ea-suivant]');
   await page.waitForFunction(() => document.querySelector('[data-ea-photos]') && document.querySelector('[data-ea-photos]').getAttribute('data-ea-photos') === '0', null, { timeout: 6000 }).catch(() => {});
-  await page.setInputFiles('input[data-ea-prise]', [fichier(6)]);
+  await page.setInputFiles('input[data-ea-fichiers]', [fichier(6)]);
   await page.waitForFunction(() => document.querySelector('[data-ea-photos]').getAttribute('data-ea-photos') === '1', null, { timeout: 8000 }).catch(() => {});
   await allerCreer(page);
   await page.click('[data-ea-reserver]');

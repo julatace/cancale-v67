@@ -21,6 +21,7 @@ import { venteDuColis } from './photoCarton.js';
 import { BoutonPhotoCarton } from './PhotoCarton.jsx';
 import './design/scanner.css';
 import { tr } from './i18n/index.js';
+import { suivreImageStable } from './imageStable.js';
 
 // (17 nov.) Les formats IMPRIMÉS sur les étiquettes (+ EAN-13 : la boîte, « pas un n° de suivi », dit) : chaque format en plus coûte.
 const FORMATS = ['code_128', 'data_matrix', 'qr_code', 'ean_13', 'code_39', 'itf'];
@@ -254,6 +255,11 @@ export function useLectureCamera(video, traiter, opts = null) {
   React.useEffect(() => {
     if (!marche) return undefined;
     let vivant = true, flux = null, minuterie = null, rvfc = null, nImage = 0;
+    // (31 déc., Julien : « un petit carré, après ça zoome, un gros carré dégueulasse ») La vidéo porte `data-image-stable` quand son image
+    // est là ET ne change plus de taille (src/imageStable.js) : la feuille de style ne la montre qu'alors, noire avant. L'élément ACTUEL
+    // est suivi (la vue peut être remontée).
+    let suivie = null, lacher = () => {};
+    const suivre = (v) => { if (!v || v === suivie) return; lacher(); suivie = v; lacher = suivreImageStable(v, (s) => { try { v.toggleAttribute('data-image-stable', s); } catch (_) {} }); };
     const nouveau = filtreRepetition(2500);
     const traiter = (x) => { try { traiterRef.current(x); } catch (_) {} };
     derniereRaison = '';
@@ -267,7 +273,7 @@ export function useLectureCamera(video, traiter, opts = null) {
         flux = await ouvrirFlux();
         if (!vivant) { flux.getTracks().forEach((t) => t.stop()); return; }
         if (!video.current) return;
-        brancher(video.current, flux);
+        brancher(video.current, flux); suivre(video.current);
         reglerMiseAuPoint(flux);
         try { const o = optsRef.current; if (o && typeof o.surFlux === 'function') o.surFlux(flux); } catch (_) {}
         const lecteur = await lecteurP;
@@ -290,7 +296,7 @@ export function useLectureCamera(video, traiter, opts = null) {
           if (!vivant) return;
           const v = video.current;
           try {
-            if (v) { brancher(v, flux); if (v.readyState >= 2) { const o = optsRef.current; const vals = await lecteur.detect(v, o && o.zone);
+            if (v) { brancher(v, flux); suivre(v); if (v.readyState >= 2) { const o = optsRef.current; const vals = await lecteur.detect(v, o && o.zone);
               // (18 déc.) `opts.choisir(vals, n)` : UN code par image (le n° reconnu d'abord, src/lecteurCodesOptions.js).
               const L = o && typeof o.choisir === 'function' ? [o.choisir(vals, nImage++)].filter(Boolean) : vals;
               if (vivant) for (const x of L) if (nouveau(x)) traiter(x); } }
@@ -303,7 +309,8 @@ export function useLectureCamera(video, traiter, opts = null) {
     // La caméra est COUPÉE en sortant (le flux est rendu au système).
     const v0 = video.current;
     return () => {
-      vivant = false; if (minuterie) clearTimeout(minuterie);
+      vivant = false; lacher(); if (minuterie) clearTimeout(minuterie);
+      try { if (suivie) suivie.removeAttribute('data-image-stable'); } catch (_) {}
       try { if (rvfc && rvfc.v.cancelVideoFrameCallback) rvfc.v.cancelVideoFrameCallback(rvfc.id); } catch (_) {}
       if (flux) flux.getTracks().forEach((t) => { try { t.stop(); } catch (_) {} });
       const v1 = video.current;

@@ -163,23 +163,14 @@ async function passe(nav, { largeur, hauteur, tactile, theme, complet }) {
   await page.evaluate(() => window.dispatchEvent(new Event('vrm:nouveau'))); await page.waitForTimeout(380);
   await toucher(page, tactile, '[data-nv-action="photos"]');
   // (23 déc., créer-une-annonce — Julien : « Prendre des photos » = LA prise de vue du Studio, pas un second appareil) L'appareil
-  // de la création est le `Viseur` du Studio (src/atelier/Studio.jsx) : au téléphone l'appareil DU TÉLÉPHONE (aucun flux,
-  // `capture="environment"`, une photo par ouverture, on reste dans le viseur) ; à l'ordinateur le flux de la caméra.
-  if (tactile) {
-    await page.waitForSelector('[data-stu-viseur][data-stu-mode="natif"]', { timeout: 15000 }).catch(() => {});
-    await page.waitForTimeout(600);
-    const etatCam = await page.evaluate(() => { const r = document.querySelector('[data-stu-viseur]'); const i = r && r.querySelector('[data-stu-natif-input]');
-      return { mode: r && r.getAttribute('data-stu-mode'), video: !!(r && r.querySelector('video')), capture: i ? i.getAttribute('capture') : null, accept: i ? i.getAttribute('accept') : null }; });
-    dit(etatCam.mode === 'natif' && etatCam.capture === 'environment' && /^image\//.test(etatCam.accept || ''), `${nom} A. « Photos » ouvre le viseur du Studio DANS VRM, déclencheur = l'appareil photo du téléphone`, etatCam);
-    await page.evaluate(() => { window.__portes = []; window.__tenir = () => new Promise((ok) => window.__portes.push(ok)); });
-    for (let i = 0; i < 15; i++) { await page.setInputFiles('[data-stu-natif-input]', fichier(60 + i)); await page.waitForTimeout(60); }
-  } else {
+  // de la création est le `Viseur` du Studio (src/atelier/Studio.jsx) : le flux de la caméra, téléphone compris (31 déc., écran blanc).
+  {
   await page.waitForSelector('[data-stu-viseur][data-etat="pret"]', { timeout: 15000 }).catch(() => {});
   await page.waitForTimeout(300);
   const etatCam = await page.evaluate(() => { const r = document.querySelector('[data-stu-viseur]'); const v = r && r.querySelector('video'); return { etat: r && r.getAttribute('data-etat'), w: v ? v.videoWidth : 0 }; });
   dit(etatCam.etat === 'pret' && etatCam.w > 0, `${nom} A. « Photos » ouvre le viseur du Studio DANS VRM (le flux de la caméra arrière)`, etatCam);
   await page.evaluate(() => { window.__portes = []; window.__tenir = () => new Promise((ok) => window.__portes.push(ok)); });
-  for (let i = 0; i < 15; i++) { await page.click('[data-stu-declencheur]', { force: true }); await page.waitForTimeout(160); }
+  for (let i = 0; i < 15; i++) { await page.evaluate(() => document.querySelector('[data-stu-declencheur]').click()); await page.waitForTimeout(160); await page.waitForFunction((n) => Number(document.querySelector('[data-stu-viseur]').getAttribute('data-stu-prises')) >= n, i - 1, { timeout: 4000 }).catch(() => {}); }
   }
   await page.waitForFunction(() => { const r = document.querySelector('[data-stu-viseur]'); return r && Number(r.getAttribute('data-stu-prises')) >= 15; }, null, { timeout: 10000 }).catch(() => {});
   await page.waitForTimeout(250);
@@ -303,13 +294,12 @@ async function passeRefus(nav, theme) {
   await page.keyboard.press('Escape').catch(() => {}); await page.evaluate(() => { const b = document.querySelector('[data-n-feuille-couche] .n-voile'); if (b) b.click(); }); await page.waitForTimeout(450);
   await page.tap('[data-nv-ouvrir]'); await page.waitForTimeout(450);
   await page.tap('[data-nv-action="photos"]');
-  // (12 déc. soir) au téléphone, jamais de flux (donc jamais « refusé ») : l'appareil photo du téléphone, et « Importer »
-  // (plusieurs, sans capture) qui ajoute les photos à la bande ; « Terminer » les rend.
+  // (31 déc.) la caméra est demandée au téléphone aussi ; refusée ⇒ dit, « Choisir dans mes photos » (plusieurs, sans capture).
   await page.waitForSelector('[data-stu-viseur]', { timeout: 6000 }).catch(() => {});
   await page.waitForTimeout(300);
-  const r = await page.evaluate(() => { const i = document.querySelector('input[data-stu-galerie-input]'); return { repli: (document.querySelector('[data-stu-viseur]') || {}).getAttribute ? document.querySelector('[data-stu-viseur]').getAttribute('data-stu-mode') : '', multiple: i ? i.multiple : false, capture: i ? i.getAttribute('capture') : 'x', gum: window.__gum || 0 }; });
+  const r = await page.evaluate(() => { const i = document.querySelector('input[data-stu-choisir-input]'); return { etat: (document.querySelector('[data-stu-viseur]') || { getAttribute: () => null }).getAttribute('data-etat'), repli: (document.querySelector('[data-stu-viseur]') || {}).getAttribute ? document.querySelector('[data-stu-viseur]').getAttribute('data-stu-mode') : '', multiple: i ? i.multiple : false, capture: i ? i.getAttribute('capture') : 'x', gum: window.__gum || 0 }; });
   if (!PROUVE) await page.screenshot({ path: path.join(SHOTS, `natif-390-${theme}.png`) });
-  dit(r.repli === 'natif' && r.multiple && r.capture === null && r.gum === 0, `390-${theme} R. au téléphone : l'appareil photo du téléphone, aucun flux demandé, « Importer » (plusieurs, sans capture)`, r);
+  dit(r.repli === 'galerie' && r.etat === 'refus' && r.multiple && r.capture === null && r.gum >= 1, `390-${theme} R. au téléphone : caméra demandée, refusée ⇒ dit, et la photothèque (plusieurs, sans capture)`, r);
   await page.setInputFiles('input[data-stu-galerie-input]', [fichier(3), fichier(4), fichier(5)]);
   await page.waitForFunction(() => document.querySelector('[data-stu-viseur]') && document.querySelector('[data-stu-viseur]').getAttribute('data-stu-prises') === '3', null, { timeout: 8000 }).catch(() => {});
   await page.tap('[data-stu-terminer]', { force: true });

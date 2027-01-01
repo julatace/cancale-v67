@@ -19,15 +19,27 @@ export const CONTRAINTES_CAMERA = Object.freeze({
   audio: false,
   video: Object.freeze({ facingMode: { ideal: 'environment' }, width: { ideal: 4032 }, height: { ideal: 3024 }, aspectRatio: { ideal: 4 / 3 } }),
 });
+// L'aperçu au téléphone : 1920 × 1440 (4:3). Sa seule image fait déjà 1440 × 1920 en portrait, plus que les 1200 px de la copie que
+// VRM envoie aux sites (src/enAttente/photos.js `COTE_MAX`) : même sans la photo du capteur, rien n'est agrandi.
+export const CONTRAINTES_TELEPHONE = Object.freeze({
+  audio: false,
+  video: Object.freeze({ facingMode: { ideal: 'environment' }, width: { ideal: 1920 }, height: { ideal: 1440 }, aspectRatio: { ideal: 4 / 3 } }),
+});
+const sachantPhotographier = () => { try { return typeof globalThis.ImageCapture === 'function' && typeof globalThis.ImageCapture.prototype.takePhoto === 'function'; } catch (_) { return false; } };
+export const DELAI_PHOTO_MS = 4000;         // la photo du capteur qui ne vient pas : l'image de l'aperçu la remplace, jamais une attente sans fin
+const avantDelai = (p, ms) => new Promise((ok, ko) => { const t = setTimeout(() => ko(new Error('delai')), ms); Promise.resolve(p).then((v) => { clearTimeout(t); ok(v); }, (e) => { clearTimeout(t); ko(e); }); });
 export const QUALITE_PRISE = 0.95;          // le JPEG de la prise (la copie du dossier est refaite ensuite, src/enAttente/photos.js)
 export const COTE_PRISE_MAX = 4032;         // une prise n'est jamais agrandie ; au-delà de 4032 px de côté elle est réduite
 export const RATIO_STUDIO = 3 / 4;          // largeur / hauteur du cadre du studio : le format portrait des annonces
 
-// ⚠️ (12 déc. soir, Julien sur son iPhone : « Toujours le même pb de merde » — la pastille ROUGE de la caméra en direct)
-// Sur un appareil TACTILE (iPhone, iPad, Android) : JAMAIS getUserMedia. Le déclencheur ouvre l'appareil photo DU TÉLÉPHONE
-// (`<input type="file" accept="image/*" capture="environment">`, une photo par ouverture, retour au studio, pleine définition,
-// HDR et fusion d'images de l'appareil) et « Importer » prend plusieurs photos de la galerie. Aucun voyant, aucun flux.
-// La caméra EN DIRECT ne reste qu'à l'ordinateur (souris : `<input capture>` n'y ouvre pas de caméra, juste les fichiers).
+// ⚠️⚠️ (31 déc., Julien, iPhone, écran BLANC : « ça me demande à chaque photo "Utiliser la photo"… j'ai essayé de revenir en arrière,
+// ça m'a amené sur un écran blanc ») LA CAMÉRA EST DANS LA PAGE, PARTOUT, téléphone compris : on prend toutes les photos à la suite.
+// Remplace la règle du 12 déc. (« jamais de flux au téléphone »). L'appareil photo du téléphone (`<input capture>`) passait la
+// page derrière une autre app très lourde, à CHAQUE photo : le système pouvait la vider pendant ce temps, et le retour montrait une
+// page morte, blanche. Le témoin d'iOS (le point dans la barre d'état) s'affiche pendant la prise : aucune page ne peut l'ôter ;
+// il s'éteint dès qu'on quitte (chaque piste est arrêtée). Caméra refusée ou absente ⇒ la photothèque, plusieurs photos d'un
+// coup, dit clairement : jamais l'appareil du téléphone.
+// `cameraNative` ne dit plus que « un appareil tactile » (iPhone, iPad, Android) : la définition demandée y est plus légère.
 // iPadOS se présente comme un Mac : « Macintosh » + plusieurs points de toucher = un iPad.
 export const cameraNative = () => {
   try {
@@ -41,16 +53,20 @@ export const cameraNative = () => {
   } catch (_) {}
   return false;
 };
-export const cameraDirectPossible = () => { if (cameraNative()) return false; try { return !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia); } catch (_) { return false; } };
+export const cameraDirectPossible = () => { try { return !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia); } catch (_) { return false; } };
 
 // Ouvre le flux (vidéo seule), puis monte à la plus haute définition que la caméra annonce (même rapport) si le navigateur
 // a donné moins. Rend le flux, ou lève l'erreur du navigateur (NotAllowedError…).
 // `face` : 'environment' (arrière, par défaut) ou 'user' (avant) — le bouton « changer de caméra » du studio.
 export async function ouvrirFlux(face = 'environment') {
-  // Jamais sur un appareil tactile, quel que soit l'appelant (le refus porte le nom « absente » : l'appelant passe à l'appareil du téléphone).
-  if (cameraNative()) { const e = new Error('appareil photo du téléphone'); e.name = 'NotFoundError'; throw e; }
-  const demande = face === 'environment' ? CONTRAINTES_CAMERA : { audio: false, video: { ...CONTRAINTES_CAMERA.video, facingMode: { ideal: face } } };
+  if (!cameraDirectPossible()) { const e = new Error('pas de caméra'); e.name = 'NotFoundError'; throw e; }
+  // Au téléphone, si l'appareil sait rendre la vraie photo du capteur (`takePhoto`), l'aperçu reste léger (une image de 12 millions
+  // de points trente fois par seconde pèse des centaines de Mo) : la photo, elle, est à la pleine définition.
+  const leger = cameraNative() && sachantPhotographier();
+  const base = leger ? CONTRAINTES_TELEPHONE : CONTRAINTES_CAMERA;
+  const demande = face === 'environment' ? base : { audio: false, video: { ...base.video, facingMode: { ideal: face } } };
   const flux = await navigator.mediaDevices.getUserMedia(demande);
+  if (leger) return flux;
   try {
     const t = flux.getVideoTracks()[0];
     const c = t && t.getCapabilities ? t.getCapabilities() : null;
@@ -124,13 +140,13 @@ export async function capturerZone(video, flux, ratio, options = {}) {
     try {
       const ic = new globalThis.ImageCapture(t0);
       const reglage = {};
-      try { const pc = await ic.getPhotoCapabilities(); const m = pc && Array.isArray(pc.fillLightMode) ? pc.fillLightMode : [];
+      try { const pc = await avantDelai(ic.getPhotoCapabilities(), 1500); const m = pc && Array.isArray(pc.fillLightMode) ? pc.fillLightMode : [];
         const voulu = options.eclairage === 'flash' ? 'flash' : options.eclairage === 'auto' ? 'auto' : 'off';
         if (m.includes(voulu)) reglage.fillLightMode = voulu;
         if (pc && pc.imageWidth && pc.imageWidth.max) { reglage.imageWidth = pc.imageWidth.max; }
       } catch (_) {}
-      const blob = await ic.takePhoto(reglage);
-      const b = blob && typeof createImageBitmap === 'function' ? await createImageBitmap(blob, { imageOrientation: 'from-image' }) : null;
+      const blob = await avantDelai(ic.takePhoto(reglage), DELAI_PHOTO_MS);
+      const b = blob && typeof createImageBitmap === 'function' ? await avantDelai(createImageBitmap(blob, { imageOrientation: 'from-image' }), DELAI_PHOTO_MS) : null;
       if (b && b.width && b.height && Math.abs(b.width / b.height - rVideo) <= 0.01 && b.width >= video.videoWidth) { src = b; sw = b.width; sh = b.height; source = 'takePhoto'; }
       else if (b) { try { b.close(); } catch (_) {} }
     } catch (_) { src = null; }
@@ -138,7 +154,7 @@ export async function capturerZone(video, flux, ratio, options = {}) {
   try {
     const t = t0;
     if (!src && t && typeof globalThis.ImageCapture === 'function' && t.readyState === 'live') {
-      const b = await new globalThis.ImageCapture(t).grabFrame();
+      const b = await avantDelai(new globalThis.ImageCapture(t).grabFrame(), 1500);
       if (b && b.width && b.height) { src = b; sw = b.width; sh = b.height; source = 'grabFrame'; }
     }
   } catch (_) { src = null; }
@@ -152,6 +168,8 @@ export async function capturerZone(video, flux, ratio, options = {}) {
   const W = Math.round(z.w * k), H = Math.round(z.h * k);
   const { cv, g } = canvasPhoto(W, H);
   try { g.drawImage(src, z.x, z.y, z.w, z.h, 0, 0, W, H); } catch (_) { return null; } finally { try { if (src !== video && src.close) src.close(); } catch (_) {} }
-  const blob = await enBlob(cv);
+  // Un décodage ou un encodage qui ne répond jamais (vu sur iPhone, src/enAttente/photos.js) ne bloque pas la file : la prise est refaite.
+  const blob = await avantDelai(enBlob(cv), 2 * DELAI_PHOTO_MS).catch(() => null);
+  try { cv.width = 0; cv.height = 0; } catch (_) {}   // Safari garde la mémoire d'un canvas tant qu'il a une taille : 48 Mo par photo
   return blob ? { blob, largeur: W, hauteur: H, source, zone: z, flux: { largeur: sw, hauteur: sh } } : null;
 }
