@@ -28,11 +28,16 @@ const MUTS = {
   'moyen-sur-tout': [BT, 'Math.round(vendu / connus)', 'Math.round(vendu / lignes.length)'],
   'benefice-annulee': [BT, "x.etat !== 'annulee' && ", ''],
   'benefice-devine': [BT, 'Number.isFinite(x.c)', 'true'],
-  'sans-date-dans-le-mois': [BT, 'depuis == null || !!(l && Number.isFinite(l.t) && l.t >= depuis)', 'depuis == null || !(l && Number.isFinite(l.t) && l.t < depuis)'],
+  'sans-date-dans-le-mois': [BT, "if (!Number.isFinite(l.t)) return 'hors';", "if (!Number.isFinite(l.t)) return 'dans';"],
+  'date-de-vente-revient': [BT, "if (Number.isFinite(l.recuT)) return", "if (false) return"],
+  'pas-su-tu': [BT, "? 'passu' : 'hors';", "? 'hors' : 'hors';"],
+  'pas-su-compte': [BT, "export const dansPeriode = (l, depuis) => situer(l, depuis) === 'dans'", "export const dansPeriode = (l, depuis) => situer(l, depuis) !== 'hors'"],
+  'vue-finie-ignoree': [BT, "if (Number.isFinite(l.finiA) && l.finiA < depuis) return 'hors';", ''],
+  'versement-d-une-autre': [BT, 'ms(v[String(l.id)])', 'ms(Object.values(v)[0])'],
   'au-plus-tu': [BT, "if (x.etat === 'partiel') auPlus = true;", ''],
   'compte-devine': [SF, '!!x.compte && noms.has(x.compte)', 'true'],
   'somme-hors-offre': [TR, 'calculs === true && !auMoins ?', '!auMoins ?'],
-  'mes-envois-revient': [CO, '{!baseKO ? blocLitigesSites(\'vente\'', '<MesEnvois groupes={null}/>{!baseKO ? blocLitigesSites(\'vente\''],
+  'mes-envois-revient': [CO, 'retoursBloc={!baseKO', 'z={<MesEnvois groupes={null}/>} retoursBloc={!baseKO'],
   'bande-hors-liste': [VT, 'calculerBande(lignes.filter(', 'calculerBande(lignesTous.filter('],
   'transporteur-de-la-ligne': [VT, "NET_VENTES.transporteur(l.id)) ||", 'false) ||'],
 };
@@ -79,6 +84,17 @@ async function juger() {
   } else dit(false, 'T9 periodeVoisine existe');
   const dans = (p) => V.filter((x) => B.dansPeriode(x, B.debutPeriode(p, now))).map((x) => x.cle).join();
   dit(dans('tout') === '1,2,3,4,5' && dans('j7') === '1,3,4' && dans('j30') === '1,2,3,4' && dans('mois') === '1,3,4' && dans('annee') === '1,2,3,4', 'T6 les périodes ; une vente sans date n’est dans aucune période, elle reste sous « Tout »', ['tout', 'j7', 'j30', 'mois', 'annee'].map((p) => p + ':' + dans(p)).join(' '));
+  // (1er janv. 2027) « 30 derniers jours : 159 € » : la période compte le jour où l'ARGENT arrive, par SON n° de transaction.
+  if (B.situer) {
+    const d30 = B.debutPeriode('j30', now), iso = (j) => new Date(now - j * J).toISOString(), vers = { v1: iso(5), v2: iso(40), v9: iso(1) };
+    Object.defineProperty(vers, '__vrmVues', { value: new Map([['v4', iso(33)]]), enumerable: false });
+    const L = [{ site: 'vinted', id: 'v1', t: now - 38 * J }, { site: 'vinted', id: 'v2', t: now - 50 * J }, { site: 'vinted', id: 'v3', t: now - 38 * J }, { site: 'vinted', id: 'v4', t: now - 38 * J }, { site: 'vinted', id: 'v5', t: now - 12 * J },
+      { site: 'vinted', id: 'v6', t: now - 90 * J }, { site: 'vinted', id: 'v7', t: null }, { site: 'ebay', id: 'e1', t: now - 3 * J }, { site: 'vestiaire', id: 's1', t: now - 60 * J, brut: { d: now - 2 * J } }].map((x) => B.avecReception(x, { versements: vers, dateVc: (b) => b.d }));
+    const ou = (k) => L.filter((x) => B.situer(x, d30) === k).map((x) => x.id).join();
+    dit(ou('dans') === 'v1,v5,e1,s1', 'T10 vendue avant, payée pendant ⇒ comptée ; vendue pendant ⇒ comptée ; payée avant ⇒ non', ou('dans'));
+    dit(ou('passu') === 'v3', 'T11 jour de l’argent pas lu et vendue juste avant ⇒ « sans date », nommée, jamais comptée', ou('passu'));
+    dit(B.avecReception({ site: 'vinted', id: 'v1', t: 1 }, { versements: null }).recuT === null, 'T12 dates pas lues ⇒ pas su, jamais la date de vente à la place');
+  } else dit(false, 'T10 la période compte le jour de l’argent');
   dit(B.periodeTerminees('xx') === 'tout', 'T7 une période inconnue ⇒ tout');
   // ── Un seul propriétaire, posé au bon endroit ──
   const co = sansCom(lireSrc(CO)), vt = sansCom(lireSrc(VT)), tr = sansCom(lireSrc(TR));

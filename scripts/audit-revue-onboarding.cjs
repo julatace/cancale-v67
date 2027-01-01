@@ -130,7 +130,9 @@ async function juger(racine, bavard) {
   const gestePassu = RV._erreur ? '' : (RV.situationVoyant({ presences: null, ext: {} }, { niveau: 'passu', comptes: [] }, Date.UTC(2026, 11, 31)) || {}).geste;
   const gesteSansVrm = /sans-vrm', 'brancher'/.test(sansCom(L('src/etatExtension/regle.js')));
   dit(!!gestePassu && new RegExp("g === '" + gestePassu + "' \\? plein\\(").test(voy) && gesteSansVrm && /g === 'brancher' \? plein\(/.test(voy), '#30 voyant « pas su » : une issue (un geste dessiné), et « Brancher » quand VRM n’est pas relié : jamais un cul-de-sac', RV._erreur || gestePassu);
-  dit(!/toLocale(Time|Date)String\((?![^;]*timeZone)/.test(voy) && /timeZone:\s*'Europe\/Paris'/.test(voy), '#31 l’heure du voyant à l’heure de Paris');
+  // (1er janv. 2027) L'heure est sortie dans src/etatExtension/quand.js (la notification « en ligne » la dit aussi) : les DEUX fichiers sont jugés.
+  const quand = voy + '\n' + sansCom(L('src/etatExtension/quand.js'));
+  dit(/from '\.\/quand\.js'/.test(voy) && !/toLocale(Time|Date)String\((?![^;]*timeZone)/.test(quand) && /timeZone:\s*'Europe\/Paris'/.test(quand), '#31 l’heure du voyant à l’heure de Paris');
   return { ok, rouges };
 }
 

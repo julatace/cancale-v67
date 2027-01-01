@@ -415,7 +415,7 @@ import { CLE_SANTE, publierSante } from "../santeDonnees.js";
 // ⟦← App.jsx #26⟧
 import { litigesEtRetours } from '../litigesTousSites.js';   // (23 nov., lot litiges-retours)
 import { litigesDuSiteSens } from '../litiges/litigesSite.js';   // (24 déc., lot litiges-sites) « Retours et litiges » par site, ventes et achats
-import LitigesSite from '../litiges/LitigesSite.jsx';
+import RetoursAssembles from '../ventes/RetoursAssembles.jsx';   // (1er janv. 2027) « Retours et litiges » : une seule liste, par avancement
 import { lireEspacePage } from '../navigation/espaces.js';   // (24 déc., litiges-sites) le site de l'espace montré (Vinted · Ventes ⇒ « vinted »)
 // (28 nov., main-vert — budget-vitesse) Les blocs « Retours et litiges » (src/RetoursLitiges.jsx, ~15 Ko compressés et sa
 // feuille de style) : chargés quand un écran en montre un (rien pendant le chargement), plus au démarrage d'Aujourd'hui.
@@ -23215,16 +23215,13 @@ function Comptabilite({ besoins = null, filtreNatif = null, accounts, only, gara
     <RetoursAchatBloc r={retoursAchatVus} filtrer={cartesDuCompte} sansAchatsSeuls={sansAchatsSeuls} sansAnciens={sansAnciens} onImprimer={imprimerRetourAchat} onPreparer={preparerRetourPdf} onDepose={basculerRetourDepose} Photo={PhotoVinted}/>
     <RetoursAVerifier perimes={cartesDuCompte(retoursClasses.perimes)} onRegle={marquerRetourRegle} Photo={PhotoVinted}/>
   </>;
-  // Le côté de CE sens pour le site montré (son espace), ou chaque site qui a quelque chose sous « Tous les sites ».
-  const blocLitigesSites = (sens, siteMontre, laCase = '') => {
-    const sites = siteMontre && siteMontre !== 'toutes' ? [siteMontre] : ['vinted', 'ebay', 'leboncoin', 'vestiaire'];
-    const L = sites.map((s) => [s, sens === 'achat' && s === 'vinted' && curSub === 'achats' ? litigesDuCompte(litigesSiteSens(s, sens)) : litigesSiteSens(s, sens)]).filter(([s, r]) => (sites.length === 1 && !(laCase && r && r.etat === 'lu')) || (r && r.fiches && r.fiches.length));   // une case lue et vide : la phrase de la case suffit
-    if (!L.length) return null;
-    const blocs = (LL, avecCompte = false) => (LL.length ? <div className="lsi-blocs" data-lsi-blocs={sens}>{LL.map(([s, r]) => <LitigesSite key={s} r={r} site={s} sens={sens} laCase={laCase} avecCompte={avecCompte} Icon={Icon} Photo={PhotoVinted}
-      onBordereau={sens === 'achat' ? (c) => imprimerRetourAchat(c) : null} onDossier={sens === 'vente' ? (c) => fabriquerDossierLitige(c) : null}/>)}</div> : null);
-    if (sens !== 'vente') return blocs(L);
-    // (31 déc., v19-ventes) Les cartes suivent le filtre Plateformes · Comptes de Ventes, comme la liste et ses nombres.
-    return <SelonFiltreVentes vendeur={AUTH.user?.id || ''} plusieurs={(accounts || []).length > 1}>{(garder, plusieurs) => blocs(L.map(([s, r]) => { const fiches = r && Array.isArray(r.fiches) ? r.fiches.filter(garder) : null; return !fiches || fiches.length === r.fiches.length ? [s, r] : fiches.length ? [s, { ...r, fiches, nPresses: fiches.filter((f) => f.presse).length }] : null; }).filter(Boolean), plusieurs)}</SelonFiltreVentes>;
+  // (1er janv. 2027, Julien : « tu dois les assembler, et on doit voir lesquelles sont en train d'arriver ») L'onglet de Ventes : les
+  // réclamations et les retours dans UNE liste rangée par avancement ; mêmes lectures, mêmes filtres Plateformes · Comptes.
+  const retoursAssemblesVentes = (siteMontre, rangsR) => {
+    const seul = !!(siteMontre && siteMontre !== 'toutes'), L = (seul ? [siteMontre] : ['vinted', 'ebay', 'leboncoin', 'vestiaire']).map((s) => [s, litigesSiteSens(s, 'vente')]);
+    return <SelonFiltreVentes vendeur={AUTH.user?.id || ''} plusieurs={(accounts || []).length > 1}>{(garder) => <RetoursAssembles rangs={(rangsR || []).filter(garder)}
+      litiges={L.map(([s, r]) => [s, { ...(r || {}), etat: seul || ((r && r.fiches) || []).length ? (r ? r.etat : 'passu') : 'lu', fiches: ((r && r.fiches) || []).filter((f) => garder({ site: s, ...f })) }])}
+      passSu={retoursSuivis && retoursSuivis.etat === 'passu' ? tr('vr.passu') : ''} Icon={Icon} Photo={PhotoVinted} onDossier={(c) => fabriquerDossierLitige(c)}/>}</SelonFiltreVentes>;
   };
   // (17 déc., retours-litiges) UN cas par vente (identité : transaction Vinted, retour eBay) : les litiges lus ET le colis qui
   // revient (`retoursEnCours`), assemblés par src/retoursLitigesCas.js — aucune règle neuve ; calculé sur l'écran seulement.
@@ -35071,7 +35068,7 @@ function Comptabilite({ besoins = null, filtreNatif = null, accounts, only, gara
                     // La marge couvre la barre (comme l'ancre d'Achats) ; en tête d'écran, le défilement s'arrête simplement en haut.
                     return (<div id={ID_SECTION_COLIS.ventes} data-colis-section="ventes" data-colis-barre="" data-colis-onglet={toutesSeules ? ongletListe : onglet} style={{ scrollMarginTop: 160 }}>
                       <VentesNatif m={ventesNatifRef.current.m} g={{ ...ventesNatifRef.current.g, fiche: ficheDe, facture: factureDeRang, ebayGestes: ebayGestesDeRang, ebayEnvoi: ebayEnvoiDeRang, parcours: (r) => (r && r.envoi ? <ParcoursEnvoi parcours={r.envoi.parcours} transporteur={r.envoi.transporteur} lien={r.envoi.lien} cle={r.tx || r.cle}/> : null) }} Icon={Icon} Logo={{ nom: nomPlateforme }} Photo={PhotoVinted} plateforme={filtreNatif}
-                        Generer={BoutonGenererNatif} emailSites={!baseKO && (vemSite === undefined ? placeVemTenue(ordiCompta) > 0 : !!vemSite && vemSite.nMontrer > 0) ? { n: vemSite ? vemSite.nMontrer : 1, sures: vemSite && Array.isArray(vemSite.sures) ? vemSite.sures.filter((x) => x && !x.parti).map((x) => x.site) : null, noeud: <PlaceVentesEmail etat={vemSite} ordi={!!ordiCompta}/> } : null} retoursBloc={<>{!baseKO ? blocLitigesSites('vente', siteDeLEspace() || siteColis, 'retours') : null}{retoursN}</>} nRetoursAvant={(retoursRangsN || []).length + ((retoursSuivis && retoursSuivis.etat === 'passu') ? 1 : 0)} avant={!baseKO ? <><ARegler onglet="ventes" Icon={Icon} Photo={PhotoVinted} ouvertDefaut={!ordiCompta} site={siteImpose || (siteColis === 'toutes' ? '' : siteColis)}/>{retoursN}{ordiCompta ? relancesN : null}</> : null} relances={!baseKO && !ordiCompta ? relancesN : null}/>
+                        Generer={BoutonGenererNatif} emailSites={!baseKO && (vemSite === undefined ? placeVemTenue(ordiCompta) > 0 : !!vemSite && vemSite.nMontrer > 0) ? { n: vemSite ? vemSite.nMontrer : 1, sures: vemSite && Array.isArray(vemSite.sures) ? vemSite.sures.filter((x) => x && !x.parti).map((x) => x.site) : null, noeud: <PlaceVentesEmail etat={vemSite} ordi={!!ordiCompta}/> } : null} retoursBloc={!baseKO ? retoursAssemblesVentes(siteDeLEspace() || siteColis, retoursRangsN) : null} nRetoursAvant={(retoursRangsN || []).length + ((retoursSuivis && retoursSuivis.etat === 'passu') ? 1 : 0)} avant={!baseKO ? <><ARegler onglet="ventes" Icon={Icon} Photo={PhotoVinted} ouvertDefaut={!ordiCompta} site={siteImpose || (siteColis === 'toutes' ? '' : siteColis)}/>{retoursN}{ordiCompta ? relancesN : null}</> : null} relances={!baseKO && !ordiCompta ? relancesN : null}/>
                       <ChiffreConseil cle="colis.imprimer" valeur={baseKO ? null : { nLot, presse: !!gesteEnvoi({ aImprimer: bordereauxAImprimer(lignesImpr).map((l) => ({ jours: l.e && Number.isFinite(l.e.dl) ? l.e.dl : null })) }, { urgentSeul: true }) }}/>
                     </div>);
                   }

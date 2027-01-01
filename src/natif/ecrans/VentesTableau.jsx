@@ -37,15 +37,15 @@ const dateCourte = (ms) => { try { return new Date(ms).toLocaleDateString(locale
 export default function VentesTableau({ lignes, haut = null, pied = '', majLe, onRafraichir = null, rafraichit = false, compte = '', onCompte = null, filtres = [],
   prix = (l) => (l.prix == null ? '' : String(l.prix) + ' €'), motEtat = (e) => e, nomSite = (s) => s, logoSite = () => null, logoTransporteur = () => null,
   onOuvrir = null, onImprimer = null, imprimable = () => false, Icon = null, achatDe = null, netDe = null, euros = null, factureDe = null,
-  statutsVue = undefined, onStatutsVue = null, transporteurDe = null, Photo = null }) {   // (4 déc., lot reprise-ecrans-natif) le filtre Statut retenu de l'écran (`ventes-filtre`)
+  statutsVue = undefined, onStatutsVue = null, transporteurDe = null, Photo = null, recue = false }) {   // (4 déc., lot reprise-ecrans-natif) le filtre Statut retenu de l'écran (`ventes-filtre`)
   const rangees = React.useMemo(() => (Array.isArray(lignes) ? lignes.map((l) => {
     const mot = l.etat ? motEtat(l.etat) : '';
     return { ...l, v: l, titre: l.titre, ...(l.lot ? { titre: titreVenteLot(l.lot, l.titre) || l.titre, titreNoeud: <TitreLot lot={l.lot} titre={l.titre}/>, vignetteNoeud: <PileLot lot={l.lot} PhotoVinted={Photo} taille={44}/> } : {}), photo: typeof l.photo === 'string' ? l.photo : '', statut: categorieVente(mot), statutLibelle: mot,
       sous: marqueTaille(l), sousSite: nomSite(l.site),   // (27 déc.) le site a SA colonne : répété ici, il se coupait en « Vi… » ou en un point seul
       compteArticle: l.compte || '',   // (18 déc., rangees-articles) le compte : silhouette + pseudo (plusieurs comptes)
       texte: [l.titre, l.num ? 'n' + l.num + ' n°' + l.num + ' ' + l.num : '', ...(l.lot ? l.lot.articles.map((a) => [a.num ? 'n' + a.num + ' n°' + a.num + ' ' + a.num : '', a.titre].join(' ')) : []), l.compte, nomSite(l.site), l.tr && l.tr.nom, l.id].filter(Boolean).join(' '),
-      prixGrille: prix(l), attrs: { 'data-cible': cibleRangVente({ site: l.site, id: l.id }), 'data-vt-site': l.site, 'data-toutes-vente': l.site, 'data-toutes-id': l.id, 'data-vrm-ts': tsLigne(l.t), 'data-toutes-compte': l.compte || '', 'data-annul-motif': l.annul ? l.annul.motif : undefined, 'data-ordre-t': l.t != null ? String(l.t) : '' } };
-  }) : lignes), [lignes, motEtat, nomSite, prix]);
+      prixGrille: prix(l), attrs: { 'data-cible': cibleRangVente({ site: l.site, id: l.id }), 'data-vt-site': l.site, 'data-toutes-vente': l.site, 'data-toutes-id': l.id, 'data-vrm-ts': tsLigne(l.t), 'data-toutes-compte': l.compte || '', 'data-annul-motif': l.annul ? l.annul.motif : undefined, 'data-vco-recu': recue ? (l.recuT != null ? String(l.recuT) : '') : undefined, 'data-ordre-t': (recue ? l.recuT ?? l.t : l.t) != null ? String(recue ? l.recuT ?? l.t : l.t) : '' } };
+  }) : lignes), [lignes, motEtat, nomSite, prix, recue]);
   const trDe = (l) => (transporteurDe ? transporteurDe(l.v) : l.tr);   // (31 déc., v19-ventes) la règle de Colis, par SON n° de transaction
   const colonnes = [
     // (20 nov.) « Achat » : relier CETTE vente à son achat (son toucher), ou voir l'achat relié — src/natif/ecrans/celluleAchat.jsx.
@@ -58,7 +58,9 @@ export default function VentesTableau({ lignes, haut = null, pied = '', majLe, o
     // par l'app (`netDe`) ; « — » s'il n'est pas su, « au plus » tant que des frais ne sont pas confirmés. Une vue : rien calculé ici.
     ...(netDe ? [{ cle: 'net', libelle: tr('cr.col.net'), num: true, tri: (l) => { const n = netDe(l.v); return n && n.c != null ? n.c : null; },
       rendu: (l) => { const n = netDe(l.v); if (!n || n.etat === 'annulee') return null; return <span data-vt-net={n.c == null ? '' : String(n.c)} data-vt-net-etat={n.etat}>{texteNet(n.c, n.etat, euros || undefined)}</span>; } }] : []),
-    { cle: 'date', libelle: tr('tableau.col.date'), num: true, tri: (l) => l.t, rendu: (l) => quandOuRien(l.t) },   // (18 déc.) « il y a 4 h », comme Kops
+    // (1er janv. 2027) « Terminées » : le jour où l'argent est arrivé, celui que la période compte ; pas lu ⇒ la date de vente, DITE.
+    ...(recue ? [{ cle: 'date', libelle: tr('vco.col.recu'), num: true, tri: (l) => l.recuT ?? l.t, rendu: (l) => (l.recuT != null ? quandOuRien(l.recuT) : l.t != null ? <span className="n-tt-article-sous">{tr('vco.vendueJour', { d: dateCourte(l.t) })}</span> : null) }] : []),
+    ...(recue ? [] : [{ cle: 'date', libelle: tr('tableau.col.date'), num: true, tri: (l) => l.t, rendu: (l) => quandOuRien(l.t) }]),   // (18 déc.) « il y a 4 h », comme Kops
     { cle: 'transporteur', libelle: tr('tableau.col.transporteur'), tri: (l) => { const t = trDe(l); return (t && t.nom) || null; },
       rendu: (l) => { const t = trDe(l); return t && t.nom ? <span className="n-tt-transporteur" data-transporteur={t.cle || ''}>{logoTransporteur(t)}<span>{t.nom}</span></span> : null; } },
     { cle: 'statut', libelle: tr('tableau.col.statut'), tri: (l) => CATEGORIES_VENTE.indexOf(l.statut) },

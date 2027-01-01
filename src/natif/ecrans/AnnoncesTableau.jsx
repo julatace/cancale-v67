@@ -14,6 +14,7 @@ import { tr, localeCourante } from '../../i18n/index.js';
 import { beneficeTexte } from '../../articles/beneficeTexte.js';   // (29 déc., revue) « avant frais eBay »
 import { TableauTravail } from '../TableauTravail.jsx';
 import { Plaque } from '../Plaque.jsx';
+import { etatAMontrer } from '../EtatAnnonce.jsx';   // (1er janv. 2027) « réservée » lue chez Vinted
 import { LogoSite } from '../LogoSite.jsx';   // (20 nov. soir) le logo du site
 import { AvatarCompte } from '../visuel/Inventaire.jsx';   // (25 nov., logo-vinted-pp) le rond du compte : sa photo de profil, sinon l'initiale
 import { PropositionLiaison } from './PropositionLiaison.jsx';   // (20 nov.) relier depuis la liste
@@ -55,13 +56,13 @@ export default function AnnoncesTableau({ articles, filtres = [], compte = '', m
       const titre = (n, total) => <span className="n-eg-compte" data-eg-compte-cle={g.cle}>{Logo && g.site ? <span className="n-eg-compte-logo" aria-hidden="true">{Logo(g.site)}</span> : null}{g.cle !== 'sans' ? <AvatarCompte pseudo={g.pseudo || ('#' + g.compte)} cle={g.cle} petit/> : null}{g.cle === 'sans' ? tr('egalite.groupe.sansCompte') : (g.pseudo || ('#' + g.compte))}<span className="n-tt-intertitre-n" data-eg-groupe-n={String(n)} data-eg-groupe-total={String(total)}>{n < total ? tr('egalite.groupe.nSur', { k: n, n: total }) : tr('egalite.groupe.n', { n })}</span>{['vinted', 'leboncoin', 'vestiaire'].includes(g.site) && g.compte ? <> <BadgeLectureSeule forme="icone" site={g.site} compte={g.compte}/></> : null}</span>;
       // (22 nov., Julien : « les filtres ne sont pas précis ») La rangée d'un COMPTE porte l'état de SON annonce (vendue sur Vinted,
       // en ligne sur Leboncoin : deux rangées, « Vendue » et « En ligne ») — le compteur de chaque statut = ses rangées.
-      for (const a of g.articles) out.push({ a, statut: (g.cle !== 'sans' && statutTableau(a, { site: g.site, compte: g.compte })) || statutDe.get(a.cle), groupe: { cle: g.cle, titre }, qui: g.cle === 'sans' ? '' : (g.pseudo || (g.compte ? '#' + g.compte : '')) });
+      for (const a of g.articles) out.push({ a, statut: (g.cle !== 'sans' && statutTableau(a, { site: g.site, compte: g.compte })) || statutDe.get(a.cle), groupe: { cle: g.cle, titre }, qui: g.cle === 'sans' ? '' : (g.pseudo || (g.compte ? '#' + g.compte : '')), de: g.cle === 'sans' ? null : { uid: g.compte, login: g.pseudo || '#' + g.compte, site: g.site } });
     }
-    return out.map(({ a, statut, groupe, qui }) => ({
-    cle: a.cle + '|' + groupe.cle, groupe, a, statut, compteArticle: qui, titre: a.titre || tr('egalite.sansTitre'), photo: a.photo || '',
+    return out.map(({ a, statut, groupe, qui, de }) => ({
+    cle: a.cle + '|' + groupe.cle, groupe, a, statut, compteArticle: qui, compteAvatar: de, titre: a.titre || tr('egalite.sansTitre'), photo: a.photo || '',
     avantTitre: <MarqueNouveau genre="annonces" id={a.cle} t={a.depuis}/>,   // (22 déc.) la même marque que la vignette du téléphone (AnnoncesCartes)
     // (21 nov.) Une annonce d'un compte bloqué dit sa dernière trace (« Lu le 21 nov. ») à la place de son état.
-    sous: [a.taille ? tr('egalite.taille', { t: a.taille }) : '', a.condition, statut === 'bloque' ? texteTrace(traceDe(a)) : ''].filter(Boolean).join(' · '),
+    sous: [a.taille ? tr('egalite.taille', { t: a.taille }) : '', a.condition, statut === 'bloque' ? texteTrace(traceDe(a)) : '', statut === 'enligne' && etatAMontrer(a) === 'reservee' ? tr('tableau.etat.reservee') : ''].filter(Boolean).join(' · '),
     nonCochable: seulementBloque(a) && !ebayTermineeSeule(a),   // (1er déc., ebay-parite) une terminée eBay se coche pour « Remettre en vente »
     texte: [a.titre, a.numero ? 'n' + a.numero + ' n°' + a.numero + ' ' + a.numero : '', a.taille, ...a.annonces.map((x) => x.pseudo + ' ' + nomSite(x.site))].join(' '),
     prixGrille: a.prix != null ? euros(a.prix) : '',
@@ -135,7 +136,7 @@ export default function AnnoncesTableau({ articles, filtres = [], compte = '', m
   ]);
   // (21 nov.) La GRILLE de l'ordinateur : les mêmes cartes que le téléphone (photo, N°, logos, prix, vues · favoris · jours).
   const carteGrille = (l, { coche, cochable, basculer, ouvrir: ouvrirL, selection, revele = null, plus = null, compte: qui = '', case: caseCarte = null }) => (
-    <CarteAnnonce revele={revele} plus={plus} case={caseCarte} compte={qui} groupe={!!qui} a={l.a} onOuvrir={() => ouvrirL(l)} euros={euros} depuisTexte={depuisTexte} nomSite={nomSite} Icon={Icon} Photo={Photo} dort={dortDe && !selection ? dortDe(l.a) : null} plusVue={plusVueDe && !selection ? plusVueDe(l.a) : null}
+    <CarteAnnonce revele={revele} plus={plus} case={caseCarte} compte={qui} qui={l.compteAvatar} groupe={!!qui} a={l.a} onOuvrir={() => ouvrirL(l)} euros={euros} depuisTexte={depuisTexte} nomSite={nomSite} Icon={Icon} Photo={Photo} dort={dortDe && !selection ? dortDe(l.a) : null} plusVue={plusVueDe && !selection ? plusVueDe(l.a) : null}
       selection={selection ? { cochee: coche, cochable, onBascule: () => basculer(l) } : null} attrs={{ ...l.attrs, 'data-tt-ligne': l.cle, 'data-tt-coche': coche ? '1' : undefined }}/>
   );
   // (29 nov., finitions-29) À l'ordinateur aussi, l'écran d'un SITE (ses brouillons, sa programmation, « Vendre sur eBay »…)
@@ -158,7 +159,7 @@ export default function AnnoncesTableau({ articles, filtres = [], compte = '', m
   // (1er janv. 2027) « Vendues » et « Toutes » comptent les ventes, lues après la liste : en lecture ⇒ la place sans nombre ; pas lues ⇒ « — » plutôt que 0.
   const ongletsStatut = [
     { cle: 'enligne', libelle: tr('px.an.enligne'), statuts: [...EN_LIGNE, 'bloque'], unite: (l) => l.a.memeCle || l.a.cle }, { cle: 'apublier', libelle: tr('px.an.apublier'), statuts: ['brouillon', 'corriger', 'attente', 'refusee'] },
-    { cle: 'aconfirmer', libelle: tr('px.an.aconfirmer'), statuts: ['aconfirmer'] }, { cle: 'masquees', libelle: tr('px.an.masquees'), statuts: ['masquee', 'pause'] },
+    { cle: 'aconfirmer', libelle: tr('px.an.aconfirmer'), statuts: ['aconfirmer'] }, { cle: 'masquees', libelle: tr('px.an.masquees'), statuts: ['masquee', 'pause'] }, { cle: 'verification', libelle: tr('egalite.etat.verification'), statuts: ['verification'] },
     { cle: 'vendues', libelle: tr('px.an.vendues'), statuts: ['vendue'], su: vendues }, { cle: 'retirees', libelle: tr('px.an.retirees'), statuts: ['retiree'] }, { cle: 'toutes', libelle: tr('px.an.toutes'), statuts: [], su: vendues },
   ];
   // (1er janv.) Une lecture ratée ou un compte jamais lu (`pied` le dit sous la liste) : rien compté ⇒ « — », jamais « 0 en ligne » ; sinon « au moins ».

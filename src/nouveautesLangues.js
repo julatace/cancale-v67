@@ -6,11 +6,65 @@
 // (`SITES_DEPUIS`), chaque nouveauté DOIT avoir ses quatre traductions (scripts/audit-quoi-de-neuf.cjs).
 // Chargé avec src/nouveautes.js (à la demande), jamais au démarrage.
 export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
+  'annonces-etat-visible': {
+    en: ['Listings: hidden or under review, at a glance', 'The status is on every listing. “Under review” has its own filter.'],
+    es: ['Anuncios: oculto o en revisión, a la vista', 'El estado está en cada anuncio. «En revisión» tiene su filtro.'],
+    it: ['Annunci: nascosto o in verifica, a colpo d’occhio', 'Lo stato è su ogni annuncio. «In verifica» ha il suo filtro.'],
+    de: ['Anzeigen: verborgen oder in Prüfung, sofort sichtbar', 'Der Status steht auf jeder Anzeige. „In Prüfung“ hat einen Filter.'],
+  },
+  'compte-choisi-photo': {
+    en: ['The chosen account, with its photo', 'Listings, Sales, Purchases and Stock show which account you are viewing.'],
+    es: ['La cuenta elegida, con su foto', 'Anuncios, Ventas, Compras y Stock muestran qué cuenta estás viendo.'],
+    it: ['L’account scelto, con la sua foto', 'Annunci, Vendite, Acquisti e Stock mostrano quale account stai guardando.'],
+    de: ['Das gewählte Konto, mit Foto', 'Anzeigen, Verkäufe, Käufe und Lager zeigen, welches Konto du ansiehst.'],
+  },
+  'classement-medailles': {
+    en: ['Ranking: a podium and medals', 'The top three on their steps, the rest in a list.'],
+    es: ['Clasificación: un podio y medallas', 'Los tres primeros en su escalón, el resto en lista.'],
+    it: ['Classifica: un podio e medaglie', 'I primi tre sul loro gradino, gli altri in elenco.'],
+    de: ['Rangliste: ein Podest und Medaillen', 'Die ersten drei auf ihren Stufen, der Rest als Liste.'],
+  },
+  'activite-titre': {
+    en: ['Live, next to the title', 'Relisting, messages, prices: what is running, and where.'],
+    es: ['En directo, junto al título', 'Republicación, mensajes, precios: qué está en marcha y dónde.'],
+    it: ['In diretta, accanto al titolo', 'Ripubblicazione, messaggi, prezzi: cosa è in corso e dove.'],
+    de: ['Live, direkt neben dem Titel', 'Neu einstellen, Nachrichten, Preise: was läuft, und wo.'],
+  },
+  'extension-en-ligne': {
+    en: ['The extension says when it is back', 'Browser, computer, online or offline since when.'],
+    es: ['La extensión avisa cuando vuelve', 'Navegador, ordenador, en línea o desconectada desde cuándo.'],
+    it: ['L’estensione avvisa quando torna', 'Browser, computer, online o offline da quando.'],
+    de: ['Die Erweiterung meldet ihre Rückkehr', 'Browser, Computer, seit wann online oder offline.'],
+  },
+  'ajout-sans-lien': {
+    en: ['Add an account: just open it', 'Vinted with the extension, eBay with its official sign-in.'],
+    es: ['Añadir una cuenta: solo ábrela', 'Vinted con la extensión, eBay con su conexión oficial.'],
+    it: ['Aggiungere un account: basta aprirlo', 'Vinted con l’estensione, eBay con l’accesso ufficiale.'],
+    de: ['Konto hinzufügen: einfach öffnen', 'Vinted mit der Erweiterung, eBay mit offizieller Anmeldung.'],
+  },
+  'favoris-envoi-auto': {
+    en: ['Favourites: turn on automatic sending here', 'And follow each message: waiting, sent, replied, failed.'],
+    es: ['Favoritos: activa aquí el envío automático', 'Y sigue cada mensaje: en espera, enviado, respondido, fallido.'],
+    it: ['Preferiti: attiva qui l’invio automatico', 'E segui ogni messaggio: in attesa, inviato, risposto, fallito.'],
+    de: ['Favoriten: automatischen Versand hier einschalten', 'Und jede Nachricht verfolgen: wartend, gesendet, beantwortet, fehlgeschlagen.'],
+  },
   'extension-en-clair': {
     en: ['The extension: everything at a glance', 'Which browser, which account, and what you can do.'],
     es: ['La extensión: todo de un vistazo', 'En qué navegador, qué cuenta y qué puedes hacer.'],
     it: ['L’estensione: tutto a colpo d’occhio', 'In quale browser, quale account e cosa puoi fare.'],
     de: ['Die Erweiterung: alles auf einen Blick', 'Welcher Browser, welches Konto und was du tun kannst.'],
+  },
+  'ventes-recu-jour': {
+    en: ['Completed: money counted the day received', 'An older sale paid this month now counts this month.'],
+    es: ['Terminadas: dinero contado el día recibido', 'Una venta antigua pagada este mes cuenta por fin este mes.'],
+    it: ['Concluse: denaro contato il giorno ricevuto', 'Una vendita vecchia pagata questo mese ora conta questo mese.'],
+    de: ['Abgeschlossen: Geld zählt am Empfangstag', 'Ein älterer Verkauf, der diesen Monat bezahlt wurde, zählt jetzt in diesem Monat.'],
+  },
+  'ventes-retours-assembles': {
+    en: ['Returns and disputes: one single list', 'See what is on its way, what has arrived and what is waiting.'],
+    es: ['Devoluciones y litigios: una sola lista', 'Ves lo que llega, lo que ya está y lo que espera.'],
+    it: ['Resi e controversie: un solo elenco', 'Vedi cosa arriva, cosa è qui e cosa aspetta.'],
+    de: ['Rückgaben und Streitfälle: eine einzige Liste', 'Du siehst, was kommt, was da ist und was wartet.'],
   },
   'ventes-lot-une-ligne': {
     en: ['Sales: a bundle fits on one row', 'Its photos overlap, its items replace the title.'],
@@ -18,17 +72,11 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     it: ['Vendite: un lotto sta su una riga', 'Le foto si sovrappongono, gli articoli sostituiscono il titolo.'],
     de: ['Verkäufe: ein Paket in einer Zeile', 'Die Fotos überlappen sich, die Artikel ersetzen den Titel.'],
   },
-  'ventes-retours-litiges': {
-    en: ['Sales: returns and disputes together', 'A single tab, with deadlines and proof.'],
-    es: ['Ventas: devoluciones y disputas juntas', 'Una sola pestaña, con plazos y pruebas.'],
-    it: ['Vendite: resi e controversie insieme', 'Una sola scheda, con scadenze e prove.'],
-    de: ['Verkäufe: Rücksendungen und Streitfälle vereint', 'Ein einziger Reiter, mit Fristen und Nachweisen.'],
-  },
   'lots-favoris-photos': {
-    en: ['Favourites: bundles with their photos', 'Each item on its line, the price and “Send” below.'],
-    es: ['Favoritos: los lotes con sus fotos', 'Cada artículo en su línea, el precio y «Enviar» debajo.'],
-    it: ['Preferiti: i lotti con le loro foto', 'Ogni articolo sulla sua riga, prezzo e «Invia» sotto.'],
-    de: ['Favoriten: Pakete mit ihren Fotos', 'Jeder Artikel in seiner Zeile, Preis und „Senden“ darunter.'],
+    en: ['Favourites: bundles with their photos', 'One card per person: photos, price, discount and “Send”.'],
+    es: ['Favoritos: los lotes con sus fotos', 'Una tarjeta por persona: fotos, precio, descuento y «Enviar».'],
+    it: ['Preferiti: i lotti con le loro foto', 'Una scheda per persona: foto, prezzo, sconto e «Invia».'],
+    de: ['Favoriten: Pakete mit ihren Fotos', 'Eine Karte pro Person: Fotos, Preis, Rabatt und „Senden“.'],
   },
   'scan-bordereaux-tous': {
     en: ['Scanner: Chronopost and Colissimo recognised', 'Even at an angle, even once the parcel has left.'],
@@ -137,6 +185,18 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     es: ['Dos artículos con un N.º: se ve', 'Stock muestra cuál; «Arreglar» te lleva.'],
     it: ['Due articoli con un N.: si vede', 'Stock mostra quale; «Risolvi» ti ci porta.'],
     de: ['Zwei Artikel, eine Nr.: sichtbar', 'Der Bestand zeigt welche; der Knopf führt hin.'],
+  },
+  'publier-regles-article': {
+    en: ['Bulk listing: your rules, item by item', 'Tick items: price, time, account, background, watermark.'],
+    es: ['Publicar en masa: tus reglas, por artículo', 'Marca artículos: precio, hora, cuenta, fondo, marca.'],
+    it: ['Pubblica in massa: regole per articolo', 'Spunta articoli: prezzo, ora, account, sfondo, filigrana.'],
+    de: ['Sammelangebot: deine Regeln pro Artikel', 'Artikel anhaken: Preis, Zeit, Konto, Hintergrund, Wasserzeichen.'],
+  },
+  'vrac-filigrane-reconnu': {
+    en: ['Mixed photos: your watermark is recognised', 'An item already in VRM isn’t listed twice.'],
+    es: ['Fotos mezcladas: se reconoce tu marca', 'Un artículo ya en VRM no se publica dos veces.'],
+    it: ['Foto miste: la tua filigrana è riconosciuta', 'Un articolo già in VRM non si pubblica due volte.'],
+    de: ['Gemischte Fotos: dein Wasserzeichen wird erkannt', 'Ein Artikel in VRM wird nicht doppelt eingestellt.'],
   },
   'ebay-champ-nomme': {
     en: ['eBay: the missing field, named', 'Before publishing, tap “Choose”: the question opens.'],

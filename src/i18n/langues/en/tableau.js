@@ -81,6 +81,7 @@ export default {
   "tableau.etat.enligne": "Online",
   "tableau.etat.masquee": "Hidden",
   "tableau.etat.verification": "Under review",
+  "tableau.etat.reservee": "Reserved",
   "egalite.verif.pourquoi": "Vinted is reviewing this listing before showing it; it will appear by itself if accepted.",
   "tableau.etat.pause": "Paused",
   "tableau.etat.aconfirmer": "Not checked recently",

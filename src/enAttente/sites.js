@@ -92,6 +92,9 @@ export async function preparerEbayEnAttente(M, f, { categorie = null, aspects = 
     if (!urls0.length) return { ok: false, raison: 'aucunePhoto' };
     return brouillon(M, f, prix, urls0, categorie, aspects, ov);
   }
+  // (1er janv. 2027, v25-publier) La marque de reconnaissance d'abord : posée si elle manque, sinon RIEN ne part chez eBay. Le filigrane
+  // VISIBLE n'y va jamais (eBay le refuse) : il n'est pas dans le dossier, l'extension ne le pose que sur Vinted.
+  { const { garantirMarque } = await import('../filigraneGarde.js'); const g = await garantirMarque({ M, fiche: f }); if (!g || !g.ok) return { ok: false, raison: 'filigrane', detail: (await import('../filigranePhrase.js')).phraseFiligrane(g && g.raison) }; }
   let imgs = null;
   try {
     if (typeof M.photosDeFiche === 'function') imgs = await M.photosDeFiche(f);

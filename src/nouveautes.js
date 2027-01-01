@@ -41,12 +41,23 @@ export { POUR, MODES, TITRE_MOTS_MAX, PHRASE_MOTS_MAX, SITES, SITES_DEPUIS, CART
 
 
 export const NOUVEAUTES = Object.freeze([
+  // (1er janv. 2027, v25-direct) docs/passation/2027-01-01-v25-direct.md
+  { id: 'activite-titre', date: '2027-01-01', titre: 'En direct, à côté du titre', phrase: 'Republication, messages, prix : ce qui tourne, et où.', tab: 'annonces', pour: 'tous', mode: 'tous', sites: ['extension'] },
+  { id: 'extension-en-ligne', date: '2027-01-01', titre: 'L’extension dit quand elle revient', phrase: 'Navigateur, ordinateur, en ligne ou hors ligne depuis quand.', tab: 'extension', pour: 'tous', mode: 'tous', sites: ['extension'] },
+  { id: 'ajout-sans-lien', date: '2027-01-01', titre: 'Ajouter un compte : ouvre-le, c’est tout', phrase: 'Vinted avec l’extension, eBay par sa connexion officielle.', tab: 'vintedaccounts', pour: 'tous', mode: 'tous', sites: ['tous'] },
   // (1er janv., v20-iphone) Le contenu d'une feuille, liste en haut, se tire vers le bas ; la croix reste là ; la loupe tient sous l'encoche.
+  { id: 'annonces-etat-visible', date: '2027-01-01', titre: 'Annonces : masquée, en vérification, vu d’emblée', phrase: 'L’état est sur chaque annonce. « En vérification » a son filtre.', tab: 'annonces', pour: 'tous', mode: 'tous', sites: ['vinted'] },
+  { id: 'compte-choisi-photo', date: '2027-01-01', titre: 'Le compte choisi, avec sa photo', phrase: 'Annonces, Ventes, Achats et Stock montrent quel compte tu regardes.', tab: 'annonces', pour: 'tous', mode: 'tous', sites: ['tous'] },
+  { id: 'classement-medailles', date: '2027-01-01', titre: 'Classement : un podium et des médailles', phrase: 'Les trois premiers sur leur marche, la suite en liste.', tab: 'communaute', pour: 'tous', mode: 'tous', sites: ['tous'] },
+  { id: 'favoris-envoi-auto', date: '2027-01-01', titre: 'Favoris : allume l’envoi automatique ici', phrase: 'Et suis chaque message : en attente, envoyé, répondu, échoué.', tab: 'favoris', pour: 'tous', mode: 'tous', sites: ['vinted'], cible: '[data-eva-bouton]' },
   { id: 'extension-en-clair', date: '2027-01-01', titre: 'L’extension : tout se voit d’un coup d’œil', phrase: 'Sur quel navigateur, quel compte, et ce que tu peux faire.', tab: 'extension', pour: 'tous', mode: 'tous', sites: ['extension'] },
+  { id: 'ventes-recu-jour', date: '2027-01-01', titre: 'Terminées : l’argent compté le jour reçu', phrase: 'Une vente ancienne payée ce mois-ci compte enfin ce mois-ci.', tab: 'ventes', pour: 'tous', mode: 'tous', sites: ['vinted', 'ebay'] },
+  { id: 'ventes-retours-assembles', date: '2027-01-01', titre: 'Retours et litiges : une seule liste', phrase: 'Ce qui arrive, ce qui est là, ce qui attend.', tab: 'ventes', pour: 'tous', mode: 'tous', sites: ['vinted', 'ebay'] },
   { id: 'ventes-lot-une-ligne', date: '2027-01-01', titre: 'Ventes : un lot tient sur une ligne', phrase: 'Ses photos se superposent, ses articles remplacent le titre.', tab: 'ventes', pour: 'tous', mode: 'tous', sites: ['vinted'] },
   { id: 'ventes-retours-litiges', date: '2027-01-01', titre: 'Ventes : retours et litiges réunis', phrase: 'Un seul onglet, avec les délais et les preuves.', tab: 'ventes', pour: 'tous', mode: 'tous', sites: ['tous'] },
   { id: 'lots-favoris-photos', date: '2027-01-01', titre: 'Favoris : les lots avec leurs photos', phrase: 'Chaque article sur sa ligne, le prix et « Envoyer » en dessous.', tab: 'favoris', pour: 'tous', mode: 'tous', sites: ['vinted'] },
   { id: 'ebay-comptes-justes', date: '2027-01-01', titre: 'eBay : frais, taxe et mois corrigés', phrase: 'Une vente pas comptée dans le mois est maintenant dite.', tab: 'argent_declarer', pour: 'tous', mode: 'tous', sites: ['ebay'] },
+  { id: 'lots-favoris-photos', date: '2027-01-01', titre: 'Favoris : les lots avec leurs photos', phrase: 'Une carte par personne : photos, prix, remise et « Envoyer ».', tab: 'favoris', pour: 'tous', mode: 'tous', sites: ['vinted'] },
   { id: 'scan-bordereaux-tous', date: '2027-01-01', titre: 'Scanner : Chronopost et Colissimo reconnus', phrase: 'Même de travers, même quand le colis est déjà parti.', tab: 'ventes', pour: 'tous', mode: 'tous', sites: ['tous'] },
   { id: 'vers-ebay-categories', date: '2027-01-01', titre: 'De Vinted à eBay : toutes les catégories', phrase: 'La catégorie eBay est proposée ; tu la confirmes ou la changes.', tab: 'ebay', pour: 'tous', mode: 'tous', sites: ['ebay'] },
   { id: 'annonce-gros-plans', date: '2027-01-01', titre: 'Photos : les gros plans restent intacts', phrase: 'Le fond blanc ne touche que l’article entier.', tab: 'annonces', pour: 'tous', mode: 'tous', sites: ['tous'] },
@@ -60,6 +71,9 @@ export const NOUVEAUTES = Object.freeze([
   { id: 'achats-onglets-fixes', date: '2027-01-01', titre: 'Achats : les onglets ne bougent plus', phrase: 'La carte des relais est juste en dessous.', tab: 'achats', pour: 'tous', mode: 'tous', sites: ['tous'] },
   { id: 'loupe-bon-numero', date: '2027-01-01', titre: 'La loupe attend le bon N°', phrase: 'Elle ne montre plus l’article du N° tapé juste avant.', tab: 'garage', pour: 'tous', mode: 'tous', sites: ['tous'] },
   { id: 'stock-doublons-dits', date: '2027-01-01', titre: 'Deux articles sous un N° : dit', phrase: 'Le Stock montre lequel, et « Régler » t’y mène.', tab: 'garage', pour: 'tous', mode: 'tous', sites: ['tous'], cible: '[data-stock-doublons]' },
+  // (1er janv. 2027, v25-publier) Publier en série : des règles sur des articles cochés ; les photos déjà filigranées reconnues ; filigrane vérifié avant l'envoi.
+  { id: 'publier-regles-article', date: '2027-01-01', titre: 'Publier en masse : tes règles, article par article', phrase: 'Coche des articles : prix, heure, compte, fond, filigrane.', tab: 'annonces', pour: 'tous', mode: 'tous', sites: ['vinted', 'ebay'] },
+  { id: 'vrac-filigrane-reconnu', date: '2027-01-01', titre: 'Photos en vrac : ton filigrane est reconnu', phrase: 'Un article déjà dans VRM n’est pas publié deux fois.', tab: 'annonces', pour: 'tous', mode: 'tous', sites: ['vinted', 'ebay'] },
   // (1er janv. 2027, v20-publier) Créer une annonce : ce qui manque est nommé, un toucher y mène ; un livre a son titre et pas de taille.
   { id: 'creer-ce-qui-manque', date: '2027-01-01', titre: 'Créer une annonce : ce qui manque', phrase: 'Touche « Encore 3 » : VRM mène au champ à remplir.', tab: 'annonces', pour: 'tous', mode: 'tous', sites: ['tous'] },
   { id: 'ebay-champ-nomme', date: '2027-01-01', titre: 'eBay : le champ manquant, nommé', phrase: 'Avant de publier, touche « Choisir » : la question s’ouvre.', tab: 'annonces', pour: 'tous', mode: 'tous', sites: ['ebay'] },
@@ -261,7 +275,7 @@ export const NOUVEAUTES = Object.freeze([
   // (24 déc., etiquetage-depart) Un N° pour chaque article, neuf modèles au choix, modifiable au toucher (src/etiquetage/modeles.js).
   { id: 'etiquetage-modeles', date: '2026-12-24', titre: 'Un N° pour chaque article, à ton modèle', phrase: 'Neuf modèles ; touche un N° pour le changer.', tab: 'annonces', pour: 'tous', mode: 'tous', sites: ['vinted'], cible: '[data-ar-emplacement]' },
   // (24 déc., litiges-sites) Julien : « pour les ventes ET les achats, un côté litiges, dans chaque plateforme » ; « sur Kops, les bordereaux des retours ».
-  { id: 'litiges-par-site', date: '2026-12-24', titre: 'Retours et litiges dans chaque site', phrase: 'Ventes et Achats : date limite, geste, bordereau.', tab: 'achats', pour: 'tous', mode: 'tous', sites: ['vinted'], cible: '[data-lsi]' },
+  { id: 'litiges-par-site', date: '2026-12-24', titre: 'Retours et litiges dans chaque site', phrase: 'Ventes et Achats : date limite, geste, bordereau.', tab: 'ventes', pour: 'tous', mode: 'tous', sites: ['vinted'], cible: '[data-lsi]' },
   // (24 déc., barre-sites) Julien : « comme sur iPhone, des pastilles rouges avec un 1 » ; la surbrillance tient le temps de la visite.
   { id: 'pastilles-nouveautes', date: '2026-12-24', titre: 'Pastilles rouges : ce qui est nouveau', phrase: 'Touche l’onglet : tout le nouveau brille.', tab: 'journee', pour: 'tous', mode: 'tous', sites: ['tous'], cible: '[data-nav-nouveaux]' },
   // (24 déc., barre-sites) Julien : « un onglet Vinted en bas ; ça remplace les onglets ; en haut à gauche on revient ». Rien de mélangé.
@@ -1855,8 +1869,6 @@ export const NOUVEAUTES = Object.freeze([
   { id: 'frise-deux-temoins', date: '2026-12-02', titre: 'Suivi du colis : chaque étape une fois', phrase: 'Vinted et le transporteur réunis ; « Pourquoi ? » dit la source.', tab: 'achats', pour: 'tous', mode: 'tous', sites: ['tous'] },
   // (2 déc., lot achats-kops) docs/passation/2026-12-02-achats-kops.md : onglets de statut, code de retrait, frise du colis.
   { id: 'achats-onglets-suivi', date: '2026-12-02', titre: 'Achats par statut, suivi en frise', phrase: 'Onglets à compteurs, code près de la date, étapes du colis.', titreArt: 'Achats par statut, suivi en frise', phraseArt: 'Onglets à compteurs, code près de la date, étapes du colis.', tab: 'achats', pour: 'tous', mode: 'tous', sites: ['tous'] },
-  // (2 déc., lot ajout-compte) docs/passation/2026-12-02-ajout-compte.md : un compte ajouté par son lien, avant même d'être connecté.
-  { id: 'ajout-compte', date: '2026-12-02', titre: 'Ajouter un compte par son lien', phrase: 'Colle le lien du profil : il apparaît tout de suite.', tab: 'adistance', pour: 'tous', mode: 'tous' },
   // (2 déc., lot bordereau-format) docs/passation/2026-12-02-bordereau-format.md : en imprimante classique, l'étiquette 10×15 sur une A4, le N° en grand.
   { id: 'bordereau-a4', date: '2026-12-02', titre: 'Bordereaux : la vraie feuille A4', phrase: 'L’aperçu montre la page imprimée, N° en grand.', tab: 'ventes', pour: 'tous', mode: 'tous' },
   // (2 déc., lot argent-v2) docs/passation/2026-12-02-argent-visuel.md : Factures et Prix qui marche en images (anneaux, graphique, top 3).

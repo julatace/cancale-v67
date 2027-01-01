@@ -20,26 +20,39 @@ const euros = (n) => (Number(n) > 0 ? `${Number(n).toLocaleString(localeCourante
 const nomVariable = (k) => { const c = (VARIABLES_MODELE.find(([n]) => n === (k === 'prenom' ? 'pseudo' : k)) || [])[1]; return c ? tr(c) : String(k); };
 const optsLigne = (uid) => ({ base: SUPABASE_URL, headers: sbAuth(), owner: AUTH.user?.id, ownerActuel: () => AUTH.user?.id, uid, local: load('vinted_bleam', null) });
 
+// (1er janv. 2027, Julien : « quand je sélectionne un nouveau compte, il y a un écran de chargement assez bizarre qui arrive, sur les réponses »)
+// SES messages de chaque compte, gardés le temps de la page (compte VRM + compte Vinted) : y revenir les montre tout de suite — ses lignes pas
+// encore enregistrées comprises — puis les relit. Un compte jamais lu garde la FORME de l'éditeur, cases fermées ; jamais les messages d'un autre.
+const MEMOIRE = new Map();
+const cleMemoire = (uid) => String(AUTH.user?.id || '') + ':' + String(uid || '');
+const VIDE = [{ id: 'm1', texte: '' }];
+
 // `favori` : le 1er favori de sa liste ({ pseudo, titre, prix, offre, marque, taille }) ou null.
+// Le texte EST la carte : le cadre que les feuilles donnent à toute case (`!important` en couche, src/natif/refonte-messages.css) ferait un cadre
+// dans un cadre. Le contour de la carte dit la case où l'on écrit. Posé sur l'élément : la seule écriture qui passe devant une couche.
+const nu = (el) => { if (el && !el.dataset.nu) { el.dataset.nu = '1'; for (const [k, v] of [['border', '0'], ['padding', '0'], ['background', 'transparent'], ['box-shadow', 'none'], ['border-radius', '0'], ['outline', 'none']]) el.style.setProperty(k, v, 'important'); } };
 export default function ModelesFavoris({ uid = '', favori = null }) {
-  const [lu, setLu] = React.useState(undefined);   // undefined : on lit · null : pas su · { source }
-  const [modeles, setModeles] = React.useState([]);
+  const gardes = MEMOIRE.get(cleMemoire(uid)) || {};   // l'appelant monte un éditeur par compte (`key`)
+  const [lu, setLu] = React.useState(gardes.lu);   // undefined : on lit · null : pas su · { source }
+  const [modeles, setModeles] = React.useState(gardes.modeles || VIDE);
   const [actif, setActif] = React.useState(0);
-  const [modifie, setModifie] = React.useState(false);
+  const [modifie, setModifie] = React.useState(gardes.modifie === true);
+  React.useEffect(() => { if (lu && uid) MEMOIRE.set(cleMemoire(uid), { lu, modeles, modifie }); }, [lu, modeles, modifie, uid]);
   const champs = React.useRef([]);
   const curseur = React.useRef(null);   // { i, pos } posé après une insertion
   const uidRef = React.useRef(uid);
   uidRef.current = uid;
+  const modifieRef = React.useRef(modifie); modifieRef.current = modifie;
 
   const [essai, setEssai] = React.useState(0);   // (29 déc., revue messages) « Réessayer » relit les modèles
   React.useEffect(() => {
-    let vivant = true; setLu(undefined); setModeles([]); setActif(0); setModifie(false);
+    let vivant = true; setLu((x) => x || undefined);
     if (!uid) { setLu(null); return undefined; }
     lireModelesFavoris(optsLigne(uid)).then((r) => {
       if (!vivant || uidRef.current !== uid) return;
-      if (!r) { setLu(null); return; }
+      if (!r) { setLu((x) => x || null); return; }   // relecture ratée : ce qui était lu pour CE compte reste
       const m = modelesInitiaux(r.fm, r.ancien);
-      setModeles(m.modeles.length ? m.modeles : [{ id: 'm1', texte: '' }]);
+      if (!modifieRef.current) setModeles(m.modeles.length ? m.modeles : VIDE);   // ses lignes en cours d'écriture ne sont jamais remplacées
       setLu({ source: m.source });
     });
     return () => { vivant = false; };
@@ -76,7 +89,7 @@ export default function ModelesFavoris({ uid = '', favori = null }) {
     return tr('fpm.enregistre');
   };
 
-  if (lu === undefined) return <section className="vfm" data-fpm-editeur="" data-fpm-lecture="oui" aria-busy="true"><div className="vfm-squelette" aria-hidden="true"/></section>;
+  const attente = lu === undefined;
   if (lu === null) return <section className="vfm" data-fpm-editeur="" data-fpm-passu=""><p className="vfp-pilule" role="status"><Icon name="cloudOff" size={14}/>{tr('fpm.passu')}</p>
     {uid ? <Bouton variante="texte" icone={<Icon name="sync" size={18}/>} onClick={() => setEssai((n) => n + 1)} attrs={{ 'data-fpm-relire': '' }}>{tr('fpm.relire')}</Bouton> : null}</section>;
 
@@ -95,44 +108,44 @@ export default function ModelesFavoris({ uid = '', favori = null }) {
     </div>
   );
   return (
-    <section className="vfm" data-fpm-editeur="" data-fpm-source={lu.source} data-fpm-n={pleins} data-fpm-modifie={modifie ? 'oui' : 'non'}>
-      <div className="vfp-tete">
-        <span className="vfp-pilule vfp-compteur" data-fpm-compteur={pleins}><Icon name="chat" size={14}/>{tr('fpm.compteur', { n: pleins })}</span>
-        {pleins >= 2 ? <span className="vfp-pilule" data-fpm-hasard=""><Icon name="sync" size={14}/>{tr('fpm.hasard')}</span> : null}
-        {/* (24 déc., favoris-ia) Tout VRM : l'IA écrit chaque message pour CE favori, ses modèles donnent le ton ; sinon rien ne change */}
-        {iaOuverte() ? <span className="vfp-pilule" data-fpm-ia="" title={tr('fpm.iaPourquoi')}><Icon name="spark" size={14}/>{tr('fpm.ia')}</span> : null}
+    <section className="vfm vfm-msg" data-fpm-editeur="" data-fpm-lecture={attente ? 'oui' : undefined} data-fpm-source={attente ? undefined : lu.source} data-fpm-n={pleins} data-fpm-modifie={modifie ? 'oui' : 'non'} aria-busy={attente ? 'true' : undefined}>
+      <div className="vfm-tete">
+        <h3>{tr('eva.m.titre')}</h3>
+        <p><span data-fpm-compteur={pleins}>{attente ? tr('eva.m.lecture') : tr('fpm.compteur', { n: pleins })}</span>
+          {pleins >= 2 ? <span data-fpm-hasard="">{tr('eva.m.hasard')}</span> : null}
+          {/* (24 déc., favoris-ia) Tout VRM : l'IA écrit chaque message pour CE favori, ses modèles donnent le ton ; sinon rien ne change */}
+          {!attente && iaOuverte() ? <span data-fpm-ia="" title={tr('fpm.iaPourquoi')}><Icon name="spark" size={14}/>{tr('fpm.ia')}</span> : null}</p>
       </div>
-      <ol className="vfm-liste">
-        {modeles.map((v, i) => (
-          <li key={v.id} className="vfm-modele" data-fpm-modele={i + 1} data-fpm-actif={i === i0 ? 'oui' : 'non'}>
-            <div className="vfm-ligne">
-              <span className="vfm-n" aria-hidden="true">{i + 1}</span>
-              <textarea ref={(el) => { champs.current[i] = el; }} className="vfm-texte" rows={3} maxLength={MODELE_TEXTE_MAX} value={v.texte}
-                aria-label={tr('fpm.modeleN', { n: i + 1 })} data-fpm-texte={i + 1}
-                onFocus={() => setActif(i)} onChange={(e) => changer(i, e.target.value)}/>
-              {modeles.length > 1 ? <BoutonIcone libelle={tr('fpm.retirerN', { n: i + 1 })} icone={<Icon name="close" size={18}/>} onClick={() => retirer(i)} attrs={{ 'data-fpm-retirer': i + 1 }}/> : null}
-            </div>
-            {i === i0 ? puces : null}
-            {!verif.ok && verif.index === i && verif.code !== 'sure' && verif.code !== 'aucun' && String(v.texte).trim() ? <span className="vfp-pilule vfp-pilule-ambre" data-fpm-faute={verif.code}><Icon name="alert" size={14}/>{(verif.code === 'interdit' && risqueDit(v.texte)) || tr('fpm.faute.' + verif.code)}</span> : null}
-          </li>
-        ))}
-      </ol>
-      {modeles.length < MODELES_MAX ? <Bouton variante="texte" icone={<Icon name="plus" size={18}/>} onClick={ajouter} attrs={{ 'data-fpm-ajouter': '' }}>{tr('fpm.ajouter')}</Bouton> : null}
+      {/* Ce que la personne reçoit, comme dans sa conversation : l'article, son pseudo, la bulle, l'offre. */}
       <div className="vfm-apercu" data-fpm-apercu={ap ? (ap.ok ? 'texte' : ap.raison) : 'aucun'} aria-live="polite">
-        <div className="vfp-tete">
-          <span className="vfp-pilule" data-fpm-apercu-n={i0 + 1}><Icon name="eye" size={14}/>{tr('fpm.apercuN', { n: i0 + 1 })}</span>
-          {favori ? <span className="vfp-pilule" data-fpm-favori="">{[favori.pseudo ? '@' + favori.pseudo : '', euros(favori.prix)].filter(Boolean).join(' · ') || '—'}</span> : null}
-          {favori && favori.offre > 0 ? <span className="vfp-pilule" data-fpm-offre={favori.offre}>{tr('fpm.offre', { p: euros(favori.offre) })}</span> : null}
+        <div className="vfm-recu">
+          <b data-fpm-apercu-n={i0 + 1}>{favori && favori.pseudo ? <>{tr('eva.m.recoit', { p: '@' + favori.pseudo })}</> : tr('fpm.apercuN', { n: i0 + 1 })}</b>
+          {favori ? <small data-fpm-favori="">{[favori.titre, euros(favori.prix)].filter(Boolean).join(' · ') || '—'}</small> : null}
         </div>
         {!favori ? <p className="vfm-bulle vfm-bulle-vide" data-fpm-apercu-vide="">—</p>
           : ap.ok ? <p className="vfm-bulle" data-fpm-apercu-texte="">{ap.texte}</p>
           : ap.raison === 'variable' ? <p className="vfm-bulle vfm-bulle-vide" data-fpm-apercu-manque={ap.manque.join(',')}>{tr('fpm.nePartPas', { v: ap.manque.map(nomVariable).join(' · ') })}</p>
           : ap.raison === 'interdit' ? <p className="vfm-bulle vfm-bulle-vide" data-fpm-apercu-interdit="">{risqueDit(modeles[i0] ? modeles[i0].texte : '') || tr('fpm.faute.interdit')}</p>
           : <p className="vfm-bulle vfm-bulle-vide">—</p>}
+        {favori && favori.offre > 0 ? <span className="vfm-offre" data-fpm-offre={favori.offre}>{tr('fpm.offre', { p: euros(favori.offre) })}</span> : null}
       </div>
+      <ol className="vfm-liste">
+        {modeles.map((v, i) => (
+          <li key={v.id} className="vfm-modele" data-fpm-modele={i + 1} data-fpm-actif={i === i0 ? 'oui' : 'non'}>
+            <div className="vfm-modele-h"><span>{tr('fpm.modeleN', { n: i + 1 })}</span>
+              {modeles.length > 1 ? <BoutonIcone libelle={tr('fpm.retirerN', { n: i + 1 })} icone={<Icon name="close" size={16}/>} onClick={() => retirer(i)} attrs={{ 'data-fpm-retirer': i + 1 }}/> : null}</div>
+            <textarea ref={(el) => { champs.current[i] = el; nu(el); }} className="vfm-texte" rows={3} maxLength={MODELE_TEXTE_MAX} value={v.texte} disabled={attente} placeholder={attente ? '…' : tr('eva.m.ecris')}
+              aria-label={tr('fpm.modeleN', { n: i + 1 })} data-fpm-texte={i + 1}
+              onFocus={() => setActif(i)} onChange={(e) => changer(i, e.target.value)}/>
+            {i === i0 && !attente ? puces : null}
+            {!verif.ok && verif.index === i && verif.code !== 'sure' && verif.code !== 'aucun' && String(v.texte).trim() ? <span className="vfp-pilule vfp-pilule-ambre" data-fpm-faute={verif.code}><Icon name="alert" size={14}/>{(verif.code === 'interdit' && risqueDit(v.texte)) || tr('fpm.faute.' + verif.code)}</span> : null}
+          </li>
+        ))}
+      </ol>
       <div className="vfm-pied">
+        {modeles.length < MODELES_MAX ? <Bouton variante="texte" ajuste icone={<Icon name="plus" size={18}/>} onClick={ajouter} indisponible={attente} attrs={{ 'data-fpm-ajouter': '' }}>{tr('eva.m.ajouter')}</Bouton> : null}
         {!verif.ok && (verif.code === 'sure' || verif.code === 'aucun') && pleins ? <span className="vfp-pilule vfp-pilule-ambre" data-fpm-faute={verif.code}><Icon name="alert" size={14}/>{tr('fpm.faute.' + verif.code)}</span> : null}
-        <Bouton variante="teinte" icone={<Icon name="check" size={18}/>} onClick={enregistrer} indisponible={!modifie || !verif.ok} raison="" attrs={{ 'data-fpm-enregistrer': '', 'data-fpm-pret': modifie && verif.ok ? 'oui' : 'non' }}>{tr('fpm.enregistrer')}</Bouton>
+        <Bouton variante="teinte" ajuste icone={<Icon name="check" size={18}/>} onClick={enregistrer} indisponible={attente || !modifie || !verif.ok} raison="" attrs={{ 'data-fpm-enregistrer': '', 'data-fpm-pret': modifie && verif.ok ? 'oui' : 'non' }}>{tr('fpm.enregistrer')}</Bouton>
       </div>
     </section>
   );

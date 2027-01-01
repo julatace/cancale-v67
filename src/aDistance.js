@@ -524,7 +524,15 @@ export const SELECT_DISTANCE = 'id,etat:meta->>etat,geste:meta->>geste,site:meta
   + 'demandeLe:meta->>demandeLe,expire:meta->>expire,prisLe:meta->>prisLe,finiLe:meta->>finiLe,code:meta->>code,raison:meta->>raison,appareil:meta->>appareil,attend:meta->>attend,pdf:meta->>pdf,cle:meta->>cle'
   // (11 déc., ext. 5.599 `retourrassurant`) le retour de l'action, écrit À PLAT par l'extension (son état RELU après l'échec).
   + ',retourIssue:meta->>retourIssue,retourAction:meta->>retourAction,retourCause:meta->>retourCause,retourEtat:meta->>retourEtat,retourPhrase:meta->>retourPhrase,retourGeste:meta->>retourGeste,retourVars:meta->>retourVars';
-export const SELECT_PRESENCE = 'id,atMs:meta->>atMs,ver:meta->>ver,enCours:meta->>enCours,rt:meta->>rt,appareil:data->appareil,comptes:data->comptes,retenues:data->retenues,serveur:data->serveur,favoris:data->favoris,agentFavoris:data->agentFavoris,relecture:data->relecture';   // (20 déc., ext. 5.728) la relecture sans naviguer, par compte
+// (1er janv. 2027, v25-direct) `robotM`, `robotA` : LA phrase du robot (un code, la sorte, le N°) et son heure — jamais son journal. Elle dit
+// « republication en cours » à droite du titre (src/activite/regle.js) ; illisible ou absente ⇒ null.
+export function robotEnBref(r) {
+  const m = r && r.robotM, at = Number(r && r.robotA) || 0;
+  if (!m || typeof m !== 'object' || !/^m_[a-z_]{1,40}$/.test(String(m.cle || '')) || !(at > 0)) return null;
+  const v = m.v && typeof m.v === 'object' ? m.v : {};
+  return { at, cle: String(m.cle), s: /^[a-z]{1,20}$/.test(String(v.s || '')) ? String(v.s) : '', n: /^[A-Z]{0,2}\d{1,8}$/i.test(String(v.n || '')) ? String(v.n) : '' };
+}
+export const SELECT_PRESENCE = 'id,atMs:meta->>atMs,ver:meta->>ver,enCours:meta->>enCours,rt:meta->>rt,appareil:data->appareil,comptes:data->comptes,retenues:data->retenues,serveur:data->serveur,favoris:data->favoris,robotM:data->robot->g->m,robotA:data->robot->at,agentFavoris:data->agentFavoris,relecture:data->relecture';   // (20 déc., ext. 5.728) la relecture sans naviguer, par compte
 
 // Les quatre groupes de la file (« En attente / En cours / Fait / Refusé »), du plus récent au plus ancien.
 export function groupesFile(vues, maintenant = Date.now()) {
@@ -623,7 +631,7 @@ export async function lirePresences(dep, maintenant = Date.now()) {
     }
     rows = await presencesEnCours;
   }
-  return rows ? rows.map((r) => adistPresence(r, maintenant)).filter(Boolean) : null;
+  return rows ? rows.map((r) => { const p = adistPresence(r, maintenant); return p ? { ...p, robot: robotEnBref(r) } : p; }).filter(Boolean) : null;
 }
 // Dépose UNE commande. Une commande qui attend déjà pour le MÊME geste sur la MÊME chose (`cle`) n'est pas doublée :
 // la plus ancienne reste (rien n'est écrit, elle est rendue). Rend { id, data } ou { deja } ou null (pas su ⇒ rien écrit).

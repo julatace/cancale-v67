@@ -4876,3 +4876,14 @@ n'apparaît que par `vinted_nums_physiques` (publication d'Annonces, clé de l'a
   Partout : À expédier, En route, Terminées et Toutes (elles disaient « Lot 2 articles » : les lots lus par Comptabilite leur sont publiés par n° de
   transaction, `src/ventes/lotsVentes.js`, aucune lecture de plus), le tableau d'ordinateur. « Prix et parts du lot » et « Relier »
   quittent la rangée : ils sont dans la fiche (prix affiché et bénéfice de chaque article ajoutés). Bancs `vente-lot-deplie`, `vente-lot-partout`.
+
+### 1er janv. 2027 — « 30 derniers jours : 159 € de reçus » et « tu dois les assembler » (Julien)
+- **Terminées comptait à la date de VENTE** : une vente de novembre payée en décembre n'était pas dans « 30 derniers jours ». La période compte
+  maintenant le jour où l'argent ARRIVE (`src/ventes/bandeTerminees.js` `avecReception`, `situer` ; Vinted : la carte `fetchVersementsVinted`, par SON n° de
+  transaction ; Vestiaire : son versement ; eBay, Leboncoin : la commande). « Vendu » devient « Reçu » ; la rangée dit « reçu 12 déc. ».
+  Jour pas lu : vendue dans la période ⇒ comptée (l'argent n'arrive jamais avant la vente) ; vendue juste avant ⇒ « N sans date », jamais comptée.
+- **Un compte pas relu n'était pas dit sous « Terminées »** (`NoteVentesPasRelues` n'était posée que sur À envoyer et En route) : il y est nommé.
+- ⚠️ Pas vérifié sur sa base : 159 € est expliqué par la règle, pas recompté sur ses ventes.
+- **Retours et litiges** : deux blocs (« Réclamations », « Retours et litiges ») deviennent UNE liste rangée par avancement (`src/ventes/etapesRetours.js`,
+  `RetoursAssembles.jsx`) : réponse attendue · arrivés · en chemin · sans suivi · terminés ; quatre points = le trajet PROUVÉ. Une vente (SON n°) une fois.
+- Preuves : `audit-retours-assembles` (7 mutations), `audit-ventes-coherentes` T10–T12 (5 mutations), bancs `ventes-retours`, `ventes-coherentes`.

@@ -633,7 +633,8 @@ export default function AnnoncesEgalite({ accounts: accountsTous = [], siteIniti
   // le réglage coincé (impossible de revenir). `siteEspAE` est l'espace en cours (vide hors espace : rien ne change).
   const siteEspAE = (lireEspacePage().espace || {}).site || '';
   const sitesP = siteEspAE ? [siteEspAE] : sitesEffectifs(choixS.join(','), optionsSitesA);
-  const comptesA = React.useMemo(() => (modele ? comptesDesArticles(modele.articles) : []), [modele]);
+  // (1er janv. 2027, Julien : « sur Vinted, j'ai la possibilité de sélectionner un compte eBay ») Dans l'espace d'un site : SES comptes seuls.
+  const comptesA = React.useMemo(() => (modele ? comptesDesArticles(modele.articles, siteEspAE || 'tous') : []), [modele, siteEspAE]);
   const comptesP = comptesEffectifs(choixCs, comptesA);
   const filtreSC = sitesP.length > 0 || comptesP.length > 0;
   const modeleSC = React.useMemo(() => {

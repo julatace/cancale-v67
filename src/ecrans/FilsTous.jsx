@@ -54,7 +54,7 @@ const FilVcParesseux = lazySur(() => import('./Vestiaire.jsx').then((m) => ({ de
 const FilVcALaDemande = (props) => <React.Suspense fallback={null}><FilVcParesseux {...props}/></React.Suspense>;
 import { filNonLu, filNonLuAncien, filARepondre } from '../messages/aRepondre.js';
 import { publierNonLuesEcran, compterNonLuesEcran } from '../messages/nonLuesEcran.js';   // (29 déc., revue messages n° 11)
-import { CLE_FILS_RELIES, convVinted, convLeboncoin, convVestiaire, convEbay, regrouperFils, suggestionsFils, relierFils, refuserFils, delierFil, messagesDuFil, conversationDeReponse, ordreARepondre, attenteARepondre } from '../filUnique.js';
+import { CLE_FILS_RELIES, convVinted, convLeboncoin, convVestiaire, convEbay, regrouperFils, suggestionsFils, relierFils, refuserFils, delierFil, messagesDuFil, conversationDeReponse, ordreARepondre, attenteARepondre, compteDuFil } from '../filUnique.js';
 import { trj } from '../i18n/react.js';
 import { heureListe } from '../ordreConversations.js';   // (15 nov., verre 2) la même heure que la liste Vinted
 import { montant } from '../format.js';
@@ -475,7 +475,10 @@ const FilsTousVue = React.memo(function FilsTousVue({ vintedGarde, sigVinted, vi
   const profilMsg = useProfilVendeur();
   const extInutile = Array.isArray(profilMsg.plateformes) && profilMsg.plateformes.length > 0 && profilMsg.plateformes.every((x) => x === 'ebay');
   // Le compte d'un fil = celui de son DERNIER message (la clé des groupes plus bas : `plateforme:compte`), par IDENTITÉ.
-  const cleCompteFil = (f) => { const d = f.dernier || f.convs[f.convs.length - 1] || {}; return `${d.plateforme || ''}:${d.compte == null ? '' : d.compte}`; };
+  // (1er janv. 2027, Julien : « dans les messages sur Vinted, j'ai la possibilité de sélectionner un compte eBay ») Un fil relié entre deux
+  // sites portait le compte de son DERNIER message, eBay compris : dans l'espace d'un site, c'est sa conversation DE CE SITE qui fait foi.
+  const convCompte = (f) => compteDuFil(f, site);
+  const cleCompteFil = (f) => { const d = convCompte(f); return `${d.plateforme || ''}:${d.compte == null ? '' : d.compte}`; };
   // (1er déc., messages-comptes) Le NOM d'un compte, jamais le nom d'un site pris pour un compte : avant, un compte sans nom lu
   // s'appelait « Vestiaire » (ou « eBay »). Vinted et Leboncoin : le nom lu ; eBay : SON pseudo (posé par la porte), sinon
   // « compte principal » ; Vestiaire (qui ne donne aucun nom) : « compte de l'onglet », « autre compte », « compte pas encore su ».
@@ -491,7 +494,7 @@ const FilsTousVue = React.memo(function FilsTousVue({ vintedGarde, sigVinted, vi
   };
   const comptesFils = (() => {
     const m = new Map();
-    for (const f of filsSite) { const k = cleCompteFil(f); const d = f.dernier || f.convs[f.convs.length - 1] || {};
+    for (const f of filsSite) { const k = cleCompteFil(f); const d = convCompte(f);
       const x = m.get(k) || { cle: k, site: d.plateforme || '', nom: '', n: 0 }; x.n++; if (!x.nom && d.compteNom) x.nom = d.compteNom; m.set(k, x); }
     const L = [...m.values()].map((x) => ({ ...x, libelle: nomCompteDe(x) }));
     const bas = (t) => t.toLocaleLowerCase('fr'); const vus = new Map(); for (const x of L) vus.set(bas(x.libelle), (vus.get(bas(x.libelle)) || 0) + 1);
@@ -529,7 +532,7 @@ const FilsTousVue = React.memo(function FilsTousVue({ vintedGarde, sigVinted, vi
   const groupesFils = (() => {
     const m = new Map();
     for (const f of filsMontres) {
-      const d = f.dernier || f.convs[f.convs.length - 1] || {};
+      const d = convCompte(f);
       const k = `${d.plateforme || ''}:${d.compte == null ? '' : d.compte}`;
       const g = m.get(k) || { cle: k, plateforme: d.plateforme || '', compte: d.compte == null ? '' : String(d.compte), nom: d.compteNom || '', fils: [] };
       if (!g.nom && d.compteNom) g.nom = d.compteNom;
