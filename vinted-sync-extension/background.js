@@ -19104,13 +19104,13 @@ function msDeParis(y, mo, d, h, mi) {
 }
 // « 21 sept. 15:59 » + l'instant du message ⇒ { limiteMs, limite: 'AAAA-MM-JJTHH:MM' } ou null.
 function limiteDeConfirmation(texte, msgMs) {
-  const m = String(texte || '').trim().match(/^(\d{1,2})\s+([a-zéûô]+)\.?(?:\s+(\d{1,2})[:h](\d{2}))?/i);
+  const m = String(texte || '').trim().match(/^(\d{1,2})(?:er)?\s+([a-zéûô]+)\.?(?:\s+(\d{1,2})[:h](\d{2}))?/i);   // (1er janv.) « 1er janv. » : le « er » perdait la date
   if (!m || !msgMs) return null;
   const mo = MOIS_FR[m[2].toLowerCase()];
   const d = Number(m[1]), h = m[3] != null ? Number(m[3]) : 23, mi = m[4] != null ? Number(m[4]) : 59;
   if (mo == null || d < 1 || d > 31 || h > 23 || mi > 59) return null;
   const y0 = new Date(msgMs).getUTCFullYear();
-  for (const y of [y0, y0 + 1]) {
+  for (const y of [y0 - 1, y0, y0 + 1]) {   // l'année d'avant : « 31 déc. » écrit le 1er janvier à 0 h 10 est la veille
     if (new Date(Date.UTC(y, mo, d)).getUTCMonth() !== mo) continue;     // 31 sept. : n'existe pas
     const ms = msDeParis(y, mo, d, h, mi);
     if (ms >= msgMs - 86400000 && ms <= msgMs + 30 * 86400000) {
