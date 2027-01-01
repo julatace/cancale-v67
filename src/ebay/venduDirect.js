@@ -39,9 +39,9 @@ export function fusionnerVenduDirect(masq, rp, direct, commandesLues, maintenant
     const vus = new Set(masq.items.map((x) => String(x.id)));
     const neufs = [];
     for (const e of dm) {
-      if (!garder(e) || !ID_VINTED.test(String(e.id)) || !UID.test(String(e.uid || '')) || !NUM.test(String(e.num || '')) || vus.has(String(e.id))) continue;
+      if (!garder(e) || !ID_VINTED.test(String(e.id)) || !UID.test(String(e.uid || '')) || (e.num && !NUM.test(String(e.num))) || vus.has(String(e.id))) continue;
       vus.add(String(e.id));
-      neufs.push({ id: String(e.id), uid: String(e.uid), num: String(e.num).slice(0, 12), site: 'eBay' });
+      neufs.push({ id: String(e.id), uid: String(e.uid), num: String(e.num || '').slice(0, 12), site: 'eBay' });
     }
     if (neufs.length) { ajoutes += neufs.length; m = { ...masq, items: [...masq.items, ...neufs].sort((a, b) => a.id.localeCompare(b.id)) }; }
   }

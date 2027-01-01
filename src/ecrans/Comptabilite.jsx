@@ -713,6 +713,7 @@ import { PhotosEntreComptesDetail, textePhotosComptes } from "../PhotosEntreComp
 import { groupesParCompte, initialeCompte, remisesSurVignettes } from "../annoncesGrille.js";   // (10 nov., lot AM) Annonces en grille, par compte
 import { EnLigneDeuxFoisDetail, EnLigneDeuxFoisAlerte } from "../EnLigneDeuxFois.jsx";
 import { doublonsMemeCompte, republicationsEnCours, texteDoublonsCompte } from "../doublonsCompte.js";   // (16 nov.) deux annonces d’un même compte, une paire
+import { identiteParLien, liensDesBrouillons, Q_BROUILLONS_EBAY } from '../ebay/liensEbayVinted.js';   // (1er janv. 2027) un article sans N° : ses deux annonces reliées par identifiants
 import { groupesDeuxComptes, memesPairesFiches, CLE_REFUS_DEUX_COMPTES, CLE_RETRAITS_DEUX_COMPTES, marquesUtiles, reglees as retraitsRegles, texteDeuxComptes } from "../deuxComptes.js";
 import { DeuxComptesDetail, DeuxComptesAlerte, texteEtDe } from "../DeuxComptes.jsx";
 // ⟦← App.jsx #97⟧
@@ -26980,6 +26981,8 @@ function Comptabilite({ besoins = null, filtreNatif = null, accounts, only, gara
         `owner=eq.${encodeURIComponent(owner)}&id=in.(vc_listings,vc_ventes)&select=id,owner,items:data->items,liens:data->liens,capturedAt:data->>capturedAt,ventes:data->ventes`,
         { strict: true },
       ),
+      // (1er janv. 2027, v25-deux-sens) Les annonces Vinted créées depuis eBay : l'identité d'un article SANS N°.
+      lireTout(`owner=eq.${encodeURIComponent(owner)}&${Q_BROUILLONS_EBAY}`, { strict: true }),
     ]);
     if (AUTH.user?.id !== owner) throw Error("Session modifiée");
     const rows = resultats[0].status === "fulfilled" ? resultats[0].value : null;
@@ -27105,6 +27108,7 @@ function Comptabilite({ besoins = null, filtreNatif = null, accounts, only, gara
               ":" +
               String(li.lineItemId || li.legacyItemId || ""),
             numero: numLigneEbay(o, li),
+            itemId: String(li.legacyItemId || ""),   // (1er janv. 2027) l'identité d'un article sans N° : son annonce eBay
             plateforme: "eBay",
             engagee: true,
           });
@@ -27210,7 +27214,11 @@ function Comptabilite({ besoins = null, filtreNatif = null, accounts, only, gara
       ...Object.values(ventesL || {}).map((v) => (v && v.isSeller === true && v.itemId != null ? 'leboncoin-' + String(v.itemId) : '')),
       ...[...commandesEbay].map((x) => 'ebay-' + x),
     ].filter(Boolean));
-    return { numeros, annonces, ventes, manques, completes, memes, commandesEbay, ventesLues };
+    // Lecture ratée ⇒ les liens rangés servent seuls, et la liste n'est pas dite complète (rien n'est remis en vue).
+    const brE = resultats[4] && resultats[4].status === "fulfilled" && Array.isArray(resultats[4].value) ? liensDesBrouillons(resultats[4].value) : null;
+    if (!brE) manques.push("Brouillons Vinted non relus");
+    const lien = identiteParLien(load('vrm_ebay_liens', {}) || {}, { brouillons: brE || [], fiches: numeros });
+    return { numeros, annonces, ventes, manques, completes, memes, lien, commandesEbay, ventesLues };
   };
   // (2 nov., audit « plateformes » P2, GRAVE) LA GARDE DES OFFRES AUTOMATIQUES.
   // Moteur allumé ⇒ l'app publie les annonces Vinted vendues AILLEURS (eBay,

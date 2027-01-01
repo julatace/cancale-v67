@@ -43,7 +43,7 @@ function preparer(feuilles) {
 }
 // Ce qu'un rayon Vinted ajoute et qu'eBay n'a pas dit : un manteau n'est pas un manteau de chien, un jean n'est pas un jean de grossesse.
 const CONTEXTES = [/\b(animaux|chiens?|chats?)\b/, /\b(sports?|cyclisme|basketball|fitness)\b/, /\b(bebes?|enfants?)\b/, /\b(accessoires?|pieces|entretien|etuis?|coques?|housses?|supports?)\b/, /\b(maternite|grossesse|allaitement)\b/,
-  /\b(connecte(e|s|es)?)\b/, /\bfixes?\b/, /\b(vierges?)\b/, /\b(deguisements?|costumes et tenues particulieres)\b/, /\b(massage)\b/, /\b(outils?|bricolage|quincaillerie)\b/, /\b(ski|neige)\b/];
+  /\b(connecte(e|s|es)?)\b/, /\bfixes?\b/, /\b(vierges?)\b/, /\b(deguisements?|costumes et tenues particulieres)\b/, /\b(massage)\b/, /\b(loisirs creatifs|fabrication)\b/, /\b(outils?|bricolage|quincaillerie)\b/, /\b(ski|neige)\b/];
 // Le mot d'eBay ⇒ celui de Vinted, là où ils diffèrent (les deux sont comparés par racine).
 const DITS = [[/\bescarpins?\b/, 'talons hauts'], [/\b(mobiles?|smartphones?)\b/, 'portables'], [/\bhoodies?\b|\bcapuches?\b/, 'sweats capuche'], [/\bpulls?\b|\bsweaters?\b/, 'pull'], [/\bsneakers?\b/, 'baskets'], [/\blego\b/, 'jeux de construction'],
   [/\bblu-?ray\b/, 'blu-ray video'], [/\b(tee-?shirts?|tshirts?)\b/, 't-shirts'], [/(?<!t-|tee-|sweat-)\bshirts?\b/, 'chemises'], [/\bdress(es)?\b/, 'robes'], [/\bportefeuilles?\b/, 'portefeuilles porte-monnaie'], [/\b(sac a main|handbags?)\b/, 'sacs a main'], [/\bcosta?rd\b/, 'costumes'], [/\blunettes de soleil\b/, 'lunettes de soleil']];

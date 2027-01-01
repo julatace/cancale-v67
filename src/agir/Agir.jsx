@@ -620,17 +620,19 @@ export function ficheLegere(f) {
   try { if (JSON.stringify(o).length > 28000) return null; } catch (_) { return null; }
   return o;
 }
-export function CreerVintedAgir({ fiches = [] }) {
+export function CreerVintedAgir({ fiches = [], onParti = null, avant = null }) {
   const faits = useFaitsAgirA();
   const [issue, setIssue] = React.useState(null);
-  const l = (fiches || []).filter((f) => f && f.numero);
+  // (1er janv. 2027, v25-deux-sens) `sansNumero` : une annonce eBay sans N° VRM, son identité est `vxebay{itemId}` ; `reponses` : ce que VRM a déjà traduit.
+  const l = (fiches || []).filter((f) => f && (f.numero || f.sansNumero));
+  const reponsesDe = (id) => { const f = l.find((x) => String(x.id) === String(id)); return f && f.reponses && typeof f.reponses === 'object' ? { reponses: f.reponses } : {}; };
   const legeres = l.map(ficheLegere).filter(Boolean);
   const comptes = Object.entries((faits && faits.noms && faits.noms.vinted) || {});
   return (
     <div className="vrm-agir-creer" data-agir-creer={legeres.length} style={{ margin: '0 var(--n-marge, 16px) 12px', display: 'flex', flexDirection: 'column', gap: 8 }}>
       {comptes.map(([uid, nom]) => (
         <BoutonAgir key={uid} site="vinted" compte={uid} geste="creer" par="file" attrs={{ 'data-agir-creer-compte': uid }}
-          onClick={async () => setIssue(await envoyerSerieA('creer', 'creer', legeres.map((f) => ({ site: 'vinted', compte: uid, num: String(f.numero || ''), args: { fiche: f } }))))}>
+          onClick={async () => { if (avant && !(await avant())) return; const r = await envoyerSerieA('creer', 'creer', legeres.map((f) => ({ site: 'vinted', compte: uid, num: String(f.numero || ''), args: { fiche: f, ...reponsesDe(f.id) } }))); setIssue(r); if (r && r.n && onParti) onParti(r); }}>
           {tr('agir.creer.sur', { n: legeres.length, compte: nom || uid })}</BoutonAgir>))}
       {legeres.length < l.length ? <small data-agir-creer-lourdes={l.length - legeres.length}>{tr('agir.creer.lourdes', { n: l.length - legeres.length })}</small> : null}
       {issue ? <small className="vrm-agir-issue" role="status" data-agir-issue={issue.n ? 'ok' : 'non'}>{issue.n ? tr('agir.baisse.parti', { n: issue.n }) : (texteRaison(issue.verdict) || tr('agir.envoi.base'))}</small> : null}

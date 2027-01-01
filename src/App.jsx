@@ -5247,6 +5247,7 @@ const SYNC_KEYS = [
   'vrm_soldes',
   // (11 nov. soir) … et TOUS les paramètres de publication par défaut, par site (src/publierPartout.js).
   'vrm_partout_params',
+  'vrm_ebay_vers_vinted',  // (1er janv. 2027, v25-deux-sens) SES catégories Vinted retenues par catégorie eBay (src/ebay/versVintedCategorie.js)
   'vrm_ebay_reponses',     // (1er janv. 2027, v22-vers-ebay) SES réponses aux caractéristiques d'eBay, par catégorie eBay et valeur Vinted (src/ebay/versEbay.js)
   'vrm_correspondances',   // (15 nov.) SES réponses « quelle catégorie chez Leboncoin / Vestiaire / eBay ? », par catégorie Vinted
   'vrm_agent_publier',     // (19 nov.) l'agent « Publier sur… » : SES réponses (par article, catégorie VRM, marque) et les envois à relire (src/publier/agent.js)
