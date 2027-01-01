@@ -98,7 +98,7 @@ else if (MUT) { console.log('❌ mutation inconnue : ' + MUT); process.exit(2); 
   // ── Montage et périmètre.
   const app = sansCom(APP);
   dit(/<PorteBandeauVacances tab=\{tab\}\/>/.test(app) && /import\('\.\/vacances\/PauseVacances\.jsx'\)/.test(app), 'la ligne « Mode vacances » est montée dans la coque (chaque écran)');
-  dit(/<InterrupteurVacances\/>/.test(sansCom(lire('src/vacances/VacancesPartout.jsx'))), 'l’interrupteur est en tête de Réglages → Mode vacances');
+  dit(/<InterrupteurVacances(?: second=\{[^}]*\})?\/>/.test(sansCom(lire('src/vacances/VacancesPartout.jsx'))), 'l’interrupteur est en tête de Réglages → Mode vacances');
   const pv = sansCom(PV);
   // (1er janv.) La commande part de LA règle commune (src/useArretTout.jsx) : l'écran ne parle plus lui-même à l'extension.
   const cmds = [...(pv + sansCom(lire('src/useArretTout.jsx')) + sansCom(lire('src/PorteArret.jsx'))).matchAll(/vmrCmd\(\{\s*cmd:\s*'(\w+)'/g)].map((m) => m[1]);
