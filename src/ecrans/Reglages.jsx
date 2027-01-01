@@ -2560,6 +2560,8 @@ const _gesteReglages={at:0};
 if(typeof window!=='undefined'){ try{ const g=()=>{ const m=document.querySelector('.vrm-main'); if(m&&m.getAttribute('data-ecran')==='settings') _gesteReglages.at=Date.now(); };
   for(const t of ['pointerdown','keydown','change']) window.addEventListener(t,g,true); }catch(_){} }
 // (26 déc.) Au téléphone, l'état de l'enregistrement se dit DANS la bande du titre (`data-v3-bande`, App.jsx) ; sans elle, à sa place d'hier.
+// (1er janv., v20-réglages) Aussi dans une catégorie et un panneau ouverts : au téléphone leur barre est cachée (c'est celle de l'app qui
+// porte « ‹ » et le titre) ⇒ « Enregistrement… », « Enregistré » et surtout « pas enregistré » n'étaient dits nulle part. Banc ux-reglages P8.
 function StatutDansLaBande() {
   const [ou, poser] = React.useState(null);
   React.useEffect(() => { try { poser(document.querySelector('[data-v3-bande] .n-barre-droite')); } catch (_) {} }, []);
@@ -2840,6 +2842,10 @@ function SettingsScreen({ setTab, onPlateforme, comptes, onExport, onImport, dar
   const basculerFete = () => { const n = !feteOn; save(CLE_FETE_REGLAGE, { actif: n }); setFeteOn(n); };
   const basculerDecisions = () => { const v = reglageDecisions(load(CLE_REGLAGE_DECISIONS, null)); const n = { actif: !decisionsOn, familles: v.familles }; save(CLE_REGLAGE_DECISIONS, n); setDecisionsOn(n.actif); };
   const [rechercheReglage, setRechercheReglage] = React.useState('');
+  // (1er janv., v20-réglages) Le réglage trouvé s'ouvre ; « ‹ Paramètres » REVIENT À LA RECHERCHE (avant : au premier écran, le mot à
+  // retaper pour essayer le résultat suivant). { q, id, sec } : le mot, le réglage touché, sa catégorie. Bancs parametres-guides, -refonte.
+  const rechercheDavant = React.useRef(null);
+  const reprendreRecherche = () => { const r = rechercheDavant.current; rechercheDavant.current = null; if (r && r.q) setRechercheReglage(r.q); };
   // (29 déc., revue compte) La liste filtrée suit la frappe en DIFFÉRÉ : le champ répond tout de suite, le gros rendu passe après.
   const rechercheDifferee = React.useDeferredValue(rechercheReglage);
   // (5 nov., chantier G, revue 2.24) Les e-mails ne sont plus un sous-écran d'ici : la demande
@@ -2909,6 +2915,9 @@ function SettingsScreen({ setTab, onPlateforme, comptes, onExport, onImport, dar
   const fermerCategorie = () => { const c = cat; const parent = catParentRef.current; catParentRef.current = null;
     if (parent && String(c || '').startsWith('site-')) { setSous(null); setCat(parent); setCatActive(parent); setTimeout(() => { try { const l = racine.current && racine.current.querySelector(`[data-reglages-site-lien="${String(c).slice(5)}"]`); if (l) { l.scrollIntoView({ block: 'center' }); l.focus({ preventScroll: true }); } } catch (_) {} }, 0); return; }
     setCat(null); setSous(null); setTimeout(() => { try { const l = racine.current && racine.current.querySelector(`[data-categorie-ouvrir="${c}"]`); if (l) { l.scrollIntoView({ block: 'center' }); l.focus({ preventScroll: true }); } } catch (_) {} }, 0); };
+  // Au téléphone : de retour sur le premier écran (bouton, glissé, geste système). À l'ordinateur : quand CE réglage se ferme (`fermerSous`) ;
+  // une autre catégorie choisie au sommaire oublie la recherche.
+  React.useEffect(() => { const r = rechercheDavant.current; if (!r) return; if (etroit) { if (!cat && !sous) reprendreRecherche(); } else if (!sous && catActive && catActive !== r.sec) rechercheDavant.current = null; /* eslint-disable-next-line */ }, [cat, sous, catActive, etroit]);
   // (31 oct., soir) Un lien vers l'ancien « eBay → Compte » (`?tab=plat_ebay&section=compte`)
   // ouvre le panneau « Comptes eBay » — une fois, puis la demande est consommée.
   // ⚠️ (24 déc., réglages par site) Le panneau « ebay » a quitté les panneaux du général (c'est un réglage de SITE, src/navigation/
@@ -2921,7 +2930,7 @@ function SettingsScreen({ setTab, onPlateforme, comptes, onExport, onImport, dar
   React.useEffect(()=>{ if(DEMANDE_SIGNALEMENTS.on&&proprioInst){ DEMANDE_SIGNALEMENTS.on=false; setCat('aide'); setSous('signalements'); setTimeout(()=>{ try{ const el=document.getElementById('reglages-aide'); if(el) el.scrollIntoView({block:'start'}); }catch(_){} },50); } },[proprioInst]);
   const versPlateforme=(p)=>{ if(p==='plat_ebay'&&ebayCompte){ setCat('plateformes'); ouvrirSous('ebay'); return; } if(onPlateforme) onPlateforme(p); };
   // (9 déc., v4) Un panneau rangé dans une sous-page (« Double vérification » dans « Connexion et sécurité ») revient à elle.
-  const fermerSous = () => { const id = sous; const parent = estReglageDeSite(id) ? null : PARENT_V4[id];   /* (29 déc.) une rangée de site revient à « Réglages <site> », jamais à son ancienne page v4 */ if (parent && parent in SOUS_PAGES_V4 || parent === 'toutvabien') { setSous(parent); setTimeout(() => { try { const l = racine.current && racine.current.querySelector(`[data-sous-ouvrir="${id}"]`); if (l && l.getClientRects().length) { l.scrollIntoView({ block: 'center' }); l.focus({preventScroll:true}); } } catch (_) {} }, 0); return; } setSous(null); setTimeout(() => { try { const l = racine.current && racine.current.querySelector(`[data-sous-ouvrir="${id}"]`); if (l) { l.scrollIntoView({ block: 'center' }); l.focus({preventScroll:true}); } } catch (_) {} }, 0); };
+  const fermerSous = () => { const id = sous; const parent = estReglageDeSite(id) ? null : PARENT_V4[id];   /* (29 déc.) une rangée de site revient à « Réglages <site> », jamais à son ancienne page v4 */ if (!etroit && rechercheDavant.current && rechercheDavant.current.id === id) reprendreRecherche(); if (parent && parent in SOUS_PAGES_V4 || parent === 'toutvabien') { setSous(parent); setTimeout(() => { try { const l = racine.current && racine.current.querySelector(`[data-sous-ouvrir="${id}"]`); if (l && l.getClientRects().length) { l.scrollIntoView({ block: 'center' }); l.focus({preventScroll:true}); } } catch (_) {} }, 0); return; } setSous(null); setTimeout(() => { try { const l = racine.current && racine.current.querySelector(`[data-sous-ouvrir="${id}"]`); if (l) { l.scrollIntoView({ block: 'center' }); l.focus({preventScroll:true}); } } catch (_) {} }, 0); };
   // Les anciennes « vues » (onglets) ⇒ la catégorie Mon compte, l'abonnement, ou le premier écran.
   const setVue = (v) => { if (v === 'abonnement') { setCat('compte'); setSous('abonnement'); } else if (v === 'compte') { setCat('compte'); setSous(null); } else { setCat(null); setSous(null); } };
   // (8 nov.) La ligne de l'abonnement de la coque (J-3, J-1) ouvre cet onglet.
@@ -3580,7 +3589,7 @@ function SettingsScreen({ setTab, onPlateforme, comptes, onExport, onImport, dar
   // sous « Tout va bien ? » : un PANNEAU s'ouvre directement (le lien `?reglage=`) ; une rangée simple ⇒ sa sous-page s'ouvre, puis
   // la rangée est surlignée. Avant, seule la catégorie s'ouvrait et la rangée cherchée n'était pas à l'écran.
   const allerARangee = (id) => {
-    const sec = sectionDeRangee(id); setRechercheReglage('');
+    const sec = sectionDeRangee(id); rechercheDavant.current = rechercheReglage.trim() ? { q: rechercheReglage, id, sec } : null; setRechercheReglage('');
     const parent = estReglageDeSite(id) ? null : PARENT_V4[id];
     if (parent && panneaux.some((it) => it.id === id && !it.v4page)) { allerAuReglage(id); return; }
     if (etroit) ouvrirCategorie(sec); else setCatActive(sec);
@@ -3967,14 +3976,14 @@ function SettingsScreen({ setTab, onPlateforme, comptes, onExport, onImport, dar
         // comme une page poussée native (`n-barre-retour`), puis le grand titre — plus de rond gris ni de fil d'Ariane.
         <><div className="vrm-set-nav ux-pm-barre" data-ux-pm-barre="">
           <BoutonNatif variante="texte" className="vrm-set-retour ux-pm-retour" icone={<GlypheNatif nom="chevron" taille={22} className="n-barre-retour-fleche"/>} onClick={fermerSous} attrs={{ 'data-sous-retour': etroit ? undefined : '', 'aria-label': tr('natif.retourVers', { ecran: titreRetour }) }}>{titreRetour}</BoutonNatif>
-          <StatutSauvegardeReglages/>
+          {etroit ? <StatutDansLaBande/> : <StatutSauvegardeReglages/>}
         </div>
         <h2 className="vrm-set-h1 vrm-set-sous-h ux-pm-titre" data-ux-pm-titre="">{ouvert.lib}</h2></>
       ) : catOuverte && !q ? (
         // ── UNE CATÉGORIE (téléphone) : « ‹ Paramètres », puis son grand titre ──
         <><div className="vrm-set-nav ux-pm-barre" data-ux-pm-barre="">
           <BoutonNatif variante="texte" className="vrm-set-retour ux-pm-retour" icone={<GlypheNatif nom="chevron" taille={22} className="n-barre-retour-fleche"/>} onClick={fermerCategorie} attrs={{ 'data-categorie-retour': etroit ? undefined : '', 'aria-label': tr('natif.retourVers', { ecran: tr('ecran.settings') }) }}>{tr('ecran.settings')}</BoutonNatif>
-          <StatutSauvegardeReglages/>
+          {etroit ? <StatutDansLaBande/> : <StatutSauvegardeReglages/>}
         </div>
         <h2 className="vrm-set-h1 vrm-set-sous-h vrm-pm-cat-titre ux-pm-titre" data-ux-pm-titre="">{titreCat(catOuverte.id)}</h2></>
       ) : (<>

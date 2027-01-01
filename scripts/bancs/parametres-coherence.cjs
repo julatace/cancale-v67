@@ -12,6 +12,7 @@
 //  SHOTS=dossier : les captures à REGARDER. Rouge sur l'arbre d'avant (aucune carte, aucune catégorie « Prix et offres »).
 // ════════════════════════════════════════════════════════════════════════════════════════════════════════════════════
 'use strict';
+process.env.BANC_DESIGN_V2 = process.env.BANC_DESIGN_V2 || 'defaut';   // (1er janv., v20) l'écran que voit le vendeur, pas le DOM d'échafaudage
 require(require('path').join(__dirname, '..', '_horloge-notif.cjs'));
 require('./_porte-banc.cjs');
 const path = require('path'), fs = require('fs');
@@ -30,9 +31,9 @@ const mesurerRangees = (pg) => pg.evaluate(() => {
   const vis = (e) => { const b = e.getBoundingClientRect(); return b.width > 0 && b.height > 0 && !e.closest('[hidden]'); };
   // Une RANGÉE (pas un groupe de pilules `role=radiogroup` : chacune de ses pilules est mesurée comme une cible, plus bas).
   const cible = (e) => { const b = e.getBoundingClientRect(), z = getComputedStyle(e, '::before'); const zh = z.content && z.content !== 'none' && z.position === 'absolute' ? parseFloat(z.height) || 0 : 0; return Math.max(b.height, Math.min(zh, 200)); };
-  const rangs = [...document.querySelectorAll('[data-parametres] [data-reglage-id], [data-parametres] [data-categorie-ouvrir]')].filter(vis).filter((e) => e.getAttribute('role') !== 'radiogroup');
+  const rangs = [...document.querySelectorAll('[data-parametres] [data-reglage-id], [data-parametres] [data-categorie-ouvrir], [data-parametres] [data-pr-ouvrir], [data-parametres] [data-pr-etat]')].filter(vis).filter((e) => e.getAttribute('role') !== 'radiogroup');
   const pilules = [...document.querySelectorAll('[data-parametres] [role="radiogroup"] > [role="radio"]')].filter(vis).filter((e) => cible(e) < 43.5).map((e) => 'pilule:' + (e.getAttribute('data-apparence') || '') + ':' + Math.round(cible(e)));
-  const petites = rangs.filter((e) => e.getBoundingClientRect().height < 43.5).map((e) => (e.getAttribute('data-reglage-id') || e.getAttribute('data-categorie-ouvrir')) + ':' + Math.round(e.getBoundingClientRect().height) + ':' + e.className.slice(0, 40));
+  const petites = rangs.filter((e) => e.getBoundingClientRect().height < 43.5).map((e) => (e.getAttribute('data-reglage-id') || e.getAttribute('data-categorie-ouvrir') || e.getAttribute('data-pr-ouvrir') || e.getAttribute('data-pr-etat')) + ':' + Math.round(e.getBoundingClientRect().height) + ':' + e.className.slice(0, 40));
   const pleins = [...document.querySelectorAll('.sb-btn-plein, [data-variante="plein"], .n-bouton-plein')].filter(vis).length;
   const deborde = document.documentElement.scrollWidth > window.innerWidth + 1;
   return { n: rangs.length, petites: petites.concat(pilules), pleins, deborde };

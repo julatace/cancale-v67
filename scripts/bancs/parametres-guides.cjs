@@ -1,3 +1,4 @@
+process.env.BANC_DESIGN_V2 = process.env.BANC_DESIGN_V2 || 'defaut';   // (1er janv., v20) l'écran que voit le vendeur, pas le DOM d'échafaudage
 require('./_reglages-compat.cjs');   // (15 nov.) Paramètres en catégories : la catégorie d'une rangée touchée avant elle
 // Navigation des paramètres : recherche et aller-retour à 390 et 1512 px.
 // Données synthétiques, aucune connexion ou mutation réelle.
@@ -83,24 +84,32 @@ const projette = (row, sel) => {
       return j([]);
     });
     await pg.route('**/api/**', (r) => r.fulfill({ status: 200, contentType: 'application/json', body: '{"pret":true}' }));
+    // (1er janv., v20) Depuis le 17 nov. un résultat de recherche est SA rangée (`data-v2-pm-resultat`, le nom puis où il vit), plus la rangée
+    // du réglage déplacée : mêmes exigences (le bon réglage trouvé, les autres absents, le toucher l'ouvre, « ‹ » garde la recherche).
+    const resultat = (id) => pg.locator(`[data-v2-pm-resultat="${id}"]`);
+    const attendreResultat = (id) => resultat(id).waitFor({ state: 'visible', timeout: 3000 }).catch(() => {});   // la liste suit la frappe en différé
     for (const largeur of [390, 1512]) {
       await pg.setViewportSize({width:largeur,height:950});
       await pg.goto(`http://localhost:${PORT}/?tab=settings`, {waitUntil:'domcontentloaded'});
       await pg.waitForSelector('[data-sous-ouvrir="numeros"]',{timeout:20000});
       dit(await pg.locator('[data-sous-ouvrir="numeros"]').isVisible(), `${largeur} : liste compacte des réglages`);
       dit(!(await pg.locator('[data-numeros-reglage]').isVisible()), `${largeur} : les détails ne sont pas dépliés dans la liste`);
-      await pg.locator('[aria-label="Rechercher dans les paramètres"]').fill('numero');
-      dit(await pg.locator('[data-sous-ouvrir="numeros"]').isVisible() && !(await pg.locator('[data-sous-ouvrir="imprimante"]').count()), `${largeur} : recherche sans accent`);
-      await pg.locator('[aria-label="Rechercher dans les paramètres"]').fill('papier thermique');
-      dit(await pg.locator('[data-sous-ouvrir="imprimante"]').isVisible() && !(await pg.locator('[data-sous-ouvrir="numeros"]').count()), `${largeur} : recherche par termes courants et plusieurs mots`);
+      await pg.locator('[aria-label="Rechercher dans les paramètres"]').fill('numero'); await attendreResultat('numeros');
+      dit(await resultat('numeros').isVisible() && !(await resultat('imprimante').count()), `${largeur} : recherche sans accent`);
+      await pg.locator('[aria-label="Rechercher dans les paramètres"]').fill('papier thermique'); await attendreResultat('imprimante');
+      dit(await resultat('imprimante').isVisible() && !(await resultat('numeros').count()), `${largeur} : recherche par termes courants et plusieurs mots`);
       await pg.locator('[data-recherche-reglages] [data-champ-recherche-effacer]').click();   // (5 nov., chantier H) la croix de `ChampRecherche`
       dit(await pg.locator('[aria-label="Rechercher dans les paramètres"]').inputValue()==='',`${largeur} : effacer rétablit la liste`);
       await pg.locator('[aria-label="Rechercher dans les paramètres"]').fill('numero');
-      await pg.locator('[data-sous-ouvrir="numeros"]').click();
+      await resultat('numeros').click();
+      // (29 déc.) un résultat MÈNE à la rangée de son réglage (sa catégorie, surlignée) ; un toucher l'ouvre ; « ‹ » remonte d'autant de crans.
+      await pg.locator('[data-sous-ouvrir="numeros"]').filter({ visible: true }).first().click({ timeout: 8000 }).catch(() => {}); await pg.waitForTimeout(400);
       dit(await pg.locator('[data-numeros-reglage]').isVisible(), `${largeur} : ouverture du réglage`);
       dit(await pg.locator('[data-sous-retour]').isVisible(), `${largeur} : retour explicite`);
-      await pg.locator('[data-sous-retour]').click();
-      dit(await pg.locator('[data-sous-ouvrir="numeros"]').isVisible(), `${largeur} : retour à la recherche conservée`);
+      await pg.locator('[data-sous-retour]').click(); await pg.waitForTimeout(400);
+      if (largeur < 600) { await pg.locator('[data-categorie-retour]').filter({ visible: true }).first().click({ timeout: 5000 }).catch(() => {}); }
+      await attendreResultat('numeros');
+      dit(await resultat('numeros').isVisible(), `${largeur} : retour à la recherche conservée`);
       await pg.locator('[aria-label="Rechercher dans les paramètres"]').fill('');
       await pg.screenshot({path:`/tmp/vrm-parametres-liste-${largeur}.png`,fullPage:true});
       await pg.locator('[data-sous-ouvrir="imprimante"]').click();
