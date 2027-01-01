@@ -9,6 +9,7 @@
 //   V10 le transporteur d'un colis à retirer est nommé et dessiné par la règle de l'app (`cleTransp`), jamais son code brut.
 //   V11 une sous-page de réglage dit son titre, « × » à sa place ;   V12 sa première ligne ne colle pas au bord.
 //   V13 « Passer » du prix plancher bascule ;   V14 une période plus récente que le dernier envoi de VRM n'est pas « 0 » mais « — », avec la date.
+//   V19 idem quand VRM a envoyé le jour même, avant la vente déjà lue par le panneau.
 //   V15 Comptabilité : jamais « au moins 0,00 € » ni « 0 ventes », et l'année dite sur « Vendu » et « Reçu » ;   V16 offre Gratuit : la carte d'offre tient toute la largeur ;   V17 : aucun choix coupé (« Anti-… ») ;   V18 au téléphone, l'âge de la lecture en entier.
 //  Preuve : BANC_EXT=<arbre d'avant>/vinted-sync-extension ⇒ rouge.
 // ════════════════════════════════════════════════════════════════════════════
@@ -27,6 +28,22 @@ async function gratuit(nav) {
   try { await t.montrer(); await calme(t.pg);
     const v = await t.pg.evaluate(`(() => { const b = ${R}.querySelector('.mz > [data-offres-vitrine].vt6-l'), a = ${R}.querySelector('.mz > .mz-c'); if (!b || !a) return null; const x = b.getBoundingClientRect(), y = a.getBoundingClientRect(); return [x.left - y.left, x.right - y.right].map(Math.round); })()`);
     dit(v && v.every((x) => Math.abs(x) <= 1), 'V16 390 : offre Gratuit, la carte « Avec Starter » est aussi large que les autres', v);
+  } finally { await t.fermer(); }
+}
+// V19 : VRM a envoyé ses chiffres ce matin, AVANT la vente que le panneau a déjà lue (« Vendu aujourd'hui · 1 vente ») ⇒ « — », jamais « 0, aucune vente ».
+async function retard(nav, w) {
+  const T0 = Date.now(), abo = await vrmDe('plein'), L = lignesDe('plein', T0); let m = null; const min = new Date(); min.setHours(0, 0, 0, 0);
+  L.vrm_gestion.at = T0 - 7 * P.MIN; L.vrm_gestion.s.v = L.vrm_gestion.s.v.filter((x) => x[0] * 1000 < min.getTime());
+  m = await P.monde({ vrm: async (q) => (q.mode === 'abonnement' ? abo : m ? m.sv.vrm(q) : null), lignes: L, store: { vrmApparence: 'sombre', vrmChoixComptes: { [P.UID]: { choix: 'oui', login: 'shop_sophie', at: T0 - P.J } } } });
+  const t = await P.ouvrir(nav, m, { largeur: w, hauteur: 1000, mobile: w < 600, orion: false, scheme: 'dark', robot: true, complet: true, images: (u) => basketSvg(u) });
+  const lire = (f, a) => t.pg.evaluate(`(${f})(${R}, ${JSON.stringify(a === undefined ? null : a)})`);
+  const plage = async (j) => { await lire((r, j) => { if (!r.querySelector('[data-ge-du]')) r.querySelector('[data-ge-dates]').click(); for (const q of ['du', 'au']) { const e = r.querySelector(`[data-ge-${q}]`); e.value = j; e.dispatchEvent(new Event('input', { bubbles: true })); e.dispatchEvent(new Event('change', { bubbles: true })); } r.querySelector('[data-ge-plage-ok]').click(); }, j); await calme(t.pg);
+    return lire((r) => { const e = r.querySelector('[data-ge-vide]'), v = r.querySelector('[data-vj]'); return e && { gros: e.querySelector('.ge-gr').textContent, vendu: v && v.getAttribute('data-vj'), texte: e.textContent }; }); };
+  try { await t.montrer(); await calme(t.pg);
+    await lire(async (r) => { const b = () => [...r.querySelectorAll('[data-onglet-b="statistiques"]')].find((x) => x.getClientRects().length); if (!b()) { r.querySelector('[data-vx-plus]').click(); await new Promise((f) => setTimeout(f, 250)); } b().click(); }); await calme(t.pg);
+    const d = new Date(), a = await plage(`${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`), b = await plage('2020-02-03');
+    dit(a && Number(a.vendu) > 0 && a.gros === '—', `V19 ${w} : une vente lue après l'envoi de VRM ⇒ aujourd'hui dit « — », jamais « 0 »`, a);
+    dit(b && b.gros === '0', `V19 ${w} : une période passée sans vente reste « 0 »`, b);
   } finally { await t.fermer(); }
 }
 async function jouer(nav, w, sansOffre) {
@@ -91,6 +108,9 @@ async function jouer(nav, w, sansOffre) {
     await lire((r) => { const d = new Date(), j = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; for (const q of ['du', 'au']) { const e = r.querySelector(`[data-ge-${q}]`); e.value = j; e.dispatchEvent(new Event('input', { bubbles: true })); e.dispatchEvent(new Event('change', { bubbles: true })); } r.querySelector('[data-ge-plage-ok]').click(); }); await calme(t.pg);
     const vd = await lire((r) => { const e = r.querySelector('[data-ge-vide]'); return e && { gros: e.querySelector('.ge-gr').textContent, texte: e.textContent, vrm: !!e.querySelector('a[href*="vrm.center"]') }; });
     dit(vd && vd.gros === '—' && vd.vrm, `V14 ${w} : VRM n'a rien envoyé depuis trois jours ⇒ aujourd'hui dit « — », jamais « 0 vente »`, vd);
+    await page('moncompte'); await calme(t.pg);
+    const mc = await lire(async (r) => { const L = [...r.querySelectorAll('[data-pg9-comptes] .pg9-l li')], ici = L.filter((x) => !x.querySelector('[data-compte-voir]')), au = L.filter((x) => x.querySelector('[data-compte-voir]')), b = au[0] && au[0].querySelector('button'); const v = { n: L.length, ici: ici.length, autres: au.map((x) => x.querySelector('span:not([aria-hidden])').innerText.trim()), chiffres: au.some((x) => /\d+ |€|achat/i.test(x.innerText)), h: b && b.getBoundingClientRect().height }; if (b) { b.click(); await new Promise((f) => setTimeout(f, 500)); v.choisi = !!r.querySelector('[data-lecture-seule]'); const q = r.querySelector('[data-compte-retour]'); if (q) q.click(); await new Promise((f) => setTimeout(f, 300)); } return v; });
+    dit(mc.n >= 2 && mc.ici === 1 && !mc.chiffres && mc.h >= 44 && mc.choisi, `V20 ${w} : Mon compte, l'autre compte n'est qu'un choix (son nom, sans chiffre), et il se choisit`, mc);
     await page('comptabilite');
     const cp = await lire((r) => ({ texte: r.querySelector('.corps6').innerText.replace(/\s+/g, ' '), q: [...r.querySelectorAll('.ge-q4c')].slice(0, 2).map((x) => x.querySelector('span').textContent), an: String(new Date().getFullYear()) }));
     dit(cp.q.length === 2 && cp.q.every((x) => x.includes(cp.an)) && !/au moins( ·)? 0,00|0,00 € au moins|\b0 ventes/.test(cp.texte), `V15 ${w} : Comptabilité dit l'année, jamais « au moins 0,00 € »`, { q: cp.q, trouve: (cp.texte.match(/.{20}(au moins( ·)? 0,00|0,00 € au moins|\b0 ventes)/) || [])[0] });
@@ -112,5 +132,6 @@ async function jouer(nav, w, sansOffre) {
   const nav = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium', args: ['--use-angle=swiftshader', '--no-sandbox', '--no-proxy-server'] });
   await Promise.all([[1512], [390], [1512, true]].map(([w, s]) => jouer(nav, w, s).catch((e) => dit(false, `${w} : le parcours tient`, e.message))));
   await gratuit(nav).catch((e) => dit(false, 'gratuit : le parcours tient', e.message));
+  await Promise.all([1512, 390].map((w) => retard(nav, w).catch((e) => dit(false, `retard ${w} : le parcours tient`, e.message))));
   await nav.close(); console.log(`\n${ko ? '❌' : '✅'} ext-verite-panneau : ${ok} vert(s), ${ko} rouge(s)`); process.exit(ko ? 1 : 0);
 })();

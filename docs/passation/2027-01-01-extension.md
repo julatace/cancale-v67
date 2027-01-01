@@ -32,7 +32,7 @@ données inventées. **Le code de l'extension a changé** : aucune version mont�
 | Accord, logo, arrêt | 7,5 | 9 | au téléphone la bulle du robot passait sous la question : il s'efface |
 
 ## Défauts trouvés et corrigés (rouge avant, vert après)
-Banc `scripts/bancs/ext-verite-panneau.cjs`, V1 à V18 : **35 verts** ; sur l'extension d'avant, **29 rouges**.
+Banc `scripts/bancs/ext-verite-panneau.cjs`, V1 à V20 : **41 verts** ; sur l'extension d'avant, **29 rouges**.
 1. **Faux zéro du Nouvel An** : Statistiques disait « 2027 · 0, aucune vente » à côté de « Vendu aujourd'hui 60 € ». Si VRM n'a rien
    envoyé depuis : « — », la date du dernier envoi, « Ouvrir VRM ». Même règle sur « Vendu » et « Reçu » en Comptabilité.
 2. **« au moins 0,00 € »** (interdit, §5) en Comptabilité ⇒ « — ».
@@ -47,6 +47,15 @@ Banc `scripts/bancs/ext-verite-panneau.cjs`, V1 à V18 : **35 verts** ; sur l'ex
    et l'Accueil à l'ouverture. Plus rien ne change de taille à l'appui ; les lignes et cases qui arrivent après gardent leur place.
 9. **Textes coupés** : huit choix dans les réglages d'automatisation (« Anti-… », « Dést… »), même à l'ordinateur ; au téléphone, « Mis à jou… »
    sur Annonces et Achats, qui dit maintenant « il y a 20 min ».
+
+10. **Statistiques « 0, aucune vente »** à côté de « Vendu aujourd'hui · 1 vente », quand VRM a envoyé ses chiffres le jour même AVANT la vente. Dit
+   maintenant « — » et l'heure du dernier envoi (V19 : 2 rouges sur le code d'avant ; une vieille période sans vente reste « 0 »).
+
+11. **« Tous tes comptes » dans le panneau d'UN compte** : les six chiffres (récupéré, à retirer, en route, argent qui arrive, stock, achats) sont dans
+    l'app, en tête de Statistiques, même règle et même détail par compte (`audit-coup-doeil` R6). Le panneau garde UNE rangée tout en bas, « Tous tes
+    comptes dans VRM » ; le fond ne lit plus `cg`. Mon compte : l'autre compte n'est qu'un choix (V20).
+12. **L'Accueil bougeait à l'ouverture au téléphone** : ce qui suit « À faire » se montre d'un coup, à sa place, quand ventes et achats sont lus
+    (4 s au plus pour les achats ; tout de suite si une lecture échoue).
 
 ## Chiffres égaux à l'app
 `audit-gestion-egalite` : mêmes centimes que `src/App.jsx` (à déclarer, cotisations, mois, année, seuils, export). Cet audit et le banc
@@ -64,7 +73,7 @@ sous-feuilles que le banc ne retrouve pas par son chemin (ouverts et vus à la m
 - **Bancs** : 140 lancés. Une quarantaine sont rouges, **avec les mêmes rouges sur l'ancien code** : ils attendent Leboncoin et Vestiaire ouverts,
   plusieurs comptes, ou d'anciens écrans. À remettre à jour : `grand-panneau`, `grand-panneau-sites`, `ext-offres-panneau`, `offres-panneau`,
   `extension-surfaces`, `favoris-*`, `panneau-vestiaire-jaime`, `retirer-partout-panneau`, `verre-extension-site`, `popup*`, `repub-relie`…
-- `extension-stable` : 15 rouges avant, 2 maintenant (l'ouverture de l'Accueil au téléphone, voir plus bas).
+- `extension-stable` : 15 rouges avant, **0 maintenant** (ouverture au téléphone : 0,1019 → 0,0002).
 - `extension-gestes` (republication, file, messages) : 107 verts, lancé seul. Lancé à côté d'autres bancs, il a rougi une fois : la machine chargée
   déclenchait l'attente de discrétion après l'ouverture de Vinted.
 - `favoris-envoi-direct`, `panneau-persistant`, `panneau-telephone` : mêmes rouges qu'avant.
@@ -74,12 +83,12 @@ sous-feuilles que le banc ne retrouve pas par son chemin (ouverts et vus à la m
 - Hors zone, déjà cassés dans `v19-reunion` : `audit-masquees-numeros` et `audit-recherche-numero` (un import `i18n` que leur copie ne trouve pas).
 
 ## Reste à faire ou à décider
-- **À décider par Julien** : la tuile « Tous tes comptes » de Statistiques et l'autre compte listé dans Mon compte (l'extension ne doit
-  montrer que le compte de l'onglet, mais ces deux endroits l'annoncent clairement).
+- **À décider par Julien** : Statistiques et Comptabilité du panneau comptent TOUS ses comptes (vendu, reçu, bénéfice, graphiques : ce que l'app publie,
+  `vrm_gestion.s`, `vinted_urssaf_mois`), sous une tête qui nomme le seul compte de l'onglet, et rien ne le dit. Chaque vente publiée porte son compte :
+  le vendu et les graphiques se filtreraient ; le reçu et l'URSSAF (une personne, tous comptes) non. Pas changé.
 - Accord de session : texte long (obligation légale), pas raccourci.
 - **Au téléphone, « Automatisations » n'est pas dans « Plus »** : il faut Plus → Paramètres → Automatisations (ou « Régler » sur l'Accueil).
   C'est une décision du 12 décembre, pas changée ; l'y remettre ferait gagner un toucher.
-- Au téléphone, l'Accueil bouge encore une fois à l'ouverture : « À faire » grandit selon le nombre de choses lues.
 - Annonces vides : « Créer une annonce » est proposé deux fois.
 - Un code transporteur `pickup` seul devient « Chronopost » dans le panneau ; l'app le dit ambigu.
 - Les jours du graphique de l'Accueil suivent le fuseau du navigateur, pas celui de Paris (identique en France).
@@ -89,3 +98,5 @@ sous-feuilles que le banc ne retrouve pas par son chemin (ouverts et vus à la m
 - `audit-coherence` ne conclut pas ici (copie partielle du dépôt : l'historique des versions publiées manque).
 - Au début, des bancs ont **tenté** de joindre `www.vinted.fr` (8 fois) et la base de production (5 fois) ; le réseau les a toutes
   refusées (403), rien n'est parti parmi celles relevées. La garde `_garde-reseau.cjs` les arrête maintenant avant la sortie.
+
+Captures (données inventées) : `captures-2027-01-01-extension/`. Disposition figée le 1er janvier pour la fiche du Chrome Web Store.
