@@ -66,6 +66,12 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     it: ['Lo imposti una volta, VRM lo applica', 'Numeri, formato del pacco, suggerimenti: su ogni dispositivo.'],
     de: ['Einmal eingestellt, von VRM angewandt', 'Nummern, Paketgröße, Vorschläge: auf jedem Gerät.'],
   },
+  'onglets-colles-tel': {
+    en: ['iPhone: tabs stay at the top', 'Listings, Sales and Purchases keep their tabs as you scroll.'],
+    es: ['iPhone: las pestañas se quedan arriba', 'Anuncios, Ventas y Compras conservan sus pestañas al desplazarte.'],
+    it: ['iPhone: le schede restano in alto', 'Annunci, Vendite e Acquisti mantengono le schede mentre scorri.'],
+    de: ['iPhone: Reiter bleiben oben', 'Anzeigen, Verkäufe und Käufe behalten ihre Reiter beim Scrollen.'],
+  },
   'feuille-tirer-contenu': {
     en: ['iPhone: pull a sheet down to close', 'Pull its content down, wherever your finger is.'],
     es: ['iPhone: cierra una hoja tirando de ella', 'Tira del contenido hacia abajo, desde cualquier punto.'],

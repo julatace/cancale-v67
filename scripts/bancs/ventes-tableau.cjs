@@ -7,7 +7,7 @@ require('./_porte-banc.cjs');
 //  Code : src/natif/ecrans/Ventes.jsx (VentesBureau), src/natif/TableauTravail.jsx, src/ventes/modeleVentes.js.
 //
 //  1512 × 950 et 1280 × 800 (ordinateur), 390 × 844 tactile ; clair ET sombre. Mesure :
-//    T  ordinateur : un TABLEAU pleine largeur (≥ 85 % de la zone de contenu) ; colonnes N° · Prix · Date · Transporteur ·
+//    T  ordinateur : un TABLEAU pleine largeur (≥ 85 % de la zone de contenu) ; colonnes N° · Prix · (Date, cochée) · Transporteur ·
 //       Statut · Date limite ; UNE recherche ; aucune phrase-en-tête « À ENVOYER · … » ; aucun « à déposer » ;
 //    L  chaque transporteur connu est dessiné par SON logo (data-marque), « — » quand il n'est pas lu ; la base en montre ≥ 8 ;
 //    E  « À envoyer » (le mot de la règle, 4 déc.) en étiquette AMBRE sur chaque ligne de « À envoyer » ; En route : étiquettes neutres ;
@@ -177,7 +177,15 @@ function verifierCases(m) {
         // (14 déc., « simplifie ») La colonne Statut se tait quand elle dirait « À envoyer » sur CHAQUE ligne (c'est le segment choisi) ;
         // présente, elle reste avant la date limite. Qu'elle revienne dès qu'une ligne diffère : banc ventes-email-sites (« Reçue par e-mail »).
         const statutVu = m.entetes.includes('statut'), uniforme = m.lignes.length > 0 && m.lignes.every((l) => l.statut === 'envoyer');
-        dit(['numero', 'prix', 'date', 'transporteur', 'limite'].every((c) => m.entetes.includes(c)) && (statutVu ? m.entetes.indexOf('statut') < m.entetes.indexOf('limite') : uniforme), 'colonnes N° · Prix · Date · Transporteur · (Statut si les lignes diffèrent) · Date limite', m.entetes);
+        // (1er janv. 2027) « Date » (de vente) n'est plus montrée d'office sous « À expédier » (31 déc., v19-onglets, VentesBureau.jsx `defaut: !surEnvoyer`) : la
+        // date limite y suffit. Elle reste à un toucher : « Colonnes » → « Date », jugée remplie sur chaque ligne.
+        const colonneDate = async () => { await pg.locator('[data-tt-ouvre="colonnes"]').filter({ visible: true }).first().click({ timeout: 8000 }).catch(() => {}); await pg.locator('[data-tt-colonne="date"]').filter({ visible: true }).first().click({ timeout: 8000 }).catch(() => {}); await pg.keyboard.press('Escape'); await pg.waitForTimeout(500); };
+        await colonneDate();
+        const dd = await pg.evaluate(() => ({ th: [...document.querySelectorAll('[data-vn="ventes"] [data-tt-th]')].filter((e) => e.getClientRects().length).map((e) => e.getAttribute('data-tt-th')), c: [...document.querySelectorAll('[data-vn="ventes"] [data-tt-ligne] [data-tt-col="date"]')].filter((e) => e.getClientRects().length).map((e) => e.textContent.trim()) }));
+        // Un tableau étroit (1280) replie cette colonne pour garder ≥ 200 px au titre (src/natif/tableau.css, 20 nov.) : elle existe, sans se voir.
+        if (W >= 1440) dit(dd.th.includes('date') && dd.c.length === m.lignes.length && dd.c.every((t) => /\d/.test(t)), `« Date » cochée ⇒ la colonne paraît, remplie sur chaque ligne (${dd.c.length})`, dd);
+        await colonneDate();
+        dit(['numero', 'prix', 'transporteur', 'limite'].every((c) => m.entetes.includes(c)) && (statutVu ? m.entetes.indexOf('statut') < m.entetes.indexOf('limite') : uniforme), 'colonnes N° · Prix · Transporteur · (Statut si les lignes diffèrent) · Date limite', m.entetes);
         dit(m.recherches === 1, `UNE recherche (${m.recherches})`);
         dit(!m.teteAncienne, 'plus de phrase-en-tête « … À ENVOYER · … SANS BORDEREAU »');
         dit(m.lignes.length > 0 && m.segN0 === m.lignes.length && String(m.segN0) === m.affiche && m.nombre === String(m.lignes.length), `les chiffres ne changent pas : segment ${m.segN0} = lignes ${m.lignes.length} = publié ${m.affiche}`);
@@ -215,10 +223,16 @@ function verifierCases(m) {
         const m2 = await pg.evaluate(mesure, CONTRASTE);
         await pg.screenshot({ path: path.join(SHOTS, `ventes-${W}-${th}-detail.png`) });
         const d = m2.detail.find((x) => x.cle === cle);
-        const droiteT = m2.lignes.length ? Math.max(...m2.lignes.map((l) => l.droite)) : 0;
-        // ≥ 1440 : le détail à CÔTÉ du tableau (rien caché) ; plus étroit : posé au bord droit, par-dessus, le tableau visible à gauche.
-        if (W >= 1440) dit(!!d && d.gauche >= droiteT - 1 && m2.lignes.length > 5, `toucher ⇒ SON détail à droite, le tableau reste visible (${d && d.gauche} ≥ ${droiteT})`, m2.detail);
-        else dit(!!d && Math.abs(d.gauche + d.larg - W) <= 2 && d.larg <= 0.45 * W && m2.lignes.length > 5, `toucher ⇒ SON détail posé au bord droit (${d && d.gauche}+${d && d.larg} / ${W}), le tableau reste visible`, m2.detail);
+        // (1er janv. 2027) Le détail est un PANNEAU au bord droit, partout (maquette de l'ordinateur du 26 déc., « Détail d'une vente », 520 ; refonte-ventes.css § 7 :
+        // « la liste garde toute sa largeur, un clic sur une autre ligne change la vente »). Jugé : sa place, ≤ 45 % de l'écran, le tableau intact, et ce clic.
+        dit(!!d && Math.abs(d.gauche + d.larg - W) <= 2 && d.larg <= 0.45 * W && m2.lignes.length > 5 && m2.table.larg === m.table.larg, `toucher ⇒ SON détail au bord droit (${d && d.gauche}+${d && d.larg} / ${W}), le tableau garde sa largeur`, m2.detail);
+        const autre = m2.lignes.find((l) => l.cle !== cle && l.haut > 100 && l.haut < 600);
+        if (autre) {
+          const q = await pg.evaluate((c) => { const r = document.querySelector(`[data-tt-ligne="${c}"] [data-tt-col="article"]`).getBoundingClientRect(); return { x: r.left + 150, y: r.top + r.height / 2 }; }, autre.cle);
+          await pg.mouse.click(q.x, q.y); await pg.waitForTimeout(600);
+          const v = await pg.evaluate(() => [...document.querySelectorAll('[data-vn-detail]')].filter((e) => e.getClientRects().length).map((e) => e.getAttribute('data-vn-detail')));
+          dit(v.length === 1 && v[0] === autre.cle, 'détail ouvert, toucher une autre ligne ⇒ SA vente', { v, autre: autre.cle });
+        } else dit(false, 'une autre ligne visible à côté du détail', m2.lignes.slice(0, 4));
         dit(!m2.faibles.length, 'contraste avec le détail ouvert', m2.faibles.slice(0, 6));
         dit(m2.deb <= 1, `rien ne déborde avec le détail ouvert (${m2.deb})`);
         await pg.locator('[data-vt-fermer]').click({ timeout: 4000 }).catch(() => {});

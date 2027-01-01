@@ -473,9 +473,11 @@ export function TableauTravail({ id, titre = '', compte = '', onCompte = null, m
   // 104 px sous la souris. Tant que rien n'est lu, les onglets vus la dernière fois sur cet appareil (jamais vus : les courants) tiennent leur place, sans nombre.
   const cleOnglets = 'vrm_tt_onglets:' + id;
   const lusOnglets = Array.isArray(lignes) && !!ongletsStatut;
-  const ongletsAttendus = React.useMemo(() => { if (lusOnglets) return new Set(); let v = null; try { v = JSON.parse(localStorage.getItem(cleOnglets) || 'null'); } catch (_) {} return new Set(Array.isArray(v) ? v : ['enligne', 'vendues', 'toutes']); }, [lusOnglets, cleOnglets]);
+  const ongletsAttendus = React.useMemo(() => { if (lusOnglets) return new Set(); let v = null; try { v = JSON.parse(localStorage.getItem(cleOnglets) || 'null'); } catch (_) {} return new Set(Array.isArray(v) ? v : ['enligne', 'vendues', 'retirees', 'toutes'])   /* (1er janv. 2027) + « Retirées » : lue après coup, elle poussait « Toutes » de 110 px la première fois */; }, [lusOnglets, cleOnglets]);
   // Un onglet montré le reste tant que l'écran est ouvert : quitter « Vendues » (0) ne fait plus glisser « Toutes » qu'on vient de toucher.
-  const ongletsMontres = React.useRef(new Set());
+  // (1er janv. 2027) … et jusqu'à la fin de la session du navigateur : rouvrir l'écran ne fait pas disparaître un onglet qu'on vient de voir.
+  const ongletsMontres = React.useRef(null);
+  if (ongletsMontres.current === null) { let v = null; try { v = JSON.parse(sessionStorage.getItem(cleOnglets) || 'null'); } catch (_) {} ongletsMontres.current = new Set(Array.isArray(v) ? v : []); }
   if (ongletsStatut) ongletsStatut.forEach((o) => { if (ongletsAttendus.has(o.cle) || nDe(o) > 0 || memeStatuts(statutsSel, o.statuts)) ongletsMontres.current.add(o.cle); });
   // La case de chaque nombre : autant de chiffres que le plus long déjà vu (ici, puis la dernière fois), deux au moins — un nombre qui arrive ou qui change
   // (les lectures se complètent) ne déplace plus l'onglet d'à côté.
@@ -484,7 +486,9 @@ export function TableauTravail({ id, titre = '', compte = '', onCompte = null, m
   const chiffresDe = (cle, n) => { const k = Math.min(6, Math.max(!lusOnglets && !chiffresAvant[cle] ? 3 : 2, Number(chiffresAvant[cle]) || 0, chiffresVus.current[cle] || 0, lusOnglets ? String(n).length : 0)); chiffresVus.current[cle] = k; return k; };
   const chiffresPoses = lusOnglets && lignes.length ? ongletsStatut.map((o) => o.cle + ':' + String(o.statuts.length ? lignes.filter((l) => o.statuts.includes(l.statut)).length : lignes.length).length).join(',') : '';
   React.useEffect(() => { if (chiffresPoses) { try { localStorage.setItem(cleOnglets + ':n', JSON.stringify(Object.fromEntries(chiffresPoses.split(',').map((x) => [x.split(':')[0], Math.max(Number(x.split(':')[1]), chiffresVus.current[x.split(':')[0]] || 0)])))); } catch (_) {} } }, [chiffresPoses, cleOnglets]);
-  const clesOnglets = lusOnglets && lignes.length ? ongletsStatut.filter((o) => !o.statuts.length || lignes.some((l) => o.statuts.includes(l.statut))).map((o) => o.cle).join(',') : '';
+  const montresTxt = lusOnglets && lignes.length ? [...ongletsMontres.current].join(',') : '';
+  React.useEffect(() => { if (montresTxt) { try { sessionStorage.setItem(cleOnglets, JSON.stringify(montresTxt.split(','))); } catch (_) {} } }, [montresTxt, cleOnglets]);
+  const clesOnglets = lusOnglets && lignes.length && !ongletsStatut.some((o) => o.su === 'lecture') /* les ventes se lisent encore : « Vendues » sortait de la liste gardée, puis revenait en poussant « Toutes » */ ? ongletsStatut.filter((o) => !o.statuts.length || lignes.some((l) => o.statuts.includes(l.statut))).map((o) => o.cle).join(',') : '';
   React.useEffect(() => { if (clesOnglets) { try { localStorage.setItem(cleOnglets, JSON.stringify(clesOnglets.split(','))); } catch (_) {} } }, [clesOnglets, cleOnglets]);
   const aucunSite = useAucunCompte() === true;
   const statutDe = (l) => statuts.find((s) => s.cle === l.statut) || null;
@@ -882,7 +886,7 @@ export function TableauTravail({ id, titre = '', compte = '', onCompte = null, m
           {tete}
           {ordinateur && ongletsStatut ? <div className="n-vt-segment px-onglets" data-px-onglets=""><div className="n-segmente" role="tablist" aria-label={tr('tableau.statut')}>
             {ongletsStatut.map((o) => ({ o, n: nDe(o), on: memeStatuts(statutsSel, o.statuts) })).filter((x, i) => x.on || i === 0 || x.n > 0 || ongletsAttendus.has(x.o.cle) || ongletsMontres.current.has(x.o.cle)).map(({ o, n, on }) => <button key={o.cle} type="button" role="tab" className="n-segmente-choix" aria-selected={on ? 'true' : 'false'}
-              data-px-onglet={o.cle} data-px-onglet-n={Array.isArray(lignes) && (n || !zeroPasSu) ? String(n) : ''} onClick={() => setStatutsSel(new Set(o.statuts))}><span className="n-segmente-libelle">{o.libelle}</span><span className="n-segmente-n" data-n-seg-cale={'0'.repeat(chiffresDe(o.cle, n))} aria-hidden={lusOnglets ? undefined : 'true'}><span>{lusOnglets ? (!n && zeroPasSu ? '—' : n) : ''}</span></span></button>)}
+              data-px-onglet={o.cle} data-px-onglet-n={Array.isArray(lignes) && o.su !== 'lecture' && (n || !(zeroPasSu || o.su === 'passu')) ? String(n) : ''} onClick={() => setStatutsSel(new Set(o.statuts))}><span className="n-segmente-libelle">{o.libelle}</span><span className="n-segmente-n" data-n-seg-cale={'0'.repeat(chiffresDe(o.cle, n))} aria-hidden={lusOnglets && o.su !== 'lecture' ? undefined : 'true'}><span>{lusOnglets && o.su !== 'lecture' ? (!n && (zeroPasSu || o.su === 'passu') ? '—' : n) : ''}</span></span></button>)}
           </div></div> : null}
           {avantOutils}
           {outils}

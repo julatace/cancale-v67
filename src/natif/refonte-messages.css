@@ -772,3 +772,8 @@
   .vrm-main.vrm-main .n-auto-vivant .n-rangee-corps { min-height: 44px !important; }
 }
 }
+/* (1er janv. 2027, banc cases-fixes) Messages à l'ordinateur : l'état de l'extension garde SA place dès la première image (le plus long mesure 292 px) ; en arrivant, il
+   élargissait deux fois la barre du haut et rétrécissait la ligne du titre de 293 px. Sous 1 200 px, il n'est que le point et le geste (règle plus haut). */
+@media (min-width: 1200px) { html[data-design="v2"]:root:root body .vrm-main[data-ecran="messages"] > .vrm-barre-haut > .vrm-barre-haut-droite { display: flex !important; justify-content: flex-end !important; min-width: 292px; margin-right: 8px !important; }
+  /* « Extension ? » (on la cherche, 2,5 s au plus) ne dit rien encore et s'élargissait de 135 px avec la réponse : la pastille naît avec sa réponse. */
+  .vrm-main[data-ecran="messages"] .n-msg-statut-pastille[data-msg-statut="verif"] { visibility: hidden !important; } }

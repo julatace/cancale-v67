@@ -64,7 +64,7 @@ function placeMention(hote, enveloppe, portee = null, deja = null) {
         // la largeur réelle du texte (un titre en bloc pleine largeur n'occupe que ses lettres)
         let dr = r.right;
         if (e.childNodes.length === 1 && e.firstChild.nodeType === 3) { try { const rg = document.createRange(); rg.selectNodeContents(e); dr = rg.getBoundingClientRect().right; } catch (_) {} }
-        if (dr > gauche && r.left < droite) return true;
+        if (dr > gauche && r.left < droite && getComputedStyle(e).visibility !== 'hidden') return true;   // (1er janv. 2027) un bloc caché ne dessine rien : la mention montait de 76 px une image (Annonces, ordinateur), puis revenait
       }
       return false;
     };

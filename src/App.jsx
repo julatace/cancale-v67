@@ -585,7 +585,7 @@ class FiletVoyant extends React.Component {
   componentDidCatch(err) { try { noterPlantage(err, { origine: 'secondaire', ecran: 'voyant', version: typeof __BUILD__ !== 'undefined' ? String(__BUILD__) : '' }); } catch (_) {} }
   render() { return this.state.rate ? null : this.props.children; }
 }
-const voyantApp = (forme) => <FiletVoyant><Suspense fallback={<span aria-hidden="true" data-voyant-place={forme} className={forme === 'tete' ? 'n-voyant' : undefined} style={forme === 'tete' ? { width: 44, height: 44, flex: 'none' } : { display: 'block', height: 52 }}>{forme === 'tete' ? <span className="n-bouton-icone n-voyant-rond"><Icon name="ordi" size={18}/></span> : null}</span>}><BoutonVoyant base={`${SUPABASE_URL}/rest/v1`} entetes={sbAuth} Icon={Icon} onMaj={ouvrirPageExtension} forme={forme}/></Suspense></FiletVoyant>;
+const voyantApp = (forme) => <FiletVoyant><Suspense fallback={<span aria-hidden="true" data-voyant-place={forme} className={forme === 'tete' ? 'n-voyant' : undefined} style={forme === 'tete' ? { width: 44, height: 44, flex: 'none', display: 'grid', placeItems: 'center' } : { display: 'block', height: 52 }}>{forme === 'tete' ? <span className="n-bouton-icone n-voyant-rond"><Icon name="ordi" size={18}/></span> : null}</span>}><BoutonVoyant base={`${SUPABASE_URL}/rest/v1`} entetes={sbAuth} Icon={Icon} onMaj={ouvrirPageExtension} forme={forme}/></Suspense></FiletVoyant>;
 const Communaute = lazySur(() => import("./communaute/Communaute.jsx"));
 // (30 nov., marque-lue) « Préparer mes photos » d'un geste (le « + » de la barre, la barre latérale, le Menu) — chargé au 1er toucher.
 const PreparerPhotos = lazySur(() => import("./enAttente/PreparerPhotos.jsx"));
@@ -31428,7 +31428,8 @@ function ongletLienSimple(search) {
     if (t === 'favoris') { window.__vrmMsgZone = 'favoris'; window.__vrmMsgZoneEspace = 'favoris'; return 'messages'; }
     // (1er janv. 2027) Un ancien nom d'écran (`paires`, `inventory`…) montait aussi Aujourd'hui d'abord : son squelette passait devant la copie d'Annonces.
     const d = ONGLETS_DEPLACES[t], v = t === ID_PAIRES ? dernierePaire() : d && d[1] == null && !ongletColisLien(search) ? d[0] : t;
-    return ECRANS_COPIE.includes(v) || ECRANS_SANS_COMPTA.includes(v) ? v : null; } catch (_) { return null; }
+    // (1er janv. 2027, banc cases-fixes) Paramètres aussi : son lien montrait l'en-tête de Ma journée 100 ms, puis le sien.
+    return ECRANS_COPIE.includes(v) || ECRANS_SANS_COMPTA.includes(v) || v === 'settings' ? v : null; } catch (_) { return null; }
 }
 const ESSENTIELS_ECRAN = {
   // (21 nov., lot journee-stats — captures de Julien : « Mis à jour il y a 2 h » et la roue, longtemps) Ma journée n'attend
