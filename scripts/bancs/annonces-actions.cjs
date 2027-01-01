@@ -317,7 +317,7 @@ const dialogueHorsChoix = () => [...document.querySelectorAll('[role="dialog"], 
           // (23 déc., en vérification — Julien : « pas la même chose que masqué ») 9104 (`is_processing` lu) porte SON état
           // `verification`, jamais `masquee` ni `enligne` ; sa puce dit « Pourquoi ? » (title) ; masquée, en ligne : les leurs.
           { const V = await pg.evaluate(() => { const x = [...document.querySelectorAll('[data-eg-article="vinted#9104"]')].find((e) => e.getClientRects().length);
-              const t = x ? [...x.querySelectorAll('[title]')].map((e) => e.getAttribute('title')).find((v) => /Vinted/.test(v || '')) || '' : ''; return { vu: !!x, titre: t }; });
+              const t = x ? [...x.querySelectorAll('[title]')].map((e) => e.getAttribute('title')).find((v) => /Vinted vérifie/.test(v || '')) || '' : ''; return { vu: !!x, titre: t }; });   // (1er janv.) la RAISON, pas le titre « Vinted » du logo du site, qui suffisait par hasard
             dit(L['9104'] && L['9104'].etat === 'verification' && L['9110'].etat === 'masquee' && L['9102'].etat === 'enligne' && V.vu && /Vinted/.test(V.titre),
               `S ${T} en vérification ≠ masquée ≠ en ligne : 9104 « verification » avec son « Pourquoi ? »`, JSON.stringify({ e9104: L['9104'] && L['9104'].etat, e9110: L['9110'] && L['9110'].etat, V })); }
           // (9 déc., décision de Julien — maquette 02) UNE liste et un filtre de compte, plus de groupes par compte. La même règle, sous

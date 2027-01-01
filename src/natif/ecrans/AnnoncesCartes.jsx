@@ -294,7 +294,10 @@ export function RangeeArticle({ a, forme = 'a', onOuvrir, onGestes = null, selec
                 {/* (14 déc., Julien : « laisse bien les logos… ces choses inutiles, tu les enlèves ») Le site est SON logo (le nom au lecteur
                     d'écran), puis l'âge : « 295 [logo] 13 j » — moins de mots, la même information. */}
                 {grise && selection.raison ? <span className="n-ar-v4-lieu" data-ad-raison="">{selection.raison}</span> : trace ? <span className="n-ar-v4-lieu">{texteTrace(trace)}</span>
-                  : <>{!brouillon && comptes ? <MotCompte comptes={comptes} sites={sitesMeles}/> : null}
+                  : <>{/* (1er janv.) « En vérification » se dit aussi dans la liste (23 déc., Julien : « pas la même chose que masqué ») : le seul
+                        état qu'aucun filtre ne nomme ; les autres restent sans étiquette. */}
+                    {b === 'verification' ? <span className="n-ar-v4-lieu" data-ad-bandeau="verification" title={tr('egalite.verif.pourquoi')}>{tr('tableau.etat.verification')}</span> : null}
+                    {!brouillon && comptes ? <MotCompte comptes={comptes} sites={sitesMeles}/> : null}
                     {/* (31 déc.) dans l'espace d'un site, SA marque seule ne dit rien de plus : la place va au nom du compte */}
                     {/* … ; plusieurs sites mêlés : la marque est sur l'avatar de chaque compte (un site sans compte lu garde son logo) */}
                     {/* (29 déc., coutures) les sites VRAIS de l'article (`sitesTous`, avant la restriction de l'espace d'un site) */}

@@ -2579,6 +2579,7 @@ import './ui/listes-recherche.css';
 import "./styles-refonte-ms.css";   // (14 nov., refonte) Messages, E-mails, Stock : la liste d'abord, des rangées denses, le fil comme Messages d'iPhone — portée par leurs classes seulement
 import "./coque-native.css";   // (19 nov., « VRM natif ») le pont : les contrôles des pièces natives ne prennent plus les styles d'avant sans couche (sa place : avant styles-tablette et le studio, audits coque-tablette et studio S3 ; elle gagne par la spécificité, pas par l'ordre)
 import "./natif/echelle-dense.css";   // (21 nov., style « 2e jet ») l’échelle réduite sur les écrans d’avant — docs/passation/2026-11-21-style-vintex.md
+import './natif/lisible-reglages.css'; // (1er janv.) réglages, connexions, L'IA, automatisations et la feuille État des actions : 15 px, de l'encre
 import "./styles-tablette.css";   // (11 nov., iPad) la coque ordinateur AU DOIGT : 44 px, rien au survol, rail libellé — sous `data-tablette` seulement, EN DERNIER
 // (14 nov., décision de Julien) STUDIO BLEU CLAIR — les deux polices, puis LE studio : EN DERNIER (après styles-vitrine,
 // styles-systeme et styles-tablette). Jetons --sb-*, quatre formes de bouton, la coque (docs/design/studio-bleu-clair.md).
@@ -2658,7 +2659,6 @@ import { PastilleEtat } from "./natif/PastilleEtat.jsx";   // (10 déc., pop-ups
 import { CaseRisques, avecRisques } from './abonnement/risques.jsx';
 // ⟦→ ecrans/EcransRares.jsx #5⟧
 import './abonnement/plans.css'; // (8 nov.) style de ./abonnement/RecapPaiement.jsx, gardé à sa place (son écran est chargé à la demande)
-import './natif/lisible-reglages.css'; // (1er janv.) réglages, connexions, L'IA, automatisations et la feuille État des actions : 15 px, de l'encre
 import './natif/logo-site.css'; // (8 nov.) style de ./abonnement/RecapPaiement.jsx, gardé à sa place (son écran est chargé à la demande)
 import './plateformes/marque-site.css'; // (8 nov.) style de ./abonnement/RecapPaiement.jsx, gardé à sa place (son écran est chargé à la demande)   // (23 déc.) le prix payé, dit avant « S'abonner » (porte comprise)
 import { tr, trOu, langueDetectee, listeDansLaLangue, heure as heureLangue, dateRelative as dateRelativeLangue, date as dateLangueCR, aCle as aCleTr, LANGUES, NOMS_LANGUES, choisirLangue, langueCourante, localeCourante, monnaie as monnaieI18n, ajouterSourceApp, abonnerLangue, poserVarianteArticle, langueChoisie, choixLangueOuvert } from "./i18n/index.js";
