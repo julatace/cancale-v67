@@ -30,6 +30,7 @@ import { ecritureMini, ficheAvecSaisie } from '../publier/avantPublier.js';
 import PhotosAvantPublier from '../qualite/PhotosAvantPublier.jsx';   // (23 déc., ext-qualite) photos sombres, floues ou petites
 import { patchDelier, opPrixParNumDelier } from '../relierAutreAchat.js';   // (1er déc.) « Relié » ⇒ délier (confirmé)
 import { useFileAussi } from './fileAussiApp.js';
+import { filtrerVisibles } from '../plateformesVisibles.js';
 import { estPropose, parmiProposes } from '../plateformesOuvertesApp.js';   // (27 déc., Julien) seuls les sites proposés
 import { bleamDe } from '../reglagesAutoLigne.js';
 import { FA_SITES, FA_SITES_AUSSI, faCle } from './fileAussi.js';
@@ -1678,7 +1679,9 @@ function Article({ M, f, vignette, etat, onFermer, maj, aConfirmerVinted = false
   // L'état sur chaque site (src/enAttente.js `etatsSitesFiche`) et les propositions d'ailleurs (photo proche, SON toucher).
   const lu = sites || {};
   const relies = { leboncoin: new Set(Object.keys(M.load('vrm_lbc_liens', {}) || {})), vestiaire: new Set(Object.keys((M.vcCarte ? M.vcCarte('vrm_vc_liens') : M.load('vrm_vc_liens', {})) || {})) };
-  const props = sites ? propositionsAutresSites({ fiche: f, empreintesSites: lu.empreintes || {}, relies }) : [];
+  // (1er janv. 2027) Une annonce d'un site CACHÉ (30 déc., Julien : « rien de visuellement présent », src/plateformesVisibles.js) n'est pas proposée :
+  // « C'est l'annonce Vestiaire Collective… » s'affichait encore ici. Ses liens déjà posés ne bougent pas.
+  const props = sites ? filtrerVisibles(propositionsAutresSites({ fiche: f, empreintesSites: lu.empreintes || {}, relies }), (x) => x.site) : [];
   const etats = etatsSitesFiche(f, { cle: etat.cle, vus: { vinted: etat.portesVinted.has(k), leboncoin: lu.leboncoin ? lu.leboncoin.ids : null, vestiaire: lu.vestiaire ? lu.vestiaire.ids : null, ebay: lu.ebay || null, ebayIds: lu.ebayIds || null },
     aConfirmer: { vinted: aConfirmerVinted, leboncoin: props.some((x) => x.site === 'leboncoin'), vestiaire: props.some((x) => x.site === 'vestiaire') } });
   const prixEnr = () => { const n = Number(String(prix).replace(',', '.').trim()); const v = Number.isFinite(n) && n > 0 && n < 100000 ? Math.round(n * 100) / 100 : undefined; if (v !== f.prix) modifier({ prix: v }); };
