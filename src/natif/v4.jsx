@@ -108,7 +108,7 @@ export function EmplacementValeur({ valeur = '', date = '', defaut = false, ancr
 // « pas su », ni morceau de ligne (un 0 dessiné y dirait « aucune vente ») ; la lettre allumée est AUJOURD'HUI ; le toucher s'arrête à
 // aujourd'hui ; la valeur au repos se pose au-dessus du point du jour (pas au bord droit). `va` (le même jour de la semaine passée) :
 // un trait pointillé discret, seulement s'il a au moins deux jours lus. Le lundi matin, un seul point : voulu (le point d'encre).
-export function CourbeSept({ jours = null, libelle = '', attrs = null, valeurDefaut = false, semaine = false }) {
+export function CourbeSept({ jours = null, libelle = '', attrs = null, valeurDefaut = false, semaine = false, lecture = false }) {
   const L = Array.isArray(jours) ? jours.slice(-7) : [];
   const avenir = L.map((j) => !!(semaine && j && j.avenir));
   const vals = L.map((j, i) => (!avenir[i] && j && j.v != null && Number.isFinite(Number(j.v)) ? Number(j.v) : null));
@@ -131,7 +131,7 @@ export function CourbeSept({ jours = null, libelle = '', attrs = null, valeurDef
     <figure className={cx('n-v4-graphe', 'gs', tj && 'is-touche')} role="img" aria-label={libelle + (tj ? ' · ' + lire : repos)} {...tAttrs} data-v4-courbe={vals.map((v) => (v == null ? '' : String(Math.round(v * 100)))).join(',')}
       data-v4-courbe-jours={semaine ? L.map((j) => (j ? j.cle : '')).join(',') : undefined} data-v4-courbe-avenir={semaine ? avenir.map((a) => (a ? '1' : '0')).join(',') : undefined}
       data-v4-courbe-auj={semaine ? String(iAuj) : undefined} data-v4-courbe-avant={avecAvant ? valsA.map((v) => (v == null ? '' : String(Math.round(v * 100)))).join(',') : undefined} {...(attrs || {})}>
-      <DessinSemaine jours={cases} vals={L.length ? vals : cases.map(() => null)} avant={valsA} avecAvant={avecAvant} avenir={L.length ? avenir : cases.map(() => true)} auj={L.length ? iAuj : -1} choisi={ti != null ? ti : null} lire={lire} lecture={!valeurDefaut}/>
+      <DessinSemaine jours={cases} vals={L.length ? vals : cases.map(() => null)} avant={valsA} avecAvant={avecAvant} avenir={L.length ? avenir : cases.map(() => true)} auj={L.length ? iAuj : -1} choisi={ti != null ? ti : null} lire={lire} lecture={lecture}/>
     </figure>
   );
 }
