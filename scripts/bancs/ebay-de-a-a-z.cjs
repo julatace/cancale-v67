@@ -123,8 +123,11 @@ const capture = async (pg, nom) => {
     const choisir = async (ym) => { const s = pg.locator('[data-cot-periode]').filter({ visible: true }).first(); if (await s.count()) await s.selectOption(ym); await pg.waitForTimeout(900); return vue(pg); };
     const jan = await choisir('2027-01');
     dit(jan.ventes === reste && jan.comptes[cle] === attendu, `B ${T} : janvier sur « Cotisations »`, J(jan));
+    dit(await pg.locator('[data-cot-manque]').filter({ visible: true }).count() === 0, `B ${T} : janvier n'a rien qui manque (celles de décembre n'y débordent pas)`);
     await sain(pg, `B ${T}`, errs); await capture(pg, `${nom}-janvier-${vp.width}`);
     const dec = await choisir('2026-12');
+    const nManque = await pg.evaluate(() => { const e = [...document.querySelectorAll('[data-cot-manque]')].find((x) => x.getClientRects().length); return e ? e.getAttribute('data-cot-manque') : null; });
+    dit(nManque === '3', `D ${T} : décembre dit ses 3 ventes pas encore dedans (remboursée en partie, livres, frais pas lus)`, String(nManque));
     dit(dec.ventes === '58000' && dec.couvert === '0', `C ${T} : décembre 2026 entier à déclarer soi-même, 580 €`, J(dec)); await capture(pg, `${nom}-decembre-${vp.width}`);
     await ctx.close();
   });
