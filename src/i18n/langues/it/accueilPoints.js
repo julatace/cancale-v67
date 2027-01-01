@@ -11,6 +11,6 @@ export default {
   "accueil.moment.compta.point2": "«Ho dichiarato»: una vendita annotata non si riconta mai altrove.",
   "accueil.moment.comptes.point1": "Un’offerta si decide da VRM: accettare, rifiutare o proporre un prezzo.",
   "accueil.moment.comptes.point2": "Sei tu a cliccare; VRM agisce a nome dell’account aperto sul tuo computer.",
-  "accueil.moment.extension.point1": "Agisce solo per l’account aperto nella tua scheda, al massimo 50 azioni all’ora.",
+  "accueil.moment.extension.point1": "Agisce solo per l’account aperto nella tua scheda, 50 azioni all’ora di base.",
   "accueil.moment.extension.point2": "Nessuna eliminazione senza la tua conferma; le sue automazioni restano spente finché non le accendi.",
 };

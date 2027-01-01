@@ -11,6 +11,6 @@ export default {
   "accueil.moment.compta.point2": "« J’ai déclaré » : une vente notée ne se recompte jamais ailleurs.",
   "accueil.moment.comptes.point1": "Une offre se tranche depuis VRM : accepter, refuser ou proposer un prix.",
   "accueil.moment.comptes.point2": "C’est toi qui cliques ; VRM agit au nom du compte ouvert sur ton ordinateur.",
-  "accueil.moment.extension.point1": "Elle agit seulement au nom du compte ouvert dans ton onglet, 50 actions par heure au plus.",
+  "accueil.moment.extension.point1": "Elle agit seulement au nom du compte ouvert dans ton onglet, 50 actions par heure par défaut.",
   "accueil.moment.extension.point2": "Aucune suppression sans ta confirmation ; ses automatisations restent éteintes tant que tu ne les allumes pas.",
 };

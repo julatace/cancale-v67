@@ -104,7 +104,7 @@ export default {
   "vtr.cmp.q.essai": "Puis-je essayer sans carte bancaire ?",
   "vtr.cmp.r.essai": "Oui : {n} jours d’essai, sans carte, une seule fois par compte.",
   "vtr.cmp.q.prix": "Combien ça coûte ?",
-  "vtr.cmp.r.prix": "Gratuit avec des limites, puis {ext} ou {pro} par mois. Les prix exacts : page Tarifs.",
+  "vtr.cmp.r.prix": "Gratuit avec des limites, puis {ext}, {pro} ou {ill} par mois. Les prix exacts : page Tarifs.",
   "vtr.cmp.r.sites@ebayOuvert": "Vinted et eBay aujourd’hui. Leboncoin et Vestiaire Collective : dits sur la page d’accueil quand ils ouvrent.",
   "vtr.cmp.q.arret": "Puis-je arrêter facilement ?",
   "vtr.cmp.r.arret": "Oui : résiliation en quelques touchers dans l’app, effective à la fin de la période payée.",

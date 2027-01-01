@@ -18,7 +18,7 @@
 const fs = require('fs');
 const path = require('path');
 const DOSSIER = path.join(__dirname, '..', 'public', 'aide');
-const { ARTICLES, ETAPES_ECRANS } = require('./aide-contenu.cjs');
+const CONTENU = require('./aide-contenu.cjs'), { ETAPES_ECRANS } = CONTENU;
 // (10 nov., lot J) Les étapes du « ? » de chaque écran : le même texte, rangé pour l'app.
 const ETAPES_JS = path.join(__dirname, '..', 'src', 'aideEtapes.js');
 
@@ -30,6 +30,9 @@ const EXTENSION_STORE_URL = (((fs.readFileSync(path.join(__dirname, '..', 'src',
   // (15 déc.) la même garde que `ficheStoreValide` (src/extensionLien.js) : une adresse mal formée ⇒ le zip, jamais un lien mort.
   .replace(/^(?!https:\/\/chromewebstore\.google\.com\/detail\/(?:[A-Za-z0-9%._-]{1,120}\/)?[a-p]{32}$).*$/, '');
 const LIEN_EXTENSION = EXTENSION_STORE_URL || '/VRM-extension.zip';
+// (1er janv.) `sansBoutique: true` : un bloc qui n'a de sens que pour le zip (les pas d'installation) — il part tout seul de la page
+// dès que la fiche de la boutique est posée dans EXTENSION_STORE_URL.
+const ARTICLES = CONTENU.ARTICLES.map((a) => ({ ...a, blocs: a.blocs.filter((b) => !(b && b.sansBoutique && EXTENSION_STORE_URL)) }));
 const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 // (18 déc., revue de lancement n°8) `{{version-extension}}` = la version SERVIE, lue au chargement de la page dans
 // public/extension-version.json par public/aide/aide.js — jamais un numéro figé dans la page (elle disait 5.409.0

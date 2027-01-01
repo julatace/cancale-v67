@@ -78,7 +78,7 @@ li a{color:var(--lien);text-decoration:none}
   <section data-section="lu" aria-labelledby="t-lu">
     <h2 id="t-lu">Ce que VRM lit</h2>
     <ul>
-      <li data-affirmation="lu-comptes"><b>Seulement les comptes que tu relies.</b><span>Vinted : tes annonces, ventes, achats, messages et offres. Leboncoin, eBay et Vestiaire Collective arrivent bientôt.</span></li>
+      <li data-affirmation="lu-comptes"><b>Seulement les comptes que tu relies.</b><span>Vinted et eBay : tes annonces, ventes, achats, messages et offres. Leboncoin et Vestiaire Collective arrivent bientôt.</span></li>
       <li data-affirmation="lu-navigateur"><b>Depuis ton navigateur.</b><span>L’extension VRM lit ce que le site envoie déjà à ta page, avec la session ouverte dans ton onglet. Pour un compte Vinted qu’elle n’a encore jamais lu, le serveur de VRM peut le lire lui-même, au plus <span class="chiffre" data-chiffre="relais-demi-heure">24</span> fois par demi-heure.</span></li>
       <li data-affirmation="lu-mots-de-passe"><b>Jamais tes mots de passe.</b><span>VRM ne te demande pas le mot de passe de Vinted, Leboncoin, eBay ou Vestiaire. eBay se relie par sa propre page de connexion. La session de tes comptes est rangée dans ton espace, à part.</span></li>
       <li data-affirmation="lu-pas-le-reste"><b>Pas le reste.</b><span>Ni ton historique de navigation, ni tes données bancaires, d’identité ou de double vérification.</span></li>
@@ -87,24 +87,28 @@ li a{color:var(--lien);text-decoration:none}
   </section>
 
   <section data-section="clic" aria-labelledby="t-clic">
-    <h2 id="t-clic">Ce qui ne part que sur ton clic</h2>
-    <p class="sous">Rien de tout ça ne part sans toi.</p>
+    <h2 id="t-clic">Ce qui part sur ton clic — ou par une règle que tu allumes</h2>
+    <p class="sous">Au départ, tout est sur ton clic. Une règle n’agit que si tu l’as allumée.</p>
     <ul>
       <li data-affirmation="clic-repondre"><b>Répondre, faire une offre.</b><span>Répondre à un acheteur. Accepter, refuser ou proposer un prix.</span></li>
-      <li data-affirmation="clic-favoris"><b>Écrire à ceux qui ont mis ton annonce en favori.</b><span>Tu choisis le message et tu l’envoies.</span></li>
+      <li data-affirmation="clic-favoris"><b>Écrire à ceux qui ont mis ton annonce en favori.</b><span>Tu choisis le message et tu l’envoies, ou ta règle l’envoie.</span></li>
       <li data-affirmation="clic-supprimer"><b>Supprimer une annonce.</b><span>Ton clic, après une confirmation, ou une règle que tu as allumée. Sur Leboncoin, <span class="chiffre" data-chiffre="lbc-suppressions-heure">10</span> par heure au plus.</span></li>
-      <li data-affirmation="clic-republier"><b>Republier.</b><span>Tu choisis les annonces, l’ordre et l’espacement. C’est toi qui lances.</span></li>
-      <li data-affirmation="clic-publier"><b>Publier, baisser un prix.</b><span>Une annonce sur Leboncoin, eBay ou Vestiaire part de ton clic. Une baisse de prix aussi.</span></li>
+      <li data-affirmation="clic-republier"><b>Republier.</b><span>Tu choisis les annonces, l’ordre et l’espacement. Tu lances, ou tu programmes. L’ancienne annonce est alors supprimée, après la création du brouillon.</span></li>
+      <li data-affirmation="clic-publier"><b>Publier, baisser un prix.</b><span>Une annonce part de ton clic. Une baisse de prix aussi, ou de ta règle, jamais sous ton prix mini.</span></li>
     </ul>
   </section>
 
   <section data-section="auto" aria-labelledby="t-auto">
     <h2 id="t-auto">Ce qui peut se faire seul — si tu l’allumes</h2>
-    <p class="sous">Éteint au départ, sauf le retrait d’un article vendu ailleurs. Tu l’éteins quand tu veux.</p>
+    <p class="sous">Éteint au départ, sauf ce qui évite de vendre deux fois le même article.</p>
     <ul>
       <li data-affirmation="auto-offres"><b>Accepter une offre Vinted à partir de ton prix mini.</b><span>Et refuser sous le seuil que tu as posé, avec ton message.</span></li>
       <li data-affirmation="auto-ebay-offres"><b>Accepter une offre eBay à partir d’un prix.</b><span>C’est eBay qui accepte, sur le prix que tu as posé.</span></li>
       <li data-affirmation="auto-favoris"><b>Écrire aux nouveaux favoris Vinted.</b><span>Dans tes heures, <span class="chiffre" data-chiffre="favoris-jour">30</span> messages par jour et <span class="chiffre" data-chiffre="favoris-heure">15</span> par heure au plus, par défaut.</span></li>
+      <li data-affirmation="auto-republier"><b>Republier à l’heure que tu as choisie.</b><span>Les annonces que tu programmes, <span class="chiffre" data-chiffre="repub-jour">30</span> par jour et par compte au plus, par défaut.</span></li>
+      <li data-affirmation="auto-baisse"><b>Baisser le prix d’une annonce qui dort.</b><span>Selon ta règle, sur tes annonces Vinted et eBay. Jamais sous ton prix mini ou ta règle générale ; sans plancher connu, rien ne baisse.</span></li>
+      <li data-affirmation="auto-reponses"><b>Écrire à l’acheteur après une vente.</b><span>Les messages que tu as choisis : merci, colis au point relais, évaluation.</span></li>
+      <li data-affirmation="auto-masquer"><b>Masquer sur Vinted un article vendu ailleurs — toujours actif.</b><span>Seulement si la vente est prouvée et que c’est le même article. Vente annulée : l’annonce revient. Rien n’est supprimé.</span></li>
       <li data-affirmation="auto-ebay"><b>Retirer d’eBay une annonce vendue ailleurs — allumé au départ.</b><span>Seulement celle qui porte le numéro VRM de l’article vendu : mise en pause si eBay le permet, sinon terminée. Vente annulée : elle revient.</span></li>
       <li data-affirmation="auto-bordereaux"><b>Générer le bordereau d’une vente.</b><span>Celui de la plateforme, déjà payé par l’acheteur.</span></li>
     </ul>
@@ -114,8 +118,8 @@ li a{color:var(--lien);text-decoration:none}
     <h2 id="t-limites">Les limites</h2>
     <p class="sous">Ce que VRM s’interdit de dépasser, sur chacun de tes comptes.</p>
     <ul>
-      <li data-affirmation="limite-heure"><b><span class="chiffre" data-chiffre="actions-heure">50</span> actions par heure et par compte, au plus.</b><span>Tous tes ordinateurs confondus. C’est ta cadence, la même pour un compte neuf dès le premier jour.</span></li>
-      <li data-affirmation="limite-jour"><b><span class="chiffre" data-chiffre="actions-jour">200</span> actions par jour et par compte Vinted.</b><span>C’est le réglage de départ. Tu peux le baisser.</span></li>
+      <li data-affirmation="limite-heure"><b><span class="chiffre" data-chiffre="actions-heure">50</span> actions par heure et par compte, par défaut.</b><span>Tous tes ordinateurs confondus, la même cadence pour un compte neuf dès le premier jour. Tu la règles, de <span class="chiffre" data-chiffre="actions-heure-min">10</span> à <span class="chiffre" data-chiffre="actions-heure-max">100</span>.</span></li>
+      <li data-affirmation="limite-jour"><b><span class="chiffre" data-chiffre="actions-jour">200</span> actions par jour et par compte Vinted, par défaut.</b><span>Tu le règles, de <span class="chiffre" data-chiffre="actions-jour-min">20</span> à <span class="chiffre" data-chiffre="actions-jour-max">1000</span>. Plus haut, le risque monte.</span></li>
       <li data-affirmation="limite-une"><b>Une seule demande à Vinted à la fois.</b><span>Jamais deux en même temps.</span></li>
       <li data-affirmation="limite-pause"><b>Une pause dès que Vinted refuse.</b><span>Trop de demandes ou accès refusé : tout s’arrête <span class="chiffre" data-chiffre="pause-min">15</span> minutes, plus longtemps si ça recommence, jusqu’à <span class="chiffre" data-chiffre="pause-max">4</span> heures. Pendant la pause, rien ne part, même sur ton clic. Puis, pendant 24 heures, ce compte est ralenti à <span class="chiffre" data-chiffre="prudence-heure">20</span> actions par heure.</span></li>
       <li data-affirmation="limite-verification"><b>Un arrêt net sur une vérification.</b><span>Si Vinted demande de prouver que tu n’es pas un robot, l’automatique s’arrête jusqu’à ce que tu touches « Reprendre ».</span></li>
@@ -126,10 +130,10 @@ li a{color:var(--lien);text-decoration:none}
   <section data-section="jamais" aria-labelledby="t-jamais">
     <h2 id="t-jamais">Ce que VRM ne fera jamais</h2>
     <ul>
-      <li class="jamais" data-affirmation="jamais-souris"><b>Prendre la main sur ta souris ou ton clavier.</b><span>Ta souris et ton clavier restent à toi. Sur Vinted, la republication remplit par défaut le formulaire de Vinted dans un onglet à part, nommé dans le panneau : ce sont des clics faits par l’extension, que Vinted peut voir (l’autre méthode, au choix dans Paramètres, envoie les demandes que ta page enverrait). Sur Leboncoin, eBay et Vestiaire, l’annonce que tu lui demandes de préparer est remplie dans ton onglet, sous tes yeux.</span></li>
+      <li class="jamais" data-affirmation="jamais-souris"><b>Prendre la main sur ta souris ou ton clavier.</b><span>Ta souris et ton clavier restent à toi. Sur Vinted, la republication envoie les demandes que ta page enverrait, depuis ton onglet vinted.fr ouvert. Sur eBay, l’annonce que tu lui demandes de préparer est remplie dans ton onglet, sous tes yeux.</span></li>
       <li class="jamais" data-affirmation="jamais-supprimer"><b>Supprimer une annonce sans ton accord.</b><span>Il faut ton clic, ou une règle que tu as allumée.</span></li>
-      <li class="jamais" data-affirmation="jamais-etiquette"><b>Acheter une étiquette avec ton argent.</b><span>Les bordereaux sont ceux de la plateforme, payés par l’acheteur. Sur eBay, VRM ne pose jamais « livraison gratuite ».</span></li>
-      <li class="jamais" data-affirmation="jamais-prix-achat"><b>Deviner ton prix d’achat.</b><span>C’est toi qui le saisis. VRM peut te proposer le montant lu sur ton reçu d’achat : rien n’est écrit sans ton geste. S’il manque, ton bénéfice le dit.</span></li>
+      <li class="jamais" data-affirmation="jamais-etiquette"><b>Acheter une étiquette sans ton accord.</b><span>Les bordereaux sont ceux de la plateforme, payés par l’acheteur. Sur eBay, tu peux allumer l’achat d’étiquettes : éteint au départ, prix exact affiché, puis ta confirmation à chaque fois. VRM ne pose jamais « livraison gratuite ».</span></li>
+      <li class="jamais" data-affirmation="jamais-prix-achat"><b>Deviner ton prix d’achat.</b><span>Le montant de ton reçu se pose seul quand l’achat est relié à l’article. Sinon, c’est toi qui le saisis, et ta saisie n’est jamais écrasée. S’il manque, ton bénéfice le dit.</span></li>
       <li class="jamais" data-affirmation="jamais-vendre"><b>Vendre tes données.</b><span>Ni publicité, ni profil marketing.</span></li>
     </ul>
   </section>
@@ -165,9 +169,9 @@ li a{color:var(--lien);text-decoration:none}
     <h2 id="t-donnees">Tes données</h2>
     <ul>
       <li data-affirmation="donnees-ou"><b>Rangées en Europe.</b><span>Ta base est chez Supabase, en Irlande. Elle ne rend tes données qu’à ta session : aucun autre vendeur ne les voit.</span></li>
-      <li data-affirmation="donnees-journal"><b>Ce que VRM a fait en ton nom.</b><span><span class="chemin">Paramètres → Mon compte → Ce que VRM lit et fait</span>.</span></li>
-      <li data-affirmation="donnees-exporter"><b>Tout exporter, quand tu veux.</b><span><span class="chemin">Ce que VRM lit et fait → Exporter mes données</span> : un fichier avec tes données, même sans abonnement. Ce qui n’y est pas (PDF des bordereaux, jetons de connexion) est dit dedans.</span></li>
-      <li data-affirmation="donnees-supprimer"><b>Tout supprimer.</b><span><span class="chemin">Supprimer mon compte</span>, tout en bas de Mon compte : tout est effacé tout de suite par le serveur. Les factures Pro que tu as émises sont gardées 10 ans, sans accès, parce que la loi l’exige. Pour effacer aussi les copies de sécurité de la base, écris-nous.</span></li>
+      <li data-affirmation="donnees-journal"><b>Ce que VRM a fait en ton nom.</b><span><span class="chemin">Paramètres → Données et sécurité → Journal : ce que VRM a fait</span>.</span></li>
+      <li data-affirmation="donnees-exporter"><b>Tout exporter, quand tu veux.</b><span><span class="chemin">Paramètres → Données et sécurité → Exporter mes données</span> : un fichier avec tes données, même sans abonnement. Ce qui n’y est pas (PDF des bordereaux, jetons de connexion) est dit dedans.</span></li>
+      <li data-affirmation="donnees-supprimer"><b>Tout supprimer.</b><span><span class="chemin">Paramètres → Compte et abonnement → Supprimer mon compte</span>, tout en bas : tu as <span class="chiffre" data-chiffre="suppression-jours">30</span> jours pour annuler, puis tout est effacé par le serveur. Les factures Pro que tu as émises sont gardées 10 ans, sans accès, parce que la loi l’exige. Pour effacer aussi les copies de sécurité de la base, écris-nous.</span></li>
     </ul>
   </section>
 
