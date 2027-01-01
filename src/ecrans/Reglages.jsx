@@ -7843,14 +7843,14 @@ function RegimeSetting({ nu = false }) {
         {/* (1er nov.) La ligne courte (« Je vends mes propres affaires », « SAS, SASU… »)
             aide à se reconnaître : elle n'était dite que dans Comptabilité. */}
         {regimesFiscaux().map(([id,t,qui,d])=>(
-          <button type="button" key={id} onClick={()=>pick(id)} style={{textAlign:'left',display:'flex',gap:10,alignItems:'flex-start',padding:'10px 12px',borderRadius:12,cursor:'pointer',
+          <button type="button" key={id} aria-pressed={regime===id} data-regime-choix={id} onClick={()=>pick(id)} style={{textAlign:'left',display:'flex',gap:10,alignItems:'flex-start',padding:'10px 12px',borderRadius:12,cursor:'pointer',
             border:`1px solid ${regime===id?C.accent:C.border}`,background:regime===id?`${C.accent}12`:'transparent'}}>
             <span style={{flexShrink:0,width:18,height:18,marginTop:1,borderRadius:12,border:`2px solid ${regime===id?C.accent:C.border}`,display:'flex',alignItems:'center',justifyContent:'center'}}>
               {regime===id && <span style={{width:9,height:9,borderRadius:12,background:C.accent}}/>}
             </span>
             <span style={{minWidth:0}}>
-              <span style={{fontSize:13,fontWeight:600,color:C.text,display:'block'}}>{t} <span data-regime-qui="" style={{fontWeight:400,color:C.muted}}>· {qui}</span></span>
-              <span style={{fontSize:12,color:C.muted,lineHeight:1.4}}>{d}</span>
+              <span style={{fontSize:16,lineHeight:'22px',fontWeight:600,color:C.text,display:'block'}}>{t} <span data-regime-qui="" style={{fontWeight:400,color:C.muted}}>· {qui}</span></span>
+              <span style={{fontSize:14,color:C.muted,lineHeight:1.4}}>{d}</span>
             </span>
           </button>
         ))}

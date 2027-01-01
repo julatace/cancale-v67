@@ -41,6 +41,8 @@ export { POUR, MODES, TITRE_MOTS_MAX, PHRASE_MOTS_MAX, SITES, SITES_DEPUIS, CART
 
 
 export const NOUVEAUTES = Object.freeze([
+  // (1er janv., v20-reglages) Un réglage posé suit l'appareil et agit : modèle de N°, format de colis, suggestions par site, prix plancher aux enchères.
+  { id: 'reglages-appliques', date: '2027-01-01', titre: 'Un réglage posé est un réglage appliqué', phrase: 'N°, format de colis, suggestions : partout, sur chaque appareil.', tab: 'settings', pour: 'tous', mode: 'tous', sites: ['tous'] },
   // (31 déc., v18-retrait — Julien : « juste le code… je ne savais pas où aller, pas de QR ») La carte à retirer : transporteur et article du colis réuni ; sinon « Transporteur pas su » et « Ouvrir dans Vinted ».
   { id: 'retrait-ouvrir-vinted', date: '2026-12-31', titre: 'Colis à retirer : où aller, le QR', phrase: 'Sans QR reçu, « Ouvrir dans Vinted » mène au tien.', tab: 'achats', pour: 'tous', mode: 'tous', sites: ['vinted'], cible: '[data-av-ouvrir-vinted]' },
   // (31 déc., v18-mails-app — Julien : « les mails peuvent être dans l'app pour tout le monde et pas dans l'extension ») L'onglet E-mails

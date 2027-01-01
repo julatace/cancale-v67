@@ -6,6 +6,12 @@
 // (`SITES_DEPUIS`), chaque nouveauté DOIT avoir ses quatre traductions (scripts/audit-quoi-de-neuf.cjs).
 // Chargé avec src/nouveautes.js (à la demande), jamais au démarrage.
 export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
+  'reglages-appliques': {
+    en: ['Set it once, VRM applies it', 'Numbers, parcel size, suggestions: everywhere, on every device.'],
+    es: ['Lo ajustas una vez, VRM lo aplica', 'N.º, tamaño de paquete, sugerencias: en todos tus dispositivos.'],
+    it: ['Lo imposti una volta, VRM lo applica', 'Numeri, formato del pacco, suggerimenti: su ogni dispositivo.'],
+    de: ['Einmal eingestellt, von VRM angewandt', 'Nummern, Paketgröße, Vorschläge: auf jedem Gerät.'],
+  },
   'mon-style': {
     en: ['My style: VRM writes like you', 'Title and description based on your best listings.'],
     es: ['Mi estilo: VRM escribe como tú', 'Título y descripción según tus mejores anuncios.'],
