@@ -246,6 +246,9 @@ const ouvrirFiche = async (pg, tel, titre) => {
   await row.scrollIntoViewIfNeeded(); if (tel) await row.tap(); else await row.click();
   await pg.locator('[data-fiche-paire]').first().waitFor({ timeout: 10000 });
   await pg.waitForTimeout(800);
+  // (1er janv. 2027) Au téléphone (fiche v4), le coût réel d'une vente sans N° est sous « ⋯ » → « Plus ».
+  const pts = pg.locator('.n-v4f-pouce-plus').first();
+  if (tel && await pts.count()) { await pts.click(); await pg.waitForTimeout(500); await pg.locator('[data-fd-v4-reste]').first().click(); await pg.waitForTimeout(700); }
   const tv = pg.locator('[data-fd-tout-voir]');
   if (await tv.count() && await tv.first().getAttribute('aria-expanded') !== 'true') { await tv.first().click(); await pg.waitForTimeout(600); }
 };
@@ -307,8 +310,8 @@ async function ventes(b, port, tel, sombre) {
     await r6.pg.waitForTimeout(6000);
     await essaie(`${T} V6`, async () => {
       await ouvrirFiche(r6.pg, tel, 'Air Max 90');
-      const g = await r6.pg.evaluate(() => { const f = document.querySelector('[data-fiche-paire]'); return { net: !!document.querySelector('[data-benef-article]'), t: /54,20|5420/.test(f.outerHTML), prix: /120/.test(f.textContent) }; });
-      dit(!g.net && !g.t && g.prix, `V6 ${T} GRATUIT : le prix de la vente se lit, son bénéfice (54,20 €) nulle part dans la fiche`, g);
+      const g = await r6.pg.evaluate(() => { const f = document.querySelector('[data-fiche-paire]'); return { net: !!document.querySelector('[data-benef-article]'), cadenas: !!document.querySelector('[data-benef-ferme]'), t: /54,20|5420/.test(document.body.innerText + f.outerHTML), prix: /120/.test(f.textContent) }; });
+      dit(!g.net && g.cadenas && !g.t && g.prix, `V6 ${T} GRATUIT : le prix de la vente se lit, son bénéfice (54,20 €) nulle part dans la fiche`, g);
       await r6.pg.screenshot({ path: path.join(SHOTS, `gratuit-fiche-${W}-${th}.png`) });
     });
   } finally { OFFRE = 'pro'; await r6.ctx.close(); }
