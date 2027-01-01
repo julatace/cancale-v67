@@ -2,7 +2,7 @@
 // Déplacement MÉCANIQUE (le code est celui d'App.jsx, inchangé) — voir docs/passation/2026-11-08-demarrage-leger.md.
 import { ordreRecent, quandEbay } from '../ordreRecent.js';
 import { passerPorteSite } from '../navigation/porteSite.js';
-import { useCalculsEtat } from '../abonnement/ChiffreFerme.jsx';
+import { useSommesEtat } from '../abonnement/ChiffreFerme.jsx';
 import { RangeeVerrou } from '../abonnement/ProposerOffre.jsx';
 import { uuidPublication, cleEnvoiEbay } from '../ebay/gerer/regles.js';   // (23 déc., lot ebay-gestion) point 44
 import DansFiche, { useLigneIci } from '../DansFiche.jsx';
@@ -2840,7 +2840,7 @@ function VentesParPaysEbay({ commandes, recu, eur }) {
   );
 }
 function DonneesArgentEbay({ partie = 'argent', data, syncing, syncResult, commandesSuite, soldes, comptesEbay, busy, onSync, onPlus, onConnecter }) {
-  const sommes = useCalculsEtat();
+  const sommes = useSommesEtat();
   const plusieurs = Array.isArray(comptesEbay) && comptesEbay.length >= 2;
   // (11 déc., ebay-incroyable) « pas encore lu » (aucune ligne) n'est PAS une panne ; la date de la dernière lecture RÉUSSIE est dite.
   const quand = (v) => v === undefined ? tr('ecx.don.pasEncore') : v === null ? tr('ecx.don.jamais') : Number(v.capturedAt) > 0 ? tr('ecx.don.lu', { date: dateTr(Number(v.capturedAt), { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) }) : tr('ecx.don.pasEncore');

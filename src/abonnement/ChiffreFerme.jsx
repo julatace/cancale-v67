@@ -57,6 +57,14 @@ export function useSommes(uid = '') {
   return e === 'attente' && tard ? 'passu' : e;
 }
 
+// (1er janv. 2027) La même réponse pour un écran sans l'identifiant du compte sous la main (eBay, Litiges) : true · false (cadenas) · undefined (pas su).
+const uidSession = () => { try { const s = JSON.parse(localStorage.getItem('vrm_session') || 'null'); return s && s.user && s.user.id ? String(s.user.id) : ''; } catch (_) { return ''; } };
+export function useSommesEtat() {
+  const [uid] = React.useState(uidSession);
+  const s = useSommes(uid);
+  return s === 'oui' ? true : s === 'non' ? false : undefined;
+}
+
 // (27 déc.) L'offre PAS LUE (réponse absente ou illisible) : les écrans d'argent ne montrent ni leurs chiffres ni leur porte — la page restait
 // vide sans un mot. Passé 2,5 s, une phrase et « Réessayer » (la porte relit l'abonnement). Base injoignable : la coque le dit déjà, rien ici.
 export function OffrePasLue({ muet = false }) {

@@ -28,7 +28,7 @@ import { resumePaiements } from '../../api/_lib/ebay-paiements.js';
 import { recuParCommande } from './espace.js';
 import { argentVenteEbay } from './apresVente.js';   // (11 déc., lot ebay-apres-vente) prix, frais, reçu, bénéfice d'une vente
 import { lireSources } from '../sourceAchats.js';
-import { useCalculsEtat } from '../abonnement/ChiffreFerme.jsx';   // (1er janv. 2027) les sommes de VRM : dans SON offre, ou un cadenas
+import { useSommesEtat } from '../abonnement/ChiffreFerme.jsx';   // (1er janv. 2027) les sommes de VRM : dans SON offre, ou un cadenas
 import { groupeTableauVisible } from './accompagnement.js';   // (9 déc., lot ebay-accompagnement) mode simple : trafic et santé en expert   // (9 déc., lot espace-ebay) le « Reçu par commande » (règle pure)
 import { Pourquoi } from '../natif/Actions.jsx';
 import { conseilsSante } from '../../api/_lib/ebay-surveiller.js';   // (23 déc., ebay-huit) que faire si la santé baisse
@@ -127,7 +127,7 @@ const Pied = ({ at, lecture, onRelire }) => (at ? <div className="ebt-pied" data
 // rubriques de l'onglet) prend la place des « Gestes » (ils y mènent tous).
 export function TableauEbay({ compte, headers, aExpedier = null, colis = null, commandes = null, onSection, onMessages, onReconnecter, domaine = 'www.ebay.fr', maintenant = Date.now(), espace = null }) {
   const [t, relire, at, lecture] = useLectureEbay('tableau', compte, headers);
-  const sommes = useCalculsEtat();   // true · false (hors de son offre) · undefined (pas lu : aucune somme, aucun cadenas)
+  const sommes = useSommesEtat();   // true · false (hors de son offre) · undefined (pas lu : aucune somme, aucun cadenas)
   const [obs, setObs] = useState(undefined);
   const [enLigne, setEnLigne] = useState(undefined);   // (10 déc.) la case « En ligne » : undefined en cours · null pas su · { n }
   const [titres, setTitres] = useState(undefined);     // (11 déc., robot) les titres courts : undefined en cours · null pas su · { n, ids }
@@ -321,7 +321,7 @@ export function ArgentEbay({ compte, headers, commandes = null, numDe, onReconne
   const dev = String(devise || 'EUR').toUpperCase();
   const [a, relire, at, lecture] = useLectureEbay('argent', compte, headers);
   const [tout, setTout] = useState(false);
-  const sommes = useCalculsEtat();
+  const sommes = useSommesEtat();
   if (a === undefined) return <div className="ebt" data-ebt="argent" data-ebt-etat="en-cours"><Groupe titre={tr('ebt.argent.titre')} large><Squelette n={4}/></Groupe></div>;
   // (23 déc., lot ebay-gestion — grille de Julien) À 9,99 € le SERVEUR ferme les sommes (`sommesFermees`, api/_lib/ebay-gerer.js
   // `fermerSommesArgent`) : chaque commande reste en détail, les totaux disent « Sommes dans Tout VRM » (jamais 0).

@@ -25,7 +25,7 @@ import { ListeGroupee, LigneListe } from './natif/v3.jsx';   // (9 déc., v4 maq
 import { VignetteV4, titreTaille } from './natif/v4.jsx';
 import { Segmente } from './natif/Segmente.jsx';
 import { Groupe } from './natif/index.js';
-import { useCalculsEtat } from './abonnement/ChiffreFerme.jsx';
+import { useSommesEtat } from './abonnement/ChiffreFerme.jsx';
 import { RangeeVerrou } from './abonnement/ProposerOffre.jsx';
 
 // (9 déc., v4 maquette 46) AU TÉLÉPHONE : « En cours N » / « Anciens N » en pilules, puis UNE liste (photo, « Modèle · taille »,
@@ -137,7 +137,7 @@ function Dossier({ c, onDossier }) {
 
 function RetoursParModele({ bi }) {
   const [tout, setTout] = React.useState(false);
-  const calculs = useCalculsEtat();
+  const calculs = useSommesEtat();
   if (!bi) return null;
   // (1er janv. 2027) Un taux de retour par modèle est une ANALYSE (23 déc., Julien : « ni les analyses ») : hors de son offre, la rangée au
   // cadenas ; les retours et litiges eux-mêmes, un par un, restent. Offre pas encore lue ⇒ rien (ni le taux, ni le cadenas).
