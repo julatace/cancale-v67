@@ -66,6 +66,9 @@ const EBAY = [[150, ceMois(3), '34'], [90, ceMois(3, 15), '35']].map(([du, d, n]
   paymentSummary: { totalDueSeller: money(du) }, totalMarketplaceFee: money(Math.round(du * 13) / 100), pricingSummary: { priceSubtotal: money(du), total: money(du + 7.9), deliveryCost: money(7.9) }, lineItems: [{ title: 'Paire inventée eBay ' + n, sku: 'VRM-' + n, legacyItemId: '77' + n }] }));
 rows.push({ id: 'ebay_comptes', data: { rev: 1, comptes: [{ cle: 'aaaaaaaaaaaaaaa1', pseudo: 'ma_boutique_ebay', principal: true, deconnecteLe: null }] } });
 rows.push({ id: 'ebay_orders', data: { rev: 1, orders: EBAY, total: EBAY.length, complet: true, capturedAt: iso(new Date(maintenant.getTime() - 60000)) } });
+// (1er janv. 2027) La date de publication de ses annonces eBay vendues (`ebay_marques.depuis`) : sans elle, VRM ne donne plus de N° à la vente
+// (jamais deviné, `numEbayLu`), donc pas de prix d'achat non plus. La synchro la range toujours : le banc la sert aussi.
+rows.push({ id: 'ebay_marques', data: { marques: {}, depuis: { 7734: iso(avant(1, 5)), 7735: iso(avant(1, 5)) } } });
 rows.push({ id: 'lbc_ventes', data: { ventes: { L71: { txId: 'L71', itemId: '701', isSeller: true, title: 'Paire inventée Leboncoin', price: 4700, parcelColor: 'finished', dateVente: iso(ceMois(2, 16)) } }, capturedAt: iso(maintenant) } });
 const FICHES = {
   '581001': { numero: '31', title: 'Baskets inventées 81001', buyPrice: '45' },
@@ -315,7 +318,7 @@ const suivrePlaces = async (pg, ms) => pg.evaluate(async ([RACINE, ms]) => {
         const QP = VP && VP.q4, sP = QP && QP.jours ? QP.jours.reduce((t, x) => t + x, 0) : null;
         dit(VP && VP.periode === avantYm && QP && QP.vendu && Number(QP.vendu.c) === sP && (!six || QP.vendu.c === '12345600') && centsDe(QP.vendu.n) === Number(QP.vendu.c),
           'G10 · choisir un autre mois : sa période, ses barres (123 456 € à six chiffres), le carré Vendu = ses barres', QP && QP.vendu && `${VP.periode} · ${QP.vendu.n} · ${QP.vendu.c}/${sP}`);
-        const coupe = await pg.evaluate((R) => [...document.querySelectorAll(R + ' [data-v4-gros], ' + R + ' .q4-n, ' + R + ' .n-v4-r b')].filter((e) => e.scrollWidth > e.clientWidth + 1).map((e) => e.textContent), RACINE);
+        const coupe = await pg.evaluate((R) => [...document.querySelectorAll(R + ' [data-v4-gros], ' + R + ' .q4-n, ' + R + ' .n-v4-r b')].filter((e) => e.scrollWidth > e.clientWidth + 1).map((e) => `${e.textContent} (${e.className} ${e.scrollWidth}/${e.clientWidth} px)`), RACINE);
         dit(coupe.length === 0, 'les montants à six chiffres ne sont pas coupés', coupe.join(' | '));
         if (CAP && six) await captureEntiere(pg, T, path.join(CAP, `${nomCap}-mois-six-chiffres.png`));
         await pg.locator(RACINE + ' [data-arg-choix] select').selectOption(`${maintenant.getFullYear()}-${String(maintenant.getMonth() + 1).padStart(2, '0')}`).catch(() => {});
@@ -489,6 +492,8 @@ const q4Vendu = (V) => { const Q = V && V.q4; if (!Q || !Q.vendu) return null; c
     }, 0, true);
     // LE MOIS PLEIN : des ventes sur la plupart des jours de ce mois et sur ~20 jours du mois d'avant, des prix d'achat connus pour
     // la plupart (un bénéfice réaliste) — les captures que Julien regarde ; le cas clairsemé ci-dessus reste à part.
+    // Les jours du mois ÉCOULÉS où `plein` vend : un 1er du mois n'en a qu'un (le banc exigeait 6 barres et rougissait chaque début de mois).
+    const joursVendus = Array.from({ length: maintenant.getDate() }, (_, i) => i + 1).filter((j) => j % 4 !== 3).length;
     const plein = () => {
       const L = []; const fiches = {}; let k = 0;
       const prix = [45, 60, 72, 85, 95, 110, 120, 135, 150, 180];
@@ -516,7 +521,7 @@ const q4Vendu = (V) => { const Q = V && V.q4; if (!Q || !Q.vendu) return null; c
         if (process.env.BANC_SONDE) console.log('   sonde seuils', JSON.stringify(await pg.evaluate(() => { const c = document.querySelector('.n-arg-seuils'); if (!c) return null; const out = []; for (let e = c; e && out.length < 14; e = e.querySelector(':scope > *:not(.n-carte-tete)') || e.firstElementChild) { const st = getComputedStyle(e); const r = e.getBoundingClientRect(); out.push([e.className, Math.round(r.left), Math.round(r.width), st.marginLeft, st.paddingLeft, st.backgroundColor].join(' | ')); } const p = c.parentElement; out.push('parent ' + p.className + ' ' + getComputedStyle(p).paddingLeft + ' ' + Math.round(p.getBoundingClientRect().left)); return out; })));
         const V = await lireVue(pg);
         const z = q4Vendu(V);
-        dit(z && Number(z.c) === z.s && z.pleines >= 6 && !V.ge && !V.auMoins, `mois plein · ${T.nom} : barres sur la plupart des jours, carré Vendu = barres, aucun « ≥ »`, JSON.stringify(z));
+        dit(z && Number(z.c) === z.s && z.pleines >= Math.min(6, joursVendus) && !V.ge && !V.auMoins, `mois plein · ${T.nom} : barres sur la plupart des jours, carré Vendu = barres, aucun « ≥ »`, JSON.stringify(z));
         const deb = await pg.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
         dit(deb <= 1, `mois plein · ${T.nom} : aucun débordement horizontal`, `${deb}px`);
         if (CAP) {

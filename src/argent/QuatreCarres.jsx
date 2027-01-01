@@ -46,9 +46,12 @@ function MiniCarre({ J, k }) {
 export function QuatreCarres({ cases, montant, periode = '', jours = null, pasLus = [] }) {
   const [ouvert, setOuvert] = React.useState('');
   const X = cases.find((x) => x.cle === ouvert) || null;
+  // (1er janv. 2027) La LONGUEUR écrite règle la taille (panneau.css) : « 123 456,00 € » sortait de son carré et se lisait « 123 456,0 ».
+  // Le premier carré a la sienne ; les trois petits partagent la plus longue (une seule taille à côté).
+  const long = (L) => Math.max(4, ...L.map((x) => (x.valeur == null ? 1 : String(montant(x.valeur)).length)));
   return (
     <>
-      <div className="q4" data-q4="" role="group" aria-label={tr('q4.aria')}>{cases.map((x) => {
+      <div className="q4" data-q4="" role="group" aria-label={tr('q4.aria')} style={{ '--q4-l1': long(cases.slice(0, 1)), '--q4-l3': long(cases.slice(1)) }}>{cases.map((x) => {
         const passu = x.valeur == null, texte = passu ? '—' : montant(x.valeur), Tag = x.liste ? 'button' : 'div';
         return (
           <Tag key={x.cle} type={x.liste ? 'button' : undefined} className="q4-c" data-q4-cle={x.cle} data-q4-c={cents(x.valeur)} onClick={x.liste ? () => setOuvert(x.cle) : undefined} {...(x.attrs || {})}>

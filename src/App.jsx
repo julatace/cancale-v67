@@ -30779,7 +30779,10 @@ const _persistAcctCache = ()=>{ if(_persistAcctTimer){ try{ if(_persistAcctTimer
 // (11 nov., états vides) RETOUR DU RÉSEAU avec des listes gardées « pas relues » (src/copieLignes.js) :
 // les caches de lecture de la session sont vidés AVANT que les écrans se remontent (cet écouteur est posé
 // au chargement du module, avant ceux des écrans) ⇒ ils relisent la base, pas la mémoire de la coupure.
-if (typeof window !== 'undefined') window.addEventListener('online', () => {
+// (1er janv. 2027) `online` ne suffisait pas : après trois 503 de suite, `src/baseDouce.js` retient toute lecture 4 s (jusqu'à 2 min). Les
+// relectures du retour étaient refusées sur place, rien ne réessayait, et « Vu à … · pas relu » restait jusqu'au rechargement. On relit
+// aussi quand les lectures ROUVRENT (`vrm:base-lente`, `lente: false`), la garde hors ligne levée (`EVT_RETOUR`), la base revenue.
+const relireApresCoupure = () => {
   try {
     if (!etatCopies()) return;
     viderCacheLignes(); Object.keys(_acctCache).forEach((k) => delete _acctCache[k]); _persistAcctCache();
@@ -30790,7 +30793,14 @@ if (typeof window !== 'undefined') window.addEventListener('online', () => {
     // règle ; la mémoire de 60 s des transactions est oubliée d'abord. Lectures seules.
     _txnMeta = null; _litigesTxn = null; lireTxnMeta().catch(() => {}); lireCapturesDetail({ force: true }).catch(() => {});
   } catch (_) {}
-});
+};
+if (typeof window !== 'undefined') {
+  for (const evt of ['online', EVT_RETOUR, EVT_BASE_REVENUE]) window.addEventListener(evt, relireApresCoupure);
+  // Une base qui hésite ouvre et referme plusieurs fois par seconde : on attend 1,2 s de calme (jamais une rafale sur une base qui peine).
+  let tRouvre = null;
+  window.addEventListener('vrm:base-lente', (e) => { clearTimeout(tRouvre); if (!(e && e.detail && e.detail.lente === false)) return;
+    tRouvre = setTimeout(() => { if (!etatCopies()) return; relireApresCoupure(); try { window.dispatchEvent(new Event('vrm:relire-copies')); } catch (_) {} }, 1200); });
+}
 const _persistAcctCacheBientot = ()=>{ if(_persistAcctTimer) return;
   _persistAcctTimer = { idle: false, id: setTimeout(()=>{
     try { if (typeof window.requestIdleCallback === 'function') { _persistAcctTimer = { idle: true, id: window.requestIdleCallback(_persistAcctCache, { timeout: 5000 }) }; return; } } catch(_) {}
