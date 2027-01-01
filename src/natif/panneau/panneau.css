@@ -326,8 +326,14 @@
   .vrm-main [data-v4-comptes] > .n-groupe-carte { background: transparent !important; }
   .vrm-main [data-v4-comptes] > .n-groupe-carte > .n-rangee { border: 0 !important; border-radius: var(--px-carte-r) !important; background: var(--px-carte-fond) !important; }
   .vrm-main .n-rangee-pied > .n-pourquoi > summary { padding-inline: 16px !important; box-sizing: border-box !important; }
-  .vrm-main.vrm-main.vrm-main .n-page-plein .n-bouton.n-bouton.n-bouton { height: 44px !important; border: 0 !important; border-radius: 12px !important; background: var(--vrm-vif) !important; color: var(--vrm-sur-vif) !important; font: var(--px-plein-t) !important; padding-inline: 24px !important; }
-  .vrm-main.vrm-main .n-page-plein .n-bouton :is(span, svg) { color: inherit !important; }
+  /* LE geste d'un écran qui n'avait que des contours : un compte à ajouter, un statut à choisir, une facture à créer. */
+  .vrm-main.vrm-main.vrm-main.vrm-main :is(.n-page-plein .n-bouton, .n-page-plein .n-v3-pilule, .n-bouton[data-fac-vide-geste], .n-dg-touche[data-dg-question-geste]) { height: 44px !important; border: 0 !important; border-radius: 12px !important; background: var(--vrm-vif) !important; color: var(--vrm-sur-vif) !important; font: var(--px-plein-t) !important; padding-inline: 24px !important; }
+  .vrm-main.vrm-main.vrm-main.vrm-main :is(.n-page-plein .n-bouton, .n-page-plein .n-v3-pilule, .n-bouton[data-fac-vide-geste]) :is(span, svg) { color: inherit !important; }
+
+  .vrm-main [data-v4-comptes] > .n-groupe-carte > .n-pourquoi { border: 0 !important; background: transparent !important; }
+  .vrm-main [data-v4-comptes] > .n-groupe-carte > .n-pourquoi > summary { padding-inline: 0 !important; }
+  /* Ventes : ce qui manque se lit sans plisser les yeux. */
+  .vrm-main [data-px] [data-vn-prix-achat] .n-rangee-titre { font: 600 15px/20px var(--n-police) !important; color: var(--ro-t) !important; }
 
   /* Automatisations : la colonne est une liste nue ; les réglages, à droite, des blocs doux. */
   .vrm-main .n-auto-colonne .n-auto-carte > .n-groupe-carte { border: 0 !important; border-bottom: 1px solid var(--ro-filet) !important; border-radius: 0 !important; background-color: transparent !important; }

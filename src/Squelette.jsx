@@ -12,6 +12,7 @@
 // ════════════════════════════════════════════════════════════════════════════
 import React from 'react';
 import './styles-attente.css';
+import { AttenteListe } from './natif/panneau/AttenteListe.jsx';   // (1er janv.) la forme des listes à l'ordinateur : le grand chiffre, les onglets, les outils
 import { Attente } from './natif/Attente.jsx';
 import { tr } from './i18n/index.js';
 import { lireEspacePage } from './navigation/espaces.js';
@@ -141,10 +142,10 @@ export const FORMES = {
     <Attente forme="faits" n={3} colonnes={3}/>
     <Attente forme="rangees" n={4} vignette={44} titre/>
   </>),
-  ventes: ({ ordi } = {}) => (ordi ? <>{recherche}{segmente}<Attente forme="rangees" n={8} vignette={56} titre/></> : formeSite('ventes')),
+  ventes: ({ ordi } = {}) => (ordi ? <AttenteListe geste={263}/> : formeSite('ventes')),
   // (8 déc., onglets v3) Au téléphone : les sites, les états (deux rangées de pilules de 32), puis la liste (vignette 48).
-  annonces: ({ ordi } = {}) => (ordi ? <>{recherche}{segmente}<Attente forme="rangees" n={8} vignette={56} titre/></> : formeSite('annonces')),
-  achats: ({ ordi } = {}) => (ordi ? <>{recherche}<Attente forme="rangees" n={8} vignette={56} titre/></> : formeSite('achats')),
+  annonces: ({ ordi } = {}) => (ordi ? <AttenteListe photos/> : formeSite('annonces')),
+  achats: ({ ordi } = {}) => (ordi ? <AttenteListe geste={250}/> : formeSite('achats')),
   messages: ({ ordi } = {}) => (!ordi ? formeSite('messages') : <>{recherche}{segmente}<Attente forme="rangees" n={9} vignette={44} titre/></>),
   cat_bord: () => <><Attente forme="rangees" n={6} vignette={56} titre/></>,
   garage: () => <>{segmente}<Attente forme="rangees" n={6} vignette={56} titre/></>,
