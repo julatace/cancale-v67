@@ -82,7 +82,7 @@ const MUTATION = process.env.BANC_MUTATION || '';
 const CSS_MUTATION = { hauteur: '.pp-courante,.pp-bulle,.pp-conseil{height:auto!important}.pp-courante{grid-template-rows:auto auto!important}.pp-geste-place{height:0!important}',
   colle: '.pp-courante .n-actions{position:fixed!important;left:60px!important;bottom:110px!important;z-index:50!important}',
   grise: '[data-pp-autres] [data-pp-etape="achats"] .n-rangee-corps{opacity:.45!important}',
-  ecart: ':root:root body .vrm-main .n-v4-journee > .n-v4-pp{margin-top:100px!important}' }[MUTATION] || '';
+  ecart: ':root:root:root:root body .vrm-main.vrm-main .n-v4-journee > .n-v4-pp{margin-top:100px!important}@media(min-width:1024px){:root:root body .vrm-main .n-v4-journee > .n-v4-pp{translate:0 60px!important}}' }[MUTATION] || '';
 const instrumenter = (pg) => pg.addInitScript((css) => {
   if (css) { const pose = () => { const st = document.createElement('style'); st.textContent = css; (document.head || document.documentElement).appendChild(st); }; if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', pose); else pose(); }
   window.__pp = { shifts: [], vuPage: null, vuCarte: null, hCarte: [] };
@@ -388,6 +388,14 @@ async function partieC(nav, W, th) {
     const n = blocs.length, d1 = n ? S.top - blocs[n - 1].bottom : null;
     let d0 = null;
     for (let i = n - 1; i > 0 && d0 == null; i--) if (!titreEntre(blocs[i - 1].bottom, blocs[i].top)) d0 = blocs[i].top - blocs[i - 1].bottom;
+    // (26 déc., refonte ordinateur) À l'ordinateur la page est une GRILLE de blocs directs : l'écart de la page = celui qui revient le plus
+    // entre deux blocs qui se suivent, la carte et le grand titre à part (sous le titre : 24, ce n'est pas un écart entre deux blocs).
+    if (innerWidth >= 1024) {
+      const B = [...document.querySelectorAll('.n-v4-journee > *')].filter((e) => !hote.contains(e) && !e.contains(hote) && !e.matches('.n-tb-tete')).map((e) => e.getBoundingClientRect()).filter((z) => z.height > 1).sort((a, b) => a.top - b.top);
+      const ec = []; for (let i = 1; i < B.length; i++) { const d = Math.round(B[i].top - Math.max(...B.slice(0, i).map((z) => z.bottom))); if (d > 0) ec.push(d); }
+      const fois = (v) => ec.filter((x) => x === v).length, sûr = [...new Set(ec)].sort((a, b) => fois(b) - fois(a))[0];
+      d0 = sûr != null && fois(sûr) >= 2 ? sûr : null;   // un seul écart mesuré n'est pas « celui de la page »
+    }
     return { titreDans: dans(x.querySelector('.pp-carte-titre')), croixDans: dans(x.querySelector('[data-pp-masquer]')), ecart: d1 == null ? null : Math.round(d1), ecartAvant: d0 == null ? null : Math.round(d0) };
   });
   dit(!!g && g.titreDans && g.croixDans, `${T} S8 le titre « Premiers pas · n sur N » et son « × » sont DANS la carte`, g);
