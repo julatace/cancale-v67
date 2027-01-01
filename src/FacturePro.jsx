@@ -302,8 +302,11 @@ async function route(deps, corps) {
 const boiteLue = (r) => (r && r.code === 200 && r.j && r.j.boite && typeof r.j.boite === 'object' && typeof r.j.boite.etat === 'string' ? r.j.boite : null);
 
 // La feuille : `SheetShell` (portail, fond opaque, poignée, croix, FermeAuRetour).
+// (1er janv. 2027) Au-dessus de la FICHE (couche 19000) et sous les confirmations (20000) : depuis la fiche d'une vente, au téléphone, la feuille
+// s'ouvrait DERRIÈRE elle — « Envoyer la facture » ne faisait rien de visible.
+const Z_FEUILLE_FACTURE = 19900;
 function Feuille({ titre, fermer, children, deps, large = false, data }) {
-  return <SheetShell onClose={fermer} titre={titre} maxWidth={large ? 760 : 560} FermeAuRetour={deps.FermeAuRetour} className="vrm-fp-fs" {...(data || {})}>
+  return <SheetShell onClose={fermer} titre={titre} maxWidth={large ? 760 : 560} z={Z_FEUILLE_FACTURE} FermeAuRetour={deps.FermeAuRetour} className="vrm-fp-fs" {...(data || {})}>
     <div className="vrm-fp-feuille-corps">{children}</div>
   </SheetShell>;
 }
@@ -578,7 +581,7 @@ function EnvoiAuto({ deps, cfg, updPlusieurs, etat }) {
   return (
     <div className="vrm-fp-auto" data-fp-auto={on ? 'on' : 'off'}>
       <label className="vrm-fp-case"><input type="checkbox" checked={on} onChange={basculer} data-fp-auto-case=""/> <span>Envoyer chaque nouvelle facture tout seul</span></label>
-      {on ? <p className="vrm-fp-muet">Depuis le {jourParis(cfg.envoiAutoDepuis)}{j && j.at ? ` · vérifié le ${jourParis(j.at)} à ${heureParis(j.at)}` : ' · pas encore passé'}.</p> : null}
+      {on ? <p className="vrm-fp-muet">{[jourParis(cfg.envoiAutoDepuis) ? `Depuis le ${jourParis(cfg.envoiAutoDepuis)}` : tr('fd.reglage.defaut'), j && j.at ? `vérifié le ${jourParis(j.at)} à ${heureParis(j.at)}` : 'pas encore passé'].join(' · ')}.</p> : null}
       {on && j && j.pause ? <p className="vrm-fp-muet is-ambre" data-fp-auto-pause={j.pause.code}>{j.pause.texte}</p> : null}
       {on ? <AttenteVentesVinted etat={etat}/> : null}
       {on && ratees.length ? <ul className="vrm-fp-journal" data-fp-auto-ratees={ratees.length}>{ratees.slice(0, 5).map((e) => <li key={e.tx} data-fp-journal-etat={e.issue} data-fp-journal-numero={e.numero || ''}><b>{e.avoir ? tr('fd.journal.avoir', { tx: String(e.tx).replace(/^av/, '') }) : `Vente ${e.tx}`}</b><span>{e.issue === 'pas-prouvee' ? 'pas envoyée' : e.issue === 'incertaine' ? 'envoi incertain' : 'pas envoyée'} · {e.numero ? tr('fd.echec.gardee', { numero: e.numero }) + ' · ' : ''}{e.raison}</span></li>)}</ul> : null}
@@ -823,7 +826,7 @@ export function FactureCellule({ vente, deps, forme = 'cellule' }) {
   const stop = (ev) => { try { ev.stopPropagation(); } catch (_) {} };
   const attrs = { 'data-fa-cellule': forme, 'data-fa-site': 'vinted', 'data-fa-tx': tx, 'data-fiche-ligne-ignore': '', 'data-sans-glisse': '',
     // Les clics et touches DANS la feuille (un portail) remontent l'arbre React : ils ne doivent pas ouvrir la rangée.
-    onClick: (ev) => { try { ev.stopPropagation(); } catch (_) {} }, onKeyDown: (ev) => { try { ev.stopPropagation(); } catch (_) {} } };
+    onClick: (ev) => { try { ev.stopPropagation(); } catch (_) {} }, onKeyDown: (ev) => { try { if (ev.key !== 'Escape') ev.stopPropagation(); } catch (_) {} } };   // (1er janv. 2027) Échap passe : il ferme la fiche
   let corps;
   if (emise) {
     const e = etatEnvoiFacture(f, { avoir: av, vue: vues ? vues[`email_invoice_tx${tx}`] : null, lien: f.lienExp ? { exp: Number(f.lienExp) } : null });

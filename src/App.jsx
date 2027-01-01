@@ -2658,6 +2658,7 @@ import { PastilleEtat } from "./natif/PastilleEtat.jsx";   // (10 déc., pop-ups
 import { CaseRisques, avecRisques } from './abonnement/risques.jsx';
 // ⟦→ ecrans/EcransRares.jsx #5⟧
 import './abonnement/plans.css'; // (8 nov.) style de ./abonnement/RecapPaiement.jsx, gardé à sa place (son écran est chargé à la demande)
+import './natif/lisible-reglages.css'; // (1er janv.) réglages, connexions, L'IA, automatisations et la feuille État des actions : 15 px, de l'encre
 import './natif/logo-site.css'; // (8 nov.) style de ./abonnement/RecapPaiement.jsx, gardé à sa place (son écran est chargé à la demande)
 import './plateformes/marque-site.css'; // (8 nov.) style de ./abonnement/RecapPaiement.jsx, gardé à sa place (son écran est chargé à la demande)   // (23 déc.) le prix payé, dit avant « S'abonner » (porte comprise)
 import { tr, trOu, listeDansLaLangue, heure as heureLangue, dateRelative as dateRelativeLangue, date as dateLangueCR, aCle as aCleTr, LANGUES, NOMS_LANGUES, choisirLangue, langueCourante, localeCourante, monnaie as monnaieI18n, ajouterSourceApp, abonnerLangue, poserVarianteArticle, langueChoisie, choixLangueOuvert } from "./i18n/index.js";
@@ -22858,7 +22859,7 @@ async function lireLitigesVinted() {
   } catch (_) { return null; }
 }
 async function changerCompteVrm(question = null) {   // `question` : SES mots, selon l'écran d'où vient le toucher (la feuille « L'extension »)
-  await seDeconnecter({ question: question && question.title ? question : { title: 'Changer de compte VRM ?', desc: 'Tu seras déconnecté de ce compte sur cet appareil, puis tu pourras te connecter avec le compte VRM qui porte ce compte Vinted.', ok: 'Me déconnecter', cancel: 'Annuler' } });
+  await seDeconnecter({ question: question && question.title ? { ...question, ok: tr('rt.deco.ok'), cancel: tr('rt.annuler') } : { title: 'Changer de compte VRM ?', desc: 'Tu seras déconnecté de ce compte sur cet appareil, puis tu pourras te connecter avec le compte VRM qui porte ce compte Vinted.', ok: 'Me déconnecter', cancel: 'Annuler' } });
 }
 // (9 déc., lot ebay-import-reussite) La carte « Ta première vente eBay ! » : décidée UNE fois par la coque (marqueur
 // synchronisé posé à la décision), gardée ici pour la session, montrée en tête d'Aujourd'hui (src/ecrans/Comptabilite.jsx, avant les alertes) jusqu'à « Plus tard ».

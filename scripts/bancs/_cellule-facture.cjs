@@ -4,6 +4,10 @@
 'use strict';
 const dejaVuPro = (main, uids) => { main.vrm_comptes_pro = { vus: Object.fromEntries(uids.map((u) => ['vinted:' + u, Date.now()])) }; return main; };   // l'accueil « compte Pro » (une fois) déjà répondu
 async function terminees(pg) {
+  const cas = pg.locator('[data-vq-case="terminees"]').first();
+  if (await cas.waitFor({ timeout: 12000 }).then(() => true, () => false)) {   // la pilule du téléphone, la case de l'ordinateur
+    await cas.scrollIntoViewIfNeeded().catch(() => {}); await cas.click({ timeout: 8000 }).catch(() => {}); await pg.waitForTimeout(1200); return;
+  }
   const t = pg.locator('[data-vn="ventes"] .n-segmente [role="radio"], [data-vn="ventes"] .n-segmente button, .n-vt-segment .n-segmente [role="radio"], .n-vt-segment .n-segmente button').nth(2);
   await t.waitFor({ timeout: 20000 }).catch(() => {});
   await t.click({ timeout: 8000 }).catch(() => {});

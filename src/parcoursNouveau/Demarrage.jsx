@@ -138,11 +138,13 @@ function PageOffre({ offre, choix, setChoix, abo }) {
 // ── 2. L'extension ─────────────────────────────────────────────────────────────────────────
 // (12 déc., Julien : « Ne fais pas ces tutos pour installer l'extension. Je vais bientôt la mettre dans Google Chrome. »)
 // Plus AUCUN pas à pas (ni rangées numérotées, ni images) : LE plein de la page, « Ajouter l'extension » (src/extensionLien.js).
-function valeurExtension(ext) {
+function valeurExtension(ext, aBrancher = false) {
   if (ext.etat === 'fait') return tr('dm.ext.repond');
   if (ext.etat === 'inutile') return tr('dm.etat.inutile');
   if (ext.etat === 'encours') return tr('dm.ext.verif');
   if (ext.etat === 'passu') return tr('dm.etat.passu');
+  // (1er janv.) « Pas encore là » au-dessus de « pas encore branchée » : elle EST là.
+  if (aBrancher) return tr('dm.ext.aBrancher');
   return tr('dm.ext.absente');
 }
 // (17 déc., brancher-sites — audit UX S1.1) Les sites COCHÉS qui ne se lisent qu'avec l'extension (Vinted, Leboncoin, Vestiaire),
@@ -160,7 +162,7 @@ function PageExtension({ ext, navExt, inst, pageExt, onBrancher, onDetails, onEb
   return (
     <>
       <Groupe titre={tr('dm.ext.groupeIci')} attrs={{ 'data-dm-ext-etat': ext.etat, 'data-dm-ext-code': ext.code || '', 'data-dm-nav': inst.nav, 'data-dm-mode': inst.mode }}>
-        <Rangee titre={tr('dm.ext.dans', { nav: nom })} sousTitre={phrase} sousLignes={2} valeur={valeurExtension(ext)} valeurForte={ext.etat === 'fait'}
+        <Rangee titre={tr('dm.ext.dans', { nav: nom })} sousTitre={phrase} sousLignes={2} valeur={valeurExtension(ext, !!navExt && navExt.geste === 'brancher')} valeurForte={ext.etat === 'fait'}
           ton={ext.etat === 'afaire' ? 'ambre' : 'neutre'} attrs={{ 'data-dm-ext-ligne': '', role: 'status' }}/>
         {navExt && navExt.geste === 'brancher' && onBrancher ? <Rangee titre={tr('dm.ext.brancher')} fin="chevron" onClick={onBrancher} attrs={{ 'data-dm-brancher': '' }}/> : null}
         {onDetails ? <Rangee titre={tr('dm.ext.details')} fin="chevron" onClick={onDetails} attrs={{ 'data-dm-ext-details': '' }}/> : null}

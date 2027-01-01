@@ -31,10 +31,10 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     de: ['Favoriten auf dem iPhone: eine Person, eine Zeile', 'Der letzte oben, sein Status, offene Angebote.'],
   },
   'tailles-familles': {
-    en: ['Sizes: each type of item apart', 'Clothes, shoes, kids separated; books by category.'],
-    es: ['Tallas: cada tipo de artículo aparte', 'Ropa, calzado, niños separados; libros por categoría.'],
-    it: ['Taglie: ogni tipo di articolo a parte', 'Abiti, scarpe, bambini separati; libri per categoria.'],
-    de: ['Größen: jede Artikelart für sich', 'Kleidung, Schuhe, Kinder getrennt; Bücher nach Kategorie.'],
+    en: ['Sizes: each type of item apart', 'Clothes, kids, books: each in its own order.'],
+    es: ['Tallas: cada tipo de artículo aparte', 'Ropa, niños, libros: cada uno en su orden.'],
+    it: ['Taglie: ogni tipo di articolo a parte', 'Abiti, bambini, libri: ognuno nel suo ordine.'],
+    de: ['Größen: jede Artikelart für sich', 'Kleidung, Kinder, Bücher: jedes in seiner Reihenfolge.'],
   },
   'annonces-ensemble': {
     en: ['All your listings at a glance', 'Group them by brand, size or account, with their value.'],
@@ -59,6 +59,12 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     es: ['Nuevo anuncio: siempre una página vacía', 'Retoma el anuncio empezado con un toque, si quieres.'],
     it: ['Nuovo annuncio: sempre una pagina vuota', 'Riprendi l’annuncio iniziato con un tocco, se vuoi.'],
     de: ['Neue Anzeige: immer eine leere Seite', 'Setze die begonnene Anzeige mit einem Tipp fort, wenn du willst.'],
+  },
+  'loupe-bon-numero': {
+    en: ['Search waits for the right No.', 'It no longer shows the item from the number before.'],
+    es: ['La lupa espera el N.º correcto', 'Ya no muestra el artículo del N.º anterior.'],
+    it: ['La lente aspetta il N° giusto', 'Non mostra più l’articolo del N° precedente.'],
+    de: ['Die Suche wartet auf die richtige Nr.', 'Sie zeigt nicht mehr den Artikel der vorigen Nr.'],
   },
   'stock-doublons-dits': {
     en: ['Two items under one No.: shown', 'Stock shows which one; “Fix” takes you there.'],

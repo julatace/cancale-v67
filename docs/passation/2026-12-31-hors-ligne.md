@@ -26,6 +26,11 @@ Aujourd'hui, Annonces, Ventes, Achats, À retirer, Messages, Argent, Stock rouve
 | Une copie prise seulement 4 s + 2,5 s après l'ouverture | 1,5 s, repoussée tant que l'écran se remplit |
 | Stock sans copie | il en a une |
 | Une lecture servie par l'appareil rajeunissait l'heure des données | jamais hors ligne |
+| Le titre de la copie écrit en 1,4 d'interligne (hérité de l'écran de démarrage) | `#vrm-apercu` part des valeurs de la page |
+| La vraie rangée d'onglets, sans ses nombres, montrée par-dessus la copie | elle attend ses nombres ; hors ligne, jamais |
+| La colonne de l'ordinateur vide 5,5 s, puis « eBay » et « Propriétaire » partis (trois essais au serveur) | la dernière réponse lue de ce compte, tout de suite ; relue au retour |
+| « Favoris en cours de lecture », « Mis à jour à l'instant », « Pas enregistré » dits hors ligne | ils se taisent |
+| La forme grise dessinait ses onglets à côté de ceux de la copie | elle se tait quand une copie est annoncée (900 ms au plus) |
 | Un bouton « connecté » relu de l'appareil | `agir.raison.hors-ligne`, éteint, se rallume seul |
 
 ## À savoir

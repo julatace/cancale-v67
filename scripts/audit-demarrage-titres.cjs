@@ -94,7 +94,7 @@ async function dictionnaires() {
 // MÊMES clés que l'écran (Ventes.jsx `CASES_V`, AchatsV3.jsx `LIB`, Annonces.jsx `optionsV4`) — leurs nombres restent gris.
 // (26 déc., chargement à sa place) + les boutons des écrans d'un site : LEURS clés, dessinés pour de vrai par `formes` (plus bas).
 const ONGLETS_ETAT = ['vq.expedier', 'vv.seg.route', 'vq.terminees', 'vq.litiges', 'vq.retours', 'vq.annulees', 'vq.toutes', 'vv.seg.label', 'v4.imprimer', 'a3.o.retirer', 'a3.o.route', 'a3.o.confirmer',
-  'egalite.etat.enligne', 'v4a.brouillons', 'v4a.toutes', 'v4a.chercher', 'ea.nouveau', 'v4a.tri.recent', 'v4a.f.avecFav', 'v4a.f.sansFav', 'fsc.toutesCourt', 'onglets.site.vinted', 'onglets.site.ebay',
+  'egalite.etat.enligne', 'v4a.brouillons', 'v4a.toutes', 'v4a.chercher', 'ea.nouveau', 'v4a.tri.recent', 'va.regrouperCourt', 'fsc.toutesCourt', 'onglets.site.vinted', 'onglets.site.ebay',
   'verre2.msg.toutes', 'verre2.msg.aRepondre', 'verre2.msg.nonLues'];
 function cles() { return [...new Set([...Object.values(ECRANS).map((e) => e.k), ...ONGLETS_ETAT])].sort(); }
 
@@ -137,20 +137,23 @@ function formes() {
     var C = js('vrm_annonces_pilules_ch'), V = vue('annonces'), s = '';
     s += bloc('fe-ch', 'recherche', { top: 8, left: 16, right: 68, height: 44 }, svg('loupe', 17, 1.6) + '<em>' + T('v4a.chercher') + '</em>');
     s += bloc('fe-rd', 'rfiltre', { top: 8, right: 16 }, svg('filtre', 18, 1.8));
-    s += bloc('fe-plein fe-15', 'creer', { top: 60, left: 16, right: 16 }, svg('croix', 18, 1.7) + '<em>' + T('ea.nouveau') + '</em>');
+    s += bloc('fe-plein fe-15', 'creer', { top: 60, left: 16, right: 16, height: 44 }, svg('croix', 18, 1.7) + '<em>' + T('ea.nouveau') + '</em>');
     // La puce des sites : « Tous ⌄ » hors d'un espace. Sans elle : trois cases, toute la largeur.
     // (28 déc., banc reperes-fixes sous WebKit) DANS L'ESPACE d'un site, l'écran ne la pose plus (src/natif/ecrans/Annonces.jsx `dansEspace`,
     // 27 déc.) : la forme non plus — sinon les trois cases, posées 125 px à droite, sautaient à gauche à l'arrivée de l'écran.
     // (28 déc., v18-visuel2) la case du nombre d'En ligne et de Toutes : quatre chiffres au moins, séparateur compris (Annonces.jsx `pilV4`)
     var quatre = function (n) { n = Math.max(4, n); return 'calc(' + n + 'ch + .2em)'; };
     var puce = plusieurs() && !site ? pilule('spuce', T('fsc.toutesCourt'), 0, 0, '', svg('chevron', 12, 2.4)) : '';
-    s += '<div class="fe-l fe-seg' + (puce ? '' : ' fe-toute') + '" data-sq-onglets="" style="top:116px">' + puce + pilule('segment', T('egalite.etat.enligne'), quatre(nb(C.enligne, 3, 2)), 1) + pilule('segment', T('v4a.brouillons'), nb(C.apublier, 2, 2)) + pilule('segment', T('v4a.toutes'), quatre(nb(C.toutes, 3, 2))) + '</div>';
-    var af = C.af === undefined ? 3 : nb(C.af, 0), sf = C.sf === undefined ? 2 : nb(C.sf, 0);
-    if (af || sf) s += '<div class="fe-l fe-fav" style="top:164px">' + (af ? pilule('fav', T('v4a.f.avecFav'), af) : '') + (sf ? pilule('fav', T('v4a.f.sansFav'), sf) : '') + '</div>';
-    s += bloc('fe-tri', 'tri', { top: 164, right: 16 }, svg('tri', 16, 1.8) + '<em>' + T('v4a.tri.recent') + '</em>');
-    var def = []; for (var k = 0; k < 7; k++) def.push([216 + 76 * k, 68]);
+    s += '<div class="fe-l fe-seg' + (puce ? '' : ' fe-toute') + '" data-sq-onglets="" style="top:112px">' + puce + pilule('segment', T('egalite.etat.enligne'), quatre(nb(C.enligne, 3, 2)), 1) + pilule('segment', T('v4a.brouillons'), nb(C.apublier, 2, 2)) + pilule('segment', T('v4a.toutes'), quatre(nb(C.toutes, 3, 2))) + '</div>';
+    // (31 déc.) la vue d'ensemble (deux rangées de trois chiffres et « Détail »), puis « Regrouper », le tri et la bascule liste / photos.
+    s += bloc('fe-c', 'ens', { top: 164, height: 88 });
+    for (var q = 0; q < 6; q++) { var ex = 27 + 101 * (q % 3), ey = 174 + 44 * (q > 2 ? 1 : 0); s += os('', ex, ey, 48, 11, 4) + os('', ex, ey + 18, 38, 8, 4); }
+    s += bloc('fe-rg', 'ranger', { top: 256, left: 16, height: 44 }, '<span><em>' + T('va.regrouperCourt') + '</em>' + svg('chevron', 12, 2.4) + '</span>');
+    s += bloc('fe-tri', 'tri', { top: 256, right: 50, padding: '0 4px' }, svg('tri', 16, 1.8) + '<em>' + T('v4a.tri.recent') + '</em>');
+    if (lire('vrm_annonces_vue_tel') === 'grille') { for (var g = 0; g < 9; g++) s += bloc('fe-c', '', { top: 304 + 166 * Math.floor(g / 3), left: 16 + 122 * (g % 3), right: 'auto', width: 114, height: 114 }); return s; }
+    var def = []; for (var k = 0; k < 7; k++) def.push([302 + 76 * k, 68]);
     // La liste suit la rangée des filtres (jamais une place d'avant sous une autre rangée).
-    return s + liste(V.r && V.r.length && V.r[0][0] === 216 ? V : {}, def, function (y0, h) { return bloc('fe-c', 'rangee', { top: y0, height: h }) + os('vignette', 17, y0 + 1, 68, h - 2, '9px 0 0 9px') + os('rtitre', 97, y0 + 15, 140, 12, 4) + os('rsous', 97, y0 + 36, 40, 22, 5) + os('', 145, y0 + 42, 52, 10, 4) + '<i style="' + px({ right: 31, top: y0 + 28, width: 56, height: 12, 'border-radius': 4 }) + '"></i>'; });
+    return s + liste(V.r && V.r.length && V.r[0][0] === 302 ? V : {}, def, function (y0, h) { return bloc('fe-c', 'rangee', { top: y0, height: h }) + os('vignette', 17, y0 + 1, 68, h - 2, '9px 0 0 9px') + os('rtitre', 97, y0 + 15, 140, 12, 4) + os('rsous', 97, y0 + 36, 40, 22, 5) + os('', 145, y0 + 42, 52, 10, 4) + '<i style="' + px({ right: 31, top: y0 + 28, width: 56, height: 12, 'border-radius': 4 }) + '"></i>'; });
   };
   // (27 déc., capture de Julien : « tu dois être fixe ») LA CASE de Ventes choisie la dernière fois (src/ventes/caseVentes.js) est celle qui
   // s'allume dès la première image : « En cours » s'allumait, puis « Terminées ». Hors d'« En cours » : ni bouton d'impression ni en-têtes,

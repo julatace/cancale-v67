@@ -384,7 +384,7 @@ function FicheDessinee({ article: A, numero = '', sans = null, titreBarre = '', 
     // PagePoussee) ; le plein n'est plus répété dans la feuille « ⋯ » (un bouton, une place). Les mêmes fonctions, les mêmes
     // confirmations : rien n'est plus rapide ni plus risqué, seulement plus près du pouce.
     const rondsV4 = <span className="n-v4f-ronds">
-      <BoutonIcone className="n-v4f-rond" libelle={T.partager} icone={<IcoV4 nom="partager" taille={18}/>} onClick={partager} indisponible={!partager} attrs={{ 'data-fd-v4-partager': '' }}/>
+      <BoutonIcone className="n-v4f-rond" libelle={T.partager} icone={<IcoV4 nom="partager" taille={18}/>} onClick={partager} indisponible={!partager} raison={T.partagerRien || ''} attrs={{ 'data-fd-v4-partager': '' }}/>
     </span>;
     const pouceV4 = <div className="n-v4f-pouce" data-fd-pouce={plein ? 'plein' : 'gestes'}>
       {plein ? <Bouton variante="plein" className="n-v4f-pouce-plein" icone={plein.icone ? rendre.icone(plein.icone, 20) : null} onClick={plein.onClick} attrs={{ 'data-fd-plein': '', ...(plein.attrs || {}) }}>{plein.libelle}</Bouton> : null}

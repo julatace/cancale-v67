@@ -106,7 +106,9 @@ async function verifier(racine, { muet = false, mutation = null } = {}) {
   dit(T.importPret({ a: { etat: 'encours' } }, true) === false && T.importPret({ a: { etat: 'fini' } }, false) === true && T.importPret({ a: null }, true) === true && T.importPret(null, false) === false, 'T7 « juste après l’import » : en cours ⇒ pas encore, fini ⇒ oui, sans import ⇒ le dressing lu');
   const srcT = sansCom(lire('src/accueilReste/trouveChezToi.js'));
   dit(!/my_orders|transaction_id|status_title|needsBordereau|aExpedier\(/.test(srcT), 'T8 aucune vente relue ici : la règle consomme les publications');
-  dit(/publierSansNumero\(localStorage, AUTH\.user && AUTH\.user\.id, annStats\.sansNum\)/.test(appC), 'T9 « sans N° » est publié par Annonces avec le nombre même de la grille (`annStats.sansNum`)');
+  dit(/publierSansNumero\(localStorage, AUTH\.user && AUTH\.user\.id, annStats\.sansNum, Date\.now\(\), masqueesSurEtagere\.filter\(/.test(appC), 'T9 « sans N° » est publié par Annonces avec le nombre même de la grille (`annStats.sansNum`), les masquées sans N° à part (1er janv. 2027)');
+  { const mem = {}; const st = { getItem: (k) => (k in mem ? mem[k] : null), setItem: (k, v) => { mem[k] = v; } }; T.publierSansNumero(st, 'u1', 21, 1000, 1); const l = T.lireSansNumero(st, 'u1');
+    dit(l && l.n === 21 && T.aNumeroterDe(l) === 22 && T.aNumeroterDe(null) === null, 'T9b la grille dit 21 en ligne, « Numéroter mes articles » en compte 22 (la masquée aussi), pas lu ⇒ null', JSON.stringify(l)); }
   dit(/prendreVue\('nonum'\)\) setAnnSort\('nonum'\)/.test(appC), 'T10 le geste « Voir » ouvre la vue « Sans numéro »');
 
   // ── V : 136 ─────────────────────────────────────────────────────────────

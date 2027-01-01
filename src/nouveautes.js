@@ -47,6 +47,7 @@ export const NOUVEAUTES = Object.freeze([
   { id: 'cotisations-prelevees-2027', date: '2027-01-01', titre: 'Vinted Pro peut prélever tes cotisations', phrase: 'VRM te dit ce qui est prélevé et ce qui reste.', tab: 'argent_declarer', pour: 'pro', mode: 'tous', sites: ['vinted', 'ebay'], cible: '[data-cot]' },
   // (1er janv., v20-reglages) Un réglage posé suit l'appareil et agit : modèle de N°, format de colis, suggestions par site, prix plancher aux enchères.
   { id: 'reglages-appliques', date: '2027-01-01', titre: 'Un réglage posé est un réglage appliqué', phrase: 'N°, format de colis, suggestions : partout, sur chaque appareil.', tab: 'settings', pour: 'tous', mode: 'tous', sites: ['tous'] },
+  { id: 'loupe-bon-numero', date: '2027-01-01', titre: 'La loupe attend le bon N°', phrase: 'Elle ne montre plus l’article du N° tapé juste avant.', tab: 'garage', pour: 'tous', mode: 'tous', sites: ['tous'] },
   { id: 'stock-doublons-dits', date: '2027-01-01', titre: 'Deux articles sous un N° : dit', phrase: 'Le Stock montre lequel, et « Régler » t’y mène.', tab: 'garage', pour: 'tous', mode: 'tous', sites: ['tous'], cible: '[data-stock-doublons]' },
   // (1er janv. 2027, v20-publier) Créer une annonce : ce qui manque est nommé, un toucher y mène ; un livre a son titre et pas de taille.
   { id: 'creer-ce-qui-manque', date: '2027-01-01', titre: 'Créer une annonce : ce qui manque', phrase: 'Touche « Encore 3 » : VRM mène au champ à remplir.', tab: 'annonces', pour: 'tous', mode: 'tous', sites: ['tous'] },
@@ -74,7 +75,7 @@ export const NOUVEAUTES = Object.freeze([
   // (31 déc., stats-simples — Julien : « des statistiques simples… tous les comptes, c'est bien global ») La tête de Statistiques.
   { id: 'stats-coup-doeil', date: '2026-12-31', titre: 'Tous tes comptes, en un coup d’œil', phrase: 'Récupéré, à retirer, en route, argent qui arrive, stock.', tab: 'dashboard', pour: 'tous', mode: 'tous', sites: ['tous'], cible: '[data-cg]' },
   // (31 déc., v19-annonces) les tailles par famille : Annonces, Statistiques, Stock (src/famillesTaille.js).
-  { id: 'tailles-familles', date: '2026-12-31', titre: 'Tailles : chaque type d’article à part', phrase: 'Vêtements, chaussures, enfants séparés ; livres par catégorie.', tab: 'annonces', pour: 'tous', mode: 'tous', sites: ['tous'], cible: '[data-ens-detail]' },
+  { id: 'tailles-familles', date: '2026-12-31', titre: 'Tailles : chaque type d’article à part', phrase: 'Vêtements, enfants, livres : chacun dans son ordre.', tab: 'annonces', pour: 'tous', mode: 'tous', sites: ['tous'], cible: '[data-ens-detail]' },
   // (31 déc., v19-annonces) la vue d'ensemble d'Annonces, les filtres refaits, le compte sur chaque annonce.
   { id: 'annonces-ensemble', date: '2026-12-31', titre: 'Toutes tes annonces en un coup d’œil', phrase: 'Range-les par marque, taille ou compte, avec leur valeur.', tab: 'annonces', pour: 'tous', mode: 'tous', sites: ['tous'], cible: '[data-ens-bande]' },
   { id: 'mon-style', date: '2026-12-30', titre: 'Mon style : VRM écrit comme toi', phrase: 'Titre et description d’après tes plus belles annonces.', tab: 'annonces', pour: 'tous', mode: 'tous', sites: ['tous'] },

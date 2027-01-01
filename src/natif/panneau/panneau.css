@@ -36,6 +36,7 @@
   .px-chercher:focus-visible { outline: 2px solid var(--vrm-vif) !important; outline-offset: -2px !important; }
   .px-chercher > span { flex: 1 1 auto; min-width: 0; }
   .px-chercher > kbd { flex: none; font: 500 12px/16px var(--n-police) !important; color: var(--ro-t2) !important; background: none !important; border: 0 !important; padding: 0 !important; }
+  .px-chercher > kbd::after { content: attr(data-px-touche); }   /* (1er janv.) le raccourci est un dessin : le nom du bouton reste « Chercher » (WCAG 2.5.3), le raccourci est dit par aria-keyshortcuts */
   nav.n-laterale[data-n-reduite] .px-chercher { order: 2 !important; flex: 0 0 40px !important; width: 40px !important; padding: 0 !important; justify-content: center !important; }
   nav.n-laterale[data-n-reduite] .px-chercher > :is(span, kbd) { position: absolute !important; width: 1px !important; height: 1px !important; overflow: hidden !important; clip-path: inset(50%) !important; white-space: nowrap !important; }
 
@@ -79,7 +80,7 @@
   .vrm-main .n-vt-segment .n-segmente-choix, .vrm-main .vrm-argent-nav .vrm-seg-btn { height: 44px !important; min-height: 44px !important; font: var(--px-pages-t) !important; color: var(--ro-t2) !important; border-bottom: 2px solid transparent !important; }
   .vrm-main .n-vt-segment .n-segmente-choix:hover, .vrm-main .vrm-argent-nav .vrm-seg-btn:hover { color: var(--ro-t) !important; }
   .vrm-main .n-vt-segment .n-segmente-choix:is([aria-pressed="true"], [aria-selected="true"], [aria-checked="true"], [data-n-choisi]), .vrm-main .vrm-argent-nav .vrm-seg-btn:is([aria-current], .is-actif, [aria-selected="true"], [aria-pressed="true"]) { color: var(--vrm-vif) !important; border-bottom-color: var(--vrm-vif) !important; background: transparent !important; }
-  .vrm-main .n-vt-segment .n-segmente-n { font: inherit !important; color: inherit !important; margin-left: 6px !important; }
+  .vrm-main .n-vt-segment .n-segmente-n { font: inherit !important; color: inherit !important; margin-left: 6px !important; opacity: 1 !important; }   /* (1er janv.) plein : à .75, le nombre de l’onglet choisi tombait à 3,63:1 */
 
   /* ── 4 · LES BOUTONS : un contour ou un plein, 40 à la souris, rayon 8. Le plein est à la couleur de la barre, comme « Imprimer » du panneau. ── */
   :is(.vrm-main, .n-feuille, [role="dialog"]) :is(.n-bouton[data-n-variante="plein"], .sb-btn-plein, .n-af-publier-tete, .vrm-pub-plein) { border: 0 !important; border-radius: 12px !important; background: var(--vrm-vif) !important; background-image: none !important; color: var(--vrm-sur-vif) !important; font: var(--px-plein-t) !important; box-shadow: none !important; padding-inline: 20px !important; }
@@ -168,7 +169,7 @@
   .vrm-main [data-px] .n-ad-carte.n-inv { display: flex !important; flex-direction: column !important; height: 100% !important; padding: 0 !important; border: 0 !important; border-radius: var(--px-carte-r) !important; background: transparent !important; box-shadow: none !important; overflow: visible !important; }
   .vrm-main [data-px] .n-ad-carte.n-inv .n-inv-photo { flex: 1 1 0 !important; height: auto !important; min-height: 0 !important; border-radius: var(--px-carte-r) !important; overflow: hidden !important; background: var(--px-carte-fond) !important; }
   .vrm-main [data-px] .n-ad-carte.n-inv:hover .n-inv-photo { box-shadow: 0 0 0 2px var(--vrm-vif) !important; }
-  .vrm-main [data-px] .n-ad-carte.n-inv:focus-visible { outline: 2px solid var(--vrm-vif) !important; outline-offset: 3px !important; }
+  .vrm-main [data-px] .n-ad-carte.n-inv:is(:focus-visible, :has(> .n-ad-corps > .n-ad-titre:focus-visible)) { outline: 2px solid var(--vrm-vif) !important; outline-offset: 3px !important; }
   .vrm-main [data-px] .n-inv-bande { height: auto !important; left: 10px !important; right: 10px !important; bottom: 10px !important; padding: 0 !important; background: transparent !important; box-shadow: none !important; backdrop-filter: none !important; }
   .vrm-main [data-px] .n-inv-bande > :is(.n-etiq, .n-inv-stats) { height: 24px !important; box-sizing: border-box !important; padding: 0 8px !important; border: 0 !important; border-radius: 7px !important; background: rgb(11 11 13 / .8) !important; color: #FFFFFF !important; box-shadow: none !important; font: 600 12px/24px var(--n-police) !important; }
   .vrm-main [data-px] .n-inv-bande :is(.n-etiq *, .n-inv-stat, .n-inv-stat svg) { color: #FFFFFF !important; background: transparent !important; }
@@ -188,9 +189,9 @@
   .px-carte-case { position: absolute; top: 0; left: 0; z-index: 2; display: grid; place-items: center; width: 44px; height: 44px; cursor: pointer; opacity: 0; transition: opacity 140ms ease-out; }
   .vrm-main .px-carte-case > .n-tt-coche.n-tt-coche { width: 22px !important; height: 22px !important; border-radius: 6px !important; }
   .vrm-main .px-carte-case > .n-tt-coche.n-tt-coche:not(:checked) { border: 2px solid #FFFFFF !important; background: rgb(11 11 13 / .55) !important; }
-  .n-ad-carte:hover .px-carte-case, .px-carte-case:focus-within, .n-ad-carte[aria-pressed] .px-carte-case { opacity: 1; }
+  .n-ad-carte:hover .px-carte-case, .px-carte-case:focus-within, .n-ad-carte[data-ad-cochee] .px-carte-case { opacity: 1; }
   @media (hover: none) { .px-carte-case { opacity: 1; } }
-  .vrm-main [data-px] .n-ad-carte.n-inv[aria-pressed="true"] .n-inv-photo { box-shadow: 0 0 0 3px var(--vrm-vif) !important; }
+  .vrm-main [data-px] .n-ad-carte.n-inv[data-ad-cochee="1"] .n-inv-photo { box-shadow: 0 0 0 3px var(--vrm-vif) !important; }
   .px-paquet { margin: 0 0 28px; }
   .vrm-main .px-paquet > .px-paquet-t { margin: 8px 0 12px !important; font: 600 16px/22px var(--n-police) !important; color: var(--ro-t) !important; }
   .px-paquet-t > span { color: var(--ro-t2); font-weight: 500; margin-left: 6px; }
@@ -326,8 +327,14 @@
   .vrm-main [data-v4-comptes] > .n-groupe-carte { background: transparent !important; }
   .vrm-main [data-v4-comptes] > .n-groupe-carte > .n-rangee { border: 0 !important; border-radius: var(--px-carte-r) !important; background: var(--px-carte-fond) !important; }
   .vrm-main .n-rangee-pied > .n-pourquoi > summary { padding-inline: 16px !important; box-sizing: border-box !important; }
-  .vrm-main.vrm-main.vrm-main .n-page-plein .n-bouton.n-bouton.n-bouton { height: 44px !important; border: 0 !important; border-radius: 12px !important; background: var(--vrm-vif) !important; color: var(--vrm-sur-vif) !important; font: var(--px-plein-t) !important; padding-inline: 24px !important; }
-  .vrm-main.vrm-main .n-page-plein .n-bouton :is(span, svg) { color: inherit !important; }
+  /* LE geste d'un écran qui n'avait que des contours : un compte à ajouter, un statut à choisir, une facture à créer. */
+  .vrm-main.vrm-main.vrm-main.vrm-main :is(.n-page-plein .n-bouton, .n-page-plein .n-v3-pilule, .n-bouton[data-fac-vide-geste], .n-dg-touche[data-dg-question-geste]) { height: 44px !important; border: 0 !important; border-radius: 12px !important; background: var(--vrm-vif) !important; color: var(--vrm-sur-vif) !important; font: var(--px-plein-t) !important; padding-inline: 24px !important; }
+  .vrm-main.vrm-main.vrm-main.vrm-main :is(.n-page-plein .n-bouton, .n-page-plein .n-v3-pilule, .n-bouton[data-fac-vide-geste]) :is(span, svg) { color: inherit !important; }
+
+  .vrm-main [data-v4-comptes] > .n-groupe-carte > .n-pourquoi { border: 0 !important; background: transparent !important; }
+  .vrm-main [data-v4-comptes] > .n-groupe-carte > .n-pourquoi > summary { padding-inline: 0 !important; }
+  /* Ventes : ce qui manque se lit sans plisser les yeux. */
+  .vrm-main [data-px] [data-vn-prix-achat] .n-rangee-titre { font: 600 15px/20px var(--n-police) !important; color: var(--ro-t) !important; }
 
   /* Automatisations : la colonne est une liste nue ; les réglages, à droite, des blocs doux. */
   .vrm-main .n-auto-colonne .n-auto-carte > .n-groupe-carte { border: 0 !important; border-bottom: 1px solid var(--ro-filet) !important; border-radius: 0 !important; background-color: transparent !important; }

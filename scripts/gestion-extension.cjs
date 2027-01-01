@@ -29,9 +29,7 @@ const SHIMES = new Set(['load', 'AUTH', 'tr', 'localeCourante']);
 function reglesApp(RACINES_APP = RACINES) {
   const parser = require(path.join(NM, '@babel/parser')), traverse = require(path.join(NM, '@babel/traverse')).default;
   const { sourceApp } = require('./_source-app.cjs');
-  // (1er janv. 2027) Un relais d'App.jsx vers un morceau différé (`const x = async (...a) => { … import('./ecrans/…') … m.x(...a) }`) porte le nom
-  // de la vraie fonction, recollée plus loin : ici on ne garde que la vraie.
-  const src = sourceApp(RACINE).replace(/^const (\w+) = async \(\.\.\.a\) => \{[^\n]*import\('\.\/ecrans\/[^\n]*\bm\.\1\(\.\.\.a\)[^\n]*$/gm, ''), ast = parser.parse(src, { sourceType: 'module', plugins: ['jsx'], errorRecovery: true });
+  const src = sourceApp(RACINE), ast = parser.parse(src, { sourceType: 'module', plugins: ['jsx'], errorRecovery: true });
   const decl = new Map(), imp = new Map();
   for (const n of ast.program.body) {
     const d = n.type === 'ExportNamedDeclaration' && n.declaration ? n.declaration : n;
