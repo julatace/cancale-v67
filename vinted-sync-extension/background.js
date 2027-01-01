@@ -42700,7 +42700,7 @@ async function atelierRepubTick(maintenant = Date.now()) {
 // <serie-tient-regle> ══ 31 déc. (Julien, écrit : « l'extension fait que de couper pendant les republications, c'est pas possible ») ══
 //  Une série ne s'arrête plus que sur un arrêt VOULU. Tout le reste attend et reprend seul, de l'étape prouvée.
 const SERIE_EMPECHEE_MAX_MS = 24 * 3600000, SERIE_DE_COTE_MAX = 2;   // 2 de côté de suite, le 3ᵉ arrête la série
-const ARRETS_DE_SERIE = new Set(['tout-arrete', 'verification', 'secu-robot', 'captcha', 'vinted-autre', 'autre-compte', 'compte', 'absente', 'compte-absent', 'precieux', 'offre', 'quota', 'compte-bloque', 'version', 'forme', 'coupee', 'navigateur', 'session', 'session-vinted', 'vinted-pause', 'pause', 'confirmation', 'copie-retrait', 'plafond-trop-bas', 'compte-pas-lu', 'vinted-absent']);
+const ARRETS_DE_SERIE = new Set(['tout-arrete', 'verification', 'secu-robot', 'captcha', 'vinted-autre', 'autre-compte', 'compte', 'absente', 'compte-absent', 'precieux', 'offre', 'quota', 'compte-bloque', 'version', 'forme', 'coupee', 'navigateur', 'session', 'session-vinted', 'vinted-pause', 'pause', 'confirmation', 'copie-retrait', 'plafond-trop-bas', 'compte-pas-lu', 'vinted-absent', 'frein-refus']);   // « frein-refus » DATÉ attend son heure (plus haut) ; sans heure lisible ⇒ arrêt, jamais l'article suivant
 const _reprisesAtelier = new Set();   // les articles repris PAR CE fond (« Reprendre ») : pas des interruptions
 async function atelierInterrompue(a, id, maintenant) {
   const p0 = a.paires[id];

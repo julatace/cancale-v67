@@ -865,7 +865,7 @@ async function pushOnce(payload, categorie, alias = [], aussi = []) {
     if (!(await pushCategorieActive(cat))) return;
     // `_cat` est un marqueur interne : il ne part pas dans la notification.
     const { _cat, ...notif } = payload || {};
-    if (await shouldNotify(notif.tag ? [notif.tag, ...alias] : null, aussi)) { await sendPushToAll({ faitAt: (contexteVendeur.getStore() || {}).emailAt || null, ...notif, cat }); return true; }
+    if (await shouldNotify(notif.tag ? [notif.tag, ...alias] : null, aussi)) { await sendPushToAll({ faitAt: dateDeLEmail((contexteVendeur.getStore() || {}).corps), ...notif, cat }); return true; }
     return false;
   } catch (_) { return false; }
 }
@@ -3061,7 +3061,7 @@ export async function traiterEmail(req, res) {
     corpsBrut = typeof req.body === 'string' ? JSON.parse(req.body) : req.body;
     if(!req.__ownerForce && ['gmail-shared','gmail-v2'].includes(corpsBrut?.source) && cleValide(req)===null){res.status(503).json({ok:false,error:'cle-non-configuree',message:'Configure la même clé de réception dans VRM et le script Gmail collectif.'});return;}
     mail = normalizeInbound(corpsBrut);
-    const contexte = contexteVendeur.getStore();if(contexte){contexte.messageId=mail.messageId || '';contexte.empreinteEmail=empreinteEmail(corpsBrut);contexte.emailAt=dateDeLEmail(corpsBrut);}   // (29 déc.) `emailAt` : l'heure de l'e-mail, portée par sa notification (`faitAt`)
+    const contexte = contexteVendeur.getStore();if(contexte){contexte.messageId=mail.messageId || '';contexte.empreinteEmail=empreinteEmail(corpsBrut);contexte.emailAt=dateDeLEmail(corpsBrut);contexte.corps=corpsBrut;}   // (29 déc.) `emailAt` : l'heure de l'e-mail, portée par sa notification (`faitAt`)
   }
   catch (_) {
     // Pas de rangement chez le propriétaire de l'installation si l'identité

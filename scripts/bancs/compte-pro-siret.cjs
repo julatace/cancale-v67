@@ -131,7 +131,7 @@ async function jusquaRevue(o) {
         dit(o.appels.length === 1 && o.sortants && o.sortants.length === 1 && new URL(o.sortants[0]).host === 'recherche-entreprises.api.gouv.fr', `${T('remplir')} K3 une requête, au seul registre officiel`, { appels: o.appels, sortants: o.sortants });
         dit(/47\.91B/.test(m.naf || '') && /2021/.test(m.creation || '') && !!m.etat && !!m.ei && /FR\d{2}912345/.test(m.tva || ''), `${T('remplir')} K3 la revue dit NAF, création, état, EI, TVA calculée`, m);
         const pied = await o.pg.evaluate(() => (document.querySelector('[data-cps-etape="revue"]') || document.body).innerText);
-        dit(/INSEE\/SIRENE/.test(pied) && /2026/.test(pied), `${T('remplir')} K3 « Source : registre officiel (INSEE/SIRENE), lu le … »`);
+        dit(/INSEE\/SIRENE/.test(pied) && new RegExp(new Date().toLocaleDateString("en-CA", { timeZone: "Europe/Paris" }).slice(0, 4)).test(pied), `${T('remplir')} K3 « Source : registre officiel (INSEE/SIRENE), lu le … »`);
         dit(ligne(b, 'vrm_pro_facture') === null, `${T('remplir')} K3 rien écrit avant « C'est bien moi »`, ligne(b, 'vrm_pro_facture'));
         await capture(o.pg, `${W}-${theme}-3-revue`);
         await o.pg.fill('[data-cps-champ="email"] input', 'factures@exemple.fr').catch(() => {});
