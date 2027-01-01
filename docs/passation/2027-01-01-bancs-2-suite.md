@@ -11,7 +11,7 @@ Branche `claude/v21-bancs-2`, partie de `main` (5.824.0) avec `claude/v20-bancs-
 
 Pour favoris-centre et messages-etat-frais, le rouge n'a pas été reproduit ici : la cause vient du code du banc et du journal de la CI.
 
-**Recalculs** : 31 calculs d'écrans fermés (litiges, lots, fournisseurs, relier, marques…) repartaient à chaque arrivée de données pour rendre « rien ».
+**Recalculs** : 33 calculs d'écrans fermés (litiges, lots, fournisseurs, relier, marques…) repartaient à chaque arrivée de données pour rendre « rien ».
 `siOuvert(ouvert, deps)` (`src/siOuvert.js`) rend leurs dépendances neutres tant que l'écran est fermé. Les deux rapports (mois, année) gardent
 leur écriture d'avant : `audit-urssaf` lit leurs dépendances.
 « Compte · pas à jour » (v20) ne refait plus le rendu à chaque date reçue, seulement si la liste change (`useSelonCaptures`).
