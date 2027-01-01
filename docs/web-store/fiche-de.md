@@ -26,6 +26,7 @@ WAS DU SIEHST
 • Deine Anzeigen mit Aufrufen, Favoriten und deiner Lagernummer.
 • Deine Nachrichten, deine Angebote und die Käufer, die einen Artikel als Favorit markiert haben.
 • Deine Pakete: wo sie sind, und die Abholcodes der Pakete, die auf dich warten.
+• Deine Käufe mit Kops oder Souk, wenn du das Lesen erlaubst (Tarif Tout VRM).
 
 WAS DU MIT EINEM KLICK MACHST
 • Versandetiketten deiner Verkäufe drucken, mit der Lagernummer des Artikels.
@@ -100,6 +101,7 @@ Die eigenen Verkäuferkonten des Nutzers (Vinted; eBay nur mit seiner optionalen
 | `https://www.chronopost.fr/tracking-no-cms/*`, `https://vintedgo.com/*` (nur Content-Scripts) | Auf einer vom Nutzer geöffneten Sendungsverfolgungsseite nur die Adresse der Seite (die Sendungsnummer) lesen, nie ihren Inhalt. |
 | `https://lgonxzrzjcqthjtbdpzo.supabase.co/*` | Die Datenbank von VRM, in der der Bereich des Nutzers liegt (Europäische Union). |
 | `https://vrm.center/*` | Die VRM-App, die die Erweiterung steuert; die Nummer der neuesten Version; eine signierte Konfiguration nur aus DATEN (Lesepfade, Feldnamen, Statusübersetzungen); eine Liste von Vinted-Leseadressen, nicht signiert, deren Form die Erweiterung prüft und die nur auf Vinted zeigen kann; höchstens alle 6 Stunden gelesen. |
+| optional (`optional_host_permissions`): `https://getkops.com/*`, `https://*.getkops.com/*`, `https://kops.gg/*`, `https://*.kops.gg/*`, `https://souk.to/*`, `https://*.souk.to/*` | Kops und Souk, Einkaufswerkzeuge, die der Nutzer vielleicht schon verwendet. Bei der Installation wird nichts angefragt: Chrome fragt nur, wenn der Nutzer eines davon lesen lassen will und auf « Zulassen » klickt (kostenpflichtiger Tarif Tout VRM). Die Erweiterung liest dann in seinem eigenen Bereich dieses Werkzeugs seine Einkaufskonten, Käufe, Sendungsverfolgung, Abholstelle und Abholcode sowie die Vorschau seiner Unterhaltungen, um sie in seinem VRM-Konto abzulegen. Sie klickt dort nichts und sendet keine Nachricht. Ausgeschaltet ⇒ der Zugriff wird an Chrome zurückgegeben. |
 
 ### Remote-Code
 « **Nein, ich verwende keinen Remote-Code** ». Der gesamte Code ist im Paket; was von vrm.center kommt (Befehle,
@@ -129,4 +131,3 @@ Diese Zugriffe gehören zur von Hand installierten Version. Sie müssen vor dem 
 | `https://*.amazonaws.com/*` | Vestiaire Collective |
 | optional (`optional_host_permissions`): `https://*.leboncoin.fr/*` | Die Leboncoin-Konten des Nutzers. Nicht bei der Installation angefragt: erst wenn der Nutzer in der Erweiterung auf „Erlauben“ tippt; ohne diesen Zugriff wird auf dieser Website nichts gelesen oder getan. |
 | optional (`optional_host_permissions`): `https://*.vestiairecollective.com/*` | Die Vestiaire-Collective-Konten des Nutzers: seine Aktivität lesen, die Anzeige veröffentlichen oder erneut lesen, die er aus VRM einstellt. Nicht bei der Installation angefragt: erst wenn der Nutzer in der Erweiterung auf „Erlauben“ tippt; ohne diesen Zugriff wird auf dieser Website nichts gelesen oder getan. |
-| optional (`optional_host_permissions`): `https://getkops.com/*`, `https://*.getkops.com/*`, `https://kops.gg/*`, `https://*.kops.gg/*`, `https://souk.to/*`, `https://*.souk.to/*` | NUR angefragt, wenn der Nutzer es einschaltet (Einstellungen der Erweiterung, dann « Zulassen » von Chrome): in seinem eigenen Bereich des Einkaufswerkzeugs, das er nutzt, seine Käufe und Sendungsnummern lesen, um sie in VRM abzulegen. Ausgeschaltet ⇒ Berechtigung an Chrome zurückgegeben. |
