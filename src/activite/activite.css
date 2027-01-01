@@ -1,7 +1,7 @@
 /* ── « En direct », à droite du titre (1er janv. 2027, v25-direct) ── jetons --n-* seulement ; une zone de 44, 36 dessinés. */
 @layer vrm-v3 {
 :root:root body button.n-act { box-sizing: border-box !important; display: inline-flex !important; align-items: center !important; gap: 8px !important; flex: 0 0 auto !important; min-width: 44px !important; width: auto !important; height: 44px !important; min-height: 44px !important; margin: 0 !important; padding: 0 8px !important; border: 0 !important; border-radius: 999px !important; background: none !important; box-shadow: none !important; color: var(--n-encre) !important; text-align: left !important; cursor: pointer; overflow: hidden; animation: n-act-arrive 220ms cubic-bezier(.2, .8, .2, 1) both; }
-:root:root body button.n-act[data-act-forme="rond"] { padding: 0 8px !important; }
+:root:root body button.n-act:is([data-act-forme="compte"], [data-act-forme="court"]) { padding: 0 4px !important; gap: 6px !important; }
 :root:root body button.n-act[data-act-lieu="barre"], :root:root body button.n-act[data-act-lieu="journee"] { padding: 0 12px 0 8px !important; background: var(--n-carte) !important; }
 @media (hover: hover) { :root:root body button.n-act:hover { background: var(--n-appui) !important; } }
 :root:root body button.n-act:active { background: var(--n-appui) !important; }

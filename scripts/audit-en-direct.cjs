@@ -77,7 +77,7 @@ const MUT = arg('--mutation');
     dit(A.activite(null, T).code === 'lecture', 'B7 aucun fait : lecture');
 
     console.log('── C. Sa place');
-    dit(A.formePastille(44) === 'rond' && A.formePastille(90) === 'compte' && A.formePastille(260) === 'texte', 'C1 l’anneau, « 3/12 », ou le texte : selon la place mesurée');
+    dit(A.formePastille(44) === 'rond' && A.formePastille(80) === 'compte' && A.formePastille(130) === 'court' && A.formePastille(260) === 'texte', 'C1 l’anneau, « 3/12 », ou le texte : selon la place mesurée');
     const S = (f) => fs.readFileSync(path.join(TMP, 'src', f), 'utf8');
     const css = S('activite/activite.css').replace(/\/\*[\s\S]*?\*\//g, ''), vue = S('activite/Activite.jsx');
     dit(!/position:\s*(fixed|absolute|sticky)/.test(css) && !/createPortal/.test(vue), 'C2 elle est DANS la ligne de titre : ni flottante, ni posée par-dessus');

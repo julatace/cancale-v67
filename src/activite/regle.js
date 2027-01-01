@@ -67,4 +67,4 @@ export function activite(F, maintenant = Date.now()) {
 export const avancement = (a) => (a && a.total > 0 ? { n: Math.min(a.total, a.fait + (a.etat === 'cours' && a.fait < a.total ? 1 : 0)), total: a.total } : null);
 
 // La forme de la pastille selon la place RÉELLE laissée à droite du titre : elle ne resserre jamais le titre.
-export const formePastille = (px) => (px >= 168 ? 'texte' : px >= 84 ? 'compte' : 'rond');
+export const formePastille = (px) => (px >= 190 ? 'texte' : px >= 112 ? 'court' : px >= 76 ? 'compte' : 'rond');

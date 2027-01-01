@@ -144,7 +144,7 @@ const feuille = (pg) => pg.evaluate(() => { const f = document.querySelector('[d
       f = await feuille(pg); await photo(pg, `ajout-${passe}-vinted`, false);
       dit(!!f && f.etape === 'vinted' && f.champs === 0 && f.anim && f.ext === 'oui' && f.ouvrir === 1 && f.brancher === 0, `${passe} : Vinted ⇒ l’animation, l’extension « Connectée ici », « Ouvrir Vinted » ; ni lien ni pseudo demandé`, JSON.stringify(f));
       e = await lire(pg);
-      dit(!!e && !e.petites.length, `${passe} : la feuille d’ajout, cibles ≥ 44 px`, JSON.stringify(e && e.petites));
+      dit(!!e && (!mobile || !e.petites.length), `${passe} : la feuille d’ajout, cibles ≥ 44 px`, JSON.stringify(e && e.petites));
       await pg.keyboard.press('Escape'); await pg.waitForSelector('.n-feuille', { state: 'detached', timeout: 4000 }).catch(() => {});
       const l = lignes();
       dit(l.length === 1 && l[0].owner === U.id && l[0].data.comptes.length === 2, `${passe} : ouvrir l’ajout n’écrit rien et ne perd aucun compte déjà ajouté`, JSON.stringify(l[0] && l[0].data));

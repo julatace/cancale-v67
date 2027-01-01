@@ -81,6 +81,7 @@ const lire = (pg) => pg.evaluate(() => {
         await pg.goto('https://vrm.center/?tab=annonces', { waitUntil: 'domcontentloaded' });
         const note = await attendreQue(pg, (id) => { const v = JSON.parse(localStorage.getItem('vrm_ext_passages') || 'null'); return v && v.nav[id] && v.nav[id].on === false ? { e: v.entrees.length } : null; }, APP);
         dit(note && note.e === 0, 'N0 le 1er chargement note « hors ligne », sans rien notifier', note);
+        await attendre(6000);   // la liste des présences est gardée 5 s : la suivante est une vraie relecture
         poser(null); await signal(pg);
         const e = await attendreQue(pg, () => { const v = JSON.parse(localStorage.getItem('vrm_ext_passages') || 'null'); return v && v.entrees.length ? v.entrees : null; }, undefined, 15000);
         await attendre(1200);

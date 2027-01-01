@@ -6,7 +6,6 @@
 import React from 'react';
 import Aujourdhui from '../natif/ecrans/Aujourdhui.jsx';
 import EnDirect from '../extension/EnDirect.jsx';
-import { activiteApp } from '../App.jsx';   // (1er janv. 2027) « En direct » : les AUTRES ordinateurs (celui-ci a déjà sa carte)
 import TeteDroite from './TeteDroite.jsx';
 import { useRienLu, useGesteRienLu } from '../rienLu.js';   // (24 déc., nouvel-utilisateur)   // (22 nov. soir) la droite de l'en-tête à l'ordinateur
 import LigneOrdinateur from '../aDistance/LigneOrdinateur.jsx';   // (22 nov., ext. 5.436) « Ton ordinateur · allumé · N comptes » ⇒ Mes comptes   // (21 nov., ext. 5.428) « En direct »
@@ -243,7 +242,7 @@ export default function AujourdhuiBranche({ calculer = null, alerte = null, vent
     {/* (11 déc., lot coherence-donnees) Des données qui se contredisent : UNE ligne « N données à vérifier » dans la même feuille. */}
     <AlerteGroupee cle="coherence"><LigneAVerifier famille={FAMILLES_COHERENCE} Icon={reste.Icon}/></AlerteGroupee>
     <RappelSiParti load={outils && outils.load} onOuvrir={reste.onReglage || null} Icon={reste.Icon}/>
-    <Aujourdhui {...reste} {...plus} calculs={calculs} porteMonnaie={calculs === true || reste.porteMonnaie === false ? reste.porteMonnaie : calculs === undefined ? undefined : null} rienLu={rienLu} gesteRienLu={gesteRienLu} suggestion={jourRappelBilan() && calculs === true && reste.onNav ? <>{reste.suggestion || null}<React.Suspense fallback={null}><RappelBilanMois onNav={reste.onNav} Icon={reste.Icon}/></React.Suspense></> : (reste.suggestion || null)} semaine={outils && typeof outils.load === 'function' ? { ouvrir: () => setSemaine(true) } : null} teteDroite={reste.Icon ? <TeteDroite Icon={reste.Icon}/> : null} enDirect={<><EnDirect lieu="journee"/>{activiteApp('journee')}</>} ligneOrdi={null} ligneLecture={null} alerte={a} ventes={v} capte={capte} vrm={vrm} cartes={cartes}
+    <Aujourdhui {...reste} {...plus} calculs={calculs} porteMonnaie={calculs === true || reste.porteMonnaie === false ? reste.porteMonnaie : calculs === undefined ? undefined : null} rienLu={rienLu} gesteRienLu={gesteRienLu} suggestion={jourRappelBilan() && calculs === true && reste.onNav ? <>{reste.suggestion || null}<React.Suspense fallback={null}><RappelBilanMois onNav={reste.onNav} Icon={reste.Icon}/></React.Suspense></> : (reste.suggestion || null)} semaine={outils && typeof outils.load === 'function' ? { ouvrir: () => setSemaine(true) } : null} teteDroite={reste.Icon ? <TeteDroite Icon={reste.Icon}/> : null} enDirect={<EnDirect lieu="journee"/>} ligneOrdi={null} ligneLecture={null} alerte={a} ventes={v} capte={capte} vrm={vrm} cartes={cartes}
     onDorment={outils && outils.vue ? () => { outils.vue('dorment'); if (reste.onNav) reste.onNav('cat_annonces'); } : null}
     aRepublier={(() => { const r = outils && outils.uid ? rangeeAujourdhui(lirePriorite(outils.uid())) : null;
       return r && outils.vue ? { ...r, ouvrir: () => { outils.vue('arepublier'); try { window.dispatchEvent(new CustomEvent('vrm:vue', { detail: 'arepublier' })); } catch (_) {} if (reste.onNav) reste.onNav('cat_annonces'); } } : null; })()}

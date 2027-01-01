@@ -19,6 +19,7 @@ export const ICONES_ACT = { republier: 'sync', favoris: 'heart', baisse: 'tag', 
 export const nomAction = (a) => tr('act.s.' + a.sorte);
 export const phraseEtat = (a) => (a.etat === 'verification' ? tr('act.verification') : a.etat === 'pause' ? tr('act.pause') : a.etat === 'prochain' ? tr('act.prochain', { h: heureLoc(a.prochain) }) : '');
 export const nomCompteAct = (F, uid) => str(uid && F && F.noms && F.noms.vinted && F.noms.vinted[uid]);
+const COURTS = new Set(['republier', 'favoris', 'baisse', 'publier', 'bordereau']);   // le mot court, quand la place manque (sinon « un geste »)
 const str = (v) => String(v || '');
 
 export function Anneau({ a, icone = '', Icon = null, taille = 28 }) {
@@ -48,17 +49,25 @@ function usePlace(ref, actif, fixe) {
   const [px, setPx] = React.useState(fixe || 0);
   React.useLayoutEffect(() => {
     if (!actif || fixe) return undefined;
-    const ligne = ref.current && ref.current.closest('.n-barre-gauche'); if (!ligne) return undefined;
-    const mesurer = () => { const hote = ref.current && ref.current.closest('.n-v3-aide'); let pris = 0; for (const x of ligne.children) if (x !== hote) pris += x.tagName === 'H1' ? x.scrollWidth : x.offsetWidth; setPx(Math.max(44, ligne.clientWidth - pris - 8)); };
+    const bouton = ref.current, tete = bouton && bouton.closest('.n-v3-tete'); if (!tete) return undefined;
+    const bloc = tete.closest('.n-v3-bloc') || tete, dessous = !!bouton.closest('.n-barre-droite'), h1 = bloc.querySelector('h1');
+    const mesurer = () => {
+      if (!bouton.isConnected) return;
+      const t = tete.getBoundingClientRect(), b = bouton.getBoundingClientRect(); let g = t.left + 16, d = t.right - 16;
+      if (h1) { const r = document.createRange(); r.selectNodeContents(h1); const q = r.getBoundingClientRect(); if (q.width && q.top < b.bottom && q.bottom > b.top) g = q.right; }   // un titre posé plus bas ne prend rien ici
+      // À droite, le premier bouton qui n'est pas elle (ou le début de la barre de droite).
+      for (const x of tete.querySelectorAll('.n-barre-droite button')) { if (x === bouton || bouton.contains(x)) continue; const q = x.getBoundingClientRect(); if (q.width && q.left < d) d = q.left; }
+      setPx(Math.max(44, Math.floor(d - g - (dessous ? 12 : 10))));
+    };
     mesurer();
     const o = typeof ResizeObserver === 'function' ? new ResizeObserver(() => requestAnimationFrame(mesurer)) : null;
-    if (o) { o.observe(ligne); const h = ligne.querySelector('h1'); if (h) o.observe(h); }
+    if (o) { o.observe(tete); if (h1) o.observe(h1); }
     return () => { if (o) o.disconnect(); };
   }, [actif, fixe]); // eslint-disable-line react-hooks/exhaustive-deps
   return px;
 }
 
-// `lieu` : 'titre' (téléphone, à droite du titre) · 'dessous' (titre sous la barre : l'anneau seul) · 'barre' (ordinateur) · 'journee'
+// `lieu` : 'titre' (téléphone, à droite du titre) · 'barre' (ordinateur) · 'journee'
 // (ordinateur, Aujourd'hui : la carte « En direct » dit déjà CE navigateur, la pastille ne dit que les autres).
 export default function Activite({ lieu = 'titre', aide = null, Icon = null, base = '', entetes = null }) {
   useLangue();
@@ -66,7 +75,7 @@ export default function Activite({ lieu = 'titre', aide = null, Icon = null, bas
   const [ouverte, setOuverte] = React.useState(false);
   const ref = React.useRef(null);
   const a = actions[0] || null;
-  const px = usePlace(ref, !!a, lieu === 'barre' || lieu === 'journee' ? 260 : lieu === 'dessous' ? 44 : 0);
+  const px = usePlace(ref, !!a, lieu === 'barre' || lieu === 'journee' ? 260 : 0);
   const forme = formePastille(px), v = a && avancement(a), compte = a ? nomCompteAct(F, a.uid) : '', etat = a ? phraseEtat(a) : '';
   const texte = a ? [nomAction(a), v ? tr('act.nSur', v) : a.num ? tr('act.num', { n: a.num }) : '', etat, compte, a.nav].filter(Boolean).join(' · ') : '';
   const sous = a ? etat || compte || a.nav.split(' · ')[0] || tr('act.enCours') : '';
@@ -77,7 +86,8 @@ export default function Activite({ lieu = 'titre', aide = null, Icon = null, bas
         <Anneau a={a} icone={ICONES_ACT[a.sorte] || 'pulse'} Icon={Icon}/>
         {forme === 'texte' ? <span className="n-act-t"><span className="n-act-l1"><span className="n-act-nom">{nomAction(a)}</span>{v ? <b>{v.n}/{v.total}</b> : a.num ? <b>{tr('act.num', { n: a.num })}</b> : null}</span>
           <span className={'n-act-l2' + (!etat && compte ? ' vrm-sensible' : '')}>{sous}{actions.length > 1 ? ' · +' + (actions.length - 1) : ''}</span></span>
-          : forme === 'compte' && v ? <b className="n-act-c">{v.n}/{v.total}</b> : null}
+          : forme === 'court' ? <span className="n-act-t">{v ? <b className="n-act-c">{v.n}/{v.total}</b> : a.num ? <b className="n-act-c">{tr('act.num', { n: a.num })}</b> : null}<span className="n-act-l2">{etat || tr('act.c.' + (COURTS.has(a.sorte) ? a.sorte : 'autre'))}</span></span>
+            : forme === 'compte' && v ? <b className="n-act-c">{v.n}/{v.total}</b> : null}
       </button> : aide}
       {/* L'état se dit une fois au lecteur d'écran quand il change de travail, jamais à chaque pas. */}
       <span className="vrm-sr" role="status">{a ? nomAction(a) : ''}</span>
