@@ -1085,7 +1085,8 @@ export function Creer({ M, ouverte, onFermer, onCree, global = false, appareil =
           refSeul.current = { ...d, ou: o2, prixSource: pd ? pd.source : null };
           setSeul({ ...d }); setOu(o2); if (d.geste === 'brouillon' && !(avant && avant.geste === 'brouillon' && avant.champ === d.champ)) setTimeout(() => noterSeul('brouillon', '', d.champ), 0);
           if (d.geste === 'publier') { refPrixSeul.current = d.raison === 'prix-seul' || (d.raison === 'oui' && refPrixSeul.current === true); allerA('ou'); setSeulGo(true); }
-          if (d.geste === 'prix' && feuille) { allerA('ou'); setConfPrix(true); }   // (24 déc.) la confirmation juste avant de publier
+          if (d.geste === 'prix' && !feuille) return;   // la question attend « Créer »
+          if (d.geste === 'prix') { allerA('ou'); setConfPrix(true); }   // (24 déc.) la confirmation juste avant de publier
         }
       }
     } catch (_) {}
