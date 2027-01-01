@@ -805,6 +805,22 @@ async function allerRetirer(pg) {
       const bon = !vide && parseFloat(plein) > 20; dire(bon, `achats · 1512 · V21 titre encore vide : la place de « Comptes » n'est pas écrite, puis juste (${vide || 'rien'} → ${plein})`); if (!bon) defauts.push({ onglet: 'achats', vue: '1512', quoi: 'V21' });
       await c.close().catch(() => {});
     }
+    // V22 · (1er janv.) Achats note « cette case a une carte » aussi quand la carte n'est encore que sa place grise (son morceau arrive) ; sans carte, « non ».
+    // Un passage chargé sur quatre le voyait (la liste sautait de 192 px) : ici, le VRAI `lireFormeVue`, à coup sûr.
+    if (VUES.some((v) => v.startsWith('390')) && ONGLETS.includes('achats')) {
+      const src = fs.readFileSync(path.join(__dirname, '..', '..', 'src', 'attente', 'formesVues.js'), 'utf8').replace(/^import .*$/gm, '').replace(/^export /gm, '');
+      const c = await nav.newContext({ viewport: { width: 390, height: 800 } }), pg = await c.newPage(), lus = [];
+      for (const carte of ['<div class="apt-geo" style="height:180px"></div>', '<div class="apt-geo-place-gardee" style="height:180px"></div>', '']) {
+        await pg.setContent(`<main class="vrm-main" data-ecran="achats"><header class="n-barre-titre n-v3-tete" data-n-tete="" data-v3-tete="" style="height:60px"><h1>Achats</h1></header><section data-av3="retirer"><div class="av3-tel"><div class="apt-barre" style="height:52px;margin-top:30px"></div>${carte}</div></section></main>`);
+        lus.push(await pg.evaluate((code) => { try { const v = new Function(code + '\nreturn lireFormeVue("achats");')(); return v ? v.c : 'rien'; } catch (e) { return 'erreur ' + e; } }, src));
+      }
+      // V23 · la même place grise, la feuille de la carte pas encore arrivée : sombre en sombre, claire en clair.
+      const css = fs.readFileSync(path.join(__dirname, '..', '..', 'src', 'natif', 'ecrans', 'achats-tel.css'), 'utf8'), fonds = [];
+      for (const th of ['dark', 'light']) { await pg.setContent(`<html data-theme="${th}"><style>${css}</style><div class="apt-geo-place-gardee"></div></html>`); fonds.push(await pg.evaluate(() => getComputedStyle(document.querySelector('.apt-geo-place-gardee')).backgroundColor)); }
+      const lum = fonds.map((f) => (/\d+/.exec(f) || [NaN])[0] * 1), bonF = lum[0] < 60 && lum[1] > 200; dire(bonF, `achats · 390 · V23 la place de la carte a la couleur du thème avant même sa feuille (sombre ${fonds[0]}, clair ${fonds[1]})`); if (!bonF) defauts.push({ onglet: 'achats', vue: '390', quoi: 'V23' });
+      const bon = lus.join() === '1,1,0'; dire(bon, `achats · 390 · V22 la place de la carte est retenue : carte, place grise, rien (${lus.join(', ')} ; attendu 1, 1, 0)`); if (!bon) defauts.push({ onglet: 'achats', vue: '390', quoi: 'V22' });
+      await c.close().catch(() => {});
+    }
   } finally { await nav.close(); P.srv.close(); }
   console.log(`\n${defauts.length ? '❌' : '✅'} onglets v3 : ${juges} écrans jugés, ${defauts.length} défaut(s)${estWebkit ? ' (WebKit, iPhone 13)' : ' (Chromium, iPhone 13 émulé, encoche 47/34)'}`);
   process.exit(defauts.length || !juges ? 1 : 0);
