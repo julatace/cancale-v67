@@ -124,7 +124,9 @@ function juger({ quoi }) {
       .filter((e) => e.matches('.n-segmente-libelle') || /^(Mois|Année|Depuis le début|Dates)$/.test((e.innerText || '').trim()));
     if (!libs.some((e) => /Depuis le début/.test(e.innerText || ''))) out.push('le choix de la période n’est pas montré');
     if (!libs.length) out.push('aucun segmenté visible');
-    for (const l of libs) if (l.scrollWidth > l.clientWidth + 1) out.push(`« ${l.textContent.trim()} » coupé (${l.clientWidth} < ${l.scrollWidth})`);
+    // un onglet agrandit sa zone de toucher autour de lui (7 px de `scrollWidth` en plus, texte entier) : là, c'est la largeur du TEXTE qui se mesure.
+    const texte = (l) => { if (l.matches('.n-segmente-libelle')) return l.scrollWidth; const t = document.createRange(); t.selectNodeContents(l); return t.getBoundingClientRect().width; };
+    for (const l of libs) if (texte(l) > l.clientWidth + 1 || [...l.querySelectorAll('*')].some((x) => getComputedStyle(x).textOverflow === 'ellipsis' && x.scrollWidth > x.clientWidth + 1)) out.push(`« ${l.textContent.trim()} » coupé (${l.clientWidth} < ${l.scrollWidth})`);
   }
   if (quoi === 'M1') {
     const p = document.querySelector('[data-fils-pas-lus]');
