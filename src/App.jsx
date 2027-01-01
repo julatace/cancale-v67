@@ -184,9 +184,7 @@ import './styles-compta-claire.css'; // (8 nov.) style de ./RepubProgramme.jsx, 
 import './design/fusion.css'; // (8 nov.) style de ./RepubProgramme.jsx, gardé à sa place (son écran est chargé à la demande)
 import './design/favoris.css'; // (8 nov.) style de ./RepubProgramme.jsx, gardé à sa place (son écran est chargé à la demande)
 import './design/outils-stats.css'; // (8 nov.) style de ./RepubProgramme.jsx, gardé à sa place (son écran est chargé à la demande)
-import './design/quoi-republier.css'; // (8 nov.) style de ./RepubProgramme.jsx, gardé à sa place (son écran est chargé à la demande)
 import './design/argent-offres.css'; // (8 nov.) style de ./RepubProgramme.jsx, gardé à sa place (son écran est chargé à la demande)
-import './design/dac7.css'; // (8 nov.) style de ./RepubProgramme.jsx, gardé à sa place (son écran est chargé à la demande)
 import './design/jetons.css'; // (8 nov.) style de ./RepubProgramme.jsx, gardé à sa place (son écran est chargé à la demande)
 import './styles-bureau.css'; // (8 nov.) style de ./RepubProgramme.jsx, gardé à sa place (son écran est chargé à la demande)
 import './design/mode-stream.css'; // (8 nov.) style de ./RepubProgramme.jsx, gardé à sa place (son écran est chargé à la demande)
@@ -204,7 +202,6 @@ import './designV2/argent-v2.css'; // (8 nov.) style de ./RepubProgramme.jsx, ga
 import './natif/jetons.css'; // (8 nov.) style de ./RepubProgramme.jsx, gardé à sa place (son écran est chargé à la demande)
 import './natif/natif.css'; // (8 nov.) style de ./RepubProgramme.jsx, gardé à sa place (son écran est chargé à la demande)
 import './bilanSynchronisation.css'; // (8 nov.) style de ./RepubProgramme.jsx, gardé à sa place (son écran est chargé à la demande)
-import './retirer-ailleurs.css'; // (8 nov.) style de ./RepubProgramme.jsx, gardé à sa place (son écran est chargé à la demande)
 import './ui/accompagne.css'; // (8 nov.) style de ./RepubProgramme.jsx, gardé à sa place (son écran est chargé à la demande)
 import './a-retirer-ailleurs.css'; // (8 nov.) style de ./RepubProgramme.jsx, gardé à sa place (son écran est chargé à la demande)
 import './styles-confort.css'; // (8 nov.) style de ./RepubProgramme.jsx, gardé à sa place (son écran est chargé à la demande)
@@ -228,7 +225,6 @@ import './styles-selecteur-sites.css'; // (8 nov.) style de ./RepubProgramme.jsx
 import './copie-ecran.css'; // (8 nov.) style de ./RepubProgramme.jsx, gardé à sa place (son écran est chargé à la demande)
 import './design/suivi-ligne.css'; // (8 nov.) style de ./RepubProgramme.jsx, gardé à sa place (son écran est chargé à la demande)
 import './notif-reglages.css'; // (8 nov.) style de ./RepubProgramme.jsx, gardé à sa place (son écran est chargé à la demande)
-import './design/guide-iphone.css'; // (8 nov.) style de ./RepubProgramme.jsx, gardé à sa place (son écran est chargé à la demande)
 import './design/sms-colis.css'; // (8 nov.) style de ./RepubProgramme.jsx, gardé à sa place (son écran est chargé à la demande)
 import './design/studio-ventes.css'; // (8 nov.) style de ./RepubProgramme.jsx, gardé à sa place (son écran est chargé à la demande)
 import './reception-emails.css'; // (8 nov.) style de ./RepubProgramme.jsx, gardé à sa place (son écran est chargé à la demande)
@@ -242,14 +238,11 @@ import './styles-avenir.css'; // (8 nov.) style de ./RepubProgramme.jsx, gardé 
 import './ventes-e2.css'; // (8 nov.) style de ./RepubProgramme.jsx, gardé à sa place (son écran est chargé à la demande)
 import './styles-faits-achat.css'; // (8 nov.) style de ./RepubProgramme.jsx, gardé à sa place (son écran est chargé à la demande)
 import './styles-annonces-outils.css'; // (8 nov.) style de ./RepubProgramme.jsx, gardé à sa place (son écran est chargé à la demande)
-import './styles-baisse-prix.css'; // (8 nov.) style de ./RepubProgramme.jsx, gardé à sa place (son écran est chargé à la demande)
 import './styles-reprise-ecrans.css'; // (8 nov.) style de ./RepubProgramme.jsx, gardé à sa place (son écran est chargé à la demande)
-import './styles-achats-outils.css'; // (8 nov.) style de ./RepubProgramme.jsx, gardé à sa place (son écran est chargé à la demande)
 import './styles-relier-tout.css'; // (8 nov.) style de ./RepubProgramme.jsx, gardé à sa place (son écran est chargé à la demande)
 import './styles-saisie-rapide.css'; // (8 nov.) style de ./RepubProgramme.jsx, gardé à sa place (son écran est chargé à la demande)
 import './raccourcis-clavier.css'; // (8 nov.) style de ./RepubProgramme.jsx, gardé à sa place (son écran est chargé à la demande)
 import './natif/tableau.css'; // (8 nov.) style de ./RepubProgramme.jsx, gardé à sa place (son écran est chargé à la demande)
-import './stats-vitrine.css'; // (8 nov.) style de ./RepubProgramme.jsx, gardé à sa place (son écran est chargé à la demande)
 import './accueilReste/accueil-reste.css'; // (8 nov.) style de ./RepubProgramme.jsx, gardé à sa place (son écran est chargé à la demande)
 import './styles-conseils.css'; // (8 nov.) style de ./RepubProgramme.jsx, gardé à sa place (son écran est chargé à la demande)
 import './guide-demarrage.css'; // (8 nov.) style de ./RepubProgramme.jsx, gardé à sa place (son écran est chargé à la demande)
@@ -263,7 +256,6 @@ import './styles-tampons.css'; // (8 nov.) style de ./RepubProgramme.jsx, gardé
 import './comptes-lies.css'; // (8 nov.) style de ./RepubProgramme.jsx, gardé à sa place (son écran est chargé à la demande)
 import './centre-notifs.css'; // (8 nov.) style de ./RepubProgramme.jsx, gardé à sa place (son écran est chargé à la demande)
 import './comptes-securite.css'; // (8 nov.) style de ./RepubProgramme.jsx, gardé à sa place (son écran est chargé à la demande)
-import './ebay-interface.css'; // (8 nov.) style de ./RepubProgramme.jsx, gardé à sa place (son écran est chargé à la demande)
 import './facture-pro.css'; // (8 nov.) style de ./RepubProgramme.jsx, gardé à sa place (son écran est chargé à la demande)
 import './styles-copie.css'; // (8 nov.) style de ./RepubProgramme.jsx, gardé à sa place (son écran est chargé à la demande)
 import './styles-temps-reel.css'; // (8 nov.) style de ./RepubProgramme.jsx, gardé à sa place (son écran est chargé à la demande)
@@ -275,7 +267,6 @@ import './styles-tournee.css'; // (8 nov.) style de ./RepubProgramme.jsx, gardé
 import './styles-ventes-ligne.css'; // (8 nov.) style de ./RepubProgramme.jsx, gardé à sa place (son écran est chargé à la demande)
 import './design/scanner.css'; // (8 nov.) style de ./RepubProgramme.jsx, gardé à sa place (son écran est chargé à la demande)
 import './styles-photo-carton.css'; // (8 nov.) style de ./RepubProgramme.jsx, gardé à sa place (son écran est chargé à la demande)
-import './styles-frise-vente.css'; // (8 nov.) style de ./RepubProgramme.jsx, gardé à sa place (son écran est chargé à la demande)
 import './styles-vitesse-avis.css'; // (8 nov.) style de ./RepubProgramme.jsx, gardé à sa place (son écran est chargé à la demande)
 import './styles-jauge-journal.css'; // (8 nov.) style de ./RepubProgramme.jsx, gardé à sa place (son écran est chargé à la demande)
 import './styles-discretion.css'; // (8 nov.) style de ./RepubProgramme.jsx, gardé à sa place (son écran est chargé à la demande)
@@ -294,7 +285,6 @@ import './styles-vendre-plus.css'; // (8 nov.) style de ./RepubProgramme.jsx, ga
 import './argent-plus-2.css'; // (8 nov.) style de ./RepubProgramme.jsx, gardé à sa place (son écran est chargé à la demande)
 import './styles-emballage.css'; // (8 nov.) style de ./RepubProgramme.jsx, gardé à sa place (son écran est chargé à la demande)
 import './styles-preparer-relais.css'; // (8 nov.) style de ./RepubProgramme.jsx, gardé à sa place (son écran est chargé à la demande)
-import './styles-mode-depot.css'; // (8 nov.) style de ./RepubProgramme.jsx, gardé à sa place (son écran est chargé à la demande)
 import './styles-fiche-paire.css'; // (8 nov.) style de ./RepubProgramme.jsx, gardé à sa place (son écran est chargé à la demande)
 import './quoi-de-neuf.css'; // (8 nov.) style de ./RepubProgramme.jsx, gardé à sa place (son écran est chargé à la demande)
 import './styles-stock-2d.css'; // (8 nov.) style de ./RepubProgramme.jsx, gardé à sa place (son écran est chargé à la demande)
@@ -316,7 +306,6 @@ import './styles-beaute.css'; // (8 nov.) style de ./RepubProgramme.jsx, gardé 
 import './styles-premium.css'; // (8 nov.) style de ./RepubProgramme.jsx, gardé à sa place (son écran est chargé à la demande)
 import './styles-journee-v2.css'; // (8 nov.) style de ./RepubProgramme.jsx, gardé à sa place (son écran est chargé à la demande)
 import './styles-journee-perso.css'; // (8 nov.) style de ./RepubProgramme.jsx, gardé à sa place (son écran est chargé à la demande)
-import './styles-avis-bas.css'; // (8 nov.) style de ./RepubProgramme.jsx, gardé à sa place (son écran est chargé à la demande)
 import './styles-nav-v2.css'; // (8 nov.) style de ./RepubProgramme.jsx, gardé à sa place (son écran est chargé à la demande)
 import './styles-widgets-ios.css'; // (8 nov.) style de ./RepubProgramme.jsx, gardé à sa place (son écran est chargé à la demande)
 import './styles-argent.css'; // (8 nov.) style de ./RepubProgramme.jsx, gardé à sa place (son écran est chargé à la demande)
@@ -324,8 +313,6 @@ import './styles-popups.css'; // (8 nov.) style de ./RepubProgramme.jsx, gardé 
 import './styles-atelier-photos.css'; // (8 nov.) style de ./RepubProgramme.jsx, gardé à sa place (son écran est chargé à la demande)
 import './styles-rappels.css'; // (8 nov.) style de ./RepubProgramme.jsx, gardé à sa place (son écran est chargé à la demande)
 import './styles-note-paire.css'; // (8 nov.) style de ./RepubProgramme.jsx, gardé à sa place (son écran est chargé à la demande)
-import './styles-corbeille.css'; // (8 nov.) style de ./RepubProgramme.jsx, gardé à sa place (son écran est chargé à la demande)
-import './styles-restauration.css'; // (8 nov.) style de ./RepubProgramme.jsx, gardé à sa place (son écran est chargé à la demande)
 import './pilule-annuler.css'; // (8 nov.) style de ./RepubProgramme.jsx, gardé à sa place (son écran est chargé à la demande)
 import './styles-annonces-grille.css'; // (8 nov.) style de ./RepubProgramme.jsx, gardé à sa place (son écran est chargé à la demande)
 import './styles-profil.css'; // (8 nov.) style de ./RepubProgramme.jsx, gardé à sa place (son écran est chargé à la demande)
@@ -360,11 +347,8 @@ import './design/verre-restes.css'; // (8 nov.) style de ./RepubProgramme.jsx, g
 import './design/verre-argent.css'; // (8 nov.) style de ./RepubProgramme.jsx, gardé à sa place (son écran est chargé à la demande)
 import './designV2/achats-v2.css'; // (8 nov.) style de ./RepubProgramme.jsx, gardé à sa place (son écran est chargé à la demande)
 import './designV2/signature.css'; // (8 nov.) style de ./RepubProgramme.jsx, gardé à sa place (son écran est chargé à la demande)
-import './designV2/retraits-liste.css'; // (8 nov.) style de ./RepubProgramme.jsx, gardé à sa place (son écran est chargé à la demande)
 import './designV2/messages-v2.css'; // (8 nov.) style de ./RepubProgramme.jsx, gardé à sa place (son écran est chargé à la demande)
 import './design/accessibilite.css'; // (8 nov.) style de ./RepubProgramme.jsx, gardé à sa place (son écran est chargé à la demande)
-import './design/arnaque.css'; // (8 nov.) style de ./RepubProgramme.jsx, gardé à sa place (son écran est chargé à la demande)
-import './paireHistoire/idees.css'; // (8 nov.) style de ./RepubProgramme.jsx, gardé à sa place (son écran est chargé à la demande)
 import { useJournalRepub, BlocHistoriqueRepub } from './HistoriqueRepub.jsx';
 import { premiereMiseEnLigne } from './premiereMiseEnLigne.js';
 // ⟦→ ecrans/PiecesEcrans.jsx #4⟧
@@ -414,7 +398,7 @@ import { copieDAutreCase } from './achats/caseAchats.js';
 import { ongletVentesDepart, ecrireCaseVentes, caseDOnglet } from './ventes/caseVentes.js';   // (10 déc. après-midi) la case de Ventes : SON dernier choix
 import { parMorceaux } from './calculMorceaux.js';
 import { contexteCopie, ctxAPrendre } from './cleCopie.js';   // (31 déc.) la clé d'une copie d'écran : site, onglet, comptes, filtres, offre
-import { capturerCopie, capturerParPas, ecrireCopie, perimerCopie, copieEnMemoire, copiesEnMemoire, copieMontrable, prechargerCopies, effacerCopiesEcrans, ECRANS_COPIE, chargerFeuillesCopie, copieAnnoncee } from './copieEcran.js';
+import { capturerCopie, capturerParPas, ecrireCopie, perimerCopie, copieEnMemoire, copiesEnMemoire, copieMontrable, prechargerCopies, effacerCopiesEcrans, ECRANS_COPIE, chargerFeuillesCopie, feuillesPosees, copieAnnoncee } from './copieEcran.js';
 import { VueCopie } from './CopieEcran.jsx';
 // ⟦→ ecrans/PiecesEcrans.jsx #5⟧
 import { SqLignes, SqBarre, Squelette } from './Squelette.jsx';
@@ -425,7 +409,6 @@ import './design/suivi-ligne.css'; // (8 nov.) style de ./SuiviCommande.jsx, gar
 // ⟦→ ecrans/Reglages.jsx #4⟧
 import './notif-reglages.css';
 // ⟦→ ecrans/Reglages.jsx #5⟧
-import './design/guide-iphone.css'; // (8 nov.) style de ./GuideIphone.jsx, gardé à sa place (son écran est chargé à la demande)
 import './design/sms-colis.css'; // (8 nov.) style de ./SmsColis.jsx, gardé à sa place (son écran est chargé à la demande)
 // (14 nov., Studio bleu clair) Ventes · À expédier et Achats · À retirer : l'habit « Studio » (src/design/StudioVentes.jsx).
 import './design/studio-ventes.css';
@@ -530,9 +513,7 @@ import './styles-faits-achat.css'; // (8 nov.) style de ./FaitsAchat.jsx, gardé
 import { cibleVente, venteDeLaPaire } from "./ficheProduit.js";   // (15 nov.) la fiche d'un article, direction D : la cible de l'achat proposé
 // (6 nov., vitesse 2) AchatsOutils : à la demande ; ses feuilles de style restent ICI, à la même place (même ordre).
 import './styles-annonces-outils.css';
-import './styles-baisse-prix.css';
 import './styles-reprise-ecrans.css'; // (11 nov.) le bandeau « Affiché avec … · Effacer » (src/repriseSynchro.js)
-import './styles-achats-outils.css';
 import './styles-relier-tout.css';
 // ⟦→ ecrans/GestesDifferes.js #4⟧
 import { lotDeLArticle } from "./lotsAchetes.js";   // (17 déc., lot lots-achetes) « Fait partie du lot … » dans la fiche
@@ -1524,12 +1505,13 @@ import { cleTete, teteVue, noterTete, noterTetesSues } from './navigation/tetesV
 import { noterFormeVue } from './attente/formesVues.js';
 import { poserEspaceAttendu, ongletDeLEcran, ID_ADMIN, poserProprietaireBarre, proprietaireDeLaBarre } from './navigation/espaces.js';
 import { sitesBarreOffre, sitesAutres } from './navigation/espaces.js';   // (24 déc., barre-sites) la barre = les sites de SON offre ; les autres floutés au Menu
-import { sitesDeLOffreIci } from './abonnement/plateformeOffre.js';
+import { sitesDeLOffreIci, fonctionFermeeIci } from './abonnement/plateformeOffre.js';
 import { plateformesOuvertesIci } from './plateformesOuvertesApp.js';
 import { plateformeCachee, filtrerVisibles, PLATEFORMES_BIENTOT, nomsAffiches, groupesAffiches } from './plateformesVisibles.js';   // (30 déc., lancement) Leboncoin et Vestiaire cachés à l'écran
 import { HoteChoixMenu, ouvrirChoixMenu } from './navigation/ChoixMenu.jsx';
 import { favorisParSite } from './navigation/favorisSites.js';
 import { HoteMonteeSite, ouvrirMonteeSite } from './navigation/MonteeSite.jsx';
+import { passerPorteSite } from './navigation/porteSite.js';
 import { catalogueBarre, sectionsSousOnglet, siteImpose, sitesColonne, SITES_HORS_COLONNE, titreOngletEspace, espaceCourant, poserEspacePage, annoncerEspacePage, lireEspacePage, barreDe as barreEspaceDe, ongletsEspace, ongletEspace, PLUS_ESPACE, SITES_ESPACE, sitesNiveau1, zoneDe, entreeEspace, dernierOnglet, noterDernierOnglet, ongletEntree, CLE_BARRES, idsNiveau1, horsBarreNiveau1, barreColonne } from "./navigation/espaces.js";
 import { BandeauEspace, FeuillePlusEspace, PointSite, useGlisserBord, FeuilleModifierBarre, useArcPublication } from "./navigation/EspaceUI.jsx";
 import { useSitesN1, useSitesAuMoins, useBarres } from "./navigation/hooks.js";
@@ -1774,10 +1756,10 @@ import { garderParrainPremier, arriveeParrain, envoyerAttribution } from "./affi
 import { arriveeCodePartenaire } from "./partenaires/lien.js";
 import { marquerApercu, effacerApercu, bloquerGestes } from "./abonnement/apercu.js";
 import { porteCompta } from "./abonnement/comptaOffre.js";   // (23 déc.) totaux, analyses et compta dès 19,99 €
-import { apercuDeLEcran, netParDate, NAV_ZONES } from "./abonnement/offresApp.js";   // (20 déc.) offres 10/15/20 : Extension hors pilotage, ancien abonné
+import { apercuDeLEcran, netParDate, NAV_ZONES, offreDeLEcran } from "./abonnement/offresApp.js";   // (20 déc.) offres 10/15/20 : Extension hors pilotage, ancien abonné
 import { calculsDansOffreApp, calculsOuvertsApp, OFFRE_CIBLE_CALCULS } from './abonnement/calculsOffre.js';
 import { cleNomOffre } from './abonnement/offresInclus.js';
-import { useCalculsOuverts, useCalculsEtat, useSommes, GabaritChiffre, OffrePasLue, EcranCalculsFerme } from "./abonnement/ChiffreFerme.jsx";
+import { useSommesEtat, useCalculsEtat, useSommes, GabaritChiffre, OffrePasLue, EcranCalculsFerme } from "./abonnement/ChiffreFerme.jsx";
 const PassageCalculs = lazySur(() => import("./robot/PassageCalculs.jsx"));   // (24 déc., passage-1999) au passage à l'offre des calculs, le robot refait tout
 import { generationCalculs, suivreGeneration } from "./robot/passage/relance.js";   // (23 déc., achats-sans-kops) gratuit et 9,99 € : le détail net, aucune somme
 import { useStockOuvert, EcranStockFerme } from "./abonnement/StockFerme.jsx";   // (23 déc., essentiel-leger) l'écran Stock : Tout VRM (gratuit et 9,99 € : fermé, rien de monté)
@@ -1788,6 +1770,7 @@ import { usePorteeApp } from "./abonnement/usePorteeApp.js";   // (24 déc.) 9,9
 import { porteEcranApp, ongletDeRepli, gesteEmailMontre } from "./abonnement/porteApp.js";
 import { EcranOffreExtension } from "./abonnement/OffreExtensionSeule.jsx";
 import { montrerIleOffreApp } from "./abonnement/ileOffre.js";
+import { garderFeuilles } from "./abonnement/feuillesFermees.js";   // (1er janv. 2027) le Scanner du Menu suit la porte des écrans
 import { ECRANS_STOCK } from "./abonnement/stockOffre.js";   // (23 déc., achats-sans-kops) gratuit et 9,99 € : le détail net, aucune somme
 // (9 nov.) Solo / Pro : la règle des ventes par offre (api/_lib/plan-regle.js) et son état (src/abonnement/planVentes.js).
 import { CLE_ROLES_COMPTES, comptesPersonnels, comptesHorsTotaux, comptesHorsTotauxLus, CLES_HORS_TOTAUX } from './rolesComptes.js';   // (20 nov., lot bleam-suite) le rôle des comptes
@@ -1843,7 +1826,6 @@ import "./styles-photo-carton.css";   // (10 nov., lot AZ) « Photo du carton »
 import { brancherPhotoCarton, venteDuColis, aPhotoCarton, photoCartonDe } from "./photoCarton.js";
 // ⟦→ ecrans/Plateformes.jsx #7⟧
 // ⟦→ ecrans/Comptabilite.jsx #74⟧
-import './styles-frise-vente.css';
 // ⟦→ ecrans/MaSemaine.jsx #2⟧
 import './styles-vitesse-avis.css'; // (8 nov.) style de ./VitesseEnvoi.jsx, gardé à sa place (son écran est chargé à la demande)
 // ⟦→ ecrans/Comptabilite.jsx #75⟧
@@ -1879,9 +1861,7 @@ import './styles-compta-claire.css'; // (8 nov.) style de ./SanteComptes.jsx, ga
 import './design/fusion.css'; // (8 nov.) style de ./SanteComptes.jsx, gardé à sa place (son écran est chargé à la demande)
 import './design/favoris.css'; // (8 nov.) style de ./SanteComptes.jsx, gardé à sa place (son écran est chargé à la demande)
 import './design/outils-stats.css'; // (8 nov.) style de ./SanteComptes.jsx, gardé à sa place (son écran est chargé à la demande)
-import './design/quoi-republier.css'; // (8 nov.) style de ./SanteComptes.jsx, gardé à sa place (son écran est chargé à la demande)
 import './design/argent-offres.css'; // (8 nov.) style de ./SanteComptes.jsx, gardé à sa place (son écran est chargé à la demande)
-import './design/dac7.css'; // (8 nov.) style de ./SanteComptes.jsx, gardé à sa place (son écran est chargé à la demande)
 import './design/jetons.css'; // (8 nov.) style de ./SanteComptes.jsx, gardé à sa place (son écran est chargé à la demande)
 import './styles-bureau.css'; // (8 nov.) style de ./SanteComptes.jsx, gardé à sa place (son écran est chargé à la demande)
 import './design/mode-stream.css'; // (8 nov.) style de ./SanteComptes.jsx, gardé à sa place (son écran est chargé à la demande)
@@ -1899,12 +1879,10 @@ import './designV2/argent-v2.css'; // (8 nov.) style de ./SanteComptes.jsx, gard
 import './natif/jetons.css'; // (8 nov.) style de ./SanteComptes.jsx, gardé à sa place (son écran est chargé à la demande)
 import './natif/natif.css'; // (8 nov.) style de ./SanteComptes.jsx, gardé à sa place (son écran est chargé à la demande)
 import './bilanSynchronisation.css'; // (8 nov.) style de ./SanteComptes.jsx, gardé à sa place (son écran est chargé à la demande)
-import './retirer-ailleurs.css'; // (8 nov.) style de ./SanteComptes.jsx, gardé à sa place (son écran est chargé à la demande)
 import './ui/accompagne.css'; // (8 nov.) style de ./SanteComptes.jsx, gardé à sa place (son écran est chargé à la demande)
 import './a-retirer-ailleurs.css'; // (8 nov.) style de ./SanteComptes.jsx, gardé à sa place (son écran est chargé à la demande)
 import './styles-confort.css'; // (8 nov.) style de ./SanteComptes.jsx, gardé à sa place (son écran est chargé à la demande)
 import './capteNotif/capte.css'; // (8 nov.) style de ./SanteComptes.jsx, gardé à sa place (son écran est chargé à la demande)
-import './paireHistoire/idees.css'; // (8 nov.) style de ./SanteComptes.jsx, gardé à sa place (son écran est chargé à la demande)
 import './styles-jauge-journal.css'; // (8 nov.) style de ./SanteComptes.jsx, gardé à sa place (son écran est chargé à la demande)
 import './styles-discretion.css'; // (8 nov.) style de ./SanteComptes.jsx, gardé à sa place (son écran est chargé à la demande)
 import './repub-programme.css'; // (8 nov.) style de ./SanteComptes.jsx, gardé à sa place (son écran est chargé à la demande)
@@ -1926,7 +1904,6 @@ import './styles-selecteur-sites.css'; // (8 nov.) style de ./SanteComptes.jsx, 
 import './copie-ecran.css'; // (8 nov.) style de ./SanteComptes.jsx, gardé à sa place (son écran est chargé à la demande)
 import './design/suivi-ligne.css'; // (8 nov.) style de ./SanteComptes.jsx, gardé à sa place (son écran est chargé à la demande)
 import './notif-reglages.css'; // (8 nov.) style de ./SanteComptes.jsx, gardé à sa place (son écran est chargé à la demande)
-import './design/guide-iphone.css'; // (8 nov.) style de ./SanteComptes.jsx, gardé à sa place (son écran est chargé à la demande)
 import './design/sms-colis.css'; // (8 nov.) style de ./SanteComptes.jsx, gardé à sa place (son écran est chargé à la demande)
 import './design/studio-ventes.css'; // (8 nov.) style de ./SanteComptes.jsx, gardé à sa place (son écran est chargé à la demande)
 import './reception-emails.css'; // (8 nov.) style de ./SanteComptes.jsx, gardé à sa place (son écran est chargé à la demande)
@@ -1940,14 +1917,11 @@ import './styles-avenir.css'; // (8 nov.) style de ./SanteComptes.jsx, gardé à
 import './ventes-e2.css'; // (8 nov.) style de ./SanteComptes.jsx, gardé à sa place (son écran est chargé à la demande)
 import './styles-faits-achat.css'; // (8 nov.) style de ./SanteComptes.jsx, gardé à sa place (son écran est chargé à la demande)
 import './styles-annonces-outils.css'; // (8 nov.) style de ./SanteComptes.jsx, gardé à sa place (son écran est chargé à la demande)
-import './styles-baisse-prix.css'; // (8 nov.) style de ./SanteComptes.jsx, gardé à sa place (son écran est chargé à la demande)
 import './styles-reprise-ecrans.css'; // (8 nov.) style de ./SanteComptes.jsx, gardé à sa place (son écran est chargé à la demande)
-import './styles-achats-outils.css'; // (8 nov.) style de ./SanteComptes.jsx, gardé à sa place (son écran est chargé à la demande)
 import './styles-relier-tout.css'; // (8 nov.) style de ./SanteComptes.jsx, gardé à sa place (son écran est chargé à la demande)
 import './styles-saisie-rapide.css'; // (8 nov.) style de ./SanteComptes.jsx, gardé à sa place (son écran est chargé à la demande)
 import './raccourcis-clavier.css'; // (8 nov.) style de ./SanteComptes.jsx, gardé à sa place (son écran est chargé à la demande)
 import './natif/tableau.css'; // (8 nov.) style de ./SanteComptes.jsx, gardé à sa place (son écran est chargé à la demande)
-import './stats-vitrine.css'; // (8 nov.) style de ./SanteComptes.jsx, gardé à sa place (son écran est chargé à la demande)
 import './accueilReste/accueil-reste.css'; // (8 nov.) style de ./SanteComptes.jsx, gardé à sa place (son écran est chargé à la demande)
 import './styles-conseils.css'; // (8 nov.) style de ./SanteComptes.jsx, gardé à sa place (son écran est chargé à la demande)
 import './guide-demarrage.css'; // (8 nov.) style de ./SanteComptes.jsx, gardé à sa place (son écran est chargé à la demande)
@@ -1957,7 +1931,6 @@ import './styles-tampons.css'; // (8 nov.) style de ./SanteComptes.jsx, gardé �
 import './comptes-lies.css'; // (8 nov.) style de ./SanteComptes.jsx, gardé à sa place (son écran est chargé à la demande)
 import './centre-notifs.css'; // (8 nov.) style de ./SanteComptes.jsx, gardé à sa place (son écran est chargé à la demande)
 import './comptes-securite.css'; // (8 nov.) style de ./SanteComptes.jsx, gardé à sa place (son écran est chargé à la demande)
-import './ebay-interface.css'; // (8 nov.) style de ./SanteComptes.jsx, gardé à sa place (son écran est chargé à la demande)
 import './facture-pro.css'; // (8 nov.) style de ./SanteComptes.jsx, gardé à sa place (son écran est chargé à la demande)
 import './styles-copie.css'; // (8 nov.) style de ./SanteComptes.jsx, gardé à sa place (son écran est chargé à la demande)
 import './styles-temps-reel.css'; // (8 nov.) style de ./SanteComptes.jsx, gardé à sa place (son écran est chargé à la demande)
@@ -1969,7 +1942,6 @@ import './styles-tournee.css'; // (8 nov.) style de ./SanteComptes.jsx, gardé �
 import './styles-ventes-ligne.css'; // (8 nov.) style de ./SanteComptes.jsx, gardé à sa place (son écran est chargé à la demande)
 import './design/scanner.css'; // (8 nov.) style de ./SanteComptes.jsx, gardé à sa place (son écran est chargé à la demande)
 import './styles-photo-carton.css'; // (8 nov.) style de ./SanteComptes.jsx, gardé à sa place (son écran est chargé à la demande)
-import './styles-frise-vente.css'; // (8 nov.) style de ./SanteComptes.jsx, gardé à sa place (son écran est chargé à la demande)
 import './styles-vitesse-avis.css'; // (8 nov.) style de ./SanteComptes.jsx, gardé à sa place (son écran est chargé à la demande)
 import './fiabilite/fiabilite.css'; // (8 nov.) style de ./SanteComptes.jsx, gardé à sa place (son écran est chargé à la demande)
 import './styles-onglets-b.css'; // (8 nov.) style de ./SanteComptes.jsx, gardé à sa place (son écran est chargé à la demande)
@@ -1985,7 +1957,6 @@ import './styles-vendre-plus.css'; // (8 nov.) style de ./SanteComptes.jsx, gard
 import './argent-plus-2.css'; // (8 nov.) style de ./SanteComptes.jsx, gardé à sa place (son écran est chargé à la demande)
 import './styles-emballage.css'; // (8 nov.) style de ./SanteComptes.jsx, gardé à sa place (son écran est chargé à la demande)
 import './styles-preparer-relais.css'; // (8 nov.) style de ./SanteComptes.jsx, gardé à sa place (son écran est chargé à la demande)
-import './styles-mode-depot.css'; // (8 nov.) style de ./SanteComptes.jsx, gardé à sa place (son écran est chargé à la demande)
 import './styles-fiche-paire.css'; // (8 nov.) style de ./SanteComptes.jsx, gardé à sa place (son écran est chargé à la demande)
 import './quoi-de-neuf.css'; // (8 nov.) style de ./SanteComptes.jsx, gardé à sa place (son écran est chargé à la demande)
 import './styles-stock-2d.css'; // (8 nov.) style de ./SanteComptes.jsx, gardé à sa place (son écran est chargé à la demande)
@@ -2007,7 +1978,6 @@ import './styles-beaute.css'; // (8 nov.) style de ./SanteComptes.jsx, gardé à
 import './styles-premium.css'; // (8 nov.) style de ./SanteComptes.jsx, gardé à sa place (son écran est chargé à la demande)
 import './styles-journee-v2.css'; // (8 nov.) style de ./SanteComptes.jsx, gardé à sa place (son écran est chargé à la demande)
 import './styles-journee-perso.css'; // (8 nov.) style de ./SanteComptes.jsx, gardé à sa place (son écran est chargé à la demande)
-import './styles-avis-bas.css'; // (8 nov.) style de ./SanteComptes.jsx, gardé à sa place (son écran est chargé à la demande)
 import './styles-nav-v2.css'; // (8 nov.) style de ./SanteComptes.jsx, gardé à sa place (son écran est chargé à la demande)
 import './styles-widgets-ios.css'; // (8 nov.) style de ./SanteComptes.jsx, gardé à sa place (son écran est chargé à la demande)
 import './styles-argent.css'; // (8 nov.) style de ./SanteComptes.jsx, gardé à sa place (son écran est chargé à la demande)
@@ -2015,8 +1985,6 @@ import './styles-popups.css'; // (8 nov.) style de ./SanteComptes.jsx, gardé à
 import './styles-atelier-photos.css'; // (8 nov.) style de ./SanteComptes.jsx, gardé à sa place (son écran est chargé à la demande)
 import './styles-rappels.css'; // (8 nov.) style de ./SanteComptes.jsx, gardé à sa place (son écran est chargé à la demande)
 import './styles-note-paire.css'; // (8 nov.) style de ./SanteComptes.jsx, gardé à sa place (son écran est chargé à la demande)
-import './styles-corbeille.css'; // (8 nov.) style de ./SanteComptes.jsx, gardé à sa place (son écran est chargé à la demande)
-import './styles-restauration.css'; // (8 nov.) style de ./SanteComptes.jsx, gardé à sa place (son écran est chargé à la demande)
 import './pilule-annuler.css'; // (8 nov.) style de ./SanteComptes.jsx, gardé à sa place (son écran est chargé à la demande)
 import './styles-annonces-grille.css'; // (8 nov.) style de ./SanteComptes.jsx, gardé à sa place (son écran est chargé à la demande)
 import './styles-profil.css'; // (8 nov.) style de ./SanteComptes.jsx, gardé à sa place (son écran est chargé à la demande)
@@ -2051,10 +2019,8 @@ import './design/verre-restes.css'; // (8 nov.) style de ./SanteComptes.jsx, gar
 import './design/verre-argent.css'; // (8 nov.) style de ./SanteComptes.jsx, gardé à sa place (son écran est chargé à la demande)
 import './designV2/achats-v2.css'; // (8 nov.) style de ./SanteComptes.jsx, gardé à sa place (son écran est chargé à la demande)
 import './designV2/signature.css'; // (8 nov.) style de ./SanteComptes.jsx, gardé à sa place (son écran est chargé à la demande)
-import './designV2/retraits-liste.css'; // (8 nov.) style de ./SanteComptes.jsx, gardé à sa place (son écran est chargé à la demande)
 import './designV2/messages-v2.css'; // (8 nov.) style de ./SanteComptes.jsx, gardé à sa place (son écran est chargé à la demande)
 import './design/accessibilite.css'; // (8 nov.) style de ./SanteComptes.jsx, gardé à sa place (son écran est chargé à la demande)
-import './design/arnaque.css'; // (8 nov.) style de ./SanteComptes.jsx, gardé à sa place (son écran est chargé à la demande)
 import './styles-sante-comptes.css'; // (8 nov.) style de ./SanteComptes.jsx, gardé à sa place (son écran est chargé à la demande)
 import './styles-mineral.css'; // (8 nov.) style de ./fiabilite/Fiabilite.jsx, gardé à sa place (son écran est chargé à la demande)
 import './styles-reglages.css'; // (8 nov.) style de ./fiabilite/Fiabilite.jsx, gardé à sa place (son écran est chargé à la demande)
@@ -2088,9 +2054,7 @@ import './styles-compta-claire.css'; // (8 nov.) style de ./fiabilite/Fiabilite.
 import './design/fusion.css'; // (8 nov.) style de ./fiabilite/Fiabilite.jsx, gardé à sa place (son écran est chargé à la demande)
 import './design/favoris.css'; // (8 nov.) style de ./fiabilite/Fiabilite.jsx, gardé à sa place (son écran est chargé à la demande)
 import './design/outils-stats.css'; // (8 nov.) style de ./fiabilite/Fiabilite.jsx, gardé à sa place (son écran est chargé à la demande)
-import './design/quoi-republier.css'; // (8 nov.) style de ./fiabilite/Fiabilite.jsx, gardé à sa place (son écran est chargé à la demande)
 import './design/argent-offres.css'; // (8 nov.) style de ./fiabilite/Fiabilite.jsx, gardé à sa place (son écran est chargé à la demande)
-import './design/dac7.css'; // (8 nov.) style de ./fiabilite/Fiabilite.jsx, gardé à sa place (son écran est chargé à la demande)
 import './design/jetons.css'; // (8 nov.) style de ./fiabilite/Fiabilite.jsx, gardé à sa place (son écran est chargé à la demande)
 import './styles-bureau.css'; // (8 nov.) style de ./fiabilite/Fiabilite.jsx, gardé à sa place (son écran est chargé à la demande)
 import './design/mode-stream.css'; // (8 nov.) style de ./fiabilite/Fiabilite.jsx, gardé à sa place (son écran est chargé à la demande)
@@ -2108,12 +2072,10 @@ import './designV2/argent-v2.css'; // (8 nov.) style de ./fiabilite/Fiabilite.js
 import './natif/jetons.css'; // (8 nov.) style de ./fiabilite/Fiabilite.jsx, gardé à sa place (son écran est chargé à la demande)
 import './natif/natif.css'; // (8 nov.) style de ./fiabilite/Fiabilite.jsx, gardé à sa place (son écran est chargé à la demande)
 import './bilanSynchronisation.css'; // (8 nov.) style de ./fiabilite/Fiabilite.jsx, gardé à sa place (son écran est chargé à la demande)
-import './retirer-ailleurs.css'; // (8 nov.) style de ./fiabilite/Fiabilite.jsx, gardé à sa place (son écran est chargé à la demande)
 import './ui/accompagne.css'; // (8 nov.) style de ./fiabilite/Fiabilite.jsx, gardé à sa place (son écran est chargé à la demande)
 import './a-retirer-ailleurs.css'; // (8 nov.) style de ./fiabilite/Fiabilite.jsx, gardé à sa place (son écran est chargé à la demande)
 import './styles-confort.css'; // (8 nov.) style de ./fiabilite/Fiabilite.jsx, gardé à sa place (son écran est chargé à la demande)
 import './capteNotif/capte.css'; // (8 nov.) style de ./fiabilite/Fiabilite.jsx, gardé à sa place (son écran est chargé à la demande)
-import './paireHistoire/idees.css'; // (8 nov.) style de ./fiabilite/Fiabilite.jsx, gardé à sa place (son écran est chargé à la demande)
 import './repub-programme.css'; // (8 nov.) style de ./fiabilite/Fiabilite.jsx, gardé à sa place (son écran est chargé à la demande)
 import './annonces-leboncoin.css'; // (8 nov.) style de ./fiabilite/Fiabilite.jsx, gardé à sa place (son écran est chargé à la demande)
 import './ebay-annonces.css'; // (8 nov.) style de ./fiabilite/Fiabilite.jsx, gardé à sa place (son écran est chargé à la demande)
@@ -2133,7 +2095,6 @@ import './styles-selecteur-sites.css'; // (8 nov.) style de ./fiabilite/Fiabilit
 import './copie-ecran.css'; // (8 nov.) style de ./fiabilite/Fiabilite.jsx, gardé à sa place (son écran est chargé à la demande)
 import './design/suivi-ligne.css'; // (8 nov.) style de ./fiabilite/Fiabilite.jsx, gardé à sa place (son écran est chargé à la demande)
 import './notif-reglages.css'; // (8 nov.) style de ./fiabilite/Fiabilite.jsx, gardé à sa place (son écran est chargé à la demande)
-import './design/guide-iphone.css'; // (8 nov.) style de ./fiabilite/Fiabilite.jsx, gardé à sa place (son écran est chargé à la demande)
 import './design/sms-colis.css'; // (8 nov.) style de ./fiabilite/Fiabilite.jsx, gardé à sa place (son écran est chargé à la demande)
 import './design/studio-ventes.css'; // (8 nov.) style de ./fiabilite/Fiabilite.jsx, gardé à sa place (son écran est chargé à la demande)
 import './reception-emails.css'; // (8 nov.) style de ./fiabilite/Fiabilite.jsx, gardé à sa place (son écran est chargé à la demande)
@@ -2147,14 +2108,11 @@ import './styles-avenir.css'; // (8 nov.) style de ./fiabilite/Fiabilite.jsx, ga
 import './ventes-e2.css'; // (8 nov.) style de ./fiabilite/Fiabilite.jsx, gardé à sa place (son écran est chargé à la demande)
 import './styles-faits-achat.css'; // (8 nov.) style de ./fiabilite/Fiabilite.jsx, gardé à sa place (son écran est chargé à la demande)
 import './styles-annonces-outils.css'; // (8 nov.) style de ./fiabilite/Fiabilite.jsx, gardé à sa place (son écran est chargé à la demande)
-import './styles-baisse-prix.css'; // (8 nov.) style de ./fiabilite/Fiabilite.jsx, gardé à sa place (son écran est chargé à la demande)
 import './styles-reprise-ecrans.css'; // (8 nov.) style de ./fiabilite/Fiabilite.jsx, gardé à sa place (son écran est chargé à la demande)
-import './styles-achats-outils.css'; // (8 nov.) style de ./fiabilite/Fiabilite.jsx, gardé à sa place (son écran est chargé à la demande)
 import './styles-relier-tout.css'; // (8 nov.) style de ./fiabilite/Fiabilite.jsx, gardé à sa place (son écran est chargé à la demande)
 import './styles-saisie-rapide.css'; // (8 nov.) style de ./fiabilite/Fiabilite.jsx, gardé à sa place (son écran est chargé à la demande)
 import './raccourcis-clavier.css'; // (8 nov.) style de ./fiabilite/Fiabilite.jsx, gardé à sa place (son écran est chargé à la demande)
 import './natif/tableau.css'; // (8 nov.) style de ./fiabilite/Fiabilite.jsx, gardé à sa place (son écran est chargé à la demande)
-import './stats-vitrine.css'; // (8 nov.) style de ./fiabilite/Fiabilite.jsx, gardé à sa place (son écran est chargé à la demande)
 import './accueilReste/accueil-reste.css'; // (8 nov.) style de ./fiabilite/Fiabilite.jsx, gardé à sa place (son écran est chargé à la demande)
 import './styles-conseils.css'; // (8 nov.) style de ./fiabilite/Fiabilite.jsx, gardé à sa place (son écran est chargé à la demande)
 import './guide-demarrage.css'; // (8 nov.) style de ./fiabilite/Fiabilite.jsx, gardé à sa place (son écran est chargé à la demande)
@@ -2164,7 +2122,6 @@ import './styles-tampons.css'; // (8 nov.) style de ./fiabilite/Fiabilite.jsx, g
 import './comptes-lies.css'; // (8 nov.) style de ./fiabilite/Fiabilite.jsx, gardé à sa place (son écran est chargé à la demande)
 import './centre-notifs.css'; // (8 nov.) style de ./fiabilite/Fiabilite.jsx, gardé à sa place (son écran est chargé à la demande)
 import './comptes-securite.css'; // (8 nov.) style de ./fiabilite/Fiabilite.jsx, gardé à sa place (son écran est chargé à la demande)
-import './ebay-interface.css'; // (8 nov.) style de ./fiabilite/Fiabilite.jsx, gardé à sa place (son écran est chargé à la demande)
 import './facture-pro.css'; // (8 nov.) style de ./fiabilite/Fiabilite.jsx, gardé à sa place (son écran est chargé à la demande)
 import './styles-copie.css'; // (8 nov.) style de ./fiabilite/Fiabilite.jsx, gardé à sa place (son écran est chargé à la demande)
 import './styles-temps-reel.css'; // (8 nov.) style de ./fiabilite/Fiabilite.jsx, gardé à sa place (son écran est chargé à la demande)
@@ -2176,7 +2133,6 @@ import './styles-tournee.css'; // (8 nov.) style de ./fiabilite/Fiabilite.jsx, g
 import './styles-ventes-ligne.css'; // (8 nov.) style de ./fiabilite/Fiabilite.jsx, gardé à sa place (son écran est chargé à la demande)
 import './design/scanner.css'; // (8 nov.) style de ./fiabilite/Fiabilite.jsx, gardé à sa place (son écran est chargé à la demande)
 import './styles-photo-carton.css'; // (8 nov.) style de ./fiabilite/Fiabilite.jsx, gardé à sa place (son écran est chargé à la demande)
-import './styles-frise-vente.css'; // (8 nov.) style de ./fiabilite/Fiabilite.jsx, gardé à sa place (son écran est chargé à la demande)
 import './styles-vitesse-avis.css'; // (8 nov.) style de ./fiabilite/Fiabilite.jsx, gardé à sa place (son écran est chargé à la demande)
 import './styles-sante-comptes.css'; // (8 nov.) style de ./fiabilite/Fiabilite.jsx, gardé à sa place (son écran est chargé à la demande)
 import './styles-onglets-b.css'; // (8 nov.) style de ./fiabilite/Fiabilite.jsx, gardé à sa place (son écran est chargé à la demande)
@@ -2192,7 +2148,6 @@ import './styles-vendre-plus.css'; // (8 nov.) style de ./fiabilite/Fiabilite.js
 import './argent-plus-2.css'; // (8 nov.) style de ./fiabilite/Fiabilite.jsx, gardé à sa place (son écran est chargé à la demande)
 import './styles-emballage.css'; // (8 nov.) style de ./fiabilite/Fiabilite.jsx, gardé à sa place (son écran est chargé à la demande)
 import './styles-preparer-relais.css'; // (8 nov.) style de ./fiabilite/Fiabilite.jsx, gardé à sa place (son écran est chargé à la demande)
-import './styles-mode-depot.css'; // (8 nov.) style de ./fiabilite/Fiabilite.jsx, gardé à sa place (son écran est chargé à la demande)
 import './styles-fiche-paire.css'; // (8 nov.) style de ./fiabilite/Fiabilite.jsx, gardé à sa place (son écran est chargé à la demande)
 import './quoi-de-neuf.css'; // (8 nov.) style de ./fiabilite/Fiabilite.jsx, gardé à sa place (son écran est chargé à la demande)
 import './styles-stock-2d.css'; // (8 nov.) style de ./fiabilite/Fiabilite.jsx, gardé à sa place (son écran est chargé à la demande)
@@ -2214,7 +2169,6 @@ import './styles-beaute.css'; // (8 nov.) style de ./fiabilite/Fiabilite.jsx, ga
 import './styles-premium.css'; // (8 nov.) style de ./fiabilite/Fiabilite.jsx, gardé à sa place (son écran est chargé à la demande)
 import './styles-journee-v2.css'; // (8 nov.) style de ./fiabilite/Fiabilite.jsx, gardé à sa place (son écran est chargé à la demande)
 import './styles-journee-perso.css'; // (8 nov.) style de ./fiabilite/Fiabilite.jsx, gardé à sa place (son écran est chargé à la demande)
-import './styles-avis-bas.css'; // (8 nov.) style de ./fiabilite/Fiabilite.jsx, gardé à sa place (son écran est chargé à la demande)
 import './styles-nav-v2.css'; // (8 nov.) style de ./fiabilite/Fiabilite.jsx, gardé à sa place (son écran est chargé à la demande)
 import './styles-widgets-ios.css'; // (8 nov.) style de ./fiabilite/Fiabilite.jsx, gardé à sa place (son écran est chargé à la demande)
 import './styles-argent.css'; // (8 nov.) style de ./fiabilite/Fiabilite.jsx, gardé à sa place (son écran est chargé à la demande)
@@ -2222,8 +2176,6 @@ import './styles-popups.css'; // (8 nov.) style de ./fiabilite/Fiabilite.jsx, ga
 import './styles-atelier-photos.css'; // (8 nov.) style de ./fiabilite/Fiabilite.jsx, gardé à sa place (son écran est chargé à la demande)
 import './styles-rappels.css'; // (8 nov.) style de ./fiabilite/Fiabilite.jsx, gardé à sa place (son écran est chargé à la demande)
 import './styles-note-paire.css'; // (8 nov.) style de ./fiabilite/Fiabilite.jsx, gardé à sa place (son écran est chargé à la demande)
-import './styles-corbeille.css'; // (8 nov.) style de ./fiabilite/Fiabilite.jsx, gardé à sa place (son écran est chargé à la demande)
-import './styles-restauration.css'; // (8 nov.) style de ./fiabilite/Fiabilite.jsx, gardé à sa place (son écran est chargé à la demande)
 import './pilule-annuler.css'; // (8 nov.) style de ./fiabilite/Fiabilite.jsx, gardé à sa place (son écran est chargé à la demande)
 import './styles-annonces-grille.css'; // (8 nov.) style de ./fiabilite/Fiabilite.jsx, gardé à sa place (son écran est chargé à la demande)
 import './styles-profil.css'; // (8 nov.) style de ./fiabilite/Fiabilite.jsx, gardé à sa place (son écran est chargé à la demande)
@@ -2258,10 +2210,8 @@ import './design/verre-restes.css'; // (8 nov.) style de ./fiabilite/Fiabilite.j
 import './design/verre-argent.css'; // (8 nov.) style de ./fiabilite/Fiabilite.jsx, gardé à sa place (son écran est chargé à la demande)
 import './designV2/achats-v2.css'; // (8 nov.) style de ./fiabilite/Fiabilite.jsx, gardé à sa place (son écran est chargé à la demande)
 import './designV2/signature.css'; // (8 nov.) style de ./fiabilite/Fiabilite.jsx, gardé à sa place (son écran est chargé à la demande)
-import './designV2/retraits-liste.css'; // (8 nov.) style de ./fiabilite/Fiabilite.jsx, gardé à sa place (son écran est chargé à la demande)
 import './designV2/messages-v2.css'; // (8 nov.) style de ./fiabilite/Fiabilite.jsx, gardé à sa place (son écran est chargé à la demande)
 import './design/accessibilite.css'; // (8 nov.) style de ./fiabilite/Fiabilite.jsx, gardé à sa place (son écran est chargé à la demande)
-import './design/arnaque.css'; // (8 nov.) style de ./fiabilite/Fiabilite.jsx, gardé à sa place (son écran est chargé à la demande)
 import './styles-jauge-journal.css'; // (8 nov.) style de ./fiabilite/Fiabilite.jsx, gardé à sa place (son écran est chargé à la demande)
 import './styles-discretion.css'; // (8 nov.) style de ./fiabilite/Fiabilite.jsx, gardé à sa place (son écran est chargé à la demande)
 import './fiabilite/fiabilite.css'; // (8 nov.) style de ./fiabilite/Fiabilite.jsx, gardé à sa place (son écran est chargé à la demande)
@@ -2287,6 +2237,8 @@ import { useValeurStock as useValeurStockCarte } from "./CascadeVente.jsx";
 // (17 déc., lot stats-tous-sites) Les annonces en ligne de TOUS les sites : la publication d'Annonces (par site) + la règle.
 import { lireVuesFavoris, EVT_VUES_FAVORIS } from "./vuesFavoris.js";
 import { enLigneTousSites } from "./enLigneSites.js";
+import { clesMemeArticle } from "./articles/memeArticle.js";   // (1er janv. 2027) combien d'articles dans ces annonces
+import { numerosEnExemplaires, CLE_PHOTO_DOUBLE_NON } from "./photoEnDouble.js";
 // ⟦→ ecrans/Comptabilite.jsx #78⟧
 import Frise from "./design/Frise.jsx";
 import { friseVenteFusion, friseColisFusion, friseVenteLue, ETAPES_VENTE_FUSION } from "./design/friseFusion.js";
@@ -2331,7 +2283,6 @@ const ModeRelais = aLaDemandeFeuille(() => import("./ModeRelais.jsx"));
 // ⟦→ ecrans/Comptabilite.jsx #86⟧
 import './styles-photo-carton.css'; // (8 nov.) style de ./ModeDepot.jsx, gardé à sa place (son écran est chargé à la demande)
 import './design/scanner.css'; // (8 nov.) style de ./ModeDepot.jsx, gardé à sa place (son écran est chargé à la demande)
-import './styles-mode-depot.css'; // (8 nov.) style de ./ModeDepot.jsx, gardé à sa place (son écran est chargé à la demande)
 // (6 nov., vitesse 2) FichePaire : à la demande ; ses feuilles de style restent ICI (même ordre).
 import "./styles-fiche-paire.css";
 import { CLE_NOUVEAUTES_VUES, CLE_NOUVEAU_FEUILLE } from './nouveautesCle.js';
@@ -2471,6 +2422,7 @@ import SelecteurSites, { LogoSite } from "./SelecteurSites.jsx";
 import { MarqueSite, SITES_MARQUE, nomMarqueSite } from "./plateformes/MarqueSite.jsx";   // (15 déc., rendu-sites) la marque unique d'un site
 import EtatComptes from "./EtatComptes.jsx";
 // ⟦→ ecrans/PanneauRecherche.jsx #3⟧
+import './natif/lisible-reglages.css'; // (1er janv.) réglages, connexions, L'IA, automatisations et la feuille État des actions : 15 px, de l'encre
 import './natif/logo-site.css'; // (8 nov.) style de ./natif/LogoSite.jsx, gardé à sa place (son écran est chargé à la demande)
 import { EtatSite as EtatSiteSoigne, TeteSite } from "./sites/SiteSoigne.jsx";   // (28 nov.) les pages des sites soignées
 import { PopEvenements } from "./natif/PopEvenements.jsx";
@@ -2676,7 +2628,6 @@ import { detenteursAchat, quiDetient, patchDelier, ecrituresDeplacer, avantDelie
 // ⟦→ ecrans/Comptabilite.jsx #114⟧   // (16 nov.) achats Leboncoin et Vestiaire dans « Relier »
 import { appliquerPrixPro, relevesParTx as relevesProParTx, SELECT_TXN_PRO, SELECT_PROFIL_PRO, lectureProDeLignes } from "./vintedPro.js";
 // ⟦→ ecrans/Comptabilite.jsx #115⟧
-import './design/arnaque.css'; // (8 nov.) style de ./AlerteArnaque.jsx, gardé à sa place (son écran est chargé à la demande)
 import { noterLienDemande, oublierLienDemande, lienDemandeIci, adopterJetonsDuLien, recuperationProuvee, MSG_LIEN_PAS_DEMANDE, MSG_LIEN_AUTRE_COMPTE } from "./lienEmail.js";
 // ⟦→ ecrans/Comptabilite.jsx #116⟧
 // (17 nov., fiabilité-vitesse) à la demande, hors du morceau App : AutresVersions (était importé en statique)
@@ -2754,7 +2705,7 @@ const BUILD_ID = (() => {
 // et RIEN ne le lui disait — l'app affichait juste un numéro, qui ne veut rien
 // dire pour quelqu'un qui n'est pas développeur. Une version en retard ne
 // « bugue » pas : elle ne capte simplement pas ce que l'app attend, en silence.
-const EXT_ATTENDUE = '5.824.0';
+const EXT_ATTENDUE = '5.825.0';
 try { globalThis.__vrmExtAttendue = EXT_ATTENDUE; } catch (_) {}   // (1er janv. 2027) lue par le mode exemple seul : son extension inventée est à jour
 
 // ══════════════════════════════════════════════════════════════════════════════
@@ -5809,7 +5760,18 @@ const abonnerFeuilles = (fn) => { _feuillesSubs.add(fn); return () => _feuillesS
 const uneFeuilleOuverte = () => _feuillesOuvertes.length > 0;
 // (22 déc., finitions — train 5 : à 390, sur Argent, « Bravo ! … compte professionnel » s'ouvrait PAR-DESSUS la Déclaration) Le nombre
 // de feuilles ouvertes, pour les feuilles qui s'ouvrent SEULES (carte Pro, bilan d'accueil) : elles attendent qu'aucune ne le soit.
-const nbFeuillesOuvertes = () => _feuillesOuvertes.length;
+// (1er janv. 2027) …et celles qui ARRIVENT : décidée, mais son morceau se télécharge encore. Sans elles, sur un réseau lent, « La
+// communauté VRM » s'ouvrait PAR-DESSUS « Ton bilan en une minute » et prenait le clic de « Suivant ».
+let _placesFeuille = 0;
+const nbFeuillesOuvertes = () => _feuillesOuvertes.length + _placesFeuille;
+// Une fenêtre qui s'ouvre SEULE prend sa place au moment où elle se DÉCIDE (deux décisions à 80 ms d'écart, React n'a encore rien rendu) :
+// `null` ⇒ une autre est là ou arrive, elle attend ; sinon la fonction qui rend la place.
+function reserverFeuille() {
+  if (nbFeuillesOuvertes() > 0) return null;
+  _placesFeuille++; _notifierFeuilles();
+  let rendue = false;
+  return () => { if (rendue) return; rendue = true; _placesFeuille--; _notifierFeuilles(); };
+}
 function AvecNbFeuilles({ children }) { const n = React.useSyncExternalStore(abonnerFeuilles, nbFeuillesOuvertes, () => 0); return children(n); }
 const _histoOnglet = { tab: null, sub: null };
 function _installerRetourFeuilles() {
@@ -15136,6 +15098,8 @@ const fichesStockToutes = (fiches) => {
 };
 // Ajoute aux fiches Vinted (déjà filtrées) les paires présentes que sur eBay ou
 // Leboncoin dont aucune fiche ne porte le N°. Identifiant synthétique « plat:N ».
+// (1er janv. 2027) Ce que LUI a dit du même fichier photo : plusieurs exemplaires d'un N°, « Ce n'est pas un doublon » (src/articles/memeArticle.js).
+const optionsMemeArticle = () => ({ cle: cleNum, exemplaires: numerosEnExemplaires(load('vinted_bleam', null), cleNum), refus: load(CLE_PHOTO_DOUBLE_NON, {}) || {} });
 const ajouterAutresPresents = (fiches) => {
   const cles = new Set(fiches.map((f) => cleNum(f.numero)));
   const plus = [];
@@ -18890,8 +18854,13 @@ function AtelierArriveeCoque() {
     const f = (e) => { const d = e && e.detail; if (!d || !Array.isArray(d.entrees) || !d.entrees.length) return; if (typeof d.prendre === 'function') d.prendre(); setArrivees({ file: d.entrees.filter(Boolean), k: 0, scan: !!d.scan }); };
     const g = (e) => { const d = (e && e.detail) || {}; const l = Array.isArray(d.fiches) ? d.fiches : pairesAFinirIci().map((x) => x.fiche); const es = l.map(entreeDeFiche); if (es.length) setEntrees(es); };
     // (Le rattrapage du pool est porté par `RattrapageNumerosRanges`, monté à côté.)
+    // (1er janv., bancs-4) « J'ai retiré » annulé : CE colis (son n° de transaction, sinon son n° de suivi) quitte la file ; plus rien ⇒ l'écran se ferme.
+    const h = (e) => { const d = (e && e.detail) || {}, tx = String(d.tx || ''), su = String(d.suivi || ''); if (!tx && !su) return;
+      setArrivees((a) => { if (!a) return a; const lui = (x) => (tx ? String(x.tx || '') === tx : !x.tx && String(x.suivi || '') === su); if (!a.file.some(lui)) return a;
+        const file = a.file.filter((x) => !lui(x)); const k = a.file.slice(0, a.k).filter((x) => !lui(x)).length; return k < file.length ? { ...a, file, k } : null; }); };
+    window.addEventListener('vrm:retrait-annule', h);
     window.addEventListener('vrm:atelier-numeroter', f); window.addEventListener('vrm:atelier-arrivee', g);
-    return () => { window.removeEventListener('vrm:atelier-numeroter', f); window.removeEventListener('vrm:atelier-arrivee', g); };
+    return () => { window.removeEventListener('vrm:retrait-annule', h); window.removeEventListener('vrm:atelier-numeroter', f); window.removeEventListener('vrm:atelier-arrivee', g); };
   }, []);
   const coque = React.useMemo(() => ({
     cleNum, preparer: preparerNumero, ranger: (e, l) => ecrireNumero(e, l, { texteDe: (ns) => (ns.length > 1 ? tr('arr.geste.numerosN', { num: ns[0], fin: ns[ns.length - 1] }) : tr('arr.geste.numero', { num: ns[0] })) }), lireEtat: lireEtatAtelier,
@@ -19715,7 +19684,7 @@ function MenuProfilCoque({ setTab, entreprise, badges = null, sites = null }) {
   </>;
   const aller = (sous) => { setOuvert(false); if (sous) { DEMANDE_REGLAGE_SOUS.id = sous; try { window.dispatchEvent(new Event('vrm:reglage-sous')); } catch (_) {} } setTab('settings'); };
   return <MenuProfil owner={AUTH.user.id} headers={enTeteSession} email={String(AUTH.user.email || '')} nom={(entreprise && entreprise.nom) || ''}
-    offre={['extension', 'pro'].includes(planLu) ? tr('offres.nom.' + planLu) : ''} theme={C} Feuille={SheetShell} Icon={Icon}
+    offre={['extension', 'pro', 'illimite'].includes(planLu) ? tr('offres.nom.' + planLu) : ''} theme={C} Feuille={SheetShell} Icon={Icon}
     onFermer={() => setOuvert(false)} onParametres={() => aller('')} onAppareils={() => aller('appareils')}
     onDeconnexion={async () => { setOuvert(false); await seDeconnecter(); }} enPlus={enPlus} ecrans={ecrans}/>;
 }
@@ -19733,6 +19702,16 @@ const ouvrirEtatActions = () => ouvrirPageExtension();
 
 // (19 nov., « VRM natif ») Le menu ☰ « Tous les écrans » (`MenuEcrans`), le rail `SideBar` et la photo de l'en-tête
 // (`BoutonProfilTete`) sont retirés : « Plus » (FeuillePlus) et la barre latérale native les remplacent (git log pour l'ancien).
+
+// (1er janv. 2027, iPhone — CI WebKit : « 260 → 42 ») LA POSITION DE L'ÉCRAN QUI PART SE LIT JUSTE AVANT QUE REACT LE REMPLACE. Elle ne se
+// connaissait que par l'événement `scroll` : sur un appareil lent, l'écran d'après arrive avant lui, le défilement de l'écran d'avant
+// passait pour un « aller à » et n'était pas remis à 0 (un écran arrivant de 832 px le ramenait à 42). `getSnapshotBeforeUpdate` passe avant
+// toute mutation : la page n'est pas encore invalidée, la lecture ne force pas le recalcul mesuré le 19 nov.
+class AvantDefilement extends React.Component {
+  getSnapshotBeforeUpdate(avant) { if (avant.ecran !== this.props.ecran) { try { const m = document.querySelector('.vrm-main'); MemoireDefilement.avant = m ? m.scrollTop : null; } catch (_) { MemoireDefilement.avant = null; } } return null; }
+  componentDidUpdate() {}
+  render() { return null; }
+}
 
 // Retrouver sa position après un passage dans un autre écran.
 function MemoireDefilement({ ecran }) {
@@ -19767,7 +19746,8 @@ function MemoireDefilement({ ecran }) {
     // RACCOURCIT la position de l'écran d'avant quand l'écran qui arrive (sa copie) est plus court : `haut` < `sortie`, la
     // remise à 0 ne se faisait pas et Achats gardait le défilement d'Annonces. Une position égale OU raccourcie est celle de
     // l'écran d'avant ; seule une position plus BASSE vient de l'écran qui s'ouvre (un lien « aller à cet élément »).
-    if(cible===0 && haut!==0 && (MemoireDefilement.sortie==null || haut<=MemoireDefilement.sortie+2)){ main.scrollTop=0; haut=0; }
+    const sortie=Math.max(MemoireDefilement.sortie||0,MemoireDefilement.avant||0); MemoireDefilement.avant=null;
+    if(cible===0 && haut!==0 && (MemoireDefilement.sortie==null || haut<=sortie+2)){ main.scrollTop=0; haut=0; }
     let position=cible, restauration=cible>0, arrete=false, pose=false;   // rien à tenir à 0 ; `pose` : la cible a été tenue une fois
     // (16 déc., banc iphone-reprise R3 rouge en CI : 600 → 662) PENDANT QU'ON TIENT LA CIBLE, LE NAVIGATEUR NE « SUIT » PAS LE
     // CONTENU. Mesuré (390, CPU ×4) : Annonces rouverte, la cible 600 posée, puis la ligne « Affiché avec · Recherche » (52 px +
@@ -20051,7 +20031,7 @@ function LateraleNative({ tab, setTab, entreprise, sites, badges, outils = null,
   // (src/aDistance/comptesTotal.js) ; pas encore publié sur cet appareil ⇒ le nombre de comptes Vinted lu, dit comme tel.
   const [totalComptes, setTotalComptes] = React.useState(() => lireTotalComptes(AUTH.user && AUTH.user.id));
   React.useEffect(() => { const f = () => setTotalComptes(lireTotalComptes(AUTH.user && AUTH.user.id)); window.addEventListener(EVT_COMPTES_TOTAL, f); window.addEventListener('storage', f); return () => { window.removeEventListener(EVT_COMPTES_TOTAL, f); window.removeEventListener('storage', f); }; }, []);
-  const sousCompte = [phraseComptesLaterale(totalComptes, nComptes, tr), abo && ['extension', 'pro'].includes(avecPlanPaye(abo).plan) ? tr('offres.nom.' + avecPlanPaye(abo).plan) : ''].filter(Boolean).join(' · ') || tr('menu.parametres');
+  const sousCompte = [phraseComptesLaterale(totalComptes, nComptes, tr), abo && ['extension', 'pro', 'illimite'].includes(avecPlanPaye(abo).plan) ? tr('offres.nom.' + avecPlanPaye(abo).plan) : ''].filter(Boolean).join(' · ') || tr('menu.parametres');
   const uid = (AUTH.user && AUTH.user.id) || '';
   const mail = String((AUTH.user && AUTH.user.email) || '').trim();
   // (13 déc., vidéo de Julien : le Menu disait le nom de la FACTURE — la raison sociale — et Paramètres « Julien ») Un seul nom de
@@ -21448,10 +21428,10 @@ function ApercuSansAbonnement({ tab, setTab }) {
   const cibleReprise = ['extension', 'pro', 'illimite'].includes(planSien) ? planSien : 'pro';
   const reprendre = async () => {
     if (e.impaye) { setOccupe(true); const m = await ouvrirStripe('portail'); if (m) { toast(m); setOccupe(false); } return; }
-    poserOffreDemandee(cibleReprise); voirAbonnement(setTab);
+    poserOffreDemandee(e.nouveau ? offreDeLEcran(tab) : cibleReprise); voirAbonnement(setTab);
   };
   return createPortal(<React.Suspense fallback={null}>
-    <ProposerOffre key={signe} raison="apercu" cible={e.nouveau ? 'pro' : cibleReprise} className="po-flottante" devant
+    <ProposerOffre key={signe} raison="apercu" cible={e.nouveau ? offreDeLEcran(tab) : cibleReprise} className="po-flottante" devant
       titre={tr(e.nouveau ? 'ab29.apercu.nouveau.titre' : e.impaye ? 'ab29.expire.impaye' : e.essaiFini ? 'ab29.essaiFini.titre' : 'ab29.expire.fin')}
       titreAttrs={{ id: 'vrm-apercu-titre', 'data-apercu-nouveau': e.nouveau ? '' : undefined }}
       phrase={!e.nouveau && e.effacement ? tr('purge.phrase') : tr(e.nouveau ? 'ab29.apercu.nouveau.phrase' : e.impaye ? 'ab29.apercu.impaye.phrase' : e.essaiFini ? 'ab29.essaiFini.phrase' : 'ab29.apercu.fin.phrase')}
@@ -23996,7 +23976,8 @@ function ebayTitre(base, taille, max) {
 // Tous les espaces suivent le thème choisi, y compris eBay.
 // (1er nov.) Le compte eBay vit dans Paramètres → Plateformes → Comptes eBay depuis le 31 oct. :
 // un écran sans `setTab` y mène par le chemin des liens (`vrm:aller`).
-const allerComptesEbay = () => { try { window.dispatchEvent(new CustomEvent('vrm:aller', { detail: '?tab=plat_ebay&section=compte' })); } catch (_) {} };
+garderFeuilles(() => (AUTH.user && AUTH.user.id) || '');   // posé au chargement : AVANT les hôtes des feuilles (sur `window`, l'ordre est celui de la pose)
+const allerComptesEbay = () => { if (!passerPorteSite('ebay')) return; try { window.dispatchEvent(new CustomEvent('vrm:aller', { detail: '?tab=plat_ebay&section=compte' })); } catch (_) {} };
 const EBAY_SKIN = Object.defineProperties({}, Object.fromEntries(
   Object.keys(THEMES.light).map(k => [k, { enumerable:true, get:() => C[k] }])
 ));
@@ -27254,7 +27235,7 @@ function RoomPlan({ locate, onLocateConsumed, mode = '3d', onAssistant }) {
       const n = f && f.numero != null ? String(f.numero).trim() : '';
       return n && (!presents || presents.has(cleNum(n)));
     });
-    const out = unParArticle(candidates, { cle: cleNum, clePhoto: photoKey, estRangee: (f) => rangeesCle.has(cleNum(f.numero)) })
+    const out = unParArticle(candidates, { ...optionsMemeArticle(), clePhoto: photoKey, estRangee: (f) => rangeesCle.has(cleNum(f.numero)) })
       .map(f => { const n = String(f.numero).trim(); return { numero: n, title: f.title || '', photo: f.photo || null, taille: extractSize(f.title || ''), at: f.numberedAt || 0, sur: !!presents, plateformes: f.plateformes || [], aussi: f.aussi || [] }; });
     // ⚠️ L'ORDRE CHANGE SELON CE QU'ON SAIT, et on le dit dans la feuille.
     // Avec la liste des paires présentes : par numéro, c'est un inventaire.
@@ -28354,7 +28335,7 @@ function StockPhotos() {
   // (28 oct.) UN article une fois (même N° ou même photo exacte, `unParArticle`),
   // et les paires vues seulement sur eBay ou Leboncoin (`ajouterAutresPresents`).
   const fiches = unParArticle(ajouterAutresPresents(Object.keys(numeros).map((id) => ({ id, ...(numeros[id] || {}) }))
-    .filter((f) => String(f.numero == null ? '' : f.numero).trim() && !annonceDeclareePartie(f.id, numeros, pairsLost) && !horsCompte(f))), { cle: cleNum, clePhoto: photoKey });
+    .filter((f) => String(f.numero == null ? '' : f.numero).trim() && !annonceDeclareePartie(f.id, numeros, pairsLost) && !horsCompte(f))), { ...optionsMemeArticle(), clePhoto: photoKey });
   const filtre = q.trim().toLowerCase();
   const liste = fiches
     .filter((f) => !filtre || String(f.numero).toLowerCase().includes(filtre) || String(f.title || '').toLowerCase().includes(filtre))
@@ -30590,7 +30571,7 @@ const SEL_CARTE_DEFAUT = Object.freeze({ site: 'toutes', compte: null, periode: 
 const CASES_URSSAF_CARTE = new Set(['benefice', 'declarer', 'urssaf', 'recu', 'urssafapayer']);
 const CASES_BENEF_CARTE = new Set(['benefice', 'declarer', 'urssaf', 'brut', 'finalisees']);
 function CarteStatsApp({ page, liveStats, sel = null, locaux = null, ici = null, attrs = null, pile = null, tete = null, bande = false, ...rest }) {
-  const calculsOuverts = useCalculsOuverts();   // (23 déc.) hors offre : chaque case de calcul au faux gabarit (src/abonnement/calculsOffre.js)
+  const sommesCarte = useSommesEtat();   // (1er janv. 2027) un cadenas seulement sur un « non » LU ; pas su ⇒ « — ». (23 déc.) hors offre : chaque case de calcul au faux gabarit (src/abonnement/calculsOffre.js)
   const [reglage, poser] = useReglageCarte();
   const [objectif, poserObjectif, objectifBrut] = useObjectifMois();
   const liveCoque = React.useContext(LiveStatsCarte);
@@ -30625,7 +30606,7 @@ function CarteStatsApp({ page, liveStats, sel = null, locaux = null, ici = null,
   const attendNoms = [...new Set(attend)].join(' ');
   useEssentiel(React.useContext(CacheV2Ctx) ? null : 'carte', attendNoms ? undefined : true);
   const attrsCarte = React.useMemo(() => ({ ...(attrs || {}), 'data-carte-attend': attendNoms || undefined }), [attrs, attendNoms]);
-  return <CarteStats owner={AUTH.user?.id||''} page={page} sel={sel || { site: 'toutes', compte: null, periode: null }} sources={sources} regles={REGLES_CARTE} reglage={reglage} poser={poser} objectif={objectif} objectifBrut={objectifBrut} poserObjectif={poserObjectif} FermeAuRetour={FermeAuRetour} extra={{ ici, attrs: attrsCarte, pile, tete, bande }} {...rest} calculsFermes={!calculsOuverts}/>;
+  return <CarteStats owner={AUTH.user?.id||''} page={page} sel={sel || { site: 'toutes', compte: null, periode: null }} sources={sources} regles={REGLES_CARTE} reglage={reglage} poser={poser} objectif={objectif} objectifBrut={objectifBrut} poserObjectif={poserObjectif} FermeAuRetour={FermeAuRetour} extra={{ ici, attrs: attrsCarte, pile, tete, bande }} {...rest} calculsFermes={sommesCarte === false} calculsPasSus={sommesCarte === undefined}/>;
 }
 // (15 nov., maquette « Verre dépoli ») Le N° de chaque vente Vinted à venir : PAR IDENTITÉ seulement (transaction →
 // item_id → la fiche de cet identifiant d'annonce), jamais par le titre (§5) ; pas su ⇒ aucun N° (un blanc).
@@ -30779,7 +30760,10 @@ const _persistAcctCache = ()=>{ if(_persistAcctTimer){ try{ if(_persistAcctTimer
 // (11 nov., états vides) RETOUR DU RÉSEAU avec des listes gardées « pas relues » (src/copieLignes.js) :
 // les caches de lecture de la session sont vidés AVANT que les écrans se remontent (cet écouteur est posé
 // au chargement du module, avant ceux des écrans) ⇒ ils relisent la base, pas la mémoire de la coupure.
-if (typeof window !== 'undefined') window.addEventListener('online', () => {
+// (1er janv. 2027) `online` ne suffisait pas : après trois 503 de suite, `src/baseDouce.js` retient toute lecture 4 s (jusqu'à 2 min). Les
+// relectures du retour étaient refusées sur place, rien ne réessayait, et « Vu à … · pas relu » restait jusqu'au rechargement. On relit
+// aussi quand les lectures ROUVRENT (`vrm:base-lente`, `lente: false`), la garde hors ligne levée (`EVT_RETOUR`), la base revenue.
+const relireApresCoupure = () => {
   try {
     if (!etatCopies()) return;
     viderCacheLignes(); Object.keys(_acctCache).forEach((k) => delete _acctCache[k]); _persistAcctCache();
@@ -30790,7 +30774,14 @@ if (typeof window !== 'undefined') window.addEventListener('online', () => {
     // règle ; la mémoire de 60 s des transactions est oubliée d'abord. Lectures seules.
     _txnMeta = null; _litigesTxn = null; lireTxnMeta().catch(() => {}); lireCapturesDetail({ force: true }).catch(() => {});
   } catch (_) {}
-});
+};
+if (typeof window !== 'undefined') {
+  for (const evt of ['online', EVT_RETOUR, EVT_BASE_REVENUE]) window.addEventListener(evt, relireApresCoupure);
+  // Une base qui hésite ouvre et referme plusieurs fois par seconde : on attend 1,2 s de calme (jamais une rafale sur une base qui peine).
+  let tRouvre = null;
+  window.addEventListener('vrm:base-lente', (e) => { clearTimeout(tRouvre); if (!(e && e.detail && e.detail.lente === false)) return;
+    tRouvre = setTimeout(() => { if (!etatCopies()) return; relireApresCoupure(); try { window.dispatchEvent(new Event('vrm:relire-copies')); } catch (_) {} }, 1200); });
+}
 const _persistAcctCacheBientot = ()=>{ if(_persistAcctTimer) return;
   _persistAcctTimer = { idle: false, id: setTimeout(()=>{
     try { if (typeof window.requestIdleCallback === 'function') { _persistAcctTimer = { idle: true, id: window.requestIdleCallback(_persistAcctCache, { timeout: 5000 }) }; return; } } catch(_) {}
@@ -32504,7 +32495,7 @@ async function loginsMomentPro() {
 }
 // (14 nov.) L'ACCUEIL DES NOUVEAUX (src/accueilNouveaux/AccueilNouveaux.jsx) : ce qu'il lit et écrit
 // passe par ici — les règles de l'app (VENDU `bilanLignes`, `aExpedierPourCarte`), jamais une copie.
-const DEPS_ACCUEIL_NOUVEAUX = { load, save, isCloudReady, onCloudReady, exempleActif: () => exempleActif(), enTeteSession, FermeAuRetour,
+const DEPS_ACCUEIL_NOUVEAUX = { load, save, isCloudReady, onCloudReady, exempleActif: () => exempleActif(), enTeteSession, FermeAuRetour, reserverFeuille,
   bilanLignes, aExpedierPourCarte, lireImports: (uids) => lireImportDepart(uids, lireTout), creeLe: () => (AUTH.user && AUTH.user.created_at) || '' };
 // « VRM a lu ta plateforme une première fois » (le bilan peut se montrer) : la route du parcours
 // (src/parcoursArrivee.js) et ce que la coque a DÉJÀ lu — Vinted : un compte relié et VENDU lu
@@ -33812,29 +33803,30 @@ function CalculArgentSeul({ ecran = '', children }) {
   const lirePub = React.useCallback((k) => chargerPublie(k, null), []);
   // (31 déc., revue) L'écran ouvert (Statistiques, Étiquetage) attend aussi le stock, les achats ou les colis à envoyer : mêmes lectures, même
   // instance. Il est dit partout où en est le calcul (src/calculs/fond.js) ; « Réessayer » le relance.
-  const etiquette = ecran === 'etiquetage';
+  const etiquette = ecran === 'etiquetage' || ecran === 'garage';   // (1er janv. 2027) le Stock n'attend que ses N°, jamais les sommes
   const du = React.useCallback(() => (etiquette ? false : calculArgentDu()) || besoinsARefaire(ecran, lirePub).length > 0, [ecran, etiquette, lirePub]);
   React.useEffect(() => { poserEtatCalcul(etat); }, [etat]);
-  React.useEffect(() => { poserEtatCalcul('attente'); setEtat((e) => (e === 'calcul' ? e : 'attente')); const f = () => { _calculArgentAt = Date.now(); setEtat('calcul'); }; window.addEventListener(EVT_CALCUL_DEMANDE, f);
+  React.useEffect(() => { poserEtatCalcul('attente'); setEtat((e) => (e === 'calcul' ? e : 'attente')); const f = () => { if (ecran !== 'garage') _calculArgentAt = Date.now(); setEtat('calcul'); }; window.addEventListener(EVT_CALCUL_DEMANDE, f);
     return () => { window.removeEventListener(EVT_CALCUL_DEMANDE, f); poserEtatCalcul('fini'); }; }, [ecran]);
   React.useEffect(() => {
+    if (ecran === 'garage') return undefined;   // le Stock ne refait pas les sommes
     const libre = () => { if (!_argentPerime) return; _argentPerime = false; try { window.dispatchEvent(new Event(EVT_ARGENT_PERIME + '-fini')); } catch (_) {} };
     const demande = () => { _argentPerime = 'pris'; _calculArgentAt = Date.now(); setEtat('calcul'); };
     const off = ecouterSauvegarde('vinted_urssaf_mois', libre);
     window.addEventListener(EVT_ARGENT_PERIME, demande);
     return () => { off(); window.removeEventListener(EVT_ARGENT_PERIME, demande); libre(); };
-  }, []);
+  }, [ecran]);
   React.useEffect(() => {
     if (etat === 'fini') { if (_argentPerime) { _argentPerime = false; try { window.dispatchEvent(new Event(EVT_ARGENT_PERIME + '-fini')); } catch (_) {} } return undefined; }
     if (etat === 'attente') {
       if (Date.now() - _calculArgentAt < CALCUL_ARGENT_REPOS_MS && !besoinsManquants(ecran, lirePub).length) { setEtat('fini'); return undefined; }
-      const t = setTimeout(() => { if (du()) { _calculArgentAt = Date.now(); setEtat('calcul'); } else setEtat('fini'); }, 1200);
+      const t = setTimeout(() => { if (du()) { if (ecran !== 'garage') _calculArgentAt = Date.now(); setEtat('calcul'); } else setEtat('fini'); }, 1200);
       return () => clearTimeout(t);
     }
     const debut = Date.now(); let pretAt = 0;
     const i = setInterval(() => {
       if (!pretAt && !du()) pretAt = Date.now();
-      if ((pretAt && Date.now() - pretAt > 3000) || Date.now() - debut > 120000) setEtat('fini');
+      if ((pretAt && Date.now() - pretAt > 3000) || Date.now() - debut > (ecran === 'garage' ? 25000 : 120000)) setEtat('fini');
     }, 1000);
     return () => clearInterval(i);
   }, [etat, ecran, du, lirePub]);
@@ -33842,7 +33834,7 @@ function CalculArgentSeul({ ecran = '', children }) {
   const besoins = React.useMemo(() => (etat === 'calcul' ? besoinsARefaire(ecran, lirePub) : []), [etat, ecran, lirePub]);
   // (1er janv. 2027) Le calcul part 1,2 s après l'écran : jusque-là, rien ne le disait en préparation et une première ouverture affichait
   // « — » et « Pas encore calculé » avant le vrai chiffre (§5 : « pas su » seulement quand la lecture a VRAIMENT échoué).
-  const [dueAuDepart] = React.useState(() => calculArgentDu() && Date.now() - _calculArgentAt >= CALCUL_ARGENT_REPOS_MS);
+  const [dueAuDepart] = React.useState(() => ecran !== 'garage' && calculArgentDu() && Date.now() - _calculArgentAt >= CALCUL_ARGENT_REPOS_MS);
   usePreparationAvant(PUBLICATIONS_ARGENT, dueAuDepart && etat !== 'fini');
   return etat === 'calcul' ? <div hidden data-calcul-argent=""><GardeEcran nom="calculs-argent" feuille onFermer={() => setEtat('fini')}>{children(besoins)}</GardeEcran></div> : null;
 }
@@ -35953,7 +35945,7 @@ function AppCoeur() {
   // demande (src/ebay/litigeCible.js) est prise par ClientsEbay, qui ouvre la feuille de CE litige.
   React.useEffect(()=>{ if(tab!==ONGLET_LITIGE_EBAY)return;
     const d=demandeLitigeEbay(); if(d&&Array.isArray(comptesEbay)&&comptesEbay.length>=2&&comptesEbay.some((c)=>c.ref===d.compte)){ setEbayVueBrut(d.compte); }
-    subVoulue.current='clients'; setTab('plat_ebay'); },[tab]);
+    subVoulue.current=fonctionFermeeIci('crm')?'agent':'clients'; setTab('plat_ebay'); },[tab]);   // (1er janv. 2027) fiches acheteurs hors de son offre : SES retours et litiges, jamais la carte de l'offre
   const [ebayVue,setEbayVueBrut]=useState(()=>{ const v=load('vrm_ebay_vue','*'); return (typeof v==='string'&&v)?v:'*'; });
   useEffect(()=>onCloudReady(()=>setEbayVueBrut((v)=>v==='*'?((()=>{ const n=load('vrm_ebay_vue','*'); return (typeof n==='string'&&n)?n:'*'; })()):v)),[]);
   const setEbayVue=(v)=>{ const n=(typeof v==='string'&&v)?v:'*'; setEbayCible(null); setEbayVueBrut(n); save('vrm_ebay_vue',n); };
@@ -36526,7 +36518,7 @@ function AppCoeur() {
       const perduesMq=load('vinted_pairs_lost',{})||{};
       // (1er nov., audit point 8) Les comptes actifs dont les annonces n'ont PAS
       // pu être lues : `online` n'est alors qu'une partie — jamais publié.
-      const annKO=[];
+      const annKO=[], enLigneLues=[], memeOpts=optionsMemeArticle();
       // Déjà posées (lecture complète) : le même tableau, rien à re-poser — sinon, comme avant.
       const tot=ventesTot||ventesDesComptes(perAcc);
       const ventesToutes=tot.toutes, ventesLues=tot.lues;
@@ -36595,15 +36587,16 @@ function AppCoeur() {
         // arrivaient APRÈS le premier rendu, et les deux écrans annonçaient
         // deux nombres (64 et 63, mesuré).
         if(actif && list.ok && !pauseS.has(String(a.vinted_user_id))){ ok=true;
-          const uidL=String(a.vinted_user_id); let nL=0;
+          const uidL=String(a.vinted_user_id), elU=[];
           for(const it of list.items){
             const id=String(it.id);
             if(soldIds.has(id)) continue;
-            online++; nL++;
+            elU.push({ id, numero:(numeros[id]||{}).numero, photos:[photoKey(it.photo),(numeros[id]||{}).photoK] });
           }
           // 5.165 : de quand date ce qu'on compte, et ce qui a été retiré parce
           // que supprimé depuis — la MÊME phrase que l'écran Annonces (§11).
-          annEnLigne[uidL]=nL;
+          // (1er janv. 2027) Des ARTICLES, comme Annonces et Stock : même N° ou même fichier photo = un seul (src/articles/memeArticle.js).
+          enLigneLues.push(...elU); annEnLigne[uidL]=new Set(clesMemeArticle(elU,memeOpts)).size;
           if(Number.isFinite(list.lu)) annLues[uidL]=list.lu;
           else if(list.source==='harvest' && _harvestSeen[`${uidL}_listings`]) annLues[uidL]=_harvestSeen[`${uidL}_listings`];
           // Revue 5.165 : l'heure de ses VENTES captées — vu actif après la lecture
@@ -36689,6 +36682,7 @@ function AppCoeur() {
           dataAgeComptes=Object.entries(parUid).map(([u,t])=>({login:loginDe(u)||u,uid:u,lu:t,jours:Math.max(0,Math.round((Date.now()-t)/86400000))})).filter(x=>x.jours>1).sort((x,y)=>y.jours-x.jours);
         }
       }catch(_){/* pas su ⇒ null ⇒ rien d'affiché */}
+      online=new Set(clesMemeArticle(enLigneLues,memeOpts)).size;
       if(!stop && ok){
       setLiveStats({caMois,caEncaisse,prixPasLu,caFinaliseParJour,nMasque,caMasque:Math.round(caMasque*100)/100,enCours,online,unread,unreadConvs,unreadKO,pairesStock,ventesJour,caJour,ventesMois,soldTotal,joursVente:joursVenteSet.size,caParCompte,comptesCa,caParMois,ventesParMois,dataAgeJours,dataAgeCompte,dataAgeComptes,
         annLues,annEnLigne,annSuppr,annNoms,annActivite,annAConfirmer,annMasquees,
@@ -37808,7 +37802,7 @@ function AppCoeur() {
   // avant la reprise) : jamais montrée — la case aurait sauté de la copie à l'écran vrai. Le chargement ordinaire à la place.
   NAV_TACHE.copieDe = (t, sub) => { if ((RETOURS_COURTS.has(t) && ECRANS_OUVERTS.has(t)) || (estTacheSite(t) && !sub) || !instantaneAuMoinsPermis || copiesPretes < 1 || !ECRANS_COPIE.includes(t) || (ECRANS_OUVERTS.has(t) && !COPIES_FRAICHES.has(t + '|' + ctxCopie(t, sub)))) return null; const ctx = ctxCopie(t, sub); const c = copieMontrable(copieEnMemoire(uidInstantane, t, ctx), { owner: uidInstantane, ecran: t, ctx, largeur: window.innerWidth || 0 }); return copieDuSite(c, siteDeCopie(t, sub)) && !copieDAutreCase(c, t) ? c : null; };
   const copieAutreCase = copieDAutreCase(copieBrute, tab);
-  const copieIci = copieAutreCase ? null : copieBrute;
+  const copieIci = copieAutreCase ? null : copieBrute && feuillesPosees(copieBrute) ? copieBrute : null;   // (1er janv. 2027) jamais peinte avant les feuilles de son écran
   // Hors ligne, l'écran VRAI se lit depuis les lignes gardées sur l'appareil (lot K) et ses gestes hors ligne restent
   // possibles : la copie ne le bloque pas. Seule une base injoignable EN LIGNE (rien de relisible) garde la copie.
   const copieEnPanne = !!copieIci && baseKO && !horsLigne;
@@ -38277,6 +38271,9 @@ function AppCoeur() {
                       <div className="v2-aide" data-ach-aide=""><PhraseEcran cle={t}/></div>
                     </div>
                   </MenuPlateformeV2></div>; })()
+            /* (1er janv. 2027, etats-vides B) Base en panne : la MÊME ligne de titre (à l'ordinateur sur la barre du haut ; au téléphone elle se
+               tait, la barre v3 porte le titre). Le titre nu s'écrivait en double au téléphone et rogné en haut à l'ordinateur. */
+            : designV2App && t === 'achats' ? <div className="v2-titre-ligne" data-ach-titre="" data-ach-titre-v3={!ordi ? '' : undefined} data-ach-titre-ordi-v3={vitrineAchatsCoque && ordi ? '' : undefined} style={{ paddingRight: 0 }}><h1>{TITRES_TACHE[t]}</h1></div>
             : designV2App && t === 'annonces' && !baseKO
             /* (17 nov., nouveau design) Annonces : la liste d'abord — le geste plein est COMPACT, en haut à droite de la ligne du
                titre (« Publier » : le geste du disque d'hier, `vrm:publier-ailleurs`), jamais posé sur la liste. */
@@ -38505,7 +38502,7 @@ function AppCoeur() {
             // du haut se tait (le même nombre deux fois sur un écran, §7).
             // (31 oct., soir) Sur Achats non plus : ce sont des montants de ventes.
             // (5 nov., chantier G) Ni sur Messages (« CA finalisé — » au-dessus des conversations).
-            if (sec === 'ventes' || sec === 'achats' || sec === 'messages') return null;
+            if (sec === 'ventes' || sec === 'achats' || sec === 'messages' || calculsCoque !== true) return null;
             return (
             <PlatResume baseKO={baseKO} note={note} cases={[[`${tr('plr.caFinalise')}${ar.nRecu ? ' · ' + ar.nRecu : ''}`, ar.actives && ar.recu != null ? texteSomme(ar.recuS, e2) : null], [`${tr('plr.enAttente')}${ar.nAttente ? ' · ' + ar.nAttente : ''}`, ar.actives && ar.attente != null ? texteSomme(ar.attenteS, e2) : null, true]]}/>
           ); })()}
@@ -38556,7 +38553,7 @@ function AppCoeur() {
             // (28 nov., sites soignés) Ni sous la tête d'À traiter, des Offres, de la Promotion : le montant des ventes y redisait le
             // Tableau et repoussait la page (une chose principale par écran) ; il reste sur le Tableau et dans Argent.
             if (sec === 'agent' || sec === 'offres' || sec === 'promo' || sec === 'auto' || sec === 'clients' || sec === 'analyse' || sec === 'stats') return null;
-            return <PlatResume dark baseKO={baseKO} note={note} cases={[[lib, ca != null ? fmt(ca) : null]]}/>;
+            return <PlatResume dark baseKO={baseKO} note={note} cases={[[lib, ca != null && calculsCoque === true ? fmt(ca) : null]]}/>;   // (1er janv. 2027) une somme : dans SON offre, ou pas de case
           })();
     return (<section className="vrm-market-space" aria-label="eBay">
           {/* (28 nov., sites soignés) La tête des pages propres à eBay : la tuile du logo, le titre, UNE ligne (src/sites/SiteSoigne.jsx).
@@ -38623,7 +38620,7 @@ function AppCoeur() {
           {sec==='messages'&&<div style={{padding:16}}><EbayActionCompte vue={ebayVueEff} comptes={comptesEbay} onCompte={setEbayVue}>{ref=><EbayMessagesVolets key={ref} comptesEbay={comptesEbay} owner={AUTH.user?.id || 'installation'} cible={ebayCible?.compte===ref && ebayCible.section==='messages'?ebayCible:null} onClearCible={()=>setEbayCible(null)} headers={enTeteSession} confirm={askConfirm} theme={C} compte={ref}/>}</EbayActionCompte></div>}
           {sec==='agent'&&<div className="vrm-ebay-panneau" style={{padding:16}}><EbayActionCompte vue={ebayVueEff} comptes={comptesEbay} onCompte={setEbayVue}>{ref=><EbayATraiter key={'at-'+ref}>{(relire)=><><EbayRetours key={'rt-'+ref} relire={relire} actualiserIci={false} headers={enTeteSession} confirm={askConfirm} theme={C} compte={ref} onReconnecter={allerComptesEbay} controle={{deps:{numEbayLu,fiches:fichesPourEbay(),cleNum,numsPresents,numeroReprenable,load,save,telecharger:telechargerFichier},onAssistant:()=>setTab('litiges')}}/><EbayAgent key={ref} relire={relire} actualiserIci={false} headers={enTeteSession} theme={C} compte={ref} onReconnecter={allerComptesEbay} onSection={(section,t)=>{setEbayVue(ref);setEbayCible(cibleEbay(ref,{...t,section}));allerSec(section);}}/><EbayEvaluations key={'ev-'+ref} relire={relire} actualiserIci={false} headers={enTeteSession} confirm={askConfirm} theme={C} compte={ref}/></>}</EbayATraiter>}</EbayActionCompte></div>}
           {/* (28 nov., lot ebay-crm) Le CRM eBay : acheteurs, automatismes, réponses, exclus, avis et litiges (src/crm/ClientsEbay.jsx). */}
-          {sec==='clients'&&<div className="vrm-ebay-panneau" style={{padding:16}}><EbayActionCompte vue={ebayVueEff} comptes={comptesEbay} onCompte={setEbayVue}>{ref=>{ const c=(comptesEbay||[]).find((x)=>x.ref===ref); return <ClientsEbay key={'crm-'+ref} compte={ref} headers={enTeteSession} confirm={askConfirm} domaine={(c&&c.marche&&c.marche.domaine)||'www.ebay.fr'}/>; }}</EbayActionCompte></div>}
+          {sec==='clients'&&<div className="vrm-ebay-panneau" style={{padding:16}}><EbayActionCompte vue={ebayVueEff} comptes={comptesEbay} onCompte={setEbayVue}>{ref=>{ const c=(comptesEbay||[]).find((x)=>x.ref===ref); return fonctionFermeeIci('crm') ? <ProposerOffre key="crm-offre" raison="crm" attrs={{ 'data-crm-ferme': '' }}/> : <ClientsEbay key={'crm-'+ref} compte={ref} headers={enTeteSession} confirm={askConfirm} domaine={(c&&c.marche&&c.marche.domaine)||'www.ebay.fr'}/>; }}</EbayActionCompte></div>}
           {sec==='auto'&&<div className="vrm-ebay-panneau" style={{padding:16}}><EbayActionCompte vue={ebayVueEff} comptes={comptesEbay} onCompte={setEbayVue}>{ref=><AutomatismesEbay key={'ea-'+ref} compte={ref} headers={enTeteSession} confirm={askConfirm} load={load} save={save} lectureVinted={LECTURE_VINTED_APP}/>}</EbayActionCompte></div>}
           {/* (22 déc., lot ebay-complet) eBay → Stock et outils : rupture estimée, masse par CSV, niveau, plafond de pub, seconde chance, colis, boutique. */}
           {sec==='outils'&&<div className="vrm-ebay-panneau" style={{padding:16}}><EbayActionCompte vue={ebayVueEff} comptes={comptesEbay} onCompte={setEbayVue}>{ref=><EbayComplet key={'ecomp-'+ref} appel={appelEbay} corpsCompte={()=>corpsCompteEbay(ref)} confirmer={askConfirm}/>}</EbayActionCompte></div>}
@@ -39188,7 +39185,7 @@ function AppCoeur() {
       <SourceAgir comptesVinted={accountsLoaded && !baseKO ? vintedAccounts : baseKO ? [] : undefined}/>
       {/* (17 nov., accessibilité WCAG 2.4.1) Le lien d'évitement : invisible tant qu'on ne tabule pas, il mène au contenu. */}
       <a href="#vrm-contenu" className="vrm-aller-contenu" data-aller-contenu="" onClick={(e)=>{ e.preventDefault(); const m=document.getElementById('vrm-contenu'); if(m){ m.setAttribute('tabindex','-1'); try{ m.focus({preventScroll:true}); }catch(_){} } }}>{tr('a11y.allerContenu')}</a>
-      {ordi ? <LateraleNative attente={attenteColonne} espSite={espace ? espace.site : ''} espOnglet={espace ? espace.onglet : ''} idsBarre={idsBarreCourante.join(',')} idsBase0={idsNiveau1().join(',')} nComptes={Array.isArray(vintedAccounts) && accountsLoaded && !baseKO ? vintedAccounts.length : null} reduite={lateraleReduite} onReduire={poserLateraleReduite} tab={tab} setTab={setTab} entreprise={entreprise} sites={sitesPresents} badges={badgesStables}
+      {ordi ? <LateraleNative attente={attenteColonne && !baseKO /* (1er janv. 2027) base en panne : les entrées se montrent tout de suite, comme la barre du téléphone */} espSite={espace ? espace.site : ''} espOnglet={espace ? espace.onglet : ''} idsBarre={idsBarreCourante.join(',')} idsBase0={idsNiveau1().join(',')} nComptes={Array.isArray(vintedAccounts) && accountsLoaded && !baseKO ? vintedAccounts.length : null} reduite={lateraleReduite} onReduire={poserLateraleReduite} tab={tab} setTab={setTab} entreprise={entreprise} sites={sitesPresents} badges={badgesStables}
         etat={<>{voyantApp('pied')}<span className="vrm-hdr-sync" style={{position:'relative',display:'inline-flex'}}><BoutonSync ouvert={syncOuvert} onBasculer={()=>setSyncOuvert(v=>!v)}/>{syncOuvert && <GardeEcran nom="sync" feuille onFermer={()=>setSyncOuvert(false)}><PanneauSync onFermer={()=>setSyncOuvert(false)} onReglages={()=>{ setSyncOuvert(false); setTab('settings'); }}/></GardeEcran>}</span></>}
         outils={<>
           {/* (24 nov., lot scanner-universel) Le scanner universel, à l'ordinateur aussi (webcam ou douchette) : sur chaque écran.
@@ -39835,7 +39832,7 @@ const mis=RF.fichierAbime(data.keys)?0:RF.poserFichier({ cles:Object.fromEntries
         {calculsCoque===false&&ECRANS_CALCULS.has(tab)&&<GardeEcran nom="calculs-ferme"><EcranCalculsFerme ecran={tab} titre={tab==='semaine'?tr('ecran.semaine'):tab==='dashboard'?tr('calculs.ecran.stats'):tr('calculs.ecran.argent')}/></GardeEcran>}
         {tab==='semaine'&&calculsCoque&&<PorteArgent tab={tab}><GardeEcran nom="semaine"><EcranMaSemaine liveStats={liveStatsVus} onNav={setTab} entete={<ScreenHead icon="chart" title={tr('ecran.semaine')}/>}/></GardeEcran></PorteArgent>}
         {/* (11 nov., lot DJ4) Plus d'écran « À trancher » : `?tab=trancher` ouvre Ma journée, la carte ouverte (VUES_DEPLACEES). */}
-        {(tab==='compta'||tab==='dashboard'||tab==='comptabilite'||tab==='semaine')&&calculsCoque===undefined&&<GardeEcran nom={tab} resetKey={tab}><OffrePasLue key={tab} muet={!!baseKO}/></GardeEcran>}
+        {(tab==='compta'||tab==='dashboard'||tab==='comptabilite'||tab==='semaine')&&calculsCoque===undefined&&<GardeEcran nom={tab} resetKey={tab}><OffrePasLue key={tab} muet={!!sessionKO || ((!!baseKO || horsLigne) && (dureePanne() || 0) >= 1)} /* (1er janv. 2027) muet SEULEMENT si la coque parle (session refusée, panne de plus d'une heure : BaseInjoignable) ; la première heure elle se tait, et la page restait vide */ /></GardeEcran>}
         {tab==='compta'&&calculsCoque&&platSub==='factures'&&<PorteArgent tab={tab}><GardeEcran nom="compta:factures"><Invoices  invoices={invoices} setInvoices={setInvoices} catalog={catalog} sales={sales} invoiceSettings={invoiceSettings} setInvoiceSettings={setInvoiceSettings} entreprises={entreprises} setEntreprises={setEntreprises} activeEnt={activeEnt} setActiveEnt={setActiveEnt} ouvrirAbonnement={() => { DEMANDE_REGLAGE_SOUS.id = 'abonnement'; setTab('settings'); }} argentNav={<ArgentNav seg="factures" setTab={setTab} comptes={vintedAccounts} panelOff={panelOffCoque}/>}/></GardeEcran></PorteArgent>}
         {tab==='stockvinted'&&stockCoque==='oui'&&<GardeEcran nom="stockvinted"><StockVinted stockVinted={stockVinted} setStockVinted={setStockVinted} garageGrid={garageGrid} invoices={invoices}/></GardeEcran>}
         {/* (9 déc., onglets-au-choix) L'onglet « eBay » de la barre au choix : l'espace eBay s'il existe (branche claude/espace-ebay),
@@ -39954,6 +39951,7 @@ const mis=RF.fichierAbime(data.keys)?0:RF.poserFichier({ cles:Object.fromEntries
       {/* (14 déc., reprise-apres-rechargement) L'action qui tournait avant un rechargement, son état RELU, dans l'île. */}
       <RepriseActions/>
       {ordi ? <ChiffreConseilExtension/> : <ChiffreConseil cle="coque.iphone" valeur={estIphoneSafari() ? (estInstallee() ? 'installee' : 'a-installer') : 'autre'}/>}
+      <AvantDefilement ecran={cleDefilement(tab, platSub, tab.startsWith('plat_')||estTacheSite(tab)||tab==='compta')}/>
       <MemoireDefilement ecran={cleDefilement(tab, platSub, tab.startsWith('plat_')||estTacheSite(tab)||tab==='compta')}/>
       {/* Une seule navigation à la fois : latérale sur ordinateur, en bas sur
           téléphone. Jamais les deux — c'est la même liste d'écrans. */}
@@ -40008,7 +40006,7 @@ const mis=RF.fichierAbime(data.keys)?0:RF.poserFichier({ cles:Object.fromEntries
 // ⟦démarrage léger⟧ emprunts des écrans à la demande
 export { avecToutesPhotos };   // (27 déc., vers-ebay) lu par ecrans/Ebay.jsx, Leboncoin.jsx, PublierAgent.jsx
 export { lienVoulu };   // (1er déc., relier-achats-enregistre) lu par ecrans/Comptabilite.jsx
-export { numLotEbay, noterDepuisEbay, numEbayAVerifier, lireLitigesTxn, dernierDoigt, instantMono, argentPerime, signalerArgentPerime, prochainSelonModele, DEPS_COMPTA_ART, lireProfilsVestiaire, txnBloqueEnvoi, txnPartiPlusFrais, CarteFeteEbay, ACHATS_MASQUES, ACTIONS_REPUB, ARegler, AUTH, AUTH_SETTINGS, AUTH_SETTINGS_ABONNES, AUTH_SETTINGS_ETAT, AchatsTableau, AideEcran, ApercuAvantImpression, Avancement, BENEF_CHAMPS, BarreHautSlot, BlocARetirerAilleurs, BlocBarrerVc, BlocCodesHorsLigne, BlocComptesMuets, BlocInventaireHorsLigne, Bouton, BoutonBordereau, BoutonImprimerVc, BoutonToutGenerer, BulleConv, C, CARRIERS, CARTOUCHES, CLES_ECRITURE_NUMEROS, CLES_PREPAREES, CLE_ACCT_OUBLIS, CLE_A_ECRIRE, CLE_INDEX_ARRIVEE, CLOISONNE, COLIS_DEJA_BOUGE, CYCLE_DECISIONS, CacheSiV2, CarteColisVc, CarteStatsApp, CelluleFactureVente, CompteVente, CoutAchatVente, DEFAULT_QUICK_REPLIES, DEMANDE_ACTION_ANNONCES, DEMANDE_DECLARATION, DEMANDE_EBAY_CIBLE, DEMANDE_EBAY_MSG, DEMANDE_EBAY_PAIRE, DEMANDE_LBC_FICHE, DEMANDE_PERIODE_VENTES, DEMANDE_REPUB_MAIN, DEMANDE_SAISIE_PRIX, DEMANDE_SEMAINE, DEMANDE_STOCK_CHERCHE, DEMANDE_STOCK_INVENTAIRE, DEMANDE_VC_PAIRE, DEMANDE_VUE, DEPS_FACTURE, ENLIGNE_FRAIS_MS, ENTREPRISE_VIDE, EQUIPE_NON_INSTALLE_AIDE, EQUIPE_NON_INSTALLE_GESTE_AIDE, ETAPES_REPUB, EXT_ATTENDUE, EXT_CAPACITES, EbayAchats, EbayActionCompte, EbayMessages, FURN_TYPES, FermeAuRetour, FeuilleCreerVinted, FeuilleFusionLazy, FeuilleRecuAchat, FicheConvVolet, FilsTous, FraicheurAnnonces, GESTES_RAPPEL, GardeEcranAllume, GuideDemarrageApp, INV_STATUS, Icon, InfosPaireFeuilleP, JOURNAL_REPUB, JourneePersoSetting, LBC_ORANGE, LBC_VC_COLIS_FAIT_RETIRE, LigneConv, LignePanne, LigneRelais, LigneSansDate, LigneVenteCompacte, LiveStatsCarte, MAG_FUSIONS, MAIL_QUOTA, MP_PLACES, MULTI_USER, MicDictee, Montant, NAV, NOM_RECU_ACHAT, NUMEROS_PERIMES_IMPRESSION, NUM_A_VERIFIER_ANNULE, NUM_OK, NotePaireCoque, ONGLETS_COLIS_HL, ONGLETS_DEPLACES, OUTILS_AUJOURDHUI, OngletManque, Operations, PARRAIN_DU_LIEN, PARTENAIRE_DU_LIEN, PROFIL_VENDEUR, PeriodePicker, PhotoArticleAgrandissable, PhotoVente, PhotoVinted, PhraseEcran, Pourquoi, PuceProposition, QrColis, RA, RECOVERY_PENDING, REGLES_CARTE, REGLES_JOURNAL, RELIER_VENTES, REPERE_MIN, RETOURS_ACHAT_CACHE, RepartitionsVentes, RetoursVentes, RetraitsPoints, RienARetirer, SB_CONFLICT, SCHEMA_MESURE, SEL_EBAY_COMMANDES, SERIE_DECLARATION, STUDIO_BASE, SUPABASE_URL, ScreenHead, Segmente, SheetShell, SheetShellSurFiche, Skeleton, StatBox, StudioPhoto, THEMES, TXN_ETATS, TXN_ETATS_LU, TamponPose, TeteEquipe, TeteFil, VENTES_MASQUEES_AUCUNE, VENTES_NATIF, VUS_EN_LIGNE, VentesNatif, VentesTableau, VrmLogo, VuesVentes, Z_CONFIRMATION, _CACHE_TTL, __lier, __lierConnexion, __lierRetourPerime, __prixSuivis, __relais, __repubVivant, __vmrEtat, __vmrJobs, __vmrPlusieurs, _acctCache, _apercuEcrit, _ecoutesApercuEcrit, _ecrivainVrm, _genLectures, _gestes, _gestesHL, _harvestSeen, poserHarvestSeen, _lecturesEcrit, _nnListener, _pdfEtiquettes, _pdfVus, _pendingBordPrint, _persistAcctCache, _persistAcctCacheBientot, _pointsAbonnes, _poserVisionneuse, _rowCache, _rtListener, _verNum, _visionneuse, aExpedier, aLaDemande, aLaDemandeDiscret, aLaDemandeFeuille, aPayerUrssaf, achatDuNumeroLu, achatsMasques, ajouterNumerosHorsEcran, alerteLocale, annonceDeclareePartie, annonceLbcEnVente, vueDansLectureLbc, annoncesLbcVendues, annotateAndDownloadBordereau, appelEbay, archiveNumeros, articlesTeteRA, askChoix, askConfirm, askText, assurerVersionNumerotation, authCall, authRefresh, authValid, autresPresents, avecDatesLbc, avecNumerosVc, b64ToBytes, beneficeVide, bilanLignes, bilanThermique, boiteEquipe, bordereauFormatKey, boutonLierExt, buildFacturXBytes, caDeclarableParMois, caLigne, cachedRow, cadreEquipe, cadrePhoto, carrierKey, carrierName, cartoucheLibre, casesDe, chargerPhotoBoite, chargerPublie, chercherPlaceTampon, choisirTampon, choixTamponValide, classifyOrderStatus, clavierNum, cleComptesVinted, cleDeclarationPartie, cleJourLocal, cleMarqueVendeur, cleNum, cleanLieu, cmpVersion, codePerime, codeRetrait, colisKey, commandeEbayEngagee, composerBordereaux, compressImage, comptaChargesAnnee, compteCarte, compteEcarteChoix, compteEffectif, compteVenteLbc, comptesLbcProuves, comptesLbcSession, comptesRecherche, confirmerNumerosAVerifier, conflitsDeNumeros, connexionExtensionVrm, corpsCompteEbay, coupureNumerotation, couvertureBenefice, creerArticleEnAttente, dateCourteFr, dateFr, dateJourFr, dateLocaleISO, dateMiseEnLigneMs, datePremiereMiseEnLigneMs, deconnecterExtensionAncienne, defaireVc, deleteVintedAccount, demanderDeclaration, demanderVue, depPrixAttente, departsCarte, depuisFr, dessinerPdf, detailsAchatScan, dimsMeuble, doublesVenteLbc, doublonsAReattribuer, echelleMiniTampon, ecrireCartouche, ecrireCleCorbeille, ecrireInfosPaire, ecrireJournalRepub, ecrireLocalJson, ecrirePointServeur, ecrireReglageTampons, emettreClesRelues, emettrePoints, enFile, enTeteSession, entForInvoice, entreePool, estIOS, estOctetsPdf, estTamponAnnule, etapeAchat, etapeVente, etatCibleRappel, etatColisEmail, etatMfa, etatRegleOffre, etatRelais, etatTxn, exemplesActuels, extEstEnRetard, extSait, extSaitLireCodes, extractBrand, extractColors, extractModel, extractSize, extrasImpression, familleArticle, fenetreAncienne, fetchBillingRows, fetchEmailAchats, fetchEmailBordereaux, fetchEmailTracking, fetchHarvest, fetchMemo, fetchRetoursAchat, fetchTranspLignes, fetchTxnItemIds, fetchVersementsVinted, fetchVintedConversations, fetchVintedListings, fetchVintedOrders, fetchWalletEscrow, ficheAVerifier, ficheUniqueDuNumero, filtreInventaire, filtreProprio, finsColis, fmt, generateAchatJustificatif, gesteMorceaux, gesteRA, gesteVrm, graviteCases, groupesGestesHL, harvestTs, horsLigneMaintenant, iconeApp, idCompteLbcApp, imprMode, imprimerBordereauVc, isAtRelayStatus, isCloudReady, isColisActive, isColisEnAttente, isColisRetirable, jourClef, joursAvant, joursAvantVc, lbcAnnoncesSession, lbcAnnulee, lbcExpediee, lbcFinalisee, lbcListingsSession, lbcPostesEncoreEnVente, lecturePrixPro, lecturesVentesVinted, libelleRegime, libelleRelais, libelleSourceAchat, libererNumeroDuPlan, libererOngletPdf, lienInstallerIci, lienItemEbay, ligneDeSaSession, limiteVcTexte, lireArriveesANumeroter, lireBaseRelue, lireBeneficeJours, lireBordereauxCaptes, lireCleRestauration, lireDatesLbc, lireDeclarations, lireEbayEnLigne, lireEbayParCompte, lireEbayTous, lireEmpreintesPhotos, lireExtrasRepartition, lireFichesPage, lireFreinsVus, lireLbcDone, lireLbcEnVente, lireListeCle, lireLocalJson, lireMisDeCote, lireMontantSaisi, lireNumeroEcrit, lireObjet, lirePairesDorment, lirePdfLigne, lireReglageCarte, lireReglesEbay, lireRelais, lireReleveVentes, lireShipDone, lireSupprimeesTous, lireTout, lireVcDone, lireVentesEmail, listerPointsServeur, load, loadAuthSettings, loadCollected, loadRoomPlan, majRA, marcheEbayDeRef, marquerVc, marqueurNumerotation, masqueesPresentes, messagePdfManquant, messagesRetires, meubleACases, minutesAvantReessai, modifierArticleEnAttente, modifierCle, moisDeclare, montantCommande, montantCommandeLu, montantRecuEbay, moyennesParModele, mpChoisi, needsBordereau, nomCase, nomCompteEbay, nonCompteesDe, nonLusVestiaire, normTitle, normalizePlan, noterArrivees, noterJournalNumeros, numDeSkuEbay, numEbayLu, numLigneEbay, numeroEcritActif, numeroExterne, numeroLbcIdentite, numeroReprenable, numeroVcIdentite, numerosLbcSortis, numerosReserves, numerosServisLus, numerosVcEffectifs, numerotationPermise, numsCase, onCleRelue, onCloudReady, onVersionNumerotation, onVmrExt, optsNumeroVerif, orderPhoto, ouDansMeubles, ouEstNumero, ouNumeroEcrit, ouStockNumero, oublierCommandesCompte, oublierDressing, oublierLbcSession, oublierLierConnexion, ouvrirAtelier, ouvrirAtelierArrivee, ouvrirEmailsRelier, ouvrirPdfOnglet, ouvrirPorteDressings, paireIdentifiable, pairesAFinirIci, payeDe, pctFr, phaseAchat, photoKey, phraseNonComptees, phrasePersonne, placeLibreTampon, placesAnnonces, posePrefsImpression, poserAchatsMasques, poserBordereau, poserCible, poserDureeProchainGeste, poserGroupesDeuxFois, poserLocalHL, poserPendingBordPrint, poserPoint, poserPrixMiniLigne, poserToastNumeros, prefixeNumeros, prixAchatDe, prixAchatHorsNombre, prixCompatibleRegle, prixCourt, prixLigneExt, prochainLibre, profilFiscalLu, proposerFusion, publierATrancher, purgerCorbeille, qrImage, rafraichirGestesHL, raisonExtGlobale, rangementDuNum, readPdfFirstPageSize, reattribueAEcrire, reclassifyTrack, recusAchatDe, refusHorsLigne, regimeFiscal, reglageImpressionChoisi, reglageTamponsChoisi, regrouperSignaux, rejouerGestesBientot, relaisVivant, relierBoiteDe, rendrePremierePage, reprendreAnnoncesEnAttente, reserverOngletPdf, resultatReviseEbay, resumeBenefice, sansFonctions, save, saveRoomPlan, saveTout, sbAuth, sensColis, sessionFrom, signalerBordereauImprime, sitesPrixDe, sitesRA, sonderPonts, stockGestes, tailleAffichee, tailleEnFin, taillePicto, tamponPourPage, tamponnerBordereau, tauxUrssaf, telechargerFichier, texteDelaiEmail, texteSansBalises, toast, totpNoms, triNum, triPool, tsCommande, txRecuAchat, txnAnnuleeAvantEnvoi, urlPhotoVc, urssafConcerne, useAnnuaireLbc, useBeneficeJournee, useComptesARelier, useEstProprietaire, useProprietaireLu, relireProprietaire, useEtapePont, useEtatEmailsComptes, useExcluAutre, useExtVivante, useHorsLigne, useInfosPaire, useJourneePerso, useLigneSynchro, useLigneUrssaf, useMailsVente, useMisDeCote, useNumerotationVestiaire, useObjectifMois, useOrdinateur, useParcoursArrivee, useProfilFiscal, useProfilVendeur, useRA, useSansSouris, useSourcesCarte, useStateCle, useTxnItemVer, useVcLocal, useVentesEmailFraiches, useVentesEmailEtat, useVentesEmailSites, useVentesVestiaireBrut, useVoixExt, useVueSession, vcCarte, vcPoser, vendActuel, venduEtat, venteFinalisee, ventesAilleursDe, ventesAuVersement, finaliseeAuVersement, STATUT_FINALISEE_VERSEMENT, ventesDeclarables, ventesFaites, ventesVcDeMemo, ventilationRecuAchat, verifierVersionNumerotation, versExtension, versionNumerotation, viaOrdinateur, viderCacheLignes, viderLecturesMemo, viderMemoLignes, vintedAgissant, vintedApiCall, vintedDeChrome, vmrCmd, vmrExec, vmrExtPresent, vmrExtVersion, vmrPdfLbc, voieConnexionExt, texteGesteSessExt, voirAbonnement, withOwner, ymDeTs, zonesCodesTampon, marquerPhotoStudio, marquerSortiesDossier, recuEbayDuCompte, nomRecuAchat, jamaisLuEbay, SAUVEGARDE_AVANT_REMISE, relireTxnItemDe };
+export { numLotEbay, noterDepuisEbay, numEbayAVerifier, lireLitigesTxn, dernierDoigt, instantMono, argentPerime, signalerArgentPerime, prochainSelonModele, DEPS_COMPTA_ART, lireProfilsVestiaire, txnBloqueEnvoi, txnPartiPlusFrais, CarteFeteEbay, ACHATS_MASQUES, ACTIONS_REPUB, ARegler, AUTH, AUTH_SETTINGS, AUTH_SETTINGS_ABONNES, AUTH_SETTINGS_ETAT, AchatsTableau, AideEcran, ApercuAvantImpression, Avancement, BENEF_CHAMPS, BarreHautSlot, BlocARetirerAilleurs, BlocBarrerVc, BlocCodesHorsLigne, BlocComptesMuets, BlocInventaireHorsLigne, Bouton, BoutonBordereau, BoutonImprimerVc, BoutonToutGenerer, BulleConv, C, CARRIERS, CARTOUCHES, CLES_ECRITURE_NUMEROS, CLES_PREPAREES, CLE_ACCT_OUBLIS, CLE_A_ECRIRE, CLE_INDEX_ARRIVEE, CLOISONNE, COLIS_DEJA_BOUGE, CYCLE_DECISIONS, CacheSiV2, CarteColisVc, CarteStatsApp, CelluleFactureVente, CompteVente, CoutAchatVente, DEFAULT_QUICK_REPLIES, DEMANDE_ACTION_ANNONCES, DEMANDE_DECLARATION, DEMANDE_EBAY_CIBLE, DEMANDE_EBAY_MSG, DEMANDE_EBAY_PAIRE, DEMANDE_LBC_FICHE, DEMANDE_PERIODE_VENTES, DEMANDE_REPUB_MAIN, DEMANDE_SAISIE_PRIX, DEMANDE_SEMAINE, DEMANDE_STOCK_CHERCHE, DEMANDE_STOCK_INVENTAIRE, DEMANDE_VC_PAIRE, DEMANDE_VUE, DEPS_FACTURE, ENLIGNE_FRAIS_MS, ENTREPRISE_VIDE, EQUIPE_NON_INSTALLE_AIDE, EQUIPE_NON_INSTALLE_GESTE_AIDE, ETAPES_REPUB, EXT_ATTENDUE, EXT_CAPACITES, EbayAchats, EbayActionCompte, EbayMessages, FURN_TYPES, FermeAuRetour, reserverFeuille, FeuilleCreerVinted, FeuilleFusionLazy, FeuilleRecuAchat, FicheConvVolet, FilsTous, FraicheurAnnonces, GESTES_RAPPEL, GardeEcranAllume, GuideDemarrageApp, INV_STATUS, Icon, InfosPaireFeuilleP, JOURNAL_REPUB, JourneePersoSetting, LBC_ORANGE, LBC_VC_COLIS_FAIT_RETIRE, LigneConv, LignePanne, LigneRelais, LigneSansDate, LigneVenteCompacte, LiveStatsCarte, MAG_FUSIONS, MAIL_QUOTA, MP_PLACES, MULTI_USER, MicDictee, Montant, NAV, NOM_RECU_ACHAT, NUMEROS_PERIMES_IMPRESSION, NUM_A_VERIFIER_ANNULE, NUM_OK, NotePaireCoque, ONGLETS_COLIS_HL, ONGLETS_DEPLACES, OUTILS_AUJOURDHUI, OngletManque, Operations, PARRAIN_DU_LIEN, PARTENAIRE_DU_LIEN, PROFIL_VENDEUR, PeriodePicker, PhotoArticleAgrandissable, PhotoVente, PhotoVinted, PhraseEcran, Pourquoi, PuceProposition, QrColis, RA, RECOVERY_PENDING, REGLES_CARTE, REGLES_JOURNAL, RELIER_VENTES, REPERE_MIN, RETOURS_ACHAT_CACHE, RepartitionsVentes, RetoursVentes, RetraitsPoints, RienARetirer, SB_CONFLICT, SCHEMA_MESURE, SEL_EBAY_COMMANDES, SERIE_DECLARATION, STUDIO_BASE, SUPABASE_URL, ScreenHead, Segmente, SheetShell, SheetShellSurFiche, Skeleton, StatBox, StudioPhoto, THEMES, TXN_ETATS, TXN_ETATS_LU, TamponPose, TeteEquipe, TeteFil, VENTES_MASQUEES_AUCUNE, VENTES_NATIF, VUS_EN_LIGNE, VentesNatif, VentesTableau, VrmLogo, VuesVentes, Z_CONFIRMATION, _CACHE_TTL, __lier, __lierConnexion, __lierRetourPerime, __prixSuivis, __relais, __repubVivant, __vmrEtat, __vmrJobs, __vmrPlusieurs, _acctCache, _apercuEcrit, _ecoutesApercuEcrit, _ecrivainVrm, _genLectures, _gestes, _gestesHL, _harvestSeen, poserHarvestSeen, _lecturesEcrit, _nnListener, _pdfEtiquettes, _pdfVus, _pendingBordPrint, _persistAcctCache, _persistAcctCacheBientot, _pointsAbonnes, _poserVisionneuse, _rowCache, _rtListener, _verNum, _visionneuse, aExpedier, aLaDemande, aLaDemandeDiscret, aLaDemandeFeuille, aPayerUrssaf, achatDuNumeroLu, achatsMasques, ajouterNumerosHorsEcran, alerteLocale, annonceDeclareePartie, annonceLbcEnVente, vueDansLectureLbc, annoncesLbcVendues, annotateAndDownloadBordereau, appelEbay, archiveNumeros, articlesTeteRA, askChoix, askConfirm, askText, assurerVersionNumerotation, authCall, authRefresh, authValid, autresPresents, avecDatesLbc, avecNumerosVc, b64ToBytes, beneficeVide, bilanLignes, bilanThermique, boiteEquipe, bordereauFormatKey, boutonLierExt, buildFacturXBytes, caDeclarableParMois, caLigne, cachedRow, cadreEquipe, cadrePhoto, carrierKey, carrierName, cartoucheLibre, casesDe, chargerPhotoBoite, chargerPublie, chercherPlaceTampon, choisirTampon, choixTamponValide, classifyOrderStatus, clavierNum, cleComptesVinted, cleDeclarationPartie, cleJourLocal, cleMarqueVendeur, cleNum, cleanLieu, cmpVersion, codePerime, codeRetrait, colisKey, commandeEbayEngagee, composerBordereaux, compressImage, comptaChargesAnnee, compteCarte, compteEcarteChoix, compteEffectif, compteVenteLbc, comptesLbcProuves, comptesLbcSession, comptesRecherche, confirmerNumerosAVerifier, conflitsDeNumeros, connexionExtensionVrm, corpsCompteEbay, coupureNumerotation, couvertureBenefice, creerArticleEnAttente, dateCourteFr, dateFr, dateJourFr, dateLocaleISO, dateMiseEnLigneMs, datePremiereMiseEnLigneMs, deconnecterExtensionAncienne, defaireVc, deleteVintedAccount, demanderDeclaration, demanderVue, depPrixAttente, departsCarte, depuisFr, dessinerPdf, detailsAchatScan, dimsMeuble, doublesVenteLbc, doublonsAReattribuer, echelleMiniTampon, ecrireCartouche, ecrireCleCorbeille, ecrireInfosPaire, ecrireJournalRepub, ecrireLocalJson, ecrirePointServeur, ecrireReglageTampons, emettreClesRelues, emettrePoints, enFile, enTeteSession, entForInvoice, entreePool, estIOS, estOctetsPdf, estTamponAnnule, etapeAchat, etapeVente, etatCibleRappel, etatColisEmail, etatMfa, etatRegleOffre, etatRelais, etatTxn, exemplesActuels, extEstEnRetard, extSait, extSaitLireCodes, extractBrand, extractColors, extractModel, extractSize, extrasImpression, familleArticle, fenetreAncienne, fetchBillingRows, fetchEmailAchats, fetchEmailBordereaux, fetchEmailTracking, fetchHarvest, fetchMemo, fetchRetoursAchat, fetchTranspLignes, fetchTxnItemIds, fetchVersementsVinted, fetchVintedConversations, fetchVintedListings, fetchVintedOrders, fetchWalletEscrow, ficheAVerifier, ficheUniqueDuNumero, filtreInventaire, filtreProprio, finsColis, fmt, generateAchatJustificatif, gesteMorceaux, gesteRA, gesteVrm, graviteCases, groupesGestesHL, harvestTs, horsLigneMaintenant, iconeApp, idCompteLbcApp, imprMode, imprimerBordereauVc, isAtRelayStatus, isCloudReady, isColisActive, isColisEnAttente, isColisRetirable, jourClef, joursAvant, joursAvantVc, lbcAnnoncesSession, lbcAnnulee, lbcExpediee, lbcFinalisee, lbcListingsSession, lbcPostesEncoreEnVente, lecturePrixPro, lecturesVentesVinted, libelleRegime, libelleRelais, libelleSourceAchat, libererNumeroDuPlan, libererOngletPdf, lienInstallerIci, lienItemEbay, ligneDeSaSession, limiteVcTexte, lireArriveesANumeroter, lireBaseRelue, lireBeneficeJours, lireBordereauxCaptes, lireCleRestauration, lireDatesLbc, lireDeclarations, lireEbayEnLigne, lireEbayParCompte, lireEbayTous, lireEmpreintesPhotos, lireExtrasRepartition, lireFichesPage, lireFreinsVus, lireLbcDone, lireLbcEnVente, lireListeCle, lireLocalJson, lireMisDeCote, lireMontantSaisi, lireNumeroEcrit, lireObjet, lirePairesDorment, lirePdfLigne, lireReglageCarte, lireReglesEbay, lireRelais, lireReleveVentes, lireShipDone, lireSupprimeesTous, lireTout, lireVcDone, lireVentesEmail, listerPointsServeur, load, loadAuthSettings, loadCollected, loadRoomPlan, majRA, marcheEbayDeRef, marquerVc, marqueurNumerotation, masqueesPresentes, messagePdfManquant, messagesRetires, meubleACases, minutesAvantReessai, modifierArticleEnAttente, modifierCle, moisDeclare, montantCommande, montantCommandeLu, montantRecuEbay, moyennesParModele, mpChoisi, needsBordereau, nomCase, nomCompteEbay, nonCompteesDe, nonLusVestiaire, normTitle, normalizePlan, noterArrivees, noterJournalNumeros, numDeSkuEbay, numEbayLu, numLigneEbay, numeroEcritActif, numeroExterne, numeroLbcIdentite, numeroReprenable, numeroVcIdentite, numerosLbcSortis, numerosReserves, numerosServisLus, numerosVcEffectifs, numerotationPermise, numsCase, onCleRelue, onCloudReady, onVersionNumerotation, onVmrExt, optsNumeroVerif, orderPhoto, ouDansMeubles, ouEstNumero, ouNumeroEcrit, ouStockNumero, oublierCommandesCompte, oublierDressing, oublierLbcSession, oublierLierConnexion, ouvrirAtelier, ouvrirAtelierArrivee, ouvrirEmailsRelier, ouvrirPdfOnglet, ouvrirPorteDressings, paireIdentifiable, pairesAFinirIci, payeDe, pctFr, phaseAchat, photoKey, phraseNonComptees, phrasePersonne, placeLibreTampon, placesAnnonces, posePrefsImpression, poserAchatsMasques, poserBordereau, poserCible, poserDureeProchainGeste, poserGroupesDeuxFois, poserLocalHL, poserPendingBordPrint, poserPoint, poserPrixMiniLigne, poserToastNumeros, prefixeNumeros, prixAchatDe, prixAchatHorsNombre, prixCompatibleRegle, prixCourt, prixLigneExt, prochainLibre, profilFiscalLu, proposerFusion, publierATrancher, purgerCorbeille, qrImage, rafraichirGestesHL, raisonExtGlobale, rangementDuNum, readPdfFirstPageSize, reattribueAEcrire, reclassifyTrack, recusAchatDe, refusHorsLigne, regimeFiscal, reglageImpressionChoisi, reglageTamponsChoisi, regrouperSignaux, rejouerGestesBientot, relaisVivant, relierBoiteDe, rendrePremierePage, reprendreAnnoncesEnAttente, reserverOngletPdf, resultatReviseEbay, resumeBenefice, sansFonctions, save, saveRoomPlan, saveTout, sbAuth, sensColis, sessionFrom, signalerBordereauImprime, sitesPrixDe, sitesRA, sonderPonts, stockGestes, tailleAffichee, tailleEnFin, taillePicto, tamponPourPage, tamponnerBordereau, tauxUrssaf, telechargerFichier, texteDelaiEmail, texteSansBalises, toast, totpNoms, triNum, triPool, tsCommande, txRecuAchat, txnAnnuleeAvantEnvoi, urlPhotoVc, urssafConcerne, useAnnuaireLbc, useBeneficeJournee, useComptesARelier, useEstProprietaire, useProprietaireLu, relireProprietaire, useEtapePont, useEtatEmailsComptes, useExcluAutre, useExtVivante, useHorsLigne, useInfosPaire, useJourneePerso, useLigneSynchro, useLigneUrssaf, useMailsVente, useMisDeCote, useNumerotationVestiaire, useObjectifMois, useOrdinateur, useParcoursArrivee, useProfilFiscal, useProfilVendeur, useRA, useSansSouris, useSourcesCarte, useStateCle, useTxnItemVer, useVcLocal, useVentesEmailFraiches, useVentesEmailEtat, useVentesEmailSites, useVentesVestiaireBrut, useVoixExt, useVueSession, vcCarte, vcPoser, vendActuel, venduEtat, venteFinalisee, ventesAilleursDe, ventesAuVersement, finaliseeAuVersement, STATUT_FINALISEE_VERSEMENT, ventesDeclarables, ventesFaites, ventesVcDeMemo, ventilationRecuAchat, verifierVersionNumerotation, versExtension, versionNumerotation, viaOrdinateur, viderCacheLignes, viderLecturesMemo, viderMemoLignes, vintedAgissant, vintedApiCall, vintedDeChrome, vmrCmd, vmrExec, vmrExtPresent, vmrExtVersion, vmrPdfLbc, voieConnexionExt, texteGesteSessExt, voirAbonnement, withOwner, ymDeTs, zonesCodesTampon, marquerPhotoStudio, marquerSortiesDossier, recuEbayDuCompte, nomRecuAchat, jamaisLuEbay, SAUVEGARDE_AVANT_REMISE, relireTxnItemDe, optionsMemeArticle };
 // (21 nov., ext. 5.428 `endirect`) « En direct » : relire l'état de l'extension TOUT DE SUITE quand elle dit que son action a bougé
 // (au plus une fois par 1,5 s ; le battement de 20 s reste le filet).
 let __relireDirectAt = 0, __relireDirectMin = null;

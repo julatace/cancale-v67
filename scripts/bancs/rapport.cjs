@@ -12,11 +12,15 @@
 //   4. que le PDF se génère, même avec un emoji dans un titre (les polices
 //      standard de pdf-lib ne savent pas l'écrire : tout l'export échouait), et
 //      qu'il contienne bien les deux registres.
+// (1er janv., bancs-4) HORLOGE FIGÉE au 15 oct. 2026 (le mois où ce banc a été écrit) : ses ventes sont posées « aujourd'hui à midi » ; le
+// 1er d'un mois, au matin, elles étaient toutes dans le futur et le registre du mois était vide.
+process.env.FAUSSE_HEURE = process.env.FAUSSE_HEURE || '2026-10-15T14:00:00Z';
+require('./_horloge-fausse.cjs');
+const { allerSegment, ouvrirAvanceCompta } = require('./_compta.cjs');
 const { chromium } = require(require('path').join(__dirname, '..', '..', 'node_modules', 'playwright'));
-const { metaVersData } = require('./_meta.cjs');
-const { getPath } = require('./_minipgrest.cjs');
+const { creerBase, brancher: brancherBase } = require('./_base-ecritures.cjs');
 const fs = require('fs'), http = require('http'), path = require('path');
-const DIST = path.join(__dirname, '..', '..', 'dist');
+const DIST = process.env.BANC_DIST || path.join(__dirname, '..', '..', 'dist');
 const PORT = Number(process.env.BANC_PORT) || 4331;
 
 const auj = new Date();
@@ -62,7 +66,8 @@ for (const [id, t, p] of [[7101, 'Adidas Samba OG 42', 40], [7102, 'samba noir 4
 const ACCOUNTS = [{ id: 1, vinted_user_id: '111', login: 'compte_test', domain: 'www.vinted.fr', updated_at: auj.toISOString() }];
 // TOUTES PLATEFORMES (3 octobre) : une vente Leboncoin PROUVÉE, finalisée et
 // datée (75 € en centimes) ; une autre SANS date (« à dater », hors du mois) ;
-// une transaction au côté inconnu (jamais comptée) ; une commande eBay payée.
+// une transaction au côté inconnu (jamais comptée) ; une commande eBay payée : 65 € de vente dont 5 € de frais — le CA déclaré est le PRIX DE
+// VENTE, avant les frais, une charge (18 déc., décision de Julien, B1 : `ca` dans `ventesDeclarables`, src/App.jsx).
 const LBC = {
   A: { txId: 'A', isSeller: true, price: 7500, stepLabel: 'Paiement effectué', dateVente: jour(Math.max(1, J - 2)), title: 'Jordan 1 mid leboncoin' },
   B: { txId: 'B', isSeller: true, price: 5800, stepLabel: 'Paiement effectué', title: 'Nike sans date' },
@@ -98,39 +103,38 @@ srv.listen(PORT);
 // ce mois » déjà posé sur l'appareil.
 const brancher = async (pg, etat = {}) => {
   if (etat.declare) await pg.addInitScript((d) => { try { localStorage.setItem('vrm_urssaf_declare', JSON.stringify(d)); } catch (_) {} }, etat.declare);
-  await pg.route('**/rest/v1/**', async (route) => {
-    const u = decodeURIComponent(metaVersData(route.request().url()));
-    const j = (d) => route.fulfill({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify(d) }).catch(() => {});
-    if (/select=owner/.test(u)) return route.fulfill({ status: 400, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: '{"m":1}' });
-    // (6 octobre) `compteKO` : un SECOND compte dont les ventes et achats ne se
-    // lisent pas (la vraie forme : 522 + HTML) — le repère par modèle doit le dire.
-    if (/\/rest\/v1\/vinted_accounts/.test(u)) return j(etat.compteKO ? [...ACCOUNTS, { id: 2, vinted_user_id: '222', login: 'compte_b', domain: 'www.vinted.fr', updated_at: auj.toISOString() }] : ACCOUNTS);
-    if (etat.compteKO && /harvest_222_/.test(u)) return route.fulfill({ status: 522, contentType: 'text/html', headers: { 'access-control-allow-origin': '*' }, body: '<html>522</html>' }).catch(() => {});
-    if (/_txn_/.test(u) && /like\./.test(u)) {
-      if (etat.txnLent) await new Promise((ok) => setTimeout(ok, etat.txnLent));
-      if (etat.txnKO) return route.fulfill({ status: 522, contentType: 'text/html', headers: { 'access-control-allow-origin': '*' }, body: '<html>522</html>' }).catch(() => {});
-    }
-    // L'app lit les ventes par MOTIF (`id=like.harvest_111_orders_%`) : un
-    // banc qui ne sert que `id=eq.` mesure un écran vide (§6.3).
-    // §6.3 : une requête PROJETÉE (`orders:data->orders`) reçoit la projection.
-    const sel = (/[?&]select=([^&]*)/.exec(u) || [])[1] || '';
-    const forme = (r) => {
-      if (/^[a-z]+:data->[a-z]+$/i.test(sel)) { const [al, src] = sel.split(':'); return { [al]: (r.data || {})[src.split('->')[1]] }; }
-      if (/^[a-z]+:data->/i.test(sel)) {   // projection en chaîne (`tx:data->payload->transaction->>id,…`)
-        const o = {};
-        // (6 nov.) chemin JSON lu comme PostgREST (getPath : `->>` = texte, absent ⇒ null) ; `alias:data->>x` était lu comme la clé « >x », toujours absente (§6.3).
-        for (const champ of sel.split(',')) { const m = /^([a-z_]+):(data->.+)$/i.exec(champ); if (!m) continue; o[m[1]] = getPath(r, m[2]); }
-        return o;
-      }
-      return { ...r, updated_at: auj.toISOString(), cap: r.data.capturedAt };
-    };
-    const eq = /id=eq\.([^&]*)/.exec(u);
-    if (eq) return j(rows.filter((r) => r.id === eq[1]).map(forme));
-    const lk = /id=like\.([^&]*)/.exec(u);
-    if (lk) { const re = new RegExp('^' + lk[1].replace(/[.]/g, '\\.').replace(/[*%]/g, '.*') + '$'); return j(rows.filter((r) => re.test(r.id)).map(forme)); }
-    return j([]);
-  });
-  await pg.route('**/api/**', (r) => r.fulfill({ status: 200, contentType: 'application/json', body: '{"pret":true}' }));
+  // (1er janv., bancs-4) La base à la VRAIE forme (`_base-ecritures.cjs` : `id=in.(…)`, projections, filtres, pages) : ce banc rendait `[]`
+  // aux lectures groupées que l'app fait aujourd'hui — dates de versement, Leboncoin et eBay arrivaient vides (§6.3).
+  const base = creerBase({ accounts: ACCOUNTS, lignes: rows.map((r) => ({ ...r, updated_at: auj.toISOString() })) });
+  await brancherBase(pg, base, { faute: (u) => (etat.ventesKO && /orders_sold/.test(u) ? { status: 522, html: true } : /_txn_/.test(u) && /like\./.test(u) ? (etat.txnKO ? { status: 522, html: true } : etat.txnLent ? { delai: etat.txnLent } : null) : null) });
+  await pg.route('**/api/**', (r) => r.fulfill({ status: 200, contentType: 'application/json', body: require('./_offre-servie.cjs').corpsApi(r.request().url()) }));
+};
+
+// LE RAPPORT COMPTABLE et LE REGISTRE DE L'ANNÉE vivent dans Argent → Déclarer (28 nov., compta-finitions, point 4 : « il ne s'ouvrait plus que
+// par « J'ai déclaré » depuis que le menu « Outils » de Ventes n'est plus rendu » ; « Registres », lot livre-registre, remplace
+// le bilan annuel de ce menu). On y va comme lui.
+const ouvrirDeclarer = async (pg) => {
+  await pg.goto(`http://localhost:${PORT}/?tab=compta`, { waitUntil: 'domcontentloaded' });
+  if (!(await allerSegment(pg, 'declarer', { attendre: 40000 }))) throw new Error('Argent → Déclarer ne s’ouvre pas');
+  await ouvrirAvanceCompta(pg).catch(() => {});
+  await pg.locator('[data-recap-rapport]').first().waitFor({ state: 'attached', timeout: 20000 });
+  await pg.waitForTimeout(800);
+};
+const ouvrirRapport = async (pg) => {
+  await ouvrirDeclarer(pg);
+  const g = pg.locator('[data-recap-rapport]').filter({ visible: true }).first();
+  await (await g.evaluateHandle((e) => e.querySelector('button') || e)).asElement().click({ timeout: 10000 });
+  await pg.locator('[data-rapport-vinted], [data-registre="ventes"], [data-registre-vide]').first().waitFor({ timeout: 20000 });
+  await pg.waitForTimeout(1200);
+};
+// Le livre des recettes de TOUTE l'année (les `data-*` de la carte, null = pas là).
+const ouvrirAnnee = async (pg, attendreLu = true) => {
+  await ouvrirDeclarer(pg);
+  await pg.selectOption('[data-registres-periode]', '2026');
+  if (attendreLu) await pg.waitForFunction(() => { const e = document.querySelector('[data-registre="recettes"]'); return e && e.getAttribute('data-registre-etat') !== 'encours'; }, null, { timeout: 20000 }).catch(() => {});
+  await pg.waitForTimeout(500);
+  return pg.evaluate(() => { const e = document.querySelector('[data-registre="recettes"]'); if (!e) return null; const d = (k) => e.getAttribute('data-registre-' + k);
+    return { etat: d('etat'), n: d('n'), total: d('total'), hors: d('hors'), txt: e.innerText.replace(/\s+/g, ' ') }; });
 };
 
 (async () => {
@@ -147,13 +151,8 @@ const brancher = async (pg, etat = {}) => {
       await pg.addInitScript(() => { try { localStorage.setItem('vrm_acces_direct', '1'); } catch (_) {} });
       await pg.route(/^https?:\/\/(?!localhost|127\.0\.0\.1)/i, (r) => (['image', 'media', 'font'].includes(r.request().resourceType()) || /^https?:\/\/[^/]*vinted\.net\//i.test(r.request().url()) ? r.abort() : r.continue()));
       await brancher(pg);
-      await pg.goto(`http://localhost:${PORT}/?tab=cat_ventes`, { waitUntil: 'domcontentloaded' });
-      await pg.waitForTimeout(3000);
-      try {
-        await pg.getByText('Outils', { exact: false }).first().click({ timeout: 5000 });
-        await pg.getByText('Rapport comptable', { exact: true }).first().click({ timeout: 5000 });
-      } catch (e) { dit(false, 'le rapport s’ouvre depuis « Outils »', String(e.message).slice(0, 100)); await ctx.close(); continue; }
-      await pg.waitForTimeout(1500);
+      try { await ouvrirRapport(pg); }
+      catch (e) { dit(false, 'le rapport s’ouvre depuis Argent → Déclarer', String(e.message).slice(0, 160)); await ctx.close(); continue; }
       const r = await pg.evaluate(() => {
         const reg = document.querySelector('[data-registre="ventes"]');
         const lignes = reg ? [...reg.children].map((c) => c.innerText) : null;
@@ -166,10 +165,13 @@ const brancher = async (pg, etat = {}) => {
       dit(L.some((t) => /Puma Suede/.test(t)), 'une vente du mois DERNIER versée ce mois-ci compte CE mois (mois du versement)');
       dit(!L.some((t) => /Spezial/.test(t)), 'une vente finalisée sans date de versement n’est dans AUCUN mois (jamais la date de vente à la place)');
       // (6 nov.) `montant()` (chantier B) n'écrit « ,00 » que s'il y a des centimes : « 75 € ». On juge la valeur (§6.4).
-      dit(L.some((t) => /Leboncoin/.test(t) && /\b75(?:,00)?\s?€/.test(t)) && L.some((t) => /eBay/.test(t) && /\b60(?:,00)?\s?€/.test(t)), 'la vente Leboncoin (centimes → 75 €) et la vente eBay sont dans le registre, avec leur plateforme');
+      dit(L.some((t) => /Leboncoin/.test(t) && /\b75(?:,00)?\s?€/.test(t)) && L.some((t) => /eBay/.test(t) && /\b65(?:,00)?\s?€/.test(t)), 'la vente Leboncoin (centimes → 75 €) et la vente eBay sont dans le registre, avec leur plateforme');
       dit(!L.some((t) => /sans date|côté inconnu/.test(t)), 'ni la vente sans date, ni la transaction au côté inconnu');
       const couv = await pg.evaluate(() => (document.querySelector('[data-registre-couverture]') || {}).innerText || '');
-      dit(/dont Vinted/.test(couv) && /Leboncoin \b75(?:,00)?\s?€/.test(couv) && /eBay \b60(?:,00)?\s?€/.test(couv), 'la répartition par plateforme est dite à côté du total', couv.slice(0, 120));
+      dit(/dont Vinted/.test(couv) && /Leboncoin \b75(?:,00)?\s?€/.test(couv) && /eBay \b65(?:,00)?\s?€/.test(couv), 'la répartition par plateforme est dite à côté du total', couv.slice(0, 120));
+      dit(/chaque vente compte au mois où l’argent est reçu/.test(couv) && !/reçu de l.argent/.test(couv) && !/Vestiaire/.test(couv), 'la règle du mois est une phrase juste, et rien n’est dit d’un site qu’il n’a pas relié', couv.slice(-120));
+      const cot = await pg.evaluate(() => { const m = document.querySelector('[data-registre="ventes"]').closest('div[style*="max-height"]').innerText; return (/Cotisations[^\n]*\n+([^\n]+)\n+([^\n]+)/.exec(m) || []).slice(1); });
+      dit(cot[0] === '—' && /choisis ton statut/.test(cot[1] || ''), 'statut pas choisi : cotisations « — · choisis ton statut », jamais « 0,00 € »', cot.join(' | '));
       dit(/2 ventes finalisées sans date \(\b103(?:,00)?\s?€/.test(couv), 'les ventes sans date (Leboncoin 58 € + Vinted non versée 45 €) sont annoncées avec leur montant, hors du mois', couv.slice(0, 200));
       dit(!L.some((t) => /Kayano|990/.test(t)), 'la vente en cours et l’annulée n’y sont pas');
       const somme = L.reduce((a, t) => a + nombre(t.split('\n').pop()), 0);
@@ -187,6 +189,11 @@ const brancher = async (pg, etat = {}) => {
         pdfTxt = buf.toString('latin1');
         dit(buf.slice(0, 4).toString() === '%PDF', 'le PDF se génère malgré un emoji dans un titre', `${buf.length} octets`);
       } catch (e) { dit(false, 'le PDF se génère malgré un emoji dans un titre', String(e.message).slice(0, 100)); }
+      try {
+        const [dl] = await Promise.all([pg.waitForEvent('download', { timeout: 15000 }), pg.locator('[data-rapport-csv]').first().click()]);
+        const csv = fs.readFileSync(await dl.path(), 'utf8'), l = (csv.split('\n').find((x) => /cotisations/i.test(x)) || '').trim();
+        dit(/statut pas choisi/.test(l) && !/0[.,]00/.test(l), 'le tableur aussi : cotisations « inconnue — statut pas choisi », jamais « 0.00 »', l);
+      } catch (e) { dit(false, 'le tableur se télécharge', String(e.message).slice(0, 100)); }
       // ── « J'ai déclaré ce mois » : il déclare AOÛT à la date de VENTE (ancienne
       //    règle), puis septembre ne doit plus recompter la vente déjà déclarée.
       try {
@@ -217,7 +224,7 @@ const brancher = async (pg, etat = {}) => {
         await pg.click('[data-decl-ouvrir]');
         await pg.waitForTimeout(300);
         const radios = await pg.evaluate(() => [...document.querySelectorAll('[data-decl-form] label')].map((l) => l.innerText));
-        dit(radios.some((t) => /date de versement/.test(t) && /\b30(?:,00)?\s?€/.test(t)) && radios.some((t) => /date de vente/.test(t) && /\b120(?:,00)?\s?€/.test(t)),
+        dit(radios.some((t) => /date de réception/.test(t) && /\b30(?:,00)?\s?€/.test(t)) && radios.some((t) => /date de vente/.test(t) && /\b120(?:,00)?\s?€/.test(t)),
           'les DEUX totaux sont écrits côte à côte (versement 30 € · vente 120 €), c’est lui qui choisit', radios.join(' | ').slice(0, 200));
         await pg.evaluate(() => { const l = [...document.querySelectorAll('[data-decl-form] label')].find((x) => /date de vente/.test(x.innerText)); if (l) l.querySelector('input').click(); });
         await pg.fill('[data-decl-form] input[inputmode="decimal"]', '120');
@@ -235,30 +242,16 @@ const brancher = async (pg, etat = {}) => {
         const sSomme = sp.L.reduce((t, x) => t + nombre(x.split('\n').pop()), 0);
         dit(caDe(sp.modale) === 40 && sp.L.length === 1 && !sp.L.some((t) => /fin aout/.test(t)), 'septembre ne recompte PAS la vente déjà déclarée en août (40 €, pas 130 €)', `CA ${caDe(sp.modale)} · ${sp.L.length} ligne(s)`);
         dit(Math.abs(sSomme - caDe(sp.modale)) < 0.005, 'la somme des lignes reste le CA affiché', `${sSomme} · ${caDe(sp.modale)}`);
-        dit(/1 vente versée ce mois-ci \(\b90(?:,00)?\s?€/.test(sp.ailleurs) && /août 2026/.test(sp.ailleurs), 'septembre DIT qu’une vente versée chez lui est déjà déclarée en août (90 €)', sp.ailleurs.slice(0, 160));
+        dit(/1 vente (?:versée|reçue) ce mois-ci \(\b90(?:,00)?\s?€/.test(sp.ailleurs) && /août 2026/.test(sp.ailleurs), 'septembre DIT qu’une vente versée chez lui est déjà déclarée en août (90 €)', sp.ailleurs.slice(0, 160));
       } catch (e) { dit(false, '« J’ai déclaré ce mois » se déroule jusqu’au bout', String(e.message).slice(0, 160)); }
-      // ── Repère d'achat par modèle (proposition 10) : sous la modale, sur l'écran.
+      // ── Le registre de l'ANNÉE : les mêmes ventes, versées dans l'année, à la règle du mois.
       try {
-        await pg.keyboard.press('Escape').catch(() => {});
-        await pg.evaluate(() => { const x = [...document.querySelectorAll('button[aria-label="Fermer"]')].pop(); if (x) x.click(); });
-        await pg.waitForTimeout(400);
-        // Il vit sous « Analyse de tes ventes » (replié par défaut).
-        if (!(await pg.$('[data-repere-modeles]'))) await pg.getByText('Analyse de tes ventes', { exact: true }).click({ timeout: 4000 });
-        await pg.waitForTimeout(400);
-        await pg.click('[data-repere-modeles] summary');
-        await pg.waitForTimeout(1500);
-        const rp = await pg.evaluate(() => ({
-          ok: !!document.querySelector('[data-repere-modeles]'),
-          samba: (document.querySelector('[data-repere-modele="samba"]') || {}).innerText || '',
-          gazelle: !!document.querySelector('[data-repere-modele="gazelle"]'),
-          txt: (document.querySelector('[data-repere-modeles]') || {}).innerText || '',
-        }));
-        dit(rp.ok, 'le repère par modèle est sur l’écran Ventes');
-        dit(/revendue \b60(?:,00)?\s?€ \(3\)/.test(rp.samba) && /achetée \b40(?:,00)?\s?€ \(3\)/.test(rp.samba) && /\+\b20(?:,00)?\s?€/.test(rp.samba),
-          'Samba : revendue 60 € (3, l’annulée à 999 € ne compte pas), achetée 40 € (3) ⇒ +20 €/paire', rp.samba.replace(/\n/g, ' '));
-        dit(!rp.gazelle, 'une seule Gazelle revendue et achetée : pas de ligne (une moyenne sur une paire est un hasard)');
-        dit(/n'entre dans aucun total, rapport ni export/.test(rp.txt), 'il dit que ce n’est PAS de la compta');
-      } catch (e) { dit(false, 'le repère par modèle s’ouvre', String(e.message).slice(0, 120)); }
+        const an = await ouvrirAnnee(pg);
+        const attendu = Object.keys(VERS).map(Number).map((id) => VENTES.find((v) => v.transaction_id === id)).reduce((t, v) => t + Math.round(Number(v.price.amount) * 100), 0) + 7500 + 6500;
+        // Août vient d'être déclaré à la date de VENTE : 9101 y compte, toujours dans la même année — le total de l'année ne bouge pas.
+        dit(an && an.etat === 'lu' && Number(an.total) === attendu && Number(an.n) === Object.keys(VERS).length + 2, 'registre de l’année : chaque vente finalisée et versée une fois, toutes plateformes', JSON.stringify(an) + ` attendu ${attendu}`);
+        dit(an && Number(an.hors) === 2, 'registre de l’année : les deux ventes sans date sont à part, jamais dedans', an && an.hors);
+      } catch (e) { dit(false, 'le registre de l’année s’ouvre', String(e.message).slice(0, 160)); }
       dit(errs.length === 0, 'aucune erreur d’app', errs.join(' | ').slice(0, 160));
             await pg.screenshot({ path: path.join(require('os').tmpdir(), 'rapport-'+vp.width+'.png') });
       await ctx.close();
@@ -277,16 +270,8 @@ const brancher = async (pg, etat = {}) => {
       await pg.addInitScript(() => { try { localStorage.setItem('vrm_acces_direct', '1'); } catch (_) {} });
       await pg.route(/^https?:\/\/(?!localhost|127\.0\.0\.1)/i, (r) => (['image', 'media', 'font'].includes(r.request().resourceType()) || /^https?:\/\/[^/]*vinted\.net\//i.test(r.request().url()) ? r.abort() : r.continue()));
       await brancher(pg, etat);
-      await pg.goto(`http://localhost:${PORT}/?tab=cat_ventes`, { waitUntil: 'domcontentloaded' });
-      await pg.waitForTimeout(3000);
       return { ctx, pg, errs };
     };
-    const outil = async (pg, nom) => {
-      await pg.getByText('Outils', { exact: false }).first().click({ timeout: 5000 });
-      await pg.getByText(nom, { exact: true }).first().click({ timeout: 5000 });
-      await pg.waitForTimeout(1200);
-    };
-    const fermer = async (pg) => { await pg.evaluate(() => { const x = [...document.querySelectorAll('button[aria-label="Fermer"]')].pop(); if (x) x.click(); }); await pg.waitForTimeout(400); };
     const choisir = async (pg, re) => {
       await pg.evaluate(() => { const bt = [...document.querySelectorAll('button')].find((x) => /▾/.test(x.innerText) && x.closest('div[style*="max-height"]')); if (bt) bt.click(); });
       await pg.waitForTimeout(300);
@@ -310,12 +295,7 @@ const brancher = async (pg, etat = {}) => {
       const decl = {};
       for (const e of document.querySelectorAll('[data-decl]')) decl[e.getAttribute('data-decl')] = { cents: e.getAttribute('data-decl-cents'), n: e.getAttribute('data-decl-n'), txt: e.innerText };
       return { L, modale: modale ? modale.innerText : '', vinted: at('[data-rapport-vinted]', 'data-rapport-vinted'), vide: at('[data-registre-vide]', 'data-registre-vide'),
-        ouvrir: ouvrir ? { disabled: ouvrir.disabled } : null, bloque: !!document.querySelector('[data-decl-bloque]'), refus: !!document.querySelector('[data-decl-refus]'), decl };
-    });
-    const lireA = (pg) => pg.evaluate(() => {
-      const e = document.querySelector('[data-annuel-vinted]');
-      const modale = [...document.querySelectorAll('div[style*="max-height"]')].find((x) => /Registre comptable/.test(x.innerText));
-      return { vinted: e ? e.getAttribute('data-annuel-vinted') : null, txt: modale ? modale.innerText : '' };
+        ouvrir: ouvrir ? { disabled: ouvrir.disabled || ouvrir.getAttribute('aria-disabled') === 'true' } : null, bloque: !!document.querySelector('[data-decl-bloque]'), refus: !!document.querySelector('[data-decl-refus]'), decl };
     });
     const valeurApres = (txt, lab) => nombre((new RegExp(lab + '\\s*\\n?\\s*([^\\n]+)', 'i').exec(txt) || [])[1] || '');
     const registre = async (pg) => pg.evaluate(() => { try { return JSON.parse(localStorage.getItem('vrm_urssaf_declare') || 'null'); } catch (_) { return null; } });
@@ -327,7 +307,7 @@ const brancher = async (pg, etat = {}) => {
     console.log('── Septembre déclaré à la date de vente');
     try {
       const { ctx, pg, errs } = await ouvrirPage({ width: 1512, height: 950 });
-      await outil(pg, 'Rapport comptable');
+      await ouvrirRapport(pg);
       dit(await choisir(pg, '^septembre'), 'septembre 2026 s’ouvre');
       await pg.click('[data-decl-ouvrir]');
       await pg.waitForTimeout(300);
@@ -361,14 +341,14 @@ const brancher = async (pg, etat = {}) => {
     console.log('── Dates de versement illisibles (522)');
     try {
       const { ctx, pg, errs } = await ouvrirPage({ width: 390, height: 844 }, { txnKO: true });
-      await outil(pg, 'Rapport comptable');
+      await ouvrirRapport(pg);
       const m = await lireR(pg);
       if (process.env.CAPTURES) await pg.screenshot({ path: path.join(process.env.CAPTURES, 'rapport-passu-mois.png') });
       const caM = valeurApres(m.modale, 'CA des ventes finalisées');
       const somme = m.L.reduce((t, x) => t + nombre(x.split('\n').pop()), 0);
-      dit(m.L.length === 2 && m.L.some((t) => /Leboncoin/.test(t) && /\b75(?:,00)?\s?€/.test(t)) && m.L.some((t) => /eBay/.test(t) && /\b60(?:,00)?\s?€/.test(t)),
+      dit(m.L.length === 2 && m.L.some((t) => /Leboncoin/.test(t) && /\b75(?:,00)?\s?€/.test(t)) && m.L.some((t) => /eBay/.test(t) && /\b65(?:,00)?\s?€/.test(t)),
         'Leboncoin et eBay, lus correctement, restent dans le registre du mois', `${m.L.length} ligne(s)`);
-      dit(caM === 135 && Math.abs(somme - caM) < 0.005, 'le CA rendu est celui qu’on connaît (75 + 60), la somme des lignes', `CA ${caM} · lignes ${somme}`);
+      dit(caM === 140 && Math.abs(somme - caM) < 0.005, 'le CA rendu est celui qu’on connaît (75 + 65), la somme des lignes', `CA ${caM} · lignes ${somme}`);
       dit(m.vinted === 'passu', 'et l’écran DIT que Vinted manque (dates de versement illisibles)', `vinted=${m.vinted}`);
       dit(isNaN(valeurApres(m.modale, 'Cotisations est\\.')), 'aucune cotisation chiffrée sur un CA sans Vinted (« — », jamais un montant présenté comme complet)', (/Cotisations est\.\s*\n?\s*([^\n]+)/i.exec(m.modale) || [])[1]);
       dit(await choisir(pg, '^ao[uû]t'), 'août 2026 s’ouvre');
@@ -383,13 +363,9 @@ const brancher = async (pg, etat = {}) => {
       if (enr) { await enr.click().catch(() => {}); await pg.waitForTimeout(500); }
       const reg = await registre(pg);
       dit(!(reg && reg['2026-08']), 'rien n’est noté pour août sur une lecture ratée', JSON.stringify(reg && reg['2026-08']).slice(0, 120));
-      await fermer(pg);
-      await outil(pg, 'Registre annuel');
-      const an = await lireA(pg);
+      const an = await ouvrirAnnee(pg);
       if (process.env.CAPTURES) await pg.screenshot({ path: path.join(process.env.CAPTURES, 'annuel-passu.png') });
-      const caA = valeurApres(an.txt, 'CA des ventes finalisées');
-      dit(caA === 135 && an.vinted === 'passu', 'le bilan annuel garde Leboncoin et eBay (135 €) et dit que Vinted manque', `CA ${caA} · vinted=${an.vinted}`);
-      dit(isNaN(valeurApres(an.txt, 'Cotisations est\\.')), 'bilan annuel : aucune cotisation chiffrée sans Vinted', (/Cotisations est\.\s*\n?\s*([^\n]+)/i.exec(an.txt) || [])[1]);
+      dit(an && an.etat === 'passu' && !an.total && !an.n && /—/.test(an.txt) && !/€/.test(an.txt), 'registre de l’année : dates de versement illisibles ⇒ « — », jamais un total sans Vinted présenté comme complet', JSON.stringify(an));
       dit(errs.length === 0, 'aucune erreur d’app', errs.join(' | ').slice(0, 160));
       await ctx.close();
     } catch (e) { dit(false, 'le scénario « dates illisibles » se déroule', String(e.message).slice(0, 160)); }
@@ -398,11 +374,9 @@ const brancher = async (pg, etat = {}) => {
     console.log('── Dates de versement en cours de lecture');
     try {
       const { ctx, pg, errs } = await ouvrirPage({ width: 1512, height: 950 }, { txnLent: 16000 });
-      await outil(pg, 'Registre annuel');
-      const an = await lireA(pg);
-      dit(isNaN(valeurApres(an.txt, 'CA des ventes finalisées')) && an.vinted === 'encours', 'bilan annuel pendant la lecture : ni « 0 € », ni un chiffre — « en cours »', `${(/CA des ventes finalisées\s*\n?\s*([^\n]+)/i.exec(an.txt) || [])[1]} · vinted=${an.vinted}`);
-      await fermer(pg);
-      await outil(pg, 'Rapport comptable');
+      const an = await ouvrirAnnee(pg, false);
+      dit(an && an.etat === 'encours' && !an.total && !/€/.test(an.txt), 'registre de l’année pendant la lecture : ni « 0 € », ni un chiffre — « en cours »', JSON.stringify(an));
+      await ouvrirRapport(pg);
       const m = await lireR(pg);
       dit(isNaN(valeurApres(m.modale, 'CA des ventes finalisées')) && m.vide === 'encours', 'rapport mensuel pendant la lecture : ni « 0,00 € », ni « aucune vente »', `${(/CA des ventes finalisées\s*\n?\s*([^\n]+)/i.exec(m.modale) || [])[1]} · vide=${m.vide}`);
       dit(errs.length === 0, 'aucune erreur d’app', errs.join(' | ').slice(0, 160));
@@ -416,55 +390,57 @@ const brancher = async (pg, etat = {}) => {
     try {
       const etat = {};
       const { ctx, pg, errs } = await ouvrirPage({ width: 1512, height: 950 }, etat);
-      await outil(pg, 'Rapport comptable');
+      await ouvrirRapport(pg);
       dit(await choisir(pg, '^ao[uû]t'), 'août 2026 s’ouvre');
       const a0 = await lireR(pg);
       dit(a0.ouvrir && a0.ouvrir.disabled === false, 'lecture complète : le geste est proposé (l’autre sens)', JSON.stringify(a0.ouvrir));
       await pg.click('[data-decl-ouvrir]');
       await pg.waitForTimeout(300);
+      // (a) Les DATES ne se relisent plus : celles déjà lues restent sues (13 nov., `fusionnerVersements` : « une date lue ne redevient
+      //     jamais vide »). Le formulaire reste ouvert, le mois reste entier : rien n'est perdu.
       etat.txnKO = true;
       await pg.evaluate(() => window.dispatchEvent(new CustomEvent('vrm:ext', { detail: { type: 'maj', quoi: 'versements' } })));
       await pg.waitForTimeout(1500);
+      const aA = await lireR(pg);
+      dit(aA.vinted !== 'passu' && !aA.bloque && nombre((/CA des ventes finalisées\s*\n?\s*([^\n]+)/i.exec(aA.modale) || [])[1] || '') === 30, 'les dates ne se relisent plus : celles déjà lues restent, le mois garde ses 30 €', `vinted=${aA.vinted} bloque=${aA.bloque}`);
+      // (b) Les VENTES ne se relisent plus : ce qui s'enregistre est le mois ENTIER, ou rien (avec la raison) — jamais une partie.
+      etat.ventesKO = true;
+      await pg.evaluate(() => window.dispatchEvent(new CustomEvent('vrm:ext', { detail: { type: 'maj', quoi: 'ventes' } })));
+      await pg.waitForTimeout(2500);
       await pg.click('[data-decl-enregistrer]', { timeout: 3000 }).catch(() => {});
       await pg.waitForTimeout(700);
-      const reg = await registre(pg);
-      const a1 = await lireR(pg);
-      dit(!(reg && reg['2026-08']), '« Enregistrer » sur une lecture devenue incomplète n’écrit RIEN', JSON.stringify(reg && reg['2026-08']).slice(0, 120));
-      dit(a1.refus || a1.bloque, 'et il dit pourquoi', `refus=${a1.refus} bloque=${a1.bloque}`);
+      const reg = await registre(pg), note = reg && reg['2026-08'], a1 = await lireR(pg);
+      console.log('     après l’échec : ' + JSON.stringify(note || null) + ` refus=${a1.refus} bloque=${a1.bloque}`);
+      dit(note ? String(note.ids) === 'vinted:9102' && note.n === 1 && note.ca === 30 : (a1.refus || a1.bloque), '« Enregistrer » après une relecture ratée : le mois entier (9102, 30 €), ou rien et la raison — jamais une partie');
+      // (c) La garde du geste, exécutée : UNE lecture qui manque suffit, et `declarerMois` s'arrête AVANT d'écrire.
+      const src = fs.readFileSync(path.join(__dirname, '..', '..', 'src', 'ecrans', 'Comptabilite.jsx'), 'utf8');
+      const g0 = src.indexOf('\nconst lectureIncomplete = ('), garde = new Function(src.slice(g0, src.indexOf('\n};', g0) + 3) + '\nreturn lectureIncomplete;')();
+      const plein = { registre: {}, ventes: [], ventesErreur: false, comptesEchec: [], versements: {}, lbc: [], ebay: [], vestiaire: [] };
+      const trous = [['ventesErreur', true], ['comptesEchec', ['demo']], ['versements', null], ['versements', undefined], ['lbc', null], ['ebay', null], ['vestiaire', null], ['registre', null], ['ventes', null]];
+      const ratés = trous.filter(([k, v]) => !garde({ ...plein, [k]: v })).map(([k, v]) => `${k}=${v}`);
+      dit(garde(plein) === null && !ratés.length, 'la garde : tout lu ⇒ permis ; une seule lecture ratée ou en cours ⇒ refusé', ratés.join(', '));
+      const d0 = src.indexOf('const declarerMois = ('), corps = src.slice(d0, src.indexOf('\n  };', d0)).replace(/\/\/[^\n]*/g, '');
+      const arret = corps.search(/if \(manque[^)]*\)[^\n]*return;/), ecrit = corps.indexOf("save('vrm_urssaf_declare'");
+      dit(d0 > 0 && /const manque = lectureIncomplete\(/.test(corps) && arret > 0 && ecrit > arret, '« Enregistrer » passe par cette garde, et s’arrête AVANT d’écrire', `${arret} < ${ecrit}`);
       dit(errs.length === 0, 'aucune erreur d’app', errs.join(' | ').slice(0, 160));
       await ctx.close();
     } catch (e) { dit(false, 'le scénario « lecture tombée formulaire ouvert » se déroule', String(e.message).slice(0, 160)); }
-    // ── 5. Le repère par modèle NOMME un compte qu'il n'a pas pu lire ────────
-    // (revue du 6 octobre) Les ventes et achats d'un compte illisible étaient
-    // omis SANS LE DIRE : la moyenne se présentait comme complète (§5).
-    console.log('── Repère par modèle, un compte illisible');
+    // ── 5. LE REPÈRE PAR MODÈLE : LA RÈGLE, EXÉCUTÉE ─────────────────────────
+    // Son bloc de l'ancien écran Ventes (« Analyse de tes ventes ») n'est plus rendu ; la règle sert toujours (Achats et alertes eBay,
+    // src/ecrans/Plateformes.jsx). On exécute la VRAIE (src/App.jsx) sur les mêmes ventes et achats.
+    console.log('── Repère par modèle : la règle');
     try {
-      const { ctx, pg, errs } = await ouvrirPage({ width: 1512, height: 950 }, { compteKO: true });
-      if (!(await pg.$('[data-repere-modeles]'))) await pg.getByText('Analyse de tes ventes', { exact: true }).click({ timeout: 4000 });
-      await pg.waitForTimeout(400);
-      await pg.click('[data-repere-modeles] summary');
-      await pg.waitForTimeout(1800);
-      const rp = await pg.evaluate(() => ({
-        nonLus: (document.querySelector('[data-repere-non-lus]') || { getAttribute: () => null }).getAttribute('data-repere-non-lus'),
-        samba: (document.querySelector('[data-repere-modele="samba"]') || {}).innerText || '',
-      }));
-      dit(rp.nonLus === 'compte_b', 'un compte dont les ventes ou achats n’ont pas pu être lus est NOMMÉ sous le repère (jamais une moyenne qui se dit complète)', String(rp.nonLus));
-      // (revue du 8 octobre) §7 : une cause, une phrase. Le bandeau « compte non
-      // chargé » du même écran nomme déjà compte_b AVEC le geste ; le repère ne
-      // redit que ce qui distingue. On compte le geste rendu, pas un libellé.
-      const gestes = await pg.evaluate(() => (document.body.innerText.match(/Ouvre (?:ce|ces) comptes? sur vinted\.fr/g) || []).length);
-      dit(gestes === 1, 'le geste « ouvre ce compte sur vinted.fr » n’est dit qu’UNE fois pour un compte illisible (pas une seconde fois sous le repère)', `${gestes} fois`);
-      dit(/revendue \b60(?:,00)?\s?€ \(3\)/.test(rp.samba), 'et ce qui EST lu reste dit (Samba du compte lisible)', rp.samba.replace(/\n/g, ' '));
-      dit(errs.length === 0, 'aucune erreur d’app', errs.join(' | ').slice(0, 160));
-      await ctx.close();
-      const n = await ouvrirPage({ width: 1512, height: 950 }, {});
-      if (!(await n.pg.$('[data-repere-modeles]'))) await n.pg.getByText('Analyse de tes ventes', { exact: true }).click({ timeout: 4000 });
-      await n.pg.waitForTimeout(400);
-      await n.pg.click('[data-repere-modeles] summary');
-      await n.pg.waitForTimeout(1800);
-      dit(!(await n.pg.$('[data-repere-non-lus]')), 'l’autre sens : tout lu ⇒ aucune ligne « pas pu être lus »');
-      await n.ctx.close();
-    } catch (e) { dit(false, 'le scénario « repère, compte illisible » se déroule', String(e.message).slice(0, 160)); }
+      const app = fs.readFileSync(path.join(__dirname, '..', '..', 'src', 'App.jsx'), 'utf8');
+      const bout = (d, f) => { const a = app.indexOf('\n' + d); if (a < 0) throw new Error('introuvable : ' + d); return app.slice(a, app.indexOf(f, a) + f.length); };
+      const R = new Function([bout('const KNOWN_BRANDS=[', '];'), bout('function extractBrand(text){', '\n}'), bout('const KNOWN_MODELS = [', '];'), bout('function extractModel(text){', '\n}'),
+        bout('function contientModele(t,k){', '\n}'), bout('const classifyOrderStatus = (', '\n};'), bout('const montantCommande = (', '\n};'), bout('const REPERE_MIN = ', ';'), bout('const moyennesParModele = (', '\n};'),
+        'return { moyennesParModele, REPERE_MIN };'].join('\n'))();
+      const V = R.moyennesParModele(VENTES, () => false), A = R.moyennesParModele(ACHATS, () => false);
+      const m = (e) => (e ? [e.n, e.s / e.n] : null);
+      dit(String(m(V.samba)) === '3,60' && String(m(A.samba)) === '3,40', 'Samba : revendue 60 € (3, l’annulée à 999 € ne compte pas), achetée 40 € (3)', JSON.stringify([m(V.samba), m(A.samba)]));
+      dit(R.REPERE_MIN >= 3 && (V.gazelle || { n: 0 }).n < R.REPERE_MIN, 'une seule Gazelle : sous le minimum, aucun repère (une moyenne sur un article est un hasard)', String((V.gazelle || {}).n));
+      dit(!R.moyennesParModele(VENTES, () => true).samba, 'un compte écarté ne compte dans aucune moyenne');
+    } catch (e) { dit(false, 'la règle du repère s’exécute', String(e.message).slice(0, 160)); }
   } catch (e) { dit(false, 'le banc a tourné jusqu’au bout', String(e && e.message).slice(0, 160)); }
   finally { if (b) await b.close(); srv.close(); }
   console.log(ko ? `\n❌ rapport : ${ko} rouge(s)` : '\n✅ rapport : tout est vert');

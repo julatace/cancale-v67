@@ -24,11 +24,13 @@ const cents = (v) => (typeof v === 'number' && Number.isFinite(v) && v > 0 ? Mat
 // `articles` : `construireArticles(...).articles` — chaque `annonces[]` porte { site, etat, prix (euros, ou null) }.
 export function valeurStockAffiche(articles, { partiel = false } = {}) {
   let c = 0, n = 0, nPrix = 0, nSans = 0, nDouble = 0, nVinted = 0, nPlusBas = 0, nMulti = 0;
+  const vus = new Set();   // (1er janv. 2027) le même article en deux rangées (`memeCle`, src/articles/memeArticle.js) ne vaut pas deux fois son prix
   for (const a of (Array.isArray(articles) ? articles : [])) {
     // (29 déc., revue vinted-annonces) Le « sur N » = le « En ligne N » d'Annonces : le segment compte aussi « en vérification »
     // (`ETATS_FILTRE.enligne`, src/articles/modele.js — la même liste, ce module étant copié seul par ses audits).
     const L = (a && Array.isArray(a.annonces) ? a.annonces : []).filter((x) => x && EN_LIGNE_SEGMENT.includes(x.etat));
     if (!L.length) continue;
+    if (a.memeCle) { if (vus.has(a.memeCle)) continue; vus.add(a.memeCle); }
     n += 1;
     if (new Set(L.map((x) => x.site)).size > 1) nMulti += 1;
     if (a.doublon) { nDouble += 1; continue; }

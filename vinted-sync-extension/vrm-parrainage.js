@@ -1,9 +1,9 @@
-// ════════════════════════════════════════════════════════════════════════════
+// ════════
 //  « PARRAINAGE » — UNE PAGE DU PANNEAU, OUVERTE À TOUTES LES OFFRES (26 déc. — Julien : « même ceux qui ont 9,99 peuvent faire du
 //  parrainage »). Son lien (copier, partager), ses gains, ses filleuls, comment il touche ses 20 %, le retrait dès le seuil. Les
 //  nombres sont CEUX DU SERVEUR (la route de l'app, lue par le fond) ; pas lu ⇒ « — ». Jamais l'identité d'un filleul : un rang, ou
 //  le prénom QU'IL a choisi de montrer. Textes : vrm-ui.js, clés `pa9_*`, 5 langues.
-// ════════════════════════════════════════════════════════════════════════════
+// ════════
 (() => {
   if (globalThis.VRM_PARRAINAGE) return;
   const U = globalThis.VRM_UI; if (!U) return; const T = (k, x) => U.T(k, x), esc = U.esc;

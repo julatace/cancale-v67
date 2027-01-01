@@ -36,7 +36,7 @@ const SHOTS = process.env.SHOTS || '';
 const liste = (v, d) => String(process.env[v] || d).split(',').map((x) => x.trim()).filter(Boolean);
 const LARGEURS = liste('LARGEURS', '390,1512').map(Number);
 const THEMES = liste('THEMES', 'clair,sombre');
-const SCENARIOS = liste('SCENARIOS', 'V,N,L,G,T');
+const SCENARIOS = liste('SCENARIOS', 'V,B,N,L,G,T');
 const MIME = { '.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.png': 'image/png', '.jpg': 'image/jpeg', '.svg': 'image/svg+xml', '.webmanifest': 'application/manifest+json', '.woff2': 'font/woff2' };
 const UID = '7a1e0c55-2b1d-4c3e-9f00-00000000an01';
 const CREE = new Date(Date.now() - 2 * 86400000).toISOString();
@@ -47,7 +47,9 @@ let ko = 0, ok = 0;
 const dit = (bon, quoi, det) => { if (bon) ok++; else ko++; console.log(`${bon ? 'OK  ' : 'KO  '}${quoi}${!bon && det ? ' — ' + String(det).slice(0, 400) : ''}`); };
 const iso = (j) => new Date(Date.now() - j * 86400000).toISOString();
 
+let tenir = null;
 const srv = http.createServer((q, r) => {
+  if (tenir && tenir.motif.test(q.url) && !q.tenu) { tenir.demande = true; q.tenu = true; tenir.porte.then(() => srv.emit('request', q, r)); return; }   // scénario B : un morceau qui arrive tard (servi ici : le service worker ne passe pas par page.route)
   let f = q.url.split('?')[0]; if (f === '/' || !path.extname(f)) f = '/index.html';
   const p = path.join(DIST, f); if (!p.startsWith(DIST) || !fs.existsSync(p) || !fs.statSync(p).isFile()) { r.writeHead(404); return r.end(); }
   r.writeHead(200, { 'content-type': MIME[path.extname(p)] || 'application/octet-stream' }); r.end(fs.readFileSync(p));
@@ -161,6 +163,27 @@ const dateVente = (i) => new Date(NOUVEL_AN && i === 0 ? Date.now() - 10 * 60e3 
 const PRIX = [65, 80, 120, 45, 95, 70, 150, 55, 88, 60, 110, 75];
 const VENTES = { id: 'harvest_9301_orders_sold', owner: UID, data: { type: 'orders_sold', uid: '9301', capturedAt: cap(), nItems: PRIX.length, payload: { my_orders: PRIX.map((p, i) => ({ transaction_id: 74000 + i, title: `${MARQUES[i % 4]} modèle ${i} taille 42`, price: { amount: String(p), currency_code: 'EUR' }, status: i < 2 ? "Colis en cours d'acheminement" : 'Commande finalisée', transaction_user_status: i < 2 ? 'waiting' : 'completed', date: dateVente(i), photo: null })) } }, meta: { capturedAt: cap() } };
 const DE_ANNEE = PRIX.filter((_, i) => Date.parse(dateVente(i)) >= debutAnnee), CA_ANNEE = DE_ANNEE.reduce((a, b) => a + b, 0), N_ANNEE = DE_ANNEE.length;
+
+// B — (1er janv. 2027) LE MORCEAU DU BILAN ARRIVE TARD (réseau lent) : rien ne s'ouvre pendant qu'il se télécharge. « La communauté VRM »
+//   (1,5 s d'attente) se posait par-dessus et prenait le clic de « Suivant ». Le morceau est RETENU, puis relâché.
+async function scenarioB(nav, W, theme) {
+  if (theme !== 'clair') return;
+  const T = `[B ${W}px]`;
+  let lacher; const porte = new Promise((f) => { lacher = f; });
+  tenir = { motif: /\/assets\/AccueilNouveaux-[^/]*\.js/, demande: false, porte };
+  const base = { lignes: [MAIN({ vrm_parcours: PARCOURS('vinted') }), VENTES, DRESSING(9)], comptes: COMPTE, notif: 'denied' };
+  const o = await ouvrir(nav, { W, sombre: false, base, init: { banc_ext: 'connectee' } });
+  dit(await attendre(o.pg, async () => tenir.demande, 25000), `${T} le bilan est décidé, son morceau demandé et retenu`);
+  await o.pg.waitForTimeout(6000);
+  dit(!(await o.pg.$('[data-rc-etape]')), `${T} « La communauté VRM » attend : rien ne s'ouvre à la place du bilan`);
+  lacher(); tenir = null;
+  dit(await attendre(o.pg, async () => !!(await bilan(o.pg)), 15000), `${T} le bilan s'ouvre dès que son morceau arrive`);
+  await o.pg.waitForTimeout(2500);
+  const dessus = await o.pg.evaluate(() => { const b = document.querySelector('[data-bilan-suivant]'); if (!b) return 'absent'; const r = b.getBoundingClientRect(), z = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); return z && b.contains(z) ? '' : (z && z.className) || 'autre'; });
+  dit(dessus === '', `${T} « Suivant » se touche, rien par-dessus`, dessus);
+  await capture(o.pg, `an-${W}-bilan-tardif`);
+  await o.ctx.close();
+}
 
 async function scenarioV(nav, W, theme) {
   const sombre = theme === 'sombre', T = `[V ${W}px ${theme}]`;
@@ -329,6 +352,13 @@ async function scenarioT(nav, W, theme) {
   const o = await ouvrir(nav, { W, sombre, base: { lignes: [], comptes: [] }, chemin: '/tarifs', sansSession: true });
   const vu = await attendre(o.pg, async () => !!(await o.pg.$('[data-tarifs] [data-montant="pro"]')), 15000);
   dit(vu, `${T} T1 vrm.center/tarifs s'affiche`);
+  // (1er janv. 2027) DEUX états, chacun sa phrase (src/offrePublique.js) : paiement fermé ou pas su ⇒ l'essai « à l'ouverture des abonnements » ; ouvert ⇒ « 3 jours gratuits ».
+  for (const ouvert of [false, true]) {
+  const Te = `${T.slice(0, -1)} paiement ${ouvert ? 'ouvert' : 'fermé'}]`;
+  if (ouvert) {
+    await o.pg.route(/mode=places-lancement/, (r) => r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ ok: true, paiementOuvert: true, prixGaranti: false, proLePlusUtilise: false, iaEnLigne: false, lancement: null }) }));
+    await o.pg.reload({ waitUntil: 'domcontentloaded' }); await attendre(o.pg, async () => o.pg.evaluate(() => /3 jours gratuits/.test((document.querySelector('.co-carte[data-offre]') || {}).textContent || '')), 15000);
+  }
   const v = await o.pg.evaluate(() => {
     const t = (s) => (document.querySelector(s) || {}).textContent || '';
     const offres = [...document.querySelectorAll('[data-offre]')].map((e) => e.getBoundingClientRect());
@@ -347,15 +377,16 @@ async function scenarioT(nav, W, theme) {
       // cartes, la page le dit UNE fois. Les 2 offres acceptées par jour du Gratuit : la case du Gratuit de la ligne « Accepter ».
       titre: document.title, rangees: document.querySelectorAll('[data-ligne-offre]').length, lignesCles: ['iaAnnonce', 'filigrane', 'totaux'].every((id) => !!document.querySelector(`[data-ligne-offre="${id}"]`)),
       essaiFois: (() => { const c = document.body.cloneNode(true); c.querySelectorAll('.co-carte').forEach((e) => e.remove()); document.body.appendChild(c); c.style.cssText = 'position:absolute;left:-99999px;top:0'; const n = (c.innerText.match(/\d+ jours (?:gratuits|d.essai)/gi) || []).length; c.remove(); return n; })(),
-      essaiCartes: [...document.querySelectorAll('.co-carte[data-offre]')].map((e) => /\d+ jours gratuits/i.test(e.textContent || '')),
+      essaiCartes: [...document.querySelectorAll('.co-carte[data-offre]')].map((e) => /3 jours gratuits/i.test(e.textContent || '') ? 'donne' : /3 jours d.essai à l.ouverture/i.test(e.textContent || '') ? 'ouverture' : ''),
       offresJour: /2/.test((document.querySelector('[data-ligne-offre="offresAccepter"] [data-oc-offre="gratuit"]') || {}).textContent || '') };
   });
-  dit(/0/.test(v.gratuit) && new RegExp(String.raw`${PX.EXTENSION.motif}`).test(v.extension) && new RegExp(String.raw`${PX.PRO.motif}`).test(v.pro) && new RegExp(String.raw`${PX.ILLIMITE.motif}`).test(v.illimite), `${T} T2 (22 déc.) Gratuit ${v.gratuit} · 9,99 € ${v.extension} · 19,99 € ${v.pro} · 24,99 € ${v.illimite} (les prix de la source)`, JSON.stringify(v));
-  dit(o.tel ? v.empile : v.cote, `${T} T2 ${o.tel ? 'les quatre l’une sous l’autre au téléphone' : 'les trois offres côte à côte, le Gratuit dessous'}`, JSON.stringify(v));
+  dit(/0/.test(v.gratuit) && new RegExp(String.raw`${PX.EXTENSION.motif}`).test(v.extension) && new RegExp(String.raw`${PX.PRO.motif}`).test(v.pro) && new RegExp(String.raw`${PX.ILLIMITE.motif}`).test(v.illimite), `${Te} T2 (22 déc.) Gratuit ${v.gratuit} · 9,99 € ${v.extension} · 19,99 € ${v.pro} · 24,99 € ${v.illimite} (les prix de la source)`, JSON.stringify(v));
+  dit(o.tel ? v.empile : v.cote, `${Te} T2 ${o.tel ? 'les quatre l’une sous l’autre au téléphone' : 'les trois offres côte à côte, le Gratuit dessous'}`, JSON.stringify(v));
   // (18 déc., revue des experts, B4) UNE phrase pour l'offre (src/offrePublique.js) ; ni « Gratuit pour l'instant », ni « bientôt », ni supplément.
-  dit(!v.offert && !v.bientot && !v.contredit && new RegExp(String.raw`^3 jours gratuits, (?:(?:sans carte, )?puis|sans carte\. Puis Pro à) ${PX.PRO.motif}\s*€\/mois(?:, si tu veux\.)?$`).test(v.offre), `${T} T3 une seule phrase : « ${v.offre} », sans « bientôt » ni « pour l'instant »`, JSON.stringify(v));
+  dit(!v.offert && !v.bientot && !v.contredit && new RegExp(String.raw`^${ouvert ? '3 jours gratuits' : '3 jours d.essai à l.ouverture des abonnements'}, (?:(?:sans carte, )?puis|sans carte\. Puis Pro à) ${PX.PRO.motif}\s*€\/mois(?:, si tu veux\.)?$`).test(v.offre), `${Te} T3 une seule phrase : « ${v.offre} », sans « bientôt » ni « pour l'instant »`, JSON.stringify(v));
   // (24 déc.) 12 rangées : la ligne « compta » (décision de Julien du 23 déc. 14 h 27, commit bd322a96) a rejoint le tableau ; le banc attendait encore 11.
-  dit(v.cgv && v.conf && v.essai === '3' && v.rangees >= 12 && v.lignesCles && v.essaiFois === 1 && v.essaiCartes.length === 3 && v.essaiCartes.every(Boolean) && v.offresJour, `${T} T4 CGV, confidentialité, l'essai de 3 jours (UNE fois hors des cartes, une fois par carte payante), le comparatif (${v.rangees} lignes : IA, filigrane et « Totaux, analyses et comptabilité » du 23 déc. compris, 2 offres acceptées par jour au Gratuit)`, JSON.stringify(v));
+  dit(v.cgv && v.conf && v.essai === '3' && v.rangees >= 12 && v.lignesCles && v.essaiFois === 1 && v.essaiCartes.length === 3 && v.essaiCartes.every((x) => x === (ouvert ? 'donne' : 'ouverture')) && v.offresJour, `${Te} T4 CGV, confidentialité, l'essai de 3 jours (UNE fois hors des cartes, une fois par carte payante), le comparatif (${v.rangees} lignes : IA, filigrane et « Totaux, analyses et comptabilité » du 23 déc. compris, 2 offres acceptées par jour au Gratuit)`, JSON.stringify(v));
+  }
   dit(o.journal.base === 0, `${T} T5 aucune lecture de la base (page publique)`, String(o.journal.base));
   dit(!(await deborde(o.pg)), `${T} T5 rien ne déborde`);
   const barre = await o.pg.evaluate(() => [...document.querySelectorAll('.vt-nav a')].map((a) => Math.round(a.getBoundingClientRect().height)));
@@ -370,7 +401,7 @@ async function scenarioT(nav, W, theme) {
   await new Promise((r) => srv.listen(PORT, r));
   // Un navigateur par scénario : un onglet qui tombe (mémoire de la machine) n'emporte pas les suivants.
   const lancer = () => chromium.launch({ executablePath: process.env.CHROMIUM || '/opt/pw-browsers/chromium', args: ['--use-angle=swiftshader', '--no-sandbox', '--disable-dev-shm-usage'] });
-  const S = { V: scenarioV, N: scenarioN, L: scenarioL, G: scenarioG, T: scenarioT };
+  const S = { V: scenarioV, B: scenarioB, N: scenarioN, L: scenarioL, G: scenarioG, T: scenarioT };
   try {
     for (const W of LARGEURS) for (const th of THEMES) for (const s of SCENARIOS) {
       const nav = await lancer();

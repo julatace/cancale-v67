@@ -278,6 +278,7 @@ export function proposerAnnonce({ props = {}, saisi = {}, ctx = null, descriptio
     const cat = ['marque', 'etat', 'couleur', 'couleur2', 'matiere', 'categorie', 'taille'].includes(k) ? dansCatalogue(k === 'couleur2' ? 'couleur' : k, p.valeur, ctx) : s(p.valeur);
     // Arbre de Vinted pas lu : SA catégorie habituelle garde SON identifiant (déjà vu chez Vinted, src/enAttente/remplirFiche.js).
     const catVue = k === 'categorie' && !cat && p.catalogId && !(ctx && Array.isArray(ctx.feuilles) && ctx.feuilles.length) ? s(p.valeur) : '';
+    if (k === 'marque' && !cat && p.par === 'ia' && !s(S.marqueConfirmee)) { out.marqueAConfirmer = { valeur: s(p.valeur).slice(0, 40), sur: false, par: 'ia' }; continue; }   // (1er janv. 2027) lue mais hors de la liste captée : SON toucher
     if (!cat && !catVue) continue;                         // hors catalogue : retirée, jamais forcée
     if (catVue) { out[k] = { ...p }; continue; }
     // (22 déc.) Une MARQUE que l'IA n'a pas lue sans doute (logo, étiquette) n'est JAMAIS posée : « Marque à confirmer ? »

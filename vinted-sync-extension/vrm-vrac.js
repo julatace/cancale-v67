@@ -1,4 +1,4 @@
-// ════════════════════════════════════════════════════════════════════════════
+// ════════
 //  « PUBLIER » — PHOTOS EN VRAC DANS LE PANNEAU (26 déc. — Julien : « tu mets tes photos en vrac et ça trie, comme dans VRM »)
 //
 //  1. il dépose jusqu'à 150 photos ; chacune est lue ICI (heure, empreinte : les règles de l'app, VRM_VRAC_REGLES), réduite et gardée
@@ -7,7 +7,7 @@
 //     (la place est prise au serveur) ; 4. SON « Publier ces N » (ou « Garder en brouillon »), confirmé, part par la file de dépôt
 //     existante du fond. Rien ne part tout seul. Cette page est une VUE : aucune requête à Vinted d'ici.
 //  Textes : vrm-ui.js, clés `vc9_*`, 5 langues.
-// ════════════════════════════════════════════════════════════════════════════
+// ════════
 (() => {
   if (globalThis.VRM_VRAC) return;
   const U = globalThis.VRM_UI, R = globalThis.VRM_VRAC_REGLES, F = globalThis.VRM_FORMULAIRE; if (!U || !R || !F) return;

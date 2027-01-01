@@ -14,6 +14,7 @@
 // « Pas su » n'est JAMAIS « connecté » ; « on lit » n'est jamais « pas connecté ».
 // ═══════════════════════════════════════════════════════════════════════════
 
+import { plateformeDansOffre, droitsDuPlan, planValide } from '../../api/_lib/plan-regle.js';
 import { plateformeCachee } from '../plateformesVisibles.js';   // (30 déc., lancement) Leboncoin et Vestiaire cachés à l'écran
 export const CONNEXIONS = Object.freeze(['email', 'vinted', 'leboncoin', 'vestiaire', 'ebay', 'extension', 'orion', 'kops', 'souk']);
 export const GROUPES_CONNEXIONS = Object.freeze([
@@ -26,14 +27,17 @@ export const BRILLE = Object.freeze(['relie', 'arouvrir']);
 export const ESTOMPE = Object.freeze(['pasrelie', 'arelier', 'bientot']);
 const RECENT_MS = 3 * 24 * 3600e3;   // un navigateur vu depuis moins de 3 jours (src/connexions/connexions.js ANCIEN_MS)
 
-// Ce que l'offre ouvre : sur Gratuit et Extension, VRM est Vinted seul (api/_lib/plan-offres.js) ⇒ Leboncoin, Vestiaire,
-// eBay et les outils d'achat (Kops, Souk) montrent l'offre au lieu de « Connecter ». Offre pas sue ⇒ aucun verrou
+// Ce que l'offre ouvre : un site hors de SON offre (Leboncoin, Vestiaire, eBay) et les outils d'achat (Kops, Souk) montrent
+// l'offre au lieu de « Connecter ». Offre pas sue ⇒ aucun verrou
 // (le serveur garde la règle) ; le propriétaire n'a jamais de verrou.
 export const VERROUS = Object.freeze({ leboncoin: 'sites', vestiaire: 'sites', ebay: 'sites', kops: 'kops', souk: 'kops' });
-export const PLANS_VINTED_SEUL = Object.freeze(['gratuit', 'extension']);
-export function verrouDe(id, { plan = null, proprietaire = false } = {}) {
-  if (proprietaire || !PLANS_VINTED_SEUL.includes(plan)) return null;
-  return VERROUS[id] || null;
+// (1er janv. 2027) LA règle du serveur (`plateformeDansOffre`, `droitsDuPlan().kops`) au lieu d'une liste d'offres d'avant la grille par
+// site : Starter eBay voyait eBay fermé, un Pro Vinted le voyait ouvert puis refusé. `plateforme` : le site de SON offre.
+export function verrouDe(id, { plan = null, plateforme = null, proprietaire = false } = {}) {
+  const v = VERROUS[id];
+  if (proprietaire || !v || !planValide(plan)) return null;
+  if (v === 'sites') return plateformeDansOffre({ plan, plateforme, bride: !!plateforme }, id) ? null : v;
+  return droitsDuPlan(plan).kops === true ? null : v;
 }
 
 const ms = (v) => { const n = typeof v === 'number' ? v : Date.parse(String(v || '')); return Number.isFinite(n) && n > 0 ? n : null; };

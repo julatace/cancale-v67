@@ -258,6 +258,9 @@ export default function EspaceEbay({ sub = null, onSub, rendre, relie, onRelier 
     let n = 0;
     // Le formulaire est replié derrière « Vendre sur eBay » (src/ecrans/Ebay.jsx `data-ebay-vendre`) : on le déplie, puis on y va.
     const viser = () => {
+      // (1er janv. 2027) Au téléphone le formulaire est une page poussée (`data-ebay-vendre-page`), hors de la partie : il n'était pas
+      // reconnu, et l'entrée était retouchée pendant 4 s — « Retour » rouvrait le formulaire.
+      if (document.querySelector('[data-ebay-vendre-page] [data-publier-brouillon-id]')) return;
       const el = document.querySelector('[data-ebe-partie="annonces"] [data-publier-brouillon-id]');
       if (el) { try { el.scrollIntoView({ block: 'start', behavior: 'smooth' }); } catch (_) {} return; }
       const entree = document.querySelector('[data-ebe-partie="annonces"] [data-ebay-vendre] button');

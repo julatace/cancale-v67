@@ -1,4 +1,4 @@
-// ════════════════════════════════════════════════════════════════════════════
+// ════════
 //  LE DRESSING AMÉLIORÉ SUR VINTED (5.410.4, « comme Bleam »)
 //
 //  Sur la page profil / dressing du COMPTE CONNECTÉ DANS L'ONGLET (vérifié par le fond : un autre profil ⇒ rien),
@@ -11,7 +11,7 @@
 //     confirmation, une à la fois, compte de l'onglet, plafonds) ; Modifier ouvre la page de modification de Vinted.
 //  ⚠️ Ce script ne fabrique AUCUN clic ni aucune frappe sur Vinted (aucun événement synthétique) : il dessine.
 //  Shadow root FERMÉE pour la barre ; les plaques et cases sont nos éléments (`data-vrm-dp`), retirés à l'arrêt.
-// ════════════════════════════════════════════════════════════════════════════
+// ════════
 (() => {
   if (window.top !== window) return;
   if (window.__vrmDressing) return; window.__vrmDressing = true;

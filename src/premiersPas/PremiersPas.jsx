@@ -13,7 +13,9 @@
 import React from 'react';
 import { tr } from '../i18n/index.js';
 import { useLangue } from '../i18n/react.js';
-import { Page, Groupe, Rangee, Progression, Actions, Pourquoi, BoutonIcone, Glyphe, LogoSite } from '../natif/index.js';
+import { RangeeVerrou } from '../abonnement/ProposerOffre.jsx';
+import { siteFermeIci, fonctionFermeeIci } from '../abonnement/plateformeOffre.js';
+import { Page, Groupe, Rangee, Attente, Progression, Actions, Pourquoi, BoutonIcone, Glyphe, LogoSite } from '../natif/index.js';
 import { Icon, load, save, useStateCle, useEstProprietaire, AUTH, ouvrirEmailsRelier } from '../App.jsx';
 import { LIEN_RELIER_EBAY } from '../liensEcrans.js';
 import { CLE_BIEN_DEMARRER, reglageMasque } from '../bienDemarrer/regle.js';
@@ -79,7 +81,15 @@ export function EcranPremiersPas({ comptesVinted, ecarte }) {
   const essaiFin = pe.serveur && pe.serveur.essai && !pe.serveur.essai.fini ? pe.serveur.essai.fin : null;
   const req = etat.etapes.filter(requise);
   const [voirFaites, setVoirFaites] = React.useState(false);
-  const faitesR = req.filter((x) => x.etat === 'fait' && !neuves.has(x.cle)), aFaireR = req.filter((x) => !faitesR.includes(x));   // une coche qui vient d'arriver reste sous ses yeux
+  // (1er janv. 2027) RIEN NE SAUTE : la liste se pose quand tout est lu (3 s au plus : le robot dit « Je vérifie… »), et ce qui était
+  // déjà fait À CE MOMENT va sous « N faites ». Une étape faite ENSUITE se coche à sa place, même passée par une relecture ; elle
+  // quittait la liste, et toutes les rangées remontaient sous le doigt.
+  const [assez, setAssez] = React.useState(false);
+  React.useEffect(() => { const t = setTimeout(() => setAssez(true), 3000); return () => clearTimeout(t); }, []);
+  const posees = React.useRef(null);
+  if (!posees.current && (!etat.enLecture || assez)) posees.current = new Set(req.filter((x) => x.etat === 'fait').map((x) => x.cle));
+  const posee = !!posees.current;
+  const faitesR = posee ? req.filter((x) => x.etat === 'fait' && posees.current.has(x.cle)) : [], aFaireR = req.filter((x) => !faitesR.includes(x));
   // Un site qu'il n'a pas choisi (« inutile ») n'est PAS une rangée éteinte sans geste : il n'est pas dans la liste.
   const autres = etat.etapes.filter((x) => !requise(x) && x.etat !== 'inutile');
   const cour = etat.etapes.find((x) => x.cle === etat.courante) || null;
@@ -90,6 +100,9 @@ export function EcranPremiersPas({ comptesVinted, ecarte }) {
     // L'étape en cours est DITE par le robot, au-dessus : ici sa rangée est seulement marquée (fond d'appui, « Maintenant »),
     // sans redire sa phrase. Même hauteur que les autres rangées (une ligne de sous-titre) : rien ne saute quand elle change.
     const maintenant = !etat.fini && cour && cour.cle === x.cle;
+    // (1er janv. 2027) Un site ou un outil d'achat hors de SON offre : la rangée le dit et ouvre l'offre qui l'a (le serveur refuserait).
+    const horsOffre = fait ? null : SITES.has(x.cle) && x.cle !== 'vinted' && siteFermeIci(x.cle) ? 'sites' : x.cle === 'kops' && fonctionFermeeIci('kops') ? 'kops' : null;
+    if (horsOffre) return <RangeeVerrou key={x.cle} raison={horsOffre} titre={tr('pp.t.' + x.cle)} attrs={{ 'data-pp-etape': x.cle, 'data-pp-etat': 'offre' }}/>;
     return (
       <Rangee key={x.cle} icone={iconeEtape(x.cle)} titre={tr('pp.t.' + x.cle)} sousTitre={maintenant ? tr('pp.maintenant') : phrase(x)}
         fin={fait ? 'coche' : peut ? 'chevron' : undefined} onClick={peut ? () => faireGeste(x.geste) : undefined}
@@ -98,7 +111,7 @@ export function EcranPremiersPas({ comptesVinted, ecarte }) {
     );
   };
   return (
-    <Page titre={tr('pp.titre')} attrs={{ 'data-premiers-pas': `${etat.faites}/${etat.total}`, 'data-parcours': `${nFaites}/${nTotal}`, 'data-pp-fini': etat.fini ? '1' : '0' }}>
+    <Page titre={tr('pp.titre')} attrs={{ 'data-premiers-pas': `${etat.faites}/${etat.total}`, 'data-parcours': `${nFaites}/${nTotal}`, 'data-pp-fini': etat.fini ? '1' : '0', 'data-pp-posee': posee ? '1' : '0' }}>
       <Progression pct={etat.enLecture && !etat.faites ? null : pct} texte={etat.enLecture ? tr('pp.s.lecture') : tr('pp.rang', { n: nFaites, total: nTotal })}
         attrs={{ 'data-pp-progression': String(nFaites) }}/>
       {essaiFin ? <LigneEssai fin={essaiFin}/> : null}
@@ -122,6 +135,7 @@ export function EcranPremiersPas({ comptesVinted, ecarte }) {
       </Groupe>
       {/* (31 déc., revue, constat 22) Ce qui RESTE d'abord ; les étapes faites tiennent sur une rangée (« 3 faites »), un toucher les montre.
           L'étape en cours est déjà dite, en grand, par le robot : elle n'est plus réécrite dans la liste quand elle est seule. */}
+      {!posee ? <Attente forme="rangees" n={Math.max(3, req.length)}/> : <>
       {aFaireR.length ? <Groupe titre={tr('pp.g.etapes')} attrs={{ 'data-pp-liste': '' }}>{aFaireR.map(ligne)}</Groupe> : null}
       {faitesR.length ? <Groupe attrs={{ 'data-pp-faites': String(faitesR.length), ...(aFaireR.length ? {} : { 'data-pp-liste': '' }) }}>
         <Rangee icone={<Icon name="check" size={22}/>} titre={tr('pp.faitesN', { n: faitesR.length })} sousTitre={voirFaites ? '' : faitesR.slice(0, 3).map((x) => tr('pp.t.' + x.cle)).join(' · ')} fin="chevron" onClick={() => setVoirFaites((v) => !v)} attrs={{ 'data-pp-voir-faites': voirFaites ? '1' : '0', 'aria-expanded': voirFaites ? 'true' : 'false' }}/>
@@ -135,6 +149,7 @@ export function EcranPremiersPas({ comptesVinted, ecarte }) {
         <Rangee icone={<Icon name="sites" size={22}/>} titre={tr('ms.titre')} sousTitre={tr('ms.pp')} fin="chevron" onClick={() => aller('?tab=messites')} attrs={{ 'data-ms-entree': 'premierspas' }}/>
       </Groupe>
       <Pourquoi>{tr('pp.pourquoi')}</Pourquoi>
+      </>}
     </Page>
   );
 }

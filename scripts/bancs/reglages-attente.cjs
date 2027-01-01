@@ -42,10 +42,14 @@ const boite = (e) => { if (!e) return null; const r = e.getBoundingClientRect();
   for (const theme of THEMES) {
     const ou = `390 ${theme}`; let o = null;
     try {
-      o = await P.ouvrir(nav, { W: 390, sombre: theme === 'sombre', b: base(), url: '/?tab=journee', api: B.apiVolume });
-      await P.pret(o.pg);
+      o = await P.ouvrir(nav, { W: 390, sombre: theme === 'sombre', b: base(), url: '/manifest.webmanifest', api: B.apiVolume });
+      // (1er janv. 2027) Le morceau est tenu AVANT l'ouverture, et sans le service worker du hors ligne : servi par lui, le morceau ne
+      // passe plus par la route du banc, rien n'était retenu (l'attente passait en moins de 300 ms, mesurée vide).
+      await o.pg.addInitScript(() => { try { navigator.serviceWorker.register = () => new Promise(() => {}); } catch (_) {} });
       let lacher; const tenu = new Promise((r) => { lacher = r; });
       await o.pg.route(/\/assets\/Reglages-[\w-]+\.js/, async (route) => { await tenu; return route.fallback(); });
+      await o.pg.goto(`http://localhost:${P.PORT}/?tab=journee`, { waitUntil: 'domcontentloaded' });
+      await P.pret(o.pg);
       await o.pg.evaluate(() => window.dispatchEvent(new CustomEvent('vrm:aller', { detail: 'settings' })));
       const vue = await o.pg.waitForFunction(() => !!document.querySelector('.vrm-main [data-squelette="settings"], .vrm-main .vrm-squelette'), null, { timeout: 8000 }).then(() => true).catch(() => false);
       await o.pg.waitForTimeout(300);

@@ -260,6 +260,9 @@ const note = (quoi) => { rapport.push('ℹ️  ' + quoi); console.log('   ℹ️
       // Un site : SA barre est là, un de SES onglets est allumé.
       const surSite = (site) => ({ quoi: `l'espace ${site} ouvert`, f: (site) => (document.querySelector('[data-esp-bandeau]') || { getAttribute: () => '' }).getAttribute('data-esp-bandeau') === site && !!document.querySelector('.n-onglet[aria-current="page"]') && !document.querySelector('.n-onglet[data-n-onglet="journee"]') && !document.querySelector('[data-en-cours]'), a: site });
       const annoncesListees = { quoi: 'les annonces listées', f: () => !!document.querySelector('.n-onglet[data-n-onglet="annonces"][aria-current="page"]') && document.querySelectorAll('.vrm-main .n-ar-corps').length > 3 };
+      // (1er janv. 2027) L'onglet s'allume AVANT que son écran arrive : sur une machine lente le banc défilait l'écran d'AVANT et comparait deux
+      // écrans (« 260 → 42 »). Ventes n'est « là » qu'avec SES lignes, prêtes, hors copie — le délai P10 compte donc jusqu'à elles.
+      const ventesListees = { quoi: 'les ventes listées', f: () => !!document.querySelector('.n-onglet[data-n-onglet="ventes"][aria-current="page"]') && !document.querySelector('[data-en-cours]') && [...document.querySelectorAll('.vrm-main [data-vn-rang] .n-v3-ligne-corps')].filter((x) => !x.closest('[data-copie-ecran]') && x.getBoundingClientRect().height > 0).length > 2 };
       const surOnglet = (id) => ({ quoi: `onglet ${id} actif`, f: (id) => !!document.querySelector(`.n-onglet[data-n-onglet="${id}"][aria-current="page"]`) && !!document.querySelector('.vrm-main, main') && !document.querySelector('[data-en-cours]'), a: id });
       const feuilleOuverte = { quoi: 'une feuille ouverte', f: () => [...document.querySelectorAll('[role="dialog"], .vrm-fs, .n-feuille, .n-poussee, [data-n-recherche-ouverte]')].some((d) => { const r = d.getBoundingClientRect(); return r.width > 100 && r.height > 100 && getComputedStyle(d).visibility !== 'hidden'; }) };
       const aucuneFeuille = { quoi: 'feuille fermée', f: () => ![...document.querySelectorAll('[role="dialog"][aria-modal="true"], .vrm-fs, .n-feuille, .n-poussee, [data-n-recherche-ouverte]')].some((d) => { const r = d.getBoundingClientRect(); return r.width > 100 && r.height > 100 && getComputedStyle(d).visibility !== 'hidden'; }) };
@@ -311,7 +314,7 @@ const note = (quoi) => { rapport.push('ℹ️  ' + quoi); console.log('   ℹ️
           for (const v of [...DE_VINTED.slice(1), 'annonces']) { await geste(`onglet-vinted-${v}`, surBarre(v), v === 'annonces' ? annoncesListees : surOnglet(v), v === 'annonces' ? { lent: LENT_ANNONCES } : {}); await basDePage(`onglet-vinted-${v}`); } }
       }
       // 4. Une vente, puis retour ; imprimer
-      await geste('ventes', surBarre('ventes'), surOnglet('ventes'), { capture: false });
+      await geste('ventes', surBarre('ventes'), ventesListees, { capture: false });
       await defiler(260); await pg.waitForTimeout(300);
       const yVentes = await defile();
       const v = await geste('vente-ouverte', tapLigne('.vrm-main [data-vn-rang] .n-v3-ligne-corps', 2), feuilleOuverte);
@@ -408,9 +411,12 @@ const note = (quoi) => { rapport.push('ℹ️  ' + quoi); console.log('   ℹ️
       await geste('paysage', () => pg.setViewportSize({ width: 844, height: 390 }), null);
       await geste('portrait', () => pg.setViewportSize({ width: 390, height: 844 }), null);
       // 12. Quitter l'app (arrière-plan) puis revenir
-      await geste('ventes-avant-arriere-plan', surBarre('ventes'), surOnglet('ventes'), { capture: false });
+      await geste('ventes-avant-arriere-plan', surBarre('ventes'), ventesListees, { capture: false });
       await defiler(300); await pg.waitForTimeout(300);
       const yQ = await defile();
+      // (1er janv. 2027) Ce rouge (300 → 354) ne vient que sous WebKit, une fois sur quatre : le banc nomme ce qui a changé de hauteur au-dessus.
+      const blocs = () => pg.evaluate(() => { const v = document.querySelector('.vrm-main [data-vn]') || document.querySelector('.vrm-main'); const o = []; const voir = (e, p) => { for (const c of e.children) { const r = c.getBoundingClientRect(), nom = p + '>' + (Object.keys(c.dataset)[0] || String(c.className || c.localName).split(' ')[0]); if (r.height > 260) voir(c, nom.slice(-60)); else if (r.top < 420) o.push(nom.slice(-70) + ':' + Math.round(r.height)); } }; if (v) voir(v, ''); return o; }).catch(() => []);
+      const bQ = await blocs();
       await geste('arriere-plan', () => pg.evaluate(async () => {
         Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => 'hidden' }); Object.defineProperty(document, 'hidden', { configurable: true, get: () => true });
         document.dispatchEvent(new Event('visibilitychange')); dispatchEvent(new PageTransitionEvent('pagehide', { persisted: true }));
@@ -418,7 +424,7 @@ const note = (quoi) => { rapport.push('ℹ️  ' + quoi); console.log('   ℹ️
         Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => 'visible' }); Object.defineProperty(document, 'hidden', { configurable: true, get: () => false });
         window.__pi.toucher = performance.now(); dispatchEvent(new PageTransitionEvent('pageshow', { persisted: true })); document.dispatchEvent(new Event('visibilitychange')); dispatchEvent(new Event('focus'));
       }), surOnglet('ventes'));
-      { const y = await defile(); dit(Math.abs(y - yQ) <= 40, 'arrière-plan : de retour au même endroit (P5)', `${yQ} → ${y}`); }
+      { const y = await defile(), ok = Math.abs(y - yQ) <= 40, b = ok ? [] : await blocs(); dit(ok, 'arrière-plan : de retour au même endroit (P5)', `${yQ} → ${y}${ok ? '' : ' · arrivé : ' + (b.filter((x) => !bQ.includes(x)).join(' , ') || 'rien') + ' · parti : ' + (bQ.filter((x) => !b.includes(x)).join(' , ') || 'rien')}`); }
       // 13. Réseau lent (3 s par lecture) : chaque onglet reste dessiné pendant le chargement
       LENT.ms = 3000;
       await geste('lent-recharge', () => pg.reload({ waitUntil: 'domcontentloaded' }), { quoi: 'la coque dessinée', f: () => !!document.querySelector('.n-onglets') }, { lent: LENT.ms + 1500 });

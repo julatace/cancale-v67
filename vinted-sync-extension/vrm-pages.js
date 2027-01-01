@@ -1,9 +1,9 @@
-// ════════════════════════════════════════════════════════════════════════════
+// ════════
 //  LES PAGES « COMPTE » DU PANNEAU (26 déc. — Julien : « fais beaucoup plus d'onglets… mon compte, etc. Parce qu'il y a
 //  des personnes qui auront que l'extension »). Mon compte, Abonnement (Statistiques · Comptabilité · Stock : vrm-gestion.js).
 //  Aucun calcul ici : ce que le panneau a déjà lu ; pas lu ⇒ « — ».
 //  Textes : vrm-ui.js, clés `pg9_*`, 5 langues.
-// ════════════════════════════════════════════════════════════════════════════
+// ════════
 (() => {
   if (globalThis.VRM_PAGES) return;
   const U = globalThis.VRM_UI; if (!U) return; const T = (k, x) => U.T(k, x), esc = U.esc;

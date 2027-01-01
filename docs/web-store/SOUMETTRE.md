@@ -2,7 +2,7 @@
 
 > Compte 30 minutes, plus la vérification de ton identité par Google. Fais les étapes dans l'ordre.
 > Un texte dans un cadre gris se copie en entier. Un nom d'image en bleu télécharge l'image.
-> Extension **5.824.0**. Page fabriquée par `node scripts/soumettre-web-store.cjs` : ne la modifie pas à la main.
+> Extension **5.825.0**. Page fabriquée par `node scripts/soumettre-web-store.cjs` : ne la modifie pas à la main.
 
 **Si Google t'affiche autre chose que ce qui est écrit ici, arrête-toi et envoie une capture à Claude.** Les noms des
 boutons peuvent changer un peu (le nom anglais est entre parenthèses).
@@ -22,7 +22,7 @@ boutons peuvent changer un peu (le nom anglais est entre parenthèses).
 
 ## 1. Prépare tes affaires (5 min)
 
-- [ ] Claude t'a confirmé que la version **5.824.0** est en ligne.
+- [ ] Claude t'a confirmé que la version **5.825.0** est en ligne.
 - [ ] Enregistre le paquet `VRM-extension-webstore.zip` que Claude t'a donné. Ne l'ouvre pas. (Jamais `VRM-extension.zip` : Google le refuse.)
 - [ ] Ouvre **https://vrm.center/legal/extension.html** : ton nom et ton e-mail y sont, et rien n'est « à compléter ».
 - [ ] Télécharge les images :
@@ -64,7 +64,7 @@ avant d'enregistrer : changer une ligne plus tard relance la vérification.
 ## 3. Écran « Nouvel élément » (New item)
 
 1. **+ Nouvel élément** → choisis `VRM-extension-webstore.zip` → **Importer**.
-2. Vérifie : **VRM — outil du revendeur**, version **5.824.0**. Si c'est écrit 5.823.3, ce n'est pas le bon fichier : supprime l'élément. Un message rouge ? Arrête-toi et copie-le à Claude.
+2. Vérifie : **VRM — outil du revendeur**, version **5.825.0**. Si c'est écrit 5.823.3, ce n'est pas le bon fichier : supprime l'élément. Un message rouge ? Arrête-toi et copie-le à Claude.
 
 ## 4. Écran « Fiche » (Store listing)
 

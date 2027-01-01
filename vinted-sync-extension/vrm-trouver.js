@@ -1,4 +1,4 @@
-// ════════════════════════════════════════════════════════════════════════════
+// ════════
 //  TROUVER UN ÉLÉMENT DE VINTED — la couche de repérage commune (ext. 5.440, 23 nov.)
 //
 //  Julien, 23 nov. : « l'extension doit pouvoir tout faire sur Vinted, rends-la
@@ -28,7 +28,7 @@
 //  Pour la republication (la suite annoncée par Julien), les éléments à brancher ensuite
 //  sont listés dans docs/passation/2026-11-23-favoris-auto.md (« vendre », « titre »,
 //  « photos », « brouillon », « ajouter », « supprimer », « confirmer la suppression »…).
-// ════════════════════════════════════════════════════════════════════════════
+// ════════
 (() => {
   if (globalThis.__vrmTrouver && globalThis.__vrmTrouverV === 2) return;
   const norm = (s) => String(s == null ? '' : s).normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[’`]/g, "'").replace(/\s+/g, ' ').trim();
@@ -79,7 +79,7 @@
   const dansDialogue = (el) => { try { return !!el.closest('[role="dialog"],[aria-modal="true"]'); } catch (_) { return false; } };
   const leDialogue = () => { const l = [...document.querySelectorAll('[role="dialog"], [aria-modal="true"], [data-testid*="modal" i]')].filter((x) => visible(x)); const fin = l.filter((el) => !l.some((x) => x !== el && el.contains(x))); return fin.length === 1 ? fin[0] : null; };
 
-  // ── Le catalogue des éléments. Chaque stratégie : [nom, poids, test(candidat, ctx)]. ─────────────
+  // ── Le catalogue des éléments. Chaque stratégie : [nom, poids, test(candidat, ctx)]. ────────
   const ELEMENTS = {
     // La cloche de l'en-tête (bouton qui ouvre la liste, ou lien vers la page des notifications).
     cloche: {

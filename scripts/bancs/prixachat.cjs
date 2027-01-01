@@ -12,7 +12,7 @@ const { chromium } = require(require('path').join(__dirname, '..', '..', 'node_m
 const { metaVersData } = require('./_meta.cjs');
 const { dressingsDuJour } = require('./_instantane.cjs'); // fx/ est une photo datée : la lecture du dressing la plus récente = « il y a 1 min » (règle « en ligne » ≤ 24 h)
 const fs=require('fs'), http=require('http'), path=require('path');
-const DIST=path.join(__dirname,'..','..','dist'), SC=__dirname;
+const DIST=process.env.BANC_DIST||path.join(__dirname,'..','..','dist'), PORT_BANC=Number(process.env.BANC_PORT||process.env.PORT)||4386, SC=__dirname;
 const sc=require('./_scenario-colis.cjs');
 const FX=f=>JSON.parse(fs.readFileSync(path.join(SC,'fx',f+'.json'),'utf8'));
 const FXok=f=>{try{return FX(f);}catch(_){return [];}};
@@ -27,7 +27,7 @@ const MIME={'.html':'text/html','.js':'text/javascript','.css':'text/css','.json
 const srv=http.createServer((q,r)=>{let f=q.url.split('?')[0]; if(f==='/'||!path.extname(f))f='/index.html';
   const p=path.join(DIST,f); if(!fs.existsSync(p)){r.writeHead(404);return r.end();}
   r.writeHead(200,{'content-type':MIME[path.extname(p)]||'application/octet-stream'}); r.end(fs.readFileSync(p));});
-srv.listen(4386);
+srv.listen(PORT_BANC);
 let ko=0; const dit=(c,m,d)=>{if(!c)ko++;console.log((c?'OK  ':'KO  ')+m+(d?' — '+d:''));};
 (async()=>{
   const b=await chromium.launch({executablePath:'/opt/pw-browsers/chromium',args:['--use-angle=swiftshader','--no-sandbox','--no-proxy-server']}).catch(e=>{console.log('launch KO',e.message);process.exit(2);});
@@ -45,20 +45,13 @@ let ko=0; const dit=(c,m,d)=>{if(!c)ko++;console.log((c?'OK  ':'KO  ')+m+(d?' �
     const m=/id=like\.([^&]*)/.exec(u); if(m){const pat=decodeURIComponent(m[1]).replace(/[*%]/g,'.*');const re=new RegExp('^'+pat+'$');return j(rows.filter(r=>re.test(r.id)));}
     return j([]);});
   await pg.route('**/api/**',r2=>r2.fulfill({status:200,contentType:'application/json',body:'{"pret":true,"devices":1}'}));
-  await pg.goto('http://localhost:4386/?tab=cat_annonces',{waitUntil:'domcontentloaded'});
+  await pg.goto(`http://localhost:${PORT_BANC}/?tab=ventes`,{waitUntil:'domcontentloaded'});
   await pg.waitForTimeout(4500);
-  // Ouvre la modale : le StatBox « Coût d'achat » (title), sinon le menu ⋯ Outils.
-  const ouvert = await pg.evaluate(()=>{
-    const parTitre = [...document.querySelectorAll('[title]')].find(e=>/Compl[ée]ter les prix d'achat/i.test(e.getAttribute('title')||''));
-    if(parTitre){ parTitre.click(); return 'statbox'; }
-    const outils = [...document.querySelectorAll('button')].find(b=>/Outils/.test(b.innerText||''));
-    if(outils){ outils.click();
-      // le menu se rend au clic — on retente au tick suivant côté banc
-      return 'menu-ouvert'; }
-    return 'rien';
-  });
-  if(ouvert==='menu-ouvert'){ await pg.waitForTimeout(600);
-    await pg.evaluate(()=>{ const it=[...document.querySelectorAll('*')].find(e=>e.children.length===0 && /Compl[ée]ter les prix d'achat/i.test(e.textContent||'')); if(it){ let n=it; for(let i=0;i<4&&n;i++){ if(n.tagName==='BUTTON'||n.getAttribute&&n.getAttribute('role')==='button'){break;} n=n.parentElement;} (n||it).click(); } }); }
+  // (1er janv.) La porte d'aujourd'hui : Ventes ▸ « Coût d'achat · N/M renseignés » (`data-saisie-serie-ouvrir`) ; les anciennes
+  // (le titre du StatBox, le menu ⋯ Outils) ne sont plus rendues, et ce banc jugeait une feuille jamais ouverte.
+  await pg.waitForFunction(()=>[...document.querySelectorAll('[data-saisie-serie-ouvrir="ventes"]')].some(e=>e.getBoundingClientRect().height>0),null,{timeout:20000}).catch(()=>{});
+  await pg.locator('[data-saisie-serie-ouvrir="ventes"]').first().click({timeout:8000}).catch(()=>{});
+  await pg.waitForFunction(()=>document.querySelectorAll('[data-fillbuy]').length>0&&!/recherche de tes achats/i.test(document.body.innerText||''),null,{timeout:20000}).catch(()=>{});
   await pg.waitForTimeout(2500);
   await pg.screenshot({path:SC+'/z-prixachat.png',fullPage:true});
   const v = await pg.evaluate(()=>{
@@ -80,6 +73,7 @@ let ko=0; const dit=(c,m,d)=>{if(!c)ko++;console.log((c?'OK  ':'KO  ')+m+(d?' �
   dit(v.aVerifier>0, 'les pistes sous le seuil sûr sont montrées « à vérifier » (plus de blanc)', v.aVerifier+' pastilles');
   dit(v.cestCa>=1, 'la suggestion sûre « C\'est ça » n\'a pas disparu', v.cestCa+' pastilles');
   dit((v.cestCa+v.aVerifier)>=Math.ceil(v.lignes*0.4) && v.aVerifier>v.cestCa, 'la couverture dépasse largement les seules suggestions sûres (au moins 40 % des paires ont une piste)', 'total '+(v.cestCa+v.aVerifier)+' pastilles sur '+v.lignes+' paires');
+  if(!present) dit(v.cestCa+v.aVerifier===54 && v.cestCa===18, 'même modèle et taille : 36 pistes « à vérifier », 18 sûres ; « marque + taille » seules : aucune piste', `${v.cestCa} sûres · ${v.aVerifier} à vérifier`);
   dit(errs.length===0, 'aucune erreur d\'app', errs.slice(0,2).join(' | '));
   await b.close(); srv.close();
   console.log(ko?('\n'+ko+' controle(s) non conforme(s).'):'\nChaque paire sans coût a une piste à confirmer, jamais un blanc muet.');

@@ -42,6 +42,8 @@ export { POUR, MODES, TITRE_MOTS_MAX, PHRASE_MOTS_MAX, SITES, SITES_DEPUIS, CART
 
 export const NOUVEAUTES = Object.freeze([
   // (1er janv., v20-iphone) Le contenu d'une feuille, liste en haut, se tire vers le bas ; la croix reste là ; la loupe tient sous l'encoche.
+  { id: 'annonce-gros-plans', date: '2027-01-01', titre: 'Photos : les gros plans restent intacts', phrase: 'Le fond blanc ne touche que l’article entier.', tab: 'annonces', pour: 'tous', mode: 'tous', sites: ['tous'] },
+  { id: 'inventaire-sans-reseau', date: '2027-01-01', titre: 'Inventaire sans réseau : tout part au retour', phrase: 'Compte au garage ; VRM envoie dès que le réseau revient.', tab: 'garage', pour: 'tous', mode: 'tous', sites: ['tous'] },
   { id: 'feuille-tirer-contenu', date: '2027-01-01', titre: 'iPhone : ferme une feuille en la tirant', phrase: 'Tire son contenu vers le bas, où que soit ton doigt.', tab: 'settings', pour: 'tous', mode: 'tous', sites: ['tous'] },
   // (31 déc., cotisations 2027 — Julien : « Vinted va prélever automatiquement à la source les cotisations sociales ») Argent → Déclarer : prélevé, reste à déclarer.
   { id: 'cotisations-prelevees-2027', date: '2027-01-01', titre: 'Vinted Pro peut prélever tes cotisations', phrase: 'VRM te dit ce qui est prélevé et ce qui reste.', tab: 'argent_declarer', pour: 'pro', mode: 'tous', sites: ['vinted', 'ebay'], cible: '[data-cot]' },

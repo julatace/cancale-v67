@@ -149,7 +149,8 @@ const capture = async (pg, nom) => { if (!CAPT) return; fs.mkdirSync(CAPT, { rec
           // Jugé sur la règle (niveau, hôte, heure), pas sur la langue du navigateur du banc.
           dit(L['vinted:111'] && L['vinted:111'].niveau === 'robot' && /vinted\.fr/.test(L['vinted:111'].phrase), 'A1 atelier_test : « Vinted vérifie ton compte · … sur vinted.fr »', s && JSON.stringify(L['vinted:111']));
           dit(L['vinted:222'] && L['vinted:222'].niveau === 'prudence' && /\d{1,2} h \d{2}/.test(L['vinted:222'].phrase), 'A2 second_test : prudence, l’heure de reprise dite', s && JSON.stringify(L['vinted:222']));
-          dit(L['vinted:333'] && ['ok', 'repos'].includes(L['vinted:333'].niveau), 'A3 troisieme : calme (ou repos si le banc tourne la nuit)', s && JSON.stringify(L['vinted:333']));
+          // (1er janv. 2027) Aucune ligne de l'extension ne parle de ce compte : « calme » serait inventé — « — » et la raison (« pas su » ≠ 0).
+          dit(L['vinted:333'] && L['vinted:333'].niveau === 'pas-su' && /^—/.test(L['vinted:333'].phrase) && /extension/.test(L['vinted:333'].phrase), 'A3 troisieme : rien dit par l’extension ⇒ « — » et la raison, jamais « calme »', s && JSON.stringify(L['vinted:333']));
           dit(L['vestiaire:4242'] && s.groupes.includes('vestiaire') && s.groupes.includes('vinted'), 'A4 Vestiaire a son groupe, le compte vu par l’extension y est', s && JSON.stringify(s.groupes));
           const amb = L['vinted:111'] && L['vinted:111'].couleur, gris = L['vinted:222'] && L['vinted:222'].couleur;
           // (23 nov., « pas d'orange ») Un geste à faire = gras et encre, plus jamais l'ambre : la même exigence — seule la vérification
@@ -160,6 +161,8 @@ const capture = async (pg, nom) => { if (!CAPT) return; fs.mkdirSync(CAPT, { rec
           dit(L['vinted:111'] && L['vinted:111'].ton === 'geste' && g1 >= 600 && g2 < 600 && amb !== gris && !chaud(amb) && !chaud(gris), 'A5 la vérification seule se détache (gras, encre : geste à faire), la prudence reste neutre, aucun orange', `${amb} ${g1} / ${gris} ${g2}`);
           const t111 = s && s.T['vinted:111'], t4242 = s && s.T['vestiaire:4242'];
           dit(t111 && t111[6] === '2' && t111.filter((x) => x === '1').length === 1 && t4242 && t4242[6] === '3', 'A6 le tableau compte le journal par jour : 2 aujourd’hui (Vinted), 3 (Vestiaire)', s && JSON.stringify(s.T));
+          const t333 = s && s.T['vinted:333'], t222 = s && s.T['vinted:222'];
+          dit(t333 && t333.length === 7 && t333.every((x) => x === '') && t222 && t222.every((x) => x === '0'), 'A6 bis un compte dont rien n’est dit : « — » chaque jour, jamais 0 ; un compte vu sans geste : 0', JSON.stringify({ t333, t222 }));
           dit(s && s.deb <= 0 && s.petites === 0, 'A7 pas de défilement de côté, cibles ≥ 44 px', s && `deb=${s.deb} petites=${s.petites}`);
           await capture(pg, `securite-comptes-${suf}`);
           // ── B ──

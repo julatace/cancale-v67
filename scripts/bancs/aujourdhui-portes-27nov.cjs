@@ -64,6 +64,9 @@ const RELEVE = () => {
   };
 };
 
+const LIRE_VENDU = () => { const c = document.querySelector('[data-q4-cle="vendu"]'); return { porte: [...document.querySelectorAll('[data-v2-prix-manquants]')].filter((e) => e.getClientRects().length).length, c: c ? c.getAttribute('data-q4-c') || '' : null, texte: c ? (c.querySelector('.q4-n') || c).innerText : '', ecran: (document.querySelector('.vrm-main') || { innerText: '' }).innerText.replace(/\s+/g, ' ').slice(0, 400) }; };
+// posé = un montant OU « — » écrit (pendant la lecture, la case est une forme sans texte)
+const VENDU_POSE = () => { const c = document.querySelector('[data-q4-cle="vendu"]'); const n = c && c.querySelector('.q4-n'); return !!n && /^[\d—]/.test(n.innerText.trim()) && getComputedStyle(c).visibility === 'visible'; };
 // (30 nov., décision de Julien « ok fais tout ») Les lignes « pas lu depuis N jours » et « Ordinateur éteint » vivent dans la
 // feuille « N choses à régler » d'Aujourd'hui (src/aujourdhui/AlertesGroupees.jsx) : on la touche, puis on juge la même règle.
 const ouvrirAlertes = async (p) => {
@@ -152,10 +155,19 @@ const fermerAlertes = async (p) => { await p.keyboard.press('Escape').catch(() =
         const porteVue = () => [...document.querySelectorAll('[data-v2-prix-manquants]')].find((t) => t.getClientRects().length && getComputedStyle(t).visibility === 'visible' && !t.closest('[hidden],[inert]'));
         // (19 déc., train) 30 s : avec le volume du train, Argent se lit plus tard sous une CI chargée (la porte absente du DOM à 15 s,
         // reproduit une fois sur cinq en local) — on attend toujours le FAIT, la règle jugée est la même.
-        await pg.waitForFunction(NOUVEL_AN ? () => { const c = document.querySelector('[data-q4-cle="vendu"]'); return !!c && c.getAttribute('data-q4-c') !== '' && getComputedStyle(c).visibility === 'visible'; } : `(${porteVue.toString()})()`, null, { timeout: 30000 }).catch(() => {});
+        await pg.waitForFunction(NOUVEL_AN ? VENDU_POSE : `(${porteVue.toString()})()`, null, { timeout: 30000 }).catch(() => {});
         if (NOUVEL_AN) {
-          const z = await pg.evaluate(() => { const c = document.querySelector('[data-q4-cle="vendu"]'); return { porte: [...document.querySelectorAll('[data-v2-prix-manquants]')].filter((e) => e.getClientRects().length).length, c: c ? c.getAttribute('data-q4-c') : null, texte: c ? (c.querySelector('.q4-n') || c).innerText : '', ecran: (document.querySelector('.vrm-main') || { innerText: '' }).innerText.replace(/\s+/g, ' ').slice(0, 400) }; });
-          dit(z.c === '0' && /^0/.test(z.texte.trim()) && z.porte === 0, `${nom} : 2 le 1er janvier à 0 h 30, « Vendu » dit 0 € LU (pas « — »), sans porte « prix manquants »`, z);
+          // (1er janv. 2027) Un zéro se PROUVE (src/periodeLue.js, §5) : la dernière lecture a 5 jours, rien n'a été relu depuis minuit ⇒ « — »,
+          // jamais 0. Puis le même 1er janvier, relu après minuit ⇒ « 0 € » LU. Avant, le banc exigeait 0 avec la lecture de la veille.
+          const z = await pg.evaluate(LIRE_VENDU);
+          dit(z.c === '' && /^—/.test(z.texte.trim()) && z.porte === 0, `${nom} : 2 le 1er janvier à 0 h 30, pas relu depuis minuit : « Vendu » dit « — » (jamais 0), sans porte « prix manquants »`, z);
+          { const b3 = baseCapture(); b3.garderEcritures = true; vieillir(b3, Date.now() - 5 * 60e3);
+            const o = await ouvrir(nav, { W, sombre: th === 'sombre', style: '', b: b3 });
+            await o.pg.goto(o.pg.url().replace(/\?.*$/, '') + '?tab=compta', { waitUntil: 'domcontentloaded' });
+            await o.pg.waitForFunction(() => { const c = document.querySelector('[data-q4-cle="vendu"]'); return !!c && c.getAttribute('data-q4-c') !== '' && getComputedStyle(c).visibility === 'visible'; }, null, { timeout: 30000 }).catch(() => {});
+            const z3 = await o.pg.evaluate(LIRE_VENDU);
+            dit(z3.c === '0' && /^0/.test(z3.texte.trim()) && z3.porte === 0, `${nom} : 2 le 1er janvier à 0 h 30, relu après minuit : « Vendu » dit 0 € LU (pas « — »), sans porte « prix manquants »`, z3);
+            await o.ctx.close(); }
           await pg.screenshot({ path: path.join(SHOTS, `nouvel-an-argent-${nom}.png`) }).catch(() => {});
         }
         const ecranArgent = await pg.evaluate(() => { const m = document.querySelector('.vrm-main'); return m ? m.getAttribute('data-ecran') : null; });

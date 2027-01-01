@@ -494,9 +494,23 @@ var __VRM_VRAC_IA = (() => {
     const dernier = crans[crans.length - 1];
     if (!dernier) return null;
     const mots = crans.slice(0, -1).join(" ").split(" ").filter((w) => w.length > 1);
-    const l = feuilles.filter((f) => norm(f.noms[f.noms.length - 1]) === dernier && mots.every((w) => norm(f.noms.join(" ")).includes(w)));
+    let l = feuilles.filter((f) => norm(f.noms[f.noms.length - 1]) === dernier && mots.every((w) => norm(f.noms.join(" ")).includes(w)));
+    if (!l.length) {
+      const sing = (t) => t.split(/[\s>]+/).map((w) => w.replace(/[sx]$/, "")).join(" "), d1 = sing(dernier), m1 = mots.map(sing);
+      l = feuilles.filter((f) => sing(norm(f.noms[f.noms.length - 1])) === d1 && m1.every((w) => sing(norm(f.noms.join(" "))).includes(w)));
+    }
     if (l.length !== 1) return null;
     return { id: l[0].id, chemin: l[0].noms.join(" > "), noms: l[0].noms, exact: false };
+  }
+  function feuillesPossibles(source, proposition, max = 50) {
+    const mots = (t) => norm(t).split(/[\s>,'-]+/).filter((w) => w.length > 3).map((w) => w.replace(/[sx]$/, ""));
+    const crans = norm(proposition).split(" > ").filter(Boolean);
+    if (!crans.length) return [];
+    const feuilles = feuillesDe(source), rayon = feuilles.filter((f) => norm(f.noms[0]) === crans[0]), voulu = mots(crans.slice(rayon.length ? 1 : 0).join(" "));
+    return (rayon.length ? rayon : feuilles).map((f) => {
+      const m = mots(f.noms.slice(1).join(" "));
+      return { f, n: voulu.filter((w) => m.includes(w)).length };
+    }).filter((x) => x.n).sort((a, b) => b.n - a.n).slice(0, max).map((x) => x.f.noms.join(" > "));
   }
   function idDansArbre(source, id) {
     const f = feuillesDe(source);
@@ -934,8 +948,9 @@ var __VRM_VRAC_IA = (() => {
     presentes: L("Adidas|Asics|Autry|Brooks|Crime London|Dr. Martens|JORDAN|LUMBERJACK|Mizuno|New Balance|Nike|Nike x Nocta|Nike x Travis Scott|Onitsuka Tiger|Paraboot|Philippe Model|Puma|Salomon|Saucony|Timberland"),
     absentes: L("Nike SB|On Cloud|no marque|Nike x sacai x UNDERCOVER|Nike x Sacai|Nike x Patta|Nike x Sacai x Fragment Design|J.M. Weston|adidas Stan Smith")
   });
+  var MARQUES_VETEMENTS = /* @__PURE__ */ L("& Other Stories|A.P.C.|Abercrombie & Fitch|Aigle|Ami Paris|Arc'teryx|Armor Lux|Aubade|Balibaris|Barbour|Bash|Bellerose|Bershka|Billabong|Bonobo|Brice|C&A|Canada Goose|Carhartt|Celio|Champion|Claudie Pierlot|Columbia|Comptoir des Cotonniers|COS|Cyrillus|Decathlon|Desigual|Devred|Dickies|DPAM|Eden Park|Element|Ellesse|Etam|Forever 21|Fred Perry|Fusalp|G-Star Raw|Gap|Gémo|Gerard Darel|Grain de Malice|H&M|Helly Hansen|Hollister|Jacadi|Jack & Jones|Jennyfer|Jott|K-Way|Kappa|Kiabi|Kookaï|La Redoute|Lafuma|Le Temps des Cerises|Levi's|Longchamp|Lululemon|Maje|Mammut|Mango|Massimo Dutti|Millet|Monki|Monoprix|Morgan|Naf Naf|Napapijri|New Look|Obey|Okaïdi|Oxbow|Patagonia|Peak Performance|Petit Bateau|Pimkie|Promod|Pull & Bear|Quiksilver|Ralph Lauren|Reiko|Rip Curl|Rossignol|Rouje|Sandro|Schott|Sergent Major|Sessùn|Sézane|Shein|Soeur|Stone Island|Stradivarius|Stüssy|Superdry|Supreme|Tape à l'œil|Teddy Smith|The Kooples|The North Face|Tommy Hilfiger|Under Armour|Undiz|Uniqlo|Urban Outfitters|Vero Moda|Vertbaudet|Wrangler|Zadig & Voltaire|Zapa|Zara");
   function marquesConnues() {
-    return Object.freeze([...new Set([...LBC_MARQUES_CHAUSSURES, ...VC_MARQUES_RELEVEES.presentes || []].map((m) => String(m || "").trim()).filter(Boolean))]);
+    return Object.freeze([...new Set([...LBC_MARQUES_CHAUSSURES, ...MARQUES_VETEMENTS, ...VC_MARQUES_RELEVEES.presentes || []].map((m) => String(m || "").trim()).filter(Boolean))]);
   }
   var MARQUES_CONNUES = /* @__PURE__ */ marquesConnues();
 
@@ -1227,6 +1242,10 @@ var __VRM_VRAC_IA = (() => {
       if (k === "defauts" && p.par !== "saisi" && p.statut !== "garde") continue;
       const cat = ["marque", "etat", "couleur", "couleur2", "matiere", "categorie", "taille"].includes(k) ? dansCatalogue(k === "couleur2" ? "couleur" : k, p.valeur, ctx) : s4(p.valeur);
       const catVue = k === "categorie" && !cat && p.catalogId && !(ctx && Array.isArray(ctx.feuilles) && ctx.feuilles.length) ? s4(p.valeur) : "";
+      if (k === "marque" && !cat && p.par === "ia" && !s4(S.marqueConfirmee)) {
+        out.marqueAConfirmer = { valeur: s4(p.valeur).slice(0, 40), sur: false, par: "ia" };
+        continue;
+      }
       if (!cat && !catVue) continue;
       if (catVue) {
         out[k] = { ...p };
@@ -1978,9 +1997,15 @@ var __VRM_VRAC_IA = (() => {
       if (!problemesMotsCles([...garde, m], { fiche, marqueSure: !!marque, ctx: ctxAv }).length) garde.push(m);
     }
     const motsCles2 = garde.length >= MOTS_CLES_MIN ? garde : [];
+    const brut = (x) => {
+      const t = court6(x, 120);
+      return t && sur(t.replace(/>/g, " ")) ? t : "";
+    };
     return {
       titre: titreVinted(fiche),
       description: desc,
+      lus: { marque: marque ? "" : brut(o.marque).slice(0, 40), categorie: champs.categorie ? "" : brut(o.categorie) },
+      // (1er janv. 2027) dits par l'IA, hors des listes : à rapprocher ou à confirmer, jamais posés tels quels
       hashtags: motsCles2,
       motsCles: motsCles2,
       ...champs,
@@ -1990,7 +2015,7 @@ var __VRM_VRAC_IA = (() => {
       // règle 3 du prix : « à vérifier »   // seulement nets, confiance ≥ 0,8, sur une photo envoyée ; jamais écrits sans « Garder »
     };
   }
-  async function genererAnnonce({ article, images = [], texte: texte2 = "", catalogue: catalogue2 = {}, fetcher, entetes, etatMode = "normal" } = {}) {
+  async function genererAnnonce({ article, images = [], texte: texte2 = "", catalogue: catalogue2 = {}, fetcher, entetes, etatMode = "normal", categoriesPossibles = null } = {}) {
     let refus = null;
     const api = apiEnLigne({ sorte: "annonce", article, fetcher, entetes, etatMode, surRefus: (j) => {
       refus = j;
@@ -2022,7 +2047,8 @@ var __VRM_VRAC_IA = (() => {
       const reste = champsManquants({ ...annonce, ...Object.fromEntries(Object.entries(dejaLa || {}).filter(([, x]) => String(x || "").trim())) });
       if (utilisee || !reste.length) return null;
       utilisee = true;
-      const complet = schemaAnnonce(catalogue2, n);
+      const courtes = reste.includes("categorie") && typeof categoriesPossibles === "function" ? categoriesPossibles(annonce.lus.categorie) : [];
+      const complet = schemaAnnonce(courtes.length ? { ...catalogue2, categories: courtes } : catalogue2, n);
       const schema = { type: "object", properties: Object.fromEntries(reste.map((k) => [k, complet.properties[k]])), required: reste };
       let s22;
       try {
@@ -2041,7 +2067,7 @@ var __VRM_VRAC_IA = (() => {
       if (!v2) return null;
       const out = {};
       for (const k of reste) if (v2[k]) out[k] = v2[k];
-      return out;
+      return { ...out, lus: v2.lus };
     };
     return { ok: true, annonce, manquants, completer };
   }
@@ -2075,16 +2101,33 @@ var __VRM_VRAC_IA = (() => {
   }
   async function annonceEnLigneIci({ images = [], texte: texte2 = "", numero = null, brouillon = null, feuilles = null, marquesSiennes = [], fetcher, entetes, etatMode = "normal" } = {}) {
     const catalogue2 = catalogueEnLigne({ feuilles, marquesSiennes });
-    const r = await genererAnnonce({ article: identiteArticle({ numero, brouillon }), images, texte: texte2, catalogue: catalogue2, fetcher, entetes, etatMode });
+    const vraie = (x) => {
+      const c = x && feuilles ? categorieVersArbre(feuilles, x) : null;
+      return c ? { categorie: c.chemin, catalogId: c.id } : null;
+    };
+    const r = await genererAnnonce({ categoriesPossibles: (x) => feuilles && x ? feuillesPossibles(feuilles, x) : [], article: identiteArticle({ numero, brouillon }), images, texte: texte2, catalogue: catalogue2, fetcher, entetes, etatMode });
     if (!r || !r.ok) return null;
-    const a = r.annonce;
+    const a = r.annonce, ia = ficheDeAnnonce(a), lus = a.lus || {};
+    if (!ia.categorie.valeur) {
+      const c = vraie(lus.categorie);
+      if (c) ia.categorie = { valeur: c.categorie, sur: false };
+    }
+    if (!ia.marque.valeur && lus.marque) ia.marque = { valeur: lus.marque, sur: false };
+    const completer = typeof r.completer === "function" ? async (o) => {
+      const x = await r.completer(o);
+      if (!x) return x;
+      const { lus: l2 = {}, ...out } = x, c = vraie(out.categorie || l2.categorie);
+      delete out.categorie;
+      if (c) Object.assign(out, c);
+      return { ...out, ...!out.marque && l2.marque ? { marqueAConfirmer: l2.marque } : {} };
+    } : null;
     return {
-      ia: ficheDeAnnonce(a),
+      ia,
       descriptionIA: a.description ? { texte: a.description, par: "ia", motsCles: a.motsCles || null } : null,
       motsIA: a.motsCles || null,
       annonce: a,
-      manquants: r.manquants || [],
-      completer: typeof r.completer === "function" ? r.completer : null
+      manquants: (r.manquants || []).filter((k) => !(ia[k] && ia[k].valeur)),
+      completer
     };
   }
 

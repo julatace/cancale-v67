@@ -7,6 +7,7 @@
 import React from 'react';
 import { tr, monnaie, dateRelative } from './i18n/index.js';
 import { useLangue } from './i18n/react.js';
+import './styles-baisse-prix.css';   // (1er janv. 2027) sa feuille, avec lui : elle n'est plus dans celle de l'app
 
 // (7 déc., revue textes/boutons) L'âge et l'euro dans la langue affichée (Intl), les mots par tr().
 const ilYa = (t, maintenant = Date.now()) => { if (!t) return ''; const m = Math.max(0, Math.round((maintenant - t) / 60000)); return m < 60 ? dateRelative(-m, 'minute') : m < 48 * 60 ? dateRelative(-Math.round(m / 60), 'hour') : dateRelative(-Math.round(m / 1440), 'day'); };

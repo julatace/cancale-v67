@@ -83,7 +83,7 @@ const mesure = () => {
   const f = document.querySelector('[data-lot-suivi]'); if (!f) return null;
   const a = (k) => f.getAttribute(k);
   const tuiles = [...f.querySelectorAll('[data-lot-tuile]')].map((e) => ({ type: e.getAttribute('data-lot-tuile'), cases: e.getAttribute('data-lot-case'), cle: e.getAttribute('data-lot-article') || '', etat: e.getAttribute('data-lot-article-etat') || '', recu: e.getAttribute('data-lot-tuile-recu') || '', w: Math.round(e.getBoundingClientRect().width), h: Math.round(e.getBoundingClientRect().height) }));
-  const petits = [...f.querySelectorAll('button, input, [role="button"], a[href], summary')].filter((e) => e.getClientRects().length && getComputedStyle(e).visibility !== 'hidden').map((e) => { const r = e.getBoundingClientRect(); return { h: Math.round(r.height), w: Math.round(r.width), t: (e.getAttribute('aria-label') || e.textContent || e.tagName).trim().slice(0, 30) }; }).filter((x) => x.h > 0 && (x.h < 43.5 || x.w < 43.5));
+  const petits = [...f.querySelectorAll('button, input, [role="button"], a[href], summary')].filter((e) => e.getClientRects().length && getComputedStyle(e).visibility !== 'hidden').map((e) => { const r = e.getBoundingClientRect(); return { h: Math.round(r.height), w: Math.round(r.width), t: (e.getAttribute('aria-label') || e.textContent || e.tagName).trim().slice(0, 30) }; }).filter((x) => x.h > 0 && (x.h < (innerWidth < 600 ? 43.5 : 35.5) || x.w < (innerWidth < 600 ? 43.5 : 35.5)));   // §7 : 44 px AU DOIGT ; 36 px à la souris
   return { etat: a('data-lot-suivi'), prix: a('data-lot-prix'), recupere: a('data-lot-recupere'), rembourse: a('data-lot-rembourse'), benefice: a('data-lot-benefice'), cases: a('data-lot-cases'), remplies: a('data-lot-remplies'),
     vendus: a('data-lot-vendus'), tuiles, petits, deborde: document.documentElement.scrollWidth - innerWidth, grand: ((f.querySelector('[data-lot-grand]') || {}).textContent || '').replace(/\s+/g, ' '), texte: (f.textContent || '').replace(/\s+/g, ' ').slice(0, 700) };
 };
@@ -112,19 +112,21 @@ const fermerFeuille = async (pg) => { await pg.keyboard.press('Escape').catch(()
       await attendre(pg, () => !!document.querySelector('[data-av-pastille="termines"]'), 45000);
       dit(await montrerFinalises(pg), 'Achats (Finalisés) montre le lot');
       // R — la rangée.
-      await attendre(pg, (tx) => { const r = document.querySelector(`[data-av-tuile="${tx}"]`); return !!r && r.getAttribute('data-achat-lot-suivi') === 'lu' && /4\/4/.test(r.textContent || ''); }, 40000, TX_A);
+      // (30 déc., maquette approuvée par Julien, docs/passation/2026-12-30-achats-une-rangee.md : « un design pour tout ») Un lot n'a plus sa
+      // rangée à part (« Lot de 4 · Nike », la barre) : UNE ligne par article, comme les autres achats ; l'argent revenu se lit dans sa feuille (F).
+      await attendre(pg, (tx) => { const r = document.querySelector(`[data-av-tuile="${tx}"]`); return !!r && r.querySelectorAll('[data-ra-article]').length === 3 && /\+1/.test(r.textContent || ''); }, 40000, TX_A);
       const rg = await pg.evaluate(([a, s]) => { const r = document.querySelector(`[data-av-tuile="${a}"]`), q = document.querySelector(`[data-av-tuile="${s}"]`);
-        return { t: r ? (r.textContent || '').replace(/\s+/g, ' ') : '', pct: r ? r.getAttribute('data-achat-lot-pct') : '', simple: !!(q && q.hasAttribute('data-achat-lot-suivi')) }; }, [TX_A, TX_SIMPLE]);
-      dit(/Lot de 4 · Nike/.test(rg.t) && /2\/4 vendus · 160 €/.test(rg.t) && !/Reçu attendu/.test(rg.t) && !/paire/i.test(rg.t), 'R « Lot de 4 · Nike », « 2/4 vendus · 160 € » (20 déc. : vendus sur le total, puis l’argent revenu), sans « Reçu attendu » ni « paire »', rg.t.slice(0, 200));
-      // R — rien ne déborde : la pile dans la case de la vignette, le prix entier, la ligne sur UNE ligne.
-      const geo = await pg.evaluate((tx) => { const r = document.querySelector(`[data-av-tuile="${tx}"]`); if (!r) return null; const b = r.getBoundingClientRect();
-        const v = r.querySelector('.n-v3-ligne-valeur'), p = r.querySelector('.n-v4-lot-pile'), l = r.querySelector('.n-v4-lot-suivi');
-        const bv = v && v.getBoundingClientRect(), bp = p && p.getBoundingClientRect();
-        return { droite: bv ? Math.round(bv.right - b.right) : null, gauche: bp ? Math.round(b.left - bp.left) : null, valeurCoupee: v ? v.scrollWidth > v.clientWidth + 1 : null,
-          lignes: l ? Math.round(l.getBoundingClientRect().height / parseFloat(getComputedStyle(l).lineHeight)) : null, coupe: l ? l.scrollWidth > l.clientWidth + 1 : null, page: document.documentElement.scrollWidth - innerWidth }; }, TX_A);
-      dit(geo && geo.droite <= 0 && geo.gauche <= 0 && !geo.valeurCoupee && geo.lignes === 1 && !geo.coupe && geo.page <= 0, 'R aucun débordement : prix entier, vignettes dans leur case, la ligne sur une ligne', geo);
-      dit(rg.pct === '53', 'R la barre : 160 / 300 = 53 %', rg.pct);
-      dit(!rg.simple, 'R l’achat simple : aucun suivi');
+        return { t: r ? (r.textContent || '').replace(/\s+/g, ' ') : '', arts: r ? [...r.querySelectorAll('[data-ra-article]')].map((e) => e.textContent.replace(/\s+/g, ' ')) : [], vignettes: r ? r.querySelectorAll('[data-ra-photo] .ra-vi').length : 0,
+          prix: r ? r.querySelectorAll('[data-ra-prix="lu"]').length : 0, num: r ? [...r.querySelectorAll('[data-ra-num]')].map((e) => e.getAttribute('data-ra-num')) : null, simple: !!(q && (q.querySelector('[data-ra-article]') || q.querySelector('.ra-vi'))) }; }, [TX_A, TX_SIMPLE]);
+      dit(rg.arts.length === 3 && /Air Max 90 blanc · 42/.test(rg.arts[0]) && /Air Force 1 blanc · 43/.test(rg.arts[1]) && /Dunk Low gris · 41/.test(rg.arts[2]) && /\+1/.test(rg.t), 'R une ligne par article (titre · taille), le 4e dit « +1 »', rg);
+      dit(rg.prix === 1 && /300,00 €/.test(rg.t) && !/75,00|100,00/.test(rg.t) && rg.vignettes === 2 && !/Reçu attendu/.test(rg.t) && !/paire/i.test(rg.t), 'R le prix du lot, entier, écrit une fois ; deux vignettes ; ni « Reçu attendu » ni « paire »', rg);
+      dit(rg.num && rg.num.length === 0, 'R un lot porte plusieurs N° : jamais celui d’un seul article présenté comme le sien', rg.num);
+      // R — rien ne déborde : le prix entier, la taille jamais coupée.
+      const geo = await pg.evaluate((tx) => { const r = document.querySelector(`[data-av-tuile="${tx}"]`); if (!r) return null; const b = r.getBoundingClientRect(), dans = (e) => { const x = e.getBoundingClientRect(); return x.left >= b.left - 1 && x.right <= b.right + 1 && x.top >= b.top - 1 && x.bottom <= b.bottom + 1; };
+        const v = r.querySelector('[data-ra-prix]'), tailles = [...r.querySelectorAll('.ra-taille')];
+        return { prix: !!v && dans(v) && v.scrollWidth <= v.clientWidth + 1, tailles: tailles.length, taillesOk: tailles.every((e) => dans(e) && e.scrollWidth <= e.clientWidth + 1), photos: [...r.querySelectorAll('.ra-vi')].every(dans), page: document.documentElement.scrollWidth - innerWidth }; }, TX_A);
+      dit(geo && geo.prix && geo.tailles === 3 && geo.taillesOk && geo.photos && geo.page <= 0, 'R aucun débordement : prix entier, tailles entières, vignettes dans la rangée', geo);
+      dit(!rg.simple, 'R l’achat simple : ni lignes d’articles ni pile de photos');
       await pg.locator(`[data-av-tuile="${TX_A}"]`).first().screenshot({ path: nom('rangee') }).catch(() => {});
       // F — la feuille.
       dit(await ouvrirLot(pg, TX_A), 'F toucher la rangée ouvre le suivi du lot');
@@ -138,8 +140,10 @@ const fermerFeuille = async (pg) => { await pg.keyboard.press('Escape').catch(()
       const large = m && m.tuiles.find((t) => t.type === 'ensemble'), carre = m && m.tuiles.find((t) => t.type === 'article');
       dit(large && carre && large.w > carre.w * 1.8 && Math.abs(carre.w - carre.h) <= 2 && /160,00 € reçus/.test(m.texte), 'F tuiles carrées ; la vente groupée en tuile LARGE « 160,00 € reçus »', { large, carre });
       dit(m && m.tuiles.some((t) => t.cle === 'f:' + ATT.enLigne && t.etat === 'enLigne') && m.tuiles.some((t) => t.cle === 'f:6990000001' && t.etat === 'pasEnLigne'), 'F case 3 en ligne, case 4 pas en ligne');
+      const titres = await pg.evaluate(() => [...document.querySelectorAll('[data-lot-suivi] [data-lot-article-titre]')].map((e) => { const p = e.parentElement.querySelector('.n-lot-tuile-photo'), t = e.getBoundingClientRect(), f = p && p.getBoundingClientRect(); return { t: e.textContent, haut: Math.round(t.top), photoBas: f ? Math.round(f.bottom) : null, photoH: f ? Math.round(f.height) : 0 }; }));
+      dit(titres.length === 2 && titres.every((x) => x.photoBas != null && x.photoBas <= x.haut + 1 && x.photoH >= 60), 'F le titre de chaque article se lit en entier, SOUS sa photo (jamais couvert)', titres);
       dit(m && m.benefice === '' && !/Bénéfice/.test(m.texte) && !/Diviser|paire/i.test(m.texte), 'F pas de bénéfice tant qu’il n’est pas connu ; ni « Diviser » ni « paire »', m && m.texte.slice(0, 300));
-      dit(m && !m.petits.length && m.deborde <= 0, 'G cibles de 44 px, aucun débordement', m && { p: m.petits.slice(0, 4), d: m.deborde });
+      dit(m && !m.petits.length && m.deborde <= 0, 'G cibles de 44 px au doigt, aucun débordement', m && { p: m.petits.slice(0, 4), d: m.deborde });
       // M — « Modifier » : 5 cases.
       await toucher(pg, '[data-lot-modifier]');
       await attendre(pg, () => !!document.querySelector('[data-lot-cases-plus]'), 8000);

@@ -117,7 +117,9 @@ export async function peindreCopie(copie) {
     // mise en page finale, rien ne se recale à l'arrivée du morceau. Une feuille d'écran absente (autre build) n'empêche rien.
     const ecranPret = chargerFeuillesCopie(copie, DELAI_FEUILLE_MS);
     const charge = await Promise.race([
-      Promise.all([...feuilles.map(chargerFeuille), ecranPret]).then(() => true, () => false),
+      // (1er janv. 2027, WebKit) Ses feuilles pas toutes là au bout du délai (`ecranPret` faux) : rien de peint. Les deux minuteurs étaient égaux, le sien
+      // tombait d'abord et comptait pour « prêtes » : Achats se peignait sans sa mise en page, et tout se recomposait à l'arrivée de la feuille.
+      Promise.all([ecranPret, ...feuilles.map(chargerFeuille)]).then(([pret]) => pret === true, () => false),
       new Promise((r) => { minuteur = setTimeout(() => r(false), DELAI_FEUILLE_MS); }),
     ]);
     clearTimeout(minuteur);

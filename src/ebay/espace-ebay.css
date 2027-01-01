@@ -826,7 +826,7 @@ textarea.ebt-europe-saisie { resize: vertical; min-height: 120px; }
   @media (min-width: 900px) {
     html:root:root:root:root:root:root:root body .vrm-ebe.n-v4-col > :not(.n-feuille):not([role="dialog"]), html:root:root:root:root:root:root:root body .vrm-ebe .vrm-ebe-grille, html:root:root:root:root:root:root:root body .vrm-ebe .vrm-ebe-ventes,
     html:root:root:root:root:root:root:root body .vrm-ebe [data-ebe-outils].n-v3-liste, html:root:root:root:root:root:root:root body .vrm-ebe [data-ebe-geste].n-v3-liste, html:root:root:root:root:root:root:root body .vrm-ebe .vrm-ids,
-    html:root:root:root:root:root:root:root body .vrm-ebe .vrm-ebe-titre-ordi, html:root:root:root:root:root:root:root body .vrm-ebe .ebr, html:root:root:root:root:root:root:root body .vrm-ebe .vrm-ebe-neuf { max-width: 1040px !important; }
+    html:root:root:root:root:root:root:root body .vrm-ebe .vrm-ebe-titre-ordi:not(.vrm-ebe-pas-relie > *), html:root:root:root:root:root:root:root body .vrm-ebe .ebr, html:root:root:root:root:root:root:root body .vrm-ebe .vrm-ebe-neuf:not(.vrm-ebe-pas-relie > *) { max-width: 1040px !important; }
     html:root:root:root:root:root:root:root body .vrm-ebe [data-ebe-bande] { max-width: 1040px !important; margin-inline: 0 !important; }
     html:root:root:root:root:root:root:root body .vrm-ebe.n-v4-col .vrm-ebe-partie { margin: 0 0 28px !important; max-width: 1040px !important; }
     html:root:root:root:root:root:root:root body .vrm-ebe .vrm-ebe-partie :is(.vrm-ebay-sales, .vrm-ebay-annonces, .vrm-ebay-panneau) { padding-left: 0 !important; padding-right: 0 !important; }

@@ -165,7 +165,7 @@ function prouver() {
     ['un 2e montant en clair (bénéfice dévoilé)', 'vrm-badge.js', '<b class="ls7-flou">•••,•• €</b>', '<b>${esc(euros6(Math.round((caC || 0) * 0.3)))}</b>'],
     ['un chiffre sous le flou', 'vrm-badge.js', '<b class="ls7-flou">•••,•• €</b>', '<b class="ls7-flou">${esc(euros6(Math.round((caC || 0) * 0.3)))}</b>'],
     ['une somme dans la bulle', 'vrm-badge.js', "'<span class=\"flou\" aria-hidden=\"true\" data-bravo-flou>+ ••,•• €</span>'", "'<span class=\"flou\" aria-hidden=\"true\" data-bravo-flou>+ 38,50 €</span>'"],
-    ['flou et phrase au 19,99 €', 'vrm-badge.js', "const offreBasse6 = () => { const o = offreE(); return !(o && (o.etat === 'libre' || (o.etat === 'lu' && toutPlan(o.plan)) || o.proprietaire === true)); };", 'const offreBasse6 = () => true;'],
+    ['flou et phrase au 19,99 €', 'vrm-badge.js', "const offreBasse6 = () => { const o = offreE(); return !(o && (o.etat === 'libre' || (o.etat === 'lu' && proPlan(o.plan)) || o.proprietaire === true)); };", 'const offreBasse6 = () => true;'],
     ['la bulle ne s’étire pas', 'vrm-badge.js', '.ile[data-etat="pilule"] { width: min(300px, calc(100vw - 24px)); height: 44px;', '.ile[data-etat="pilule"] { width: 120px; height: 44px;'],
     ['étirement malgré reduced-motion', 'vrm-badge.js', '.ile, .ile[data-etat="sortie"] { transition: opacity 160ms ease-out !important; transform: translateX(-50%) !important; }', '.mot { }'],
     ['« OK » ne range rien', 'vrm-badge.js', "chrome.runtime.sendMessage({ from: 'vrm-badge', action: 'lundiLu',", "chrome.runtime.sendMessage({ from: 'vrm-badge', action: 'rien',"],

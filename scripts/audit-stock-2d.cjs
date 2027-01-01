@@ -97,6 +97,7 @@ if (arg.includes('--prouve')) {
   const fS = path.join(dir, 'stockSortie.mjs'); fs.writeFileSync(fS, srcS);
   fs.copyFileSync(path.join(__dirname, '..', 'src', 'profilVendeur.js'), path.join(dir, 'profilVendeur.js'));
   // (15 nov., étagères) la sortie tasse les piles : la règle des étagères et ses planches, copiées à côté.
+  fs.mkdirSync(path.join(dir, 'articles'), { recursive: true }); fs.copyFileSync(path.join(__dirname, '..', 'src', 'articles', 'memeArticle.js'), path.join(dir, 'articles', 'memeArticle.js'));
   for (const n of ['stockEtageres.js', 'stockRegles.js', 'caseCapacite.js']) fs.copyFileSync(path.join(__dirname, '..', 'src', n), path.join(dir, n));   // (lot vocabulaire-article) le mot du vendeur, importé par la règle
   const fE = path.join(dir, 'etatArticle.mjs'); fs.writeFileSync(fE, srcE);
   let S, E;

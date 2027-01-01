@@ -515,3 +515,8 @@ html:root:root:root:root body nav.n-laterale[data-n-laterale] .n-laterale-tete :
   content: ""; position: absolute; left: 50%; top: 50%; width: max(100%, 44px); height: max(100%, 44px);
   transform: translate(-50%, -50%); background: transparent; pointer-events: auto;
 }
+/* (1er janv. 2027) Les bandeaux de la coque (essai, suppression, compte vendeur) laissent sa place à l'île du haut (actualiser, cloche) :
+   le bandeau d'essai passait SOUS la cloche (banc premiers-pas, G2). */
+@media (min-width: 1024px), (min-width: 768px) and (hover: hover) and (pointer: fine), (min-width: 744px) and (min-height: 600px) and (hover: none), (min-width: 744px) and (min-height: 600px) and (pointer: coarse), (min-width: 744px) and (min-height: 600px) and (pointer: none) {
+  html:root body .vrm-app-shell .vrm-main .vrm-bandeau-abo:is([data-bandeau-abonnement], [data-bandeau-suppression], [data-bandeau-compte-vendeur]) { margin-right: 112px !important; }
+}

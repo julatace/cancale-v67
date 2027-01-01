@@ -58,7 +58,9 @@ const charger = async (fichier) => {
   const p = path.join(R, fichier); if (!fs.existsSync(p)) return null;
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'suite-'));
   for (const f of fs.readdirSync(path.dirname(p))) if (/\.js$/.test(f)) fs.copyFileSync(path.join(path.dirname(p), f), path.join(dir, f.replace(/\.js$/, '.mjs')));
+  const juge = path.join(path.dirname(p), 'serie', 'masqueFiable.js'), serie = fs.existsSync(juge);   // (1er janv. 2027) studioPhoto.js importe ce voisin (pur, sans import)
   for (const f of fs.readdirSync(dir)) { const q = path.join(dir, f); fs.writeFileSync(q, fs.readFileSync(q, 'utf8').replace(/(from\s+['"]\.\/[^'"]+)\.js(['"])/g, '$1.mjs$2')); }
+  if (serie) { fs.mkdirSync(path.join(dir, 'serie'), { recursive: true }); fs.copyFileSync(juge, path.join(dir, 'serie', 'masqueFiable.mjs')); }
   try { return await import('file://' + path.join(dir, path.basename(fichier).replace(/\.js$/, '.mjs'))); } catch (e) { console.log('  (chargement de ' + fichier + ' : ' + e.message + ')'); return null; }
 };
 

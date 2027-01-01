@@ -1,4 +1,4 @@
-// ════════════════════════════════════════════════════════════════════════════
+// ════════
 //  « RELIER » DANS LE PANNEAU (31 déc., v18-relier-ext, `relierpanneau`) — fichier du panneau ouvert (FICHIERS_PANNEAU).
 //  Julien : « relier les achats aux ventes aussi dans l'extension » ; « il n'y a que les articles du compte » (celui de l'onglet).
 //  LE tableau de l'app, en deux colonnes : à gauche les achats du compte de l'onglet ; à droite Ventes · En ligne · Préparées
@@ -6,7 +6,7 @@
 //  repose le lien d'avant ; « Délier » retire CE lien. Les autres comptes : un lien vers LE tableau de l'app (vrm.center/?relier=…).
 //  Tout est relu par le fond (`relierTableau` / `relierPoser`, background.js) : rien n'est écrit sur ce que la page croit savoir.
 //  Textes : clés `rl31_*`, 5 langues, versées dans le dictionnaire du panneau (vrm-ui.js). Styles : VRM_PAGES.css31 (`.rl31*`).
-// ════════════════════════════════════════════════════════════════════════════
+// ════════
 (() => {
   if (globalThis.VRM_RELIER) return;
   const U = globalThis.VRM_UI; if (!U || !U.MOTS) return;

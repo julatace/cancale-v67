@@ -138,6 +138,14 @@ function PisteVenteOuverte() {
     <Natif.Groupe><Natif.Rangee titre={tr('fd.h.verse')} valeur={faits[0].t != null ? dateLoc(faits[0].t, { day: 'numeric', month: 'long', year: 'numeric' }) : ''}/></Natif.Groupe></div></div></div></DansFiche>;
   return <DansFiche cle={x.cle} place="actions" seulementFiche><div data-vn-parcours={'v:' + x.tx}><ParcoursEnvoi parcours={p.parcours} transporteur={p.transporteur} lien={p.lien} cle={x.tx}/></div></DansFiche>;
 }
+// (1er janv., bancs-4) LES MÊMES rangées à l'ORDINATEUR : la branche du tableau ne les posait pas — la fiche d'une vente sans article disait
+// « relie son achat, dans les actions ci-dessous » au-dessus d'une carte vide. Calculées pour la seule fiche ouverte.
+function LiensVenteOuverte({ lignes, cleDe }) {
+  const x = React.useSyncExternalStore(abonner, ligneOuverte, ligneOuverte);
+  if (!x || x.contexte !== 'vente') return null;
+  const l = (lignes || []).find((y) => cleDe(y) === x.cle);
+  return l ? <DansFiche cle={x.cle} place="actions" seulementFiche><LiensDansFiche l={l}/></DansFiche> : null;
+}
 function VentesToutes({ sites: sitesTous, seulSite = null, ventesVinted, ventesKO, comptes, panelOff, lbcVentes, lbcLu, ebayTous, onOuvrir, onPro, seulesAnnulees = false, caseListe = '', ventesEmail = null, onGererEbay = null, compteSeul = false }) {
   // (10 déc. après-midi — Julien : « ventes annulées, en cours, litige, retour ; retour va avec litige ») `caseListe` : la liste
   // réduite à UNE case (src/ventes/quatreCases.js) — 'terminees' · 'annulees' · 'retours' ; '' : toutes. `seulesAnnulees` : l'ancien nom.
@@ -626,7 +634,7 @@ function VentesToutes({ sites: sitesTous, seulSite = null, ventesVinted, ventesK
         {cachesSC}
         {repliJamais && enBas ? <div style={{ padding: '12px 16px 0' }}>{repliJamais}</div> : null}
         <VentesAutresHorsPlan lignes={lignesHorsPlan.map((l) => ({ cle: l.cle, site: l.site, compteId: l.hp, compte: l.compte, titre: l.titre, prix: prix(l), aEnvoyer: geste(l) }))} onPro={onPro}/>
-        {feuilleEbay}<PisteVenteOuverte/>
+        {feuilleEbay}<LiensVenteOuverte lignes={lignes} cleDe={(l) => ficheToutes(l)['data-fiche-ligne'] || ''}/><PisteVenteOuverte/>
       </div>
     );
   }

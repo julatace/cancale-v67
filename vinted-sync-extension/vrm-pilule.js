@@ -1,4 +1,4 @@
-// ═════════════════════════════════════════════════════════════════════════════
+// ════════
 //  LA PASTILLE D'ACTIVITÉ DU PANNEAU (31 déc., <pilule-regle>) — fichier du panneau ouvert (FICHIERS_PANNEAU).
 //
 //  Julien, 31 déc. (photo de « Republication 0 sur 7 » dans la liste) : « je voyais plutôt un pop-up à côté de DF35, à côté du nom
@@ -14,7 +14,7 @@
 //  le détail ». Échap ou un toucher dehors le ferme. Cibles 44 px. Le temps est toujours ARRONDI (5 min sous 1 h, 10 min au-delà) et
 //  dit « environ » : jamais une fausse précision. Avant « Lancer », la feuille de l'atelier dit la même estimation (`avant`).
 //  Rien n'est décidé ici : le fond décide, ce fichier montre et transmet SES touchers.
-// ═════════════════════════════════════════════════════════════════════════════
+// ════════
 (() => {
   'use strict';
   if (globalThis.VRM_PILULE) return;

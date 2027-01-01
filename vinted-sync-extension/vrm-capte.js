@@ -208,7 +208,7 @@
   const reduit = () => { try { return matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (_) { return false; } };
   const envoyer = (action, extra) => new Promise((ok) => { try { chrome.runtime.sendMessage(Object.assign({ from: 'vrm-capte', action }, extra || {}), (r) => { void chrome.runtime.lastError; ok(r || null); }); } catch (_) { ok(null); } });
 
-  // ── LE DESSIN (ombre fermée ; l'hôte ne prend aucun clic) ─────────────────────────────────────────────────────────────
+  // ── LE DESSIN (ombre fermée ; l'hôte ne prend aucun clic) ────────
   const hote = document.createElement('vrm-robot');
   hote.style.cssText = 'all:initial;position:fixed;inset:0;z-index:2147483600;pointer-events:none;';
   const ombre = hote.attachShadow({ mode: 'closed' });
@@ -355,7 +355,7 @@
   setInterval(sousVoile, 400);
   if (document.body) poser(); else document.addEventListener('DOMContentLoaded', poser, { once: true });
 
-  // ── PARLER : une phrase à la fois, tapée vite ; la file ne se mélange jamais ─────────────────────────────────────────────
+  // ── PARLER : une phrase à la fois, tapée vite ; la file ne se mélange jamais ────────
   // 5.621 (`robotlu`, Julien le 11 déc. : « que le robot annonce TOUT ce qu'il capte ») : sans choix posé, il dit TOUT ;
   //   « Ventes, achats, messages », « Seulement les ventes » et « Non » restent ses choix dans Paramètres du panneau.
   let file = Promise.resolve(), survol = false, reglage = 'tout';
@@ -516,7 +516,7 @@
     return b;
   }
 
-  // ── CE QUE DIT LE FOND ─────────────────────────────────────────────────────────────────────────────────────────────────
+  // ── CE QUE DIT LE FOND ────────
   let gardeAvant = null, lotDit = '', ici = null;
   const DIT_NOMBRE = new Set(['ventes', 'bordereaux', 'offres', 'codes', 'aimes']);
   // 29 déc. (<robot-bilan-regle>) : les sortes dites à voix haute il y a moins de 20 s (lot, « Lu », changements nommés) — le bilan
@@ -901,7 +901,7 @@
     } finally { rfEnVol = false; }
   }
   // ══ 5.670 (16 déc., `robotjournal`, Julien : « on doit avoir beaucoup plus d'informations avec le robot. On doit tout comprendre
-  //   parfaitement ») — SA FICHE ET CE QU'IL DIT À VOIX HAUTE ══════════════════════════════════════════════════════════════════
+  //   parfaitement ») — SA FICHE ET CE QU'IL DIT À VOIX HAUTE ════════
   //  · Son toucher (relié) ⇒ la fiche : « Maintenant » (UNE phrase : ce que VRM fait, attend, ou le geste qu'il attend de lui),
   //    « Pourquoi ? » ⇒ les chiffres (actions de l'heure, pause, dressing lu, dernier envoi, version) puis ce qu'il a fait (les 20
   //    derniers faits, avec leur heure). Tout vient du fond (`robotEtat`, règle src/robotJournal.js) : rien n'est recalculé ici,
@@ -1075,7 +1075,7 @@
     }, 700);
   }
   // ══ 5.656 (`publierpret`, 15 déc. — Julien : « Dès qu'on allume l'extension, le robot demande pour publier et on publie »)
-  //    LE ROBOT QUI DEMANDE ═══════════════════════════════════════════════════════════════════════════════════════════════
+  //    LE ROBOT QUI DEMANDE ════════
   //  Les articles préparés « pour plus tard » pour le compte de L'ONGLET (le fond les lit : `publierPrets`) : « 3 articles prêts
   //  à publier. Je les publie ? » + la pile (photo, N°, titre, prix) + [Publier] [Plus tard] [Voir]. Rien ne part sans SON
   //  « Publier ». Puis la série, une à la fois, par les chemins gardés du fond : « Je publie N° 12… » → « 1/3 en ligne · N° 12 »
@@ -1307,7 +1307,7 @@
     const na = ent(b.nouveaux && b.nouveaux.achats), px = (Array.isArray(b.anomalies) ? b.anomalies : []).find((x) => x && x.code === 'prix-non-pose');
     return na ? [{ texte: T('k_ajoutes', { n: na }) + (px && ent(px.n) ? ' · ' + T('k_prix', { n: ent(px.n) }) : ''), coche: true, humeur: 'content', ms: 2600 }] : [];
   };
-  // ══ 29 déc. (v18-bilanrobot, <robot-bilan-regle>) — LE BILAN D'UNE LECTURE DE VINTED, DIT PAR LE ROBOT ══════════════════════
+  // ══ 29 déc. (v18-bilanrobot, <robot-bilan-regle>) — LE BILAN D'UNE LECTURE DE VINTED, DIT PAR LE ROBOT ════════
   //  Julien (sur vinted.fr, la carte « VRM. · 1 nouvelle annonce dans VRM · Détails · Voir dans VRM » en bas à droite) : « vraiment
   //  trop moche, c'est horrible avec l'ancien logo… Ça devrait être le robot qui le dit quand tu captes. » La carte de vrm-bilan.js
   //  ne se pose plus sur un site ; le robot dit ce que la base a PRIS (`nouveaux`, envoyés par le fond APRÈS l'écriture) en UNE
@@ -1398,7 +1398,7 @@
   } catch (_) {}
   // ══ 5.599 (`retourrassurant`, 11 déc. — Julien : « quand une action ne réussit pas […] un pop-up qui rassure »,
   //    « quand une action réussit, on reçoit le pop-up ou une info », « mets le petit robot », puis, en voyant la feuille :
-  //    « Tu peux juste faire le robot qui parle ») — LE RETOUR D'UNE ACTION, DIT PAR LE ROBOT ════════════════════════════
+  //    « Tu peux juste faire le robot qui parle ») — LE RETOUR D'UNE ACTION, DIT PAR LE ROBOT ════════
   //  Le robot (le MÊME dessin, `bot`), dans son coin, et UNE bulle de parole compacte à côté de lui ; aucun voile, rien de
   //  couvert ni d'éteint sur le site (hôte `pointer-events: none` : seuls la bulle et ses boutons se touchent) :
   //   · RÉUSSI : `role="status"`, il sourit (« Prix passé à 49 € »), la bulle part seule après 4 s (tenue sous la souris) ;

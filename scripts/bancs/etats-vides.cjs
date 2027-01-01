@@ -20,6 +20,7 @@
 //  / `ETATS=V,P,B,H` restreignent.
 // ════════════════════════════════════════════════════════════════════════════
 'use strict';
+process.env.BANC_DESIGN_V2 = process.env.BANC_DESIGN_V2 || 'defaut';   // (1er janv. 2027) le DOM des clients : il jugeait l'ancien design, que personne n'a
 const path = require('path'), http = require('http'), fs = require('fs');
 const { chromium } = require(path.join(__dirname, '..', '..', 'node_modules', 'playwright'));
 const { metaVersData } = require('./_meta.cjs');
@@ -145,12 +146,18 @@ const sonde = (pg) => pg.evaluate(() => {
   const panne = [...document.querySelectorAll('div')].filter((d) => vis(d) && /^Je n'arrive pas à joindre tes données/.test((d.innerText || '').trim()) && d.children.length === 0 || (vis(d) && d.style && /^Je n'arrive pas à joindre tes données/.test(d.textContent || '') && d.childElementCount === 0)).length;
   const blocsPanne = [...document.querySelectorAll('div')].filter((d) => d.firstChild && d.firstChild.nodeType === 3 && /^Je n'arrive pas à joindre tes données/.test(d.textContent || '') && vis(d)).length;
   // (17 déc., etats-erreur) Le bloc de panne jugé sur son repère (§6.4), plus sur son titre (devenu « Données injoignables »).
+  // (17 déc., Julien : « exactement pareil, simplement marqué hors ligne ») Moins d'une heure de panne : plus de carte, le bandeau « Hors
+  // ligne · Recharger » de la coque la dit (repère invisible + badge VISIBLE, avec son geste).
+  const blocsBadge = document.querySelector('[data-base-injoignable="courte"][hidden]') ? [...document.querySelectorAll('[data-hors-ligne-badge]')].filter((d) => vis(d) && d.querySelector('[data-hors-ligne-recharger]')).length : 0;
+  // La carte d'un écran ne passe pas sous les ronds du haut (« ↻ », la cloche).
+  const offre = document.querySelector('[data-offre-pas-lue]'), ro = offre && offre.getBoundingClientRect();
+  const sousRonds = ro ? [...document.querySelectorAll('button')].filter((x) => vis(x) && !offre.contains(x)).some((x) => { const r = x.getBoundingClientRect(); return r.left < ro.right && r.right > ro.left && r.top < ro.bottom && r.bottom > ro.top; }) : false;
   const blocsRepere = [...document.querySelectorAll('[data-base-injoignable]')].filter((d) => vis(d) && !(d.parentElement && d.parentElement.closest('[data-base-injoignable]'))).length;
   return {
     texte: texte.slice(0, 4000), long: texte.length,
     gestes: gestes.length, gestesNoms: gestes.slice(0, 6).map((e) => (e.innerText || e.getAttribute('aria-label') || '').trim().slice(0, 30)),
     garde: !!document.querySelector('[data-garde-ecran]'),
-    blocsPanne: Math.max(panne, blocsPanne, blocsRepere),
+    blocsPanne: Math.max(panne, blocsPanne, blocsRepere, blocsBadge), sousRonds,
     copie: [...document.querySelectorAll('[data-copie-pas-relu]')].filter(vis).map((e) => e.textContent.trim()),
     // (17 déc., etats-erreur — audit F13) La ligne du hors-ligne, jugée sur ses `data-*` (§6.4), pas sur son mot : la ligne
     // d'un écran dédié (`data-hors-ligne-ligne`), celle de la coque (« Hors ligne · vu à », `data-gestes-hl="hors"`), ou la
@@ -220,6 +227,7 @@ async function etatB(nav, W, theme, [tab, nom]) {
   const s = await sonde(o.pg);
   dit(navs === 0, `${T} la page ne se recharge pas toute seule`, `navigations=${navs}`);
   dit(!s.demarrage, `${T} l'écran de démarrage est parti (le bloc se voit)`);
+  dit(!s.sousRonds, `${T} la carte « offre pas lue » ne passe sous aucun bouton`);
   dit(s.blocsPanne === 1, `${T} la coque dit la panne UNE fois`, `blocs=${s.blocsPanne} · ${s.texte.slice(0, 160)}`);
   dit(!A_JOUR.test(s.texte), `${T} aucun « Tout est à jour »`);
   dit(!ZERO_EUROS.test(s.texte), `${T} aucun « 0,00 € »`, (s.texte.match(/.{0,60}0,00\s?€.{0,30}/) || [''])[0]);
@@ -227,6 +235,24 @@ async function etatB(nav, W, theme, [tab, nom]) {
   dit(!s.garde, `${T} pas le garde-fou`);
   dit(!s.deborde, `${T} rien ne déborde`);
   dit(!o.journal.erreurs.length, `${T} aucune erreur JS`, o.journal.erreurs.join(' ¦ '));
+  // (1er janv. 2027) Ce que l'œil a vu et que rien ne jugeait : menu vide, titre en double ou rogné, phrase de panne ou bouton SOUS une barre, squelette qui attend encore.
+  const v = await o.pg.evaluate(() => {
+    const vu = (e) => { const r = e.getBoundingClientRect(), c = getComputedStyle(e); return r.width > 2 && r.height > 2 && c.visibility !== 'hidden' && Number(c.opacity) > 0.01; };
+    const main = document.querySelector('.vrm-main') || document.body, H = innerHeight;
+    const couvert = (e) => { const g = document.createRange(); g.selectNodeContents(e); return [...(e.tagName === 'BUTTON' ? e : g).getClientRects()].filter((r) => r.width > 2 && r.height > 2 && r.top < H - 90).some((r) => [0.2, 0.8].some((k) => { const x = document.elementFromPoint(r.left + r.width / 2, r.top + r.height * k); return r.top < 0 || !x || !(e.contains(x) || x.contains(e)); })); };
+    const hautTexte = (e) => { const g = document.createRange(); g.selectNodeContents(e); return Math.min(...[...g.getClientRects()].filter((r) => r.height > 2).map((r) => r.top)); };
+    const lat = [...document.querySelectorAll('.n-laterale-entree')];
+    const titres = [...document.querySelectorAll('h1')].filter(vu), noms = titres.map((e) => e.textContent.trim());
+    return { menu: lat.length ? lat.filter(vu).length : null, doubles: noms.filter((x, i) => x && noms.indexOf(x) !== i), rognes: titres.filter((e) => !e.classList.contains('vrm-sr-seul') && (hautTexte(e) < 4 || (!e.classList.contains('n-v3-titre-dessous') && couvert(e))))   // « dessous » : voulu, sous une barre TRANSPARENTE
+       .map((e) => e.textContent.trim()),
+      caches: [...main.querySelectorAll('[data-tt-pas-su], [data-panne-dite-en-haut], [data-glisser-ouvrir="tete"]')].filter(vu).filter(couvert).map((e) => e.textContent.trim().slice(0, 50)), coquilles: [...main.querySelectorAll('.v2-liste-annonces:empty')].filter((e) => e.getClientRects().length).length, squelettes: [...main.querySelectorAll('.n-os')].filter(vu).length };
+  });
+  dit(v.menu === null || v.menu > 0, `${T} le menu de gauche montre ses entrées`, `visibles=${v.menu}`);
+  dit(!v.doubles.length, `${T} le titre ne s'écrit pas deux fois`, v.doubles.join(' ¦ '));
+  dit(!v.rognes.length, `${T} aucun titre rogné ni recouvert`, v.rognes.join(' ¦ '));
+  dit(!v.caches.length, `${T} la raison et les gestes ne passent sous aucune barre`, v.caches.join(' ¦ '));
+  dit(!v.coquilles, `${T} aucune liste vide dessinée sous la raison`);
+  dit(!v.squelettes, `${T} plus aucun squelette : rien n'arrivera`, `n=${v.squelettes}`);
   await capture(o.pg, `ev-B-${tab}-${W}-${theme}`);
   await o.ctx.close();
 }

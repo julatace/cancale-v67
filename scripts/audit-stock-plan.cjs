@@ -164,7 +164,8 @@ async function audit(src, bavard) {
 }
 
 (async () => {
-  const src = fs.readFileSync(SRC, 'utf8');
+  // La règle est jouée depuis une copie dans un dossier temporaire : son import voisin se lit dans src/.
+  const src = fs.readFileSync(SRC, 'utf8').replace("from './articles/memeArticle.js'", `from '${require('url').pathToFileURL(path.join(path.dirname(SRC), 'articles', 'memeArticle.js')).href}'`);
   if (process.argv.includes('--prouve')) {
     let tient = 0;
     for (const [nom, mut] of Object.entries(MUTATIONS)) {

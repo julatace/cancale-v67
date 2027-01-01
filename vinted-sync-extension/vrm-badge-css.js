@@ -1,4 +1,4 @@
-// ═════════════════════════════════════════════════════════════════════════════
+// ════════
 //  LES FEUILLES DU PANNEAU OUVERT (31 déc., v18-a4, `badgecss`) — fichier du panneau (FICHIERS_PANNEAU), injecté à l'ouverture.
 //  Mesuré le 31 déc. : 448 Ko des feuilles de vrm-badge.js n'habillaient QUE le panneau ouvert, et partaient pourtant dans
 //  CHAQUE page Vinted (audit-panneau-demande A4). Les règles dont CHAQUE sélecteur ne peut toucher que l'intérieur du panneau
@@ -7,7 +7,7 @@
 //  Chaque morceau N remplit, dans vrm-badge.js, la feuille vide `<style data-c9="N">` posée À SA PLACE d'origine : l'ordre de
 //  la cascade est exactement celui d'avant. Une règle du panneau ouvert se corrige ici, dans son morceau.
 //  Aucune lecture, aucune requête, rien posé au chargement que `VRM_BADGE_CSS`.
-// ═════════════════════════════════════════════════════════════════════════════
+// ════════
 (() => {
   if (globalThis.VRM_BADGE_CSS) return;
   globalThis.VRM_BADGE_CSS = Object.freeze([

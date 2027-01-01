@@ -85,7 +85,7 @@ export default {
   "impr.perim.reimprimer": "Réimprimer",
   "impr.perim.compris": "Compris",
   "impr.perim.fermer": "Fermer",
-  "impr.offrePasLue": "Offre pas lue : titre seul, sans N°",
+  "impr.offrePasLue": "Abonnement pas encore chargé : titre seul, sans numéro",
   "impr.retour.pdfPied": "Bordereau de retour VRM · tu renvoies un achat",
   "impr.retour.titreBouton": {"one": "+ {n} bordereau de retour (un achat que tu renvoies), tamponné RETOUR", "other": "+ {n} bordereaux de retour (des achats que tu renvoies), tamponnés RETOUR"},
   "impr.raison.retourSansPdf": "bordereau de retour pas encore là : ouvre l’e-mail de Vinted",

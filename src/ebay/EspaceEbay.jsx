@@ -28,6 +28,7 @@ import { resumePaiements } from '../../api/_lib/ebay-paiements.js';
 import { recuParCommande } from './espace.js';
 import { argentVenteEbay } from './apresVente.js';   // (11 déc., lot ebay-apres-vente) prix, frais, reçu, bénéfice d'une vente
 import { lireSources } from '../sourceAchats.js';
+import { useSommesEtat } from '../abonnement/ChiffreFerme.jsx';   // (1er janv. 2027) les sommes de VRM : dans SON offre, ou un cadenas
 import { groupeTableauVisible } from './accompagnement.js';   // (9 déc., lot ebay-accompagnement) mode simple : trafic et santé en expert   // (9 déc., lot espace-ebay) le « Reçu par commande » (règle pure)
 import { Pourquoi } from '../natif/Actions.jsx';
 import { conseilsSante } from '../../api/_lib/ebay-surveiller.js';   // (23 déc., ebay-huit) que faire si la santé baisse
@@ -35,6 +36,8 @@ import { delaiEnvoiEbay, texteDelaiEbay, limiteEnvoiEbay } from '../../api/_lib/
 import { DuoCases } from '../natif/v4.jsx';   // (9 déc., espace-ebay v4) les 4 cases de l'onglet eBay
 import './espace-ebay.css';
 import { FraisEbay } from './ImpayesFraisEbay.jsx';   // (9 déc., ebay-impayes-frais) le détail des frais par vente, mois au choix, CSV
+import { ouvrirOffres } from '../abonnement/ouvrirOffres.js';
+import { OFFRE_CIBLE_CALCULS } from '../abonnement/calculsOffre.js';
 import '../natif/refonte-onglets.css';   // (26 déc.) les onglets refaits
 
 // ── La lecture d'une action, gardée 3 minutes par compte (changer de section ne relit pas eBay).
@@ -124,6 +127,7 @@ const Pied = ({ at, lecture, onRelire }) => (at ? <div className="ebt-pied" data
 // rubriques de l'onglet) prend la place des « Gestes » (ils y mènent tous).
 export function TableauEbay({ compte, headers, aExpedier = null, colis = null, commandes = null, onSection, onMessages, onReconnecter, domaine = 'www.ebay.fr', maintenant = Date.now(), espace = null }) {
   const [t, relire, at, lecture] = useLectureEbay('tableau', compte, headers);
+  const sommes = useSommesEtat();   // true · false (hors de son offre) · undefined (pas lu : aucune somme, aucun cadenas)
   const [obs, setObs] = useState(undefined);
   const [enLigne, setEnLigne] = useState(undefined);   // (10 déc.) la case « En ligne » : undefined en cours · null pas su · { n }
   const [titres, setTitres] = useState(undefined);     // (11 déc., robot) les titres courts : undefined en cours · null pas su · { n, ids }
@@ -177,7 +181,8 @@ export function TableauEbay({ compte, headers, aExpedier = null, colis = null, c
         cases.push({ cle: 'mois', valeur: undefined, libelle: tr('ebe.tuile.mois'), attrs: { 'data-ebt-chiffre': 'mois', 'data-n': 'en-cours' } });
       } else {
         if (tot != null && tot > 0) cases.push({ cle: 'avenir', valeur: monnaie(tot), libelle: tr('ebe.tuile.avenir'), sous: tr('ebe.sous.avenir'), onClick: () => espace.onCase('chiffres'), attrs: { 'data-ebt-chiffre': 'avenir', 'data-n': tot } });
-        if (vmSur && vm.eur > 0) cases.push({ cle: 'mois', valeur: monnaie(vm.eur), libelle: tr('ebe.tuile.mois'), sous: vm.n ? tr('ebe.sous.versements', { n: vm.n }) : '', onClick: () => espace.onCase('chiffres'), attrs: { 'data-ebt-chiffre': 'mois', 'data-n': vm.eur } });
+        // (1er janv. 2027) « Versé ce mois » est une SOMME faite par VRM : hors de son offre, la case mène à « Chiffres » sans la dire.
+        if (sommes === true && vmSur && vm.eur > 0) cases.push({ cle: 'mois', valeur: monnaie(vm.eur), libelle: tr('ebe.tuile.mois'), sous: vm.n ? tr('ebe.sous.versements', { n: vm.n }) : '', onClick: () => espace.onCase('chiffres'), attrs: { 'data-ebt-chiffre': 'mois', 'data-n': vm.eur } });
         // (20 déc., refonte de l'onglet) les observateurs vont dans la case Annonces de la grille : toujours passés quand ils sont sus et non nuls.
         if (obs && obs.n > 0) cases.push({ cle: 'observateurs', valeur: nombre(obs.n), partiel: !!obs.partiel, connus: obs.connus, total: obs.total, libelle: tr('ebe.tuile.observateurs'), sous: '', onClick: () => espace.onCase('annonces'), attrs: { 'data-ebt-chiffre': 'observateurs', 'data-n': obs.n, 'data-partiel': obs.partiel ? '1' : undefined } });
       }
@@ -218,6 +223,7 @@ export function TableauEbay({ compte, headers, aExpedier = null, colis = null, c
           { cle: 'messages', n: pret && t.messages && !t.messages.ko ? nombre(t.messages.n) + (t.messages.auMoins ? '+' : '') : null, l: tr('ebt.bande.messages'), garderVide: true, onClick: onMessages, attrs: { 'data-ebt-chiffre': 'messages', 'data-n': pret && t.messages && !t.messages.ko ? t.messages.n : 'pas-su' } },
           espace
             ? { cle: 'observateurs', n: obs ? nombre(obs.n) + (obs.partiel ? '+' : '') : null, l: tr('ebe.bande.observateurs'), garderVide: true, titre: obs === null ? tr('ebe.observateurs.passu') : obs && obs.partiel ? tr('ebe.observateurs.partiel', { n: obs.connus, total: obs.total }) : undefined, onClick: aller('annonces'), attrs: { 'data-ebt-chiffre': 'observateurs', 'data-n': obs === undefined ? 'en-cours' : obs === null ? 'pas-su' : obs.n, 'data-partiel': obs && obs.partiel ? '1' : undefined } }
+            : sommes !== true ? { cle: 'verse', n: null, l: sommes === false ? tr('ebg.sommesFermees') : tr('ebt.bande.verse', { mois }), garderVide: true, onClick: sommes === false ? () => ouvrirOffres(OFFRE_CIBLE_CALCULS) : aller('argent'), attrs: { 'data-ebt-chiffre': 'verse', 'data-n': sommes === false ? 'ferme' : 'pas-su' } }
             : { cle: 'verse', n: vm ? monnaie(vm.eur) : null, l: tr('ebt.bande.verse', { mois }), garderVide: true, onClick: aller('argent'), attrs: { 'data-ebt-chiffre': 'verse', 'data-n': vm ? vm.eur : 'pas-su' } },
         ]}/>
         {afaire.length ? <LigneAFaire n={afaire.length} data-ebt-afaire={afaire.map((x) => x.cle).join(' ')}>
@@ -315,10 +321,12 @@ export function ArgentEbay({ compte, headers, commandes = null, numDe, onReconne
   const dev = String(devise || 'EUR').toUpperCase();
   const [a, relire, at, lecture] = useLectureEbay('argent', compte, headers);
   const [tout, setTout] = useState(false);
+  const sommes = useSommesEtat();
   if (a === undefined) return <div className="ebt" data-ebt="argent" data-ebt-etat="en-cours"><Groupe titre={tr('ebt.argent.titre')} large><Squelette n={4}/></Groupe></div>;
   // (23 déc., lot ebay-gestion — grille de Julien) À 9,99 € le SERVEUR ferme les sommes (`sommesFermees`, api/_lib/ebay-gerer.js
   // `fermerSommesArgent`) : chaque commande reste en détail, les totaux disent « Sommes dans Tout VRM » (jamais 0).
-  const ferme = !!(a && a.sommesFermees);
+  // (1er janv. 2027) + l'offre LUE par l'app : une réponse gardée d'avant une baisse d'offre ne rouvre pas les sommes.
+  const ferme = !!(a && a.sommesFermees) || sommes === false;
   const vm = ferme ? null : verseMois(a.versements, maintenant, dev);
   const dv = derniersVersements(a.versements);
   const solde = a.solde || null;
@@ -341,11 +349,11 @@ export function ArgentEbay({ compte, headers, commandes = null, numDe, onReconne
   const rcVus = rc ? (tout ? rc.lignes : rc.lignes.slice(0, 30)) : [];
   // (11 déc., lot ebay-apres-vente) L'ARGENT D'UNE VENTE : prix, frais, reçu, bénéfice (la publication de Ventes, jamais
   // recalculé ici ; prix d'achat inconnu ⇒ « — » et la raison), date du versement (src/ebay/apresVente.js `argentVenteEbay`).
-  const benefices = rc && owner ? lireSources(owner) : null;
+  const benefices = rc && owner && !ferme ? lireSources(owner) : null;   // le bénéfice est un calcul (et l'achat relié) : hors offre, ni lu ni dit
   const detailVente = (x) => {
     const v = argentVenteEbay(x, benefices);
     return [v.prix != null ? tr('eav.arg.prix', { m: monnaie(v.prix, dev, COURT) }) : '', v.frais != null ? tr('eav.arg.frais', { m: monnaie(v.frais, dev, COURT) }) : tr('eav.arg.fraisInconnus'),
-      v.benefice != null ? tr(v.partiel ? 'eav.arg.benefAuPlus' : 'eav.arg.benef', { m: monnaie(v.benefice, dev, COURT) }) : tr(v.beneficeRaison === 'achat' ? 'eav.arg.benefAchat' : 'eav.arg.benefPasSu'),
+      ferme ? '' : v.benefice != null ? tr(v.partiel ? 'eav.arg.benefAuPlus' : 'eav.arg.benef', { m: monnaie(v.benefice, dev, COURT) }) : tr(v.beneficeRaison === 'achat' ? 'eav.arg.benefAchat' : 'eav.arg.benefPasSu'),
       x.versement ? tr('ebt.argent.verseeLe', { date: dateCourte(x.versement) }) : x.statut === 'INITIATED' ? tr('ebt.argent.enRouteCourt') : x.lu ? tr('ebt.argent.pasVersee') : tr('ebt.argent.versementPasSu'), x.pub ? tr('ebt.argent.pub', { m: monnaie(x.pub, dev, COURT) }) : ''].filter(Boolean).join(' · ');
   };
   const attrsVente = (x) => { const v = argentVenteEbay(x, benefices); return { 'data-ebe-recu-ligne': x.id, 'data-eur': x.eur, 'data-eav-prix': v.prix != null ? String(v.prix) : '—', 'data-eav-frais': v.frais != null ? String(v.frais) : '—', 'data-eav-benef': v.benefice != null ? String(v.benefice) : '—', 'data-eav-benef-raison': v.beneficeRaison }; };
@@ -355,7 +363,7 @@ export function ArgentEbay({ compte, headers, commandes = null, numDe, onReconne
         <BandeChiffres data-ebt-bande="" items={[
           { cle: 'dispo', n: solde && solde.dispo ? euros(solde.dispo) : null, l: tr('ebt.argent.dispo'), garderVide: true, attrs: { 'data-ebt-chiffre': 'dispo' } },
           { cle: 'encours', n: solde && solde.enCours ? euros(solde.enCours) : null, l: tr('ebt.argent.enCours'), attrs: { 'data-ebt-chiffre': 'encours' } },
-          { cle: 'verse', n: vm ? monnaie(vm.eur, dev, COURT) : null, l: ferme ? tr('ebg.sommesFermees') : tr('ebt.bande.verse', { mois }), garderVide: true, attrs: { 'data-ebt-chiffre': 'verse', 'data-n': ferme ? 'ferme' : vm ? vm.eur : 'pas-su' } },
+          { cle: 'verse', n: vm ? monnaie(vm.eur, dev, COURT) : null, l: ferme ? tr('ebg.sommesFermees') : tr('ebt.bande.verse', { mois }), garderVide: true, onClick: ferme ? () => ouvrirOffres(OFFRE_CIBLE_CALCULS) : undefined, attrs: { 'data-ebt-chiffre': 'verse', 'data-n': ferme ? 'ferme' : vm ? vm.eur : 'pas-su' } },
         ]}/>
       </div>
       {/* (9 déc., lot ebay-paiements-fideles) « Paiements en attente » remplace ici le calendrier (en route, au prochain,
@@ -366,7 +374,7 @@ export function ArgentEbay({ compte, headers, commandes = null, numDe, onReconne
         {autresVersements.length ? autresVersements.slice(0, 20).map((p) => <Rangee key={p.id} nom={p.date ? dateTr(p.date, { day: 'numeric', month: 'long' }) : '—'} detail={[tr('ebt.versement.' + (['SUCCEEDED', 'INITIATED', 'RETRYABLE_FAILED', 'TERMINAL_FAILED', 'REVERSED'].includes(p.statut) ? p.statut : 'AUTRE')), p.n != null ? tr('ebt.argent.nVentes', { n: p.n }) : '', p.vers].filter(Boolean).join(' · ')} valeur={euros(p.montant)} geste={/FAILED|REVERSED/.test(p.statut)} gris={p.statut === 'INITIATED'} attrs={{ 'data-ebt-versement': p.statut }}/>)
           : <div className="ebt-vide">{tr('ebt.argent.aucunVersement')}</div>}
       </Groupe> : null}
-      {rc ? <Groupe titre={tr('ebe.recu.titre')} n={rc.lignes.length} large attrs={{ 'data-ebe-recu': rc.lignes.length, 'data-ebe-recu-total': rc.total, 'data-ebe-recu-partiel': rc.partiel ? '1' : '0' }}
+      {rc ? <Groupe titre={tr('ebe.recu.titre')} n={rc.lignes.length} large attrs={{ 'data-ebe-recu': rc.lignes.length, 'data-ebe-recu-total': ferme ? 'ferme' : rc.total, 'data-ebe-recu-partiel': rc.partiel ? '1' : '0' }}
         pied={ferme ? <span data-ebg-sommes-fermees="recu">{tr('ebg.sommesFermees')}</span> : tr(rc.partiel ? 'ebe.recu.piedPartiel' : 'ebe.recu.pied', { net: monnaie(rc.total, dev, COURT), frais: rc.lignes.some((x) => x.frais == null) ? '—' : monnaie(rc.frais, dev, COURT), n: rc.ecartees.length })}>
         {rcVus.length ? rcVus.map((x) => <Rangee key={x.id} nom={titreDe(x.o, x.id)} detail={detailVente(x)} valeur={monnaie(x.eur, dev, COURT)} attrs={attrsVente(x)}/>)
           : <div className="ebt-vide">{tr('ebt.argent.aucuneVente')}</div>}

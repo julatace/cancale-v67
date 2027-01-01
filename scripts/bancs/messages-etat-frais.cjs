@@ -187,6 +187,9 @@ const lireEtat = (pg) => pg.evaluate(() => { const e = document.querySelector('.
         const pourquoi = puces.slice(0, 1).map((pu) => { const r = pu.getBoundingClientRect(); for (let a = pu.parentElement; a && a !== document.body; a = a.parentElement) { const st = getComputedStyle(a); if (!/(hidden|clip|auto|scroll)/.test(st.overflowX + st.overflowY + st.overflow)) continue; const b = a.getBoundingClientRect(); if (r.left < b.left - 1 || r.right > b.right + 1 || r.top < b.top - 1 || r.bottom > b.bottom + 1) return `${a.className} [${Math.round(b.top)},${Math.round(b.bottom)}] puce [${Math.round(r.top)},${Math.round(r.bottom)}]`; } return `haut ${Math.round(r.top)}`; });
         return { puces: puces.map((pu) => pu.getAttribute('data-fp-site')), rognees, titre: !!titre, vides, pourquoi: rognees.length ? pourquoi : undefined };
       });
+      // (1er janv.) La rangée se complète quand les comptes du site sont lus (rouge une fois en CI : lue avec « Vinted » seul) : on attend l'état,
+      // jamais un délai (§6.5) ; une rangée qui ne se complète pas reste rouge.
+      if (!mobile) await attendreQue(pg, () => (document.querySelectorAll('[data-fp="messages"] [data-fp-site], [data-fp-site]').length >= 2 ? true : null));
       let haut = await lireHaut();
       // (9 déc., v4 maquette 19) Au téléphone, la rangée « Plateformes · Comptes » est rangée dans la feuille du rond « ⋯ » de la barre
       // (`data-v4-plus`) : la barre vide se juge sur l'écran, la rangée entière se juge LÀ où elle est (feuille ouverte).

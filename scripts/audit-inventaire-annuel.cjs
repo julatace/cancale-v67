@@ -161,8 +161,8 @@ global.Event = class { constructor(t) { this.type = t; } };
 
   console.log('\n── E. Les écrans');
   const app = sansCommentaires(lire('App.jsx'));
-  dit(/publierInventaireAnnuel\(listeInventaire\((?:annoncesPresentesHorsSorties\()?annoncesPresentes(?:, numeros\))?, \{ ficheDe: \(it\) => fusionEntreeVente\(numeros\[it\.id\] \|\| \{\}, null, buyByNum\)/.test(app)
-    && /valeurStock\((?:annoncesPresentesHorsSorties\()?annoncesPresentes(?:, numeros\))?, \(it\) => fusionEntreeVente\(numeros\[it\.id\] \|\| \{\}, null, buyByNum\)\)/.test(app),
+  dit(/publierInventaireAnnuel\(listeInventaire\((?:unArticleUneFois\()?(?:annoncesPresentesHorsSorties\()?annoncesPresentes(?:, numeros\))?(?:, numeros, buyByNum\))?, \{ ficheDe: \(it\) => fusionEntreeVente\(numeros\[it\.id\] \|\| \{\}, null, buyByNum\)/.test(app)
+    && /valeurStock\((?:unArticleUneFois\()?(?:annoncesPresentesHorsSorties\()?annoncesPresentes(?:, numeros\))?(?:, numeros, buyByNum\))?, \(it\) => fusionEntreeVente\(numeros\[it\.id\] \|\| \{\}, null, buyByNum\)\)/.test(app),
     'E1 publiée par le propriétaire d’`annoncesPresentes` (24 déc. : les deux sans les sortis sans vente, la même liste), avec la fiche même de `valeurStock`');
   const ecr = sansCommentaires(lire('InventaireAnnuel.jsx'));
   dit(ecr.length > 0 && !/\b(valeurStock|beneficePaire|listeInventaire|fusionEntreeVente)\(/.test(ecr), 'E2 l’écran ne recalcule ni la liste ni la valeur');

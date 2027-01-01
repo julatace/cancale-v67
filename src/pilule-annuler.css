@@ -12,7 +12,8 @@
   display: flex; justify-content: center; padding: 0 16px;
   pointer-events: none;
 }
-.vrm-pil-zone[data-pilule-place="haut"] { bottom: auto; top: calc(12px + env(safe-area-inset-top)); }
+/* Devant l'île (30500) : « Annuler » reçoit toujours le toucher. */
+.vrm-pil-zone[data-pilule-place="haut"] { bottom: auto; top: calc(12px + env(safe-area-inset-top)); z-index: 30600; }
 @media (min-width: 1024px) and (hover: hover) and (pointer: fine) {
   .vrm-pil-zone { bottom: 24px; }
 }

@@ -219,7 +219,7 @@ button.vrm-fp-rangee:active { background: var(--w-remplir, rgba(120,120,128,.12)
 .vrm-fa-envoyer:active { transform: scale(.97); }
 .vrm-fa-envoyer:focus-visible { outline: 2px solid var(--n-accent); outline-offset: 2px; }
 [data-tt-col="facture"] { max-width: 210px; }
-[data-tt-col="facture"] [data-fa-cellule] { max-width: 210px; }
+[data-tt-col="facture"] [data-fa-cellule] { max-width: 184px; }   /* (1er janv. 2027) 210 passait sous le « ⋯ » de la rangée : « Échec : … » le touchait */
 @media (pointer: coarse) { .vrm-fa-envoyer { min-height: 44px; } }
 .vrm-fa-texte { width: 100%; box-sizing: border-box; resize: none; font: inherit; font-size: 15px; line-height: 1.4; padding: 10px 12px; margin: 8px 0;
   border-radius: 12px; border: 1px solid var(--n-bord); background: var(--n-gris-fond); color: var(--n-encre); }

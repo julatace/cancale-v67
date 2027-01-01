@@ -80,5 +80,7 @@
 /* (2e regard) les chiffres des quatre carrés sur une même ligne, le bas du carré en bas ; l'écart ne sort jamais de son carré */
 .q4 .q4-c { justify-content: flex-start; }
 .q4 .q4-c > .q4-s { margin-top: auto; }
-.q4 .q4-ev[data-signe="+"] { display: block; width: fit-content; max-width: 100%; box-sizing: border-box; }
+/* (1er janv. 2027, WebKit) la pastille déborde de ses propres marges (6) de chaque côté : son texte s'aligne sur la ligne du dessus et garde toute la largeur
+   du carré. Elle en perdait 12 : « +5 255 % vs 1–29 nov. » passait à la ligne en arrivant, et toute la page descendait de 16 px. */
+.q4 .q4-ev[data-signe="+"] { display: block; width: fit-content; max-width: calc(100% + 12px); margin-inline: -6px; box-sizing: border-box; }
 .q4-rien { margin: 0; padding: 12px 0 16px; font-size: 20px; line-height: 28px; font-weight: 600; letter-spacing: -.01em; }

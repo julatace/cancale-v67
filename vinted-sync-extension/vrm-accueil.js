@@ -133,7 +133,7 @@
     chevron: '<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg>',
   };
 
-  // ── LE DESSIN ─────────────────────────────────────────────────────────────────────────────────────────────────────────
+  // ── LE DESSIN ────────
   function lienHtml(e) {
     const l = e && e.lien;
     if (!l) return `<section class="ac-lien" data-ac-lien="pas-su"><div class="ac-lien-t"><i class="ac-point" data-ton="gris"></i><b>${esc(T('lien_passu'))}</b></div></section>`;
@@ -327,7 +327,7 @@ a.ac-rg:active{background:var(--n-carte-2,#202024)}
   G.VRM_ACCUEIL = { html, lien, apres, peux, CSS, T, MOTS, LOGOS, SITES };
 })();
 
-// ══ (26 déc.) LA PAGE D'ACCUEIL DU GRAND PANNEAU ═══════════════════════════════════════════════════════════════════════
+// ══ (26 déc.) LA PAGE D'ACCUEIL DU GRAND PANNEAU ════════
 // Julien (26 déc.) : « améliore aussi l'accueil de l'extension, c'est beaucoup trop moche » ; une version pour 9,99 €, une pour
 // 19,99 €. DESSIN SEUL : tout arrive du panneau (vrm-badge.js), rien n'est lu ni calculé ailleurs qu'ici ; pas lu ⇒ « — ».
 // Une grille de 12 colonnes, chaque carreau encadré, bord à bord : les six nombres du jour · les ventes et ce qu'il y a à faire ·
@@ -444,7 +444,7 @@ a.ac-rg:active{background:var(--n-carte-2,#202024)}
     // 7. LES AUTOMATISATIONS ; ce que l'extension a lu
     // « Ce qui tourne » : seulement ce qui est allumé (ou retenu, ou hors offre) ; rien ⇒ une ligne, et « Régler » à côté.
     const tourne = Array.isArray(d.automatisations) ? d.automatisations.filter((x) => x.on === true || x.retenu || x.verrou) : null;
-    const autos = tourne && !tourne.length ? `<p class="mz-vide" data-mz-automatismes>${esc(d.automatismes || TU('tu17_aucune'))}</p>` : tourne ? `<ul class="mz-o">${tourne.map((x) => x.verrou ? `<li data-mz-auto="${esc(x.id)}" data-on="offre"><button type="button" data-offres-ouvrir="pro" aria-label="${esc(x.titre)}, ${T('avec_voir')}"><span>${esc(x.titre)}</span><i>${I.verrou}</i></button></li>` : `<li data-mz-auto="${esc(x.id)}" data-on="${x.retenu ? 'retenu' : x.on === true ? 'oui' : x.on === false ? 'non' : 'pas-su'}"><button type="button" data-mz-auto-voir="${esc(x.id)}"><span>${esc(x.titre)}</span><i${x.retenu ? ` data-mz-retenu="${esc(x.retenu)}"` : ''}>${x.retenu ? esc(TU(x.retenu)) : x.on === true ? T('allume') : x.on === false ? T('eteint') : '—'}</i></button></li>`).join('')}</ul>` : attente(`<p class="mz-vide">— ${T('pas_lu')}</p>`, 220);
+    const autos = tourne && !tourne.length ? `<p class="mz-vide" data-mz-automatismes>${esc(d.automatismes || TU('tu17_aucune'))}</p>` : tourne ? `<ul class="mz-o">${tourne.map((x) => x.verrou ? `<li data-mz-auto="${esc(x.id)}" data-on="offre"><button type="button" data-offres-ouvrir="${esc(x.offre || 'pro')}" aria-label="${esc(x.titre)}, ${T('avec_voir')}"><span>${esc(x.titre)}</span><i>${I.verrou}</i></button></li>` : `<li data-mz-auto="${esc(x.id)}" data-on="${x.retenu ? 'retenu' : x.on === true ? 'oui' : x.on === false ? 'non' : 'pas-su'}"><button type="button" data-mz-auto-voir="${esc(x.id)}"><span>${esc(x.titre)}</span><i${x.retenu ? ` data-mz-retenu="${esc(x.retenu)}"` : ''}>${x.retenu ? esc(TU(x.retenu)) : x.on === true ? T('allume') : x.on === false ? T('eteint') : '—'}</i></button></li>`).join('')}</ul>` : attente(`<p class="mz-vide">— ${T('pas_lu')}</p>`, 220);
 
     // 8. SON offre ; et, sous 19,99 €, UNE carte à la place exacte des quatre blocs Pro (mêmes cases, même ordre) : l'offre au-dessus
     //    ouvre ce qu'il voyait fermé, rien d'autre ne bouge (Julien, 26 déc.). Aucun montant n'y est écrit.

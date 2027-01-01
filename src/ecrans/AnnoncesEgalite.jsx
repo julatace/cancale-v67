@@ -86,6 +86,7 @@ import { CLE_VUES_LUES, noterVuesLues, vuesFavorisEnLigne, publierVuesFavoris, l
 import { brouillonSorti, origineBrouillon } from '../articles/brouillonsOrigine.js';   // (31 déc.) d'où vient un brouillon, et s'il est encore là
 import { grouperArticles } from '../articles/groupesArticles.js';
 import { pubEnLigne, publierEnLigne } from '../annoncesEnLignePub.js';   // (19 déc., onglets-sites) « en ligne » par site, pour l'onglet d'un site
+import { useSommes } from '../abonnement/ChiffreFerme.jsx';
 import { valeurStockAffiche, publierStockValeur } from '../stockValeurAffiche.js';
 import { etatEnLigneLbc, vueDansLectureLbc } from '../enLigneLbc.js';
 import { annuaireLbc } from '../plateformes.js';
@@ -93,6 +94,7 @@ import { numVcAnnonce } from '../../api/_lib/vestiaire-regle.js';
 import { etatDeVc } from '../enLigneVc.js';   // (26 nov.) « en ligne » / « vendue » Vestiaire : LA règle (Stock, écran Vestiaire)
 import { annonceLbcALui, comptesLbcProuves, comptesLbcSession, fetchVintedListings, lbcListingsSession, lireBaseRelue, lireProfilsVestiaire, SUPABASE_URL, lireEbayTous, SEL_EBAY_ANNONCES, SEL_EBAY_COMMANDES, commandeEbayEngagee, appelEbay, corpsCompteEbay, numEbayLu, numeroLbcIdentite,
   BarreHautSlot, annonceLbcEnVente, annoncesLbcVendues, lbcSortieDe, useProfilVendeur, lienEbay, cleNum, fmt, gesteVrm, load, save, AUTH, Icon, PhotoVinted, ARegler, lireTout, useVueSession, numerosVcEffectifs, comptesStockEcartes, toast, demanderActionAnnonces, askConfirm, ANNONCES_RETIREES, lirePreuvesVenteVinted, prendreVue, fetchTxnItemIds, ventesCoqueLues, ventesEmailCoqueLues, ventesConnuesCoque, lireVentesEmail, photoKey, STUDIO_BASE , isCloudReady as nuageEstPret, onCloudReady as quandNuagePret, modifierCle, chargerPublie } from '../App.jsx';
+import { optionsMemeArticle } from '../App.jsx';   // (1er janv. 2027) ce qu'IL a dit du même fichier photo
 import { ouvrirPanneau, panneauEnRetard, gesteDuPanneau } from '../ouvrirPanneau.js';
 // (22 nov., choix n° 35) « Photo en double » : la règle d'identité par le FICHIER photo exact (src/photoEnDouble.js).
 import { numerotationReglee, abonnerNumerotation } from '../numerotationEtat.js';
@@ -562,6 +564,7 @@ export default function AnnoncesEgalite({ accounts: accountsTous = [], siteIniti
     const annoncesVues = lu.annonces.filter((x) => !(x && x.site === 'vinted' && x.etat === 'brouillon' && brouillonSorti({ id: x.id, _vrmBrLu: x.vuLe }, { ecartes: ecartesBr, infos: infosBr.infos, compte: x.compte })));
     const mod = construireArticles({ annonces: annoncesVues, fiches: load('vinted_annonce_numeros', {}) || {}, faits: load(CLE_ARTICLES, {}) || {},
       achatsParNum: load('vinted_buyprice_by_num', {}) || {}, slots: load('vrm_slots', {}) || {}, cle: cleNum, aVinted,
+      clePhoto: photoKey, ...optionsMemeArticle(),
       meubleDe: (s) => { const m = (load('vrm_meubles', []) || []).find((x) => x && String(x.id) === String(s.m)); return m ? `${m.name || ''} · ${Number(s.i) + 1}` : ''; } });
     // (20 déc.) Une annonce que la numérotation tient (src/filigraneAttente.js) DIT pourquoi : jamais cachée par l'attente des 20 s.
     const avecF = (a) => { const f = etatFiligraneArticle(a, filigraneE); return f ? { ...a, filigrane: f } : a; };
@@ -1014,6 +1017,8 @@ export default function AnnoncesEgalite({ accounts: accountsTous = [], siteIniti
   // ── (31 déc., Julien : « une vision plus globale de mes annonces ; trier par marque, par taille ») LA VUE D'ENSEMBLE ── Sur les MÊMES
   // articles que les pilules (`modeleF` : l'espace, les comptes et les filtres posés) et par les MÊMES règles que ce que l'écran publie
   // (`vuesFavorisEnLigne`, `valeurStockAffiche`, `compterArticles`) : sans filtre, ces nombres SONT les nombres publiés. Téléphone seul.
+  // (1er janv. 2027) « 910 € en vente » est une SOMME (23 déc., Julien : « le détail, pas la somme ») : elle se lisait au Gratuit et chez Starter eBay.
+  const sommes = useSommes(AUTH.user?.id || '');   // 'oui' · 'non' (cadenas) · 'attente' · 'passu'
   const ensemble = React.useMemo(() => {
     if (ordiAE || !modeleF) return modeleF;
     const pasLus = lu && Array.isArray(lu.manque) ? lu.manque.filter((s) => !siteEspAE || s === siteEspAE) : [];
@@ -1021,9 +1026,10 @@ export default function AnnoncesEgalite({ accounts: accountsTous = [], siteIniti
     const valeur = valeurStockAffiche(modeleF.articles, { partiel: pasLus.length > 0 });
     const c = comptes && comptes[filtre.site] ? comptes[filtre.site] : {};
     return { vues: vf.vues.total, vuesAuMoins: vf.manque || vf.vues.n < vf.nAnnonces, favoris: vf.favoris.total, favorisAuMoins: vf.manque || vf.favoris.n < vf.nAnnonces,
-      valeur: valeur.centimes, valeurAuMoins: valeur.partiel || valeur.nSans > 0 || valeur.nDouble > 0, dorment: c.dorment, masquees: c.masquees };
-  }, [modeleF, comptes, lu, ordiAE, siteEspAE, filtre.site]);   // eslint-disable-line react-hooks/exhaustive-deps
-  const grouper = React.useCallback((arts, par) => grouperArticles(arts, par, { index: indexF, site: filtre.site }), [indexF, filtre.site]);
+      valeur: sommes === 'oui' ? valeur.centimes : null, valeurFermee: sommes === 'non', valeurAuMoins: valeur.partiel || valeur.nSans > 0 || valeur.nDouble > 0, dorment: c.dorment, masquees: c.masquees };
+  }, [modeleF, comptes, lu, ordiAE, siteEspAE, filtre.site, sommes]);   // eslint-disable-line react-hooks/exhaustive-deps
+  // La valeur d'un groupe est une somme elle aussi : hors de son offre, le groupe ne porte que son nombre d'articles.
+  const grouper = React.useCallback((arts, par) => { const g = grouperArticles(arts, par, { index: indexF, site: filtre.site }); return sommes === 'oui' || !Array.isArray(g) ? g : g.map((x) => ({ ...x, valeur: null, nEnLigne: 0, nSansPrix: 0, sansSomme: true })); }, [indexF, filtre.site, sommes]);
   const brouillonDe = React.useCallback((a) => { const x = a && Array.isArray(a.annonces) ? a.annonces.find((y) => y && y.site === 'vinted' && y.etat === 'brouillon') : null; return x ? { id: x.id, compte: x.compte, pseudo: x.pseudo, ...origineBrouillon(x, infosBr) } : null; }, [infosBr]);
   // « Retirer d'ici » (la règle de « Voir mes brouillons ») : il ne revient que si une lecture plus récente de son dressing le montre.
   const retirerBrouillon = (id) => { save('vrm_brouillons_ecartes', { ...(load('vrm_brouillons_ecartes', {}) || {}), [String(id)]: new Date().toISOString() }); setTic((t) => t + 1); };
@@ -1257,7 +1263,7 @@ export default function AnnoncesEgalite({ accounts: accountsTous = [], siteIniti
     })();
   };
   const entreeDorment = filtre.etat === 'dorment' || filtreT0.dort === 'dorment'
-    ? <EntreePairesDorment plan={plan} euros={(n) => fmt(n)} onOuvrir={() => setPlanOuvert(true)}/> : null;
+    ? <EntreePairesDorment plan={plan} sommes={sommes} euros={(n) => fmt(n)} onOuvrir={() => setPlanOuvert(true)}/> : null;
   // (20 nov.) RELIER DEPUIS LA LISTE — Julien : « on ne peut pas relier des annonces comme ça, on est obligé d'appuyer dessus,
   // regarder la fiche ». L'état du lien et LA proposition de chaque annonce d'un autre site sont LUS (src/liaisonEtat.js, calculés
   // par les règles du parcours) ; SON toucher passe par `relierDepuisListe` (la proposition relue, le geste du parcours).
@@ -1335,7 +1341,7 @@ export default function AnnoncesEgalite({ accounts: accountsTous = [], siteIniti
       baisses={{ n: baisses.length, contenu: carteBaisses }} seuilDort={seuil}
       onEcranSite={onEcranSiteVu} ecransRelies={ecransReliesVus} limites={limites} manque={manque}
       euros={(n) => fmt(n)} depuisTexte={(ms) => tr('egalite.jours', { n: Math.max(0, Math.floor((Date.now() - ms) / JOUR)) })} nomSite={nomSite} Icon={Icon}/>
-    <FeuillePairesDorment ouverte={planOuvert} onFermer={() => setPlanOuvert(false)} plan={plan} juger={jugerPlan} euros={(n) => fmt(n)} texteRaison={texteCourt}
+    <FeuillePairesDorment sommes={sommes} ouverte={planOuvert} onFermer={() => setPlanOuvert(false)} plan={plan} juger={jugerPlan} euros={(n) => fmt(n)} texteRaison={texteCourt}
       Photo={(src, o) => <PhotoVinted src={src} alt="" loading="lazy" decoding="async" className={o && o.className} style={o && o.style}/>}
       onRepublier={republierPlan} onBaisser={baisserPlan} onFavoris={favorisPlan} onAussi={(l) => aussiPlan([l])} onSerie={seriePlan} onAchat={(l) => { setPlanOuvert(false); setSaisiePlan({ article: l.article, champ: 'buyPrice' }); }}/>
     <FeuilleFait cible={saisiePlan} euros={(n) => fmt(n)} onFait={onFait} onFermer={() => { setSaisiePlan(null); setPlanOuvert(true); }}/>

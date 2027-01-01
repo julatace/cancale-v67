@@ -39,7 +39,12 @@ function zoneDessinee(hote, portee) {
   try { const main = hote.closest && hote.closest('.vrm-main'); if (main && !z.includes(main)) z.push(main); } catch (_) {}
   return z;
 }
-function placeMention(hote, enveloppe, portee = null) {
+// (1er janv. 2027, WebKit) LA MENTION NE CHANGE PAS DE LIGNE. La même copie se montre deux fois : avant l'app (`CoqueCopie`), puis dans l'app
+// (`VueCopie`). Chacune cherchait sa ligne ; les deux cadres n'ont pas les mêmes repères, et « Mise à jour… » sautait (Messages de 12 px, Achats de
+// 227 px). La ligne choisie la première fois est gardée pour CETTE copie (écran + heure) ; `placeMention` la reprend si elle est toujours libre.
+const noterPlace = (copie, enveloppe, place) => { try { if (place && place.dans !== 'aucune') window.__vrmPlaceMention = { ecran: copie.ecran, t: copie.t, y: enveloppe.getBoundingClientRect().top + place.top, dans: place.dans }; } catch (_) {} };
+const placeDeja = (copie) => { try { const p = window.__vrmPlaceMention; return p && p.ecran === copie.ecran && p.t === copie.t ? p : null; } catch (_) { return null; } };
+function placeMention(hote, enveloppe, portee = null, deja = null) {
   try {
     const base = enveloppe.getBoundingClientRect();
     const m = enveloppe.querySelector('.vrm-ce-mention');
@@ -63,6 +68,7 @@ function placeMention(hote, enveloppe, portee = null) {
       }
       return false;
     };
+    if (deja && deja.y > base.top - 120 && !occupe(deja.y)) return { top: Math.round(deja.y - base.top), dans: deja.dans };
     const cands = [];
     const titre = (portee || document).querySelector('.vrm-main h1.n-grand-titre');
     if (titre) { const r = titre.getBoundingClientRect(); if (r.height > 10 && r.bottom <= base.top + 120) cands.push({ r, dans: 'titre' }); }
@@ -190,6 +196,7 @@ export function CoqueCopie({ copie, maintenant = null }) {
     return undefined;
   }, [copie && copie.coque && copie.coque.html]);
   useMentionLibre(hote, () => enveloppe.current, place, setPlace, true);
+  React.useLayoutEffect(() => { if (copie && enveloppe.current) noterPlace(copie, enveloppe.current, place); }, [copie, place]);
   if (!copie || !copie.coque || !copie.coque.html) return null;
   const age = ageCopieMin(copie, maintenant || Date.now());
   const hl = horsLigneMaintenant();   // (31 déc., v19) hors ligne, la copie se tait : la ligne du réseau, déjà à SA place (src/horsLigneRegle.js §4)
@@ -240,7 +247,7 @@ export function VueCopie({ copie, etat = 'maj', onReessayer = null, maintenant =
     try { const i = h.querySelector('img[data-cp-vue]'); if (i) window.__vrmCartePhoto = i.cloneNode(false); } catch (_) { /* le dessin de secours */ }
     const parent = h.parentElement;
     if (parent && getComputedStyle(parent).position === 'static') parent.style.position = 'relative';
-    if (parent) setPlace(placeMention(h, parent) || { dans: 'aucune' });
+    if (parent) setPlace(placeMention(h, parent, null, placeDeja(copie)) || { dans: 'aucune' });
     return undefined;
   }, [copie && copie.html]);
   useMentionLibre(hote, () => hote.current && hote.current.parentElement, place, setPlace, false);

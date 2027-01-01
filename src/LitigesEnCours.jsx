@@ -24,6 +24,9 @@ import { trj } from './i18n/react.js';
 import { ListeGroupee, LigneListe } from './natif/v3.jsx';   // (9 déc., v4 maquette 46) la liste des retours au téléphone
 import { VignetteV4, titreTaille } from './natif/v4.jsx';
 import { Segmente } from './natif/Segmente.jsx';
+import { Groupe } from './natif/index.js';
+import { useSommesEtat } from './abonnement/ChiffreFerme.jsx';
+import { RangeeVerrou } from './abonnement/ProposerOffre.jsx';
 
 // (9 déc., v4 maquette 46) AU TÉLÉPHONE : « En cours N » / « Anciens N » en pilules, puis UNE liste (photo, « Modèle · taille »,
 // N° + ce qui se passe) ; une rangée de vente ouvre SON pas à pas (gestes, lien, dossier PDF), une rangée d'achat ouvre sa commande.
@@ -134,7 +137,11 @@ function Dossier({ c, onDossier }) {
 
 function RetoursParModele({ bi }) {
   const [tout, setTout] = React.useState(false);
+  const calculs = useSommesEtat();
   if (!bi) return null;
+  // (1er janv. 2027) Un taux de retour par modèle est une ANALYSE (23 déc., Julien : « ni les analyses ») : hors de son offre, la rangée au
+  // cadenas ; les retours et litiges eux-mêmes, un par un, restent. Offre pas encore lue ⇒ rien (ni le taux, ni le cadenas).
+  if (calculs !== true) return calculs === false ? <Groupe attrs={{ 'data-retours-modeles': 'ferme' }}><RangeeVerrou raison="calculs" titre={tr('ap.ret.titre')}/></Groupe> : null;
   const MAX = 10;
   const lignes = bi.etat === 'lu' ? bi.lignes : [];
   const montrees = tout ? lignes : lignes.slice(0, MAX);

@@ -158,6 +158,7 @@ import { lignesQuotas, ligneComptes, offreSuivante } from '../abonnement/offresA
 import { ProposerOffre } from '../abonnement/ProposerOffre.jsx';   // (21 déc. nuit) LA proposition d'offre de l'app
 import SujetOffre from '../abonnement/SujetOffre.jsx';   // (26 déc.) ce qui a mené ici, le tuto à côté
 import { prendreOffreDemandee, prendreSujetDemande } from '../abonnement/ouvrirOffres.js';
+import { passerPorteSite } from '../navigation/porteSite.js';   // (1er janv. 2027) relier eBay hors de son offre : la feuille de l'offre
 import { fonctionFermeeIci } from '../abonnement/plateformeOffre.js';   // (21 déc. nuit) l'offre demandée par une proposition
 import { BoutonBase } from '../composants/Bouton.jsx';
 import { NOMS_PLATEFORMES_SOLO } from '../../api/_lib/plan-regle.js';
@@ -1128,6 +1129,7 @@ function ComptesAutresSites({ lu: luTout, relire, seul = null }) {
     signalerComptesEbay(); relire();
   };
   const relierEbay = async (c) => {
+    if (!passerPorteSite('ebay')) return;
     setEbayEnCours((m) => ({ ...m, [c.ref]: 'relier' }));
     try {
       const r = await fetch('/api/ebay', { method: 'POST', headers: { 'content-type': 'application/json', ...enTeteSession() }, body: JSON.stringify({ action: 'authurl', state: 'vrm', ...(c.principal ? {} : { ajout: true }) }) });
