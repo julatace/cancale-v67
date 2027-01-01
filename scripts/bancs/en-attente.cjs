@@ -29,7 +29,9 @@ fs.mkdirSync(SHOTS, { recursive: true }); fs.mkdirSync(DOSSIER, { recursive: tru
 let rouges = 0, verts = 0;
 const dit = (ok, quoi, d) => { if (ok) { verts++; if (!PROUVE) console.log('  ✅ ' + quoi); } else { rouges++; if (!PROUVE) console.log('  ❌ ' + quoi + (d !== undefined ? '\n       ' + JSON.stringify(d).slice(0, 600) : '')); } };
 
-function construire(mutation) {
+// (1er janv. 2027) 27 et 30 déc. (Julien) : Leboncoin et Vestiaire ne sont plus proposés ni montrés (src/plateformesVisibles.js). Leur code
+// reste pour leur réouverture : les passes complètes la jouent (_sites-rouverts.cjs) ; `jour` : la règle LIVRÉE, jugée à part (passeJour).
+function construire(mutation, jour = false) {
   const app = fs.readFileSync(path.join(RACINE, 'src', 'App.jsx'), 'utf8');
   const m = app.match(/const ICON_PATHS = \{[\s\S]*?\n\};/);
   const gen = path.join(DOSSIER, 'icones-app.gen.jsx');
@@ -51,7 +53,7 @@ function construire(mutation) {
   } };
   return esbuild.build({ entryPoints: [path.join(RACINE, 'outils', 'en-attente', 'banc.jsx')], bundle: true, outfile: path.join(DOSSIER, 'banc.js'),
     loader: { '.jsx': 'jsx', '.js': 'jsx', '.woff2': 'file', '.woff': 'file' }, jsx: 'automatic', define: { 'process.env.NODE_ENV': '"production"' },
-    alias: { 'vrm-icones-app': gen }, nodePaths: [NM], logLevel: 'error', external: ['/brands/*'], plugins: [muter] })
+    alias: { 'vrm-icones-app': gen }, nodePaths: [NM], logLevel: 'error', external: ['/brands/*'], plugins: [...(jour ? [] : [require('./_sites-rouverts.cjs').sitesRouverts()]), muter] })
     .then(() => fs.copyFileSync(path.join(RACINE, 'outils', 'en-attente', 'index.html'), path.join(DOSSIER, 'index.html')));
 }
 const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.woff2': 'font/woff2', '.woff': 'font/woff' };
@@ -262,6 +264,38 @@ async function passe(nav, { largeur, hauteur, tactile, theme }) {
   if (erreurs.length) dit(false, `${nom} aucune erreur de page`, erreurs);
 }
 
+// J. LA RÈGLE DU JOUR : « Où le publier » = ses comptes Vinted et eBay ; l'article N°215 (son lien Leboncoin posé, une proposition Vestiaire, une
+// publication Leboncoin en file) ne NOMME ni Leboncoin ni Vestiaire et n'offre pas « Autres sites » ; rien n'est effacé de ses données.
+async function passeJour(nav, { largeur, hauteur, tactile, theme }) {
+  const ctx = await nav.newContext({ viewport: { width: largeur, height: hauteur }, hasTouch: tactile, isMobile: tactile, deviceScaleFactor: tactile ? 2 : 1, colorScheme: theme });
+  const page = await ctx.newPage(); const nom = `${largeur}-${theme}`;
+  const erreurs = []; page.on('pageerror', (e) => erreurs.push(String(e.message || e)));
+  await page.goto(`http://127.0.0.1:${PORT}/?v=plein&theme=${theme}`);
+  await page.waitForSelector('[data-ea-dossier]', { timeout: 15000 });
+  await page.click('[data-ea-ouvrir]');
+  await page.waitForSelector('[data-ea-nouveau]', { timeout: 8000 });
+  const liens0 = await page.evaluate(() => JSON.stringify([window.__lireStore('vrm_lbc_liens'), window.__lireStore('vrm_vc_liens')]));
+  await page.click('[data-ea-nouveau]');
+  for (const e of ['photos', 'details', 'prix']) { await page.waitForSelector(`[data-na-continuer="${e}"]`, { timeout: 5000 }).catch(() => {}); await page.click(`[data-na-continuer="${e}"]`, { timeout: 5000 }).catch(() => {}); await page.waitForTimeout(250); }
+  await page.waitForSelector('[data-ea-ou-choix^="v:"]', { timeout: 6000 }).catch(() => {});
+  const opts = await page.evaluate(() => [...document.querySelectorAll('[data-ea-ou-choix]')].map((x) => x.getAttribute('data-ea-ou-choix')).filter((x) => x !== 'aucun'));
+  dit(opts.join() === 'v:9100001,v:9100002,v:9100003,ebay', `${nom} J. « Où le publier » : ses 3 comptes Vinted et eBay, rien d'autre`, opts);
+  await page.screenshot({ path: path.join(SHOTS, `jour-ou-${nom}.png`) });
+  await fermerHaut(page);
+  for (let i = 0; i < 4 && !(await page.evaluate(() => [...document.querySelectorAll('[data-ea-fiche="215"]')].some((x) => x.getBoundingClientRect().height > 0) && ![...document.querySelectorAll('[data-ea-creer]')].some((x) => x.getBoundingClientRect().height > 0))); i++) await fermerHaut(page);
+  await page.click('[data-ea-fiche="215"]', { timeout: 8000 });
+  await page.waitForSelector('[data-ea-article="215"] [data-ea-site="ebay"]', { timeout: 8000 }).catch(() => {});
+  await page.waitForTimeout(600);
+  const a = await page.evaluate(() => { const b = [...document.querySelectorAll('[data-ea-article="215"]')].filter((x) => x.getBoundingClientRect().height > 0).pop(); const d = b && (b.closest('[role="dialog"]') || b);
+    return { sites: d ? [...d.querySelectorAll('[data-ea-site]')].map((x) => x.getAttribute('data-ea-site')).sort().join() : null, aussi: !!(d && d.querySelector('[data-ea-aussi]')), ailleurs: d ? d.querySelectorAll('[data-ea-ailleurs-oui]').length : -1,
+      nomme: d ? (d.innerText.match(/leboncoin|vestiaire/gi) || []) : null, liens: JSON.stringify([window.__lireStore('vrm_lbc_liens'), window.__lireStore('vrm_vc_liens')]) }; });
+  dit(a.sites === 'ebay,vinted' && !a.aussi && a.ailleurs === 0 && a.nomme && !a.nomme.length, `${nom} J. N°215 : Vinted et eBay seuls, ni « Autres sites » ni un mot de Leboncoin ou Vestiaire`, a);
+  dit(a.liens === liens0, `${nom} J. ses liens Leboncoin et Vestiaire déjà posés restent tels quels`, { liens0, a: a.liens });
+  await page.screenshot({ path: path.join(SHOTS, `jour-article-${nom}.png`) });
+  dit(!erreurs.length, `${nom} J. aucune erreur de page`, erreurs);
+  await ctx.close();
+}
+
 async function tout(mutation = null) {
   rouges = 0; verts = 0;
   await construire(mutation);
@@ -273,6 +307,7 @@ async function tout(mutation = null) {
       if (!PROUVE || mutation) await passe(nav, { largeur: 1512, hauteur: 900, tactile: false, theme });
       if (PROUVE) break;
     }
+    if (!PROUVE) { await construire(null, true); for (const L of [{ largeur: 390, hauteur: 844, tactile: true, theme: 'dark' }, { largeur: 1512, hauteur: 900, tactile: false, theme: 'light' }]) await passeJour(nav, L); }
   } catch (e) { dit(false, 'le banc a pu jouer', String(e.message || e).slice(0, 300)); }
   await nav.close(); srv.close();
   return rouges;
