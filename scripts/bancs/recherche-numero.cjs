@@ -17,8 +17,9 @@
 //   E. « 999 » : jamais servi ⇒ « rien » ; ventes illisibles ⇒ « pas su » ;
 //   F. une ligne mène à son écran (la recherche se ferme) ;
 //   G. cibles ≥ 44 px, aucun débordement, aucune erreur, écran pas tombé ;
-//   H. (4 déc., lot parite-app) « 70 » / « 71 » : SA vente Vestiaire, SON annonce Leboncoin, SON annonce Vestiaire
-//      (identité : lien Vestiaire du produit, annonce créée par VRM sur Leboncoin) — même titre partout, jamais mélangées.
+//   H. (4 déc., lot parite-app ; 1er janv. 2027) « 70 » / « 71 », même titre partout : SA vente et SON annonce sur un AUTRE site que
+//      Vinted, jamais mélangées — eBay (référence « VRM-{n°} ») porte ce contrôle depuis que Leboncoin et Vestiaire sont cachés (30 déc.,
+//      Julien : « rien de visuellement présent », src/plateformesVisibles.js). Leurs lignes restent SERVIES sous ces N° : aucune trace.
 // On juge les ATTRIBUTS (`data-tout-*`), jamais une formulation.
 const { chromium } = require(require('path').join(__dirname, '..', '..', 'node_modules', 'playwright'));
 const { metaVersData } = require('./_meta.cjs');
@@ -42,9 +43,12 @@ const FICHES = {
   // le rouge reste.
   5060: { numero: '60', title: 'New Balance 550 taille 42', numberedAt: '2026-10-12T10:00:00Z' },
   5061: { numero: '60', title: 'Puma Suede taille 39', numberedAt: '2026-10-13T10:00:00Z' },
+  // H : deux articles au même titre, en vente aussi ailleurs (une référence eBay « VRM-70 » ne désigne un article que si sa fiche existe).
+  5070: { numero: '70', title: 'Nike Dunk Low Panda taille 42', numberedAt: '2026-11-12T10:00:00Z' },
+  5071: { numero: '71', title: 'Nike Dunk Low Panda taille 42', numberedAt: '2026-11-12T10:00:00Z' },
 };
 const item = (id, title) => ({ id: Number(id), title, price: { amount: '60.0', currency_code: 'EUR' }, is_closed: false, is_hidden: false, is_draft: false, created_at_ts: Math.floor(Date.parse('2026-10-12T10:00:00Z') / 1000) });
-const LISTINGS = [item(5128, FICHES[5128].title), item(51280, FICHES[51280].title), item(5012, FICHES[5012].title), item(5041, FICHES[5041].title), item(5050, FICHES[5050].title), item(5060, FICHES[5060].title), item(5061, FICHES[5061].title)];
+const LISTINGS = [item(5128, FICHES[5128].title), item(51280, FICHES[51280].title), item(5012, FICHES[5012].title), item(5041, FICHES[5041].title), item(5050, FICHES[5050].title), item(5060, FICHES[5060].title), item(5061, FICHES[5061].title), item(5070, FICHES[5070].title), item(5071, FICHES[5071].title)];
 const vente = (tx, title, status, h) => ({ transaction_id: tx, title, status, price: { amount: '60.0', currency_code: 'EUR' }, date: IL_Y_A(h) });
 const VENTES = [
   vente(9040, FICHES[5040].title, 'Commande finalisée', 120),
@@ -68,9 +72,15 @@ const MAIN = {
   vinted_ship_done: {},
   vrm_numerotation: { version: 2, archive: 'B', coupure: '2026-10-09T00:00:00Z', appliqueLe: '2026-10-11T14:58:07Z' },
 };
-// (4 déc., lot parite-app) Vestiaire et Leboncoin sous les N°70 et 71 — TOUS au même titre.
+// (4 déc., lot parite-app) eBay, Vestiaire et Leboncoin sous les N°70 et 71 — TOUS au même titre.
 const T_AUTRE = 'Nike Dunk Low Panda taille 42';
+// eBay : le N°70 a une commande PAYÉE, le N°71 une commande ANNULÉE (l'état dit laquelle est affichée) ; une annonce chacun.
+const cmdEbay = (n, annulee) => ({ orderId: 'E-' + n, creationDate: IL_Y_A(30), orderPaymentStatus: annulee ? 'FULLY_REFUNDED' : 'PAID', orderFulfillmentStatus: 'NOT_STARTED', ...(annulee ? { cancelStatus: { cancelState: 'CANCELED' } } : {}),
+  lineItems: [{ lineItemId: 'li' + n, legacyItemId: '40000000' + n, sku: 'VRM-' + n, title: T_AUTRE, quantity: 1, lineItemCost: { value: '90.00', currency: 'EUR' } }], pricingSummary: { total: { value: '90.00', currency: 'EUR' } } });
+const annEbay = (n) => ({ itemId: '40000000' + n, sku: 'VRM-' + n, title: T_AUTRE, price: 90, depuis: IL_Y_A(48) });
 const ROWS_AUTRES = [
+  { id: 'ebay_orders', data: { capturedAt: Date.now() - 3600e3, orders: [cmdEbay('70', false), cmdEbay('71', true)] } },
+  { id: 'ebay_listings', data: { capturedAt: Date.now() - 3600e3, complet: true, items: [annEbay('70'), annEbay('71')] } },
   { id: 'vc_ventes', data: { ventes: { 7700: { productId: 'P70', titre: T_AUTRE, etat: 'shipped', date: IL_Y_A(30) }, 7701: { productId: 'P71', titre: T_AUTRE, aExpedier: true, date: IL_Y_A(3) } } } },
   { id: 'vc_listings', data: { items: { P70: { titre: T_AUTRE, statut: 'sold' }, P71: { titre: T_AUTRE, statut: 'sold' }, P72: { titre: T_AUTRE, statut: 'online' } }, liens: { P70: '70', P71: '71', P72: '70' } } },
   { id: 'lbc_listings', data: { items: { 3170: { id: 3170, subject: T_AUTRE, status: 'active' }, 3171: { id: 3171, subject: T_AUTRE, status: 'paused' } }, lectures: {} } },
@@ -90,6 +100,7 @@ const ROWS = [
 
 let ko = 0;
 const dit = (c, m, d) => { if (!c) ko++; console.log((c ? 'OK  ' : 'KO  ') + m + (d ? ' — ' + d : '')); };
+const teinte = ([r, v, b]) => { const M = Math.max(r, v, b), m = Math.min(r, v, b), d = M - m; if (!d) return { h: 0, s: 0, c: 0 }; const h = M === r ? ((v - b) / d) % 6 : M === v ? (b - r) / d + 2 : (r - v) / d + 4; return { h: (h * 60 + 360) % 360, s: d / (255 - Math.abs(M + m - 255)), c: d }; };
 const essaie = async (nom, f) => { try { await f(); } catch (e) { dit(false, nom + ' — le contrôle a pu s’exécuter', String(e && e.message).split('\n')[0].slice(0, 160)); } };
 
 const types = { '.js': 'text/javascript', '.css': 'text/css', '.html': 'text/html', '.png': 'image/png', '.svg': 'image/svg+xml', '.json': 'application/json', '.webmanifest': 'application/json', '.woff2': 'font/woff2' };
@@ -178,6 +189,10 @@ async function chercher(pg, q) {
       annonces: a('[data-tout-annonce]').map((x) => x.getAttribute('data-tout-annonce') + ':' + x.getAttribute('data-tout-annonce-etat')),
       ventes: a('[data-tout-vente]').map((x) => x.getAttribute('data-tout-vente') + ':' + (x.getAttribute('data-tout-tx') || x.getAttribute('data-tout-vc') || '')),
       autres: a('[data-tout-annonce-lbc],[data-tout-annonce-vc]').map((x) => (x.hasAttribute('data-tout-annonce-lbc') ? 'lbc:' + x.getAttribute('data-tout-annonce-lbc') : 'vc:' + x.getAttribute('data-tout-annonce-vc')) + ':' + x.getAttribute('data-tout-annonce-etat')),
+      annEbay: a('[data-tout-annonce-ebay]').map((x) => x.getAttribute('data-tout-annonce-ebay')),
+      etatsEbay: a('[data-tout-vente="ebay"]').map((x) => (/annul/i.test(x.textContent) ? 'annulee' : 'engagee')),
+      // Toute trace d'une plateforme cachée dans la recherche ouverte : une ligne, un logo, un mot.
+      cachees: (() => { const z = document.querySelector('.vrm-global-search') || el; return [...new Set([...z.querySelectorAll('[data-tout-annonce-lbc],[data-tout-annonce-vc],[data-tout-vente="leboncoin"],[data-tout-vente="vestiaire"],[data-case-site="leboncoin"],[data-case-site="vestiaire"],[data-marque="leboncoin"],[data-marque="vestiaire"]')].map((x) => x.localName + ':' + (x.textContent || '').trim().slice(0, 30)).concat(((z.innerText || '').match(/le ?bon ?coin|vestiaire/gi)) || []))]; })(),
       etapesVc: a('[data-tout-vc-etape]').map((x) => x.getAttribute('data-tout-vc-etape')),
       bords: a('[data-tout-bord]').map((x) => x.getAttribute('data-tout-bord') + ':' + x.getAttribute('data-tout-bord-etat')),
       stock: (el.querySelector('[data-tout-stock]') || { getAttribute: () => null }).getAttribute('data-tout-stock'),
@@ -230,8 +245,10 @@ async function chercher(pg, q) {
         dit(r0 && r0.doubles === 0, 'D : une annonce + une vente ANNULÉE sous le N°50 ⇒ pas de rouge (25 oct.)', r0 && String(r0.doubles));
         const r = await chercher(pg, '60');
         dit(r && r.doubles === 1, 'D : deux annonces présentes sous le N°60 ⇒ le rouge, une fois', r && String(r.doubles));
-        const m = r && /rgb\((\d+), (\d+), (\d+)/.exec(r.rouge || '');
-        dit(!!m && Number(m[1]) > 150 && Number(m[2]) < 110 && Number(m[3]) < 110, 'D : le bloc double est en rouge (couleur de danger)', r && r.rouge);
+        // (1er janv.) La TEINTE, pas une valeur de jour : le rouge de nuit est #FF7A6E (`--n-doublon`). Rouge = à 15° du rouge pur, saturé ;
+        // l'ambre (≈ 35°), le teal, le texte neutre (peu saturé) restent refusés.
+        const m = r && /rgb\((\d+), (\d+), (\d+)/.exec(r.rouge || ''), t = m && teinte(m.slice(1).map(Number));
+        dit(!!t && (t.h <= 15 || t.h >= 345) && t.s >= 0.5 && t.c >= 100, 'D : le bloc double est en rouge (couleur de danger)', r && r.rouge);
       });
       await essaie('E', async () => {
         const r = await chercher(pg, '999');
@@ -241,13 +258,18 @@ async function chercher(pg, q) {
         const r70 = await chercher(pg, '70');
         if (process.env.BANC_CAPTURE) await pg.screenshot({ path: path.join(process.env.BANC_CAPTURE, `loupe-70-${vp.width}.png`), fullPage: false });
         const r71 = await chercher(pg, '71');
-        dit(r70 && r70.etat === 'trouve' && r70.ventes.join() === 'vestiaire:7700' && r70.etapesVc.join() === 'en-route', 'H : N°70 ⇒ SA vente Vestiaire (envoyée), pas celle du N°71', r70 && r70.ventes.join() + ' ' + r70.etapesVc.join());
-        dit(r70 && r70.autres.join() === 'lbc:3170:active,vc:P70:vendue,vc:P72:en-ligne', 'H : N°70 ⇒ SON annonce Leboncoin et SES annonces Vestiaire', r70 && r70.autres.join());
-        dit(r71 && r71.ventes.join() === 'vestiaire:7701' && r71.etapesVc.join() === 'a-expedier' && r71.autres.join() === 'lbc:3171:pause,vc:P71:vendue', 'H : N°71 ⇒ les siennes seulement (à expédier, en pause)', r71 && r71.ventes.join() + ' ' + r71.autres.join());
+        const sien = (r, n, etat, rn) => r && r.etat === 'trouve' && r.annonces.join() === '50' + n + ':en-ligne' && r.ventes.length === 1 && /^ebay:/.test(r.ventes[0]) && r.etatsEbay.join() === etat && r.annEbay.join() === '40000000' + n && !String(r.annEbay).includes('40000000' + rn);
+        const vu = (r) => r && [r.etat, r.annonces.join(), r.ventes.join(), r.etatsEbay.join(), r.annEbay.join()].join(' · ');
+        dit(sien(r70, '70', 'engagee', '71'), 'H : N°70 ⇒ SA vente eBay (payée) et SON annonce eBay, rien du N°71', vu(r70));
+        dit(sien(r71, '71', 'annulee', '70'), 'H : N°71 ⇒ les siennes seulement (commande annulée)', vu(r71));
+        // (30 déc., Julien) Leurs ventes et annonces sont servies sous ces deux N° : rien ne doit s'en voir.
+        dit(r70 && r71 && !r70.cachees.length && !r71.cachees.length, 'H : aucune trace de Leboncoin ni de Vestiaire (servis sous ces N°)', r70 && r71 && [...r70.cachees, ...r71.cachees].join(' | '));
         dit(r70 && r70.petites.length === 0 && r70.sw <= r70.cw + 1, 'H : lignes ≥ 44 px, aucun débordement', r70 && r70.petites.join(' | '));
-        await pg.locator('[data-tout-num] [data-tout-vente="vestiaire"]').first().click();
+        await pg.locator('[data-tout-num] [data-tout-vente="ebay"]').first().click();
         await pg.waitForTimeout(600);
-        dit(!(await pg.$('.vrm-global-search')), 'H : toucher la vente Vestiaire ferme la recherche et ouvre l’écran Vestiaire');
+        dit(!(await pg.$('.vrm-global-search')), 'H : toucher la vente eBay ferme la recherche');
+        const ec = await pg.evaluate(() => ({ url: location.search, t: document.body.innerText.slice(0, 4000) }));
+        dit(/ebay/i.test(ec.url) && !/n['’]a pas pu s['’]afficher|Cannot access|is not defined/.test(ec.t), 'H : et ouvre l’écran eBay', ec.url);
         await pg.goto(`http://localhost:${PORT}/?tab=journee`, { waitUntil: 'domcontentloaded' }); await pg.waitForTimeout(2500);
       });
       await essaie('F', async () => {

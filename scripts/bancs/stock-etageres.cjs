@@ -15,8 +15,11 @@
 //   E sortir celle du bas ⇒ les deux du dessus descendent d'un cran, c'est DIT, les N° restent ;
 //   F dans la pile d'hier, retirer le haut ⇒ le N° pas montré garde sa case, personne ne passe au travers ;
 //   G chercher un N° ⇒ sa case s'allume ; monter / descendre un meuble ;
-//   H 44 px au doigt, aucune page plus large que l'écran, aucune erreur ; la dernière écriture
-//     de `vrm_meubles` garde les champs d'origine des meubles d'hier.
+//   H 44 px au doigt (36 à la souris : `--n-h-controle`), aucune page plus large que l'écran, aucune erreur ; la dernière écriture
+//     de `vrm_meubles` garde les champs d'origine des meubles d'hier ;
+//   K les sites et le compte d'une case, par identité (Vinted + eBay) ; et, dans LE DESIGN SERVI (les autres contrôles lisent le DOM
+//     d'échafaudage des bancs, src/designV2/reglage.js), AUCUNE trace de Leboncoin ni de Vestiaire au Stock ni sur la fiche, alors
+//     qu'une annonce Leboncoin de N°20 est servie (30 déc., Julien : « rien de visuellement présent », src/plateformesVisibles.js).
 //   BANC_PORT (6493), BANC_DIST (dist/), CAPTURES=dossier (captures à regarder), VARIANTES=390c,390s,1512c,1512s
 const path = require('path');
 const { chromium } = require(path.join(__dirname, '..', '..', 'node_modules', 'playwright'));
@@ -49,7 +52,7 @@ const MAIN = {
     Object.fromEntries(Array.from({ length: 30 }, (_, k) => [String(k + 20), { m: 'mA', i: k }]))),
   vrm_num_doublons: { nums: ['21'], at: Date.now() },
 };
-// (15 nov., sites sur la case) Par IDENTITÉ : N°23 vit sur un 2e compte Vinted SANS login connu (aucun pseudo ne doit
+// (15 nov., sites sur la case ; 1er janv. : eBay est le second site) Par IDENTITÉ : N°23 vit sur un 2e compte Vinted SANS login connu (aucun pseudo ne doit
 // s'écrire, jamais l'identifiant « 333 ») ; N°20 est aussi sur Leboncoin par SA référence « VRM-20 » (compte « nord_lbc ») ;
 // une annonce Leboncoin au MÊME titre que N°21 porte la référence d'une autre paire (« VRM-999 ») : N°21 n'en reçoit rien.
 const i23 = enLigne.findIndex((x) => x.id === '900023');
@@ -62,6 +65,11 @@ const LIGNES = {
     L20: { id: 'L20', account: 'lbc1', customRef: 'VRM-20', subject: 'Basket Leboncoin vingt', status: 'active', price: [95] },
     L99: { id: 'L99', account: 'lbc1', customRef: 'VRM-999', subject: fiches['900021'].title, status: 'active', price: [70] },
   }, lectures: { lbc1: { at: new Date(Date.now() - 3600000).toISOString(), total: 2, n: 2 } } } },
+  // (1er janv. 2027) Le SECOND site visible est eBay (référence « VRM-20 », compte « boutique_ebay ») : Leboncoin est caché depuis le 30 déc.
+  ebay_listings: { id: 'ebay_listings', data: { capturedAt: Date.now() - 3600000, complet: true, items: [{ itemId: '300000000020', sku: 'VRM-20', title: 'Basket eBay vingt', price: 92, depuis: new Date(Date.now() - 86400000).toISOString() },
+    { itemId: '300000000099', sku: 'VRM-999999', title: fiches['900021'].title, price: 71, depuis: new Date(Date.now() - 86400000).toISOString() }] } },
+  ebay_orders: { id: 'ebay_orders', data: { capturedAt: Date.now() - 3600000, orders: [] } },
+  ebay_comptes: { id: 'ebay_comptes', data: { comptes: [{ cle: 'principal', pseudo: 'boutique_ebay', principal: true }] } },
   lbc_ventes: { id: 'lbc_ventes', data: { ventes: {} } },
   lbc_accounts: { id: 'lbc_accounts', data: { accounts: { lbc1: { id: 'lbc1', name: 'nord_lbc' } } } },
 };
@@ -97,10 +105,10 @@ const srv = http.createServer((q, r) => {
 srv.on('error', (e) => { console.log('KO  le port ' + PORT + ' est pris (' + e.code + ')'); process.exit(1); });
 srv.listen(PORT);
 
-async function rendre(b, tel, sombre) {
+async function rendre(b, tel, sombre, servi = false) {
   const ctx = await b.newContext({ viewport: tel ? { width: 390, height: 844 } : { width: 1512, height: 950 }, ...(tel ? { isMobile: true, hasTouch: true, deviceScaleFactor: 2 } : {}), colorScheme: sombre ? 'dark' : 'light' });
   const pg = await ctx.newPage();
-  const errs = [], ecrits = [];
+  const errs = [], ecrits = []; const r = { lbcServi: false };
   pg.on('pageerror', (e) => errs.push(e.message));
   await pg.route(/^https?:\/\/(?!localhost|127\.0\.0\.1)/i, (r) => (['image', 'media', 'font'].includes(r.request().resourceType()) || /^https?:\/\/[^/]*vinted\.net\//i.test(r.request().url()) ? r.abort() : r.continue()));
   await pg.route('**/rest/v1/**', (route) => {
@@ -117,16 +125,23 @@ async function rendre(b, tel, sombre) {
     const eq = /id=eq\.([^&]*)/.exec(u);
     const sel = (/[?&]select=([^&]*)/.exec(u) || [])[1] || null;
     if (eq && LIGNES[eq[1]]) return j([sel && !/^id,data$|^data$/.test(sel) ? projette(LIGNES[eq[1]], sel) : LIGNES[eq[1]]]);
+    // (1er janv. 2027) Les lectures GROUPÉES (`id=in.(lbc_listings,lbc_publiees)`, `lbcListingsLire`) : le banc rendait `[]`, donc AUCUNE
+    // annonce Leboncoin n'arrivait au Stock — un contrôle « rien de Leboncoin » n'aurait rien prouvé.
+    const inn = /[?&]id=in\.\(([^)]*)\)/.exec(u);
+    if (inn) { const ids = inn[1].split(',').map((x) => x.replace(/^"|"$/g, '')); if (ids.includes('lbc_listings')) r.lbcServi = true; return j(ids.filter((x) => LIGNES[x]).map((x) => (sel && !/^id,data$|^data$/.test(sel) ? projette(LIGNES[x], sel) : LIGNES[x]))); }
+    const lk = /id=like\.([^&]*)/.exec(u);
+    if (lk) { const re = new RegExp('^' + lk[1].replace(/\\/g, '').replace(/[.]/g, '\\.').replace(/[*%]/g, '.*') + '$'); return j(Object.values(LIGNES).filter((x) => re.test(x.id)).map((x) => (sel && !/^id,data$|^data$/.test(sel) ? projette(x, sel) : x))); }
     return j([]);
   });
   await pg.route('**/api/**', (r) => r.fulfill({ status: 200, contentType: 'application/json', body: '{"pret":true}' }));
-  await pg.addInitScript(([m, sombre]) => { try { localStorage.setItem('vrm_acces_direct', '1'); for (const k in m) localStorage.setItem(k, JSON.stringify(m[k])); localStorage.setItem('vinted_dark', JSON.stringify(!!sombre)); localStorage.setItem('vrm_meubles_zoom', 'loin'); } catch (_) {} }, [MAIN, sombre]);
+  await pg.addInitScript(([m, sombre, servi]) => { try { localStorage.setItem('vrm_acces_direct', '1'); for (const k in m) localStorage.setItem(k, JSON.stringify(m[k])); localStorage.setItem('vinted_dark', JSON.stringify(!!sombre)); localStorage.setItem('vrm_meubles_zoom', 'loin');
+    if (servi) { localStorage.setItem('vrm_banc_dom_ancien', ''); localStorage.setItem('vrm_apparence', JSON.stringify(sombre ? 'sombre' : 'clair')); localStorage.setItem('vrm_stock_bulles_vues', '1'); localStorage.setItem('vrm_stock_installation_vue', '1'); } } catch (_) {} }, [MAIN, sombre, servi]);
   const t0 = Date.now();
   await pg.goto(`http://localhost:${PORT}/?tab=garage`, { waitUntil: 'domcontentloaded' });
-  await pg.waitForSelector('[data-meuble="mB"] [data-case-ici="mB:22"]', { timeout: 60000 }).catch(() => {});
+  await pg.waitForSelector(servi ? (tel ? '.ro-ep [data-v4st-case]' : '[data-et-etagere] [data-case-num]') : '[data-meuble="mB"] [data-case-ici="mB:22"]', { timeout: 60000 }).catch(() => {});
   const tGrille = Date.now() - t0;
   await pg.waitForTimeout(1500);
-  return { ctx, pg, errs, ecrits, tGrille };
+  return Object.assign(r, { ctx, pg, errs, ecrits, tGrille });
 }
 const ou = (pg, n) => pg.evaluate((n) => { const el = document.querySelector(`[data-case-num="${n}"]`); return el ? el.getAttribute('data-case-ici') : null; }, n);
 const bloque = (pg, sel) => pg.evaluate((sel) => { const b = document.querySelector(sel); if (!b) return 'absent'; b.scrollIntoView({ block: 'center' }); const q = b.getBoundingClientRect(); const e = document.elementFromPoint(q.x + q.width / 2, q.y + q.height / 2); return e ? (e.closest(sel) ? '' : (e.className || e.tagName) + '') : 'rien'; }, sel);
@@ -193,11 +208,11 @@ async function retirerCase(pg, n) {
         dit(autresRouges === 0, `${t} · B : aucune autre case rouge`, autresRouges);
         if (CAPT) { await pg.evaluate(() => { const m = document.querySelector('[data-meuble="mA"]'); if (m) m.scrollIntoView({ block: 'start' }); }); await pg.waitForTimeout(300); await pg.screenshot({ path: path.join(CAPT, `etag-${v}-1-repris.png`), fullPage: false }); }
         // ── K : les sites et le compte sur la case (par identité) ──
-        const K = await pg.evaluate(() => { const c = (n) => { const e = document.querySelector(`[data-case-num="${n}"]`); if (!e) return null; const b = e.querySelector('.vrm-etag-sites'); const t = b && b.querySelector('.vrm-etag-compte'); const sv = b ? [...b.querySelectorAll('svg[data-marque]')] : []; return { sites: b ? b.getAttribute('data-case-sites') : null, compte: b ? b.getAttribute('data-case-compte') : null, texte: t ? t.textContent : '', logos: sv.map((x) => Math.round(x.getBoundingClientRect().height)), police: t ? parseFloat(getComputedStyle(t).fontSize) : 0, coupe: t ? t.scrollWidth > t.clientWidth + 1 : false, dedans: b ? b.getBoundingClientRect().right <= e.getBoundingClientRect().right + 0.5 : true }; }; return { n20: c('20'), n21: c('21'), n23: c('23') }; });
-        dit(!!K.n20 && /vinted:enligne/.test(K.n20.sites || '') && /leboncoin:enligne/.test(K.n20.sites || '') && K.n20.compte === 'compte_invente', `${t} · K1 : N°20 montre Vinted ET Leboncoin (sa référence VRM-20) et son compte « compte_invente »`, K.n20);
-        dit(!!K.n21 && K.n21.sites === 'vinted:enligne', `${t} · K2 : N°21 — une annonce Leboncoin au MÊME titre (autre paire, VRM-999) ne lui donne aucun logo`, K.n21);
+        const K = await pg.evaluate(() => { const c = (n) => { const e = document.querySelector(`[data-case-num="${n}"]`); if (!e) return null; const b = e.querySelector('.vrm-etag-sites'); const t = b && b.querySelector('.vrm-etag-compte'); const sv = b ? [...b.querySelectorAll('[data-marque-site]')] : []; return { sites: b ? b.getAttribute('data-case-sites') : null, compte: b ? b.getAttribute('data-case-compte') : null, texte: t ? t.textContent : '', logos: sv.map((x) => Math.round(x.getBoundingClientRect().height)), police: t ? parseFloat(getComputedStyle(t).fontSize) : 0, coupe: t ? t.scrollWidth > t.clientWidth + 1 : false, dedans: b ? b.getBoundingClientRect().right <= e.getBoundingClientRect().right + 0.5 : true }; }; return { n20: c('20'), n21: c('21'), n23: c('23') }; });
+        dit(!!K.n20 && /vinted:enligne/.test(K.n20.sites || '') && /ebay:enligne/.test(K.n20.sites || '') && K.n20.compte === 'compte_invente', `${t} · K1 : N°20 montre Vinted ET eBay (sa référence VRM-20) et son compte « compte_invente »`, K.n20);
+        dit(!!K.n21 && K.n21.sites === 'vinted:enligne', `${t} · K2 : N°21 — des annonces eBay et Leboncoin au MÊME titre (autres articles) ne lui donnent aucun logo`, K.n21);
         dit(!!K.n23 && K.n23.sites === 'vinted:enligne' && !K.n23.compte && K.n23.texte === '', `${t} · K3 : N°23, compte sans pseudo connu ⇒ aucun nom (jamais l'identifiant « 333 »)`, K.n23);
-        dit(!!K.n20 && K.n20.logos.length === 2 && K.n20.logos.every((h) => h >= 13 && h <= 16) && (K.n20.texte === '' || (K.n20.police >= 10 && !K.n20.coupe)) && K.n20.dedans, `${t} · K4 : logos 14 px, tenus dans la case ; le pseudo jamais coupé (de loin il n'est pas écrit — fiche et aide vocale le disent, lot stock-mieux)`, K.n20);
+        dit(!!K.n20 && K.n20.logos.length >= 2 && K.n20.logos.length === K.n20.sites.split(',').length && K.n20.logos.every((h) => h >= 13 && h <= 16) && (K.n20.texte === '' || (K.n20.police >= 10 && !K.n20.coupe)) && K.n20.dedans, `${t} · K4 : logos 14 px, tenus dans la case ; le pseudo jamais coupé (de loin il n'est pas écrit — fiche et aide vocale le disent, lot stock-mieux)`, K.n20);
         if (CAPT) { await pg.evaluate(() => document.querySelector('[data-case-num="20"]').scrollIntoView({ block: 'center' })); await pg.waitForTimeout(300); await pg.screenshot({ path: path.join(CAPT, `etag-${v}-0-sites.png`) }); }
         if (complet) {
           await toucher(pg, '[data-case-num="20"]');
@@ -205,7 +220,7 @@ async function retirerCase(pg, n) {
           await ouvrirPlus(pg);
           // les rangées du STOCK (src/stockAnnonces.js, par identité) ; la vue « Sites » de la fiche D a sa propre règle (Prix partout)
           const fs2 = await pg.evaluate(() => { const l = [...document.querySelectorAll('.vrm-etag-fiche-site[data-fiche-site]')]; return l.map((x) => x.getAttribute('data-fiche-site') + ':' + (x.getAttribute('data-compte') || '') + ':' + x.textContent.replace(/\s+/g, ' ').trim()); });
-          dit(fs2.length === 2 && /^vinted:compte_invente:/.test(fs2[0]) && /^leboncoin:nord_lbc:.*95/.test(fs2[1]), `${t} · K5 : la fiche de N°20 dit une ligne par site (logo · compte · prix · depuis)`, fs2);
+          dit(fs2.filter((x) => /^vinted:/.test(x)).length === 1 && /^vinted:compte_invente:.*50/.test(fs2[0]) && fs2.filter((x) => /^ebay:/.test(x)).length === 1 && fs2.some((x) => /^ebay:boutique_ebay:.*92/.test(x)), `${t} · K5 : la fiche de N°20 dit une ligne par site (logo · compte · prix · depuis)`, fs2);
           if (CAPT) await pg.screenshot({ path: path.join(CAPT, `etag-${v}-0b-fiche-sites.png`) });
           await fermerFiche(pg); await pg.keyboard.press('Escape').catch(() => {}); await pg.waitForTimeout(400);
         }
@@ -230,7 +245,7 @@ async function retirerCase(pg, n) {
         const vig = await pg.evaluate(() => { const cs = [...document.querySelectorAll('[data-meuble="mA"] .vrm-s2d-case[data-case-num]')].filter((c) => { const q = c.getBoundingClientRect(); return q.top >= 0 && q.bottom <= innerHeight; }); const im = cs.filter((c) => { const i = c.querySelector('img'); return i && i.complete && i.naturalWidth > 0; }).length; const lettres = cs.filter((c) => { const t = [...c.childNodes].filter((n) => !(n.classList && (n.classList.contains('vrm-s2d-num') || n.classList.contains('vrm-etag-sites')))).map((n) => n.textContent || '').join('').trim(); return t.length > 0; }).length; const pl = cs[0] && cs[0].querySelector('.vrm-s2d-num'); return { n: cs.length, im, lettres, plaque: pl ? parseFloat(getComputedStyle(pl).fontSize) : 0 }; });
         dit(vig.n > 0 && vig.im === vig.n && vig.lettres === 0 && vig.plaque >= 11, `${t} · V2 : chaque case montre la PHOTO de sa paire, aucune lettre, le N° en plaque (≥ 11 px)`, vig);
         const pied = await pg.evaluate(() => { const a = document.querySelector('[data-creer-meuble]'), b = document.querySelector('[data-stock-explication-ouvrir]'); if (!a || !b) return null; const p = a.getBoundingClientRect(), q = b.getBoundingClientRect(); const recouvre = !(p.right <= q.left || q.right <= p.left || p.bottom <= q.top || q.bottom <= p.top); return { recouvre, ligne: Math.abs((p.top + p.bottom) / 2 - (q.top + q.bottom) / 2) < 4, h: [Math.round(p.height), Math.round(q.height)] }; });
-        dit(!!pied && !pied.recouvre && pied.h[0] >= (tel ? 44 : 40) && pied.h[1] >= (tel ? 44 : 40), `${t} · V3 : « Ajouter un meuble » et « Comment ça marche ? » (dans la barre du plan depuis le lot stock-mieux) sans se chevaucher, 44 px`, pied);
+        dit(!!pied && !pied.recouvre && pied.h[0] >= (tel ? 44 : 36) && pied.h[1] >= (tel ? 44 : 36), `${t} · V3 : « Ajouter un meuble » et « Comment ça marche ? » (dans la barre du plan depuis le lot stock-mieux) sans se chevaucher, ${tel ? 44 : 36} px`, pied);
         const pq = await pg.evaluate(() => { const s = document.querySelector('[data-meuble="mQ"]'); if (!s) return null; const c = s.querySelector('.vrm-s2d-case').getBoundingClientRect(); const coupees = [...s.querySelectorAll('.vrm-s2d-num')].filter((x) => x.scrollWidth > x.clientWidth + 1).length; return { w: Math.round(s.querySelector('.vrm-s2d-etagere').getBoundingClientRect().width), ch: Math.round(c.height), cw: Math.round(c.width), coupees }; });
         dit(!!pq && pq.w <= 200 && pq.ch <= 56 && pq.cw <= 64 && pq.coupees === 0, `${t} · V4 : une pile est compacte (colonne de cartons ≤ 200 px, cartons ≤ 64 × 56), ses N° entiers (« N°9999 » pas coupé)`, pq);
         if (CAPT) await pg.screenshot({ path: path.join(CAPT, `etag-${v}-1b-piece.png`) });
@@ -246,10 +261,11 @@ async function retirerCase(pg, n) {
         await toucher(pg, '[data-pinceau="ciel"]');
         await toucher(pg, '[data-peindre-rang="1"]');
         if (CAPT) { await pg.evaluate(() => document.querySelector('[data-editeur-peindre]').scrollIntoView({ block: 'center' })); await pg.screenshot({ path: path.join(CAPT, `etag-${v}-3-editeur.png`) }); }
-        // 44 px au doigt (390 tactile) ; à la souris, la touche du studio fait 40 (son contrat, studio.css) — planches comprises.
-        const mini = tel ? 43.5 : 39.5;
+        // 44 px au doigt (390 tactile) ; à la souris 36, la hauteur d'un contrôle du « VRM natif » (19 nov., `--n-h-controle` et `--n-h-plein`,
+        // src/natif/jetons.css ; refonte-ordi.css) — 40 était le contrat du studio, le design d'avant. Planches comprises.
+        const mini = tel ? 43.5 : 35.5;
         const petits = await pg.evaluate((mini) => [...document.querySelectorAll('[data-editeur-meuble] button')].filter((x) => x.offsetParent).map((x) => [x.getAttribute('aria-label') || x.textContent.trim().slice(0, 12), Math.round(x.getBoundingClientRect().width), Math.round(x.getBoundingClientRect().height)]).filter((q) => q[1] < mini || q[2] < mini), mini);
-        dit(petits.length === 0, `${t} · H : chaque bouton de l'éditeur fait ${tel ? '44 px au doigt' : '40 px (touche du studio, souris)'} au moins`, petits);
+        dit(petits.length === 0, `${t} · H : chaque bouton de l'éditeur fait ${tel ? '44 px au doigt' : '36 px (souris)'} au moins`, petits);
         await toucher(pg, '[data-meuble-enregistrer]');
         await pg.waitForTimeout(900);
         const nouv = await pg.evaluate(() => { const s = [...document.querySelectorAll('[data-meuble]')].find((x) => x.querySelector('.vrm-s2d-nom') && x.querySelector('.vrm-s2d-nom').textContent === 'Étagère test'); if (!s) return null; const cs = [...s.querySelectorAll('.vrm-s2d-case')]; return { id: s.getAttribute('data-meuble'), coul: s.getAttribute('data-couleur'), type: s.getAttribute('data-meuble-type'), n: cs.length, ciel: cs.filter((c) => c.getAttribute('data-couleur') === 'ciel' && c.hasAttribute('data-couleur-propre')).map((c) => c.getAttribute('data-case-ici').split(':')[1]).join(','), sauge: cs.filter((c) => c.getAttribute('data-couleur') === 'sauge').length }; });
@@ -311,8 +327,8 @@ async function retirerCase(pg, n) {
         await pg.waitForTimeout(500);
         const ordre2 = await pg.evaluate(() => [...document.querySelectorAll('[data-meuble]')].map((x) => x.getAttribute('data-meuble')).slice(0, 2).join(','));
         dit(ordre2 === 'mB,mA', `${t} · G : « Descendre » le Garage le met après le Bureau`, ordre2);
-        const rondPetit = await pg.evaluate((mini) => [...document.querySelectorAll('[data-meuble-menu],[data-meuble-glisser],[data-meuble-monter],[data-meuble-descendre],[data-meuble-modifier]')].filter((x) => x.getClientRects().length).map((x) => x.getBoundingClientRect()).filter((q) => q.width < mini || q.height < mini).length, tel ? 43.5 : 39.5);
-        dit(rondPetit === 0, `${t} · H : les gestes du meuble (menu, poignée) font ${tel ? 44 : 40} px au moins`, rondPetit);
+        const rondPetit = await pg.evaluate((mini) => [...document.querySelectorAll('[data-meuble-menu],[data-meuble-glisser],[data-meuble-monter],[data-meuble-descendre],[data-meuble-modifier]')].filter((x) => x.getClientRects().length).map((x) => x.getBoundingClientRect()).filter((q) => q.width < mini || q.height < mini).length, tel ? 43.5 : 35.5);
+        dit(rondPetit === 0, `${t} · H : les gestes du meuble (menu, poignée) font ${tel ? 44 : 36} px au moins`, rondPetit);
         // ── H ──
         await pg.waitForTimeout(1500);
         const garde = await pg.evaluate(() => { try { const l = JSON.parse(localStorage.getItem('vrm_meubles')); const b = l.find((m) => m.id === 'mB'); return b && b.gravite === false && Array.isArray(b.planches) && b.cols === 7 && b.rows === 10 && b.name === 'Bureau' && l.length === 5; } catch (_) { return false; } });
@@ -320,6 +336,26 @@ async function retirerCase(pg, n) {
         const x = await pg.evaluate(() => ({ sw: document.documentElement.scrollWidth, cw: document.documentElement.clientWidth }));
         dit(x.sw <= x.cw + 1, `${t} · H : aucune page plus large que l'écran`, x);
         dit(r.errs.length === 0, `${t} · H : aucune erreur d'app`, r.errs.join(' | '));
+        await r.ctx.close();
+      });
+      // ── K, LE DESIGN SERVI : rien d'une plateforme cachée, au Stock puis sur la fiche de N°20 (en vente aussi sur Leboncoin) ──
+      if (complet) await essaie(t + ' · design servi', async () => {
+        const r = await rendre(b, tel, sombre, true); const pg = r.pg;
+        const traces = () => pg.evaluate(() => { const vu = (x) => x.getClientRects().length > 0; const L = [];
+          for (const a of ['data-marque-site', 'data-site', 'data-fsc-site', 'data-fiche-site']) for (const x of document.querySelectorAll(`[${a}="leboncoin"],[${a}="vestiaire"]`)) if (vu(x)) L.push(a + '=' + x.getAttribute(a));
+          return [...new Set([...L, ...((document.body.innerText || '').match(/[^\n]{0,30}(?:le ?bon ?coin|vestiaire collective)[^\n]{0,20}/gi) || [])])]; });
+        const CASE20 = tel ? '[data-v4st-nums="20"]' : '[data-et-etagere] [data-case-num="20"]';
+        dit(r.lbcServi && !!(await pg.$(CASE20)), `${t} · K6 : le Stock servi montre N°20, l'annonce Leboncoin est bien lue (sinon K6 ne prouverait rien)`, { lu: r.lbcServi });
+        const t1 = await traces();
+        if (CAPT) await pg.screenshot({ path: path.join(CAPT, `etag-${v}-7-servi.png`) });
+        dit(!t1.length, `${t} · K6 : aucune trace de Leboncoin ni de Vestiaire au Stock (design servi)`, t1);
+        await toucher(pg, CASE20); await pg.waitForSelector('[data-fiche-site="vinted"]', { state: 'attached', timeout: 10000 }).catch(() => {}); await pg.waitForTimeout(1200);
+        const f = await pg.evaluate(() => [...document.querySelectorAll('[data-fiche-site]')].map((x) => x.getAttribute('data-fiche-site')));
+        const t2 = (await traces()).filter((x) => !t1.includes(x));
+        if (CAPT) await pg.screenshot({ path: path.join(CAPT, `etag-${v}-8-servi-fiche.png`) });
+        dit(f.includes('vinted') && f.includes('ebay'), `${t} · K7 : la fiche servie de N°20 dit ses sites visibles (Vinted, eBay)`, f);
+        dit(!t2.length && !f.includes('leboncoin'), `${t} · K7 : aucune trace de Leboncoin sur la fiche de N°20 (design servi)`, t2);
+        dit(r.errs.length === 0, `${t} · K : aucune erreur d'app (design servi)`, r.errs.join(' | '));
         await r.ctx.close();
       });
     }
