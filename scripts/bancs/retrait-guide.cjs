@@ -12,7 +12,7 @@
 //   R4 AVEC l'extension (son ordinateur allumé, compte dans l'onglet) : « Retirer pour moi » ⇒ « Retirer de 2 sites ? » ⇒ « Oui »
 //      ⇒ « Mise en pause… » ; la coche n'apparaît QUE quand le registre / le journal relus le disent ; « 2 sur 3 » ;
 //   R5 Vestiaire relu hors ligne ⇒ « Retirée partout » puis « Imprimer le bordereau » ;
-//   R6 ≥ 44 px, rien ne déborde, aucune erreur ; mouvement réduit : aucune animation ni transition.
+//   R6 ≥ 44 px au doigt, ≥ 36 px à la souris (règle du 5 nov., gardée depuis), rien ne déborde, aucune erreur ; mouvement réduit : aucune animation ni transition.
 //  Vidéo (images calculées par Playwright) : BANC_VIDEO=<dossier> — un parcours sans, un avec l'extension.
 //  BANC_DIST=<dist d'avant> pour prouver le rouge. Un banc ne meurt pas : il rapporte.
 // ═════════════════════════════════════════════════════════════════════════════
@@ -50,7 +50,7 @@ function semer(base, { avecExt }) {
 const ligne = (base, id) => base.rows.find((r) => r.id === id);
 const etats = (pg) => pg.evaluate(() => Object.fromEntries([...document.querySelectorAll('[data-rpg-ligne]')].map((e) => [e.dataset.rpgLigne, e.dataset.rpgEtat])));
 const DEBORDE = () => { const W = document.documentElement.clientWidth; return [...document.querySelectorAll('.rpg-feuille *, .rpg-carte *')].filter((e) => { const b = e.getBoundingClientRect(); return b.width && (b.right > W + 1 || b.left < -1); }).map((e) => e.className || e.tagName).slice(0, 5); };
-const PETITS = () => [...document.querySelectorAll('.rpg-feuille button, .rpg-feuille a, .rpg-carte button')].filter((e) => e.getClientRects().length && !e.disabled).map((e) => { const b = e.getBoundingClientRect(); return { t: (e.textContent || e.getAttribute('aria-label') || '').trim().slice(0, 30), h: Math.round(b.height), l: Math.round(b.width) }; }).filter((x) => x.h < 44 || x.l < 44);
+const PETITS = () => [...document.querySelectorAll('.rpg-feuille button, .rpg-feuille a, .rpg-carte button')].filter((e) => e.getClientRects().length && !e.disabled).map((e) => { const b = e.getBoundingClientRect(); return { t: (e.textContent || e.getAttribute('aria-label') || '').trim().slice(0, 30), h: Math.round(b.height), l: Math.round(b.width) }; }).filter((x) => { const min = navigator.maxTouchPoints > 0 || !matchMedia('(hover: hover) and (pointer: fine)').matches ? 44 : 36; return x.h < min || x.l < min; });
 
 async function parcours(nav, ICI, vue, { avecExt, video }) {
   const base = B.fabriquer(); semer(base, { avecExt });
@@ -98,7 +98,7 @@ async function parcours(nav, ICI, vue, { avecExt, video }) {
   const NOMS = { leboncoin: 'Leboncoin', ebay: 'eBay', vestiaire: 'Vestiaire' };
   J.dit(nom, 'R2 la feuille : titre « Vendue sur Vinted », « 58 € · modèle », N° 17, une ligne par annonce (photo, « Site · état », compte entier, titre) SANS prix', f && /^Vendue sur Vinted$/.test((f.titreTete || '').trim()) && /58/.test(f.vendue) && /Dunk Low Panda/.test(f.vendue) && f.num && f.lignes.length === N && f.lignes.every((l) => AUTRES.includes(l.site)) && f.lignes.every((l) => l.img && /Dunk Low Panda/.test(l.titre) && /42/.test(l.titre) && l.compte && !l.coupe && !l.euro && new RegExp('^' + (NOMS[l.site] || '?') + ' · \\S').test(l.quoi || '')), JSON.stringify(f));
   await pg.screenshot({ path: path.join(SORTIE, `${nom}-2-feuille.png`) });
-  J.dit(nom, 'R6 aucune cible < 44 px, rien ne déborde', !(await pg.evaluate(PETITS)).length && !(await pg.evaluate(DEBORDE)).length, JSON.stringify({ petits: await pg.evaluate(PETITS), deborde: await pg.evaluate(DEBORDE) }));
+  J.dit(nom, 'R6 aucune cible < 44 px au doigt (36 à la souris), rien ne déborde', !(await pg.evaluate(PETITS)).length && !(await pg.evaluate(DEBORDE)).length, JSON.stringify({ petits: await pg.evaluate(PETITS), deborde: await pg.evaluate(DEBORDE) }));
   const n = await pg.evaluate(() => Number(document.querySelector('[data-rpg-pour-moi]')?.dataset.rpgPourMoi || 0));
   if (!avecExt) {
     J.dit(nom, 'R3 sans extension : « Retirer pour moi » ne porte que l’annonce eBay (l’API)', n === 1, `pour moi : ${n}`);
@@ -148,13 +148,15 @@ async function parcours(nav, ICI, vue, { avecExt, video }) {
   const tousFaits = N === 1 ? /annonce eBay mise en pause/ : new RegExp(`retirée de ${N} autres sites`);
   await pg.waitForTimeout(1500);
   const fin = await pg.evaluate(() => { const b = document.querySelector('[data-rpg-imprimer]'); const f = document.querySelector('.rpg-feuille'); return { fini: !!document.querySelector('[data-rpg-fin]'), titre: document.querySelector('.rpg-fin-titre')?.textContent, sous: document.querySelector('.rpg-fin-sous')?.textContent, imprimer: b?.textContent,
-    fond: b ? getComputedStyle(b).backgroundColor : '', encre: f ? getComputedStyle(f).getPropertyValue('--n-encre').trim() : '', hFeuille: f ? Math.round(f.getBoundingClientRect().height) : 0, hEcran: innerHeight }; });
+    fond: b ? getComputedStyle(b).backgroundColor : '', texte: b ? getComputedStyle(b).color : '', encre: f ? getComputedStyle(f).getPropertyValue('--n-accent').trim() : '', hFeuille: f ? Math.round(f.getBoundingClientRect().height) : 0, hEcran: innerHeight }; });
   // (11 déc.) Fini : le titre dit encore OÙ c'est vendu, la ligne dessous ce que VRM a fait ailleurs (jamais « Retirée partout » seul) ;
-  // le plein est l'encre v4 (jamais le bleu-gris pâle qui avait l'air éteint).
+  // le plein est l’accent teal (30 déc. ; l’encre v4 avant), jamais le bleu-gris pâle qui avait l’air éteint.
   const rgb = (c) => (/\d+(\.\d+)?/g.exec(c) ? c.match(/\d+(\.\d+)?/g).slice(0, 3).map(Number) : []);
   const hex = (h) => { const m = /^#?([0-9a-f]{6})$/i.exec(h || ''); return m ? [0, 2, 4].map((i) => parseInt(m[1].slice(i, i + 2), 16)) : null; };
   const memeEncre = (() => { const a = rgb(fin.fond), e = hex(fin.encre) || rgb(fin.encre); return a.length === 3 && e && e.length === 3 && a.every((x, i) => Math.abs(x - e[i]) <= 2); })();
-  J.dit(nom, `R5 tout constaté ⇒ « Vendue sur Vinted » · « 58 € · ${N === 1 ? 'annonce eBay mise en pause' : `retirée de ${N} autres sites`} » puis « Imprimer le bordereau » (plein à l’encre v4)`, fin.fini && /^Vendue sur Vinted$/.test((fin.titre || '').trim()) && /58 €/.test(fin.sous || '') && tousFaits.test(fin.sous || '') && !/Retirée partout/.test(fin.titre || '') && /Imprimer le bordereau/.test(fin.imprimer || '') && memeEncre, JSON.stringify(fin));
+  const lum = (c) => { const v = c.map((x) => { const y = x / 255; return y <= 0.03928 ? y / 12.92 : ((y + 0.055) / 1.055) ** 2.4; }); return 0.2126 * v[0] + 0.7152 * v[1] + 0.0722 * v[2]; };
+  const lisible = (() => { const a = lum(rgb(fin.fond)), t = lum(rgb(fin.texte)); return (Math.max(a, t) + 0.05) / (Math.min(a, t) + 0.05) >= 4.5; })();
+  J.dit(nom, `R5 tout constaté ⇒ « Vendue sur Vinted » · « 58 € · ${N === 1 ? 'annonce eBay mise en pause' : `retirée de ${N} autres sites`} » puis « Imprimer le bordereau » (plein à l’accent teal — 30 déc., planche approuvée par Julien —, texte lisible dessus)`, fin.fini && /^Vendue sur Vinted$/.test((fin.titre || '').trim()) && /58 €/.test(fin.sous || '') && tousFaits.test(fin.sous || '') && !/Retirée partout/.test(fin.titre || '') && /Imprimer le bordereau/.test(fin.imprimer || '') && memeEncre && lisible, JSON.stringify(fin));
   await pg.screenshot({ path: path.join(SORTIE, `${nom}-7-fini.png`) });
   const err = JJ.erreurs.filter((e) => !/ResizeObserver|supabase\.co\/realtime|WebSocket|Service Worker registration blocked by Playwright/.test(e));
   J.dit(nom, 'R6 aucune erreur de page', !err.length, err.slice(0, 3).join(' | '));
