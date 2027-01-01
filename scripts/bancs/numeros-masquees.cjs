@@ -4,9 +4,9 @@
 //  avec `total_entries`, `panel_num_reserves.items[id]`, `photo_emprunte_{uid}`).
 //  M. Une annonce MASQUÉE par Vinted (`is_hidden`) liée par l'extension au N°5 réservé
 //     ⇒ sa fiche porte N°5, sans « nouveau » ; Annonces → Masquées la montre avec N°5.
-//  V. Une fiche N°7 dont la réservation liée dit N°3 ⇒ Annonces : « N° à vérifier » —
-//     « La fiche dit N°7 · l'extension avait réservé N°3 », « C'est bien le N°7 » et
-//     « Le carton dit N°3 » ; SON toucher « Le carton dit N°3 » ⇒ la fiche passe à N°3.
+//  V. Une fiche N°7 dont la réservation liée dit N°3 ⇒ (11 déc., Julien : « les numéros existent toujours bien sûr mais
+//     pas la suggestion de les écrire ») PLUS AUCUNE question : ni « N° à vérifier », ni « Le carton dit N°3 », nulle part ;
+//     et le N°7 ne change pas tout seul, à l'appareil comme au nuage (§5).
 //  R. Republiée dans l'app Vinted : N°6 (annonce 9401) a disparu, la nouvelle 9410 a la
 //     même photo (empreintes) ⇒ AUCUN N° neuf ; Ma journée en tête : « N°6 republiée ? » ;
 //     la feuille AVANT / MAINTENANT ; « Oui, garder N°6 » ⇒ 9410 porte N°6.
@@ -129,38 +129,32 @@ async function scenarioM(b, largeur, sombre) {
 
 async function scenarioV(b, largeur, sombre) {
   const mobile = largeur < 700, tag = tagDe(largeur, sombre), cap = capDe(largeur, sombre);
-  console.log(`\n── V. Fiche N°7, réservation N°3 : « N° à vérifier sur ton carton » (${tag})`);
+  console.log(`\n── V. Fiche N°7, réservation N°3 : plus de question, et N°7 ne bouge pas (${tag})`);
   const items = [ann(9301, 'Salomon XT-6 noire 41', 400, { ph: PH_C }), ann(9360, 'Adidas Spezial bleu marine taille 42,5', 50, { ph: PH_A })];
   const lignes = [{ id: 'panel_num_reserves', data: { attente: {}, items: { 9360: { numero: '3', at: ilYa(50) } } } }];
   const main = BASE_MAIN({ fiches: { 9360: { numero: '7', auto: true, numberedAt: ilYa(49), accountId: '111', photo: PH_A } } });
-  const { pg, ctx, errs } = await ouvrir(b, { url: '/?tab=annonces', largeur, sombre, main, items, lignes });
+  const { pg, ctx, errs, base } = await ouvrir(b, { url: '/?tab=annonces', largeur, sombre, main, items, lignes });
   try {
-    // (16 nov., intégration vague B) Depuis refonte-journee (« la liste d'abord »), les N° à vérifier vivent dans « À faire »
-    // (la feuille, au téléphone) : on l'ouvre quand la ligne y est rangée — le même chemin que lui.
-    await pg.waitForSelector('[data-verif-reserve="3"]', { state: 'attached', timeout: 20000 }).catch(() => {});
-    if (!(await pg.locator('[data-verif-reserve="3"]').first().isVisible().catch(() => false))) {
-      await pg.locator('[data-ui-afaire]').first().click().catch(() => {});
-      await pg.waitForSelector('[data-ui-afaire-feuille]', { timeout: 8000 }).catch(() => {});
+    // La ligne « N° à vérifier » vivait dans Annonces, puis dans « À faire » (16 nov.). Retirée à l'écran le 11 déc. (décision ci-dessus,
+    // `audit-numeros-sans-suggestion`) : on la cherche sur Annonces, Aujourd'hui et le Stock, une fois l'article LU (jamais sur une page vide).
+    const question = () => pg.evaluate(() => { const vu = (e) => e.getClientRects().length > 0 && getComputedStyle(e).visibility !== 'hidden';
+      const t = document.body.innerText.replace(/[\u00a0\u202f]/g, ' ');
+      return { lignes: [...document.querySelectorAll('[data-verif-carton], [data-verif-reserve], [data-verif-prendre-reserve]')].filter(vu).length, phrase: (t.match(/[^\n]*(carton dit|à vérifier sur|N° ?à vérifier|l'extension avait réservé|réservé N° ?3|bien le N° ?7|C['’]est écrit)[^\n]*/i) || [''])[0].slice(0, 120) }; });
+    await attendre(async () => Object.keys(await fiches(pg)).includes('9360') && (await pg.evaluate(() => /Spezial/.test(document.body.innerText))), 30000);
+    dit(await pg.evaluate(() => /Spezial/.test(document.body.innerText)), `${tag} : l'article est à l'écran d'Annonces`);
+    const q1 = await question();
+    dit(!q1.lignes && !q1.phrase, `${tag} : Annonces ne demande plus de vérifier un N°`, JSON.stringify(q1));
+    await capture(pg, `V-${cap}-annonces`);
+    for (const t of ['journee', 'garage']) {
+      await pg.goto(`http://localhost:${PORT}/?tab=${t}`, { waitUntil: 'domcontentloaded' });
+      await pg.waitForSelector(`.vrm-main[data-ecran="${t}"]`, { timeout: 20000 }).catch(() => {});
+      await pg.waitForTimeout(3500);
+      const q = await question(), ici = await pg.evaluate((t) => !!document.querySelector(`.vrm-main[data-ecran="${t}"]`), t);
+      dit(ici && !q.lignes && !q.phrase, `${tag} : ${t === 'journee' ? "Aujourd'hui" : 'le Stock'} ne demande pas de vérifier un N°`, JSON.stringify({ ici, ...q }));
+      await capture(pg, `V-${cap}-${t}`);
     }
-    const vu = await pg.waitForSelector('[data-verif-reserve="3"]', { timeout: 20000 }).then(() => true).catch(() => false);
-    dit(vu, `${tag} : Annonces montre la ligne « N° à vérifier » de cette paire`);
-    if (vu) {
-      const t = await pg.locator('[data-verif-carton="9360"]').innerText();
-      dit(/La fiche dit N°7/.test(t) && /réservé N°3/.test(t), `${tag} : « La fiche dit N°7 · réservé N°3 »`, t.replace(/\s+/g, ' ').slice(0, 160));
-      dit(/C'est bien le N°7/.test(t) && /Le carton dit N°3/.test(t), `${tag} : ses deux choix, nommés par les N°`, t.replace(/\s+/g, ' ').slice(0, 200));
-      const f0 = await fiches(pg);
-      dit((f0['9360'] || {}).numero === '7', `${tag} : rien n'a changé tout seul (N°7)`);
-      await pg.locator('[data-verif-carton="9360"]').scrollIntoViewIfNeeded().catch(() => {});
-      await capture(pg, `V-${cap}-a-verifier`);
-      const d = await deborde(pg, '[data-verif-carton="9360"]');
-      dit(d.length === 0, `${tag} : rien ne déborde de la ligne`, d.join(' | '));
-      await toucher(pg, '[data-verif-prendre-reserve="3"]', mobile);
-      await attendre(async () => ((await fiches(pg))['9360'] || {}).numero === '3', 8000);
-      const f = await fiches(pg);
-      dit((f['9360'] || {}).numero === '3', `${tag} : SON « Le carton dit N°3 » ⇒ la fiche porte N°3`, JSON.stringify(f['9360']).slice(0, 200));
-      await pg.waitForTimeout(900);
-      dit(!(await pg.$('[data-verif-reserve="3"]')), `${tag} : la ligne sort (vérifié)`);
-    }
+    const f = await fiches(pg), nuage = ((base.main || {}).vinted_annonce_numeros || {})['9360'] || {};
+    dit((f['9360'] || {}).numero === '7' && String(nuage.numero) === '7', `${tag} : rien n'a changé tout seul (N°7, appareil et nuage)`, `${(f['9360'] || {}).numero} / ${nuage.numero}`);
     dit(await pasDeCote(pg), `${tag} : aucune page qui défile de côté`);
     dit(errs.length === 0, `${tag} : aucune erreur d'app`, errs.join(' | ').slice(0, 200));
   } catch (e) { dit(false, `${tag} : le scénario V a tourné jusqu'au bout`, String(e && e.message).slice(0, 300)); await capture(pg, `V-${cap}-erreur`); }

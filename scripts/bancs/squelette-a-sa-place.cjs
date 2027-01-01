@@ -50,9 +50,10 @@ const VRAI = {
     rangee: '.n-v3-liste > .n-vt-rang', vignette: '.n-vt-rang .n-v3-vignette', rtitre: '.n-vt-rang .n-v3-ligne-titre' },
   annonces: { recherche: '.n-eg-recherche > .n-recherche', rfiltre: '.n-af-filtrer', creer: '[data-na-creer="annonces"]', spuce: '.n-fsc-fusion', segment: '[data-eg-tete-v3] .n-segmente-choix', ens: '.ens-bande', ranger: '.ens-ranger', tri: '.n-af-tri',
     rangee: '.n-v4a-liste .n-ar-glisse', vignette: '.n-ar-glisse .n-ar-photo', rtitre: '.n-ar-glisse .n-ar-titre', rsous: '.n-ar-glisse .n-ar-meta' },
-  achats: { acarte: '.apt-geo, [data-apt-geo], .av3-tel > :first-child', acase: '[data-av3-tuile]', afiltre: '[data-achats-filtres-ouvrir]', rangee: '.apt-colis, .av3-tel [data-apt-colis]' },
+  achats: { abande: '.dpb', acarte: '.apt-geo, [data-apt-geo]', acase: '[data-av3-tuile]', afiltre: '[data-achats-filtres-ouvrir]', rangee: '.apt-colis, .av3-tel [data-apt-colis]' },
   messages: { alertes: '.vrm-main .n-groupe-carte', vues: '.vg-ms-vues .n-segmente-choix', mrangee: '.vg-ms-liste .vg-fil' },
-  favoris: { alertes: '.vrm-main .n-groupe-carte' },
+  // (1er janv.) L'écran du 31 déc. : l'état, la recherche. La ligne des alertes n'est dessinée en haut que si elle y était (elle est au pied sinon) : pas exigée, comparée quand elle est là.
+  favoris: { alertes: '.vrm-main .n-groupe-carte', fetat: '.vfi-etat', fcherche: '.vfi-cherche > :first-child' },
   journee: { lab: '.n-v4-lab', gros: '.n-v4-gros', sous: '.n-v4-heros .n-v4-sous', graphe: '.n-v4-graphe', plein: '.n-v4-plein', jcreer: '[data-na-creer]', case: '.n-v4-duo > *', photo: '.n-v4-photos > *', indseg: '.n-v4-ind-seg' },
 };
 // Un trait de texte (sa largeur suit le texte lu) : DANS son bloc vrai, même bord gauche. Les autres : les quatre bords.
@@ -63,14 +64,14 @@ const CENTRE = new Set(['tri', 'jcreer']);
 const LIGNE = new Set(['statuts']);
 // Ce dont la place dépend des DONNÉES (un groupe daté, un colis pressé en tête) : jugé à la visite « revenu » (l'appareil a vu l'écran
 // une fois, src/attente/formesVues.js), pas à la toute première. Les boutons, les titres et les onglets sont jugés aux DEUX visites.
-const DES_DONNEES = new Set(['rangee', 'vignette', 'rtitre', 'rsous', 'mrangee', 'lab']);
+const DES_DONNEES = new Set(['rangee', 'vignette', 'rtitre', 'rsous', 'mrangee', 'lab', 'acarte']);   // acarte : la carte des relais n'existe que si un colis a un point situé
 const TETE = ['espretour', 'espplus', 'titre', 'rond'];
 const REQUIS = {
   ventes: [...TETE, 'aide', 'statuts', 'spuce', 'filtre', 'plein', 'rangee', 'vignette'],
   annonces: [...TETE, 'aide', 'recherche', 'rfiltre', 'creer', 'segment', 'ens', 'ranger', 'tri', 'rangee', 'vignette'],
-  achats: [...TETE, 'aide', 'acarte', 'acase', 'afiltre', 'rangee'],
+  achats: [...TETE, 'aide', 'abande', 'acarte', 'acase', 'afiltre', 'rangee'],
   messages: [...TETE, 'alertes', 'vues', 'mrangee'],
-  favoris: [...TETE, 'alertes'],
+  favoris: [...TETE, 'fetat', 'fcherche'],
   journee: ['lab', 'gros', 'graphe', 'plein', 'jcreer', 'case', 'photo'],
 };
 
@@ -165,7 +166,7 @@ function sonde() {
           const eTous = []; for (const [k, l] of Object.entries(m.vus)) for (const x of l) { const e = juger(k, x.b); if (e) eTous.push(`${e} (${x.t} ms)`); }
           dire(!eTous.length, `${T} · S2 tout bloc gris vu avant l'écran recouvre son bloc vrai${eTous.length ? ' — ' + eTous.slice(0, 6).join(' | ') + (eTous.length > 6 ? ` … (${eTous.length})` : '') : ''}`);
           const noms = new Set(Object.keys(m.vus).map((k) => k.split('|')[1].split('#')[0]));
-          const manque = (REQUIS[onglet] || []).filter((n) => !noms.has(n));
+          const manque = (REQUIS[onglet] || []).filter((n) => !noms.has(n) && !(n === 'acarte' && visite === 'neuf'));   // jamais vue : rien n'est tenu (src/attente/formesVues.js)
           dire(!manque.length, `${T} · S3 le squelette porte la forme de l'écran${manque.length ? ' — il manque : ' + manque.join(', ') : ''}`);
           // L'écran posé au repos note la place de ses rangées (App.jsx, 3,5 s puis 9 s) : la visite suivante la relit.
           if (visite === 'neuf' && VRAI[onglet] && onglet !== 'favoris' && onglet !== 'journee') await o.pg.waitForFunction((t) => { try { return !!JSON.parse(localStorage.getItem('vrm_formes_vues') || '{}')[t]; } catch (_) { return false; } }, onglet, { timeout: 14000 }).catch(() => console.log('   ·  la place des rangées n’a pas été notée'));

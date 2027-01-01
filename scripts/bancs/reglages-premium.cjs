@@ -284,7 +284,7 @@ async function interrupteurs(pg, T) {
                 const egal = (e) => (e.innerText || '').trim() === t.trim();
                 // (le titre de la barre du téléphone est hors de `.vrm-set` : on compte dans tout l'écran, sans le sommaire ni les barres de navigation)
                 const lu = (e) => { const q = e.getBoundingClientRect(); return !(q.width <= 2 && q.height <= 2) && !e.closest('.vrm-sr, .vrm-sr-seul'); };
-                return [...document.querySelectorAll('.vrm-set *, .n-v3-titre, .n-v3-titre *')].filter((e) => egal(e) && vis(e) && lu(e) && ![...e.children].some(egal) && !e.closest('button, a, summary, nav, .vrm-pm-sommaire')).length;
+                return [...document.querySelectorAll('.vrm-set *, .n-v3-titre, .n-v3-titre *, .n-v3-titre-dessous, .n-v3-titre-dessous *')].filter((e) => egal(e) && vis(e) && lu(e) && ![...e.children].some(egal) && !e.closest('button, a, summary, nav, .vrm-pm-sommaire')).length;
               }, titre);
               dit(nTitre === 1, `${T} › « ${titre} » : le titre n’est écrit qu’une fois`, `${nTitre} fois`);
               // (1er nov.) Le serveur n'a pas dit combien d'appareils sont abonnés : la ligne

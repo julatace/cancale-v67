@@ -182,4 +182,5 @@ export default {
   "se.vrac.astuce": "Tipp: Ein weißes Blatt zwischen zwei Artikeln trennt sie.",
   "se.prixGrille": "Preis von Artikel {n}",
   "se.vrac.unParUn": "Ein Foto = ein Artikel",
+  "se.validerSuivant": "Bestätigen, nächster Artikel",
 };

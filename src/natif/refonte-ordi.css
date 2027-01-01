@@ -54,6 +54,8 @@
   .vrm-main h1.n-grand-titre { max-width: none !important; margin: 0 -32px 16px !important; padding: 0 32px !important; height: 60px !important; min-height: 60px !important; display: flex !important; align-items: center !important; border-bottom: 1px solid var(--ro-filet) !important; font: 600 17px/24px var(--n-police) !important; letter-spacing: -.01em !important; color: var(--ro-t) !important; }
   .vrm-main :is(.vrm-tache-tete > h1, .vrm-tete-row h1.vrm-display, h1.sj-titre, h1.vrm-fu-titre-tete, h1.sm-titre, .v2-titre-ligne > h1, .n-tb-titre, .vrm-set-tete > .vrm-set-h1) { font: 600 17px/24px var(--n-police) !important; letter-spacing: -.01em !important; color: var(--ro-t) !important; margin: 0 !important; }
 
+  .vrm-main .px-attente-messages { width: 380px; margin-left: calc(-1 * var(--ro-marge)); box-sizing: border-box; border-right: 1px solid var(--ro-filet); min-height: 100dvh; }
+  @media (max-width: 1100px) { .vrm-main .px-attente-messages { width: 320px; } }
   .vrm-app-shell > .vrm-main { --ro-marge: 32px; padding: 0 var(--ro-marge) 80px !important; position: relative !important; }
   .vrm-main :is(.vrm-attente, .vrm-attente-pret, .vrm-tache, .vrm-finance-page, .vrm-achats, .vrm-day-layout, .n-page, .n-page-contenu) { max-width: none !important; }
   .vrm-main .vrm-attente-pret > *, .vrm-main .vrm-attente-pret > div > .vrm-day-layout { width: auto !important; max-width: none !important; margin-inline: 0 !important; }
@@ -103,7 +105,7 @@
   /* (27 déc., revue des boutons) « Toutes · au moins N » s'écrivait SUR l'onglet « Toutes » et collé à « À envoyer » : au bout de la rangée. */
   .vrm-main .n-vt-segment > .vq-au-moins { order: 9 !important; flex-wrap: nowrap !important; margin: 0 16px 0 auto !important; padding-left: 22px !important; white-space: nowrap !important; font: 400 13px/18px var(--n-police) !important; color: var(--ro-t2) !important; }
   .vrm-main.vrm-main.vrm-main .n-ad-puce-n.n-fsc-n-site { color: var(--ro-t) !important; }   /* (27 déc.) 12 px : lisible à 4,5:1 */
-  .vrm-main .n-vt-segment .n-segmente-n { color: var(--ro-t) !important; background: transparent !important; font: 400 12px/18px var(--n-police) !important; padding: 0 !important; }
+  .vrm-main .n-vt-segment .n-segmente-n { color: var(--ro-t) !important; background: transparent !important; font: 400 12px/18px var(--n-police) !important; padding: 0 !important; font-variant-numeric: tabular-nums !important; }
   .vrm-main .vrm-argent-nav, .vrm-main .vrm-argent-nav :is(.vrm-seg-cadre, .vrm-seg) { background: transparent !important; box-shadow: none !important; border-radius: 0 !important; padding: 0 !important; }
   .vrm-main .vrm-argent-nav .vrm-seg { display: flex !important; gap: 22px !important; width: 100% !important; }
   .vrm-main .vrm-argent-nav .vrm-seg-btn { flex: 0 0 auto !important; padding: 0 !important; background: transparent !important; box-shadow: none !important; border: 0 !important; border-radius: 0 !important; border-bottom: 2px solid transparent !important; color: var(--ro-t2) !important; font: 500 13.5px/20px var(--n-police) !important; }

@@ -13,6 +13,11 @@ import { usePubStatsAchats } from '../../achats/usePubStatsAchats.js';
 import { ownerAchats } from '../../achats/outilsJournee.js';
 import { depensesPeriodes } from '../../achats/depensesPeriodes.js';
 import { PERIODES_JOURNEE, EVT_OUVRIR_STATS_ACHATS } from '../../achats/statsAchatsLigne.js';
+import { useSommes } from '../../abonnement/ChiffreFerme.jsx';
+import { Cadenas } from '../../abonnement/Cadenas.jsx';
+import { OFFRE_CIBLE_CALCULS } from '../../abonnement/calculsOffre.js';
+import { ouvrirOffres } from '../../abonnement/ouvrirOffres.js';
+import { cleNomOffre } from '../../abonnement/offresInclus.js';
 import './depenses-bande.css';
 
 const eur = (x) => { if (x == null) return '—'; const n = Math.round(Number(x) * 100) / 100, d = Number.isInteger(n) ? 0 : 2; return monnaie(n, 'EUR', { minimumFractionDigits: d, maximumFractionDigits: d }); };
@@ -36,13 +41,20 @@ export function useDepenses() {
 // `cases` : à l'ordinateur, la bande de chiffres du dessous dit déjà « Dépensé · décembre » : la bande n'y porte que le jour et la semaine (jamais deux fois le
 // même nombre) ; « Ce mois » reste dans la feuille, à un toucher.
 export function DepensesBande({ lecture = null, cases = PERIODES_JOURNEE }) {
-  const D = useDepenses(), [ouverte, setOuverte] = React.useState('');
+  // (1er janv. 2027) Julien : « tu peux voir tes achats et tes ventes, mais pas la somme de tout ça ». Au Gratuit, ces trois totaux se lisaient en clair : un
+  // cadenas à leur place (un toucher ouvre l'offre), et aucun montant dans la page ; offre pas encore lue ⇒ « — ».
+  const sommes = useSommes(ownerAchats()), lu = useDepenses(), D = sommes === 'oui' ? lu : null, [ouverte, setOuverte] = React.useState('');
+  const ferme = sommes === 'non', inclus = ferme ? tr('calculs.inclusCourt', { offre: tr(cleNomOffre(OFFRE_CIBLE_CALCULS)) }) : '';
   const partielle = !!(lecture && !lecture.complet);
   return (
-    <section className="dpb" data-dpb={D ? 'lu' : 'passu'} aria-label={tr('dpb.titre')}>
+    <section className="dpb" data-dpb={ferme ? 'ferme' : D ? 'lu' : 'passu'} aria-label={tr('dpb.titre')}>
       <div className="dpb-cases" style={{ '--dpb-n': cases.length }}>
         {/* (1er janv.) Le nom lu EST le texte vu (axe « label-content-name-mismatch ») ; la phrase entière (« 12 € de plus. Hier à 18 h 40 : 30 €. ») suit, pour le lecteur d'écran. */}
         {cases.map((p) => { const x = D && D[p], sous = !x ? '' : partielle ? tr('dpb.pasTout') : x.raison === 'relu' ? tr('dpb.pasRelu') : x.sansPrix ? tr('sa.sansPrixCourt', { n: x.sansPrix }) : x.ecart != null ? texteEcart(x.ecart) : '';
+          if (ferme) return (
+            <button key={p} type="button" className="sb-touche dpb-case" onClick={() => ouvrirOffres(OFFRE_CIBLE_CALCULS)} data-dpb-case={p} data-calcul-ferme="eur" data-proposer-cible={OFFRE_CIBLE_CALCULS} aria-label={tr('dpb.p.' + p) + ' · ' + inclus}>
+              <span className="dpb-lib">{tr('dpb.p.' + p)}</span><b className="dpb-v" aria-hidden="true"><Cadenas taille={16}/></b><span className="dpb-e">{inclus}</span>
+            </button>);
           return (
             <button key={p} type="button" className="sb-touche dpb-case" disabled={!D} onClick={() => setOuverte(p)} data-dpb-case={p} data-dpb-total={x ? cents(x.total) : ''} data-dpb-ecart={x && x.ecart != null ? cents(x.ecart) : ''} data-dpb-sans-prix={x ? String(x.sansPrix) : ''}>
               <span className="dpb-lib">{tr('dpb.p.' + p)}</span><b className="dpb-v">{x ? eurCase(x.total) : '—'}</b><span className="dpb-e">{sous || '\u00a0'}</span>{sous && !partielle && !x.sansPrix && x.raison !== 'relu' ? <span className="vrm-sr">{phraseEcart(p, x)}</span> : null}
