@@ -458,6 +458,6 @@
     const tip = R.querySelector('.ge9 .ge-tip'); if (tip) R.querySelectorAll('.ge9 [data-tip]').forEach((x) => { x.addEventListener('pointermove', (ev) => { if (ev.pointerType === 'touch') return; tip.textContent = x.getAttribute('data-tip'); tip.hidden = false; const w = tip.offsetWidth, W = innerWidth; tip.style.left = Math.max(8, Math.min(W - w - 8, ev.clientX + 14)) + 'px'; tip.style.top = Math.max(8, ev.clientY - tip.offsetHeight - 12) + 'px'; }); x.addEventListener('pointerleave', () => { tip.hidden = true; }); });
   }
   const PAGES = { comptabilite, statistiques, stock: stockage };
-  function page(k, o) { if (o) O = o; return PAGES[k] ? `<style data-vrm-gestion-css>${CSS}</style><section class="ge9" data-pg9="${k}" data-ge9="${k}">${PAGES[k]()}<div class="ge-tip" hidden></div></section>` : ''; }
+  function page(k, o) { if (o) O = o; return PAGES[k] ? `<style data-vrm-gestion-css>${CSS}</style><section class="ge9" data-pg9="${k}" data-ge9="${k}">${k === 'stock' ? '' : `<p class="ge-tc" data-ge-portee>${esc(T('ge_portee'))}</p>`}${PAGES[k]()}<div class="ge-tip" hidden></div></section>` : ''; }
   globalThis.VRM_GESTION = Object.freeze({ page, brancher, a: (k) => !!PAGES[k], oublier: () => { S.d = undefined; S.at = 0; S.m = {}; ST.s = undefined; } });
 })();
