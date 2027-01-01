@@ -16371,8 +16371,8 @@ function Comptabilite({ besoins = null, filtreNatif = null, accounts, only, gara
   // des chiffres restait « en lecture » et l'écran ne s'ouvrait qu'au PLAFOND de 2,5 s, 1,7 s après ses données. Banc attente-levee.
   usePreparation('vrm_colis_retirer', litRetraits && accounts.length > 0, repondue(buys));
   // (27 déc.) Leboncoin ou eBay ILLISIBLE (`null`) : aucun bénéfice ne sera publié (§5) — « pas su » tout de suite, jamais « lecture… » sans fin.
-  usePreparation('vrm_benefice_jours', accounts.length > 0, repondue(sales), !!(sales && sales.error) || !!baseKO || lbcLu === null || ebayCmd === null);
-  usePreparation('vinted_urssaf_mois', accounts.length > 0, repondue(sales), !!(sales && sales.error) || !!baseKO);
+  usePreparation('vrm_benefice_jours', accounts.length > 0 || vintedHorsProfil, repondue(sales), !!(sales && sales.error) || !!baseKO || lbcLu === null || ebayCmd === null);
+  usePreparation('vinted_urssaf_mois', accounts.length > 0 || vintedHorsProfil, repondue(sales), !!(sales && sales.error) || !!baseKO);
   const prepCompta = useEnPreparation(CLES_PREPAREES);
   // Les résumés : seulement sur Messages, relus quand la liste change, au plus une
   // fois par minute (une lecture de ~1 400 lignes, en scalaires).

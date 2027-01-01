@@ -33913,6 +33913,7 @@ function AppCoeur() {
   const facturesIci = calculsCoque === true && porteEcranApp(porteeCoque, 'compta') !== 'ferme' && porteEcranApp(porteeCoque, 'invoices') !== 'ferme';
   const useState = useStateEgal;
   const profilNavigation = useProfilVendeur();
+  const vintedHorsProfilCoque = Array.isArray(profilNavigation.plateformes) && profilNavigation.plateformes.length > 0 && !profilNavigation.plateformes.includes('vinted');   // la règle de Ventes (`vintedHorsProfil`)
   // (12 déc., premier-contact — revue) Aucun compte relié (PROUVÉ) : le scanner de la latérale ne trouverait rien, il se tait.
   const sansCompteCoque = useAucunCompte() === true;
   // (17 nov.) Le nouveau design (essai) : un menu plateforme · compte sous le grand titre des tâches.
@@ -39466,8 +39467,9 @@ function AppCoeur() {
         {completerDemande ? <div hidden data-completer-hote=""><GardeEcran nom="completer" feuille onFermer={()=>setCompleterDemande(null)}><Comptabilite key="completer" only="completer" completer={completerDemande} onCompleterFermer={()=>setCompleterDemande(null)}
           accounts={vintedAccounts} liveStats={liveStatsVus} accountsReady={accountsLoaded} baseKO={baseKO} onNav={setTab} garageGrid={garageGrid}/></GardeEcran></div> : null}
         {/* (26 déc., Julien : « ouvrir quoi que ce soit… tout doit être lu ») Argent ouvert sans calcul frais : VRM le fait SEUL. L'écran
+            (1er janv. 2027) Le vendeur eBay seul aussi : sans compte Vinted le calcul ne partait jamais, « Montant pas encore calculé » sans fin.
             propriétaire (Ventes) tourne caché (`only="calculs"` : ses lectures et ses publications, aucun dessin), puis se retire. */}
-        {calculMonte(tab, calculsCoque)&&accountsLoaded&&!baseKO&&vintedAccounts.length ? <CalculArgentSeul ecran={tab}>{(besoins) => <Comptabilite key="calculs" only="calculs" besoins={besoins} accounts={vintedAccounts} liveStats={liveStatsVus} accountsReady={accountsLoaded} baseKO={baseKO} onNav={setTab} garageGrid={garageGrid}/>}</CalculArgentSeul> : null}
+        {calculMonte(tab, calculsCoque)&&accountsLoaded&&!baseKO&&(vintedAccounts.length||vintedHorsProfilCoque) ? <CalculArgentSeul ecran={tab}>{(besoins) => <Comptabilite key="calculs" only="calculs" besoins={besoins} accounts={vintedAccounts} liveStats={liveStatsVus} accountsReady={accountsLoaded} baseKO={baseKO} onNav={setTab} garageGrid={garageGrid}/>}</CalculArgentSeul> : null}
         <GardeEcran nom="lienvc" feuille><HoteLienVc comptes={vintedAccounts}/></GardeEcran>
         {visuels && <GardeEcran nom="visuels" feuille onFermer={()=>setVisuels(null)}>
           {/* (11 nov., lot visuels-reseaux) Carré 1080 et story 1080 × 1920, dessinés dans le navigateur ; rien n'est publié. */}
