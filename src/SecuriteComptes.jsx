@@ -20,7 +20,7 @@ import { tr, localeCourante } from './i18n/index.js';
 import { AvatarCompte } from './natif/CompteV4.jsx';   // (9 déc., v4) la photo de profil et le pseudo, partout où un compte s'affiche
 import {
   CLE_SECURITE, PREFIXE_ETAT_SECU, SELECT_ETAT_SECU, PREFIXES_JOURNAL, SECU_NOMS, SECU_TYPES_REGLABLES,
-  secuCle, secuReglages, secuPhrase, secuParis, poserReglage, poserArret, arretDeTous, etatDuCompte, septJours, tableauGestes,
+  secuCle, secuReglages, secuPhrase, secuParis, poserReglage, poserArret, arretDeTous, etatDuCompte, gestesDuJour, rienDit, septJours, tableauGestes,
   comptesSecurite, versHeure, depuisHeure, secuHeure,
 } from './securiteComptes.js';
 import { journeeCalme } from './offresSures.js';
@@ -131,15 +131,15 @@ export default function SecuriteComptes({ comptes = [] }) {
   const rangee = (c) => {
     const etat = rowsEtat === undefined ? undefined : etatDuCompte(rowsEtat, c.cle, maintenant);
     const reg = secuReglages(tout, c.plateforme, c.compte);
-    const auj = tableau && tableau[c.cle] ? tableau[c.cle].jours[jours[jours.length - 1]] : (tableau ? 0 : null);
+    const auj = gestesDuJour({ tableau, rowsEtat, cle: c.cle, jour: jours[jours.length - 1] });
     // « Tout arrêter » est dit UNE fois, en tête (§7) : chaque rangée dit son propre état.
-    const ph = etat === undefined ? null : secuPhrase({ plateforme: c.plateforme, compte: c.compte, etat: etat || {}, reg, arret: null, maintenant, aujourdhui: auj });
-    const texte = etat === undefined ? '…' : (etat === null ? tr('securite.etatPasSu') : phraseDe(ph));
+    const ph = etat === undefined ? null : secuPhrase({ plateforme: c.plateforme, compte: c.compte, etat: etat || {}, reg, arret: null, maintenant, aujourdhui: auj == null ? undefined : auj }), muet = rienDit(ph, auj);
+    const texte = etat === undefined ? '…' : (etat === null ? tr('securite.etatPasSu') : muet ? tr('securite.rienDit') : ph.niveau === 'ok' && auj === undefined ? '…' : phraseDe(ph));
     const freins = etat && etat.prudence && etat.prudence.depuis ? [{ vu: etat.prudence.depuis }] : [];
     const conseil = !!journeeCalme(freins, maintenant);
     const ici = ouvert === c.cle;
     return (
-      <div key={c.cle} className="vrm-ios-rangee vrm-secu-rangee" data-secu-compte={c.cle} data-secu-niveau={ph ? ph.niveau : (etat === null ? 'pas-su' : 'lecture')} data-secu-ouvert={ici ? '1' : '0'}>
+      <div key={c.cle} className="vrm-ios-rangee vrm-secu-rangee" data-secu-compte={c.cle} data-secu-niveau={muet ? 'pas-su' : ph ? ph.niveau : (etat === null ? 'pas-su' : 'lecture')} data-secu-ouvert={ici ? '1' : '0'}>
         <button type="button" className="vrm-ios-rangee-zone" aria-expanded={ici} onClick={() => setOuvert(ici ? '' : c.cle)}>
           <span className="vrm-ios-icone vrm-secu-initiale" aria-hidden="true"><AvatarCompte compte={{ uid: c.compte, login: c.nom, site: c.plateforme }} taille={28}/></span>
           <span className="vrm-ios-texte">

@@ -122,6 +122,22 @@ const situation = (pg) => pg.evaluate(() => { const s = document.querySelector('
         dit(r.length === 6 && r.every(([u, k, vue, w, h]) => w === 36 && h === 36 && (teintes[u] ? k === 'photo' && vue : k === 'initiale')), 'la photo quand elle existe, l’initiale sinon ; même taille (36)', r);
         await B.photo(pg, `photos-${forme}`); dit(!erreurs.length, 'aucune erreur', erreurs); await ctx.close();
       }
+      if (SEUL.includes('langues')) for (const lg of ['fr', 'en', 'es', 'it', 'de']) {
+        console.log(`\n── rien de coupé · ${lg} · ${forme}`);
+        const fautes = [], vus = [];
+        for (const [sc, pont, arret, code] of [['eteint', null, false, 'eteint'], ['eteint', { sous: { user_id: AUTRE.id, email: AUTRE.mail }, repond: false }, false, 'autre-vrm'], ['retard', null, false, 'retard']]) {
+          const { ctx, pg } = await ouvrir(forme, sc, pont, arret);
+          await ctx.addInitScript((l) => { globalThis.__vrmBancLangues = true; try { localStorage.setItem('vrm_langue', JSON.stringify(l)); } catch (_) {} }, lg);
+          await feuille(pg, sc, code); await attendre(900);
+          const r = await pg.evaluate(() => { const f = document.querySelector('[data-voyant-feuille]'); const c = [];
+            for (const x of f.querySelectorAll('*')) { if (x.closest('.vrm-sensible, .vrm-sr') || x.querySelector('.vrm-sensible') || !x.getClientRects().length || ![...x.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim())) continue;
+              for (let y = x; y && y !== f; y = y.parentElement) { const s = getComputedStyle(y); if (s.overflowY === 'auto' || s.overflowY === 'scroll') break; if (s.overflowX !== 'visible' && (y.scrollWidth > y.clientWidth + 1 || y.scrollHeight > y.clientHeight + 2) && y.clientHeight < 80) { c.push(x.textContent.trim().slice(0, 50)); break; } } }
+            return { c: [...new Set(c)], code: (f.querySelector('[data-fv-situation]') || { getAttribute: () => '' }).getAttribute('data-fv-situation'), g: ((f.querySelector('[data-fv-gardes]') || {}).innerText || '').replace(/\s+/g, ' '), l: document.documentElement.scrollWidth - innerWidth }; });
+          vus.push(r.code + ' : ' + r.g); if (r.c.length || r.l > 0 || r.code !== code) fautes.push(r);
+          if (code !== 'retard') await B.photo(pg, `langue-${lg}-${code}-${forme}`); await ctx.close();
+        }
+        dit(!fautes.length, `aucun texte coupé (pseudo mis à part) · ${vus[0]}`, fautes);
+      }
       if (SEUL.includes('ecrans')) {
         console.log(`\n── Connexions et Discrétion, onze comptes · ${forme}`);
         const { ctx, pg, erreurs } = await ouvrir(forme, 'eteint', null);
@@ -149,7 +165,10 @@ const situation = (pg) => pg.evaluate(() => { const s = document.querySelector('
           const r2 = pg.locator('.vrm-set-ligne').filter({ hasText: nom }).filter({ visible: true }).first(); const la = await r2.waitFor({ timeout: 40000 }).then(() => true, () => false); await attendre(1500);
           const vrai = la ? await r2.getAttribute('data-sous-ouvrir') : ''; if (la) await r2.click().catch(() => {});
           const v = await B.attendreQue(pg, 'eteint', ([nom, k]) => (![...document.querySelectorAll(`[data-sous-ouvrir="${k}"]`)].some((x) => x.getClientRects().length) && [...document.querySelectorAll('h1,h2,h3')].some((x) => x.getClientRects().length && x.innerText.trim() === nom) ? true : null), [nom, vrai], 20000);
-          dit(la && v, `« ${nom} » s’ouvre au toucher`, { la, vrai }); await attendre(1200); await B.photo(pg, `${id}-${forme}`);
+          dit(la && v, `« ${nom} » s’ouvre au toucher`, { la, vrai });
+          // Rien n'a été dit de ces onze comptes : « — » et sa raison, jamais « 0 gestes » ni « 0 points ».
+          await attendre(2500); const ps = await pg.evaluate(() => [...document.querySelectorAll('[data-secu-phrase], [data-sc-sous]')].filter((x) => x.getClientRects().length).map((x) => x.innerText.trim()));
+          dit(ps.length === 11 && !ps.some((t) => /(^|\D)0 (gestes?|points?)/.test(t)) && ps.some((t) => /^— · /.test(t)), `« ${nom} » : pas su ⇒ « — », jamais 0`, ps); await attendre(1200); await B.photo(pg, `${id}-${forme}`);
         }
         dit(!erreurs.length, 'aucune erreur', erreurs); await ctx.close();
       }

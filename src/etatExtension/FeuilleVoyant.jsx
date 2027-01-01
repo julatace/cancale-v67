@@ -127,11 +127,14 @@ const NOMS_GESTES = new Set(['repondre', 'accepter', 'refuser', 'contreOffre', '
 function Gardes({ g, sit, maintenant }) {
   const retour = sit.code === 'eteint';
   if (!(g && g.n) && !retour) return null;   // rien en attente (ou pas su) : seule l'extension éteinte le dit
-  const quoi = g && g.n ? g.gestes.map((x) => `${tr(NOMS_GESTES.has(x.geste) ? 'adist.g.' + x.geste : 'voy.r.autre')}${x.n > 1 ? ' × ' + x.n : ''}`).join(' · ') : '';
+  // Le titre n'a rien à sa droite (« 4 gestes ga… » était coupé par l'heure) : l'heure ouvre la 2e ligne, la date seulement si ce n'est pas
+  // aujourd'hui ; au plus trois gestes nommés, le reste compté.
+  const l = g && g.n ? g.gestes : [], jourDit = g && g.fin && new Date(g.fin).getDate() === new Date(maintenant).getDate();
+  const quoi = [g && g.n && g.fin ? tr('voy.r.jusqua', { quand: jourDit ? heureCourte(g.fin) : quandVu(g.fin, maintenant) }).replace(/^./, (c) => c.toUpperCase()) : '',
+    ...l.slice(0, 3).map((x) => `${tr(NOMS_GESTES.has(x.geste) ? 'adist.g.' + x.geste : 'voy.r.autre')}${x.n > 1 ? ' × ' + x.n : ''}`), l.length > 3 ? '+ ' + l.slice(3).reduce((a, x) => a + x.n, 0) : ''].filter(Boolean).join(' · ');
   return (
     <Groupe titre={tr(retour ? 'voy.r.titre' : 'voy.r.attente')} attrs={{ 'data-fv-gardes': g ? String(g.n) : 'passu' }}>
-      <Rangee titre={g === null ? '—' : g.n ? tr('voy.r.n', { n: g.n }) : tr('voy.r.zero')} sousTitre={g === null ? tr('voy.r.passu') : g.n ? quoi : tr('voy.r.relit')} sousLignes={2}
-        valeur={g && g.n && g.fin ? tr('voy.r.jusqua', { quand: new Date(g.fin).getDate() === new Date(maintenant).getDate() ? heureCourte(g.fin) : quandVu(g.fin, maintenant) }) : null}
+      <Rangee titre={g === null ? '—' : g.n ? tr('voy.r.n', { n: g.n }) : tr('voy.r.zero')} lignes={2} sousTitre={g === null ? tr('voy.r.passu') : g.n ? quoi : tr('voy.r.relit')} sousLignes={3}
         fin={g && g.n ? 'chevron' : null} onClick={g && g.n ? () => aller('?tab=adistance') : null}/>
     </Groupe>
   );
