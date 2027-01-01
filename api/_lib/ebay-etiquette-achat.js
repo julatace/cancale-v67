@@ -107,8 +107,14 @@ export function tarifsDuDevis(j) {
   return { quoteId: str(j.shippingQuoteId), expire: Date.parse(str(j.expirationDate)) || null, tarifs };
 }
 export const etatRegistre = (reg, orderId) => (reg && typeof reg === 'object' && reg.parCommande && reg.parCommande[orderId]) || null;
+// (31 déc.) Une réservation « achat » dont la réponse n'est jamais revenue (fonction coupée par l'hébergeur : 60 s au plus)
+// n'est plus « en cours » : on ne sait pas si l'achat est passé ⇒ « incertain » (à vérifier chez eBay), jamais bloquée
+// pour toujours sur « attends sa réponse », jamais rachetable seule.
+export const ACHAT_COUPE_MS = 10 * 60 * 1000;
+export const etatVu = (e, now = Date.now()) => (e && e.etat === 'achat' && !(now - Number(e.depuis) < ACHAT_COUPE_MS) ? { ...e, etat: 'incertain', verifie: false } : e);
 // La garde du double achat, pure.
-export function peutAcheter(e) {
+export function peutAcheter(e0, now = Date.now()) {
+  const e = etatVu(e0, now);
   if (!e) return { ok: false, raison: 'devis-absent' };
   if (e.etat === 'achete') return { ok: false, raison: 'deja-achete' };
   if (e.etat === 'achat') return { ok: false, raison: 'achat-en-cours' };
@@ -195,7 +201,7 @@ export function creerAchatEtiquette(d) {
     const m = manquesReglage(r); if (m.length) return refus(m[0], 400, { manques: m });
     const registre = await d.lireDonnee(reg(ctx), ctx.owner);
     if (registre === undefined) return refus('base', 503);
-    const e = etatRegistre(registre, orderId);
+    const e = etatVu(etatRegistre(registre, orderId), maint());
     if (e && (e.etat === 'achete' || e.etat === 'achat' || (e.etat === 'incertain' && e.verifie !== true))) return refus(e.etat === 'achete' ? 'deja-achete' : e.etat === 'achat' ? 'achat-en-cours' : 'incertain');
     const token = await jeton(ctx); if (!token) return refus('droit-logistics', 401, { reconnecter: true });
     const o = await d.lireCommande(ctx, orderId, token);
@@ -234,7 +240,7 @@ export function creerAchatEtiquette(d) {
     const choix = [];
     for (const x of lots) {
       const e = etatRegistre(registre, x.orderId);
-      const p = peutAcheter(e); if (!p.ok) return refus(p.raison, 409, { orderId: x.orderId });
+      const p = peutAcheter(e, now); if (!p.ok) return refus(p.raison, 409, { orderId: x.orderId });
       if (!(e.devis.at > 0) || now - e.devis.at > DEVIS_VALIDE_MS || (e.devis.expire && e.devis.expire <= now)) return refus('devis-perime', 409, { orderId: x.orderId });
       const t = e.devis.tarifs.find((y) => y.rateId === x.rateId);
       if (!t) return refus('tarif-inconnu', 409, { orderId: x.orderId });
@@ -246,13 +252,15 @@ export function creerAchatEtiquette(d) {
     const faits = [];
     for (const x of choix) {
       let pose = false;
-      const w = await majRegistre(ctx, x.orderId, (e) => { pose = false; if (!peutAcheter(e).ok) return undefined; pose = true; return { ...e, etat: 'achat', depuis: now }; });
+      const w = await majRegistre(ctx, x.orderId, (e) => { pose = false; if (!peutAcheter(e, now).ok) return undefined; pose = true; return { ...e, etat: 'achat', depuis: now }; });
       if (w !== true || !pose) { const rs = w === true ? 'achat-en-cours' : 'base'; faits.push({ orderId: x.orderId, ok: false, reason: rs, error: PHRASES[rs] }); continue; }
       const rep = await avecPermis('achat', () => appel(token, '/shipment/create_from_shipping_quote', { corps: { shippingQuoteId: x.quoteId, rateId: x.rateId } }));
       const fin = (etat, plus) => majRegistre(ctx, x.orderId, (e) => ({ ...(e || {}), etat, verifie: false, at: maint(), ...plus }));
       if (rep.muet || rep.status >= 500) { await fin('incertain', {}); faits.push({ orderId: x.orderId, ok: false, incertain: true, reason: 'incertain', error: PHRASES.incertain }); continue; }
       const s = rep.data || {};
-      if (!rep.ok || !str(s.shipmentId)) { const rs = droitRefuse(rep) ? 'droit-logistics' : 'refus-ebay'; await fin('echec', {}); faits.push({ orderId: x.orderId, ok: false, reason: rs, error: PHRASES[rs] }); continue; }
+      // (31 déc.) eBay a dit OUI (2xx) mais la réponse est coupée ou sans n° d'envoi : l'étiquette est peut-être payée ⇒ incertain, jamais un refus.
+      if (rep.ok && !str(s.shipmentId)) { await fin('incertain', {}); faits.push({ orderId: x.orderId, ok: false, incertain: true, reason: 'incertain', error: PHRASES.incertain }); continue; }
+      if (!rep.ok) { const rs = droitRefuse(rep) ? 'droit-logistics' : 'refus-ebay'; await fin('echec', {}); faits.push({ orderId: x.orderId, ok: false, reason: rs, error: PHRASES[rs] }); continue; }
       const rate = s.rate || {};
       const coutC = centimes(rate.baseShippingCost);
       const cout = coutC != null && str(rate.baseShippingCost.currency) ? { c: coutC, devise: str(rate.baseShippingCost.currency).toUpperCase() } : null;
@@ -284,7 +292,7 @@ export function creerAchatEtiquette(d) {
     const orderId = str(b && b.orderId);
     if (!ORDRE.test(orderId) || !b || b.confirme !== true) return refus('confirmer', 400);
     let fait = false;
-    const w = await majRegistre(ctx, orderId, (e) => { fait = false; if (!e || e.etat !== 'incertain') return undefined; fait = true; return { ...e, verifie: true, devis: null }; });
+    const w = await majRegistre(ctx, orderId, (e0) => { fait = false; const e = etatVu(e0, maint()); if (!e || e.etat !== 'incertain') return undefined; fait = true; return { ...e, verifie: true, devis: null }; });
     return w === true && fait ? { status: 200, body: { ok: true } } : refus('base', 409);
   }
 

@@ -92,6 +92,7 @@ global.fetch = async (url, opts = {}) => {
     if (u.includes('/sell/negotiation/v1/find_eligible_items')) return eligibles.length ? rep({ eligibleItems: eligibles.map((listingId) => ({ listingId })), total: eligibles.length }) : rep(null, 204);
     if (u.includes('/sell/negotiation/v1/send_offer_to_interested_buyers')) {
       if (modeEbay.envoi === 'coupure') throw new Error('ECONNRESET');
+      if (modeEbay.envoi === 'panne') return { ok: false, status: 503, json: async () => { throw new Error('html'); }, text: async () => '<html>503</html>', headers: { get: () => null } };
       return rep({ offers: [{ offerId: 'o1', offerStatus: 'PENDING' }, { offerId: 'o2', offerStatus: 'PENDING' }, { offerId: 'o3', offerStatus: 'PENDING' }] });
     }
     if (appel === 'GetUser') return xmlRep(OK('GetUser', '<User><UserID>julien_part</UserID><EIASToken>EIAS-J-0000000001</EIASToken><Site>France</Site></User>'));
@@ -190,6 +191,12 @@ const faireRes = () => { const x = { code: null, corps: null, entetes: {} }; x.s
     const r = await app(BASE);
     const jo = journalOffres();
     dit(r.code === 504 && r.j.reason === 'incertain' && jo && jo.items[ID] && jo.items[ID].etat === 'incertaine', 'coupure ⇒ « incertain », noté « incertaine » (jamais « envoyée »)', JSON.stringify({ c: r.code, jo }));
+  });
+  await essaie('K2. panne d’eBay (503) pendant l’envoi (31 déc.)', async () => {
+    remettreBase(); remettreEbay(); modeEbay.envoi = 'panne';
+    const r = await app(BASE);
+    const jo = journalOffres();
+    dit(r.code === 504 && r.j.reason === 'incertain' && jo && jo.items[ID] && jo.items[ID].etat === 'incertaine', 'panne 5xx ⇒ « incertain », noté « incertaine » (jamais « refusée »)', JSON.stringify({ c: r.code, j: r.j, jo }));
   });
   await essaie('L. offreinfo dit les offres en cours', async () => {
     remettreBase(); remettreEbay();
