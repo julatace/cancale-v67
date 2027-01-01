@@ -78,3 +78,10 @@
   html:root:root:root body .vrm-set .vrm-gi-texte { display: grid !important; grid-template-columns: 22px minmax(0, 1fr); column-gap: 8px !important; align-items: center; }
   html:root:root:root body .vrm-set .vrm-gi-etape-texte { grid-column: 1 / -1; }
 } }
+
+/* (1er janv.) À l'ordinateur, `src/natif/panneau/panneau.css` (couche `vrm-panneau`, AVANT `vrm-ordi`) rend transparent tout bouton texte :
+   le thème choisi gardait son texte de plein sur aucun plein — « Sombre » écrit noir sur noir. La même règle, dans cette couche. */
+@layer vrm-panneau {
+  html:root:root:root body .vrm-set .vrm-pm4-theme .vrm-pm4-pilule[aria-checked="true"] { background: var(--n-encre) !important; background-clip: padding-box !important; color: var(--n-fond) !important; font-weight: 600 !important; }
+  html:root:root:root body .vrm-set .vrm-pm4-theme .vrm-pm4-pilule[aria-checked="true"] * { color: var(--n-fond) !important; }
+}
