@@ -50,13 +50,12 @@ const SRC = path.join(RACINE, 'vinted-sync-extension');
   const racines = [...new Set(nServi.map((n) => n.split('/')[0]))];
   const nStore = Object.keys(store).filter((n) => !n.endsWith('/'));
   const diff = [];
-  // (29 déc.) background.js : le paquet du Store = le zip servi avec SA SEULE ligne <paquet-boutique> à vrai (`boutiquer`).
-  const serviDe = (f, b) => (f === 'background.js' && b ? Buffer.from(Z.boutiquer(b.toString('utf8')), 'utf8') : b);
-  for (const n of nServi) { const f = n.slice(racines[0].length + 1); if (!store[f] || !servi[n] || Buffer.compare(store[f], serviDe(f, servi[n])) !== 0) diff.push(f); }
+  const PB = require('./_paquet-boutique.cjs');
+  for (const n of nServi) { const f = n.slice(racines[0].length + 1); const r = PB.comparer(f, servi[n], store[f] || null); if (r) diff.push(f + ' (' + r + ')'); }
   { const bS = store['background.js'] ? store['background.js'].toString('utf8') : '';
     dit(/\nconst PAQUET_BOUTIQUE = true; \/\/ <paquet-boutique>\n/.test(bS), 'B le paquet du Store coupe les messages automatiques (PAQUET_BOUTIQUE = true)'); }
   for (const f of nStore) if (!servi[racines[0] + '/' + f]) diff.push(f + ' (en trop)');
-  dit(racines.length === 1 && diff.length === 0 && nStore.length === nServi.length, `B même code que public/VRM-extension.zip (${nStore.length} fichiers, octet pour octet ; le zip servi garde son dossier « ${racines[0]} »)`, diff.slice(0, 8).join(', '));
+  dit(racines.length === 1 && diff.length === 0 && nStore.length === nServi.length, `B même code que public/VRM-extension.zip (${nStore.length} fichiers, même programme sans les commentaires ; le zip servi garde son dossier « ${racines[0]} »)`, diff.slice(0, 8).join(', '));
   let vServi = ''; try { vServi = JSON.parse(servi[racines[0] + '/manifest.json'].toString('utf8')).version; } catch (_) {}
   dit(vServi && vServi === infos.version, `B même version que le zip servi (${infos.version})`, `servi ${vServi}`);
 
@@ -68,6 +67,8 @@ const SRC = path.join(RACINE, 'vinted-sync-extension');
     fs.copyFileSync(path.join(RACINE, 'scripts', 'zip-extension.cjs'), path.join(arbre, 'scripts', 'zip-extension.cjs'));
     // (23 déc., 5.793) Orion, Firefox, Safari : le manifeste DÉCLARÉ (Leboncoin, Vestiaire) vient de `_sites-facultatifs.cjs`.
     fs.copyFileSync(path.join(RACINE, 'scripts', '_sites-facultatifs.cjs'), path.join(arbre, 'scripts', '_sites-facultatifs.cjs'));
+    fs.copyFileSync(path.join(RACINE, 'scripts', '_paquet-boutique.cjs'), path.join(arbre, 'scripts', '_paquet-boutique.cjs'));
+    fs.symlinkSync(path.join(RACINE, 'node_modules'), path.join(arbre, 'node_modules'));   // acorn et postcss
     const notice = path.join(RACINE, 'public', 'VRM-Orion-installation.txt');
     if (fs.existsSync(notice)) fs.copyFileSync(notice, path.join(arbre, 'public', 'VRM-Orion-installation.txt'));
     let sortie = '';
