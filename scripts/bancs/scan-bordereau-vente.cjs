@@ -70,6 +70,11 @@ const groupes = (g) => `${g[0]} ${g.slice(1, 7)} ${g.slice(7, 15)} ${g.slice(15,
 const LONG = (k) => '55' + MR(k) + '0' + String(k).padStart(2, '0') + '9' + '000000123456';
 const S10_C = s10('XW', '30303031', 'TS'), VGS = 'VGS' + '4712345678901';
 const TX_C = 9301, TX_V = 9302, TX_X = 9303;
+// (1er janv. 2027) Les formes MESURÉES sur ses bordereaux du 31 déc. (n° inventés) : le grand code et le code carré Chronopost ; une vente
+// pas encore lue chez Vinted, dont seul l'e-mail est là ; une vente dont le PDF est retiré, ses codes gardés.
+const GEO_C = '%0035400' + S10_C.slice(0, 11) + '248346901';
+const AZT_C = '[)>\x1e01\x1d020035400\x1d250\x1d346\x1d' + S10_C.slice(0, 11) + '248\x1dEXPL\x1d1/1\x1e\x04';
+const TX_N = 9399, MR_N = '47111222', GRAND_P = 'H1009998887776660001';
 const INCONNU = 'H9998887776665554443';
 const CODES = {
   A: { bcid: 'code128', text: GRAND(23), l: 1 },
@@ -77,6 +82,10 @@ const CODES = {
   C: { bcid: 'code128', text: LONG(7), l: 1 },
   D: { bcid: 'datamatrix', text: S10_C, l: 2 },
   V: { bcid: 'code128', text: VGS, l: 1 },
+  G: { bcid: 'code128', text: GEO_C, l: 1, large: true },   // plus large que l'écran : lu dans l'image entière
+  Z: { bcid: 'azteccode', text: AZT_C, l: 2 },
+  N: { bcid: 'code128', text: '55' + MR_N + '0109000000123456', l: 1 },
+  P: { bcid: 'code128', text: GRAND_P, l: 1 },
 };
 const TITRE = 'Nike Dunk Low panda';
 const url = (k) => `https://images1.vinted.net/t/b${k}/f800/x${k}.jpeg?s=x`;
@@ -107,6 +116,8 @@ async function fabriquerLignes() {
   }
   L2.push({ id: `email_bord_${TX_C}`, data: { transaction: String(TX_C), uid: '111', filename: 'c.pdf', receivedAt: iso(MS - 3600e3), suivi: S10_C, transporteur: 'chronopost', _pdf: true, pdfB64: await etiquette(['Chronopost', S10_C]) } });
   L2.push({ id: `email_bord_${TX_V}`, data: { transaction: String(TX_V), uid: '111', filename: 'v.pdf', receivedAt: iso(MS - 3600e3), suivi: VGS, transporteur: 'vinted', _pdf: true, pdfB64: await etiquette(['Vinted Go', VGS]) } });
+  L2.push({ id: `email_bord_${TX_N}`, data: { transaction: String(TX_N), uid: '111', filename: 'n.pdf', modele: 'Veste en jean bleue', article: 'Veste en jean bleue', receivedAt: iso(MS - 600e3), suivi: MR_N, transporteur: 'mondialrelay', _pdf: true, pdfB64: await etiquette(['Mondial Relay']) } });
+  L2.push({ id: 'vrm_codes_etiquettes', data: { v: 1, rev: 1, c: { [TX_X]: [GRAND_P] } } });
   return L2;
 }
 let LIGNES = [];
@@ -142,8 +153,9 @@ function lirePng(buf) {
   return { w, h, gris: out };
 }
 async function videoDuCode(code, fichier) {
-  const W = 1280, H = 720, Y = Buffer.alloc(W * H, 70);   // une table grise sous l'étiquette
-  const ew = Math.round(W * 0.74), eh = Math.round(H * 0.56), ex = (W - ew) >> 1, ey = (H - eh) >> 1;
+  // (1er janv. 2027) La caméra d'un téléphone tenu droit filme en HAUTEUR : en largeur, l'écran coupait les deux bouts du code.
+  const W = 1080, H = 1920, Y = Buffer.alloc(W * H, 70);   // une table grise sous l'étiquette
+  const ew = Math.round(W * (code.large ? 0.97 : 0.66)), eh = Math.round(H * 0.34), ex = (W - ew) >> 1, ey = (H - eh) >> 1;
   for (let y = ey; y < ey + eh; y++) Y.fill(246, y * W + ex, y * W + ex + ew);
   // L'échelle ENTIÈRE la plus grande qui tient sur l'étiquette (un module = un nombre entier de pixels :
   // une mise à l'échelle fractionnaire « au plus proche » abîme un code 1D comme aucune caméra ne le fait).
@@ -272,7 +284,7 @@ const ouvrirEtLire = (pg, ouvrirSel, attendre = true) => pg.evaluate(async ({ se
     if (r && t.res == null && r.getAttribute('data-scan-r-resultat') !== 'attente') t.res = performance.now();
   });
   mo.observe(document.body, { subtree: true, childList: true, attributes: true });
-  for (const q of sel) { const e = document.querySelector(q); if (!e) { mo.disconnect(); return { manque: q }; } e.click(); await new Promise((ok) => setTimeout(ok, 350)); }
+  for (const q of sel) { if (q[0] === '@') { window.dispatchEvent(new CustomEvent('vrm:retrouver', { detail: { depuis: q.slice(1), code: '', mode: '' } })); await new Promise((ok) => setTimeout(ok, 350)); continue; } const e = document.querySelector(q); if (!e) { mo.disconnect(); return { manque: q }; } e.click(); await new Promise((ok) => setTimeout(ok, 350)); }
   const fin = performance.now() + 45000;
   while (att && t.res == null && performance.now() < fin) await new Promise((ok) => setTimeout(ok, 40));
   mo.disconnect();
@@ -302,7 +314,8 @@ async function scene(nom, vp, sombre, lettre, fn, { refus = false, debut = 'vent
 }
 // L'écran Ventes / Achats est lu (le bouton du scanner est là, et les lignes).
 const pret = async (pg, ecran) => {
-  await pg.waitForSelector(`[data-scan-retrouver-bouton="${ecran}"]`, { timeout: 30000 });
+  // (1er janv. 2027) Le bouton d'écran d'hier n'est plus rendu partout : le scanner s'ouvre par le chemin de l'app (`ouvrirRetrouver`, le disque « + »).
+  await pg.waitForSelector('#vrm-contenu', { timeout: 30000 });
   await pg.waitForFunction(() => document.querySelectorAll('[data-tx-colis], .vrm-sale-row, .vrm-buy-row, [data-cc-carte]').length >= 2, null, { timeout: 20000 }).catch(() => {});
   await pg.waitForTimeout(1500);
 };
@@ -326,10 +339,10 @@ async function vue(nom, vp, sombre) {
     dit(e && e.resultat === 'un' && e.fiche === attendu, `${nom} ${lettre} : ${q} ⇒ LA vente ${attendu}`, JSON.stringify(e && { r: e.resultat, f: e.fiche, aide: e.aide, t: e.texte }));
     return e;
   };
-  for (const [lettre, attendu, q] of [['A', 'vente:v:9223', 'le GRAND code Mondial Relay/InPost (lettre + 19 chiffres, pas le n° de suivi)'], ['B', 'vente:v:9249', 'le grand code d’une étiquette CAPTÉE par l’extension (aucun n° rangé)'], ['C', 'vente:v:9207', 'le code 26 chiffres « 55… »'], ['D', `vente:v:${TX_C}`, 'Chronopost (S10, DataMatrix)'], ['V', `vente:v:${TX_V}`, 'Vinted Go (VGS…)']]) {
+  for (const [lettre, attendu, q] of [['A', 'vente:v:9223', 'le GRAND code Mondial Relay/InPost (lettre + 19 chiffres, pas le n° de suivi)'], ['B', 'vente:v:9249', 'le grand code d’une étiquette CAPTÉE par l’extension (aucun n° rangé)'], ['C', 'vente:v:9207', 'le code 26 chiffres « 55… »'], ['D', `vente:v:${TX_C}`, 'Chronopost (S10, DataMatrix)'], ['V', `vente:v:${TX_V}`, 'Vinted Go (VGS…)'], ['G', `vente:v:${TX_C}`, 'le GRAND code Chronopost (le n° sans son pays)'], ['Z', `vente:v:${TX_C}`, 'le code CARRÉ Chronopost'], ['N', `vente:v:${TX_N}`, 'un bordereau dont la vente n’est pas encore lue'], ['P', `vente:v:${TX_X}`, 'un code gardé, PDF retiré']]) {
     await scene(nom, vp, sombre, lettre, async ({ pg }, shot) => {
       await pret(pg, 'ventes');
-      await ouvrirEtLire(pg, ['[data-scan-retrouver-bouton="ventes"]']);
+      await ouvrirEtLire(pg, ['@ventes']);
       await pg.waitForFunction(() => { const r = document.querySelector('[data-scan-r-resultat]'); return r && r.getAttribute('data-scan-r-resultat') !== 'attente'; }, null, { timeout: 30000 }).catch(() => {});
       await pg.waitForTimeout(500);
       const e = await fiche(pg, attendu, q, lettre, shot);
@@ -355,7 +368,7 @@ async function vue(nom, vp, sombre) {
   // F — un code sur AUCUNE étiquette, tapé ⇒ ce qui a été lu, et quoi faire.
   await scene(nom, vp, sombre, 'F', async ({ pg }, shot) => {
     await pret(pg, 'ventes');
-    await ouvrirEtLire(pg, ['[data-scan-retrouver-bouton="ventes"]'], false);
+    await ouvrirEtLire(pg, ['@ventes'], false);
     await pg.waitForSelector('[data-scan-r-saisie]', { timeout: 8000 }).catch(() => {});
     await pg.fill('[data-scan-r-saisie]', INCONNU); await pg.click('[data-scan-r-ok]');
     await pg.waitForFunction(() => { const r = document.querySelector('[data-scan-r-resultat]'); return r && r.getAttribute('data-scan-r-resultat') !== 'attente'; }, null, { timeout: 40000 }).catch(() => {});

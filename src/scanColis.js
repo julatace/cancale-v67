@@ -160,6 +160,15 @@ function formeSeule(s) {
 }
 const resultat = (transporteur, suivi, forme, extra = {}) => ({ transporteur: transporteur || null, nom: transporteur ? NOMS_TRANSPORTEURS[transporteur] || null : null, suivi, forme, ...extra });
 
+// Le champ de 14 signes d'un GeoLabel (le grand code, le code carré) : Colissimo « 11 » + ID13 sans sa clé ; CHRONOPOST « 2 lettres
+// + 9 chiffres » (le n° de suivi SANS les 2 lettres du pays, sa clé S10 comprise et vérifiée) + 3 chiffres.
+// (1er janv. 2027, lot v22-scan — Julien : « ça ne reconnaît pas le bordereau Chronopost ») MESURÉ sur ses vrais bordereaux : le
+// GRAND code de l'étiquette, celui que le téléphone lit d'abord, n'était « pas reconnu ».
+function champ14(p) {
+  if (/^11\d[A-Z]\d{10}$/.test(p)) return resultat('colissimo', p.slice(2), 'colissimo', { sansCle: true });
+  if (/^[A-Z]{2}\d{12}$/.test(p) && cleS10(p.slice(2, 10)) === Number(p[10])) return resultat('chronopost', p.slice(0, 11), 'chronopost', { sansPays: true });
+  return null;
+}
 // Le contenu d'un code-barres ⇒ { transporteur, nom, suivi, forme, sansCle? } ou null.
 export function lireCodeColis(brut) {
   const texte = String(brut == null ? '' : brut).trim();
@@ -181,10 +190,15 @@ export function lireCodeColis(brut) {
   //    Vinted Go) ⇒ ce n°. Aucun, ou deux ⇒ rien (un champ de chiffres seuls ne se devine pas).
   if (texte.startsWith('[)>')) {
     const vus = new Map();
+    // (1er janv. 2027, lot v22-scan) Le code carré (Aztec) des étiquettes Chronopost et Colissimo, MESURÉ : un champ de 14 signes y
+    // porte le n° comme le grand code-barres (sans son pays, ou sans sa clé). Il ne sert que si aucun n° entier n'est là.
+    const partiels = new Map();
     for (const champ of texte.split(/[\x1d\x1e\x04]/)) {
-      const n = normaliserN(champ); const f = n.length >= 8 ? formeSeule(n) : null;
+      const n = normaliserN(champ);
+      const c = n.length === 14 ? champ14(n) : null; if (c) partiels.set(c.suivi, c); const f = n.length >= 8 ? formeSeule(n) : null;
       if (f && f.forme !== 'chiffres' && f.forme !== 'mondialrelay') vus.set(n, f);
     }
+    if (!vus.size && partiels.size === 1) { const c = [...partiels.values()][0]; return { ...c, forme: 'iso15434-' + c.forme }; }
     if (vus.size !== 1) return null;
     const [[n, f]] = [...vus];
     return resultat(f.transporteur, n, 'iso15434-' + f.forme);
@@ -198,7 +212,7 @@ export function lireCodeColis(brut) {
   const geo = /^%([0-9A-Z]{7})([0-9A-Z]{14})(\d{3})(\d{3})$/.exec(compact);
   if (geo) {
     const p = geo[2];
-    if (/^11\d[A-Z]\d{10}$/.test(p)) return resultat('colissimo', p.slice(2), 'geolabel-colissimo', { sansCle: true });
+    const c = champ14(p); if (c) return { ...c, forme: 'geolabel-' + c.forme };
     if (/^\d{14}$/.test(p)) return resultat('dpd', p, 'geolabel');
     return null;
   }
@@ -271,6 +285,8 @@ export function suiviCorrespond(lu, n) {
   const s = normaliserN(n);
   if (!s) return false;
   // Lu sans sa clé : seul un ID13 complet répond (le début lu n'est pas, à lui seul, un n° de suivi).
+  // Lu sans les 2 lettres du pays (le grand code Chronopost) : seul un n° S10 complet répond, à ses 11 premiers signes EXACTS.
+  if (lu.sansPays) return /^[A-Z]{2}\d{9}[A-Z]{2}$/.test(s) && s.slice(0, 11) === lu.suivi;
   if (lu.sansCle) return /^[6-9][A-Z]\d{11}$/.test(s) && s.slice(0, 12) === lu.suivi;
   return s === lu.suivi;
 }

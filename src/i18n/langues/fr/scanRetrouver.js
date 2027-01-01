@@ -49,6 +49,7 @@ export default {
   "scan.r.etat.aExpedier": "À envoyer · bordereau pas encore reçu",
   "scan.r.etat.aExpedierPret": "À envoyer · bordereau prêt",
   "scan.r.etat.colisFait": "Colis fait · en attente du transporteur",
+  "scan.r.etat.ventePasLue": "Vente pas encore lue sur Vinted",
   "scan.r.etat.aRetirer": "À retirer",
   "scan.r.etat.retire": "Retiré",
   "scan.r.etat.limite": "Jusqu’au {date}",

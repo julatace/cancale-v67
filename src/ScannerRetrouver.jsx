@@ -70,12 +70,16 @@ export const zoneDe = (r, c, k = 0) => {
   return k > 1 ? { ...z, k } : z;
 };
 // Les zones lues à tour de rôle : la fenêtre ; son milieu agrandi ×2 (un code tenu loin : banc scan-instantane) ;
-// l'écran entier (un bordereau tenu de travers déborde des coins) — jamais ce qui n'est pas à l'écran.
+// l'écran entier (un bordereau tenu de travers déborde des coins).
+// (1er janv. 2027, lot v22-scan) + LA BANDE DE LA FENÊTRE sur toute la largeur de l'IMAGE, en dernier : plein écran, l'image est rognée de 9 % de chaque côté (un iPhone
+// filme en 9:16, son écran est plus étroit) — le long code-barres d'un bordereau qui remplissait l'écran perdait ses deux bouts, donc tout.
+// À la hauteur de la fenêtre seulement : ce code la traverse, il le vise (un code entièrement hors de l'écran n'y tient pas).
 export const zonesDe = (f, c, vw, vh) => {
   const m = { l: f.l + f.w * 0.1, t: f.t + f.h * 0.2, w: f.w * 0.8, h: f.h * 0.6 };
   // (18 déc., Julien : « un petit cadre ») L'écran ENTIER est lu une image sur deux : un code hors du cadre se lit aussi.
   const tout = zoneDe({ l: 0, t: 0, w: vw, h: vh }, c);
-  return [tout, zoneDe(f, c), tout, zoneDe(m, c, 2)];
+  const vise = zoneDe(f, c);
+  return [tout, vise, tout, zoneDe(m, c, 2), { ...vise, x: 0, l: 1 }];
 };
 // Le zoom posé à l'ouverture quand la caméra en a un (Safari 17+, Chrome Android) : on vise de deux fois plus loin.
 const ZOOM_LOIN = 2;
