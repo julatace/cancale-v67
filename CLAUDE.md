@@ -463,6 +463,7 @@ sans la fonction.
 ---
 
 ## 9. État actuel et décisions récentes
+- **1er janv. · Vente eBay à la référence `VRM-n` sans lien ni date de publication : aucun prix d'achat (Julien : « Garder la règle »)**, net « — », manque nommé ; `chiffres-croises` E3b/E3c · `2027-01-01-v21-bancs-3.md` · geste : aucun.
 - **1er janv. · Extension 5.824.0 (lots v19 et v20 réunis, rien de retiré)** : paquet de la boutique à part (aucun message automatique, rien de Vinted ne part avant SON « Oui » : `2027-01-01-conformite.md`) ; lots et choix : `2026-12-31-branches-oubliees.md` §6 ; la 5.823.3 ne se dépose jamais sur le Web Store · geste : installer 5.824.0, déposer `public/VRM-extension-webstore.zip` en suivant `docs/web-store/SOUMETTRE.md`.
 - **1er janv. · Zones v20** : `2027-01-01-*.md` · geste : laquelle des 3 portes « tout arrêter » garder
 - **31 déc. nuit · 5.823.3** : série de republication coupée ⇒ reprend seule, au même article et à la même étape ; VRM recharge SON onglet de travail (jamais le sien) ; « Tout arrêter » tient (`2026-12-31-republication-tient.md`) ; chiffres vérifiés un par un (`2026-12-31-verite.md`) ; ⚠️ une étiquette n'imprime JAMAIS un N° pas sûr : elle attend puis demande (`audit-tampon-attend`).
