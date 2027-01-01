@@ -66,6 +66,32 @@ const coupesNettes = () => {
   }
   return [...new Set(out)];
 };
+// B : un texte ou un bouton posé à moins de 4 px du bord gauche ou droit de SA carte (un cadre ou un fond à elle, coins ronds), ou contre le bord
+// de l'écran au téléphone — « collé » : la mesure que ni le débordement ni le chevauchement ne voient.
+const colles = () => {
+  const out = [], vw = innerWidth, vh = innerHeight;
+  const peint = (c) => c && !/rgba\(\d+, \d+, \d+, 0\)|transparent|\/ 0\)/.test(c);
+  for (const e of document.querySelectorAll('.vrm-main *, [role=dialog] *')) {
+    if (e.closest('svg, [aria-hidden="true"], .sr-only, .vrm-sr, [inert], td, th')) continue;
+    const t = [...e.childNodes].filter((n) => n.nodeType === 3 && n.textContent.trim()); if (!t.length) continue;
+    if (e.checkVisibility && !e.checkVisibility({ checkOpacity: true, checkVisibilityCSS: true })) continue;
+    const g = document.createRange(); g.selectNodeContents(t[0]); const r = g.getBoundingClientRect(); if (r.width < 4 || r.bottom < 0 || r.top > vh || r.left < -50 || r.right > vw + 50) continue;
+    const f = getComputedStyle(e); if (f.clipPath !== 'none' || f.position === 'absolute') continue;
+    if (vw < 600 && r.left >= 0 && r.left < 6) { out.push(`« ${e.textContent.trim().slice(0, 36)} » à ${Math.round(r.left)} px du bord de l'écran`); continue; }
+    for (let p = e; p && !p.matches('.vrm-main, [role=dialog]'); p = p.parentElement) {
+      const c = getComputedStyle(p), q = p.getBoundingClientRect();
+      if (/auto|scroll/.test(c.overflowX)) break;
+      if (c.display === 'inline' || q.width < 90 || q.height < 26 || parseFloat(c.borderTopLeftRadius) < 4) continue;
+      const cadre = parseFloat(c.borderLeftWidth) > 0 && peint(c.borderLeftColor) && parseFloat(c.borderTopWidth) > 0;
+      const fond = peint(c.backgroundColor) && c.backgroundColor !== getComputedStyle(p.parentElement).backgroundColor;
+      if (!cadre && !fond) continue;
+      const g1 = r.left - q.left, d1 = q.right - r.right;
+      if ((g1 > -4 && g1 < 4) || (d1 > -4 && d1 < 4)) out.push(`« ${e.textContent.trim().slice(0, 36)} » à ${Math.round(Math.min(g1 > -4 ? g1 : 99, d1 > -4 ? d1 : 99))} px du bord de ${p.tagName.toLowerCase()}.${String(p.className).split(' ').slice(0, 2).join('.')}`);
+      break;
+    }
+  }
+  return [...new Set(out)];
+};
 const motsInterdits = () => { const t = [...document.querySelectorAll('.vrm-main, [role=dialog]')].map((e) => e.innerText).join('\n'); return [...new Set(t.match(/.{0,25}(\bNaN\b|\bundefined\b|\[object Object\]|Invalid Date|\bnull\b).{0,15}/g) || [])]; };
 const defiler = (pg, y) => pg.evaluate((y) => { const l = [document.scrollingElement, ...document.querySelectorAll('.vrm-main, .vrm-main *, [role=dialog] *')].filter((e) => e && e.scrollHeight > e.clientHeight + 40 && e.clientHeight > innerHeight * 0.5 && (e === document.scrollingElement || /auto|scroll/.test(getComputedStyle(e).overflowY))); const d = l[l.length - 1]; if (!d) return false; const a = d.scrollTop; d.scrollTop = y; return Math.abs(d.scrollTop - a) > 20; }, y);
 
@@ -84,18 +110,18 @@ const defiler = (pg, y) => pg.evaluate((y) => { const l = [document.scrollingEle
       o = await P.ouvrir(nav, { W, sombre: t === 'sombre', b: baseDe(monde), url: '/?tab=' + tab, api: require('./_base-messages-stock.cjs').apiVolume });
       await P.pret(o.pg); await C.attendreCharge(o.pg);
       if (geste) await geste(o);
-      const vu = { D: new Set(), C: new Set(), T: new Set(), K: new Set(), X: new Set() };
+      const vu = { D: new Set(), C: new Set(), T: new Set(), K: new Set(), X: new Set(), B: new Set() };
       for (let pas = 0; pas < 3; pas++) {
         if (pas) { if (!(await defiler(o.pg, pas === 1 ? 620 : 1e6))) break; await o.pg.waitForTimeout(600); }
-        const m = await o.pg.evaluate(F.mesurerPage, { tactile: o.tel, zone: ['.vrm-main', '[role=dialog]', '.vrm-hdr', 'nav[data-n-onglets]', '[data-n-laterale]'], surveilles: [] });
+        const m = await o.pg.evaluate(F.mesurerPage, { tactile: o.tel, zone: ['.vrm-main', '[role=dialog]', '.vrm-hdr', 'nav[data-n-onglets]', '[data-n-laterale]'], surveilles: [], vraieBoite: true });
         if (!pas) dit(m.racines > 0, `${tag} : l'écran est rendu`, 'rien');
         if (m.debordePage) vu.D.add(m.debordePage); m.deborde.forEach((x) => vu.D.add(x)); m.chevauche.forEach((x) => vu.C.add(x)); if (o.tel) m.cibles.forEach((x) => vu.T.add(x));
-        (await o.pg.evaluate(coupesNettes)).forEach((x) => vu.K.add(x)); (await o.pg.evaluate(motsInterdits)).forEach((x) => vu.X.add(x));
+        (await o.pg.evaluate(coupesNettes)).forEach((x) => vu.K.add(x)); (await o.pg.evaluate(colles)).forEach((x) => vu.B.add(x)); (await o.pg.evaluate(motsInterdits)).forEach((x) => vu.X.add(x));
       }
       o.erreurs.filter((e) => !/ResizeObserver|WebSocket/.test(e)).forEach((x) => vu.X.add(x));
       const net = (s) => [...s].filter((x) => !ADMIS.some(([re]) => re.test(tag + ' ' + x)));
       dit(!net(vu.D).length, `${tag} D déborde`, net(vu.D)); dit(!net(vu.C).length, `${tag} C se chevauche`, net(vu.C)); if (o.tel) dit(!net(vu.T).length, `${tag} T cible < 44`, net(vu.T));
-      dit(!net(vu.K).length, `${tag} K texte rogné`, net(vu.K)); dit(!net(vu.X).length, `${tag} X erreur`, net(vu.X));
+      dit(!net(vu.K).length, `${tag} K texte rogné`, net(vu.K)); dit(!net(vu.B).length, `${tag} B collé au bord`, net(vu.B)); dit(!net(vu.X).length, `${tag} X erreur`, net(vu.X));
       if (OUT) { await defiler(o.pg, 0); await o.pg.setViewportSize({ width: W, height: W < 600 ? 1900 : 1500 }); await o.pg.waitForTimeout(700); await o.pg.screenshot({ path: path.join(OUT, tag + '.png') }); }
     } catch (e) { dit(false, `${tag} : l'écran s'ouvre`, String(e && e.message || e).split('\n')[0]); } finally { if (o) await o.ctx.close().catch(() => {}); }
   }
