@@ -141,6 +141,15 @@ export function etatAutomatisme(a, { load, comptes = [], serveur = null } = {}) 
   return { actif: on > 0, on, sur: uids.length };
 }
 
+// LES COMPTES où il est allumé (31 déc., revue, constat 13), dans l'ordre des comptes ; [] quand la sorte n'est pas par compte ou n'est pas lue.
+export function comptesAllumes(a, { load, comptes = [], serveur = null } = {}) {
+  if (!a || typeof load !== 'function' || !['compte', 'motif', 'serveur'].includes(a.sorte)) return [];
+  const uids = uidsVinted(comptes);
+  if (a.sorte === 'serveur') { const m = serveur && typeof serveur === 'object' ? serveur : {}; return uids.filter((u) => m[u] === true); }
+  const v = lireSur(load, a.reglage, null);
+  return v === undefined ? [] : uids.filter((u) => actifDuCompte(a, v, u));
+}
+
 // L'EFFET EN CHIFFRES (ce que SES réglages permettent aujourd'hui, lu dans ses fiches) : { n, k } — `k` la clé de la phrase.
 //   offres   : articles avec un prix mini (une offre ≥ ce prix peut être acceptée)  — jamais sans prix mini
 //   refus    : articles avec un seuil de refus

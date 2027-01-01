@@ -75,7 +75,7 @@ export default {
   "pm6.d.securite-comptes": "Comme une personne, jamais en rafale",
   "pm6.d.discretion": "Plafond par jour, compte par compte",
   "pm6.d.vacances": "Tes comptes en pause, puis rouvrir",
-  "pm6.d.santecomptes": "Note, envois, annulations, modération",
+  "pm6.d.santecomptes": "Note, envois, annulations",
   "pm6.d.imprimante": "Le papier, pour la bonne taille",
   "pm6.d.carte-merci": "À glisser dans le colis",
   "pm6.d.numeros": "La forme des prochains N°",

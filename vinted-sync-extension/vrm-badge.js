@@ -1748,6 +1748,12 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
   @media (prefers-reduced-motion: reduce) { .of6-bar > i { transition: none; } }
   .of6-site { flex-wrap: wrap; margin: 16px; padding: 16px; }
   .of6-site p { flex: 1 1 200px; }
+  .of6-site .vu-btn { width: auto; min-height: 44px; display: inline-flex; align-items: center; text-decoration: none; }
+  .of9-att { display: grid; justify-items: start; gap: 6px; margin: 16px; padding: 24px; border: 1px solid var(--n-trait); border-radius: 14px; background: var(--n-carte); max-width: 520px; }
+  .of9-att b { font: 600 16px/22px -apple-system, Inter, system-ui, sans-serif; color: var(--n-encre); }
+  .of9-att p { margin: 0 0 10px; font: 400 14px/20px -apple-system, Inter, system-ui, sans-serif; color: var(--n-encre-2); }
+  .of9-att .vu-btn { width: auto; min-width: 120px; min-height: 44px; }
+  .of9-att[aria-busy] .vu-btn { opacity: .55; }
   @media (max-width: 560px) { .of6-fin { flex-wrap: wrap; }  }
   .cb10-t { margin: 0 0 6px; }
   .cb10-t figcaption { display: flex; justify-content: space-between; font: 400 13px/18px -apple-system, Inter, system-ui, sans-serif; color: var(--n-encre-2); }
@@ -9442,6 +9448,15 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
   }
   // Les automatisations de CE compte, telles que lues (`on` : true / false / null = pas su). Vinted : toutes ; Leboncoin et
   //    Vestiaire : la baisse par règle et « retirée partout ».
+  // <allumees-une-regle> (31 déc.) COMBIEN D'AUTOMATISMES TOURNENT : une seule règle pour l'Accueil, Paramètres et la page des
+  //   automatisations — avant, « 1 automatisme tourne » ici et « Aucune automatisation allumée » là. « Retirer partout » tourne :
+  //   il compte (audit #5) ; « Réponses rapides » n'est pas un automatisme ; l'IA qui répond compte sur Vinted. `null` = pas su.
+  const compteAllumee17 = (x) => !!x && x.on === true && x.id !== 'reponses';
+  function nAllumees17(au) {
+    if (!au) return null;
+    return autoItems6(au).filter(compteAllumee17).length + (!(listes && listes.plateforme && listes.plateforme !== 'vinted') && etatIaR9().on === true ? 1 : 0);
+  }
+  const ditAllumees17 = (n) => (n == null ? '—' : n ? TU(n === 1 ? 'tu17b_tourne_1' : 'tu17b_tourne_n', { n }) : TU('tu17_aucune'));   // </allumees-une-regle>
   function autoItems6(au) {
     const f = au.favoris, o = au.offres, fa = f && f.auto, pa = au.paliers, ba = au.baisse;
     // 23 déc. (ext-design) : les noms et la phrase de l'app (acx_*, recopiés d'automatismesClairs.js) et SON ordre ; chaque
@@ -9493,15 +9508,14 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
     //    en grille d'icônes, le moins utilisé sous « Plus ». Chaque rangée d'avant reste joignable par la même clé (`data-par-sous-b`).
     const au = listes && listes.automatisations;
     const items = au ? autoItems6(au) : [];
-    const nOn = items.filter((x) => x.on === true && x.id !== 'retirer' && x.id !== 'reponses').length
-      + (au && !(listes.plateforme && listes.plateforme !== 'vinted') && etatIaR9().on === true ? 1 : 0);   // L'IA qui répond compte, comme sur la page des automatisations
+    const nOn = nAllumees17(au);
     const tous = blocs.flatMap(([, l]) => l.filter((x) => x.h)), de = (k) => tous.find((x) => x.k === k);
     const etat17 = (v) => `<em class="pm17-e" data-pm17-etat="${v == null ? 'pas-su' : v ? 'on' : 'off'}"><i class="tu17-o" aria-hidden="true"></i>${esc(v == null ? '—' : TU(v ? 'acx_on' : 'acx_off'))}</em>`;
     const vacOn = (() => { const a = vacEtat && vacEtat.ok && typeof vacEtat.vacances === 'boolean' ? vacEtat.vacances : null, b = vvEtat && vvEtat.ok && Array.isArray(vvEtat.comptes) ? vvEtat.comptes.some((c) => c.pause) : null; return a === true || b === true ? true : a == null && b == null ? null : false; })();
     const ETAT17 = { pausetout: pauseV ? pauseV.on === true : null, vacances: vacOn };
     const gros = ['pausetout', 'vacances'].map(de).filter(Boolean).map((x) => { const v = ETAT17[x.k];
       return `<button type="button" class="pm17-g par6-r" data-par-sous-b="${esc(x.k)}"${v ? ' data-on' : ''}>${ico17(x.k === 'pausetout' ? 'pause' : 'soleil')}<span><b>${titreDe(x)}</b><small>${esc(dit12(x.k))}</small>${etat17(v)}</span>${v == null ? '' : '<i class="pm17-sw" aria-hidden="true"></i>'}</button>`; }).join('');
-    const autoT = au || e ? `<button type="button" class="pm17-a par6-r" data-auto-groupe="tout"${nOn ? ' data-on' : ''}>${ico17('auto')}<span><b>${esc(TU('c_automatisations'))}</b><small>${au ? `${nOn ? '<i class="tu17-o" aria-hidden="true"></i>' : ''}${esc(nOn ? TU(nOn === 1 ? 'ag6_on_1' : 'ag6_on_n', { n: nOn }) : TU('tu17_aucune'))}` : '—'}</small></span><i aria-hidden="true">›</i></button>` : '';
+    const autoT = au || e ? `<button type="button" class="pm17-a par6-r" data-auto-groupe="tout"${nOn ? ' data-on' : ''}>${ico17('auto')}<span><b>${esc(TU('c_automatisations'))}</b><small>${au ? `${nOn ? '<i class="tu17-o" aria-hidden="true"></i>' : ''}${esc(ditAllumees17(nOn))}` : '—'}</small></span><i aria-hidden="true">›</i></button>` : '';
     const cad = au && au.cadence, g0 = au && au.gardePrix, pr = au && au.bleam ? bmVal('precieux').actif === true : null;
     if (exclusP6 === undefined && de('exclus')) chargerExclus6(false);
     const VAL17 = { cadence: cad && Number(cad.actionsHeure) > 0 ? [cad.actionsHeure, 'tu17_v_gestes'] : null, exclus: Array.isArray(exclusP6) ? [exclusP6.length, 'tu17_v_exclus'] : null,
@@ -9669,12 +9683,12 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
     const vit = (x) => x.on === true && x.id !== 'retirer' && x.id !== 'reponses' && etat17(x).k === 'on';
     const toujours = L.find((x) => x.id === 'retirer' && x.on === true);
     const vives = L.filter(vit), reste = L.filter((x) => !vit(x) && x !== toujours);
-    const allumees = L.filter((x) => x.on === true && x.id !== 'reponses');   // 31 déc. (audit #5) « Retirer partout » tourne aussi : compté
+    const allumees = L.filter(compteAllumee17);   // 31 déc. (audit #5) « Retirer partout » tourne aussi : compté
     const nS = allumees.filter((x) => x.id !== 'retirer').map((x) => auj17(x.id)), total = allumees.length && nS.every((v) => v != null) ? nS.reduce((a, b) => a + b, 0) : null;
     const pr = allumees.map((x) => prochain17(x.id)).filter(Boolean).sort((a, b) => a - b)[0] || null, cad = (listes && listes.automatisations && listes.automatisations.cadence) || null;
     const h = cad && Number(cad.actionsHeure) > 0 ? cad.actionsHeure : null;
     // L'état en une phrase : combien tournent ; le plafond lu, la prochaine heure lue, le total du jour s'il est entièrement compté.
-    const tete = `<header class="ux-tete tu17-r" data-tu17-resume="${allumees.length}"><div><strong data-tu17-allumees="${allumees.length}">${allumees.length ? `<i class="tu17-o" aria-hidden="true"></i>` : ''}${esc(allumees.length ? TU(allumees.length === 1 ? 'tu17b_tourne_1' : 'tu17b_tourne_n', { n: allumees.length }) : TU('tu17_aucune'))}</strong>`
+    const tete = `<header class="ux-tete tu17-r" data-tu17-resume="${allumees.length}"><div><strong data-tu17-allumees="${allumees.length}">${allumees.length ? `<i class="tu17-o" aria-hidden="true"></i>` : ''}${esc(ditAllumees17(allumees.length))}</strong>`
       + `<span class="ux-s">${allumees.length ? `<span data-tu17-heure="${h || ''}">${esc(TU('tu17b_sous', { h: h || '—' }))}</span><span data-tu17-proch="${pr || ''}">${pr ? esc(TU('tu17b_proch', { h: heure17(pr) })) : ''}</span><span data-tu17-total="${total == null ? '' : total}">${total == null ? '' : esc(TU('tu17b_auj', { n: total }))}</span>` : `<span data-tu17-heure="${h || ''}">${esc(TU('tu17_aucune_d'))}</span>`}</span></div>`
       + `<div class="tu17-rb"><button type="button" class="vu-btn" data-par-sous-b="pausetout">${ico17('pause')}${esc(TU('pt_titre'))}</button></div></header>`;
     // La confirmation et l'état d'un geste viennent du réglage lui-même : posés en tête quand aucune feuille n'est ouverte.
@@ -10999,7 +11013,7 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
     if (autos) { const q = o && o.etat === 'lu' && o.plan === 'gratuit' && o.quotas ? o.quotas : {}, fv = l.automatisations.favoris, vide = (k) => !!(q[k] && q[k].reste === 0);
       for (const x of autos) if (x.on === true) { if (vide({ favoris: 'favori', lot: 'favori', offres: 'offre', baisse: '' }[x.id])) x.retenu = 'mz_quota_fini'; } }   // 29 déc. : sans message à lui, les messages ÉCRITS PAR VRM partent (`lotFavoriServi`) — plus jamais « message à écrire » ni retenu
     const st = (e && e.site) || {};
-    const d = { maintenant: Date.now(), langue: LOC6(), jours: accJours9, pro, portee: (l.plateforme || (e && e.plateforme)) === 'vinted' && nomCompte !== '—' ? { compte: nomCompte } : null, offre: o && o.etat === 'lu' && ['extension', 'pro', 'solo', 'illimite'].includes(o.plan) ? { plan: o.plan, nom: TU(NOM_OFFRE[o.plan]), comptes: o.comptes || null, ia: chiffres9 && chiffres9.ia ? chiffres9.ia : null } : null, ventes: l.ventes || null,
+    const d = { automatismes: ditAllumees17(nAllumees17(l.automatisations)), maintenant: Date.now(), langue: LOC6(), jours: accJours9, pro, portee: (l.plateforme || (e && e.plateforme)) === 'vinted' && nomCompte !== '—' ? { compte: nomCompte } : null, offre: o && o.etat === 'lu' && ['extension', 'pro', 'solo', 'illimite'].includes(o.plan) ? { plan: o.plan, nom: TU(NOM_OFFRE[o.plan]), comptes: o.comptes || null, ia: chiffres9 && chiffres9.ia ? chiffres9.ia : null } : null, ventes: l.ventes || null,
       nombres: { favoris: somme9('favoris'), vues: somme9('vues'), ventesJour, ventesJourAuMoins, aExpedier, nonLus, nonLusAuMoins: !!(l.messages && l.messages.nonlusAuMoins), enVente, offres: offresL ? offresL.length : null, aRetirer: relais ? relais.length : null },
       afaire: { su: l.plateforme === 'vinted' ? !!vl && !!offresL && nonLus != null && relais !== null : !!vl, prets: prets6.map((x) => String(x.tx)), lot: lotImp9(prets6).map((x) => String(x.tx)), sansBordereau: sansB.length, arretes: sansB.filter((x) => x.garde).length, offres: offresL ? offresL.length : 0, offreDit: offresL && offresL[0] ? `${euroTxt(offresL[0].prix)} · ${offresL[0].titre || ''}` : '',
         nonLus: nonLus || 0, messageDit: msgs ? (() => { const m = msgs.find(vrmALire); return m ? `${m.qui || ''}${TU('dp')}${m.texte || ''}` : ''; })() : '', aRetirer: relais ? relais.length : 0, pointDit: relais && relais[0] ? relais[0].relais || '' : '', rappels: vl ? vl.filter((x) => x.rappel && x.rappel.du) : [] },
@@ -12158,11 +12172,13 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
     if (o && o.etat === 'lu' && (!o.droits || !Array.isArray(o.droits.plateformes) || o.droits.plateformes.includes(e.plateforme))) return null;
     return o && o.etat === 'lu' ? 'plan' : 'pas-su';
   }
+  // (31 déc., revue) Un site fermé ne dit plus « bientôt » ET « réessaie » : la même phrase dans les deux cas, et le geste qui sert.
+  const ouvrirVintedB9 = () => `<a class="vu-btn" data-of6-vinted href="https://${domaineVinted6()}/" target="_blank" rel="noopener">${esc(TU('of_site_vinted'))}</a>`;
   function siteHorsOffreHtml(e, raison) {
     // UNE ligne calme : le panneau ouvert la dit, la petite ligne de la page (vrm-offre-site.js) se retire et ne revient pas.
     try { document.documentElement.setAttribute('data-vrm-offre-panneau', '1'); const n = document.getElementById('vrm-offre-site'); if (n) n.remove(); } catch (_) {}
-    if (raison === 'pas-su') return `<section class="sec6 of6-site" data-offre-site="${esc(e.plateforme)}" data-offre-raison="pas-su" role="status">${ICO_VERROU}<p><b>${esc(TU('of_site'))}</b><small>${esc(TU('of_site_pas_su'))}</small></p></section>`;
-    return `<section class="sec6 of6-site" data-offre-site="${esc(e.plateforme)}" data-offre-raison="plan" role="status">${ICO_VERROU}<p><b>${esc(TU('of_site'))}</b><small>${esc(TU('of_site_quoi'))}</small></p></section>`;   // (26 déc.) aucune offre n'ouvre ces sites aujourd'hui : rien à vendre ici
+    if (raison === 'pas-su') return `<section class="sec6 of6-site" data-offre-site="${esc(e.plateforme)}" data-offre-raison="pas-su" role="status">${ICO_VERROU}<p><b>${esc(TU('of_site'))}</b><small>${esc(TU('of_site_quoi'))}</small></p>${ouvrirVintedB9()}</section>`;
+    return `<section class="sec6 of6-site" data-offre-site="${esc(e.plateforme)}" data-offre-raison="plan" role="status">${ICO_VERROU}<p><b>${esc(TU('of_site'))}</b><small>${esc(TU('of_site_quoi'))}</small></p>${ouvrirVintedB9()}</section>`;   // (26 déc.) aucune offre n'ouvre ces sites aujourd'hui : rien à vendre ici
   }
   // ══ (30 déc., Julien : « un design pour tout, arrête de le changer », maquette approuvée) LA RANGÉE D'UN ACHAT, comme dans l'app : un achat par
   //    geste utile (bordereau, valider chez Vinted) au bout. Ce qui n'est pas lu ne s'écrit pas. « À retirer » garde SES cartes (cartesAc11).
@@ -12868,11 +12884,27 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
   });
   function activiteHtml9() { return `<div data-activite9>${iaTroisHtml9()}${iaJournalHtml9()}${fileHtml()}${annulablesHtml6()}</div>`; }
   let sortir9 = false, sortirVol9 = false;
+  // 31 déc. (revue) L'OFFRE PAS ENCORE LUE sur Statistiques, Comptabilité, Stock : la page dit ce qui se passe, redemande SEULE
+  //   (10 s, trois fois au plus, tant que la page est ouverte) et porte le geste — avant, une ligne grise sans aucun bouton.
+  let of9Essais = 0, of9T = 0, of9Vol = false;
+  const offreLue9 = () => { const o = offreE(); return !!o && (o.etat === 'libre' || o.etat === 'lu'); };
+  async function relireOffre9() {
+    if (of9Vol) return; of9Vol = true; rendre();
+    try { await Promise.all([rafraichir(), new Promise((ok) => setTimeout(ok, 600))]); } catch (_) {}   // 600 ms : le geste se voit même si la réponse est immédiate
+    of9Vol = false; if (offreLue9()) of9Essais = 0; rendre();
+  }
+  function offreAttendue9(k) {
+    const encore = of9Essais < 3;
+    if (!of9T && !of9Vol && encore) of9T = setTimeout(() => { of9T = 0; if (!GESTION9.includes(ongletListe) || offreLue9() || document.hidden) return; of9Essais++; relireOffre9(); }, 10000);
+    return `<section class="of9-att" role="status" data-of9-attente="${of9Vol ? 'lecture' : 'passu'}" data-of9-page="${esc(k)}"${of9Vol ? ' aria-busy="true"' : ''}><b>${esc(TU(of9Vol ? 'of9_relit' : 'of9_muet'))}</b><p>${esc(TU(encore ? 'of9_seul' : 'of9_essaie'))}</p>`
+      + `<button type="button" class="vu-btn" data-of9-relire${of9Vol ? ' disabled' : ''}>${esc(TU('of9_relire'))}</button></section>`;
+  }
+  carte.addEventListener('click', (ev) => { const b = ev.target && ev.target.closest ? ev.target.closest('[data-of9-relire]') : null; if (!b) return; ev.preventDefault(); ev.stopPropagation(); if (of9T) { clearTimeout(of9T); of9T = 0; } of9Essais = 0; relireOffre9(); });
   function page9(k, e) {
     const P = globalThis.VRM_PAGES; if (!P) return '';
     const o = offreE();
     if (verrou9(k)) { ongletListe = 'accueil'; return accueilHtml(e); }   // l'offre a changé pendant que la page était ouverte : jamais un chiffre
-    if (GESTION9.includes(k) && !(o && (o.etat === 'libre' || o.etat === 'lu'))) return `<div class="val gris" role="status">— ${esc(TU('of_pas_su'))}</div>`;
+    if (GESTION9.includes(k) && !(o && (o.etat === 'libre' || o.etat === 'lu'))) return offreAttendue9(k);
     const VG = globalThis.VRM_GESTION; if (GESTION9.includes(k)) return VG ? VG.page(k, outilsGestion9(e)) : '';   // (26 déc., ro-gestion) Comptabilité, Statistiques, Stock : vrm-gestion.js
     if (k === 'moncompte') { lireComptesPanneau(); if (achatsV === undefined) chargerAchats(false); return P.moncompte({ jamais: new Set(((achatsV && achatsV.ok && achatsV.groupes) || []).filter((g) => g.lecture && g.lecture.etat === 'jamais').map((g) => String(g.id))), vrm: e && e.vrm, comptes: comptesV, plafond: o && o.comptes ? o.comptes.plafond : null, ici: listes && listes.compte ? listes.compte.id : '', version: e && e.version, offre: offreMini9(o), mails: mails9(), vignette: (c) => vig9(c), sortir: sortir9, enVol: sortirVol9 }); }
     lireChiffres9(); if (of8 === null) of8Lire();

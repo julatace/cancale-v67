@@ -96,7 +96,7 @@ async function importer(m, rempl = []) {
   dit(/tab==='dashboard'&&(?:calculsCoque&&)?platSub!=='prix'&&!etatStats&&(?:<PorteArgent tab=\{tab\}>)?<GardeEcran nom="dashboard">/.test(APP) && /etatStats&&(?:<PorteArgent tab=\{tab\}>)?<GardeEcran nom="dashboard:nouveau"><StatsNouveau etat=\{etatStats\}/.test(APP),
     'S7 un seul état à la fois : StatsNouveau OU les statistiques (jamais les deux)');
   const sn = APP.slice(APP.indexOf('function StatsNouveau('), APP.indexOf('function StatsNouveau(') + 2600);
-  dit(/etat === 'attente' \? <Natif\.Attente/.test(sn) && /etat === 'pasSu' \?/.test(sn) && /Natif\.Vide/.test(sn) && (sn.match(/<Bouton /g) || []).length === 2, 'S8 attente = squelette natif ; pas su et vide = `Vide` natif, UN geste chacun');
+  dit(/etat === 'attente' \? <Natif\.Attente/.test(sn) && /etat === 'pasSu' \?/.test(sn) && /Natif\.Vide/.test(sn) && (sn.match(/<Bouton /g) || []).length === 1 && (sn.match(/<VideAccompagne /g) || []).length === 1 && (lire('premiersPas/VideAccompagne.jsx').match(/<VideV4 /g) || []).length === 1, 'S8 attente = squelette natif ; pas su = `Vide` natif ; vide = l’écran d’un compte neuf (`VideAccompagne`, 31 déc.), UN geste chacun');
 
   // ── R. Reprendre sur l'autre appareil ──
   const P = await importer('reprise.js');

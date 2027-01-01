@@ -7,6 +7,7 @@
 import ecran_ebayInnov from './fr/ebayInnov.js';   // (30 déc., v18-allege) eBay : envoi hors UE, qualité, vendre en Europe — avec sa langue (plus les cinq dans le morceau d'eBay)
 import ecran_coupDoeil from './fr/coupDoeil.js';   // (31 déc., stats-simples) Tous tes comptes — en un coup d'œil
 import ecran_revue_ebay_annonces from './fr/revueEbayAnnonces.js';   // (29 déc.) revue eBay · Annonces
+import ecran_accompagne from './fr/accompagne.js';   // (31 déc., revue critique)
 import ecran_propositions101 from './fr/propositions101.js';   // (24 déc.) propositions 101 à 113 : colis, impression, offres, prix
 import ecran_affiliation from './fr/affiliation.js';   // (23 déc.) l'affiliation
 import ecran_adminStats from './fr/adminStats.js';   // (22 déc., lot admin-stats) Statistiques de l'Administration
@@ -1741,7 +1742,7 @@ export default {
   "sante.ps.etat": "État du compte pas encore lu.",
   "sante.ps.encours": "Chargement…",
   "reglages.santecomptes.lib": "Santé des comptes",
-  "reglages.santecomptes.desc": "Pour chaque compte Vinted : note, envois, annulations, modération.",
+  "reglages.santecomptes.desc": "Pour chaque compte Vinted : note, envois, annulations.",
   // ── photosComptes (11 nov., lot photos-comptes)
   "photosComptes.titre": "Photos en double entre comptes",
   "photosComptes.outil": "Photos en double",
@@ -3082,6 +3083,7 @@ export default {
   ...ecran_parametresRefaits,
   ...ecran_ebayInnov,
   ...ecran_coupDoeil,
+  ...ecran_accompagne,
   ...ecran_propositions101,
   ...ecran_affiliation,
   ...ecran_plateformesBientot,

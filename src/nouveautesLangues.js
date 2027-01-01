@@ -30,6 +30,12 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     it: ['Tutti i tuoi annunci a colpo d’occhio', 'Raggruppali per marca, taglia o account, con il valore.'],
     de: ['Alle deine Anzeigen auf einen Blick', 'Nach Marke, Größe oder Konto gruppiert, mit ihrem Wert.'],
   },
+  'stats-conclusions': {
+    en: ['What your numbers say', 'What to buy again, what is stuck, what you keep.'],
+    es: ['Lo que dicen tus cifras', 'Qué volver a comprar, qué no se vende, qué te queda.'],
+    it: ['Cosa dicono i tuoi numeri', 'Cosa ricomprare, cosa è fermo, cosa ti resta.'],
+    de: ['Was deine Zahlen sagen', 'Was nachkaufen, was liegen bleibt, was dir bleibt.'],
+  },
   'creer-annonce-vide': {
     en: ['New listing: always a blank page', 'Resume the listing in progress in one tap, if you want.'],
     es: ['Nuevo anuncio: siempre una página vacía', 'Retoma el anuncio empezado con un toque, si quieres.'],

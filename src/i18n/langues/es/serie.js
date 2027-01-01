@@ -50,7 +50,6 @@ export default {
   "se.avant": "Antes",
   "se.apres": "Después",
   "se.avapCurseur": "Comparar antes y después",
-  "se.avertDetourage": "Fondo sin cambiar: recorte imposible aquí.",
   "se.parIa": "Rellenado por VRM",
   "se.parRegles": "Rellenado por VRM",
   "se.accepterTitre": "Aceptar el título",

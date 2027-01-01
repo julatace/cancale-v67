@@ -49,6 +49,8 @@ export const NOUVEAUTES = Object.freeze([
   { id: 'ebay-commandes-comme-vinted', date: '2026-12-31', titre: 'eBay : commandes et retours comme Vinted', phrase: 'Litiges et retours sont dans Commandes.', tab: 'plat_ebay', pour: 'tous', mode: 'tous', sites: ['ebay'] },
   // (31 déc., v19 — Julien : « dernier message pas encore lu, ça ne me convient pas » ; « enlève le logo avec les messages en haut »)
   { id: 'messages-dernier-mot', date: '2026-12-31', titre: 'Messages : le dernier mot, toujours', phrase: 'Offre, étape ou message : chaque ligne le dit.', tab: 'messages', pour: 'tous', mode: 'tous', sites: ['vinted'], cible: '[data-fils-tous]' },
+  // (31 déc., v19-accompagne, revue n° 18 à 20) Statistiques : trois conclusions en tête, une seule période, deux groupes nommés.
+  { id: 'stats-conclusions', date: '2026-12-31', titre: 'Ce que tes chiffres disent', phrase: 'Quoi racheter, ce qui dort, ce qu’il te reste.', tab: 'dashboard', pour: 'tous', mode: 'tous', sites: ['tous'], cible: '[data-gx-dit]' },
   // (31 déc., v18-retrait — Julien : « juste le code… je ne savais pas où aller, pas de QR ») La carte à retirer : transporteur et article du colis réuni ; sinon « Transporteur pas su » et « Ouvrir dans Vinted ».
   { id: 'favoris-iphone-fil', date: '2026-12-31', titre: 'Favoris sur iPhone : une personne, une ligne', phrase: 'Le dernier en haut, son état, tes offres à trancher.', tab: 'favoris', pour: 'tous', mode: 'tous', sites: ['vinted'], cible: '[data-vfi-etat]' },
   { id: 'retrait-ouvrir-vinted', date: '2026-12-31', titre: 'Colis à retirer : où aller, le QR', phrase: 'Sans QR reçu, « Ouvrir dans Vinted » mène au tien.', tab: 'achats', pour: 'tous', mode: 'tous', sites: ['vinted'], cible: '[data-av-ouvrir-vinted]' },

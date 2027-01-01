@@ -1430,7 +1430,7 @@ export function Creer({ M, ouverte, onFermer, onCree, global = false, appareil =
     ? <Bouton variante="plein" large icone={<Glyphe nom="check" taille={18}/>} onClick={reserver} attrs={{ 'data-ea-reserver': '', 'data-na-continuer': 'reserver' }}>{tr('na.creer')}</Bouton>
     : etape === 'details' && rbEtat === 'pause' ? <Bouton variante="plein" large onClick={reprendre} attrs={{ 'data-na-reprendre': '' }}>{tr('na.continuer')}</Bouton>
       : etape === 'details' && (rbEtat === 'regarde' || rbEtat === 'ecrit') ? <Bouton variante="teinte" large onClick={pauseBouton} attrs={{ 'data-na-pause': '' }}>{tr('na.rb.pauseBouton')}</Bouton>
-        : <Bouton variante="plein" large onClick={continuer} attrs={{ 'data-na-continuer': etape, 'data-na-allume': etape === 'details' && an.etat === 'fini' ? '1' : undefined }}>{tr('na.continuer')}</Bouton>;
+        : <Bouton variante={etape === 'photos' && !total ? 'teinte' : 'plein'} large onClick={continuer} attrs={{ 'data-na-continuer': etape, 'data-na-sans-photo': etape === 'photos' && !total ? '' : undefined, 'data-na-allume': etape === 'details' && an.etat === 'fini' ? '1' : undefined }}>{tr(etape === 'photos' && !total ? 'na.continuerSansPhoto' : 'na.continuer')}</Bouton>;
   return (
     <>
     <Feuille ouverte={ouverte} onFermer={onFermer} titre={tr('ea.nouveau')} detente="pleine" attrs={{ 'data-ea-creer': '', 'data-ea-global': global ? '1' : undefined, 'data-na-etape-courante': etape }}
@@ -1464,15 +1464,17 @@ export function Creer({ M, ouverte, onFermer, onCree, global = false, appareil =
             {total ? tr('ea.trt.prets', { n: nPrets, total }) : null /* (23 déc.) les tuiles le disent déjà */}</p>
           <input ref={refFichier} type="file" accept="image/*" multiple hidden onChange={choisir} data-ea-fichiers=""/>
         </Groupe>
+        {/* (31 déc., revue) L'étape 1 parle des PHOTOS : tant qu'il n'y en a aucune, trois sources et rien d'autre. L'état, le fond et la marque
+            arrivent avec elles (l'état replié sur son choix), tels quels : aucun réglage perdu, aucun geste de plus. */}
         {detourRangee}
-        <ChoixEtatIA titre={tr('etatia.article')} valeur={etatIA} onChange={choisirEtatIA} defaut={etatDefaut.valeur} onGarder={etatDefaut.garder} attrs={{ 'data-na-etat-ia': '' }}/>
+        {total ? <ChoixEtatIA repli titre={tr('etatia.article')} valeur={etatIA} onChange={choisirEtatIA} defaut={etatDefaut.valeur} onGarder={etatDefaut.garder} attrs={{ 'data-na-etat-ia': '' }}/> : null}
         {/* (23 déc., ext-qualite, idée 5) Chaque photo mesurée DANS le navigateur, sans IA (sombre, floue, petite) : un conseil nommé par photo,
             jamais bloquant ; le code de mesure arrive à la demande (src/qualite/PhotosAvantPublier.jsx). */}
         {total ? <PhotosAvantPublier photos={photos.map((p) => (p && (p.img || p.apercu)) || '').filter((x) => typeof x === 'string' && x)}/> : null}
         {/* L'annonce AVANT l'analyse : il sait ce qui va se passer quand il touche « Continuer ». */}
         {/* Le filigrane : posé seul avec Tout VRM (publier est une fonction de Tout VRM) ; sinon UNE ligne et l'offre. */}
-        <InviteFiligrane M={M} moment="prepa"/>
-        {filigraneIci().ok ? <Groupe><Rangee titre={tr('ea.marquer')} sousTitre={tr('ea.marquerSous')} interrupteur={{ actif: marquer, onChange: basculerMarque }} attrs={{ 'data-ea-marquer': marquer ? 'oui' : 'non', 'data-na-filigrane': 'auto' }}/></Groupe>
+        {total ? <InviteFiligrane M={M} moment="prepa"/> : null}
+        {!total ? null : filigraneIci().ok ? <Groupe><Rangee titre={tr('ea.marquer')} sousTitre={tr('ea.marquerSous')} interrupteur={{ actif: marquer, onChange: basculerMarque }} attrs={{ 'data-ea-marquer': marquer ? 'oui' : 'non', 'data-na-filigrane': 'auto' }}/></Groupe>
           : <div className="na-filigrane-offre" data-na-filigrane-offre=""><LigneFiligraneOffre raison={filigraneIci().raison}/></div>}
         {filigraneIci().ok && total ? <FondPropre reglage={fondUn} onChange={setFondUn}/> : null}
         {guide ? <p className="na-guide" role="status" aria-live="polite" data-na-guide={guide}><Glyphe nom="camera" taille={14}/><span>{tr(guide)}</span></p> : null}

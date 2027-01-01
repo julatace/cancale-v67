@@ -50,7 +50,6 @@ export default {
   "se.avant": "Before",
   "se.apres": "After",
   "se.avapCurseur": "Compare before and after",
-  "se.avertDetourage": "Background unchanged: cutout not possible here.",
   "se.parIa": "Filled by VRM",
   "se.parRegles": "Filled by VRM",
   "se.accepterTitre": "Accept the title",

@@ -34,6 +34,7 @@ import { ouvrirCompleter, useCompteursCompleter } from '../../completer/porte.js
 import { Pourquoi } from '../Actions.jsx';   // (8 déc.) « Pourquoi › » des prix mini « à confirmer »
 import { rangerActions } from '../menuActionsAnnonces.js';   // (1er déc., lot debutant-1) Actions en 6 entrées au plus
 import { PropositionLiaison } from './PropositionLiaison.jsx';   // (20 nov.) relier depuis la liste
+import { VideAccompagne } from '../../premiersPas/VideAccompagne.jsx';
 import { tr, nombre as nombreI18n, localeCourante } from '../../i18n/index.js';
 import { beneficeTexte } from '../../articles/beneficeTexte.js';   // (29 déc., revue) « avant frais eBay »
 import { ouvrirLigne, cleLigne } from '../../ficheLigne.js';
@@ -654,7 +655,7 @@ export default function VueAnnonces({ articles: articlesLus, jamaisLu = null, pi
   if (sansCompte && !ordinateur) {
     return (
       <Page titre={tr('egalite.titre')} plein={plein} attrs={{ 'data-eg-ecran': '', 'data-ux-vide-ecran': 'annonces', 'data-vide-premier-site': '' }}>
-        <Vide icone={Icon ? <Icon name="link" size={40}/> : null} phrase={tr('v4.vide.compte.titre')} detail={tr('pc.vide.annonces')} action={sansCompte}/>
+        <VideAccompagne ecran="annonces" ligne={tr('pc.vide.annonces')} arrive={tr('va.a.annonces')}/>
       </Page>
     );
   }
