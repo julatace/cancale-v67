@@ -94,7 +94,7 @@ async function dictionnaires() {
 // (17 déc., squelette-a-sa-place) Les noms des onglets d'état, écrits dans la forme d'attente (index.html `data-bs-texte`) : les
 // MÊMES clés que l'écran (Ventes.jsx `CASES_V`, AchatsV3.jsx `LIB`, Annonces.jsx `optionsV4`) — leurs nombres restent gris.
 // (26 déc., chargement à sa place) + les boutons des écrans d'un site : LEURS clés, dessinés pour de vrai par `formes` (plus bas).
-const ONGLETS_ETAT = ['vq.expedier', 'vv.seg.route', 'vq.terminees', 'vq.litiges', 'vq.retours', 'vq.annulees', 'vq.toutes', 'vv.seg.label', 'v4.imprimer', 'a3.o.retirer', 'a3.o.route', 'a3.o.confirmer', 'a3.o.finalisee',
+const ONGLETS_ETAT = ['vq.expedier', 'vv.seg.route', 'vq.terminees', 'vq.retours', 'vq.annulees', 'vq.toutes', 'vv.seg.label', 'v4.imprimer', 'a3.o.retirer', 'a3.o.route', 'a3.o.confirmer', 'a3.o.finalisee',
   'egalite.etat.enligne', 'v4a.brouillons', 'v4a.toutes', 'v4a.chercher', 'ea.nouveau', 'v4a.tri.recent', 'va.regrouperCourt', 'fsc.toutesCourt', 'onglets.site.vinted', 'onglets.site.ebay',
   'esp.o.commandes', 'verre2.msg.toutes', 'verre2.msg.aRepondre', 'verre2.msg.nonLues'];
 function cles() { return [...new Set([...Object.values(ECRANS).map((e) => e.k), ...ONGLETS_ETAT])].sort(); }
@@ -164,11 +164,12 @@ function formes() {
   // la liste commence sous « Toutes » — SA place, notée par case (src/attente/formesVues.js).
   F.ventes = function () {
     var C = js('vrm_stc_chiffres')[D['vv.seg.label'] || TEXTES.fr['vv.seg.label']] || {}, s = '', c = document.documentElement.getAttribute('data-vrm-boot-colis') || lire('vrm_ventes_case');
-    if (!/^(envoyes|toutes|terminees|litiges|annulees|retours)$/.test(c || '')) c = '';
+    if (c === 'litiges') c = 'retours';
+    if (!/^(envoyes|toutes|terminees|annulees|retours)$/.test(c || '')) c = '';
     var on = c;
     var V = vue(c ? 'ventes:' + c : 'ventes');
-    var P = [['', 'vq.expedier', C.envoyer], ['envoyes', 'vv.seg.route', C.envoyes], ['terminees', 'vq.terminees', C.terminees], ['litiges', 'vq.litiges', C.litiges], ['retours', 'vq.retours', C.retours], ['annulees', 'vq.annulees', C.annulees]];
-    s += '<div class="fe-l fe-stc' + (/^(litiges|retours|annulees)$/.test(c) || (c === 'terminees' && plusieurs()) ? ' fe-fin' : '') + '" data-sq-onglets="" data-sq-repere="statuts" style="top:8px">' + (plusieurs() ? pilule('spuce', T('fsc.toutesCourt'), 0, 0, '', svg('chevron', 10, 2.4)) : '');
+    var P = [['', 'vq.expedier', C.envoyer], ['envoyes', 'vv.seg.route', C.envoyes], ['terminees', 'vq.terminees', C.terminees], ['retours', 'vq.retours', C.retours], ['annulees', 'vq.annulees', C.annulees]];
+    s += '<div class="fe-l fe-stc' + (/^(retours|annulees)$/.test(c) || (c === 'terminees' && plusieurs()) ? ' fe-fin' : '') + '" data-sq-onglets="" data-sq-repere="statuts" style="top:8px">' + (plusieurs() ? pilule('spuce', T('fsc.toutesCourt'), 0, 0, '', svg('chevron', 10, 2.4)) : '');
     // (1er janv.) La ligne vraie défile juste assez pour montrer la puce CHOISIE en entier (StatutsChoix) : ici aussi, la choisie finit au bord, les
     // suivantes ne prennent pas de place (`fe-apres`). Avant, c'était la DERNIÈRE puce qui finissait au bord : Litiges et Retours glissaient de 110 à 208 px.
     for (var i = 0; i < P.length; i++) s += pilule('spuce', T(P[i][1]), nb(P[i][2], 3), P[i][0] === on ? 1 : 0) + (P[i][0] === on ? '<span class="fe-apres">' : '');
@@ -540,7 +541,7 @@ function executer(code, { ls = {}, search = '', forme = 'liste', largeur = 390, 
   // E9 · (26 déc., chargement à sa place) LA FORME DES ÉCRANS D'UN SITE : leurs boutons et leurs onglets, écrits dans la langue de l'app,
   //      au téléphone seulement ; la même fonction pour l'app (`window.__vrmFormeEcran`) ; aucun chiffre ; un souvenir abîmé ne casse rien.
   const sansBalise = (h) => String(h).replace(/<[^>]*>/g, '|');
-  const NOMS = { ventes: ['vq.expedier', 'vv.seg.route', 'vq.terminees', 'vq.litiges', 'vq.retours', 'vq.annulees', 'vq.toutes', 'v4.imprimer'], annonces: ['v4a.chercher', 'ea.nouveau', 'egalite.etat.enligne', 'v4a.brouillons', 'v4a.toutes', 'v4a.tri.recent'],
+  const NOMS = { ventes: ['vq.expedier', 'vv.seg.route', 'vq.terminees', 'vq.retours', 'vq.annulees', 'vq.toutes', 'v4.imprimer'], annonces: ['v4a.chercher', 'ea.nouveau', 'egalite.etat.enligne', 'v4a.brouillons', 'v4a.toutes', 'v4a.tri.recent'],
     achats: ['a3.o.route', 'a3.o.retirer', 'a3.o.confirmer', 'a3.o.finalisee'], messages: ['verre2.msg.toutes', 'verre2.msg.aRepondre', 'verre2.msg.nonLues'] };
   const e9 = [];
   for (const [t, ks] of Object.entries(NOMS)) for (const L of ['fr', 'de']) {

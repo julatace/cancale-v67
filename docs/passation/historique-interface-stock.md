@@ -4866,3 +4866,7 @@ n'apparaît que par `vinted_nums_physiques` (publication d'Annonces, clé de l'a
   « Aucun geste gardé » retiré. Contrôles : `audit-voyant-comptes` N1-N3, banc `voyant-comptes` F11-F12.
 - Favoris → « Lots à proposer » : une ligne par article avec sa photo (par n° d'annonce), la raison de l'extension dite une fois (banc
   `ext-accueil-app` L4).
+- **Ventes : « Retours et litiges », un seul onglet** (Julien, 1er janv. : « retour et litige, c'est la même chose » ; annule la séparation du
+  27 déc. au soir, Achats l'avait déjà fait). Cinq onglets ; un ancien choix ou lien « litiges » ouvre `retours` (`ongletVentesSur`).
+  Le panneau de l'extension garde ses deux onglets (Litiges, Retours) : à aligner à la prochaine version de l'extension.
+- **« Ce mois » à 0 le 1er janvier** : juste (aucune vente terminée datée de janvier) ; l'état vide propose la période voisine.
