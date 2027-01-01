@@ -229,9 +229,12 @@ async function ouvrirApp(b, port, tel, sombre, url) {
     return j([]);
   });
   await pg.route('**/api/**', (r) => r.fulfill({ status: 200, contentType: 'application/json', body: '{"pret":true}' }));
+  // (1er janv. 2027) Le bénéfice est un calcul : l'offre est SERVIE (Pro ; `OFFRE = 'gratuit'` pour V6), jamais laissée « pas lue ».
+  await pg.route('**/api/compte?mode=abonnement*', (r) => r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ ok: true, proprietaire: false, plan: OFFRE, actif: OFFRE !== 'gratuit', statut: OFFRE !== 'gratuit' ? 'active' : '', acces: true, obligatoire: true, ouvertes: ['vinted', 'ebay'], plateforme: 'vinted' }) }));
   await pg.goto(`http://localhost:${port}/${url}`, { waitUntil: 'domcontentloaded' });
   return { ctx, pg, errs };
 }
+let OFFRE = 'pro';
 // La fiche d'une vente (natif) : Ventes › Terminées, toucher la vente, « Tout voir » ; le détail du bénéfice (`data-ba-ligne`).
 const ouvrirFiche = async (pg, tel, titre) => {
   const fermer = pg.locator('[data-fiche-paire] button').filter({ hasText: /Vente|Retour|Fermer/ }).first();
@@ -297,6 +300,18 @@ async function ventes(b, port, tel, sombre) {
     dit(await r.pg.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `${T} : aucun débordement horizontal`);
     dit(r.errs.length === 0, `${T} : aucune erreur`, r.errs.join(' | '));
   } finally { await r.ctx.close(); }
+  // V6 (1er janv. 2027) : au GRATUIT, la fiche de la même vente ne dit ni le net ni sa décomposition (un cadenas).
+  OFFRE = 'gratuit';
+  const r6 = await ouvrirApp(b, port, tel, sombre, '?tab=cat_ventes');
+  try {
+    await r6.pg.waitForTimeout(6000);
+    await essaie(`${T} V6`, async () => {
+      await ouvrirFiche(r6.pg, tel, 'Air Max 90');
+      const g = await r6.pg.evaluate(() => { const f = document.querySelector('[data-fiche-paire]'); return { net: !!document.querySelector('[data-benef-article]'), t: /54,20|5420/.test(f.outerHTML), prix: /120/.test(f.textContent) }; });
+      dit(!g.net && !g.t && g.prix, `V6 ${T} GRATUIT : le prix de la vente se lit, son bénéfice (54,20 €) nulle part dans la fiche`, g);
+      await r6.pg.screenshot({ path: path.join(SHOTS, `gratuit-fiche-${W}-${th}.png`) });
+    });
+  } finally { OFFRE = 'pro'; await r6.ctx.close(); }
   // V3 : la colonne Net (ordinateur).
   if (!tel) {
     const r2 = await ouvrirApp(b, port, tel, sombre, '?tab=ventes');
