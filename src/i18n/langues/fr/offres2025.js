@@ -83,7 +83,7 @@ export default {
   "forfait.recommande": "Recommandé",
   "forfait.actuelle": "Ton offre actuelle",
   "forfait.ferme": "Paiement pas encore ouvert",
-  "forfait.fermeSuite": "VRM reste gratuit pour l’instant : rien à faire, rien n’est prélevé.",
+  "forfait.fermeSuite": "VRM reste gratuit pour l’instant : rien à faire, rien n’est prélevé.",
   "forfait.choisir": "Choisir",
   "forfait.offres": "Les offres",
   "po.titre.quota": "Ta limite du mois est atteinte",
