@@ -1,5 +1,6 @@
 {
  "de/capture-1-accueil.png": {
+  "png": "8fefb66d5e51841a",
   "titre": "Verkäufe und Gewinn auf einen Blick",
   "zoom": 1.4,
   "textes": [
@@ -43,6 +44,7 @@
   ]
  },
  "de/capture-2-ventes.png": {
+  "png": "a0de8974016bf9c7",
   "titre": "Alle Versandetiketten mit einem Klick",
   "zoom": 1.24,
   "textes": [
@@ -102,6 +104,7 @@
   ]
  },
  "de/capture-3-annonces.png": {
+  "png": "f964e917c883190b",
   "titre": "Eine Nummer für jeden Artikel",
   "zoom": 1.3,
   "textes": [
@@ -148,6 +151,7 @@
   ]
  },
  "de/capture-4-republication.png": {
+  "png": "10b65cf0e614a076",
   "titre": "Anzeigen der Reihe nach neu einstellen",
   "zoom": 1.43,
   "textes": [
@@ -177,6 +181,7 @@
   ]
  },
  "de/capture-5-acheteurs.png": {
+  "png": "2135355cf89bfe66",
   "titre": "Alle Nachrichten an einem Ort",
   "zoom": 1.4,
   "textes": [
@@ -216,6 +221,7 @@
   ]
  },
  "en/capture-1-accueil.png": {
+  "png": "134597f214de42f1",
   "titre": "Your sales and profit, made clear",
   "zoom": 1.4,
   "textes": [
@@ -259,6 +265,7 @@
   ]
  },
  "en/capture-2-ventes.png": {
+  "png": "dfd163ba2fa84bcb",
   "titre": "All your labels in one click",
   "zoom": 1.24,
   "textes": [
@@ -318,6 +325,7 @@
   ]
  },
  "en/capture-3-annonces.png": {
+  "png": "ef52ab081028f9c5",
   "titre": "A number for every item",
   "zoom": 1.3,
   "textes": [
@@ -364,6 +372,7 @@
   ]
  },
  "en/capture-4-republication.png": {
+  "png": "db7f182314b8d9a4",
   "titre": "Relist your items in one go",
   "zoom": 1.43,
   "textes": [
@@ -393,6 +402,7 @@
   ]
  },
  "en/capture-5-acheteurs.png": {
+  "png": "c59151d60855f7e3",
   "titre": "Make an offer to interested buyers",
   "zoom": 1.26,
   "textes": [
@@ -452,6 +462,7 @@
   ]
  },
  "es/capture-1-accueil.png": {
+  "png": "473da6471a95f10f",
   "titre": "Ventas y beneficio, de un vistazo",
   "zoom": 1.4,
   "textes": [
@@ -495,6 +506,7 @@
   ]
  },
  "es/capture-2-ventes.png": {
+  "png": "66daee2432fdd414",
   "titre": "Todas tus etiquetas en un clic",
   "zoom": 1.24,
   "textes": [
@@ -554,6 +566,7 @@
   ]
  },
  "es/capture-3-annonces.png": {
+  "png": "8a8b11fc9e2b6b0a",
   "titre": "Un número para cada artículo",
   "zoom": 1.3,
   "textes": [
@@ -600,6 +613,7 @@
   ]
  },
  "es/capture-4-republication.png": {
+  "png": "fb2fb4b183869965",
   "titre": "Republica tus anuncios en serie",
   "zoom": 1.43,
   "textes": [
@@ -629,6 +643,7 @@
   ]
  },
  "es/capture-5-acheteurs.png": {
+  "png": "ae98ba548ffe980b",
   "titre": "Una oferta a cada interesado",
   "zoom": 1.26,
   "textes": [
@@ -689,7 +704,8 @@
   ]
  },
  "fr/capture-1-accueil.png": {
-  "titre": "Tes ventes et ton bénéfice, en clair",
+  "png": "4b0d459d590e83df",
+  "titre": "Ventes et bénéfice, en clair",
   "zoom": 1.4,
   "textes": [
    "PRO",
@@ -732,6 +748,7 @@
   ]
  },
  "fr/capture-2-ventes.png": {
+  "png": "5f002d6744626b08",
   "titre": "Tous tes bordereaux en un clic",
   "zoom": 1.24,
   "textes": [
@@ -791,6 +808,7 @@
   ]
  },
  "fr/capture-3-annonces.png": {
+  "png": "a38aef799471437e",
   "titre": "Un numéro pour chaque article",
   "zoom": 1.3,
   "textes": [
@@ -837,6 +855,7 @@
   ]
  },
  "fr/capture-4-republication.png": {
+  "png": "585c9aac433620f7",
   "titre": "Republie tes annonces en série",
   "zoom": 1.43,
   "textes": [
@@ -866,6 +885,7 @@
   ]
  },
  "fr/capture-5-acheteurs.png": {
+  "png": "fd5bb007a9209292",
   "titre": "Une offre à ceux qui aiment",
   "zoom": 1.26,
   "textes": [
@@ -926,6 +946,7 @@
   ]
  },
  "it/capture-1-accueil.png": {
+  "png": "19de7719b01b2687",
   "titre": "Vendite e guadagno, in chiaro",
   "zoom": 1.4,
   "textes": [
@@ -969,6 +990,7 @@
   ]
  },
  "it/capture-2-ventes.png": {
+  "png": "a08a6fe60921079f",
   "titre": "Tutte le etichette in un clic",
   "zoom": 1.24,
   "textes": [
@@ -1028,6 +1050,7 @@
   ]
  },
  "it/capture-3-annonces.png": {
+  "png": "5c85c9b99b7e95fb",
   "titre": "Un numero per ogni articolo",
   "zoom": 1.3,
   "textes": [
@@ -1074,6 +1097,7 @@
   ]
  },
  "it/capture-4-republication.png": {
+  "png": "c16ccdff62b4f12b",
   "titre": "Ripubblica gli annunci in serie",
   "zoom": 1.43,
   "textes": [
@@ -1103,6 +1127,7 @@
   ]
  },
  "it/capture-5-acheteurs.png": {
+  "png": "78fe494e61b33fa0",
   "titre": "Tutti i messaggi in un posto",
   "zoom": 1.4,
   "textes": [

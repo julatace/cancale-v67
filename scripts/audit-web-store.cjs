@@ -178,14 +178,48 @@ const SRC = path.join(RACINE, 'vinted-sync-extension');
     dit(mObj, 'H mutation « objectif unique absent de la fiche anglaise » ⇒ la fabrication refuse');
     // Les tailles que le Chrome Web Store exige (1280 × 800 pour une capture, 440 × 280, 1400 × 560, icône 128 × 128).
     const IM = path.join(RACINE, 'docs', 'web-store', 'images');
-    const attendu = { 'icone-128.png': [128, 128] };
-    for (const l of ['fr', 'en', 'es', 'it', 'de']) {
-      const x = l === 'fr' ? '' : l + '-';
-      for (const c of ['capture-1-journee', 'capture-2-ventes', 'capture-3-garage', 'capture-4-annonces', 'capture-5-extension']) attendu[`${x}${c}.png`] = [1280, 800];
-      attendu[`${x}tuile-440x280.png`] = [440, 280]; attendu[`${x}tuile-1400x560.png`] = [1400, 560];
-    }
+    const attendu = { 'icone-128.png': [128, 128], [S.TUILE]: [440, 280], [S.BANDEAU]: [1400, 560] };
+    for (const l of S.LANGUES) for (const c of S.CAPTURES) attendu[`${l}/${c}.png`] = [1280, 800];
     const fausses = Object.entries(attendu).filter(([f, [w, h]]) => { const t = S.taillePng(path.join(IM, f)); return !t || t[0] !== w || t[1] !== h; }).map(([f]) => f);
     dit(!fausses.length, `H les ${Object.keys(attendu).length} images de la boutique (5 langues) ont la taille exigée par le Chrome Web Store`, fausses.join(', '));
+
+    // (1er janv. 2027) AUCUN ÉCRAN VIDE dans les captures : avant, la boutique montrait « Aucun meuble », « Aucun bordereau à
+    // imprimer », « Bénéfice — ». captures.json porte les textes VISIBLES de chaque image, relevés par le fabricant au moment
+    // de la photo, et l'empreinte du PNG : une image changée sans lui ⇒ rouge.
+    const { trouverVides } = require('./_boutique-vides.cjs');
+    const empreinte = (f) => { try { return require('crypto').createHash('sha256').update(fs.readFileSync(path.join(IM, f))).digest('hex').slice(0, 16); } catch (_) { return null; } };
+    let releve = {}; try { releve = JSON.parse(fs.readFileSync(path.join(IM, 'captures.json'), 'utf8')); } catch (_) {}
+    const juger = (r) => S.LANGUES.flatMap((l) => S.CAPTURES.flatMap((c) => {
+      const k = `${l}/${c}.png`, x = r[k];
+      if (!x || !Array.isArray(x.textes) || x.textes.length < 10) return [`${k} : textes pas relevés`];
+      if (x.png !== empreinte(k)) return [`${k} : l'image n'est plus celle qui a été relevée`];
+      const v = trouverVides(x.textes);
+      if (String(x.titre || '').trim().split(/\s+/).length > 6) return [`${k} : titre trop long (${x.titre})`];
+      if (!(x.zoom >= 1.15)) return [`${k} : texte trop petit (agrandi ${x.zoom} fois)`];
+      return v.length ? [`${k} : écran vide (${v.join(' / ')})`] : [];
+    }));
+    const vides = juger(releve);
+    dit(!vides.length, 'H aucune capture de la boutique ne montre un écran vide ; titres courts, texte agrandi, image = celle relevée', vides.slice(0, 5).join(' · '));
+    const muter = (f) => { const r = JSON.parse(JSON.stringify(releve)); try { f(r['fr/' + S.CAPTURES[1] + '.png']); } catch (_) {} return juger(r).length > vides.length; };
+    dit(muter((x) => x.textes.push('Aucun bordereau à imprimer')) && muter((x) => x.textes.push('—')) && muter((x) => x.textes.push('0 €')), 'H mutation « un écran vide photographié » ⇒ la vérification rougit');
+    dit(muter((x) => { x.png = 'autre'; }) && muter((x) => { x.textes = []; }), 'H mutation « image remplacée sans relevé » ⇒ la vérification rougit');
+    // Les règles de texte de Google : 132 caractères pour le résumé, pas de mot-clé répété, pas plus de 5 marques, aucune affiliation laissée croire.
+    const MARQUES = ['Vinted', 'eBay', 'Leboncoin', 'Vestiaire Collective'];
+    const INDEPENDANT = { fr: /ni affilié à Vinted ou eBay/, en: /neither affiliated with Vinted or eBay/, es: /No está afiliada a Vinted ni a eBay/, it: /Non è affiliato a Vinted o eBay/, de: /weder mit Vinted oder eBay verbunden/ };
+    const BIENTOT = { fr: /Leboncoin et Vestiaire Collective : bientôt/, en: /Leboncoin and Vestiaire Collective: coming soon/, es: /Leboncoin y Vestiaire Collective: próximamente/, it: /Leboncoin e Vestiaire Collective: in arrivo/, de: /Leboncoin und Vestiaire Collective: bald/ };
+    const jugerTexte = (F) => S.LANGUES.flatMap((l) => {
+      const r = S.bloc(F[l], 'resume') || '', d = S.bloc(F[l], 'description') || '', out = [];
+      if (!r || [...r].length > 132) out.push(`${l} : résumé ${[...r].length} caractères`);
+      for (const m of MARQUES) { const n = (r + '\n' + d).split(m).length - 1; if (n > 5) out.push(`${l} : « ${m} » ${n} fois`); }
+      if (/Leboncoin|Vestiaire/.test(r) || !BIENTOT[l].test(d) || d.split('Leboncoin').length !== 2) out.push(`${l} : Leboncoin et Vestiaire doivent être « bientôt », une seule fois`);
+      if (!INDEPENDANT[l].test(d)) out.push(`${l} : indépendance de Vinted et eBay pas dite`);
+      if (/vintex|bleam|vtools|clemz|resoled/i.test(r + d)) out.push(`${l} : un concurrent est nommé`);
+      return out;
+    });
+    const texteKo = jugerTexte(fiches);
+    dit(!texteKo.length, 'H textes des 5 langues : résumé ≤ 132, aucune marque répétée plus de 5 fois, « bientôt », indépendance dite, aucun concurrent', texteKo.join(' · '));
+    const mT = (f) => jugerTexte({ ...fiches, fr: f(fiches.fr) }).length > texteKo.length;
+    dit(mT((t) => t.replace('CE QUE TU VOIS', 'Vinted Vinted Vinted')) && mT((t) => t.replace('ni affilié à', 'partenaire de')) && mT((t) => t.replace('Collective : bientôt', 'Collective : ouverts')), 'H mutation « mot-clé répété, affiliation, site fermé promis » ⇒ la vérification rougit');
   }
 
   // ── G. Le paquet dézippé se charge dans Chromium ──

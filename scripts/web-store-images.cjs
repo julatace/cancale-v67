@@ -36,7 +36,7 @@ const onglet = (e) => `[data-onglet-b="${e}"]`;
 // haut / bas : le premier et le dernier élément montrés (la coupe tombe entre deux blocs, jamais dans une ligne).
 const SCENES = [
   { nom: 'capture-1-accueil', largeur: 880, hauteur: 464, aller: [onglet('accueil')], haut: ['h3.mz-t', 0], marge: 16, bas: ['[data-mz-pro="benefice"]', 0], apres: 10,
-    titre: { fr: 'Tes ventes et ton bénéfice, en clair', en: 'Your sales and profit, made clear', es: 'Ventas y beneficio, de un vistazo', it: 'Vendite e guadagno, in chiaro', de: 'Verkäufe und Gewinn auf einen Blick' } },
+    titre: { fr: 'Ventes et bénéfice, en clair', en: 'Your sales and profit, made clear', es: 'Ventas y beneficio, de un vistazo', it: 'Vendite e guadagno, in chiaro', de: 'Verkäufe und Gewinn auf einen Blick' } },
   { nom: 'capture-2-ventes', largeur: 988, hauteur: 660, aller: [onglet('ventes')], haut: ['.barre6', 0], marge: 12, bas: ['ul.rangs[data-gv9="a_expedier"] > li', 2], apres: 12,
     titre: { fr: 'Tous tes bordereaux en un clic', en: 'All your labels in one click', es: 'Todas tus etiquetas en un clic', it: 'Tutte le etichette in un clic', de: 'Alle Versandetiketten mit einem Klick' } },
   { nom: 'capture-3-annonces', largeur: 946, hauteur: 620, aller: [onglet('annonces')], haut: ['.barre6', 0], marge: -1, bas: ['ul.rangs > li', 4], statut: 'en_vente',
@@ -110,7 +110,8 @@ async function capture(nav, scene, langue) {
     .v img{display:block;width:${p.l}px;height:${p.h}px;border-radius:18px;box-shadow:0 0 0 1px #2A2A2E}</style>
     <h1>${scene.titre[langue]}</h1><p>${EXEMPLE[langue]}</p>${p.fond ? `<div class="v" style="opacity:.28"><img style="width:1200px;height:auto" src="${src(p.fond)}"></div>` : ''}<div class="v"><img src="${src(p.image)}"></div>`, path.join(SORTIE, langue, scene.nom + '.png'));
   console.log(`  ${langue}/${scene.nom} · ${p.l}×${p.h} · zoom ${p.zoom.toFixed(2)}`);
-  return [`${langue}/${scene.nom}.png`, { titre: scene.titre[langue], zoom: Number(p.zoom.toFixed(2)), textes: p.textes }];
+  const png = require('crypto').createHash('sha256').update(fs.readFileSync(path.join(SORTIE, langue, scene.nom + '.png'))).digest('hex').slice(0, 16);   // audit-web-store : l'image est bien celle relevée
+  return [`${langue}/${scene.nom}.png`, { png, titre: scene.titre[langue], zoom: Number(p.zoom.toFixed(2)), textes: p.textes }];
 }
 // ── Les tuiles : le produit et la marque, presque aucun mot (Google ne les traduit pas et les montre à moitié de leur taille).
 const LOGO = () => src(fs.readFileSync(path.join(S.RACINE, 'public', 'vrm-icon-v7-512.png')));
