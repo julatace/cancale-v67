@@ -210,7 +210,6 @@ import { deposerTotal } from '../coherence/totaux.js';   // (11 déc., lot coher
 import { prendreRepliArgent } from '../argentRepli.js';   // (13 déc., n° 15) une carte demandée par un autre écran
 import { useFeuilleEtat } from '../reprise/useReprise.js';   // (15 déc., reprise-partout)
 import { sansFormule } from '../celluleCsv.js';   // (29 déc.) jamais une formule dans le tableur
-import '../stats-vitrine.css';   // (1er janv. 2027) sa feuille, avec lui : elle n'est plus dans celle de l'app
 const FacturesV4Hote = lazySur(() => import('../FacturePro.jsx').then((m) => ({ default: m.FacturesV4Hote })));   // (9 déc., maquette v4 15) jamais React.lazy nu (audit-ouverture)
 const SiVentePro = aLaDemande(() => import('../FacturePro.jsx').then((m) => ({ default: m.SiVentePro })));   // (1er déc., lot argent-simple)
 // ⟦← App.jsx #9⟧

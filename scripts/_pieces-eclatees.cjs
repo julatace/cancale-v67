@@ -77,32 +77,7 @@ const FICHIERS = ['src/ecrans/PiecesEcrans.jsx',
   'src/remiseEnLigne.js', 'src/republieTelephone.js', 'src/republierCompteur.js', 'src/retirerSite.js', 'src/retoursLitigesCas.js',
   'src/retrait/aMontrer.js', 'src/retraitPreuves.js', 'src/retraitSuivi.js', 'src/sansFiligrane.js', 'src/sourcesRetrait.js', 'src/stockVendus.js',
   'src/tempsColis.js', 'src/tournee.js', 'src/transporteurAchat.js', 'src/ui/ComparerFeuille.jsx', 'src/ui/useGlisserSelection.js',
-  'src/venduesParEmail.js', 'src/ventes/VentesVerre.jsx', 'src/versementsConnus.js', 'src/villeRelais.js', 'src/villesRetrait.js',
-  // (1er janv. 2027, v20-bancs-1) et ceux dont l'ouverture (Ma journée, Achats, Annonces) ne lit qu'une partie : au moins 0,5 Ko de trop chacun,
-  // mesuré fichier par fichier sur ce que le navigateur télécharge. En dessous, le gain ne paie pas la requête de plus.
-  'api/_lib/colis-non-retire.js', 'api/_lib/colis-rappel-textes.js', 'api/_lib/fetch-delai.js', 'api/_lib/notif-belle.js', 'api/_lib/notif-textes.js',
-  'api/_lib/plan-offres.js', 'api/_lib/plan-regle.js', 'api/_lib/recu-achat.js', 'api/_lib/retour-vente-suivi.js', 'api/_lib/retrait-guide.js',
-  'api/_lib/signalement.js', 'api/_lib/statut-commande.js', 'api/_lib/transporteur-bordereau.js', 'api/_lib/veille-plantages.js',
-  'api/_lib/vendu-retirer.js', 'api/_lib/ventes-regle.js', 'src/MeilleuresSources.jsx', 'src/ModeRelais.jsx', 'src/TraduireLocal.jsx',
-  'src/aRetirerAilleurs.js', 'src/accueil/tempsGagne.js', 'src/accueilReste/conseilDuJour.js', 'src/accueilReste/visiteEcrans.js', 'src/achatTicket.js',
-  'src/achats/statsAchats.js', 'src/acre.js', 'src/adresseReception.js', 'src/argent/constatsDecisions.js', 'src/argentDort.js',
-  'src/articles/modele.js', 'src/assistantLitige.js', 'src/atelier/camera.js', 'src/beneficeNoms.js', 'src/ceQuiRapporte.js', 'src/clotureAnnee.js',
-  'src/colis/gestesRetrait.js', 'src/colisEnvoyes.js', 'src/comptaJuste/ComptaJuste.jsx', 'src/compteRelie.js', 'src/conversationsRetirees.js',
-  'src/correspondances.js', 'src/coupDoeil.js', 'src/coutReel.js', 'src/decisions/textes.js', 'src/depot/regles.js', 'src/design/friseFusion.js',
-  'src/dormantes.js', 'src/ebay/espace.js', 'src/ebay/tableau.js', 'src/ebayPariteVentes.js', 'src/enAttente.js', 'src/enAttente/reprise.js',
-  'src/enLigneLbc.js', 'src/estimationVersement.js', 'src/etatLecture.js', 'src/etiquetage/methode.js', 'src/etiquetage/numeroVendeur.js',
-  'src/fiabilite/Fiabilite.jsx', 'src/fiabilite/rapport.js', 'src/fiabilite/regles.js', 'src/ficheSites.js', 'src/fraicheur.js',
-  'src/fraisPlateformes.js', 'src/guideDemarrage.js', 'src/guides/GuidesPremiereFois.jsx', 'src/histoireArticle.js', 'src/ia/consignesModele.js',
-  'src/ia/consignesVocabulaire.js', 'src/impression/uneFace.js', 'src/journalVrmPlus.js', 'src/journeeHorsLigne.js', 'src/lectureGroupee.js',
-  'src/liaisonActions.js', 'src/memePhoto.js', 'src/mesSites/MesSites.jsx', 'src/mesSites/regle.js', 'src/modeDepot.js',
-  'src/natif/Courbe.jsx', 'src/natif/GrapheSemaine.jsx', 'src/natif/ecrans/AchatsSuivi.jsx', 'src/natif/placeCarte.js', 'src/natif/v4.jsx',
-  'src/notesRecues.js', 'src/ongletsChoix.js', 'src/photosVinted.js', 'src/premiersPas/regle.js', 'src/preparerRelais.js', 'src/prixAttente.js',
-  'src/prixPartout.js', 'src/publier/annonceVinted.js', 'src/publier/avantPublier.js', 'src/publier/defauts.js', 'src/publier/exemplesVendus.js',
-  'src/recapVente.js', 'src/rechercheEcran.js', 'src/registres.js', 'src/relaisChange.js', 'src/reponsesRapides.js', 'src/republier/retouchePhoto.js',
-  'src/republierReglages.js', 'src/reseauBorne.js', 'src/restauration.js', 'src/robot/profil.js', 'src/santeDonnees.js', 'src/securiteComptes.js',
-  'src/sortieSansVente.js', 'src/sourceAchats.js', 'src/statsCategories.js', 'src/statsPointsRelais.js', 'src/statsTransporteurs.js',
-  'src/statsVentes.js', 'src/stockRegles.js', 'src/themeMineral.js', 'src/venteEmailFraiche.js', 'src/venteMailAnnonce.js', 'src/ventesEcran.js',
-  'src/vitesseEnvoi.js', 'src/vraiBenefice.js'];
+  'src/venduesParEmail.js', 'src/ventes/VentesVerre.jsx', 'src/versementsConnus.js', 'src/villeRelais.js', 'src/villesRetrait.js'];
 
 function babel(R) {
   return { parser: require(path.join(R, 'node_modules', '@babel', 'parser')), traverse: require(path.join(R, 'node_modules', '@babel', 'traverse')).default };

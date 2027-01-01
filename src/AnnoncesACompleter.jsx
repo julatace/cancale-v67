@@ -11,7 +11,6 @@ import { MANQUES, NOM_PAS_SU, texteManque } from './annoncesACompleter.js';
 import './styles-a-completer.css';
 import { tr, nombre } from './i18n/index.js';
 import { useLangue } from './i18n/react.js';
-import './styles-baisse-prix.css';   // (1er janv. 2027) sa feuille, avec lui : elle n'est plus dans celle de l'app
 
 // (7 déc., revue textes/boutons) Les mots dans la langue affichée (la règle garde les siens : src/annoncesACompleter.js).
 const NOM_FILTRE = { ['titre']: 'rt.ac.f.titre', prix: 'rt.ac.f.prix', description: 'rt.ac.f.description', photos: 'rt.ac.f.photos', marque: 'rt.ac.f.marque', taille: 'rt.ac.f.taille', etat: 'rt.ac.f.etat', numero: 'rt.ac.f.numero', achat: 'rt.ac.f.achat' };
