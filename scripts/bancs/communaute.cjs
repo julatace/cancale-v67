@@ -372,10 +372,10 @@ const etatDe = (pg) => pg.evaluate(() => { const e = document.querySelector('[da
 const attr = (pg, sel, a) => pg.evaluate(([s, x]) => { const e = document.querySelector(s); return e ? e.getAttribute(x) : null; }, [sel, a]);
 const texte = (pg) => pg.evaluate(() => document.body.innerText);
 const sansSecret = (s) => SECRETS.filter((x) => s.includes(x));
-// La coque montre à chacun SON propre compte vendeur (le sien, à lui) : ce nom-là n'est pas un secret pour lui. Tout le reste l'est —
-// le compte d'autrui, et tout email ou identifiant, le sien compris.
-const secretsVusPar = (s, qui) => sansSecret(s).filter((x) => x !== USERS[qui].login);
-const ouSecret = (s, qui) => secretsVusPar(s, qui).map((x) => { const k = s.indexOf(x); return x.slice(0, 12) + ' dans ' + s.slice(Math.max(0, k - 160), k + 40).replace(/\s+/g, ' '); }).join(' · ');
+// La coque montre à chacun SON propre compte (son compte vendeur, son email) : pas un secret pour lui. Ce qui est à AUTRUI ne paraît nulle
+// part dans la page ; et dans la Communauté elle-même, rien de tout cela ne paraît, le sien compris.
+const secretsVusPar = (s, qui) => [...Object.values(USERS).filter((u) => u.id !== qui).flatMap((u) => [u.id, u.email, u.login])].filter((x) => s.includes(x));
+const dansCommunaute = (pg) => pg.evaluate(() => [...document.querySelectorAll('.vrm-communaute, .vrm-cm-voile')].map((x) => x.outerHTML).join(' '));
 
 async function rejoindreParNom(pg, ville) {
   await pg.click('[data-cm-apparaitre]');
@@ -389,6 +389,7 @@ async function rejoindreParNom(pg, ville) {
 
 // ── 019 : Discord et classement ──────────────────────────────────────────────
 const posePersonnes = () => {
+  debits._viderDebits();   // chaque scène repart d'une minute neuve : le banc joue en deux minutes ce qu'un client fait en une semaine (60 demandes/minute)
   reset();
   B.profils[A] = { pid: uuid(), pseudo: 'Alice', ville: 'Cancale', pays: 'FR', lat: 48.7, lon: -1.85, cree_le: '2026-10-19T00:00:00Z' };
   B.profils[Bu] = { pid: uuid(), pseudo: 'Bruno', ville: 'Cancale', pays: 'FR', lat: 48.7, lon: -1.85, cree_le: '2026-10-20T00:00:00Z', discord: 'bruno.vrm', classement: true };
@@ -456,7 +457,7 @@ async function partie019(nav) {
       dit(B.argsClassement.length > 0 && B.argsClassement.every((a) => Object.keys(a).join() === 'p_periode'), 'le navigateur n’envoie QUE la période — jamais un chiffre', JSON.stringify(B.argsClassement.slice(-2)));
       dit(!/€/.test(await pg.$eval('[data-cm-classement]', (e) => e.innerText)), 'aucun montant dans le classement');
       const dom = await pg.evaluate(() => document.documentElement.outerHTML);
-      dit(secretsVusPar(dom, A).length === 0, 'aucun email, identifiant ni compte Vinted d’autrui dans le DOM', ouSecret(dom, A));
+      const cm = await dansCommunaute(pg); dit(cm.length > 200 && secretsVusPar(dom, A).length === 0 && sansSecret(cm).length === 0, 'aucun email, identifiant ni compte Vinted d’autrui dans le DOM — ni le sien dans la Communauté', [...secretsVusPar(dom, A), ...sansSecret(cm)].join(', '));
       if (sombre) {
         const l = await pg.evaluate(() => { let c = document.querySelector('[data-cm-classement] :is([data-cm-ligne], [data-cm-podium])'); while (c && /, 0\)|transparent/.test(getComputedStyle(c).backgroundColor.replace('rgb(', '')) && /rgba|transparent/.test(getComputedStyle(c).backgroundColor)) c = c.parentElement; const v = (getComputedStyle(c).backgroundColor.match(/[\d.]+/g) || []).map(Number); return (v[0] + v[1] + v[2]) / 3; });
         dit(l < 70, 'mode sombre : le classement est sombre (surface du thème, ~45 ; clair ≈ 250)', String(l));
@@ -491,12 +492,16 @@ async function partie019(nav) {
   }
 }
 
+let debits = { _viderDebits() {} };
 (async () => {
+  debits = await import('file://' + path.join(RACINE, 'api', '_lib', 'debit-vendeur.js'));
   FIX = await fixtureCarte();
   try { compte = (await import('file://' + path.join(RACINE, 'api', 'compte.js'))).default; }
   catch (e) { console.log('❌ api/compte.js ne se charge pas : ' + e.message); process.exit(1); }
   await new Promise((res, rej) => { srv.once('error', rej); srv.listen(PORT, res); }).catch((e) => { console.log('❌ le port ' + PORT + ' est pris (' + e.code + ') — relance le banc seul'); process.exit(1); });
   const nav = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium', args: ['--use-angle=swiftshader', '--no-sandbox', '--no-proxy-server'] });
+  // BANC_PARTIE=019 ou 020 : ce morceau seul (mise au point) ; sans elle, tout le banc.
+  if (process.env.BANC_PARTIE) { await ({ '019': partie019, '020': partie020 })[process.env.BANC_PARTIE](nav); await nav.close(); srv.close(); console.log(`\n${ok} vert(s), ${ko} rouge(s).`); process.exit(ko ? 1 : 0); }
   if (MUTATION) console.log(`(mutation « ${MUTATION} »)`);
   if (!FIX.pret) console.log('⚠️  styles OpenFreeMap / paquets du fond introuvables (réseau ?) : le fond du banc est un style minimal — le rendu réel n’est PAS jugé.');
   try {
@@ -645,7 +650,7 @@ async function partie019(nav) {
       dit(!!(await pg.$('[data-dd-bouton][data-etat="bientot"]')) && !(await pg.$('[data-cm-ecrire], [data-cm-texte], .vrm-cm-feuille textarea')), 'sans la 066 : la demande Discord dit « bientôt », aucun « Écrire », aucun champ de message');
       dit(B.msgs.length === 0, 'aucun message écrit');
       const dom = await pg.evaluate(() => document.documentElement.outerHTML);
-      dit(secretsVusPar(dom, Bu).length === 0, 'aucun email, identifiant de compte ni compte Vinted d’autrui dans le DOM', ouSecret(dom, Bu));
+      const cm = await dansCommunaute(pg); dit(cm.length > 200 && secretsVusPar(dom, Bu).length === 0 && sansSecret(cm).length === 0, 'aucun email, identifiant ni compte Vinted d’autrui dans le DOM — ni le sien dans la Communauté', [...secretsVusPar(dom, Bu), ...sansSecret(cm)].join(', '));
       await B1.ctx.close();
     });
 
@@ -852,7 +857,7 @@ async function partie020(nav) {
       dit(!(await pg.$('[data-cm-groupe-nouveau-code]')), 'Alice n’a pas créé le groupe : pas de « Nouveau code »');
       await classementLu(pg);
       const l = await pg.$$eval('[data-cm-ligne], [data-cm-podium]', (x) => x.map((y) => Number(y.getAttribute('data-cm-ligne-ventes'))).sort((u, v) => v - u));
-      dit(l.join(',') === '7,4,3' && !!(await pg.$('[data-cm-classement-de-groupe]')) && !(await pg.$('[data-cm-classement-entrer]')), 'le classement du groupe : ses 3 membres (7, 4, 3), même Alice qui n’est pas au classement public', l.join(','));
+      dit(l.join(',') === '7,4,3' && !!(await pg.$('[data-cm-classement-de-groupe]')) && !(await pg.$('[data-cm-classement-entrer]')), 'le classement du groupe : ses 3 membres (7, 4, 3), même Alice qui n’est pas au classement public', l.join(',') + ' · ' + (await pg.$eval('[data-cm-groupe-classement]', (x) => x.innerText)).slice(0, 200));
       const dernier = B.argsClassement[B.argsClassement.length - 1];
       dit(dernier && dernier.p_groupe === G.id && Object.keys(dernier).sort().join() === 'p_groupe,p_periode', 'le navigateur envoie la période et le groupe — jamais un chiffre', JSON.stringify(dernier));
       await pg.click('[data-cm-groupe-retour]');
@@ -876,7 +881,7 @@ async function partie020(nav) {
       await pg.click('[data-cm-groupe-nouveau-code]');
       await pg.waitForFunction((c) => document.querySelector('[data-cm-groupe-code]') && document.querySelector('[data-cm-groupe-code]').getAttribute('data-cm-groupe-code') !== c, avant, { timeout: 8000 }).catch(() => {});
       dit(cree.code !== avant && await attr(pg, '[data-cm-groupe-code]', 'data-cm-groupe-code') === cree.code, 'le créateur change le code, l’écran montre le nouveau');
-      dit(sansSecret(await texte(pg)).length === 0, 'aucun identifiant de compte ni email à l’écran');
+      const cm = await dansCommunaute(pg); dit(cm.length > 200 && secretsVusPar(await texte(pg), A).length === 0 && sansSecret(cm).length === 0, 'aucun identifiant de compte ni email à l’écran', [...secretsVusPar(await texte(pg), A), ...sansSecret(cm)].join(', '));
       const largeurPage = await pg.evaluate(() => document.documentElement.scrollWidth);
       dit(largeurPage <= largeur, 'aucun débordement horizontal', String(largeurPage));
       if (largeur < 600) {
