@@ -42,9 +42,22 @@ export function categorieVersArbre(source, proposition) {
   const dernier = crans[crans.length - 1];
   if (!dernier) return null;
   const mots = crans.slice(0, -1).join(' ').split(' ').filter((w) => w.length > 1);
-  const l = feuilles.filter((f) => norm(f.noms[f.noms.length - 1]) === dernier && mots.every((w) => norm(f.noms.join(' ')).includes(w)));
+  let l = feuilles.filter((f) => norm(f.noms[f.noms.length - 1]) === dernier && mots.every((w) => norm(f.noms.join(' ')).includes(w)));
+  if (!l.length) {   // (1er janv. 2027) singulier ou pluriel : « Doudoune » = « Doudounes » — toujours UNE seule feuille, toujours « à vérifier »
+    const sing = (t) => t.split(/[\s>]+/).map((w) => w.replace(/[sx]$/, '')).join(' '), d1 = sing(dernier), m1 = mots.map(sing);
+    l = feuilles.filter((f) => sing(norm(f.noms[f.noms.length - 1])) === d1 && m1.every((w) => sing(norm(f.noms.join(' '))).includes(w)));
+  }
   if (l.length !== 1) return null;   // aucune, ou plusieurs : jamais « la plus ressemblante »
   return { id: l[0].id, chemin: l[0].noms.join(' > '), noms: l[0].noms, exact: false };
+}
+
+// (1er janv. 2027) Les feuilles qui PEUVENT être la catégorie dite (même rayon, un mot en commun) — la courte liste de la 2e question.
+export function feuillesPossibles(source, proposition, max = 50) {
+  const mots = (t) => norm(t).split(/[\s>,'-]+/).filter((w) => w.length > 3).map((w) => w.replace(/[sx]$/, ''));
+  const crans = norm(proposition).split(' > ').filter(Boolean); if (!crans.length) return [];
+  const feuilles = feuillesDe(source), rayon = feuilles.filter((f) => norm(f.noms[0]) === crans[0]), voulu = mots(crans.slice(rayon.length ? 1 : 0).join(' '));
+  return (rayon.length ? rayon : feuilles).map((f) => { const m = mots(f.noms.slice(1).join(' ')); return { f, n: voulu.filter((w) => m.includes(w)).length }; })
+    .filter((x) => x.n).sort((a, b) => b.n - a.n).slice(0, max).map((x) => x.f.noms.join(' > '));
 }
 
 // L'identifiant est-il celui d'une FEUILLE de l'arbre lu ? true · false · null (arbre pas lu).

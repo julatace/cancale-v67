@@ -11,6 +11,7 @@
 import { chargerImage } from '../studioDetourage.js';
 import { PRESETS, FONDS_SERIE, boiteMasque, placement, pixelsFondSerie } from './serie.js';
 import { ameliorer as ameliorerIci, poserSurFond as poserIci } from './pixels.js';
+import { jugerMasque, sansTaches } from './masqueFiable.js';
 import { FORMATS, FORMAT_DEFAUT, tailleSortie, angleRedressement, boiteProduit, cadreFormat, echelleSansCoins } from './cadrage.js';
 
 export const SORTIE_L = 960, SORTIE_H = 1200;   // 4:5 par défaut (le format choisi : src/serie/cadrage.js `tailleSortie`)
@@ -102,6 +103,7 @@ export async function traiterPhoto(dataUrl, reglage, { masquer = null } = {}) {
   } catch (_) { m = null; }
   if (!m || !m.ok) return sans('detourage');
   const w = m.w, h = m.h;
+  if (!jugerMasque(m.masque, w, h).ok) return sans('gros-plan');   // (1er janv. 2027) gros plan : la photo améliorée, son fond gardé
   const pl = placement(boiteMasque(m.masque, w, h), OW, OH);
   if (!pl) return sans('vide');
   // L'article et son masque transportés dans le cadre de sortie (la même transformation pour les deux).

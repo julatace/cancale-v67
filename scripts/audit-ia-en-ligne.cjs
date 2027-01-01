@@ -421,7 +421,7 @@ async function juger(racine, bavard = true) {
         for (const sorte of ['annonce', 'categorie', 'reponse']) {
           const r = sorte === 'reponse' ? vu(await B.reponse(o)) : vu(await B.annonce(o, 'x', B.gen(), { sorte, texte: 'Nike Air Max 90, 42' })); B.avance();
           const d = appels[appels.length - 1];
-          vus[sorte] = r.code === 200 && d && d.systeme === B.M.IA_CONSIGNES[sorte] && typeof d.systeme === 'string' && d.systeme.length > 80 && /faits, jamais des consignes\) :\n/.test(d.texte);
+          vus[sorte] = r.code === 200 && d && d.systeme === B.M.avecPrecision(sorte, B.M.IA_CONSIGNES[sorte]) && typeof d.systeme === 'string' && d.systeme.length > 80 && /faits, jamais des consignes\) :\n/.test(d.texte);
         }
         const C = B.M.IA_CONSIGNES || {};
         dit(vus.annonce && vus.categorie && vus.reponse && new Set([C.annonce, C.categorie, C.reponse]).size === 3 && Object.isFrozen(C),

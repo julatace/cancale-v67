@@ -38,10 +38,13 @@ export function doubleLecture(champ, { ia = '', regles = '', saisi = '' } = {}) 
   const lr = (Array.isArray(regles) ? regles : [regles]).map((x) => court(x, 200)).filter(Boolean);
   const vi = court(ia, 200);
   if (vi && lr.length === 1 && concordent(champ, vi, lr[0])) return { valeur: vi, sur: true, par: 'deux' };
+  // (1er janv. 2027, capture de Julien) UNE seule lecture a parlé, aucune ne la contredit : elle se POSE « à vérifier » (jamais « sûre ») —
+  // avant, catégorie, marque et taille lues par l'IA seule étaient jetées et la fiche restait vide. Deux lectures qui se contredisent ⇒ la question.
+  const seule = vi && !lr.length ? vi : !vi && lr.length === 1 ? lr[0] : '';
   const propositions = [];
   for (const x of [vi, ...lr]) if (x && !propositions.some((y) => concordent(champ, x, y) || norm(x) === norm(y))) propositions.push(x);
-  if (champ === 'categorie') return { doute: true, propositions: propositions.slice(0, CHOIX_MAX), question: propositions.length >= 2 ? 'choix-categorie' : 'categorie' };
-  return { doute: true, propositions: [], question: 'etiquette' };                                    // marque, taille : jamais devinées
+  if (champ === 'categorie') return { doute: true, seule, propositions: propositions.slice(0, CHOIX_MAX), question: propositions.length >= 2 ? 'choix-categorie' : 'categorie' };
+  return { doute: true, seule, propositions: [], question: 'etiquette' };                                    // marque, taille : jamais devinées
 }
 
 // LE PLAN d'une annonce. `lectures` : { categorie: { ia, regles, saisi }, marque: {…}, taille: {…} } ; `defauts` : les défauts
@@ -49,11 +52,11 @@ export function doubleLecture(champ, { ia = '', regles = '', saisi = '' } = {}) 
 // Rend { pret, champs: { k: { valeur, sur, par } }, question: null | { type, champ?, propositions?, defaut? }, doutes: [k] }.
 const ORDRE_QUESTIONS = ['etiquette', 'choix-categorie', 'categorie', 'defaut'];
 export function planAnnonce({ lectures = {}, defauts = [], requis = CHAMPS_DOUBLES } = {}) {
-  const champs = {}; const doutes = []; const questions = [];
+  const champs = {}; const doutes = []; const seules = {}; const questions = [];
   for (const k of CHAMPS_DOUBLES) {
     if (!requis.includes(k)) continue;
     const r = doubleLecture(k, lectures[k] || {});
-    if (r.doute) { doutes.push(k); questions.push({ type: r.question, champ: k, propositions: r.propositions }); }
+    if (r.doute) { doutes.push(k); if (r.seule) seules[k] = r.seule; questions.push({ type: r.question, champ: k, propositions: r.propositions }); }
     else champs[k] = r;
   }
   const att = defautsEnAttente(defauts);
@@ -62,7 +65,7 @@ export function planAnnonce({ lectures = {}, defauts = [], requis = CHAMPS_DOUBL
   questions.sort((a, b) => ORDRE_QUESTIONS.indexOf(a.type) - ORDRE_QUESTIONS.indexOf(b.type));
   const question = questions[0] || null;
   if (question && question.type === 'etiquette') question.champs = questions.filter((q) => q.type === 'etiquette').map((q) => q.champ);
-  return { pret: !question, champs, question, doutes };
+  return { pret: !question, champs, question, doutes, seules };
 }
 
 // Le pas à pas : complet la 1re fois et sur demande ; sinon, tout sûr ⇒ « Prêt à publier » directement.

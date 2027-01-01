@@ -10,6 +10,7 @@ import { identiteArticle } from '../iaEnLigne.js';
 import { genererAnnonce } from '../iaEnLigneAnnonce.js';
 import { ETATS_VINTED, COULEURS_VINTED } from './annonceVinted.js';
 import { MARQUES_CONNUES } from './listes.js';
+import { categorieVersArbre, feuillesPossibles } from './categorieIA.js';
 
 export function catalogueEnLigne({ feuilles = null, marquesSiennes = [], tailles = null } = {}) {
   const categories = Array.isArray(feuilles) ? feuilles.map((f) => (f && (f.chemin || f.noms && f.noms.join(' > '))) || '').filter(Boolean) : [];
@@ -27,10 +28,20 @@ export function ficheDeAnnonce(a) {
 
 export async function annonceEnLigneIci({ images = [], texte = '', numero = null, brouillon = null, feuilles = null, marquesSiennes = [], fetcher, entetes, etatMode = 'normal' } = {}) {
   const catalogue = catalogueEnLigne({ feuilles, marquesSiennes });
-  const r = await genererAnnonce({ article: identiteArticle({ numero, brouillon }), images, texte, catalogue, fetcher, entetes, etatMode });
+  // (1er janv. 2027, capture de Julien) Les listes de marques et de catégories sont trop longues pour partir : l'IA les DIT, et VRM les
+  // rapporte à un vrai rayon de Vinted (une seule feuille possible, sinon rien) ; une marque hors liste se CONFIRME d'un toucher.
+  const vraie = (x) => { const c = x && feuilles ? categorieVersArbre(feuilles, x) : null; return c ? { categorie: c.chemin, catalogId: c.id } : null; };
+  const r = await genererAnnonce({ categoriesPossibles: (x) => (feuilles && x ? feuillesPossibles(feuilles, x) : []), article: identiteArticle({ numero, brouillon }), images, texte, catalogue, fetcher, entetes, etatMode });
   if (!r || !r.ok) return null;
-  const a = r.annonce;
+  const a = r.annonce, ia = ficheDeAnnonce(a), lus = a.lus || {};
+  if (!ia.categorie.valeur) { const c = vraie(lus.categorie); if (c) ia.categorie = { valeur: c.categorie, sur: false }; }
+  if (!ia.marque.valeur && lus.marque) ia.marque = { valeur: lus.marque, sur: false };
+  const completer = typeof r.completer === 'function' ? async (o) => {
+    const x = await r.completer(o); if (!x) return x;
+    const { lus: l2 = {}, ...out } = x, c = vraie(out.categorie || l2.categorie); delete out.categorie; if (c) Object.assign(out, c);
+    return { ...out, ...(!out.marque && l2.marque ? { marqueAConfirmer: l2.marque } : {}) };
+  } : null;
   // `manquants` : les champs obligatoires restés vides ; `completer({ dejaLa })` : LA 2e requête, sur SON toucher seulement.
-  return { ia: ficheDeAnnonce(a), descriptionIA: a.description ? { texte: a.description, par: 'ia', motsCles: a.motsCles || null } : null, motsIA: a.motsCles || null, annonce: a,
-    manquants: r.manquants || [], completer: typeof r.completer === 'function' ? r.completer : null };
+  return { ia, descriptionIA: a.description ? { texte: a.description, par: 'ia', motsCles: a.motsCles || null } : null, motsIA: a.motsCles || null, annonce: a,
+    manquants: (r.manquants || []).filter((k) => !(ia[k] && ia[k].valeur)), completer };
 }
