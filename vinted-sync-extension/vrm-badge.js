@@ -14234,8 +14234,11 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
   var rouvrirApresQ9 = false;
   function fermerPourQ9() { if (carte.classList.contains('on')) rouvrirApresQ9 = true; carte.classList.remove('on'); }
   let questionErreur = '';
-  const aDemander = (e) => !!(e && e.plateforme === 'vinted' && e.capte && e.site && e.site.id && e.site.nom
-    && !e.site.choix && questionFermee !== String(e.site.id) && !(e.vrm && e.vrm.connecte === false));
+  // (1er janv. 2027, <accord-avant-capture>) paquet de la boutique (`site.boutique`) : rien n'est rangé avant son « Oui » ⇒ la question
+  //    passe AVANT celle de la session, même sans pseudo lu, et le logo la repose après « Plus tard » (sinon il n'aurait plus de porte).
+  const boutique9 = (e) => !!(e && e.site && e.site.boutique === true);
+  const aDemander = (e) => !!(e && e.plateforme === 'vinted' && e.capte && e.site && e.site.id && (e.site.nom || boutique9(e))
+    && !e.site.choix && (questionFermee !== String(e.site.id) || (boutique9(e) && carte.classList.contains('on'))) && !(e.vrm && e.vrm.connecte === false));
   function envoyerChoix(choix) {
     const s = etat && etat.site;
     if (!s || !s.id) return;
@@ -14261,7 +14264,7 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
   // 19 déc. (train 2) : seulement sur la réponse du FOND (`null` = pas répondu) ; un état qui ne dit rien de l'accord
   // (`undefined`) ne pose pas la question à sa place. La porte des jetons reste au fond (`accordJetons`), quoi qu'on affiche.
   const aDemanderJetons = (e) => !!(e && e.plateforme === 'vinted' && e.capte && e.site && e.site.id
-    && e.site.jetons === null && !jetonsFermee && !(e.vrm && e.vrm.connecte === false));
+    && e.site.jetons === null && !jetonsFermee && !(boutique9(e) && e.site.choix !== 'oui') && !(e.vrm && e.vrm.connecte === false));
   function envoyerAccord(choix) {
     const s = etat && etat.site;
     if (!s || !s.id) return;
@@ -14305,17 +14308,17 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
     const montrer = aDemander(e);
     question.classList.toggle('on', montrer);
     if (!montrer) { if (question.childNodes.length) question.replaceChildren(); if (rouvrirApresQ9) { rouvrirApresQ9 = false; carte.classList.add('on'); } return; }
-    const nom = e.site.nom;
+    const nom = e.site.nom, bout = boutique9(e), titreQ = bout ? (nom ? 'cb_titre' : 'cb_titre_0') : 'cc_titre';
     poserHtml(question, `<button class="fermer" data-plus-tard title="${esc(TU('jt_plus_tard'))}" aria-label="${esc(TU('jt_plus_tard'))}">×</button>
       <div class="tete"><b>VRM</b></div>
-      <div class="q" data-question-login="${esc(nom)}">${esc(TU('cc_titre', { nom: '\u0001' })).replace('\u0001', () => `<b>${esc(nom)}</b>`)}</div>
-      <div class="val gris">${esc(TU('cc_quoi'))}</div>
-      <button class="b" ${boutonRepVol('choix', 'oui', choixEnVol, TU('cc_oui'))}</button>
-      <button class="b sec" ${boutonRepVol('choix', 'non', choixEnVol, TU('cc_non'))}</button>
+      <div class="q" data-question-login="${esc(nom)}">${esc(TU(titreQ, { nom: '\u0001' })).replace('\u0001', () => `<b>${esc(nom)}</b>`)}</div>
+      <div class="val gris"${bout ? ' data-accord-capture' : ''}>${bout ? `${esc(TU('cb_quoi'))} <a href="https://vrm.center/legal/extension.html" target="_blank" rel="noopener">${esc(TU('jt_conf'))}</a>` : esc(TU('cc_quoi'))}</div>
+      <button class="b" ${boutonRepVol('choix', 'oui', choixEnVol, TU(bout ? 'cb_oui' : 'cc_oui'))}</button>
+      <button class="b sec" ${boutonRepVol('choix', 'non', choixEnVol, TU(bout ? 'cb_non' : 'cc_non'))}</button>
       ${questionErreur ? `<div class="err">${esc(questionErreur)}</div>` : ''}`);
     question.querySelector('[data-choix="oui"]').addEventListener('click', () => envoyerChoix('oui'));
     question.querySelector('[data-choix="non"]').addEventListener('click', () => envoyerChoix('non'));
-    question.querySelector('[data-plus-tard]').addEventListener('click', () => { questionFermee = String(e.site.id); rendre(); });
+    question.querySelector('[data-plus-tard]').addEventListener('click', () => { questionFermee = String(e.site.id); if (bout) rouvrirApresQ9 = false; rendre(); });
     fermerPourQ9();
   }
 
