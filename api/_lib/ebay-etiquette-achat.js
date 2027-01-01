@@ -112,11 +112,13 @@ export const etatRegistre = (reg, orderId) => (reg && typeof reg === 'object' &&
 // pour toujours sur « attends sa réponse », jamais rachetable seule.
 export const ACHAT_COUPE_MS = 10 * 60 * 1000;
 export const etatVu = (e, now = Date.now()) => (e && e.etat === 'achat' && !(now - Number(e.depuis) < ACHAT_COUPE_MS) ? { ...e, etat: 'incertain', verifie: false } : e);
+// (1er janv.) Une étiquette que le vendeur a VUE chez eBay après un achat incertain : VRM n'a pas son n° d'envoi, donc pas son PDF.
+export const dejaAchete = (e) => (e && e.ailleurs === true ? 'deja-ailleurs' : 'deja-achete');
 // La garde du double achat, pure.
 export function peutAcheter(e0, now = Date.now()) {
   const e = etatVu(e0, now);
   if (!e) return { ok: false, raison: 'devis-absent' };
-  if (e.etat === 'achete') return { ok: false, raison: 'deja-achete' };
+  if (e.etat === 'achete') return { ok: false, raison: dejaAchete(e) };
   if (e.etat === 'achat') return { ok: false, raison: 'achat-en-cours' };
   if (e.etat === 'incertain' && e.verifie !== true) return { ok: false, raison: 'incertain' };
   if (!e.devis || !Array.isArray(e.devis.tarifs)) return { ok: false, raison: 'devis-absent' };
@@ -139,6 +141,7 @@ export const PHRASES = {
   'total-change': "Le total n'est plus celui affiché. Vérifie-le : rien n'a été acheté.",
   confirmer: "Confirme l'achat d'abord : rien n'a été acheté.",
   'deja-achete': 'Étiquette déjà achetée : elle se réimprime sans être rachetée.',
+  'deja-ailleurs': "Étiquette déjà achetée sur eBay : imprime-la depuis la page de la commande.",
   'achat-en-cours': 'Un achat est déjà en cours pour cette commande : attends sa réponse.',
   incertain: "eBay n'a pas répondu au dernier achat. Vérifie dans eBay s'il est passé avant d'en refaire un.",
   'refus-ebay': "eBay a refusé l'achat. Rien n'a été débité.",
@@ -202,7 +205,7 @@ export function creerAchatEtiquette(d) {
     const registre = await d.lireDonnee(reg(ctx), ctx.owner);
     if (registre === undefined) return refus('base', 503);
     const e = etatVu(etatRegistre(registre, orderId), maint());
-    if (e && (e.etat === 'achete' || e.etat === 'achat' || (e.etat === 'incertain' && e.verifie !== true))) return refus(e.etat === 'achete' ? 'deja-achete' : e.etat === 'achat' ? 'achat-en-cours' : 'incertain');
+    if (e && (e.etat === 'achete' || e.etat === 'achat' || (e.etat === 'incertain' && e.verifie !== true))) return refus(e.etat === 'achete' ? dejaAchete(e) : e.etat === 'achat' ? 'achat-en-cours' : 'incertain');
     const token = await jeton(ctx); if (!token) return refus('droit-logistics', 401, { reconnecter: true });
     const o = await d.lireCommande(ctx, orderId, token);
     if (!o) return refus('commande', 502);
@@ -269,7 +272,7 @@ export function creerAchatEtiquette(d) {
     }
     for (const f of faits.filter((y) => y.ok)) { const p = await pdf({ orderId: f.orderId }, ctx); f.pdf = !!(p.body && p.body.ok === true); }
     const tous = faits.every((y) => y.ok);
-    return { status: tous ? 200 : faits.some((y) => y.ok) ? 207 : 409, body: { ok: tous, faits } };
+    return { status: tous ? 200 : faits.some((y) => y.ok) ? 207 : 409, body: { ok: tous, ...(faits.some((y) => y.ok) ? {} : { reason: faits[0].reason, error: faits[0].error }), faits } };   // rien acheté ⇒ la raison, dite telle quelle
   }
 
   // PDF : l'étiquette ACHETÉE (jamais rachetée), relue chez eBay, rangée `ebay_achat_label_{n°}` (même forme que l'e-mail).
@@ -287,13 +290,24 @@ export function creerAchatEtiquette(d) {
     return ok ? { status: 200, body: { ok: true, orderId, id: idPdfAchat(orderId) } } : refus('base', 503);
   }
 
-  // VÉRIFIÉ : après un achat incertain, Julien a regardé chez eBay : il n'est PAS passé ⇒ un nouveau devis redevient possible.
+  // VÉRIFIÉ : après un achat incertain, le vendeur a regardé chez eBay. Il n'est PAS passé ⇒ un nouveau prix redevient possible.
+  // `existe: true` : il est passé ⇒ rangée « achetée » (elle s'imprime chez eBay), plus jamais rachetable ici.
   async function verifie(b, ctx) {
     const orderId = str(b && b.orderId);
     if (!ORDRE.test(orderId) || !b || b.confirme !== true) return refus('confirmer', 400);
-    let fait = false;
-    const w = await majRegistre(ctx, orderId, (e0) => { fait = false; const e = etatVu(e0, maint()); if (!e || e.etat !== 'incertain') return undefined; fait = true; return { ...e, verifie: true, devis: null }; });
-    return w === true && fait ? { status: 200, body: { ok: true } } : refus('base', 409);
+    const existe = b.existe === true;
+    let vu;
+    const w = await majRegistre(ctx, orderId, (e0) => {
+      const e = vu = etatVu(e0, maint());
+      if (!e || e.etat !== 'incertain') return undefined;
+      return existe ? { ...e, etat: 'achete', ailleurs: true, verifie: true, devis: null, at: maint() } : { ...e, verifie: true, devis: null };
+    });
+    if (vu && vu.etat === 'incertain') return w === true ? { status: 200, body: { ok: true, existe } } : refus('base', 503);
+    if (w === null || vu === undefined) return refus('base', 503);
+    // Le registre en sait plus que l'écran : la réponse perdue était arrivée au serveur, ou l'achat court encore.
+    if (vu && vu.etat === 'achete') return existe ? { status: 200, body: { ok: true, existe } } : refus(dejaAchete(vu));
+    if (vu && vu.etat === 'achat') return refus('achat-en-cours');
+    return existe ? refus('base') : { status: 200, body: { ok: true, existe } };
   }
 
   // ANNULER une étiquette achetée (vente annulée) : la route d'eBay ; rien n'est racheté. Refus ⇒ dit, l'étiquette reste « achetée ».

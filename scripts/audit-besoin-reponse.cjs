@@ -94,7 +94,9 @@ if (process.argv.includes('--prouve')) {
 //    le DERNIER message est de Vinted ⇒ jamais « à répondre » : les champs machine (entity_type, user_id) d'abord, l'aperçu ensuite.
 function chargerRl(src) {
   const c = {};
-  vm.runInNewContext(bloc(src, '// <relances-regle>', '// </relances-regle>') + '\n;globalThis.__r = { rlClasser, rlTexteSysteme: typeof rlTexteSysteme === "function" ? rlTexteSysteme : null };', c);
+  // (1er janv.) Les mots de Vinted par langue ont leur bloc à part, recopié lui aussi dans l'extension.
+  const langues = src.includes('// <relances-langues>') ? bloc(src, '// <relances-langues>', '// </relances-langues>') + '\n' : '';
+  vm.runInNewContext(langues + bloc(src, '// <relances-regle>', '// </relances-regle>') + '\n;globalThis.__r = { rlClasser, rlTexteSysteme: typeof rlTexteSysteme === "function" ? rlTexteSysteme : null };', c);
   return c.__r;
 }
 const SYS_TXT = ['Colis envoyé à l’acheteur.', 'Vérifie ta commande avant le 01 janv. et confirme que tout va bien.', 'Parcel sent to the buyer.', 'Check your order before 1 Jan.', 'Paquete enviado al comprador.', 'Revisa tu pedido antes del 1 de enero.', 'Pacco spedito all’acquirente.', 'Controlla il tuo ordine entro il 1 gennaio.', 'Paket an den Käufer gesendet.', 'Prüfe deine Bestellung bis zum 1. Januar.', 'Commande finalisée', 'Laisse une évaluation à ton acheteur'];
