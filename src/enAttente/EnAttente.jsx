@@ -986,7 +986,7 @@ export function Creer({ M, ouverte, onFermer, onCree, global = false, appareil =
     const poses = refRb.current.ecrits;
     setAn((o) => ({ ...o, etat: 'fini', bilan: { remplis: poses.length, verifier: poses.filter((x) => x.marque === 'verifier').length }, dit }));
     // (22 déc., coût) Un champ obligatoire encore vide après la requête unique ⇒ « Compléter avec l'IA » est PROPOSÉ (jamais lancé seul).
-    { const manque = ['categorie', 'marque', 'taille', 'etat'].filter((k) => !String(refV.current[k] || '').trim());
+    { const manque = ['categorie', 'marque', 'taille', 'etat'].filter((k) => !String(refV.current[k] || '').trim() && !(k === 'marque' && props.marqueAConfirmer));   // une marque déjà lue attend SON « Oui », pas une 2e demande
       setCompl(refCompleter.current && manque.length ? { etat: 'pret', manquants: manque } : null); }
     // (22 déc.) La vue : la 1re fois, le pas à pas complet ; ensuite « Prêt à publier » (ou LA question) directement.
     const memoAcc = M.load(CLE_ACCOMPAGNEMENT, null);

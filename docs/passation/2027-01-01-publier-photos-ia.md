@@ -12,7 +12,8 @@ Julien, captures iPhone : « Tout pu la merde ici ». Branche `claude/v21-publie
 | barre par-dessus les boutons | collée même finie | elle défile une fois finie |
 | prix 90 € sans rien savoir, « estimation » deux fois, deux « Pourquoi ? », « 0 sur 25 » | redites ; compteur gardé 5 min | dit une fois, un « Pourquoi ? », compteur relu après usage ; ni marque ni catégorie ⇒ pas de demande de prix dédiée |
 
-- Seuils du masque réglés sur ses captures (12 vignettes, hors dépôt) : la principale gardée, les 11 gros plans refusés. Une paire de chaussures séparées = deux morceaux, acceptée.
+- Seuils du masque réglés sur ses captures (12 vignettes, hors dépôt) : la principale gardée, les 11 gros plans refusés. Une paire de chaussures séparées = deux morceaux, acceptée. ⚠️ Vérifié avec le VRAI modèle : une chaussure avec de la place autour ne couvre que 8 à 16 % de la photo ; un petit objet net, loin des bords et non rectangulaire est donc gardé (ne pas remonter `couvertureMin`).
+- Une étiquette ronde ou penchée, nette, peut encore passer pour un article : l'interrupteur remet l'original.
 - ⚠️ `PRECISION_LISTES` vit hors d'`IA_CONSIGNES` (même règle que les favoris) : l'IA ouverte ne se referme pas. Le **banc qualité de l'IA** (Administration) reste à relancer par Julien.
 - L'extension a reçu la copie de ces règles (`vrm-vrac-ia.js`) ; AUCUNE version montée, zip pas régénéré : à faire à la réunion.
 - Banc `publier-photos-justes` (avant : 20 rouges sur 22), audit `audit-masque-fiable`.
