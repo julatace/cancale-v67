@@ -1,0 +1,27 @@
+name: Mesure v19-bancs (temporaire)
+on:
+  push:
+    branches: [claude/v19-bancs-mesure]
+permissions:
+  contents: read
+concurrency:
+  group: mesure-v19-bancs
+  cancel-in-progress: true
+jobs:
+  mesure:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 80
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: NODE_OPTIONS=--max-old-space-size=12000 npm run build
+      - run: |
+          bash scripts/ci-installer-navigateurs.sh chromium
+          sudo mkdir -p /opt/pw-browsers
+          sudo ln -sf "$(node -e 'console.log(require("playwright").chromium.executablePath())')" /opt/pw-browsers/chromium
+          echo "VRM_CHROMIUM_PATH=/opt/pw-browsers/chromium" >> "$GITHUB_ENV"
+      - run: bash scripts/bancs/_mesure.sh
