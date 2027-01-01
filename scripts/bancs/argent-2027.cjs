@@ -14,8 +14,8 @@ const HEURES = (process.env.HEURES || '2026-12-31T23:40:00Z,2027-01-12T10:00:00Z
 if (!process.env.FAUSSE_HEURE) {   // une horloge par processus : chaque heure se joue dans le sien, en même temps
   const { spawn } = require('child_process');
   const W = (process.env.LARGEURS || '390,1512').split(',');
-  Promise.all(HEURES.flatMap((h) => W.map((w) => new Promise((ok) => { const p = spawn(process.execPath, ['-r', require.resolve('./_horloge-fausse.cjs'), __filename], { env: { ...process.env, FAUSSE_HEURE: h, LARGEUR: w }, stdio: ['ignore', 'pipe', 'inherit'] });
-    let t = ''; p.stdout.on('data', (x) => { t += x; }); p.on('close', (c) => { console.log(t.trim()); ok(c); }); })))).then((r) => { console.log(r.every((c) => c === 0) ? '✅ tout vert' : '❌ rouge'); process.exit(r.every((c) => c === 0) ? 0 : 1); });
+  Promise.all(HEURES.flatMap((h) => W.map((w) => [h, w])).map(([h, w], i) => new Promise((ok) => { const p = spawn(process.execPath, ['-r', require.resolve('./_horloge-fausse.cjs'), __filename], { env: { ...process.env, FAUSSE_HEURE: h, LARGEUR: w, ...(process.env.BANC_PORT ? { BANC_PORT: String(+process.env.BANC_PORT + i), PORT: String(+process.env.BANC_PORT + i) } : {}) }, stdio: ['ignore', 'pipe', 'inherit'] });
+    let t = ''; p.stdout.on('data', (x) => { t += x; }); p.on('close', (c) => { console.log(t.trim()); ok(c); }); }))).then((r) => { console.log(r.every((c) => c === 0) ? '✅ tout vert' : '❌ rouge'); process.exit(r.every((c) => c === 0) ? 0 : 1); });
   return;
 }
 require('./_porte-banc.cjs');
