@@ -12,6 +12,12 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     it: ['Scanner: Chronopost e Colissimo riconosciuti', 'Anche di traverso, anche se il pacco è già partito.'],
     de: ['Scanner: Chronopost und Colissimo erkannt', 'Auch schräg, auch wenn das Paket schon weg ist.'],
   },
+  'ebay-comptes-justes': {
+    en: ['eBay: fees, tax and month corrected', 'A sale left out of the month is now shown.'],
+    es: ['eBay: gastos, impuestos y mes corregidos', 'Una venta fuera del mes ahora se indica.'],
+    it: ['eBay: spese, tasse e mese corretti', 'Una vendita fuori dal mese ora è indicata.'],
+    de: ['eBay: Gebühren, Steuer und Monat korrigiert', 'Ein nicht gezählter Verkauf wird jetzt genannt.'],
+  },
   'vers-ebay-categories': {
     en: ['From Vinted to eBay: every category', 'The eBay category is suggested; you confirm or change it.'],
     es: ['De Vinted a eBay: todas las categorías', 'La categoría de eBay se propone; tú la confirmas o la cambias.'],
