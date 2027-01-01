@@ -1,0 +1,41 @@
+name: Mesure v19-bancs (temporaire)
+on:
+  push:
+    branches: [claude/v19-cout-mesure]
+permissions:
+  contents: read
+concurrency:
+  group: mesure-v19-cout
+  cancel-in-progress: true
+jobs:
+  mesure:
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        etat: [avant, apres]
+    env:
+      ETAT: ${{ matrix.etat }}
+    timeout-minutes: 50
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: |
+          python3 - <<'P'
+          import os
+          p='src/ecrans/Comptabilite.jsx';s=open(p).read()
+          if os.environ['ETAT']=='avant':
+              assert s.count('numeros, txnItem, autoNum')==1; s=s.replace('numeros, txnItem, autoNum','numeros, autoNum')
+          open(p,'w').write(s)
+          P
+          npm run build > /tmp/b.log 2>&1 || (tail -20 /tmp/b.log; exit 1)
+      - run: |
+          bash scripts/ci-installer-navigateurs.sh chromium
+          sudo mkdir -p /opt/pw-browsers
+          sudo ln -sf "$(node -e 'console.log(require("playwright").chromium.executablePath())')" /opt/pw-browsers/chromium
+          echo "VRM_CHROMIUM_PATH=/opt/pw-browsers/chromium" >> "$GITHUB_ENV"
+      - run: bash scripts/bancs/_mesure.sh
