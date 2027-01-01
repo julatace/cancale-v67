@@ -84,7 +84,7 @@ export default function RetoursVentes({ rangs, passSu = '', Icon = null, Photo =
   const [anciens, setAnciens] = React.useState(false);
   const [feuille, setFeuille] = React.useState(null);
   // (27 déc.) Les cartes MONTRÉES (ouvertes, au téléphone) : la liste des ventes dessous ne les redit pas.
-  usePublierMontrees(ouvert && !ordinateur && Array.isArray(rangs) ? rangs.filter((r) => !r.ancien || anciens).map((r) => r.tx) : []);
+  usePublierMontrees(ouvert && !ordinateur && Array.isArray(rangs) ? rangs.filter((r) => !r.ancien || anciens).map((r) => r.montre || r.tx) : []);
   if (!passSu && (!Array.isArray(rangs) || !rangs.length)) return null;
   const L = Array.isArray(rangs) ? rangs : [];
   const recents = L.filter((r) => !r.ancien), vieux = L.filter((r) => r.ancien);
