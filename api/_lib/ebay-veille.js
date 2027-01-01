@@ -15,7 +15,9 @@
 //   2. les MESSAGES des 7 derniers jours (Trading `GetMemberMessages`), dont le résumé « sans réponse » de
 //      Ma journée (`ebay_messages{suffixe}`, la MÊME règle `resumeMessagesEbay`) ;
 //   3. les OFFRES en attente (Trading `GetBestOffers`, Active) ;
-//   4. les RETOURS (Post-Order `return/search`, vendeur).
+//   4. les RETOURS (Post-Order `return/search`, vendeur) ;
+//   5. (1er janv. 2027, v24) les ANNULATIONS demandées par un acheteur (Post-Order `cancellation/search`, vendeur) : avant,
+//      aucune notification, le colis pouvait partir alors que l'acheteur avait demandé à annuler.
 // Une notification par message, par offre, par retour NOUVEAUX — UNE fois (mémo `ebay_veille{suffixe}`
 // écrit en comparer-et-échanger AVANT l'envoi : mémo pas écrit ⇒ rien ne part). Règles (module pur,
 // `nouveautesEbay`, exécuté par scripts/audit-ebay-veille.cjs) :
@@ -30,6 +32,7 @@
 // ════════════════════════════════════════════════════════════════════════════
 import { lireXmlEbay, messagesEbay, offresEbay } from './ebay-gestion.js';
 import { appelTrading, retoursLus } from './ebay-crm.js';
+import { annulationsEbay, ANNULATION_A_DECIDER } from './ebay-apres-vente.js';
 import { messageEbayNonLu, resumeMessagesEbay } from './ebay-messages-nonlus.js';
 import { fetchAvecDelai } from './fetch-delai.js';
 import { texteMessage, texteOffre } from './notif-apercus.js';
@@ -69,7 +72,7 @@ export function notifReconnecter(compte) {
   return { title: 'Reconnecte eBay', body: (nom ? nom + ' : ' : '') + 'eBay a fermé l’accès. Touche pour reconnecter ; VRM n’agit plus sur eBay en attendant.', cat: 'capture', tag: 'ebay-reconnecter-' + (txt(compte && compte.suffixe) || 'principal'),
     cle: 'ebay-reconnecter-' + (txt(compte && compte.suffixe) || 'principal'), url: lienNotif('ventes', { site: 'ebay' }) };
 }
-const CLE = { messages: 'm', offres: 'o', retours: 'r' };
+const CLE = { messages: 'm', offres: 'o', retours: 'r', annulations: 'c' };
 const txt = (v) => String(v == null ? '' : v).replace(/\s+/g, ' ').trim();
 const t = (v) => { const n = Date.parse(String(v || '')); return Number.isFinite(n) ? n : null; };
 
@@ -94,6 +97,14 @@ export function retoursVeille(liste) {
   return liste.filter((r) => r && r.id).map((r) => ({ id: String(r.id).slice(0, 64), vivant: r.ouvert === true, t: t(r.date), titre: txt(r.titre).slice(0, 120), limite: t(r.limite), orderId: txt(r.orderId) }));
 }
 
+// Une annulation : celle que l'ACHETEUR demande et qui attend SA réponse. Identité : la commande (la même clé que « eBay en
+// direct »), sinon le n° de la demande ; l'autre n° est gardé (`alias`) : dite par l'un, l'autre se tait.
+export function annulationsVeille(liste) {
+  if (!Array.isArray(liste)) return null;
+  return liste.filter((a) => a && a.cancelId).map((a) => ({ id: String(a.orderId || a.cancelId).slice(0, 64), alias: String(a.cancelId).slice(0, 64),
+    vivant: ANNULATION_A_DECIDER.test(txt(a.etat)) && !/^(SELLER|SYSTEM|CS_AGENT)$/i.test(txt(a.demandeur)), t: t(a.date), titre: '', orderId: txt(a.orderId) }));
+}
+
 // ── CE QUI SONNE (pur) ─────────────────────────────────────────────────────────
 // `memo` : lu (objet ou null) — jamais `undefined` (l'appelant n'appelle pas sur une lecture ratée).
 export function nouveautesEbay(memo, lus, maintenant = Date.now()) {
@@ -102,13 +113,13 @@ export function nouveautesEbay(memo, lus, maintenant = Date.now()) {
   const vus = { ...(m.vus && typeof m.vus === 'object' ? m.vus : {}) };
   const aPousser = [];
   let silencieux = 0;
-  for (const sorte of ['messages', 'offres', 'retours']) {
+  for (const sorte of ['messages', 'offres', 'retours', 'annulations']) {
     const l = lus && lus[sorte];
     if (!Array.isArray(l)) continue;                       // pas lue : rien ne change pour elle
     const premiere = !sortes[sorte];
     for (const x of l) {
       const k = `${CLE[sorte]}:${x.id}`;
-      if (vus[k]) continue;
+      if (vus[k] || (x.alias && vus[`${CLE[sorte]}:${x.alias}`])) continue;
       if (!x.vivant) continue;                             // répondu, fermé, expiré : ni sonné ni « vu »
       vus[k] = maintenant;
       if (premiere) { silencieux++; continue; }            // 1re lecture : l'historique ne sonne jamais
@@ -127,6 +138,7 @@ export function nouveautesEbay(memo, lus, maintenant = Date.now()) {
 export function notifVeille(x, compte = '') {
   if (x.sorte === 'messages') return { ...texteMessage({ paire: x.titre, compte: compte ? `eBay · ${compte}` : 'eBay', extrait: x.extrait }), cat: 'message', tag: `ebay-msg-${x.id}`, cle: `ebay-msg-${x.id}`, url: lienNotif('messages', { site: 'ebay' }) };
   if (x.sorte === 'offres') return { ...texteOffre({ montant: x.eur != null ? String(x.eur) : '', article: x.titre }), cat: 'offre', evt: 'offre', site: 'ebay', tag: `ebay-offre-${x.id}`, cle: `ebay-offre-${x.id}`, url: lienNotif('ventes', { site: 'ebay', section: 'offres' }), ...(x.expire ? { echeance: x.expire } : {}) };
+  if (x.sorte === 'annulations') return { title: 'Annulation demandée sur eBay', body: [x.titre, x.orderId ? `Commande ${x.orderId}` : '', 'Ne poste pas, réponds d’abord'].filter(Boolean).join(' · '), cat: 'vente', site: 'ebay', tag: `ebay-annulation-${x.id}`, cle: `ebay-annulation-${x.id}`, url: lienNotif('ventes', { site: 'ebay', section: 'agent' }) };
   // Un retour demandé : le texte français (aucune sorte de rédaction n'existe pour un retour de VENTE).
   const lim = x.limite ? new Date(x.limite).toLocaleDateString('fr-FR', { timeZone: 'Europe/Paris', day: 'numeric', month: 'long' }) : '';
   return { title: 'Retour demandé sur eBay', body: [x.titre, lim ? `Réponds avant le ${lim}` : 'Réponds dans VRM'].filter(Boolean).join(' · '), cat: 'vente', tag: `ebay-retour-${x.id}`, cle: `ebay-retour-${x.id}`,
@@ -146,15 +158,17 @@ export function creerVeilleEbay({ accessToken, relireCommandes, lireDonnee, modi
     const root = lireXmlEbay(r.xml, appel);
     return root && /^(Success|Warning)$/.test(txt(root.Ack)) ? root : null;
   }
-  async function lireRetours(token) {
+  const lireRetours = (token) => lirePostOrder(token, 'return/search?role=SELLER&limit=50&sort=CREATION_DATE_DESC', retoursLus);
+  const lireAnnulations = (token) => lirePostOrder(token, 'cancellation/search?role=SELLER&limit=50', annulationsEbay);
+  async function lirePostOrder(token, chemin, lues) {
     try {
-      const r = await fetcher(`${apiOrigin}/post-order/v2/return/search?role=SELLER&limit=50&sort=CREATION_DATE_DESC`, { headers: { Authorization: 'IAF ' + token, Accept: 'application/json', 'Content-Type': 'application/json' } });
+      const r = await fetcher(`${apiOrigin}/post-order/v2/${chemin}`, { headers: { Authorization: 'IAF ' + token, Accept: 'application/json', 'Content-Type': 'application/json' } });
       if (r.status === 204) return [];
       if (!r.ok) return null;
       const s = await r.text();
       if (!s.trim()) return [];
       let d = null; try { d = JSON.parse(s); } catch (_) { return null; }
-      return retoursLus(d);
+      return lues(d);
     } catch (_) { return null; }
   }
 
@@ -162,7 +176,7 @@ export function creerVeilleEbay({ accessToken, relireCommandes, lireDonnee, modi
   async function passerCompte({ owner, compte }) {
     const suffixe = (compte && compte.suffixe) || '';
     const cmd = await relireCommandes({ owner, compte });
-    const bilan = { commandes: cmd && cmd.ok === true, raison: cmd && cmd.ok ? null : (cmd && cmd.reason) || 'erreur', messages: null, offres: null, retours: null, poussees: 0 };
+    const bilan = { commandes: cmd && cmd.ok === true, raison: cmd && cmd.ok ? null : (cmd && cmd.reason) || 'erreur', messages: null, offres: null, retours: null, annulations: null, poussees: 0 };
     if (doitReconnecter(cmd) && typeof pousser === 'function') {
       // Le mémo écrit AVANT l'envoi (pas écrit ⇒ rien ne part) ; déjà dit pour cette panne ⇒ rien.
       let dire = false;
@@ -208,21 +222,23 @@ export function creerVeilleEbay({ accessToken, relireCommandes, lireDonnee, modi
     const now = maintenant();
     const lus = await avecMarche(marcheDe(compte), async () => {
       const debut = new Date(now - MESSAGES_JOURS * 86400000).toISOString(), fin = new Date(now).toISOString();
-      const [rm, ro, rr] = await Promise.all([
+      const [rm, ro, rr, ra] = await Promise.all([
         lireTrading(at.token, 'GetMemberMessages', `<MailMessageType>All</MailMessageType><StartCreationTime>${debut}</StartCreationTime><EndCreationTime>${fin}</EndCreationTime><Pagination><EntriesPerPage>50</EntriesPerPage><PageNumber>1</PageNumber></Pagination>`),
         lireTrading(at.token, 'GetBestOffers', '<BestOfferStatus>Active</BestOfferStatus><Pagination><EntriesPerPage>50</EntriesPerPage><PageNumber>1</PageNumber></Pagination>'),
         lireRetours(at.token),
+        lireAnnulations(at.token),
       ]);
       const msgs = rm ? messagesEbay(rm) : null;
       const pagesMsg = rm ? Number(txt(rm.PaginationResult && rm.PaginationResult.TotalNumberOfPages)) : null;
-      return { msgs, pagesMsg, messages: messagesVeille(msgs), offres: offresVeille(ro ? offresEbay(ro) : null, now), retours: retoursVeille(rr) };
+      return { msgs, pagesMsg, messages: messagesVeille(msgs), offres: offresVeille(ro ? offresEbay(ro) : null, now), retours: retoursVeille(rr), annulations: annulationsVeille(ra) };
     });
     bilan.messages = Array.isArray(lus.messages) ? lus.messages.filter((x) => x.vivant).length : null;
     bilan.offres = Array.isArray(lus.offres) ? lus.offres.filter((x) => x.vivant).length : null;
     bilan.retours = Array.isArray(lus.retours) ? lus.retours.filter((x) => x.vivant).length : null;
+    bilan.annulations = Array.isArray(lus.annulations) ? lus.annulations.filter((x) => x.vivant).length : null;
     // Le résumé « sans réponse » de Ma journée : la MÊME règle que la route (page 1 lue, sinon rien d'écrit).
     if (Array.isArray(lus.msgs)) { const res = resumeMessagesEbay(lus.msgs, Number.isInteger(lus.pagesMsg) ? lus.pagesMsg : null, now); if (res) { try { await storeData('ebay_messages' + suffixe, res, owner); } catch (_) {} } }
-    if (lus.messages == null && lus.offres == null && lus.retours == null) return bilan;
+    if (lus.messages == null && lus.offres == null && lus.retours == null && lus.annulations == null) return bilan;
     // Le mémo : lu en trois états (illisible ⇒ rien), puis écrit AVANT l'envoi (pas écrit ⇒ rien ne part).
     let choix = null;
     const w = await modifierDonnee(LIGNE_VEILLE + suffixe, owner, (d) => { choix = nouveautesEbay(d, lus, now); const m = { ...choix.memoApres, ...gardes(d) }; if (d && typeof d === 'object' && Number(d.reconnecterAt) > 0) { const { reconnecterAt, ...r } = (m || d); void reconnecterAt; return r; } return m; });   // (22 déc.) eBay répond : la panne d'accès est finie, le prochain refus sera redit

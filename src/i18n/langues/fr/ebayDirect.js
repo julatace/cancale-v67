@@ -26,6 +26,7 @@ export default {
   "edirect.sorte.litige": "Litige",
   "edirect.sorte.fin": "Annonce terminée",
   "edirect.sorte.avis": "Avis reçu",
+  "edirect.sorte.annulation": "Annulation demandée",
   "edirect.avis.positif": "Avis positif",
   "edirect.avis.neutre": "Avis neutre",
   "edirect.avis.negatif": "Avis négatif",

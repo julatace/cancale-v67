@@ -26,6 +26,7 @@ export default {
   "edirect.sorte.litige": "Disputa",
   "edirect.sorte.fin": "Anuncio finalizado",
   "edirect.sorte.avis": "Valoración recibida",
+  "edirect.sorte.annulation": "Cancelación solicitada",
   "edirect.avis.positif": "Valoración positiva",
   "edirect.avis.neutre": "Valoración neutral",
   "edirect.avis.negatif": "Valoración negativa",

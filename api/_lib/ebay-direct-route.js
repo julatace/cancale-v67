@@ -95,7 +95,9 @@ export function notifObjet(sorte, objet, pseudoCompte) {
 const TITRES_PLUS = {
   retour: { ouvert: 'Retour demandé sur eBay', renvoye: 'Retour renvoyé par l’acheteur', arrive: 'Retour arrivé chez toi', ebay: 'Retour transmis à eBay',
     clos: 'Retour clos sur eBay', attend: 'eBay attend ta réponse (retour)', retard: 'Réponse en retard (retour)', remboursement: 'Remboursement attendu (retour)' },
-  litige: { ouvert: 'Demande ouverte sur eBay', ebay: 'Litige transmis à eBay', clos: 'Litige clos sur eBay', attend: 'Réponds au litige eBay' },
+  litige: { ouvert: 'Demande ouverte sur eBay', ebay: 'Litige transmis à eBay', clos: 'Litige clos sur eBay', attend: 'Réponds au litige eBay',
+    rappel: 'Colis non reçu : réponds avant le litige', payer: 'Paiement attendu (litige eBay)' },
+  annulation: { demandee: 'Annulation demandée sur eBay' },
   fin: { invendue: 'Annonce eBay terminée sans vente', suspendue: 'eBay a suspendu une annonce' },
   avis: { positif: 'Avis positif reçu sur eBay', neutre: 'Avis neutre reçu sur eBay', negatif: 'Avis négatif reçu sur eBay', 'pas-su': 'Avis reçu sur eBay' },
 };
@@ -113,8 +115,8 @@ export function notifPlus(sorte, objet) {
   const title = t[cle] || (sorte === 'retour' ? 'Retour mis à jour sur eBay' : sorte === 'litige' ? 'Litige mis à jour sur eBay' : sorte === 'fin' ? 'Annonce eBay terminée' : t['pas-su']);
   const cat = sorte === 'avis' ? (o.note === 'negatif' || o.note === 'neutre' ? 'avis' : 'vente') : sorte === 'fin' && o.etape === 'invendue' ? 'enligne' : 'vente';
   const url = sorte === 'fin' ? lienNotif('annonces', { site: 'ebay' }) : lienNotif('ventes', { site: 'ebay', section: 'agent' });
-  const lettre = { retour: 'retour', litige: 'litige', fin: 'fin', avis: 'avis' }[sorte];
-  return { title, body: o.titre || 'Ouvre VRM pour voir', cat, site: 'ebay', tag: `ebay-${lettre}-${id}`, cle: `ebay-${lettre}-${id}`, url };
+  const lettre = { retour: 'retour', litige: 'litige', fin: 'fin', avis: 'avis', annulation: 'annulation' }[sorte];
+  return { title, body: sorte === 'annulation' ? [o.titre, 'Ne poste pas, réponds d’abord'].filter(Boolean).join(' · ') : o.titre || 'Ouvre VRM pour voir', cat, site: 'ebay', tag: `ebay-${lettre}-${id}`, cle: `ebay-${lettre}-${id}`, url };
 }
 
 // Le corps BRUT (la signature porte sur le texte reçu) : le flux s'il est encore lisible, sinon ce que la
