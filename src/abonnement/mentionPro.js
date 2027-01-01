@@ -10,7 +10,10 @@ import React from 'react';
 export const mentionDe = (reponse) => (reponse && reponse.proLePlusUtilise === true ? 'utilise' : 'choix');
 // (26 déc., contrôle des promesses) La même réponse dit si l'IA EN LIGNE répond aux clients (`iaEnLigne`, api/_lib/ia-ouverture.js
 // `iaOuverteAuxClients`). Pas lu ⇒ `false` : les cartes disent alors ce qui marche sans elle (paliers, IA de Chrome).
-export const etatDe = (reponse) => Object.freeze({ mention: mentionDe(reponse), iaEnLigne: !!(reponse && reponse.iaEnLigne === true) });
+export const etatDe = (reponse) => Object.freeze({ mention: mentionDe(reponse), iaEnLigne: !!(reponse && reponse.iaEnLigne === true),
+  // (1er janv. 2027) `paiement` : true ouvert · false fermé · null pas su. Seul `true` laisse dire « 3 jours gratuits » et « Essayer … ».
+  paiement: reponse && typeof reponse.paiementOuvert === 'boolean' ? reponse.paiementOuvert : null });
+export const paiementOuvertLu = () => su.paiement === true;   // pour une phrase hors composant ; la page appelle `useEtatOffres` pour se redessiner
 const INCONNU = etatDe(null);
 let lecture = null, su = INCONNU;
 function lire() {

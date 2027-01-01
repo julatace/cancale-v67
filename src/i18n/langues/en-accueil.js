@@ -210,6 +210,7 @@ export default {
   "accueil.video.legendeMusique": "The real app, with sample data. With music, subtitled in 5 languages.",
   "accueil.risque.carte": "No credit card",
   "accueil.risque.essai": { one: "{n} day free", other: "{n} days free" },
+  "accueil.risque.essaiOuverture": { one: "{n}-day trial when plans open", other: "{n}-day trial when plans open" },
   "accueil.risque.resiliable": "Cancel from the app",
   "accueil.prix.puisMois": "then {prix}/month, no commitment",
   "accueil.assure.compte.titre": "Your account stays yours",
@@ -251,6 +252,7 @@ export default {
   "accueil.prix.proLigne@ebayOuvert": " · Vinted or eBay, your choice, all of VRM",   // (24 déc.) eBay ouvert à tous (PLATEFORMES_POUR_TOUS)
   "accueil.offre.essaiPrix": { one: "{n} day free, then {prix}/month", other: "{n} days free, then {prix}/month" },
   "accueil.offre.essaiPrixSansCarte": { one: "{n} day free, no card. Then Pro at {prix}/month, if you want.", other: "{n} days free, no card. Then Pro at {prix}/month, if you want." },
+  "accueil.offre.essaiOuverture": { one: "{n}-day trial when plans open, no card. Then Pro at {prix}/month, if you want.", other: "{n}-day trial when plans open, no card. Then Pro at {prix}/month, if you want." },
   "accueil.offre.achatsIllimites": "Unlimited buying accounts.",
   "accueil.benef.titre": "What VRM does for you.",
   "accueil.benef.expedier": "Printed at once, each marked with its item.",
@@ -402,7 +404,7 @@ export default {
   "accueil.faq.quoi.r1@ebayOuvert": "VRM is the management tool for Vinted or eBay resellers: sales, parcels, labels, storage numbers and accounts, in one place.",   // (24 déc.) eBay ouvert à tous (PLATEFORMES_POUR_TOUS)
   "accueil.faq.quoi.r2": "It opens in the browser, on computer and phone. An extension links your accounts from your computer.",
   "accueil.faq.prix.r1": "Four plans: {nomGratuit} (€0), {nomExt} ({ext} a month or {extAn} a year), {nomPro} ({pro} a month or {proAn} a year) and {nomIll} ({ill} a month).",
-  "accueil.faq.prix.r2": { one: "{n} free day on every paid plan to start. No monthly commitment, cancel from the app.", other: "{n} free days on every paid plan to start. No monthly commitment, cancel from the app." },
+  "accueil.faq.prix.r2": { one: "{n}-day trial on every paid plan, as soon as plans open. No monthly commitment, cancel from the app.", other: "{n}-day trial on every paid plan, as soon as plans open. No monthly commitment, cancel from the app." },
   "accueil.faq.gratuit.q": "What does the Free plan include?",
   "accueil.faq.gratuit.r1": "On {comptes} Vinted account: {repub} relistings and {fav} messages to favourites a month, {offres} offers accepted automatically a day.",
   "accueil.faq.gratuit.r2": "VRM stays a preview; your Vinted sales under 30 days old are saved.",

@@ -210,6 +210,7 @@ export default {
   "accueil.video.legendeMusique": "L’app vera, con dati di esempio. Con musica, sottotitolata in 5 lingue.",
   "accueil.risque.carte": "Senza carta di credito",
   "accueil.risque.essai": { one: "{n} giorno gratis", other: "{n} giorni gratis" },
+  "accueil.risque.essaiOuverture": { one: "{n} giorno di prova all’apertura", other: "{n} giorni di prova all’apertura" },
   "accueil.risque.resiliable": "Disdici dall’app",
   "accueil.prix.puisMois": "poi {prix}/mese, senza impegno",
   "accueil.assure.compte.titre": "Il tuo account resta tuo",
@@ -251,6 +252,7 @@ export default {
   "accueil.prix.proLigne@ebayOuvert": " · Vinted o eBay a scelta, tutto VRM",   // (24 déc.) eBay ouvert à tous (PLATEFORMES_POUR_TOUS)
   "accueil.offre.essaiPrix": { one: "{n} giorno gratis, poi {prix}/mese", other: "{n} giorni gratis, poi {prix}/mese" },
   "accueil.offre.essaiPrixSansCarte": { one: "{n} giorno gratis, senza carta. Poi Pro a {prix}/mese, se vuoi.", other: "{n} giorni gratis, senza carta. Poi Pro a {prix}/mese, se vuoi." },
+  "accueil.offre.essaiOuverture": { one: "{n} giorno di prova all’apertura degli abbonamenti, senza carta. Poi Pro a {prix}/mese, se vuoi.", other: "{n} giorni di prova all’apertura degli abbonamenti, senza carta. Poi Pro a {prix}/mese, se vuoi." },
   "accueil.offre.achatsIllimites": "Account di acquisto illimitati.",
   "accueil.benef.titre": "Cosa fa VRM per te.",
   "accueil.benef.expedier": "Stampate in un colpo, ognuna con il nome del suo articolo.",
@@ -402,7 +404,7 @@ export default {
   "accueil.faq.quoi.r1@ebayOuvert": "VRM è lo strumento di gestione per chi rivende su Vinted o eBay: vendite, pacchi, etichette, numeri di magazzino e contabilità, in un solo posto.",   // (24 déc.) eBay ouvert à tous (PLATEFORMES_POUR_TOUS)
   "accueil.faq.quoi.r2": "Si apre nel browser, su computer e telefono. Un’estensione collega i tuoi account dal tuo computer.",
   "accueil.faq.prix.r1": "Quattro offerte: {nomGratuit} (0 €), {nomExt} ({ext} al mese o {extAn} all’anno), {nomPro} ({pro} al mese o {proAn} all’anno) e {nomIll} ({ill} al mese).",
-  "accueil.faq.prix.r2": { one: "{n} giorno gratis su ogni offerta a pagamento per iniziare. Senza vincolo mensile, disdici dall’app.", other: "{n} giorni gratis su ogni offerta a pagamento per iniziare. Senza vincolo mensile, disdici dall’app." },
+  "accueil.faq.prix.r2": { one: "{n} giorno di prova su ogni offerta a pagamento, dall’apertura degli abbonamenti. Senza vincolo mensile, disdici dall’app.", other: "{n} giorni di prova su ogni offerta a pagamento, dall’apertura degli abbonamenti. Senza vincolo mensile, disdici dall’app." },
   "accueil.faq.gratuit.q": "Cosa comprende l’offerta Gratis?",
   "accueil.faq.gratuit.r1": "Su {comptes} account Vinted: {repub} ripubblicazioni e {fav} messaggi ai preferiti al mese, {offres} offerte accettate da sole al giorno.",
   "accueil.faq.gratuit.r2": "VRM resta in anteprima; le tue vendite Vinted degli ultimi 30 giorni sono salvate.",
