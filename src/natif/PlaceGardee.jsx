@@ -16,6 +16,7 @@
 //             toujours là (« À venir » d'Argent : une rangée de cartes).
 import React from 'react';
 
+export const STABLE_MS = 1200;
 const CLE = (c) => 'vrm_place_' + String(c || '');
 const lire = (c) => { try { const v = Number(localStorage.getItem(CLE(c))); return Number.isFinite(v) && v > 0 && v < 1600 ? Math.round(v) : 0; } catch (_) { return 0; } };
 
@@ -25,7 +26,7 @@ export const placeConnue = (cle) => lire(cle) > 0;
 export function PlaceGardee({ cle, pret = false, children = null, rayon = 16, defaut = 0 }) {
   const [h0] = React.useState(() => { try { if (localStorage.getItem(CLE(cle)) != null) return lire(cle); } catch (_) { /* rien */ } return defaut > 0 ? defaut : 0; });
   const ref = React.useRef(null);
-  const ecrit = React.useRef(null);
+  const ecrit = React.useRef(null), minuteur = React.useRef(0);
   const present = children != null && children !== false;
   React.useLayoutEffect(() => {
     if (!pret || !cle) return;
@@ -35,8 +36,12 @@ export function PlaceGardee({ cle, pret = false, children = null, rayon = 16, de
     h = Math.max(0, Math.round(h));
     if (ecrit.current === h) return;
     ecrit.current = h;
-    try { localStorage.setItem(CLE(cle), String(h)); } catch (_) { /* navigation privée : rien gardé */ }
+    // (1er janv.) Rangée une fois la hauteur POSÉE (`STABLE_MS` sans changer). Quitter la page coupe les lectures en route : un compte devient
+    // « pas lu » le temps d'une image, sa ligne de 42 px était mesurée, et Aujourd'hui remontait de 42 px à l'ouverture suivante (iPhone, 5,5 s).
+    clearTimeout(minuteur.current);
+    minuteur.current = setTimeout(() => { try { localStorage.setItem(CLE(cle), String(h)); } catch (_) { /* navigation privée : rien gardé */ } }, STABLE_MS);
   });
+  React.useEffect(() => () => clearTimeout(minuteur.current), []);
   if (present) return <div ref={ref} className="n-place-gardee" data-place-gardee={cle}>{children}</div>;
   if (!pret && h0) {
     return (
