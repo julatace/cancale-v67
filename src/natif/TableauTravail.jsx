@@ -215,7 +215,7 @@ export function TableauTravail({ id, titre = '', compte = '', onCompte = null, m
   vide = '', actionVide = null, videRecherche = '', pasSu = '', grille = true, Icon = null, attrs = null, enfants = null, outilsPlus = null, groupe = null, avantOutils = null, ligneChoisie = '', cases = true, coches = null, onCocher = null, iconeVide = 'search', actionPasSu = null, carteGrille = null, carteCorps = 0,
   menusPlus = [], directesMax = 3, directesPossibles = false, videVisibles = false, menuTri = false, apresOutils = null, carteTel = null, menuStatut = true,
   recherche: rechercheVue = undefined, onRecherche = null, triVue = undefined, onTriVue = null, statutsVue = undefined, onStatutsVue = null,
-  tetiere = null, ongletsStatut = null, rangements = null, vueDefaut = 'liste', cacheesAvant = null,
+  tetiere = null, ongletsStatut = null, zeroPasSu = false, rangements = null, vueDefaut = 'liste', cacheesAvant = null,
   actionsSurCoches = false, statutsPilules = false, actionsPlus = null, gestesLigne = null, grouperActions = null, filtresUnis = null }) {
   // (21 déc., niveau Revolut — Julien : « c'est quoi ces filtres », une barre d'outils sur deux lignes, coupée à droite) `filtresUnis`
   // { n, libellePlus, onPlus } : à l'ordinateur, Statut et les `filtres` de l'écran vont dans UN menu « Filtres · N » (une section
@@ -840,7 +840,7 @@ export function TableauTravail({ id, titre = '', compte = '', onCompte = null, m
           {tete}
           {ordinateur && ongletsStatut ? <div className="n-vt-segment px-onglets" data-px-onglets=""><div className="n-segmente" role="tablist" aria-label={tr('tableau.statut')}>
             {ongletsStatut.map((o) => ({ o, n: nDe(o), on: memeStatuts(statutsSel, o.statuts) })).filter((x, i) => x.on || i === 0 || x.n > 0).map(({ o, n, on }) => <button key={o.cle} type="button" role="tab" className="n-segmente-choix" aria-selected={on ? 'true' : 'false'}
-              data-px-onglet={o.cle} data-px-onglet-n={Array.isArray(lignes) ? String(n) : ''} onClick={() => setStatutsSel(new Set(o.statuts))}><span className="n-segmente-libelle">{o.libelle}</span>{Array.isArray(lignes) ? <span className="n-segmente-n">{n}</span> : null}</button>)}
+              data-px-onglet={o.cle} data-px-onglet-n={Array.isArray(lignes) && (n || !zeroPasSu) ? String(n) : ''} onClick={() => setStatutsSel(new Set(o.statuts))}><span className="n-segmente-libelle">{o.libelle}</span>{Array.isArray(lignes) ? <span className="n-segmente-n">{!n && zeroPasSu ? '—' : n}</span> : null}</button>)}
           </div></div> : null}
           {avantOutils}
           {outils}
