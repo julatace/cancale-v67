@@ -236,7 +236,11 @@ async function parcourir(nav, ecran, releve, ecransVus, fileEcrans) {
     for (const c of barre) { const k = c.onglet || c.texte || c.s; if (ecransVus.has(k)) continue; ecransVus.add(k); fileEcrans.push({ nom: k, chemin: [c.s], barre: true }); }
     // Au téléphone, les écrans rangés sous « Plus » sont des écrans comme les autres (« Plus » n'est qu'une feuille : son parcours ne les ouvrait pas).
     const plus = MOBILE && barre.find((c) => (c.onglet || c.texte) === 'Plus');
-    if (plus) { const t1 = await monde(nav, [plus.s]); const l = (await t1.pg.evaluate(() => window.__banc.lister())).filter((c) => c.onglet); await t1.fermer();
+    if (plus) { const t1 = await monde(nav, [plus.s]); const l = (await t1.pg.evaluate(() => window.__banc.lister())).filter((c) => c.onglet), dans = await t1.pg.evaluate(() => Array.from(document.getElementById('vrm-badge').shadowRoot.querySelectorAll('[data-vx-plus-feuille] [data-onglet-b]')).map((x) => x.getAttribute('data-onglet-b'))); await t1.fermer();   // la feuille seule : l'Accueil, derrière, porte aussi des onglets
+      l.splice(0, l.length, ...l.filter((c) => dans.includes(c.onglet)));
+      // « Automatisations » n'est pas dans la feuille (12 déc.) : Plus → Paramètres → sa rangée.
+      const par = l.find((c) => c.onglet === 'parametres');
+      if (par && !dans.includes('automatisations')) { const t2 = await monde(nav, [plus.s, par.s]); const a = t2 && (await t2.pg.evaluate(() => window.__banc.lister())).find((c) => c.onglet === 'automatisations' || /^Automatisations/.test(c.texte || '')); if (t2) await t2.fermer(); if (a) { ecransVus.add('automatisations'); fileEcrans.push({ nom: 'automatisations', chemin: [plus.s, par.s, a.s], barre: true }); } }
       for (const c of l) if (!ecransVus.has(c.onglet)) { ecransVus.add(c.onglet); fileEcrans.push({ nom: c.onglet, chemin: [plus.s, c.s], barre: true }); } }
     while (fileEcrans.length) {
       const e = fileEcrans.shift();
