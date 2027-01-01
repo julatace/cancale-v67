@@ -41,7 +41,7 @@ export function useSemaine({ liveStats, lundi = null, maintenant }) {
   const [colisPub] = useLigneSynchro('vrm_colis_aposter', lireColisAPosterMS);
   const ligneUrssaf = useLigneUrssaf();
   const vendu = venduEtat(liveStats) !== 'lu' ? (venduEtat(liveStats) === 'pasSu' ? null : undefined)
-    : { lignes: liveStats.venduLignes, manque: [...(liveStats.venduManque || []), ...(liveStats.venduEnAttente ? ['lecture en cours'] : [])], nonComptees: liveStats.venduNonComptees || [] };
+    : { lignes: liveStats.venduLignes, manque: [...(liveStats.venduManque || []), ...(liveStats.venduEnAttente ? ['lecture en cours'] : [])], nonComptees: liveStats.venduNonComptees || [], luAt: liveStats.venduLuAt, lus: liveStats.venduLus };
   const M = React.useMemo(() => maSemaine({
     maintenant, lundi, vendu, joursBenef: pub, dorment,
     colisFaits: pret ? { vinted: ship, lbc: lbcF, vc: vcF } : {},

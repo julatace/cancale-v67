@@ -29,6 +29,7 @@ export default {
   "cc.raison.statut": "estatus por elegir",
   "cc.raison.absente": "abre Ventas",
   "cc.raison.ventesPasLues": "ventas aún sin leer",
+  "cc.raison.pasRelu": "Sin leer: abre Vinted",
   "cc.raison.ancienne": "por releer",
   "cc.raison.ancienne-app": "por releer",
   "cc.raison.illisible": "sin leer",

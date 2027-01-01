@@ -47,7 +47,8 @@ async function juger(srcRegle, app, bavard = true) {
         // (30 déc., intégration revue coque + messages) la même chaîne ; un compte aux conversations pas lues (`msgPartiel`) ⇒ un point (src/coque/pastilles.js).
         || /const nMessagesPastille=typeof nonLuesEcran==='number' \? nonLuesEcran : pastilleMessagesPartielle\(typeof pastilleMsg==='number' \? pastilleMsg : msgNonLus, msgPartiel\);/.test(sans)) && /badgesNav=\{[^}]*\bmessages: nMessagesPastille \|\| false/.test(sans))), 'la coque branche la pastille sur le compte VIVANT (`msgNonLus`, retirées écartées)');
     dit(/groupesJ\.push\(\{ id: 'messages', ebay: /.test(sans), 'Aujourd’hui publie la part eBay avec la rangée « messages »');
-    dit(/const msgNonLus=useMemo\([\s\S]{0,300}conversationRetiree\(ret,/.test(sans), '`msgNonLus` écarte les conversations retirées');
+    // (1er janv. 2027) une fonction pour la pastille ET le widget (`messagesALire`) : le widget comptait les fils où il a répondu.
+    dit(/const messagesALire = \(convs\) => \{[\s\S]{0,140}!conversationRetiree\(ret,[\s\S]{0,120}!dernierDeMoiPublie\(/.test(sans) && /const msgNonLus=useMemo\([\s\S]{0,220}return messagesALire\(liveStats\.unreadConvs\)/.test(sans) && /base0\.unread = messagesALireSu\(liveStatsVus\.unreadConvs,/.test(sans), '`msgNonLus` écarte les conversations retirées');
   }
   return ko;
 }
