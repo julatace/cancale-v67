@@ -79,7 +79,7 @@ const CAMERA = ({ refus, saute, fige }) => {
   window.ImageCapture = class { constructor(t) { this.t = t; } async getPhotoCapabilities() { return {}; }
     async takePhoto() { await new Promise((r) => setTimeout(r, 350)); const k = ++window.__photo; const c = document.createElement('canvas'); c.width = 1280; c.height = 960; const g = c.getContext('2d'); g.drawImage(cv, 0, 0, 1280, 960);
       g.fillStyle = '#111'; g.font = '700 165px sans-serif'; g.textAlign = 'center'; g.fillText(String(k), 640, 555); return new Promise((r) => c.toBlob(r, 'image/jpeg', .8)); }
-    async grabFrame() { return createImageBitmap(cv); } };
+    async grabFrame() { window.__grab = (window.__grab || 0) + 1; return createImageBitmap(cv); } };
 };
 const VIVANTES = () => (window.__vrais || []).reduce((n, f) => n + f.getTracks().filter((t) => t.readyState === 'live').length, 0);
 async function page(ctx, o = {}) { const p = await ctx.newPage(); p.erreurs = []; p.on('pageerror', (e) => p.erreurs.push(String(e.message || e))); await p.addInitScript(CAMERA, o); await p.goto(`http://127.0.0.1:${PORT}/?camera=1&theme=dark`); await p.waitForSelector('[data-banc-ouvrir]'); return p; }
@@ -98,9 +98,10 @@ async function jouer(nav, quoi = 'AUHBDE') {
     const pret = await ouvrirCam(p); dit(pret, 'A iPhone : la caméra est DANS la page', await V(p)); if (!pret) { await ctx.close(); break A; }
     await shot(p, '1-pret');
     // Douze touchers dès que le déclencheur l'accepte sans attendre la photo d'avant.
-    let ensemble = 0;
+    let ensemble = 0; const T0 = Date.now();
     for (let i = 0; i < 12; i++) { await attendre(p, () => !document.querySelector('[data-stu-declencheur]').disabled, null, 20000);
       await p.evaluate(() => document.querySelector('[data-stu-declencheur]').click()); await p.waitForTimeout(60);
+      if (process.env.DETAIL) console.log('   ', i, Date.now() - T0, JSON.stringify(await p.evaluate(() => { const v = document.querySelector('[data-stu-viseur]'), x = v.querySelector('video'); return { n: v.getAttribute('data-stu-prises'), enCours: v.getAttribute('data-stu-en-cours'), image: v.hasAttribute('data-stu-image'), eteint: v.querySelector('[data-stu-declencheur]').disabled, src: v.getAttribute('data-stu-source'), w: x && x.videoWidth, ct: x && x.currentTime, photos: window.__photo, grab: window.__grab || 0 }; })));
       ensemble = Math.max(ensemble, await p.evaluate(() => Number(document.querySelector('[data-stu-viseur]').getAttribute('data-stu-en-cours') || 0))); }
     await attendre(p, () => document.querySelector('[data-stu-viseur]').getAttribute('data-stu-prises') === '12', null, 60000);
     dit(ensemble >= 2, 'A un toucher n’attend pas la photo d’avant', ensemble);
