@@ -2,6 +2,7 @@
 // Un écran de l'app (`?tab=ia`) : chaque action, la plus récente d'abord — quoi, pour quel article, ce qu'elle a écrit, et la
 // suite PROUVÉE (envoyé, mis dans la fiche). Un toucher déplie ce qu'elle a LU et chaque champ écrit. Règles : ./journalIa.js.
 import { comptesVisibles } from '../automatisations/regle.js';
+import '../natif/lisible-reglages.css';   // (1er janv.) 15 px et de l'encre : plus de petit gris
 import React from 'react';
 import { tr, localeCourante } from '../i18n/index.js';
 import { Page } from '../natif/index.js';

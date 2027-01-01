@@ -9,6 +9,7 @@
 // `LigneConnexionsJournee` : la ligne d'Aujourd'hui, montrée seulement quand un geste est à faire (une lecture, pas de minuteur).
 // ═══════════════════════════════════════════════════════════════════════════
 import { BadgeLectureSeule } from '../agir/Agir.jsx';   // (24 nov., lot agir-si-connecte) le compte où VRM ne peut pas agir
+import '../natif/lisible-reglages.css';   // (1er janv.) 15 px et de l'encre : plus de petit gris
 import React from 'react';
 import { AvatarCompte } from '../natif/CompteV4.jsx';
 import { tr, dateRelative } from '../i18n/index.js';

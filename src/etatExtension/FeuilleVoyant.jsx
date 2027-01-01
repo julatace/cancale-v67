@@ -8,6 +8,7 @@
 //   5. ses navigateurs quand il y en a plusieurs ; ce que l'extension vient de faire (le robot, 5.670).
 // Chaque « possible » est le verdict de la porte rendu par la règle : cet écran ne juge rien.
 import React from 'react';
+import '../natif/lisible-reglages.css';   // (1er janv.) 15 px et de l'encre : plus de petit gris
 import { tr, localeCourante } from '../i18n/index.js';
 import { Feuille, Groupe, Rangee, Bouton, Attente } from '../natif/index.js';
 import { Pourquoi } from '../natif/Actions.jsx';
