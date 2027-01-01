@@ -27,6 +27,7 @@ CE QUE TU VOIS
 • Tes annonces, avec leurs vues, leurs favoris et ton numéro de rangement.
 • Tes messages, tes offres et les acheteurs qui ont mis un article en favori.
 • Tes colis : où ils en sont, et les codes de retrait des colis qui t'attendent.
+• Tes achats faits avec Kops ou Souk, si tu autorises leur lecture (offre Tout VRM).
 
 CE QUE TU FAIS, EN UN CLIC
 • Imprimer les bordereaux de tes ventes, avec le numéro de rangement de l'article.
@@ -111,6 +112,7 @@ Relier les propres comptes de revente de l'utilisateur (Vinted ; eBay seulement 
 | `https://www.chronopost.fr/tracking-no-cms/*`, `https://vintedgo.com/*` (scripts de contenu seulement) | Sur une page de suivi ouverte par l'utilisateur, lire seulement l'adresse de la page (le n° de suivi), jamais son contenu. |
 | `https://lgonxzrzjcqthjtbdpzo.supabase.co/*` | La base de données de VRM, où l'espace de l'utilisateur est rangé (Union européenne). |
 | `https://vrm.center/*` | L'app VRM, qui commande l'extension ; le numéro de la dernière version ; une configuration signée qui ne contient que des DONNÉES (chemins de lecture, noms de champs, traductions de statuts) ; une liste d'adresses de lecture de Vinted, non signée, dont l'extension vérifie la forme et qui ne peut désigner que Vinted ; lue au plus toutes les 6 heures. |
+| facultatifs (`optional_host_permissions`) : `https://getkops.com/*`, `https://*.getkops.com/*`, `https://kops.gg/*`, `https://*.kops.gg/*`, `https://souk.to/*`, `https://*.souk.to/*` | Kops et Souk, des outils d'achat que l'utilisateur emploie peut-être. Rien n'est demandé à l'installation : Chrome pose la question seulement quand il choisit de lire l'un d'eux et touche « Autoriser » (offre payante Tout VRM). L'extension lit alors, dans son propre espace sur cet outil, ses comptes d'achat, ses achats, leur suivi, le point et le code de retrait, et l'aperçu de ses conversations, pour les ranger dans son compte VRM. Elle n'y clique rien et n'y envoie aucun message. Éteint ⇒ l'accès est rendu à Chrome. |
 
 ### Code distant
 « **Non, je n'utilise pas de code distant** ». Tout le code est dans le paquet ; les scripts posés dans les pages
@@ -125,7 +127,7 @@ ni `new Function`, ni `import()`, ni `importScripts`, ni minuterie à chaîne, n
 |---|---|---|
 | Informations permettant d'identifier personnellement l'utilisateur | ✅ | e-mail du compte VRM, pseudos des comptes de revente ; nom et adresse de livraison des acheteurs sur les commandes |
 | Informations sur la santé | ❌ | — |
-| Informations financières et de paiement | ✅ | montants des ventes et des achats, soldes du porte-monnaie Vinted (jamais un numéro de carte) |
+| Informations financières et de paiement | ✅ | montants des ventes et des achats, soldes du porte-monnaie Vinted, cotisations sociales affichées ou retenues par Vinted (jamais un numéro de carte) |
 | Informations d'authentification | ✅ | jetons de session des comptes de revente, session VRM ; e-mail et mot de passe VRM tapés dans l'extension (envoyés une fois au service de connexion de VRM, jamais gardés) |
 | Communications personnelles | ✅ | messages des conversations de vente |
 | Position | ❌ | — (l'adresse d'un point relais est celle d'un commerce, rangée avec la commande) |
@@ -176,4 +178,3 @@ Ces accès servent à la version installée à la main. Ils doivent être retir�
 | `https://*.amazonaws.com/*` | Vestiaire Collective |
 | facultatif (`optional_host_permissions`) : `https://*.leboncoin.fr/*` | Les comptes Leboncoin de l'utilisateur. Pas demandé à l'installation : seulement quand l'utilisateur touche « Autoriser » dans l'extension ; sans cet accès, rien n'est lu ni fait sur ce site. |
 | facultatif (`optional_host_permissions`) : `https://*.vestiairecollective.com/*` | Les comptes Vestiaire Collective de l'utilisateur : lire son activité, publier ou relire l'annonce qu'il dépose depuis VRM. Pas demandé à l'installation : seulement quand l'utilisateur touche « Autoriser » dans l'extension ; sans cet accès, rien n'est lu ni fait sur ce site. |
-| facultatifs (`optional_host_permissions`) : `https://getkops.com/*`, `https://*.getkops.com/*`, `https://kops.gg/*`, `https://*.kops.gg/*`, `https://souk.to/*`, `https://*.souk.to/*` | Demandés SEULEMENT quand l'utilisateur l'allume (Paramètres de l'extension puis « Autoriser » de Chrome) : lire, dans son propre espace sur l'outil d'achat qu'il utilise, ses achats et leurs n° de suivi pour les ranger dans VRM. Éteint ⇒ droit rendu à Chrome. |

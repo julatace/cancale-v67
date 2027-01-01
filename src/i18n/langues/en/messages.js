@@ -21,6 +21,7 @@ export default {
   "messages.ouvrirLbc": "Open on Leboncoin",
   "messages.aucuneConversationLue": "No messages. Open Vinted to fetch them.",
   "messages.conv": "{x} conv.",
+  "messages.pasPuLire": "Couldn’t read your messages. Nothing is lost.",
   "messages.puLireRien": "{x}: couldn’t read. Nothing is lost.",
   "messages.ebayMessagesLisent": "eBay: its messages are read in the eBay filter.",
   "messages.extensionReponduJe": "The extension didn’t reply — I don’t know if the message went out. Check the conversation on Leboncoin before resending.",

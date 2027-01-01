@@ -46,7 +46,7 @@
     font: var(--n-t-controle); letter-spacing: normal; text-align: center; text-decoration: none;
     cursor: pointer; touch-action: manipulation; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none;
     -webkit-tap-highlight-color: transparent;
-    transition: filter var(--n-duree-appui) ease-out, background-color var(--n-duree-appui) ease-out, color var(--n-duree-appui) ease-out;
+    transition: background-color var(--n-duree-appui) ease-out, color var(--n-duree-appui) ease-out;
   }
   .n-bouton[data-n-variante="plein"] {
     padding-inline: 14px; background-color: var(--n-plein); color: var(--n-sur-plein); box-shadow: none; font: var(--n-t-controle);
@@ -234,6 +234,10 @@
   .n-segmente-choix[aria-checked="true"] { font: var(--n-t-second-fort); }
   .n-segmente-choix:active .n-segmente-libelle { opacity: .6; }
   .n-segmente-libelle { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .n-segmente-n[data-n-seg-cale] { display: inline-grid !important; font-variant-numeric: tabular-nums !important; }
+  .n-segmente-n[data-n-seg-cale]::before { content: attr(data-n-seg-cale); visibility: hidden; grid-area: 1 / 1; }
+  .n-segmente-n[data-n-seg-cale] > span { grid-area: 1 / 1; }
+  .n-segmente-n[data-n-seg-place]::before { content: attr(data-n-seg-place); visibility: hidden; }
   .n-segmente-n { flex: 0 0 auto; font: var(--n-t-second); font-variant-numeric: tabular-nums; color: var(--n-encre); }
   .n-segmente[data-n-seg-attente] .n-segmente-choix > * { visibility: hidden; }   /* (8 déc.) les comptes pas encore sus : le rail tient la place */
   /* (22 nov., bugs-totale) Quatre choix ou plus au téléphone : des colonnes de 84–88 px. « En ligne 264 » y était coupé en
@@ -379,7 +383,7 @@
     background: var(--n-appui); color: var(--n-encre); box-shadow: inset 0 0 0 1px var(--n-bord);
     font: var(--n-t-legende-fort); letter-spacing: normal; white-space: nowrap; cursor: pointer;
     touch-action: manipulation; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent;
-    transition: filter var(--n-duree-appui) ease-out;
+    transition: none;
   }
   .n-rangee-action[data-n-ton="ambre"] { font-weight: 700; }
   .n-rangee-action-libelle { display: block; line-height: 16px; }

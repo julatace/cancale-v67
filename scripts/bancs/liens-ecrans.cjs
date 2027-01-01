@@ -102,6 +102,14 @@ const CAS = [
   { n: 34, nom: '« Relier eBay » (Extension, carte du compte)', url: lienCarteEbay, juge: reglageSite('ebay') },
 ];
 
+// (1er janv.) L'arrivée se juge quand elle est là (20 s au plus), puis ENCORE après 900 ms : un délai fixe jugeait l'écran d'avant sur une
+// machine chargée (rouges différents à chaque passage) ; un lien qui n'arrive jamais, ou qui repart ailleurs, reste rouge.
+const arrive = async (juge, pg) => {
+  const fin = Date.now() + 20000; let r = await juge(pg);
+  while (!r.ok && Date.now() < fin) { await pg.waitForTimeout(250); r = await juge(pg); }
+  await pg.waitForTimeout(900);
+  return juge(pg);
+};
 const LARGEURS = (process.env.LARGEURS || '390,1512').split(',').map(Number);
 const THEMES = (process.env.THEMES || 'clair,sombre').split(',');
 const baseQuatre = () => { const b = base(); b.main[0].data.vrm_plateformes_affichees = { sites: ['vinted', 'leboncoin', 'ebay', 'vestiaire'], at: '2026-11-01T10:00:00.000Z' }; return b; };
@@ -135,8 +143,8 @@ const casSiteFerme = async (c, fermes, fichesPour) => {
         let o;
         try { o = await ouvrir(nav, { W, sombre, b: baseQuatre(), url }); } catch (e) { ok(false, `[${tag}] n° ${c.n} · ${c.nom} : ${url} ne s’ouvre pas (${String(e.message || e).split('\n')[0]})`); continue; }
         try {
-          await pret(o.pg); await o.pg.waitForTimeout(900);
-          const r = await c.juge(o.pg);
+          await pret(o.pg);
+          const r = await arrive(c.juge, o.pg);
           ok(r.ok, `[${tag}] n° ${c.n} · ${c.nom} : ${url} ⇒ ${r.vu}`);
           await o.pg.screenshot({ path: path.join(SHOTS, `liens-${tag}-${String(i).padStart(2, '0')}-n${c.n}.png`) });
           ok(!o.erreurs.length, `[${tag}] n° ${c.n} · ${c.nom} : aucune erreur de page${o.erreurs.length ? ' (' + o.erreurs[0] + ')' : ''}`);
@@ -159,8 +167,7 @@ const casSiteFerme = async (c, fermes, fichesPour) => {
             await a.scrollIntoViewIfNeeded().catch(() => {});
             await o.pg.screenshot({ path: path.join(SHOTS, `liens-${tag}-qdn-avant.png`) });
             await a.click().catch(() => {});
-            await o.pg.waitForTimeout(1800);
-            const r = await placeTache('ventes')(o.pg);
+            const r = await arrive(placeTache('ventes'), o.pg);
             ok(r.ok, `[${tag}] n° 8 · Quoi de neuf → Voir ⇒ ${r.vu}`);
             await o.pg.screenshot({ path: path.join(SHOTS, `liens-${tag}-qdn-apres.png`) });
           }

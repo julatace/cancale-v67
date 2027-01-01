@@ -41,7 +41,7 @@ const lire = (p) => fs.readFileSync(path.join(R, p), 'utf8');
   dit(r === false && store.vrm_langue === '"en"', 'L3 choisir « de » ⇒ rien n’est rangé, et le choix d’avant n’est pas effacé (réversible)', JSON.stringify(store));
   dit(I.tr('reglages.langue.lib') !== 'reglages.langue.lib', 'L3 `tr()` répond toujours (les textes restent traduits, rien n’est retiré)');
 
-  const choix = lire('src/i18n/ChoixLangue.jsx'), reg = lire('src/ecrans/Reglages.jsx'), an = lire('src/accueilNouveaux/AccueilNouveaux.jsx');
+  const choix = lire('src/i18n/ChoixLangue.jsx'), reg = lire('src/ecrans/Reglages.jsx'), an = lire('src/accueilNouveaux/LangueDetectee.jsx');
   dit(/if \(!choixLangueOuvert\(\)\) return null;/.test(choix), 'L4 le sélecteur des pages publiques (accueil, connexion, tarifs) est caché');
   dit(/\.\.\.\(choixLangueOuvert\(\) \? \[\{ id:'langue',/.test(reg) && !/^\s*\{ id:'langue', type:'panneau'/m.test(reg), 'L4 Paramètres → Langue est caché');
   dit(/l === 'fr'/.test(an) && /if \(!d \|\| d\.vu \|\| langueChoisie\(\) \|\| l === 'fr'/.test(an), 'L4 la carte « VRM est en … » ne se montre jamais en français');

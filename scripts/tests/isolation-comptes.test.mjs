@@ -69,10 +69,12 @@ test('extension : l’upsert exige une session même si le schéma manque ; le c
  // (19 déc., train 2, ext. 5.706 `accordjetons`) l'upsert de `vinted_accounts` passe par la porte de SON accord : la VRAIE
  // porte (accordJetons, lignesSelonAccord) est chargée avec, sur un stockage sans réponse (« pas répondu » : aucun jeton ne part).
  const accord=source.includes('const ACCORD_JETONS')?extraire(source,'const ACCORD_JETONS','const CHOIX_COMPTES'):'';
- for(const session of [null,{user_id:A,access_token:'token-a'}]){
-  let appels=0;
-  const c=vm.createContext({authToken:async()=>session,isCloisonne:async()=>false,SUPABASE_URL:'https://base.test',SUPABASE_KEY:'anon',RE_LIGNE_CAPTURE:/^harvest_/,noterDiag(){},familleEcriture:()=>'',chrome:{storage:{local:{get:async()=>({}),set:async()=>{}}}},fetch:async(url,opts)=>{appels++;assert.equal(new URL(url).searchParams.get('on_conflict'),'owner,vinted_user_id');assert.equal(opts.headers.Authorization,'Bearer token-a');assert.equal(JSON.parse(opts.body)[0].owner,A);return {ok:true};}});
-  vm.runInContext(accord+code,c);assert.equal(await c.supabaseUpsert('vinted_accounts',[{vinted_user_id:'42',owner:B}],'vinted_user_id'),!!session);assert.equal(appels,session?1:0);
+ // (1er janv. 2027) Le paquet de la boutique (`PAQUET_BOUTIQUE`) : rien d'un compte ne part sans SON accord — la VRAIE porte est chargée avec.
+ const porte=extraire(source,'async function compteSansAccord(','async function comptesRefuses()');
+ for(const [paquet,choix] of [[false,null],[true,null],[true,'oui']]) for(const session of [null,{user_id:A,access_token:'token-a'}]){
+  let appels=0;const bloque=paquet&&choix!=='oui';   // pas d'accord ⇒ aucune requête, et l'appel rend « fait » (rien à renvoyer plus tard)
+  const c=vm.createContext({PAQUET_BOUTIQUE:paquet,choixCompte:async()=>choix,authToken:async()=>session,isCloisonne:async()=>false,SUPABASE_URL:'https://base.test',SUPABASE_KEY:'anon',RE_LIGNE_CAPTURE:/^harvest_/,noterDiag(){},familleEcriture:()=>'',chrome:{storage:{local:{get:async()=>({}),set:async()=>{}}}},fetch:async(url,opts)=>{appels++;assert.equal(new URL(url).searchParams.get('on_conflict'),'owner,vinted_user_id');assert.equal(opts.headers.Authorization,'Bearer token-a');assert.equal(JSON.parse(opts.body)[0].owner,A);return {ok:true};}});
+  vm.runInContext(porte+accord+code,c);assert.equal(await c.supabaseUpsert('vinted_accounts',[{vinted_user_id:'42',owner:B}],'vinted_user_id'),bloque||!!session);assert.equal(appels,!bloque&&session?1:0);
  }
 });
 test('eBay : aucun repli vers les jetons de l’installation, un owner du corps ne remplace pas la session',async()=>{

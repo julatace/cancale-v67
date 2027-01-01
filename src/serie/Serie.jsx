@@ -792,14 +792,14 @@ export default function Serie({ M: M0 = null, ouverte = true, fichiers = null, o
       {vue === 'file' ? <FileProgrammee taches={fileT} id={progId} maintenant={horloge} titreDe={titreTache} occupe={occupe}
         onAnnuler={(cles) => geste('annuler', cles)} onMaintenant={(cles) => geste('maintenant', cles)} onContinuer={(cles) => geste('continuer', cles)}/> : null}
       {vue === 'article' && a ? (<div key={'relu-' + sens} className={'se-corps' + (sens ? ' se-entre' : '')} data-se-relu={ici}>
-        <div className="se-relu-tete"><button type="button" className="se-retour" onClick={() => { setSuite(false); setIci(-1); setVue('grille'); }} data-se-retour=""><Glyphe nom="chevron" taille={14}/><span>{tr('se.retour')}</span></button><span className="se-relu-rang" data-se-rang="">{tr('se.rang', { n: ici + 1, total: articles.length })}</span></div>
+        <div className="se-relu-tete"><button type="button" className="se-retour" onClick={() => { setSuite(false); setIci(-1); setVue('grille'); }} data-se-retour=""><Glyphe nom="chevron" taille={14}/><span>{tr('se.retour')}</span></button></div>
         {a.photos.map((ip) => { const p = photos[ip]; return p && p.img ? <AvantApres key={p.cle} avant={p.src} apres={p.img} fond={p.fond}/> : null; }).slice(0, 1)}
         {/* (22 déc., annonce-complete) La couverture se CHOISIT : un toucher sur une autre photo la met en premier (Vinted montre la 1re). */}
         {a.photos.length > 1 ? <div className="se-mini" data-se-couvertures="">{a.photos.slice(1).map((ip) => { const p = photos[ip]; return p ? <button key={p.cle} type="button" className="se-couv" onClick={() => enCouverture(ip)} aria-label={tr('se.couverture')} data-se-couv={ip}><img src={p.vigImg || p.vig} alt="" loading="lazy"/></button> : null; })}</div> : null}
         {/* (1er janv.) La catégorie lue mais pas prouvée : PROPOSÉE, un toucher (avant : l'arbre entier à parcourir pour chaque article). */}
         {!a.champs.categorie && (a.catProposees || []).length ? <div className="se-cats" role="group" aria-label={tr('na.pret.categorie')} data-se-cats={a.catProposees.length}><b>{tr('na.pret.categorie')}</b>
           {a.catProposees.map((c) => { const l = String(c).split(/\s*[>›]\s*/); const f = CV.feuilleDe(c); return <button key={c} type="button" onClick={() => poserPlusieurs({ categorie: c, catalogId: f ? String(f.id) : '' })} data-se-cat={c}>
-            <span><b>{l[l.length - 1]}</b><small>{l.slice(0, -1).join(' › ')}</small></span><Glyphe nom="check" taille={18}/></button>; })}</div> : null}
+            <span><b>{l[l.length - 1]}</b><small>{l.slice(0, -1).join(' › ')}</small></span><i className="se-cats-rond" aria-hidden="true"/></button>; })}</div> : null}
         <p className="se-par" data-se-par={a.mode}><Glyphe nom="spark" taille={14}/><span>{tr(a.mode === 'ia' ? 'se.parIa' : 'se.parRegles')}</span></p>
         {a.mode !== 'ia' && iaHorsOffre() ? <BoutonIaHorsOffre ecran="serie"/>
           : a.mode === 'ia' ? null : <Pourquoi attrs={{ 'data-se-pourquoi-ia': a.mode === 'ia' ? 'ia' : 'regles' }}>{tr(a.mode === 'ia' ? 'av.pourquoi' : 'av.pourquoiSans')}</Pourquoi>}

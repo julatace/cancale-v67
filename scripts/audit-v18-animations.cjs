@@ -72,7 +72,7 @@ async function juger(mut = {}) {
   const voulues = A.filter((a) => a.sorte === 'scene' && !a.film && !a.arrivee).map((a) => a.id);
   dit(!voulues.filter((x) => !scenes.includes(x)).length && !scenes.filter((x) => !voulues.includes(x)).length, 'C2 une scène par ligne, une ligne par scène', [voulues.filter((x) => !scenes.includes(x)), scenes.filter((x) => !voulues.includes(x))].join(' / '));
   dit(A.filter((a) => a.sorte === 'app').every((a) => a.voir && (a.evt || a.onglet)), 'C2 chaque ligne « app » a son geste et la preuve qu’elle est à l’écran');
-  const evts = A.filter((a) => a.evt && !/^vrm:comptes-relies-revoir$/.test(a.evt)).filter((a) => !lire('src/App.jsx').includes(`'${a.evt}'`) && !lire(a.source).includes(`'${a.evt}'`));
+  const evts = A.filter((a) => a.evt && !/^vrm:comptes-relies-revoir$/.test(a.evt)).filter((a) => !lire('src/App.jsx').includes(`'${a.evt}'`) && ![a.source, ...(a.aussi || [])].some((p) => lire(p).includes(`addEventListener('${a.evt}'`) || (p === a.source && lire(p).includes(`'${a.evt}'`))));   // (1er janv.) les scènes se chargent à l'ouverture : l'écoute vit dans la coque (`aussi`)
   dit(!evts.length, 'C2 chaque événement joué est écouté par l’app', evts.map((a) => a.evt).join(', '));
   // la scène monte le VRAI fichier : `source` importé par Scenes.jsx (ou, dans l'extension, par fichiersExtension.js)
   // (28 déc., budget-vitesse) ses pièces de l'app passent par ./piecesApp.js (demandées depuis le morceau App) : le vrai fichier y est importé

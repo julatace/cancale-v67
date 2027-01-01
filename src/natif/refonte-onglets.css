@@ -471,6 +471,10 @@
        premier dessin : elle passait de 151 à 216 puis 257 px pendant la lecture, et poussait toute la page. */
     .v4st .ro-ts { min-height: 257px; }
     .v4st .ro-ts-art { width: 148px; } .v4st .ro-ts-meu { width: 200px; }   /* (v20-stock) 272 : le nombre de places de chaque meuble tombait hors de l'écran */ .v4st .ro-ts-tai { width: auto; min-width: 236px; }
+    /* (1er janv.) Une tuile seule (ni meuble, ni taille) : toute la largeur. Avant : deux cases
+       empilées dans un tiers de l'écran, du vide à droite. La hauteur reste tenue tant que la lecture n'est pas finie. */
+    .v4st .ro-ts > .ro-ts-art:only-child { flex: 1 1 100%; width: auto; }
+    .v4st[data-vrm-d149]:not([data-vrm-d150]) .ro-ts:has(> .ro-ts-art:only-child) { min-height: 0; }
     /* (27 déc.) Deux tuiles seulement (aucune taille lue) : la seconde prend la place qui reste, jamais coupée par le bord de l'écran. */
     .v4st .ro-ts-meu:last-child { flex: 1 1 0; width: auto; min-width: 0; }
     .v4st .ro-ts .ro-col { min-width: 0 !important; } .v4st .ro-ts-tai .ro-cols { grid-template-columns: repeat(var(--ro-n), 30px); gap: 4px; }

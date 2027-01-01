@@ -57,7 +57,7 @@ export default {
   "pn.comptes.phrase": "Abre cada sitio una vez, conectado, con la extensión: VRM lee tus anuncios y tus ventas.",
   "pn.comptes.ouvrir": "Abrir {site}",
   "pn.comptes.ebay": "Vincular eBay",
-  "pn.comptes.ebayChemin": "Ajustes → Cuentas y sitios → Cuentas de eBay",
+  "pn.comptes.ebayChemin": "Ajustes → Cuentas y sitios → eBay",
   "pn.comptes.fait": "Leído ✓",
   "pn.comptes.afaire": "Aún no leído",
   "pn.comptes.vu": "Cuenta vista, lectura en curso",

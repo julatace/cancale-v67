@@ -96,7 +96,7 @@
 .vmf-barre-etat > small { font-size: 13px; line-height: 18px; color: var(--n-encre-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .vmf-envoyer.is-etat { flex: 1 1 auto; min-width: 0; }
 .vmf-env-lab { display: inline-flex; align-items: center; gap: 6px; animation: vmf-lab 220ms cubic-bezier(.23, 1, .32, 1) both; }
-@keyframes vmf-lab { from { opacity: 0; filter: blur(3px); transform: translateY(4px); } }
+@keyframes vmf-lab { from { opacity: 0; transform: translateY(4px); } }
 .vmf-roue { width: 14px; height: 14px; border-radius: 50%; border: 2px solid currentColor; border-right-color: transparent; animation: vmf-tourne 700ms linear infinite; }
 @keyframes vmf-tourne { to { transform: rotate(360deg); } }
 .vmf-coche path { stroke-dasharray: 1; stroke-dashoffset: 1; animation: vmf-trace 420ms 80ms cubic-bezier(.34, 1.56, .64, 1) forwards; }

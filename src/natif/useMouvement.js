@@ -17,6 +17,9 @@ export function useEntreeEcran(tab, racineId = 'vrm-contenu') {
     const passe = () => {
       if (fini) return;
       const racine = document.getElementById(racineId);
+      // (1er janv., banc attente-fixe) Un écran qui s'ouvre sous sa FORME D'ATTENTE ou sa copie ne monte pas : ses blocs sont déjà à la place de
+      // l'écran vrai (c'est leur raison d'être) ; ils descendaient de 10 px puis remontaient (Paramètres 78 → 88 → 78, le titre à 1512).
+      if (document.getElementById('vrm-demarrage') || (racine && racine.querySelector('[data-squelette], [data-copie-ecran]'))) { fini = true; return; }
       const h = window.innerHeight || 0;
       // (21 déc., niveau Revolut) Ventes, Annonces : les premières rangées de la liste se posent (8 au plus, une fois chacune).
       if (racine && nRangees < 8 && ECRANS_RANGEES.includes(String(tab))) {

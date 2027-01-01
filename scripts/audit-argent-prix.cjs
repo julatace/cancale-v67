@@ -285,7 +285,7 @@ const sansCommentaires = (s) => s.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[
     dit(lbc && lbc.manques.join() === 'achat,relier' && lbc.porte === 'achat', '116.2 une vente, ses manques ensemble, la porte du premier');
     dit(V.revisionMois({ releve: null, ym: '2026-10' }).etat === 'passu' && V.revisionMois({ releve: undefined, ym: '2026-10' }).etat === 'encours', '116.3 relevé pas publié ⇒ « ouvre Ventes », jamais « rien à réviser »');
     const cp = lire('src/ecrans/Compta.jsx');
-    dit(/portes=\{\{ achat: P\.prix, versement: P\.adater, relier:/.test(cp), '116.4 chaque ligne ouvre la saisie EXISTANTE (portes de « Mois bouclé »)');
+    dit(/portes=\{\{ (?:pasLus, )?achat: P\.prix, versement: P\.adater, relier:/.test(cp), '116.4 chaque ligne ouvre la saisie EXISTANTE (portes de « Mois bouclé »)');
   }
 
   // ── 121 ────────────────────────────────────────────────────────────────────

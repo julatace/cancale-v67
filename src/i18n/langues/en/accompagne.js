@@ -29,8 +29,6 @@ export default {
   "notifIci.ok": "This device receives your notifications",
   "notifIci.prets": {"one": "{n} type ready · nothing arrives here", "other": "{n} types ready · nothing arrives here"},
   "notifIci.activer": "Turn on here",
-  "se.validerSuivant": "Confirm, next item",
-  "se.rang": "{n} of {total}",
   "ac.tete": {"one": "{n} automation running", "other": "{n} automations running"},
   "ac.teteSous": "Tap a line to set it up",
   "ac.teteComptes": "On {n} accounts, within your limits",

@@ -18,7 +18,7 @@ export function numeroTamponEbay(ordre, { numLigne, numSku } = {}) {
   const articles = [];
   for (const li of lignes) {
     const lot = numerosDeSkuLot(li && li.sku);
-    if (lot) { for (const n of lot) { let k = ''; try { k = typeof numSku === 'function' ? net(numSku(n, ordre)) : ''; } catch (_) { k = ''; } articles.push({ num: k }); } continue; }
+    if (lot) { for (const n of lot) { let k = ''; try { k = typeof numSku === 'function' ? net(numSku(n, ordre, li)) : ''; } catch (_) { k = ''; } articles.push({ num: k }); } continue; }
     let k = ''; try { k = typeof numLigne === 'function' ? net(numLigne(ordre, li)) : ''; } catch (_) { k = ''; }
     articles.push({ num: k });
   }

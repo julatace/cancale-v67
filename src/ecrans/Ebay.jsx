@@ -29,7 +29,7 @@ import { friseVenteFusion } from '../design/friseFusion.js';
 import { attrCible } from '../cibleNotif.js';
 import { champsFacultatifs, motsVendeur, motArticle, vendCourant } from '../profilVendeur.js';
 import { observateursAnnonce, publierEbayIci } from '../ebay/espace.js';   // (9 déc., lot espace-ebay)
-import { avecToutesPhotos, lireBaseRelue, achatDuNumeroLu, STUDIO_BASE, chargerPublie, modifierCle, AUTH, Bouton, BoutonBordereau, C, CompteVente, DEMANDE_EBAY_PAIRE, EBAY_SKIN, EXT_ATTENDUE, EbayCommande, Icon, KpiVentes, LIENS_EBAY, LISTE_VENTES_FRAICHE_MS, MOIS_COURTS, NUM_OK, PhotoVente, PhotoVinted, Pourquoi, SB_CONFLICT, SEL_EBAY_ANNONCES, SEL_EBAY_COMMANDES, SUPABASE_URL, ScreenHead, SheetShell, Skeleton, URL_ITEM_EBAY, _fichesEbayMemo, aExpedier, allerComptesEbay, appelEbay, askConfirm, askChoix, askText, caEbayPayees, centsR, cheminCatalogueVinted, clavierNum, cleNum, compteVenteEbay, compterReglesEbay, comptesBloquesVinted, connexionExtensionVrm, corpsCompteEbay, dansVueEbay, descriptionDeFaits, descriptionEbayPropre, doublesVenteEbay, ebayTitre, enTeteSession, etatEnClair, etatRegleOffre, eurEbay, extSait, extractBrand, extractSize, familleArticle, fichesPourEbay, fmt, isCloudReady, jumellesParPhoto, lbcAnnoncesSession, lienEbay, lienItemEbay, lireEbayParCompte, lireEbayTous, lireFichesPage, lireObjet, lirePreuvesVenteVinted, lireReglesEbay, load, marcheEbayDeRef, marquerEbay, nomCompteEbay, numDeSkuEbay, numEbayLu, numLigneEbay, numerosDejaVendus, onCloudReady, onVmrExt, ouVenduesTexte, prixAchatDe, prixCompatibleRegle, raisonExtGlobale, regleEngage, reglesEngagees, resultatReviseEbay, retraitsEbayAutoPermis, save, sbAuth, seuilTropBas, signalerComptesEbay, siteCompteEbayTexte, skuEbayDe, texteReglesQuiRestent, toast, triNum, typeCompteEbayTexte, useEbayPaires, useEstProprietaire, useSansSouris, useStateCle, useVentesVestiaire, useVueSession, verifierAvantPublication, vmrCmd, vmrExtPresent, withOwner, vendActuel, exemplesActuels, dejaEnLigneEbay, optsNumeroVerif } from '../App.jsx';
+import { numEbayAVerifier, avecToutesPhotos, lireBaseRelue, achatDuNumeroLu, STUDIO_BASE, chargerPublie, modifierCle, AUTH, Bouton, BoutonBordereau, C, CompteVente, DEMANDE_EBAY_PAIRE, EBAY_SKIN, EXT_ATTENDUE, EbayCommande, Icon, KpiVentes, LIENS_EBAY, LISTE_VENTES_FRAICHE_MS, MOIS_COURTS, NUM_OK, PhotoVente, PhotoVinted, Pourquoi, SB_CONFLICT, SEL_EBAY_ANNONCES, SEL_EBAY_COMMANDES, SUPABASE_URL, ScreenHead, SheetShell, Skeleton, URL_ITEM_EBAY, _fichesEbayMemo, aExpedier, allerComptesEbay, appelEbay, askConfirm, askChoix, askText, caEbayPayees, centsR, cheminCatalogueVinted, clavierNum, cleNum, compteVenteEbay, compterReglesEbay, comptesBloquesVinted, connexionExtensionVrm, corpsCompteEbay, dansVueEbay, descriptionDeFaits, descriptionEbayPropre, doublesVenteEbay, ebayTitre, enTeteSession, etatEnClair, etatRegleOffre, eurEbay, extSait, extractBrand, extractSize, familleArticle, fichesPourEbay, fmt, isCloudReady, jumellesParPhoto, lbcAnnoncesSession, lienEbay, lienItemEbay, lireEbayParCompte, lireEbayTous, lireFichesPage, lireObjet, lirePreuvesVenteVinted, lireReglesEbay, load, marcheEbayDeRef, marquerEbay, nomCompteEbay, numDeSkuEbay, numEbayLu, numLigneEbay, numerosDejaVendus, onCloudReady, onVmrExt, ouVenduesTexte, prixAchatDe, prixCompatibleRegle, raisonExtGlobale, regleEngage, reglesEngagees, resultatReviseEbay, retraitsEbayAutoPermis, save, sbAuth, seuilTropBas, signalerComptesEbay, siteCompteEbayTexte, skuEbayDe, texteReglesQuiRestent, toast, triNum, typeCompteEbayTexte, useEbayPaires, useEstProprietaire, useSansSouris, useStateCle, useVentesVestiaire, useVueSession, verifierAvantPublication, vmrCmd, vmrExtPresent, withOwner, vendActuel, exemplesActuels, dejaEnLigneEbay, optsNumeroVerif } from '../App.jsx';
 import { ChipsModeles, CoutAchatVente, FiltresVentes, LigneVente } from './PiecesEcrans.jsx';   // (28 déc., decoupe) sorties d'App.jsx, chargées avec cet écran
 
 // ⟦← App.jsx #1⟧
@@ -1319,7 +1319,7 @@ function EbayPublier({ onPublie, paires = [], dejaSurEbay = null, brouillon = nu
   const [pairQ, setPairQ] = React.useState('');        // recherche dans le sélecteur de paires
   const [plusAttr, setPlusAttr] = React.useState(false);  // afficher les caractéristiques facultatives
   // (11 nov., ebay-complet) TOUS LES RÉGLAGES eBAY de cette annonce : ses choix
-  // (`reglagesA`) par-dessus ses défauts (Paramètres → Comptes et sites → Comptes eBay).
+  // (`reglagesA`) par-dessus ses défauts (Paramètres → Comptes et sites → eBay).
   const [reglagesA, setReglagesA] = React.useState({});
   const [feuilleReglages, setFeuilleReglages] = React.useState(false);
   const [compteParamsPub, setCompteParamsPub] = React.useState(undefined);
@@ -2515,12 +2515,12 @@ function EbayPublier({ onPublie, paires = [], dejaSurEbay = null, brouillon = nu
 // les programmées, et la jumelle par photo exacte d'une paire déjà sur eBay.
 // (28 déc., v18-ebay2) le N° d'une annonce eBay par IDENTITÉ (son lien posé, son SKU VRM-…) — `numEbayLu`, jamais le titre.
 const numDeAnnonceEbay = (x) => numEbayLu(x && x.sku, x && x.itemId, null, x && x.depuis);
-function prisEbay(items) { const m = new Map(); for (const a of (Array.isArray(items) ? items : [])) { const k = numEbayLu(a && a.sku, a && a.itemId, null, a && a.depuis); if (k && !m.has(k)) m.set(k, String(a.itemId)); } return m; }
+function prisEbay(items) { const m = new Map(); for (const a of (Array.isArray(items) ? items : [])) { const k = numEbayLu(a && a.sku, a && a.itemId, null, a && a.depuis, true); if (k && !m.has(k)) m.set(k, String(a.itemId)); } return m; }
 function carteDejaSurEbay({ pris, programmees, listeProgrammees, paires }) {
   const m = new Map();
   for (const k of pris.keys()) m.set(k, { etat: 'en-vente' });
-  for (const x of ((programmees && typeof programmees === 'object' && Array.isArray(programmees.enLigne)) ? programmees.enLigne : [])) { const k = numEbayLu(x && x.sku, x && x.itemId, null, x && x.depuis); if (k && !m.has(k)) m.set(k, { etat: 'en-vente' }); }
-  for (const p of listeProgrammees) { const k = numEbayLu(p && p.sku, p && p.itemId, null, p && p.depuis); if (k && !m.has(k)) m.set(k, { etat: 'programmee', debut: p.debut || null }); }
+  for (const x of ((programmees && typeof programmees === 'object' && Array.isArray(programmees.enLigne)) ? programmees.enLigne : [])) { const k = numEbayLu(x && x.sku, x && x.itemId, null, x && x.depuis, true); if (k && !m.has(k)) m.set(k, { etat: 'en-vente' }); }
+  for (const p of listeProgrammees) { const k = numEbayLu(p && p.sku, p && p.itemId, null, p && p.depuis, true); if (k && !m.has(k)) m.set(k, { etat: 'programmee', debut: p.debut || null }); }
   // (17 oct.) LA MÊME PAIRE SOUS UN AUTRE N° (photo exacte, `jumellesParPhoto`) :
   // si l'une est déjà sur eBay, l'autre l'est aussi — « une paire, une
   // annonce » vaut pour la paire, pas pour le numéro (la 80 publiée, la 81
@@ -2551,7 +2551,7 @@ function EbayConnexion({ onAnnonces, vue = '*', comptesEbay, vintedRelie = false
   const [busy, setBusy] = React.useState(false);
   const [retour, setRetour] = React.useState('');
   const [retourCx, setRetourCx] = React.useState(null);   // { statut, raison, compte, nouveau } lus au retour d'eBay
-  // (11 nov.) Les réglages de publication PAR DÉFAUT (Paramètres → Comptes et sites → Comptes eBay) :
+  // (11 nov.) Les réglages de publication PAR DÉFAUT (Paramètres → Comptes et sites → eBay) :
   // chaque nouvelle annonce les reprend (synchronisés, `vrm_ebay_publication_defaut`).
   const [feuilleDefauts, setFeuilleDefauts] = React.useState(false);
   const [defautsEbay, setDefautsEbay] = React.useState(() => defautsDepuis(load(CLE_DEFAUTS_EBAY, null)));
@@ -3063,7 +3063,7 @@ function EbayVentes({ baseKO,vue='*',comptesEbay,cible,onClearCible,parEtat=fals
               <button type="button" className="ebv-ligne" aria-expanded={ouvert} onClick={() => setOuverte(ouvert ? '' : id)}>
                 <span className="ebv-c-article"><Natif.VignetteV4 src={img || ''} alt="" taille={64}/>
                   <span className="ebv-textes"><b className="ebv-titre"><MarqueNouveau genre="ebay" id={(o._compte || 'principal') + ':' + o.orderId} t={o.creationDate}/>{li.title || '—'}</b>
-                    <small className="ebv-sous">{[num ? 'N° ' + num : tr('ebe.ligne.sansNum'), o.buyer && o.buyer.username, quand].filter(Boolean).join(' · ')}</small>
+                    <small className="ebv-sous">{[num ? 'N° ' + num : numEbayAVerifier(o, li) ? tr('vn.numAVerifier') : tr('ebe.ligne.sansNum'), o.buyer && o.buyer.username, quand].filter(Boolean).join(' · ')}</small>
                     <span className="ebv-frise" aria-label={etapes.filter((e) => e[1]).map((e) => tr('ebe.etape.' + e[0])).join(', ')}>{etapes.map(([k, f]) => <i key={k} className={f ? 'is-fait' : ''}/>)}</span>
                   </span></span>
                 <span className="ebv-c-num">{num ? 'N° ' + num : '—'}</span>
