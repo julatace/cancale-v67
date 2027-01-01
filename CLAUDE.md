@@ -475,8 +475,6 @@ sans la fonction.
 
 - **31 déc. · À retirer : le colis réuni garde le n° et le transporteur (v18-retrait)** : l'e-mail Vinted « t'attend ici » (sans n°) + le suivi de SON achat perdaient le n° ⇒ « Colis » sans logo ; sinon « Transporteur pas su » + « Ouvrir dans Vinted » (SA conversation, le QR de Vinted), jamais un QR fabriqué · `historique-colis-retraits.md` · geste : aucun.
 
-- **31 déc. · délai de mise en ligne par défaut 2 min (Julien : « 13 minutes c'est énorme »)** : tiré 80–120 %, un 15 posé à la main reste ; + brouillons relus, durée estimée, intervalle en direct, pastille à côté du compte, atelier « en ligne » seul et bloqués dits en haut · `historique-vinted-extension.md` (fin) · geste : aucun
-
 Une ligne par chantier ou décision, le plus récent d'abord (les lignes du 17 au 22 nov. : `historique-divers.md`, fin). Détail : le fichier
 d'historique du thème (cherche le titre ou la date).
 

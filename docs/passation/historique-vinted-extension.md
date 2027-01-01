@@ -1954,3 +1954,7 @@ Julien : « Je pense que les mails peuvent être dans l'app pour tout le monde e
   d'`audit-liens-ecrans` tombait avec la copie).
 - **Offres, inchangées** (décisions de Julien) : E-mails dès 9,99 € (26 déc.) ; Gratuit = l'extrait flouté (§3 « Sans abonnement »,
   8 nov.) ; le N° VRM et le chemin vers l'achat relié dès 19,99 € (`numerosVrm`, `achatsRelies`, 23 déc.).
+
+## Ligne déplacée de CLAUDE.md §9 (1er janv. 2027)
+
+- **31 déc. · délai de mise en ligne par défaut 2 min (Julien : « 13 minutes c'est énorme »)** : tiré 80–120 %, un 15 posé à la main reste ; + brouillons relus, durée estimée, intervalle en direct, pastille à côté du compte, atelier « en ligne » seul et bloqués dits en haut · `historique-vinted-extension.md` (fin) · geste : aucun
