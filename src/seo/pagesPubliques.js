@@ -31,7 +31,7 @@ import { FAQ_IDS, reponsesFaq } from '../accueil/faq.js';
 import { VARIANTE_EBAY_OUVERT, ebayOuvertATous } from '../../api/_lib/plateformes-ouvertes.js';
 import { OFFRES_VENDUES, inclusDe } from '../abonnement/offresInclus.js';
 import { GOOGLE_SITE_VERIFICATION, BING_MSVALIDATE, valeurVerification } from './verificationMoteurs.js';
-import { CHOIX_LANGUE_OUVERT } from '../i18n/index.js';   // (1er janv.) llms.txt ne promet que les langues que l'app laisse choisir
+import { CHOIX_LANGUE_OUVERT } from './langueApp.js';   // (1er janv.) llms.txt ne promet que les langues que l'app laisse choisir
 // (24 déc., vitrine-langues) Les langues de la vitrine statique (src/seo/vitrine.js) et des documents légaux traduits.
 export const LANGUES_PUBLIQUES = Object.freeze(['fr', 'en', 'es', 'it', 'de']);
 export const PAGES_MULTILINGUES = Object.freeze(['/combien-je-touche', '/vrm-ou-autre-outil', '/kit-createur']);
