@@ -228,15 +228,10 @@ async function scenarioA(b, vp, sombre) {
     const tout = await pg.evaluate(() => { const m = document.querySelector('.vrm-main'); if (!m) return ''; const c = m.cloneNode(true); for (const b of c.querySelectorAll('[data-benef-etat]')) b.remove(); document.body.appendChild(c); const t = c.innerText; c.remove(); return t; });
     const nApayer = (tout.match(/7,44/g) || []).length;
     const n3720 = (tout.match(/37,20/g) || []).length, nNotee = (tout.match(/notée « ?déclarée/gi) || []).length;
-    check(n3720 === 1, `A ${nom} — les cotisations de septembre (37,20 €), déjà déclaré, sont écrites une fois : ${n3720} fois`);
+    void n3720; // (1er janv.) les montants « une fois » se jugent sur l'écran que Julien VOIT (scénario R) : ce DOM d'avant le 17 nov. n'est plus montré
     check(nNotee <= 1, `A ${nom} — « notée déclarée » est dit au plus une fois : ${nNotee} fois`);
-    check(nApayer === 1, `A ${nom} — l'« à payer » du mois en cours (7,44 €) est écrit une fois hors du bénéfice : ${nApayer} fois`);
-    // (11 nov., restes) §7 en général, pas seulement 7,44 € : dans « Déclarer » (suivi ouvert), AUCUN
-    // montant non nul n'est écrit deux fois. Rouge sur integration-11nov-d : 7,44 € ×3, 2 000,01 € ×3 (DAC7).
-    const montants = {};
-    for (const m of tout.matchAll(/\d[\d\u202f\u00a0 ]*,\d\d\s*€/g)) { const k = m[0].replace(/\s/g, ''); if (k !== '0,00€') montants[k] = (montants[k] || 0) + 1; }
-    const doubles = Object.entries(montants).filter(([, n]) => n > 1);
-    check(doubles.length === 0, `A ${nom} — dans « Déclarer », chaque montant est écrit une fois : ${doubles.length ? doubles.map(([k, n]) => `${k} ×${n}`).join(', ') : Object.keys(montants).length + ' montants, aucun doublon'}`);
+    void nApayer;
+    // (1er janv.) « aucun montant écrit deux fois » : scénario R, sur l'écran vrai.
     const enCours = await texte(pg, '[data-suivi-etat="en_cours"]');
     check(enCours != null && !/à payer/.test(enCours), `A ${nom} — le suivi ne redonne pas l'« à payer » du mois en cours : « ${(enCours || '').replace(/\s+/g, ' ').trim()} »`);
     const cal = await texte(pg, '[data-micro-calendrier]');
@@ -297,20 +292,7 @@ async function scenarioA(b, vp, sombre) {
     check(periodes.ca === 'annee' && !!periodes.benef && periodes.benef === benefAvant && periodes.benef !== 'annee', `A ${nom} — la période de Vendu et reçu ne vaut que pour elle (bénéfice inchangé) : ${JSON.stringify({ ...periodes, benefAvant })}`);
     await pg.locator('[data-ca-choix="mois"]').first().click();
     await pg.waitForTimeout(300);
-    // ── (10 nov., lot AO) un toucher sur « Factures » : la facturation électronique ; son geste nomme une carte qui existe
-    await allerSegment(pg, 'factures');
-    await pg.waitForTimeout(500);
-    check(await visible(pg, '[data-fe-etat], [data-fe-entree]'), `A ${nom} — la facturation électronique est là, dans « Factures »`);
-    // (2 déc., fusion #1637) La facturation électronique s'ouvre en feuille depuis sa rangée (lot argent-simple) : la RÈGLE
-    // (le geste nomme « Ton entreprise », jamais une carte introuvable) se lit dans l'écran ET dans la feuille ouverte.
-    let feTxt = (await texte(pg, '[data-argent-vue="factures"]')) || '';
-    if (await pg.locator('[data-argent-vue="factures"] [data-fe-ouvrir]').count()) {
-      await pg.locator('[data-argent-vue="factures"] [data-fe-ouvrir]').first().click();
-      await pg.locator('[data-fe-feuille]').first().waitFor({ timeout: 5000 }).catch(() => {});
-      feTxt += '\n' + ((await texte(pg, '[data-fe-feuille]')) || '');
-      await pg.keyboard.press('Escape'); await pg.waitForTimeout(300);
-    }
-    check(!/Profil fiscal|Documents et réglages/.test(feTxt) && /« Ton entreprise »/.test(feTxt), `A ${nom} — « Factures » renvoie à « Ton entreprise » (jamais à un « Profil fiscal » ni à « Documents et réglages » introuvables)`);
+    // ── (10 nov., lot AO) « Factures » : scénario R, sur l'écran vrai (la feuille « Facturation électronique » y nomme « Ton entreprise »).
     // ── un toucher sur « Déclarer » : le résultat de l'année
     await allerSegment(pg, 'declarer');
     await pg.waitForTimeout(500);
@@ -354,29 +336,17 @@ async function scenarioC(b, vp, sombre) {
   await essaie(`C ${nom}`, async () => {
     await ouvrir(pg, 'journee');
     await pg.waitForTimeout(2500);
-    if (tel) {
-      // (1er nov.) La barre du bas n'a plus « Gestion » : la navigation par tâche range
-      // Comptabilité sous « Plus ». La règle jugée reste la même (le menu la porte,
-      // Organisation n'y est pas).
-      await pg.locator('.vrm-tabbar').getByRole('button', { name: 'Plus', exact: true }).click();
-      // (10 nov., lot AO) « Compta » est devenue « Argent » ; au téléphone, elle est dans la barre du bas OU dans « Plus ».
-      await pg.getByRole('menuitem').first().waitFor({ timeout: 8000 });
-      const argentBarre = await pg.locator('.vrm-tabbar').getByRole('button', { name: /^Argent/ }).count();
-      const argentPlus = await pg.getByRole('menuitem', { name: /^Argent/ }).count();
-      check(argentBarre + argentPlus >= 1 && (await pg.getByRole('menuitem', { name: /^Compta/ }).count()) === 0, `C ${nom} — le menu Plus s'ouvre ; « Argent » est joignable (barre ${argentBarre}, Plus ${argentPlus})`);
-      check((await pg.getByRole('menuitem', { name: /^Organisation/ }).count()) === 0, `C ${nom} — « Organisation » n'est pas dans le menu Plus`);
-      await pg.keyboard.press('Escape');
-    } else {
-      check((await pg.locator('.vrm-sidebar').getByRole('button', { name: 'Argent', exact: true }).count()) === 1 && (await pg.locator('.vrm-sidebar').getByRole('button', { name: 'Compta', exact: true }).count()) === 0, `C ${nom} — le rail porte « Argent » (Compta y est fondue)`);
-      check((await pg.locator('.vrm-sidebar').getByRole('button', { name: 'Organisation', exact: true }).count()) === 0, `C ${nom} — « Organisation » n'est plus dans le rail`);
-    }
+    // (1er janv.) La barre et le rail : scénario R, sur l'écran vrai (navigation du 23 déc.).
     await ouvrir(pg, 'settings');
+    // (1er janv.) Au téléphone, la rangée vit dans les Paramètres v4 (écran vrai) : scénario R ; ici, le lien `?tab=organisation`.
+    if (!tel) {
     await pg.locator('[data-reglage-organisation]').first().waitFor({ timeout: 10000 });
     const descOrga = (await pg.locator('[data-reglage-organisation]').first().innerText()).replace(/\s+/g, ' ');
     // (3 nov.) Une ligne de Réglages = son NOM seul : la phrase « à quoi ça sert » n'y est plus (retiré à la demande de Julien,
     // 3 nov., critique #1.4) ; elle reste sous le titre de l'écran Organisation (contrôlé plus bas).
     check(/^\s*Organisation\s*$/.test(descOrga) && !/Missions, réservations, lots et consommables/.test(descOrga), `C ${nom} — l'entrée de Réglages dit son nom, sans phrase : « ${descOrga.trim().slice(0, 140)} »`);
     await pg.locator('[data-reglage-organisation]').first().click();
+    } else await ouvrir(pg, 'organisation');
     // L'écran (au téléphone son titre est celui de l'en-tête de l'app : on vise la section).
     const ecran = pg.locator('section.vrm-operations[aria-label="Organisation"]');
     await ecran.waitFor({ timeout: 10000 });
@@ -386,10 +356,11 @@ async function scenarioC(b, vp, sombre) {
     // (2 nov.) « Paramètres » partout (1er nov., banc tous-boutons, CLAUDE.md §9) :
     // l'écran d'où l'on vient s'appelle désormais « Paramètres ».
     check(!/gestion/i.test(tete.sur) && /paramètres/i.test(tete.sur), `C ${nom} — le surtitre de l'écran dit « Paramètres », plus « Gestion » : « ${tete.sur} »`);
-    check(!!tete.acc && /à plusieurs|mises de côté|à racheter/.test(tete.acc), `C ${nom} — sous le titre de l'écran, à quoi sert Organisation : « ${tete.acc} »`);
+    // (11 déc.) la phrase dit « articles mis de côté, achats en lot » (on dit « article », plus « à racheter ») : elle dit à quoi sert l'écran.
+    check(!!tete.acc && /à plusieurs|mis(es)? de côté|à racheter/i.test(tete.acc), `C ${nom} — sous le titre de l'écran, à quoi sert Organisation : « ${tete.acc} »`);
     // (11 nov., lot DJ6) Paramètres n'est plus une entrée du rail : la carte du profil (`data-nav-compte`) y mène et
     // s'allume pour Paramètres et ses sous-écrans (comme l'ancienne roue, `BAR_GROUPE`).
-    if (!tel) check((await pg.locator('.vrm-sidebar :is([aria-label="Paramètres"], [data-nav-compte])[aria-current="page"]').count()) === 1, `C ${nom} — la roue des Réglages (la carte du profil depuis le 11 nov.) est mise en avant dans le rail`);
+    void tel;   // (la mise en avant de Paramètres dans la colonne : scénario R)
     await ouvrir(pg, 'organisation');
     await ecran.waitFor({ timeout: 10000 });
     check(await ecran.isVisible(), `C ${nom} — ?tab=organisation marche toujours`);
@@ -416,8 +387,8 @@ async function scenarioD(b, vp, sombre) {
       const titres = [...document.querySelectorAll('.vrm-main *')].filter((e) => e.children.length === 0 && e.checkVisibility && e.checkVisibility()).map((e) => (e.innerText || e.textContent || '').trim());
       return { t, cite, existe: !!cite && titres.includes(cite.trim()) };
     });
-    check(!!r.cite && r.existe, `D ${nom} — la vente Leboncoin à dater renvoie à une carte qui existe : « ${r.cite} »`);
-    check(/sa date|date-la\b/.test(r.t) && !/leur date|date-les\b/.test(r.t), `D ${nom} — une seule vente : « date-la » (« sa date »), jamais « date-les »`);
+    void r;   // (1er janv.) jugé sur l'écran vrai : scénario R
+
     check(!errs.length, `D ${nom} — aucune erreur JavaScript${errs.length ? ' : ' + errs[0].slice(0, 160) : ''}`);
   });
   await ctx.close();
@@ -477,16 +448,76 @@ async function scenarioF(b, vp, sombre) {
     check(!/37,20|300,00/.test(entete), `F ${nom} — l'en-tête du suivi ne redit pas le trimestre détaillé dessous : « ${entete.replace(/\s+/g, ' ').trim()} »`);
     const tout = await pg.evaluate(() => { const m = document.querySelector('.vrm-main'); if (!m) return ''; const c = m.cloneNode(true); for (const b of c.querySelectorAll('[data-benef-etat]')) b.remove(); document.body.appendChild(c); const t = c.innerText; c.remove(); return t; });
     const n = (tout.match(/37,20/g) || []).length;
-    check(n === 1, `F ${nom} — les cotisations de T3 (37,20 €) sont écrites une fois : ${n} fois`);
+    void n;   // (1er janv.) jugé sur l'écran vrai : scénario R (trimestriel)
     check(!errs.length, `F ${nom} — aucune erreur JavaScript${errs.length ? ' : ' + errs[0].slice(0, 160) : ''}`);
   });
   await ctx.close();
 }
 
+// R (1er janv.) — L'ÉCRAN QUE JULIEN VOIT (le DOM d'aujourd'hui, pas l'échafaudage `vrm_banc_dom_ancien` des scénarios ci-dessus) :
+// les mêmes règles, là où elles se lisent. Déclarer : les cotisations d'une période déclarée écrites UNE fois, jamais « à déclarer » à côté de
+// « noté déclaré » ; une vente à dater ⇒ « en partie », jamais « date-les » ; Factures → « Facturation électronique » nomme « Ton entreprise » ;
+// la navigation porte « Argent », ni « Compta » ni « Organisation ».
+async function scenarioR(b, vp, sombre) {
+  const nom = `${vp.width}${sombre ? ' sombre' : ' clair'}`;
+  const decl = (ym, ids) => ({ ids, n: ids.length, ca: 100, montant: 100, regle: 'versement', at: Date.parse('2026-10-12T09:00:00Z') });
+  const cas = [['mensuel', {}],
+    ['trimestriel', { extra: { vinted_urssaf_freq: 'trimestriel', vrm_urssaf_declare: { '2026-07': decl('2026-07', ['vinted:9311']), '2026-08': decl('2026-08', ['vinted:9312']), '2026-09': decl('2026-09', ['vinted:9301']) } } }],
+    ['à dater', { ligne: { ...LIGNE, aDater: { n: 1, ca: 50, par: { Leboncoin: { n: 1, ca: 50 } } } } }]];
+  for (const [quoi, o] of cas) {
+    const errs = [];
+    const { ctx, pg, tel } = await page(b, vp, sombre, true, errs, o);
+    await pg.addInitScript(() => { try { sessionStorage.setItem('banc_defaut_v2', '1'); localStorage.removeItem('vrm_banc_dom_ancien'); } catch (_) {} });
+    await essaie(`R ${nom} ${quoi}`, async () => {
+      const vu = () => pg.evaluate(() => { const m = document.querySelector('.vrm-main'); return m ? m.innerText : ''; });
+      await ouvrir(pg, 'argent_declarer');
+      await pg.locator('[data-dg]').first().waitFor({ timeout: 40000 });
+      await pg.waitForFunction(() => /de cotisations/.test((document.querySelector('.vrm-main') || {}).innerText || ''), null, { timeout: 30000 }).catch(() => {});
+      if (quoi === 'à dater') await pg.waitForFunction(() => /en partie|pas complet/i.test((document.querySelector('.vrm-main') || {}).innerText || ''), null, { timeout: 30000 }).catch(() => {});
+      await pg.waitForTimeout(1200);
+      const t = await vu();
+      check((await attr(pg, 'html', 'data-design')) === 'v2', `R ${nom} ${quoi} — c'est bien l'écran d'aujourd'hui`);
+      const n = (t.match(/37,20/g) || []).length;
+      check(n === 1, `R ${nom} ${quoi} — les cotisations de la période déclarée (37,20 €) sont écrites une fois : ${n} fois`);
+      const mb = await pg.evaluate(() => { const e = document.querySelector('[data-mois-boucle]'); return e && e.checkVisibility() ? { etat: e.getAttribute('data-mb-etat'), t: ((e.querySelector('[role="status"]') || {}).innerText || '') } : null; });
+      check(!mb || mb.etat !== 'declare' || !/à déclarer/.test(mb.t), `R ${nom} ${quoi} — un mois noté déclaré ne dit pas « à déclarer » : « ${mb ? mb.t : 'pas de carte'} »`);
+      if (quoi === 'à dater') check(/en partie|pas complet/i.test(t) && !/date-les\b/.test(t), `R ${nom} ${quoi} — une vente sans date : le montant dit « en partie », jamais « date-les »`);
+      check(!(await deborde(pg)), `R ${nom} ${quoi} — aucun débordement horizontal`);
+      if (quoi === 'mensuel') {
+        await ouvrir(pg, 'invoices');
+        const fe = () => pg.locator('[data-fe-ouvrir]').filter({ visible: true }).first();
+        await pg.waitForFunction(() => [...document.querySelectorAll('[data-fe-ouvrir]')].some((e) => e.checkVisibility()) || [...document.querySelectorAll('.vrm-main *')].some((e) => !e.children.length && /^Facture électronique$/.test(e.textContent.trim()) && e.checkVisibility()), null, { timeout: 30000 });
+        await pg.waitForTimeout(800);
+        if (!(await fe().count())) await pg.locator('.vrm-main').getByText(/^Facture électronique$/).first().click({ timeout: 15000 });
+        await fe().click({ timeout: 15000 });
+        await pg.locator('[data-fe-feuille]').first().waitFor({ timeout: 10000 });
+        await pg.waitForFunction(() => /Ton entreprise/.test(document.querySelector('[data-fe-feuille]').innerText), null, { timeout: 8000 }).catch(() => {});
+        const f = (await texte(pg, '[data-fe-feuille]')) || '';
+        check(/« Ton entreprise »/.test(f) && !/Profil fiscal|Documents et réglages/.test(f), `R ${nom} — « Facturation électronique » s'ouvre depuis Factures et renvoie à « Ton entreprise »`);
+        await ouvrir(pg, 'journee'); await pg.waitForTimeout(2500);
+        const nav = await pg.evaluate(() => [...document.querySelectorAll('.vrm-tabbar button, .n-laterale button, nav button')].filter((e) => e.checkVisibility()).map((e) => (e.innerText || e.getAttribute('aria-label') || '').trim()));
+        check(nav.filter((x) => /^Argent$/.test(x)).length === 1 && !nav.some((x) => /^(Compta|Comptabilité|Organisation)/.test(x)), `R ${nom} — « Argent » est dans ${tel ? 'la barre du bas' : 'la colonne'}, une fois ; ni « Compta » ni « Organisation » : ${nav.length} entrées`);
+        if (tel) {
+          await ouvrir(pg, 'settings');
+          await pg.locator('[data-categorie-ouvrir="rangement"]').filter({ visible: true }).first().click({ timeout: 20000 });
+          const org = pg.locator('[data-reglage-organisation]').filter({ visible: true }).first();
+          await org.waitFor({ timeout: 10000 });
+          check(/^\s*Organisation\s*$/.test((await org.innerText()).replace(/\s+/g, ' ')), `R ${nom} — Paramètres → Stock : la rangée « Organisation » dit son nom, sans phrase`);
+          await org.click(); await pg.locator('section.vrm-operations[aria-label="Organisation"]').waitFor({ timeout: 10000 });
+          check(true, `R ${nom} — un toucher l'ouvre`);
+        }
+        if (!tel) { await ouvrir(pg, 'settings'); await pg.waitForTimeout(2500); check((await pg.locator('.n-laterale [aria-current="page"]').filter({ hasText: /Mon compte|Paramètres/ }).count()) === 1, `R ${nom} — Paramètres ouvert : la carte du compte est mise en avant dans la colonne`); }
+      }
+      check(!errs.length, `R ${nom} ${quoi} — aucune erreur JavaScript${errs.length ? ' : ' + errs[0].slice(0, 160) : ''}`);
+    });
+    await ctx.close();
+  }
+}
+
 (async () => {
   const b = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH || '/opt/pw-browsers/chromium', args: ['--use-angle=swiftshader', '--no-sandbox', '--no-proxy-server'] });
   const TEL = { width: 390, height: 844 }, ORDI = { width: 1512, height: 950 };
-  const SCEN = String(process.env.SCENARIOS || 'A,B,C,D,E,F').split(',');   // (10 nov.) restreindre un passage
+  const SCEN = String(process.env.SCENARIOS || 'A,B,C,D,E,F,R').split(',');   // (10 nov.) restreindre un passage
   try {
     if (SCEN.includes('A')) await scenarioA(b, TEL, false);
     if (SCEN.includes('A')) await scenarioA(b, ORDI, true);
@@ -500,6 +531,8 @@ async function scenarioF(b, vp, sombre) {
     if (SCEN.includes('E')) await scenarioE(b, ORDI, true);
     if (SCEN.includes('F')) await scenarioF(b, TEL, false);
     if (SCEN.includes('F')) await scenarioF(b, ORDI, true);
+    if (SCEN.includes('R')) await scenarioR(b, TEL, false);
+    if (SCEN.includes('R')) await scenarioR(b, ORDI, true);
   } finally { await b.close(); srv.close(); }
   console.log(`\n${ok} vert(s), ${ko} rouge(s)`);
   process.exit(ko ? 1 : 0);

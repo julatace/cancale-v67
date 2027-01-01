@@ -77,9 +77,8 @@ const aller = async (pg, url, attente) => { await pg.goto(`http://localhost:${P.
         await P.pret(pg);
         // (27 déc., Julien : « beaucoup plus simple ») Les analyses sont derrière « Plus d'analyses » : le doigt l'ouvre d'abord.
         await aller(pg, '/?tab=compta', () => !!document.querySelector('[data-q4-plus="analyses"], [data-argcd-attente]'));
-        const plusA = pg.locator('[data-q4-plus="analyses"][aria-expanded="false"]').filter({ visible: true }).first();
-        if (await plusA.count()) await plusA.click({ timeout: 8000 });
-        await pg.waitForFunction(() => !!document.querySelector('[data-argcd-attente]'), null, { timeout: 20000 }).catch(() => {});
+        // (l'écran rangé laisse place à l'écran vrai pendant le passage : le bouton se retouche tant que les constats ne sont pas là)
+        for (let k = 0; k < 40 && !(await pg.$('[data-argcd-attente]')); k++) { const plusA = pg.locator('[data-q4-plus="analyses"][aria-expanded="false"]').filter({ visible: true }).first(); if (await plusA.count()) await plusA.click({ timeout: 4000 }).catch(() => {}); await pg.waitForTimeout(500); }
         await pg.waitForFunction(() => { const r = document.querySelector('[data-argan-carte="cd-refusees"]'); return r && r.getAttribute('aria-busy') !== 'true'; }, null, { timeout: 20000 }).catch(() => {});
         let L = await lire(pg);
         if (process.env.DIAG) console.log(await pg.evaluate(() => ({ argan: (document.querySelector('[data-argan]') || {}).getAttribute ? document.querySelector('[data-argan]').getAttribute('data-argan') : null, garde: [...document.querySelectorAll('[data-garde-ecran], [data-garde-erreur], .vrm-garde')].map((e) => e.outerHTML.slice(0, 200)) })));
