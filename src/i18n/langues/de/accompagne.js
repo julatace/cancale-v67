@@ -29,8 +29,6 @@ export default {
   "notifIci.ok": "Dieses Gerät empfängt deine Mitteilungen",
   "notifIci.prets": {"one": "{n} Art bereit · hier kommt nichts an", "other": "{n} Arten bereit · hier kommt nichts an"},
   "notifIci.activer": "Hier aktivieren",
-  "se.validerSuivant": "Bestätigen, nächster Artikel",
-  "se.rang": "{n} von {total}",
   "ac.tete": {"one": "{n} Automatisierung läuft", "other": "{n} Automatisierungen laufen"},
   "ac.teteSous": "Tippe auf eine Zeile zum Einstellen",
   "ac.teteComptes": "Auf {n} Konten, in deinen Grenzen",

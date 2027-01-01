@@ -166,7 +166,7 @@ export default function AnnoncesTableau({ articles, filtres = [], compte = '', m
     const reste = ls.filter((l) => l.statut === 'aconfirmer').length;
     return <HerosListe surtitre={comptesN > 1 ? tr('px.an.surN', { n: comptesN }) : tr('px.an.sur')} plancher={pied && el.length ? tr('essai.auMoins') : ''} valeur={lu !== true ? lu : !el.length && (pied || nARelire) ? null : el.length} unite={tr('px.an.unite')} attrs={{ 'data-px-heros-de': 'annonces' }}
       sous={lu === true ? [v != null ? tr('egalite.vues', { n: v }) : '', f != null ? tr('egalite.favoris', { n: f }) : '', reste ? tr('px.an.reste', { n: reste }) : ''].filter(Boolean).join(' · ') : ''}
-      geste={onPublier ? <Bouton variante="plein" ajuste icone={Icon ? <Icon name="plus" size={20}/> : null} onClick={onPublier} attrs={{ 'data-eg-publier': '', 'data-af-publier-tete': '' }}>{tr('egalite.publier')}</Bouton> : null}/>; };
+      geste={onPublier ? <Bouton variante={articles === null && actionPasSu ? 'teinte' : 'plein'} ajuste icone={Icon ? <Icon name="plus" size={20}/> : null} onClick={onPublier} attrs={{ 'data-eg-publier': '', 'data-af-publier-tete': '' }}>{tr('egalite.publier')}</Bouton> : null}/>; };
   const rangements = React.useMemo(() => rangementsAnnonces(), [articles]);   // eslint-disable-line react-hooks/exhaustive-deps
   const TRIS = new Set(['prix', 'date', 'vues', 'favoris', 'numero']); for (const c of colonnes) if (TRIS.has(c.cle)) c.trierMenu = true;
   return (
