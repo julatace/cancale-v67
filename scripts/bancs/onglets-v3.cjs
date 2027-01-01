@@ -39,6 +39,7 @@
 //  Un banc ne meurt pas, il rapporte : une ligne par défaut, code de sortie 1.
 // ════════════════════════════════════════════════════════════════════════════
 'use strict';
+require('./_milieu-de-mois.cjs');   // (1er janv.) le 1er du mois, Argent n'a aucune vente : « Aucune vente », pas de graphique à juger (V16)
 const path = require('path'), fs = require('fs');
 require('./_porte-banc.cjs');
 if (!process.env.VIGNETTES_V4) process.env.VIGNETTES_V4 = '1';   // (9 déc.) les photos inventées de la maquette v4

@@ -200,8 +200,8 @@ export function VueArgentV4({ V, montant, avant = null }) {
   // onglets-v3 V1 : rien ne bouge à la lecture) et dit, en une phrase, ce que la pilule ouvre — plus de ligne vide.
   // (1er janv. 2027) La règle du 22 oct. : aucune dépense jamais notée ⇒ le bénéfice le dit LUI-MÊME. La rangée « Dépenses » ne le portait
   // plus depuis « aucune notée · ajouter ». Un bénéfice brut le dit déjà par son nom.
-  const avDep = lu && hv != null && H && H.avantDepenses && H.notion !== 'brut' ? <span data-arg-heros-avant-dep="">{tr('v2.stats.netAvantDepenses')}</span> : null;
-  const sous = !lu || rienEnHaut ? '' : pilEnHaut ? (marge || <span data-arg-manque-sous="">{tr('v4g.manqueSous')}</span>) : <>{marge}{marge && avDep ? ' · ' : ''}{avDep}{(marge || avDep) && (manque || raison) ? ' · ' : ''}
+  const avDep = lu && hv != null && H && H.avantDepenses && H.notion !== 'brut' ? <span data-arg-heros-avant-dep="">{marge ? '· ' : ''}{tr('v2.stats.netAvantDepenses')}</span> : null;
+  const sous = !lu || rienEnHaut ? '' : pilEnHaut ? (marge || <span data-arg-manque-sous="">{tr('v4g.manqueSous')}</span>) : <>{marge}{avDep}{(marge || avDep) && (manque || raison) ? ' · ' : ''}
     {pilManque}
     {raisonEl}</>;
   const R = V ? V.recu : null;
@@ -289,7 +289,7 @@ export function VueArgentV4({ V, montant, avant = null }) {
       {Q4 ? <QuatreCarres montant={montant} periode={V.periode} jours={V.jours || null} cases={Q4.map((q) => ({ ...q, valeur: q.valeur === undefined && baseKO ? null : q.valeur, attrs: { ...(q.attrs || {}), ...((!unCote && ((q.cle === 'vendu' && recuLigneV) || (q.cle === 'recu' && recuLigneR))) || { attrs: {} }).attrs, 'data-arg-benef-lignes': undefined } }))}/> : null}
       {Q4 && !V.jours && V.joursAttente && baseKO ? <p className="q4-g q4-lu" data-arg-jours-base="">{tr('ee.liste.pasLue')}</p> : Q4 && !V.jours && V.joursAttente ? <BarresAttente titre={tr(V.mode === 'annee' ? 'q4.parMois' : 'q4.parJour')}/> : null}
       {/* (31 déc., v19-ebay) eBay lu et sans aucune vente sur la période : ce qui est en ligne et la période lue, jamais une courbe plate à zéro. */}
-      {Q4 && V.jours && V.cote && V.cote.valeur === 'ebay' && !V.jours.some((x) => x.v || x.r) ? <React.Suspense fallback={<div style={{ minHeight: 220 }} aria-busy="true"/>}><SansVenteEbay montant={false}/></React.Suspense> : Q4 && V.jours ? <BarresVenduRecu titre={tr(V.mode === 'annee' ? 'q4.parMois' : 'q4.parJour')} J={V.jours} montant={montant} court={courtEur} libDe={(x) => (V.mode === 'annee' ? moisLettre(x.jour) : String(Number(x.jour.slice(8))))} nomDe={(x) => (V.mode === 'annee' ? moisLettre(x.jour, 'long') : jourLettre(x.jour))}/> : null}
+      {Q4 && V.jours && V.cote && V.cote.valeur === 'ebay' && !V.jours.some((x) => x.v || x.r) ? <React.Suspense fallback={<div style={{ minHeight: 220 }} aria-busy="true"/>}><SansVenteEbay montant={false}/></React.Suspense> : Q4 && V.jours ? <BarresVenduRecu incomplet={Q4.some((q) => (q.cle === 'vendu' && q.valeur == null) || ((q.cle === 'vendu' || q.cle === 'recu') && !!q.auMoins))} titre={tr(V.mode === 'annee' ? 'q4.parMois' : 'q4.parJour')} J={V.jours} montant={montant} court={courtEur} libDe={(x) => (V.mode === 'annee' ? moisLettre(x.jour) : String(Number(x.jour.slice(8))))} nomDe={(x) => (V.mode === 'annee' ? moisLettre(x.jour, 'long') : jourLettre(x.jour))}/> : null}
       {unCote ? <BlocCote C={V.cote} A={V.cote.valeur === 'vinted' ? A : null} montant={montant}/> : <>
       <div className={cx('n-v4a-haut', Q4 && (V.jours || V.joursAttente) && 'is-q4')} data-arg-un-site={plusieursSites ? undefined : ''}>
         <div className="n-v4a-haut-g">

@@ -71,7 +71,7 @@ async function main() {
       await quand(pg, () => /fichier[^\n]*(valide|lisible|abîmé)|JSON/i.test(document.body.innerText), null, 5000); const t = await dits();
       dit(/fichier/i.test(t) && !/JSON|token|position/i.test(t) && JSON.stringify(main().vinted_annonce_numeros) === avant, 'R1 fichier coupé : refusé, dit en français, rien d’écrit', t);
       const garde = { vrm_numerotation: m.vrm_numerotation, vinted_goal: 4321, vinted_annonce_numeros: { [cle]: { numero: '99998' }, 'inventee-1': { numero: '99999', title: 'Article inventé' } }, vinted_used_numeros: ['99999'] };
-      await choisir(fichier(garde)); dit(await voir(pg, '[role="dialog"] button, [role="alertdialog"] button'), 'R2 une confirmation vient avant d’écraser'); dit(main().vinted_goal !== 4321, 'R3 rien n’est écrit avant « Confirmer »');
+      await choisir(fichier(garde)); dit(await pg.getByRole('button', { name: 'Confirmer', exact: true }).last().waitFor({ state: 'visible', timeout: 15000 }).then(() => true, () => false), 'R2 une confirmation vient avant d’écraser'); dit(main().vinted_goal !== 4321, 'R3 rien n’est écrit avant « Confirmer »');
       main().vinted_annonce_numeros['autre-appareil'] = { numero: '88888', title: 'Posé ailleurs' }; main().rev = (Number(main().rev) || 0) + 1;
       await pg.getByRole('button', { name: 'Confirmer', exact: true }).last().click();
       dit(await jusqua(() => main().vinted_goal === 4321, 25000), 'R4 confirmé : le réglage du fichier est en base', [main().vinted_goal, await dits().catch(() => '')].join(' · '));
@@ -105,7 +105,7 @@ async function main() {
       await aller('/?tab=settings&reglage=taille-texte'); await pg.click('[data-taille-texte="normal"]');
       dit((await zoom(pg)) === 1, 'Z2 « Normal » revient à la taille d’origine');
       if (W > 600) {
-        await aller('/?tab=settings&reglage=zoom'); const b = pg.locator('.vrm-main [role="radio"], .vrm-main [aria-pressed]').last(); await b.click(); const z3 = await zoom(pg);
+        await aller('/?tab=settings&reglage=zoom'); const b = pg.getByText('Grand', { exact: true }).last(); await b.click(); const z3 = await zoom(pg);
         await aller('/?tab=ventes'); dit(z3 !== 1 && (await zoom(pg)) === z3, 'Z3 le zoom de l’ordinateur s’applique et reste', z3);
       }
     });

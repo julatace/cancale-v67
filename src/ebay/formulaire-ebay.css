@@ -199,7 +199,7 @@
   /* (1er janv. 2027, lot v20-publier-ebay) « PUBLIER » TOUJOURS SOUS LE POUCE au téléphone : le formulaire fait quatre à cinq écrans, le
      bouton et la raison qui le retient étaient tout en bas. Collés au bas de la page, ils se posent à leur place une fois arrivés. */
   /* la raison (« 1 / 14 photos · … ») est déjà sous « Publier », toujours à l'écran : elle ne se répète pas dans le bloc de l'article */
-  html:root:root:root:root:root:root:root:root:root:root:root:root:root:root body .n-poussee[data-ebay-vendre-page] .ebf:has([data-publier-garde="photos-partielles"]) :is([data-ebay-photos="echec"], [data-ebay-photos="partielles"]) { display: none !important; }
+  html:root:root:root:root:root:root:root:root:root:root:root:root:root:root body .n-poussee[data-ebay-vendre-page] .ebf[data-vrm-d141] :is([data-ebay-photos="echec"], [data-ebay-photos="partielles"]) { display: none !important; }
   html:root:root:root:root:root:root:root:root:root:root:root:root:root:root body .n-poussee[data-ebay-vendre-page] .ebf { overflow: visible !important; }
   html:root:root:root:root:root:root:root:root:root:root:root:root:root:root body .n-poussee[data-ebay-vendre-page] .ebf .ebf-fin { position: sticky !important; bottom: 0 !important; z-index: 6 !important; padding: 10px 16px calc(10px + env(safe-area-inset-bottom, 0px)) !important; gap: 6px !important; background: var(--n-fond) !important; }
   html:root:root:root:root:root:root:root:root:root:root:root:root:root:root body .n-poussee[data-ebay-vendre-page] .ebf { margin: 0 !important; border: 0 !important; border-radius: 0 !important; background: transparent !important; }

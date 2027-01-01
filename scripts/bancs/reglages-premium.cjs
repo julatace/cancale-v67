@@ -66,13 +66,20 @@ async function ouvrir(nav, vp, vue) {
   await pg.addInitScript(([s, v]) => { try { localStorage.setItem('vrm_session', JSON.stringify(s)); localStorage.setItem('vrm_reglages_vue', v); localStorage.setItem('vrm_widget_token', 'cle-de-banc-123'); localStorage.setItem('vinted_last_backup', String(Date.now() - 3 * 86400000)); } catch (_) {} }, [SESSION, vue]);
   await pg.route(/^https?:\/\/(?!localhost|127\.0\.0\.1)/i, (r) => (['image', 'media', 'font'].includes(r.request().resourceType()) || /^https?:\/\/[^/]*vinted\.net\//i.test(r.request().url()) ? r.abort() : r.continue()));
   await pg.route('**/auth/v1/**', (r) => r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ access_token: 'jeton-de-banc', refresh_token: 'r', expires_in: 3600, user: SESSION.user }) }));
+  // (13 nov., comparer-et-échanger) La vraie base rend la ligne ÉCRITE et la relit ensuite ; « [] » à un PATCH veut dire « quelqu'un
+  // d'autre a écrit », et l'app remet alors l'interrupteur en arrière — à raison.
+  const ecrit = JSON.parse(JSON.stringify(REGLAGES));
   await pg.route('**/rest/v1/**', (r) => {
     const u = decodeURIComponent(r.request().url());
     const j = (d) => r.fulfill({ status: 200, contentType: 'application/json', headers: { 'content-range': `0-${Math.max(0, d.length - 1)}/${d.length}` }, body: JSON.stringify(d) });
+    if (r.request().method() === 'PATCH') {
+      const id = (/[?&]id=eq\.([^&]+)/.exec(u) || [])[1]; let c = null; try { c = JSON.parse(r.request().postData() || 'null'); } catch (_) {}
+      if (id && c && c.data && id in ecrit) { ecrit[id] = c.data; return j([{ id, ...c }]); }
+    }
     if (r.request().method() !== 'GET') return r.fulfill({ status: 201, contentType: 'application/json', body: '[]' });
     if (/select=owner/.test(u)) return j([]);
     if (/\/rest\/v1\/vinted_accounts/.test(u)) return j(ACCOUNTS);
-    for (const k of Object.keys(REGLAGES)) if (u.includes('id=eq.' + k)) return j([{ data: REGLAGES[k] }]);
+    for (const k of Object.keys(ecrit)) if (u.includes('id=eq.' + k)) return j([{ data: ecrit[k] }]);
     // (9 nov.) Camille est une vendeuse INSTALLÉE : sa configuration de départ est faite
     // (« Ma configuration » plein écran ne s'ouvre qu'au tout premier lancement, 9 nov.).
     if (/id=eq\.main(&|$)/.test(u)) return j([{ id: 'main', updated_at: new Date().toISOString(), data: MAIN }]);
@@ -132,7 +139,7 @@ const mesurer = (pg, mobile) => pg.evaluate((mobile) => {
     sous: [...document.querySelectorAll('[data-sous-ouvrir][aria-haspopup]')].filter(visible).map((e) => e.getAttribute('data-sous-ouvrir')),   // (5 nov., chantier H) un SOUS-ÉCRAN s'ouvre (aria-haspopup) ; « E-mails » mène à son écran (chantier G)
     // (13 déc., « Notifications ») le panneau du téléphone est POSÉ DANS sa page (`data-pm4-dans-page`, src/ecrans/Reglages.jsx) : lui seul.
     panneauxVisibles: [...document.querySelectorAll('[data-sous-ecran]:not([data-pm4-dans-page])')].filter(visible).length,
-    titre: (() => { const e = [...document.querySelectorAll('.vrm-set-sous-h, .n-v3-titre')].filter(visible)[0]; return e ? e.innerText.trim() : ''; })(),
+    titre: (() => { const e = [...document.querySelectorAll('.vrm-set-sous-h, .n-v3-titre, .n-v3-titre-dessous')].filter(visible)[0]; return e ? e.innerText.trim() : ''; })(),
     disposition: racine ? racine.getAttribute('data-reglages-disposition') : null,
   };
 }, mobile);

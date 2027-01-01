@@ -49,6 +49,7 @@
   html:root:root:root body .vrm-set .v2-pm-rangee[data-v2-pm-resultat] > .v2-pm-val { grid-column: 1; max-width: none !important; margin: 0 !important; text-align: left !important; white-space: normal !important; overflow: visible !important; font-size: 14px !important; line-height: 19px !important; }
   html:root:root:root body .vrm-set .v2-pm-rangee[data-v2-pm-resultat] > .v2-pm-chev { grid-column: 2; grid-row: 1 / span 2; }
 
+  html:root:root:root body [data-retour-confirmer] { min-height: 44px !important; }   /* « Revenir en arrière » à l'ordinateur : la touche qui confirme faisait moins de 44 px */
   /* « Tout arrêter » : l'état en grand, UN bouton — le même aux trois portes. */
   html:root:root:root body .vrm-porte-arret { display: block; padding: 16px; border-radius: 12px; background: var(--n-carte); box-sizing: border-box; }
   html:root:root:root body .vrm-porte-arret-tete { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 14px; }
@@ -72,7 +73,7 @@
 }
 /* À l'ordinateur aussi, une rangée se vise sans effort : 44 px (le sommaire était à 34, les cartes de la vue générale à 40). */
 @media (min-width: 1024px) { @layer vrm-ordi { html:root:root:root body .vrm-set.vrm-pm :is(.vrm-pm-sommaire .vrm-set-ligne, .pr-carte-corps .vrm-set-ligne) { min-height: 44px !important; } } }
-@media (min-width: 768px) { @layer vrm-ordi { html:root:root:root body button.rv20-plein { width: auto !important; min-width: 200px; align-self: flex-start; } } }
+@media (min-width: 1024px), (min-width: 768px) and (hover: hover) and (pointer: fine), (min-width: 744px) and (min-height: 600px) and (hover: none), (min-width: 744px) and (min-height: 600px) and (pointer: coarse), (min-width: 744px) and (min-height: 600px) and (pointer: none) { @layer vrm-ordi { html:root:root:root body button.rv20-plein { width: auto !important; min-width: 200px; align-self: flex-start; } } }
 @media (max-width: 719px) { @layer vrm-ordi {
   html:root:root:root body .vrm-set .vrm-gi-etapes { gap: 0 !important; margin-top: 8px !important; }
   html:root:root:root body .vrm-set .vrm-gi-etape { grid-template-columns: 64px minmax(0, 1fr) !important; align-items: start !important; padding: 10px 0 !important; background: transparent !important; border-radius: 0 !important; }
@@ -81,3 +82,10 @@
   html:root:root:root body .vrm-set .vrm-gi-texte { display: grid !important; grid-template-columns: 22px minmax(0, 1fr); column-gap: 8px !important; align-items: center; }
   html:root:root:root body .vrm-set .vrm-gi-etape-texte { grid-column: 1 / -1; }
 } }
+
+/* (1er janv.) À l'ordinateur, `src/natif/panneau/panneau.css` (couche `vrm-panneau`, AVANT `vrm-ordi`) rend transparent tout bouton texte :
+   le thème choisi gardait son texte de plein sur aucun plein — « Sombre » écrit noir sur noir. La même règle, dans cette couche. */
+@layer vrm-panneau {
+  html:root:root:root body .vrm-set .vrm-pm4-theme .vrm-pm4-pilule[aria-checked="true"] { background: var(--n-encre) !important; background-clip: padding-box !important; color: var(--n-fond) !important; font-weight: 600 !important; }
+  html:root:root:root body .vrm-set .vrm-pm4-theme .vrm-pm4-pilule[aria-checked="true"] * { color: var(--n-fond) !important; }
+}
