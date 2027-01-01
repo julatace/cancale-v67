@@ -65,15 +65,18 @@ const LIST = Object.assign({}, LISTES, { ventes });
       const p = await lireP();
       await t.pg.screenshot({ path: path.join(SORTIE, `tous-${scheme}.png`) });
       dit(CAS.every(([e]) => p.cmd.includes(e)) && p.cmd.length === CAS.length, `${scheme} : chaque état a sa ligne (${CAS.length})`, JSON.stringify(p.cmd));
-      const somme = ['a_expedier', 'en_route', 'terminees', 'litiges', 'retours', 'annulees', 'problemes'].reduce((s, k) => s + (p.filtres[k] || 0), 0);
+      const somme = ['a_expedier', 'en_route', 'terminees', 'retours', 'annulees', 'problemes'].reduce((s, k) => s + (p.filtres[k] || 0), 0);
       dit(p.filtres.tous === CAS.length && somme === CAS.length, `${scheme} : compteurs des filtres = lignes, aucune comptée deux fois`, JSON.stringify(p.filtres));
       dit(p.imprimer.length === 1 && p.imprimer[0] === ventes.liste.find((x) => x.cmd === 'bordereau_pret').tx, `${scheme} : « imprimer » seulement sur « bordereau prêt »`, JSON.stringify(p.imprimer));
       dit(p.pourquoi.length >= 9 && p.pourquoi.every(([c, d, txt]) => d === true && txt.split(/\s+/).length <= 3), `${scheme} : un geste refusé est un bouton éteint qui dit pourquoi (≤ 3 mots)`, JSON.stringify(p.pourquoi));
+      // 1er janv. 2027 : UN onglet « Retours et litiges », comme l'app — le retour ET le litige dedans, chacun son état
+      dit(p.filtres.retours === 2 && !('litiges' in p.filtres), `${scheme} : un seul onglet « Retours et litiges », 2 dedans`, JSON.stringify(p.filtres));
       dit(p.partiel === `${CAS.length}:${CAS.length + 8}`, `${scheme} : liste partielle ⇒ « n sur N »`, p.partiel);
-      for (const k of ['a_expedier', 'en_route', 'terminees', 'litiges', 'retours', 'annulees', 'problemes']) {
+      for (const k of ['a_expedier', 'en_route', 'terminees', 'retours', 'annulees', 'problemes']) {
         await clic(`[data-ven-filtre="${k}"]`);
         const q = await lireP();
         await t.pg.screenshot({ path: path.join(SORTIE, `${k}-${scheme}.png`) });
+        if (k === 'retours') dit(q.cmd.slice().sort().join() === 'litige,retour' && /Retours et litiges/.test(await t.pg.evaluate(() => document.getElementById('vrm-badge').shadowRoot.querySelector('[data-ven-filtre="retours"]').textContent)), `${scheme} : le litige et le retour dans le même onglet, nommé`, JSON.stringify(q.cmd));
         dit(q.cmd.length === p.filtres[k], `${scheme} : filtre ${k} montre ${p.filtres[k]} ligne(s)`, JSON.stringify(q.cmd));
       }
       await t.pg.context().close();

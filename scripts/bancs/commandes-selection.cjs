@@ -209,7 +209,7 @@ const cocher = async (pg, tx) => { await pg.evaluate((k) => { const c = document
       dit(c.cases.length === VEN.length && VEN.every((x) => c.cases.includes(x.tx)) && c.tout, `${T} C1 — une case sur chaque commande (${VEN.length}) et « tout sélectionner »`, JSON.stringify(c.cases));
       // C2 — les filtres rapides et leurs nombres
       const n = (k) => (c.filtres.find((f) => f.startsWith(k + ':')) || '').split(':')[1];
-      dit(n('tous') === '5' && n('a_expedier') === '2' && n('en_route') === '1' && n('terminees') === '1' && n('litiges') === '0' && n('retours') === '0' && n('annulees') === '1', `${T} C2 — filtres : Toutes 5 · à expédier 2 · en route 1 · terminées 1 · litiges 0 · retours 0 · annulées 1`, JSON.stringify(c.filtres));
+      dit(n('tous') === '5' && n('a_expedier') === '2' && n('en_route') === '1' && n('terminees') === '1' && n('litiges') === undefined && n('retours') === '0' && n('annulees') === '1', `${T} C2 — filtres : Toutes 5 · à expédier 2 · en route 1 · terminées 1 · retours et litiges 0 · annulées 1`, JSON.stringify(c.filtres));
       await cap(t.pg, N('1-commandes'));
       // C3 — « À expédier — sans bordereau » puis « tout sélectionner » : seulement CETTE commande
       await clic(t.pg, '[data-ven-filtre="a_expedier"]');
