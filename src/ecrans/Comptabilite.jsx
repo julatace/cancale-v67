@@ -22874,7 +22874,9 @@ function Comptabilite({ besoins = null, filtreNatif = null, accounts, only, gara
     });
   // (29 déc., revue Ventes n° 32) Les annonces rangées UNE fois par identifiant : chaque ligne lit les siennes (deux `find`/`filter`
   // sur toute la liste par ligne et par rendu, avant). Même liste, même règle de photo (`photosVenteVintedCandidates`).
-  const lstLignes = listings.items || _acctCache.listings?.items || [];
+  // (1er janv. 2027) LA MÊME liste vide à chaque rendu : un `[]` neuf refaisait la table à chacun des ~45 rendus de l'ouverture (banc rendus-moteur M3).
+  const lstVide = useRef([]);
+  const lstLignes = listings.items || _acctCache.listings?.items || lstVide.current;
   const annoncesParIdLigne = useMemo(() => {
     const m = new Map();
     for (const a of (Array.isArray(lstLignes) ? lstLignes : [])) { if (!a) continue; const k = String(a.id ?? a.itemId ?? ''); if (!k) continue; const l = m.get(k); if (l) l.push(a); else m.set(k, [a]); }
