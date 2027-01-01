@@ -10,6 +10,7 @@
 //  ligne existe), la publication `vrm_sante_envois` (l'écran des ventes en est le
 //  propriétaire) et les ventes de la coque. Aucune écriture, aucune notification.
 // ════════════════════════════════════════════════════════════════════════════
+import { nomSecable } from './nomSecable.jsx';   // (1er janv.) un pseudo long se lit en entier, replié à ses « _ »
 import React from 'react';
 import { cleSousSante, santeComptes, lireEnvois, EVT_ENVOIS, SEUILS, FENETRE_J } from './santeComptes.js';
 import { SUPABASE_URL, sbAuth, AUTH, load, onCloudReady, useVentesCoque, classifyOrderStatus } from './App.jsx';
@@ -249,7 +250,7 @@ function Compte({ c }) {
     : <span data-sc-sous="">{tr(cleSousSante(c), { n: c.lus, sur: c.sur })}</span>;
   return (
     <div className="vrm-sc-compte n-arg-sc" data-sc-compte={c.uid} data-sc-etat={c.etat} data-sc-raison-k={c.raison ? c.raison.k : ''} data-sc-lus={c.lus} data-sc-alertes={c.alertes.join(' ')}>
-      <Rangee icone={<AvatarCompte compte={{ uid: c.uid, login: c.nom, site: 'vinted' }} taille={28}/>} titre={c.nom} sousTitre={sous} ton={c.raison ? 'ambre' : 'neutre'} pastille={<Pastille ton={c.etat === 'surveiller' ? 'ambre' : 'neutre'}>{tr('sante.etat.' + c.etat)}</Pastille>}
+      <Rangee icone={<AvatarCompte compte={{ uid: c.uid, login: c.nom, site: 'vinted' }} taille={28}/>} titre={nomSecable(c.nom)} lignes={2} sousTitre={sous} ton={c.raison ? 'ambre' : 'neutre'} pastille={<Pastille ton={c.etat === 'surveiller' ? 'ambre' : 'neutre'}>{tr('sante.etat.' + c.etat)}</Pastille>}
         fin="chevron" onClick={() => setOuvert((o) => !o)} className="n-arg-sc-rangee"
         attrs={{ 'data-sc-pourquoi': '', 'data-arg-sante-rangee': '', 'aria-expanded': ouvert ? 'true' : 'false' }}/>
       {ouvert ? (

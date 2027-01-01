@@ -113,7 +113,7 @@ async function juger(R, mut, journal = true) {
   const Rn = C.releveMoisEbay({ decl: declEbay, ym: '2026-11', finances, publie: C.partPubliee(ligne, '2026-11'), ymDe: ctx.ymDeTs });
   const ids = Rn.lignes.map((l) => l.orderId);
   dit(ids.includes('E-001') && !ids.includes('E-003') && !ids.includes('E-006') && !ids.includes('E-007') && !ids.includes('E-008'), 'novembre : vendue en nov. dedans (virée en déc.) ; minuit de Paris, annulée, compte écarté, déclarée en déc. dehors', JSON.stringify(ids.filter((x) => !/^E-1/.test(x))));
-  dit(Rn.partiel === true && Rn.aPart.length === 1 && Rn.aPart[0].orderId === 'E-005' && Rn.aPartSansMois === 1, 'autre devise ⇒ à part et NOMMÉE (« au moins ») ; remboursement partiel ⇒ hors de tout mois, dit', JSON.stringify({ p: Rn.partiel, a: Rn.aPart, s: Rn.aPartSansMois }));
+  dit(Rn.partiel === true && Rn.aPart.map((x) => x.orderId).sort().join() === 'E-004,E-005' && Rn.aPartSansMois === 0, 'autre devise, remboursement partiel ⇒ à part et NOMMÉS dans LEUR mois (« au moins »)', JSON.stringify({ p: Rn.partiel, a: Rn.aPart, s: Rn.aPartSansMois }));
   const fraisAtt = Rn.lignes.reduce((t, l) => t + l.cFrais, 0);
   dit(Rn.cFrais === fraisAtt && Rn.cFrais === Math.round(declEbay.lignes.filter((l) => l.plateforme === 'eBay' && l.ym === '2026-11').reduce((t, l) => t + l.frais, 0) * 100), 'frais eBay = les frais LUS que la règle porte sur chaque ligne', String(Rn.cFrais));
   dit(Rn.nPub === Rn.n && Rn.cPub === 150 + Math.round(40 / 3 * 0) + [...Array(40).keys()].filter((i) => i % 3).length * 42, 'sponsorisation = celle qu’eBay rattache à chaque commande (Finances), couverture N sur N', `${Rn.cPub} · ${Rn.nPub}/${Rn.n}`);

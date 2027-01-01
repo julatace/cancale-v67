@@ -8,6 +8,7 @@
 // « OK » = gris, « pas su » = « — » ET sa raison. Lectures : celles de « Brancher VRM » (useBrancher, passées par la page)
 // et UNE projection du diagnostic (`panel_diag_capture.rates.vinted_pause`, quatre scalaires) ; aucune écriture.
 // ═══════════════════════════════════════════════════════════════════════════
+import { nomSecable } from '../nomSecable.jsx';   // (1er janv.) un pseudo long se lit en entier, replié à ses « _ »
 import React from 'react';
 import { tr, heure as heureLoc, nombre, date as dateLoc } from '../i18n/index.js';
 import { Bouton, LogoSite } from '../natif/index.js';
@@ -96,7 +97,7 @@ function Carte({ l, maintenant, onGeste, telephone }) {
         <summary className="n-tc-carte-tete">
           <LogoSite site={l.site} taille={28} nom={NOMS_SITES[l.site]}/>
           <span className="n-tc-ident">
-            <span className="n-tc-nom">{l.nom || l.id}</span>
+            <span className="n-tc-nom">{nomSecable(l.nom || l.id)}</span>
             {/* Un seul nœud de texte : coupé par « … » sans jamais dépasser de la carte. */}
             <span className="n-tc-ligne" data-tc-resume-ligne="" data-tc-fort={l.lu.vieux || (freinDit && ['captcha', 'moderation', 'deconnecte'].includes(l.frein.code)) ? '1' : undefined}>
               {freinDit ? `${resume} · ${texteFrein(l.frein)}` : resume}

@@ -1954,3 +1954,151 @@ Julien : « Je pense que les mails peuvent être dans l'app pour tout le monde e
   d'`audit-liens-ecrans` tombait avec la copie).
 - **Offres, inchangées** (décisions de Julien) : E-mails dès 9,99 € (26 déc.) ; Gratuit = l'extrait flouté (§3 « Sans abonnement »,
   8 nov.) ; le N° VRM et le chemin vers l'achat relié dès 19,99 € (`numerosVrm`, `achatsRelies`, 23 déc.).
+
+## Commentaires de `vrm-badge.js` déplacés le 1er janv. 2027 (5.826.0, poids injecté)
+
+Tels quels ; le code n'a pas changé.
+
+```js
+// 5.332 (défaut #6, décision de Julien du 9 nov.) : sur Chrome / Edge /
+// Firefox, le formulaire de connexion vit dans un IFRAME de l'extension
+// (`popup.html?mode=carte`) — l'origine de l'extension, que la page du site ne
+// peut ni lire ni écouter (ses écouteurs de clavier, même posés en capture
+// AVANT nous, n'entendent rien). Cette page-là charge CE fichier en mode
+// « cadre » (`__vrmCadre`, posé par popup.js — une variable que la page d'un
+// site ne peut pas écrire dans le monde de l'extension) : le formulaire seul,
+// sans logo ni état (la carte du site les montre).
+
+// ══ 5.351 (lot extension-visuel) : UN MESSAGE PRINCIPAL ══
+// Julien : « l'extension aussi belle et pratique que l'app ». En tête de la carte,
+// une ligne qui dit l'état (« angeled92 · à jour à 14:05 ✓ »), puis les gestes ;
+// le détail (comptes, envois, refus) est replié — OUVERT dès qu'il y a un geste
+// à faire. Tout vient de l'état que la carte avait déjà (aucune lecture de plus) :
+// la ligne ne dit jamais plus que les lignes du détail. `geste` = ambre, `pause` =
+// Vinted freine (gris), `ok` (gris, ✓), `attente` (gris, pas su ou rien encore).
+
+// ══ 5.376 (Julien, 14 nov., midi) : LA CARTE OUVRE LE SITE, JAMAIS VRM ══════════
+// « Quand tu appuies dessus ça ouvre juste les ventes de ce compte, les messages de
+// ce compte, mais pas plus, ça n'ouvre pas VRM. » Les liens viennent du service
+// worker (`liensCartePour` : des pages du MÊME site que l'onglet, celles du compte
+// connecté) ; la carte ne compose aucune adresse, et n'en garde aucune d'un autre
+// site. Pendant que des messages partent depuis cet onglet, un lien s'ouvre dans un
+// NOUVEL onglet du même site (l'envoi garde le sien).
+
+// 5.379 (capture « Page not found ») : la carte n'affiche un lien que si son chemin est
+// ATTESTÉ — une page que l'app ou l'extension ouvre ou lit déjà, servie par le site :
+//   Vinted    `/inbox` (conversations, ouvertes par l'app), `/member/{id}` (Réglages →
+//             « Ouvrir ») — l'id du compte de l'onglet, sinon pas de lien ;
+//   Leboncoin `/compte/part/mes-annonces`, `/compte/part/mes-transactions` (pages lues par
+//             l'extension), `/messages` ;  eBay `/sh/lst/active`, `/sh/ord` (Seller Hub).
+// `/my_orders/sold` n'a JAMAIS été vue chez Vinted (404) : elle ne passe plus.
+
+// ══ 5.376 / 5.379 : LES MESSAGES AUX FAVORIS, LANCÉS D'ICI ══
+// « Comme ça on peut lancer les messages aux favoris directement quand on est sur le
+// compte. » Tout vient du service worker : l'aperçu (calculé par VRM avec les règles
+// de l'app), la file en cours (`vrmFavorisCarte`). Rien ne part sans SON clic.
+// 5.379 (Julien, 15 nov., capture : « Favoris » n'affichait qu'une phrase) : l'onglet
+// Favoris MONTRE la liste dès qu'elle est lue — du plus récent au plus ancien, photo,
+// article, qui, quand — et dit ce qui manque pour écrire, avec le geste (« Écris
+// d'abord ton message dans VRM › »). Plus d'étape « Voir » : la liste est là.
+
+// ══ 5.407 — LA LISTE DES FAVORIS À COCHER (Julien, 17 nov. : « il faut une liste avec les
+// La liste est celle que VRM calcule (`apercu.tous`, api/_lib/favoris-carte.js, les règles de
+// l'app : article ENCORE en vente, état de l'envoi par etatFavori, destinataire prouvé) — la carte
+// n'en décide rien : elle trie (date du favori, le plus récent en haut), filtre (une annonce,
+// « pas encore contactés ») et coche. Seuls les `cochable` ont une case active ; les autres disent
+// pourquoi. Au plus `max` (15) par envoi. Le choix survit à un rechargement (chrome.storage.local,
+// PAR COMPTE). « Envoyer à N favoris » ouvre un récapitulatif ; seul « Confirmer l'envoi » lance.
+
+// ══ 5.410.7 — LES FAVORIS EN TABLEAU, COMME LES COMMANDES (Julien, 21 nov. : « je veux qu'on ait une liste pour les
+//    Le grand panneau : plus de parcours en étapes. Une rangée par favori du compte de l'onglet (`apercu.tous`, la règle
+//    du serveur), mêmes pièces que « Commandes » (`table6`, `tr6`, `case5`, `art6`, `cels6`, `et6`, `plaque`) ; l'ÉTAT de
+//    chaque rangée vient de l'aperçu, puis, pendant et après un envoi, de la file du serveur (`file.jobs`, copiée par le
+//    fond, `jobsDuLot`) — aucune règle nouvelle. Les réglages et la confirmation sont des FEUILLES ; rien ne part sans
+//    « Confirmer l'envoi » (le chemin `lancer` d'avant, ses gardes). Un refus du serveur se dit sur les rangées concernées.
+
+// ══ 5.377 — FAVORIS · ANNONCES · VENTES, LE COMPTE DE L'ONGLET D'ABORD ══════════
+// Julien : « que l'on puisse voir les favoris du plus récent au plus vieux pour
+// envoyer des messages aux favoris, voir les annonces et ventes à chaque fois sur le
+// compte connecté ; les autres comptes sont floutés sauf si la personne met tous les
+// comptes sélectionnés, mais aucune action n'est possible dessus ».
+//   · trois onglets (touches, l'actif enfoncé + diode) : Favoris · Annonces · Ventes ;
+//   · « Ce compte · Tous les comptes » : par défaut le compte de l'onglet seul ; « Tous »
+//     ajoute les autres comptes FLOUTÉS, `inert`, détails `aria-hidden`, sans aucune
+//     commande (« Connecte-toi à ce compte pour agir ») — le fond refuse de toute façon
+//     toute commande pour un autre compte que celui de l'onglet ;
+//   · une rangée n'a pas de bouton : une annonce s'ouvre en la touchant (sa page sur le
+//     site), une vente est une ligne ; les liens du site restent ceux de la carte.
+// Tout vient du service worker (`carteListes`, lecture seule) ; pas su ⇒ « — », dit.
+// 5.409 (Julien, 19 nov. : « Fais un onglet Messages (très important), Mes annonces / mon dressing, Favoris, et
+// Ventes […] Tu peux faire des Paramètres dans l'extension ») : cinq onglets ; « Messages » d'abord.
+// 5.473 (Julien, 1er déc. : « non enlève ») : la page « Notifications » est RETIRÉE du panneau (le journal capté et les
+// notifications du téléphone restent) ; un onglet rangé, un lien ou un état d'avant qui la nomme retombe sur Accueil.
+
+// ══ 5.410.2 — LE BORDEREAU ET LE LIVREUR DE CHAQUE VENTE (Julien, 20 nov. : « quand j'ai fait une vente, on doit
+// Transporteur (SON logo + nom), n° de suivi et date limite LUS (e-mail du bordereau, suivi) — jamais devinés ;
+// « Imprimer le bordereau » ouvre le PDF que VRM a déjà rangé (`bordereauCarte` : lecture seule, compte de l'onglet,
+// aucune requête vers Vinted, rien d'acheté) ; « Imprimer les N » pour une sélection (un fichier par bordereau).
+// Vinted ne l'a pas encore fourni ⇒ « Pas encore de bordereau », dit ; la base muette ⇒ « pas su », dit.
+
+// ══ 5.409 — MESSAGES : les conversations du compte de l'onglet (la boîte rangée), du plus récent ═════════
+// Toucher une conversation l'ouvre sur Vinted (la réponse part de Vinted : la carte n'envoie pas encore).
+// 5.409 (captures « Conversations » de Vintex envoyées par Julien) : deux volets à l'ordinateur — la liste à gauche
+// (filtre « Non lus · N », recherche), la conversation choisie à droite (article, pseudo, dernier message, la
+// réponse s'ouvre sur Vinted) ; au téléphone, la liste seule, une conversation dépliée sous sa rangée.
+
+// ══ 5.410 — AUTOMATISATIONS EN DEUX VOLETS (comme Vintex) : à gauche la liste des automatismes avec leur état
+//    « Activé / Désactivé » (LU dans les vrais réglages) ; à droite le détail en sections MESSAGES · CIBLAGE · DÉLAIS
+//    (négociation : l'aperçu « 100 → 93 → 88 → 85 »), en bas « Modifier dans VRM » et un plein « Démarrer ». Les
+//    réglages se changent dans VRM (l'extension n'écrit jamais la ligne `main`) ; « Démarrer » des favoris ouvre le
+//    parcours pas à pas de la carte (rien ne part sans SA confirmation).
+// 12 déc. : l'enregistrement au fil de l'eau — un réglage touché part ~0,4 s après (un envoi à la fois : s'il y en a un en vol,
+//    on attend qu'il revienne). Les boutons de choix qui l'appellent (jamais un interrupteur : il a sa confirmation).
+
+// ══ 5.330 : TROIS FAÇONS, DANS LA CARTE, DANS CET ORDRE ════════
+// Julien, 8 nov. : « il n'y a pas la connexion Discord et Google, parce que
+// certains ont créé leur compte comme ça » — ces comptes n'ont pas de mot de
+// passe. ⇒ 1. l'e-mail et « Me connecter avec un code » (un code reçu par
+// e-mail, marche pour TOUS les comptes VRM) ; 2. « J'ai un mot de passe »
+// (déplie le champ) ; 3. Google, Discord — dans une petite fenêtre sur
+// ordinateur, dans CET onglet sur Orion (il revient ici, connecté).
+// `modeCx` : 'code' (l'e-mail) · 'mdp' (e-mail + mot de passe) · 'saisie' (les cases du code).
+// 5.460 (Julien, 27 nov. : « je veux pouvoir bien se connecter avec l'adresse mail et le mot de passe ») : là où le mot
+//    de passe est permis (le cadre de l'extension), il est le PREMIER moyen ; la carte dessinée (Orion) garde le code.
+//    `modeCx` : 'mdp' · 'code' · 'creer' (créer un compte, par code) · 'saisie' (les cases du code).
+// 12 déc. : la surface de connexion s'ouvre sur le CHOIX (phrase, état, « Se connecter avec VRM », lien e-mail) ; le formulaire
+//    e-mail est derrière le lien. `cxAttente6` : la liaison par vrm.center est demandée (« En attente de VRM… »).
+// 5.729 (20 déc., `orioncode`) : sur ORION (iPhone), la carte s'ouvre sur le CODE PAR E-MAIL, pas sur « Se connecter avec
+//    VRM » (12 déc.), qui part sur vrm.center : Julien, 8 nov., sur Orion : « que ça n'ouvre AUCUN autre onglet ». La liaison
+//    par vrm.center reste en lien sous le formulaire. Ailleurs (Chrome, Edge, Firefox) : le choix, inchangé.
+
+// ══ 5.332 : L'IFRAME DE L'EXTENSION (Chrome, Edge, Firefox) ════════
+// Décision de Julien (9 nov., défaut #6 de la revue sécurité) : là où une page
+// d'extension s'affiche dans un iframe, le formulaire y vit (`popup.html?
+// mode=carte`, origine de l'extension) : la page du site n'entend AUCUNE
+// touche, même avec un écouteur posé en capture avant nous. Orion est exclu
+// d'office (paquet MV2, `__vrmOrionCompat` : l'iframe ne s'y affichait pas,
+// 5.328). Ailleurs, le cadre doit dire « prête » DEPUIS l'origine de
+// l'extension en 1,5 s ; sinon (cadre muet) : le formulaire dessiné dans la
+// carte (shadow root fermée), comme avant — jamais un onglet. Le cadre reste
+// CACHÉ tant qu'il n'a pas dit « prête », et se re-cache à chaque nouveau
+// chargement : une page qui ferait naviguer l'iframe vers SA page (une fausse
+// connexion) n'est jamais montrée — la carte retombe sur son formulaire.
+// 5.460 : 4 s (1,5 s avant). Mesuré au banc : le cadre (popup.html + vrm-ui.js + popup.js + vrm-badge.js) se dit prêt en
+//    1,3 à 1,6 s sur une machine chargée — il retombait sur la carte dessinée, qui n'a PAS de mot de passe. Un cadre
+//    vraiment muet attend « Connexion… » 4 s, puis la carte dessinée.
+
+// ══ 5.377 — « VRM A CAPTÉ » : LE PETIT MESSAGE PRÈS DU LOGO ════════
+// Julien : « on a un petit popup qui dit que l'extension a capté ça ». Le fond
+// (background.js `annoncerCapte`) a compté, PAR IDENTITÉ, ce qu'une écriture
+// réussie vient de ranger pour le compte de CET onglet ; ici on le dit, une fois :
+//   · « VRM a capté · shop_x » puis « 2 nouvelles ventes · 1 bordereau » ; à la
+//     connexion « Compte relié · shop_x » puis « 14 annonces · 3 ventes lues » ;
+//   · « Voir » ouvre la page du SITE (Mes ventes, Messages, dressing) — jamais VRM ;
+//   · il part seul après ~6 s, se ferme d'un toucher (× de 44 px, ou la bulle),
+//     ne recouvre JAMAIS un bouton ni un lien du site (mesuré à l'affichage, sinon
+//     il attend), jamais par-dessus la carte ouverte ; montré ⇒ noté vu (`capteVu`),
+//     il ne revient pas ;
+//   · rien de nouveau, lecture ratée, réglage coupé ⇒ rien (jamais « 0 »).
+// Aucune requête : le stockage de l'extension seulement (Chrome, Edge, Firefox, Orion).
+```

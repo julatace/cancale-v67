@@ -24,6 +24,7 @@ import { AchatRangee, relierDans } from './liensVente.jsx';
 import BoutonRelie from '../BoutonRelie.jsx';   // (2 déc.) « Relier un achat » / « Relié »
 import { MetaVente, useAchatRange } from './rangeeVente.jsx';   // (25 nov., ventes-rangee) la rangée compacte, la même partout
 import { texteNet } from '../../coutReel.js';
+import { PileLot, TitreLot, titreVenteLot } from '../ArticlesLot.jsx';   // (1er janv. 2027) un lot : ses photos et ses deux articles
 import { ParPaquets } from '../../composants/ParPaquets.jsx';   // (22 nov., latence) la liste des ventes au téléphone posée par paquets
 
 const TON = { envoyer: 'ambre', route: 'teal', terminee: 'vert', annulee: 'neutre', litige: 'ambre', encours: 'neutre' };
@@ -36,20 +37,20 @@ const dateCourte = (ms) => { try { return new Date(ms).toLocaleDateString(locale
 export default function VentesTableau({ lignes, haut = null, pied = '', majLe, onRafraichir = null, rafraichit = false, compte = '', onCompte = null, filtres = [],
   prix = (l) => (l.prix == null ? '' : String(l.prix) + ' €'), motEtat = (e) => e, nomSite = (s) => s, logoSite = () => null, logoTransporteur = () => null,
   onOuvrir = null, onImprimer = null, imprimable = () => false, Icon = null, achatDe = null, netDe = null, euros = null, factureDe = null,
-  statutsVue = undefined, onStatutsVue = null, transporteurDe = null }) {   // (4 déc., lot reprise-ecrans-natif) le filtre Statut retenu de l'écran (`ventes-filtre`)
+  statutsVue = undefined, onStatutsVue = null, transporteurDe = null, Photo = null }) {   // (4 déc., lot reprise-ecrans-natif) le filtre Statut retenu de l'écran (`ventes-filtre`)
   const rangees = React.useMemo(() => (Array.isArray(lignes) ? lignes.map((l) => {
     const mot = l.etat ? motEtat(l.etat) : '';
-    return { ...l, v: l, titre: l.titre, photo: typeof l.photo === 'string' ? l.photo : '', statut: categorieVente(mot), statutLibelle: mot,
+    return { ...l, v: l, titre: l.titre, ...(l.lot ? { titre: titreVenteLot(l.lot, l.titre) || l.titre, titreNoeud: <TitreLot lot={l.lot} titre={l.titre}/>, vignetteNoeud: <PileLot lot={l.lot} PhotoVinted={Photo} taille={44}/> } : {}), photo: typeof l.photo === 'string' ? l.photo : '', statut: categorieVente(mot), statutLibelle: mot,
       sous: marqueTaille(l), sousSite: nomSite(l.site),   // (27 déc.) le site a SA colonne : répété ici, il se coupait en « Vi… » ou en un point seul
       compteArticle: l.compte || '',   // (18 déc., rangees-articles) le compte : silhouette + pseudo (plusieurs comptes)
-      texte: [l.titre, l.num ? 'n' + l.num + ' n°' + l.num + ' ' + l.num : '', l.compte, nomSite(l.site), l.tr && l.tr.nom, l.id].filter(Boolean).join(' '),
+      texte: [l.titre, l.num ? 'n' + l.num + ' n°' + l.num + ' ' + l.num : '', ...(l.lot ? l.lot.articles.map((a) => [a.num ? 'n' + a.num + ' n°' + a.num + ' ' + a.num : '', a.titre].join(' ')) : []), l.compte, nomSite(l.site), l.tr && l.tr.nom, l.id].filter(Boolean).join(' '),
       prixGrille: prix(l), attrs: { 'data-cible': cibleRangVente({ site: l.site, id: l.id }), 'data-vt-site': l.site, 'data-toutes-vente': l.site, 'data-toutes-id': l.id, 'data-vrm-ts': tsLigne(l.t), 'data-toutes-compte': l.compte || '', 'data-annul-motif': l.annul ? l.annul.motif : undefined, 'data-ordre-t': l.t != null ? String(l.t) : '' } };
   }) : lignes), [lignes, motEtat, nomSite, prix]);
   const trDe = (l) => (transporteurDe ? transporteurDe(l.v) : l.tr);   // (31 déc., v19-ventes) la règle de Colis, par SON n° de transaction
   const colonnes = [
     // (20 nov.) « Achat » : relier CETTE vente à son achat (son toucher), ou voir l'achat relié — src/natif/ecrans/celluleAchat.jsx.
     ...(achatDe ? [{ cle: 'achat', libelle: tr('vt.col.achat'), tri: (l) => { const a = achatDe(l.v); return a ? (a.relie ? 1 : 0) : null; }, rendu: (l) => { const a = achatDe(l.v); return celluleAchat(a ? { ...a, titre: a.titre || l.titre } : null, Icon); } }] : []),
-    { cle: 'numero', libelle: tr('egalite.col.numero'), tri: (l) => l.num || null, rendu: (l) => (l.num ? <Plaque numero={l.num}/> : null) },
+    { cle: 'numero', libelle: tr('egalite.col.numero'), tri: (l) => l.num || null, rendu: (l) => (l.lot ? <span className="n-tt-nums-lot n-lu-seul">{l.lot.nums.join(' · ')}</span> : l.num ? <Plaque numero={l.num}/> : null) },   // un lot : SES N° sont dans le titre, un par article
     // (10 déc. après-midi — « chaque rangée porte le logo du site ») La colonne Site montrée d'office, étroite : le logo (le nom au survol).
     { cle: 'site', libelle: tr('tableau.col.site'), defaut: true, tri: (l) => l.site, rendu: (l) => <span className="n-vt-site-logo" title={nomSite(l.site)} data-vt-logo-site={l.site}>{logoSite(l.site)}</span> },
     { cle: 'prix', libelle: tr('egalite.col.prix'), num: true, tri: (l) => l.prix, rendu: (l) => prix(l) || null },

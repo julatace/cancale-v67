@@ -89,6 +89,10 @@ const attrs = (h, nom) => [...h.matchAll(new RegExp(`${nom}="([^"]*)"`, 'g'))].m
     const t2 = texte(h2), t3 = texte(h3);
     dit((t2.match(new RegExp(MEME, 'g')) || []).length === 2 && /Taille 42/.test(t2) && /Taille 43/.test(t2), 'P2c chaque article dit SON titre et SA taille (42, 43)', t2);
     dit(/N° —/.test(t3) && /Taille —/.test(t3) && (t3.match(/Taille 41/g) || []).length === 2, 'P2d l’inconnu s’écrit « — » (N°, taille), rien d’inventé', t3);
+    // P2e (1er janv. 2027) — le titre d'une RANGÉE : deux articles, une ligne chacun ; au-delà, « +N » et TOUS les N° connus
+    const r2 = rendre(M.TitreLot, { lot: lot2, titre: 'Lot 2 articles' }), r3 = rendre(M.TitreLot, { lot: lot3, titre: 'Lot 3 articles' });
+    dit(attrs(r2, 'data-lot-art').join() === '900001,900002' && attrs(r2, 'data-lot-art-num').join() === '237,273' && !/data-lot-deux-plus/.test(r2), 'P2e la rangée : ses deux articles, N°237 et N°273', texte(r2));
+    dit(attrs(r3, 'data-lot-art').join() === '900011,900012' && attrs(r3, 'data-lot-deux-plus').join() === '1' && /301/.test(texte(r3)) && /N° —/.test(texte(r3)) && /303/.test(texte(r3)), 'P2f lot de 3 : deux lignes, « +1 », et le N°303 du troisième écrit (jamais un carton oublié)', texte(r3));
     // P3
     dit(M.titreVenteLot(null, 'Lot 2 paires de chaussettes') === null && M.VUE.nombreDuTitreLot('Lot 2 paires de chaussettes') === null, 'P3 une annonce seule titrée « Lot 2 paires … » n’est pas un lot');
     const att = { lu: false, attente: false, passu: false, n: null, articles: [], nums: [], nonRelies: 0 };
@@ -117,8 +121,10 @@ const attrs = (h, nom) => [...h.matchAll(new RegExp(`${nom}="([^"]*)"`, 'g'))].m
   const v4 = (/function DetailVenteV4[\s\S]*?\n}\n/.exec(V) || [''])[0], dv = (/export function DetailVente\([\s\S]*?\n}\n/.exec(V) || [''])[0];
   // (30 déc., v18-lotapp2) la fiche d'un lot est la maquette 1 validée : le héros puis une rangée par article (src/natif/FicheLot.jsx).
   dit(/<HerosLot r=\{r\}/.test(v4) && /<ColisLot r=\{r\}/.test(v4) && /<HerosLot r=\{r\}/.test(dv) && /<ColisLot r=\{r\}/.test(dv), 'P6f la fiche de la vente (téléphone et volet) montre chaque article', `${v4.length} ${dv.length}`);
-  dit(/const achat = r\.lot \? \{ \.\.\.achat0, pied: <>\{<ListeArticlesLot/.test(V), 'P6g la rangée « En route » liste les articles du lot');
+  dit((V.match(/r\.lot \? <TitreLot lot=\{r\.lot\}/g) || []).length === 2 && /titreNoeud: <TitreLot lot=\{r\.lot\}/.test(B), 'P6g chaque rangée de Ventes (téléphone, En route, ordinateur) dit les articles du lot à la place du titre');
   dit(/\.\.\.\(\(r\.lot && r\.lot\.articles\) \|\| \[\]\)\.flatMap/.test(B), 'P6h l’ordinateur trouve un lot par ses articles');
+  const T = sansCom(lire('src/ecrans/VentesToutes.jsx')), TT = sansCom(lire('src/natif/ecrans/VentesTableau.jsx'));
+  dit(/usePublierLots\(/.test(C) && /lots\[String\(l\.id\)\]/.test(T) && /lot \? <TitreLot/.test(T) && /lot \? <PileLot/.test(T) && /l\.lot \? \{[^\n]*titreNoeud: <TitreLot/.test(TT), 'P6j « Terminées » et « Toutes » : le lot de CETTE transaction, ses photos et ses articles');
   dit(/titre: titreLotDe\(o\) \|\| o\.title \|\| '', num: numeroVente\(o, b\), photo: orderPhoto/.test(C), 'P6i le scanner de bordereaux : le titre du lot');
 
   // P7 — les langues

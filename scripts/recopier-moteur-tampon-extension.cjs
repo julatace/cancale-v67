@@ -223,7 +223,9 @@ async function paquet(dico) {
     b.onLoad({ filter: /^vrm:ctx$/, namespace: 'vrm' }, () => ({ contents: CTX.replace('__DICO__', JSON.stringify(dico)), loader: 'js', resolveDir: R }));
     b.onResolve({ filter: /.*/ }, (a) => { if (a.namespace === 'vrm' || !a.path.startsWith('.')) return undefined; const p = path.resolve(a.resolveDir, a.path); return REDIRIGES.includes(p) ? { path: 'vrm:ctx', namespace: 'vrm' } : undefined; });
   } };
-  const r = await esbuild.build({ stdin: { contents: entree, resolveDir: R, sourcefile: 'moteur-tampon.js', loader: 'js' }, bundle: true, write: false, format: 'iife', platform: 'browser', target: 'es2020', legalComments: 'none', charset: 'utf8', plugins: [virtuel], logLevel: 'silent' });
+  // L'extension ne charge rien d'un CDN : l'adresse que la PAGE de l'app a le droit de lire ne voyage pas (la boutique y verrait du code distant).
+  const sansCdn = { name: 'sans-cdn', setup(b) { b.onLoad({ filter: /[\\/]lisibleParLaPage\.js$/ }, (a) => { const t = fs.readFileSync(a.path, 'utf8'), x = t.replace(/^  'https:\/\/cdn\.jsdelivr\.net',\n/m, ''); if (x === t) echec('lisibleParLaPage.js : la ligne du CDN est introuvable'); return { contents: x, loader: 'js' }; }); } };
+  const r = await esbuild.build({ stdin: { contents: entree, resolveDir: R, sourcefile: 'moteur-tampon.js', loader: 'js' }, bundle: true, write: false, format: 'iife', platform: 'browser', target: 'es2020', legalComments: 'none', charset: 'utf8', plugins: [virtuel, sansCdn], logLevel: 'silent' });
   return r.outputFiles[0].text;
 }
 (async () => {

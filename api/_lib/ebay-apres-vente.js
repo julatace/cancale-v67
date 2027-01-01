@@ -277,10 +277,15 @@ export function creerApresVenteEbay({accessToken,tradingCall,apiOrigin,fetcher=(
     const campagnes=campagnesEbay(c.data,mk());if(!campagnes)return {ko:echec('Réponse eBay illisible pour la promotion.',502,'illisible')};
     const ads=[];
     for(const cp of campagnes){
-      const r=await json(`${MK}/ad_campaign/${encodeURIComponent(cp.id)}/ad?limit=500`,token);
-      if(!r.ok)return {ko:lectureRatee(r,'les annonces promues')};
-      const l=annoncesPromues(r.data);if(!l)return {ko:echec('Réponse eBay illisible pour les annonces promues.',502,'illisible')};
-      for(const x of l)ads.push({...x,campagne:cp.id});
+      // (1er janv. 2027) 500 par page au plus : la suite par `next` (documentation getAds).
+      let url=`${MK}/ad_campaign/${encodeURIComponent(cp.id)}/ad?limit=500`;
+      for(let page=0;page<10&&url;page++){
+        const r=await json(url,token);
+        if(!r.ok)return {ko:lectureRatee(r,'les annonces promues')};
+        const l=annoncesPromues(r.data);if(!l)return {ko:echec('Réponse eBay illisible pour les annonces promues.',502,'illisible')};
+        for(const x of l)ads.push({...x,campagne:cp.id});
+        url=typeof r.data.next==='string'&&r.data.next.startsWith(MK+'/ad_campaign/')?r.data.next:'';
+      }
     }
     return {campagnes,ads};
   }

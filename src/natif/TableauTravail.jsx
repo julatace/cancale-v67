@@ -500,10 +500,11 @@ export function TableauTravail({ id, titre = '', compte = '', onCompte = null, m
     const prix = l.prixArticle || '';
     // (31 déc.) l'intertitre dit déjà le compte (rangé par compte) : pas une seconde fois sur la ligne ; rangé autrement, chaque ligne le dit.
     const qui = comptesVus > 1 && !(groupe && groupeActif === groupe && !l.compteToujours) && !(rangement && rangement.cle === 'compte') ? (l.compteArticle || '') : '';
-    if (!prix && !qui) return l.sous ? <span className="n-tt-article-sous" title={typeof l.sous === 'string' ? l.sous : undefined}>{l.sous}</span> : null;
+    if (!prix && !qui && !l.marqueArticle) return l.sous ? <span className="n-tt-article-sous" title={typeof l.sous === 'string' ? l.sous : undefined}>{l.sous}</span> : null;
     return <span className="n-tt-article-sous n-tt-article-meta" data-tt-meta="">
       {prix ? <span className="n-tt-article-prix" data-tt-prix-article="">{prix}</span> : null}
       {qui ? <span className="n-tt-article-qui" data-tt-compte-article={qui} title={qui}><IconeCompte/><span className="n-tt-article-qui-nom">{qui}</span></span> : null}
+      {l.marqueArticle || null}
       {l.sous ? <span className="n-tt-article-reste" title={typeof l.sous === 'string' ? l.sous : undefined}>{l.sous}</span> : null}
     </span>;
   };
@@ -735,7 +736,7 @@ export function TableauTravail({ id, titre = '', compte = '', onCompte = null, m
                   <span className="n-tt-article">
                     {l.icone ? <span className="n-tt-avatar" aria-hidden="true">{l.icone}</span> : l.vignetteNoeud ? l.vignetteNoeud : <Vignette src={l.photo || ''} alt="" taille={48} image={l.image || null}/>}
                     <span className="n-tt-article-texte">
-                      <span className="n-tt-article-titre" title={l.titre || ''}>{l.avantTitre || null}{l.titre || tr('tableau.sansTitre')}</span>
+                      <span className="n-tt-article-titre" title={l.titre || ''}>{l.avantTitre || null}{l.titreNoeud || l.titre || tr('tableau.sansTitre')}</span>
                       {metaArticle(l)}
                       {/* (29 déc., vente-lot) facultatif : ce qui se déplie SOUS l'article (les articles d'un lot, src/natif/ArticlesLot.jsx) */}
                       {l.dessous || null}

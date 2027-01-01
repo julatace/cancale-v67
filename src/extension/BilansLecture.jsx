@@ -5,6 +5,7 @@
 // chaque passe de lecture (Kops, un compte vinted.fr), la ligne `bilan_lecture_{owner}_{source}_{compte}` : ce
 // que SON écriture a réellement ajouté (background.js <bilan-lecture>). Ici : la dernière de chaque source, rien d'écrit.
 // « Pas su » (null) s'écrit « — » avec la raison ; une lecture ratée de la base ⇒ le groupe se tait (jamais « rien »).
+import { nomSecable } from '../nomSecable.jsx';   // (1er janv.) un pseudo long se lit en entier, replié à ses « _ »
 import React from 'react';
 import { tr, heure as heureLoc } from '../i18n/index.js';
 import { Groupe, Rangee } from '../natif/index.js';
@@ -40,7 +41,7 @@ export default function BilansLecture() {
   const tri = lignes.slice().sort((a, b) => (Number(b.at) || 0) - (Number(a.at) || 0)).slice(0, 8);
   return (
     <Groupe titre={tr('ext.bilan.groupe')} pied={tr('ext.bilan.pied')} attrs={{ 'data-ext-groupe': 'bilan-lecture' }}>
-      {tri.map((x) => { const r = rangeeBilan(x); return r ? <Rangee key={x.id} titre={r.titre} sousTitre={r.sous} valeur={r.valeur} attrs={{ 'data-ext-bilan': x.source, 'data-ext-bilan-anomalies': r.anomalies, 'data-ext-bilan-passu': r.pasSu ? '1' : '0' }}/> : null; })}
+      {tri.map((x) => { const r = rangeeBilan(x); return r ? <Rangee key={x.id} titre={nomSecable(r.titre)} lignes={2} sousTitre={r.sous} valeur={r.valeur} attrs={{ 'data-ext-bilan': x.source, 'data-ext-bilan-anomalies': r.anomalies, 'data-ext-bilan-passu': r.pasSu ? '1' : '0' }}/> : null; })}
     </Groupe>
   );
 }

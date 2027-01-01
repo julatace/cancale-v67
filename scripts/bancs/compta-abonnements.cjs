@@ -16,6 +16,8 @@
 //      valide, un SIRET aussi ;
 //   5. aucun débordement horizontal, aucune erreur d'app.
 // On juge des `data-*` et des NOMBRES, jamais un libellé (§6.5).
+// (1er janv.) La base vit le 20 décembre 2026 : lancé un 1er janvier, « ce mois », « l'année » et les quatre échéances sortaient du calcul.
+const H = require('./_horloge.cjs')('2026-12-20T12:00:00+01:00');
 const { chromium } = require(require('path').join(__dirname, '..', '..', 'node_modules', 'playwright'));
 const { metaVersData } = require('./_meta.cjs');
 const { getPath } = require('./_minipgrest.cjs');
@@ -106,7 +108,7 @@ const brancher = async (pg) => {
     if (lk) { const re = new RegExp('^' + lk[1].replace(/[.]/g, '\\.').replace(/[*%]/g, '.*') + '$'); return j(rows.filter((r) => re.test(r.id)).map(forme)); }
     return j([]);
   });
-  await pg.route('**/api/**', (r) => r.fulfill({ status: 200, contentType: 'application/json', body: '{"pret":true}' }));
+  await pg.route('**/api/**', (r) => r.fulfill({ status: 200, contentType: 'application/json', body: /[?&]mode=abonnement(&|$)/.test(r.request().url()) ? '{"ok":true,"proprietaire":true,"acces":true}' : '{"pret":true}' }));   // (24 déc., comme compta-claire) les calculs ne s'ouvrent que sur un abonnement LU
 };
 
 const lire = (pg) => pg.evaluate(() => {
@@ -141,6 +143,7 @@ const attendre = async (pg, f, ms = 8000) => { const t0 = Date.now(); for (;;) {
       console.log(`── ${vp.width} px`);
       const ctx = await b.newContext({ viewport: vp, ...(vp.width < 600 ? { isMobile: true, hasTouch: true } : {}) });
       const pg = await ctx.newPage();
+      await pg.addInitScript(H.source);
       const errs = []; pg.on('pageerror', (e) => errs.push(e.message));
       await pg.addInitScript((u) => { try { localStorage.setItem('vrm_acces_direct', '1'); localStorage.setItem('vinted_urssaf_mois', JSON.stringify(u)); } catch (_) {} }, URSSAF);
       await pg.route(/^https?:\/\/(?!localhost|127\.0\.0\.1)/i, (r) => (['image', 'media', 'font'].includes(r.request().resourceType()) || /^https?:\/\/[^/]*vinted\.net\//i.test(r.request().url()) ? r.abort() : r.continue()));

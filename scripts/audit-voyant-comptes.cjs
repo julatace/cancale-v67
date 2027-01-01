@@ -58,6 +58,16 @@ const charger = async (f) => {
   dit(sit({ ext: bien, presences: [pres(ICI, 30000)], toutArrete: { on: true, at: T } }).code === 'arret', 'S6 « Tout arrêter » passe devant tout');
   s = sit({ presences: [pres(AIL, 30000, { ver: '5.700.0' })] });
   dit(s.code === 'retard' && s.geste === 'maj', 'S7 trop ancienne : à mettre à jour', s);
+  // N1-N3 (1er janv. 2027) : un Chrome réinstallé six fois = UN navigateur ; jamais deux vrais confondus ; « en marche » nomme l'allumé.
+  {
+    const pr = (id, ver, atMs, nav = 'chrome') => ({ id, atMs, ver, appareil: { nav, systeme: 'mac' }, nav, sys: 'mac', comptes: [{ site: 'vinted', id: A }] }), H = 3600000;
+    const six = R.navigateursConnus({ presences: ['5.822.3', '5.821.3', '5.771.0', '5.818.4', '5.818.2', '5.817.0'].map((v, i) => pr('ins' + i, v, T - (20 + i) * H)) }, T), r = R.rangerNavigateurs(six);
+    dit(r.principaux.length === 1 && r.principaux[0].ver === '5.822.3' && r.anciens.length === 5 && r.principaux[0].comptes[0] === 'vinted:' + A, 'N1 six installations du même Chrome : un navigateur, cinq repliées', JSON.stringify([r.principaux.length, r.anciens.length]));
+    const deux = R.rangerNavigateurs(R.navigateursConnus({ presences: [pr('a', '5.822.3', T - 1000), pr('b', '5.821.3', T - 2000), pr('c', '5.822.3', T - 9 * H), pr('d', '5.700.0', T - 9 * H, 'opera')] }, T));
+    dit(deux.principaux.length === 4 && !deux.anciens.length, 'N2 allumé, même version ou autre navigateur : toujours en vue', JSON.stringify(deux.anciens));
+    const m = sit({ presences: [pr('a', '5.822.3', T - 1000, 'opera')], appareils: [{ id: 'ext_appareil_z', atMs: T, ver: '5.500.0', nav: 'chrome', sys: 'mac' }] });
+    dit(m.allumes === 1 && /Opera/.test(m.nav) && m.version === '5.822.3', 'N3 « en marche » nomme le navigateur allumé et SA version', JSON.stringify([m.code, m.nav, m.version]));
+  }
   dit(sit({ presences: null }).code === 'passu' && sit({ presences: undefined }).code === 'lecture' && R.situationVoyant(null, null, T).code === 'lecture', 'S8 pas su, en lecture : jamais « éteinte »', sit({ presences: null }));
   dit(sit({ presences: null }).geste === 'recharger', 'S8b « pas su » a une issue : recharger, jamais un cul-de-sac', sit({ presences: null }));
   dit(sit({}).code === 'jamais' && sit({}).geste === 'installer' && sit({ telephone: true }).geste === 'ordinateur', 'S9 jamais vue : l’installer (sur l’ordinateur, depuis le téléphone)');

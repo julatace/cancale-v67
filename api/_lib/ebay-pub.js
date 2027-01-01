@@ -186,11 +186,16 @@ export function creerPubEbay({ accessToken, apiOrigin = 'https://api.ebay.com', 
     if (!campagnes) return { ko: echec('Réponse eBay illisible pour les campagnes.', 200, 'illisible') };
     const ads = [];
     for (const cp of campagnes.slice(0, 20)) {
-      const r = await json(`${MK()}/ad_campaign/${encodeURIComponent(cp.id)}/ad?limit=500`, token);
-      if (!r.ok) return { ko: lectureRatee(r, 'les annonces sponsorisées') };
-      const l = annoncesPub(r.data);
-      if (!l) return { ko: echec('Réponse eBay illisible pour les annonces sponsorisées.', 200, 'illisible') };
-      for (const a of l) ads.push({ ...a, campagne: cp.id, campagneNom: cp.nom, campagneStatut: cp.statut, taux: a.taux || cp.taux });
+      // (1er janv. 2027) 500 par page au plus (documentation getAds) : la suite par `next`, sinon la 501e annonce sponsorisée était dite « sans pub ».
+      let url = `${MK()}/ad_campaign/${encodeURIComponent(cp.id)}/ad?limit=500`;
+      for (let page = 0; page < 10 && url; page++) {
+        const r = await json(url, token);
+        if (!r.ok) return { ko: lectureRatee(r, 'les annonces sponsorisées') };
+        const l = annoncesPub(r.data);
+        if (!l) return { ko: echec('Réponse eBay illisible pour les annonces sponsorisées.', 200, 'illisible') };
+        for (const a of l) ads.push({ ...a, campagne: cp.id, campagneNom: cp.nom, campagneStatut: cp.statut, taux: a.taux || cp.taux });
+        url = typeof r.data.next === 'string' && r.data.next.startsWith(MK() + '/ad_campaign/') ? r.data.next : '';
+      }
     }
     return { campagnes, ads };
   }

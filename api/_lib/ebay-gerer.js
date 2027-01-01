@@ -142,21 +142,26 @@ export function creerGererEbay(d) {
     return null;
   };
 
-  // ── La liste de SES annonces en ligne (GetMyeBaySelling, une page de 200) ─────────────────────────────────────────
+  // ── La liste de SES annonces en ligne (GetMyeBaySelling, 200 par page) ─────────────────────────────────────────
   async function annonces(b, ctx) {
     const a = await jeton(ctx); if (a.ko) return a.ko;
-    const root = await lire(a.token, 'GetMyeBaySelling', '<ActiveList><Include>true</Include><Pagination><EntriesPerPage>200</EntriesPerPage><PageNumber>1</PageNumber></Pagination></ActiveList>');
-    if (!root) return echec(503, 'pas-su', 'Je n’ai pas pu relire tes annonces eBay.');
-    const al = root.ActiveList || {};
-    const items = liste(al.ItemArray && al.ItemArray.Item).map((it) => {
+    // (1er janv. 2027) page après page, 5 au plus (1 000 annonces) : avant, la 201e annonce manquait à la liste.
+    const bruts = []; let pages = 1, lues = 0;
+    for (let p = 1; p <= Math.min(pages, 5); p++) {
+      const root = await lire(a.token, 'GetMyeBaySelling', `<ActiveList><Include>true</Include><Pagination><EntriesPerPage>200</EntriesPerPage><PageNumber>${p}</PageNumber></Pagination></ActiveList>`);
+      if (!root) { if (p === 1) return echec(503, 'pas-su', 'Je n’ai pas pu relire tes annonces eBay.'); break; }
+      const al = root.ActiveList || {};
+      bruts.push(...liste(al.ItemArray && al.ItemArray.Item)); lues = p;
+      if (p === 1) pages = Number(texte(al.PaginationResult && al.PaginationResult.TotalNumberOfPages)) || 1;
+    }
+    const items = bruts.map((it) => {
       const ss = it.SellingStatus || {}, ld = it.ListingDetails || {}, prix = ss.CurrentPrice || it.BuyItNowPrice || it.StartPrice || {};
       return { itemId: texte(it.ItemID), titre: texte(it.Title), type: texte(it.ListingType), prixC: enCentimes(texte(prix)), devise: (prix && prix['@_currencyID']) || null,
         quantite: Number(texte(it.QuantityAvailable || it.Quantity)) || null, encheres: /^\d+$/.test(texte(ss.BidCount)) ? Number(texte(ss.BidCount)) : null,
         fin: texte(ld.EndTime), observateurs: /^\d+$/.test(texte(it.WatchCount)) ? Number(texte(it.WatchCount)) : null, sku: texte(it.SKU),
         photo: texte(it.PictureDetails && it.PictureDetails.GalleryURL) };
     }).filter((x) => ID.test(x.itemId));
-    const pages = Number(texte(al.PaginationResult && al.PaginationResult.TotalNumberOfPages)) || 1;
-    return succes({ annonces: items, complet: pages <= 1, encheresFin: encheresBientotFinies(items, maintenant()) });
+    return succes({ annonces: items, complet: lues >= pages, encheresFin: encheresBientotFinies(items, maintenant()) });
   }
 
   // ── 13. Prix dégressif (promotion VOLUME_DISCOUNT de la Marketing API) ────────────────────────────────────────────

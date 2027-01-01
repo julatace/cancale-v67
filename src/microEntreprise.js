@@ -88,6 +88,15 @@ export const aDaterSurDansAnnee = (ligne, annee) => {
   return { n: Number(q.n), ca: Number(q.ca), par: q.par && typeof q.par === 'object' ? q.par : {} };
 };
 
+// (1er janv. 2027, eBay de A à Z) Les ventes non comptées de CETTE année seulement (`nonComptees.mois`, '' = sans date, qui peut être de
+// n'importe laquelle) : trois ventes eBay de décembre 2026 faisaient de 2027 un « au moins ». Publiée avant (sans `mois`) : toutes.
+export const nonCompteesAnnee = (ligne, annee) => {
+  const N = ligne && ligne.nonComptees; if (!N) return { n: 0, par: {} };
+  const M = N.mois && typeof N.mois === 'object' ? N.mois : null; if (!M) return { n: Number(N.n) || 0, par: N.par || {} };
+  const par = {}; let n = 0;
+  for (const ym of Object.keys(M)) { if (ym !== '' && ym.slice(0, 4) !== String(annee)) continue; for (const [k, v] of Object.entries((M[ym] && M[ym].par) || {})) { const x = Number(v) || 0; par[k] = (par[k] || 0) + x; n += x; } }
+  return { n, par };
+};
 export const caAnnee = (ligne, annee) => {
   if (!ligne || !Array.isArray(ligne.mois)) return null;
   let ca = 0, mois = 0, illisibles = 0, n = 0;
@@ -113,8 +122,8 @@ export const caAnnee = (ligne, annee) => {
   // (1er nov., audits A2/A10) Les ventes dont l'argent ne se lit pas (prix
   // Vinted pas lu, montant Vestiaire pas sûr…) : publiées à part par l'écran
   // Ventes (`nonComptees`), elles font du CA de l'année un MINIMUM, dit.
-  const nc = ligne.nonComptees && Number(ligne.nonComptees.n);
-  if (nc > 0) raisons.push(`${nc} vente${nc > 1 ? 's' : ''} dont l'argent ne se lit pas (${Object.keys(ligne.nonComptees.par || {}).map((k) => k.split('|')[0]).filter((x, i, a) => a.indexOf(x) === i).join(', ') || 'plateforme non dite'})`);
+  const ncA = nonCompteesAnnee(ligne, annee), nc = ncA.n;
+  if (nc > 0) raisons.push(`${nc} vente${nc > 1 ? 's' : ''} dont l'argent ne se lit pas (${Object.keys(ncA.par).map((k) => k.split('|')[0]).filter((x, i, a) => a.indexOf(x) === i).join(', ') || 'plateforme non dite'})`);
   // (1er déc., cloture-simple) Les MÊMES manques, en nombres (l'écran les dit dans la langue, à côté du chiffre) :
   // aucun calcul neuf, ce sont les valeurs qui font les phrases ci-dessus.
   const manques = { pasLus: pasSu, illisibles, sansDate: Math.max(0, nAdReste), nonComptees: nc > 0 ? nc : 0 };

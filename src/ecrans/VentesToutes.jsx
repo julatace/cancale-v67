@@ -62,9 +62,11 @@ import { ventesAnnulees } from "../ventesAnnulees.js";   // (22 nov.) les ventes
 import { etatCommandeEbay } from "../../api/_lib/ebay-etat-commande.js";
 // ⟦← App.jsx #5⟧
 import BandeTerminees from "../ventes/BandeTerminees.jsx";   // (31 déc., v19-ventes) les chiffres de « Terminées »
-import { calculerBande, debutPeriode, dansPeriode } from "../ventes/bandeTerminees.js";
+import { calculerBande, debutPeriode, dansPeriode, periodeVoisine } from "../ventes/bandeTerminees.js";
 import { usePeriodeVue, choisirPeriode } from "../ventes/periodeVue.js";
 import SousVente, { TitreVente } from "../ventes/SousVente.jsx";
+import { useLotsVentes } from '../ventes/lotsVentes.js';
+import { PileLot, TitreLot } from '../natif/ArticlesLot.jsx';   // (1er janv. 2027) un lot : ses photos, ses deux articles
 import { useRetoursSuivis, nombreRetours } from '../ventes/retoursSuivisSites.js';
 import { gardeFiltre } from '../ventes/SelonFiltreVentes.jsx';
 import { publierNombresListeVentes } from "../ventes/nombresListeVentes.js";
@@ -392,7 +394,7 @@ function VentesToutes({ sites: sitesTous, seulSite = null, ventesVinted, ventesK
   // (8 déc.) « À vérifier » (Ma journée « N ventes à vérifier sur Vinted › ») : les ventes `douteEnvoi`, par leur n°.
   const garderStatut = (l) => (vFiltre === 'averifier' ? !!l.doute : !statutsV.length || statutsV.includes(catDe(l)));
   // (27 déc.) Un retour ou un litige déjà montré par SA carte, au-dessus (même n° de transaction) : pas une seconde rangée.
-  const dejaHaut = useMontreesVentes(), cleHaut = caseL === 'retours' || caseL === 'litiges' ? [...dejaHaut].sort().join() : '';
+  const dejaHaut = useMontreesVentes(), cleHaut = caseL === 'retours' ? [...dejaHaut].sort().join() : '';
   const lignesTel = React.useMemo(() => (caseL ? (cleHaut ? lignes.filter((l) => !dejaHaut.has(l.site === 'vinted' ? String(l.id) : l.site + ':' + l.id)) : lignes) : lignes.filter((l) => !estAnnulee(l) && garderStatut(l))), [lignes, vFiltre, caseL, cleHaut]);   // eslint-disable-line react-hooks/exhaustive-deps
   const lignesAnnul = React.useMemo(() => (caseL ? [] : lignes.filter((l) => estAnnulee(l) && garderStatut(l))), [lignes, vFiltre, caseL]);   // eslint-disable-line react-hooks/exhaustive-deps
   const optionsStatutTel = [{ cle: FILTRE_VENTES_DEFAUT, libelle: tr('tableau.tousStatuts') },
@@ -481,9 +483,9 @@ function VentesToutes({ sites: sitesTous, seulSite = null, ventesVinted, ventesK
   const etatsSC = !sitesP.length ? etats : etats.filter((e) => sitesP.includes(e[0]));
   const manqueSC = [...new Set(etatsSC.filter((e) => e[1] === 'lecture' || e[1] === 'pas-su' || e[1] === 'partiel').map((e) => e[0]))];
   // « Au moins 0 » ne se dit jamais (§5) : sans aucune vente connue, rien de provisoire (« en cours », comme avant).
-  const provisoireSC = enCours && Q.total > 0 ? { toutes: Q.total, annulees: Q.n.annulees, cours: Q.n.cours, terminees: Q.n.terminees, retours: nRetoursSC, litiges: Q.n.litiges, autres: autresTousSC } : null;
+  const provisoireSC = enCours && Q.total > 0 ? { toutes: Q.total, annulees: Q.n.annulees, cours: Q.n.cours, terminees: Q.n.terminees, retours: nRetoursSC, autres: autresTousSC } : null;
   const cleManqueSC = manqueSC.join(',');
-  React.useEffect(() => { publierNombresListeVentes({ toutes: nToutesSC, annulees: nAnnulSC, cours: enCours ? null : Q.n.cours, terminees: enCours ? null : Q.n.terminees, retours: enCours ? null : nRetoursSC, litiges: enCours ? null : Q.n.litiges, autres: autresSC,
+  React.useEffect(() => { publierNombresListeVentes({ toutes: nToutesSC, annulees: nAnnulSC, cours: enCours ? null : Q.n.cours, terminees: enCours ? null : Q.n.terminees, retours: enCours ? null : nRetoursSC, autres: autresSC,
     barre: { sites: optionsS, comptes: optionsC, tousComptes: tousComptesT, total: baseSC.length }, manque: manqueSC, provisoire: provisoireSC }); }, [nToutesSC, nAnnulSC, nRetoursSC, Q, enCours, autresSC, optionsS, optionsC, tousComptesT, baseSC.length, cleManqueSC, !!provisoireSC]);   // eslint-disable-line react-hooks/exhaustive-deps
   // Le garde-fou : les ventes À ENVOYER que le filtre cache (un oubli de filtre ne fait jamais rater un envoi).
   const nCachesSC = filtreSC && (!caseL) ? lignesTous.filter((l) => !estAnnulee(l) && (l.etat === L.aEnvoyer || motEtatVente(l.etat) === L.aEnvoyer)).length - lignesF.filter((l) => !estAnnulee(l) && (l.etat === L.aEnvoyer || motEtatVente(l.etat) === L.aEnvoyer)).length : 0;
@@ -597,17 +599,23 @@ function VentesToutes({ sites: sitesTous, seulSite = null, ventesVinted, ventesK
   // (19 nov. soir, NATIF.md §2 bis) À l'ordinateur : le TABLEAU DE TRAVAIL (src/natif/ecrans/VentesTableau.jsx) — les MÊMES
   // lignes, la même étiquette d'état, le même ordre ; ce qui change : Statut à compteurs, colonnes, tri, sélection, et
   // « Imprimer les bordereaux » des ventes cochées (le chemin `imprimerLot` des colis, `vrm:imprimer-choix`).
-  const bande = surTerminees ? <BandeTerminees b={lignesF.length || !enCours ? bandeV : null} enCours={enCours} periode={periodeV} ordinateur={ordiT} onCompleter={NET_VENTES.completer ? () => NET_VENTES.completer() : null}/> : null;
+  const bande = surTerminees && (ordiT || enCours || lignes.length || !lignesCase.length || depuisV == null) ? <BandeTerminees b={lignesF.length || !enCours ? bandeV : null} enCours={enCours} periode={periodeV} ordinateur={ordiT} onCompleter={NET_VENTES.completer ? () => NET_VENTES.completer() : null}/> : null;
   // Une période vide le dit, et rend tout d'un toucher.
-  const videPeriode = surTerminees && !enCours && depuisV != null && !lignes.length && lignesCase.length > 0
-    ? <div className="vrm-toutes-vide" data-vco-vide=""><p className="vrm-toutes-vide-titre">{tr('vco.vide')}</p><Bouton variante="secondaire" onClick={() => choisirPeriode('tout')}>{tr('vco.toutVoir')}</Bouton></div> : null;
+  // (1er janv. 2027) Le 1er du mois, « Ce mois » est vide : la période voisine qui a des ventes est proposée, avec leur nombre.
+  const voisine = surTerminees && !enCours && depuisV != null && !lignes.length ? periodeVoisine(lignesCase, periodeV) : null;
+  const videPeriode = voisine ? <div className="vrm-toutes-vide vco-vide" data-vco-vide="" data-vco-voisine={voisine.p} data-vco-voisine-n={String(voisine.n)}>
+    <p className="vrm-toutes-vide-titre">{tr('vco.vide.' + periodeV)}</p>
+    <div className="vco-vide-gestes"><Bouton variante="secondaire" onClick={() => choisirPeriode(voisine.p)}>{tr('vco.long.' + voisine.p)} · {voisine.n.toLocaleString(localeCourante())}</Bouton>
+      {voisine.p !== 'tout' ? <Bouton variante="texte" onClick={() => choisirPeriode('tout')}>{tr('vco.toutVoir')}</Bouton> : null}</div></div> : null;
   const pasSuT = visibles.some((e) => e[1] === 'pas-su');
+  const lotsVus = useLotsVentes();
   const lignesT = React.useMemo(() => {
     if (!ordiT) return undefined;
     const depuisT = surTerminees ? null : { tout: null, j7: 7, j30: 30 }[filtreT.periode];
     return enCours && !lignes.length ? undefined : (pasSuT && !lignes.length ? null
-      : lignes.filter((l) => (depuisT == null || (l.t != null && Date.now() - l.t <= depuisT * 86400000)) && (vFiltre !== 'averifier' || !!l.doute)));
-  }, [ordiT, filtreT.periode, enCours, lignes, pasSuT, vFiltre]);
+      : lignes.filter((l) => (depuisT == null || (l.t != null && Date.now() - l.t <= depuisT * 86400000)) && (vFiltre !== 'averifier' || !!l.doute))
+        .map((l) => (l.site === 'vinted' && lotsVus[String(l.id)] ? { ...l, lot: lotsVus[String(l.id)] } : l)));
+  }, [ordiT, filtreT.periode, enCours, lignes, pasSuT, vFiltre, lotsVus]);
   // (29 déc., revue « ventes ») L'instance CACHÉE qui ne sert qu'à publier les nombres des onglets (`compteSeul`, src/App.jsx) : tous
   // les calculs et la publication ci-dessus ont tourné ; elle ne dessine AUCUNE liste (ni tableau de 100 rangées, ni 60 rangées au
   // téléphone) et ne lit pas les factures Pro.
@@ -630,7 +638,7 @@ function VentesToutes({ sites: sitesTous, seulSite = null, ventesVinted, ventesK
         {resumeVc ? <div style={{ padding: '12px 16px 0' }}>{resumeVc}</div> : null}
         {bande}
         {videPeriode}
-        <VentesTableau transporteurDe={transporteurLigne} achatDe={achatToutes} netDe={sommesV ? (l) => (NET_VENTES.de ? NET_VENTES.de(l) : null) : null} euros={(c) => montant(c / 100)} lignes={lignesT} pied={etatsT} majLe={lueVinted && majLeT != null ? lueVinted : majLeT} onRafraichir={() => { setMajLeT(undefined); try { window.dispatchEvent(new Event('vrm:relire-coque')); } catch (_) {} }}
+        <VentesTableau Photo={PhotoVinted} transporteurDe={transporteurLigne} achatDe={achatToutes} netDe={sommesV ? (l) => (NET_VENTES.de ? NET_VENTES.de(l) : null) : null} euros={(c) => montant(c / 100)} lignes={lignesT} pied={etatsT} majLe={lueVinted && majLeT != null ? lueVinted : majLeT} onRafraichir={() => { setMajLeT(undefined); try { window.dispatchEvent(new Event('vrm:relire-coque')); } catch (_) {} }}
           compte={null} filtres={filtresT} prix={prix} motEtat={motEtatVente} nomSite={nomSiteT} logoSite={(x) => <LogoSiteN site={x} taille={18} nom={NOM[x] || x}/>}
           logoTransporteur={(t) => (t && t.cle ? <LogoTransporteur cle={t.cle} taille={24}/> : null)} Icon={Icon}
           factureDe={factureDe} statutsVue={caseL ? [] : statutsV} onStatutsVue={(liste) => setVFiltre(statutsVersFiltreVentes(liste))}
@@ -666,7 +674,7 @@ function VentesToutes({ sites: sitesTous, seulSite = null, ventesVinted, ventesK
         : lignes.length === 0
         ? <div data-toutes-vide="" className="vrm-toutes-vide" data-acc-vide="ventes">
             {enCours ? <p>{PAS_SU.enCours}</p>
-              : caseL && lignesF.length ? <p className="vrm-toutes-vide-titre" data-toutes-vide-annulees={caseL === 'annulees' ? '' : undefined} data-toutes-vide-case={caseL}>{tr(caseL === 'annulees' ? 'fsc.annulees.vide' : caseL === 'retours' ? 'vq.vide.retours' : caseL === 'litiges' ? 'vq.vide.litiges' : 'vq.vide.terminees')}</p>
+              : caseL && lignesF.length ? <p className="vrm-toutes-vide-titre" data-toutes-vide-annulees={caseL === 'annulees' ? '' : undefined} data-toutes-vide-case={caseL}>{tr(caseL === 'annulees' ? 'fsc.annulees.vide' : caseL === 'retours' ? 'vq.vide.retours' : 'vq.vide.terminees')}</p>
               : visibles.some((e) => e[1] === 'pas-su' || e[1] === 'partiel') ? <p>Aucune vente lue : une lecture a échoué (ci-dessus). Rien n’est perdu.</p>
               : sansCompteVinted ? <><p className="vrm-toutes-vide-titre">Tes ventes arriveront ici</p><p data-toutes-etat-site="vinted" data-etat="jamais" data-acc-vide-pourquoi="">Vinted : aucun compte relié. Installe l’extension VRM {ouExtensionIci()}, puis ouvre vinted.fr.</p><AccVide cle="ventes" lien="?tab=settings&reglage=verifier" sansPourquoi/></>
               : <><p className="vrm-toutes-vide-titre">Aucune vente pour l’instant</p><p data-acc-vide-pourquoi="">Dès qu’un article part, il apparaît ici, sur tous tes sites.</p><AccVide cle="ventes" lien="?tab=settings&reglage=verifier" sansPourquoi/></>}
@@ -726,6 +734,7 @@ const NOMS_SITE_RANGEE = { vinted: 'Vinted', leboncoin: 'Leboncoin', ebay: 'eBay
 // « Retour en cours » sous Retours et litiges) reste écrit.
 const CAT_DE_CASE = { terminees: 'terminee', annulees: 'annulee' };
 function RangeeToutesV4({ l, caseL = '', prix, jour, onOuvrir, attrs, plusieurs = false }) {
+  const lots = useLotsVentes(), lot = l.site === 'vinted' ? lots[String(l.id)] || null : null;   // par le n° de SA transaction
   const photo = typeof l.photo === 'string' ? l.photo : '';
   const motLu = l.etat ? motEtatVente(l.etat) : '';
   const mot = motLu && CAT_DE_CASE[caseL] && categorieVente(motLu) === CAT_DE_CASE[caseL] ? '' : motLu;
@@ -736,10 +745,10 @@ function RangeeToutesV4({ l, caseL = '', prix, jour, onOuvrir, attrs, plusieurs 
   // (31 déc., v19-ventes — « je voudrais aussi voir les transporteurs » ; « il faudrait afficher le compte ») UNE seconde ligne
   // (src/ventes/SousVente.jsx) : N° · date · logo du transporteur LU par l'identité de SA vente · compte. « Annulées » garde sa rangée (« c'est pas mal »).
   const uneLigne = caseL !== 'annulees';
-  const plaque = l.num ? <span className="n-v3-n" data-vn-plaque="" data-vt-num={l.num}>{l.num}</span> : !l.numPasSu ? <span className="n-v3-n n-vt-num-inconnu" data-vn-plaque="" data-vt-num="?" role="img" aria-label={tr('vq.numInconnuAria')}>{tr('vq.numInconnu')}</span> : <span className="n-v3-n" data-vn-plaque-attente="" aria-hidden="true" style={{ visibility: 'hidden' }}>00</span>;
+  const plaque = lot ? null : l.num ? <span className="n-v3-n" data-vn-plaque="" data-vt-num={l.num}>{l.num}</span> : !l.numPasSu ? <span className="n-v3-n n-vt-num-inconnu" data-vn-plaque="" data-vt-num="?" role="img" aria-label={tr('vq.numInconnuAria')}>{tr('vq.numInconnu')}</span> : <span className="n-v3-n" data-vn-plaque-attente="" aria-hidden="true" style={{ visibility: 'hidden' }}>00</span>;
   return (
-    <LigneListe image={<Natif.Vignette src={photo} alt="" taille={50} image={photo ? <PhotoVinted src={photo} alt="" loading="lazy" decoding="async"/> : null}/>}
-      titre={uneLigne ? <TitreVente titre={l.titre} taille={l.taille}/> : titreTaille(l.titre, l.taille)} valeur={p ? <span className="n-vr-prix" data-vt-prix="">{p}</span> : null} onClick={() => onOuvrir(l)} className={'n-vt-rang' + (uneLigne ? ' vco-rang' : '')}
+    <LigneListe image={lot ? <PileLot lot={lot} PhotoVinted={PhotoVinted} taille={50}/> : <Natif.Vignette src={photo} alt="" taille={50} image={photo ? <PhotoVinted src={photo} alt="" loading="lazy" decoding="async"/> : null}/>}
+      titre={lot ? <TitreLot lot={lot} titre={l.titre}/> : uneLigne ? <TitreVente titre={l.titre} taille={l.taille}/> : titreTaille(l.titre, l.taille)} valeur={p ? <span className="n-vr-prix" data-vt-prix="">{p}</span> : null} onClick={() => onOuvrir(l)} className={'n-vt-rang' + (uneLigne ? ' vco-rang' : '') + (lot ? ' n-vt-rang-lot' : '')}
       // (11 déc., banc vestiaire-messages-comptes B) « Toutes » mélange les sites : chaque rangée porte le logo de SON site (§2.11,
       // src/natif/LogoSite.jsx), Vinted compris, comme la rangée d'avant 709d815c9d (`MetaVente`) — nommé pour le lecteur d'écran.
       // (15 déc., ventes-iphone — captures iPhone de Julien : « Vendue · arthuror2 · 26 n… », la date coupée) LA DATE D'ABORD, puis l'état,

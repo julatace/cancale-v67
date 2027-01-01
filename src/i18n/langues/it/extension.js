@@ -85,6 +85,8 @@ export default {
   "ext.compte.nonIdentifie": "Account non ancora riconosciuto: apri il tuo negozio sul sito",
 
   "ext.avert.deuxComptes": "In questo browser sono aperti due account Vinted. VRM agisce solo per {compte}, quello di vinted.fr. Tieni un solo account per browser.",
+  "ext.avert.kops": "Kops non è autorizzato in questo browser. Apri kops.gg, tocca l’icona VRM, poi «Consenti».",
+  "ext.pourquoi.kops": "Senza questo accesso, VRM non legge più i tuoi acquisti Kops. Il browser lo richiede quando cambia la cartella dell’estensione.",
   "ext.avert.toutArrete": "È tutto fermo: nessuna azione automatica parte, su nessun account.",
 
   "ext.pastille.ok": "VRM agisce",

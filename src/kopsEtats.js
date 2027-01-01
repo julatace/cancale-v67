@@ -90,9 +90,20 @@ export function etatKops(rec) {
 // La phrase de Vinted d'un achat dont l'outil ne dit qu'un état vague : `formulation` (la phrase de SA commande, lue sur l'outil),
 // sinon ''. `commandeDeRec` la pose comme statut : les règles des achats Vinted la lisent (suspendue, retour, finalisée…).
 export function phraseVintedDe(rec, e = etatKops(rec)) {
-  if (!enCoursVague(e)) return '';
+  // (1er janv. 2027, lot kops-direct) « inconnu » aussi : `status_title` de Kops porte la phrase ENTIÈRE de Vinted (« Le colis est disponible
+  // au point relais ») ; hors de la table exacte, elle tombait sur « État inconnu » — un colis au point n'était jamais « À retirer ». Les
+  // règles des achats Vinted lisent cette phrase ; celle qu'elles ne reconnaissent pas reste « À vérifier », montrée telle quelle.
+  // `formulation` seule (un champ de statut nommé) : un texte libre de `statut` ne dit toujours rien.
+  if (!enCoursVague(e) && !(e && e.etat === 'inconnu')) return '';
   const f = String((rec && rec.formulation) || '').replace(/\s+/g, ' ').trim();
   return f.length >= 4 && !neutre(f) ? f.slice(0, 140) : '';
+}
+// « Au point relais » dit par la phrase de Vinted (la MÊME règle que l'extension, background.js `tiersAuRelais` : audit-kops-direct H les
+// compare). « En livraison vers le point relais », « déposé par le vendeur », « livré », « annulé » ne le disent pas.
+export function phraseAuPoint(v) {
+  const s = String(v || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[_-]+/g, ' ').replace(/\s+/g, ' ').trim();
+  if (!s || /annul|cancel|rembours|refund|retour|return|termin|finalis|complet|litige|dispute|\blivree?s?\b|deliver|picked up|recupere|\bsera\b|will be|en route|en livraison|vers le|achemin|transit|par le vendeur|expediteur/.test(s)) return false;
+  return /^(?:colis |article )?(?:prets? )?a retirer$|pret a etre retire|disponible (?:au|en|a|dans|chez).*(?:relais|retrait|consigne|casier|locker|poste)|(?:depose|arrive)e?s? .*(?:relais|retrait|consigne|casier|locker|bureau de poste)|^au (?:point )?relais$|(?:ready|available|awaiting|to)(?: for| to)? ?pick ?up|at pickup point|pickup available/.test(s);
 }
 function etatKopsBrut(rec) {
   const r = rec && typeof rec === 'object' ? rec : {};

@@ -76,6 +76,7 @@ function semer(sc) {
     relecture: { v: 1, s: Object.fromEntries(C11.map((c) => ['vinted:' + c[0], c[0] === ACTIF ? { lu: atMs - 12 * MIN, prochain: atMs + 9 * MIN, code: '', jusqua: 0 } : { lu: 0, prochain: 0, code: 'autre-compte', jusqua: 0 }])), g: { vinted: { code: '', at: atMs } } }, ...plus });
   const CMD = 'cmd_dist_' + 'abcd1234ef01';
   presence(APP, 'chrome', 'mac', sc === 'retard' ? '5.700.0' : VER, vu, [{ site: 'vinted', id: ACTIF, nom: 'atelier_nord' }], sc === 'marche' ? { enCours: CMD } : {});
+  if (sc === 'eteint') ['5.700.3', '5.700.2', '5.700.1', '5.700.0', '5.699.0'].forEach((v, i) => presence('feedfeedfeed000' + i, 'chrome', 'mac', v, t - (30 + i) * H, [{ site: 'vinted', id: ACTIF, nom: 'atelier_nord' }]));   // cinq dossiers d'avant
   if (sc === 'navigateurs') presence(APP2, 'opera', 'windows', VER, t - 27 * H, [{ site: 'vinted', id: '51000005', nom: 'sneakers_du_parc' }]);
   if (sc === 'marche') pose(CMD, { v: 1, etat: 'pris', geste: 'republier', site: 'vinted', compte: ACTIF, demandeLe: t - 2 * MIN, prisLe: t - MIN, expire: t + 20 * H });
   if (sc === 'eteint') [['republier', 1], ['republier', 2], ['prix', 3], ['repondre', 4]].forEach(([geste, n]) => pose('cmd_dist_' + 'gardee000' + n, { v: 1, etat: 'attente', geste, site: 'vinted', compte: ACTIF, demandeLe: t - n * H, expire: t + (24 - n) * H }));
@@ -167,10 +168,17 @@ else (async () => {
       if (sc === 'marche') dit(/1 action en cours/.test(v.sitT || '') && v.tuiles.includes('republier:oui'), 'F1 « 1 action en cours », Republier possible', v.sitT);
       if (sc === 'eteint') dit(v.gardes === '4' && /Republier × 2/.test(v.gardesT) && /aujourd’hui à|hier à/.test(v.sitT) && /Chrome \(Mac\)/.test(v.sitT), 'F7 quatre gestes gardés dits une fois ; vue à quelle heure, sur quoi', v.gardesT + ' | ' + v.sitT);
       if (sc === 'navigateurs') dit(v.navs === '2' && /Opera \(Windows\)/.test(v.texte), 'F1 ses deux navigateurs, une fois', v.navs);
+      if (sc === 'eteint') {
+        const nv = () => pg.evaluate(() => { const g = document.querySelector('[data-fv-navigateurs]'); return g && [g.querySelectorAll('[data-fv-nav]').length, g.getAttribute('data-fv-nav-anciens'), /atelier_nord/.test(g.innerText)]; });
+        const n1 = await nv(); await pg.evaluate(() => { const x = document.querySelector('[data-fv-nav-deplier]'), b = x && (x.matches('button') ? x : x.querySelector('button') || x); if (b) b.click(); }); await attendre(300); const n2 = await nv();
+        dit(JSON.stringify([n1, n2]) === '[[1,"5",true],[6,"5",true]]', 'F11 six installations du même Chrome : un navigateur, cinq repliées, toutes au toucher', JSON.stringify([n1, n2]));
+      }
+      if (sc === 'marche') dit(await pg.evaluate(() => { const o = document.querySelector('[data-fv-ouverts]'); return !!o && o.getAttribute('data-fv-ouverts') === '1' && /atelier_nord/.test(o.innerText); }), 'F12 en marche : le compte ouvert est nommé en tête');
       if (sc === 'autre') { const page = await pg.evaluate(() => document.body.innerText); dit(!page.includes(AUTRE.mail) && !page.includes(AUTRE.id) && /autre compte VRM/.test(v.sitT || '') && (mobile || /autre compte VRM/i.test(phrase)), 'F10 l’autre compte VRM : dit, jamais nommé', phrase); }
       const phrases = v.texte.split('\n').map((x) => x.trim()).filter((x) => x.length > 24), rep = phrases.filter((x, i) => phrases.indexOf(x) !== i);
       dit(!rep.length, 'F8 aucune phrase longue répétée', JSON.stringify([...new Set(rep)].slice(0, 3)));
       dit(v.large <= 0, 'rien ne déborde', v.large);
+      dit(await pg.evaluate(() => [...document.querySelectorAll('.is-tuiles [data-voyant-tuile]')].every((x) => { const t = [...x.childNodes].find((n) => n.nodeType === 3), r = document.createRange(); r.selectNodeContents(t); return r.getClientRects().length === 1; })), 'F13 aucun geste coupé en deux lignes');
       // F5 · le détail : boutique_lina, chaque nombre et chaque date d'avant (37 lignes lues dont 1 en ligne, 115 ventes, 300 conversations…).
       await pg.evaluate(() => { const x = document.querySelector('[data-voyant-ligne="vinted:51000002"]'); const b = x && (x.matches('button,[role="button"]') ? x : x.querySelector('button,[role="button"]')); if (b) b.click(); });
       await attendre(500);

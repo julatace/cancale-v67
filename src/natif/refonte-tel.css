@@ -221,5 +221,20 @@
   .vrm-main[data-ecran="ventes"] [data-vn-prix-achat] .n-groupe-carte { margin: 0 !important; border: 1px solid var(--ro-filet) !important; border-radius: 10px !important; background: var(--ro-1) !important; box-shadow: none !important; }
   .vrm-main[data-ecran="ventes"] [data-vn-prix-achat] :is(.n-rangee, .n-rangee-corps, .n-rangee-icone) { background: transparent !important; box-shadow: none !important; }
   .vrm-main[data-ecran="ventes"] [data-vn-prix-achat] .n-rangee-titre { font: 500 14px/20px var(--n-police) !important; white-space: normal !important; }
+  /* (1er janv. 2027, Julien : « ça doit prendre l'épaisseur des ventes classiques, juste avoir les images qui se superposent, à côté, mais pas
+     deux cases ») Un lot = UNE rangée, la hauteur des autres : deux photos côte à côte qui se recouvrent, ses deux articles à la place du titre. */
+  .vrm-main[data-ecran="ventes"] .n-vt-rang.n-vt-rang-lot > .n-v3-ligne-corps { position: relative !important; }
+  .vrm-main[data-ecran="ventes"] .n-vt-rang.n-vt-rang-lot[data-vt-rang] .n-v3-ligne-corps > .n-v3-vignette { grid-row: 1 / span 2 !important; }
+  .vrm-main[data-ecran="ventes"] .n-vt-rang.n-vt-rang-lot .n-v3-vignette { position: relative !important; contain: size !important; }   /* les photos ne poussent jamais la hauteur de la rangée */
+  .vrm-main[data-ecran="ventes"] .n-vt-rang.n-vt-rang-lot .vrm-lot-pile { position: absolute !important; inset: 0 !important; width: 100% !important; height: 100% !important; }
+  .vrm-main[data-ecran="ventes"] .n-vt-rang.n-vt-rang-lot .vrm-lot-pile-plus { right: 4px !important; bottom: 4px !important; }
+  .vrm-main[data-ecran="ventes"] .n-vt-rang.n-vt-rang-lot .n-v3-ligne-titre { align-self: start !important; margin: 8px 0 0 !important; grid-column: 2 / -1 !important; max-height: none !important; width: 100% !important; }
+  .vrm-main[data-ecran="ventes"] .n-vt-rang.n-vt-rang-lot .n-lu-seul + .vrm-lot-deux-l { padding-right: 70px !important; }
+  .vrm-main[data-ecran="ventes"] .n-vt-rang.n-vt-rang-lot .vrm-lot-deux-l { font: 600 14px/17px var(--n-police) !important; }
+  .vrm-main[data-ecran="ventes"] .n-vt-rang.n-vt-rang-lot .vrm-lot-deux-n { color: var(--ro-t) !important; }
+  .vrm-main[data-ecran="ventes"] .n-vt-rang.n-vt-rang-lot :is(.vrm-lot-deux-n[data-lot-sans], .vrm-lot-deux-f) { color: var(--ro-t2) !important; font-weight: 500 !important; }
+  .vrm-main[data-ecran="ventes"] .n-vt-rang.n-vt-rang-lot .n-v3-ligne-valeur { position: absolute !important; top: 6px !important; right: 12px !important; margin: 0 !important; }
+  .vrm-main[data-ecran="ventes"] .n-vt-rang.n-vt-rang-lot .n-v3-ligne-sous { margin: 5px 0 8px !important; }
+  .vrm-main[data-ecran="ventes"] .n-vt-rang.n-vt-rang-lot .n-v3-ligne-sous2 { margin: -5px 0 7px !important; }
 }
 }

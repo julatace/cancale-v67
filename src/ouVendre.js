@@ -1,3 +1,4 @@
+import { recuEbayEn } from './ebay/argentDevise.js';
 // ═══════════════════════════════════════════════════════════════════════════
 // « OÙ VENDRE CET ARTICLE ? » (15 nov., lot securite-ventes — Julien : « vas-y fais tout »)
 // ═══════════════════════════════════════════════════════════════════════════
@@ -109,7 +110,7 @@ export function tauxEbay(commandes, engagee) {
   const lignes = [];
   for (const o of commandes) {
     if (!o || (typeof engagee === 'function' && !engagee(o))) continue;
-    const d = eurLu(o.paymentSummary && o.paymentSummary.totalDueSeller);
+    const b = recuEbayEn(o, 'EUR').brut, d = b == null ? null : Math.round(b * 100);   // (1er janv.) le prix de vente, jamais un dû déjà net de frais
     const f = eurLu(o.totalMarketplaceFee);
     if (d == null || f == null || d <= 0) continue;
     lignes.push({ cPrix: d, cFrais: f, ts: tsDe(o.creationDate) });

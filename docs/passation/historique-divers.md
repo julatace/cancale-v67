@@ -5095,3 +5095,6 @@ banc `scripts/bancs/ext-relier.cjs` (1440/390, sombre/clair). À livrer dans l'e
 - **31 déc. · délai de mise en ligne par défaut 2 min (Julien : « 13 minutes c'est énorme »)** : tiré 80–120 %, un 15 posé à la main reste ; + brouillons relus, durée estimée, intervalle en direct, pastille à côté du compte, atelier « en ligne » seul et bloqués dits en haut · `historique-vinted-extension.md` (fin) · geste : aucun
 - **31 déc. · À retirer : le colis réuni garde le n° et le transporteur (v18-retrait)** : l'e-mail Vinted « t'attend ici » (sans n°) + le suivi de SON achat perdaient le n° ⇒ « Colis » sans logo ; sinon « Transporteur pas su » + « Ouvrir dans Vinted » (SA conversation, le QR de Vinted), jamais un QR fabriqué · `historique-colis-retraits.md` · geste : aucun.
 - **31 déc. · N° de VRM au tampon par offre (v18-tampon)** : 5.818.4 écrivait le titre seul (« Le titre » rangé) même Elite ; corrigé en 5.822.x, + « derniers mots » ⇒ N° + ses mots · `historique-colis-retraits.md` (fin) · geste : installer 5.822+
+
+## Ligne de §9 déplacée le 1er janv. 2027 (soir)
+- **31 déc. · Dossier de passation générale (29-31 déc.)** : chacune des 176 demandes avec son état, chantier par chantier, décisions, reste à faire, 53 captures inventées · `docs/passation/2026-12-31-passation-generale.md` · geste : les décisions de sa §4.

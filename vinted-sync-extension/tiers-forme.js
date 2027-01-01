@@ -1263,6 +1263,7 @@
   }
   let f0Page = null, adressesRecues = false;
   const surAdresses = (dA) => {
+    if (dA && dA.__vrmTiersStop1 === 1) { if (!lecture.interdit) { lecture.interdit = true; arreter('offre'); } return; }   // 5.826 : hors offre, plus aucune demande d'ici
     if (adressesRecues || !dA || dA.__vrmTiersAdresses1 !== 1 || !Array.isArray(dA.adresses)) return;
     adressesRecues = true;
     const l = dA.adresses.slice(0, 5).filter((a) => { try { return a && ['simple', 'jeton', 'xhr'].includes(a.s) && ['include', 'same-origin', 'omit'].includes(a.c) && routeLisible(new URL(a.u)); } catch (_) { return false; } }).map((a) => ({ u: String(a.u), s: a.s, c: a.c, ...(a.d === 'tx' || a.d === 'ido' ? { d: a.d } : {}) }));
@@ -1395,7 +1396,8 @@
   function finir(s, etat, raison = '') { const ch = s.etat !== etat || s.raison !== raison; s.etat = etat; s.raison = raison; s.connue = true; return ch; }
   // L'état des listes, pour le fond (jamais une valeur : un chemin réduit, un nombre de pages, un mot).
   function listesEtat() { return [...series.values()].filter((s) => s.connue).slice(-20).map((s) => ({ chemin: s.chemin, pages: s.pages, etat: s.etat, ...(s.raison ? { raison: s.raison } : {}) })); }
-  function direListes() { try { versRelais({ [ETIQ_A]: 1, listes: listesEtat() }, location.origin); } catch (_) {} }
+  // ⚠️ 5.826 : APRÈS les achats de la même réponse — « tout est lu » partait juste avant la dernière page, encore à ranger.
+  function direListes() { Promise.resolve().then(() => { try { versRelais({ [ETIQ_A]: 1, listes: listesEtat() }, location.origin); } catch (_) {} }); }
   function suivre(url, d, suite = false) {
     try {
       const u = new URL(String(url), location.href);
@@ -1447,7 +1449,7 @@
     } catch (_) {}
   }
   function enfiler(cle, adr, suite = false, doux = false) {
-    if (lecture.arret || lecture.enFile.has(adr) || lecture.file.length > 200) return false;
+    if (lecture.interdit || lecture.arret || lecture.enFile.has(adr) || lecture.file.length > 200) return false;
     lecture.enFile.add(adr); lecture.file.push({ cle, adr, suite, doux });
     pomper(); return true;
   }
@@ -1460,6 +1462,11 @@
     for (const s of series.values()) if (s.etat === 'en-cours') finir(s, 'partielle', raison);
     direListes();
   }
+  // 5.826 (1er janv., `kopsdirect`) LA SESSION DE L'OUTIL EXPIRÉE SE DIT. Avant, un 401 arrêtait la lecture sans un mot : VRM paraissait
+  //   « à jour » alors qu'il ne lisait plus rien. C'est NOTRE lecture de ses listes qui le prouve (une route annexe de la page peut
+  //   refuser seule) ; une fois par déconnexion ; la lecture réussie suivante la lève (le fond, sur la preuve : des achats ou des comptes lus).
+  let sessionDite = false;
+  function direSession() { if (sessionDite) return; sessionDite = true; try { versRelais({ [ETIQ_A]: 1, session: 'expiree' }, location.origin); } catch (_) {} }
   async function pomper() {
     if (lecture.enCours) return;
     lecture.enCours = true;
@@ -1470,12 +1477,14 @@
         // Le budget : les PREMIÈRES pages seulement (une liste commencée se lit jusqu'au bout).
         if (!t.suite) { if (lecture.budget <= 0) { const s = series.get(cleSerie(t.cle, t.adr)); if (s && finir(s, 'partielle', 'budget')) direListes(); continue; } lecture.budget--; }
         await attendreMs(1500 + Math.floor(Math.random() * 2500));
+        if (lecture.interdit) break;
         lecture.rejouees++;
         let rep = null;
         try { rep = await r.faire(t.adr); } catch (_) { arreter('reseau'); break; }
         if (t.doux && rep && (rep.status === 400 || rep.status === 404 || rep.status === 422)) { const s = series.get(cleSerie(t.cle, t.adr)); if (s && s.etat === 'en-cours' && finir(s, 'partielle', 'onglet-inconnu')) direListes(); continue; }   // un onglet que l'outil ne connaît pas : il se tait, le reste continue
         if (r.essai && rep && (rep.status === 401 || rep.status === 403)) { routes.delete(t.cle); versRelais({ [ETIQ_A]: 1, adresse: { u: r.essai, s: 'xhr', c: 'same-origin', refus: true } }, location.origin); continue; }   // 5.817 : pas la session du navigateur
-        if (!rep || !rep.ok) { arreter('refus-' + (rep ? rep.status : 0), rep); break; }
+        if (!rep || !rep.ok) { if (rep && rep.status === 401) direSession(); arreter('refus-' + (rep ? rep.status : 0), rep); break; }
+        sessionDite = false;
         lecture.palier = 0;
         let texte = ''; try { texte = await rep.text(); } catch (_) { texte = ''; }
         relever(t.adr, 'GET', rep.status, texte, '', t.suite);

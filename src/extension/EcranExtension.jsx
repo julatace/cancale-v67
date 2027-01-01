@@ -23,7 +23,8 @@ import { poserArretTout } from '../useArretTout.jsx';
 import { useBrancher } from '../brancher/useBrancher.js';   // (1er déc., brancher-vrm) les lectures, partagées avec « Mes comptes »
 import { TeteBrancher, ChecklistBrancher, FeuilleOrdinateur, detailsBrancher, URLS_SITES } from '../brancher/Brancher.jsx';
 import { installerExtensionIci, pageExtensionsIci } from '../navigateurExtension.js';
-import { Icon, load, save, vmrCmd, brancherExtensionApp, EXT_ATTENDUE } from '../App.jsx';
+import { Icon, load, save, vmrCmd, brancherExtensionApp, EXT_ATTENDUE, lireSuiviTiers } from '../App.jsx';
+import { avertKops } from './peutFaire.js';
 import { useComptesBloques, choixComptesBloquesChange } from '../compteBloqueEtat.js';
 import { CLE_COMPTES_BLOQUES, cbPhase, choixPose } from '../compteBloque.js';
 import { crEtat } from '../compteRestreint.js';   // (5 déc., ext. 5.553) restreint / suspendu par Vinted
@@ -31,6 +32,7 @@ import TableauComptes from '../brancher/TableauComptes.jsx';   // (5 déc., sant
 import BilansLecture from './BilansLecture.jsx';   // (8 déc., ext. 5.584 `bilanlecture`) « Ajouté à VRM », lecture seule
 import EnDirect from './EnDirect.jsx';   // (21 nov., ext. 5.428) « En direct »
 import ObservationVinted from './ObservationVinted.jsx';   // (24 nov., ext. 5.440.3) « Observer Vinted (10 min) »
+import { botDeId } from '../bots.js';   // où ouvrir Kops : la liste unique des outils d'achat
 import { RangeeCompte } from '../etatExtension/RangeeCompte.jsx';
 import './extension.css';
 import '../natif/refonte-onglets.css';   // (26 déc.) les onglets refaits
@@ -185,6 +187,11 @@ export default function EcranExtension({ comptesVinted, ecarte = () => false, fa
   // (1er déc., brancher-vrm) Les lectures et l'état du branchement : src/brancher/useBrancher.js (la règle : etatBrancher.js).
   const br = useBrancher({ comptesVinted, ecarte, faitsForces });
   const { faits, vm, etat, ecrire, brut, maintenant } = br;
+  // (1er janv. 2027) Kops fermé dans ce Chrome : dit seulement à qui l'a déjà lu dans VRM (une lecture, et seulement si l'extension le dit fermé).
+  const kopsFerme = !!(faits && faits.ext && faits.ext.etat && faits.ext.etat.ici && faits.ext.etat.ici.kops === false);
+  const [suiviKops, poserSuiviKops] = React.useState(null);
+  React.useEffect(() => { if (!kopsFerme) return undefined; let vivant = true; lireSuiviTiers().then((s) => { if (vivant) poserSuiviKops(s); }, () => {}); return () => { vivant = false; }; }, [kopsFerme]);
+  const avertissements = [...vm.avertissements, avertKops(faits, suiviKops)].filter(Boolean);
   const [ouverts, setOuverts] = React.useState({});
   const [feuilleOrdi, setFeuilleOrdi] = React.useState(false);
   const cb = useComptesBloques();
@@ -274,10 +281,10 @@ export default function EcranExtension({ comptesVinted, ecarte = () => false, fa
       {!chargement && !tuto ? <TableauComptes br={br} onGeste={gesteTableau}/> : null}
       {!chargement ? <BilansLecture/> : null}
 
-      {vm.avertissements.length ? (
+      {avertissements.length ? (
         <Groupe attrs={{ 'data-ext-groupe': 'avertissements' }}>
-          {vm.avertissements.map((a) => <Rangee key={a.code} titre={dire(a.cle, a.vars)} lignes={2} fin={a.geste ? 'chevron' : null} onClick={a.geste === 'reprendre-tout' ? reprendreTout : null} attrs={{ 'data-ext-avert': a.code }}/>)}
-          <Pourquoi cle={vm.avertissements[0] && vm.avertissements[0].pourquoi} id={'avert-' + vm.avertissements[0].code}/>
+          {avertissements.map((a) => <Rangee key={a.code} titre={dire(a.cle, a.vars)} lignes={2} fin={a.geste ? 'chevron' : null} onClick={a.geste === 'reprendre-tout' ? reprendreTout : a.geste === 'ouvrir-kops' ? () => ouvrir(botDeId('kops').origine) : null} attrs={{ 'data-ext-avert': a.code }}/>)}
+          <Pourquoi cle={avertissements[0] && avertissements[0].pourquoi} id={'avert-' + avertissements[0].code}/>
         </Groupe>
       ) : null}
 
