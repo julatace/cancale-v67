@@ -23,6 +23,9 @@ import { chercherEcrans } from '../rechercheEcransReglages.js';   // (22 déc., 
 import { tr, localeCourante } from '../i18n/index.js';
 import { stockDansOffreApp } from '../abonnement/stockOffre.js';   // (23 déc., essentiel-leger) Stock fermé ⇒ la fiche, jamais l'écran Stock
 import { abonnementPublie } from '../abonnement/etatAbonnement.js';
+import { AUTH } from '../App.jsx';
+import { cleVue } from '../abonnement/voirComme.js';
+import { porteeAppLue, resultatMontre, indexMontre } from '../abonnement/porteApp.js';
 import { rechercheParNumero, lbcAnnulee, commandeEbayEngagee } from '../App.jsx';   // (12 déc., une-verite) les actions d'un N° VENDU
 import { C, CARRIERS, DEMANDE_EBAY_CIBLE, DEMANDE_REGLAGE_SOUS, DEMANDE_STOCK_CHERCHE, FermeAuRetour, Icon, ONGLETS_DEPLACES, PROFIL_VENDEUR, PhotoVinted, Pourquoi, _acctCache, aLaDemande, archiveNumeros, carrierKey, casesDe, cleNum, comptesRecherche, demanderVue, dimsMeuble, etapeAchat, etapeVente, graviteCases, lireStockImporte, load, meubleACases, nomCase, normalizePlan, numEbayLu, numLigneEbay, numeroLbcIdentite, orderPhoto, ouvrirAtelier, poserCible, prefixeNumeros, prixCourt, vendActuel } from '../App.jsx';
 
@@ -111,8 +114,10 @@ function PanneauRecherche({ achatDuNum = null, gsOpen, fermerRecherche, vintedAc
         const stockGs = memoSur('gs-stock', [brutPlan, garageGrid, brutImp], () => [...stockPourRecherche(brutPlan, garageGrid), ...importeesPourRecherche(lireStockImporte(), { cleNum })]);
         // (29 nov., lot parcours-recherche) Les annonces eBay, chacune par SON SKU ; leur N° par la règle d'identité (`numEbayLu`).
         const annoncesEbayGs = memoSur('gs-ebay-ann', [numData && numData.ebayAnnonces], () => annoncesEbayPourRecherche(numData && numData.ebayAnnonces, (a) => numEbayLu(a && a.sku, a && a.itemId, null, a && a.depuis) || ''));
-        const idx = indexRechercheMemo({ ventes: soldCache, achats: buyCache, pseudos: gsData ? gsData.pseudos : null, bordereaux: gsData ? gsData.bordereaux : null, colis: gsData ? gsData.colis : null, fiches, annonces: gsData ? gsData.annonces : null, factures, numerosTx, autres, messages: gsData ? gsData.messages : null,
+        const porteeGs = porteeAppLue(abonnementPublie(), cleVue((AUTH.user && AUTH.user.id) || '')), voitGs = (t) => resultatMontre(porteeGs, t);   // (1er janv. 2027) les seuls objets que SON offre ouvre dans l'app
+        const idxTout = indexRechercheMemo({ ventes: soldCache, achats: buyCache, pseudos: gsData ? gsData.pseudos : null, bordereaux: gsData ? gsData.bordereaux : null, colis: gsData ? gsData.colis : null, fiches, annonces: gsData ? gsData.annonces : null, factures, numerosTx, autres, messages: gsData ? gsData.messages : null,
           stock: stockGs, retours: gsData ? (gsData.retours === undefined ? null : gsData.retours) : null, annoncesEbay: annoncesEbayGs });
+        const idx = memoSur('gs-idx-offre', [idxTout, porteeGs], () => indexMontre(idxTout, porteeGs));
         // (29 nov.) « VRM-128 » est un SKU eBay, pas le N° « VRM128 » : il trouve SON annonce ou SA commande (sauf si « VRM » est SA série).
         const skuQ = cleSku(qBrut) && !/^VRM$/i.test(String(prefixeNumeros() || ''));
         const kNumQ = skuQ ? null : lireNumeroCherche(qBrut, { cleNum }, [prefixeNumeros(), archiveNumeros()]);
@@ -131,7 +136,7 @@ function PanneauRecherche({ achatDuNum = null, gsOpen, fermerRecherche, vintedAc
         const identiteExacte = !!(trouve && trouve.exactes.some(r => r.par !== 'numero'));
         // (6 nov.) Idem quand ce nombre long est trouvé dans un e-mail (un code de retrait lu).
         const mailsTrouves = !!(gsEmails && Array.isArray(gsEmails.liste) && gsEmails.liste.length && gsEmails.q === requeteEmails(qBrut.trim()));
-        const estNumQ = !!kNumQ && !((identiteExacte || mailsTrouves) && /^\d{5,}$/.test(kNumQ));
+        const estNumQ = !!kNumQ && voitGs('paire') && !((identiteExacte || mailsTrouves) && /^\d{5,}$/.test(kNumQ));
         // Les correspondances exactes sont EN TÊTE (`exactes`), plus dans leur groupe. La fiche du N°
         // exact est déjà dans « Tout sur le N° » : pas deux fois (la tête le dit seulement).
         const groupe = (t) => !trouve ? [] : trouve.groupes[t];
@@ -389,13 +394,13 @@ function PanneauRecherche({ achatDuNum = null, gsOpen, fermerRecherche, vintedAc
           // Les colis à retirer : la liste PUBLIÉE par l'écran Colis (§11 : un propriétaire, les autres consomment).
           const pubR = load('vrm_colis_retirer', null);
           const lusColis = pubR ? retirerPubliePhrase(pubR, Date.now()) : null;
-          const colisP = veut('colis') && lusColis ? passe(lusColis.liste.map((c, i) => ({ ...c, _i: i })), { quoi: 'colis', etats: ['a-retirer'], acces: {
+          const colisP = veut('colis') && voitGs('retrait') && lusColis ? passe(lusColis.liste.map((c, i) => ({ ...c, _i: i })), { quoi: 'colis', etats: ['a-retirer'], acces: {
             titre: (c) => c.nom || '', transporteur: (c) => c.transporteur || null, etat: () => 'a-retirer', jour: (c) => c.limite || null } }) : [];
           // (16 nov., lot ecrans-restes) Les colis À EXPÉDIER et leur date limite : la liste publiée par Ventes « À expédier »
           // (`vrm_colis_aposter.liste`, la règle de Colis `limiteExpedition`), crue si elle a moins de 12 h — sinon « pas su ».
           const pubE = load('vrm_colis_aposter', null);
           const lusEnv = pubE && Array.isArray(pubE.liste) && publicationColisFraiche(pubE) ? pubE.liste : null;
-          const colisE = veut('colis') && lusEnv ? passe(lusEnv.map((c, i) => ({ ...c, _i: i })), { quoi: 'colis', etats: ['a-expedier'], acces: {
+          const colisE = veut('colis') && voitGs('colis') && lusEnv ? passe(lusEnv.map((c, i) => ({ ...c, _i: i })), { quoi: 'colis', etats: ['a-expedier'], acces: {
             titre: (c) => c.nom || '', numero: (c) => c.num || '', etat: () => 'a-expedier', jour: (c) => c.jour || null } }) : [];
           const MAXP = 8;
           nPhrase = paires.length + ventesP.length + achatsP.length + colisP.length + colisE.length;

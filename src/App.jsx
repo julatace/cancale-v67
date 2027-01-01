@@ -1530,6 +1530,7 @@ import { plateformeCachee, filtrerVisibles, PLATEFORMES_BIENTOT, nomsAffiches, g
 import { HoteChoixMenu, ouvrirChoixMenu } from './navigation/ChoixMenu.jsx';
 import { favorisParSite } from './navigation/favorisSites.js';
 import { HoteMonteeSite, ouvrirMonteeSite } from './navigation/MonteeSite.jsx';
+import { passerPorteSite } from './navigation/porteSite.js';
 import { catalogueBarre, sectionsSousOnglet, siteImpose, sitesColonne, SITES_HORS_COLONNE, titreOngletEspace, espaceCourant, poserEspacePage, annoncerEspacePage, lireEspacePage, barreDe as barreEspaceDe, ongletsEspace, ongletEspace, PLUS_ESPACE, SITES_ESPACE, sitesNiveau1, zoneDe, entreeEspace, dernierOnglet, noterDernierOnglet, ongletEntree, CLE_BARRES, idsNiveau1, horsBarreNiveau1, barreColonne } from "./navigation/espaces.js";
 import { BandeauEspace, FeuillePlusEspace, PointSite, useGlisserBord, FeuilleModifierBarre, useArcPublication } from "./navigation/EspaceUI.jsx";
 import { useSitesN1, useSitesAuMoins, useBarres } from "./navigation/hooks.js";
@@ -1788,6 +1789,7 @@ import { usePorteeApp } from "./abonnement/usePorteeApp.js";   // (24 déc.) 9,9
 import { porteEcranApp, ongletDeRepli, gesteEmailMontre } from "./abonnement/porteApp.js";
 import { EcranOffreExtension } from "./abonnement/OffreExtensionSeule.jsx";
 import { montrerIleOffreApp } from "./abonnement/ileOffre.js";
+import { garderFeuilles } from "./abonnement/feuillesFermees.js";   // (1er janv. 2027) le Scanner du Menu suit la porte des écrans
 import { ECRANS_STOCK } from "./abonnement/stockOffre.js";   // (23 déc., achats-sans-kops) gratuit et 9,99 € : le détail net, aucune somme
 // (9 nov.) Solo / Pro : la règle des ventes par offre (api/_lib/plan-regle.js) et son état (src/abonnement/planVentes.js).
 import { CLE_ROLES_COMPTES, comptesPersonnels, comptesHorsTotaux, comptesHorsTotauxLus, CLES_HORS_TOTAUX } from './rolesComptes.js';   // (20 nov., lot bleam-suite) le rôle des comptes
@@ -23996,7 +23998,8 @@ function ebayTitre(base, taille, max) {
 // Tous les espaces suivent le thème choisi, y compris eBay.
 // (1er nov.) Le compte eBay vit dans Paramètres → Plateformes → Comptes eBay depuis le 31 oct. :
 // un écran sans `setTab` y mène par le chemin des liens (`vrm:aller`).
-const allerComptesEbay = () => { try { window.dispatchEvent(new CustomEvent('vrm:aller', { detail: '?tab=plat_ebay&section=compte' })); } catch (_) {} };
+garderFeuilles(() => (AUTH.user && AUTH.user.id) || '');   // posé au chargement : AVANT les hôtes des feuilles (sur `window`, l'ordre est celui de la pose)
+const allerComptesEbay = () => { if (!passerPorteSite('ebay')) return; try { window.dispatchEvent(new CustomEvent('vrm:aller', { detail: '?tab=plat_ebay&section=compte' })); } catch (_) {} };
 const EBAY_SKIN = Object.defineProperties({}, Object.fromEntries(
   Object.keys(THEMES.light).map(k => [k, { enumerable:true, get:() => C[k] }])
 ));

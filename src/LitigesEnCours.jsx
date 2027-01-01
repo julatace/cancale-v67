@@ -141,7 +141,7 @@ function RetoursParModele({ bi }) {
   if (!bi) return null;
   // (1er janv. 2027) Un taux de retour par modèle est une ANALYSE (23 déc., Julien : « ni les analyses ») : hors de son offre, la rangée au
   // cadenas ; les retours et litiges eux-mêmes, un par un, restent. Offre pas encore lue ⇒ rien (ni le taux, ni le cadenas).
-  if (calculs !== true) return calculs === false ? <section className="vrm-lit-bi" data-retours-modeles="ferme"><Groupe><RangeeVerrou raison="calculs" titre={tr('ap.ret.titre')}/></Groupe></section> : null;
+  if (calculs !== true) return calculs === false ? <Groupe attrs={{ 'data-retours-modeles': 'ferme' }}><RangeeVerrou raison="calculs" titre={tr('ap.ret.titre')}/></Groupe> : null;
   const MAX = 10;
   const lignes = bi.etat === 'lu' ? bi.lignes : [];
   const montrees = tout ? lignes : lignes.slice(0, MAX);
