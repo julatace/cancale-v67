@@ -616,7 +616,7 @@ export function ficheLegere(f) {
   if (!photos.length) return null;
   const o = {};
   for (const [k, v] of Object.entries(f)) if (k !== 'photos' && (typeof v === 'string' || typeof v === 'number' || typeof v === 'boolean') && String(v).length <= 4000) o[k] = v;
-  o.id = String(f.id || f.numero || ''); o.photos = photos;
+  o.id = String(f.id || f.numero || ''); o.photos = photos; if (f.filigrane && typeof f.filigrane === 'object') o.filigrane = f.filigrane;   // (1er janv. 2027) SON exception de filigrane voyage avec la fiche
   try { if (JSON.stringify(o).length > 28000) return null; } catch (_) { return null; }
   return o;
 }

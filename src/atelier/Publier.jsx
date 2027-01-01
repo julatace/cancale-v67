@@ -38,6 +38,7 @@ import { depuisVinted } from '../publier/tables.js';
 import { faEntree, faCle } from '../enAttente/fileAussi.js';
 import { VoirPublications } from '../enAttente/publicationsEntree.jsx';
 import { lireFileAussi, mettreEnFileAussi, annulerFileAussi, demanderEnLigneAussi } from '../enAttente/fileAussiApp.js';
+import { phraseRefusFile } from '../filigranePhrase.js';   // (1er janv. 2027) un envoi arrêté par le filigrane se dit
 import { replierModifsFiches } from '../publier/fichesModifsApp.js';
 import { lireEspacePage } from '../navigation/espaces.js';   // (23 déc.) le « + » d'un espace : prérempli sur ce site
 import { CLE_PUBLIER_REGLAGES, lireReglagesPublier, sitesParDefaut } from '../publier/reglagesPublier.js';
@@ -320,7 +321,7 @@ export default function PublierAtelier({ M: M0, ficheId, numero, photo = '', pho
     if (!dem.length) return { ok: true, n: 0 };
     const r = await mettreEnFileAussi(M, dem);
     relireFile();
-    return r && r.ok ? { ok: true, n: dem.length } : { ok: false, raison: (r && r.raison) || 'ecriture' };
+    return r && r.ok ? { ok: true, n: dem.length } : { ok: false, raison: (r && r.raison) || 'ecriture', detail: r && r.detail };
   };
 
   const publier = async () => {
@@ -345,7 +346,7 @@ export default function PublierAtelier({ M: M0, ficheId, numero, photo = '', pho
       for (const s of choisis) { const a = avantDe(s, f, mE); if (a) av[s] = a; }
       ecrirePub({ sites: Object.fromEntries(choisis.map((s) => [s, { compte: choix[s] }])), avant: av, lance: true });
       const r = await envoyerFile(['vinted', 'leboncoin', 'vestiaire'].filter((s) => choix[s] && !av[s]));
-      if (!r.ok) { setDit(tr('atvp.pasEcrit')); return; }
+      if (!r.ok) { setDit(phraseRefusFile(r, tr('atvp.pasEcrit'))); return; }
       // (14 déc.) Jamais un toucher muet : ce qui vient de se passer, dit en tête du suivi (envoyé · enregistré pour plus tard).
       const pt = choisis.filter((x) => !av[x] && modeDe(x, choix[x]) === 'plustard').length;
       setDit(pt && pt === choisis.filter((x) => !av[x]).length ? tr(TEL('atvp.ditEnregistre')) : pt ? tr(TEL('atvp.ditEnvoyePlusTard'), { n: pt }) : tr('atvp.ditEnvoye'));
@@ -372,7 +373,7 @@ export default function PublierAtelier({ M: M0, ficheId, numero, photo = '', pho
     if (a) return;
     if (site === 'ebay') { lancerEbay(); return; }
     const r = await envoyerFile([site], (((M.load('vrm_fiches_neuves', {}) || {})[ficheId] || {}).atelierPub || {}).reponses || {});
-    if (!r.ok) setDit(tr('atvp.pasEcrit'));
+    if (!r.ok) setDit(phraseRefusFile(r, tr('atvp.pasEcrit')));
   };
   // (1er janv. 2027) LA QUESTION d'eBay : la caractéristique qui manque, avec les valeurs d'eBay ; plus rien ne manque (relu) ⇒ relancée.
   const ouvrirQuestionE = async (champ) => { const m = manquesE || (await lireManquesE(fiche)); const l = (m && m.manque) || []; const q = l.find((x) => x.champ === champ) || l[0]; if (q) { setQuestionE(q); return; } relancer('ebay'); };

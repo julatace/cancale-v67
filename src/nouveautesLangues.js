@@ -132,6 +132,18 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     it: ['Due articoli con un N.: si vede', 'Stock mostra quale; «Risolvi» ti ci porta.'],
     de: ['Zwei Artikel, eine Nr.: sichtbar', 'Der Bestand zeigt welche; der Knopf führt hin.'],
   },
+  'publier-regles-article': {
+    en: ['Bulk listing: your rules, item by item', 'Tick items: price, time, account, background, watermark.'],
+    es: ['Publicar en masa: tus reglas, por artículo', 'Marca artículos: precio, hora, cuenta, fondo, marca.'],
+    it: ['Pubblica in massa: regole per articolo', 'Spunta articoli: prezzo, ora, account, sfondo, filigrana.'],
+    de: ['Sammelangebot: deine Regeln pro Artikel', 'Artikel anhaken: Preis, Zeit, Konto, Hintergrund, Wasserzeichen.'],
+  },
+  'vrac-filigrane-reconnu': {
+    en: ['Mixed photos: your watermark is recognised', 'An item already in VRM isn’t listed twice.'],
+    es: ['Fotos mezcladas: se reconoce tu marca', 'Un artículo ya en VRM no se publica dos veces.'],
+    it: ['Foto miste: la tua filigrana è riconosciuta', 'Un articolo già in VRM non si pubblica due volte.'],
+    de: ['Gemischte Fotos: dein Wasserzeichen wird erkannt', 'Ein Artikel in VRM wird nicht doppelt eingestellt.'],
+  },
   'ebay-champ-nomme': {
     en: ['eBay: the missing field, named', 'Before publishing, tap “Choose”: the question opens.'],
     es: ['eBay: el campo que falta, con su nombre', 'Antes de publicar, toca «Elegir»: se abre la pregunta.'],

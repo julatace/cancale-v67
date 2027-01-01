@@ -15,6 +15,7 @@
 //   · les GROUPES ne deviennent des articles que par SON geste « Valider » (`groupesValides`) ;
 //   · une lecture ratée (file `null`) n'envoie rien ; « pas su » n'est jamais « publié ».
 // ══════════════════════════════════════════════════════════════════════════════════════════════════════════════════
+import { reglesPropres } from '../serie/regles.js';
 import { confirmationPrix, publicationPermise } from '../publier/prixIA.js';
 
 export const CLE_JOURNAL = 'vrm_masse_v1';          // la ligne dédiée `app_data` (jamais `main`)
@@ -203,6 +204,7 @@ function articlePropre(a) {
   if (a.edite && typeof a.edite === 'object') out.edite = { titre: !!a.edite.titre, description: !!a.edite.description };
   if (a.question && typeof a.question === 'object' && s(a.question.type)) out.question = { type: s(a.question.type).slice(0, 20) };   // (1er janv.) sinon « prêt » sur un autre appareil sans l'avoir regardée
   if (a.suivi && typeof a.suivi === 'object') out.suivi = { etat: s(a.suivi.etat).slice(0, 20), raison: s(a.suivi.raison).slice(0, 160) };
+  Object.assign(out, reglesPropres(a));   // (1er janv. 2027, v25-publier) SES exceptions suivent l'article sur un autre appareil
   if (['ia', 'regles'].includes(a.mode)) out.mode = a.mode;
   if (['ia', 'regles', 'modele'].includes(a.descPar)) out.descPar = a.descPar;
   return out;
