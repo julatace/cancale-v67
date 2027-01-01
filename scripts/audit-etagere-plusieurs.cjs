@@ -112,6 +112,8 @@ const brancheACote = iA >= 0 && iP > iA ? stock.slice(iA, iP) : null;
 const branchePleine = iP >= 0 ? stock.slice(iP, stock.indexOf('u[cle] = { m: mid, i };', iP)) : '';
 dit(brancheACote != null && !/askChoix|askConfirm|delete u\[/.test(brancheACote) && /poseDansCase\(\{ meubles, slots: u, cle, mid, i \}\)/.test(stock), 'P7 à côté : aucune question, personne n\'est sorti de la case', { brancheACote });
 dit(/askChoix\(/.test(branchePleine) && /choixPlaces\(pc\.n\)/.test(branchePleine) && /if \(choix == null\) \{[^\n]*return false; \}/.test(branchePleine), 'P7 case pleine : on demande ; « Annuler » ne change rien', null);
-dit(/const articles = \[[^\n]*\]\.map\(decrire\)/.test(stock) && /double: doublonsStock\.has\(k\)/.test(stock) && !/doublonsStock\.add/.test(stock), 'P7 chaque article d\'une case a SON doublon de N° ; la case partagée n\'en crée aucun', null);
+dit(/const articles = \[[^\n]*\]\.map\(decrire\)/.test(stock) && /double: doublonsStock\.has\(k\)/.test(stock) 
+  // (1er janv. 2027) la seule écriture permise : les doublons JUGÉS par la règle unique (`doublonsLus`), jamais par une case partagée
+  && (stock.match(/doublonsStock\.add/g) || []).length === (/for \(const k of doublonsLus\.cles\) if \(k\) doublonsStock\.add\(k\);/.test(stock) ? 1 : 0), 'P7 chaque article d\'une case a SON doublon de N° ; la case partagée n\'en crée aucun', null);
 console.log(ko ? `\n${ko} rouge(s)${MUT ? ' (mutation ' + MUT + ')' : ''}` : '\naudit-etagere-plusieurs : tout est vert');
 process.exit(ko ? 1 : 0);

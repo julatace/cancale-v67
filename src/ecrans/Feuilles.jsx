@@ -1,5 +1,6 @@
 // Découpé d'App.jsx (démarrage léger, 8 nov.) : chargé à la demande par App.jsx.
 // Déplacement MÉCANIQUE (le code est celui d'App.jsx, inchangé) — voir docs/passation/2026-11-08-demarrage-leger.md.
+import { filtrerVisibles } from '../plateformesVisibles.js';
 import { estBientotIci } from '../plateformesOuvertesApp.js';   // (23 déc.) eBay « Bientôt » au démarrage
 import { CLE_PLATEFORMES, lirePlateformes } from '../plateformesAffichage.js';
 import { refusPanneau } from '../actionsExtension.js';
@@ -212,7 +213,9 @@ function HotePrixPartout({ num, numData, comptes, extra, onFermer, focusPrix = f
   const { rn } = rechercheParNumero(num, numData, comptes);
   const ex = extra && extra.num === num ? extra : null;
   const lecture = !numData || !ex;
-  const { sites, manques } = rn.etat === 'invalide' ? { sites: [], manques: [] } : sitesPrixDe(num, rn, ex ? { ...ex, recettes, formats } : { lbcItems: undefined, vcItems: undefined, formats });
+  const prixDe = rn.etat === 'invalide' ? { sites: [], manques: [] } : sitesPrixDe(num, rn, ex ? { ...ex, recettes, formats } : { lbcItems: undefined, vcItems: undefined, formats });
+  // (1er janv. 2027) Un site caché (Leboncoin, Vestiaire : 30 déc.) n'est ni nommé ni changé d'ici.
+  const sites = filtrerVisibles(prixDe.sites), manques = filtrerVisibles(prixDe.manques);
   // Le « format appris » de chaque annonce Vinted de ce N° (`vrm_vinted_modele`, une date par annonce, jamais le corps : §4.4).
   const idsVinted = ((rn && rn.annonces) || []).map((a) => String(a.id)).filter((x) => /^\d{4,15}$/.test(x)).slice(0, 12).join(',');
   useEffect(() => {

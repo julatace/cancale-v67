@@ -50,12 +50,15 @@ async function principal() {
   ];
   const seul = F.optionsSites([L[0]]);
   dit(seul.length === 1 && seul[0].cle === 'vinted' && seul[0].n === 1, 'R3 · un seul site présent : son entrée existe (la barre se voit toujours)', seul);
-  const O = F.optionsSites(L, { pasLus: ['vestiaire'] });
-  const vc = O.find((o) => o.cle === 'vestiaire');
-  dit(!!vc && vc.pasLu === true && vc.n === null, 'R3 · Vestiaire pas lu : « — pas lu » (n null), jamais 0', vc);
-  dit(O.map((o) => o.cle).join() === 'vinted,leboncoin,vestiaire,ebay' && O.find((o) => o.cle === 'vinted').n === 3, 'R3 · l’ordre du filtre, chaque site avec son nombre', O);
+  // (1er janv. 2027) Leboncoin et Vestiaire sont cachés partout (30 déc., Julien) : aucune pilule, même avec des lignes ou « pas lu ».
+  const O = F.optionsSites([...L, { site: 'vestiaire', compte: 'x', compteCle: 'vestiaire:1' }], { pasLus: ['vestiaire'] });
+  dit(O.map((o) => o.cle).join() === 'vinted,ebay' && O.find((o) => o.cle === 'vinted').n === 3, 'R3 · l’ordre du filtre, chaque site avec son nombre ; un site caché n’a pas de pilule', O);
+  const OP = F.optionsSites(L.filter((x) => x.site !== 'ebay'), { pasLus: ['ebay'] }); const eb = OP.find((o) => o.cle === 'ebay');
+  dit(!!eb && eb.pasLu === true && eb.n === null, 'R3 · eBay pas lu : « — pas lu » (n null), jamais 0', eb);
   // R4
-  dit(F.sitesEffectifs('vinted,vestiaire,ebay', O).join() === 'vinted,ebay', 'R4 · un site pas lu ou sans ligne sort des sites cochés', F.sitesEffectifs('vinted,vestiaire,ebay', O));
+  dit(F.sitesEffectifs('ebay', OP).join() === '',
+    'R4 · un site pas lu ne se coche pas', F.sitesEffectifs('ebay', OP));
+  dit(F.sitesEffectifs('ebay,vestiaire', O).join() === 'ebay', 'R4 · un site caché, coché avant, sort des sites cochés', F.sitesEffectifs('ebay,vestiaire', O));
   dit(F.sitesEffectifs('vestiaire', O).length === 0, 'R4 · seul un site pas lu coché ⇒ « toutes » (jamais une liste vide)');
   // R5
   const r5 = F.filtrerSites(L, ['leboncoin', 'ebay']);
