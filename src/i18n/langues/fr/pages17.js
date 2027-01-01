@@ -233,7 +233,7 @@ export default {
   "pp17.imp.phrase.stock": "Une ligne par article. VRM lit ces colonnes :",
   "pp17.imp.facultatif": " · facultatif",
   "pp17.imp.note.ventes": "Le chiffre d’affaires déclaré reste daté au jour où l’argent est reçu : une vente sans date de réception n’est dans aucun mois tant que la date n’est pas lue.",
-  "pp17.imp.rienAvant": " Rien n’est enregistré avant ton « Importer ».",
+  "pp17.imp.rienAvant": " Rien n’est enregistré avant ton « Importer ».",
   "pp17.imp.colonne": "Colonne {n}",
   "pp17.imp.choisisColonne": "Choisis la colonne {c}",
   "pp17.imp.servisPasSu": "Je n’ai pas pu relire tes N° déjà servis : aucun aperçu, rien ne sera écrit. Réessaie dans un instant.",

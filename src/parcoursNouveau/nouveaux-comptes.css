@@ -20,8 +20,8 @@
 .nc-fleche { flex: none; width: 44px; height: 44px; border-radius: 50%; border: 0; font-size: 26px; line-height: 1; cursor: pointer; color: var(--vrm-ink); background: var(--vrm-surface, #fff); box-shadow: 0 0 0 .5px var(--vrm-line, rgb(0 0 0 / .1)), 0 2px 8px -4px rgb(0 0 0 / .25); }
 .nc-fleche:disabled { opacity: .35; cursor: default; }
 .nc-etape { flex: 1; min-width: 0; text-align: center; font-size: 15px; font-weight: 600; color: var(--vrm-ink); font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
-.nc-pastilles { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; }
-.nc-pastille { width: 34px; height: 34px; border-radius: 50%; border: 0; cursor: pointer; font: inherit; font-size: 13px; font-weight: 600; font-variant-numeric: tabular-nums; color: var(--vrm-muted); background: var(--vrm-line, rgb(0 0 0 / .06)); position: relative; }
+.nc-pastilles { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
+.nc-pastille { flex: none; width: 44px; height: 44px; border-radius: 50%; border: 0; cursor: pointer; font: inherit; font-size: 13px; font-weight: 600; font-variant-numeric: tabular-nums; color: var(--vrm-muted); background: var(--vrm-line, rgb(0 0 0 / .06)); position: relative; }
 .nc-pastille::after { content: ""; position: absolute; inset: -5px; }
 .nc-pastille[aria-selected="true"] { background: var(--vrm-ink); color: var(--vrm-surface, #fff); }
 

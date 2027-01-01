@@ -202,6 +202,7 @@ function mesurerPage({ tactile, zone, surveilles, vraieBoite = false }) {
   // Un texte se juge par la boîte de SES lettres (Range), pas par la boîte de son élément : un « ⓘ » dont la cible
   // de 44 px déborde exprès (marges négatives) sur la ligne d'au-dessus ne fait pas se heurter deux TEXTES.
   const boiteTexte = (e) => { let L = Infinity, T = Infinity, R = -Infinity, B = -Infinity; for (const n of e.childNodes) { if (n.nodeType !== 3 || !n.textContent.trim()) continue; const g = document.createRange(); g.selectNodeContents(n); for (const q of g.getClientRects()) { if (q.width < 1) continue; L = Math.min(L, q.left); T = Math.min(T, q.top); R = Math.max(R, q.right); B = Math.max(B, q.bottom); } } return R > L ? { left: L, top: T, right: R, bottom: B } : e.getBoundingClientRect(); };
+  const lignes = (e) => { const g = []; for (const n of e.childNodes) if (n.nodeType === 3 && n.textContent.trim()) { const k = document.createRange(); k.selectNodeContents(n); g.push(...k.getClientRects()); } return g; };
   const chev = (l, sorte) => {
     // `vraieBoite` (tour-visuel) : la partie VUE — ce qu'une liste qui défile a déjà coupé n'est sous rien — et, pour un grand chiffre, l'encre
     // (la boîte d'une police de 76 px dépasse ses chiffres de 15 px en haut et en bas).
@@ -233,6 +234,8 @@ function mesurerPage({ tactile, zone, surveilles, vraieBoite = false }) {
         // (un texte dans un bouton dont les enfants ne prennent pas le pointeur : le bouton « au-dessus » est son ancêtre, il est vu)
         const voitA = top && (top === a || a.contains(top) || top.contains(a)), voitB = top && (top === b || b.contains(top) || top.contains(b));
         if (!voitA && !voitB) continue;
+        // (deux morceaux d'une même phrase : leurs boîtes se couvrent, leurs LIGNES non — c'est la ligne qui fait foi)
+        if (vraieBoite && sorte === 'textes' && !lignes(a).some((p) => lignes(b).some((q) => Math.min(p.right, q.right) - Math.max(p.left, q.left) > 2 && Math.min(p.bottom, q.bottom) - Math.max(p.top, q.top) > 2))) continue;
         out.chevauche.push(`${sorte} : ${nom(a)} ⟂ ${nom(b)} (${Math.round(w)}×${Math.round(h)})`);
       }
     }
