@@ -1408,9 +1408,12 @@ async function traiterVendeurApresRelecture() {
     // payer » lu dans la ligne publiée par l'écran Ventes. `main` illisible ⇒ le
     // rappel d'avant, sans montant. La réponse du cron ne porte aucun montant.
     let urssaf = null;
+    // (1er janv. 2027, offres) L'URSSAF est de la compta (Pro et Elite) : à 9,99 €, ni rappel ni « X € à déclarer » — comme les bilans.
+    const sansCompta = await comptaFermee();
     try {
       const mois = today.slice(0, 7);
-      if (today.endsWith('-01')) {
+      if (sansCompta) urssaf = 'offre sans compta — rien envoyé';
+      else if (today.endsWith('-01')) {
         const deja = await getRow('urssaf_reminder_dedup');
         if (deja === undefined) urssaf = 'mémo illisible — rien';
         else if ((deja || {}).mois !== mois && await pushCategorieActive('urssaf')) {
@@ -1450,7 +1453,7 @@ async function traiterVendeurApresRelecture() {
     // mémo URSSAF, réservé AVANT l'envoi), famille « Rappels », heures calmes tenues par `sendPushToAll`.
     let fiscal = null;
     try {
-      const n = rappelVeilleFiscal({ today, main: await getRowProjete('main', MAIN_FISCAL) });
+      const n = sansCompta ? { envoyer: false, raison: 'offre sans compta — rien envoyé' } : rappelVeilleFiscal({ today, main: await getRowProjete('main', MAIN_FISCAL) });
       if (!n.envoyer) fiscal = n.raison;
       else if (!(await pushCategorieActive('urssaf'))) fiscal = 'rappels coupés par le vendeur';
       else {
@@ -2710,6 +2713,7 @@ async function passageDuCron(req, res, moment, bailEtat) {
       if (!permisAl.ok) { res.status(200).json({ ok: true, moment: 'alertes', ralenti: permisAl.raison, quota: { niveau: permisAl.niveau, pct: permisAl.pct, api: permisAl.api } }); return; }
       r = await passageAlertesEbay({
         lire: fetchPaginated, lireDonnee: lireDonneeEbay, modifierDonnee: modifierDonneeEbay, jetonApplication, oublierJetonApplication,
+        acces: async (o) => ((await accesVendeur(o)) === false ? false : moteurEbayOuvert(o, 'alertes')),   // (1er janv. 2027) l'accès ET l'offre, comme les automatismes
         notifier: (o, nv) => contexteVendeur.run({ owner: o }, () => sendPushToAll(notifAlertes(nv))),
         exclus: [PROPRIETAIRE_NEUTRE], maintenant: Date.now(), budgetMs: 100000,
       });
@@ -3061,4 +3065,4 @@ async function rendrePartDuPassage(prise, reste) {
 
 // (8 nov., « à envoyer » prouvé) Pour le banc seulement (scripts/audit-a-envoyer-preuves.cjs) : la
 // composition « à expédier » du soir, du bilan et du matin, exécutée sur une fausse base.
-export const _banc = { alerteLecturesProprio, partDuPassage, rendrePartDuPassage, reserverMoisOuSemaine, semaineEssai, txsAExpedier, lireDonneesColis, lireDonneesBilan, bilanDuMoisVendeur, purgeBordereauxDuVendeur, sondeDesCaptures, gardeFraicheur, colisAExpedier, colisManque, bilanDeLaSemaine };   // (7 déc.) + la composition des colis et la notification du bilan (audit-bilan-ventes-email)   // (12 nov.) + le bilan du mois (M79, audit-revue-fin)
+export const _banc = { traiterVendeurApresRelecture, alerteLecturesProprio, partDuPassage, rendrePartDuPassage, reserverMoisOuSemaine, semaineEssai, txsAExpedier, lireDonneesColis, lireDonneesBilan, bilanDuMoisVendeur, purgeBordereauxDuVendeur, sondeDesCaptures, gardeFraicheur, colisAExpedier, colisManque, bilanDeLaSemaine };   // (7 déc.) + la composition des colis et la notification du bilan (audit-bilan-ventes-email)   // (12 nov.) + le bilan du mois (M79, audit-revue-fin)

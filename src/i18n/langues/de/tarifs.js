@@ -24,7 +24,7 @@ export default {
   "tarifs.essai.milieu.texte": "Keine Karte nötig. Nichts zu kündigen.",
   "tarifs.essai.apres": "Tag {n}",
   "tarifs.essai.fin.titre": "Du entscheidest",
-  "tarifs.essai.fin.texte": "Ein Tarif, wenn du weitermachen willst, sonst zurück zu Gratis. Nichts wird abgebucht.",
+  "tarifs.essai.fin.texte": "Ein Tarif, wenn du weitermachen willst, sonst zurück zu „Kostenlos“. Nichts wird abgebucht.",
   "tarifs.essai.uneFois": "Nur einmal pro E-Mail-Adresse und Vinted-Konto.",
   "tarifs.apres.titre": "Und danach?",
   "tarifs.apres.resilier.titre": "In zwei Schritten kündigen",
@@ -38,7 +38,7 @@ export default {
   "tarifs.stripe": "Zahlung über Stripe: VRM sieht nie deine Kartennummer.",
   "tarifs.accueil": "Startseite",
   // (21 déc., landing-seo) Le titre et la description de /tarifs (les montants viennent de la source).
-  "tarifs.meta": "VRM-Angebote: {nomGratuit} (0 €), {nomExt} für {ext} pro Monat und {nomPro} für {pro} pro Monat, oder jährlich. Gratis testen ab Start, monatlich kündbar.",
+  "tarifs.meta": "VRM-Angebote: {nomGratuit} (0 €), {nomExt} für {ext}, {nomPro} für {pro} und {nomIll} für {ill} pro Monat, oder jährlich. Gratis testen ab Start, monatlich kündbar.",
   "tarifs.cmp.gestes": "Neu einstellen, Angebote, Favoriten",
   "tarifs.cmp.ia": "KI",
   "tarifs.cmp.non": "—",

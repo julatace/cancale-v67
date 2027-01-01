@@ -208,6 +208,7 @@ import { reponseLiberation } from './_lib/places-offre.js';
 import { routeLecturePonctuelle } from './_lib/lecture-ponctuelle.js';   // (22 déc.) Gratuit : mis à jour seulement à l'ouverture
 import { marqueALaSouscription, prixGaranti, lancementEnCours, META_PRIX_GARANTI } from './_lib/prix-garanti.js';
 import { lireEssaiSansCarte, planServeur, routePermis, routeEssaiSansCarte, quotasDe, comptesOffreDe, remiseLancement, placesLancement, couponBienvenue, remisePremierPaiement, PLACES_LANCEMENT, REMISE_LANCEMENT_POURCENT, PLACES_PREMIERS, REMISE_PREMIERS_POURCENT } from './_lib/offres-serveur.js';
+import { fonctionFermee } from './_lib/plan-vendeur.js';   // (1er janv. 2027) le stock partagé et l'URSSAF du calendrier suivent l'offre
 import { routeParcours } from './_lib/parcours-essai.js';   // (23 déc., accueil-parcours) le parcours de démarrage : son état, une fois, au serveur
 import { fetchAvecDelai } from './_lib/fetch-delai.js';
 import { ID_ABONNEMENT as ID_STATUT_ABO, routeStatutAbonnement, lireJetonDesabonnement } from './_lib/statut-abonnes.js';   // (24 déc.) être prévenu des pannes   // (11 nov.) chaque appel sortant a un délai
@@ -2383,7 +2384,7 @@ async function agenda(req, res) {
       if (!corps || typeof corps !== 'object' || Array.isArray(corps)) return repondre(res, 400, { erreur: 'corps-invalide' });
     }
   }
-  const r = await traiterAgenda({ base: SUPABASE_URL, cle: process.env.SUPABASE_SERVICE_KEY || '', methode: req.method, fichier, user, corps, acces: accesVendeur });
+  const r = await traiterAgenda({ horsOffre: (o) => fonctionFermee(o, 'compta'), base: SUPABASE_URL, cle: process.env.SUPABASE_SERVICE_KEY || '', methode: req.method, fichier, user, corps, acces: accesVendeur });
   if (r.type === 'json') return repondre(res, r.status, r.body);
   res.statusCode = r.status;
   res.setHeader('Content-Type', r.type === 'ics' ? 'text/calendar; charset=utf-8' : 'text/plain; charset=utf-8');
@@ -2433,9 +2434,13 @@ async function comptable(req, res) {
       if (!corps || typeof corps !== 'object' || Array.isArray(corps)) return repondre(res, 400, { erreur: 'corps-invalide' });
     }
   }
-  // (20 déc., offres 10/15/20) La compta n'est pas dans l'offre Extension (ni dans le Gratuit, déjà coupé par
-  // `accesVendeur`) : ni créer le lien du comptable, ni le lire. Le plan vient de la ligne rangée par le webhook.
-  if (user && droitsDuPlan((await planServeur(user.id, { proprietaire: false, obligatoire: false })).plan).compta === false) return repondre(res, 403, { erreur: 'offre', message: "La compta est dans les offres Pro (19,99 €) et Elite (24,99 €)." });
+  // (20 déc., offres 10/15/20) La compta n'est pas dans l'offre Starter : ni créer le lien du comptable, ni le publier, ni le lire. Le plan vient
+  // de la ligne rangée par le webhook. (1er janv. 2027) Sans abonnement non plus (avant : le lien se créait, puis répondait 404) ; « couper »
+  // reste TOUJOURS permis (retirer un partage ne se refuse jamais, comme le stock partagé).
+  if (user && !(corps && corps.action === 'couper')) {
+    if (droitsDuPlan((await planServeur(user.id, { proprietaire: false, obligatoire: false })).plan).compta === false) return repondre(res, 403, { erreur: 'offre', message: "La compta est dans les offres Pro (19,99 €) et Elite (24,99 €)." });
+    if (req.method === 'POST' && (await accesVendeur(user.id)) === false) return repondre(res, 402, { erreur: 'abonnement', message: "Ton abonnement VRM n'est plus actif." });
+  }
   const accesCompta = async (owner) => { const a = await accesVendeur(owner); if (a === false) return false; const p = await planServeur(owner, { proprietaire: false, obligatoire: false }); return droitsDuPlan(p.plan).compta === false ? false : a; };
   const r = await traiterComptable({ base: SUPABASE_URL, cle: process.env.SUPABASE_SERVICE_KEY || '', env: process.env, methode: req.method, jeton, user, corps,
     ua: req.headers && req.headers['user-agent'], acces: accesCompta });
@@ -2530,7 +2535,7 @@ async function aidant(req, res) {
   }
   const ip = String((req.headers && (req.headers['x-forwarded-for'] || req.headers['x-real-ip'])) || '').split(',')[0].trim().slice(0, 64) || 'inconnue';
   const debit = (cleJeton) => prendreDebit('aidant', 'ip:' + ip).ok && prendreDebit('aidant', 'j:' + cleJeton).ok;
-  const r = await traiterAidant({ base: SUPABASE_URL, cle: process.env.SUPABASE_SERVICE_KEY || '', env: process.env, methode: req.method, jeton, user, corps, debit, acces: accesVendeur });   // (20 déc.) abonnement coupé ⇒ ni servi, ni créé
+  const r = await traiterAidant({ horsOffre: (o) => fonctionFermee(o, 'stock'), base: SUPABASE_URL, cle: process.env.SUPABASE_SERVICE_KEY || '', env: process.env, methode: req.method, jeton, user, corps, debit, acces: accesVendeur });   // (20 déc.) abonnement coupé ⇒ ni servi, ni créé
   res.setHeader('Cache-Control', 'private, no-store');
   res.setHeader('Referrer-Policy', 'no-referrer');
   res.setHeader('X-Robots-Tag', 'noindex, nofollow');

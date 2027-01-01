@@ -550,7 +550,7 @@ export const OFFRES_SANS_CALCULS = Object.freeze(Object.keys(RANG_OFFRE).filter(
 export const calculsOuverts = (plan) => plan === PLAN_PROPRIETAIRE || offreOuvre(plan, 'calculs');
 // (23 déc.) Les champs de SOMMES de la réponse du widget (api/widget.js) : `null` hors offre — jamais le vrai chiffre dans
 // la réponse. Les colis (à envoyer, à retirer) restent : c'est du détail, pas un calcul d'argent.
-export const CHAMPS_CALCULS_WIDGET = Object.freeze(['moneyMonth', 'salesMonth', 'moneyAuMoins', 'moneyNonComptees', 'received', 'receivedAuMoins', 'receivedManque', 'receivedADater', 'pending']);
+export const CHAMPS_CALCULS_WIDGET = Object.freeze(['moneyMonth', 'salesMonth', 'moneyAuMoins', 'moneyNonComptees', 'received', 'receivedAuMoins', 'receivedManque', 'receivedADater', 'pending', 'available', 'aVenir']);   // (1er janv. 2027) + le solde et « à venir », ajoutés au widget le 27 déc. sans passer par cette liste
 export function masquerCalculs(corps, plan) {
   if (!corps || typeof corps !== 'object' || plan == null || calculsOuverts(plan)) return corps;
   const c = { ...corps };

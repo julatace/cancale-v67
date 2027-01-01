@@ -38,14 +38,18 @@ const MUTATIONS = [
   ['une ligne d’automatisme promise au Gratuit (baisse lue comme une republication sous quota)', 'src/abonnement/catalogueOffres.js', "L('baisse', 'annonces', 'automatismes',", "L('baisse', 'annonces', 'republier',"],
   ['Starter : une coche pleine sur un automatisme fermé sur eBay', 'src/abonnement/catalogueOffres.js', "=== true ? true : Object.freeze({ siteSeul: 'vinted' })", "=== true ? true : true"],
   ['Gratuit : la durée des ventes gardées fausse', 'src/abonnement/catalogueOffres.js', '{ recentes: JOURS_VENTE_RECENTE }', '{ recentes: 90 }'],
+  ['les e-mails promis au Gratuit', 'src/abonnement/catalogueOffres.js', "emails: (p) => droitsEmails(p).emails === true,", "emails: (p) => true,"],
+  ['les automatismes eBay promis dès 9,99 €', 'src/abonnement/catalogueOffres.js', "droitsDuPlan(p).automatismes === true && droitsDuPlan(p, 'ebay').automatismes === true", "droitsDuPlan(p).automatismes === true"],
+  ['« À distance » : une coche pleine à Starter', 'src/abonnement/catalogueOffres.js', "'adistance') ? true : Object.freeze({ siteSeul: 'vinted' })", "'adistance') ? true : true"],
+  ['une fonction de la règle retirée du comparatif (e-mails)', 'src/abonnement/catalogueOffres.js', "  L('emails', 'suivi', 'emails', { emails: true }),", ''],
   ['les bots d’achat affichés dès 9,99 €', 'src/abonnement/catalogueOffres.js', "bots: (p) => droitsDuPlan(p).kops === true,", "bots: (p) => droitsDuPlan(p).automatismes === true,"],
   ['une case « compris » sans décision serveur (ligne sans `serveur`)', 'src/abonnement/catalogueOffres.js', "L('fiche', 'crm', 'crm', { offre: 'crm' }),", "L('fiche', 'crm', 'crm', {}),"],
   ['un automatisme livré absent du détail (évaluation 5 étoiles)', 'src/abonnement/catalogueOffres.js', "autos: ['av_msg_evaluation', 'av_eval5']", "autos: ['av_msg_evaluation']"],
   ['une ligne cite un automatisme inexistant', 'src/abonnement/catalogueOffres.js', "autos: ['stock_auto']", "autos: ['stock_magique']"],
   ['« Kops » redevient le nom d’une ligne (fr)', 'src/i18n/langues/fr/offresDetail.js', '"od.l.botsLecture": "Lire tes achats depuis tes bots d’achat",', '"od.l.botsLecture": "Kops",'],
-  ['« L’extension » redevient le nom d’une ligne de carte (it)', 'src/i18n/langues/it-accueil.js', '"offres.inclus.automatisations": "Tutte le automazioni, senza limiti",', '"offres.inclus.automatisations": "L’estensione, senza limiti",'],
-  ['Kops seul en exemple sous les bots', 'src/abonnement/catalogueOffres.js', "export const NOMS_BOTS_ACHAT = Object.freeze(['Kops', 'V-Tools', 'Souk']);", "export const NOMS_BOTS_ACHAT = Object.freeze(['Kops']);"],
-  ['la carte 9,99 € promet les bots d’achat', 'src/abonnement/offresInclus.js', "    ['offres.inclus.numerosRelies', {}],", "    ['offres.inclus.numerosRelies', {}],\n    ['offres.inclus.bots', {}],"],
+  ['« L’extension » redevient le nom d’une ligne de carte (it)', 'src/i18n/langues/it-accueil.js', '"offres.inclus.automatisations": "Automazioni Vinted, senza quota",', '"offres.inclus.automatisations": "L’estensione, senza quota",'],
+  ['Kops seul en exemple sous les bots', 'src/abonnement/catalogueOffres.js', "export const NOMS_BOTS_ACHAT = Object.freeze(['Kops', 'Souk']);", "export const NOMS_BOTS_ACHAT = Object.freeze(['Kops']);"],
+  ['la carte 9,99 € promet les bots d’achat', 'src/abonnement/offresInclus.js', "    ['offres.inclus.tonNumero', {}],", "    ['offres.inclus.tonNumero', {}],\n    ['offres.inclus.bots', {}],"],
   ['la compta ouverte à 9,99 € côté serveur alors que la carte dit « dès 19,99 € »', 'api/_lib/plan-regle.js', "  compta: PLAN_PRO,", "  compta: PLAN_EXTENSION,"],
   ['une ligne de carte sans droit', 'src/abonnement/offresInclus.js', "'offres.inclus.crm': 'crm',", ''],
   ['une ligne trop longue (> 8 mots)', 'src/i18n/langues/fr/offresDetail.js', '"od.l.stock": "Remettre en ligne un article en plusieurs exemplaires",', '"od.l.stock": "Remettre en ligne un article en plusieurs exemplaires après chaque vente",'],
@@ -101,6 +105,11 @@ async function dico(rel) { try { return (await imp(rel)).default || {}; } catch 
       return 'oui';
     }
     if (s.iaEnLigne) return R.iaEnLigneDuPlan(plan) ? 'oui' : 'non';   // (23 déc.) la porte de la route (droitsIa : iaPermise ou iaOfferte)
+    // (1er janv. 2027) Les lignes ajoutées : e-mails (`droitsEmails`, la route email-rattacher), automatismes eBay (`decisionEbayPlan`, la route
+    // eBay), « À distance » (la portée de l'app par site ET la famille 'commande' que la route lignes-geste accepte).
+    if (s.emails) return R.droitsEmails(plan).emails === true ? 'oui' : 'non';
+    if (s.autosEbay) return R.ACTIONS_EBAY_AUTOMATISMES.every((a) => R.decisionEbayPlan(R.regleVentes({ plan, plateformeSolo: 'ebay' }), a).ok) ? 'oui' : 'non';
+    if (s.distance) { const ou = (x) => R.ecranAppOuvert(R.porteeApp(plan, x), 'adistance'); return !ou('vinted') || (G.FAMILLES_PLAN[plan] && !G.famillePermise(plan, 'commande')) ? 'non' : ou('ebay') ? 'oui' : 'site:vinted'; }
     if (s.offre) return (s.offre === 'ia' ? R.iaPermise(plan) : R.offreOuvre(plan, s.offre)) ? 'oui' : 'non';
     // (26 déc.) 9,99 € Vinted : le détail se lit dans l'extension (portée `porteeApp`) ; rédiger : les annonces de test du mois.
     if (s.detail) return R.droitsDuPlan(plan).detailApp === true ? 'oui' : R.droitsDuPlan(plan).historique === true && R.porteeApp(plan, 'vinted') === 'extension' ? 'extension' : s.recentes && recentesDe(plan) || 'non';
@@ -132,6 +141,14 @@ async function dico(rel) { try { return (await imp(rel)).default || {}; } catch 
   const citees = new Set(C.LIGNES_OFFRES.flatMap((l) => l.autos));
   const vinted = A.CLES_AUTO.filter((a) => a.sites.includes('vinted')).map((a) => a.cle);
   const manquent = vinted.filter((k) => !citees.has(k));
+  // (1er janv. 2027) ceux d'eBay aussi : ils se paient dès 19,99 € et n'étaient dits nulle part.
+  const ebayNonDits = A.CLES_AUTO.filter((a) => a.sites.includes('ebay')).map((a) => a.cle).filter((k) => !citees.has(k));
+  dit(ebayNonDits.length === 0, 'A2c chacun des automatismes eBay livrés est dans le détail', ebayNonDits.join(', '));
+  // Chaque fonction de la règle (`OFFRE_MINIMALE`) est dite par une ligne, ou nommée ici avec sa raison : jamais un oubli muet.
+  const PAS_DITES = { calculs: 'dit par la ligne « totaux »', messagerieIaEbay: 'dit par « iaReponse »', plusieursPlateformes: 'dit par le groupe « sites »', leboncoin: 'pas ouvert', vestiaire: 'pas ouvert' };
+  const ditesPar = (f) => C.LIGNES_OFFRES.some((l) => l.droit === f || l.id === f || (l.serveur && (l.serveur.offre === f || l.serveur.droit === f)));
+  const muettes = Object.keys(R.OFFRE_MINIMALE).filter((f) => !ditesPar(f) && !PAS_DITES[f]);
+  dit(muettes.length === 0, `A2d chacune des ${Object.keys(R.OFFRE_MINIMALE).length} fonctions de la règle est dite au comparatif (ou sa raison est écrite)`, muettes.join(', '));
   const inconnues = [...citees].filter((k) => !A.cleAutoValide(k));
   dit(manquent.length === 0, `A2a chacun des ${vinted.length} automatismes Vinted livrés est dans le détail`, manquent.join(', '));
   dit(inconnues.length === 0, 'A2b aucune ligne ne cite un automatisme inexistant', inconnues.join(', '));

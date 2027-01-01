@@ -26,7 +26,7 @@ COSA VEDI
 • I tuoi annunci, con visualizzazioni, preferiti e il tuo numero di magazzino.
 • I tuoi messaggi, le tue offerte e gli acquirenti che hanno messo un articolo tra i preferiti.
 • I tuoi pacchi: dove sono, e i codici di ritiro di quelli che ti aspettano.
-• I tuoi acquisti fatti con Kops o Souk, se ne autorizzi la lettura (piano Tout VRM).
+• I tuoi acquisti fatti con Kops o Souk, se ne autorizzi la lettura (piani Pro ed Elite).
 
 COSA FAI, CON UN CLIC
 • Stampare le etichette di spedizione delle tue vendite, con il numero di magazzino dell'articolo.
@@ -101,7 +101,7 @@ Collegare gli account di rivendita dell'utente (Vinted; eBay solo con la sua aut
 | `https://www.chronopost.fr/tracking-no-cms/*`, `https://vintedgo.com/*` (solo script di contenuto) | Su una pagina di tracciamento aperta dall'utente, leggere solo l'indirizzo della pagina (il numero di tracciamento), mai il suo contenuto. |
 | `https://lgonxzrzjcqthjtbdpzo.supabase.co/*` | Il database di VRM, dove è salvato lo spazio dell'utente (Unione europea). |
 | `https://vrm.center/*` | L'app VRM, che guida l'estensione; il numero dell'ultima versione; una configurazione firmata fatta solo di DATI (percorsi di lettura, nomi di campi, traduzioni di stati) ; un elenco di indirizzi di lettura di Vinted, non firmato, di cui l'estensione verifica la forma e che può indicare solo Vinted ; letta al massimo ogni 6 ore. |
-| facoltativi (`optional_host_permissions`): `https://getkops.com/*`, `https://*.getkops.com/*`, `https://kops.gg/*`, `https://*.kops.gg/*`, `https://souk.to/*`, `https://*.souk.to/*` | Kops e Souk, strumenti d'acquisto che l'utente forse usa già. Nulla viene chiesto all'installazione: Chrome lo domanda solo quando l'utente sceglie di leggerne uno e tocca « Consenti » (piano a pagamento Tout VRM). L'estensione legge allora, nel suo spazio su quello strumento, i suoi account d'acquisto, gli acquisti, il tracciamento, il punto e il codice di ritiro, e l'anteprima delle conversazioni, per salvarli nel suo account VRM. Non clicca nulla e non invia alcun messaggio. Spento ⇒ l'accesso è restituito a Chrome. |
+| facoltativi (`optional_host_permissions`): `https://getkops.com/*`, `https://*.getkops.com/*`, `https://kops.gg/*`, `https://*.kops.gg/*`, `https://souk.to/*`, `https://*.souk.to/*` | Kops e Souk, strumenti d'acquisto che l'utente forse usa già. Nulla viene chiesto all'installazione: Chrome lo domanda solo quando l'utente sceglie di leggerne uno e tocca « Consenti » (piani a pagamento Pro ed Elite). L'estensione legge allora, nel suo spazio su quello strumento, i suoi account d'acquisto, gli acquisti, il tracciamento, il punto e il codice di ritiro, e l'anteprima delle conversazioni, per salvarli nel suo account VRM. Non clicca nulla e non invia alcun messaggio. Spento ⇒ l'accesso è restituito a Chrome. |
 
 ### Codice remoto
 « **No, non utilizzo codice remoto** ». Tutto il codice è nel pacchetto; ciò che arriva da vrm.center (comandi,

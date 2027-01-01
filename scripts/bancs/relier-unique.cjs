@@ -202,11 +202,13 @@ const fermer = async (pg) => { await pg.locator('[data-glisser-fermer]').first()
       await essaie('B5. depuis une vente', async () => {
         await pg.goto(`${URL0}/?tab=cat_ventes`, { waitUntil: 'commit' });
         await pg.locator(RANG('8003')).first().waitFor({ timeout: 60000 });
-        await pg.waitForTimeout(1500);
-        await pg.locator(RANG('8003')).first().click({ position: { x: 120, y: 18 }, force: true, timeout: 20000 });
-        await pg.waitForTimeout(1500);
+        // (1er janv.) La COPIE de l'écran (inerte, « Mise à jour… », src/CopieEcran.jsx) couvre la liste vraie tant qu'elle se relit : sur une
+        // machine lente, le clic forcé tombait sur elle et la vente n'était jamais choisie. Le vrai rang d'abord, puis un clic NON forcé.
+        await pg.waitForFunction((q) => { const r = document.querySelector(q); if (!r) return false; const b = r.getBoundingClientRect(), d = document.elementFromPoint(b.left + 120, b.top + 18); return !!d && r.contains(d); }, RANG('8003'), { timeout: 60000 });
+        await pg.locator(RANG('8003')).first().click({ position: { x: 120, y: 18 }, timeout: 20000 });
         // Le détail de CETTE vente (8003, sans achat) : sa ligne « Relier un achat » (téléphone) ou sa cellule « à relier » (v4).
         const sel = '[data-vn-v4-achat="arelier"], [data-vl-ligne="achat"][data-vl-achat]';
+        await pg.locator(sel).filter({ visible: true }).first().waitFor({ timeout: 30000 }).catch(() => {});   // absent : le contrôle plus bas le dit
         const vu = await pg.evaluate((q) => { const e = [...document.querySelectorAll(q)].filter((x) => { const r = x.getBoundingClientRect(); return r.width > 0 && r.height > 0; });
           const b = e.map((x) => x.querySelector('button') || x).find(Boolean); if (b) { b.scrollIntoView({ block: 'center' }); return e.map((x) => x.outerHTML.slice(0, 160)).join(' | '); } return ''; }, sel);
         if (!vu) await capture(pg, `vente-sans-bouton-${nom}-${ton}`);

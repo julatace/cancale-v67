@@ -168,7 +168,7 @@ export { notifAlertes };
 // Dépendances passées par l'appelant (api/ship-reminders.js) : `lire` (paginé,
 // `null` = pas su), `lireDonnee`, `modifierDonnee` (compare-et-échange),
 // `jetonApplication`, `notifier(owner, nouvelles)`. La réponse ne porte que des NOMBRES.
-export async function passageAlertesEbay({ lire, lireDonnee, modifierDonnee, jetonApplication, oublierJetonApplication = () => {}, notifier = async () => null, fetcher = (...a) => fetchAvecDelai(...a), origine = 'https://api.ebay.com', maintenant = Date.now(), budgetMs = 90000, exclus = [], horloge = () => Date.now() } = {}) {
+export async function passageAlertesEbay({ acces = async () => true, lire, lireDonnee, modifierDonnee, jetonApplication, oublierJetonApplication = () => {}, notifier = async () => null, fetcher = (...a) => fetchAvecDelai(...a), origine = 'https://api.ebay.com', maintenant = Date.now(), budgetMs = 90000, exclus = [], horloge = () => Date.now() } = {}) {
   const debut = horloge();
   // Seules les lignes qui portent une recherche en alerte (filtre `cs` sur le JSON).
   const rows = await lire(`app_data?id=eq.${ID_OPERATIONS}&data->veilles=cs.${encodeURIComponent('[{"alerte":true}]')}&select=owner,veilles:data->veilles`);
@@ -184,6 +184,8 @@ export async function passageAlertesEbay({ lire, lireDonnee, modifierDonnee, jet
   for (const row of vendeurs) {
     if (bilan.panne || horloge() - debut > budgetMs || bilan.appelsEbay >= MAX_APPELS_PASSAGE) { bilan.budgetAtteint = bilan.budgetAtteint || !bilan.panne; break; }
     const owner = row.owner;
+    // (1er janv. 2027, offres) Abonnement coupé, ou eBay hors de SON offre (la route refuse déjà la recherche) : plus d'appel à eBay pour lui.
+    try { if ((await acces(owner)) === false) continue; } catch (_) { /* pas su : comme avant */ }
     const veilles = Array.isArray(row.veilles) ? row.veilles : [];
     const etat = await lireDonnee(ID_ETAT, owner);
     if (etat === undefined) { bilan.echecs++; continue; }

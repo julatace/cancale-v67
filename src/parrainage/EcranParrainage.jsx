@@ -20,7 +20,7 @@ import { Page, Groupe, Rangee, Bouton, Segmente, Feuille, Heros, ActionsRondes, 
 import { Icon, enTeteSession, useEstProprietaire, load, toast } from '../App.jsx';
 import { lienParrainage } from '../abonnement/etatAbonnement.js';
 import { SqCarte, SqBarre, SqChiffre } from '../Squelette.jsx';
-import { CodeParrain, RepartitionFilleuls, PorteMonnaie, CourbeCagnotte, ProchainsGains, EvenementsOffres, VirementsRecus, offreEtRythme, phraseParOffre } from './StatsParrain.jsx';   // (22 déc.) les statistiques du parrain
+import { CodeParrain, RepartitionFilleuls, PorteMonnaie, CourbeCagnotte, ProchainsGains, EvenementsOffres, VirementsRecus, offreEtRythme, nomPlan, phraseParOffre } from './StatsParrain.jsx';   // (22 déc.) les statistiques du parrain
 import { ChoisirCode, MonIban } from '../affiliation/OutilsLien.jsx';   // (23 déc.) « Choisir mon code », liens par canal, IBAN chiffré
 import { lazySur } from '../chargementSur.js';
 import './parrainage.css';
@@ -164,7 +164,7 @@ function RetirerGains({ centimes }) {
 const moisCourt = (m) => (/^\d{4}-\d{2}$/.test(String(m || '')) ? dateLoc(new Date(m + '-15T12:00:00Z'), { month: 'short', year: 'numeric' }) : '');
 export function phraseFilleul(f) {
   // (22 déc.) L'offre lue (Extension, Une plateforme, Toutes ; au mois ou à l'année), sinon l'ancien plan.
-  const plan = f.offre && f.offre.plan && f.offre.plan !== 'gratuit' ? offreEtRythme(f.offre) : f.plan === 'pro' ? tr('parrain.offre.pro') : tr('parrain.offre.solo');
+  const plan = f.offre && f.offre.plan && f.offre.plan !== 'gratuit' ? offreEtRythme(f.offre) : nomPlan(f.plan);
   switch (f.etat) {
     case 'paie': return f.depuis ? tr('parrain.fl.etat.paie', { mois: moisCourt(f.depuis), plan }) : tr('parrain.fl.etat.paieSans', { plan });
     case 'essai': return f.jusquau ? tr('parrain.fl.etat.essai', { date: jour(f.jusquau) }) : tr('parrain.fl.etat.essaiSans');

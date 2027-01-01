@@ -2,7 +2,7 @@
 export default {
   "nav.etiquetage": "Etiquetado",
   "etqv.titre": "Etiquetado",
-  "etqv.offre": "En los planes de pago, desde Extensión",
+  "etqv.offre": "Con Pro y Elite. Con Starter, en la extensión",
   "etqv.bord.titre": "Etiquetas por imprimir",
   "etqv.bord.pied": "Cada etiqueta lleva tu número.",
   "etqv.bord.pasSu": "Aún no leído",

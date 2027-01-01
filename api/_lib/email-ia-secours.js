@@ -38,7 +38,7 @@
 //   consigner(gabarit, resultat) ⇒ Promise, maintenant }.
 // ═══════════════════════════════════════════════════════════════════════════
 import { empreinte } from './empreinte.js';
-import { droitsIa } from './plan-regle.js';
+import { droitsIa, iaPermise } from './plan-regle.js';
 import { estFormeCodeRetrait, normaliserCode } from './forme-code-retrait.js';
 import { limiteRetraitDepuisTexte } from './retrait-colis.js';
 
@@ -367,7 +367,9 @@ export async function lireParIa({ owner = '', from = '', subject = '', texte = '
     const ab = await deps.lireAbonnement(owner);
     if (ab === undefined) return { appele: false, raison: 'pas-su' };
     const maintenant = deps.maintenant ? deps.maintenant() : Date.now();
-    if (!(droitsIa({ abonnement: ab, maintenant }).annonces > 0)) return { appele: false, raison: 'pas-abonne' };
+    // (1er janv. 2027) …et d'une offre qui a l'IA (`iaPermise`, Pro et Elite) : les 10 annonces OFFERTES à 9,99 € ne servent qu'à rédiger une annonce.
+    const dia = droitsIa({ abonnement: ab, maintenant });
+    if (!(dia.annonces > 0) || !iaPermise(dia.plan)) return { appele: false, raison: 'pas-abonne' };
     const p = await deps.prendrePlafond({ owner, jour: jourParisIa(maintenant) });
     if (!p || p.ok !== true) return { appele: false, raison: (p && p.raison) || 'pas-su' };
     const { IA_CONSIGNES, sortieAuBesoin, EMPREINTE_CONSIGNES } = await import('./ia-en-ligne.js');

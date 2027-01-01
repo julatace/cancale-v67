@@ -6,8 +6,8 @@ Il s’ouvre dans le navigateur, sur ordinateur et sur téléphone. Une extensio
 
 ## Offres (mises à jour le 2027-01-01)
 
-- **Gratuit** (0 €) : 1 compte Vinted ; 5 republications par mois ; 10 messages aux favoris par mois ; 2 offres acceptées par jour ; Bordereaux générés à chaque vente ; VRM en aperçu, tes ventes récentes gardées.
-- **Starter** (9,99 € par mois ou 99,99 € par an) : Automatisations Vinted, sans quota ; Republier, favoris, offres, prix, après-vente ; Jusqu’à 5 comptes Vinted ; Vinted ou eBay, au choix ; Vinted : tout se gère dans l’extension ; Vinted : pilote ton ordinateur allumé depuis ton téléphone ; eBay : annonces, ventes, offres et bordereaux dans l’app ; Vinted : messages, favoris, colis, codes de retrait ; Ton numéro à toi sur tes bordereaux ; Stock, numéros VRM et achats reliés dès 19,99 € ; Totaux, analyses et compta dès 19,99 € ; 10 annonces IA par mois pour tester.
+- **Gratuit** (0 €) : 1 compte Vinted ; 5 republications par mois ; 10 messages aux favoris par mois ; 2 offres acceptées par jour ; Bordereaux générés à chaque vente ; Tes annonces, messages et ventes récentes dans l’app.
+- **Starter** (9,99 € par mois ou 99,99 € par an) : Automatisations Vinted, sans quota ; Republier, favoris, offres, prix, après-vente ; Jusqu’à 5 comptes Vinted ; Vinted ou eBay, au choix ; Vinted : tout se gère dans l’extension ; Vinted : pilote ton ordinateur allumé depuis ton téléphone ; eBay : annonces, ventes, offres et bordereaux dans l’app ; Vinted : messages, favoris, colis, codes de retrait ; E-mails de vente reliés et triés ; Ton numéro à toi sur tes bordereaux ; Stock, numéros VRM et achats reliés dès 19,99 € ; Totaux, analyses et compta dès 19,99 € ; 10 annonces IA par mois pour tester.
 - **Pro** (19,99 € par mois ou 199,99 € par an) : Tout VRM, sur une plateforme ; Vinted ou eBay, au choix ; Comptes Vinted illimités ; Stock, numéros VRM et achats reliés ; Bénéfice réel, URSSAF, factures, analyses ; Achats lus depuis ton bot d’achat ; IA : annonces et réponses, sur Chrome (ordinateur) ; Une fiche par acheteur eBay.
 - **Elite** (24,99 € par mois ou 249,99 € par an) : Absolument tout VRM ; Vinted et eBay ensemble ; Comptes Vinted illimités ; Vendu ici, masqué ou retiré ailleurs ; Bénéfice réel, URSSAF, factures, analyses ; Achats lus depuis ton bot d’achat ; IA : annonces et réponses, sur Chrome (ordinateur).
 
@@ -25,7 +25,7 @@ Quatre offres : Gratuit (0 €), Starter (9,99 € par mois ou 99,99 € par an)
 
 ### Que comprend l’offre Gratuit ?
 
-Sur 1 compte Vinted : 5 republications et 10 messages aux favoris par mois, 2 offres acceptées seules par jour. VRM reste en aperçu ; tes ventes Vinted de moins de 30 jours sont enregistrées.
+Sur 1 compte Vinted : 5 republications et 10 messages aux favoris par mois, 2 offres acceptées seules par jour. Dans l’app : tes annonces, tes messages et tes ventes de moins de 30 jours. Les totaux, le stock et la compta : avec Pro.
 
 ### Avec quels sites VRM marche-t-il ?
 
@@ -62,7 +62,7 @@ Aucun autre vendeur ne voit ta boutique. Double vérification possible.
 ## Pages
 
 - [Accueil](https://vrm.center/) : Pour les revendeurs Vinted ou eBay : colis et bordereaux, numéros de rangement, compta URSSAF et messages aux favoris au même endroit.
-- [Tarifs](https://vrm.center/tarifs) : Les offres de VRM : Gratuit (0 €), Starter à 9,99 € par mois et Pro à 19,99 € par mois, ou à l’année. Essai gratuit à l’ouverture, sans engagement.
+- [Tarifs](https://vrm.center/tarifs) : Les offres de VRM : Gratuit (0 €), Starter à 9,99 €, Pro à 19,99 € et Elite à 24,99 € par mois, ou à l’année. Essai gratuit à l’ouverture, sans engagement.
 - [Combien je déclare ?](https://vrm.center/combien-je-declare) : Ventes sur Vinted, Leboncoin, eBay ou Vestiaire : ce que tu touches, les seuils DAC7, l’URSSAF en micro-entreprise. Gratuit, sans compte.
 - [Aide](https://vrm.center/aide) : les fiches d'aide de VRM.
 - [Nouveautés](https://vrm.center/nouveautes) : ce qui change dans VRM, jour par jour.

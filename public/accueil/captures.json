@@ -1,10 +1,11 @@
 {
  "bureau-clair.webp": {
-  "sha256": "8ec96e932f799f19a83ee52ca9d02ec99b71643a903acaccd0f925666387bf60",
+  "sha256": "7633adc11c22590d9ea09fe721812f40fa8ba81ceff060b31ab3cee86846bd76",
   "ecran": "journee",
   "largeur": 1440,
   "modeExemple": true,
   "images": [
+   "/exemple/adidas-campus-00s-marron-400.webp",
    "/exemple/adidas-handball-spezial-noire-400.webp",
    "/exemple/new-balance-1906r-argent-400.webp",
    "/exemple/nike-air-max-90-blanche-400.webp",
@@ -13,11 +14,12 @@
   ]
  },
  "bureau-sombre.webp": {
-  "sha256": "fc41a57ac8d1a6ca1f1291cce1be58725c01f8e828b587b3eb71f9590c7c7fb0",
+  "sha256": "e19632afa1b53cc4ff95a74515dd52098b7b85eb9ffce49734dd10109ffad93b",
   "ecran": "journee",
   "largeur": 1440,
   "modeExemple": true,
   "images": [
+   "/exemple/adidas-campus-00s-marron-400.webp",
    "/exemple/adidas-handball-spezial-noire-400.webp",
    "/exemple/new-balance-1906r-argent-400.webp",
    "/exemple/nike-air-max-90-blanche-400.webp",
@@ -114,7 +116,7 @@
   ]
  },
  "journee-clair.webp": {
-  "sha256": "0946ba223139418b92d7a395db47110f7ba96796f82f30da4b3be963fdcde665",
+  "sha256": "46484fd386cf482880a585e540d892818a21757f9932597ed7dd47dc8840399d",
   "ecran": "journee",
   "largeur": 390,
   "modeExemple": true,
@@ -127,7 +129,7 @@
   ]
  },
  "journee-sombre.webp": {
-  "sha256": "ea4401144ae922f2d5509ccd84ff4312f20c80cfbe7f343a287b6dac6e755876",
+  "sha256": "b816ae788eba0ab78620279ccbf54fa03a8c8c97c3f0f1258c2dc41bf0f5f7b2",
   "ecran": "journee",
   "largeur": 390,
   "modeExemple": true,

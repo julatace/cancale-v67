@@ -2,7 +2,7 @@
 export default {
   "nav.etiquetage": "Labelling",
   "etqv.titre": "Labelling",
-  "etqv.offre": "In paid plans, from Extension up",
+  "etqv.offre": "With Pro and Elite. With Starter, in the extension",
   "etqv.bord.titre": "Labels to print",
   "etqv.bord.pied": "Each label carries your number.",
   "etqv.bord.pasSu": "Not read yet",
