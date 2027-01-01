@@ -55501,7 +55501,9 @@ async function etatIciPourApp(uid) {
     if (o && Number(o.depuis) + Number(o.attente || 0) > t) ouverture = { uid: u, jusqua: Number(o.depuis) + Number(o.attente || 0) };
   }
   let appareil = ''; try { appareil = (await avecDelai(idAppareil(), 300, null)) || ''; } catch (_) {}
-  return { v: 1, appareil, onglets, comptesOnglets, vus, verrou, ouverture };
+  // 5.826 (<kops-range-ou-dit>) : l'accès à Kops dans CE Chrome (true · false · null « pas su ») — hors offre, rien à autoriser.
+  let kops = null; try { kops = !tiersSait() ? null : (await avecDelai(tiersPermis('t3'), 300, null)); if (kops === false && (await avecDelai(tiersDansOffre(), 300, {})).etat !== 'oui') kops = null; } catch (_) { kops = null; }
+  return { v: 1, appareil, onglets, comptesOnglets, vus, verrou, ouverture, kops };
 }
 // `remplace` : l'API manque, un autre chemin garde la fonction (rien à faire).
 // `indispo` : rien ne la remplace ICI, aujourd'hui — l'app le dit, une fois.

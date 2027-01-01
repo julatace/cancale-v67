@@ -343,3 +343,11 @@ function etapes(f, nav, sites) {
     { cle: 'lecture', fait: lu },
   ];
 }
+
+// (1er janv. 2027) Kops n'est plus autorisé dans CE Chrome alors que ce vendeur l'a déjà lu dans VRM (dossier de l'extension déplacé =
+// nouvelle extension pour Chrome). L'extension le dit (`etat.ici.kops === false`) ; jamais lu ou pas su ⇒ rien (pas de reproche).
+export function avertKops(f, suivi) {
+  const ici = f && f.ext && f.ext.etat && f.ext.etat.ici, o = suivi && suivi.outils && suivi.outils.t3;
+  if (!ici || ici.kops !== false || !o || !(Number(o.pageLue) > 0 || Number(o.range) > 0 || Number(o.achats) > 0)) return null;
+  return { code: 'kops-ferme', cle: 'ext.avert.kops', vars: {}, geste: 'ouvrir-kops', pourquoi: 'ext.pourquoi.kops' };
+}

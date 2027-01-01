@@ -86,6 +86,8 @@ export default {
   "ext.compte.nonIdentifie": "Compte pas encore reconnu : ouvre ta boutique sur le site",
 
   "ext.avert.deuxComptes": "Deux comptes Vinted sont ouverts dans ce navigateur. VRM n’agit que pour {compte}, celui de vinted.fr. Garde un seul compte par navigateur.",
+  "ext.avert.kops": "Kops n’est pas autorisé dans ce Chrome. Ouvre kops.gg, touche l’icône VRM, puis « Autoriser ».",
+  "ext.pourquoi.kops": "Sans cet accès, VRM ne lit plus tes achats Kops. Chrome le redemande quand le dossier de l’extension change.",
   "ext.avert.toutArrete": "Tout est arrêté : aucun geste automatique ne part, sur aucun compte.",
 
   "ext.pastille.ok": "VRM agit",
