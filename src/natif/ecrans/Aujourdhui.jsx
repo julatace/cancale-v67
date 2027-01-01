@@ -1096,7 +1096,7 @@ export default function Aujourdhui({ titre, rienLu = undefined, gesteRienLu = nu
     // format : la règle des montants d'Aujourd'hui (`chiffres.montant`, Comptabilite.jsx : sans centimes dès 1 000 €) décide pour la
     // PAIRE — une case à 1 000 € ou plus ⇒ les deux sans centimes (« 2 447 € · 0 € »), sinon les deux avec.
     const pmEntier = !!pm && [pm.attente, pm.dispo].some((v) => v != null && Math.abs(Number(v)) >= 1000);
-    const valPm = (v) => (!pret && !pm ? undefined : !pm || v == null ? null : montant(v, pmEntier ? { entier: true } : undefined));
+    const valPm = (v) => (porteMonnaie === undefined || (!pret && !pm) ? undefined : !pm || v == null ? null : montant(v, pmEntier ? { entier: true } : undefined));
     // (17 déc., finitions) Le libellé reste COURT (« En attente », « Disponible ») et la couverture passe en 2ᵉ ligne, discrète
     // (« 1 compte sur 2 ») : à 390 px, « En attente · 1/2 comptes » sur une ligne était coupé (« 1/2 co… »). La case garde sa
     // hauteur (97 px) : rien ne bouge en dessous quand la ligne arrive.
