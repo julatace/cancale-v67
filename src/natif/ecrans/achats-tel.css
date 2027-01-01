@@ -288,6 +288,9 @@ html:root:root:root body .av3-tel .apt-carte[data-av-nouveau="1"] { box-shadow: 
    (sans achat prouvé : le logo du transporteur, même case), à droite le code puis le QR ; dessous le titre, et l'anneau près de la date. */
 .apt-pile .apt-retrait { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
 .apt-retrait > .apt-colis-photo { width: auto; height: auto; aspect-ratio: 1; border-radius: 0; }
+/* (1er janv., onglets-v3 V1) La moitié de la pile, dite en largeur de pile : avec `aspect-ratio`, Chrome posait parfois la 1re image sans compter le carré, et la carte grandissait après. */
+.apt-pile:not(.apt-photo) { container-type: inline-size; }
+.apt-pile .apt-retrait > .apt-colis-photo { aspect-ratio: auto; height: 50cqw; }
 .apt-case-logo { width: 100%; height: 100%; display: grid; place-items: center; }
 .apt-cote { position: relative; z-index: 2; display: flex; flex-direction: column; align-items: stretch; min-width: 0; padding: 6px 8px 8px; gap: 4px; container-type: inline-size; }
 .apt-retrait:has(> .apt-colis-bas) { --apt-textes: 1; --apt-textes-droite: 6px; }

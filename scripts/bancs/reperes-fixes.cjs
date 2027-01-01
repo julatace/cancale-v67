@@ -118,6 +118,9 @@ function sonde(duree) {
     for (const profil of PROFILS) for (const cas of ONGLETS) {
       const [onglet, variante] = cas.split(':');
       const base = fabriquerDemo();
+      // (1er janv.) La base GARDE ce que l’app y écrit, comme la vraie : sinon les numéros donnés ici se relisaient absents, et le bloc
+      // « Recharge pour revoir les bons numéros » couvrait l’écran au bout de 5 s — une panne fabriquée par le jeu.
+      base.garderEcritures = true;
       // `journee:retraits` : deux ventes « Retirée partout » publiées par une ouverture d'avant (la vidéo de Julien, 10 déc.) — la
       // liste rangée sur l'appareil (`vrm_retirer_partout`), inventée.
       const lsCas = variante === 'retraits' ? { vrm_retirer_partout: JSON.stringify({ v: 1, at: Date.now() - 3600e3, complet: true, ambigus: 0, pasSurs: [], items: [
