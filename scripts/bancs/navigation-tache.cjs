@@ -469,6 +469,8 @@ const lignesToutes = (pg) => pg.evaluate(() => [...document.querySelectorAll('[d
       console.log(`── ${qui} : K. À envoyer dans Ventes, À retirer dans Achats`);
       await essaie(`${qui} : colis à retirer`, async () => {
         const { ctx, pg, errs } = await ouvrir(b, tel, 'cat_bord');
+        // (1er janv.) On attend le FAIT (les cases de Ventes posées), pas une durée fixe : sur une machine de CI chargée, l'écran était lu avant elles (choix vide).
+        await pg.locator('[data-colis-onglet-choix]:visible').first().waitFor({ timeout: 30000 }).catch(() => {});
         const f = await pg.evaluate(() => ({ ecran: document.querySelector('.vrm-main').getAttribute('data-ecran'), choix: [...new Set([...document.querySelectorAll('[data-colis-onglet-choix]')].filter((x) => x.getClientRects().length).map((x) => x.getAttribute('data-colis-onglet-choix')))].join('|') }));
         // (10 déc. après-midi — Julien : « des onglets pour chaque cas ») LES QUATRE CASES de Ventes, visibles d'emblée, au téléphone
         // comme à l'ordinateur : En cours (`envoyer`) · Terminées · Annulées · Retours et litiges ; « Toutes » (la somme) les suit ;

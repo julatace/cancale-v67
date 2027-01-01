@@ -119,6 +119,8 @@ const appareil = async (b, mode, local = {}) => {
   const vp = mode === 'se' ? { width: 375, height: 667 } : tel ? { width: 390, height: 844 } : { width: 1512, height: 950 };
   const ctx = await b.newContext(tel ? { viewport: vp, isMobile: true, hasTouch: true, deviceScaleFactor: 2 } : { viewport: vp });
   await ctx.addInitScript((loc) => { try { if (!localStorage.getItem('__banc_pose__')) { localStorage.setItem('__banc_pose__', '1'); localStorage.setItem('vrm_acces_direct', '1'); localStorage.setItem('vrm_prenom', JSON.stringify('Julien')); localStorage.setItem('vrm_bascule_mineral_v1', '1'); localStorage.setItem('vrm_bienvenue_vue', JSON.stringify({ at: '2026-10-01T00:00:00Z' })); for (const [k, v] of Object.entries(loc || {})) localStorage.setItem(k, typeof v === 'string' ? v : JSON.stringify(v)); } } catch (_) {} }, local);
+  // Les onglets VISIBLES de la barre, à chaque image : { t, x: { id: gauche } } à chaque changement.
+  await ctx.addInitScript(() => { const L = window.__barreSuivi = []; let av = ''; const tour = () => { try { const n = document.querySelector('nav[data-n-onglets]'); const x = {}; if (n) for (const e of n.querySelectorAll(':scope > .n-onglet')) { const r = e.getBoundingClientRect(); if (r.width > 1 && getComputedStyle(e).visibility !== 'hidden') x[e.getAttribute('data-nav-entree') || '?'] = Math.round(r.left); } const k = JSON.stringify(x); if (k !== av && k !== '{}') { av = k; if (L.length < 40) L.push({ t: Math.round(performance.now()), x }); } } catch (_) {} requestAnimationFrame(tour); }; requestAnimationFrame(tour); });
   await ctx.route(/^https?:\/\/(?!localhost|127\.0\.0\.1)/i, (r) => (['image', 'media', 'font'].includes(r.request().resourceType()) || /^https?:\/\/[^/]*vinted\.net\//i.test(r.request().url()) ? r.abort() : r.continue()));
   await ctx.route('**/rest/v1/**', (route) => {
     const u = decodeURIComponent(metaVersData(route.request().url()));
@@ -333,6 +335,12 @@ const mesurePanneau = (pg) => pg.evaluate(() => {
       await essaie(`B ${qui}`, async () => {
         const ctx = await appareil(b, mode, { vinted_dark: sombre, vrm_colis_aposter: { total: 2, enRetard: 0, vinted: 2, ebay: 0, at: maintenant.getTime() } });
         let { pg, errs } = await ouvrirPage(ctx, '?tab=journee');
+        // (1er janv.) Sur un appareil neuf, la barre tient sa place, onglets cachés, tant que les sites ne sont pas lus (`data-barre-attente`, 12 s au
+        // plus) : on juge l'état MONTRÉ, pas ce qui est encore caché — et qu'une fois montré, aucun onglet ne bouge (B1b).
+        await pg.waitForFunction(() => { const n = document.querySelector('nav[data-n-onglets]'); return !!n && !n.hasAttribute('data-barre-attente'); }, null, { timeout: 30000 }).catch(() => {});
+        await pg.waitForTimeout(1500);
+        const suivi = await pg.evaluate(() => window.__barreSuivi || []), deb = suivi[0], fin = suivi[suivi.length - 1];
+        dit(!!deb && !!fin && Object.entries(deb.x).every(([id, x]) => fin.x[id] != null && Math.abs(fin.x[id] - x) <= 1), `B1b ${qui} : dès que la barre se montre, aucun onglet ne bouge ni ne disparaît`, JSON.stringify(suivi.slice(0, 6)));
         const m = await mesureBarre(pg);
         await capture(pg, `barre-${mode}-${sombre ? 'sombre' : 'clair'}`);
         // (27 déc., Julien : « Ne doit pas avoir leboncoin ») Leboncoin prouvé reste au Menu : ces entrées-là, dans cet ordre, rien d'autre.

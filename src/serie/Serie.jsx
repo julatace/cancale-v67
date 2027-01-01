@@ -11,6 +11,7 @@
 //  Refusé : une vue « pliée » ou « portée » générée ; tout serveur, toute clé, toute IA payante.
 // ══════════════════════════════════════════════════════════════════════════════════════════════════════════════════
 import React from 'react';
+import { observerTaille } from '../tailleObservee.js';
 import { lazySur } from '../chargementSur.js';
 import { Feuille, Bouton, Glyphe, Interrupteur, Pourquoi } from '../natif/index.js';
 import { IaClair } from '../ia/IaClair.jsx';   // (27 déc.) ce que l'IA fait, dit partout pareil
@@ -140,7 +141,7 @@ export default function Serie({ M: M0 = null, ouverte = true, fichiers = null, o
     const f = refHaut.current && refHaut.current.closest('.n-feuille'); const p = f && f.querySelector('.n-feuille-pied');
     if (!f || !p || typeof ResizeObserver === 'undefined') return undefined;
     const poser = () => f.style.setProperty('--se-pied', Math.ceil(p.getBoundingClientRect().height) + 'px');
-    poser(); const ro = new ResizeObserver(poser); ro.observe(p); return () => ro.disconnect();
+    poser(); return observerTaille([p], poser);
   }, [vue, ouverte]);
   React.useEffect(() => {
     const avant = refVue.current; refVue.current = vue; if (avant === vue || !refHaut.current) return;

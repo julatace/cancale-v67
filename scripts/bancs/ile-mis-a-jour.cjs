@@ -7,8 +7,10 @@
 //  390 et 1512 sombre. On juge par la GÉOMÉTRIE (jamais un libellé) :
 //    I1 · pendant 9 s après l'ouverture, chaque fois que l'île `temps-reel-neuf` est là, son rectangle ne coupe aucun titre
 //         (h1, h2), bouton, lien ou champ visible hors de l'île ;
-//    I2 · à 1512 (le milieu de la barre est libre), elle se montre encore sur au moins un écran : la confirmation n'est pas
-//         simplement supprimée.
+//    I2 · à 1512, elle se montre sur CHAQUE écran où rien ne la fait taire (la raison du silence est lue dans la page : une lecture
+//         encore dite, l'heure déjà dans l'en-tête, Argent, un contrôle à sa place), et sur deux écrans au moins : jamais supprimée.
+//  (31 déc.) La donnée neuve n'est plus attendue au hasard du sondage : l'écran prêt (aucune ligne « en cours de lecture », aucun os), le
+//  banc donne à la veille de l'app une ligne écrite à l'instant (`__vrmVeille.recu`, le message du temps réel), puis juge l'île.
 //  MUTATION=1 : la garde retirée dans la page (window.__vrmIleSansGarde) n'est pas possible sans rebâtir ; pour prouver le banc
 //  rouge, le lancer sur un `dist` d'avant (BANC_DIST=…) : I1 rouge à 390 (Aujourd'hui, Achats…).
 //    node scripts/bancs/ile-mis-a-jour.cjs   (BANC_DIST=<dist> · VUES=390,1512 · ECRANS=journee,… · BANC_CAPTURES=<dossier>)
@@ -35,9 +37,10 @@ function mesurer() {
   const ri = ile.getBoundingClientRect();
   if (!ri.width || !ri.height) return null;
   const coupe = [];
+  const bt = (e) => { if (!/^H[12]$/.test(e.tagName)) return e.getBoundingClientRect(); const g = document.createRange(); g.selectNodeContents(e); return g.getBoundingClientRect(); };   // un titre : la boîte de son TEXTE
   for (const el of document.querySelectorAll('h1, h2, button, a[href], [role="button"], input')) {
     if (ile.contains(el) || el.closest('.n-ile-zone')) continue;
-    const r = el.getBoundingClientRect();
+    const r = bt(el);
     if (!r.width || !r.height || r.top >= ri.bottom || r.bottom <= ri.top || r.right <= ri.left || r.left >= ri.right) continue;
     const cs = getComputedStyle(el); if (cs.visibility === 'hidden' || cs.display === 'none' || Number(cs.opacity) === 0) continue;
     coupe.push(el.tagName.toLowerCase() + (el.getAttribute('aria-label') ? '[' + el.getAttribute('aria-label').slice(0, 20) + ']' : '') + '@' + Math.round(r.left) + ',' + Math.round(r.top));
@@ -45,33 +48,56 @@ function mesurer() {
   return { rect: [Math.round(ri.left), Math.round(ri.top), Math.round(ri.right), Math.round(ri.bottom)], coupe };
 }
 
+// L'écran est prêt : plus de squelette ni de ligne d'état de lecture (ce qui fait taire l'île, à raison).
+const pret = () => !!document.querySelector('.vrm-main') && !!window.__vrmVeille && ![...document.querySelectorAll('[data-etat-lecture], .vrm-main [data-squelette]')].some((e) => e.getClientRects().length && getComputedStyle(e).visibility !== 'hidden');
+// Pourquoi l'île aurait raison de se taire ICI (les règles de src/VeilleTempsReel.jsx, relues dans la page rendue) ; '' ⇒ elle doit se montrer.
+function silence() {
+  const vu = (s) => [...document.querySelectorAll(s)].some((e) => e.getClientRects().length);
+  const r = document.documentElement, c = document.getElementById('vrm-contenu');
+  if (r.hasAttribute('data-tete-lu') || vu('.n-tb-lu')) return 'heure dans l’en-tête';
+  if (c && c.getAttribute('data-espace') === 'argent') return 'argent';
+  if (vu('[data-etat-lecture]')) return 'lecture en cours';
+  const bt = (e) => { if (!/^H[12]$/.test(e.tagName)) return e.getBoundingClientRect(); const g = document.createRange(); g.selectNodeContents(e); return g.getBoundingClientRect(); };   // un titre : la boîte de son TEXTE
+  const z = document.querySelector('.n-ile-zone'), b = z ? z.getBoundingClientRect() : { left: 0, right: innerWidth, top: 10 }, x = (b.left + b.right) / 2;
+  for (const el of document.querySelectorAll('h1, h2, button, a[href], [role="button"], input')) { if (z && z.contains(el)) continue; const q = bt(el); if (!q.width || !q.height || q.top > b.top + 56 || q.bottom < b.top || q.right < x - 120 || q.left > x + 120) continue; const cs = getComputedStyle(el); if (cs.visibility === 'hidden' || cs.display === 'none' || Number(cs.opacity) === 0) continue; return 'place prise : ' + (el.getAttribute('aria-label') || el.innerText || el.tagName).replace(/\s+/g, ' ').slice(0, 24); }
+  return '';
+}
+
 (async () => {
   await new Promise((r) => P.srv.listen(P.PORT, r));
   const nav = await pw.chromium.launch({ executablePath: '/opt/pw-browsers/chromium', args: ['--no-sandbox', '--no-proxy-server', '--disable-gpu', '--disable-dev-shm-usage', '--use-angle=swiftshader'] });
   try {
     for (const W of VUES) {
-      let vueUneFois = 0;
+      let vueUneFois = 0; const raisons = [];
       for (const ecran of ECRANS) {
         let o = null;
         try {
           o = await P.ouvrir(nav, { W, sombre: true, b: P.base(), url: '/manifest.webmanifest', ls: { vrm_aide_installation: JSON.stringify({ vue: true, visites: 99 }) } });
           await o.pg.goto(`http://localhost:${P.PORT}/?tab=${ecran}`, { waitUntil: 'domcontentloaded' }).catch(() => {});
           await o.pg.waitForSelector('.vrm-main', { timeout: 25000 }).catch(() => {});
-          // (robustesse CI lent) fenêtre portée à 14 s : sur le runner saturé la confirmation temps-réel met plus de 9 s à
-          // apparaître ⇒ le banc concluait « 0 écran » à tort. On SORT dès que l'île a été bien vue (5 mesures, ~0,6 s de
-          // présence, assez pour juger si elle coupe) : aucun surcoût quand elle arrive vite. Assertions I1/I2 inchangées.
-          let vue = 0, pire = null; const fin = Date.now() + 14000;
-          while (Date.now() < fin) {
+          let vue = 0, pire = null, dit0 = false; const voir = async (ms) => { for (const fin = Date.now() + ms; Date.now() < fin && vue < 5;) {
             const m = await o.pg.evaluate(mesurer).catch(() => null);
-            if (m) { vue++; if (m.coupe.length && !pire) { pire = m; await o.pg.screenshot({ path: path.join(CAPT, `ile-mis-a-jour-${W}-${ecran}.png`) }).catch(() => {}); } if (vue >= 5) break; }
+            if (m) { vue++; if (m.coupe.length && !pire) { pire = m; await o.pg.screenshot({ path: path.join(CAPT, `ile-mis-a-jour-${W}-${ecran}.png`) }).catch(() => {}); } }
+            if (!vue && !dit0 && ms > 9000 && await o.pg.evaluate(pret).catch(() => false)) { dit0 = true; break; }
             await o.pg.waitForTimeout(120);
+          } };
+          await voir(45000);   // jusqu'à l'écran prêt (ou l'île déjà venue seule)
+          let raison = '';
+          if (!vue) {
+            await o.pg.waitForTimeout(800);
+            raison = (await o.pg.evaluate(silence).catch(() => '?')) || (dit0 ? '' : 'écran jamais prêt');
+            await o.pg.evaluate(() => { try { window.__vrmVeille.recu({ id: 'harvest_555000111_listings', cap: new Date().toISOString() }); } catch (_) {} });
+            await voir(5000);
+            if (!vue && !raison) raison = (await o.pg.evaluate(silence).catch(() => '')) || 'AUCUNE';
           }
+          raisons.push(`${ecran} : ${vue ? 'vue' : raison}`);
+          if (W >= 900 && !vue) dit(raison !== 'AUCUNE' && raison !== 'écran jamais prêt', `I2 ${W} ${ecran} : l'île se tait pour une raison`, raison);
           if (vue) vueUneFois++;
           dit(!pire, `I1 ${W} ${ecran} : l'île « Mis à jour » ne coupe ni titre ni contrôle (${vue ? 'vue' : 'tue'})`, pire ? `île ${pire.rect} sur ${pire.coupe.slice(0, 4).join(' ')}` : '');
         } catch (e) { dit(false, `I1 ${W} ${ecran} : écran ouvert`, String(e.message || e).slice(0, 160)); }
         if (o) await o.ctx.close().catch(() => {});
       }
-      if (W >= 900) dit(vueUneFois > 0, `I2 ${W} : la confirmation se montre encore là où elle ne cache rien (${vueUneFois} écran(s))`);
+      if (W >= 900) dit(vueUneFois >= Math.min(2, ECRANS.length), `I2 ${W} : la confirmation se montre encore là où elle ne cache rien (${vueUneFois} écran(s)) — ${raisons.join(' ; ')}`);
     }
   } finally { await nav.close().catch(() => {}); P.srv.close(); }
   console.log(`\n${ok} vert(s), ${ko} rouge(s)`);
