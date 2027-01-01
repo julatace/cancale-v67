@@ -211,7 +211,7 @@ export default function CarteStats({ owner = '', page, sel, sources, regles, reg
           titre: titreDe(x),
           // (5 nov., chantier E1, §5) Un « — » dit sa raison sous le libellé ; un montant qui
           // laisse des ventes « à dater » le dit aussi.
-          raison: raisonCourte(x),
+          raison: x.ferme ? '' : raisonCourte(x),   // (1er janv.) un cadenas n'est pas « pas lu »
           onClick: aller(x),
           attrs: { ...attrsDeValeur(x, page), ...(x.attrs || {}), ...(x.def && x.def.local && x.def.attrs ? x.def.attrs : {}), ...(x.ferme ? {} : (plus(x) || {})) },
         }))}>

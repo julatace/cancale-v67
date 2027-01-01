@@ -15,6 +15,7 @@ import { ouvrirOffres } from './ouvrirOffres.js';
 import { cleNomOffre, PRIX_OFFRES_CENTIMES } from './offresInclus.js';
 import { Cadenas } from './Cadenas.jsx';
 import { Bouton } from '../natif/Bouton.jsx';
+import { dernieresSommes } from '../porteHorsLigne.js';
 import { tr, monnaie } from '../i18n/index.js';
 
 // L'état « sommes ouvertes ? » suivi en direct (réponse du serveur partagée). Vrai seulement sur un « oui » lu.
@@ -30,6 +31,30 @@ export function useCalculsEtat() {
   const [e, setEt] = React.useState(() => calculsDansOffreApp(abonnementPublie()).etat);
   React.useEffect(() => suivreAbonnement((x) => setEt(calculsDansOffreApp(x).etat)), []);
   return e === 'oui' ? true : e === 'non' ? false : undefined;
+}
+
+// (1er janv., nouveau-client-abonnement) LES SOMMES HORS DES ÉCRANS DE CALCUL (« Vendu » d'Aujourd'hui, « À venir », le net d'une
+// vente, la valeur des annonces) : 'oui' · 'non' (un cadenas) · 'attente' (en lecture : rien n'est montré) · 'passu' (« — »). Pas
+// encore de réponse ⇒ la DERNIÈRE offre lue sur cet appareil pour CE compte VRM (serveur en panne : un abonné garde ses chiffres, un
+// Gratuit ne les voit jamais, même un instant) ; rien de gardé ⇒ 'attente', puis 'passu' après 12 s.
+const sommesDe = (x) => {
+  if (!x || typeof x !== 'object') return 'attente';
+  const c = calculsDansOffreApp(x);
+  // Une réponse sans `plan` (le serveur le rend toujours) ne dit rien de l'offre : on ne ferme que sur un « non » lu.
+  return c.etat === 'non' ? 'non' : 'oui';
+};
+const sommesMaintenant = (uid) => {
+  const x = abonnementPublie();
+  if (x && typeof x === 'object') return sommesDe(x);
+  const avant = typeof localStorage === 'undefined' ? null : dernieresSommes(localStorage, uid);
+  return avant == null ? 'attente' : avant ? 'oui' : 'non';
+};
+export function useSommes(uid = '') {
+  const [e, setE] = React.useState(() => sommesMaintenant(uid));
+  const [tard, setTard] = React.useState(false);
+  React.useEffect(() => { const f = () => setE(sommesMaintenant(uid)); f(); return suivreAbonnement(f); }, [uid]);
+  React.useEffect(() => { if (e !== 'attente') return undefined; const t = setTimeout(() => setTard(true), 12000); return () => clearTimeout(t); }, [e]);
+  return e === 'attente' && tard ? 'passu' : e;
 }
 
 // (27 déc.) L'offre PAS LUE (réponse absente ou illisible) : les écrans d'argent ne montrent ni leurs chiffres ni leur porte — la page restait

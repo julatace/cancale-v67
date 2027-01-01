@@ -111,12 +111,16 @@ export function effacerLaissezPasser(stock, uid) {
 
 // Le dernier état de l'abonnement LU DU SERVEUR, gardé pour le hors ligne : les
 // seuls champs qui décident de l'écran (aucun prix, aucun identifiant Stripe).
-const CHAMPS_ABO = ['acces', 'lecture', 'statut', 'annuleFinPeriode', 'finPeriode', 'proprietaire', 'configure', 'peutGerer', 'obligatoire'];
+const CHAMPS_ABO = ['acces', 'lecture', 'statut', 'annuleFinPeriode', 'finPeriode', 'proprietaire', 'configure', 'peutGerer', 'obligatoire', 'sommes'];   // (1er janv.) `sommes` : les calculs sont-ils dans SON offre (oui/non), jamais un montant
 export function noterAbonnement(stock, uid, x, maintenant = Date.now()) {
   if (!uid || !x || typeof x !== 'object') return false;
   const o = {};
   for (const c of CHAMPS_ABO) if (x[c] !== undefined) o[c] = x[c];
   try { stock.setItem(cleAboDernier(uid), JSON.stringify({ uid: String(uid), at: maintenant, x: o })); return true; } catch (_) { return false; }
+}
+// Les sommes étaient-elles dans son offre à la dernière lecture ? true · false · null (rien de gardé pour CE compte VRM).
+export function dernieresSommes(stock, uid) {
+  try { const d = uid ? JSON.parse(stock.getItem(cleAboDernier(uid)) || 'null') : null; return d && d.uid === String(uid) && d.x && typeof d.x.sommes === 'boolean' ? d.x.sommes : null; } catch (_) { return null; }
 }
 // Ce que l'app publie hors ligne : le dernier état connu ; un essai ou un
 // abonnement RÉSILIÉ dont la fin est passée devient « sans abonnement » (aperçu
