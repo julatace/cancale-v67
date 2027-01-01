@@ -25,6 +25,7 @@
 // `hors` = le chiffre n'a pas de sens pour cette sélection (« — », et la
 // feuille ne le propose pas). Exécuté par scripts/audit-carte-chiffres.cjs.
 
+import { zeroPasSu, zeroPasSuPeriode } from '../periodeLue.js';
 import { aposterPartiel, nomsManqueVinted } from '../colisCouverture.js';
 import { aVenirPour } from '../argentAVenir.js';
 import { enLigneTousSites } from '../enLigneSites.js';   // (17 déc.) les annonces en ligne de TOUS les sites
@@ -274,6 +275,7 @@ export const recuPublie = (publie, ym, maintenant = Date.now()) => {
   if (!publie.recu || typeof publie.recu !== 'object' || Array.isArray(publie.recu)) return { valeur: null, raison: 'ancienne-app' };
   const recu = publie.recu[ym] == null ? 0 : Number(publie.recu[ym]);
   if (!isFinite(recu) || recu < 0) return { valeur: null, raison: 'illisible' };
+  if (zeroPasSuPeriode(recu, publie.luDepuis, ym)) return { valeur: null, raison: 'pasRelu' };   // (1er janv. 2027) src/periodeLue.js
   const src = publie.sources && typeof publie.sources === 'object' ? publie.sources : null;
   if (!src) return { valeur: null, raison: 'illisible' };
   const manque = Object.entries(src).filter(([, v]) => v === 'pasSu').map(([k]) => k);
@@ -428,6 +430,8 @@ export const valeurChiffre = (id, place, sources, sel, regles, maintenant = Date
     // (`attente`). Rien ne change la valeur ni `partiel` : l'écran montre la somme connue et NOMME le manque dessous (§5).
     const dit = { pasLus: manque, sansMontant: nc.length, attente };
     if (partiel && !(val > 0)) return vide('partiel', { p, manque: [...manque, ...nc.map((x) => x.plateforme)], ...dit });
+    // (1er janv. 2027) Un 0 de la période EN COURS se prouve (src/periodeLue.js) : ventes Vinted pas relues depuis son début ⇒ « — ».
+    if ((!plateforme || plateforme === 'Vinted') && !sansCompte && zeroPasSu({ valeur: r.n, luAt: login && V.lus ? V.lus[login] : V.luAt, de: B.de, a: B.a, maintenant })) return vide('pasRelu', { p });
     return { valeur: val, partiel, manque: [...new Set([...manque, ...nc.map((x) => x.plateforme)])], hors: '', p, raison: '', ...dit };
   }
   if (id === 'benefice' || id === 'declarer' || id === 'urssaf') {
@@ -481,8 +485,11 @@ export const valeurChiffre = (id, place, sources, sel, regles, maintenant = Date
     // sont dans AUCUN mois (§5). Rien de daté ce mois et des ventes à dater : « 0 € » dirait
     // « rien reçu » alors qu'on ne SAIT pas ⇒ « — », la raison nommée. Un montant daté reste,
     // le manque écrit à côté (`aDater`) — jamais caché.
-    const nAd = Number(S.ligneUrssaf && S.ligneUrssaf.aDater && S.ligneUrssaf.aDater.n) || 0;
-    if (nAd > 0 && !(R.valeur > 0)) return vide('a-dater', { p, aDater: nAd });
+    const AD = S.ligneUrssaf && S.ligneUrssaf.aDater, nAd = Number(AD && AD.n) || 0;
+    // (1er janv. 2027) Seules celles qui PEUVENT être de cette année-là (`peut`, src/aDaterAnnee.js) retiennent le 0 : 1 229 ventes de 2023 à 2026
+    // sans date cachaient « 0 € reçu » de janvier pour toujours. Publication d'avant `peut` ⇒ toutes, comme avant.
+    const PA = AD && AD.peut && typeof AD.peut === 'object' ? AD.peut[ym.slice(0, 4)] : null, nPeut = AD && AD.peut && typeof AD.peut === 'object' ? (Number(PA && PA.n) || 0) + (Number(AD.sansDateVente) || 0) : nAd;
+    if (nPeut > 0 && !(R.valeur > 0)) return vide('a-dater', { p, aDater: nAd });
     return { valeur: R.valeur, partiel: R.partiel, manque: R.manque, hors: '', p, raison: '', aDater: nAd };
   }
   if (id === 'aposter') {
@@ -605,7 +612,7 @@ export const RAISON_COURTE = {
   frais: 'frais pas lus', cotisations: 'statut à choisir', rien: 'rien à compter', aucune: 'aucune vente',
   statut: 'statut à choisir', absente: 'ouvre Ventes',
   // (1er déc., un client sans aucune commande lue — Vinted répond 404 sur la liste) : rien à ouvrir, la vraie raison.
-  ventesPasLues: 'ventes pas encore lues', ancienne: 'à relire', 'ancienne-app': 'à relire', illisible: 'pas lu',
+  ventesPasLues: 'ventes pas encore lues', pasRelu: 'Vinted pas relu depuis', ancienne: 'à relire', 'ancienne-app': 'à relire', illisible: 'pas lu',
   // (6 nov., onglets A) des envois sans geste « Colis fait » : le nombre n'est pas su.
   nonNotes: 'envois pas notés',
   // (11 nov., états vides) aucun compte relié, prouvé : rien ne sera lu tant qu'il n'y en a pas.

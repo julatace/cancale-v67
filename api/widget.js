@@ -1,4 +1,5 @@
 import './_lib/sans-bruit.js';
+import { zeroPasSuPeriode } from '../src/periodeLue.js';
 import { sbCle } from './_lib/cle.js';
 import { lireLignesLitiges, litigesParTransaction, txnAvecLitige, ventesAvecLitigesLues, litigeFilEtat } from './_lib/litige-fil.js';   // (28 déc.) le litige lu dans la conversation
 import { contexteVendeur, proprietaireCourant } from './_lib/owner.js';
@@ -904,6 +905,7 @@ export function recuDuMoisPublie(publie, ym, maintenant = Date.now()) {
   if (!publie.recu || typeof publie.recu !== 'object' || Array.isArray(publie.recu)) return vide('ancienne-app');
   const recu = publie.recu[ym] == null ? 0 : Number(publie.recu[ym]);
   if (!isFinite(recu) || recu < 0) return vide('illisible');
+  if (zeroPasSuPeriode(recu, publie.luDepuis, ym)) return vide('pasRelu');   // (1er janv. 2027) la règle de l'app : src/periodeLue.js
   const src = (publie.sources && typeof publie.sources === 'object') ? publie.sources : null;
   if (!src) return vide('illisible');
   const manque = Object.entries(src).filter(([, v]) => v === 'pasSu').map(([k]) => k);
@@ -1188,6 +1190,9 @@ export default async function handler(req, res) {
     // (1er nov., audits A2/A10) Des ventes du mois dont l'argent ne se lit pas
     // (prix Vinted pas lu, montant Vestiaire pas sûr) : publiées par l'app à
     // côté du montant ⇒ « au moins » (jamais un total partiel présenté complet).
+    // (1er janv. 2027) « 0 € ce mois » se prouve (src/periodeLue.js) : photo d'avant toute lecture de ce mois, ou aucune photo de ce mois (les
+    // e-mails seuls ne prouvent pas « aucune vente ») ⇒ `null`, « — ».
+    const venduPasSu = salesMonth === 0 && (moneySource !== 'app' || zeroPasSuPeriode(0, snap.luDepuis, ym));
     const moneyNonComptees = moneySource === 'app' ? (Number(snap.caMoisNonComptees) || 0) + sansPrixPhoto : (sansPrixEmails > 0 ? sansPrixEmails : null);
     // Argent REÇU ce mois : la ligne publiée par l'app (voir `recuDuMoisPublie`),
     // plus les emails de finalisation — une seule règle, celle de Ma journée.
@@ -1244,12 +1249,12 @@ export default async function handler(req, res) {
       // nombre est la photo de l'app à cette heure-là, pas une relecture.
       pickupSortis: pubRetirer ? pubRetirer.sortis : null,
       pickupPhoto: pubRetirer && pubRetirer.nonRelus > 0 && pubRetirer.at ? new Date(pubRetirer.at).toISOString() : null,
-      moneyMonth: Math.round(moneyMonth),
-      salesMonth,
+      moneyMonth: venduPasSu ? null : Math.round(moneyMonth),
+      salesMonth: venduPasSu ? null : salesMonth,
       moneySource, // 'app' = identique à l'écran de l'app · 'emails' = repli
       // (17 déc., lot stats-tous-sites) Le repli sur les e-mails ne voit que les ventes VINTED : Leboncoin, eBay et Vestiaire
       // n'y sont pas ⇒ « au moins », les sites manquants NOMMÉS (jamais Vinted seul présenté comme le CA du mois).
-      moneyAuMoins: moneyNonComptees > 0 || moneySource === 'emails' || photoVieille, moneyNonComptees,
+      moneyAuMoins: !venduPasSu && (moneyNonComptees > 0 || moneySource === 'emails' || photoVieille), moneyNonComptees,
       moneyManque: moneySource === 'emails' ? ['Leboncoin', 'eBay', 'Vestiaire'] : [],
 
       ...recu,

@@ -1,5 +1,6 @@
 // Découpé d'App.jsx (démarrage léger, 8 nov.) : chargé à la demande par App.jsx.
 // Déplacement MÉCANIQUE (le code est celui d'App.jsx, inchangé) — voir docs/passation/2026-11-08-demarrage-leger.md.
+import { moisLu } from '../periodeLue.js';
 import { lectureCompleteDe } from '../premiereLecture.js';   // (24 déc., arrivee-client — 54)
 import { sansFormule } from '../celluleCsv.js';
 import { coutRetoursMois } from '../coutRetours.js';   // (24 déc., compta-juste-2, 162)
@@ -6200,7 +6201,7 @@ function FriseJournee({ liveStats, photosEntre = null, onVentes = null, onSemain
   const prepVerse = useEnPreparation(CLES_VERSE_JOURNEE);
   const baseKOJ = useBaseKO();
   const vendu = venduEtat(liveStats) !== 'lu' ? (venduEtat(liveStats) === 'pasSu' ? null : undefined)
-    : { lignes: liveStats.venduLignes, manque: [...(liveStats.venduManque || []), ...(liveStats.venduEnAttente ? ['lecture en cours'] : [])], nonComptees: liveStats.venduNonComptees || [] };
+    : { lignes: liveStats.venduLignes, manque: [...(liveStats.venduManque || []), ...(liveStats.venduEnAttente ? ['lecture en cours'] : [])], nonComptees: liveStats.venduNonComptees || [], luAt: liveStats.venduLuAt, lus: liveStats.venduLus };
   const colisFaits = pret ? { vinted: ship, lbc: lbcF, vc: vcF } : {};
   const maintenant = maint || Date.now();
   const minuit = new Date(maintenant); minuit.setHours(0, 0, 0, 0);
@@ -12645,7 +12646,9 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
       // de 0 h 30 n'est plus la veille sur un appareil réglé ailleurs.
       for (const l of lignes) if (l && l.ts && l.ts >= t0) { const k = jourVente(l.ts); if (!k) continue; recuJours[k] = r2((recuJours[k] || 0) + l.eur); }
       const avant = chargerPublie('vinted_urssaf_mois', null);   // (13 nov.) une publication en attente compte
-      const charge = { mois: liste, aDater: ad, ecartees: ecartees.length, sources, declare: declarables.declare, recu, recuJours, nonComptees };
+      // (1er janv. 2027) le mois de la dernière lecture des ventes : le widget et l'extension n'écrivent « 0 € » d'un mois neuf qu'après elle.
+      const luDepuis = moisLu(Math.max(0, ...Object.entries(lecturesVentesVinted(accounts)).filter(([u]) => !acctOff(u)).map(([, t]) => t)));
+      const charge = { mois: liste, aDater: ad, ecartees: ecartees.length, sources, declare: declarables.declare, recu, recuJours, nonComptees, ...(luDepuis ? { luDepuis } : {}) };
       const memeChose = avant && JSON.stringify({ mois: avant.mois, aDater: avant.aDater, ecartees: avant.ecartees, sources: avant.sources, declare: avant.declare, recu: avant.recu, recuJours: avant.recuJours, nonComptees: avant.nonComptees }) === JSON.stringify(charge);
       // ⚠️ (1er nov., audit A8) `at` = l'heure d'une LECTURE complète, pas d'un
       // changement. Le widget refuse une ligne de plus de 3 jours ou d'un autre
@@ -12662,7 +12665,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
       // (moins de 6 h, publiée ici ou par un autre appareil) : il ne la refait que si elle manque ou a vieilli.
       // (27 déc., audit « chiffres ») … sauf quand un écran a PROUVÉ qu'elle ne dit plus la même chose (`argentPerime`).
       if (only === 'calculs' && !argentPerime() && Number.isFinite(atAvant) && maintenant - atAvant < 6 * 3600000) return;
-      if (!memeChose || !fraiche || argentPerime()) save('vinted_urssaf_mois', { ...charge, at: maintenant });
+      if (!memeChose || !fraiche || (avant.luDepuis || '') !== luDepuis || argentPerime()) save('vinted_urssaf_mois', { ...charge, at: maintenant });
     } catch (_) {}
   }, [sales.items, sales.failedUids, declarables, lbcLu, ebayCmd, declUrssaf, ventesVc, recuNonComptees]);
   // (26 déc., ro-gestion) LE DÉTAIL pour les pages « Gestion » de l'extension : les MÊMES lignes que la ligne ci-dessus, dans SA ligne

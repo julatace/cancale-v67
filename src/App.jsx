@@ -499,6 +499,7 @@ import {cibleEbay, bilanCommandeEbay} from "./ebayParcours.js";
 // ⟦→ ecrans/Comptabilite.jsx #28⟧
 import {argentAVenir,aVenirPour,texteDatePrevue} from './argentAVenir.js';
 import {resumePorteMonnaie} from './porteMonnaie.js';
+import { moisLu } from './periodeLue.js';   // (1er janv. 2027) un 0 se prouve
 import {VERSEMENT_VUES_SELECT,vuesFinalisees} from './versementPeriode.js';
 import { parcoursVenteVc } from './parcoursVestiaire.js';   // (15 nov.) l'étape d'une vente Vestiaire à venir (une règle)
 import { resumeEtapes, couvertureAVenir, ouvrirArgentAVenir } from './argentAVenirResume.js';   // (15 nov.) l'écran « Argent à venir » : son résumé ici ; l'écran (`ArgentAVenirEcran`) à son ouverture (17 déc., budget-ventes)
@@ -10018,6 +10019,9 @@ const lecturesVentesVinted = (comptes) => {
   for (const a of (comptes || [])) { const u = String((a && a.vinted_user_id) || ''); const t = u ? _harvestSeen[`${u}_orders_sold`] : NaN; if (Number.isFinite(t)) out[u] = t; }
   return out;
 };
+// (1er janv. 2027) La dernière lecture des ventes Vinted (le compte lu le plus récemment), et celle de chaque compte par pseudo : un 0 de la
+// période en cours se prouve avec (src/periodeLue.js). Aucun compte Vinted ⇒ rien (`undefined` : la règle ne s'applique pas).
+const lectureVendu = (comptes, ecarte) => { const L = lecturesVentesVinted(comptes), lus = {}; let t = 0; for (const a of (comptes || [])) { const u = String((a && a.vinted_user_id) || ''); if (!L[u] || (typeof ecarte === 'function' && ecarte(u))) continue; lus[String(a.login || u)] = L[u]; t = Math.max(t, L[u]); } return t ? { venduLuAt: t, venduLus: lus } : {}; };
 // `ventes` : la liste Vinted lue (tableau) · `ko` : uid pas lus · `comptes` : comptes liés ·
 // `ecarte(uid)` : écarté par son choix · `cleEcarte` : ce qui fait changer `ecarte`.
 // (24 nov., vente-mail-annonce) LES E-MAILS DE VENTE BRUTS (projetés, 30 j — `lireVentesEmail`, la même lecture gardée 60 s) :
@@ -29827,7 +29831,7 @@ function JournalSemaineCarte({ liveStats }) {
   const [vcF] = useLigneSynchro('vrm_vc_colis_done', lireVcDone);
   // (6 nov., onglets A) `undefined` = en cours (« lecture… »), `null` = pas su (`venduEtat`).
   const vendu = venduEtat(liveStats) !== 'lu' ? (venduEtat(liveStats) === 'pasSu' ? null : undefined)
-    : { lignes: liveStats.venduLignes, manque: [...(liveStats.venduManque || []), ...(liveStats.venduEnAttente ? ['lecture en cours'] : [])], nonComptees: liveStats.venduNonComptees || [] };
+    : { lignes: liveStats.venduLignes, manque: [...(liveStats.venduManque || []), ...(liveStats.venduEnAttente ? ['lecture en cours'] : [])], nonComptees: liveStats.venduNonComptees || [], luAt: liveStats.venduLuAt, lus: liveStats.venduLus };
   const J = journalSemaine({ vendu, joursBenef: pub, colisFaits: pret ? { vinted: ship, lbc: lbcF, vc: vcF } : {}, R: REGLES_JOURNAL });
   const [replie, setReplieB] = React.useState(() => { try { return repliePourSemaine(localStorage.getItem('vrm_journal_replie'), J.lundi); } catch (_) { return false; } });
   const basculer = () => { const n = !replie; setReplieB(n); try { if (n) localStorage.setItem('vrm_journal_replie', J.lundi); else localStorage.removeItem('vrm_journal_replie'); } catch (_) {} };
@@ -30389,7 +30393,7 @@ function useSourcesCarte(liveStats) {
     // sans ses lignes) = `undefined`, « lecture… » ; `venduPasSu` = `null`, « pas lu ». Avant,
     // les deux disaient « pas lu » : à chaque ouverture, la carte annonçait une panne.
     vendu: venduEtat(liveStats) !== 'lu' ? (venduEtat(liveStats) === 'pasSu' ? null : undefined)
-      : { lignes: liveStats.venduLignes, manque: liveStats.venduManque || [], enAttente: !!liveStats.venduEnAttente, nonComptees: liveStats.venduNonComptees || [] },
+      : { lignes: liveStats.venduLignes, manque: liveStats.venduManque || [], enAttente: !!liveStats.venduEnAttente, nonComptees: liveStats.venduNonComptees || [], luAt: liveStats.venduLuAt, lus: liveStats.venduLus },
     beneficeDe: (p) => ({ B: beneficeDe({ pub, compta, ligneUrssaf, regime }, p), etat }),
     joursBenef: pub, etatBenef: etat, ligneUrssaf, colisAPoster, colisARetirer, dorment, live: liveStats || null, annoncesSites,
     // (6 nov.) Une publication absente que l'écran ouvert est en train de préparer : « lecture… ».
@@ -36717,6 +36721,7 @@ function AppCoeur() {
         // l'affichage seulement (« Meilleure vente ») : jamais pour relier, jamais dans un total. Lu sur la vente elle-même.
         venduTitres: titresVendu({ vinted: ventesCoqueEmail, lbc: lbcCoqueLu === true ? ((lbcVentes && lbcVentes.ventes) || []) : [], ebay: Array.isArray(ebayCommandes) ? ebayCommandes : [], vestiaire: ventesVcCoque || [] }),
         venduPhotos: photosVendu({ vinted: ventesCoqueEmail, lbc: lbcCoqueLu === true ? ((lbcVentes && lbcVentes.ventes) || []) : [], ebay: Array.isArray(ebayCommandes) ? ebayCommandes : [], vestiaire: ventesVcCoque || [] }, (o) => photoArticle(o) || photoArticle(o && Array.isArray(o.lineItems) ? o.lineItems[0] : null)),
+        ...lectureVendu(vintedAccounts, ecarte),
         venduManque, venduEnAttente: lbcCoqueLu === undefined || ebayCommandes === undefined || ventesVcCoque === undefined || etatMailsCoque === 'pasSu',   // (1er janv.) e-mails de vente illisibles : « au moins », relus dans 2 min
         // (17 déc., lot stats-tous-sites) Les sites dont la base PROUVE qu'ils sont utilisés (ou pas) : un site prouvé
         // absent n'est jamais « manquant » dans les annonces en ligne de tous les sites (src/enLigneSites.js).
@@ -36833,7 +36838,7 @@ function AppCoeur() {
     if (aV.valeur != null && !aV.partiel) base0.aVenir = Math.round(aV.valeur);
     // (30 nov., lot benefices-jours) `ym` : le mois que `caMois` / `ventesMois` comptent (calendrier de l'appareil, celui de
     // `resumeVendu`) — le widget compare ce mois au mois de Paris (api/_lib/mois-widget.js) au lieu de l'heure UTC de la photo.
-    const data = { ...base0, ym: moisCalendrier(new Date()), caMois: Math.round(liveStatsVus.caMois || 0), ventesMois: liveStatsVus.ventesMois || 0, caMoisNonComptees: liveStatsVus.venduNonCompteesMois || 0, ...(onlinePasSu ? { onlineRaison: onlinePasSu } : onlineRaisonSites ? { onlineRaison: onlineRaisonSites } : { onlineAt: jourParis() }), aExpedier: aExpedierPourCarte(load('vrm_colis_aposter', null)) };
+    const data = { ...base0, ym: moisCalendrier(new Date()), caMois: Math.round(liveStatsVus.caMois || 0), ventesMois: liveStatsVus.ventesMois || 0, caMoisNonComptees: liveStatsVus.venduNonCompteesMois || 0, ...(liveStatsVus.venduLuAt ? { luDepuis: moisLu(liveStatsVus.venduLuAt) } : {}), ...(onlinePasSu ? { onlineRaison: onlinePasSu } : onlineRaisonSites ? { onlineRaison: onlineRaisonSites } : { onlineAt: jourParis() }), aExpedier: aExpedierPourCarte(load('vrm_colis_aposter', null)) };
     // (27 déc.) + le jour : rien n'a changé mais l'app est ouverte ⇒ la photo est redatée une fois par jour (le widget juge son âge).
     const cle = JSON.stringify(data) + '|' + jourParis(Date.now());
     if (cle === widgetEcrit.current) return;
