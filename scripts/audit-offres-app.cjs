@@ -111,6 +111,10 @@ async function controles() {
     dit(/ca != null && calculsCoque === true \? fmt\(ca\)/.test(app), 'S eBay : « Ventes payées » suit l\'offre');
     dit(/calculs !== true\) return calculs === false/.test(code('src/LitigesEnCours.jsx')), 'S Litiges : les taux par modèle (une analyse) suivent l\'offre');
     dit(/fonctionFermeeIci\('crm'\) \? <ProposerOffre/.test(app) && /fonctionFermeeIci\('crm'\)\) return <FeuilleOffre raison="crm"/.test(code('src/crm/HoteFicheAcheteur.jsx')), 'S eBay · Clients : hors offre, la carte de l\'offre, plus un écran « pas su »');
+    // (1er janv. 2027) « Pas su » n'est pas « non » : un Pro, ou le propriétaire, serveur muet, ne lit jamais « fermé » ni « dans l'offre Pro ».
+    const parcours = (d) => fs.readdirSync(path.join(RACINE, d), { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? parcours(d + '/' + e.name) : /\.jsx?$/.test(e.name) ? [d + '/' + e.name] : []));
+    dit(!parcours('src').some((f) => /useCalculsOuverts/.test(lire(f))), 'S plus aucun écran ne juge l\'offre en deux états (ouvert / fermé)');
+    dit(/calculsFermes=\{sommesCarte === false\} calculsPasSus=\{sommesCarte === undefined\}/.test(lire('src/App.jsx')) && !/\.ferme \? (?:\{\}|null : sous)/.test(lire('src/design/CarteStats.jsx')), 'S la carte des chiffres : cadenas sur un « non » lu ; pas su ⇒ ni chiffre, ni cadenas');
     for (const f of ['src/mesSites/MesSites.jsx', 'src/ecrans/Reglages.jsx', 'src/ecrans/Ebay.jsx']) { const t = code(f); const n = (t.match(/action: 'authurl'/g) || []).length, g = (t.match(/if \(!passerPorteSite\('ebay'\)\) return/g) || []).length; dit(n > 0 && g === n, `S ${f} : aucun départ vers eBay sans la porte de l'offre`, { n, g }); }
   });
 }
@@ -123,6 +127,7 @@ const MUTATIONS = [
   ['src/connexions/toutesConnexions.js', "return plateformeDansOffre({ plan, plateforme, bride: !!plateforme }, id) ? null : v;", "return ['gratuit', 'extension'].includes(plan) ? v : null;"],
   ['src/abonnement/offresApp.js', "|| 'pro';", "&& 'pro' || 'pro';"],
   ['src/parrainage/StatsParrain.jsx', "'pro', 'illimite'];", "'pro'];"],
+  ['src/App.jsx', 'calculsFermes={sommesCarte === false}', 'calculsFermes={sommesCarte !== true}'],
   ['src/ebay/EbayComplet.jsx', 'if (sommes === false) return <Groupe', 'if (false) return <Groupe'],
   ['src/ecrans/AnnoncesEgalite.jsx', "valeur: sommes === 'oui' ? valeur.centimes : null", 'valeur: valeur.centimes'],
   ['src/ebay/EspaceEbay.jsx', 'sommes === true && vmSur', 'vmSur'],

@@ -4,7 +4,7 @@
 // pleine. Pas su : « — » et la raison. Pas (encore) arrivée : grisée — jamais
 // inventée. Aucune couleur (§7) sauf le rouge de deux paires sous ce N° (§5).
 import { filtrerVisibles, plateformeCachee, nommeCachee, sansNomCache } from './plateformesVisibles.js';
-import { useCalculsOuverts, useSommes, ChiffreFerme } from './abonnement/ChiffreFerme.jsx';   // (23 déc.) « ni les analyses » : la courbe hors offre
+import { useSommes, ChiffreFerme } from './abonnement/ChiffreFerme.jsx';   // (23 déc.) « ni les analyses » : la courbe hors offre
 import React from 'react';
 import { MQ_ORDINATEUR } from './coque.js';   // (17 déc., tablette) LA règle de coque, src/coque.js
 import { montant } from './format.js';
@@ -186,8 +186,7 @@ const ATTRS_TUILE = { prix: { 'data-fiche-prix': '' }, publier: { 'data-fiche-pu
 export default function FichePaire({ owner = '', p, etat = null, histoNum = null, lecture = false, num, onFermer, onRetour, onBordereau, onPrix, onPrixAchat = null, onDupliquer, onPublierAilleurs, onRepublier = null, onSource, neuve = null, onCopier, Photo, Icon, note = null, plus = null, sites = null, sitesManques = undefined, sitesAutres = null, sitesPasLus = undefined, sitesMontres = null, onPublierSur = null, taille: tailleLue = '', photos = null, edits = null, calculMini = null, achatParNum = null, siVendue = null, relier = null, achatRelie = null, onRelierAchat = null, ligne = null, ligneRes = null, onChoisirNum = null, extraTemps = null, outilsIdees = null , forfait = null, coutVente = null, retraits = null, facture = null, perso = null, partout = null, offresAuto = null, nePasToucher = null }) {
   // (1er janv. 2027) LE BÉNÉFICE D'UN ARTICLE EST UN CALCUL (« ni les calculs qui vont avec », calculsOffre.js) : Ventes le mettait sous cadenas, sa fiche le
   // montrait au Gratuit. Montré seulement quand l'offre est LUE et l'ouvre.
-  const sommesFiche = useSommes(owner);
-  const calculsOuverts = useCalculsOuverts();   // (23 déc.) gratuit et 9,99 € : la courbe (vues, favoris) est une analyse
+  const sommesFiche = useSommes(owner);   // (23 déc.) gratuit et 9,99 € : la courbe (vues, favoris) est une analyse, le bénéfice un calcul
   const [vueFiche, setVueFiche] = useVueFiche();
   const slotCtx = React.useCallback((el) => poserSlot('contexte', el), []);
   const slotAct = React.useCallback((el) => poserSlot('actions', el), []);
@@ -472,7 +471,7 @@ export default function FichePaire({ owner = '', p, etat = null, histoNum = null
         modele: vendReel() === 'sneakers' && p && !double && p.num ? <BlocFicheSneakers num={p.num} titre={titre} taille={taille} load={chargerCle} save={ecrireCle}/> : null,
         // (24 déc., lot constats-decisions) « Mis de côté » : présent, pas à vendre (défaut, à réparer, retour abîmé) — SON toucher, par le N°.
         deCote: p && !double && p.num ? <BlocDeCote num={p.num} load={chargerCle} save={ecrireCle}/> : null,
-        courbe: !calculsOuverts ? <ChiffreFerme type="n" attrs={{ 'data-analyse-fermee': 'courbe' }}/> : (() => { const v = lignesSites.find((x) => x && x.site === 'vinted' && x.etat === 'en-ligne' && /^\d{4,15}$/.test(String(x.id || ''))); return v ? <CourbeAnnonce id={String(v.id)} lire={lireCourbe}/> : null; })(),
+        courbe: sommesFiche === 'non' ? <ChiffreFerme type="n" attrs={{ 'data-analyse-fermee': 'courbe' }}/> : sommesFiche !== 'oui' ? null : (() => { const v = lignesSites.find((x) => x && x.site === 'vinted' && x.etat === 'en-ligne' && /^\d{4,15}$/.test(String(x.id || ''))); return v ? <CourbeAnnonce id={String(v.id)} lire={lireCourbe}/> : null; })(),
         // (4 déc., lot parite-app) Leboncoin et Vestiaire EN LIGNE : à la place de la courbe, ce qui a été relevé (jamais inventé).
         courbeAutre: (() => { const l = lignesSites.filter((x) => x && (x.site === 'leboncoin' || x.site === 'vestiaire') && !plateformeCachee(x.site) && x.etat === 'en-ligne' && x.id != null && String(x.id).trim() !== '').slice(0, 2);
           return l.length ? <>{l.map((x) => <CourbeAutreSite key={x.site + ':' + x.id} site={x.site} id={String(x.id)} lire={lireAutreAnnonce}/>)}</> : null; })(),

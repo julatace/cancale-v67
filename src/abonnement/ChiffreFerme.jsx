@@ -18,12 +18,6 @@ import { Bouton } from '../natif/Bouton.jsx';
 import { dernieresSommes } from '../porteHorsLigne.js';
 import { tr, monnaie } from '../i18n/index.js';
 
-// L'état « sommes ouvertes ? » suivi en direct (réponse du serveur partagée). Vrai seulement sur un « oui » lu.
-export function useCalculsOuverts() {
-  const [oui, setOui] = React.useState(() => calculsDansOffreApp(abonnementPublie()).etat === 'oui');
-  React.useEffect(() => suivreAbonnement((x) => setOui(calculsDansOffreApp(x).etat === 'oui')), []);
-  return oui;
-}
 // (23 déc., train 7) Trois états pour la COQUE : true ouvert · false fermé (lu) · undefined pas encore su. « Pas su » ne vaut pas
 // « non » (CLAUDE.md §5) : un abonné Tout VRM voyait l'écran fermé (« Inclus dans … ») le temps de lire son abonnement.
 export function useCalculsEtat() {

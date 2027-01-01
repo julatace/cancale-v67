@@ -230,7 +230,7 @@ async function parcours(b, vp, sombre, nom) {
     dit(JSON.stringify(bande) === JSON.stringify({ enligne: '3', expedier: '1', offres: '2', mois: bande.mois }) && /^\d+$/.test(bande.mois || '') && val.ventes === '' && val.offres === '' && val.messages === '3' && forte.join() === 'ventes' && bouts === 0 && idsN === 0,
       `J2 ${nom} : la bande : 3 en ligne · 1 à envoyer · 2 offres · ventes ce mois ; les cases ne les redisent pas (3 messages reste dans SA case), l'enseigne non plus ; rien au bout d'une rangée`, JSON.stringify({ bande, val, forte, bouts, idsN }));
     // B : chaque case de la bande ouvre SA partie ; dans une partie, la MÊME bande est en haut (avant la navigation), rien d'autre de l'accueil.
-    for (const [cle, p] of [['enligne', 'annonces'], ['expedier', 'ventes'], ['offres', 'echanges'], ['mois', 'ventes']])   // (29 déc., coutures) « Ventes ce mois » ⇒ SES ventes (Chiffres compte les versements) {
+    for (const [cle, p] of [['enligne', 'annonces'], ['expedier', 'ventes'], ['offres', 'echanges'], ['mois', 'ventes']]) {   // (29 déc., coutures) « Ventes ce mois » ⇒ SES ventes (Chiffres compte les versements)
       await pg.click(`[data-ebe-bande] [data-ebe-bande-case="${cle}"]`);
       const ok = await pg.waitForSelector(`[data-ebe-partie="${p}"]`, { timeout: 15000 }).then(() => true, () => false);
       const haut = await pg.evaluate(() => { const b = document.querySelector('[data-ebe-bande]'), n = document.querySelector('.vrm-ebe-nav'); return { bande: !!b, avant: !!(b && n && (b.compareDocumentPosition(n) & 4)), grille: !!document.querySelector('.vrm-ebe-grille'), enseigne: !!document.querySelector('[data-espace-ebay] .vrm-ids'), nb: document.querySelectorAll('[data-ebe-bande]').length }; });

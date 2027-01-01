@@ -93,9 +93,9 @@ const majuscule = (s) => (typeof s === 'string' && s ? s.charAt(0).toUpperCase()
 // vont avec ») Une case de CALCUL hors offre (`caseEstCalcul`) perd tout ce qui la chiffre — valeur, « au moins », manque,
 // couverture, attributs à chiffres — AVANT le rendu : le vrai nombre n'atteint jamais le DOM (ni texte, ni titre, ni data-*).
 const sansChiffres = (a) => { if (!a || typeof a !== 'object') return a; const o = {}; for (const [k, v] of Object.entries(a)) if (!/\d/.test(String(v == null ? '' : v))) o[k] = v; return o; };
-export function fermerCase(x) {
+export function fermerCase(x, ferme = true) {
   if (!x || !caseEstCalcul(x.place && x.place.id, x.def && x.def.type)) return x;
-  return { ...x, valeur: null, partiel: false, manque: [], hors: null, raison: null, aDater: 0, couverture: '', ferme: true, attrs: sansChiffres(x.attrs),
+  return { ...x, valeur: null, partiel: false, manque: [], hors: null, raison: null, aDater: 0, couverture: '', ferme, tu: true, attrs: sansChiffres(x.attrs),
     def: x.def ? { ...x.def, affiche: undefined, attrs: sansChiffres(x.def.attrs), aide: undefined, couverture: '', titre: undefined, valeur: undefined, manque: undefined } : x.def };
 }
 // LA BARRE DE L'OBJECTIF : src/design/BarreObjectif.jsx (10 déc., budget-vitesse : l'instantané de Ma journée la rend
@@ -157,7 +157,7 @@ function FeuilleAide({ page, places, fmt, fermer, FermeAuRetour, surtitre }) {
   );
 }
 
-export default function CarteStats({ owner = '', page, sel, sources, regles, reglage, poser, attrsDe = null, onNav = null, nu = false, className = '', FermeAuRetour = null, sous = null, extra = {}, clics = null, objectif = null, objectifBrut = null, poserObjectif = null, aide: aide0 = false, calculsFermes = false }) {
+export default function CarteStats({ owner = '', page, sel, sources, regles, reglage, poser, attrsDe = null, onNav = null, nu = false, className = '', FermeAuRetour = null, sous = null, extra = {}, clics = null, objectif = null, objectifBrut = null, poserObjectif = null, aide: aide0 = false, calculsFermes = false, calculsPasSus = false }) {
   const [ouvert, setOuvert] = React.useState(false);
   const [aideOuverte, setAideOuverte] = React.useState(false);
   // (9 nov.) La barre de l'objectif touchée ouvre la feuille « Modifier » sur l'objectif, déplié.
@@ -166,8 +166,10 @@ export default function CarteStats({ owner = '', page, sel, sources, regles, reg
   const V0 = valeursCarte(page, reglage, sources, sel, regles);
   if (!V0) return null;
   // (23 déc.) Hors offre : chaque case de calcul au faux gabarit ; ni « Modifier » ni « ? » (ils montrent les vraies valeurs).
-  const V = calculsFermes ? { ...V0, g: fermerCase(V0.g), c: V0.c.map(fermerCase) } : V0;
-  const aide = aide0 && !calculsFermes;
+  // (1er janv. 2027) Offre PAS LUE : les mêmes chiffres retirés, sans cadenas ni « Inclus dans Pro » (un abonné Pro, serveur muet, lisait « fermé »).
+  const sansSommes = calculsFermes || calculsPasSus;
+  const V = sansSommes ? { ...V0, g: fermerCase(V0.g, calculsFermes), c: V0.c.map((x) => fermerCase(x, calculsFermes)) } : V0;
+  const aide = aide0 && !sansSommes;
   const offreCalculs = () => ouvrirOffres(OFFRE_CIBLE_CALCULS);
   const fmt = regles.fmt;
   const plus = (x) => (typeof attrsDe === 'function' ? attrsDe(x) : (attrsDe && attrsDe[x.place.id])) || null;
@@ -183,10 +185,10 @@ export default function CarteStats({ owner = '', page, sel, sources, regles, reg
   // ⚠️ (31 déc., Julien : « ça me montre mon chiffre d'affaires Vinted alors que j'ai fait 0 € sur eBay ») L'objectif se mesure sur TOUS les
   // sites et TOUS les comptes (`SEL_OBJECTIF`) : sur la carte d'un site ou d'un compte, sa barre écrivait les ventes des autres.
   const objectifIci = !horsSelection('objectif', sel);
-  const prog = !calculsFermes && objectifIci && objectifSurPage(objectif, page) ? progressionObjectif(objectif, valeurObjectif(objectif, sources, regles)) : null;
+  const prog = !sansSommes && objectifIci && objectifSurPage(objectif, page) ? progressionObjectif(objectif, valeurObjectif(objectif, sources, regles)) : null;
   // Le bilan du mois passé : sur Ma journée seulement (une fois, puis « OK »).
-  const bilan = !calculsFermes && page === 'journee' && poserObjectif ? bilanObjectif(objectifBrut, sources, regles) : null;
-  const courbe = !g.ferme && g.place.id === 'vendu' && !g.hors ? courbeVendu(sources, sel, g.p, regles) : null;
+  const bilan = !sansSommes && page === 'journee' && poserObjectif ? bilanObjectif(objectifBrut, sources, regles) : null;
+  const courbe = !g.tu && g.place.id === 'vendu' && !g.hors ? courbeVendu(sources, sel, g.p, regles) : null;
   const modifier = (
     <button type="button" className="vrm-fu-modifier" style={{ whiteSpace: 'nowrap' }} data-carte-modifier={page} aria-label={tr('td.modifierChiffresCarte')} title={tr('td.choisirChiffresMontreCarte')} onClick={() => setOuvert(true)}>{/* (23 nov., revue UX #9) le mot dit CE qu'il change */}{tr('ru.carte.chiffres') + ' ▾'}</button>
   );
@@ -198,11 +200,11 @@ export default function CarteStats({ owner = '', page, sel, sources, regles, reg
         surtitre={V.perimetre}
         action={calculsFermes ? <button type="button" className="vrm-fu-modifier" data-calcul-offre={OFFRE_CIBLE_CALCULS} onClick={offreCalculs} style={{ whiteSpace: 'nowrap' }}>{tr('calculs.inclusCourt', { offre: tr(cleNomOffre(OFFRE_CIBLE_CALCULS)) })}</button> : modifier}
         data-carte-calculs={calculsFermes ? 'ferme' : undefined}
-        grandAttrs={{ ...attrsDeValeur(g, page), ...(g.attrs || {}), ...(g.def && g.def.local && g.def.attrs ? g.def.attrs : {}), title: titreDe(g), ...(g.ferme ? {} : (plus(g) || {})) }}
+        grandAttrs={{ ...attrsDeValeur(g, page), ...(g.attrs || {}), ...(g.def && g.def.local && g.def.attrs ? g.def.attrs : {}), title: titreDe(g), ...(g.tu ? {} : (plus(g) || {})) }}
         valeur={affiche(g, fmt, true)}
-        sous={(g.ferme ? null : sous) || <span className="vrm-fu-sous-nom">{g.def ? (g.def.local ? (g.def.court || g.def.nom) : g.def.court) : ''}{aide ? <button type="button" className="vrm-fu-aide" data-carte-aide={page} aria-label={tr('td.ouViennentChiffres')} title={tr('td.ouViennentChiffres')} onClick={() => setAideOuverte(true)}><span aria-hidden="true">?</span></button> : null}</span>}
+        sous={(g.tu ? null : sous) || <span className="vrm-fu-sous-nom">{g.def ? (g.def.local ? (g.def.court || g.def.nom) : g.def.court) : ''}{aide ? <button type="button" className="vrm-fu-aide" data-carte-aide={page} aria-label={tr('td.ouViennentChiffres')} title={tr('td.ouViennentChiffres')} onClick={() => setAideOuverte(true)}><span aria-hidden="true">?</span></button> : null}</span>}
         courbe={courbe && courbe.length > 1 ? courbe : null}
-        pile={calculsFermes ? null : (extra.pile || null)}
+        pile={sansSommes ? null : (extra.pile || null)}
         bande={!!extra.bande}
         tete={typeof extra.tete === 'function' ? extra.tete(g) : null /* (1er janv.) fermé aussi : le cadenas de la frise dit déjà « vendu aujourd'hui », un second était blanc sur blanc */}
         cases={V.c.map((x) => ({
@@ -216,7 +218,7 @@ export default function CarteStats({ owner = '', page, sel, sources, regles, reg
           // laisse des ventes « à dater » le dit aussi.
           raison: x.ferme ? '' : raisonCourte(x),   // (1er janv.) un cadenas n'est pas « pas lu »
           onClick: aller(x),
-          attrs: { ...attrsDeValeur(x, page), ...(x.attrs || {}), ...(x.def && x.def.local && x.def.attrs ? x.def.attrs : {}), ...(x.ferme ? {} : (plus(x) || {})) },
+          attrs: { ...attrsDeValeur(x, page), ...(x.attrs || {}), ...(x.def && x.def.local && x.def.attrs ? x.def.attrs : {}), ...(x.tu ? {} : (plus(x) || {})) },
         }))}>
         {/* (15 nov., lot securite-ventes — proposition 14) Ma journée : l'ANNEAU (la part, la cible, ce qui reste) ;
             les autres cartes gardent la barre fine. Mêmes attributs, même règle (`progressionObjectif`). */}
