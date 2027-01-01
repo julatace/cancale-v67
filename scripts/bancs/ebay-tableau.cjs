@@ -196,7 +196,7 @@ const mesures = (pg) => pg.evaluate(() => {
       await attendre(pg, '[data-ebt="tableau"][data-ebt-etat="lu"]');
       await pg.waitForTimeout(600);
       const sous = await pg.$$eval('[data-tache-sous="ventes.ebay"] [data-section]', (l) => l.map((x) => x.getAttribute('data-section') + ':' + x.textContent.trim()));
-      dit(sous.join(',') === 'ventes:Commandes,tableau:Tableau,agent:À traiter,offres:Offres,clients:Clients,argent:Argent,chiffres:Chiffres,sante:Santé', 'N1. Ventes · eBay : Commandes · Tableau · À traiter · Offres · Clients · Argent · Chiffres · Santé (src/navigationTache.js ; Chiffres : lot ebay-chiffres, 9 déc.)', sous.join(','));
+      dit(sous.join(',') === 'ventes:Commandes,tableau:Tableau,clients:Clients,argent:Argent,chiffres:Chiffres', 'N1. eBay · Commandes : Commandes · Tableau · Clients · Argent · Chiffres ; Offres et Performances ont leur onglet, « À traiter » vit sous Retours et Litiges (23 et 31 déc., `sectionsSousOnglet`)', sous.join(','));
       const ch = await pg.$$eval('[data-ebt-chiffre]', (l) => Object.fromEntries(l.map((x) => [x.getAttribute('data-ebt-chiffre'), x.getAttribute('data-n')])));
       dit(ch.expedier === '1' && ch.offres === '2' && ch.messages === '3' && ch.verse === '145.4', 'T1. la bande : 1 à expédier (colisEbay), 2 offres, 3 messages, 145,40 € versés en novembre', JSON.stringify(ch));
       const af = await pg.getAttribute('[data-ebt-afaire]', 'data-ebt-afaire').catch(() => '');
@@ -266,7 +266,7 @@ const mesures = (pg) => pg.evaluate(() => {
       await aller(pg, 'tab=plat_ebay&section=trafic');
       await attendre(pg, '[data-ebt="trafic"][data-ebt-etat="lu"]');
       const sous = await pg.$$eval('[data-tache-sous="annonces.ebay"] [data-section]', (l) => l.map((x) => x.getAttribute('data-section')));
-      dit(sous.join() === 'annonces,trafic,promo,auto', 'N3. Annonces · eBay : Annonces · Trafic · Promotion · Automatismes (28 nov.)', sous.join());
+      dit(sous.length === 0, 'N3. téléphone : Trafic ne répète aucune rangée sous la barre d’eBay (23 déc.) ; l’ordinateur la garde (N3o)', sous.join());
       dit((await pg.getAttribute('[data-ebt-invisibles]', 'data-ebt-invisibles')) === '1', 'R1. 1 annonce ne se voit pas');
       await capt(pg, '390-trafic');
     });
@@ -363,6 +363,13 @@ const mesures = (pg) => pg.evaluate(() => {
       await aller(pg, 'tab=plat_ebay&section=argent');
       await attendre(pg, '[data-ebt="argent"][data-ebt-etat="lu"]');
       await capt(pg, '1512-sombre-argent');
+    });
+    // N3o (1er janv.) : la rangée que N3 cherchait au téléphone vit à l'ordinateur ; les QUATRE sections y restent, au complet et dans l'ordre.
+    await essaie('N3o trafic 1512', async () => {
+      await aller(pg, 'tab=plat_ebay&section=trafic');
+      await attendre(pg, '[data-ebt="trafic"][data-ebt-etat="lu"]');
+      const s4 = await pg.$$eval('[data-tache-sous="annonces.ebay"] [data-section]', (l) => l.map((x) => x.getAttribute('data-section')));
+      dit(s4.join() === 'annonces,trafic,promo,auto', 'N3o. ordinateur, eBay · Annonces : Annonces · Trafic · Promotion · Automatismes', s4.join());
     });
     dit(errs.length === 0, 'V7. aucune erreur de page (1512)', errs.join(' | '));
     await ctx.close();

@@ -40,12 +40,12 @@ Q = quota du mois ou du jour. « refusé » pour Starter eBay : Vinted n'est pas
 | Son N° ou son texte au bordereau | oui | oui | oui | oui | oui | `droits.numerosVrm` | juste |
 | N° de VRM, filigrane | non | non | non | oui | oui | `filigrane`, `droits.numerosVrm` | juste |
 | Masquée quand vendue ailleurs | non | oui | refusé | oui | oui | `masquer` | la tuile dit « Toujours actif » à tous : à trancher |
-| IA : annonces | non | 10/mois | pas joué | oui | oui | serveur `en-ligne` | juste sur Vinted (audits) |
+| IA : annonces | non | 10/mois | 10/mois | oui | oui | serveur `en-ligne` (`droitsIa`, ne lit pas le site) | juste (I1) |
 | IA : réponses, offres | non | non | non | oui | oui | `iaDansOffre` | juste |
 | E-mails | non | oui | oui | oui | oui | serveur, `par=extension` | juste |
 | Acheteurs, Statistiques, Comptabilité | non | non | non | oui | oui | le fond refuse avant de lire | corrigé (ancien 15 €) |
-| Cloud photos, « Tout enregistrer » | oui | oui | oui | oui | oui | aucune ligne de la règle ; l'écriture en base au Gratuit n'a pas été jouée | à ranger |
-| Filtres des favoris, « Dressing amélioré » | oui | oui | oui | oui | oui | aucune ligne de la règle ; l'écriture en base au Gratuit n'a pas été jouée | à ranger |
+| Cloud photos, « Tout enregistrer » | oui | oui | oui | oui | oui | aucune ligne de la règle ; au Gratuit, le serveur écrit (`lignes-geste`) | corrigé (échouait au-delà de 40 annonces, G12) ; à ranger |
+| Filtres des favoris, « Dressing amélioré » | oui | oui | oui | oui | oui | aucune ligne de la règle ; au Gratuit, le serveur écrit (`automatismes`, prouvé X4) | à ranger |
 | Kops, Souk | non | non | non | oui | oui | `kops` | corrigé (rien d'exigé) |
 | Comptes Vinted | 1 | 5 | — | sans limite | sans limite | serveur, place par compte | juste |
 | Pause générale, historique, tout arrêter | oui | oui | oui | oui | oui | sécurité, jamais liée à l'offre | juste |

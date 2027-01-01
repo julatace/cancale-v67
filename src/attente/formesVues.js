@@ -27,7 +27,8 @@ export function lireFormeVue(tab) {
   const rm = main.getBoundingClientRect(), k = main.offsetWidth ? rm.width / main.offsetWidth : 1;   // la densité choisie (zoom)
   // Le haut du contenu : 4 px sous la tête de l'écran (une ligne ; Messages : le bloc qui porte son titre).
   const haut = (tete.closest('.n-v3-bloc') || tete).getBoundingClientRect().bottom / k + 4;
-  if (tab === 'achats') { const b = main.querySelector('.apt-barre'), y = b && b.getClientRects().length ? Math.round(b.getBoundingClientRect().top / k - haut) : -1; const g = main.querySelector('.av3-tel > .apt-geo'); return y >= 0 && y < 500 ? { o: y, c: g && g.getClientRects().length ? 1 : 0 } : null; }   // (1er janv.) `c` : une carte SOUS les onglets
+  if (tab === 'achats' && main.querySelector('[data-av-attente]')) return null;   // (1er janv.) pendant la lecture, la carte n'est pas encore sue : rien à retenir
+  if (tab === 'achats') { const b = main.querySelector('.apt-barre'), y = b && b.getClientRects().length ? Math.round(b.getBoundingClientRect().top / k - haut) : -1; const g = main.querySelector('.av3-tel > :is(.apt-geo, .apt-geo-place-gardee)'); return y >= 0 && y < 500 ? { o: y, c: g && g.getClientRects().length ? 1 : 0 } : null; }   // (1er janv.) `c` : une carte SOUS les onglets
   // (28 déc., v18-defauts — banc reperes-fixes, Ventes « retour ») Les rangées qui commencent JUSTE sous le bas de l'écran sont notées aussi :
   // la forme d'attente en dessine jusqu'à ~760 px du haut, et une rangée devinée au pas des précédentes tombait 35 px trop haut quand un
   // en-tête de groupe (« En route ») la précédait. Des nombres de pixels seulement, comme avant.
@@ -46,6 +47,8 @@ export function noterFormeVue(tab, stockage = (typeof localStorage !== 'undefine
   } catch (_) { return false; }
 }
 
+// ⚠️ (1er janv., onglets-v3 V1) La place grise compte comme la carte : on note une fois la lecture FINIE, et elle est alors la carte dont le morceau
+// n'est pas encore arrivé. Comptée « pas de carte », la place n'était plus tenue : la liste sautait de 192 px, et encore à l'ouverture suivante.
 // (28 déc., v18-visuel2) Pendant la lecture d'Achats (téléphone), la place de la carte des relais n'est tenue que si CETTE case l'avait la dernière
 // fois (notée avec la place de la ligne des cases) ; jamais vue ⇒ aucune case ne la tient. La même règle que la forme d'avant l'app (scripts/audit-demarrage-titres.cjs `F.achats`).
 export function carteAchatsAttendue(vue, stockage = (typeof localStorage !== 'undefined' ? localStorage : null)) {

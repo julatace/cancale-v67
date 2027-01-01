@@ -1,11 +1,11 @@
-// ═══════════════════════════════════════════════════════════════════════════
+// ════════
 //  VRM — LEBONCOIN, VESTIAIRE, eBAY HORS OFFRE (21 déc. soir)
 //  Julien : « l'extension marche pour Leboncoin, Vestiaire sur l'offre à 20 euros » ; « oui eBay aussi à 20 € ».
 //  Sur une page de ces sites, une seule question au fond : `plateformeDansOffre` (background.js, tranchée par le serveur).
 //  Dans l'offre : rien ne s'affiche. Hors offre : UNE ligne calme (« Leboncoin et Vestiaire : avec Tout VRM ») et le
 //  bouton vers les offres. Offre pas lue : la même ligne, dite UNE fois, sans bouton. Ni capture, ni geste, ni erreur
 //  (le fond répond `offre-plateforme` à tout le reste). Aucune lecture de la page, aucune requête.
-// ═══════════════════════════════════════════════════════════════════════════
+// ════════
 (() => {
   if (globalThis.__vrmOffreSite || window.top !== window || /(^|\.)vinted\./.test(location.hostname)) return;
   globalThis.__vrmOffreSite = true;

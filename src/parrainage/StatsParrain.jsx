@@ -20,9 +20,10 @@ const moisCourt = (m) => (/^\d{4}-\d{2}$/.test(String(m || '')) ? dateLoc(new Da
 const lettreMois = (m) => (/^\d{4}-\d{2}$/.test(String(m || '')) ? dateLoc(new Date(m + '-15T12:00:00Z'), { month: 'short' }) : '');
 
 // Le nom d'une offre, celui des cartes (`offres.nomCourt.*` : Gratuit, Starter, Pro, Elite), et son rythme. Seul l'ancien `solo`, plus vendu, a
-// son texte ici. (1er janv. 2027) Avant : « Extension », « Toutes les plateformes » pour Pro, et un filleul Elite dit « Une plateforme ».
+// son texte ici. (1er janv. 2027) Avant : « Extension », « Toutes les plateformes » pour Pro, et un filleul Elite dit « Une plateforme ». Un plan
+// inconnu ne reçoit jamais le nom d'un autre : « — ».
 const OFFRES_NOMMEES = ['gratuit', 'extension', 'pro', 'illimite'];
-export const nomPlan = (plan) => (OFFRES_NOMMEES.includes(plan) ? tr('offres.nomCourt.' + plan) : tr('parrain.offre.solo'));
+export const nomPlan = (plan) => (OFFRES_NOMMEES.includes(plan) ? tr('offres.nomCourt.' + plan) : plan === 'solo' ? tr('parrain.offre.solo') : '—');
 export const nomOffre = (o) => (o && o.plan ? nomPlan(o.plan) : '');
 export const offreEtRythme = (o) => {
   if (!o || !o.plan) return '';

@@ -21,3 +21,6 @@ html[data-ligne-reseau]:not([data-pastille-flotte]) .vrm-main::after { content: 
 html[data-ligne-reseau] body .n-v4-pastille { margin-bottom: 28px !important; }
 @keyframes vrm-lr-entre { from { opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .vrm-lr { animation: none; } }
+/* (1er janv. 2027) Ce qu'on amène à l'écran (Tab, défilement demandé) s'arrête AU-DESSUS de la ligne : à l'ordinateur, un interrupteur
+   tout en bas restait dessous (banc reglages-premium). */
+html[data-ligne-reseau], html[data-ligne-reseau] .vrm-main { scroll-padding-bottom: 72px; }

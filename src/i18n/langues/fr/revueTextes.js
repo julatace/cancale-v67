@@ -273,6 +273,7 @@ export default {
   "pa.verbe.ebay": "Préparer sur eBay",
   "pa.verbe.vestiaire": "Publier sur Vestiaire",
   "pa.etapesSur": "Étapes sur {nom}",
+  "pa.horsLigne": "Hors ligne : la publication attend le réseau.",
   "pa.rienNeManque": "Rien ne manque",
   "pa.cePart": "Ce qui part",
   "pa.aucunePhoto": "Aucune",

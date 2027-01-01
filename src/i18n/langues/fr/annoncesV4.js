@@ -91,6 +91,7 @@ export default {
   "v4a.f.moins": "Moins",
   "v4a.f.aucuneMarque": "Aucune marque ne correspond.",
   "v4a.f.n": {"one": "{n} annonce", "other": "{n} annonces"},
+  "v4a.annoncesPour": "{n} annonces pour {a} articles",
   "v4a.f.trier": "Trier",
   "v4a.f.vide": "Aucune annonce avec ces filtres.",
   "v4a.f.actifs": {"one": "{n} filtre actif", "other": "{n} filtres actifs"},

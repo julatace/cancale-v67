@@ -48,9 +48,13 @@ export function porteeAppLue(x, uid = '', memoire = memoireDefaut()) {
   return porteeRetenue(uid, memoire) || PORTEE_COMPLETE;
 }
 
+// (1er janv. 2027) LES NOMS DE PASSAGE : `setTab('ebay_ventes')`, `'ebay_messages'`, `'ebay_litige'` ne sont pas des écrans — la coque les pose un
+// instant puis ouvre Ventes ou Messages sur eBay (App.jsx). Jugés tels quels, ils étaient fermés à Starter eBay : toucher une vente ou un
+// message eBay proposait Pro au lieu de s'ouvrir. La porte juge l'écran où l'on ARRIVE.
+export const ECRAN_DE_PASSAGE = Object.freeze({ ebay_ventes: 'ventes', ebay_messages: 'messages', ebay_litige: 'ventes' });
 // Cet onglet est-il ouvert ? 'ouvert' · 'ferme'.
 export function porteEcranApp(portee, tab) {
-  return ecranAppOuvert(portee, tab) ? 'ouvert' : 'ferme';
+  return ecranAppOuvert(portee, Object.prototype.hasOwnProperty.call(ECRAN_DE_PASSAGE, tab) ? ECRAN_DE_PASSAGE[tab] : tab) ? 'ouvert' : 'ferme';
 }
 // Une catégorie de Réglages est-elle ouverte ?
 export const reglageOuvertIci = (portee, categorie) => reglageAppOuvert(portee, categorie);
@@ -67,3 +71,16 @@ export function gesteEmailMontre(portee, g) {
   const ecran = ECRAN_GESTE_EMAIL[g.k];
   return !!ecran && ecranAppOuvert(portee, ecran);
 }
+
+// (1er janv. 2027) LA RECHERCHE (la loupe, ouverte aussi du Menu) ne passe pas par `setTab` : à 9,99 € Vinted, où l'app ne montre plus rien de ses
+// données (24 déc.), elle rendait ses articles et leurs prix d'achat. Un résultat ne se montre que si SON écran est ouvert à cette portée ;
+// un type inconnu suit Annonces (fermé quand les données le sont). Réglages, aide et e-mails restent cherchés.
+const ECRAN_DU_RESULTAT = Object.freeze({ paire: 'annonces', annonce: 'annonces', vente: 'ventes', colis: 'ventes', acheteur: 'ventes', retour: 'ventes', achat: 'achats', retrait: 'achats', message: 'messages', facture: 'compta', stock: 'garage', email: 'emails' });
+export const resultatMontre = (portee, type) => ecranAppOuvert(portee, ECRAN_DU_RESULTAT[type] || 'annonces');
+export const indexMontre = (idx, portee) => (!idx || !Array.isArray(idx.entrees) || portee === PORTEE_COMPLETE || idx.entrees.every((e) => resultatMontre(portee, e && e.type)) ? idx
+  : (() => { const entrees = idx.entrees.filter((e) => resultatMontre(portee, e && e.type)); return { ...idx, entrees, n: entrees.length, nonLues: [] }; })());
+// (1er janv. 2027) LES FEUILLES QUI MONTRENT SES DONNÉES SANS PASSER PAR UN ONGLET (retrouver un colis ou un article, par code ou par photo ; l'arrivée
+// d'un colis ; les colis à retirer) : ouvertes par un évènement de la page. Elles suivent l'écran dont elles montrent les données. Le Studio et les
+// Publications n'y sont PAS : les annonces rédigées par l'IA de Starter y passent au téléphone (docs/passation/2027-01-01-offres-app.md, « À trancher »).
+export const FEUILLES_DE_DONNEES = Object.freeze({ 'vrm:retrouver': 'ventes', 'vrm:arrivee-ouvrir': 'achats', 'vrm:retirer-ouvrir': 'achats', 'vrm:recherche-photo': 'annonces', 'vrm:scanner-filigrane': 'annonces' });
+export const feuillesFermees = (portee) => Object.keys(FEUILLES_DE_DONNEES).filter((evt) => !ecranAppOuvert(portee, FEUILLES_DE_DONNEES[evt]));

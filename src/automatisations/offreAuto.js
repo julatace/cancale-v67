@@ -15,7 +15,8 @@ export const LIGNE_DE_AUTO = Object.freeze({
   favorisAuto: 'favoris', lotFavoris: 'favorisLot', bordereau: 'bordereau', msgVente: 'messagesVente', msgEvaluation: 'evaluation', eval5: 'evaluation',
 });
 // Les offres qu'on propose, de la moins chère à la plus complète (OFFRES_DEMANDABLES de src/abonnement/ouvrirOffres.js, sans le Gratuit).
-export const OFFRES_ORDRE = Object.freeze(['extension', 'pro']);
+// (1er janv. 2027) + Elite : « Retirer partout » (deux sites) disait « Inclus dans Pro » et ouvrait Pro, qui ne l'a pas.
+export const OFFRES_ORDRE = Object.freeze(['extension', 'pro', 'illimite']);
 
 const permis = (droit, plan) => { try { const f = DROITS[droit]; return f ? f(plan) : null; } catch (_) { return null; } };
 

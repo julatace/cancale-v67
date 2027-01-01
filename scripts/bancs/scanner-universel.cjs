@@ -122,7 +122,10 @@ function lirePng(buf) {
   }
   return { w, h, gris: out };
 }
-const W = 1280, H = 720;
+let W = 1280, H = 720;
+// (1er janv. 2027) Un téléphone tenu droit filme en PORTRAIT. En paysage, l'écran n'en montre que le centre : un Code 128 de 26 chiffres en
+// débordait des deux côtés (regardé sur la capture), il n'était lisible par personne. Les cartons (F, G) restent comme ils ont été réglés.
+const PORTRAIT = new Set(['A', 'E']);
 async function imageDuCode(code) {
   const Y = Buffer.alloc(W * H, 70);   // une table grise sous l'étiquette
   const ew = Math.round(W * 0.74), eh = Math.round(H * 0.56), ex = (W - ew) >> 1, ey = (H - eh) >> 1;
@@ -299,6 +302,7 @@ const attendreResultat = (pg, ms = 40000) => pg.waitForFunction(() => { const r 
 async function scene(lettre, nom, vp, sombre, debut, fn) {
   if (LETTRES && !LETTRES.includes(lettre)) return;
   console.log(`\n— ${lettre} · ${nom}`);
+  [W, H] = PORTRAIT.has(lettre) ? [720, 1280] : [1280, 720];
   const fichier = path.join(os.tmpdir(), `banc-scan-univ-${process.pid}-${lettre}.y4m`);
   await videoDesCodes(CODES[lettre], fichier);
   const args = ['--use-angle=swiftshader', '--no-sandbox', '--no-proxy-server', '--autoplay-policy=no-user-gesture-required',

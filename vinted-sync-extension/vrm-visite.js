@@ -62,7 +62,7 @@
 
   const PAS = ['capte', 'onglet', 'plafonds', 'captcha', 'relier'];
 
-  // ── Le repère : rien d'autre n'est lu ni écrit ────────────────────────────────────────────────────────────────────────
+  // ── Le repère : rien d'autre n'est lu ni écrit ────────
   const stock = () => { try { return G.chrome && G.chrome.storage && G.chrome.storage.local; } catch (_) { return null; } };
   const lire = () => new Promise((res) => {
     const s = stock(); if (!s) return res(null);
@@ -73,7 +73,7 @@
     try { s.set({ [CLE]: v }, () => { void (G.chrome.runtime && G.chrome.runtime.lastError); res(true); }); } catch (_) { res(false); }
   });
 
-  // ── Les dessins ───────────────────────────────────────────────────────────────────────────────────────────────────────
+  // ── Les dessins ────────
   const ROBOT = `<svg class="vv-tete" viewBox="0 0 44 44" aria-hidden="true">
     <line x1="22" y1="7" x2="22" y2="2.6" stroke="#0B0B0D" stroke-width="2" stroke-linecap="round"/><circle class="vv-antenne" cx="22" cy="2.4" r="2.2" fill="#0B0B0D" stroke="rgba(255,255,255,.28)" stroke-width="1"/>
     <rect x="3" y="7" width="38" height="34" rx="14" fill="#0B0B0D" stroke="rgba(255,255,255,.16)" stroke-width="1"/>

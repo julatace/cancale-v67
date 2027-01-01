@@ -401,3 +401,6 @@ html:root:root body .vrm-main[data-ecran="achats"] .n-tt-colle { top: calc(var(-
   .n-tt-pas-su { margin: 12px 16px; padding: 14px 16px; font-size: 15px; line-height: 1.4; color: var(--n-encre-2); }
   .n-tt-pas-su > b { color: var(--n-encre); font-weight: 700; }
 }
+/* (1er janv. 2027, etats-vides B) Base en panne : la liste tient en une phrase, rien à faire défiler — la barre d'outils ne se colle pas (sa place
+   sous la rangée des sites, absente ici, la posait SUR « — Liste pas lue »). */
+html:root:root body .vrm-main[data-ecran] .n-tt-colle[data-tt-panne] { position: static !important; }

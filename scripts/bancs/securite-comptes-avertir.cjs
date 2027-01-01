@@ -149,7 +149,7 @@ const RISQUE = 'Paie par PayPal stp, mon 06 12 34 56 78';
         await pg.waitForSelector('[data-verif-sheet="leboncoin"]', { timeout: 8000 }).catch(() => {});
         const a2 = await pg.evaluate(() => { const s = document.querySelector('[data-verif-sheet="leboncoin"]'); if (!s) return null; const q = s.querySelector('[data-verif-publier]'), c = s.querySelector('[data-verif-corriger]'); return { titre: (s.querySelector('[data-verif-titre]') || {}).innerText || '', ambres: s.querySelectorAll('[data-verif-ambre]').length, couper: s.querySelectorAll('[data-verif-couper]').length, ok: q ? q.innerText : '', hq: q ? q.getBoundingClientRect().height : 0, hc: c ? c.getBoundingClientRect().height : 0 }; });
         dit(a2 && /Leboncoin bannit pour ça : sortir la vente de la plateforme/.test(a2.titre) && a2.ambres >= 2 && a2.couper === 0 && /Envoyer quand même/.test(a2.ok), `${L} : A2 la feuille : le site, deux lignes à corriger, « Envoyer quand même », rien à couper`, JSON.stringify(a2));
-        dit(a2 && a2.hq >= 44 && a2.hc >= 44, `${L} : A2 boutons 44 px`, a2 && `${a2.hq} · ${a2.hc}`);
+        dit(a2 && Math.round(a2.hq * 100) / 100 >= 44 && Math.round(a2.hc * 100) / 100 >= 44 /* au centième : le calcul flottant du navigateur rend 43,99994 pour 44 */, `${L} : A2 boutons 44 px`, a2 && `${a2.hq} · ${a2.hc}`);
         dit((await lbcCmds(pg)).length === 0, `${L} : A2 rien n’est parti pendant la feuille`);
         await capture(pg, `securite-feuille-${suf}`);
         await pg.click('[data-verif-corriger]');

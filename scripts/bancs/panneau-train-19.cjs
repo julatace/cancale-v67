@@ -18,8 +18,8 @@ const os = require('os');
 
 const RACINE = path.join(__dirname, '..', '..');
 const EXT = process.env.BANC_EXT || path.join(RACINE, 'vinted-sync-extension');
-const BADGE = require('./_badge-source.cjs')(EXT);
-const PUB = fs.existsSync(path.join(EXT, 'vrm-publier.js')) ? fs.readFileSync(path.join(EXT, 'vrm-publier.js'), 'utf8') : '';
+const BADGE = require('./_badge-source.cjs').toutEnUn(EXT, ['vrm-ui.js']);   // (1er janv. 2027, v21) tous les fichiers, comme dans Chrome
+const PUB = '';
 const UI = fs.existsSync(path.join(EXT, 'vrm-ui.js')) ? fs.readFileSync(path.join(EXT, 'vrm-ui.js'), 'utf8') : '';
 const LOGO = fs.readFileSync(path.join(RACINE, 'vinted-sync-extension', 'logo-vrm-96.png'));
 const SORTIE = process.env.BANC_CAPTURES ? path.join(process.env.BANC_CAPTURES, 'panneau-train-19') : path.join(os.tmpdir(), 'banc-panneau-train-19');
@@ -88,7 +88,7 @@ async function ouvrir(nav, { scheme = 'light', largeur = 1512, hauteur = 900, mo
     const orig = Element.prototype.attachShadow;
     Element.prototype.attachShadow = function (o) { return orig.call(this, Object.assign({}, o, { mode: 'open' })); };
     window.chrome = {
-      runtime: { id: 'ext', getURL: (p) => location.origin + '/' + p, getManifest: () => ({ version: e.version }), lastError: null,
+      runtime: { id: 'ext', getURL: (p) => location.origin + '/' + p, getManifest: () => ({ version: e.version }), lastError: null, onMessage: { addListener() {}, removeListener() {} },
         sendMessage: (msg, cb) => {
           window.__envoyes.push(copie(msg));
           let rep = { ok: true };
@@ -217,7 +217,7 @@ const APERCU_APP = { version: 1, tuiles: [{ cle: 'benefice', forme: 'chiffre' },
   textes: { fr: { titre: 'Dans l’app complète', benefice: 'Bénéfice', stock: 'Stock', statistiques: 'Statistiques', passer: 'Passer à 19,99 €', pourquoi: 'Aperçu, sans tes données' } } };
 const STAG = { n: 5, liste: [0, 1, 2, 4, 7].map((i) => ({ id: ANN[i].id, titre: ANN[i].titre, photo: ANN[i].photo, num: ANN[i].num, jours: 30 + i * 5, vues: 4 + i, favoris: i % 2 })), reste: 12, plafond: 30, autres: 0, pasSu: 1, reglage: { jours: 30, vues: 25, favoris: 1 } };
 const L_STAG = (extra) => Object.assign({}, LISTES, { annonces: Object.assign({}, LISTES.annonces, { stagnantes: Object.assign({}, STAG, extra || {}) }) });
-const imgs = (pg) => sr(pg, 'return Array.from(r.querySelectorAll(".grille5 img")).map((x) => (x.__m === undefined ? "neuf" : "garde") + ":" + x.getAttribute("src"));');
+const imgs = (pg) => sr(pg, 'return Array.from(r.querySelectorAll(".grille5 img")).map((x) => (window.__photos && window.__photos.has(x) ? "garde" : "neuf") + ":" + x.getAttribute("src"));');
 
 (async () => {
   const nav = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium', args: ['--use-angle=swiftshader', '--no-sandbox', '--no-proxy-server'] });
@@ -234,7 +234,7 @@ const imgs = (pg) => sr(pg, 'return Array.from(r.querySelectorAll(".grille5 img"
         await clic(t.pg, '[data-onglet-b="annonces"]');
         await clic(t.pg, '[data-ann-vue="grille"]');
         await t.pg.waitForTimeout(300);
-        await sr(t.pg, 'r.querySelectorAll(".grille5 img").forEach((x) => { x.__m = 1; }); return 1;');
+        await sr(t.pg, 'window.__photos = new Set(r.querySelectorAll(".grille5 img")); return 1;');
         const n0 = (await imgs(t.pg)).length;
         await clic(t.pg, '.grille5 [data-annonce="7001"]');
         await t.pg.waitForTimeout(300);
@@ -251,7 +251,7 @@ const imgs = (pg) => sr(pg, 'return Array.from(r.querySelectorAll(".grille5 img"
         const hrefs = await sr(t.pg, 'return Array.from(r.querySelectorAll("[data-num-modifier]")).map((a) => a.href);');
         dit(hrefs.every((h) => /^https:\/\/vrm\.center\/\?tab=annonces&site=vinted&annonce=\d+&numero=modifier$/.test(h)), `${T} G5 le lien ouvre la fiche de CET article (identité), jamais une écriture de N° par l’extension`, hrefs[0]);
         const h44 = await sr(t.pg, 'return Array.from(r.querySelectorAll(".grille5 .num5")).map((x) => Math.round(x.getBoundingClientRect().height));');
-        dit(h44.every((h) => h >= 44), `${T} G6 l’emplacement du N° fait 44 px au doigt`, h44.slice(0, 4).join());
+        dit(h44.length >= 9 && h44.every((h) => h >= (mobile ? 44 : 36)), `${T} G6 l’emplacement du N° fait ${mobile ? '44 px au doigt' : '36 px à la souris'}`, h44.slice(0, 4).join());
         await voir(t.pg, '.grille5');
         await cap(t.pg, N('grille-cochee'));
         dit(t.erreurs.length === 0, `${T} aucune erreur`, t.erreurs.join(' | '));
@@ -262,8 +262,10 @@ const imgs = (pg) => sr(pg, 'return Array.from(r.querySelectorAll(".grille5 img"
         await montrer(t.pg, mobile);
         await clic(t.pg, '[data-onglet-b="annonces"]');
         await clic(t.pg, '[data-ann-vue="grille"]');
-        const nums = await sr(t.pg, 'return Array.from(r.querySelectorAll(".grille5 [data-num-tuile]")).map((n) => n.tagName + (n.getAttribute("href") ? ":lien" : ""));');
-        dit(nums.length > 0 && nums.every((x) => x === 'BUTTON'), `${T} G7 à 9,99 € (sans N° de VRM) : la case verrouillée vers l’offre (26 déc.), sans lien vers un écran fermé`, nums.join());
+        // 26 déc. (Julien : « tu fais une case vide juste ») : SON N° déjà écrit reste montré, sans lien vers un écran fermé ; l'article sans N° (7003) a la case vide, qui ouvre les offres.
+        const nums = await sr(t.pg, 'return Array.from(r.querySelectorAll(".grille5 li")).map((li) => { const n = li.querySelector(".num5"); return n ? { t: n.tagName, n: n.getAttribute("data-num-tuile"), v: n.getAttribute("data-num-verrou"), o: n.getAttribute("data-offres-ouvrir"), h: n.getAttribute("href"), x: n.textContent.trim() } : null; });');
+        const vides = nums.filter((x) => x && x.v), ecrits = nums.filter((x) => x && x.n);
+        dit(nums.length >= 9 && nums.every(Boolean) && vides.length === 1 && vides[0].v === '7003' && vides[0].t === 'BUTTON' && vides[0].o === 'pro' && !/\d/.test(vides[0].x) && ecrits.length === nums.length - 1 && ecrits.every((x) => x.t === 'SPAN' && !x.h && x.x.includes(x.n)), `${T} G7 à 9,99 € (sans N° de VRM) : SES N° montrés sans lien, la case vide de l’article sans N° ouvre les offres`, JSON.stringify(nums.slice(0, 5)));
         await t.ctx.close();
       });
       await essaie(T + ' stagnantes', async () => {
@@ -307,15 +309,16 @@ const imgs = (pg) => sr(pg, 'return Array.from(r.querySelectorAll(".grille5 img"
         await montrer(t.pg, mobile);
         await clic(t.pg, '[data-onglet-b="accueil"]');
         await t.pg.waitForTimeout(250);
-        const a = await sr(t.pg, 'const s = r.querySelector("[data-apercu-app]"); if (!s) return null; const g = s.querySelector("[data-apercu-app-flou]"); return { inert: g.hasAttribute("inert"), aria: g.getAttribute("aria-hidden"), flou: getComputedStyle(g).filter, chiffres: /\\d/.test(g.innerText), tuiles: g.querySelectorAll("[data-apercu-app-tuile]").length, liens: s.querySelectorAll("a, button").length, href: (s.querySelector("[data-apercu-app-passer]") || {}).href || "", foc: Array.from(g.querySelectorAll("*")).some((x) => x.tabIndex >= 0) };');
-        dit(a && a.inert && a.aria === 'true' && /blur/.test(a.flou) && !a.chiffres && a.tuiles === 3 && a.liens === 1 && /^https:\/\/vrm\.center\//.test(a.href) && !a.foc, `${T} A1 à 9,99 € Vinted : l’aperçu flouté, inert, aucun chiffre, UN lien vers les offres`, JSON.stringify(a));
-        await voir(t.pg, '[data-apercu-app]');
+        // 26 déc. : l'aperçu flouté (`apercu-app`) est remplacé par « Avec Pro » (vrm-accueil.js) : quatre cases fermées, aucun montant, chacune ouvre les offres.
+        const a = await sr(t.pg, 'const s = r.querySelector("[data-mz-avec]"); if (!s) return null; const c = Array.from(s.querySelectorAll("[data-mz-avec-case]")); return { cases: c.map((x) => x.getAttribute("data-mz-avec-case")), ouvrent: c.every((x) => x.getAttribute("data-offres-ouvrir") === "pro"), verrous: s.querySelectorAll(".mz-vr svg").length, chiffres: /\\d/.test(s.textContent), tout: !!s.querySelector("header [data-offres-ouvrir=pro]"), vu: s.getClientRects().length > 0, ancien: !!r.querySelector("[data-apercu-app]") };');
+        dit(a && a.vu && a.cases.join() === 'benefice,stock,achats,acheteurs' && a.ouvrent && a.verrous === 4 && a.tout && !a.chiffres && !a.ancien, `${T} A1 à 9,99 € Vinted : « Avec Pro », quatre cases fermées, aucun chiffre, chacune ouvre les offres`, JSON.stringify(a));
+        await voir(t.pg, '[data-mz-avec]');
         await cap(t.pg, N('apercu-app'));
         await t.ctx.close();
         const t2 = await ouvrir(nav, { scheme, largeur, hauteur, mobile, E: sansNumOffre({ portee: 'complete', apercuApp: APERCU_APP }) });
         await montrer(t2.pg, mobile);
         await clic(t2.pg, '[data-onglet-b="accueil"]');
-        dit(!(await sr(t2.pg, 'return !!r.querySelector("[data-apercu-app]");')), `${T} A2 autre portée ⇒ aucun aperçu`);
+        dit(await sr(t2.pg, 'return !!r.querySelector("[data-mz]") && !r.querySelector("[data-mz-avec], [data-apercu-app]");'), `${T} A2 Pro ⇒ l’Accueil sans « Avec Pro »`);
         await t2.ctx.close();
       });
       await essaie(T + ' offres', async () => {
@@ -326,12 +329,21 @@ const imgs = (pg) => sr(pg, 'return Array.from(r.querySelectorAll(".grille5 img"
         await clic(t.pg, '[data-onglet-b="accueil"]');
         await clic(t.pg, '[data-offres-ouvrir]');
         await t.pg.waitForTimeout(500);
-        const o = await t.pg.evaluate(() => { const r = document.getElementById('vrm-badge').shadowRoot; const v = r.querySelector('[data-offres-feuille]'); if (!v) return null; return { tva: Array.from(v.querySelectorAll('[data-of8-tva]')).map((x) => x.getAttribute('data-of8-tva') + ':' + x.innerText), versions: Array.from(v.querySelectorAll('[data-version-offre]')).map((x) => x.getAttribute('data-version-offre')), site: !!v.querySelector('[data-of8-site]'), ebay: /ebay/i.test(v.innerText) }; });
-        dit(o && o.tva.length >= 2 && o.tva.every((x) => /^ttc:TTC$/.test(x)), `${T} O1 « TTC » à côté de chaque prix d’offre payante`, JSON.stringify(o && o.tva));
+        const o = await t.pg.evaluate(() => { const r = document.getElementById('vrm-badge').shadowRoot; const v = r.querySelector('[data-offres-feuille]'); if (!v) return null; return { tva: Array.from(v.querySelectorAll('[data-of8-tva]')).map((x) => x.getAttribute('data-of8-tva') + ':' + x.innerText), versions: Array.from(v.querySelectorAll('[data-version-offre]')).map((x) => x.getAttribute('data-version-offre')), site: !!v.querySelector('[data-of8-site]'), ebay: /ebay/i.test((v.querySelector('[data-of8-site="autre"]') || v).innerText) || !!v.querySelector('[data-version-offre$=":ebay"]') }; });
+        dit(o && o.tva.length === 1 && o.tva[0] === 'ttc:TTC', `${T} O1 « TTC » dit une fois, sous les prix des offres`, JSON.stringify(o && o.tva));
         dit(o && o.versions.includes('extension:vinted') && o.versions.includes('pro:vinted'), `${T} O2 le panneau vend la version Vinted (dite sur la carte)`, JSON.stringify(o && o.versions));
-        dit(o && o.site && !o.ebay, `${T} O3 offre rangée sur un autre site : « Passer sur Vinted » proposé, aucun autre site nommé`, JSON.stringify(o));
+        dit(o && o.site && !o.ebay, `${T} O3 offre rangée sur un autre site : « Passer sur Vinted » proposé, l’autre site pas nommé, aucune version eBay vendue`, JSON.stringify(o));
         const ml = await t.pg.evaluate(() => { const v = document.getElementById('vrm-badge').shadowRoot.querySelector('[data-of8-mon-lien]'); return v ? { e: v.getAttribute('data-of8-mon-lien'), t: (v.querySelector('[data-of8-lien-texte]') || {}).innerText, c: !!v.querySelector('[data-of8-copier]'), f: (v.querySelector('[data-of8-filleuls]') || {}).href } : null; });
         dit(ml && ml.e === 'lu' && ml.t === 'https://vrm.center/r/ABCD2345' && ml.c && /tab=parrainage/.test(ml.f || ''), `${T} O6 « Ton lien de parrain » : le lien lu, « Copier », « Voir mes filleuls »`, JSON.stringify(ml));
+        // v21 : la feuille ouverte est GARDÉE par un rendu du panneau (elle rejouait son fondu depuis zéro, remontait, perdait le code tapé).
+        const garde = await t.pg.evaluate(async () => { const r = document.getElementById('vrm-badge').shadowRoot, v = r.querySelector('[data-offres-feuille]'), att = (n) => new Promise((f) => setTimeout(f, n)); await att(400);
+          v.scrollTop = 60; const haut = v.scrollTop, dedans = v.firstElementChild; let n = 0; const a = chrome.runtime.sendMessage; chrome.runtime.sendMessage = function (...x) { n++; return a.apply(this, x); };
+          let refaites = 0; const mo = new MutationObserver((l) => l.forEach((m) => m.addedNodes.forEach((x) => { if (x.nodeType === 1 && x.matches('[data-offres-feuille]')) refaites++; }))); mo.observe(r, { childList: true, subtree: true });
+          const m = r.querySelector('[data-onglet-b="accueil"]'); for (let i = 0; i < 3; i++) { m.click(); await att(60); }
+          await att(700); mo.disconnect(); chrome.runtime.sendMessage = a; const w = r.querySelector('[data-offres-feuille]');
+          return { meme: w === v, contenu: !!dedans && w.firstElementChild === dedans, refaites, op: getComputedStyle(w).opacity, haut, apres: w.scrollTop, messages: n }; });
+        dit(garde.meme && garde.contenu && garde.refaites === 0 && garde.op === '1' && garde.apres === garde.haut, `${T} O7 un rendu du panneau garde la feuille : même élément, même contenu, visible, même défilement`, JSON.stringify(garde));
+        dit(garde.messages < 25, `${T} O8 le panneau au repos ne redemande rien en boucle (réponse du fond pour un autre compte)`, garde.messages);
         await cap(t.pg, N('offres-site'));
         await t.pg.evaluate(() => { const v = document.getElementById('vrm-badge').shadowRoot.querySelector('[data-of8-site]'); if (v) v.click(); });
         await t.pg.waitForTimeout(300);

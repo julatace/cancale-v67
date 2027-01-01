@@ -15,14 +15,18 @@ import { tr } from '../i18n/index.js';
 import { useLangue } from '../i18n/react.js';
 import { Groupe, Rangee, Glyphe, Bouton } from '../natif/index.js';
 import { MarqueSite, nomMarqueSite } from '../plateformes/MarqueSite.jsx';
-import { enTeteSession, useEstProprietaire, lireSuiviTiers, DEMANDE_REGLAGE_SOUS, lireAbonnement } from '../App.jsx';
+import { enTeteSession, useEstProprietaire, lireSuiviTiers, lireAbonnement } from '../App.jsx';
 import { texteQuotas } from '../abonnement/LigneQuotas.jsx';
 import { useMesSites, faireGesteSite, ageCourt } from '../mesSites/MesSites.jsx';
 import { gesteSite, sousTitreSite } from '../mesSites/regle.js';
 import { useAppareils } from '../brancher/useBrancher.js';
 import { etatSuiviOutil, OUTILS } from '../outilSuivi.js';
 import { reglePlanCourante, suivrePlan } from '../abonnement/planVentes.js';
-import { CONNEXIONS, GROUPES_CONNEXIONS, BRILLE, ESTOMPE, verrouDe, etatEmail, etatOrion, etatExtensionIci, etatOutil, etatSiteConnexion, gesteConnexion, bilanConnexions } from './toutesConnexions.js';
+import { RAISONS_OFFRE } from '../abonnement/ProposerOffre.jsx';
+import { cleNomOffre } from '../abonnement/offresInclus.js';
+import { ouvrirOffres } from '../abonnement/ouvrirOffres.js';
+import { ouvrirMonteeSite } from '../navigation/MonteeSite.jsx';
+import { CONNEXIONS, GROUPES_CONNEXIONS, BRILLE, ESTOMPE, VERROUS, verrouDe, etatEmail, etatOrion, etatExtensionIci, etatOutil, etatSiteConnexion, gesteConnexion, bilanConnexions } from './toutesConnexions.js';
 import './connexions-tout.css';
 import { plateformeCachee } from '../plateformesVisibles.js';
 import BientotLigne from '../natif/BientotLigne.jsx';
@@ -64,10 +68,10 @@ function useAbonnementLu(actif) {
   React.useEffect(() => { if (!actif) return undefined; let mort = false; Promise.resolve(lireAbonnement()).then((v) => { if (!mort) setX(v || null); }, () => { if (!mort) setX(null); }); return () => { mort = true; }; }, [actif]);
   return x;
 }
-function usePlan() {
-  const [p, setP] = React.useState(() => (reglePlanCourante() || {}).plan || null);
-  React.useEffect(() => suivrePlan(() => setP((reglePlanCourante() || {}).plan || null)), []);
-  return p;
+function useRegle() {   // { plan, plateforme } de SON offre (le site d'une offre à un site)
+  const [r, setR] = React.useState(() => reglePlanCourante() || {});
+  React.useEffect(() => suivrePlan(() => setR(reglePlanCourante() || {})), []);
+  return r;
 }
 
 // Toutes les connexions : { etats, verrous, s (Mes sites), bilan }.
@@ -76,7 +80,7 @@ export function useConnexions({ comptesVinted, ecarte } = {}) {
   const reception = useReception();
   const appareils = useAppareils(true);
   const suivi = useSuiviOutils();
-  const plan = usePlan();
+  const { plan = null, plateforme = null } = useRegle();
   const proprietaire = useEstProprietaire() === true;
   const outil = (code) => (suivi === undefined ? undefined : suivi === null ? null : etatSuiviOutil({ suivi, code, maintenant: s.maintenant }));
   const etats = {
@@ -87,7 +91,7 @@ export function useConnexions({ comptesVinted, ecarte } = {}) {
     orion: etatOrion(appareils, s.maintenant),
     kops: etatOutil('kops', outil('t3')), souk: etatOutil('souk'),
   };
-  const verrous = Object.fromEntries(CONNEXIONS.map((id) => [id, verrouDe(id, { plan, proprietaire })]));
+  const verrous = Object.fromEntries(CONNEXIONS.map((id) => [id, verrouDe(id, { plan, plateforme, proprietaire })]));
   return { etats, verrous, s, bilan: bilanConnexions(etats) };
 }
 
@@ -114,7 +118,7 @@ function ligneDe(id, x, verrou, s) {
     if (id === 'extension' && x.ici) return tr('cxt.s.ici');
     return x.lu ? tr('cxt.s.ajour', { age: ageCourt(x.lu, s.maintenant) }) : tr('cxt.s.relie');
   }
-  if (verrou) return tr('cxt.s.verrou');
+  if (verrou) return tr('calculs.inclusCourt', { offre: tr(cleNomOffre(RAISONS_OFFRE[verrou].cible)) });   // le nom de l'offre qui l'ouvre, lu de la règle
   if (id === 'extension' && x.maj) return tr('cxt.s.maj');
   if (id === 'ebay' && x.etat === 'arelier') return tr('ms.s.arefaire');
   return tr(`cxt.d.${id}`);   // ce que ça débloque
@@ -122,9 +126,8 @@ function ligneDe(id, x, verrou, s) {
 
 // LE GESTE joué.
 function jouer(id, geste, s) {
-  if (geste === 'offre') {   // l'abonnement (Paramètres → Compte et abonnement → Abonnement), par la demande de toujours
-    DEMANDE_REGLAGE_SOUS.id = 'abonnement'; aller('?tab=settings');
-    try { window.dispatchEvent(new Event('vrm:reglage-sous')); } catch (_) {}
+  if (geste === 'offre') {   // un site : la feuille « Passer à l'offre supérieure » ; un outil d'achat : les offres, sur celle qui l'ouvre
+    if (VERROUS[id] === 'sites') ouvrirMonteeSite(id); else ouvrirOffres(RAISONS_OFFRE[VERROUS[id]].cible);
     return undefined;
   }
   if (geste === 'relire') return s.relire && s.relire();

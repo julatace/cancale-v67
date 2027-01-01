@@ -467,7 +467,8 @@ export function TableauTravail({ id, titre = '', compte = '', onCompte = null, m
   const trier = (c) => setTri((t) => (t && t.cle === c.cle ? { cle: c.cle, sens: t.sens === 'desc' ? 'asc' : 'desc' } : { cle: c.cle, sens: c.num ? 'desc' : 'asc' }));
   const ic = (nom, t = 18) => (Icon ? <Icon name={nom} size={t}/> : null);
   const nStatuts = statutsSel.size;
-  const nDe = (o) => (o.statuts.length ? o.statuts.reduce((x, k) => x + (comptes[k] || 0), 0) : cherchees.length);
+  // (1er janv. 2027) `o.unite` : ce que l'onglet COMPTE quand ce n'est pas la rangée (Annonces : un article en ligne sur deux comptes a deux rangées).
+  const nDe = (o) => (o.unite ? new Set(cherchees.filter((l) => !o.statuts.length || o.statuts.includes(l.statut)).map(o.unite)).size : o.statuts.length ? o.statuts.reduce((x, k) => x + (comptes[k] || 0), 0) : cherchees.length);
   // (1er janv., banc attente-fixe — Annonces à 1512) LES ONGLETS PENDANT LA LECTURE : « Vendues » n'arrivait qu'avec son nombre et poussait « Toutes » de
   // 104 px sous la souris. Tant que rien n'est lu, les onglets vus la dernière fois sur cet appareil (jamais vus : les courants) tiennent leur place, sans nombre.
   const cleOnglets = 'vrm_tt_onglets:' + id;
@@ -672,7 +673,7 @@ export function TableauTravail({ id, titre = '', compte = '', onCompte = null, m
       {/* (8 déc., onglets-v3 V1) Le nombre qui CHANGE (« 0 annonce » → « 36 annonces ») est un NOUVEAU texte, posé à sa place (clé = le
           texte) : le même nœud réécrit comptait comme un déplacement (l'encre des chiffres n'a pas la même boîte), rien d'autre ne bouge. */}
       {/* (31 déc., v19-onglets) le grand chiffre et l’onglet disent déjà ce nombre : il ne s’écrit pas une troisième fois (il revient dès qu’on filtre). */}
-      {Array.isArray(lignes) && dejaDit ? null : Array.isArray(lignes) ? <span key={'n' + affichees.length + '/' + liste.length} className="n-tt-nombre-texte" data-tt-nombre-total={uniteSur ? String(liste.length) : undefined}>{uniteSur && affichees.length !== liste.length ? uniteSur(affichees.length, liste.length) : unite(affichees.length)}</span> : lignes === null ? null : <span className="n-os n-tt-nombre-os" aria-hidden="true"/>}
+      {Array.isArray(lignes) && dejaDit ? null : Array.isArray(lignes) ? <span key={'n' + affichees.length + '/' + liste.length} className="n-tt-nombre-texte" data-tt-nombre-total={uniteSur ? String(liste.length) : undefined}>{uniteSur && affichees.length !== liste.length ? uniteSur(affichees.length, liste.length) : unite(affichees.length)}</span> : lignes === null ? null : baseKOTT ? null : <span className="n-os n-tt-nombre-os" aria-hidden="true"/>}
       <span className="n-tt-espace"/>
       {majDansNombre ? <span className="n-tt-maj-bloc" data-tt-maj-bloc="">{majBloc}</span> : null}
       {ordinateur && grille ? <span className="n-tt-vues" role="group" aria-label={tr('tableau.vue')}>
@@ -876,7 +877,7 @@ export function TableauTravail({ id, titre = '', compte = '', onCompte = null, m
         {/* (20 nov., capture de Julien : « Tous les comptes » coupé, le segmenté caché sous l'en-tête, des rangées qui passent
             au-dessus) La tête du tableau est UN bloc collant, opaque, sous la barre de titre : rien ne la recouvre, rien ne passe dessus. */}
         {ordinateur && tetiere ? tetiere({ lignes: liste, lu: Array.isArray(lignes) ? true : lignes === null ? null : undefined, nOnglet: (cle) => { const o = (ongletsStatut || []).find((x) => x.cle === cle); return o ? liste.filter((l) => !o.statuts.length || o.statuts.includes(l.statut)).length : null; } }) : null}
-        <div className="n-tt-colle" data-tt-colle="">
+        <div className="n-tt-colle" data-tt-colle="" data-tt-panne={lignes === undefined && baseKOTT ? '' : undefined}>
           {tete}
           {ordinateur && ongletsStatut ? <div className="n-vt-segment px-onglets" data-px-onglets=""><div className="n-segmente" role="tablist" aria-label={tr('tableau.statut')}>
             {ongletsStatut.map((o) => ({ o, n: nDe(o), on: memeStatuts(statutsSel, o.statuts) })).filter((x, i) => x.on || i === 0 || x.n > 0 || ongletsAttendus.has(x.o.cle) || ongletsMontres.current.has(x.o.cle)).map(({ o, n, on }) => <button key={o.cle} type="button" role="tab" className="n-segmente-choix" aria-selected={on ? 'true' : 'false'}

@@ -1,4 +1,4 @@
-// ════════════════════════════════════════════════════════════════════════════
+// ════════
 //  « DÉPOSER N SUR VINTED » — LES BROUILLONS PRÉPARÉS DANS VRM (ext. 5.429, 21 nov. — `depotpanneau`)
 //
 //  Julien (21 nov., point 61) : il prépare ses fiches dans VRM (photos, titre, description, marque, taille, état,
@@ -11,7 +11,7 @@
 //  Rien ne part sans SON toucher (« Confirmer le dépôt ») ; le fond refait toutes les gardes.
 //  Composants communs (`VRM_UI` : vu-plaque, vu-btn, vu-seg, vu-n, vu-barre) ; la petite feuille ci-dessous ne pose
 //  aucun style en ligne. Textes en 5 langues.
-// ════════════════════════════════════════════════════════════════════════════
+// ════════
 (() => {
   if (globalThis.VRM_DEPOT) return;
   const UI = globalThis.VRM_UI || null;

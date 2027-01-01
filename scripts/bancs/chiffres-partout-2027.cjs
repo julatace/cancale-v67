@@ -28,8 +28,8 @@ const jours7 = (j) => { const t = Date.parse(j + 'T12:00:00Z'), lundi = t - ((ne
 (async () => {
   await new Promise((r) => P.srv.listen(P.PORT, r));
   const nav = await P.chromium.launch({ executablePath: '/opt/pw-browsers/chromium', args: ['--use-angle=swiftshader', '--no-sandbox', '--no-proxy-server', '--host-resolver-rules=MAP * ~NOTFOUND , EXCLUDE localhost'] });
-  for (const sc of String(process.env.SCENARIOS || 'lu,muet,type').split(',')) for (const vue of String(process.env.VUES || '390-clair,1512-sombre').split(',')) {
-    const W = Number(vue.split('-')[0]), muet = sc === 'muet', { b, vrai } = monde({ muet, sansType: sc === 'type' }); b.garderEcritures = true;
+  for (const sc of String(process.env.SCENARIOS || 'lu,muet,type,jumelles').split(',')) for (const vue of String(process.env.VUES || '390-clair,1512-sombre').split(',')) {
+    const W = Number(vue.split('-')[0]), muet = sc === 'muet', { b, vrai } = monde({ muet, sansType: sc === 'type', jumelles: sc === 'jumelles' }); b.garderEcritures = true;
     const { pg } = await P.ouvrir(nav, { W, sombre: /sombre/.test(vue), dsf: 1, b, url: '/manifest.webmanifest', ls: J.ls({ vrm_design_v2: '1' }), vignette: J.vignette });
     let gestion = null; pg.on('request', (r) => { if (!/app_data/.test(r.url()) || r.method() !== 'POST') return; try { const l = [].concat(JSON.parse(r.postData())).find((x) => x && x.id === 'vrm_gestion'); if (l) gestion = l.data; } catch (_) {} });   // ce que l'app publie pour le panneau de l'extension
     const q = `${vue} ${sc} ·`, auj = jourParis(Date.now()), ym = auj.slice(0, 7), an = auj.slice(0, 4), prec = moisAvant(ym);
@@ -80,6 +80,10 @@ const jours7 = (j) => { const t = Date.parse(j + 'T12:00:00Z'), lundi = t - ((ne
         await pg.waitForFunction(() => /1 compte pas lu/.test((document.querySelector('.vrm-main') || {}).innerText || ''), null, { timeout: 30000 }).catch(() => {});
         const t = await texte(); dit(await lire('[data-q4-cle="vendu"]', 'data-q4-c', 1500) === null && /1 compte pas lu/.test(t), `${q} Argent · mois sans vente lue : « — » et « 1 compte pas lu »`, t.replace(/\n+/g, '|'));
       } else egal(`${q} Argent · vendu du mois`, await lire('[data-arg-vendu]', 'data-arg-vendu'), vrai.vendu(ym));
+      if (muet && W >= 744) {   // (1er janv. 2027) la carte Bénéfice : « — » ne se pose jamais SUR sa raison
+        const g = await pg.evaluate(() => { const h = [...document.querySelectorAll('[data-arg-heros]')].find((e) => e.getClientRects().length); const a = h && h.querySelector('.n-v4-inconnu'), b = h && h.querySelector('.n-v4a-raison'); if (!a || !b) return null;
+          const bo = (e) => { const r = document.createRange(); r.selectNodeContents(e); return [...r.getClientRects()].filter((x) => x.width > 1 && x.height > 1); }, A = a.getBoundingClientRect(), B = bo(b); return { a: [A.top, A.bottom].map(Math.round), b: [Math.min(...B.map((x) => x.top)), Math.max(...B.map((x) => x.bottom))].map(Math.round), x: B.some((r) => r.left < A.right && r.right > A.left && r.top < A.bottom && r.bottom > A.top) }; });
+        if (g || !vrai.vendu(ym)) dit(g && !g.x, `${q} Argent · Bénéfice : « — » et sa raison ne se recouvrent pas`, JSON.stringify(g)); }
       if (muet && vrai.vendu(ym)) dit(/au moins/.test(await pg.locator('[data-arg-vendu]').filter({ visible: true }).first().innerText().catch(() => '')), `${q} Argent · vendu dit « au moins »`);
       if (!muet) {
         egal(`${q} Argent · ventes du mois`, await lire('[data-arg-vendu]', 'data-arg-ventes'), vrai.nVendu(ym));

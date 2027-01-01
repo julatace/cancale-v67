@@ -18,7 +18,7 @@ function vrmVerifVisible(sel) {
 // est À LIRE quand Vinted la dit non lue ET que son dernier message n'est pas PROUVÉ le nôtre (`dernierDeMoi`, posé par le fond depuis le fil
 // rangé — la règle de l'app `conversationALire`). Pas su (`dernierDeMoi` absent) ⇒ le drapeau de Vinted, comme avant.
 function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
-// ════════════════════════════════════════════════════════════════════════════
+// ════════
 //  LA PETITE CARTE VRM, EN BAS À DROITE — sur Vinted, Leboncoin, eBay et
 //  Vestiaire Collective. Une seule, la même partout.
 //
@@ -231,6 +231,15 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
   //    Le focus qui était dans un volet gardé y revient (un menu « … » se referme quand le focus le quitte : sans lui, il resterait ouvert).
   function pqOuverts16(el) { const m = new Map(); try { const f = el.getRootNode && el.getRootNode().activeElement; for (const x of el.querySelectorAll(PQ16)) { if (!x.open) continue; const k = clePq16(x); m.set(k, (m.get(k) || 0) + 1); if (f && x.contains(f)) m.focus = k; } } catch (_) {} return m; }
   function pqRouvrir16(el, m) { if (!m || !m.size) return; try { for (const x of el.querySelectorAll(PQ16)) { const k = clePq16(x), n = m.get(k); if (!n) continue; m.set(k, n - 1); if (!x.open) x.open = true; if (m.focus === k) { m.focus = null; const s = x.querySelector(':scope > summary'); if (s) s.focus({ preventScroll: true }); } } } catch (_) {} }
+  // ══ 1er janv. (v21) — <volet-touche-regle> UN VOLET QU'IL TOUCHE RESTE COMME IL L'A MIS. Le navigateur annonce l'ouverture (`toggle`) UN
+  //    TOUR APRÈS le clic ; un rendu tombé entre les deux reposait l'état d'avant : « Annonces qui stagnent » s'ouvrait puis se refermait
+  //    28 ms plus tard, à chaque clic. SON dernier toucher est noté au clic et gagne sur CE rendu ; dès que `toggle` est passé, c'est
+  //    l'état du panneau qui décide, comme avant. </volet-touche-regle>
+  const voletsTouches = new Map();
+  function suivreVolets(c) {
+    c.addEventListener('click', (ev) => { const sm = ev.target && ev.target.closest ? ev.target.closest('summary') : null, d = sm && sm.parentElement; if (!d || d.nodeName !== 'DETAILS') return; const voulu = !d.open; voletsTouches.set(d, voulu); setTimeout(() => { if (voletsTouches.get(d) === voulu) voletsTouches.delete(d); }, 1000); }, true);
+    c.addEventListener('toggle', (ev) => { voletsTouches.delete(ev.target); }, true);
+  }
   const poserHtml = (el, html) => {
     const imgsAvant = imagesChargees(el);   // 5.802 (<images-gardees-regle>)
     let garde = null;
@@ -244,9 +253,11 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
     } catch (_) { garde = null; }
     const d = new DOMParser().parseFromString('<body>' + String(html) + '</body>', 'text/html');
     const ouverts = pqOuverts16(el);   // <pourquoi-garde-regle> (v18-boutons) : les volets ouverts par SON toucher
+    const touches = Array.from(voletsTouches).filter(([x, voulu]) => x.open === voulu && el.contains(x));   // <volet-touche-regle> : le clic est passé, `toggle` pas encore
     reconcilier(el, d.body, imgsAvant);   // 28 déc. (<rendu-garde-regle>) : les éléments de même place sont GARDÉS, seul ce qui change change
     // un volet gardé dont le rendu retire `open` est rouvert (même règle qu'avec l'ancien remplacement)
     pqRouvrir16(el, ouverts);
+    for (const [x, voulu] of touches) if (x.isConnected && x.open !== voulu) x.open = voulu;
     try { globalThis.VRM_FAVAUTO && globalThis.VRM_FAVAUTO.apres(el); } catch (_) {}   // 31 déc. <bascule-tout-de-suite>
     if (!garde || garde.rang < 0) return;
     try {
@@ -1604,6 +1615,7 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
   .vt6-voile .vt6 { max-width: none !important; }
   .vt6-voile { position: absolute; inset: 0; z-index: 50; display: flex; align-items: flex-end; justify-content: center; padding: 16px; background: rgb(0 0 0 / .45); animation: vt6-voile 200ms ease-out; }
   .vt6-voile .vt6-f { width: min(420px, 100%); animation: vt6-monte 280ms cubic-bezier(.2,.8,.2,1); }
+  .vt6-voile.vt6-posee .vt6-f { animation: none; }
   .vt6-voile .vt6 { margin: 0 !important; }
   /* 5.791 (bilanplus) — la carte du lundi : une tuile de carte, le temps gagné en tête, quatre nombres, le CA (la seule somme),
      le bénéfice FLOUTÉ (des points, aucun chiffre) et la phrase vers 19,99 € ; « OK » la range. */
@@ -3819,6 +3831,7 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
   //    « Envoyer », avec les deux sorties : poser un prix mini, ou envoyer le message sans offre.
   const envSansMini = (a) => (envAvecOffre() && a ? envoiFl(a).envoi.filter((x) => { const o = envOffre(x); return !!o && o.offre == null && o.raison === 'offre_sans_plancher'; }).length : 0);
   const sansMiniHtml = (a) => { const n = envSansMini(a); return n ? `<li class="sm17" data-sm17="${n}" role="status"><b>${esc(TU(n === 1 ? 'e9_sm_t1' : 'e9_sm_t', { n }))}</b><span><button type="button" class="vu-btn" data-sm17-sans>${esc(TU('e9_sm_sans'))}</button><button type="button" class="vu-btn vu-sec" data-onglet-b="annonces">${esc(TU('e9_sm_poser'))}</button></span></li>` : ''; };
+  suivreVolets(carte);
   carte.addEventListener('click', (ev) => { const t = ev.target && ev.target.closest ? ev.target : null; if (!t || !favEnv) return; if (t.closest('[data-fav-env-pct]')) { favEnv.sansOffre = false; return; } if (!t.closest('[data-sm17-sans]')) return; ev.preventDefault(); ev.stopPropagation(); favEnv.sansOffre = true; favEnv.info = null; rendre(); envDemander(apercuFav, true); }, true);
   carte.addEventListener('input', (ev) => { if (favEnv && ev.target && ev.target.matches && ev.target.matches('[data-fav-env-libre], [data-fav-env-prix]')) favEnv.sansOffre = false; }, true);
   function recapLignes(a) {
@@ -8492,7 +8505,7 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
       : `<li><div class="rang" ${attrs(x)}>${corps(x)}</div></li>`).join('')}</ul>`;
   }
   // ══ 5.409 — LA FICHE DÉPLIÉE (« dès qu'on clique sur un élément, le grand déroulé s'affiche : la photo, la
-  //    description, toutes les infos qu'on a, le N°, le prix mini accepté, absolument tout ») ══════════════
+  //    description, toutes les infos qu'on a, le N°, le prix mini accepté, absolument tout ») ════════
   // Tout vient de `carteListes` (ce qui est RANGÉ) ; une valeur absente s'écrit « — » (pas su), jamais devinée.
   // Les gestes passent par les chemins existants : la page Vinted de l'annonce, ou VRM (sa fiche, ses gestes
   // gardés : baisse, republication, offre…). Rien ne part d'ici sans son toucher.
@@ -10038,7 +10051,7 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
     return `<section class="grp5" data-np-reglage="${t === true ? 'on' : t === false ? 'off' : 'pas-su'}"><h3>${esc(TU('np_reglage_titre'))}</h3>${pq7(`<p>${esc(TU('np_reglage_note'))}</p>`)}
       ${t == null ? `<p class="note5">—</p>` : lg9(`data-np-toujours="${t ? 'off' : 'on'}" role="switch" aria-checked="${t ? 'true' : 'false'}"${npEnVol ? ' disabled' : ''}`, TU('np_toujours'), '<i class="lg9-i" aria-hidden="true"></i>')}</section>`;
   }
-  // ══ 5.783 (ext-accueil, 23 déc. — Julien : « vas-y fais tout ») ════════════════════════════════════════════════════
+  // ══ 5.783 (ext-accueil, 23 déc. — Julien : « vas-y fais tout ») ════════
   //  · PREMIERS PAS : quatre étapes, chacune cochée par le FOND sur un état réel (`premiersPas`) ; « Passer » ferme pour de bon.
   //  · RÉPONSES DE CHAQUE ARTICLE : dans la conversation, SES réponses de CET article (identité lue par le fond), « Envoyer » en
   //    un toucher (le même chemin que sa réponse : `repondreCarte`), « Noter une réponse » ; jamais d'id d'article venu d'ici.
@@ -11116,6 +11129,7 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
       }
       v.setAttribute('aria-label', TU('et_titre'));
       const f = ombre.activeElement && v.contains(ombre.activeElement) ? [...ombre.activeElement.attributes].map((a) => a.name + (/^data-/.test(a.name) && a.value ? `="${a.value}"` : '')).find((x) => /^data-(etq|offres)/.test(x)) : null, haut = v.scrollTop;
+      if (v.firstChild) v.classList.add('vt6-posee');
       v.innerHTML = `<style>${E.CSS}</style><div class="vt6-f">${E.feuille(etqF9, { TU, esc })}</div>`; v.scrollTop = haut;
       const c = (f && v.querySelector(`[${f}]`)) || v.querySelector('[role="radio"][aria-checked="true"]'); if (c) c.focus({ preventScroll: true });
     } catch (_) {}
@@ -11422,7 +11436,7 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
     const R = achatsV && achatsV.retraits;   // 5.807 (<retraits-app-regle>) la liste de l'app, avec code, point et date limite
     if (R && Array.isArray(R.liste)) return R.liste.map((c) => ({ titre: c.titre || TU('ac9_colis_de', { t: nomTransp9(c.transporteur) }), photo: c.photo, transporteur: c.transporteur, logo: c.photo ? '' : c.transporteur, prix: c.prix, code: c.code, qr: c.qr, point: c.point, limite: c.limite, compte: c.compte, suivi: suiviAc9({ transporteur: nomTransp9(c.transporteur), suivi: c.suivi }), lien: c.tx ? lienAc9(c) : '', id: c.tx || c.id, lu: R.at, sansNum: !c.suivi, aussi: c.aussi || null, peutEtre: !!c.peutEtre })).sort((a, b) => String(a.limite || '9').localeCompare(String(b.limite || '9')));
     const colis = [];
-    for (const g of gs) { for (const a of g.achats || []) if (caseAc11(a) === 'retirer') colis.push({ titre: a.titre, transporteur: a.transporteur, photo: a.photo, prix: a.prix, code: codeAc9(a), qr: a.qr || '', point: a.relais || '', compte: g.nom || '#' + g.id, suivi: suiviAc9(a), lien: lienAc9(a), id: a.tx, lu: a.luAt });
+    for (const g of gs) { for (const a of g.achats || []) if (caseAc11(a) === 'retirer') colis.push({ titre: a.titre, transporteur: a.transporteur, photo: a.photo, prix: a.prix, code: codeAc9(a), qr: a.qr || '', point: a.relais || '', compte: g.nom || (g.ici ? '' : '#' + g.id), suivi: suiviAc9(a), lien: lienAc9(a), id: a.tx, lu: a.luAt });
       if (kopsOk) for (const k of g.kopsSeuls || []) if (relaisKopsAc9(k)) colis.push(colisKopsAc9(k, g.nom)); }
     if (kopsOk && kops) for (const g of kops.seuls || []) for (const k of g.achats || []) if (relaisKopsAc9(k)) colis.push(colisKopsAc9(k, g.nom));
     return colis;
@@ -11670,10 +11684,15 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
   function poserFeuilleUpsell6() {
     try {
       carte.querySelectorAll('[data-upsell-ouvrir]:not([data-lie6])').forEach((b) => { b.setAttribute('data-lie6', ''); b.addEventListener('click', () => { upsellOuvert6 = b.getAttribute('data-upsell-ouvrir'); poserFeuilleUpsell6(); }); });
-      carte.querySelectorAll(':scope > .vt6-voile').forEach((x) => x.remove());
+      // 1er janv. (v21) <feuille-gardee-regle> : ce ménage, fait à CHAQUE rendu, retirait aussi les feuilles des AUTRES (offres et paiement,
+      //    étiquettes, risque) : reposées neuves, elles rejouaient leur fondu depuis zéro, remontaient en haut et perdaient le code tapé.
+      //    Ici, seulement SA feuille ; et une feuille déjà ouverte est gardée telle quelle. </feuille-gardee-regle>
+      const deja6 = carte.querySelector(':scope > [data-upsell-feuille]');
+      if (deja6 && upsellOuvert6 && deja6.getAttribute('data-upsell-feuille') === upsellOuvert6 && deja6.__langue === TU('of8_titre')) return;
+      if (deja6) deja6.remove();
       if (!upsellOuvert6 || !UPSELL6[upsellOuvert6]) return;
       const v = document.createElement('div');
-      v.className = 'vt6-voile'; v.setAttribute('role', 'dialog'); v.setAttribute('aria-modal', 'true'); v.setAttribute('data-upsell-feuille', upsellOuvert6);
+      v.className = 'vt6-voile'; v.setAttribute('role', 'dialog'); v.setAttribute('aria-modal', 'true'); v.setAttribute('data-upsell-feuille', upsellOuvert6); v.__langue = TU('of8_titre');
       v.innerHTML = `<div class="vt6-f">${upsellCarteHtml(upsellOuvert6, { feuille: true, fermer: true })}</div>`;
       const fermer = () => { upsellOuvert6 = null; v.remove(); };
       v.addEventListener('click', (ev) => { if (ev.target === v || (ev.target.closest && ev.target.closest('[data-upsell-fermer]'))) fermer(); });
@@ -11683,7 +11702,7 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
     } catch (_) {}
   }
   // ══ (23 déc., Julien, 16 h 05 : « tout doit pouvoir se faire directement depuis l'extension… le paiement, absolument
-  //    tout ») — LES OFFRES ET LE PAIEMENT DANS LE PANNEAU <offres-feuille-dessin> ════════════════════════════════════════
+  //    tout ») — LES OFFRES ET LE PAIEMENT DANS LE PANNEAU <offres-feuille-dessin> ════════
   //  Une feuille posée sur la carte (au-dessus de tout), ouverte par TOUT bouton d'offre du panneau (« Passer à… », « Voir
   //  les offres », la carte « Ton offre ») : la grille ACTUELLE lue du serveur par le fond (`offresCompte`), jamais recopiée
   //  (une offre dont le prix n'est pas posé se dit « Bientôt ») ; SES deux cases (CGV, accès immédiat) puis « Payer » : le
@@ -11906,7 +11925,7 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
     return `<section class="of8-pl8" data-places="lu" data-places-n="${l.places.length}" data-places-gelees="${l.gelees.length}"><h3>${esc(TU('pl_groupe'))}</h3><ul class="of8-pll">${l.places.map(ligne).join('')}${l.gelees.map(gelee).join('')}</ul><p class="of8-dit" data-places-regle>${esc(TU('pl_regle'))}</p></section>`;
   }
   // ══ 5.800.0 (`abonnementpanneau`, 24 déc. — Julien : « payer, résilier son abonnement, changer son abonnement… tout doit
-  //    être indépendant ») — SON ABONNEMENT ET SES COMPTES, DANS LA FEUILLE <abonnement-panneau-dessin> ═══════════════════════
+  //    être indépendant ») — SON ABONNEMENT ET SES COMPTES, DANS LA FEUILLE <abonnement-panneau-dessin> ════════
   //  Les mêmes gestes et les mêmes règles que l'app (Réglages → Abonnement), par le fond (`offresCompte`, <abonnement-panneau-regle>) :
   //   · « Résilier » ouvre SA confirmation : effet à la fin de la période payée (date du serveur, sinon « la fin de la période
   //     payée »), aucun remboursement, aucun autre prélèvement, ses données restent ; avant, l'offre du dessous (si elle est
@@ -12024,7 +12043,10 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
       v.setAttribute('aria-label', TU('of8_titre'));
       // L'hôte du tuto est GARDÉ d'un dessin à l'autre (sinon le tuto recommencerait à chaque toucher) ; le défilement aussi.
       const haut = v.scrollTop, garde = of8Tuto;
-      v.innerHTML = `<div class="vt6-f"><section class="vt6 of8" data-offres-vitrine data-of8${of8Sujet ? ' data-avec-tuto' : ''}>${offresFeuilleHtml()}</section></div>`;
+      const html8 = `<div class="vt6-f"><section class="vt6 of8" data-offres-vitrine data-of8${of8Sujet ? ' data-avec-tuto' : ''}>${offresFeuilleHtml()}</section></div>`;
+      if (v.__html8 === html8) return;   // <feuille-gardee-regle> : rien n'a changé ⇒ rien n'est refait (le code tapé, le défilement, le tuto restent)
+      if (v.__html8) v.classList.add('vt6-posee');
+      v.__html8 = html8; v.innerHTML = html8;
       const place = v.querySelector('[data-tuto]');
       if (place) {
         if (garde) place.replaceWith(garde);
@@ -12221,6 +12243,9 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
     if (!e || !['leboncoin', 'vestiaire'].includes(e.plateforme)) return null;
     if (e.vrm && e.vrm.connecte === false) return null;   // pas connecté : la connexion d'abord (le panneau flouté)
     const o = e.offre && typeof e.offre === 'object' ? e.offre : null;
+    // 1er janv. (v21) : Leboncoin et Vestiaire fermés (<plateformes-bientot-regle>, la liste du fond) le sont pour TOUTE offre : le fond refuse tout
+    //    sur ces pages, et un abonné Pro y voyait quand même un panneau ouvert, sans rien dedans. Chez le propriétaire, la capture tourne : rien ne change.
+    if (o && o.etat === 'lu' && o.proprietaire !== true && U.plateformeCachee && U.plateformeCachee(e.plateforme)) return 'plan';
     if (o && o.etat === 'libre') return null;
     if (o && o.etat === 'lu' && (!o.droits || !Array.isArray(o.droits.plateformes) || o.droits.plateformes.includes(e.plateforme))) return null;
     return o && o.etat === 'lu' ? 'plan' : 'pas-su';
@@ -12342,7 +12367,7 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
   // (26 déc.) CE QU'UN ACHETEUR A DÉJÀ PRIS CHEZ LUI (Pro) : compté par le fond, par identifiants (transaction ⇒ son acheteur) sur les
   //    ventes PROUVÉES. Une personne sans vente prouvée n'est pas un acheteur ; pas lu ⇒ « — ».
   let ach9, ach9At = 0;
-  function chargerAch9() { if (!enPro9() || LISTES || Date.now() - ach9At < 120000) return; ach9At = Date.now(); try { chrome.runtime.sendMessage({ from: 'vrm-badge', action: 'acheteursVue' }, (x) => { void chrome.runtime.lastError; ach9 = x && x.ok ? x : null; if (['ventes', 'messages', 'accueil'].includes(ongletListe)) rendre(); }); } catch (_) { ach9 = null; } }
+  function chargerAch9() { if (!enPro9() || LISTES || Date.now() - ach9At < 120000) return; ach9At = Date.now(); try { chrome.runtime.sendMessage({ from: 'vrm-badge', action: 'acheteursVue' }, (x) => { void chrome.runtime.lastError; ach9 = x && x.ok && x.gens && x.parConv ? x : null; if (['ventes', 'messages', 'accueil'].includes(ongletListe)) rendre(); }); } catch (_) { ach9 = null; } }
   // L'Accueil (Pro) : les derniers ACHETEURS — vente prouvée ⇒ transaction ⇒ identifiant (`acheteursVue`), jamais quelqu'un qui n'a fait
   //    qu'écrire. La conversation : la plus récente avec CET identifiant. Pas lu ⇒ null (« — »).
   function acheteursAccueil9(max) {
@@ -12985,7 +13010,7 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
     s('[data-pg9-sortir-oui]', () => { if (sortirVol9) return; sortirVol9 = true; try { chrome.runtime.sendMessage({ from: 'vrm-badge', action: 'seDeconnecter', confirme: true }, () => { void chrome.runtime.lastError; sortirVol9 = false; sortir9 = false; rafraichir(); }); } catch (_) { sortirVol9 = false; } });
   }
   carte.addEventListener('click', (ev) => { const b = ev.target && ev.target.closest ? ev.target.closest('[data-nav9], .nav6[data-verrou9]') : null; if (!b) return; ev.preventDefault(); ev.stopPropagation(); aller9(b.getAttribute('data-nav9') || b.getAttribute('data-onglet-b')); }, true);
-  // ══ (27 déc., v18 — Julien : « que tout soit plus facile d'accès, beaucoup plus simple, plus compréhensible ») <simple-regle> ═══════════════
+  // ══ (27 déc., v18 — Julien : « que tout soit plus facile d'accès, beaucoup plus simple, plus compréhensible ») <simple-regle> ════════
   //  · UN ÉTAT VIDE DIT TROIS CHOSES : ce qui se passe, une phrase, le bouton utile. « Pas encore lu », « pas pu lire » et « rien » ne sont
   //    jamais confondus ; « Lire maintenant » est le bouton « Mis à jour » d'en haut (même chemin, mêmes gardes), jamais une lecture de plus.
   //  · LES RACCOURCIS (`data-vers12`) : un nombre de l'Accueil ouvre SA liste, déjà filtrée.
@@ -13385,7 +13410,7 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
     poserHtml(contenu, `<div class="tete"><b>${listes && listes.compte && listes.compte.nom ? esc(listes.compte.nom) : esc(TU('lw_ton_compte'))}</b><span class="ver">${esc(TU('lw_compte_nav'))}</span></div>${listes && listes.connecte === false ? `<div class="val gris">${esc(TU('lw_connecte_dabord'))}</div>` : listes && listes.compte === null ? `<div class="val gris">${esc(TU('lw_aucun_compte'))}</div>` : listesHtml({ plateforme: 'vinted', site: listes && listes.compte })}`);
     brancherListes(contenu, null);
   }
-  // ══ 5.371 (Julien, 12 nov.) : LA CARTE EN 4 LIGNES AU PLUS ══════════════════
+  // ══ 5.371 (Julien, 12 nov.) : LA CARTE EN 4 LIGNES AU PLUS ════════
   // Compte (pseudo) · Lu (« il y a 3 min ») · Jauge (« 23/50 cette heure · 112/200
   // aujourd'hui », Vinted) · État (normal / prudence jusqu'à … / pause / Tout arrêté).
   // Tout vient de l'état du service worker ; pas su ⇒ « — » ; jauge pas complète
@@ -13448,7 +13473,7 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
     const t = TU('c_semaine', { r: n(b.republications), m: n(b.messages), v, x });
     return `<p class="note5" data-accueil-semaine data-r="${esc(String(b.republications ?? ''))}" data-m="${esc(String(b.messages ?? ''))}" data-v="${esc(String(b.ventes ?? ''))}" data-x="${esc(String(b.apres ?? ''))}" title="${esc(TU('c_semaine_pq', { j: Number(b.jours) || 14 }))}">${esc(t)}</p>`;
   }
-  // ══ 5.791 (23 déc., `bilanplus`) — LA CARTE DU LUNDI : « TA SEMAINE AVEC VRM » <bilan-lundi-dessin> ═════════════════════
+  // ══ 5.791 (23 déc., `bilanplus`) — LA CARTE DU LUNDI : « TA SEMAINE AVEC VRM » <bilan-lundi-dessin> ════════
   //  Les nombres du FOND (`site.lundi`, la semaine PASSÉE, `bilanLundiTick`) : republiés, messages aux favoris, offres acceptées,
   //  ventes, le temps gagné (formule du fond, dite sous « Pourquoi ? »), et le CHIFFRE D'AFFAIRES de la semaine en clair — la
   //  SEULE somme du panneau sous 19,99 € (décision de Julien du 23 déc.), une fois par semaine (la carte part à SON « OK »).
@@ -13825,7 +13850,7 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
     //    charge en douce à chaque page vue (ni cadre, ni Cloudflare) tant qu'il ne l'a pas ouvert.
     poserFormulaire(carte.classList.contains('on'));
   }
-  // ══ 5.655 (15 déc., `minitel`) — L'IPHONE : LE TOUT PETIT PANNEAU <mini-iphone-regle> ══════════════════════════════════
+  // ══ 5.655 (15 déc., `minitel`) — L'IPHONE : LE TOUT PETIT PANNEAU <mini-iphone-regle> ════════
   //    Julien (15 déc.) : « enlève le panneau sur l'extension pour les iPhone pas ordi avec les articles les favoris je veux
   //    juste que un tout petit panneau s'affiche avec la dernière mise à jour et les dernières infos captées prends en compte
   //    les bordereaux ». Paquet Orion (`VRM_UI.telephone()`), connecté à VRM, sur Vinted, Leboncoin, Vestiaire : le grand
@@ -14297,7 +14322,7 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
     });
   }
 
-  // ══ CONFIRMER LE BON COMPTE VINTED (5.191, 19 octobre) ═══════════════════
+  // ══ CONFIRMER LE BON COMPTE VINTED (5.191, 19 octobre) ════════
   // Julien : « à l'installation de l'extension, confirmer le bon compte
   // Vinted ». Une fois par compte : seulement sur Vinted, seulement si on sait
   // NOMMER le compte (jamais « compte n° … » ni un login deviné), et seulement
@@ -14334,7 +14359,7 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
   }
   let choixEnVol = null, accordEnVol = null;
   const boutonRepVol = (attr, val, vol, mot) => `data-${attr}="${val}"${vol ? ' disabled' : ''}${vol === val ? ' aria-busy="true" data-en-cours' : ''}>${esc(vol === val ? TU('vc9_d_cours') : mot)}`;
-  // ══ PARTAGER LA SESSION VINTED (18 déc., Chrome Web Store) ═══════════════
+  // ══ PARTAGER LA SESSION VINTED (18 déc., Chrome Web Store) ════════
   // Une fois, avant qu'aucun jeton ne parte : « Autoriser » ou « Refuser ».
   // Pas répondu ⇒ aucun jeton ne part (le fond le garde, `accordJetons`).
   let jetonsFermee = false, jetonsErreur = '', jetonsRefus = false, jetonsEfface = false;
@@ -14494,7 +14519,7 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
     if (etat && etat.vrm == null && !relirePasSu && carte.classList.contains('on')) relirePasSu = setTimeout(() => { relirePasSu = null; if (etat && etat.vrm == null && carte.classList.contains('on')) rafraichir().catch(() => {}); }, 10000);
   }
 
-  // ── LA CONNEXION, DESSINÉE DANS LA CARTE (5.329) ─────────────────────────
+  // ── LA CONNEXION, DESSINÉE DANS LA CARTE (5.329) ────────
   // Julien, 8 nov., 22 h (iPhone, Orion, 5.328) : « je veux avoir les outils de
   // connexion directement là, et que ça n'ouvre AUCUN autre onglet ».
   // ⚠️ Pourquoi plus d'iframe : la 5.328 posait `popup.html?mode=carte` (une page
@@ -14547,7 +14572,7 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
   };
   const NOM_FOURN = { google: 'Google', discord: 'Discord' };
   const champ = (id) => (formulaireEl ? formulaireEl.querySelector('#' + id) : null);
-  // ══ 5.330 : TROIS FAÇONS, DANS LA CARTE, DANS CET ORDRE ═════════════════
+  // ══ 5.330 : TROIS FAÇONS, DANS LA CARTE, DANS CET ORDRE ════════
   // Julien, 8 nov. : « il n'y a pas la connexion Discord et Google, parce que
   // certains ont créé leur compte comme ça » — ces comptes n'ont pas de mot de
   // passe. ⇒ 1. l'e-mail et « Me connecter avec un code » (un code reçu par
@@ -14589,7 +14614,7 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
     try { const p = champ('vrm-cx-mdp'); if (p) p.value = ''; } catch (_) {}
     try { const c = champ('vrm-cx-code'); if (c) c.value = ''; } catch (_) {}
   }
-  // ══ 5.332 : L'IFRAME DE L'EXTENSION (Chrome, Edge, Firefox) ══════════════
+  // ══ 5.332 : L'IFRAME DE L'EXTENSION (Chrome, Edge, Firefox) ════════
   // Décision de Julien (9 nov., défaut #6 de la revue sécurité) : là où une page
   // d'extension s'affiche dans un iframe, le formulaire y vit (`popup.html?
   // mode=carte`, origine de l'extension) : la page du site n'entend AUCUNE
@@ -15021,7 +15046,7 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
       });
     }, () => { envoiEnVol = false; if (b) { b.disabled = false; b.textContent = TU('cx_me_connecter'); } });
   }
-  // ══ 5.460 — LA VÉRIFICATION ANTI-ROBOT (Turnstile) DANS LE FORMULAIRE ═══════════════════════════════════════════════
+  // ══ 5.460 — LA VÉRIFICATION ANTI-ROBOT (Turnstile) DANS LE FORMULAIRE ════════
   // MESURÉ le 27 nov. sur le vrai Supabase : sans jeton captcha, `grant_type=password` ET `/otp` répondent 400
   // `captcha_failed`. Le jeton vient de la petite page de VRM (`verif-extension.html`, la clé de site de vrm.center),
   // posée ici en cadre ; elle répond par `postMessage` à NOTRE origine seulement, avec le nonce de CE cadre. Le jeton part
@@ -15093,7 +15118,7 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
       } else if (d.__vrmVerif === 'hauteur' && verifEl) { const h = Math.max(0, Math.min(140, Math.ceil(Number(d.h) || 0))); verifEl.style.height = h + 'px'; majVerif(); }
     });
   } catch (_) {}
-  // ══ 5.460 — LA TÊTE DE LA FEUILLE DE CONNEXION, DANS LE PANNEAU FLOUTÉ ══════════════════════════════════════════════
+  // ══ 5.460 — LA TÊTE DE LA FEUILLE DE CONNEXION, DANS LE PANNEAU FLOUTÉ ════════
   // Le logo, « Connecte VRM », une ligne (l'état s'il y en a un), et le × (le panneau derrière est `inert`).
   // ⚠️ 31 déc. (banc connexion-extension, lancement) : la ligne d'état se taisait sur CHROME. Elle se cachait quand `cxVue6`
   //    vaut « choix » (le choix porte sa propre ligne d'état) — mais sur Chrome le choix n'est JAMAIS dessiné : la feuille
@@ -15323,7 +15348,7 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
   } catch (_) {}
   function fermerCarte() { if (LISTES) return; if (carte.hasAttribute('data-hors-ligne')) { carte.classList.remove('on'); poserFormulaire(false); } if (carte.hasAttribute('data-grand')) oublierPanneau(); doigt = false; justeConnecte = false; vueFav = null; favErreur = ''; if (changerCompte) { changerCompte = false; formulaireDemande = false; rendre(); } rouvrirApresQ9 = false; carte.classList.remove('on'); }
 
-  // ══ 5.410.2 — LE PANNEAU RESTE OUVERT, DANS LE MÊME ÉTAT, JUSQU'À SON × ═══════════════════════════════════════
+  // ══ 5.410.2 — LE PANNEAU RESTE OUVERT, DANS LE MÊME ÉTAT, JUSQU'À SON × ════════
   // Julien, 20 nov. : « parfois l'extension se ferme toute seule sur Vinted ». Mesuré au banc
   // (scripts/bancs/panneau-persistant.cjs) sur la 5.410.1 — quatre façons de le perdre :
   //  1. la PAGE retire l'hôte (Vinted / Next.js qui refait le document à une navigation ou à une hydratation
@@ -15672,7 +15697,7 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { appliquerTeinte(); rafraichir(); } });
 
 
-  // ══ 5.377 — « VRM A CAPTÉ » : LE PETIT MESSAGE PRÈS DU LOGO ══════════════════
+  // ══ 5.377 — « VRM A CAPTÉ » : LE PETIT MESSAGE PRÈS DU LOGO ════════
   // Julien : « on a un petit popup qui dit que l'extension a capté ça ». Le fond
   // (background.js `annoncerCapte`) a compté, PAR IDENTITÉ, ce qu'une écriture
   // réussie vient de ranger pour le compte de CET onglet ; ici on le dit, une fois :
@@ -15912,7 +15937,7 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
     globalThis.__vrmBadgeVerif = () => ({ etat: etatV, replie: hote.hasAttribute('data-verif-replie') });   // pour les bancs (lecture seule)
   }
 
-  // ══ 5.724 (19 déc., `compteajoute`) — « COMPTE AJOUTÉ » DANS LE PANNEAU <compte-ajoute-panneau> ═══════════════════════════
+  // ══ 5.724 (19 déc., `compteajoute`) — « COMPTE AJOUTÉ » DANS LE PANNEAU <compte-ajoute-panneau> ════════
   // Julien : « une animation […] quand l'extension capte un nouveau compte » ; « la VRAIE photo de profil, en grand, au centre ;
   // l'initiale seulement sans photo, et ce repli doit être beau ». Le fond (background.js `noterComptesAjoutes`) range un compte
   // seulement quand une écriture ACCEPTÉE l'a fait entrer dans VRM ; ici, la même carte que l'app : elle descend du haut, la

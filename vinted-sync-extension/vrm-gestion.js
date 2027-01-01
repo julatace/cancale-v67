@@ -1,10 +1,10 @@
-// ════════════════════════════════════════════════════════════════════════════
+// ════════
 //  « GESTION » DANS LE PANNEAU : COMPTABILITÉ · STATISTIQUES · STOCK (26 déc., Pro et Elite)
 //  Julien : « Compta c'est que ça » ; « il y a des personnes qui auront que l'extension ».
 //  AUCUN CALCUL ICI (§5) : les nombres viennent de vrm-gestion-regles.js — les règles de l'app, recopiées par script — appliquées aux
 //  lignes que l'app publie, lues projetées par le fond (action `gestionLire`, refusée hors Pro : jamais un chiffre sans l'offre).
 //  Pas lu ⇒ « — » et la raison derrière « ? ». Un minimum se dit « au moins ». Textes : vrm-gestion-mots.js, clés `ge_*`, 5 langues.
-// ════════════════════════════════════════════════════════════════════════════
+// ════════
 (() => {
   if (globalThis.VRM_GESTION) return;
   const U = globalThis.VRM_UI, G = globalThis.__vrmGestionRegles; if (!U || !G) return;
@@ -81,7 +81,7 @@
   const lien = (q, k, p = true) => `<a class="ge-bt${p ? ' ge-p' : ''}" href="https://vrm.center/?tab=${q}" target="_blank" rel="noopener" data-ge-app="${esc(q)}">${esc(T(k))}${IC.ext}</a>`;
   const kv = (l) => `<div class="ge-k">${l.map(([k, v, a, s]) => `<div${a ? ` data-ge-v="${a}"` : ''}><span>${esc(k)}</span><b>${esc(v)}</b>${s ? `<small>${esc(s)}</small>` : ''}</div>`).join('')}</div>`;
 
-  // ── L'ÉTAT DU PANNEAU ────────────────────────────────────────────────────
+  // ── L'ÉTAT DU PANNEAU ────────
   const S = { d: undefined, at: 0, enVol: false, an: 0, ym: '', m: {}, choix: '', dit: '', geste: '' };
   let O = { rendre() {}, demander(_m, cb) { cb(null); } };
   function lire(force) {
@@ -127,7 +127,7 @@
     return `<div class="ge-q4" role="group" aria-label="${esc(T('ge_q_aria'))}">${c}</div>${vieux ? `<p class="ge-releve" data-ge-releve="">${esc(T('ge_releve_comment'))}</p>` : ''}${detail}${J}`;
   }
 
-  // ── COMPTABILITÉ ─────────────────────────────────────────────────────────
+  // ── COMPTABILITÉ ────────
   const REG = ['micro', 'particulier', 'societe', 'marge'];
   function reglage(c) {
     const quoi = c.regime == null || S.choix === 'regime' ? 'regime' : 'rythme';
@@ -287,7 +287,7 @@
   const J1 = (j, o = 'long') => new Date(2024, 0, 1 + j).toLocaleDateString(loc(), { weekday: o }).replace('.', ''), M1 = (m, o = 'short') => new Date(2024, m, 1).toLocaleDateString(loc(), { month: o }).replace('.', '');
   const eurC = (c) => eur(c / 100), eurC0 = (c) => eur0(c / 100), sur = (k, n) => (k < n ? nb(k) + ' / ' + nb(n) : '');
 
-  // ── STATISTIQUES ─────────────────────────────────────────────────────────
+  // ── STATISTIQUES ────────
   const ST = { s: undefined, at: 0, enVol: false, P: null, site: '', g: '', y: 0, mq: '', dt: null };
   function lireStats() {
     if (ST.enVol || (ST.s !== undefined && Date.now() - ST.at < 300000)) return; ST.enVol = true; ST.at = Date.now();
@@ -417,7 +417,7 @@
       + `<div class="ge-rg"><button type="button" class="ge-bt" data-onglet-b="annonces">${esc(T('pg9_voir_articles'))}</button>${lien('garage', 'pg9_ouvrir_stock', false)}</div></section>`;
   }
 
-  // ── LES GESTES ───────────────────────────────────────────────────────────
+  // ── LES GESTES ────────
   // Le fichier est posé dans ses téléchargements par le fond (aucun lien cliqué dans la page de Vinted).
   function fichier(nom, texte) { O.demander({ action: 'gestionFichier', nom, texte }, (r) => { if (!(r && r.ok)) { S.dit = 'ecrit'; O.rendre(); } }); }
   function geste(m, cle, suite) {

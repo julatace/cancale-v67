@@ -11,6 +11,11 @@ const moisCourantLibelle = () => { try { return dateLangueCR(new Date(), { month
 import { CLE_SORTIES_SANS_VENTE, sortiSansVente } from '../sortieSansVente.js';   // (24 déc., compta-juste-2, 151) sortis sans vente : hors de l'inventaire
 // (24 déc., 151) Un article sorti du stock SANS vente (perdu, volé, gardé, donné, jeté — SON toucher, par SON N°) n'est plus dans
 // l'inventaire au 31 décembre ni dans sa valeur ; carte pas lue ⇒ rien n'est retiré (« pas su » ne retire jamais).
+// (1er janv. 2027) UN article une fois (même N° ou même fichier photo, src/articles/memeArticle.js) : en ligne deux fois, son prix d'achat comptait
+// deux fois dans la valeur du stock et l'inventaire au 31 décembre. La fiche qui porte un prix d'achat représente l'article.
+const unArticleUneFois = (presentes, numeros, buyByNum) => unParMemeArticle(presentes, (it) => { const f = (numeros || {})[it.id] || {}; return { id: it.id, numero: f.numero, photos: [photoKey(it.photo), f.photoK] }; },
+  optionsMemeArticle(),
+  (it) => beneficePaire(null, fusionEntreeVente((numeros || {})[it.id] || {}, null, buyByNum)).achat != null);
 const annoncesPresentesHorsSorties = (presentes, numeros) => {
   let carte = null; try { carte = load(CLE_SORTIES_SANS_VENTE, null); } catch (_) { carte = null; }
   if (!carte || typeof carte !== 'object' || !Array.isArray(presentes)) return presentes;
@@ -42,6 +47,7 @@ import { avatarPersonne } from '../messages/avatarPersonne.js';   // (28 nov., m
 import { offresSansReponse, publierOffresSansReponse, CLE_PUB_OSR, EVT_OSR } from '../offresSansReponse.js';
 import { NE_PAS_TOUCHER_CLE, negociationsPubliees, raisonSelection, cleRaisonSelection } from '../gardesAutomatismes.js';   // (24 déc., propositions 201-212)
 import { joursBenefice, jourVente } from '../ventesJours.js';   // (30 nov., lot benefices-jours) le bénéfice jour par jour, au jour de Paris
+import { unParMemeArticle } from '../articles/memeArticle.js';
 import { photosEnDouble, numerosEnExemplaires, CLE_PHOTO_DOUBLE_NON } from '../photoEnDouble.js';
 import OffresSansReponseListe from '../natif/ecrans/OffresSansReponse.jsx';
 import { BoutonExtension, RangeeExtension, FeuilleExtension } from '../BoutonExtension.jsx';
@@ -972,7 +978,7 @@ import { kopsDansOffreApp } from '../abonnement/kopsOffre.js';
 import { FeuilleOffre } from '../abonnement/ProposerOffre.jsx';
 import { achatsReliesDansOffreApp, OFFRE_CIBLE_ACHATS } from '../abonnement/achatsReliesOffre.js';   // (26 déc., lot ro-relier) relier un achat : Pro et Elite
 import { BotsHorsOffre } from '../abonnement/BotsHorsOffre.jsx';
-import { useCalculsOuverts, useSommes, ChiffreFerme } from '../abonnement/ChiffreFerme.jsx';   // (23 déc.) Kops, Souk hors offre : visibles, menant à l'offre
+import { useSommesEtat, useSommes, ChiffreFerme } from '../abonnement/ChiffreFerme.jsx';   // (23 déc.) Kops, Souk hors offre : visibles, menant à l'offre
 import { abonnementPublie, suivreAbonnement } from '../abonnement/etatAbonnement.js';   // (3 déc., lot import-achats-csv)
 import { fusionAchatsImportes, ventilationImport, relaisOutilDeAchat, relaisAvecOutil } from '../importAchatsCsv.js';
 // (20 déc., suite-trains) La feuille « Importer un fichier » ne s'ouvre que sur SON toucher : chargée à la demande (son français part
@@ -1020,6 +1026,7 @@ import { attributionPermise, offreLuePourTampon, numerosVrmPermis } from '../abo
 import { lireModele, numeroNeuf, retenuDepart, CLE_MODELE, CLE_DEPART } from '../etiquetage/modeles.js';
 import { annoncerFrappe } from '../natif/frappeNumero.js';   // (29 déc.) le N° neuf se grave une fois
 import { prochainSelonModele } from '../App.jsx';   // (24 déc., etiquetage-design) le N° neuf selon SON modèle, tous sites   // (24 déc.) modèles de N° et départ de l'étiquetage
+import { optionsMemeArticle } from '../App.jsx';   // (1er janv. 2027) ce qu'IL a dit du même fichier photo
 import { avecNumImprime, etiquettePerimee, avecDit, numSurEtiquette } from '../impression/numeroImprime.js';   // (1er janv.) le N° réellement imprimé
 import { manqueAuTampon, empreinteOffre, attendreLectures, attendreOffre, noterSansNumero, numeroPasSur } from '../impression/lecturesTampon.js';   // (31 déc.) le tampon attend l'offre et les N°
 import { reglePlanCourante } from '../abonnement/planVentes.js';   // (22 déc. soir, regard revendeur) N° attendu seulement si VRM en donne
@@ -7099,7 +7106,7 @@ function usePasEnLigne({ actif = false, accounts = [], achats = null, autresAcha
     const vc = lecture.vc ? annoncesVcStock({ lst: lecture.vc.lst, ventes: lecture.vc.ventes, auto: numerosVcEffectifs() }) : null;
     const aa = annoncesActuelles({
       vinted: lecture.vinted.map((c) => (c.ok ? { ...c, masquees: masqueesPresentes(c.masquees, numeros, pairsLost) } : c)),
-      numeros, ebay: lecture.ebay, lbc: lecture.lbc, vestiaire: vc, vendus, cle: cleNum, clePhoto: photoKey,
+      numeros, ebay: lecture.ebay, lbc: lecture.lbc, vestiaire: vc, vendus, cle: cleNum, clePhoto: photoKey, ...optionsMemeArticle(),
     });
     const hA = aa.su ? (aa.sansNumero.ebay + aa.sansNumero.leboncoin + aa.sansNumero.vestiaire + (aa.vcNonJugees || []).length + ((lecture.lbcPreuve && lecture.lbcPreuve.sansIdentite) || 0)) : 0;
     const presents = aa.su ? presentsPasEnLigne({ articles: aa.articles, fiches: numeros, horsArticles: hA, cle: cleNum }) : null;
@@ -9031,7 +9038,7 @@ function Comptabilite({ besoins = null, filtreNatif = null, accounts, only, gara
   // `kopsDansOffreApp` (src/abonnement/kopsOffre.js) sur la réponse du serveur ; hors offre ou pas lue, les achats seulement dans Kops
   // quittent la feuille « Relier » et c'est dit (`achatsPick.caches`, sa raison).
   const sommesC = useSommes(AUTH.user?.id || '') === 'oui';   // (1er janv.) une somme posée hors des écrans de calcul (valeur des annonces, URSSAF)
-  const calculsOuvertsC = useCalculsOuverts();   // (23 déc.) gratuit et 9,99 € : aucune somme ni analyse (src/abonnement/calculsOffre.js)
+  const calculsOuvertsC = useSommesEtat() === true;   // (23 déc.) gratuit et 9,99 € : aucune somme ni analyse (src/abonnement/calculsOffre.js)
   const [aboKops, setAboKops] = useState(() => abonnementPublie());
   useEffect(() => suivreAbonnement(setAboKops), []);
   const offreKops = useMemo(() => kopsDansOffreApp(aboKops), [aboKops]);
@@ -11883,7 +11890,7 @@ function Comptabilite({ besoins = null, filtreNatif = null, accounts, only, gara
   // Annonces pas lues (ou lecture en erreur) ⇒ rien publié (pas su ≠ 0).
   const sortiesSig = (() => { try { return JSON.stringify(load(CLE_SORTIES_SANS_VENTE, null)); } catch (_) { return ''; } })();   // (24 déc., 151)
   const valeurDuStock = useMemo(() => (Array.isArray(listings.items) && !listings.error)
-    ? valeurStock(annoncesPresentesHorsSorties(annoncesPresentes, numeros), (it) => fusionEntreeVente(numeros[it.id] || {}, null, buyByNum)) : null,   // (24 déc., 151) sans les sortis sans vente
+    ? valeurStock(unArticleUneFois(annoncesPresentesHorsSorties(annoncesPresentes, numeros), numeros, buyByNum), (it) => fusionEntreeVente(numeros[it.id] || {}, null, buyByNum)) : null,   // (24 déc., 151) sans les sortis sans vente
   // eslint-disable-next-line react-hooks/exhaustive-deps
   [annoncesPresentes, listings.items, listings.error, numeros, buyByNum, sortiesSig]);
   useEffect(() => {
@@ -11908,7 +11915,7 @@ function Comptabilite({ besoins = null, filtreNatif = null, accounts, only, gara
     const owner = AUTH.user.id, partiel = !!listings.incomplet;
     import('../inventaireAnnuel.js').then(({ listeInventaire, publierInventaireAnnuel }) => {
       if (!AUTH.user || AUTH.user.id !== owner) return;
-      publierInventaireAnnuel(listeInventaire(annoncesPresentesHorsSorties(annoncesPresentes, numeros), { ficheDe: (it) => fusionEntreeVente(numeros[it.id] || {}, null, buyByNum), numeroDe: (it) => (numeros[it.id] || {}).numero, compteDe: (it) => (it._acc && (it._acc.login || it._acc.username)) || '', cle: cleNum }), { owner, partiel });
+      publierInventaireAnnuel(listeInventaire(unArticleUneFois(annoncesPresentesHorsSorties(annoncesPresentes, numeros), numeros, buyByNum), { ficheDe: (it) => fusionEntreeVente(numeros[it.id] || {}, null, buyByNum), numeroDe: (it) => (numeros[it.id] || {}).numero, compteDe: (it) => (it._acc && (it._acc.login || it._acc.username)) || '', cle: cleNum }), { owner, partiel });
     }).catch(() => {});
   }, [valeurDuStock, listings.incomplet]); // eslint-disable-line react-hooks/exhaustive-deps
   // (6 nov., vague 3) LA MÊME PAIRE EN LIGNE DEUX FOIS SUR VINTED (src/enLigneDeuxFois.js) :
@@ -19058,7 +19065,7 @@ function Comptabilite({ besoins = null, filtreNatif = null, accounts, only, gara
   // (31 déc., revue) L'instance cachée `calculs` lit aussi ce que l'écran OUVERT attend (src/calculs/fond.js `BESOINS_ECRAN`) : le stock en
   // ligne et les achats, par les lectures de leurs écrans. Aucun geste, aucun dessin.
   useEffect(() => { if (only !== 'calculs' || !accounts.length || !Array.isArray(besoins)) return;
-    if (besoins.includes('stock') && listings.items === null && !listings.loading) loadListings();
+    if ((besoins.includes('stock') || besoins.includes('numeros')) && listings.items === null && !listings.loading) loadListings();
     if (besoins.includes('achats') && buys.items === null && !buys.loading) loadOrders('purchased', setBuys);
   /* eslint-disable-next-line */ }, [only, cleComptes, besoins]);
   useEffect(() => { if (curSub==='ventes' && accounts.length && (listings.items===null || (listings.comptes && listings.comptes!==cleComptes))) loadListings(); /* eslint-disable-next-line */ }, [sub, cleComptes]);
@@ -30854,7 +30861,7 @@ function Comptabilite({ besoins = null, filtreNatif = null, accounts, only, gara
         {/* (26 déc., refonte de l'ordinateur — maquette validée par Julien) En vitrine, ces gestes sont dans LA barre d'outils (avec la
             recherche, « Filtres » et le tri), « Relier achats et ventes » en plein : plus sur la ligne du titre, où « Comptes » les couvrait. */}
         {dansPlateforme && !modeRetraits && !achatsVidePur ? (ordiAchats && vitrineAchats
-          ? <div className="vrm-achats-scan" data-achats-scan="tete">
+          ? <div className="vrm-achats-scan" data-achats-scan="tete" data-sans-heros={baseKO ? '' : undefined}>
             <><PiluleV3 icone={<IconeV3 nom="lien"/>} onClick={() => ouvrirGlisser()} attrs={{ 'data-glisser-ouvrir': 'tete' }}>{tr('glisser.entree')}</PiluleV3>
               {/* (20 déc., Julien : « Achat hors plateforme… on pourrait passer à côté ») L'entrée visible, sur la ligne du titre : elle ouvre la feuille guidée. */}
               <PiluleV3 icone={<IconeV3 nom="plus"/>} libelle={tr('ahp.feuille.titre')} onClick={() => { try { window.dispatchEvent(new Event('vrm:v2-ajouter-achat')); } catch (_) {} }} attrs={{ 'data-achat-hors-entree': 'tete' }}>{tr('ahp.entree')}</PiluleV3></></div>
@@ -32187,7 +32194,8 @@ function Comptabilite({ besoins = null, filtreNatif = null, accounts, only, gara
             // à renvoyer, en route, l'historique (`rangerAchats`). Les filtres « Filtres » réduisent la liste avec la fonction même
             // qui compte leurs options.
             const detA = detailsAchats || null;
-            const lignesBrutes = lignesAchats();   // (17 déc., demarrage-leger) refait seulement si une de ses entrées change (cleLignesAchats)
+            const lignesLues = lignesAchats(), lignesBrutes = lignesLues === undefined && baseKO ? null : lignesLues;   // (1er janv. 2027) base en panne : « pas su » (null), plus « en lecture » — la brique du nombre restait grise pour toujours
+            // (17 déc., demarrage-leger) refait seulement si une de ses entrées change (cleLignesAchats)
             // L'identité de chaque point (une fois pour la liste) ; le point de la ligne prend son nom propre, son adresse ENTIÈRE.
             const idsPoints = Array.isArray(lignesBrutes) ? pointsDesAchats(lignesBrutes.filter((l) => l._lieu).map((l) => ({ id: l.cle, nom: l._lieu.nom, adresse: l._lieu.adresse, transporteur: l.champs.transporteur, pointId: l._lieu.pointId, sorte: l._lieu.sorte }))) : null;
             const libellesPoints = new Map();
@@ -33576,7 +33584,7 @@ function Comptabilite({ besoins = null, filtreNatif = null, accounts, only, gara
             {/* ⚠️ « Toute l'annonce captée ? » — même base que la grille (§11). */}
             {annStats.aRecapturer>0 && <span data-prepa-resume={annStats.aRecapturer} data-prepa-commun={annStats.prepaCommun||''} title={tr('annonces.articleOntToutes', { pretLbc: String(annStats.pretLbc), aRecapturer: String(annStats.aRecapturer) })} style={{flexShrink:0,whiteSpace:'nowrap',fontSize:12,fontWeight:600,color:C.warn,background:`${C.warn}14`,border:`1px solid ${C.warn}55`,borderRadius:12,padding:'4px 11px'}}>{trj('annonces.recapturerLeboncoin', { aRecapturer: annStats.aRecapturer })}</span>}
             {/* Une paire qui dort se rattrape : de l'ambre, jamais du rouge (§5.56). */}
-            {annStats.sleeping>0 && <button type="button" onClick={()=>setAnnSort('sleeping')} style={{flexShrink:0,whiteSpace:'nowrap',fontSize:12,fontWeight:600,color:C.warn,background:`${C.warn}14`,border:`1px solid ${C.warn}55`,borderRadius:12,padding:'4px 11px',cursor:'pointer',display:'inline-flex',alignItems:'center',gap:5}}><Icon name="sleep" size={13}/>{annStats.sleeping} {tr('annonces.dorment2')}{annStats.sleepingVal>0?` · ${annStats.sleepingVal.toFixed(0)}\u00a0€`:''}</button>}
+            {annStats.sleeping>0 && <button type="button" onClick={()=>setAnnSort('sleeping')} style={{flexShrink:0,whiteSpace:'nowrap',fontSize:12,fontWeight:600,color:C.warn,background:`${C.warn}14`,border:`1px solid ${C.warn}55`,borderRadius:12,padding:'4px 11px',cursor:'pointer',display:'inline-flex',alignItems:'center',gap:5}}><Icon name="sleep" size={13}/>{annStats.sleeping} {tr('annonces.dorment2')}{sommesC&&annStats.sleepingVal>0?` · ${annStats.sleepingVal.toFixed(0)}\u00a0€`:''}</button>}
             <Bouton variante="secondaire" taille="petit" icone="spark" onClick={()=>setShowLister(true)} title={tr('annonces.titreDescriptionPrets')} style={{flexShrink:0}}>{tr('annonces.aideVente')}</Bouton>
           </div>
           {/* ── CONSEILS ET SIGNALEMENTS : repliés ─────────────────────────
@@ -33702,7 +33710,7 @@ function Comptabilite({ besoins = null, filtreNatif = null, accounts, only, gara
           ); })()}
           {annStats.sleeping>0 && annSort!=='sleeping' && (
             <div style={{fontSize:12,color:C.text,background:`${C.warn}10`,border:`1px solid ${C.warn}44`,borderRadius:12,padding:'8px 12px',marginBottom:10,lineHeight:1.4}}>
-              😴 {annStats.sleeping} {tr('achats.article')}{annStats.sleeping>1?'s':''} {tr('annonces.ligneDepuisPlus')} {SLEEP_DAYS} {tr('annonces.jours')}{annStats.sleepingVal>0?<>{tr('annonces.soit')} <b>{trj('annonces.dorment', { x: annStats.sleepingVal.toFixed(0) })}</b></>:''} {tr('annonces.pense')} <b>{tr('annonces.baisserPrix')}</b> {tr('annonces.texte5')} <b>{tr('annonces.republier3')}</b>. <button type="button" onClick={()=>setAnnSort('sleeping')} style={{border:'none',background:'transparent',color:C.blue||C.accent,fontWeight:600,cursor:'pointer',padding:0,fontSize:12}}>{tr('annonces.voir')}</button>
+              😴 {annStats.sleeping} {tr('achats.article')}{annStats.sleeping>1?'s':''} {tr('annonces.ligneDepuisPlus')} {SLEEP_DAYS} {tr('annonces.jours')}{sommesC&&annStats.sleepingVal>0?<>{tr('annonces.soit')} <b>{trj('annonces.dorment', { x: annStats.sleepingVal.toFixed(0) })}</b></>:''} {tr('annonces.pense')} <b>{tr('annonces.baisserPrix')}</b> {tr('annonces.texte5')} <b>{tr('annonces.republier3')}</b>. <button type="button" onClick={()=>setAnnSort('sleeping')} style={{border:'none',background:'transparent',color:C.blue||C.accent,fontWeight:600,cursor:'pointer',padding:0,fontSize:12}}>{tr('annonces.voir')}</button>
               {annStats.datesKnown<annStats.n && <div style={{fontSize:11,color:C.muted,marginTop:3}}>{trj('annonces.calculeAnnoncesDont', { n: annStats.datesKnown, x: annStats.n })}</div>}
             </div>
           )}

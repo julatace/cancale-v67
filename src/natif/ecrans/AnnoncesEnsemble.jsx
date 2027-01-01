@@ -15,18 +15,19 @@ import { AvatarCompte } from '../CompteV4.jsx';
 import { Chevron } from '../../filtres/pieces.jsx';
 import { parSection, comparerRangees, enLigneSeule } from '../../famillesTaille.js';
 import { nomFamille, nomValeur, titreTaille } from '../../famillesTailleNoms.js';
+import { GabaritChiffre } from '../../abonnement/ChiffreFerme.jsx';
 import './annonces-ensemble.css';
 
 const eur0 = (c) => { try { return nombre(Math.round(c / 100)) + ' €'; } catch (_) { return Math.round(c / 100) + ' €'; } };
 export const valeurTexte = (centimes, partiel = false) => (centimes == null ? '—' : partiel ? tr('va.auMoins', { v: eur0(centimes) }) : eur0(centimes));
 
-// `cases` : [{ cle, lib, v (texte | null), actif, onClick, attrs }] — six au plus, deux rangées de trois, hauteur FIXE (rien ne saute).
+// `cases` : [{ cle, lib, v (texte | null), ferme (une somme hors de son offre : le cadenas), actif, onClick, attrs }] — six au plus, deux rangées de trois, hauteur FIXE (rien ne saute).
 export function BandeEnsemble({ cases = [], onDetail = null, attente = false }) {
   return (
     <div className="ens-bande" data-ens-bande="" aria-busy={attente ? 'true' : undefined} role="group" aria-label={tr('va.ensemble')}>
       <div className="ens-cases">
-        {cases.map((c) => <button key={c.cle} type="button" className="ens-case" aria-pressed={c.actif ? 'true' : 'false'} onClick={c.onClick} disabled={attente || undefined} data-ens={c.cle} data-ens-v={c.v == null ? '' : String(c.v)} {...(c.attrs || {})}>
-          <span className="ens-v">{attente ? '' : c.v == null ? '—' : c.v}</span><span className="ens-lib">{c.lib}</span></button>)}
+        {cases.map((c) => <button key={c.cle} type="button" className="ens-case" aria-pressed={c.actif ? 'true' : 'false'} onClick={c.onClick} disabled={attente || undefined} data-ens={c.cle} data-ens-v={c.ferme ? 'ferme' : c.v == null ? '' : String(c.v)} {...(c.attrs || {})}>
+          <span className="ens-v">{attente ? '' : c.ferme ? <GabaritChiffre type="eur"/> : c.v == null ? '—' : c.v}</span><span className="ens-lib">{c.lib}</span></button>)}
       </div>
       {onDetail ? <button type="button" className="ens-detail" onClick={onDetail} disabled={attente || undefined} aria-haspopup="dialog" data-ens-detail="">
         <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 20V11M12 20V4M19 20v-6"/></svg><span>{tr('va.detail')}</span></button> : null}
@@ -56,7 +57,7 @@ function Barres({ groupes: l, onChoisir, max = 6, cle }) {
           {cle === 'compte' && !g.non ? <AvatarCompte compte={{ uid: g.compte, login: g.libelle, site: g.site }} taille={24} site={false}/> : null}
           <span className="ens-barre-t">{g.par === 'taille' && !g.non ? nomValeur(g) : nomGroupe(g)}</span>
           <span className="ens-barre-n">{nombre(g.n)}</span>
-          <span className="ens-barre-v">{valeurTexte(g.valeur)}</span>
+          <span className="ens-barre-v">{g.sansSomme ? '' : valeurTexte(g.valeur)}</span>
           <span className="ens-barre-f" aria-hidden="true"><i style={{ width: Math.max(1.5, (g.n / haut) * 100) + '%' }}/></span>
         </button>)}
       </div>

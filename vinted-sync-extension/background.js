@@ -2168,11 +2168,33 @@ let _lignesGesteDirecteJusqua = 0;
 // c'est le SERVEUR qui décide par plan (api/_lib/gratuits-legers.js `FAMILLES_PLAN`).
 let _lignesGestePauseJusqua = 0;
 let _lignesGesteRefusOffre = 0;
+// (1er janv. 2027) PLUS DE 40 LIGNES <lots-geste-regle> : la route en prend 40 au plus (api/_lib/lignes-geste.js `LIGNES_MAX`). Un envoi plus gros
+// (le coffre de tout le dressing : « Tout enregistrer », chaque visite) était abandonné en entier au Gratuit (Starter écrit en direct depuis la 068 ; la même voie lui sert si la base refuse). Il part par paquets de 40,
+// l'un après l'autre, et s'arrête au premier refus : ce qui est rangé reste rangé, le reste repart à la visite suivante (seules les lignes qui
+// changent sont renvoyées). Un tel envoi ne prend jamais toute l'heure du vendeur : 80 lignes sur 120 au Gratuit, 480 sur 600 sinon. Le reste
+// est gardé pour SES gestes (le coffre d'une republication). `_lotsGesteReste` : combien attendent (0 = rien), pour le dire à l'écran.
+const LOT_GESTE = 40, LOTS_GESTE_CLE = 'vrm_lots_geste', LOTS_GESTE_HEURE = Object.freeze({ gratuit: 80, autre: 480 });
+let _lotsGesteReste = 0;
 async function lignesGesteParServeur(list) {
+  _lotsGesteReste = 0;
+  if (!Array.isArray(list) || list.length <= LOT_GESTE) return lignesGesteUnEnvoi(list);
+  const o = await offrePanneau().catch(() => null), max = o && o.etat === 'lu' && o.plan !== 'gratuit' ? LOTS_GESTE_HEURE.autre : LOTS_GESTE_HEURE.gratuit;
+  let h = null; try { h = (await chrome.storage.local.get(LOTS_GESTE_CLE))[LOTS_GESTE_CLE]; } catch (_) {}
+  if (!h || !(Date.now() - Number(h.t) < 3600000 && Number(h.t) <= Date.now())) h = { t: Date.now(), n: 0 };
+  for (let i = 0; i < list.length; i += LOT_GESTE) {
+    const lot = list.slice(i, i + LOT_GESTE);
+    if (h.n + lot.length > max) { _lotsGesteReste = list.length - i; noterDiag('lots_geste_heure'); return false; }
+    if (!(await lignesGesteUnEnvoi(lot))) { if (Date.now() < _lignesGestePauseJusqua) _lotsGesteReste = list.length - i; return false; }
+    h.n += lot.length; try { await chrome.storage.local.set({ [LOTS_GESTE_CLE]: h }); } catch (_) {}
+  }
+  return true;
+}
+// </lots-geste-regle>
+async function lignesGesteUnEnvoi(list) {
   if (Date.now() < _lignesGesteDirecteJusqua) return false;
   if (Date.now() < _lignesGestePauseJusqua) { noterDiag('lignes_geste_pause'); return false; }
   const lignes = list.filter((r) => r && (LIGNES_GESTE_RE.test(String(r.id || '')) || detailVenteGeste(r))).map((r) => ({ id: String(r.id), data: r.data }));
-  if (!lignes.length || lignes.length !== list.length || lignes.length > 40) return false;
+  if (!lignes.length || lignes.length !== list.length || lignes.length > LOT_GESTE) return false;
   const s = await authToken();
   if (!(s && s.access_token)) return false;
   try {
@@ -51274,7 +51296,8 @@ async function cloudTout(msg, sender) {
   const d = await donneesInfosPage(c.uid); const tous = d ? Object.values(d.parId || {}) : null;
   if (!tous) return { ok: false, code: 'pas-su', raison: 'Ton dressing n’a pas pu être lu : rien n’a été enregistré.' };
   const items = tous.filter((it) => it && it.is_closed !== true && it.is_draft !== true); if (!items.length) return { ok: false, code: 'vide', raison: 'Aucune annonce en ligne dans la dernière lecture.' };
-  for (let i = 0; i < items.length; i += 300) if ((await archiverLot(c.uid, items.slice(i, i + 300), i ? [] : tous)) === false) return { ok: false, code: 'ecriture', raison: 'La base VRM n’a pas enregistré : réessaie dans un moment.' };
+  _lotsGesteReste = 0;
+  for (let i = 0; i < items.length; i += 300) if ((await archiverLot(c.uid, items.slice(i, i + 300), i ? [] : tous)) === false) return _lotsGesteReste ? { ok: false, code: 'partiel', reste: _lotsGesteReste + Math.max(0, items.length - i - 300) } : { ok: false, code: 'ecriture', raison: 'La base VRM n’a pas enregistré : réessaie dans un moment.' };
   return { ok: true, n: items.length };
 }
 // ══ (26 déc.) LES ACHETEURS D'UN COMPTE VINTED <acheteurs-vinted-regle> ═══════════════════════════════════════════════════════════

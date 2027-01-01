@@ -132,6 +132,7 @@ const COUPLES = {
   'src/pays.js|www.irs.gov': ['lien', LIEN + ' — la SOURCE officielle d’une règle du pays (1099-K), ouverte sur SON toucher (23 déc., international-ebay)'],
   'src/natif/ecrans/AchatsV3.jsx|www.vinted.fr': ['lien', LIEN + ' — colis à retirer sans QR reçu : « Ouvrir dans Vinted », SA conversation (n° lu), sur SON toucher (31 déc., v18-retrait)'],
   'src/natif/ecrans/RetoursUnis.jsx|www.vinted.fr': ['lien', LIEN + ' — « Retours et litiges » : ouvrir SA conversation (obtenir le bordereau, voir le litige), sur SON toucher (27 déc.)'],
+  'src/calculs/ComptesPasLus.jsx|www.vinted.fr': ['lien', LIEN + ' — Argent et Statistiques : un compte pas lu est nommé, « Ouvrir Vinted », sur SON toucher (1er janv., argent-2)'],
   'src/ClotureVue.jsx|www.vinted.fr': ['lien', LIEN + ' — clôture de l’année : un compte pas lu ⇒ « Ouvrir Vinted », sur SON toucher (1er janv., argent)'],
   'src/taches/Taches.jsx|www.vinted.fr': ['lien', LIEN + ' — tâche en échec : ouvrir la conversation ou l’annonce, sur SON toucher (27 déc.)'],
   'src/secours/BandeauSecours.jsx|www.vinted.fr': ['lien', LIEN + ' — mode secours : « Ouvrir Vinted » sur SON toucher (22 déc., lancement-secours)'],

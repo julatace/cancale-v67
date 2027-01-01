@@ -15,15 +15,10 @@ import { ouvrirOffres } from './ouvrirOffres.js';
 import { cleNomOffre, PRIX_OFFRES_CENTIMES } from './offresInclus.js';
 import { Cadenas } from './Cadenas.jsx';
 import { Bouton } from '../natif/Bouton.jsx';
+import { useOrdinateur } from '../natif/Coque.jsx';
 import { dernieresSommes } from '../porteHorsLigne.js';
 import { tr, monnaie } from '../i18n/index.js';
 
-// L'état « sommes ouvertes ? » suivi en direct (réponse du serveur partagée). Vrai seulement sur un « oui » lu.
-export function useCalculsOuverts() {
-  const [oui, setOui] = React.useState(() => calculsDansOffreApp(abonnementPublie()).etat === 'oui');
-  React.useEffect(() => suivreAbonnement((x) => setOui(calculsDansOffreApp(x).etat === 'oui')), []);
-  return oui;
-}
 // (23 déc., train 7) Trois états pour la COQUE : true ouvert · false fermé (lu) · undefined pas encore su. « Pas su » ne vaut pas
 // « non » (CLAUDE.md §5) : un abonné Tout VRM voyait l'écran fermé (« Inclus dans … ») le temps de lire son abonnement.
 export function useCalculsEtat() {
@@ -57,12 +52,20 @@ export function useSommes(uid = '') {
   return e === 'attente' && tard ? 'passu' : e;
 }
 
+// (1er janv. 2027) La même réponse pour un écran sans l'identifiant du compte sous la main (eBay, Litiges) : true · false (cadenas) · undefined (pas su).
+const uidSession = () => { try { const s = JSON.parse(localStorage.getItem('vrm_session') || 'null'); return s && s.user && s.user.id ? String(s.user.id) : ''; } catch (_) { return ''; } };
+export function useSommesEtat() {
+  const [uid] = React.useState(uidSession);
+  const s = useSommes(uid);
+  return s === 'oui' ? true : s === 'non' ? false : undefined;
+}
+
 // (27 déc.) L'offre PAS LUE (réponse absente ou illisible) : les écrans d'argent ne montrent ni leurs chiffres ni leur porte — la page restait
 // vide sans un mot. Passé 2,5 s, une phrase et « Réessayer » (la porte relit l'abonnement). Base injoignable : la coque le dit déjà, rien ici.
 export function OffrePasLue({ muet = false }) {
   const [tard, setTard] = React.useState(false), [essai, setEssai] = React.useState(0);
   // (1er janv. 2027) À l'ordinateur, « ↻ » et la cloche flottent en haut à droite de l'écran : sans titre au-dessus, la carte passait dessous.
-  const ordi = typeof window !== 'undefined' && window.matchMedia && window.matchMedia('(min-width: 768px)').matches;
+  const ordi = useOrdinateur();
   React.useEffect(() => { setTard(false); const t = setTimeout(() => setTard(true), 2500); return () => clearTimeout(t); }, [essai]);
   if (muet || !tard) return null;
   return (

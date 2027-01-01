@@ -1,9 +1,9 @@
-// ════════════════════════════════════════════════════════════════════════════
+// ════════
 //  « CLOUD » DANS LE PANNEAU (26 déc. — Julien : « ajoute le cloud ») : les annonces du compte de l'onglet, gardées en entier chez VRM.
 //  La règle est celle de l'app (<cloud-ext-regle> du fond) ; ici le dessin. Liste projetée ; texte et photos d'UNE sauvegarde lus à son
 //  ouverture. « Remettre en vente » : une annonce PROUVÉE vendue, sur SA confirmation, par le moteur existant (rien n'est supprimé) ;
 //  encore en ligne ⇒ jamais proposé ; plus en ligne sans vente ⇒ à la main, dans VRM. Pas su ⇒ « — ». Textes : vrm-ui.js, clés `cl9_*`.
-// ════════════════════════════════════════════════════════════════════════════
+// ════════
 (() => {
   if (globalThis.VRM_CLOUD) return;
   const U = globalThis.VRM_UI; if (!U) return; const T = (k, x) => U.T(k, x), esc = U.esc;
@@ -57,7 +57,7 @@
         dem({ action: 'cloudFiche', id, recreer: true }, (r) => { if (!r || !r.ok || !r.champs) { rate(r && r.raison); return; } recreer({ champs: r.champs, nPhotos: r.photos.length }, (i) => new Promise((ok) => dem({ action: 'cloudPhoto', id, i }, (x) => ok(x && x.ok ? x.img : ''))), (ok) => { vol = ''; if (!ok) rate(T('cl9_recreer_ko')); }); }); });
       sur('[data-cl9-remettre]', (b) => { confirme = b.getAttribute('data-cl9-remettre'); dit = null; rendre(); }); sur('[data-cl9-non]', () => { confirme = ''; rendre(); });
       sur('[data-cl9-oui]', () => { if (vol) return; vol = confirme; rendre(); dem({ action: 'cloudRemettre', id: confirme, confirme: true }, (r) => { vol = ''; confirme = ''; dit = r && r.ok ? { ok: true, texte: T(r.etape === 'fait' ? 'cl9_remise' : 'cl9_partie') } : { ok: false, texte: (r && r.raison) || T('cl9_pas_su') }; charger(true); rendre(); }); });
-      sur('[data-cl9-tout]', () => { if (vol) return; vol = 'tout'; dit = null; rendre(); dem({ action: 'cloudTout' }, (r) => { vol = ''; dit = r && r.ok ? { ok: true, texte: T('cl9_tout_ok', { n: r.n }) } : { ok: false, texte: (r && r.raison) || T('cl9_pas_su') }; charger(true); rendre(); }); });
+      sur('[data-cl9-tout]', () => { if (vol) return; vol = 'tout'; dit = null; rendre(); dem({ action: 'cloudTout' }, (r) => { vol = ''; dit = r && r.ok ? { ok: true, texte: T('cl9_tout_ok', { n: r.n }) } : { ok: false, texte: r && r.code === 'partiel' ? T('cl9_tout_partiel', { n: r.reste }) : (r && r.raison) || T('cl9_pas_su') }; charger(true); rendre(); }); });
     }
     return { html, lier, nombre: () => (v && !v.ko && v.lignes ? v.lignes.length : null) };
   }

@@ -91,7 +91,7 @@ export function etapesPaiement({ serveur, cgv = null, proAccueil = false, propri
     // d'avant qui ne le dit pas ⇒ « pas su », jamais « ouvert ».
     { cle: 'caisse', titre: trOu('op.caisse.titre', 'Ouverture de la caisse'), etat: e('caisse'),
       geste: trOu('op.caisse.geste', 'Écris à Claude : « ouvre les paiements ».'),
-      ou: trOu('op.caisse.ou', 'Vercel → le projet VRM → Settings → Environment Variables → ajoute {v} avec la valeur 1 (Production) → Save, puis Deployments → Redeploy. Pour refermer : supprime-la et redéploie.', { v: (s && s.caisse && s.caisse.variable) || 'VRM_PAIEMENTS_OUVERTS' }) },
+      ou: proprio ? trOu('op.caisse.ou', 'Vercel → le projet VRM → Settings → Environment Variables → ajoute {v} avec la valeur 1 (Production) → Save, puis Deployments → Redeploy. Pour refermer : supprime-la et redéploie.', { v: (s && s.caisse && s.caisse.variable) || 'VRM_PAIEMENTS_OUVERTS' }) : '' },
   ];
   const ok = liste.filter((x) => x.etat === 'ok').length;
   return {
