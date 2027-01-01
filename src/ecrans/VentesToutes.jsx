@@ -131,8 +131,8 @@ function PisteVenteOuverte() {
   const faits = p ? p.parcours.etapes.filter((e) => e.etat === 'fait') : [];
   if (!faits.length) return null;
   // Rien de lu que l'argent (un vieux colis) : UNE ligne, pas quatre étapes « pas encore su ».
-  if (faits.length === 1 && faits[0].cle === 'argent') return <DansFiche cle={x.cle} place="actions" seulementFiche><div data-vn-parcours={'v:' + x.tx} data-envoi-parcours={x.tx} data-envoi-groupe="argent"><div data-envoi-etape="argent" data-envoi-etat="fait" data-envoi-t={faits[0].t != null ? String(faits[0].t) : ''}>
-    <Natif.Groupe><Natif.Rangee titre={tr('fd.h.verse')} valeur={faits[0].t != null ? dateLoc(faits[0].t, { day: 'numeric', month: 'long', year: 'numeric' }) : ''}/></Natif.Groupe></div></div></DansFiche>;
+  if (faits.length === 1 && faits[0].cle === 'argent') return <DansFiche cle={x.cle} place="actions" seulementFiche><div data-vn-parcours={'v:' + x.tx}><div data-envoi-parcours={x.tx} data-envoi-groupe="argent"><div data-envoi-etape="argent" data-envoi-etat="fait" data-envoi-t={faits[0].t != null ? String(faits[0].t) : ''}>
+    <Natif.Groupe><Natif.Rangee titre={tr('fd.h.verse')} valeur={faits[0].t != null ? dateLoc(faits[0].t, { day: 'numeric', month: 'long', year: 'numeric' }) : ''}/></Natif.Groupe></div></div></div></DansFiche>;
   return <DansFiche cle={x.cle} place="actions" seulementFiche><div data-vn-parcours={'v:' + x.tx}><ParcoursEnvoi parcours={p.parcours} transporteur={p.transporteur} lien={p.lien} cle={x.tx}/></div></DansFiche>;
 }
 function VentesToutes({ sites: sitesTous, seulSite = null, ventesVinted, ventesKO, comptes, panelOff, lbcVentes, lbcLu, ebayTous, onOuvrir, onPro, seulesAnnulees = false, caseListe = '', ventesEmail = null, onGererEbay = null, compteSeul = false }) {
