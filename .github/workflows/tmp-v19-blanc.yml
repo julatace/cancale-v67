@@ -1,0 +1,19 @@
+name: Essai WebKit (temporaire, v19-blanc)
+on:
+  push:
+    branches: [claude/v19-blanc]
+permissions:
+  contents: read
+jobs:
+  essai:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: bash scripts/ci-installer-navigateurs.sh webkit
+      - run: NAVIGATEUR=webkit node scripts/bancs/appareil-suite.cjs

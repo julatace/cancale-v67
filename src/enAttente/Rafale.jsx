@@ -65,7 +65,7 @@ export function Appareil({ ouvert, onFermer, onTerminer, reste = Infinity }) {
         const v = refVideo.current;
         if (!v) { setEtat('erreur'); return; }
         v.srcObject = flux; const p = v.play && v.play(); if (p && p.catch) p.catch(() => {});
-        secours = setTimeout(() => { if (vivant) setEtat((x) => (x === 'pret' ? x : 'erreur')); }, 6000);
+        secours = setTimeout(() => { if (vivant) setEtat((x) => (x === 'pret' ? x : 'erreur')); }, 10000);
         lacher = suivreImageStable(v, (stable) => { if (!vivant) return; setImage(stable); if (stable) { clearTimeout(secours); setEtat('pret'); } });
       }, (e) => { if (!vivant) return; const n = e && e.name; setEtat(n === 'NotAllowedError' || n === 'SecurityError' ? 'refus' : n === 'NotFoundError' || n === 'OverconstrainedError' ? 'absente' : 'erreur'); });
     const vis = () => { if (document.visibilityState === 'hidden') { const f = refFlux.current; refFlux.current = null; setImage(false); arreterFlux(f); } else if (!refFlux.current) setEssai((x) => x + 1); };
@@ -98,7 +98,7 @@ export function Appareil({ ouvert, onFermer, onTerminer, reste = Infinity }) {
     // La photo = la zone que l'écran MONTRE (vidéo en cover dans son élément), à la pleine définition du flux, JPEG 0,95 sRGB.
     // Une à la fois, dans l'ordre des touchers (la photo du capteur met une demi-seconde) ; aucun toucher n'est perdu.
     const flux = refFlux.current, ratio = v.clientWidth && v.clientHeight ? v.clientWidth / v.clientHeight : 0;
-    refFile.current = refFile.current.then(() => capturerZone(v, flux, ratio)).catch(() => null).then((r) => {
+    refFile.current = refFile.current.then(() => capturerZone(v, flux, ratio)).catch(() => null).then((r) => (r && r.blob ? r : capturerZone(v, flux, ratio, { brut: true }))).catch(() => null).then((r) => {
       const b = r && r.blob;
       enVol.current = Math.max(0, enVol.current - 1);
       if (b) ajouterBlobs([b]);

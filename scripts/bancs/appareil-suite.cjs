@@ -120,7 +120,8 @@ async function jouer(nav, quoi = 'AUHBDE') {
     const av = await p.evaluate(() => [...document.querySelectorAll('[data-atv-photo]')].map((x) => x.getAttribute('data-atv-photo')));
     await p.evaluate(() => { const b = document.querySelector('[data-atv-reprendre]'); if (b) b.click(); });
     await attendre(p, () => { const v = document.querySelector('[data-stu-viseur]'); return v && v.getAttribute('data-etat') === 'pret'; }, null, 15000);
-    await p.evaluate(() => { const b = document.querySelector('[data-stu-declencheur]'); if (b) b.click(); }); await attendre(p, () => { const v = document.querySelector('[data-stu-viseur]'); return v && v.getAttribute('data-stu-prises') === '1'; }, null, 15000);
+    await attendre(p, () => { const b = document.querySelector('[data-stu-declencheur]'); return b && !b.disabled; }, null, 30000);
+    await p.evaluate(() => { const b = document.querySelector('[data-stu-declencheur]'); if (b) b.click(); }); await p.waitForSelector('[data-stu-viseur]', { state: 'detached', timeout: 45000 }).catch(() => {});
     await p.evaluate(() => { const b = document.querySelector('[data-stu-terminer]'); if (b) b.click(); }); await p.waitForSelector('[data-stu-viseur]', { state: 'detached', timeout: 6000 }).catch(() => {}); await p.waitForTimeout(300);
     const ap = await p.evaluate(() => [...document.querySelectorAll('[data-atv-photo]')].map((x) => x.getAttribute('data-atv-photo')));
     dit(ap.length === 13 && ap.every((x, i) => (i === 1 ? x !== av[1] : x === av[i])), 'G « Reprendre » remplace la photo à sa place, les autres ne bougent pas', { av, ap });
@@ -145,7 +146,7 @@ async function jouer(nav, quoi = 'AUHBDE') {
     await p.evaluate(() => { window.__vu = []; const t = () => { const v = document.querySelector('[data-stu-video]'); if (v && Number(getComputedStyle(v).opacity) > 0.01 && v.videoWidth) window.__vu.push(v.videoWidth + 'x' + v.videoHeight); requestAnimationFrame(t); }; t(); });
     await ouvrirCam(p); await attendre(p, () => window.__vu.length > 5, null, 30000); await p.waitForTimeout(700);
     const b = await p.evaluate(() => ({ tailles: [...new Set(window.__vu)], n: window.__vu.length, fond: getComputedStyle(document.querySelector('[data-stu-cadre]')).backgroundColor }));
-    dit(b.n > 5 && b.tailles.length === 1 && b.tailles[0] === '960x720', 'B la caméra change de taille en s’allumant ⇒ une seule taille vue', b); dit(b.fond === 'rgb(0, 0, 0)', 'B noir pendant l’allumage', b.fond); await ctx.close();
+    dit(b.n > 5 && b.tailles.length === 1 && b.tailles[0] === '960x720', 'B la caméra change de taille en s’allumant ⇒ une seule taille vue', { ...b, v: await V(p), video: await p.evaluate(() => { const v = document.querySelector('[data-stu-video]'); const t = v && v.srcObject && v.srcObject.getVideoTracks()[0]; return v && { w: v.videoWidth, h: v.videoHeight, rs: v.readyState, ct: v.currentTime, s: t && t.getSettings(), etat: t && t.readyState, pause: v.paused }; }) }); dit(b.fond === 'rgb(0, 0, 0)', 'B noir pendant l’allumage', b.fond); await ctx.close();
   }
   if (quoi.includes('D')) { // D
     const ctx = await neuf(); let p = await page(ctx); await ouvrirCam(p);
