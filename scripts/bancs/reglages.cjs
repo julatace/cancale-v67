@@ -160,6 +160,8 @@ const MENSONGES = [
     //    `panne.cjs` — on lit ce qui est RENDU, pas ce qui est écrit en toutes
     //    lettres.
     const champs = await pg.evaluate(() => Array.from(document.querySelectorAll('input,textarea,select'))
+      // (9 déc.) « Du » du mode vacances PROPOSE aujourd'hui (le jour du départ) : ce n'est pas une date d'import.
+      .filter((e) => !e.hasAttribute('data-vacp-du'))
       .map((e) => String(e.value == null ? '' : e.value)).filter(Boolean));
     // (2 nov.) Les panneaux sont des sous-écrans CACHÉS mais montés (1er nov.) :
     // leur texte (`innerText` d'un élément caché = son texte brut) se lit aussi.
@@ -178,18 +180,26 @@ const MENSONGES = [
 
   // Le geste qui détruit : basculer UNE notification. Sur le code d'avant, il
   // réécrivait `push_prefs` avec une seule clé.
+  let gesteVu = null;   // l'interrupteur touché, tel qu'il était : sans lui, « rien n'est réécrit » ne prouverait rien
   const basculer = async (pg) => {
+    gesteVu = null;
     // (2 nov.) Depuis le 1er nov., chaque panneau des Paramètres est un SOUS-ÉCRAN
     // (monté mais caché) : on l'ouvre par sa rangée, comme Julien, avant le clic.
     // (9 nov.) Depuis le 5 nov., une ligne par FAMILLE (« Colis à poster » remplace « Suivi du colis »).
     // (13 déc.) Paramètres → « Notifications », puis la rangée du téléphone si le panneau n'est pas déjà dans la page.
     await pg.locator('[data-categorie-ouvrir="notifications"]:visible').first().click({ timeout: 8000 }).catch(() => {});
     await pg.waitForTimeout(700);
-    const b2 = pg.locator('button[role="switch"][aria-label^="Colis à poster"]:visible');
-    if (!(await b2.count())) { await pg.locator('[data-sous-ouvrir="push"]:visible').first().click({ timeout: 4000 }).catch(() => {}); await pg.waitForTimeout(700); }
-    // (13 nov.) Les familles peuvent être dans un repli fermé : on le déplie comme lui, en touchant son en-tête.
-    if (!(await b2.count())) { await pg.evaluate(() => { const x = document.querySelector('button[role="switch"][aria-label^="Colis à poster"]'); const d = x && x.closest('details'); if (d && !d.open) { const t = d.querySelector('summary'); if (t) t.click(); } }); await pg.waitForTimeout(500); }
-    if (await b2.count()) { try { await b2.first().click({ timeout: 4000 }); } catch (_) {} }
+    const choix = pg.locator('[data-notif-choix-ouvrir]:visible');
+    if (!(await choix.count())) { await pg.locator('[data-sous-ouvrir="push"]:visible').first().click({ timeout: 4000 }).catch(() => {}); await pg.waitForTimeout(700); }
+    // (21 déc., « fold the old panel ») Les familles se basculent dans « Tes notifications » : la rangée du panneau (son repli
+    // déplié par son en-tête s'il est fermé), puis l'interrupteur de « Colis à poster ».
+    if (!(await choix.count())) { await pg.locator('details:has([data-notif-choix-ouvrir]) > summary:visible').first().click({ timeout: 4000 }).catch(() => {}); await pg.waitForTimeout(500); }
+    await choix.first().click({ timeout: 4000 }).catch(() => {});
+    const inter = pg.locator('[data-nc-type="poster"]:visible').getByRole('switch').first();
+    await inter.waitFor({ state: 'visible', timeout: 8000 }).catch(() => {});
+    gesteVu = (await inter.count()) ? { nom: await inter.getAttribute('aria-label'), coche: await inter.getAttribute('aria-checked') } : null;
+    try { await inter.click({ timeout: 4000, force: true }); } catch (_) {}
+    await pg.waitForTimeout(600);
   };
 
   // ══════════════════════════════════════════════════════════════════════════
@@ -210,6 +220,8 @@ const MENSONGES = [
     // ⚠️ LE CONTRÔLE QUI COMPTE PORTE SUR L'ÉCRITURE PARTIE, pas sur un texte :
     //    une reformulation ne peut pas le rendre vert (§6.5).
     const fautifs = r.ecrits.filter((x) => CIBLES.includes(x && x.id));
+    dit(!!gesteVu && /Colis à poster/.test(gesteVu.nom || ''), 'le geste a bien touché l\'interrupteur « Colis à poster »', JSON.stringify(gesteVu));
+    dit(!!gesteVu && gesteVu.coche !== 'true', 'un réglage pas lu ne se montre pas « allumé »', JSON.stringify(gesteVu));
     dit(fautifs.length === 0, 'aucune ligne de réglages n\'est réécrite depuis une lecture ratée',
       fautifs.length ? fautifs.map((x) => `${x.id} ← ${JSON.stringify(x.data).slice(0, 70)}`).join(' | ') : '');
     // Et il le DIT : se taire renverrait au défaut d'origine (« je l'ai réglé
