@@ -126,7 +126,7 @@ const TEINTES = () => { const mal = []; const box = document.querySelector('[dat
     for (const k of ['backgroundColor', 'color', 'borderTopColor']) if (interdite(c[k]) && !/rgba\([^)]*,\s*0\)/.test(c[k])) mal.push(k + ':' + c[k] + ':' + (el.className || el.tagName)); }
   return [...new Set(mal)].slice(0, 6); };
 const DEBORD = () => document.scrollingElement.scrollWidth - innerWidth;
-const CLES_CRUES = () => [...new Set((document.body.innerText.match(/\b(se|na|pg|ea|atv|atvp|ms|iaC|etc)\.[a-zA-Z][\w.]*/g) || []))].slice(0, 6);   // (28 déc.) + iaC (IA claire), ms (masse)
+const CLES_CRUES = () => [...new Set((document.body.innerText.match(/\b(se|na|pg|ea|atv|atvp|ms|iaC|pubf|pmasse|etatia|natif|etc)\.[a-zA-Z][\w.]*/g) || []))].slice(0, 6);   // (28 déc.) + iaC (IA claire), ms (masse)
 const PLEINS = () => [...document.querySelectorAll('[data-se] .n-bouton[data-n-variante="plein"], [data-se] [data-n-variante="plein"]')].filter((b) => b.getBoundingClientRect().width > 1).length;
 async function visuels(page, nom, quoi) {
   dit(!(await page.evaluate(CIBLES)).length, `${nom} ${quoi} : cibles ≥ 44 au doigt, 36 à la souris`, await page.evaluate(CIBLES));
@@ -336,9 +336,14 @@ async function publication(browser, { nom, largeur, tactile, sombre }) {
     await page.evaluate(() => { window.__verdict = { ok: false, raison: 'aucune' }; });
     await confirmer(page, tactile, 0, 50);
     await toucher(page, tactile, '[data-se-publier]');
-    await att(page, () => window.__crees.length === 1, 20000);
+    // (1er janv.) La fiche et son N° sont écrits AVANT la file (src/masse/journal.js, exprès : une coupure ne recrée rien) : lire la file dès
+    // la fiche créée tombait entre les deux (rouge au hasard). On attend la réponse de l'écran, puis la file ET ce que l'écran en dit.
+    await att(page, () => !!document.querySelector('[data-ms-fermer-fini]') && Object.keys(window.__file().jobs).length > 0 && /attend/.test(document.querySelector('[data-ms-cases]').getAttribute('data-ms-cases')), 20000).catch(() => {});
     const t = await page.evaluate(() => Object.values(window.__file().jobs));
     dit(t.length === 1 && t[0].attendre === true, `${nom} E : extension éteinte ⇒ enregistré, il attend`, t);
+    const te = await page.evaluate(() => ({ cases: (document.querySelector('[data-ms-cases]') || { getAttribute: () => '' }).getAttribute('data-ms-cases'), pied: (document.querySelector('[data-se] .n-feuille-pied') || {}).innerText || '' }));
+    dit(te.cases === 'attend:1' && !/tout seul|partent/.test(te.pied) && /Ouvre Vinted|ouvre Vinted/.test(te.pied), `${nom} E : l'écran dit qu'il attend l'extension, jamais « ça continue tout seul »`, te);
+    await page.screenshot({ path: path.join(SHOTS, `${nom}-12-eteinte.png`) });
     await preparer('', 1, null);
     await page.evaluate(() => { window.__verdict = { ok: false, raison: 'restreint' }; });
     await confirmer(page, tactile, 0, 50);

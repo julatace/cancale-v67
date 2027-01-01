@@ -31,23 +31,22 @@ export function Frise({ ici = 'photos', n = {} }) {
 // ── LA GARDE : où c'est gardé, et le bilan en une ligne ────────────────────────────────────────────────────────────
 // `ou` : 'vrm' · 'textes' · 'appareil' · 'rien' (src/masse/journal.js `ouEstGarde`) ; `bilan` : bilanMasse ; `ecriture` :
 // 'en-cours' pendant une écriture (rien n'est dit « gardé » avant qu'elle ait répondu).
-export function Garde({ ou = 'appareil', bilan = null, ecriture = '' }) {
-  const b = bilan || {};
-  const morceaux = [];
-  if (b.prets) morceaux.push(tr('pmasse.bilan.prets', { n: nombre(b.prets) }));
-  if (b.publies) morceaux.push(tr('pmasse.bilan.publies', { n: nombre(b.publies) }));
-  if (b.brouillons) morceaux.push(tr('pmasse.bilan.brouillons', { n: nombre(b.brouillons) }));
-  if (b.enFile) morceaux.push(tr('pmasse.bilan.enFile', { n: nombre(b.enFile) }));
-  if (b.crees) morceaux.push(tr('pmasse.bilan.crees', { n: nombre(b.crees) }));
-  if (b.aVerifier) morceaux.push(tr('pmasse.bilan.aVerifier', { n: nombre(b.aVerifier) }));
-  if (b.plusTard) morceaux.push(tr('pmasse.bilan.plusTard', { n: nombre(b.plusTard) }));
-  if (b.enAttente) morceaux.push(tr('pmasse.bilan.enAttente', { n: nombre(b.enAttente) }));
+// (1er janv.) LE BILAN EN GROS CHIFFRES (il était en 12 px gris) : un chiffre et son mot par état, « à vérifier » se touche
+// (`onVerifier`) ; `attend` : enregistrés qui attendent l'extension ; `erreurs` : photos illisibles. Chaque article compté UNE fois.
+export function Garde({ ou = 'appareil', bilan = null, ecriture = '', attend = 0, erreurs = 0, onVerifier = null }) {
+  const b = bilan || {}, m = Math.min(attend, b.enFile || 0), er = Math.min(erreurs, b.enAttente || 0);
+  const cases = [['prets', b.prets], ['aVerifier', b.aVerifier], ['arretes', b.arretes], ['erreurs', er], ['publies', b.publies], ['brouillons', b.brouillons], ['enFile', (b.enFile || 0) - m], ['attend', m],
+    ['crees', b.crees], ['plusTard', b.plusTard], ['enAttente', (b.enAttente || 0) - er]].filter(([, n]) => n > 0);
   const titre = ecriture === 'en-cours' ? tr('pmasse.garde.enCours') : tr('pmasse.garde.' + ou);
   return (
     <div className={'ms-garde is-' + ou + (ecriture === 'en-cours' ? ' is-ecrit' : '')} role="status" data-ms-garde={ou} data-ms-ecriture={ecriture || 'fait'}
       data-ms-bilan={[b.prets || 0, b.publies || 0, b.enFile + b.crees || 0, b.enAttente || 0].join('/')}>
+      {cases.length ? <div className="ms-cases" data-ms-cases={cases.map(([k, n]) => k + ':' + n).join(' ')}>
+        {cases.map(([k, n]) => { const c = <><b>{nombre(n)}</b><span>{tr('pmasse.case.' + k, { n })}{k === 'aVerifier' && onVerifier ? <Glyphe nom="chevron" taille={12}/> : null}</span></>;
+          return k === 'aVerifier' && onVerifier ? <button key={k} type="button" className="ms-case is-geste" onClick={onVerifier} data-ms-verifier={n}>{c}</button> : <p key={k} className="ms-case">{c}</p>; })}
+      </div> : null}
       <span className="ms-garde-ic" aria-hidden="true"><Glyphe nom={ou === 'vrm' || ou === 'textes' ? 'cloud' : ou === 'rien' ? 'cloudOff' : 'device'} taille={18}/></span>
-      <span className="ms-garde-txt"><b>{titre}</b>{morceaux.length ? <small>{morceaux.join(' · ')}</small> : null}</span>
+      <span className="ms-garde-txt"><b>{titre}</b></span>
       <Pourquoi attrs={{ 'data-ms-garde-pourquoi': '' }}>{tr('pmasse.garde.pourquoi.' + ou)}</Pourquoi>
     </div>);
 }

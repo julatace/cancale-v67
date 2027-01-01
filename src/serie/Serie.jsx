@@ -17,9 +17,10 @@ import { IaClair } from '../ia/IaClair.jsx';   // (27 déc.) ce que l'IA fait, d
 import { titreVinted, descriptionVinted, texteAPublier, motsDeLigne, motsCles, ligneMotsCles } from '../publier/annonceVinted.js';
 import SuggestionChrome from '../publier/SuggestionChrome.jsx';
 import { CLE_SUGGESTION_CHROME, noterIA } from '../publier/suggestionChrome.js';
-import { tr } from '../i18n/index.js';
+import { tr, localeCourante } from '../i18n/index.js';
 import { iaHorsOffre, BoutonIaHorsOffre } from '../abonnement/IaHorsOffre.jsx';   // (23 déc.) l'IA hors offre : visible, éteinte, la raison
-import { articlesDepuisPhotos, basculerLien, lierAPrecedente, etatArticle, compter, reglageSerie } from './serie.js';
+import { articlesDepuisPhotos, basculerLien, lierAPrecedente, etatArticle, compter, reglageSerie, manqueArticle, suivreGrille } from './serie.js';
+import { useCategoriesVinted } from '../publier/categoriesVinted.js';   // (1er janv.) la grille de tailles : un livre n'en a pas
 import { traiterPhoto, vignette, lireFichier } from './traitement.js';
 import { FondPropre, lireReglageSerie } from './FondPropre.jsx';
 import { analyserArticle, moteurAnalyse } from './analyse.js';
@@ -38,7 +39,7 @@ import { reprendre as reprendreBrouillon, garderEtat as garderBrouillon, garderP
 // (24 déc., publier-masse) « Publier en masse » : la frise des 4 étapes, la garde dans VRM, En ligne / Brouillon / Plus tard, « Publier à
 // ces prix ? », la galerie des fonds, « Mes modèles d'annonce » ; le journal (identité d'article, jamais deux fois) : src/masse/journal.js.
 import { Frise, Garde, Destination, ChoixSites, PrixAConfirmer, GalerieFonds } from '../masse/Masse.jsx';
-import { nouvelId, statutMasse, statutEbay, bilanMasse, envoyables, accorderPrix, suivreFile, serieFinie, destinationDe, sitesDe, ouEstGarde } from '../masse/journal.js';
+import { nouvelId, statutMasse, statutEbay, bilanMasse, envoyables, accorderPrix, suivreFile, serieFinie, destinationDe, sitesDe, ouEstGarde, tacheDe } from '../masse/journal.js';
 import { siteFermeIci, sourcesFermeesIci } from '../abonnement/plateformeOffre.js';
 import { ORDRE_FONDS } from './serie.js';
 import { apercuFond } from './traitement.js';
@@ -89,6 +90,7 @@ export default function Serie({ M: M0 = null, ouverte = true, fichiers = null, o
   const [reglage, setReglage] = React.useState(lireReglageSerie);   // SON dernier choix (cet appareil), éteint par défaut
   const [articles, setArticles] = React.useState([]);
   const [ici, setIci] = React.useState(-1);                // l'article relu
+  const [suite, setSuite] = React.useState(false);         // (1er janv.) « Vérifier N articles » : valider ouvre le suivant à vérifier
   const [lecture, setLecture] = React.useState(0);         // photos en lecture (fichiers choisis)
   const [prog, setProg] = React.useState(null);            // { fait, total }
   const [ditIA, setDitIA] = React.useState('');             // (22 déc.) « L'IA marche sur Chrome pour ordinateur. », une fois
@@ -147,6 +149,8 @@ export default function Serie({ M: M0 = null, ouverte = true, fichiers = null, o
     const tuile = vue === 'grille' && avant === 'article' ? document.querySelector(`[data-se-art="${ici}"]`) : null;
     if (tuile) tuile.scrollIntoView({ block: 'center' }); else if (el) el.scrollTop = 0;
   }, [vue]); // eslint-disable-line react-hooks/exhaustive-deps
+  // L'article SUIVANT (même vue) repart aussi de son haut.
+  React.useEffect(() => { if (vue !== 'article' || !suite || !refHaut.current) return; const el = refHaut.current.closest('.n-feuille-corps'); if (el) el.scrollTop = 0; }, [ici]); // eslint-disable-line react-hooks/exhaustive-deps
   const changerPhoto = (i, patch) => { refPhotos.current = refPhotos.current.map((p, k) => (k === i ? { ...p, ...patch } : p)); setPhotos((l) => l.map((p, k) => (k === i ? { ...p, ...patch } : p))); };
   const changerArt = (i, f) => setArticles((l) => { const n = l.map((a, k) => (k === i ? (typeof f === 'function' ? f(a) : { ...a, ...f }) : a)); refArts.current = n; return n; });
 
@@ -396,6 +400,8 @@ export default function Serie({ M: M0 = null, ouverte = true, fichiers = null, o
         fait++; setProg({ fait, total });
         await rendre();
       }
+      // (1er janv.) Aucune photo lisible ⇒ l'article le DIT et ne part jamais (avant : une annonce sans photo pouvait passer « prête »).
+      if (!arts[ia].photos.some((ip) => { const p = refPhotos.current[ip]; return p && (p.img || p.src); })) { changerArt(ia, { phase: undefined, erreur: true }); continue; }
       if (sv && sv.champs && Object.keys(sv.champs).length) { changerArt(ia, { ...sv, phase: undefined }); plans.push({ id: ia, plan: null }); await rendre(); continue; }
       changerArt(ia, { phase: 'analyse' });
       const couv = refPhotos.current[arts[ia].photos[0]];
@@ -417,13 +423,13 @@ export default function Serie({ M: M0 = null, ouverte = true, fichiers = null, o
         const e = typeof M.prixIA === 'function' ? await M.prixIA(ch) : await PI.prixIAIci({ M, article: { marque: ch.marque, modele: ch.modele, taille: ch.taille, etat: ch.etat, categorie: ch.categorie, defauts: ch.defauts }, brouillon: arts[ia].id });
         const est = e && e.estimation;
         if (est && Number(est.prix) > 0) { ch.prix = String(est.prix); mq.prix = 'verifier'; prixPar = 'ia'; prixRaison = String(est.raison || '').slice(0, 120); } } } catch (_) {}
-      changerArt(ia, (a) => ({ ...a, phase: undefined, mode: an ? an.mode : 'regles', champs: ch, marques: mq, descPar, prixPar, prixRaison, marqueAC: an && an.marqueAConfirmer ? an.marqueAConfirmer : '', defautsVus: (an && an.defautsVus) || [], etatLu: (an && an.etatLu) || '' }));
+      changerArt(ia, (a) => ({ ...a, phase: undefined, mode: an ? an.mode : 'regles', champs: ch, marques: mq, descPar, prixPar, prixRaison, marqueAC: an && an.marqueAConfirmer ? an.marqueAConfirmer : '', catProposees: (an && an.catProposees) || [], defautsVus: (an && an.defautsVus) || [], etatLu: (an && an.etatLu) || '' }));
       changerArt(ia, suivreEtat);   // son choix a pu changer pendant la lecture
       await rendre();
     }
     try { const { bilanSerie } = await import('../publier/autonomie.js'); const b = bilanSerie(plans);
       for (const x of b.aRevoir) changerArt(x.id, (o) => ({ ...o, question: x.question }));
-      if (b.notification) { const txt = tr('na.serie.aRevoir', { n: b.prets.length, k: b.notification.n }); setDit(txt);
+      if (b.notification) { const txt = tr('se.verifierN', { n: refArts.current.filter((x) => etatSerie(x) === 'verifier').length });   // (1er janv.) le compte des CARTES : « 4 annonces prêtes » se disait sans un seul prix
         try { if (typeof Notification !== 'undefined' && Notification.permission === 'granted' && document.hidden) new Notification('VRM', { body: txt, tag: 'vrm-serie' }); } catch (_) {} } } catch (_) {}
     setProg((p) => (p ? { ...p, fini: true } : p));
   };
@@ -486,12 +492,20 @@ export default function Serie({ M: M0 = null, ouverte = true, fichiers = null, o
     return { ...o, champs: c, marques: mm };
   };
   const poser = (k, x) => changerArt(ici, (o0) => { const o = { ...o0, maj: Date.now(), ...(k === 'prix' ? { prixPar: 'saisi' } : {}) }; const m = { ...o.marques }; delete m[k]; const champs = { ...o.champs, [k]: x }; return k === 'titre' || k === 'description' ? { ...o, champs, marques: m } : suivre(o, champs, m); });
-  const poserPlusieurs = (obj) => changerArt(ici, (o) => { const m = { ...o.marques }; for (const k of Object.keys(obj)) delete m[k]; return suivre(o, { ...o.champs, ...obj }, m); });
+  const poserPlusieurs = (obj0) => changerArt(ici, (o) => { const obj = obj0.categorie ? { ...obj0, sansTaille: false } : obj0; const m = { ...o.marques }; for (const k of Object.keys(obj)) delete m[k]; return suivre(o, { ...o.champs, ...obj }, m); });
   const accepterDesc = () => changerArt(ici, (o) => ({ ...o, marques: { ...o.marques, description: 'sur' } }));
   const enCouverture = (ip) => changerArt(ici, (o) => ({ ...o, photos: [ip, ...o.photos.filter((x) => x !== ip)] }));
   const vu = (k) => changerArt(ici, (o) => (o.marques[k] === 'verifier' ? { ...o, marques: { ...o.marques, [k]: 'sur' } } : o));
   const accepterTitre = () => changerArt(ici, (o) => ({ ...o, marques: { ...o.marques, titre: 'sur' } }));
-  const valider = () => { setDit(''); changerArt(ici, (o) => ({ ...o, question: null, maj: Date.now(), marques: Object.fromEntries(Object.keys(o.marques).map((k) => [k, 'sur'])) })); setIci(-1); setVue('grille'); };
+  // (1er janv.) LE PARCOURS : le prochain article « à vérifier » après celui-ci (puis depuis le début), sinon -1.
+  const prochainAVerifier = (apres = -1) => { const l = refArts.current, N = l.length; for (let k = 1; k <= N; k++) { const i = (apres + k + N) % N; if (i !== apres && etatSerie(l[i]) === 'verifier') return i; } return -1; };
+  const verifierTout = () => { const n = prochainAVerifier(-1); if (n < 0) return; setDit(''); setSuite(true); setIci(n); setVue('article'); };
+  // La grille de tailles LUE de chaque catégorie : une catégorie sans taille (livre, sac) n'en demande plus (avant : jamais « prêt »).
+  const CV = useCategoriesVinted(articles.map((x) => (!x.phase && !x.ficheId && x.champs && x.champs.categorie) || '').filter(Boolean));
+  React.useEffect(() => { const l = refArts.current.map((x) => { if (!x || x.phase || x.ficheId || !x.champs || !x.champs.categorie) return x; const r = suivreGrille(x, CV.grilleDe(x.champs.categorie)); return r ? { ...x, ...r } : x; });
+    if (l.some((x, k) => x !== refArts.current[k])) { refArts.current = l; setArticles(l); } }, [articles, CV.grilleDe]); // eslint-disable-line react-hooks/exhaustive-deps
+  const valider = () => { setDit(''); changerArt(ici, (o) => ({ ...o, question: null, maj: Date.now(), marques: Object.fromEntries(Object.keys(o.marques).map((k) => [k, 'sur'])) }));
+    const n = suite ? prochainAVerifier(ici) : -1; if (n >= 0) { setIci(n); return; } setSuite(false); setIci(-1); setVue('grille'); };
 
   // ── 4. « TOUT PUBLIER » : les prêts, dans la place de la file ; un N° chacun ; maintenant ou plus tard ──
   const c = compter(articles);
@@ -548,7 +562,7 @@ export default function Serie({ M: M0 = null, ouverte = true, fichiers = null, o
       // 2. CRÉER les nouveaux : la fiche et SON N° sont ÉCRITS dans le journal (appareil + VRM) AVANT la file.
       for (const art of creer) {
         const i = refArts.current.findIndex((x) => x.id === art.id);
-        const imgs = art.photos.map((ip) => refPhotos.current[ip]).filter((p) => p && p.img).map((p) => p.img);
+        const imgs = art.photos.map((ip) => refPhotos.current[ip]).map((p) => p && (p.img || p.src)).filter(Boolean);   // (1er janv.) une retouche ratée ⇒ l'ORIGINALE part, jamais une photo perdue en silence
         const v = art.champs;
         const siteP = sitesDe(art, sitesTous).includes('vinted') ? 'vinted' : 'ebay';
         const r = await M.creerArticleEnAttente({ titre: v.titre, marque: v.marque, description: texteAPublier(v.description, motsDeLigne(v.motsCles)), prix: v.prix, site: siteP, compte, photos: imgs, marquer, photosDe: marquer ? async () => null : null });
@@ -586,7 +600,7 @@ export default function Serie({ M: M0 = null, ouverte = true, fichiers = null, o
         }
       }
       if (pl && poses.length) { setProgId(pl.id); setVue('file'); setDit(tr('se.prog.fait', { n: poses.length }) + (refus ? ' ' + refus : '') + (restent ? ' ' + tr('se.restent', { n: restent }) : '')); return; }
-      setDit(((remettre.length ? tr('pmasse.remis', { n: remettre.length }) + ' ' : '') + (poses.length ? tr(mode === 'ok' ? 'se.envoyes' : 'se.enregistres', { n: poses.length }) : '') + (nEbay ? ' ' + tr('pmasse.ebay.brouillons', { n: nEbay }) : '') + (ebayRefus ? ' ' + tr('pmasse.ebay.refus') : '') + (refus ? ' ' + refus : '') + (restent ? ' ' + tr('se.restent', { n: restent }) : '')).trim() || tr('se.rienPret'));
+      setDit(((remettre.length ? tr('pmasse.remis', { n: remettre.length }) + ' ' : '') + (poses.length ? tr(mode !== 'ok' ? 'se.enregistres' : poses.every((p) => destinationDe(refArts.current.find((x) => x.id === p.id), tous) === 'brouillon') ? 'se.envoyesBrouillon' : 'se.envoyes', { n: poses.length }) : '') + (nEbay ? ' ' + tr('pmasse.ebay.brouillons', { n: nEbay }) : '') + (ebayRefus ? ' ' + tr('pmasse.ebay.refus') : '') + (refus ? ' ' + refus : '') + (restent ? ' ' + tr('se.restent', { n: restent }) : '')).trim() || tr('se.rienPret'));
       relireFile();
     } finally { setEnvoi(false); }
   };
@@ -612,24 +626,35 @@ export default function Serie({ M: M0 = null, ouverte = true, fichiers = null, o
   const aRemettre = articles.filter((x) => x.ficheId && !x.envoye && !x.itemId && !x.brouillonId && destinationDe(x, tous) !== 'plusTard').length;
   const etapeIci = vue === 'photos' ? (nPhotos ? 'photos' : 'photos') : vue === 'vrac' ? 'articles' : vue === 'file' || (articles.length && bilan.publies + bilan.brouillons + bilan.enFile + bilan.crees === articles.length) ? 'ligne' : 'annonces';
   const nFrise = { photos: nPhotos ? String(nPhotos) : undefined, articles: articles.length ? String(articles.length) : undefined, annonces: articles.length ? String(bilan.prets + bilan.plusTard + bilan.publies + bilan.enFile + bilan.crees + bilan.brouillons) + '/' + articles.length : undefined, ligne: articles.length ? String(bilan.publies + bilan.brouillons) + '/' + articles.length : undefined };
+  // (1er janv.) Enregistré extension éteinte : la tâche ATTEND son accord dans l'extension — jamais « ça continue tout seul ».
+  const attendExt = (x) => { const j = tacheDe(x, fileT, cleNum); return !!(j && j.etat === 'attente' && j.attendre === true && !j.prog && !(Number(j.confirme) > 0)); };
+  const nAttend = articles.filter(attendExt).length;
+  const mot = (l) => l.map((k) => { const t = tr(k === 'prix' ? 'se.manque.prix' : 'na.champ.' + k); return /^de/.test(localeCourante()) ? t : t.toLocaleLowerCase(); }).join(', ');
+  // Tout est parti, sauf des articles ARRÊTÉS : le geste est dans la liste, pas un « Publier » éteint.
+  const arretSeul = bilan.arretes > 0 && !(aEnvoyer + aRemettre) && !articles.some((x) => etatDe(x) === 'verifier') && !bilan.plusTard;
   let pied = null;
+  // Rien à publier mais des articles à vérifier ⇒ LE geste plein est « Vérifier », pas un bouton éteint.
+  const c2verifier = articles.filter((x) => etatDe(x) === 'verifier').length;
+  const aVerifierSeul = !enCours && !(aEnvoyer + aRemettre) && c2verifier > 0;
   // (23 déc., photos-en-vrac) Le geste principal est « Ranger par article » (l'analyse) ; « Une photo = un article » reste à côté.
   const avecFichiers = nPhotos >= 2 && photos.every((p) => p.fichier);
-  if (vue === 'photos') pied = choixNouvelles ? null : <div className="se-pied-duo">
+  if (vue === 'photos') pied = choixNouvelles ? null : <div className={'se-pied-duo' + (avecFichiers ? ' is-pile' : '')}>
     {nPhotos ? <Bouton variante={avecFichiers ? 'teinte' : 'plein'} large={!avecFichiers} indisponible={!nPhotos || lecture > 0} raison={tr(lecture ? 'se.lecture' : 'se.choisirAvant')} icone={<Glyphe nom="check" taille={18}/>} onClick={lancer} attrs={{ 'data-se-lancer': String(nArts) }}>{avecFichiers ? tr('se.vrac.unParUn') : tr('se.preparer', { n: nArts })}</Bouton> : null}
     {avecFichiers || !nPhotos ? <Bouton variante="plein" large indisponible={!avecFichiers || lecture > 0} raison={tr(lecture ? 'se.lecture' : 'se.choisirAvant')} icone={<Glyphe nom="grid" taille={18}/>} onClick={() => commencerVrac(photos.map((p) => p.fichier))} attrs={{ 'data-se-vrac': String(nPhotos) }}>{tr('se.vrac.regrouper')}</Bouton> : null}
   </div>;
   else if (vue === 'vrac') pied = piedVrac;
   // (24 déc., publier-masse) Tout est parti (en file, en ligne, en brouillon) : plus rien à toucher — la phrase rassure, le bouton ferme.
-  else if (vue === 'grille' && articles.length && !enCours && etapeIci === 'ligne' && !(aEnvoyer + aRemettre)) pied = <>
-    <p className="se-dit" role="status" data-ms-ligne-sous="">{dit || tr('pmasse.ligne.sous')}</p>
-    <Bouton variante="teinte" large icone={<Glyphe nom="check" taille={18}/>} onClick={onFermer} attrs={{ 'data-ms-fermer-fini': '' }}>{tr('pmasse.fermer')}</Bouton></>;
+  else if (vue === 'grille' && articles.length && !enCours && (etapeIci === 'ligne' || arretSeul) && !(aEnvoyer + aRemettre)) pied = <>
+    <p className="se-dit" role="status" data-ms-ligne-sous="">{arretSeul ? tr('pmasse.ligne.arretes') : dit || tr(nAttend ? 'pmasse.ligne.attend' : 'pmasse.ligne.sous')}</p>
+    <div className="se-pied-duo is-pile">
+    <Bouton variante="teinte" large icone={<Glyphe nom="check" taille={18}/>} onClick={onFermer} attrs={{ 'data-ms-fermer-fini': '' }}>{tr(nAttend || arretSeul ? 'pmasse.fermerGarde' : 'pmasse.fermer')}</Bouton>{arretSeul ? <VoirPublications avant={onFermer}/> : null}</div></>;
   else if (vue === 'grille') pied = <>
     {dit ? <p className="se-dit" role="status" data-se-dit="">{dit}</p> : null}
     {bilan.enFile > 0 && !enCours ? <VoirPublications avant={onFermer}/> : null}
-    <div className="se-pied-duo">
+    <div className={'se-pied-duo' + (aVerifierSeul ? ' is-pile' : '')}>
       {nProgrammables && !enCours ? <Bouton variante="teinte" className="se-programmer" indisponible={envoi} raison={tr('se.attendre')} icone={<Glyphe nom="calendar" taille={18}/>} onClick={() => { setPlan(null); setDit(''); setHorloge(Date.now()); setVue('programmer'); }} attrs={{ 'data-se-ouvrir-prog': String(nProgrammables) }}>{tr('se.prog.ouvrir')}</Bouton> : null}
-      <Bouton variante="plein" large className="se-publier" chargement={envoi} indisponible={!(aEnvoyer + aRemettre) || enCours} raison={tr(enCours ? 'se.attendre' : tous === 'plusTard' ? 'pmasse.dest.plusTard' : 'se.aucunPret')} icone={<Glyphe nom="send" taille={18}/>} onClick={() => toutPublier()} attrs={{ 'data-se-publier': String(aEnvoyer + aRemettre) }}>{tr(tous === 'brouillon' ? 'pmasse.publier.brouillon' : 'pmasse.publier.ligne', { n: aEnvoyer + aRemettre })}</Bouton>
+      <Bouton variante={aVerifierSeul ? 'teinte' : 'plein'} large={!aVerifierSeul} className="se-publier" chargement={envoi} indisponible={!(aEnvoyer + aRemettre) || enCours} raison={aVerifierSeul ? '' : tr(enCours ? 'se.attendre' : tous === 'plusTard' ? 'pmasse.dest.plusTard' : 'se.aucunPret')} icone={<Glyphe nom="send" taille={18}/>} onClick={() => toutPublier()} attrs={{ 'data-se-publier': String(aEnvoyer + aRemettre) }}>{!(aEnvoyer + aRemettre) ? tr('se.publierCourt') : tr(tous === 'brouillon' ? 'pmasse.publier.brouillon' : 'pmasse.publier.ligne', { n: aEnvoyer + aRemettre })}</Bouton>
+      {aVerifierSeul ? <Bouton variante="plein" large className="se-verifier" icone={<Glyphe nom="check" taille={18}/>} onClick={verifierTout} attrs={{ 'data-se-verifier': String(c2verifier) }}>{tr('se.verifierN', { n: c2verifier })}</Bouton> : null}
     </div></>;
   else if (vue === 'programmer') pied = <>
     {dit ? <p className="se-dit" role="status" data-se-dit="">{dit}</p> : null}
@@ -639,12 +664,14 @@ export default function Serie({ M: M0 = null, ouverte = true, fichiers = null, o
     {dit ? <p className="se-dit" role="status" data-se-dit="">{dit}</p> : null}
     <VoirPublications avant={onFermer}/>
     {articles.length ? <Bouton variante="teinte" large icone={<Glyphe nom="grid" taille={18}/>} onClick={() => { setDit(''); setVue('grille'); }} attrs={{ 'data-se-file-retour': '' }}>{tr('se.retour')}</Bouton> : null}</>;
-  else if (vue === 'article' && a) pied = <Bouton variante="plein" large icone={<Glyphe nom="check" taille={18}/>} onClick={valider} attrs={{ 'data-se-valider': '' }}>{tr('se.valider')}</Bouton>;
+  else if (vue === 'article' && a) pied = <>
+    {manqueArticle(a).length ? <p className="se-dit" data-se-manque={manqueArticle(a).join(',')}><b>{tr('se.manque', { l: mot(manqueArticle(a)) })}</b></p> : null}
+    <Bouton variante="plein" large icone={<Glyphe nom="check" taille={18}/>} onClick={valider} attrs={{ 'data-se-valider': '' }}>{tr(suite && prochainAVerifier(ici) >= 0 ? 'se.validerSuivant' : 'se.valider')}</Bouton></>;
 
   return (
     <>
-    <Feuille ouverte={ouverte} onFermer={onFermer} titre={vue === 'article' && a ? tr('se.articleN', { n: ici + 1 }) : vue === 'programmer' ? tr('se.prog.titre') : vue === 'file' ? tr('se.prog.fileTitre') : tr('pmasse.titre')} detente="pleine" pied={pied}
-      attrs={{ 'data-se': '', 'data-se-vue': vue, 'data-se-calme': calme ? '1' : undefined }}>
+    <Feuille ouverte={ouverte} onFermer={onFermer} titre={vue === 'article' && a ? tr('se.articleSur', { n: ici + 1, t: articles.length }) : vue === 'programmer' ? tr('se.prog.titre') : vue === 'file' ? tr('se.prog.fileTitre') : tr('pmasse.titre')} detente="pleine" pied={pied}
+      attrs={{ 'data-se': '', 'data-se-vue': vue, 'data-se-etape': etapeIci === 'ligne' && aEnvoyer + aRemettre ? 'remettre' : etapeIci, 'data-se-calme': calme ? '1' : undefined }}>
       <span ref={refHaut} className="se-haut" aria-hidden="true"/>
       {vue === 'photos' || vue === 'vrac' || vue === 'grille' || vue === 'file' ? <div className="ms-haut"><Frise ici={etapeIci} n={nFrise}/></div> : null}
       {vue === 'vrac' && vrac ? <div className="se-etat-vrac">{choixEtat({ 'data-se-etat-ia': 'vrac' })}</div> : null}
@@ -704,7 +731,7 @@ export default function Serie({ M: M0 = null, ouverte = true, fichiers = null, o
           <div className="se-prog-barre" role="progressbar" aria-valuemin={0} aria-valuemax={prog.total} aria-valuenow={prog.fait} aria-label={tr('se.progLib')}><span style={{ width: (prog.total ? (100 * prog.fait) / prog.total : 0) + '%' }}/></div>
         </div> : null}
         <div className="se-colonnes"><div className="se-cote">
-        {articles.length ? <Garde ou={garde.ou} bilan={bilan} ecriture={garde.ecriture}/> : null}
+        {articles.length ? <Garde ou={garde.ou} bilan={bilan} ecriture={garde.ecriture} attend={nAttend} erreurs={c.erreur} onVerifier={enCours ? null : verifierTout}/> : null}
         <div className="ms-pourtous" data-ms-pourtous={tous}>
           <div className="ms-pourtous-tete"><span><b>{tr('pmasse.pourTous')}</b><small>{tr('pmasse.pourTousSous')}</small></span>
             <button type="button" className="ms-lien" onClick={() => setModeles(true)} data-ms-ouvrir-modeles=""><Glyphe nom="gabarit" taille={16}/><span>{tr('pmasse.mod.ouvrir')}</span><Glyphe nom="chevron" taille={12}/></button></div>
@@ -733,16 +760,19 @@ export default function Serie({ M: M0 = null, ouverte = true, fichiers = null, o
             const p0 = photos[x.photos[0]] || {};
             const img = p0.vigImg || p0.vig;
             const titre = (x.champs && x.champs.titre) || tr('se.articleN', { n: i + 1 });
-            const ouvrable = !x.phase && !x.envoye && !x.ficheId;
+            const ouvrable = !x.phase && !x.envoye && !x.ficheId && !x.erreur;
+            const attend = attendExt(x), manque = e === 'verifier' ? manqueArticle(x) : [];
             const corps = <>
               <span className="se-art-photo">{img ? <img src={img} alt="" loading="lazy" decoding="async"/> : null}{x.phase ? <span className="se-art-rond" aria-hidden="true"/> : null}{x.photos.length > 1 ? <span className="se-art-n">{x.photos.length}</span> : null}</span>
               <span className="se-art-txt"><b>{titre}</b>
-                <span className={'se-etat is-' + e + ' is-m-' + st} data-se-etat-txt={e} data-ms-statut={st}>{['traitement', 'analyse'].includes(e) ? tr('se.etat.' + e) : tr('pmasse.etat.' + st)}{x.numero ? ' · N° ' + x.numero : ''}</span>
+                <span className={'se-etat is-' + e + ' is-m-' + st} data-se-etat-txt={e} data-ms-statut={st}>{['traitement', 'analyse'].includes(e) ? tr('se.etat.' + e) : attend ? tr('se.prog.etat.attend') : x.erreur ? tr('se.etat.erreur') : tr('pmasse.etat.' + st)}{x.numero ? ' · N° ' + x.numero : ''}</span>
                 {se && sitesDe(x, sitesTous).includes('vinted') ? <span className={'se-etat is-m-' + se} data-ms-ebay={se}>{tr('pmasse.ebay.etat.' + se)}</span> : null}
-                {x.question && !x.envoye ? <span className="se-question" data-se-question={x.question.type}>{x.question.type === 'etiquette' ? tr('na.pret.etiquette') : x.question.type === 'defaut' ? tr('na.pret.defaut') : tr('na.pret.categorie')}</span> : null}</span></>;
+                {x.question && !x.envoye ? <span className="se-question" data-se-question={x.question.type}>{x.question.type === 'etiquette' ? (manque.length ? tr('se.manque', { l: mot(manque) }) : tr('se.question.etiquette')) : x.question.type === 'defaut' ? tr('na.pret.defaut') : tr('na.pret.categorie')}</span>
+                  : manque.length ? <span className="se-question" data-se-manque={manque.join(',')}>{tr('se.manque', { l: mot(manque) })}</span> : null}
+                {st === 'arrete' && x.suivi && x.suivi.raison ? <span className="se-question" data-se-arret="">{x.suivi.raison}</span> : null}</span></>;
             return (
               <li key={x.cle} className={'se-art is-' + e + (refait === String(i) ? ' is-refait' : '')} data-se-art={i} data-se-etat={e} style={calme ? undefined : { '--i': Math.min(i, 8) }}>
-                {ouvrable ? <button type="button" className="se-art-btn" onClick={() => { setIci(i); setVue('article'); }} data-se-ouvrir={i}>{corps}</button> : <div className="se-art-btn is-fixe">{corps}</div>}
+                {ouvrable ? <button type="button" className="se-art-btn" onClick={() => { setSuite(false); setIci(i); setVue('article'); }} data-se-ouvrir={i}>{corps}</button> : <div className="se-art-btn is-fixe">{corps}</div>}
                 {/* (23 déc., photos-en-vrac) LE PRIX, saisi dans la grille (le plus vite) : SA saisie, jamais devinée. */}
                 {ouvrable ? <div className="se-art-pied"><label className="se-art-prix"><input type="text" inputMode="decimal" autoComplete="off" value={(x.champs && x.champs.prix) || ''} placeholder="0"
                   onChange={(ev) => { const v = ev.target.value.replace(/[^\d.,]/g, ''); changerArt(i, (o0) => { const m = { ...o0.marques }; delete m.prix; const o = { ...o0, prixPar: 'saisi', maj: Date.now() }; return { ...o, champs: { ...o.champs, prix: v }, marques: m }; }); }}
@@ -758,11 +788,15 @@ export default function Serie({ M: M0 = null, ouverte = true, fichiers = null, o
       {vue === 'file' ? <FileProgrammee taches={fileT} id={progId} maintenant={horloge} titreDe={titreTache} occupe={occupe}
         onAnnuler={(cles) => geste('annuler', cles)} onMaintenant={(cles) => geste('maintenant', cles)} onContinuer={(cles) => geste('continuer', cles)}/> : null}
       {vue === 'article' && a ? (<div className="se-corps" data-se-relu={ici}>
-        <button type="button" className="se-retour" onClick={() => { setIci(-1); setVue('grille'); }} data-se-retour=""><Glyphe nom="chevron" taille={14}/><span>{tr('se.retour')}</span></button>
+        <button type="button" className="se-retour" onClick={() => { setSuite(false); setIci(-1); setVue('grille'); }} data-se-retour=""><Glyphe nom="chevron" taille={14}/><span>{tr('se.retour')}</span></button>
         {a.photos.map((ip) => { const p = photos[ip]; return p && p.img ? <AvantApres key={p.cle} avant={p.src} apres={p.img} fond={p.fond}/> : null; }).slice(0, 1)}
         {/* (22 déc., annonce-complete) La couverture se CHOISIT : un toucher sur une autre photo la met en premier (Vinted montre la 1re). */}
         {a.photos.length > 1 ? <div className="se-mini" data-se-couvertures="">{a.photos.slice(1).map((ip) => { const p = photos[ip]; return p ? <button key={p.cle} type="button" className="se-couv" onClick={() => enCouverture(ip)} aria-label={tr('se.couverture')} data-se-couv={ip}><img src={p.vigImg || p.vig} alt="" loading="lazy"/></button> : null; })}</div> : null}
         {photos[a.photos[0]] && photos[a.photos[0]].avert === 'detourage' ? <p className="se-note" data-se-avert="detourage">{tr('se.avertDetourage')}</p> : null}
+        {/* (1er janv.) La catégorie lue mais pas prouvée : PROPOSÉE, un toucher (avant : l'arbre entier à parcourir pour chaque article). */}
+        {!a.champs.categorie && (a.catProposees || []).length ? <div className="se-cats" role="group" aria-label={tr('na.pret.categorie')} data-se-cats={a.catProposees.length}><b>{tr('na.pret.categorie')}</b>
+          {a.catProposees.map((c) => { const l = String(c).split(/\s*[>›]\s*/); const f = CV.feuilleDe(c); return <button key={c} type="button" onClick={() => poserPlusieurs({ categorie: c, catalogId: f ? String(f.id) : '' })} data-se-cat={c}>
+            <span><b>{l[l.length - 1]}</b><small>{l.slice(0, -1).join(' › ')}</small></span><Glyphe nom="check" taille={18}/></button>; })}</div> : null}
         <p className="se-par" data-se-par={a.mode}><Glyphe nom="spark" taille={14}/><span>{tr(a.mode === 'ia' ? 'se.parIa' : 'se.parRegles')}</span></p>
         {a.mode !== 'ia' && iaHorsOffre() ? <BoutonIaHorsOffre ecran="serie"/>
           : a.mode === 'ia' ? <IaClair lieu="annonce"/> : <Pourquoi attrs={{ 'data-se-pourquoi-ia': a.mode === 'ia' ? 'ia' : 'regles' }}>{tr(a.mode === 'ia' ? 'av.pourquoi' : 'av.pourquoiSans')}</Pourquoi>}
