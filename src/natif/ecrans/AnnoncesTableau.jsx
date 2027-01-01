@@ -29,7 +29,7 @@ const TON = { corriger: 'ambre', attente: 'neutre', refusee: 'neutre', enligne: 
 // (4 déc., « date avec l'année complète ») « 29 nov. », l'année seulement si ce n'est pas celle-ci — la même forme que Ventes.
 const dateCourte = (ms) => { try { const d = new Date(ms); const o = { day: 'numeric', month: 'short' }; if (d.getFullYear() !== new Date().getFullYear()) o.year = 'numeric'; return d.toLocaleDateString(localeCourante(), o); } catch (_) { return ''; } };
 
-export default function AnnoncesTableau({ articles, filtres = [], compte = '', majLe, onRafraichir = null, rafraichit = false, venduesSu = true, actions = [], onAction, onOuvrir,
+export default function AnnoncesTableau({ articles, filtres = [], compte = '', majLe, onRafraichir = null, rafraichit = false, vendues = 'su', actions = [], onAction, onOuvrir,
   saisir, onNumero = null, onPrix = null, onRelier = null, onRelierAchat = null, onFiche = null, plein = null, haut = null, pied = '', euros = (n) => String(n) + ' €',
   depuisTexte = () => '', nomSite = (s) => s, Icon = null, sites = [], onAutomatisations = null, onPublier = null, onEcranSite = null, ecransRelies = [], liaison = null, site = 'tous', Logo = null, dortDe = null, plusVueDe = null, Photo = null,
   recherche = undefined, onRecherche = null, triVue = undefined, onTriVue = null, actionsPlus = null, grouperActions = null, statutsVue = undefined, onStatutsVue = null, filtrer = null, aRelire = 0, pasSu = '', actionPasSu = null }) {   // (24 déc.) pasSu/actionPasSu : « Pas encore lu » et SON geste (dressing jamais lu)
@@ -156,11 +156,10 @@ export default function AnnoncesTableau({ articles, filtres = [], compte = '', m
   // favoris ne s'additionnent que si CHAQUE annonce en ligne les donne (un total partiel ne se présente pas comme complet, §5).
   const EN_LIGNE = [...STATUTS_EN_LIGNE];
   // (1er janv. 2027) « Vendues » et « Toutes » comptent les ventes, lues après la liste : en lecture ⇒ la place sans nombre ; pas lues ⇒ « — » plutôt que 0.
-  const suV = venduesSu === undefined ? 'lecture' : venduesSu === null ? 'passu' : undefined;
   const ongletsStatut = [
     { cle: 'enligne', libelle: tr('px.an.enligne'), statuts: [...EN_LIGNE, 'bloque'], unite: (l) => l.a.memeCle || l.a.cle }, { cle: 'apublier', libelle: tr('px.an.apublier'), statuts: ['brouillon', 'corriger', 'attente', 'refusee'] },
     { cle: 'aconfirmer', libelle: tr('px.an.aconfirmer'), statuts: ['aconfirmer'] }, { cle: 'masquees', libelle: tr('px.an.masquees'), statuts: ['masquee', 'pause'] },
-    { cle: 'vendues', libelle: tr('px.an.vendues'), statuts: ['vendue'], su: suV }, { cle: 'retirees', libelle: tr('px.an.retirees'), statuts: ['retiree'] }, { cle: 'toutes', libelle: tr('px.an.toutes'), statuts: [], su: suV },
+    { cle: 'vendues', libelle: tr('px.an.vendues'), statuts: ['vendue'], su: vendues }, { cle: 'retirees', libelle: tr('px.an.retirees'), statuts: ['retiree'] }, { cle: 'toutes', libelle: tr('px.an.toutes'), statuts: [], su: vendues },
   ];
   // (1er janv.) Une lecture ratée ou un compte jamais lu (`pied` le dit sous la liste) : rien compté ⇒ « — », jamais « 0 en ligne » ; sinon « au moins ».
   const tetiere = ({ lignes: ls, lu }) => { const el = ls.filter((l) => EN_LIGNE.includes(l.statut)), comptesN = new Set(el.map((l) => l.compteArticle).filter(Boolean)).size;

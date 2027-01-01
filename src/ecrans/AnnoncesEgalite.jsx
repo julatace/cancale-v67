@@ -484,7 +484,7 @@ export default function AnnoncesEgalite({ accounts: accountsTous = [], siteIniti
           comptes: (r.vendusCtx || {}).comptes || {}, cle: cleNum });
         if (vivant) setSeulesMail(seules);
         // (1er janv. 2027) Les ventes sont lues (`true`) ou n'ont pas pu l'être (`null`) : avant, l'onglet « Vendues » disait 0, puis 350.
-        const venduesSu = Array.isArray(ventes) ? true : null;
+        const venduesSu = p && Array.isArray(ventes) && (!ventes.length || Object.keys(txnItem || {}).length) ? true : null;
         if (!plus.length && !vendues.length && !parMail.size) { const su = { ...r, venduesSu }; if (_derniereLecture.lu === r) _derniereLecture.lu = su; if (vivant) setLu((x) => (x === r ? su : x)); return; }
         const parId = new Map(vendues.map((v) => [v.id, v]));
         // Une annonce déjà là (« retirée », trace) et PROUVÉE vendue devient « vendue » ; les autres s'ajoutent.
@@ -1203,7 +1203,7 @@ export default function AnnoncesEgalite({ accounts: accountsTous = [], siteIniti
   const tableau = {
     site: siteT,   // (20 nov.) le site du tableau : les intertitres par compte s'y rangent
     statuts: statutsT, onStatuts: (l) => setStatutsT(Array.isArray(l) ? l : []),
-    articles: jamaisLu ? null : lignesT, majLe: jamaisLu ? null : lueVinted && majLe != null ? lueVinted : majLe, rafraichit: relit, venduesSu: lu ? lu.venduesSu : undefined, onRafraichir: () => { setRelit(true); setTic((t) => t + 1); },
+    articles: jamaisLu ? null : lignesT, majLe: jamaisLu ? null : lueVinted && majLe != null ? lueVinted : majLe, rafraichit: relit, vendues: !lu || lu.venduesSu === undefined ? 'lecture' : lu.venduesSu ? 'su' : 'passu', onRafraichir: () => { setRelit(true); setTic((t) => t + 1); },
     compte: null,   // (5 déc.) un seul contrôle des comptes : « Comptes » de la rangée du haut
     // (20 nov., précision de Julien) Plus d'entrée « Automatisations » dans Annonces : elles vivent dans l'extension.
     filtres: [

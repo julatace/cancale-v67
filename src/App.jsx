@@ -585,7 +585,7 @@ class FiletVoyant extends React.Component {
   componentDidCatch(err) { try { noterPlantage(err, { origine: 'secondaire', ecran: 'voyant', version: typeof __BUILD__ !== 'undefined' ? String(__BUILD__) : '' }); } catch (_) {} }
   render() { return this.state.rate ? null : this.props.children; }
 }
-const voyantApp = (forme) => <FiletVoyant><Suspense fallback={<span aria-hidden="true" data-voyant-place={forme} className={forme === 'tete' ? 'n-voyant' : undefined} style={forme === 'tete' ? { width: 44, height: 44, flex: 'none' } : { display: 'block', height: 52 }}>{forme === 'tete' ? <span className="n-bouton-icone n-voyant-rond"><Icon name="ordi" size={18}/></span> : null}</span>}><BoutonVoyant base={`${SUPABASE_URL}/rest/v1`} entetes={sbAuth} Icon={Icon} onMaj={ouvrirPageExtension} forme={forme}/></Suspense></FiletVoyant>;
+const voyantApp = (forme) => <FiletVoyant><Suspense fallback={<span aria-hidden="true" data-voyant-place={forme} className={forme === 'tete' ? 'n-voyant' : undefined} style={forme === 'tete' ? { width: 44, height: 44, flex: 'none', display: 'grid', placeItems: 'center' } : { display: 'block', height: 52 }}>{forme === 'tete' ? <span className="n-bouton-icone n-voyant-rond"><Icon name="ordi" size={18}/></span> : null}</span>}><BoutonVoyant base={`${SUPABASE_URL}/rest/v1`} entetes={sbAuth} Icon={Icon} onMaj={ouvrirPageExtension} forme={forme}/></Suspense></FiletVoyant>;
 const Communaute = lazySur(() => import("./communaute/Communaute.jsx"));
 // (30 nov., marque-lue) « Préparer mes photos » d'un geste (le « + » de la barre, la barre latérale, le Menu) — chargé au 1er toucher.
 const PreparerPhotos = lazySur(() => import("./enAttente/PreparerPhotos.jsx"));
