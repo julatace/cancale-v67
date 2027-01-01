@@ -29,6 +29,7 @@
 //      différent ⇒ rien.
 // ════════════════════════════════════════════════════════════════════════════
 'use strict';
+process.env.VRM_PAIEMENTS_OUVERTS = '1';   // (1er janv. 2027) ce contrôle juge la caisse OUVERTE ; fermée : audit-interrupteur-paiements.cjs
 const fs = require('fs');
 const os = require('os');
 const path = require('path');

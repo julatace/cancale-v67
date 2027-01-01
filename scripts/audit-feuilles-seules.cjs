@@ -40,7 +40,7 @@ function juger(S) {
   const a = simuler(f); dit(a.maxOuvertes <= 1 && !a.proOuverte, 'Simulation · Déclaration ouverte ⇒ jamais deux feuilles (la carte Pro attend)');
   const b = simuler(f, { ensuiteFermee: true }); dit(b.maxOuvertes <= 1 && b.proOuverte, 'Simulation · Déclaration fermée ⇒ la carte Pro s’ouvre ensuite');
   const app = sansCom(S.app);
-  dit(/function AvecNbFeuilles\(\{ children \}\) \{ const n = React\.useSyncExternalStore\(abonnerFeuilles, nbFeuillesOuvertes/.test(app) && /const nbFeuillesOuvertes = \(\) => _feuillesOuvertes\.length;/.test(app), 'S2 · la coque publie le nombre de feuilles ouvertes');
+  dit(/function AvecNbFeuilles\(\{ children \}\) \{ const n = React\.useSyncExternalStore\(abonnerFeuilles, nbFeuillesOuvertes/.test(app) && /const nbFeuillesOuvertes = \(\) => _feuillesOuvertes\.length \+ _placesFeuille;/.test(app), 'S2 · la coque publie le nombre de feuilles ouvertes, celles qui arrivent comprises (1er janv. 2027)');
   dit(/<AvecNbFeuilles>\{\(nF\) => <CompteProSiretHote [\s\S]{0,300}?autresFeuilles=\{nF\}/.test(app), 'S2 · … à la carte Pro');
   dit(/<AvecNbFeuilles>\{\(nF\) => <AccueilNouveauxCoque tab=\{tab\} retenu=\{!!\([^}]*\|\|nF>0\)\}/.test(app), 'S2 · … au bilan d’accueil');
   const cp = sansCom(S.pro);

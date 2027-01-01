@@ -19,6 +19,7 @@
 // `AUDIT_RACINE=<arbre>` juge un autre arbre (l'ancien code : `git archive origin/claude/offres-finales-21dec`).
 // ════════════════════════════════════════════════════════════════════════════
 'use strict';
+process.env.VRM_PAIEMENTS_OUVERTS = '1';   // (1er janv. 2027) ce contrôle juge la caisse OUVERTE ; fermée : audit-interrupteur-paiements.cjs
 const fs = require('fs');
 const path = require('path');
 const { pathToFileURL } = require('url');

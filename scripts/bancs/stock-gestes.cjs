@@ -1,221 +1,115 @@
-// Banc : LES GESTES FRÉQUENTS DU STOCK, DE L'ANNONCE ET DES FAVORIS (1er novembre)
-//
-// Julien : « tout doit être parfait, logique et simple d'utilisation ». Sur des
-// données INVENTÉES (dépôt public), à 390 px tactile et à 1512 px, il exige :
-//   A. Stock → Cases : taper le N° d'une paire À RANGER dit qu'elle n'est pas
-//      rangée et propose « Ranger ici » (rien n'est écrit avant le clic ; le clic
-//      écrit CETTE paire dans la case proposée) ; un N° absent du stock le dit.
-//   B. Stock → Meubles : la case vide se nomme « rangée, colonne » (plus
-//      « Case 6 ») ; poser une paire se DIT (message avec le meuble, la rangée,
-//      la colonne) ; la fiche d'une paire pas rangée propose « Ranger dans une
-//      case », jamais « Déplacer » ni « Retirer de la case ».
-//   C. Annonces (Vinted) : ni le résumé d'argent ni « À faire aujourd'hui »
-//      (ils restent sur Ventes). (La phrase « numéro, jamais redonné » : banc
-//      `republier.cjs`, qui sert des annonces en ligne.)
-//   D. Favoris & offres : « Favoris reçus » porte une icône au trait, comme
-//      « Conversations » (pas un caractère ♡).
-// Juge des data-* et la géométrie, jamais un libellé seul (§6.4).
-const { chromium } = require(require('path').join(__dirname, '..', '..', 'node_modules', 'playwright'));
-const { metaVersData } = require('./_meta.cjs');
-const fs = require('fs'), http = require('http'), path = require('path'), os = require('os');
-const DIST = path.join(__dirname, '..', '..', 'dist');
+// Banc : LES GESTES FRÉQUENTS DU STOCK, DE L'ANNONCE ET DES FAVORIS (1er novembre).
+// Julien : « tout doit être parfait, logique et simple d'utilisation ». Données INVENTÉES, 390 tactile et 1512 :
+//   A. chercher le N° d'un article À RANGER dit qu'il n'est pas rangé et mène à « Ranger » (rien d'écrit avant le toucher ;
+//      le toucher écrit CET article dans la case proposée) ; un N° absent du stock le dit ;
+//   B. la case vide se nomme ; la fiche d'un article pas rangé propose de lui donner une place, jamais « Retirer de la case » ;
+//      poser un article se DIT (le meuble et la case) ;
+//   E. ranger dans une case OCCUPÉE demande (1er nov., audit X7), nomme l'occupant ; « Annuler » ne change rien ;
+//   C. Annonces : ni résumé d'argent ni « À faire aujourd'hui » ; D. Messages et Favoris : une icône au trait, jamais ♡.
+// ⚠️ 1er janv. 2027 : réécrit sur l'app d'aujourd'hui. « Cases » (`vrm_room`) et « Meubles » d'avant le 17 nov. ne sont plus montés ;
+//   C s'INVERSE pour Ventes : depuis le 19 nov. (« ça doit être rangé dans les onglets dédiés », src/design/fusion.css masque
+//   `[data-vinted-majournee]`), Ventes montre ses colis par son onglet « À expédier », plus par la carte « À faire aujourd'hui » ;
+//   D : depuis le 23 déc. (onglets de site), Messages et Favoris sont deux onglets de la navigation.
+// Lancer : BANC_PORT=8641 node scripts/bancs/stock-gestes.cjs (CAPTURES=dossier)
+const path = require('path');
+const A = require('./_stock-du-jour.cjs');
 const PORT = Number(process.env.BANC_PORT) || 6481;
-const CAPT = process.env.CAPTURES || os.tmpdir();
-
-const PLAN = { rooms: [{ id: 'r1', name: 'Garage test', room: { w: 8, h: 6, wallH: 3 }, items: [
-  { id: 'g1', type: 'grille', name: 'Grille A', x: 1, y: 0, w: 1, h: 0.5, rows: 3, cols: 2, cell: 0.5, slots: { '2_0': ['1'] } },
-] }], active: 'r1' };
-const NUMEROS = {
-  a1: { numero: '1', title: 'Nike Air Max 90 blanc taille 42', numberedAt: 1 },
-  a2: { numero: '2', title: 'Adidas Samba noir taille 40', numberedAt: 2 },
-  '9001': { numero: '12', title: 'Nike Air Max 1 noir taille 42' },
-  '9003': { numero: '31', title: 'Salomon XT-6 Écru taille 43' },
-};
-const MEUBLES = [{ id: 'mA', name: 'Étagère salon', cols: 4, rows: 3 }];
-const SLOTS = { '12': { m: 'mA', i: 6 } };
-
 let ko = 0;
-const dit = (c, m, d) => { if (!c) ko++; console.log((c ? 'OK  ' : 'KO  ') + m + (d ? ' — ' + d : '')); };
-const essaie = async (quoi, fn) => { try { return await fn(); } catch (e) { dit(false, quoi + ' — le contrôle a pu s’exécuter', String(e && e.message || e).slice(0, 160)); return null; } };
-const types = { '.js': 'text/javascript', '.css': 'text/css', '.html': 'text/html', '.png': 'image/png', '.svg': 'image/svg+xml', '.json': 'application/json', '.webmanifest': 'application/json', '.woff2': 'font/woff2' };
-const srv = http.createServer((q, r) => {
-  let f = q.url.split('?')[0]; if (f === '/' || !path.extname(f)) f = '/index.html';
-  const p = path.join(DIST, f);
-  if (!fs.existsSync(p)) { r.writeHead(404); return r.end(); }
-  r.writeHead(200, { 'content-type': types[path.extname(p)] || 'application/octet-stream' }); fs.createReadStream(p).pipe(r);
-});
-srv.on('error', (e) => { console.log('KO  le port ' + PORT + ' est pris (' + e.code + ')'); process.exit(1); });
-srv.listen(PORT);
-
-async function ouvrir(b, tel, tab, vue) {
-  const ctx = await b.newContext({ viewport: tel ? { width: 390, height: 844 } : { width: 1512, height: 950 }, ...(tel ? { isMobile: true, hasTouch: true } : {}) });
-  const pg = await ctx.newPage();
-  const errs = []; pg.on('pageerror', (e) => errs.push(e.message));
-  const ecritures = [];
-  await pg.addInitScript(([n, m, s, vue]) => { try {
-    localStorage.setItem('vrm_acces_direct', '1');
-    localStorage.setItem('vinted_annonce_numeros', JSON.stringify(n));
-    localStorage.setItem('vrm_meubles', JSON.stringify(m));
-    localStorage.setItem('vrm_slots', JSON.stringify(s));
-    localStorage.setItem('vinted_nums_physiques', JSON.stringify({ nums: ['1', '2', '12', '31'], at: Date.now() }));
-    if (vue) localStorage.setItem('vinted_garage_view', JSON.stringify(vue));
-  } catch (_) {} }, [NUMEROS, MEUBLES, SLOTS, vue || null]);
-  await pg.route(/^https?:\/\/(?!localhost|127\.0\.0\.1)/i, (r) => (['image', 'media', 'font'].includes(r.request().resourceType()) || /^https?:\/\/[^/]*vinted\.net\//i.test(r.request().url()) ? r.abort() : r.continue()));
-  await pg.route('**/rest/v1/**', (route) => {
-    const req = route.request();
-    const u = decodeURIComponent(metaVersData(req.url()));
-    const j = (d) => route.fulfill({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify(d) });
-    if (req.method() !== 'GET') {
-      let corps = null; try { corps = JSON.parse(req.postData() || 'null'); } catch (_) {}
-      (Array.isArray(corps) ? corps : [corps]).forEach((c) => { if (c && c.id === 'vrm_room') ecritures.push(c.data); });
-      return j([]);
-    }
-    if (/select=owner/.test(u)) return route.fulfill({ status: 400, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: '{"m":1}' });
-    if (/\/rest\/v1\/vinted_accounts/.test(u)) return j([{ id: 1, vinted_user_id: '111', login: 'compte_test', domain: 'www.vinted.fr', created_at: new Date().toISOString(), updated_at: new Date().toISOString() }]);
-    if (/id=eq\.vrm_room&/.test(u)) return j([{ data: JSON.parse(JSON.stringify(PLAN)) }]);
-    return j([]);
-  });
-  await pg.route('**/api/**', (r) => r.fulfill({ status: 200, contentType: 'application/json', body: '{"pret":true}' }));
-  await pg.goto(`http://localhost:${PORT}/?tab=${tab}`, { waitUntil: 'domcontentloaded' });
-  return { ctx, pg, errs, ecritures };
-}
-const toasts = (pg) => pg.evaluate(() => [...document.querySelectorAll('.vrm-toast')].map((t) => t.innerText));
+const dit = (c, m, d) => { if (!c) ko++; console.log((c ? 'OK  ' : 'KO  ') + m + (d != null && d !== '' ? ' — ' + d : '')); };
+const J = JSON.stringify;
+const essaie = async (quoi, fn) => { try { await fn(); } catch (e) { dit(false, quoi + ' — le contrôle a pu s’exécuter', String(e && e.message || e).split('\n')[0].slice(0, 200)); } };
+const SLOTS = { 12: { m: 'mA', i: 6 } };
+const base = () => A.nouvelleBase({ titres: { 12: 'Nike Air Max noir 42', 31: 'Salomon XT écru 43' }, meubles: [{ id: 'mA', name: 'Étagère salon', cols: 4, rows: 3 }], slots: SLOTS });
+const meme = (s, v) => J(Object.entries(s).map(([k, x]) => [k, x.m, x.i]).sort()) === J(Object.entries(v).map(([k, x]) => [k, x.m, x.i]).sort());
 
 (async () => {
-  let b;
+  const srv = await A.demarrer(PORT), nav = await A.lancer();
   try {
-    b = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium', args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--no-sandbox', '--no-proxy-server'] });
     for (const tel of [true, false]) {
-      const qui = tel ? '390' : '1512';
-      console.log(`\n── ${qui} px ──`);
+      const q = tel ? '390' : '1512'; console.log(`\n── ${q} px ──`);
+      const stock = async () => { const b = base(), r = await A.ouvrir(nav, PORT, tel, b); if (!(await A.vient(r.pg, '[data-ar-ligne="31"]', 40000))) throw new Error('« À ranger » absent'); await r.pg.waitForTimeout(1500); return { ...r, b }; };
+      const shot = (pg, n) => pg.screenshot({ path: path.join(A.CAPT, `stock-gestes-${n}-${q}.png`) }).catch(() => {});
+      const ranger = async (pg) => { await A.toucher(pg, tel ? '[data-v4st-a-ranger]' : '[data-sr-lancer]'); await A.vient(pg, tel ? '[data-v4st-ranger="31"]' : '[data-sr-courant="31"]', 8000); await pg.waitForTimeout(800); };
 
-      // ── A. Cases : « Où est la N° … ? » sur une paire à ranger ──
-      await essaie(`A ${qui}`, async () => {
-        const { ctx, pg, errs, ecritures } = await ouvrir(b, tel, 'garage', 'ranger');
-        await pg.waitForSelector('[data-rangement] [data-rgt-cherche]', { timeout: 25000 });
-        await pg.waitForSelector('[data-a-ranger="2"]', { timeout: 10000 });
-        await pg.fill('[data-rgt-cherche]', '2');
-        const prop = await pg.waitForSelector('[data-rgt-a-ranger="2"]', { timeout: 4000 }).then(() => true).catch(() => false);
-        dit(prop, `A. ${qui} : taper le N° d'une paire à ranger le dit, au lieu de « aucune case »`);
-        dit(await pg.locator('[data-rgt-ranger-trouve="2"]').count() === 1, `A. ${qui} : … avec « Ranger ici » à côté`);
-        dit(ecritures.length === 0, `A. ${qui} : rien n'est écrit avant le clic`, String(ecritures.length));
-        await pg.screenshot({ path: path.join(CAPT, `stock-gestes-cases-${qui}.png`) });
-        await pg.click('[data-rgt-ranger-trouve="2"]');
+      await essaie(`A ${q}`, async () => {
+        const { ctx, pg, errs, b } = await stock(), n0 = A.numerosNuage(b);
+        const champ = async (t) => { if (tel && !(await A.vis(pg, '[data-v4st-cherche]').count())) await A.toucher(pg, '[data-v4st-loupe]'); await A.vis(pg, tel ? 'input[data-v4st-cherche], [data-v4st-cherche] input' : '[data-sr-cherche]').first().fill(t); await pg.waitForTimeout(1000); };
+        await champ('77'); dit(await A.vient(pg, tel ? '[data-v4st-rien]' : '[data-stock-rien]', 4000), `A. ${q} : un N° absent du stock le dit`);
+        await champ('31');
+        const ou = tel ? await A.attr(pg, '[data-v4st-res-paire="31"]', 'data-v4st-res-case') : await A.attr(pg, '[data-sr-reponse="31"]', 'data-sr-reponse-ou');
+        dit(ou === (tel ? 'aranger' : 'non-range'), `A. ${q} : chercher un article à ranger dit qu'il n'a pas de case`, String(ou)); await shot(pg, 'cherche');
+        // Téléphone : le résultat ouvre l'article (« À ranger »), son bouton « Ranger » ; ordinateur : « Ranger maintenant ».
+        if (tel) { await A.toucher(pg, '[data-v4st-res-paire="31"]'); await A.vient(pg, '[data-v4st-ranger-paire="31"]', 5000); await pg.waitForTimeout(700); await A.toucher(pg, '[data-v4st-ranger-paire="31"]'); } else await A.toucher(pg, '[data-sr-ranger-maintenant]');
+        dit(await A.vient(pg, tel ? '[data-v4st-ranger="31"]' : '[data-sr-courant="31"]', 6000), `A. ${q} : … et mène droit à « Ranger » pour CET article`);
+        await pg.waitForTimeout(700); dit(meme(A.slotsNuage(b), SLOTS), `A. ${q} : rien n'est écrit avant le toucher`, J(A.slotsNuage(b)));
+        await A.toucher(pg, tel ? '[data-v4st-poser]' : '[data-sr-ranger-ici]');
+        dit(await A.attendre(() => meme(A.slotsNuage(b), { ...SLOTS, 31: { m: 'mA', i: 0 } })), `A. ${q} : le toucher range le N°31 dans la case proposée ; le N°12 n'a pas bougé`, J(A.slotsNuage(b)));
+        dit(A.numerosNuage(b) === n0 && !errs.length, `A. ${q} : aucun numéro touché, aucune erreur d'app`, errs.join(' | ')); await ctx.close();
+      });
+
+      await essaie(`B ${q}`, async () => {
+        const { ctx, pg, errs, b } = await stock();
+        if (tel) await A.toucher(pg, '[data-v4st-ouvrir="mA"]'); else await ranger(pg);
         await pg.waitForTimeout(900);
-        const der = ecritures[ecritures.length - 1];
-        const g1 = der && der.rooms && der.rooms[0].items.find((x) => x.id === 'g1');
-        const ou = g1 ? Object.entries(g1.slots || {}).filter(([, a]) => a.map(String).includes('2')).map(([k]) => k) : [];
-        dit(ou.length === 1, `A. ${qui} : le clic range la N°2 dans une case de la grille`, JSON.stringify(ou));
-        dit(g1 && JSON.stringify(g1.slots['2_0']) === '["1"]', `A. ${qui} : la N°1 n'a pas bougé (aucun autre numéro touché)`, g1 ? JSON.stringify(g1.slots) : 'pas d’écriture');
-        await pg.fill('[data-rgt-cherche]', '77');
-        dit(await pg.waitForSelector('[data-rgt-absente]', { timeout: 3000 }).then(() => true).catch(() => false), `A. ${qui} : un N° absent du stock le dit`);
-        dit(errs.length === 0, `A. ${qui} : aucune erreur d'app`, errs.join(' | '));
-        await ctx.close();
+        const nom = await A.attr(pg, tel ? '[data-v4st-case="A2"]' : '[data-sr-case="mA:1"]', 'aria-label');
+        dit(tel ? /^A2 · Libre$/.test(String(nom)) : /(rangée 1|1re rangée).*(colonne 2|2e case|case 2)/i.test(String(nom)), `B. ${q} : la case vide se nomme par sa place`, String(nom));
+        if (tel) await A.toucher(pg, '[data-v4st-retour]'), await pg.waitForTimeout(700), await ranger(pg);
+        if (tel) { await A.toucher(pg, '[data-v4st-ranger] [data-v4st-case="A2"]'); await A.toucher(pg, '[data-v4st-poser="A2"]'); } else await A.toucher(pg, '[data-sr-case="mA:1"]');
+        // Poser se DIT : le message (ou la ligne de la séance) qui nomme le N°, et où il est, dans les 3 s.
+        const dite = await A.attendre(async () => (await pg.evaluate(() => [...document.querySelectorAll('.n-ile-titre, .vrm-toast, [role="status"], [data-sr-fait]')].filter((e) => e.getClientRects().length).map((e) => e.innerText))).some((t) => /N°\s?31/.test(t) && /Étagère\ssalon|\bA2\b/.test(t)), 3000);
+        await shot(pg, 'pose');
+        dit(await A.attendre(() => meme(A.slotsNuage(b), { ...SLOTS, 31: { m: 'mA', i: 1 } })), `B. ${q} : le N°31 est bien dans cette case`, J(A.slotsNuage(b)));
+        dit(dite, `B. ${q} : poser l'article se DIT (le N°, le meuble ou la case)`);
+        dit(!errs.length, `B. ${q} : aucune erreur d'app`, errs.join(' | ')); await ctx.close();
+        // La fiche d'un article PAS rangé.
+        const r = await A.ouvrir(nav, PORT, tel, base(), 'cat_annonces'); await A.vient(r.pg, `[data-carte-annonce="${A.idDe(31)}"]`, 30000); await r.pg.waitForTimeout(1500);
+        const c = `[data-carte-annonce="${A.idDe(31)}"]`; await A.toucher(r.pg, tel ? c + ' .n-ar-ouvrir' : c); await r.pg.waitForTimeout(1800);
+        if (tel) { await A.toucher(r.pg, '[data-fd-v4-plus]'); await r.pg.waitForTimeout(900); await A.toucher(r.pg, '[data-fd-v4-infos]'); await r.pg.waitForTimeout(900); }
+        const t = await r.pg.evaluate(() => { const d = [...document.querySelectorAll('[role="dialog"]')].filter((e) => e.getClientRects().length); return d.map((e) => e.innerText).join(' ').replace(/\s+/g, ' '); });
+        dit(/Place Ajouter/.test(t) && !/Retirer de la case|Déplacer/.test(t), `B. ${q} : article pas rangé ⇒ la fiche propose d'ajouter sa place, ni « Déplacer » ni « Retirer de la case »`, (/.{20}Place.{30}/.exec(t) || [t.slice(0, 120)])[0]);
+        await shot(r.pg, 'fiche'); await r.ctx.close();
       });
 
-      // ── B. Meubles : case en mots, retour après la pose, fiche d'une paire pas rangée ──
-      await essaie(`B ${qui}`, async () => {
-        const { ctx, pg, errs } = await ouvrir(b, tel, 'garage', 'meubles');
-        await pg.waitForSelector('[data-stock-recherche] input', { timeout: 25000 });
-        await pg.waitForTimeout(800);
-        // La fiche d'une paire PAS rangée (N°31) ouverte depuis la recherche.
-        await pg.fill('[data-stock-recherche] input', '31');
-        await pg.click('[data-stock-res="31"]');
-        await pg.waitForSelector('[data-stock-modale]', { timeout: 4000 });
-        dit(await pg.locator('[data-fiche-ranger="ranger"]').count() === 1, `B. ${qui} : paire pas rangée ⇒ « Ranger dans une case »`);
-        dit(await pg.locator('[data-stock-modale] button', { hasText: 'Retirer de la case' }).count() === 0, `B. ${qui} : … et pas « Retirer de la case »`);
-        await pg.click('[data-stock-modale] [aria-label="Fermer"]');
-        // Une case vide : rangée 1, colonne 2 de l'Étagère salon (index 1).
-        await pg.click('[data-meuble="mA"] [data-meuble-grille] button[aria-label="Case vide — rangée 1, colonne 2"]');
-        const nom = await pg.waitForSelector('[data-placer-case]', { timeout: 4000 }).then((e) => e.getAttribute('data-placer-case')).catch(() => null);
-        dit(nom === '1:2', `B. ${qui} : la case à remplir se nomme par sa rangée et sa colonne`, String(nom));
-        await pg.screenshot({ path: path.join(CAPT, `stock-gestes-placer-${qui}.png`) });
-        await pg.locator('[data-stock-modale] button', { hasText: 'N°31' }).first().click();
-        await pg.waitForTimeout(500);
-        const t = await toasts(pg);
-        dit(t.some((x) => /N°31/.test(x) && /rangée 1, colonne 2/.test(x) && /Étagère salon/.test(x)), `B. ${qui} : poser la paire se DIT (meuble, rangée, colonne)`, JSON.stringify(t));
-        const slots = await pg.evaluate(() => JSON.parse(localStorage.getItem('vrm_slots') || '{}'));
-        dit(slots['31'] && slots['31'].m === 'mA' && slots['31'].i === 1, `B. ${qui} : … et la N°31 est bien dans cette case`, JSON.stringify(slots['31']));
-        await pg.screenshot({ path: path.join(CAPT, `stock-gestes-pose-${qui}.png`) });
-        dit(errs.length === 0, `B. ${qui} : aucune erreur d'app`, errs.join(' | '));
-        await ctx.close();
+      await essaie(`E ${q}`, async () => {
+        const { ctx, pg, errs, b } = await stock(); await ranger(pg);
+        const viser12 = async () => { if (tel) { await A.toucher(pg, '[data-v4st-ranger] [data-v4st-case="A7"]'); await A.toucher(pg, '[data-v4st-poser="A7"]'); } else await A.toucher(pg, '[data-sr-case="mA:6"]'); return A.vient(pg, '[data-ask-choix]', 4000); };
+        const demande = await viser12(); await pg.waitForTimeout(500);
+        dit(demande, `E. ${q} : poser sur une case occupée DEMANDE`);
+        const f = demande ? await pg.evaluate(() => { const c = document.querySelector('[data-ask-choix]'); return { t: c.parentElement.innerText, o: [...c.querySelectorAll('[data-choix]')].map((x) => x.getAttribute('data-choix')) }; }) : { t: '', o: [] };
+        dit(/N°12/.test(f.t) && f.o.includes('aranger') && f.o.includes('choisir'), `E. ${q} : … nomme l'occupant N°12 et propose où le mettre`, J(f.o)); await shot(pg, 'occupee');
+        dit(meme(A.slotsNuage(b), SLOTS), `E. ${q} : rien n'est écrit avant la réponse`);
+        const annuler = pg.locator('button', { hasText: /^Annuler/ }).locator('visible=true').last(); if (tel) await annuler.tap({ timeout: 5000 }); else await annuler.click({ timeout: 5000 });
+        await pg.waitForTimeout(1800); dit(meme(A.slotsNuage(b), SLOTS) && meme(await A.slotsIci(pg), SLOTS), `E. ${q} : « Annuler » ne change rien`, J(await A.slotsIci(pg)));
+        await A.attendre(async () => !(await pg.locator('.n-ile-titre').count()), 12000);   // un message à la fois : celui d'« Annuler » d'abord
+        await viser12(); await pg.waitForTimeout(500); await A.toucher(pg, '[data-ask-choix] [data-choix="aranger"]');
+        const dite = await A.attendre(async () => (await pg.evaluate(() => [...document.querySelectorAll('.n-ile-titre, .vrm-toast')].filter((e) => e.getClientRects().length).map((e) => e.innerText))).some((t) => /N°\s?31/.test(t) && /N°\s?12/.test(t) && /À\sranger/.test(t)), 4000);
+        dit(await A.attendre(() => meme(A.slotsNuage(b), { 31: { m: 'mA', i: 6 } })), `E. ${q} : « À ranger » : le N°31 prend la case, le N°12 en sort`, J(A.slotsNuage(b)));
+        dit(dite, `E. ${q} : … et le message dit où est le N°12`);
+        dit(!errs.length, `E. ${q} : aucune erreur d'app`, errs.join(' | ')); await ctx.close();
       });
 
-      // ── E. (1er nov., audit X7) Ranger dans une case OCCUPÉE demande, jamais en silence ──
-      // N°12 est dans la case i=6 (rangée 2, colonne 3). On choisit N°31 (pas rangée)
-      // puis on touche la case de N°12 : une question nomme N°12 ; « Annuler » ne
-      // change rien ; « À ranger » le fait ET le dit ; l'occupante ne disparaît jamais
-      // du plan sans un mot.
-      await essaie(`E ${qui}`, async () => {
-        const { ctx, pg, errs } = await ouvrir(b, tel, 'garage', 'meubles');
-        await pg.waitForSelector('[data-meuble="mA"] [data-meuble-grille]', { timeout: 25000 });
-        await pg.waitForTimeout(800);
-        const choisir31 = async () => { await pg.locator('button[aria-label^="Ranger la paire N°31"]').first().click(); await pg.waitForTimeout(200); };
-        const case12 = '[data-meuble="mA"] [data-meuble-grille] button[aria-label="N°12 — rangée 2, colonne 3"]';
-        await choisir31();
-        await pg.click(case12);
-        const q = await pg.waitForSelector('[data-ask-choix]', { timeout: 3000 }).then(() => true).catch(() => false);
-        dit(q, `E. ${qui} : toucher une case occupée DEMANDE (feuille de choix)`);
-        const txt = q ? await pg.evaluate(() => { const c = document.querySelector('[data-ask-choix]'); return c ? c.parentElement.innerText : ''; }) : '';
-        const opts = q ? await pg.evaluate(() => [...document.querySelectorAll('[data-ask-choix] [data-choix]')].map((x) => x.getAttribute('data-choix'))) : [];
-        dit(/N°12/.test(txt) && opts.includes('aranger') && opts.includes('choisir'), `E. ${qui} : … elle nomme l'occupante N°12 et propose où la mettre`, JSON.stringify(opts));
-        await pg.screenshot({ path: path.join(CAPT, `stock-gestes-occupee-${qui}.png`) });
-        let slots = await pg.evaluate(() => JSON.parse(localStorage.getItem('vrm_slots') || '{}'));
-        dit(slots['12'] && slots['12'].i === 6 && !slots['31'], `E. ${qui} : rien n'est écrit avant la réponse`, JSON.stringify(slots));
-        if (q) {
-          await pg.locator('[data-ask-choix] ~ button, [data-ask-choix] + button').first().click().catch(async () => { await pg.keyboard.press('Escape'); });
-          await pg.waitForTimeout(400);
-        }
-        slots = await pg.evaluate(() => JSON.parse(localStorage.getItem('vrm_slots') || '{}'));
-        dit(slots['12'] && slots['12'].i === 6 && !slots['31'], `E. ${qui} : « Annuler » ne change rien (N°12 reste dans sa case)`, JSON.stringify(slots));
-        await choisir31();
-        await pg.click(case12);
-        if (await pg.waitForSelector('[data-ask-choix] [data-choix="aranger"]', { timeout: 3000 }).then(() => true).catch(() => false)) {
-          await pg.click('[data-ask-choix] [data-choix="aranger"]');
-          await pg.waitForTimeout(600);
-        }
-        slots = await pg.evaluate(() => JSON.parse(localStorage.getItem('vrm_slots') || '{}'));
-        const t = await toasts(pg);
-        dit(slots['31'] && slots['31'].i === 6 && !slots['12'], `E. ${qui} : « À ranger » : N°31 prend la case, N°12 sort de la case`, JSON.stringify(slots));
-        dit(t.some((x) => /N°31/.test(x) && /N°12/.test(x) && /À ranger/.test(x)), `E. ${qui} : … et le message dit où est N°12`, JSON.stringify(t));
-        dit(errs.length === 0, `E. ${qui} : aucune erreur d'app`, errs.join(' | '));
-        await ctx.close();
+      await essaie(`C ${q}`, async () => {
+        const argent = (pg) => pg.evaluate(() => [...document.querySelectorAll('.vrm-summary-strip, [data-vinted-majournee]')].filter((e) => e.getClientRects().length).map((e) => e.className || 'majournee'));
+        const r = await A.ouvrir(nav, PORT, tel, base(), 'cat_annonces'); const la = await A.vient(r.pg, '[data-carte-annonce]', 30000); await r.pg.waitForTimeout(2000);
+        const a = await argent(r.pg); const t = await r.pg.evaluate(() => document.querySelector('main, .vrm-main').innerText);
+        dit(la && !a.length && !/À faire aujourd['’]hui|bénéfice/i.test(t), `C. ${q} : Annonces ne montre ni résumé d'argent ni « À faire aujourd'hui »`, J(a)); await shot(r.pg, 'annonces'); await r.ctx.close();
+        const v = await A.ouvrir(nav, PORT, tel, base(), 'plat_vinted'); const lv = await A.vient(v.pg, '[data-tache="ventes"]', 30000); await v.pg.waitForTimeout(2000);
+        const av = await argent(v.pg); const tv = lv ? await A.vis(v.pg, '[data-tache="ventes"]').first().innerText() : '';
+        dit(lv && !av.length && /À expédier/.test(tv), `C. ${q} : Ventes montre « À expédier » dans son onglet, sans carte « À faire aujourd'hui »`, J(av));
+        dit(!r.errs.length && !v.errs.length, `C. ${q} : aucune erreur d'app`, [...r.errs, ...v.errs].join(' | ')); await v.ctx.close();
       });
 
-      // ── C. Annonces : pas d'argent, pas de « À faire aujourd'hui » ; Ventes les garde ──
-      await essaie(`C ${qui}`, async () => {
-        const { ctx, pg, errs } = await ouvrir(b, tel, 'annonces');
-        await pg.waitForSelector('[data-tache="annonces"][data-tache-site="vinted"]', { timeout: 25000 });
-        await pg.waitForTimeout(2500);
-        const a = await pg.evaluate(() => {
-          const t = document.querySelector('[data-tache="annonces"]');
-          const b = [...t.querySelectorAll('b')].find((x) => x.textContent === 'numéro');
-          return { strip: t.querySelectorAll('.vrm-summary-strip').length, journee: t.querySelectorAll('[data-vinted-majournee]').length, phrase: b ? getComputedStyle(b.parentElement).display : null };
-        });
-        dit(a.strip === 0, `C. ${qui} : Annonces ne montre pas le résumé d'argent`, JSON.stringify(a));
-        dit(a.journee === 0, `C. ${qui} : … ni « À faire aujourd'hui »`, JSON.stringify(a));
-        await pg.screenshot({ path: path.join(CAPT, `stock-gestes-annonces-${qui}.png`) });
-        await pg.goto(`http://localhost:${PORT}/?tab=plat_vinted`, { waitUntil: 'domcontentloaded' });
-        await pg.waitForSelector('[data-tache="ventes"][data-tache-site="vinted"]', { timeout: 25000 });
-        await pg.waitForTimeout(2000);
-        const v = await pg.evaluate(() => ({ site: (document.querySelector('[data-tache]') || {}).getAttribute && document.querySelector('[data-tache]').getAttribute('data-tache-site'), journee: document.querySelectorAll('[data-tache] [data-vinted-majournee]').length }));
-        dit(v.site === 'vinted' && v.journee === 1, `C. ${qui} : Ventes · Vinted garde « À faire aujourd'hui »`, JSON.stringify(v));
-        dit(errs.length === 0, `C. ${qui} : aucune erreur d'app`, errs.join(' | '));
-        await ctx.close();
-      });
-
-      // ── D. Favoris & offres : une icône au trait ──
-      await essaie(`D ${qui}`, async () => {
-        const { ctx, pg, errs } = await ouvrir(b, tel, 'messages');
-        await pg.waitForSelector('.vrm-messages-sections', { timeout: 25000 });
-        const d = await pg.evaluate(() => [...document.querySelectorAll('.vrm-messages-sections button')].map((x) => ({ svg: x.querySelectorAll('svg').length, t: x.innerText.trim() })));
-        dit(d.length === 2 && d.every((x) => x.svg === 1 && !/♡/.test(x.t)), `D. ${qui} : Conversations et Favoris reçus portent chacun une icône au trait`, JSON.stringify(d));
-        dit(errs.length === 0, `D. ${qui} : aucune erreur d'app`, errs.join(' | '));
-        await ctx.close();
+      await essaie(`D ${q}`, async () => {
+        const r = await A.ouvrir(nav, PORT, tel, base(), 'cat_annonces'); await A.vient(r.pg, '[data-carte-annonce]', 30000); await r.pg.waitForTimeout(1500);
+        const d = await r.pg.evaluate(() => [...document.querySelectorAll('nav button, nav a')].filter((e) => e.getClientRects().length).map((e) => ({ t: e.innerText.replace(/\s+/g, ' ').trim(), svg: e.querySelectorAll('svg').length })).filter((x) => /^(Messages|Favoris( et offres)?)( \d+)?$/.test(x.t)));
+        dit(d.length === 2 && d.every((x) => x.svg === 1), `D. ${q} : Messages et Favoris portent chacun une icône au trait`, J(d));
+        const m = await A.ouvrir(nav, PORT, tel, base(), 'messages'); await A.vient(m.pg, '[data-tache="messages"]', 30000); await m.pg.waitForTimeout(1500);
+        const c = await m.pg.evaluate(() => /[♡♥]/.test(document.body.innerText)); dit(!c, `D. ${q} : aucun caractère ♡ à l'écran Messages`);
+        dit(!r.errs.length && !m.errs.length, `D. ${q} : aucune erreur d'app`, [...r.errs, ...m.errs].join(' | ')); await r.ctx.close(); await m.ctx.close();
       });
     }
   } catch (e) { dit(false, 'le banc a tourné', String(e && e.message || e)); }
-  finally { if (b) await b.close(); srv.close(); }
+  finally { await nav.close(); srv.close(); }
   console.log(ko ? `\n❌ gestes du stock : ${ko} rouge(s)` : '\n✅ gestes du stock : tout est vert');
   process.exit(ko ? 1 : 0);
 })();

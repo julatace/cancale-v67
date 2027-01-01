@@ -24,6 +24,7 @@
 //    P9 043 pas passée : le webhook acquitte, rien ne casse ; l'écran dit « pas installé ».
 // ════════════════════════════════════════════════════════════════════════════
 'use strict';
+process.env.VRM_PAIEMENTS_OUVERTS = '1';   // (1er janv. 2027) ce banc juge la caisse OUVERTE (fermée : audit-interrupteur-paiements)
 const PX = require('./_prix-offres.cjs');
 // (23 déc.) La commission attendue. ⚠️ CE banc pose le taux à 15 % (`partenaire_pourcentage` = '15' dans `reset`), pas
 // 20 % : on teste que le taux POSÉ est suivi. Calcul exact : montant RÉELLEMENT payé (`amount_paid`), × 15 / 100, arrondi

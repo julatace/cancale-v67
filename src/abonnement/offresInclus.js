@@ -42,6 +42,7 @@ export function inclusDe(plan) {
     ['offres.inclus.distance', {}],
     ['offres.inclus.appEbay', {}],
     ['offres.inclus.messagesColis', {}],
+    ['offres.inclus.emails', {}],   // (1er janv. 2027) dès 9,99 €, Vinted et eBay (26 déc.) : dit nulle part jusque-là
     ['offres.inclus.tonNumero', {}],
     ['offres.inclus.sansStock', {}],
     ['offres.inclus.sansCompta', {}],
@@ -75,7 +76,7 @@ export const DROIT_DES_LIGNES = Object.freeze({
   'offres.inclus.bordereaux': 'bordereau', 'offres.inclus.apercu': '!historique',
   'offres.inclus.automatisations': 'automatismes', 'offres.inclus.autoListe': 'automatismes',
   'offres.inclus.unePlateforme': 'plateformes', 'offres.inclus.deuxPlateformes': 'plusieurs',
-  'offres.inclus.messagesColis': 'historique', 'offres.inclus.tonNumero': 'bordereau', 'offres.inclus.sansStock': '!stock',
+  'offres.inclus.messagesColis': 'historique', 'offres.inclus.emails': 'emails', 'offres.inclus.tonNumero': 'bordereau', 'offres.inclus.sansStock': '!stock',
   'offres.inclus.toutVrmUne': 'compta', 'offres.inclus.stockNumeros': 'stock',
   'offres.inclus.essentiel': 'historique',
   'offres.inclus.appVinted': '!appComplete', 'offres.inclus.appEbay': '!appComplete', 'offres.inclus.distance': 'distance',

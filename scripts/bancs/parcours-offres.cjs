@@ -28,6 +28,7 @@
 //  Aucune donnée réelle : tout est inventé ici (le dépôt est public). Rien n'est écrit hors d'un dossier temporaire.
 // ════════════════════════════════════════════════════════════════════════════
 'use strict';
+process.env.VRM_PAIEMENTS_OUVERTS = '1';   // (1er janv. 2027) ce banc juge la caisse OUVERTE (fermée : audit-interrupteur-paiements)
 const fs = require('fs'), os = require('os'), path = require('path');
 const { execFileSync } = require('child_process');
 

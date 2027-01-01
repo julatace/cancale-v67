@@ -138,7 +138,10 @@ async function passe(b, nom, ctxOpts, sombre) {
   dit(d.pel.join() === '9100004', `${nom} · « Reçus, pas encore en ligne » : le seul reçu sans article en ligne (pas l'en-route, pas le remboursé)`, JSON.stringify(d.pel));
   await capture(pg, `${nom}-delai`);
   const avant = await pg.evaluate(() => /"buyFromId":"9100004"/.test(localStorage.getItem('vinted_annonce_numeros') || ''));
-  dit(!avant && !ecrits.some((w) => /9100004/.test(w)), `${nom} · rien n'est relié avant son tap`);
+  // (1er janv.) `vrm_achats_captes` (pastille « Nouveau ») note la date d'arrivée de CHAQUE achat : ce n'est pas une liaison. Ce seul registre
+  // est écarté ; l'achat cité partout ailleurs reste rouge, et un envoi illisible est jugé en entier.
+  const sansRegistre = (w) => { try { return JSON.stringify(JSON.parse(w, (k, v) => (k === 'vrm_achats_captes' ? undefined : v))); } catch (_) { return w; } };
+  dit(!avant && !ecrits.some((w) => /9100004/.test(sansRegistre(w))), `${nom} · rien n'est relié avant son tap`);
   await pg.locator('[data-aso-relier="9100004"]').click();
   await pg.locator('[data-aso-relier-numero="5"]').waitFor({ timeout: 5000 }).catch(() => {});
   const libres = await pg.$$eval('[data-aso-relier-numero]', (els) => els.map((e) => e.getAttribute('data-aso-relier-numero')));

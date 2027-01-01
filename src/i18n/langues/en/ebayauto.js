@@ -316,6 +316,7 @@ export default {
   "eauto.raison.parametres": "eBay listing settings to check (Settings › Accounts and sites › eBay)",
   "eauto.raison.verification-sans-reponse": "eBay did not answer the check: new try at the next run",
   "eauto.raison.marche-hors-fr": "only for an eBay.fr account",
+  "eauto.raison.offre": "Elite only (Vinted and eBay)",
   "eauto.raison.annonces-pas-sues": "Vinted listings not read",
   "eauto.raison.fiches-pas-sues": "Vinted listing details not read",
   "eauto.raison.memoire-pas-sue": "your publishing choices not read",

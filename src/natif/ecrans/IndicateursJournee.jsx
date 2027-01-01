@@ -2,6 +2,7 @@ import React from 'react';
 import { tr, nombre, localeCourante, date as dateLoc } from '../../i18n/index.js';
 import { Lab, useToucheGraphe } from '../v4.jsx';
 import { BATONS } from '../../aujourdhui/indicateurs.js';
+import { useHorsLigneEtat } from '../../horsLigneEtat.js';
 import { ouvrirBenefice, destinationBenefice } from '../../aujourdhui/destinations.js';
 
 // (13 déc., Julien : « une ligne journée, semaine, mois … le chiffre d'affaires, le panier moyen … ») LES INDICATEURS DE MA JOURNÉE.
@@ -140,7 +141,19 @@ function BlocPeriode({ p, P, serie, eur, barreMois, onNav, cote }) {
   );
 }
 
-export default function IndicateursPeriodes({ ind, series = null, montant, barreMois = null, onNav = null, cote = false }) {
+// (1er janv., banc hors-ligne-pareil P6) HORS LIGNE, une lecture ne viendra plus : 3 s pour rendre la copie de l'appareil, puis ce qui
+// n'y est pas dit « — » (pas su), jamais un chargement sans fin. Le réseau revenu, la lecture reprend son attente.
+const plusRienNeVient = (o) => (o ? Object.fromEntries(Object.entries(o).map(([p, P]) => [p, P === undefined ? null : P && !Array.isArray(P) ? Object.fromEntries(Object.entries(P).map(([k, v]) => [k, v === undefined ? null : v])) : P])) : o);
+function useSansSuite() {
+  const hors = useHorsLigneEtat();
+  const [fini, setFini] = React.useState(false);
+  React.useEffect(() => { if (!hors) { setFini(false); return undefined; } const m = setTimeout(() => setFini(true), 3000); return () => clearTimeout(m); }, [hors]);
+  return hors && fini;
+}
+
+export default function IndicateursPeriodes({ ind: indLu, series: seriesLues = null, montant, barreMois = null, onNav = null, cote = false }) {
+  const sansSuite = useSansSuite();
+  const ind = sansSuite ? plusRienNeVient(indLu) : indLu, series = sansSuite ? plusRienNeVient(seriesLues) : seriesLues;
   const [p, setP] = React.useState(lireChoix);
   const choisir = (q) => { setP(q); try { localStorage.setItem(CLE_CHOIX, q); } catch (_) {} };
   const S = series || {};

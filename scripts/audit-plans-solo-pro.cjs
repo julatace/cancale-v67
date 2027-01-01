@@ -20,6 +20,7 @@
 // `--prouve` : rejoue des MUTATIONS de la règle (chacune doit rendre du rouge).
 // `AUDIT_RACINE=<arbre>` : le lancer sur un autre arbre (preuve sur le code d'avant).
 // Aucune donnée réelle : tout est inventé ici.
+process.env.VRM_PAIEMENTS_OUVERTS = '1';   // (1er janv. 2027) ce contrôle juge la caisse OUVERTE ; fermée : audit-interrupteur-paiements.cjs
 const path = require('path'), fs = require('fs'), crypto = require('crypto'), os = require('os');
 const RACINE = process.env.AUDIT_RACINE ? path.resolve(process.env.AUDIT_RACINE) : path.join(__dirname, '..');
 let ko = 0, ok = 0;

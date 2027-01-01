@@ -16,6 +16,7 @@
 //   E4 l'essai ne monte JAMAIS un autre abonnement (Tout VRM payé reste Tout VRM ; impayé reste son plan) ;
 //   E5 « Illimité » (24,99 / 25 €) : aucun essai (route 400).
 'use strict';
+process.env.VRM_PAIEMENTS_OUVERTS = '1';   // (1er janv. 2027) ce contrôle juge la caisse OUVERTE ; fermée : audit-interrupteur-paiements.cjs
 const fs = require('fs'), os = require('os'), path = require('path');
 const { execFileSync } = require('child_process');
 const RACINE_DEPOT = path.resolve(__dirname, '..');

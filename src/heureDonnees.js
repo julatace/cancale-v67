@@ -26,18 +26,18 @@ export function useHeureDonnees(flux) {
   React.useEffect(() => { const f = () => setT(heureDonnees(flux)); f(); _ecoutes.add(f); return () => { _ecoutes.delete(f); }; }, [flux]);
   return t;
 }
-// (1er janv.) LES CAPTURES DE CES FLUX, PAR COMPTE, en une signature : un calcul qui compare deux captures d'un même compte se refait quand
-// l'une ARRIVE. Au rechargement, comptes et listes sortent de la copie de l'appareil AVANT leurs dates de capture : le calcul fait sans elles
-// n'était jamais refait (« ventes pas à jour » disparaissait). Regroupé (un rendu, pas un par compte).
-export const signatureCaptures = (carte, flux) => { const types = flux.flatMap((f) => TYPES_FLUX[f] || []); return Object.entries(carte || {}).filter(([k, v]) => { const i = k.indexOf('_'); return i > 0 && types.includes(k.slice(i + 1)) && Number.isFinite(v); }).map(([k, v]) => k + ':' + v).sort().join('|'); };
-export function useCaptures(...flux) {
-  const cle = flux.join(',');
-  const [s, setS] = React.useState(() => signatureCaptures(_carte(), flux));
+// (1er janv.) UN CALCUL QUI COMPARE DES CAPTURES se refait quand l'une ARRIVE. Au rechargement, comptes et listes sortent de la copie de
+// l'appareil AVANT leurs dates de capture : le calcul fait sans elles n'était jamais refait (« ventes pas à jour » disparaissait).
+// `lire` rend le RÉSULTAT en une chaîne : l'écran ne se rend à nouveau que si ce résultat change, jamais à chaque date reçue
+// (banc rendus-moteur M3). Regroupé : une relecture par rafale de dates.
+export function useSelonCaptures(lire) {
+  const ref = React.useRef(lire); ref.current = lire;
+  const [s, setS] = React.useState(() => { try { return lire(); } catch (_) { return ''; } });
   React.useEffect(() => {
-    let m = null; const lire = () => { m = null; setS(signatureCaptures(_carte(), cle.split(','))); };
-    const f = () => { if (m == null) m = setTimeout(lire, 120); };
-    lire(); _ecoutes.add(f); return () => { _ecoutes.delete(f); clearTimeout(m); };
-  }, [cle]);
+    let m = null; const relire = () => { m = null; try { setS(ref.current()); } catch (_) { /* pas su : rien ne change */ } };
+    const f = () => { if (m == null) m = setTimeout(relire, 120); };
+    _ecoutes.add(f); f(); return () => { _ecoutes.delete(f); clearTimeout(m); };
+  }, []);
   return s;
 }
 // « à 19:41 » aujourd'hui, sinon « le 24 déc. » (heure de Paris) : la suite de « Vinted lu … ».

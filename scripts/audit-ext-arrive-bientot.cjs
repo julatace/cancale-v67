@@ -33,12 +33,12 @@ function juger(src, bavard) {
       'B1 pas su (offre pas lue, liste absente, libre) ⇒ jamais « bientôt » sur une supposition');
   }
   // B2
-  const mO = /\nfunction offreDeReponse\(j, at\) \{[\s\S]*?\n\}\n/.exec(fond);
+  const mL = /\nfunction plateformesDeReponse\(j\) \{[\s\S]*?\n\}\n/.exec(fond), mO = /\nfunction offreDeReponse\(j, at\) \{[\s\S]*?\n\}\n/.exec(fond);
   let OD = null;
   // eslint-disable-next-line no-new-func
   // 5.802 (`apercuapp`) : offreDeReponse lit aussi la portée de l'app — le VRAI bloc du fond (PORTEES_APP … apercuAppDe) est posé avec elle.
   const mP = /\nconst PORTEES_APP = [\s\S]*?\nfunction apercuAppDe\(j\) \{[\s\S]*?\n\}\n/.exec(fond);
-  try { OD = mO ? new Function('OFFRE_PLANS', 'planTout', 'OFFRE_ACTIONS', 'entierOuNull', 'offreRepart', 'VUES_VOIR_COMME_EXT', 'GARDES_APP', (mP ? mP[0] : '') + mO[0] + '\nreturn offreDeReponse;')(['gratuit', 'extension', 'pro', 'illimite'], () => true, [], (x) => (Number.isInteger(x) ? x : null), () => null, [], require('../src/abonnement/lectureSeule.js')) : null; } catch (_) { OD = null; }
+  try { OD = mO ? new Function('OFFRE_PLANS', 'planTout', 'OFFRE_ACTIONS', 'entierOuNull', 'offreRepart', 'VUES_VOIR_COMME_EXT', 'GARDES_APP', (mP ? mP[0] : '') + (mL ? mL[0] : '') + mO[0] + '\nreturn offreDeReponse;')(['gratuit', 'extension', 'pro', 'illimite'], () => true, [], (x) => (Number.isInteger(x) ? x : null), () => null, [], require('../src/abonnement/lectureSeule.js')) : null; } catch (_) { OD = null; }
   if (!OD) dit(false, 'B2 offreDeReponse existe');
   else {
     const base = { ok: true, plan: 'pro', droits: { plateformes: ['vinted'] } };

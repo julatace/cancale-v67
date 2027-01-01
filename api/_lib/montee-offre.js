@@ -2,6 +2,7 @@
 // Les règles (pures) et le récit : api/_lib/montee-regle.js.
 import { CLE_DESSUS, PROLONGATION_JOURS, essaiDessusDeLigne, essaiDessusPossible, prolongationPossible, finEssaiProlonge } from './montee-regle.js';
 export * from './montee-regle.js';
+import { paiementsOuverts, REFUS_PAIEMENTS_FERMES } from './ouverture-paiements.js';
 
 // ── LECTURES (clé de service) — trois états : valeur · null (aucune) · undefined (pas su) ─────────────────────────
 const SUPABASE_URL = process.env.SUPABASE_URL || 'https://lgonxzrzjcqthjtbdpzo.supabase.co';
@@ -60,6 +61,7 @@ export async function routeEssaiDessus(req, res, corps, deps) {
   const u = await deps.utilisateurDe(req);
   if (u === undefined) return repondre(res, 503, PAS_SU);
   if (!u) return repondre(res, 401, { ok: false, raison: 'session' });
+  if (!paiementsOuverts()) return repondre(res, 503, REFUS_PAIEMENTS_FERMES);   // (1er janv. 2027) caisse fermée : l'essai du dessus ne se brûle pas
   const [acc, ligne, ed] = await Promise.all([deps.accesDe(req), deps.ligneDe(req), lireEssaiDessus(u.id, fetcher)]);
   if (acc === undefined || ligne === undefined) return repondre(res, 503, PAS_SU);
   const d = essaiDessusPossible({ proprietaire: !!(acc && acc.proprietaire), statut: ligne ? ligne.statut : '', plan: ligne && ligne.plan, ed, ouvertes: deps.ouvertes() });

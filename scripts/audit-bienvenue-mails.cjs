@@ -9,6 +9,7 @@
 //   W7 `ins-j1` (même geste que J+0) ne part pas quand la bienvenue J+0 est partie ;
 //   W8 le passage du matin la lance (api/ship-reminders.js), sans variable à poser.
 // `--prouve` : mutations (chacune doit rendre du rouge).
+process.env.VRM_PAIEMENTS_OUVERTS = '1';   // (1er janv. 2027) ce contrôle juge la caisse OUVERTE ; fermée : audit-interrupteur-paiements.cjs
 const path = require('path'), fs = require('fs'), os = require('os');
 const RACINE = process.env.AUDIT_RACINE ? path.resolve(process.env.AUDIT_RACINE) : path.join(__dirname, '..');
 const PROUVE = process.argv.includes('--prouve');
@@ -69,7 +70,7 @@ async function controles(racine) {
   const mR = pour(deps, A)[0], mN = pour(deps, B)[0];
   const txtR = mR ? mR.sujet + ' ' + mR.texte : '';
   dit(!!mR && /9,99/.test(txtR) && /19,99/.test(txtR) && /revenez/.test(txtR) && !/choisissez une offre|essai gratuit de 3 jours prend fin/i.test(txtR), 'W3b abonné 9,99 € en essai : « vous revenez à 9,99 € », jamais « choisissez une offre »', txtR.slice(0, 300));
-  dit(!!mN && /choisissez une offre/i.test(mN.texte) && !/revenez/.test(mN.texte), 'W3b non-abonné : le texte de fin d’essai habituel', mN && mN.texte.slice(0, 200));
+  dit(!!mN && /choisissez une offre/i.test(mN.texte) && /revenez au Gratuit/.test(mN.texte) && !/9,99|19,99/.test(mN.texte), 'W3b non-abonné : le texte de fin d’essai habituel', mN && mN.texte.slice(0, 200));
   const dR = deps;
   await passe({ comptes: [[A, 2]], essais: [{ owner: A, plan: 'pro', fin: new Date(T0 + 1.1 * J).toISOString() }], abo: { [A]: { abonne: true, plan: 'extension' } }, deps: dR, maintenant: T0 + 3600e3 });
   dit(pour(dR, A).length === 1, 'W3b une seule fois (même clé que la veille d’essai)');

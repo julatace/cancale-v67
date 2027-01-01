@@ -18,7 +18,7 @@
 // et du mois, rappel des offres au prix mini (api/ship-reminders.js), widget
 // (api/widget.js) — la RÈGLE appliquée est `compteEcarte` (api/_lib/ventes-regle.js,
 // copie refabriquée d'App.jsx) ou `venteHorsPlan` (api/_lib/plan-regle.js).
-import { regleVentes, venteHorsPlan, decisionEbayPlan, droitsDuPlan } from './plan-regle.js';
+import { regleVentes, venteHorsPlan, decisionEbayPlan, droitsDuPlan, deuxPlateformesDansOffre } from './plan-regle.js';
 import { planServeur } from './offres-serveur.js';
 import { proprietaireInstallation } from './signalement.js';
 
@@ -73,11 +73,21 @@ export async function moteurEbayOuvert(owner, action = 'autoregler') {
 
 // (27 déc., audit serveur) LA COMPTA (factures comprises) EST-ELLE FERMÉE PAR SON OFFRE ? Vrai seulement quand c'est SÛR (Starter, Gratuit) :
 // plus aucune facture NEUVE n'est numérotée ; lire, renvoyer, partager et annuler (avoir) celles déjà émises reste permis. « Pas su » ⇒ faux.
-export async function comptaFermee(owner) {
-  const ferme = (r) => !!(r && r.plan && droitsDuPlan(r.plan).compta === false);
+export const comptaFermee = (owner) => fonctionFermee(owner, 'compta');
+// (1er janv. 2027, v21-offres-serveur) LA MÊME question pour TOUT droit de `droitsDuPlan` (`stock`, `achatsRelies`, `kops`, `compta`…) : la
+// porte des routes et des passages qui n'ont pas de session (lien partagé, calendrier, notification). Vrai seulement quand c'est SÛR.
+// Le Gratuit, lui, est arrêté avant par l'accès (`accesVendeur`).
+export async function fonctionFermee(owner, droit) {
+  const ferme = (r) => !!(r && r.plan && droitsDuPlan(r.plan, r.plateforme || undefined)[droit] === false);
   if (!ferme(await regleDuVendeur(owner).catch(() => null))) return false;
   memo.delete(owner);   // avant de REFUSER, on relit sans la mémoire de 60 s : il vient peut-être de passer à Pro
   return ferme(await regleDuVendeur(owner).catch(() => null));
+}
+// (1er janv. 2027) Un moteur de fond qui relie Vinted ET eBay (ses articles Vinted mis sur eBay) : l'offre qui contient les deux (Elite), comme
+// la route qui l'allume (`offre-deux`, api/ebay.js). Une descente à Pro ne le laisse plus publier. « Pas su » ne coupe rien.
+export async function deuxSitesOuverts(owner) {
+  const r = await regleDuVendeur(owner).catch(() => null);
+  return !r || !r.plan ? true : deuxPlateformesDansOffre(r, 'vinted', 'ebay');
 }
 export const MESSAGE_COMPTA_OFFRE = 'Les factures sont dans les offres Pro (19,99 €) et Elite (24,99 €) : aucune facture neuve. Celles déjà émises restent à toi.';
 

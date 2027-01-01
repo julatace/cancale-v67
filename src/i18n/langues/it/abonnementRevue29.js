@@ -89,5 +89,6 @@ export default {
   "ab29.err.extension-ferme": "Questa offerta non è ancora aperta. Non è cambiato nulla.",
   "ab29.err.illimite-ferme": "Questa offerta non è ancora aperta. Non è cambiato nulla.",
   "ab29.err.annuel-ferme": "La formula annuale non è ancora aperta. Non è cambiato nulla.",
+  "ab29.err.ferme": "Il pagamento non è ancora aperto: VRM resta gratuito per ora, non è stato addebitato nulla.",
   "ab29.err.bientot": "Questo sito arriva presto. Non è cambiato nulla.",
 };

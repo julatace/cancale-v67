@@ -181,6 +181,21 @@ const MENSONGES = [
   // Le geste qui détruit : basculer UNE notification. Sur le code d'avant, il
   // réécrivait `push_prefs` avec une seule clé.
   let gesteVu = null;   // l'interrupteur touché, tel qu'il était : sans lui, « rien n'est réécrit » ne prouverait rien
+  const ouvrirImport = async (pg) => {
+    // La feuille « Tes notifications » est encore ouverte : on la ferme (Échap), on ne cherche pas derrière elle.
+    for (let k = 0; k < 3 && await pg.locator('[data-nc-type]:visible').count(); k++) { await pg.keyboard.press('Escape'); await pg.waitForTimeout(500); }
+    const retour = pg.locator(':is([data-sous-retour], [data-categorie-retour]):visible').first();
+    for (let k = 0; k < 4 && await retour.count(); k++) { await retour.click({ timeout: 4000 }).catch(() => {}); await pg.waitForTimeout(400); }
+    // Par la recherche, comme lui : « import » mène au réglage, où qu'il soit rangé.
+    await pg.locator('[aria-label="Rechercher dans les paramètres"]:visible').first().fill('import').catch(() => {});
+    await pg.locator(':is([data-v2-pm-resultat="import"], [data-sous-ouvrir="import"]):visible').first().click({ timeout: 6000 }).catch((e) => console.log('    (« import » introuvable par la recherche : ' + String(e.message).split('\n')[0] + ')'));
+    await pg.waitForTimeout(700);
+    const rangee = pg.locator('[data-sous-ouvrir="import"]:visible').first();
+    if (!(await retour.count()) && await rangee.count()) await rangee.click({ timeout: 4000 }).catch(() => {});
+    await pg.waitForTimeout(1200);
+    // Retour à la première page : c'est elle qui nomme les réglages pas lus ; le panneau ouvert reste monté.
+    for (let k = 0; k < 4 && await retour.count(); k++) { await retour.click({ timeout: 4000 }).catch(() => {}); await pg.waitForTimeout(400); }
+  };
   const basculer = async (pg) => {
     gesteVu = null;
     // (2 nov.) Depuis le 1er nov., chaque panneau des Paramètres est un SOUS-ÉCRAN
@@ -200,6 +215,9 @@ const MENSONGES = [
     gesteVu = (await inter.count()) ? { nom: await inter.getAttribute('aria-label'), coche: await inter.getAttribute('aria-checked') } : null;
     try { await inter.click({ timeout: 4000, force: true }); } catch (_) {}
     await pg.waitForTimeout(600);
+    // (1er janv. 2027) Un panneau ne se monte que quand on l'ouvre (src/parametres/monterPanneau.js) : on ouvre aussi celui de la date
+    // d'import, comme lui ; une fois ouvert il reste monté, son texte et son champ se lisent plus bas.
+    await ouvrirImport(pg);
   };
 
   // ══════════════════════════════════════════════════════════════════════════

@@ -288,7 +288,8 @@ export const MOTS_MAX = 12;
 export const mots = (t) => String(t || '').replace(/[«»?.:,;!]/g, ' ').split(/\s+/).filter(Boolean).length;
 // La cible d'UNE chose dans l'écran propriétaire, quand il la marque (sinon le bloc).
 const CIBLE_CHOSE = { 'remise-en-ligne': (x) => `[data-remise-ligne="${String(x.id).replace(/"/g, '')}"]`,
-  'litiges-en-cours': (x) => `[data-litige-carte="${String(x.id).replace(/"/g, '')}"]` };
+  // (1er janv.) + la rangée de la liste unique des cas (CasRetours, 17 déc.) : « v:{transaction} » y est « vinted:{transaction} ».
+  'litiges-en-cours': (x) => { const id = String(x.id).replace(/"/g, ''); return `[data-litige-carte="${id}"]` + (/^v:/.test(id) ? `, [data-rlc-cas="vinted:${id.slice(2)}"]` : ''); } };
 export function cartesATrancher(etat, { parSource = PAR_SOURCE } = {}) {
   if (!etat || !Array.isArray(etat.lignes)) return { groupes: [], total: 0, partiel: false, manque: [] };
   const parCle = new Map(etat.lignes.map((l) => [l.cle, l]));

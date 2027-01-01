@@ -115,9 +115,10 @@ export function phasesDescente({ prixActuel, prixCible, debut, fin, metadata = {
 
 // ── LE PORTAIL CLIENT : sa configuration, limitée aux prix ACTUELS de la grille ─────────────────────────────────
 // `prix` : [{ id, product }] — les prix OUVERTS (mensuels et annuels), lus chez Stripe par le serveur.
-export function configurationPortail({ prix, retour }) {
+// (1er janv. 2027) `sansOffres` : caisse fermée — la même page, sans changement d'offre.
+export function configurationPortail({ prix, retour, sansOffres = false }) {
   const parProduit = new Map();
-  for (const p of Array.isArray(prix) ? prix : []) {
+  for (const p of !sansOffres && Array.isArray(prix) ? prix : []) {
     if (!p || !/^price_/.test(String(p.id || '')) || !p.product) continue;
     const prod = typeof p.product === 'string' ? p.product : p.product.id;
     if (!prod) continue;
@@ -125,7 +126,7 @@ export function configurationPortail({ prix, retour }) {
     if (!parProduit.get(prod).includes(p.id)) parProduit.get(prod).push(p.id);
   }
   const products = [...parProduit.entries()].map(([product, prices]) => ({ product, prices }));
-  const empreinte = products.map((x) => `${x.product}:${x.prices.slice().sort().join('+')}`).sort().join('|');
+  const empreinte = sansOffres ? 'sans-offres' : products.map((x) => `${x.product}:${x.prices.slice().sort().join('+')}`).sort().join('|');
   return {
     empreinte,
     params: {
@@ -150,8 +151,8 @@ export function configurationPortail({ prix, retour }) {
 }
 // La configuration du portail pour la grille du moment : retrouvée (même empreinte) ou créée. `null` = pas su
 // (le portail s'ouvre alors SANS changement d'offre : jamais un prix archivé ou une plateforme fermée proposés).
-export async function assurerConfigurationPortail({ prix, retour, stripeApi }) {
-  const { empreinte, params } = configurationPortail({ prix, retour });
+export async function assurerConfigurationPortail({ prix, retour, stripeApi, sansOffres = false }) {
+  const { empreinte, params } = configurationPortail({ prix, retour, sansOffres });
   if (!empreinte) return null;
   const l = await stripeApi('GET', 'billing_portal/configurations', { active: 'true', limit: 100 });
   const deja = l && l.ok && l.data && Array.isArray(l.data.data) ? l.data.data.find((c) => c && c.metadata && c.metadata.vrm_grille === empreinte.slice(0, 450)) : null;

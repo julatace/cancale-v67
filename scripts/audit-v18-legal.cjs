@@ -17,6 +17,7 @@
 //  Aucune donnée réelle, aucun réseau. `--prouve` : chaque mutation doit rendre l'audit rouge.
 // ════════════════════════════════════════════════════════════════════════════
 'use strict';
+process.env.VRM_PAIEMENTS_OUVERTS = '1';   // (1er janv. 2027) ce contrôle juge la caisse OUVERTE ; fermée : audit-interrupteur-paiements.cjs
 const fs = require('fs'), path = require('path'), os = require('os'), { spawnSync } = require('child_process');
 const R = process.env.VRM_RACINE || path.join(__dirname, '..');
 // (28 déc., decoupe) App.jsx découpé (src/ecrans/*.jsx) : « src/App.jsx » se lit en entier, chaque morceau recollé à sa place (tel qu'écrit).

@@ -89,10 +89,11 @@ async function controles() {
   });
 
   await essaie('N', async () => {
-    const { NOMS_OFFRES } = await imp('api/_lib/plan-offres.js'), { cleNomOffre } = await imp('src/abonnement/offresInclus.js');
-    const s = code('src/parrainage/StatsParrain.jsx'), m = s.match(/OFFRES_NOMMEES = Object\.freeze\(\[([^\]]*)\]/);
-    dit(!!m && Object.keys(NOMS_OFFRES).every((p) => m[1].includes(`'${p}'`)) && /tr\(cleNomOffre\(o\.plan\)\)/.test(s), 'N Parrainage : chaque offre vendue porte SON nom (Elite compris)', m && m[1]);
-    dit(cleNomOffre('illimite') === 'offres.nom.illimite' && !/parrain\.offre\.(pro|solo)'/.test(code('src/parrainage/EcranParrainage.jsx')), 'N plus aucun nom d\'offre d\'avant le 26 déc. dans l\'écran');
+    const { OFFRES_VENDUES } = await imp('api/_lib/plan-offres.js');
+    const m = /const OFFRES_NOMMEES = (\[[^\]]*\]);\nexport const nomPlan = (.*);\n/.exec(lire('src/parrainage/StatsParrain.jsx'));
+    const nom = m ? new Function('tr', `const OFFRES_NOMMEES = ${m[1]}; return ${m[2]};`)((k) => k) : () => '';
+    dit(OFFRES_VENDUES.every((p) => nom(p) === 'offres.nomCourt.' + p) && nom('solo') === 'parrain.offre.solo' && nom('inconnu') === '—' && nom(undefined) === '—', 'N Parrainage : chaque offre porte SON nom (Elite compris), un plan inconnu « — »', OFFRES_VENDUES.concat('inconnu').map(nom));
+    dit(/: nomPlan\(f\.plan\);/.test(code('src/parrainage/EcranParrainage.jsx')) && !/parrain\.offre\.(pro|solo)'/.test(code('src/parrainage/EcranParrainage.jsx')), 'N une seule règle de nom pour les deux écrans du parrainage');
     const app = code('src/App.jsx');
     dit((app.match(/\['extension', 'pro'\]\.includes\((?:planLu|avecPlanPaye)/g) || []).length === 0, 'N la barre et le menu du compte nomment aussi Elite');
   });
@@ -106,6 +107,7 @@ async function controles() {
     const eb = code('src/ebay/EspaceEbay.jsx'), ec = code('src/ecrans/Ebay.jsx'), app = code('src/App.jsx');
     dit(/sommes === true && vmSur/.test(eb) && /'data-ebe-recu-total': ferme \? 'ferme'/.test(eb) && /owner && !ferme \? lireSources/.test(eb), 'S eBay · accueil et Argent : versé du mois, total reçu et bénéfice suivent l\'offre');
     dit(/sommes === true \? <VentesParPaysEbay/.test(ec) && /sommes === false \? <RangeeVerrou raison="calculs"/.test(ec), 'S Paramètres → eBay : « Argent reçu » et « par pays » suivent l\'offre');
+    dit(/sommes === false\) return <Groupe/.test(code('src/ebay/EbayComplet.jsx')) && /if \(sommes !== true\) return undefined; \(async/.test(code('src/ebay/EbayComplet.jsx')), 'S eBay · Outils : les frais du mois, additionnés, suivent l\'offre (rien demandé hors offre)');
     dit(/ca != null && calculsCoque === true \? fmt\(ca\)/.test(app), 'S eBay : « Ventes payées » suit l\'offre');
     dit(/calculs !== true\) return calculs === false/.test(code('src/LitigesEnCours.jsx')), 'S Litiges : les taux par modèle (une analyse) suivent l\'offre');
     dit(/fonctionFermeeIci\('crm'\) \? <ProposerOffre/.test(app) && /fonctionFermeeIci\('crm'\)\) return <FeuilleOffre raison="crm"/.test(code('src/crm/HoteFicheAcheteur.jsx')), 'S eBay · Clients : hors offre, la carte de l\'offre, plus un écran « pas su »');
@@ -120,7 +122,8 @@ const MUTATIONS = [
   ['src/automatisations/offreAuto.js', "['extension', 'pro', 'illimite']", "['extension', 'pro']"],
   ['src/connexions/toutesConnexions.js', "return plateformeDansOffre({ plan, plateforme, bride: !!plateforme }, id) ? null : v;", "return ['gratuit', 'extension'].includes(plan) ? v : null;"],
   ['src/abonnement/offresApp.js', "|| 'pro';", "&& 'pro' || 'pro';"],
-  ['src/parrainage/StatsParrain.jsx', "'pro', 'illimite']);", "'pro']);"],
+  ['src/parrainage/StatsParrain.jsx', "'pro', 'illimite'];", "'pro'];"],
+  ['src/ebay/EbayComplet.jsx', 'if (sommes === false) return <Groupe', 'if (false) return <Groupe'],
   ['src/ecrans/AnnoncesEgalite.jsx', "valeur: sommes === 'oui' ? valeur.centimes : null", 'valeur: valeur.centimes'],
   ['src/ebay/EspaceEbay.jsx', 'sommes === true && vmSur', 'vmSur'],
   ['src/mesSites/MesSites.jsx', "if (!passerPorteSite('ebay')) return Promise.resolve(false);", ''],

@@ -320,6 +320,15 @@ au Gratuit à la fin. S'abonner prélève tout de suite (−10 % de lancement) :
 3. **Rembourser** : Stripe → **Paiements** → ce paiement → **Rembourser** (total). Puis **annuler**
    l'abonnement (immédiatement). Vérifier dans VRM qu'il n'est plus actif.
 
+### 4z. OUVRIR LA CAISSE — le dernier geste (1er janv. 2027)
+
+Tout ce qui précède peut être prêt : **personne ne peut payer tant que l'interrupteur n'est pas posé**. Écris à Claude
+« ouvre les paiements », ou fais-le toi-même : Vercel → le projet VRM → **Settings** → **Environment Variables** → ajoute
+`VRM_PAIEMENTS_OUVERTS` avec la valeur `1` (**Production**) → **Save**, puis **Deployments** → **Redeploy**.
+Vérifier : `https://vrm.center/api/compte?mode=places-lancement` dit `"paiementOuvert":true`. Pour refermer : supprime la variable,
+redéploie ; un abonné déjà là garde tout (portail, factures, résiliation, rétractation, pause). Pour essayer en mode test
+(étape 4, carte 4242), l'interrupteur doit être posé aussi.
+
 **Durée de l'étape 4 :** 1 h 30 (hors délai de validation du compte Stripe).
 
 ---

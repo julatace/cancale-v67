@@ -10,6 +10,7 @@ import { tr, monnaie } from './i18n/index.js';
 import { Carte, Rangee } from './natif/index.js';
 import { useSources } from './SourcesAchats.jsx';
 import { rentabiliteParSource } from './rentabiliteSources.js';
+import { usePatience } from './calculs/useCalcul.js';
 import './natif/ecrans/argent.css';
 
 const eur = (c) => (c == null || !Number.isFinite(c) ? '—' : monnaie(c / 100, 'EUR'));
@@ -17,11 +18,12 @@ const valeur = (somme, partiel) => (somme == null ? '—' : partiel ? tr('rentab
 const nom = (g) => (g.famille === 'vinted' ? (g.libelle ? tr('rentab.vinted', { compte: g.libelle }) : tr('rentab.vintedSeul')) : tr('rentab.' + g.famille));
 
 // owner : le compte VRM ; de, a : les bornes de la période (ms).
-export default function RentabiliteSources({ owner = '', de, a }) {
+export default function RentabiliteSources({ owner = '', de, a, pasLus = [] }) {
+  const patience = usePatience();
   const pub = useSources(owner);
   const r = useMemo(() => (pub ? rentabiliteParSource(pub.lignes.filter((l) => Number.isFinite(l.ts) && l.ts >= de && l.ts < a)) : null), [pub, de, a]);
   let corps;
-  if (!r) corps = <Rangee titre="—" sousTitre={tr('rentab.passu')} attrs={{ 'data-rs-etat': 'passu' }}/>;
+  if (!r) corps = <Rangee titre="—" sousTitre={pasLus.length ? tr('dg.comptes.titre', { n: pasLus.length, comptes: pasLus.join(', ') }) : tr(patience ? 'rentab.passu' : 'cg.r.aVenirPasLu')} attrs={{ 'data-rs-etat': 'passu' }}/>;
   else if (!r.n) corps = <Rangee titre={tr('rentab.aucune')} attrs={{ 'data-rs-etat': 'lu', 'data-rs-n': '0' }}/>;
   else corps = (
     <div className="vrm-rs" data-rs-etat="lu" data-rs-n={r.n}>

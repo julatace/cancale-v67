@@ -56,6 +56,9 @@ function base(cas) {
     // (29 déc., coutures-sites-bientot) Un vendeur qui UTILISE Leboncoin : Leboncoin lui est OUVERT (`proprio`). Fermé (un client), ses ventes ne
     // sont plus montrées (`lbcOuvertCoque`, src/App.jsx) — jugé par coutures-sites-bientot.
     const { pg, ctx, J: Jp } = await B.ouvrir(nav, vue, base(cas), { proprio: true });
+    // (1er janv.) Ce vendeur n'a PAS eBay : le serveur répond « not-connected » (api/ebay.js), la vraie forme. La réponse passe-partout du banc
+    // se lisait comme une panne d'eBay — « eBay : pas pu lire » chez quelqu'un qui n'a jamais relié eBay, et l'état vide ne se montrait plus.
+    await pg.route(/\/api\/ebay(\?|$)/, (r) => r.fulfill({ status: 409, contentType: 'application/json', body: '{"ok":false,"reason":"not-connected","error":"Relie ton compte eBay."}' }));
     try {
       await B.demarrer(pg, ICI, 'ventes');
       await pg.waitForSelector('[data-vq-case], [data-colis-sans-compte]', { timeout: 30000 }).catch(() => {});

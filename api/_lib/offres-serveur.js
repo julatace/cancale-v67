@@ -21,6 +21,7 @@ import {
 } from './plan-regle.js';
 import { plateformePO, plateformeOuverte, estProprietaireInstallation, PHRASE_BIENTOT } from './plateformes-ouvertes.js';   // (22 déc., Julien) « Bientôt »
 import { ESSAI_JOURS } from './essai-regle.js';
+import { paiementsOuverts, REFUS_PAIEMENTS_FERMES } from './ouverture-paiements.js';   // (1er janv. 2027) l'interrupteur de la caisse
 import { lireEssaiDessus, lireProlongation, planAvecEssaiDessus, finEssaiProlonge, PROLONGATION_JOURS } from './montee-offre.js';   // (24 déc.) l'essai du dessus, la prolongation
 import { etatPlaces, COMPTE_VINTED, GEL_PLACE_JOURS } from './places-offre.js';   // (21 déc., premier lancement)
 import { accesCreateurDe } from './partenaires.js';
@@ -545,6 +546,8 @@ export async function routeEssaiSansCarte(req, res, corps, deps) {
   const u = await deps.utilisateurDe(req);
   if (u === undefined) return repondre(res, 503, { ok: false, raison: 'pas-su', message: 'Je n’ai pas pu lire ton compte. Réessaie dans un instant.' });
   if (!u) return repondre(res, 401, { ok: false, raison: 'session' });
+  // (1er janv. 2027) Caisse fermée : VRM est gratuit — un essai ouvert maintenant brûlerait le seul du client. Rien n'est lu ni écrit.
+  if (!paiementsOuverts()) return repondre(res, 503, REFUS_PAIEMENTS_FERMES);
   const plan = String((corps && corps.plan) || '');
   if (!PLANS_ESSAI.includes(plan)) return repondre(res, 400, { ok: false, raison: 'plan', message: 'L’essai gratuit existe pour les offres à 9,99 €, 19,99 € et 24,99 €.' });
   // (24 déc., Julien : « Toutes les offres ») 24,99 a son essai ; (23 déc., train 6) pas tant qu'eBay est « Bientôt » (la même liste, plan-regle).

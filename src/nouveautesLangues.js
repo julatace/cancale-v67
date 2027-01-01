@@ -6,6 +6,12 @@
 // (`SITES_DEPUIS`), chaque nouveauté DOIT avoir ses quatre traductions (scripts/audit-quoi-de-neuf.cjs).
 // Chargé avec src/nouveautes.js (à la demande), jamais au démarrage.
 export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
+  'inventaire-sans-reseau': {
+    en: ['Offline stock count: sent when back online', 'Count in the garage; VRM sends it once you reconnect.'],
+    es: ['Inventario sin red: se envía al volver', 'Cuenta en el garaje; VRM lo envía al recuperar la red.'],
+    it: ['Inventario offline: parte quando torna la rete', 'Conta in garage; VRM invia appena torna la rete.'],
+    de: ['Inventur offline: Versand bei Netzrückkehr', 'Zähle in der Garage; VRM sendet, sobald das Netz zurück ist.'],
+  },
   'reglages-appliques': {
     en: ['Set it once, VRM applies it', 'Numbers, parcel size, suggestions: everywhere, on every device.'],
     es: ['Lo ajustas una vez, VRM lo aplica', 'N.º, tamaño de paquete, sugerencias: en todos tus dispositivos.'],
@@ -1681,10 +1687,10 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     de: ['Liquidität, Bargeld, Umsatzbescheinigung', 'Die 30 Tage in drei Zeilen, CFE und Bestandsveränderung.'],
   },
   'etiquetage-vendeur': {
-    en: ['Your own number recognised and printed', 'Title, description or photo, from Extension.'],
-    es: ['Tu propio número reconocido e impreso', 'Título, descripción o foto, desde Extensión.'],
-    it: ['Il tuo numero riconosciuto e stampato', 'Titolo, descrizione o foto, da Estensione.'],
-    de: ['Deine eigene Nummer erkannt und gedruckt', 'Titel, Beschreibung oder Foto, ab Erweiterung.'],
+    en: ['Your own number recognised and printed', 'Title, description or photo. With Starter, in the extension.'],
+    es: ['Tu propio número reconocido e impreso', 'Título, descripción o foto. Con Starter, en la extensión.'],
+    it: ['Il tuo numero riconosciuto e stampato', 'Titolo, descrizione o foto. Con Starter, nell’estensione.'],
+    de: ['Deine eigene Nummer erkannt und gedruckt', 'Titel, Beschreibung oder Foto. Mit Starter in der Erweiterung.'],
   },
   'saisie-serie-prix-ventes': {
     en: ['Purchase cost: fill everything in one tap', 'From Sales, the item card, Money or Settings.'],
@@ -2083,10 +2089,10 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     de: ['Neue Zeilen kommen sanft an', 'Käufe, Anzeigen, Verkäufe: Neues gleitet an seinen Platz.'],
   },
   'offres-10-20-25': {
-    en: ['New plans: €9.99, €19.99 or €24.99', 'At €9.99, all of VRM without AI. 3-day trial.'],
-    es: ['Nuevas ofertas: 9,99, 19,99 o 24,99 €', 'Por 9,99 €, todo VRM sin IA. Prueba de 3 días.'],
-    it: ['Nuove offerte: 9,99, 19,99 o 24,99 €', 'A 9,99 €, tutto VRM senza IA. Prova di 3 giorni.'],
-    de: ['Neue Angebote: 9,99, 19,99 oder 24,99 €', 'Für 9,99 €: ganz VRM ohne KI. 3 Tage Test.'],
+    en: ['New plans: €9.99, €19.99 or €24.99', 'Starter, Pro, Elite: the details in Subscription.'],
+    es: ['Nuevas ofertas: 9,99, 19,99 o 24,99 €', 'Starter, Pro, Elite: el detalle en Suscripción.'],
+    it: ['Nuove offerte: 9,99, 19,99 o 24,99 €', 'Starter, Pro, Elite: il dettaglio in Abbonamento.'],
+    de: ['Neue Angebote: 9,99, 19,99 oder 24,99 €', 'Starter, Pro, Elite: die Einzelheiten unter Abo.'],
   },
   'achats-sans-confirmer-vieux': {
     en: ['Purchases: no more old “to confirm”', 'Received long ago: probably completed.'],
@@ -2335,10 +2341,10 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     de: ['Geld: nach Marke und Land', 'Tippe ein Stück an, um seine Verkäufe zu sehen.'],
   },
   'ia-en-ligne': {
-    en: ['Online AI, on your phone too', 'From €19.99: 25 listings a month. At €24.99: up to 2,000.'],
-    es: ['La IA en línea, también en el móvil', 'Desde 19,99 €: 25 anuncios al mes. A 24,99 €: hasta 2.000.'],
-    it: ['L’IA online, anche sul telefono', 'Da 19,99 €: 25 annunci al mese. A 24,99 €: fino a 2.000.'],
-    de: ['Online-KI, auch am Handy', 'Ab 19,99 €: 25 Anzeigen pro Monat. Für 24,99 €: bis zu 2.000.'],
+    en: ['Online AI, on your phone too', 'Coming soon. Pro: 25 listings a month. Elite: 300.'],
+    es: ['La IA en línea, también en el móvil', 'Pronto. Pro: 25 anuncios al mes. Elite: 300.'],
+    it: ['L’IA online, anche sul telefono', 'In arrivo. Pro: 25 annunci al mese. Elite: 300.'],
+    de: ['Online-KI, auch am Handy', 'Bald. Pro: 25 Anzeigen pro Monat. Elite: 300.'],
   },
   'kops-points-relais': {
     en: ['Kops: the pickup point of each purchase', 'Arrives at shows the point, the code and all of Kops.'],

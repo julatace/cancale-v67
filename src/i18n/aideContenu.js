@@ -3,6 +3,10 @@
 // (hors français). `scripts/audit-aide-langues.cjs` exige une traduction pour chaque texte, dans chaque langue.
 export const AIDE_TRADUITE = {
  "en": {
+    "Combien coûte VRM ?": "How much does VRM cost?",
+    "Gratuit pour commencer, puis Starter à 9,99 € par mois.": "Free to start, then Starter at €9.99 a month.",
+    "Vinted et eBay ensemble : 24,99 € par mois.": "Vinted and eBay together: €24.99 a month.",
+    "Pro, 19,99 € par mois. Trois jours offerts dès l’ouverture.": "Pro, €19.99 a month. Three days free once subscriptions open.",
   "Commence par le haut : c’est le plus pressé.": "Start at the top: it's the most urgent.",
   "Touche une tâche pour faire son geste.": "Tap a task to do its step.",
   "Une tâche part seule quand sa preuve arrive.": "A task leaves on its own when its proof arrives.",
@@ -154,6 +158,10 @@ export const AIDE_TRADUITE = {
   "Sinon, ton ordinateur lit Vinted et l’iPhone affiche tout.": "Otherwise, your computer reads Vinted and the iPhone shows everything."
  },
  "es": {
+    "Combien coûte VRM ?": "¿Cuánto cuesta VRM?",
+    "Gratuit pour commencer, puis Starter à 9,99 € par mois.": "Gratis para empezar, luego Starter a 9,99 € al mes.",
+    "Vinted et eBay ensemble : 24,99 € par mois.": "Vinted y eBay juntos: 24,99 € al mes.",
+    "Pro, 19,99 € par mois. Trois jours offerts dès l’ouverture.": "Pro, 19,99 € al mes. Tres días gratis desde la apertura.",
   "Commence par le haut : c’est le plus pressé.": "Empieza por arriba: es lo más urgente.",
   "Touche une tâche pour faire son geste.": "Toca una tarea para hacer su gesto.",
   "Une tâche part seule quand sa preuve arrive.": "Una tarea se va sola cuando llega su prueba.",
@@ -305,6 +313,10 @@ export const AIDE_TRADUITE = {
   "Sinon, ton ordinateur lit Vinted et l’iPhone affiche tout.": "Si no, tu ordenador lee Vinted y el iPhone lo muestra todo."
  },
  "it": {
+    "Combien coûte VRM ?": "Quanto costa VRM?",
+    "Gratuit pour commencer, puis Starter à 9,99 € par mois.": "Gratis per iniziare, poi Starter a 9,99 € al mese.",
+    "Vinted et eBay ensemble : 24,99 € par mois.": "Vinted ed eBay insieme: 24,99 € al mese.",
+    "Pro, 19,99 € par mois. Trois jours offerts dès l’ouverture.": "Pro, 19,99 € al mese. Tre giorni gratis dall’apertura.",
   "Commence par le haut : c’est le plus pressé.": "Comincia dall'alto: è la cosa più urgente.",
   "Touche une tâche pour faire son geste.": "Tocca un'attività per fare il suo gesto.",
   "Une tâche part seule quand sa preuve arrive.": "Un'attività sparisce da sola quando arriva la sua prova.",
@@ -456,6 +468,10 @@ export const AIDE_TRADUITE = {
   "Sinon, ton ordinateur lit Vinted et l’iPhone affiche tout.": "Altrimenti, il tuo computer legge Vinted e l'iPhone mostra tutto."
  },
  "de": {
+    "Combien coûte VRM ?": "Was kostet VRM?",
+    "Gratuit pour commencer, puis Starter à 9,99 € par mois.": "Kostenlos zum Start, dann Starter für 9,99 € im Monat.",
+    "Vinted et eBay ensemble : 24,99 € par mois.": "Vinted und eBay zusammen: 24,99 € im Monat.",
+    "Pro, 19,99 € par mois. Trois jours offerts dès l’ouverture.": "Pro, 19,99 € im Monat. Drei Tage gratis ab dem Start.",
   "Commence par le haut : c’est le plus pressé.": "Fang oben an: Das ist am dringendsten.",
   "Touche une tâche pour faire son geste.": "Tippe auf eine Aufgabe, um sie zu erledigen.",
   "Une tâche part seule quand sa preuve arrive.": "Eine Aufgabe verschwindet von selbst, sobald ihr Nachweis da ist.",
