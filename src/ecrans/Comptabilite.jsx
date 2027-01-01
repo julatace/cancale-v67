@@ -4803,11 +4803,11 @@ const rechaufferQr = async (photo) => {
 // parti » — chaque geste UNE commande pour l'extension de CE compte (src/favorisPilote/). Sans extension connectée : tout
 // reste visible, les gestes éteints, une pastille de raison. Les réglages automatiques restent dans le panneau.
 const PiloteFavoris = aLaDemande(() => import('../favorisPilote/PiloteFavoris.jsx'));
-function FavorisDansExtension({ nomCompte = '', uid = '', comptes = [], v4 = false, feuilleV4 = false, fermerFeuilleV4 = null }) {
+function FavorisDansExtension({ nomCompte = '', uid = '', comptes = [], v4 = false, feuilleV4 = false, fermerFeuilleV4 = null, offres = null, achatsDe = null }) {
   void nomCompte;
   // (9 déc., maquette v4 21) Au téléphone, le mode automatique passe dans la feuille du « ⋯ » de Favoris (la même rangée).
   if (v4) return <div data-favoris-panneau="" data-favoris-v4="">
-    <PiloteFavoris comptes={comptes} uidInitial={uid} v4 vueMessages feuilleV4={feuilleV4} fermerFeuilleV4={fermerFeuilleV4}
+    <PiloteFavoris comptes={comptes} uidInitial={uid} v4 vueMessages feuilleV4={feuilleV4} fermerFeuilleV4={fermerFeuilleV4} offres={offres} achatsDe={achatsDe}
       piedFeuille={<Natif.Groupe attrs={{ 'data-favoris-reglages': '' }}><RangeeExtension action="automatisations" ids={['favoris']} libelle={tr('actionsExt.favoris.auto')}/></Natif.Groupe>}/>
   </div>;
   return <div data-favoris-panneau="">
@@ -26339,7 +26339,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
   };
   // (26 déc., refonte de l'ordinateur) UNE OFFRE = UNE LIGNE (Messages, vue « Offres ») : la même offre ouverte (tx + offre, §5), le même
   // prix mini, le même plancher et LES MÊMES gestes que la carte du fil (`GestesOffreVinted`, la porte ; Accepter demande toujours).
-  const ligneOffreVinted=(c)=>{
+  const ligneOffreVinted=(c, decrit='')=>{
     const uid=String((c&&c._acc&&c._acc.vinted_user_id)||''), brut=c&&offresConv instanceof Map?offresConv.get(`${uid}_${c.id}`)||null:null;
     const off=brut&&!offresConfirmees.current.has(cleOffreVinted(uid,brut))?offreOuverte(brut,uid,lectureOffres):null;
     if(!off||off.tx==null||off.oid==null) return null;
@@ -26347,10 +26347,17 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
     const minF=itemF!=null?Number(String((numeros[String(itemF)]||{}).min ?? '').replace(',','.')):NaN, mini=Number.isFinite(minF)&&minF>0?minF:null;
     const contreMini=pc&&(pc.devise||'EUR')==='EUR'?contreOffreMini(off.prix,pc.prix,mini):null;
     const compare=prixAnnoncePourOffre(listings.items,itemF,uid), affiche=compare!=null?compare:(pc&&pc.prix!=null&&(pc.devise||'EUR')==='EUR'?pc.prix:null);
-    return { affiche, mini, gestes:<GestesOffreVinted compte={uid} tx={off.tx} oid={off.oid} conv={c.id} prix={off.prix} contre={contreMini!=null&&contreMini>=1?contreMini:null}
+    return { affiche, mini, gestes:<GestesOffreVinted compte={uid} tx={off.tx} oid={off.oid} conv={c.id} prix={off.prix} contre={contreMini!=null&&contreMini>=1?contreMini:null} decrit={decrit}
       plancher={itemF!=null&&(pc?.devise||'EUR')==='EUR'?plancherGardeApp(numeros[String(itemF)]||null,undefined,{prixC:pc&&Number(pc.prix)>0?Math.round(Number(pc.prix)*100):null,cle:'vinted:'+String(itemF)}):null}
       affiche={affiche} item={itemF!=null?String(itemF):null}/> };
   };
+  // (31 déc., favoris-iphone) Au téléphone, « Favoris et offres » montre les offres à trancher : LES MÊMES que « Offres sans réponse »
+  // (offresSR), la plus récente d'abord, avec les gestes du fil (`ligneOffreVinted` : la porte, le plancher, Accepter demande).
+  const offresFavTel = telV4Msg && offresSR && offresSR.etat === 'lu' ? { lignes: offresSR.lignes.filter((l) => l.site === 'vinted').sort((a, b) => (b.ts || 0) - (a.ts || 0)).map((l) => {
+    const c = (convs.items || []).find((x) => String(x.id) === l.conv && String((x._acc && x._acc.vinted_user_id) || '') === l.uid); return { ...l, qui: (c && c.opposite_user && c.opposite_user.login) || '' }; }),
+    gestes: (l) => { const r = ligneOffreVinted({ id: l.conv, _acc: { vinted_user_id: l.uid } }, 'vfi-offre-' + l.oid); return r ? r.gestes : null; } } : null;
+  // « A acheté » : ses ventes non annulées, l'article par la transaction, l'acheteur par SA conversation (identité, §5).
+  const achatsFav = React.useCallback((u) => ventesPourHistorique({ ventes: sales.items || [], txnItem, conversations: convs.items || [], uid: u, annulee: (v) => classifyOrderStatus(v.status) === 'cancelled' }), [sales.items, txnItem, convs.items]);
   // (24 nov., lot messages-pro) LA CARTE D'OFFRE DU FIL : la même offre (`offreDuFil` : tx + offer_request_id, §5), le
   // même prix mini (par l'item_id), le même plancher (`plancherDeItem`), les mêmes gestes (`GestesOffreVinted`, la porte) —
   // montrés en UNE carte posée dans le fil à la place de l'évènement de l'offre (comme Vinted), plus dans le pied qui
@@ -33795,7 +33802,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
         options={[{ v:'conversations', l:tr('v2.msg.conversations') },{ v:'favoris', l:tr('v2.msg.favoris') }]} attrs={{'data-msg-seg-tous':''}}/></div>}
       {/* (27 déc.) aucun compte relié : la carte du dessus suffit, pas de squelettes de favoris qui ne viendront pas */}{curSub==='messages' && filTous && zoneMessages==='favoris' && aucunCompteNeuf() !== true && !(vintedHorsProfil && !accounts.length) && <div className="vrm-fav-tous" style={{padding:'0 16px'}}><FavorisDansExtension nomCompte={favorisCompte?accNameOf(favorisCompte):''} uid={favorisCompte?String(favorisCompte.vinted_user_id):''}
           comptes={(accounts||[]).filter(a=>/^\d{1,20}$/.test(String(a.vinted_user_id||''))&&!acctOffOf({_acc:a})).map(a=>({ uid:String(a.vinted_user_id), nom:accNameOf(a) }))}
-          v4={telV4Msg} feuilleV4={feuilleFavV4} fermerFeuilleV4={()=>setFeuilleFavV4(false)}/></div>}
+          v4={telV4Msg} feuilleV4={feuilleFavV4} fermerFeuilleV4={()=>setFeuilleFavV4(false)} offres={offresFavTel} achatsDe={achatsFav}/></div>}
       {curSub==='messages' && filTous && osrTous && zoneMessages!=='favoris' && <div className="vrm-osr" data-osr-messages="tous"><div className="vrm-osr-fermer"><button type="button" className="sb-lien" data-osr-fermer="" onClick={()=>setOsrTous(false)}>{tr('commun.fermer')}</button></div><SuitPorteC>{()=><OffresSansReponseListe res={offresSR} euros={(x)=>fmt(x)} onOuvrir={ouvrirOffreSR} porte={porteOffreSR} Note={NoteAcheteurApp} Icon={Icon}/>}</SuitPorteC></div>}
       {curSub==='messages' && filTous && <div style={{display:zoneMessages==='favoris'&&!(vintedHorsProfil && !accounts.length)?'none':'contents'}} data-msg-fils-hote="">
       <FilsTous pairesLues={resumesConv !== undefined} onFavoris={favorisIciPermis() ? ()=>setZoneMessages('favoris') : null} site={siteDeLEspace()}

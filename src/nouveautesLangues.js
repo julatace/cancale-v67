@@ -12,6 +12,12 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     it: ['Il mio stile: VRM scrive come te', 'Titolo e descrizione dai tuoi annunci migliori.'],
     de: ['Mein Stil: VRM schreibt wie du', 'Titel und Beschreibung nach deinen besten Anzeigen.'],
   },
+  'favoris-iphone-fil': {
+    en: ['Favourites on iPhone: one person, one line', 'Latest on top, its status, your offers to decide.'],
+    es: ['Favoritos en iPhone: una persona, una línea', 'El último arriba, su estado, tus ofertas por decidir.'],
+    it: ['Preferiti su iPhone: una persona, una riga', 'L’ultimo in alto, il suo stato, le offerte da decidere.'],
+    de: ['Favoriten auf dem iPhone: eine Person, eine Zeile', 'Der letzte oben, sein Status, offene Angebote.'],
+  },
   'creer-annonce-vide': {
     en: ['New listing: always a blank page', 'Resume the listing in progress in one tap, if you want.'],
     es: ['Nuevo anuncio: siempre una página vacía', 'Retoma el anuncio empezado con un toque, si quieres.'],

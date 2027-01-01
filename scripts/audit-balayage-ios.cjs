@@ -29,6 +29,7 @@ const FRANCHES = {
   imprimer: 'sans risque : ouvre l’impression du bordereau déjà reçu (rien n’est écrit)',
   'recuperer-ebay': 'sans risque : récupère le bordereau eBay DÉJÀ payé (lecture, jamais un achat, §2.8)',
   suivre: 'sans risque : ouvre la page du transporteur',
+  ecrire: 'confirmée : ouvre la feuille « Écrire » pour UNE personne ; rien ne part avant « Envoyer » (banc favoris-iphone I4)',
   reintegrer: 'annulable : le client réintégré peut être exclu de nouveau (CRM eBay)',
   masquer: 'annulable : masque une carte de reprise sur CET appareil (confort, aucune donnée)',
   pasEncore: 'annulable : bascule « fait » ⇄ « pas encore » (Leboncoin), le même geste la défait',
