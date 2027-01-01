@@ -97,6 +97,10 @@ async function photos(nav) {
 
 const fichier = (nom, buffer) => ({ name: nom + '.jpg', mimeType: 'image/jpeg', buffer });
 async function scanner(pg, liste, { capLecture = '' } = {}) {
+  // (1er janv.) La page répond-elle ? Le FIL PRINCIPAL est suivi pendant TOUTE la lecture (« longtask » : ce qui le bloque). Avant : une seule
+  // image attendue, à un seul instant — 7 ms seul, 989 ms une fois en CI, trois bancs à la fois, sans que rien ne bloque la page (la lecture est
+  // dans un Worker) ; et un blocage juste avant ou après cet instant passait.
+  await pg.evaluate(() => { const g = window.__gel = { max: 0, suivi: false }; try { g.o = new PerformanceObserver((l) => { for (const x of l.getEntries()) g.max = Math.max(g.max, Math.round(x.duration)); }); g.o.observe({ type: 'longtask' }); g.suivi = PerformanceObserver.supportedEntryTypes.includes('longtask'); } catch (_) {} });
   await pg.setInputFiles('[data-fgs-fichier]', liste);
   // F — un état « lecture » montré (la page répond pendant : on le lit pendant la lecture).
   const vuLecture = await pg.waitForSelector('[data-fgs][data-fgs-phase="lecture"]', { timeout: 4000 }).then(() => true, () => false);
@@ -111,9 +115,9 @@ async function scanner(pg, liste, { capLecture = '' } = {}) {
       return { bouge: !!t1 && t1 !== t2, etape: l.getAttribute('data-fgs-etape'), texte: l.innerText.replace(/\s+/g, ' '), photo: !!(img && img.naturalWidth > 0), balai: !!b && getComputedStyle(b).animationName === 'fgs-balai', compte: (l.querySelector('[data-fgs-compte]') || {}).textContent || '' }; });
     await cap(pg, capLecture);
   }
-  const vivant = await pg.evaluate(() => new Promise((r) => { const t0 = performance.now(); requestAnimationFrame(() => r(Math.round(performance.now() - t0))); }));
   await pg.waitForSelector('[data-fgs][data-fgs-phase="fini"]', { timeout: 90000 });
   await pg.waitForTimeout(350);
+  const vivant = await pg.evaluate(() => { const g = window.__gel; if (!g || !g.suivi) return null; for (const x of g.o.takeRecords()) g.max = Math.max(g.max, Math.round(x.duration)); g.o.disconnect(); return g.max; });   // null : pas suivi ⇒ rouge, jamais « 0 »
   const e = await pg.evaluate(() => {
     const f = document.querySelector('[data-fgs]');
     const t = f && f.querySelector('[data-fgs-trouve]');
@@ -175,7 +179,9 @@ async function scanner(pg, liste, { capLecture = '' } = {}) {
       dire(t.etat === 'trouve' && t.trouve === '152' && t.fiche === 'fiche-152' && /N° 152/.test(t.texte) && /Basket montante grise/.test(t.ligne) && t.vignette,
         `${v} · T photo marquée (JPEG q 0,8) ⇒ « Filigrane trouvé · N° 152 », l'article et sa vignette`, t);
       dire(t.par === 'cle' && /marque à clé/.test(t.pourquoi) && !/marque à clé/.test(t.texte.replace(t.pourquoi, '')), `${v} · T « Pourquoi ? » seul dit quelle marque a parlé (à clé)`, { par: t.par, pq: t.pourquoi });
-      dire(t.vuLecture && t.vivant < 500, `${v} · F l'état « lecture » est montré et la page répond pendant (${t.vivant} ms)`, { vu: t.vuLecture, ms: t.vivant });
+// Jugée aussi sur la lecture LONGUE (deux photos sans marque : ≈ 2 s chacune) ; une photo marquée se lit trop vite pour montrer un gel.
+      const gel = l3.vivant == null || t.vivant == null ? null : Math.max(l3.vivant, t.vivant);
+      dire(l3.vuLecture && t.vuLecture && gel != null && gel < 500, `${v} · F l'état « lecture » est montré et la page répond pendant (blocage le plus long : ${gel} ms)`, { vu: [l3.vuLecture, t.vuLecture], trois: l3.vivant, une: t.vivant });
       await cap(pg, `${W}-sombre-trouve`);
 
       // A — l'ancienne marque (le N°).
