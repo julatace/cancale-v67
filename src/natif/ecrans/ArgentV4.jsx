@@ -443,29 +443,33 @@ export function FacturesV4({ F, montant }) {
   const loc = locale();
   const L0 = F ? F.lignes : undefined;
   const [rangChoisi, setRang] = React.useState('');
-  const nA = Array.isArray(L0) ? L0.filter((l) => l.rang === 'a-envoyer').length : 0;
+  // (1er janv. 2027) `F.pretes` : les ventes Pro prêtes (la liste de l'ordinateur), `F.nPretes` leur nombre ; une facture émise déjà dans
+  // cette liste (`dite`) n'est pas comptée deux fois.
+  const nP = (F && F.nPretes) || 0;
+  const nA = nP + (Array.isArray(L0) ? L0.filter((l) => l.rang === 'a-envoyer' && !l.dite).length : 0);
   const nE = Array.isArray(L0) ? L0.filter((l) => l.rang === 'envoyee').length : 0;
   const rang = rangChoisi || (nA ? 'a-envoyer' : 'toutes');
-  const L = !Array.isArray(L0) ? L0 : rang === 'a-envoyer' ? L0.filter((l) => l.rang === 'a-envoyer') : rang === 'envoyees' ? L0.filter((l) => l.rang === 'envoyee') : L0;
+  const L = !Array.isArray(L0) ? L0 : rang === 'a-envoyer' ? L0.filter((l) => l.rang === 'a-envoyer' && !l.dite) : rang === 'envoyees' ? L0.filter((l) => l.rang === 'envoyee') : L0;
   const groupes = React.useMemo(() => {
     if (!Array.isArray(L)) return [];
     const out = []; const par = new Map();
     for (const l of L) { const k = l.mois || ''; if (!par.has(k)) { const g = { cle: k, lignes: [] }; par.set(k, g); out.push(g); } par.get(k).lignes.push(l); }
     return out;
   }, [L]);
-  const nomMois = (ym) => { try { const [y, m] = String(ym).split('-').map(Number); const t = new Date(y, m - 1, 1).toLocaleDateString(loc, { month: 'long' }); return t.charAt(0).toLocaleUpperCase(loc) + t.slice(1); } catch (_) { return ym; } };
+  const nomMois = (ym) => { try { const [y, m] = String(ym).split('-').map(Number); const t = new Date(y, m - 1, 1).toLocaleDateString(loc, y === new Date().getFullYear() ? { month: 'long' } : { month: 'long', year: 'numeric' }); return t.charAt(0).toLocaleUpperCase(loc) + t.slice(1); } catch (_) { return ym; } };
   return (
     <div className="n-v4-col" data-arg-v4-factures="" data-fac-v4-n={Array.isArray(L) ? String(L.length) : ''}>
       {/* (29 déc., revue argent-declarer) Plus de contrôle « Émises · Abonnement » : « Abonnement » NAVIGUAIT (un lien déguisé en choix) et
           « Émises » répétait le compteur du filtre voisin, deux segmentés empilés. Une seule rangée de pilules (les rangs) ; l'abonnement est
           une rangée à chevron sous « Ma facture ». */}
-      {Array.isArray(L0) && L0.length ? <div className="n-v3-pilules" data-fac-v4-rangs={rang}>
+      {Array.isArray(L0) && (L0.length || nP) ? <div className="n-v3-pilules" data-fac-v4-rangs={rang}>
         <Segmente forme="pilules" libelle={tr('fa.rang')} valeur={rang} onChange={(k) => setRang(k)}
           options={[{ cle: 'a-envoyer', libelle: tr('fa.filtre.a-envoyer'), n: nA || null, place: true, attrs: { 'data-fac-v4-rang': 'a-envoyer' } },
             { cle: 'envoyees', libelle: tr('fa.filtre.envoyees'), n: nE || null, place: true, attrs: { 'data-fac-v4-rang': 'envoyees' } },
             { cle: 'toutes', libelle: tr('fa.filtre.toutes'), attrs: { 'data-fac-v4-rang': 'toutes' } }]}/>
       </div> : null}
-      {Array.isArray(L) && Array.isArray(L0) && L0.length && !L.length ? <ListeGroupee className="n-v4a-liste" attrs={{ 'data-fac-v4-rang-vide': rang }}>
+      {F && F.pretes ? <div data-fac-v4-pretes={nP} hidden={rang !== 'a-envoyer' || !nP}>{F.pretes}</div> : null}
+      {Array.isArray(L) && Array.isArray(L0) && (L0.length || nP) && !L.length && !(rang === 'a-envoyer' && nP) ? <ListeGroupee className="n-v4a-liste" attrs={{ 'data-fac-v4-rang-vide': rang }}>
         <LigneListe icone={<IconeV3 nom="doc" taille={18}/>} titre={tr(rang === 'a-envoyer' ? 'fa.rang.videAEnvoyer' : 'fa.rang.videEnvoyees')}/>
       </ListeGroupee> : null}
       {L === undefined ? <ListeGroupee className="n-v4a-liste" attrs={{ 'data-fac-v4-lecture': '' }}>
@@ -473,9 +477,9 @@ export function FacturesV4({ F, montant }) {
       </ListeGroupee> : null}
       {L === null ? <ListeGroupee className="n-v4a-liste"><LigneListe icone={<IconeV3 nom="doc" taille={18}/>} titre={tr('v4a.fac.pasLuesTitre')} valeur="—"/></ListeGroupee> : null}
       {/* (13 déc., chiffres incohérents n° 19) Lues, aucune émise : une ligne le DIT sous « Émises » (jamais un vide muet). */}
-      {Array.isArray(L) && L.length === 0 ? <ListeGroupee className="n-v4a-liste" attrs={{ 'data-fac-v4-aucune': '' }}><LigneListe icone={<IconeV3 nom="doc" taille={18}/>} titre={tr('v4a.fac.aucune')}/></ListeGroupee> : null}
+      {Array.isArray(L0) && L0.length === 0 && !nP ? <ListeGroupee className="n-v4a-liste" attrs={{ 'data-fac-v4-aucune': '' }}><LigneListe icone={<IconeV3 nom="doc" taille={18}/>} titre={tr('v4a.fac.aucune')}/></ListeGroupee> : null}
       {/* (1er janv. 2027) Aucune facture : le geste est là, en toutes lettres (le « + » de la barre ne se voyait pas). */}
-      {Array.isArray(L0) && L0.length === 0 ? <button type="button" className="sb-btn-plein n-v4a-fac-nouvelle" data-fac-v4-creer="" onClick={() => { try { window.dispatchEvent(new CustomEvent('vrm:fac-v4-nouvelle')); } catch (_) {} }}>{tr('v4a.fac.nouvelle')}</button> : null}
+      {Array.isArray(L0) && L0.length === 0 && !nP ? <button type="button" className="sb-btn-plein n-v4a-fac-nouvelle" data-fac-v4-creer="" onClick={() => { try { window.dispatchEvent(new CustomEvent('vrm:fac-v4-nouvelle')); } catch (_) {} }}>{tr('v4a.fac.nouvelle')}</button> : null}
       {groupes.map((g) => (
         <React.Fragment key={g.cle}>
           <Lab>{nomMois(g.cle)}</Lab>

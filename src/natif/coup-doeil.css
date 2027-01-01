@@ -23,7 +23,7 @@
 .n-cg-chiffre b { font: 700 26px/32px var(--n-police, system-ui); letter-spacing: -.02em; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
 @container (min-width: 640px) { .n-cg-chiffre b { font-size: 30px; line-height: 36px; } }
 .n-cg-tuile[data-cg-etat="passu"] .n-cg-chiffre b { color: var(--n-encre-2); }
-.n-cg-sous { color: var(--n-encre-2); font: 400 13px/17px var(--n-police, system-ui); font-variant-numeric: tabular-nums; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.n-cg-sous { color: var(--n-encre-2); font: 400 13px/17px var(--n-police, system-ui); font-variant-numeric: tabular-nums; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
 .n-cg-tuile[data-cg-etat="passu"] .n-cg-sous { color: var(--n-accent); font-weight: 600; }
 .n-cg-detail { display: flex; flex-direction: column; gap: 10px; padding: 14px 16px; border: 1px solid var(--n-bord); border-radius: 12px; background: var(--n-carte); }
 .n-cg-detail-tete { display: flex; align-items: center; gap: 10px; } .n-cg-detail-tete b { font: 700 15px/20px var(--n-police, system-ui); } .n-cg-detail-tete span { flex: 1; color: var(--n-encre-2); font: 400 13px/18px var(--n-police, system-ui); }

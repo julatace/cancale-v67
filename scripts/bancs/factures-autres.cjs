@@ -101,7 +101,7 @@ const ouvrir = async (b, vp, sombre) => {
     emis[id] = { type: 'facture_pro', plateforme: 'leboncoin', reference: corps.ref, number: 'FA-2026-0006', emiseLe: c.emiseLe, contenu: c };
     return r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ ok: true, facture: { id, numero: 'FA-2026-0006', emiseLe: c.emiseLe, contenu: c } }) });
   });
-  await pg.route(/\/api\/(?!compte\?mode=facture-autre)/, (r) => r.fulfill({ status: 200, contentType: 'application/json', body: '{"pret":true}' }));
+  await pg.route(/\/api\/(?!compte\?mode=facture-autre)/, (r) => r.fulfill({ status: 200, contentType: 'application/json', body: require('./_offre-servie.cjs').corpsApi(r.request().url()) }));   // (1er janv. 2027) l'offre servie
   await pg.goto(`http://localhost:${PORT}/?tab=ventes&site=leboncoin`, { waitUntil: 'domcontentloaded' });
   return { ctx, pg, errs };
 };

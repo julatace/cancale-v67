@@ -161,7 +161,7 @@ const ouvrir = async (b, vp, sombre, { tab = 'cat_ventes', stream = false } = {}
     }
     return rep(400, {});
   });
-  await pg.route(/\/api\/(?!compte\?mode=facture-pro)/, (r) => r.fulfill({ status: 200, contentType: 'application/json', body: '{"pret":true}' }));
+  await pg.route(/\/api\/(?!compte\?mode=facture-pro)/, (r) => r.fulfill({ status: 200, contentType: 'application/json', body: require('./_offre-servie.cjs').corpsApi(r.request().url()) }));   // (1er janv. 2027) l'offre servie
   await pg.goto(`http://localhost:${PORT}/?tab=${tab}`, { waitUntil: 'domcontentloaded' });
   if (tab === 'cat_ventes') { await pg.locator('.vrm-sale-row[data-tx] .vrm-ledger-sale-toggle').first().waitFor({ timeout: 30000 }); await pg.waitForTimeout(1500); }
   return { ctx, pg, errs };
@@ -300,9 +300,9 @@ const mesurer = (pg, sel) => pg.evaluate((sel) => {
             dit(alerte === 'proche' && /Tu factures sans TVA : 82 % du seuil\./.test(t) && /1er janvier 2027/.test(t), '3. 70 000 € en franchise : alerte « 82 % du seuil » et ce que ça change', t.slice(0, 160));
             const [rr, gg, bb2] = (couleur.match(/\d+/g) || []).map(Number);
             // (1er déc.) Plus d'orange ni d'ambre (décision de Julien, src/CLAUDE.md) : l'alerte est à l'encre, jamais rouge ni bleue.
-            dit(!(rr > 150 && gg < 90 && bb2 < 90) && !(bb2 > rr + 60), '3. l’alerte n’est ni rouge ni bleue (encre, plus d’ambre)', couleur);
+            dit(!(rr > 150 && gg < 90 && bb2 < 90) && !(bb2 > rr + 60 && bb2 > gg + 40), '3. l’alerte n’est ni rouge ni bleue (encre ou l’accent teal du 30 déc., plus d’ambre)', couleur);
             if (SHOTS) { await s.scrollIntoViewIfNeeded(); await o.pg.screenshot({ path: path.join(SHOTS, `t-seuil-proche-${nf}.png`) }); }
-            const fond = await s.evaluate((e) => getComputedStyle(e).backgroundColor);
+            const fond = await s.evaluate((e) => { for (let x = e; x; x = x.parentElement) { const c = getComputedStyle(x).backgroundColor; if (!/rgba\([^)]*, 0\)|transparent/.test(c)) return c; } return ''; });   // (1er janv. 2027) la carte n'a plus de fond à elle : celui qu'on VOIT derrière
             const lum = ((fond.match(/\d+/g) || []).slice(0, 3).map(Number).reduce((x, y) => x + y, 0)) / 3;
             dit(sombre ? lum < 90 : lum > 200, '4. la carte suit le thème (sombre ⇒ fond sombre, jamais un blanc sous un texte clair)', fond);
             const porte = s.locator('[data-seuil-tva-porte="tva_regime"]');
@@ -318,7 +318,7 @@ const mesurer = (pg, sel) => pg.evaluate((sel) => {
             dit(alerte === 'depasse' && /Seuil de TVA de 85\s000\s€ dépassé\./.test(t) && /93\s500/.test(t), '3. 88 000 € : « dépassé », TVA au 1er janvier, le seuil majoré dit', t.slice(0, 160));
             if (SHOTS) { await s.scrollIntoViewIfNeeded(); await o.pg.screenshot({ path: path.join(SHOTS, `t-seuil-depasse-${nf}.png`) }); }
           } else {
-            dit(alerte === '' && /Tu factures déjà la TVA\./.test(t) && await s.locator('.vrm-stva-alerte').count() === 0, '3. TVA classique : la jauge, aucune alerte', t.slice(0, 120));
+            dit(alerte === '' && /TVA déjà facturée/.test(t) && await s.locator('.vrm-stva-alerte').count() === 0, '3. TVA classique : la jauge, aucune alerte', t.slice(0, 120));
           }
         });
         dit(!o.errs.length, `4. aucune erreur d’app (Factures, ${k})`, o.errs.join(' | ').slice(0, 300));

@@ -30,6 +30,7 @@ const { corpsEcrit } = require('./_ecriture-representee.cjs');
 const { chromium } = require(path.join(__dirname, '..', '..', 'node_modules', 'playwright'));
 const { metaVersData } = require('./_meta.cjs');
 const fs = require('fs'), http = require('http');
+const CF = require('./_cellule-facture.cjs');
 const DIST = path.join(__dirname, '..', '..', 'dist');
 const PORT = Number(process.env.BANC_PORT || process.env.PORT || 11651);
 const SHOTS = process.env.SHOTS || '';
@@ -113,13 +114,14 @@ const projette = (row, sel) => {
 const photoSvg = (k) => `<svg xmlns="http://www.w3.org/2000/svg" width="400" height="400"><rect width="400" height="400" fill="${['#d9d4cc', '#c9ced6', '#e2ddd4', '#cfd6cf'][k % 4]}"/><path d="M70 250 C90 190 150 180 190 200 C230 220 280 205 320 230 C345 245 340 280 300 282 L90 282 C70 282 62 268 70 250 Z" fill="rgba(30,34,40,.55)"/></svg>`;
 
 let requetesApi = [];
-const ouvrir = async (b, vp, sombre, { tab = 'cat_ventes', stream = false } = {}) => {
+const ouvrir = async (b, vp, sombre, { tab = 'invoices', stream = false, design2 = false, attendre = false } = {}) => {
   const ctx = await b.newContext({ viewport: vp, ...(vp.width < 600 ? { isMobile: true, hasTouch: true, deviceScaleFactor: 2 } : {}), colorScheme: sombre ? 'dark' : 'light' });
   const pg = await ctx.newPage();
   const errs = []; pg.on('pageerror', (e) => errs.push(e.message));
   pg.on('console', (m) => { if (m.type() === 'error' && /FacturePro|facture/i.test(m.text())) errs.push(m.text()); });
   await pg.clock.install({ time: maintenant });
   await pg.addInitScript(([s, st]) => { try { localStorage.setItem('vrm_acces_direct', '1'); localStorage.setItem('vinted_dark', JSON.stringify(s)); localStorage.setItem('vrm_visite_vue', '1'); if (st) localStorage.setItem('vrm_stream', '1'); } catch (_) {} }, [!!sombre, !!stream]);
+  if (design2) await pg.addInitScript(() => { try { localStorage.setItem('vrm_design_v2', '1'); localStorage.removeItem('vrm_banc_dom_ancien'); } catch (_) {} });   // l'écran des clients
   await pg.route(/^https?:\/\/[^/]*vinted\.net\//i, (r) => { const m = /\/b(\d+)\//.exec(r.request().url()); return r.fulfill({ status: 200, contentType: 'image/svg+xml', body: photoSvg(m ? Number(m[1]) : 0) }); });
   await pg.route(/^https?:\/\/(?!localhost|127\.0\.0\.1|[^/]*vinted\.net)/i, (r) => (['image', 'media', 'font'].includes(r.request().resourceType()) || /^https?:\/\/[^/]*vinted\.net\//i.test(r.request().url()) ? r.abort() : r.continue()));
   await pg.route('**/rest/v1/**', (route) => {
@@ -164,26 +166,17 @@ const ouvrir = async (b, vp, sombre, { tab = 'cat_ventes', stream = false } = {}
     }
     return rep(400, {});
   });
-  await pg.route(/\/api\/(?!compte\?mode=facture-pro)/, (r) => r.fulfill({ status: 200, contentType: 'application/json', body: '{"pret":true}' }));
+  await pg.route(/\/api\/(?!compte\?mode=facture-pro)/, (r) => r.fulfill({ status: 200, contentType: 'application/json', body: require('./_offre-servie.cjs').corpsApi(r.request().url()) }));   // (1er janv. 2027) l'offre servie
   await pg.goto(`http://localhost:${PORT}/?tab=${tab}`, { waitUntil: 'domcontentloaded' });
-  if (tab === 'cat_ventes') { await pg.locator('.vrm-sale-row[data-tx] .vrm-ledger-sale-toggle').first().waitFor({ timeout: 30000 }); await pg.waitForTimeout(1500); }
+  if (attendre) { await pg.locator('[data-fa-ligne]').first().waitFor({ timeout: 30000 }); await pg.waitForTimeout(1500); }
   return { ctx, pg, errs };
 };
-const ouvrirVente = async (pg, tx) => {
-  const t = pg.locator(`.vrm-sale-row[data-tx="${tx}"] .vrm-ledger-sale-toggle`).first();
-  if (await t.getAttribute('aria-expanded') !== 'true') {
-    const croix = pg.locator('.vrm-ledger-drawer-host:not([hidden]) .vrm-recap-fermer');
-    if (await croix.count()) { await croix.first().click(); await pg.locator('.vrm-ledger-drawer-host:not([hidden])').first().waitFor({ state: 'detached', timeout: 4000 }).catch(() => {}); await pg.waitForTimeout(150); }
-  }
-  await t.scrollIntoViewIfNeeded();
-  if (await t.getAttribute('aria-expanded') !== 'true') await t.click();
-  const id = await t.getAttribute('aria-controls');
-  await pg.locator(`[id="${id}"]`).waitFor({ state: 'visible', timeout: 8000 });
-  await pg.waitForTimeout(400);
-  return id;
-};
-const fermerVente = async (pg) => { const croix = pg.locator('.vrm-ledger-drawer-host:not([hidden]) .vrm-recap-fermer'); if (await croix.count()) { await croix.first().click(); await pg.waitForTimeout(300); } };
-const ligneFacture = (pg, tx) => pg.locator(`.vrm-sale-row[data-tx="${tx}"] [data-fp-forme="ligne"]`).first();
+// (1er janv. 2027) La rangée dépliée de l'ancien écran Ventes n'est plus rendue : la même preuve, la même feuille et le même registre se
+// jugent là où le vendeur envoie aujourd'hui, Argent → Factures (comme facture-en-tva). La cellule de Ventes et la fiche : factures-acheteur.
+const ligneFacture = (pg, tx) => pg.locator(`[data-fa-ligne="${tx}"]`).first();
+const pieceRegistre = (pg, tx) => pg.locator(`li[data-fa-piece="email_invoice_tx${tx}"]`).first();
+const texte = async (l) => (await l.innerText()).replace(/\s+/g, ' ');
+const fermerFeuilleVente = async (pg, tx) => { await pg.keyboard.press('Escape'); await pg.locator(`[data-fp-feuille-vente="${tx}"]`).waitFor({ state: 'detached', timeout: 5000 }); await pg.waitForTimeout(600); };
 
 const mesurer = (pg, sel) => pg.evaluate((sel) => {
   const d = document.querySelector(sel); if (!d) return null;
@@ -201,36 +194,33 @@ const mesurer = (pg, sel) => pg.evaluate((sel) => {
     for (const [vp, sombre, nom] of combos) {
       console.log(`\n— ${nom}`);
       CFG = CFG_COMPLETE; requetesApi = []; emises = {};
-      const { ctx, pg, errs } = await ouvrir(b, vp, sombre);
+      const { ctx, pg, errs } = await ouvrir(b, vp, sombre, { attendre: true });
       const tel = vp.width < 600; const nf = nom.replace(/\s+/g, '-');
       await essaie('lignes', async () => {
         await ligneFacture(pg, '7001').waitFor({ timeout: 8000 });
         const l1 = ligneFacture(pg, '7001');
-        dit(await l1.locator('[data-fp-vente="a-faire"][data-fp-preuve="ok"]').count() === 1 && /Envoyer la facture/.test(await l1.innerText()), '1. 7001 prouvée : « Envoyer la facture » sur la LIGNE de la vente');
+        dit(await l1.getAttribute('data-fp-a-envoyer-etat') === 'a-envoyer' && await l1.getAttribute('data-fp-preuve') === 'ok' && await l1.locator('[data-fa-ligne-geste="envoyer"]').count() === 1, '1. 7001 prouvée : le geste « envoyer la facture » sur la LIGNE de la vente');
         const raisons = {};
         for (const [tx, code] of [['7004', 'mail'], ['7005', 'heure'], ['7006', 'montant'], ['7008', 'mails']]) {
           const l = ligneFacture(pg, tx);
           await l.waitFor({ timeout: 4000 });
-          // (11 nov., lot DJ1) La ligne porte aussi « Bon de retour » : on compte le bouton de FACTURE.
-          raisons[tx] = { code: await l.locator('[data-fp-vente="pas-prouve"]').getAttribute('data-fp-preuve').catch(() => null), bouton: await l.locator('[data-fp-vente="a-faire"]').count(), t: (await l.innerText()).replace(/\s+/g, ' ') };
-          dit(raisons[tx].code === code && raisons[tx].bouton === 0 && /acheteur pas prouvé/.test(raisons[tx].t), `1. ${tx} : PAS de bouton, la ligne dit pourquoi (${code})`, raisons[tx].t);
+          // Son geste est « pourquoi » (jamais « envoyer ») : la feuille dit la raison et n'offre ni d'émettre ni d'envoyer.
+          const geste = await l.locator('[data-fa-ligne-geste]').getAttribute('data-fa-ligne-geste');
+          await l.locator('[data-fa-ligne-geste]').scrollIntoViewIfNeeded(); await l.locator('[data-fa-ligne-geste]').click();
+          const f = pg.locator(`[data-fp-feuille-vente="${tx}"]`); await f.waitFor({ timeout: 8000 }); await pg.waitForTimeout(300);
+          raisons[tx] = { code: await l.getAttribute('data-fp-preuve'), bouton: await f.locator('[data-fp-emettre-envoyer], [data-fp-emettre], [data-fp-envoyer]').count(), t: (await f.evaluate((e) => e.textContent)).replace(/\s+/g, ' ') };
+          await fermerFeuilleVente(pg, tx);
+          dit(raisons[tx].code === code && geste === 'pourquoi' && raisons[tx].bouton === 0 && /acheteur pas prouvé/i.test(raisons[tx].t), `1. ${tx} : PAS de bouton d'envoi, la feuille dit pourquoi (${code})`, geste + ' · ' + raisons[tx].bouton + ' · ' + raisons[tx].t.slice(0, 200));
         }
         dit(/3 h après/.test(raisons['7005'].t) && /e-mail 59,00\s€, Vinted 55,00\s€/.test(raisons['7006'].t), '1. la raison est précise (l’écart d’heure, les deux prix)', raisons['7005'].t + ' | ' + raisons['7006'].t);
-        dit(await pg.locator('.vrm-sale-row[data-tx="8001"] [data-fp-forme]').count() === 0, '1. compte PARTICULIER : rien sur la ligne');
-        const l2 = ligneFacture(pg, '7002');
-        dit(/Facture envoyée le/.test(await l2.innerText()) && await l2.locator('[data-fp-vente="envoyee"]').count() === 1, '4. 7002 déjà envoyée : « Facture envoyée le … » sur la ligne', (await l2.innerText()).replace(/\s+/g, ' '));
-        if (SHOTS) { await pg.locator('.vrm-sale-row[data-tx="7001"]').first().scrollIntoViewIfNeeded(); await pg.screenshot({ path: path.join(SHOTS, `fp-lignes-${nf}.png`) }); await pg.locator('.vrm-sale-row[data-tx="7005"]').first().scrollIntoViewIfNeeded(); await pg.screenshot({ path: path.join(SHOTS, `fp-pas-prouve-${nf}.png`) }); }
-      });
-      await essaie('fiche de la vente 7004', async () => {
-        const id = await ouvrirVente(pg, '7004');
-        const f = pg.locator(`[id="${id}"] [data-fp-forme="fiche"]`);
-        await f.waitFor({ timeout: 6000 });
-        dit(await f.locator('[data-fp-vente="a-faire"]').count() === 0 && /acheteur pas prouvé/.test(await f.innerText()), '1. fiche de la vente non prouvée : pas de bouton de facture, la raison', (await f.innerText()).replace(/\s+/g, ' '));
-        await fermerVente(pg);
+        dit(await pg.locator('[data-fa-ligne="8001"], [data-fa-tx="8001"]').count() === 0, '1. compte PARTICULIER : rien sur la ligne');
+        const l2 = pieceRegistre(pg, '7002');
+dit(await l2.getAttribute('data-fa-etat') === 'envoyee' && /Envoyée le/.test(await texte(l2)) && await ligneFacture(pg, '7002').count() === 0, '4. 7002 déjà envoyée : « Envoyée le … » au registre, plus rien à envoyer', await texte(l2));
+        if (SHOTS) { await ligneFacture(pg, '7001').scrollIntoViewIfNeeded(); await pg.screenshot({ path: path.join(SHOTS, `fp-lignes-${nf}.png`) }); }
       });
       await essaie('7001 : la feuille, puis l’envoi', async () => {
         await ligneFacture(pg, '7001').scrollIntoViewIfNeeded();
-        await ligneFacture(pg, '7001').locator('[data-fp-vente="a-faire"]').click();
+        await ligneFacture(pg, '7001').locator('[data-fa-ligne-geste="envoyer"]').click();
         const f = pg.locator('[data-fp-feuille-vente="7001"]');
         await f.waitFor({ timeout: 6000 });
         await f.locator('[data-fp-apercu]').waitFor({ timeout: 6000 });
@@ -261,12 +251,12 @@ const mesurer = (pg, sel) => pg.evaluate((sel) => {
         await pg.keyboard.press('Escape');
         await f.waitFor({ state: 'detached', timeout: 4000 });
         await pg.waitForTimeout(800);
-        const l1 = (await ligneFacture(pg, '7001').innerText()).replace(/\s+/g, ' ');
-        dit(/Facture envoyée le/.test(l1) && /FA-2026-0006/.test(l1), '3. … et la LIGNE de la vente le dit aussi', l1);
+        const l1 = await texte(pieceRegistre(pg, '7001'));
+        dit(/Envoyée le/.test(l1) && /FA-2026-0006/.test(l1) && await ligneFacture(pg, '7001').count() === 0, '3. … le registre le dit aussi, et la vente n’est plus « à envoyer »', l1);
       });
       await essaie('7007 : panne', async () => {
         await ligneFacture(pg, '7007').scrollIntoViewIfNeeded();
-        await ligneFacture(pg, '7007').locator('[data-fp-vente="a-faire"]').click();
+        await ligneFacture(pg, '7007').locator('[data-fa-ligne-geste="envoyer"]').click();
         const f = pg.locator('[data-fp-feuille-vente="7007"]');
         await f.locator('[data-fp-emettre-envoyer]').waitFor({ timeout: 6000 });
         await f.locator('[data-fp-emettre-envoyer]').click();
@@ -278,17 +268,18 @@ const mesurer = (pg, sel) => pg.evaluate((sel) => {
         await pg.keyboard.press('Escape');
         await f.waitFor({ state: 'detached', timeout: 4000 });
         await pg.waitForTimeout(600);
-        const l = (await ligneFacture(pg, '7007').innerText()).replace(/\s+/g, ' ');
-        dit(!/envoyée le/.test(l) && /pas encore envoyée/.test(l), '3. … et la ligne dit « émise, pas encore envoyée »', l);
+        const p7 = pieceRegistre(pg, '7007'); const l = await texte(p7);
+        dit(!/Envoyée le/i.test(l) && await p7.getAttribute('data-fa-etat') !== 'envoyee' && await p7.locator('[data-fa-renvoyer="7007"]').count() === 1 && await ligneFacture(pg, '7007').count() === 1, '3. … le registre la garde « à envoyer », jamais « envoyée »', l);
       });
       dit(!errs.length, '6. aucune erreur d’app', errs.join(' | ').slice(0, 300));
       await ctx.close();
 
       // Le journal des envois en mode stream : le destinataire est caché.
       if (nom === '1512 clair' || nom === '390 clair') {
-        const o3 = await ouvrir(b, vp, sombre, { stream: true });
+        const o3 = await ouvrir(b, vp, sombre, { stream: true, tab: 'ventes', design2: true });
         await essaie('stream', async () => {
-          await ligneFacture(o3.pg, '7002').locator('[data-fp-vente="envoyee"]').click();
+          await o3.pg.waitForTimeout(2500); await CF.terminees(o3.pg);
+          await (await CF.celluleFacture(o3.pg, '7002', { tel })).locator('[data-fa-etat="envoyee"]').click();
           const f = o3.pg.locator('[data-fp-feuille-vente="7002"]');
           await f.locator('[data-fp-journal]').waitFor({ timeout: 6000 });
           await o3.pg.waitForTimeout(400);

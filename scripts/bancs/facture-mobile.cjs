@@ -136,13 +136,14 @@ const ouvrir = async (b, vp, sombre, { vrmPret = true } = {}) => {
     }
     return rep(400, {});
   });
-  await pg.route(/\/api\/(?!compte\?mode=facture-pro)/, (r) => r.fulfill({ status: 200, contentType: 'application/json', body: '{"pret":true}' }));
-  await pg.goto(`http://localhost:${PORT}/?tab=cat_ventes`, { waitUntil: 'domcontentloaded' });
-  await pg.locator('.vrm-sale-row[data-tx] .vrm-ledger-sale-toggle').first().waitFor({ timeout: 30000 });
+  await pg.route(/\/api\/(?!compte\?mode=facture-pro)/, (r) => r.fulfill({ status: 200, contentType: 'application/json', body: require('./_offre-servie.cjs').corpsApi(r.request().url()) }));   // (1er janv. 2027) l'offre servie
+  await pg.goto(`http://localhost:${PORT}/?tab=invoices`, { waitUntil: 'domcontentloaded' });
+  await pg.locator('[data-fa-ligne]').first().waitFor({ timeout: 30000 });
   await pg.waitForTimeout(1500);
   return { ctx, pg, errs };
 };
-const ligneFacture = (pg, tx) => pg.locator(`.vrm-sale-row[data-tx="${tx}"] [data-fp-forme="ligne"]`).first();
+// (1er janv. 2027) La rangée de l'ancien écran Ventes n'est plus rendue : la même feuille s'ouvre depuis Argent → Factures (comme facture-en-tva).
+const ligneFacture = (pg, tx) => pg.locator(`[data-fa-ligne="${tx}"]`).first();
 
 // Les mesures, dans la page : débordements, miniature, tableau.
 const mesurer = (pg) => pg.evaluate(() => {
@@ -197,10 +198,11 @@ const mesurer = (pg) => pg.evaluate(() => {
       await essaie('feuille', async () => {
         await ligneFacture(pg, '7020').waitFor({ timeout: 8000 });
         await ligneFacture(pg, '7020').scrollIntoViewIfNeeded();
-        await ligneFacture(pg, '7020').locator('[data-fp-vente="a-faire"]').click();
+        await ligneFacture(pg, '7020').locator('[data-fa-ligne-geste="envoyer"]').click();
         const f = pg.locator('[data-fp-feuille-vente="7020"]');
         await f.locator('[data-fp-apercu]').waitFor({ timeout: 6000 });
-        dit(await f.locator('[data-fp-anglais]').getAttribute('data-fp-anglais') === '1', '0. acheteuse aux Pays-Bas : facture bilingue pré-cochée');
+// (1er déc.) Plus de case « en anglais » : la langue suit la destination, dite sur la puce.
+        dit(await f.locator('[data-fp-langue-puce]').getAttribute('data-fp-langue-puce') === 'en', '0. acheteuse aux Pays-Bas : facture bilingue (français + anglais), sans rien demander');
         await f.locator('[data-fp-apercu]').scrollIntoViewIfNeeded();
         await pg.waitForTimeout(400);
         if (SHOTS) await pg.screenshot({ path: path.join(SHOTS, `fm-apercu-${nf}.png`) });
@@ -280,7 +282,7 @@ const mesurer = (pg) => pg.evaluate(() => {
         const o = await ouvrir(b, vp, sombre, { vrmPret: false });
         await essaie('vrm fermé', async () => {
           await ligneFacture(o.pg, '7020').scrollIntoViewIfNeeded();
-          await ligneFacture(o.pg, '7020').locator('[data-fp-vente="a-faire"]').click();
+          await ligneFacture(o.pg, '7020').locator('[data-fa-ligne-geste="envoyer"]').click();
           const f = o.pg.locator('[data-fp-feuille-vente="7020"]');
           await f.locator('[data-fp-apercu]').waitFor({ timeout: 6000 });
           const bloque = f.locator('.vrm-fp-gestes.is-bas [data-fp-bloque]');
@@ -296,7 +298,7 @@ const mesurer = (pg) => pg.evaluate(() => {
         const o2 = await ouvrir(b, vp, sombre);
         await essaie('émise', async () => {
           await ligneFacture(o2.pg, '7020').scrollIntoViewIfNeeded();
-          await ligneFacture(o2.pg, '7020').locator('[data-fp-vente="a-faire"]').click();
+          await ligneFacture(o2.pg, '7020').locator('[data-fa-ligne-geste="envoyer"]').click();
           const f = o2.pg.locator('[data-fp-feuille-vente="7020"]');
           await f.locator('[data-fp-emettre]').waitFor({ timeout: 6000 });
           await f.locator('[data-fp-emettre]').click();

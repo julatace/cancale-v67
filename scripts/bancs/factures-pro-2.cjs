@@ -139,7 +139,7 @@ const ouvrir = async (b, vp, sombre) => {
     }
     return rep(400, {});
   });
-  await pg.route(/\/api\/(?!compte\?mode=facture-pro)/, (r) => r.fulfill({ status: 200, contentType: 'application/json', body: '{"pret":true}' }));
+  await pg.route(/\/api\/(?!compte\?mode=facture-pro)/, (r) => r.fulfill({ status: 200, contentType: 'application/json', body: require('./_offre-servie.cjs').corpsApi(r.request().url()) }));   // (1er janv. 2027) l'offre servie
   await pg.goto(`http://localhost:${PORT}/?tab=invoices`, { waitUntil: 'domcontentloaded' });
   return { ctx, pg, errs };
 };
@@ -247,7 +247,7 @@ const confirmer = async (pg, nom) => { const b = pg.getByRole('button', { name: 
         }
       });
       await essaie('Envoi automatique', async () => {
-        if (!tel) await pg.getByRole('button', { name: 'Ma facture' }).first().click();
+        if (!tel && !(await pg.locator('[data-fp-auto]').isVisible().catch(() => false))) await pg.getByRole('button', { name: 'Ma facture' }).first().click();
         const a = pg.locator('[data-fp-auto]');
         await a.waitFor({ timeout: 8000 });
         dit(await a.getAttribute('data-fp-auto') === 'off' && !(await a.locator('[data-fp-auto-case]').isChecked()), '7. l’envoi automatique est ÉTEINT par défaut');
