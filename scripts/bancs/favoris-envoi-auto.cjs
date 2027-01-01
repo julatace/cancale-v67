@@ -19,7 +19,8 @@
 const fs = require('fs'), path = require('path');
 const { creer, attendre, DIST0, DEV, COMPTES } = require('./_favoris-iphone-monde.cjs');
 const CAPT = process.env.BANC_CAPTURE || '';
-const FORMES = String(process.env.FORMES || '390-sombre,390-clair,1512-sombre,1512-clair').split(',').filter(Boolean);
+const liste = (v, d) => String(process.env[v] || d).split(',').filter(Boolean);
+const FORMES = liste('FORMES', '390-sombre,390-clair,1512-sombre,1512-clair');
 let ok = 0, ko = 0, nom = '';
 const dit = (bon, cle, quoi, det) => { if (bon) { ok++; console.log(`  ✅ ${cle} ${quoi}`); } else { ko++; console.log(`  ❌ ${cle} ${quoi}${det !== undefined ? ' — ' + String(typeof det === 'string' ? det : JSON.stringify(det)).slice(0, 700) : ''}`); } };
 const photo = async (pg, n) => { if (!CAPT) return; fs.mkdirSync(CAPT, { recursive: true }); await pg.screenshot({ path: path.join(CAPT, `${nom}-${n}.png`) }).catch(() => {}); };
