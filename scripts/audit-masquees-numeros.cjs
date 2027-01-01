@@ -69,10 +69,11 @@ const MUTATIONS = {
   cle_nue: { app: (s) => s.replace('return autre ? `${brut}@${moi}` : brut;', 'return brut;') },
 };
 
+// Les imports voisins (`./i18n/…`) visent le vrai dossier src : le module joué vit dans le dossier temporaire.
+const versSrc = (t) => t.replace(/(from\s+['"])\.\//g, (_, a) => a + require('url').pathToFileURL(path.join(__dirname, '..', 'src')).href + '/');
 async function charger(srcRech) {
   const f = path.join(os.tmpdir(), `rechercheNumero-masq-${process.pid}-${Math.random().toString(36).slice(2)}.mjs`);
-  // (1er janv.) Le module lit ses mots par `tr` : ses imports relatifs pointent vers le vrai `src/`.
-  fs.writeFileSync(f, srcRech.replace(/from '\.\//g, `from '${require('url').pathToFileURL(path.join(__dirname, '..', 'src')).href}/`));
+  fs.writeFileSync(f, versSrc(srcRech));
   try { return await import(f); } finally { try { fs.unlinkSync(f); } catch (_) {} }
 }
 

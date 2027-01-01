@@ -45,6 +45,8 @@ export function comparaisonMemePoint({ maintenant = Date.now(), mode = 'mois', c
   if (typeof couvert === 'function' && !couvert(B.prev.de)) return tait('couverture');
   const p = Number(prev.valeur), c = Number(cur.valeur);
   if (!(p > 0)) return tait('vide');
+  // (1er janv. 2027) Rien encore dans la période en cours (le 1er du mois, au matin) : « ▼ 100 % » ne compare rien, il inquiète. La ligne se tait.
+  if (!(c > 0)) return tait('rien');
   const pct = Math.round(((c - p) / p) * 100);
   return { pct: Object.is(pct, -0) ? 0 : pct, raison: '', cur: c, prevValeur: p, ...B };
 }

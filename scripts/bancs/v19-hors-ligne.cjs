@@ -51,7 +51,7 @@ const srv = http.createServer((q, r) => {
 });
 const vignette = (g) => { let h = 0; for (const c of String(g)) h = (h * 31 + c.charCodeAt(0)) >>> 0; return `<svg xmlns="http://www.w3.org/2000/svg" width="400" height="400"><rect width="400" height="400" fill="hsl(${h % 360},18%,30%)"/><path d="M60 260 L210 150 L340 200 L340 270 Z" fill="hsl(${h % 360},20%,72%)"/></svg>`; };
 
-let ko = 0;
+let ko = 0; const HTML_VU = {};
 const dit = (bon, quoi, detail) => { if (!bon) ko++; console.log(`  ${bon ? '✅' : '❌'} ${quoi}${detail ? ' — ' + detail : ''}`); };
 
 // `etat.mode` : 'ok' | 'hors' (rien ne sort) | 'panne' (la base répond 503, le site va bien) | 'lent' (chaque réponse après `etat.lenteur` ms)
@@ -102,9 +102,13 @@ const FILMEUR = () => {
     const W = innerWidth, H = innerHeight, lignes = {}, vus = {}, mentions = [], brut = {}; let os = 0;
     const w = document.createTreeWalker(document.body, 4), rg = document.createRange();
     for (let t = w.nextNode(); t; t = w.nextNode()) {
-      const s = t.nodeValue.replace(/\s+/g, ' ').trim(); if (s.length < 2) continue;
+      // Des morceaux de texte qui se suivent (React les sépare, la copie les réunit) sont UN texte ; sa place part de sa première lettre.
+      if (t.previousSibling && t.previousSibling.nodeType === 3) continue;
+      let fin = t, brutT = t.nodeValue; while (fin.nextSibling && fin.nextSibling.nodeType === 3) { fin = fin.nextSibling; brutT += fin.nodeValue; }
+      const s = brutT.replace(/\s+/g, ' ').trim(); if (s.length < 2) continue;
       const p = t.parentElement; if (!p || /^(STYLE|SCRIPT|TEMPLATE|NOSCRIPT|TITLE)$/i.test(p.tagName) || p.closest('.vrm-sr-seul,[data-n-pastille]')) continue;
-      rg.selectNodeContents(t); const r = rg.getBoundingClientRect();
+      let d0 = t; while (d0 !== fin && !d0.nodeValue.trim()) d0 = d0.nextSibling;
+      rg.setStart(d0, Math.max(0, d0.nodeValue.search(/\S/))); rg.setEnd(fin, fin.nodeValue.length); const r = rg.getBoundingClientRect();
       if (r.width < 4 || r.height < 4 || r.bottom <= 0 || r.top >= H || r.right <= 0 || r.left >= W || !vis(p)) continue;
       if (MENTION.test(s)) mentions.push([s.slice(0, 70), Math.round(r.left), Math.round(r.top)]);
       if (p.closest('[data-hors-ligne-badge],[data-etat-reseau]')) continue;
@@ -123,7 +127,8 @@ const FILMEUR = () => {
   F.prendre = prendre;
   setInterval(prendre, 100);
 };
-const PERISSABLE = /^\d+ (h|min|j)$|Extension|sur Chrome|^Voir$|à jour|il y a|à l.instant|\bs$|mis à jour|vérifié|en direct|réglé|lu à|bon(jour|soir)/i;
+// « Favoris en cours de lecture · Pourquoi » : hors ligne, VRM se tait exprès (rien n'est en cours de lecture).
+const PERISSABLE = /en cours de lecture|^Pourquoi|^\d+ (h|min|j)$|Extension|sur Chrome|^Voir$|à jour|il y a|à l.instant|\bs$|mis à jour|vérifié|en direct|réglé|lu à|bon(jour|soir)/i;
 // Ce que le film dit. `sauf` : des textes qui vivent (l'heure, un compte à rebours).
 function lire(f, { depuis = 0 } = {}) {
   // Une entrée EN TRANSITION (l'écran qui glisse de 6 px au toucher) n'est pas un saut : on compare les états posés.
@@ -162,7 +167,7 @@ function juger(T, nom, r, enLigne, { mention = true, sonde = false } = {}) {
   for (const s of r.sauts.slice(0, 2)) if (s.html) console.log('      avant : ' + s.html[0] + '\n      après : ' + s.html[1]);
   dit(!r.sauts.length && r.cls < 0.02, `${T} F1 ${nom} : rien ne bouge`, r.sauts.length || r.cls >= 0.02 ? `sauts ${r.sauts.length}, CLS ${r.cls} ${JSON.stringify(r.decal.slice(0, 3))}` : '');
   dit(!r.gris.length && !r.trous.length && !(r.fin && r.fin.os), `${T} F2 ${nom} : aucune donnée remplacée par du gris`, r.gris.length || r.trous.length || (r.fin && r.fin.os) ? `gris ${r.gris.length}, trous ${r.trous.length} ${JSON.stringify(r.trous.slice(0, 2))}, os à la fin ${r.fin && r.fin.os}` : '');
-  if (enLigne) { const p = perdues(enLigne, r.fin && r.fin.lignes); dit(!p.length, `${T} F3 ${nom} : les données vues en ligne sont là (${Object.keys(enLigne).length} lignes)`, p.length ? `${p.length} perdues : ${JSON.stringify(p.slice(0, 6))}` : ''); }
+  if (enLigne) { const p = perdues(enLigne, r.fin && r.fin.lignes); dit(!p.length, `${T} F3 ${nom} : les données vues en ligne sont là (${Object.keys(enLigne).length} lignes)`, p.length ? `${p.length} perdues : ${JSON.stringify(p.slice(0, 6))}` : ''); const H = HTML_VU[nom.split(' ')[1]] || {}; if (p.length && H[p[0]]) console.log('      en ligne : ' + H[p[0]]); }
   if (mention) { const M = [...r.mentions]; const bonnes = M.filter((m) => /^Hors ligne · données d(e|u) /.test(m)), autres = M.filter((m) => !bonnes.includes(m) && !(sonde && /^(Vu à|Mise à jour)/.test(m))); dit(bonnes.length === 1 && !autres.length && r.ensemble <= 1 && !r.revenue, `${T} F4 ${nom} : une seule mention`, JSON.stringify({ bonnes, autres })); }
   dit(r.premier != null && r.premier < 3000, `${T} F5 ${nom} : le premier écran en moins de 3 s`, r.premier + ' ms');
 }
@@ -188,7 +193,7 @@ async function main() {
         for (let i = 0; i < 40 && !(await lireCoffrePage(pg, UID, 'vrm_hl_photo_' + UID)); i++) await pg.waitForTimeout(500);
         // EN LIGNE : chaque écran, deux passages (le second est ce que le vendeur a vu en dernier).
         const vu = {};
-        for (const tour of [1, 2]) for (const e of ECRANS) { await aller(pg, e.aller); etape(e.nom); await pg.waitForTimeout(6000); const f = await pg.evaluate(() => { window.__film.debut(); window.__film.prendre(); return window.__film.ech[0]; }); vu[e.nom] = f.lignes; await pg.screenshot({ path: path.join(SHOTS, `${W}-en-ligne-${e.nom}.jpg`), type: 'jpeg', quality: 70 }).catch(() => {}); if (f.os) console.log('    (encore', f.os, 'briques en ligne sur', e.nom + ')'); }
+        for (const tour of [1, 2]) for (const e of ECRANS) { await aller(pg, e.aller); etape(e.nom); await pg.waitForTimeout(6000); const f = await pg.evaluate(() => { window.__film.debut(); window.__film.prendre(); return { ...window.__film.ech[0], html: window.__film.html[window.__film.ech[0].et] }; }); vu[e.nom] = f.lignes; HTML_VU[e.nom] = f.html || {}; await pg.screenshot({ path: path.join(SHOTS, `${W}-en-ligne-${e.nom}.jpg`), type: 'jpeg', quality: 70 }).catch(() => {}); if (f.os) console.log('    (encore', f.os, 'briques en ligne sur', e.nom + ')'); }
         // L'écran vrai de chaque onglet range sa copie : la page en haut, un instant au repos.
         const pretSW = () => pg.evaluate(async () => { const c = await caches.open('vrm-shell-v6'); const r = await c.match('/'); if (!r) return false; const n = (await (await fetch('/hors-ligne-assets.json')).json()).fichiers || []; let ok = 0; for (const f of n) if (await c.match(f)) ok++; return ok >= n.length * 0.98; }).catch(() => false);
         let p = false; for (let i = 0; i < 80 && !(p = await pretSW()); i++) await pg.waitForTimeout(500); if (!p) console.log('    (morceaux pas tous rangés par le service worker)');

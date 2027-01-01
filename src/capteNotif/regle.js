@@ -98,11 +98,22 @@ const lireLocal = () => { try { const v = localStorage.getItem(CLE_CAPTE_LOCAL);
 // carte du logo et annoncé par l'extension) : l'état de l'extension n'est relu que
 // toutes les 20 s, le bouton ne doit pas revenir en arrière entre-temps.
 let dernier = null;   // { coupe, at }
+// (31 déc., v20-reglages) SON choix fait pendant que l'extension se tait : gardé (cet appareil), montré, et renvoyé dès qu'elle répond.
+//   Avant : une minute plus tard le bouton revenait en arrière et l'extension n'avait rien reçu.
+export const CLE_CAPTE_ATTENTE = 'vrm_capte_attente';
+const lireAttente = () => { try { const v = localStorage.getItem(CLE_CAPTE_ATTENTE); return v === 'non' ? true : v === 'oui' ? false : null; } catch (_) { return null; } };
+const poserAttente = (v) => { try { if (v === null) localStorage.removeItem(CLE_CAPTE_ATTENTE); else localStorage.setItem(CLE_CAPTE_ATTENTE, v ? 'non' : 'oui'); } catch (_) {} };
+let renvoi = false;
+function renvoyerAttente(voulu) {
+  if (renvoi) return;
+  renvoi = true;
+  Promise.resolve().then(() => ext.regler(voulu)).then((r) => { if (r && r.ok && lireAttente() === voulu) { poserAttente(null); dernier = { coupe: voulu, at: Date.now() }; } }).catch(() => {}).then(() => { renvoi = false; });
+}
 if (typeof window !== 'undefined') {
   try {
     window.addEventListener('vrm:ext', (e) => {
       const ev = e && e.detail;
-      if (ev && ev.type === 'maj' && ev.quoi === 'capteReglage' && typeof ev.coupe === 'boolean') { dernier = { coupe: ev.coupe, at: Date.now() }; abonnes.forEach((f) => { try { f(); } catch (_) {} }); }
+      if (ev && ev.type === 'maj' && ev.quoi === 'capteReglage' && typeof ev.coupe === 'boolean') { poserAttente(null); dernier = { coupe: ev.coupe, at: Date.now() }; abonnes.forEach((f) => { try { f(); } catch (_) {} }); }
     });
   } catch (_) {}
 }
@@ -110,7 +121,13 @@ if (typeof window !== 'undefined') {
 export function capteCoupe() {
   if (dernier && Date.now() - dernier.at < 60000) return dernier.coupe;
   let e = null; try { e = ext.coupe(); } catch (_) { e = null; }
-  if (e === true || e === false) return e;
+  if (e === true || e === false) {
+    const voulu = lireAttente();
+    if (voulu === null) return e;
+    if (voulu === e) { poserAttente(null); return e; }
+    renvoyerAttente(voulu);
+    return voulu;
+  }
   return lireLocal() === true;
 }
 export function capteCoupeConnuDeLExtension() { try { const e = ext.coupe(); return e === true || e === false; } catch (_) { return false; } }
@@ -119,6 +136,7 @@ export async function reglerCapte(coupe) {
   dernier = { coupe: coupe === true, at: Date.now() };
   abonnes.forEach((f) => { try { f(); } catch (_) {} });
   let r = null; try { r = await ext.regler(coupe === true); } catch (_) { r = null; }
+  poserAttente(r && r.ok ? null : coupe === true);
   abonnes.forEach((f) => { try { f(); } catch (_) {} });
   return !!(r && r.ok);
 }

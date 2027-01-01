@@ -63,7 +63,9 @@ function banc(){
  const ls=await imp('src/impression/lotSimple.js'),sel=await imp('src/lotSelection.js'),th=await imp('src/impression/thermique.js'),rl=await imp('src/impression/retoursLot.js');   // (16 nov.) les retours du lot : les VRAIES règles
  // (24 déc., proposition 104) l'impression relit d'abord les ventes : les vraies règles de src/relectureImpression.js.
  const rel=await imp('src/relectureImpression.js');
- regles={ciblesRelecture:rel.ciblesRelecture,requetesRelecture:rel.requetesRelecture,verdictRelecture:rel.verdictRelecture,sansAnnulees:rel.sansAnnulees,RELECTURE_ATTENTE_MS:rel.RELECTURE_ATTENTE_MS,lireTout:async()=>[],classifyOrderStatus:()=>'',formatRetenu:ls.formatRetenu,signatureLot:ls.signatureLot,absentsDuLot:ls.absentsDuLot,cochesParDefaut:sel.cochesParDefaut,selectionImprimable:sel.selectionImprimable,TAMPONS_IMPR:th.TAMPONS,estRetour:rl.estRetour,motsTamponRetour:rl.motsTamponRetour};
+ // (31 déc.) le tampon attend l'offre et les N° : les VRAIES règles de src/impression/lecturesTampon.js, offre lue et N° sûrs dans ce jeu.
+ const lt=await imp('src/impression/lecturesTampon.js');
+ regles={manqueAuTampon:lt.manqueAuTampon,empreinteOffre:lt.empreinteOffre,attendreTamponLu:(m)=>lt.attendreLectures(m,{ms:0}),demanderSansNumero:async(m)=>!m,identitesPasLues:()=>false,reglePlanCourante:()=>({plan:'illimite'}),abonnementPublie:()=>({plan:'illimite'}),noterNumsImprimes:()=>{},ciblesRelecture:rel.ciblesRelecture,requetesRelecture:rel.requetesRelecture,verdictRelecture:rel.verdictRelecture,sansAnnulees:rel.sansAnnulees,RELECTURE_ATTENTE_MS:rel.RELECTURE_ATTENTE_MS,lireTout:async()=>[],classifyOrderStatus:()=>'',formatRetenu:ls.formatRetenu,signatureLot:ls.signatureLot,absentsDuLot:ls.absentsDuLot,cochesParDefaut:sel.cochesParDefaut,selectionImprimable:sel.selectionImprimable,TAMPONS_IMPR:th.TAMPONS,estRetour:rl.estRetour,motsTamponRetour:rl.motsTamponRetour};
  // 1 + 2 : progression après lecture ; le 2e bordereau illisible est nommé, seul le 1er est marqué.
  {
   const f=banc();let liberer;let n=0;f.c.lireBaseRelue=()=>new Promise(r=>{liberer=r;n++;});
@@ -93,6 +95,13 @@ function banc(){
   const o=banc();o.c.composerBordereaux=async(items)=>{o.c.AUTH.user.id='B';return{bytes:new Uint8Array([1]),count:items.length,reussis:items.map((_,i)=>i),rates:[]};};
   const fin=o.fin();o.c.executer(new Set(['a','b']));await fin;
   assert.equal(o.marques.length,0);assert.equal(o.poses.setImprEtat,undefined);assert.equal(o.echecs.length,1);assert.equal(o.echecs[0].err.message,'impr.change');
+ }
+ // 5 : l'offre n'est pas encore lue ⇒ rien n'est composé, rien ouvert, rien marqué (un tampon faux envoie le mauvais article).
+ {
+  const u=banc();let compose=0;u.c.reglePlanCourante=()=>({plan:null});u.c.abonnementPublie=()=>null;
+  const vrai=u.c.composerBordereaux;u.c.composerBordereaux=async(i)=>{compose++;return vrai(i);};
+  const fin=u.fin();u.c.executer(new Set(['a','b']));await Promise.race([fin,new Promise(r=>setTimeout(r,1500))]);
+  assert.equal(compose,0,'offre pas lue : aucun bordereau composé');assert.equal(u.marques.length,0);assert.equal(u.poses.setImprEtat,undefined);
  }
  console.log('OK : progression après lecture, raté nommé et seul le sorti marqué, panne sans rien ouvert puis « Réessayer » sur la même sélection, aucun marquage après changement de compte.');
 })().catch(e=>{console.error(e);process.exitCode=1;});

@@ -39,9 +39,9 @@ const MUTS = {
   'geste-attend-tout': ['src/ecrans/Comptabilite.jsx', 'if (_vague[i][0] === set)', 'if (true)'],
   'moteur-sous-le-doigt': ['src/App.jsx', 'const reste = REPOS_DOIGT_MS - (Date.now() - _dernierDoigt);', 'const reste = 0;'],
   'saisie-dite-publication': ['src/clesPublications.js', "'vrm_colis_aposter', 'vrm_colis_prets'", "'vinted_annonce_numeros', 'vrm_colis_aposter', 'vrm_colis_prets'"],
-  'onglet-de-site-dans-le-toucher': ['src/App.jsx', 'NAV_ESPACE.aller(site, onglet, (tab, faire) => demanderEcran(tab, faire, site))', 'NAV_ESPACE.aller(site, onglet)'],
+  'onglet-de-site-dans-le-toucher': ['src/App.jsx', 'NAV_ESPACE.aller(site, onglet, (tab, faire, sub) => demanderEcran(tab, faire, site, sub))', 'NAV_ESPACE.aller(site, onglet)'],
   // (31 déc.) l'appel passe par une flèche (l'aperçu de l'écran visé a besoin du site) : elle doit encore appeler demanderEcran.
-  'onglet-de-site-fleche-vide': ['src/App.jsx', 'NAV_ESPACE.aller(site, onglet, (tab, faire) => demanderEcran(tab, faire, site))', 'NAV_ESPACE.aller(site, onglet, (tab, faire) => faire())'],
+  'onglet-de-site-fleche-vide': ['src/App.jsx', 'NAV_ESPACE.aller(site, onglet, (tab, faire, sub) => demanderEcran(tab, faire, site, sub))', 'NAV_ESPACE.aller(site, onglet, (tab, faire, sub) => faire())'],
   'onglet-jamais-simple': ['src/App.jsx', "    if (NAV_TACHE.jeton !== jeton) return;\n    noterNavigationSimple(tab);", "    if (NAV_TACHE.jeton !== jeton) return;"],
   'onglet-mal-nomme': ['src/App.jsx', 'redirigerOnglet(c.tab, c.section || null, ONGLETS_DEPLACES).tab, () =>', 'c.tab, () =>'],
   'colonne-dans-le-toucher': ['src/App.jsx', '{ demanderEcran(t.id, () => setTab(t.id)); return; }', '{ noterNavigationSimple(t.id); setTab(t.id); return; }'],
@@ -148,7 +148,7 @@ window.pret = true;
   // (31 déc.) Depuis l'aperçu de l'écran visé (v18-fluide, a80344f421), le 3e argument est une flèche qui passe le site :
   // l'appel se lit jusqu'à SA fin de ligne (`…);`), et la flèche doit appeler `demanderEcran(tab, faire, …)`.
   const horsDemande = [...A.matchAll(/NAV_ESPACE\.aller\(site, onglet([^\n]*?)\);/g)].map((m) => m[1]);
-  dit(horsDemande.length === 1 && /^, (?:demanderEcran|\(tab, faire(?:, sub)?\) => demanderEcran\(tab, faire[,)])/.test(horsDemande[0]) && /if \(demander\) \{ const v = c\.reglagesSite \? \{ tab: 'settings', sub: null \} : redirigerOnglet\(c\.tab, c\.section \|\| null, ONGLETS_DEPLACES\); demander\(v\.tab, \(\) => NAV_ESPACE\.aller\(site, o\.id\), v\.sub\); return; \}/.test(A), 'S10 un onglet d’un site (Vinted, eBay) passe par `demanderEcran` : l’écran gardé revient, le toucher répond', horsDemande.join(' | '));
+  dit(horsDemande.length === 1 && /^, (?:demanderEcran|\(tab, faire, sub\) => demanderEcran\(tab, faire, site, sub\))/.test(horsDemande[0]) && /if \(demander\) \{ const v = c\.reglagesSite \? \{ tab: 'settings', sub: null \} : redirigerOnglet\(c\.tab, c\.section \|\| null, ONGLETS_DEPLACES\); demander\(v\.tab, \(\) => NAV_ESPACE\.aller\(site, o\.id\), v\.sub\); return; \}/.test(A), 'S10 un onglet d’un site (Vinted, eBay) passe par `demanderEcran` : l’écran gardé revient, le toucher répond', horsDemande.join(' | '));
   dit(/\{ demanderEcran\(t\.id, \(\) => setTab\(t\.id\)\); return; \}/.test(A), 'S11 la colonne de l’ordinateur aussi');
   dit(/noterNavigationSimple\(t\); setTabBrut\(t\);/.test(A) && /noterNavigationSimple\(dernierN1Ref\.current \|\| 'journee'\); setTab\(/.test(A), 'S12 « ‹ » et le retour du téléphone reprennent l’écran gardé');
   void E;

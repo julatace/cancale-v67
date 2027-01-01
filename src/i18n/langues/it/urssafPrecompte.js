@@ -77,9 +77,10 @@ export default {
   "cot.passage": "visto Pro il {date}, da verificare",
   "cot.zero": "Conferma comunque 0 € all'URSSAF",
   "cot.payes": "{x} di contributi",
-  "cot.aideRegle": "Account Vinted Pro: da gennaio 2027 Vinted trattiene i contributi e comunica le tue vendite. Gli altri account si dichiarano come prima. Un mese senza vendite pagate: dichiara 0 € all'URSSAF. Con un'altra attività, conferma anche 0 € se non ha reso nulla. Controlla nel tuo spazio URSSAF.",
   "cot.apres": "≈ {x} dopo i contributi",
   "cot.preleve": "Trattenuto da {site}",
   "cot.tauxLu": "Aliquota letta su {site}: {t} %",
   "cot.sur": "su {x}",
+  "cot.ebayPeut": "Forse eBay ha già trattenuto: verifica prima di dichiarare",
+  "cot.aideRegle": "Account Vinted Pro: da gennaio 2027 Vinted trattiene i contributi e comunica le tue vendite. Gli altri account si dichiarano come prima. Un mese senza vendite pagate da queste piattaforme: dichiara 0 € (regola delle FAQ dell'URSSAF). Se un'altra attività non ha reso nulla quel mese, le FAQ non lo precisano: non lo sappiamo, conferma 0 € per prudenza. Controlla nel tuo spazio URSSAF.",
 };

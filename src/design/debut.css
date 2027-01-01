@@ -77,7 +77,7 @@
   html:root:root body .pe-fin { border: 1px solid var(--db-bord) !important; border-radius: 12px !important; background: var(--db-carte) !important; animation: db-entre 260ms var(--db-courbe) both !important; }
 
   /* ── 5 · Un compte arrive ── une carte de l'app, la photo dans son cadre, la coche teal. */
-  html:root:root body .n-ca { --ca-vert: var(--db-vif); --ca-av: 72px; width: min(340px, calc(100vw - 32px)) !important; border: 1px solid var(--db-bord) !important; border-radius: 12px !important; background: var(--db-carte) !important; color: var(--db-encre) !important; box-shadow: none !important; }
+  html:root:root body .n-ca { --ca-vert: var(--db-vif); --ca-av: 80px; width: min(340px, calc(100vw - 32px)) !important; border: 1px solid var(--db-bord) !important; border-radius: 12px !important; background: var(--db-carte) !important; color: var(--db-encre) !important; box-shadow: none !important; }
   html:root:root body .n-ca::before { display: none !important; }
   html:root:root body .n-ca-toucher { padding: 22px 20px 20px !important; border-radius: 12px !important; }
   html:root:root body .n-ca-av-rond { border-radius: 10px !important; box-shadow: none !important; }

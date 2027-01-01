@@ -12,9 +12,11 @@
 // horaire crient (« page publique et accès en désaccord »). scripts/audit-vitrine-acces.cjs le prouve.
 export const ACCES_OFFERT = true;
 
-// `true` le jour où la fiche de l'extension existe sur le Chrome Web Store
-// (aujourd'hui elle s'installe à la main, VRM guide pas à pas).
-export const EXTENSION_SUR_LE_STORE = false;
+// `true` le jour où la fiche de l'extension existe sur le Chrome Web Store (aujourd'hui elle s'installe à la main, VRM guide
+// pas à pas). (1er janv.) DÉDUIT de l'adresse de la fiche (src/extensionLien.js `EXTENSION_STORE_URL`, le seul réglage) : l'accueil
+// ne peut plus dire « en un clic » quand l'extension s'installe à la main, ni l'inverse.
+import { ajoutParBoutique } from './extensionLien.js';
+export const EXTENSION_SUR_LE_STORE = ajoutParBoutique();
 
 // `true` quand la page d'accueil parle du détourage du Studio photo (18 déc. : il se fait dans le navigateur, sans
 // clé, pour tous). Tant qu'il vaut `false`, la page n'en dit RIEN (Julien n'a pas demandé d'en parler).

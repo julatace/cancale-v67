@@ -42,6 +42,8 @@ const ORIGINE = `http://localhost:${PORT}`;
 const SHOTS = process.env.SHOTS || path.join(__dirname, 'captures', 'parcours-nouveau');
 fs.mkdirSync(SHOTS, { recursive: true });
 const liste = (v, d) => String(process.env[v] || d).split(',').map((x) => x.trim()).filter(Boolean);
+// Les étapes de l'aperçu (vitrine, inscription, puis le parcours) : lues dans la règle de l'app, jamais recopiées.
+const ETAPES_APERCU = ['vitrine', 'inscription', ...eval(/ETAPES_NOUVEAU = Object\.freeze\((\[[^\]]+\])\)/.exec(fs.readFileSync(path.join(__dirname, '..', '..', 'src', 'parcoursNouveau', 'regle.js'), 'utf8'))[1])];
 const LARGEURS = liste('LARGEURS', '390,1512').map(Number);
 const THEMES = liste('THEMES', 'clair,sombre');
 // (20 nov.) La partie P (le parcours) vit dans scripts/bancs/demarrage-parcours.cjs (« Bien démarrer », six pages poussées).
@@ -378,17 +380,17 @@ async function partieAdmin(nav, W, theme) {
   dit(!!f, `${etq} aperçu : le parcours d'un compte neuf, dans le cadre`);
   if (f) {
     const e0 = await f.getAttribute('[data-parcours-nouveau]', 'data-pn-etape').catch(() => null);
-    dit(e0 === 'bienvenue', `${etq} aperçu : étape 3 / 10 · Bienvenue`, e0);
+    dit(e0 === ETAPES_APERCU[2], `${etq} aperçu : étape 3 / ${ETAPES_APERCU.length} · la première du parcours`, e0);
     const bac = await f.evaluate(() => ({ attr: document.documentElement.getAttribute('data-vrm-bac-a-sable'), exemple: document.documentElement.getAttribute('data-vrm-exemple'), idb: typeof window.indexedDB, sess: (() => { try { return JSON.parse(localStorage.getItem('vrm_session') || 'null'); } catch (_) { return null; } })() }));
-    dit(bac.attr === 'bienvenue' && bac.exemple == null && bac.idb === 'undefined' && bac.sess && bac.sess.user && bac.sess.user.id !== PROPRIO, `${etq} aperçu : bac à sable posé (pas sa session, ni IndexedDB, ni bandeau « Exemple »)`, JSON.stringify({ ...bac, sess: bac.sess && bac.sess.user && bac.sess.user.id }));
+    dit(bac.attr === ETAPES_APERCU[2] && bac.exemple == null && bac.idb === 'undefined' && bac.sess && bac.sess.user && bac.sess.user.id !== PROPRIO, `${etq} aperçu : bac à sable posé (pas sa session, ni IndexedDB, ni bandeau « Exemple »)`, JSON.stringify({ ...bac, sess: bac.sess && bac.sess.user && bac.sess.user.id }));
     await pg.screenshot({ path: path.join(SHOTS, `a-${W}-${theme}-00-onglet.png`) });
   }
-  for (const [n, e, sel] of [[4, 'plateformes', '[data-pn-etape="plateformes"]'], [5, 'extension', '[data-pn-etape="extension"]'], [1, 'vitrine', 'body'], [2, 'inscription', 'input[type="email"]'], [10, 'abonnement', '[data-pn-etape="abonnement"]']]) {
+  for (const [n, e, sel] of [...ETAPES_APERCU.slice(2).map((x) => [x, `[data-pn-etape="${x}"]`]), ['vitrine', 'body'], ['inscription', 'input[type="email"]']].map(([x, c]) => [ETAPES_APERCU.indexOf(x) + 1, x, c])) {
     await pg.click(`[data-nc-aller="${e}"]`);
     await pause(400);
     const fe = await attendreCadre(sel);
     const etape = await pg.getAttribute('[data-nc-etape]', 'data-nc-etape');
-    dit(!!fe && etape === `${n}/10`, `${etq} aperçu : « ${e} » (${n}/10)`, etape);
+    dit(!!fe && etape === `${n}/${ETAPES_APERCU.length}`, `${etq} aperçu : « ${e} » (${n}/${ETAPES_APERCU.length})`, etape);
     if (fe && e === 'vitrine') { const t = await fe.evaluate(() => document.body.innerText); dit(/Essayer (VRM )?gratuitement/i.test(t), `${etq} aperçu : la vitrine publique, telle quelle`); }
     await pause(e === 'vitrine' ? 1500 : 600);
     await pg.screenshot({ path: path.join(SHOTS, `a-${W}-${theme}-${String(n).padStart(2, '0')}-${e}.png`) });
@@ -444,11 +446,9 @@ async function partieSignalement(nav, W, theme) {
   await a.pg.goto(ORIGINE + '/?tab=settings', { waitUntil: 'domcontentloaded' });
   await a.pg.waitForSelector('.vrm-main', { timeout: 25000 }).catch(() => {});
   await a.pg.waitForTimeout(1500);
-  // Le geste du vendeur : Paramètres → (sa catégorie, ouverte par _reglages-compat) → « Signaler un problème ».
+  // Le geste du vendeur : Paramètres → Aide → Obtenir de l'aide → « Signaler un problème ».
   await a.pg.waitForSelector('[data-parametres]', { timeout: 20000 }).catch(() => {});
-  const cat = a.pg.locator('[data-categorie-contient~="signaler"]').first();
-  if (await cat.count()) await cat.click().catch(() => {});
-  await a.pg.click('[data-reglage-signaler]', { timeout: 15000 }).catch(() => {});
+  for (const s of ['[data-categorie-ouvrir="aide"]', '[data-sous-ouvrir="obtenir-aide"]', '[data-reglage-signaler]']) await a.pg.click(s, { timeout: 15000 }).catch(() => {});
   const feuille = await a.pg.waitForSelector('[data-signaler-texte]', { timeout: 10000 }).then(() => true).catch(() => false);
   dit(feuille, `${etq} un autre compte ouvre « Signaler un problème »`);
   if (feuille) {

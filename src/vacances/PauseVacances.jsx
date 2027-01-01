@@ -10,38 +10,22 @@
 // ═══════════════════════════════════════════════════════════════════════════
 import React from 'react';
 import { tr } from '../i18n/index.js';
-import { load, save, vmrCmd, onCloudReady } from '../App.jsx';
-import { Groupe, Rangee, Bouton } from '../natif/index.js';
-import { Pourquoi } from '../natif/Actions.jsx';
+import { useArretTout } from '../useArretTout.jsx';
+import { Bouton } from '../natif/index.js';
+import { PorteArret } from '../PorteArret.jsx';
 import '../natif/complements.css';
-import { CLE_PAUSE, avecVacances, etatPause } from '../pauseVacances.js';
 
-const brut = () => { const b = load(CLE_PAUSE, null); return b && typeof b === 'object' && !Array.isArray(b) ? b : {}; };
+// (1er janv. 2027) L'état COMMUN (src/arretTout.js) : un arrêt posé depuis l'extension ou une autre porte se lit ici aussi.
 export function usePauseVacances() {
-  const [e, setE] = React.useState(() => etatPause(brut()));
-  React.useEffect(() => {
-    const f = (ev) => { if (!ev || !ev.detail || ev.detail.k === CLE_PAUSE) setE(etatPause(brut())); };
-    window.addEventListener('vrm:save', f);
-    const fin = onCloudReady(() => setE(etatPause(brut())));
-    return () => { window.removeEventListener('vrm:save', f); fin(); };
-  }, []);
-  const poser = React.useCallback((on) => {
-    const v = avecVacances(brut(), on, Date.now());
-    save(CLE_PAUSE, v); setE(etatPause(v));
-    try { vmrCmd({ cmd: 'toutArreter', on: on === true }); } catch (_) {}
-  }, []);
+  const [e, poserTout] = useArretTout();
+  const poser = React.useCallback((on) => { poserTout(on === true, { vacances: on === true }); }, [poserTout]);
   return [e, poser];
 }
 
+// Mode vacances : LA porte commune ; ici l'arrêt porte son motif (« vacances »), levé avec lui.
 export function InterrupteurVacances() {
-  const [e, poser] = usePauseVacances();
-  return (
-    <Groupe titre={tr('pvac.titre')} pied={tr(e.on ? 'pvac.pied.on' : 'pvac.pied.off')} attrs={{ 'data-pvac': e.on ? (e.vacances ? 'vacances' : 'arret') : 'marche' }}>
-      <Rangee titre={tr('pvac.inter')} sousTitre={tr(e.on ? 'pvac.sous.on' : 'pvac.sous.off')}
-        interrupteur={{ actif: e.on, onChange: (oui) => poser(oui), attrs: { 'data-pvac-inter': '', 'aria-label': tr('pvac.inter') } }}
-        pied={<Pourquoi attrs={{ 'data-pvac-pourquoi': '' }}>{tr('pvac.pourquoi')}</Pourquoi>}/>
-    </Groupe>
-  );
+  const [e] = usePauseVacances();
+  return <div data-pvac={e.on ? (e.vacances ? 'vacances' : 'arret') : 'marche'}><PorteArret porte="vacances" vacances attrsBouton={{ 'data-pvac-inter': '' }}/></div>;
 }
 
 export function BandeauVacances({ cache = false }) {

@@ -19,6 +19,9 @@
 //  être ROUGE (il voit un chiffre qui change).
 // ════════════════════════════════════════════════════════════════════════════
 'use strict';
+// ⚠️ (31 déc.) L'APP COMME SERVIE : sans ceci, la porte des bancs rend le DOM d'avant le 17 nov. (`vrm_banc_dom_ancien`, _garde-reseau.cjs) — ce banc mesurait un autre
+// écran que celui du vendeur.
+process.env.BANC_DESIGN_V2 = 'defaut';
 require('./_porte-banc.cjs');
 const path = require('path'), fs = require('fs'), http = require('http'), zlib = require('zlib');
 const RACINE = path.join(__dirname, '..', '..');
@@ -130,6 +133,7 @@ async function passage(nav, port, W, mutee) {
     out[id] = { ok, ...(e || { texte: '', attrs: [], nombres: 0 }) };
     if (process.env.DUMP) { fs.mkdirSync(process.env.DUMP, { recursive: true }); fs.writeFileSync(path.join(process.env.DUMP, `${port}-${W}-${id}${mutee ? '-mutee' : ''}.txt`), (e ? e.texte + '\n----\n' + e.attrs.join('\n') : '')); }
   }
+  console.log('    design : ' + (await pg.evaluate(() => document.documentElement.getAttribute('data-design')).catch(() => '?')));
   await ctx.close().catch(() => {});
   return { out, erreurs };
 }

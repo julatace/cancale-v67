@@ -37,15 +37,16 @@ export const SEUILS_MICRO = {
     // (« vérifié le 1er janvier 2026 ») franchise de TVA 37 500 € / 41 250 €.
     services: { plafondVente: 83600, tvaBase: 37500, tvaMajore: 41250 },
   },
-  // (31 déc. 2026) 2027. PLAFOND MICRO : fixé pour 2026, 2027 ET 2028 (entreprendre.service-public.gouv.fr A18813 et F32353,
-  // autoentrepreneur.urssaf.fr « 2026 : modification des seuils »). FRANCHISE DE TVA (CGI art. 293 B) : les montants en vigueur, sans
-  // date de fin ; aucun texte publié qui les change n'a été trouvé au 31 déc. 2026 ⇒ À RELIRE si la loi de finances 2027 y touche.
-  // Sans cette ligne, la jauge et l'alerte « TVA due depuis janvier » (CA 2026 au-dessus de 85 000 €) se taisaient au 1er janvier.
-  // Le revenu fiscal de référence (versement libératoire) n'a pas été relu : absent.
+  // (31 déc. 2026) 2027, lu par la recherche limitée aux sites officiels (pages pas joignables depuis la session) :
+  //   · plafond micro : fixé pour 2026, 2027 ET 2028 (entreprendre.service-public.gouv.fr/actualites/A18813) ;
+  //   · franchise de TVA : aucun barème propre à 2027 n'est publié ; les montants en vigueur (art. 293 B, F21746) n'ont pas de date
+  //     de fin et restent la règle tant qu'une loi ne les change pas — À RELIRE dans la loi de finances pour 2027 une fois publiée ;
+  //   · versement libératoire en 2027 : revenu de référence 2025 jusqu'à 29 579 € par part (impots.gouv.fr).
   2027: {
     plafondVente: 203100,
     tvaBase: 85000,
     tvaMajore: 93500,
+    rfrLiberatoire: 29579,
     verifie: '31 décembre 2026 (service-public.gouv.fr)',
     services: { plafondVente: 83600, tvaBase: 37500, tvaMajore: 41250 },
   },

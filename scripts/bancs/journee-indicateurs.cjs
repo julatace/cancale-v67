@@ -110,7 +110,9 @@ const relever = () => {
         if (p) { await o.pg.click(`[data-v4-ind-p="${p}"]`); await o.pg.waitForTimeout(250); }
         vues.push(...(await o.pg.evaluate(relever)).blocs);
         // I12 · la pastille choisie DANS le rail, retraits égaux sur les quatre côtés (±0,5 px) — Julien : « ça dépasse »
-        if (p) pastilles.push(await o.pg.evaluate((q) => {
+        // (1er janv.) À l'ordinateur, le choix court est celui du panneau de l'extension (Julien, 31 déc., 2026-12-31-onglets-ordinateur.md) :
+        // un cadre d'un filet, la case choisie teintée le remplit — 1 px de chaque côté, toujours égal. Au téléphone, 2 px au moins.
+        if (p) pastilles.push(await o.pg.evaluate(({ q, mini }) => {
           const rail = document.querySelector('.n-v4-ind-seg'), b = document.querySelector(`[data-v4-ind-p="${q}"]`);
           if (!rail || !b) return { q, ok: false, d: 'absent' };
           const r = rail.getBoundingClientRect(), c = b.getBoundingClientRect();
@@ -123,9 +125,9 @@ const relever = () => {
           const L = [...rail.querySelectorAll('[data-v4-ind-p]')];
           const k = L.indexOf(b);
           const marges = [haut, bas, ...(k === 0 ? [g] : []), ...(k === L.length - 1 ? [d] : [])];
-          const ok = b.getAttribute('aria-checked') === 'true' && marges.every((m) => m >= 0) && Math.max(...marges) - Math.min(...marges) <= 0.5 && haut >= 2;
+          const ok = b.getAttribute('aria-checked') === 'true' && marges.every((m) => m >= 0) && Math.max(...marges) - Math.min(...marges) <= 0.5 && haut >= mini;
           return { q, ok, d: `h ${haut.toFixed(1)} b ${bas.toFixed(1)} g ${g.toFixed(1)} d ${d.toFixed(1)} rail ${r.height.toFixed(0)}` };
-        }, p));
+        }, { q: p, mini: W < 760 ? 2 : 1 }));
       }
       if (tel) dire(pastilles.length === 3 && pastilles.every((x) => x.ok), `${tag} · I12 pastille dans le rail, retraits égaux (${pastilles.map((x) => x.q + ': ' + x.d).join(' ; ')})`);
       const toutes = vues.flatMap((b) => b.cases);

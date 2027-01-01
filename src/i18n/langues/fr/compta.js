@@ -278,7 +278,7 @@ export default {
   "compta.acre": "ACRE",
   "compta.taux": "Ton taux",
   "compta.poseMainDans": "Posé à la main dans « Ton entreprise » : VRM ne le change pas quand tu réponds ci-dessus.",
-  "compta.tauxOfficiels2026": "Taux officiels 2026",
+  "compta.tauxOfficiels2026": "Taux officiels vérifiés en 2026",
   "compta.prestationsServicesBic": "des prestations de services (BIC)",
   "compta.achatRevente2": "de l'achat-revente",
   "compta.verifierEspaceUrssaf": ", à vérifier sur ton espace URSSAF. VRM ne remplace pas un comptable.",

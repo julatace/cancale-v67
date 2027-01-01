@@ -11,6 +11,6 @@ export default {
   "accueil.moment.compta.point2": "„Ich habe gemeldet“: Ein erfasster Verkauf zählt nie woanders nochmal.",
   "accueil.moment.comptes.point1": "Ein Angebot entscheidest du in VRM: annehmen, ablehnen oder Gegenangebot.",
   "accueil.moment.comptes.point2": "Du klickst; VRM handelt im Namen des Kontos, das auf deinem Computer offen ist.",
-  "accueil.moment.extension.point1": "Sie handelt nur für das Konto in deinem Tab, höchstens 50 Aktionen pro Stunde.",
+  "accueil.moment.extension.point1": "Sie handelt nur für das Konto in deinem Tab, standardmäßig 50 Aktionen pro Stunde.",
   "accueil.moment.extension.point2": "Kein Löschen ohne deine Bestätigung; ihre Automatisierungen bleiben aus, bis du sie einschaltest.",
 };

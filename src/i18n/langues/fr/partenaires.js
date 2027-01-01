@@ -126,7 +126,7 @@ export default {
   "partenaires.copierCode": "Copier le code",
   "partenaires.codeCreateur.champ": "Code créateur",
   "partenaires.codeCreateur.exemple": "ex. LEO",
-  "partenaires.codeCreateur.ouvrir": "J’ai un code créateur",
+  "partenaires.codeCreateur.ouvrir": "J’ai un code",
   "partenaires.codeCreateur.refus": "Ce code créateur n’a pas été pris. Vide le champ pour continuer.",
   "partenaires.connect.pret": "Compte de virement prêt",
   "partenaires.connect.aFinir": "Compte de virement à finir",

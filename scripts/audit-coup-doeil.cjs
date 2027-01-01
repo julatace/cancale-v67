@@ -77,9 +77,12 @@ function controles(M, { app = lire('src/natif/CoupDoeil.jsx'), ext = lire('vinte
   // R6
   const ap = sansCommentaires(app), ex = sansCommentaires(ext);
   dit(/import \{ coupDoeil, valeurTuile, couvertureTuile \} from '\.\.\/coupDoeil\.js'/.test(ap) && !/\.reduce\(/.test(ap) && !/\+=/.test(ap), 'R6 l’écran de l’app appelle la règle et ne somme rien');
-  const coupExt = ex.slice(ex.indexOf('function coup('), ex.indexOf('function statistiques('));
-  dit(/G\.coupDoeilPanneau\(/.test(coupExt) && !/\.reduce\(|\+=/.test(coupExt), 'R6 le panneau appelle la copie de la règle et ne somme rien');
-  dit(/ge_cg_titre/.test(coupExt) && /ge_cg_q_ext/.test(coupExt), 'R6 le panneau dit « Tous tes comptes » (et pourquoi : pas seulement le compte de l’onglet)');
+  // (1er janv. 2027, <un-compte-regle> — Julien : « Pas les autres. ») le panneau ne montre plus ces six chiffres : ils vivent dans l'app, le
+  //   panneau y mène par une rangée en bas de Statistiques, et le fond ne lit plus `cg`.
+  dit(!/coupDoeilPanneau|ge_cg_|\.cg\b/.test(ex) && !/cg:data->cg/.test(sansCommentaires(lire('vinted-sync-extension/background.js'))), 'R6 le panneau ne lit ni ne montre plus les chiffres de tous les comptes');
+  dit(/\?tab=dashboard/.test(ex) && /ge_tous_vrm/.test(ex) && (ex.match(/tousVrm\(\)/g) || []).length >= 2, 'R6 une rangée « Tous tes comptes dans VRM » mène aux Statistiques de l’app, période vide comprise');
+  const CLES6 = ['recupere', 'retirer', 'route', 'aVenir', 'stock', 'achats'];
+  dit(CLES6.every((k) => X.tuiles.some((x) => x.cle === k)) && /T\.map\(/.test(ap) && /<CoupDoeil /.test(lire('src/ecrans/Stats.jsx')), 'R6 les six chiffres retirés du panneau sont tous dans l’app (aucun perdu)', X.tuiles.map((x) => x.cle));
   // R7
   const cp = sansCommentaires(compta);
   dit(/\{ st, retraitA \} = etapeAchatListe\(o\); return st && st\.aVerifier && !retraitA \? '' : ETAT_L\[categorieAchat\(st\)\]/.test(cp) && /\{ st, tk, su, e, retraitA \} = etapeAchatListe\(o\)/.test(cp) && /etapeFraiche\(achatStage\(o, tk\), fraicheurDe\(o\)\)/.test(cp) && (cp.match(/etapeFraiche\(achatStage\(/g) || []).length === 1 && /nombreLot\(o, \{ nArticlesTx, declares: lotsDeclares \}\)/.test(cp) && /etat: etatDe\(o\), articles: articlesDe\(o\)/.test(cp), 'R7 la publication : l’étape d’Achats et `nombreLot`, posés sur chaque achat Vinted');

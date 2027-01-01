@@ -6,15 +6,30 @@
 // d'usage, promise effacée par la page de confidentialité, ne partait que pour un compte VIDE (jamais après 30 jours).
 // --mutation : chaque effacement retiré ⇒ rouge.
 const fs = require('fs'), path = require('path'), { pathToFileURL } = require('url');
-const RAC = path.join(__dirname, '..');
+const RAC = process.env.AUDIT_RACINE || path.join(__dirname, '..');
 process.env.SUPABASE_URL = 'https://base.test'; process.env.SUPABASE_SERVICE_KEY = 'sb_secret_test';
 const A = '11111111-1111-4111-8111-111111111111', HEX = A.replace(/-/g, '');
 let appels = [], panne = null;
+// (31 déc.) Un Storage qui LISTE et EFFACE pour de vrai : `seaux` = { studio: Set(chemins), groupes: Set(chemins) } ; un sous-dossier est une entrée sans `id`.
+const G = '33333333-3333-4333-8333-333333333333', AUTRE = '22222222-2222-4222-8222-222222222222';
+let seaux = {}, dossiers = [], collant = '', refus400 = '';
+function stockage(url, m, corps) {
+  const liste = /\/object\/list\/(\w+)$/.exec(url), del = m === 'DELETE' && /\/object\/(\w+)$/.exec(url), b = corps ? JSON.parse(corps) : {};
+  if (liste) {
+    const vus = new Map();
+    for (const c of seaux[liste[1]] || []) if (c.startsWith(b.prefix)) { const [t, ...s] = c.slice(b.prefix.length).split('/'); if (!vus.has(t)) vus.set(t, { name: t, id: s.length ? null : 'o-' + c }); }
+    return [...vus.values()].slice(b.offset || 0, (b.offset || 0) + (b.limit || 100));
+  }
+  if (del) for (const c of b.prefixes) if (c !== collant) (seaux[del[1]] || new Set()).delete(c);
+  return [];
+}
 global.fetch = async (u, o = {}) => {
   const url = decodeURIComponent(String(u)), m = o.method || 'GET';
   appels.push({ m, url, corps: o.body ? String(o.body) : '' });
   if (panne && panne.test(url) && m !== 'GET') return new Response('{}', { status: 500 });
-  if (/\/storage\//.test(url)) return new Response('[]', { status: 200 });
+  if (refus400 && /\/object\/list\/(studio|groupes)$/.test(url)) return new Response(refus400, { status: 400 });
+  if (/\/storage\//.test(url)) return new Response(JSON.stringify(stockage(url, m, o.body)), { status: 200 });
+  if (dossiers.length && /\/rpc\/vrm_annuaire_effacer$/.test(url)) return new Response(JSON.stringify({ n: 1, dossiers }), { status: 200 });
   if (/\/rpc\//.test(url)) return new Response('{}', { status: 404 });
   return new Response(m === 'GET' ? '[]' : '', { status: 200, headers: { 'content-range': '*/0' } });
 };
@@ -40,6 +55,26 @@ async function jouer(fichier) {
     const x = await effacerCompte({ url: 'https://base.test', service: 'sb_secret_test', owner: A, proprio: '', inv });
     dit(x.ok === false && a('DELETE', /admin\/users/).length === 0, `${nom} ne s’efface pas ⇒ INCOMPLET, compte de connexion gardé (rejoué demain)`);
   }
+  // (31 déc.) Ses images : tout ce qui est sous SON dossier part (nom, type, profondeur, nombre quelconques) ; rien chez un autre.
+  panne = null; dossiers = [G];
+  const remplir = () => { seaux = { studio: new Set([`${A}/12/a1.jpg`, `${A}/B230/b2.webp`, `${A}/essai-long-nom/c3.png`, `${A}/12/sous/d4.jpg`, `${A}/12/e5.JPEG`, `${A}/f6.avif`, ...Array.from({ length: 230 }, (_, i) => `${A}/77/p${i}.jpg`), `${AUTRE}/12/z.jpg`]),
+    groupes: new Set([`${G}/photo-aaaaaaaa.jpg`, `${G}/vieux/x.png`, ...Array.from({ length: 1200 }, (_, i) => `${G}/banniere-${i}.webp`), `${AUTRE}/photo-z.jpg`]) }; };
+  remplir(); appels = [];
+  const s = await effacerCompte({ url: 'https://base.test', service: 'sb_secret_test', owner: A, proprio: '', inv });
+  const reste = (k, d) => [...seaux[k]].filter((c) => c.startsWith(d + '/')).length;
+  dit(s.ok === true && reste('studio', A) === 0, `ses photos du studio partent toutes (reste ${reste('studio', A)}, dit ${s.ok ? 'complet' : 'incomplet'})`);
+  dit(s.ok === true && reste('groupes', G) === 0, `les images de son groupe partent toutes (reste ${reste('groupes', G)}, dit ${s.ok ? 'complet' : 'incomplet'})`);
+  dit(reste('studio', AUTRE) === 1 && reste('groupes', AUTRE) === 1, 'celles d’un autre restent');
+  remplir(); collant = `${A}/12/a1.jpg`; appels = [];
+  const s2 = await effacerCompte({ url: 'https://base.test', service: 'sb_secret_test', owner: A, proprio: '', inv });
+  dit(s2.ok === false && a('DELETE', /admin\/users/).length === 0, 'une photo qui ne part pas ⇒ INCOMPLET, compte de connexion gardé');
+  collant = '';
+  for (const [corps, attendu] of [['{"statusCode":"404","error":"Bucket not found"}', true], ['{"error":"invalid"}', false]]) {
+    refus400 = corps; appels = [];
+    const x = await effacerCompte({ url: 'https://base.test', service: 'sb_secret_test', owner: A, proprio: '', inv });
+    dit(x.ok === attendu, attendu ? 'seau absent (pas installé) ⇒ rien à effacer, complet' : 'liste refusée pour une autre raison ⇒ INCOMPLET');
+  }
+  refus400 = ''; seaux = {}; dossiers = [];
   return { ok, rouges };
 }
 (async () => {

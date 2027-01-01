@@ -77,8 +77,17 @@ function base(cas) {
       const r = V.rangs[0] || {};
       J.dit(nom, 'L2 sa rangée « À envoyer » porte son prix lu (70,00 €)', V.rangs.length === 1 && /70,00/.test(r.prix || ''), JSON.stringify(V.rangs));
       if (!tel) {
+        // (1er janv.) Depuis le 31 déc. (v19-onglets, src/natif/ecrans/VentesBureau.jsx), « À envoyer » n'affiche plus « Date » d'office : la
+        // date limite y suffit. SA date de vente reste à un toucher : on coche la colonne « Date » comme lui, et on juge SA case, pas la rangée entière.
+        await pg.locator('[data-tt-ouvre="colonnes"]').filter({ visible: true }).first().click({ timeout: 8000 }).catch(() => {});
+        await pg.locator('[data-tt-colonne="date"]').filter({ visible: true }).first().click({ timeout: 8000 }).catch(() => {});
+        await pg.keyboard.press('Escape');
+        const caseDate = pg.locator('[data-vn-rang^="l:"] [data-tt-col="date"]').filter({ visible: true }).first();
+        await caseDate.waitFor({ timeout: 8000 }).catch(() => {});
+        const date = (await caseDate.count()) ? (await caseDate.innerText()).replace(/\s+/g, ' ').trim() : '(colonne absente)';
+        if (SHOTS) await pg.screenshot({ path: path.join(SHOTS, `lbc-seul-${vue}-${cas}-ventes-date.png`) });
         const mois = new Date(Date.now() - 2 * 864e5).toLocaleDateString('fr-FR', { month: 'short' });
-        J.dit(nom, 'L2 … et sa date de vente (pas « — »)', r.t && r.t.includes(mois) && /\b\d{1,2}\s/.test(r.t), r.t);
+        J.dit(nom, 'L2 … et sa date de vente (pas « — »)', date.includes(mois) && /\b\d{1,2}\s/.test(date), date);
       }
       J.dit(nom, 'L5 aucune clé de traduction brute (Ventes)', !V.brute, V.brute);
 

@@ -77,9 +77,10 @@ export default {
   "cot.passage": "vista como Pro el {date}, por comprobar",
   "cot.zero": "Valida igualmente 0 € en la URSSAF",
   "cot.payes": "{x} de cotizaciones",
-  "cot.aideRegle": "Cuentas Vinted Pro: desde enero de 2027, Vinted retiene las cotizaciones y comunica tus ventas. Tus otras cuentas se declaran como antes. Un mes sin ninguna venta pagada: declara 0 € a la URSSAF. Con otra actividad, valida también 0 € si no ha generado nada. Compruébalo en tu espacio URSSAF.",
   "cot.apres": "≈ {x} tras cotizaciones",
   "cot.preleve": "Retenido por {site}",
   "cot.tauxLu": "Tasa leída en {site}: {t} %",
   "cot.sur": "sobre {x}",
+  "cot.ebayPeut": "Quizá eBay ya retuvo: compruébalo antes de declarar",
+  "cot.aideRegle": "Cuentas Vinted Pro: desde enero de 2027, Vinted retiene las cotizaciones y comunica tus ventas. Tus otras cuentas se declaran como antes. Un mes sin ninguna venta pagada por estas plataformas: declara 0 € (regla de las FAQ de la URSSAF). Si otra actividad no generó nada ese mes, las FAQ no lo precisan: no lo sabemos, valida 0 € por prudencia. Compruébalo en tu espacio URSSAF.",
 };

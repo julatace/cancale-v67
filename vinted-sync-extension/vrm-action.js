@@ -314,7 +314,7 @@ hote.style.cssText = 'all:initial;position:fixed;inset:0;z-index:2147483646;disp
   .boite:not(.fav):has([data-action-quoi="republier"]) .gestes [data-reduire] { flex: 0 0 auto; }
   .boite:not(.fav):has([data-action-quoi="republier"]) .gestes .vu-arret { order: 2; flex: 0 0 auto; min-width: 44px; padding: 0 8px; background: transparent !important; box-shadow: none !important; color: var(--n-encre-2, #A0A0A8) !important; font-weight: 500; }
   @media (hover: hover) { .boite:not(.fav):has([data-action-quoi="republier"]) .gestes .vu-arret:hover { color: var(--vu-encre, #F5F5F7); text-decoration: underline; text-underline-offset: 3px; } }
-  .boite:not(.fav):has([data-action-quoi="republier"]) .gestes .vu-btn:active { transform: scale(.97); }
+  .boite:not(.fav):has([data-action-quoi="republier"]) .gestes .vu-btn:active { filter: brightness(.93); }
   @keyframes sr18-pouls { 0%, 100% { opacity: 1; transform: scale(1); } 15% { transform: scale(1.35); } 30% { transform: scale(1); } 45% { opacity: .55; transform: scale(1.2); } 60% { transform: scale(1); } }
   @keyframes sr18-remplit { 0% { transform: scaleX(.08); opacity: 1; } 80% { transform: scaleX(1); opacity: 1; } 100% { transform: scaleX(1); opacity: 0; } }
   @media (prefers-reduced-motion: reduce) { .boite:not(.fav):has([data-action-quoi="republier"]) .h .vu-point, .boite:not(.fav):has([data-action-quoi="republier"]) .vu-segs i[data-s="cours"]::after { animation: none; } .boite:not(.fav):has([data-action-quoi="republier"]) .vu-segs i[data-s="cours"]::after { transform: scaleX(.5); } }

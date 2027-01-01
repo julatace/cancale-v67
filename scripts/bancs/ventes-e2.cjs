@@ -94,8 +94,11 @@ const gros = () => {
   return l;
 };
 const vide = () => [{ id: 'main', data: { vrm_bienvenue_vue: { at: iso(0) }, vrm_visite_vue: { at: iso(0) } } }];
+// (1er janv.) Un N° ne s'écrit « À envoyer » que si l'article de la vente est PROUVÉ (`numeroPasSur`, src/impression/lecturesTampon.js) ; sans sa
+// transaction, l'écran dit « N° à vérifier » (banc tampon-attend). V7 juge la plaque du N° : la vente à envoyer du jeu porte sa transaction lue.
+const jeuProuve = () => { const l = jeu(); l.push({ id: 'harvest_111_txn_62000', data: { capturedAt: iso(0.01), payload: { transaction: { id: 62000, item_id: 562000 } } } }); return l; };
 const JEUX = {
-  jeu: { lignes: jeu, comptes: NV.JEU_COMPTES },
+  jeu: { lignes: jeuProuve, comptes: NV.JEU_COMPTES },
   annul: { lignes: () => avecAnnulations(), comptes: NV.JEU_COMPTES },
   exclu: { lignes: exclu, comptes: NV.JEU_COMPTES },
   // Un TROISIÈME compte (vendeuse_c) a ses jetons mais AUCUNE ligne de ventes lisible : sa lecture
@@ -164,7 +167,8 @@ const MESURE_BRUTE = (pg, { tel, sombre }) => pg.evaluate(({ tel, sombre }) => {
   // src/ventes/montantAExpedier.js `texteMontant` { centimes: 'jamais' }, scripts/audit-montant-a-expedier.cjs) : un chiffre d'affaires
   // résumé, PAS un prix d'article. On le retire du texte jugé par V6 (les prix de chaque RANGÉE gardent leurs deux décimales, et un
   // prix d'article sans centimes resterait rouge : la valeur du résumé — « 60 € » — n'est pas une sous-chaîne d'un « 60,00 € »).
-  const resumeMontants = [...document.querySelectorAll('[data-tache="ventes"] [data-vq-montant-texte]')].filter(vis).map((e) => (e.textContent || '').trim()).filter((s) => s && s !== '\u2014');
+  // (1er janv.) Même chose pour l'argent attendu d'« En route » (src/ventes/TeteRoute.jsx, 31 déc.) : la même fonction `texteMontant`, une somme.
+  const resumeMontants = [...document.querySelectorAll('[data-tache="ventes"] [data-vq-montant-texte], [data-tache="ventes"] [data-vco-route] .vco-attente > b')].filter(vis).map((e) => (e.textContent || '').trim()).filter((s) => s && s !== '\u2014');
   let texteV6 = texteZones;
   for (const m of resumeMontants) texteV6 = texteV6.split(m).join('');
   const zeros = (texteV6.match(/(?<![\d,])\d[\d\u202f\u00a0 ]*(?:,\d+)?[\u202f\u00a0 ]?€/g) || []).filter((m) => !/,\d\d[\u202f\u00a0 ]?€$/.test(m));   // (10 déc.) les prix SANS centimes

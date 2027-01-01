@@ -242,7 +242,10 @@ const vue=async(pg,cle)=>{
         dit(!C.comptes['Vinted|compte_exclu']&&!/compte_exclu/.test(C.carte),'V5 · le compte exclu n’apparaît pas',C.ordre);
         if(CAP){ await pg.locator('[data-ps-bloc="gains"]').screenshot({path:path.join(CAP,`vb-comptes-${nomCap}.png`)}).catch(()=>{}); }
         const cibles=await pg.evaluate(()=>[...document.querySelectorAll('[data-ps-bloc="gains"] [role="radio"]')].map(e=>Math.round(e.getBoundingClientRect().height)));
-        dit(cibles.length>0&&cibles.every(h=>h>=44),'cibles ≥ 44 px (segments)',cibles.join(','));
+        // (1er janv.) 44 px AU DOIGT (§7). À la souris, le choix court porte la mesure du panneau de l'extension, 30 dans un cadre de 32
+        // (Julien, 31 déc. : « les mêmes designs d'onglets que sur l'extension », docs/passation/2026-12-31-onglets-ordinateur.md).
+        const mini=T.hasTouch?44:30;
+        dit(cibles.length===5&&cibles.every(h=>h>=mini),`cibles ≥ ${mini} px (segments)`,cibles.join(','));
         // ── PAR PAIRE : la fiche de la vente (Ventes › Toutes › la vente) ──
         // On attend des ÉTATS, jamais un délai (§6.5). Cause du rouge en CI (3 bancs à la fois, CPU 90 %) : une vente
         // NUMÉROTÉE range son bénéfice détaillé sous « Tout voir » de l'histoire (src/FichePaire.jsx), et la fiche se

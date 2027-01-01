@@ -68,6 +68,8 @@ export default {
   "ab29.apercu.nouveau.phrase": "Suscríbete para verlo todo y actuar.",
   "ab29.apercu.impaye.phrase": "Tus datos están aquí, no se borra nada. Actualiza tu tarjeta para recuperarlo todo.",
   "ab29.apercu.fin.phrase": "Tus datos están aquí, no se borra nada. Reanuda la suscripción para recuperarlo todo.",
+  "ab29.essaiFini.titre": "Tu prueba ha terminado",
+  "ab29.essaiFini.phrase": "Tus datos están aquí, no se borra nada. Elige un plan para recuperarlo todo.",
   "ab29.apercu.voirOffre": "Ver el plan",
   "ab29.montantPasSu": "— (importe leído en Stripe al reanudar)",
   "ab29.recap.vieDesPremier": "{prix1} al mes (−{p} % de por vida) desde el primer pago, renovado cada mes hasta la cancelación.",

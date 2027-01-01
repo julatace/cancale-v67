@@ -68,6 +68,8 @@ export default {
   "ab29.apercu.nouveau.phrase": "Subscribe to see everything and act.",
   "ab29.apercu.impaye.phrase": "Your data is here, nothing is deleted. Update your card to get everything back.",
   "ab29.apercu.fin.phrase": "Your data is here, nothing is deleted. Resume your subscription to get everything back.",
+  "ab29.essaiFini.titre": "Your trial has ended",
+  "ab29.essaiFini.phrase": "Your data is here, nothing is deleted. Choose a plan to get everything back.",
   "ab29.apercu.voirOffre": "See the plan",
   "ab29.montantPasSu": "— (amount read from Stripe when it resumes)",
   "ab29.recap.vieDesPremier": "{prix1} per month (−{p}% for life) from the first payment, renewed every month until cancelled.",

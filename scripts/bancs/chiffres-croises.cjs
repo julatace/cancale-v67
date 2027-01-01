@@ -179,7 +179,7 @@ const publier=async(pg)=>{
 // L'échéance : l'attribut si l'écran le porte, sinon le texte rendu (le build
 // d'avant n'a pas l'attribut — on juge le NOMBRE affiché).
 // (12 déc.) v4 : l'échéance (« Prochaine déclaration ») est dans « Déclarer » — un toucher, comme Julien.
-const allerDeclarer=async(pg)=>{ await allerSegment(pg,'declarer',{attendre:25000}).catch(()=>{}); await pg.waitForSelector('[data-echeance-ca]',{state:'attached',timeout:20000}).catch(()=>{}); await pg.waitForTimeout(800); };
+const allerDeclarer=async(pg)=>{ await allerSegment(pg,'declarer',{attendre:25000}).catch(()=>{}); await require('./_cotisations.cjs').ouvrirPas(pg,{attendre:25000}).catch(()=>{}); /* (1er janv.) l'écran « Cotisations » est devant : le pas-à-pas porte le montant */ await pg.waitForSelector('[data-echeance-ca], [data-prevision-dans-parcours]',{state:'attached',timeout:20000}).catch(()=>{}); await pg.waitForTimeout(800); };
 // Statistiques (v4) : la vitrine du MOIS, ses tuiles lues sur leurs data-* (jamais un libellé).
 const allerStatsMois=async(pg)=>{
   await aller(pg,'dashboard','[data-sv-tuile], [data-sa-bloc="mois"]',1000);
@@ -204,6 +204,12 @@ const lireStatsVenduMois=(pg)=>pg.evaluate(()=>{
 const lireEcheance=(pg)=>pg.evaluate(()=>{
   const e=document.querySelector('[data-echeance-ca]');
   if(e) return { attr:true, ca:e.getAttribute('data-echeance-ca'), apayer:(document.querySelector('[data-echeance-apayer]')||{getAttribute:()=>null}).getAttribute('data-echeance-apayer'), de:e.getAttribute('data-echeance-de'), a:e.getAttribute('data-echeance-a') };
+  // ⚠️ (1er janv.) Période FINIE et pas encore notée (chaque janvier, avril, juillet, octobre) : l'échéance ne redit plus le montant
+  // (`data-prevision-dans-parcours`, §7 « un nombre une fois »), il est celui du guide juste au-dessus. Même règle jugée là : SON montant,
+  // SA période (`data-dg-periode`), SES cotisations.
+  const dg=document.querySelector('[data-prevision-dans-parcours]')&&document.querySelector('[data-dg-ca]'), per=document.querySelector('[data-dg-periode]');
+  if(dg&&per&&per.getAttribute('data-dg-periode')){ const y=per.getAttribute('data-dg-periode').split(',').sort(), eur=(v)=>v?String(Number(v)/100):'', d=(x,f)=>{ const [an,mo]=x.split('-').map(Number); return new Date(an,f?mo:mo-1,f?0:1,12).toISOString(); };
+    return { attr:true, guide:true, ca:eur(dg.getAttribute('data-dg-ca')), apayer:eur((document.querySelector('[data-dg-cotis]')||{getAttribute:()=>''}).getAttribute('data-dg-cotis')), de:new Date(Number(y[0].slice(0,4)),Number(y[0].slice(5))-1,1).toISOString(), a:d(y[y.length-1],true) }; }
   const t=document.body.innerText||'';
   const i=t.indexOf('Prochaine déclaration'); const bloc=i>=0?t.slice(i,i+600):'';
   const m=/CA finalisé\s*\n?\s*([^\n]+)/.exec(bloc); const p=/À payer ≈\s*\n?\s*([^\n]+)/.exec(bloc);

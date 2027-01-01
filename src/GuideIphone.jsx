@@ -70,8 +70,8 @@ export default function GuideIphone({ onFermer }) {
     <section className="vrm-gi" data-guide-iphone="" aria-labelledby="vrm-gi-titre">
       <div className="vrm-gi-tete">
         <div className="vrm-gi-titres">
-          <h3 id="vrm-gi-titre" className="vrm-gi-titre">Installer VRM sur l’iPhone</h3>
-          <p className="vrm-gi-sous">Sur iPhone, les notifications passent par l’app sur l’écran d’accueil. Trois gestes.</p>
+          <h3 id="vrm-gi-titre" className="vrm-gi-titre">{tr('r20.gi.titre')}</h3>
+          <p className="vrm-gi-sous">{tr('r20.gi.sous')}</p>
         </div>
         <button type="button" className="vrm-gi-fermer" data-guide-iphone-fermer="" aria-label={tr('td.fermerGuideInstallation')} onClick={onFermer}>
           <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><path d="M4 4l8 8M12 4l-8 8" /></svg>
@@ -85,8 +85,8 @@ export default function GuideIphone({ onFermer }) {
               <div className="vrm-gi-dessin">{Dessin ? <Dessin /> : null}</div>
               <div className="vrm-gi-texte">
                 <span className="vrm-gi-n" aria-hidden="true">{i + 1}</span>
-                <b className="vrm-gi-etape-titre">{e.titre}</b>
-                <span className="vrm-gi-etape-texte">{e.texte}</span>
+                <b className="vrm-gi-etape-titre">{tr('r20.gi.' + (e.maj ? 'maj' : e.cle) + '.t')}</b>
+                <span className="vrm-gi-etape-texte">{tr('r20.gi.' + (e.maj ? 'maj' : e.cle) + '.x')}</span>
               </div>
             </li>
           );

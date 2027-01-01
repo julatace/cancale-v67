@@ -120,6 +120,12 @@ function presentsDe(comptesVinted, autres) {
 }
 
 // ════════════════════════════════════════════════════════════════════════════
+// Une feuille ou une fenêtre modale est déjà devant ses yeux.
+// (1er janv.) … ou un geste de moins de 3 s : la feuille qu'il vient de demander est peut-être encore en train de s'ouvrir.
+let dernierGeste = 0;
+try { window.addEventListener('pointerdown', () => { dernierGeste = Date.now(); }, { capture: true, passive: true }); } catch (_) {}
+const autreFeuilleOuverte = () => { if (Date.now() - dernierGeste < 3000) return true; try { return !!document.querySelector('[role="dialog"][aria-modal="true"]'); } catch (_) { return false; } };
+
 export function AccueilComptesRelies({ comptesVinted, pret, silence = false, onNav }) {
   const [autres, relireAutres] = useComptesAutresSites(!!pret);
   const [feuille, setFeuille] = React.useState(null);     // { cles, revoir }
@@ -137,7 +143,9 @@ export function AccueilComptesRelies({ comptesVinted, pret, silence = false, onN
   const feuilleRef = React.useRef(feuille); feuilleRef.current = feuille;
   const silenceRef = React.useRef(silence); silenceRef.current = silence;
   const monte = React.useRef(true);
-  React.useEffect(() => { monte.current = true; return () => { monte.current = false; }; }, []);
+  const attenteT = React.useRef(0);
+  const retentera = () => { clearTimeout(attenteT.current); attenteT.current = setTimeout(() => { if (monte.current) setTour((t) => t + 1); }, 1500); };
+  React.useEffect(() => { monte.current = true; return () => { monte.current = false; clearTimeout(attenteT.current); }; }, []);
 
   React.useEffect(() => {
     if (!presents || !AUTH.user) return undefined;
@@ -158,8 +166,11 @@ export function AccueilComptesRelies({ comptesVinted, pret, silence = false, onN
         //    paraître maintenant (ni visite, ni Bienvenue, ni autre feuille, toujours monté).
         if (!monte.current || silenceRef.current || feuilleRef.current) return;
         if (!aAccueillir(f.data, presents).length) return;
+        // (1er janv.) Une autre feuille est ouverte (il publie, il lit) : celle-ci attend qu'il la ferme — jamais deux feuilles empilées.
+        if (autreFeuilleOuverte()) { retentera(); return; }
         if (!(await demarrageParti())) return;
         if (!monte.current || silenceRef.current || feuilleRef.current) return;
+        if (autreFeuilleOuverte()) { retentera(); return; }
         let cles = [];
         const g = await modifierLigne((m) => { cles = aAccueillir(m, presents); return cles.length ? marquer(m, cles, 'accueilli', Date.now()) : null; });
         if (g.etat !== 'ok' || !cles.length) return;          // pas ÉCRIT ⇒ pas montré (sinon il revient)

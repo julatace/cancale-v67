@@ -17,19 +17,21 @@ const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAIAAAD91JpzAAAAEklEQVR
 // Deux paires numérotées : la 401 est EN LIGNE, la 402 est VENDUE (annonce
 // fermée). Le sélecteur ne doit proposer QUE la 401 (plainte de Julien).
 const NUMS = {
-  '111': { numero:'401', title:'Nike Air Max 1 Aquatone Bleu Taille 44', photo:'https://img.example/cover.jpg', numberedAt: Date.now() },
-  '222': { numero:'402', title:'Adidas Samba OG Blanc Taille 43', photo:'https://img.example/covb.jpg', numberedAt: Date.now() },
+  '7000000111': { numero:'401', title:'Nike Air Max 1 Aquatone Bleu Taille 44', photo:'https://img.example/cover.jpg', numberedAt: Date.now() },
+  '7000000222': { numero:'402', title:'Adidas Samba OG Blanc Taille 43', photo:'https://img.example/covb.jpg', numberedAt: Date.now() },
 };
-const DETAILS = { '111': { description:'Basket Nike', photos:['https://img.example/1.jpg','https://img.example/2.jpg','https://img.example/3.jpg'] } };
-const ACCOUNTS = [{ vinted_user_id:'u1', login:'moi' }];
+const DETAILS = { '7000000111': { description:'Basket Nike', photos:['https://img.example/1.jpg','https://img.example/2.jpg','https://img.example/3.jpg'] } };
+const ACCOUNTS = [{ vinted_user_id:'900001', login:'moi' }];
 // Annonces captées : 111 active (is_closed=false), 222 fermée (vendue).
 // Un dressing capté porte TOUJOURS sa date (`storeHarvest` la pose) : sans elle,
 // la règle « en ligne » (11 octobre) ne peut pas dire de quand date la lecture,
 // et la paire passe « à confirmer » (§6.3 : servir la forme réelle).
-const LISTINGS = { data:{ capturedAt: new Date().toISOString(), payload:{ items:[ { id:'111', is_closed:false, nPhotos:9, status:'Neuf sans étiquette', price:{ amount:'87.0', currency_code:'EUR' } }, { id:'222', is_closed:true } ] } } };
+const LISTINGS = { data:{ capturedAt: new Date().toISOString(), payload:{ items:[ { id:'7000000111', is_closed:false, nPhotos:9, status:'Neuf sans étiquette', price:{ amount:'87.0', currency_code:'EUR' } }, { id:'7000000222', is_closed:true } ] } } };
 // (17 oct.) Le COFFRE de l'annonce : la marque telle que Vinted l'a enregistrée
 // (le dressing ne la porte pas — mesuré chez Julien : 0 sur 271).
-const COFFRE = [{ id:'coffre_u1_111', brand:'Nike', etat:'Neuf sans étiquette', size:'44', desc:'' }];
+// (1er janv. 2027) Identifiants CHIFFRÉS (comme les vrais) et lecture par clé (`id=in.(coffre_{uid}_{id})`) : depuis le 27 déc.
+//  (vers-ebay, `lireCoffreDe`) l'app ne parcourt plus tout le coffre — l'ancienne forme (`u1`, `like.coffre_`) n'était plus demandée.
+const COFFRE = [{ id:'coffre_900001_7000000111', brand:'Nike', etat:'Neuf sans étiquette', size:'44', desc:'' }];
 let ko = 0; const dit = (c,m,d)=>{ if(!c)ko++; console.log((c?'✅ ':'❌ ')+m+(d?' — '+d:'')); };
 // Ce qui part vers /api/ebay (le corps exact), et l'avertissement servi à la demande.
 const envoisEbay = []; let avertir = false;
@@ -44,8 +46,8 @@ const envoisEbay = []; let avertir = false;
     if(/select=owner/.test(u)) return route.fulfill({status:400,contentType:'application/json',headers:{'access-control-allow-origin':'*'},body:'{"m":1}'});
     if(/\/vinted_accounts/.test(u)) return j(ACCOUNTS);
     if(/id=eq\.vinted_item_details/.test(u)) return j(fichesDePage(u, DETAILS));
-    if(/id=eq\.harvest_u1_listings/.test(u)) return j([LISTINGS]);
-    if(/id=like\.coffre\\?_/.test(u)) return j(COFFRE);
+    if(/id=eq\.harvest_900001_listings/.test(u)) return j([LISTINGS]);
+    if(/id=(like\.coffre\\?_|in\.\(coffre_)/.test(u)) return j(COFFRE);
     // (11 nov., ebay-rouges) LE REGISTRE DES COMPTES eBAY, dans sa forme réelle
     // (`select=comptes:data->comptes`) : depuis le 8 nov. (plateformes affichées), eBay
     // n'est montré qu'à un vendeur dont le registre PROUVE un compte relié (le compte
@@ -107,13 +109,14 @@ const envoisEbay = []; let avertir = false;
   //  Offres · À traiter · Compte. Un onglet qu'on ne trouve pas laissait le banc
   //  sur « Annonces » : il y comptait le même bouton deux fois (faux rouge).
   //  Un onglet introuvable est maintenant un contrôle rouge, pas un silence.
+  // (23 déc., navigation « comme Boursorama ») Offres est un ONGLET de la barre de l'espace eBay, plus un sous-onglet de Ventes.
   const introuvables = [];
   for (const nom of ['Ventes', 'Annonces', 'Messages', 'Offres', 'Compte']) {
     // (31 oct.) Chaque « sous-onglet » d'hier a son adresse : la tâche filtrée sur eBay
     //  (Ventes, Annonces, Messages). (31 oct., soir) Offres : le sous-onglet de Ventes · eBay ;
     //  Compte : le panneau « Comptes eBay » des Paramètres (l'ancien lien y mène).
     const URLS = { Ventes: '?tab=ventes&site=ebay', Annonces: '?tab=annonces&site=ebay', Messages: '?tab=messages&site=ebay', Offres: '?tab=plat_ebay&section=offres', Compte: '?tab=plat_ebay&section=compte' };
-    try { await pg.goto(`http://localhost:${PORT}/${URLS[nom]}`, { waitUntil: 'domcontentloaded' }); await pg.waitForSelector(nom === 'Offres' ? `[data-tache-sous] nav.vrm-platform-tabs [data-section="offres"][aria-current="page"]` : nom === 'Compte' ? `[data-sous-ecran="ebay"]:not([hidden]) [data-ebay-compte-section]` : `[data-tache-site="ebay"]`, { timeout: 15000 }); await pg.waitForTimeout(1500); } catch (e) { introuvables.push(nom + ' (' + String(e && e.message).split('\n')[0].slice(0, 90) + ')'); }
+    try { await pg.goto(`http://localhost:${PORT}/${URLS[nom]}`, { waitUntil: 'domcontentloaded' }); await pg.waitForSelector(nom === 'Offres' ? `[data-barre-espace="ebay"] [data-n-onglet="offres"][aria-current="page"]` : nom === 'Compte' ? `[data-sous-ecran="ebay"]:not([hidden]) [data-ebay-compte-section]` : `[data-tache-site="ebay"]`, { timeout: 15000 }); await pg.waitForTimeout(1500); } catch (e) { introuvables.push(nom + ' (' + String(e && e.message).split('\n')[0].slice(0, 90) + ')'); }
     parOnglet[nom] = { n: (await pg.$$('[data-poster="ebay"]')).length, vendre: (await pg.$$('text=Vendre un article sur eBay')).length,
       titre: await pg.evaluate(() => /Publier sur eBay · connexion/.test(document.body.innerText)) };
   }
@@ -149,14 +152,17 @@ const envoisEbay = []; let avertir = false;
   const focusGarde = await pg.evaluate(()=>{ const el=document.activeElement; return !!(el && el.tagName==='INPUT' && el.getAttribute('maxlength')==='80'); });
   dit(focusGarde, 'taper dans le titre GARDE le focus (le clavier ne se ferme plus)');
   // ⚠️ Pas de zoom iOS : les champs sont à ≥ 16px.
-  const petits = await pg.evaluate(()=>{ const els=[...document.querySelectorAll('main input, main select, main textarea')]; return els.filter(e=>{ const fs=parseFloat(getComputedStyle(e).fontSize); return fs && fs < 16; }).length; });
-  dit(petits === 0, 'les champs font ≥ 16px (pas de zoom iOS au focus)', 'sous 16px=' + petits);
+  const petits = await pg.evaluate(()=>{ const els=[...document.querySelectorAll('.ebf input, .ebf select, .ebf textarea')]; return els.filter(e=>e.type!=='file'&&e.type!=='checkbox'&&e.type!=='range').filter(e=>{ const fs=parseFloat(getComputedStyle(e).fontSize); return fs && fs < 16; }).map(e=>(e.id||e.placeholder||e.className||e.type)+'='+getComputedStyle(e).fontSize); });
+  dit(petits.length === 0, 'les champs font ≥ 16px (pas de zoom iOS au focus)', 'sous 16px=' + petits.join(' · '));
 
   // Choisir la paire N°401 → titre + photos auto
-  const pairBtn = await pg.$('text=N°401');
+  // (1er janv. 2027) Le sélecteur écrit « N° 401 » (espace insécable) : l'article se trouve par SON attribut
+  //  (`data-choix-paire`, §6.4), jamais par un libellé — le contrôle « vendue » ne pouvait plus échouer non plus.
+  await pg.waitForSelector('[data-choix-paire]', { timeout: 8000 }).catch(() => {});
+  const pairBtn = await pg.$('[data-choix-paire="401"]');
   dit(!!pairBtn, 'la paire EN LIGNE apparaît dans le sélecteur (N°401)');
   // ⚠️ La paire VENDUE (402, annonce fermée) ne doit PAS être proposée.
-  const venduBtn = await pg.$('text=N°402');
+  const venduBtn = await pg.$('[data-choix-paire="402"]');
   dit(!venduBtn, 'une paire déjà VENDUE (annonce fermée) n\'est PAS proposée');
   if (pairBtn) await pairBtn.click();
   await pg.waitForTimeout(400);
@@ -191,7 +197,9 @@ const envoisEbay = []; let avertir = false;
   dit(!!autreCat, 'les autres catégories proposées par eBay sont offertes au choix');
   if (autreCat) { await autreCat.click(); await pg.waitForTimeout(700);
     dit(/Catégorie eBay\s*:?\s*Chaussures de sport/i.test((await T()).replace(/\s+/g,' ')), 'changer de catégorie met à jour la catégorie retenue'); }
-  dit(/Prix & livraison/.test(txt), 'section « Prix & livraison » présente');
+  // (11 déc., lot ebay-publier) « Prix & livraison » est devenu DEUX blocs : « Prix », puis « Livraison » (le mode, SA règle).
+  const blocsPL = await pg.evaluate(()=>['prix','livraison'].map(k=>document.querySelectorAll(`[data-ebay-bloc="${k}"]`).length));
+  dit(blocsPL.join() === '1,1', 'les blocs « Prix » et « Livraison » sont présents, une fois chacun', blocsPL.join());
   // (16 oct., Julien : « le même prix d'une plateforme à l'autre ») — le prix de
   // l'annonce Vinted EN LIGNE remplit le champ prix (s'il est vide).
   const prixVals = await pg.evaluate(()=>{ const l=[...document.querySelectorAll('label')].find(x=>/^Prix \(€\)/.test(x.textContent.trim())); const i=l&&l.parentElement&&l.parentElement.querySelector('input'); return i?[i.value]:[]; });
@@ -224,23 +232,20 @@ const envoisEbay = []; let avertir = false;
   // c'est eBay qui me propose »). MESURÉ à blanc : son compte refuse un tarif
   // fixe de l'API. Donc PAS de sélecteur de transporteur ni de champ de prix —
   // un bloc dit qu'eBay gère, et on ne réclame jamais un prix à Julien.
-  const shipTxt = (await T());
-  dit(/livraison.{0,30}g[ée]r[ée]e? par eBay|eBay.{0,20}(g[èe]re|propose).{0,20}(livraison|tarif|prix)/i.test(shipTxt), 'un bloc dit que la LIVRAISON est gérée par eBay (il propose le prix)', shipTxt.replace(/\s+/g,' ').slice(0,80));
-  // Sur téléphone (390 px), la phrase d'explication « tu ne paies jamais le
-  // port » porte `vrm-aide` et se tait depuis l'épuré du 27 oct. (choix de
-  // Julien, styles-telephone.css). Ce qui reste VISIBLE doit dire qu'eBay fixe
-  // le montant et l'encaisse ; et la phrase doit toujours être écrite dans le
-  // bloc (ordinateur), jamais retirée.
-  dit(/eBay.{0,40}fixe le montant.{0,30}encaisse/i.test(shipTxt), 'ce qui reste visible dit qu\'eBay fixe le montant et l\'encaisse (§2.8)');
-  const shipSrc = await pg.evaluate(()=>{ const b=[...document.querySelectorAll('b')].find(x=>/livraison est g[ée]r[ée]e par eBay/i.test(x.textContent)); return b&&b.parentElement ? b.parentElement.textContent : ''; });
-  dit(/tu ne paies jamais le port|tu ne fixes rien/i.test(shipSrc), 'et que Julien ne paie jamais le port / ne fixe rien (écrit dans le bloc)', shipSrc.replace(/\s+/g,' ').slice(0,80));
+  // (11 déc., lot ebay-publier) Le bloc « Livraison » : le mode choisi (géré par eBay par défaut), ce que l'acheteur verra
+  //  (il paie le port), et « Tu ne paies jamais le port » À L'ÉCRAN ; le détail (eBay fixe le montant) sous « Pourquoi ? ».
+  const liv = await pg.evaluate(()=>{ const b=document.querySelector('[data-ebay-bloc="livraison"]'); if(!b) return {}; const v=(q)=>{ const e=b.querySelector(q); return e && e.getClientRects().length ? e.innerText.replace(/\s+/g,' ').trim() : ''; };
+    return { mode:(b.querySelector('[data-ebay-livraison-choix]')||{getAttribute(){return '';}}).getAttribute('data-ebay-livraison-choix'), cle:(b.querySelector('[data-ebay-liv-acheteur]')||{getAttribute(){return '';}}).getAttribute('data-ebay-liv-acheteur'), acheteur:v('[data-ebay-liv-acheteur]'), jamais:v('[data-ebay-liv-jamais]'), tout:b.innerText }; });
+  dit(liv.mode === 'geree', 'la LIVRAISON est gérée par eBay par défaut (il propose le prix)', JSON.stringify(liv).slice(0,160));
+  dit(/acheteur.{0,60}paie le port/i.test(liv.acheteur || ''), 'ce qui reste visible dit que l\'acheteur paie le port (§2.8)', liv.acheteur);
+  dit(/tu ne paies jamais le port/i.test(liv.jamais || '') && !/gratuit/i.test(liv.tout || ''), 'et que Julien ne paie jamais le port ; « livraison gratuite » jamais proposée', liv.jamais);
   // Aucune saisie de prix de port ne doit être demandée (eBay s'en charge).
   const aChampPort = await pg.evaluate(()=>[...document.querySelectorAll('label')].some(x=>/Frais de port/i.test(x.textContent)));
   dit(!aChampPort, 'aucun champ « frais de port » à remplir — eBay gère le tarif');
   // Photo : Vinted a 9 photos, 3 captées → on le DIT (rouvrir l'annonce).
   dit(/sur 9/i.test(await T()), 'si Vinted a plus de photos que capté, on le dit (3 sur 9 → rouvrir)');
   // La description Vinted est reprise AUTOMATIQUEMENT (le champ apparaît avec la catégorie).
-  const descVal = await pg.evaluate(()=>{ const t=document.querySelector('main textarea'); return t?t.value:''; });
+  const descVal = await pg.evaluate(()=>{ const t=document.querySelector('.ebf textarea'); return t?t.value:''; });
   dit(/Basket Nike/i.test(descVal), 'la description de l\'annonce Vinted est reprise automatiquement', 'desc=' + descVal.slice(0,30));
 
   await pg.fill('input[placeholder="ex. 74"]', '74');
@@ -265,7 +270,13 @@ const envoisEbay = []; let avertir = false;
   if (!champOffre) throw new Error('pas de champ « Accepter les offres dès » : les contrôles de la règle à la création ne peuvent pas se dérouler');
   const verifs = () => envoisEbay.filter((x) => x.action === 'pubverify');
   const verifier = async () => { const n = verifs().length; await (await pg.$('text=Vérifier sans publier')).click(); await pg.waitForTimeout(700); return verifs().length > n ? verifs()[verifs().length - 1] : null; };
+  // (28 déc., v18-ebay2, « 14 photos sur 14 ») 3 photos lues sur 9 : RIEN ne part tant qu'IL n'a pas choisi « Publier avec 3 photos ».
+  dit(await verifier() === null, '3 photos sur 9 : rien ne part (pas même la vérification) avant SON choix');
+  const avecTrois = await pg.$('[data-ebay-photos-partielles-ok="3"]');
+  dit(!!avecTrois, 'le geste « Publier avec 3 photos » est proposé');
+  if (avecTrois) { await avecTrois.click(); await pg.waitForTimeout(250); }
   let v = await verifier();
+  if (process.env.SHOTS) { await pg.screenshot({ path: path.join(process.env.SHOTS, 'verif.png'), fullPage: false }); console.log('   vu : ' + await pg.evaluate(()=>[...document.querySelectorAll('.ebf-dit,.ebf-res,[data-publier-garde]')].map(e=>e.innerText).join(' | '))); }
   dit(!!v && v.item && !('offre' in v.item), 'sans règle : le corps « pubverify » n\'a AUCUNE clé `offre` (l\'annonce part comme avant)', v ? Object.keys(v.item || {}).join(',') : 'aucun envoi');
   await pg.fill('[data-publier-offre-accepte]', '66'); await pg.waitForTimeout(250);
   v = await verifier();
@@ -296,7 +307,7 @@ const envoisEbay = []; let avertir = false;
   const feuilleV = await pg.locator('[data-ebay-recap]').waitFor({ timeout: 12000 }).then(() => true).catch(() => false);
   const feuilleT = feuilleV ? await pg.$eval('[data-ebay-recap-ligne="offre"]', (e) => e.innerText).catch(() => '') : '';
   if (feuilleV) { await pg.locator('[data-ebay-recap] .n-feuille-croix').first().click(); await pg.waitForTimeout(600); }
-  dit(pubActif && feuilleV && /66,00\s*€/.test(feuilleT) && /vend/.test(feuilleT), '« Publier » avec une règle : le récapitulatif dit le montant (66,00 €) et qu\'une offre acceptée vend l\'article', `bouton ${pubActif ? 'actif' : 'grisé'} · récap ${feuilleV} · ${feuilleT.replace(/\s+/g, ' ')}`);
+  dit(pubActif && feuilleV && /66,00\s*€/.test(feuilleT) && /vend/i.test(feuilleT), '« Publier » avec une règle : le récapitulatif dit le montant (66,00 €) et qu\'une offre acceptée vend l\'article', `bouton ${pubActif ? 'actif' : 'grisé'} · récap ${feuilleV} · ${feuilleT.replace(/\s+/g, ' ')}`);
   dit(envoisEbay.filter((x) => x.action === 'publish').length === nPub, 'fermer le récapitulatif : AUCUN `publish` envoyé');
   // (11 octobre, revue — tour 3) On publie pour de vrai : la route a RELU le
   // seuil (66 €), eBay ne montre pas si les offres sont activées. La ligne de

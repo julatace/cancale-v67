@@ -13,6 +13,7 @@
 // Rien n'est écrit ici : SES choix vont dans `sites` de la fiche, enregistrés avec elle (« Continuer »).
 // ═════════════════════════════════════════════════════════════════════════════════════════════════════════════════════
 import React from 'react';
+import { FermeAuRetourUi } from '../ui/retour.jsx';   // (1er janv.) le « retour » et le glisser la ferment aussi
 import { tr } from '../i18n/index.js';
 import { Glyphe } from '../natif/icones.jsx';
 import { choixFeuille, cheminTexte, champsLeboncoin, champsEbay, etatSite, valeurChamp, choixValide } from './arbres.js';
@@ -139,6 +140,7 @@ export function FeuilleSite({ M, article = null, site, s, onChanger, onFermer, d
   return (
     <>
       {seulArbre ? null : <div className="atv-feuille-couche fs-couche" data-fs-feuille={'site:' + site}>
+        <FermeAuRetourUi fermer={onFermer}/>
         <div className="atv-voile" onClick={onFermer} aria-hidden="true"/>
         <div className="atv-feuille fs-feuille" role="dialog" aria-modal="true" aria-label={tr('fs.ficheDe', { site: NOMS[site] })}>
           <span className="atv-poignee" aria-hidden="true"/>

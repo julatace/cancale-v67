@@ -108,10 +108,25 @@ export async function preparerEbayEnAttente(M, f, { categorie = null, aspects = 
   }
   return brouillon(M, f, prix, urls, categorie, aspects, ov);
 }
+// (1er janv. 2027) LES FAITS DE LA FICHE pour eBay, UNE fois : ce que le brouillon envoie et ce que « Vérifier » juge sont la même chose.
+// Avant, l'état, la taille, la couleur et la catégorie de la fiche ne partaient pas : eBay exige l'état, le brouillon restait donc
+// incomplet et « Publier » s'arrêtait après avoir dit « Prêt ». Deux couleurs : laquelle eBay veut n'est pas su ⇒ aucune.
+export function faitsFicheEbay(f, titreE = '') {
+  const coul = Array.isArray(f && f.couleurs) ? f.couleurs.map(str).filter(Boolean) : [];
+  return { id: 'en-attente:' + (f && f.id), num: str(f && f.numero), title: str(titreE) || str(f && f.titre), marque: str(f && f.marque), etat: str(f && f.etat), taille: str(f && f.taille), tailleVinted: str(f && f.taille),
+    ...(coul.length === 1 ? { couleur: coul[0] } : {}), ...(str(f && f.catalogId) ? { catalogId: str(f.catalogId) } : {}), ...(/>/.test(str(f && f.categorie)) ? { cheminVinted: str(f.categorie) } : {}) };
+}
+// Ce qu'eBay exige encore pour CETTE fiche dans SA catégorie (src/ecrans/Ebay.jsx `manquesEbayPour` : la règle du brouillon).
+// Rend { manque: [{ champ, nom, valeurs, libre }], verifier: [{ nom, valeur }] } ou null (pas su — jamais « Prêt »).
+export async function manquesEbayEnAttente(M, f, { categorie = null, aspects = null, etatEbay = '' } = {}) {
+  const fn = typeof M.manquesEbayPour === 'function' ? M.manquesEbayPour : (await import('../ecrans/Ebay.jsx')).manquesEbayPour;
+  let r = null; try { r = await fn(faitsFicheEbay(f), { categorie, aspects, etatEbay }); } catch (_) { r = null; }
+  return r && Array.isArray(r.manque) ? r : null;
+}
 async function brouillon(M, f, prix, urls, categorie = null, aspects = null, ov = {}) {
   const preparer = typeof M.preparerBrouillonEbay === 'function' ? M.preparerBrouillonEbay : (await import('../ecrans/Ebay.jsx')).preparerBrouillonPartout;
   const titreE = str(ov && ov.titre) || str(f.titre);
-  const p = { id: 'en-attente:' + f.id, num: str(f.numero), title: titreE, marque: str(f.marque), desc: descriptionAvecReference(str(f.description), f.numero), photos: urls, cover: urls[0] };
+  const p = { ...faitsFicheEbay(f, titreE), desc: descriptionAvecReference(str(f.description), f.numero), photos: urls, cover: urls[0] };
   let r = null; try { r = await preparer(p, { prix, titre: titreE, ...(ov && ov.etatEbay ? { etatEbay: ov.etatEbay } : {}), ...(categorie ? { categorie } : {}), ...(categorie && aspects && Object.keys(aspects).length ? { aspects } : {}) }); } catch (_) { r = null; }
   if (!r || !r.accepte) return { ok: false, raison: 'ebayRefus', detail: (r && r.raison) || '' };
   return { ok: true, brouillonId: r.brouillonId || '', manque: Array.isArray(r.manque) ? r.manque : [], deja: !!r.deja };
