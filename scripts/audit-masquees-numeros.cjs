@@ -71,7 +71,8 @@ const MUTATIONS = {
 
 async function charger(srcRech) {
   const f = path.join(os.tmpdir(), `rechercheNumero-masq-${process.pid}-${Math.random().toString(36).slice(2)}.mjs`);
-  fs.writeFileSync(f, srcRech);
+  // (1er janv.) Le module lit ses mots par `tr` : ses imports relatifs pointent vers le vrai `src/`.
+  fs.writeFileSync(f, srcRech.replace(/from '\.\//g, `from '${require('url').pathToFileURL(path.join(__dirname, '..', 'src')).href}/`));
   try { return await import(f); } finally { try { fs.unlinkSync(f); } catch (_) {} }
 }
 
