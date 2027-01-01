@@ -1012,12 +1012,12 @@
      « Mis à jour » de 52 px à droite — tout sautait d'un onglet à l'autre) : « × » toujours en haut à droite, ligne 1 = titre et
      compte (chacun sa part, coupés par « … » au besoin), ligne 2 = « Mis à jour », aide, recherche. */
   @media (max-width: 760px) {
-    .carte[data-grand] .vx6:not([data-sous9]) .tete6 { position: relative; }
-    .carte[data-grand] .vx6:not([data-sous9]) .tete6 > .fermer { position: absolute; top: max(6px, env(safe-area-inset-top)); right: 4px; margin: 0; }
-    .carte[data-grand] .vx6:not([data-sous9]) .tete6 > .esp6 { order: 4; flex: 1 0 100%; height: 0; }
-    .carte[data-grand] .vx6:not([data-sous9]) .tete6 > h1 { min-width: 0; max-width: 62%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .carte[data-grand] .vx6[data-page] .tete6 { position: relative; }
+    .carte[data-grand] .vx6[data-page] .tete6 > .fermer { position: absolute; top: max(6px, env(safe-area-inset-top)); right: 4px; margin: 0; }
+    .carte[data-grand] .vx6[data-page] .tete6 > .esp6 { order: 4; flex: 1 0 100%; height: 0; }
+    .carte[data-grand] .vx6[data-page] .tete6 > h1 { min-width: 0; max-width: 62%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     /* le compte prend la place qui reste à côté du titre (base 0 : il ne passe jamais à la ligne), jamais plus que son contenu */
-    .carte[data-grand] .vx6:not([data-sous9]) .tete6 > .pc9 { flex: 1 1 0; min-width: 0; max-width: max-content; margin-right: 48px; }
+    .carte[data-grand] .vx6[data-page] .tete6 > .pc9 { flex: 1 1 0; min-width: 0; max-width: max-content; margin-right: 48px; }
   }
   /* ══ 29 déc. (<serie-visuel>) — LA SÉRIE « REPUBLIER » EN UNE CARTE : photo, frise qui se remplit, segments, compte à rebours,
      file en vignettes, « Faites ». Jetons du panneau seulement (teal = en route / fait ; ambre = rien ; vert = rien) ; mouvements
@@ -1321,15 +1321,8 @@
   .vx6 [data-auto-groupe-page] .au6-d :is([data-rp-detail], [data-rr-detail], [data-bm-detail]) > .note5 { margin: 14px 16px !important; padding: 14px 16px !important; border: 1px solid color-mix(in srgb, var(--n-encre) 9%, transparent) !important; border-radius: 14px !important; }}`,
 /* <c9-106> */ `@layer vrm-ordi {
   .vx6 .aa9 :is(.ac9-st, .ac9-h, h4, h3) { padding-left: 0 !important; margin-left: 0 !important; }}`,
-/* <c9-107> */ `@layer vrm-ordi {@media (max-width: 760px) {
-    .vx6[data-sous9] .tete6 { flex-wrap: nowrap !important; min-height: 56px !important; align-items: center !important; }
-    .vx6[data-sous9] .tete6 h1 { font: 700 17px/24px var(--n-police) !important; }
-    .vx6[data-sous9] .tete6 .esp6 { flex: 1 1 0 !important; min-width: 0 !important; }
-    .vx6[data-sous9] .tete6 :is(.maj6, .fermer) { flex: none !important; }}}`,
-/* <c9-108> */ `@layer vrm-ordi {@media (max-width: 760px) {
-    .vx6[data-sous9] .maj6 { display: inline-flex !important; order: 0 !important; margin: 0 !important; width: 44px !important; padding: 0 !important; justify-content: center !important; }
-    .vx6[data-sous9] .maj6 span { display: none !important; }
-  }}`,
+/* <c9-107> */ `/* (1er janv. 2027) les sous-pages ont la MÊME tête que les pages (titre et compte, puis « Mis à jour ») : l'ancienne tête à une ligne
+   laissait la pastille du compte et celle du jour écraser le titre. */`,
 /* <c9-109> */ `
   @layer vrm-ordi { @media (min-width: 761px) {
     .vx6:not([data-tel10]) .fav6-table .ph6 { display: block !important; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 400 13.5px/20px var(--n-police) !important; color: var(--ro-t2) !important; }

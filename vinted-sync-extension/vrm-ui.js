@@ -6806,9 +6806,11 @@ function plateformeCachee(site) { const p = plateformeBientotDe(site); return !!
     return `<style data-pm-css>${PM_CSS}</style><section class="pm7-g" data-prix-mini="${l.length}"><h4>${esc(T('pm_titre'))}</h4><p class="note5">${esc(T('pm_note'))}</p>${rang}</section>`;
   }
   // Les champs tapés et « Passer » ⇒ l'état (sans redessiner) ; `apres` est rappelé pour un « Passer ».
-  function prixMiniLier(R, etat, apres) {
-    R.querySelectorAll('[data-pm-champ]').forEach((c) => c.addEventListener('input', () => { const k = c.getAttribute('data-pm-champ'); etat[k] = Object.assign({}, etat[k] || {}, { v: c.value }); }));
-    R.querySelectorAll('[data-pm-passer]').forEach((b) => b.addEventListener('click', () => { const k = b.getAttribute('data-pm-passer'); const e = etat[k] || {}; etat[k] = Object.assign({}, e, { passe: !e.passe }); if (apres) apres(); }));
+  // `hors` : la partie qui appartient à un autre (la feuille d'un geste n'est pas au dépôt) — branché deux fois, « Passer » basculait puis revenait.
+  function prixMiniLier(R, etat, apres, hors) {
+    const miens = (q) => Array.from(R.querySelectorAll(q)).filter((x) => !(hors && x.closest(hors)));
+    miens('[data-pm-champ]').forEach((c) => c.addEventListener('input', () => { const k = c.getAttribute('data-pm-champ'); etat[k] = Object.assign({}, etat[k] || {}, { v: c.value }); }));
+    miens('[data-pm-passer]').forEach((b) => b.addEventListener('click', () => { const k = b.getAttribute('data-pm-passer'); const e = etat[k] || {}; etat[k] = Object.assign({}, e, { passe: !e.passe }); if (apres) apres(); }));
   }
   // Ce qui part au fond : une réponse par article NON passé et rempli (vide ⇒ rien, comme « Passer »).
   function prixMiniReponses(articles, props, etat) {

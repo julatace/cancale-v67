@@ -2275,7 +2275,7 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
   .mm30-s:nth-child(2) { animation-delay: .04s; } .mm30-s:nth-child(3) { animation-delay: .08s; } .mm30-s:nth-child(4) { animation-delay: .12s; }
   .mm30-s > h3 { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 0; font: 600 15px/20px var(--n-police, system-ui); }
   .mm30-l { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 44px; }
-  .mm30-l > span { display: grid; gap: 2px; min-width: 0; } .mm30-l small, .mm30-s small { color: var(--n-encre-2); font-size: 12.5px; line-height: 17px; }
+  .mm30-l > span { display: grid; gap: 2px; min-width: 0; } .mm30-l:has(> .mm30-in) > span { flex: none; } .mm30-l > .mm30-in { flex: 0 1 240px; min-width: 0; } .mm30-l small, .mm30-s small { color: var(--n-encre-2); font-size: 12.5px; line-height: 17px; }
   .mm30-l.sub { min-height: 36px; padding-left: 10px; border-left: 2px solid var(--mm-f); }
   .mm30-seg { display: inline-flex; flex-wrap: wrap; gap: 4px; padding: 3px; border-radius: 10px; background: var(--mm-c); }
   .mm30-seg > button { min-height: 36px; padding: 0 12px; border: 0; border-radius: 8px; background: transparent; color: var(--n-encre-2); font: 500 13.5px/1 var(--n-police, system-ui); cursor: pointer; transition: background .18s, color .18s, transform .12s; }
@@ -2754,6 +2754,8 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
   .par5[data-par-sous] { padding: 0 8px !important; }
   [data-par-sous] .grp5 { display: flex !important; flex-direction: column !important; margin: 0 0 14px !important; padding: 0 16px !important; border: 1px solid color-mix(in srgb, var(--n-encre) 9%, transparent) !important; border-radius: 14px !important; background: transparent !important; overflow: hidden !important; }
   [data-par-sous] .grp5 > :not(.lg9, .rg5, .pq7, .pq6, .lg9-g) { width: auto !important; margin-inline: 0 !important; }
+  [data-par-sous] .grp5:has(> .mm30-l:last-child, > div > .mm30-l:last-child) { padding-bottom: 10px !important; }
+  [data-par-sous] .grp5:has(> h3[data-par-titre-double][hidden]) { padding-top: 10px !important; }   /* le titre est celui de la page : la 1re ligne ne colle plus au bord */
   [data-par-sous] .grp5 > h3 { order: -2; margin: 0 !important; padding: 14px 0 6px !important; font: 600 15px/22px var(--n-police) !important; color: var(--n-encre) !important; }
   [data-par-sous] .grp5 > .note5 { margin: 0 !important; padding: 0 0 12px !important; font: 400 13.5px/20px var(--n-police) !important; }
   [data-par-sous] .grp5 > .note5:nth-child(2) { order: -1; }
@@ -2887,6 +2889,9 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
     try { chrome.runtime.sendMessage({ from: 'vrm-badge', action }, () => { void chrome.runtime.lastError; b.disabled = false; try { lireAccueil(true); } catch (_) {} }); } catch (_) { b.disabled = false; }
   });
   const question = ombre.querySelector('.question');
+  // (1er janv. 2027) Au téléphone, la fenêtre d'accord couvre le bas de l'écran : le robot s'efface tant qu'elle est là (vrm-capte.js).
+  const robotQ9 = () => { try { window.__vrmQuestion = question.classList.contains('on') && window.innerWidth < 600; if (typeof window.__vrmRobotCache === 'function') window.__vrmRobotCache(); } catch (_) {} };
+  try { new MutationObserver(robotQ9).observe(question, { attributes: true, attributeFilter: ['class'] }); } catch (_) {}
   try { question.setAttribute('aria-label', TU('q_confirmer_compte')); } catch (_) {}   // (28 déc.) le nom lu par le lecteur d'écran, dans SA langue
 
   // ══ 5.332 : LE CADRE (dans l'iframe de l'extension) ══

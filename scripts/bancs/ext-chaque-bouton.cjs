@@ -16,7 +16,9 @@
 //     (`t.forcer`) et seulement NOTÉES — le message parti est l'effet ; une confirmation montrée l'est aussi.
 //  Verdicts : MORT (aucun effet), COUVERT (un autre élément reçoit le pointeur à son centre), MUET (le fond n'a pas
 //  répondu), LEVÉ (le fond ou la page a levé). Le banc ne meurt pas, il rapporte (§6.4) : le relevé est écrit en JSON.
-//  Usage : node scripts/bancs/ext-chaque-bouton.cjs [--ecrans=accueil,annonces] [--taille=1512|390] [--profondeur=2]
+//  Le panneau est chargé EN ENTIER (Statistiques, Comptabilité, Stock, Mon compte… compris) ; « --complet » au téléphone = le panneau complet
+//  (sans lui, celui que l'iPhone montre).
+//  Usage : node scripts/bancs/ext-chaque-bouton.cjs [--complet] [--ecrans=accueil,annonces] [--taille=1512|390] [--profondeur=2]
 //  `BANC_EXT=<arbre d'avant>/vinted-sync-extension` : la preuve sur le code d'avant (§6.1). `BANC_SUIVI=1` : chaque toucher.
 // ════════════════════════════════════════════════════════════════════════════
 'use strict';
@@ -130,7 +132,7 @@ async function monde(nav, chemin) {
   if (!FOND) { FOND = await P.monde({ store: { vrmChoixComptes: { [P.UID]: { choix: 'oui', login: 'shop_sophie', at: Date.now() - P.J } } } }); STOCK0 = JSON.stringify(FOND.f.store); }
   else { const st = FOND.f.store; for (const k of Object.keys(st)) delete st[k]; Object.assign(st, JSON.parse(STOCK0)); }
   const m = FOND;
-  const t = await P.ouvrir(nav, m, MOBILE ? { largeur: 390, hauteur: 844, mobile: true, orion: true } : { largeur: TAILLE, hauteur: 900 });
+  const t = await P.ouvrir(nav, m, MOBILE ? { largeur: 390, hauteur: 844, mobile: true, orion: !process.argv.includes('--complet'), complet: true } : { largeur: TAILLE, hauteur: 900, complet: true });
   for (const a of DESTRUCTIF) t.forcer[a] = ARRET;
   t.pages = []; t.ctx.on('page', (p) => t.pages.push(p.url()));
   await t.pg.evaluate(DANS_PAGE);

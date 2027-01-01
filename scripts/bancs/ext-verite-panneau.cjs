@@ -7,6 +7,7 @@
 //   V7 Gestion sans offre lue : la raison ET « Réessayer », qui relit ;   V8 au téléphone, pas de volet « Choisis une conversation » sous la liste ;
 //   V9 au téléphone, le prix d'une annonce est aligné à droite et son état ne sort pas de la ligne.
 //   V10 le transporteur d'un colis à retirer est nommé et dessiné par la règle de l'app (`cleTransp`), jamais son code brut.
+//   V11 une sous-page de réglage dit son titre, « × » à sa place ;   V12 sa première ligne ne colle pas au bord.
 //  Preuve : BANC_EXT=<arbre d'avant>/vinted-sync-extension ⇒ rouge.
 // ════════════════════════════════════════════════════════════════════════════
 'use strict';
@@ -56,6 +57,21 @@ async function jouer(nav, w, sansOffre) {
     await page('parametres');
     const s = await lire((r) => ({ auto: (r.querySelector('.pm17-a small') || {}).textContent, tirets: [...r.querySelectorAll('.pm17-t .pm17-v')].filter((x) => x.getClientRects().length && x.textContent.trim() === '—').length }));
     dit(s.tirets === 0, `V6 ${w} : aucune tuile « — » sans rien à lire`, s);
+    const sous = [];
+    for (const k of ['pausetout', 'cadence', 'exclus', 'serveur']) {
+      await page('parametres'); await lire((r, k) => { const b = [...r.querySelectorAll(`[data-par-sous-b="${k}"]`)].find((x) => x.getClientRects().length); if (b) b.click(); }, k); await calme(t.pg);
+      sous.push(await lire((r, k) => { const h = r.querySelector('.tete6 h1'), x = r.querySelector('.tete6 .fermer').getBoundingClientRect(), g = r.querySelector('[data-par-sous] .grp5'), y = g.getBoundingClientRect().y;
+        const e = [...g.children].filter((c) => c.getClientRects().length).map((c) => c.getBoundingClientRect().y + parseFloat(getComputedStyle(c).paddingTop)).sort((a, b) => a - b)[0], b = h.getBoundingClientRect();
+        return { k, titre: b.width > 40 && h.scrollWidth <= h.clientWidth + 1, ligne: Math.abs((x.y + x.bottom) / 2 - (b.y + b.bottom) / 2) < 12, droite: innerWidth - x.right < 40, bord: Math.round(e - y) }; }, k));
+    }
+    dit(sous.every((x) => x.titre && x.ligne && x.droite), `V11 ${w} : chaque sous-page de réglage dit son titre en entier, « × » en haut à droite`, sous);
+    dit(sous.every((x) => x.bord >= 8), `V12 ${w} : la première ligne d'un réglage ne colle pas au bord de sa carte`, sous.map((x) => x.bord));
+    if (w > 600) {
+      await page('annonces'); await lire((r) => r.querySelector('[data-plancher-un]').click()); await calme(t.pg);
+      const pas = await lire((r) => { const e = () => r.querySelector('[data-pm-passer]').getAttribute('aria-pressed'), l = [e()]; r.querySelector('[data-pm-passer]').click(); l.push(e()); r.querySelector('[data-pm-passer]').click(); l.push(e()); return l; });
+      dit(pas.join() === 'false,true,false', `V13 ${w} : « Passer » (prix plancher d'un article) bascule à chaque toucher`, pas);
+    }
+    await page('parametres');
     await lire((r) => r.querySelector('.pm17-a').click()); await calme(t.pg);
     const nAut = await lire((r) => Number((r.querySelector('[data-tu17-allumees]') || { getAttribute: () => NaN }).getAttribute('data-tu17-allumees'))), nPar = Number((String(s.auto).match(/\d+/) || [0])[0]);
     dit(nAcc === nAut && nPar === nAut, `V3 ${w} : le même nombre d'automatismes allumés partout`, { accueil: nAcc, parametres: s.auto, automatisations: nAut });
