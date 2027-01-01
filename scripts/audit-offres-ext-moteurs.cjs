@@ -160,6 +160,11 @@ const onglet = { id: 'ext', tab: { id: 7, url: 'https://www.vinted.fr/inbox' }, 
       if (plan !== 'gratuit') dit(o.droits.negociation === P.offreOuvre(plan, 'negociation'), `P2 ${nom} : le droit de négocier est celui du serveur`, o.droits);
     } }
 
+  // I  L'IA des annonces à Starter : 10 par mois, la même part que son site soit Vinted ou eBay (la règle ne lit pas le site) ; réponses : jamais ; Gratuit ou terminé : rien.
+  { const ia = (x) => P.droitsIa({ abonnement: { statut: 'active', fin_periode: new Date(Date.now() + 864e5 * 20).toISOString(), ...x } });
+    for (const site of ['vinted', 'ebay']) { const d = ia({ plan: 'extension', plateforme: site }); dit(d.annonces === 10 && d.reponses === 0 && P.porteIaChrome({ plan: 'extension', usage: 'reponse', utilise: 0 }) === 'hors-offre', `I1 Starter ${site} : 10 annonces par l’IA et par mois, aucune réponse`, d); }
+    const g = ia({ plan: 'gratuit' }), n = ia({ plan: 'extension', statut: 'canceled', fin_periode: new Date(Date.now() - 864e5).toISOString() }); dit(g.annonces === 0 && n.annonces === 0, 'I2 Gratuit, ou Starter terminé : aucune annonce par l’IA', { g, n }); }
+
   // ── D. Le panneau ──
   { const s = fs.readFileSync(BADGE, 'utf8'), prendre = (a, b) => { const i = s.indexOf(a); return i < 0 ? '' : s.slice(i, s.indexOf(b, i)); };
     const src = prendre('  const proPlan = (p)', '\n') + '\n' + prendre('  const toutPlan = (p)', '\n') + '\n' + prendre('  const horsPro9 = ', '\n') + '\n' + prendre('  const AUTO_PRO9 = ', '// </auto-offre-dessin>') + '\nreturn { horsPro9, enPro9, autoFermee9 };';

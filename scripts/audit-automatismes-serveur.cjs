@@ -11,6 +11,7 @@
 //      l'Extension, les fiches réduites à `min`/`refuse` changés ; `save` (App.jsx) passe par `save.serveur` ;
 //   X  le VRAI background.js (vm) : la ligne `vrm_reglages_auto` refusée (403) repart par la route, clé par clé ; une clé
 //      hors liste ne part pas ; la liste de l'extension = celle du serveur.
+//   X4 « Filtres des favoris » et « Dressing amélioré » allumés au Gratuit : rangés par la route.
 //  Preuve : `--prouve` rejoue des mutations (dans une copie) qui doivent toutes rendre ROUGE.
 // ═══════════════════════════════════════════════════════════════════════════
 'use strict';
@@ -267,6 +268,21 @@ const lit = (s) => '$j$' + s + '$j$';
       let r = 'erreur';
       try { r = await f.ctx.modifierLigneCas('vrm_reglages_auto', (d) => ({ v: 1, cles: { ...(d && d.cles), vrm_reponses_rapides: { a: 1 } } })); } catch (e) { r = 'erreur:' + e.message; }
       dit(r === null && f.routes().length === 0, 'X3 une clé hors liste ne part pas (l’écriture reste un échec)', JSON.stringify({ r, n: f.routes().length }));
+    }
+    // X4 (1er janv. 2027) « Filtres des favoris » et « Dressing amélioré », allumés AU GRATUIT depuis le panneau : rangés par la route, pour CE compte, relus.
+    for (const [section, nom] of [['favoris', 'Filtres des favoris'], ['dressing', 'Dressing amélioré']]) {
+      const f = fond(), range = {}, f1 = f.ctx.fetch, oui = (j) => ({ ok: true, status: 200, headers: { get: () => 'application/json' }, json: async () => j, text: async () => JSON.stringify(j) });
+      f.ctx.fetch = async (url, opts = {}) => {
+        const u = String(url), m = String(opts.method || 'GET').toUpperCase();
+        if (/mode=automatismes/.test(u)) { const c = JSON.parse(opts.body); range[c.cle] = c.valeur; }
+        if (/app_data\?id=eq\.main/.test(u) && m === 'GET') return oui([{}]);
+        if (/app_data\?id=eq\.vrm_reglages_auto/.test(u) && m === 'GET') return oui([/select=data(&|$)/.test(u) ? { data: { v: 1, rev: 2, cles: { ...range } } } : { cles: { ...range } }]);
+        return f1(url, opts);
+      };
+      f.ctx.offrePanneau = async () => ({ etat: 'lu', plan: 'gratuit' });
+      let r; try { r = await f.ctx.reglageAutoCarte({ cle: 'vinted_bleam', valeur: { uid: '111', section, valeur: { actif: true } }, confirme: true }, { tab: { id: 7, url: 'https://www.vinted.fr/catalog' }, frameId: 0, id: f.ctx.chrome.runtime.id }); } catch (e) { r = { erreur: e.message }; }
+      const v = range.vinted_bleam && range.vinted_bleam.comptes && range.vinted_bleam.comptes['111'];
+      dit(!!(r && r.ok === true && r.relu === true && v && v[section] && v[section].actif === true) && f.routes().length === 1, `X4 Gratuit : « ${nom} » allumé dans le panneau ⇒ rangé par le serveur pour CE compte, puis relu`, JSON.stringify({ r, v, n: f.routes().length }));
     }
   }
 
