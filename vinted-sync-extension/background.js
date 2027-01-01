@@ -9518,7 +9518,13 @@ async function lireNumerosPourAffichage(owner) {
   const index = await indexVentes(owner);
   const txCompte = {};
   for (const [tx, u, item] of index.txs) { txCompte[tx] = u; if (item && parItem[item]) { parTx[tx] = parItem[item]; cTx[tx] = u; } }
-  for (const [tx, e] of Object.entries(main.vinted_sale_overrides || {})) { const n = e && String(e.numero == null ? '' : e.numero).trim(); if (n && /^\d+$/.test(tx)) { parTx[tx] = n; if (txCompte[tx]) cTx[tx] = txCompte[tx]; else delete cTx[tx]; } }
+  // (1er janv.) UN N° DONNÉ D'OFFICE N'EST PAS SÛR tant que sa vente n'est reliée à aucune annonce (transaction pas lue) : 27 se montrait sur Vinted
+  // alors que le carton porte 24. Même règle que l'app (src/impression/lecturesTampon.js `numeroPasSur`) : l'annonce a SON N° ⇒ c'est lui ;
+  // annonce connue sans N° ⇒ le N° donné est le bon ; annonce inconnue ⇒ rien. Un N° posé par lui se montre toujours.
+  const txItem = {}; for (const [tx, , item] of index.txs) if (item) txItem[tx] = item;
+  for (const [tx, e] of Object.entries(main.vinted_sale_overrides || {})) { const n = e && String(e.numero == null ? '' : e.numero).trim();
+    if (e && e.autoAssigned === true && (!txItem[tx] || parItem[txItem[tx]])) continue;
+    if (n && /^\d+$/.test(tx)) { parTx[tx] = n; if (txCompte[tx]) cTx[tx] = txCompte[tx]; else delete cTx[tx]; } }
   for (const [cv, tx, u] of index.convs) if (parTx[tx]) { parConv[cv] = parTx[tx]; if (u) cConv[cv] = u; }
   if (String((await loadSession())?.user_id || '') !== owner) return null;
   _numsAffichage = { owner, at: Date.now(), parItem, parTx, parConv, cItem, cTx, cConv };
