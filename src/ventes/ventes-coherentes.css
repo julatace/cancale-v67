@@ -53,3 +53,7 @@
 .vco-une-tr { display: inline-flex; }
 .vco-une > .vco-une-compte { flex: 0 1000 auto; min-width: 26px; max-width: none; font: 400 13px/18px var(--n-police); color: var(--ro-t2, var(--n-encre-2)); }
 .vco-une-compte .n-tt-article-qui-nom { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* (1er janv. 2027) Une période vide : la phrase, puis la période voisine qui a des ventes — de l'air entre les deux. */
+html body .vrm-app-shell .vrm-main .vco-vide { display: flex; flex-direction: column; align-items: center; gap: 16px; padding: 40px 16px; }
+.vco-vide-gestes { display: flex; flex-direction: column; align-items: center; gap: 10px; }
