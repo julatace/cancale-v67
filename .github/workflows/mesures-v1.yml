@@ -16,7 +16,7 @@ jobs:
       matrix:
         include:
           - { sortie: dist, ref: '' }
-          - { sortie: dist-avant, ref: de3102bb15c163b4ef85fd15d34423be9b47b28a }
+          - { sortie: dist-avant, ref: 883e3e95e57ad4da1236fe86e2f5968c0cddca27 }
     steps:
       - uses: actions/checkout@v4
         with: { ref: '${{ matrix.ref || github.sha }}' }
@@ -24,6 +24,7 @@ jobs:
         with: { node-version: 22, cache: npm }
       - run: npm ci
       - run: npm run build
+        env: { VRM_CARTES: '1', NODE_OPTIONS: '--max-old-space-size=12000' }
       - uses: actions/upload-artifact@v4
         with: { name: '${{ matrix.sortie }}', path: dist, retention-days: 1 }
   valider:
@@ -40,6 +41,8 @@ jobs:
           - { nom: égalité 390, cmd: 'SUITE=1 LARGEURS=390 ECRANS=journee,ventes,achats,annonces,messages,garage,compta node scripts/bancs/vitesse-egalite.cjs dist-avant,dist; A=$?; LARGEURS=390 ECRANS=journee,ventes,achats,annonces,messages,garage,compta node scripts/bancs/vitesse-egalite.cjs dist-avant,dist && exit $A' }
           - { nom: égalité 1512, cmd: 'SUITE=1 LARGEURS=1512 ECRANS=journee,ventes,achats,annonces,messages,garage,compta node scripts/bancs/vitesse-egalite.cjs dist-avant,dist; A=$?; LARGEURS=1512 ECRANS=journee,ventes,achats,annonces,messages,garage,compta node scripts/bancs/vitesse-egalite.cjs dist-avant,dist && exit $A' }
           - { nom: messages 1512, cmd: 'ATTENTES=1 VAGUES=1 SEUL=tour LARGEURS=1512 PASSES=8 VISITES=1 ONGLETS_VINTED=annonces,messages ONGLETS_N1=compta node scripts/bancs/vitesse-ressentie.cjs dist-avant,dist' }
+          - { nom: inventaire, cmd: 'INVENTAIRE=1 PROFIL=captures SEUL=tour LARGEURS=390 RTT=40 MBITS=20 PASSES=1 VISITES=1 ONGLETS_VINTED=achats,ventes,annonces,messages ONGLETS_N1=garage,compta node scripts/bancs/vitesse-ressentie.cjs dist' }
+          - { nom: trace, cmd: 'TRACE=1 GESTES_SEULS="vg-fil|vq-toutes|Co.t d.achat|n-v3-ligne-corps|data-esp-retour|data-ad-gestes|data-sa-journee" SEUL=gestes LARGEURS=390 RTT=40 MBITS=20 PASSES=1 ECRANS=messages,ventes,annonces,journee node scripts/bancs/vitesse-ressentie.cjs dist' }
     name: ${{ matrix.nom }}
     steps:
       - uses: actions/checkout@v4
