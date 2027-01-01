@@ -200,7 +200,7 @@ export default {
   "accueil.cta.voirExemple": "Voir en exemple",
   "accueil.b.benefice.titre": "Ton vrai bénéfice.",
   "accueil.b.benefice.texte": "La vente moins l’achat, article par article. Un prix d’achat manque ? VRM le dit, jamais un faux total.",
-  "accueil.parrain.ligne": "Invité par un vendeur ? 3 jours offerts, puis −10 % sur ton premier mois.",
+  "accueil.parrain.ligne": "Invité par un vendeur ? −10 % sur ton premier mois payé.",
   "accueil.avis.titre": "Ils utilisent VRM",
   "accueil.video.titreDuree": "Voir VRM en {duree}",
   "accueil.video.chapo": "Une journée de revente, du premier colis à la compta.",

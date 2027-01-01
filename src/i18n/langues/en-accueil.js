@@ -200,7 +200,7 @@ export default {
   "accueil.cta.voirExemple": "See a demo",
   "accueil.b.benefice.titre": "Your real profit.",
   "accueil.b.benefice.texte": "Sale minus purchase, item by item. A purchase price missing? VRM says so — never a fake total.",
-  "accueil.parrain.ligne": "Invited by a seller? 3 free days, then 10% off your first month.",
+  "accueil.parrain.ligne": "Invited by a seller? −10% on your first paid month.",
   "accueil.avis.titre": "They use VRM",
   "accueil.video.titreDuree": "See VRM in {duree}",
   "accueil.video.chapo": "A reselling day, from the first parcel to the accounts.",
