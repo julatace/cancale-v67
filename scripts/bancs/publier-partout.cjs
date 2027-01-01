@@ -316,18 +316,18 @@ const cases = (pg) => pg.evaluate(() => [...document.querySelectorAll('[data-pp-
         const l13b = await corr('[data-pp-case="9013:leboncoin"] [data-pp-corr]');
         dit(l13b && /Chaussures à lacets/.test(l13b.cible) && l13b.dem === 0, `${nomVp} · I · la fiche Leboncoin du N°13 est complète`, JSON.stringify(l13b));
         // eBay : SES catégories, demandées à eBay au toucher.
-        await pg.click('[data-pp-corr-ebay-chercher="9012"]');
-        await pg.waitForSelector('[data-pp-case="9012:ebay"] [data-pp-corr-ebay-cat="95672"]', { timeout: 8000 });
+        // (1er janv. 2027) … et la meilleure est déjà choisie, « à vérifier » ; rien n'est retenu avant SON toucher.
+        await pg.waitForSelector('[data-pp-case="9012:ebay"] [data-cve-choisie="95672"][data-cve-verifier="1"] [data-cve-cat="95672"]', { timeout: 12000 });
+        dit(!/95672/.test(JSON.stringify(await memoire() || {})), `${nomVp} · I · eBay : proposée « à vérifier », pas retenue sans SON toucher`);
         await pg.locator('[data-pp-case="9012:ebay"] [data-pp-corr]').scrollIntoViewIfNeeded();
         await capture(pg, `partout-corr-ebay-${nomVp}`);
-        if (doigt) { const h = await pg.evaluate(() => document.querySelector('[data-pp-corr-ebay-cat="95672"]').getBoundingClientRect().height); dit(h >= 43.5, `${nomVp} · G · une catégorie eBay se touche au doigt (≥ 44 px)`, String(h)); }
-        await pg.click('[data-pp-corr-ebay-cat="95672"]');
+        if (doigt) { const h = await pg.evaluate(() => document.querySelector('[data-pp-case="9012:ebay"] [data-cve-cat="95672"]').getBoundingClientRect().height); dit(h >= 43.5, `${nomVp} · G · une catégorie eBay se touche au doigt (≥ 44 px)`, String(h)); }
+        await pg.click('[data-pp-case="9012:ebay"] [data-cve-cat="95672"]');
         await pg.waitForFunction(() => /95672/.test(localStorage.getItem('vrm_correspondances') || ''), null, { timeout: 8000 }).catch(() => {});
         const e12 = await corr('[data-pp-case="9012:ebay"] [data-pp-corr]');
         dit(e12 && /Baskets \(inventée\)/.test(e12.cible) && e12.dem === 0, `${nomVp} · I · eBay : la catégorie qu’il a touchée, avec son chemin eBay`, JSON.stringify(e12));
-        await pg.click('[data-pp-corr-ebay-chercher="9013"]');
-        await pg.waitForSelector('[data-pp-corr-ebay-cat="53120"]', { timeout: 8000 });
-        await pg.click('[data-pp-corr-ebay-cat="53120"]');
+        await pg.waitForSelector('[data-pp-case="9013:ebay"] [data-cve-cat="53120"]', { timeout: 12000 });
+        await pg.click('[data-pp-case="9013:ebay"] [data-cve-cat="53120"]');
         await pg.waitForFunction(() => /53120/.test(localStorage.getItem('vrm_correspondances') || ''), null, { timeout: 8000 }).catch(() => {});
         const m2 = await memoire();
         dit(m2 && m2.cat['2632'] && m2.cat['2632'].ebay.id === '95672' && m2.cat['1238'].ebay.id === '53120', `${nomVp} · I · ses choix eBay sont retenus par catégorie Vinted`, JSON.stringify(m2 && m2.cat));

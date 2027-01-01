@@ -26,6 +26,7 @@ import { reglagesCompte, avecReglages, BAISSE_PCT, BAISSE_JOURS, OFFRE_PCT, OFFR
 import './automatismes.css';
 import { symboleDevise } from './justesse.js';   // (24 déc., ebay-p0) la devise du compte, jamais « € » en dur
 import MessageApresVente from './MessageApresVente.jsx';
+import QuestionsVersEbay, { FeuilleCategorieVersEbay } from './QuestionsVersEbay.jsx';   // (1er janv. 2027, v22-vers-ebay)
 import SourcesEbay from './SourcesEbay.jsx';   // (22 déc. soir) les comptes sources : « Mettre ses articles sur eBay »
 import { useLectureVinted, texteLecture, RAISONS_A_LIRE } from './useLectureVinted.js';   // (28 déc., ext. 5.818 `lireannonce`) l'extension lit l'annonce
 import { aCompleterEbay } from './recapPublier.js';   // (11 déc., lot ebay-publier) « À compléter pour eBay · N »   // (9 déc., lot message-vente-source) le message après la vente (moteur du CRM)
@@ -79,6 +80,8 @@ export default function AutomatismesEbay({ compte = 'principal', headers, confir
   const [op, setOp] = useState('10');
   const [prixNeuf, setPrixNeuf] = useState('');
   const [recap, setRecap] = useState(null);
+  const [proche, setProche] = useState(null);        // la ligne du journal dont IL change la catégorie
+  const Mve = React.useMemo(() => ({ load, save, appelEbay: async ({ action, ...c }) => { try { return { j: await appelerEbay(action, { ...c, ...corpsCompte }, headers) }; } catch (_) { return { j: null }; } } }), [compte, headers]);   // eslint-disable-line react-hooks/exhaustive-deps
   const [resultat, setResultat] = useState(null);
 
   const [apercuUid, setApercuUid] = useState('');
@@ -220,6 +223,7 @@ export default function AutomatismesEbay({ compte = 'principal', headers, confir
         <Segmente libelle={tr('eauto.relance.frais')} valeur={R.vinted.gratuitSeul ? 'gratuit' : 'tout'} onChange={(v) => regler('vinted', { gratuitSeul: v === 'gratuit' })}
           options={[{ cle: 'gratuit', libelle: tr('eauto.relance.gratuit'), attrs: { 'data-eauto-choix': 'gratuit' } }, { cle: 'tout', libelle: tr('eauto.relance.tout'), attrs: { 'data-eauto-choix': 'tout' } }]}/></div>
       </Groupe>
+      <QuestionsVersEbay M={Mve} questions={etat.questionsVinted}/>
       {/* (11 déc., lot ebay-publier) Ce que le moteur n'a PAS publié faute d'un geste de LUI : chacun avec sa raison ; le
           toucher ouvre « Vendre sur eBay » sur CET article (par son identifiant Vinted). Rien n'est parti à moitié. */}
       {(() => { const l = aCompleterEbay(etat.journal); return l.length ? (
@@ -270,7 +274,7 @@ export default function AutomatismesEbay({ compte = 'principal', headers, confir
 
       <Groupe titre={tr('eauto.journal.titre')} pied={etat.dernier && etat.dernier.at ? (etat.dernier.raison && !etat.dernier.lu ? tr('eauto.journal.rien', { quand: quand(etat.dernier.at), raison: trOu('eauto.raison.' + etat.dernier.raison, {}, tr('eauto.raison.pas-su')) }) : tr('eauto.journal.dernier', { quand: quand(etat.dernier.at), n: String(etat.dernier.gestes || 0) })) : tr('eauto.journal.jamais')} attrs={{ 'data-eauto-groupe': 'journal' }}>
         {(etat.journal || []).filter((e) => e.moteur !== 'reglage').slice(0, 30).map((e) => (
-          <Rangee key={[e.at, e.moteur, e.itemId, e.n].join('|')} titre={phraseJournal(e)} sousLignes={2} sousTitre={quand(e.at)} ton={e.etat === 'incertain' ? 'ambre' : 'neutre'} attrs={{ 'data-eauto-journal': e.moteur, 'data-eauto-etat': e.etat }}/>
+          <Rangee key={[e.at, e.moteur, e.itemId, e.n].join('|')} titre={phraseJournal(e)} sousLignes={2} sousTitre={[e.proche && e.proche.nom ? tr('cve.proche', { c: e.proche.nom }) : '', quand(e.at)].filter(Boolean).join(' · ')} ton={e.etat === 'incertain' ? 'ambre' : 'neutre'} fin={e.proche && e.catalogId ? 'chevron' : null} onClick={e.proche && e.catalogId ? () => setProche(e) : null} attrs={{ 'data-eauto-proche': e.proche ? e.proche.id : undefined, 'data-eauto-journal': e.moteur, 'data-eauto-etat': e.etat }}/>
         ))}
         {!(etat.journal || []).some((e) => e.moteur !== 'reglage') ? <Rangee titre={tr('eauto.journal.vide')}/> : null}
       </Groupe>
@@ -278,6 +282,7 @@ export default function AutomatismesEbay({ compte = 'principal', headers, confir
         onClick={async () => { const r = await appelerEbay('autolancer', corpsCompte, headers, { write: true, timeoutMs: 55000 }); await relireApres(); return tr('eauto.lancer.fait', { n: String((r.bilan && r.bilan.gestes) || 0) }); }}>{tr('eauto.lancer')}</Bouton>
       {onBrouillons ? <Bouton variante="texte" onClick={onBrouillons} attrs={{ 'data-eauto-brouillons': '' }}>{tr('eauto.brouillons')}</Bouton> : null}
 
+      {proche ? <FeuilleCategorieVersEbay M={Mve} catalogId={proche.catalogId} titre={proche.titre || ''} depart={{ ...proche.proche, aVerifier: true }} pied={tr('cve.procheAide')} onFermer={() => setProche(null)} onRetenu={() => { setProche(null); setMessage(tr('cve.procheFait')); }}/> : null}
       {recap ? (
         <Feuille onFermer={() => setRecap(null)} titre={tr('eauto.recap.titre.' + recap.op, { n: String(recap.lignes.length), pct: String(recap.pct || '') })} attrs={{ 'data-eauto-recap': recap.op }}>
           <Groupe pied={tr('eauto.recap.pied.' + recap.op)}>

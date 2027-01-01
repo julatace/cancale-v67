@@ -92,7 +92,7 @@ export async function lireFormulairesLbc(M) {
   return memo.formulaires;
 }
 // eBay : les caractéristiques de LA catégorie (la route `parametres`, lecture seule). [] lues · null pas su.
-const aspectsMemo = {};
+const aspectsMemo = {}, etatsMemo = {};
 export async function lireAspectsEbay(M, categoryId) {
   const id = String(categoryId || '');
   if (!/^\d{1,9}$/.test(id)) return null;
@@ -102,6 +102,10 @@ export async function lireAspectsEbay(M, categoryId) {
   let r = null; try { r = await B.appelEbay({ action: 'parametres', categoryId: id }); } catch (_) { r = null; }
   const a = r && r.j && r.j.ok !== false && Array.isArray(r.j.aspects) ? r.j.aspects : null;
   if (a) aspectsMemo[id] = a;
+  const c = a && r.j.conditions && Array.isArray(r.j.conditions.etats) ? r.j.conditions.etats.map((x) => ({ id: String(x.id), label: String(x.label || x.id) })) : null;
+  if (c) etatsMemo[id] = c;
   return a;
 }
-export const __oublierArbres = () => { for (const k of Object.keys(memo)) delete memo[k]; for (const k of Object.keys(aspectsMemo)) delete aspectsMemo[k]; };
+// (1er janv. 2027, v22-vers-ebay) Les ÉTATS que LA catégorie accepte, lus par la même demande : [{ id, label }] · null (pas su).
+export async function lireEtatsEbay(M, categoryId) { await lireAspectsEbay(M, categoryId); return etatsMemo[String(categoryId || '')] || null; }
+export const __oublierArbres = () => { for (const k of Object.keys(memo)) delete memo[k]; for (const k of Object.keys(aspectsMemo)) delete aspectsMemo[k]; for (const k of Object.keys(etatsMemo)) delete etatsMemo[k]; };

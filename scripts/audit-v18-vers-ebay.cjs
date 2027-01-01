@@ -90,7 +90,8 @@ async function controler(remplace = {}) {
     dit(!/<QuandEbay|<SuiviHeureEbay/.test(p2) && /\{SuiviHeureEbay\(\)\}/.test(p2), 'A4 l’heure eBay en saisie n’est plus remontée toutes les 6 s');
     dit(!/vider\(\); if \(onFermer\) onFermer\(\); return ''; \};/.test(ea) && /if \(!off\.ok\)/.test(ea), 'A5 « Plusieurs articles ? » n’efface rien avant que la série ait tout gardé');
     dit(/if \(!refVrac\.current\) \{\s*const ph0/.test(se) && /useState\(\{ ou: 'rien', ecriture: '' \}\)/.test(se), 'A6 « gardé sur cet appareil » : écrit d’abord, dit ensuite');
-    dit(/data-p2-cats-reessayer/.test(p2) && /data-p2-cats="vide"/.test(p2), 'A7 catégorie eBay : réessayer, ou dire qu’il n’y en a pas');
+    const cve = fs.readFileSync(path.join(__dirname, '..', 'src/ebay/ChoixCategorieEbay.jsx'), 'utf8');   // (1er janv. 2027) le choix partagé par tous les écrans
+    dit(/<ChoixCategorieEbay/.test(p2) && /data-cve-reessayer/.test(cve) && /data-cve-vide/.test(cve), 'A7 catégorie eBay : réessayer, ou dire qu’il n’y en a pas');
     dit(/e\.geste === 'remettre'/.test(p2) && /p2\.vintedEncorePas/.test(p2), 'A8 Vinted arrêté : Réessayer et Corriger, un nouvel échec se dit');
     dit(/refEtiqAttend\.current = true; allerA\('photos'\)/.test(ea) && /if \(refEtiqAttend\.current\)/.test(ea), 'A9 l’étiquette demandée est relue, ou dite pas lue');
     const G = await imp('src/masse/journal.js'); const ar = { id: '1', champs: { prix: '20' }, prixPar: 'lui' };

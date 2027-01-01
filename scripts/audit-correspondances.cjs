@@ -266,7 +266,8 @@ const VUES = {
     dit(/lbccriteres: '5\.381\.0'/.test(app) && /function criteresFicheLbc\(/.test(src.bg || ''), 'G2 capacité lbccriteres (5.381.0) : l’extension porte criteresFicheLbc');
     // (20 nov., décision de Julien) Leboncoin se publie dans le PANNEAU de l'extension (qui pose catégorie et critères) : l'app n'envoie rien.
     dit(/leboncoin: refusSite,/.test(app) && !/cmd: 'lbcPublier'/.test(app), 'G3 (20 nov.) rien ne part de l’app vers Leboncoin : catégorie et critères se posent dans l’extension');
-    dit(/categorie: cat \}/.test(app) && !/appelEbay\(\{ action: 'pubinfo', title: t \}\)/.test(src.ebay || ''), 'G4 eBay : le brouillon reçoit SA catégorie ; plus aucune suggestion prise d’office');
+    // (1er janv. 2027, demande de Julien) VRM en propose une, mais elle part « à vérifier » : jamais présentée comme SON choix.
+    dit(/categorie: cat && [^\n]*aVerifier \? \{ \.\.\.cat, aVerifier: true \} : cat \}/.test(app) && !/appelEbay\(\{ action: 'pubinfo', title: t \}\)/.test(src.ebay || '') && /aVerifier: true/.test(src.ebay || ''), 'G4 eBay : le brouillon reçoit SA catégorie ; une proposition de VRM y est dite « à vérifier »');
     dit(/details\[id\]\.codes\.catalog_id/.test(app), 'G5 la catégorie Vinted est aussi lue sous `codes.catalog_id` (là où l’extension la range)');
   });
 
