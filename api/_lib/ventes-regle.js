@@ -125,8 +125,8 @@ export const montantRecuEbay = (o) => {
   // (1er janv. 2027, eBay de A à Z) LE DÛ PEUT ÊTRE DÉJÀ NET DE FRAIS. La définition d'eBay dit « tous frais d'articles, de port et
   // de taxes compris », des réponses publiées le montrent frais déjà retirés : les retirer encore sous-comptait le reçu ET le CA.
   // Aucune des deux formes n'est supposée : les montants de la MÊME commande tranchent. Le dû est comparé à « articles » ± port
-  // ± taxe étrangère qu'eBay collecte et reverse lui-même (`ebayCollectAndRemitTaxes`) ± frais ; frais déjà retirés
-  // ou taxe dedans seulement si le compte tombe juste (2 centimes), le port au plus proche comme avant. À égalité, la lecture d'avant (rien en plus, frais à retirer) gagne. Articles illisibles ⇒ la lecture d'avant.
+  // ± taxe étrangère qu'eBay collecte et reverse lui-même (`ebayCollectAndRemitTaxes`) ± frais ; toute lecture
+  // doit tomber juste (2 centimes) ; deux lectures justes rendent le MÊME reçu (articles − frais). Articles illisibles ⇒ la lecture d'avant.
   // `brut` : le prix de vente, frais compris, port et taxe exclus — le chiffre d'affaires (18 déc., B1).
   const cE = (m) => (m && m.currency === 'EUR' ? Math.round(Number(m.value) * 100) : 0);
   const ps = o && o.pricingSummary, sous = lu(ps && ps.priceSubtotal), port = lu(ps && ps.deliveryCost), remise = lu(ps && ps.deliveryDiscount);
@@ -142,6 +142,8 @@ export const montantRecuEbay = (o) => {
       if ((n || t) && e > 2) continue;   // « déjà net » et « taxe dedans » ne se concluent qu'à 2 centimes près, jamais au plus proche
       if (e < ecart) { ecart = e; net = n; taxeC = t; portC = p; }
     }
+    // (1er janv., soir) Aucune lecture ne tombe juste ⇒ « pas sûr » : hors des totaux et DITE, jamais le plus proche choisi à sa place.
+    if (ecart > 2) return { eur: null, raison: 'montant pas sûr' };
   }
   const eurC = dC - portC - taxeC - (net ? 0 : fC);
   return { eur: eurC / 100, raison: '', brut: (eurC + fC) / 100, ...(portC ? { portRetire: portC / 100 } : {}), ...(taxeC ? { taxeRetiree: taxeC / 100 } : {}), ...(net ? { fraisDejaRetires: true } : {}) };
