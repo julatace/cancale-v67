@@ -139,9 +139,9 @@ function juger({ W, sombre, onglet }) {
   const rb = barre ? barre.getBoundingClientRect() : null;
   const tel = W < 600;
   const defileCote = (el) => { for (let q = el.parentElement; q && q !== document.body; q = q.parentElement) { const cs = getComputedStyle(q); if (/(auto|scroll)/.test(cs.overflowX) && q.scrollWidth > q.clientWidth + 1) return q; } return null; };
-  // (1er janv. 2027, la ligne de la semaine) Un TRAIT (le dessin d'un <svg>, jamais un texte ni une boîte) qui part d'avant le bord et que son cadre COUPE dans l'écran ne
+  // (1er janv. 2027, la ligne de la semaine) Un TRAIT (le dessin d'un <svg>, jamais un texte ni une boîte) qui part d'avant le bord et que SON graphique COUPE dans l'écran ne
   // dépasse de rien : rien n'est peint dehors. Le cadre lui-même reste jugé comme tout le reste.
-  const traitCoupe = (el) => { if (!/^(path|line|polyline)$/i.test(el.tagName)) return false; for (let q = el.parentElement; q && q !== main; q = q.parentElement) { if (!/(hidden|clip)/.test(getComputedStyle(q).overflowX) || q.ownerSVGElement || q.tagName.toLowerCase() === 'svg') continue; const c = q.getBoundingClientRect(); return c.left >= -1 && c.right <= innerWidth + 1; } return false; };
+  const traitCoupe = (el) => { if (!/^(path|line|polyline)$/i.test(el.tagName)) return false; const fig = el.closest('[role="img"], figure'); if (!fig) return false; for (let q = el.parentElement; q && fig.contains(q); q = q.parentElement) { if (!/(hidden|clip)/.test(getComputedStyle(q).overflowX) || q.ownerSVGElement || q.tagName.toLowerCase() === 'svg') continue; const c = q.getBoundingClientRect(); return c.left >= -1 && c.right <= innerWidth + 1; } return false; };
   const zone = (el) => { // la zone touchée : le rectangle, agrandi par un ::after positionné (inset négatif)
     const r = el.getBoundingClientRect(); const a = getComputedStyle(el, '::after');
     if (!a || a.content === 'none' || a.content === 'normal' || a.position !== 'absolute') return { l: r.width, h: r.height };
