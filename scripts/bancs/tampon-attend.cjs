@@ -7,6 +7,9 @@
 //   lot      « Imprimer » touché avant l'offre ⇒ attente dite, puis l'aperçu, puis SON toucher : le PDF porte les cinq N° ;
 //   ligne    « Imprimer » d'UNE rangée ⇒ après l'attente, « Ouvrir le PDF » (Safari refuse un partage hors du geste) : SON N° ;
 //   directe  l'écran Ventes, « Imprimer » d'une vente (`imprimerBordereauVente`) ⇒ même attente, SON N° ;
+//   douteux  (1er janv.) DEUX articles au même titre (N° 24 et 31), la transaction de la vente pas lue, un N° donné d'office (27) : ce N° n'est
+//            écrit ni à l'écran ni sur un PDF ; « N° pas encore sûr » ; « Choisir l'article » ⇒ SON N° (24) ;
+//   tardif   la même, la transaction arrive pendant l'attente ⇒ N° 24, sans question ;
 //   jamais   l'offre ne répond pas ⇒ 8 s, puis la question ; « Attendre » n'imprime rien, « Imprimer sans numéro » donne le titre ;
 //   inconnu  un N° vraiment absent (aucune fiche) ⇒ aucune attente sans fin : l'étiquette dit « N° ? » avec le titre.
 // ════════════════════════════════════════════════════════════════════════════════════════════════════
@@ -77,10 +80,10 @@ const projette = (row, sel) => {
 };
 
 
-async function ouvrir(b, LIGNES, { offre = 'tenue', tab = 'cat_bord' } = {}) {
+async function ouvrir(b, LIGNES, { offre = 'tenue', tab = 'cat_bord', ls = {} } = {}) {
   const ctx = await b.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2, userAgent: PW_NAV.devices['iPhone 13'].userAgent, colorScheme: 'dark' });
   const pg = await ctx.newPage();
-  const errs = []; pg.on('pageerror', (e) => errs.push(e.message)); pg.on('crash', () => console.log('   !! la page du navigateur est tombée (crash)'));
+  const errs = []; pg.on('pageerror', (e) => errs.push(e.message)); pg.on('crash', () => { tombee = true; console.log('   !! la page du navigateur est tombée (crash)'); });
   // Les fiches N° sont DÉJÀ sur l'appareil (comme chez lui) : sans elles, une vente lue avant la ligne
   // `main` reçoit un numéro neuf (règle « une annonce sans numéro en reçoit un ») et le banc mesurerait la course.
   const mainData = LIGNES.find((r) => r.id === 'main').data;
@@ -95,6 +98,7 @@ async function ouvrir(b, LIGNES, { offre = 'tenue', tab = 'cat_bord' } = {}) {
     const o = URL.createObjectURL.bind(URL);
     URL.createObjectURL = (blob) => { try { if (blob && blob.type === 'application/pdf') window.__pdfs.push(blob); } catch (_) {} return o(blob); };
   }, mainData);
+  await pg.addInitScript((o) => { for (const [k, v] of Object.entries(o)) localStorage.setItem(k, v); }, ls);
   await pg.route(/^https?:\/\/(?!localhost|127\.0\.0\.1)/i, (r) => (['image', 'media', 'font'].includes(r.request().resourceType()) || /^https?:\/\/[^/]*vinted\.net\//i.test(r.request().url()) ? r.abort() : r.continue()));
   await pg.route('**://cdn.jsdelivr.net/npm/pdfjs-dist@*/**', (r) => {
     const n = path.basename(new URL(r.request().url()).pathname);
@@ -154,6 +158,12 @@ const taper = async (pg, sel) => { const l = pg.locator(sel).filter({ visible: t
 const verifier = (pg) => pg.evaluate(() => { const b = [...document.querySelectorAll('button')].filter((x) => /J.ai vérifié, imprimer/.test(x.innerText)).pop(); if (b) { b.click(); return true; } return false; });
 const attendreQue = async (pg, f, ms = 45000) => { for (const fin = Date.now() + ms; Date.now() < fin;) { if (await f()) return true; await pg.waitForTimeout(200); } return false; };
 
+// Deux articles au même titre (« Delta Puma taille 39 » : N° 24 et 31), la vente 9204 dont la transaction n'a pas été lue, le N° 27 donné d'office.
+const AUTO27 = { 9204: { numero: '27', autoAssigned: true, autoShip: true } }, DOUTE = { vinted_sale_overrides: JSON.stringify(AUTO27) };
+const douteuse = (L) => L.filter((r) => r.id !== 'harvest_111_txn_9204').map((r) => (r.id !== 'main' ? r : { ...r, data: { ...r.data, vinted_used_numeros: [...r.data.vinted_used_numeros, 27, 31], vinted_sale_overrides: AUTO27,
+  vinted_annonce_numeros: { ...r.data.vinted_annonce_numeros, i9299: { numero: '31', title: 'Delta Puma taille 39', auto: false, numberedAt: ilYaH(100) } } } }));
+// (WebKit de Linux tombe parfois, avant comme après la correction) une page TOMBÉE se rejoue, deux fois au plus, et se dit ; un contrôle rouge, jamais.
+let tombee = false;
 const CAS = {
   async avance(b, L) {
     const { ctx, pg, errs, repondre } = await ouvrir(b, L);
@@ -197,7 +207,7 @@ const CAS = {
     dit(!errs.length, 'ligne : aucune erreur', errs.join(' | ').slice(0, 200)); await ctx.close();
   },
   async directe(b, L) {
-    const { ctx, pg, errs, repondre } = await ouvrir(b, L, { tab: 'cat_ventes' });
+    const { ctx, pg, errs, repondre } = await ouvrir(b, L, { tab: 'cat_ventes', ls: { vrm_banc_dom_ancien: '1' } });   // la ligne de vente d'avant : le seul écran qui appelle encore cette route
     await pg.waitForTimeout(3000); await photo(pg, 'directe-0'); await taper(pg, '[data-fu-imprimer="9201"]'); await pg.waitForTimeout(2500);
     dit((await nPdf(pg)) === 0, 'directe : rien n’est composé avant l’offre', String(await nPdf(pg)));
     await pg.waitForTimeout(3500); repondre();
@@ -223,8 +233,29 @@ const CAS = {
     dit(p.length && /Bravo/.test(p.join(' ')) && !/N°/.test(p.join(' ')), 'jamais : « Imprimer sans numéro » ⇒ le titre seul, demandé par lui', JSON.stringify(p.map((x) => x.slice(0, 100))));
     dit(!errs.length, 'jamais : aucune erreur', errs.join(' | ').slice(0, 200)); await ctx.close();
   },
+  async douteux(b, L) { const { ctx, pg, errs } = await ouvrir(b, douteuse(L), { offre: 'lue', ls: DOUTE });
+    await pg.waitForTimeout(7000); await photo(pg, 'douteux-0');
+    const rang = await pg.evaluate(() => { const r = document.querySelector('[data-vn-rang*="9204"]'); return r ? { num: r.getAttribute('data-vn-num') || '', t: r.innerText.replace(/\s+/g, ' ') } : null; });
+    dit(!!rang && rang.num === '' && !/\b27\b/.test(rang.t) && /N° à vérifier/.test(rang.t), 'douteux : la rangée dit « N° à vérifier », jamais le 27 donné d’office', JSON.stringify(rang));
+    dit(!/N° ?27/.test((await pagesDe(pg, 'douteux-avance', '__pdfs', '9204')).join(' ')), 'douteux : aucun PDF préparé d’avance ne porte ce N°');
+    await taper(pg, '[data-vn-imprimer-ligne*="9204"], [data-vn-rang*="9204"] [data-vn-imprimer-ligne]');
+    const q = await attendreQue(pg, async () => /N° pas encore sûr/.test(await texte(pg)), 25000); await photo(pg, 'douteux-1-question');
+    dit(q && !(await pagesDe(pg, 'douteux', '__pdfs', '9204')).length, 'douteux : toujours pas lue ⇒ « N° pas encore sûr », rien d’imprimé', String(q));
+    await pg.locator('[data-choix="choisir"]').tap({ timeout: 8000 }).catch(() => {}); await pg.waitForTimeout(700); await photo(pg, 'douteux-2-choix');
+    const ch = await pg.evaluate(() => [...document.querySelectorAll('[data-choix]')].map((x) => x.getAttribute('data-choix')));
+    dit(ch.includes('24') && ch.includes('31') && !ch.includes('27'), 'douteux : les deux articles au même titre sont proposés, aucun n’est choisi à sa place', JSON.stringify(ch));
+    await pg.locator('[data-choix="24"]').tap({ timeout: 8000 }).catch(() => {});
+    await attendreQue(pg, async () => (await pagesDe(pg, 'douteux', '__pdfs', '9204')).length > 0, 40000); const p = await pagesDe(pg, 'douteux', '__pdfs', '9204');
+    dit(p.length > 0 && p.every((x) => /N° ?24(\D|$)/.test(x)), 'douteux : SON choix ⇒ l’étiquette porte 24', JSON.stringify(p.map((x) => x.slice(0, 100))));
+    dit(!errs.length, 'douteux : aucune erreur', errs.join(' | ').slice(0, 200)); await ctx.close(); },
+  async tardif(b, L) { const L2 = douteuse(L), { ctx, pg, errs } = await ouvrir(b, L2, { offre: 'lue', ls: DOUTE });
+    await pg.waitForTimeout(7000); L2.push({ id: 'harvest_111_txn_9204', data: { capturedAt: ilYaH(0), payload: { transaction: { id: 9204, item_id: 'i9204' } } } });
+    await taper(pg, '[data-vn-imprimer-ligne*="9204"], [data-vn-rang*="9204"] [data-vn-imprimer-ligne]');
+    const ok1 = await attendreQue(pg, async () => (await pagesDe(pg, 'tardif', '__pdfs', '9204')).length > 0, 40000), p = await pagesDe(pg, 'tardif', '__pdfs', '9204');
+    dit(ok1 && p.every((x) => /N° ?24(\D|$)/.test(x)) && !/N° pas encore sûr/.test(await texte(pg)), 'tardif : la transaction lue pendant l’attente ⇒ N° 24, sans question', JSON.stringify(p.map((x) => x.slice(0, 100))));
+    dit(!errs.length, 'tardif : aucune erreur', errs.join(' | ').slice(0, 200)); await ctx.close(); },
   async inconnu(b, L) {
-    const L2 = L.filter((r) => r.id !== 'harvest_111_txn_9204');   // la transaction n'a pas été lue : aucune identité, aucun N° (une annonce CONNUE sans N° en reçoit un)
+    const L2 = L.filter((r) => r.id !== 'harvest_111_txn_9204').map((r) => (r.id === 'main' ? { ...r, data: { ...r.data, vinted_annonce_numeros: {} } } : r));   // aucune fiche : VRM ne donne aucun N° d'office
     const { ctx, pg, errs } = await ouvrir(b, L2, { offre: 'lue' });
     await pg.waitForTimeout(6000); const n0 = await nPdf(pg); await taper(pg, '[data-vn-imprimer-ligne*="9204"], [data-vn-rang*="9204"] [data-vn-imprimer-ligne]');
     // Sa transaction jamais lue : au bout de 8 s VRM le DEMANDE ; il imprime quand même.
@@ -233,6 +264,7 @@ const CAS = {
     dit(!errs.length, 'inconnu : aucune erreur', errs.join(' | ').slice(0, 200)); await ctx.close();
   },
 };
+const OPTS = { executablePath: process.env.VRM_CHROMIUM_PATH || '/opt/pw-browsers/chromium', args: ['--use-angle=swiftshader', '--no-sandbox', '--no-proxy-server'] };
 let srvPret;
 (async () => {
   let b;
@@ -249,8 +281,8 @@ let srvPret;
       } } },
       { id: 'vc_label_71000001', data: { b64: await pdfInvente('V1'), at: ilYaH(1) } },
     ];
-    b = await lancer(PW_NAV, { executablePath: process.env.VRM_CHROMIUM_PATH || '/opt/pw-browsers/chromium', args: ['--use-angle=swiftshader', '--no-sandbox', '--no-proxy-server'] });
-    for (const c of String(process.env.CAS || Object.keys(CAS).join(',')).split(',')) { console.log(`── ${c}`); try { await CAS[c](b, LIGNES); } catch (e) { dit(false, `${c} : le cas s’exécute`, String(e && e.message).split('\n')[0].slice(0, 250)); } }
+    b = await lancer(PW_NAV, OPTS);
+    for (const c of String(process.env.CAS || Object.keys(CAS).join(',')).split(',')) { console.log(`── ${c}`); for (let essai = 1; essai <= 3; essai++) try { tombee = false; await CAS[c](b, LIGNES); break; } catch (e) { if (tombee && essai < 3) { console.log(`   la page est tombée : le cas ${c} se rejoue (${essai + 1}/3)`); await b.close().catch(() => {}); b = await lancer(PW_NAV, OPTS); continue; } dit(false, `${c} : le cas s’exécute`, String(e && e.message).split('\n')[0].slice(0, 250)); break; } }
   } catch (e) { dit(false, 'le banc s’exécute', String(e.message || e).slice(0, 200)); }
   finally {
     if (b) await b.close(); srv.close();

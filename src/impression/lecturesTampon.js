@@ -7,12 +7,26 @@
 import { offreLuePourTampon, numerosVrmPermis } from '../abonnement/numerosOffre.js';
 
 export const ATTENTE_TAMPON_MS = 8000;
-// '' (tout est lu) · 'offre' · 'numeros' (l'offre donne des N°, une vente Vinted du lot n'en a pas encore et ses sources ne sont pas toutes lues).
-// Un N° ABSENT une fois tout lu n'est pas attendu : l'aperçu et l'étiquette disent « N° ? ».
+// (1er janv.) LE N° D'UNE VENTE N'EST PAS ENCORE SÛR — le cas le plus grave : il envoie la mauvaise chaussure. Une vente sans identité reçoit un
+// N° NEUF de la numérotation (`autoAssigned`, ecrans/Comptabilite.jsx) ; quand sa transaction est lue, l'annonce est connue et la vente reprend
+// le N° de SON carton. Entre les deux, le N° neuf (27) s'affichait et s'imprimait comme sûr alors que le carton porte 24.
+// `ov` : ce qui est posé sur la vente ; `identite` : l'annonce PROUVÉE (transaction, bordereau capté, photo exacte), '' sinon ; `deLAnnonce` : le
+// N° de cette annonce. Annonce prouvée SANS N° ⇒ le N° neuf est le bon (personne d'autre ne le porte). Un N° posé à la main est toujours sûr.
+// Seul l'affichage et le tampon en dépendent : la numérotation, le pool et les N° posés ne changent pas.
+export function numeroPasSur(ov, identite, deLAnnonce = null, cle = (x) => String(x)) {
+  if (!ov || ov.autoAssigned !== true || ov.numero == null || String(ov.numero).trim() === '') return false;
+  if (!identite) return true;
+  const n = deLAnnonce == null ? '' : String(deLAnnonce).trim();
+  return !!n && cle(n) !== cle(ov.numero);
+}
+// '' (tout est lu) · 'offre' · 'numeros' (l'offre donne des N°, une vente Vinted du lot n'en a pas encore et ses sources ne sont pas toutes lues)
+// · 'identite' (`pasSur` : tout est lu, mais rien ne prouve quel article cette vente envoie). Un N° ABSENT une fois tout lu n'est pas attendu :
+// l'aperçu et l'étiquette disent « N° ? ».
 export function manqueAuTampon({ plan, reponse, lignes = [], identitesLues = true } = {}) {
   if (!offreLuePourTampon(plan, reponse)) return 'offre';
-  if (!numerosVrmPermis(plan) || identitesLues) return '';
-  return lignes.some((l) => l && l.site === 'vinted' && !(Array.isArray(l.nums) ? l.nums.length > 0 && l.nums.every(Boolean) : l.num)) ? 'numeros' : '';
+  if (!numerosVrmPermis(plan)) return '';
+  if (!identitesLues && lignes.some((l) => l && l.site === 'vinted' && !(Array.isArray(l.nums) ? l.nums.length > 0 && l.nums.every(Boolean) : l.num))) return 'numeros';
+  return lignes.some((l) => l && l.pasSur === true) ? 'identite' : '';
 }
 // Ce qui, de l'offre, change le PDF : un PDF préparé avant la réponse n'est plus le bon après.
 export const empreinteOffre = (plan, reponse) => (offreLuePourTampon(plan, reponse) ? (numerosVrmPermis(plan) ? 'num' : 'sans') : 'pas-lue');
