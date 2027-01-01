@@ -96,7 +96,9 @@ function pageVc(F, { tard = false, webkit = false, next = null, avant = [], bus 
   vm.createContext(ctxR); vm.runInContext(REL, ctxR, { filename: 'vc.js' });
   const servir = (m, url, body, status = 200) => { routes[m + ' ' + url] = { status, body }; };
   // La page charge (Chrome) : le document est là (`__NEXT_DATA__`), puis ses requêtes.
-  const charge = async () => { doc.readyState = 'interactive'; for (const f of ecoutesDoc.splice(0)) f(); await attendre(20); };
+  // (1er janv.) Comme dans Chrome, le canal entre capteur et relais s'ouvre AVANT la fin du document : sans cette attente, une machine
+  // chargée envoyait le premier message par `window` puis par le port, et le banc le comptait deux fois.
+  const charge = async () => { await attendre(40); doc.readyState = 'interactive'; for (const f of ecoutesDoc.splice(0)) f(); await attendre(20); };
   const demande = async (url, body, status = 200) => { servir('GET', url, body, status); const n = posts.length; await winP.fetch(url, { method: 'GET', headers: { accept: 'application/json', 'x-banc': 'entete-page' } }); await attendre(30); return posts.slice(n); };
   return { posts, appels, routes, servir, charge, demande, ctxP };
 }
