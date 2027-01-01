@@ -55,6 +55,10 @@ Banc `scripts/bancs/ext-nouvel-utilisateur.cjs` : `accord`, `ecrans`, `pannes`, 
 - Boutons du paquet de la boutique (`ext-chaque-bouton`, premier niveau : Accueil, Annonces, Ventes, Messages, Automatisations) :
   aucun sans effet, aucun recouvert. Un « défaut » sur l'Accueil : le bouton d'heure change de texte pendant le banc.
 
+## ⚠️ Avant de déposer
+`public/VRM-extension-webstore.zip` tel qu'il est dans la branche (5.823.3) **ne doit pas être déposé** : la ligne `<paquet-boutique>` n'y est pas,
+donc ni la coupure des messages automatiques, ni l'accord d'avant collecte. Nouvelle version, zips refaits, puis `audit-web-store` vert.
+
 ## Reste, à décider
 1. **Commentaires du paquet** : 5 Mo de notes internes (citations, 494 mentions d'autres outils, « discrétion ») partent chez Google et
    se lisent chez tous ceux qui installent. Retirer les commentaires du seul paquet est permis (ce n'est pas du code masqué), mais change la
