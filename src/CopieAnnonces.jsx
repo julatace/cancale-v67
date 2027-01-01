@@ -1,6 +1,7 @@
 // « Télécharger mes annonces » — Paramètres → Plateformes → Mes comptes (12 nov., sécurité des comptes).
 // Un bouton par compte Vinted ⇒ un zip fait dans le navigateur (src/copieAnnonces.js).
 // Lecture seule : rien n'est écrit, rien n'est envoyé à un serveur.
+import { nomSecable } from './nomSecable.jsx';   // (1er janv.) un pseudo long se lit en entier, replié à ses « _ »
 import React from 'react';
 import { Bouton, C, SUPABASE_URL, fetchHarvest, load, sbAuth, telechargerFichier } from './App.jsx';
 import { zipStocke } from './exportDonnees.js';
@@ -62,7 +63,7 @@ function LigneCompte({ compte }) {
   return (
     <div data-copie-compte={uid} data-copie-etat={etat.t} style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '8px 0', borderTop: `1px solid ${C.border}` }}>
       <div style={{ flex: 1, minWidth: 0 }}>
-        <div style={{ fontSize: 15, fontWeight: 600, color: C.text, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{nom}</div>
+        <div style={{ fontSize: 15, fontWeight: 600, color: C.text, overflowWrap: 'anywhere' }}>{nomSecable(nom)}</div>
         {dit ? <div role="status" style={{ fontSize: 13, color: etat.t === 'passu' ? C.warn : C.muted }}>{dit}</div> : null}
       </div>
       <Bouton variante="secondaire" occupe={enCours} disabled={enCours} onClick={lancer} data-copie-telecharger={uid} style={{ minHeight: 44 }}>{tr('pp17.cp.telecharger')}</Bouton>

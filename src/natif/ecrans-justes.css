@@ -52,6 +52,8 @@
     html:root body .vrm-main .n-tc-carte-tete { padding-inline-start: 8px !important; }
     /* Mes comptes : le nom d'un compte est ici en entier (un pseudo long passe à la ligne, à ses séparateurs). */
     html:root body .vrm-main [data-ecran-adistance] .n-rangee-titre { white-space: normal !important; overflow: visible !important; text-overflow: clip !important; overflow-wrap: anywhere !important; }
+    /* Statistiques : le nom d'un compte, en entier. */
+    html:root body .vrm-main .vrm-sv-nom.vrm-sv-pseudo, html:root body .vrm-main .vrm-sv-nom.vrm-sv-pseudo > span, html:root body .vrm-main .n-st2-part-nom, html:root body .vrm-main .n-st2-part-nom > span, html:root body .vrm-main .vrm-cv-nom > span:last-child { white-space: normal !important; overflow: visible !important; text-overflow: clip !important; overflow-wrap: anywhere !important; }
     /* Ventes : un nom de compte trop long passe à la ligne avant « Imprimer », entier ; un logo large n'est plus rogné à gauche. */
     html:root body .vrm-main .n-vt-rang .n-v4-qui .n-tt-article-qui-nom { min-width: 0 !important; white-space: normal !important; overflow-wrap: anywhere !important; }
     html:root body .vrm-main .n-vt-rang .n-vt-site-tel:not([data-vt-logo-site="vinted"]) { margin: 0 !important; }
@@ -66,6 +68,8 @@
   }
 
   @media (min-width: 1024px) {
+    /* Aujourd'hui, « Achats » : le titre collait au trait de sa carte (la règle générale du panneau retire sa marge, la carte n'en a pas d'autre). */
+    html:root:root:root body .vrm-main .n-sa-journee.n-aj > .n-v4-lab.n-v4-lab-section { margin: 0 !important; padding: 14px 18px !important; }
     /* Un compte neuf : chaque bloc sur les bords de la page (il était décalé de 8 ou 16 px), les étapes sous l'état vide centré. */
     html:root:root:root body .vrm-main [data-colis-sans-compte] > .va-suite { margin-inline: auto !important; }
     html:root:root:root body .vrm-main [data-tt-vide] > .n-vide { margin-inline: 0 !important; }
