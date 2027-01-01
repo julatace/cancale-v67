@@ -119,7 +119,10 @@ function juger({ quoi }) {
     }
   }
   if (quoi === 'S1') {
-    const libs = [...document.querySelectorAll('.n-segmente-libelle')].filter(vis);
+    // Le choix de la période de Statistiques (Mois · Année · Depuis le début · Dates) : ses boutons quel que soit leur dessin, et tout `Segmente`.
+    const libs = [...new Set([...document.querySelectorAll('.n-segmente-libelle, .vrm-main :is(button, label, a, [role="tab"], [role="radio"])')])].filter(vis)
+      .filter((e) => e.matches('.n-segmente-libelle') || /^(Mois|Année|Depuis le début|Dates)$/.test((e.innerText || '').trim()));
+    if (!libs.some((e) => /Depuis le début/.test(e.innerText || ''))) out.push('le choix de la période n’est pas montré');
     if (!libs.length) out.push('aucun segmenté visible');
     for (const l of libs) if (l.scrollWidth > l.clientWidth + 1) out.push(`« ${l.textContent.trim()} » coupé (${l.clientWidth} < ${l.scrollWidth})`);
   }
@@ -162,6 +165,17 @@ function juger({ quoi }) {
     }
   }
   if (quoi === 'P1') {
+    // (17 déc., audit tablette T1) sous 1 024 px : le sommaire PUIS la page (Reglages.jsx, `useEtroitReglages`) — plus les deux côte à côte.
+    const et = document.querySelector('.vrm-set[data-reglages-disposition="telephone"]');
+    if (et && innerWidth < 1024) {
+      const t = et.querySelector('.vrm-set-tete > .vrm-set-h1'), ch = et.querySelector('.vrm-set-recherche'), rac = et.querySelector('.vrm-pm-racine');
+      if (!rac || !vis(rac) || rac.getBoundingClientRect().width < 260) out.push('le sommaire des Paramètres n’est pas montré');
+      if (!t || !vis(t)) out.push('le titre « Paramètres » n’est pas montré');
+      const a = ch && ch.getBoundingClientRect();
+      for (const b of document.querySelectorAll('.vrm-main > .vrm-barre-haut button')) { if (!vis(b) || !a) continue; const q = b.getBoundingClientRect();
+        if (q.left < a.right && a.left < q.right && q.top < a.bottom && a.top < q.bottom) { out.push(`« ${nom(b)} » recouvre la recherche`); break; } }
+      return out;
+    }
     const c = document.querySelector('.vrm-set[data-reglages-disposition="ordinateur"] .vrm-pm-contenu');
     if (!c || !vis(c)) out.push('la page ouverte des Paramètres n’est pas montrée');
     else if (c.getBoundingClientRect().width < 260) out.push(`page ouverte écrasée à ${Math.round(c.getBoundingClientRect().width)} px`);
@@ -171,8 +185,9 @@ function juger({ quoi }) {
     if (h && b && vis(h)) { const m = getComputedStyle(b).boxShadow.match(/0px -(\d+)px 0px 0px/);
       const haut = b.getBoundingClientRect().top - (m ? Number(m[1]) : 0), bas = h.getBoundingClientRect().bottom;
       if (m && haut < bas - 2) out.push(`grand titre mangé de ${Math.round(bas - haut)} px par le masque de la barre`); }
-    const coeurs = [...document.querySelectorAll('.n-ar-liste .n-ar svg')].filter(vis).filter((s) => s.closest('.n-ar-v4-fav, .n-ar-v4-droite'));
-    if (!coeurs.length) out.push('aucune rangée d’annonce avec son cœur');
+    // la grille est la vue d'arrivée d'Annonces (l'inventaire d'ordinateur) : les cœurs et les yeux de ses cartes ; en rangées, ceux des rangées.
+    const coeurs = [...document.querySelectorAll('.n-ar-liste .n-ar svg, .n-inv-stat svg')].filter(vis).filter((s) => s.closest('.n-ar-v4-fav, .n-ar-v4-droite, .n-inv-stat'));
+    if (!coeurs.length) out.push('aucune annonce avec son cœur');
     const gros = coeurs.filter((s) => s.getBoundingClientRect().height > 20);
     if (gros.length) out.push(`${gros.length} cœur(s) de ${Math.round(gros[0].getBoundingClientRect().height)} px`);
   }
@@ -219,9 +234,10 @@ function juger({ quoi }) {
   }
   if (quoi === 'H1') {   // haut d'écran = UN modèle : la cloche sur la ligne du titre, rien ne la chevauche
     const cl = [...document.querySelectorAll('[data-tete-cloche]')].filter(vis);
-    // le grand titre : le premier texte visible de ≥ 24 px en haut de l'écran (Paramètres garde son h1 pour le lecteur d'écran)
+    // le titre de l'écran : le premier visible en haut, à 17 px (26 déc., maquette validée par Julien, `refonte-ordi.css` §2 : « une ligne de 60 px, titre 17, un filet » ;
+    // 24 px et plus avant) — Paramètres garde en plus un h1 pour le lecteur d'écran.
     const t = [...document.querySelectorAll('.vrm-main h1, .vrm-main h2, .vrm-main [class*="titre"]')].filter((e) => vis(e) && e.getBoundingClientRect().width > 20
-      && e.getBoundingClientRect().top < 220 && parseFloat(getComputedStyle(e).fontSize) >= 24 && (e.textContent || '').trim())[0];
+      && e.getBoundingClientRect().top < 220 && parseFloat(getComputedStyle(e).fontSize) >= 17 && (e.textContent || '').trim())[0];
     if (cl.length !== 1) out.push(`${cl.length} cloche(s) visibles`);
     else if (!t) out.push('aucun titre visible');
     else {
@@ -284,8 +300,10 @@ function juger({ quoi }) {
           await o.pg.waitForSelector('[data-n-etat="ouverte"]', { timeout: 15000 }).catch(() => {}); await o.pg.waitForTimeout(1500);
         }
         if (quoi === 'M1') await o.pg.waitForSelector('[data-fils-pas-lus]', { timeout: 20000 }).catch(() => {});
+        // Annonces s'ouvre en grille : les cases vivent dans la vue « En liste », ouverte par son bouton.
+        if (quoi === 'K1' && tab === 'annonces') await o.pg.locator('.vrm-main [data-tt-vue="liste"]').first().click({ timeout: 20000 }).catch(() => {});
         if (quoi === 'K1') await o.pg.waitForSelector('.n-tt-cible-case', { timeout: 30000 }).catch(() => {});
-        if (quoi === 'I1') await o.pg.waitForSelector('.n-ar-v4-fav', { timeout: 30000 }).catch(() => {});
+        if (quoi === 'I1') await o.pg.waitForSelector('.n-ar-v4-fav, .n-inv-stat', { timeout: 30000 }).catch(() => {});
         if (SHOTS) { fs.mkdirSync(SHOTS, { recursive: true }); await o.pg.screenshot({ path: path.join(SHOTS, `${quoi}-${tab}-${vue}.png`) }).catch(() => {}); }
         const r = await o.pg.evaluate(juger, { quoi });
         juges++;
