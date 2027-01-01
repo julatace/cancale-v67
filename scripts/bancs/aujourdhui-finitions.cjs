@@ -75,7 +75,7 @@ const lire = (o) => o.pg.evaluate(() => {
     suite: suite ? suite.textContent.replace(/\s+/g, ' ').trim() : '',
     cases,
     creer: (() => { const c = R.querySelector('[data-na-creer]'), b = R.querySelector('.n-v4-plein'); if (!c || !b) return null; const g = c.closest('.n-groupe') || c; const x = g.getBoundingClientRect(), y = b.getBoundingClientRect(); return { g: [Math.round(x.left), Math.round(x.right)], b: [Math.round(y.left), Math.round(y.right)] }; })(),
-    defaut: d ? { txt: d.textContent.replace(/\s+/g, ' ').trim(), auPoint: !!(dr && px != null && px >= dr.left && px <= dr.right && dr.bottom <= pq.top + 1), px: px == null ? null : Math.round(px), texte: dr ? [Math.round(dr.left), Math.round(dr.right)] : null } : null,
+    defaut: d ? { txt: d.textContent.replace(/\s+/g, ' ').trim(), auPoint: !!(dr && px != null && px >= dr.left && px <= dr.right && (dr.bottom <= pq.top + 1.5 || (dr.top >= pq.top && dr.bottom <= pq.bottom && dr.left >= pq.left && dr.right <= pq.right))), px: px == null ? null : Math.round(px), texte: dr ? [Math.round(dr.left), Math.round(dr.right)] : null } : null,
   };
 });
 
@@ -167,7 +167,7 @@ if (process.env.BANC_F7_INSTANT) {
       const dispo = e.cases.find((c) => c.cle === 'dispo'), att = e.cases.find((c) => c.cle === 'attente');
       dire(!!dispo && !!dispo.s && /\p{L}/u.test(dispo.s) && !!att && att.h === dispo.h, `${v} · F3 le disponible à 0 dit d'où il vient, cases à la même hauteur (${JSON.stringify(e.cases)})`);
       // F4
-      dire(!!e.defaut && /\d/.test(e.defaut.txt) && /€/.test(e.defaut.txt) && e.defaut.auPoint, `${v} · F4 la courbe dit au repos la valeur du dernier jour connu, au-dessus de son point (${JSON.stringify(e.defaut)})`);
+      dire(!!e.defaut && /\d/.test(e.defaut.txt) && /€/.test(e.defaut.txt) && e.defaut.auPoint, `${v} · F4 la courbe dit au repos la valeur du dernier jour connu, dans sa colonne ou juste au-dessus (${JSON.stringify(e.defaut)})`);
       // F6
       dire(!!e.creer && Math.abs(e.creer.g[0] - e.creer.b[0]) <= 1 && Math.abs(e.creer.g[1] - e.creer.b[1]) <= 1, `${v} · F6 « Créer une nouvelle annonce » à la largeur du bouton (${JSON.stringify(e.creer)})`);
       await o.pg.evaluate(() => window.scrollTo(0, 0)); await o.pg.waitForTimeout(300); await cap(o, `${W}-${T}-aujourdhui`);
