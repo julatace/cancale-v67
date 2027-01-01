@@ -45,7 +45,7 @@ const lire = (p) => { try { return fs.readFileSync(p, 'utf8'); } catch (_) { ret
   const mSrc = JSON.parse(lire(path.join(EXT, 'manifest.json')) || '{}');
   if (construit) {
     const mCh = JSON.parse(lire(path.join(ch, 'manifest.json')) || '{}');
-    dit(JSON.stringify(mCh) === JSON.stringify(mSrc), 'Chromium : le manifeste est celui de la source, tel quel');
+    dit(JSON.stringify(mCh) === JSON.stringify(require('./_paquet-boutique.cjs').manifesteBoutique(mSrc)), 'Chromium (boutique) : le manifeste est celui de la source, moins les accès facultatifs des sites fermés');
     dit(!fs.existsSync(path.join(ch, 'compat-firefox.js')), 'Chromium : pas de compatibilité Firefox dans le paquet');
   }
 
