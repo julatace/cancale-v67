@@ -67,6 +67,24 @@ export default function MettreAJourVRM({ pleinEcran = false, err = null }) {
   }, []);
   const m = messageMaj(!horsLigne && etat === 'horsligne' ? null : etat, horsLigne);
   const go = () => { setEnCours(true); rechargerVersNouvelle({ raison: 'bouton', force: true }).then((ok) => { if (!ok) setEnCours(false); }); };
+  // (1er janv. 2027, Julien : « ça fait un énorme truc en plein milieu, j'aime pas trop. J'aimais bien celui d'avant, le petit pop-up
+  // Dynamic Island ») Une NOUVELLE VERSION en ligne (`nouvelle`) dans un écran ou une feuille : la petite pilule, en haut (sous la flèche de retour), au format
+  // de l'île — plus la carte du milieu. La carte reste pour ce qui n'est PAS une nouvelle version (hors ligne, écran raté) et pour
+  // le dernier filet (l'app entière est tombée : il n'y a rien d'autre à l'écran). Styles en ligne : les feuilles peuvent manquer.
+  const ile = !pleinEcran && m.etat === 'nouvelle';
+  React.useEffect(() => {
+    // La pilule du bas (`PiluleMiseAJour`) dit la même chose : une seule à la fois.
+    if (ile && typeof window !== 'undefined' && window.__vrmMajDispo) { window.__vrmMajDispo = null; try { window.dispatchEvent(new Event('vrm:maj-dispo')); } catch (_) {} }
+  }, [ile]);
+  if (ile) return (
+    <div role="alert" data-mettre-a-jour-vrm={m.etat} data-maj-ile="" style={{ position: 'fixed', zIndex: 2147482000, top: 'calc(env(safe-area-inset-top, 0px) + 64px)', left: '50%', transform: 'translateX(-50%)',
+      display: 'flex', alignItems: 'center', gap: 12, boxSizing: 'border-box', width: 'max-content', maxWidth: 'calc(100vw - 24px)', minHeight: 52, padding: '4px 4px 4px 18px', borderRadius: 999,
+      background: '#1C1C1F', color: '#F5F5F7', boxShadow: '0 10px 34px rgba(0,0,0,.35)', pointerEvents: 'auto', fontFamily: '-apple-system, BlinkMacSystemFont, system-ui, sans-serif', fontSize: 14, lineHeight: '18px' }}>
+      <span style={{ minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{tr('maj.ile')}</span>
+      <button type="button" onClick={go} disabled={enCours} data-mettre-a-jour-geste=""
+        style={{ flex: 'none', minHeight: 44, padding: '0 16px', border: 0, borderRadius: 999, background: '#F5F5F7', color: '#0B0B0D', fontSize: 14, fontWeight: 600, fontFamily: 'inherit', cursor: 'pointer', opacity: enCours ? .6 : 1 }}>{tr('maj.bouton')}</button>
+    </div>
+  );
   const carte = (
     // (17 déc., etats-erreur) Les JETONS du thème (carte, encre), avec les valeurs d'avant en repli : la carte peut s'afficher AVANT
     // les feuilles de l'app (le dernier filet). En sombre, elle était gris clair, hors thème. Le geste : le plein rond (`.sb-btn-plein`).

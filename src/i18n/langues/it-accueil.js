@@ -23,6 +23,7 @@ export default {
   "maj.horsLigne.court": "Ricollegati, poi riprova.",   // (17 déc.) une phrase visible (§7) ; le détail sous « Pourquoi ? »
   "maj.pourquoi": "Perché?",
   "maj.bouton": "Aggiorna",
+  "maj.ile": "Nuova versione di VRM",
   "maj.ecran.titre": "Questa schermata non si è caricata",
   "maj.ecran.texteMeme": "Il tuo VRM è aggiornato. Ricarica per aprirla; i tuoi dati restano come sono.",
   "maj.ecran.texte": "Ricarica per aprirla; i tuoi dati restano come sono.",
