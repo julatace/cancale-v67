@@ -11,6 +11,7 @@ import { libererBoutonsImprime } from '../impression/occuper.js';
 import { papierThermique, placementEtiquette, carteEncre, boiteEncre, decouperFeuille, fusionnerProches, moduleDuCode, moduleImprimeMm, codeAssezGros, dpiRendu, seuillerNoir, zonesAdresse, CONTRASTES, BANDE_CONTINU_MM } from '../impression/thermique.js';
 import { tr } from '../i18n/index.js';
 import { numeroDuTampon, lectureNumeroDe, offreLuePourTampon } from '../abonnement/numerosOffre.js';
+import { attendreOffre } from '../impression/lecturesTampon.js';
 import { abonnementPublie } from '../abonnement/etatAbonnement.js';   // (28 déc., lot tampon2) l'offre LUE ? (pas su ⇒ le titre seul, dit)
 import { reglePlanCourante } from '../abonnement/planVentes.js';
 import { lireNumeroEcrit, lireReglageNumeroEcrit, CLE_NUMERO_ECRIT } from '../numeroEcrit.js';
@@ -859,7 +860,8 @@ const annotateAndDownloadBordereauBrut = async (numero, title, pdfArrayBuffer, p
   // (11 nov., lot ventes-lot) Un lot : `opts.numeros` = les N° de ses articles, vérifiés UN PAR UN
   // (le tampon « 124 · 131 » n'est pas un N°).
   // (28 déc., lot tampon2) Offre pas lue : aucun N° ne s'écrit (poserBordereau) ⇒ aucune question sur un N° qui ne s'imprime pas.
-  const offrePasLueIci = !offreLuePourTampon((reglePlanCourante() || {}).plan, abonnementPublie());
+  // (31 déc.) L'offre en cours de lecture est ATTENDUE (8 s au plus) : avant, le titre seul partait sans attendre sa réponse.
+  const offrePasLueIci = !!(await attendreOffre(() => offreLuePourTampon((reglePlanCourante() || {}).plan, abonnementPublie())));
   if (numero && !offrePasLueIci && !(await confirmerNumerosAVerifier(Array.isArray(opts.numeros) ? opts.numeros : [numero]))) throw new Error(NUM_A_VERIFIER_ANNULE);
   const PL = await import('pdf-lib');
   const { PDFDocument } = PL;

@@ -19,7 +19,7 @@
 //   B1  les causes : 429 = « ralentir » ; 403 = « bloqué » ; le frein de VRM après un refus = le frein de VRM ; jamais confondus
 //   B2  la série : une vraie pause pendant un article ⇒ la série ATTEND (jamais « arrêtée »), l'article garde SA place, la cause
 //       réelle est au journal (statut, adresse, étape) ; à la fin de la pause il repart DE SON BROUILLON (aucun second)
-//   B3  une coupure réseau (rien de prouvé parti) ⇒ UN nouvel essai après un délai tiré au hasard ; deux ⇒ arrêtée
+//   B3  une coupure réseau (rien de prouvé parti) ⇒ un nouvel essai après un délai tiré au hasard, puis de plus en plus espacé (31 déc.)
 //   K1  (photo du 30 déc. : « compte introuvable » au milieu d'une série) la lecture des comptes VRM ratée deux fois puis réussie :
 //       relue dans le même appel, la série continue seule, rien n'est dit
 //   K2  ratée à chaque fois : RIEN ne part chez Vinted, la série ATTEND (30–90 s, cause « compte »), UNE seule info — « je ne
@@ -130,7 +130,7 @@ const freinPose = (f) => { const fr = f.store.vrmFreinRepub || {}; return Object
     const a2 = f.store.vrmAtelierRepub || {}, p2 = (a2.paires || {})['9101'] || {};
     dit(n(f, DRAFTS) === 1 && f.v.ancienne === 'partie' && n(f, MEL) === 1 && ['fait', 'planifiee'].includes(p2.etape), 'B2 à la fin de la pause : repris DE SON brouillon (1 seul), ancienne supprimée, mis en ligne une fois', JSON.stringify({ drafts: n(f, DRAFTS), supp: n(f, SUPP), mel: n(f, MEL), p2, etat: a2.etat })); }
 
-  console.log('\nB3 — une coupure réseau : un nouvel essai, un seul');
+  console.log('\nB3 — une coupure réseau : on attend, on réessaie, de plus en plus espacé');
   { const ATL = { vrmAtelierRepub: { v: 1, uid: '111', ids: ['9101'], i: 0, espacement: { mode: 'fixe', min: 0, max: 0 }, photo: null, options: { photos: true, titre: null, prix: null, cloud: false, publier: true, delai: 0 }, reponses: {}, etat: 'cours', prochain: 0, lanceLe: Date.now() - 60000, paires: {} } };
     const f = monter({ photo: 0, store: ATL });
     f.ctx.atelierVerifAvantSuite = async () => null;
@@ -142,7 +142,8 @@ const freinPose = (f) => { const fr = f.store.vrmFreinRepub || {}; return Object
     a.prochain = 0; f.store.vrmAtelierRepub = a;
     await f.ctx.atelierRepubTick(Date.now()).catch(() => {});
     const a2 = f.store.vrmAtelierRepub || {}, p2 = (a2.paires || {})['9101'] || {};
-    dit(a2.etat === 'arretee' && p2.etape === 'arret', 'B3 une deuxième coupure : la série s’arrête et le dit (jamais d’essais sans fin)', JSON.stringify({ etat: a2.etat, p2: p2.etape })); }
+    // 31 déc. (<serie-tient-regle>, Julien : « l'extension fait que de couper ») : une 2ᵉ coupure n'arrête plus la série — elle attend, plus longtemps, 24 h au plus.
+    dit(a2.etat === 'cours' && p2.etape === 'attente' && p2.essaisReseau === 2 && Number(p2.du) - Date.now() > 85000 && n(f, DRAFTS) === 0, 'B3 une deuxième coupure : la série attend, plus espacé, rien de parti (24 h au plus)', JSON.stringify({ etat: a2.etat, p2 })); }
 
   console.log('\nK — le compte relu, jamais « introuvable » sur une lecture ratée');
   { const ATL = () => ({ vrmAtelierRepub: { v: 1, uid: '111', ids: ['9101'], i: 0, espacement: { mode: 'fixe', min: 0, max: 0 }, photo: null, options: { photos: true, titre: null, prix: null, cloud: false, publier: true, delai: 0 }, reponses: {}, etat: 'cours', prochain: 0, lanceLe: Date.now() - 60000, paires: {} } });

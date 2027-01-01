@@ -124,6 +124,7 @@ export function rangeeEnvoyer(f = {}) {
     // ATTENDU que si VRM en donne un à ce vendeur (offre avec les numéros de VRM, ou « je numérote moi-même ») : l'écran le dit par
     // `numAttendu: false` ; sinon aucune invitation à écrire un N° (décision du 11 déc.). Absent = comme avant.
     num: str(f.num), numDouble: !!f.numDouble, numAttendu: !str(f.num) && f.numAttendu !== false,
+    numPasSur: !str(f.num) && f.numPasSur === true,   // (1er janv.) N° donné d'office, article pas prouvé : « N° à vérifier »
     // (8 déc., cases-fixes-2) N° PAS SU (les N° du nuage pas encore lus) : la deuxième ligne attend, non peinte (src/natif/ecrans/
     // rangeeVente.jsx `enAttente`) — le N° qui arrivait poussait la taille et la date limite sous le doigt.
     numPasSu: !str(f.num) && f.numPasSu === true,

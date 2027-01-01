@@ -196,6 +196,13 @@ if (process.env.BANC_F7_INSTANT) {
       if (e && e.ecart) dire(!!e.suite && /\p{L}/u.test(e.suite), `390 sombre, un compte · F1 l'écart (${e.ecart} %) dit à quoi il se compare (« ${String(e.sous || '').trim()} »)`);
       else dire(false, `390 sombre, un compte · F1 aucun écart rendu (« ${e ? String(e.sous || '').trim() : 'écran absent'} »)`);
       await cap(o, '390-sombre-un-compte');
+      // (31 déc., v19-vrai) La comparaison se lit EN ENTIER, dans les cinq langues, avec un écart à trois chiffres et cent ventes.
+      { const L = {}; for (const l of ['fr', 'en', 'es', 'it', 'de']) L[l] = (require('fs').readFileSync(path.join(__dirname, '../../src/i18n/langues', l, 'ongletsV3.js'), 'utf8').match(/"v4\.ecart\.vsSem": "([^"]+)"/) || [])[1] || '';
+        const mots = { fr: 'ventes', en: 'sales', es: 'ventas', it: 'vendite', de: 'Verkäufe' };
+        const mesure = await o.pg.evaluate(([L, mots]) => { const s = document.querySelector('[data-v4-journee] [data-v4-ecart] .n-v4-sous'); if (!s) return ['absente'];
+          return Object.keys(L).filter((l) => { s.innerHTML = '118 ' + mots[l] + ' · <b data-signe="+">+181 %</b> ' + L[l]; s.setAttribute('data-banc-l', (s.getAttribute('data-banc-l') || '') + l + ' ' + s.scrollWidth + '/' + s.clientWidth + ' ' + getComputedStyle(s).fontSize + ' ; '); return s.scrollWidth > s.clientWidth; }).concat(s.getAttribute('data-banc-l')); }, [L, mots]);
+        const largeurs = mesure.pop(), coupes = mesure;
+        dire(!coupes.length, `390, F1 la comparaison en entier (118 ventes, +181 %), cinq langues (coupée : ${coupes.join(', ') || 'aucune'} — ${largeurs})`); }
       await o.ctx.close().catch(() => {});
     }
   } finally {

@@ -17,6 +17,7 @@
 //  sinon `vrm_articles_sites` sous l'identifiant de l'annonce de SON site), relus juste avant : carte pas lue ⇒ rien.
 //  Les actions passent par l'écran Annonces Vinted d'hier (monté, caché) : `demanderActionAnnonces`.
 // ══════════════════════════════════════════════════════════════════════════
+import { useHeureDonnees } from '../heureDonnees.js';
 import { TRI_ANNONCES_DEFAUT, triAnnoncesVersTel, triTelVersAnnonces, triAnnoncesVersColonne, triColonneVersAnnonces, estFiltreAnnoncesAvant } from '../repriseSynchro.js';   // (4 déc.) le tri retenu
 import { vendReel } from '../profilVendeur.js';   // (28 nov., main-vert) Sneakers seulement
 import { agirMaintenant, envoyerSerie, envoyerGeste, dire, republierDansApp, useFaitsAgir, jugerCibles, agirOuPanneau, suivreCommande } from '../agir/porte.js';
@@ -394,6 +395,7 @@ export default function AnnoncesEgalite({ accounts: accountsTous = [], siteIniti
   const [tic, setTic] = React.useState(0);
   // (19 nov. soir, tableau de travail) « Mis à jour il y a … » : l'heure de la dernière lecture RÉUSSIE ; ⟳ relance la MÊME lecture.
   const [majLe, setMajLe] = React.useState(() => (memo ? memo.le : undefined));
+  const lueVinted = useHeureDonnees('annonces');   // (31 déc., v19-vrai) l'heure où le dressing a été LU chez Vinted
   const [relit, setRelit] = React.useState(false);
   // (25 nov., Julien : « un filtre avec toutes les plateformes et par plateforme dans les onglets ») LE site de l'écran est le
   // filtre de l'onglet (src/filtrePlateforme.js, retenu sur cet appareil) : le même pour la liste du téléphone et le tableau.
@@ -1074,7 +1076,7 @@ export default function AnnoncesEgalite({ accounts: accountsTous = [], siteIniti
   const tableau = {
     site: siteT,   // (20 nov.) le site du tableau : les intertitres par compte s'y rangent
     statuts: statutsT, onStatuts: (l) => setStatutsT(Array.isArray(l) ? l : []),
-    articles: jamaisLu ? null : lignesT, majLe: jamaisLu ? null : majLe, rafraichit: relit, onRafraichir: () => { setRelit(true); setTic((t) => t + 1); },
+    articles: jamaisLu ? null : lignesT, majLe: jamaisLu ? null : lueVinted && majLe != null ? lueVinted : majLe, rafraichit: relit, onRafraichir: () => { setRelit(true); setTic((t) => t + 1); },
     compte: null,   // (5 déc.) un seul contrôle des comptes : « Comptes » de la rangée du haut
     // (20 nov., précision de Julien) Plus d'entrée « Automatisations » dans Annonces : elles vivent dans l'extension.
     filtres: [

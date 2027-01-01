@@ -106,13 +106,13 @@ const texteFr = (cle) => { const m = new RegExp(`\\b${cle}: \\{ fr: "([^"]+)"`).
     'A2 UN message : la cause « session » (le geste en une phrase), « l’ancienne est supprimée », aucun bouton', JSON.stringify(vis.map((x) => ({ c: x.cause, p: x.phrase, g: x.geste }))));
   dit(echecs(f).filter((x) => /^intact/.test(String(x.phrase))).every((x) => x.resolu === true) && !vis.some((x) => /^intact/.test(String(x.phrase))),
     'A2 le pop-up d’avant (« toujours en ligne ») est retiré, et aucun message à l’écran ne dit « toujours en ligne »', JSON.stringify(echecs(f).map((x) => ({ p: x.phrase, r: !!x.resolu }))));
-  dit(/^Recharge l’onglet Vinted : VRM reprend seul\.$/.test(texteFr('rt_c_session_attend')) && ['en', 'es', 'it', 'de'].every((l) => new RegExp(`rt_c_session_attend: \\{[^}]*\\b${l}: "[^"]{8,}"`).test(ui))
+  dit(/^VRM renouvelle la session Vinted et reprend seul\.$/.test(texteFr('rt_c_session_attend')) && /^Connecte-toi à Vinted : VRM reprend seul\.$/.test(texteFr('rt_c_session_toi')) && ['en', 'es', 'it', 'de'].every((l) => new RegExp(`rt_c_session_attend: \\{[^}]*\\b${l}: "[^"]{8,}"`).test(ui))
     && !/vinted\.fr/.test(texteFr('rt_c_session_vinted')) && /recharge l’onglet Vinted/.test(texteFr('rt_c_session_vinted')),
-    'A2 la phrase : « Recharge l’onglet Vinted : VRM reprend seul. » (5 langues), sans « vinted.fr » écrit en dur', texteFr('rt_c_session_attend') + ' | ' + texteFr('rt_c_session_vinted'));
+    'A2 la phrase (31 déc. au soir, sa photo) : VRM renouvelle la session lui-même, ou « Connecte-toi à Vinted » — jamais « Recharge l’onglet » (5 langues), sans « vinted.fr » écrit en dur', texteFr('rt_c_session_attend') + ' | ' + texteFr('rt_c_session_vinted'));
   { const badge = fs.readFileSync(path.join(DIR, 'vrm-badge.js'), 'utf8');
     const p = P(f);
-    dit(p.etape === 'planifiee' && p.session === true && /if \(p\.session === true\) \{[\s\S]{0,400}?k: 'pause'[\s\S]{0,200}?data-sr30-session-geste>\$\{esc\(TU\('rt_c_session_attend'\)\)\}[\s\S]{0,300}?act: boutonReprendre6\(id, true\)/.test(badge),
-      'A3 la carte : l’article attend la session (pas « Arrêtée ») et dit la même phrase, avec « Reprendre »', JSON.stringify(p)); }
+    dit(p.etape === 'planifiee' && p.session === true && /if \(p\.session === true\) \{[\s\S]{0,400}?k: 'pause'[\s\S]{0,200}?data-sr30-session-geste>\$\{esc\(TU\(p\.sessionToi \? 'rt_c_session_toi' : 'rt_c_session_attend'\)\)\}[\s\S]{0,300}?act: boutonSession6\(p, id\)/.test(badge) && /p && p\.sessionToi \? `<button[^`]*data-sr30-ouvrir-vinted>[\s\S]{0,120}: boutonReprendre6\(id, true\)/.test(badge),
+      'A3 la carte : l’article attend la session (pas « Arrêtée ») et dit la même phrase, avec « Reprendre » (ou « Ouvrir Vinted » quand il doit se connecter)', JSON.stringify(p)); }
 
   console.log('\nA4 — la session pas neuve : rien ne part');
   { const avant = tous(f);
@@ -129,8 +129,8 @@ const texteFr = (cle) => { const m = new RegExp(`\\b${cle}: \\{ fr: "([^"]+)"`).
   { const avant = tous(f), t0 = Date.now();
     const r = await f.envoyer({ from: 'vrm-badge', action: 'atelierReprendre', id: '9101', confirme: true }, { tab: { id: 7, url: f.onglet.url }, id: 'x' });
     const ms = Date.now() - t0;
-    dit(ms < 100 && r && r.ok === false && r.code === 'session-vinted' && /Recharge l'onglet Vinted/.test(String(r.raison)) && tous(f) === avant,
-      `A5 réponse en ${ms} ms : rien n’est envoyé, « Recharge l’onglet Vinted : VRM reprend seul »`, JSON.stringify({ ms, r: r && { ok: r.ok, code: r.code, raison: r.raison }, req: tous(f) - avant })); }
+    dit(ms < 100 && r && r.ok === false && r.code === 'session-vinted' && /^(VRM renouvelle la session Vinted|Connecte-toi à Vinted)/.test(String(r.raison)) && !/[Rr]echarge/.test(String(r.raison)) && tous(f) === avant,
+      `A5 réponse en ${ms} ms : rien n’est envoyé, et VRM dit ce qu’il fait (jamais « Recharge l’onglet »)`, JSON.stringify({ ms, r: r && { ok: r.ok, code: r.code, raison: r.raison }, req: tous(f) - avant })); }
 
   console.log('\nA6 — il recharge l’onglet vinted.com : la session est neuve, VRM reprend seul');
   { f.jeton['www.vinted.com'] = jwt('111', Date.now() + 2 * 3600000, 2);   // la page a renouvelé SA session (même compte)

@@ -67,6 +67,7 @@ const EXEMPTS = {
 // Les fichiers IMPORTÉS que le calcul atteint : un état de module (`let`, table vide remplie en place, `new …`)
 // n'y est admis qu'ici, avec sa raison (sinon il serait lu figé). Clé : « fichier:nom ».
 const MODULES_ADMIS = {
+  'impression/lecturesTampon.js:accepteLe': 'lu au moment d’imprimer (il a répondu « Imprimer sans numéro », une minute), jamais par le rendu d’une rangée',
   // (28 déc., v18-defauts) Ventes ne montre plus les ventes d'un site fermé (« Bientôt ») : `estBientotIci` lit l'état du module ;
   // la liste ouverte est DANS la clé (`clePlateformes` = plateformesOuvertesIci()), `ecoutes` n'est que l'ensemble des écouteurs.
   'plateformesOuvertesApp.js:ecoutes': 'ensemble des écouteurs, jamais lu par le calcul ; les plateformes ouvertes sont dans la clé (`clePlateformes`)',
@@ -295,7 +296,7 @@ for (const x of EN_PLUS) if (!(r.cle || []).includes(x)) r.rouges.push(`la clé 
 // (`_harvestSeen[k] = …`) hors de `poserHarvestSeen`, ou un `poserHarvestSeen` sans toucherMemoire, laisserait le calcul figé.
 {
   const sansCom = src.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:'"`])\/\/[^\n]*/g, '$1');
-  const pose = /const poserHarvestSeen = \(k, t\) => \{ if \(_harvestSeen\[k\] !== t\) \{ _harvestSeen\[k\] = t; toucherMemoire\(\); \} \};/;
+  const pose = /const poserHarvestSeen = \(k, t\) => \{ if \(_harvestSeen\[k\] !== t\) \{ _harvestSeen\[k\] = t; toucherMemoire\(\); captureNotee\(\); \} \};/;   // (31 déc.) + l'heure des données se redit (src/heureDonnees.js)
   if (!pose.test(sansCom)) r.rouges.push('`poserHarvestSeen` ne fait plus monter versionMemoire (toucherMemoire) : `_harvestSeen` ne peut plus être exempté');
   const directes = (sansCom.replace(pose, '').match(/_harvestSeen\[[^\]]*\]\s*=(?!=)/g) || []);
   if (directes.length) r.rouges.push(`${directes.length} écriture(s) directe(s) de \`_harvestSeen\` hors de \`poserHarvestSeen\` (versionMemoire ne monte pas)`);

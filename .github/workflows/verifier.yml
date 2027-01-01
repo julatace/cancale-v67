@@ -43,7 +43,7 @@ jobs:
     # (13 nov.) Épinglé comme base-essai.yml et sauvegarde.yml : le 13 nov. vers 4 h UTC, `ubuntu-latest` est passé
     # à Ubuntu 26 (autre Postgres) et les audits SQL (base-essai, socle 018-020) sont tombés sur toutes les PR.
     runs-on: ubuntu-24.04
-    timeout-minutes: 30
+    timeout-minutes: 45   # (1er janv.) une part dure 24 min ; sur une machine plus lente elle était ANNULÉE à 30, sans aucun rouge
     strategy:
       fail-fast: false
       matrix:

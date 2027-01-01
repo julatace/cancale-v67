@@ -65,6 +65,12 @@ export function resumeReveil({ prefs, journal, lu, dejaJour, dejaSeq = null, dej
   if (lu === null || journal === null) return { envoyer: false, raison: 'pas-su' };
   const entrees = journal && Array.isArray(journal.entrees) ? journal.entrees : [];
   const parFamille = new Map();
+  // (31 déc., Julien : « 4 codes de retrait arrivés la veille en journée, pas la nuit ») « CETTE NUIT » SE PROUVE : le fait
+  // (`fait` : l'e-mail reçu, le colis arrivé ; sinon l'heure où VRM l'a su) est dans les dernières heures calmes. VRM peut
+  // apprendre à 23 h un colis arrivé à 14 h : il est dit « hier », jamais « cette nuit ».
+  const nuitDebut = maintenant - (depuisFin + ((f - d + 1440) % 1440)) * 60e3;
+  const veille = jourParis(maintenant - 86400e3);
+  const avantNuit = new Map();   // famille → { n, hier }
   let seule = null, seqMax = Number.isSafeInteger(dejaSeq) ? dejaSeq : 0, plusVieux = maintenant, seqBas = Infinity;
   const depuis = Date.parse(String(dejaAt || ''));
   const ageMax = Number.isSafeInteger(dejaSeq) ? 30 * 86400e3
@@ -82,13 +88,17 @@ export function resumeReveil({ prefs, journal, lu, dejaJour, dejaSeq = null, dej
     if (Number.isSafeInteger(e.ech) && e.ech < maintenant) continue;
     if (calmeJour && !(Number.isSafeInteger(e.ech) && e.ech - maintenant <= 86400e3)) continue;
     parFamille.set(e.famille, (parFamille.get(e.famille) || 0) + 1);
+    const fait = Number.isSafeInteger(e.fait) ? e.fait : at;
+    if (fait < nuitDebut) { const v = avantNuit.get(e.famille) || { n: 0, hier: true }; avantNuit.set(e.famille, { n: v.n + 1, hier: v.hier && jourParis(fait) === veille }); }
     seule = e;
   }
   const n = [...parFamille.values()].reduce((a, b) => a + b, 0);
   if (!n) return { envoyer: false, raison: calmeJour ? 'jour-calme' : 'rien', jour };
   // Un jour calme : le curseur reste avant tout ce qui n'a pas été dit (jamais au-delà de ce qui attend encore).
   if (calmeJour) seqMax = Number.isSafeInteger(dejaSeq) ? dejaSeq : Math.max(0, seqBas - 1);
-  const morceaux = FAMILLES.filter((x) => parFamille.get(x.id)).map((x) => accord(parFamille.get(x.id), x.id, x.titre));
+  // « 4 codes de retrait (hier) », « 5 ventes (2 hier) » : seulement ce qui date d'avant la nuit, et seulement quand ça se sait.
+  const quand = (id) => { const v = avantNuit.get(id); if (!v) return ''; const mot = v.hier ? 'hier' : 'avant cette nuit'; return v.n === parFamille.get(id) ? ` (${mot})` : ` (${v.n} ${mot})`; };
+  const morceaux = FAMILLES.filter((x) => parFamille.get(x.id)).map((x) => accord(parFamille.get(x.id), x.id, x.titre) + quand(x.id));
   const autres = n - FAMILLES.reduce((a, x) => a + (parFamille.get(x.id) || 0), 0);
   if (autres > 0) morceaux.push(accord(autres, 'autres', 'Autres'));
   // (8 nov.) UNE seule gardée : elle sonne telle quelle (son titre, son geste, son
@@ -99,7 +109,7 @@ export function resumeReveil({ prefs, journal, lu, dejaJour, dejaSeq = null, dej
   return {
     envoyer: true, jour, n, seq: seqMax,
     // Gardées depuis plus d'un jour (week-end, congés) : « Pendant ta pause ».
-    title: `${maintenant - plusVieux > 86400e3 ? 'Pendant ta pause' : 'Cette nuit'} : ${n} notification${n > 1 ? 's' : ''}`,
+    title: `${maintenant - plusVieux > 86400e3 ? 'Pendant ta pause' : avantNuit.size ? 'À ton réveil' : 'Cette nuit'} : ${n} notification${n > 1 ? 's' : ''}`,
     body: morceaux.join(' · '),
     url: '/?tab=journee&cloche=1',
   };

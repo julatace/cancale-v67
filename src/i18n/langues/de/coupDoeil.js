@@ -40,7 +40,7 @@ export default {
   "cg.manque": "Nicht gelesen: {x}.",
   "cg.q.recupere": "Einkäufe dieses Zeitraums (Kaufdatum), die die Einkaufsliste als angekommen zeigt. Ein Bündel zählt seine Artikel und seinen ganzen Preis, nie geteilt.",
   "cg.q.retirer": "Die Paketzahl ist die von „Abzuholen“. Der Preis ist der der abzuholenden Einkäufe; ein Paket ohne verknüpften Einkauf hat keinen Preis.",
-  "cg.q.route": "Versandte Einkäufe, noch nicht an der Abholstelle, laut Einkaufsliste.",
+  "cg.q.route": "Bezahlte oder versandte Einkäufe, noch nicht an der Abholstelle, laut Einkaufsliste.",
   "cg.q.aVenir": "Verkauft, Geld noch nicht erhalten: die Regel von „Kommendes Geld“.",
   "cg.q.stock": "Deine aktiven Anzeigen: ihr bekannter Einkaufspreis und der angezeigte Preis.",
   "cg.q.achats": "Einkäufe dieses Zeitraums ohne stornierte. Ein unbekannter Preis zählt nie als null.",

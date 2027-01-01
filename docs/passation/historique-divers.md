@@ -5066,3 +5066,9 @@ banc `scripts/bancs/ext-relier.cjs` (1440/390, sombre/clair). À livrer dans l'e
 ### Ligne de CLAUDE.md §9 déplacée le 31 déc. (montée retirée), telle quelle
 
 - **30 déc. · Lancement : Paramètres rangés (lancement-30dec)** : E-mails a sa catégorie, « Prix et offres » groupe des Automatisations, Argent et factures (+ Mes factures, Vinted Pro guidé), tuto de la boîte aux libellés exacts (fenêtres dessinées retirées, emplacements de vraies captures), la boîte dans Bien démarrer prouvée par le serveur · `docs/passation/2026-12-30-lancement-structure.md` · geste : poser les vraies captures (`src/tutoCaptures.js`).
+
+### Extension servie : 5.818.4 → 5.823.2 (déplacé tel quel de CLAUDE.md le 31 déc. 2026)
+(31 déc. : 5.823.2 = 5.823.0 + montée des comptes neufs retirée (5.823.0 jamais servie) ; 5.823.0 un compte, e-mails dans l'app ; 5.822.0 panneau refait en carrés, relier unique, Leboncoin/Vestiaire « Bientôt » sauf pour le propriétaire, connexion par code réparée ; 5.818.4 boutons ; avant : `historique-divers.md`)
+
+### Montée en douceur retirée (déplacé tel quel de CLAUDE.md le 31 déc. 2026)
+- **31 déc. · Montée en douceur des comptes neufs retirée (Julien : « 38 minutes pour une publication… c'est pas la durée que j'ai choisie… même pour les nouveaux »)** : plus de 10/20/35 par heure, SA cadence (50/h) dès le 1er jour (`MONTEE_RETIREE`, `<montee-retiree-regle>`) ; restent réserve 5, prudence 20/h, moitié 25, captcha, 403/429 ; /confiance ne promet plus de palier ; ⚠️ « démarrer doucement » de Sécurité des comptes (`secuRodage`) ÉTEINT par défaut, son choix posé reste · audits `plafond-dit`, `discretion`, `robot-limites` · geste : installer 5.823.3.

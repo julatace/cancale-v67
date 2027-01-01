@@ -204,7 +204,7 @@ function lecteurAnnoncesApp(ligne, ids) {
   // 8 déc. (fix-ventes-glisser) : `_harvestSeen` s'écrit par `poserHarvestSeen` (qui fait monter versionMemoire, audit-cle-verifier).
   // La VRAIE fonction est chargée, `toucherMemoire` en témoin (absente d'un code d'avant : rien à charger).
   const phs = /const poserHarvestSeen = [^\n]*\n/.exec(F.app);
-  const harvestSeenPose = phs ? 'const toucherMemoire = () => {};\n' + phs[0] : '';
+  const harvestSeenPose = phs ? 'const toucherMemoire = () => {}, captureNotee = () => {};\n' + phs[0] : '';
   const ctx = { console, Date, JSON, Number, isNaN, isFinite, Array, Object, String, Map, Set, Promise, setTimeout, SUPABASE_URL: 'https://base.test', sbAuth: () => ({}),
     busyStart() {}, busyEnd() {}, load: (k, d) => d, _harvestSeen: {}, _supprRetirees: {}, lireSupprimees: async () => ids, lireEnLigneTous: async () => [], lecturesPubliquesKO: () => false,   // (5.167 revue : `dressingEnLigne` dit si les lectures publiques ont pu être lues)
    
