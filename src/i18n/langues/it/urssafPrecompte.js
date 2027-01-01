@@ -59,7 +59,7 @@ export default {
   "cot.prochaine": "Prossima dichiarazione",
   "cot.plusTard": "trattenuto a {mois}, su un bonifico",
   "cot.virement": "trattenuto su un bonifico",
-  "cot.manque": {"one": "{n} vendita non ancora inclusa", "other": "{n} vendite non ancora incluse"},
+  "cot.manqueQuoi": "{quoi} ancora fuori dal totale",
   "cot.detail": "Contributi · {site}",
   "cot.auto": "Ci pensa {site}",
   "cot.toiMeme": "Lo dichiari tu",
