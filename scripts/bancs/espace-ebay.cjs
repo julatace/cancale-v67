@@ -528,15 +528,17 @@ async function pasRelie(b, vp, sombre, nom) {
       const titres = [...document.querySelectorAll('h1')].filter((h) => vis(h) && tete && h.getBoundingClientRect().bottom <= tete.getBoundingClientRect().top + 1);
       const basTitre = titres.length ? Math.max(...titres.map((h) => h.getBoundingClientRect().bottom)) : null;
       const chaussures = [...(zone ? zone.querySelectorAll('svg path') : [])].filter((x) => /^M3 17\.5V12l3\.2/.test(x.getAttribute('d') || '')).length;
-      return { largeurBloc: bb ? Math.round(bb.width) : 0, largeurPlein: r ? Math.round(r.width) : 0, ecart: basTitre == null || !tete ? null : Math.round(tete.getBoundingClientRect().top - basTitre), chaussures, coupees, points: zone ? zone.querySelectorAll('[data-ebe-apport]').length : 0, pleins: pleins.length, plein: !!plein, h: r ? Math.round(r.height) : 0, longs };
+      const blocs = bloc ? [...bloc.children].filter((x) => vis(x) && !x.matches('.vrm-ebe-titre-ordi') && x.getBoundingClientRect().height > 1).map((x) => Math.round(x.getBoundingClientRect().width)) : [];
+      const min = matchMedia('(hover: hover) and (pointer: fine) and (min-width: 768px)').matches ? 36 : 44;   // 44 px au doigt ; à la souris, la cible du design (36)
+      return { min, blocs, largeurBloc: blocs.length ? Math.max(...blocs) : 0, largeurPlein: r ? Math.round(r.width) : 0, ecart: basTitre == null || !tete ? null : Math.round(tete.getBoundingClientRect().top - basTitre), chaussures, coupees, points: zone ? zone.querySelectorAll('[data-ebe-apport]').length : 0, pleins: pleins.length, plein: !!plein, h: r ? Math.round(r.height) : 0, longs };
     });
     dit(p.plein && p.pleins === 1 && p.points >= 3, `P1 ${nom} : pas relié ⇒ ce qu'eBay apporte (${p.points}) et UN plein « Relier mon compte eBay »`, JSON.stringify(p));
     dit(!p.longs.length, `P2 ${nom} : aucun texte visible de plus de 8 mots`, p.longs.join(' | '));
     dit(!p.coupees.length, `P6 ${nom} : aucune rangée « ce qu'eBay apporte » coupée`, p.coupees.join(' | '));
-    if (vp.width >= 900) dit(p.largeurBloc > 0 && p.largeurBloc <= 640 && p.largeurPlein < p.largeurBloc, `P7 ${nom} : une colonne lisible (≤ 640 px), le plein pas en travers`, `bloc ${p.largeurBloc} · plein ${p.largeurPlein}`);
+    if (vp.width >= 900) dit(p.largeurBloc > 0 && p.largeurBloc <= 720 && p.blocs[0] === p.blocs[1] && p.largeurPlein < p.largeurBloc, `P7 ${nom} : une colonne lisible (≤ 720 px : 26 déc., refonte-ordi.css), la tête et la liste de la même largeur, le plein pas en travers`, `blocs ${p.blocs.join(',')} · plein ${p.largeurPlein}`);
     else dit(p.ecart != null && p.ecart <= 40, `P8 ${nom} : la phrase suit le grand titre (≤ 40 px), aucune place vide`, p.ecart);
     dit(p.chaussures === 0, `P9 ${nom} : aucun dessin de chaussure (un article, pas une chaussure)`, p.chaussures);
-    dit(p.h >= 44, `P3 ${nom} : le plein fait au moins 44 px`, p.h);
+    dit(p.h >= p.min, `P3 ${nom} : le plein fait au moins 44 px au doigt (36 à la souris)`, p.h);
     await capt(o.pg, nom + '-pas-relie-accueil');
     if (p.plein) {
       // (24 déc., audit qualité) le toucher demande TOUT DE SUITE l'adresse de connexion d'eBay (`authurl`, une fois) — plus de détour par
