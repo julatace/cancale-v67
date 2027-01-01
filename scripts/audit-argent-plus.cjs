@@ -166,7 +166,9 @@ async function verifier(mutation) {
   dit(AS.alertesSeuils({ ligne: ligneDe([['2026-03', 300, { Vinted: { n: 3, ca: 300 } }]], { sources: { Vinted: 'pasSu' } }), now, regime: null }).length === 0, 'B4 une plateforme pas lue ⇒ aucune alerte DAC7');
   const part = AS.alertesSeuils({ ligne: ligneDe([['2026-03', 170000]], { aDater: { n: 3, ca: 100 } }), now, regime: 'micro' });
   dit(part.length === 3 && part.every((a) => a.auMoins), 'B4 CA partiel : un minimum au-dessus d’un palier l’atteint, dit « au moins »');
-  dit(AS.alertesSeuils({ ligne: ligneDe([['2027-03', 170000]]), now: new Date(2027, 5, 1), regime: 'micro' }).length === 0, 'B5 une année sans seuils vérifiés ⇒ aucune alerte micro/TVA (jamais un plafond périmé)');
+  // (1er janv. 2027) Les seuils 2027 sont vérifiés (src/microEntreprise.js) : l'année sans seuils est 2099, et 2027 alerte pour de vrai.
+  dit(AS.alertesSeuils({ ligne: ligneDe([['2027-03', 170000]]), now: new Date(2027, 5, 1), regime: 'micro' }).length > 0, 'B5 2027 : 170 000 € de recettes ⇒ une alerte');
+  dit(AS.alertesSeuils({ ligne: ligneDe([['2099-03', 170000]]), now: new Date(2099, 5, 1), regime: 'micro' }).length === 0, 'B5 une année sans seuils vérifiés ⇒ aucune alerte micro/TVA (jamais un plafond périmé)');
   const aD = AS.alertesADire(a1, { '2026:micro:80': 1 });
   dit(aD.length === 2 && !aD.some((a) => a.cle === '2026:micro:80'), 'B6 une fois chacune : un palier déjà dit ne revient pas', cle(aD));
   const t100 = AS.alertesADire(a1, {}).find((a) => a.cle === '2026:tva:100');
