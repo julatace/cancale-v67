@@ -1123,6 +1123,7 @@ var __VRM_VRAC_IA = (() => {
     const taille = s4(x.taille), couleur = s4(x.couleur);
     const livre = estLivre(x.categorie);
     if (livre && !modele) return "";
+    if (livre) type = "";
     if (!marque && !modele && !type) return "";
     const tLong = taille ? tr("av.titre.taille", { t: taille }) : "", tCourt = taille ? tr("av.titre.tailleCourt", { t: taille }) : "";
     const coul = couleur && !livre && !contient(modele, couleur) ? couleur.toLowerCase() : "";
