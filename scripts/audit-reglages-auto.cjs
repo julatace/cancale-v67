@@ -41,12 +41,12 @@ function verifier(SRC, BG, APP) {
       const l = base.lignes[m[1]]; return l ? [{ cles: l.cles }] : [];
     },
     modifierLigneCas: async (id, f) => { const d = base.lignes[id] || null; const n = await f(d); if (n === undefined) return false; base.ecritures.push(id); base.lignes[id] = Object.assign({}, n, { rev: ((d && d.rev) || 0) + 1 }); return true; },
-    compteVintedDeLOnglet: async () => ({ uid: '111' }), negociationPermise: async () => true, iaDansOffre: async () => 'oui', PHRASES_PERMIS: {}, ongletCarte: () => ({ url: 'https://www.vinted.fr/' }), domOnglet: () => 'www.vinted.fr', compteConnecte: async () => '111', noterJournal: () => {},
+    compteVintedDeLOnglet: async () => ({ uid: '111' }), negociationPermise: async () => true, autoHorsOffre: async () => null, iaDansOffre: async () => 'oui', PHRASES_PERMIS: {}, ongletCarte: () => ({ url: 'https://www.vinted.fr/' }), domOnglet: () => 'www.vinted.fr', compteConnecte: async () => '111', noterJournal: () => {},
     // (5 déc., échelle) Le signal de travail (`avecVersionLigne`, rangement par version) est jugé par ses propres audits
     // (audit-signal-travail, audit-reglages-auto-cache) : ici la lecture passe toujours, pour juger la RÈGLE de superposition.
     avecVersionLigne: (id, cle, lire) => lire(),
   };
-  vm.runInNewContext(bb + '\n' + fonction(BG, 'lireMain') + '\n' + fonction(BG, 'lireClesReglagesAuto') + '\n' + fonction(BG, 'reglageAutoCarte') + '\n;globalThis.__x = { lireMain, reglageAutoCarte, REGLAGES_AUTO_CLES, regle: superposerReglagesAuto };', ctx);
+  vm.runInNewContext(bb + '\n' + ((/\nconst AUTOS_PAYANTS = .*/.exec(BG) || [''])[0]) + '\n' + fonction(BG, 'lireMain') + '\n' + fonction(BG, 'lireClesReglagesAuto') + '\n' + fonction(BG, 'reglageAutoCarte') + '\n;globalThis.__x = { lireMain, reglageAutoCarte, REGLAGES_AUTO_CLES, regle: superposerReglagesAuto };', ctx);
   const X = ctx.__x;
   return (async () => {
     // Défaut : rien posé ⇒ éteint.

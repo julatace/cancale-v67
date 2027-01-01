@@ -2665,6 +2665,8 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
   .ux-suite { display: flex; align-items: center; gap: 8px; margin: 0; padding-top: 10px; border-top: 1px solid var(--t17l); } .ux-suite .tu17-o { width: 7px; height: 7px; box-shadow: 0 0 0 3px var(--t17f); }
   .ux-suite > span:first-of-type { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .ux-r { flex: none; font: 600 13px/18px var(--n-police); color: var(--n-encre); white-space: nowrap; }
+  :is(.ux-vive, .ux-ligne) .ux-o { pointer-events: auto; }
+  .ux-o { position: relative; z-index: 1; display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 4px; border: 0; background: none; cursor: pointer; }
   .ux-toujours { display: flex; align-items: center; gap: 12px; min-height: 48px; margin: -12px 0 28px; padding: 8px 16px; border: 1px dashed var(--t17l); border-radius: 14px; font: 400 13px/18px var(--n-police); color: var(--n-encre-2); }
   .ux-toujours p { flex: 1; min-width: 0; margin: 0; } .ux-toujours b { color: var(--n-encre); font-weight: 600; } .ux-toujours > .tu17-i { width: 24px; height: 24px; background: none; color: var(--n-encre-2); }
   .ux-toujours em { display: inline-flex; align-items: center; gap: 4px; font: 400 12px/16px var(--n-police); font-style: normal; color: var(--n-encre-2); } .ux-toujours em .tu17-i { width: 16px; height: 16px; background: none; color: inherit; } .ux-toujours em svg { width: 14px; height: 14px; }
@@ -5398,7 +5400,7 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
   //    il s'affiche : le libellé, un cadenas fin, AUCUN chiffre (ni vrai, ni flou, ni inventé). Une bande au plus par page. Le toucher ouvre
   //    les offres, Pro choisi, sur ce sujet. En Pro : les nombres publiés ou déjà lus ; pas lu ⇒ « — ».
   const SUJETS9 = [...GESTION9, 'achats', 'historique', 'reecriture'], CAD9 = '<svg class="cad9" viewBox="0 0 24 24" width="14" height="14" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="5.5" y="10.5" width="13" height="9.5" rx="1.5"/><path d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5"/></svg>';
-  const horsPro9 = () => { const o = offreE(); return !!(o && o.etat === 'lu' && o.proprietaire !== true && !toutPlan(o.plan)); }, enPro9 = () => { const o = offreE(); return !!(o && (o.etat === 'libre' || o.proprietaire === true || (o.etat === 'lu' && toutPlan(o.plan)))); };
+  const horsPro9 = () => { const o = offreE(); return !!(o && o.etat === 'lu' && o.proprietaire !== true && !proPlan(o.plan)); }, enPro9 = () => { const o = offreE(); return !!(o && (o.etat === 'libre' || o.proprietaire === true || (o.etat === 'lu' && proPlan(o.plan)))); };
   const iaEpuisee9 = () => { if (!horsPro9()) return false; lireChiffres9(); return !!(chiffres9 && chiffres9.ia && chiffres9.ia.reste === 0); };   // le compte du SERVEUR ; pas su ⇒ ouvert
   const cadenas9 = (lib, sujet) => `<button type="button" class="ve9" data-verrou-case="${sujet}" data-offres-ouvrir="pro" data-offres-sujet="${sujet}" title="${esc(TU('pg9_verrou', { nom: lib }))}" aria-label="${esc(TU('pg9_verrou', { nom: lib }))}"><span>${esc(lib)}</span>${CAD9}</button>`;
   function bande9(l) {   // [[libellé, sujet, valeur en Pro, précision]] ; valeur `undefined` ⇒ la case n'existe pas en Pro (rien à y montrer)
@@ -5482,7 +5484,7 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
   // LE BADGE DE L'OFFRE, à côté du logo : lue au serveur ; gratuite, absente ou pas lue ⇒ rien.
   function badgePlan9() { const o = offreE(), n = o && o.etat === 'lu' ? { extension: 'of_extension', pro: 'of_pro', solo: 'of_pro', illimite: 'of_illimite' }[o.plan] : ''; return n && !LISTES ? `<button type="button" class="plan9" data-plan9="${esc(o.plan)}" data-onglet-b="abonnement" title="${esc(TU('pg9_offre') + TU('dp') + TU(n))}" aria-label="${esc(TU('pg9_offre') + TU('dp') + TU(n))}">${esc(TU(n).toUpperCase())}</button>` : ''; }
   function verrou9(k) {
-    const o = offreE(); if (!GESTION9.includes(k) || !o || o.etat !== 'lu' || o.proprietaire === true || toutPlan(o.plan)) return false;
+    const o = offreE(); if (!GESTION9.includes(k) || !o || o.etat !== 'lu' || o.proprietaire === true || proPlan(o.plan)) return false;
     const d = o.droits || {}, x = k === 'stock' ? d.stock : k === 'comptabilite' ? d.compta : null;
     return x !== true;
   }
@@ -5962,7 +5964,7 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
   // 5.422 (`repubprogramme`) : « Lancer maintenant » ou « Programmer à … » (SON heure, tapée) ; la phrase dite
   //    AVANT de confirmer : « Republier 6 paires ce soir à 20:00, espacées de 4 à 8 min ».
   //    « vinted.fr » devient le site où il est.
-  const RAISONS_CODES = { 'session-vinted': 'rt_c_session_attend', 'onglet-vinted': 'rz_onglet', onglet: 'rz_onglet', 'vinted-absent': 'rl11_absent', 'vinted-autre': 'rz_compte', compte: 'rz_compte', 'vinted-pause': 'rl11_pause', pause: 'rl11_pause', prudence: 'rl11_pause', 'secu-robot': 'rl11_verif', robot: 'rl11_verif', verification: 'rl11_verif', plafond: 'rz_plafond', 'trop-d-actions': 'rz_plafond', 'sans-session': 'rl11_session', 'photo-sans-reponse': 'rz_photo_sans_reponse', 'photo-refusee': 'rz_photo_refusee', 'photo-illisible': 'rz_photo_illisible' };
+  const RAISONS_CODES = { 'auto-offre': 'rz_auto_offre', horsoffre: 'rz_nego_offre', offre: 'rt_c_offre', 'session-vinted': 'rt_c_session_attend', 'onglet-vinted': 'rz_onglet', onglet: 'rz_onglet', 'vinted-absent': 'rl11_absent', 'vinted-autre': 'rz_compte', compte: 'rz_compte', 'vinted-pause': 'rl11_pause', pause: 'rl11_pause', prudence: 'rl11_pause', 'secu-robot': 'rl11_verif', robot: 'rl11_verif', verification: 'rl11_verif', plafond: 'rz_plafond', 'trop-d-actions': 'rz_plafond', 'sans-session': 'rl11_session', 'photo-sans-reponse': 'rz_photo_sans_reponse', 'photo-refusee': 'rz_photo_refusee', 'photo-illisible': 'rz_photo_illisible' };
   function raisonIci(r) {
     if (!r || !r.raison) return '';
     if (LANGUE_P() === 'fr') { const h = String(location.hostname || '').replace(/^www\./, ''); return String(r.raison).replace(/\bvinted\.fr\b/g, () => (/^vinted\.[a-z.]+$/.test(h) ? h : 'vinted.fr')); }
@@ -6603,7 +6605,7 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
       return `<div class="prog6-c" data-atelier-prog="attente" data-prog-id="${id}" data-atelier-prog-at="${esc(String(p.at))}"><div class="rg6"><span><b data-atelier-prog-phrase>${esc(n === 1 ? TU('g6_prog_attente_un', { p: pairesTxt6(1), quand: quandProg6(p.at) }) : TU('g6_prog_attente', { p: pairesTxt6(n), quand: quandProg6(p.at), e: espaceTxt6(e) }))}</b></span></div>${dec ? decH : `<div class="pied6"><button type="button" class="vu-btn" data-prog-decaler="${id}"${dis}>${esc(TU('g6_prog_decaler'))}</button><button type="button" class="vu-btn" data-atelier-prog-annuler="${id}"${dis}>${esc(TU('g6_prog_annuler'))}</button></div>`}</div>`;
     }
     if (p.etat === 'pas-partie') {
-      const code = ['ferme', 'onglet', 'compte', 'en-cours', 'stockage', 'pause'].includes(p.code) ? p.code.replace('-', '_') : 'ferme';
+      const code = ['ferme', 'onglet', 'compte', 'en-cours', 'stockage', 'pause', 'offre'].includes(p.code) ? p.code.replace('-', '_') : 'ferme';
       return `<div class="prog6-c" data-atelier-prog="pas-partie" data-prog-id="${id}" data-atelier-prog-code="${esc(p.code || '')}"><div class="rg6"><span>${etiquette5('arret', TU('g6_prog_pas', { quand: quandProg6(p.at) }), 'ambre')}<small>${esc(pairesTxt6(n))} · ${esc(TU('g6_prog_r_' + code))}</small></span></div><div class="pied6"><button type="button" class="vu-btn" data-atelier-prog-effacer="${id}"${dis}>${esc(TU('g6_prog_effacer'))}</button><button type="button" class="vu-btn vu-plein" data-atelier-prog-relancer="${id}"${dis}>${esc(TU('g6_prog_reessayer'))}</button></div></div>`;
     }
     return '';
@@ -8888,6 +8890,7 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
   const ditSansAuto9 = () => `<p class="note5" data-sans-auto role="note"><b>${esc(TU('sa9_t'))}</b> ${esc(TU('sa9_d'))}</p>`;
   function autoSwitch6(x) {
     if (x.id === 'reponses' || x.id === 'retirer') return '';
+    if (x.offre && x.on !== true) return `<button type="button" class="ux-r ux-o" data-auto-offre="${x.offre}" data-offres-ouvrir="${x.offre}">${CAD9} ${esc(TU('up_avec', { nom: TU(NOM_OFFRE[x.offre]) }))}</button>`;   // l'offre qui l'ouvre ; déjà allumée ⇒ son interrupteur reste, pour l'éteindre
     if (x.on == null) return `<span class="v6 au6-v" data-auto-pas-su>—</span>`;
     const on = x.on === true;
     const attr = x.id === 'favoris' ? 'data-rf-auto' : ['offres', 'paliers', 'baisse'].includes(x.id) ? `data-ra-bascule="${x.id}"` : `data-bm-bascule="${esc(x.bm || (BM_SECTIONS_DE[x.id] || [])[0] || '')}"`;
@@ -8897,6 +8900,7 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
   //    `k` (data-etat : on · off · pas-su · pause) et la phrase. Favoris allumés : « Fait aujourd'hui : N » du bilan du pilote
   //    (le même que le détail) ; un compte précieux met en pause ce qu'il bloque ; « Retirer partout » est toujours actif.
   function autoEtat8(x) {
+    if (x.offre) return { k: 'offre', t: TU('up_avec', { nom: TU(NOM_OFFRE[x.offre]) }) };
     if (x.on == null) return { k: 'pas-su', t: '—' };
     if (x.id === 'retirer') return { k: 'on', t: TU('acx_toujours') };
     // 24 déc. (train ext 18, revue qualité du panneau) « Réponses rapides » est une LISTE, pas un interrupteur : son état est ce
@@ -9479,7 +9483,7 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
   // <allumees-une-regle> (31 déc.) COMBIEN D'AUTOMATISMES TOURNENT : une seule règle pour l'Accueil, Paramètres et la page des
   //   automatisations — avant, « 1 automatisme tourne » ici et « Aucune automatisation allumée » là. « Retirer partout » tourne :
   //   il compte (audit #5) ; « Réponses rapides » n'est pas un automatisme ; l'IA qui répond compte sur Vinted. `null` = pas su.
-  const compteAllumee17 = (x) => !!x && x.on === true && x.id !== 'reponses';
+  const compteAllumee17 = (x) => !!x && x.on === true && !x.offre && x.id !== 'reponses';   // hors de son offre, elle ne tourne pas
   function nAllumees17(au) {
     if (!au) return null;
     return autoItems6(au).filter(compteAllumee17).length + (!(listes && listes.plateforme && listes.plateforme !== 'vinted') && etatIaR9().on === true ? 1 : 0);
@@ -9513,8 +9517,18 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
     ];
     // 5.410 : sur Leboncoin / Vestiaire, la baisse par règle de CE compte seulement.
     if (au.site === 'leboncoin' || au.site === 'vestiaire') items.splice(0, items.length, ...items.filter((x) => x.id === 'baisse' || x.id === 'retirer'));
+    for (const x of items) { const f = autoFermee9(x.id); if (f) x.offre = f; }
     return items.filter((x) => !coupe9(x.id));
   }
+  // <auto-offre-dessin> (1er janv. 2027) L'offre qui fait tourner une automatisation, quand la sienne (LUE au serveur) ne l'a pas : Pro pour la
+  //    négociation (paliers, relance d'une offre, agent), Starter pour celles qui agissent seules (Gratuit). '' = ouverte, ou offre pas lue
+  //    (jamais un cadenas sur une supposition). Les messages aux favoris et les offres acceptées seules ont leur quota : ouverts au Gratuit.
+  const AUTO_PRO9 = ['paliers', 'relance', 'agent'], AUTO_STARTER9 = ['baisse', 'cycle', 'brouillons', 'sauvegarde', 'stockauto', 'av-msgVente', 'av-msgFinalise', 'av-msgRelais', 'av-msgEvaluation', 'av-eval5'];
+  function autoFermee9(id) {
+    const o = offreE(); if (!o || o.etat !== 'lu' || o.proprietaire === true) return '';
+    if (AUTO_PRO9.includes(id)) return (o.droits && typeof o.droits.negociation === 'boolean' ? o.droits.negociation : proPlan(o.plan)) ? '' : 'pro';
+    return o.plan === 'gratuit' && AUTO_STARTER9.includes(id) ? 'extension' : '';
+  }   // </auto-offre-dessin>
   // ══ 12 déc. — PARAMÈTRES EN MENU : des rangées, chacune ouvre SA page. Les quatre groupes d'automatisations en tête.
   const lg9 = (attr, lib, fin) => `<button type="button" class="lg9" ${attr}><span>${esc(lib)}</span>${fin || ''}</button>`;
   const coche9 = '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>';
@@ -9683,7 +9697,7 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
   // Le reste : une ligne calme (son nom, une ligne), toute la ligne ouvre SA feuille, l'interrupteur est une cible à part.
   function ligne17(x, et, sw) {
     const droite = x.id === 'reponses' ? `<span class="ux-r">${esc(TU('tu17_ecrire'))} ›</span>` : sw || `<span class="ux-r">${esc(et.k === 'pas-su' ? '—' : et.t)} ›</span>`;
-    return `<li class="ux-ligne" ${attrs17(x, et)}>${ouvre17(x)}${ico17(TU17_I[x.id])}<p><b>${esc(TU(x.titre))}</b>${x.sous ? ` <span>${esc(TU(x.sous))}</span>` : ''}</p>${droite}</li>`;
+    return `<li class="ux-ligne" ${attrs17(x, et)}>${ouvre17(x)}${ico17(TU17_I[x.id])}<p><b>${esc(TU(x.titre))}</b>${x.offre && x.on === true ? ` <span data-auto-offre-dit="${x.offre}">${esc(et.t)}</span>` : x.sous ? ` <span>${esc(TU(x.sous))}</span>` : ''}</p>${droite}</li>`;   // allumée hors de son offre : l'offre qui la fait tourner, à la place de la phrase
   }
   // Les garde-fous de toute automatisation, toujours montrés dans sa feuille : une icône, une ligne (les règles du fond, rien ne se règle ici).
   function gardes17(x) {
@@ -11025,7 +11039,7 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
     if (e && e.plateforme === 'vinted' && (achatsV === undefined || Date.now() - achatsAt > 60000)) chargerAchats(false);
     const vl = l.ventes && Array.isArray(l.ventes.liste) ? l.ventes.liste : null;
     const prets6 = vl ? vl.filter(imprimable) : [], sansB = vl ? vl.filter((x) => x.etat === 'a_expedier' && !x.depose && !imprimable(x)) : [];
-    const o = offreE(), pro = !!(o && (o.etat === 'libre' || o.proprietaire === true || (o.etat === 'lu' && toutPlan(o.plan))));
+    const o = offreE(), pro = !!(o && (o.etat === 'libre' || o.proprietaire === true || (o.etat === 'lu' && proPlan(o.plan))));
     const offresL = Array.isArray(l.offres) ? l.offres : null, msgs = l.messages && Array.isArray(l.messages.liste) ? l.messages.liste : null;
     const gs = achatsV && achatsV.ok && Array.isArray(achatsV.groupes) && achatsV.groupes.some(lectureLue9) ? achatsV.groupes : null;
     const tousAchats = gs ? gs.flatMap((g) => g.achats || []) : null, relais = gs && achatsV.retraits && Array.isArray(achatsV.retraits.liste) ? achatsV.retraits.liste.filter((c) => !c.peutEtre).map((c) => ({ relais: c.point })) : tousAchats ? tousAchats.filter((a) => a.etat === 'relais') : null;
@@ -11037,7 +11051,7 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
     const PG = globalThis.VRM_ACCUEIL;
     if (!PG || typeof PG.page !== 'function') return `<div class="acc6" data-accueil-page>${avis}<div class="tuiles6 aa9-tu">${tuile('v6_a_expedier', aExpedier, 'ventes')}${tuile('v6_non_lus', nonLus, 'messages')}${tuile('v6_en_vente', enVente, 'annonces')}${tuile('v6_ventes_jour', ventesJour, 'ventes')}</div>${suite}</div>`;
     if (pro || (o && o.etat === 'lu' && o.plan === 'extension')) lireChiffres9();
-    const autos = l.automatisations ? autoItems6(l.automatisations).filter((x) => x.id !== 'reponses' && (x.on === true || ['favoris', 'lot', 'offres', 'baisse', 'av-bordereau', 'agent'].includes(x.id))).map((x) => ({ id: x.id, titre: TU(x.titre), on: x.on, verrou: x.id === 'agent' && !pro && !!(o && o.etat === 'lu' && o.droits && o.droits.ia === false) })) : null;   // verrou : l'IA n'est pas dans l'offre LUE au serveur
+    const autos = l.automatisations ? autoItems6(l.automatisations).filter((x) => x.id !== 'reponses' && (x.on === true || ['favoris', 'lot', 'offres', 'baisse', 'av-bordereau', 'agent'].includes(x.id))).map((x) => ({ id: x.id, titre: TU(x.titre), on: x.on, verrou: !!x.offre && (x.on === true || x.id === 'agent'), offre: x.offre || '' })) : null;   // verrou : l'IA n'est pas dans l'offre LUE au serveur
     // (27 déc.) « Allumé » pendant que rien ne peut partir n'est pas vrai : quota du mois fini (compteur LU au serveur), ou message pas écrit.
     if (autos) { const q = o && o.etat === 'lu' && o.plan === 'gratuit' && o.quotas ? o.quotas : {}, fv = l.automatisations.favoris, vide = (k) => !!(q[k] && q[k].reste === 0);
       for (const x of autos) if (x.on === true) { if (vide({ favoris: 'favori', lot: 'favori', offres: 'offre', baisse: '' }[x.id])) x.retenu = 'mz_quota_fini'; } }   // 29 déc. : sans message à lui, les messages ÉCRITS PAR VRM partent (`lotFavoriServi`) — plus jamais « message à écrire » ni retenu
@@ -11549,6 +11563,7 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
   // </offre-panneau-dessin>
   const OFFRE_TARIFS = 'https://vrm.center/tarifs';
   const NOM_OFFRE = { gratuit: 'of_gratuit', extension: 'of_extension', pro: 'of_pro', solo: 'of_pro', illimite: 'of_illimite' };   // (22 déc.) Illimité, 25 €
+  const proPlan = (p) => p === 'pro' || p === 'illimite' || p === 'solo';   // (1er janv. 2027) ce que Pro ouvre, Kops à part : l'ancien abonné à 15 € (`solo`) a tout VRM, jamais un cadenas (RANG_OFFRE)
   const toutPlan = (p) => p === 'pro' || p === 'illimite';   // la règle du fond (`planTout`) : Illimité ouvre tout ce que Tout VRM ouvre
   const ICO_VERROU = '<svg class="of6-i" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><rect x="5" y="10.5" width="14" height="9.5" rx="2.5"/><path d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5"/></svg>';
   function offreE() { return etat && etat.offre && typeof etat.offre === 'object' ? etat.offre : null; }
@@ -13444,7 +13459,7 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
   const prixAbo7 = (cible) => prixUp6(cible);
   const euros6 = (c) => { const n = Number(c) / 100; try { return n.toLocaleString(LOC6(), { style: 'currency', currency: 'EUR', minimumFractionDigits: Number(c) % 100 ? 2 : 0, maximumFractionDigits: 2 }); } catch (_) { return n.toFixed(2) + ' €'; } };
   const tempsTexte6 = (min) => { if (!Number.isInteger(min) || min < 0) return '—'; if (min < 60) return TU('ls_min', { n: min }); const h = Math.round(min / 30) / 2; return TU('ls_h', { n: h.toLocaleString(LOC6()) }); };
-  const offreBasse6 = () => { const o = offreE(); return !(o && (o.etat === 'libre' || (o.etat === 'lu' && toutPlan(o.plan)) || o.proprietaire === true)); };
+  const offreBasse6 = () => { const o = offreE(); return !(o && (o.etat === 'libre' || (o.etat === 'lu' && proPlan(o.plan)) || o.proprietaire === true)); };
   function lundiHtml6(e) {
     const L = e && e.site && e.site.lundi;
     if (!L || typeof L !== 'object' || !Number.isFinite(Number(L.de))) return '';
@@ -13488,7 +13503,7 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
   let bravoNePlus6;   // undefined : pas encore demandé · null : pas su · true/false
   function bravoReglageHtml6() {
     const o = offreE();
-    if (!o || o.etat !== 'lu' || toutPlan(o.plan) || o.proprietaire === true) return '';
+    if (!o || o.etat !== 'lu' || proPlan(o.plan) || o.proprietaire === true) return '';
     if (bravoNePlus6 === undefined) { bravoNePlus6 = null; try { chrome.runtime.sendMessage({ from: 'vrm-badge', action: 'bravoReglage' }, (r) => { void chrome.runtime.lastError; bravoNePlus6 = r && r.ok && typeof r.nePlus === 'boolean' ? r.nePlus : null; rendre(); }); } catch (_) {} }
     const sw = typeof bravoNePlus6 === 'boolean' ? `<input type="checkbox" role="switch" class="sw7" data-bravo-reglage${bravoNePlus6 ? '' : ' checked'} aria-label="${esc(TU('bv_reglage'))}">` : '<span class="v6" data-bravo-reglage-pas-su>—</span>';
     return `<section class="grp5" data-bravo-reglage-sec><h3>${esc(TU('bv_reglage_titre'))}</h3><label class="rg6 sw7-l"><span><b>${esc(TU('bv_reglage'))}</b><small>${esc(TU('bv_reglage_d'))}</small></span>${sw}</label></section>`;
