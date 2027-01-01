@@ -22,6 +22,8 @@ import { cmpVersion, EXT_ATTENDUE, AUTH, Bouton, CLES_ECRITURE_NUMEROS, Icon, NU
 // ⟦→ ecrans/Comptabilite.jsx #1⟧
 import ChoixPlateformes from '../ChoixPlateformes.jsx';
 import { tr, localeCourante } from '../i18n/index.js';
+import '../styles-restauration.css';   // (1er janv. 2027) sa feuille, avec lui : elle n'est plus dans celle de l'app
+import '../styles-corbeille.css';   // (1er janv. 2027) sa feuille, avec lui : elle n'est plus dans celle de l'app
 
 // ⟦← App.jsx #2⟧   // (16 nov., lot ecrans-restes) le stock importé, montré
 // (17 nov., fiabilité-vitesse) à la demande, hors du morceau App : { ImportStockReglage } (était importé en statique)

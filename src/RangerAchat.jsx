@@ -13,6 +13,7 @@ import React from 'react';
 import { tr, localeCourante } from './i18n/index.js';
 import { lignesDeLAchat, caseChoisie, validerNumeroTape, caseEnMots, LOT_MAX } from './rangementArrivee.js';
 import './ranger-achat.css';
+import './retirer-ailleurs.css';   // (1er janv. 2027) sa feuille, avec lui : elle n'est plus dans celle de l'app
 
 const motCase = (c) => (c ? tr('ranger.niveau', { meuble: c.meuble, niveau: c.rangee, case: c.colonne }) : '');
 const prixAffiche = (p) => { const n = Number(String(p == null ? '' : p).replace(',', '.')); return Number.isFinite(n) && n > 0 ? n.toLocaleString(localeCourante(), { minimumFractionDigits: n % 1 ? 2 : 0, maximumFractionDigits: 2 }) + ' €' : ''; };

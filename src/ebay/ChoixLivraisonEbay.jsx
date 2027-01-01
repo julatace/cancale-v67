@@ -7,6 +7,7 @@ import React from 'react';
 import { tr, monnaie } from '../i18n/index.js';
 import { ligneAcheteur, nomServiceLisible } from './livraisonEbay.js';
 import { Groupe, Rangee, Segmente, Pourquoi } from '../natif/index.js';
+import '../ebay-interface.css';   // (1er janv. 2027) sa feuille, avec lui : elle n'est plus dans celle de l'app
 
 // Ce que l'acheteur verra, en UNE ligne courte (la même dans la liste des règles et le récapitulatif) :
 // « Mondial Relay relais 4,90 € · Colissimo domicile 7,50 € · + étranger · 2 j ». Les noms : `nomServiceLisible`
