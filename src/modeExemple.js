@@ -179,6 +179,8 @@ function repondreApi(u, methode, corps) {
     const etat = ETAT;
     return etat.pret.then(() => etat.lectureEbay(corps), () => null).then((r) => { if (r) return reponse(200, r); etat.ecritures++; return refusExemple(); });
   }
+  // (1er janv.) Les favoris : la file (GET) et la liste (`apercu`), lues dans le jeu d'exemple ; tout envoi reste refusé.
+  if (!ETAT.bac && u.pathname === '/api/compte' && mode === 'favoris' && (methode === 'GET' || (corps && corps.action === 'apercu'))) { const etat = ETAT; return etat.pret.then(() => reponse(200, etat.favoris(etat.base.lignes, u.searchParams.get('uid'), methode === 'GET' ? 'vue' : 'apercu')), () => reponse(503, { ok: false })); }
   if (methode !== 'GET' && methode !== 'HEAD') {
     ETAT.ecritures++;
     return refusExemple();
@@ -223,7 +225,7 @@ export function installerModeExemple(win = typeof window !== 'undefined' ? windo
       etat.base.lignes = jeu.lignes;
       etat.comptes.lignes = jeu.comptes;
       etat.servirTable = b.servirTable;
-      etat.abonnement = a.abonnementExemple; etat.lectureEbay = a.lectureEbayExemple;
+      etat.abonnement = a.abonnementExemple; etat.lectureEbay = a.lectureEbayExemple; etat.favoris = a.lectureFavorisExemple;
       // Ce que l'écran Annonces aurait déjà publié (jamais par-dessus une valeur de la page) : « En ligne », site par site.
       for (const [k, v] of Object.entries(jeu.publications || {})) { try { if (win.localStorage.getItem(k) == null) win.localStorage.setItem(k, JSON.stringify(v)); } catch (_) {} }
     });

@@ -75,6 +75,12 @@ const INSTANTS = ['2027-01-01T00:05:00+01:00', '2027-01-01T18:00:00+01:00', '202
   dit(!!abo && abo.ok && abo.acces && abo.droits && abo.droits.compta && abo.droits.stats !== false && /mode === 'abonnement'/.test(me), 'G l’offre complète est répondue (Argent, Statistiques ouverts)', abo);
   let eb = null; try { eb = (await mod('src/exempleServeur.js')).lectureEbayExemple; } catch (_) {}
   dit(!!eb && eb({ action: 'status' }).connected === true && eb({ action: 'tableau' }).ok && ['publish', 'revise', 'terminerannonce', 'repondre', 'relire', undefined].every((a) => eb({ action: a }) === null), 'G2 lire son eBay répond ; publier, baisser, arrêter, répondre restent refusés');
+  // G3 (1er janv.) Favoris : la liste répond avec les personnes du jeu, chaque ligne sur une annonce du même compte ; un envoi reste refusé.
+  try { const lf = (await mod('src/exempleServeur.js')).lectureFavorisExemple, J = (await mod('src/exempleComplet.js')).jeuExempleComplet(Date.now(), { origine: 'http://x' });
+    const L = J.comptes.map((c) => lf(J.lignes, c.vinted_user_id, 'apercu').apercu.tous), v = lf(J.lignes, J.comptes[0].vinted_user_id, 'vue').vue;
+    dit(L.every((t) => t.length >= 3 && t.every((x) => x.titre && x.prix > 0 && x.photo && x.acheteurId) && t.some((x) => x.cochable)) && v.active === false && v.jobs.length === 2, 'G3 Favoris : des personnes, leur article, leur prix ; la file au repos', L.map((t) => t.length));
+    dit(me.indexOf("mode === 'favoris' && (methode === 'GET' || (corps && corps.action === 'apercu'))") > 0 && me.indexOf("mode === 'favoris'") < me.indexOf("if (methode !== 'GET' && methode !== 'HEAD') {\n    ETAT.ecritures++;\n    return refusExemple();"), 'G4 seule la lecture des favoris est répondue, tout envoi est refusé');
+  } catch (e) { dit(false, 'G3 Favoris de l’exemple', String(e.message)); }
   // H : l'accueil. Le nom à l'écran contient le modèle de la photo citée à côté.
   const cle = (t) => String(t).toLowerCase().replace(/[^a-z0-9]+/g, '-');
   const H = [], f1 = lire('src/accueil/FilmVente.jsx'), f2 = lire('src/accueil/Demonstration.jsx'), f3 = lire('src/abonnement/CeQueVrmFait.jsx');

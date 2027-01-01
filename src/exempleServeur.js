@@ -27,3 +27,18 @@ export function lectureEbayExemple(corps, now = Date.now()) {
     default: return null;
   }
 }
+
+// Les FAVORIS (forme de `/api/compte?mode=favoris`, api/_lib/favoris-carte.js) : une personne par notification du jeu, la même annonce,
+// la même photo, le même prix. Les deux plus anciennes ont déjà reçu un message ; la file est au repos.
+export function lectureFavorisExemple(lignes, uid, quoi, now = Date.now()) {
+  const data = (id) => ((lignes || []).find((l) => l.id === id) || {}).data || {}, id = String(uid || '');
+  const annonces = new Map((((data(`harvest_${id}_listings`).payload || {}).items) || []).map((x) => [String(x.id), x]));
+  const tous = (((data(`harvest_${id}_notifications`).payload || {}).notifications) || []).map((n) => {
+    const itemId = String((/\/items\/(\d+)\//.exec(n.link || '') || [])[1] || ''), a = annonces.get(itemId); if (!a) return null;
+    const p = a.price && typeof a.price === 'object' ? a.price.amount : a.price, ph = a.photo || (a.photos || [])[0] || {};
+    return { id: String(n.id), itemId, acheteurId: String(n.user_id), pseudo: String(n.body || '').split(' ')[0], titre: a.title, prix: Number(p), date: n.created_at, photo: ph.url || '', envoi: 'a_envoyer', cochable: true };
+  }).filter(Boolean).sort((a, b) => Date.parse(b.date) - Date.parse(a.date));
+  const faits = tous.slice(-2); for (const x of faits) { x.envoi = 'envoye'; x.cochable = false; }
+  if (quoi === 'vue') return { ok: true, uid: id, serveur: now, vue: { active: false, lot: '', prochain: 0, raison: '', jobs: faits.map((x, i) => ({ notificationId: x.id, etat: 'envoye', lot: 'EX', envoyeLe: now - (i + 3) * 3600000 })) } };
+  return { ok: true, uid: id, serveur: now, apercu: { etat: 'pret', reglages: { offreMode: 'pct', pourcentage: 10, arrondi: false }, tous } };
+}
