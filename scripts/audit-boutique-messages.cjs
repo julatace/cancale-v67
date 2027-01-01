@@ -80,6 +80,13 @@ const dit = (c, m, d) => { if (c) ok++; else ko++; console.log((c ? '  ✅ ' : '
       try { r = await C.executerMessageFavori('111', null, { jeton: '11111111-2222-3333-4444-555555555555', auto: true, itemId: '123456', recipientId: '999' }); } catch (e) { r = { erreur: String(e && e.message) }; }
       dit(r && r.json && r.json.resultat === 'refuse' && r.json.raison === 'boutique' && j.vinted === n0, 'B6 un favori AUTOMATIQUE de la file ne part pas dans le paquet de la boutique (refusé « boutique », aucune requête)', JSON.stringify(r && r.json || r));
     }
+    // B7 — le MÊME envoi sur SON clic (sans `auto`) : jamais refusé « boutique », et exactement la réponse de la source.
+    {
+      const clic = { jeton: '11111111-2222-3333-4444-555555555555', itemId: '123456', recipientId: '999' };
+      const lance = async (X) => { try { const r = await X.executerMessageFavori('111', null, { ...clic }); return JSON.stringify((r && r.json) || r); } catch (e) { return 'erreur ' + (e && e.message); } };
+      const b = await lance((await lancer(fBout)).f.ctx), s0 = await lance((await lancer(F_BG)).f.ctx);
+      dit(b === s0 && !/"boutique"/.test(b) && !/^erreur/.test(b), 'B7 l’envoi sur SON clic passe cette porte, pareil dans les deux paquets', b + ' / ' + s0);
+    }
     dit(j.vinted === 0, 'B2 aucune requête Vinted', j.vinted + ' requêtes');
     dit(JSON.stringify(f.lignes || {}) === sbAvant, 'B2 aucune écriture en base');
   }

@@ -124,6 +124,10 @@ const SMTP = { RELANCES_SMTP_HOTE: 'smtp.exemple.test', RELANCES_SMTP_PORT: '465
     const migrPurge = migr.split('\n').filter((f) => f && /inactif|telecharger_tout|effacement_prevu|clients_partis/i.test(f + fs.readFileSync(path.join(__dirname, '..', f), 'utf8')));
     dit(!migrPurge.length, 'aucune migration ajoutée par la purge (rien à appliquer)', migrPurge.join(' '));
     dit(typeof mod.JOURS_GARDE === 'number' && mod.JOURS_GARDE === 183 && mod.JOURS_PREVENANCE === 30 && mod.DELAI_APRES_AVIS_JOURS === 30, '183 jours de garde, avis 30 jours avant, effacement au moins 30 jours après l’avis', [mod.JOURS_GARDE, mod.JOURS_PREVENANCE, mod.DELAI_APRES_AVIS_JOURS]);
+    // (1er janv. 2027) La page de confidentialité promettait encore 12 mois quand le code effaçait à 6 : la promesse suit le code.
+    { const page = require('fs').readFileSync(require('path').join(__dirname, '..', 'public/legal/confidentialite.html'), 'utf8');
+      const m = /<b>Abonnement terminé<\/b>[^\n]*?<b>(\d+) mois<\/b>/.exec(page), mois = Math.round(mod.JOURS_GARDE / 30.44);
+      dit(!!m && Number(m[1]) === mois, 'la page de confidentialité promet la même durée que le code (' + mois + ' mois)', m && m[1]); }
   });
 
   console.log('\n── (a) ACCES_OFFERT : aujourd’hui, rien n’est jamais effacé');

@@ -47,8 +47,8 @@ const JAMAIS = ['51000', '51001', '51002', '51003', '51011', '52000', '52001'];
   const nav = await chromium.launch({ executablePath: process.env.BANC_CHROMIUM || '/opt/pw-browsers/chromium', args: ['--no-sandbox', '--use-angle=swiftshader', '--no-proxy-server'] });
   const iso = (j) => new Date(Date.now() - j * 86400000).toISOString();
   try {
-    for (const W of LARGEURS) for (const theme of THEMES) {
-      const tag = `${W}-${theme}`, sombre = theme === 'sombre';
+    for (const W of LARGEURS) for (const theme of THEMES) for (const tard of theme === THEMES[0] ? [true, false] : [false]) {
+      const tag = `${W}-${theme}${tard ? '-nuage-tard' : ''}`, sombre = theme === 'sombre';
       const lignes = JSON.parse(JSON.stringify(NV.JEU_LIGNES));
       const main = lignes.find((l) => l.id === 'main').data;
       main.vinted_offres_auto = true;
@@ -65,10 +65,18 @@ const JAMAIS = ['51000', '51001', '51002', '51003', '51011', '52000', '52001'];
       lignes.push({ id: 'harvest_333_listings', data: { capturedAt: iso(3), payload: { items: [vieux(0), vieux(1)] } } });
       const comptes = [...NV.JEU_COMPTES, { id: 3, vinted_user_id: '333', login: 'vendeuse_c', domain: 'www.vinted.fr', owner: NV.JEU_COMPTES[0].owner, updated_at: iso(0), created_at: iso(10) }];
       const base = { lignes, comptes, ecritures: 0 };
-      const { ctx, pg, journal, tel } = await NV.ouvrir(nav, { W, sombre, base, tab: 'cat_annonces' });
+      let tenues = 0;
+      const { ctx, pg, journal, tel } = await NV.ouvrir(nav, { W, sombre, base, tab: 'cat_annonces',
+        // ── T (1er janv. 2027) : un appareil NEUF, et `main` TENUE jusqu'à ce qu'Annonces soit posé. « Vendue à la main » (51003) n'arrive
+        //    qu'avec elle : l'écran déjà monté doit la reprendre (useStateCle, App.jsx), sinon le menu en comptait 8 jusqu'au rechargement.
+        avant: !tard ? null : async (p) => {
+          const pose = p.waitForSelector('.vrm-main[data-ecran="annonces"]', { timeout: 30000 }).then(() => attendre(2500), () => {});
+          await p.route(/\/rest\/v1\/app_data\?.*id=eq\.main\b/, async (route) => { if (route.request().method() === 'GET') { tenues += 1; await pose; } return route.fallback(); });
+        } });
       await pg.addInitScript(PONT, { version: VERSION });
       try {
-        await pg.goto(`http://localhost:${NV.PORT}/?tab=cat_annonces`, { waitUntil: 'domcontentloaded' }); await attendre(1500);
+        if (tard) { await attendre(5000); dit(tenues > 0, `T ${tag} : la lecture de « main » a été tenue (précondition)`, tenues); }
+        else { await pg.goto(`http://localhost:${NV.PORT}/?tab=cat_annonces`, { waitUntil: 'domcontentloaded' }); await attendre(1500); }
         // ── L : Annonces → Actions (⋯) → « Prix mini · N à poser » (le chemin natif, d'un toucher) ──
         // Téléphone : « ⋯ » → la feuille Actions ; ordinateur (le tableau) : « Choisir une action » → son menu (8 déc.).
         const OUVRE = tel ? '[data-eg-actions]' : '[data-tt-ouvre="action"]';
@@ -108,6 +116,7 @@ const JAMAIS = ['51000', '51001', '51002', '51003', '51011', '52000', '52001'];
           return { n: g && g.getAttribute('data-eg-prixmini'), txt: g ? g.innerText.replace(/\s+/g, ' ') : '', modes: [...document.querySelectorAll(':is([data-eg-menu-actions], .n-tt-pop) [data-eg-prixmini-mode]')].map((e) => e.getAttribute('data-eg-prixmini-mode')) }; });
         dit(L.n === String(ATTENDUS.length) && new RegExp('\\b' + ATTENDUS.length + '\\b').test(L.txt), `L ${tag} : le nombre = les ${ATTENDUS.length} annonces en ligne et invendues`, L);
         dit(JSON.stringify(L.modes) === '["liste","serie"]', `L ${tag} : « Liste » et « Un par un »`, L.modes);
+        if (tard) continue;   // T ne juge que le nombre (le reste est jugé dans le passage ordinaire)
         // ── A : « 2 à confirmer · Pourquoi › » sous l'entrée (même règle, comptées à part) ──
         const AC = await pg.evaluate(() => { const e = document.querySelector(':is([data-eg-menu-actions], .n-tt-pop) [data-eg-prixmini-ac]'); return e ? { n: e.getAttribute('data-eg-prixmini-ac'), txt: e.innerText.replace(/\s+/g, ' ').trim() } : null; });
         dit(AC && AC.n === '2' && /\b2\b/.test(AC.txt), `A ${tag} : « 2 à confirmer » dit sous l’entrée`, AC);
@@ -173,8 +182,7 @@ const JAMAIS = ['51000', '51001', '51002', '51003', '51011', '52000', '52001'];
         await pg.screenshot({ path: path.join(SHOTS, `prix-mini-${tag}-3-un-par-un.png`) });
         const errs = journal.erreurs.concat(journal.console.filter((c) => !/Failed to load|ERR_|favicon|net::/.test(c)));
         dit(!errs.length, `F ${tag} : aucune erreur de page`, errs);
-      } catch (e) { dit(false, `${tag} : le banc a levé`, e.message.split('\n')[0]); }
-      await ctx.close();
+      } catch (e) { dit(false, `${tag} : le banc a levé`, e.message.split('\n')[0]); } finally { await ctx.close(); }
     }
   } finally { await nav.close(); NV.srv.close(); }
   console.log(ko ? `\nKO  prix mini en ligne : ${ko} rouge(s) — captures : ${SHOTS}` : `\nOK  prix mini en ligne : la liste, son nombre et « Un par un » — captures : ${SHOTS}`);

@@ -59,6 +59,8 @@ const MUTATIONS = {
   'sans-oui': { fichier: 'src/publier/publierSeul.js', de: "  return { geste: 'prix', champ: 'prix', raison:", vers: "  return { geste: 'publier', champ: 'prix', raison:" },
   'sans-question': { fichier: 'src/enAttente/EnAttente.jsx', de: "    if (!publicationPermise(etatPrix()) && etatPrix().etat === 'demander') { setConfPrix(true); return ''; }", vers: '' },   // (24 déc.) la garde de la feuille retirée
   'sans-proposition': { fichier: 'src/enAttente/EnAttente.jsx', de: '      if (proposerNePlusDemander(R1)) setNePlus(true);', vers: '' },
+  // (1er janv. 2027) la décision pas refaite quand il a complété la fiche : « Valider le prix » éteint reste muet, le manque réglé reste dit.
+  'sans-reprise': { fichier: 'src/enAttente/EnAttente.jsx', de: "    if (refSeul.current && refSeul.current.geste !== 'publier') deciderSeul(null, { feuille: false });\n", vers: '' },
   'change-compte': { fichier: 'src/publier/prixAccord.js', de: '  return memePrix(propose, final) ? Math.min(a + 1, 1000) : 0;', vers: '  return Math.min(a + 1, 1000);' },
   'detour-arrete': { fichier: 'src/enAttente/EnAttente.jsx', de: "    setDetour((o) => ({ ...o, encours: true, rates: 0 }));", vers: "    setDetour((o) => ({ ...o, encours: true, rates: 0 })); refAn.current += 1;" },   // le détourage « recommence » l'analyse : sa réponse est jetée, le robot ne remplit rien
 };
@@ -259,11 +261,13 @@ async function passeAccords(nav, p) {
   dit(!rc.a.question && rc.b.accords === 0 && !rc.b.nePlus, `${nom} N. un prix CHANGÉ (99 €) : la question s'efface, le compteur repart de zéro, aucune proposition`, { q: rc.a.question, a: rc.b.accords, n: rc.b.nePlus });
   const ro = await essai('&seul=1', async (C) => {
     const a = await C.etat(); await C.page.waitForTimeout(1200); const a2 = await C.etat();
+    const note = await C.page.evaluate(() => { const n = document.querySelector('[data-na-seul="brouillon"]'); return n ? n.getAttribute('data-na-seul-champ') : ''; });
     await C.toucher('[data-na-prix-oui]').catch(() => {});
     await C.page.waitForFunction(() => JSON.stringify((window.__lireStore && window.__lireStore('vrm_aussi_file')) || {}).includes('vinted'), null, { timeout: 20000 }).catch(() => {});
-    await C.page.waitForTimeout(800); const b = await C.etat(); if (!PROUVE) await C.page.screenshot({ path: path.join(SHOTS, `8-oui-cree-${nom}.png`) }); return { a, a2, b };
+    await C.page.waitForTimeout(800); const b = await C.etat(); if (!PROUVE) await C.page.screenshot({ path: path.join(SHOTS, `8-oui-cree-${nom}.png`) }); return { a, a2, b, note };
   });
   dit(Number(ro.a.question) > 0 && !ro.a2.fait && !(ro.a2.file && JSON.stringify(ro.a2.file).includes('vinted')), `${nom} N. « Publier tout seul » : la question, et RIEN créé ni en file sans « Oui »`, { q: ro.a.question, fait: ro.a2.fait });
+  dit(ro.note === '', `${nom} N. la marque tapée après le robot : « il manque la marque » n'est plus dit à « Où »`, ro.note);
   dit(!!ro.b.fait && ro.b.numeros === ro.a.numeros + 1 && JSON.stringify(ro.b.file || {}).includes('vinted'), `${nom} N. « Oui » ⇒ l'article créé ET mis en file pour Vinted par VRM (« Publier tout seul »), sans autre geste`, { fait: ro.b.fait, n0: ro.a.numeros, n1: ro.b.numeros, etape: ro.b.etape, seul: ro.b.seul });
   const rv = await essai('&valider=0&seul=1', async (C) => {
     const a = await C.etat();
@@ -283,7 +287,7 @@ async function passeAccords(nav, p) {
   let echec = 0;
   try {
     if (PROUVE) {
-      const essais = [['ancien', { ancien: true }, 'passe', passes[0]], ...Object.keys(MUTATIONS).map((m) => [m, { mutation: m }, ['sans-proposition', 'change-compte'].includes(m) ? 'accords' : 'passe', m === 'ecrase' ? passes[1] : passes[0]])];
+      const essais = [['ancien', { ancien: true }, 'passe', passes[0]], ...Object.keys(MUTATIONS).map((m) => [m, { mutation: m }, ['sans-proposition', 'change-compte', 'sans-reprise'].includes(m) ? 'accords' : 'passe', m === 'ecrase' ? passes[1] : passes[0]])];
       if (process.env.SEULES) { const garder = new Set(process.env.SEULES.split(',')); for (let i = essais.length - 1; i >= 0; i--) if (!garder.has(essais[i][0])) essais.splice(i, 1); }
       for (const [nomE, opt, quoi, p] of essais) {
         await construire(opt); rouges = 0; verts = 0;

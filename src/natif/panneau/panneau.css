@@ -323,7 +323,7 @@
 
   /* Favoris : l'envoi, les comptes, les outils ; une raison ne se dit qu'une fois. */
   .vrm-main .vfp-sous-tete { border: 0 !important; padding: 0 !important; background: transparent !important; }
-  .vrm-main .vfp:has([data-fp-raison="connexion"]) .vmf-porte[data-vmf-raison="connexion"] { display: none !important; }
+  .vrm-main .vfp[data-vrm-d146] .vmf-porte[data-vmf-raison="connexion"] { display: none !important; }
   .vrm-main .vft .vft-groupe { background: transparent !important; }
 
   /* Mes comptes : chaque compte est une carte ; « Ajouter » est LE geste. */

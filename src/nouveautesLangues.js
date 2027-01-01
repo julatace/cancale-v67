@@ -72,6 +72,12 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     it: ['Due articoli con un N.: si vede', 'Stock mostra quale; «Risolvi» ti ci porta.'],
     de: ['Zwei Artikel, eine Nr.: sichtbar', 'Der Bestand zeigt welche; der Knopf führt hin.'],
   },
+  'ebay-champ-nomme': {
+    en: ['eBay: the missing field, named', 'Before publishing, tap “Choose”: the question opens.'],
+    es: ['eBay: el campo que falta, con su nombre', 'Antes de publicar, toca «Elegir»: se abre la pregunta.'],
+    it: ['eBay: il campo mancante, per nome', 'Prima di pubblicare, tocca «Scegli»: si apre la domanda.'],
+    de: ['eBay: das fehlende Feld beim Namen', 'Tippe vor dem Veröffentlichen auf „Wählen“: die Frage öffnet sich.'],
+  },
   'creer-ce-qui-manque': {
     en: ['Create a listing: what is missing', 'Tap “3 left”: VRM takes you to the field.'],
     es: ['Crear un anuncio: lo que falta', 'Toca «Faltan 3»: VRM te lleva al campo.'],

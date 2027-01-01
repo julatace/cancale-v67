@@ -121,6 +121,14 @@ async function partieP(nav, W, th) {
   await pg.waitForTimeout(900);
   const choix = await pg.evaluate(() => [...document.querySelectorAll('[data-apparence]')].filter((e) => e.getClientRects().length).map((e) => e.getAttribute('data-apparence')));
   dit(JSON.stringify(choix) === '["sombre","clair","auto"]', `${T} P7 Apparence : Sombre · Clair · Comme l'appareil (sombre d'abord : le défaut depuis le 25 nov.)`, choix);
+  // (1er janv.) Le thème choisi se VOIT et se LIT : un fond à lui, son nom à 4,5:1 au moins (il s'écrivait noir sur noir à l'ordinateur).
+  const lu = await pg.evaluate(() => {
+    const rgb = (c) => { const m = /rgba?\(([^)]+)\)/.exec(c || ''); const v = m ? m[1].split(/[ ,/]+/).filter(Boolean).map(Number) : [0, 0, 0, 0]; return v.length < 4 ? [...v, 1] : v; };
+    const lum = ([r, g, b]) => { const f = (x) => { x /= 255; return x <= 0.03928 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4; }; return 0.2126 * f(r) + 0.7152 * f(g) + 0.0722 * f(b); };
+    const fond = (e) => { for (let p = e; p; p = p.parentElement) { const c = rgb(getComputedStyle(p).backgroundColor); if (c[3] > 0.5) return c; } return [255, 255, 255, 1]; };
+    return [...document.querySelectorAll('[role="radiogroup"] [data-apparence]')].filter((e) => e.getClientRects().length).map((e) => { const t = e.querySelector('*') || e, a = lum(rgb(getComputedStyle(t).color)), b = lum(fond(e)); return { m: e.getAttribute('data-apparence'), choisi: e.getAttribute('aria-checked') === 'true', plein: rgb(getComputedStyle(e).backgroundColor)[3] > 0.5, contraste: Math.round((Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05) * 10) / 10 }; });
+  });
+  dit(lu.length === 3 && lu.every((x) => x.contraste >= 4.5) && lu.filter((x) => x.choisi).length === 1 && lu.find((x) => x.choisi).plein, `${T} P7 chaque thème se lit (≥ 4,5:1), celui en service porte un fond`, lu);
   await capture(pg, `p-apparence-${W}-${th}`);
   // L'écriture TENUE : « Enregistrement… » pendant, « Enregistré » après, puis rien.
   base.lent = 2500;
@@ -304,7 +312,39 @@ async function partieN(nav, W, th) {
 
 // ── B. « BIEN DÉMARRER » ──────────────────────────────────────────────────────
 const sondeBD = (pg) => pg.evaluate(() => { const c = document.querySelector('[data-ux-bien-demarrer]'); return c ? { n: c.getAttribute('data-ux-bien-demarrer'), etats: Object.fromEntries([...c.querySelectorAll('[data-ux-bd-etape]')].map((e) => [e.getAttribute('data-ux-bd-etape'), e.getAttribute('data-ux-bd-etat')])) } : null; });
+// (31 déc., « on doit être beaucoup plus accompagné ») AU TÉLÉPHONE, Aujourd'hui sans compte ne porte PAS la carte : l'état vide et ses
+// étapes numérotées (src/premiersPas/VideAccompagne.jsx). Mêmes exigences : un seul guide, UN geste plein, la 1re étape mène à son
+// écran, rien n'est coché sans preuve, et tout part dès qu'un compte est relié. Les preuves de la carte (n/4) se jugent à l'ordinateur.
+const sondeVA = (pg) => pg.evaluate(() => { const vis = (e) => !!e && e.getClientRects().length > 0; const q = (s) => [...document.querySelectorAll(s)].filter(vis);
+  return { carte: q('[data-ux-bien-demarrer]').length, guides: q('[data-va-etapes]').length, etapes: q('[data-va-etape]').map((e) => e.getAttribute('data-va-etape')), numeros: q('.va-n').map((e) => e.textContent.trim()),
+    coches: q('[data-va-etapes] :is(.n-rangee-coche, [data-fait], [aria-checked="true"])').length + q('.va-n').filter((e) => !/^\d$/.test(e.textContent.trim())).length,
+    plein: q('[data-v4-vide="sans-compte"] button').map((e) => Math.round(e.getBoundingClientRect().height)), hauts: q('[data-va-etape] > button').map((e) => Math.round(e.getBoundingClientRect().height)),
+    ecran: (document.querySelector('.vrm-main[data-ecran]') || { getAttribute: () => '' }).getAttribute('data-ecran') }; });
+async function partieBTel(nav, W, th) {
+  const T = `[B ${W} ${th}]`;
+  let o = await H.ouvrir(nav, { PORT, W, sombre: th === 'sombre', base: baseVide(), tab: 'journee', creeLe: new Date().toISOString() });
+  await H.attendre(o.pg, async () => (await sondeVA(o.pg)).guides > 0, 15000); await o.pg.waitForTimeout(1500);
+  let s = await sondeVA(o.pg);
+  dit(s.carte + s.guides === 1 && s.etapes.length >= 3 && s.numeros.join('') === s.etapes.map((_, i) => i + 1).join('') && s.coches === 0, `${T} B1 compte neuf : UN guide, ses étapes numérotées, rien coché sans preuve`, s);
+  dit(s.plein.length === 1 && s.plein[0] >= 44 && s.hauts.length >= 1 && s.hauts.every((h) => h >= 44), `${T} B6 UN geste plein, chaque étape touchable ≥ 44 px`, s);
+  await capture(o.pg, `b-neuf-${W}-${th}`);
+  await o.pg.locator('[data-va-etape] > button').first().click({ timeout: 8000 }).catch(() => {}); await o.pg.waitForTimeout(2000);
+  const e = await sondeVA(o.pg);
+  dit(!!e.ecran && e.ecran !== s.ecran && e.ecran !== 'journee', `${T} B8 la première étape mène à son écran`, [s.ecran, e.ecran]);
+  await capture(o.pg, `b-etape-${W}-${th}`);
+  await o.pg.goto(`http://localhost:${PORT}/?tab=journee`, { waitUntil: 'domcontentloaded' }); await H.attendre(o.pg, async () => (await sondeVA(o.pg)).guides > 0, 15000);
+  s = await sondeVA(o.pg); dit(s.guides === 1 && s.coches === 0, `${T} B9 aucune coche posée par un toucher`, s);
+  dit(!o.journal.erreurs.length, `${T} aucune erreur JS`, o.journal.erreurs.join(' ¦ '));
+  await o.ctx.close();
+  const RELIES = { id: 'vrm_comptes_relies', data: { v: 1, bases: { vinted: Date.now() - 864e5 }, connus: { 'vinted:9001': { at: Date.now() - 864e5, accueilli: Date.now() - 864e5, notifie: Date.now() - 864e5 } } } };
+  o = await H.ouvrir(nav, { PORT, W, sombre: th === 'sombre', base: { lignes: [MAIN({ vinted_regime: 'micro' }), RELIES], comptes: H.COMPTE, panne: null }, tab: 'journee', creeLe: new Date().toISOString() });
+  await o.pg.waitForTimeout(7500); s = await sondeVA(o.pg);
+  dit(s.ecran === 'journee' && s.guides === 0 && s.carte === 0, `${T} B2 un compte relié (prouvé) : le guide « sans compte » part`, s);
+  await capture(o.pg, `b-relie-${W}-${th}`);
+  await o.ctx.close();
+}
 async function partieB(nav, W, th) {
+  if (W < 600) return partieBTel(nav, W, th);
   const T = `[B ${W} ${th}]`;
   const RELIES = { id: 'vrm_comptes_relies', data: { v: 1, bases: { vinted: Date.now() - 864e5 }, connus: { 'vinted:9001': { at: Date.now() - 864e5, accueilli: Date.now() - 864e5, notifie: Date.now() - 864e5 } } } };   // déjà accueilli : pas de feuille « compte relié » par-dessus
   // 1. Compte NEUF, rien relié : la carte, 0 fait (ou l'extension pas sue), étapes à faire.
