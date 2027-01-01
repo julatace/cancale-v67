@@ -300,7 +300,8 @@ function ok2(ko, c, m) { if (!c) ko.push(m); }
 const MUTATIONS = [
   ['tentatives prises pour des achats', 'tiers-forme.js', "    if (RE_CTX_PAS_ACHAT.test(ctxApi) || estTentative(o)) return { ecarte: 'pas-un-achat', tx, items };   // 5.753\n", ''],
   ['offre ignorée à la réception', 'background.js', "  if (!(await tiersOuvertPourOutil(outil.code))) { noterDiag('tiers_refuse_offre_' + tiersSiteDe(outil.code)); return { ok: false, code: 'offre' }; }\n", '', 'tous'],
-  ['offre ignorée aux scripts', 'background.js', '    if (!(await tiersOuvertPourOutil(o.code))) continue;\n', ''],
+  ['offre ignorée aux scripts', 'background.js', "    if (!(await tiersOuvertPourOutil(o.code))) { if ((await tiersDansOffre()).etat === 'pas-su') return null; continue; }", ''],
+  ['Kops hors offre gardé quand même', 'background.js', "if (outil.nom === 'kops' && (await tiersDansOffre()).etat === 'pas-su') return tiersGarder(", "if (outil.nom === 'kops') return tiersGarder("],
   ['« pas su » vaut oui', 'background.js', "  return { etat: 'pas-su', plan: null, raison: (pm && pm.raison) || 'pas-su' };", "  return { etat: 'oui', plan: null };"],
   ['Solo dans l’offre 20 €', 'background.js', "  if (plan === 'gratuit' || plan === 'extension' || plan === 'solo') return { etat: 'non', plan };", "  if (plan === 'solo') return { etat: 'oui', plan };\n  if (plan === 'gratuit' || plan === 'extension') return { etat: 'non', plan };"],
   ['un droit pour tous les outils', 'background.js', "  const l = code ? TIERS_OUTILS.filter((o) => o.code === code || (tiersSiteDe(o.code) === 'kops' && tiersSiteDe(code) === 'kops')) : TIERS_OUTILS;", '  const l = TIERS_OUTILS;'],
