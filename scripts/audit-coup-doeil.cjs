@@ -82,7 +82,10 @@ function controles(M, { app = lire('src/natif/CoupDoeil.jsx'), ext = lire('vinte
   dit(!/coupDoeilPanneau|ge_cg_|\.cg\b/.test(ex) && !/cg:data->cg/.test(sansCommentaires(lire('vinted-sync-extension/background.js'))), 'R6 le panneau ne lit ni ne montre plus les chiffres de tous les comptes');
   dit(/\?tab=dashboard/.test(ex) && /ge_tous_vrm/.test(ex) && (ex.match(/tousVrm\(\)/g) || []).length >= 2, 'R6 une rangée « Tous tes comptes dans VRM » mène aux Statistiques de l’app, période vide comprise');
   const CLES6 = ['recupere', 'retirer', 'route', 'aVenir', 'stock', 'achats'];
-  dit(CLES6.every((k) => X.tuiles.some((x) => x.cle === k)) && /T\.map\(/.test(ap) && /<CoupDoeil /.test(lire('src/ecrans/Stats.jsx')), 'R6 les six chiffres retirés du panneau sont tous dans l’app (aucun perdu)', X.tuiles.map((x) => x.cle));
+  // (1er janv.) Les tuiles sont rangées par groupes : chaque clé doit être dans UN groupe, et chaque groupe dessiné.
+  let groupes6 = []; try { groupes6 = JSON.parse(((ap.match(/const GROUPES = (.*);/) || [])[1] || '[]').replace(/'/g, '"')).flatMap((g) => g[1]); } catch (_) {}
+  const rangees6 = CLES6.every((k) => groupes6.filter((x) => x === k).length === 1) && /GROUPES\.map\(\(\[g, cles\]\)/.test(ap) && /cles\.map\(\(k\) => T\.find\(\(t\) => t\.cle === k\)\)/.test(ap);
+  dit(CLES6.every((k) => X.tuiles.some((x) => x.cle === k)) && rangees6 && /<CoupDoeil /.test(lire('src/ecrans/Stats.jsx')), 'R6 les six chiffres retirés du panneau sont tous dans l’app (aucun perdu)', X.tuiles.map((x) => x.cle));
   // R7
   const cp = sansCommentaires(compta);
   dit(/\{ st, retraitA \} = etapeAchatListe\(o\); return st && st\.aVerifier && !retraitA \? '' : ETAT_L\[categorieAchat\(st\)\]/.test(cp) && /\{ st, tk, su, e, retraitA \} = etapeAchatListe\(o\)/.test(cp) && /etapeFraiche\(achatStage\(o, tk\), fraicheurDe\(o\)\)/.test(cp) && (cp.match(/etapeFraiche\(achatStage\(/g) || []).length === 1 && /nombreLot\(o, \{ nArticlesTx, declares: lotsDeclares \}\)/.test(cp) && /etat: etatDe\(o\), articles: articlesDe\(o\)/.test(cp), 'R7 la publication : l’étape d’Achats et `nombreLot`, posés sur chaque achat Vinted');
