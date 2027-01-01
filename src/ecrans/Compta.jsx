@@ -1213,6 +1213,8 @@ function Invoices({invoices,setInvoices,catalog,sales,invoiceSettings,setInvoice
           s'il n'y a aucune vente Pro — le plein reste au titre quand il y en a une). */}
       {list.length === 0 && !search.trim() && zone === 'attente'
         ? <SiVentePro deps={DEPS_FACTURE}
+            passu={<div className="v2-fac-vide v2-fac-vide-beau ars-fac-heros" data-factures-passu=""><b className="ars-fac-heros-titre">{tr('v4a.fac.pasLuesTitre')}</b>
+              <Bouton variante="secondaire" icone="sync" disabled={fetching} onClick={relireFacturesClic} data-fac-passu-geste="">{tr('beau.reessayer')}</Bouton></div>}
             oui={facAucune ? null : <div className="v2-fac-vide" data-factures-vide={zone}><span className="v2-fac-vide-ic" aria-hidden="true"><Icon name="receipt" size={24}/></span><b>{tr('compta.aucuneFactureAttente')}</b></div>}
             non={<div className="v2-fac-vide v2-fac-vide-beau ars-fac-heros" data-factures-vide={zone} data-fac-vide-beau="">
               {/* (2 déc., lot argent-v2 — « je ne veux plus de texte ») l'état principal : une grande icône, trois mots, UN geste ; la phrase sous « Pourquoi ? ». */}
