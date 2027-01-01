@@ -33,7 +33,7 @@ button.ra-zone { cursor: pointer; } .ra-geste-place { flex: none; display: flex;
 @media (max-width: 599px) {
   .ra-avec-geste { flex-wrap: wrap; row-gap: 0; padding-right: 12px; }
   .ra-avec-geste > .ra-zone { flex: 1 1 100%; }
-  .ra-avec-geste > .ra-geste-place { flex: 1 1 100%; padding: 2px 0 0 60px; }
+  .ra-avec-geste > .ra-geste-place { flex: 1 1 100%; padding: 2px 0 0 68px; }   /* 56 de photo + 12 : sous le titre */
 }
 /* (30 déc., Julien : « la couleur n'est pas bonne, ça devrait être en noir et pas en gris ») La nuit, la liste est NOIRE, le noir de la page
    du téléphone v4 (#0B0B0D) ; filets discrets ; étiquettes lisibles sans l'ardoise interdite (#2E3339, #22262B, #383E45). Le clair ne change pas. */
