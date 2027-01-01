@@ -25,7 +25,7 @@ export function plusAimes(personnes, max = 3) {
 }
 // 29 déc. (revue favoris, §7 cibles de 44 px) `nJours` : 14 à l'ordinateur ; 7 au téléphone, sur toute la largeur — 14 colonnes
 //    dans un demi-cadre faisaient ~10 px chacune au doigt (viser le 12 touchait le 11).
-export function FavorisChiffres({ personnes, aEcrire = 0, ecrits = 0, onArticle = null, nJours = JOURS }) {
+export function FavorisChiffres({ personnes, aEcrire = 0, ecrits = 0, onArticle = null, nJours = JOURS, attente = false }) {
   const P = Array.isArray(personnes) ? personnes : [];
   const JOURS = nJours;
   const jours = React.useMemo(() => favorisParJour(P, Date.now(), JOURS), [P, JOURS]);
@@ -33,6 +33,8 @@ export function FavorisChiffres({ personnes, aEcrire = 0, ecrits = 0, onArticle 
   // (28 déc., favoris-tel) UN seul nombre écrit au-dessus des barres : celui du jour CHOISI (aujourd'hui d'abord, puis le jour touché).
   //    Quatorze nombres dans 200 px se chevauchaient (« 2124252665206837 » à l'iPhone) : jamais deux libellés qui se touchent.
   const [choisi, setChoisi] = React.useState(JOURS - 1);
+  // (1er janv. 2027) Le compte choisi se lit encore : le cadre reste à sa place, avec « — » — jamais un 0, jamais les chiffres d'un autre compte.
+  if (attente) return <div className="ro-ts ro-fav" data-ro-favoris-attente="" aria-busy="true"><section className="ro-c" aria-label={tr('ro.fav.aEcrire')}><h2 className="ro-c-nom">{tr('ro.fav.aEcrire')}</h2><p className="ro-val">—</p><span className="ro-pile" aria-hidden="true"/><p className="ro-cle"><i aria-hidden="true"/><span>{tr('ro.fav.ecrits')}</span><b>—</b></p></section></div>;
   if (!P.length) return null;
   const somme = aEcrire + ecrits, max = Math.max(1, ...jours.map((j) => j.n)), total = jours.reduce((s, j) => s + j.n, 0);
   const jour = (t) => new Date(t).toLocaleDateString(localeCourante(), { day: 'numeric', month: 'short' });

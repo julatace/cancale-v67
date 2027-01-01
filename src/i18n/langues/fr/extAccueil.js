@@ -21,6 +21,7 @@ export default {
   "rart.base": "La base VRM n’a pas répondu : rien n’est rangé",
   "rart.pourquoi": "Rangées pour CETTE annonce (son numéro), dans ton compte. La réponse automatique les utilise d’abord, mot pour mot ; si l’acheteur demande aussi autre chose, la conversation reste à toi. Le panneau de l’extension te les propose dans la conversation de cet article.",
   "lotg.titre": "Lots à proposer",
+  "lotg.aime": {"one": "Aime {n} article", "other": "Aime {n} articles"},
   "lotg.n": { one: "{n} article", other: "{n} articles" },
   "lotg.suite": { one: "et {n} autre article", other: "et {n} autres articles" },
   "lotg.sous": "{n} articles · {prix} au lieu de {somme}",

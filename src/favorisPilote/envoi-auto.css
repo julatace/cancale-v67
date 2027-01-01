@@ -1,0 +1,80 @@
+/* ── src/favorisPilote/envoi-auto.css — « ENVOI AUTOMATIQUE », son suivi, et SES messages (1er janv. 2027) ──
+   Une carte : le nom et l'interrupteur, ce qui se passe, cinq nombres qu'on touche. Filet, coins 12, une seule teinte pour ce qui vit. */
+.eva { min-width: 0; border: 1px solid var(--n-bord, rgba(127,127,127,.24)); border-radius: 12px; background: var(--n-carte, transparent); color: var(--n-encre, inherit); font-family: var(--n-police); overflow: hidden; }
+.eva-tete { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 64px; padding: 10px 16px; box-sizing: border-box; }
+.eva-t { display: grid; gap: 2px; min-width: 0; }
+.eva-t > b { font: 600 17px/22px var(--n-police); }
+.eva-t em { margin-left: 8px; font-style: normal; font-weight: 400; font-size: 15px; color: var(--n-encre-2); }
+.eva-t small { font: 400 14px/20px var(--n-police); color: var(--n-encre-2); }
+.eva-bouton { flex: none; display: inline-flex; align-items: center; min-height: 44px; }
+.eva-bouton [aria-busy="true"] { opacity: .6; }
+.eva-erreur { margin: 0; padding: 0 16px 12px; font: 500 14px/20px var(--n-police); }
+.eva > .vfp-robot { margin: 0 16px 12px !important; }
+.eva .vav { margin: 0 !important; border: 0; border-top: 1px solid var(--n-bord, rgba(127,127,127,.2)); border-radius: 0; background: none; }
+.eva .vav .vav-oui { padding-top: 14px; padding-bottom: 12px; }
+.eva .vav-e summary b { margin-left: auto; font-weight: 600; font-variant-numeric: tabular-nums; }
+.eva .vav-e summary::after { margin-left: 10px; }
+
+.eva-tuiles { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); border-top: 1px solid var(--n-bord, rgba(127,127,127,.2)); }
+.eva-tuiles .eva-tuile { appearance: none; display: grid; align-content: center; gap: 2px; min-width: 0; min-height: 72px; margin: 0; padding: 10px 16px; border: 0 !important; border-left: 1px solid var(--n-bord, rgba(127,127,127,.2)) !important; border-radius: 0 !important; background: none !important; box-shadow: none !important; color: var(--n-encre) !important; text-align: left; font-family: var(--n-police); cursor: pointer; }
+.eva-tuiles .eva-tuile:first-child { border-left: 0 !important; }
+.eva-tuile > b { font: 600 24px/28px var(--n-police); letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
+.eva-tuile[data-eva-n="0"] > b, .eva-tuile[data-eva-n=""] > b { color: var(--n-encre-2); font-weight: 500; }
+.eva-tuile > span { font: 400 13px/18px var(--n-police); color: var(--n-encre-2); overflow: hidden; text-overflow: ellipsis; }
+.eva-tuiles .eva-tuile[aria-pressed="true"] { background: var(--n-carte-2, rgba(127,127,127,.12)) !important; box-shadow: inset 0 2px 0 var(--vrm-vif, var(--n-accent)) !important; }
+.eva-tuile[data-eva-tuile="cours"]:not([data-eva-n="0"], [data-eva-n=""]) > b { color: var(--vrm-vif, var(--n-accent)); }
+.eva-tuile:focus-visible { outline: 2px solid var(--vrm-vif, var(--n-accent)); outline-offset: -2px; }
+
+.eva-liste { border-top: 1px solid var(--n-bord, rgba(127,127,127,.2)); padding: 4px 16px 8px; }
+.eva-phrase { margin: 0; padding: 12px 0; font: 400 14px/20px var(--n-police); color: var(--n-encre-2); }
+.eva-liste ul { list-style: none; margin: 0; padding: 0; }
+.eva-liste li { display: flex; align-items: center; gap: 12px; min-height: 60px; padding: 6px 0; box-sizing: border-box; }
+.eva-liste li + li { border-top: 1px solid var(--n-bord, rgba(127,127,127,.14)); }
+.eva-liste li > :first-child { flex: none; }
+.eva-qui { flex: 1; display: grid; min-width: 0; }
+.eva-qui > b { font: 600 15px/20px var(--n-police); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.eva-qui > span { font: 400 13px/18px var(--n-police); color: var(--n-encre-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.eva-qui > small { font: 400 13px/18px var(--n-police); color: var(--n-encre); }
+.eva-quand { flex: none; font: 500 13px/18px var(--n-police); color: var(--n-encre-2); font-variant-numeric: tabular-nums; }
+.eva-plus { appearance: none; min-height: 44px; padding: 0; border: 0; background: none; color: var(--vrm-vif, var(--n-accent)); font: 500 14px/20px var(--n-police); cursor: pointer; }
+
+/* Le téléphone : la ligne (fil-favoris.css `.vfi-etat`) et, collés dessous, les cinq nombres. */
+.eva-tuiles.is-court { border: 1px solid var(--ro-filet, var(--n-bord)); border-top: 0; border-radius: 0 0 10px 10px; background: var(--ro-1, var(--n-carte)); overflow: hidden; }
+.eva-tuiles.is-court .eva-tuile { min-height: 48px; height: 48px; gap: 0; padding: 0 2px; justify-items: center; text-align: center; }
+.is-court .eva-tuile > b { font: 600 15px/18px var(--n-police); letter-spacing: 0; }
+.is-court .eva-tuile > span { max-width: 100%; font: 400 12px/16px var(--n-police); white-space: nowrap; }
+@media (max-width: 699px) {
+  .eva:not(.x) .eva-tuiles:not(.is-court) .eva-tuile { min-height: 64px; padding: 8px 4px; justify-items: center; text-align: center; }
+  .eva-tuile > b { font-size: 20px; line-height: 24px; }
+  .eva-tuiles:not(.is-court) .eva-tuile > span { font-size: 12px; line-height: 15px; }
+}
+@media (prefers-reduced-motion: no-preference) { .eva-liste { animation: eva-vient 200ms cubic-bezier(.23,1,.32,1); } @keyframes eva-vient { from { opacity: 0; transform: translateY(-4px); } } }
+
+/* ── SES MESSAGES : ce que la personne reçoit, puis chaque message dans sa carte ── */
+.vfm.vfm-msg { display: grid; gap: 16px; padding: 16px; border: 1px solid var(--n-bord, rgba(127,127,127,.24)); border-radius: 12px; box-shadow: none; }
+.vfm-tete h3 { margin: 0; font: 600 17px/22px var(--n-police); }
+.vfm-tete p { display: flex; flex-wrap: wrap; gap: 2px 12px; margin: 2px 0 0; font: 400 14px/20px var(--n-police); color: var(--n-encre-2); }
+.vfm-tete p > span { display: inline-flex; align-items: center; gap: 6px; }
+.vfm-msg .vfm-apercu { display: grid; gap: 10px; align-content: start; padding: 14px; border: 0; border-radius: 12px; background: var(--n-carte-2, rgba(127,127,127,.1)); }
+.vfm-recu { display: grid; min-width: 0; }
+.vfm-recu b { font: 600 14px/20px var(--n-police); overflow-wrap: anywhere; }
+.vfm-recu small { font: 400 13px/18px var(--n-police); color: var(--n-encre-2); }
+.vfm-msg .vfm-bulle { justify-self: end; max-width: 92%; padding: 10px 14px; border-radius: 16px 16px 4px 16px; background: var(--n-carte); color: var(--n-encre); font: 400 15px/21px var(--n-police); box-shadow: inset 0 0 0 1px var(--n-bord, rgba(127,127,127,.2)); white-space: pre-wrap; overflow-wrap: anywhere; }
+.vfm-msg .vfm-bulle-vide { background: transparent; color: var(--n-encre-2); }
+.vfm-offre { justify-self: end; padding: 6px 12px; border-radius: 10px; font: 600 14px/20px var(--n-police); font-variant-numeric: tabular-nums; box-shadow: inset 0 0 0 1px var(--n-bord, rgba(127,127,127,.3)); }
+.vfm-msg .vfm-liste { gap: 12px; }
+.vfm-msg .vfm-modele { gap: 8px; padding: 4px 12px 12px; border: 1px solid var(--n-bord, rgba(127,127,127,.24)); border-radius: 12px; }
+.vfm-msg .vfm-modele[data-fpm-actif="oui"] { border-color: var(--vrm-vif, var(--n-accent)); }
+.vfm-modele-h { display: flex; align-items: center; justify-content: space-between; min-height: 44px; margin-bottom: -6px; font: 600 14px/20px var(--n-police); }
+.vfm-msg .vfm-texte { width: 100%; min-height: 72px; padding: 0 !important; border: 0 !important; border-radius: 0 !important; background: none !important; box-shadow: none !important; outline: none !important; color: var(--n-encre); font: 400 16px/23px var(--n-police); field-sizing: content; resize: none; }
+.vfm-msg .vfm-puces { padding: 10px 0 0; border-top: 1px solid var(--n-bord, rgba(127,127,127,.16)); }
+.vfm-msg .vfm-puce { background: var(--n-carte-2, rgba(127,127,127,.12)); }
+.vfm-msg .vfm-puce[aria-pressed="true"] { background: var(--n-carte-2, rgba(127,127,127,.12)) !important; color: var(--n-encre) !important; box-shadow: inset 0 0 0 1.5px var(--vrm-vif, var(--n-accent)) !important; }
+.vfm-msg .vfm-pied { justify-content: space-between; }
+.vfl-attend { min-height: 44px; display: flex; align-items: center; }
+@media (min-width: 1000px) {
+  .vfm.vfm-msg { grid-template-columns: minmax(0, 1fr) minmax(280px, 380px); column-gap: 24px; align-items: start; }
+  .vfm-msg > .vfm-tete { grid-column: 1 / -1; }
+  .vfm-msg > .vfm-apercu { grid-column: 2; grid-row: 2 / span 2; }
+  .vfm-msg > .vfm-liste, .vfm-msg > .vfm-pied { grid-column: 1; }
+}

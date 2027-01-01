@@ -179,7 +179,7 @@ export default function FavorisMessages({ comptes = [], uid = '', setUid, person
           <Bouton variante="texte" onClick={onAnnulerProgramme} attrs={{ 'data-vmf-annuler-programme': '' }}>{tr('mf.programme.annuler')}</Bouton>
         </div>) : null}
 
-      {lecture || pasSu || !ordinateur ? null : <FavorisChiffres nJours={ordinateur ? 14 : 7} personnes={montrees} aEcrire={S.cochables || 0} ecrits={nRelus} onArticle={ordinateur ? (a) => { setStatut('tous'); setPeriode('tout'); setCherche(''); setArticle(String(a.itemId || '')); } : null}/>}
+      {pasSu || !ordinateur ? null : <FavorisChiffres attente={lecture} nJours={ordinateur ? 14 : 7} personnes={montrees} aEcrire={S.cochables || 0} ecrits={nRelus} onArticle={ordinateur ? (a) => { setStatut('tous'); setPeriode('tout'); setCherche(''); setArticle(String(a.itemId || '')); } : null}/>}
       {ordinateur ? <>
         <div className="vft-outils" data-vft-outils="">
           <input type="search" className="vft-cherche" value={cherche} onChange={(e) => setCherche(e.target.value)} placeholder={tr('fc.chercher')} aria-label={tr('fc.chercher')} data-vft-cherche=""/>
