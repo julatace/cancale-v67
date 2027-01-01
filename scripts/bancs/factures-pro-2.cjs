@@ -91,7 +91,7 @@ const ouvrir = async (b, vp, sombre) => {
   const errs = []; pg.on('pageerror', (e) => errs.push(e.message));
   pg.on('console', (m) => { if (m.type() === 'error' && /FacturePro|facture/i.test(m.text())) errs.push(m.text()); });
   await pg.clock.install({ time: maintenant });
-  await pg.addInitScript(([s]) => { try { localStorage.setItem('vrm_acces_direct', '1'); localStorage.setItem('vinted_dark', JSON.stringify(s)); localStorage.setItem('vrm_visite_vue', '1'); } catch (_) {} }, [!!sombre]);
+  await pg.addInitScript(([s]) => { try { localStorage.setItem('vrm_acces_direct', '1'); localStorage.setItem('vrm_comptes_pro', JSON.stringify({ vus: { 'vinted:111': Date.now(), 'vinted:222': Date.now() } })); localStorage.setItem('vinted_dark', JSON.stringify(s)); localStorage.setItem('vrm_visite_vue', '1'); } catch (_) {} }, [!!sombre]);
   await pg.route(/^https?:\/\/[^/]*vinted\.net\//i, (r) => r.fulfill({ status: 200, contentType: 'image/svg+xml', body: '<svg xmlns="http://www.w3.org/2000/svg" width="40" height="40"><rect width="40" height="40" fill="#ccc"/></svg>' }));
   await pg.route(/^https?:\/\/(?!localhost|127\.0\.0\.1|[^/]*vinted\.net)/i, (r) => (['image', 'media', 'font'].includes(r.request().resourceType()) || /^https?:\/\/[^/]*vinted\.net\//i.test(r.request().url()) ? r.abort() : r.continue()));
   await pg.route('**/rest/v1/**', (route) => {
@@ -221,7 +221,10 @@ const confirmer = async (pg, nom) => { const b = pg.getByRole('button', { name: 
         dit(dl.suggestedFilename() === 'Factures-2026-11.zip' && csv && pdfs.length === nums.length && pdfs.every((f) => f.crcOk && Buffer.from(f.octets).slice(0, 5).toString() === '%PDF-'), '5. le zip : un PDF par pièce de la période (ouvrables) + le registre CSV', `${dl.suggestedFilename()} · ${fichiers.map((f) => f.nom).join(' ')}`);
         dit(csv && csv.texte.trim().split('\r\n').length === nums.length + 1 && /AV-2026-0001;Avoir;/.test(csv.texte) && /;-55,00;/.test(csv.texte), '5. le CSV : une ligne par pièce, l’avoir en négatif', csv && csv.texte.split('\r\n')[1]);
         const m = await mesurer(pg, '[data-fp-registre-periode]');
-        dit(m.deb <= 1 && !m.hors.length, '6. registre : aucun débordement', `${m.deb}px ${m.hors.join(' | ')}`);
+        // (1er déc.) Les pastilles de filtre DÉFILENT dans leur rangée, exprès : elles seules peuvent passer le bord, et leur rangée doit défiler.
+        const defile = await pg.evaluate(() => { const e = document.querySelector('.vrm-fa-filtres'); return !e || e.scrollWidth <= e.clientWidth + 1 || /auto|scroll/.test(getComputedStyle(e).overflowX); });
+        const horsR = m.hors.filter((x) => !(defile && /vrm-fa-chip/.test(x)));
+        dit(m.deb <= 1 && !horsR.length, '6. registre : aucun débordement', `${m.deb}px ${horsR.join(' | ')}`);
         if (tel) dit(!m.petites.length, '6. registre : cibles de 44 px', m.petites.join(' | '));
         if (SHOTS) { await r.scrollIntoViewIfNeeded(); await pg.screenshot({ path: path.join(SHOTS, `fq-registre-${nf}.png`) }); }
       });
@@ -231,7 +234,7 @@ const confirmer = async (pg, nom) => { const b = pg.getByRole('button', { name: 
         const vis = (sel) => pg.evaluate((sel) => [...document.querySelectorAll(sel)].some((e) => { const r = e.getBoundingClientRect(); return r.width > 0 && r.height > 0; }), sel);
         if (tel) {
           dit(!(await vis('[data-fac-actions="large"]')) && await vis('[data-fac-actions="tel"] [data-fac-principal]') && await vis('[data-fac-plus]'), 'C4. téléphone : « + Nouvelle facture » et « … » seuls sur la ligne du titre');
-          const h = await pg.evaluate(() => [...document.querySelectorAll('[data-fac-actions="tel"] > button')].map((b) => Math.round(b.getBoundingClientRect().height)));
+          const h = await pg.evaluate(() => [...document.querySelectorAll('[data-fac-actions="tel"] [data-fac-principal], [data-fac-actions="tel"] [data-fac-plus]')].map((b) => Math.round(b.getBoundingClientRect().height)));
           dit(h.length === 2 && h.every((x) => x >= 44), 'C4. téléphone : deux cibles de 44 px', h.join(','));
           await pg.locator('[data-fac-plus]').click();
           const f = pg.locator('[data-fac-menu]'); await f.waitFor({ timeout: 4000 });
@@ -291,7 +294,7 @@ const confirmer = async (pg, nom) => { const b = pg.getByRole('button', { name: 
         await s.waitFor({ timeout: 30000 });
         const bv = s.locator('[data-fp-tout-envoyer-vrm="2"]');
         await bv.waitFor({ timeout: 15000 });
-        dit(await s.locator('[data-fp-geste-manque="boite"]').count() === 1 && await s.locator('[data-fp-tout-envoyer]').count() === 0, 'V1. « Connecter ma boîte » ET « Tout envoyer avec VRM (2) », pas le « Tout envoyer » ordinaire', (await bv.innerText()).trim());
+        dit(await s.locator('[data-fp-geste-manque="boite"]').count() === 1 && await s.locator('[data-fp-tout-envoyer]:not([data-fp-tout-envoyer-vrm])').count() === 0, 'V1. « Connecter ma boîte » ET « Tout envoyer avec VRM (2) », pas le « Tout envoyer » ordinaire', (await bv.innerText()).trim());
         const m = await mesurer(pg, '[data-fp-a-envoyer]');
         dit(m.deb <= 1 && !m.hors.length, 'V1. aucun débordement', `${m.deb}px ${m.hors.join(' | ')}`);
         if (tel) dit(!m.petites.length, 'V1. cibles de 44 px', m.petites.join(' | '));

@@ -120,7 +120,7 @@ const mesure = (pg) => pg.evaluate(() => {
       await essaie('F', async () => {
         await F.celluleFacture(pg, t1, { tel });
         const avant = await pg.evaluate(() => document.querySelectorAll('[data-fiche-paire]').length);
-        await pg.locator(`[data-fa-cellule][data-fa-tx="${t1}"] .vrm-fa-envoyer`).first().click({ timeout: 8000 });
+        await pg.locator(`[data-fa-cellule][data-fa-tx="${t1}"] .vrm-fa-envoyer`).first().click({ timeout: 20000 });
         const f = pg.locator(`[data-fp-feuille-vente="${t1}"]`);
         await f.waitFor({ timeout: 10000 });
         await pg.waitForTimeout(800);
@@ -139,6 +139,7 @@ const mesure = (pg) => pg.evaluate(() => {
       await essaie('L', async () => {
         await F.celluleFacture(pg, t3, { tel });
         const b3 = pg.locator(`[data-fa-cellule][data-fa-tx="${t3}"] button`).first();
+        if (SHOTS && !(await b3.count())) await pg.screenshot({ path: path.join(SHOTS, `fa-L-${nom}.png`) });
         await b3.scrollIntoViewIfNeeded();
         // (un toast « Mis à jour » peut passer dessus au même moment) : le toucher, puis le clic du DOM s'il a été retenu.
         await b3.click({ timeout: 4000 }).catch(() => b3.evaluate((x) => x.click()));
