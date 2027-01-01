@@ -116,6 +116,7 @@ export default {
   "vn.g.relier": "Scegli la vendita di questa etichetta",
   "vn.g.poserNum": "Imposta il N°",
   "vn.numAPoser": "N° da impostare",   // (7 déc.) une vente à envoyer sans N° : le geste
+  "vn.numAVerifier": "N° da verificare",
   "vn.numAPoserPourquoi": "Vinted non ha ancora dato l’annuncio di questa vendita: VRM non sa quale articolo parte. Imposta il suo N° (quello della scatola) prima di spedire: scegli la vendita dell’etichetta o scrivi il N°. Mai indovinato dal titolo.",
   "vn.g.fiche": "La scheda dell’articolo",
   "vn.g.saisieSerie": "Tutti i prezzi d’acquisto da completare",
