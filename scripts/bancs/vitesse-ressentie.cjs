@@ -249,6 +249,32 @@ async function unTour(dist, port, W, R, erreurs) {
   return true;
 }
 
+// SEUL=gestes (1er janv. — vraies mesures : « c'est la QUEUE qui gêne ») : sur chaque écran (ECRANS), chaque SORTE de bouton, rangée ou champ visible est touchée
+// une fois, comme au doigt, l'écran au calme ; rapporté : sa durée (Event Timing, la mesure du terrain), sa pire tâche et ce qui la remplit (> SEUIL_GESTE ms).
+// PENDANT=300,1000,2000 : un toucher posé PENDANT l'ouverture de l'écran, à ces instants.
+const SEUIL_GESTE = +(process.env.SEUIL_GESTE || 300);
+async function lesGestes(dist, port, W) {
+  const ctx = await contexte(W); const pg = ctx.pages()[0] || await ctx.newPage(); const nom = path.basename(dist), N = reseau(W); const cdp = await ctx.newCDPSession(pg); ctx.on('page', (x) => x.close().catch(() => {}));
+  pg.on('dialog', (d) => d.dismiss().catch(() => {}));
+  await pg.addInitScript(() => { window.__gev = []; try { new PerformanceObserver((l) => { for (const e of l.getEntries()) if (e.interactionId) window.__gev.push([e.startTime, e.duration, e.name, e.processingStart - e.startTime, e.processingEnd - e.processingStart]); }).observe({ type: 'event', buffered: true, durationThreshold: 16 }); } catch (_) {} });
+  await ouvrir(pg, port, 'journee'); await calme(pg, 3000, 40000); await attendre(18000); for (const e of TOUR_AVANT) { await borne(toucher(pg, cdp, W, e, 'avant', 0, true).catch(() => null), 90000); await attendre(2000); }
+  await cdp.send('Network.enable'); await cdp.send('Emulation.setCPUThrottlingRate', { rate: N.cpu }); await cdp.send('Network.emulateNetworkConditions', { offline: false, latency: N.rtt, downloadThroughput: N.debit, uploadThroughput: N.debit / 2 }); await cdp.send('Profiler.enable'); await cdp.send('Profiler.setSamplingInterval', { interval: 500 });
+  const sorte = `(e) => { const a = [...e.attributes].map((x) => x.name).filter((x) => /^data-/.test(x) && !/^data-(n-|vrm-|toucher|pret|presse|vu)/.test(x)).sort().slice(0, 3).join(','); return (e.tagName + '.' + String(e.className && e.className.baseVal === undefined ? e.className : '').split(/\\s+/)[0] + '[' + a + ']' + (a ? '' : (e.getAttribute('aria-label') || e.textContent || '').replace(/[\\d.,€%]+/g, '#').trim().slice(0, 26))); }`;
+  const liste = () => pg.evaluate((src) => { const S = eval(src), vu = new Set(), out = []; for (const e of document.querySelectorAll('#root button, #root [role="button"], #root a[href], #root input:not([type=hidden]), #root textarea, #root summary, #root [role="tab"], body > * [role="dialog"] button')) { if (!e.getClientRects().length || e.disabled || e.closest('[data-copie-ecran],.vrm-attente-cache,[hidden],[inert],[data-n-onglets]')) continue; const r = e.getBoundingClientRect(); if (r.width < 8 || r.height < 8) continue; const k = S(e); if (vu.has(k)) continue; vu.add(k); out.push(k); } return out; }, sorte).catch(() => []);
+  const aller = async (id) => { await pg.goto(`http://localhost:${port}/?tab=${id}`, { waitUntil: 'commit', timeout: 120000 }).catch(() => {}); for (let i = 0; i < 600; i++) { const m = await borne(pg.evaluate(() => window.__m).catch(() => null), 5000); if (m && m.pret != null) break; await attendre(100); } await calme(pg, 2000, 30000); };
+  const unGeste = async (k, id, n) => { const p = await pg.evaluate(([src, k]) => { const S = eval(src); const e = [...document.querySelectorAll('#root button, #root [role="button"], #root a[href], #root input, #root textarea, #root summary, #root [role="tab"]')].find((x) => x.getClientRects().length && !x.closest('[data-copie-ecran],.vrm-attente-cache,[hidden],[inert]') && S(x) === k); if (!e) return null; e.scrollIntoView({ block: 'center' }); const r = e.getBoundingClientRect(); return { x: r.x + Math.min(r.width / 2, 60), y: r.y + r.height / 2, champ: /INPUT|TEXTAREA/.test(e.tagName) && !/checkbox|radio|button|file|date/.test(e.type || '') }; }, [sorte, k]).catch(() => null);
+    if (!p) return null; await attendre(350); await pg.evaluate(() => { window.__gt = performance.now(); window.__gn = window.__lt.length; }); await cdp.send('Profiler.start'); await (W < 700 ? pg.touchscreen.tap(p.x, p.y) : pg.mouse.click(p.x, p.y)).catch(() => {}); if (p.champ) { await attendre(300); await pg.keyboard.type('sam', { delay: 120 }).catch(() => {}); } await attendre(300); await calme(pg, 700, 9000);
+    const { profile } = await cdp.send('Profiler.stop'); const r = await pg.evaluate(() => { const E = window.__gev.filter((e) => e[0] >= window.__gt - 60); const P = E.sort((a, b) => b[1] - a[1])[0]; return { inp: P ? Math.round(P[1]) : 0, attente: P ? Math.round(P[3]) : 0, code: P ? Math.round(P[4]) : 0, pire: Math.round(Math.max(0, ...window.__lt.slice(window.__gn).map((x) => x[1]))) }; }).catch(() => ({ inp: -1, attente: 0, code: 0, pire: 0 }));
+    let quoi = ''; if (Math.max(r.inp, r.pire) > SEUIL_GESTE) { const f = path.join(require('os').tmpdir(), `geste-${process.pid}.cpuprofile`); fs.writeFileSync(f, JSON.stringify(profile)); quoi = require('./_profil-inventaire.cjs').inventaire(f, dist, null, { seulTaches: true }); fs.rmSync(f, { force: true }); } return { k, ...r, quoi }; };
+  for (const id of ECRANS) { await aller(id); const K = (await liste()).slice(0, +(process.env.GESTES_MAX || 40)); const R = []; console.log(`\n  ══ ${nom} ${W} ${id} : ${K.length} sortes de gestes`);
+    for (const k of K) { const r = await borne(unGeste(k, id).catch((e) => ({ k, err: String(e.message).slice(0, 80) })), 60000, { k, err: 'trop long' }); if (r) R.push(r); await pg.keyboard.press('Escape').catch(() => {}); await attendre(250); const ici = await liste(); if (K.filter((x) => ici.includes(x)).length < K.length * 0.8 || ici.length > K.length * 1.4) await aller(id); }
+    R.sort((a, b) => Math.max(b.inp || 0, b.pire || 0) - Math.max(a.inp || 0, a.pire || 0)); for (const r of R) console.log(`    ${r.err ? 'ÉCHEC ' + r.err : `inp ${r.inp} (attente ${r.attente}, code ${r.code}) · pire tâche ${r.pire}`}  ${r.k}`); for (const r of R.slice(0, 8)) if (r.quoi) console.log(`   ── ${r.k}\n${r.quoi}`); }
+  // Un toucher pendant l'ouverture : l'onglet, puis un doigt sur l'écran à chaque instant demandé (une visite neuve par instant).
+  for (const d of String(process.env.PENDANT || '').split(',').filter(Boolean).map(Number)) for (const id of ECRANS.filter((x) => x !== 'journee')) { await aller('journee'); const t = T_VINTED.includes(id) ? 'vinted>' + id : id; const [av, v] = t.includes('>') ? t.split('>') : [null, t]; const b = W < 700 ? '[data-n-onglets]' : '[data-n-laterale]'; const c = (q) => pg.locator(`${b} [data-nav-entree="${q}"], ${b} [data-nav-entree$=":${q}"]`).first(); if (av) { await c(av).tap().catch(() => {}); await attendre(1500); await calme(pg, 1500, 15000); }
+    await c(v).tap().catch(() => {}); await attendre(d); await pg.evaluate(() => { window.__gt = performance.now(); }).catch(() => {}); const t0 = performance.now(); pg.touchscreen.tap(W / 2, 620).catch(() => {}); await attendre(300); await calme(pg, 1500, 20000); const r = await pg.evaluate(() => { const E = window.__gev.filter((e) => /pointer|click/.test(e[2])).slice(-6); return Math.round(Math.max(0, ...E.map((e) => e[1]))); }).catch(() => -1); console.log(`    PENDANT ${id} +${d} ms : inp ${r}`); }
+  await ctx.close().catch(() => {}); try { fs.rmSync(ctx.__dossier, { recursive: true, force: true }); } catch (_) {}
+}
+
 // La machine est partagée : une page tuée faute de mémoire (« crash ») n'est pas une mesure — rejouée, rien d'elle n'est gardé.
 // MEMOIRE_CG=<dossier du cgroup mémoire> : la marge du cgroup (limite − usage) ; sinon MemAvailable de la machine.
 const libreCg = () => { try { const d = process.env.MEMOIRE_CG; if (d) return (+fs.readFileSync(path.join(d, 'memory.limit_in_bytes'), 'utf8') - +fs.readFileSync(path.join(d, 'memory.usage_in_bytes'), 'utf8')) / 1e9;
@@ -287,14 +313,14 @@ async function passe(dist, port, W, R, erreurs) {
 
 (async () => {
   const RES = DISTS.map(() => ({})); const erreurs = [];
-  for (let p = 0; p < PASSES; p++) for (const W of LARGEURS) for (let i = 0; i < DISTS.length; i++) await (SEUL === 'tour' ? faireTour : passe)(DISTS[i], PORT + i, W, RES[i], erreurs);
+  for (let p = 0; p < PASSES; p++) for (const W of LARGEURS) for (let i = 0; i < DISTS.length; i++) await (SEUL === 'gestes' ? lesGestes : SEUL === 'tour' ? faireTour : passe)(DISTS[i], PORT + i, W, RES[i], erreurs);
   const resume = (L, ch) => med((L || []).map((x) => x && x[ch]));
   console.log('\nMÉDIANES (ms)');
   const sortie = {};
   if (SEUL === 'tour') for (const W of LARGEURS) for (const o of [...T_VINTED, ...T_N1]) { const ks = TOUR.map((e, i) => (e.split('>').pop() === o ? `${W}:tour:${i}:${e}` : null)).filter(Boolean);
     for (const [q, k] of [['1re', ks[0]], ['2e', ks[1]], [`${ks.length}e`, ks[ks.length - 1]]].filter((x, i, L) => x[1] && L.findIndex((y) => y[1] === x[1]) === i)) for (let i = 0; i < DISTS.length; i++) console.log(`  ${W} ${o.padEnd(9)} ${q.padEnd(4)} ${path.basename(DISTS[i]).padEnd(12)} ${['allume', 'donnees', 'pret', 'pire', 'longues', 'script', 'style', 'lectures'].map((c) => c + ' ' + (resume(RES[i][k], c) ?? '—')).join(' · ')}`); }
   for (let i = 0; i < DISTS.length; i++) {
-    const nom = path.basename(DISTS[i]); const R = RES[i]; sortie[nom] = {}; if (SEUL === 'tour') continue;
+    const nom = path.basename(DISTS[i]); const R = RES[i]; sortie[nom] = {}; if (SEUL === 'tour' || SEUL === 'gestes') continue;
     for (const W of LARGEURS) for (const id of ECRANS) {
       const k = `${W}:${id}`; const o = {};
       for (const s of ['froid', 'retour']) if (R[k + ':' + s]) o[s] = { vu: resume(R[k + ':' + s], 'vu'), copie: resume(R[k + ':' + s], 'copie'), pret: resume(R[k + ':' + s], 'pret') };

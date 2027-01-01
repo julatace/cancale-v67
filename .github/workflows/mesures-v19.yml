@@ -36,6 +36,10 @@ jobs:
       matrix:
         include:
           - { nom: inventaire, cmd: 'INVENTAIRE=1 PROFIL=captures SEUL=tour LARGEURS=390 RTT=40 MBITS=20 PASSES=1 VISITES=1 ONGLETS_VINTED=achats,ventes,annonces,messages ONGLETS_N1=garage,compta node scripts/bancs/vitesse-ressentie.cjs dist' }
+          - { nom: gestes messages, cmd: 'SEUL=gestes LARGEURS=390 RTT=40 MBITS=20 PASSES=1 PENDANT=300,1200,2500 ECRANS=messages,compta node scripts/bancs/vitesse-ressentie.cjs dist' }
+          - { nom: gestes achats, cmd: 'SEUL=gestes LARGEURS=390 RTT=40 MBITS=20 PASSES=1 PENDANT=300,1200,2500 ECRANS=achats,menu node scripts/bancs/vitesse-ressentie.cjs dist' }
+          - { nom: gestes annonces, cmd: 'SEUL=gestes LARGEURS=390 RTT=40 MBITS=20 PASSES=1 PENDANT=300,1200,2500 ECRANS=annonces,journee node scripts/bancs/vitesse-ressentie.cjs dist' }
+          - { nom: gestes ventes, cmd: 'SEUL=gestes LARGEURS=390 RTT=40 MBITS=20 PASSES=1 PENDANT=300,1200,2500 ECRANS=ventes node scripts/bancs/vitesse-ressentie.cjs dist' }
           - { nom: messages 1512, cmd: 'ATTENTES=1 VAGUES=1 SEUL=tour LARGEURS=1512 PASSES=8 VISITES=1 ONGLETS_VINTED=annonces,messages ONGLETS_N1=compta node scripts/bancs/vitesse-ressentie.cjs dist-avant,dist' }
     name: ${{ matrix.nom }}
     steps:
