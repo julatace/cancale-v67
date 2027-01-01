@@ -65,6 +65,8 @@ import BandeTerminees from "../ventes/BandeTerminees.jsx";   // (31 déc., v19-v
 import { calculerBande, debutPeriode, dansPeriode, periodeVoisine } from "../ventes/bandeTerminees.js";
 import { usePeriodeVue, choisirPeriode } from "../ventes/periodeVue.js";
 import SousVente, { TitreVente } from "../ventes/SousVente.jsx";
+import { useLotsVentes } from '../ventes/lotsVentes.js';
+import { PileLot, TitreLot } from '../natif/ArticlesLot.jsx';   // (1er janv. 2027) un lot : ses photos, ses deux articles
 import { useRetoursSuivis, nombreRetours } from '../ventes/retoursSuivisSites.js';
 import { gardeFiltre } from '../ventes/SelonFiltreVentes.jsx';
 import { publierNombresListeVentes } from "../ventes/nombresListeVentes.js";
@@ -606,12 +608,14 @@ function VentesToutes({ sites: sitesTous, seulSite = null, ventesVinted, ventesK
     <div className="vco-vide-gestes"><Bouton variante="secondaire" onClick={() => choisirPeriode(voisine.p)}>{tr('vco.long.' + voisine.p)} · {voisine.n.toLocaleString(localeCourante())}</Bouton>
       {voisine.p !== 'tout' ? <Bouton variante="texte" onClick={() => choisirPeriode('tout')}>{tr('vco.toutVoir')}</Bouton> : null}</div></div> : null;
   const pasSuT = visibles.some((e) => e[1] === 'pas-su');
+  const lotsVus = useLotsVentes();
   const lignesT = React.useMemo(() => {
     if (!ordiT) return undefined;
     const depuisT = surTerminees ? null : { tout: null, j7: 7, j30: 30 }[filtreT.periode];
     return enCours && !lignes.length ? undefined : (pasSuT && !lignes.length ? null
-      : lignes.filter((l) => (depuisT == null || (l.t != null && Date.now() - l.t <= depuisT * 86400000)) && (vFiltre !== 'averifier' || !!l.doute)));
-  }, [ordiT, filtreT.periode, enCours, lignes, pasSuT, vFiltre]);
+      : lignes.filter((l) => (depuisT == null || (l.t != null && Date.now() - l.t <= depuisT * 86400000)) && (vFiltre !== 'averifier' || !!l.doute))
+        .map((l) => (l.site === 'vinted' && lotsVus[String(l.id)] ? { ...l, lot: lotsVus[String(l.id)] } : l)));
+  }, [ordiT, filtreT.periode, enCours, lignes, pasSuT, vFiltre, lotsVus]);
   // (29 déc., revue « ventes ») L'instance CACHÉE qui ne sert qu'à publier les nombres des onglets (`compteSeul`, src/App.jsx) : tous
   // les calculs et la publication ci-dessus ont tourné ; elle ne dessine AUCUNE liste (ni tableau de 100 rangées, ni 60 rangées au
   // téléphone) et ne lit pas les factures Pro.
@@ -634,7 +638,7 @@ function VentesToutes({ sites: sitesTous, seulSite = null, ventesVinted, ventesK
         {resumeVc ? <div style={{ padding: '12px 16px 0' }}>{resumeVc}</div> : null}
         {bande}
         {videPeriode}
-        <VentesTableau transporteurDe={transporteurLigne} achatDe={achatToutes} netDe={sommesV ? (l) => (NET_VENTES.de ? NET_VENTES.de(l) : null) : null} euros={(c) => montant(c / 100)} lignes={lignesT} pied={etatsT} majLe={lueVinted && majLeT != null ? lueVinted : majLeT} onRafraichir={() => { setMajLeT(undefined); try { window.dispatchEvent(new Event('vrm:relire-coque')); } catch (_) {} }}
+        <VentesTableau Photo={PhotoVinted} transporteurDe={transporteurLigne} achatDe={achatToutes} netDe={sommesV ? (l) => (NET_VENTES.de ? NET_VENTES.de(l) : null) : null} euros={(c) => montant(c / 100)} lignes={lignesT} pied={etatsT} majLe={lueVinted && majLeT != null ? lueVinted : majLeT} onRafraichir={() => { setMajLeT(undefined); try { window.dispatchEvent(new Event('vrm:relire-coque')); } catch (_) {} }}
           compte={null} filtres={filtresT} prix={prix} motEtat={motEtatVente} nomSite={nomSiteT} logoSite={(x) => <LogoSiteN site={x} taille={18} nom={NOM[x] || x}/>}
           logoTransporteur={(t) => (t && t.cle ? <LogoTransporteur cle={t.cle} taille={24}/> : null)} Icon={Icon}
           factureDe={factureDe} statutsVue={caseL ? [] : statutsV} onStatutsVue={(liste) => setVFiltre(statutsVersFiltreVentes(liste))}
@@ -730,6 +734,7 @@ const NOMS_SITE_RANGEE = { vinted: 'Vinted', leboncoin: 'Leboncoin', ebay: 'eBay
 // « Retour en cours » sous Retours et litiges) reste écrit.
 const CAT_DE_CASE = { terminees: 'terminee', annulees: 'annulee' };
 function RangeeToutesV4({ l, caseL = '', prix, jour, onOuvrir, attrs, plusieurs = false }) {
+  const lots = useLotsVentes(), lot = l.site === 'vinted' ? lots[String(l.id)] || null : null;   // par le n° de SA transaction
   const photo = typeof l.photo === 'string' ? l.photo : '';
   const motLu = l.etat ? motEtatVente(l.etat) : '';
   const mot = motLu && CAT_DE_CASE[caseL] && categorieVente(motLu) === CAT_DE_CASE[caseL] ? '' : motLu;
@@ -740,10 +745,10 @@ function RangeeToutesV4({ l, caseL = '', prix, jour, onOuvrir, attrs, plusieurs 
   // (31 déc., v19-ventes — « je voudrais aussi voir les transporteurs » ; « il faudrait afficher le compte ») UNE seconde ligne
   // (src/ventes/SousVente.jsx) : N° · date · logo du transporteur LU par l'identité de SA vente · compte. « Annulées » garde sa rangée (« c'est pas mal »).
   const uneLigne = caseL !== 'annulees';
-  const plaque = l.num ? <span className="n-v3-n" data-vn-plaque="" data-vt-num={l.num}>{l.num}</span> : !l.numPasSu ? <span className="n-v3-n n-vt-num-inconnu" data-vn-plaque="" data-vt-num="?" role="img" aria-label={tr('vq.numInconnuAria')}>{tr('vq.numInconnu')}</span> : <span className="n-v3-n" data-vn-plaque-attente="" aria-hidden="true" style={{ visibility: 'hidden' }}>00</span>;
+  const plaque = lot ? null : l.num ? <span className="n-v3-n" data-vn-plaque="" data-vt-num={l.num}>{l.num}</span> : !l.numPasSu ? <span className="n-v3-n n-vt-num-inconnu" data-vn-plaque="" data-vt-num="?" role="img" aria-label={tr('vq.numInconnuAria')}>{tr('vq.numInconnu')}</span> : <span className="n-v3-n" data-vn-plaque-attente="" aria-hidden="true" style={{ visibility: 'hidden' }}>00</span>;
   return (
-    <LigneListe image={<Natif.Vignette src={photo} alt="" taille={50} image={photo ? <PhotoVinted src={photo} alt="" loading="lazy" decoding="async"/> : null}/>}
-      titre={uneLigne ? <TitreVente titre={l.titre} taille={l.taille}/> : titreTaille(l.titre, l.taille)} valeur={p ? <span className="n-vr-prix" data-vt-prix="">{p}</span> : null} onClick={() => onOuvrir(l)} className={'n-vt-rang' + (uneLigne ? ' vco-rang' : '')}
+    <LigneListe image={lot ? <PileLot lot={lot} PhotoVinted={PhotoVinted} taille={50}/> : <Natif.Vignette src={photo} alt="" taille={50} image={photo ? <PhotoVinted src={photo} alt="" loading="lazy" decoding="async"/> : null}/>}
+      titre={lot ? <TitreLot lot={lot} titre={l.titre}/> : uneLigne ? <TitreVente titre={l.titre} taille={l.taille}/> : titreTaille(l.titre, l.taille)} valeur={p ? <span className="n-vr-prix" data-vt-prix="">{p}</span> : null} onClick={() => onOuvrir(l)} className={'n-vt-rang' + (uneLigne ? ' vco-rang' : '') + (lot ? ' n-vt-rang-lot' : '')}
       // (11 déc., banc vestiaire-messages-comptes B) « Toutes » mélange les sites : chaque rangée porte le logo de SON site (§2.11,
       // src/natif/LogoSite.jsx), Vinted compris, comme la rangée d'avant 709d815c9d (`MetaVente`) — nommé pour le lecteur d'écran.
       // (15 déc., ventes-iphone — captures iPhone de Julien : « Vendue · arthuror2 · 26 n… », la date coupée) LA DATE D'ABORD, puis l'état,

@@ -75,6 +75,8 @@ export function ColisLot({ r, PhotoVinted, Icon, Numero, onRelierNum = null }) {
           const tailleTxt = a.taille ? (t ? tr('lot29.taille', { t }) : tr('lot29.taille', { t: a.taille })) : tr('lot29.tailleInconnue');
           const prixC = a.part != null ? a.part : a.prixAffiche;
           const ligneAchat = ach.etat === 'achete' ? tr('lot30.achete', { prix: eurLot(ach.achat) }) : ach.etat === 'aSaisir' ? tr('lot30.aSaisir') : ach.etat === 'sansIdentite' ? tr('lot30.sansIdentite') : '';
+          // (1er janv. 2027) La rangée ne déplie plus le détail : le prix affiché de l'annonce et le bénéfice de l'article se lisent ICI.
+          const detail = [a.part != null && a.prixAffiche != null ? tr('lot29.prix', { prix: eurLot(a.prixAffiche) }) : '', a.benefice != null ? tr('lot29.benefice', { montant: eurLot(a.benefice) }) : ''].filter(Boolean);
           const peut = !!(relier && ach.etat !== 'sansIdentite');
           const corps = <>
             <span className="vrm-fl-ph"><Photo src={a.photo} PhotoVinted={PhotoVinted} Icon={Icon}/></span>
@@ -82,6 +84,7 @@ export function ColisLot({ r, PhotoVinted, Icon, Numero, onRelierNum = null }) {
               <span className="vrm-fl-nom" data-lot-art-titre="">{a.titre || tr('lot29.titreInconnu')}</span>
               <span className="vrm-fl-l2">{a.num && Numero ? <Numero n={a.num}/> : <span className="vrm-fl-sans" data-lot-sans="">{tr('lot29.nonRelie')}</span>}<span className="vrm-fl-taille">{tailleTxt}</span>
                 <span className="vrm-fl-prix" data-fl-prix={prixC == null ? '' : prixC}>{eurLot(prixC)}</span></span>
+              {detail.length ? <span className="vrm-fl-detail" data-fl-detail="" data-fl-affiche={a.prixAffiche == null ? '' : a.prixAffiche}>{detail.map((d) => <span key={d}>{d}</span>)}</span> : null}
               {ligneAchat ? <span className={'vrm-fl-achat' + (ach.etat === 'achete' ? ' is-fait' : '')} data-fl-achat={ach.etat}>{ligneAchat}</span> : null}
             </span>
             {peut ? <span className={'vrm-fl-fin' + (ach.etat === 'libre' ? ' is-relier' : '')} aria-hidden="true">{ach.etat === 'libre' ? <LienIcone/> : <Chevron/>}</span> : null}

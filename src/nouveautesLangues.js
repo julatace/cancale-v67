@@ -12,6 +12,12 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     it: ['L’estensione: tutto a colpo d’occhio', 'In quale browser, quale account e cosa puoi fare.'],
     de: ['Die Erweiterung: alles auf einen Blick', 'Welcher Browser, welches Konto und was du tun kannst.'],
   },
+  'ventes-lot-une-ligne': {
+    en: ['Sales: a bundle fits on one row', 'Its photos overlap, its items replace the title.'],
+    es: ['Ventas: un lote cabe en una fila', 'Sus fotos se superponen, sus artículos sustituyen al título.'],
+    it: ['Vendite: un lotto sta su una riga', 'Le foto si sovrappongono, gli articoli sostituiscono il titolo.'],
+    de: ['Verkäufe: ein Paket in einer Zeile', 'Die Fotos überlappen sich, die Artikel ersetzen den Titel.'],
+  },
   'ventes-retours-litiges': {
     en: ['Sales: returns and disputes together', 'A single tab, with deadlines and proof.'],
     es: ['Ventas: devoluciones y disputas juntas', 'Una sola pestaña, con plazos y pruebas.'],

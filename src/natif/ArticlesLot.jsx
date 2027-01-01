@@ -52,6 +52,24 @@ export function ListeArticlesLot({ lot, titre = '', PhotoVinted, Icon, Numero, p
   </ul>;
 }
 
+// (1er janv. 2027, Julien : « ça doit prendre la taille d'une vente classique, […] juste voir le détail des deux, un peu plus compacté »)
+// Dans une RANGÉE, le titre du lot = ses deux articles, une ligne chacun (N° par identité, titre, taille) ; au-delà de deux, « +N » et LEURS N°
+// au bout de la seconde (il prend ces boîtes-là aussi). Le reste (prix de chacun, parts, « Relier ») est dans SA fiche, en un toucher.
+export function TitreLot({ lot, titre = '' }) {
+  const v = vueLot(lot, titre);
+  if (!v || !v.lu) return <>{titreVenteLot(lot, titre) || titre}</>;
+  const vus = v.articles.slice(0, 2), plus = v.articles.length - vus.length;
+  return <span className="vrm-lot-deux" data-lot-deux={v.n} data-lot-nums={v.articles.map((a) => a.num || '').join(',')}><span className="n-lu-seul">{titreLot(v, tr)}</span>
+    {vus.map((a, i) => { const t = tailleAAfficher(a);
+      return <span key={a.item || i} className="vrm-lot-deux-l" data-lot-art={a.item || ''} data-lot-art-num={a.num || ''} data-lot-art-taille={a.taille || ''}>
+        {a.num ? <b className="vrm-lot-deux-n" data-vn-plaque="">{a.num}</b> : <span className="vrm-lot-deux-n" data-lot-sans="">{tr('lot29.nonRelie')}</span>}
+        <span className="vrm-lot-deux-t" data-lot-art-titre="">{a.titre || tr('lot29.titreInconnu')}</span>
+        {t ? <span className="vrm-lot-deux-f">{t}</span> : null}
+        {plus && i === 1 ? <span className="vrm-lot-deux-f" data-lot-deux-plus={plus}>{tr('lot29.plus', { n: String(plus) })}{v.articles.slice(2).some((x) => x.num) ? <b className="vrm-lot-deux-n">{' ' + v.articles.slice(2).map((x) => x.num || '—').join(' ')}</b> : null}</span> : null}
+      </span>; })}
+  </span>;
+}
+
 // `fiche` (30 déc.) : la fiche de la vente — le détail est OUVERT, sans bouton (photos, N°, titre, taille, prix, part, Relier) ;
 // sinon (une rangée) la liste des articles est visible et « Prix et parts du lot » déplie le détail des prix.
 export function ArticlesLotLigne({ lot, tx, onRelier, PhotoVinted, Icon, Numero, initialOuvert = false, fiche = false, titre = '' }) {

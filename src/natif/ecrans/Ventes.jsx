@@ -37,7 +37,7 @@ const videAller = () => (dansEbay() ? allerOnglet('plat_ebay&section=annonces') 
 const videGeste = () => (dansEbay() ? tr('ebm.ventes.voirAnnoncesEbay') : tr('gpf.vide.annonces'));
 import { nomFormatImpression } from '../../impression/nomFormat.js';   // (9 déc., lot thermique-imprimante) le VRAI papier
 import { AlerteFeuille, ListeGroupee, LigneListe, IconeV3, Tuiles, Tuile } from '../v3.jsx';
-import { PileLot, ArticlesLotLigne, ListeArticlesLot } from '../ArticlesLot.jsx';   // (29 déc., vente-lot) la rangée d'un lot : photos empilées, dépliée en ses articles
+import { PileLot, TitreLot } from '../ArticlesLot.jsx';   // (29 déc., vente-lot) la rangée d'un lot : photos côte à côte, ses deux articles en titre
 const PlaqueLot = ({ n }) => <span className="n-v3-n" data-vn-plaque="">{n}</span>;
 import { Page, PagePoussee, ChampRecherche, Groupe, Rangee, Vignette, Plaque, Bouton, BoutonIcone, Segmente, Vide, Attente, Faits, Fait, Feuille, ContexteCoque, poserIcone, iconePosee } from '../index.js';
 import { filtrerRangs, rangChoisi, statutRangee } from '../../ventes/modeleVentes.js';
@@ -402,7 +402,7 @@ function RangeeV3Vente({ r, g = null, Photo, Generer = null, onOuvrir, route = f
   </span>;
   // (20 déc.) N° pas encore su (bloc caché, place gardée) : la place d'une PLAQUE, pas celle de « N° à poser » — la sous-ligne
   // passe à la ligne quand elle déborde ; un texte d'attente plus large la faisait passer sur deux lignes puis revenir (onglets-v3 V1).
-  // (30 déc., v18-lotapp) Une vente en lot : ses N° sont sur la ligne de CHAQUE article, juste dessous (un nombre ne s'écrit qu'une fois).
+  // (30 déc., v18-lotapp) Une vente en lot : chaque article porte le sien dans le titre (un nombre ne s'écrit qu'une fois).
   const num = r.lot ? null
     : r.num ? <span className="n-v3-n" data-vn-plaque="">{r.num}</span>
     : r.numPasSu ? <span className="n-v3-n" data-vn-plaque-attente="" aria-hidden="true">00</span>
@@ -432,7 +432,7 @@ function RangeeV3Vente({ r, g = null, Photo, Generer = null, onOuvrir, route = f
   const ditParTransport = !!sel && !sel.rond && sel.raison === 'attente' && !r.bordExiste && !trNom;
   const etatChoix = cleMot && !sel.rond && !ditParTransport ? <span className="n-v4-choix-mot" data-vn-choix-mot={sel.raison}>{(ech || r.parEmail || (r.delai && r.delai.lu) ? ' · ' : '') + tr(cleMot)}</span> : null;
   return (
-    <LigneListe image={vignette(r, Photo, 50)} titre={<>{marqueVente(r, route)}{route ? <TitreVente titre={r.titre} taille={r.taille}/> : titreV4(r)}</>} valeur={r.prix || null} onClick={() => onOuvrir(r.cle)}
+    <LigneListe image={vignette(r, Photo, 50)} titre={<>{marqueVente(r, route)}{r.lot ? <TitreLot lot={r.lot} titre={r.titre}/> : route ? <TitreVente titre={r.titre} taille={r.taille}/> : titreV4(r)}</>} valeur={r.prix || null} onClick={() => onOuvrir(r.cle)}
       debut={!route && g ? <RondChoix r={r} g={g}/> : null}
       fin={toucheImpr ? <BoutonImprimerLigne r={r}/> : toucheGen ? <Generer {...r.gestes.generer} ligne titre={r.titre || r.num || ''}/> : null}
       // (8 déc., cases-fixes-2 repris pour la v3) N° PAS SU (les N° du nuage pas encore lus) : la deuxième ligne attend, invisible, à sa
@@ -447,14 +447,12 @@ function RangeeV3Vente({ r, g = null, Photo, Generer = null, onOuvrir, route = f
       className={(toucheImpr || toucheGen ? 'n-vt-rang n-vt-rang-il' : route ? 'n-vt-rang vco-rang' : 'n-vt-rang') + (r.lot && r.lot.articles && r.lot.articles.length > 1 ? ' n-vt-rang-lot' : '')}
       attrs={route ? { 'data-cible': cibleRangVente(r), 'data-vn-route': r.cle, 'data-vn-num': r.num, 'data-vt-statut': statutRangee(r), 'data-vco-etape-rang': etapeRoute(r) }
         : { ...attrsArrivee(r), 'data-cible': cibleRangVente(r), 'data-vn-rang': r.cle, 'data-vn-bordereau': r.bordereau || '', 'data-vn-limite': r.echeance ? r.echeance.sorte : '', 'data-vn-limite-code': r.echeance ? r.echeance.code : '',
-          'data-vn-num': r.num, 'data-vn-a-confirmer': r.aConfirmer ? '1' : undefined, 'data-vn-coche-on': r.coche && r.coche.on ? '1' : '0', 'data-vn-prix': r.prix, ...G.attrs }}>{G.panneau}{r.lot ? <ArticlesLotLigne lot={r.lot} tx={r.tx} onRelier={r.relierLot ? (tx, item, n) => r.relierLot(item, n) : null} PhotoVinted={Photo} Numero={PlaqueLot} titre={r.titre}/> : null}</LigneListe>
+          'data-vn-num': r.num, 'data-vn-a-confirmer': r.aConfirmer ? '1' : undefined, 'data-vn-coche-on': r.coche && r.coche.on ? '1' : '0', 'data-vn-prix': r.prix, ...G.attrs }}>{G.panneau}</LigneListe>
   );
 }
 
 function RangeeRoute({ r, Icon, Photo, choisie, onOuvrir }) {
-  const achat0 = useAchatRange(r.achat, r.titre, Icon);
-  // (30 déc.) un lot : la liste de SES articles passe dans le pied, avant le champ ouvert au balayage.
-  const achat = r.lot ? { ...achat0, pied: <>{<ListeArticlesLot lot={r.lot} titre={r.titre} Numero={PlaqueLot}/>}{achat0.pied}</> } : achat0;
+  const achat = useAchatRange(r.achat, r.titre, Icon);
   const etapes = r.etapes || [];
   const ici = etapes.findIndex((e) => e.ici);
   // UN état : le mot de l'étiquette (`statutRangee` : En route · Livrée · Terminée) et sa mini-frise ; « étape n sur m » pour le lecteur.
@@ -466,7 +464,7 @@ function RangeeRoute({ r, Icon, Photo, choisie, onOuvrir }) {
   return (
     <Rangee
       vignette={vignette(r, Photo, 56)}
-      titre={<><MarqueNouveau genre="ventes" id={r.cle} t={r.vendueLe ?? r.t}/>{r.titre}</>} lignes={2} valeur={prixRangee(r)} valeurForte
+      titre={<><MarqueNouveau genre="ventes" id={r.cle} t={r.vendueLe ?? r.t}/>{r.lot ? <TitreLot lot={r.lot} titre={r.titre}/> : r.titre}</>} lignes={2} valeur={prixRangee(r)} valeurForte
       plaque={<MetaVente site={r.site} logo={r.site ? <LogoSite site={r.site} taille={16}/> : null} num={r.lot ? '' : r.num} taille={tailleSeule(r)} etat={etat} morceaux={[relieMorceau(r)]} transporteur={transporteurDe(r)}/>}
       ton={r.etat.ambre ? 'ambre' : 'neutre'}
       pied={piedAchat(r, achat, Icon, true)}
