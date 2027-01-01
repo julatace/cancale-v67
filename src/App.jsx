@@ -39224,6 +39224,9 @@ function AppCoeur() {
         {horsLigne && tab === 'garage' && !lireStockHl((authState.user && authState.user.id) || (MULTI_USER ? '' : 'local'), localStorage) ? <div data-hors-ligne="stock-inventaire"><BlocInventaireHorsLigne uid={(authState.user && authState.user.id) || (MULTI_USER ? '' : 'local')}/></div> : null}
         {(baseKO || sessionKO) && !horsLigne && <BaseInjoignable avecCopie={!!(copieIci || snapJourneeArret)}/>}
         {baseKO && !horsLigne && snapJourneeArret}
+        {/* (1er janv., nouveau client) Base injoignable et AUCUNE photo de la journée gardée ici (un compte neuf, un nouvel appareil) : l'écran
+            restait vide sous son titre. Une phrase ; « Recharger » est déjà sur la pastille, et la carte d'une panne d'une heure parle seule. */}
+        {baseKO && !horsLigne && !sessionKO && tab === 'journee' && !snapJourneeArret && !(dureePanne() >= 1) ? <div data-journee-pas-lue=""><Natif.Vide icone={<Icon name="cloudOff" size={40}/>} phrase={tr('ee.journee.pasLue')} detail={tr('ee.journee.rienPerdu')}/></div> : null}
         {!baseKO && !horsLigne && <MentionCopie/>}   {/* (11 nov.) hors ligne, la pastille dit déjà « vu à hh:mm » */}
         {/* (11 nov., temps réel) La veille des lignes écrites par l'extension (src/tempsReel.js) : ce qui
             change chez le serveur est relu par l'écran qui le montre, sans recharger ; pastille flottante. */}
