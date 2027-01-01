@@ -8,7 +8,7 @@ const termes={
  'adresse-vrm':'mail email adresse vrm transfert reception',
  liens:'compte vinted leboncoin vestiaire ebay associer connecter pseudo inclus exclus totaux',
  numeros:'numero numerotation rangement etiquette reference boite serie carton stock',
- imprimante:'imprimer imprimante impression papier a4 thermique pdf bordereau etiquette zebra dymo format chronopost mondial relay colis tampon n° sur le bordereau',
+ imprimante:'imprimer imprimante impression papier a4 thermique pdf bordereau etiquette zebra dymo format chronopost mondial relay colis tampon n° numero',
  tampons:'numero placement qr code barre tampon bordereau chronopost',
  zoom:'taille lisibilite affichage agrandir reduire ecran texte police',
  stream:'confidentialite flouter discretion cacher pseudo montants prix oeil masquer video filmer marques mots',
@@ -64,7 +64,7 @@ const termes={
  'je-vends':'vends sneakers vetements categorie',
  // (1er janv., v20) ce qu'une vendeuse tape et qui ne trouvait rien : tampon, prix minimum, republier, photo, calme.
  'proteger-prix':'prix minimum mini plancher protection proteger offre perte',
- 'publier-reglages':'ia photo photos publier brouillon annonce marge description marque invisible mise en ligne',
+ 'publier-reglages':'ia photo photos publier brouillon annonce marge description marque invisible mise ligne en',
  'choix-notifs':'notification calme nuit silence heures son email resume',
  'automatismes-ecran':'ia automatisation automatique robot republier republication offres favoris baisse',
  'automatisations-ext':'ia automatisation automatique robot republier republication offres favoris baisse',

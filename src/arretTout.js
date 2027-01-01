@@ -43,6 +43,8 @@ export function arretEcrit({ discretion = null, securite = null, rows = null }, 
 // true = arrêté · false = en marche · null = pas su (le passage s'abstient : « pas su » ne vaut pas « en marche »).
 export function arretServeur({ discretion, securite, rows } = {}) {
   if (discretion === undefined || securite === undefined || !Array.isArray(rows)) return null;
-  const lire = (t) => (t === null || t === '' ? null : typeof t === 'string' ? JSON.parse(t) : t);
-  try { return etatArret({ discretion: lire(discretion), securite: lire(securite), rows }).on === true; } catch (_) { return null; }
+  try {
+    const lire = (t) => (t === null || t === '' ? null : typeof t === 'string' ? JSON.parse(t) : t);
+    return etatArret({ discretion: lire(discretion), securite: lire(securite), rows }).on === true;
+  } catch (_) { return null; }
 }
