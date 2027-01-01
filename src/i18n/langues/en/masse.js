@@ -1,9 +1,9 @@
 // en · Publier en masse (24 déc., lot publier-masse) — src/masse/*, src/serie/Serie.jsx.
 export default {
   // (1er janv., v20-publier-serie)
-  "pmasse.case.prets": "ready",
+  "pmasse.case.prets": { "one": "ready", "other": "ready" },
   "pmasse.case.aVerifier": "to check",
-  "pmasse.case.arretes": "stopped",
+  "pmasse.case.arretes": { "one": "stopped", "other": "stopped" },
   "pmasse.case.erreurs": { "one": "photo to retake", "other": "photos to retake" },
   "pmasse.case.publies": "online",
   "pmasse.case.brouillons": { "one": "draft", "other": "drafts" },
@@ -55,8 +55,8 @@ export default {
   "pmasse.etat.arrete": "Stopped",
   "pmasse.prix.titre": "List at these prices?",
   "pmasse.prix.sous": "in total, check before sending",
-  "pmasse.prix.oui": { "one": "List the item", "other": "List {n} items" },
-  "pmasse.prix.ouiBrouillon": { "one": "Save the draft", "other": "Save {n} drafts" },
+  "pmasse.prix.oui": { "one": "List {n} item", "other": "List {n} items" },
+  "pmasse.prix.ouiBrouillon": { "one": "Save {n} draft", "other": "Save {n} drafts" },
   "pmasse.prix.manque": "{n} prices to fill in",
   "pmasse.prix.parIa": "Price suggested by AI",
   "pmasse.prix.parRegle": "Based on your sales",
@@ -109,8 +109,8 @@ export default {
   "pmasse.photos.sous": "150 photos or more. VRM sorts them by item.",
   "pmasse.photos.compression": "Compressing {fait}/{total}",
   "pmasse.photos.astuce": "Tip: a blank sheet between two items and VRM never gets it wrong.",
-  "pmasse.publier.ligne": { "one": "List the item", "other": "List {n} items" },
-  "pmasse.publier.brouillon": { "one": "Save the draft", "other": "Save {n} drafts" },
+  "pmasse.publier.ligne": { "one": "List {n} item", "other": "List {n} items" },
+  "pmasse.publier.brouillon": { "one": "Save {n} draft", "other": "Save {n} drafts" },
   "pmasse.publier.rien": "No item ready",
   "pmasse.ligne.titre": "Online",
   "pmasse.ligne.sous": "One item at a time, at the extension's pace.",

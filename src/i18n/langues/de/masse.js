@@ -1,9 +1,9 @@
 // de · Publier en masse (24 déc., lot publier-masse) — src/masse/*, src/serie/Serie.jsx.
 export default {
   // (1er janv., v20-publier-serie)
-  "pmasse.case.prets": "bereit",
+  "pmasse.case.prets": { "one": "bereit", "other": "bereit" },
   "pmasse.case.aVerifier": "zu prüfen",
-  "pmasse.case.arretes": "gestoppt",
+  "pmasse.case.arretes": { "one": "gestoppt", "other": "gestoppt" },
   "pmasse.case.erreurs": { "one": "Foto neu machen", "other": "Fotos neu machen" },
   "pmasse.case.publies": "online",
   "pmasse.case.brouillons": { "one": "Entwurf", "other": "Entwürfe" },
@@ -55,8 +55,8 @@ export default {
   "pmasse.etat.arrete": "Gestoppt",
   "pmasse.prix.titre": "Zu diesen Preisen einstellen?",
   "pmasse.prix.sous": "insgesamt, vor dem Senden prüfen",
-  "pmasse.prix.oui": { "one": "Artikel einstellen", "other": "{n} Artikel einstellen" },
-  "pmasse.prix.ouiBrouillon": { "one": "Entwurf speichern", "other": "{n} Entwürfe speichern" },
+  "pmasse.prix.oui": { "one": "{n} Artikel einstellen", "other": "{n} Artikel einstellen" },
+  "pmasse.prix.ouiBrouillon": { "one": "{n} Entwurf speichern", "other": "{n} Entwürfe speichern" },
   "pmasse.prix.manque": "{n} Preise auszufüllen",
   "pmasse.prix.parIa": "Preis von der KI vorgeschlagen",
   "pmasse.prix.parRegle": "Nach deinen Verkäufen",
@@ -109,8 +109,8 @@ export default {
   "pmasse.photos.sous": "150 Fotos oder mehr. VRM sortiert sie nach Artikel.",
   "pmasse.photos.compression": "Komprimierung {fait}/{total}",
   "pmasse.photos.astuce": "Tipp: ein weißes Blatt zwischen zwei Artikeln, und VRM irrt sich nicht.",
-  "pmasse.publier.ligne": { "one": "Artikel einstellen", "other": "{n} Artikel einstellen" },
-  "pmasse.publier.brouillon": { "one": "Entwurf speichern", "other": "{n} Entwürfe speichern" },
+  "pmasse.publier.ligne": { "one": "{n} Artikel einstellen", "other": "{n} Artikel einstellen" },
+  "pmasse.publier.brouillon": { "one": "{n} Entwurf speichern", "other": "{n} Entwürfe speichern" },
   "pmasse.publier.rien": "Kein Artikel bereit",
   "pmasse.ligne.titre": "Online",
   "pmasse.ligne.sous": "Ein Artikel nach dem anderen, im Takt der Erweiterung.",
