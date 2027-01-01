@@ -1062,7 +1062,7 @@ export function Creer({ M, ouverte, onFermer, onCree, global = false, appareil =
   const questionOuverte = (plan) => { const q = plan && plan.question; if (!q) return null;
     const ch = Array.isArray(q.champs) && q.champs.length ? q.champs : q.champ ? [q.champ] : [];
     return ch.length && ch.every((k) => refRb.current.touches.has(k) && String(refV.current[k] || '').trim()) ? null : q; };
-  const deciderSeul = (id) => {
+  const deciderSeul = (id, { feuille = true } = {}) => {
     if (refEtat.current.etape === 'photos') return;   // (27 déc.) il est revenu à l'étape 1 : VRM ne l'emmène pas ailleurs
     const plan = refPlanSeul.current;
     try {
@@ -1081,10 +1081,11 @@ export function Creer({ M, ouverte, onFermer, onCree, global = false, appareil =
         const d = decisionPublierSeul({ offre: publierSeulDansOffre((() => { try { return abonnementPublie(); } catch (_) { return null; } })()), allume: true, manque, doute: questionOuverte(plan), prix: pd,
           prixOui: refPrixOui.current, prixActuel: vv.prix, prixSeul });
         if (d.geste !== 'rien' && (id == null || id === refAn.current)) {
+          const avant = refSeul.current;
           refSeul.current = { ...d, ou: o2, prixSource: pd ? pd.source : null };
-          setSeul({ ...d }); setOu(o2); if (d.geste === 'brouillon') setTimeout(() => noterSeul('brouillon', '', d.champ), 0);
+          setSeul({ ...d }); setOu(o2); if (d.geste === 'brouillon' && !(avant && avant.geste === 'brouillon' && avant.champ === d.champ)) setTimeout(() => noterSeul('brouillon', '', d.champ), 0);
           if (d.geste === 'publier') { refPrixSeul.current = d.raison === 'prix-seul' || (d.raison === 'oui' && refPrixSeul.current === true); allerA('ou'); setSeulGo(true); }
-          if (d.geste === 'prix') { allerA('ou'); setConfPrix(true); }   // (24 déc.) la confirmation juste avant de publier
+          if (d.geste === 'prix' && feuille) { allerA('ou'); setConfPrix(true); }   // (24 déc.) la confirmation juste avant de publier
         }
       }
     } catch (_) {}
@@ -1101,7 +1102,12 @@ export function Creer({ M, ouverte, onFermer, onCree, global = false, appareil =
   const continuerPrix = () => {
     const pd = prixPour(refV.current);
     if (!String(refV.current.prix || '').trim() && pd && pd.prix != null && !refRb.current.touches.has('prix')) { const f = String(pd.prix); refV.current = { ...refV.current, prix: f }; setV((o) => ({ ...o, prix: f })); setMarques((o) => ({ ...o, prix: pd.aVerifier ? 'verifier' : 'sur' })); }
-    allerA('ou'); return '';
+    allerA('ou');
+    // (1er janv. 2027) Le robot avait gardé un brouillon (« il manque la marque ») et IL l'a complété depuis : la décision est refaite sur la fiche
+    // d'AUJOURD'HUI. Sans ça, « Valider le prix » éteint n'agissait plus (aucune question, donc aucune reprise) et le manque déjà réglé restait
+    // dit. La question du prix, elle, vient toujours sur « Créer ».
+    if (refSeul.current && refSeul.current.geste !== 'publier') deciderSeul(null, { feuille: false });
+    return '';
   };
   // « Publier » dans la feuille : SON accord vaut pour CE prix ; l'annonce part (ou « Publier tout seul » reprend sa décision).
   const publierAuPrix = () => { setConfPrix(false); const avant = refSeul.current; direOuiPrix(); if (refSeul.current && refSeul.current.geste === 'publier' && refSeul.current !== avant) return ''; return reserver(); };   // « Publier tout seul » repris ⇒ c'est lui qui crée (une fois)
