@@ -98,7 +98,7 @@ async function clics(pg, url, nom, erreurs) {
       await pg.goto(`http://localhost:${PORT}${url}`, { waitUntil: 'domcontentloaded' }).catch(() => {}); await pret(pg);
       if (etat === 'hors-ligne') { await o.ctx.setOffline(true); await pg.evaluate(() => { window.dispatchEvent(new Event('offline')); window.dispatchEvent(new Event('focus')); window.dispatchEvent(new Event('vrm:ebay-maj')); }).catch(() => {}); }
       await pg.waitForTimeout(12000); const v = await vu(pg); await cap(pg, `${W}-${etat}-${ec}`);
-      dit(v.monte && !v.attend && !v.mots.length, `S1 ${nom} : monté, aucune attente sans fin`, { monte: v.monte, attend: v.attend, ou: m ? [...m.querySelectorAll('.n-os, .vrm-squelette, [aria-busy="true"], [data-n-attente]')].filter((x) => vis(x) && !x.closest('[hidden]')).slice(0, 2).map((x) => x.outerHTML.slice(0, 160)) : [], mots: v.mots, t: v.t });
+      dit(v.monte && !v.attend && !v.mots.length, `S1 ${nom} : monté, aucune attente sans fin`, { monte: v.monte, attend: v.attend, ou: v.ou, mots: v.mots, t: v.t });
       if (/pas-relie|expire|serveur/.test(etat)) dit(v.dit && v.boutons > 0, `S2 ${nom} : l'état est dit, un geste à côté`, { t: v.t, boutons: v.boutons });
       dit(!v.techniq.length && !(etat !== 'normal' && v.jour), `S3 ${nom} : aucun texte technique, jamais « tout est à jour »`, { techniq: v.techniq, jour: v.jour });
       if (etat === 'hors-ligne') { await o.ctx.setOffline(false); continue; }
