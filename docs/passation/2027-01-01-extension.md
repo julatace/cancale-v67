@@ -5,7 +5,7 @@ données inventées. **Le code de l'extension a changé** : aucune version mont�
 
 ## Ce qui a été ouvert
 - Les 14 écrans, 9 états (rempli, Starter, Gratuit, vide, pas lu, 1 000 annonces, panne, captcha, pause), 1512 et 390, sombre ;
-  rempli et Gratuit en clair aussi : `ext-tour-complet`, 297 captures, **1 232 contrôles verts, 0 rouge**. Les écrans marquants ont été
+  rempli et Gratuit en clair aussi : `ext-tour-complet`, 297 captures, **1 232 contrôles verts, 0 rouge** ; les 9 états en sombre rejoués à la fin (1 008 verts, 0 rouge). Les écrans marquants ont été
   regardés à l'œil, pas les 297 un par un.
 - Les 18 sous-pages de Paramètres aux deux tailles, la connexion, le choix du compte, l'accord de session, la fenêtre du logo,
   l'arrêt, le captcha, la pause, la panne.
@@ -20,7 +20,7 @@ données inventées. **Le code de l'extension a changé** : aucune version mont�
 | Ventes | 7 | 9 | le nombre d'un groupe = celui de son onglet, plus de vide sous une vente |
 | Achats | 7 | 9 | « Mondial Relay » et son logo, au lieu du code « MONDIAL » |
 | Messages | 7,5 | 9 | l'en-tête ne se reprend plus et ne pousse plus la liste ; plus de volet vide sous la liste au téléphone |
-| Automatisations | 8 | 9 | un seul nombre d'automatismes allumés partout |
+| Automatisations | 7 | 9 | un seul nombre d'automatismes allumés partout ; plus aucun choix coupé (« Anti-… ») |
 | Statistiques | 6 | 9 | plus de faux « 0 vente », « Voir 2026 » à un toucher |
 | Comptabilité | 6,5 | 9 | l'année sur « Vendu » et « Reçu », plus jamais « au moins 0,00 € » |
 | Stock | 7 | 9 | pas lu ⇒ « Lire maintenant », tuiles alignées |
@@ -32,7 +32,7 @@ données inventées. **Le code de l'extension a changé** : aucune version mont�
 | Accord, logo, arrêt | 7,5 | 9 | au téléphone la bulle du robot passait sous la question : il s'efface |
 
 ## Défauts trouvés et corrigés (rouge avant, vert après)
-Banc `scripts/bancs/ext-verite-panneau.cjs`, V1 à V16 : **30 verts** ; sur l'extension d'avant, **25 rouges**.
+Banc `scripts/bancs/ext-verite-panneau.cjs`, V1 à V18 : **35 verts** ; sur l'extension d'avant, **29 rouges**.
 1. **Faux zéro du Nouvel An** : Statistiques disait « 2027 · 0, aucune vente » à côté de « Vendu aujourd'hui 60 € ». Si VRM n'a rien
    envoyé depuis : « — », la date du dernier envoi, « Ouvrir VRM ». Même règle sur « Vendu » et « Reçu » en Comptabilité.
 2. **« au moins 0,00 € »** (interdit, §5) en Comptabilité ⇒ « — ».
@@ -45,6 +45,8 @@ Banc `scripts/bancs/ext-verite-panneau.cjs`, V1 à V16 : **30 verts** ; sur l'ex
    est maintenant « pas su » tout de suite (le repli ne sert que si le tri est refusé).
 8. **Ça bougeait** (`extension-stable`) : boutons et cartes rétrécissaient à l'appui (jusqu'à 18 px), la liste de Messages sautait de 22 px,
    et l'Accueil à l'ouverture. Plus rien ne change de taille à l'appui ; les lignes et cases qui arrivent après gardent leur place.
+9. **Textes coupés** : huit choix dans les réglages d'automatisation (« Anti-… », « Dést… »), même à l'ordinateur ; au téléphone, « Mis à jou… »
+   sur Annonces et Achats, qui dit maintenant « il y a 20 min ».
 
 ## Chiffres égaux à l'app
 `audit-gestion-egalite` : mêmes centimes que `src/App.jsx` (à déclarer, cotisations, mois, année, seuils, export). Cet audit et le banc
@@ -52,10 +54,18 @@ Banc `scripts/bancs/ext-verite-panneau.cjs`, V1 à V16 : **30 verts** ; sur l'ex
 aucun contrôle retiré.
 
 ## Boutons
-@BOUTONS@
+`ext-chaque-bouton`, avec données et offre payée, aux deux tailles : un seul bouton mort trouvé (« Passer »), corrigé ; **0 restant**.
+Trois signalements vérifiés à la main et écartés : des interrupteurs « sans effet » au second toucher (au vrai pointeur ils basculent à chaque
+fois), des réglages du Filigrane « recouverts » (grisés exprès tant qu'il est éteint), et au téléphone une cinquantaine de réglages de
+sous-feuilles que le banc ne retrouve pas par son chemin (ouverts et vus à la main pour « Cycle de vie » et « Détails », touchés à l'ordinateur).
 
 ## Bancs et audits
-@BANCS@
+- **Audits** du panneau : 147 lancés, 144 verts, 3 rouges identiques sur l'ancien code (`coherence`, `note-acheteur`, `web-store` : le zip n'est pas refait).
+- **Bancs** : 140 lancés. Une quarantaine sont rouges, **avec les mêmes rouges sur l'ancien code** : ils attendent Leboncoin et Vestiaire ouverts,
+  plusieurs comptes, ou d'anciens écrans. À remettre à jour : `grand-panneau`, `grand-panneau-sites`, `ext-offres-panneau`, `offres-panneau`,
+  `extension-surfaces`, `favoris-*`, `panneau-vestiaire-jaime`, `retirer-partout-panneau`, `verre-extension-site`, `popup*`, `repub-relie`…
+- `extension-stable` : 15 rouges avant, 2 maintenant (l'ouverture de l'Accueil au téléphone, voir plus bas).
+- @GESTES@
 
 ## Reste à faire ou à décider
 - **À décider par Julien** : la tuile « Tous tes comptes » de Statistiques et l'autre compte listé dans Mon compte (l'extension ne doit
