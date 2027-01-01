@@ -55,7 +55,7 @@ const dit = (ok, l, d) => { if (!ok) ko++; console.log(`${ok ? 'OK  ' : 'KO  '}$
         await p.getByPlaceholder('Mot de passe', { exact: true }).fill('Secret1234');
         await p.getByRole('button', { name: 'Créer mon compte', exact: true }).click();
         for (let i = 0; i < 150 && !corps; i++) await p.waitForTimeout(20);
-        dit(corps && corps.data && !('pays' in corps.data) && !('prenom' in corps.data) && corps.data.langue === 'it' && !!corps.data.majeur_declare, `I2 ${T} : ni pays ni prénom envoyés ; la langue des e-mails = celle du navigateur (`langueDesMails`, 23 déc.) ; les 18 ans déclarés`, corps && corps.data);
+        dit(corps && corps.data && !('pays' in corps.data) && !('prenom' in corps.data) && corps.data.langue === 'it' && !!corps.data.majeur_declare, `I2 ${T} : ni pays ni prénom envoyés ; la langue des e-mails = celle du navigateur (langueDesMails, 23 déc.) ; les 18 ans déclarés`, corps && corps.data);
       }
       const r = await p.evaluate(() => ({ sw: document.documentElement.scrollWidth, cw: document.documentElement.clientWidth }));
       dit(r.sw <= r.cw + 1 && !errs.length, `I3 ${T} : aucun débordement, aucune erreur de page`, { ...r, errs });

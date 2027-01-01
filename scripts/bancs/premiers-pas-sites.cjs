@@ -79,6 +79,8 @@ async function partieA(nav, { W, sombre }) {
   dit(vu, `${T} un compte neuf : la bienvenue du robot s'ouvre seule`);
   if (!vu) { await capture(pg, `a-${vue}-RATE`); await o.ctx.close(); return; }
   // Les images datées de l'entrée (le robot, puis les 4 marques qui sortent de lui).
+  // (1er janv.) Le départ se lit À l'instant 0 de l'animation (mise en pause), pas « dès que possible » : une machine lente la trouvait finie.
+  const depart = await pg.$$eval('[data-pps-site]', (l) => l.map((e) => { const A = e.getAnimations(); A.forEach((a) => { a.pause(); a.currentTime = 0; }); const s = getComputedStyle(e); const r = { o: Number(s.opacity), t: s.transform, n: A.length }; A.forEach((a) => a.play()); return r; }));
   const t0 = Date.now(); const poses = [];
   for (const t of [0, 200, 450, 700, 950, 1250, 1700, 2400]) {
     const att = t - (Date.now() - t0); if (att > 0) await pg.waitForTimeout(att);
@@ -90,7 +92,7 @@ async function partieA(nav, { W, sombre }) {
   dit(sites.join() === OUVERTS.join(), `${T} les sites ouverts aux clients, dans l'ordre`, sites);
   dit(!/4 sites|Leboncoin|Vestiaire/i.test(await pg.locator('[data-pps-accueil]').innerText()), `${T} aucun site fermé promis`);
   dit(await pg.locator('[data-pps-site] .vrm-marque-site, [data-pps-site] [data-marque-site]').count() === OUVERTS.length, `${T} chaque site porte SA marque (MarqueSite)`);
-  const debut = poses[0], fin = poses[poses.length - 1];
+  const debut = depart, fin = poses[poses.length - 1];
   dit(debut.length === OUVERTS.length && debut.every((p) => p.o < 0.5), `${T} au départ les marques ne sont pas encore là (elles sortent du robot)`, debut);
   dit(fin.length === OUVERTS.length && fin.every((p) => p.o > 0.99 && (p.t === 'none' || /matrix\(1, 0, 0, 1, 0, 0\)/.test(p.t))), `${T} à la fin les marques sont posées`, fin);
   // Le décalage est celui du style (90 ms entre deux marques) : deux marques seulement, un instantané peut tomber entre les deux.
@@ -144,7 +146,7 @@ async function partieA(nav, { W, sombre }) {
 // ── V. LA VISITE DES ONGLETS ────────────────────────────────────────────────
 async function partieV(nav, { W, sombre }) {
   const tel = W < 600, vue = `${W}-${sombre ? 'sombre' : 'clair'}`, T = `[V ${vue}]`;
-  const base = { lignes: [MAIN({ ...FINI, vrm_premiers_pas_anim: { accueil: iso(0), visite: null } }), RELIES], comptes: H.COMPTE, panne: null };
+  const base = { lignes: [MAIN({ ...FINI, vrm_communaute_accueil: { v: 1, vu: iso(0) }, vrm_premiers_pas_anim: { accueil: iso(0), visite: null } }), RELIES], comptes: H.COMPTE, panne: null };
   const o = await H.ouvrir(nav, { PORT, W, sombre, base, tab: 'journee', ua: tel ? UA_IPHONE : UA_CHROME, api: API_NOUVEAU });
   const { pg } = o;
   await pg.waitForTimeout(2500);

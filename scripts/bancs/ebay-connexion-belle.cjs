@@ -127,7 +127,7 @@ const vu = (pg, q) => pg.locator(q).filter({ visible: true }).first();
 // Les pleins visibles HORS feuille (une feuille est un autre plan).
 const pleinsVisibles = (pg) => pg.$$eval('.n-v4-plein, .sb-btn-plein, .n-bouton-plein', (l) => l.filter((x) => x.getClientRects().length && !x.closest('[data-ecx-feuille], [role="dialog"]')).length);
 const deborde = (pg) => pg.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
-const petites = (pg, racine) => pg.$$eval(racine + ' button', (l) => l.filter((x) => x.getClientRects().length).map((x) => { const r = x.getBoundingClientRect(); return [(x.innerText || x.getAttribute('aria-label') || '').trim().slice(0, 18), Math.round(r.height)]; }).filter(([, h]) => h < 44));
+const petites = (pg, racine) => pg.$$eval(racine + ' button', (l) => l.filter((x) => x.getClientRects().length).map((x) => { const r = x.getBoundingClientRect(); return [(x.innerText || x.getAttribute('aria-label') || '').trim().slice(0, 18), Math.round(r.height)]; }).filter(([, h]) => h < (matchMedia('(pointer: coarse)').matches ? 44 : 36)));   // §7 : 44 px AU DOIGT ; à l'ordinateur, la densité de refonte-ordi.css (36, 27 déc.)
 const ls = (pg, k) => pg.evaluate((k) => { try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch (_) { return null; } }, k);
 // `save` attend 500 ms avant d'écrire : on attend la VALEUR, jamais un délai fixe (§6.5).
 const lsAttendu = async (pg, k, ok) => { await pg.waitForFunction(([k, ok]) => { try { return new Function('v', 'return ' + ok)(JSON.parse(localStorage.getItem(k) || 'null')); } catch (_) { return false; } }, [k, ok], { timeout: 4000 }).catch(() => {}); return ls(pg, k); };
@@ -240,6 +240,12 @@ const feuille = (pg, q) => pg.locator(`[data-ecx-feuille="${q}"]`).filter({ visi
         dit(syncs === 3 && nb === '4,2,0', `C ${tag} « Lire mes annonces » : UN sync par compte relié, puis les nombres lus (4, 2, 0)`, `syncs=${syncs} · ${nb}`);
         await capt(o.pg, `C2-annonces-lues-${tag}`);
         await o.pg.click('[data-ecx-suivant="annonces"]');
+        // (24 déc.) Un vendeur qui a aussi Vinted : « Mettre mes annonces Vinted sur eBay » vient avant les N°, avec son dessin.
+        await o.pg.waitForSelector('[data-ecx-etape="vinted"]', { timeout: 5000 });
+        await o.pg.waitForTimeout(500);
+        dit((await o.pg.$$('[data-ecx-pas="vinted"] .ecx-pas-ic svg *')).length > 0 && !!(await o.pg.$('[data-ecx-importer-vinted]')), `C ${tag} l'étape Vinted : son dessin et son geste`);
+        await capt(o.pg, `C2b-vinted-${tag}`);
+        await o.pg.click('[data-ecx-passer="vinted"]');
         await o.pg.waitForSelector('[data-ecx-etape="numeros"]', { timeout: 5000 });
         await o.pg.waitForTimeout(500);
         const nu = await o.pg.$eval('[data-ecx-numeros]', (e) => e.getAttribute('data-ecx-numeros'));
@@ -260,7 +266,7 @@ const feuille = (pg, q) => pg.locator(`[data-ecx-feuille="${q}"]`).filter({ visi
         await o.pg.waitForSelector('[data-ecx-etape="fini"]', { timeout: 5000 });
         await o.pg.waitForTimeout(700);
         const rec = await o.pg.$eval('[data-ecx-recap]', (e) => e.getAttribute('data-ecx-recap'));
-        dit(rec === 'fait,passe,fait,passe', `C ${tag} « C'est prêt » : ce qui est fait, ce qui est passé`, rec);
+        dit(rec === 'fait,passe,passe,fait,passe', `C ${tag} « C'est prêt » : ce qui est fait, ce qui est passé`, rec);
         await capt(o.pg, `C6-fini-${tag}`);
         const pt = await petites(o.pg, '[data-ecx-feuille="guide"]');
         dit(!pt.length, `C ${tag} cibles de l'accompagnement ≥ 44 px`, JSON.stringify(pt));

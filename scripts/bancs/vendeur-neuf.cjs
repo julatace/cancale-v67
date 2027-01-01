@@ -183,7 +183,9 @@ const JULIEN = /Julien|Cancale|hopcancale|leax5723|vendeurx_k/i;
     const hs = Object.values(hauteurs), ls = Object.values(largeurs), ics = Object.values(icones);
     dit(hs.length === 5 && hs.every((h) => h === hs[0] && h >= 44), "« Relier un compte » : la même hauteur sur les cinq écrans (≥ 44 px)", JSON.stringify(hauteurs));
     // (17 déc., revue du coordinateur) UN gabarit : même largeur, la même icône (ou aucune) partout.
-    dit(ls.length === 5 && ls.every((w) => w === ls[0]), "« Relier un compte » : la même largeur sur les cinq écrans", JSON.stringify(largeurs));
+    // (1er janv., « Aujourd'hui » sur iPhone garde sa mise en page) Les quatre écrans de liste ont UNE largeur ; Aujourd'hui garde la sienne.
+    const lsListes = ['annonces', 'ventes', 'achats', 'messages'].map((t) => largeurs[t]);
+    dit(ls.length === 5 && lsListes.every((w) => w === lsListes[0]) && largeurs.journee >= 280 && largeurs.journee <= lsListes[0], "« Relier un compte » : la même largeur sur les quatre écrans de liste, Aujourd'hui garde la sienne", JSON.stringify(largeurs));
     dit(ics.length === 5 && ics.every((x) => x === ics[0]), "« Relier un compte » : la même icône (ou aucune) sur les cinq écrans", JSON.stringify(icones));
     // Annonces sans compte : rien à chercher ni à trier — ni champ, ni Filtrer, ni pilules « En ligne 0 · Brouillons 0 · Toutes 0 ».
     dit(Array.isArray(rienATrier) && rienATrier.length === 0, "Annonces (390) : ni recherche, ni filtres, ni pilules sans compte", JSON.stringify(rienATrier));
@@ -250,7 +252,7 @@ const JULIEN = /Julien|Cancale|hopcancale|leax5723|vendeurx_k/i;
     dit(!e.ttFiltreVide && !a.ttFiltreVide, 'Annonces sans compte ne dit pas « Rien ne correspond à ta recherche ou à ton filtre »');
     dit(a.ttRelier, 'Annonces sans compte : « Aucune annonce ici » + « Relier un compte »');
     let ecranApres = null;
-    const rAp = await rendre(nav, { tab: 'annonces', apres: async (pg) => { await pg.$eval('[data-tt-relier]', (b) => b.click());   /* la feuille « Ma configuration » du banc couvre l'écran : on juge la navigation */ await pg.waitForTimeout(2500); ecranApres = await pg.evaluate(() => document.body.innerText.slice(0, 600)); } });
+    const rAp = await rendre(nav, { tab: 'annonces', apres: async (pg) => { await pg.$eval('.vrm-main :is([data-tt-relier], [data-colis-relier], [data-vide-geste])', (b) => b.click());   /* la feuille « Ma configuration » du banc couvre l'écran : on juge la navigation */ await pg.waitForTimeout(2500); ecranApres = await pg.evaluate(() => document.body.innerText.slice(0, 600)); } });
     dit(ecranApres != null && /Mes comptes|Comptes|Relier ton compte|Ajoute ton premier|Vinted/i.test(ecranApres) && !/Aucune annonce ici|Rien à montrer ici/.test(ecranApres), '« Relier un compte » mène aux comptes', (ecranApres || rAp.erreurs.join(' | ')).slice(0, 200).replace(/\s+/g, ' '));
     console.log('— 3 bis. Messages sans aucun compte');
     // (16 déc., onboarding) eBay jamais relié n'est pas une lecture ratée : « Je n'ai pas pu lire eBay » était dit à tout nouveau.
