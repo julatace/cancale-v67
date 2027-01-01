@@ -80,6 +80,10 @@ const jours7 = (j) => { const t = Date.parse(j + 'T12:00:00Z'), lundi = t - ((ne
         await pg.waitForFunction(() => /1 compte pas lu/.test((document.querySelector('.vrm-main') || {}).innerText || ''), null, { timeout: 30000 }).catch(() => {});
         const t = await texte(); dit(await lire('[data-q4-cle="vendu"]', 'data-q4-c', 1500) === null && /1 compte pas lu/.test(t), `${q} Argent · mois sans vente lue : « — » et « 1 compte pas lu »`, t.replace(/\n+/g, '|'));
       } else egal(`${q} Argent · vendu du mois`, await lire('[data-arg-vendu]', 'data-arg-vendu'), vrai.vendu(ym));
+      if (muet && W >= 744) {   // (1er janv. 2027) la carte Bénéfice : « — » ne se pose jamais SUR sa raison
+        const g = await pg.evaluate(() => { const h = [...document.querySelectorAll('[data-arg-heros]')].find((e) => e.getClientRects().length); const a = h && h.querySelector('.n-v4-inconnu'), b = h && h.querySelector('.n-v4a-raison'); if (!a || !b) return null;
+          const bo = (e) => { const r = document.createRange(); r.selectNodeContents(e); return [...r.getClientRects()].filter((x) => x.width > 1 && x.height > 1); }, A = a.getBoundingClientRect(), B = bo(b); return { a: [A.top, A.bottom].map(Math.round), b: [Math.min(...B.map((x) => x.top)), Math.max(...B.map((x) => x.bottom))].map(Math.round), x: B.some((r) => r.left < A.right && r.right > A.left && r.top < A.bottom && r.bottom > A.top) }; });
+        if (g || !vrai.vendu(ym)) dit(g && !g.x, `${q} Argent · Bénéfice : « — » et sa raison ne se recouvrent pas`, JSON.stringify(g)); }
       if (muet && vrai.vendu(ym)) dit(/au moins/.test(await pg.locator('[data-arg-vendu]').filter({ visible: true }).first().innerText().catch(() => '')), `${q} Argent · vendu dit « au moins »`);
       if (!muet) {
         egal(`${q} Argent · ventes du mois`, await lire('[data-arg-vendu]', 'data-arg-ventes'), vrai.nVendu(ym));
