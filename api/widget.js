@@ -905,7 +905,7 @@ export function recuDuMoisPublie(publie, ym, maintenant = Date.now()) {
   if (!publie.recu || typeof publie.recu !== 'object' || Array.isArray(publie.recu)) return vide('ancienne-app');
   const recu = publie.recu[ym] == null ? 0 : Number(publie.recu[ym]);
   if (!isFinite(recu) || recu < 0) return vide('illisible');
-  if (zeroPasSuPeriode(recu, publie.luDepuis, ym)) return vide('pasRelu');   // (1er janv. 2027) la règle de l'app : src/periodeLue.js
+  if (recu === 0 && /^\d{4}-\d{2}$/.test(String(publie.luDepuis || '')) && String(publie.luDepuis) < ym) return vide('pasRelu');   // (1er janv. 2027) un 0 se prouve : la règle de l'app (`recuPublie`, src/periodeLue.js), écrite ici comme le reste de cette lecture
   const src = (publie.sources && typeof publie.sources === 'object') ? publie.sources : null;
   if (!src) return vide('illisible');
   const manque = Object.entries(src).filter(([, v]) => v === 'pasSu').map(([k]) => k);
@@ -1254,9 +1254,10 @@ export default async function handler(req, res) {
       moneySource, // 'app' = identique à l'écran de l'app · 'emails' = repli
       // (17 déc., lot stats-tous-sites) Le repli sur les e-mails ne voit que les ventes VINTED : Leboncoin, eBay et Vestiaire
       // n'y sont pas ⇒ « au moins », les sites manquants NOMMÉS (jamais Vinted seul présenté comme le CA du mois).
-      moneyAuMoins: !venduPasSu && (moneyNonComptees > 0 || moneySource === 'emails' || photoVieille), moneyNonComptees,
+      moneyAuMoins: moneyNonComptees > 0 || moneySource === 'emails' || photoVieille, moneyNonComptees,
       moneyManque: moneySource === 'emails' ? ['Leboncoin', 'eBay', 'Vestiaire'] : [],
 
+      ...(venduPasSu ? { moneyAuMoins: false } : {}),   // « — » n'est pas « au moins »
       ...recu,
       // (27 déc.) `pending` et `available` : le porte-monnaie LU (en attente, disponible) ; `aVenir` : les ventes en cours, tous sites.
       pending: snap && snap.enAttente != null ? snap.enAttente : null,
