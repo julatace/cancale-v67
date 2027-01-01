@@ -463,6 +463,7 @@ sans la fonction.
 ---
 
 ## 9. État actuel et décisions récentes
+- **1er janv. · Écrans justes** : tous les écrans revus, banc `tour-visuel` · `2027-01-01-v22-ecrans.md` · geste : aucun.
 - **1er janv. · Caisse FERMÉE par défaut** (`VRM_PAIEMENTS_OUVERTS=1` sur Vercel, sur le mot de Julien) ; droits de chaque offre contrôlés route par route (`audit-offres-routes`, `audit-offres-textes`) · `2027-01-01-offres-*.md`.
 - **1er janv. · Extension 5.825.0** : chaque fonction à son offre, un article compté une fois ; zones v20 et v21 : `2027-01-01-*.md` ; 5.824.0 : paquet de la boutique à part (aucun message automatique, rien de Vinted ne part avant SON « Oui » : `2027-01-01-conformite.md`) · geste : installer 5.825.0, déposer `public/VRM-extension-webstore.zip` en suivant `docs/web-store/SOUMETTRE.md`.
 - **1er janv. · Vinted vers eBay, toutes les catégories (Julien : « l'application doit pouvoir s'adapter »)** : la plus proche choisie, « à vérifier » ; auto : même famille, sinon UNE question par catégorie (`vrm_ebay_reponses`) ; 2 519 feuilles, 0 bloquée · `2027-01-01-vers-ebay.md` · geste : l'essai de `2027-01-01-essai-vers-ebay.md`.
