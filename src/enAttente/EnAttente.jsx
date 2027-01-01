@@ -59,7 +59,7 @@ import { lireDictee, poserDictee } from '../publier/dictee.js';
 import { ChoixEtatIA, RepereDefaut, useEtatIA } from '../publier/ChoixEtatIA.jsx';   // (27 déc.) l'état de l'article : c'est lui qui décide
 import { etatIAPour, etatApresChoix, lireEtatIA } from '../publier/etatChoisi.js';
 import { deciderDefaut, incoherenceEtat, defautsEnAttente, phrasesGardees } from '../publier/defauts.js';
-import { planAnnonce, vueApresAnalyse } from '../publier/autonomie.js';
+import { planAnnonce, concordent, vueApresAnalyse } from '../publier/autonomie.js';
 import { prixDepart } from '../publier/prixDepart.js';
 import { publierSeulDansOffre, publierSeulAllume, decisionPublierSeul, provenances, noterJournalSeul, CLE_JOURNAL_SEUL } from '../publier/publierSeul.js';   // (22 déc. soir) « Publier tout seul »
 import { lireReglagesPublier, changerReglagePublier, CLE_PUBLIER_REGLAGES } from '../publier/reglagesPublier.js';
@@ -944,8 +944,11 @@ export function Creer({ M, ouverte, onFermer, onCree, global = false, appareil =
       const val = (x) => (x && typeof x === 'object' ? String(x.valeur || '') : String(x || ''));
       const iaDe = (k) => (k === 'categorie' && tout && tout.categorie && Array.isArray(tout.categorie.noms) ? tout.categorie.noms.join(' > ') : k === 'marque' && tout && tout.marque ? val(tout.marque) : ia ? val(ia[k]) : '');
       const saisiDe = (k) => String((refDit.current[k]) || (marques[k] ? '' : refV.current[k]) || '').trim();
+      // (1er janv.) SA catégorie habituelle n'est pas une lecture de CETTE photo : elle confirme l'IA, elle ne la contredit pas (même règle que la série, src/serie/analyse.js).
+      const catIa = iaDe('categorie'), habC = val(pr.categorie);
+      const catRegles = rr.categorie.length ? [rr.categorie[0]] : habC && (!catIa || concordent('categorie', catIa, habC)) ? [habC] : [];
       const lectures = {
-        categorie: { ia: iaDe('categorie'), regles: [...new Set([val(pr.categorie), ...rr.categorie].filter(Boolean))].slice(0, 1), saisi: saisiDe('categorie') },
+        categorie: { ia: catIa, regles: catRegles, saisi: saisiDe('categorie') },
         marque: { ia: iaDe('marque'), regles: rr.marque, saisi: saisiDe('marque') },
         taille: { ia: iaDe('taille'), regles: rr.taille, saisi: saisiDe('taille') },
       };
