@@ -70,7 +70,7 @@ const SONDE = (pg) => pg.evaluate(() => {
 
 // Un vendeur NEUF, abonné (essai) et pas le propriétaire : le parcours lit `proprietaire` dans la réponse de l'abonnement
 // (lireProprietaire ⇒ /api/compte?mode=abonnement) — même forme que nouveau-vendeur-parcours.cjs.
-const API_NOUVEAU = (u) => (/mode=abonnement/.test(u) ? { body: { ok: true, proprietaire: false, acces: true, lecture: true, etat: 'essai', jours: 7 } }
+const API_NOUVEAU = (u) => (/mode=abonnement/.test(u) ? { body: { ok: true, proprietaire: false, acces: true, lecture: true, etat: 'essai', jours: 3, actif: true, plan: 'pro', statut: 'trialing', finEssai: new Date(Date.now() + 3 * 864e5).toISOString() } }
   : /mode=proprietaire/.test(u) ? { body: { ok: true, proprietaire: false } } : null);
 
 // ── X. L'EXTENSION : UN BOUTON, AUCUN TUTO ─────────────────────────────────────────────────

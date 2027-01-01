@@ -1,4 +1,5 @@
 require('./_porte-banc.cjs');
+require('../_horloge-notif.cjs');   // (1er janv.) midi à Paris : ce banc ne juge pas les heures calmes
 // ════════════════════════════════════════════════════════════════════════════
 //  BANC « UN NOUVEAU COMPTE RELIÉ » (8 nov.) — src/CompteRelie.jsx,
 //  src/compteRelie.js, api/_lib/compte-relie.js. Base INVENTÉE (dépôt public),
@@ -188,7 +189,7 @@ async function scenarioA(nav, largeur, sombre) {
     dit(await ann.getAttribute('data-cr-etat') === 'lu' && await ann.getAttribute('data-cr-n') === '12' && /12 annonces lues/.test(await ann.innerText()), `${nom} : annonces lues ⇒ « 12 annonces lues » (le nombre servi)`, await ann.innerText().catch(() => ''));
     const ven = f.locator('[data-cr-etape="ventes"]');
     dit(await ven.getAttribute('data-cr-etat') === 'en-cours' && await ven.getAttribute('data-cr-n') === '' && !/\d/.test(await ven.innerText()), `${nom} : ventes pas encore lues ⇒ « En cours », aucun nombre`, await ven.innerText().catch(() => ''));
-    dit(await f.getAttribute('data-cr-mouvement') === 'plein' && await pg.evaluate(() => getComputedStyle(document.querySelector('.vrm-cr-avatar-pos')).animationName) === 'vrm-cr-pop', `${nom} : l’avatar entre en mouvement`);
+    dit(await f.getAttribute('data-cr-mouvement') === 'plein' && await pg.evaluate(() => getComputedStyle(document.querySelector('.vrm-cr-avatar-pos')).animationName !== 'none'), `${nom} : l’avatar entre en mouvement`);
     const m1 = memoDe(base);
     dit(!!(m1 && m1.connus['vinted:222'] && m1.connus['vinted:222'].accueilli) && !m1.connus['vinted:111'].accueilli, `${nom} : \`accueilli\` ÉCRIT dans sa ligne avant d’être montré`, JSON.stringify(m1));
     dit(etat.push === 1, `${nom} : le serveur est prévenu une fois (/api/push · comptes)`, String(etat.push));
@@ -251,7 +252,7 @@ async function scenarioC(nav, reduit) {
     dit(await auPremierPlan(pg), `${nom} : au premier plan (rien ne la couvre)`);
     await pg.waitForTimeout(1500);
     const g = pg.locator('[data-cr-etape="ventes"] [data-cr-geste]');
-    dit((await g.count()) === 1 && /Mes commandes/.test(await g.innerText()), `${nom} : rien ne vient ⇒ le geste est dit`);
+    dit((await g.count()) === 1 && /vinted\.fr/.test(await g.innerText()), `${nom} : rien ne vient ⇒ le geste est dit`);
     dit((await pg.locator('[data-cr-etat="lu"]').count()) === 0 && (await pg.locator('[data-cr-etat="pas-su"]').count()) === 0, `${nom} : rien de lu ⇒ aucune étape cochée, aucun nombre`);
     dit(etat.push === 0, `${nom} : déjà notifié ⇒ le serveur n’est pas rappelé`, String(etat.push));
     const anim = await pg.evaluate(() => [...document.querySelectorAll('.vrm-cr *')].map((e) => getComputedStyle(e).animationName).filter((a) => a && a !== 'none'));

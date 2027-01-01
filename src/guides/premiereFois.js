@@ -69,7 +69,7 @@ export const GUIDES = Object.freeze({
   // L'extension « connectée » + l'onglet vinted.fr ouvert.
   extension: [
     { cle: 'etat', cible: '[data-ecran-extension] .n-br-tete' },
-    { cle: 'onglet', cible: '[data-ecran-extension] [data-ext-compte-etat]' },
+    { cle: 'onglet', cible: '[data-ecran-extension] [data-ext-compte-etat], [data-ecran-extension] [data-tc-ligne]' },
   ],
 });
 export const CLES_GUIDES = Object.freeze(Object.keys(GUIDES));

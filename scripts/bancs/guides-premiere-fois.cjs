@@ -39,6 +39,10 @@ const TOUS = ['publier', 'republier', 'favoris', 'bordereau', 'retrait', 'offre'
 function baseSauf(sauf, opts = {}) {
   const b = baseNeuve(opts);
   const m = b.lignes.find((l) => l.id === 'main');
+  // (1er janv.) Ce banc juge « Imprimer » : la vente 51001 attend son 1er bordereau (ni imprimé, ni déjà chez le transporteur, encore dans les temps).
+  delete m.data.vinted_bords_printed;
+  b.lignes = b.lignes.filter((l) => l.id !== 'email_track_mondialrelay_31415926');
+  const bord = b.lignes.find((l) => l.id === 'email_bord_51001'); if (bord) bord.data.dateLimite = new Date(Date.now() + 3 * 864e5).toISOString();
   m.data.vrm_numero_ecrit = { actif: false, depuis: new Date().toISOString(), choisi: new Date().toISOString() };   // la question des cartons répondue
   m.data.vrm_guides_vus = { v: 1, vus: Object.fromEntries(TOUS.filter((k) => !sauf.includes(k)).map((k) => [k, '2026-12-01T00:00:00Z'])) };
   return b;

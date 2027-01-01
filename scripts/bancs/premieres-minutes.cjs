@@ -150,8 +150,8 @@ async function neuf(nav, W, theme) {
   dit(g && g.carteDansCarte === 0, `${T} N1 une seule carte`);
   dit(!(await deborde(o.pg)), `${T} N1 rien ne déborde`);
   await capture(o.pg, `pm-${W}-${theme}-1-neuf`, true);
-  // N3 — « Vérifier mon installation » vit dans Paramètres → Aide.
-  await o.pg.goto(`http://localhost:${PORT}/?tab=settings`, { waitUntil: 'domcontentloaded' });
+  // N3 — « Vérifier mon installation » vit dans Paramètres → Aide → « Tout va bien » (sous le panneau, V4).
+  await o.pg.goto(`http://localhost:${PORT}/?tab=settings&reglage=toutvabien`, { waitUntil: 'domcontentloaded' });
   await o.pg.waitForSelector('[data-sous-ouvrir="verifier"], [data-verif-installation]', { timeout: 15000 }).catch(() => {});
   await o.pg.click('[data-sous-ouvrir="verifier"]', { timeout: 15000 }).catch(() => {});   // sa catégorie est ouverte par _reglages-compat
   await attendre(o.pg, async () => { const v = await verif(o.pg); return v && v.passu === '0'; }, 8000);
@@ -198,7 +198,7 @@ async function installe(nav, W, theme) {
   const g = await guide(o.pg);
   dit(!g, `${T} I1 compte installé : aucune étape affichée`, JSON.stringify(g));
   dit(!(await o.pg.$('[data-guide-numerotation]')), `${T} I1 aucune question de numérotation`);
-  await o.pg.goto(`http://localhost:${PORT}/?tab=settings`, { waitUntil: 'domcontentloaded' });
+  await o.pg.goto(`http://localhost:${PORT}/?tab=settings&reglage=toutvabien`, { waitUntil: 'domcontentloaded' });
   await o.pg.waitForSelector('[data-reglage-verifier], [data-sous-ouvrir="verifier"], [data-verif-installation]', { timeout: 15000 }).catch(() => {});
   await o.pg.waitForTimeout(800);
   const vu = await verif(o.pg);
