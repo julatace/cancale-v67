@@ -153,7 +153,7 @@ const segment = async (pg, i) => { await pg.locator('[data-vn="ventes"] .n-segme
       if (tel) {
         const c = await pg.evaluate(() => ({ n: (document.querySelector('[data-vq-case="retours"]') || { getAttribute: () => null }).getAttribute('data-colis-onglet-n'), liste: [...document.querySelectorAll('[data-toutes-vente]')].filter((e) => e.getClientRects().length).length }));
         dit(c.n === '11' && m.groupe === 'ouvert' && m.n === 11, `la case « Retours 11 » ouvre « Retours et litiges · 11 », déplié (${c.n} · ${m.groupe} · ${m.n})`);
-        dit(m.rangs.length + c.liste === 11, `chaque retour une seule fois : ${m.rangs.length} en cartes + ${c.liste} dans la liste = 11`);
+        dit(m.rangs.length + Number(m.bouton) === 11 && c.liste === 0, `chaque retour une seule fois : ${m.rangs.length} en cartes + ${m.bouton} repliés = 11, aucun redit dans la liste (${c.liste})`);
       } else {
         dit(m.groupe === 'replie' && m.n === 11, `UN groupe « Retours et litiges · 11 », replié (${m.groupe} · ${m.n})`);
         await pg.locator('[data-vr-groupe] .n-groupe-repli').first().click({ timeout: 5000 }).catch(() => {});

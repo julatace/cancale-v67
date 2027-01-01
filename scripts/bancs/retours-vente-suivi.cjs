@@ -61,7 +61,7 @@ function baseSuivi() {
 function mesure(TX) {
   const vis = (e) => { if (!e || !e.getClientRects().length) return false; const cs = getComputedStyle(e); return cs.visibility !== 'hidden' && Number(cs.opacity) > 0; };
   const rang = (tx) => { const r = [...document.querySelectorAll(`[data-retour="${tx}"]`)].find(vis); if (!r) return null;
-    const et = r.querySelector('[data-vr-etape], .n-pastille'); const sous = r.querySelector('.n-tt-article-sous, .n-rangee-sous');
+    const et = r.querySelector('.vra-mot, [data-vr-etape], .n-pastille'); const sous = r.querySelector('.vra-sous, .n-tt-article-sous, .n-rangee-sous');
     const g = [...r.querySelectorAll('[data-vr-geste]')].find(vis);
     return { suivi: r.getAttribute('data-retour-suivi'), etat: r.getAttribute('data-retour-suivi-etat'), colis: r.getAttribute('data-retour-colis'), code: r.getAttribute('data-retour-code'), num: r.getAttribute('data-retour-num'),
       preuve: r.getAttribute('data-retour-preuve'), etape: et ? et.textContent.trim() : '', sous: sous ? sous.textContent.trim() : '', geste: g ? g.textContent.trim() : '' }; };
@@ -93,7 +93,7 @@ const segment = async (pg, i) => { await pg.locator('[data-vn="ventes"] .n-segme
       console.log(`\n── Ventes · suivi des retours · ${W} · ${th}`);
       const { ctx, pg, erreurs } = await ouvrirVentes(nav, { W, sombre, b });
       await segment(pg, 1);
-      if (tel) { await pg.locator('[data-vn-acces-ouvrir]').first().click({ timeout: 5000 }).catch(() => {}); await pg.waitForTimeout(800); }
+      if (tel) { await pg.locator('[data-vq-case="retours"]').first().click({ timeout: 5000 }).catch(() => {}); await pg.waitForTimeout(1500); await pg.locator('[data-vr-anciens]').first().click({ timeout: 1500 }).catch(() => {}); await pg.waitForTimeout(400); }   // (1er janv. 2027) au téléphone : la case « Retours et litiges », une liste par avancement
       else { const replie = await pg.evaluate(() => (document.querySelector('[data-vr-groupe]') || {}).getAttribute && document.querySelector('[data-vr-groupe]').getAttribute('data-vr-groupe'));
         if (replie === 'replie') await pg.locator('[data-vr-groupe] .n-groupe-repli').first().click({ timeout: 5000 }).catch(() => {}); await pg.waitForTimeout(700); }
       await attendre(pg, (T) => !!document.querySelector(`[data-retour="${T.A}"][data-retour-suivi]`), 15000, T);
@@ -101,14 +101,14 @@ const segment = async (pg, i) => { await pg.locator('[data-vn="ventes"] .n-segme
       await pg.waitForTimeout(500);
       const m = await pg.evaluate(mesure, T);
       await pg.screenshot({ path: path.join(SHOTS, `retours-suivi-${W}-${th}.png`) });
-      dit(m.enRoute === 2 && /Retours en route · 2/.test(m.enRouteTexte), `S « Retours en route · 2 » (${m.enRoute} · « ${m.enRouteTexte} »)`);
+      dit(tel ? m.enRoute === 1 && /En chemin vers toi · 1/.test(m.enRouteTexte) : m.enRoute === 2 && /Retours en route · 2/.test(m.enRouteTexte), `S « Retours en route · 2 » (${m.enRoute} · « ${m.enRouteTexte} »)`);
       dit(m.A && m.A.suivi === '85000001' && m.A.colis === 'transit' && /En transit/.test(m.A.etape) && /85000001/.test(m.A.sous), `S A : n° 85000001 et « En transit »`, m.A);
       dit(m.B && m.B.colis === 'point' && m.B.code === '482913' && /point relais/i.test(m.B.etape) && /482913/.test(m.B.sous), `S B : « Au point relais », code LU 482913`, m.B);
       dit(m.D && m.D.etat === 'pas-lu' && /suivi pas encore lu/.test(m.D.sous) && !m.D.preuve, `S D : « suivi pas encore lu », jamais arrivé`, m.D);
       dit(m.C && m.C.num === '403' && m.C.preuve === 'email' && (tel || /Remettre en ligne/.test(m.C.geste)) && /arrivé selon le suivi/.test(m.C.sous), `S C : revenu sous SON N° 403 (preuve e-mail), « Remettre en ligne »`, m.C);
       dit(m.deborde <= 1, `rien ne déborde (${m.deborde})`);
       if (tel) {
-        await pg.locator(`[data-retour="${T.B}"]`).first().click({ timeout: 5000 }).catch(() => {});
+        await pg.locator(`[data-retour="${T.B}"] button`).first().click({ timeout: 5000 }).catch(() => {});
         await pg.waitForTimeout(800);
         const f = await pg.evaluate(() => { const fr = [...document.querySelectorAll('[data-vr-frise] [data-vr-frise-etape]')].map((e) => ({ k: e.getAttribute('data-vr-frise-etape'), f: e.getAttribute('data-fait'), t: e.textContent.trim() }));
           const c = document.querySelector('[data-vr-colis-code]'); return { fr, code: c ? c.getAttribute('data-vr-colis-code') : null, gestes: [...document.querySelectorAll('[data-vr-gestes] [data-vr-geste]')].map((e) => e.getAttribute('data-vr-geste')) }; });
@@ -116,7 +116,7 @@ const segment = async (pg, i) => { await pg.locator('[data-vn="ventes"] .n-segme
         dit(f.fr.length === 4 && f.fr.map((x) => x.t).join(' · ') === 'Retour accepté · Expédié par l’acheteur · En transit · Arrivé au point' && f.fr.every((x) => x.f === '1') && f.code === '482913',
           `F la feuille de B : frise et code (${f.fr.map((x) => x.t + ':' + x.f).join(' · ')} · ${f.code})`, f);
         await pg.keyboard.press('Escape'); await pg.waitForTimeout(300);
-        await pg.locator(`[data-retour="${T.D}"]`).first().click({ timeout: 5000 }).catch(() => {});
+        await pg.locator(`[data-retour="${T.D}"] button`).first().click({ timeout: 5000 }).catch(() => {});
         await pg.waitForTimeout(700);
         const fd = await pg.evaluate(() => ({ fr: [...document.querySelectorAll('[data-vr-frise] [data-vr-frise-etape]')].map((e) => e.getAttribute('data-fait')).join(''), su: (document.querySelector('[data-vr-colis-suivi]') || {}).textContent || '' }));
         await pg.screenshot({ path: path.join(SHOTS, `retours-suivi-${W}-${th}-feuille-d.png`) });

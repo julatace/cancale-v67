@@ -19,6 +19,8 @@ import './retours-assembles.css';
 
 const ICONE = { regler: 'alert', arrive: 'box', chemin: 'truck', attente: 'clock', fini: 'check' };
 function Nouveautes({ site, fiches }) { useNouveautes(genreLitige(site, 'vente') || 'litiges', React.useMemo(() => itemsNouveaute(fiches), [fiches])); return null; }
+// « suivi pas encore lu » passe à la fin : l'acheteur et le compte d'abord.
+const sousRetour = (r) => { const p = tr('vr.suivi.pasLu'), L = String(r.sous || '').split(' · '); return L[0] === p ? [...L.slice(1), p].join(' · ') : r.sous; };
 const Trajet = ({ n, mot }) => <span className="vra-trajet" data-vra-points={n || ''}>{n ? <span className="vra-points" aria-hidden="true">{[1, 2, 3, 4].map((k) => <i key={k} data-fait={k <= n ? '1' : '0'}/>)}</span> : null}<span className="vra-mot">{mot}</span></span>;
 
 function Ligne({ x, Photo, Icon, ordinateur, onOuvrir }) {
@@ -34,7 +36,7 @@ function Ligne({ x, Photo, Icon, ordinateur, onOuvrir }) {
         <span className="vra-texte">
           <span className="vra-titre">{f ? <MarqueNouveau genre={genreLitige(x.site, 'vente') || 'litiges'} id={f.cle} t={f.t}/> : null}{titre}</span>
           <Trajet n={pointsDuTrajet(r)} mot={mot}/>
-          <span className="vra-meta">{num ? <Plaque numero={num}/> : null}<span className="vra-sous">{f ? (compte ? <span className="vra-compte" data-lsi-compte={compte}><IconeCompte/>{compte}</span> : null) : r.sous}</span></span>
+          <span className="vra-meta">{num ? <Plaque numero={num}/> : null}<span className="vra-sous">{f ? (compte ? <span className="vra-compte" data-lsi-compte={compte}><IconeCompte/>{compte}</span> : null) : sousRetour(r)}</span></span>
         </span>
         {ordinateur && !f && r.action ? null : Icon ? <span className="vra-chevron" aria-hidden="true"><Icon name="chevron" size={16}/></span> : null}
       </button>
@@ -51,7 +53,8 @@ export default function RetoursAssembles({ rangs = [], litiges = [], passSu = ''
   const pleins = groupes.filter((g) => g.lignes.length), tous = pleins.flatMap((g) => g.lignes);
   const choix = pleins.some((g) => g.etape === filtre) ? filtre : '';
   const montres = pleins.filter((g) => !choix || g.etape === choix).map((g) => ({ ...g, ouvert: g.etape !== 'fini' || finis || choix === 'fini' }));
-  const vus = montres.filter((g) => g.ouvert).flatMap((g) => g.lignes);
+  // Tout est dans cette liste, même replié ou filtré : la liste des ventes dessous ne redit aucune de ces ventes (par SON n°).
+  const vus = tous;
   usePublierMontrees(vus.flatMap((x) => [x.f && x.f.identite.sorte === 'transaction' ? x.f.identite.valeur : '', x.r && !ordinateur ? x.r.montre || x.r.tx : '']));
   const manque = litiges.filter(([, r]) => r && r.etat !== 'lu' && r.etat !== 'encours');
   const ouverte = choisie ? tous.find((x) => x.cle === choisie) || null : null, fermer = () => setChoisie('');
