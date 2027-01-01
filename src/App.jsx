@@ -21947,10 +21947,15 @@ const rejouerInventaireLocal = () => {
 function useRejouerInventaire(pret) {
   React.useEffect(() => {
     if (!pret) return undefined;
-    const f = () => { rejouerInventaireLocal(); };
-    const t = setTimeout(f, 1500);
-    window.addEventListener('online', f);
-    return () => { clearTimeout(t); window.removeEventListener('online', f); };
+    // (1er janv. 2027) `online` seul arrivait AVANT que la garde hors ligne soit levée : l'envoi était refusé et rien ne réessayait, les
+    // saisies restaient sur l'appareil jusqu'à la prochaine ouverture. `EVT_RETOUR` part une fois la garde levée ; un envoi raté
+    // se retente (3 s, puis le double, 4 min au plus).
+    let t = null, essai = 0, vivant = true;
+    const f = async () => { clearTimeout(t); const r = await rejouerInventaireLocal(); if (!vivant) return;
+      if (r === 'ko') { clearTimeout(t); t = setTimeout(f, Math.min(240000, 3000 * 2 ** essai++)); } else essai = 0; };
+    t = setTimeout(f, 1500);
+    window.addEventListener('online', f); window.addEventListener(EVT_RETOUR, f);
+    return () => { vivant = false; clearTimeout(t); window.removeEventListener('online', f); window.removeEventListener(EVT_RETOUR, f); };
   }, [pret]);
 }
 // Les onglets qui montrent COLIS hors réseau (`cat_bord`, et ceux qui y mènent).
