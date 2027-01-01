@@ -64,7 +64,7 @@ export function OffrePasLue({ muet = false }) {
   React.useEffect(() => { setTard(false); const t = setTimeout(() => setTard(true), 2500); return () => clearTimeout(t); }, [essai]);
   if (muet || !tard) return null;
   return (
-    <div data-offre-pas-lue="" role="status" style={{ margin: 16, padding: 16, border: '1px solid var(--n-trait)', borderRadius: 10, background: 'var(--n-carte)', color: 'var(--n-encre)', display: 'grid', gap: 12, justifyItems: 'start', fontSize: 14, lineHeight: 1.45 }}>
+    <div data-offre-pas-lue="" role="status" style={{ maxWidth: 640, boxSizing: 'border-box', margin: 16, padding: 16, border: '1px solid var(--n-trait)', borderRadius: 10, background: 'var(--n-carte)', color: 'var(--n-encre)', display: 'grid', gap: 12, justifyItems: 'start', fontSize: 14, lineHeight: 1.45 }}>
       <span>{tr('pl.offre.passu')}</span>
       <button type="button" className="sb-touche" style={{ minHeight: 44 }} onClick={() => { setEssai((n) => n + 1); try { window.dispatchEvent(new Event('vrm-abonnement-relire')); } catch (_) {} }}>{tr('commun.reessayer')}</button>
     </div>
