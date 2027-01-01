@@ -13,7 +13,7 @@ const path = require('path');
 const { chromium } = require(path.join(__dirname, '..', '..', 'node_modules', 'playwright'));
 const { metaVersData } = require('./_meta.cjs');
 const fs = require('fs'), http = require('http');
-const DIST = path.join(__dirname, '..', '..', 'dist');
+const DIST = process.env.BANC_DIST || path.join(__dirname, '..', '..', 'dist');
 const PORT = Number(process.env.BANC_PORT || process.env.PORT || 4627);
 const SHOTS = process.env.SHOTS || '';
 const URL0 = process.env.BANC_URL || `http://localhost:${PORT}`;
@@ -112,11 +112,11 @@ const rangee = (pg, tx) => pg.evaluate((sel) => {
   const row = document.querySelector(sel);
   const vw = window.innerWidth, vis = (e) => { const r = e.getBoundingClientRect(); return r.width > 0 && r.height > 0; };
   const pile = row && row.querySelector('[data-lot-pile]');
-  const liste = row && row.querySelector('[data-lot-liste]');
+  const liste = row && row.querySelector('[data-lot-deux]');   // (1er janv. 2027) les articles à la place du titre
   const txt = row ? row.innerText.replace(/\s+/g, ' ') : '';
   return { existe: !!row, txt, pile: pile ? pile.getAttribute('data-lot-pile') : null,
     arts: liste ? [...liste.querySelectorAll('[data-lot-art]')].filter(vis).map((li) => ({ item: li.getAttribute('data-lot-art'), num: li.getAttribute('data-lot-art-num'), t: li.innerText.replace(/\s+/g, ' ') })) : [],
-    prix: row ? row.getAttribute('data-vn-prix') : null,
+    nums: liste ? liste.getAttribute('data-lot-nums') : null, prix: row ? row.getAttribute('data-vn-prix') : null,
     hors: [...(row ? row.querySelectorAll('*') : [])].filter((e) => vis(e) && !e.closest('svg') && e.getBoundingClientRect().right > vw + 1).length,
     deb: document.documentElement.scrollWidth - vw };
 }, RANG(tx));
@@ -146,7 +146,7 @@ const capture = async (pg, nom) => { if (SHOTS) await pg.screenshot({ path: path
         const s = await rangee(pg, '8001'), s3 = await rangee(pg, '8002');
         dit(/Lot · 2 articles/.test(s.txt) && !/Lot 2 articles/.test(s.txt) && !/\b2 lots\b/i.test(s.txt), 'R1 « Lot · 2 articles », jamais le titre brut ni « 2 lots »', s.txt.slice(0, 160));
         dit(s.arts.map((a) => a.item + ':' + a.num).join() === '7001:237,7002:273' && /42/.test(s.arts[0] && s.arts[0].t) && /43/.test(s.arts[1] && s.arts[1].t), 'R2 la rangée liste les 2 articles : N°237 (42), N°273 (43), par identifiant', JSON.stringify(s.arts));
-        dit(s3.arts.map((a) => a.item + ':' + a.num).join() === '7011:301,7012:,7013:303' && /—/.test((s3.arts[1] || {}).t || ''), 'R2b lot de 3 aux titres identiques : N°301, « N° — », N°303', JSON.stringify(s3.arts));
+        dit(s3.arts.map((a) => a.item + ':' + a.num).join() === '7011:301,7012:' && s3.nums === '301,,303' && /303/.test((s3.arts[1] || {}).t || '') && /—/.test((s3.arts[1] || {}).t || ''), 'R2b lot de 3 aux titres identiques : N°301, « N° — », N°303', JSON.stringify(s3.arts));
         dit(s.pile === '2' && s3.pile === '3', 'R3 la vignette est la pile (2 et 3 photos)', `${s.pile} ${s3.pile}`);
         dit(/80/.test(String(s.prix || '')) && /90/.test(String(s3.prix || '')), 'R3b le prix de la rangée reste celui du LOT (80 €, 90 €)', `${s.prix} ${s3.prix}`);
         dit(s.deb <= 1 && s.hors === 0, 'D1 la rangée ne déborde pas', `${s.deb} px, ${s.hors}`);
