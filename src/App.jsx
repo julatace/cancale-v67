@@ -22858,7 +22858,7 @@ async function lireLitigesVinted() {
   } catch (_) { return null; }
 }
 async function changerCompteVrm(question = null) {   // `question` : SES mots, selon l'écran d'où vient le toucher (la feuille « L'extension »)
-  await seDeconnecter({ question: question && question.title ? question : { title: 'Changer de compte VRM ?', desc: 'Tu seras déconnecté de ce compte sur cet appareil, puis tu pourras te connecter avec le compte VRM qui porte ce compte Vinted.', ok: 'Me déconnecter', cancel: 'Annuler' } });
+  await seDeconnecter({ question: question && question.title ? { ...question, ok: tr('rt.deco.ok'), cancel: tr('rt.annuler') } : { title: 'Changer de compte VRM ?', desc: 'Tu seras déconnecté de ce compte sur cet appareil, puis tu pourras te connecter avec le compte VRM qui porte ce compte Vinted.', ok: 'Me déconnecter', cancel: 'Annuler' } });
 }
 // (9 déc., lot ebay-import-reussite) La carte « Ta première vente eBay ! » : décidée UNE fois par la coque (marqueur
 // synchronisé posé à la décision), gardée ici pour la session, montrée en tête d'Aujourd'hui (src/ecrans/Comptabilite.jsx, avant les alertes) jusqu'à « Plus tard ».
