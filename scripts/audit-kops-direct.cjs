@@ -16,6 +16,7 @@
 //   E  un onglet laissé ouvert continue de transmettre après 2000 messages (le plafond est par heure)
 //   F  une écriture ratée ⇒ rien n'est annoncé ; réussie ensuite ⇒ annoncé alors
 //   G  la veille de l'app reconnaît les lignes de Kops (achats, liens, conversations, retours) ; aucune autre ligne privée
+//   H  « au point » : l'extension (la carte) et l'app (« À retirer », son lieu) lisent la MÊME phrase de la même façon
 // `--mutations` : chaque règle réaffaiblie ⇒ ROUGE.   `--src dossier` : un autre arbre (preuve sur le code d'avant).
 'use strict';
 const fs = require('fs'), path = require('path'), vm = require('vm'), os = require('os');
@@ -139,6 +140,14 @@ async function juger(ext, src) {
   const q = (id) => (tr.quoiDe(id) || {}).quoi || null;
   ok(q(L) === 'achatstiers' && q(`harvest_${OWNER}_achats_liens`) === 'achatstiers' && q(`harvest_${OWNER}_messages_tiers_t3`) === 'messagestiers' && q(`harvest_${OWNER}_retours_tiers_t3`) === 'retours' && q(`harvest_${OWNER}_bordretour_tiers_12345678`) === 'retours', 'G · la veille de l’app ne connaît pas une ligne de Kops', [q(L), q(`harvest_${OWNER}_achats_liens`), q(`harvest_${OWNER}_messages_tiers_t3`), q(`harvest_${OWNER}_retours_tiers_t3`)]);
   ok(q(`harvest_${AUTRE}_forme_tiers_t3`) === null, 'G · la ligne de forme signalée pour rien');
+  // ── H ──
+  const ia = await import(pathToFileURL(path.join(src, 'importAchatsCsv.js')).href + '?v=' + Math.random());
+  for (const [f, veut] of [['Le colis est disponible au point relais', 1], ["La livraison n'a pas encore eu lieu - colis déposé en bureau de Poste ou point relais", 1], ['Prêt à être retiré', 1], ['Colis en livraison vers le point relais', 0], ['Colis déposé au point relais par le vendeur', 0], ['Commande livrée au point relais', 0], ['Commande annulée', 0], ['Colis en route', 0], ['Zorglub neuf', 0]]) {
+    const r = { cle: 'tx:1', tx: '1', via: 'kops', formulation: f, point: 'RELAIS BANC', suivi: '98', items: [] };
+    const app = (ia.suiviDeRec(r) || {}).status === 'available', ex = typeof F.ctx.tiersAuRelais === 'function' ? F.ctx.tiersAuRelais(r) : null;
+    ok(app === !!veut && ex === !!veut, `H · « ${f} » : app ${app}, extension ${ex}`);
+    const o = ia.commandeDeRec(r); ok(f === 'Zorglub neuf' || o._etatKops !== 'inconnu', `H · « ${f} » affiché « État inconnu »`);
+  }
   return ko;
 }
 function etiquette(ext) { const m = /const ETIQ_A = '([^']+)'/.exec(fs.readFileSync(path.join(ext, 'tiers-relais.js'), 'utf8')); return m ? m[1] : '__vrmTiersAchats1'; }
@@ -153,6 +162,8 @@ const MUTATIONS = [
   ['n’importe quel 401 de la page suffit', 'tiers-forme.js', '              if (!r || !r.ok) return;\n', '              if (r && r.status === 401) direSession();\n              if (!r || !r.ok) return;\n'],
   ['la levée après le tour', 'background.js', "if (d && (d.code || 't3') === outil.code) { await chrome.storage.local.remove(TIERS_DECO);", "if (0) { await chrome.storage.local.remove(TIERS_DECO);"],
   ['le plafond à vie', 'tiers-relais.js', 'if (Date.now() - naDepuis >= 3600000) { na = 0; naDepuis = Date.now(); }', ''],
+  ['au point, jamais un lieu', 'importAchatsCsv.js', "|| phraseAuPoint(phraseVintedDe(rec, ek)) ", ''],
+  ['phrase de Vinted « inconnue »', 'kopsEtats.js', " && !(e && e.etat === 'inconnu')", ''],
   ['la veille aveugle', 'tempsReel.js', "  [/^harvest_[0-9a-f-]{36}_(?:achats_tiers_t[134]|achats_liens)$/, 'achatstiers'],", ''],
 ];
 async function main() {
@@ -164,7 +175,7 @@ async function main() {
     for (const [nom, f, a, b] of MUTATIONS) {
       const d = fs.mkdtempSync(path.join(os.tmpdir(), 'kopsdirect-')); const de = path.join(d, 'vinted-sync-extension'), ds = path.join(d, 'src');
       fs.cpSync(ext, de, { recursive: true, filter: (x) => !/\.(?:zip|png|woff2)$/.test(x) }); fs.cpSync(src, ds, { recursive: true, filter: (x) => !/\.(?:png|jpe?g|webp|mp4|woff2?)$/.test(x) });
-      const c = path.join(f === 'tempsReel.js' ? ds : de, f), t = fs.readFileSync(c, 'utf8');
+      const c = path.join(fs.existsSync(path.join(ds, f)) ? ds : de, f), t = fs.readFileSync(c, 'utf8');
       if (!t.includes(a)) { console.log(`  ✗ mutation « ${nom} » : ancre introuvable`); fs.rmSync(d, { recursive: true, force: true }); continue; }
       fs.writeFileSync(c, t.replace(a, b)); const ko = await lancer(de, ds); fs.rmSync(d, { recursive: true, force: true });
       if (ko.length) { rouges++; console.log(`  ✓ mutation « ${nom} » ⇒ rouge (${ko[0].slice(0, 130)})`); } else console.log(`  ✗ mutation « ${nom} » reste VERTE`);

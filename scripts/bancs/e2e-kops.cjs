@@ -168,8 +168,12 @@ const carte = (pg) => pg.evaluate(() => { const h = document.querySelector('vrm-
     K.cmds = [cmd(6, { titre: 'Banc Campus beige', prix: '20.00', etat: 'Colis en route' }), ...K.cmds.map((c) => (c.transaction_id === TX + 5 ? cmd(5, { titre: 'Banc Forum rose', prix: '24.00', etat: AU_POINT, point: 'TABAC DU BANC' }) : c))];
     await w.evaluate(async () => { const t = await chrome.storage.local.get(null); for (const [k, v] of Object.entries(t)) if (/^vrmTiers.*(Tour|Battement)/.test(k)) await chrome.storage.local.remove(k); void 0; }).catch(() => {});
     await kp.bringToFront(); await kp.goto('https://kops.gg/home');
-    const c2 = await attendreQue(async () => { const c = await carte(kp); return c && /achat.*colis/.test(c.n || '') ? c : null; }, 40000, 150); await attendre(500); await shot(kp, '3-kops-arrivees');
-    dit(!!c2 && c2.n === '1 nouvel achat | 1 colis arrivé' && c2.cartes === '1', 'E4 : la page Kops montre 1 nouvel achat et 1 colis arrivé, en une carte', { c: await carte(kp) });
+    // Une lecture avance page par page (une requête à la fois, 1,5 à 4 s au hasard) : l'achat neuf et le colis arrivé sont dits ensemble s'ils
+    // sont lus ensemble, sinon l'un puis l'autre — chacun UNE fois.
+    const vus = []; const t0 = Date.now();
+    while (Date.now() - t0 < 45000) { const c = await carte(kp).catch(() => null); if (c && c.n && vus[vus.length - 1] !== c.n) { vus.push(c.n); await attendre(500); await shot(kp, '3-kops-arrivees-' + vus.length); } if (/colis/.test(vus.join()) && /nouvel achat/.test(vus.join())) break; await attendre(150); }
+    await attendre(9000); const c2 = await carte(kp);
+    dit(vus.some((x) => /^1 nouvel achat/.test(x)) && vus.some((x) => /1 colis arrivé/.test(x)) && c2 && Number(c2.cartes) <= 2 && Number(c2.cartes) <= vus.length, 'E4 : la page Kops montre 1 nouvel achat et 1 colis arrivé, chacun une fois', { vus, c2 });
     const neuf = await attendreQue(async () => { const l = await lire(app); return l[TX + 6] && l[TX + 5] && l[TX + 5][0].statut === 'retirer' ? l : null; }, 75000);
     await app.bringToFront(); await attendre(600); await shot(app, '4-app-neuf');
     dit(!!neuf && neuf[TX + 6].length === 1 && /TABAC DU BANC/i.test(neuf[TX + 5][0].t) && await app.evaluate(() => window.__memePage === 1), 'E5 : l’achat neuf et le colis à retirer entrent dans l’app ouverte', { l: await lire(app).then((l) => [l[TX + 5], l[TX + 6]]) });

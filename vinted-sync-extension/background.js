@@ -94966,7 +94966,7 @@ function tiersAuRelais(rec) {
   for (const k of ['formulation', 'statut', 'codeStatut', 'groupe']) {
     const s = String((rec && rec[k]) || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[_-]+/g, ' ').replace(/\s+/g, ' ').trim();
     if (!s) continue;
-    if (/annul|cancel|rembours|refund|retour|return|termin|finalis|complet|litige|dispute|\blivree?s?\b|deliver|picked up|recupere|\bsera\b|will be|en route|en livraison|vers le|achemin|transit/.test(s)) return false;
+    if (/annul|cancel|rembours|refund|retour|return|termin|finalis|complet|litige|dispute|\blivree?s?\b|deliver|picked up|recupere|\bsera\b|will be|en route|en livraison|vers le|achemin|transit|par le vendeur|expediteur/.test(s)) return false;
     if (/^(?:colis |article )?(?:prets? )?a retirer$|pret a etre retire|disponible (?:au|en|a|dans|chez).*(?:relais|retrait|consigne|casier|locker|poste)|(?:depose|arrive)e?s? .*(?:relais|retrait|consigne|casier|locker|bureau de poste)|^au (?:point )?relais$|(?:ready|available|awaiting|to)(?: for| to)? ?pick ?up|at pickup point|pickup available/.test(s)) return true;
   }
   return false;
