@@ -76,7 +76,9 @@ const EN = 'Order completed successfully. The buyer accepted the item.', FR = "C
     dit(l.includes('9103') && !l.includes('9104'), 'E1 une vente finalisée d’un compte lu en anglais est dans la file ; une annulée jamais', l);
     dit(l[0] === '9103' && l[1] === '9102' && l[l.length - 1] === '9101', 'E2 l’ordre : le mois qui se déclare, les ventes à cheval sur le 1er janvier, puis le reste', l);
     const e = f.lignes[`ext_dates_${UID}`] || {};
-    dit(Object.keys(e.mois || {}).length >= 3 && Object.values(e.mois).every((x) => x[1] === 0) && Object.values(e.mois).reduce((s, x) => s + x[0], 0) === cas.length - 1 && e.parHeure === null, 'E3 chaque mois de vente publié [finalisées, sans date] ; une seule heure vue ⇒ rythme « pas su »', e);
+    // (1er janv.) Les mois attendus sont ceux du jeu (heure de Paris), pas « au moins 3 » : début janvier, deux ventes tombent le même mois.
+    const moisP = (o) => new Date(o.date).toLocaleDateString('en-CA', { timeZone: 'Europe/Paris' }).slice(0, 7), moisVoulus = [...new Set(cas.filter((o) => o.transaction_id !== 9104).map(moisP))].sort();
+    dit(JSON.stringify(Object.keys(e.mois || {}).sort()) === JSON.stringify(moisVoulus) && Object.values(e.mois).every((x) => x[1] === 0) && Object.values(e.mois).reduce((s, x) => s + x[0], 0) === cas.length - 1 && e.parHeure === null, 'E3 chaque mois de vente publié [finalisées, sans date] ; une seule heure vue ⇒ rythme « pas su »', e);
   });
   await essaie('E ordre fixe', async () => {
     const f = faireFond({ src: SRC, lignes: {}, connecte: UID });
