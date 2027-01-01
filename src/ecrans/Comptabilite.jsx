@@ -30855,7 +30855,7 @@ function Comptabilite({ besoins = null, filtreNatif = null, accounts, only, gara
         {/* (26 déc., refonte de l'ordinateur — maquette validée par Julien) En vitrine, ces gestes sont dans LA barre d'outils (avec la
             recherche, « Filtres » et le tri), « Relier achats et ventes » en plein : plus sur la ligne du titre, où « Comptes » les couvrait. */}
         {dansPlateforme && !modeRetraits && !achatsVidePur ? (ordiAchats && vitrineAchats
-          ? <div className="vrm-achats-scan" data-achats-scan="tete">
+          ? <div className="vrm-achats-scan" data-achats-scan="tete" data-sans-heros={baseKO ? '' : undefined}>
             <><PiluleV3 icone={<IconeV3 nom="lien"/>} onClick={() => ouvrirGlisser()} attrs={{ 'data-glisser-ouvrir': 'tete' }}>{tr('glisser.entree')}</PiluleV3>
               {/* (20 déc., Julien : « Achat hors plateforme… on pourrait passer à côté ») L'entrée visible, sur la ligne du titre : elle ouvre la feuille guidée. */}
               <PiluleV3 icone={<IconeV3 nom="plus"/>} libelle={tr('ahp.feuille.titre')} onClick={() => { try { window.dispatchEvent(new Event('vrm:v2-ajouter-achat')); } catch (_) {} }} attrs={{ 'data-achat-hors-entree': 'tete' }}>{tr('ahp.entree')}</PiluleV3></></div>
