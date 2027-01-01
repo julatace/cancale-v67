@@ -60,9 +60,11 @@ const MUTATIONS = {
 };
 
 async function charger(src) {
-  const f = path.join(os.tmpdir(), `rechercheNumero-${process.pid}-${Math.random().toString(36).slice(2)}.mjs`);
-  fs.writeFileSync(f, src);
-  try { return await import(f); } finally { try { fs.unlinkSync(f); } catch (_) {} }
+  // (1er janv.) La règle dit ses phrases par `trOu` (src/i18n) : elle se charge à sa place, dans une copie, avec ce qu'elle importe.
+  const d = fs.mkdtempSync(path.join(os.tmpdir(), 'rechercheNumero-')), f = path.join(d, 'src', 'rechercheNumero.js');
+  fs.mkdirSync(path.dirname(f)); fs.writeFileSync(path.join(d, 'package.json'), '{"type":"module"}'); fs.writeFileSync(f, src);
+  require('./_copie-imports.cjs').completerImports(path.join(__dirname, '..'), d);
+  try { return await import(require('url').pathToFileURL(f).href); } finally { try { fs.rmSync(d, { recursive: true, force: true }); } catch (_) {} }
 }
 
 // Données inventées. Deux paires au MÊME titre : N°40 (annonce a40) et N°41 (a41).
