@@ -365,7 +365,7 @@ function StockMeubles({ locate = null, placeNum = null, onPlaced = null, account
   // (6 nov.) L'INVENTAIRE (src/InventaireStock.jsx) : ouvert par le bouton « Inventaire »
   // du titre (`vrm:inventaire-ouvrir`) ou par Ma journée (`DEMANDE_STOCK_INVENTAIRE`).
   const [inventaire, setInventaire] = React.useState(() => { if (Date.now() - DEMANDE_STOCK_INVENTAIRE.at < 120000) { DEMANDE_STOCK_INVENTAIRE.at = 0; return true; } return false; });
-  React.useEffect(() => { const f = () => setInventaire(true); window.addEventListener('vrm:inventaire-ouvrir', f); return () => window.removeEventListener('vrm:inventaire-ouvrir', f); }, []);
+  React.useEffect(() => { const f = () => { DEMANDE_STOCK_INVENTAIRE.at = 0; setInventaire(true); }; window.addEventListener('vrm:inventaire-ouvrir', f); return () => window.removeEventListener('vrm:inventaire-ouvrir', f); }, []);
   // (9 nov.) La feuille ouverte est dite à la coque : si le réseau coupe pendant le tour,
   // l'inventaire hors connexion la rouvre (les saisies sont sur l'appareil). Démontée AVEC
   // le réseau (changement d'écran), elle ne se rouvrira pas toute seule.
