@@ -222,7 +222,7 @@ async function juger(racine) {
     dit(!/TOTAL/.test(c1) && /TOTAL/.test(c2) && /12-34567-89012/.test(c1), 'S5 CSV des frais à 9,99 € : chaque vente, sans la ligne de total');
   } else dit(false, 'S5 csvFrais introuvable');
   const espS = L('src/ebay/EspaceEbay.jsx') || '', ifS = L('src/ebay/ImpayesFraisEbay.jsx') || '';
-  dit(/const ferme = !!\(a && a\.sommesFermees\)( \|\| sommes === false)?;/.test(espS) && (espS.match(/data-ebg-sommes-fermees/g) || []).length >= 2 && /sansTotal: !sommes/.test(ifS) && /etat === 'lu' && sommes \?/.test(ifS), 'S6 l’écran dit « Sommes dans Tout VRM » (argent, frais du mois)');
+  dit(/const ferme = !!\(a && a\.sommesFermees\)( \|\| sommes === false)?;/.test(espS) && (espS.match(/data-ebg-sommes-fermees/g) || []).length >= 2 && /sansTotal: sommes !== true,/.test(ifS) && /sommes === false \? \{ 'data-eif-total': 'ferme', 'data-ebg-sommes-fermees': 'frais' \} : \{ 'data-eif-total': 'pas-su' \}/.test(ifS) && /etat === 'lu' && sommes \?/.test(ifS), 'S6 l’écran dit « Sommes dans Tout VRM » (argent, frais du mois)');
 
   // ── B : le branchement ──
   const api = L('api/ebay.js') || '', app = L('src/App.jsx') || '', esp = L('src/ebay/espace.js') || '', ship = L('api/ship-reminders.js') || '';
