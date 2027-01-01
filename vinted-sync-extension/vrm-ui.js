@@ -1284,9 +1284,9 @@ function plateformeCachee(site) { const p = plateformeBientotDe(site); return !!
     // 5.817 (`etatchoisi`) L'état de l'article, c'est lui qui décide
     et9_lot: { fr: "L’état, pour ce lot", en: "Condition, for this batch", es: "Estado, para este lote", it: "Condizioni, per questo lotto", de: "Zustand, für diese Serie" },
     et9_article: { fr: "L’état, pour cet article", en: "Condition, for this item", es: "Estado, para este artículo", it: "Condizioni, per questo articolo", de: "Zustand, für diesen Artikel" },
-    et9_normal: { fr: "Normal", en: "Normal", es: "Normal", it: "Normale", de: "Normal" },
-    et9_critique: { fr: "Critique", en: "Strict", es: "Crítico", it: "Severo", de: "Streng" },
-    et9_toujours: { fr: "Toujours", en: "Always", es: "Siempre", it: "Sempre", de: "Immer" },
+    et9_normal: { fr: "Selon la photo", en: "From photo", es: "Según la foto", it: "Dalla foto", de: "Nach Foto" },
+    et9_critique: { fr: "Sévère", en: "Strict", es: "Severo", it: "Severo", de: "Streng" },
+    et9_toujours: { fr: "Je choisis", en: "I choose", es: "Yo elijo", it: "Scelgo io", de: "Ich wähle" },
     et9_d_normal: { fr: "Très bon état, sauf défaut net.", en: "Very good, unless a clear flaw.", es: "Muy bueno, salvo defecto claro.", it: "Ottime, salvo difetto evidente.", de: "Sehr gut, außer bei klarem Mangel." },
     et9_d_critique: { fr: "Chaque défaut visible, à vérifier.", en: "Every visible flaw, for you to check.", es: "Cada defecto visible, para comprobar.", it: "Ogni difetto visibile, da verificare.", de: "Jeder sichtbare Mangel, zum Prüfen." },
     et9_d_toujours: { fr: "Ton état, sans parler de défaut.", en: "Your condition, no flaw mentioned.", es: "Tu estado, sin hablar de defectos.", it: "Le tue condizioni, senza citare difetti.", de: "Dein Zustand, ohne Mängel zu nennen." },
@@ -2651,8 +2651,6 @@ function plateformeCachee(site) { const p = plateformeBientotDe(site); return !!
     ag6_offres: { fr: "Offres et réponses", en: "Offers and replies", es: "Ofertas y respuestas", it: "Offerte e risposte", de: "Angebote und Antworten" },
     ag6_baisse: { fr: "Prix et annonces", en: "Prices and listings", es: "Precios y anuncios", it: "Prezzi e annunci", de: "Preise und Anzeigen" },
     ag6_apresvente: { fr: 'Après-vente', en: 'After the sale', es: 'Posventa', it: 'Dopo la vendita', de: 'Nach dem Verkauf' },
-    ag6_on_1: { fr: '1 allumée', en: '1 on', es: '1 activada', it: '1 attiva', de: '1 an' },
-    ag6_on_n: { fr: '{n} allumées', en: '{n} on', es: '{n} activadas', it: '{n} attive', de: '{n} an' },
     ag6_off: { fr: 'Tout est éteint', en: 'All off', es: 'Todo apagado', it: 'Tutto spento', de: 'Alles aus' },
     // 30 déc. — les tuiles des automatisations et le menu de Paramètres en tuiles (maquette approuvée : « ok applique tout »).
     tu17_g_vendre: { fr: 'Vendre plus vite', en: 'Sell faster', es: 'Vender más rápido', it: 'Vendere più in fretta', de: 'Schneller verkaufen' },
@@ -6039,7 +6037,12 @@ function plateformeCachee(site) { const p = plateformeBientotDe(site); return !!
     of_pas_relu: { fr: "Compteurs pas relus : réessaie dans un moment", en: "Counters not read: try again in a moment", es: "Contadores no leídos: inténtalo en un momento", it: "Contatori non letti: riprova tra poco", de: "Zähler nicht gelesen: versuch es gleich nochmal" },
     of_site: { fr: "Leboncoin et Vestiaire : bientôt", en: "Leboncoin and Vestiaire: coming soon", es: "Leboncoin y Vestiaire: pronto", it: "Leboncoin e Vestiaire: in arrivo", de: "Leboncoin und Vestiaire: bald" },
     of_site_quoi: { fr: "Rien n’est capté ni envoyé ici", en: "Nothing is captured or sent here", es: "Aquí no se capta ni se envía nada", it: "Qui non si capta né si invia nulla", de: "Hier wird nichts erfasst oder gesendet" },
-    of_site_pas_su: { fr: "Offre pas lue : rien n’est capté ici. Réessaie dans un moment", en: "Plan not read: nothing is captured here. Try again in a moment", es: "Plan no leído: aquí no se capta nada. Inténtalo en un momento", it: "Piano non letto: qui non si capta nulla. Riprova tra poco", de: "Tarif nicht gelesen: hier wird nichts erfasst. Versuch es gleich nochmal" },
+    of_site_vinted: { fr: "Ouvrir Vinted", en: "Open Vinted", es: "Abrir Vinted", it: "Apri Vinted", de: "Vinted öffnen" },
+    of9_muet: { fr: "VRM ne répond pas encore", en: "VRM is not answering yet", es: "VRM aún no responde", it: "VRM non risponde ancora", de: "VRM antwortet noch nicht" },
+    of9_relit: { fr: "VRM relit ton compte…", en: "VRM is reading your account…", es: "VRM lee tu cuenta…", it: "VRM rilegge il tuo account…", de: "VRM liest dein Konto…" },
+    of9_seul: { fr: "Nouvel essai tout seul dans 10 secondes.", en: "Trying again by itself in 10 seconds.", es: "Nuevo intento solo en 10 segundos.", it: "Riprova da solo tra 10 secondi.", de: "Neuer Versuch von selbst in 10 Sekunden." },
+    of9_essaie: { fr: "Vérifie ta connexion, puis réessaie.", en: "Check your connection, then try again.", es: "Comprueba tu conexión y reinténtalo.", it: "Controlla la connessione, poi riprova.", de: "Prüf deine Verbindung und versuch es erneut." },
+    of9_relire: { fr: "Réessayer", en: "Try again", es: "Reintentar", it: "Riprova", de: "Erneut versuchen" },
   };
   const LANGUES = ['fr', 'en', 'es', 'it', 'de'];
   const langue = () => {

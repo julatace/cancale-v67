@@ -11,8 +11,8 @@
 //   · fiche 7002 N°60 : vue en ligne il y a 2 j, absente de la lecture complète (supprimée) —
 //     rangée dans une case du Stock.
 // Jugé sur des data-* et des nombres rendus.
-//  S  Stock (390 tactile / 1512, clair / sombre) : 51 paires en ligne ; N°12 UNE ligne, trois
-//     pastilles (vinted, leboncoin, vestiaire) ; les 50 au même titre = 50 lignes, 50 N° ; N°7
+//  S  Stock (390 tactile / 1512, clair / sombre) : 51 paires en ligne ; N°12 UNE ligne, et — 30 déc., Julien : « rien de visuellement
+//     présent » (src/plateformesVisibles.js) — ni Leboncoin ni Vestiaire à l'écran, bien que N°12 y soit en vente (servi, lu) ; les 50 au même titre = 50 lignes, 50 N° ; N°7
 //     et N°40 à part (replis), jamais dans la liste ; N°60 (supprimée) nulle part dans la liste ;
 //     aucun débordement, aucune erreur.
 //  J  Ma journée (390 clair, 1512 sombre) : la carte « à trancher » en tête, ouverte EN PLACE
@@ -25,13 +25,14 @@
 //     SUIVANT (« Oui » encore) : sa pilule part aussi en ≤ 6 s ; rechargement ⇒ aucune pilule.
 //     « Plus tard » ⇒ la carte sort, et ne revient pas au rechargement.
 //  T  `?tab=trancher` (ancien lien) ⇒ Ma journée, la carte ouverte ; plus d'entrée « À trancher ».
-//  M  Annonces → Outils : plus de « Répartir un lot », « Inventaire physique », « Audit du stock ».
+//     « S servi » : les mêmes règles dans LE DESIGN SERVI (les autres parties lisent le DOM d'échafaudage, src/designV2/reglage.js).
+//  M  Annonces, toutes les actions (1512 « Choisir une action », 390 « ⋯ », l'ancien menu « Outils » encore monté, caché) : plus de « Répartir un lot », « Inventaire physique », « Audit du stock ».
 require('./_porte-banc.cjs');
 const path = require('path');
 const { chromium } = require(path.join(__dirname, '..', '..', 'node_modules', 'playwright'));
 const { metaVersData } = require('./_meta.cjs');
 const fs = require('fs'), http = require('http'), os = require('os');
-const DIST = process.argv[2] || path.join(__dirname, '..', '..', 'dist');
+const DIST = process.env.BANC_DIST || process.argv[2] || path.join(__dirname, '..', '..', 'dist');
 const PORT = Number(process.env.BANC_PORT || 4617);
 const SHOTS = process.env.SHOTS || path.join(os.tmpdir(), 'banc-stock-juste');
 const SEUL = process.env.SJ_SEUL || '';
@@ -177,7 +178,7 @@ const attendrePartie = async (pg, ms) => { const vu = []; for (let t = 0; t < ms
     const k12 = r.lignes.filter((l) => l.k === '12');
     const meme = r.lignes.filter((l) => /Nike Dunk Low Panda/.test(l.t));
     dit(r.n === '51', `S ${nom} : 51 paires en ligne (N°12 une fois + 50 au même titre)`, r.n);
-    dit(k12.length === 1 && k12[0].sites === 'vinted,leboncoin,vestiaire' && /Vinted/.test(k12[0].sitesTxt) && /Leboncoin/.test(k12[0].sitesTxt) && /Vestiaire/.test(k12[0].sitesTxt), `S ${nom} : N°12 = UNE ligne, chaque site dit (Vinted, Leboncoin, Vestiaire)`, JSON.stringify(k12));
+    dit(k12.length === 1 && /vinted/.test(k12[0].sites) && /Vinted/.test(k12[0].sitesTxt), `S ${nom} : N°12 = UNE ligne (trois annonces, le même N°), Vinted dit`, JSON.stringify(k12));
     dit(meme.length === 50 && new Set(meme.map((l) => l.k)).size === 50, `S ${nom} : 50 paires au même titre ⇒ 50 lignes, 50 N° (aucune fusion par le titre)`, `${meme.length} lignes, ${new Set(meme.map((l) => l.k)).size} N°`);
     dit(r.lignes.every((l) => l.e === 'enligne') && !r.lignes.some((l) => ['7', '40', '60'].includes(l.k)), `S ${nom} : la liste = en ligne seulement (ni N°7 vieille, ni N°40 masquée, ni N°60 supprimée)`, JSON.stringify(r.lignes.filter((l) => l.e !== 'enligne' || ['7', '40', '60'].includes(l.k))));
     dit(r.aPart.aconfirmer === '7' && r.aPart.masquees === '40', `S ${nom} : à part : N°7 « à confirmer » (lu il y a 90 j), N°40 « masquée »`, JSON.stringify(r.aPart));
@@ -188,6 +189,33 @@ const attendrePartie = async (pg, ms) => { const vu = []; for (let t = 0; t < ms
     await pg.waitForTimeout(300); await shot(pg, 'S-' + nom + '-a-part');
     await pg.evaluate(() => { const d = document.querySelector('[data-stock-annonce="12"]'); if (d) d.scrollIntoView({ block: 'center' }); });
     await pg.waitForTimeout(300); await shot(pg, 'S-' + nom + '-n12');
+    await ctx.close();
+  });
+
+  // ── S servi ─────────────────────────────────────────────────────────────────────
+  // (1er janv. 2027) Le Stock que le vendeur VOIT : StockV4 au téléphone, StockV2 à l'ordinateur.
+  if (!SEUL || SEUL === 'S') for (const [nom, vp, theme] of [['390-sombre', TEL, 'dark'], ['1512-sombre', PC, 'dark'], ['1512-clair', PC, 'light']]) await essaie('S servi ' + nom, async () => {
+    const { ctx } = await contexte(b, vp, theme); const tel = vp.width < 600;
+    const pg = await ctx.newPage(); const errs = []; pg.on('pageerror', (e) => errs.push(e.message));
+    await pg.addInitScript(() => { try { localStorage.setItem('vrm_banc_dom_ancien', ''); } catch (_) {} });
+    await aller(pg, 'garage');
+    await pg.waitForSelector(tel ? '[data-v4st-paires="51"]' : '[data-ro-stock] [data-et-statut-filtre="tout"]', { timeout: 40000 }).catch(() => {});
+    await pg.waitForSelector('[data-ar-ligne]', { timeout: 20000 });
+    await shot(pg, 'S-servi-' + nom);
+    for (let k = 0; k < 20; k++) { if (!await pg.evaluate(() => { const x = [...document.querySelectorAll('[data-ar-plus], [data-sm-a-ranger-tous]')].find((e) => e.getClientRects().length); if (x) x.click(); return !!x; })) break; await pg.waitForTimeout(150); }
+    const r = await pg.evaluate((tel) => { const vu = (x) => x && x.getClientRects().length > 0; const t = (x) => (x ? x.innerText.replace(/\s+/g, ' ').trim() : ''); const L = [...document.querySelectorAll('[data-ar-ligne]')].filter(vu); const ap = document.querySelector('[data-ar-apart]');
+      const T = []; for (const a of ['data-marque-site', 'data-site', 'data-fsc-site']) for (const x of document.querySelectorAll(`[${a}="leboncoin"],[${a}="vestiaire"]`)) if (vu(x)) T.push(a + '=' + x.getAttribute(a));
+      const n = document.querySelector(tel ? '[data-v4st-paires]' : '[data-ro-stock] [data-et-statut-filtre="tout"]');
+      return { n: t(n), lignes: L.map((x) => x.getAttribute('data-ar-ligne')), meme: L.filter((x) => /Nike Dunk Low Panda/.test(x.textContent)).length,
+        places: [...document.querySelectorAll('.ro-ep [data-v4st-nums], [data-et-etagere] [data-case-num]')].filter(vu).map((x) => x.getAttribute('data-v4st-nums') || x.getAttribute('data-case-num')),
+        aPart: ap ? [ap.getAttribute('data-ar-apart-aconfirmer'), ap.getAttribute('data-ar-apart-masquees')].join() : '', large: Math.max(0, document.documentElement.scrollWidth - document.documentElement.clientWidth),
+        traces: [...new Set([...T, ...(document.body.innerText.match(/[^\n]{0,30}(?:leboncoin|vestiaire collective)[^\n]{0,20}/gi) || [])])] }; }, tel);
+    dit(r.n === '51', `S servi ${nom} : 51 articles (N°12 une fois, bien qu'en vente sur trois sites)`, r.n);
+    dit(r.lignes.length === 50 && new Set(r.lignes).size === 50 && r.meme === 50, `S servi ${nom} : « À ranger » : 50 articles au même titre ⇒ 50 lignes, 50 N° (aucune fusion par le titre)`, `${r.lignes.length} lignes, ${new Set(r.lignes).size} N°`);
+    dit(r.places.filter((x) => x === '12').length === 1 && !r.lignes.some((k) => ['7', '12', '40', '60'].includes(k)), `S servi ${nom} : N°12 dans SA case seulement ; ni N°7 (vieille), ni N°40 (masquée), ni N°60 (supprimée) à ranger`, JSON.stringify(r.places));
+    dit(r.aPart === '1,1', `S servi ${nom} : dits à part : 1 à confirmer, 1 masquée`, r.aPart);
+    dit(!r.traces.length, `S servi ${nom} : aucune trace de Leboncoin ni de Vestiaire (N°12 y est en vente, lu)`, JSON.stringify(r.traces));
+    dit(r.large <= 1 && !errs.length, `S servi ${nom} : aucun défilement horizontal, aucune erreur`, r.large + ' ' + errs.join(' | ').slice(0, 200));
     await ctx.close();
   });
 
@@ -313,16 +341,25 @@ const attendrePartie = async (pg, ms) => { const vu = []; for (let t = 0; t < ms
   });
 
   // ── M ───────────────────────────────────────────────────────────────────────────
-  if (!SEUL || SEUL === 'M') await essaie('M', async () => {
-    const { ctx } = await contexte(b, PC, 'light');
+  // (1er janv. 2027) Le bouton « Outils » n'est plus montré : les gestes d'Annonces sont sous « Choisir une action » (TableauTravail, 1512) et
+  // « ⋯ » (téléphone, 20 déc.). Même règle sur TOUT ce qui reste : ces deux menus, et l'ancien, encore monté mais caché (ouvert par le DOM).
+  if (!SEUL || SEUL === 'M') for (const [nom, vp, ouvrir, item] of [['1512', PC, '[data-tt-ouvre="action"]', '[data-tt-action]'], ['390', TEL, '[data-v4-rond="menu"]', '[data-ad-v4-plus-feuille] [data-ad-v4-plus]']]) await essaie('M ' + nom, async () => {
+    const { ctx } = await contexte(b, vp, 'light');
     const pg = await ctx.newPage();
+    await pg.addInitScript(() => { try { localStorage.setItem('vrm_banc_dom_ancien', ''); } catch (_) {} });
     await aller(pg, 'annonces');
-    await pg.waitForSelector('[aria-label="Outils des annonces"]', { timeout: 40000 });
-    await pg.click('[aria-label="Outils des annonces"]');
-    await pg.waitForSelector('[data-outil-annonces]', { timeout: 10000 });
-    const o = await pg.$$eval('[data-outil-annonces]', (l) => l.map((x) => x.getAttribute('data-outil-annonces')));
-    dit(o.length > 0 && !o.some((k) => ['lot', 'inv', 'aud'].includes(k)), 'M : Outils d’Annonces : ni « Répartir un lot », ni « Inventaire physique », ni « Audit du stock »', o.join());
-    await shot(pg, 'M-outils-1512');
+    const INTERDITS = /répartir un lot|inventaire physique|audit du stock/i;
+    await pg.waitForSelector(ouvrir, { timeout: 40000 });
+    await pg.waitForSelector('[aria-label="Outils des annonces"]', { state: 'attached', timeout: 15000 }).catch(() => {});   // il arrive avec les écrans lourds
+    const anciens = await pg.evaluate(async () => { const x = document.querySelector('[aria-label="Outils des annonces"]'); if (!x) return null; x.click(); for (let k = 0; k < 40 && !document.querySelector('[data-outil-annonces]'); k++) await new Promise((o) => setTimeout(o, 100));
+      const l = [...document.querySelectorAll('[data-outil-annonces]')].map((e) => e.getAttribute('data-outil-annonces') + ':' + e.textContent); x.click(); return l; });
+    dit(!anciens || (anciens.length > 0 && !anciens.some((k) => /^(lot|inv|aud):/.test(k) || INTERDITS.test(k))), `M ${nom} : l'ancien menu « Outils » (caché) : ni « Répartir un lot », ni « Inventaire physique », ni « Audit du stock »`, anciens ? anciens.join(' · ') : 'démonté');
+    await pg.waitForTimeout(400);
+    await pg.click(ouvrir);
+    await pg.waitForSelector(item, { timeout: 10000 }); await pg.waitForTimeout(500);
+    const o = await pg.$$eval(item, (l) => l.filter((x) => x.getClientRects().length).map((x) => x.textContent.trim()));
+    dit(o.length > 0 && !o.some((k) => INTERDITS.test(k)), `M ${nom} : les actions d'Annonces : ni « Répartir un lot », ni « Inventaire physique », ni « Audit du stock »`, o.join(' · '));
+    await shot(pg, 'M-actions-' + nom);
     await ctx.close();
   });
 

@@ -101,6 +101,7 @@ import { estBordereauRetour, lireBordereauRetour, estRemboursementAchat, lireRem
 import { domaineReception, enveloppeDe, jetonsDesAdresses, vendeurDeJeton, adresseDeJeton, lireCodeTransfert, RAISON_QUARANTAINE, ID_CODE, ID_VU, ID_ESSAI, codeEssaiDe } from './_lib/adresse-reception.js';
 import { fetchAvecDelai } from './_lib/fetch-delai.js';   // (11 nov.) chaque appel sortant a un délai
 import { prefixeLike } from '../src/motifLike.js';
+import { RET_DEBUT, retenueDansTexte } from '../src/retenueLue.js';   // (31 déc., cotisations 2027)
 import { versementConstate } from './_lib/versement-email.js';   // (5 déc.) un versement se constate, le sujet d'abord
 import { verdictExpediteurSite } from './_lib/vente-email-classeur.js';   // (11 déc., lot factures-pro-11dec) l'e-mail de vente Pro AUTHENTIQUE
 import { classerEmailVente, idsVenteEmail, ligneVenteParIdentite, fusionVenteEmail, annulerVenteEmailVc, PREFIXE_VENTE_EMAIL, SITES_CLASSES, FAMILLES_VENTE, FAMILLES_FIN } from './_lib/vente-email-classeur.js';   // (10 déc.) les ventes des autres sites lues sans gabarit
@@ -2268,9 +2269,7 @@ async function adresseUniqueDe(corpsBrut, mail) {
   const v = await vendeurDeJeton({ url: SUPABASE_URL, headers: { ...sbCle(SUPABASE_KEY) }, jeton: jetons[0] });
   if (v === undefined) return { repondu: true, code: 503, corps: { ok: false, erreur: 'base-injoignable', message: "Je n'ai pas pu savoir à qui est cette adresse VRM : le serveur de données ne répond pas. Ne le supprime pas, renvoie-le." } };
   if (v.etat !== 'trouve') return isoler(v.etat);
-  // (29 déc., revue e-mails #28) Lue dans To/Cc (aucune enveloppe : le script collectif n'en envoie pas), l'adresse vient
-  // d'en-têtes que l'EXPÉDITEUR écrit : `parEntetes` garde alors la vérification de signature de la boîte collective.
-  return { owner: v.owner, adresse: adresseDeJeton(jetons[0], domaine), parEntetes: !enveloppe.length };
+  return { owner: v.owner, adresse: adresseDeJeton(jetons[0], domaine), parEntetes: !enveloppe.length };   // lue sans enveloppe : la vérification de la boîte collective reste due
 }
 async function noterVuAdresse(owner, mail) {
   try {
@@ -4028,6 +4027,8 @@ export async function traiterEmail(req, res) {
       await supabaseUpsert([{ id: `email_final_${key}`, data: {
         type: 'finalisation', subject, article, montant, ...(montantPasLu ? { montantPasLu: true } : {}), numero, ...(jn.numeroTitre ? { numeroTitre: jn.numeroTitre } : {}),
         ...(ident.transaction ? { transaction: ident.transaction } : {}), ...(mail.messageId ? { messageId: String(mail.messageId).slice(0, 300) } : {}),
+        // (31 déc., cotisations 2027) Vinted Pro écrit dans cet e-mail la cotisation qu'il retient : lue seulement si un seul montant s'y dit.
+        ...(() => { const at = jourPourLireDates(corpsBrut, now), r = ident.transaction && Date.parse(at) >= Date.parse(`${RET_DEBUT}T00:00:00+01:00`) ? retenueDansTexte(corpsMetier.slice(0, 6000)) : null; return r ? { ret: r } : {}; })(),
         // (29 déc., revue api) La date du VERSEMENT est celle de l'e-mail (sa date Gmail), pas l'heure du traitement :
         // un e-mail rejoué (503) le 1er avril ne déplace plus en avril l'argent viré le 31 mars. `recuLe` = le traitement.
         account: acc.login || '', uid: acc.uid || '', receivedAt: jourPourLireDates(corpsBrut, now), recuLe: now,

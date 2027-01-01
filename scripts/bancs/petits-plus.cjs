@@ -4,8 +4,8 @@
 //  page publique ; un vendeur fictif sans aucune donnée pour Paramètres.
 //
 //  A. LA PAGE D'ACCUEIL (390 tactile, 1512 ; clair et sombre du système) :
-//     A1 le premier écran nomme chaque navigateur servi (`data-navigateurs`) et
-//        dit qu'il faut un ordinateur ; A2 aucune forme « Chrome obligatoire »
+//     A1 l'étape « extension » nomme chaque navigateur servi (`data-navigateurs`), visible ;
+//        A1c un toucher sur son « ? » dit qu'il faut un ordinateur ; A2 aucune forme « Chrome obligatoire »
 //        dans le texte rendu ; A3 Orion « en essai », Safari « pas encore » ;
 //        A4 « ton ordinateur reste nécessaire » ; A5 rien ne déborde de côté ;
 //        A6 aucun texte de ces lignes sous 12 px.
@@ -104,16 +104,22 @@ const ouvrirNotifications = async (ctx) => {
   await pg.goto(`http://localhost:${PORT}/?tab=settings`, { waitUntil: 'domcontentloaded' });
   await pg.waitForFunction(() => document.querySelector('.vrm-main') || /pas pu s'afficher/.test(document.body.innerText), null, { timeout: 20000 }).catch(() => {});
   await pg.waitForTimeout(2500);
-  const sous = pg.locator('[data-sous-ouvrir="push"]').first();
-  await sous.waitFor({ state: 'visible', timeout: 10000 }).catch(() => {});
-  if (await sous.isVisible().catch(() => false)) { await sous.click().catch(() => {}); }
-  await pg.waitForFunction(() => /Vente, bordereau, argent reçu/.test(document.body.innerText), null, { timeout: 8000 }).catch(() => {});
+  // (13 déc.) Par catégorie : « Notifications », où le panneau du téléphone est DANS la page (ou derrière sa rangée).
+  // Le titre du bloc se cache quand la page le dit déjà : l'écran, c'est le PANNEAU qui le porte, visible.
+  const vu = '.vrm-set-panneau:has([data-push-ici])';
+  const visible = () => pg.evaluate((s) => [...document.querySelectorAll(s)].some((e) => e.getClientRects().length), vu);
+  const cat = pg.locator('[data-categorie-ouvrir="notifications"]:visible').first();
+  await cat.waitFor({ state: 'visible', timeout: 10000 }).catch(() => {});
+  await cat.click({ timeout: 4000 }).catch(() => {});
+  await pg.waitForTimeout(700);
+  if (!(await visible())) await pg.locator('[data-sous-ouvrir="push"]:visible').first().click({ timeout: 4000 }).catch(() => {});
+  await pg.waitForFunction((s) => [...document.querySelectorAll(s)].some((e) => e.getClientRects().length), vu, { timeout: 8000 }).catch(() => {});
   await pg.waitForTimeout(700);
   return { pg, errs };
 };
 const mesureGuide = (pg) => pg.evaluate(() => {
   const g = document.querySelector('[data-guide-iphone]');
-  const page = { docW: document.documentElement.scrollWidth, vw: innerWidth, ligneInstall: (document.body.innerText.match(/Non disponible ici/g) || []).length, ecran: /Vente, bordereau, argent reçu/.test(document.body.innerText) };
+  const page = { docW: document.documentElement.scrollWidth, vw: innerWidth, ligneInstall: (document.body.innerText.match(/Non disponible ici/g) || []).length, ecran: [...document.querySelectorAll('.vrm-set-panneau:has([data-push-ici])')].some((e) => e.getClientRects().length > 0) };
   if (!g) return { present: false, ...page };
   const r = g.getBoundingClientRect();
   const etapes = [...g.querySelectorAll('[data-guide-etape]')].map((e) => {
@@ -123,11 +129,13 @@ const mesureGuide = (pg) => pg.evaluate(() => {
   const petits = [...g.querySelectorAll('h3, p, b, span')].filter((x) => x.childNodes.length && [...x.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim())).map((x) => parseFloat(getComputedStyle(x).fontSize)).filter((f) => f < 12);
   const f = g.querySelector('[data-guide-iphone-fermer]'); const fq = f ? f.getBoundingClientRect() : null;
   const hit = fq ? document.elementFromPoint(fq.left + fq.width / 2, fq.top + fq.height / 2) : null;
-  const cs = getComputedStyle(g); const titre = g.querySelector('h3');
+  // `fond` = le fond PEINT : un voile translucide se pose sur ce qu'il y a dessous.
+  const titre = g.querySelector('h3');
   return {
     present: true, visible: r.width > 0 && r.height > 0, largeur: Math.round(r.width), deborde: g.scrollWidth > g.clientWidth + 1, ...page, etapes, petits,
     fermer: fq ? { w: Math.round(fq.width), h: Math.round(fq.height), touche: !!hit && f.contains(hit) } : null,
-    fond: cs.backgroundColor, encre: titre ? getComputedStyle(titre).color : '',
+    fond: (() => { const couches = []; for (let e = g; e; e = e.parentElement) { const n = (getComputedStyle(e).backgroundColor.match(/[\d.]+/g) || []).map(Number); if (n.length < 3) continue; const a = n.length > 3 ? n[3] : 1; if (a > 0) couches.push([n[0], n[1], n[2], a]); if (a >= 1) break; } let c = [255, 255, 255]; for (const [x, y, z, a] of couches.reverse()) c = [x, y, z].map((v, i) => Math.round(v * a + c[i] * (1 - a))); return `rgb(${c.join(', ')})`; })(),
+    encre: titre ? getComputedStyle(titre).color : '',
   };
 });
 const lum = (rgb) => { const m = /(\d+)\D+(\d+)\D+(\d+)/.exec(rgb || ''); if (!m) return null; return (0.2126 * m[1] + 0.7152 * m[2] + 0.0722 * m[3]) / 255; };
@@ -142,17 +150,25 @@ const lum = (rgb) => { const m = /(\d+)\D+(\d+)\D+(\d+)/.exec(rgb || ''); if (!m
     for (const [nom, opt] of [['390 tactile clair', { largeur: 390, hauteur: 844, mobile: true }], ['390 tactile sombre', { largeur: 390, hauteur: 844, mobile: true, sombre: true }], ['1512 clair', { largeur: 1512, hauteur: 900 }], ['1512 sombre', { largeur: 1512, hauteur: 900, sombre: true }]]) {
       await essaie('A ' + nom, async () => {
         const { ctx, pg, errs } = await visiteur(b, opt);
+        // (10 déc., accueil refait) Le premier écran ne porte plus ces lignes : l'étape 2 de « Comment ça marche » NOMME les
+        // navigateurs (toujours visible), et le reste est derrière son « ? ». Même exigence : l'étape se lit sans rien toucher,
+        // et UN toucher sur « ? » (le vrai, au doigt ou à la souris) montre l'ordinateur, Orion en essai, Safari pas encore.
+        const etape = await pg.evaluate(() => { const li = document.querySelector('[data-section="comment"] [data-etape="extension"]'), d = document.querySelector('[data-besoin]'); if (!li) return null; li.scrollIntoView({ block: 'center' }); const q = li.getBoundingClientRect(); return { texte: li.innerText, haut: Math.round(q.top), bas: Math.round(q.bottom), h: Math.round(q.height), ferme: !!d && !d.open }; });
+        const besoin = pg.locator('[data-besoin] > summary').first();
+        try { if (opt.mobile) await besoin.tap({ timeout: 4000 }); else await besoin.click({ timeout: 4000 }); } catch (_) {}
+        await pg.waitForTimeout(500);
         const m = await pg.evaluate(() => {
           const pre = document.querySelector('[data-prerequis]'); const r = pre ? pre.getBoundingClientRect() : null;
           const essai = document.querySelector('[data-navigateurs-essai]'); const note = document.querySelector('[data-ordinateur-necessaire]');
           const tailles = [pre, essai, note].filter(Boolean).map((e) => parseFloat(getComputedStyle(e).fontSize));
           return {
-            pre: pre ? { texte: pre.innerText, navs: (pre.getAttribute('data-navigateurs') || '').split(',').filter(Boolean), tel: pre.getAttribute('data-lecture-telephone'), bas: Math.round(r.bottom), variante: pre.getAttribute('data-variante') } : null,
+            pre: pre ? { texte: pre.innerText, navs: (pre.getAttribute('data-navigateurs') || '').split(',').filter(Boolean), tel: pre.getAttribute('data-lecture-telephone'), bas: Math.round(r.bottom), h: Math.round(r.height), variante: pre.getAttribute('data-variante') } : null,
             essai: essai ? { navs: essai.getAttribute('data-navigateurs-essai'), texte: essai.innerText } : null,
             note: note ? note.innerText : '', texte: document.body.innerText, docW: document.documentElement.scrollWidth, vw: innerWidth, vh: innerHeight, tailles,
           };
         });
-        dit(m.pre && m.pre.navs.length >= 5 && m.pre.navs.every((n) => m.pre.texte.includes(n)) && /ordinateur/.test(m.pre.texte) && m.pre.bas <= m.vh, `A1 ${nom} : le premier écran nomme ${m.pre ? m.pre.navs.join(', ') : '—'} et l’ordinateur`, m.pre && `${m.pre.texte} (bas ${m.pre.bas}/${m.vh})`);
+        dit(m.pre && etape && m.pre.navs.length >= 5 && m.pre.navs.every((n) => etape.texte.includes(n)) && etape.h > 0 && etape.haut >= 0 && etape.bas <= m.vh, `A1 ${nom} : l’étape de l’extension nomme ${m.pre ? m.pre.navs.join(', ') : '—'}, sans rien toucher`, etape && `${etape.texte} (${etape.haut}–${etape.bas}/${m.vh})`);
+        dit(etape && etape.ferme && m.pre && m.pre.h > 0 && m.pre.navs.every((n) => m.pre.texte.includes(n)) && /ordinateur/.test(m.pre.texte), `A1c ${nom} : un toucher sur « ? » les redit, avec l’ordinateur`, m.pre && `${m.pre.texte} (${m.pre.h} px)`);
         dit(m.pre && m.pre.variante === (opt.mobile ? 'tactile' : 'souris') && m.pre.tel === 'non', `A1b ${nom} : la phrase de ${opt.mobile ? 'téléphone' : 'l’ordinateur'}, aucun chemin téléphone promis`, m.pre && `${m.pre.variante} ${m.pre.tel}`);
         const fautes = CHROME_SEUL.map((re) => re.exec(m.texte)).filter(Boolean).map((x) => x[0]);
         dit(!fautes.length, `A2 ${nom} : aucune forme « Chrome obligatoire » rendue`, fautes.join(' | '));

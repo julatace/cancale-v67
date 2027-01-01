@@ -42,6 +42,7 @@ export default {
   "v4g.brutEn": "Gross profit in {p}",
   "v4g.manqueSous": "Enter them to see your profit.",
   "v4g.raison.rien": "no sales",
+  "v4g.raison.pasRelu": "Not read yet: open Vinted",
   "v4g.raison.achats": "purchase prices missing",
   "v4g.raison.frais": "selling fees not read yet",
   "v4g.raison.cotisations": "URSSAF not calculated",
@@ -62,7 +63,7 @@ export default {
   "v4g.pasCalcule": "Not calculated yet",
   "v4g.pasLusNoms": "Not read: {noms}.",
   "v4g.beneficeParMois": "Profit by month",
-  "v4g.avantDep": "profit before your expenses",
+  "v4g.avantDep": "none added · add",
   "v4g.choixMois": "Choose the month",
   // (11 déc., lot confiance-argent) Argent « Par compte ».
   "v4pc.titre": "By account",

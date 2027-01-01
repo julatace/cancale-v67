@@ -8,6 +8,7 @@
 // ════════════════════════════════════════════════════════════════════════════════════════════════════════════════════
 import React from 'react';
 import { tr, nombre, monnaie, date as dateLoc } from '../i18n/index.js';
+import { confirmer } from '../confirmer.js';   // (31 déc.) la feuille de VRM, jamais la boîte du navigateur
 import { useLangue } from '../i18n/react.js';
 import { Groupe, Rangee, Segmente, Vide, Bouton, Pourquoi, Feuille, ChampRecherche, Champ } from '../natif/index.js';
 import './affiliation.css';
@@ -117,7 +118,7 @@ function Virements({ fetcher, entetes }) {
     setMsg(status === 200 && j && j.iban && (await copier(j.iban)) ? tr('affa.v.ibanCopie', { titulaire: j.titulaire }) : tr('affa.v.ibanPasSu'));
   };
   const paye = async (l) => {
-    if (!window.confirm(tr('affa.v.confirmer', { nom: l.nom || l.code || '', montant: euros(l.centimes) }))) return;
+    if (!(await confirmer(tr('affa.v.confirmer', { nom: l.nom || l.code || '', montant: euros(l.centimes) }), { ok: tr('conf.oui') }))) return;
     const { status, j } = await lireJson(fetcher, ROUTE, entetes, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'virement-paye', sorte: l.sorte, id: l.id, centimes: l.centimes }) });
     setMsg(status === 200 ? (j.mailEnvoye ? tr('affa.v.payeMail') : tr('affa.v.paye')) : tr('affa.refus', { raison: (j && j.raison) || status }));
     lire();
@@ -283,7 +284,7 @@ export default function TableauAffiliation({ entetes = () => ({}), fetcher = (u,
           <Rangee titre={tr('affa.r.releve')} sousTitre={tr('affa.r.releveSous')} fin="chevron" attrs={{ 'data-aff-releve': '' }}
             onClick={() => { const m = moisDecale(moisParis(), -1);   /* (23 déc., chasse-bugs) le mois d'avant À PARIS : `setMonth(-1)` un 31 retombait sur le mois en cours */ telecharger(fetcher, `${ROUTE}&quoi=releve&mois=${m}`, entetes, `vrm-releve-createurs-${m}.csv`); }}/>
           <Rangee titre={tr('affa.r.codePerso')} sousTitre={tr('affa.r.codePersoSous')} fin="chevron"
-            onClick={async () => { const { status, j } = await lireJson(fetcher, ROUTE, entetes, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'code-perso-utilisateurs', valeur: window.confirm(tr('affa.r.codePersoQ')) ? '1' : '0' }) }); setMsg(status === 200 ? tr(j.ouvert ? 'affa.r.ouvert' : 'affa.r.ferme') : tr('affa.pasSu')); }}/>
+            onClick={async () => { const { status, j } = await lireJson(fetcher, ROUTE, entetes, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'code-perso-utilisateurs', valeur: await confirmer(tr('affa.r.codePersoQ'), { ok: tr('conf.oui') }) ? '1' : '0' }) }); setMsg(status === 200 ? tr(j.ouvert ? 'affa.r.ouvert' : 'affa.r.ferme') : tr('affa.pasSu')); }}/>
         </Groupe>
       ) : null}
       {proprio ? <Delegues fetcher={fetcher} entetes={entetes}/> : null}

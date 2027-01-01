@@ -170,6 +170,7 @@ const eur=(s)=>{ if(s==null) return null; const n=Number(String(s).replace(/\s|�
   // l'échéance court encore), « Le montant à déclarer » (`data-dg-ca`), le nombre de ventes par site, « Les cotisations estimées »
   // (`data-dg-cotis`) et le taux. « Net après paiement » est retiré depuis le 2 nov. La RÈGLE jugée ne change pas : les nombres
   // RENDUS se déduisent les uns des autres et viennent de la ligne publiée par Ventes. On attend le montant LU (pas un délai).
+  await require('./_cotisations.cjs').ouvrirPas(pg);
   await pg.waitForFunction(()=>{ const g=[...document.querySelectorAll('[data-argent-vue="declarer"] [data-dg-ca]')].find(e=>e.getClientRects().length);
     return !!g && g.getAttribute('data-dg-ca')!==''; },null,{timeout:25000}).catch(()=>{});
   await pg.screenshot({path:SC+'/z-urssaf.png',fullPage:true});

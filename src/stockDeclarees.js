@@ -32,3 +32,33 @@ export function doublonsPublicationFraiche(sig, maintenant = Date.now()) {
   const t = Number.isFinite(sig.lu) ? sig.lu : Number.isFinite(sig.at) ? sig.at : null;
   return t != null && t <= maintenant + 60000 && maintenant - t < DOUBLONS_FRAIS_MS;
 }
+
+// ── (1er janv., v20-stock) LES DOUBLONS, CALCULÉS PAR LE STOCK LUI-MÊME ─────────────────────────────────────────────────────
+// Le rouge du Stock ne venait que de la publication d'Annonces (une clé de l'APPAREIL) : tant qu'Annonces n'avait pas tourné ici,
+// deux articles sous un N° se montraient sans un mot (« pas vérifiés »). Le Stock lit déjà les mêmes annonces et les mêmes ventes :
+// il range les PORTEURS de chaque N° et la règle unique (`conflitsDeNumeros`, src/App.jsx) les juge. LECTURE seule : aucun N° n'est
+// changé, rien n'est publié d'ici (la remise en ordre reste à Annonces, §5).
+//   lectures : `lecture.vinted` · fiches : { idAnnonce: { numero } } · preuves : `lirePreuvesVenteVinted` · ventes : celles de la coque
+//   aExpedier(o), annulee(o) : les règles de l'app. Une vente porte SON annonce (`item`) : elle et son annonce sont UN article.
+// Rend { [cle]: [{ type, id, item? }] } — la forme de `conflitsDeNumeros`.
+export function porteursDuStock({ lectures, fiches, preuves, ventes, aExpedier, annulee, cle }) {
+  const F = fiches && typeof fiches === 'object' ? fiches : {}, out = {}, vues = new Set();
+  const poser = (id, quoi) => { const k = cle((F[id] || {}).numero); if (k) (out[k] = out[k] || []).push(quoi); };
+  for (const c of (Array.isArray(lectures) ? lectures : [])) {
+    if (!c || !c.ok) continue;
+    for (const it of [...(c.enLigne || []), ...(c.aConfirmer || []), ...(c.masquees || [])]) {
+      if (!it || it.id == null || vues.has(String(it.id))) continue;
+      vues.add(String(it.id)); poser(String(it.id), { type: 'annonce', id: String(it.id) });
+    }
+  }
+  const parTx = new Map((Array.isArray(ventes) ? ventes : []).filter((o) => o && o.transaction_id != null).map((o) => [String(o.transaction_id), o]));
+  for (const p of (preuves && Array.isArray(preuves.paires) ? preuves.paires : [])) {
+    if (!p || p.item == null || p.tx == null) continue;
+    const o = parTx.get(String(p.tx)); if (!o || annulee(o) || !aExpedier(o)) continue;   // parti, annulé ou pas lu : il ne porte plus rien ici
+    poser(String(p.item), { type: 'vente', id: String(p.tx), item: String(p.item) });
+  }
+  return out;
+}
+// Le calcul vaut « vérifié » quand TOUT ce qu'il juge a été lu : chaque compte Vinted, les preuves de vente, les ventes.
+export const porteursComplets = ({ lectures, nComptes, preuves, ventes, ko }) => Array.isArray(lectures) && lectures.length >= nComptes && lectures.every((c) => c && c.ok)
+  && !!preuves && Array.isArray(ventes) && !(Array.isArray(ko) && ko.length);

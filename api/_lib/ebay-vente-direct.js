@@ -32,6 +32,12 @@
 import { etatCommandeEbay } from './ebay-etat-commande.js';
 import { numeroAnnonceEbay, annoncesVintedParNumero, annoncesLbcParNumero } from './double-vente.js';
 import { cleNum } from './numerotation.js';
+import { unSeulArticle } from './famille-republication.js';
+
+// (31 déc., v19-ebay — Julien : « vendu sur eBay ⇒ retiré de Vinted, ou alors une notification urgente ») LA LIGNE QUE L'EXTENSION LIT :
+// les annonces Vinted des ventes eBay relues. `ebay_tokens_vendu_direct` est cachée au navigateur (migration 058) : VRM fermé, rien
+// n'arrivait à l'extension. Aucun jeton ici, seulement SES annonces Vinted (id, compte, N°, commande, heure).
+export const LIGNE_VENDU_EBAY = 'vrm_vendu_ebay';
 
 export const LIGNE_VENDU_DIRECT = 'ebay_tokens_vendu_direct';
 export const GARDE_MS = 48 * 3600 * 1000;
@@ -63,14 +69,17 @@ export function commandeProuvee(order, { orderId, itemId = '' } = {}) {
 // `annonces` : Map itemId → l'annonce rangée (`ebay_listings{suffixe}`, pour `depuis`) ;
 // `vinted`, `lbc` : Map N° → [{ id, uid? }] (null = pas su : ce site ne dit rien).
 export function aRetirer({ lignes, annonces, mk, fiches, liensEbay, vinted, lbc }) {
-  const numeros = [], masquer = [], retirer = [], sautes = [];
+  const numeros = [], masquer = [], retirer = [], sautes = [], pasSurs = [];
   for (const l of lignes || []) {
     const a = { ...((annonces && annonces.get(l.itemId)) || {}), itemId: l.itemId, sku: l.sku };
     const n = numeroAnnonceEbay(a, mk, fiches, liensEbay);
     if (!n || !NUM_OK.test(cleNum(n))) { sautes.push({ itemId: l.itemId, raison: 'numero-pas-sur' }); continue; }
     const k = cleNum(n);
     if (!numeros.includes(k)) numeros.push(k);
-    for (const v of (vinted && vinted.get(k)) || []) {
+    // Deux annonces Vinted en ligne sous ce N° : une seule si l'une est la republication de l'autre ; sinon on ne sait pas laquelle est partie.
+    const enV = (vinted && vinted.get(k)) || [];
+    if (enV.length > 1 && !unSeulArticle(enV.map((v) => v.id), fiches)) { pasSurs.push(k); }
+    else for (const v of enV) {
       if (v && ID_VINTED.test(String(v.id)) && /^\d{1,20}$/.test(String(v.uid || '')) && !masquer.some((x) => x.id === String(v.id)))
         masquer.push({ id: String(v.id), uid: String(v.uid), num: k });
     }
@@ -78,7 +87,7 @@ export function aRetirer({ lignes, annonces, mk, fiches, liensEbay, vinted, lbc 
       if (b && ID_LBC.test(String(b.id)) && !retirer.some((x) => x.id === String(b.id))) retirer.push({ site: 'leboncoin', id: String(b.id), num: k });
     }
   }
-  return { numeros, masquer, retirer, sautes, vintedPasSu: vinted == null, lbcPasSu: lbc == null };
+  return { numeros, masquer, retirer, sautes, pasSurs, vintedPasSu: vinted == null, lbcPasSu: lbc == null };
 }
 
 // ── 3. LA LIGNE RANGÉE (pure, rejouable) ────────────────────────────────────
@@ -104,7 +113,8 @@ export function venduDirectApres(d, { orderId, masquer = [], retirer = [], maint
 //   lireCommande(token, orderId) → { status, ok, data }
 //   lireIdentites(owner, suffixe) → undefined (pas su) · { mk, fiches, liensEbay, annonces: Map, vinted: Map|null, lbc: Map|null }
 //   modifierDonnee(id, owner, fn) → true · false · null
-export function creerVenteDirect({ accessToken, lireCommande, lireIdentites, modifierDonnee, maintenant = () => Date.now() }) {
+//   annoncer({ owner, orderId, plan, identites, titre }) → (31 déc.) la ligne de l'extension et la notification urgente ; ne lève jamais
+export function creerVenteDirect({ accessToken, lireCommande, lireIdentites, modifierDonnee, annoncer = null, maintenant = () => Date.now() }) {
   async function traiter({ owner, compte, orderId, itemId = '' }) {
     if (!ID_COMMANDE.test(String(orderId || ''))) return { ok: true, rien: 'sans-commande' };
     const suffixe = (compte && compte.suffixe) || '';
@@ -123,9 +133,13 @@ export function creerVenteDirect({ accessToken, lireCommande, lireIdentites, mod
     const id = await lireIdentites(owner, suffixe);
     if (id === undefined) return { ok: false, rejouer: true, raison: 'base' };
     const plan = aRetirer({ lignes: p.lignes, ...id });
+    const l0 = (Array.isArray(c.data.lineItems) ? c.data.lineItems : []).find((l) => l && plan.numeros.length) || {};
+    const dire = async () => { if (typeof annoncer === 'function' && plan.numeros.length) { try { await annoncer({ owner, orderId: String(orderId), plan, identites: id, titre: txt(l0.title, 80) }); } catch (_) { /* la liste, elle, est rangée */ } } };
+    if (!plan.masquer.length && !plan.retirer.length) await dire();
     if (!plan.masquer.length && !plan.retirer.length) return { ok: true, rien: plan.numeros.length ? 'pas-ailleurs' : 'numero-pas-sur', numeros: plan.numeros, sautes: plan.sautes };
     const w = await modifierDonnee(LIGNE_VENDU_DIRECT, owner, (d) => venduDirectApres(d, { orderId: String(orderId), masquer: plan.masquer, retirer: plan.retirer, maintenant: maintenant() }));
     if (w !== true) return { ok: false, rejouer: true, raison: 'ecriture' };
+    await dire();
     return { ok: true, numeros: plan.numeros, masquer: plan.masquer.length, retirer: plan.retirer.length };
   }
   return { traiter };
@@ -160,14 +174,14 @@ export function lecteurIdentites({ lirePagine, maintenant = () => Date.now() }) 
     if (mk === undefined || fiches === undefined || liensEbay === undefined || !fiches) return undefined;
     const items = ebL[0] && Array.isArray(ebL[0].items) ? ebL[0].items : [];
     const annonces = new Map(items.filter((a) => a && a.itemId).map((a) => [String(a.itemId), a]));
-    let vinted = null;
+    let vinted = null; const vintedAConfirmer = new Map();
     const retirees = m0 ? objetJson(m0.retirees) : null;
     if (vL && vS && retirees !== undefined) {
       const supp = new Map();
       for (const r of vS) { const k = /^harvest_(\d+)_supprimees$/.exec(String((r && r.id) || '')); const ids = objetJson(r && r.ids); if (k && ids) supp.set(k[1], ids); }
       const lignesL = vL.filter((r) => /^harvest_\d+_listings$/.test(String((r && r.id) || ''))).map((r) => ({ ...r, items: typeof r.items === 'string' ? (() => { try { return JSON.parse(r.items); } catch (_) { return null; } })() : r.items }));
       if (lignesL.every((r) => r.items == null || Array.isArray(r.items)))
-        vinted = annoncesVintedParNumero(lignesL, vP ? vP.filter((r) => /^harvest_\d+_enligne$/.test(String((r && r.id) || ''))) : null, supp, fiches, retirees || {}, maintenant());
+        vinted = annoncesVintedParNumero(lignesL, vP ? vP.filter((r) => /^harvest_\d+_enligne$/.test(String((r && r.id) || ''))) : null, supp, fiches, retirees || {}, maintenant(), vintedAConfirmer);
     }
     let lbc = null;
     const liens = m0 ? objetJson(m0.liens) : null;
@@ -176,6 +190,6 @@ export function lecteurIdentites({ lirePagine, maintenant = () => Date.now() }) 
       const ac = lbcA[0] ? objetJson(lbcA[0].accounts) : null, le = lbcL[0] ? objetJson(lbcL[0].lectures) : null;
       if (it !== undefined && ve !== undefined && ac !== undefined && le !== undefined) lbc = annoncesLbcParNumero(it || {}, ve || {}, liens || {}, mk, ac || {}, le || {}, maintenant());
     }
-    return { mk, fiches, liensEbay: liensEbay || {}, annonces, vinted, lbc };
+    return { mk, fiches, liensEbay: liensEbay || {}, annonces, vinted, lbc, vintedAConfirmer };
   };
 }

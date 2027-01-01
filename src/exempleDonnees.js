@@ -28,6 +28,9 @@ import { UID_EXEMPLE, EMAIL_EXEMPLE } from './exempleIdentite.js';
 // présentaient comme disponible). Le jour où un site ouvre, ses lignes d'exemple reviennent seules.
 import { plateformesBientot } from '../api/_lib/plateformes-ouvertes.js';
 const PREFIXE_SITE = { leboncoin: 'lbc_', vestiaire: 'vc_', ebay: 'ebay_' };
+// Les statuts tels que Vinted les écrit : les règles de l'app les lisent mot pour mot (jamais traduits, jamais recopiés ailleurs).
+export const ST_BORDEREAU = 'Bordereau envoyé au vendeur', ST_ROUTE = "Colis en cours d'acheminement";
+export const RELAIS_ST = "La livraison n'a pas encore eu lieu - colis déposé en bureau de Poste ou point relais";
 export const ligneDUnSiteFerme = (id, fermes = plateformesBientot({ proprietaire: false })) => fermes.some((s) => PREFIXE_SITE[s] && String(id).startsWith(PREFIXE_SITE[s]));
 export { UID_EXEMPLE, EMAIL_EXEMPLE };
 // Les marques qu'un banc cherche pour dire « ceci vient de l'exemple » : elles
@@ -61,9 +64,8 @@ export function jeuExemple(now = Date.now(), { catalogue = null, origine = '' } 
   const A2 = Array.from({ length: 4 }, (_, i) => annonce(10 + i));
   const kVente = (i) => 12 + (i === 5 ? 3 : i);   // ventes 0, 1, 2, 5 : 12-15
   const vente = (i, statut, tus, jours) => ({ transaction_id: 62000 + i, title: varie ? article(i + 4).titre : titreVu(kVente(i), 40 + (i % 4), `${MARQUES[(i + 1) % 5]} ${MODELES[(i + 2) % 6]} taille ${40 + (i % 4)}`), price: { amount: String(60 + i * 4), currency_code: 'EUR' }, status: statut, transaction_user_status: tus, date: iso(jours), photo: photo(kVente(i)) });
-  const V1 = [vente(0, 'Bordereau envoyé au vendeur', 'needs_action', 0.3), vente(1, "Colis en cours d'acheminement", 'waiting', 2), vente(2, 'Commande finalisée', 'completed', 6)];
+  const V1 = [vente(0, ST_BORDEREAU, 'needs_action', 0.3), vente(1, ST_ROUTE, 'waiting', 2), vente(2, 'Commande finalisée', 'completed', 6)];
   const V2 = [vente(5, 'Commande finalisée', 'completed', 9)];
-  const RELAIS_ST = "La livraison n'a pas encore eu lieu - colis déposé en bureau de Poste ou point relais";
   const achat = (i, statut, tus, jours) => ({ transaction_id: 73000 + i, conversation_id: 84000 + i, title: varie ? article(i + 8).titre : titreVu(16 + i, 41 + (i % 3), `${MARQUES[(i + 3) % 5]} ${MODELES[(i + 4) % 6]} taille ${41 + (i % 3)}`), price: { amount: String(35 + i * 6), currency_code: 'EUR' }, status: statut, transaction_user_status: tus, date: iso(jours), photo: photo(16 + i) });
   const B1 = [achat(0, RELAIS_ST, 'needs_action', 4), achat(1, 'Le vendeur a expédié la commande', 'waiting', 2), achat(2, 'Le vendeur a expédié la commande', 'waiting', 1)];
   const conv = (id, login, desc, unread, h) => ({ id, unread, updated_at: iso(h / 24), description: desc, opposite_user: { id: 5000 + id, login } });

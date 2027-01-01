@@ -3,12 +3,12 @@ export default {
   "vc.titre": "Voir comme un client",
   "vc.desc": "L’app comme un client de chaque offre",
   "vc.pied": "Rien n’est payé ni changé. Arrêt seul après 2 h.",
-  "vc.bande": "Vue : {vue}",
-  "vc.revenir": "Revenir à mon compte",
-  "vc.vue.gratuit": "client Gratuit",
-  "vc.vue.extension": "client Starter",
-  "vc.vue.pro": "client Pro",
-  "vc.vue.illimite": "client Elite",
+  "vc.bande": "Tu vois comme : {vue}",
+  "vc.revenir": "Quitter",
+  "vc.vue.gratuit": "Gratuit",
+  "vc.vue.extension": "Starter",
+  "vc.vue.pro": "Pro",
+  "vc.vue.illimite": "Elite",
   "vc.vue.createur": "créateur partenaire",
   "vc.vue.ancien": "ancien abonné"
 };

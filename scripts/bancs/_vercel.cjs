@@ -118,7 +118,11 @@ function servir(dist, port) {
       let b = ''; q.on('data', (c) => { b += c; }); q.on('end', () => { recevoirRapport(b); r.writeHead(204); r.end(); });
       return;
     }
-    const url = reecrire(q.url);
+    // (1er janv.) Comme Vercel : un fichier qui EXISTE est servi avant toute réécriture (`/assets/…` ne part vers son secours que
+    // s'il n'est plus là). Sans ça, tout le code de l'app répondait 404 et le banc jugeait l'écran de démarrage.
+    const nu = q.url.split('?')[0]; let la = false;
+    try { const pf = path.join(dist, decodeURIComponent(nu)); la = pf.startsWith(dist) && fs.statSync(pf).isFile(); } catch (_) {}
+    const url = la ? q.url : reecrire(q.url);
     const chemin = url.split('?')[0];
     const entetes = entetesPour(q.url.split('?')[0]);
     if (chemin.startsWith('/api/')) { r.writeHead(404, entetes); return r.end('{}'); }

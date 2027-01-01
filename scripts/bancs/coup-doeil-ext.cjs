@@ -51,6 +51,7 @@ const J = 864e5;
     const b0 = await R(() => { const x = document.getElementById('vrm-badge').shadowRoot.querySelector('.btn').getBoundingClientRect(); return [x.left + x.width / 2, x.top + x.height / 2]; });
     await t.pg.mouse.move(...b0); await t.pg.mouse.click(...b0); await w(700); await clicJs('[data-vx-maj]'); await w(400);
     await onglet('statistiques'); await w(400);
+    if (!vide) { await clicJs('[data-ge-p="tout"]'); await w(300); }   // (1er janv.) jamais « cette année » : les achats d'il y a deux jours peuvent être de l'an dernier
     const shot = async (nom) => { if (!process.env.SHOTS) return; fs.mkdirSync(process.env.SHOTS, { recursive: true }); await t.pg.screenshot({ timeout: 120000, animations: 'disabled', path: path.join(process.env.SHOTS, `stats-simples-ext-${vue}${nom ? '-' + nom : ''}.png`) }); };
     const x = await R(() => { const r = document.getElementById('vrm-badge').shadowRoot, g = r.querySelector('.ge9[data-ge9="statistiques"]'); if (!g) return null;
       const B = [...g.querySelectorAll('.ge-b')], a = g.querySelector('[data-ge-app="dashboard"]'), q = a && a.getBoundingClientRect(), s = a && a.querySelector('svg').getBoundingClientRect();

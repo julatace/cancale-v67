@@ -135,6 +135,7 @@ Object.assign(DUREES_CI, {
   'annulation-email': 120,   // (13 déc., annulation-email) 390 sombre × 3 variantes
   'vente-mail-annonce-direct': 200,   // (16 déc.) tel + ordi × (photo, sans photo), l'e-mail rangé app ouverte
   'sans-filigrane': 300,   // (13 déc., sans-filigrane) 4 combinaisons × 2 parcours
+  'voir-comme': 420,   // (31 déc.) 2 vues × 12 écrans, puis une capture par vue
   'scanner-filigrane': 360,   // (20 déc., scanner-filigrane) 2 largeurs × 7 lectures (décodage de 2^20 mots par photo sans marque)
   'notif-choix': 360,   // (21 déc., notifications-reglages) 4 vues (390, 1512 × clair, sombre), ~90 s chacune
   'journee-indicateurs': 240,   // (13 déc., stats-journee) 4 vues, la lecture tenue

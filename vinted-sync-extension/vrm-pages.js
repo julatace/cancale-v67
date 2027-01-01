@@ -182,6 +182,7 @@
   .ir9.ir9-3 { margin: 26px 16px 8px; border: 0; border-radius: 0; }
   .ir9-3 > h3, .ij > h3 { margin: 0 2px 10px !important; padding: 0 !important; font: 650 13px/18px var(--n-police, system-ui) !important; color: var(--n-encre-2) !important; }
   .ij > h3 > span { margin-left: 6px; font-weight: 400; color: var(--n-encre-3, var(--n-encre-2)); }
+  .ir9-3 > .ir9-h { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 0 2px 10px; } .ir9-h > h3 { flex: 1; min-width: 0; margin: 0 !important; padding: 0 !important; font: 650 13px/18px var(--n-police, system-ui) !important; color: var(--n-encre-2) !important; } .ir9.ir9-3 .ir9-h > .vu-btn { flex: none; width: auto; min-height: 44px; margin: 0; } .ir9.ir9-3 .ir9-pro { flex: none; width: auto; }
   .ir9-3 > ul { border: 1px solid var(--ir-f); border-radius: 14px; background: var(--n-carte); overflow: hidden; }
   .ir9-3 li:not(.ir9-lq) { gap: 14px; min-height: 64px; padding: 8px 16px; }
   .ir9-ic { flex: none; display: grid; place-items: center; width: 36px; height: 36px; border-radius: 10px; background: color-mix(in srgb, var(--n-encre) 6%, transparent); color: var(--n-encre-2); transition: background-color 200ms ease-out, color 200ms ease-out; }

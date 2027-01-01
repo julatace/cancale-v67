@@ -315,14 +315,14 @@ const bloc = (pg) => pg.evaluate(() => { const b = document.querySelector('[data
       await pg.waitForTimeout(1200);
       const p1 = await prefixe();
       dit(p1 == null || p1 === '""', '« Avec une lettre » n\'enregistre RIEN tout seul (la série change à la lettre tapée)', `vrm_num_prefixe = ${p1}`);
-      await R.locator('input').fill('B');
+      await R.locator('input:not([type="checkbox"])').first().fill('B');
       await pg.waitForTimeout(1200);
       const p2 = await prefixe(), t2 = await R.innerText();
       dit((p2 == null || p2 === '""') && /lettre de tes anciens/.test(t2) && /chiffres/.test(t2), '« B » refusé : rien n\'est enregistré, et l\'écran dit que les prochains restent en chiffres', `vrm_num_prefixe = ${p2}`);
       await pg.waitForTimeout(1500);
       const parti = etat.ecrits.some((d) => d && typeof d.vrm_num_prefixe === 'string' && d.vrm_num_prefixe !== '');
       dit(!parti, 'et aucune lettre n\'est partie au nuage', `${etat.ecrits.length} écriture(s)`);
-      await R.locator('input').fill('C');
+      await R.locator('input:not([type="checkbox"])').first().fill('C');
       await pg.waitForTimeout(1200);
       dit((await prefixe()) === '"C"', 'une AUTRE lettre (C), tapée, est bien enregistrée (l\'autre sens)', String(await prefixe()));
       dit(!pg.__erreurs.length, 'aucune erreur d\'app', pg.__erreurs.join(' | '));

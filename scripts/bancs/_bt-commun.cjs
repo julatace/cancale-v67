@@ -112,4 +112,11 @@ function journal(nomBanc) {
   return { dit, fin, l };
 }
 
-module.exports = { VUES, serveur, navigateur, fabriquer, pire, bordereauxLisibles, ouvrir, demarrer, aller, ecranMonte, feuilleOuverte, journal, DIST, R };
+// (31 déc., revue critique) « Créer une annonce » sans photo ne montre que les sources : les réglages des photos (marque, filigrane, fond)
+// arrivent avec la première. Une image inventée (dessinée dans la page), posée par le vrai champ de fichiers.
+const unePhoto = async (pg) => {
+  await pg.waitForSelector('input[data-ea-fichiers]', { state: 'attached', timeout: 20000 });
+  const url = await pg.evaluate(() => { const c = document.createElement('canvas'); c.width = 900; c.height = 1200; const g = c.getContext('2d'); g.fillStyle = '#8a7a66'; g.fillRect(0, 0, 900, 1200); for (let i = 0; i < 300; i++) { g.fillStyle = `rgb(${(i * 37) % 255} ${(i * 91) % 255} ${(i * 13) % 255})`; g.fillRect((i * 131) % 900, (i * 197) % 1200, 40, 24); } return c.toDataURL('image/jpeg', 0.8); });
+  await pg.setInputFiles('input[data-ea-fichiers]', { name: 'inventee.jpg', mimeType: 'image/jpeg', buffer: Buffer.from(url.split(',')[1], 'base64') });
+};
+module.exports = { unePhoto, VUES, serveur, navigateur, fabriquer, pire, bordereauxLisibles, ouvrir, demarrer, aller, ecranMonte, feuilleOuverte, journal, DIST, R };

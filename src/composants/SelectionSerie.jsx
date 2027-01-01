@@ -10,6 +10,8 @@
 //   · `<BarreSerie>` : « N sélectionnés », « Tout sélectionner », les actions,
 //     « Annuler » — en portail (une feuille au-dessus d'elle reste au-dessus, §7).
 import { lancerTravail } from '../suiviTravail.js';   // (11 nov., lot suivi-travail) l'API unique des actions longues
+import { FermeAuRetourUi } from '../ui/retour.jsx';   // (1er janv.) le « retour » et le glisser la ferment aussi
+import { observerTaille } from '../tailleObservee.js';   // (1er janv., banc toucher-webkit W2) le rappel écrit la mise en page : à l'image suivante, sinon « ResizeObserver loop »
 import React, { useState, useRef, useEffect, useCallback, useMemo } from 'react';
 import { createPortal } from 'react-dom';
 import { BoutonBase as Bouton } from './Bouton.jsx';
@@ -172,7 +174,7 @@ export function BarreSerie({ serie, actions = [], unite = null, rendreIcone }) {
     racine.setAttribute('data-serie-ouverte', serie.nom || '1');
     const poser = () => { const b = barreRef.current; if (b) racine.style.setProperty('--vrm-serie-h', Math.ceil(b.getBoundingClientRect().height) + 'px'); };
     poser();
-    let ro = null; try { if (typeof ResizeObserver === 'function' && barreRef.current) { ro = new ResizeObserver(poser); ro.observe(barreRef.current); } } catch (_) {}
+    const arreter = observerTaille([barreRef.current], poser);
     const t = setTimeout(() => {
       try {
         poser();
@@ -180,7 +182,7 @@ export function BarreSerie({ serie, actions = [], unite = null, rendreIcone }) {
         if (b && l) { const rb = b.getBoundingClientRect(), rl = l.getBoundingClientRect(); if (rl.bottom > rb.top - 8) l.scrollIntoView({ block: 'center' }); }
       } catch (_) {}
     }, 60);
-    return () => { clearTimeout(t); if (ro) ro.disconnect(); racine.removeAttribute('data-serie-ouverte'); racine.style.removeProperty('--vrm-serie-h'); };
+    return () => { clearTimeout(t); arreter(); racine.removeAttribute('data-serie-ouverte'); racine.style.removeProperty('--vrm-serie-h'); };
   }, [serie.actif, serie.nom]);
   // Le résumé reste lisible quelques secondes après la fermeture de la sélection.
   useEffect(() => { if (!resume || serie.actif) return undefined; const t = setTimeout(() => setResume(''), 8000); return () => clearTimeout(t); }, [resume, serie.actif]);
@@ -238,6 +240,7 @@ export function BarreSerie({ serie, actions = [], unite = null, rendreIcone }) {
           {autres.length ? <BoutonIconeV2 icone={rendreIcone ? rendreIcone('more', 22) : <span aria-hidden="true">⋯</span>} label={tr('v2s.autres')} onClick={() => setMenuV2(true)} attrs={{ 'data-serie-plus': '' }}/> : null}
         </div>
         {menuV2 ? createPortal(<div className="v2-feuille-hote is-ouverte" data-v2-feuille="serie">
+          <FermeAuRetourUi fermer={() => setMenuV2(false)}/>
           <div className="v2-voile" onClick={() => setMenuV2(false)} aria-hidden="true"/>
           <div className="v2-feuille v2-outils-feuille" role="dialog" aria-modal="true" aria-label={tr('v2s.autres')}>
             <div className="v2-feuille-tete"><span className="v2-feuille-poignee" aria-hidden="true"/><h2 className="v2-feuille-titre">{n} {n > 1 ? unite.plusieurs : unite.un}</h2>

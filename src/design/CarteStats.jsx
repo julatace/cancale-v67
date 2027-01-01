@@ -180,7 +180,10 @@ export default function CarteStats({ owner = '', page, sel, sources, regles, reg
     return () => onNav(t);
   };
   const g = V.g;
-  const prog = !calculsFermes && objectifSurPage(objectif, page) ? progressionObjectif(objectif, valeurObjectif(objectif, sources, regles)) : null;
+  // ⚠️ (31 déc., Julien : « ça me montre mon chiffre d'affaires Vinted alors que j'ai fait 0 € sur eBay ») L'objectif se mesure sur TOUS les
+  // sites et TOUS les comptes (`SEL_OBJECTIF`) : sur la carte d'un site ou d'un compte, sa barre écrivait les ventes des autres.
+  const objectifIci = !horsSelection('objectif', sel);
+  const prog = !calculsFermes && objectifIci && objectifSurPage(objectif, page) ? progressionObjectif(objectif, valeurObjectif(objectif, sources, regles)) : null;
   // Le bilan du mois passé : sur Ma journée seulement (une fois, puis « OK »).
   const bilan = !calculsFermes && page === 'journee' && poserObjectif ? bilanObjectif(objectifBrut, sources, regles) : null;
   const courbe = !g.ferme && g.place.id === 'vendu' && !g.hors ? courbeVendu(sources, sel, g.p, regles) : null;
@@ -201,7 +204,7 @@ export default function CarteStats({ owner = '', page, sel, sources, regles, reg
         courbe={courbe && courbe.length > 1 ? courbe : null}
         pile={calculsFermes ? null : (extra.pile || null)}
         bande={!!extra.bande}
-        tete={!calculsFermes && typeof extra.tete === 'function' ? extra.tete(g) : null}
+        tete={typeof extra.tete === 'function' ? extra.tete(g) : null /* (1er janv.) fermé aussi : le cadenas de la frise dit déjà « vendu aujourd'hui », un second était blanc sur blanc */}
         cases={V.c.map((x) => ({
           cle: x.place.id + (x.p && typeof x.p === 'string' ? '-' + x.p : ''),
           n: affiche(x, fmt, false),
@@ -211,7 +214,7 @@ export default function CarteStats({ owner = '', page, sel, sources, regles, reg
           titre: titreDe(x),
           // (5 nov., chantier E1, §5) Un « — » dit sa raison sous le libellé ; un montant qui
           // laisse des ventes « à dater » le dit aussi.
-          raison: raisonCourte(x),
+          raison: x.ferme ? '' : raisonCourte(x),   // (1er janv.) un cadenas n'est pas « pas lu »
           onClick: aller(x),
           attrs: { ...attrsDeValeur(x, page), ...(x.attrs || {}), ...(x.def && x.def.local && x.def.attrs ? x.def.attrs : {}), ...(x.ferme ? {} : (plus(x) || {})) },
         }))}>
@@ -340,7 +343,7 @@ function FeuilleCarte({ owner = '', page, sel, sources, regles, reglage, poser, 
               );
             })}
           </ul>
-          {poserObjectif ? <ObjectifFeuille page={page} objectif={objectif} objectifBrut={objectifBrut} poserObjectif={poserObjectif} ouvertDepart={objectifOuvert} sources={sources} regles={regles} /> : null}
+          {poserObjectif && !horsSelection('objectif', sel) ? <ObjectifFeuille page={page} objectif={objectif} objectifBrut={objectifBrut} poserObjectif={poserObjectif} ouvertDepart={objectifOuvert} sources={sources} regles={regles} /> : null}
           <button type="button" className="vrm-carte-defaut" data-carte-defaut-remettre="" onClick={() => { poser(reglageAEnregistrer(reglage, page, null)); setPlace(0); }}>Par défaut</button>
         </div>
     </SheetShell>

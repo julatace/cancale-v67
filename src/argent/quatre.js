@@ -36,13 +36,15 @@ export function listeRecu(decl, periode, { prouve = null, vues = null, maintenan
   return L.filter((x) => x.c != null).sort(parDate);
 }
 // Les barres « Vendu par jour » et « Reçu par jour » d'un mois : les MÊMES lignes, au jour de Paris. Rien après aujourd'hui.
-export function parJour(vendu, recu, ym, maintenant = Date.now()) {
+// (1er janv. 2027) `luAt` : la dernière lecture des ventes — un jour d'après elle, sans rien de connu, est un trou, jamais un 0 (src/periodeLue.js).
+export function parJour(vendu, recu, ym, maintenant = Date.now(), luAt = null) {
   const [y, m] = String(ym).split('-').map(Number), n = new Date(y, m, 0).getDate(), auj = jourVente(maintenant);
   const J = Array.from({ length: n }, (_, i) => ({ jour: `${ym}-${String(i + 1).padStart(2, '0')}`, v: 0, r: recu ? 0 : null }));
   const pose = (L, k) => { for (const l of L || []) { const x = l.ts ? J[Number(jourVente(l.ts).slice(8, 10)) - 1] : null; if (x && jourVente(l.ts).slice(0, 7) === ym) x[k] += l.c; } };
   if (!Array.isArray(vendu)) return null;
   pose(vendu, 'v'); if (recu) pose(recu, 'r');
-  return J.map((x) => ({ ...x, futur: x.jour > auj }));
+  const lu = Number(luAt) > 0 ? jourVente(luAt) : '';
+  return J.map((x) => ({ ...x, futur: x.jour > auj || (!!lu && x.jour > lu && !x.v && !x.r) }));
 }
 // (28 déc.) Les points « par mois » d'une année : le vendu au mois de la VENTE (heure de Paris), le reçu au mois du VERSEMENT — le mois qui
 // l'a mis dans la liste (`ym`), jamais celui de la date de vente : une vente de décembre 2025 versée en janvier 2026 est en janvier 2026, pas en

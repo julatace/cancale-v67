@@ -3,7 +3,7 @@
 //    POST /api/compte?mode=pause            { mois: 1 | 2 | 3 }   met SON abonnement en pause (fin de la période payée)
 //    POST /api/compte?mode=reprendre-pause  {}                    reprend maintenant (ou annule une pause prévue)
 //  La RÈGLE vit dans api/_lib/pause-regle.js (pure). Ici : la session, la ligne `abonnements` lue avec SON jeton,
-//  l'abonnement relu chez Stripe (le sien : même client), un seul appel d'écriture avec sa clé d'idempotence, puis la
+//  l'abonnement relu chez Stripe (le sien : même client), un seul appel d'écriture, puis la
 //  ligne réécrite tout de suite depuis la réponse de Stripe (`provisoire` : le webhook signé reste la vérité).
 //  Aucun montant n'est choisi ici : Stripe facture le prix de l'ARTICLE de son abonnement (jamais une clé de recherche).
 //  Dépendances injectées (api/compte.js) : l'audit exécute ces routes avec une fausse base et un faux Stripe.
@@ -56,11 +56,13 @@ export async function routePause(req, res, corps, deps) {
   const plan = planPause(l.sub, mois);
   if (!plan) return repondre(res, 409, { erreur: 'pause', raison: 'pas-su', message: PHRASES_PAUSE['pas-su'] });
   // UNE écriture sur l'abonnement : pause de la collecte (factures annulées), nos métadonnées, résiliation prévue annulée.
+  // (31 déc.) SANS clé d'idempotence : les mêmes valeurs posées deux fois ne changent rien de plus (et un 2e toucher est refusé,
+  // `deja`). Une clé stable faisait rejouer à Stripe sa première réponse quand la même pause était annulée puis redemandée.
   const params = parametresPause(plan);
-  const r = await stripeApi('POST', `subscriptions/${encodeURIComponent(l.sub.id)}`, params, `vrm-pause-${u.id}-${l.sub.id}-${plan.debut}-${mois}`);
+  const r = await stripeApi('POST', `subscriptions/${encodeURIComponent(l.sub.id)}`, params);
   if (!r || !r.ok || !r.data || !r.data.id) return repondre(res, 502, { erreur: 'stripe', message: "Stripe n'a pas pu enregistrer ta pause. Rien n'a changé ; réessaie dans un instant." });
   // La règle des 6 mois suit aussi le CLIENT (un nouvel abonnement ne la remet pas à zéro). Jamais bloquant : l'abonnement la porte déjà.
-  try { await stripeApi('POST', `customers/${encodeURIComponent(ligne.client_stripe)}`, { metadata: { vrm_pause_derniere: String(plan.debut) } }, `vrm-pause-client-${u.id}-${plan.debut}`); } catch (_) {}
+  try { await stripeApi('POST', `customers/${encodeURIComponent(ligne.client_stripe)}`, { metadata: { vrm_pause_derniere: String(plan.debut) } }); } catch (_) {}
   await ecrireStatut(u.id, ligneDeLAbonnement(r.data, !!r.data.livemode), Math.floor(t / 1000), { provisoire: true }).catch(() => {});
   return repondre(res, 200, { ok: true, pause: pauseDe(r.data) });
 }
@@ -78,11 +80,13 @@ export async function routeReprendrePause(req, res, deps) {
   if (l.sub.status !== 'active' || !pauseDe(l.sub)) return repondre(res, 409, { erreur: 'sans-pause', message: "Aucune pause en cours : rien à reprendre." });
   const t = maintenant();
   const { enCours, params } = parametresReprise(l.sub, t);
-  const r = await stripeApi('POST', `subscriptions/${encodeURIComponent(l.sub.id)}`, params, `vrm-reprise-${u.id}-${l.sub.id}-${Math.floor(t / 60000)}`);
+  // La clé reste pour une reprise EN COURS de pause (elle facture le nouveau mois : jamais deux fois sur un double toucher) ;
+  // annuler une pause seulement prévue ne facture rien : pas de clé, le geste est toujours exécuté.
+  const r = await stripeApi('POST', `subscriptions/${encodeURIComponent(l.sub.id)}`, params, !enCours ? undefined : `vrm-reprise-${u.id}-${l.sub.id}-${Math.floor(t / 60000)}`);
   if (!r || !r.ok || !r.data || !r.data.id) return repondre(res, 502, { erreur: 'stripe', message: "Stripe n'a pas pu reprendre ton abonnement. Rien n'a changé ; réessaie dans un instant." });
   // Une pause qui n'avait pas commencé ne compte pas dans les 6 mois : sa date est retirée du CLIENT aussi (une pause
   // plus ancienne y était forcément à plus de 183 jours, sinon celle-ci aurait été refusée). Jamais bloquant.
-  if (!enCours) { try { await stripeApi('POST', `customers/${encodeURIComponent(ligne.client_stripe)}`, { metadata: { vrm_pause_derniere: '' } }, `vrm-pause-client-annule-${u.id}-${Math.floor(t / 60000)}`); } catch (_) {} }
+  if (!enCours) { try { await stripeApi('POST', `customers/${encodeURIComponent(ligne.client_stripe)}`, { metadata: { vrm_pause_derniere: '' } }); } catch (_) {} }
   await ecrireStatut(u.id, ligneDeLAbonnement(r.data, !!r.data.livemode), Math.floor(t / 1000), { provisoire: true }).catch(() => {});
   return repondre(res, 200, { ok: true, enCours, statut: r.data.status });
 }

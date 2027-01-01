@@ -1,0 +1,81 @@
+/* « Cotisations » (31 déc. 2026) — le dessin validé par Julien, à ses mesures. src/declare/EcranCotisations.jsx. Jetons `--n-*` ; teal seul. */
+:root { --cot-g0: #4FB3B8; --cot-g1: #0D6A6B;  }
+[data-theme="dark"], [data-vrm-theme="dark"], .dark { --cot-g0: #A6E9EA; --cot-g1: #4FB3B8;  }
+.cot-tete { display: flex; align-items: center; gap: 10px; height: 52px; }
+.cot-tete h1 { margin: 0; font: 700 24px/30px var(--n-police); letter-spacing: -.02em; color: var(--n-v3-encre); white-space: nowrap; }
+@media (max-width: 999px) { .n-arg-v4dec > .cot-tete { padding: 0 var(--n-gouttiere, 16px); } }
+.cot-vide { flex: 1 1 auto; }
+html body .cot-tete :is(.cot-retour, .cot-aide) { all: unset; box-sizing: border-box; display: grid; place-items: center; flex: none; width: 44px; height: 44px; cursor: pointer; color: var(--n-v3-encre); border-radius: 12px; }
+html body .cot-tete .cot-retour { width: 44px; margin: 0 -10px 0 0; position: relative; z-index: 1; }
+html body .cot-tete .cot-aide { margin: 0 -14px; color: var(--n-v3-gris); font: 600 16px/20px var(--n-police); }
+.cot-mois { position: relative; display: inline-flex; align-items: center; gap: 6px; height: 40px; padding: 0 14px; border-radius: 12px; background: var(--n-v3-surface); color: var(--n-v3-encre); font: 600 15px/20px var(--n-police); white-space: nowrap; }
+.cot-mois svg { color: var(--n-v3-gris); }
+html body .cot-mois select { position: absolute; inset: -2px 0; width: 100%; height: 44px; min-height: 0; opacity: 0; cursor: pointer; font-size: 16px; }
+.cot-mois:focus-within, html body :is(.cot, .cot-tete, .cot-feuille) button:focus-visible { outline: 2px solid var(--n-accent); outline-offset: 2px; }
+
+.cot { color: var(--n-v3-encre); font-family: var(--n-police); display: flex; flex-direction: column; min-height: var(--cot-haut, calc(100dvh - 232px)); }
+.cot h2, .cot p { margin: 0; }
+.cot-logo { display: grid; place-items: center; flex: none; width: 44px; height: 44px; border-radius: 12.32px; background: var(--n-v3-plaque); color: var(--n-v3-encre); }
+ .cot-logo[data-cot-logo="Vinted"] > * { transform: scale(1.18); }
+
+html body .cot .cot-h { margin: 2px 4px 8px; font: 600 14px/18px var(--n-police); letter-spacing: 0; color: var(--n-v3-gris); } html body .cot .cot-suite > .cot-h:first-child { margin-top: 0; }
+html body .cot-b { all: unset; box-sizing: border-box; display: grid; place-items: center; width: 100%; min-height: 56px; padding: 0 16px; border-radius: 18px; font: 600 17px/22px var(--n-police); text-align: center; cursor: pointer; transition: transform .12s ease-out; }
+html body .cot-b:active { transform: scale(.98); }
+html body .cot-b.is-plein { background: var(--n-plein); color: var(--n-sur-plein); }
+html body .cot-b.is-calme { background: var(--n-v3-plaque); color: var(--n-v3-encre); }
+html body .cot-b.is-texte { min-height: 44px; color: var(--n-v3-gris); }
+
+.cot-anneau { position: relative; display: grid; place-items: center; margin: 14px 0 18px; }
+.cot-anneau svg { display: block; } .cot-g0 { stop-color: var(--cot-g0); } .cot-g1 { stop-color: var(--cot-g1); }
+.cot-piste { fill: none; stroke: var(--n-v3-trait); stroke-width: 15; } .cot-arc { fill: none; stroke-width: 15; stroke-linecap: round; }
+@media (prefers-reduced-motion: no-preference) { .cot-arc { animation: cot-arc .7s cubic-bezier(.22, .8, .3, 1) both; } @keyframes cot-arc { from { stroke-dashoffset: var(--cot-arc); } to { stroke-dashoffset: 0; } } }
+.cot-centre { position: absolute; display: grid; gap: 5px; max-width: 176px; text-align: center; }
+.cot-centre span { font: 400 14px/18px var(--n-police); color: var(--n-v3-gris); }
+.cot-centre b { margin: auto; max-width: 170px; font: 700 36px/1.05 var(--n-police); letter-spacing: -.035em; } .cot-centre b.is-long { font-size: 28px; white-space: nowrap; }
+.cot-centre small { font: 400 14px/18px var(--n-police); color: var(--n-v3-encre-2, var(--n-v3-encre)); opacity: .82; }
+
+.cot-suite { display: flex; flex-direction: column; flex: 1 1 auto; min-width: 0; }
+.cot-groupe { background: var(--n-v3-surface); border-radius: 22px; padding: 4px 16px; }
+html body .cot .cot-r { all: unset; box-sizing: border-box; display: flex; align-items: center; gap: 14px; width: 100%; min-height: 68px; } html body .cot button.cot-r { cursor: pointer; }
+html body .cot .cot-groupe > * + * { border-top: 1px solid var(--n-v3-trait); }
+.cot-r-txt { flex: 1 1 auto; min-width: 0; display: grid; gap: 3px; }
+.cot-r-txt b { font: 600 16px/20px var(--n-police); color: var(--n-v3-encre); } .cot-r-txt small { font: 400 14px/18px var(--n-police); color: var(--n-v3-gris); }
+.cot-r strong { font: 700 18px/22px var(--n-police); letter-spacing: -.02em; font-variant-numeric: tabular-nums; white-space: nowrap; color: var(--n-v3-encre); }
+.cot-r-txt b { display: flex; align-items: center; gap: 8px; min-width: 0; } .cot-r-nom { overflow-wrap: break-word; }
+/* Un nom long n'est jamais coupé : le montant passe à la ligne du dessous. */
+html body .cot .cot-r { flex-wrap: wrap; align-content: center; row-gap: 2px; padding-block: 8px; } .cot .cot-r-txt { flex: 1 1 0; min-width: max-content; } .cot .cot-r-txt b { width: max-content; } .cot .cot-r-nom, .cot .cot-pro { flex: none; white-space: nowrap; } .cot .cot-r-txt small { width: 0; min-width: 100%; } .cot .cot-r strong { margin-left: auto; } .cot-pro { flex: none; font: 700 12px/16px var(--n-police); padding: 2px 7px; border-radius: 7px; color: var(--n-accent); background: color-mix(in srgb, var(--n-accent) 13%, transparent); }
+.cot-r strong { display: inline-flex; align-items: center; gap: 6px; } .cot-fait { display: grid; color: var(--n-accent); } .cot .n-v4-av-pro { display: none !important; }
+html body .cot .n-v4-av[data-v4-av="initiale"] { background: color-mix(in srgb, var(--n-v3-gris) 34%, var(--n-v3-surface)) !important; color: var(--n-v3-encre) !important; } html body .cot .n-v4-av[data-v4-av="initiale"] b { color: inherit !important; } html body .cot [data-cot-etat="fait"] .n-v4-av[data-v4-av="initiale"] { background: color-mix(in srgb, var(--n-accent) 40%, var(--n-v3-surface)) !important; }
+html body .cot .cot-zero { all: unset; box-sizing: border-box; min-height: 44px; padding: 0 4px; display: flex; align-items: center; cursor: pointer; font: 500 14px/20px var(--n-police); color: var(--n-v3-encre); text-decoration: underline; text-underline-offset: 3px; text-decoration-color: var(--n-v3-gt); }
+.cot-choix { display: grid; gap: 8px; }
+.cot-rond { box-sizing: border-box; display: grid; place-items: center; flex: none; width: 44px; height: 44px; border-radius: 50%; border: 3px solid color-mix(in srgb, var(--n-v3-gt) 55%, var(--n-v3-surface)); } .cot-rond.is-fait { background: var(--n-accent); border-color: var(--n-accent); color: var(--n-sur-plein); }
+html body .cot .cot-manque { all: unset; box-sizing: border-box; display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; min-height: 52px; cursor: pointer; font: 500 14px/18px var(--n-police); color: var(--n-v3-encre); } .cot-manque svg, .cot-suivante svg { color: var(--n-v3-gt); flex: none; }
+html body .cot .cot-suivante { all: unset; box-sizing: border-box; display: grid; grid-template-columns: 1fr auto; align-content: center; align-items: center; gap: 3px 0; width: 100%; height: 78px; margin-top: 14px; padding: 0 16px; border-radius: 22px; background: var(--n-v3-surface); cursor: pointer; }
+.cot-suivante span { font: 400 14px/18px var(--n-police); color: var(--n-v3-gris); } .cot-suivante b { grid-row: 2; font: 600 16px/20px var(--n-police); color: var(--n-v3-encre); } .cot-suivante svg { grid-row: 1 / 3; grid-column: 2; }
+html body .cot .cot-geste { margin-top: auto; } .cot-groupe + .cot-geste::before { content: none; } .cot-suite > .cot-groupe { margin-bottom: 14px; } .cot-suite > .cot-suivante { margin-top: 0 !important; }
+
+.cot-feuille { display: grid; gap: 22px; padding: 4px 20px 12px; font: 400 15px/21px var(--n-police); color: var(--n-v3-encre); } .cot-feuille p { margin: 0; color: var(--n-v3-gris); }
+.cot-feuille section { display: grid; gap: 8px; } .cot-feuille b { font-weight: 600; font-variant-numeric: tabular-nums; }
+.cot-l { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 36px; }
+html body .cot-feuille .cot-lien { all: unset; box-sizing: border-box; min-width: 44px; min-height: 44px; display: inline-grid; place-items: center end; cursor: pointer; font: 600 15px/20px var(--n-police); color: var(--n-accent); }
+.cot-champ { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 48px; } .cot-champ-v { display: inline-flex; align-items: center; gap: 6px; } .cot-champ i { font-style: normal; color: var(--n-v3-gris); }
+.cot-feuille .cot-refus { color: var(--n-v3-encre); font-weight: 600; }
+
+/* À l'ordinateur : le même contenu, deux colonnes. */
+@media (min-width: 1000px) {
+  .cot { --cot-haut: 0; display: grid; grid-template-columns: minmax(280px, 5fr) minmax(0, 7fr); gap: 8px 40px; align-items: center; margin: 8px 0 20px; padding: 28px 32px; border-radius: 22px; border: 1px solid var(--n-v3-bord); box-sizing: border-box; }
+  .cot-anneau { margin: 0; } .cot-suite { justify-content: center; } html body .cot .cot-geste { margin-top: 4px; min-height: 48px; }
+  .cot-groupe { background: transparent; padding: 0; } html body .cot .cot-suivante { padding: 0 16px; }
+}
+/* Sous l'écran « Cotisations », le reste (déclarations, reste, seuils, documents) remplit les deux colonnes. */
+@media (min-width: 1000px) { .n-dg .n-dg-tableau[data-dg-heros] { grid-template-rows: auto; align-items: start; } .n-dg .n-dg-tableau[data-dg-heros] > :not(.is-large):not(.n-dg-etape) { grid-column: auto; } }
+/* Les hauteurs du dessin : la règle générale des boutons (44 px, sans couche, !important) les écrasait ; une couche `!important` la dépasse. */
+@layer vrm-v3 {
+  html body .cot :is(button, a).cot-r { min-height: 68px !important; } html body .cot .cot-suivante { min-height: 78px !important; } html body .cot .cot-manque { min-height: 52px !important; }
+  html body :is(.cot, .cot-feuille) .cot-b { min-height: 56px !important; } html body .cot .cot-b.is-texte { min-height: 44px !important; }
+  html body .cot-tete .cot-retour { min-width: 44px !important; }
+  @media (min-width: 1000px) { html body .cot .cot-b { min-height: 48px !important; } html body .cot .cot-b.is-texte { min-height: 44px !important; } }
+  /* Les champs : le pont des contrôles natifs (src/coque-native.css, `all: revert-layer`) efface une règle hors couche. */
+  html body .cot-feuille :is(input, select) { box-sizing: border-box !important; width: 112px !important; min-width: 0 !important; height: 44px !important; min-height: 44px !important; border: 1px solid var(--n-v3-trait) !important; border-radius: 12px !important; background: var(--n-v3-plaque) !important; color: var(--n-v3-encre) !important; font: 500 16px/20px var(--n-police) !important; padding: 0 12px !important; text-align: right !important; }
+  html body .cot-feuille select { width: auto !important; text-align: left !important; } html body .cot-feuille :is(input, select):focus-visible { outline: 2px solid var(--n-accent) !important; outline-offset: 2px !important; }
+}

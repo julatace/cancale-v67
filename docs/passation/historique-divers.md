@@ -5080,6 +5080,9 @@ banc `scripts/bancs/ext-relier.cjs` (1440/390, sombre/clair). À livrer dans l'e
 ### Montée en douceur retirée (déplacé tel quel de CLAUDE.md le 31 déc. 2026)
 - **31 déc. · Montée en douceur des comptes neufs retirée (Julien : « 38 minutes pour une publication… c'est pas la durée que j'ai choisie… même pour les nouveaux »)** : plus de 10/20/35 par heure, SA cadence (50/h) dès le 1er jour (`MONTEE_RETIREE`, `<montee-retiree-regle>`) ; restent réserve 5, prudence 20/h, moitié 25, captcha, 403/429 ; /confiance ne promet plus de palier ; ⚠️ « démarrer doucement » de Sécurité des comptes (`secuRodage`) ÉTEINT par défaut, son choix posé reste · audits `plafond-dit`, `discretion`, `robot-limites` · geste : installer 5.823.3.
 
+### Relier dans le panneau (déplacé tel quel de CLAUDE.md le 1er janv. 2027)
+- **31 déc. · Relier aussi dans le panneau (compte de l'onglet seul)** : ligne `vrm_liens_ext` reprise par l'app, jamais `main`, aucun prix · `historique-divers.md` (fin) · geste : installer 5.823.0.
+
 
 ## Ligne de CLAUDE.md §9 déplacée le 1er janv. 2027
 - **31 déc. · E-mails dans l'app seule (Julien : « pas dans l'extension »)** : onglet du panneau retiré, ses rangées ouvrent `?tab=emails` ; « Litiges » dans l'app · `historique-vinted-extension.md` (fin) · geste : aucun

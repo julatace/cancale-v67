@@ -13,6 +13,8 @@
 //      aucune coche ; relâchées une à une ⇒ le nombre de prêtes suit EXACTEMENT les fins (1, 2, … 15), la coche arrive avec la fin ;
 //   O. ranger : appui long + glisser au doigt (la 3e à la 1re place), ← → au clavier, ☆ couverture, × retirer ⇒ l'ordre ENREGISTRÉ
 //      (les photos reçues par `creerArticleEnAttente`) = l'ordre de la grille, une retirée n'est pas enregistrée ;
+//   (1er janv. 2027) l'offre Tout VRM est SERVIE (`plan=pro`) : depuis le 21 déc. (Julien : l'étiquetage dès 20 €) la marque n'est posée
+//      que dans cette offre — le banc ne la servait pas, aucune marque n'était tentée, aucune ne pouvait rater ;
 //   M. la marque ratée sur UNE photo (rendue impossible par le banc) ⇒ cette photo dit « Marque ratée » + « Réessayer », SANS coche,
 //      l'étape « Marque » n'est pas cochée ; « Réessayer » ⇒ marquée, puis enregistrée, puis la fiche N° (le dossier) ;
 //   E. l'enregistrement raté ⇒ chaque photo « Pas enregistrée » + « Réessayer », aucune coche, « Continuer sans les photos » ;
@@ -76,15 +78,23 @@ function construire(mutation) {
         + '\nexport async function marquerPhotos(imgs, o) { window.__nMarques = (window.__nMarques || 0) + 1; if (window.__echecMarque && window.__echecMarque(imgs[0])) return null; return marquerPhotos0(imgs, o); }\n';
       return { contents: s, loader: 'js' };
     });
+    // (1er janv. 2027) D'où vient chaque photo mise au format (22 déc., annonce-complete : redressée, recadrée avant la marque) : la VRAIE
+    // fonction tourne, le banc note seulement sortie → entrée, pour suivre chaque photo de la grille jusqu'à l'enregistrement.
+    b.onLoad({ filter: /src[\\/]serie[\\/]traitement\.js$/ }, (a) => {
+      const s0 = fs.readFileSync(a.path, 'utf8'), s = s0.replace('export async function traiterPhoto(', 'async function traiterPhoto0(');
+      if (s === s0) throw new Error('traiterPhoto introuvable');
+      return { contents: s + '\nexport async function traiterPhoto(im, ...x) { const r = await traiterPhoto0(im, ...x); if (r && r.img) (window.__venuDe = window.__venuDe || new Map()).set(r.img, im); return r; }\n', loader: 'js' };
+    });
     if (!mutation) return;
-    b.onLoad({ filter: /src[\\/]enAttente[\\/](Rafale|EnAttente)\.jsx$|outils[\\/]en-attente[\\/]rafale\.jsx$/ }, (a) => {
+    b.onLoad({ filter: /src[\\/]enAttente[\\/](Rafale|EnAttente)\.jsx$|src[\\/]atelier[\\/]Studio\.jsx$|outils[\\/]en-attente[\\/]rafale\.jsx$/ }, (a) => {
       let s = fs.readFileSync(a.path, 'utf8'); const avant = s;
       if (mutation === 'coche-erreur' && /Rafale\.jsx$/.test(a.path)) s = s.replace("const FAIT = new Set(['pret', 'marque', 'enregistre']);", "const FAIT = new Set(['pret', 'marque', 'enregistre', 'erreur-marque', 'erreur-enreg']);");
       if (mutation === 'faux-progres' && /EnAttente\.jsx$/.test(a.path)) s = s.replace("const nPrets = photos.filter((p) => p.etat === 'pret').length;", 'const nPrets = photos.length;');
-      if (mutation === 'declencheur' && /Rafale\.jsx$/.test(a.path)) s = s.replace('setPrises((o) => [...o, {', 'setPrises((o) => [...o.slice(0, 1), {');
+      // (1er janv. 2027) l'appareil de la création est le `Viseur` du Studio depuis le 23 déc. : la mutation vise SA prise.
+      if (mutation === 'declencheur' && /Studio\.jsx$/.test(a.path)) s = s.replace('const l = [...refPrises.current, ...neuves];', 'const l = [...refPrises.current.slice(0, 1), ...neuves];');
       if (mutation === 'sans-publier' && /rafale\.jsx$/.test(a.path)) s = s.replace("{ cle: 'publier',", "false && { cle: 'publier',").replace('const ACTIONS = [', 'const ACTIONS0 = [') + '\n';
       if (mutation === 'sans-publier' && /rafale\.jsx$/.test(a.path)) s = s.replace('actions={ACTIONS}', 'actions={ACTIONS0.filter(Boolean)}');
-      if (s === avant && ((mutation === 'coche-erreur' || mutation === 'declencheur') && /Rafale\.jsx$/.test(a.path) || mutation === 'faux-progres' && /EnAttente\.jsx$/.test(a.path) || mutation === 'sans-publier' && /rafale\.jsx$/.test(a.path))) throw new Error('mutation non appliquée : ' + mutation);
+      if (s === avant && (mutation === 'coche-erreur' && /Rafale\.jsx$/.test(a.path) || mutation === 'declencheur' && /Studio\.jsx$/.test(a.path) || mutation === 'faux-progres' && /EnAttente\.jsx$/.test(a.path) || mutation === 'sans-publier' && /rafale\.jsx$/.test(a.path))) throw new Error('mutation non appliquée : ' + mutation);
       return { contents: s, loader: 'jsx' };
     });
   } };
@@ -110,9 +120,11 @@ const GRILLE = () => {
     balayages: t.filter((x) => x.querySelector('.ea-tuile-balayage')).length, prets: prets ? Number(prets.getAttribute('data-ea-prets')) : null,
     apres: t.map((x) => { const i = x.querySelector('[data-ea-apres]'); return i ? i.src.length + ':' + i.src.slice(-40) : null; }) };
 };
-const CIBLES = (sel) => { const out = []; const box = document.querySelector(sel); if (!box) return ['pas de ' + sel];
+// (1er janv. 2027) 44 px au DOIGT (§7) ; à la souris, les boutons des feuilles font 40 et la croix 36 (src/natif/refonte-reglages.css) : 36 au moins.
+const CIBLES = (sel) => { const min = matchMedia('(pointer: coarse)').matches ? 44 : 36; const out = []; const box = document.querySelector(sel); if (!box) return ['pas de ' + sel];
   for (const el of box.querySelectorAll('button, [role="button"], label')) { const b = el.getBoundingClientRect(); if (b.width <= 1 || b.height <= 1 || el.closest('[hidden]')) continue;
-    if (b.width < 44 - 0.5 || b.height < 44 - 0.5) out.push({ q: (el.getAttribute('aria-label') || el.textContent || '').trim().slice(0, 24), w: Math.round(b.width), h: Math.round(b.height) }); }
+    if (el.classList.contains('n-lu-seul') && b.width < 2 && b.height < 2) continue;   // (1er janv. 2027) « Fermer » pour le lecteur d'écran seul (1 px, 1,02 pendant le ressort de l'île) : pas une cible au doigt
+    if (b.width < min - 0.5 || b.height < min - 0.5) out.push({ q: (el.getAttribute('aria-label') || el.textContent || '').trim().slice(0, 24), w: Math.round(b.width), h: Math.round(b.height) }); }
   return out; };
 const teinteInterdite = (rgb) => { const m = /(\d+),\s*(\d+),\s*(\d+)/.exec(rgb || ''); if (!m) return false; const [r, g, b] = m.slice(1).map((x) => x / 255); const mx = Math.max(r, g, b), mn = Math.min(r, g, b), d = mx - mn; if (d < 0.25) return false;
   let h = mx === r ? ((g - b) / d) % 6 : mx === g ? (b - r) / d + 2 : (r - g) / d + 4; h = (h * 60 + 360) % 360; return (h >= 15 && h <= 45) || (h >= 260 && h <= 320); };
@@ -137,21 +149,22 @@ async function passe(nav, { largeur, hauteur, tactile, theme, complet }) {
   const erreurs = []; page.on('pageerror', (e) => erreurs.push(String(e.message || e)));
   const nom = `${largeur}-${theme}`;
   const shot = async (n) => { if (!PROUVE) await page.screenshot({ path: path.join(SHOTS, `${n}-${nom}.png`) }); };
-  await page.goto(`http://127.0.0.1:${PORT}/?theme=${theme}`);
+  await page.goto(`http://127.0.0.1:${PORT}/?theme=${theme}&plan=pro`);
   await page.waitForSelector('[data-nv-ouvrir]', { timeout: 15000 });
   // N · le « + »
   const fondPlus = await page.evaluate(() => { const d = document.querySelector('[data-nv-ouvrir] .n-onglet-plus-disque') || document.querySelector('[data-nv-ouvrir]'); const c = getComputedStyle(d); return { fond: c.backgroundColor, image: c.backgroundImage }; });
-  dit(!teinteInterdite(fondPlus.fond) && /gradient/.test(fondPlus.image), `${nom} N. le « + » : un galet perle (dégradé), ni orange ni violet`, fondPlus);
+  // (1er janv. 2027) À l'ordinateur le « + » est SECONDAIRE, à plat (src/natif/finitions.css : « Nouveau » secondaire ; un seul plein par écran).
+  dit(!teinteInterdite(fondPlus.fond) && (tactile ? /gradient/.test(fondPlus.image) : fondPlus.image === 'none'), `${nom} N. le « + » : ${tactile ? 'un galet perle (dégradé)' : 'à plat, secondaire'}, ni orange ni violet`, fondPlus);
   await shot('barre');
   await toucher(page, tactile, '[data-nv-ouvrir]');
   await page.waitForSelector('[data-nv-feuille]', { timeout: 6000 }).catch(() => {});
   await page.waitForTimeout(450);
-  const nv = await page.evaluate(() => { const L = [...document.querySelectorAll('[data-nv-action]')]; const g = document.querySelector('[data-nv-en-attente]'); return { attente: g ? g.getAttribute('data-nv-en-attente') : null, cles: L.map((x) => x.getAttribute('data-nv-action')), principal: L.filter((x) => x.classList.contains('is-principal')).map((x) => x.getAttribute('data-nv-action')),
+  const nv = await page.evaluate(() => { const L = [...document.querySelectorAll('[data-nv-action]')]; const g = document.querySelector('[data-nv-en-attente]'); return { attente: g ? g.getAttribute('data-nv-en-attente') : null, cles: L.map((x) => x.getAttribute('data-nv-action')), principal: L.filter((x) => x.matches('.is-principal, .nv-v4-plein')).map((x) => x.getAttribute('data-nv-action')),
     debord: document.scrollingElement.scrollWidth - innerWidth }; });
   await shot('nouveau');
   dit(['photos', 'galerie', 'publier', 'scanner', 'relier', 'en-attente'].every((k) => nv.cles.includes(k)) && nv.cles[0] === 'photos' && nv.principal.join() === 'photos' && nv.debord <= 0 && nv.attente === '2',
     `${nom} N. la feuille du « + » : Photos (en grand, la 1re), Depuis mes photos, Publier, Scanner, Relier, « Mes N° en attente · 2 » — aucune action perdue`, nv);
-  dit(!(await page.evaluate(CIBLES, '[data-nv-feuille]')).length, `${nom} N. tuiles ≥ 44`, await page.evaluate(CIBLES, '[data-nv-feuille]'));
+  dit(!(await page.evaluate(CIBLES, '[data-nv-feuille]')).length, `${nom} N. tuiles ≥ ${tactile ? 44 : 36}`, await page.evaluate(CIBLES, '[data-nv-feuille]'));
   // Chaque geste part (Publier, Scanner, Relier : notés ; Photos : l'appareil, plus bas).
   for (const k of ['publier', 'scanner', 'relier', 'en-attente']) {
     await page.evaluate(() => window.dispatchEvent(new Event('vrm:nouveau'))); await page.waitForTimeout(380);
@@ -163,23 +176,15 @@ async function passe(nav, { largeur, hauteur, tactile, theme, complet }) {
   await page.evaluate(() => window.dispatchEvent(new Event('vrm:nouveau'))); await page.waitForTimeout(380);
   await toucher(page, tactile, '[data-nv-action="photos"]');
   // (23 déc., créer-une-annonce — Julien : « Prendre des photos » = LA prise de vue du Studio, pas un second appareil) L'appareil
-  // de la création est le `Viseur` du Studio (src/atelier/Studio.jsx) : au téléphone l'appareil DU TÉLÉPHONE (aucun flux,
-  // `capture="environment"`, une photo par ouverture, on reste dans le viseur) ; à l'ordinateur le flux de la caméra.
-  if (tactile) {
-    await page.waitForSelector('[data-stu-viseur][data-stu-mode="natif"]', { timeout: 15000 }).catch(() => {});
-    await page.waitForTimeout(600);
-    const etatCam = await page.evaluate(() => { const r = document.querySelector('[data-stu-viseur]'); const i = r && r.querySelector('[data-stu-natif-input]');
-      return { mode: r && r.getAttribute('data-stu-mode'), video: !!(r && r.querySelector('video')), capture: i ? i.getAttribute('capture') : null, accept: i ? i.getAttribute('accept') : null }; });
-    dit(etatCam.mode === 'natif' && etatCam.capture === 'environment' && /^image\//.test(etatCam.accept || ''), `${nom} A. « Photos » ouvre le viseur du Studio DANS VRM, déclencheur = l'appareil photo du téléphone`, etatCam);
-    await page.evaluate(() => { window.__portes = []; window.__tenir = () => new Promise((ok) => window.__portes.push(ok)); });
-    for (let i = 0; i < 15; i++) { await page.setInputFiles('[data-stu-natif-input]', fichier(60 + i)); await page.waitForTimeout(60); }
-  } else {
+  // de la création est le `Viseur` du Studio (src/atelier/Studio.jsx) : le flux de la caméra, téléphone compris (31 déc., écran blanc).
+  {
   await page.waitForSelector('[data-stu-viseur][data-etat="pret"]', { timeout: 15000 }).catch(() => {});
   await page.waitForTimeout(300);
   const etatCam = await page.evaluate(() => { const r = document.querySelector('[data-stu-viseur]'); const v = r && r.querySelector('video'); return { etat: r && r.getAttribute('data-etat'), w: v ? v.videoWidth : 0 }; });
   dit(etatCam.etat === 'pret' && etatCam.w > 0, `${nom} A. « Photos » ouvre le viseur du Studio DANS VRM (le flux de la caméra arrière)`, etatCam);
   await page.evaluate(() => { window.__portes = []; window.__tenir = () => new Promise((ok) => window.__portes.push(ok)); });
-  for (let i = 0; i < 15; i++) { await page.click('[data-stu-declencheur]', { force: true }); await page.waitForTimeout(160); }
+  // Le déclencheur est éteint le temps de SA prise (src/atelier/Studio.jsx, `occupe`) : on touche dès qu'il se rallume, comme une personne.
+  for (let i = 0; i < 15; i++) { await page.click('[data-stu-declencheur]', { timeout: 8000 }); await page.waitForTimeout(160); }
   }
   await page.waitForFunction(() => { const r = document.querySelector('[data-stu-viseur]'); return r && Number(r.getAttribute('data-stu-prises')) >= 15; }, null, { timeout: 10000 }).catch(() => {});
   await page.waitForTimeout(250);
@@ -189,7 +194,11 @@ async function passe(nav, { largeur, hauteur, tactile, theme, complet }) {
   dit(cam.prises === '15' && cam.terminer === '15' && cam.ouvert, `${nom} A. 15 touchers ⇒ 15 prises, le viseur reste ouvert, « Terminé (15) »`, cam);
   dit(!(await page.evaluate(CIBLES, '[data-stu-viseur]')).length, `${nom} A. commandes du viseur ≥ 44`, await page.evaluate(CIBLES, '[data-stu-viseur]'));
   // F · le décalage de mise en page compté pendant toute la préparation
-  await page.evaluate(() => { window.__cls = 0; window.__longues = []; try { window.__sauts = []; new PerformanceObserver((l) => { for (const e of l.getEntries()) if (!e.hadRecentInput) { window.__cls += e.value; window.__sauts.push({ v: Math.round(e.value * 1e4) / 1e4, qui: (e.sources || []).map((x) => x.node && x.node.nodeType === 1 ? (x.node.className || x.node.tagName) + '[' + Math.round(x.previousRect.top) + '→' + Math.round(x.currentRect.top) + ']' : String(x.node && x.node.nodeName)).slice(0, 4) }); } }).observe({ type: 'layout-shift', buffered: false }); } catch (_) {}
+  // (1er janv. 2027) Un mot réécrit SUR PLACE n'est pas un décalage : « Continuer » → « Encore 3 : … » dans le même bouton, même haut, même
+  // hauteur, même milieu (ou même bord droit) — Chrome compte pourtant le nouveau début du texte. Un pixel de haut en plus reste rouge.
+  await page.evaluate(() => { const pres = (a, b) => Math.abs(a - b) <= 1;
+    const surPlace = (e) => { const l = e.sources || []; return l.length > 0 && l.length < 5 && l.every(({ node, previousRect: p, currentRect: c }) => node && (node.nodeType === 3 || !node.children.length) && Math.abs(p.top - c.top) < 0.5 && Math.abs(p.height - c.height) < 0.5 && (pres(p.left + p.right, c.left + c.right) || pres(p.right, c.right))); };
+    window.__cls = 0; window.__longues = []; try { window.__sauts = []; new PerformanceObserver((l) => { for (const e of l.getEntries()) if (!e.hadRecentInput && !surPlace(e)) { window.__cls += e.value; window.__sauts.push({ v: Math.round(e.value * 1e4) / 1e4, qui: (e.sources || []).map((x) => x.node && x.node.nodeType === 1 ? (x.node.className || x.node.tagName) + '[' + Math.round(x.previousRect.top) + '→' + Math.round(x.currentRect.top) + ']' : String(x.node && x.node.nodeName)).slice(0, 4) }); } }).observe({ type: 'layout-shift', buffered: false }); } catch (_) {}
     try { new PerformanceObserver((l) => { for (const e of l.getEntries()) window.__longues.push(Math.round(e.duration)); }).observe({ type: 'longtask' }); } catch (_) {} });
   await toucher(page, tactile, '[data-stu-terminer]');
   await page.waitForFunction(() => !document.querySelector('[data-stu-viseur]'), null, { timeout: 4000 }).catch(() => {});
@@ -234,8 +243,10 @@ async function passe(nav, { largeur, hauteur, tactile, theme, complet }) {
   const ordreImgs = await page.evaluate(() => [...document.querySelectorAll('[data-ea-grille] > .ea-tuile')].map((t) => { const i = t.querySelector('[data-ea-apres]'); return i ? i.src.length + ':' + i.src.slice(-60) : ''; }));
   dit(!(await page.evaluate(CIBLES, '[data-ea-grille]')).length, `${nom} O. ×, ☆ et chaque photo ≥ 44`, await page.evaluate(CIBLES, '[data-ea-grille]'));
   // M · la marque ratée sur la 3e photo (une fois)
-  const cible3 = ordreImgs[2];
-  await page.evaluate((c) => { let une = true; window.__echecMarque = (img) => { if (une && img && (img.length + ':' + img.slice(-60)) === c) { une = false; return true; } return false; }; window.__tenirEnreg = () => new Promise((ok) => { window.__lacherEnreg = ok; }); }, cible3);
+  // (1er janv. 2027) Désignée par son RANG : les photos sont marquées une à une, dans l'ordre de la grille. Depuis le 22 déc.
+  // (annonce-complete) chaque photo est redressée et mise au format ENTRE la grille et la marque : l'image à marquer n'est plus, à
+  // l'octet, celle de la tuile — la panne visait une image qui n'existait plus, elle ne tombait jamais.
+  await page.evaluate(() => { let n = 0; window.__echecMarque = () => { n++; return n === 3; }; window.__tenirEnreg = () => new Promise((ok) => { window.__lacherEnreg = ok; }); });
   for (const e of ['photos', 'details', 'prix']) { await page.click(`[data-na-continuer="${e}"]`, { timeout: 5000 }).catch(() => {}); await page.waitForTimeout(250); }   // (21 déc.) pas à pas jusqu'à « Créer l'article »
   await toucher(page, tactile, '[data-ea-reserver]');
   await page.waitForSelector('[data-ea-erreur="erreur-marque"]', { timeout: 15000 }).catch(() => {});
@@ -257,7 +268,7 @@ async function passe(nav, { largeur, hauteur, tactile, theme, complet }) {
   await page.evaluate(() => window.__lacherEnreg && window.__lacherEnreg());
   await page.waitForSelector('[data-ea-fait]', { timeout: 10000 }).catch(() => {});
   await page.waitForTimeout(400);
-  const recu = await page.evaluate(() => { const r = window.__recu || { photos: [] }; return { n: r.photos.length, cles: r.photos.map((s) => s.length + ':' + s.slice(-60)), marquees: r.finales.every((x, i) => x !== r.photos[i]), fait: (document.querySelector('[data-ea-fait]') || {}).getAttribute ? document.querySelector('[data-ea-fait]').getAttribute('data-ea-fait') : '' }; });
+  const recu = await page.evaluate(() => { const r = window.__recu || { photos: [] }; return { n: r.photos.length, cles: r.photos.map((x) => (window.__venuDe && window.__venuDe.get(x)) || x).map((s) => s.length + ':' + s.slice(-60)), marquees: r.finales.every((x, i) => x !== r.photos[i]), fait: (document.querySelector('[data-ea-fait]') || {}).getAttribute ? document.querySelector('[data-ea-fait]').getAttribute('data-ea-fait') : '' }; });
   await shot('fiche');
   dit(recu.n === 14 && recu.cles.join('|') === ordreImgs.join('|'), `${nom} O. l'ordre ENREGISTRÉ = l'ordre de la grille (14 photos, la retirée absente)`, { n: recu.n });
   dit(recu.marquees && recu.fait === '231', `${nom} M. les 14 enregistrées marquées, la fiche N°231 s'affiche`, recu.fait);
@@ -287,7 +298,7 @@ async function passeRefus(nav, theme) {
   const ctx = await nav.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, deviceScaleFactor: 2, colorScheme: theme });
   await ctx.addInitScript(CAMERA(true));
   const page = await ctx.newPage(); const erreurs = []; page.on('pageerror', (e) => erreurs.push(String(e.message || e)));
-  await page.goto(`http://127.0.0.1:${PORT}/?theme=${theme}`);
+  await page.goto(`http://127.0.0.1:${PORT}/?theme=${theme}&plan=pro`);
   await page.waitForSelector('[data-nv-ouvrir]', { timeout: 15000 });
   // « Depuis mes photos » du « + » : la galerie s'ouvre DU geste ; 25 photos ⇒ la préparation de TOUTES (aucun plafond d'écran).
   await page.tap('[data-nv-ouvrir]'); await page.waitForTimeout(450);
@@ -303,13 +314,12 @@ async function passeRefus(nav, theme) {
   await page.keyboard.press('Escape').catch(() => {}); await page.evaluate(() => { const b = document.querySelector('[data-n-feuille-couche] .n-voile'); if (b) b.click(); }); await page.waitForTimeout(450);
   await page.tap('[data-nv-ouvrir]'); await page.waitForTimeout(450);
   await page.tap('[data-nv-action="photos"]');
-  // (12 déc. soir) au téléphone, jamais de flux (donc jamais « refusé ») : l'appareil photo du téléphone, et « Importer »
-  // (plusieurs, sans capture) qui ajoute les photos à la bande ; « Terminer » les rend.
+  // (31 déc.) la caméra est demandée au téléphone aussi ; refusée ⇒ dit, « Choisir dans mes photos » (plusieurs, sans capture).
   await page.waitForSelector('[data-stu-viseur]', { timeout: 6000 }).catch(() => {});
   await page.waitForTimeout(300);
-  const r = await page.evaluate(() => { const i = document.querySelector('input[data-stu-galerie-input]'); return { repli: (document.querySelector('[data-stu-viseur]') || {}).getAttribute ? document.querySelector('[data-stu-viseur]').getAttribute('data-stu-mode') : '', multiple: i ? i.multiple : false, capture: i ? i.getAttribute('capture') : 'x', gum: window.__gum || 0 }; });
+  const r = await page.evaluate(() => { const i = document.querySelector('input[data-stu-choisir-input]'); return { etat: (document.querySelector('[data-stu-viseur]') || { getAttribute: () => null }).getAttribute('data-etat'), repli: (document.querySelector('[data-stu-viseur]') || {}).getAttribute ? document.querySelector('[data-stu-viseur]').getAttribute('data-stu-mode') : '', multiple: i ? i.multiple : false, capture: i ? i.getAttribute('capture') : 'x', gum: window.__gum || 0 }; });
   if (!PROUVE) await page.screenshot({ path: path.join(SHOTS, `natif-390-${theme}.png`) });
-  dit(r.repli === 'natif' && r.multiple && r.capture === null && r.gum === 0, `390-${theme} R. au téléphone : l'appareil photo du téléphone, aucun flux demandé, « Importer » (plusieurs, sans capture)`, r);
+  dit(r.repli === 'galerie' && r.etat === 'refus' && r.multiple && r.capture === null && r.gum >= 1, `390-${theme} R. au téléphone : caméra demandée, refusée ⇒ dit, et la photothèque (plusieurs, sans capture)`, r);
   await page.setInputFiles('input[data-stu-galerie-input]', [fichier(3), fichier(4), fichier(5)]);
   await page.waitForFunction(() => document.querySelector('[data-stu-viseur]') && document.querySelector('[data-stu-viseur]').getAttribute('data-stu-prises') === '3', null, { timeout: 8000 }).catch(() => {});
   await page.tap('[data-stu-terminer]', { force: true });

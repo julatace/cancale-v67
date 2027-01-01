@@ -351,7 +351,6 @@ form.vrm-cm-discord-moi { display: block !important; }
 .vrm-pm-valeur small { font-size: 11px; color: var(--cm-doux); }
 .vrm-pm-valeur .vrm-pm-aumoins { order: -1; }
 .vrm-pm-partage { display: grid; gap: 10px; }
-.vrm-pm-partage-oui { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 0 0 10px; color: var(--cm-doux); font-size: 13px; }
 .vrm-pm .vrm-cm-podium .vrm-cm-score { font-variant-numeric: tabular-nums; }
 
 /* ── (18 déc.) GROUPE CRÉÉ : la célébration ──────────────────────────────────── */

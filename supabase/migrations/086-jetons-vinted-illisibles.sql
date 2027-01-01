@@ -1,3 +1,7 @@
+-- ⛔ CONDITION AVANT D'APPLIQUER (1er janv. 2027) : l'extension servie ET installée chez tous ne lit plus `vinted_accounts?select=*`.
+--    Vérifier : `grep -n "vinted_accounts?select=\*" vinted-sync-extension/background.js` ne doit RIEN rendre, et aucune version
+--    plus ancienne ne doit rester en service (EXT_ATTENDUE). Le 1er janv., cette lecture y est encore : appliquée maintenant, l'extension
+--    ne verrait plus aucun compte Vinted.
 -- ════════════════════════════════════════════════════════════════════════════
 -- 086 — LES JETONS VINTED NE SE RELISENT PLUS DEPUIS UN NAVIGATEUR (29 déc., revue sécurité v18 — API3)
 -- ════════════════════════════════════════════════════════════════════════════

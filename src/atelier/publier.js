@@ -100,6 +100,7 @@ export function etatSite(site, x = {}) {
   if (v.enLigne === true) return { etat: 'enligne', code: 'vue' };
   const av = v.avant;
   if (av && av.code === 'choisir') return { etat: 'geste', geste: 'choisir', champ: str((av.champs || [])[0]) || 'categorie', code: 'avant' };
+  if (av && av.code === 'passu') return { etat: 'geste', geste: 'relire', code: 'passu' };   // (1er janv. 2027) eBay : les champs de la catégorie pas lus ⇒ rien n'est parti, « Réessayer »
   if (av && av.code === 'porte') return { etat: 'geste', geste: 'ouvrir', code: str(av.verdict && av.verdict.raison) || 'porte' };
   if (site === 'ebay') {
     const e = v.ebay;

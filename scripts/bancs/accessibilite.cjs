@@ -133,7 +133,7 @@ async function main() {
           // perdu ⇒ « avant: false », puis Échap tombait à côté) : on attend l'app démarrée, puis que le focus TIENNE sur le bouton.
           await M.attendreDemarrage(pg);
           await pg.waitForFunction(() => {
-            const c = [...document.querySelectorAll('main button:not([disabled])')].find((e) => e.getClientRects().length);
+            const c = [...document.querySelectorAll('main button:not([disabled])')].find((e) => e.getClientRects().length && getComputedStyle(e).visibility === 'visible');
             if (!c) return false; if (document.activeElement !== c) { document.querySelectorAll('[data-banc-avant]').forEach((x) => x.removeAttribute('data-banc-avant')); c.setAttribute('data-banc-avant', '1'); c.focus(); return false; }
             return true;
           }, null, { timeout: 15000, polling: 300 }).catch(() => {});
@@ -222,7 +222,16 @@ async function main() {
         const { pg, ctx } = await A.ouvrir(b, { largeur, tab: 'annonces' });
         designDe(false);
         await M.attendreDemarrage(pg); await pg.waitForTimeout(600);
-        await pg.evaluate(() => { const c = [...document.querySelectorAll('main button:not([disabled])')].find((e) => e.getClientRects().length); if (c) { c.setAttribute('data-banc-avant', '1'); c.focus(); } });
+        // (1er janv.) Comme la feuille « ? » plus haut : le bouton focalisé pouvait être REMPLACÉ par le rendu suivant d'Annonces avant même
+        // l'ouverture de la fiche ; on attend que le focus TIENNE sur lui, et la précondition est jugée.
+        // Un bouton VISIBLE : « Relire maintenant » est posé invisible (visibility: hidden) en tête d'Annonces ; le navigateur lui refuse le focus.
+        await pg.waitForFunction(() => {
+          const c = [...document.querySelectorAll('main button:not([disabled])')].find((e) => e.getClientRects().length && getComputedStyle(e).visibility === 'visible');
+          if (!c) return false; if (document.activeElement !== c) { document.querySelectorAll('[data-banc-avant]').forEach((x) => x.removeAttribute('data-banc-avant')); c.setAttribute('data-banc-avant', '1'); c.focus(); return false; }
+          return true;
+        }, null, { timeout: 15000, polling: 300 }).catch(() => {});
+        const avantE5 = await pg.evaluate(() => { const c = document.querySelector('[data-banc-avant]'); return !!c && document.activeElement === c; });
+        dit(avantE5, `${largeur < 700 ? '📱' : '🖥️'}${servi ? '✨' : ''} E5 un bouton focalisé avant d'ouvrir la fiche (précondition)`);
         await pg.evaluate(() => window.dispatchEvent(new CustomEvent('vrm:fiche-paire', { detail: '12' })));
         // (22 déc.) La fiche du design servi attend sa feuille de style (src/natif/ecrans/Fiche.jsx, `useCssAnnoncesV4`) : on attend
         // la fiche elle-même, pas un délai fixe (à 1,5 s elle n'était pas encore là ⇒ « null »).
@@ -237,7 +246,7 @@ async function main() {
         dit(sorties === 0, `${T} E5 30 Tab / Maj+Tab restent DANS la fiche`, `${sorties} sorties`);
         await A.capture(pg, `e-fiche-${largeur}${servi ? '-servi' : ''}`);
         await pg.keyboard.press('Escape'); await pg.waitForTimeout(700);
-        const fin = await pg.evaluate(() => ({ fermee: !document.querySelector('[data-fiche-paire]'), retour: !!(document.activeElement && document.activeElement.hasAttribute('data-banc-avant')) }));
+        const fin = await pg.evaluate(() => ({ fermee: !document.querySelector('[data-fiche-paire]'), retour: !!(document.activeElement && document.activeElement.hasAttribute('data-banc-avant')), la: !!document.querySelector('[data-banc-avant]'), actif: (document.activeElement && document.activeElement.outerHTML || '').slice(0, 120) }));
         dit(fin.fermee && fin.retour, `${T} E5 Échap ferme la fiche et rend le focus`, JSON.stringify(fin));
         await ctx.close();
       });

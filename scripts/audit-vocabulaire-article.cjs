@@ -239,6 +239,9 @@ async function verifier(racine, { muet = false, avant = null } = {}) {
     try { cp.execSync(`git archive ${avant} src api | tar -x -C ${arbreAvant}`, { cwd: racine, stdio: ['ignore', 'ignore', 'pipe'] }); fs.symlinkSync(path.join(racine, 'node_modules'), path.join(arbreAvant, 'node_modules')); }
     catch (e) { dit(false, `E0 l’arbre d’avant (${avant}) s’extrait`, e.message); arbreAvant = null; }
   }
+  // (1er janv. 2027) UNE phrase réécrite exprès depuis (la cadence posée par le vendeur) : elle seule sort de la comparaison, des deux côtés.
+  const REECRITE = /^Dépasser (?:la cadence que tu as posée : )?\d+ actions par heure/;
+  const memes = (a, b) => { const n = (l) => JSON.stringify(Array.isArray(l) ? l.filter((t) => !REECRITE.test(String(t))) : l); return n(a) === n(b) && (!Array.isArray(a) || !Array.isArray(b) || a.length === b.length); };
   const pasDit = [], change = [], egaux = [];
   for (const [f, rendre] of TEMOINS) {
     let apresS, apresA, avantS;
@@ -250,7 +253,7 @@ async function verifier(racine, { muet = false, avant = null } = {}) {
       try { const m = await imp(arbreAvant, f); avantS = rendre(m, { mots: undefined, requete: () => {} }); } catch (e) { avantS = { erreur: e.message }; }
       // (11 déc., article-pas-paire) Le SERVEUR dit « article » à tous (`motsServeur`, défauts) : ses témoins rendus
       // « Sneakers » ne disent plus « paire » ; les règles de src/ (source « sneakers » posée à la main) restent mot pour mot.
-      if (/^api\//.test(f) ? !(apresS || []).some((t) => MOT.test(String(t))) : JSON.stringify(avantS) === JSON.stringify(apresS)) egaux.push(f); else change.push({ f, avant: avantS, apres: apresS });
+      if (/^api\//.test(f) ? !(apresS || []).some((t) => MOT.test(String(t))) : memes(avantS, apresS)) egaux.push(f); else change.push({ f, avant: avantS, apres: apresS });
     }
     const reste = (apresA || []).filter((t) => MOT.test(String(t)));
     if (reste.length) pasDit.push({ f, reste: reste.map((t) => String(t).slice(0, 160)) });

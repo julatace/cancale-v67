@@ -167,9 +167,7 @@ async function passerLeCode(pg, code) {
   return porteFermee(pg);
 }
 async function ouvrirPanneau(pg, taille) {
-  await pg.goto(`http://localhost:${PORT}/?tab=settings&vue=compte`, { waitUntil: 'domcontentloaded' });
-  await attendre(pg, '[data-sous-ouvrir="double"], [data-mfa-panneau]', 20000);
-  { const l = await pg.$('[data-sous-ouvrir="double"]'); if (l) { await l.click(); } }
+  await pg.goto(`http://localhost:${PORT}/?tab=settings&reglage=double`, { waitUntil: 'domcontentloaded' });
   return attendre(pg, '[data-mfa-panneau="inactive"], [data-mfa-panneau="active"], [data-mfa-panneau="passu"]', 20000);
 }
 const message = (pg) => pg.evaluate(() => { const e = document.querySelector('[data-mfa-message]'); return e ? e.getAttribute('data-mfa-message') + ' : ' + e.innerText.slice(0, 110) : ''; });
@@ -200,7 +198,7 @@ async function scenarios(nav, taille) {
     const t = await texte(pg, '[data-porte-mfa]');
     dit((await attr(pg, '[data-mfa-appareils]', 'data-mfa-appareils')) === '2' && /iPad/.test(t) && /Appareil ajouté le 16\/10\/2026/.test(t) && !/VRM 2026-10-16T/.test(t),
       "il nomme les deux appareils (et jamais le nom automatique « VRM 2026-… »)", t.replace(/\s+/g, ' ').slice(0, 220));
-    dit(/n'importe lequel/i.test(t), "il dit que le code de n'importe lequel marche");
+    dit(/n['’]importe lequel|l['’]un de tes appareils/i.test(t), "il dit que le code de n'importe lequel marche");
     dit((await attr(pg, '[data-mfa-perdu]', 'data-mfa-perdu')) === 'autre-appareil', "« appareil perdu » renvoie vers l'AUTRE appareil", (await texte(pg, '[data-mfa-perdu]')).slice(0, 140));
     await capture(pg, `porte-deux-appareils-${taille}`);
     dit(st.rest.length === 0, 'zéro lecture de la base avant le code', String(st.rest.length));

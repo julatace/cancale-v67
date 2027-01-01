@@ -49,6 +49,7 @@ const TB = require('./tous-boutons.cjs');
         }
         if(width>=1024 && box.filtres?.width && box.recherche) assert.ok(box.recherche.right<=box.filtres.left+1,`${width} ${tab} : recherche et filtres séparés`);
         if(tab==='ventes' && width>=1024) {
+          await pg.waitForSelector('[data-toutes-vente]',{state:'attached',timeout:15000}).catch(()=>{});   // (1er janv.) l'état, jamais un délai : machine chargée, la liste arrive après la coque
           assert.ok(await pg.locator('[data-toutes-vente]').count()>0,'les ventes de la fixture sont réellement affichées');
           // (26 nov., zero-rouge-bancs) Ventes à l'ordinateur = le TABLEAU de travail natif (`.n-tt-ordi`, 25 nov.) : une vente est une
           // rangée `tr[data-tt-ligne]`, ses informations des cellules `td[data-tt-col]` ; le choix du site vit dans le filtre du

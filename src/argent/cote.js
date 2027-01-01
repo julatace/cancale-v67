@@ -26,17 +26,22 @@ export function sitesDe(...listes) {
 }
 // Le choix n'a de sens que si les DEUX plateformes ont des ventes lues ; « Les deux » se dit « Tous les sites » quand d'autres sites
 // (Leboncoin, Vestiaire) sont comptés eux aussi.
-export function choixCotes(sites) {
-  const S = sites instanceof Set ? sites : new Set(sites || []);
+// ⚠️ (31 déc., Julien : « ça me montre mon chiffre d'affaires Vinted alors que j'ai fait 0 € sur eBay ») `relies` : les sites où un compte est
+// RELIÉ ({ vinted, ebay } ou une liste) — eBay relié sans aucune vente a SON côté, à 0 €, au lieu de disparaître derrière les totaux de Vinted.
+const relie = (relies, s) => (Array.isArray(relies) ? relies.includes(s) : !!(relies && relies[s] === true));
+export function choixCotes(sites, relies = null) {
+  const S = new Set(sites || []);
+  for (const [k, p] of Object.entries(PLATEFORME)) if (relie(relies, k)) S.add(p);
   if (!(S.has('Vinted') && S.has('eBay'))) return null;
   return { autres: [...S].some((x) => x !== 'Vinted' && x !== 'eBay') };
 }
 
 // Le bénéfice d'un côté : sa rangée de la répartition (`R.parSite`), sinon « pas su » (null). Jamais un 0 inventé.
-export function beneficeDuCote(R, cote) {
+// `aucune` : ce côté est LU et n'a aucune vente ⇒ 0 (un 0 lu), jamais « — ».
+export function beneficeDuCote(R, cote, { aucune = false } = {}) {
   const p = plateformeDuCote(cote);
   if (!p || !R || !Array.isArray(R.parSite)) return null;
   const x = R.parSite.find((s) => s && s.site === p);
-  if (!x) return { net: null, n: 0, nCout: 0 };
+  if (!x) return aucune ? { net: 0, n: 0, nCout: 0, aucune: true } : { net: null, n: 0, nCout: 0 };
   return { net: x.net == null ? null : x.net, n: x.n || 0, nCout: x.nCout || 0, ca: x.ca == null ? null : x.ca };
 }

@@ -73,3 +73,15 @@
 
 @media (prefers-reduced-motion: reduce) { .ebst-barre { transition: none; } }
 @media (forced-colors: active) { .ebst-barre, .ebst-cl-barre i , .ebst-bar i { background: CanvasText; fill: CanvasText; } }
+
+/* (31 déc., v19-ebay) Aucune vente eBay : un bloc, jamais un graphique plat. */
+.ebst-sansvente { display: grid; gap: 14px; min-width: 0; padding: 18px 16px; border: 1px solid var(--n-bord, #E4E4E7); border-radius: var(--n-r-carte, 14px); background: var(--n-carte, #fff); }
+.ebst-sansvente > header { display: grid; gap: 4px; }
+.ebst-sansvente-m { font-size: 22px; line-height: 1.2; font-weight: 700; letter-spacing: -.02em; color: var(--n-encre, #16181D); font-variant-numeric: tabular-nums; }
+.ebst-periode { margin: 0; font-size: 13px; line-height: 1.4; color: var(--n-encre-2, #52525B); }
+.ebst-sansvente .ebst-tuiles { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.ebst-sansvente .ebst-tuile { padding: 10px 12px; }
+.ebst-sansvente .ebst-tuile-v { font-size: 17px; white-space: nowrap; overflow-wrap: normal; }
+.ebst-sansvente-g { display: flex; flex-wrap: wrap; gap: 8px; }
+/* (31 déc.) Au téléphone, les tuiles et les cartes touchaient les deux bords de l'écran : la marge de toute l'app (16). */
+@media (max-width: 743px) { .ebst > :not(.ebst-filtres) { margin-inline: 16px; } }

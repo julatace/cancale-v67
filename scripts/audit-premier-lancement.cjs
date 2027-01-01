@@ -94,6 +94,11 @@ const charger = async (f) => { try { return await import(pathToFileURL(path.join
   dit(eo({ plan: 'gratuit' }, 'extension').etat === 'attente', 'Extension choisie, paiement pas vu ⇒ attente');
   dit(eo({ plan: 'extension', actif: true }, 'extension').etat === 'fait' && eo({ plan: 'pro', essaiServeur: { plan: 'pro' } }, null).etat === 'fait', 'offre payante vivante (ou essai) vue par le serveur ⇒ fait');
   dit(eo({ plan: 'pro', actif: false }, 'pro').etat === 'attente', 'plan payant sans abonnement vivant ⇒ pas fait');
+  // (1er janv.) ELITE aussi : un abonné Elite lisait « Ton offre actuelle » sur Gratuit, et son choix d'Elite n'était pas rangé.
+  dit(eo({ plan: 'illimite', actif: true }, null).etat === 'fait' && eo({ plan: 'illimite', actif: true }, null).actuelle === 'illimite', 'Elite vivant vu par le serveur ⇒ fait, « ton offre actuelle » = Elite', JSON.stringify(eo({ plan: 'illimite', actif: true }, null)));
+  dit(eo({ plan: 'gratuit' }, 'illimite').etat === 'attente', 'Elite choisi, paiement pas vu ⇒ attente');
+  const posE = typeof R.positionApres === 'function' ? R.positionApres(null, 'offre', { offre: 'illimite' }) : null;
+  dit(!!posE && R.lireParcoursNouveau(posE).offre === 'illimite', 'SON choix d’Elite est rangé et relu');
   const pos = typeof R.positionApres === 'function' ? R.positionApres(null, 'offre', { offre: 'extension', maintenant: Date.parse('2026-12-21T10:00:00Z') }) : null;
   const lu = pos && R.lireParcoursNouveau ? R.lireParcoursNouveau(pos) : null;
   dit(!!lu && lu.offre === 'extension', 'SON choix d’offre est rangé et relu (reprise sur un autre appareil)', JSON.stringify(lu));
@@ -206,7 +211,7 @@ const charger = async (f) => { try { return await import(pathToFileURL(path.join
   dit(/\{actuelle === cle \? <p className="vf-actuelle" data-offre-actuelle="">\{tr\('forfait\.actuelle'\)\}<\/p> : null\}/.test(cf), '« Ton offre actuelle » est rendue par le composant');
   dit(/data-pl-donnees/.test(dem) && /DonneesEnDirect d=\{donnees\}/.test(dem), 'les données qui arrivent sont montrées sur l’étape Vinted');
   dit(/onPayer\(offreChoix\)/.test(dem) && !/checkout/.test(dem), 'une offre payante se paie sur l’écran Abonnement (CGV), jamais dans le parcours');
-  dit((dem.match(/<Bouton variante="plein"/g) || []).length === 1 && (dem.match(/data-n-variante="plein"/g) || []).length === 1 && /\{plein\.href\s*\n?\s*\?/.test(dem), 'un seul plein par page (le lien OU le bouton)');
+  dit((dem.match(/<Bouton variante="plein"/g) || []).length === 1 && (dem.match(/data-n-variante=(?:"plein"|\{plein\.secondaire \? 'teinte' : 'plein'\})/g) || []).length === 1 && (dem.match(/secondaire: /g) || []).length === 1 && /secondaire: zipDeja/.test(dem) && /\{plein\.href\s*\n?\s*\?/.test(dem), 'un seul plein par page (le lien OU le bouton ; zip déjà pris ⇒ il devient secondaire, 31 déc.)');
   const feu = sansCommentaires(lire('src/ecrans/Feuilles.jsx'));
   dit(/lireAbonnement\(\{ frais:/.test(feu) && /offreServeur, offre: pos \? pos\.offre : null/.test(feu), 'l’étape offre lit le SERVEUR (`lireAbonnement`) et SON choix rangé');
   dit(/onFermer\('pause'\)/.test(feu), 'payer ferme le parcours SANS l’écarter (il reprend à l’offre)');

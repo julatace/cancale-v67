@@ -68,8 +68,6 @@ export default {
   "sg.rythme.avantJour": "{mois}: {v}",
   "sg.rythme.aria": "Sold this month: {v}, {ecart} compared with last month on the same day",
   "arq.venduEnCourt": "In {mois}",
-  "arq.vsMoisCourt": "{pct} vs {mois}",
-  "arq.vsMoisMoinsCourt": "at least {pct} vs {mois}",
   "arq.v3.aRevenir": {"one": "To come back · {n} parcel", "other": "To come back · {n} parcels"},
   // (20 déc., lot argent-stats) Statistiques · Aperçu, Ventes | Achats côte à côte
   "st2.semaineDu": "week of {date}",
@@ -102,5 +100,16 @@ export default {
   "st2.bref": "At a glance",
   "st2.periode.mois": {"one": "{v} month", "other": "last {v} months"},
   "st2.periode.semaine": {"one": "{v} week", "other": "last {v} weeks"},
-  "st2.periode.jour": {"one": "{v} day", "other": "last {v} days"}
+  "st2.periode.jour": {"one": "{v} day", "other": "last {v} days"},
+  "arg31.detail": "The details of {mois}",
+  "arg31.pages": "Also in Money",
+  "arg31.q.vendu": "Monthly goal, last 6 months",
+  "arg31.q.gagne": "Sold, purchase prices, expenses",
+  "arg31.q.declare": "Received month by month, deadline",
+  "arg31.q.attends": "Money pending, step by step",
+  "arg31.obj.encore": "{m} to go",
+  "arg31.ech.titre": "Declare to URSSAF · {periode}",
+  "arg31.ech.jour": "Last day today",
+  "arg31.ech.montant": "{m} to declare",
+  "arg31.ech.moins": "at least {m} to declare",
 };

@@ -37,7 +37,7 @@ import { useLectureCamera, phraseSansCamera, creerBip } from './ScannerColis.jsx
 import { numeroDuScan } from './inventaireAnnuel.js';
 import './styles-inventaire-annuel.css';
 import { BoutonBase } from './composants/Bouton.jsx';
-import { tr, localeCourante } from './i18n/index.js';   // (20 nov.) le bouton natif (src/natif/Bouton.jsx) par son relais
+import { tr, nombre, localeCourante } from './i18n/index.js';   // (20 nov.) le bouton natif (src/natif/Bouton.jsx) par son relais
 
 const plur = (n, s, p) => `${n} ${n > 1 ? (p || s + 's') : s}`;
 const cleLocale = (owner) => 'vrm_inventaire_local_' + (owner || 'anon');
@@ -228,10 +228,10 @@ export function InventaireStock({ stock, meubles = [], slots = {}, owner = '', l
 
   const accueil = (
     <div className="vrm-inv-accueil" data-inv-vue="accueil">
-      <div className="vrm-inv-intro">Tape chaque N° vu : <b>attendu</b>, <b>en trop</b> ou <b>vendu</b>. Aucun N° changé. <Pourquoi>Passe devant tes rangements (cartons, étagères, bacs…) et tape chaque N° que tu vois. Je te dis tout de suite s’il est attendu, en trop ou vendu ; à la fin, ce qui manque. Aucun numéro n’est changé.</Pourquoi></div>
+      <div className="vrm-inv-intro">Tape chaque N° que tu vois. <Pourquoi>Passe devant tes rangements (cartons, étagères, bacs…) et tape chaque N° que tu vois. Je te dis tout de suite s’il est attendu, en trop ou vendu ; à la fin, ce qui manque. Aucun numéro n’est changé.</Pourquoi></div>
       {stock === undefined ? <p className="vrm-inv-note" data-inv-lecture="encours">Je lis tes annonces…</p>
         : (!stock || !stock.su ? <p className="vrm-inv-note" data-inv-lecture="passu">Annonces pas lues{lecturesTxt ? ` (${lecturesTxt})` : ''} : « manque » pas su. Ouvre Vinted, puis reviens.</p>
-          : <p className="vrm-inv-note" data-inv-lecture="ok" data-inv-attendus={index ? index.unites.length : 0}>{plur(index ? index.unites.length : 0, `${motsVendeur().nom} attendu${motsVendeur().e}`, `${motsVendeur().noms} attendu${motsVendeur().e}s`)} en stock{lecturesTxt ? <> · <b>pas lu : {lecturesTxt}</b> — ses {motsVendeur().noms} ne comptent pas</> : null}.</p>)}
+          : <p className="vrm-inv-gros" data-inv-lecture="ok" data-inv-attendus={index ? index.unites.length : 0}><b>{nombre(index ? index.unites.length : 0)}</b> {(index ? index.unites.length : 0) > 1 ? `${motsVendeur().noms} attendu${motsVendeur().e}s` : `${motsVendeur().nom} attendu${motsVendeur().e}`}{lecturesTxt ? <> · <b>pas lu : {lecturesTxt}</b> — ses {motsVendeur().noms} ne comptent pas</> : null}.</p>)}
       <BoutonBase variante="primaire" className="vrm-inv-large" data-inv-commencer="" disabled={sync === 'lecture' || stock === undefined} onClick={commencer}>Commencer l’inventaire</BoutonBase>
       {sync === 'lecture' ? etatSync : (sync === 'ko' ? <p className="vrm-inv-sync" data-inv-sync="ko">{horsLigne ? 'Hors connexion : un inventaire commencé sur un autre appareil n’apparaît pas ici.' : 'Je n’ai pas pu relire ton inventaire : un inventaire commencé sur un autre appareil n’apparaît pas encore ici.'}</p> : null)}
     </div>

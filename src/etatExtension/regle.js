@@ -172,7 +172,7 @@ export function situationVoyant(F, e, maintenant = Date.now()) {
     ouverts: ((e && e.comptes) || []).filter((c) => c.ouvert === true).length };
   if (F.toutArrete && F.toutArrete.on === true) return { ...base, code: 'arret', geste: 'reprendre' };
   const niveau = e ? e.niveau : 'passu';
-  if (ici && !allumee) return { ...base, code: ici[0], geste: F.brancheEnCours && ici[1] === 'brancher' ? '' : ici[1], ici: ici[0] };
+  if (ici && !allumee) return { ...base, code: ici[0], geste: ici[1], ici: ici[0] };
   if (niveau === 'connecte' || niveau === 'retard') return { ...base, code: niveau === 'retard' ? 'retard' : 'marche', geste: niveau === 'retard' ? 'maj' : '', ici: ici ? ici[0] : '' };
   if (niveau === 'passu') return { ...base, ...(F.presences === undefined ? { code: 'lecture' } : { code: 'passu', geste: 'recharger' }) };   // « pas su » a toujours une issue : relire
   if (!dernier) return { ...base, code: 'jamais', geste: F.telephone ? 'ordinateur' : 'installer' };

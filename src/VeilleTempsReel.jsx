@@ -123,6 +123,7 @@ export default function VeilleTempsReel({ uid, lireDepuis, urlBase, cleApi, jeto
 // AVANT d'être montrée : si elle tomberait sur un titre, un bouton, un lien ou un champ visible du haut de l'écran, elle se tait.
 // Au téléphone le grand titre et les ronds occupent toute la ligne : elle se tait ; à l'ordinateur, le milieu est libre.
 const ILE_LARGEUR = 240, ILE_HAUTEUR = 56;
+const boiteDuTexte = (el) => { if (!/^H[12]$/.test(el.tagName)) return el.getBoundingClientRect(); const g = document.createRange(); g.selectNodeContents(el); return g.getBoundingClientRect(); };
 export function ileCouvreLeHaut() {
   try {
     if (typeof document === 'undefined') return false;
@@ -132,7 +133,9 @@ export function ileCouvreLeHaut() {
     const ile = { l: cx - ILE_LARGEUR / 2, r: cx + ILE_LARGEUR / 2, t: rz.top, b: rz.top + ILE_HAUTEUR };
     for (const el of document.querySelectorAll('h1, h2, button, a[href], [role="button"], input')) {
       if (z && z.contains(el)) continue;
-      const r = el.getBoundingClientRect();
+      // (1er janv.) Un titre est un bloc aussi large que l'écran : c'est son TEXTE qu'il ne faut pas cacher. Mesuré par sa boîte, « Annonces »
+      // et « Ventes », écrits à gauche, faisaient taire l'île partout à l'ordinateur.
+      const r = boiteDuTexte(el);
       if (!r.width || !r.height || r.top > ile.b || r.bottom < ile.t || r.right < ile.l || r.left > ile.r) continue;
       const cs = getComputedStyle(el); if (cs.visibility === 'hidden' || cs.display === 'none' || Number(cs.opacity) === 0) continue;
       return true;
@@ -150,7 +153,6 @@ function PastilleNeuf() {
     const off = ecouterNeuf((x) => {
       const maintenant = Date.now();
       if (maintenant - dernier < SILENCE_MS) return;
-      dernier = maintenant;
       const h = heureVu(x); if (!h || ileCouvreLeHaut()) return;
       // L'en-tête d'Aujourd'hui dit déjà l'heure (src/aujourdhui/TeteDroite.jsx) : l'île se tait là, comme la pastille d'avant.
       try { const r = document.documentElement; if (r.hasAttribute('data-tete-lu') || r.hasAttribute('data-sb-eventail')) return; } catch (_) {}
@@ -170,6 +172,9 @@ function PastilleNeuf() {
       // (14 déc., simplifier 2 — « un seul état discret, jamais les deux ») Une ligne d'état de lecture se voit (« Favoris en cours de
       // lecture · Pourquoi ») : « Mis à jour à 13:36 » la contredirait à côté. L'île se tait ; les données se rafraîchissent quand même.
       try { if ([...document.querySelectorAll('[data-etat-lecture]')].some((e) => e.getClientRects().length)) return; } catch (_) {}
+      // (31 déc.) La minute de silence part de l'île MONTRÉE : avant, un « neuf » arrivé pendant qu'une ligne « en cours de lecture » la taisait
+      // faisait taire aussi le suivant, lecture finie (elle ne se voyait que sur un écran sur huit, par chance).
+      dernier = maintenant;
       montrerIle({ cle: 'temps-reel-neuf', sorte: 'info', compact: true, icone: 'check', t1: trj('coque.misAJour', { h }), duree: AFFICHAGE_MS - 200, attrs: { 'data-temps-reel-neuf': String(x) } });
     });
     return () => { off(); };

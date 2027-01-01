@@ -19,6 +19,8 @@ import { rythmeVendu, ecartPct, quandTuVends, margesPar, delaisPar, tranchePrix,
 import React, { useState, useMemo } from 'react';
 import { L } from '../libelles.js';
 import { etapeMotVc, vcVenteAnnulee, montantRecuVc, dateVenteVc, fraisVc, etatAnnonceVcBrut } from '../../api/_lib/vestiaire-regle.js';
+import { comparerRangees } from '../famillesTaille.js';
+import { useTableTailles, nommerTailles } from '../famillesTailleLecture.js';
 import { lignesDuReleve } from '../lignesReleve.js';
 import { useReleveStats, lireStatsStock } from '../argent/releveStats.js';   // (23 déc., lot argent-analyses) une lecture, deux lecteurs   // (9 déc., lot ebay-chiffres) les lignes du relevé, une règle
 import { lireAutresSitesStats } from '../lectureAutresSites.js';   // (15 déc., lot vitesse-par-site) une lecture, deux lecteurs
@@ -806,7 +808,7 @@ function Dashboard({pilotage=null,catalog,sales,garageGrid,invoices,liveStats,on
   const venduG = !liveStats ? undefined : liveStats.venduPasSu ? null : liveStats.venduLignes;
   const basculerDetail = () => setDetailG((o) => { try { localStorage.setItem(CLE_DETAIL_ST, o ? '0' : '1'); } catch (_) { /* une commodité */ } return !o; });
   const murG = pilotage ? <div className="vrm-stats-mur" data-stats-mur="">
-    <PorteGraphes place={1200} V={venduG} partiel={!!(liveStats && ((liveStats.venduManque || []).length || liveStats.venduEnAttente))} ecarte={ecarteG} owner={(AUTH.user && AUTH.user.id) || ''} onPrix={versSaisiePrix} onAchats={onGo ? () => onGo('achats') : null}/>
+    <PorteGraphes place={1200} dire avant={(b) => cgDe(b, '')} onDorment={onGo ? () => { demanderVue('dorment'); onGo('vinted_annonces'); } : null} V={venduG} partiel={!!(liveStats && ((liveStats.venduManque || []).length || liveStats.venduEnAttente))} ecarte={ecarteG} owner={(AUTH.user && AUTH.user.id) || ''} onPrix={versSaisiePrix} onAchats={onGo ? () => onGo('achats') : null}/>
     <div className="vrm-stats-portes">
       <RangeeTouchable className="vrm-stats-porte" onClick={() => setMcDirect(true)} attrs={{ 'data-stats-mes-chiffres': '' }}><span>{tr('gx.detail.mesChiffres')}</span><i aria-hidden="true">›</i></RangeeTouchable>
       <RangeeTouchable className="vrm-stats-porte" onClick={basculerDetail} attrs={{ 'aria-expanded': detailG ? 'true' : 'false', 'data-stats-detail': detailG ? '1' : '0' }}><span>{tr('gx.detail.titre')}</span><i aria-hidden="true">{detailG ? '−' : '+'}</i></RangeeTouchable>
@@ -817,7 +819,10 @@ function Dashboard({pilotage=null,catalog,sales,garageGrid,invoices,liveStats,on
   // (31 déc., stats-simples — Julien : « des statistiques simples… c'est bien global ») « Tous tes comptes — en un coup d'œil », EN TÊTE :
   // la période de la barre de l'écran (`periodeVue`, `bornesPeriode`), les comptes choisis (`ecarteG`), l'argent à venir de la coque.
   const bCg = React.useMemo(() => bornesPeriode(periodeVue, Date.now()), [periodeVue]);
-  const cgEl = <CoupDoeil b={bCg} ecarte={ecarteG} aVenir={liveStats ? liveStats.aVenir : undefined} onGo={onGo} nomPeriode={titrePeriodeStats(bCg)}/>;
+  // (31 déc., revue n° 18) UNE période pour tout l'écran : celle des graphiques, juste au-dessus ; les cases la reçoivent (`avant`). Sans
+  // graphiques (jamais montés), la période de la page, écrite à côté du titre.
+  const cgDe = (b, nom) => <CoupDoeil b={b} ecarte={ecarteG} aVenir={liveStats ? liveStats.aVenir : undefined} onGo={onGo} nomPeriode={nom}/>;
+  const cgEl = murG ? null : cgDe(bCg, titrePeriodeStats(bCg));
   const pageAvant = (
     <div className="vrm-finance-page vrm-statistiques-premium" data-espace="argent" style={{padding:16,display:'flex',flexDirection:'column',gap:18}}>
       <ScreenHead titreCoque icon="euro" title={L.argent} phrase="dashboard" sous={sousNav || pilotage ? <div className="vrm-stats-sous-nav" data-stats-sous-nav="">{sousNav}{cgEl}{murG}{/* (intégration 21 nov.) PILOTAGE · FINANCES · TRANSPORTEURS DANS la tête (sous la barre d'Argent) : posé plus bas, comme enfant de la
@@ -2018,8 +2023,8 @@ function StatsVitrine({ liveStats, panelOff, periode, onSaisirPrix = null, onGo 
     if (!lp || extras === undefined) return null;
     const D = delaisPar(lp, (l) => l.taille);
     const top = D.groupes.slice().sort((x, y) => y.n - x.n || (x.k < y.k ? -1 : 1)).slice(0, 6);
-    const num = (k) => { const n = parseFloat(String(k).replace(',', '.')); return isFinite(n) ? n : Infinity; };
-    return { n: D.n, sansTaille: D.n - D.groupes.reduce((s, g) => s + g.n, 0), plus: top.length ? top[0].k : null, groupes: top.sort((x, y) => num(x.k) - num(y.k) || (x.k < y.k ? -1 : 1)) };
+    const rang = new Map(); for (const l of lp) if (l.taille && !rang.has(l.taille)) rang.set(l.taille, l.tailleRang || { sec: 'autres', libelle: l.taille });   // par famille, chacune dans son ordre (src/famillesTaille.js)
+    return { n: D.n, sansTaille: D.n - D.groupes.reduce((s, g) => s + g.n, 0), plus: top.length ? top[0].k : null, groupes: top.sort((x, y) => comparerRangees({ ...rang.get(x.k), n: x.n }, { ...rang.get(y.k), n: y.n })) };
   }, [lp, extras, datesPasSu]);
   // Par compte : les lignes du VENDU de la période (la tuile), compte et site.
   const comptes = React.useMemo(() => {
@@ -2593,7 +2598,7 @@ function ComparerMoisCarte({ liveStats, panelOff = null }) {
     return estLotAchat(a, { nArticlesTx, declares }) ? nombreLot(a, { nArticlesTx, declares }) : 1;
   };
   const vendu = liveStats && !liveStats.venduPasSu && Array.isArray(liveStats.venduLignes)
-    ? { lignes: liveStats.venduLignes, manque: [...(liveStats.venduManque || []), ...(liveStats.venduEnAttente ? ['lecture en cours'] : [])], nonComptees: liveStats.venduNonComptees || [] } : null;
+    ? { lignes: liveStats.venduLignes, manque: [...(liveStats.venduManque || []), ...(liveStats.venduEnAttente ? ['lecture en cours'] : [])], nonComptees: liveStats.venduNonComptees || [], luAt: liveStats.venduLuAt, lus: liveStats.venduLus } : null;
   const K = comparerDeuxMois({ ymA: choix.a, ymB: choix.b, maintenant, vendu,
     recuDe: (b) => recuAvecADater(recuPublieEntre(ligneUrssaf, b, maintenant), ligneUrssaf),
     beneficeDe: ({ ym, jusqua }) => { const B = beneficeDuMoisPub({ pub, compta, ligneUrssaf, regime }, ym, jusqua); return B ? chiffreBenefice(B, 'lu') : { valeur: null, raison: pub ? tr('stats.moisCouvert') : 'publication' }; },
@@ -2784,7 +2789,7 @@ function StatsDetaillees({ liveStats, panelOff, onVoirDorment = null }) {
   const manque = (liveStats && liveStats.venduManque) || [];
   // Le relevé, avec ses clés (marque, modèle, taille) et la date de mise en
   // ligne de l'annonce reliée par la transaction (Vinted seulement).
-  const lignes = React.useMemo(() => {
+  const lignesB = React.useMemo(() => {
     if (!releve) return null;
     const x = extras || {};
     // (11 nov., lot ventes-lot) Une vente en lot : une ligne par article, à SA part du prix et avec
@@ -2794,11 +2799,12 @@ function StatsDetaillees({ liveStats, panelOff, onVoirDorment = null }) {
       const itemLot = typeof r[10] === 'string' && r[10] ? r[10] : null;
       const t = plateforme === 'Vinted' && x.txn && id ? x.txn[String(id)] : null;
       const it = itemLot ? (x.items ? x.items[itemLot] || null : null) : (t && t.item && x.items ? x.items[t.item] : null);
-      return { plateforme, compte, id, ts, eur, achat, frais, ...clesVenteStats(titre, it), enLigne: it ? dateMiseEnLigneMs(it, x.dates || null) : null };
+      return { plateforme, compte, id, ts, eur, achat, frais, ...clesVenteStats(titre, it), cat: itemLot ? String((it && it.cat) || '') : String((t && t.cat) || (it && it.cat) || ''), enLigne: it ? dateMiseEnLigneMs(it, x.dates || null) : null };
     });
   }, [releve, extras]);
+  const tableT = useTableTailles(lignesB), lignes = React.useMemo(() => nommerTailles(lignesB, tableT), [lignesB, tableT]);
   const AXES_MARGE = { marque: 'Marque', modele: 'Modèle', taille: 'Taille', plateforme: 'Plateforme', compte: 'Compte' };
-  const M = React.useMemo(() => lignes ? margesPar(lignes, (l) => axeMarge === 'compte' ? (l.plateforme === 'Vinted' ? l.compte : l.plateforme) : axeMarge === 'taille' ? (/^\d/.test(l.taille) ? `T${l.taille}` : l.taille) : l[axeMarge]) : null, [lignes, axeMarge]);
+  const M = React.useMemo(() => lignes ? margesPar(lignes, (l) => axeMarge === 'compte' ? (l.plateforme === 'Vinted' ? l.compte : l.plateforme) : axeMarge === 'taille' ? (/^\d+([.,]\d+)?$/.test(l.taille) ? `T${l.taille}` : l.taille) : l[axeMarge]) : null, [lignes, axeMarge]);
   const AXES_DELAI = { marque: 'Marque', prix: 'Prix', compte: 'Compte' };
   const Dl = React.useMemo(() => {
     if (!lignes || extras === undefined) return null;

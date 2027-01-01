@@ -14,6 +14,7 @@ import frATV from '../../src/i18n/langues/fr/atelierVente.js';
 import frClarte from '../../src/i18n/langues/fr/styleClarte.js';   // (12 déc.) « Pourquoi ? » de la feuille des photos
 import { poserIcone } from '../../src/natif/index.js';
 import AtelierVente from '../../src/atelier/Atelier.jsx';
+import { poserAppareilPartout } from '../../src/atelier/appareilPartout.js';   // (31 déc.) posé comme dans l'app (src/main.jsx)
 import { EVT_ATELIER_VENTE, ouvrirAtelierVente } from '../../src/atelier/ouvrir.js';
 import { marquerPhotosCle, lireMarqueCleImage } from '../../src/enAttente/photos.js';
 import { marquerSortiesDossier } from '../../src/sortieMarquee.js';   // (12 déc.) la porte de sortie de l'app : marquées, relues
@@ -21,6 +22,7 @@ import { nouvelId } from '../../src/enAttente/filigraneCle.js';
 import { publierAbonnement } from '../../src/abonnement/etatAbonnement.js';
 import '../../src/abonnement/porteIa.js';   // (24 déc.) la porte de l'IA, posée comme dans l'app (src/main.jsx) : l'offre publiée ci-dessous l'ouvre
 
+poserAppareilPartout();
 ajouterSourceApp(frNatif); ajouterSourceApp(frEA); ajouterSourceApp(frATV); ajouterSourceApp(frClarte);
 const Icon = ({ name, size = 24 }) => { const d = ICON_PATHS[name]; if (!d) return null;
   return <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{d}</svg>; };

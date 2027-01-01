@@ -79,9 +79,11 @@ export function marquerGrandTexte(echelle, doc) {
     const d = (doc || document).documentElement;
     if (echelle > 1) {
       d.style.setProperty('font-size', DEFAUT_RACINE + 'px', 'important');
+      d.style.setProperty('--vrm-echelle', String(echelle));   // (1er janv.) l'en-tête et la barre du bas reprennent leur taille (styles-lisible.css)
       d.setAttribute('data-grand-texte', echelle >= 1.35 ? 'tres' : 'oui');
     } else {
       d.style.removeProperty('font-size');
+      d.style.removeProperty('--vrm-echelle');
       d.removeAttribute('data-grand-texte');
     }
   } catch (_) {}

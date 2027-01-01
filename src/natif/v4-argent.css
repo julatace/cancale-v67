@@ -241,6 +241,10 @@
   /* (16 déc., revue-parfaite-c) Pas su : la ligne du dessous reste (rien ne bouge à la lecture, onglets-v3 V1) et n'est
      plus vide : elle dit ce que la pilule ouvre. */
   :root:root body .n-v4a-vue [data-arg-heros][data-arg-heros-inconnu] .n-v4-gros .n-v4a-heros-raison { min-width: 0 !important; font: 400 15px/20px var(--n-police) !important; letter-spacing: 0 !important; color: var(--n-v3-gris) !important; white-space: normal !important; }
+  /* (1er janv. 2027) Aucune vente dans la période : « Aucune vente » EST la réponse, en grand ; un « — » géant ressemblait à une panne. */
+  :root:root body .n-v4a-vue [data-arg-heros][data-arg-heros-inconnu="rien"] .n-v4-inconnu { display: none !important; }
+  :root:root body .n-v4a-fac-nouvelle { display: block !important; box-sizing: border-box !important; width: 100% !important; max-width: 420px !important; height: 50px !important; min-height: 50px !important; padding: 0 16px !important; margin: 0 0 24px !important; border-radius: 12px !important; font: 600 16px/22px var(--n-police) !important; }
+  :root:root body .n-v4a-vue [data-arg-heros][data-arg-heros-inconnu="rien"] .n-v4a-raison { font: 600 22px/30px var(--n-police) !important; letter-spacing: -.01em !important; color: var(--n-v3-encre, var(--n-encre)) !important; }
   /* « 2 prix manquants » : une petite pilule calme et son chevron, la porte de la saisie (44 px au doigt par une zone élargie). */
   :root:root body .n-v4a-manque { position: relative !important; display: inline-flex !important; align-items: center !important; height: 44px !important; min-height: 44px !important; margin: -11px 0 !important; padding: 0 !important; border: 0 !important; background: none !important; box-shadow: none !important; cursor: pointer !important; }
   :root:root body .n-v4a-manque-pil { display: inline-flex !important; align-items: center !important; gap: 4px !important; height: 28px !important; padding: 0 10px 0 12px !important; border-radius: 14px !important; background: var(--n-v3-surface-2) !important; font: 500 13px/28px var(--n-police) !important; color: var(--n-v3-gris-2) !important; white-space: nowrap !important; }
@@ -255,7 +259,7 @@
   :root:root body .n-v4a-vue .n-v4a-b-annulees .n-v4-rep { margin-top: 0 !important; }
   :root:root body .n-v4a-vue .n-v4-r[data-arg-benef-lignes] > b { text-align: right !important; }
   :root:root body .n-v4a-lib2 { display: block !important; min-width: 0 !important; }
-  :root:root body .n-v4a-lib2 small { display: block !important; margin-top: 2px !important; font: 400 13px/17px var(--n-police) !important; color: var(--n-v3-gris) !important; white-space: nowrap !important; overflow: hidden !important; text-overflow: ellipsis !important; }
+  :root:root body .n-v4a-lib2 small { display: block !important; margin: 2px 0 0 !important; padding: 0 !important; font: 400 13px/17px var(--n-police) !important; color: var(--n-v3-gris) !important; white-space: nowrap !important; overflow: hidden !important; text-overflow: ellipsis !important; }
   :root:root body .n-v4a-vue [data-arg-annulees] .n-v4-r { gap: 12px !important; }
   :root:root body .n-v4a-vue [data-arg-annulees] .n-v4-r > span { min-width: 0 !important; }
   :root:root body .n-v4a-vue [data-arg-annulees] .n-v4-r > b { flex: none !important; }
@@ -631,8 +635,8 @@
   :root:root body [data-argent-vue="resume"] #compta-detail > .vrm-compta-replis > :is(details.vrm-compta-repli, .vrm-compta-repli-slot) + :is(details.vrm-compta-repli, .vrm-compta-repli-slot)::before { content: '' !important; display: block !important; position: absolute !important; top: 0 !important; left: 16px !important; right: 0 !important; height: 1px !important; background: var(--n-v3-trait) !important; }
   :root:root body [data-argent-vue="resume"] #compta-detail > .vrm-compta-replis > details.vrm-compta-repli > summary,
   :root:root body [data-argent-vue="resume"] #compta-detail > .vrm-compta-replis .vrm-compta-repli-bouton { display: flex !important; align-items: center !important; gap: 12px !important; width: 100% !important; min-height: 64px !important; padding: 10px 0 !important; margin: 0 !important; box-sizing: border-box !important; background: none !important; border: 0 !important; border-radius: 0 !important; box-shadow: none !important; color: var(--n-v3-encre) !important; text-align: left !important; cursor: pointer !important; font: inherit !important; }
-  /* au téléphone, #compta-detail est à 16 px du bord : la carte se pose à la gouttière de 22 des autres cartes d'Argent */
-  @media (max-width: 743px), (max-width: 767px) and (hover: hover) and (pointer: fine), (max-width: 1023px) and (max-height: 599px) and (hover: none), (max-width: 1023px) and (max-height: 599px) and (pointer: coarse), (max-width: 1023px) and (max-height: 599px) and (pointer: none) { :root:root body [data-argent-vue="resume"] #compta-detail > .vrm-compta-replis.vrm-compta-replis { margin-inline: 6px !important; } }
+  /* au téléphone, #compta-detail est à 16 px du bord : la carte s’aligne sur les autres cartes d’Argent (16) */
+  @media (max-width: 743px), (max-width: 767px) and (hover: hover) and (pointer: fine), (max-width: 1023px) and (max-height: 599px) and (hover: none), (max-width: 1023px) and (max-height: 599px) and (pointer: coarse), (max-width: 1023px) and (max-height: 599px) and (pointer: none) { :root:root body [data-argent-vue="resume"] #compta-detail > .vrm-compta-replis.vrm-compta-replis { margin-inline: 0 !important; } }
   /* le chevron de « Partager mon mois » = celui des replis au-dessus (studio-reste.css : « › » à 16 px du bord droit de la rangée) */
   :root:root body [data-argent-vue="resume"] #compta-detail > .vrm-compta-replis .vrm-compta-repli-bouton { position: relative !important; padding-right: 40px !important; }
   :root:root body [data-argent-vue="resume"] #compta-detail > .vrm-compta-replis .vrm-compta-repli-bouton::after { content: '›' !important; position: absolute !important; right: 16px !important; top: 50% !important; transform: translateY(-50%) !important; width: auto !important; height: auto !important; margin: 0 !important; border: 0 !important; background: none !important; font: 400 20px/1 var(--n-police) !important; color: var(--n-v3-gris) !important; }
@@ -987,6 +991,7 @@ html:root:root:root body [data-bilan-partage] .n-actions .n-bouton.n-action { mi
     :root:root body .n-dg-etape { padding: 20px 24px 8px !important; }
     :root:root body .n-dg-corps { margin-left: 38px !important; }
     :root:root body .n-dg .n-pourquoi { margin-left: 38px !important; }
+    :root:root body .n-dg .upc > .n-pourquoi { margin-left: 0 !important; }   /* (31 déc.) la carte « Prélevé par tes sites » n'a pas de numéro d'étape */
     :root:root body .n-dg-periode-nom { font-size: 26px !important; line-height: 32px !important; }
   }
 }
@@ -1060,3 +1065,8 @@ html:root:root:root body [data-bilan-partage] .n-actions .n-bouton.n-action { mi
 .n-v4a-vue[data-arg-bas-attente] > .n-v4a-haut ~ *,
 .n-v4a-vue[data-arg-bas-attente] ~ *,
 .vrm-argent-partie > :has(.n-v4a-vue[data-arg-bas-attente]) ~ * { visibility: hidden !important; }
+
+/* (1er janv. 2027) La facture d'une vente Pro sur la fiche au téléphone ; rien (pas même un espace) pour un compte qui n'est pas Pro. */
+[data-fd-facture="page"]:empty { display: none !important; }
+[data-fd-facture="page"] .vrm-fa-cel { width: 100%; min-height: 48px; justify-content: center; }
+:root:root body [data-fd-facture="page"]:not(:empty) { margin-top: 10px !important; border: 1px solid var(--n-trait) !important; border-radius: 14px !important; }

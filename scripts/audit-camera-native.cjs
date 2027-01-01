@@ -1,17 +1,13 @@
 // ═══════════════════════════════════════════════════════════
-//  AUDIT — AU TÉLÉPHONE, L'APPAREIL PHOTO DU TÉLÉPHONE (12 déc. soir, lot studio-qualite-12dec)
-//  Julien, capture de son iPhone (pastille ROUGE de la caméra en direct, cadre de chaussure, « Face · Côté · Arrière ·
-//  Semelle · Étiquette · Défaut ») : « Toujours le même pb de merde ». La règle :
-//   R. `cameraNative()` (src/atelier/camera.js, EXÉCUTÉ tel quel) est VRAI pour un iPhone, un iPad (iPadOS se dit
-//      « Macintosh » avec des points de toucher), un Android tactile, un écran au doigt sans souris ; FAUX pour un Mac, un PC,
-//      un PC à écran tactile qui a une souris. Et `cameraDirectPossible()` est FAUX dès que `cameraNative()` est vrai ;
-//   F. `ouvrirFlux` sur un iPhone n'appelle JAMAIS getUserMedia (il refuse), même si un écran l'appelait ;
-//   G. chaque appareil photo de l'app ne demande le flux qu'APRÈS avoir écarté le téléphone : le studio (Studio.jsx `Viseur`,
-//      `cameraDirectPossible`), l'appareil en rafale (Rafale.jsx `Appareil`, `cameraNative`), l'ancien studio
-//      (StudioPhoto.jsx, `cameraNative` ⇒ le champ `capture`) ; aucun autre fichier de src/ n'appelle getUserMedia, sauf le
-//      lecteur de codes-barres des colis (src/ScannerColis.jsx : il lit une vidéo, ce n'est pas une photo) ;
-//   C. au téléphone, le déclencheur est `<input type="file" accept="image/*" capture="environment">` et « Importer » un
-//      champ `multiple` (Studio.jsx et Rafale.jsx) ;
+//  AUDIT — LA CAMÉRA DES PHOTOS EST DANS VRM, TÉLÉPHONE COMPRIS (31 déc. 2026)
+//  Remplace la règle du 12 déc. (« au téléphone, l'appareil du téléphone »). Julien, iPhone, écran BLANC : « ça me demande à chaque
+//  photo "Utiliser la photo"… j'ai essayé de revenir en arrière, ça m'a amené sur un écran blanc ». La règle :
+//   R. `cameraNative()` (src/atelier/camera.js, EXÉCUTÉ tel quel) dit toujours « appareil tactile » (iPhone, iPad qui se dit
+//      « Macintosh », Android, écran au doigt sans souris) ; `cameraDirectPossible()` ne dépend QUE de getUserMedia ;
+//   F. `ouvrirFlux` : au téléphone qui sait photographier (`takePhoto`), 1920 × 1440, sans micro ; sinon 4032 × 3024 ;
+//   G. seuls les appareils connus ouvrent la caméra (le studio, la rafale, l'ancien studio, le lecteur de codes-barres) ;
+//   C. aucun écran de photos d'ARTICLE ne porte de champ `capture` (Studio, Rafale, StudioPhoto, Atelier, SourcesPhotos, EnAttente,
+//      PhotosArticle) ; sans caméra, la photothèque (`multiple`) est proposée et dite ;
 //   S. aucune vue imposée ni mot de chaussure sur les écrans de prise (Studio.jsx, Rafale.jsx, StudioPhoto.jsx, commentaires
 //      retirés) : ni photosGuidees, ni CadreFantome, ni pg.vue, ni « semelle »…
 //  `--prouve` : chaque règle réaffaiblie ⇒ l'audit DOIT rougir.
@@ -46,7 +42,7 @@ async function charger(source) {
   try { return await import(pathToFileURL(f).href + '?' + Math.random()); } finally { try { fs.rmSync(d, { recursive: true, force: true }); } catch (_) {} }
 }
 function poserAppareil(a, compteur) {
-  const nav = { userAgent: a.ua, maxTouchPoints: a.points, mediaDevices: { getUserMedia: async () => { compteur.n++; return { getTracks: () => [], getVideoTracks: () => [] }; } } };
+  const nav = { userAgent: a.ua, maxTouchPoints: a.points, mediaDevices: { getUserMedia: async (c) => { compteur.n++; compteur.c.push(c); return { getTracks: () => [], getVideoTracks: () => [] }; } } };
   Object.defineProperty(globalThis, 'navigator', { value: nav, configurable: true, writable: true });
   globalThis.window = a.sansMedia ? {} : { matchMedia: (q) => ({ matches: /any-pointer:\s*fine/.test(q) ? a.fine : /pointer:\s*coarse/.test(q) ? a.coarse : false }) };
 }
@@ -57,34 +53,39 @@ async function verifier(src, ecrire) {
   let M = null; try { M = await charger(src.camera); } catch (e) { dit(false, 'R. camera.js se charge', String(e.message || e)); return { rouges, verts }; }
   // R — la règle, exécutée
   for (const [nom, a] of Object.entries(APPAREILS)) {
-    const c = { n: 0 }; poserAppareil(a, c);
+    const c = { n: 0, c: [] }; poserAppareil(a, c);
     const nat = M.cameraNative && M.cameraNative(), dir = M.cameraDirectPossible && M.cameraDirectPossible();
-    dit(nat === a.attendu && dir === !a.attendu, `R. ${nom} : ${a.attendu ? 'appareil du téléphone, aucun flux' : 'caméra en direct possible'}`, { nat, dir });
+    dit(nat === a.attendu && dir === true, `R. ${nom} : ${a.attendu ? 'tactile' : 'ordinateur'}, la caméra de la page possible`, { nat, dir });
+    Object.defineProperty(globalThis, 'navigator', { value: { userAgent: a.ua, maxTouchPoints: a.points }, configurable: true, writable: true });
+    dit(M.cameraDirectPossible() === false, `R. ${nom} : sans getUserMedia, pas de caméra promise`);
   }
-  // F — ouvrirFlux sur un iPhone
-  { const c = { n: 0 }; poserAppareil(APPAREILS.iphone, c); let leve = false; try { await M.ouvrirFlux(); } catch (_) { leve = true; }
-    dit(leve && c.n === 0, 'F. iPhone : ouvrirFlux refuse, getUserMedia jamais appelé', c); }
-  { const c = { n: 0 }; poserAppareil(APPAREILS.ipad, c); let leve = false; try { await M.ouvrirFlux(); } catch (_) { leve = true; }
-    dit(leve && c.n === 0, 'F. iPad : ouvrirFlux refuse, getUserMedia jamais appelé', c); }
+  // F — ce qui est demandé
+  for (const [nom, photo, w, h] of [['iphone', true, 1920, 1440], ['iphone', false, 4032, 3024], ['mac', true, 4032, 3024]]) {
+    const c = { n: 0, c: [] }; poserAppareil(APPAREILS[nom], c);
+    if (photo) { globalThis.ImageCapture = class { takePhoto() {} }; } else delete globalThis.ImageCapture;
+    let leve = false; try { await M.ouvrirFlux(); } catch (_) { leve = true; }
+    const d = c.c[0] || {}, v = d.video || {};
+    dit(!leve && c.n === 1 && d.audio === false && v.width && v.width.ideal === w && v.height.ideal === h, `F. ${nom}${photo ? '' : ' sans takePhoto'} : ${w} × ${h}, une demande, sans micro`, d);
+    delete globalThis.ImageCapture;
+  }
   try { delete globalThis.window; } catch (_) {}
-  // G — chaque appareil photo écarte le téléphone AVANT le flux
   const stu = sansCommentaires(src.studio), raf = sansCommentaires(src.raf), sp = sansCommentaires(src.sp);
   const viseur = (/export function Viseur\([\s\S]*?\n\}\n/.exec(stu) || [''])[0];
-  const iDir = viseur.indexOf('if (!directPossible)'), iFlux = viseur.indexOf('ouvrirFlux(');
-  dit(/const directPossible = cameraDirectPossible\(\)/.test(viseur) && iDir > 0 && iFlux > iDir && /cameraNative\(\) \? 'natif'/.test(viseur), 'G. studio : le téléphone est écarté avant ouvrirFlux (état « natif »)', { iDir, iFlux });
   const app = (/export function Appareil\([\s\S]*?\n\}\n/.exec(raf) || [''])[0];
-  const iNat = app.indexOf("if (cameraNative()) { setEtat('natif'); return undefined; }"), iFluxR = app.indexOf('ouvrirFlux(');
-  dit(iNat > 0 && iFluxR > iNat, 'G. appareil en rafale : le téléphone est écarté avant ouvrirFlux', { iNat, iFluxR });
-  const oc = (/const ouvrirCamera = async \(\) => \{[\s\S]*?\n  \};/.exec(sp) || [''])[0];
-  const iNatS = oc.indexOf('if (cameraNative())'), iFluxS = oc.indexOf('ouvrirFlux(');
-  dit(iNatS > 0 && iFluxS > iNatS && /fichierRef\.current\.click\(\)/.test(oc.slice(iNatS, iFluxS)), 'G. ancien studio : au téléphone, le champ capture s’ouvre, jamais ouvrirFlux', { iNatS, iFluxS });
+  // G — qui ouvre la caméra
   const appelants = Object.entries(src.tous).filter(([f, t]) => /getUserMedia\s*\(|ouvrirFlux\s*\(/.test(sansCommentaires(t))).map(([f]) => f).sort();
   const admis = ['src/ScannerColis.jsx', 'src/StudioPhoto.jsx', 'src/atelier/Studio.jsx', 'src/atelier/camera.js', 'src/enAttente/Rafale.jsx'];
   dit(appelants.every((f) => admis.includes(f)), 'G. aucun autre écran n’ouvre la caméra en direct (sauf le lecteur de codes-barres)', appelants.filter((f) => !admis.includes(f)));
   // C — les champs
-  const champCapture = /<input type="file" accept="image\/\*" capture="environment"/;
-  dit(champCapture.test(viseur) && /<input type="file" accept="image\/\*" multiple/.test(viseur), 'C. studio : déclencheur capture="environment" + « Importer » multiple');
-  dit(champCapture.test(app) && /<input type="file" accept="image\/\*" multiple[^>]*onChange=\{natif\}/.test(app), 'C. appareil en rafale : déclencheur capture="environment" + « Importer » multiple');
+  for (const [nom, t] of Object.entries({ studio: src.studio, rafale: src.raf, 'ancien studio': src.sp, atelier: src.tous['src/atelier/Atelier.jsx'], sources: src.tous['src/enAttente/SourcesPhotos.jsx'], 'nouvelle annonce': src.tous['src/enAttente/EnAttente.jsx'], 'photos d’un article': src.tous['src/enAttente/PhotosArticle.jsx'] }))
+    dit(!!t && !/\bcapture=/.test(sansCommentaires(t)), `C. ${nom} : aucun champ capture`);
+  dit(/<input type="file" accept="image\/\*" multiple=\{reste > 1\}[^>]*data-stu-choisir-input/.test(viseur) && /'ea\.raf\.' \+ etat \+ 'Sous'/.test(viseur), 'C. studio : sans caméra, dit, et la photothèque (plusieurs)');
+  dit(/<input type="file" accept="image\/\*" multiple[^>]*data-ea-raf-fichiers/.test(app) && /'ea\.raf\.' \+ etat \+ 'Sous'/.test(app), 'C. rafale : sans caméra, dit, et la photothèque (plusieurs)');
+  dit(/poserAppareilPartout\(\);/.test(src.tous['src/main.jsx'] || '') && /if \(!aIntercepter\(e\.target\)\) return; e\.preventDefault\(\); ouvrir\(e\.target\);/.test(src.tous['src/atelier/appareilPartout.js'] || '') && /cameraNative\(\) && cameraDirectPossible\(\)/.test(src.tous['src/atelier/appareilPartout.js'] || ''), 'C. photos uniques (ticket, carton, message…) : au téléphone, le champ `capture` ouvre le viseur de VRM');
+  dit(/data-studio-fichier/.test(sp) && /accept="image\/\*" multiple data-studio-fichier/.test(sp), 'C. ancien studio : la photothèque (plusieurs)');
+  // P — la liste des prises fait foi dans sa référence : recopiée de l'état pendant un rendu, des photos prises à la suite se perdaient (WebKit).
+  for (const [nom, t, q] of [['studio', viseur, 'refPrises'], ['rafale', app, 'refPrises'], ['atelier', sansCommentaires(src.tous['src/atelier/Atelier.jsx'] || ''), 'refPhotos']])
+    dit(new RegExp('const ' + q + ' = React\\.useRef\\(').test(t) && !new RegExp('const ' + q + ' = [^\\n]*' + q + '\\.current = |useDernier\\(pr|const ' + q + ' = useDernier').test(t), `P. ${nom} : la liste des photos n’est jamais recopiée de l’état pendant un rendu`);
   // S — aucune vue imposée
   const MOTS = /photosGuidees|CadreFantome|tr\('pg\.|data-pg-|semelle|chaussure|sneaker|étiquette|arrière|'face'|'cote'/i;
   for (const [nom, t] of [['studio', viseur], ['appareil en rafale', app], ['ancien studio', sp]]) { const m = MOTS.exec(t); dit(!m, `S. ${nom} : aucune vue imposée ni mot de chaussure`, m && m[0]); }
@@ -97,7 +98,7 @@ async function verifier(src, ecrire) {
   parcourir('src');
   const src = { camera: lire('src/atelier/camera.js'), studio: lire('src/atelier/Studio.jsx'), raf: lire('src/enAttente/Rafale.jsx'), sp: lire('src/StudioPhoto.jsx'), tous };
   if (!PROUVE) {
-    console.log('Audit — au téléphone, l’appareil photo du téléphone');
+    console.log('Audit — la caméra des photos est dans VRM, téléphone compris');
     const { rouges, verts } = await verifier(src, true);
     console.log(`\n${rouges ? '❌' : '✅'} ${verts} vert(s), ${rouges} rouge(s)`);
     process.exit(rouges ? 1 : 0);
@@ -107,11 +108,13 @@ async function verifier(src, ecrire) {
     ['iPhone traité comme un ordinateur', rep('camera', "if (/iPhone|iPad|iPod/i.test(ua)) return true;", '')],
     ['iPad (Macintosh + toucher) oublié', rep('camera', "if (/Macintosh/i.test(ua) && points > 1) return true;", '')],
     ['un PC tactile avec souris traité comme un téléphone', rep('camera', " && !mm('(any-pointer: fine)')", '')],
-    ['ouvrirFlux sans garde', rep('camera', "  if (cameraNative()) { const e = new Error('appareil photo du téléphone'); e.name = 'NotFoundError'; throw e; }\n", '')],
-    ['le direct possible même au téléphone', rep('camera', 'export const cameraDirectPossible = () => { if (cameraNative()) return false; try', 'export const cameraDirectPossible = () => { try')],
-    ['rafale : flux avant la garde', rep('raf', "    if (cameraNative()) { setEtat('natif'); return undefined; }\n", '')],
-    ['ancien studio : flux au téléphone', rep('sp', "    if (cameraNative()) { if (fichierRef.current) fichierRef.current.click(); return; }\n", '')],
-    ['studio : déclencheur sans capture', rep('studio', 'accept="image/*" capture="environment"', 'accept="image/*"')],
+    ['le téléphone privé de la caméra', rep('camera', 'export const cameraDirectPossible = () => { try', 'export const cameraDirectPossible = () => { if (cameraNative()) return false; try')],
+    ['le micro demandé au téléphone', rep('camera', "CONTRAINTES_TELEPHONE = Object.freeze({\n  audio: false", "CONTRAINTES_TELEPHONE = Object.freeze({\n  audio: true")],
+    ['un aperçu trop petit', rep('camera', 'width: { ideal: 1920 }, height: { ideal: 1440 }', 'width: { ideal: 1280 }, height: { ideal: 960 }')],
+    ['studio : l’appareil du téléphone remis', rep('studio', 'multiple={reste > 1} className="atv-fichier" onChange={galerie} data-stu-choisir-input=""', 'capture="environment" className="atv-fichier" onChange={galerie} data-stu-choisir-input=""')],
+    ['atelier : un champ capture remis', (s) => ({ ...s, tous: { ...s.tous, 'src/atelier/Atelier.jsx': s.tous['src/atelier/Atelier.jsx'] + '\n<input type="file" capture="environment"/>' } })],
+    ['la liste recopiée de l’état', rep('studio', '  const refPrises = React.useRef(prises);', '  const refPrises = React.useRef(prises); refPrises.current = prises;')],
+    ['les photos uniques rendues à l’appareil du téléphone', (s) => ({ ...s, tous: { ...s.tous, 'src/main.jsx': s.tous['src/main.jsx'].replace('poserAppareilPartout();', '') } })],
     ['rafale : cadre de semelle remis', rep('raf', '<div className="ea-raf-vue">', '<div className="ea-raf-vue"><CadreFantome forme="semelle"/>')],
     ['un autre écran ouvre la caméra', (s) => ({ ...s, tous: { ...s.tous, 'src/Autre.jsx': 'navigator.mediaDevices.getUserMedia({ video: true });' } })],
   ];

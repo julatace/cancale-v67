@@ -15,6 +15,7 @@
 //  L'alignement d'une carte à l'autre vient de la grille (`subgrid`, cartesOffres.css) — scripts/bancs/cartes-offres.cjs le mesure.
 // ════════════════════════════════════════════════════════════════════════════
 import React from 'react';
+import { observerTaille } from '../tailleObservee.js';
 import { MentionTva } from './MentionTva.jsx';
 import { tr, langueCourante, ajouterTextes } from '../i18n/index.js';
 import { PRIX_OFFRES_CENTIMES } from './offresInclus.js';
@@ -55,8 +56,11 @@ export function BasculePeriode({ annuel, onChange }) {
 // Au téléphone, la carte montre les quatre lignes qui départagent les offres ; « Tout voir » ouvre les autres (rien n'est retiré : elles
 // sont toutes visibles dès que les trois cartes tiennent côte à côte).
 const LIGNES_COURTES = ['comptes', 'nego', 'compta', 'ia'];
+// (31 déc., revue) Starter : ce qu'il DONNE (republier et écrire sans quota, les automatisations), jamais deux croix sur quatre lignes. Ce qui
+// manque reste écrit sous « Tout voir », et dans le comparatif.
+const COURTES_STARTER = ['republier', 'favoris', 'autos', 'comptes'];
 // Elite : « Vendu ici, masqué ou retiré ailleurs » à la place des comptes (déjà illimités dans Pro), sinon les deux cartes diraient la même chose.
-const courtes = (plan) => (plan === 'illimite' ? ['nego', 'compta', 'ia', 'partout'] : LIGNES_COURTES);
+const courtes = (plan) => (plan === 'extension' ? COURTES_STARTER : plan === 'illimite' ? ['nego', 'compta', 'ia', 'partout'] : LIGNES_COURTES);
 function Lignes({ plan, etat }) {
   const [tout, setTout] = React.useState(false);
   const id = React.useId();
@@ -108,8 +112,7 @@ export default function CartesOffres({ lien = null, geste = null, annuel: annuel
     const carte = el.closest('.co-carte');
     const poser = () => { const G = g.getBoundingClientRect(), K = carte.getBoundingClientRect();
       for (const [k, v] of [['--co-payer', el.offsetHeight], ['--co-gauche', K.left - G.left + carte.clientLeft], ['--co-largeur', G.width]]) g.style.setProperty(k, `${Math.round(v)}px`); };
-    poser(); if (typeof ResizeObserver !== 'function') return undefined;
-    const o = new ResizeObserver(poser); o.observe(el); o.observe(g); return () => o.disconnect();
+    poser(); return observerTaille([el, g], poser);
   });
   const Titre = 'h' + niveau, Nom = 'h' + (niveau + 1);
   const offres = GRANDES.filter((c) => !cacher.includes(c));
@@ -154,7 +157,7 @@ export default function CartesOffres({ lien = null, geste = null, annuel: annuel
         <p className="co-prix" data-prix={cle} data-prix-centimes={sien != null ? sien : c} data-prix-sien={sien != null ? '' : undefined} data-prix-formule={an ? 'annuel' : 'mensuel'}>
           <b data-montant={cle}>{montant(sien != null ? sien : an ? PRIX_ANNUEL_CENTIMES[cle] : c)}</b> <span>{tr(an ? 'co.parAn' : 'co.parMois')}</span>
         </p>
-        <p className="co-suite" data-prix-an={an ? '' : undefined}>{an ? tr('co.soit', { prix: montant(Math.round(PRIX_ANNUEL_CENTIMES[cle] / 12)) }) : essai ? tr('co.essai3') : tr('co.sansEngagement')}</p>
+        <p className="co-suite" data-prix-an={an ? '' : undefined}>{an ? tr('co.soit', { prix: montant(Math.round(PRIX_ANNUEL_CENTIMES[cle] / 12)) }) : essai && !(fermee && fermee(cle)) ? tr('co.essai3') : tr('co.sansEngagement')}</p>
         <div className="co-site">{cle === 'illimite' ? <DeuxSites/>
           : typeof versions === 'function' ? versions(cle, nom) : <VersionsSite court offre={cle} nom={nom}/>}</div>
         <Lignes plan={cle} etat={etat}/>

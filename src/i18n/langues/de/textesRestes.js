@@ -23,7 +23,7 @@ export default {
   "appareils.anciennes.desc": "Seit über 30 Tagen inaktiv. Sonst ändert sich nichts.",
   "appareils.anciennes.fait": {"one": "✓ {n} Anmeldung geschlossen.", "other": "✓ {n} Anmeldungen geschlossen."},
   "appareils.anciennes.partiel": "⚠️ {n} von {total} geschlossen. Versuche es für die anderen erneut.",
-  "appareils.lireErreur": "Deine Geräte ließen sich nicht lesen — versuche es gleich noch einmal.",
+  "appareils.lireErreur": "Geräte nicht gelesen. Versuch es gleich erneut.",
   "appareils.fermer.titre": "{appareil} abmelden?",
   "appareils.fermer.desc": "VRM schließt sich dort innerhalb einer Stunde.",
   "appareils.fermer.fait": "✓ {appareil} abgemeldet.",

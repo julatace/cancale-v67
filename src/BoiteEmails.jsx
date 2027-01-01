@@ -420,7 +420,8 @@ const Ligne = memo(function Ligne({ e, delies, ouvert, lu, photo, onOuvrir, onLu
       <span className="n-mail-txt">
         <span className="n-mail-de" data-boite-de-ligne=""><span className="n-mail-sujet" data-boite-sujet-ligne="" data-mail-sujet="" data-boite-titre-article={article ? '1' : undefined}><MarqueNouveau genre="emails" id={e.id} t={dateEmail(e)}/>{titreL}</span></span>
         <span className="n-mail-date">{e.pj > 0 ? <span className="n-mail-pj" data-boite-pj={e.pj} aria-label={tr('emails.piecesJointes')}>{Ic.trombone}</span> : null}<time dateTime={dateEmail(e) || ''}>{h}</time></span>
-        <span className="n-mail-v4-2" data-mail-v4-2="">{[de, h].filter(Boolean).join(' · ')}</span>
+        <span className="n-mail-v4-2" data-mail-v4-2="">{/* (31 déc.) Au téléphone : QUI l'envoie, et SUR QUEL COMPTE (plusieurs comptes mêlés) ; l'heure est à droite du titre ; ce que c'est, le titre du groupe le dit. */}
+          <span>{de}</span>{e.compte ? <><span aria-hidden="true">{' · '}</span><span className="vrm-sensible" data-stream-type="compte" data-mail-compte="">{e.compte.nom}</span></> : null}</span>
         <span className="n-mail-milieu">
           <span className="n-mail-compris" data-boite-compris="">
             <span className="n-mail-quoi" data-boite-quoi={l.titre} data-boite-type="" data-mail-nature={r || 'autres'}>{enClair(l.titre)}</span>
@@ -770,6 +771,7 @@ function Boite({ headers, delies, onAller, onNum, FermeAuRetour, onRelier, tete 
   // (30 déc., lancement — « bien ranger les e-mails ») au téléphone, les MÊMES mots qu'à l'ordinateur (« À traiter », plus
   // « À vérifier » d'un côté et « À traiter » de l'autre) et « Non lus » visible (il n'était que dans « ⋯ ») ; le reste dans « ⋯ ».
   const NATURES_V4 = ['tout', 'nonlus', 'colis', 'atraiter'];
+  const natureCachee = !large && !!natureActive && !NATURES_V4.includes(natureActive);
   const MOT_V4 = { tout: tr('v4.em.tous'), nonlus: MOT_NATURE.nonlus, colis: tr('v4.em.colis'), atraiter: MOT_NATURE.atraiter };
   const relieeV4 = Array.isArray(adresses) ? adresses.length > 0 : null;
   const emailOuvert = ouvert && pages ? pages.emails.find((x) => x.id === ouvert) : null;
@@ -831,8 +833,10 @@ function Boite({ headers, delies, onAller, onNum, FermeAuRetour, onRelier, tete 
           <BoutonIcone libelle={tr('v2.mail.plus')} icone={<Glyphe nom="more" taille={22}/>} onClick={() => setFeuille(true)} attrs={{ 'data-v2-mail-plus': '' }}/>
         </div>
         {saisie.trim().length === 1 ? <p className="n-mail-aide" data-boite-aide-recherche="">{tr('emails.saisisMoins2')}</p> : null}
-        {filtreHorsSeg ? <div className="n-mail-filtre" data-v2-mail-filtre="">
-          <span>{tr('journee.verifier')}</span>
+        {/* (1er janv., v20) Au téléphone « Ventes », « Achats »… se choisissent dans « ⋯ » et n'ont pas de pastille : la liste filtrée ne disait
+            pas qu'elle l'était. La même ligne que « À vérifier » la nomme, et « Tout » la rend entière. Banc ux-reglages E4. */}
+        {filtreHorsSeg || natureCachee ? <div className="n-mail-filtre" data-v2-mail-filtre="">
+          <span>{natureCachee ? MOT_NATURE[natureActive] : tr('journee.verifier')}</span>
           <Bouton variante="texte" onClick={() => { setRubrique(''); setNonLus(false); setAVerif(false); setTri(''); setOuvert(''); }}>{tr('v2.mail.tout')}</Bouton>
         </div> : null}
         {tete}

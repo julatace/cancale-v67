@@ -20,6 +20,7 @@ import { couleurCase } from '../stockEtageres.js';
 import { photoAssez, facteurEcran } from '../photoTaille.js';
 import { plancheSous } from './meubleVue.js';
 import { ReglesMeuble } from './ReglesMeuble.jsx';
+import { PhotoSure } from './PhotoSure.jsx';
 
 const PETIT = 24;      // jusque-là, un meuble se montre entier, cases libres comprises
 const VUS = 16;        // quatre lignes, puis « Voir les N autres »
@@ -49,10 +50,11 @@ const BATI = 14;       // les deux montants
 
 // UN ARTICLE DANS SA CASE : le carton, sa photo, SON N° sur l'étiquette (rouge = N° en double, seul) ; vendu, encore là ⇒ grisé, la flèche « à sortir ».
 export function CartonMeuble({ s, a, pas, lisible = true, pendue = false, Forme }) {
-  const f = s.ficheDe(a.cle); const brut = (f && f.photo) || a.photo || ''; const photo = brut ? photoAssez(brut, Math.ceil(facteurEcran() * Math.min(pas, 90))) : '';
+  const f = s.ficheDe(a.cle); const brut = a.photoDouteuse ? '' : (f && f.photo) || a.photo || '';   // N° en double : pas de photo, elle dirait lequel des deux est là
+  const photo = brut ? photoAssez(brut, Math.ceil(facteurEcran() * Math.min(pas, 90))) : '';
   return (
     <span className={cx('mf-carton', a.double && 'is-doublon', a.etat === 'vendue' && 'is-vendu')} aria-hidden="true">
-      {photo ? <img src={photo} alt="" loading="lazy" decoding="async" draggable="false"/> : <Forme cle={a.cle} pendue={pendue}/>}
+      <PhotoSure src={photo} paresseuse repli={<Forme cle={a.cle} pendue={pendue}/>}/>
       {lisible ? <b className="ro-ep-num">{String(a.num)}</b> : null}
     </span>);
 }

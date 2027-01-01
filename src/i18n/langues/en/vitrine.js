@@ -95,7 +95,7 @@ export default {
   "vtr.cmp.q.essai": "Can I try it without a bank card?",
   "vtr.cmp.r.essai": "Yes: a {n}-day trial, no card, once per account.",
   "vtr.cmp.q.prix": "How much does it cost?",
-  "vtr.cmp.r.prix": "Free with limits, then {ext} or {pro} per month. Exact prices: Pricing page.",
+  "vtr.cmp.r.prix": "Free with limits, then {ext}, {pro} or {ill} per month. Exact prices: Pricing page.",
   "vtr.cmp.q.arret": "Can I stop easily?",
   "vtr.cmp.r.arret": "Yes: cancel in a few taps in the app, effective at the end of the paid period.",
   "vtr.cmp.q.donnees": "What happens to my data?",

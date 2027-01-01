@@ -77,7 +77,7 @@ export default {
   "impr.nums.pasSurDesc": "Dieser Verkauf wurde auf Vinted noch nicht gelesen: VRM weiß nicht, welcher Artikel verschickt wird.",
   "impr.nums.choisir": "Artikel auswählen",
   "impr.nums.choisirTitre": "Welchen Artikel hast du verkauft?",
-  "impr.nums.choisirDesc": "Lies die Nummer auf seinem Karton.",
+  "impr.nums.choisirDesc": "Lies die beim Artikel notierte Nummer.",
   "impr.nums.autre": "Andere Nummer…",
   "impr.perim.titre": "Auf dem Etikett steht {a}, der Artikel ist {b}",
   "impr.perim.geste": "Prüfe den Karton und drucke vor dem Versand neu.",

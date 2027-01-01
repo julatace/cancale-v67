@@ -160,6 +160,8 @@ const MENSONGES = [
     //    `panne.cjs` — on lit ce qui est RENDU, pas ce qui est écrit en toutes
     //    lettres.
     const champs = await pg.evaluate(() => Array.from(document.querySelectorAll('input,textarea,select'))
+      // (9 déc.) « Du » du mode vacances PROPOSE aujourd'hui (le jour du départ) : ce n'est pas une date d'import.
+      .filter((e) => !e.hasAttribute('data-vacp-du'))
       .map((e) => String(e.value == null ? '' : e.value)).filter(Boolean));
     // (2 nov.) Les panneaux sont des sous-écrans CACHÉS mais montés (1er nov.) :
     // leur texte (`innerText` d'un élément caché = son texte brut) se lit aussi.
@@ -178,18 +180,26 @@ const MENSONGES = [
 
   // Le geste qui détruit : basculer UNE notification. Sur le code d'avant, il
   // réécrivait `push_prefs` avec une seule clé.
+  let gesteVu = null;   // l'interrupteur touché, tel qu'il était : sans lui, « rien n'est réécrit » ne prouverait rien
   const basculer = async (pg) => {
+    gesteVu = null;
     // (2 nov.) Depuis le 1er nov., chaque panneau des Paramètres est un SOUS-ÉCRAN
     // (monté mais caché) : on l'ouvre par sa rangée, comme Julien, avant le clic.
     // (9 nov.) Depuis le 5 nov., une ligne par FAMILLE (« Colis à poster » remplace « Suivi du colis »).
-    const id = await pg.evaluate(() => { const x = document.querySelector('button[role="switch"][aria-label^="Colis à poster"]'); const s = x && x.closest('[data-sous-ecran]'); return s ? s.getAttribute('data-sous-ecran') : null; });
-    if (id) { try { await pg.locator(`[data-sous-ouvrir="${id}"]`).first().click({ timeout: 2500 }); await pg.waitForTimeout(500); } catch (_) {} }
-    // (13 nov.) Les familles de notifications sont dans le repli « Ce que tu reçois sur ton téléphone » (fermé) :
-    // on le déplie comme Julien (toucher son en-tête) avant de basculer.
-    await pg.evaluate(() => { const x = document.querySelector('button[role="switch"][aria-label^="Colis à poster"]'); const d = x && x.closest('details'); if (d && !d.open) { const s = d.querySelector('summary'); if (s) s.click(); } });
-    await pg.waitForTimeout(300);
-    const b2 = pg.locator('button[role="switch"][aria-label^="Colis à poster"]');
-    if (await b2.count()) { try { await b2.first().click({ timeout: 2500 }); } catch (_) {} }
+    // (13 déc.) Paramètres → « Notifications », puis la rangée du téléphone si le panneau n'est pas déjà dans la page.
+    await pg.locator('[data-categorie-ouvrir="notifications"]:visible').first().click({ timeout: 8000 }).catch(() => {});
+    await pg.waitForTimeout(700);
+    const choix = pg.locator('[data-notif-choix-ouvrir]:visible');
+    if (!(await choix.count())) { await pg.locator('[data-sous-ouvrir="push"]:visible').first().click({ timeout: 4000 }).catch(() => {}); await pg.waitForTimeout(700); }
+    // (21 déc., « fold the old panel ») Les familles se basculent dans « Tes notifications » : la rangée du panneau (son repli
+    // déplié par son en-tête s'il est fermé), puis l'interrupteur de « Colis à poster ».
+    if (!(await choix.count())) { await pg.locator('details:has([data-notif-choix-ouvrir]) > summary:visible').first().click({ timeout: 4000 }).catch(() => {}); await pg.waitForTimeout(500); }
+    await choix.first().click({ timeout: 4000 }).catch(() => {});
+    const inter = pg.locator('[data-nc-type="poster"]:visible').getByRole('switch').first();
+    await inter.waitFor({ state: 'visible', timeout: 8000 }).catch(() => {});
+    gesteVu = (await inter.count()) ? { nom: await inter.getAttribute('aria-label'), coche: await inter.getAttribute('aria-checked') } : null;
+    try { await inter.click({ timeout: 4000, force: true }); } catch (_) {}
+    await pg.waitForTimeout(600);
   };
 
   // ══════════════════════════════════════════════════════════════════════════
@@ -199,6 +209,10 @@ const MENSONGES = [
     // le sous-écran ouvert pour basculer porte la pastille. On lit la liste AVANT d'ouvrir.
     let liste = '';
     const r = await rendre(true, async (pg) => { liste = await pg.evaluate(() => document.body.innerText || ''); await basculer(pg); });
+    // (1er janv. 2027) DEUX lectures de la même page (avant, après le geste) : « une seule fois » se compte dans CHACUNE — mises
+    // bout à bout, un bloc resté affiché comptait pour deux.
+    const lectures = [liste, r.txt];
+    const nMax = (re) => Math.max(...lectures.map((t) => (t.match(re) || []).length));
     r.txt = liste + '\n' + r.txt;
     for (const [re, quoi] of MENSONGES) {
       dit(!re.test(r.txt), `Réglages n'affirme pas ${quoi}`);
@@ -206,6 +220,8 @@ const MENSONGES = [
     // ⚠️ LE CONTRÔLE QUI COMPTE PORTE SUR L'ÉCRITURE PARTIE, pas sur un texte :
     //    une reformulation ne peut pas le rendre vert (§6.5).
     const fautifs = r.ecrits.filter((x) => CIBLES.includes(x && x.id));
+    dit(!!gesteVu && /Colis à poster/.test(gesteVu.nom || ''), 'le geste a bien touché l\'interrupteur « Colis à poster »', JSON.stringify(gesteVu));
+    dit(!!gesteVu && gesteVu.coche !== 'true', 'un réglage pas lu ne se montre pas « allumé »', JSON.stringify(gesteVu));
     dit(fautifs.length === 0, 'aucune ligne de réglages n\'est réécrite depuis une lecture ratée',
       fautifs.length ? fautifs.map((x) => `${x.id} ← ${JSON.stringify(x.data).slice(0, 70)}`).join(' | ') : '');
     // Et il le DIT : se taire renverrait au défaut d'origine (« je l'ai réglé
@@ -216,7 +232,7 @@ const MENSONGES = [
     //    journée (« la panne dite trois fois ») et des six « saisis tes prix
     //    d'achat ». Le banc COMPTE : le bloc ×1, et la pastille une par panneau
     //    touché — c'est elle qui distingue, pas le libellé.
-    const bloc = (r.txt.match(/n'ont pas pu être lus|n'a pas pu être lu/g) || []).length;
+    const bloc = nMax(/n'ont pas pu être lus|n'a pas pu être lu/g);
     dit(bloc === 1, 'l\'écran DIT qu\'il n\'a pas pu lire — et UNE seule fois',
       `le bloc apparaît ${bloc} fois`);
     dit(/rien ne sera\s+écrit par-dessus/i.test(r.txt), 'et il dit que rien ne sera écrasé',
@@ -232,7 +248,7 @@ const MENSONGES = [
     }
     // Et le panneau lui-même porte la marque — se taire dessus laisserait croire
     // que le formulaire vide est son vrai réglage.
-    const past = (r.txt.match(/réglage pas lu/g) || []).length;
+    const past = nMax(/réglage pas lu/g);
     dit(past >= 1 && past <= CIBLES.length, 'chaque panneau touché porte sa pastille, sans répéter l\'explication',
       `${past} pastille(s) pour ${CIBLES.length} panneau(x)`);
     // Le mensonge le plus discret : afficher la date du jour à la place de la sienne.
@@ -272,12 +288,14 @@ const MENSONGES = [
   // (9 nov.) LES ADRESSES DE RÉCEPTION — sur l'écran E-mails, « Relier ma boîte » (depuis
   // le 6 nov. ; « Paramètres → E-mails » y mène). Même règle : lecture ratée ⇒ rien n'est
   // réécrit et le panneau le dit ; marche normale ⇒ ses deux adresses.
+  // (19 nov., refait le 29 déc.) Le chemin d'aujourd'hui : « Relier ma boîte » (la rangée des outils, ou le geste de la boîte
+  // vide), puis le repli « Réglages » de cet écran, puis la rubrique « Adresses ».
   const versRelier = async (pg) => {
-    const v = pg.locator('[data-boite-vue="relier"]');
-    try { await v.first().click({ timeout: 4000 }); } catch (_) {}
-    await pg.waitForTimeout(800);
-    // … puis la rubrique « Adresses » de ses réglages d'e-mails.
-    try { await pg.locator('[data-email-onglet="adresses"]').first().click({ timeout: 4000 }); } catch (_) {}
+    try { await pg.locator(':is(button[data-boite-relier], [data-mail-v4-relier], [data-boite-etat-geste="relier"]):visible').first().click({ timeout: 8000 }); } catch (_) {}
+    await pg.locator('.n-mail-relier:visible').first().waitFor({ timeout: 8000 }).catch(() => {});
+    const repli = pg.locator('[data-boite-reglages]').first();
+    try { if (!(await repli.evaluate((d) => d.open))) await repli.locator('summary').first().click({ timeout: 4000 }); } catch (_) {}
+    try { await pg.locator('[data-email-onglet="adresses"]:visible').first().click({ timeout: 8000 }); } catch (_) {}
     await pg.waitForTimeout(1500);
   };
   console.log('\n── ADRESSES DE RÉCEPTION (écran E-mails), lecture ratée');

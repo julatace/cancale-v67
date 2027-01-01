@@ -83,6 +83,7 @@ export default {
   "forfait.recommande": "Recommended",
   "forfait.actuelle": "Your current plan",
   "forfait.ferme": "Payment not open yet",
+  "forfait.fermeSuite": "VRM stays free for now: nothing to do, nothing is charged.",
   "forfait.choisir": "Choose",
   "forfait.offres": "Plans",
   "po.titre.quota": "You’ve hit this month’s limit",

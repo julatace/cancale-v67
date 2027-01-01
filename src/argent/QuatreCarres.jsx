@@ -5,6 +5,7 @@
 //   cases : [{ cle: 'vendu'|'recu'|'attente'|'dispo', valeur, auMoins, n, liste: () => [{ id, ts, titre, site, compte, c, sansDate }] | null, sous, onGeste, attrs }]
 import React from 'react';
 import { tr, localeCourante } from '../i18n/index.js';
+import { precompteCommence } from '../urssafPrecompte.js';
 import { Feuille } from '../natif/Feuille.jsx';
 import { Points, LectureCtx } from '../graphes/pieces.jsx';
 import '../graphes/graphes.css';
@@ -25,14 +26,14 @@ const cents = (x) => (x == null || !Number.isFinite(Number(x)) ? '' : String(Mat
 const jourDe = (ts) => { try { return new Date(ts).toLocaleDateString(localeCourante(), { day: 'numeric', month: 'short', timeZone: 'Europe/Paris' }); } catch (_) { return ''; } };
 export const heureLue = (at) => { if (!at) return ''; const d = new Date(at), auj = new Date().toDateString() === d.toDateString(); return auj ? tr('q4.luA', { h: d.toLocaleTimeString(localeCourante(), { hour: '2-digit', minute: '2-digit' }) }) : tr('q4.luLe', { d: jourDe(at) }); };
 
-// (28 déc., comme un CRM) L'ÉCART sous Vendu et Reçu : « ▲ 12 % vs nov. au 28 » (vert, une HAUSSE seulement) ou « ▼ 8 % … » (gris) ;
+// (28 déc., comme un CRM) L'ÉCART sous Vendu et Reçu : « +12 % vs 1–28 nov. » (vert, une HAUSSE seulement) ou « −8 % … » (gris) ;
 // rien à comparer de sûr ⇒ « pas de comparaison » (jamais 0 % ni ∞). Calculé par l'écran (`comparaisonMemePoint`), jamais ici.
 // La petite courbe : les points du graphique en dessous (`jours`, les MÊMES lignes), sans les cases à venir.
 function Ecart({ e }) {
   if (e === undefined || e === null) return null;
   if (!e.texte) return <span className="q4-ev" data-q4-ecart="" data-q4-ecart-raison={e.raison || 'pasSu'}>{tr('q4.pasDeComparaison')}</span>;
-  const haut = e.pct > 0, bas = e.pct < 0;
-  return <span className="q4-ev" data-q4-ecart={String(e.pct)} data-signe={haut ? '+' : undefined}><i aria-hidden="true">{haut ? '▲' : bas ? '▼' : '='}</i>{' '}{e.texte.replace(/^[+−-]/, '')}{e.suite ? ' ' + e.suite : ''}</span>;
+  // (31 déc., capture de Julien : « ▼ 7 % vs nov. au 30 » ici, « −7 % vs novembre » là) UNE écriture partout dans Argent : le signe, le %, les jours comparés.
+  return <span className="q4-ev" data-q4-ecart={String(e.pct)} data-signe={e.pct > 0 ? '+' : undefined}>{e.texte}{e.suite ? ' ' + e.suite : ''}</span>;
 }
 function MiniCarre({ J, k }) {
   const v = (J || []).filter((x) => !x.futur).map((x) => x[k]).filter((x) => x != null && Number.isFinite(Number(x)));
@@ -78,7 +79,7 @@ function ListeCarre({ x, montant, periode, fermer }) {
           <b className="q4-m">{montant(l.c / 100)}</b>
         </li>))}</ul> : null}
       {L && L.length > n ? <button type="button" className="q4-suite sb-lien" onClick={() => setN((v) => v + 200)}>{tr('q4.suite', { n: L.length - n })}</button> : null}
-      <p className="q4-dit">{tr('q4.dit.' + X.cle)}</p>
+      <p className="q4-dit">{tr('q4.dit.' + X.cle)}{pm && precompteCommence() ? <span data-q4-cotis={X.cle}>{' ' + tr('upc.pm.' + X.cle)}</span> : null}</p>
     </Feuille>
   );
 }
@@ -87,17 +88,24 @@ function ListeCarre({ x, montant, periode, fermer }) {
 // (28 déc., Julien : « des graphiques en points reliés ») deux courbes à points : Vendu à la couleur vive, Reçu en gris à tirets ; un jour
 // (un mois) pas encore arrivé est un TROU, jamais un zéro. La somme des points de chaque courbe = son carré (`J.sansMois` : le reçu sans
 // mois de versement, dit sous le dessin) — scripts/audit-courbes-points.cjs.
-export function BarresVenduRecu({ titre, J, montant, court, nomDe, libDe }) {
+export function BarresVenduRecu({ titre, J, montant, court, nomDe, libDe, incomplet = false }) {
   const [lu, setLu] = React.useState('');
   if (!Array.isArray(J) || !J.length) return null;
   const recu = J.some((x) => x.r != null), trou = (x) => !!x.futur;
   const series = [...(recu ? [{ k: 'r', nom: tr('q4.recu'), avant: true, v: J.map((x) => (trou(x) ? null : x.r || 0)) }] : []), { k: 'v', nom: tr('q4.vendu'), v: J.map((x) => (trou(x) ? null : x.v)) }];
+  // (1er janv. 2027) Rien vendu ni reçu : une phrase, jamais une grille « 0 € / 1 € » vide qui ressemble à une panne. Un reçu pas su ne dit que le vendu.
+  // `incomplet` (un compte pas lu, un montant illisible) : on ne SAIT pas qu'il n'y a rien ⇒ « Pas encore lu », jamais « Rien vendu ».
+  if (!J.sansMois && J.every((x) => !x.v && !x.r)) return (
+    <section className="q4-g gx" data-q4-jours={J.map((x) => x.v).join(',')} data-q4-recus={recu ? J.map((x) => x.r || 0).join(',') : ''} data-q4-rien={incomplet ? 'passu' : ''}>
+      <p className="q4-lu">{titre}</p><p className="q4-rien">{tr(incomplet ? 'q4.pasLu' : recu ? 'q4.rien' : 'q4.rienVendu')}</p>
+    </section>
+  );
   return (
     <LectureCtx.Provider value={setLu}><section className="q4-g gx" data-q4-jours={J.map((x) => x.v).join(',')} data-q4-recus={recu ? J.map((x) => x.r || 0).join(',') : ''} data-q4-sans-mois={J.sansMois ? String(J.sansMois) : undefined}>
       <p className="q4-lu" aria-live="polite">{lu || titre}</p>
       <Points h={220} exact={(c) => montant(c / 100)} court={court} aria={`${titre} · ${tr('q4.vendu')} ${montant(series[series.length - 1].v.reduce((t, x) => t + (x || 0), 0) / 100)}`} libs={J.map(libDe)} series={series}
         lire={(i) => { const x = J[i]; return trou(x) ? `${nomDe(x)} · —` : `${nomDe(x)} · ${tr('q4.vendu')} ${montant(x.v / 100)}${x.r == null ? '' : ` · ${tr('q4.recu')} ${montant(x.r / 100)}`}`; }}
-        legende={recu ? [{ k: 'v', nom: tr('q4.vendu'), couleur: 'var(--vrm-vif)' }, { k: 'r', nom: tr('q4.recu'), couleur: 'var(--gx-avant, #6B7280)', tirets: true }] : null}/>
+        legende={[{ k: 'v', nom: tr('q4.vendu'), couleur: 'var(--vrm-vif)' }, ...(recu ? [{ k: 'r', nom: tr('q4.recu'), couleur: 'var(--gx-avant, #6B7280)', tirets: true }] : [])]}/>{/* (1er janv. 2027) toujours là : elle arrivait avec le reçu et poussait la page de 30 px */}
       {J.sansMois ? <p className="q4-sans-mois" data-q4-sans-mois-dit="">{tr('q4.sansMoisN', { v: montant(J.sansMois / 100) })}</p> : null}
     </section></LectureCtx.Provider>
   );

@@ -73,6 +73,9 @@ export function planVenduRetirer({ numeros, venduSur = 'vinted', prouve = false,
     if (site !== 'ebay' && ret.has(n)) retires.add('ebay');
     const lc = aConfirmer && aConfirmer.leboncoin;
     if (site !== 'leboncoin' && lc && typeof lc.get === 'function' && (lc.get(n) || []).length && !enLigne.some((h) => h.site === 'leboncoin' && h.num === n)) aVerifier.add('leboncoin');
+    // (31 déc., v19-ebay) La même chose pour Vinted : vendu sur eBay, son annonce Vinted existe mais « en ligne » n'est pas prouvé.
+    const vi = aConfirmer && aConfirmer.vinted;
+    if (site !== 'vinted' && vi && typeof vi.get === 'function' && (vi.get(n) || []).length && !enLigne.some((h) => h.site === 'vinted' && h.num === n)) aVerifier.add('vinted');
   }
   const sitesEnLigne = [...new Set(enLigne.map((h) => h.site))];
   return { numeros: [...new Set(nums)], venduSur: site, prouve: !!prouve, enLigne, sitesEnLigne, retires: [...retires], aVerifier: [...aVerifier].filter((s) => !sitesEnLigne.includes(s)) };

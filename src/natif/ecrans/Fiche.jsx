@@ -274,7 +274,8 @@ function FicheDessinee({ article: A, numero = '', sans = null, titreBarre = '', 
           {blocs.alerte || null}
           {blocs.noteLue ? <Herite nu attrs={{ 'data-fd-note-lue': '' }}>{blocs.noteLue}</Herite> : null}
           {blocs.sansPaire || null}
-          {blocs.facture ? <Herite nu attrs={{ 'data-fd-facture': '' }}>{blocs.facture}</Herite> : null}
+          {blocs.facture && !v4Tel ? <Herite nu attrs={{ 'data-fd-facture': '' }}>{blocs.facture}</Herite> : null}
+          {blocs.perso ? <Herite nu attrs={{ 'data-fd-perso': '' }}>{blocs.perso}</Herite> : null}
           {blocs.questions ? <Herite nu attrs={{ 'data-fd-questions': '' }}>{blocs.questions}</Herite> : null}
   </>;
   const blocSites = <>
@@ -367,7 +368,7 @@ function FicheDessinee({ article: A, numero = '', sans = null, titreBarre = '', 
     const rangees = A && !A.double && Array.isArray(A.rangeesSites) ? A.rangeesSites : [];
     const lienPartage = (rangees.find((r) => r.lien) || {}).lien || '';
     const partager = lienPartage ? () => { try { if (typeof navigator.share === 'function') navigator.share({ title: titreBrut, url: lienPartage }).catch(() => {}); else if (navigator.clipboard) navigator.clipboard.writeText(lienPartage).catch(() => {}); } catch (_) { /* rien */ } } : null;
-    const aReste = !!(proposition || blocs.noteLue || blocs.sansPaire || blocs.facture || blocs.questions || blocs.partout || blocs.retraits || blocs.modele || blocs.deCote || blocs.courbe || blocs.courbeAutre || blocs.lecture || blocs.vendueAilleurs || ligneSeule);
+    const aReste = !!(proposition || blocs.noteLue || blocs.sansPaire || blocs.perso || blocs.questions || blocs.partout || blocs.retraits || blocs.modele || blocs.deCote || blocs.courbe || blocs.courbeAutre || blocs.lecture || blocs.vendueAilleurs || ligneSeule);
     const ouvrirV4 = (f) => { setV4Plus(false); setV4F(f); };
     // (10 déc., bugs iPhone) UNE LIGNE SANS PAIRE (un achat « Sans N° ») : la fiche disait « — » sous Prix et Achat alors que la
     // liste touchée écrivait 28,00 €. Sans article, la case prend le prix de CETTE ligne (le même texte que la rangée, posé par
@@ -383,7 +384,7 @@ function FicheDessinee({ article: A, numero = '', sans = null, titreBarre = '', 
     // PagePoussee) ; le plein n'est plus répété dans la feuille « ⋯ » (un bouton, une place). Les mêmes fonctions, les mêmes
     // confirmations : rien n'est plus rapide ni plus risqué, seulement plus près du pouce.
     const rondsV4 = <span className="n-v4f-ronds">
-      <BoutonIcone className="n-v4f-rond" libelle={T.partager} icone={<IcoV4 nom="partager" taille={18}/>} onClick={partager} indisponible={!partager} attrs={{ 'data-fd-v4-partager': '' }}/>
+      <BoutonIcone className="n-v4f-rond" libelle={T.partager} icone={<IcoV4 nom="partager" taille={18}/>} onClick={partager} indisponible={!partager} raison={T.partagerRien || ''} attrs={{ 'data-fd-v4-partager': '' }}/>
     </span>;
     const pouceV4 = <div className="n-v4f-pouce" data-fd-pouce={plein ? 'plein' : 'gestes'}>
       {plein ? <Bouton variante="plein" className="n-v4f-pouce-plein" icone={plein.icone ? rendre.icone(plein.icone, 20) : null} onClick={plein.onClick} attrs={{ 'data-fd-plein': '', ...(plein.attrs || {}) }}>{plein.libelle}</Bouton> : null}
@@ -412,6 +413,9 @@ function FicheDessinee({ article: A, numero = '', sans = null, titreBarre = '', 
             { cle: 'achat', libelle: T.caseAchat, valeur: achatF ? (suDe(achatF, achatV) ? achatV : null) : (achatLigne || (achatVente ? achatVente.prix : null)), ...(achatVente && achatVente.sous !== undefined ? { sous: achatVente.sous } : {}), onClick: achatF && relierAchatVide && !suDe(achatF, achatV) ? relierAchatVide : achatF && porteDe(achatF) ? () => { if (porteDe(achatF) === 'achat') setEdition('achat'); ouvrirV4('infos'); } : null, attrs: achatF ? { ...attrsFait(achatF, suDe(achatF, achatV), porteDe(achatF)), ...(relierAchatVide && !suDe(achatF, achatV) ? { 'data-fd-achat-relier': '' } : {}) } : null },
           ].filter((c) => !(achatSeul && c.cle === 'prix'));
             return <DuoCases attrs={{ 'data-fd-v4-cases': '', ...(cases.length === 1 ? { 'data-v4-un': '' } : {}) }} cases={cases}/>; })()}
+          {/* (1er janv. 2027) LA FACTURE DE CETTE VENTE SUR LA PAGE (compte Pro seulement, rien sinon) : au téléphone elle était derrière « ⋯ » puis
+              « Plus », introuvable. Une place : elle n'est plus répétée dans « Plus ». */}
+          {blocs.facture ? <Herite nu attrs={{ 'data-fd-facture': 'page' }}>{blocs.facture}</Herite> : null}
           {blocCarteAchat}
           {/* (26 déc., lot ro-relier) la chaîne figée : achat → annonce → vente → bénéfice (src/relier/ChaineLien.jsx) */}
           {achatRelie && achatRelie.chaine ? achatRelie.chaine : null}

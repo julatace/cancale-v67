@@ -134,9 +134,10 @@ async function blocR(b, port, nom, tel) {
         const conseil = q('[data-modele-conseille]').map((x) => x.closest('[data-modele]').getAttribute('data-modele'));
         const oui = q('[data-depart-oui]')[0];
         const pleins = q('[data-vrm-variante="primaire"]').length;
-        return { n: cartes.length, pl, h, choisie, conseil, oui: oui ? oui.textContent.trim() : '', pleins, rangees: q('.n-rangee, [data-n-rangee]').length };
+        return { n: cartes.length, pl, h, choisie, conseil, oui: oui ? oui.textContent.trim() : '', second: !!oui && oui.getAttribute('data-vrm-variante') === 'secondaire', pleins, rangees: q('.n-rangee, [data-n-rangee]').length };
       }).catch(() => null);
-      dit(c && c.n === 9 && c.pl.every((x) => x === 3) && c.h.every((x) => x >= 44) && c.choisie.join() === 'simple' && c.conseil.join() === 'simple' && /12/.test(c.oui) && c.pleins === 1,
+      dit(c && c.n === 9 && c.pl.every((x) => x === 3) && c.h.every((x) => x >= 44) && c.choisie.join() === 'simple' && c.conseil.join() === 'simple' && /12/.test(c.oui) && c.second && c.pleins <= 1,   // (26 déc., un seul plein par écran) dans Aujourd’hui ce bouton est bordé : le plein appartient au geste du jour
+      
         `${nom} : C — grandes cartes à trois N°, « Conseillé » pré-choisi, UN bouton plein « ${c && c.oui} »`, JSON.stringify(c));
       let f = await fiches(r.pg);
       dit(!Object.values(f).some((e) => e && e.numero), `${nom} : D2 — avant sa réponse, aucun N° donné aux articles déjà là`, JSON.stringify(Object.values(f).map((e) => e.numero)));

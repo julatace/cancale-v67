@@ -243,6 +243,7 @@ async function verifier(racine, { muet = false } = {}) {
         if (rel === 'src/liaisonAchat.js' && x === "'air jordan'" && /^US_EU\.jordan = US_EU\.nike; US_EU\['air jordan'\] = US_EU\.nike;$/.test(l.trim())) continue;   // (26 nov.) clé de la table des pointures US→EU par marque (lecture d'un titre), pas un exemple
         if (rel === 'src/ebay/titre.js' && x === "'air jordan'" && /^const motsMarque = .*\['air jordan', 'jordan'\]/.test(l.trim())) continue;   // (9 déc.) mots de la marque RETIRÉS d'un titre (lecture), pas un exemple
         if (rel === 'src/FacturePro.jsx' && /^'Nike Air Max 90 — taille 42 \(exemple\)'$/.test(x) && /deps\.vendActuel\(\) !== 'sneakers'/.test(l0(f))) continue;   // remplacé hors Sneakers
+        if (rel === 'src/accueil/FilmVente.jsx' && /^const NEUVE = \['nike-air-max-90-blanche', 'Nike Air Max 90 · 39'\];$/.test(l.trim())) continue;   // (1er janv.) la démo PUBLIQUE de l'accueil (comme accueil-demo.js) : le nom est celui de SA photo (audit-exemple-complet H1, b6bfb97409 : une « veste en jean » portait une photo de basket)
         marques.push(`${rel}:${i + 1} ${x.slice(0, 90)}`);
       }
     });
@@ -313,7 +314,7 @@ async function verifier(racine, { muet = false } = {}) {
     // (23 déc.) « N° à écrire » a été retiré le 11 déc. : la même phrase vit dans « N° à vérifier » (src/aTrancher.js).
     ['src/aTrancher.js', '« sur leurs cartons » remis', "à vérifier là où ${pl(n, 'l’article est rangé', 'les articles sont rangés')}`", "à vérifier sur ${pl(n, 'son carton', 'leurs cartons')}`"],
     ['src/PreparerColis.jsx', '« vérifie sur son carton » remis', '`Le N°${n} est à vérifier là où l’article est rangé.`', '`Le N°${n} est à vérifier sur son carton.`'],
-    ['src/ecrans/Stock.jsx', 'Stock : « Paires » pour tous', '<StatBox label={motsStock.noms.charAt(0).toUpperCase() + motsStock.noms.slice(1)} value={counts.all}/>', '<StatBox label="Paires" value={counts.all}/>'],
+    ['src/ecrans/Stock.jsx', 'Stock : « Paires » pour tous', "<StatBox label={tr('stock.articlesTitre')} value={counts.all}/>", '<StatBox label="Paires" value={counts.all}/>'],
     ['src/ebayRecherche.jsx', 'eBay : « ex. salomon xt-6 » pour tous', "placeholder={sn ? 'ex. salomon xt-6' : (exemple || 'ex. lampe vintage').replace(/^ex : /, 'ex. ')}", 'placeholder="ex. salomon xt-6"'],
     ['src/ecrans/Compta.jsx', 'facture : « Adidas Spezial » pour tous', "placeholder={vendActuel()==='sneakers' ? tr('compta.exAdidasSpezial') : exemplesActuels().achat}", "placeholder={tr('compta.exAdidasSpezial')}"],
     ['src/composants/Illustration.jsx', 'la basket des états vides pour tous', "return n === 'basket' && vend !== 'sneakers' ? 'etiquette' : n;", 'return n;'],

@@ -2,7 +2,7 @@
 export default {
   "rech.code.aucun": "Rien de lu ne porte exactement « {q} » (suivi, code, transaction, commande, SKU).",
   "lt.quoi.messageFavoris": "Message aux favoris",
-  "lt.quoi.masqueeExt": "Masquée par l’extension",
+  "lt.quoi.masqueeExt": "Masqué par l’extension",
   "lt.src.journal": "journal de l’extension",
   "lt.src.repubJournal": "journal des republications",
   "lt.src.transporteur": "e-mail du transporteur",

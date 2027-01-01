@@ -39,6 +39,7 @@
 //  une fausse base : scripts/audit-ebay-publication-complete.cjs).
 // ════════════════════════════════════════════════════════════════════════════
 import { numDeSku } from './double-vente.js';
+import { unSeulArticle } from './famille-republication.js';
 import { numeroExterne, cleNum } from './numerotation.js';
 import { classifyOrderStatus } from './ventes-regle.js';
 // (9 déc., ebay-variations-quantite) Une VARIANTE vendue ailleurs passe à 0 (l'annonce reste) ; un exemplaire d'un lot : − 1.
@@ -69,8 +70,7 @@ export function numeroVenteVinted({ txn, fiches, numeroLu = '' }) {
   if (!f) return { raison: 'numero-ambigu' };
   const n = cleNum(f[itemId] && f[itemId].numero);
   if (!n || !NUM_OK.test(n)) return { raison: 'numero-ambigu' };
-  let porteurs = 0;
-  for (const x of Object.values(f)) if (x && cleNum(x.numero) === n) porteurs++;
+  const porteurs = unSeulArticle(Object.keys(f).filter((x) => f[x] && cleNum(f[x].numero) === n), f) ? 1 : 2;   // (31 déc.) republié : une chaîne d'annonces, UN article
   if (porteurs !== 1) return { raison: 'numero-ambigu' };                                      // 50 paires identiques : jamais
   const lu = String(numeroLu || '').split('+').map(cleNum).filter(Boolean);
   if (lu.length && !(lu.length === 1 && lu[0] === n)) return { raison: 'numero-different' };

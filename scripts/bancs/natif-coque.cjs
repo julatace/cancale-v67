@@ -152,7 +152,7 @@ async function telephone(nav, b, sombre, nomBase, erreursTout) {
     const scan = document.querySelector('[data-n-tete-scanner]');
     return { plus: !!plus && r(plus).width >= 44 && r(plus).height >= 44 && r(plus).right > innerWidth - 80, msg: !!msg && r(msg).width >= 44, champ: !!champ, scanner: !!scan && r(scan).width >= 44 && r(scan).height >= 44 };
   });
-  dit(k4a.plus && k4a.msg && k4a.scanner, `K4 ${t} : en haut à droite le scanner, Messages et la photo (« Plus »), chacun ≥ 44`, k4a);
+  dit(k4a.plus && !k4a.msg && k4a.scanner, `K4 ${t} : en haut à droite le scanner et la photo (« Plus »), chacun ≥ 44 ; plus de rond Messages (31 déc.)`, k4a);
   await pg.locator('[data-n-coque-plus]').first().tap({ timeout: 60000 }).catch(() => {});
   await pg.waitForTimeout(900);
   const k4 = await pg.evaluate(() => { const f = document.querySelector('[data-n-feuille-plus]'); if (!f) return null;
@@ -164,10 +164,10 @@ async function telephone(nav, b, sombre, nomBase, erreursTout) {
   // K6 (écrans de Plus) — chacun ouvert depuis « Plus », sans erreur.
   for (const id of ['garage', 'messages', 'emails', 'settings', 'communaute']) {
     const ouvert = await pg.evaluate(() => !!document.querySelector('[data-n-feuille-plus]'));
-    if (id !== 'messages' && !ouvert) { await pg.locator('[data-n-coque-plus]').first().tap({ timeout: 60000 }).catch(() => {}); await pg.waitForTimeout(700); }
+    if (!ouvert) { await pg.locator('[data-n-coque-plus]').first().tap({ timeout: 60000 }).catch(() => {}); await pg.waitForTimeout(700); }
     const n0 = erreurs.length;
-    // Messages : par SA bulle de la barre du haut (elle n'est plus répétée dans le Menu du téléphone, décision du 21 nov.).
-    await pg.locator(id === 'messages' ? '[data-n-coque-messages]' : `[data-n-plus-entree="${id}"]`).first().tap({ timeout: 60000 }).catch(() => {});
+    // (31 déc., v19 — Julien : « enlève le logo avec les messages en haut ») plus de rond Messages en tête : il s'ouvre par le Menu comme les autres.
+    await pg.locator(`[data-n-plus-entree="${id}"]`).first().tap({ timeout: 60000 }).catch(() => {});
     await pg.waitForFunction((x) => { const m = document.querySelector('.vrm-main'); return m && m.getAttribute('data-ecran') === x; }, id, { timeout: 30000 }).catch(() => {});
     await pg.waitForTimeout(1200);
     const ecran = await pg.evaluate(() => document.querySelector('.vrm-main').getAttribute('data-ecran'));

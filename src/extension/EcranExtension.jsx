@@ -12,11 +12,14 @@
 //   · `actions_compte_*` (le plafond, la prudence, la vérification, « Tout arrêter ») — src/JaugeActions.jsx ;
 //   · les comptes reliés (Vinted, Leboncoin, Vestiaire) et la fraîcheur des lectures (`harvest_*`).
 // ═══════════════════════════════════════════════════════════════════════════
+import TutoBrancher from '../brancher/TutoBrancher.jsx';
+import { tutoMontre } from '../brancher/tutoRegle.js';   // (31 déc.) le premier branchement en trois images
 import { LIEN_RELIER_EBAY } from '../liensEcrans.js';
 import React from 'react';
 import { tr, heure as heureLoc, dateRelative, date as dateLangue } from '../i18n/index.js';
 import { Page, Groupe, Rangee, Bouton, Attente, poserIcone, iconePosee } from '../natif/index.js';
-import { avecReprise, avecToutArrete } from '../discretion.js';
+import { avecReprise } from '../discretion.js';
+import { poserArretTout } from '../useArretTout.jsx';
 import { useBrancher } from '../brancher/useBrancher.js';   // (1er déc., brancher-vrm) les lectures, partagées avec « Mes comptes »
 import { TeteBrancher, ChecklistBrancher, FeuilleOrdinateur, detailsBrancher, URLS_SITES } from '../brancher/Brancher.jsx';
 import { installerExtensionIci, pageExtensionsIci } from '../navigateurExtension.js';
@@ -210,7 +213,7 @@ export default function EcranExtension({ comptesVinted, ecarte = () => false, fa
   }, [tetePosee, lectureTete]);
 
   const reprendre = (uid) => ecrire(avecReprise(brut && typeof brut === 'object' ? brut : {}, uid));
-  const reprendreTout = () => { ecrire(avecToutArrete(brut && typeof brut === 'object' ? brut : {}, false, Date.now())); try { vmrCmd({ cmd: 'toutArreter', on: false }); } catch (_) {} };
+  const reprendreTout = () => { poserArretTout(false); };
   const inst = installerExtensionIci();
   // LE geste d'un bouton (verdict ou étape) : chacun mène là où l'ancienne page menait — rien de neuf n'est écrit.
   const ouvrir = (u) => { try { window.open(u, '_blank', 'noopener'); } catch (_) {} };
@@ -246,6 +249,8 @@ export default function EcranExtension({ comptesVinted, ecarte = () => false, fa
   const details = detailsBrancher({ etat, vm, faits, attendue: EXT_ATTENDUE, maintenant });
   if (consigne) details.installer.push(consigne);
 
+  const tuto = tutoMontre(etat);
+
   if (!tetePosee) {
     return (
       <Page titre={tr('br.titre')} attrs={{ 'data-ecran-extension': '', 'data-ext-nav': nav.code, 'data-ext-pastille': vm.pastille.code, 'data-br-global': etat.global.code, 'data-ext-attente': '' }}>
@@ -256,16 +261,17 @@ export default function EcranExtension({ comptesVinted, ecarte = () => false, fa
   return (
     <Page titre={tr('br.titre')} attrs={{ 'data-ecran-extension': '', 'data-ext-nav': nav.code, 'data-ext-pastille': vm.pastille.code, 'data-br-global': etat.global.code }}>
       {/* (1er déc., brancher-vrm) UN état en tête, puis les quatre étapes cochées sur les vrais états. */}
-      <TeteBrancher etat={etat} onGeste={geste} Icon={Icon} attrsBouton={attrsPlein}/>
+      {/* (31 déc.) Avant le premier compte : trois images et UN bouton ; l'état détaillé passe sous « Détails ». */}
+      {tuto ? <TutoBrancher etat={etat} onGeste={geste} boutique={!!inst.boutique} attrsBouton={attrsPlein}/> : <TeteBrancher etat={etat} onGeste={geste} Icon={Icon} attrsBouton={attrsPlein}/>}
       {/* (30 déc., revue onboarding) « Comptes » mène à MES COMPTES (`vintedaccounts`, vue « comptes »), pas à « À distance » ; les
           comptes ne sont listés qu'UNE fois (la carte « État des comptes » dessous, un seul jeu d'étiquettes) : pas de pastilles ici. */}
-      <ChecklistBrancher etat={etat} onGeste={geste} Icon={Icon} details={details} logos={false} onEtape={onNav ? (cle) => onNav(cle === 'serveur' ? 'serveur' : 'vintedaccounts') : null}/>
+      {tuto ? null : <ChecklistBrancher etat={etat} onGeste={geste} Icon={Icon} details={details} logos={false} onEtape={onNav ? (cle) => onNav(cle === 'serveur' ? 'serveur' : 'vintedaccounts') : null}/>}
       <FeuilleOrdinateur ouverte={feuilleOrdi} onFermer={() => setFeuilleOrdi(false)}/>
 
       {/* (5 déc., sante-comptes) « ÉTAT DES COMPTES » : la santé de chaque compte (ext. 5.420 `santecomptes`, repliée avant
           dans « Détails », Vinted seul) étendue à Vinted, Leboncoin, Vestiaire et eBay — branché où, lu quand, pause ou
           vérification Vinted, envois face aux plafonds, et LE geste qui répare. Règle : src/brancher/tableauComptes.js. */}
-      {!chargement ? <TableauComptes br={br} onGeste={gesteTableau}/> : null}
+      {!chargement && !tuto ? <TableauComptes br={br} onGeste={gesteTableau}/> : null}
       {!chargement ? <BilansLecture/> : null}
 
       {vm.avertissements.length ? (
@@ -279,6 +285,7 @@ export default function EcranExtension({ comptesVinted, ecarte = () => false, fa
           les autres navigateurs, « Observer Vinted ») est replié sous « Détails » : présent, à un toucher, jamais au premier niveau. */}
       <details className="n-pourquoi n-br-plus" data-ext-details="">
         <summary>{tr('br.details')}</summary>
+        {tuto ? <ChecklistBrancher etat={etat} onGeste={geste} Icon={Icon} details={details} onEtape={onNav ? (cle) => onNav(cle === 'serveur' ? 'serveur' : 'adistance') : null}/> : null}
       {/* (21 nov., ext. 5.428 `endirect`) Ce que fait l'extension en ce moment, et « Tout arrêter ». */}
       {!chargement && faits.ext && faits.ext.present ? <EnDirect lieu="extension" etatForce={faitsForces ? (faits.ext.etat === undefined ? undefined : faits.ext.etat) : undefined}/> : null}
       {/* (21 nov., ext. 5.433 `filevisible` · `pauseapres`) EN DIRECT : la file d'actions de l'extension de CE navigateur. */}

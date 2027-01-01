@@ -43,6 +43,7 @@ import { localeCourante } from './i18n/index.js';
 // (`supprime`, `purgedAt`) l'écrivent. Scalaires seulement.
 export const SEL_VERSION = 'id,updated_at,cap:data->>capturedAt,rev:data->>rev,sup:data->>supprime,pg:data->>purgedAt';
 export const MAX_LIGNE = 4000000;
+import { lectureCommence } from './horsLigneRegle.js';
 const CLE_VU = 'vrm_copies_vu';   // `vrm_` : effacée avec les données locales (wipeLocalData)
 
 export function versionDe(r) {
@@ -190,7 +191,11 @@ function noterVu(stock, uid, at) { try { stock.setItem(CLE_VU, JSON.stringify({ 
 // `lireLignes(ids)` → tableau de lignes entières (projection de l'appelant) ou `null`.
 // Rend `{ ok:true, rows, telecharges, depuisCopie }` ou `{ ok:false }` (pas su) —
 // `rows` : exactement ce que `lireLignes(ids)` aurait rendu (lignes existantes).
-export async function lireAvecCopie({ uid, famille, ids, lireVersions, lireLignes, stockage, local = null, maintenant = Date.now, horsLigne = null }) {
+// (31 déc., v19) Une lecture servie par la copie de l'appareil compte comme les autres : l'écran vrai l'attend (src/horsLigneRegle.js §3).
+const suivie = (f) => async (x) => { const fin = lectureCommence(); try { return await f(x); } finally { fin(); } };
+export const lireAvecCopie = suivie(lireAvecCopieBrut);
+export const lireFamilleAvecCopie = suivie(lireFamilleBrut);
+async function lireAvecCopieBrut({ uid, famille, ids, lireVersions, lireLignes, stockage, local = null, maintenant = Date.now, horsLigne = null }) {
   const tous = [...new Set((ids || []).map(String))];
   const direct = async () => {
     const r = await lireLignes(tous).catch(() => null);
@@ -343,7 +348,7 @@ const noterFamille = (local, uid, famille, oui) => {
     local.setItem(CLE_FAMILLES, JSON.stringify({ uid, f }));
   } catch (_) {}
 };
-export async function lireFamilleAvecCopie({ uid, famille, lireCompte, lireDepuis, lireComplet, stockage, local = null, maintenant = Date.now, fenetreMs = FENETRE_FAMILLE_MS, relectureMs = RELECTURE_ENTIERE_MS, horsLigne = null }) {
+async function lireFamilleBrut({ uid, famille, lireCompte, lireDepuis, lireComplet, stockage, local = null, maintenant = Date.now, fenetreMs = FENETRE_FAMILLE_MS, relectureMs = RELECTURE_ENTIERE_MS, horsLigne = null }) {
   const cle = `famille:${famille}`;
   let copie = null;
   // Rien de rangé pour ce compte (marque lue sans attendre) : pas d'attente d'IndexedDB.

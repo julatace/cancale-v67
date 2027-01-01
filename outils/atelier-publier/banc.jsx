@@ -11,12 +11,13 @@ import frEA from '../../src/i18n/langues/fr/enAttente.js';
 import frATV from '../../src/i18n/langues/fr/atelierVente.js';
 import frAgir from '../../src/i18n/langues/fr/agir.js';
 import frDepot from '../../src/i18n/langues/fr/depot.js';
+import frPG from '../../src/i18n/langues/fr/publierGuide.js';
 import { poserIcone } from '../../src/natif/index.js';
 import AtelierVente from '../../src/atelier/Atelier.jsx';
 import { EVT_ATELIER_VENTE, ouvrirAtelierVente } from '../../src/atelier/ouvrir.js';
 import { poserFaitsAgir } from './porte-banc.js';
 
-ajouterSourceApp(frNatif); ajouterSourceApp(frEA); ajouterSourceApp(frATV); ajouterSourceApp(frAgir); ajouterSourceApp(frDepot);
+ajouterSourceApp(frNatif); ajouterSourceApp(frEA); ajouterSourceApp(frATV); ajouterSourceApp(frAgir); ajouterSourceApp(frDepot); ajouterSourceApp(frPG);
 const Icon = ({ name, size = 24 }) => { const d = ICON_PATHS[name]; if (!d) return null;
   return <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{d}</svg>; };
 poserIcone(Icon);
@@ -45,8 +46,14 @@ const M = {
   lireFileAussi: async () => window.__nodeLire(),
   mettreEnFileAussi: async (d) => window.__nodeMettre(d),
   annulerFileAussi: async (c) => (window.__nodeAnnuler ? window.__nodeAnnuler(c) : { ok: false, raison: 'session' }),   // (14 déc., banc publier-article)
-  preparerEbayEnAttente: async (_M, f, { categorie } = {}) => { window.__ebay.push({ quoi: 'preparer', categorie: categorie && categorie.id, num: f.numero }); return { ok: true, brouillonId: 'brouillon-214', manque: [] }; },
+  preparerEbayEnAttente: async (_M, f, { categorie, aspects, etatEbay } = {}) => { window.__ebay.push({ quoi: 'preparer', categorie: categorie && categorie.id, num: f.numero, aspects: aspects || {}, etat: etatEbay || '' }); return { ok: true, brouillonId: 'brouillon-214', manque: [] }; },
   publierBrouillonEbayMaintenant: async (id, { compte, fraisOk } = {}) => { window.__ebay.push({ quoi: 'publier', id, compte, fraisOk }); const r = (window.__ebayReponses || []).shift(); return r || { etat: 'en-ligne', itemId: '356000000214' }; },
+  // (1er janv. 2027) Ce qu'eBay exige (inventé) : « Département » dans SA liste, « Style » en texte libre. `__ebayChamps` : 'ok' · 'passu' · 'attend' ·
+  // 'rien' (tout rempli). Les réponses arrivent par le VRAI chemin (sites.js `manquesEbayEnAttente`) : SES caractéristiques de la fiche.
+  manquesEbayPour: async (p, { categorie, aspects } = {}) => { const mode = window.__ebayChamps || 'rien'; (window.__ebayLus = window.__ebayLus || []).push({ categorie: categorie && categorie.id, etat: p.etat, taille: p.taille, aspects: aspects || {} });
+    if (mode === 'attend') return new Promise(() => {}); if (mode === 'passu') return null; if (mode === 'rien') return { manque: [], verifier: [] };
+    return { manque: [{ champ: 'aspect:Département', nom: 'Département', valeurs: ['Homme', 'Femme', 'Unisexe'], libre: false }, { champ: 'aspect:Style', nom: 'Style', valeurs: ['Baskets'], libre: true }].filter((q) => !(aspects || {})[q.nom]), verifier: [] }; },
+  aspectsEbayBanc: [{ nom: 'Département', requis: true, mode: 'SELECTION_ONLY', valeurs: ['Homme', 'Femme', 'Unisexe'] }, { nom: 'Style', requis: true, mode: 'FREE_TEXT', valeurs: ['Baskets'] }],
   categoriesEbayPour: async () => [{ id: '15709', nom: 'Baskets homme' }, { id: '95672', nom: 'Baskets femme' }],
   relierLbcFiche: (_M, f, id) => { modifier(f.id, { lienLbc: { adId: String(id) } }); return { ok: true }; },
   relierVcFiche: (_M, f, id) => { modifier(f.id, { lienVc: { productId: String(id) } }); return { ok: true }; },

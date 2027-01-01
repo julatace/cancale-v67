@@ -38,7 +38,7 @@ export const CLE_PARCOURS_NOUVEAU = 'vrm_parcours_nouveau';
 // (24 déc., accueil-installation) « ecran » : VRM sur l'écran d'accueil (./ecranAccueil.js) — une page, jamais comptée.
 export const ETAPES_NOUVEAU = Object.freeze(['plateformes', 'extension', 'comptes', 'resultat', 'offre', 'etiquetage', 'historique', 'ecran', 'pret']);
 // (21 déc., premier lancement) Les offres qu'il peut choisir à l'étape « offre » (api/_lib/plan-offres.js `OFFRES_VENDUES`).
-export const OFFRES_PARCOURS = Object.freeze(['gratuit', 'extension', 'pro']);
+export const OFFRES_PARCOURS = Object.freeze(['gratuit', 'extension', 'pro', 'illimite']);   // (1er janv.) Elite aussi : choisie ici, elle n'était pas rangée
 // Les étapes du parcours du 15 nov. (huit) : une position rangée avant le 20 nov. reprend à la page qui la remplace.
 export const ANCIENNES_ETAPES = Object.freeze({ bienvenue: 'plateformes', numeros: 'etiquetage', journee: 'pret', abonnement: 'pret' });
 const etapeLue = (e) => (ETAPES_NOUVEAU.includes(e) ? e : (ANCIENNES_ETAPES[e] || null));
@@ -166,10 +166,10 @@ export function etatOffre(abo, choix = null) {
   if (!abo || typeof abo !== 'object') return { etat: 'passu', actuelle: null, voulue: choix || null };
   const plan = OFFRES_PARCOURS.includes(abo.plan) ? abo.plan : (OFFRES_PARCOURS.includes(abo.planPaye) ? abo.planPaye : null);   // (26 déc.) `planPaye` : son offre, VRM encore ouvert à tous
   const vivant = abo.actif === true || !!(abo.essaiServeur && abo.essaiServeur.plan);
-  if ((plan === 'extension' || plan === 'pro') && vivant && !abo.proprietaire) return { etat: 'fait', actuelle: plan, voulue: choix || plan };
+  if (plan && plan !== 'gratuit' && vivant && !abo.proprietaire) return { etat: 'fait', actuelle: plan, voulue: choix || plan };
   const actuelle = plan === 'gratuit' || !plan ? 'gratuit' : plan;
   if (choix === 'gratuit') return { etat: 'fait', actuelle, voulue: 'gratuit' };
-  if (choix === 'extension' || choix === 'pro') return { etat: 'attente', actuelle, voulue: choix };
+  if (choix && choix !== 'gratuit' && OFFRES_PARCOURS.includes(choix)) return { etat: 'attente', actuelle, voulue: choix };
   return { etat: 'afaire', actuelle, voulue: null };
 }
 

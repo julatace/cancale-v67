@@ -1,4 +1,5 @@
 import { jourParis, moisParis } from './dateParis.js';
+import { lignesPreleve } from './exportComptable.js';   // (31 déc.) ce que les plateformes ont prélevé
 import { sansFormule } from './celluleCsv.js';   // (29 déc.) jamais une formule dans le tableur
 // ═══════════════════════════════════════════════════════════════════════════
 // LE RÉCAP COMPTABLE DU MOIS — PDF et tableur (3 novembre)
@@ -42,7 +43,7 @@ const ymLocal = (t) => moisParis(t);   // (11 nov.) mois de PARIS
 //   B (résultat de beneficePeriode : n, nCout, ca), caDeclare ({ ca, n } | null),
 //   urssaf (nombre | null), taux (nombre | null : pas micro), charges ({ lignes:[{libelle, montant, date}], total }),
 //   entreprise ({ nom, siret, adresse, logo } | null), maintenant.
-export function donneesRecapMois({ ym, releve = null, benefice = null, B = null, caDeclare = null, urssaf = null, taux = null, charges = null, entreprise = null, maintenant = Date.now() } = {}) {
+export function donneesRecapMois({ ym, releve = null, benefice = null, B = null, caDeclare = null, urssaf = null, taux = null, charges = null, entreprise = null, preleve = null, maintenant = Date.now() } = {}) {
   const ventes = Array.isArray(releve) ? releve
     .filter((l) => Array.isArray(l) && ymLocal(l[3]) === ym)
     .map((l) => ({ ts: l[3], date: jour(l[3]), site: String(l[0] || ''), num: String(l[8] || ''), titre: String(l[7] || ''), vendu: Number(l[4]) || 0,
@@ -61,7 +62,7 @@ export function donneesRecapMois({ ym, releve = null, benefice = null, B = null,
     frais: ventes ? Math.round(ventes.reduce((t, v) => t + (v.frais || 0) * 100, 0)) / 100 : null,
     benefice: benefice ? benefice.valeur : null, raisonBenefice: benefice ? benefice.raison || '' : 'publication',
     caDeclare: caDeclare ? Number(caDeclare.ca) : null, nDeclare: caDeclare ? caDeclare.n : null,
-    urssaf: urssaf == null ? null : Number(urssaf), taux,
+    urssaf: urssaf == null ? null : Number(urssaf), taux, preleve,
     depenses: charges ? { lignes: charges.lignes || [], total: Number(charges.total) || 0 } : null,
     couverture, releveAccord: accord,
   };
@@ -77,7 +78,7 @@ export function resumeRecap(d) {
   L.push(['Bénéfice', d.benefice == null ? '—' : eurosTexte(d.benefice), 'benefice']);
   if (d.couverture) L.push(["Prix d'achat connus", `${d.couverture.nCout}/${d.couverture.n}`, 'couverture']);
   L.push(['CA déclaré (argent reçu ce mois)', d.caDeclare == null ? '—' : eurosTexte(d.caDeclare), 'ca']);
-  if (d.taux != null) L.push([`URSSAF à payer (${String(d.taux).replace('.', ',')}\u00a0%)`, d.urssaf == null ? '—' : eurosTexte(d.urssaf), 'urssaf']);
+  if (d.taux != null) L.push([`URSSAF à payer (${String(d.taux).replace('.', ',')}\u00a0%)`, d.urssaf == null ? '—' : eurosTexte(d.urssaf), 'urssaf'], ...lignesPreleve(d.preleve));
   return L;
 }
 const RAISONS = { achats: "il manque des prix d'achat", frais: 'des frais ne sont pas connus', rien: 'aucune vente ni dépense', publication: 'ventes pas encore lues', encours: 'ventes pas encore lues', cotisations: 'CA déclaré pas encore lu' };
