@@ -24,7 +24,7 @@ function ouvrir(src, magasin, { hote = 'souk.to', chemin = '/home', statut = 200
   if (xhr) { const X = function () { this.l = []; }; X.prototype = { open() {}, setRequestHeader() {}, addEventListener(t, f) { this.l.push(f); }, send() { const r = rep(this.__vrmTiers.url, { method: 'GET', credentials: 'xhr' }); this.status = 200; this.responseType = ''; this.responseText = ''; this.getResponseHeader = () => 'application/json'; r.text().then((t) => { this.responseText = t; for (const f of this.l) f(); }); } }; win.XMLHttpRequest = X; }
   const cx = vm.createContext(Object.assign(win, g)); soiPage = vm.runInContext('window', cx); vm.runInContext(src.forme, cx); enPage = false;
   // Le fond : sa section d'adresses, exécutée telle quelle.
-  const d0 = src.fond.indexOf("const TIERS_ADRESSES = '"), F = vm.createContext({ ...g, noterDiag() {}, tiersEnService: async () => true, tiersOutilDe: (h) => (/(^|\.)(souk\.to|kops\.gg)$/.test(h) ? { code: 't4' } : null),
+  const d0 = src.fond.indexOf("const TIERS_ADRESSES = '"), F = vm.createContext({ ...g, noterDiag() {}, tiersEnService: async () => true, TIERS_OFFRE_20: ['t1', 't3', 't4'], tiersDansOffre: async () => ({ etat: 'oui' }), tiersOutilDe: (h) => (/(^|\.)(souk\.to|kops\.gg)$/.test(h) ? { code: 't4' } : null),
     chrome: { runtime: { id: 'x' }, storage: { local: { get: async (k) => ({ [k]: magasin[k] === undefined ? undefined : JSON.parse(JSON.stringify(magasin[k])) }), set: async (o) => { Object.assign(magasin, JSON.parse(JSON.stringify(o))); } } } } });
   if (d0 > 0) vm.runInContext(src.fond.slice(d0, src.fond.indexOf('const TIERS_MSGS =', d0)) + ';globalThis.TA = tiersAdressesApprises;', F);
   const SENDER = { id: 'x', tab: { id: 1, url: 'https://' + hote + chemin }, frameId: 0 };
