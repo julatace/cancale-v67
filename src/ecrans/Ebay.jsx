@@ -2160,7 +2160,7 @@ function EbayPublier({ onPublie, paires = [], dejaSurEbay = null, brouillon = nu
       item: it, err: itemRecap.err || '', photos: urls, titre, prix, etat: (cat && cat.conditions && (cat.conditions.find((c) => c.id === cond) || {}).label) || condLabel,
       categorie: cat ? { id: cat.categoryId, nom: cat.categoryName } : null, aspects, problemes: problemesAspects(), livraison: choixLiv,
       site: { code: (m && m.site) || '', nom: (m && (m.domaine || m.nom || m.site)) || 'eBay' }, compte: plusieursPub ? nomComptePub : '',
-      offre: it && it.offre ? it.offre : null, numero: it && it.numero ? String(it.numero) : '', lot: it && Array.isArray(it.lot) ? it.lot : null,
+      offre: it && it.offre ? it.offre : null, numero: it && it.numero ? String(it.numero) : !it && !enLot ? String((pairSel ? pairSel.num : numeroBrouillon) || '') : '' /* (1er janv. 2027) formulaire incomplet : l'article choisi garde SON N°, jamais « Pas relié » */, lot: it && Array.isArray(it.lot) ? it.lot : null,
       // (24 déc.) le prix qui attend SON « Oui » bloque AUSSI le récapitulatif : avant, « Tout est prêt » s'affichait et « Publier »
       // ne faisait rien (le refus restait caché derrière la feuille).
       garde: gardePublier() || (aides.prixBloque ? { k: 'prix-attend', t: tr('epia.prix.attend') } : null), verif: verifRecap.cle === cleRecap ? verifRecap.v : undefined,
@@ -2414,7 +2414,7 @@ function EbayPublier({ onPublie, paires = [], dejaSurEbay = null, brouillon = nu
                     {enLot ? <PlancherLotEbay C={C} articles={lotArts} prixC={(() => { const n = montantSaisi(prix); return n > 0 ? Math.round(n * 100) : null; })()} /> : null}
                     {!enLot && baseMajoree && baseMajoree.r ? <LignePrixChoix C={C} r={baseMajoree.r} prix={prix} onUtiliser={(c) => { setPrix(String(c / 100).replace('.', ',')); setCheck(null); setOffreBasOk(false); }}/> : null}
                   </> : null}>
-                  <input id="ebf-prix" className="est-prix" data-ebf-valeur="" value={prix} onChange={e => { setPrix(e.target.value); setCheck(null); setOffreBasOk(false); }} inputMode="decimal" placeholder={tr('td.ex74')} />
+                  <input id="ebf-prix" className="est-prix" data-ebf-valeur="" value={prix} onChange={e => { aides.toucher('prix'); /* (1er janv. 2027) un prix TAPÉ est le sien : aucune question (src/ebay/publierIa/prix.js) */ setPrix(e.target.value); setCheck(null); setOffreBasOk(false); }} inputMode="decimal" placeholder={tr('td.ex74')} />
                 </ChampEbay>
                 <ChampEbay nom={tr('ebx.quantite')} pour="ebf-quantite"><input id="ebf-quantite" data-ebf-valeur="" value={qty} onChange={e => setQty(e.target.value)} inputMode="numeric" /></ChampEbay>
               </div>

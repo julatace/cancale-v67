@@ -93,8 +93,9 @@ async function parcours(nav, { W, sombre }) {
   let m = await motsInterdits(pg);
   dit(!m.vinted.length, `${T} P1 accueil d'un compte neuf : le mot « Vinted » n'est pas imposé`, m.vinted.join(' ¦ '));
   dit(!m.ext.length, `${T} P1 accueil : aucun « installe l'extension »`, m.ext.join(' ¦ '));
-  // (24 déc.) §3, 23 déc. « comme Boursorama » : aucun site prouvé ⇒ Ma journée · Stock · Argent.
-  if (tel) { const b = await barreN(pg); dit(b && !b.espace && b.ids.join(',') === 'journee,garage,compta', `${T} P1 sans eBay relié : niveau 1 sans site (Ma journée · Stock · Argent)`, JSON.stringify(b)); }
+  // (27 déc., Julien, src/navigation/espaces.js `sitesBarreOffre`) le banc joue le PROPRIÉTAIRE : eBay lui est ouvert ⇒ eBay est à sa
+  // place même avant la liaison. Un client dont rien n'est prouvé : le contrôle P0 plus bas.
+  if (tel) { const b = await barreN(pg); dit(b && !b.espace && b.ids.join(',') === 'journee,ebay,garage,compta', `${T} P1 propriétaire, eBay pas encore relié : Ma journée · eBay · Stock · Argent, jamais Vinted`, JSON.stringify(b)); }
   await capt(pg, W, sombre, 'p1-accueil-neuf');
   await aller(pg, 'ebay'); await passerBulles(pg);
   dit(!!(await pg.$('[data-ebe-relie="0"] [data-ebe-relier]')), `${T} P1 l'onglet eBay guide : « Relier mon compte eBay »`);

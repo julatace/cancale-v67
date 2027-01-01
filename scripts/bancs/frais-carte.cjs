@@ -160,6 +160,7 @@ async function passe(nav, FIX, { W, theme }) {
   const pg = o.pg;
   const BAN = [];
   await routesCarte(pg, FIX, BAN);
+  await require('./_ebay-ouvert.cjs').ebayOuvertBanc(pg);   // (1er janv. 2027) Argent attend l'offre LUE ; le propriétaire voit les quatre sites
   // Le relevé de Ventes, forme réelle, rangé sur cet appareil (l'écran Ventes le publie) ; puis on recharge.
   await pg.evaluate((r) => { try { localStorage.setItem('vrm_stats_ventes', JSON.stringify({ v: 1, l: r, at: Date.now() })); } catch (_) {} }, releve);
   await pg.reload({ waitUntil: 'domcontentloaded' });

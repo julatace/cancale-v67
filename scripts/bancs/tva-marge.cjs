@@ -222,7 +222,9 @@ const mesurer = (pg, sel) => pg.evaluate((sel) => {
           dit(await ex.count() === 1 && /Asics Gel banc/.test(await ex.innerText()), '1. la vente sans prix d’achat est NOMMÉE');
           const couleur = await s.locator('.vrm-tvm-manque b').evaluate((e) => getComputedStyle(e).color);
           const [rr, gg, bb2] = (couleur.match(/\d+/g) || []).map(Number);
-          dit(rr > 150 && gg > 60 && gg < 200 && bb2 < 90, '1. ce qui manque est AMBRE (un geste), jamais rouge', couleur);
+          // (23 nov., §7 « pas d'orange ») un geste à faire = gras + l'accent (30 déc. : teal), jamais ambre ni rouge.
+          const gras = Number(await s.locator('.vrm-tvm-manque b').evaluate((e) => getComputedStyle(e).fontWeight));
+          dit(gras >= 600 && gg > rr + 40 && bb2 > rr + 40, '1. ce qui manque est en gras et à l’accent teal (un geste), jamais ambre ni rouge', couleur + ' ' + gras);
           const porte = s.locator('[data-tva-marge-porte]');
           const pb = await porte.boundingBox();
           dit(pb && (!tel || pb.height >= 43.5), '1. la porte « Saisir les prix d’achat » (44 px)', pb && String(Math.round(pb.height)));
@@ -234,7 +236,7 @@ const mesurer = (pg, sel) => pg.evaluate((sel) => {
           const pdf = fs.readFileSync(await dp.path());
           dit(dp.suggestedFilename() === 'tva-marge-2026-10.pdf' && pdf.slice(0, 5).toString() === '%PDF-' && pdf.length > 1500, '1. PDF téléchargé', `${dp.suggestedFilename()} ${pdf.length} o`);
           if (SHOTS && nom === '1512 clair') fs.writeFileSync(path.join(SHOTS, 'tvm-declaration.pdf'), pdf);
-          await s.locator('.vrm-seg-btn', { hasText: 'Trimestre' }).click();
+          await s.getByText('Trimestre', { exact: true }).first().click();
           await o.pg.waitForTimeout(200);
           dit(await s.getAttribute('data-tva-marge-periode') === '2026-T4' && await s.getAttribute('data-tva-marge-tva') === '1833', '1. Trimestre ⇒ T4 2026, le même total');
           await s.locator('[data-tva-marge-prec]').click();

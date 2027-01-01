@@ -161,18 +161,8 @@ const feuille = (pg) => pg.locator('div[style*="z-index: 2000"]');
 // (son sélecteur de compte, « Vendre sur eBay », ses brouillons) s'ouvre par « Tout l'écran eBay » (téléphone : pastille eBay
 // puis « ⋯ » ; ordinateur : filtre « Site » du tableau). Ses autres sections (Offres, À traiter…) portent le sélecteur.
 const ECRAN_EBAY = async (pg) => {
-  await pg.goto(`http://localhost:${PORT}/?tab=annonces`, { waitUntil: 'domcontentloaded' });
-  await pg.waitForSelector('[data-eg-ecran]', { timeout: 25000 });
-  const tel = (pg.viewportSize() || { width: 1512 }).width < 700;
-  const vu = (q) => pg.locator(q).filter({ visible: true }).first();
-  // (11 déc., v4) Au téléphone, « Tout l'écran eBay » est une rangée de la feuille du « ⋯ » de la barre du haut (maquette 04) ;
-  // l'ancien chemin (puce eBay, ⋯ › Avancé) reste en repli.
-  const ecranVu = () => vu('[data-eg-ecran-site="ebay"]').isVisible().catch(() => false);
-  if (tel && !(await ecranVu())) { await vu('[data-v4-rond="menu"]').click({ timeout: 5000 }).catch(() => {}); await pg.waitForTimeout(500); }
-  if (tel && !(await ecranVu())) { await vu('[data-fp-site="ebay"]').click({ timeout: 3000 }).catch(() => {}); await vu('[data-eg-actions]').click({ timeout: 15000 }).catch(() => {}); await vu('[data-eg-avance]').click({ timeout: 5000 }).catch(() => {}); }
-  // (5 déc.) À l'ordinateur aussi, le site se choisit dans la rangée Plateformes · Comptes du haut (src/natif/FiltrePlateformes.jsx).
-  if (!tel && !(await ecranVu())) { await vu('[data-fsc="annonces"] button[data-fp-site="ebay"]').click({ timeout: 5000 }).catch(() => {}); }
-  await vu('[data-eg-ecran-site="ebay"]').click({ timeout: 15000 });
+  // (23 déc., « comme sur Boursorama ») eBay a SON onglet : ses annonces s'ouvrent par lui (eBay › Annonces), plus par un détour du « ⋯ » de Vinted.
+  await pg.goto(`http://localhost:${PORT}/?tab=plat_ebay&section=annonces`, { waitUntil: 'domcontentloaded' });
   await pg.waitForSelector('[data-poster="ebay"]', { timeout: 25000 });
   await pg.waitForTimeout(900);
 };
@@ -214,7 +204,7 @@ const choisirVue = async (pg, val) => { await pg.selectOption('#vrm-sel-compte-e
 // le résumé du haut se tait (§7). Les autres sous-onglets gardent le résumé.
 const resume=async pg=>{if(await pg.$('[data-ventes-kpi]'))return pg.$eval('[data-ventes-kpi]',e=>e.innerText);const summary=pg.locator('.vrm-platform-summary');const ferme=!await summary.evaluate(e=>e.open);if(ferme)await summary.locator('summary').click();const texte=await pg.$eval('[data-plat-resume]',e=>e.innerText);if(ferme)await summary.locator('summary').click();return texte;};
 const ventes = (pg) => pg.$$eval('[data-ebay-vente]', (l) => l.map((e) => ({ id: e.getAttribute('data-ebay-vente'), c: e.getAttribute('data-ebay-compte'), t: e.innerText })));
-const annonces = (pg) => pg.$$eval('[data-ebay-annonce]', (l) => l.map((e) => ({ id: e.getAttribute('data-ebay-annonce'), c: e.getAttribute('data-ebay-compte'), nom: (e.querySelector('[data-ebay-carte-compte]') || {}).textContent || '' })));
+const annonces = (pg) => pg.$$eval('[data-ebay-annonce]', (l) => l.map((e) => ({ id: e.getAttribute('data-ebay-annonce'), c: e.getAttribute('data-ebay-compte'), nom: (e.querySelector('[data-ebay-carte-compte]') || {}).textContent || (/paire_\w+/.exec(e.innerText) || [''])[0] })));
 const deborde = (pg) => pg.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
 
 (async () => {
@@ -265,16 +255,16 @@ const deborde = (pg) => pg.evaluate(() => document.documentElement.scrollWidth -
         dit(pre === K2, 'le compte de la publication est pré-choisi sur la vue (compte 2)', pre);
         // N°30 : en vente sur le COMPTE 1. La vue est sur le compte 2 : elle
         // reste bloquée (la garde regarde TOUS les comptes).
-        await pg.locator('button', { hasText: 'N°30' }).first().click({ timeout: 8000 });
+        await pg.locator('[data-choix-paire="30"]').first().click({ timeout: 8000 });
         // (17 oct.) Choisir la paire lance l'analyse eBay tout seul ; le bouton ne sert plus qu'en repli.
         await pg.waitForSelector('text=Catégorie eBay', { timeout: 4000 }).catch(() => pg.getByRole('button', { name: 'Trouver la catégorie eBay' }).click({ timeout: 5000 }));
         await pg.waitForSelector('text=Catégorie eBay', { timeout: 8000 });
         await pg.fill('input[placeholder="ex. 74"]', '125');
         const dev = await pg.$eval('[data-ebay-prix-devise]', (e) => e.getAttribute('data-ebay-prix-devise') + '|' + e.textContent).catch(() => '');
-        dit(/^GBP\|Prix \(GBP\)$/.test(dev), '(26 oct.) le compte 2 est inscrit sur eBay.co.uk : le prix se tape en livres (« Prix (GBP) »), jamais en €', dev);
+        dit(/^£\|Prix \(£\)$/.test(dev), '(26 oct.) le compte 2 est inscrit sur eBay.co.uk : le prix se tape en livres (« Prix (£) »), jamais en €', dev);
         await pg.waitForFunction(() => !document.querySelector('[data-publier-garde="en-cours"]'), null, { timeout: 10000 }).catch(() => {});
         const g = await pg.$eval('[data-publier-garde]', (e) => e.getAttribute('data-publier-garde')).catch(() => null);
-        const dis = await pg.$eval('button:has-text("Publier sur eBay")', (e) => e.disabled).catch(() => null);
+        const dis = await pg.$eval('button:has-text("Publier sur eBay")', (e) => e.disabled || e.getAttribute('aria-disabled') === 'true').catch(() => null);
         await pg.locator('button:has-text("Publier sur eBay")').click({ force: true, timeout: 3000 }).catch(() => {});
         await pg.waitForTimeout(500);
         dit(g === 'deja-en-ligne' && dis === true && envois.filter((x) => x.action === 'publish').length === 0,
@@ -285,11 +275,21 @@ const deborde = (pg) => pg.evaluate(() => document.documentElement.scrollWidth -
         await sousOnglet(pg, 'Ventes'); await sousOnglet(pg, 'Annonces');
         await pg.waitForSelector('[data-poster="ebay"]', { timeout: 8000 });
         await pg.click('[data-poster="ebay"]');
-        await pg.locator('button', { hasText: 'N°60' }).first().click({ timeout: 8000 });
+        await pg.locator('[data-choix-paire="60"]').first().click({ timeout: 8000 });
         // (17 oct.) Choisir la paire lance l'analyse eBay tout seul ; le bouton ne sert plus qu'en repli.
         await pg.waitForSelector('text=Catégorie eBay', { timeout: 4000 }).catch(() => pg.getByRole('button', { name: 'Trouver la catégorie eBay' }).click({ timeout: 5000 }));
         await pg.waitForSelector('text=Catégorie eBay', { timeout: 8000 });
         await pg.fill('input[placeholder="ex. 74"]', '92');
+        // (1er janv. 2027) un prix TAPÉ est le sien : aucune question « Tu es d'accord ? » (src/ebay/publierIa/prix.js).
+        dit(await pg.locator('[data-epia-prix-oui]').filter({ visible: true }).count() === 0, 'le prix qu’il a tapé ne lui est pas redemandé');
+        // (23 déc., ebay-innov) l'état n'est jamais deviné : sans lui, le récapitulatif bloque et le dit, l'article gardant SON N°.
+        await pg.locator('button:has-text("Publier sur eBay")').click({ timeout: 5000 }); await passerVerif(pg);
+        await pg.waitForSelector('[data-ebay-recap="bloque"]', { timeout: 12000 });
+        const bl = await pg.evaluate(() => ({ n: [...document.querySelectorAll('[data-ebay-recap-bloque]')].map((e) => e.innerText.replace(/\s+/g, ' ')), num: (document.querySelector('[data-ebay-recap-ligne="numero"]') || {}).innerText || '' }));
+        dit(bl.n.length === 1 && /état/.test(bl.n[0]) && /60/.test(bl.num) && !/Pas relié/.test(bl.num), 'sans état choisi : bloqué pour CETTE seule raison, et l’article garde son N° 60', JSON.stringify(bl));
+        await pg.locator('[data-ebay-recap="bloque"] .n-feuille-croix').first().click(); await pg.waitForTimeout(400);
+        const et = await pg.$eval('[data-ebay-etat-choisi]', (e) => [...e.options].map((o) => o.value).filter(Boolean)[0]);
+        await pg.selectOption('[data-ebay-etat-choisi]', et); await pg.waitForTimeout(300);
         await pg.waitForFunction(() => !document.querySelector('[data-publier-garde="en-cours"]'), null, { timeout: 10000 }).catch(() => {});
         // (6 nov.) Depuis le 3 nov. (b07530a5), l'annonce est VÉRIFIÉE avant publication : ici « 2 photos
         // seulement » ⇒ « Publier quand même » (`data-verif-publier`), puis la confirmation du compte.

@@ -3,9 +3,7 @@
 // sombre, 1512 px sombre ; captures dans BANC_CAPT (défaut scripts/bancs/captures/) — à REGARDER (§6.2).
 //   NODE_OPTIONS="--require=./scripts/bancs/_porte-banc.cjs --require=./scripts/bancs/_garde-reseau.cjs" BANC_PORT=… node scripts/bancs/ebay-chiffres.cjs
 // On exige :
-//   O. « Où cette paire te rapporte le plus » : la calculette existante, le port payé par l'acheteur dit, aucun prix proposé ;
-//   V. « Ce qui part vite » : médiane eBay par les annonces DATÉES (date de mise en ligne lue par leur n°), ventes non
-//      datées comptées ; un petit échantillon dit « pas assez pour comparer », jamais un verdict ;
+//   O. (29 déc.) aucun bloc ne compare eBay à un autre site, aucun prix proposé ;
 //   R. le relevé de novembre : ventes, frais, sponsorisation, reçu = CA déclaré ; la vente en USD MISE À PART (« au moins ») ;
 //      l'accord avec Argent dit (« = Argent ») ; un centime d'écart publié ⇒ « écart » ; CSV téléchargé, une ligne par vente ;
 //   P. panne : `ebay_versements` illisible ⇒ « — » et la raison, jamais 0 ;
@@ -47,18 +45,20 @@ const FINANCES = Object.fromEntries(COMMANDES.filter((c) => c._v).map((c, i) => 
 const LISTINGS = COMMANDES.slice(0, 6).map((c, i) => ({ itemId: c.lineItems[0].legacyItemId, title: c.lineItems[0].title, depuis: iso(Date.parse(c.creationDate) - (4 + i * 3) * JOUR) }));
 
 // Ce qu'Argent publierait (`vinted_urssaf_mois`) pour eBay : la règle refaite à la main ICI (reçu = dû − frais, daté au
-// versement sinon à la commande, heure de Paris) — l'écran lit la vraie règle ; l'accord des deux est jugé (R).
+// jour de la vente, heure de Paris ; règle du 15 déc.) — l'écran lit la vraie règle ; l'accord des deux est jugé (R).
 const ymParis = (t) => new Intl.DateTimeFormat('fr-CA', { timeZone: 'Europe/Paris', year: 'numeric', month: '2-digit' }).format(new Date(t)).slice(0, 7);
 function publication(decalCts = 0) {
   const par = {};
   for (const c of COMMANDES) {
     if (c.orderPaymentStatus !== 'PAID' || c.cancelStatus || c.paymentSummary.totalDueSeller.currency !== 'EUR') continue;
-    const ym = c._v ? c._v.slice(0, 7) : ymParis(Date.parse(c.creationDate));
-    const p = par[ym] || (par[ym] = { n: 0, c: 0 });
-    p.n++; p.c += Math.round(Number(c.paymentSummary.totalDueSeller.value) * 100) - Math.round(Number(c.totalMarketplaceFee.value) * 100);
+    // (15 déc.) jamais le virement d'eBay vers la banque : le jour de la vente (paiement lu, sinon commande).
+    const ym = ymParis(Date.parse(c.creationDate));
+    const p = par[ym] || (par[ym] = { n: 0, c: 0, r: 0 });
+    // (18 déc.) Argent publie le PRIX DE VENTE (`ca`) ; le reçu (dû − frais) est jugé à part.
+    p.n++; p.c += Math.round(Number(c.paymentSummary.totalDueSeller.value) * 100); p.r += Math.round(Number(c.paymentSummary.totalDueSeller.value) * 100) - Math.round(Number(c.totalMarketplaceFee.value) * 100);
   }
   if (par['2026-11']) par['2026-11'].c += decalCts;
-  return { mois: Object.entries(par).map(([ym, p]) => ({ ym, n: p.n, ca: p.c / 100, par: { eBay: { n: p.n, ca: p.c / 100 } } })), sources: { Vinted: 'lu', eBay: 'lu' }, at: MAINTENANT };
+  return { mois: Object.entries(par).map(([ym, p]) => ({ ym, n: p.n, ca: p.c / 100, recu: p.r / 100, par: { eBay: { n: p.n, ca: p.c / 100 } } })), sources: { Vinted: 'lu', eBay: 'lu' }, at: MAINTENANT };
 }
 const NOV = publication().mois.find((m) => m.ym === '2026-11');
 // Le relevé Vinted (`vrm_stats_ventes`) : 3 ventes du même modèle — trop peu pour comparer.
@@ -138,7 +138,7 @@ async function ouvrir(b, vp, sombre, publie) {
 const capt = async (pg, nom, blocs = true) => { try {
   await pg.waitForTimeout(700); fs.mkdirSync(CAPT, { recursive: true });
   await pg.screenshot({ path: path.join(CAPT, `ebay-chiffres-${nom}.png`) });
-  if (blocs) for (const k of ['ouvendre', 'vite', 'releve']) { const el = await pg.$(`[data-ebc-bloc="${k}"]`); if (el) await el.screenshot({ path: path.join(CAPT, `ebay-chiffres-${nom}-${k}.png`) }); }
+  if (blocs) for (const k of ['releve']) { const el = await pg.$(`[data-ebc-bloc="${k}"]`); if (el) await el.screenshot({ path: path.join(CAPT, `ebay-chiffres-${nom}-${k}.png`) }); }
 } catch (_) {} };
 const aller = async (pg, q) => { try { await pg.goto(`http://localhost:${PORT}/?${q}`, { waitUntil: 'domcontentloaded' }); } catch (_) { await pg.waitForTimeout(500); await pg.goto(`http://localhost:${PORT}/?${q}`, { waitUntil: 'domcontentloaded' }); } };
 const mesures = (pg) => pg.evaluate(() => {
@@ -159,16 +159,11 @@ const lu = (pg) => pg.waitForSelector('[data-ebc-bloc="releve"][data-etat="lu"]'
       await aller(pg, 'tab=plat_ebay&section=chiffres');
       await lu(pg);
       await pg.waitForTimeout(800);
-      // O.
-      const ov = await pg.$('[data-ebc-bloc="ouvendre"] [data-ou-vendre]');
-      dit(!!ov, 'O1. « Où cette paire te rapporte le plus » : la calculette existante (src/OuVendre.jsx)');
-      dit(!!(await pg.$('[data-ebc-bloc="ouvendre"] [data-ou-vendre-port]')), 'O2. le port payé par l’acheteur est dit');
+      // O, V. (29 déc., Julien : « Arrête de faire du lien entre eBay et Vinted ») les deux blocs qui comparaient les sites sont RETIRÉS.
+      dit(!(await pg.$('[data-ebc-bloc="ouvendre"], [data-ou-vendre], [data-ebc-bloc="vite"]')), 'O1. aucun bloc qui compare eBay à un autre site (retirés le 29 déc.)');
       const txt = await pg.$eval('[data-ebc]', (x) => x.textContent);
       dit(!/conseill|sugg[eé]r|recommand/i.test(txt), 'O3. aucun prix proposé ni conseillé à l’écran');
-      // V.
-      const v = await pg.$eval('[data-ebc-bloc="vite"]', (x) => ({ etat: x.getAttribute('data-etat'), verdict: x.getAttribute('data-ebc-verdict'), e: x.querySelector('[data-ebc-site="ebay"]') && x.querySelector('[data-ebc-site="ebay"]').getAttribute('data-n'), ph: (x.querySelector('[data-ebc-phrase]') || x.querySelector('[data-ebc-raison]') || {}).textContent }));
-      dit(v.etat === 'lu' ? (v.e === '6' && (v.verdict === 'peu' || v.verdict === 'seul') && /pas assez/.test(v.ph || '')) : /Vinted|—/.test(v.ph || ''),
-        'V1. eBay : 6 ventes datées par LEUR annonce ; Vinted trop peu ⇒ « pas assez pour comparer » (ou Vinted pas su, dit)', JSON.stringify(v));
+      dit(!/\bVinted\b/.test(txt), 'O4. le mot « Vinted » n’est nulle part dans les chiffres d’eBay', (txt.match(/.{30}\bVinted\b.{30}/) || [''])[0]);
       // R.
       const R = await pg.$eval('[data-ebc-bloc="releve"]', (x) => ({ mois: x.getAttribute('data-ebc-mois'), recu: x.getAttribute('data-ebc-recu'), accord: x.getAttribute('data-ebc-accord'), apart: (x.querySelector('[data-ebc-apart]') || { getAttribute: () => null }).getAttribute('data-ebc-apart'), lignes: (x.querySelector('[data-ebc-lignes]') || { getAttribute: () => null }).getAttribute('data-ebc-lignes') }));
       dit(R.mois === '2026-12', 'R0. le relevé s’ouvre sur le mois courant (décembre)', JSON.stringify(R));
@@ -176,8 +171,8 @@ const lu = (pg) => pg.waitForSelector('[data-ebc-bloc="releve"][data-etat="lu"]'
       await pg.selectOption('[data-ebc-choix-mois]', '2026-11');
       await pg.waitForTimeout(400);
       const N = await pg.$eval('[data-ebc-bloc="releve"]', (x) => ({ recu: x.getAttribute('data-ebc-recu'), accord: x.getAttribute('data-ebc-accord'), n: (x.querySelector('[data-ebc-chiffre="ventes"]') || {}).textContent, apart: (x.querySelector('[data-ebc-apart]') || { getAttribute: () => null }).getAttribute('data-ebc-apart'), sansMois: (x.querySelector('[data-ebc-sans-mois]') || { getAttribute: () => null }).getAttribute('data-ebc-sans-mois'), lignes: x.querySelectorAll('[data-ebc-ligne]').length, recuTxt: (x.querySelector('[data-ebc-chiffre="recu"]') || {}).textContent }));
-      dit(Number(N.recu) === Math.round(NOV.ca * 100) && N.accord === '1', `R1. novembre : reçu ${(NOV.ca).toFixed(2)} € = Argent (« = Argent »)`, JSON.stringify(N));
-      dit(N.apart === '1' && /au moins/i.test(N.recuTxt || '') && N.sansMois === '1', 'R2. la vente en USD à part (« au moins »), le remboursement partiel dit hors de tout mois', JSON.stringify(N));
+      dit(Number(N.recu) === Math.round(NOV.recu * 100) && N.accord === '1', `R1. novembre : reçu ${(NOV.recu).toFixed(2)} € = Argent (« = Argent »)`, JSON.stringify(N));
+      dit(N.apart === '2' && /au moins/i.test(N.recuTxt || '') && N.sansMois === null, 'R2. la vente en USD et le remboursement partiel à part, dans LEUR mois (« au moins »)', JSON.stringify(N));
       dit(N.lignes >= Math.min(NOV.n, 20), `R3. une ligne par vente (${NOV.n} ; 20 d’abord)`, String(N.lignes));
       await capt(pg, '390-clair-novembre');
       const [dl] = await Promise.all([pg.waitForEvent('download', { timeout: 10000 }), pg.click('[data-ebc-export-csv]')]);
