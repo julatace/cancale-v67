@@ -137,11 +137,12 @@ const CIBLE = (vue) => (/^tel/.test(vue) ? 44 : 36);
     const nom = 'pastille ' + vue;
     const { pg, ctx, J: Jp } = await B.ouvrir(nav, vue, B.fabriquer({}));
     try {
-      await pg.addInitScript(() => { try { localStorage.setItem('vrm_file_envoi', JSON.stringify({ v: 1, cles: { vrm_banc_note_inventee: { base: 'avant', at: 1, seq: 1 } } })); localStorage.setItem('vrm_banc_note_inventee', JSON.stringify('apres')); } catch (_) {} });
       await B.demarrer(pg, ICI, 'journee');
       // Hors ligne MESURÉ (navigator.onLine faux, l'évènement « offline ») sans couper le serveur du banc : les morceaux de l'app
       // (l'écran hors ligne) se chargent encore.
       await pg.evaluate(() => { try { Object.defineProperty(Navigator.prototype, 'onLine', { configurable: true, get: () => false }); window.dispatchEvent(new Event('offline')); } catch (_) {} });
+      // Le changement est fait UNE FOIS hors ligne (fait avant, l'app l'envoie au démarrage et la file se vide : c'est juste).
+      await pg.evaluate(() => { try { localStorage.setItem('vrm_file_envoi', JSON.stringify({ v: 1, cles: { vrm_banc_note_inventee: { base: 'avant', at: 1, seq: 1 } } })); localStorage.setItem('vrm_banc_note_inventee', JSON.stringify('apres')); } catch (_) {} });
 await pg.waitForSelector('[data-hors-ligne-badge]', { timeout: 20000 }).catch(() => {});
       await pg.waitForTimeout(700);
       // La hauteur de la page et la place de chaque bloc visible de l'écran : un bandeau dans le flux les change, une pastille non.

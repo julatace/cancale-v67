@@ -159,6 +159,9 @@ function lireRangees() {
         artImg: !!(art && art.querySelector('img')), logo: !!(av && av.querySelector('[data-logo-site]')),
         compte: compte ? compte.innerText.trim() : null, compteBx: bx(compte), quand: quand ? quand.textContent.trim() : null, quandBx: bx(quand), nomBx: bx(nom),
         // (22 déc., nouveau-fin) « non lu » = le nom en GRAS ; aucun point dessiné pour lui (le seul point de l'app est « Nouveau »)
+        // (v25) l'aperçu : sa couleur et sa graisse disent « non lu » ; le compte est sur la rangée, sinon en tête du groupe (téléphone).
+        ap: (() => { const t = [...b.querySelectorAll('.vrm-kr-mid *')].filter((x) => !x.children.length && x.getClientRects().length && x.textContent.trim().length > 8 && x !== nom && !x.closest('[data-fil-quand],[data-fil-compte],[data-fil-badge-offre]') && x.textContent.trim() !== 'À répondre')[0]; if (!t) return null; const c = getComputedStyle(t), n = (/(\d+(?:\.\d+)?)[ ,]+(\d+(?:\.\d+)?)[ ,]+(\d+(?:\.\d+)?)/.exec(c.color) || []).slice(1).map(Number); return { t: t.textContent.trim().slice(0, 40), c: c.color, g: Number(c.fontWeight), n }; })(),
+        groupeNom: (() => { const g = b.closest('[data-msg-groupe]'); return g ? g.innerText.split('\n').slice(0, 4).join(' ') : ''; })(),
         point: !!b.querySelector('[data-fil-nl], .vrm-kr-nl'), gras: nom ? Number(getComputedStyle(nom).fontWeight) : 0, lignes: [b.querySelector('.vrm-kr-1'), b.querySelector('.vrm-kr-2'), b.querySelector('.vrm-kr-3')].every(uneLigne),
         nomTxt: nom ? nom.textContent.trim() : '',
         // (18 déc., suite) Le badge de l'offre se lit EN ENTIER (au téléphone, il était rogné par l'étiquette du compte : « Offre de 70,0 »).
@@ -204,20 +207,22 @@ function lireRangees() {
       dit([r2, r3, rb].every((r) => r.article === 'aucune' && !r.plaque), `${nom} : sans article relié ⇒ le carré neutre, aucun N° deviné`, JSON.stringify([r2, r3, rb].map((r) => [r.article, r.plaque])));
       dit(r1.offreCoupee === false, `${nom} : l'offre de Léa se lit en entier (badge pas rogné)`, JSON.stringify(r1.offreCoupee));
       dit(r1.tuile === 'avatar' && r2.tuile === 'initiale' && r3.tuile === 'initiale', `${nom} : la personne (photo, sinon initiales)`, JSON.stringify([r1.tuile, r2.tuile, r3.tuile]));
-      dit(/boutique_a/.test(r1.compte || '') && /boutique_a/.test(r3.compte || '') && /atelier_b/.test(rb.compte || ''), `${nom} : l'étiquette du compte VRM concerné sur chaque rangée`, JSON.stringify([r1.compte, rb.compte]));
-      // À l'ordinateur : pseudo · compte · heure sur UNE ligne. Au téléphone : pseudo · heure en haut (le pseudo garde sa place),
-      // l'étiquette du compte en bas de la rangée, sous l'aperçu.
-      if (!mobile) dit([r1, rb].every((r) => r.compteBx && r.nomBx && r.quandBx && Math.abs(r.compteBx.t - r.nomBx.t) < 12 && Math.abs(r.quandBx.t - r.nomBx.t) < 12 && r.compteBx.l >= r.nomBx.r - 1 && r.quandBx.l >= r.compteBx.r - 1),
-        `${nom} : pseudo · compte · heure sur UNE ligne, dans cet ordre`, JSON.stringify([r1, rb].map((r) => [r.nomBx, r.compteBx, r.quandBx])));
-      else dit([r1, rb].every((r) => r.compteBx && r.nomBx && r.quandBx && Math.abs(r.quandBx.t - r.nomBx.t) < 12 && r.compteBx.t > r.nomBx.b && r.nomTxt && r.nomBx.w >= 60),
-        `${nom} : pseudo · heure en haut (pseudo lisible), le compte sous l'aperçu`, JSON.stringify([r1, rb].map((r) => [r.nomBx, r.compteBx, r.quandBx])));
+      dit(/boutique_a/.test(r1.compte || r1.groupeNom) && /boutique_a/.test(r3.compte || r3.groupeNom) && /atelier_b/.test(rb.compte || rb.groupeNom), `${nom} : le compte VRM concerné, sur la rangée ou en tête de son groupe`, JSON.stringify([r1.compte, rb.compte]));
+      // (v25) À l'ordinateur : le pseudo SEUL en haut (lu en entier), puis l'heure et le compte ensemble en bas de la rangée. Au téléphone : pseudo · heure
+      // en haut, le compte en tête du groupe (il ne se répète pas à chaque rangée).
+      if (!mobile) dit([r1, rb].every((r) => r.compteBx && r.nomBx && r.quandBx && Math.abs(r.compteBx.t - r.quandBx.t) < 4 && r.compteBx.l >= r.quandBx.r && r.quandBx.t > r.nomBx.b && r.compteBx.b <= r.row.b),
+        `${nom} : le pseudo en haut, l'heure puis le compte sur UNE même ligne en bas`, JSON.stringify([r1, rb].map((r) => [r.nomBx, r.compteBx, r.quandBx])));
+      else dit([r1, rb].every((r) => r.nomBx && r.quandBx && Math.abs(r.quandBx.t - r.nomBx.t) < 12 && r.quandBx.l >= r.nomBx.r - 1 && r.nomTxt && r.nomBx.w >= 60),
+        `${nom} : pseudo · heure en haut (pseudo lisible), sans se toucher`, JSON.stringify([r1, rb].map((r) => [r.nomBx, r.quandBx])));
       dit(/^il y a 4\s?min/.test(r1.quand || '') && /^il y a 2\s?min/.test(rb.quand || '') && /^il y a 5\s?h/.test(r3.quand || '') && /^il y a 50\s?min/.test(r2.quand || ''),
         `${nom} : l'heure dite « il y a … » depuis l'horodatage (4 min, 2 min, 50 min, 5 h)`, JSON.stringify([r1.quand, rb.quand, r2.quand, r3.quand]));
-      dit(![r1, rb, r2, r3].some((r) => r.point) && r1.gras >= 700 && rb.gras >= 700 && r2.gras < 700 && r3.gras < 700, `${nom} : « non lu » = le nom en gras sur les seules non lues, aucun point (le seul point est « Nouveau »)`, JSON.stringify([r1, rb, r2, r3].map((r) => [r.point, r.gras])));
+      // « non lu » : l'aperçu en encre pleine, celui d'un fil lu en gris — un vrai écart de contraste, jamais un point.
+      const ecart = (x, y) => Math.abs((x[0] + x[1] + x[2]) - (y[0] + y[1] + y[2])) / 3;
+      dit(![r1, rb, r2, r3].some((r) => r.point) && [r1, rb, r2, r3].every((r) => r.ap) && [r1, rb].every((n) => [r2, r3].every((l) => ecart(n.ap.n, l.ap.n) >= 60 && n.ap.g >= l.ap.g)), `${nom} : « non lu » = l'aperçu en encre pleine, le lu en gris, aucun point`, JSON.stringify([r1, rb, r2, r3].map((r) => r.ap)));
       const gA = L.groupes.find((g) => g.g === `vinted:${A}`), iA = L.groupes.findIndex((g) => g.g === `vinted:${A}`), iB = L.groupes.findIndex((g) => g.g === `vinted:${B}`);
       dit(gA && iA === 0 && iB > iA && gA.fils.join() === [C1, C2, C3].map((c) => `vinted:${A}:${c}`).join(), `${nom} : comptes séparés — boutique_a (onglet) d'abord malgré la plus récente d'atelier_b, puis du plus récent au plus ancien`, JSON.stringify(L.groupes));
       dit(L.rows.every((r) => r.lignes), `${nom} : rien ne passe à la ligne dans une rangée`, JSON.stringify(L.rows.filter((r) => !r.lignes).map((r) => r.fil)));
-      dit(L.rows.every((r) => r.h >= 44 && r.h <= (mobile ? 104 : 96)), `${nom} : rangées denses (44 à ${mobile ? 104 : 96} px)`, JSON.stringify(L.rows.map((r) => r.h)));
+      dit(L.rows.every((r) => r.h >= 44 && r.h <= 104), `${nom} : rangées denses (44 à 104 px)`, JSON.stringify(L.rows.map((r) => r.h)));
       dit(L.deb <= 0 && L.rows.every((r) => r.row.r <= L.W + 1), `${nom} : aucun débordement`, L.deb);
       if (!mobile) {
         const largeur = await pg.evaluate(() => { const c = document.querySelector('[data-fils-tous] .vrm-inbox-column'); return c ? Math.round(c.getBoundingClientRect().width) : 0; });
