@@ -290,13 +290,19 @@ const suivrePlaces = async (pg, ms) => pg.evaluate(async ([RACINE, ms]) => {
         const g1 = await pg.evaluate((R) => { const g = document.querySelectorAll(R + ' [data-q4-jours] svg g.gx-groupe')[0]; const r = g && g.getBoundingClientRect(); return r ? { x: r.left + r.width / 2 } : null; }, RACINE);
         // (28 déc.) au doigt, un toucher sur le point déjà choisi rend le total (pieces.jsx, 28 déc.) : au téléphone, le toucher seul (la souris
         // qui passait avant choisissait déjà le point, et le toucher le relâchait).
-        if (bz) { const jx = g1 ? g1.x : bz.x + bz.width / 2; if (!tel) await pg.mouse.move(jx, bz.y + bz.height / 2); if (tel) { await zone.dispatchEvent('pointerdown', { clientX: jx, clientY: bz.y + bz.height / 2, pointerType: 'touch', buttons: 1 }); } }
+        // (1er janv. 2027) Le milieu du mois est un jour À VENIR avant le 16 : l'écran dit « — », à raison. On touche le dernier jour ÉCOULÉ qui a
+        // vendu, lu dans le dessin : sa courbe (`path`) a un point par jour écoulé ; l'axe du graphique donne la place d'un jour.
+        const vendusJ = (Q && Q.jours ? Q.jours : []).map((v, i) => (v > 0 ? i : -1)).filter((i) => i >= 0), cibleJ = vendusJ.length ? vendusJ[vendusJ.length - 1] : 0;
+        const jourX = async () => { for (let k = 0; k <= 90; k++) { const x = bz.x + 2 + (k / 90) * (bz.width - 4); if (tel) await zone.dispatchEvent('pointerdown', { clientX: x, clientY: bz.y + bz.height / 2, pointerType: 'touch', buttons: 1 }); else await pg.mouse.move(x, bz.y + bz.height / 2); await pg.waitForTimeout(20);
+          const t = ((await lireVue(pg)) || { q4: {} }).q4.lu || ''; if (new RegExp('(^|\\D)' + (cibleJ + 1) + '(er)?\\s').test(t.split('·')[0])) { if (!tel) await pg.mouse.move(2, 2); return x; } } return null; };
+        if (bz) { /* au doigt, le balayage a déjà choisi le jour : le toucher encore le relâcherait */ const jx = g1 ? g1.x : (await jourX()) || bz.x + bz.width / 2; if (!tel) await pg.mouse.move(jx, bz.y + bz.height / 2); if (tel && g1) { await zone.dispatchEvent('pointerdown', { clientX: jx, clientY: bz.y + bz.height / 2, pointerType: 'touch', buttons: 1 }); } }
         await pg.waitForTimeout(250);
         const lu = { val: ((await lireVue(pg)) || { q4: {} }).q4.lu || '', h: await hautG() };
         dit(/€/.test(lu.val) && lu.val !== (Q && Q.lu) && lu.h === avantH, 'G8 · une barre touchée/survolée écrit sa valeur et sa date dans la ligne lue ; rien ne bouge', `${lu.val} · ${avantH}→${lu.h}`);
         if (tel) await zone.dispatchEvent('pointercancel').catch(() => {}); else await pg.mouse.move(2, 2);
         // G8 bis / G9 : au clavier (flèches), la valeur s'écrit dans la ligne lue (aria-live, l'équivalent pour un lecteur d'écran) ; l'écran reste Argent.
         await pg.focus(RACINE + ' [data-q4-jours] svg').catch(() => {}); await pg.keyboard.press('ArrowLeft'); await pg.waitForTimeout(250);
+        for (let k = 0; k < 31 && !/€/.test(((await lireVue(pg)) || { q4: {} }).q4.lu || ''); k++) await pg.keyboard.press('ArrowLeft');   // jusqu'à un jour écoulé
         const clav = await pg.evaluate((R) => { const q = document.querySelector(R + ' [data-q4-jours]'); const l = q && q.querySelector('.q4-lu'); return { live: l ? l.getAttribute('aria-live') : null, val: l ? l.textContent.replace(/[\u202f\u00a0]/g, ' ') : '', focus: !!(document.activeElement && document.activeElement.closest && document.activeElement.closest('[data-q4-jours]')), role: (q && q.querySelector('svg') || { getAttribute: () => null }).getAttribute('role'), url: location.search.includes('tab=compta') ? '' : location.search }; }, RACINE);
         dit(clav.live === 'polite' && clav.role === 'img' && clav.focus && /€/.test(clav.val) && clav.url === '', 'G8 · G9 · au clavier : les flèches choisissent une barre, sa valeur est LUE (aria-live) ; l’écran reste Argent', JSON.stringify(clav));
         await pg.keyboard.press('Escape'); await pg.waitForTimeout(200);

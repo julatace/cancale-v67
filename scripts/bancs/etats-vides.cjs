@@ -145,12 +145,18 @@ const sonde = (pg) => pg.evaluate(() => {
   const panne = [...document.querySelectorAll('div')].filter((d) => vis(d) && /^Je n'arrive pas à joindre tes données/.test((d.innerText || '').trim()) && d.children.length === 0 || (vis(d) && d.style && /^Je n'arrive pas à joindre tes données/.test(d.textContent || '') && d.childElementCount === 0)).length;
   const blocsPanne = [...document.querySelectorAll('div')].filter((d) => d.firstChild && d.firstChild.nodeType === 3 && /^Je n'arrive pas à joindre tes données/.test(d.textContent || '') && vis(d)).length;
   // (17 déc., etats-erreur) Le bloc de panne jugé sur son repère (§6.4), plus sur son titre (devenu « Données injoignables »).
+  // (17 déc., Julien : « exactement pareil, simplement marqué hors ligne ») Moins d'une heure de panne : plus de carte, le bandeau « Hors
+  // ligne · Recharger » de la coque la dit (repère invisible + badge VISIBLE, avec son geste).
+  const blocsBadge = document.querySelector('[data-base-injoignable="courte"][hidden]') ? [...document.querySelectorAll('[data-hors-ligne-badge]')].filter((d) => vis(d) && d.querySelector('[data-hors-ligne-recharger]')).length : 0;
+  // La carte d'un écran ne passe pas sous les ronds du haut (« ↻ », la cloche).
+  const offre = document.querySelector('[data-offre-pas-lue]'), ro = offre && offre.getBoundingClientRect();
+  const sousRonds = ro ? [...document.querySelectorAll('button')].filter((x) => vis(x) && !offre.contains(x)).some((x) => { const r = x.getBoundingClientRect(); return r.left < ro.right && r.right > ro.left && r.top < ro.bottom && r.bottom > ro.top; }) : false;
   const blocsRepere = [...document.querySelectorAll('[data-base-injoignable]')].filter((d) => vis(d) && !(d.parentElement && d.parentElement.closest('[data-base-injoignable]'))).length;
   return {
     texte: texte.slice(0, 4000), long: texte.length,
     gestes: gestes.length, gestesNoms: gestes.slice(0, 6).map((e) => (e.innerText || e.getAttribute('aria-label') || '').trim().slice(0, 30)),
     garde: !!document.querySelector('[data-garde-ecran]'),
-    blocsPanne: Math.max(panne, blocsPanne, blocsRepere),
+    blocsPanne: Math.max(panne, blocsPanne, blocsRepere, blocsBadge), sousRonds,
     copie: [...document.querySelectorAll('[data-copie-pas-relu]')].filter(vis).map((e) => e.textContent.trim()),
     // (17 déc., etats-erreur — audit F13) La ligne du hors-ligne, jugée sur ses `data-*` (§6.4), pas sur son mot : la ligne
     // d'un écran dédié (`data-hors-ligne-ligne`), celle de la coque (« Hors ligne · vu à », `data-gestes-hl="hors"`), ou la
@@ -220,6 +226,7 @@ async function etatB(nav, W, theme, [tab, nom]) {
   const s = await sonde(o.pg);
   dit(navs === 0, `${T} la page ne se recharge pas toute seule`, `navigations=${navs}`);
   dit(!s.demarrage, `${T} l'écran de démarrage est parti (le bloc se voit)`);
+  dit(!s.sousRonds, `${T} la carte « offre pas lue » ne passe sous aucun bouton`);
   dit(s.blocsPanne === 1, `${T} la coque dit la panne UNE fois`, `blocs=${s.blocsPanne} · ${s.texte.slice(0, 160)}`);
   dit(!A_JOUR.test(s.texte), `${T} aucun « Tout est à jour »`);
   dit(!ZERO_EUROS.test(s.texte), `${T} aucun « 0,00 € »`, (s.texte.match(/.{0,60}0,00\s?€.{0,30}/) || [''])[0]);
