@@ -15,10 +15,12 @@ const A_LUI = 'canvas, .maplibregl-map, input, textarea, select, [contenteditabl
 // Le doigt posé ici peut-il tirer la feuille ? (rien entre lui et la feuille n'est défilé, ni ne se glisse lui-même)
 export function peutTirer(cible, el) {
   if (!cible || !cible.closest || cible.closest(A_LUI)) return false;
+  // Par sa tête (la poignée, le titre), une feuille se tire toujours, même défilée.
+  const tete = cible.closest('.v2-feuille-tete, .n-feuille-tete, .vrm-fs-tete, [class*="poignee"]');
   for (let p = cible; p; p = p.parentElement) {
     const s = getComputedStyle(p);
     if (!/^(auto|manipulation|pan-y|pan-down)$/.test(s.touchAction || 'auto')) return false;
-    if (p.scrollTop > 0 && /auto|scroll/.test(s.overflowY)) return false;
+    if (!(tete && el.contains(tete)) && p.scrollTop > 0 && /auto|scroll/.test(s.overflowY)) return false;
     if (p === el) return true;
   }
   return false;
@@ -27,19 +29,23 @@ export function peutTirer(cible, el) {
 const _prises = new WeakSet();   // les feuilles qui ont déjà leur geste
 
 // Une feuille faite à la main (sans SheetShell ni Feuille) : `FermeAuRetour` l'annonce, elle reçoit le même geste. Rend le retrait.
+const _adoptees = new WeakMap();   // celles prises par `adopterFeuille` : si leur composant (SheetShell, Feuille) pose SON geste ensuite, il remplace celui-ci
 export function adopterFeuille(fermer) {
   let retirer = null, t = 0, essais = 0;
-  // Pas encore montrée à la première image (son style se charge, un grand écran se redessine) : on la cherche encore, une demi-seconde au plus.
+  // Tout de suite : sur un écran lourd, l'image suivante arrivait près d'une seconde après l'ouverture (Achats) et un doigt rapide
+  // n'attrapait rien. Pas encore montrée (son style se charge) : on la cherche encore quelques images, puis on s'arrête.
   const chercher = () => {
     const el = [...document.querySelectorAll('[role="dialog"][aria-modal="true"]')].filter((x) => !_prises.has(x) && x.getClientRects().length).pop();
-    if (el) retirer = gesteFeuille(el, { fermer }); else if (++essais < 30) t = requestAnimationFrame(chercher);
+    if (el) { const r = gesteFeuille(el, { fermer }); let fini = false; retirer = () => { if (fini) return; fini = true; _adoptees.delete(el); r(); }; _adoptees.set(el, retirer); }
+    else if (++essais < 12) t = requestAnimationFrame(chercher);
   };
-  t = requestAnimationFrame(chercher);
+  chercher();
   return () => { cancelAnimationFrame(t); if (retirer) retirer(); };
 }
 
 export function gesteFeuille(el, { fermer, permis = () => true } = {}) {
   if (!el || !el.addEventListener || typeof fermer !== 'function') return () => {};
+  if (_adoptees.has(el)) _adoptees.get(el)();
   _prises.add(el);
   let g = null, saisi = false, fin = null;
   const voile = () => { const c = el.parentElement; if (!c) return null; return [...c.children].find((x) => x !== el && /voile/.test(String(x.className))) || null; };

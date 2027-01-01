@@ -137,7 +137,8 @@ async function ecran(pg, tab, vues, erreurs) {
     await pg.waitForTimeout(300); const cle = await pg.evaluate(() => { const d = window.__t.dessus(); return d ? window.__t.cle(d) : ''; }); if (!cle || vues.has(cle)) { await fermerTout(pg); continue; }
     vues.add(cle); try { await jugerFeuille(pg, `${tab} « ${b.t.slice(0, 26)} »`, toucher, true); } catch (e) { console.log('   (épreuve interrompue : ' + String(e.message).slice(0, 120) + ')'); await fermerTout(pg); }
   }
-  dit(erreurs.length === n0, 'E6', tab, erreurs.slice(n0, n0 + 2));
+  const neuves = erreurs.slice(n0).filter((x) => !/^ResizeObserver loop/.test(String(x)));   // avis de WebKit, pas une erreur de l'app (même règle que parcours-iphone)
+  dit(!neuves.length, 'E6', tab, neuves.slice(0, 2));
 }
 
 // La loupe, sur un écran : le champ et « Fermer » se voient et se touchent sous l'encoche, avant et après la frappe, et « Fermer » ferme.
