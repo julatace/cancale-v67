@@ -124,7 +124,7 @@ async function partieV(nav, W) {
   const T = (nom) => `[V ${W} ${nom}]`;
   for (const [tab, nom] of ECRANS) {
     const base = { lignes: [MAIN({ ...SITES, ...FINI })], comptes: [], panne: null };
-    const o = await H.ouvrir(nav, { PORT, W, sombre: true, base, tab, creeLe: new Date().toISOString(), ua: W < 600 ? UA_IPHONE : UA_CHROME });
+    const o = await H.ouvrir(nav, { PORT, W, sombre: true, base, tab, creeLe: new Date().toISOString(), ua: W < 600 ? UA_IPHONE : UA_CHROME, api: API_NOUVEAU });
     // L'état posé : du texte, et ni squelette ni « Lecture… » qui reste.
     await H.attendre(o.pg, async () => { const s = await SONDE(o.pg); return s.texte.length > 20 && s.pleins.length > 0; }, 15000);
     await o.pg.waitForTimeout(1500);
@@ -144,8 +144,8 @@ async function partieV(nav, W) {
       await o.pg.waitForTimeout(2000);
       const a = await SONDE(o.pg);
       const ailleurs = await o.pg.evaluate(() => { const st = history.state && history.state.vrmTab; return String(st || new URLSearchParams(location.search).get('tab') || ''); });
-      dit(a.texte !== avant && /vintedaccounts|comptes|atelier/i.test(ailleurs + ' ' + (await o.pg.evaluate(() => (document.querySelector('[data-v2-ecran]') || document.body).getAttribute('data-v2-ecran') || ''))) || (a.texte !== avant && /compte/i.test(a.texte)),
-        `${T(nom)} V3 le geste mène quelque part de réel (Mes comptes)`, { ailleurs, debut: a.texte.slice(0, 120) });
+      dit(a.texte !== avant && /vintedaccounts|messites|comptes|atelier/i.test(ailleurs + ' ' + (await o.pg.evaluate(() => (document.querySelector('[data-v2-ecran]') || document.body).getAttribute('data-v2-ecran') || ''))) || (a.texte !== avant && /compte/i.test(a.texte)),
+        `${T(nom)} V3 le geste mène quelque part de réel (Mes sites, où un compte se relie)`, { ailleurs, debut: a.texte.slice(0, 120) });
       await capture(o.pg, `v-${W}-${nom}-apres-geste`);
     }
     dit(o.journal.erreurs.length === 0, `${T(nom)} aucune erreur JS`, o.journal.erreurs);
@@ -160,6 +160,10 @@ async function partieC(nav, W) {
   let o = await H.ouvrir(nav, { PORT, W, sombre: true, base: { lignes: [MAIN({ ...SITES, ...FINI })], comptes: [], panne: null }, tab: 'journee', creeLe: new Date().toISOString() });
   await H.attendre(o.pg, async () => !!(await sondeBD(o.pg)), 15000);
   const s = await sondeBD(o.pg);
+  // (1er janv.) Au téléphone, Aujourd'hui sans compte ne porte QUE l'état vide et son geste (src/natif/ecrans/Aujourdhui.jsx,
+  // `data-v4-sans-compte`) : la liste vit à l'ordinateur et sur la page « Premiers pas ».
+  if (W < 600) dit(!s && (await o.pg.locator('[data-v4-vide="sans-compte"] [data-v4-vide-geste]').count()) === 1, `${T} C1 au téléphone : l'état vide et SON geste, aucune liste au-dessus`, s);
+  else
   // (30 déc., lancement) + la boîte e-mail, prouvée par le SERVEUR (`dernier` de l'adresse VRM) ; la route muette ({}) ⇒ pas su.
   dit(!!s && s.n === '0/4' && s.etapes.join() === 'extension,compte,emails,lecture', `${T} C1 compte neuf : la liste, 4 étapes (extension, compte, boîte e-mail, premiers chiffres)`, s);
   await capture(o.pg, `c-${W}-liste`);

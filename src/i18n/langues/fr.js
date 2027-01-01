@@ -924,7 +924,7 @@ export default {
   "auth.err.court": "Le mot de passe doit faire au moins {n} caractères.",
   "auth.err.mdpDoubleVerif": "Ton compte a la double vérification : redemande l’e-mail « Mot de passe oublié » et ouvre-le, il te demandera ton code.",
   "auth.err.demande": "La demande n’a pas pu être confirmée. Réessaie dans un instant.",
-  "auth.err.e-mail": "Indique ton email.",
+  "auth.err.email": "Indique ton email.",
   "auth.err.emailForme": "Cette adresse e-mail est incomplète.",
   "auth.err.envoiLien": "L’envoi du lien n’est pas confirmé. Réessaie dans quelques minutes ; si tu as déjà reçu un e-mail, utilise le lien le plus récent.",
   "auth.err.melange": "Mélange lettres et chiffres — ce mot de passe protège ta compta.",
