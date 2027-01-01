@@ -37,6 +37,7 @@ const MUT = {
   regler: ['if (deja || !s) {', 'if (!s) {'],
   kops: ["if (pm && pm.ok === true && plan === null) return { etat: 'oui', plan: null, libre: true };   // (1er janv.", '// (1er janv.'],
   site: ['return l && o ? l.filter((p) => o[p] !== false) : l;', 'return l;'],
+  soloFond: ["return planTout(plan) || plan === 'solo'; }", 'return planTout(plan); }'],
   solo: ["p === 'illimite' || p === 'solo';", "p === 'illimite';", 'badge'],
   tuileStarter: ["return o.plan === 'gratuit' && AUTO_STARTER9.includes(id) ? 'extension' : '';", "return '';", 'badge'],
   tuilePro: ["if (AUTO_PRO9.includes(id)) return", 'if (false) return', 'badge'],
@@ -149,6 +150,9 @@ const onglet = { id: 'ext', tab: { id: 7, url: 'https://www.vinted.fr/inbox' }, 
 
   // ── K. Kops · P. les plateformes ──
   for (const [offre, att] of [['gratuit', 'non'], ['starter', 'non'], ['ancien 15 €', 'non'], ['pro', 'oui'], ['elite', 'oui'], ['rien d’exigé', 'oui'], ['pas su', 'pas-su']]) { const m = monde(offre), k = await m.c.kopsDansOffre(), t = await m.c.tiersDansOffre(); dit(k.etat === att && t.etat === att, `K1 ${offre} : Kops « ${att} », la même réponse aux deux portes`, { k, t }); }
+  for (const [o, att] of [[{ etat: 'lu', plan: 'gratuit' }, false], [{ etat: 'lu', plan: 'extension' }, false], [{ etat: 'lu', plan: 'pro' }, true], [{ etat: 'lu', plan: 'illimite' }, true], [{ etat: 'lu', plan: 'solo' }, true], [{ etat: 'libre', plan: null }, true], [{ etat: 'pas-su' }, false]]) {
+    const m = monde('pro'); m.c.offrePanneau = async () => o; m.c.cloudCompte = async () => ({ refus: { ok: false, code: 'banc' } }); const a = await m.c.acheteursVue({}, onglet), g = await m.c.gestionPoser({});
+    dit((a.code !== 'offre') === att && (g.code !== 'offre') === att, `K2 ${o.plan || o.etat} : Comptabilité, Statistiques, Acheteurs ${att ? 'ouverts' : 'refusés par le fond'}`, { a, g }); }
   { const m = monde('pro');
     for (const [nom, plan, site, att] of [['Starter Vinted', 'extension', 'vinted', ['vinted']], ['Starter eBay', 'extension', 'ebay', ['ebay']], ['Pro eBay', 'pro', 'ebay', ['ebay']], ['Elite', 'illimite', '', null], ['Gratuit', 'gratuit', '', ['vinted']]]) {
       const r = P.regleVentes({ plan, plateformeSolo: site }), j = { ok: true, plan, droits: P.droitsDuPlan(plan, site || undefined), plateformes: Object.fromEntries(['vinted', 'leboncoin', 'vestiaire', 'ebay'].map((s) => [s, P.plateformeDansOffre(r, s)])) };

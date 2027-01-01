@@ -51298,7 +51298,7 @@ function compterAcheteurs({ commandes, prouvees, txs, convs, litiges, notes }) {
 }
 async function acheteursVue(msg, sender) {
   const o = await offrePanneau().catch(() => null);
-  if (!o || !(o.etat === 'libre' || o.proprietaire === true || (o.etat === 'lu' && planTout(o.plan)))) return { ok: false, code: 'offre' };
+  if (!o || !(o.etat === 'libre' || o.proprietaire === true || (o.etat === 'lu' && planPro(o.plan)))) return { ok: false, code: 'offre' };
   const c = await cloudCompte(sender); if (c.refus) return c.refus; const u = c.uid;
   const [v, pr, txs, convs, lit] = await Promise.all([sbGet(`app_data?id=eq.harvest_${u}_orders_sold&select=v:data->payload->my_orders`), lireVentesProuvees().catch(() => null),
     sbGetTout(`app_data?id=like.${prefixeLike(`harvest_${u}_txn_`)}&select=id,ach:data->payload->transaction->buyer->>id,login:data->payload->transaction->buyer->>login`),
@@ -53895,7 +53895,7 @@ async function accueilChiffres() {
   //   celui du compte de l'onglet sur SES ventes lues (vrm-badge.js `benef9`). Reste ce que le serveur dit de l'IA offerte.
   const o = await offrePanneau().catch(() => null);
   if (o && o.etat === 'lu' && o.plan === 'extension' && o.proprietaire !== true) return { ok: true, ia: await iaOffertesReste() };
-  if (!o || !(o.etat === 'libre' || o.proprietaire === true || (o.etat === 'lu' && planTout(o.plan)))) return { ok: false, code: 'offre' };
+  if (!o || !(o.etat === 'libre' || o.proprietaire === true || (o.etat === 'lu' && planPro(o.plan)))) return { ok: false, code: 'offre' };
   return { ok: true, ia: await iaOffertesReste(), benefice: null };
 }
 // (26 déc., ro-gestion) LES PAGES « GESTION » DU PANNEAU (Pro et plus) — vrm-gestion.js. Le fond LIT, il ne calcule rien : les règles
@@ -53903,7 +53903,7 @@ async function accueilChiffres() {
 // un mois à la fois, jamais la ligne entière. Hors de l'offre ⇒ refusé, aucune lecture. L'extension n'écrit pas `main` : SES gestes vont
 // dans `vrm_gestion_ext`, que l'app et le rappel du serveur superposent (src/gestionExt/deltas.js).
 const GESTION_MAIN = ['vinted_urssaf_mois', 'vrm_benefice_jours', 'vrm_urssaf_declare', 'vrm_compta', 'vinted_regime', 'vinted_urssaf_freq', 'vinted_urssaf_taux', 'vrm_micro_options', 'vrm_debut_activite', 'vrm_urssaf_precompte', 'vrm_urssaf_retenues', 'vrm_gestion_ext_lu', 'vrm_pays', 'vinted_accounts_hidden', 'vrm_roles_comptes'];
-const gestionOuverte = async () => { const o = await offrePanneau().catch(() => null); return !!(o && (o.etat === 'libre' || o.proprietaire === true || (o.etat === 'lu' && planTout(o.plan)))); };
+const gestionOuverte = async () => { const o = await offrePanneau().catch(() => null); return !!(o && (o.etat === 'libre' || o.proprietaire === true || (o.etat === 'lu' && planPro(o.plan)))); };
 async function gestionLire(msg, sender) {
   if (!(await gestionOuverte())) return { ok: false, code: 'offre' };
   if (msg.quoi === 'mois') {
@@ -59790,6 +59790,8 @@ const OFFRE_PLANS = ['gratuit', 'extension', 'pro', 'solo', 'illimite'];
 // (22 déc., train ext 12 — pack-ia, décision de Julien) « Illimité » (25 €, plan `illimite`) est Tout VRM et plus : partout où
 // l'extension ouvre ce que Tout VRM ouvre (Kops, le filigrane, les N° de VRM, aucun quota), les deux plans se lisent par CETTE règle.
 function planTout(plan) { return plan === 'pro' || plan === 'illimite'; }
+// (1er janv. 2027) Gestion et Acheteurs : ce que Pro ouvre, l'ancien abonné à 15 € (`solo`) l'a aussi (RANG_OFFRE) ; Kops, lui, reste à part.
+function planPro(plan) { return planTout(plan) || plan === 'solo'; }
 const OFFRE_ACTIONS = ['republication', 'favori', 'offre'];
 const OFFRE_TARIFS = 'https://vrm.center/tarifs';
 // Le premier jour de la période SUIVANTE (heure de Paris), lu de la clé de période du serveur. Illisible ⇒ null.
