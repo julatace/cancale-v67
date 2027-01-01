@@ -10,6 +10,7 @@ import { Feuille } from '../natif/Feuille.jsx';
 import { Points, LectureCtx } from '../graphes/pieces.jsx';
 import '../graphes/graphes.css';
 import { sommeC } from './quatre.js';
+import { ComptesPasLus } from '../calculs/ComptesPasLus.jsx';
 import './quatre.css';
 
 // Ce qui n'est pas l'essentiel : derrière UN bouton, monté seulement quand on le demande.
@@ -42,7 +43,7 @@ function MiniCarre({ J, k }) {
   return <svg className="q4-mini" width={L} height={H} viewBox={`0 0 ${L} ${H}`} aria-hidden="true" data-q4-mini={k}><path d={v.map((x, i) => `${i ? 'L' : 'M'}${X(i).toFixed(1)},${Y(x).toFixed(1)}`).join('')} fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinejoin="round" strokeLinecap="round"/></svg>;
 }
 
-export function QuatreCarres({ cases, montant, periode = '', jours = null }) {
+export function QuatreCarres({ cases, montant, periode = '', jours = null, pasLus = [] }) {
   const [ouvert, setOuvert] = React.useState('');
   const X = cases.find((x) => x.cle === ouvert) || null;
   return (
@@ -58,6 +59,7 @@ export function QuatreCarres({ cases, montant, periode = '', jours = null }) {
           </Tag>
         );
       })}</div>
+      <ComptesPasLus noms={pasLus}/>
       <ListeCarre x={X} montant={montant} periode={X && (X.cle === 'vendu' || X.cle === 'recu') ? periode : ''} fermer={() => setOuvert('')}/>
     </>
   );
