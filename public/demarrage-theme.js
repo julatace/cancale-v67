@@ -65,7 +65,8 @@
         if (loc && loc.owner === ow && loc.valeur) cand.push({ tab: loc.valeur.tab, sub: loc.valeur.sub, vue: loc.valeur.vue, at: loc.at });
         if (car && (!car.owner || car.owner === ow) && car.ecran) cand.push(car.ecran);
         cand = cand.filter(function (c) { return typeof c.tab === 'string' && c.at > 0 && c.at <= maint && maint - c.at < 12 * 3600000; }).sort(function (a, b) { return b.at - a.at; });
-        if (cand[0] && !cand[0].vue && /^(annonces|ventes|achats|messages|garage|emails|compta)$/.test(cand[0].tab)) { t = cand[0].tab; sub = typeof cand[0].sub === 'string' && /^[a-z_]{2,20}(\.[a-z_]{2,20})?$/.test(cand[0].sub) ? cand[0].sub : ''; colis = loc && loc.owner === ow && loc.valeur && /^(envoyer|envoyes|toutes|annulees)$/.test(loc.valeur.colis || '') ? loc.valeur.colis : ''; }
+        // (1er janv.) Les commandes d'eBay (`vue` = le site, `sub` = ses ventes) sont la liste de Ventes : sa forme, plus celle d'Aujourd'hui.
+        if (cand[0] && (!cand[0].vue || (cand[0].vue === 'ebay' && cand[0].tab === 'ventes' && cand[0].sub === 'ebay.ventes')) && /^(annonces|ventes|achats|messages|garage|emails|compta)$/.test(cand[0].tab)) { t = cand[0].tab; sub = typeof cand[0].sub === 'string' && /^[a-z_]{2,20}(\.[a-z_]{2,20})?$/.test(cand[0].sub) ? cand[0].sub : ''; colis = loc && loc.owner === ow && loc.valeur && /^(envoyer|envoyes|toutes|annulees)$/.test(loc.valeur.colis || '') ? loc.valeur.colis : ''; }
       } catch (e2) {}
     }
     var autresLiens = /[?&](connexion|inscription|code|error|error_description|type|lier-extension|confirmer-adresse|parrain|film|exemple|print|achat|ebay|discord)(=|&|$)/.test(location.search || '');
