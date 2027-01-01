@@ -8,6 +8,8 @@
    (§5) ; « pas su » en gris secondaire. ⚠️ Pas de vert : il avait été posé le
    6 nov. sur une consigne de coordination, pas de Julien, et retiré le jour même. */
 .vrm-inv-corps { display: flex; flex-direction: column; gap: 12px; padding: 4px 0 calc(env(safe-area-inset-bottom, 0px) + 8px); color: var(--vrm-ink); }
+.vrm-inv-gros { margin: 0; font-size: 15px; line-height: 1.4; color: var(--vrm-ink); }
+.vrm-inv-gros > b:first-child { display: block; font-size: 40px; line-height: 1.1; font-weight: 700; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
 .vrm-inv-intro { margin: 0; font-size: 15px; line-height: 1.45; }
 .vrm-inv-note, .vrm-inv-sync, .vrm-inv-aide { margin: 0; font-size: 13px; line-height: 1.45; color: var(--vrm-muted); }
 .vrm-inv-sync[data-inv-sync="ko"] { color: var(--vrm-warn); }

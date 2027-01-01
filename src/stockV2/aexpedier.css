@@ -20,7 +20,7 @@
     color: var(--n-v3-gris) !important; font: 400 20px/1 var(--n-police) !important; cursor: pointer !important; border-radius: 8px !important; }
   :root:root body .stx-depuis-x:focus-visible { outline: 2px solid var(--n-v3-encre) !important; outline-offset: -4px !important; }
   /* (1er janv., v20-stock) Un N° sur deux articles : la plaque pleine (le seul rouge, §5), deux mots, le geste. */
-  :root:root body .stx-doublons { display: flex !important; flex-wrap: wrap !important; align-items: center !important; gap: 8px 12px !important; margin: 12px 0 0 !important; padding: 8px 8px 8px 12px !important; border: 1px solid var(--n-doublon) !important; border-radius: 10px !important; }
+  :root:root body .stx-doublons { display: flex !important; flex-wrap: wrap !important; align-items: center !important; gap: 8px 12px !important; margin: 12px 0 0 !important; padding: 8px 8px 8px 12px !important; border: 1px solid var(--n-trait) !important; border-radius: 10px !important; }
   :root:root body .stx-doublons-nums { display: flex !important; flex-wrap: wrap !important; align-items: center !important; gap: 6px !important; }
   :root:root body .stx-doublons-txt { flex: 1 1 130px !important; min-width: 0 !important; font: 500 15px/20px var(--n-police) !important; color: var(--n-encre) !important; }
   :root:root body .stx-doublons-geste { appearance: none !important; min-height: 44px !important; padding: 0 16px !important; border: 1px solid var(--n-trait) !important; border-radius: 8px !important; background: transparent !important; color: var(--n-encre) !important; font: 600 15px/20px var(--n-police) !important; cursor: pointer !important; }

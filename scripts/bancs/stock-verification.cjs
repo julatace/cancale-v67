@@ -75,6 +75,10 @@ const PAS = [
   ['photos', (o) => toucher(o, '[data-mv-taille="photos"]')],
   ['regle', (o) => toucher(o, '[data-mv-regle="cases"]')],
   ['verifier', async (o) => { const f = await toucher(o, '[data-stock-doublons-verifier]'); await o.pg.waitForTimeout(3000); return f; }],
+  // Chaque ligne du menu « Stock » (par sa place : le libellé est traduit), puis les deux scanners.
+  ...[0, 1, 2, 4, 5, 6, 7, 8, 9, 10].map((n) => ['outil-' + n, async (o) => { (await toucher(o, '[data-v4-rond="menu"]')) || (await toucher(o, '[data-sr-plus-ouvrir]')); const l = o.pg.locator('[data-sr-plus] button, [data-sr-plus] [role="button"]').nth(n + 1); if (!(await l.count())) return false; await l.scrollIntoViewIfNeeded().catch(() => null); const nom = (await l.innerText().catch(() => '')).split('\n')[0]; await (o.tel ? l.tap({ timeout: 5000 }) : l.click({ timeout: 5000 })).catch(() => null); await o.pg.waitForTimeout(2200); console.log('      outil-' + n + ' = ' + nom); return true; }]),
+  ['scanner', evt('vrm:scanner-filigrane')], ['retrouver', evt('vrm:retrouver', 'plus')],
+  ['cherche-lettre', async (o) => { await toucher(o, '[data-v4st-loupe]'); return taper(o, '[data-v4st-cherche], [data-sr-cherche], [data-recherche-champ]', 'c107'); }],
   ['cherche-num', async (o) => { await toucher(o, '[data-v4st-loupe]'); return taper(o, '[data-v4st-cherche], [data-sr-cherche], [data-recherche-champ]', process.env.NUM || '1204'); }],
   ['cherche-modele', async (o) => { await toucher(o, '[data-v4st-loupe]'); return taper(o, '[data-v4st-cherche], [data-sr-cherche], [data-recherche-champ]', 'dunk'); }],
   ['cherche-rien', async (o) => { await toucher(o, '[data-v4st-loupe]'); return taper(o, '[data-v4st-cherche], [data-sr-cherche], [data-recherche-champ]', '9876'); }],

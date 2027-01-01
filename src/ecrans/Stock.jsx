@@ -2385,9 +2385,9 @@ function EditeurMeuble({ modal, onSave, onDelete }) {
     </div>
   );
   return (<div className="vrm-etag-editeur" data-editeur-meuble="">
-    <h3 style={{ margin: '0 0 2px', fontSize: 17, color: C.text }}>{modal.id ? tr('stock.modifierMeuble') : tr('stock.nouveauMeuble')}</h3>
+    <div className="vrm-etag-ligne"><h3 style={{ margin: 0, fontSize: 20, color: C.text }}>{modal.id ? tr('stock.modifierMeuble') : tr('stock.nouveauMeuble')}</h3>
     {/* (29 déc., revue Stock n° 16) Une phrase courte par bloc : l'aide longue passe sous « Pourquoi ? ». */}
-    <div style={{ marginBottom: 12 }} data-editeur-aide=""><Pourquoi>{tr('etag.editeurAide')}</Pourquoi></div>
+    <div data-editeur-aide=""><Pourquoi>{tr('etag.editeurAide')}</Pourquoi></div></div>
 
     <div className="vrm-etag-titre">{tr('etag.forme')}</div>
     <div className="vrm-etag-choix" role="group" aria-label={tr('etag.forme')}>
@@ -2410,11 +2410,11 @@ function EditeurMeuble({ modal, onSave, onDelete }) {
       {COULEURS.map((c) => <button key={c} className="sb-rond vrm-etag-pastille-btn" type="button" role="radio" aria-checked={couleur === c} data-couleur-choix={c} onClick={() => setCouleur(c)} aria-label={tr('etag.couleur.' + c)} title={tr('etag.couleur.' + c)}><i className="vrm-etag-pastille" data-couleur={c} aria-hidden="true" /></button>)}
     </div>
 
-    <label data-gravite-choix="" style={{ display: 'flex', alignItems: 'flex-start', gap: 10, margin: '14px 0 4px', cursor: 'pointer', minHeight: 44 }}>
+    <div className="vrm-etag-ligne" style={{ margin: '14px 0 4px' }}><label data-gravite-choix="" style={{ display: 'flex', alignItems: 'center', gap: 10, margin: 0, cursor: 'pointer', minHeight: 44 }}>
       <input type="checkbox" checked={toutEnPile} disabled={type === 'pile'} onChange={(e) => setGravite(e.target.checked)} style={{ width: 22, height: 22, marginTop: 1, accentColor: C.accent, flexShrink: 0 }} />
       <span style={{ fontSize: 15, color: C.text, lineHeight: 1.4 }}><b>{tr('stock.articlesEmpiles')}</b></span>
     </label>
-    <div data-editeur-pile-aide=""><Pourquoi>{tr('etag.pileAide')}</Pourquoi></div>
+    <div data-editeur-pile-aide=""><Pourquoi>{tr('etag.pileAide')}</Pourquoi></div></div>
     {!toutEnPile && cols > 1 && <>
       <div className="vrm-etag-titre" style={{ marginTop: 8 }}>{tr('etag.colonnesEnPile')}</div>
       <div className="vrm-etag-choix vrm-etag-defile" role="group" aria-label={tr('etag.colonnesEnPile')}>

@@ -38,7 +38,7 @@ export function DoublonsPasVerifies({ s }) {
   const aller = typeof s.verifierDoublons === 'function' ? s.verifierDoublons : null;
   if (D.length) return (
     <div className="stx-doublons" role="status" data-stock-doublons={String(D.length)}>
-      <span className="stx-doublons-nums">{D.slice(0, 4).map((n) => <Plaque key={n} numero={n} doublon grand/>)}{D.length > 4 ? <b>+{nombre(D.length - 4)}</b> : null}</span>
+      <span className="stx-doublons-nums">{D.slice(0, 4).map((n) => <span key={n} data-stock-double-num={n}><Plaque numero={n} doublon grand/></span>)}{D.length > 4 ? <b>+{nombre(D.length - 4)}</b> : null}</span>
       <span className="stx-doublons-txt">{tr(D.length === 1 ? 'stock.dblUn' : 'stock.dblPlusieurs')}</span>
       {aller ? <button type="button" className="stx-doublons-geste" onClick={aller} data-stock-doublons-regler="">{tr('stock.dblRegler')}</button> : null}
     </div>

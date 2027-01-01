@@ -290,6 +290,7 @@ export default {
   "stock.dblVerifier": "Verifica",
   "stock.dblUn": "Due articoli",
   "stock.dblPlusieurs": "Due articoli ciascuno",
+  "rp.phrase": "VRM trova l’annuncio che gli somiglia.",
   "stock.dblRegler": "Risolvi",
   "stock.meublesPasLus": "Mobili non ancora letti",
   "stock.meublesPasLusLigne": "Tornano appena VRM li rilegge.",

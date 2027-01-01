@@ -15,6 +15,7 @@
 //   4. SON clic ouvre « Tout sur le N° ». Rien n'est relié, rien n'est écrit
 //      (§5 : une proposition peut utiliser la ressemblance, c'est toujours SON
 //      clic qui relie).
+import { Pourquoi } from './natif/Actions.jsx';
 import React, { useEffect, useRef, useState } from 'react';
 import { motsVendeur } from './profilVendeur.js';
 import { classer, NIVEAUX } from './empreintePhoto.js';
@@ -60,7 +61,7 @@ export default function RecherchePhoto({ C, Feuille, Bouton, PhotoVinted, lireCa
   const texte = { fontSize: 13, color: C.muted, lineHeight: 1.45, margin: '6px 0 0' };
   const pastille = { fontSize: 12, fontWeight: 600, color: C.text, background: C.bg, border: `1px solid ${C.border}`, borderRadius: 999, padding: '3px 9px', whiteSpace: 'nowrap', flexShrink: 0 };
   const choix = (
-    <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginTop: 12 }}>
+    <div data-rp-choix="" style={{ display: 'grid', gridTemplateColumns: etat === 'attente' ? '1fr' : '1fr 1fr', gap: 8, marginTop: 12 }}>
       <Bouton variante={etat === 'attente' ? 'primaire' : 'secondaire'} icone="camera" data-rp-prendre="" onClick={() => photoRef.current && photoRef.current.click()} style={{ minHeight: 44 }}>
         {etat === 'attente' ? `Prendre ${motsVendeur().le} en photo` : 'Autre photo'}
       </Bouton>
@@ -73,9 +74,8 @@ export default function RecherchePhoto({ C, Feuille, Bouton, PhotoVinted, lireCa
   return (
     <Feuille onClose={onClose} titre={tr('td.t.chercherParPhoto')} data-recherche-photo="" data-rp-etat={etat}>
       <div style={{ padding: '0 16px 16px' }}>
-        <p style={{ ...texte, marginTop: 0 }}>
-          Prends {motsVendeur().le} en photo : VRM te montre les annonces dont la photo lui ressemble le plus. C'est toi qui choisis — rien n'est relié, et ta photo ne quitte pas cet appareil. Le mieux : {motsVendeur().le} de profil, sur un fond uni.
-        </p>
+        <p style={{ margin: 0, fontSize: 16, lineHeight: 1.4, color: C.text }}>{tr('rp.phrase')}</p>
+        <Pourquoi>VRM te montre les annonces dont la photo lui ressemble le plus. C'est toi qui choisis — rien n'est relié, et ta photo ne quitte pas cet appareil. Le mieux : {motsVendeur().le} de profil, sur un fond uni.</Pourquoi>
         {choix}
         {apercu && (
           <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginTop: 14 }}>

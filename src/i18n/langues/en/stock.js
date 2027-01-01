@@ -290,6 +290,7 @@ export default {
   "stock.dblVerifier": "Check",
   "stock.dblUn": "Two items",
   "stock.dblPlusieurs": "Two items each",
+  "rp.phrase": "VRM finds the listing that looks like it.",
   "stock.dblRegler": "Fix",
   "stock.meublesPasLus": "Furniture not read yet",
   "stock.meublesPasLusLigne": "It comes back as soon as VRM reads it.",

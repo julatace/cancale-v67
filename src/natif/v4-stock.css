@@ -160,4 +160,10 @@
   :root:root body .vrm-ms-stock .ro-deux .n-i29-puces > .n-i29-puce { height: 32px !important; min-height: 32px !important; }
   /* L'aperçu de « Personnaliser » à l'ordinateur : dix colonnes tiennent en entier. */
   @media (min-width: 900px) { :root:root body .n-feuille.sm-feuille .sm-perso-apercu:not(.is-portant) .sm-bati { zoom: .78; } }
+  /* « Nouveau meuble » : des choix qui ont l'air de boutons, l'aide sur la ligne qu'elle explique. */
+  .vrm-etag-editeur .vrm-etag-ligne { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 8px; min-height: 44px; }
+  :root:root body .vrm-etag-editeur :is(.vrm-etag-choix, .vrm-etag-stepper) .sb-touche { box-shadow: inset 0 0 0 1px var(--n-v3-trait, var(--n-trait)) !important; border-radius: 10px !important; min-width: 44px; }
+  :root:root body .vrm-etag-editeur .vrm-etag-choix .sb-touche[aria-pressed="true"] { box-shadow: inset 0 0 0 1.5px var(--vrm-vif) !important; }
+  :root:root body .vrm-etag-editeur .vrm-etag-choix:not(.vrm-etag-defile) { display: grid !important; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px !important; }
+  :root:root body .vrm-etag-editeur .vrm-etag-choix:not(.vrm-etag-defile) .sb-touche { padding: 0 2px !important; font-size: 14px !important; }
 }
