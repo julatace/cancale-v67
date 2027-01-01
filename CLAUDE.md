@@ -463,6 +463,7 @@ sans la fonction.
 ---
 
 ## 9. État actuel et décisions récentes
+- **1er janv. · Écrans justes** : tous les écrans revus, banc `tour-visuel` · `2027-01-01-v22-ecrans.md` · geste : aucun.
 - **1er janv. · Caisse FERMÉE par défaut** (`VRM_PAIEMENTS_OUVERTS=1` sur Vercel, sur le mot de Julien) ; droits de chaque offre contrôlés route par route (`audit-offres-routes`, `audit-offres-textes`) · `2027-01-01-offres-*.md`.
 - **1er janv. · Extension 5.825.0** : chaque fonction à son offre, un article compté une fois ; zones v20 et v21 : `2027-01-01-*.md` ; 5.824.0 : paquet de la boutique à part (aucun message automatique, rien de Vinted ne part avant SON « Oui » : `2027-01-01-conformite.md`) · geste : installer 5.825.0, déposer `public/VRM-extension-webstore.zip` en suivant `docs/web-store/SOUMETTRE.md`.
 - **1er janv. · Créer une annonce (Julien : « tout pu la merde ici »)** : gros plans jamais détourés (`jugerMasque`), l'IA en ligne dit enfin marque et catégorie (`PRECISION_LISTES`), plus de fausse pause · `2027-01-01-publier-photos-ia.md` · geste : relancer le banc qualité de l'IA
