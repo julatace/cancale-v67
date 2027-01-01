@@ -3,7 +3,7 @@
 export default {
   "accueil.film.titre": "Une vente, en {n} secondes",
   "accueil.film.chapo": "Elle arrive, le bordereau suit, le robot fête.",
-  "accueil.film.description": "Animation sur des données d’exemple : une vente d’une Nike Air Max 90 à 45 € arrive, son bordereau est capté et tamponné du N° 124, puis le robot de VRM fête la vente.",
+  "accueil.film.description": "Animation sur des données d’exemple : une vente à 45 € arrive, son bordereau est capté et tamponné du N° 124, puis le robot de VRM fête la vente.",
   "accueil.film.lire": "Lire · {n} s",
   "accueil.film.pause": "Pause",
   "accueil.film.reprendre": "Reprendre",

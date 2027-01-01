@@ -3,7 +3,7 @@
 export default {
   "accueil.film.titre": "Una vendita, in {n} secondi",
   "accueil.film.chapo": "Arriva, l’etichetta segue, il robot festeggia.",
-  "accueil.film.description": "Animazione con dati di esempio: arriva una vendita di una Nike Air Max 90 a 45 €, la sua etichetta viene acquisita e timbrata con il N. 124, poi il robot di VRM festeggia la vendita.",
+  "accueil.film.description": "Animazione con dati di esempio: arriva una vendita da 45 €, la sua etichetta viene acquisita e timbrata con il N. 124, poi il robot di VRM festeggia la vendita.",
   "accueil.film.lire": "Riproduci · {n} s",
   "accueil.film.pause": "Pausa",
   "accueil.film.reprendre": "Riprendi",
