@@ -1,9 +1,9 @@
-// ════════════════════════════════════════════════════════════════════════════
+// ════════
 //  « CLOUD » DANS LE PANNEAU (26 déc. — Julien : « ajoute le cloud ») : les annonces du compte de l'onglet, gardées en entier chez VRM.
 //  La règle est celle de l'app (<cloud-ext-regle> du fond) ; ici le dessin. Liste projetée ; texte et photos d'UNE sauvegarde lus à son
 //  ouverture. « Remettre en vente » : une annonce PROUVÉE vendue, sur SA confirmation, par le moteur existant (rien n'est supprimé) ;
 //  encore en ligne ⇒ jamais proposé ; plus en ligne sans vente ⇒ à la main, dans VRM. Pas su ⇒ « — ». Textes : vrm-ui.js, clés `cl9_*`.
-// ════════════════════════════════════════════════════════════════════════════
+// ════════
 (() => {
   if (globalThis.VRM_CLOUD) return;
   const U = globalThis.VRM_UI; if (!U) return; const T = (k, x) => U.T(k, x), esc = U.esc;

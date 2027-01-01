@@ -1,4 +1,4 @@
-// ══ vrm-taches.js — « TÂCHES », LE BLOC EN BAS À DROITE DE LA PAGE VINTED (26 déc., `taches`) ═════════════════════════════
+// ══ vrm-taches.js — « TÂCHES », LE BLOC EN BAS À DROITE DE LA PAGE VINTED (26 déc., `taches`) ════════
 //  Julien : « une seule liste de tâches, la même aux deux endroits, avec le vrai résultat ». La liste vient du fond
 //  (`vueTaches`, background.js, bloc <taches-regle>) ; le même bloc existe dans VRM à l'ordinateur (src/taches/Taches.jsx), avec
 //  les mêmes phrases (vrm-ui.js <taches-mots>). Ici : le DESSIN et SES touches. Rien n'est décidé ni deviné ici.
@@ -97,7 +97,7 @@
   @media (pointer:coarse){.b,.menu button{height:44px;min-width:44px}}@media (prefers-reduced-motion:reduce){.tourne{animation:none}.avance u{transition:none}}`;
   globalThis.VRM_TACHES = Object.freeze({ html, CSS });
 
-  // ── LA PAGE ─────────────────────────────────────────────────────────────────────────────────────────────────────────────
+  // ── LA PAGE ────────
   if (window.top !== window || (U.telephone && U.telephone())) return;
   const vivant = () => { try { return !!chrome.runtime.id; } catch (_) { return false; } };
   const hote = document.createElement('div');
@@ -115,7 +115,7 @@
   const pleinEcran = () => { const a = document.getElementById('vrm-action'); return !!a && a.style.display !== 'none' && document.documentElement.style.overflow === 'hidden' && window.innerWidth < 1500; };
   // Le grand panneau VRM ouvert dessous : le bloc y est replié d'abord (déplié, il couvrirait ses boutons) ; SON choix y est gardé à part.
   const surPanneau = () => { const b = document.getElementById('vrm-badge'); return !!b && document.elementFromPoint(window.innerWidth / 2, window.innerHeight / 2) === b; };
-  // ── OÙ IL SE POSE (27 déc., photos de Julien : il couvrait « Faire une offre ») ─────────────────────────────────────────
+  // ── OÙ IL SE POSE (27 déc., photos de Julien : il couvrait « Faire une offre ») ────────
   //  SA place d'abord (déplacé à la main, retenue). Sinon le premier coin qui ne cache AUCUN bouton, lien ni champ du site, ni le logo, le robot
   //  ou la carte de VRM ; aucun coin libre à cette taille ⇒ il se réduit en pastille, puis le coin qui en cache le moins.
   let pos = null, tasse = false;   // pos : { x: 0..1, y: 0..1 } — la part de la fenêtre, tenue quand elle change de taille

@@ -1,4 +1,4 @@
-// ════════════════════════════════════════════════════════════════════════════
+// ════════
 //  LES BORDEREAUX EN UN SEUL PDF (ext. 5.420, 21 nov. — `bordereauxunpdf`)
 //
 //  Julien, 21 nov. : « Imprimer N bordereaux » (Commandes, sélection) doit donner UN fichier, une étiquette par page,
@@ -11,7 +11,7 @@
 //     chaque page du fichier est une page d'un bordereau, dans l'ORDRE de la sélection (26 déc. : SON texte, s'il en a choisi un).
 //  ⚠️ AUCUNE COMMANDE SANS BORDEREAU : un PDF illisible (abîmé, chiffré, vide, trop de pages) n'entre pas dans le
 //     fichier — il est rendu à part (`illisibles`) et le panneau l'ouvre seul, dit ; jamais une page blanche à sa place.
-// ════════════════════════════════════════════════════════════════════════════
+// ════════
 (() => {
   if (globalThis.__vrmAssemblerPdf && globalThis.__vrmAssemblerPdfV === 5) return;   // 2 (22 déc.) : une seule face ; 3 (26 déc.) : SON texte en haut ; 4 (28 déc.) : le cartouche RETOUR ; 5 (30 déc.) : LE TAMPON DE L'APP, par son code
   const PAGES_MAX = 6;            // un bordereau de Vinted : l'étiquette (+ parfois une page d'instructions)

@@ -1,4 +1,4 @@
-// ════════════════════════════════════════════════════════════════════════════
+// ════════
 //  LES MESSAGES AUTOMATIQUES AUX FAVORIS, VUS DU PANNEAU (31 déc. — Julien : « on sait toujours pas quand est-ce que ça part,
 //  pourquoi est-ce que ça part pas » ; « reprend seul à 13:48, je sais pas pourquoi »). Fichier du panneau, chargé à l'ouverture
 //  (<fichiers-panneau>) : rien de plus dans chaque page Vinted.
@@ -7,7 +7,7 @@
 //   · `hero(ag)`      : la carte du haut de la page Favoris (état, raison, prochain envoi, envoyés · à venir · cette heure n/limite) ;
 //   · `apres(el)`     : posé après chaque rendu du panneau — le style, et les interrupteurs qui basculent AU TOUCHER (<bascule-tout-de-suite>).
 //  Aucune lecture, aucune écriture : ce que le panneau a déjà. Pas lu ⇒ « — ».
-// ════════════════════════════════════════════════════════════════════════════
+// ════════
 (() => {
   if (globalThis.VRM_FAVAUTO) return;
   const U = globalThis.VRM_UI; if (!U || !U.MOTS) return;
@@ -137,7 +137,7 @@
     return `<p class="fz-1" data-fz-ligne="${s.genre}"><span class="fz-d" aria-hidden="true"></span>${esc(bouts.join(' · '))}</p>`;
   }
 
-  // ── <bascule-tout-de-suite> (31 déc. — Julien : « quand j'appuie pour désactiver, c'est pas immédiat ») ─────────────────
+  // ── <bascule-tout-de-suite> (31 déc. — Julien : « quand j'appuie pour désactiver, c'est pas immédiat ») ────────
   //   Un interrupteur (`role="switch"`) bascule DANS LA MÊME IMAGE que le toucher : l'état montré change tout de suite, l'écriture
   //   (le fond, VRM) suit en arrière-plan. Tant qu'elle n'a pas répondu, chaque rendu du panneau garde l'état voulu ; la réponse
   //   rend l'état RELU (le rendu le montre). Rien de relu au bout de 6 s : l'interrupteur revient à l'état relu, et UNE ligne
