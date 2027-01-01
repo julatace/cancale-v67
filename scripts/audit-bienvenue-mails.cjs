@@ -70,7 +70,7 @@ async function controles(racine) {
   const mR = pour(deps, A)[0], mN = pour(deps, B)[0];
   const txtR = mR ? mR.sujet + ' ' + mR.texte : '';
   dit(!!mR && /9,99/.test(txtR) && /19,99/.test(txtR) && /revenez/.test(txtR) && !/choisissez une offre|essai gratuit de 3 jours prend fin/i.test(txtR), 'W3b abonné 9,99 € en essai : « vous revenez à 9,99 € », jamais « choisissez une offre »', txtR.slice(0, 300));
-  dit(!!mN && /choisissez une offre/i.test(mN.texte) && !/revenez/.test(mN.texte), 'W3b non-abonné : le texte de fin d’essai habituel', mN && mN.texte.slice(0, 200));
+  dit(!!mN && /choisissez une offre/i.test(mN.texte) && /revenez au Gratuit/.test(mN.texte) && !/9,99|19,99/.test(mN.texte), 'W3b non-abonné : le texte de fin d’essai habituel', mN && mN.texte.slice(0, 200));
   const dR = deps;
   await passe({ comptes: [[A, 2]], essais: [{ owner: A, plan: 'pro', fin: new Date(T0 + 1.1 * J).toISOString() }], abo: { [A]: { abonne: true, plan: 'extension' } }, deps: dR, maintenant: T0 + 3600e3 });
   dit(pour(dR, A).length === 1, 'W3b une seule fois (même clé que la veille d’essai)');

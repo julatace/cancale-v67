@@ -66,7 +66,7 @@ export default {
   "od.l.detail": "See every sale and every purchase",
   "od.d.detail": "Amount, returns, disputes, parcels: the whole history, sorted.",
   "od.l.main": "Reply and settle offers yourself",
-  "od.d.main": "Reply, accept, counter-offer, edit a listing: your click, no quota.",
+  "od.d.main": "Reply, accept, negotiate, edit a listing: your click, no quota.",
   "od.l.distance": "Control Vinted from your phone",
   "od.d.distance": "Your computer, left on, does it on your account.",
   "od.l.emails": "Link and sort your sales emails",
