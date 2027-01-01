@@ -30,20 +30,29 @@ WAS DU SIEHST
 
 WAS DU MIT EINEM KLICK MACHST
 • Versandetiketten deiner Verkäufe drucken, mit der Lagernummer des Artikels.
-• Eine oder mehrere Anzeigen neu einstellen, in der Reihenfolge, die du wählst.
-• Eine Anzeige bearbeiten, einen Preis ändern, einen Artikel verbergen.
-• Auf eine Nachricht antworten, ein Angebot annehmen, ablehnen oder machen.
+• Eine oder mehrere Anzeigen neu einstellen, in der Reihenfolge, die du wählst: VRM macht eine Kopie, löscht die alte Anzeige und veröffentlicht die Kopie.
+• Eine Anzeige erstellen, bearbeiten, verbergen oder löschen, einen Preis ändern.
+• Auf eine Nachricht antworten, ein Angebot annehmen, ablehnen oder machen, eine Bewertung abgeben.
+• Einer Reihe von Käufern schreiben, die einen Artikel favorisiert haben, auf Wunsch mit einem Angebot, nachdem du Text und Liste geprüft hast.
 • Für eBay, wenn du es erlaubst: eine Anzeige vorbereiten und das Etikett eines Verkaufs abrufen.
 
 WAS VON ALLEIN LAUFEN KANN, WENN DU ES EINSCHALTEST
-Diese Automatiken sind am Anfang aus. Du kannst Angebote über deinem Mindestpreis annehmen oder einen Preis nach deiner Regel senken lassen. Keine Nachricht geht hinaus, bevor du Text und Empfänger gesehen hast.
+Diese Automatiken sind am Anfang aus. Einmal eingeschaltet, handeln sie ohne erneute Rückfrage:
+• ein Angebot nach deinen Preisen annehmen, ablehnen oder mit einem Gegenangebot beantworten;
+• einen Preis nach deiner Regel senken;
+• zur gewählten Zeit oder bei alten Anzeigen neu einstellen, einen mehrfach vorhandenen Artikel wieder online stellen;
+• Entwürfe vorbereiten, Versandetiketten erstellen.
+Keine Nachricht geht hinaus, bevor du Text und Empfänger gesehen hast.
 
 WAS IMMER AKTIV IST
 Ist der Verkauf eines Artikels auf einer anderen mit VRM verbundenen Website belegt, wird seine Anzeige auf Vinted verborgen, damit er nicht zweimal verkauft wird. Sie wird nicht gelöscht. Dieser Schutz hängt von deinem Tarif ab.
 
+WIE VRM AUF DER WEBSITE HANDELT
+VRM handelt für dich durch Anfragen, die von der in deinem Browser geöffneten Seite der Website gesendet werden, oder indem es ihr Formular ausfüllt. Die Automatiken lassen zwischen den Aktionen zufällige Pausen unterschiedlicher Länge und halten eine Obergrenze pro Stunde ein. Verlangt die Website eine Überprüfung, stoppen sie, bis du sie erledigt hast.
+
 DU BEHÄLTST DIE KONTROLLE
 • VRM handelt nur für das Konto, das im Tab geöffnet ist.
-• Höchstens 50 Aktionen pro Stunde, außer du änderst diese Einstellung. Eine Sicherheitsabfrage der Website stoppt alles.
+• Höchstens 50 Aktionen pro Stunde, außer du änderst diese Einstellung (höchstens 100).
 • Während der Arbeit auf der Seite zeigt ein Bildschirm das an, mit einer Schaltfläche, die alles stoppt.
 
 DEINE DATEN

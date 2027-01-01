@@ -31,20 +31,29 @@ CE QUE TU VOIS
 
 CE QUE TU FAIS, EN UN CLIC
 • Imprimer les bordereaux de tes ventes, avec le numéro de rangement de l'article.
-• Republier une ou plusieurs annonces, dans l'ordre que tu choisis.
-• Modifier une annonce, changer un prix, masquer un article.
-• Répondre à un message, accepter, refuser ou faire une offre.
+• Republier une ou plusieurs annonces, dans l'ordre que tu choisis : VRM en fait une copie, supprime l'ancienne, puis met la copie en ligne.
+• Créer, modifier, masquer ou supprimer une annonce, changer un prix.
+• Répondre à un message, accepter, refuser ou faire une offre, laisser une évaluation.
+• Écrire à une série d'acheteurs qui ont mis un article en favori, avec une offre si tu veux, après avoir relu le texte et la liste.
 • Pour eBay, si tu l'autorises : préparer une annonce et récupérer l'étiquette d'une vente.
 
 CE QUI PEUT TOURNER SEUL, SI TU L'ALLUMES
-Ces automatismes sont éteints au départ. Tu peux faire accepter les offres au-dessus de ton prix minimum, ou baisser un prix selon ta règle. Aucun message ne part sans que tu aies vu le texte et le destinataire.
+Ces automatismes sont éteints au départ. Une fois allumés, ils agissent sans te redemander :
+• accepter, refuser ou contre-proposer une offre selon tes prix ;
+• baisser un prix selon ta règle ;
+• republier à l'heure choisie ou quand une annonce vieillit, remettre en ligne un article que tu as en plusieurs exemplaires ;
+• préparer des brouillons, créer les bordereaux.
+Aucun message ne part sans que tu aies vu le texte et le destinataire.
 
 CE QUI EST TOUJOURS ACTIF
 Quand la vente d'un article est prouvée sur un autre site relié à VRM, son annonce est masquée sur Vinted, pour ne pas le vendre deux fois. Elle n'est pas supprimée. Cette protection dépend de ton offre.
 
+COMMENT VRM AGIT SUR LE SITE
+VRM agit à ta place par des requêtes envoyées depuis la page du site ouverte dans ton navigateur, ou en remplissant son formulaire. Les automatismes laissent entre les gestes des pauses de durée variable, tirées au hasard, et respectent un plafond par heure. Si le site demande une vérification, ils s'arrêtent jusqu'à ce que tu l'aies faite.
+
 TU GARDES LA MAIN
 • VRM agit seulement pour le compte ouvert dans l'onglet.
-• 50 actions par heure au plus, sauf si tu changes ce réglage. Une demande de vérification du site arrête tout.
+• 50 actions par heure au plus, sauf si tu changes ce réglage (100 au maximum).
 • Pendant un travail sur la page, un écran le dit, avec un bouton « Tout arrêter ».
 
 TES DONNÉES
@@ -156,7 +165,7 @@ Two demo accounts are needed: the VRM account below, and the Vinted seller accou
 2. Click the VRM logo on the page and sign in with the demo VRM account.
 3. The extension asks for consent before anything from the Vinted account is sent to VRM: click "Yes, store in VRM".
 4. The panel lists that account's listings, sales and messages.
-Actions are started by the user. Optional automations are off by default and capped (50 actions per hour, one request at a time, stop at the first bot check). In this version, no message is sent automatically. One protection runs without a switch, depending on the plan: an item proven sold on another connected site is hidden on Vinted (not deleted). Paid plans are shown in VRM but subscriptions cannot be purchased at the moment: no payment is needed for this review. The extension acts only for the account signed in to the tab.
+How the extension acts on Vinted: it sends requests from the Vinted page open in the user's tab, with the user's own session, or fills in Vinted's form. Actions the user starts: relist (a copy is made, the old listing is deleted, the copy is published), create, edit, hide or delete a listing, change a price, reply, accept, decline or make an offer, leave a review, create a shipping label, and message a series of buyers who favourited an item after checking the text and the list. Automations the seller can switch on (off by default) act without further confirmation: accept, decline or counter offers, lower prices, relist, put a multiple-stock item back online, prepare drafts, create labels. They use pauses of varying, random length between actions, one request at a time, and an hourly cap (50 actions per hour by default, the seller can set 10 to 100). They stop if Vinted asks for a verification, until the seller completes it. In this version, no message is sent automatically. One protection runs without a switch, depending on the plan: an item proven sold on another connected site is hidden on Vinted (not deleted). Paid plans are shown in VRM but subscriptions cannot be purchased at the moment: no payment is needed for this review. The extension acts only for the account signed in to the tab.
 <!-- /test -->
 
 ---

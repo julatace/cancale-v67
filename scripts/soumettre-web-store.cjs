@@ -58,6 +58,7 @@ function fabriquer({ fiches } = {}) {
   const desc = Object.fromEntries(LANGUES.map((l) => [l, exiger(bloc(F[l], 'description'), `description ${l}`)]));
   const objectif = exiger(bloc(en, 'objectif'), 'objectif en');
   const test = exiger(bloc(en, 'test'), 'test en');
+  const testCourt = exiger(bloc(en, 'test-court'), 'test en, version courte');
   const autorisations = exiger(tableau(en, '### Permission justifications'), 'autorisations en');
   const hotes = exiger(tableau(en, '### Host permissions'), 'hôtes en');
   const donnees = exiger(tableau(fr, '### Utilisation des données'), 'données fr');
@@ -187,6 +188,9 @@ function fabriquer({ fiches } = {}) {
     '- Identifiant et mot de passe : ceux du **compte VRM** de démonstration. Tape-les toi-même.',
     '- Instructions : colle le cadre, puis ajoute dessous la ligne `Vinted demo account:` avec l\'e-mail et le mot de passe du **compte Vinted** de démonstration.');
   cadre(test);
+  p('<details><summary>La case refuse ce texte, trop long ? Colle celui-ci</summary>');
+  cadre(testCourt);
+  p('</details>', '');
   p('→ **Enregistrer le brouillon**.',
     '',
     '## 7. La distribution (Distribution)',
