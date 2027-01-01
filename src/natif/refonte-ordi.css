@@ -54,6 +54,8 @@
   .vrm-main h1.n-grand-titre { max-width: none !important; margin: 0 -32px 16px !important; padding: 0 32px !important; height: 60px !important; min-height: 60px !important; display: flex !important; align-items: center !important; border-bottom: 1px solid var(--ro-filet) !important; font: 600 17px/24px var(--n-police) !important; letter-spacing: -.01em !important; color: var(--ro-t) !important; }
   .vrm-main :is(.vrm-tache-tete > h1, .vrm-tete-row h1.vrm-display, h1.sj-titre, h1.vrm-fu-titre-tete, h1.sm-titre, .v2-titre-ligne > h1, .n-tb-titre, .vrm-set-tete > .vrm-set-h1) { font: 600 17px/24px var(--n-police) !important; letter-spacing: -.01em !important; color: var(--ro-t) !important; margin: 0 !important; }
 
+  .vrm-main .px-attente-messages { width: 380px; margin-left: calc(-1 * var(--ro-marge)); box-sizing: border-box; border-right: 1px solid var(--ro-filet); min-height: 100dvh; }
+  @media (max-width: 1100px) { .vrm-main .px-attente-messages { width: 320px; } }
   .vrm-app-shell > .vrm-main { --ro-marge: 32px; padding: 0 var(--ro-marge) 80px !important; position: relative !important; }
   .vrm-main :is(.vrm-attente, .vrm-attente-pret, .vrm-tache, .vrm-finance-page, .vrm-achats, .vrm-day-layout, .n-page, .n-page-contenu) { max-width: none !important; }
   .vrm-main .vrm-attente-pret > *, .vrm-main .vrm-attente-pret > div > .vrm-day-layout { width: auto !important; max-width: none !important; margin-inline: 0 !important; }

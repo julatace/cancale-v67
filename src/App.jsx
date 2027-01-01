@@ -34195,7 +34195,10 @@ function AppCoeur() {
     const ajoute = proprioBarre === true && Array.isArray(sitesN1Prouves) && sitesN1Prouves.length && sitesN1.includes('ebay') && !sitesN1Prouves.includes('ebay');
     try { noterTetesSues(stTete, (t, s, z) => { const e = espaceCourant({ tab: t, sub: s, zone: z, sites: ajoute && s !== 'ebay' ? sitesN1Prouves : sitesN1 }); return e ? e.site : ''; }); } catch (_) {}
   }, [ordi, Array.isArray(sitesN1) ? sitesN1.join(',') : '', Array.isArray(sitesN1Prouves) ? sitesN1Prouves.join(',') : '', proprioBarre === true]);   // eslint-disable-line react-hooks/exhaustive-deps
-  const titreEspace = (() => { const k = titreOngletEspace(espace); return k ? tr(k) : ''; })();   // le titre = l'onglet choisi
+  // (1er janv., banc attente-fixe — eBay à 390) Un écran ouvert SUR un site (un lien, une notification : « ebay ») s'appelle déjà comme dans son espace
+  // pendant que les sites se lisent : « Ventes » devenait « Commandes » et le « ? » glissait de 52 px.
+  const espaceAttendu = !espace && !Array.isArray(sitesN1) ? ongletDeLEcran(tab, platSub) : null;
+  const titreEspace = (() => { const k = titreOngletEspace(espace || (espaceAttendu && espaceAttendu.site !== 'toutes' ? espaceAttendu : null)); return k ? tr(k) : ''; })();   // le titre = l'onglet choisi
   const appareilBarre = ordi ? 'ordi' : 'tel';
   // (24 déc.) À l'ordinateur, la tête de la colonne : SA barre de l'ordinateur + « Admin » du propriétaire posé sur l'un ou l'autre appareil.
   // (1er janv., banc iphone-reprise) Au téléphone, toutes les lectures pas revenues au bout des 12 s d'attente : la barre qui se montre porte déjà les
@@ -38085,7 +38088,7 @@ function AppCoeur() {
     // (23 déc.) Dans l'ESPACE d'un site, la tête de l'espace dit déjà le site : pas de 2e bandeau « logo · nom · Tous les sites ».
     // Le site demandé (`vueSite`) GARDE l'écran sur ce site (`libre`) ; seul le bandeau est retiré dans un espace (`bandeauVueSite`).
     const vueSiteIci = !!(vueSite && siteDeTache(t, platSub) === vueSite.site);
-    const bandeauVueSite = vueSiteIci && !(lireEspacePage().espace && lireEspacePage().espace.site);
+    const bandeauVueSite = vueSiteIci && (Array.isArray(sitesN1) || baseKO) /* (1er janv.) sites pas encore lus : il apparaissait puis partait (56 px) */ && !(lireEspacePage().espace && lireEspacePage().espace.site);
     // ⚠️⚠️ (26 déc., Julien : « dans commandes, dans eBay, j'ai les commandes de Vinted ») L'ESPACE IMPOSE SON SITE (`siteImpose`,
     // src/navigation/espaces.js), quel que soit le chemin : `vueSite` seul se perdait au retour du navigateur, au changement d'onglet et au
     // rechargement, et Ventes redevenait « tous les sites ». Vinted garde l'écran commun (« toutes »), réduit à Vinted par `impose`.

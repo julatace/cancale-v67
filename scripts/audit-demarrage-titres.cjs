@@ -164,15 +164,22 @@ function formes() {
     var on = c;
     var V = vue(c ? 'ventes:' + c : 'ventes');
     var P = [['', 'vq.expedier', C.envoyer], ['envoyes', 'vv.seg.route', C.envoyes], ['terminees', 'vq.terminees', C.terminees], ['litiges', 'vq.litiges', C.litiges], ['retours', 'vq.retours', C.retours], ['annulees', 'vq.annulees', C.annulees]];
-    s += '<div class="fe-l fe-stc' + (/^(litiges|retours|annulees)$/.test(c) ? ' fe-fin' : '') + '" data-sq-onglets="" data-sq-repere="statuts" style="top:8px">' + (plusieurs() ? pilule('spuce', T('fsc.toutesCourt'), 0, 0, '', svg('chevron', 10, 2.4)) : '');
-    for (var i = 0; i < P.length; i++) s += pilule('spuce', T(P[i][1]), nb(P[i][2], 3), P[i][0] === on ? 1 : 0);
-    s += '</div>' + bloc('fe-t', 'filtre', { top: 65, left: 16 }, '<em>' + T('vq.toutes') + '</em>');
+    s += '<div class="fe-l fe-stc' + (/^(litiges|retours|annulees)$/.test(c) || (c === 'terminees' && plusieurs()) ? ' fe-fin' : '') + '" data-sq-onglets="" data-sq-repere="statuts" style="top:8px">' + (plusieurs() ? pilule('spuce', T('fsc.toutesCourt'), 0, 0, '', svg('chevron', 10, 2.4)) : '');
+    // (1er janv.) La ligne vraie défile juste assez pour montrer la puce CHOISIE en entier (StatutsChoix) : ici aussi, la choisie finit au bord, les
+    // suivantes ne prennent pas de place (`fe-apres`). Avant, c'était la DERNIÈRE puce qui finissait au bord : Litiges et Retours glissaient de 110 à 208 px.
+    for (var i = 0; i < P.length; i++) s += pilule('spuce', T(P[i][1]), nb(P[i][2], 3), P[i][0] === on ? 1 : 0) + (P[i][0] === on ? '<span class="fe-apres">' : '');
+    s += (c === 'toutes' ? '' : '</span>') + '</div>' + bloc('fe-t', 'filtre', { top: 65, left: 16 }, '<em>' + T('vq.toutes') + '</em>');
+    // (1er janv.) La tête de la case, au-dessus de sa liste (31 déc., v19-ventes) : « Terminées », la bande des chiffres (68 + 10) ; « En route », la ligne
+    // des étapes et de l'argent attendu (44 + 10). La liste commençait 54 et 78 px trop haut. « Toutes » : le choix du statut.
+    var haut0 = c === 'toutes' ? 154 : c === 'terminees' ? 174 : c === 'envoyes' ? 150 : 96;
+    if (c === 'terminees') { s += bloc('fe-c fe-tete', '', { top: 96, height: 68 }); for (var t0 = 0; t0 < 4; t0++) s += '<i class="fe-tete" style="' + px({ left: 27 + 88 * t0, top: 108, width: 44, height: 10, 'border-radius': 4 }) + '"></i><i class="fe-tete" style="' + px({ left: 27 + 88 * t0, top: 125, width: 56, height: 14, 'border-radius': 4 }) + '"></i>'; }
+    if (c === 'envoyes') s += bloc('fe-c', '', { top: 96, right: 'auto', width: 104, height: 44 }) + '<i style="' + px({ right: 16, top: 103, width: 56, height: 14, 'border-radius': 4 }) + '"></i><i style="' + px({ right: 16, top: 123, width: 60, height: 10, 'border-radius': 4 }) + '"></i>';
     var def = [[233, 115], [356, 115], [479, 115]];
-    if (c) { def = []; for (var k = 0; k < 7; k++) def.push([(c === 'toutes' ? 154 : 96) + 92 * k, 84]); }
+    if (c) { def = []; for (var k = 0; k < 7; k++) def.push([haut0 + 92 * k, 84]); }
     // Rien à imprimer la dernière fois : le bouton est là pendant la lecture (l'écran vrai le montre aussi), comme lui.
     else s += bloc('fe-plein', 'plein', { top: 96, left: 16, right: 16 }, svg('imprimer', 19, 1.7) + '<em>' + T('v4.imprimer') + '</em>');
     // Un souvenir qui passerait sous le bouton (une autre case, une version d'avant) ne vaut rien : la place par défaut.
-    if (V.r && V.r.length && !(Number(V.r[0][0]) >= (c ? 88 : 150))) V = {};
+    if (V.r && V.r.length && !(Number(V.r[0][0]) >= (c ? haut0 - 8 : 150))) V = {};
     return s + labs(V, c ? [] : [164, 204]) + liste(V, def, function (y0, h) { return bloc('fe-c', 'rangee', { top: y0, height: h }) + os('vignette', 17, y0 + 1, 84, h - 2, '9px 0 0 9px') + os('rtitre', 113, y0 + 17, 150, 12, 4) + (h > 100 ? os('', 113, y0 + 38, 120, 18, 5) + os('', 113, y0 + h - 34, 100, 14, 4) : os('', 113, y0 + h - 40, 150, 18, 5)); });
   };
   // (27 déc.) L'écran d'Achats du 26 déc. : la carte des relais, UNE ligne de quatre cases (« Retours » compris, le nombre dessous) et le bouton des filtres, puis les colis par point — la

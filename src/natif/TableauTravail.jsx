@@ -468,6 +468,16 @@ export function TableauTravail({ id, titre = '', compte = '', onCompte = null, m
   const ic = (nom, t = 18) => (Icon ? <Icon name={nom} size={t}/> : null);
   const nStatuts = statutsSel.size;
   const nDe = (o) => (o.statuts.length ? o.statuts.reduce((x, k) => x + (comptes[k] || 0), 0) : cherchees.length);
+  // (1er janv., banc attente-fixe — Annonces à 1512) LES ONGLETS PENDANT LA LECTURE : « Vendues » n'arrivait qu'avec son nombre et poussait « Toutes » de
+  // 104 px sous la souris. Tant que rien n'est lu, les onglets vus la dernière fois sur cet appareil (jamais vus : les courants) tiennent leur place, sans nombre.
+  const cleOnglets = 'vrm_tt_onglets:' + id;
+  const lusOnglets = Array.isArray(lignes) && !!ongletsStatut;
+  const ongletsAttendus = React.useMemo(() => { if (lusOnglets) return new Set(); let v = null; try { v = JSON.parse(localStorage.getItem(cleOnglets) || 'null'); } catch (_) {} return new Set(Array.isArray(v) ? v : ['enligne', 'vendues', 'toutes']); }, [lusOnglets, cleOnglets]);
+  // Un onglet montré le reste tant que l'écran est ouvert : quitter « Vendues » (0) ne fait plus glisser « Toutes » qu'on vient de toucher.
+  const ongletsMontres = React.useRef(new Set());
+  if (ongletsStatut) ongletsStatut.forEach((o) => { if (ongletsAttendus.has(o.cle) || nDe(o) > 0 || memeStatuts(statutsSel, o.statuts)) ongletsMontres.current.add(o.cle); });
+  const clesOnglets = lusOnglets && lignes.length ? ongletsStatut.filter((o) => !o.statuts.length || lignes.some((l) => o.statuts.includes(l.statut))).map((o) => o.cle).join(',') : '';
+  React.useEffect(() => { if (clesOnglets) { try { localStorage.setItem(cleOnglets, JSON.stringify(clesOnglets.split(','))); } catch (_) {} } }, [clesOnglets, cleOnglets]);
   const aucunSite = useAucunCompte() === true;
   const statutDe = (l) => statuts.find((s) => s.cle === l.statut) || null;
   // (28 déc., vitesse-listes) Les colonnes d'une ligne, triées UNE fois par rendu (avant : refiltrées sur chacune des 100 lignes).
@@ -862,7 +872,7 @@ export function TableauTravail({ id, titre = '', compte = '', onCompte = null, m
         <div className="n-tt-colle" data-tt-colle="">
           {tete}
           {ordinateur && ongletsStatut ? <div className="n-vt-segment px-onglets" data-px-onglets=""><div className="n-segmente" role="tablist" aria-label={tr('tableau.statut')}>
-            {ongletsStatut.map((o) => ({ o, n: nDe(o), on: memeStatuts(statutsSel, o.statuts) })).filter((x, i) => x.on || i === 0 || x.n > 0).map(({ o, n, on }) => <button key={o.cle} type="button" role="tab" className="n-segmente-choix" aria-selected={on ? 'true' : 'false'}
+            {ongletsStatut.map((o) => ({ o, n: nDe(o), on: memeStatuts(statutsSel, o.statuts) })).filter((x, i) => x.on || i === 0 || x.n > 0 || ongletsAttendus.has(x.o.cle) || ongletsMontres.current.has(x.o.cle)).map(({ o, n, on }) => <button key={o.cle} type="button" role="tab" className="n-segmente-choix" aria-selected={on ? 'true' : 'false'}
               data-px-onglet={o.cle} data-px-onglet-n={Array.isArray(lignes) && (n || !zeroPasSu) ? String(n) : ''} onClick={() => setStatutsSel(new Set(o.statuts))}><span className="n-segmente-libelle">{o.libelle}</span>{Array.isArray(lignes) ? <span className="n-segmente-n">{!n && zeroPasSu ? '—' : n}</span> : null}</button>)}
           </div></div> : null}
           {avantOutils}
