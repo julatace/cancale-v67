@@ -153,13 +153,25 @@ export function navigateursConnus(F, maintenant = Date.now()) {
     if (!v || at > v.atMs) par.set(k, { id: k, atMs: Math.min(at, maintenant), nom: nomAppareil(x) || (v ? v.nom : ''), ver: versionOk(x.ver) ? str(x.ver) : v ? v.ver : '', allume: false }); };
   for (const p of Array.isArray(F && F.presences) ? F.presences : []) if (p) poser(p.id, p);
   const presents = new Map([...par].map(([k, v]) => [k, v.atMs]));
+  // (1er janv. 2027) Les comptes que CE navigateur avait ouverts à son dernier signe, par identifiant (`site:id`).
+  const tenus = new Map((Array.isArray(F && F.presences) ? F.presences : []).filter(Boolean).map((p) => [str(p.id).replace(/^ext_appareil_/, ''), (Array.isArray(p.comptes) ? p.comptes : []).filter((c) => c && str(c.site) && str(c.id)).map((c) => str(c.site) + ':' + idDe(str(c.site), c.id))]));
   for (const a of Array.isArray(F && F.appareils) ? F.appareils : []) if (a) poser(a.id, a);
+  for (const v of par.values()) v.comptes = tenus.get(v.id) || [];
   for (const v of par.values()) v.allume = presents.has(v.id) && maintenant - presents.get(v.id) < VOYANT_ALLUME_MS;   // « allumé » : la présence seule le prouve
   return [...par.values()].sort((a, b) => b.atMs - a.atMs);
 }
 
+// (1er janv. 2027, capture de Julien : six « Chrome (Mac) » pour un seul Chrome) Chaque dossier d'extension installé crée une identité de
+// plus : l'ancienne reste, muette. Un navigateur ÉTEINT dont un autre du MÊME nom, vu plus tard, a une version STRICTEMENT plus récente est
+// rangé à part (`anciens`), jamais effacé. Allumé, sans nom, sans version ou à version égale : il reste en vue — rien n'est deviné.
+export function rangerNavigateurs(navs) {
+  const l = Array.isArray(navs) ? navs : [];
+  const depasse = (x) => !x.allume && !!x.nom && !!x.ver && l.some((y) => y !== x && y.nom === x.nom && y.ver && y.atMs >= x.atMs && cmpVersion(y.ver, x.ver) > 0);
+  return { principaux: l.filter((x) => !depasse(x)), anciens: l.filter(depasse) };
+}
+
 export function situationVoyant(F, e, maintenant = Date.now()) {
-  const vide = { code: 'passu', geste: '', ici: '', vuAt: null, nav: '', version: '', attendue: '', ouverts: 0, navigateurs: [] };
+  const vide = { code: 'passu', geste: '', ici: '', vuAt: null, nav: '', version: '', attendue: '', ouverts: 0, allumes: 0, navigateurs: [] };
   if (!F) return { ...vide, code: 'lecture' };
   const navs = navigateursConnus(F, maintenant), dernier = navs[0] || null;
   let nc = ''; try { nc = etatNavigateur({ ...F, telephone: false }).code; } catch (_) { nc = ''; }
@@ -168,7 +180,9 @@ export function situationVoyant(F, e, maintenant = Date.now()) {
   // Le navigateur d'ICI, passé à un autre compte VRM, garde quelques minutes sa présence d'avant : elle ne compte pas.
   const moi = str(F.ext && F.ext.etat && F.ext.etat.ici && F.ext.etat.ici.appareil);
   const allumee = navs.some((x) => x.allume && x.id !== moi);
-  const base = { ...vide, navigateurs: navs, vuAt: dernier ? dernier.atMs : null, nav: dernier ? dernier.nom : '', version: (e && e.version) || '', attendue: (e && e.attendue) || '',
+  // « En marche » nomme le navigateur ALLUMÉ (celui d'ici d'abord) et SA version : jamais le dernier vu, ni la version d'un autre.
+  const vifs = navs.filter((x) => x.allume), vif = vifs.find((x) => x.id === moi) || vifs[0] || null;
+  const base = { ...vide, allumes: vifs.length, navigateurs: navs, vuAt: dernier ? dernier.atMs : null, nav: vif ? vif.nom : dernier ? dernier.nom : '', version: (e && e.niveau !== 'retard' && vif && vif.ver) || (e && e.version) || '', attendue: (e && e.attendue) || '',
     ouverts: ((e && e.comptes) || []).filter((c) => c.ouvert === true).length };
   if (F.toutArrete && F.toutArrete.on === true) return { ...base, code: 'arret', geste: 'reprendre' };
   const niveau = e ? e.niveau : 'passu';
