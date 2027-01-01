@@ -183,7 +183,9 @@ function boite(lueIlYa, convs) {
       dit(N === 'n2,n3,n4,n6,n7,n8' && E === 'n1,n5', 'M2 « Nouveaux favoris » (à écrire, en file, pas parti) et « Message envoyé » (relu, déjà écrit)', JSON.stringify({ N, E }));
       let n1 = v && v.envoyes.find((x) => x.id === 'n1');
       if (mobile) { await cliquer(pg, '[data-vmf-rangee="n1"] .n-rangee-corps'); const t = await attendreQue(pg, () => { const a = document.querySelector('[data-vfi-article-fil="envoye"]'); return a && a.innerText.trim() ? a.innerText.replace(/\s+/g, ' ') : null; }, null, 6000); if (n1) n1 = { ...n1, tag: t || '' }; await pg.keyboard.press('Escape'); await attendre(600); }
-      dit(n1 && /\d\d[:h]\d\d/.test(n1.tag), 'M2 « Envoyé hh:mm » : l\'heure relue de la file', n1 && n1.tag);
+      // Rouge en CI sans détail (texte vide, jamais reproduit ici) : le banc dit ce qui est écrit et ce qui le cache.
+      const pourquoi = n1 && n1.tag ? n1.tag : await pg.evaluate(() => { const e = document.querySelector('[data-vmf-rangee="n1"] [data-vmf-tag]'); if (!e) return 'aucune étiquette sur n1'; const c = []; for (let x = e; x; x = x.parentElement) { const g = getComputedStyle(x); if (g.visibility !== 'visible' || g.display === 'none' || g.contentVisibility === 'hidden') c.push(x.tagName + '.' + String(x.className).slice(0, 40)); } return JSON.stringify({ ecrit: e.textContent, cachePar: c.slice(0, 4) }); }).catch((x) => String(x));
+      dit(n1 && /\d\d[:h]\d\d/.test(n1.tag), 'M2 « Envoyé hh:mm » : l\'heure relue de la file', pourquoi);
       dit(v && v.deb <= 0, 'M2 aucun débordement horizontal', v && v.deb);
       // ── M3 choisir deux, envoyer
       await cocher(pg, 'n3'); await cocher(pg, 'n6'); await attendre(400);

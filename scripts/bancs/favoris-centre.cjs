@@ -172,7 +172,7 @@ const cocher = (pg, id) => pg.evaluate((id) => { const c = document.querySelecto
   console.log(`app ${DIST}${MUT ? ` · MUTATION « ${MUT} »` : ''}`);
   const COURT = process.argv.includes('--court');
   const ouvrir = async (ctx) => { const pg = await ctx.newPage(); if (process.env.DEBUG) pg.on('pageerror', (e) => console.log('   PAGEERROR', String(e).slice(0, 300))); await pg.goto('https://vrm.center/?tab=favoris', { waitUntil: 'domcontentloaded' }); return pg; };
-  const pret = (pg, n) => attendreQue(pg, (n) => { const r = document.querySelector('[data-favoris-pilote]'); const c = document.querySelector('[data-fc-centre]'); if (!r || !c || r.getAttribute('data-fp-lecture') !== 'non') return null;
+  const pret = (pg, n) => attendreQue(pg, (n) => { const r = document.querySelector('[data-favoris-pilote]'); const c = document.querySelector('[data-fc-centre]'); if (!r || !c || r.getAttribute('data-fp-lecture') !== 'non' || c.closest('.vrm-attente-cache, [data-copie-ecran]')) return null;   // (1er janv. 2027) caché derrière la forme d'attente, son texte se lit vide
     return n === 0 ? !!c.querySelector('.n-vide, [data-vide], .vrm-vide') || (c.querySelectorAll('[data-fc-personne]').length === 0 && !c.querySelector('[data-fc-squelette]') && /favori/i.test(c.innerText || '')) : c.querySelectorAll('[data-fc-personne]').length >= Math.min(n, 1) ? true : null; }, n, 60000);
   try {
     const formes = (COURT ? [[true, false], [false, false]] : [[true, false], [true, true], [false, false], [false, true]]).filter(([m]) => !process.env.BANC_FORMES || process.env.BANC_FORMES === (m ? '390' : '1512'));
