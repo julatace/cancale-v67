@@ -14,6 +14,10 @@
 //       aucun N° changé, aucun autre article bougé ;
 //   R5  « 1 vendue à sortir · Aller chercher » : la séance montre la place, « C'est sorti » ⇒ la case du N°3 se libère ;
 //   R6  (390) sans meuble, « Installer mon stock » (le geste de l'écran vide) : 1 étagère + 1 portant, 2 barres ⇒ 2 meubles créés, « Ranger ma première paire » ;
+// ⚠️ (1er janv. 2027) AU TÉLÉPHONE, l'écran est celui du 27 déc. (src/stockV2/StockV4.jsx, EtagerePhotos.jsx — « je veux vraiment qu'on voit
+// visuellement le meuble ») : le meuble dessiné, un à la fois (R1, « dessin »), la loupe (R2), « ⋯ » → « Mes meubles » pour le réglage (R3, R4), et
+// la page d'avant ENTIÈRE sous « ⋯ » → « Tout le stock » (R1, R2, R5 y sont jugés AUSSI, tels quels). R6 : le geste de l'écran vide est « Créer un
+// meuble » ; l'installation guidée se lance de l'aide (« ⋯ » → aide → « Refaire l'installation »).
 //   Q   aucune erreur de page, aucun défilement de côté.
 // Rouge sur le build d'origin/main (rien de tout cela n'existe). `SHOT=prefixe` : captures (jamais commitées).
 // Lancer : npm run build && BANC_PORT=8974 node scripts/bancs/stock-simple.cjs
@@ -124,9 +128,34 @@ async function rendre(b, port, { tel, v2, sansMeubles = false }) {
       const tap = async (sel) => { const l = pg.locator(sel).locator('visible=true').first(); try { await l.waitFor({ state: 'visible', timeout: 8000 }); } catch (_) { return false; } await l.scrollIntoViewIfNeeded().catch(() => {}); try { if (tel) await l.tap({ timeout: 5000 }); else await l.click({ timeout: 5000 }); } catch (_) { return false; } await pg.waitForTimeout(300); return true; };
       const sh = async (n) => { if (process.env.SHOT) await pg.screenshot({ path: `${process.env.SHOT}-${W}-${n}.png` }).catch(() => {}); };
       const ls = (k) => pg.evaluate((k) => { try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch (_) { return null; } }, k);
-      await pg.waitForSelector('[data-sm-tuile]', { timeout: 30000 }).catch(() => {});
+      const menu = async (entree) => { await tap('[data-v4-rond="menu"]'); const ok = await tap(entree); await pg.waitForTimeout(700); return ok; };
+      const fermerTout = async () => { for (let k = 0; k < 4 && await pg.evaluate(() => !!document.querySelector('[data-v4st-liste], [data-v4st-mes-meubles]')); k++) { await pg.keyboard.press('Escape'); await pg.waitForTimeout(600); } };
+      await pg.waitForSelector(tel ? '.ro-ep [data-v4st-case]' : '[data-sm-tuile]', { timeout: 30000 }).catch(() => {});
       await pg.waitForTimeout(800);
       const numeros0 = JSON.stringify(await ls('vinted_annonce_numeros')), pool0 = JSON.stringify(await ls('vinted_used_numeros'));
+      // R1 et R2 au téléphone : le meuble dessiné, puis la loupe.
+      if (tel) {
+        const d = {};
+        for (const m of ['mA', 'mB', 'mC']) { await tap(`[data-ro-ep-meuble="${m}"]`); await pg.waitForTimeout(300);
+          d[m] = await pg.evaluate((m) => { const f = document.querySelector(`.ro-ep [data-mf="${m}"]`); if (!f) return null; const c = (i) => f.querySelector(`[data-v4st-i="${i}"]`); const L = (e) => (e ? Math.round(e.getBoundingClientRect().width) : 0);
+            return { type: f.closest('[data-v4st-type]').getAttribute('data-v4st-type'), rangs: f.querySelectorAll('[data-mf-rang]').length, tringles: [...f.querySelectorAll('.mf-tringle')].filter((x) => x.getClientRects().length && x.getBoundingClientRect().height > 0).length, hors: (c(11) || { getAttribute: () => null }).getAttribute('data-v4st-etat'), absorbee: !!c(9), large: L(c(8)) / (L(c(10)) || 1),
+              div: c(4) ? [c(4).querySelector('[data-mf-n]').getAttribute('data-mf-n'), (c(4).querySelector('.mf-cap') || {}).textContent] : null, cap: c(0) && (c(0).querySelector('.mf-cap') || {}).textContent, nums: c(0) && c(0).getAttribute('data-v4st-nums'),
+              vendus: [...f.querySelectorAll('[data-mf-vendu]')].map((x) => x.getAttribute('data-v4st-nums')).join(), legende: !!document.querySelector('.ro-ep [data-mf-legende="sortir"]') }; }, m); await sh('r1-' + m); }
+        const A = d.mA || {}, B = d.mB || {}, P = d.mC || {};
+        dit(A.hors === 'hors' && !A.absorbee && A.large > 1.9 && A.div && A.div.join() === '2,1/2' && A.vendus === '3' && A.legende && B.type === 'portant' && B.tringles === 2 && B.rangs === 2 && P.cap === '3/6' && P.nums === '10,11,12' && !P.legende,
+          `${W} : R1 — dessin : case hors service, grande case, case divisée, N°3 vendu « à sortir », portant à 2 barres, « 3/6 »`, JSON.stringify(d));
+        await tap('[data-v4st-loupe]'); await pg.fill('[data-v4st-cherche]', '13', { timeout: 5000 }).catch(() => {}); await pg.waitForTimeout(900);
+        const c13 = await pg.evaluate(() => [...document.querySelectorAll('[data-v4st-res-paire]')].map((x) => x.getAttribute('data-v4st-res-paire') + ':' + (x.querySelector('[data-v4st-plaque]') || x).getAttribute('data-v4st-plaque')).join());
+        await sh('r2-loupe'); await pg.press('[data-v4st-cherche]', 'Enter', { timeout: 5000 }).catch(() => {}); await pg.waitForTimeout(900);
+        const o13 = await pg.evaluate(() => { const o = document.querySelector('[data-v4st-ouvert]'); return o && [o.getAttribute('data-v4st-ouvert'), [...o.querySelectorAll('[data-v4st-etat="choisie"]')].map((x) => x.getAttribute('data-v4st-i') + '/' + x.getAttribute('data-v4st-nums')).join()].join(' '); });
+        dit(c13 === '13:A5' && o13 === 'mA 4/13', `${W} : R2 — la loupe : « 13 » ⇒ N°13 seul, sa case A5 ; Entrée ⇒ son meuble ouvert, sa case allumée`, JSON.stringify([c13, o13]));
+        // Le MÊME meuble ouvert de face : la grande case 3-1 (A9 + A10) y est UNE case aussi, jamais « A10 hors service ».
+        const g13 = await pg.evaluate(() => { const o = document.querySelector('[data-v4st-ouvert="mA"]'); const c = (i) => o && o.querySelector(`[data-v4st-i="${i}"]`); const l = (e) => (e ? Math.round(e.getBoundingClientRect().width) : 0); return { a10: c(9) ? c(9).getAttribute('data-v4st-etat') : null, a9: l(c(8)), a11: l(c(10)), a12: c(11) && c(11).getAttribute('data-v4st-etat') }; });
+        dit(!g13.a10 && g13.a9 > 1.9 * g13.a11 && g13.a12 === 'hors', `${W} : R1 — le meuble ouvert : la grande case est UNE case large, la hors service reste barrée`, JSON.stringify(g13));
+        await sh('r2-ouvert'); await tap('[data-v4st-retour]'); await pg.waitForTimeout(400); if (await pg.$('[data-v4st-cherche]')) await tap('[data-v4st-retour]');
+        await menu('[data-v4st-vers-liste]'); await pg.waitForSelector('[data-v4st-liste] [data-sm-tuile]', { timeout: 8000 }).catch(() => {}); await pg.waitForTimeout(600);
+        await pg.locator('[data-v4st-liste] [data-sr-cherche]').fill('', { timeout: 5000 }).catch(() => {}); await pg.waitForTimeout(600);   // la recherche de la loupe y est gardée
+      }
       // R1
       const g = await pg.evaluate(() => ({
         pieces: (document.querySelector('[data-stp-pieces]') || { getAttribute: () => null }).getAttribute('data-stp-pieces'),
@@ -146,7 +175,9 @@ async function rendre(b, port, { tel, v2, sansMeubles = false }) {
       await sh('r2'); await champ.fill('', { timeout: 5000 }).catch(() => {}); await pg.waitForTimeout(500);
       // R3
       const slots0 = JSON.stringify(await ls('vrm_slots'));
-      await tap('[data-sm-tuile="mC"]'); await tap('[data-sm-perso-ouvrir="mC"]');
+      const regler = async () => (tel ? tap('[data-v4st-config-meuble="mC"]') : tap('[data-sm-perso-ouvrir="mC"]'));
+      if (tel) { await fermerTout(); await menu('[data-v4st-vers-meubles]'); } else await tap('[data-sm-tuile="mC"]');
+      await regler();
       await tap('[data-stp-apercu] [data-sm-case="mC:1"]');
       for (let k = 0; k < 3; k++) await tap('[data-stp-case="1"] [data-stp-moins="case-places"]');
       await tap('[data-stp-apercu] [data-sm-case="mC:3"]'); await tap('[data-stp-case="3"] [data-stp-diviser="2"]');
@@ -155,7 +186,7 @@ async function rendre(b, port, { tel, v2, sansMeubles = false }) {
       const mC = ((await ls('vrm_meubles')) || []).find((m) => m.id === 'mC') || {};
       dit(mC.places && mC.places['1:2'] === 3 && mC.divisions && mC.divisions['2:2'] === 2 && JSON.stringify(await ls('vrm_slots')) === slots0, `${W} : R3 — 3 articles dans une case, une case divisée en 2 ; aucune case rangée ne bouge`, JSON.stringify({ places: mC.places && mC.places['1:2'], div: mC.divisions }));
       // R4
-      await tap('[data-sm-perso-ouvrir="mC"]'); await tap('[data-stp-moins="rangees"]'); await tap('[data-stp-enregistrer="mC"]'); await pg.waitForTimeout(500);
+      await regler(); await tap('[data-stp-moins="rangees"]'); await tap('[data-stp-enregistrer="mC"]'); await pg.waitForTimeout(500);
       const conf = await pg.evaluate(() => document.body.innerText);
       dit(/n'aura plus de case|n’aura plus de case/.test(conf) && /14/.test(conf), `${W} : R4 — la réduction NOMME le N°14 avant d'écrire`, '');
       await sh('r4-confirmation');
@@ -165,10 +196,11 @@ async function rendre(b, port, { tel, v2, sansMeubles = false }) {
       const autres = Object.keys(JSON.parse(slots0)).filter((k) => k !== '14').every((k) => JSON.stringify(s4[k]) === JSON.stringify(JSON.parse(slots0)[k]));
       dit(mC4.rows === 1 && !s4['14'] && autres, `${W} : R4 — « Oui » ⇒ N°14 sans case, les autres à leur place`, JSON.stringify({ rows: mC4.rows, n14: s4['14'] || null, autres }));
       dit(JSON.stringify(await ls('vinted_annonce_numeros')) === numeros0 && JSON.stringify(await ls('vinted_used_numeros')) === pool0, `${W} : R4 — aucun N° changé`, '');
-      await tap('[data-sm-dezoom]'); await pg.waitForTimeout(400);
-      const r14 = await pg.evaluate(() => !!document.querySelector('[data-sr-groupe="aranger"] [data-sr-ligne="14"], [data-sr-ligne="14"][data-sr-ligne-place="non-range"]'));
+      if (tel) { await fermerTout(); await pg.waitForTimeout(400); } else { await tap('[data-sm-dezoom]'); await pg.waitForTimeout(400); }
+      const r14 = await pg.evaluate((tel) => tel ? !document.querySelector('[data-v4st-liste]') && !!document.querySelector('[data-ar-ligne="14"]') : !!document.querySelector('[data-sr-groupe="aranger"] [data-sr-ligne="14"], [data-sr-ligne="14"][data-sr-ligne-place="non-range"]'), tel);
       dit(r14, `${W} : R4 — N°14 revient dans « À ranger »`, '');
       // R5
+      if (tel) { await menu('[data-v4st-vers-liste]'); await pg.waitForSelector('[data-stp-a-sortir]', { timeout: 8000 }).catch(() => {}); }
       const n5 = await pg.evaluate(() => (document.querySelector('[data-stp-a-sortir]') || { getAttribute: () => null }).getAttribute('data-stp-a-sortir'));
       await tap('[data-stp-a-sortir]');
       const ou5 = await pg.evaluate(() => (document.querySelector('[data-stp-chercher-ou]') || { getAttribute: () => null }).getAttribute('data-stp-chercher-ou'));
@@ -183,8 +215,11 @@ async function rendre(b, port, { tel, v2, sansMeubles = false }) {
       if (tel) {
         const r6 = await rendre(b, port, { tel, v2: true, sansMeubles: true }); const p6 = r6.pg;
         const t6 = async (sel) => { const l = p6.locator(sel).locator('visible=true').first(); try { await l.waitFor({ state: 'visible', timeout: 8000 }); } catch (_) { return false; } try { await l.tap({ timeout: 5000 }); } catch (_) { return false; } await p6.waitForTimeout(300); return true; };
-        await p6.waitForSelector('[data-stp-installer="vide"]', { timeout: 30000 }).catch(() => {});
-        await t6('[data-stp-installer="vide"]');
+        await p6.waitForSelector('[data-v4-vide-geste]', { timeout: 30000 }).catch(() => {});
+        const creer = await p6.evaluate(() => { const e = [...document.querySelectorAll('[data-v4-vide-geste]')].filter((x) => x.getClientRects().length); return e.length === 1 && e[0].innerText.trim(); });
+        dit(creer === 'Créer un meuble', `${W} : R6 — l'écran sans meuble a UN geste : « Créer un meuble »`, String(creer));
+        if (process.env.SHOT) await p6.screenshot({ path: `${process.env.SHOT}-390-r6-vide.png` }).catch(() => {});
+        await t6('[data-v4-rond="menu"]'); await t6('[data-stp-aide-ouvrir="v4"]'); await p6.waitForTimeout(600); await t6('[data-stp-aide-installer]'); await p6.waitForTimeout(700);
         const vu = await p6.waitForSelector('[data-stp-installation="0"]', { timeout: 8000 }).then(() => true).catch(() => false);
         await t6('[data-stp-inst-plus="etagere"]'); await t6('[data-stp-inst-plus="portant"]'); await t6('[data-stp-inst-suivant="0"]');
         await t6('[data-stp-inst-suivant="1"]'); await t6('[data-stp-inst-plus="rangees"]'); await t6('[data-stp-inst-creer]');
