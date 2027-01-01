@@ -225,6 +225,9 @@
   .vrm-main .n-v4-j-gauche > .n-v4-heros .n-v4-sous { font: 500 15px/20px var(--n-police) !important; color: var(--ro-t2) !important; margin: 0 !important; }
   .vrm-main[data-ecran="journee"] .n-v4-j-gauche > .n-v4-plein { width: 100% !important; height: 56px !important; min-height: 56px !important; border: 0 !important; border-radius: 12px !important; background: var(--vrm-vif) !important; color: var(--vrm-sur-vif) !important; }
   .vrm-main[data-ecran="journee"] .n-v4-j-gauche > .n-v4-plein .n-v4-plein-txt { font: 600 17px/22px var(--n-police) !important; }
+  /* (1er janv.) Comme au téléphone, le libellé se centre hors du flux : « Imprimer les bordereaux » devient « Imprimer 6 bordereaux » sans glisser. */
+  html:not([data-grand-texte]) .vrm-main[data-ecran="journee"] .n-v4-j-gauche > .n-v4-plein { position: relative !important; }
+  html:not([data-grand-texte]) .vrm-main[data-ecran="journee"] .n-v4-j-gauche > .n-v4-plein .n-v4-plein-centre { position: absolute !important; left: 50% !important; top: 50% !important; translate: -50% -50% !important; max-width: calc(100% - 24px) !important; }
   .vrm-main[data-ecran="journee"] .n-v4-j-gauche > .n-v4-plein:is(.is-etat, .is-eteint) { background: var(--px-carte-fond) !important; color: var(--ro-t2) !important; }
   .vrm-main .n-v4-j-gauche > .n-v4-creer .n-groupe-carte { border: 0 !important; border-radius: var(--px-carte-r) !important; background: var(--px-carte-fond) !important; }
   html:root:root:root:root:root:root body .vrm-main .n-groupe.n-v4-creer :is(.n-rangee, .n-rangee-corps) { height: 48px !important; min-height: 48px !important; }

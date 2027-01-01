@@ -118,6 +118,7 @@ const VUES = {
     };
     copier('correspondances.js', src.corr);
     if (src.regle) copier('publierPartout.js', src.regle);
+    require('./_copie-imports.cjs').completerImports(RACINE, dir);   // (1er janv.) ce que la règle importe hors de src/ (api/_lib/plateformes-ouvertes.js, par i18n)
     try { C = await import(pathToFileURL(path.join(dir, 'src', 'correspondances.js')).href); } catch (e) { dit(false, 'la table ne se charge pas : ' + e.message); }
     try { if (src.regle) P = await import(pathToFileURL(path.join(dir, 'src', 'publierPartout.js')).href); } catch (e) { dit(false, 'la règle Publier partout ne se charge pas : ' + e.message); }
   }
