@@ -46,10 +46,11 @@ const MESURER = () => {
   return {
     debordePage: document.documentElement.scrollWidth > window.innerWidth + 1,
     versions: vs.map((v) => {
-      const r = v.getBoundingClientRect(), c = v.closest('.o3-offre, .o3-heros, .vf-carte') || v.parentElement, rc = c.getBoundingClientRect();
+      const r = v.getBoundingClientRect(), c = v.closest('.co-carte, .o3-offre, .o3-heros, .vf-carte') || v.parentElement, rc = c.getBoundingClientRect();
       // (24 déc., nouveau-client D5) Le PRIX : l'étiquette `.vs-t` (« 9,99 € · Vinted ») ne doit pas être rognée (ellipsis) — c'est
       // elle qui coupait « 9,… » à deux colonnes, pas la pastille entière.
-      const t = v.querySelector('.vs-t');
+      // (1er janv. 2027) Depuis les cartes du 26 déc. (`co-carte`), le prix est dit UNE fois, en tête de carte : c'est LUI qui doit être entier.
+      const t = c.querySelector('[data-montant]') || v.querySelector('.vs-t');
       return { cle: v.getAttribute('data-version-offre'), prix: Number(v.getAttribute('data-version-prix')), ouverte: v.getAttribute('data-version-ouverte'), bientot: !!v.querySelector('[data-version-bientot]'),
         texte: v.textContent.trim(), prixTexte: t ? t.textContent.trim() : '', prixTronque: t ? t.scrollWidth > t.clientWidth + 1 : false,
         visible: r.width > 0 && r.height > 0 && getComputedStyle(v).visibility !== 'hidden', dedans: r.left >= rc.left - 0.5 && r.right <= rc.right + 0.5, coupe: v.scrollWidth > v.clientWidth + 1 };

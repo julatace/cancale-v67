@@ -118,8 +118,3 @@
 }
 /* La limite de 15 se dit aussi au téléphone (la phrase de la barre y est cachée sans raison à dire). */
 @media (max-width: 520px) { .vmf-barre { flex-wrap: wrap; } .vmf-barre .vmf-barre-sel[data-vmf-plein] { display: block; flex: 1 0 100%; } }
-
-/* La place de l'alerte de tête, sur Favoris seulement (src/aujourdhui/AlertesGroupees.jsx `PlaceAlerteFavoris`). */
-.vfi-place-alerte { display: none; }
-.vrm-main[data-vfi-ecran] .vfi-place-alerte { display: block; height: 54px; }
-.vfi-place-alerte > .n-os { display: block; height: 46px; margin: 0 16px; border-radius: 10px; }

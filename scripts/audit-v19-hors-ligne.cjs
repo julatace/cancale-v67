@@ -73,6 +73,19 @@ const REGLES = {
     const h = peutAgir({ horsLigne: true, ebay: { x: true } }, q); if (h.ok || h.raison !== 'hors-ligne') vu.push('hors ligne : ' + JSON.stringify(h).slice(0, 80));
     if (peutAgir({ horsLigne: false, ebay: { x: true } }, q).raison === 'hors-ligne') vu.push('éteint en ligne'); return vu;
   },
+  // 4 bis. Plusieurs demandes, UNE phrase : les 255 ensembles d'états possibles, dans les deux ordres d'arrivée, puis au départ de chacune.
+  async ligne(M) {
+    const L = M.m5, P = ['hors', 'envoi', 'attente', 'enattente', 'envoyes', 'enregistre', 'trancher', 'peine'], vu = [];
+    for (let m = 1; m < 1 << P.length; m++) for (const sens of [1, -1]) {
+      const la = P.filter((_, i) => m & (1 << i)), arrivee = sens > 0 ? la : la.slice().reverse();
+      arrivee.forEach((e) => L.demander(e, e));
+      for (let i = 0; i < la.length; i++) { if (L.ligneElue() !== la[i]) vu.push(la.slice(i).join('+') + ' : ' + L.ligneElue()); L.retirer(la[i]); }
+      if (L.ligneElue() !== null) vu.push('une ligne reste après le départ de toutes');
+    }
+    L.demander('x', 'inconnu'); if (L.ligneElue() !== null) vu.push('un état inconnu parle'); L.retirer('x');
+    L.demander('a', 'peine'); L.demander('b', 'peine'); if (L.ligneElue() !== 'a') vu.push('deux demandes égales : la seconde prend la place'); L.retirer('a'); L.retirer('b');
+    return vu.slice(0, 3);
+  },
   // 6. Une réponse encore en route à la déconnexion n'est plus rangée.
   async epoque(M) {
     const { garderReponse, effacerLectures } = M.m3; const vu = []; let finir; const corps = new Promise((r) => { finir = r; });
@@ -94,20 +107,29 @@ const MUTATIONS = [
   ['gestes', 'gestesHorsLigne.js', "'photo', 'photoK', 'title'", "'photo', 'title'", 'photoK redevient un geste'],
   ['gestes', 'gestesHorsLigne.js', "k === 'vinted_annonce_numeros' && CHAMPS", "CHAMPS", 'la règle déborde'],
   ['agir', 'peutAgir.js', "if (F.horsLigne === true) return non('hors-ligne', base);", '', 'le bouton reste allumé hors ligne'],
+  ['ligne', 'ligneReseauRegle.js', "r >= 0 && r < rang", "r >= 0", 'la dernière venue parle'],
+  ['ligne', 'ligneReseauRegle.js', "'hors', 'envoi'", "'envoi', 'hors'", 'l’envoi passe devant « Hors ligne »'],
+  ['ligne', 'ligneReseauRegle.js', "demandes.delete(id); juger();", "demandes.delete(id);", 'une demande partie garde la place'],
   ['epoque', 'memoireLectures.js', "if (epoque !== _epoque) return false;", "", 'rien n’arrête une réponse en route'],
 ];
 // Ce qui se lit dans la source : un seul endroit par notion.
 function source() {
   const app = sansCom(lire('src/App.jsx')), att = sansCom(lire('src/AttenteEcran.jsx')), porte = sansCom(lire('src/PorteConfidentialite.jsx')), copie = sansCom(lire('src/copieEcran.js')), vue = sansCom(lire('src/CopieEcran.jsx'));
   dit(/quandCalme\(/.test(att) && !/quandCalme\(/.test(app), 'S1 un seul endroit décide que l’écran vrai prend la place (AttenteEcran)');
-  dit((app.match(/<LigneReseau\b/g) || []).length === 1 && (vue.match(/<LigneReseau\b/g) || []).length === 1, 'S2 la mention : une dans l’app, la même avant elle (la copie)');
+  // S2 (1er janv. 2027) : autant d'appels qu'on veut dans l'app, mais une seule ligne VISIBLE — le composant ne rend rien s'il n'est pas l'élu
+  // (règle R ligne ; rendu réel : scripts/bancs/ligne-reseau-unique.cjs). Avant l'app, la copie n'en a qu'une, et elle seule passe outre.
+  const comp = sansCom(lire('src/LigneReseau.jsx'));
+  const s2 = (c, a, v) => /montree = dansLaCopie \|\| elue === moi;/.test(c) && /if \(!montree \|\| typeof document/.test(c) && (c.match(/className="vrm-lr"/g) || []).length === 1
+    && !/className="vrm-lr"/.test(a + v) && !/<LigneReseau[^>]*dansLaCopie/.test(a) && (v.match(/<LigneReseau\b/g) || []).length === 1 && /<LigneReseau dansLaCopie/.test(v);
+  dit(s2(comp, app, vue), 'S2 la mention : une seule ligne visible dans l’app, la même avant elle (la copie)');
+  dit(!s2(comp.replace('!montree || ', ''), app, vue) && !s2(comp, app.replace('<LigneReseau ', '<LigneReseau dansLaCopie '), vue), 'mutation « une ligne non élue s’affiche, ou passe outre » : S2 tombe');
   dit(!/setMontage/.test(porte) && !/etaitHorsLigne/.test(app), 'S3 le retour ne remonte ni ne recharge l’écran');
   dit(/st === 'synced' && AUTH\.user\?\.id && !horsLigneMaintenant\(\)/.test(app), 'S4 une lecture servie par l’appareil ne rajeunit jamais l’heure des données');
   dit(/vrm-esp-bandeau/.test(copie), 'S5 la barre du site est dans la copie (le titre ne saute plus)');
   for (const f of ['effacerLectures', 'effacerCopies', 'effacerCopiesEcrans', 'effacerCoffre']) dit(new RegExp(f + '\\(').test(app.slice(app.indexOf('const wipeLocalData'), app.indexOf('const OWNER_MARK'))), `S6 la déconnexion appelle ${f}`);
 }
 (async () => {
-  const E = ['horsLigneRegle.js', 'porteHorsLigne.js', 'gestesHorsLigne.js', 'memoireLectures.js', 'agir/peutAgir.js'];
+  const E = ['horsLigneRegle.js', 'porteHorsLigne.js', 'gestesHorsLigne.js', 'memoireLectures.js', 'agir/peutAgir.js', 'ligneReseauRegle.js'];
   const bon = await charger(E);
   for (const [n, f] of Object.entries(REGLES)) { const v = await f(bon); dit(!v.length, `R ${n}`, v.join(' ; ')); }
   for (const [n, fic, a, b, quoi] of MUTATIONS) { let v; try { v = await REGLES[n](await charger(E, [fic, a, b])); } catch (e) { dit(false, `mutation « ${quoi} »`, String(e.message).slice(0, 120)); continue; } dit(v.length > 0, `mutation « ${quoi} » : ${n} tombe`, v[0] || 'le contrôle ne la voit pas'); }

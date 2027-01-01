@@ -99,7 +99,7 @@ export const MESURE_POSTHOG_CLE = null;     // ex. 'phc_…' (la clé PUBLIQUE d
 // (21 déc., landing-seo — conseil #73 « date de mise à jour visible ») LA DATE DU CONTENU DE CETTE PAGE ET DE /tarifs :
 // à changer QUAND leur texte, leurs offres ou leurs prix changent (pas à chaque mise en ligne). Elle est dite en bas de page,
 // dans les données structurées (`dateModified`) et dans le plan du site (sitemap.xml `lastmod`). AAAA-MM-JJ.
-export const ACCUEIL_MIS_A_JOUR = '2026-12-27';
+export const ACCUEIL_MIS_A_JOUR = '2027-01-01';
 
 // (1er déc., passe conversion) « Sans carte bancaire », sous le bouton du haut. VRAI tant que l'abonnement n'est pas
 // exigé (`vrm_reglages.abonnement_obligatoire` = '0', MESURÉ le 1er déc.) : l'inscription ne passe alors par aucun

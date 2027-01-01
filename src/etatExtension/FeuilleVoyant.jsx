@@ -70,7 +70,10 @@ function Situation({ sit, F, enCours, maintenant, onMaj }) {
   const vivante = React.useRef(sit); vivante.current = sit;
   const monte = React.useRef(true); React.useEffect(() => { monte.current = true; return () => { monte.current = false; }; }, []);
   React.useEffect(() => { setRate(''); }, [sit.code]);
+  const repriseEnCours = React.useRef(false);   // deux touchers de suite : UN ordre
   const reprendre = async () => {
+    if (repriseEnCours.current) return;
+    repriseEnCours.current = true;
     setRate('');
     let ok = true;
     try {
@@ -78,6 +81,7 @@ function Situation({ sit, F, enCours, maintenant, onMaj }) {
       // Sans extension ici (téléphone), le réglage synchronisé suffit : l'ordinateur le lit. Ici, elle doit répondre.
       if (F && F.ext && F.ext.present) ok = !!(r && r.ok);
     } catch (_) { ok = false; }
+    finally { repriseEnCours.current = false; }
     relireEtatExtBientot();
     if (!ok && monte.current) dire(tr('voy.k.reprise'));
   };
