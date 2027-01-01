@@ -6,6 +6,12 @@
 // (`SITES_DEPUIS`), chaque nouveauté DOIT avoir ses quatre traductions (scripts/audit-quoi-de-neuf.cjs).
 // Chargé avec src/nouveautes.js (à la demande), jamais au démarrage.
 export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
+  'inventaire-sans-reseau': {
+    en: ['Offline stock count: sent when back online', 'Count in the garage; VRM sends it once you reconnect.'],
+    es: ['Inventario sin red: se envía al volver', 'Cuenta en el garaje; VRM lo envía al recuperar la red.'],
+    it: ['Inventario offline: parte quando torna la rete', 'Conta in garage; VRM invia appena torna la rete.'],
+    de: ['Inventur offline: Versand bei Netzrückkehr', 'Zähle in der Garage; VRM sendet, sobald das Netz zurück ist.'],
+  },
   'reglages-appliques': {
     en: ['Set it once, VRM applies it', 'Numbers, parcel size, suggestions: everywhere, on every device.'],
     es: ['Lo ajustas una vez, VRM lo aplica', 'N.º, tamaño de paquete, sugerencias: en todos tus dispositivos.'],
