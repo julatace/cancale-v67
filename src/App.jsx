@@ -10014,6 +10014,11 @@ const lireVentesEmail = (garde = 60000) => {
 };
 // La dernière lecture de la liste des ventes de chaque compte (`capturedAt`,
 // rangée par `fetchHarvestOrders` dans `_harvestSeen`) — jamais `updated_at`.
+// (29 déc., revue messages) la règle de Messages (`conversationALire`) : non lue, de moins de 7 jours, et le dernier message PROUVÉ le nôtre ne
+// compte pas. (1er janv. 2027) UNE fonction pour la pastille et le widget : le widget comptait aussi les conversations où le vendeur a répondu.
+const messagesALire = (convs) => { const ret = load(CONVERSATIONS_RETIREES, {}); return convs.filter((x) => !conversationRetiree(ret, x.uid, x) && messageRecent(x.updated_at) && !dernierDeMoiPublie(x.uid, x.id, x.updated_at)).length; };
+// Aucun message à lire, mais aucune boîte relue depuis 7 jours : pas su (`null`), jamais « 0 » sur l'iPhone.
+const messagesALireSu = (convs, comptes) => { const n = messagesALire(convs); if (n > 0) return n; const lu = Math.max(0, ...(comptes || []).map((a) => Number(_harvestSeen[`${(a && a.vinted_user_id) || ''}_inbox`]) || 0)); return lu > 0 && Date.now() - lu >= 7 * 864e5 ? null : n; };
 const lecturesVentesVinted = (comptes) => {
   const out = {};
   for (const a of (comptes || [])) { const u = String((a && a.vinted_user_id) || ''); const t = u ? _harvestSeen[`${u}_orders_sold`] : NaN; if (Number.isFinite(t)) out[u] = t; }
@@ -35360,9 +35365,7 @@ function AppCoeur() {
   const msgNonLus=useMemo(()=>{
     if(!liveStats) return 0;
     if(!Array.isArray(liveStats.unreadConvs)) return liveStats.unread||0;
-    const ret=load(CONVERSATIONS_RETIREES,{});
-    // (29 déc., revue messages) la règle de Messages (`conversationALire`) : le dernier message PROUVÉ le nôtre ne compte pas.
-    return liveStats.unreadConvs.filter(x=>!conversationRetiree(ret,x.uid,x) && messageRecent(x.updated_at) && !dernierDeMoiPublie(x.uid,x.id,x.updated_at)).length;
+    return messagesALire(liveStats.unreadConvs);
   },[liveStats,retireesTick,deMoiTick]);
   // Les ventes Vinted de TOUS les comptes liés, telles que l'écran Ventes les lit
   // (`_acc` posé) : `undefined` pas encore lu · `null` aucune lecture n'a abouti.
@@ -36834,6 +36837,7 @@ function AppCoeur() {
     }
     // (27 déc., Julien : « le porte-monnaie : en attente et disponible ») « En attente » du widget = le montant LU chez Vinted
     // (`pmLu`, posé dans `widgetBase`), comme Aujourd'hui ; « l'argent à venir » (les ventes en cours, tous sites) garde son nom, à part.
+    if (Array.isArray(liveStatsVus.unreadConvs)) base0.unread = messagesALireSu(liveStatsVus.unreadConvs, vintedAccounts);
     const aV = aVenirPour(liveStatsVus.aVenir);
     if (aV.valeur != null && !aV.partiel) base0.aVenir = Math.round(aV.valeur);
     // (30 nov., lot benefices-jours) `ym` : le mois que `caMois` / `ventesMois` comptent (calendrier de l'appareil, celui de
