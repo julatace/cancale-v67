@@ -2,7 +2,7 @@
 export default {
   "eva.titre": "Automatic sending",
   "eva.eteint": "Off",
-  "eva.eteintAide": "Off: no message goes out on its own.",
+  "eva.eteintAide": "Nothing sends by itself",
   "eva.lecture": "Reading this account…",
   "eva.passu": "Setting not read: try again.",
   "eva.regle": "At most {h} an hour, {j} a day",

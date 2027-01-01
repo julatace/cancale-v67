@@ -2,7 +2,7 @@
 export default {
   "eva.titre": "Automatischer Versand",
   "eva.eteint": "Aus",
-  "eva.eteintAide": "Aus: Keine Nachricht geht von allein raus.",
+  "eva.eteintAide": "Nichts geht allein raus",
   "eva.lecture": "Konto wird gelesen…",
   "eva.passu": "Einstellung nicht gelesen: erneut versuchen.",
   "eva.regle": "Höchstens {h} pro Stunde, {j} pro Tag",

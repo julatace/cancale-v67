@@ -29,8 +29,8 @@ const VIDE = [{ id: 'm1', texte: '' }];
 
 // `favori` : le 1er favori de sa liste ({ pseudo, titre, prix, offre, marque, taille }) ou null.
 // Le texte EST la carte : le cadre que les feuilles donnent à toute case (`!important` en couche, src/natif/refonte-messages.css) ferait un cadre
-// dans un cadre. Posé sur l'élément : la seule écriture qui passe devant une couche.
-const nu = (el) => { if (el && !el.dataset.nu) { el.dataset.nu = '1'; for (const [k, v] of [['border', '0'], ['padding', '0'], ['background', 'transparent'], ['box-shadow', 'none'], ['border-radius', '0']]) el.style.setProperty(k, v, 'important'); } };
+// dans un cadre. Le contour de la carte dit la case où l'on écrit. Posé sur l'élément : la seule écriture qui passe devant une couche.
+const nu = (el) => { if (el && !el.dataset.nu) { el.dataset.nu = '1'; for (const [k, v] of [['border', '0'], ['padding', '0'], ['background', 'transparent'], ['box-shadow', 'none'], ['border-radius', '0'], ['outline', 'none']]) el.style.setProperty(k, v, 'important'); } };
 export default function ModelesFavoris({ uid = '', favori = null }) {
   const gardes = MEMOIRE.get(cleMemoire(uid)) || {};   // l'appelant monte un éditeur par compte (`key`)
   const [lu, setLu] = React.useState(gardes.lu);   // undefined : on lit · null : pas su · { source }

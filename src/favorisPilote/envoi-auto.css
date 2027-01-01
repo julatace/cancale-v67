@@ -74,7 +74,10 @@
 .vfl summary { grid-template-columns: minmax(0, 1fr) auto; } .vfl summary > small { grid-column: 1; } .vfl summary::after { grid-column: 2; grid-row: 1 / span 2; align-self: center; }
 .vfi-feuille .vfm-tete h3 { display: none; }   /* la feuille porte déjà ce titre */
 .vfl-attend { min-height: 44px; display: flex; align-items: center; }
-@media (min-width: 1000px) {
+/* La largeur du BLOC décide, pas celle de la fenêtre : l'éditeur s'ouvre aussi dans une colonne étroite. */
+.eva-messages { container-type: inline-size; display: grid; gap: 12px; min-width: 0; }
+.eva-messages > * { min-width: 0; }
+@container (min-width: 760px) {
   .vfm.vfm-msg { grid-template-columns: minmax(0, 1fr) minmax(280px, 380px); column-gap: 24px; align-items: start; }
   .vfm-msg > .vfm-tete { grid-column: 1 / -1; }
   .vfm-msg > .vfm-apercu { grid-column: 2; grid-row: 2 / span 2; }

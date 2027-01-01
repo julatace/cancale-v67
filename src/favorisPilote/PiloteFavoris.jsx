@@ -376,11 +376,11 @@ export default function PiloteFavoris({ comptes = [], uidInitial = '', v4 = fals
   // (28 déc., lot exclus) « Personnes exclues » : taper un pseudo, l'exclure (tous les comptes ou celui-ci), voir la liste, réintégrer.
   const exclusNoeud = <ExclusFavoris uid={uid} nomCompte={nomCompte} nomDe={(u) => ((liste.find((c) => String(c.uid) === String(u)) || {}).nom) || ''} resoudre={apercu && Array.isArray(apercu.resoudre) ? apercu.resoudre : null} headers={() => { const a = sbAuth() || {}; return a.Authorization ? { Authorization: a.Authorization } : {}; }}/>;
   // (1er janv. 2027) `key={uid}` : chaque compte ouvre SES messages gardés en mémoire (ModelesFavoris.jsx `MEMOIRE`), jamais un bloc d'attente.
-  const modelesCorps = <React.Suspense fallback={<div className="vfm vfm-squelette" aria-hidden="true"/>}>
+  const modelesCorps = <div className="eva-messages"><React.Suspense fallback={<div className="vfm vfm-squelette" aria-hidden="true"/>}>
     <ModelesFavoris key={'m' + uid} uid={uid} favori={premierFavori(apercu)}/>
     <LotFavoris key={'l' + uid} uid={uid} favori={premierFavori(apercu)}/>
     {exclusNoeud}
-  </React.Suspense>;
+  </React.Suspense></div>;
   const modelesNoeud = modelesOuverts ? modelesCorps : null;
   // (27 déc.) Allumés : la barre (envoyés, à venir, écartés, le prochain ou la raison de l'arrêt) remplace la phrase du robot.
   const avance = avanceApp({ auto: vue && vue.auto, presences, uid, maintenant: Date.now(), apercu });

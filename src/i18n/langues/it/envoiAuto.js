@@ -2,7 +2,7 @@
 export default {
   "eva.titre": "Invio automatico",
   "eva.eteint": "Spento",
-  "eva.eteintAide": "Spento: nessun messaggio parte da solo.",
+  "eva.eteintAide": "Niente parte da solo",
   "eva.lecture": "Leggo questo account…",
   "eva.passu": "Impostazione non letta: riprova.",
   "eva.regle": "Al massimo {h} all’ora, {j} al giorno",

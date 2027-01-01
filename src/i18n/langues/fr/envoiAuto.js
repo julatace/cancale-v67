@@ -2,7 +2,7 @@
 export default {
   "eva.titre": "Envoi automatique",
   "eva.eteint": "Éteint",
-  "eva.eteintAide": "Éteint : aucun message ne part seul.",
+  "eva.eteintAide": "Rien ne part seul",
   "eva.lecture": "Je lis ce compte…",
   "eva.passu": "Réglage pas lu : réessaie.",
   "eva.regle": "{h} par heure, {j} par jour au plus",
