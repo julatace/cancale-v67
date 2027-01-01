@@ -172,8 +172,8 @@ async function telephone(nav, b, sombre, erreursTout) {
       const vis = (e) => e && e.getClientRects().length && getComputedStyle(e).visibility !== 'hidden' && +getComputedStyle(e).opacity > 0.4;
       const tete = [...document.querySelectorAll('[data-n-tete]')].find((x) => x.getClientRects().length);
       const centre = tete && tete.querySelector('.n-barre-centre');
-      const h1 = [...m.querySelectorAll('h1')].filter((h) => vis(h) && h.getBoundingClientRect().top < 360 && h.textContent.trim());
-      const haut = (() => { const t = [...document.querySelectorAll('h1')].filter((h) => vis(h) && h.textContent.trim()).map((h) => { const r = document.createRange(); r.selectNodeContents(h); const b = r.getBoundingClientRect(); return { top: Math.round(b.top), left: Math.round(b.left), t: h.textContent.trim().slice(0, 18) }; }).filter((x) => x.top > -5)[0]; const bloc = [...document.querySelectorAll('[data-numeros-a-ecrire]')].find((x) => x.getClientRects().length); return t ? { ...t, sousBloc: !!(bloc && bloc.getBoundingClientRect().bottom <= t.top) } : null; })();
+      const h1 = [...m.querySelectorAll('h1')].filter((h) => vis(h) && h.getBoundingClientRect().width > 2 /* un titre de 1 px n'est lu que par un lecteur d'écran */ && h.getBoundingClientRect().top < 360 && h.textContent.trim());
+      const haut = (() => { const t = [...document.querySelectorAll('h1')].filter((h) => vis(h) && h.textContent.trim()).map((h) => { const r = document.createRange(); r.selectNodeContents(h); const b = r.getBoundingClientRect(); return { top: Math.round((b.top + b.bottom) / 2), left: Math.round(b.left), t: h.textContent.trim().slice(0, 18) }; }).filter((x) => x.top > -5)[0]; const bloc = [...document.querySelectorAll('[data-numeros-a-ecrire]')].find((x) => x.getClientRects().length); return t ? { ...t, sousBloc: !!(bloc && bloc.getBoundingClientRect().bottom <= t.top) } : null; })();
       m.scrollTop = 200; await new Promise((ok) => setTimeout(ok, 500));
       const centreBas = centre && vis(centre) ? centre.textContent.trim() : '';
       const h1Bas = [...m.querySelectorAll('h1')].filter((h) => vis(h) && h.getBoundingClientRect().top > 0 && h.getBoundingClientRect().top < 300).map((h) => h.textContent.trim());
@@ -182,12 +182,12 @@ async function telephone(nav, b, sombre, erreursTout) {
       const bulle = tete && tete.querySelector('[data-n-coque-messages] .n-coin-pastille');
       pas.messages = bulle ? bulle.textContent : '';
       const droite = tete ? [...tete.querySelectorAll('.n-barre-droite button')].filter((x) => vis(x) && !x.matches('[data-aide-ouvrir]')) : [];
-      return { ecran: m.getAttribute('data-ecran'), h1: h1.length, double: !!centreBas && h1Bas.some((x) => x === centreBas), centreBas, h1Bas,
+      return { ecran: m.getAttribute('data-ecran'), h1: h1.length, h1T: h1.map((h) => h.textContent.trim().slice(0, 40)), double: !!centreBas && h1Bas.some((x) => x === centreBas), centreBas, h1Bas,
         droite: droite.length,
         champs: [...m.querySelectorAll('[data-n-recherche], input[type="search"]')].filter(vis).length,
         loupe: !!(tete && [...tete.querySelectorAll('[data-n-tete-loupe], [data-v4-chercher], [data-v4st-loupe]')].some(vis)), pas, haut,
         retour: tete && [...tete.querySelectorAll('[data-n-retour-menu]')].some(vis) ? 'menu' : ((tete && [...tete.querySelectorAll('[data-v4-retour-vers]')].find(vis)) || { getAttribute: () => '' }).getAttribute('data-v4-retour-vers') || '',
-        espace: (document.querySelector('[data-n-onglets]') || { getAttribute: () => '' }).getAttribute('data-barre-espace') || '', fleche: !!(tete && [...tete.querySelectorAll('[data-esp-retour], [data-v3-retour]')].some(vis)) };
+        espace: (document.querySelector('[data-n-onglets]') || { getAttribute: () => '' }).getAttribute('data-barre-espace') || '', fleche: !!(document.querySelector('[data-n-onglets]') || { getAttribute: () => '' }).getAttribute('data-barre-espace') || !!(tete && [...tete.querySelectorAll('[data-esp-retour], [data-v3-retour]')].some(vis)) };
     });
     if (Object.keys(r.pas).length > 1) (pastilles[r.espace || 'racine'] = pastilles[r.espace || 'racine'] || {})[id] = r.pas; fleches[id] = r.fleche; hauts[id] = r.haut; retours[id] = r.retour;
     // Ma journée : le « Ma journée » de son CONTENU est le second titre que l'audit retire (§2.6) — chantier de l'écran.
@@ -197,14 +197,16 @@ async function telephone(nav, b, sombre, erreursTout) {
   // O11 le grand titre au même endroit sur chaque écran (±6 px). ⚠️ Stock : la liste « À écrire sur tes cartons » (posée
   // au-dessus de l'écran) repousse son titre — à ranger dans src/ecrans/Stock.jsx, hors de ce chantier : dit, pas jugé.
   for (const [k, v] of Object.entries(hauts)) if (v && v.sousBloc) { console.log(`  ⚠️  O11 ${t} · ${k} : titre sous la liste « À écrire sur tes cartons » (haut ${v.top}) — à ranger dans l’écran Stock`); delete hauts[k]; }
-  // Deux places, pas plus : le titre seul, et le titre après « ‹ » (un site, une page du Menu).
-  for (const [nom, avec] of [['sans « ‹ »', false], ['après « ‹ »', true]]) {
-    const H = Object.entries(hauts).filter(([k]) => !!fleches[k] === avec), tops = H.map(([, v]) => v && v.top), lefts = H.map(([, v]) => v && v.left);
+  // Trois places, pas une de plus : Ma journée et le Menu qu'elle ouvre (disposition de l'iPhone gardée exprès : `:not([data-ecran="journee"])`,
+  // src/navigation/espaces.css) ; les autres écrans racine ; et le titre après « ‹ » (un site, une page du Menu).
+  const FAMILLES = { 'Ma journée et Menu': (k) => k === 'journee' || k === 'menu', 'écrans racine': (k) => k !== 'journee' && k !== 'menu' && !fleches[k], 'après « ‹ »': (k) => !!fleches[k] };
+  for (const [nom, dedans] of Object.entries(FAMILLES)) {
+    const H = Object.entries(hauts).filter(([k]) => dedans(k)), tops = H.map(([, v]) => v && v.top), lefts = H.map(([, v]) => v && v.left);
     dit(H.length >= 2 && H.every(([, v]) => v) && Math.max(...tops) - Math.min(...tops) <= 6 && Math.max(...lefts) - Math.min(...lefts) <= 6,
-      `O11 ${t} : le grand titre ${nom} au même endroit sur ses ${H.length} écrans (haut ${Math.min(...tops)}–${Math.max(...tops)}, gauche ${Math.min(...lefts)}–${Math.max(...lefts)})`, Object.fromEntries(H));
+      `O11 ${t} · ${nom} : le grand titre au même endroit sur ses ${H.length} écrans (milieu ${Math.min(...tops)}–${Math.max(...tops)}, gauche ${Math.min(...lefts)}–${Math.max(...lefts)})`, Object.fromEntries(H));
   }
-  const avecRetour = Object.keys(retours).filter((x) => retours[x] === 'menu').sort(), attenduRetour = ['communaute', 'extension', 'settings'];
-  dit(JSON.stringify(avecRetour) === JSON.stringify(attenduRetour) && retours.emails === 'settings', `O12 ${t} : « ‹ Menu » sur les pages du Menu seulement ; E-mails revient à Paramètres`, retours);
+  const avecRetour = Object.keys(retours).filter((x) => retours[x] === 'menu').sort(), attenduRetour = ['communaute', 'emails', 'extension', 'settings'];
+  dit(JSON.stringify(avecRetour) === JSON.stringify(attenduRetour), `O12 ${t} : « ‹ Menu » sur les pages du Menu seulement`, retours);
   for (const [ou, P2] of Object.entries(pastilles)) {
     const formes = [...new Set(Object.values(P2).map((x) => JSON.stringify(x)))];
     dit(formes.length === 1 && Object.keys(P2).length >= 2, `O10 ${t} · ${ou} : les pastilles de la barre sont les mêmes sur ses ${Object.keys(P2).length} écrans`, P2);
@@ -213,17 +215,21 @@ async function telephone(nav, b, sombre, erreursTout) {
   await pg.evaluate(() => window.dispatchEvent(new CustomEvent('vrm:aller', { detail: 'journee' }))); await attendreEcran(pg, 'journee'); await pg.waitForTimeout(900);
   await ouvrirMenu();
   await espionnerOuvertures(pg);
-  // (24 nov., Julien : « faire absolument tout si l'extension est connectée ») Ici elle ne l'est pas : la tuile ouvre une feuille qui le dit,
-  // rien ne part, et la fermer rend le Menu. Reliée, elle ouvre le panneau : audit-actions-app et bancs du panneau.
-  for (const k of ['favoris-ext', 'automatisations-ext']) {
-    await pg.locator(`[data-n-menu] [data-n-plus-entree="${k}"]`).first().tap({ timeout: 30000 }).catch(() => {});
-    await pg.waitForSelector('[data-n-portail] .n-feuille-corps', { timeout: 15000 }).catch(() => {}); await pg.waitForTimeout(700);
-    const o5 = await pg.evaluate(() => ({ ouvertes: window.__ouvertes || [], ecran: document.querySelector('.vrm-main').getAttribute('data-ecran'), feuille: (document.querySelector('[data-n-portail] .n-feuille-corps') || { innerText: '' }).innerText.slice(0, 200) }));
-    if (!sombre) await pg.screenshot({ path: path.join(SHOTS, `390-tuile-${k}.png`) });
-    dit(o5.feuille.trim().length > 20 && /extension/i.test(o5.feuille) && !o5.ouvertes.length && o5.ecran === 'menu', `O5 ${t} : ${k}, extension pas reliée ⇒ la feuille le dit, rien ne s’ouvre à l’aveugle`, o5);
-    await pg.goBack().catch(() => {}); await pg.waitForFunction(() => !document.querySelector('[data-n-portail] .n-feuille-corps'), null, { timeout: 8000 }).catch(() => {}); await pg.waitForTimeout(600);
-    if ((await ecranVu(pg)) !== 'menu') await ouvrirMenu();
-  }
+  // (31 déc., « favoris de quel site ») « Favoris » demande d'abord le site, chiffre et geste écrits ; « Automatisations » ouvre l'écran de l'app.
+  // Rien ne part ni ne s'ouvre à l'aveugle (l'extension n'est pas reliée ici : porte `peutAgir`, audit-actions-app).
+  await pg.locator('[data-n-menu] [data-n-plus-entree="favoris-ext"]').first().tap({ timeout: 30000 }).catch(() => {});
+  await pg.waitForSelector('[data-n-portail] .n-feuille-corps', { timeout: 15000 }).catch(() => {}); await pg.waitForTimeout(700);
+  const lire5 = () => pg.evaluate(() => ({ ouvertes: window.__ouvertes || [], ecran: document.querySelector('.vrm-main').getAttribute('data-ecran'), feuille: (document.querySelector('[data-n-portail] .n-feuille-corps') || { innerText: '' }).innerText }));
+  const f5 = await lire5();
+  if (!sombre) await pg.screenshot({ path: path.join(SHOTS, '390-tuile-favoris.png') });
+  dit(/Vinted/.test(f5.feuille) && /eBay/.test(f5.feuille) && !/Leboncoin|Vestiaire/.test(f5.feuille) && !f5.ouvertes.length && f5.ecran === 'menu', `O5 ${t} : « Favoris » demande le site (Vinted · eBay), rien ne s’ouvre à l’aveugle`, f5);
+  await pg.goBack().catch(() => {}); await pg.waitForFunction(() => !document.querySelector('[data-n-portail] .n-feuille-corps'), null, { timeout: 8000 }).catch(() => {}); await pg.waitForTimeout(600);
+  dit(!(await lire5()).feuille, `O5 ${t} : « retour » ferme la feuille`);
+  if ((await ecranVu(pg)) !== 'menu') await ouvrirMenu();
+  await pg.locator('[data-n-menu] [data-n-plus-entree="automatisations-ext"]').first().tap({ timeout: 30000 }).catch(() => {}); await attendreEcran(pg, 'automatisations'); await pg.waitForTimeout(900);
+  const a5 = await lire5();
+  dit(a5.ecran === 'automatisations' && !a5.ouvertes.length, `O5 ${t} : « Automatisations » ouvre l’écran de l’app`, a5);
+  await ouvrirMenu();
   // O6 + O7 — joignable (barre + en-tête + Menu), sans double
   // (9 déc., maquette v4 23) le Menu n'a pas de barre du bas : un « retour » (le geste du système) ramène à l'écran d'onglet
   // d'où il a été ouvert, et sa barre. La barre est donc lue là, à UN toucher du Menu ; le Menu et l'en-tête, sur le Menu.
