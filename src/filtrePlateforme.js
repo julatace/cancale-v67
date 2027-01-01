@@ -16,6 +16,7 @@
 //     nommée (`vrm_filtre_plateformes`, jamais synchronisée : elle ne touche à aucune donnée).
 // Gardien : scripts/bancs/filtre-plateformes.cjs (rendu) et scripts/audit-filtre-plateformes.cjs (la règle).
 import { IDS_PLATEFORMES, nomPlateforme } from './plateformes.js';
+import { plateformeCachee } from './plateformesVisibles.js';
 import { lireLocal, ecrireLocal, lireJSON } from './stockageSur.js';
 
 export const TOUTES = 'toutes';
@@ -97,10 +98,12 @@ function choixValide(v) {
   return p.length > 0 && p.every(connu) && new Set(p).size === p.length;
 }
 export { choixValide as choixPlateformeValide };
+// (1er janv. 2027) Un site caché (Leboncoin, Vestiaire : 30 déc.) n'a pas de pilule, même quand le compte y a des articles : ils restent
+// dans la liste et dans le total, seul le filtre ne les nomme plus.
 export function optionsSites(lignes, o = {}) {
   const n = nombresPlateformes(lignes);
   const pasLus = new Set((o && Array.isArray(o.pasLus) ? o.pasLus : []).filter(connu));
-  return ORDRE_FILTRE.filter((s) => n[s] > 0 || pasLus.has(s)).map((s) => (n[s] > 0 ? { cle: s, n: n[s] } : { cle: s, n: null, pasLu: true }));
+  return ORDRE_FILTRE.filter((s) => !plateformeCachee(s) && (n[s] > 0 || pasLus.has(s))).map((s) => (n[s] > 0 ? { cle: s, n: n[s] } : { cle: s, n: null, pasLu: true }));
 }
 export function sitesEffectifs(choix, options) {
   const ok = new Set((Array.isArray(options) ? options : []).filter((o) => o && !o.pasLu).map((o) => o.cle));

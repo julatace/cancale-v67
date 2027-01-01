@@ -2080,8 +2080,12 @@ function StockMeubles({ locate = null, placeNum = null, onPlaced = null, account
     caseInfo: (mid, i) => {
       // (1er déc., lot etagere-plusieurs) Une case peut porter PLUSIEURS articles côte à côte : `articles` (chacun SON N°, sa
       // photo, son état), `places` (combien la case tient, src/caseCapacite.js). Les champs d'hier décrivent le premier.
+      // (1er janv. 2027) DEUX articles sous ce N°, aux photos différentes : la case n'en montre aucune. Avant, celle du premier lu s'affichait —
+      // elle affirmait lequel des deux est dans la case (§5 : mieux vaut un blanc qu'un faux).
+      const photoCase = (k, o) => { const ph = doublonsStock.has(k) ? new Set((fichesParCle[k] || []).map((x) => (x && x.photo ? photoKey(x.photo) || x.photo : '')).filter(Boolean)) : null;
+        return ph && ph.size > 1 ? { photo: null, photoDouteuse: true } : { photo: o.photo || null }; };
       const decrire = (k0) => { const o = ficheParCle[k0]; if (!o) return { num: String(k0), cle: String(k0), etat: '', double: false, notee: true, photo: null };
-        const k = cleDeFiche(o); const e = rangeeEtat(o); return { num: String(o.numero), cle: k, etat: estVendu(o) ? 'vendue' : e === 'plusenligne' ? 'plusenligne' : e === 'aposter' || (o.aPoster && !o.actuelle) ? 'aposter' : '', double: doublonsStock.has(k), photo: o.photo || null, titre: o.title || '',
+        const k = cleDeFiche(o); const e = rangeeEtat(o); return { num: String(o.numero), cle: k, etat: estVendu(o) ? 'vendue' : e === 'plusenligne' ? 'plusenligne' : e === 'aposter' || (o.aPoster && !o.actuelle) ? 'aposter' : '', double: doublonsStock.has(k), ...photoCase(k, o), titre: o.title || '',
           statut: statutDe(k) }; };
       const kc = String(mid) + ':' + Number(i);
       if (cacheCases.has(kc)) return cacheCases.get(kc);
