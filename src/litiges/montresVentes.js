@@ -5,7 +5,7 @@ import React from 'react';
 const par = new Map(), abonnes = new Set();
 const prevenir = () => { for (const f of abonnes) { try { f(); } catch (_) { /* rien */ } } };
 export function usePublierMontrees(txs) {
-  const id = React.useId(), cle = [...new Set((txs || []).map((t) => String(t || '').trim()).filter((t) => /^\d{4,24}$/.test(t)))].sort().join(',');
+  const id = React.useId(), cle = [...new Set((txs || []).map((t) => String(t || '').trim()).filter((t) => /^(\d{4,24}|ebay:[\w!-]{4,60})$/.test(t)))].sort().join(',');
   React.useEffect(() => { if (!cle) return undefined; par.set(id, cle.split(',')); prevenir(); return () => { par.delete(id); prevenir(); }; }, [id, cle]);
 }
 export const montreesVentes = () => new Set([...par.values()].flat());
