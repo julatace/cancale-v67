@@ -14,6 +14,7 @@
 //    blocage dit SON geste (« Catégorie à choisir · Choisir ») ; « Terminer plus tard » ferme, tout reste (la fiche garde
 //    `atelierPub`, la file garde ses tâches) et se reprend depuis l'article (« En attente »).
 import React from 'react';
+import { FermeAuRetourUi } from '../ui/retour.jsx';   // (1er janv.) le « retour » et le glisser la ferment aussi
 import { tr } from '../i18n/index.js';
 import { estIOS } from '../navigateurExtension.js';
 // (15 déc.) Julien : « l’extension sur iPhone ne permet pas de publier » ⇒ sur iPhone, jamais « le robot te demandera » : « depuis l’ordinateur ».
@@ -720,6 +721,7 @@ function FeuilleChoisir({ choisir, fiche, ebayCats, onFermer, onRepondre }) {
   } else corps = <p className="atv-note">{tr('atvp.surLeSite', { site: NOMS[site] })}</p>;
   return (
     <div className="atv-feuille-couche" data-atvp-feuille={site + ':' + champ}>
+      <FermeAuRetourUi fermer={onFermer}/>
       <div className="atv-voile" onClick={onFermer} aria-hidden="true"/>
       <div className="atv-feuille" role="dialog" aria-modal="true" aria-label={tr('atvp.choisirTitre', { champ: nomChamp(champ) })}>
         <span className="atv-poignee" aria-hidden="true"/>
