@@ -9,7 +9,7 @@ Exécution de `2026-12-31-revue-critique.md`. Rien n'est en ligne : captures ava
 - **5, 21, 22, 24** Notifications (« cet appareil ne reçoit rien »), « Tout va bien ? » (à régler d'abord), Premiers pas (étapes faites repliées), L'IA (ce qu'elle fait, tant qu'il n'y a rien).
 - **6** Carte Starter : quatre droits ouverts, le reste sous « Tout voir ».
 - **8, 16, 17, 29** Publier : la première étape ne montre que les sources ; en série, « Valider » mène au suivant, un seul avant / après, le compte en premier.
-- **9, 32** Compte neuf : le même dessin partout, trois étapes, exemples ; à l'ordinateur aussi.
+- **9, 32** Compte neuf : le même dessin partout, trois étapes, exemples ; à l'ordinateur aussi ; un vendeur eBay seul n'y voit ni Vinted ni l'extension (`src/premiersPas/etapesVide.js`).
 - **12, 13** Automatisations : une rangée quand c'est éteint, « Allumé sur … », combien tournent.
 - **15** Stock : « Il te manque N places ».
 - **18, 19, 20** Statistiques : une seule période, qui commande les cases ; « Mes achats » et « Mon argent » ; « Ce que tes chiffres disent » (`src/graphes/conclusions.js`, trois au plus, chacune avec sa base et sa preuve) ; une seule année ⇒ plus de « Meilleure année » identique au total.
@@ -26,3 +26,5 @@ Exécution de `2026-12-31-revue-critique.md`. Rien n'est en ligne : captures ava
 
 ## Contrôles
 `scripts/audit-accompagne.cjs --mutation`, `scripts/bancs/ext-revue-31dec.cjs`, `scripts/bancs/coup-doeil-app.cjs`. Les contrôles d'archive sont rouges tant que le zip et la version ne sont pas refaits (à l'intégration).
+
+⚠️ 1er janv. 2027 : plusieurs contrôles écrits avec l'année en dur rougissent depuis minuit (factures « FA-2026-… », date courte « ven. 12 nov. », limite de l'heure), sans rapport avec cette branche.

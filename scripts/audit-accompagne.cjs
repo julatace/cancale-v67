@@ -70,8 +70,15 @@ async function CC(mut) {
   c(!G.conclusionsStats({ arts: art(4) }).length && G.conclusionsStats({ arts: art(5) })[0].sur100 === 45, 'ce qu’il reste : cinq ventes connues au moins');
   return e;
 }
+// V — l'écran vide suit SES sites : un vendeur eBay seul n'est jamais envoyé vers Vinted ni vers l'extension.
+async function V(mut) {
+  const { etapesVide } = await charger('src/premiersPas/etapesVide.js', mut), k = (r) => etapesVide(r).map((x) => x[0]).join(), e = [];
+  if (k({ sites: ['ebay'] }) !== 'ebay,arrive') e.push('eBay seul : ' + k({ sites: ['ebay'] }));
+  for (const r of [null, undefined, {}, { sites: [] }, { sites: ['vinted'] }, { sites: ['vinted', 'ebay'] }]) if (k(r) !== 'extension,ouvrir,arrive') e.push('pas su ou Vinted : ' + JSON.stringify(r));
+  return e;
+}
 (async () => {
-  for (const [n, f] of [['K', K], ['O', O], ['A', A], ['C', CC]]) { const e = await f(null); dit(!e.length, n + ' ' + e.join(' · ')); }
+  for (const [n, f] of [['K', K], ['O', O], ['A', A], ['C', CC], ['V', V]]) { const e = await f(null); dit(!e.length, n + ' ' + e.join(' · ')); }
   const LG = ['fr', 'en', 'es', 'it', 'de'], D = {}; for (const l of LG) D[l] = (await charger(`src/i18n/langues/${l}/accompagne.js`)).default;
   const vars = (v) => [...new Set((typeof v === 'string' ? v : Object.values(v || {}).join(' ')).match(/\{\w+\}/g) || [])].sort().join();
   for (const k of Object.keys(D.fr)) for (const l of LG) dit(D[l][k] != null && vars(D[l][k]) === vars(D.fr[k]), `T ${k} en ${l}`);
@@ -80,7 +87,7 @@ async function CC(mut) {
   if (process.argv.includes('--mutation')) {
     const M = [[K, ['v.dort && typeof v.dort === \'object\' && v.enVente', 'v.dort']], [K, ['catch (_) { return true; } });\n}\n// À refaire', 'catch (_) { return false; } });\n}\n// À refaire']], [K, ['calculsOuverts === true', 'true']], [K, ['maintenant - at > AGE_CALCUL_MS', 'false']],
       [O, ["'republier', 'favoris', 'autos', 'comptes'", "'republier', 'compta', 'autos', 'comptes'"]], [O, ["plan === 'extension' ? COURTES_STARTER : ", '']], [A, ['m[u] === true', 'm[u] !== undefined']],
-      [CC, ['if (s && Number(s.n) > 0)', 'if (s)']], [CC, ['c: k ? Math.round(Number(s.cout) * 100) : null', 'c: Math.round(Number(s.cout) * 100)']], [CC, ['C.k >= MIN_RESTE && ', '']]];
+      [CC, ['if (s && Number(s.n) > 0)', 'if (s)']], [CC, ['c: k ? Math.round(Number(s.cout) * 100) : null', 'c: Math.round(Number(s.cout) * 100)']], [CC, ['C.k >= MIN_RESTE && ', '']], [V, [" && !r.sites.includes('vinted')", '']]];
     for (const [f, m] of M) { let e; try { e = await f(m); } catch (x) { e = []; ko++; console.log('  ❌ ' + x.message); } dit(e.length > 0, 'mutation attrapée : ' + m[1].slice(0, 50)); }
   }
   console.log(`${ko ? '❌' : '✅'} audit-accompagne : ${ok} verts, ${ko} rouges`); process.exit(ko ? 1 : 0);

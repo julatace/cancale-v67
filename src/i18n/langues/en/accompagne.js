@@ -67,4 +67,6 @@ export default {
   "modif.r.prix": "price {a} → {b}",
   "va.l.stats": "Your numbers will arrive here.",
   "va.a.tout": "Listings, sales and purchases arrive",
+  "va.e.ebay": "Connect your eBay account",
+  "va.s.ebay": "Through eBay’s official sign-in",
 };
