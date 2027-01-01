@@ -61,6 +61,28 @@ Cela ne concerne que la **toute première** ouverture sur un appareil : ensuite 
 - **annonces-nouvel-article N4** : le menu pouvait se refermer pendant un délai fixe ; on le rouvre jusqu'à ce que l'entrée reçoive le toucher.
   Vert deux fois sur deux ici ; le rouge de la CI n'a pas été reproduit.
 
+- **argent-pas-calcule A** : **défaut d'app**. Processeur ralenti : « Pas encore calculé » peint pendant 3 s alors que le calcul tournait (la patience de
+  l'écran finissait avant lui). Elle dure maintenant autant que le calcul, plus 1 s. Banc : `BANC_CPU=4`, rouge avant, vert après (390 et 1512).
+- **messages-etat-frais, témoin** : le banc lisait la **copie** à la place de l'écran et cliquait dans le vide. Il attend l'écran vrai. En le
+  rejouant avec un vrai toucher, il a montré un défaut d'app (ci-dessous).
+
+## Un toucher pendant l'ouverture : trois défauts d'app, corrigés
+À la 2ᵉ ouverture, la copie se peint avant que l'app réponde. Le toucher est gardé puis refait, mais :
+1. **la barre d'onglets** : le vrai bouton n'était jamais reconnu (la copie retire `data-n-onglet`). « Argent » s'enfonçait, rien ne s'ouvrait ;
+2. **une conversation** dont l'aperçu dit « accepté », « envoyé », « payé » : prise pour un geste qui engage, donc jamais refaite ;
+3. **tous les onglets, pas seulement à l'ouverture** : le filet qui force l'écran au bout de 1,5 s ne faisait plus rien depuis le 27 déc.
+   (`src/poseEgale.js` ignorait une valeur déjà demandée, même pas affichée). Les lectures retardaient l'écran, l'onglet déjà allumé.
+
+Toucher posé sur la copie ⇒ Argent ouvert, compté depuis la copie (390) :
+
+| processeur | avant | toucher reconnu, sans le filet | les deux |
+|---|---|---|---|
+| ralenti 4 fois | jamais | 2,3 à 15,7 s | 4,2 et 4,7 s |
+| ralenti 8 fois | jamais | 20 à 36 s, un passage perdu | 9,3 s |
+
+Les vrais gestes qui engagent ne sont toujours jamais refaits. Bancs : `copie-premier-toucher`, `messages-etat-frais`, `audit-toucher-copie`,
+`audit-v18-fluide` P4. Pas mesuré sur un vrai téléphone.
+
 ## Point 7 : trois causes
 1. Un morceau **préchargé** (`lazySur(...).precharger`) se disait prêt sans attendre la feuille de style demandée par la copie. Explication
    probable des trois tuiles (« Aujourd'hui », « Cette semaine », « Ce mois ») passées de deux rangées à une sous WebKit.
@@ -83,3 +105,35 @@ ventes-avant-arriere-plan 1 692, lent-recharge 5 452. Relevé toucher par touche
 - `iphone-reprise` **B5** « menu ouvert, toucher E-mails y va et le ferme » : rouge.
 - `audit-revue-argent-resume` **R2** : déjà rouge sur `claude/v21-b`.
 - Messages : 0,8 lecture par minute (1,0 avant).
+
+## Soir du 1er janvier : vitesse mesurée, Favoris, feuilles partagées
+
+**« Première ouverture allégée » était bien une régression** (parcours-iphone, 390, ÷4, Chromium, passages alternés ; total des 63 étapes) : en ligne
+(7f9ea36e8f) 44,2 / 45,0 s · allégée (476a8f396b) 43,2 / 51,5 s, avec 2 rouges P3 · v23 (9ed1a4afad, allègement retiré) 43,8 / 47,4 s.
+Aucun WebKit ici : ce sont des mesures Chromium.
+
+| étape restée « plus lente » | ce que dit la mesure répétée |
+|---|---|
+| Ventes avant arrière-plan | bruit : médiane 3 348 ms avant (24 mesures), 2 730 ms sur v23 (15). Filet de 1,5 s coupé : aussi lent, innocent |
+| vente ouverte | bruit : 907/922 avant, 1 124/1 127/814 sur v23 |
+| Menu | le banc chronomètre la forme d'attente (0 entrée). Vraies entrées : 1 222 ms avant, 1 042 ms sur v23 (4 mesures) |
+
+Lenteur commune aux deux versions, **non corrigée** : « Vinted » rouvre le dernier onglet gardé (Messages) ; un toucher sur Ventes pendant ce temps
+attend la fin de son rendu (2 à 5 s, ÷4).
+
+**Favoris** (`PiloteFavoris.jsx`) : compte sans favori, un autre compte essayé. Avant : gris, « aucun favori », gris, liste. Après : gris, liste. 8 s au
+plus ; lecture ratée et choix du compte inchangés. Banc favoris-iphone I11 : rouge avant, vert après.
+
+**Achats recomposé quand sa feuille arrive** (`reperes-fixes`, WebKit en CI) : Vite ne fait attendre une feuille de style qu'au PREMIER morceau qui la
+demande ; le second se rendait sans sa mise en page. Corrigé à la construction (`scripts/_feuille-partagee.cjs`, tous les écrans), audit
+`audit-feuille-partagee`, profil `neuf-lent` : rouge avant (« Aujourd'hui » 15 → 29, la signature de la CI), vert après. À confirmer par la CI WebKit.
+
+**messages-favoris-21dec M2, favoris-iphone I8, favoris-centre C5** : un texte lu vide, à l'ordinateur pour M2. Cause PROBABLE, pas reproduite ici : la liste
+encore derrière la forme d'attente. « Prêt » exige maintenant une liste visible ; si M2 rougit encore, il nomme ce qui cache la ligne.
+
+**groupesPro** : publie vers le serveur 17 s après l'ouverture, aucun écran ne le lit à l'ouverture (report déjà annulé).
+
+### Vus, hors de la zone
+- `squelette-a-sa-place` : le banc ignore les os « ensos » ajoutés par 54a0be7d8f.
+- `attente-fixe`, `visuel-annonces` : mêmes rouges sur la version d'avant.
+- budget-vitesse « Ma journée (appareil neuf) » : 33 Ko au-dessus sur 476a8f396b, cause non prouvée ; plafond inchangé.

@@ -51,7 +51,7 @@ const MUTATIONS = {
 async function jouer(W, mut) {
   const seul = mut || '', veut = (...c) => !seul || c.includes(seul);
   const contexte = async (o) => { const c = await W.contexte({ sombre: !CLAIR, ...o }); if (mut) { const m = MUTATIONS[mut]; if (m.js) await c.addInitScript(m.js); if (m.css) await c.addInitScript((css) => { const f = () => { const s = document.createElement('style'); s.textContent = css; document.documentElement.appendChild(s); }; if (document.documentElement) f(); else document.addEventListener('readystatechange', f, { once: true }); }, m.css); } return c; };
-  const pret = (pg) => W.attendreQue(pg, () => { const r = document.querySelector('[data-vmf]'); return r && r.getAttribute('data-vmf-lecture') === 'non' && document.querySelector('[data-vfi-rangee], .vfi-vide') ? true : null; }, null, DEV ? 170000 : 60000);
+  const pret = (pg) => W.attendreQue(pg, () => { const r = document.querySelector('[data-vmf]'); return r && r.getAttribute('data-vmf-lecture') === 'non' && !r.closest('.vrm-attente-cache, [data-copie-ecran]') && r.querySelector('[data-vfi-rangee], .vfi-vide') ? true : null; }, null, DEV ? 170000 : 60000);
   const lire = (pg) => pg.evaluate(LIRE).catch(() => null);
   if (veut('I1', 'I2', 'I3', 'I4', 'I5', 'I8', 'I9')) {
     W.poser({}); const ctx = await contexte({}); const pg = await W.ouvrir(ctx); await pret(pg);
@@ -115,6 +115,14 @@ async function jouer(W, mut) {
     dit(r.off.length >= 2 && r.off.every(Boolean) && r.dit && !r.q && !W.commandes().length, 'I2', 'extension pas connectée : gestes éteints, la raison dite, rien n\'est parti', r); await ctx.close();
   }
   if (!seul) { W.poser({ vide: true, offres: false }); const ctx = await contexte({}); const pg = await W.ouvrir(ctx); await pret(pg); await attendre(1200); await photo(pg, 'vide'); const t = await pg.evaluate(() => { const e = document.querySelector('.vfi-vide'); return e ? e.innerText.trim() : ''; }); dit(t && !/\b0\b/.test(t), 'I8', 'vide : une phrase, aucun zéro', t); await ctx.close(); }
+  // I11 (1er janv. 2027) le compte ouvert n'a aucun favori, un autre compte est essayé (réponse retenue 2,5 s) : gris, puis UN état. Jamais
+  // « aucun favori », puis gris, puis autre chose.
+  if (veut('I11')) for (const cas of ['rien nulle part', 'un autre compte en a']) {
+    W.poser({ vide: true, offres: false, autreLent: 2500, ...(cas === 'un autre compte en a' ? { autreListe: W.desFavoris(12) } : {}) });
+    const ctx = await contexte({}); await ctx.addInitScript(() => { const L = window.__etats = []; setInterval(() => { const vu = (q) => [...document.querySelectorAll(q)].some((e) => e.getClientRects().length && !e.closest('[data-copie-ecran], #vrm-apercu, #vrm-demarrage')); const e = vu('[data-vfi-rangee]') ? 'liste' : vu('.vfi-vide') ? 'vide' : vu('[data-vfi-squelette]') ? 'gris' : ''; if (e && L[L.length - 1] !== e) L.push(e); }, 16); });
+    const pg = await W.ouvrir(ctx); const fin = cas === 'rien nulle part' ? 'vide' : 'liste'; await W.attendreQue(pg, (f) => (window.__etats || []).includes(f) ? true : null, fin, 30000); await attendre(4500);
+    const L = await pg.evaluate(() => window.__etats); dit(L.join(' > ') === 'gris > ' + fin, 'I11', `${cas} : une seule transition (gris > ${fin})`, L); await ctx.close();
+  }
   if (veut('I6')) {
     W.poser({ offres: false }); const ctx = await contexte({}); const pg = await W.ouvrir(ctx); await pret(pg); await attendre(3500);
     const relire = () => pg.evaluate(() => window.dispatchEvent(new CustomEvent('vrm:exclus-change')));

@@ -107,13 +107,15 @@ async function creer({ mutations = null } = {}) {
       const req = r.request(); let corps = null; try { corps = req.postDataJSON(); } catch (_) {}
       if (W.SCENE.tenir) await W.SCENE.tenir; if (W.SCENE.panne) return r.fulfill({ status: 503, contentType: 'application/json', body: '{"message":"banc"}' });
       const uid = new URL(req.url()).searchParams.get('uid'), autre = uid !== A;
-      if (req.method() === 'POST' && corps && corps.action === 'apercu') return r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ ok: true, uid, apercu: { etat: 'pret', reglages: { offreMode: 'pct', pourcentage: 5, arrondi: false }, tous: autre ? [] : W.TOUS } }) });
+      if (autre && W.SCENE.autreLent) await new Promise((z) => setTimeout(z, W.SCENE.autreLent));   // (1er janv. 2027) l'essai d'un autre compte, retenu
+      if (req.method() === 'POST' && corps && corps.action === 'apercu') return r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ ok: true, uid, apercu: { etat: 'pret', reglages: { offreMode: 'pct', pourcentage: 5, arrondi: false }, tous: autre ? (W.SCENE.autreListe || []) : W.TOUS } }) });
       if (req.method() === 'GET') { const v = vue(); if (autre) { v.jobs = []; v.auto = null; } return r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ ok: true, uid, vue: v, serveur: Date.now() }) }); }
       W.postes.push(corps); return r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ ok: true }) });
     });
     return ctx;
   };
   W.poser = (scene, n = 200) => { W.SCENE = { auto: 'marche', offres: true, ...scene }; W.TOUS = W.SCENE.vide ? [] : favoris(n, Date.now()); W.semer(); };
+  W.desFavoris = (n) => favoris(n, Date.now());
   W.nouveau = () => { const m = 7, g = 17; W.TOUS = [{ id: 'neuf' + W.TOUS.length, itemId: ITEM(m), pseudo: GENS[g], titre: ARTICLES[m][0], prix: ARTICLES[m][1], offre: 56.05, envoi: 'a_envoyer', cochable: true, photo: PHOTO(m), acheteurId: QUI(g), date: new Date(Date.now() - 20000).toISOString() }, ...W.TOUS]; };
   W.ouvrir = async (ctx, chemin = '/?tab=favoris') => { const pg = await ctx.newPage(); W.erreurs = []; pg.on('pageerror', (e) => { W.erreurs.push(String(e)); if (process.env.DEBUG) console.log('   PAGEERROR', String(e).slice(0, 300)); }); await pg.goto('https://vrm.center' + chemin, { waitUntil: 'domcontentloaded', timeout: 180000 }); return pg; };
   W.attendreQue = async (pg, f, a, ms = 60000) => { const t0 = Date.now(); while (Date.now() - t0 < ms) { W.fraiche(); const v = await pg.evaluate(f, a).catch(() => null); if (v) return v; await attendre(250); } return null; };
