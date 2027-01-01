@@ -194,8 +194,8 @@ with zipfile.ZipFile(root/'public/VRM-Orion-reference-5.319.0.xpi') as ancien, z
     for blocs, pre in ((commun['content_scripts'], []), (m_nouveau['content_scripts'], ['compat-orion.js'])):
         assert sum(DRESSING in c['js'] for c in blocs) <= 1, f'{DRESSING} : un seul bloc'
         avec = [c for c in blocs if ACTION in c['js']]
-        assert len(avec) == 1 and avec[0]['js'] == [*pre, 'vrm-mots.js', 'vrm-regles-achat.js', 'vinted-infos.js', ACTION, DRESSING, 'vrm-restriction.js', 'vrm-bilan.js'], f'{ACTION}, {DRESSING}, vrm-restriction.js puis vrm-bilan.js : seulement à la fin du bloc des infos Vinted ({[c["js"] for c in avec]})'
-        avec[0]['js'] = avec[0]['js'][:-4]
+        assert len(avec) == 1 and avec[0]['js'] == [*pre, 'vrm-mots.js', 'vrm-regles-achat.js', 'vinted-infos.js', ACTION, DRESSING, 'vrm-restriction.js'], f'{ACTION}, {DRESSING}, puis vrm-restriction.js (vrm-bilan.js retiré de Vinted en 5.826 : muet là depuis le 29 déc.) : seulement à la fin du bloc des infos Vinted ({[c["js"] for c in avec]})'
+        avec[0]['js'] = avec[0]['js'][:-3]
     # 5.347 : `vrm-mots.js` en tête des blocs qui le portent dans la base commune (et seulement eux).
     MOTS = 'vrm-mots.js'
     sans_mots = lambda js: [x for x in js if x != MOTS]
