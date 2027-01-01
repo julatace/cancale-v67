@@ -82,7 +82,7 @@ try {
     // demandée dès maintenant — comme avant, quand elle était dans le fichier d'entrée.
     (s.getAttribute('data-js-accueil') || '').split(',').forEach(function (u) {
       if (!u) return;
-      var l = document.createElement('link'); l.rel = 'modulepreload'; l.href = u; l.crossOrigin = ''; document.head.appendChild(l);
+      var l = document.createElement('link'); var css = /\.css$/.test(u); l.rel = css ? 'preload' : 'modulepreload'; if (css) l.as = 'style'; l.href = u; l.crossOrigin = ''; document.head.appendChild(l);   // (1er janv.) ses feuilles aussi
     });
   }
 } catch (e) { /* rien : main.jsx demandera le morceau comme avant */ }

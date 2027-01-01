@@ -5,7 +5,7 @@
 //   · 132 « Ton bilan en une minute »   — src/bilanMinute.js
 //   · 137 le premier colis accompagné   — src/premierColis.js
 //   · 138 « Nouveau » sur les écrans    — src/ecransVus.js (pastille : BadgeNav d'App.jsx)
-//   · 141 la langue du téléphone        — src/i18n/index.js (`langueDepart`)
+//   · 141 la langue du téléphone        — src/i18n/index.js (`langueDepart` ; carte : LangueDetectee.jsx)
 //   · 142 les notifications au bon moment — src/notifsBonMoment.js
 // Ici : aucune règle de calcul, aucun chiffre fabriqué. Les lectures/écritures de
 // l'app arrivent par `deps` (load, save, isCloudReady…) : ce fichier n'importe pas App.jsx.
@@ -14,7 +14,7 @@
 import React from 'react';
 import { ouvrirChoixNotifs } from '../notifications/ouvrir.js';   // (20 déc.) « Tes notifications »
 import { createPortal } from 'react-dom';
-import { tr, monnaie, nombre, LANGUES, NOMS_LANGUES, choisirLangue, langueDetectee, langueChoisie, noterLangueDetecteeVue } from '../i18n/index.js';
+import { tr, monnaie, nombre } from '../i18n/index.js';
 import { useLangue } from '../i18n/react.js';
 import { bilanMinute } from '../bilanMinute.js';
 import { CLE_PREMIER_COLIS, ETAPES_COLIS, marqueurColis } from '../premierColis.js';
@@ -35,7 +35,6 @@ const ICONES = {
   retrait: 'M5 10h14v9H5z M8 10V7a4 4 0 018 0v3 M12 14v2',
   argent: 'M4 7h16v10H4z M12 9.5a2.5 2.5 0 100 5 2.5 2.5 0 000-5z',
   geste: 'M12 4v8 M12 16v.5 M5 20h14L12 4z',
-  globe: 'M12 3a9 9 0 100 18 9 9 0 000-18z M3 12h18 M12 3c2.5 2.6 3.8 5.6 3.8 9s-1.3 6.4-3.8 9c-2.5-2.6-3.8-5.6-3.8-9S9.5 5.6 12 3z',
   cloche: 'M6 16V11a6 6 0 0112 0v5l1.5 2h-15z M10 20a2 2 0 004 0',
 };
 const Icone = ({ nom, taille = 22 }) => <svg width={taille} height={taille} viewBox="0 0 24 24" aria-hidden="true"><Trait d={ICONES[nom]} /></svg>;
@@ -267,28 +266,4 @@ export function PremierColis({ deps, onFini, notifs }) {
         ) : null}
       </div>
     </div>, document.body);
-}
-
-// ══ 141 · « VRM EST EN … (LA LANGUE DE TON TÉLÉPHONE) » ═══════════════════════
-// Une carte, une fois, seulement quand la langue vient du téléphone (aucun choix fait) et
-// n'est pas le français. « Changer » : le choix explicite, synchronisé (`save`).
-export function LangueDetecteeCarte({ save }) {
-  const l = useLangue();
-  const [, maj] = React.useReducer((x) => x + 1, 0);
-  const d = langueDetectee();
-  if (!d || d.vu || langueChoisie() || l === 'fr' || d.l !== l) return null;
-  const garder = () => { noterLangueDetecteeVue(); maj(); };
-  return (
-    <section className="vrm-an-langue" data-langue-detectee={l} aria-label={tr('reglages.langue.lib')}>
-      <span className="vrm-an-pastille"><Icone nom="globe" /></span>
-      <p>{tr('nouveaux.langue.texte', { langue: NOMS_LANGUES[l] })}</p>
-      <label className="vrm-an-langue-choix">
-        <span className="vrm-an-sr">{tr('reglages.langue.lib')}</span>
-        <select value={l} data-langue-changer="" onChange={(e) => { noterLangueDetecteeVue(); choisirLangue(e.target.value, save).then(maj); }}>
-          {LANGUES.map((x) => <option key={x} value={x} lang={x}>{NOMS_LANGUES[x]}</option>)}
-        </select>
-      </label>
-      <button type="button" className="vrm-an-secondaire vrm-an-langue-ok" data-langue-garder="" onClick={garder}>{tr('nouveaux.ok')}</button>
-    </section>
-  );
 }
