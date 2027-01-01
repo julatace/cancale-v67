@@ -193,11 +193,15 @@ async function controles(M, T) {
     dit(nc.montrer === true && nc.montant === null, 'F5 frais pas lus ⇒ montrée, montant « — » (jamais deviné)');
     const sApp = sansCommentaires(T.app);
     const eff = (/useEffect\(\(\) => \{\s*if \(feteEbayDecidee[\s\S]{0,900}?\}, \[liveStatsVus/.exec(sApp) || [''])[0];
-    dit(/save\(CLE_PREMIERE_VENTE_EBAY, marqueurPremiereVente\(/.test(eff) && eff.indexOf('save(CLE_PREMIERE_VENTE_EBAY') < eff.indexOf('poserFeteEbay({'), 'F6 le marqueur est écrit AU MOMENT où la carte est posée (pas à sa fermeture)');
+    // (1er janv. 2027) « Vue » = vraiment à l'écran : la décision ne note que le cas « plusieurs ventes, rien à fêter » ; la carte note le sien.
+    const carte6 = (/function CarteFeteEbay\([\s\S]{0,1100}?\n\}/.exec(sApp) || [''])[0];
+    dit(/if \(r\.marquer\) save\(CLE_PREMIERE_VENTE_EBAY/.test(eff) && !/r\.montrer \|\| r\.marquer\) save/.test(eff) && /onVue=\{[^}]*\{?[\s\S]{0,120}?save\(CLE_PREMIERE_VENTE_EBAY, marqueurPremiereVente\(\{ tx: v\.tx \}/.test(carte6)
+      && /IntersectionObserver/.test(T.fete) && /visibilityState === 'visible'/.test(T.fete), 'F6 le marqueur est écrit quand la carte est VRAIMENT à l’écran (ni à la décision, ni à la fermeture)');
+    { const j = sansCommentaires(T.journee), i = j.indexOf('<AujourdhuiAvecChiffresV2 liveStats'); dit(i > 0 && /<CarteFeteEbay onNav=\{onNav\}\/>/.test(j.slice(Math.max(0, i - 400), i)), 'F11 la carte est posée dans l’Aujourd’hui que voit le vendeur'); }
     dit(/Array\.isArray\(ebayCommandes\)/.test(eff) && /isCloudReady\(\)/.test(eff) && /exempleActif\(\)/.test(eff), 'F7 seulement commandes eBay LUES, nuage arrivé, hors exemple');
     const sync = (/const SYNC_KEYS\s*=\s*\[[\s\S]*?\];/.exec(sApp) || [''])[0];
     dit(/CLE_PREMIERE_VENTE_EBAY/.test(sync), 'F8 le marqueur est synchronisé (vu sur un appareil, vu partout)');
-    const carte = (/function CarteFeteEbay\([\s\S]{0,700}?\n\}/.exec(sApp) || [''])[0];
+    const carte = (/function CarteFeteEbay\([\s\S]{0,1100}?\n\}/.exec(sApp) || [''])[0];
     const sFete0 = sansCommentaires(T.fete);
     // (10 déc. soir) la carte est devenue une BANDE d'une ligne flottant en bas (portail sur <body>, `.sj-alertes[data-ebay-fete-place]`) :
     // un portail est admis pour CETTE bande seulement — jamais une feuille (SheetShell, GardeEcran, Feuille) qui s'ouvre seule.
@@ -248,7 +252,7 @@ const MUTATIONS = [
   { nom: 'pas su ⇒ on propose quand même', fichier: 'src/ebay/importVinted.js', de: 'if (pasSu.length) return { etat: \'pas-su\', pasSu };', vers: '' },
   { nom: 'plancher ignoré à l\'import', fichier: 'src/ebay/importVinted.js', de: "if (g.raisons.includes('plancher')) return { prix: null, raison: 'sous-plancher', plancherC: g.plancherC };", vers: '' },
   { nom: 'plancher ignoré à la publication', fichier: 'src/ebay/importVinted.js', de: "if (g.raisons.includes('plancher')) return { ok: false, raison: 'plancher', plancherC: g.plancherC };", vers: '' },
-  { nom: 'le lot continue après un échec', fichier: 'src/ebay/importVinted.js', de: "    return { faits, arret: { element: e, raison: (r && r.raison) || 'refus'", vers: "    if (0) return { faits, arret: { element: e, raison: (r && r.raison) || 'refus'" },
+  { nom: 'le lot continue après un échec', fichier: 'src/ebay/importVinted.js', de: 'if (suite && !a.incertain) {', vers: 'if (!a.incertain) {' },
   { nom: 'fête sans marqueur', fichier: 'src/ebay/premiereVente.js', de: 'if (!pret || exemple || marqueur) return { montrer: false };', vers: 'if (!pret || exemple) return { montrer: false };' },
   { nom: 'fête en retard', fichier: 'src/ebay/premiereVente.js', de: 'if (vues.size > 1) return { montrer: false, marquer: true };', vers: '' },
   { nom: 'récap : frais pas lus ignorés', fichier: 'src/ebay/recapSemaine.js', de: "etat: sansMontant ? 'partiel' : 'su'", vers: "etat: 'su'" },
@@ -258,7 +262,9 @@ const MUTATIONS = [
   { nom: 'second brouillon pour le même N°', fichier: 'src/ecrans/Ebay.jsx', de: '|| (b.numero != null && cleNum(b.numero) === numero', vers: '|| (false' },
   { nom: 'la fête redevient une feuille', fichier: 'src/App.jsx', de: '<PremiereVenteEbayLazy montant={v.montant}', vers: '<SheetShell onClose={() => poserFeteEbay(null)}/> || <PremiereVenteEbayLazy montant={v.montant}' },
   { nom: 'carte hors d\'Aujourd\'hui', fichier: 'src/ecrans/Comptabilite.jsx', de: '                <CarteFeteEbay onNav={onNav}/>\n', vers: '' },
-  { nom: 'marqueur écrit à la fermeture', fichier: 'src/App.jsx', de: '    if (r.montrer || r.marquer) save(CLE_PREMIERE_VENTE_EBAY, marqueurPremiereVente(r, Date.now()));\n', vers: '' },
+  { nom: 'marqueur écrit à la fermeture', fichier: 'src/App.jsx', de: 'save(CLE_PREMIERE_VENTE_EBAY, marqueurPremiereVente({ tx: v.tx }, Date.now()));', vers: '' },
+  { nom: 'marqueur écrit à la décision', fichier: 'src/App.jsx', de: 'if (r.marquer) save(CLE_PREMIERE_VENTE_EBAY', vers: 'if (r.montrer || r.marquer) save(CLE_PREMIERE_VENTE_EBAY' },
+  { nom: 'carte absente du nouvel Aujourd\'hui', fichier: 'src/ecrans/Comptabilite.jsx', de: '{!baseKO ? <CarteFeteEbay onNav={onNav}/> : null}', vers: '' },
   { nom: 'marqueur pas synchronisé', fichier: 'src/App.jsx', de: '  CLE_PREMIERE_VENTE_EBAY,   // (9 déc.)', vers: '  // (9 déc.)' },
   { nom: 'récap absent de la notification', fichier: 'api/_lib/bilan-semaine.js', de: 'l.push(ligneEbaySemaine(b.ebay))', vers: 'void 0' },
 ];

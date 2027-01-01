@@ -361,11 +361,26 @@ const cases = (pg) => pg.evaluate(() => [...document.querySelectorAll('[data-pp-
         if (e13 && e13.cochable === '1' && !e13.coche) await pg.click('[data-pp-coche="9013:ebay"]');
         const e14 = c.find((x) => x.cle === '9014:ebay');
         if (e14 && e14.coche) await pg.click('[data-pp-coche="9014:ebay"]');
+        // (1er janv. 2027) Le bouton dit ce qu'il fait : un BROUILLON eBay, avec le vrai nombre — jamais « Publier · 1 case sur 1 site ».
+        const bouton = async () => pg.$eval('[data-pp-lancer]', (e) => ({ n: e.getAttribute('data-pp-lancer'), t: e.textContent.replace(/\s+/g, ' ').trim() }));
+        const b1 = await bouton();
+        dit(b1.n === '1' && b1.t === 'Préparer 1 brouillon eBay', `${nomVp} · F · le bouton : « Préparer 1 brouillon eBay »`, JSON.stringify(b1));
+        if (e14 && e14.cochable === '1') {
+          await pg.click('[data-pp-coche="9014:ebay"]'); const b2 = await bouton();
+          dit(b2.n === '2' && b2.t === 'Préparer 2 brouillons eBay', `${nomVp} · F · deux cases : « Préparer 2 brouillons eBay »`, JSON.stringify(b2));
+          await pg.click('[data-pp-coche="9014:ebay"]');
+        }
+        const avantT = await pg.$eval('[data-acc-avant="publier.partout"]', (e) => e.textContent);
+        dit(/1 brouillon/.test(avantT) && /Rien n’est mis en ligne/.test(avantT) && !/publication/.test(avantT), `${nomVp} · F · la phrase d’avant dit un brouillon, rien en ligne`, avantT);
         await capture(pg, `partout-serie-${nomVp}`);
         await pg.click('[data-pp-lancer]');
         await pg.waitForSelector('[data-pp-bilan]', { timeout: 20000 });
         const r = await cases(pg);
         dit(r.find((x) => x.cle === '9013:ebay').resultat === 'a-finir', `${nomVp} · F · eBay : « à finir sur le site » (un brouillon, jamais « publié » d’ici)`, JSON.stringify(r.find((x) => x.cle === '9013:ebay')));
+        const suiteT = await pg.evaluate(() => ({ etat: (document.querySelector('[data-pp-case="9013:ebay"] [data-pp-etat]') || {}).textContent || '', bilan: (document.querySelector('[data-pp-bilan]') || {}).textContent || '', lien: ((document.querySelector('[data-pp-bilan] [data-acc-ensuite]') || { getAttribute() {} }).getAttribute('data-acc-ensuite')) || '',
+          suivi: (document.querySelector('[data-suivi-travail]') || {}).textContent || '' }));
+        dit(/^Brouillon eBay/.test(suiteT.etat) && /1 brouillon eBay préparé/.test(suiteT.bilan) && !/publiée|sur le site/.test(suiteT.etat + suiteT.bilan) && /plat_ebay/.test(suiteT.lien) && !/Publier partout|Dépôt sur le site/.test(suiteT.suivi),
+          `${nomVp} · F · la suite dit la même chose : « Brouillon eBay », « 1 brouillon eBay préparé », le lien mène à ses brouillons`, JSON.stringify(suiteT));
         const ecrit = POSTS.filter((p) => /ebay_brouillons/.test(p.url + ' ' + p.body));
         let br = null; try { const o = JSON.parse(ecrit[ecrit.length - 1].body); const d = Array.isArray(o) ? o[0].data : o.data; br = Object.values(d.items).find((x) => x.pairId === '9013'); } catch (_) { br = null; }
         // (15 nov.) la catégorie eBay est CELLE QU'IL A CHOISIE (I), plus la première suggestion d'eBay pour le titre.

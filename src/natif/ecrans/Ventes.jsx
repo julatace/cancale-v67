@@ -91,6 +91,7 @@ import { useCalculsEtat, ChiffreFerme } from '../../abonnement/ChiffreFerme.jsx'
 import { formaterMontantEbay } from '../../montantsEbay.js';
 import { montantAExpedier, texteMontant, autresDevises } from '../../ventes/montantAExpedier.js';   // (17 déc.) « À envoyer · 18 · 612 € »
 import { rondSelection, motChoix } from '../../ventes/choixBordereaux.js';   // (11 déc.) le rond de sélection d'« À envoyer » au téléphone
+import { chargerCssTelEbay } from '../../ebay/cssTelEbay.js';   // (1er janv. 2027) Commandes eBay au téléphone : SA feuille, à la demande
 import { chargerCssArgentV4 } from '../cssArgentV4.js';   // (9 déc.) la feuille v4 à la demande (budget de vitesse)
 import { montrerChoisi, suivreBords } from '../defileChoisi.js';   // (15 déc., ventes-iphone)
 import RembAchat from '../RembAchat.jsx';   // (16 déc., lot litiges-cout) « 20 € − 5 € remboursés = 15 € »
@@ -801,6 +802,8 @@ export default function VentesNatif({ m, g, Icon, Logo = null, Photo = null, Gen
   const [cherche, setCherche] = React.useState(false);   // (8 déc., v3) au téléphone, la recherche s'ouvre par « ⋯ › Rechercher »
   React.useEffect(() => { if (!cherche) setQ(''); }, [cherche]);   // (15 déc., ventes-iphone) recherche refermée ⇒ plus de filtre caché
   const ordinateur = useOrdinateur();
+  const enEbay = dansEbay();
+  React.useEffect(() => { if (enEbay && !ordinateur) chargerCssTelEbay(); }, [enEbay, ordinateur]);
   const refCases = React.useRef(null);   // (15 déc., ventes-iphone) la rangée des cases au téléphone (la choisie entière à l'écran)
   // (9 déc., v4) le « ⋯ » du haut ouvre la feuille de Ventes au téléphone (la maquette n'a plus de « ⋯ » dans la rangée des pilules)
   React.useEffect(() => { if (ordinateur) return undefined; const f = (e) => { if (e && e.detail && e.detail.tab === 'ventes') { e.preventDefault(); setFeuilleGestes(true); } };

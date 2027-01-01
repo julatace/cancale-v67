@@ -20,11 +20,11 @@ const FIN = { publie: 'ok', 'a-finir': 'main', refuse: 'refus', 'pas-envoye': 's
 
 // plan : sortie `planPartout`. Rend { surEtat, doitSArreter, terminer, pilote } ou
 // null quand le suivi n'est pas là (ou qu'un autre travail tourne déjà).
-export function suiviPourPartout(suivi, plan, { titre = 'Publier partout', uid = '', surGeste } = {}) {
+export function suiviPourPartout(suivi, plan, { titre = 'Publier partout', etapes = ETAPES_PARTOUT, uid = '', surGeste } = {}) {
   if (!suivi || typeof suivi.demarrer !== 'function') return null;
   const articles = (Array.isArray(plan) ? plan : []).map((e) => ({ id: e.cle, num: e.num, titre: `${e.titre || ''} → ${NOM_PARTOUT[e.site] || e.site}`.trim() }));
   let p = null;
-  try { p = suivi.demarrer({ sorte: 'publier-partout', titre, etapes: ETAPES_PARTOUT, articles, uid, surGeste }); } catch (_) { p = null; }
+  try { p = suivi.demarrer({ sorte: 'publier-partout', titre, etapes, articles, uid, surGeste }); } catch (_) { p = null; }
   if (!p) return null;
   const vus = new Set();
   const surEtat = (cle, e) => {

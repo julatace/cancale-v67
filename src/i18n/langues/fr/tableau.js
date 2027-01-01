@@ -217,7 +217,7 @@ export default {
   "vr.g.annulerRemise": "Annuler la remise",
   "vr.voirAnciens": {"one": "Voir {n} ancien", "other": "Voir les {n} anciens"},
   "vr.masquerAnciens": "Masquer les anciens",
-  "vr.note.livree": "livrée selon Vinted",
+  "vr.note.livree": "livrée selon {site}",
   "vr.note.nonReclamee": "non réclamée",
   "vr.note.sansNum": "pas relié à un N°",
   "vr.note.aNumeroter": "à numéroter",

@@ -124,11 +124,10 @@ export default {
   "acc.creer.vinted.apres": { "one": "{n} draft ready on Vinted", "other": "{n} drafts ready on Vinted" },
   "acc.creer.vinted.ensuite": "review them on Vinted",
 
-  "acc.publier.partout.avant": { "one": "{n} publication, one site after another, at the price set for each.", "other": "{n} publications, one site after another, at the price set for each." },
-  "acc.publier.partout.avant@unSite": {"one": "{n} publication on {seul}, at the price you set.", "other": "{n} publications on {seul}, at the price you set."},
+  "acc.publier.partout.avant": {"one": "{n} draft, at the price you set. Nothing goes live now.", "other": "{n} drafts, at the price you set. Nothing goes live now."},
   "acc.publier.partout.pas": "Your Vinted listing does not change.",
-  "acc.publier.partout.apres": { "one": "{n} publication done", "other": "{n} publications done" },
-  "acc.publier.partout.ensuite": "see your listings",
+  "acc.publier.partout.apres": {"one": "{n} eBay draft prepared", "other": "{n} eBay drafts prepared"},
+  "acc.publier.partout.ensuite": "see your eBay drafts",
 
   "acc.publier.ebay.avant": "The listing is prepared on eBay, at the price you see.",
   "acc.publier.ebay.pas": "The buyer pays shipping: VRM buys no label.",

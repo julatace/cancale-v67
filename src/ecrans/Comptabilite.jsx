@@ -25956,7 +25956,7 @@ function Comptabilite({ besoins = null, filtreNatif = null, accounts, only, gara
       const menu = [site(l), l.recu ? { cle: 'pas-recu', libelle: tr('vr.g.pasRecu'), onClick: () => basculerRetourRecu(l.cle) } : null, { cle: 'ignorer', libelle: tr('vr.g.ignorer'), onClick: () => masquerRetour(l.cle) }].filter(Boolean);
       const pt = sv && sv.point ? sv.point : null;
       const sous = [phraseSuivi(sv, l), pt && pt.code ? tr('vr.suivi.code', { code: pt.code }) : '', pseudoAcheteur(l.vente), compte(l), pt && pt.nom ? pt.nom : '',
-        l.livreeSelonVinted && !l.recu && !(sv && sv.suivi) ? tr('vr.note.livree') : '', l.origine === 'non-reclamee' ? tr('vr.note.nonReclamee') : '', !l.num ? tr('vr.note.sansNum') : ''].filter(Boolean).join(' · ');
+        l.livreeSelonVinted && !l.recu && !(sv && sv.suivi) ? tr('vr.note.livree', { site: l.plateforme === 'ebay' ? 'eBay' : 'Vinted' }) : '', l.origine === 'non-reclamee' ? tr('vr.note.nonReclamee') : '', !l.num ? tr('vr.note.sansNum') : ''].filter(Boolean).join(' · ');
       out.push({ cle: l.cle, tx: l.plateforme === 'ebay' ? '' : String(l.tx || ''), site: l.plateforme || 'vinted', compte: typeof l.compte === 'string' ? l.compte : '', compteCle: l.compte && l.compte.vinted_user_id != null ? 'vinted:' + String(l.compte.vinted_user_id) : '', num: l.num || '', titre: l.titre || '', photo: l.vente ? (orderPhoto(l.vente) || '') : '', sous, etape, ancien: !!l.ancien, action, menu,
         suivi: sv && l.plateforme === 'vinted' ? { etapes: sv.etapes, suivi: sv.suivi, transporteur: sv.transporteur, point: pt, lien: sv.suivi ? trackUrl(carrierKey(sv.transporteur || '') || '', sv.suivi) : '' } : null,
         attrs: { 'data-retour': l.cle, 'data-retour-etape': l.etape, 'data-retour-num': l.num || '', 'data-retour-plateforme': l.plateforme,
@@ -29477,6 +29477,9 @@ function Comptabilite({ besoins = null, filtreNatif = null, accounts, only, gara
             } catch (_) { return { etat: 'passu', lignes: [] }; }
           };
           return (<>
+            {/* (1er janv. 2027) « Ta première vente eBay ! » : la bande flottante (portail sur <body>, rien ne bouge dans l'écran). Elle n'était
+                rendue que par l'ancien dessin, plus bas, que plus personne ne voit. */}
+            {!baseKO ? <CarteFeteEbay onNav={onNav}/> : null}
             {/* (20 nov.) LE sélecteur de plateforme en tête d'Aujourd'hui : les chiffres suivent le site choisi. */}
             <AujourdhuiAvecChiffresV2 liveStats={liveStats} onNav={onNav} titre={tr('nav.journee.court')} Photo={PhotoVinted} Icon={Icon} aide={<AideEcran cle="journee"/>}
               bas={!baseKO ? <><QuestionAvisApp/><CarteParrainageApp onNav={onNav} masquable/></> : null}

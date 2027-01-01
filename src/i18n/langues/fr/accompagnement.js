@@ -127,11 +127,10 @@ export default {
   "acc.creer.vinted.apres": { "one": "{n} brouillon prêt sur Vinted", "other": "{n} brouillons prêts sur Vinted" },
   "acc.creer.vinted.ensuite": "les relire sur Vinted",
 
-  "acc.publier.partout.avant": { "one": "{n} publication, un site après l’autre, au prix réglé pour chacun.", "other": "{n} publications, un site après l’autre, au prix réglé pour chacun." },
-  "acc.publier.partout.avant@unSite": {"one": "{n} publication sur {seul}, au prix réglé.", "other": "{n} publications sur {seul}, au prix réglé."},
+  "acc.publier.partout.avant": {"one": "{n} brouillon, au prix réglé. Rien n’est mis en ligne maintenant.", "other": "{n} brouillons, au prix réglé. Rien n’est mis en ligne maintenant."},
   "acc.publier.partout.pas": "Ton annonce Vinted ne change pas.",
-  "acc.publier.partout.apres": { "one": "{n} publication faite", "other": "{n} publications faites" },
-  "acc.publier.partout.ensuite": "voir tes annonces",
+  "acc.publier.partout.apres": {"one": "{n} brouillon eBay préparé", "other": "{n} brouillons eBay préparés"},
+  "acc.publier.partout.ensuite": "voir tes brouillons eBay",
 
   "acc.publier.ebay.avant": "L’annonce est préparée sur eBay, au prix que tu vois.",
   "acc.publier.ebay.pas": "L’acheteur paie le port : VRM n’achète aucune étiquette.",

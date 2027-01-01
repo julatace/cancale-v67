@@ -129,7 +129,7 @@ async function ouvrir(b, vp, sombre, { local = {} } = {}) {
     if (lk) { const re = new RegExp('^' + lk[1].replace(/[.]/g, '\\.').replace(/[*%]/g, '.*') + '$'); return j(rows.filter((r) => re.test(r.id)).map(forme)); }
     return j([]);
   });
-  await pg.route('**/api/**', (r) => r.fulfill({ status: 200, contentType: 'application/json', body: '{"pret":true}' }));
+  await pg.route('**/api/**', (r) => r.fulfill({ status: 200, contentType: 'application/json', body: require('./_offre-servie.cjs').corpsApi(r.request().url()) }));
   await pg.route('**/api/ebay**', (route) => {
     const req = route.request();
     const j = (d, st) => route.fulfill({ status: st || 200, contentType: 'application/json', body: JSON.stringify(d) });
@@ -238,6 +238,11 @@ async function confirmer(pg, oui) {
       remettre({ vente: true });
       const o = await ouvrir(b, vp, sombre);
       await essaie(`${nom} : la première vente`, async () => {
+        // (1er janv. 2027) Ouverte sur un AUTRE écran, l'app décide mais ne montre rien : rien n'est noté « vu ».
+        const marqueur = async () => ((rows.find((r) => r.id === 'main') || {}).data || {}).vrm_ebay_premiere_vente || (await o.pg.evaluate(() => { try { return JSON.parse(localStorage.getItem('vrm_ebay_premiere_vente') || 'null'); } catch (_) { return null; } }));
+        await o.pg.goto(`http://localhost:${PORT}/?tab=settings`, { waitUntil: 'domcontentloaded' });
+        await o.pg.waitForSelector('.vrm-main', { timeout: 40000 }); await o.pg.waitForTimeout(6000);
+        dit(await o.pg.locator('[data-ebay-fete-montant]').count() === 0 && !(await marqueur()), `${nom} : pas montrée sur un autre écran ⇒ pas notée « vue »`, JSON.stringify(await marqueur()));
         await o.pg.goto(`http://localhost:${PORT}/?tab=journee`, { waitUntil: 'domcontentloaded' });
         await o.pg.waitForSelector('[data-ebay-fete-montant]', { timeout: 40000 });
         await o.pg.waitForTimeout(900);
@@ -246,8 +251,12 @@ async function confirmer(pg, oui) {
         dit(await o.pg.locator('[data-ebay-fete-etiquette]').count() === 1, `${nom} : « Imprimer l'étiquette eBay »`);
         dit((await deborde(o.pg)) <= 1, `${nom} : pas de débordement`);
         const dansFeuille = await o.pg.evaluate(() => { const e = document.querySelector('[data-ebay-premiere-vente]'); return !!(e && e.closest('[role="dialog"], .sb-sheet, .vrm-sheet, [aria-modal="true"]')); });
+        const place = await o.pg.evaluate(() => { const e = document.querySelector('[data-ebay-premiere-vente]'), r = e.getBoundingClientRect(), b = document.querySelector('.n-onglets'), y = b && b.getClientRects().length ? b.getBoundingClientRect().top : innerHeight; const t = e.querySelector('.efete-titre'); return { haut: Math.round(r.top), bas: Math.round(r.bottom), gauche: Math.round(r.left), droite: Math.round(innerWidth - r.right), barre: Math.round(y), titre: t.scrollWidth <= t.clientWidth + 1 }; });
+        dit(place.bas <= place.barre && place.haut > 0 && place.gauche >= 8 && place.droite >= 8 && place.titre, `${nom} : la bande tient au-dessus de la barre, son titre en entier`, JSON.stringify(place));
         dit(!dansFeuille, `${nom} : une carte dans Aujourd'hui, aucune feuille ne s'ouvre seule`);
         await o.pg.screenshot({ path: path.join(CAPT, `fete-${nom}.png`) });
+        const sousApercu = await o.pg.evaluate(() => { const e = document.querySelector('[data-ebay-fete-place]'); document.body.setAttribute('data-vrm-apercu', ''); const d = getComputedStyle(e).display; document.body.removeAttribute('data-vrm-apercu'); return d; });
+        dit(sousApercu === 'none', `${nom} : sans abonnement (écran flouté), la bande et son montant ne se montrent pas`, sousApercu);
         await vu(o.pg, '[data-ebay-fete-fermer]').click();
         await o.pg.waitForTimeout(800);
         const main = (rows.find((r) => r.id === 'main') || {}).data || {};
@@ -258,9 +267,10 @@ async function confirmer(pg, oui) {
         dit(await o.pg.locator('[data-ebay-fete-montant]').count() === 0, `${nom} : rouverte, l'app ne la montre JAMAIS une seconde fois`);
         if (vp.width === 1512 && sombre) {
           await o.pg.goto(`http://localhost:${PORT}/?tab=semaine`, { waitUntil: 'domcontentloaded' });
-          await o.pg.waitForSelector('[data-ms-chiffre="ebay"]', { timeout: 30000 });
-          const ms = await o.pg.getAttribute('[data-ms-chiffre="ebay"] [data-ms-valeur]', 'data-ms-valeur');
-          dit(ms === '4550', `${nom} : « Ma semaine » montre la part eBay (45,50 €)`, ms);
+          // (1er janv. 2027) Périmé depuis le 29 déc. : TOUT est vendu sur eBay ⇒ la part eBay redirait le total, elle ne paraît pas.
+          await o.pg.waitForSelector('[data-ms-chiffre="vendu"] [data-ms-valeur="4550"]', { timeout: 30000 }).catch(() => {});
+          const ms = await o.pg.evaluate(() => ({ vendu: (document.querySelector('[data-ms-chiffre="vendu"] [data-ms-valeur]') || { getAttribute() {} }).getAttribute('data-ms-valeur'), part: document.querySelectorAll('[data-ms-chiffre="ebay"]').length }));
+          dit(ms.vendu === '4550' && ms.part === 0, `${nom} : « Ma semaine » compte la vente eBay (45,50 €), dite une seule fois`, JSON.stringify(ms));
           await o.pg.screenshot({ path: path.join(CAPT, `semaine-${nom}.png`), fullPage: true });
         }
       });

@@ -124,11 +124,10 @@ export default {
   "acc.creer.vinted.apres": { "one": "{n} borrador listo en Vinted", "other": "{n} borradores listos en Vinted" },
   "acc.creer.vinted.ensuite": "revisarlos en Vinted",
 
-  "acc.publier.partout.avant": { "one": "{n} publicación, un sitio tras otro, al precio ajustado para cada uno.", "other": "{n} publicaciones, un sitio tras otro, al precio ajustado para cada uno." },
-  "acc.publier.partout.avant@unSite": {"one": "{n} publicación en {seul}, al precio fijado.", "other": "{n} publicaciones en {seul}, al precio fijado."},
+  "acc.publier.partout.avant": {"one": "{n} borrador, al precio fijado. Nada se publica ahora.", "other": "{n} borradores, al precio fijado. Nada se publica ahora."},
   "acc.publier.partout.pas": "Tu anuncio de Vinted no cambia.",
-  "acc.publier.partout.apres": { "one": "{n} publicación hecha", "other": "{n} publicaciones hechas" },
-  "acc.publier.partout.ensuite": "ver tus anuncios",
+  "acc.publier.partout.apres": {"one": "{n} borrador de eBay preparado", "other": "{n} borradores de eBay preparados"},
+  "acc.publier.partout.ensuite": "ver tus borradores de eBay",
 
   "acc.publier.ebay.avant": "El anuncio se prepara en eBay, al precio que ves.",
   "acc.publier.ebay.pas": "El comprador paga el envío: VRM no compra ninguna etiqueta.",
