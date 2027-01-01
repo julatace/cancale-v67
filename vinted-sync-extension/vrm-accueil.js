@@ -453,7 +453,7 @@ a.ac-rg:active{background:var(--n-carte-2,#202024)}
       ${H.hero || ''}${H.avis || ''}
       ${carreau('mz-12 mz-af', T('t_afaire') + (lignes.length ? `<span>${lignes.length}</span>` : ''), '', aFaire, 'data-mz-afaire')}
       <h3 class="mz-t">${esc(TU('mz_maintenant'))}</h3>${nombres}
-      ${carreau(pro || avec ? 'mz-8' : 'mz-12', T('t_ventes'), choix, graphe)}
+      ${carreau(pro ? 'mz-8' : 'mz-12', T('t_ventes'), choix, graphe)}
       ${pro ? pro.replace('class="mz-c mz-3"', 'class="mz-c mz-4"') : ''}${avec}
       ${carreau('mz-8', T('t_dernieres'), `<span class="mz-duo">${d.nouvelles ? `<em class="mz-neuf" data-mz-nouvelles="${d.nouvelles}">${T(d.nouvelles > 1 ? 'nouvelles' : 'nouvelle', { n: d.nouvelles })}</em>` : ''}${lien('ventes', T('toutes'))}</span>`, dernieres)}
       ${carreau('mz-4', esc(TU('tu17b_tourne')), H.pageOffres ? lien('automatisations', T('regler')) : lien('parametres', T('regler')), (H.ia || '') + autos)}

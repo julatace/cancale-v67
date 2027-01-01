@@ -9,6 +9,7 @@
 //   V10 le transporteur d'un colis à retirer est nommé et dessiné par la règle de l'app (`cleTransp`), jamais son code brut.
 //   V11 une sous-page de réglage dit son titre, « × » à sa place ;   V12 sa première ligne ne colle pas au bord.
 //   V13 « Passer » du prix plancher bascule ;   V14 une période plus récente que le dernier envoi de VRM n'est pas « 0 » mais « — », avec la date.
+//   V15 Comptabilité : jamais « au moins 0,00 € » ni « 0 ventes », et l'année dite sur « Vendu » et « Reçu » ;   V16 offre Gratuit : la carte d'offre tient toute la largeur.
 //  Preuve : BANC_EXT=<arbre d'avant>/vinted-sync-extension ⇒ rouge.
 // ════════════════════════════════════════════════════════════════════════════
 'use strict';
@@ -19,6 +20,15 @@ const { basketSvg } = require('./_basket-svg.cjs');
 let ok = 0, ko = 0; const dit = (b, q, d) => { if (b) { ok++; console.log('  ✅ ' + q); } else { ko++; console.log(`  ❌ ${q} — ${JSON.stringify(d)}`); } };
 const R = 'document.getElementById("vrm-badge").shadowRoot';
 
+async function gratuit(nav) {
+  const T0 = Date.now(), abo = await vrmDe('gratuit'); let m = null;
+  m = await P.monde({ vrm: async (q) => (q.mode === 'abonnement' ? abo : m ? m.sv.vrm(q) : null), lignes: lignesDe('gratuit', T0), store: { vrmApparence: 'sombre', vrmChoixComptes: { [P.UID]: { choix: 'oui', login: 'shop_sophie', at: T0 - P.J } } } });
+  const t = await P.ouvrir(nav, m, { largeur: 390, hauteur: 2200, mobile: true, orion: false, scheme: 'dark', robot: true, complet: true, images: (u) => basketSvg(u) });
+  try { await t.montrer(); await calme(t.pg);
+    const v = await t.pg.evaluate(`(() => { const b = ${R}.querySelector('.mz > [data-offres-vitrine].vt6-l'), a = ${R}.querySelector('.mz > .mz-c'); if (!b || !a) return null; const x = b.getBoundingClientRect(), y = a.getBoundingClientRect(); return [x.left - y.left, x.right - y.right].map(Math.round); })()`);
+    dit(v && v.every((x) => Math.abs(x) <= 1), 'V16 390 : offre Gratuit, la carte « Avec Starter » est aussi large que les autres', v);
+  } finally { await t.fermer(); }
+}
 async function jouer(nav, w, sansOffre) {
   const T0 = Date.now(), abo = await vrmDe('plein'), tel = w < 600; let m = null, coupe = !!sansOffre;
   const L = JSON.parse(JSON.stringify(lignesDe('plein', T0)).replace(/"Mondial Relay"/g, '"MONDIAL"'));
@@ -78,6 +88,9 @@ async function jouer(nav, w, sansOffre) {
     await lire((r) => { const d = new Date(), j = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; for (const q of ['du', 'au']) { const e = r.querySelector(`[data-ge-${q}]`); e.value = j; e.dispatchEvent(new Event('input', { bubbles: true })); e.dispatchEvent(new Event('change', { bubbles: true })); } r.querySelector('[data-ge-plage-ok]').click(); }); await calme(t.pg);
     const vd = await lire((r) => { const e = r.querySelector('[data-ge-vide]'); return e && { gros: e.querySelector('.ge-gr').textContent, texte: e.textContent, vrm: !!e.querySelector('a[href*="vrm.center"]') }; });
     dit(vd && vd.gros === '—' && vd.vrm, `V14 ${w} : VRM n'a rien envoyé depuis trois jours ⇒ aujourd'hui dit « — », jamais « 0 vente »`, vd);
+    await page('comptabilite');
+    const cp = await lire((r) => ({ texte: r.querySelector('.corps6').innerText.replace(/\s+/g, ' '), q: [...r.querySelectorAll('.ge-q4c')].slice(0, 2).map((x) => x.querySelector('span').textContent), an: String(new Date().getFullYear()) }));
+    dit(cp.q.length === 2 && cp.q.every((x) => x.includes(cp.an)) && !/au moins( ·)? 0,00|0,00 € au moins|\b0 ventes/.test(cp.texte), `V15 ${w} : Comptabilité dit l'année, jamais « au moins 0,00 € »`, { q: cp.q, trouve: (cp.texte.match(/.{20}(au moins( ·)? 0,00|0,00 € au moins|\b0 ventes)/) || [])[0] });
     await page('parametres');
     await lire((r) => r.querySelector('.pm17-a').click()); await calme(t.pg);
     const nAut = await lire((r) => Number((r.querySelector('[data-tu17-allumees]') || { getAttribute: () => NaN }).getAttribute('data-tu17-allumees'))), nPar = Number((String(s.auto).match(/\d+/) || [0])[0]);
@@ -88,5 +101,6 @@ async function jouer(nav, w, sansOffre) {
 (async () => {
   const nav = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium', args: ['--use-angle=swiftshader', '--no-sandbox', '--no-proxy-server'] });
   await Promise.all([[1512], [390], [1512, true]].map(([w, s]) => jouer(nav, w, s).catch((e) => dit(false, `${w} : le parcours tient`, e.message))));
+  await gratuit(nav).catch((e) => dit(false, 'gratuit : le parcours tient', e.message));
   await nav.close(); console.log(`\n${ko ? '❌' : '✅'} ext-verite-panneau : ${ok} vert(s), ${ko} rouge(s)`); process.exit(ko ? 1 : 0);
 })();

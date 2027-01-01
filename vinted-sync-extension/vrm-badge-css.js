@@ -146,8 +146,9 @@
   .carte [data-offres-vitrine].vt6 { position: relative; display: block; max-width: 560px; margin: 0 16px 16px; padding: 16px; border-radius: 16px; background: var(--vf-carte);
     color: var(--vf-encre); box-shadow: inset 0 0 0 1px rgba(45,212,191,.55), 0 0 0 1px rgba(45,212,191,.10), 0 10px 32px rgba(45,212,191,.10); font: 15px/1.4 -apple-system, Inter, system-ui, sans-serif; }`,
 /* <c9-29> */ `
-  .carte button[data-offres-vitrine].vt6-l { all: unset; box-sizing: border-box; cursor: pointer; display: flex; align-items: center; gap: 12px; width: calc(100% - 32px); max-width: 560px; min-height: 60px; margin: 0 16px 16px; padding: 10px 12px;
+  .carte button[data-offres-vitrine].vt6-l { all: unset; grid-column: 1 / -1; box-sizing: border-box; cursor: pointer; display: flex; align-items: center; gap: 12px; width: calc(100% - 32px); max-width: 560px; min-height: 60px; margin: 0 16px 16px; padding: 10px 12px;
     border-radius: 14px; background: var(--vf-carte); color: var(--vf-encre); box-shadow: inset 0 0 0 1px rgba(45,212,191,.32); font: 15px/1.35 -apple-system, Inter, system-ui, sans-serif; transition: box-shadow 160ms ease-out, transform 90ms ease-out; }
+  .carte .mz > button[data-offres-vitrine].vt6-l { width: 100%; max-width: none; margin: 0; }
   .carte button[data-offres-vitrine].vt6-l:hover { box-shadow: inset 0 0 0 1px rgba(45,212,191,.6), 0 0 18px rgba(45,212,191,.12); }
   .carte button[data-offres-vitrine].vt6-l:active { filter: brightness(.94); }`,
 /* <c9-30> */ `
