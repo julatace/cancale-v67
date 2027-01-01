@@ -1,0 +1,29 @@
+/* « Retours et litiges » en une liste (src/ventes/RetoursAssembles.jsx, 1er janv. 2027). Neutre ; l'accent = ce qui avance et ce qui est choisi. */
+.vra { --v-t: var(--ro-t, var(--n-encre)); --v-t2: var(--ro-t2, var(--n-encre-2)); --v-f: var(--ro-filet-2, var(--n-bord)); --v-c: var(--ro-1, var(--n-carte)); --v-vif: var(--vrm-vif, var(--n-accent)); margin: 4px var(--n-gouttiere, 16px) 20px; font-family: var(--n-police); color: var(--v-t); }
+.vra-note { margin: 0 0 10px; font: 400 13px/18px var(--n-police); color: var(--v-t2); }
+.vra-puces { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; margin: 0 calc(-1 * var(--n-gouttiere, 16px)) 8px; padding: 0 var(--n-gouttiere, 16px); }
+.vra-puces::-webkit-scrollbar { display: none; }
+.vra .vra-puce { appearance: none; flex: none; display: inline-flex; align-items: center; gap: 6px; min-height: 44px; margin: 0; padding: 0 12px; border: 1px solid var(--v-f); border-radius: 10px; background: transparent; color: var(--v-t2); font: 500 13px/18px var(--n-police); cursor: pointer; }
+.vra .vra-puce b { font-weight: 700; color: var(--v-t); font-variant-numeric: tabular-nums; }
+.vra .vra-puce[aria-pressed="true"] { border-color: var(--v-vif); background: var(--vrm-vif-fond, transparent); color: var(--v-t); }
+.vra .vra-tete { margin: 0; padding: 12px 0 8px; font: 600 15px/20px var(--n-police); color: var(--v-t); text-align: start; }
+.vra .vra-repli { appearance: none; display: flex; align-items: center; justify-content: space-between; width: 100%; min-height: 44px; border: 0; background: transparent; cursor: pointer; }
+.vra-repli > svg { transition: transform 200ms ease; } .vra-repli[aria-expanded="true"] > svg { transform: rotate(180deg); }
+.vra-liste { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.vra-rang { display: flex; align-items: center; min-width: 0; border: 1px solid var(--v-f); border-radius: 12px; background: var(--v-c); overflow: hidden; }
+.vra .vra-corps { appearance: none; flex: 1 1 auto; min-width: 0; display: flex; align-items: center; gap: 12px; margin: 0; padding: 10px 12px 10px 10px; border: 0; background: transparent; color: inherit; text-align: start; cursor: pointer; }
+.vra-corps > .n-vignette { flex: none; width: 60px; height: 60px; border-radius: 8px; overflow: hidden; }
+.vra-texte { flex: 1 1 auto; min-width: 0; display: grid; gap: 4px; }
+.vra-titre { font: 600 15px/20px var(--n-police); color: var(--v-t); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.vra-trajet { display: flex; align-items: center; gap: 8px; min-width: 0; font: 500 13px/18px var(--n-police); color: var(--v-t); }
+.vra-mot { min-width: 0; }
+.vra-points { flex: none; display: inline-flex; gap: 3px; } .vra-points > i { width: 14px; height: 4px; border-radius: 2px; background: var(--v-f); } .vra-points > i[data-fait="1"] { background: var(--v-vif); }
+.vra-meta { display: flex; align-items: center; gap: 8px; min-width: 0; font: 400 13px/18px var(--n-police); color: var(--v-t2); }
+.vra-meta:empty { display: none; } .vra-meta > .vra-sous { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.vra-compte { display: inline-flex; align-items: center; gap: 4px; }
+.vra-chevron { flex: none; color: var(--v-t2); display: inline-flex; }
+.vra-rang > .n-vr-geste { flex: none; margin-inline-end: 12px; }
+.vra .vra-puce:focus-visible, .vra .vra-corps:focus-visible, .vra .vra-repli:focus-visible { outline: 2px solid var(--v-vif); outline-offset: -2px; }
+@media (hover: hover) { .vra .vra-corps:hover, .vra .vra-puce:hover { background: var(--ro-2, var(--n-carte-2)); } }
+@media (min-width: 900px) { .vra { margin: 12px 16px 24px; } .vra-puces { margin: 0 0 8px; padding: 0; } .vra .vra-puce { min-height: 36px; } }
+@media (prefers-reduced-motion: reduce) { .vra-repli > svg { transition: none; } }

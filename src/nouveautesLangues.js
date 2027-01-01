@@ -12,17 +12,23 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     it: ['L’estensione: tutto a colpo d’occhio', 'In quale browser, quale account e cosa puoi fare.'],
     de: ['Die Erweiterung: alles auf einen Blick', 'Welcher Browser, welches Konto und was du tun kannst.'],
   },
+  'ventes-recu-jour': {
+    en: ['Completed: money counted the day received', 'An older sale paid this month now counts this month.'],
+    es: ['Terminadas: dinero contado el día recibido', 'Una venta antigua pagada este mes cuenta por fin este mes.'],
+    it: ['Concluse: denaro contato il giorno ricevuto', 'Una vendita vecchia pagata questo mese ora conta questo mese.'],
+    de: ['Abgeschlossen: Geld zählt am Empfangstag', 'Ein älterer Verkauf, der diesen Monat bezahlt wurde, zählt jetzt in diesem Monat.'],
+  },
+  'ventes-retours-assembles': {
+    en: ['Returns and disputes: one single list', 'See what is on its way, what has arrived and what is waiting.'],
+    es: ['Devoluciones y litigios: una sola lista', 'Ves lo que llega, lo que ya está y lo que espera.'],
+    it: ['Resi e controversie: un solo elenco', 'Vedi cosa arriva, cosa è qui e cosa aspetta.'],
+    de: ['Rückgaben und Streitfälle: eine einzige Liste', 'Du siehst, was kommt, was da ist und was wartet.'],
+  },
   'ventes-lot-une-ligne': {
     en: ['Sales: a bundle fits on one row', 'Its photos overlap, its items replace the title.'],
     es: ['Ventas: un lote cabe en una fila', 'Sus fotos se superponen, sus artículos sustituyen al título.'],
     it: ['Vendite: un lotto sta su una riga', 'Le foto si sovrappongono, gli articoli sostituiscono il titolo.'],
     de: ['Verkäufe: ein Paket in einer Zeile', 'Die Fotos überlappen sich, die Artikel ersetzen den Titel.'],
-  },
-  'ventes-retours-litiges': {
-    en: ['Sales: returns and disputes together', 'A single tab, with deadlines and proof.'],
-    es: ['Ventas: devoluciones y disputas juntas', 'Una sola pestaña, con plazos y pruebas.'],
-    it: ['Vendite: resi e controversie insieme', 'Una sola scheda, con scadenze e prove.'],
-    de: ['Verkäufe: Rücksendungen und Streitfälle vereint', 'Ein einziger Reiter, mit Fristen und Nachweisen.'],
   },
   'lots-favoris-photos': {
     en: ['Favourites: bundles with their photos', 'Each item on its line, the price and “Send” below.'],
