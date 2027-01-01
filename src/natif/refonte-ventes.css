@@ -95,7 +95,7 @@
   .vrm-main .n-inv-grille { margin-top: 10px !important; }
   .vrm-main .n-ad-carte.n-inv { background: var(--ro-page) !important; border: 1px solid var(--ro-filet) !important; border-radius: 10px !important; box-shadow: none !important; transition: border-color .15s; }
   .vrm-main .n-ad-carte.n-inv:hover { border-color: var(--ro-t3) !important; }
-  .vrm-main .n-ad-carte.n-inv[aria-pressed="true"] { border-color: var(--ro-t) !important; }
+  .vrm-main .n-ad-carte.n-inv[data-ad-cochee="1"] { border-color: var(--ro-t) !important; }
   .vrm-main .n-ad-carte.n-inv .n-ad-photo { background: var(--ro-2) !important; }
   .vrm-main .n-ad-carte.n-inv .n-ad-corps { background: transparent !important; }
   .vrm-main .n-ad-carte.n-inv .n-ad-titre { font: 500 13px/18px var(--n-police) !important; color: var(--ro-t) !important; }
