@@ -74,8 +74,14 @@
     fermer: { fr: 'Fermer', en: 'Close', es: 'Cerrar', it: 'Chiudi', de: 'Schließen' },
     // (29 déc., lot kops-achats) le petit logo des pages d'outil d'achat : son nom au lecteur d'écran, et la seule ligne qu'il dit.
     logo_aria: { fr: 'VRM : voir ce qui a été ajouté', en: 'VRM: see what was added', es: 'VRM: ver lo añadido', it: 'VRM: vedi cosa è stato aggiunto', de: 'VRM: Hinzugefügtes ansehen' },
-    plus_achats: { fr: '+{n} achats', en: '+{n} purchases', es: '+{n} compras', it: '+{n} acquisti', de: '+{n} Käufe' },
-    'plus_achats-1': { fr: '+1 achat', en: '+1 purchase', es: '+1 compra', it: '+1 acquisto', de: '+1 Kauf' },
+    ar_achats: { fr: '{n} nouveaux achats', en: '{n} new purchases', es: '{n} compras nuevas', it: '{n} nuovi acquisti', de: '{n} neue Käufe' },
+    'ar_achats-1': { fr: '1 nouvel achat', en: '1 new purchase', es: '1 compra nueva', it: '1 nuovo acquisto', de: '1 neuer Kauf' },
+    ar_colis: { fr: '{n} colis arrivés', en: '{n} parcels arrived', es: '{n} paquetes han llegado', it: '{n} pacchi arrivati', de: '{n} Pakete angekommen' },
+    'ar_colis-1': { fr: '1 colis arrivé', en: '1 parcel arrived', es: '1 paquete ha llegado', it: '1 pacco arrivato', de: '1 Paket angekommen' },
+    ar_premier: { fr: '{n} achats dans VRM', en: '{n} purchases in VRM', es: '{n} compras en VRM', it: '{n} acquisti in VRM', de: '{n} Käufe in VRM' },
+    'ar_premier-1': { fr: '1 achat dans VRM', en: '1 purchase in VRM', es: '1 compra en VRM', it: '1 acquisto in VRM', de: '1 Kauf in VRM' },
+    ar_deco: { fr: 'Session expirée', en: 'Session expired', es: 'Sesión caducada', it: 'Sessione scaduta', de: 'Sitzung abgelaufen' },
+    ar_deco2: { fr: 'Reconnecte-toi, VRM reprend seul', en: 'Sign in again, VRM resumes by itself', es: 'Vuelve a entrar, VRM sigue solo', it: 'Riaccedi, VRM riprende da solo', de: 'Melde dich neu an, VRM macht weiter' },
     rien: { fr: 'Rien de nouveau, tout est à jour', en: 'Nothing new, all up to date', es: 'Nada nuevo, todo al día', it: 'Niente di nuovo, tutto aggiornato', de: 'Nichts Neues, alles aktuell' },
     'r-vente': { fr: 'une vente, pas un achat', en: 'a sale, not a purchase', es: 'una venta, no una compra', it: 'una vendita, non un acquisto', de: 'ein Verkauf, kein Kauf' },
     'r-pas-un-achat': { fr: 'pas un achat', en: 'not a purchase', es: 'no es una compra', it: 'non è un acquisto', de: 'kein Kauf' },
@@ -182,10 +188,17 @@
     .tete .logo { width: 30px; height: 30px; }
     .lo-n { position: absolute; top: -4px; right: -4px; min-width: 16px; height: 16px; padding: 0 4px; box-sizing: border-box; border-radius: 8px; background: #6ED6D6; color: #0B0B0D;
       font: 700 10px/16px var(--pol); text-align: center; font-variant-numeric: tabular-nums; }
-    .lo-dit { position: fixed; z-index: 4; pointer-events: none; background: #0B0B0D; color: #F5F5F7; border-radius: 10px; padding: 0 10px; height: 28px; font: 600 12px/28px var(--pol);
-      white-space: nowrap; box-shadow: 0 4px 14px rgba(0,0,0,.28); opacity: 0; transition: opacity 200ms var(--doux-m); }
-    .lo-dit.on { opacity: 1; }
-    @media (prefers-reduced-motion: reduce) { .voir, .boite, .contour, .x, .lo, .lo-dit { transition: none; animation: none !important; } }
+    /* 5.826 (1er janv., Julien : « on a quand même les animations pour montrer ce qui est arrivé ») CE QUI VIENT D'ARRIVER : une petite carte
+       à côté du logo, les photos puis deux lignes ; 6 s, jamais deux fois ; elle ne se touche pas (un clic passe à la page). */
+    .ar { position: fixed; z-index: 4; pointer-events: none; box-sizing: border-box; display: flex; align-items: center; gap: 12px; height: 60px; max-width: min(300px, calc(100vw - 88px)); padding: 0 16px 0 10px;
+      background: #0B0B0D; color: #F5F5F7; border: 1px solid rgba(255,255,255,.14); border-radius: 14px; box-shadow: 0 8px 24px -6px rgba(0,0,0,.4); font: 600 14px/18px var(--pol);
+      opacity: 0; transform: translateX(var(--d, -8px)); transition: opacity 180ms var(--doux-m), transform 180ms var(--doux-m); }
+    .ar.on { opacity: 1; transform: none; transition-duration: 260ms; }
+    .ar-ph { display: flex; flex: none; } .ar-ph img { display: block; width: 40px; height: 40px; border-radius: 9px; object-fit: cover; background: #26262B; border: 2px solid #0B0B0D; box-sizing: border-box; margin-left: -14px;
+      opacity: 0; transform: scale(.85); transition: opacity 220ms var(--doux-m), transform 220ms var(--doux-m); } .ar-ph img:first-child { margin-left: 0; }
+    .ar.on .ar-ph img { opacity: 1; transform: none; } .ar.on .ar-ph img:nth-child(2) { transition-delay: 70ms; } .ar.on .ar-ph img:nth-child(3) { transition-delay: 140ms; }
+    .ar-t { min-width: 0; } .ar-t > div { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .ar-t > div + div { font-weight: 400; font-size: 13px; color: #C2C2C9; } .ar-sans { padding-left: 16px; }
+    @media (prefers-reduced-motion: reduce) { .voir, .boite, .contour, .x, .lo, .ar, .ar.on, .ar-ph img { transition: none !important; transform: none; animation: none !important; } }
     @media (max-width: 480px) { .boite.carte { width: auto; left: 16px; } }
   `;
   function monter() {
@@ -414,7 +427,7 @@
   // ── LE PETIT LOGO DES PAGES D'OUTIL ──
   const CLE_MASQUE = 'vrmBilanLogoMasque';
   const masque = () => { try { return sessionStorage.getItem(CLE_MASQUE) === '1'; } catch (_) { return false; } };
-  let outilB = null, outilCle = '', logo = null, coin = '', tVeille = 0, dits = new Set();
+  let outilB = null, outilCle = '', logo = null, coin = '', tVeille = 0;
   // Ce qui se touche sur une page : un bouton, un lien, un champ, une étiquette de champ, un rôle d'action, un curseur « main ».
   const SEL_ACTION = 'a[href],button,input,select,textarea,label,summary,[role="button"],[role="link"],[role="tab"],[role="menuitem"],[role="checkbox"],[role="switch"],[contenteditable="true"],[onclick]';
   const actionSous = (x, y) => {
@@ -442,7 +455,7 @@
   function choisirCoin() {
     if (!logo) return '';
     const v = logo.style.visibility; logo.style.visibility = 'hidden';
-    const d = ombre.querySelector('.lo-dit'); if (d) d.style.visibility = 'hidden';
+    const d = ombre.querySelector('.ar'); if (d) d.style.visibility = 'hidden';
     const b = ombre.querySelector('.boite'); const bv = b ? b.style.visibility : ''; if (b) b.style.visibility = 'hidden';
     let meilleur = '', min = Infinity;
     const essai = coin ? [coin, ...COINS.filter((c) => c !== coin)] : COINS;
@@ -456,7 +469,7 @@
     coin = c; const r = rectCoin(c);
     Object.assign(logo.style, { left: r.x + 'px', top: r.y + 'px' });
     logo.setAttribute('data-coin', c); etat('coin', c); etat('logo', [r.x, r.y, r.w, r.h].join(','));
-    const d = ombre.querySelector('.lo-dit'); if (d) placerDit(d);
+    const d = ombre.querySelector('.ar.on'); if (d) d.remove();   // un bouton est venu là : la carte s'efface, le logo change de coin
     const b = ombre.querySelector('.boite.carte'); if (b) placerCarte(b);
   }
   function veiller() {
@@ -467,11 +480,6 @@
   }
   let tRe = 0; const reVeiller = () => { clearTimeout(tRe); tRe = setTimeout(() => { if (logo) veiller(); }, 200); };
   addEventListener('scroll', reVeiller, { passive: true, capture: true }); addEventListener('resize', reVeiller, { passive: true });
-  function placerDit(d) {
-    const r = rectCoin(coin || 'bg'); const droite = (coin || 'bg')[1] === 'd';
-    d.style.top = r.y + 6 + 'px';
-    if (droite) { d.style.left = ''; d.style.right = innerWidth - r.x + 8 + 'px'; } else { d.style.right = ''; d.style.left = r.x + r.w + 8 + 'px'; }
-  }
   function placerCarte(p) {
     const r = rectCoin(coin || 'bg'), c = coin || 'bg';
     Object.assign(p.style, { left: '', right: '', top: '', bottom: '' });
@@ -484,7 +492,7 @@
     try { sessionStorage.setItem(CLE_MASQUE, '1'); } catch (_) {}
     clearTimeout(tVeille);
     if (logo) logo.remove(); logo = null;
-    const d = ombre && ombre.querySelector('.lo-dit'); if (d) d.remove();
+    const d = ombre && ombre.querySelector('.ar'); if (d) d.remove();
     etat('etat', 'masque');
   }
   function montrerLogo(b) {
@@ -504,17 +512,74 @@
     else if (pn) pn.remove();
     logo.setAttribute('data-bilan-n', String(n)); etat('n', n); etat('etat', 'logo');
   }
-  function direUneFois(n) {
-    const t = N('plus_achats', n);
-    if (!n || dits.has(t)) return;
-    dits.add(t);
-    const r = racine(); let d = r.querySelector('.lo-dit');
-    if (!d) { d = el('div', 'lo-dit'); d.setAttribute('data-bilan-dit', ''); d.setAttribute('role', 'status'); r.appendChild(d); }
-    d.textContent = t; placerDit(d); etat('dit', t); compter('phrases');
-    requestAnimationFrame(() => d.classList.add('on'));
-    setTimeout(() => { d.classList.remove('on'); setTimeout(() => d.remove(), 260); }, 2600);
+  // ── CE QUI VIENT D'ARRIVER (<kops-direct>, 5.826) — remplace la ligne « +n achat » (dite par page, jamais deux fois le même nombre) ──
+  // Le fond envoie des achats nouveaux et des colis arrivés ÉCRITS dans VRM, par identité ; ici on les réunit (une lecture arrive en
+  // plusieurs paquets), on attend que la page soit à l'écran, on montre UNE carte, puis on dit au fond ce qui a été montré.
+  const arr = new Map(), montres = new Set(); let tArr = 0, t0Arr = 0, arrEnCours = false;
+  const demanderFond = (m, cb) => { try { chrome.runtime.sendMessage({ from: 'vrm-tiers', ...m }, (x) => { try { void chrome.runtime.lastError; } catch (_) {} if (cb) cb(x); }); } catch (_) {} };
+  function recevoirArrivees(l) {
+    if (masque()) return;
+    for (const x of Array.isArray(l) ? l.slice(0, 200) : []) if (x && typeof x.k === 'string' && ['achat', 'colis', 'premier', 'deco'].includes(x.sorte) && !montres.has(x.k)) arr.set(x.k, x);
+    if (!arr.size || arrEnCours) return;
+    if (!t0Arr) t0Arr = Date.now();
+    clearTimeout(tArr); tArr = setTimeout(montrerArrivees, Math.max(0, Math.min(2500, t0Arr + 9000 - Date.now())));
   }
-  cpt.phrases = 0;
+  function texteArrivees(l) {
+    const a = l.filter((x) => x.sorte === 'achat'), c = l.filter((x) => x.sorte === 'colis'), p = l.find((x) => x.sorte === 'premier'), d = l.find((x) => x.sorte === 'deco');
+    if (d) return [T('ar_deco'), T('ar_deco2')];
+    const lignes = [];
+    if (p && Number.isSafeInteger(p.n) && p.n > 0) lignes.push(N('ar_premier', p.n));
+    if (a.length) lignes.push(N('ar_achats', a.length));
+    if (c.length) lignes.push(N('ar_colis', c.length));
+    if (lignes.length === 1 && a.length + c.length === 1 && (a[0] || c[0]).titre) lignes.push(String((a[0] || c[0]).titre).slice(0, 80));
+    return lignes.slice(0, 2);
+  }
+  // La place de la carte : à côté du logo, son rectangle et 8 px autour sans RIEN qui se touche (« jamais sur Valider ») ; sinon un autre coin.
+  function placeArrivee(e) {
+    const w = e.offsetWidth, h = e.offsetHeight;
+    const cache = [logo, e, ombre.querySelector('.boite')].filter(Boolean), v = cache.map((x) => x.style.visibility); cache.forEach((x) => { x.style.visibility = 'hidden'; });
+    let trouve = null;
+    for (const c of coin ? [coin, ...COINS.filter((x) => x !== coin)] : COINS) {
+      const r = rectCoin(c), x = c[1] === 'd' ? r.x - 8 - w : r.x + r.w + 8, y = c[0] === 'h' ? r.y : r.y + r.h - h;
+      if (x < 8 || x + w > innerWidth - 8 || genes(c)) continue;
+      let n = 0;
+      for (let px = x - 8; px <= x + w + 8 && !n; px += 12) for (const py of [y - 8, y + 4, y + h / 2, y + h - 4, y + h + 8]) if (px >= 0 && py >= 0 && px < innerWidth && py < innerHeight && actionSous(px, py)) { n = 1; break; }
+      if (!n) { trouve = { c, x, y }; break; }
+    }
+    cache.forEach((x, i) => { x.style.visibility = v[i]; });
+    return trouve;
+  }
+  function montrerArrivees() {
+    if (!arr.size || arrEnCours || masque()) return;
+    if (document.visibilityState === 'hidden') return;   // montré au retour sur l'onglet (visibilitychange)
+    const l = [...arr.values()], deco = l.find((x) => x.sorte === 'deco'), lot = deco ? [deco] : l, lignes = texteArrivees(lot);
+    for (const x of lot) { arr.delete(x.k); montres.add(x.k); }
+    t0Arr = 0;
+    demanderFond({ action: 'arrivees-vues', cles: lot.map((x) => x.k) });
+    if (!lignes.length) return;
+    arrEnCours = true;
+    montrerLogo(outilB || { nouveaux: { achats: lot.filter((x) => x.sorte === 'achat').length } });
+    const r = racine(); let e = r.querySelector('.ar'); if (e) e.remove();
+    e = el('div', 'ar'); e.setAttribute('data-bilan-arrivees', ''); e.setAttribute('role', 'status');
+    const ph = lot.filter((x) => typeof x.photo === 'string' && /^https:\/\//i.test(x.photo)).slice(0, 3);
+    if (ph.length) { const b = el('div', 'ar-ph'); for (const x of ph) { const im = document.createElement('img'); im.alt = ''; im.decoding = 'async'; im.referrerPolicy = 'no-referrer'; im.addEventListener('error', () => { im.remove(); if (!b.children.length) { b.remove(); e.classList.add('ar-sans'); } }, { once: true }); im.src = x.photo; b.appendChild(im); } e.appendChild(b); } else e.classList.add('ar-sans');
+    const t = el('div', 'ar-t'); for (const x of lignes) t.appendChild(el('div', '', x)); e.appendChild(t);
+    r.appendChild(e);
+    const fin = () => { arrEnCours = false; if (arr.size) recevoirArrivees([]); };
+    const pl = placeArrivee(e);
+    etat('arrivees', lignes.join(' | ')); compter('cartes');
+    if (!pl) { e.remove(); etat('arrivees-place', 'aucune'); fin(); return; }   // aucune place libre : le logo et son nombre suffisent
+    if (pl.c !== coin) poserCoin(pl.c);
+    Object.assign(e.style, { left: pl.x + 'px', top: pl.y + 'px' }); e.style.setProperty('--d', pl.c[1] === 'd' ? '8px' : '-8px');
+    etat('arrivees-place', [Math.round(pl.x), Math.round(pl.y), e.offsetWidth, e.offsetHeight].join(','));
+    requestAnimationFrame(() => requestAnimationFrame(() => e.classList.add('on')));
+    setTimeout(() => { e.classList.remove('on'); setTimeout(() => { e.remove(); etat('arrivees-place', ''); fin(); }, RAPIDE ? 220 : 0); }, 6000);
+  }
+  cpt.cartes = 0;
+  if (SUR_OUTIL) {
+    document.addEventListener('visibilitychange', () => { if (document.visibilityState !== 'hidden' && arr.size) recevoirArrivees([]); });
+    setTimeout(() => demanderFond({ action: 'arrivees' }, (x) => { if (x && x.ok) recevoirArrivees(x.liste); }), 1500);   // arrivé pendant qu'aucune page de l'outil n'était à l'écran
+  }
   if (SUR_OUTIL) addEventListener('keydown', (e) => { if (e.key === 'Escape' && ombre && ombre.querySelector('.boite.carte')) fermer(); }, true);
   function recevoirOutil(b) {
     if (masque()) { etat('etat', 'masque'); return; }
@@ -524,7 +589,6 @@
     const aDire = nLot > 0 || (b.anomalies || []).length > 0 || !!b.montrer;
     if (!aDire && !logo) return;   // rien de neuf, rien à regarder : rien ne s'affiche
     montrerLogo(outilB);
-    if (nLot) direUneFois(nLot);
     const c = ombre.querySelector('.boite.carte'); if (c) carte(outilB);
   }
 
@@ -552,6 +616,7 @@
 
   chrome.runtime.onMessage.addListener((m, s) => {
     try {
+      if (SUR_OUTIL && m && m.from === 'vrm-bilan-fond' && m.action === 'arrivees' && s && s.id === chrome.runtime.id && !s.tab) { recevoirArrivees(m.liste); return; }
       if (!m || m.from !== 'vrm-bilan-fond' || m.action !== 'bilan' || !s || s.id !== chrome.runtime.id || s.tab) return;
       const b = m.bilan; if (!b || typeof b !== 'object' || typeof b.source !== 'string') return;
       recevoir(b, Array.isArray(m.lignes) ? m.lignes : []).catch(() => {});

@@ -7138,6 +7138,11 @@ const ecouteurMessages = (msg, sender, sendResponse) => {
     tiersRecevoirDiscussions(msg, sender).then(sendResponse, () => sendResponse({ ok: false }));
     return true;
   }
+  // 5.826 (<kops-direct>) : la session de l'outil a expiré · ce qui vient d'arriver, à montrer une fois sur la page de l'outil.
+  if (msg && msg.from === 'vrm-tiers' && (msg.action === 'session' || msg.action === 'arrivees' || msg.action === 'arrivees-vues')) {
+    tiersDirect(msg, sender).then(sendResponse, () => sendResponse({ ok: false }));
+    return true;
+  }
   if (msg && msg.from === 'vrm-tiers' && (msg.action === 'achats' || msg.action === 'ailleurs')) {
     (msg.action === 'achats' ? tiersRecevoirAchats(msg, sender) : tiersRecevoirAchats({ ailleurs: msg.hote }, sender)).then(sendResponse, () => sendResponse({ ok: false }));
     return true;
@@ -94946,6 +94951,86 @@ function tiersFusion(ancien, neuf) {
   out.cle = out.tx ? 'tx:' + out.tx : 'item:' + (out.items || [])[0];
   return out;
 }
+// ══ 5.826 (1er janv. 2027, `kopsdirect`) — CE QUI VIENT D'ARRIVER, SUR LA PAGE DE L'OUTIL <kops-direct> ═════════════════════
+// Julien : « sur Kops, on n'a pas besoin d'aller sur les onglets et ça capte tout. On a quand même les animations pour montrer ce
+// qui est arrivé. » Après une écriture RÉUSSIE (jamais avant) : chaque achat nouveau et chaque colis ARRIVÉ (son état passe à « au
+// point relais » : un changement LU, jamais déduit) entre dans une file, par IDENTITÉ. La page (vrm-bilan.js) les montre ensemble,
+// puis dit lesquels elle a montrés : ils ne reviennent plus, ni sur un autre onglet, ni après un rechargement. Une page cachée ou
+// fermée avant ⇒ montrés à la prochaine page de l'outil (24 h au plus). La toute première lecture n'est pas une « arrivée » : ses
+// achats d'avant ne défilent pas, un seul total quand tout est lu. Rien ne part sur le réseau pour cela.
+const TIERS_ARRIVEES = 'vrmTiersArrivees';   // { owner, file: { [code]: [{ k, sorte, titre, photo, n, at }] }, vus: { [k]: at } }
+const TIERS_ARRIVEES_MS = 24 * 3600000;
+// « Au point » : la phrase ou le code de l'outil le disent (le vocabulaire de src/kopsEtats.js, état `retirer`). « En livraison vers
+// le point relais », « livré », « retiré », « annulé » ne le disent pas.
+function tiersAuRelais(rec) {
+  for (const k of ['formulation', 'statut', 'codeStatut', 'groupe']) {
+    const s = String((rec && rec[k]) || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[_-]+/g, ' ').replace(/\s+/g, ' ').trim();
+    if (!s) continue;
+    if (/annul|cancel|rembours|refund|retour|return|termin|finalis|complet|litige|dispute|\blivree?s?\b|deliver|picked up|recupere|\bsera\b|will be|en route|en livraison|vers le|achemin|transit/.test(s)) return false;
+    if (/^(?:colis |article )?(?:prets? )?a retirer$|pret a etre retire|disponible (?:au|en|a|dans|chez).*(?:relais|retrait|consigne|casier|locker|poste)|(?:depose|arrive)e?s? .*(?:relais|retrait|consigne|casier|locker|bureau de poste)|^au (?:point )?relais$|(?:ready|available|awaiting|to)(?: for| to)? ?pick ?up|at pickup point|pickup available/.test(s)) return true;
+  }
+  return false;
+}
+async function tiersArriveesLire(owner) {
+  let v = {}; try { v = (await chrome.storage.local.get(TIERS_ARRIVEES))[TIERS_ARRIVEES] || {}; } catch (_) { return null; }
+  if (v.owner !== owner || !v.file || !v.vus) v = { owner, file: {}, vus: {} };
+  const t = Date.now();
+  for (const c of Object.keys(v.file)) { v.file[c] = (Array.isArray(v.file[c]) ? v.file[c] : []).filter((x) => x && !v.vus[x.k] && t - Number(x.at) < TIERS_ARRIVEES_MS).slice(-200); if (!v.file[c].length) delete v.file[c]; }
+  const ks = Object.keys(v.vus); if (ks.length > 3000) for (const k of ks.sort((a, b) => v.vus[a] - v.vus[b]).slice(0, ks.length - 3000)) delete v.vus[k];
+  return v;
+}
+let _tiersArriveesFil = Promise.resolve();
+const tiersArriveesEnFil = (f) => { const p = _tiersArriveesFil.then(f); _tiersArriveesFil = p.catch(() => {}); return p; };
+function tiersArriveesPoser(owner, code, l, tabId) {
+  return tiersArriveesEnFil(async () => {
+    const v = await tiersArriveesLire(owner); if (!v) return 0;
+    const f = v.file[code] || []; const deja = new Set(f.map((x) => x.k)); const t = Date.now(); let n = 0;
+    for (const x of l) { if (!x || !x.k || v.vus[x.k] || deja.has(x.k)) continue; deja.add(x.k); f.push({ ...x, at: t }); n++; }
+    if (!n) return 0;
+    v.file[code] = f.slice(-200);
+    await chrome.storage.local.set({ [TIERS_ARRIVEES]: v });
+    tiersArriveesEnvoyer(tabId, v.file[code]);
+    return n;
+  });
+}
+function tiersArriveesEnvoyer(tabId, liste) {
+  if (!Number.isInteger(tabId)) return;
+  try { chrome.tabs.sendMessage(tabId, { from: 'vrm-bilan-fond', action: 'arrivees', liste }, () => { try { void chrome.runtime.lastError; } catch (_) {} }); } catch (_) {}
+}
+async function tiersDirect(msg, sender) {
+  if (!sender || sender.id !== chrome.runtime.id || !sender.tab || (sender.frameId || 0) !== 0) return { ok: false, code: 'origine' };
+  let hote = ''; try { hote = new URL(String(sender.tab.url || sender.url || '')).hostname.toLowerCase(); } catch (_) {}
+  const outil = tiersOutilDe(hote);
+  if (!outil) return { ok: false, code: 'hote' };
+  const owner = ownerDeSession(await loadSession());
+  if (!/^[0-9a-f-]{20,40}$/i.test(owner)) return { ok: false, code: 'session' };
+  if (msg.action === 'session') {
+    if (!(await tiersEnService(outil.code)) || !(await tiersJeLis(outil.code))) return { ok: true, tais: true };
+    let d = null; try { d = (await chrome.storage.local.get(TIERS_DECO))[TIERS_DECO]; } catch (_) {}
+    const neuf = !d || (d.code || 't3') !== outil.code;
+    if (neuf) { d = { at: Date.now(), dit: true, code: outil.code }; try { await chrome.storage.local.set({ [TIERS_DECO]: d }); } catch (_) {} noterDiag('tiers_session_expiree'); }
+    await tiersArriveesPoser(owner, outil.code, [{ k: 'deco:' + outil.code + ':' + d.at, sorte: 'deco' }], sender.tab.id);
+    return { ok: true, neuf };
+  }
+  if (msg.action === 'arrivees-vues') {
+    const ks = (Array.isArray(msg.cles) ? msg.cles : []).slice(0, 200).map(String).filter((k) => /^[a-z0-9:_-]{3,80}$/i.test(k));
+    return tiersArriveesEnFil(async () => { const v = await tiersArriveesLire(owner); if (!v) return { ok: false }; const t = Date.now(); for (const k of ks) v.vus[k] = t; for (const c of Object.keys(v.file)) v.file[c] = v.file[c].filter((x) => !v.vus[x.k]); await chrome.storage.local.set({ [TIERS_ARRIVEES]: v }); return { ok: true, n: ks.length }; });
+  }
+  if (!(await tiersEnService(outil.code))) return { ok: false, code: 'eteint' };
+  const v = await tiersArriveesEnFil(() => tiersArriveesLire(owner));
+  let d = null; try { d = (await chrome.storage.local.get(TIERS_DECO))[TIERS_DECO]; } catch (_) {}
+  return { ok: true, liste: ((v && v.file[outil.code]) || []).filter((x) => x.sorte !== 'deco' || d) };   // reconnecté depuis : la déconnexion ne se dit plus
+}
+// La première lecture de l'outil : tant que tout n'est pas lu (24 h au plus), ses achats d'AVANT ne sont ni « nouveaux » à l'écran ni
+// sonnés au téléphone — une page fermée au milieu et rouverte le lendemain sonnait pour la suite. Tout lu ⇒ UN total, une fois.
+const TIERS_PREMIERE_MAX_MS = 24 * 3600000;
+const tiersPremiere = (o) => !!(o.debut && !o.premierDit && Date.now() - o.debut < TIERS_PREMIERE_MAX_MS);
+function tiersPremierFini(code, o) {
+  if (!tiersPremiere(o) || o.aEcrire || !o.ecrit || tiersCouverture(o).complet !== true) return [];
+  o.premierDit = Date.now(); o.aMontrer = [];
+  return [{ k: 'premier:' + code + ':' + o.debut, sorte: 'premier', n: Object.keys(o.achats || {}).length }];
+}
+// </kops-direct>
 let _tiersAchatsFil = Promise.resolve();
 async function tiersRecevoirAchats(msg, sender) {
   if (!sender || sender.id !== chrome.runtime.id || !sender.tab || (sender.frameId || 0) !== 0) return { ok: false, code: 'origine' };
@@ -94958,8 +95043,11 @@ async function tiersRecevoirAchats(msg, sender) {
   { const kp = await tiersKopsPermis(outil); if (kp) return kp; }   // (21 déc.) Kops : l'offre Tout VRM seule
   // 7 déc. (« fait une intermediaire ») : la grande et la petite (« VRM Kops ») peuvent être là toutes les deux — UNE seule
   // range ce qu'elle lit (le tour `kops_lecteur`), l'autre se tait (et le dit dans sa fenêtre / son panneau).
-  if (!(await tiersJeLis(outil.code))) return { ok: true, tais: true, code: 'autre-lit' };
   const pq = tiersPaquet(msg);
+  // Une capture d'achats ou de comptes : l'outil est connecté ⇒ la déconnexion notée est levée. ⚠️ 5.826 : AVANT de demander le tour —
+  //   une déconnexion notée fait céder le tour (`tiersBattementSeul`), et la levée venait après lui : reconnecté, VRM restait muet.
+  if (pq.achats.length || pq.comptes.length) { try { const d = (await chrome.storage.local.get(TIERS_DECO))[TIERS_DECO]; if (d && (d.code || 't3') === outil.code) { await chrome.storage.local.remove(TIERS_DECO); await tiersBattement(outil.code); } } catch (_) {} }
+  if (!(await tiersJeLis(outil.code))) return { ok: true, tais: true, code: 'autre-lit' };
   // 5.785 (<bots-tout-lire>) : l'état des listes est gardé même sans achat dans ce paquet (une fin dite, un refus) ;
   // un paquet qui ne porte QUE cet état n'écrit rien dans la base.
   if (pq.listes.length && tiersVide(pq)) {
@@ -94969,8 +95057,9 @@ async function tiersRecevoirAchats(msg, sender) {
       if (!/^[0-9a-f-]{20,40}$/i.test(owner)) return { ok: false, code: 'session' };
       if (tout.owner !== owner) tout = { owner };
       const o = tout[outil.code] && typeof tout[outil.code] === 'object' ? tout[outil.code] : {};
-      tiersFondreListes(o, pq.listes); tout[outil.code] = o;
+      tiersFondreListes(o, pq.listes); const fini = tiersPremierFini(outil.code, o); tout[outil.code] = o;
       try { await chrome.storage.local.set({ [TIERS_ACHATS]: tout }); } catch (_) {}
+      if (fini.length) tiersArriveesPoser(owner, outil.code, fini, sender.tab.id).catch(() => {});   // 5.826 (<kops-direct>)
       return { ok: true, ecrit: false, code: 'listes', couverture: tiersCouverture(o) };
     });
     _tiersAchatsFil = p0.catch(() => {});
@@ -94985,11 +95074,10 @@ async function tiersRecevoirAchats(msg, sender) {
     await tiersFormeInconnue(outil.code, sender.tab.id, { chemin: pq.inconnue || '', ecartes: pq.ecartes, hote: pq.ailleurs, dire: !!pq.inconnue });
     return { ok: true, ecrit: false, code: pq.inconnue ? 'forme-inconnue' : 'attente' };
   }
-  // Une capture d'achats ou de comptes : l'outil est connecté ⇒ la déconnexion notée est levée (elle sera redite si elle revient).
-  if (pq.achats.length || pq.comptes.length) { try { await chrome.storage.local.remove(TIERS_DECO); } catch (_) {} }
   const p = _tiersAchatsFil.then(() => tiersRangerAchats(outil.code, pq));
   _tiersAchatsFil = p.catch(() => {});
   // 5.584 (<bilan-lecture>) : « Ajouté à VRM » sur CET onglet de l'outil, du résultat réel de l'écriture.
+  p.then((r) => { if (r && r.ok && r.arrivees && r.arrivees.length) return tiersArriveesPoser(r.owner, outil.code, r.arrivees, sender.tab.id); return 0; }).catch(() => {});   // 5.826 (<kops-direct>)
   p.then((r) => { if (r && r.ok && r.bilan && !r.tais) poserBilanLecture(r.bilan, sender.tab.id, r.bilan.lignes); }).catch(() => {});
   p.then((r) => { if (r && r.ok && !r.tais && r.code !== 'vide') tiersDireTotaux(outil.code, sender.tab.id, r.code === 'lecture' ? 'lecture' : r.ecrit === false && r.bilan && r.bilan.pasSu ? r.bilan.pasSu : ''); }).catch(() => {});
   // 5.578 (`outilsuivi`) : le suivi de connexion — page lue, comptes et achats rangés, ou l'erreur et SON geste.
@@ -95437,6 +95525,7 @@ async function tiersRangerAchats(code, q0) {
       if (typeof rec.etatLuLe === 'string' && Number.isFinite(Date.parse(rec.etatLuLe))) n.etatLuLe = new Date(Date.parse(rec.etatLuLe)).toISOString();
       const k = parId.trouver(tiersIds(n));
       const fus = k ? tiersFusion(n, o.achats[k]) : n;
+      if (k && o.aMontrer) o.aMontrer = o.aMontrer.filter((x) => x.c !== k && x.c !== fus.cle);
       if (k && o.aDire) o.aDire = o.aDire.filter((x) => x !== k && x !== fus.cle);   // 5.817 : déjà en base ⇒ pas un achat nouveau
       if (k && k !== fus.cle) delete o.achats[k];
       o.achats[fus.cle] = fus; parId.poser(tiersIds(fus), fus.cle, k || undefined);
@@ -95452,9 +95541,10 @@ async function tiersRangerAchats(code, q0) {
   }
   const change = tiersAppliquer(o, q, trace);
   if (change) o.aEcrire = true;   // retiré seulement quand la base a dit oui : un paquet identique réessaie
+  const dejaFini = change ? [] : tiersPremierFini(code, o);   // 5.826 : la dernière page n'apportait rien de neuf
   tout[code] = o;
   try { await chrome.storage.local.set({ [TIERS_ACHATS]: tout }); } catch (_) {}
-  if (!change && o.ecrit && !o.aEcrire) return { ok: true, ecrit: false, n: Object.keys(o.achats).length, comptes: Object.keys(o.comptes).length, bilan: tiersBilan(code, o, q, trace, '') };
+  if (!change && o.ecrit && !o.aEcrire) return { ok: true, ecrit: false, owner, arrivees: dejaFini, n: Object.keys(o.achats).length, comptes: Object.keys(o.comptes).length, bilan: tiersBilan(code, o, q, trace, '') };
   const data = { type: 'achats_tiers', outil: code, v: 1, capturedAt: new Date().toISOString(), version: CODE_VERSION, lecteur: tiersQui(), n: Object.keys(o.achats).length, nComptes: Object.keys(o.comptes).length,
     achats: o.achats, comptes: o.comptes, ecartes: o.ecartes, inconnues: o.inconnues.slice(-20), ailleurs: o.ailleurs.slice(-15) };
   // 7 déc. : le tour est RE-VÉRIFIÉ juste avant d'écrire (le dernier battement peut avoir jusqu'à 90 s : l'autre a pu
@@ -95465,12 +95555,17 @@ async function tiersRangerAchats(code, q0) {
   await tiersOterRefuses(owner, o);   // un compte refusé pendant l'écriture ne revient pas par l'objet gardé en mémoire
   noterDiag(r === false ? 'tiers_achats_rates' : 'tiers_achats_ranges');
   // 5.724 (`compteajoute`) : un compte nouveau dans la ligne de l'outil, ligne ÉCRITE ⇒ « Ajouté depuis Kops » dans le panneau.
-  if (r !== false && o.aDire && o.aDire.length) { if (!(o.debut && Date.now() - o.debut < TIERS_PREMIERE_MS)) tiersNotifNoter(owner, code, o.aDire).catch(() => {}); o.aDire = []; }
+  let arrivees = [];
+  if (r !== false) {
+    if (!tiersPremiere(o) && r === true) arrivees = (o.aMontrer || []).map(({ c, ...x }) => x);
+    o.aMontrer = [];
+  }
+  if (r !== false && o.aDire && o.aDire.length) { if (!(tiersPremiere(o) || (o.debut && Date.now() - o.debut < TIERS_PREMIERE_MS))) tiersNotifNoter(owner, code, o.aDire).catch(() => {}); o.aDire = []; }
   if (r !== false && trace.comptesNouveaux.length) noterComptesAjoutes(trace.comptesNouveaux.map((x) => ({ site: 'vinted', id: x.id || '', nom: x.pseudo || ((o.comptes || {})['id:' + x.id] || {}).pseudo || '', source: 'outil', via: VIA_OUTIL[code] || 'outil' }))).catch(() => {});
-  if (r !== false) { o.ecrit = Date.now(); delete o.aEcrire; tout[code] = o;
+  if (r !== false) { o.ecrit = Date.now(); delete o.aEcrire; arrivees.push(...tiersPremierFini(code, o)); tout[code] = o;
     // Les autres outils : relus (le retrait d'un compte refusé vaut pour eux aussi), jamais réécrits depuis la mémoire.
     try { const t = (await chrome.storage.local.get(TIERS_ACHATS))[TIERS_ACHATS] || {}; await chrome.storage.local.set({ [TIERS_ACHATS]: { ...(t.owner === owner ? t : tout), [code]: o } }); } catch (_) {} }
-  return { ok: true, ecrit: r !== false, n: Object.keys(o.achats).length, comptes: Object.keys(o.comptes).length, bilan: tiersBilan(code, o, q, trace, r === false ? 'ecriture-ratee' : '') };
+  return { ok: true, ecrit: r !== false, owner, arrivees, n: Object.keys(o.achats).length, comptes: Object.keys(o.comptes).length, bilan: tiersBilan(code, o, q, trace, r === false ? 'ecriture-ratee' : '') };
 }
 // ══ 5.802 (24 déc., `tierslignes` — Julien, 23 déc. : « un compte Vinted par compte VRM ») <tiers-lignes-regle> ═══════════════
 //  Ce que l'extension lit chez Kops / Souk ne s'écrit PLUS en direct dans la base (`supabaseUpsert`, sous RLS) : il passe
@@ -95635,7 +95730,12 @@ function tiersAppliquer(o, q, trace) {
     if (trace) { const v = !avant ? 'nouveau' : tiersEmpreinte(neuf) !== tiersEmpreinte(avant) ? 'maj' : 'inchange';
       // 5.785 (<bots-tout-lire>) : nouveau ICI mais déjà lu dans un autre bot (même identité) ⇒ pas un achat de plus dans VRM.
       if (v === 'nouveau' && trace.ailleurs && trace.ailleurs.trouver(tiersIds(neuf)) !== undefined) trace.dejaAilleurs = (trace.dejaAilleurs || 0) + 1;
-      else if (v === 'nouveau') { trace.nouveaux++; o.aDire = [...(o.aDire || []), neuf.cle].slice(-500); } else if (v === 'maj') trace.maj++; trace.lignes.push({ v, tx: neuf.tx || '', items: neuf.items || [], photo: neuf.photo || '' });
+      else if (v === 'nouveau') { trace.nouveaux++; o.aDire = [...(o.aDire || []), neuf.cle].slice(-500); } else if (v === 'maj') trace.maj++;
+      // 5.826 (<kops-direct>) : à montrer sur la page de l'outil APRÈS l'écriture (gardé si elle rate) — jamais un achat déjà lu ailleurs.
+      const montre = (sorte) => { o.aMontrer = [...(o.aMontrer || []), { k: sorte + ':' + neuf.cle, c: neuf.cle, sorte, titre: String(neuf.titre || '').slice(0, 80), photo: String(neuf.photo || '') }].slice(-200); };
+      if (v === 'nouveau' && !(trace.ailleurs && trace.ailleurs.trouver(tiersIds(neuf)) !== undefined)) montre('achat');
+      if (avant && tiersAuRelais(neuf) && !tiersAuRelais(avant)) montre('colis');
+      trace.lignes.push({ v, tx: neuf.tx || '', items: neuf.items || [], photo: neuf.photo || '' });
       // 5.619 (`kopsbilan`) : PAR COMPTE d'achat (son identifiant, sinon son pseudo lu sur la rangée) — le robot dit qui.
       if (trace.parCompte && (v === 'nouveau' || v === 'maj')) { const ck = neuf.compteId ? 'id:' + neuf.compteId : neuf.compte ? 'p:' + String(neuf.compte).toLowerCase() : ''; const e = trace.parCompte[ck] || (trace.parCompte[ck] = { id: neuf.compteId || '', pseudo: neuf.compte || '', nouveaux: 0, maj: 0 }); if (!e.pseudo && neuf.compte) e.pseudo = neuf.compte; e[v === 'nouveau' ? 'nouveaux' : 'maj']++; } }
     neuf.vuLe = maintenant;
@@ -96064,7 +96164,7 @@ async function tiersBattementSeul(code = 't3') {
   let deco = null; try { deco = (await chrome.storage.local.get(TIERS_DECO))[TIERS_DECO]; } catch (_) {}
   const session = await loadSession();
   // Souk : seulement une extension qui le connaît (la grande) ; la déconnexion notée (celle de Kops) ne le bloque pas.
-  const peut = !!tiersOutilCode(code) && (await tiersEnService(code)) && (await tiersOuvertPourOutil(code)) && (code !== 't3' || !deco) && !!(session && !session.mort && /^[0-9a-f-]{20,40}$/i.test(ownerDeSession(session)));
+  const peut = !!tiersOutilCode(code) && (await tiersEnService(code)) && (await tiersOuvertPourOutil(code)) && (!deco || (deco.code || 't3') !== code) && !!(session && !session.mort && /^[0-9a-f-]{20,40}$/i.test(ownerDeSession(session)));
   const moi = { inst: await tiersInstallation(), qui: tiersQui() };
   const parcours = await tiersParcoursLire();
   const sien = parcours && (parcours.code || 't3') === code ? parcours : null;   // le point publié est celui de CET outil

@@ -6397,6 +6397,16 @@ async function publierKopsIndex() {
   return { ecrit: !!ok, n: Object.keys(i).length };
 }
 onCloudReady(() => { publierKopsASuivre().catch(() => {}); publierKopsIndex().catch(() => {}); });
+// (1er janv. 2027, v24) UN ACHAT KOPS ARRIVE SANS RECHARGER : la veille annonce la ligne de l'outil (`achatstiers`, src/tempsReel.js) ⇒ les
+// copies de 60 s sont oubliées, puis le MÊME signal qu'un fichier importé (`vrm:achats-importes`) fait relire les achats partout.
+// Une fois le calme revenu (20 s), les n° à suivre et l'index des e-mails sont republiés (inchangés ⇒ rien d'écrit).
+let _kopsNeufT = 0;
+try { window.addEventListener('vrm:neuf', (e) => {
+  const d = e && e.detail; if (!d || !Array.isArray(d.quoi) || !d.quoi.some((q) => q && q.quoi === 'achatstiers')) return;
+  _lignesTiers = null; _liensKops = null; _achatsFiche = null;
+  setTimeout(() => { try { window.dispatchEvent(new Event('vrm:achats-importes')); } catch (_) {} }, 0);   // après TOUS les écouteurs du signal (src/lecturesPartagees.js oublie ses copies sur le même)
+  clearTimeout(_kopsNeufT); _kopsNeufT = setTimeout(() => { _kopsASuivreFait = false; _kopsIndexFait = false; publierKopsASuivre().catch(() => {}); publierKopsIndex().catch(() => {}); }, 20000);
+}); } catch (_) {}
 try { window.addEventListener('vrm:save', (e) => { if (e && e.detail && e.detail.k === CLE_FORFAIT_EMBALLAGE) reposerForfaitEmballage(); }); window.addEventListener('storage', (e) => { if (e && e.key === CLE_FORFAIT_EMBALLAGE) reposerForfaitEmballage(); }); } catch (_) {}
 
 // Lecture locale (instantanee)

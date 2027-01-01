@@ -22,20 +22,26 @@ export function MessagesKops({ lireTout, lignes: lignesDonnees, retours: retours
   const [lignes, setLignes] = React.useState(lignesDonnees !== undefined ? lignesDonnees : undefined);
   // (21 déc., `kopsretours`) l'état de chaque conversation (litige, statut de la transaction), par SON n° — pas su ⇒ rien dit.
   const [retours, setRetours] = React.useState(retoursDonnes !== undefined ? retoursDonnes : undefined);
+  // (1er janv. 2027) la veille annonce une conversation ou un retour lu sur l'outil ⇒ relu sans recharger ; une lecture ratée garde ce qu'on montrait.
+  const [tic, setTic] = React.useState(0);
+  React.useEffect(() => {
+    const f = (e) => { const q = e && e.detail && Array.isArray(e.detail.quoi) ? e.detail.quoi.map((x) => x && x.quoi) : []; if (q.includes('messagestiers') || q.includes('retours')) setTimeout(() => setTic((n) => n + 1), 0); };
+    window.addEventListener('vrm:neuf', f); return () => window.removeEventListener('vrm:neuf', f);
+  }, []);
   React.useEffect(() => {
     if (lignesDonnees !== undefined || typeof lireTout !== 'function') return undefined;
     let vivant = true;
     lireTout(`id=like.${MOTIF_MESSAGES_TIERS}&select=${SELECT_MESSAGES_TIERS}`)
-      .then((l) => { if (vivant) setLignes(Array.isArray(l) ? l : null); }, () => { if (vivant) setLignes(null); });
+      .then((l) => { if (vivant) setLignes((av) => (Array.isArray(l) ? l : av || null)); }, () => { if (vivant) setLignes((av) => av || null); });
     return () => { vivant = false; };
-  }, [lireTout, lignesDonnees]);
+  }, [lireTout, lignesDonnees, tic]);
   React.useEffect(() => {
     if (retoursDonnes !== undefined || typeof lireTout !== 'function') return undefined;
     let vivant = true;
     lireTout(`id=like.${MOTIF_RETOURS_TIERS}&select=${SELECT_RETOURS_TIERS}`)
-      .then((l) => { if (vivant) setRetours(Array.isArray(l) ? l : null); }, () => { if (vivant) setRetours(null); });
+      .then((l) => { if (vivant) setRetours((av) => (Array.isArray(l) ? l : av || null)); }, () => { if (vivant) setRetours((av) => av || null); });
     return () => { vivant = false; };
-  }, [lireTout, retoursDonnes]);
+  }, [lireTout, retoursDonnes, tic]);
   const etats = React.useMemo(() => etatsConvsOutil(retours), [retours]);
   const r0 = React.useMemo(() => (lignes === undefined ? undefined : conversationsParCompte(lignes)), [lignes]);
   const r = React.useMemo(() => {

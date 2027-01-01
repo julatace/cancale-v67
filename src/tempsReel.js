@@ -110,6 +110,12 @@ const REGLES = [
   [/^harvest_(\d{1,20})_orders_sold$/, 'ventes'],
   [/^harvest_(\d{1,20})_txn_\d{1,20}$/, 'ventes'],
   [/^harvest_(\d{1,20})_orders_purchased$/, 'achats'],
+  // (1er janv. 2027, v24 — Julien : « ça capte tout […] après ça doit bien être intégré dans les achats à relier ») CE QUE L'EXTENSION
+  // LIT SUR KOPS / SOUK : ses achats (et les liens posés par son toucher dans l'extension), ses conversations, ses retours. Aucune de
+  // ces familles n'était annoncée : un achat Kops n'entrait dans un écran ouvert qu'au rechargement. L'app ne les écrit jamais.
+  [/^harvest_[0-9a-f-]{36}_(?:achats_tiers_t[134]|achats_liens)$/, 'achatstiers'],
+  [/^harvest_[0-9a-f-]{36}_messages_tiers_t[134]$/, 'messagestiers'],
+  [/^harvest_[0-9a-f-]{36}_(?:retours_tiers_t[134]|bordretour_tiers_\d{5,20})$/, 'retours'],
   [/^harvest_(\d{1,20})_(listings|enligne)$/, 'annonces'],
   [/^harvest_(\d{1,20})_suivi_\d{1,20}$/, 'suivi'],
   [/^import_vinted_(\d{1,20})$/, 'import'],
@@ -180,7 +186,7 @@ const REGLES = [
   [/^vrm_blocked_accounts$/, 'comptes'],
   [/^harvest_(\d{1,20})_profile$/, 'comptes'],
 ];
-const SANS_COMPTE = new Set(['transp', 'lbc', 'vestiaire', 'emails', 'annulmail', 'colis', 'retrait', 'retours', 'bordereaux', 'capte', 'nuage', 'presence', 'appareil', 'ventesmail', 'etatcompte', 'diag']);
+const SANS_COMPTE = new Set(['achatstiers', 'messagestiers', 'transp', 'lbc', 'vestiaire', 'emails', 'annulmail', 'colis', 'retrait', 'retours', 'bordereaux', 'capte', 'nuage', 'presence', 'appareil', 'ventesmail', 'etatcompte', 'diag']);
 export function quoiDe(id) {
   const s = String(id == null ? '' : id);
   for (const [re, quoi] of REGLES) { const m = re.exec(s); if (m) return { quoi, uid: SANS_COMPTE.has(quoi) ? null : m[1] }; }
