@@ -126,7 +126,9 @@ async function main() {
           const bb = await cible.boundingBox();
           if (tel) await cible.tap({ position: { x: Math.round(bb.width * 0.45), y: Math.round(bb.height * 0.3) } }); else await pg.mouse.click(bb.x + bb.width * 0.45, bb.y + bb.height * 0.3);
           const ouverte = await pg.waitForFunction((n) => [...document.querySelectorAll('[role="dialog"]')].filter((e) => e.getClientRects().length).length > n, d0, { timeout: 25000 }).then(() => true).catch(() => false);
-          dit(ouverte, `${T} F1 toucher la rangée ouvre la fiche`, JSON.stringify(avant));
+          // (1er janv.) La FICHE, pas n'importe quelle fenêtre : toucher la photo d'une carte ouvrait la photo en grand, et ce contrôle restait vert.
+          const quoi = await pg.evaluate(() => [...document.querySelectorAll('[role="dialog"]')].filter((e) => e.getClientRects().length).map((e) => (e.matches('.n-fiche, .n-poussee') ? 'fiche' : e.getAttribute('aria-label') || e.className)).join(' · '));
+          dit(ouverte && /fiche/.test(quoi), `${T} F1 toucher la rangée ouvre la fiche`, quoi || JSON.stringify(avant));
           if (!ouverte) return;
           await dormir(600);
           // La fiche est une page poussée (`n-poussee`, role=dialog) : son retour est « ‹ » dans SA barre.
