@@ -11,6 +11,8 @@
 import { useCroisees, enGarde, useRetenue } from '../offresCroisees.js';   // (24 déc., proposition 108) la même offre sur deux sites
 import React from 'react';
 import { tr, localeCourante } from '../i18n/index.js';
+import { risquesMessage, phraseRisqueMessage } from '../messageSur.js';
+import { messagePermis } from '../messages/gardeMessage.js';   // (1er janv. 2027) un mot qui fait bannir : dit pendant la saisie, demandé avant l'envoi
 import { Bouton, Feuille, Glyphe } from '../natif/index.js';
 import { phraseSuivi, suiviTermine } from './suivi.js';
 import { usePeutAgir, useCompteAgir, envoyerGeste, envoyerPhotosGeste, useSuiviCommande, agirOuPanneau, useFaitsAgir as useFaitsAgirA, envoyerSerie as envoyerSerieA, agirMaintenant as agirMaintenantA, faitsAgir as faitsAgirA, useJugerCibles as useJugerCiblesA } from './porte.js';
@@ -279,7 +281,8 @@ export function ComposerReponse({ site, compte, conv, max = 2000, onEnvoye = nul
     setEnCours(false);
     if (r.ok) { setPhotos([]); setTexte((x) => (x.trim() === t ? '' : x)); if (onEnvoye) { try { onEnvoye(r); } catch (_) {} } }
   };
-  const envoyer = () => (photos.length ? deposerPhotos(texte.trim()) : deposer(texte.trim()));
+  const risques = risquesMessage(texte, site);
+  const envoyer = async () => { const t = texte.trim(); if (enCours || !(await messagePermis(t, site))) return; if (photos.length) deposerPhotos(t); else deposer(t); };
   // Une photo pas partie : SES photos reviennent dans la bande et SON texte dans le champ — rien ne repart sans SON toucher.
   const reessayer = (e) => { setEnvois((l) => l.filter((x) => x !== e)); if (e.lot) { setPhotos(e.lot); if (e.texte) setTexte(e.texte); return; } setTexte((x) => (x.trim() === e.texte ? '' : x)); deposer(e.texte); };
   // Une bulle faite dont le texte est arrivé dans le fil relu n'est plus montrée deux fois.
@@ -330,6 +333,7 @@ export function ComposerReponse({ site, compte, conv, max = 2000, onEnvoye = nul
       {puces}
       {avecPhoto && photos.length ? <React.Suspense fallback={null}><BandePhotosDiffere photos={photos} desactive={enCours} onRetirer={(k) => setPhotos((l) => l.filter((p) => p.k !== k))}/></React.Suspense> : null}
       {notePh ? <p className="vrm-mph-erreur" role="alert" data-mph-erreur="">{notePh}</p> : null}
+      {risques.length ? <p className="vrm-message-risque" role="status" data-message-risque={risques.map((r) => r.code).join(' ')}>{risques[0].texte} · {phraseRisqueMessage(site)}</p> : null}
       <div className="vrm-mp-compose-l">
         {avecPhoto ? <React.Suspense fallback={<span className="vrm-mph-plus-l" aria-hidden="true"/>}><BoutonPhotoDiffere verdict={vPh} raison={phraseCourteRo(vPh, site)} nb={photos.length} photosArticle={photosArticle} desactive={enCours}
           onAjouter={(l) => { setNotePh(''); setPhotos((x) => [...x, ...l].slice(0, 4)); }} onAllerExtension={() => allerA('?tab=extension')}/></React.Suspense> : null}

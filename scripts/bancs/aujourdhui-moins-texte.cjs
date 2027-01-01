@@ -6,15 +6,15 @@ require('./_porte-banc.cjs');
 //  L'app RENDUE (dist/), base INVENTÉE qui REPRODUIT ses captures (aucune donnée réelle : le dépôt est public) :
 //  un compte « vendeurx_j », 5 annonces disparues entre deux lectures, « Tout arrêter » posé, l'ordinateur éteint
 //  depuis 07:37, le vendu des 7 derniers jours ÉGAL à celui des 7 jours d'avant (écart ±0 %), 12 N° à écrire, le
-//  porte-monnaie lu il y a 13 jours, une paire à republier en priorité, un seul site qui a vendu.
+//  porte-monnaie lu il y a 3 jours, une paire à republier en priorité, un seul site qui a vendu.
 //  Il juge (les data-* et les nombres rendus, jamais un libellé) :
 //    M  MOTS     — le nombre de mots rendus dans la colonne principale (innerText de `.vrm-main`) ≤ MOTS_MAX ;
 //    T  COUPÉ    — aucun chiffre ni titre de carte tronqué (scrollWidth ≤ clientWidth + 1) à 390 et 1512 ;
 //    Z  ±0 %     — un écart nul n'a ni flèche montante ni couleur de hausse (ni vert, ni la classe `n-heros-hausse`) ;
 //    S  PAR SITE — la carte « Par site » est ABSENTE quand un seul site a vendu dans la fenêtre ;
 //    D  DOUBLON  — aucun montant (≥ 100 €) écrit deux fois dans l'écran ;
-//    G  GESTES   — chaque geste reste là : Reprendre, C'est écrit, Imprimer, les 2 cases Colis, la rangée de l'ordinateur,
-//                  la ligne des annonces disparues (qui ouvre sa feuille), le porte-monnaie (ses deux montants).
+//    G  GESTES   — chaque geste reste là : Reprendre, Imprimer, « À envoyer » et « À retirer », la rangée de l'ordinateur,
+//                  le porte-monnaie (ses deux montants) ; « C'est écrit » et les annonces disparues, retirés sur sa demande, ne reviennent pas.
 //    P  PAUSE    — (27 nov., Julien sur « ● En pause · Reprendre » : « je ne comprends pas à quoi ça sert ») la carte « Tout
 //                  arrêter » dit ce qui est arrêté : un titre VU d'au moins 3 mots (plus « En pause » seul), une ligne VUE qui
 //                  nomme les sortes arrêtées (`data-tout-quoi` = offres favoris republications) et l'heure de l'arrêt
@@ -86,19 +86,27 @@ function baseCapture() {
   for (let i = 0; i < 5; i++) { const id = String(2000000 + i); evts.push({ k: `disparue:${id}:${T - i * 60000}`, s: 'disparue', t: T - i * 60000, a: id, av: AV });
     fiches[id] = { numero: String(132 + i * 3), numberedAt: new Date(Date.now() - 20 * J).toISOString(), title: `Nike Air Max 90 blanche taille ${39 + i}`, photo: vignette(i) }; }
   b.rows.push({ id: `moderation_vinted_${uid}`, data: { uid, v: '5.350.0', e: evts } });
-  // Le porte-monnaie Vinted lu il y a 13 jours : 2 165 € en attente, 111,09 € disponibles.
+  // (31 déc., v19-vrai) Un solde de sept jours ou plus n'est plus compté (src/porteMonnaie.js) : lu il y a 3 jours, ses deux montants se jugent.
+  // Le porte-monnaie Vinted lu il y a 3 jours : 2 165 € en attente, 111,09 € disponibles.
   const bill = b.rows.find((r) => r.id === `harvest_${uid}_billing`);
-  const billing = { capturedAt: new Date(Date.now() - 13 * J).toISOString(), payload: { escrow: { amount: '2165.0', currency_code: 'EUR' }, main: { amount: '111.09', currency_code: 'EUR' } } };
+  const billing = { capturedAt: new Date(Date.now() - 3 * J).toISOString(), payload: { escrow: { amount: '2165.0', currency_code: 'EUR' }, main: { amount: '111.09', currency_code: 'EUR' } } };
   if (bill) bill.data = billing; else b.rows.push({ id: `harvest_${uid}_billing`, data: billing });
-  // Le vendu des 7 derniers jours = celui des 7 jours d'avant (écart ±0 %) : la vente la plus récente de la fenêtre la
+  // Le vendu de la semaine = celui de la semaine passée au même moment (écart ±0 %) : la vente la plus récente de la fenêtre la
   // plus basse porte la différence. Un seul site vend (Vinted).
   const sold = b.rows.find((r) => /_orders_sold$/.test(r.id));
   const vent = sold.data.payload.my_orders;
-  const M7 = minuit() - 6 * J, M14 = M7 - 7 * J;
+  // (v4, 9 déc.) L'écran compare CETTE SEMAINE (du lundi à maintenant) à la semaine passée au même moment (« vs sem. passée, même heure »).
+  const lundi = new Date(minuit()); lundi.setDate(lundi.getDate() - ((lundi.getDay() + 6) % 7));
+  const passe = new Date(lundi); passe.setDate(passe.getDate() - 7);
+  const memeHeure = new Date(); memeHeure.setDate(memeHeure.getDate() - 7);
+  const M7 = lundi.getTime(), M14 = passe.getTime(), H14 = memeHeure.getTime();
   const compte = (o) => !/Remboursement/.test(o.status) && o.price && o.price.amount !== '';
   const fen = (de, a) => vent.filter((o) => { const t = Date.parse(o.date); return t >= de && t < a && compte(o); });
   const somme = (L) => L.reduce((s, o) => s + Number(o.price.amount), 0);
-  const A = fen(M7, Date.now() + J), B = fen(M14, M7);
+  // Un lundi matin, une fenêtre peut être vide : une vente plus ancienne y est datée, à l'intérieur (1 min après son début).
+  const garnir = (de, a) => { if (fen(de, a).length) return; const o = vent.find((x) => compte(x) && Date.parse(x.date) < M14); if (o) o.date = new Date(Math.min(de + 60000, a - 1)).toISOString(); };
+  garnir(M7, Date.now()); garnir(M14, H14);
+  const A = fen(M7, Date.now()), B = fen(M14, H14);
   const d = Math.round((somme(A) - somme(B)) * 100) / 100;
   const cible = d > 0 ? B[0] : A[0];
   if (cible && d) cible.price.amount = String(Math.round((Number(cible.price.amount) + Math.abs(d)) * 100) / 100);
@@ -106,10 +114,19 @@ function baseCapture() {
   const debutMois = new Date(minuit()); debutMois.setDate(1);
   const illisible = vent.find((o) => o.status === 'Commande finalisée' && Date.parse(o.date) >= debutMois.getTime() && Date.parse(o.date) < M14);
   if (illisible) illisible.price = { amount: '', currency_code: 'EUR' };
-  b.attendu = { uid, sept: somme(fen(M7, Date.now() + J)), avant: somme(fen(M14, M7)) };
+  b.attendu = { uid, semaine: somme(fen(M7, Date.now())), passee: somme(fen(M14, H14)) };
   return b;
 }
 
+async function poserMutation(pg) {
+  if (MUT) await pg.evaluate((mut) => {
+    // Les mutations remettent le défaut DANS la page : chacune doit rougir SA mesure.
+    if (mut === 'fleche') { const e = document.querySelector('[data-v4-ecart] .n-v4-sous b'); if (e) { e.className = 'n-v4-bon'; e.textContent = '▲ ' + e.textContent; } }
+    if (mut === 'site') { const h = document.querySelector('[data-v2-ecran="aujourdhui"]'); if (!h) return; const c = document.createElement('section'); c.setAttribute('data-v2-bloc', 'sites'); c.textContent = 'Par site · 7 jours · Vinted 654,10 € 100 %'; h.appendChild(c); }
+    if (mut === 'pause') { const c = document.querySelector('[data-tout-arrete]'); if (c) { const t = c.querySelector('[data-tout-titre]'); if (t) t.textContent = 'En pause'; const l = c.querySelector('[data-tout-ligne]'); if (l) l.remove(); } }
+    if (mut === 'tronque') { const e = document.querySelector('[data-v4-case] .n-v4-case-v, [data-pil-recu], [data-pil-benef-fen]'); if (e) { e.style.maxWidth = '40px'; e.style.overflow = 'hidden'; e.style.whiteSpace = 'nowrap'; e.style.display = 'block'; e.textContent = 'au moins 1 234,56 € reçus en novembre'; } }
+  }, MUT);
+}
 async function ouvrir(nav, { W, sombre, style, b }) {
   const { ctx, pg, erreurs } = await P.ouvrir(nav, { W: W < 600 ? 390 : 1512, sombre, b, url: '/?tab=journee', dsf: DSF });
   if (W < 600) { try { const cdp = await ctx.newCDPSession(pg); await cdp.send('Emulation.setSafeAreaInsetsOverride', { insets: { top: 47, bottom: 34, left: 0, right: 0 } }); } catch (_) { /* sans zone sûre */ } }
@@ -125,13 +142,7 @@ async function ouvrir(nav, { W, sombre, style, b }) {
   for (let k = 0; k < 16 && egaux < 2; k++) { await pg.waitForTimeout(1200); const s = await pg.evaluate(() => { const e = document.querySelector('.vrm-main'); return e ? e.innerText : ''; }); if (s && s === avant) egaux++; else egaux = 0; avant = s; }
   await pg.evaluate(() => { for (const t of document.querySelectorAll('.vrm-toast, [data-toast-numeros] button')) t.click(); }).catch(() => {});
   await pg.waitForTimeout(600);
-  if (MUT) await pg.evaluate((mut) => {
-    // Les mutations remettent le défaut DANS la page : chacune doit rougir SA mesure.
-    if (mut === 'fleche') { const e = document.querySelector('[data-pil-ecart]'); if (e) { e.className = 'n-heros-hausse'; e.textContent = '▲ ' + e.textContent; } }
-    if (mut === 'site') { const h = document.querySelector('[data-v2-ecran="aujourdhui"]'); const c = document.createElement('section'); c.setAttribute('data-v2-bloc', 'sites'); c.textContent = 'Par site · 7 jours · Vinted 654,10 € 100 %'; h.appendChild(c); }
-    if (mut === 'pause') { const c = document.querySelector('[data-tout-arrete]'); if (c) { const t = c.querySelector('[data-tout-titre]'); if (t) t.textContent = 'En pause'; const l = c.querySelector('[data-tout-ligne]'); if (l) l.remove(); } }
-    if (mut === 'tronque') { const e = document.querySelector('[data-pil-recu], [data-pil-benef-fen]'); if (e) { e.style.maxWidth = '40px'; e.style.overflow = 'hidden'; e.style.whiteSpace = 'nowrap'; e.style.display = 'block'; e.textContent = 'au moins 1 234,56 € reçus en novembre'; } }
-  }, MUT);
+  await poserMutation(pg);
   return { ctx, pg, erreurs };
 }
 
@@ -148,15 +159,16 @@ const MESURER = () => {
   const ecran = document.querySelector('[data-v2-ecran="aujourdhui"]');
   // T : les chiffres et titres coupés (un texte plus large que sa boîte, sans retour à la ligne permis).
   const coupes = [];
-  const cand = main.querySelectorAll('.n-heros-trio *, .n-cc-valeur, .n-cc-sous, .n-cc-libelle, .n-carte-titre, .n-rangee-titre, .n-rangee-sous, .n-heros-valeur, .n-heros-sous, [data-pil-recu], [data-pil-benef-fen], [data-pil-avenir], .vrm-mod-disp-titre, .vrm-mod-disp-quand, .vrm-verif-texte, h2, h3');
+  const cand = main.querySelectorAll('.n-v4-gros, .n-v4-sous, .n-v4-case-v, .n-v4-case-l, .n-v4-case-s, .n-heros-trio *, .n-cc-valeur, .n-cc-sous, .n-cc-libelle, .n-carte-titre, .n-rangee-titre, .n-rangee-sous, .n-heros-valeur, .n-heros-sous, [data-pil-recu], [data-pil-benef-fen], [data-pil-avenir], .vrm-mod-disp-titre, .vrm-mod-disp-quand, .vrm-verif-texte, h2, h3');
   for (const e of cand) {
     if (!e.getClientRects().length || e.children.length > 3 || e.getBoundingClientRect().width <= 1) continue;   // le texte réservé au lecteur d'écran n'est pas « coupé »
     const cs = getComputedStyle(e);
     if (e.scrollWidth > e.clientWidth + 1 && (cs.overflow !== 'visible' || cs.textOverflow === 'ellipsis' || cs.overflowX !== 'visible')) coupes.push((e.className || e.tagName) + ' « ' + (e.innerText || '').slice(0, 40) + ' » ' + e.scrollWidth + '>' + e.clientWidth);
   }
   // Z : l'écart nul.
-  const ec = document.querySelector('[data-pil-ecart]');
-  const ecart = ec ? { v: ec.getAttribute('data-pil-ecart'), cls: ec.className, txt: ec.innerText, couleur: getComputedStyle(ec).color, vert: (() => { const m = /rgba?\((\d+),\s*(\d+),\s*(\d+)/.exec(getComputedStyle(ec).color); return !!m && +m[2] > +m[1] + 30 && +m[2] > +m[3] + 10; })() } : null;
+  const sec = document.querySelector('[data-v4-ecart]'), ec = sec && sec.querySelector('.n-v4-sous b');
+  const ecart = sec ? { v: sec.getAttribute('data-v4-ecart'), cls: ec ? ec.className : '', signe: ec ? ec.getAttribute('data-signe') || '' : '', txt: ec ? ec.innerText : '', couleur: ec ? getComputedStyle(ec).color : '', avant: ec ? getComputedStyle(ec, '::before').content : '',
+    vert: !!ec && (() => { const m = /rgba?\((\d+),\s*(\d+),\s*(\d+)/.exec(getComputedStyle(ec).color); return !!m && +m[2] > +m[1] + 30 && +m[2] > +m[3] + 10; })() } : null;
   // S : par site.
   const sites = main.querySelectorAll('[data-v2-bloc="sites"]').length;
   const nSites = (() => { const h = document.querySelector('[data-pil-sites]'); return h ? h.getAttribute('data-pil-sites').split(',').filter(Boolean).length : 0; })();
@@ -165,11 +177,18 @@ const MESURER = () => {
   const doubles = Object.entries(montants).filter(([, n]) => n > 1).map(([k, n]) => k + '×' + n);
   // G : les gestes.
   const g = (s) => !!main.querySelector(s) || !!document.querySelector(s);
-  const gestes = { reprendre: g('[data-tout-reprendre]'), ecrit: g('[data-numeros-ecrits="journee"]'), imprimer: g('[data-v2-principal], [data-v2-imprimer-rien]'),
-    envoyer: g('[data-v2-cj-ligne="envoyer"]'), retirer: g('[data-v2-cj-ligne="retirer"]'), ordi: g('[data-adist-jour-rangee]'), disparues: g('[data-moderation-disparues]'),
+  const gestes = { reprendre: g('[data-tout-reprendre]'), imprimer: g('[data-v2-principal], [data-v2-imprimer-rien]'),
+    envoyer: g('[data-v4-info="expedier"]'), retirer: g('[data-v4-info="retirer"]'), ordi: g('[data-adist-jour-rangee]'),
     recuPartiel: !!document.querySelector('[data-pil-recu-partiel="1"]') || !document.querySelector('[data-pil-recu]'),
     pm: !!document.querySelector('[data-v2-bloc="portemonnaie"][data-pm-attente="216500"][data-pm-dispo="11109"]'), prio: g('[data-prio-journee]') };
-  // P : la carte « Tout arrêter ».
+  // Ce qui a été RETIRÉ sur sa demande et ne doit pas revenir, alors que la base porte toujours 12 N° à écrire et 5 annonces disparues :
+  // « C'est écrit » (11 déc. : « pas la suggestion de les écrire ») et l'alerte de modération (17 déc. : « arrête la modération »).
+  const revenus = ['[data-numeros-ecrits]', '[data-moderation-disparues]'].filter((q) => g(q));
+  return { revenus, mots: mots.length, texte, coupes, ecart, sites, nSites, doubles, gestes, ecran: !!ecran, debord: document.documentElement.scrollWidth > window.innerWidth + 1 };
+};
+
+// P : la carte « Tout arrêter », là où le vendeur la trouve (dans la feuille des alertes).
+const MESURER_PAUSE = () => {
   const vu = (e) => !!e && e.getClientRects().length > 0 && e.getBoundingClientRect().width > 1 && getComputedStyle(e).visibility !== 'hidden';
   const nMots = (e) => (e && e.innerText || '').trim().split(/\s+/).filter((w) => /[\p{L}\p{N}]/u.test(w)).length;
   const pc = document.querySelector('[data-tout-arrete]');
@@ -177,15 +196,15 @@ const MESURER = () => {
     return { at: Number(pc.getAttribute('data-tout-arrete')), quoi: (pc.getAttribute('data-tout-quoi') || '').split(/\s+/).filter(Boolean), depuis: pc.getAttribute('data-tout-depuis') || '',
       titreVu: vu(t), titreMots: nMots(t), ligneVue: vu(l), ligneMots: nMots(l), ligneHeure: !!l && !!pc.getAttribute('data-tout-depuis') && l.innerText.includes(pc.getAttribute('data-tout-depuis')),
       pourquoi: !!pc.querySelector('details[data-tout-pourquoi]'), bouton: b ? Math.round(b.getBoundingClientRect().height) : 0 }; })() : null;
-  return { pause, mots: mots.length, texte, coupes, ecart, sites, nSites, doubles, gestes, ecran: !!ecran, debord: document.documentElement.scrollWidth > window.innerWidth + 1 };
+  return pause;
 };
 
 // (27 nov.) La base et l'ouverture servent aussi le banc `actions-rondes-onglets.cjs` (la même capture de Julien).
-const { ouvrirAlertesJournee } = require('./_alertes-journee.cjs');
+const { ouvrirAlertesLaOuElles } = require('./_alertes-journee.cjs');
 module.exports = { baseCapture, ouvrir };
 if (require.main === module) (async () => {
   const b = baseCapture();
-  console.log(`Base : vendu 7 j ${b.attendu.sept} € · 7 j d'avant ${b.attendu.avant} €`);
+  console.log(`Base : vendu cette semaine ${b.attendu.semaine} € · la passée au même moment ${b.attendu.passee} €`);
   await new Promise((ok) => P.srv.listen(P.PORT, ok));
   const nav = await P.chromium.launch({ executablePath: process.env.VRM_CHROMIUM_PATH || '/opt/pw-browsers/chromium', args: ['--use-angle=swiftshader', '--no-sandbox'] });
   const resume = [];
@@ -195,9 +214,6 @@ if (require.main === module) (async () => {
       console.log(`\n▶ ${nom}`);
       const { ctx, pg, erreurs } = await ouvrir(nav, { W, sombre: theme === 'sombre', style, b });
       try {
-        // (30 nov., décision de Julien « ok fais tout ») La carte « Tout arrêter », l'ordinateur et les disparues sont dans la feuille
-        // « N choses à régler » : ouverte avant la mesure (ses mots ne comptent pas dans l'écran, sa carte doit rester claire).
-        await ouvrirAlertesJournee(pg);
         const r = await pg.evaluate(MESURER);
         resume.push({ nom, mots: r.mots });
         if (SHOTS) {
@@ -212,13 +228,16 @@ if (require.main === module) (async () => {
         dit(!r.debord, 'aucun défilement de côté');
         dit(r.mots <= MOTS_MAX(W), `M mots rendus ${r.mots} ≤ ${MOTS_MAX(W)}`);
         dit(!r.coupes.length, 'T aucun chiffre ni titre coupé', r.coupes);
-        dit(!!r.ecart && r.ecart.v === '0', 'Z la base sert un écart nul (data-pil-ecart="0")', r.ecart);
-        if (r.ecart && r.ecart.v === '0') dit(!/hausse/.test(r.ecart.cls) && !/[▲▼↑↗]/.test(r.ecart.txt) && !r.ecart.vert, 'Z ±0 % sans flèche ni couleur de hausse', r.ecart);
+        dit(!!r.ecart && r.ecart.v === '0', 'Z la base sert un écart nul (data-v4-ecart="0")', r.ecart);
+        if (r.ecart && r.ecart.v === '0') dit(!/hausse|n-v4-bon/.test(r.ecart.cls) && !r.ecart.signe && !!r.ecart.txt && !/[▲▼↑↗]/.test(r.ecart.txt + r.ecart.avant) && !r.ecart.vert, 'Z ±0 % sans flèche ni couleur de hausse', r.ecart);
         dit(r.sites === 0, 'S « Par site » absent avec un seul site', { sites: r.sites, nSites: r.nSites });
         dit(!r.doubles.length, 'D aucun montant écrit deux fois', r.doubles);
         const manque = Object.entries(r.gestes).filter(([, v]) => !v).map(([k]) => k);
         dit(!manque.length, 'G chaque geste est là', manque);
-        const pa = r.pause; const heureAt = pa && pa.at > 0 ? new Intl.DateTimeFormat('fr-FR', { hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Paris' }).format(new Date(pa.at)) : '?';
+        dit(!r.revenus.length, 'G ce qu\'il a fait retirer ne revient pas (« C\'est écrit », la modération)', r.revenus);
+        // (30 nov.) La carte « Tout arrêter » est dans la feuille « N choses à régler » ; au téléphone, celle de Messages (v4, 9 déc.).
+        await ouvrirAlertesLaOuElles(pg, `http://localhost:${P.PORT}`); await poserMutation(pg);
+        const pa = await pg.evaluate(MESURER_PAUSE); const heureAt = pa && pa.at > 0 ? new Intl.DateTimeFormat('fr-FR', { hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Paris' }).format(new Date(pa.at)) : '?';
         dit(!!pa && pa.titreVu && pa.titreMots >= 3, 'P le titre de la carte « Tout arrêter » se voit et dit ce qui est arrêté (≥ 3 mots, plus « En pause » seul)', pa);
         dit(!!pa && pa.ligneVue && pa.ligneMots >= 4 && ['offres', 'favoris', 'republications'].every((q) => pa.quoi.includes(q)), 'P la ligne VUE nomme ce qui ne part plus (offres, favoris, republications)', pa);
         dit(!!pa && pa.depuis === heureAt && pa.ligneHeure, `P « depuis ${heureAt} » (heure de Paris de l'arrêt) écrit dans la ligne`, pa);
