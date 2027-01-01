@@ -28,7 +28,7 @@ import HerosListe from '../panneau/HerosListe.jsx';   // (31 déc., v19-onglets)
 import { useEspacePage } from '../../navigation/hooks.js';
 import { rangementsVentes } from '../panneau/ranger.jsx';
 import NoteVentesPasRelues from '../../ventes/NoteVentesPasRelues.jsx';   // (11 déc., urgence ventes)
-import { joint, marqueTaille, attenteNum, texteEcheance, logoTr, motStatut, NoteAConfirmer, DetailVente, BoutonImprimerLigne, genererDeLigne, textePlace, marqueVente, attrsArrivee, ebaySansEtiquetteDe, texteAlerteEnvoi } from './Ventes.jsx';
+import { joint, marqueTaille, attenteNum, texteEcheance, logoTr, motStatut, NoteAConfirmer, DetailVente, BoutonImprimerLigne, genererDeLigne, textePlace, marqueVente, attrsArrivee, ebaySansEtiquetteDe, texteAlerteEnvoi, videEnvoyer, pasLusDe, OuvrirVintedPasLu } from './Ventes.jsx';
 
 const STATUTS_ENVOYER = ['pret', 'attente', 'imprime', 'site'];
 const statutEnvoyer = (r) => (r.bordereau === 'pret' || r.bordereau === 'attente' || r.bordereau === 'imprime' ? r.bordereau : 'site');
@@ -217,9 +217,10 @@ export default function VentesBureau({ m, g, Icon, Logo, Photo, Generer, segment
         unite={unite} placeholder={tr('vt.chercher')} avantOutils={segment} haut={<>{m.site && m.site !== 'vinted' ? null : <DonneesDu flux={['ventes', 'commandes']}/>}<NoteVentesPasRelues liste={m.pasRelues} lieu="ventes"/>{m.site && m.site !== 'vinted' ? null : <NoteAnnuleesParToi lieu="ventes"/>}{avant}{surEnvoyer && emailSites ? emailSites.noeud : null}{surEnvoyer ? <NoteAConfirmer rangs={rangsVus}/> : avantRoute}</>} outilsPlus={outilsPlus}
         pied={surEnvoyer && E.bordsPasSu ? tr('vt.bordsPasSu') : ''} grille={false}
         /* ⚠️ (29 déc., Julien : « quand j'appuie sur les ventes eBay ça me ramène sur Vinted ») eBay · Commandes vide : SON vide et SON geste. */
-        vide={ebayIci(m) ? tr('ebm.ventes.aucunePourLInstant') : tr(surEnvoyer ? 'v2v.vide.envoyer' : 'v2v.vide.route')}
+        vide={ebayIci(m) ? tr('ebm.ventes.aucunePourLInstant') : surEnvoyer ? videEnvoyer(m) : tr('v2v.vide.route')}
         actionVide={ebayIci(m) ? <Bouton variante="teinte" onClick={() => { try { window.dispatchEvent(new CustomEvent('vrm:aller', { detail: '?tab=plat_ebay&section=annonces' })); } catch (_) {} }} attrs={{ 'data-vide-geste': 'annonces-ebay' }}>{tr('ebm.ventes.voirAnnoncesEbay')}</Bouton>
           /* (1er janv.) Vinted aussi, comme au téléphone : un écran vide mène au geste. */
+          : surEnvoyer && pasLusDe(m).length ? <OuvrirVintedPasLu/>
           : <Bouton variante="teinte" onClick={() => allerOnglet('annonces')} attrs={{ 'data-vide-geste': 'annonces' }}>{tr('gpf.vide.annonces')}</Bouton>} pasSu={tr('v2v.erreur')} Icon={Icon} iconeVide={surEnvoyer ? 'box' : 'truck'}
         actionPasSu={g.relire ? <Bouton variante="texte" onClick={g.relire} attrs={{ 'data-vt-reessayer': '' }}>{tr('commun.reessayer')}</Bouton> : null}
         enfants={<>{surEnvoyer ? fp.caches : null}{retours}{surEnvoyer ? apresListe : null}</>} attrs={{ 'data-vn': 'ventes', 'data-vn-onglet': m.onglet, 'data-vn-liste': surEnvoyer ? 'envoyer' : 'route', 'data-vn-n': String(rangs.length), 'data-vn-affiche': surEnvoyer && m.nEnv != null ? String(m.nEnv) : '' }}/>

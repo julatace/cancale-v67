@@ -68,7 +68,8 @@ function Question({ D }) {
           <div className="n-dg-choix" role="group" aria-label={q.titre}>
             {q.choix.map((c) => <button key={c.cle} type="button" className="sb-touche n-dg-touche n-dg-choix-b" onClick={c.onClick} data-dg-rythme={c.cle} data-prevision-rythme={c.cle}>{c.libelle}</button>)}
           </div>
-        ) : q.geste ? <button type="button" className="sb-touche n-dg-touche n-dg-large" onClick={q.geste.onClick} data-dg-question-geste={D.etat}>{q.geste.libelle}</button> : null}
+        ) : q.geste && q.geste.href ? <a className="sb-touche n-dg-touche n-dg-large" href={q.geste.href} target="_blank" rel="noopener noreferrer" data-dg-question-geste={D.etat}>{q.geste.libelle}</a>
+        : q.geste ? <button type="button" className="sb-touche n-dg-touche n-dg-large" onClick={q.geste.onClick} data-dg-question-geste={D.etat}>{q.geste.libelle}</button> : null}
       </Etape>
       <Plus D={D}/>
     </div>

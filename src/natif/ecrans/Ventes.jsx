@@ -28,6 +28,10 @@ import { lireEspacePage } from '../../navigation/espaces.js';
 // eBay, un écran vide dit SON vide (« Aucune vente eBay pour l'instant ») et son geste mène à eBay · Annonces — jamais à Annonces (Vinted).
 const dansEbay = () => { const e = lireEspacePage().espace; return !!(e && e.site === 'ebay'); };
 const videPhrase = (cle) => (dansEbay() ? tr('ebm.ventes.aucunePourLInstant') : tr(cle));
+// (1er janv. 2027) Un compte pas lu : « Rien à envoyer » n'est pas su (§5) ⇒ le compte est nommé, et le geste ouvre Vinted.
+export const OuvrirVintedPasLu = () => <Bouton variante="teinte" onClick={() => { try { window.open('https://www.vinted.fr', '_blank', 'noopener'); } catch (_) {} }} attrs={{ 'data-vide-geste': 'vinted', 'data-vide-pas-lu': '' }}>{tr('dg.g.ouvrirVinted')}</Bouton>;
+export const pasLusDe = (m) => (!dansEbay() && m && Array.isArray(m.comptesPasLus) ? m.comptesPasLus : []);
+export const videEnvoyer = (m) => { const l = pasLusDe(m); return l.length ? tr('dg.comptes.titre', { n: l.length, comptes: l.join(', ') }) : videPhrase('v2v.vide.envoyer'); };
 const videAller = () => (dansEbay() ? allerOnglet('plat_ebay&section=annonces') : allerOnglet('annonces'));
 const videGeste = () => (dansEbay() ? tr('ebm.ventes.voirAnnoncesEbay') : tr('gpf.vide.annonces'));
 import { nomFormatImpression } from '../../impression/nomFormat.js';   // (9 déc., lot thermique-imprimante) le VRAI papier
@@ -1272,7 +1276,7 @@ export default function VentesNatif({ m, g, Icon, Logo = null, Photo = null, Gen
               : E.erreur && !E.rangs.length ? <Vide icone={<Icon name="cloudOff" size={40}/>} phrase={tr('v2v.erreur')}
                   action={g.relire ? <Bouton variante="texte" onClick={g.relire} attrs={{ 'data-vt-reessayer': '' }}>{tr('commun.reessayer')}</Bouton> : null}/>
               : !E.lu && !E.rangs.length ? <AttenteSuite ecran="ventes" secours={<Attente forme="rangees" n={5} vignette={50} titre/>}/>
-              : !E.rangs.length ? (nEmailSites || autresV.length ? null : <Vide icone={<Icon name="box" size={40}/>} phrase={videPhrase('v2v.vide.envoyer')} action={<Bouton variante="teinte" onClick={videAller} attrs={{ 'data-vide-geste': dansEbay() ? 'annonces-ebay' : 'annonces' }}>{videGeste()}</Bouton>}/>)
+              : !E.rangs.length ? (nEmailSites || autresV.length ? null : <Vide icone={<Icon name="box" size={40}/>} phrase={videEnvoyer(m)} action={pasLusDe(m).length ? <OuvrirVintedPasLu/> : <Bouton variante="teinte" onClick={videAller} attrs={{ 'data-vide-geste': dansEbay() ? 'annonces-ebay' : 'annonces' }}>{videGeste()}</Bouton>}/>)
               : <>
                 {/* (9 déc., envois sans impression) « À présenter au dépôt · QR » : arrive AVEC la liste (même lecture), au-dessus d'elle ;
                     le bouton blanc n'en compte aucun (`resumeLot`). Le toucher ouvre le QR en grand (src/natif/GuichetDepot.jsx). */}
@@ -1401,7 +1405,7 @@ export default function VentesNatif({ m, g, Icon, Logo = null, Photo = null, Gen
             : E.erreur && !E.rangs.length ? <Vide icone={<Icon name="cloudOff" size={40}/>} phrase={tr('v2v.erreur')}
                 action={g.relire ? <Bouton variante="texte" onClick={g.relire} attrs={{ 'data-vt-reessayer': '' }}>{tr('commun.reessayer')}</Bouton> : null}/>
             : !E.lu && !E.rangs.length ? <Attente forme="rangees" n={5} vignette={56} titre/>
-            : !E.rangs.length ? autresV.length ? null : <Vide icone={<Icon name="box" size={40}/>} phrase={videPhrase('v2v.vide.envoyer')} action={<Bouton variante="teinte" onClick={videAller} attrs={{ 'data-vide-geste': dansEbay() ? 'annonces-ebay' : 'annonces' }}>{videGeste()}</Bouton>}/>
+            : !E.rangs.length ? autresV.length ? null : <Vide icone={<Icon name="box" size={40}/>} phrase={videEnvoyer(m)} action={pasLusDe(m).length ? <OuvrirVintedPasLu/> : <Bouton variante="teinte" onClick={videAller} attrs={{ 'data-vide-geste': dansEbay() ? 'annonces-ebay' : 'annonces' }}>{videGeste()}</Bouton>}/>
             : <>
               {blocQr}
               <NoteAConfirmer rangs={rangs}/>
