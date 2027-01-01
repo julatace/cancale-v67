@@ -25,7 +25,7 @@ const PORT = Number(process.env.BANC_PORT) || 8987, PROUVE = process.argv.includ
 const SHOTS = process.env.SHOTS || ''; if (SHOTS) fs.mkdirSync(SHOTS, { recursive: true });
 const DOSSIER = path.join(os.tmpdir(), 'banc-appareil-suite-' + process.pid); fs.mkdirSync(DOSSIER, { recursive: true });
 let rouges = 0, verts = 0;
-const dit = (ok, quoi, d) => { if (ok) { verts++; if (!PROUVE) console.log('  ✅ ' + quoi); } else { rouges++; if (!PROUVE) console.log('  ❌ ' + quoi + (d !== undefined ? '\n       ' + JSON.stringify(d).slice(0, 500) : '')); } };
+const dit = (ok, quoi, d) => { if (ok) { verts++; if (!PROUVE) console.log('  ✅ ' + quoi); } else { rouges++; if (!PROUVE) console.log('  ❌ ' + quoi + (d !== undefined ? '\n       ' + JSON.stringify(d).slice(0, process.env.DETAIL ? 1600 : 500) : '')); } };
 const MUTATIONS = {
   'une-prise-perdue': ['src/atelier/Studio.jsx', 'refPrises.current = l; setPrises(l);\n    if (onPrise) onPrise(rendre(l));\n    if (reste === 1)', 'refPrises.current = l.length > 6 ? l.slice(0, 6) : l; setPrises(refPrises.current);\n    if (onPrise) onPrise(rendre(l));\n    if (reste === 1)'],
   'image-montree-trop-tot': ['src/imageStable.js', 'if (n >= images && t - depuis >= duree && (t - premiere >= ATTENTE_VRAIE_MS || !provisoire(video, w, h))) dire(true);', 'dire(true);'],
@@ -73,9 +73,11 @@ const CAMERA = ({ refus, saute, fige }) => {
   let n = 0; const W = 960, H = 720;   // légère : trois bancs à la fois en CI, sans carte graphique
   const peindre = (c) => { const g = c.getContext('2d'), w = c.width, h = c.height; n++; const d = g.createLinearGradient(0, 0, 0, h); d.addColorStop(0, '#8b7a66'); d.addColorStop(1, '#5e5245'); g.fillStyle = d; g.fillRect(0, 0, w, h);
     g.fillStyle = '#e9e4da'; g.fillRect(w * .3, h * .3, w * .4, h * .42); g.fillStyle = '#2f5d62'; g.fillRect(w * .3, h * .46, w * .4, h * .08); g.fillStyle = '#ffffff22'; g.fillRect((n * 9) % w, 0, w * .02, h); };
-  const cv = document.createElement('canvas'); cv.width = saute ? 320 : W; cv.height = saute ? 240 : H; peindre(cv); setInterval(() => peindre(cv), saute ? 50 : 100);
+  // Un canvas NEUF par demande : WebKit ne rend plus d'image d'un canvas dont le premier flux a été arrêté.
+  let cv = null, montre = 0;
+  const allumer = () => { clearInterval(montre); cv = document.createElement('canvas'); cv.width = saute ? 320 : W; cv.height = saute ? 240 : H; peindre(cv); const c = cv; montre = setInterval(() => peindre(c), saute ? 50 : 100); };
   md.getUserMedia = async (c) => { window.__demandes = (window.__demandes || []).concat([c]); window.__appelsBanc = (window.__appelsBanc || 0) + 1; if (refus) throw new DOMException('refus', 'NotAllowedError');
-    const f = cv.captureStream(30); (window.__vrais = window.__vrais || []).push(f); if (saute) setTimeout(() => { cv.width = W; cv.height = H; peindre(cv); }, 420); return f; };
+    allumer(); const c0 = cv; const f = cv.captureStream(30); (window.__vrais = window.__vrais || []).push(f); if (saute) setTimeout(() => { c0.width = W; c0.height = H; peindre(c0); }, 420); return f; };
   window.__photo = 0;
   window.ImageCapture = class { constructor(t) { this.t = t; } async getPhotoCapabilities() { return {}; }
     async takePhoto() { await new Promise((r) => setTimeout(r, 350)); const k = ++window.__photo; const c = document.createElement('canvas'); c.width = 1280; c.height = 960; const g = c.getContext('2d'); g.drawImage(cv, 0, 0, 1280, 960);
@@ -153,7 +155,7 @@ async function jouer(nav, quoi = 'AUHBDE') {
   if (quoi.includes('D')) { // D
     const ctx = await neuf(); let p = await page(ctx); await ouvrirCam(p);
     for (let i = 1; i <= 5; i++) { await p.evaluate(() => document.querySelector('[data-stu-declencheur]').click()); await attendre(p, (k) => document.querySelector('[data-stu-viseur]').getAttribute('data-stu-prises') === String(k), i, 20000); }
-    await p.waitForTimeout(500); const r = await p.evaluate(RANGEES); await p.close();   // la page meurt : ni « Terminé », ni sortie
+    await p.waitForTimeout(500); p.on('crash', () => console.log('   (page tuée)')); const r = await p.evaluate(RANGEES).catch((e) => ({ erreur: String(e.message).slice(0, 200), ordre: [] })); await p.close().catch(() => {});   // la page meurt : ni « Terminé », ni sortie
     p = await page(ctx); await p.evaluate(() => window.__ouvrir({})); await attendre(p, () => { const x = document.querySelector('[data-stu-repris]'); return !!x; }, null, 8000); await p.waitForTimeout(700);
     const n = await p.evaluate(() => ({ repris: (document.querySelector('[data-stu-repris]') || { getAttribute: () => null }).getAttribute('data-stu-repris'), n: document.querySelectorAll('[data-atv-photo]').length }));
     dit(r && r.ordre.length === 5 && r.photos === 5 && n.repris === '5' && n.n === 5, 'D la page meurt en pleine série ⇒ les cinq photos reviennent', { r, n }); await shot(p, '4-reprise'); await ctx.close();
