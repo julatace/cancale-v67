@@ -411,6 +411,9 @@ const note = (quoi) => { rapport.push('ℹ️  ' + quoi); console.log('   ℹ️
       await geste('ventes-avant-arriere-plan', surBarre('ventes'), surOnglet('ventes'), { capture: false });
       await defiler(300); await pg.waitForTimeout(300);
       const yQ = await defile();
+      // (1er janv. 2027) Ce rouge (300 → 354) ne vient que sous WebKit, une fois sur quatre : le banc nomme ce qui a changé de hauteur au-dessus.
+      const blocs = () => pg.evaluate(() => { const v = document.querySelector('.vrm-main [data-vn]') || document.querySelector('.vrm-main'); const o = []; const voir = (e, p) => { for (const c of e.children) { const r = c.getBoundingClientRect(), nom = p + '>' + (Object.keys(c.dataset)[0] || String(c.className || c.localName).split(' ')[0]); if (r.height > 260) voir(c, nom.slice(-60)); else if (r.top < 420) o.push(nom.slice(-70) + ':' + Math.round(r.height)); } }; if (v) voir(v, ''); return o; }).catch(() => []);
+      const bQ = await blocs();
       await geste('arriere-plan', () => pg.evaluate(async () => {
         Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => 'hidden' }); Object.defineProperty(document, 'hidden', { configurable: true, get: () => true });
         document.dispatchEvent(new Event('visibilitychange')); dispatchEvent(new PageTransitionEvent('pagehide', { persisted: true }));
@@ -418,7 +421,7 @@ const note = (quoi) => { rapport.push('ℹ️  ' + quoi); console.log('   ℹ️
         Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => 'visible' }); Object.defineProperty(document, 'hidden', { configurable: true, get: () => false });
         window.__pi.toucher = performance.now(); dispatchEvent(new PageTransitionEvent('pageshow', { persisted: true })); document.dispatchEvent(new Event('visibilitychange')); dispatchEvent(new Event('focus'));
       }), surOnglet('ventes'));
-      { const y = await defile(); dit(Math.abs(y - yQ) <= 40, 'arrière-plan : de retour au même endroit (P5)', `${yQ} → ${y}`); }
+      { const y = await defile(), ok = Math.abs(y - yQ) <= 40, b = ok ? [] : await blocs(); dit(ok, 'arrière-plan : de retour au même endroit (P5)', `${yQ} → ${y}${ok ? '' : ' · arrivé : ' + (b.filter((x) => !bQ.includes(x)).join(' , ') || 'rien') + ' · parti : ' + (bQ.filter((x) => !b.includes(x)).join(' , ') || 'rien')}`); }
       // 13. Réseau lent (3 s par lecture) : chaque onglet reste dessiné pendant le chargement
       LENT.ms = 3000;
       await geste('lent-recharge', () => pg.reload({ waitUntil: 'domcontentloaded' }), { quoi: 'la coque dessinée', f: () => !!document.querySelector('.n-onglets') }, { lent: LENT.ms + 1500 });
