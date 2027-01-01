@@ -9,7 +9,7 @@
 //      largeur que le premier écran.
 //   E  E-MAILS — 3 segments au plus, une seule recherche, « Ventes » / « Achats » dans « Plus de filtres ».
 //   V  ÉCRANS VIDES — Ventes, Achats, Annonces, Messages, E-mails, Stock, Notifications (et Statistiques) : base vide ⇒
-//      le `Vide` natif (.n-vide) avec UN geste ; jamais un squelette et un vide en même temps ; Achats vide sans
+//      le `Vide` natif (.n-vide, ou le Vide v4 d'un compte neuf .n-v4-vide) avec UN geste ; jamais un squelette et un vide en même temps ; Achats vide sans
 //      Calculette, ni « Relier achats et ventes », ni bande de tirets, ni « meilleures sources ». En cours (lecture
 //      TENUE) ⇒ `Attente`, pas de Vide ; pas su (500) ⇒ phrase + Réessayer, pas de Vide « aucun ».
 //   M  MOUVEMENTS — toucher 100 ms + scale 0,97 ; feuille 250 ms ; fondu de segment 150 ms ; réduits ⇒ rien.
@@ -201,9 +201,14 @@ const ECRANS_V = [['ventes', 'Ventes'], ['achats', 'Achats'], ['annonces', 'Anno
 const sondeVide = (pg) => pg.evaluate(() => {
   const vis = (e) => { const r = e.getBoundingClientRect(); if (r.width < 1 || r.height < 1) return false; for (let p = e; p && p !== document.documentElement; p = p.parentElement) { const s = getComputedStyle(p); if (s.display === 'none' || s.visibility === 'hidden' || Number(s.opacity) < 0.05) return false; } return !e.closest('[inert]'); };
   const main = document.querySelector('.vrm-main') || document.body;
-  const vides = [...main.querySelectorAll('.n-vide')].filter(vis);
+  // (9 déc., v4 ; 31 déc., « beaucoup plus accompagné ») L'écran vide d'un compte neuf est le Vide v4 (un titre, une ligne, LE bouton) : jugé
+  // comme l'ancien. Un Vide qui n'a ni titre ni phrase visibles ne compte pas.
+  const vides = [...main.querySelectorAll('.n-vide, .n-v4-vide')].filter(vis).filter((v) => v.classList.contains('n-vide') || [...v.querySelectorAll('.n-v4-vide-titre, .n-v4-vide-ligne')].some((e) => vis(e) && e.innerText.trim().length > 3));
   const ecrases = vides.flatMap((v) => [...v.querySelectorAll('button, a[href]')].filter(vis)).filter((b) => { const r = b.getBoundingClientRect(); return r.height > 64 || r.width < 96; }).length;
-  return { ecrases, largeur: vides.length ? Math.round(Math.min(...vides.map((v) => v.getBoundingClientRect().width))) : 0, vides: vides.length, gestes: vides.reduce((n, v) => n + [...v.querySelectorAll('button, a[href]')].filter(vis).length, 0),
+  // (1er janv.) ce qui se lit et se touche dans le Vide garde une marge au bord de l'écran (Achats et Messages étaient à 0).
+  const dedans = vides.flatMap((v) => [...v.querySelectorAll('.n-v4-vide-titre, .n-v4-vide-ligne, .n-vide-phrase, button'), ...(v.closest('.va') || v).querySelectorAll('.va-etapes')]).filter(vis).map((e) => e.getBoundingClientRect());
+  const marge = dedans.length ? Math.round(Math.min(...dedans.map((r) => Math.min(r.left, innerWidth - r.right)))) : 0;
+  return { ecrases, marge, largeur: vides.length ? Math.round(Math.min(...vides.map((v) => v.getBoundingClientRect().width))) : 0, vides: vides.length, gestes: vides.reduce((n, v) => n + [...v.querySelectorAll('button, a[href]')].filter(vis).length, 0),
     squelettes: [...main.querySelectorAll('.n-attente, [data-boite-chargement], .vrm-attente-squelette')].filter(vis).length,
     achats: { calculette: [...main.querySelectorAll('[data-achats-calculette]')].filter(vis).length, glisser: [...main.querySelectorAll('[data-glisser-ouvrir]')].filter(vis).length, hero: [...main.querySelectorAll('[data-achats-hero]')].filter(vis).length, sources: [...main.querySelectorAll('[data-achats-sources]')].filter(vis).length },
     blanc: (main.innerText || '').replace(/\s+/g, ' ').trim().length };
@@ -215,7 +220,7 @@ async function partieV(nav, W, th) {
       const o = await H.ouvrir(nav, { PORT, W, sombre: th === 'sombre', base: baseVide(), tab, creeLe: ANCIEN, api: apiMails([]) });
       await o.pg.waitForTimeout(6500);
       const s = await sondeVide(o.pg);
-      dit(s.vides >= 1 && s.largeur >= 240, `${T} V1 le Vide natif (icône, phrase), à sa largeur (jamais écrasé en colonne)`, s);
+      dit(s.vides >= 1 && s.largeur >= 240 && s.marge >= 12, `${T} V1 le Vide natif (phrase), à sa largeur (jamais écrasé en colonne), jamais collé au bord`, s);
       dit(s.gestes >= 1 && s.ecrases === 0, `${T} V1 UN geste utile dans le vide, sur une ligne (jamais écrasé)`, s);
       dit(!(s.vides && s.squelettes), `${T} V2 jamais un squelette et un vide en même temps`, s);
       if (tab === 'achats') dit(!s.achats.calculette && !s.achats.glisser && !s.achats.hero && !s.achats.sources, `${T} V3 Achats vide : ni Calculette, ni Relier, ni tirets, ni sources`, s.achats);
@@ -277,11 +282,12 @@ async function partieM(nav, W) {
     await o.pg.waitForTimeout(700);
     const f = await o.pg.evaluate(() => { const e = document.querySelector('.n-feuille'); return e ? getComputedStyle(e).transitionDuration : ''; });
     if (!reduit) {
-      dit(/transform/.test(m.bProp) && /0\.1s/.test(m.bDur), `${T} M1 toucher : transform en 100 ms`, m);
-      dit(/^0\.25s/.test(f), `${T} M2 feuille : 250 ms`, f);
-      dit(/n-fondu-court 0\.15s/.test(m.fondu), `${T} M3 segment : fondu 150 ms`, m.fondu);
+      // (31 déc., « un seul jeu de mouvement ») l'appui anime `scale` (même effet que transform) en 100 ms ; les durées sont --mvt-long 280 et --mvt-court 160.
+      dit(/\b(scale|transform)\b/.test(m.bProp) && /0\.1s/.test(m.bDur), `${T} M1 toucher : l'enfoncement (scale) en 100 ms`, m);
+      dit(/^0\.28s/.test(f), `${T} M2 feuille : 280 ms (--mvt-long)`, f);
+      dit(/n-fondu-court 0\.16s/.test(m.fondu), `${T} M3 segment : fondu 160 ms (--mvt-court)`, m.fondu);
     } else {
-      dit(!/transform/.test(m.bProp), `${T} M4 réduit : pas d'enfoncement animé`, m);
+      dit(!/\b(scale|transform)\b/.test(m.bProp), `${T} M4 réduit : pas d'enfoncement animé`, m);
       dit(!/n-fondu-court/.test(m.fondu), `${T} M4 réduit : pas de fondu`, m.fondu);
       dit(!/^0\.(2|3)/.test(f), `${T} M4 réduit : la feuille ne glisse pas`, f);
     }
@@ -395,11 +401,21 @@ async function partieB(nav, W, th) {
     if (connecte) await capture(o.pg, `b-ext-connectee-${W}-${th}`);
     await o.ctx.close();
   }
-  // 2. Compte relié (preuve) : 2/3 (extension par le compte, compte).
+  // 2. Compte relié (preuve), RIEN DE LU : (24 déc., nouvel-utilisateur) l'écran dit « Rien n'est encore lu » et UN geste plein — aucune
+  //    liste par-dessus. Puis le dressing LU, sans e-mail reçu : la carte revient, 3/4, cochée par les preuves (extension par le compte).
+  const cap = new Date(Date.now() - 600e3).toISOString();
+  const DRESSING = { id: 'harvest_9001_listings', data: { type: 'listings', uid: '9001', capturedAt: cap, nItems: 1, complete: true, payload: { items: [{ id: 70001, title: 'Baskets essai A', price: { amount: '45.00', currency_code: 'EUR' }, photos: [], is_hidden: false }] } }, meta: { capturedAt: cap } };
+  const MAIN_LU = MAIN({ vinted_regime: 'micro', vinted_annonce_numeros: { 70001: { numero: '1' } }, vinted_used_numeros: ['1'] });
   o = await H.ouvrir(nav, { PORT, W, sombre: th === 'sombre', base: { lignes: [MAIN({ vinted_regime: 'micro' }), RELIES], comptes: H.COMPTE, panne: null }, tab: 'journee', creeLe: new Date().toISOString() });
   await o.pg.waitForTimeout(7500);
+  const rl = await o.pg.evaluate(() => { const v = [...document.querySelectorAll('.vrm-main .n-v4-vide')].filter((e) => e.getClientRects().length); return { carte: document.querySelectorAll('[data-ux-bien-demarrer]').length, vides: v.length, titre: v[0] ? (v[0].querySelector('.n-v4-vide-titre') || {}).innerText || '' : '', gestes: v[0] ? [...v[0].querySelectorAll('button')].filter((b) => b.getClientRects().length).length : 0 }; });
+  dit(rl.vides === 1 && /lu/.test(rl.titre) && rl.gestes === 1 && rl.carte === 0, `${T} B2 compte relié, rien de lu : l'écran le dit, UN geste, rien de coché`, rl);
+  await capture(o.pg, `b-rienlu-${W}-${th}`);
+  await o.ctx.close();
+  o = await H.ouvrir(nav, { PORT, W, sombre: th === 'sombre', base: { lignes: [MAIN_LU, RELIES, DRESSING], comptes: H.COMPTE, panne: null }, tab: 'journee', creeLe: new Date().toISOString() });
+  await o.pg.waitForTimeout(7500);
   s = await sondeBD(o.pg);
-  dit(!!s && s.n === '2/4' && s.etats.emails !== 'fait' && s.etats.compte === 'fait' && s.etats.extension === 'fait' && s.etats.lecture !== 'fait', `${T} B2 compte relié ⇒ 2/4, cochés par les preuves`, s);
+  dit(!!s && s.n === '3/4' && s.etats.emails !== 'fait' && s.etats.compte === 'fait' && s.etats.extension === 'fait' && s.etats.lecture === 'fait', `${T} B2 dressing lu, aucun e-mail reçu ⇒ 3/4, cochés par les preuves`, s);
   await capture(o.pg, `b-trois-${W}-${th}`);
   // « × » : partie, et rechargée elle ne revient pas.
   await o.pg.locator('[data-ux-bd-masquer]').first().click().catch(() => {});
@@ -409,9 +425,7 @@ async function partieB(nav, W, th) {
   dit(!(await sondeBD(o.pg)), `${T} B3 rechargée : elle ne revient pas`);
   await o.ctx.close();
   // 4. Tout prouvé (dressing lu, un e-mail REÇU à son adresse VRM : 4e étape, 30 déc.) : 4/4 ⇒ partie d'elle-même.
-  const cap = new Date(Date.now() - 600e3).toISOString();
   const apiRecue = (u) => (/email-rattacher/.test(u) && /mode=adresse-unique/.test(u) ? { body: { ok: true, pret: true, adresse: 'vendeuse-ux@recu-vrm.exemple', actif: true, dernier: cap } } : null);
-  const DRESSING = { id: 'harvest_9001_listings', data: { type: 'listings', uid: '9001', capturedAt: cap, nItems: 1, complete: true, payload: { items: [{ id: 70001, title: 'Baskets essai A', price: { amount: '45.00', currency_code: 'EUR' }, photos: [], is_hidden: false }] } }, meta: { capturedAt: cap } };
   o = await H.ouvrir(nav, { PORT, W, sombre: th === 'sombre', base: { lignes: [MAIN({ vinted_regime: 'micro', vinted_annonce_numeros: { 70001: { numero: '1' } }, vinted_used_numeros: ['1'] }), RELIES, DRESSING], comptes: H.COMPTE, panne: null }, tab: 'journee', creeLe: new Date().toISOString() , api: apiRecue });
   await o.pg.waitForTimeout(8000);
   dit(!(await sondeBD(o.pg)), `${T} B4 tout prouvé ⇒ la carte part d'elle-même`, await sondeBD(o.pg));
