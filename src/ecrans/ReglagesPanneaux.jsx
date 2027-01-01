@@ -501,7 +501,7 @@ function VerifierInstallationApp({ comptes: comptesCoque, onNav, onFermer = null
   const verif = verifierInstallation({ pont: { etape: pont.on ? etape : 'absente', version: v, enRetard: !!v && extEnRetard(v), telephone: sansSouris, ici, ou: ouExtensionIci(), ailleurs }, comptes, emails, relu });
   const lienGeste = (cle) => cle === 'installer' ? lienInstallerIci(sansSouris) : cle === 'maj' ? (lienInstallerIci(sansSouris) || '/VRM-extension.zip') : (cle === 'vinted' || cle === 'relire') ? 'https://www.vinted.fr' : '';
   const onGeste = (cle) => {
-    if (cle === 'emails') { ouvrirEmailsRelier(); return; }
+    if (cle === 'emails') { ouvrirEmailsRelier(); if (onNav) onNav('emails'); return; }   // (1er janv.) sans l'écran E-mails, le bouton ne faisait rien depuis Paramètres
     if (cle === 'installer') { onNav && onNav('journee'); return; }
     if (cle === 'reessayer') { setTour((t) => t + 1); relire(); sonderPonts(); }
   };
