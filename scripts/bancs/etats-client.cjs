@@ -15,7 +15,7 @@ const http = require('http'), fs = require('fs'), path = require('path');
 const { chromium } = require('playwright');
 const PX = require('./_prix-offres.cjs');
 const RACINE = process.env.AUDIT_RACINE || path.join(__dirname, '..', '..');
-const DIST = path.join(RACINE, 'dist'), PORT = Number(process.env.BANC_PORT) || 4977;
+const DIST = process.env.BANC_DIST || path.join(RACINE, 'dist'), PORT = Number(process.env.BANC_PORT) || 4977;
 const CAPTURES = process.env.SHOTS || '/tmp/banc-etats-client';
 fs.mkdirSync(CAPTURES, { recursive: true });
 let ok = 0, ko = 0;
