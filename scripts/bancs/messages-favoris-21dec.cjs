@@ -193,7 +193,7 @@ function boite(lueIlYa, convs) {
       const F = await attendreQue(pg, () => document.querySelector('[data-fc-feuille-ecrire] [data-fc-envoyer]') ? true : null, null, 8000);
       await attendre(500); if (plein) await photo(pg, `feuille-${nom}`);
       dit(!!F, 'M3 « Envoyer » ouvre la feuille « Écrire » (rythme, plafonds, offre au plancher)', '');
-      await cliquer(pg, '[data-fc-feuille-ecrire] [data-fc-envoyer]'); await attendre(2000);
+      await cliquer(pg, '[data-fc-feuille-ecrire] [data-fc-envoyer]'); for (let k = 0; k < 24 && !commandes().some((c) => c.geste === 'favoris'); k++) await attendre(500); await attendre(1500);
       const fav = commandes().filter((c) => c.geste === 'favoris');
       const ids = fav[0] && fav[0].args && fav[0].args.ids ? [...fav[0].args.ids].sort().join() : '';
       dit(fav.length === 1 && fav[0].confirme === true && fav[0].compte === A && ids === 'n3,n6', 'M3 UNE commande `favoris` confirmée, au nom du compte, ces deux-là', JSON.stringify(fav));
@@ -229,7 +229,7 @@ function boite(lueIlYa, convs) {
       await attendreQue(pg, () => document.querySelector('[data-vmf-prog-texte]') ? true : null, null, 6000);
       await pg.fill('[data-vmf-prog-texte]', 'Bonjour {prenom}, je te fais un prix ?').catch(() => {});
       await attendre(300); await photo(pg, `programmer-${nom}`);
-      await cliquer(pg, '[data-vmf-prog-confirmer]'); await attendre(800);
+      await cliquer(pg, '[data-vmf-prog-confirmer]'); await attendreQue(pg, () => localStorage.getItem('vrm_favoris_programme') && document.querySelector('[data-vmf-programme]') ? 1 : null, null, 12000); await attendre(300);
       const rangé = await pg.evaluate(() => { try { return JSON.parse(localStorage.getItem('vrm_favoris_programme') || 'null'); } catch (_) { return null; } });
       const P = rangé && rangé[A];
       v = await pg.evaluate(LIRE).catch(() => null);
