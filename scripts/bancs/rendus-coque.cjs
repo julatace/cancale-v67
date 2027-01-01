@@ -3,7 +3,7 @@
 //  récit : docs/passation/2026-11-30-structure-s5-s2a.md).
 //
 //    npm run build && node scripts/bancs/rendus-coque.cjs
-//    BANC_PORT (défaut 4879) · VITESSE_DIST=<dist> · ECRANS=journee,ventes · DETAIL=1
+//    BANC_PORT (défaut 4879) · VITESSE_DIST=<dist> · ECRANS=journee,ventes · DETAIL=1 · BANC_CPU (défaut 4) : le ralenti du processeur
 //    MUTATION=sans-memo : `__vrmSansMemoCoque` posé avant l'app (la comparaison de `memoCoque` dit toujours « changé »,
 //              comme avant le lot) ⇒ le banc DOIT être rouge (sa preuve).
 //
@@ -60,7 +60,7 @@ const releve = (pg) => pg.evaluate(() => { const R = window.__vrmRendusCoque || 
       const attendre = tab === 'journee' ? V.ECRANS[0][1] : new Function('return document.querySelector("[data-n-onglets], [data-n-laterale]") && document.body.innerText.length > 200;');
       let prem = null;
       const r = await V.ouvrir(b, { width: 390, height: 844 }, tab, attendre, null, {
-        cpu: 4, deuxieme: true, initScript: `(${crochet.toString()})(${MUTATION === 'sans-memo'})`,
+        cpu: Number(process.env.BANC_CPU || 4), deuxieme: true, initScript: `(${crochet.toString()})(${MUTATION === 'sans-memo'})`,
         avantDeuxieme: async (pg) => { prem = await releve(pg); return prem; },
         apres: async (pg) => releve(pg),
       });
@@ -69,6 +69,7 @@ const releve = (pg) => pg.evaluate(() => { const R = window.__vrmRendusCoque || 
         if (!m || !rr) { dit(false, `${o} : mesuré`, 'pas de relevé'); continue; }
         const n = (k) => m.par[k] || 0;
         console.log(`  ${o} : ${m.n} validations · AppCoeur ${n('AppCoeur')} · ${[...SUIVIS, ...RAPPORTES, ...HOTES].map((k) => `${k} ${n(k)}`).join(' · ')}`);
+        console.log(`    écran (copie comprise) à ${rr.utile} ms${rr.coque && rr === r.deuxieme ? ` · coque de l'app à ${rr.coque} ms` : ''}`);
         if (process.env.DETAIL) console.log('    ' + Object.entries(m.par).sort((a, x) => x[1] - a[1]).slice(0, 40).map(([k, v]) => `${k} ${v}`).join(' · '));
         dit(rr.utile != null && !rr.errs.length && !(rr.lu && rr.lu.tombe), `${o} C4 : l'écran s'affiche, sans erreur de page`, (rr.errs || []).join(' | ').slice(0, 300));
         dit(n('AppCoeur') >= 4, `${o} C1 : AppCoeur se rend au moins 4 fois (le banc mesure)`, String(n('AppCoeur')));

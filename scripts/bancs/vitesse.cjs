@@ -321,14 +321,18 @@ async function ouvrir(b, vp, tab, attendre, frappe, opts = {}) {
     await pg.goto(`http://localhost:${PORT}/?tab=${tab}`, { waitUntil: 'domcontentloaded' });
     let utile2 = null;
     try { await pg.waitForFunction(attendre, null, { timeout: RESEAU ? 120000 : 30000, polling: 50 }); utile2 = Date.now() - t0; } catch (_) {}
+    // (1er janv. 2027, CI : « 4 validations, AppCoeur 0 ») `attendre` est déjà vrai sur la COPIE de l'écran, peinte avant l'app : sans aucune lecture
+    // encore partie (`dern` = 0), le calme était dit 0,5 s plus tard, avant que l'app soit montée. Le calme se compte depuis la coque VRAIE.
+    let coque2 = null;
+    try { await pg.waitForFunction(() => [...document.querySelectorAll('[data-n-onglets], [data-n-laterale]')].some((e) => !e.closest('[data-copie-ecran], #vrm-apercu, #vrm-demarrage')), null, { timeout: RESEAU ? 120000 : 30000, polling: 50 }); coque2 = Date.now() - t0; } catch (_) {}
     for (let i = 0; i < 120; i++) {
       await pg.waitForTimeout(500);
-      const dern = req.length ? Math.max(...req.map((x) => x.fin)) : 0;
+      const dern = Math.max(coque2 || 0, ...req.map((x) => x.fin));
       if (Date.now() - t0 - dern > 3000 && !(opts.fenetre && Date.now() - t0 < opts.fenetre.auMoins)) break;
       if (opts.fenetre && Date.now() - t0 > opts.fenetre.auPlus) break;
     }
     const lu2 = await pg.evaluate(() => ({ tombe: /pas pu s'afficher|Cannot access|is not defined/.test(document.body.innerText), texte: document.body.innerText })).catch(() => ({ tombe: true, texte: '' }));
-    deuxieme = { req: req.slice(), utile: utile2, errs: errs2, lu: lu2, fichiers: servis.slice(), heros: [], observe: pendant2 ? await Promise.resolve(pendant2).catch(() => null) : null };
+    deuxieme = { req: req.slice(), utile: utile2, coque: coque2, errs: errs2, lu: lu2, fichiers: servis.slice(), heros: [], observe: pendant2 ? await Promise.resolve(pendant2).catch(() => null) : null };
   }
   if (opts.capture) await pg.screenshot({ path: opts.capture }).catch(() => {});   // (17 nov.) la capture à regarder (francais-differe CAPTURES=dossier)
   const apres = opts.apres ? await opts.apres(pg).catch((e) => { if (process.env.BANC_APRES_DIT) console.log('  ⚠️ apres : ' + String(e && e.stack || e).slice(0, 400)); return null; }) : null;

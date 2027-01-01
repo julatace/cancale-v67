@@ -66,9 +66,15 @@ export function useCapturesVoyant({ base, entetes, comptes = [] }) {
   const avecVinted = (Array.isArray(comptes) ? comptes : []).some((c) => c && c.site === 'vinted');
   React.useEffect(() => {
     if (!base || !avecVinted) return undefined;
-    const go = () => { if (Date.now() - memo.at > 240000) lire(base, entetes); };
-    go();
-    return relireSiVisible(go, 300000);   // (19 déc., banc charge-navigateur : au repos, la veille + au plus 1 lecture/min) toutes les 5 min, la feuille relit à son ouverture
+    // (1er janv. 2027, charge-navigateur « ventes » 1,1/min) Le tic de 5 min relisait pour rien : la veille annonce ces lignes (`signal`), et c'est elle qui
+    // fait relire — jamais plus d'une lecture en 4 min, comme avant : un signal plus tôt attend la fin des 4 min. Veille muette ⇒ le tic reprend seul.
+    let t = 0, manque = false;
+    const go = () => { const reste = 240000 - (Date.now() - memo.at); if (reste < 0) { lire(base, entetes); return; } if (memo.at && !t) t = setTimeout(() => { t = 0; if (document.visibilityState === 'hidden') manque = true; else go(); }, reste + 1); };
+    const vis = () => { if (manque && document.visibilityState !== 'hidden') { manque = false; go(); } };   // signalé onglet caché : relu au retour
+    if (Date.now() - memo.at > 240000) go();
+    document.addEventListener('visibilitychange', vis);
+    const stop = relireSiVisible(go, 300000, { signal: ['annonces', 'ventes', 'achats', 'messages'] });
+    return () => { clearTimeout(t); document.removeEventListener('visibilitychange', vis); stop(); };   // (19 déc., banc charge-navigateur : au repos, la veille + au plus 1 lecture/min) toutes les 5 min, la feuille relit à son ouverture
   }, [base, entetes, avecVinted]);
   return avecVinted ? memo.val : { lus: { __sites: ['vinted'] }, detail: {} };
 }

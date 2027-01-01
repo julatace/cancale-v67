@@ -14,7 +14,7 @@ la mise en page d'« Aujourd'hui » sur iPhone inchangée, l'extension inchangé
 | 6 · trop de lectures au repos | chaque appel au relais Vinted faisait oublier toutes les lectures ; la cloche relisait sans rythme | `cc0d03fa25` puis `2e794c48af` | 1,4 à 1,7 → 0,8 à 1 par minute |
 | 7 · Achats, réseau lent : tuiles et colis | voir ci-dessous (`08bc31ea59`) | | rouge 4 fois sur 6 → vert 8 sur 8 |
 | 8 · Favoris sans aucun favori | les cases et la liste d'attente partaient, tout remontait | la place des cases reste ; « Filtres et autres sites » attend la fin de la lecture | `parcours-iphone`, saut mesuré : 0,262 (rouge 3 fois sur 3) → vert |
-| 9 · Menu et scanner lents au premier toucher | leur code partait au toucher | prêts au repos après le premier geste (36 Ko) | fichiers de code demandés au toucher : menu 5 → 0, scanner 2 → 0 ; scanner 213 → 114 ms ici, menu pas plus rapide ici (173 à 237, puis 238 ms) |
+| 9 · Menu et scanner lents au premier toucher | leur code partait au toucher | prêts au repos après le premier geste (36 Ko) | fichiers de code demandés au toucher : menu 5 → 0, scanner 2 → 0 ; scanner 213 → 114 ms ici, menu sans gain net ici (173 et 237 ms, puis 238 et 144) |
 
 ## Point 4 : ce que les mesures disent vraiment
 À froid, jusqu'au premier écran utile d'Aujourd'hui (médianes) : **4G 18,9 s avant comme après** (8 passages chacun, alternés), **3G 37,2 puis
