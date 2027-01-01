@@ -6,6 +6,12 @@
 // (`SITES_DEPUIS`), chaque nouveauté DOIT avoir ses quatre traductions (scripts/audit-quoi-de-neuf.cjs).
 // Chargé avec src/nouveautes.js (à la demande), jamais au démarrage.
 export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
+  'vers-ebay-categories': {
+    en: ['From Vinted to eBay: every category', 'The eBay category is suggested; you confirm or change it.'],
+    es: ['De Vinted a eBay: todas las categorías', 'La categoría de eBay se propone; tú la confirmas o la cambias.'],
+    it: ['Da Vinted a eBay: tutte le categorie', 'La categoria eBay è proposta; tu la confermi o la cambi.'],
+    de: ['Von Vinted zu eBay: alle Kategorien', 'Die eBay-Kategorie wird vorgeschlagen; du bestätigst oder änderst sie.'],
+  },
   'annonce-gros-plans': {
     en: ['Photos: close-ups stay untouched', 'The white background only applies to the whole item.'],
     es: ['Fotos: los primeros planos quedan intactos', 'El fondo blanco solo se aplica al artículo entero.'],

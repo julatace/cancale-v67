@@ -70,7 +70,7 @@ export default function QuestionsVersEbay({ M, questions = [] }) {
       <Groupe titre={tr('cve.q.titre', { n: String(l.length) })} attrs={{ 'data-eauto-groupe': 'questions', 'data-cve-questions': String(l.length) }}>
         {l.slice(0, 20).map((q) => (
           <Rangee key={q.vinted + q.champ} titre={q.champ === 'categorie' ? tr('cve.q.categorie') : tr('cve.q.aspect', { liste: q.manquants.join(', ') })} lignes={2} ton="ambre"
-            sousTitre={[q.champ === 'categorie' ? fleche(q.chemin) || q.titre : (q.ebay && q.ebay.nom) || q.titre, q.n > 1 ? tr('cve.q.articles', { n: String(q.n) }) : tr('cve.q.article', { num: q.num })].filter(Boolean).join(' · ')} sousLignes={3}
+            sousTitre={[q.n > 1 ? tr('cve.q.articles', { n: String(q.n) }) : tr('cve.q.article', { num: q.num }), q.champ === 'categorie' ? fleche(q.chemin) || q.titre : (q.ebay && q.ebay.nom) || q.titre].filter(Boolean).join(' · ')} sousLignes={2}
             fin="chevron" onClick={() => { setDit(false); setOuverte(q); }} attrs={{ 'data-cve-question': q.champ, 'data-cve-question-num': q.num }}/>))}
       </Groupe>) : null}
     {dit ? <p className="eauto-message" role="status" data-cve-fait="">{tr('cve.q.fait')}</p> : null}

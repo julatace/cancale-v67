@@ -45,8 +45,8 @@ const eurPa = (n) => `${(Math.round(Number(n) * 100) / 100).toFixed(Number.isInt
 const arr = (a) => (Array.isArray(a) ? a : []);
 export const libelleCategorie = (cle) => { const c = CATEGORIES_VRM[cle]; if (!c) return tr('agent.sansCategorie'); return [tr('agent.type.' + c.type), c.genre ? tr('agent.genre.' + c.genre) : ''].filter(Boolean).join(' · '); };
 const TON = { pret: 'accent', question: 'ambre', refus: 'neutre', deja: 'neutre', envoi: 'neutre', parti: 'neutre', attente: 'neutre', echec: 'ambre', ok: 'neutre', ecart: 'ambre', pasEncore: 'neutre', nonRelisible: 'neutre' };
-function Etiquette({ etat, n = 0 }) {
-  return <span className="n-pa-etiquette" data-pa-ton={TON[etat] || 'neutre'} data-pa-etat={etat}>{etat === 'question' && n ? tr('agent.questions', { n }) : tr('agent.etat.' + etat)}</span>;
+function Etiquette({ etat, n = 0, aVerifier = false }) {
+  return <span className="n-pa-etiquette" data-pa-ton={TON[etat] || 'neutre'} data-pa-etat={etat}>{etat === 'question' && n ? tr('agent.questions', { n }) : tr('agent.etat.' + etat) + (etat === 'pret' && aVerifier ? ' · ' + tr('cve.aVerifier') : '')}</span>;
 }
 // Attendre la fin d'un dépôt de l'extension (« fait » / « abandonné ») — un seul dépôt à la fois.
 function attendreFin(jobId, ms = 20 * 60000) {
@@ -263,7 +263,7 @@ export default function PublierAgent({ ouverte = true, articles = [], onRetour }
   const sitesVus = OFFERTS.filter((s) => choix.has(s));
   const colonnes = SITES_AGENT.filter((s) => sitesVus.includes(s) || (Array.isArray(lignes) && lignes.some((l) => l.plans.some((p) => p.site === s))));
   const cellule = (l, p) => { const e = etatCase(l, p); const nq = p.questions.filter((x) => x.bloque).length;
-    return <td key={p.site} className="n-pa-td" data-pa-col={p.site} data-pa-etat={e} title={p.refus ? tr('agent.refus.' + p.refus.code, { marque: p.refus.marque || '', champ: p.refus.champ || '' }) : texteRelu(l, p) || undefined}><Etiquette etat={e} n={nq}/></td>; };
+    return <td key={p.site} className="n-pa-td" data-pa-col={p.site} data-pa-etat={e} title={p.refus ? tr('agent.refus.' + p.refus.code, { marque: p.refus.marque || '', champ: p.refus.champ || '' }) : texteRelu(l, p) || undefined}><Etiquette etat={e} n={nq} aVerifier={p.questions.some((x) => x.champ === 'categorieEbay')}/></td>; };
   const ouvrir = (l) => setQuestion(l.f.cle);
   // Au téléphone : la catégorie, puis les sites prêts ; l'étiquette dit ce qui reste à faire (une question l'emporte).
   const sousDe = (l) => { const prets = l.plans.filter((p) => etatCase(l, p) === 'pret').map((p) => NOM[p.site]);

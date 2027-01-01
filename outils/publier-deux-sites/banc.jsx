@@ -44,7 +44,7 @@ window.__ebayReponses = [];       // les réponses de publierBrouillonEbayMainte
 window.__ebaySkus = new Set();    // les annonces eBay simulées (une par SKU, jamais deux)
 window.__vus = { vinted: [], ebay: [] };
 const modifier = (id, ch) => { const t = store.vrm_fiches_neuves; if (!t[id]) return false; store.vrm_fiches_neuves = { ...t, [id]: { ...t[id], ...ch } }; return true; };
-const aspectsSim = (catId) => (catId === '15709' ? [{ nom: 'Marque', requis: true, mode: 'FREE_TEXT', valeurs: ['Nike', 'Adidas'] }, ...(P.get('pointure') === 'requise' ? [{ nom: 'Pointure EU', requis: true, mode: 'SELECTION_ONLY', valeurs: ['41', '42', '43'] }] : []), { nom: 'Couleur', requis: false, mode: 'FREE_TEXT', valeurs: [] }] : []);
+const aspectsSim = (catId) => (catId === '15709' ? [{ nom: 'Marque', requis: true, mode: 'FREE_TEXT', valeurs: ['Nike', 'Adidas'] }, ...(P.get('pointure') === 'requise' ? [{ nom: 'Pointure EU', requis: true, mode: 'SELECTION_ONLY', valeurs: ['41', '42', '43'] }, { nom: 'Technologie de semelle', requis: true, mode: 'SELECTION_ONLY', valeurs: ['Air', 'Mousse'] }] : []), { nom: 'Couleur', requis: false, mode: 'FREE_TEXT', valeurs: [] }] : []);
 const M = {
   banc: true,
   load: (k, d) => (store[k] === undefined || store[k] === null ? d : store[k]), save: (k, v) => { store[k] = v; },

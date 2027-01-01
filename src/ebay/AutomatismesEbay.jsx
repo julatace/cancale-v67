@@ -44,8 +44,7 @@ function phraseJournal(e) {
   // (9 déc., E8) Un « rien publié » qui ne vise aucune annonce (lecture pas sue, plafond) : sa phrase à lui.
   const k = 'eauto.j.' + (e.moteur || 'autre') + '.' + (e.etat || 'fait') + (e.moteur === 'vinted' && e.etat === 'saute' && !e.num ? 'Tout' : '');
   const v = { num, avant: eur(e.avantC), apres: eur(e.apresC), pct: String(e.pct || ''), palier: String(e.palier || ''), raison: e.raison ? trOu('eauto.raison.' + e.raison, { p: eur(e.plancherC) }, tr('eauto.raison.pas-su')) : '' };
-  // (1er janv. 2027) Deux catégories d'eBay de la même famille : la plus proche a été prise, et c'est dit.
-  return trOu(k, v, tr('eauto.j.autre', v)) + (e.proche && e.proche.nom ? ' · ' + tr('cve.proche', { c: e.proche.nom }) : '');
+  return trOu(k, v, tr('eauto.j.autre', v));
 }
 
 // ⚠️ (29 déc., revue) « Un automatisme est allumé » est rangé PAR COMPTE eBay (`vrm_ebay_auto_actif_comptes`, { ref: bool }) ;
@@ -275,7 +274,7 @@ export default function AutomatismesEbay({ compte = 'principal', headers, confir
 
       <Groupe titre={tr('eauto.journal.titre')} pied={etat.dernier && etat.dernier.at ? (etat.dernier.raison && !etat.dernier.lu ? tr('eauto.journal.rien', { quand: quand(etat.dernier.at), raison: trOu('eauto.raison.' + etat.dernier.raison, {}, tr('eauto.raison.pas-su')) }) : tr('eauto.journal.dernier', { quand: quand(etat.dernier.at), n: String(etat.dernier.gestes || 0) })) : tr('eauto.journal.jamais')} attrs={{ 'data-eauto-groupe': 'journal' }}>
         {(etat.journal || []).filter((e) => e.moteur !== 'reglage').slice(0, 30).map((e) => (
-          <Rangee key={[e.at, e.moteur, e.itemId, e.n].join('|')} titre={phraseJournal(e)} sousLignes={2} sousTitre={quand(e.at)} ton={e.etat === 'incertain' ? 'ambre' : 'neutre'} fin={e.proche && e.catalogId ? 'chevron' : null} onClick={e.proche && e.catalogId ? () => setProche(e) : null} attrs={{ 'data-eauto-proche': e.proche ? e.proche.id : undefined, 'data-eauto-journal': e.moteur, 'data-eauto-etat': e.etat }}/>
+          <Rangee key={[e.at, e.moteur, e.itemId, e.n].join('|')} titre={phraseJournal(e)} sousLignes={2} sousTitre={[e.proche && e.proche.nom ? tr('cve.proche', { c: e.proche.nom }) : '', quand(e.at)].filter(Boolean).join(' · ')} ton={e.etat === 'incertain' ? 'ambre' : 'neutre'} fin={e.proche && e.catalogId ? 'chevron' : null} onClick={e.proche && e.catalogId ? () => setProche(e) : null} attrs={{ 'data-eauto-proche': e.proche ? e.proche.id : undefined, 'data-eauto-journal': e.moteur, 'data-eauto-etat': e.etat }}/>
         ))}
         {!(etat.journal || []).some((e) => e.moteur !== 'reglage') ? <Rangee titre={tr('eauto.journal.vide')}/> : null}
       </Groupe>
