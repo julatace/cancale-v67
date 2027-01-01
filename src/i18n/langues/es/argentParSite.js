@@ -42,7 +42,7 @@ export default {
   "v4g.brutEn": "Beneficio bruto en {p}",
   "v4g.manqueSous": "Escríbelos para ver tu beneficio.",
   "v4g.raison.rien": "ninguna venta",
-  "v4g.raison.pasRelu": "Vinted sin leer desde",
+  "v4g.raison.pasRelu": "Sin leer: abre Vinted",
   "v4g.raison.achats": "faltan precios de compra",
   "v4g.raison.frais": "gastos de venta aún no leídos",
   "v4g.raison.cotisations": "URSSAF sin calcular",

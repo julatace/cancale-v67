@@ -1,6 +1,6 @@
 // Découpé d'App.jsx (démarrage léger, 8 nov.) : chargé à la demande par App.jsx.
 // Déplacement MÉCANIQUE (le code est celui d'App.jsx, inchangé) — voir docs/passation/2026-11-08-demarrage-leger.md.
-import { moisLu } from '../periodeLue.js';
+import { moisLu, zeroPasSu } from '../periodeLue.js';
 import { lectureCompleteDe } from '../premiereLecture.js';   // (24 déc., arrivee-client — 54)
 import { sansFormule } from '../celluleCsv.js';
 import { coutRetoursMois } from '../coutRetours.js';   // (24 déc., compta-juste-2, 162)
@@ -8830,6 +8830,8 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
   const accountUids = useMemo(
     () => new Set((accounts || []).map(a => String(a.vinted_user_id || '')).filter(Boolean)),
     [accounts]);
+  // (1er janv. 2027) La dernière lecture d'une liste d'achats Vinted des comptes gardés (ms, 0 = jamais).
+  const luAchatsVinted = () => Math.max(0, ...(accounts || []).map((a) => String((a && a.vinted_user_id) || '')).filter((u) => u && !acctOff(u)).map((u) => Number(_harvestSeen[`${u}_orders_purchased`]) || 0));
   const acctOffOf = (o) => acctOff(o?._acc?.vinted_user_id);
   // (3 nov.) Les comptes Leboncoin, Vestiaire et eBay écartés des totaux (Comptes liés).
   const excluAutre = useExcluAutre();
@@ -19917,7 +19919,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
         L.sort((a, b) => b[0] - a[0]);
         const s0 = load(CLE_STATS_ACHATS, null);
         // (1er janv. 2027) `lu` : la dernière lecture d'une liste d'achats Vinted (comptes gardés) — « 0 € ce mois » se prouve (src/periodeLue.js).
-        const lu = Math.max(0, ...(accounts || []).map((a) => String((a && a.vinted_user_id) || '')).filter((u) => u && !acctOff(u)).map((u) => Number(_harvestSeen[`${u}_orders_purchased`]) || 0)) || undefined;
+        const lu = luAchatsVinted() || undefined;
         if (!(s0 && s0.owner === owner && (s0.lu || 0) === (lu || 0) && JSON.stringify(s0.L) === JSON.stringify(L))) {
           save(CLE_STATS_ACHATS, { v: 1, owner, depuis, L, at: Date.now(), ...(lu ? { lu } : {}) });
           try { window.dispatchEvent(new Event(EVT_STATS_ACHATS)); } catch (_) {}
@@ -30696,7 +30698,9 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
           const depPartiel = !!(depS && (depS.partiel || comptesKO > 0));
           // (16 nov., bancs-rouges-b) « Au moins 0 € » ne se dit JAMAIS (§5) : une somme partielle nulle est « pas su » (—),
           // et des comptes pas relus SANS aucun achat lu ne valent pas « 0 en route / 0 arrivés » (rien lu ≠ rien).
-          const depense = depS ? (depPartiel && !depS.total ? null : depS.total) : null;
+          // (1er janv. 2027) Aucun achat connu ce mois et la liste pas relue depuis le 1er : « — », comme la bande du dessous (src/periodeLue.js).
+          const debutM = new Date(); debutM.setHours(0, 0, 0, 0); debutM.setDate(1);
+          const depense = depS ? ((depPartiel && !depS.total) || zeroPasSu({ valeur: mois.length, luAt: luAchatsVinted(), de: debutM.getTime() }) ? null : depS.total) : null;
           const rienLu = lu && comptesKO > 0 && !buysBase.length;
           const n = { route: 0, recu: 0 }; if (lu) buysBase.forEach((o) => { if (!compteAchatVu(o)) return; const ph = phaseReception(o); if (ph === 'route' && (achatEnRetour(o, txRetourAchat) || etapeFraiche({ step: 2 }, fraicheurDe(o)).aVerifier)) return; if (n[ph] != null) n[ph]++; });   // (27 déc.) la règle de l'onglet « En livraison »
           // (14 nov., refonte Achats — AJOUT 3 de Julien : pas de carte sombre hors de Ma journée) LA même carte réglable,

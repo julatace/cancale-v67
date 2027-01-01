@@ -4890,7 +4890,12 @@ function ArgentMoisV2({ liveStats, onNav, lbcVentes, lbcCoqueLu, ebayCommandes, 
         const nR = nombreSousMontant(recu, vR, pubR && Math.round(Number(pubR.ca) * 100) === Math.round(Number(vR) * 100) ? pubR.n : null), nV = nombreSousMontant(vendu, vV);
         // (1er janv. 2027) « — » d'une période pas relue depuis son début : sa raison, la même que sur Aujourd'hui (src/periodeLue.js).
         const pasRelu = S.vendu && zeroPasSu({ valeur: 0, luAt: S.vendu.luAt, de }) ? tr('cc.raison.pasRelu') : '';
-        if (pasRelu && V.heros && V.heros.valeur == null && (!V.heros.raison || V.heros.raison === 'rien')) V.heros = { ...V.heros, raison: 'pasRelu' };   // « Aucune vente » ne se sait pas non plus
+        // « Aucune vente », « 0,00 € d'achats », « 0 annulée » : pas su non plus tant que les ventes sont en lecture, ou pas relues depuis.
+        if (pasRelu || S.vendu === undefined) {
+          if (V.heros && V.heros.valeur == null && (!V.heros.raison || V.heros.raison === 'rien')) V.heros = pasRelu ? { ...V.heros, raison: 'pasRelu' } : undefined;
+          if (vV == null && V.sorties && Array.isArray(V.sorties.lignes)) V.sorties = { ...V.sorties, lignes: V.sorties.lignes.map((l) => (['achats', 'frais', 'urssaf'].includes(l.cle) ? { ...l, valeur: null } : l)) };
+          if (V.annulees && !V.annulees.passu && !(Number(V.annulees.n) > 0)) V.annulees = { passu: true };
+        }
         V.quatre = [
           { cle: 'vendu', valeur: vV, auMoins: partielV, sous: nV != null ? tr('q4.nVentes', { n: nV }) : vV === null ? pasRelu : '', liste: vendu && !coteAttend ? () => vendu : null, ecart: ecartV, mini: V.jours ? 'v' : '' },
           { cle: 'recu', valeur: vR, auMoins: !!V.recu.partiel, sous: nR != null ? tr('q4.nVentes', { n: nR }) : vR === null ? pasRelu : '', liste: recu && !coteAttend ? () => recu : null, ecart: ecartR, mini: V.jours ? 'r' : '' },

@@ -612,7 +612,7 @@ export const RAISON_COURTE = {
   frais: 'frais pas lus', cotisations: 'statut à choisir', rien: 'rien à compter', aucune: 'aucune vente',
   statut: 'statut à choisir', absente: 'ouvre Ventes',
   // (1er déc., un client sans aucune commande lue — Vinted répond 404 sur la liste) : rien à ouvrir, la vraie raison.
-  ventesPasLues: 'ventes pas encore lues', pasRelu: 'Vinted pas relu depuis', ancienne: 'à relire', 'ancienne-app': 'à relire', illisible: 'pas lu',
+  ventesPasLues: 'ventes pas encore lues', pasRelu: 'Pas relu : ouvre Vinted', ancienne: 'à relire', 'ancienne-app': 'à relire', illisible: 'pas lu',
   // (6 nov., onglets A) des envois sans geste « Colis fait » : le nombre n'est pas su.
   nonNotes: 'envois pas notés',
   // (11 nov., états vides) aucun compte relié, prouvé : rien ne sera lu tant qu'il n'y en a pas.
