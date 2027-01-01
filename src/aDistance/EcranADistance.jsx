@@ -827,11 +827,11 @@ export default function EcranADistance({ comptesVinted, ecarte = () => false, on
     const sousE = r.statut === 'connecte' && ['aouvrir', 'verif', 'delie'].includes(eBr) ? <Etiquette etat={eBr}/> : co ? tr('aj.co.connecte') : null;
     const coche = fete ? <Coche joue taille={22} attrs={{ 'data-aj-coche': r.cle }}/> : null;
     const ks = kopsSeulDe(r);
-    if (ks) return <Rangee key={r.cle} icone={rond} titre={nom} sousTitre={sousKopsSeul(r, ks)} valeur={etiqKopsSeul(r, ks)} fin="chevron" onClick={ouvrir} attrs={{ ...aj, 'data-kops-seul': ks }}/>;
-    if (r.statut !== 'connecte' || achats || coche) return <Rangee key={r.cle} icone={rond} titre={nom} sousTitre={sousE || sous || ''} valeur={coche || (r.statut !== 'connecte' ? <EtiquetteAjout statut={r.statut} aConfirmer={r.aConfirmer}/> : null)} fin="chevron" onClick={ouvrir} attrs={aj}/>;
+    if (ks) return <Rangee key={r.cle} icone={rond} titre={nomSecable(nom)} sousTitre={sousKopsSeul(r, ks)} valeur={etiqKopsSeul(r, ks)} fin="chevron" onClick={ouvrir} attrs={{ ...aj, 'data-kops-seul': ks }}/>;
+    if (r.statut !== 'connecte' || achats || coche) return <Rangee key={r.cle} icone={rond} titre={nomSecable(nom)} sousTitre={sousE || sous || ''} valeur={coche || (r.statut !== 'connecte' ? <EtiquetteAjout statut={r.statut} aConfirmer={r.aConfirmer}/> : null)} fin="chevron" onClick={ouvrir} attrs={aj}/>;
     // (12 déc., décision de Julien) Un toucher de la rangée OUVRE le compte ; l'interrupteur à droite, seul, le compte ou non
     // « dans mes chiffres » (un toucher de la rangée ne le change jamais). « Ouvrir » reste aussi derrière le balayage.
-    return <Rangee key={r.cle} icone={rond} titre={nom} sousTitre={sousE || sous || ''} valeur={ordinateurLarge ? tr('v4.comptes.totaux') : null} onClick={ouvrir} actions={[{ cle: 'ouvrir', libelle: tr('v4.comptes.ouvrir'), onClick: ouvrir }]}
+    return <Rangee key={r.cle} icone={rond} titre={nomSecable(nom)} sousTitre={sousE || sous || ''} valeur={ordinateurLarge ? tr('v4.comptes.totaux') : null} onClick={ouvrir} actions={[{ cle: 'ouvrir', libelle: tr('v4.comptes.ouvrir'), onClick: ouvrir }]}
       interrupteur={{ actif: dansTotaux(r.site, r.id), onChange: () => basculerTotaux(r.site, r.id), libelle: tr('uv.comptes.totaux', { nom }), attrs: { 'data-compte-totaux': `${r.site}:${r.id}` } }} attrs={aj}/>;
   };
   const groupesComptesV4 = () => {
