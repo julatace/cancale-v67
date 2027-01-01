@@ -90,7 +90,8 @@ function controle(APP, MSG) {
   dit(!/\.filter\(c\s*=>\s*c\.unread\)/.test(code), 'B. aucun compte de non-lues par le seul drapeau `c.unread` (Messages)');
   dit(!/c\.unread\s*&&\s*\(Date\.now\(\)/.test(code), 'B. Ma journée ne garde pas sa propre fenêtre de 7 jours (une seule règle)');
   dit(/messageFilter==='offres'\?!!offreDeConv\(c\):aLireConv\(c\)/.test(code) && /const aLireConv = \(c\) => conversationALire\(c, extraitDe\(c\)\);/.test(code) && /return conversationNonLue\(c, now\) && !dernierDeMoiProuve\(ex\);/.test(sansCommentaires(MSG)), 'B. le filtre « Non lues » lit la règle (conversationALire, src/messagesNonLus.js)');
-  dit(/unreadConvs\.filter\(x=>[^\n]*messageRecent\(x\.updated_at\)/.test(code), 'B. le point « nouveau » de l’onglet lit la règle');
+  // (1er janv.) La pastille, le total et le widget passent par UNE fonction, `messagesALire`, qui lit la règle.
+  dit(/const messagesALire = \(convs\) => \{[^\n]*convs\.filter\([^\n]*messageRecent\(x\.updated_at\)/.test(code) && /return messagesALire\(liveStats\.unreadConvs\)/.test(code) && !/unreadConvs\.filter\(/.test(code), 'B. le point « nouveau » de l’onglet lit la règle (messagesALire, seul chemin)');
 
   // ── C ─────────────────────────────────────────────────────────────────────
   dit(!/#0F8A6A/i.test(code), 'C. plus aucun vert menthe #0F8A6A dans le code de l’app (§7)');
