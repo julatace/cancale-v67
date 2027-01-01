@@ -43,7 +43,8 @@ export function DessinSemaine({ jours, vals, avenir, auj, choisi, mots = null })
   const entree = React.useRef(null); if (fin >= 0 && mots && entree.current == null) entree.current = !DEJA && !calme();
   React.useEffect(() => { if (entree.current != null) DEJA = true; });
   const zone = React.useRef(null), lib = React.useRef(null), placer = React.useRef(null);
-  placer.current = () => { const z = zone.current, e = lib.current; if (!z || !e) return; const large = z.clientWidth; if (!large) return; const p = placeLibelle({ M, rang: choisi != null ? choisi : fin, large, l: e.offsetWidth, h: e.offsetHeight, fin }); e.style.transform = `translate(${p.x}px, ${p.y}px)`; };
+  // Le libellé reste dans la colonne du bouton (22 px du bord de l'écran) ; `offsetLeft` : de combien la boîte des sept jours rentre.
+  placer.current = () => { const z = zone.current, e = lib.current; if (!z || !e) return; const large = z.clientWidth; if (!large) return; const bord = 22 - z.offsetLeft, p = placeLibelle({ M, rang: choisi != null ? choisi : fin, large, l: e.offsetWidth, h: e.offsetHeight, fin, bord }); e.style.transform = `translate(${p.x}px, ${p.y}px)`; };
   React.useLayoutEffect(() => { placer.current(); });
   React.useEffect(() => observerTaille([zone.current], () => placer.current()), []);
   const bout = X(Math.max(0, fin)), pct = (i) => ((i + 0.5) / n) * 100 + '%';
