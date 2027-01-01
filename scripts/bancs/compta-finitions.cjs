@@ -271,6 +271,8 @@ async function mode(b, vp, sombre) {
       // (9 déc., maquette v4 14) au téléphone, le parcours d'hier est dans la feuille « Détail » de Déclarer : le « ⋯ » l'ouvre.
       // (17 déc., urssaf-accompagne) le montant et les cotisations sont dans le guide, À L'AVANT du segment : la feuille ne s'ouvre plus.
       if (await pg.$('[data-arg-v4dec]') && !(await pg.$('[data-argent-vue="declarer"] [data-dg]')) && await pg.locator('[data-v4-rond="menu"]:visible').count()) { await pg.locator('[data-v4-rond="menu"]:visible').first().click(); await pg.waitForSelector('[data-arg-v4-dec-detail]', { timeout: 10000 }).catch(() => {}); }
+      // (1er janv.) « Cotisations » (écran validé par Julien le 31 déc.) est devant : « Déclarer 300 € » ouvre le pas-à-pas jugé ici, comme lui.
+      check(await require('./_cotisations.cjs').ouvrirPas(pg), `${nom} — J « Déclarer » ouvre le pas-à-pas`);
       await pg.waitForSelector('[data-urssaf-parcours]', { timeout: 30000 });
       await pg.waitForTimeout(800);
       await captures(pg, vp, `argent-declarer-${nom}`);

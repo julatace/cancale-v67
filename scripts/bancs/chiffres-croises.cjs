@@ -179,7 +179,7 @@ const publier=async(pg)=>{
 // L'échéance : l'attribut si l'écran le porte, sinon le texte rendu (le build
 // d'avant n'a pas l'attribut — on juge le NOMBRE affiché).
 // (12 déc.) v4 : l'échéance (« Prochaine déclaration ») est dans « Déclarer » — un toucher, comme Julien.
-const allerDeclarer=async(pg)=>{ await allerSegment(pg,'declarer',{attendre:25000}).catch(()=>{}); await pg.waitForSelector('[data-echeance-ca], [data-prevision-dans-parcours]',{state:'attached',timeout:20000}).catch(()=>{}); await pg.waitForTimeout(800); };
+const allerDeclarer=async(pg)=>{ await allerSegment(pg,'declarer',{attendre:25000}).catch(()=>{}); await require('./_cotisations.cjs').ouvrirPas(pg,{attendre:25000}).catch(()=>{}); /* (1er janv.) l'écran « Cotisations » est devant : le pas-à-pas porte le montant */ await pg.waitForSelector('[data-echeance-ca], [data-prevision-dans-parcours]',{state:'attached',timeout:20000}).catch(()=>{}); await pg.waitForTimeout(800); };
 // Statistiques (v4) : la vitrine du MOIS, ses tuiles lues sur leurs data-* (jamais un libellé).
 const allerStatsMois=async(pg)=>{
   await aller(pg,'dashboard','[data-sv-tuile], [data-sa-bloc="mois"]',1000);
