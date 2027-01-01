@@ -133,10 +133,14 @@ const capt = async (pg, nom) => { try { await pg.waitForTimeout(700); fs.mkdirSy
 // (23 déc., train eBay) `?tab=plat_ebay&section=stats` ouvre maintenant Ventes filtré sur eBay (une-verite, 12 déc. : une section
 // inconnue de PLACE_SECTION n'est pas une place). Le chemin du vendeur : l'onglet eBay, la feuille du « ⋯ », la rubrique « Statistiques »
 // (« Tous les outils eBay »).
+// (1er janv.) Les bulles de la première visite (« Suivant », « Compris ») arrivent juste après l'écran et couvraient parfois la touche visée :
+// le banc les attend et les ferme par LEUR bouton, comme le vendeur, avant de toucher.
+const fermerBulles = async (pg) => { let ok = await pg.waitForSelector('[data-eba-bulle-ok]', { timeout: 4000 }).catch(() => null); for (let k = 0; ok && k < 8; k++) { await ok.click({ timeout: 5000 }).catch(() => {}); await pg.waitForTimeout(250); ok = await pg.$('[data-eba-bulle-ok]'); } };
 const aller = async (pg) => {
   const u = `http://localhost:${PORT}/?tab=ebay`;
   try { await pg.goto(u, { waitUntil: 'domcontentloaded' }); } catch (_) { await pg.waitForTimeout(500); await pg.goto(u, { waitUntil: 'domcontentloaded' }); }
   await pg.waitForSelector('[data-ebe-reglages]', { timeout: 30000 });
+  await fermerBulles(pg);
   await pg.click('[data-ebe-reglages]');   // « Tous les outils eBay » ⇒ la feuille des rubriques
   await pg.click('[data-ebe-rubrique="stats"]', { timeout: 15000 });
   // La bulle d'accompagnement (une fois, « Compris ») de la rubrique : le vendeur la ferme, le banc aussi.
