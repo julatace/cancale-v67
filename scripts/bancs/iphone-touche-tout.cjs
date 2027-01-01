@@ -13,7 +13,7 @@
 //  L1 la loupe : le champ, « Fermer » et les résultats sous l'encoche, rien devant ;  E4 aucun texte coupé net ;  E5 chaque contrôle a un nom ;  E6 aucune erreur de page ;  E7 cibles ≥ 44 pt ;  E8 en sombre, aucune carte restée blanche.
 // Jugé sur des positions, jamais sur un libellé.
 // Connus et voulus : la miniature d'un bordereau (.vrm-ab-papier) ; la pile d'un point relais (`.apt-bord`) laisse dépasser la carte du dessous ; une colonne du graphe des tailles est étroite. ECRANS=journee,ventes · LANGUE=de · TEXTE=tresGrand · BOUTONS=40 · SHOTS=dossier ·
-// FICHIER=rapport.json · BANC_DIST=<autre build> · BASE=volume · VUES=0 (écrans seuls).
+// FICHIER=rapport.json · BANC_DIST=<autre build> · BASE=volume · ETAT=clair|vide|un|panne|coupe · VUES=0 (écrans seuls).
 'use strict';
 const path = require('path'), fs = require('fs'), os = require('os');
 // Le build servi, avec les zones sûres d'un iPhone à encoche (aucun moteur de banc ne sait les simuler).
@@ -156,10 +156,15 @@ async function loupe(pg, tab) {
   await new Promise((r) => P.srv.listen(P.PORT, r));
   const nav = await lancer(PW, { executablePath: '/opt/pw-browsers/chromium', args: ['--use-angle=swiftshader', '--no-sandbox'] });
   const ls = { vrm_banc_vends: '1' }; if (TEXTE) ls.vrm_taille_texte = TEXTE;
-  const b = E.BASE === 'volume' ? P.base() : null;
+  // ETAT : clair · vide (rien lu, aucun compte) · un (une seule ligne partout) · panne (la base répond 503) · coupe (la base lâche après l'ouverture).
+  const ETAT = E.ETAT || ''; const b = E.BASE === 'volume' ? P.base() : ETAT ? J.base() : null;
+  if (ETAT === 'vide') { b.rows = []; b.accounts = []; for (const k of Object.keys(b.main[0].data)) if (!/^vrm_/.test(k)) delete b.main[0].data[k]; }
+  if (ETAT === 'un') { const un = (x) => (Array.isArray(x) ? (x.length > 1 && typeof x[0] === 'object' ? [un(x[0])] : x) : x && typeof x === 'object' ? Object.fromEntries(Object.entries(x).map(([k, v]) => [k, un(v)])) : x); for (const r of b.rows) if (/^harvest_/.test(r.id)) r.data = un(r.data); }
+  if (ETAT === 'panne') b.refuser = /rest\/v1/;
   const o = await J.ouvrir(P, nav, { W: 390, ls, b }); const pg = o.pg;
   await pg.addInitScript(OUTILS); await pg.addInitScript((l) => { try { localStorage.setItem('vrm_langue', l); } catch (_) {} window.open = () => null; }, LANGUE);
-  await pg.goto(`http://localhost:${P.PORT}/?tab=journee`, { waitUntil: 'domcontentloaded' }); await P.pret(pg); await calme(pg);
+  if (ETAT === 'clair') await pg.addInitScript(() => { try { localStorage.setItem('vinted_dark', 'false'); } catch (_) {} });
+  await pg.goto(`http://localhost:${P.PORT}/?tab=journee`, { waitUntil: 'domcontentloaded' }); await P.pret(pg); await calme(pg); if (ETAT === 'coupe') b.refuser = /rest\/v1/;
   const vues = new Set();
   for (const t of ECRANS) { const t0 = Date.now(); try { await ecran(pg, t, vues, o.erreurs); if (/^(journee|ventes|annonces|garage|argent|messages|settings)$/.test(t)) await loupe(pg, t); } catch (e) { dit(false, 'X', t, String(e.message).slice(0, 200)); } console.log(`— ${t} : ${mesures[t] ? mesures[t].boutons : '?'} boutons, ${vues.size} feuilles vues, ${Math.round((Date.now() - t0) / 1000)} s`); }
   await nav.close(); P.srv.close();
