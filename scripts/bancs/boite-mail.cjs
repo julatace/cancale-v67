@@ -26,6 +26,7 @@ require('./_porte-banc.cjs');
 //  Captures dans CAPTURE_DIR. `BANC_SEUL=mesures` : captures + mesures seules
 //  (l'arbre d'avant n'a pas les règles neuves : elles y sont rouges, c'est voulu).
 // ════════════════════════════════════════════════════════════════════════════
+process.env.BANC_DESIGN_V2 = process.env.BANC_DESIGN_V2 || 'defaut';   // le dessin que VOIT le vendeur (l'ancien échafaudage a un « ? » en double et une tête collante qui couvre « Fermer »)
 const path = require('path'), http = require('http'), fs = require('fs'), os = require('os');
 let chromium;
 try { ({ chromium } = require(path.join(__dirname, '..', '..', 'node_modules', 'playwright'))); }
@@ -112,6 +113,14 @@ async function ouvrir(nav, base, { viewport, tactile, sombre, reduit = false, st
 }
 // Les e-mails chargés : chaque ligne, plus ceux d'une pile repliée (une pile ne cache rien : elle compte).
 const chargees = (pg) => pg.evaluate(() => document.querySelectorAll('[data-boite-email]').length + [...document.querySelectorAll('[data-boite-pile][data-deplie="0"]')].reduce((s, x) => s + Number(x.dataset.boitePile || 0), 0));
+// (1er janv. 2027) LE CHEMIN RÉEL : au téléphone la recherche, le compte et les natures hors pastilles sont dans le « ⋯ » de la barre du haut
+// (9 déc., v4 maquette 22 ; 30 déc.) ; à l'ordinateur tout est sur la rangée.
+const PLUS = (tactile) => (tactile ? '[data-v4-plus="emails"]' : '[data-v2-mail-plus]');
+const ouvrirPlus = async (pg, tactile) => { await pg.locator(PLUS(tactile)).first().click(); await pg.locator('[data-v2-mail-feuille]').waitFor(); await pg.waitForTimeout(350); };
+async function nature(pg, tactile, k) {
+  if (tactile && !['tout', 'nonlus', 'colis', 'atraiter'].includes(k)) { await ouvrirPlus(pg, tactile); await pg.locator(`[data-mail-v4-nature="${k}"]`).click(); return; }
+  await pg.locator(`[data-mail-filtre-nature="${k}"]`).click();
+}
 const journal = (appels) => appels.filter((a) => a.chemin === '/api/email-rattacher' && a.q.mode === 'journal' && !a.q.lire);
 
 // Ce qui se voit et ne doit jamais se voir.
@@ -161,6 +170,7 @@ async function inspecter(pg, nom, racine = '[data-boite-emails]') {
         dit(!ins.mots.length && !ins.deborde && !ins.hors.length, `${nom} : liste — aucun undefined/NaN/null, rien ne dépasse`, JSON.stringify(ins));
         dit(!ins.petits.length, `${nom} : liste — chaque cible au doigt fait 44 px`, JSON.stringify(ins.petits));
         // Le seuil de recherche est expliqué sans prétendre filtrer un seul caractère.
+        if(tactile){await ouvrirPlus(pg,true);await pg.locator('[data-mail-v4-chercher]').click();await pg.waitForTimeout(400);}
         const saisieCourte=pg.locator('[data-boite-cherche-champ]');const avantCourt=journal(appels).length;
         await saisieCourte.fill('x');await pg.locator('[data-boite-aide-recherche]').waitFor();await pg.clock.runFor(400);
         const aideId=await saisieCourte.getAttribute('aria-describedby');
@@ -171,12 +181,21 @@ async function inspecter(pg, nom, racine = '[data-boite-emails]') {
         // Une vue combinant compte et rubrique doit pouvoir revenir à tous les mails.
         const adresseTest=await pg.locator('[data-boite-adresse] option').evaluateAll(es=>es.map(e=>e.value).find(Boolean));
         if(adresseTest){
-          await Promise.all([pg.waitForResponse(r=>{const q=new URL(r.url()).searchParams;return q.get('mode')==='journal'&&q.get('adresse')===adresseTest;}),pg.locator('[data-boite-adresse]').selectOption(adresseTest)]);
-          await Promise.all([pg.waitForResponse(r=>{const q=new URL(r.url()).searchParams;return q.get('mode')==='journal'&&q.get('adresse')===adresseTest&&q.get('boite')==='ventes';}),pg.locator('[data-boite-rubrique="ventes"]').click()]);
-          dit(await pg.locator('[data-boite-vue-filtree]').isVisible(),`${nom} : les filtres combinés sont signalés`);
+          // Le compte par son VRAI bouton, puis « Ventes » : les deux filtres partent ensemble et l'écran les dit ; un geste par filtre (ou « Tout ») rend la boîte.
+          const attendre=(f)=>pg.waitForResponse(r=>{const q=new URL(r.url()).searchParams;return q.get('mode')==='journal'&&f(q);});
+          if(tactile)await ouvrirPlus(pg,true);
+          await pg.locator((tactile?'[data-v2-mail-compte-feuille]':'[data-v2-mail-compte]')+' [data-cc-bouton]').click();
+          const choix=pg.locator('[data-cc-feuille] [data-cc-choix]:not([data-cc-choix="tous"])').first();await choix.waitFor();const nomC=(await choix.innerText()).split('\n')[0].trim();
+          const [rc]=await Promise.all([attendre(q=>!!q.get('adresse')),choix.click()]);const adr=new URL(rc.url()).searchParams.get('adresse');await pg.waitForTimeout(400);
+          await Promise.all([attendre(q=>q.get('adresse')===adr&&q.get('boite')==='ventes'),nature(pg,tactile,'ventes')]);await pg.waitForTimeout(300);
+          const dits=await pg.evaluate((t)=>t?((document.querySelector('[data-v2-mail-filtre]')||{}).innerText||''):((document.querySelector('[data-mail-filtre-nature="ventes"][aria-pressed="true"]')||{}).innerText||'')+' '+((document.querySelector('[data-v2-mail-compte] [data-cc-bouton]')||{}).innerText||''),tactile);
+          dit(/Ventes/.test(dits)&&dits.includes(nomC),`${nom} : les filtres combinés sont signalés — la nature ET le compte`,JSON.stringify({dits,nomC}));
           await pg.screenshot({path:path.join(CAPT,`filtres-${nom}.png`)});
-          await Promise.all([pg.waitForResponse(r=>{const q=new URL(r.url()).searchParams;return q.get('mode')==='journal'&&!['adresse','boite','etat','nonlus','cherche'].some(k=>q.has(k));}),pg.getByRole('button',{name:'Réinitialiser les filtres',exact:true}).click()]);
-          dit(await pg.locator('[data-boite-adresse]').inputValue()===''&&await pg.locator('[data-boite-vue-filtree]').count()===0,`${nom} : réinitialiser retire le compte et la rubrique, sans requête filtrée`);
+          const sansFiltre=q=>!['adresse','boite','etat','nonlus','cherche'].some(k=>q.has(k));
+          if(tactile)await Promise.all([attendre(sansFiltre),pg.locator('[data-v2-mail-filtre] button').click()]);
+          else{await Promise.all([attendre(q=>!q.has('boite')&&q.get('adresse')===adr),nature(pg,false,'tout')]);await pg.locator('[data-v2-mail-compte] [data-cc-bouton]').click();await Promise.all([attendre(sansFiltre),pg.locator('[data-cc-feuille] [data-cc-choix="tous"]').click()]);}
+          await pg.waitForTimeout(400);
+          dit(await pg.locator('[data-v2-mail-filtre]').count()===0&&await pg.locator('[data-mail-filtre-nature="tout"]').getAttribute('aria-pressed')==='true',`${nom} : retirer les filtres rend la boîte entière, sans requête filtrée`);
         }else dit(false,`${nom} : fixture multi-comptes disponible pour vérifier les filtres`);
         // La liste ENTIÈRE : la suite se charge au défilement (ou « Voir plus » sur l'arbre d'avant).
         const tA = Date.now();
@@ -212,6 +231,8 @@ async function inspecter(pg, nom, racine = '[data-boite-emails]') {
         // Un e-mail de chaque nature, ouvert.
         for (const [k, x] of NATURES) {
           const l = pg.locator(`[data-boite-email="${x.id}"]`).first();
+          // rangé dans une pile repliée : on la déplie, comme le vendeur
+          if (!(await l.count())) for (const t of await pg.$$('[data-boite-pile][data-deplie="0"] [data-boite-pile-tete]')) { await t.click(); if (await l.count()) break; await t.click(); }
           if (!(await l.count())) { dit(false, `${nom} : ${k} — ligne trouvée`); continue; }
           await l.scrollIntoViewIfNeeded();
           const t1 = Date.now();
@@ -268,11 +289,11 @@ async function inspecter(pg, nom, racine = '[data-boite-emails]') {
 async function regles(pg, nom, base, { tactile, appels }) {
   const parId = new Map(base.rows.filter((x) => x.id.startsWith('email_reception_')).map((x) => [x.id, x.data]));
   await pg.evaluate(() => { const p = document.querySelector('[data-boite-email]'); if (p) p.scrollIntoView({ block: 'center' }); });
-  // R1. La ligne vient du résumé rangé, jamais du sujet.
-  const lignes = await pg.locator('[data-boite-email]').evaluateAll((l) => l.map((x) => ({ id: x.dataset.boiteEmail, quoi: (x.querySelector('[data-boite-quoi]') || {}).textContent || '', texte: x.innerText, code: x.dataset.boiteACode === '1', lu: x.dataset.lu })));
-  // (Un sujet qui dit mot pour mot la nature tirée du résumé — « Commande mise à jour » — n'est pas une fuite.)
-  const sujet = lignes.filter((x) => { const d = parId.get(x.id); return d && d.subject && d.subject.length > 12 && d.subject.trim() !== x.quoi.trim() && x.texte.includes(d.subject); });
-  dit(lignes.length > 100 && !sujet.length, `${nom} : R1 aucune ligne n'écrit le sujet brut (${lignes.length} lignes)`, JSON.stringify(sujet.slice(0, 2)));
+  // R1. (30 nov., capture de Julien, remplace « jamais le sujet ») Le TITRE est l'article LU dans l'e-mail, sinon le sujet d'origine — rien d'autre.
+  const lignes = await pg.locator('[data-boite-email]').evaluateAll((l) => l.map((x) => ({ id: x.dataset.boiteEmail, quoi: (x.querySelector('[data-boite-quoi]') || {}).textContent || '', texte: x.innerText, code: x.dataset.boiteACode === '1' || !!(x.closest('.ro-mc') && x.closest('.ro-mc').querySelector('[data-boite-code-copier]')), lu: x.dataset.lu, titre: (x.querySelector('[data-boite-sujet-ligne]') || {}).innerText, tete: !!x.closest('[data-ro-codes]') })));
+  const net = (x) => String(x || '').replace(/\s+/g, ' ').trim();
+  const faux = lignes.filter((x) => { if (x.tete) return false; const d = parId.get(x.id); return !d || net(x.titre) !== net((d.resume && d.resume.a) || d.subject || 'E-mail sans objet'); });
+  dit(lignes.length > 100 && !faux.length, `${nom} : R1 le titre de chaque ligne est l'article lu, sinon le sujet d'origine (${lignes.length} lignes)`, JSON.stringify(faux.slice(0, 2)));
   // R2. Le code sur la ligne SEULEMENT s'il est lu (colis à retirer).
   const attendu = (d) => !!(d && d.resume && d.resume.t === 'suivi' && d.resume.st === 'available' && d.resume.sens !== 'sortant' && typeof d.resume.code === 'string' && d.resume.code.trim());
   const fauxCode = lignes.filter((x) => x.code !== attendu(parId.get(x.id)));
@@ -343,21 +364,21 @@ async function regles(pg, nom, base, { tactile, appels }) {
     }
   }
   // R7. Le filtre « Non lus » (côté route) et « Tout marquer lu ».
-  await pg.evaluate(() => { const p = document.querySelector('[data-boite-rubrique="nonlus"]'); if (p) p.scrollIntoView({ block: 'center' }); });
   const avantNL = journal(appels).length;
-  await pg.locator('[data-boite-rubrique="nonlus"]').click();
+  await nature(pg, tactile, 'nonlus');
   await pg.waitForTimeout(900);
   const nl = await pg.locator('[data-boite-email]').evaluateAll((l) => l.map((x) => x.dataset.lu));
   const parti = journal(appels).slice(avantNL).some((a) => a.q.nonlus === '1');
   dit(parti && nl.length > 0 && nl.every((x) => x === '0'), `${nom} : R7 « Non lus » demande la route (nonlus=1) et ne montre que des non-lus (${nl.length})`);
   await pg.screenshot({ path: path.join(CAPT, `nonlus-${nom}.png`) });
+  await ouvrirPlus(pg, tactile);   // « Tout marquer lu » vit dans « ⋯ »
   const tout = pg.locator('[data-boite-tout-lu]');
   if (await tout.count()) {
     await tout.click(); await pg.waitForTimeout(500);
     const restants = await pg.locator('[data-boite-email][data-lu="0"]').count();
     dit(restants === 0 && (await pg.locator('[data-boite-avis]').count()) === 1, `${nom} : R7 « Marquer ceux-ci lus » : plus aucun point, un mot le dit`);
   } else dit(false, `${nom} : R7 « Tout marquer lu » présent quand il reste des non-lus`);
-  await pg.locator('[data-boite-rubrique="tout"]').click(); await pg.waitForTimeout(700);
+  await nature(pg, tactile, 'tout'); await pg.waitForTimeout(700);
   // R8. Une pile se déplie et montre chacun de ses e-mails.
   const pile = pg.locator('[data-boite-pile]').first();
   if (await pile.count()) {

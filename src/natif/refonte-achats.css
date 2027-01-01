@@ -368,9 +368,9 @@
   .vrm-main[data-ecran="emails"] .n-mail-item[data-pas-lu] .n-mail-de .n-mail-sujet { font-weight: 600 !important; }
   .vrm-main[data-ecran="emails"] .n-mail-quoi { height: auto !important; padding: 0 !important; background: transparent !important; font: 500 12.5px/18px var(--n-police) !important; color: var(--ro-t2) !important; }
   .vrm-main[data-ecran="emails"] .n-mail-compris { font: 400 12.5px/18px var(--n-police) !important; color: var(--ro-t3) !important; }
-  .vrm-main[data-ecran="emails"] .n-mail-boite[data-deux-volets="0"] .n-mail-txt { grid-template-columns: minmax(180px, 30%) minmax(0, 1fr) 64px !important; }
+  .vrm-main[data-ecran="emails"] .n-mail-boite[data-deux-volets="0"] .n-mail-txt { grid-template-columns: minmax(180px, 28%) minmax(0, 1fr) 64px !important; }
   .vrm-main[data-ecran="emails"] .n-mail-boite[data-deux-volets="0"] .n-mail-milieu { display: grid !important; grid-template-columns: minmax(0, 1fr) 170px !important; align-items: center !important; gap: 0 14px !important; }
-  .vrm-main[data-ecran="emails"] .n-mail-boite[data-deux-volets="0"] .n-mail-compris { grid-column: 1; display: flex !important; align-items: center !important; gap: 0 12px !important; width: 100% !important; }
+  .vrm-main[data-ecran="emails"] .n-mail-boite[data-deux-volets="0"] .n-mail-compris { grid-column: 1; display: flex !important; align-items: center !important; gap: 0 8px !important; width: 100% !important; }
   .vrm-main[data-ecran="emails"] .n-mail-boite[data-deux-volets="0"] .n-mail-compris > .n-mail-quoi { flex: 0 0 132px !important; overflow: hidden !important; }
   .vrm-main[data-ecran="emails"] .n-mail-boite[data-deux-volets="0"] .n-mail-compris > .n-mail-compte { flex: 0 0 84px !important; margin-left: auto !important; }
   .vrm-main[data-ecran="emails"] .n-mail-boite[data-deux-volets="0"] .n-mail-ref { grid-column: 2; margin: 0 !important; }
@@ -395,7 +395,7 @@
   .vrm-main[data-ecran="emails"] .n-mail-pieces .n-mail-pieces-liste { border: 0 !important; border-radius: 0 !important; }
   .vrm-main[data-ecran="emails"] .n-mail-boite[data-deux-volets="0"] .n-mail-compte::before { content: none !important; }
   .vrm-main[data-ecran="emails"] .n-mail-boite[data-deux-volets="0"] .n-mail-item > :is(.n-mail-code, .n-mail-action) { width: 196px !important; max-width: 196px !important; justify-content: space-between !important; }
-  .vrm-main[data-ecran="emails"] .n-mail-boite[data-deux-volets="0"] .n-mail-item > .n-mail-ligne:last-child { margin-right: 180px !important; }
+  .vrm-main[data-ecran="emails"] .n-mail-boite[data-deux-volets="0"] .n-mail-item > .n-mail-ligne:last-child { margin-right: 208px !important; }   /* la place du bouton (196) et de son écart (12) : une rangée sans bouton garde les mêmes colonnes */
   .vrm-main[data-ecran="emails"] .n-mail-date { justify-content: flex-end !important; }
   .vrm-main[data-ecran="emails"] .n-mail-date { font: 400 12.5px/18px var(--n-police) !important; color: var(--ro-t3) !important; }
   .vrm-main[data-ecran="emails"] .n-mail-ref-n { background: transparent !important; padding: 0 !important; font: 500 12.5px/18px var(--n-police) !important; color: var(--ro-t2) !important; }
@@ -403,7 +403,7 @@
   .vrm-main[data-ecran="emails"] .n-mail-item > :is(.n-mail-code, .n-mail-action):hover { background: var(--ro-3) !important; }
   .vrm-main[data-ecran="emails"] .n-mail-lecture-col { border-radius: 0 !important; border-left: 1px solid var(--ro-filet) !important; background: transparent !important; top: 0 !important; max-height: 100dvh !important; }
   .vrm-main[data-ecran="emails"] .n-mail-lecture { padding: 0 28px 32px !important; }
-  .vrm-main[data-ecran="emails"] .n-mail-lecture-barre { margin: 0 -28px 6px !important; padding: 0 18px !important; background: var(--ro-page) !important; border-bottom: 1px solid var(--ro-filet) !important; }
+  .vrm-main[data-ecran="emails"] .n-mail-lecture-barre { margin: 0 -28px 6px !important; padding: 0 64px 0 18px !important; /* la cloche de la coque (fixe, en haut à droite) se posait sur « Ranger » */ background: var(--ro-page) !important; border-bottom: 1px solid var(--ro-filet) !important; }
   .vrm-main[data-ecran="emails"] .n-mail-barre-btn { font: 500 13.5px/20px var(--n-police) !important; color: var(--ro-t2) !important; border-radius: 8px !important; }
   .vrm-main[data-ecran="emails"] .n-mail-barre-btn:hover { background: var(--ro-2) !important; color: var(--ro-t) !important; }
   .vrm-main[data-ecran="emails"] .n-mail-sujet-grand { font: 600 17px/24px var(--n-police) !important; letter-spacing: -.01em !important; }

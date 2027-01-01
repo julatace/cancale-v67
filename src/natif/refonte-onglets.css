@@ -522,6 +522,10 @@
 
     /* E-mails : le titre entier sur deux lignes ; le code et le geste sous lui, jamais à sa place */
     .vrm-main[data-ecran="emails"] .n-mail-boite[data-mail-v4] .n-mail-sujet { white-space: normal !important; display: -webkit-box !important; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden !important; overflow-wrap: anywhere; font: 500 15px/20px var(--n-police) !important; }
+    .vrm-main[data-ecran="emails"] .n-mail-boite[data-mail-v4] .n-mail-item[data-pas-lu] .n-mail-sujet { font-weight: 650 !important; }   /* (1er janv., v25) non lu = le titre en gras (22 déc.) : la ligne au-dessus l'effaçait, rien ne distinguait plus un non-lu */
+    .vrm-main[data-ecran="emails"] .n-mail-boite[data-mail-v4] .n-mail-pile { align-items: stretch !important; }   /* une pile : sa tête et ses lignes au même bord que les autres rangées */
+    .vrm-main[data-ecran="emails"] .n-mail-boite[data-mail-v4] .n-mail-pile-avatar { flex: none !important; width: 44px !important; height: 44px !important; }
+    .vrm-main[data-ecran="emails"] .n-mail-boite[data-mail-v4] .n-mail-pile-liste { margin: 0 -14px !important; padding: 0 !important; background: transparent !important; border-top: 1px solid var(--rg-bord) !important; }
     .vrm-main[data-ecran="emails"] .n-mail-boite[data-mail-v4] .n-mail-v4-2 { white-space: normal !important; font: 400 13px/18px var(--n-police) !important; }
     .vrm-main[data-ecran="emails"] .n-mail-boite[data-mail-v4] .n-mail-item:has(> .n-mail-code) { flex-wrap: wrap !important; }
     .vrm-main[data-ecran="emails"] .n-mail-boite[data-mail-v4] .n-mail-item[data-vrm-d120] > .n-mail-ligne { flex: 1 0 100% !important; }

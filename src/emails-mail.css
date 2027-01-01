@@ -58,6 +58,7 @@
   .n-mail-compte-choix select { -webkit-appearance: none; appearance: none; width: 100%; min-height: 44px; padding: 0 14px; border: 0; border-radius: 12px; background: var(--n-carte); color: var(--n-encre); font: var(--n-t-second); text-overflow: ellipsis; white-space: nowrap; overflow: hidden; cursor: pointer; }
   .n-mail-outils .n-bouton-bloc { flex: 0 0 auto; }
   .n-mail-aide { margin: -4px 4px 0; font: var(--n-t-legende); color: var(--n-encre-2); }
+  .n-mail-boite[data-mail-v4] .n-mail-filtre { margin-bottom: 14px; }   /* au téléphone, le titre du jour ne colle plus au filtre */
   .n-mail-filtre { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 0 4px 0 12px; min-height: 44px; border-radius: 12px; background: var(--n-teinte); color: var(--n-sur-teinte); font: var(--n-t-second-fort); }
 
   /* Les comptes dont les e-mails n'arrivent pas. (30 nov., capture de Julien : « Reli / er » coupé, la même phrase longue sur
@@ -314,6 +315,9 @@
   @media (min-width: 600px) { .n-mail-compte-feuille { display: none; } }
   /* Deux volets : la colonne de la liste est étroite, la rangée y garde l'essentiel comme au téléphone. */
   .n-mail-boite[data-deux-volets="1"] :is(.n-mail-compte, .n-mail-code-ic) { display: none; }
+  /* le geste se coupe par « … », jamais au milieu d'une lettre (« à envoyer avant le 6 nov. ( ») */
+  .n-mail-boite[data-deux-volets="1"] .n-mail-geste { flex-shrink: 1; }
+  .n-mail-boite[data-deux-volets="1"] .n-mail-essentiel { flex: 1 1000 0; }   /* l'essentiel cède d'abord, le geste seulement s'il ne tient pas seul */
   .n-mail-boite[data-deux-volets="1"] .n-mail-code { padding: 0 10px; margin-right: 10px; font: var(--n-t-second-fort); letter-spacing: .02em; }
   /* (19 déc., sans-doublons) Plus de `display: block` ici : il annulait la règle « ≥ 600 px : caché » juste au-dessus, et le compte
      se choisissait deux fois à l'ordinateur (la rangée des outils ET la feuille « ⋯ »). */
