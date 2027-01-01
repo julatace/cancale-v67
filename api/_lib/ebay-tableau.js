@@ -7,7 +7,7 @@
 //   · le TRAFIC par annonce (Analytics `traffic_report`) : affichages, vues, ventes ⇒
 //     « annonces qui ne se voient pas » ;
 //   · la SANTÉ du compte (Analytics `seller_standards_profile`, `customer_service_metric`)
-//     et les annonces À CORRIGER (Compliance `listing_violation` : caractéristiques
+//     et les annonces À CORRIGER (Taxonomy, `ebay-caracteristiques.js` : caractéristiques
 //     manquantes, etc.) ;
 //   · les ÉVALUATIONS REÇUES (Trading `GetFeedback`) — aucune relance (refusé le 11 oct.) ;
 //   · les LITIGES : litiges de paiement (Fulfillment `payment_dispute_summary`),
@@ -23,6 +23,8 @@
 import { fraisHorsVenteBruts, moisDeLecture, fusionMois } from './ebay-frais-hors-vente.js';   // (24 déc., n° 70)
 import { entetesSignes, refusSignature } from './ebay-signature.js';
 import { fetchAvecDelai } from './fetch-delai.js';
+import { creerAspects, manquesAnnonce } from './ebay-caracteristiques.js';
+import { annonceLue } from './ebay-gestes.js';
 import { offresEbay } from './ebay-gestion.js';
 import { SEUILS_ENTONNOIR } from '../../src/ebay/analyse.js';   // (24 déc., point 39) le seuil « peu affichée », une seule règle
 import { retenuesEbay, resumePaiements } from './ebay-paiements.js';
@@ -258,35 +260,12 @@ export function serviceClient(d) {
   }
   return { note: pire, lignes: lignes.slice(0, 20) };
 }
-// Compliance — getListingViolationsSummary / getListingViolations :
-// developer.ebay.com/api-docs/sell/compliance/resources/listing_violation_summary/methods/getListingViolationsSummary
-// developer.ebay.com/api-docs/sell/compliance/resources/listing_violation/methods/getListingViolations
-export function resumeConformite(d) {
-  if (!d || typeof d !== 'object') return null;
-  if (!Array.isArray(d.violationSummaries)) return Object.keys(d).length === 0 ? [] : null;   // 204/vide : aucune
-  return d.violationSummaries.map((s) => ({ type: String((s && s.complianceType) || '').toUpperCase(), n: Number.isInteger(s && s.listingCount) ? s.listingCount : null }))
-    .filter((s) => /^[A-Z_]{3,40}$/.test(s.type));
-}
-export function violationsEbay(d) {
-  if (!d || typeof d !== 'object') return null;
-  if (!Array.isArray(d.listingViolations)) return Object.keys(d).length === 0 ? [] : null;
-  return d.listingViolations.map((l) => ({
-    itemId: ID.test(String((l && l.listingId) || '')) ? String(l.listingId) : '',
-    sku: String((l && l.sku) || '').slice(0, 50),
-    type: String((l && l.complianceType) || '').toUpperCase(),
-    problemes: liste(l && l.violations).map((v) => ({
-      code: String((v && v.reasonCode) || '').slice(0, 60),
-      message: String((v && v.message) || '').replace(/\s+/g, ' ').slice(0, 300),
-      // Les caractéristiques que eBay nomme (`violationData`) et ce qu'il suggère.
-      manque: liste(v && v.violationData).map((x) => String((x && (x.value || x.name)) || '').slice(0, 60)).filter(Boolean).slice(0, 8),
-      suggestions: liste(v && v.correctiveRecommendations && v.correctiveRecommendations.aspectRecommendations)
-        .map((a) => ({ nom: String((a && a.localizedAspectName) || '').slice(0, 60), valeurs: liste(a && a.suggestedValues).map((x) => String(x).slice(0, 60)).slice(0, 5) })).filter((a) => a.nom).slice(0, 8),
-      etat: String((v && v.complianceState) || '').toUpperCase(),
-      // (2e tour) Le produit du catalogue que eBay propose (PRODUCT_ADOPTION), s'il y en a un.
-      epid: /^\d{1,20}$/.test(String((v && v.correctiveRecommendations && v.correctiveRecommendations.productRecommendation && v.correctiveRecommendations.productRecommendation.epid) || '')) ? String(v.correctiveRecommendations.productRecommendation.epid) : '',
-    })),
-  })).filter((l) => l.itemId);
-}
+// (1er janv. 2027) LES ANNONCES À CORRIGER. La Compliance API (`listing_violation`) est arrêtée depuis le 30 mars 2026 : VRM compare
+// lui-même ce qu'eBay exige dans la catégorie à ce que porte l'annonce (api/_lib/ebay-caracteristiques.js). Une lecture d'annonce
+// par article : `ANNONCES_LUES` au plus par ouverture de l'écran Santé (quota de VRM partagé), et l'écran dit « 20 sur 184 lues ».
+export const ANNONCES_LUES = 20;
+export const aCorrigerDe = (annonce, manques, sku = '') => (!manques || !manques.manque.length ? null : { itemId: annonce.itemId, sku: String(sku || '').slice(0, 50), titre: annonce.titre, type: 'CARACTERISTIQUES',
+  problemes: manques.manque.slice(0, 8).map((nom) => ({ code: 'CARACTERISTIQUE_EXIGEE', message: '', manque: [nom], suggestions: manques.suggestions[nom] ? [{ nom, valeurs: manques.suggestions[nom] }] : [], etat: '' })) });
 
 // ═══ LES ÉVALUATIONS REÇUES (Trading GetFeedback) ═════════════════════════════
 // developer.ebay.com/devzone/xml/docs/reference/ebay/GetFeedback.html
@@ -457,26 +436,35 @@ export function creerTableauEbay({ accessToken, tradingCall, lireXml, apiOrigin 
     return { status: 200, body: { ok: true, ...t, invisibles: Array.isArray(enLigne) ? annoncesInvisibles(t, enLigne, maintenant()) : null } };
   }
   // ── La santé : niveau vendeur, réclamations comparées, annonces à corriger.
-  async function lireSante(token) {
-    const [p, inad, inr, conf] = await Promise.all([
+  const aspectsDe = creerAspects({ json, apiOrigin, marketplace });
+  async function lireACorriger(token, enLigne) {
+    const ids = enLigne.filter((x) => x && ID.test(String(x.itemId || ''))), aLire = ids.slice(0, ANNONCES_LUES), faites = [];
+    for (let i = 0; i < aLire.length; i += 5) faites.push(...await Promise.all(aLire.slice(i, i + 5).map(async (x) => {
+      const r = await tradingCall(token, 'GetItem', `<ItemID>${x.itemId}</ItemID><IncludeItemSpecifics>true</IncludeItemSpecifics><OutputSelector>Item.ItemID,Item.Title,Item.PrimaryCategory,Item.ItemSpecifics,Item.SellingStatus.ListingStatus</OutputSelector>`).catch(() => null);
+      const ann = r && r.ok ? annonceLue(lireXml(r.xml, 'GetItem')) : null;
+      if (!ann) return null;
+      if (ann.statut && ann.statut !== 'Active') return { finie: true };
+      const m = manquesAnnonce(ann, await aspectsDe(token, ann.categorie));
+      return m ? { c: aCorrigerDe(ann, m, x.sku) } : null;
+    })));
+    const lues = faites.filter(Boolean);
+    if (ids.length && !lues.length) return { aCorriger: null, aCorrigerLues: { n: 0, total: ids.length } };
+    return { aCorriger: lues.map((x) => x.c).filter(Boolean), aCorrigerLues: { n: lues.length, total: ids.length } };
+  }
+  async function lireSante(token, enLigne) {
+    const [p, inad, inr] = await Promise.all([
       json(`${apiOrigin}/sell/analytics/v1/seller_standards_profile`, token),
       json(`${apiOrigin}/sell/analytics/v1/customer_service_metric/ITEM_NOT_AS_DESCRIBED/CURRENT?evaluation_marketplace_id=${mk()}`, token),
       json(`${apiOrigin}/sell/analytics/v1/customer_service_metric/ITEM_NOT_RECEIVED/CURRENT?evaluation_marketplace_id=${mk()}`, token),
-      json(`${apiOrigin}/sell/compliance/v1/listing_violation_summary`, token),
     ]);
     const lu = (r, f, quoi) => (r.ok ? (f(r.status === 204 ? {} : r.data) ?? { ko: { raison: 'illisible', erreur: `Réponse d'eBay illisible pour ${quoi}.` } }) : { ko: raison(r, quoi) });
-    const out = { niveau: lu(p, santeVendeur, 'ton niveau de vendeur'), nonConforme: lu(inad, serviceClient, 'les réclamations « pas conforme »'), nonRecu: lu(inr, serviceClient, 'les réclamations « pas reçu »'), conformite: lu(conf, resumeConformite, 'les annonces à corriger') };
-    // Le détail des annonces à corriger : seulement les types qui en ont (3 au plus).
-    if (Array.isArray(out.conformite)) {
-      const types = out.conformite.filter((x) => x.n > 0).slice(0, 3);
-      const det = await Promise.all(types.map((x) => json(`${apiOrigin}/sell/compliance/v1/listing_violation?compliance_type=${encodeURIComponent(x.type)}&limit=50`, token)));
-      out.aCorriger = det.every((r) => r.ok || r.status === 204) ? det.flatMap((r) => violationsEbay(r.status === 204 ? {} : r.data) || []) : null;
-    }
-    return out;
+    const out = { niveau: lu(p, santeVendeur, 'ton niveau de vendeur'), nonConforme: lu(inad, serviceClient, 'les réclamations « pas conforme »'), nonRecu: lu(inr, serviceClient, 'les réclamations « pas reçu »') };
+    // Les annonces à corriger : lues à l'ouverture de l'écran Santé seulement (`enLigne` donné) ; au tableau de bord, « pas lu » (null).
+    return Array.isArray(enLigne) ? { ...out, ...(await lireACorriger(token, enLigne)) } : { ...out, aCorriger: null };
   }
   async function sante(b, ctx) {
     const a = await jeton(ctx); if (a.ko) return a.ko;
-    return { status: 200, body: { ok: true, ...(await lireSante(a.token)) } };
+    return { status: 200, body: { ok: true, ...(await lireSante(a.token, lire ? await lire(ctx).catch(() => undefined) : undefined)) } };
   }
   async function lireEvaluations(token) {
     const r = await tradingCall(token, 'GetFeedback', '<FeedbackType>FeedbackReceivedAsSeller</FeedbackType><DetailLevel>ReturnAll</DetailLevel><Pagination><EntriesPerPage>25</EntriesPerPage><PageNumber>1</PageNumber></Pagination>');
