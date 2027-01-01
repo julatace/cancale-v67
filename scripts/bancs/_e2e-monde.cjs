@@ -165,7 +165,7 @@ function monde({ tls, port, dist, comptes, journal, vintedPlus, pagePlus, bearer
   const vrm = (req, res, url, corps) => {
     const p = url.pathname;
     if (p.startsWith('/api/')) {
-      st.api.push({ p, q: url.search, m: req.method, src: quiParle(req) });
+      st.api.push({ p, q: url.search, m: req.method, src: quiParle(req), corps: String(corps || '').slice(0, 4000) });
       if (req.method === 'OPTIONS') return rep(res, 204, '');
       if (p === '/api/sante') return rep(res, 200, { ok: true });
       const u = qui(req);
