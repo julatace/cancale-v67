@@ -39731,7 +39731,7 @@ function AppCoeur() {
           la gardent ») Paramètres, ses pages et Mes comptes GARDENT la barre du bas, comme Messages, E-mails, Stock ou Brancher VRM.
           ⚠️ (13 déc., revue navigation n° 3, 4 ; onglets-au-choix du 9 déc.) Le Menu : quand SA barre porte « Plus », il EST cet onglet
           (comme « Plus » d'iPhone) — la barre reste, « Plus » allumé (`BarreCoqueMenu`) ; sans « Plus », il reste sans barre (fermé par sa croix). */}
-      {ordi ? null : tab === 'menu' ? <BarreCoqueMenu><BottomBar tab={tab} setTab={setTab} sites={sitesPresents} badges={badgesStables} nMessages={nMessagesPastille} attente={!Array.isArray(sitesN1)} idsBarre={idsBarreCourante.join(',')}/></BarreCoqueMenu> : <BottomBar tab={tab} setTab={setTab} sites={sitesPresents} badges={badgesStables} espSite={espace ? espace.site : ''} espOnglet={espace ? espace.onglet : ''} nMessages={nMessagesPastille} attente={!Array.isArray(sitesN1)} idsBarre={idsBarreCourante.join(',')}/>}
+      {ordi ? null : tab === 'menu' ? <BarreCoqueMenu><BottomBar tab={tab} setTab={setTab} sites={sitesPresents} badges={badgesStables} nMessages={nMessagesPastille} attente={!Array.isArray(sitesN1) && !baseKO /* (1er janv.) base en panne : la barre se montre tout de suite, pas après 12 s */} idsBarre={idsBarreCourante.join(',')}/></BarreCoqueMenu> : <BottomBar tab={tab} setTab={setTab} sites={sitesPresents} badges={badgesStables} espSite={espace ? espace.site : ''} espOnglet={espace ? espace.onglet : ''} nMessages={nMessagesPastille} attente={!Array.isArray(sitesN1) && !baseKO /* (1er janv.) base en panne : la barre se montre tout de suite, pas après 12 s */} idsBarre={idsBarreCourante.join(',')}/>}
       <HotePreparerPhotos/>
       <HoteMonStyle/>
       <HoteSerie/>
