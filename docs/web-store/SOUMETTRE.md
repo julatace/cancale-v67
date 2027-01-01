@@ -7,11 +7,17 @@
 **Si Google t'affiche autre chose que ce qui est écrit ici, arrête-toi et envoie une capture à Claude.** Les noms des
 boutons peuvent changer un peu (le nom anglais est entre parenthèses).
 
+> ## ⛔ Ne dépose jamais l'ancien paquet 5.823.3
+> Dépose **seulement le fichier que Claude te donne** pour ce dépôt. L'ancien n'a pas les protections demandées par Google.
+>
+> **Ce guide n'est pas encore prêt : le nouveau paquet n'est pas fait.** Attends le message de Claude.
+
 **Aie sous la main :**
 
+- le **nouveau paquet** donné par Claude ;
 - une carte bancaire, pour les **5 $** de Google (une seule fois) ;
 - ton compte Google avec la **validation en deux étapes** activée : https://myaccount.google.com/security ;
-- l'e-mail et le mot de passe du **compte de test** (étape 1) ;
+- **deux comptes de démonstration** pour l'examinateur : un compte VRM et un compte Vinted (étape 1) ;
 - ton adresse professionnelle et ton téléphone.
 
 ---
@@ -19,7 +25,7 @@ boutons peuvent changer un peu (le nom anglais est entre parenthèses).
 ## 1. Prépare tes affaires (5 min)
 
 - [ ] Claude t'a confirmé que la version **5.823.3** est en ligne.
-- [ ] Télécharge **https://vrm.center/VRM-extension-webstore.zip**. Ne l'ouvre pas. (Jamais `VRM-extension.zip` : Google le refuse.)
+- [ ] Enregistre le paquet `VRM-extension-webstore.zip` que Claude t'a donné. Ne l'ouvre pas. (Jamais `VRM-extension.zip` : Google le refuse.)
 - [ ] Ouvre **https://vrm.center/legal/extension.html** : ton nom et ton e-mail y sont, et rien n'est « à compléter ».
 - [ ] Télécharge les images :
   - [icone-128.png](https://github.com/julatace/cancale-v67/raw/main/docs/web-store/images/icone-128.png) (128 × 128) · [tuile-440x280.png](https://github.com/julatace/cancale-v67/raw/main/docs/web-store/images/tuile-440x280.png) (440 × 280) · [bandeau-1400x560.png](https://github.com/julatace/cancale-v67/raw/main/docs/web-store/images/bandeau-1400x560.png) (1400 × 560)
@@ -30,9 +36,14 @@ boutons peuvent changer un peu (le nom anglais est entre parenthèses).
   - Allemand : [de/capture-1-accueil.png](https://github.com/julatace/cancale-v67/raw/main/docs/web-store/images/de/capture-1-accueil.png) (1280 × 800) · [de/capture-2-ventes.png](https://github.com/julatace/cancale-v67/raw/main/docs/web-store/images/de/capture-2-ventes.png) (1280 × 800) · [de/capture-3-annonces.png](https://github.com/julatace/cancale-v67/raw/main/docs/web-store/images/de/capture-3-annonces.png) (1280 × 800) · [de/capture-4-republication.png](https://github.com/julatace/cancale-v67/raw/main/docs/web-store/images/de/capture-4-republication.png) (1280 × 800) · [de/capture-5-acheteurs.png](https://github.com/julatace/cancale-v67/raw/main/docs/web-store/images/de/capture-5-acheteurs.png) (1280 × 800)
   - Range chaque langue dans son dossier : les noms sont les mêmes d'une langue à l'autre.
 
-**Le compte de test pour Google.** Sur https://vrm.center, crée un compte avec une adresse à toi réservée à ça et un mot
-de passe neuf. Confirme l'e-mail. N'y relie aucun de tes vrais comptes. N'active pas la double vérification dessus.
-Garde le mot de passe pour toi : tu le taperas seulement chez Google, jamais dans une conversation ni dans un fichier du projet.
+**Les deux comptes de démonstration.** Sans eux, l'examinateur ne voit que l'écran de connexion et peut refuser.
+
+1. **Un compte VRM** : crée-le sur https://vrm.center avec une adresse à toi réservée à ça et un mot de passe neuf. Confirme l'e-mail.
+   N'y relie aucun de tes vrais comptes. N'active pas la double vérification dessus.
+2. **Un compte Vinted** : pas un de tes comptes de vente, puisque tu donnes son mot de passe. Mets-y deux ou trois annonces, sinon
+   tout paraît vide. Vinted peut demander un code par e-mail ou SMS à l'examinateur : surveille cette adresse pendant l'examen.
+
+Garde ces mots de passe pour toi : tu les taperas seulement chez Google, jamais dans une conversation ni dans un fichier du projet.
 
 ## 2. Écran « Compte » (Account)
 
@@ -55,7 +66,7 @@ avant d'enregistrer : changer une ligne plus tard relance la vérification.
 ## 3. Écran « Nouvel élément » (New item)
 
 1. **+ Nouvel élément** → choisis `VRM-extension-webstore.zip` → **Importer**.
-2. Vérifie : **VRM — outil du revendeur**, version **5.823.3**. Un message rouge ? Arrête-toi et copie-le à Claude.
+2. Vérifie : **VRM — outil du revendeur**, version **celle que Claude t'a donnée**. Si c'est écrit 5.823.3, ce n'est pas le bon fichier : supprime l'élément. Un message rouge ? Arrête-toi et copie-le à Claude.
 
 ## 4. Écran « Fiche » (Store listing)
 
@@ -95,7 +106,10 @@ CE QUE TU FAIS, EN UN CLIC
 • Pour eBay, si tu l'autorises : préparer une annonce et récupérer l'étiquette d'une vente.
 
 CE QUI PEUT TOURNER SEUL, SI TU L'ALLUMES
-Tout est éteint au départ. Tu peux faire accepter les offres au-dessus de ton prix minimum, ou baisser un prix selon ta règle. Aucun message ne part sans que tu aies vu le texte et le destinataire.
+Ces automatismes sont éteints au départ. Tu peux faire accepter les offres au-dessus de ton prix minimum, ou baisser un prix selon ta règle. Aucun message ne part sans que tu aies vu le texte et le destinataire.
+
+CE QUI EST TOUJOURS ACTIF
+Quand la vente d'un article est prouvée sur un autre site relié à VRM, son annonce est masquée sur Vinted, pour ne pas le vendre deux fois. Elle n'est pas supprimée.
 
 TU GARDES LA MAIN
 • VRM agit seulement pour le compte ouvert dans l'onglet.
@@ -103,12 +117,11 @@ TU GARDES LA MAIN
 • Pendant un travail sur la page, un écran le dit, avec un bouton « Tout arrêter ».
 
 TES DONNÉES
-L'extension ne lit ni le mot de passe de tes comptes de vente, ni ton historique de navigation. Ce qu'elle lit va dans ton compte VRM. Rien n'est vendu, rien ne sert à la publicité. Si tu utilises l'IA en ligne, l'annonce ou la conversation concernée est envoyée à Google pour préparer le texte. Le détail : https://vrm.center/legal/extension.html
+Rien de ton compte de vente ne part vers VRM avant ton accord. L'extension ne lit ni le mot de passe de tes comptes de vente, ni ton historique de navigation. Ce qu'elle lit va dans ton compte VRM. Rien n'est vendu, rien ne sert à la publicité. Si tu utilises l'IA en ligne, l'annonce ou la conversation concernée est envoyée à Google pour préparer le texte. Le détail : https://vrm.center/legal/extension.html
 
 À SAVOIR AVANT D'INSTALLER
 • Il faut un compte VRM. Une offre gratuite existe, avec des limites ; les offres payantes et leurs prix sont sur https://vrm.center/tarifs
 • Les conditions de Vinted n'autorisent pas les outils externes sans son accord : le site peut limiter ou suspendre un compte.
-• Leboncoin et Vestiaire Collective : bientôt.
 
 VRM est un outil indépendant. Il n'est ni affilié à Vinted ou eBay, ni approuvé par eux.
 ```
@@ -141,7 +154,10 @@ WHAT YOU DO, IN ONE CLICK
 • For eBay, if you allow it: prepare a listing and fetch the label of a sale.
 
 WHAT CAN RUN ON ITS OWN, IF YOU SWITCH IT ON
-Everything is off at first. You can have offers above your minimum price accepted, or a price lowered by your own rule. No message leaves before you have seen its text and its recipient.
+These automations are off at first. You can have offers above your minimum price accepted, or a price lowered by your own rule. No message leaves before you have seen its text and its recipient.
+
+WHAT IS ALWAYS ON
+When the sale of an item is proven on another site connected to VRM, its listing is hidden on Vinted, so it is not sold twice. It is not deleted.
 
 YOU STAY IN CONTROL
 • VRM only acts for the account open in the tab.
@@ -149,13 +165,12 @@ YOU STAY IN CONTROL
 • While it works on the page, a screen says so, with a "Stop everything" button.
 
 YOUR DATA
-The extension reads neither the password of your selling accounts nor your browsing history. What it reads goes to your VRM account. Nothing is sold, nothing is used for advertising. If you use the online AI, the listing or conversation concerned is sent to Google to prepare the text. Details: https://vrm.center/legal/extension.html
+Nothing from your seller account goes to VRM before you agree. The extension reads neither the password of your selling accounts nor your browsing history. What it reads goes to your VRM account. Nothing is sold, nothing is used for advertising. If you use the online AI, the listing or conversation concerned is sent to Google to prepare the text. Details: https://vrm.center/legal/extension.html
 
 BEFORE YOU INSTALL
 • You need a VRM account. There is a free plan, with limits; paid plans and their prices are at https://vrm.center/tarifs
 • The extension is in English; the VRM web app is in French for now.
 • Vinted's terms do not allow external tools without its agreement: the site may restrict or suspend an account.
-• Leboncoin and Vestiaire Collective: coming soon.
 
 VRM is an independent tool. It is neither affiliated with Vinted or eBay, nor endorsed by them.
 ```
@@ -181,7 +196,10 @@ LO QUE HACES, EN UN CLIC
 • Para eBay, si lo autorizas: preparar un anuncio y recuperar la etiqueta de una venta.
 
 LO QUE PUEDE FUNCIONAR SOLO, SI LO ACTIVAS
-Todo está apagado al principio. Puedes hacer que se acepten las ofertas por encima de tu precio mínimo, o bajar un precio según tu regla. Ningún mensaje sale sin que hayas visto el texto y el destinatario.
+Estos automatismos están apagados al principio. Puedes hacer que se acepten las ofertas por encima de tu precio mínimo, o bajar un precio según tu regla. Ningún mensaje sale sin que hayas visto el texto y el destinatario.
+
+LO QUE ESTÁ SIEMPRE ACTIVO
+Cuando la venta de un artículo queda probada en otro sitio conectado a VRM, su anuncio se oculta en Vinted, para no venderlo dos veces. No se elimina.
 
 TÚ TIENES EL CONTROL
 • VRM solo actúa para la cuenta abierta en la pestaña.
@@ -189,13 +207,12 @@ TÚ TIENES EL CONTROL
 • Mientras trabaja en la página, una pantalla lo indica, con un botón para detenerlo todo.
 
 TUS DATOS
-La extensión no lee ni la contraseña de tus cuentas de venta ni tu historial de navegación. Lo que lee va a tu cuenta VRM. No se vende nada, nada sirve para publicidad. Si usas la IA en línea, el anuncio o la conversación correspondiente se envía a Google para preparar el texto. Detalles: https://vrm.center/legal/extension.html
+Nada de tu cuenta de venta va a VRM antes de que lo aceptes. La extensión no lee ni la contraseña de tus cuentas de venta ni tu historial de navegación. Lo que lee va a tu cuenta VRM. No se vende nada, nada sirve para publicidad. Si usas la IA en línea, el anuncio o la conversación correspondiente se envía a Google para preparar el texto. Detalles: https://vrm.center/legal/extension.html
 
 ANTES DE INSTALAR
 • Necesitas una cuenta VRM. Hay un plan gratuito, con límites; los planes de pago y sus precios están en https://vrm.center/tarifs
 • La extensión está en español; la aplicación web de VRM está en francés por ahora.
 • Las condiciones de Vinted no permiten herramientas externas sin su acuerdo: el sitio puede limitar o suspender una cuenta.
-• Leboncoin y Vestiaire Collective: próximamente.
 
 VRM es una herramienta independiente. No está afiliada a Vinted ni a eBay, ni aprobada por ellos.
 ```
@@ -221,7 +238,10 @@ COSA FAI, CON UN CLIC
 • Per eBay, se lo autorizzi: preparare un annuncio e recuperare l'etichetta di una vendita.
 
 COSA PUÒ FUNZIONARE DA SOLO, SE LO ATTIVI
-All'inizio è tutto spento. Puoi far accettare le offerte sopra il tuo prezzo minimo, o abbassare un prezzo secondo la tua regola. Nessun messaggio parte senza che tu abbia visto il testo e il destinatario.
+All'inizio questi automatismi sono spenti. Puoi far accettare le offerte sopra il tuo prezzo minimo, o abbassare un prezzo secondo la tua regola. Nessun messaggio parte senza che tu abbia visto il testo e il destinatario.
+
+COSA È SEMPRE ATTIVO
+Quando la vendita di un articolo è provata su un altro sito collegato a VRM, il suo annuncio viene nascosto su Vinted, per non venderlo due volte. Non viene eliminato.
 
 DECIDI SEMPRE TU
 • VRM agisce solo per l'account aperto nella scheda.
@@ -229,13 +249,12 @@ DECIDI SEMPRE TU
 • Mentre lavora sulla pagina, una schermata lo dice, con un pulsante per fermare tutto.
 
 I TUOI DATI
-L'estensione non legge né la password dei tuoi account di vendita né la tua cronologia di navigazione. Quello che legge va nel tuo account VRM. Nulla viene venduto, nulla serve alla pubblicità. Se usi l'IA online, l'annuncio o la conversazione interessata viene inviata a Google per preparare il testo. Dettagli: https://vrm.center/legal/extension.html
+Nulla del tuo account di vendita va a VRM prima del tuo consenso. L'estensione non legge né la password dei tuoi account di vendita né la tua cronologia di navigazione. Quello che legge va nel tuo account VRM. Nulla viene venduto, nulla serve alla pubblicità. Se usi l'IA online, l'annuncio o la conversazione interessata viene inviata a Google per preparare il testo. Dettagli: https://vrm.center/legal/extension.html
 
 PRIMA DI INSTALLARE
 • Serve un account VRM. C'è un piano gratuito, con dei limiti; i piani a pagamento e i prezzi sono su https://vrm.center/tarifs
 • L'estensione è in italiano; l'app web VRM per ora è in francese.
 • Le condizioni di Vinted non consentono strumenti esterni senza il suo accordo: il sito può limitare o sospendere un account.
-• Leboncoin e Vestiaire Collective: in arrivo.
 
 VRM è uno strumento indipendente. Non è affiliato a Vinted o eBay, né approvato da loro.
 ```
@@ -261,7 +280,10 @@ WAS DU MIT EINEM KLICK MACHST
 • Für eBay, wenn du es erlaubst: eine Anzeige vorbereiten und das Etikett eines Verkaufs abrufen.
 
 WAS VON ALLEIN LAUFEN KANN, WENN DU ES EINSCHALTEST
-Am Anfang ist alles aus. Du kannst Angebote über deinem Mindestpreis annehmen oder einen Preis nach deiner Regel senken lassen. Keine Nachricht geht hinaus, bevor du Text und Empfänger gesehen hast.
+Diese Automatiken sind am Anfang aus. Du kannst Angebote über deinem Mindestpreis annehmen oder einen Preis nach deiner Regel senken lassen. Keine Nachricht geht hinaus, bevor du Text und Empfänger gesehen hast.
+
+WAS IMMER AKTIV IST
+Ist der Verkauf eines Artikels auf einer anderen mit VRM verbundenen Website belegt, wird seine Anzeige auf Vinted verborgen, damit er nicht zweimal verkauft wird. Sie wird nicht gelöscht.
 
 DU BEHÄLTST DIE KONTROLLE
 • VRM handelt nur für das Konto, das im Tab geöffnet ist.
@@ -269,13 +291,12 @@ DU BEHÄLTST DIE KONTROLLE
 • Während der Arbeit auf der Seite zeigt ein Bildschirm das an, mit einer Schaltfläche, die alles stoppt.
 
 DEINE DATEN
-Die Erweiterung liest weder das Passwort deiner Verkaufskonten noch deinen Browserverlauf. Was sie liest, geht in dein VRM-Konto. Nichts wird verkauft, nichts dient der Werbung. Wenn du die Online-KI nutzt, wird die betreffende Anzeige oder Unterhaltung an Google gesendet, um den Text vorzubereiten. Einzelheiten: https://vrm.center/legal/extension.html
+Nichts aus deinem Verkaufskonto geht an VRM, bevor du zustimmst. Die Erweiterung liest weder das Passwort deiner Verkaufskonten noch deinen Browserverlauf. Was sie liest, geht in dein VRM-Konto. Nichts wird verkauft, nichts dient der Werbung. Wenn du die Online-KI nutzt, wird die betreffende Anzeige oder Unterhaltung an Google gesendet, um den Text vorzubereiten. Einzelheiten: https://vrm.center/legal/extension.html
 
 VOR DER INSTALLATION
 • Du brauchst ein VRM-Konto. Es gibt einen kostenlosen Tarif mit Grenzen; die bezahlten Tarife und ihre Preise stehen auf https://vrm.center/tarifs
 • Die Erweiterung ist auf Deutsch; die VRM-Web-App ist vorerst auf Französisch.
 • Die Bedingungen von Vinted erlauben keine externen Werkzeuge ohne Zustimmung: Die Website kann ein Konto einschränken oder sperren.
-• Leboncoin und Vestiaire Collective: bald.
 
 VRM ist ein unabhängiges Werkzeug. Es ist weder mit Vinted oder eBay verbunden noch von ihnen genehmigt.
 ```
@@ -287,7 +308,7 @@ Les textes sont en anglais : ce sont les examinateurs de Google qui les lisent.
 ### But unique (Single purpose)
 
 ```text
-Connect the user's own reseller accounts (Vinted and eBay; Leboncoin and Vestiaire Collective only with their optional permission) to their VRM space: file in VRM their selling activity read on these sites, and carry out on these accounts the selling actions they order from VRM.
+Connect the user's own reseller accounts (Vinted; eBay only with their optional permission) to their VRM space: file in VRM their selling activity read on these sites, and carry out on these accounts the selling actions they order from VRM.
 ```
 
 ### Une justification par autorisation (11)
@@ -327,7 +348,7 @@ Open an invisible extension document to use Chrome's built-in language model (on
 **scripting**
 
 ```text
-Run, in the Vinted, Leboncoin or Vestiaire Collective tab the user already opened, the reads and actions they order, from the page itself (same origin, same cookies). Only files and functions of the package are executed. For Leboncoin and Vestiaire Collective, optional access: their page scripts are registered (chrome.scripting.registerContentScripts) only once the user grants access, and removed if they take it back.
+Run, in the Vinted tab the user already opened, the reads and actions they order, from the page itself (same origin, same cookies). Only files and functions of the package are executed.
 ```
 
 **tabs**
@@ -357,13 +378,13 @@ Keep the computer awake (the screen may turn off) only while an automation the u
 **notifications**
 
 ```text
-Tell the user on their computer, one notification per event, a click opens the extension panel or VRM: Vestiaire Collective approving, rejecting or asking to fix one of THEIR listings; one of their automations stopping (a bot check or a slow-down asked by the site, an account blocked); a write they ordered being refused by the extension's safety check (price, account of the tab). No advertising, no other use.
+Tell the user on their computer about an event on THEIR accounts: one of their automations stopping (a bot check or a slow-down asked by the site, an account blocked), or an action they ordered being refused by the extension's safety check (price, account of the tab). A click opens the extension panel or VRM. No advertising, no other use.
 ```
 
 ### Les sites (Host permission) — une seule case
 
 ```text
-Vinted domains (*.vinted.*): read the signed-in user's own selling activity and carry out the actions they order. Vinted shipping-label storage (svc-shipping-labels on Amazon S3): download the PDF label of a sale. mondialrelay, chronopost, vintedgo: read the public status of parcels the user is waiting for. vrm.center and the VRM database (supabase.co): the user's own VRM account, where this data is stored. Every other site (eBay, Leboncoin, Vestiaire Collective, amazonaws.com, getkops, kops, souk) is optional: nothing is read there until the user clicks "Allow". The extension does not run on any other site.
+Vinted domains (*.vinted.*): read the signed-in user's own selling activity and carry out the actions they order. Vinted shipping-label storage (svc-shipping-labels on Amazon S3): download the PDF label of a sale. mondialrelay, chronopost, vintedgo: read the public status of parcels the user is waiting for. vrm.center and the VRM database (supabase.co): the user's own VRM account, where this data is stored. eBay is optional: nothing is read there until the user clicks "Allow". The extension does not run on any other site.
 ```
 
 <details><summary>Le détail site par site, seulement si Google le demande</summary>
@@ -371,16 +392,13 @@ Vinted domains (*.vinted.*): read the signed-in user's own selling activity and 
 ```text
 https://*.vinted.fr/*, https://*.vinted.com/*, https://*.vinted.it/*, https://*.vinted.de/*, https://*.vinted.be/*, https://*.vinted.nl/*, https://*.vinted.es/*, https://*.vinted.pt/*, https://*.vinted.at/*, https://*.vinted.lu/*, https://*.vinted.ie/*, https://*.vinted.fi/*, https://*.vinted.sk/*, https://*.vinted.lt/*, https://*.vinted.gr/*, https://*.vinted.hr/* — The user's Vinted accounts: read their activity, carry out their actions. Only the Vinted countries that use the euro (plus vinted.com): another currency is never read or converted.
 https://*.vinted.net/* — The photos of their Vinted listings (Vinted image server), to attach them to the same listing on another site.
-https://svc-shipping-labels.s3.amazonaws.com/*, https://svc-shipping-labels.s3.eu-central-1.amazonaws.com/*, https://svc-shipping-labels.s3-eu-central-1.amazonaws.com/* ; optional, requested with Vestiaire : https://*.amazonaws.com/* — The exact hosts: the Amazon S3 bucket from which Vinted serves shipping-label PDFs; the extension downloads the label of a sale to file it with that sale, no other AWS storage. The optional wide access: Vestiaire Collective puts the label PDF of a sale on Amazon S3 storage (a signed address it gives); the extension only fetches that address, on an S3 bucket, as a .pdf.
-optional (optional_host_permissions): https://*.leboncoin.fr/* — The user's Leboncoin accounts. Not requested at install: only when the user taps “Allow” in the extension; without this access, nothing is read or done on this site.
+https://svc-shipping-labels.s3.amazonaws.com/*, https://svc-shipping-labels.s3.eu-central-1.amazonaws.com/*, https://svc-shipping-labels.s3-eu-central-1.amazonaws.com/* — The exact hosts of the Amazon S3 bucket from which Vinted serves shipping-label PDFs; the extension downloads the label of a sale to file it with that sale. No other AWS storage.
 optional (optional_host_permissions): https://*.ebay.fr/*, https://*.ebay.com/*, https://*.ebay.de/*, https://*.ebay.it/*, https://*.ebay.es/* — The user's eBay accounts: prepare a listing from VRM, fetch the label of a sale. eBay.de, eBay.it and eBay.es: only fetch the shipping label already paid by the buyer of a sale on that site (never a label purchase). Not requested at install: only when the user taps “Allow” in the extension; without this access, nothing is read or done on this site.
 optional (optional_host_permissions): https://i.ebayimg.com/* — Public photos of THEIR eBay listings: only a photo fingerprint (never the image, no cookie), to recognise the same photo as a Vinted listing. Not requested at install: only when the user taps “Allow” in the extension; without this access, nothing is read or done on this site.
-optional (optional_host_permissions): https://*.vestiairecollective.com/* — The user's Vestiaire Collective accounts: read their activity, publish or re-read the listing they post from VRM. Not requested at install: only when the user taps “Allow” in the extension; without this access, nothing is read or done on this site.
 https://www.mondialrelay.fr/*, https://www.mondialrelay.be/*, https://ws.chronopost.fr/*, https://carrier.vintedgo.com/* — Read the public status of parcels the user is waiting for (tracking number) when the VRM server cannot; at most 12 reads per hour per carrier.
 https://www.chronopost.fr/tracking-no-cms/*, https://vintedgo.com/* (content scripts only) — On a tracking page the user opened, read only the page address (the tracking number), never its content.
 https://lgonxzrzjcqthjtbdpzo.supabase.co/* — VRM's database, where the user's space is stored (European Union).
 https://vrm.center/* — The VRM app, which drives the extension; the latest version number; a signed configuration made of DATA only (read paths, field names, status translations); a list of Vinted read addresses, not signed, whose shape the extension checks and which can only point to Vinted; read at most every 6 hours.
-optional (optional_host_permissions): https://getkops.com/*, https://*.getkops.com/*, https://kops.gg/*, https://*.kops.gg/*, https://souk.to/*, https://*.souk.to/* — Requested ONLY when the user switches it on (extension settings, then Chrome's "Allow"): read, in their own space on the buying tool they use, their purchases and tracking numbers to file them in VRM. Switched off ⇒ permission given back to Chrome.
 ```
 
 </details>
@@ -391,18 +409,18 @@ optional (optional_host_permissions): https://getkops.com/*, https://*.getkops.c
 
 ### Données utilisées (Data usage)
 
-| case | coche ? |
-|---|---|
-| Informations permettant d'identifier personnellement l'utilisateur | **oui** ✅ |
-| Informations sur la santé | non ❌ |
-| Informations financières et de paiement | **oui** ✅ |
-| Informations d'authentification | **oui** ✅ |
-| Communications personnelles | **oui** ✅ |
-| Position | non ❌ |
-| Historique Web | non ❌ |
-| Activité de l'utilisateur | **oui** ✅ |
-| Contenu du site Web | **oui** ✅ |
-| Autres données utilisateur (case annoncée par Google en déc. 2026 ; si elle est affichée) | **oui** ✅ |
+| case | coche ? | pourquoi |
+|---|---|---|
+| Informations permettant d'identifier personnellement l'utilisateur | **oui** ✅ | e-mail du compte VRM, pseudos des comptes de revente ; nom et adresse de livraison des acheteurs sur les commandes |
+| Informations sur la santé | non ❌ | — |
+| Informations financières et de paiement | **oui** ✅ | montants des ventes et des achats, soldes du porte-monnaie Vinted (jamais un numéro de carte) |
+| Informations d'authentification | **oui** ✅ | jetons de session des comptes de revente, session VRM ; e-mail et mot de passe VRM tapés dans l'extension (envoyés une fois au service de connexion de VRM, jamais gardés) |
+| Communications personnelles | **oui** ✅ | messages des conversations de vente |
+| Position | non ❌ | — (l'adresse d'un point relais est celle d'un commerce, rangée avec la commande) |
+| Historique Web | non ❌ | l'adresse des onglets est lue sur l'appareil pour retrouver un onglet, jamais gardée ni envoyée |
+| Activité de l'utilisateur | **oui** ✅ | l'extension lit les réponses réseau que Vinted envoie à la page ; ni frappes, ni clics enregistrés |
+| Contenu du site Web | **oui** ✅ | annonces, commandes, photos, bordereaux |
+| Autres données utilisateur (case annoncée par Google en déc. 2026 ; si elle est affichée) | **oui** ✅ | relevés techniques : version de l'extension, étapes, codes d'erreur, réglages. Texte à coller : `SOUMETTRE.md` §5 |
 
 Si une case dit « Je ne collecte aucune donnée » : **ne la coche pas**.
 Si la case « Autres données utilisateur » (Other user data) demande une explication, colle :
@@ -423,11 +441,16 @@ https://vrm.center/legal/extension.html
 
 ## 6. Écran « Instructions de test » (Test instructions)
 
-- Identifiant : l'e-mail du compte de test. Mot de passe : **tape-le toi-même ici**.
-- Instructions :
+- Identifiant et mot de passe : ceux du **compte VRM** de démonstration. Tape-les toi-même.
+- Instructions : colle le cadre, puis ajoute dessous, à la main, une ligne `Vinted demo account:` avec l'e-mail et le mot de passe du **compte Vinted** de démonstration.
 
 ```text
-Sign in at https://vrm.center with the demo account below (it holds no real data). Install the extension, then open vinted.fr while signed in to any Vinted seller account: the VRM logo card appears on the page and the VRM app lists that account's listings and sales. Actions are started by the user; optional automations are off by default and capped (50 actions per hour, one request at a time, stop at the first captcha). The extension acts only for the account signed in to the tab.
+Two demo accounts are needed: the VRM account below, and the Vinted seller account given under it (both hold no real customer data).
+1. Install the extension, open https://www.vinted.fr and sign in with the demo Vinted account.
+2. Click the VRM logo on the page and sign in with the demo VRM account.
+3. The extension asks for consent before anything from the Vinted account is sent to VRM: click "Yes, store in VRM".
+4. The panel lists that account's listings, sales and messages.
+Actions are started by the user. Optional automations are off by default and capped (50 actions per hour, one request at a time, stop at the first bot check). In this version, no message is sent automatically. One protection is always on: an item proven sold on another connected site is hidden on Vinted (not deleted). The extension acts only for the account signed in to the tab.
 ```
 
 → **Enregistrer le brouillon**.

@@ -46,6 +46,31 @@ async function retard(nav, w) {
     dit(b && b.gros === '0', `V19 ${w} : une période passée sans vente reste « 0 »`, b);
   } finally { await t.fermer(); }
 }
+// V21 : les achats mettent PLUS de 4 s. Tenus jusqu'à ce qu'on les lâche : leur rangée est déjà dans « À faire » ; une fois lus (un colis, puis
+//   aucun), rien de ce qui suit ne bouge. V22 : Statistiques et Comptabilité disent leur portée. V23 : « Automatisations » est dans « Plus » à 390.
+async function lents(nav, w, colis, langue) {
+  const T0 = Date.now(), abo = await vrmDe('plein'), L = lignesDe('plein', T0); let m = null;
+  m = await P.monde({ vrm: async (q) => (q.mode === 'abonnement' ? abo : m ? m.sv.vrm(q) : null), lignes: L, store: { vrmApparence: 'sombre', vrmChoixComptes: { [P.UID]: { choix: 'oui', login: 'shop_sophie', at: T0 - P.J } } } });
+  let lacher; const tenu = new Promise((ok) => { lacher = ok; }), env = m.f.envoyer;   // la réponse du fond, TENUE
+  m.f.envoyer = async (q, s) => { const r = await env.call(m.f, q, s); if (!q || q.action !== 'carteAchats' || !r) return r;
+    if (!colis) { for (const g of r.groupes || []) g.achats = (g.achats || []).filter((y) => y.etat !== 'relais'); if (r.retraits) r.retraits = Object.assign({}, r.retraits, { liste: [] }); } await tenu; return r; };
+  const t = await P.ouvrir(nav, m, { largeur: w, hauteur: 1400, mobile: w < 600, orion: false, scheme: 'dark', langue: langue || 'fr', robot: true, complet: true, images: (u) => basketSvg(u) });
+  const lire = (f, a) => t.pg.evaluate(`(${f})(${R}, ${JSON.stringify(a === undefined ? null : a)})`);
+  try {
+    const mesure = () => lire((r) => { const af = r.querySelector('[data-mz-afaire]'), b = (e) => e && Math.round(e.getBoundingClientRect().top + (r.querySelector('.corps6') || {}).scrollTop); return { lignes: af ? [...af.querySelectorAll('[data-mz-faire]')].map((x) => x.getAttribute('data-mz-faire') + '@' + b(x)) : null, suite: [...r.querySelectorAll('[data-mz-afaire] ~ *')].map(b), vu: af && af.nextElementSibling ? getComputedStyle(af.nextElementSibling).visibility : '' }; });
+    await t.montrer(); await t.pg.waitForTimeout(5200); const a = await mesure(); lacher(); await t.pg.waitForTimeout(500); const b = await mesure();
+    const X = `V21 ${w} : achats lus en plus de 4 s (${colis ? 'un colis' : 'aucun colis'})`;
+    dit(a.lignes && a.lignes.some((x) => /^achats-lecture@/.test(x)) && a.vu !== 'hidden', `${X}, leur rangée est déjà là et la page est montrée`, a);
+    dit(b.lignes && b.lignes.some((x) => (colis ? /^retirer@/ : /^achats-aucun@/).test(x)), `${X}, la rangée dit ce qui a été lu`, b.lignes);
+    dit(a.suite.length > 2 && JSON.stringify(a.suite) === JSON.stringify(b.suite), `${X}, rien ne bouge dessous`, { avant: a.suite, apres: b.suite });
+    if (!colis) return;
+    for (const k of ['statistiques', 'comptabilite']) { await lire(async (r, k) => { const b = () => [...r.querySelectorAll(`[data-onglet-b="${k}"]`)].find((x) => x.getClientRects().length); if (!b()) { r.querySelector('[data-vx-plus]').click(); await new Promise((f) => setTimeout(f, 250)); } b().click(); }, k); await calme(t.pg);
+      const p = await lire((r) => { const e = r.querySelector('[data-ge-portee]'), q = e && e.getBoundingClientRect(), g = r.querySelector('.ge9'); return e && { t: e.textContent, vu: q.height > 10 && q.top < 400, tete: [...g.children].filter((x) => x.tagName !== 'STYLE')[0] === e }; });
+      dit(p && p.vu && p.tete && p.t === { fr: 'Tous tes comptes VRM', en: 'All your VRM accounts', es: 'Todas tus cuentas VRM', it: 'Tutti i tuoi account VRM', de: 'Alle deine VRM-Konten' }[langue || 'fr'], `V22 ${w} ${langue || 'fr'} ${k} : « Tous tes comptes VRM » en tête`, p); }
+    if (w < 600) { const q = await lire(async (r) => { r.querySelector('[data-vx-plus]').click(); await new Promise((f) => setTimeout(f, 300)); const b = [...r.querySelectorAll('[data-vx-plus-feuille] [data-onglet-b="automatisations"]')].find((x) => x.getClientRects().length); if (!b) return null; const h = b.getBoundingClientRect().height; b.click(); await new Promise((f) => setTimeout(f, 400)); return { h, page: r.querySelector('.vx6').getAttribute('data-page') }; });
+      dit(q && q.h >= 44 && q.page === 'automatisations', `V23 ${w} : « Automatisations » s'ouvre directement de « Plus »`, q); }
+  } finally { await t.fermer(); }
+}
 async function jouer(nav, w, sansOffre) {
   const T0 = Date.now(), abo = await vrmDe('plein'), tel = w < 600; let m = null, coupe = !!sansOffre;
   const L = JSON.parse(JSON.stringify(lignesDe('plein', T0)).replace(/"Mondial Relay"/g, '"MONDIAL"'));
@@ -133,5 +158,6 @@ async function jouer(nav, w, sansOffre) {
   await Promise.all([[1512], [390], [1512, true]].map(([w, s]) => jouer(nav, w, s).catch((e) => dit(false, `${w} : le parcours tient`, e.message))));
   await gratuit(nav).catch((e) => dit(false, 'gratuit : le parcours tient', e.message));
   await Promise.all([1512, 390].map((w) => retard(nav, w).catch((e) => dit(false, `retard ${w} : le parcours tient`, e.message))));
+  await Promise.all([[1512, true, 'de'], [390, true, 'fr'], [390, false, 'fr']].map(([w, c, l]) => lents(nav, w, c, l).catch((e) => dit(false, `lents ${w} : le parcours tient`, e.message))));
   await nav.close(); console.log(`\n${ko ? '❌' : '✅'} ext-verite-panneau : ${ok} vert(s), ${ko} rouge(s)`); process.exit(ko ? 1 : 0);
 })();

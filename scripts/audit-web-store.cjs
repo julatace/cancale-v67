@@ -118,8 +118,10 @@ const SRC = path.join(RACINE, 'vinted-sync-extension');
       const avant = fs.readFileSync(path.join(RACINE, 'docs', 'web-store', 'fiche-en.md'), 'utf8');
       const vu = W.verifierPaquet(buf, { textesFiches: { 'fiche-en.md': avant.split('`power`').join('power') } }).erreurs.some((x) => /« power » sans justification dans fiche-en\.md/.test(x));
       dit(vu, 'D mutation « justification de power retirée de fiche-en.md » ⇒ la vérification rougit');
-      const vuH = W.verifierPaquet(buf, { textesFiches: { 'fiche-fr.md': fs.readFileSync(path.join(RACINE, 'docs', 'web-store', 'fiche-fr.md'), 'utf8').split('`https://kops.gg/*`').join('kops') } }).erreurs.some((x) => /kops\.gg\/\* sans justification dans fiche-fr\.md/.test(x));
-      dit(vuH, 'D mutation « site facultatif kops.gg non justifié dans fiche-fr.md » ⇒ la vérification rougit');
+      // Un site facultatif RÉELLEMENT demandé par le paquet vérifié (kops.gg sort du paquet de la boutique) ; aucun ⇒ un site obligatoire.
+      const mH = JSON.parse(W.lireZip(buf)['manifest.json'].toString('utf8')), cible = (mH.optional_host_permissions || [])[0] || mH.host_permissions[0];
+      const vuH = W.verifierPaquet(buf, { textesFiches: { 'fiche-fr.md': fs.readFileSync(path.join(RACINE, 'docs', 'web-store', 'fiche-fr.md'), 'utf8').split('`' + cible + '`').join('retiré') } }).erreurs.some((x) => x.includes(`${cible} sans justification dans fiche-fr.md`));
+      dit(vuH, `D mutation « ${cible} non justifié dans fiche-fr.md » ⇒ la vérification rougit`);
     }
   }
 
@@ -206,20 +208,30 @@ const SRC = path.join(RACINE, 'vinted-sync-extension');
     // Les règles de texte de Google : 132 caractères pour le résumé, pas de mot-clé répété, pas plus de 5 marques, aucune affiliation laissée croire.
     const MARQUES = ['Vinted', 'eBay', 'Leboncoin', 'Vestiaire Collective'];
     const INDEPENDANT = { fr: /ni affilié à Vinted ou eBay/, en: /neither affiliated with Vinted or eBay/, es: /No está afiliada a Vinted ni a eBay/, it: /Non è affiliato a Vinted o eBay/, de: /weder mit Vinted oder eBay verbunden/ };
-    const BIENTOT = { fr: /Leboncoin et Vestiaire Collective : bientôt/, en: /Leboncoin and Vestiaire Collective: coming soon/, es: /Leboncoin y Vestiaire Collective: próximamente/, it: /Leboncoin e Vestiaire Collective: in arrivo/, de: /Leboncoin und Vestiaire Collective: bald/ };
+    const FERMES = /leboncoin|vestiaire|getkops|kops\.gg|\bkops\b|\bsouk\b/i;
+    const TOUJOURS = { fr: /CE QUI EST TOUJOURS ACTIF/, en: /WHAT IS ALWAYS ON/, es: /SIEMPRE ACTIVO/, it: /SEMPRE ATTIVO/, de: /IMMER AKTIV/ };
     const jugerTexte = (F) => S.LANGUES.flatMap((l) => {
       const r = S.bloc(F[l], 'resume') || '', d = S.bloc(F[l], 'description') || '', out = [];
       if (!r || [...r].length > 132) out.push(`${l} : résumé ${[...r].length} caractères`);
       for (const m of MARQUES) { const n = (r + '\n' + d).split(m).length - 1; if (n > 5) out.push(`${l} : « ${m} » ${n} fois`); }
-      if (/Leboncoin|Vestiaire/.test(r) || !BIENTOT[l].test(d) || d.split('Leboncoin').length !== 2) out.push(`${l} : Leboncoin et Vestiaire doivent être « bientôt », une seule fois`);
+      if (FERMES.test(r + d)) out.push(`${l} : un site fermé est cité`);
+      if (!TOUJOURS[l].test(d)) out.push(`${l} : le masquage « vendue ailleurs », toujours actif, n'est pas dit`);
       if (!INDEPENDANT[l].test(d)) out.push(`${l} : indépendance de Vinted et eBay pas dite`);
       if (/vintex|bleam|vtools|clemz|resoled/i.test(r + d)) out.push(`${l} : un concurrent est nommé`);
       return out;
     });
     const texteKo = jugerTexte(fiches);
-    dit(!texteKo.length, 'H textes des 5 langues : résumé ≤ 132, aucune marque répétée plus de 5 fois, « bientôt », indépendance dite, aucun concurrent', texteKo.join(' · '));
+    dit(!texteKo.length, 'H textes des 5 langues : résumé ≤ 132, aucune marque répétée plus de 5 fois, aucun site fermé cité, ce qui est toujours actif dit, indépendance dite, aucun concurrent', texteKo.join(' · '));
+    // Ce que Julien colle (SOUMETTRE.md) et ce que le paquet demande disent la même chose, dans les deux sens.
+    const collable = page || '';
+    dit(!FERMES.test(collable) && !FERMES.test(JSON.stringify(Object.values(releve).map((x) => [x.titre, x.textes]))), 'H ni SOUMETTRE.md ni les images ne citent un site fermé', (FERMES.exec(collable) || [''])[0]);
+    const tus = (m) => [...(m.host_permissions || []), ...(m.optional_host_permissions || [])].filter((h) => !collable.includes(h));
+    const manStore = JSON.parse(W.lireZip(buf)['manifest.json'].toString('utf8'));
+    dit(!tus(manStore).length, 'H chaque site demandé par le paquet de la boutique est justifié dans SOUMETTRE.md (sinon : le retirer du paquet)', tus(manStore).join(' '));
+    dit(tus({ optional_host_permissions: ['https://exemple.invalid/*'] }).length === 1, 'H mutation « un site demandé sans justification collable » ⇒ la vérification rougit');
+    dit(manStore.version !== S.ANCIEN_PAQUET, `H le paquet n'est pas l'ancien ${S.ANCIEN_PAQUET}, à ne jamais déposer`, manStore.version);
     const mT = (f) => jugerTexte({ ...fiches, fr: f(fiches.fr) }).length > texteKo.length;
-    dit(mT((t) => t.replace('CE QUE TU VOIS', 'Vinted Vinted Vinted')) && mT((t) => t.replace('ni affilié à', 'partenaire de')) && mT((t) => t.replace('Collective : bientôt', 'Collective : ouverts')), 'H mutation « mot-clé répété, affiliation, site fermé promis » ⇒ la vérification rougit');
+    dit(mT((t) => t.replace('CE QUE TU VOIS', 'Vinted Vinted Vinted')) && mT((t) => t.replace('ni affilié à', 'partenaire de')) && mT((t) => t.replace('À SAVOIR AVANT', 'Leboncoin : bientôt\nÀ SAVOIR AVANT')) && mT((t) => t.replace('CE QUI EST TOUJOURS ACTIF', 'TOUT EST ÉTEINT')), 'H mutation « mot-clé répété, affiliation, site fermé cité, masquage tu » ⇒ la vérification rougit');
   }
 
   // ── G. Le paquet dézippé se charge dans Chromium ──
