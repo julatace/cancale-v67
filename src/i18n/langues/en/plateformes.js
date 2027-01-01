@@ -22,6 +22,8 @@ export default {
   "plateformes.proprio.mentionsPasSu": "Check your legal notice",
   "plateformes.proprio.ouvrir": "Open payments",
   "plateformes.proprio.prix": "Set the right price in Stripe",
+  "plateformes.proprio.caisse": "Open the checkout",
+  "plateformes.proprio.caisseFermee": "The checkout is closed by your setting: nobody can pay or start a trial, VRM stays free.",
   "plateformes.proprio.pro": "Open the Pro plan",
   "plateformes.publierSur": "List on {site}",
   "plateformes.reglages.avances": "Advanced settings",

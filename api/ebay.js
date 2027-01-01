@@ -2863,7 +2863,8 @@ async function handleApp(req, res) {
   // (23 déc., lot ebay-gestion — Julien : « 9,99, c'est toutes les automatisations sans IA » ; « ni les analyses ») LES ANALYSES
   // eBay (courbe d'une annonce, temps de réponse, statistiques) : Tout VRM (19,99 €) et plus — `droitsDuPlan(plan).compta`, la
   // même ligne que la compta de l'app. Plan lu ICI (jamais du navigateur) ; pas lu ⇒ 503, jamais ouvert.
-  if (ACTIONS_GERER_COMPTA.includes(action) || action === 'stats') {
+  // (1er janv. 2027) + `promorentable` : ce que rapporte une promotion = des sommes et un bénéfice (prix d'achat) — la même ligne.
+  if (ACTIONS_GERER_COMPTA.includes(action) || action === 'stats' || action === 'promorentable') {
     const accC = await accesDeRequete(req);
     const pC = accC ? await planServeur(owner, { proprietaire: accC.proprietaire, obligatoire: accC.obligatoire }) : null;
     if (!pC || pC.pasSu) { res.status(503).json({ ok: false, reason: 'pas-su', error: "Je n'ai pas pu lire ton offre : rien n'a été lu. Réessaie dans un instant." }); return; }

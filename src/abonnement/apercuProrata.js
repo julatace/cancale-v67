@@ -11,7 +11,7 @@ const entier = (n) => Number.isInteger(n) && n >= 0;
 // (29 déc., revue api) Le refus du serveur dit DANS LA LANGUE choisie, par son code stable (`erreur`) — jamais sa phrase
 // française quand le code est connu ; code inconnu ⇒ la phrase du serveur (repli).
 const ERREURS_OFFRE = { 'base-injoignable': 'offreErr.base', stripe: 'offreErr.stripe', aucun: 'offreErr.aucun', pause: 'offreErr.pause', cgv: 'offreErr.cgv',
-  'pro-ferme': 'offreErr.fermee', 'extension-ferme': 'offreErr.fermee', 'illimite-ferme': 'offreErr.fermee', 'annuel-ferme': 'offreErr.fermee', bientot: 'offreErr.fermee',
+  'pro-ferme': 'offreErr.fermee', 'extension-ferme': 'offreErr.fermee', 'illimite-ferme': 'offreErr.fermee', 'annuel-ferme': 'offreErr.fermee', bientot: 'offreErr.fermee', ferme: 'ab29.err.ferme',
   proprietaire: 'offreErr.proprietaire', plan: 'offreErr.inconnue' };
 export function messageRefusOffre(j) {
   const code = j && typeof j.erreur === 'string' ? j.erreur : '';

@@ -17,6 +17,26 @@
 // Pur, sauf `lireWebhooksStripe` (une lecture Stripe, jamais une écriture).
 // ════════════════════════════════════════════════════════════════════════════
 
+// ── L'INTERRUPTEUR DE LA CAISSE (1er janv. 2027) ────────────────────────────
+// Julien : le paiement reste FERMÉ tant qu'il n'a pas écrit « ouvre les paiements ». La clé Stripe réelle, les mentions et les
+// prix sont posés depuis : sans cet interrupteur, un visiteur pouvait payer (`ACCES_OFFERT` dit seulement que rien n'est bloqué).
+// UN seul réglage, sur Vercel : `VRM_PAIEMENTS_OUVERTS=1`. Absent, vide, « true », « 0 »… ⇒ FERMÉ.
+// Lu AVANT tout appel à Stripe par tout ce qui VEND : les offres, le paiement, l'essai sans carte et l'essai du dessus (un essai
+// ouvert maintenant brûlerait le seul essai du client), le changement d'offre, la remise de lancement, les e-mails qui vendent.
+// Ne ferme JAMAIS ce dont un abonné a besoin : portail (carte, factures, résilier), résiliation, rétractation, pause, webhook,
+// remboursement. Tenu par scripts/audit-interrupteur-paiements.cjs.
+export const VARIABLE_PAIEMENTS = 'VRM_PAIEMENTS_OUVERTS';
+export const paiementsOuverts = (env = process.env) => String((env && env[VARIABLE_PAIEMENTS]) || '').trim() === '1';
+export const MESSAGE_PAIEMENTS_FERMES = "Le paiement n'est pas encore ouvert : VRM reste gratuit pour l'instant, rien n'a été prélevé.";
+// Le refus, le même partout (`erreur` : l'app le traduit par son code, src/abonnement/messageServeur.js).
+export const REFUS_PAIEMENTS_FERMES = Object.freeze({ ok: false, erreur: 'ferme', raison: 'ferme', message: MESSAGE_PAIEMENTS_FERMES });
+// L'offre telle que l'écran la lit quand la caisse est fermée.
+export const OFFRE_FERMEE = Object.freeze({ ouvert: false, raison: 'ferme', texte: null });
+// Les e-mails qui promettent l'essai ou poussent à payer (modèles d'api/_lib/cycle-mails.js) : aucun ne part caisse fermée, ni
+// au passage, ni depuis la file. Un abonné garde les siens (reçu, rappel, impayé, carte, résiliation…).
+export const MAILS_QUI_VENDENT = Object.freeze(new Set(['ins-j3', 'ins-j7', 'ins-j30', 'bvn-j2', 'bvn-j2r', 'essai-fini', 'essai-fini-j3', 'essai-fini-j10', 'parti-j30']));
+export const mailPermis = (type, env = process.env) => !MAILS_QUI_VENDENT.has(String(type || '')) || paiementsOuverts(env);
+
 // (18 déc., revue de lancement n°4) LA SEULE LISTE des événements que `webhook()` d'api/compte.js traite (les autres
 // sont acquittés sans effet). api/compte.js l'importe (EVENEMENTS_ANNULATION), l'écran « Ouvrir les paiements » la reçoit
 // telle quelle, et docs/ouvrir-aux-clients.md + le guide de Julien doivent la recopier en entier :
@@ -66,6 +86,7 @@ export async function lireWebhooksStripe(stripeApi) {
 
 // Ce que la route `abonnement` rend au PROPRIÉTAIRE (`ouverture`). Toutes les
 // entrées sont des LECTURES faites par l'appelant.
+//   caisse      : l'interrupteur (`paiementsOuverts`) ; absent de l'appel ⇒ fermé
 //   cle         : STRIPE_SECRET_KEY bien formée (stripePret)
 //   modeTest    : true · false · null (pas de clé)
 //   secret      : STRIPE_WEBHOOK_SECRET posé (whsec_…)
@@ -79,7 +100,7 @@ export async function lireWebhooksStripe(stripeApi) {
 //   editeurEmail: le champ `email` d'editeur.js (null = pas su)
 //   cleSolo     : la clé de recherche du prix Solo (STRIPE_PRICE_LOOKUP)
 // (21 déc., décision finale) Plus d'offre à 15 € : les prix vendus font la porte. (22 déc., grille) + 25 € (`illimite`).
-export function etatOuverture({ cle, modeTest, secret, webhook, pro, extension = null, illimite = null, manque, contact, editeurEmail }) {
+export function etatOuverture({ caisse = false, cle, modeTest, secret, webhook, pro, extension = null, illimite = null, manque, contact, editeurEmail }) {
   const e = (ok, pasSu = false) => (pasSu ? 'pas-su' : ok ? 'ok' : 'manque');
   const contactOk = !!contact && typeof editeurEmail === 'string' && editeurEmail.trim().toLowerCase() === String(contact).trim().toLowerCase();
   const etapes = {
@@ -93,12 +114,14 @@ export function etatOuverture({ cle, modeTest, secret, webhook, pro, extension =
     secret: { etat: e(!!secret) },
     webhook: { etat: !cle ? 'manque' : webhook ? webhook.etat : 'pas-su', manquants: webhook ? webhook.manquants : null, desactive: !!(webhook && webhook.desactive), absent: !!(webhook && webhook.absent), url: URL_WEBHOOK, evenements: EVENEMENTS_WEBHOOK },
     modeReel: { etat: !cle ? 'manque' : e(modeTest === false) },
+    // (1er janv. 2027) LA CAISSE : tout peut être prêt et rester fermé, jusqu'au mot de Julien.
+    caisse: { etat: e(caisse === true), variable: VARIABLE_PAIEMENTS },
   };
   // Ce qui suffit pour qu'un paiement s'ouvre (en test comme en réel) : la même
   // porte que `checkout` (clé, prix Solo conforme, mentions) + de quoi RECEVOIR
   // le paiement (secret et webhook) — sans eux, un client paie et VRM ne le voit pas.
   // (22 déc., grille) Les trois prix vendus (10, 20, 25 €) font la porte.
-  const porte = ['mentions', 'contact', 'cle', 'prixPro', 'prixExtension', 'prixIllimite', 'secret', 'webhook'];
+  const porte = ['mentions', 'contact', 'cle', 'prixPro', 'prixExtension', 'prixIllimite', 'secret', 'webhook', 'caisse'];
   const ouvertTest = porte.every((k) => etapes[k].etat === 'ok');
   return { etapes, ouvertTest, ouvertClients: ouvertTest && etapes.modeReel.etat === 'ok' };
 }

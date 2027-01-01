@@ -16,6 +16,7 @@
 //      les deux versions (VersionsSite) ; Paramètres envoie le site au paiement et à l'essai, et l'abonné change de site
 //      (SiteAbonne, confirmation exigée par le serveur). Les captures : scripts/bancs/tarifs-versions.cjs.
 // `AUDIT_RACINE=<arbre>` : le lancer sur un autre arbre (preuve sur le code d'avant). Aucune donnée réelle.
+process.env.VRM_PAIEMENTS_OUVERTS = '1';   // (1er janv. 2027) ce contrôle juge la caisse OUVERTE ; fermée : audit-interrupteur-paiements.cjs
 const path = require('path'), fs = require('fs'), os = require('os');
 const { spawnSync } = require('child_process');
 const RACINE = process.env.AUDIT_RACINE ? path.resolve(process.env.AUDIT_RACINE) : path.join(__dirname, '..');

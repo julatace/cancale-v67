@@ -78,7 +78,7 @@ export function tetes() {
     },
     '/tarifs': {
       titre: t('tarifs.titrePage', { ...noms(), ext: court(PRIX_EXTENSION_CENTIMES), pro: court(PRIX_PRO_CENTIMES) }),
-      description: t('tarifs.meta', { ...noms(), ext: prix(PRIX_EXTENSION_MOIS), pro: prix(PRIX_PRO_MOIS) }),
+      description: t('tarifs.meta', { ...noms(), nomIll: t('offres.nom.illimite'), ext: prix(PRIX_EXTENSION_MOIS), pro: prix(PRIX_PRO_MOIS), ill: prix(PRIX_ILLIMITE_MOIS) }),
       canonique: `${SITE}/tarifs`,
     },
     '/combien-je-declare': {

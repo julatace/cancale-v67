@@ -373,12 +373,12 @@ export default function Accueil({ onEntrer }) {
                 </p>
               </div>
               {/* (1er déc., Julien : « mets les logos des plateformes ») « Marche avec » — usage nominatif : les marques telles
-                  quelles, UNE règle : monochromes, gris clair, même hauteur, même ligne de base (Vinted : le V de Simple Icons, CC0,
-                  avec son nom ; eBay : le mot de Simple Icons, CC0 ; Leboncoin et Vestiaire Collective : leur nom écrit — aucun logo
+                  quelles, même hauteur, même ligne de base (Vinted : SON mot complet, Wikimedia Commons « Vinted Logo 2022.svg » — 1er janv. 2027, Julien :
+                  le V suivi du mot « Vinted » écrivait deux fois le V ; eBay : le mot de Simple Icons, CC0 ; Leboncoin et Vestiaire Collective : leur nom écrit — aucun logo
                   officiel propre disponible, jamais un faux logo). Les tracés : public/marques/*.svg, cadrés serrés depuis src/plateformes/marques.js. */}
               <div className="av-marques" data-marques="">
                 <span className="av-marques-label">{tr('accueil.marques.label')}</span>
-                <span className="av-marque-site av-marque-vinted" data-plateforme-ouverte="vinted"><i aria-hidden="true" />Vinted</span>
+                <span className="av-marque-site av-marque-vinted" role="img" aria-label="Vinted" data-plateforme-ouverte="vinted"><i aria-hidden="true" /></span>
                 {PLATEFORMES_BIENTOT_PUBLIC.includes('ebay') ? null : <span className="av-marque-site av-marque-ebay" role="img" aria-label="eBay" data-plateforme-ouverte="ebay"><i aria-hidden="true" /></span>}
                 {/* (22 déc., Julien) Leboncoin, eBay et Vestiaire Collective : « Bientôt » (api/_lib/plateformes-ouvertes.js, la vue
                     d'un client) — jamais présentés comme déjà disponibles. */}

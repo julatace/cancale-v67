@@ -225,11 +225,11 @@ const CAS = {
   async jamais(b, L) {
     const { ctx, pg, errs } = await ouvrir(b, L);
     await pg.waitForTimeout(3000); const t0 = Date.now(); await taper(pg, '[data-vn-imprimer-ligne*="9202"], [data-vn-rang*="9202"] [data-vn-imprimer-ligne]');
-    const q = await attendreQue(pg, async () => /Offre pas encore lue/.test(await texte(pg)), 25000), ms = Date.now() - t0; await photo(pg, 'jamais-1-question');
+    const q = await attendreQue(pg, async () => /Ton abonnement se charge encore/.test(await texte(pg)), 25000), ms = Date.now() - t0; await photo(pg, 'jamais-1-question');
     dit(q && ms >= 7000 && ms < 20000 && (await nPdf(pg)) === 0, 'jamais : au bout de 8 s, la question ; rien d’imprimé', JSON.stringify({ q, ms }));
     await pg.evaluate(() => { const x = [...document.querySelectorAll('button')].filter((e) => e.innerText.trim() === 'Attendre').pop(); if (x) x.click(); }); await pg.waitForTimeout(1500);
     dit((await nPdf(pg)) === 0, 'jamais : « Attendre » n’imprime rien', String(await nPdf(pg)));
-    await taper(pg, '[data-vn-imprimer-ligne*="9202"], [data-vn-rang*="9202"] [data-vn-imprimer-ligne]'); await attendreQue(pg, async () => /Offre pas encore lue/.test(await texte(pg)), 25000);
+    await taper(pg, '[data-vn-imprimer-ligne*="9202"], [data-vn-rang*="9202"] [data-vn-imprimer-ligne]'); await attendreQue(pg, async () => /Ton abonnement se charge encore/.test(await texte(pg)), 25000);
     await pg.evaluate(() => { const x = [...document.querySelectorAll('button')].filter((e) => e.innerText.trim() === 'Imprimer sans numéro').pop(); if (x) x.click(); });
     await attendreQue(pg, async () => (await nPdf(pg)) > 0, 30000); const p = await pagesDe(pg, 'jamais', '__pdfs', '9202');
     dit(p.length && /Bravo/.test(p.join(' ')) && !/N°/.test(p.join(' ')), 'jamais : « Imprimer sans numéro » ⇒ le titre seul, demandé par lui', JSON.stringify(p.map((x) => x.slice(0, 100))));

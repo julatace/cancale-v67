@@ -8,6 +8,7 @@
 //    node scripts/audit-prorata.cjs --tableau    + le tableau des parcours (Markdown)
 //    node scripts/audit-prorata.cjs --mutation   chaque règle réaffaiblie doit rendre l'audit ROUGE
 'use strict';
+process.env.VRM_PAIEMENTS_OUVERTS = '1';   // (1er janv. 2027) ce contrôle juge la caisse OUVERTE ; fermée : audit-interrupteur-paiements.cjs
 const path = require('path');
 const RACINE = process.env.AUDIT_RACINE || path.join(__dirname, '..');
 const { monde, JOUR, B } = require('./_stripe-prorata.cjs');

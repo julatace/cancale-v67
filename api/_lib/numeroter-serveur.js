@@ -225,7 +225,9 @@ export async function routeNumeroter(req, res, corps, deps) {
   const acc = await deps.accesDe(req);
   if (acc === undefined) return rendre(503, { ok: false, raison: 'pas-su' });
   const p = await deps.planDe(u.id, acc);
-  if (!p || p.plan == null) return rendre(503, { ok: false, raison: 'pas-su' });
+  // (1er janv. 2027, offres) Un plan `null` n'est « pas su » que si rien n'a été LU : abonnement pas exigé, ou ancien abonné au plan sans nom
+  // (sa ligne est lue) ⇒ tout est ouvert (`numerosVrmPermis(null)`), comme dans l'app. Avant : 503 sans fin, même à un Pro.
+  if (!p || p.pasSu || (p.plan == null && acc.obligatoire !== false && !(p.ligne && typeof p.ligne === 'object'))) return rendre(503, { ok: false, raison: 'pas-su' });
   // La numérotation VRM selon l'offre (plan-regle.js `numerosVrm`) : Gratuit et 9,99 € n'en reçoivent aucun.
   if (acc.obligatoire === true && acc.proprietaire !== true && acc.acces !== true) return rendre(403, { ok: false, raison: 'offre' });
   if (!attributionPermise(p.plan)) return rendre(403, { ok: false, raison: 'offre' });

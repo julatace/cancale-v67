@@ -32,6 +32,7 @@ if (MUT) {
   fs.writeFileSync(path.join(tmp, 'package.json'), '{"type":"module"}');
   const remplace = (f, a, b) => { const p = path.join(tmp, f); const s = fs.readFileSync(p, 'utf8'); if (!s.includes(a)) { console.log('mutation introuvable : ' + a); process.exit(2); } fs.writeFileSync(p, s.split(a).join(b)); };
   if (MUT === 'deux') remplace('src/ebay/vintedVersEbay.js', 'if (dejaTente([V, ...arr(vves)], id, num)) continue;', '');
+  if (MUT === 'offre') remplace('api/_lib/ebay-automatismes.js', 'if (R.vinted.actif && k.deuxSites === false)', 'if (false)');
   if (MUT === 'plancher') remplace('src/ebay/vintedVersEbay.js', 'plancher: { c: pl.c, de: pl.de }, plancherLu: true', 'plancher: null, plancherLu: true');
   if (MUT === 'defaut') remplace('src/ebay/automatismes.js', 'vinted: { actif: vi.actif === true,', 'vinted: { actif: vi.actif !== false,');
   if (MUT === 'passu') {
@@ -182,7 +183,7 @@ const clone = (x) => (x == null ? x : JSON.parse(JSON.stringify(x)));
   };
   const COMPTE = { principal: true, cle: '', suffixe: '', site: 'FR', pseudo: 'banc' };
   const deps = () => ({ owner: OWNER, compte: COMPTE, suffixe: '', lireDonnee, modifierDonnee, lireReglageVendeur, lireProjection, accessToken: async () => ({ ok: true, token: 'at-banc' }),
-    lireComptes: async () => [COMPTE], comptesActifs: (r) => r, fetcher, maintenant: Date.now() });
+    lireComptes: async () => [COMPTE], comptesActifs: (r) => r, fetcher, maintenant: Date.now(), deuxSites: async () => true });   // l'offre n'est pas lue sur le vrai réseau (C6 la joue)
   const passer = () => A.passerUnCompte(deps());
   const adds = () => appels.filter((a) => a.appel === 'AddFixedPriceItem');
   const route = A.creerAutomatismesEbay({ lireDonnee, modifierDonnee, lireReglageVendeur, lireProjection, accessToken: async () => ({ ok: true, token: 'at-banc' }), lireComptes: async () => [COMPTE], comptesActifs: (r) => r, fetcher, marche: () => ({ siteId: '71', marketplace: 'EBAY_FR', devise: 'EUR', pays: 'FR', lieu: 'France', langue: 'fr-FR' }) });
@@ -372,6 +373,16 @@ const clone = (x) => (x == null ? x : JSON.parse(JSON.stringify(x)));
     ajouter('9105', 'B65', '60.0'); appels.length = 0;
     await passer();
     dit(!adds().some((a) => /VRM-B65/.test(a.corps)), 'H9 aucune marque possible (N° à lettres) ⇒ rien ne part', String(adds().length));
+  });
+
+  // (1er janv. 2027, v21-offres-serveur) L'OFFRE : ce moteur relie Vinted ET eBay (Elite). Resté allumé après une descente ⇒ rien ne part, dit.
+  await essaie('C6', async () => {
+    remettre(); await allumer(); await passer(); ajouter('9013', '43', '60.0'); appels.length = 0;
+    await A.passerUnCompte({ ...deps(), deuxSites: async () => false });
+    const dit0 = store[A.ID_AUTO].journal.filter((e) => e.moteur === 'vinted' && e.etat === 'saute').map((e) => e.raison), n0 = adds().length;
+    await A.passerUnCompte({ ...deps(), deuxSites: async () => true });
+    dit(n0 === 0 && dit0.includes('offre') && adds().length === 1, 'C6 une offre à un seul site : aucune publication, « offre » au journal ; les deux sites : elle part', JSON.stringify({ n0, dit0, n1: adds().length }));
+    remettre();
   });
 
   console.log(`\n${ok} ✅ · ${ko} ❌${MUT ? ' (mutation ' + MUT + ')' : ''}`);

@@ -70,7 +70,9 @@ const jourCourt = (iso) => { const [, m, d] = iso.split('-').map(Number); return
 // liste d'événements { uid, type, titre, jour, at?, note }.
 //   · `at` (ms) : l'heure LUE de la limite ⇒ événement à l'heure ;
 //   · sans `at` : journée entière.
-export function echeancesAgenda(main, maintenant = Date.now()) {
+// (1er janv. 2027, offres) `compta: false` (Starter : `fonctionFermee(owner, 'compta')`) ⇒ sans l'échéance URSSAF, comme le rappel du cron ;
+// les envois, les retraits et SES rappels restent.
+export function echeancesAgenda(main, maintenant = Date.now(), { compta = true } = {}) {
   const m = main && typeof main === 'object' ? main : {};
   const out = [];
   const aujourdhui = jourParisDe(maintenant);
@@ -78,7 +80,7 @@ export function echeancesAgenda(main, maintenant = Date.now()) {
 
   // 1. URSSAF — micro-entrepreneur seulement, le régime n'est jamais deviné.
   // (22 déc., international-22dec) Hors de France : aucune échéance URSSAF.
-  if (m.regime === 'micro' && !horsFrance(m.pays || 'FR')) {
+  if (compta && m.regime === 'micro' && !horsFrance(m.pays || 'FR')) {
     const freq = m.freq === 'mensuel' ? 'mensuel' : 'trimestriel';
     const declare = m.declare && typeof m.declare === 'object' ? m.declare : {};
     const [y, mo, d] = aujourdhui.split('-').map(Number);
@@ -195,7 +197,8 @@ export async function traiterAgenda(deps) {
       main = j[0] || {};
     } catch (_) { return { status: 503, type: 'texte', body: 'Réessaie dans un instant.' }; }
     const maintenant = deps.maintenant || Date.now();
-    return { status: 200, type: 'ics', body: fichierIcs(echeancesAgenda(main, maintenant), maintenant) };
+    const compta = !(deps.horsOffre && (await deps.horsOffre(v.owner)) === true);
+    return { status: 200, type: 'ics', body: fichierIcs(echeancesAgenda(main, maintenant, { compta }), maintenant) };
   }
 
   // 2. Le réglage, sur SA session (l'identifiant vient du jeton vérifié).

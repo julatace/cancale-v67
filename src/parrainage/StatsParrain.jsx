@@ -19,8 +19,11 @@ const jour = (iso) => (iso ? dateLoc(String(iso).slice(0, 10) + 'T12:00:00Z', { 
 const moisCourt = (m) => (/^\d{4}-\d{2}$/.test(String(m || '')) ? dateLoc(new Date(m + '-15T12:00:00Z'), { month: 'short', year: 'numeric' }) : '');
 const lettreMois = (m) => (/^\d{4}-\d{2}$/.test(String(m || '')) ? dateLoc(new Date(m + '-15T12:00:00Z'), { month: 'short' }) : '');
 
-// Le nom d'une offre (Gratuit, Extension, Une plateforme, Toutes les plateformes) et son rythme.
-export const nomOffre = (o) => (o && o.plan ? tr('parrain.offre.' + (['gratuit', 'extension', 'solo', 'pro'].includes(o.plan) ? o.plan : 'solo')) : '');
+// Le nom d'une offre, celui des cartes (`offres.nomCourt.*` : Gratuit, Starter, Pro, Elite), et son rythme. Seul l'ancien `solo`, plus vendu, a
+// son texte ici. (1er janv. 2027) Avant : « Extension », « Toutes les plateformes » pour Pro, et un filleul Elite dit « Une plateforme ».
+const OFFRES_NOMMEES = ['gratuit', 'extension', 'pro', 'illimite'];
+export const nomPlan = (plan) => (OFFRES_NOMMEES.includes(plan) ? tr('offres.nomCourt.' + plan) : tr('parrain.offre.solo'));
+export const nomOffre = (o) => (o && o.plan ? nomPlan(o.plan) : '');
 export const offreEtRythme = (o) => {
   if (!o || !o.plan) return '';
   if (o.plan === 'gratuit') return nomOffre(o);
@@ -213,5 +216,5 @@ export function VirementsRecus({ versements }) {
 // ── ADMIN (Julien) : la répartition des filleuls d'un parrain par offre ──────
 export function phraseParOffre(o) {
   if (!o) return '';
-  return ['essai', 'extension', 'solo', 'pro', 'gratuit'].filter((k) => o[k] > 0).map((k) => `${o[k]} ${k === 'essai' ? tr('parrain.admin.enEssai') : tr('parrain.offre.' + k)}`).join(' · ');
+  return ['essai', 'extension', 'solo', 'pro', 'illimite', 'gratuit'].filter((k) => o[k] > 0).map((k) => `${o[k]} ${k === 'essai' ? tr('parrain.admin.enEssai') : nomPlan(k)}`).join(' · ');
 }
