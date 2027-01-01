@@ -28,7 +28,10 @@ export const RE_ENGAGE = /supprim|envo[iy]|accept|refus|pa[iy]e|publi|republi|re
 const txt = (s) => String(s || '').replace(/\s+/g, ' ').trim();
 const nomDe = (e) => txt(e.getAttribute('aria-label') || e.textContent).slice(0, 120);
 // Les repères stables : ni l'état (choisi, ouvert…), ni un nombre d'affichage qui a pu changer depuis la copie.
-const IGNORES = /^data-(copie|touche|vu|n-photo|vrm-d\d|banc|n-etat|attente)/;
+// (1er janv. 2027) …ni ce que la COPIE retire (src/copieEcran.js `DATA_INTERDITS`) : la barre d'onglets y perd `data-n-onglet`, son vrai bouton n'était donc
+// JAMAIS reconnu — un toucher sur « Argent » pendant l'ouverture s'enfonçait puis se perdait. `fiche-ligne` / `fiche-paire` restent comparés exprès : ils
+// disent QUEL article, et la copie ne le sait plus ⇒ rien n'est touché (§5). Banc copie-premier-toucher.cjs, audit-toucher-copie.cjs.
+const IGNORES = /^data-(copie|touche|vu|n-photo|vrm-d\d|banc|n-etat|attente|demarrage|n-onglet$|reactroot)/;
 const reperes = (e) => [...e.attributes].filter((a) => a.name.startsWith('data-') && !IGNORES.test(a.name)).map((a) => a.name + '=' + (/^\d{1,4}$/.test(a.value) ? '#' : a.value)).sort().join('|');
 // La rangée : le plus proche ancêtre dont un repère porte un identifiant (cinq chiffres ou plus, ou un n° de suivi).
 export function rangeeDe(e, borne) {
