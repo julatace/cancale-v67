@@ -123,14 +123,21 @@ const fermerFeuilles = async (pg) => { for (let i = 0; i < 3; i++) { await pg.ke
             // (30 déc., CI : « 0 », mesuré ici 2 entrées sur 8 avec le menu FERMÉ 10 s après le toucher) Un toucher pris pendant que la liste se
             // redessine referme le menu, comme au premier bloc : on retouche tant que l'entrée n'est pas MONTRÉE (3 fois au plus, 5 s chacune).
             // Jamais un toucher sur un menu déjà ouvert (il le fermerait). L'assertion (une seule entrée ouvre la fiche) est inchangée.
-            for (let k = 0; k < 3; k++) {
-              if (await pg.locator(`[data-tt-plus-choix="${cle}"]`).filter({ visible: true }).count()) break;
-              await pg.evaluate(() => { const b = [...document.querySelectorAll('[data-tt-plus]')].find((e) => e.getClientRects().length && !e.closest('[inert], [aria-hidden="true"]')); if (b) b.click(); });
-              await pg.locator(`[data-tt-plus-choix="${cle}"]`).filter({ visible: true }).first().waitFor({ timeout: 5000 }).catch(() => {});
+            // (1er janv. 2027, CI : « 0 » encore) Le menu pouvait se refermer ENTRE « montrée » et le toucher (un délai fixe de 400 ms les séparait) : le clic
+            // attendait alors 15 s un menu fermé, sans le rouvrir. Le signal est le toucher REÇU par l'entrée : rouvrir, toucher, jusqu'à ce qu'il le soit (45 s au plus).
+            const entree = pg.locator(`[data-tt-plus-choix="${cle}"]`).filter({ visible: true });
+            let touchee = false, eteinte = false;
+            for (const t0 = Date.now(); !touchee && Date.now() - t0 < 45000;) {
+              if (!await entree.count()) {
+                await pg.evaluate(() => { const b = [...document.querySelectorAll('[data-tt-plus]')].find((e) => e.getClientRects().length && !e.closest('[inert], [aria-hidden="true"]')); if (b) b.click(); });
+                await entree.first().waitFor({ timeout: 5000 }).catch(() => {});
+              }
+              // Une entrée ÉTEINTE (geste qui demande l'extension, absente ici) ne reçoit aucun toucher : elle n'ouvre pas la fiche, c'est su.
+              if (await entree.first().getAttribute('data-tt-plus-permis', { timeout: 500 }).catch(() => null) === 'non') { eteinte = true; break; }
+              touchee = await entree.first().click({ timeout: 2000 }).then(() => true, () => false);
             }
-            await pg.waitForTimeout(400);
-            const avant = await pg.evaluate(() => location.href + '|' + document.querySelectorAll('[data-fd-actions-ouvrir], [data-fiche-ecran], [data-fd-v4-plus]').length);
-            await pg.locator(`[data-tt-plus-choix="${cle}"]`).filter({ visible: true }).first().click({ timeout: 15000 }).catch(() => {});
+            if (eteinte) { vues.push(cle + ' éteinte'); continue; }
+            if (!touchee) dit(false, `${vue} N4 : l'entrée « ${cle} » se touche`, 'menu refermé à chaque essai pendant 45 s');
             // (robustesse CI lent) on ATTEND vraiment que la fiche s'ouvre (jusqu'à 4 s) au lieu d'un délai fixe de 1,5 s :
             // sur le runner lent, le rendu de la fiche dépassait 1,5 s ⇒ le banc voyait « 0 ». L'assertion (une seule entrée
             // ouvre la fiche) est inchangée : une entrée qui N'ouvre PAS la fiche rend `false` au bout du délai, comme avant.
@@ -142,7 +149,6 @@ const fermerFeuilles = async (pg) => { for (let i = 0; i < 3; i++) { await pg.ke
             vues.push(cle + (fiche ? '→fiche' : ''));
             if (fiche) versFiche++;
             if (cle === (cles || [])[0]) await pg.screenshot({ path: path.join(CAPT, `annonces-nouvel-article-${vue}-ligne.png`) });
-            void avant;
             await fermerFeuilles(pg);
             await pg.goto(`http://localhost:${P.PORT}/?tab=annonces`).catch(() => {});
             await pg.waitForSelector('[data-tt-plus]', { timeout: 30000 }).catch(() => {});
