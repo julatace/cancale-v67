@@ -1,7 +1,7 @@
 // Banc : FACTURES PRO, LOT Q (10 nov.) — Argent → Factures : « À envoyer » (prouvées ⇒
 // « Tout envoyer » confirmé ; pas prouvées ⇒ la raison ; vente annulée ⇒ l'avoir PROPOSÉ),
 // le registre d'une période (trous dits) et son zip (PDF + CSV) relu ; « Ma facture » :
-// l'envoi automatique ÉTEINT par défaut, allumé seulement après SA confirmation, la pause dite.
+// l'envoi automatique allumé par défaut (décision de Julien, 11 déc.), arrêté d'un toucher, rallumé après SA confirmation, la pause dite.
 // Données INVENTÉES (dépôt public), aucune ligne en base réelle.
 // Il juge la RÈGLE (data-*, requêtes, octets du zip), au téléphone (390 tactile) et sur
 // ordinateur (1512), en clair ET en sombre ; 44 px, aucun débordement, aucune erreur.
@@ -250,7 +250,15 @@ const confirmer = async (pg, nom) => { const b = pg.getByRole('button', { name: 
         if (!tel && !(await pg.locator('[data-fp-auto]').isVisible().catch(() => false))) await pg.getByRole('button', { name: 'Ma facture' }).first().click();
         const a = pg.locator('[data-fp-auto]');
         await a.waitFor({ timeout: 8000 });
-        dit(await a.getAttribute('data-fp-auto') === 'off' && !(await a.locator('[data-fp-auto-case]').isChecked()), '7. l’envoi automatique est ÉTEINT par défaut');
+        // (11 déc., décision de Julien) Automatique PAR DÉFAUT ; l'arrêter tient en un toucher et s'écrit ; le rallumer demande SA confirmation.
+        dit(await a.getAttribute('data-fp-auto') === 'on' && await a.locator('[data-fp-auto-case]').isChecked(), '7. l’envoi automatique est allumé par défaut (décision du 11 déc.)');
+        dit(!/1970|Invalid|undefined|NaN|le ,|le \.|Depuis le *·/.test(await a.innerText()), '7. jamais allumé à la main : aucune date inventée ni vide', (await a.innerText()).replace(/\s+/g, ' ').slice(0, 200));
+        ecritures = [];
+        await a.locator('[data-fp-auto-case]').click();
+        await pg.waitForFunction(() => document.querySelector('[data-fp-auto="off"]'), null, { timeout: 4000 });
+        for (let t = 0; t < 80 && !ecritures.some((e) => /vrm_pro_facture/.test(e.url + e.corps) && /"demander"/.test(e.corps)); t++) await pg.waitForTimeout(100);
+        dit(ecritures.some((e) => /vrm_pro_facture/.test(e.url + e.corps) && /"demander"/.test(e.corps)), '7. un toucher l’arrête, et c’est écrit');
+        await pg.waitForTimeout(900);
         ecritures = [];
         await a.locator('[data-fp-auto-case]').click();
         await pg.getByRole('button', { name: 'Activer', exact: true }).last().waitFor({ timeout: 4000 });

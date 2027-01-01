@@ -230,7 +230,7 @@ button.vrm-fp-rangee:active { background: var(--w-remplir, rgba(120,120,128,.12)
   font: inherit; font-size: 15px; font-weight: 600; background: var(--n-gris-fond); color: var(--n-encre-2); cursor: pointer; }
 .vrm-fa-chip[aria-pressed="true"] { background: var(--n-accent); color: var(--n-sur-accent); }
 .vrm-fa-chip-n { font-weight: 500; opacity: .75; font-variant-numeric: tabular-nums; }
-@media (pointer: coarse) { .vrm-fa-chip { min-height: 44px; } }
+@media (pointer: coarse) { .vrm-fa-chip { min-height: 44px; } .vrm-fb-langue > .vrm-fb-puce { min-height: 44px; box-sizing: border-box; } }
 /* (29 nov., lot factures-acheteur-2) La langue du texte proposé : 5 choix en rangée qui se replie (44 px au doigt). */
 .vrm-fp-langues { display: flex; flex-wrap: wrap; gap: 6px; }
 .vrm-fp-langues > button { min-height: 44px; padding: 0 12px; border-radius: 10px; border: 1px solid var(--vrm-line); background: var(--vrm-bg); color: var(--vrm-ink); font: inherit; font-size: 14px; cursor: pointer; }
@@ -281,7 +281,7 @@ button.vrm-fp-rangee:active { background: var(--w-remplir, rgba(120,120,128,.12)
 .vrm-fb-details { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 140px), 1fr)); gap: 10px; }
 .vrm-fb-langue { display: grid; justify-items: start; gap: 4px; }
 .vrm-fb-puce { position: relative; display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 14px; border-radius: 999px; border: 1px solid var(--vrm-line); background: var(--vrm-surface, transparent); color: var(--vrm-ink); font-size: 14px; font-weight: 600; cursor: pointer; }
-.vrm-fb-puce select { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; font-size: 16px; }
+.vrm-fb-puce select { position: absolute; inset: -1px; width: calc(100% + 2px); height: calc(100% + 2px); opacity: 0; cursor: pointer; font-size: 16px; }
 .vrm-fb-puce:focus-within { box-shadow: 0 0 0 3px color-mix(in srgb, var(--vrm-accent) 30%, transparent); border-color: var(--vrm-accent); }
 .vrm-fb-langue-s { font-size: 12px; color: var(--vrm-muted); padding-left: 4px; }
 .vrm-fb-registre { list-style: none; margin: 0; padding: 0; display: grid; }
