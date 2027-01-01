@@ -20,6 +20,7 @@ const MUTS = {
   'motif-relu': ['api/_lib/ebay-relecture.js', ' && o._annulationEtat !== etat(o)', ''],
   'sans-plafond': ['api/_lib/ebay-relecture.js', '.slice(0, MOTIFS_MAX)', ''],
   'etiquette-supposee': ['api/_lib/ebay-a-expedier.js', '  if (!v.length) return null;', "  if (!v.length) return 'ebay';"],
+  'versements-anciens': ['api/_lib/ebay-tableau.js', '&limit=200`, token', '&limit=50&sort=payoutDate`, token'],
   'appel-arrete': ['api/_lib/ebay-photo.js', "'https://apim.ebay.com/commerce/media/v1_beta/image'", "'https://api.ebay.com/ws/UploadSiteHostedPictures'"],
 };
 if (process.argv.includes('--prouve')) {
@@ -98,6 +99,24 @@ process.env.SUPABASE_URL = 'https://banc.supabase.co'; process.env.SUPABASE_SERV
     const c = X.colisEbay([o('EBAY')]);
     dit(c.aPoster.length === 1 && c.aPoster[0].etiquette === 'ebay', 'E2 le colis à poster le porte', JSON.stringify(c.aPoster[0] && c.aPoster[0].etiquette));
     dit(/data-colis-ebay-etiquette=/.test(fs.readFileSync(path.join(RACINE, 'src/ecrans/Comptabilite.jsx'), 'utf8')), 'E3 la ligne du colis eBay le dit');
+  });
+
+  // getPayouts : 200 par page au plus, 20 par défaut, du plus récent au plus ancien SAUF `sort=payoutDate` (croissant) — comme le dit la documentation.
+  await essaie('V', async () => {
+    const T = await imp('api/_lib/ebay-tableau.js'); const pages = [];
+    const versements = Array.from({ length: 85 }, (_, i) => ({ payoutId: 'P' + i, payoutStatus: 'SUCCEEDED', payoutDate: jour(i), amount: { value: '10.00', currency: 'EUR' } }));
+    const fetcher = async (url) => {
+      const u = new URL(url), js = (x) => new Response(JSON.stringify(x), { status: 200 }), n = Number(u.searchParams.get('limit') || 20);
+      if (/\/payout$/.test(u.pathname)) { const l = u.searchParams.get('sort') === 'payoutDate' ? versements.slice().reverse() : versements; return js({ payouts: l.slice(0, Math.min(200, n)), total: l.length }); }
+      if (/\/transaction$/.test(u.pathname)) { pages.push(n); return js({ transactions: [], total: 0 }); }
+      return js({ totalFunds: { value: '5', currency: 'EUR' }, availableFunds: { value: '5', currency: 'EUR' }, fundsOnHold: { value: '0', currency: 'EUR' }, processingFunds: { value: '0', currency: 'EUR' } });
+    };
+    const t = T.creerTableauEbay({ accessToken: async () => ({ ok: true, token: 'AT' }), tradingCall: async () => ({ ok: false, status: 0 }), lireXml: () => null, fetcher });
+    const r = await t.lireArgent('AT');
+    dit(Array.isArray(r.versements) && r.versements.some((x) => x.id === 'P0') && r.versements.length === 85, 'V1 85 versements en 90 jours : le dernier arrivé est lu, aucun ne manque', JSON.stringify([r.raison, (r.versements || []).length, ((r.versements || [])[0] || {}).id]));
+    const p = await t.paiements({}, {});
+    dit(JSON.stringify(p.body).includes('"P0"'), 'V2 l\'écran des paiements montre le dernier versement', JSON.stringify(p.body).slice(0, 200));
+    dit(pages.length > 0 && pages.every((n) => n === 1000), 'V3 1 000 mouvements par page (le maximum documenté)', pages.join(','));
   });
 
   await essaie('R', async () => {

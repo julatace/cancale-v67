@@ -350,20 +350,22 @@ export function creerTableauEbay({ accessToken, tradingCall, lireXml, apiOrigin 
   };
   const jour = (t) => new Date(t).toISOString().slice(0, 10);
 
-  // ── L'argent : solde + versements (90 j) + transactions (90 j, 3 pages de 200 au plus).
+  // ── L'argent : solde + versements (90 j) + transactions (90 j, 3 pages de 1 000 au plus, le maximum documenté).
+  // (1er janv. 2027) `sort=payoutDate` = du plus ANCIEN au plus récent (documentation getPayouts) : avec 50 par page, un vendeur versé chaque
+  // jour ne voyait pas ses DERNIERS versements. Sans `sort`, eBay rend les plus récents d'abord ; 200 = le maximum documenté.
   async function lireArgent(token, { leger = false } = {}) {
     const fin = maintenant(), debut = fin - 90 * 86400000;
     const plage = `[${new Date(debut).toISOString()}..${new Date(fin).toISOString()}]`;
     const [s, p] = await Promise.all([
       json(`${apizOrigin}/sell/finances/v1/seller_funds_summary`, token, { signer: true }),
-      json(`${apizOrigin}/sell/finances/v1/payout?filter=${encodeURIComponent('payoutDate:' + plage)}&limit=50&sort=payoutDate`, token, { signer: true }),
+      json(`${apizOrigin}/sell/finances/v1/payout?filter=${encodeURIComponent('payoutDate:' + plage)}&limit=200`, token, { signer: true }),
     ]);
     const out = { solde: null, versements: null, transactions: null, raison: null, erreur: null };
     if (s.ok) out.solde = soldeEbay(s.data); else Object.assign(out, (() => { const x = raison(s, 'ton solde eBay', true); return { raison: x.raison, erreur: x.erreur }; })());
     if (p.ok) out.versements = versementsEbay(p.data); else if (!out.raison) { const x = raison(p, 'tes virements eBay', true); out.raison = x.raison; out.erreur = x.erreur; }
     if (leger || out.raison) return out;
     const tr = [], bruts = [];
-    let url = `${apizOrigin}/sell/finances/v1/transaction?filter=${encodeURIComponent('transactionDate:' + plage)}&limit=200`;
+    let url = `${apizOrigin}/sell/finances/v1/transaction?filter=${encodeURIComponent('transactionDate:' + plage)}&limit=1000`;
     for (let page = 0; page < 3 && url; page++) {
       const r = await json(url, token, { signer: true });
       if (!r.ok) { const x = raison(r, 'le détail de tes ventes eBay', true); out.raison = x.raison; out.erreur = x.erreur; return out; }
@@ -399,13 +401,13 @@ export function creerTableauEbay({ accessToken, tradingCall, lireXml, apiOrigin 
     const plage = `[${new Date(debut).toISOString()}..${new Date(fin).toISOString()}]`;
     const [s, p] = await Promise.all([
       json(`${apizOrigin}/sell/finances/v1/seller_funds_summary`, a.token, { signer: true }),
-      json(`${apizOrigin}/sell/finances/v1/payout?filter=${encodeURIComponent('payoutDate:' + plage)}&limit=50&sort=payoutDate`, a.token, { signer: true }),
+      json(`${apizOrigin}/sell/finances/v1/payout?filter=${encodeURIComponent('payoutDate:' + plage)}&limit=200`, a.token, { signer: true }),
     ]);
     const solde = s.ok ? soldeEbay(s.data) : null;
     if (!solde) { const x = s.ok ? { raison: 'illisible', erreur: "Réponse d'eBay illisible pour ton solde." } : raison(s, 'ton solde eBay', true); return { status: 200, body: { ok: false, reason: x.raison, error: x.erreur } }; }
     const versements = p.ok ? versementsEbay(p.data) : null;
     const koVersements = versements ? null : (p.ok ? { raison: 'illisible', erreur: "Réponse d'eBay illisible pour tes virements." } : raison(p, 'tes virements eBay', true));
-    let retenues = [], koRetenues = null, url = `${apizOrigin}/sell/finances/v1/transaction?filter=${encodeURIComponent('transactionStatus:{FUNDS_ON_HOLD}')}&limit=200`;
+    let retenues = [], koRetenues = null, url = `${apizOrigin}/sell/finances/v1/transaction?filter=${encodeURIComponent('transactionStatus:{FUNDS_ON_HOLD}')}&limit=1000`;
     for (let page = 0; page < 3 && url; page++) {
       const r = await json(url, a.token, { signer: true });
       if (!r.ok) { koRetenues = raison(r, 'le détail de ton argent retenu', true); break; }
