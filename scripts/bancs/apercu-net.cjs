@@ -149,6 +149,8 @@ async function ouvrir(b, { tactile, LIGNES, regle, video, papier = 'normale', nu
     return j([]);
   });
   await pg.route('**/api/**', (r) => r.fulfill({ status: 200, contentType: 'application/json', body: '{"pret":true}' }));
+  // (1er janv.) L'étiquette attend l'offre (audit-tampon-attend) : sans réponse d'abonnement, VRM demande « Offre pas encore lue » avant l'aperçu.
+  await require('./_ebay-ouvert.cjs').ebayOuvertBanc(pg);
   ctx.on('page', (p) => { if (p !== pg) p.close().catch(() => {}); });
   await srvPret;
   await pg.goto(`http://localhost:${PORT}/?tab=${onglet}`, { waitUntil: 'domcontentloaded' });
