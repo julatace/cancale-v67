@@ -335,8 +335,9 @@
     //    vente » à côté de « 60 € vendus aujourd'hui ». Rien envoyé depuis ⇒ « — », la date, et VRM à ouvrir ; la période d'avant à un toucher.
     if (!m.n) {
       const min = new Date(); min.setHours(0, 0, 0, 0);
-      const ancien = !!ST.pa && ST.pa < min.getTime() && !(m.b && m.b.a <= ST.pa), av = m.precedente ? `<button type="button" class="ge-bt" data-ge-va="-1">${esc(T('ge_voir_p', { p: nomP(m.precedente) }))}</button>` : '';
-      return tete + coup(P) + `<section class="ge-b" data-ge-vide="${ancien ? 'ancien' : 'zero'}"><div class="ge-gr">${ancien ? '—' : '0'}</div><small>${esc(ancien ? T('ge_envoi_ancien', { d: jour(ST.pa) }) : T('ge_aucune_p'))}</small><div class="ge-rg">${av}${ancien ? lien('sales', 'ge_ouvrir_vrm', false) : ''}</div></section>`;
+      const vj = O.venduJour ? O.venduJour() : null, retard = !!(vj && vj.n > 0 && ST.pa && (!ST.site || ST.site === 'Vinted') && !(m.b && m.b.a <= min.getTime()));   // VRM a envoyé CE matin, avant la vente que le panneau a déjà lue
+      const ancien = retard || (!!ST.pa && ST.pa < min.getTime() && !(m.b && m.b.a <= ST.pa)), dE = jour(ST.pa) + (ST.pa < min.getTime() ? '' : ', ' + new Date(ST.pa).toLocaleTimeString(loc(), { hour: '2-digit', minute: '2-digit' })), av = m.precedente ? `<button type="button" class="ge-bt" data-ge-va="-1">${esc(T('ge_voir_p', { p: nomP(m.precedente) }))}</button>` : '';
+      return tete + coup(P) + `<section class="ge-b" data-ge-vide="${ancien ? 'ancien' : 'zero'}"><div class="ge-gr">${ancien ? '—' : '0'}</div><small>${esc(ancien ? T('ge_envoi_ancien', { d: dE }) : T('ge_aucune_p'))}</small><div class="ge-rg">${av}${ancien ? lien('sales', 'ge_ouvrir_vrm', false) : ''}</div></section>`;
     }
     const k = m.cascade;
     const V1 = [], V2 = [], V3 = [], V4 = [], tv = T('ge_k_ventes'), pcV = (v, n) => Math.round(v / Math.max(1, n) * 100) + PS();

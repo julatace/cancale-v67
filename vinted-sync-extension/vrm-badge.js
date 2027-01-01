@@ -12911,7 +12911,7 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
     return mails9V;
   }
   // Ce que les pages « Gestion » demandent au panneau : se redessiner (si la page est encore là), le fond, le dressing déjà lu.
-  const outilsGestion9 = (e) => ({ rendre: () => { if (GESTION9.includes(ongletListe)) rendre(); }, stock: stockCalc9, listes: () => listes, semaine: () => (e && e.site && e.site.semaine) || null, etroit: () => window.innerWidth < 760,
+  const outilsGestion9 = (e) => ({ venduJour: () => { const v = vendu9(); return v && !v.pasSu ? v : null; }, rendre: () => { if (GESTION9.includes(ongletListe)) rendre(); }, stock: stockCalc9, listes: () => listes, semaine: () => (e && e.site && e.site.semaine) || null, etroit: () => window.innerWidth < 760,
     demander: (m, cb) => { try { chrome.runtime.sendMessage({ from: 'vrm-badge', ...m }, (r) => { void chrome.runtime.lastError; cb(r || null); }); } catch (_) { cb(null); } } });
   function brancherPages9(R) {
     if (globalThis.VRM_GESTION) globalThis.VRM_GESTION.brancher(R);

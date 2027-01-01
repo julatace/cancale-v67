@@ -32,7 +32,7 @@ données inventées. **Le code de l'extension a changé** : aucune version mont�
 | Accord, logo, arrêt | 7,5 | 9 | au téléphone la bulle du robot passait sous la question : il s'efface |
 
 ## Défauts trouvés et corrigés (rouge avant, vert après)
-Banc `scripts/bancs/ext-verite-panneau.cjs`, V1 à V18 : **35 verts** ; sur l'extension d'avant, **29 rouges**.
+Banc `scripts/bancs/ext-verite-panneau.cjs`, V1 à V19 : **39 verts** ; sur l'extension d'avant, **29 rouges**.
 1. **Faux zéro du Nouvel An** : Statistiques disait « 2027 · 0, aucune vente » à côté de « Vendu aujourd'hui 60 € ». Si VRM n'a rien
    envoyé depuis : « — », la date du dernier envoi, « Ouvrir VRM ». Même règle sur « Vendu » et « Reçu » en Comptabilité.
 2. **« au moins 0,00 € »** (interdit, §5) en Comptabilité ⇒ « — ».
@@ -47,6 +47,9 @@ Banc `scripts/bancs/ext-verite-panneau.cjs`, V1 à V18 : **35 verts** ; sur l'ex
    et l'Accueil à l'ouverture. Plus rien ne change de taille à l'appui ; les lignes et cases qui arrivent après gardent leur place.
 9. **Textes coupés** : huit choix dans les réglages d'automatisation (« Anti-… », « Dést… »), même à l'ordinateur ; au téléphone, « Mis à jou… »
    sur Annonces et Achats, qui dit maintenant « il y a 20 min ».
+
+10. **Statistiques « 0, aucune vente »** à côté de « Vendu aujourd'hui · 1 vente », quand VRM a envoyé ses chiffres le jour même AVANT la vente. Dit
+   maintenant « — » et l'heure du dernier envoi (V19 : 2 rouges sur le code d'avant ; une vieille période sans vente reste « 0 »).
 
 ## Chiffres égaux à l'app
 `audit-gestion-egalite` : mêmes centimes que `src/App.jsx` (à déclarer, cotisations, mois, année, seuils, export). Cet audit et le banc
@@ -89,3 +92,5 @@ sous-feuilles que le banc ne retrouve pas par son chemin (ouverts et vus à la m
 - `audit-coherence` ne conclut pas ici (copie partielle du dépôt : l'historique des versions publiées manque).
 - Au début, des bancs ont **tenté** de joindre `www.vinted.fr` (8 fois) et la base de production (5 fois) ; le réseau les a toutes
   refusées (403), rien n'est parti parmi celles relevées. La garde `_garde-reseau.cjs` les arrête maintenant avant la sortie.
+
+Captures (données inventées) : `captures-2027-01-01-extension/`. Disposition figée le 1er janvier pour la fiche du Chrome Web Store.
