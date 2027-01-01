@@ -12367,7 +12367,7 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
   // (26 déc.) CE QU'UN ACHETEUR A DÉJÀ PRIS CHEZ LUI (Pro) : compté par le fond, par identifiants (transaction ⇒ son acheteur) sur les
   //    ventes PROUVÉES. Une personne sans vente prouvée n'est pas un acheteur ; pas lu ⇒ « — ».
   let ach9, ach9At = 0;
-  function chargerAch9() { if (!enPro9() || LISTES || Date.now() - ach9At < 120000) return; ach9At = Date.now(); try { chrome.runtime.sendMessage({ from: 'vrm-badge', action: 'acheteursVue' }, (x) => { void chrome.runtime.lastError; ach9 = x && x.ok ? x : null; if (['ventes', 'messages', 'accueil'].includes(ongletListe)) rendre(); }); } catch (_) { ach9 = null; } }
+  function chargerAch9() { if (!enPro9() || LISTES || Date.now() - ach9At < 120000) return; ach9At = Date.now(); try { chrome.runtime.sendMessage({ from: 'vrm-badge', action: 'acheteursVue' }, (x) => { void chrome.runtime.lastError; ach9 = x && x.ok && x.gens && x.parConv ? x : null; if (['ventes', 'messages', 'accueil'].includes(ongletListe)) rendre(); }); } catch (_) { ach9 = null; } }
   // L'Accueil (Pro) : les derniers ACHETEURS — vente prouvée ⇒ transaction ⇒ identifiant (`acheteursVue`), jamais quelqu'un qui n'a fait
   //    qu'écrire. La conversation : la plus récente avec CET identifiant. Pas lu ⇒ null (« — »).
   function acheteursAccueil9(max) {
