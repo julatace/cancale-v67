@@ -34,6 +34,7 @@
 //  par `gesteVrm` — une lecture ratée (carte `null`) ne rend aucune opération.
 // ══════════════════════════════════════════════════════════════════════════
 import { coutsVente } from '../beneficePaire.js';
+import { clesMemeArticle } from './memeArticle.js';   // (1er janv. 2027) combien d'articles dans ces annonces
 
 export const SITES = ['vinted', 'leboncoin', 'ebay', 'vestiaire'];
 export const NOM_SITE = { vinted: 'Vinted', leboncoin: 'Leboncoin', ebay: 'eBay', vestiaire: 'Vestiaire' };
@@ -109,7 +110,7 @@ const rempli = (v) => v != null && str(v) !== '';
 // `slots`       : `vrm_slots` ({ [cléN°]: { m, i } }) · `cle` : l'identité d'un N° (`cleNum`)
 // `aVinted`     : le vendeur a-t-il des annonces Vinted ? (null = pas su) — décide « à relier ».
 // Rend { articles, parCle: Map, numerosEnDouble: Set }.
-export function construireArticles({ annonces, fiches = null, faits = null, achatsParNum = null, slots = null, cle = cleDefaut, aVinted = null, meubleDe = null } = {}) {
+export function construireArticles({ annonces, fiches = null, faits = null, achatsParNum = null, slots = null, cle = cleDefaut, aVinted = null, meubleDe = null, clePhoto = null, exemplaires = null, refus = null } = {}) {
   const A = arr(annonces).filter((a) => a && a.site && a.id != null);
   const F = objet(fiches) || {}, FS = objet(faits) || {}, PN = objet(achatsParNum) || {}, SL = objet(slots) || {};
   const parent = A.map((_, i) => i);
@@ -222,6 +223,12 @@ export function construireArticles({ annonces, fiches = null, faits = null, acha
     };
     articles.push(art);
   }
+  // (1er janv. 2027) `memeCle` : deux articles au même fichier photo sont UN article dans les NOMBRES et les sommes (src/articles/memeArticle.js) ;
+  // chacun garde sa rangée et son N°.
+  if (typeof clePhoto === 'function') {
+    const ks = clesMemeArticle(articles.map((a) => ({ ids: a.annonces.map((x) => x.id), numero: a.numero, photos: a.annonces.flatMap((x) => [x.photo ? clePhoto(x.photo) : '', x.site === 'vinted' ? str((F[String(x.id)] || {}).photoK) : '']) })), { cle, exemplaires, refus });
+    articles.forEach((a, i) => { a.memeCle = articles[ks[i]].cle; });
+  }
   const parCle = new Map(articles.map((a) => [a.cle, a]));
   return { articles, parCle, numerosEnDouble };
 }
@@ -272,9 +279,15 @@ export function filtrerArticles(articles, { site = 'tous', etat = 'enligne', rec
 // (27 déc., chiffres) Présents dans une lecture de plus de 24 h, en ligne nulle part à lecture fraîche : dits à part, jamais comptés « en ligne ».
 const nAConfirmer = (articles, site) => arr(articles).filter((a) => { const L = a.annonces.filter((x) => site === 'tous' || x.site === site);
   return L.some((x) => x.etat === 'aconfirmer') && !L.some((x) => ETATS_FILTRE.enligne.includes(x.etat)); }).length;
+// Combien d'articles dans une liste (deux rangées au même fichier photo = un seul, §5).
+export const nArticles = (l) => new Set(arr(l).map((a) => a.memeCle || a.cle)).size;
 export function compterArticles(articles, opts = {}) {
   const out = {};
-  for (const s of ['tous', ...SITES]) { out[s] = {}; for (const e of ['enligne', 'masquees', 'apublier', 'toutes', 'dorment', 'bloque', 'vendues', 'retirees']) out[s][e] = filtrerArticles(articles, { ...opts, site: s, etat: e, recherche: '' }).length; out[s].aconfirmer = nAConfirmer(articles, s); }
+  for (const s of ['tous', ...SITES]) { out[s] = {}; for (const e of ['enligne', 'masquees', 'apublier', 'toutes', 'dorment', 'bloque', 'vendues', 'retirees']) out[s][e] = filtrerArticles(articles, { ...opts, site: s, etat: e, recherche: '' }).length; out[s].aconfirmer = nAConfirmer(articles, s);
+    // (1er janv. 2027) « En ligne » compte les ARTICLES (`memeCle`) ; `enligneAnnonces` : les ANNONCES derrière ce nombre, dites à côté quand il y en a plus.
+    const el = filtrerArticles(articles, { ...opts, site: s, etat: 'enligne', recherche: '' });
+    out[s].enligne = nArticles(el); out[s].toutes = nArticles(filtrerArticles(articles, { ...opts, site: s, etat: 'toutes', recherche: '' }));
+    out[s].enligneAnnonces = el.reduce((n, a) => n + a.annonces.filter((x) => (s === 'tous' || x.site === s) && ETATS_FILTRE.enligne.includes(x.etat)).length, 0); }
   return out;
 }
 // (19 nov. soir, le tableau de travail) L'état d'un article pour le site et le compte choisis : le MEILLEUR état de SES annonces

@@ -11,6 +11,11 @@ const moisCourantLibelle = () => { try { return dateLangueCR(new Date(), { month
 import { CLE_SORTIES_SANS_VENTE, sortiSansVente } from '../sortieSansVente.js';   // (24 déc., compta-juste-2, 151) sortis sans vente : hors de l'inventaire
 // (24 déc., 151) Un article sorti du stock SANS vente (perdu, volé, gardé, donné, jeté — SON toucher, par SON N°) n'est plus dans
 // l'inventaire au 31 décembre ni dans sa valeur ; carte pas lue ⇒ rien n'est retiré (« pas su » ne retire jamais).
+// (1er janv. 2027) UN article une fois (même N° ou même fichier photo, src/articles/memeArticle.js) : en ligne deux fois, son prix d'achat comptait
+// deux fois dans la valeur du stock et l'inventaire au 31 décembre. La fiche qui porte un prix d'achat représente l'article.
+const unArticleUneFois = (presentes, numeros, buyByNum) => unParMemeArticle(presentes, (it) => { const f = (numeros || {})[it.id] || {}; return { id: it.id, numero: f.numero, photos: [photoKey(it.photo), f.photoK] }; },
+  optionsMemeArticle(),
+  (it) => beneficePaire(null, fusionEntreeVente((numeros || {})[it.id] || {}, null, buyByNum)).achat != null);
 const annoncesPresentesHorsSorties = (presentes, numeros) => {
   let carte = null; try { carte = load(CLE_SORTIES_SANS_VENTE, null); } catch (_) { carte = null; }
   if (!carte || typeof carte !== 'object' || !Array.isArray(presentes)) return presentes;
@@ -42,6 +47,7 @@ import { avatarPersonne } from '../messages/avatarPersonne.js';   // (28 nov., m
 import { offresSansReponse, publierOffresSansReponse, CLE_PUB_OSR, EVT_OSR } from '../offresSansReponse.js';
 import { NE_PAS_TOUCHER_CLE, negociationsPubliees, raisonSelection, cleRaisonSelection } from '../gardesAutomatismes.js';   // (24 déc., propositions 201-212)
 import { joursBenefice, jourVente } from '../ventesJours.js';   // (30 nov., lot benefices-jours) le bénéfice jour par jour, au jour de Paris
+import { unParMemeArticle } from '../articles/memeArticle.js';
 import { photosEnDouble, numerosEnExemplaires, CLE_PHOTO_DOUBLE_NON } from '../photoEnDouble.js';
 import OffresSansReponseListe from '../natif/ecrans/OffresSansReponse.jsx';
 import { BoutonExtension, RangeeExtension, FeuilleExtension } from '../BoutonExtension.jsx';
@@ -1019,6 +1025,7 @@ import { attributionPermise, offreLuePourTampon, numerosVrmPermis } from '../abo
 import { lireModele, numeroNeuf, retenuDepart, CLE_MODELE, CLE_DEPART } from '../etiquetage/modeles.js';
 import { annoncerFrappe } from '../natif/frappeNumero.js';   // (29 déc.) le N° neuf se grave une fois
 import { prochainSelonModele } from '../App.jsx';   // (24 déc., etiquetage-design) le N° neuf selon SON modèle, tous sites   // (24 déc.) modèles de N° et départ de l'étiquetage
+import { optionsMemeArticle } from '../App.jsx';   // (1er janv. 2027) ce qu'IL a dit du même fichier photo
 import { avecNumImprime, etiquettePerimee, avecDit, numSurEtiquette } from '../impression/numeroImprime.js';   // (1er janv.) le N° réellement imprimé
 import { manqueAuTampon, empreinteOffre, attendreLectures, attendreOffre, noterSansNumero, numeroPasSur } from '../impression/lecturesTampon.js';   // (31 déc.) le tampon attend l'offre et les N°
 import { reglePlanCourante } from '../abonnement/planVentes.js';   // (22 déc. soir, regard revendeur) N° attendu seulement si VRM en donne
@@ -7098,7 +7105,7 @@ function usePasEnLigne({ actif = false, accounts = [], achats = null, autresAcha
     const vc = lecture.vc ? annoncesVcStock({ lst: lecture.vc.lst, ventes: lecture.vc.ventes, auto: numerosVcEffectifs() }) : null;
     const aa = annoncesActuelles({
       vinted: lecture.vinted.map((c) => (c.ok ? { ...c, masquees: masqueesPresentes(c.masquees, numeros, pairsLost) } : c)),
-      numeros, ebay: lecture.ebay, lbc: lecture.lbc, vestiaire: vc, vendus, cle: cleNum, clePhoto: photoKey,
+      numeros, ebay: lecture.ebay, lbc: lecture.lbc, vestiaire: vc, vendus, cle: cleNum, clePhoto: photoKey, ...optionsMemeArticle(),
     });
     const hA = aa.su ? (aa.sansNumero.ebay + aa.sansNumero.leboncoin + aa.sansNumero.vestiaire + (aa.vcNonJugees || []).length + ((lecture.lbcPreuve && lecture.lbcPreuve.sansIdentite) || 0)) : 0;
     const presents = aa.su ? presentsPasEnLigne({ articles: aa.articles, fiches: numeros, horsArticles: hA, cle: cleNum }) : null;
@@ -11880,7 +11887,7 @@ function Comptabilite({ besoins = null, filtreNatif = null, accounts, only, gara
   // Annonces pas lues (ou lecture en erreur) ⇒ rien publié (pas su ≠ 0).
   const sortiesSig = (() => { try { return JSON.stringify(load(CLE_SORTIES_SANS_VENTE, null)); } catch (_) { return ''; } })();   // (24 déc., 151)
   const valeurDuStock = useMemo(() => (Array.isArray(listings.items) && !listings.error)
-    ? valeurStock(annoncesPresentesHorsSorties(annoncesPresentes, numeros), (it) => fusionEntreeVente(numeros[it.id] || {}, null, buyByNum)) : null,   // (24 déc., 151) sans les sortis sans vente
+    ? valeurStock(unArticleUneFois(annoncesPresentesHorsSorties(annoncesPresentes, numeros), numeros, buyByNum), (it) => fusionEntreeVente(numeros[it.id] || {}, null, buyByNum)) : null,   // (24 déc., 151) sans les sortis sans vente
   // eslint-disable-next-line react-hooks/exhaustive-deps
   [annoncesPresentes, listings.items, listings.error, numeros, buyByNum, sortiesSig]);
   useEffect(() => {
@@ -11905,7 +11912,7 @@ function Comptabilite({ besoins = null, filtreNatif = null, accounts, only, gara
     const owner = AUTH.user.id, partiel = !!listings.incomplet;
     import('../inventaireAnnuel.js').then(({ listeInventaire, publierInventaireAnnuel }) => {
       if (!AUTH.user || AUTH.user.id !== owner) return;
-      publierInventaireAnnuel(listeInventaire(annoncesPresentesHorsSorties(annoncesPresentes, numeros), { ficheDe: (it) => fusionEntreeVente(numeros[it.id] || {}, null, buyByNum), numeroDe: (it) => (numeros[it.id] || {}).numero, compteDe: (it) => (it._acc && (it._acc.login || it._acc.username)) || '', cle: cleNum }), { owner, partiel });
+      publierInventaireAnnuel(listeInventaire(unArticleUneFois(annoncesPresentesHorsSorties(annoncesPresentes, numeros), numeros, buyByNum), { ficheDe: (it) => fusionEntreeVente(numeros[it.id] || {}, null, buyByNum), numeroDe: (it) => (numeros[it.id] || {}).numero, compteDe: (it) => (it._acc && (it._acc.login || it._acc.username)) || '', cle: cleNum }), { owner, partiel });
     }).catch(() => {});
   }, [valeurDuStock, listings.incomplet]); // eslint-disable-line react-hooks/exhaustive-deps
   // (6 nov., vague 3) LA MÊME PAIRE EN LIGNE DEUX FOIS SUR VINTED (src/enLigneDeuxFois.js) :

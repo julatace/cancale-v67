@@ -995,6 +995,10 @@ export default function VueAnnonces({ articles: articlesLus, jamaisLu = null, pi
   // UN seul compte affiché alors qu'il en a plusieurs, et aucun filtre de compte ne le dit : une fois, au-dessus de la liste.
   const unCompte = !A && Array.isArray(articles) && comptesVus.length === 1 && sc && (sc.comptes || []).length > 1 && !comptesPoses.length ? comptesVus[0] : null;
   const teteUnCompte = unCompte ? <div className="ens-seul" data-ens-seul={unCompte.cle}><AvatarVrai compte={{ uid: unCompte.compte, login: unCompte.pseudo, site: unCompte.site }} taille={20} site={false}/><span className="ens-cpt-t">{tr('va.toutesDe', { nom: unCompte.pseudo || ('#' + unCompte.compte) })}</span></div> : null;
+  // (1er janv. 2027) « En ligne » compte des ARTICLES (même N° ou même fichier photo = un seul, src/articles/memeArticle.js) : quand la liste a plus
+  // d'annonces que d'articles, elle le dit — sinon le nombre de la pilule semblerait faux.
+  const nAnn = !A && filtre.etat === 'enligne' && comptes && comptes[filtre.site] ? comptes[filtre.site].enligneAnnonces : null, nArt = nCompte('enligne');
+  const annoncesPour = Number.isFinite(nAnn) && nArt > 0 && nAnn > nArt ? <div className="ens-seul" data-ens-annonces={String(nAnn)}>{tr('v4a.annoncesPour', { n: nombreI18n(nAnn), a: nombreI18n(nArt) })}</div> : null;
   // Les brouillons que Vinted n'a pas remontrés depuis plus de 24 h : dit une fois, avec le geste.
   const vieuxBr = !A && filtre.etat === 'apublier' && brouillonDe ? listeVue.map(brouillonDe).filter((b) => b && b.ancien) : [];
   const nomsVieux = [...new Set(vieuxBr.map((b) => b.pseudo || ('#' + b.compte)))];
@@ -1030,7 +1034,7 @@ export default function VueAnnonces({ articles: articlesLus, jamaisLu = null, pi
           {/* (17 déc., annonces-filtres) La rangée des filtres posés (« Nike × », « Tout effacer ») et du tri, hauteur fixe : posée au-dessus
               de la liste, de sa forme d'attente, ET de l'état vide d'un filtre (on doit pouvoir le retirer). */}
           {articles === undefined || (Array.isArray(articles) && ((liste.length && listeVue.length) || nFacettes)) ? <BarreActifs facettes={facettes} tri={tri} onTri={() => setMenuTri(true)} gauche={null} pastilles={null} comptes={[...(puce === 'avecfav' || puce === 'sansfav' ? [{ cle: puce, lib: tr(puce === 'avecfav' ? 'v4a.f.avecFav' : 'v4a.f.sansFav'), retirer: () => setPuce('') }] : []), ...comptesPoses]} regroupe={regroupe} sectionsTaille={facettes ? facettes.sections : null} onRegroupe={grouper ? setRegroupe : null} onToutEffacer={() => { if (facettes) facettes.onChoix({}); if (sc) sc.onComptes([]); setPuce(''); }} vue={vueTel} onVue={basculerVue}/> : null}
-          {Array.isArray(articles) && liste.length ? <>{ligneVieux}{teteUnCompte}</> : null}
+          {Array.isArray(articles) && liste.length ? <>{ligneVieux}{teteUnCompte}{annoncesPour}</> : null}
           {articles === undefined ? <div className="n-v4a-liste" data-ad-attente="" role="group" aria-busy="true" aria-label={tr('inv.chargement')}>
               <GrilleInventaire items={undefined} attente={8} {...geoCarteTel(!!A)} squelette={() => <span className="n-ar-os" aria-hidden="true"><span className="n-os n-ar-os-photo"/><span className="n-ar-os-texte"><span className="n-os"/><span className="n-os" data-court=""/></span></span>}/></div>
             : articles === null ? (jamaisLu ? <div data-eg-jamais-lu=""><Vide icone={Icon ? <Icon name="eye" size={40}/> : null} phrase={jamaisLu.phrase} detail={jamaisLu.ligne} action={jamaisLu.action}/></div> : <Vide icone={Icon ? <Icon name="alert" size={40}/> : null} phrase={tr('egalite.pasSu.court')} detail={manque || tr('egalite.pasSu.rienPerdu')}/>)

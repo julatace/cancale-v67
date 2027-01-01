@@ -97,7 +97,7 @@ export function vuesFavorisEnLigne(articles, journal, { maintenant = Date.now(),
   let nAnnonces = 0;
   const pasLus = Array.isArray(manqueSites) ? manqueSites.map(String) : [];
   const PS = {};
-  for (const s of SITES_ANNONCES) if (!pasLus.includes(s)) PS[s] = { n: 0, V: acc(), F: acc() };
+  for (const s of SITES_ANNONCES) if (!pasLus.includes(s)) PS[s] = { n: 0, arts: new Set(), V: acc(), F: acc() };
   const ajoute = (S, v, serie, champ) => {
     if (v == null) return;
     S.total += v; S.n += 1;
@@ -111,12 +111,12 @@ export function vuesFavorisEnLigne(articles, journal, { maintenant = Date.now(),
       const serie = J[cleAnnonce(an)];
       ajoute(V, nb(an.vues), serie, 1);
       ajoute(F, nb(an.favoris), serie, 2);
-      const ps = PS[an.site] || (pasLus.includes(an.site) || !an.site ? null : (PS[an.site] = { n: 0, V: acc(), F: acc() }));
-      if (ps) { ps.n += 1; ajoute(ps.V, nb(an.vues), serie, 1); ajoute(ps.F, nb(an.favoris), serie, 2); }
+      const ps = PS[an.site] || (pasLus.includes(an.site) || !an.site ? null : (PS[an.site] = { n: 0, arts: new Set(), V: acc(), F: acc() }));
+      if (ps) { ps.n += 1; ps.arts.add(art.memeCle || art.cle || art); ajoute(ps.V, nb(an.vues), serie, 1); ajoute(ps.F, nb(an.favoris), serie, 2); }
     }
   }
   const fin = (S) => ({ total: S.n ? S.total : null, n: S.n, gagnes: S.nGagnes ? S.gagnes : null, nGagnes: S.nGagnes });
-  const parSite = Object.fromEntries(Object.entries(PS).map(([s, x]) => [s, { n: x.n, vues: VUES_FOURNIES[s] === false ? { total: null, n: 0, gagnes: null, nGagnes: 0 } : fin(x.V), favoris: fin(x.F), vuesFournies: VUES_FOURNIES[s] !== false }]));
+  const parSite = Object.fromEntries(Object.entries(PS).map(([s, x]) => [s, { n: x.n, nArticles: x.arts.size, vues: VUES_FOURNIES[s] === false ? { total: null, n: 0, gagnes: null, nGagnes: 0 } : fin(x.V), favoris: fin(x.F), vuesFournies: VUES_FOURNIES[s] !== false }]));
   return { vues: fin(V), favoris: fin(F), nAnnonces, manque: !!manque || pasLus.length > 0, parSite, manqueSites: pasLus };
 }
 

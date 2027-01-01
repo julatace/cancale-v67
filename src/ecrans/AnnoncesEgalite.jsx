@@ -93,6 +93,7 @@ import { numVcAnnonce } from '../../api/_lib/vestiaire-regle.js';
 import { etatDeVc } from '../enLigneVc.js';   // (26 nov.) « en ligne » / « vendue » Vestiaire : LA règle (Stock, écran Vestiaire)
 import { annonceLbcALui, comptesLbcProuves, comptesLbcSession, fetchVintedListings, lbcListingsSession, lireBaseRelue, lireProfilsVestiaire, SUPABASE_URL, lireEbayTous, SEL_EBAY_ANNONCES, SEL_EBAY_COMMANDES, commandeEbayEngagee, appelEbay, corpsCompteEbay, numEbayLu, numeroLbcIdentite,
   BarreHautSlot, annonceLbcEnVente, annoncesLbcVendues, lbcSortieDe, useProfilVendeur, lienEbay, cleNum, fmt, gesteVrm, load, save, AUTH, Icon, PhotoVinted, ARegler, lireTout, useVueSession, numerosVcEffectifs, comptesStockEcartes, toast, demanderActionAnnonces, askConfirm, ANNONCES_RETIREES, lirePreuvesVenteVinted, prendreVue, fetchTxnItemIds, ventesCoqueLues, ventesEmailCoqueLues, ventesConnuesCoque, lireVentesEmail, photoKey, STUDIO_BASE , isCloudReady as nuageEstPret, onCloudReady as quandNuagePret, modifierCle, chargerPublie } from '../App.jsx';
+import { optionsMemeArticle } from '../App.jsx';   // (1er janv. 2027) ce qu'IL a dit du même fichier photo
 import { ouvrirPanneau, panneauEnRetard, gesteDuPanneau } from '../ouvrirPanneau.js';
 // (22 nov., choix n° 35) « Photo en double » : la règle d'identité par le FICHIER photo exact (src/photoEnDouble.js).
 import { numerotationReglee, abonnerNumerotation } from '../numerotationEtat.js';
@@ -562,6 +563,7 @@ export default function AnnoncesEgalite({ accounts: accountsTous = [], siteIniti
     const annoncesVues = lu.annonces.filter((x) => !(x && x.site === 'vinted' && x.etat === 'brouillon' && brouillonSorti({ id: x.id, _vrmBrLu: x.vuLe }, { ecartes: ecartesBr, infos: infosBr.infos, compte: x.compte })));
     const mod = construireArticles({ annonces: annoncesVues, fiches: load('vinted_annonce_numeros', {}) || {}, faits: load(CLE_ARTICLES, {}) || {},
       achatsParNum: load('vinted_buyprice_by_num', {}) || {}, slots: load('vrm_slots', {}) || {}, cle: cleNum, aVinted,
+      clePhoto: photoKey, ...optionsMemeArticle(),
       meubleDe: (s) => { const m = (load('vrm_meubles', []) || []).find((x) => x && String(x.id) === String(s.m)); return m ? `${m.name || ''} · ${Number(s.i) + 1}` : ''; } });
     // (20 déc.) Une annonce que la numérotation tient (src/filigraneAttente.js) DIT pourquoi : jamais cachée par l'attente des 20 s.
     const avecF = (a) => { const f = etatFiligraneArticle(a, filigraneE); return f ? { ...a, filigrane: f } : a; };

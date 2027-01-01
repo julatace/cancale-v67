@@ -41,7 +41,7 @@ export function enLigneTousSites({ vinted = null, pub = null, sitesRelies = null
   const v = entier(vinted);
   parSite.vinted = v;
   for (const s of SITES_EN_LIGNE.slice(1)) {
-    if (frais && pub.parSite[s] && !pasLus.includes(s)) { parSite[s] = entier(pub.parSite[s].n); continue; }
+    if (frais && pub.parSite[s] && !pasLus.includes(s)) { parSite[s] = entier(Number.isFinite(pub.parSite[s].nArticles) ? pub.parSite[s].nArticles : pub.parSite[s].n); continue; }
     if (frais && !pasLus.includes(s)) { parSite[s] = undefined; continue; }          // lu par Annonces : aucune annonce de ce site
     if (sitesRelies && typeof sitesRelies === 'object' && sitesRelies[s] === false) { parSite[s] = undefined; continue; }
     parSite[s] = null;
