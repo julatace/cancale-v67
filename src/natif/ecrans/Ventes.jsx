@@ -118,7 +118,7 @@ export const marqueTaille = (r) => joint(...marqueTailleM(r));
 // (14 déc., Julien : « attente Vinted ça veut rien dire ») « N° ? » partout, à côté du titre de la vente (le tampon écrit
 // « <titre> · N° ? ») ; les attributs gardent l'état (Vinted ou autre site).
 export const attenteNum = (r) => (r && r.site && r.site !== 'vinted'
-  ? <span key="attente-num" className="n-vr-attente" data-vl-sans-num={r.site}>{tr('tampons.apx.numQ')}</span>
+  ? <span key="attente-num" className="n-vr-attente" data-vl-sans-num={r.site}>{tr(r.numPasSur ? 'vn.numAVerifier' : 'tampons.apx.numQ')}</span>
   : <span key="attente-vinted" className="n-vr-attente" data-vl-attente-vinted="">{tr(r && r.numPasSur ? 'vn.numAVerifier' : 'tampons.apx.numQ')}</span>);
 
 // La même rangée à envoyer, sans N° : le geste, en gras ; les attributs de l'état (Vinted ou autre site) restent.
