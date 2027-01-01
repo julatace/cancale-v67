@@ -5,16 +5,20 @@
 //  Construit outils/en-attente/preparer.jsx (esbuild, hors paquet de prod) : la VRAIE BarreOnglets (son `centre`) et la VRAIE
 //  feuille (`Creer` global) sur une base INVENTÉE ; des photos INVENTÉES (PNG fabriqués ici). 390 × 844 tactile, 320 × 568
 //  tactile, 1512 × 900 ; clair et sombre. Mesures (data-* et nombres) :
-//   B. la barre : 5 onglets de même largeur (± 2 px), le « + » entre le 2e et le 3e, ≥ 44 × 44, jamais `aria-current`,
-//      libellés entiers, le toucher au centre tombe sur lui ; rien ne déborde ;
+//   B. la barre : 5 onglets de même largeur (± 2 px) sur une rangée, libellés entiers, et RIEN d'autre dedans ; le « + » est en
+//      haut, hors de la barre, ≥ 44 × 44, jamais `aria-current`, le toucher au centre tombe sur lui ; rien ne déborde.
+//      (1er janv. 2027) Julien, 4 déc. au soir : « mets le + en haut de la page à côté du Scan » — ce banc jugeait encore l'ancien rond
+//      au milieu de la barre (30 nov.), que l'app ne monte plus (src/App.jsx, `BarreOnglets` sans `centre`) ;
 //   F. le « + » ouvre la feuille ; « Prendre une photo » et « Choisir dans mes photos » côte à côte (même hauteur) ;
 //      l'entrée de prise : capture="environment" + multiple ; celle de la photothèque : multiple, sans capture ;
 //   M. plusieurs prises d'affilée s'ajoutent au MÊME dossier (1 + 1 + 3 = 5), la feuille reste ouverte ;
+//   (1er janv. 2027) l'offre Tout VRM est SERVIE (`plan=pro`) : depuis le 21 déc. la marque n'est posée que dans cette offre
+//      (src/abonnement/filigraneOffre.js) ; « Marquer mes photos » est à l'étape Photos, sous « Réglages des photos » (un pli) ;
 //   R. « Marquer mes photos » allumé sans réglage posé ; « Réserver » ⇒ le N° = le plus haut servi + 1 (jamais un trou) ;
 //      la marque LUE sur la photo réservée = SON N° ; « Article suivant » ⇒ dossier vide, N° suivant (jamais le même) ;
 //   L. une marque lue sur SON annonce Leboncoin (inventée) relie la fiche seule (`vrm_lbc_liens`, par: 'marque') ;
 //   P. un seul plein par feuille ; cibles ≥ 44 (tactile) ; aucune couleur orange / violette sur le « + ».
-//  `--prouve` : mutations (le « + » sans SA colonne : il passe sur les onglets ; la marque éteinte par défaut) ⇒ le banc DOIT rougir.
+//  `--prouve` : mutations (une colonne de moins dans la barre : un onglet passe à la ligne ; la marque éteinte par défaut) ⇒ le banc DOIT rougir.
 //  Captures : SHOTS (défaut : dossier temporaire) — regardées.
 // ═══════════════════════════════════════════════════════════
 'use strict';
@@ -59,7 +63,7 @@ function construire(mutation) {
     if (!mutation) return;
     b.onLoad({ filter: /src[\\/](natif[\\/]BarreOnglets|enAttente[\\/]EnAttente)\.jsx$/ }, (a) => {
       let s = fs.readFileSync(a.path, 'utf8');
-      if (mutation === 'sans-colonne') s = s.replace("if (centre) style.gridTemplateColumns =", "if (false) style.gridTemplateColumns =");
+      if (mutation === 'sans-colonne') s = s.replace("'--n-onglets-n': onglets.length || 1", "'--n-onglets-n': (onglets.length || 1) - 1");
       if (mutation === 'marque-eteinte') s = s.replace("'actif' in r ? !!r.actif : true;", "'actif' in r ? !!r.actif : false;");
       return { contents: s, loader: 'jsx' };
     });
@@ -83,14 +87,14 @@ const BARRE = () => {
   const nav = document.querySelector('nav[data-n-onglets]'); const r = nav.getBoundingClientRect();
   const enfants = [...nav.children].filter((x) => x.offsetWidth > 0);
   const tabs = [...nav.querySelectorAll(':scope > .n-onglet')].map((b) => { const q = b.getBoundingClientRect(); const l = b.querySelector('.n-onglet-libelle'); return { w: q.width, x: q.left, coupe: l.scrollWidth > l.clientWidth + 1, police: parseFloat(getComputedStyle(l).fontSize) }; });
-  const p = nav.querySelector('[data-nav-plus]'); const q = p ? p.getBoundingClientRect() : null; const disque = p ? p.querySelector('.n-onglet-plus-disque') : null; const qd = disque ? disque.getBoundingClientRect() : null;
+  const p = document.querySelector('[data-nav-plus]'); const q = p ? p.getBoundingClientRect() : null; const disque = p; const qd = disque ? disque.getBoundingClientRect() : null;
   const hit = q ? document.elementFromPoint(q.left + q.width / 2, q.top + q.height / 2) : null;
   const fond = disque ? getComputedStyle(disque).backgroundColor : '';
   const t0 = enfants.length ? enfants[0].getBoundingClientRect().top : 0;
   const uneLigne = enfants.every((e) => { const q = e.getBoundingClientRect(); return Math.abs(q.top - t0) <= 2 && q.bottom <= r.bottom + 1.5 && q.right <= r.right + 0.5; });
-  return { uneLigne, n: tabs.length, larg: tabs.map((t) => Math.round(t.w)), coupes: tabs.filter((t) => t.coupe).length, police: Math.min(...tabs.map((t) => t.police)), place: p ? enfants.indexOf(p) : -1,
+  return { uneLigne, n: tabs.length, larg: tabs.map((t) => Math.round(t.w)), coupes: tabs.filter((t) => t.coupe).length, police: Math.min(...tabs.map((t) => t.police)), autres: enfants.filter((e) => !e.classList.contains('n-onglet')).length, horsBarre: !!p && !nav.contains(p) && p.getBoundingClientRect().bottom < r.top,
     plus: q ? { w: Math.round(qd.width), h: Math.round(qd.height), cw: Math.round(q.width), ch: Math.round(q.height), cx: q.left + q.width / 2 } : null, touche: !!hit && !!p && p.contains(hit), courant: p ? p.getAttribute('aria-current') : 'x',
-    dans: q ? q.left >= r.left - 0.5 && q.right <= r.right + 0.5 : false, debord: document.scrollingElement.scrollWidth - innerWidth, fond, vw: innerWidth };
+    dans: q ? q.left >= 0 && q.top >= 0 && q.right <= innerWidth + 0.5 : false, debord: document.scrollingElement.scrollWidth - innerWidth, fond, vw: innerWidth };
 };
 const MESURE = () => {
   const dlg = [...document.querySelectorAll('[data-ea-creer]')].filter((e) => e.getBoundingClientRect().height > 0).pop();
@@ -114,13 +118,13 @@ async function passe(nav, { largeur, hauteur, tactile, theme }) {
   const page = await ctx.newPage();
   const erreurs = []; page.on('pageerror', (e) => erreurs.push(String(e.message || e)));
   const nom = `${largeur}-${theme}`;
-  await page.goto(`http://127.0.0.1:${PORT}/?theme=${theme}`);
-  await page.waitForSelector('nav[data-n-onglets] [data-nav-plus]', { timeout: 15000 });
+  await page.goto(`http://127.0.0.1:${PORT}/?theme=${theme}&plan=pro&barre=app`);
+  await page.waitForSelector('nav[data-n-onglets] .n-onglet', { timeout: 15000, state: 'attached' }); await page.waitForSelector('[data-nav-plus]', { timeout: 15000 });
   await page.waitForTimeout(300);
   const b = await page.evaluate(BARRE);
   if (!PROUVE) await page.screenshot({ path: path.join(SHOTS, `barre-${nom}.png`) });
-  dit(b.uneLigne && b.n === 5 && Math.max(...b.larg) - Math.min(...b.larg) <= 2 && b.place === 2, `${nom} B. une seule rangée : 5 onglets égaux (${b.larg.join(' · ')}), le « + » entre le 2e et le 3e`, b);
-  dit(b.plus && b.plus.w >= 44 && b.plus.h >= 44 && b.plus.cw >= 44 && b.dans && b.touche && b.courant === null, `${nom} B. le « + » : ≥ 44 × 44, dans la barre, toucher juste, jamais « onglet actif »`, b.plus);
+  dit(b.uneLigne && b.n === 5 && Math.max(...b.larg) - Math.min(...b.larg) <= 2 && b.autres === 0, `${nom} B. une seule rangée : 5 onglets égaux (${b.larg.join(' · ')}), rien d’autre dans la barre`, b);
+  dit(b.plus && b.plus.w >= 44 && b.plus.h >= 44 && b.plus.cw >= 44 && b.horsBarre && b.dans && b.touche && b.courant === null, `${nom} B. le « + » : ≥ 44 × 44, en haut et hors de la barre, toucher juste, jamais « onglet actif »`, b.plus);
   dit(b.coupes === 0 && b.police >= 9 && b.debord <= 0, `${nom} B. libellés entiers (≥ 9 px), rien ne déborde`, { coupes: b.coupes, police: b.police, debord: b.debord });
   dit(!teinteInterdite(b.fond) && !/^rgb\(9\d, 2\d\d, 1\d\d\)$/.test(b.fond), `${nom} B. le « + » perle / encre, ni orange, ni violet, ni vert (${b.fond})`, b.fond);
   // F · le « + » ouvre la feuille
@@ -142,7 +146,6 @@ async function passe(nav, { largeur, hauteur, tactile, theme }) {
   });
   dit(f.ouverte && f.deux && f.memeNiveau, `${nom} F. le « + » ouvre « Créer une nouvelle annonce » : Prendre · Galerie, côte à côte, même taille`, f);
   dit(f.prise && f.prise.capture === 'environment' && f.prise.multiple && /image/.test(f.prise.accept) && f.photo && f.photo.capture === null && f.photo.multiple, `${nom} F. prise : appareil (capture) ; photothèque : plusieurs d'un coup`, f);
-  // (21 déc.) « Marquer mes photos » vit à l'étape « Où le publier » : lu là, plus bas.
   // M · plusieurs prises d'affilée, puis trois d'un coup
   await page.setInputFiles('input[data-ea-prise]', [fichier(1)]);
   await page.waitForFunction(() => document.querySelector('[data-ea-photos]') && document.querySelector('[data-ea-photos]').getAttribute('data-ea-photos') === '1', null, { timeout: 8000 }).catch(() => {});
@@ -157,9 +160,10 @@ async function passe(nav, { largeur, hauteur, tactile, theme }) {
   dit(m1.pleins === 1 && m1.debord <= 0, `${nom} P. un seul plein, aucun débordement`, m1);
   if (tactile) dit(!m1.cibles.length, `${nom} P. cibles ≥ 44`, m1.cibles);
   // R · réserver ⇒ N° = plus haut servi + 1 (231), la marque lue = 231 ; « Article suivant » ⇒ 232
-  await allerCreer(page);
+  await page.locator('[data-na-reglages-photos] [data-na-pli-ouvrir]').first().click({ timeout: 5000 }).catch(() => {}); await page.waitForTimeout(300);
   { const marquer = await page.evaluate(() => { const m = document.querySelector('[data-ea-marquer]'); return m ? m.getAttribute('data-ea-marquer') : ''; });
     dit(marquer === 'oui', `${nom} R. « Marquer mes photos » allumé sans réglage posé`, marquer); }
+  await allerCreer(page);
   await page.click('[data-ea-reserver]');
   await page.waitForSelector('[data-ea-fait]', { timeout: 20000 }).catch(() => {});
   const n1 = await page.evaluate(() => (document.querySelector('[data-ea-fait]') || { getAttribute: () => '' }).getAttribute('data-ea-fait'));
