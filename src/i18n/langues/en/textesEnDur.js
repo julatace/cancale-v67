@@ -515,7 +515,7 @@ export default {
   "td.cfg.motsAdaptes": "Noted: VRM adapts its wording.",
   "td.cfg.choisirPlusTard": "You can choose later in Settings → Stock and numbers → I sell.",
   "td.cfg.enregistree": "Your setup is saved.",
-  "td.cfg.choixGardes": "Your choices are kept. You can resume in Settings → Help → Replay the guides → My setup.",
+  "td.cfg.choixGardes": "Your choices are kept. You can resume in Settings → Help → Replay the guides → Redo my setup.",
   "td.stk.meubleDisparu": "\"{meuble}\" no longer exists: store N°{num} by hand.",
   "td.stk.remis": "N°{num} put back in \"{meuble}\". It won’t be removed on its own again.",
   "td.stk.dejaRange": "N°{num} already stored in \"{meuble}\"{piece} — remove it from there first.",

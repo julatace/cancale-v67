@@ -57,7 +57,7 @@ export default {
   "pn.comptes.phrase": "Öffne jede Seite einmal, angemeldet, mit der Erweiterung: VRM liest deine Anzeigen und Verkäufe.",
   "pn.comptes.ouvrir": "{site} öffnen",
   "pn.comptes.ebay": "eBay verbinden",
-  "pn.comptes.ebayChemin": "Einstellungen → Konten und Seiten → eBay-Konten",
+  "pn.comptes.ebayChemin": "Einstellungen → Konten und Seiten → eBay",
   "pn.comptes.fait": "Gelesen ✓",
   "pn.comptes.afaire": "Noch nicht gelesen",
   "pn.comptes.vu": "Konto gesehen, wird gelesen",
