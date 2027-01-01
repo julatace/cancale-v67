@@ -26,6 +26,7 @@
 // ════════════════════════════════════════════════════════════════════════════
 'use strict';
 const path = require('path'), fs = require('fs');
+process.env.BANC_DESIGN_V2 = process.env.BANC_DESIGN_V2 || 'defaut';   // (1er janv.) l'écran que voit Julien, pas le DOM d'avant le 17 nov. (_garde-reseau.cjs)
 const P = require('./design-passe.cjs');
 const B = require('./_base-messages-stock.cjs');
 const OUT = process.env.SHOTS || '';
@@ -66,19 +67,18 @@ const toucher = async (o, sel) => {
   return true;
 };
 // Chaque écran : son adresse, ce qu'il faut toucher pour l'atteindre, et la zone jugée.
+const RANGEE_VENTE = '.vrm-main .n-v3-ligne-corps, .vrm-main tr[data-tt-ligne] [data-tt-col="article"]';   // le nom de l'article : la photo ouvre la photo, le milieu de la rangée est la case « + prix »
+const FICHE_ACHAT = ['.n-gc[role="dialog"]'];   // le code de retrait en grand (src/natif/Guichet.jsx)
 const ECRANS = [
   { nom: 'journee', url: '/?tab=journee' },
   { nom: 'journee-retirer', url: '/?tab=journee', avant: async (o) => { await attendre(o.pg, '[data-sj-zone="retirer"]', 15000); await toucher(o, '[data-sj-zone="retirer"]'); return !!(await attendre(o.pg, '[data-sj-deplie="retirer"]', 6000)); } },
   { nom: 'ventes', url: '/?tab=cat_bord' },
   { nom: 'ventes-envoyes', url: '/?tab=cat_bord', avant: (o) => toucher(o, '[data-colis-onglet-choix="envoyes"]') },
-  { nom: 'ventes-fiche', url: '/?tab=cat_bord', zone: ['.vrm-fp', '.vrm-fs'], avant: async (o) => { const ok = await toucher(o, '[data-bord-card] .vrm-colis-titre'); await attendre(o.pg, '.vrm-fp, .vrm-fs', 5000); return ok; } },
-  { nom: 'impression', url: '/?tab=cat_bord', zone: ['.vrm-fs', '.vrm-fp', '[data-lot]'], avant: async (o) => {
-    // (la liste lue d'abord : un toucher sur « Choisir » avant elle ne fait rien ; un second, par le DOM, si la feuille n'est pas venue)
-    await attendre(o.pg, '[data-bord-card]', 15000); await toucher(o, 'button[data-lot-ouvrir]');
-    if (!(await attendre(o.pg, '[data-lot]', 6000))) { await o.pg.evaluate(() => { const b = document.querySelector('button[data-lot-ouvrir]'); if (b) b.click(); }); await attendre(o.pg, '[data-lot]', 10000); }
-    return !!(await o.pg.$('[data-lot]')); } },
+  // (1er janv.) Les gestes d'aujourd'hui : au téléphone la rangée pousse la fiche, à l'ordinateur elle remplit le volet de droite.
+  { nom: 'ventes-fiche', url: '/?tab=cat_bord', zone: ['[data-vn-detail]'], avant: async (o) => { await attendre(o.pg, RANGEE_VENTE, 15000); const ok = await toucher(o, RANGEE_VENTE); return ok && !!(await attendre(o.pg, '[data-vn-detail]', 6000)); } },
+  { nom: 'impression', url: '/?tab=cat_bord', zone: ['[data-impr-papier-feuille]', '[data-lot]'], avant: async (o) => { await attendre(o.pg, '[data-colis-barre-btn]', 15000); await toucher(o, '[data-colis-barre-btn]'); return !!(await attendre(o.pg, '[data-impr-papier-feuille], [data-lot]', 8000)); } },
   { nom: 'achats', url: '/?tab=achats' },
-  { nom: 'achats-fiche-colis', url: '/?tab=achats', zone: ['.vrm-fp', '.vrm-fs'], avant: async (o) => { await attendre(o.pg, '.vrm-rpf-code-gros, .vrm-rpf-titre', 15000); const ok = await toucher(o, '.vrm-rpf-titre'); await attendre(o.pg, '.vrm-fp, .vrm-fs', 5000); return ok; } },
+  { nom: 'achats-fiche-colis', url: '/?tab=achats', zone: FICHE_ACHAT, avant: async (o) => { await attendre(o.pg, '.apt-ouvrir', 15000); const ok = await toucher(o, '.apt-ouvrir'); return ok && !!(await attendre(o.pg, FICHE_ACHAT.join(', '), 6000)); } },
   { nom: 'achats-verifier', url: '/?tab=achats', avant: async (o) => { await o.pg.evaluate(() => { const e = document.querySelector('[data-achats-averifier], [data-repli="averifier"], [data-retirer-verifier]'); if (e) e.scrollIntoView({ block: 'start' }); }); return true; } },
   { nom: 'annonces', url: '/?tab=annonces' },
   { nom: 'stock', url: '/?tab=garage' },
@@ -94,9 +94,9 @@ const ECRANS = [
   { nom: 'emails', url: '/?tab=emails' },
   { nom: 'parametres', url: '/?tab=settings' },
   { nom: 'communaute', url: '/?tab=communaute' },
-  { nom: 'loupe', url: '/?tab=journee', zone: ['[data-recherche-panneau]', '.vrm-hdr-recherche', '.vrm-fs'], avant: async (o) => {
-    if (o.tel) await toucher(o, 'button[data-recherche-loupe]'); else { await o.pg.mouse.click(5, 300); await o.pg.keyboard.press('Control+K'); await o.pg.waitForTimeout(600); }
-    return true; } },
+  { nom: 'loupe', url: '/?tab=journee', zone: ['[data-recherche-panneau]', '.vrm-recherche', '.vrm-fs'], avant: async (o) => {
+    if (o.tel) { await toucher(o, '[data-v4-grille-menu]'); await attendre(o.pg, '[data-recherche-loupe] button', 6000); await toucher(o, '[data-recherche-loupe] button'); } else { await o.pg.mouse.click(5, 300); await o.pg.keyboard.press('Control+K'); await o.pg.waitForTimeout(600); }
+    return !!(await attendre(o.pg, '[data-recherche-panneau], .vrm-recherche-champ', 6000)); } },
   // (17 nov.) Plus de disque « + » (Julien : « Le + dégueulasse ») : plus d'écran « disque » à juger.
 ];
 
@@ -270,9 +270,20 @@ async function grilleOrdi(pg) {
   return pg.evaluate(() => {
     const out = [];
     const bar = document.querySelector('.vrm-main > .vrm-barre-haut');
-    // l'opacité du fond, quelle que soit l'écriture du navigateur (rgba(…, a), oklab(… / a), color(srgb … / a))
-    if (bar) { const c = getComputedStyle(bar).backgroundColor; let a = '1'; const sl = c.match(/\/\s*([\d.]+%?)\s*\)$/); const rg = c.match(/^rgba\([^,]+,[^,]+,[^,]+,\s*([\d.]+)\)$/); if (sl) a = sl[1]; else if (rg) a = rg[1]; else if (c === 'transparent' || /^rgba\(0, 0, 0, 0\)$/.test(c)) a = '0'; const al = String(a).endsWith('%') ? parseFloat(a) / 100 : parseFloat(a);
-      if (!(al >= 0.9)) out.push(`barre collée : fond ${c} (opacité ${al}) — ce qui défile dessous se lit au travers`); }
+    // (1er janv.) La barre est un cadre TRANSPARENT posé sur la tête collée (31 déc., src/natif/panneau/panneau.css) : on juge ce qu'on VOIT.
+    // Sous la barre, le premier fond opaque (≥ 0,9) doit être collé (fixed / sticky) ; un fond du contenu qui défile = il se lit au travers.
+    const opacite = (c) => { const sl = c.match(/\/\s*([\d.]+%?)\s*\)$/), rg = c.match(/^rgba\([^,]+,[^,]+,[^,]+,\s*([\d.]+)\)$/); const a = sl ? sl[1] : rg ? rg[1] : c === 'transparent' ? '0' : '1'; return String(a).endsWith('%') ? parseFloat(a) / 100 : parseFloat(a); };
+    const colle = (e) => { for (let p = e; p && !p.matches('.vrm-main, body'); p = p.parentElement) if (/fixed|sticky/.test(getComputedStyle(p).position)) return true; return false; };
+    if (!bar) out.push('barre du haut absente : rien de jugé');
+    else { const q = bar.getBoundingClientRect(), m = document.querySelector('.vrm-main').getBoundingClientRect();
+      if (q.top > 4) out.push(`la barre n'est pas collée en haut (${Math.round(q.top)} px)`);
+      for (const fx of [0.1, 0.35, 0.6, 0.85]) for (const y of [q.top + q.height * 0.3, q.top + q.height * 0.8]) {
+        const pile = document.elementsFromPoint(m.left + m.width * fx, y); const dessous = [];
+        for (const e of pile) { if (!colle(e) && !e.matches('.vrm-main, body, html') && [...e.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim())) dessous.push(e.textContent.trim().slice(0, 24)); if (opacite(getComputedStyle(e).backgroundColor) >= 0.9) break; }
+        if (dessous.length) out.push(`sous la barre, on lit au travers : ${dessous[0]}`);
+        const fond = pile.find((e) => opacite(getComputedStyle(e).backgroundColor) >= 0.9);
+        if (!fond || !(colle(fond) || fond.matches('.vrm-main, body, html'))) out.push(`barre collée : sous elle, le fond est celui du contenu qui défile (${fond ? fond.className : 'aucun'})`);
+      } }
     for (const c of document.querySelectorAll('.vrm-colis-carte[data-bord-card], .vrm-colis-carte.vrm-colis-envoye')) {
       const r = c.getBoundingClientRect(); if (r.width < 300 || r.bottom < 0 || r.top > innerHeight) continue;
       let droite = r.left;
@@ -325,7 +336,7 @@ if (require.main === module) (async () => {
         if (OUT) await o.pg.screenshot({ path: path.join(OUT, `${tag}.png`), fullPage: PLEIN });
         if (CAPTURE) { console.log(tag, atteint ? '' : '(pas atteint)', o.erreurs.length ? 'ERREURS ' + o.erreurs.join(' | ') : ''); continue; }
         const zone = e.zone || ['.vrm-main', '.vrm-hdr', '.vrm-tabbar'];
-        const m = await o.pg.evaluate(mesurerPage, { tactile: o.tel, zone, surveilles: SURVEILLES });
+        const m = await o.pg.evaluate(mesurerPage, { tactile: o.tel, zone, surveilles: SURVEILLES, vraieBoite: true });   // (1er janv.) la partie VUE des lettres, comme le tour visuel : une fin coupée « … » n'est pas écrite sous l'heure
         dit(m.racines > 0, `${tag} : l'écran est rendu`, `racines=${m.racines} atteint=${atteint}`);
         dit(o.erreurs.length === 0, `${tag} : aucune erreur de page`, o.erreurs.join(' | '));
         dit(!m.debordePage && !m.deborde.length, `${tag} : D rien ne déborde de côté`, [m.debordePage, ...m.deborde.slice(0, 6)].filter(Boolean).join(' · '));

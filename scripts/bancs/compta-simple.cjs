@@ -122,7 +122,7 @@ async function page(b, vp, sombre, avecVl, errs, o = {}) {
   const { VIDE } = await import(path.join(__dirname, '..', '..', 'src', 'operations', 'metier.js'));
   await pg.route('**/api/**', (r) => {
     if (/mode=operations/.test(r.request().url())) return r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ ok: true, donnees: VIDE(), equipe: [], serveur: new Date(MAINTENANT).toISOString(), confirmees: [] }) });
-    return r.fulfill({ status: 200, contentType: 'application/json', body: '{"pret":true}' });
+    return r.fulfill({ status: 200, contentType: 'application/json', body: /[?&]mode=abonnement(&|$)/.test(r.request().url()) ? '{"ok":true,"proprietaire":true,"acces":true}' : '{"pret":true}' });   // (24 déc., comme compta-claire) les calculs ne s'ouvrent que sur un abonnement LU
   });
   return { ctx, pg, tel };
 }

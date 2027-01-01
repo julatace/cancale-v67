@@ -14,6 +14,8 @@
 'use strict';
 require('./_porte-banc.cjs');
 const path = require('path'), fs = require('fs');
+// (1er janv.) La base inventée vit en décembre 2026 (ACRE « jusqu'au 31 décembre 2026 », pertes de 2026) : le banc et la page aussi.
+const H = require('./_horloge.cjs')('2026-12-20T10:00:00+01:00');
 const P = require('./design-passe.cjs');
 const { fabriquerDemo } = require('./_base-demo-v4.cjs');
 const SHOTS = process.env.SHOTS || path.join(require('os').tmpdir(), 'compta-restes-banc');
@@ -56,6 +58,7 @@ const aller = async (pg, url, attente) => { await pg.goto(`http://localhost:${P.
 (async () => {
   await new Promise((r) => P.srv.listen(P.PORT, r));
   const nav = await P.chromium.launch({ executablePath: '/opt/pw-browsers/chromium', args: ['--use-angle=swiftshader', '--no-sandbox', '--no-proxy-server'] });
+  { const nc = nav.newContext.bind(nav); nav.newContext = async (o) => { const c = await nc(o); await c.addInitScript(H.source); return c; }; }
   try {
     for (const [W, sombre] of [[390, true], [390, false], [1512, true], [1512, false]]) {
       const mode = `${W}-${sombre ? 'sombre' : 'clair'}`;
@@ -72,7 +75,11 @@ const aller = async (pg, url, attente) => { await pg.goto(`http://localhost:${P.
       const { ctx, pg, erreurs } = await P.ouvrir(nav, { W, sombre, b: base(), url: '/?tab=journee', ls });
       try {
         await P.pret(pg);
-        await aller(pg, '/?tab=compta', () => !!document.querySelector('[data-argcd-attente]'));
+        // (27 déc., Julien : « beaucoup plus simple ») Les analyses sont derrière « Plus d'analyses » : le doigt l'ouvre d'abord.
+        await aller(pg, '/?tab=compta', () => !!document.querySelector('[data-q4-plus="analyses"], [data-argcd-attente]'));
+        const plusA = pg.locator('[data-q4-plus="analyses"][aria-expanded="false"]').filter({ visible: true }).first();
+        if (await plusA.count()) await plusA.click({ timeout: 8000 });
+        await pg.waitForFunction(() => !!document.querySelector('[data-argcd-attente]'), null, { timeout: 20000 }).catch(() => {});
         await pg.waitForFunction(() => { const r = document.querySelector('[data-argan-carte="cd-refusees"]'); return r && r.getAttribute('aria-busy') !== 'true'; }, null, { timeout: 20000 }).catch(() => {});
         let L = await lire(pg);
         if (process.env.DIAG) console.log(await pg.evaluate(() => ({ argan: (document.querySelector('[data-argan]') || {}).getAttribute ? document.querySelector('[data-argan]').getAttribute('data-argan') : null, garde: [...document.querySelectorAll('[data-garde-ecran], [data-garde-erreur], .vrm-garde')].map((e) => e.outerHTML.slice(0, 200)) })));
