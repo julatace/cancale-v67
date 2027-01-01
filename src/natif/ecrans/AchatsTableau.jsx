@@ -16,6 +16,7 @@
 // etape, statut, limite 'AAAA-MM-JJ', manque, point { cle, nom, adresse, pointId, horaires, consigne, conflit }, groupe, champs }]
 // · undefined · null ; filtres ; menusPlus ; actions ; onAction ; compte ; majLe ; onRafraichir ; onOuvrir(l) ; onCode(l) ; haut ;
 // pied ; Icon ; peutRelier/onRelier ; lotDe/libelleDiviser/onDiviser ; suiviLotDe/onSuiviLot (17 déc., le suivi d'un lot acheté).
+import { LogoSite } from '../LogoSite.jsx';
 import React from 'react';
 import { pastilleSouk } from '../../achats/pastilleSouk.js';
 import { tr, localeCourante } from '../../i18n/index.js';
@@ -204,7 +205,7 @@ function CarteTel({ l, x, onCode, onSuivi, Icon }) {
         <span className="ak-ct-texte">
           <button type="button" className="n-ct-ouvrir ak-ct-titre ak-ct-ouvrir" onClick={() => x.ouvrir(l)} aria-pressed={x.selection ? (x.coche ? 'true' : 'false') : undefined}>{l.titre || tr('tableau.sansTitre')}</button>
           {/* (18 déc., rangees-articles) au téléphone aussi : « 32 € · 👤 compte · le reste » (le compte : plusieurs comptes seulement) */}
-          <span className="ak-ct-sous" data-tt-meta="">{l.prixArticle ? <b className="n-tt-article-prix" data-tt-prix-article="">{l.prixArticle}</b> : null}{x.plusieursComptes && l.compteArticle ? <span className="n-tt-article-qui" data-tt-compte-article={l.compteArticle}><IconeCompte/><span className="n-tt-article-qui-nom">{l.compteArticle}</span></span> : null}{l.sous ? <span className="n-tt-article-reste">{l.sous}</span> : null}</span>
+          <span className="ak-ct-sous" data-tt-meta="">{l.prixArticle ? <b className="n-tt-article-prix" data-tt-prix-article="">{l.prixArticle}</b> : null}{x.plusieursComptes && l.compteArticle ? <span className="n-tt-article-qui" data-tt-compte-article={l.compteArticle}><IconeCompte/><span className="n-tt-article-qui-nom">{l.compteArticle}</span></span> : null}{l.marqueArticle || null}{l.sous ? <span className="n-tt-article-reste">{l.sous}</span> : null}</span>
         </span>
         {x.selection ? <span className="n-tt-rond" data-coche={x.coche ? '1' : undefined} aria-hidden="true"/> : <BoutonIcone libelle={tr('ak.suivi.titre')} icone={ic('truck')} onClick={(e) => { if (e) e.stopPropagation(); onSuivi(l); }} attrs={{ 'data-ak-geste': 'suivi' }}/>}
       </span>
@@ -243,7 +244,10 @@ export default function AchatsTableau({ lignes, filtres = [], menusPlus = [], ac
       // (18 déc., rangees-articles — Kops) le prix et le compte forment la ligne sous le titre (`prixArticle`, `compteArticle`, dessinés
       // par le tableau : prix à l'encre, silhouette + pseudo) ; le reste suit en gris.
       prixArticle: l.prix || '', compteArticle: l.compte || '',
-      sous: [mentionRecu(l.recuEtat, l.t) || '', l.vendeur ? '@' + l.vendeur : '', lotDe ? lotDe(l) : '', suiviLotDe ? suiviLotDe(l) : '', l.importe ? tr('aic.pastille') : '', l.via === 'kops' ? tr('kops.pastille') : l.via === 'souk' ? pastilleSouk() : ''].filter(Boolean).join(' · '),   // (15 déc., mentor) « Pas de reçu » juste après le prix : un long nom de compte ne la coupe jamais
+      // (1er janv. 2027, lot kops-direct) Lu sur l'outil de ses comptes d'achat : SON logo (comme la rangée du téléphone), plus
+      // « importé · via un autre outil » — rien n'a été importé, VRM l'a lu.
+      marqueArticle: l.via === 'kops' || l.via === 'souk' ? <span className="n-tt-article-outil" data-achat-logo={l.via}><LogoSite site={l.via} taille={13} nom={l.via === 'kops' ? tr('kops.pastille') : pastilleSouk()}/></span> : null,
+      sous: [mentionRecu(l.recuEtat, l.t) || '', l.vendeur ? '@' + l.vendeur : '', lotDe ? lotDe(l) : '', suiviLotDe ? suiviLotDe(l) : '', l.importe && !l.via ? tr('aic.pastille') : ''].filter(Boolean).join(' · '),   // (15 déc., mentor) « Pas de reçu » juste après le prix : un long nom de compte ne la coupe jamais
       delai: statut === 'retirer' ? delaiRetrait({ limite: l.limite || '', limiteAt: l.limiteAt || null, arriveeMs: l.arriveeMs || null, transporteur: (l.transporteur && l.transporteur.cle) || '' }, maintenant) : null,
       texte: [l.titre, l.num ? 'n' + l.num + ' n°' + l.num : '', l.compte, l.transporteur && l.transporteur.nom, l.suivi && l.suivi.n, l.code, l.point && l.point.nom, l.point && l.point.adresse, l.destination && l.destination.connu ? [l.destination.nom, l.destination.adresse].join(' ') : '', l.champs && l.champs.vendeur, l.cle].filter(Boolean).join(' '),
       prixGrille: l.prix, attrs: { 'data-achat-tx': l.cle, 'data-achat-statut': statut, 'data-achat-onglet': l.onglet || 'averifier', 'data-achat-importe': l.importe ? '1' : undefined, 'data-achat-via': l.via || undefined, 'data-mentor-mention': mentionRecu(l.recuEtat) ? l.recuEtat : undefined } };

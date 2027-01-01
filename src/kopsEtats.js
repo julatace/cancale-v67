@@ -90,7 +90,11 @@ export function etatKops(rec) {
 // La phrase de Vinted d'un achat dont l'outil ne dit qu'un état vague : `formulation` (la phrase de SA commande, lue sur l'outil),
 // sinon ''. `commandeDeRec` la pose comme statut : les règles des achats Vinted la lisent (suspendue, retour, finalisée…).
 export function phraseVintedDe(rec, e = etatKops(rec)) {
-  if (!enCoursVague(e)) return '';
+  // (1er janv. 2027, lot kops-direct) « inconnu » aussi : `status_title` de Kops porte la phrase ENTIÈRE de Vinted (« Le colis est disponible
+  // au point relais ») ; hors de la table exacte, elle tombait sur « État inconnu » — un colis au point n'était jamais « À retirer ». Les
+  // règles des achats Vinted lisent cette phrase ; celle qu'elles ne reconnaissent pas reste « À vérifier », montrée telle quelle.
+  // `formulation` seule (un champ de statut nommé) : un texte libre de `statut` ne dit toujours rien.
+  if (!enCoursVague(e) && !(e && e.etat === 'inconnu')) return '';
   const f = String((rec && rec.formulation) || '').replace(/\s+/g, ' ').trim();
   return f.length >= 4 && !neutre(f) ? f.slice(0, 140) : '';
 }

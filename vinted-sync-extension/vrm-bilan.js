@@ -520,6 +520,7 @@
   function recevoirArrivees(l) {
     if (masque()) return;
     for (const x of Array.isArray(l) ? l.slice(0, 200) : []) if (x && typeof x.k === 'string' && ['achat', 'colis', 'premier', 'deco'].includes(x.sorte) && !montres.has(x.k)) arr.set(x.k, x);
+    if (arr.size && carteArr) { completerArrivees(); return; }   // la même lecture continue : LA carte se complète, pas une deuxième
     if (!arr.size || arrEnCours) return;
     if (!t0Arr) t0Arr = Date.now();
     clearTimeout(tArr); tArr = setTimeout(montrerArrivees, Math.max(0, Math.min(2500, t0Arr + 9000 - Date.now())));
@@ -549,6 +550,26 @@
     cache.forEach((x, i) => { x.style.visibility = v[i]; });
     return trouve;
   }
+  let carteArr = null;   // la carte à l'écran : { e, lot, t, t0, fin }
+  function remplirArrivee(e, lot, lignes) {
+    e.textContent = '';
+    const ph = lot.filter((x) => typeof x.photo === 'string' && /^https:\/\//i.test(x.photo)).slice(0, 3);
+    if (ph.length) { const b = el('div', 'ar-ph'); for (const x of ph) { const im = document.createElement('img'); im.alt = ''; im.decoding = 'async'; im.referrerPolicy = 'no-referrer'; im.addEventListener('error', () => { im.remove(); if (!b.children.length) { b.remove(); e.classList.add('ar-sans'); } }, { once: true }); im.src = x.photo; b.appendChild(im); } e.appendChild(b); } else e.classList.add('ar-sans');
+    const t = el('div', 'ar-t'); for (const x of lignes) t.appendChild(el('div', '', x)); e.appendChild(t);
+  }
+  function completerArrivees() {
+    const c = carteArr, plus = [...arr.values()].filter((x) => x.sorte === 'achat' || x.sorte === 'colis');
+    if (!plus.length || c.lot.some((x) => x.sorte === 'deco' || x.sorte === 'premier') || Date.now() - c.t0 > 20000) return;   // dite à la carte suivante
+    const lot = [...c.lot, ...plus], avant = texteArrivees(c.lot), lignes = texteArrivees(lot);
+    remplirArrivee(c.e, lot, lignes);
+    const pl = placeArrivee(c.e);
+    if (!pl || pl.c !== coin) { remplirArrivee(c.e, c.lot, avant); return; }   // plus grande, elle toucherait un bouton : dite à la carte suivante
+    for (const x of plus) { arr.delete(x.k); montres.add(x.k); }
+    demanderFond({ action: 'arrivees-vues', cles: plus.map((x) => x.k) });
+    c.lot = lot; etat('arrivees', lignes.join(' | '));
+    Object.assign(c.e.style, { left: pl.x + 'px', top: pl.y + 'px' });
+    clearTimeout(c.t); c.t = setTimeout(c.fin, 6000);
+  }
   function montrerArrivees() {
     if (!arr.size || arrEnCours || masque()) return;
     if (document.visibilityState === 'hidden') return;   // montré au retour sur l'onglet (visibilitychange)
@@ -561,9 +582,7 @@
     montrerLogo(outilB || { nouveaux: { achats: lot.filter((x) => x.sorte === 'achat').length } });
     const r = racine(); let e = r.querySelector('.ar'); if (e) e.remove();
     e = el('div', 'ar'); e.setAttribute('data-bilan-arrivees', ''); e.setAttribute('role', 'status');
-    const ph = lot.filter((x) => typeof x.photo === 'string' && /^https:\/\//i.test(x.photo)).slice(0, 3);
-    if (ph.length) { const b = el('div', 'ar-ph'); for (const x of ph) { const im = document.createElement('img'); im.alt = ''; im.decoding = 'async'; im.referrerPolicy = 'no-referrer'; im.addEventListener('error', () => { im.remove(); if (!b.children.length) { b.remove(); e.classList.add('ar-sans'); } }, { once: true }); im.src = x.photo; b.appendChild(im); } e.appendChild(b); } else e.classList.add('ar-sans');
-    const t = el('div', 'ar-t'); for (const x of lignes) t.appendChild(el('div', '', x)); e.appendChild(t);
+    remplirArrivee(e, lot, lignes);
     r.appendChild(e);
     const fin = () => { arrEnCours = false; if (arr.size) recevoirArrivees([]); };
     const pl = placeArrivee(e);
@@ -573,7 +592,8 @@
     Object.assign(e.style, { left: pl.x + 'px', top: pl.y + 'px' }); e.style.setProperty('--d', pl.c[1] === 'd' ? '8px' : '-8px');
     etat('arrivees-place', [Math.round(pl.x), Math.round(pl.y), e.offsetWidth, e.offsetHeight].join(','));
     requestAnimationFrame(() => requestAnimationFrame(() => e.classList.add('on')));
-    setTimeout(() => { e.classList.remove('on'); setTimeout(() => { e.remove(); etat('arrivees-place', ''); fin(); }, RAPIDE ? 220 : 0); }, 6000);
+    const retirer = () => { carteArr = null; e.classList.remove('on'); setTimeout(() => { e.remove(); etat('arrivees-place', ''); fin(); }, RAPIDE ? 220 : 0); };
+    carteArr = { e, lot, t0: Date.now(), fin: retirer, t: setTimeout(retirer, 6000) };
   }
   cpt.cartes = 0;
   if (SUR_OUTIL) {
