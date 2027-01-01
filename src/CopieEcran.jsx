@@ -167,6 +167,11 @@ const taireLectures = (h) => { try { for (const e of h.querySelectorAll('[data-e
 const tairePuceSeule = (h) => { try { if (window.__vrmPuceSites !== false) return;
   for (const e of h.querySelectorAll('.n-fsc-fusion')) { const sites = String(e.getAttribute('data-fsc-options') || '').split('|').length - 1;
     if (sites <= 1 && !e.getAttribute('data-fsc-sites') && !e.getAttribute('data-fsc-comptes')) e.remove(); } } catch (_) {} };
+// (1er janv., banc attente-fixe) La case du nombre d'une puce a dans la copie la largeur d'AVANT la lecture (3 chiffres) ; la forme d'avant l'app et
+// l'écran vrai la tiennent d'après le souvenir (`vrm_stc_chiffres`, src/natif/StatutsChoix.jsx) : la ligne glissait de 9 à 18 px, aller puis retour.
+const recalerPuces = (h) => { try { const C = JSON.parse(localStorage.getItem('vrm_stc_chiffres') || 'null'); if (!C) return;
+  for (const g of h.querySelectorAll('.stc-b [role="radiogroup"]')) { const v = C[g.getAttribute('aria-label')]; if (!v) continue;
+    for (const b of g.querySelectorAll('[data-stc-cle]')) { const n = b.querySelector('.stc-puce-n'), l = v[b.getAttribute('data-stc-cle')]; if (n && Number.isFinite(l)) n.style.minWidth = l + 'ch'; } } } catch (_) {} };
 export function CoqueCopie({ copie, maintenant = null }) {
   const hote = React.useRef(null), enveloppe = React.useRef(null);
   const [place, setPlace] = React.useState(null);
@@ -175,7 +180,7 @@ export function CoqueCopie({ copie, maintenant = null }) {
     try { h.inert = true; } catch (_) {}
     h.setAttribute('inert', '');
     const z = h.querySelector('.vrm-ce-zone'); if (z) z.setAttribute('data-copie-contenu', '');
-    tairePuceSeule(h);
+    tairePuceSeule(h); recalerPuces(h);
     remettreDefilements(h);
     if (horsLigneMaintenant()) taireLectures(h);
     masquerVersionsAutreBuild(h, copie);   // (30 nov., copie fraîche) une version écrite par un autre build ne se montre pas
@@ -227,7 +232,7 @@ export function VueCopie({ copie, etat = 'maj', onReessayer = null, maintenant =
     const h = hote.current; if (!h) return;
     try { h.inert = true; } catch (_) {}
     h.setAttribute('inert', '');
-    tairePuceSeule(h);
+    tairePuceSeule(h); recalerPuces(h);
     remettreDefilements(h);
     if (horsLigne) taireLectures(h);
     masquerVersionsAutreBuild(h, copie);
