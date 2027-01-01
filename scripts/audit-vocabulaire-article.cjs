@@ -250,6 +250,9 @@ async function verifier(racine, { muet = false, avant = null } = {}) {
       try { const m = await imp(arbreAvant, f); avantS = rendre(m, { mots: undefined, requete: () => {} }); } catch (e) { avantS = { erreur: e.message }; }
       // (11 déc., article-pas-paire) Le SERVEUR dit « article » à tous (`motsServeur`, défauts) : ses témoins rendus
       // « Sneakers » ne disent plus « paire » ; les règles de src/ (source « sneakers » posée à la main) restent mot pour mot.
+      // (1er janv.) Phrases CORRIGÉES depuis ce point parce qu'elles disaient faux (le défaut d'eBay, la cadence réglable) : la paire exacte avant → après, rien d'autre.
+      const CORRIGEES = { 'src/tesDonnees.js': { 'Éteint au départ. Tu l’allumes et l’éteins toi-même.': 'Éteint au départ, sauf eBay. Tu l’allumes et l’éteins toi-même.', 'Dépasser 50 actions par heure sur un compte.': 'Dépasser la cadence que tu as posée : 50 actions par heure au départ, par compte.' } }[f];
+      if (CORRIGEES && Array.isArray(avantS)) avantS = avantS.map((t) => CORRIGEES[t] || t);
       if (/^api\//.test(f) ? !(apresS || []).some((t) => MOT.test(String(t))) : JSON.stringify(avantS) === JSON.stringify(apresS)) egaux.push(f); else change.push({ f, avant: avantS, apres: apresS });
     }
     const reste = (apresA || []).filter((t) => MOT.test(String(t)));

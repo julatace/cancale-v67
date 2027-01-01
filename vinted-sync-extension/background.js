@@ -79952,6 +79952,7 @@ ${[...new Set(reste)].join("\n")}`;
         y = p.y;
         const essai = instantParis(y, mo, d);
         if (essai < maintenant - 60 * 864e5) y += 1;
+        else if (essai > maintenant + 300 * 864e5) y -= 1;
       }
       const heure = m[4] != null;
       const t2 = instantParis(y, mo, d, heure ? +m[4] : 12, heure && m[5] ? +m[5] : 0);
