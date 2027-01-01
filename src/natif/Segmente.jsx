@@ -32,8 +32,36 @@ const lireCh = () => { try { const o = JSON.parse(localStorage.getItem(CLE_CH) |
 // (le « 0 » d'un `ch` n'est pas celui des chiffres à largeur égale : 2 px par nombre, 4 px de glissement sur « Terminées »). Au-delà de 999, le séparateur compris.
 const chiffresPlace = (n) => (n > 4 ? '0'.repeat(n - 4) + '\u202f000' : '0'.repeat(n));
 const texteCompte = (n) => (n ? String(typeof n === 'number' ? nombre(n) : n) : '');
+// (1er janv. 2027, tournée des écrans) DES COLONNES ÉGALES COUPENT UN LIBELLÉ LONG (« À remettre 260 », « Ce week-end » passé sur « 3 jours » à
+// 390 px). On mesure : un libellé plus large que sa colonne ⇒ chaque choix prend SA largeur (`data-n-seg-serre`, src/natif/ecrans-justes.css) ;
+// encore trop ⇒ « 2 », les choix passent à la ligne. Rien ne change quand tout tient.
+const deborde = (el) => [...el.querySelectorAll('.n-segmente-choix')].some((b) => {
+  const r = b.getBoundingClientRect(); if (!r.width) return false;
+  const t = document.createRange(); t.selectNodeContents(b); const c = t.getBoundingClientRect();
+  return b.scrollWidth > b.clientWidth + 1 || c.left < r.left - 1 || c.right > r.right + 1 || [...b.querySelectorAll('.n-segmente-libelle')].some((l) => l.scrollWidth > l.clientWidth + 1);
+});
+function useSerre(ref, forme, textes) {
+  React.useLayoutEffect(() => {
+    const el = ref.current; if (!el || forme !== 'capsule') return undefined;
+    let large = -1;
+    const juger = () => {
+      if (el.clientWidth === large) return;
+      large = el.clientWidth; delete el.dataset.nSegSerre;
+      if (!large || getComputedStyle(el).display !== 'grid' || !deborde(el)) return;
+      el.dataset.nSegSerre = '1';
+      if (el.scrollWidth > el.clientWidth + 1 || deborde(el)) el.dataset.nSegSerre = '2';
+    };
+    juger();
+    let la = true;
+    // (la police arrive après le premier dessin : un libellé qui tenait peut ne plus tenir)
+    if (document.fonts && document.fonts.status !== 'loaded') document.fonts.ready.then(() => { if (la && ref.current) { large = -1; juger(); } });
+    if (typeof ResizeObserver === 'undefined') return () => { la = false; };
+    const o = new ResizeObserver(juger); o.observe(el); return () => { la = false; o.disconnect(); };
+  }, [ref, forme, textes]);
+}
 export function Segmente({ options = [], valeur, onChange, libelle = '', className = '', forme = 'capsule', enAttente = false }) {
   const ref = React.useRef(null);
+  useSerre(ref, forme, options.map((o) => (typeof o.libelle === 'string' ? o.libelle : o.cle) + ':' + texteCompte(o.n)).join('|'));
   const retient = options.some((o) => o.retenir);
   const [chVus] = React.useState(() => (retient ? lireCh()[libelle] || {} : {}));
   const lus = retient ? options.filter((o) => o.retenir && o.pret).map((o) => o.cle + ':' + texteCompte(o.n).length).join(',') : '';

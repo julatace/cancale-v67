@@ -111,7 +111,7 @@ const SURVEILLES = [
   '.vrm-pop-chip', '.vrm-hdr-recherche-fermer', '.vrm-jv2-ma-semaine',
 ];
 
-function mesurerPage({ tactile, zone, surveilles }) {
+function mesurerPage({ tactile, zone, surveilles, vraieBoite = false }) {
   const vw = window.innerWidth, vh = window.innerHeight;
   const vis = (el) => {
     if (!el || !el.isConnected) return false;
@@ -203,7 +203,17 @@ function mesurerPage({ tactile, zone, surveilles }) {
   // de 44 px déborde exprès (marges négatives) sur la ligne d'au-dessus ne fait pas se heurter deux TEXTES.
   const boiteTexte = (e) => { let L = Infinity, T = Infinity, R = -Infinity, B = -Infinity; for (const n of e.childNodes) { if (n.nodeType !== 3 || !n.textContent.trim()) continue; const g = document.createRange(); g.selectNodeContents(n); for (const q of g.getClientRects()) { if (q.width < 1) continue; L = Math.min(L, q.left); T = Math.min(T, q.top); R = Math.max(R, q.right); B = Math.max(B, q.bottom); } } return R > L ? { left: L, top: T, right: R, bottom: B } : e.getBoundingClientRect(); };
   const chev = (l, sorte) => {
-    const rs = l.map((e) => [e, sorte === 'textes' ? boiteTexte(e) : e.getBoundingClientRect(), couche(e), zoneDe(e)]);
+    // `vraieBoite` (tour-visuel) : la partie VUE — ce qu'une liste qui défile a déjà coupé n'est sous rien — et, pour un grand chiffre, l'encre
+    // (la boîte d'une police de 76 px dépasse ses chiffres de 15 px en haut et en bas).
+    const vraie = (e) => {
+      let b = sorte === 'textes' ? boiteTexte(e) : e.getBoundingClientRect(); if (!vraieBoite) return b;
+      b = { left: b.left, top: b.top, right: b.right, bottom: b.bottom };
+      const f = parseFloat(getComputedStyle(e).fontSize); if (sorte === 'textes' && f >= 28) { b.top += f * 0.18; b.bottom -= f * 0.2; }
+      for (let p = e.parentElement; p && p !== document.body; p = p.parentElement) { const cs = getComputedStyle(p); if (!/(hidden|auto|scroll|clip)/.test(cs.overflowX + cs.overflowY)) continue; const q = p.getBoundingClientRect(); b.left = Math.max(b.left, q.left); b.right = Math.min(b.right, q.right); b.top = Math.max(b.top, q.top); b.bottom = Math.min(b.bottom, q.bottom); }
+      if (sorte === 'textes' && /hidden|clip/.test(getComputedStyle(e).overflowX)) { const q = e.getBoundingClientRect(); b.left = Math.max(b.left, q.left); b.right = Math.min(b.right, q.right); b.top = Math.max(b.top, q.top); b.bottom = Math.min(b.bottom, q.bottom); }
+      return b;
+    };
+    const rs = l.map((e) => [e, vraie(e), couche(e), zoneDe(e)]);
     for (let i = 0; i < rs.length; i++) for (let j = i + 1; j < rs.length; j++) {
       const [a, ra, ca, za] = rs[i], [b, rb, cb, zb] = rs[j];
       if (a.contains(b) || b.contains(a) || ca !== cb || za !== zb) continue;
@@ -288,7 +298,9 @@ async function sousLaBarre(pg) {
   });
 }
 
-(async () => {
+// (1er janv.) La mesure et la base servent aussi au tour visuel (tour-visuel.cjs) : chargé par un autre banc, celui-ci ne joue rien.
+module.exports = { base, mesurerPage, SURVEILLES, attendre, toucher };
+if (require.main === module) (async () => {
   if (OUT) fs.mkdirSync(OUT, { recursive: true });
   await new Promise((r) => P.srv.listen(P.PORT, r));
   const lancer = () => P.chromium.launch({ executablePath: '/opt/pw-browsers/chromium', args: ['--no-sandbox', '--use-angle=swiftshader', '--no-proxy-server', '--disable-dev-shm-usage'] });
