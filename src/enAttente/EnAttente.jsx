@@ -1511,16 +1511,15 @@ export function Creer({ M, ouverte, onFermer, onCree, global = false, appareil =
           : nPerdues ? null : <p className="na-annonce" data-na-annonce="sans-photo"><Glyphe nom="info" taille={14}/><span>{tr('na.an.sansPhoto')}</span></p>}
         {total ? <button type="button" className="na-photos-modifier" onClick={() => allerA('photos')} data-na-photos-modifier=""><Glyphe nom="image" taille={16}/><span>{tr('na.photos.modifier')}</span></button> : null}
         {an.etat !== 'avant' ? <BarreRobot etat={rbEtat} mode={motIA} champ={rb.cle || rb.pauseSur} fait={rb.fait} total={rb.total} verifier={an.bilan ? an.bilan.verifier : 0} bilan={an.bilan} manque={rbEtat === 'fini' ? manqueDet : []} requis={requisDet.length} onManque={versChamp}/> : null}
-        {an.etat !== 'avant' && motIA === 'ia' ? <IaClair lieu="annonce"/> : null}
         {rbEtat === 'regarde' && an.progres && an.progres.k ? <p className="na-analyse-dit" role="status" data-na-ia-prog={an.progres.k}>{tr('na.ia.prog.' + an.progres.k, { c: an.progres.c || '…' })}</p> : null}
         {an.dit && motIA === 'ia' ? <p className="na-analyse-dit" data-na-sans-ia="">{an.dit}</p> : null}
         {an.limiteIa ? <LimiteIa/> : null}
         {rbEtat === 'fini' ? <RepereDefaut defautsVus={auto.defauts} etatIA={etatIA}/> : null}
         {rbEtat === 'fini' && etatIA.mode !== 'toujours' ? <CarteDefauts defauts={auto.defauts} photos={photos.map((p) => p.apercu || p.img)} onDecider={deciderUnDefaut} incoherence={incoherenceEtat(v.etat, auto.defauts, '')}/> : null}
         {compl ? <CompleterIA etat={compl.etat} manquants={compl.manquants} onCompleter={completerIA}/> : null}
-        {motIA === 'ia' ? ecrireMoi : null}
         <ChampsDetails M={M} v={v} poser={poserChamp} poserPlusieurs={poserPlusieurs} marques={marques} vu={vu} actif={ouverte} marqueAConfirmer={marqueAC} rb={an.etat === 'avant' ? null : rbChamps} ordre={motIA === 'ia' ? 'robot' : 'faits'}/>
-        {motIA === 'ia' ? null : ecrireMoi}
+        {ecrireMoi}
+        {an.etat !== 'avant' && motIA === 'ia' ? <IaClair lieu="annonce"/> : null}
         {an.dit && motIA !== 'ia' && manqueDet.length ? <p className="na-analyse-dit" data-na-sans-ia="">{an.dit}</p> : null}
         {detourRangee ? <Pli titre={tr('na.photos.reglages')} sous={tr(detour.on ? 'na.photos.r.detour' : 'na.photos.r.original').replace(/^./, (c) => c.toUpperCase())} ouvert={detour.encours} attrs={{ 'data-na-detour-pli': '' }}>{detourRangee}</Pli> : null}
         {an.etat === 'fini' && motIA !== 'ia' ? <Pourquoi attrs={{ 'data-na-pourquoi-ia': motIA }}>{tr(motIA === 'ia' ? 'av.pourquoi' : 'av.pourquoiSans')}</Pourquoi> : null}

@@ -18,6 +18,12 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     it: ['Nuovo annuncio: sempre una pagina vuota', 'Riprendi l’annuncio iniziato con un tocco, se vuoi.'],
     de: ['Neue Anzeige: immer eine leere Seite', 'Setze die begonnene Anzeige mit einem Tipp fort, wenn du willst.'],
   },
+  'creer-ce-qui-manque': {
+    en: ['Create a listing: what is missing', 'Tap “3 left”: VRM takes you to the field.'],
+    es: ['Crear un anuncio: lo que falta', 'Toca «Faltan 3»: VRM te lleva al campo.'],
+    it: ['Creare un annuncio: cosa manca', 'Tocca «Mancano 3»: VRM porta al campo.'],
+    de: ['Anzeige erstellen: was noch fehlt', 'Tippe auf „Noch 3“: VRM führt zum Feld.'],
+  },
   'retrait-ouvrir-vinted': {
     en: ['Parcels to pick up: where, the QR', 'No QR received? “Open in Vinted” leads to yours.'],
     es: ['Paquetes por recoger: dónde, el QR', '¿Sin QR? «Abrir en Vinted» lleva al tuyo.'],
