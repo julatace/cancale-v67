@@ -127,7 +127,7 @@ ni `new Function`, ni `import()`, ni `importScripts`, ni minuterie à chaîne, n
 |---|---|---|
 | Informations permettant d'identifier personnellement l'utilisateur | ✅ | e-mail du compte VRM, pseudos des comptes de revente ; nom et adresse de livraison des acheteurs sur les commandes |
 | Informations sur la santé | ❌ | — |
-| Informations financières et de paiement | ✅ | montants des ventes et des achats, soldes du porte-monnaie Vinted (jamais un numéro de carte) |
+| Informations financières et de paiement | ✅ | montants des ventes et des achats, soldes du porte-monnaie Vinted, cotisations sociales affichées ou retenues par Vinted (jamais un numéro de carte) |
 | Informations d'authentification | ✅ | jetons de session des comptes de revente, session VRM ; e-mail et mot de passe VRM tapés dans l'extension (envoyés une fois au service de connexion de VRM, jamais gardés) |
 | Communications personnelles | ✅ | messages des conversations de vente |
 | Position | ❌ | — (l'adresse d'un point relais est celle d'un commerce, rangée avec la commande) |
