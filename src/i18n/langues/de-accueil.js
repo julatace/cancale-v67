@@ -373,6 +373,7 @@ export default {
   "offres.inclus.sansStock": "Lager, VRM-Nummern und verknüpfte Käufe ab 19,99 €",
   "offres.inclus.tonNumero": "Deine eigene Nummer auf deinen Etiketten",
   "offres.inclus.messagesColis": "Vinted: Nachrichten, Favoriten, Pakete, Abholcodes",
+  "offres.inclus.emails": "Verkaufs-E-Mails verbunden und sortiert",
   "offres.inclus.toutVrmUne": "Ganz VRM, auf einer Plattform",
   "offres.inclus.iaComprise": "KI: Anzeigen und Antworten, in Chrome (Computer)",
   "offres.inclus.deuxPlateformes": "Vinted und eBay (bald) zusammen",

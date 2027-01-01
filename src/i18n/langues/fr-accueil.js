@@ -373,6 +373,7 @@ export default {
   "offres.inclus.sansStock": "Stock, numéros VRM et achats reliés dès 19,99 €",
   "offres.inclus.tonNumero": "Ton numéro à toi sur tes bordereaux",
   "offres.inclus.messagesColis": "Vinted : messages, favoris, colis, codes de retrait",
+  "offres.inclus.emails": "E-mails de vente reliés et triés",
   "offres.inclus.toutVrmUne": "Tout VRM, sur une plateforme",
   "offres.inclus.iaComprise": "IA : annonces et réponses, sur Chrome (ordinateur)",
   "offres.inclus.deuxPlateformes": "Vinted et eBay (bientôt) ensemble",

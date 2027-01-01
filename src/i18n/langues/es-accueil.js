@@ -373,6 +373,7 @@ export default {
   "offres.inclus.sansStock": "Stock, números VRM y compras vinculadas desde 19,99 €",
   "offres.inclus.tonNumero": "Tu propio número en tus etiquetas",
   "offres.inclus.messagesColis": "Vinted: mensajes, favoritos, paquetes, códigos de recogida",
+  "offres.inclus.emails": "Correos de venta vinculados y ordenados",
   "offres.inclus.toutVrmUne": "Todo VRM, en una plataforma",
   "offres.inclus.iaComprise": "IA: anuncios y respuestas, en Chrome (ordenador)",
   "offres.inclus.deuxPlateformes": "Vinted y eBay (pronto) juntos",
