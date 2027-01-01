@@ -62,6 +62,7 @@ import { randomUUID } from 'node:crypto';
 import { fetchAvecDelai } from './fetch-delai.js';
 import { avecAppelsEbay, bilanAppels } from './ebay-appels.js';   // (22 déc., ebay-poli) le passage du cron aussi : délai ET appels comptés par vendeur (ebay-appels.js)
 import { televerserPhotoEbay } from './ebay-photo.js';
+import { deuxSitesOuverts } from './plan-vendeur.js';
 import { ouvrirPrixRef } from './prix-reference.js';   // (23 déc.) le prix de référence de SA règle générale (ligne synchronisée)   // (22 déc., lot ebay-poli) la copie marquée de la publication automatique
 
 export const ID_AUTO = 'ebay_tokens_automatismes';
@@ -671,7 +672,9 @@ export async function passageCompte(k) {
     if (activesCompletes && perdues.length && !arret && !tropTard() && bilan.gestes < GESTES_PASSAGE) await noter((c) => { for (const id of perdues) delete c.seuils[id]; });
   }
   // 7. E8 (9 déc., lot vinted-vers-ebay) — CHAQUE NOUVELLE ANNONCE VINTED PUBLIÉE AUSSI SUR eBAY (api/_lib/ebay-vinted-auto.js).
-  if (R.vinted.actif && !arret && !tropTard()) await etapeVintedVersEbay(k, { R, t, noter, saute, fin, peut, tente, bilan });
+  // (1er janv. 2027, offres) Ce moteur relie DEUX sites : Elite seulement, comme la route qui l'allume. Après une descente, il se tait, dit.
+  if (R.vinted.actif && k.deuxSites === false) await saute('vinted', '', '', 'offre');
+  else if (R.vinted.actif && !arret && !tropTard()) await etapeVintedVersEbay(k, { R, t, noter, saute, fin, peut, tente, bilan });
   for (const m of ['baisse', 'offres', 'paliers']) delete bilan['_' + m];
   delete bilan._seuil; delete bilan._vinted;
   if (sautes.length && !arret) {
@@ -774,6 +777,7 @@ async function passerUnCompteBrut(deps) {
     } : undefined };
   // (24 déc., proposition 212) « Ne pas toucher » : le TEXTE de `main->>vrm_ne_pas_toucher` (undefined = pas su ⇒ aucun geste).
   { const tx = await lireReglageVendeur(NE_PAS_TOUCHER_CLE, owner).catch(() => undefined); if (tx === undefined) k.nePasToucher = undefined; else if (!tx) k.nePasToucher = null; else { try { k.nePasToucher = JSON.parse(tx); } catch (_) { k.nePasToucher = undefined; } } }
+  k.deuxSites = reglagesCompte(c.reglages).vinted.actif ? await (deps.deuxSites || deuxSitesOuverts)(owner).catch(() => true) : true;
   k.prixRef = await ouvrirPrixRef({ lireDonnee, modifierDonnee, owner });
   const bilan = await passageCompte(k);
   await k.prixRef.fermer();

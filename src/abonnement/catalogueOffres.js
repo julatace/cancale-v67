@@ -21,7 +21,7 @@
 //  ⚠️ Aucune ligne ne s'appelle « Kops » ni « Extension » (audit-offres-detail) : on dit ce que ça FAIT.
 //  Pur : aucun React, aucune lecture.
 // ════════════════════════════════════════════════════════════════════════════
-import { droitsDuPlan, offreOuvre, iaPermise, droitsIa, iaOfferte, LIMITES_OFFRES, OFFRES_VENDUES, porteeApp, ecranAppOuvert } from '../../api/_lib/plan-regle.js';
+import { droitsDuPlan, offreOuvre, iaPermise, droitsIa, iaOfferte, LIMITES_OFFRES, OFFRES_VENDUES, porteeApp, ecranAppOuvert, droitsEmails, decisionGeste, regleVentes } from '../../api/_lib/plan-regle.js';
 import { FAMILLES_PLAN, JOURS_VENTE_RECENTE } from '../../api/_lib/gratuits-legers.js';
 
 export { OFFRES_VENDUES };
@@ -85,7 +85,14 @@ export const DROITS = Object.freeze({
   plusieurs: (p) => offreOuvre(p, 'plusieursPlateformes'),
   // (24 déc., Julien : « on fait ça ») « À distance » (Vinted) : l'écran ouvert par la portée de l'app ET ses gestes acceptés par le
   // serveur (famille 'commande' des offres à lignes de geste ; les offres complètes écrivent elles-mêmes).
-  distance: (p) => ecranAppOuvert(porteeApp(p, 'vinted'), 'adistance') && (FAMILLES_PLAN[p] ? FAMILLES_PLAN[p].includes('commande') : true),
+  // (1er janv. 2027) 9,99 € : l'écran n'existe que sur l'offre Vinted ⇒ la case dit « Vinted », comme les automatismes.
+  distance: (p) => (!(ecranAppOuvert(porteeApp(p, 'vinted'), 'adistance') && (FAMILLES_PLAN[p] ? FAMILLES_PLAN[p].includes('commande') : true)) ? false
+    : ecranAppOuvert(porteeApp(p, 'ebay'), 'adistance') ? true : Object.freeze({ siteSeul: 'vinted' })),
+  // (1er janv. 2027) Trois droits de la règle que le comparatif ne disait nulle part : les e-mails (dès 9,99 €), les automatismes eBay
+  // (dès 19,99 €, `ACTIONS_EBAY_AUTOMATISMES`), et ce que son clic fait dans toutes les offres (répondre, accepter, contre-offrir, modifier).
+  emails: (p) => droitsEmails(p).emails === true,
+  autosEbay: (p) => droitsDuPlan(p).automatismes === true && droitsDuPlan(p, 'ebay').automatismes === true,
+  main: (p) => ['clic', 'modif_annonce'].every((s) => decisionGeste(regleVentes({ plan: p }), 'vinted', s).ok === true),
 });
 
 const L = (id, groupe, droit, serveur, extra = {}) => Object.freeze({ id, groupe, droit, serveur: Object.freeze(serveur), autos: Object.freeze(extra.autos || []), noms: extra.noms || null });
@@ -98,8 +105,8 @@ export const LIGNES_OFFRES = Object.freeze([
   L('favoris', 'favoris', 'favori', { sorte: 'favori' }, { autos: ['favoris_messages'] }),
   L('favorisLot', 'favoris', 'favori', { sorte: 'favori' }, { autos: ['favoris_lot'] }),
   L('offresAccepter', 'favoris', 'offre', { sorte: 'offre', cle: 'accepte:1' }, { autos: ['offres_accepter'] }),
-  L('offresPaliers', 'favoris', 'negociation', { offre: 'ia' }, { autos: ['offres_paliers'] }),
-  L('offresAgent', 'favoris', 'negociation', { offre: 'ia' }, { autos: ['offres_agent'] }),
+  L('offresPaliers', 'favoris', 'negociation', { offre: 'negociation' }, { autos: ['offres_paliers'] }),
+  L('offresAgent', 'favoris', 'negociation', { offre: 'negociation' }, { autos: ['offres_agent'] }),
   L('offresRelance', 'favoris', 'automatismes', { sorte: 'auto' }, { autos: ['offres_relance'] }),
   // ── Annonces et prix ──
   L('republier', 'annonces', 'republier', { sorte: 'republier' }),
@@ -108,6 +115,7 @@ export const LIGNES_OFFRES = Object.freeze([
   L('baisse', 'annonces', 'automatismes', { sorte: 'baisse_prix' }, { autos: ['prix_baisse'] }),
   L('brouillons', 'annonces', 'automatismes', { sorte: 'auto' }, { autos: ['brouillons_auto'] }),
   L('sauvegarde', 'annonces', 'automatismes', { sorte: 'auto' }, { autos: ['sauvegarde'] }),
+  L('ebayAutos', 'annonces', 'autosEbay', { autosEbay: true }, { autos: ['ebay_offres', 'ebay_paliers', 'ebay_baisse', 'ebay_relance', 'ebay_seuil'] }),   // (1er janv. 2027)
   L('filigrane', 'annonces', 'filigrane', { sorte: 'filigrane' }),
   // ── Après la vente ──
   L('bordereau', 'apresvente', 'bordereau', { sorte: 'bordereau' }, { autos: ['av_bordereau'] }),
@@ -118,7 +126,10 @@ export const LIGNES_OFFRES = Object.freeze([
   // ── Ventes, stock, colis (dans VRM) ──
   L('appVrm', 'suivi', 'appComplete', { droit: 'appComplete' }),   // (24 déc.) 9,99 € : Vinted dans l'extension, pas dans l'app
   L('detail', 'suivi', 'detailVentes', { detail: true, recentes: true }),
+  L('main', 'suivi', 'main', { sorte: 'clic' }),   // (1er janv. 2027) son clic : toutes les offres
   L('fond', 'suivi', 'captureFond', { droit: 'captureFond' }),
+  L('distance', 'suivi', 'distance', { distance: true }),   // (1er janv. 2027)
+  L('emails', 'suivi', 'emails', { emails: true }),   // (1er janv. 2027) reliés et triés, dès 9,99 € (26 déc.)
   L('stockEcran', 'suivi', 'stock', { droit: 'stock' }),
   L('numeros', 'suivi', 'numerosVrm', { droit: 'numerosVrm' }),
   L('relier', 'suivi', 'achatsRelies', { droit: 'achatsRelies' }),

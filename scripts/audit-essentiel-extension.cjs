@@ -336,7 +336,7 @@ const TOUTES_CATEGORIES = ['compte', 'plateformes', 'extension', 'prix', 'ventes
     const mAd = app.match(/\{tab==='adistance'&&<GardeEcran[^\n]*/);
     dit(!!mAd && /<EcranADistance [^\n]*portee=\{porteeCoque\}/.test(mAd[0]), 'S8f App.jsx donne la portée de l’app à « À distance »', mAd ? mAd[0].slice(0, 200) : 'absent');
     const restr = /const restreint = portee === 'extension' && vue !== 'comptes';/.test(ecr);
-    const caches = ['\\{restreint \\? null : OUTILS\\.map', '\\{restreint \\? null : <KopsResume', "site === 'vinted' && !restreint \\? \\['messages', 'annonces', 'ventes'\\]", 'reglages && !restreint', 'onNav && !restreint \\? <Rangee', '!comptesV4 && !restreint && setComptesVinted', 'compte && !restreint \\? <FeuilleVente', "a\\.num && !restreint \\? 'N°'"].filter((x) => !new RegExp(x).test(ecr));
+    const caches = ['\\{restreint \\? null : [^\\n]*OUTILS\\.map', '\\{restreint (?:\\|\\| [^?]*)?\\? null : <KopsResume', "site === 'vinted' && !restreint \\? \\['messages', 'annonces', 'ventes'\\]", 'reglages && !restreint', 'onNav && !restreint \\? <Rangee', '!comptesV4 && !restreint && setComptesVinted', 'compte && !restreint \\? <FeuilleVente', "a\\.num && !restreint \\? 'N°'"].filter((x) => !new RegExp(x).test(ecr));
     dit(restr && caches.length === 0, 'S8g l’écran réduit à 9,99 € : ni Ventes, ni Kops / VTools, ni réglages des comptes, ni N° VRM, ni lien vers un écran fermé', caches.join(' | '));
     dit(/data-offre-app-distance=""[^>]*detail: '\?tab=adistance'/.test(carte) || /data-offre-app-distance=""[\s\S]{0,200}\?tab=adistance/.test(carte), 'S8h l’accueil 9,99 € Vinted porte l’entrée « Piloter l’extension à distance »');
     try {

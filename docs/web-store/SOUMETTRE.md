@@ -95,7 +95,7 @@ CE QUE TU VOIS
 • Tes annonces, avec leurs vues, leurs favoris et ton numéro de rangement.
 • Tes messages, tes offres et les acheteurs qui ont mis un article en favori.
 • Tes colis : où ils en sont, et les codes de retrait des colis qui t'attendent.
-• Tes achats faits avec Kops ou Souk, si tu autorises leur lecture (offre Tout VRM).
+• Tes achats faits avec Kops ou Souk, si tu autorises leur lecture (offres Pro et Elite).
 
 CE QUE TU FAIS, EN UN CLIC
 • Imprimer les bordereaux de tes ventes, avec le numéro de rangement de l'article.
@@ -144,7 +144,7 @@ WHAT YOU SEE
 • Your listings, with their views, favourites and your storage number.
 • Your messages, your offers and the buyers who favourited an item.
 • Your parcels: where they are, and the pickup codes of those waiting for you.
-• Your purchases made with Kops or Souk, if you allow them to be read (Tout VRM plan).
+• Your purchases made with Kops or Souk, if you allow them to be read (Pro and Elite plans).
 
 WHAT YOU DO, IN ONE CLICK
 • Print the shipping labels of your sales, with the item's storage number.
@@ -187,7 +187,7 @@ LO QUE VES
 • Tus anuncios, con sus visitas, sus favoritos y tu número de almacenaje.
 • Tus mensajes, tus ofertas y los compradores que marcaron un artículo como favorito.
 • Tus paquetes: por dónde van, y los códigos de recogida de los que te esperan.
-• Tus compras hechas con Kops o Souk, si autorizas su lectura (plan Tout VRM).
+• Tus compras hechas con Kops o Souk, si autorizas su lectura (planes Pro y Elite).
 
 LO QUE HACES, EN UN CLIC
 • Imprimir las etiquetas de envío de tus ventas, con el número de almacenaje del artículo.
@@ -230,7 +230,7 @@ COSA VEDI
 • I tuoi annunci, con visualizzazioni, preferiti e il tuo numero di magazzino.
 • I tuoi messaggi, le tue offerte e gli acquirenti che hanno messo un articolo tra i preferiti.
 • I tuoi pacchi: dove sono, e i codici di ritiro di quelli che ti aspettano.
-• I tuoi acquisti fatti con Kops o Souk, se ne autorizzi la lettura (piano Tout VRM).
+• I tuoi acquisti fatti con Kops o Souk, se ne autorizzi la lettura (piani Pro ed Elite).
 
 COSA FAI, CON UN CLIC
 • Stampare le etichette di spedizione delle tue vendite, con il numero di magazzino dell'articolo.
@@ -273,7 +273,7 @@ WAS DU SIEHST
 • Deine Anzeigen mit Aufrufen, Favoriten und deiner Lagernummer.
 • Deine Nachrichten, deine Angebote und die Käufer, die einen Artikel als Favorit markiert haben.
 • Deine Pakete: wo sie sind, und die Abholcodes der Pakete, die auf dich warten.
-• Deine Käufe mit Kops oder Souk, wenn du das Lesen erlaubst (Tarif Tout VRM).
+• Deine Käufe mit Kops oder Souk, wenn du das Lesen erlaubst (Tarife Pro und Elite).
 
 WAS DU MIT EINEM KLICK MACHST
 • Versandetiketten deiner Verkäufe drucken, mit der Lagernummer des Artikels.
@@ -402,7 +402,7 @@ https://www.mondialrelay.fr/*, https://www.mondialrelay.be/*, https://ws.chronop
 https://www.chronopost.fr/tracking-no-cms/*, https://vintedgo.com/* (content scripts only) — On a tracking page the user opened, read only the page address (the tracking number), never its content.
 https://lgonxzrzjcqthjtbdpzo.supabase.co/* — VRM's database, where the user's space is stored (European Union).
 https://vrm.center/* — The VRM app, which drives the extension; the latest version number; a signed configuration made of DATA only (read paths, field names, status translations); a list of Vinted read addresses, not signed, whose shape the extension checks and which can only point to Vinted; read at most every 6 hours.
-optional (optional_host_permissions): https://getkops.com/*, https://*.getkops.com/*, https://kops.gg/*, https://*.kops.gg/*, https://souk.to/*, https://*.souk.to/* — Kops and Souk, buying tools the user may already use. Nothing is requested at install: Chrome asks only when the user chooses to read one of them and clicks "Allow" (paid Tout VRM plan). The extension then reads, in the user's own space on that tool, their buying accounts, purchases, tracking, pick-up point and pick-up code, and the preview of their conversations, to file them in their VRM account. It clicks nothing and sends no message there. Switched off ⇒ the access is given back to Chrome.
+optional (optional_host_permissions): https://getkops.com/*, https://*.getkops.com/*, https://kops.gg/*, https://*.kops.gg/*, https://souk.to/*, https://*.souk.to/* — Kops and Souk, buying tools the user may already use. Nothing is requested at install: Chrome asks only when the user chooses to read one of them and clicks "Allow" (paid Pro and Elite plans). The extension then reads, in the user's own space on that tool, their buying accounts, purchases, tracking, pick-up point and pick-up code, and the preview of their conversations, to file them in their VRM account. It clicks nothing and sends no message there. Switched off ⇒ the access is given back to Chrome.
 ```
 
 </details>

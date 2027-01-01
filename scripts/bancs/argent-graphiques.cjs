@@ -66,6 +66,9 @@ const EBAY = [[150, ceMois(3), '34'], [90, ceMois(3, 15), '35']].map(([du, d, n]
   paymentSummary: { totalDueSeller: money(du) }, totalMarketplaceFee: money(Math.round(du * 13) / 100), pricingSummary: { priceSubtotal: money(du), total: money(du + 7.9), deliveryCost: money(7.9) }, lineItems: [{ title: 'Paire inventée eBay ' + n, sku: 'VRM-' + n, legacyItemId: '77' + n }] }));
 rows.push({ id: 'ebay_comptes', data: { rev: 1, comptes: [{ cle: 'aaaaaaaaaaaaaaa1', pseudo: 'ma_boutique_ebay', principal: true, deconnecteLe: null }] } });
 rows.push({ id: 'ebay_orders', data: { rev: 1, orders: EBAY, total: EBAY.length, complet: true, capturedAt: iso(new Date(maintenant.getTime() - 60000)) } });
+// (1er janv. 2027) La date de publication de ses annonces eBay vendues (`ebay_marques.depuis`) : sans elle, VRM ne donne plus de N° à la vente
+// (jamais deviné, `numEbayLu`), donc pas de prix d'achat non plus. La synchro la range toujours : le banc la sert aussi.
+rows.push({ id: 'ebay_marques', data: { marques: {}, depuis: { 7734: iso(avant(1, 5)), 7735: iso(avant(1, 5)) } } });
 rows.push({ id: 'lbc_ventes', data: { ventes: { L71: { txId: 'L71', itemId: '701', isSeller: true, title: 'Paire inventée Leboncoin', price: 4700, parcelColor: 'finished', dateVente: iso(ceMois(2, 16)) } }, capturedAt: iso(maintenant) } });
 const FICHES = {
   '581001': { numero: '31', title: 'Baskets inventées 81001', buyPrice: '45' },
@@ -287,13 +290,19 @@ const suivrePlaces = async (pg, ms) => pg.evaluate(async ([RACINE, ms]) => {
         const g1 = await pg.evaluate((R) => { const g = document.querySelectorAll(R + ' [data-q4-jours] svg g.gx-groupe')[0]; const r = g && g.getBoundingClientRect(); return r ? { x: r.left + r.width / 2 } : null; }, RACINE);
         // (28 déc.) au doigt, un toucher sur le point déjà choisi rend le total (pieces.jsx, 28 déc.) : au téléphone, le toucher seul (la souris
         // qui passait avant choisissait déjà le point, et le toucher le relâchait).
-        if (bz) { const jx = g1 ? g1.x : bz.x + bz.width / 2; if (!tel) await pg.mouse.move(jx, bz.y + bz.height / 2); if (tel) { await zone.dispatchEvent('pointerdown', { clientX: jx, clientY: bz.y + bz.height / 2, pointerType: 'touch', buttons: 1 }); } }
+        // (1er janv. 2027) Le milieu du mois est un jour À VENIR avant le 16 : l'écran dit « — », à raison. On touche le dernier jour ÉCOULÉ qui a
+        // vendu, lu dans le dessin : sa courbe (`path`) a un point par jour écoulé ; l'axe du graphique donne la place d'un jour.
+        const vendusJ = (Q && Q.jours ? Q.jours : []).map((v, i) => (v > 0 ? i : -1)).filter((i) => i >= 0), cibleJ = vendusJ.length ? vendusJ[vendusJ.length - 1] : 0;
+        const jourX = async () => { for (let k = 0; k <= 90; k++) { const x = bz.x + 2 + (k / 90) * (bz.width - 4); if (tel) await zone.dispatchEvent('pointerdown', { clientX: x, clientY: bz.y + bz.height / 2, pointerType: 'touch', buttons: 1 }); else await pg.mouse.move(x, bz.y + bz.height / 2); await pg.waitForTimeout(20);
+          const t = ((await lireVue(pg)) || { q4: {} }).q4.lu || ''; if (new RegExp('(^|\\D)' + (cibleJ + 1) + '(er)?\\s').test(t.split('·')[0])) { if (!tel) await pg.mouse.move(2, 2); return x; } } return null; };
+        if (bz) { /* au doigt, le balayage a déjà choisi le jour : le toucher encore le relâcherait */ const jx = g1 ? g1.x : (await jourX()) || bz.x + bz.width / 2; if (!tel) await pg.mouse.move(jx, bz.y + bz.height / 2); if (tel && g1) { await zone.dispatchEvent('pointerdown', { clientX: jx, clientY: bz.y + bz.height / 2, pointerType: 'touch', buttons: 1 }); } }
         await pg.waitForTimeout(250);
         const lu = { val: ((await lireVue(pg)) || { q4: {} }).q4.lu || '', h: await hautG() };
         dit(/€/.test(lu.val) && lu.val !== (Q && Q.lu) && lu.h === avantH, 'G8 · une barre touchée/survolée écrit sa valeur et sa date dans la ligne lue ; rien ne bouge', `${lu.val} · ${avantH}→${lu.h}`);
         if (tel) await zone.dispatchEvent('pointercancel').catch(() => {}); else await pg.mouse.move(2, 2);
         // G8 bis / G9 : au clavier (flèches), la valeur s'écrit dans la ligne lue (aria-live, l'équivalent pour un lecteur d'écran) ; l'écran reste Argent.
         await pg.focus(RACINE + ' [data-q4-jours] svg').catch(() => {}); await pg.keyboard.press('ArrowLeft'); await pg.waitForTimeout(250);
+        for (let k = 0; k < 31 && !/€/.test(((await lireVue(pg)) || { q4: {} }).q4.lu || ''); k++) await pg.keyboard.press('ArrowLeft');   // jusqu'à un jour écoulé
         const clav = await pg.evaluate((R) => { const q = document.querySelector(R + ' [data-q4-jours]'); const l = q && q.querySelector('.q4-lu'); return { live: l ? l.getAttribute('aria-live') : null, val: l ? l.textContent.replace(/[\u202f\u00a0]/g, ' ') : '', focus: !!(document.activeElement && document.activeElement.closest && document.activeElement.closest('[data-q4-jours]')), role: (q && q.querySelector('svg') || { getAttribute: () => null }).getAttribute('role'), url: location.search.includes('tab=compta') ? '' : location.search }; }, RACINE);
         dit(clav.live === 'polite' && clav.role === 'img' && clav.focus && /€/.test(clav.val) && clav.url === '', 'G8 · G9 · au clavier : les flèches choisissent une barre, sa valeur est LUE (aria-live) ; l’écran reste Argent', JSON.stringify(clav));
         await pg.keyboard.press('Escape'); await pg.waitForTimeout(200);
@@ -315,7 +324,7 @@ const suivrePlaces = async (pg, ms) => pg.evaluate(async ([RACINE, ms]) => {
         const QP = VP && VP.q4, sP = QP && QP.jours ? QP.jours.reduce((t, x) => t + x, 0) : null;
         dit(VP && VP.periode === avantYm && QP && QP.vendu && Number(QP.vendu.c) === sP && (!six || QP.vendu.c === '12345600') && centsDe(QP.vendu.n) === Number(QP.vendu.c),
           'G10 · choisir un autre mois : sa période, ses barres (123 456 € à six chiffres), le carré Vendu = ses barres', QP && QP.vendu && `${VP.periode} · ${QP.vendu.n} · ${QP.vendu.c}/${sP}`);
-        const coupe = await pg.evaluate((R) => [...document.querySelectorAll(R + ' [data-v4-gros], ' + R + ' .q4-n, ' + R + ' .n-v4-r b')].filter((e) => e.scrollWidth > e.clientWidth + 1).map((e) => e.textContent), RACINE);
+        const coupe = await pg.evaluate((R) => [...document.querySelectorAll(R + ' [data-v4-gros], ' + R + ' .q4-n, ' + R + ' .n-v4-r b')].filter((e) => e.scrollWidth > e.clientWidth + 1).map((e) => `${e.textContent} (${e.className} ${e.scrollWidth}/${e.clientWidth} px)`), RACINE);
         dit(coupe.length === 0, 'les montants à six chiffres ne sont pas coupés', coupe.join(' | '));
         if (CAP && six) await captureEntiere(pg, T, path.join(CAP, `${nomCap}-mois-six-chiffres.png`));
         await pg.locator(RACINE + ' [data-arg-choix] select').selectOption(`${maintenant.getFullYear()}-${String(maintenant.getMonth() + 1).padStart(2, '0')}`).catch(() => {});
@@ -489,6 +498,8 @@ const q4Vendu = (V) => { const Q = V && V.q4; if (!Q || !Q.vendu) return null; c
     }, 0, true);
     // LE MOIS PLEIN : des ventes sur la plupart des jours de ce mois et sur ~20 jours du mois d'avant, des prix d'achat connus pour
     // la plupart (un bénéfice réaliste) — les captures que Julien regarde ; le cas clairsemé ci-dessus reste à part.
+    // Les jours du mois ÉCOULÉS où `plein` vend : un 1er du mois n'en a qu'un (le banc exigeait 6 barres et rougissait chaque début de mois).
+    const joursVendus = Array.from({ length: maintenant.getDate() }, (_, i) => i + 1).filter((j) => j % 4 !== 3).length;
     const plein = () => {
       const L = []; const fiches = {}; let k = 0;
       const prix = [45, 60, 72, 85, 95, 110, 120, 135, 150, 180];
@@ -516,7 +527,7 @@ const q4Vendu = (V) => { const Q = V && V.q4; if (!Q || !Q.vendu) return null; c
         if (process.env.BANC_SONDE) console.log('   sonde seuils', JSON.stringify(await pg.evaluate(() => { const c = document.querySelector('.n-arg-seuils'); if (!c) return null; const out = []; for (let e = c; e && out.length < 14; e = e.querySelector(':scope > *:not(.n-carte-tete)') || e.firstElementChild) { const st = getComputedStyle(e); const r = e.getBoundingClientRect(); out.push([e.className, Math.round(r.left), Math.round(r.width), st.marginLeft, st.paddingLeft, st.backgroundColor].join(' | ')); } const p = c.parentElement; out.push('parent ' + p.className + ' ' + getComputedStyle(p).paddingLeft + ' ' + Math.round(p.getBoundingClientRect().left)); return out; })));
         const V = await lireVue(pg);
         const z = q4Vendu(V);
-        dit(z && Number(z.c) === z.s && z.pleines >= 6 && !V.ge && !V.auMoins, `mois plein · ${T.nom} : barres sur la plupart des jours, carré Vendu = barres, aucun « ≥ »`, JSON.stringify(z));
+        dit(z && Number(z.c) === z.s && z.pleines >= Math.min(6, joursVendus) && !V.ge && !V.auMoins, `mois plein · ${T.nom} : barres sur la plupart des jours, carré Vendu = barres, aucun « ≥ »`, JSON.stringify(z));
         const deb = await pg.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
         dit(deb <= 1, `mois plein · ${T.nom} : aucun débordement horizontal`, `${deb}px`);
         if (CAP) {

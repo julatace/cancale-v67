@@ -15,6 +15,7 @@ import { ouvrirOffres } from './ouvrirOffres.js';
 import { cleNomOffre, PRIX_OFFRES_CENTIMES } from './offresInclus.js';
 import { Cadenas } from './Cadenas.jsx';
 import { Bouton } from '../natif/Bouton.jsx';
+import { useOrdinateur } from '../natif/Coque.jsx';
 import { dernieresSommes } from '../porteHorsLigne.js';
 import { tr, monnaie } from '../i18n/index.js';
 
@@ -57,14 +58,24 @@ export function useSommes(uid = '') {
   return e === 'attente' && tard ? 'passu' : e;
 }
 
+// (1er janv. 2027) La même réponse pour un écran sans l'identifiant du compte sous la main (eBay, Litiges) : true · false (cadenas) · undefined (pas su).
+const uidSession = () => { try { const s = JSON.parse(localStorage.getItem('vrm_session') || 'null'); return s && s.user && s.user.id ? String(s.user.id) : ''; } catch (_) { return ''; } };
+export function useSommesEtat() {
+  const [uid] = React.useState(uidSession);
+  const s = useSommes(uid);
+  return s === 'oui' ? true : s === 'non' ? false : undefined;
+}
+
 // (27 déc.) L'offre PAS LUE (réponse absente ou illisible) : les écrans d'argent ne montrent ni leurs chiffres ni leur porte — la page restait
 // vide sans un mot. Passé 2,5 s, une phrase et « Réessayer » (la porte relit l'abonnement). Base injoignable : la coque le dit déjà, rien ici.
 export function OffrePasLue({ muet = false }) {
   const [tard, setTard] = React.useState(false), [essai, setEssai] = React.useState(0);
+  // (1er janv. 2027) À l'ordinateur, « ↻ » et la cloche flottent en haut à droite de l'écran : sans titre au-dessus, la carte passait dessous.
+  const ordi = useOrdinateur();
   React.useEffect(() => { setTard(false); const t = setTimeout(() => setTard(true), 2500); return () => clearTimeout(t); }, [essai]);
   if (muet || !tard) return null;
   return (
-    <div data-offre-pas-lue="" role="status" style={{ margin: 16, padding: 16, border: '1px solid var(--n-trait)', borderRadius: 10, background: 'var(--n-carte)', color: 'var(--n-encre)', display: 'grid', gap: 12, justifyItems: 'start', fontSize: 14, lineHeight: 1.45 }}>
+    <div data-offre-pas-lue="" role="status" style={{ maxWidth: 640, boxSizing: 'border-box', margin: 16, marginTop: ordi ? 72 : 16, padding: 16, border: '1px solid var(--n-trait)', borderRadius: 10, background: 'var(--n-carte)', color: 'var(--n-encre)', display: 'grid', gap: 12, justifyItems: 'start', fontSize: 14, lineHeight: 1.45 }}>
       <span>{tr('pl.offre.passu')}</span>
       <button type="button" className="sb-touche" style={{ minHeight: 44 }} onClick={() => { setEssai((n) => n + 1); try { window.dispatchEvent(new Event('vrm-abonnement-relire')); } catch (_) {} }}>{tr('commun.reessayer')}</button>
     </div>

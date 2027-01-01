@@ -58,6 +58,7 @@ import { listeVendu, listeRecu, parJour, parMois, sommeC, nombreSousMontant } fr
 import { CLE_COTE, coteValide, duCote, sitesDe, choixCotes, beneficeDuCote } from '../argent/cote.js';   // (28 déc.) un côté Vinted, un côté eBay, les deux
 import { lireLocal, ecrireLocal } from '../stockageSur.js';
 import { heureLue, Plus } from '../argent/QuatreCarres.jsx';
+import { usePatience } from '../calculs/useCalcul.js';
 import { moisVente } from '../ventesJours.js';
 import { aVenirPour } from '../argentAVenir.js';   // (15 nov., verre 2) la part « à venir », la règle de la coque
 import { resumeEtapes, ouvrirArgentAVenir, Groupe as GroupeAVenir } from '../ArgentAVenirEcran.jsx';
@@ -4473,7 +4474,7 @@ function ArgentMoisV2({ liveStats, onNav, lbcVentes, lbcCoqueLu, ebayCommandes, 
   const qR = Q.find((x) => x.id === 'recu'), qB = Q.find((x) => x.id === 'benefice'), qV = Q.find((x) => x.id === 'vendu');
   // (17 déc., argent-fiche-achats) Un total partiel dit CE QUI MANQUE en mots de l'app (« 1 compte pas lu »), jamais le pseudo brut
   // (« sans boutique_runner », la note de `questionsArgent`) : les mêmes mots que la ligne d'Aujourd'hui (`texteManque`).
-  const pasLusNoms = nomsPasLus(vVendu), nPasLus = pasLusNoms.length;
+  const pasLusNoms = nomsPasLus(vVendu), nPasLus = pasLusNoms.length, patienceArg = usePatience();
   for (const [q, x] of [[qV, vVendu], [qR, vRecu], [qB, vBenef]]) { if (q && x && x.valeur != null && !(x.aDater > 0) && x.partiel && Array.isArray(x.manque) && x.manque.length) q.note = manqueCourt(x.manque); }
   // (17 déc., argent-fiche-achats) UNE écriture des montants : « 1 467,00 € » comme « 53,00 € » (la règle de `montant`, centimes toujours) ;
   // au-delà de 1 000 €, l'arrondi à l'euro changeait le montant écrit (1 467,50 € ⇒ « 1 468 € »).
@@ -4778,11 +4779,13 @@ function ArgentMoisV2({ liveStats, onNav, lbcVentes, lbcCoqueLu, ebayCommandes, 
     const courant = ymSel === ymNow;
     const [ys, ms] = ymSel.split('-').map(Number);
     const BS = courant ? Bn : beneficeDuMoisPub({ pub: pubG, compta: comptaG, ligneUrssaf: S.ligneUrssaf, regime }, ymSel);
-    const etatS = courant ? (vb ? vb.etat : undefined) : (pubG ? 'lu' : 'encours');
+    const etatS = (nPasLus > 0 || !patienceArg) && (courant ? vb && vb.etat === 'encours' : !pubG) ? 'passu' : courant ? (vb ? vb.etat : undefined) : (pubG ? 'lu' : 'encours');
     const bS = courant ? null : barreDe(new Date(ys, ms - 1, 1), (yNow - ys) * 12 + d0.getMonth() - (ms - 1));
     // (17 déc., etats-erreur — règle des trois états, §5) La publication absente mais EN PRÉPARATION (`qR.raison` 'encours')
     // n'est pas lue : la ligne « Reçu » garde sa brique, comme « Vendu » — « — » seulement quand la lecture a échoué (pas su).
-    const recuLu = qR.valeur != null || (S.ligneUrssaf !== undefined && qR.raison !== 'encours');
+    // (1er janv. 2027) … mais un compte PAS LU ne publiera rien : ne pas attendre ; et jamais plus de 2 s de barre vide.
+    const sansAttendre = nPasLus > 0 || !patienceArg;
+    const recuLu = qR.valeur != null || sansAttendre || (S.ligneUrssaf !== undefined && qR.raison !== 'encours');
     const recuM = courant ? { valeur: recuLu ? qR.valeur : undefined, partiel: !!qR.partiel, couverture: qR.valeur != null && qR.partiel ? (qR.note || tr('v4ns.partiel')) : '', vs: vsMois }
       : { valeur: recuLu ? bS.v : undefined, partiel: !!bS.partiel, couverture: bS.v != null && bS.partiel ? (bS.aDater > 0 ? tr('v4ns.aDater', { n: bS.aDater }) : tr('v4ns.partiel')) : '', vs: null };
     const options = [];
@@ -4830,7 +4833,7 @@ function ArgentMoisV2({ liveStats, onNav, lbcVentes, lbcCoqueLu, ebayCommandes, 
     })();
     const an = { mode: 'annee', cle: String(yNow), periode: String(yNow),
       heros: herosDe(BA2, annee.etatB), vendu: venduA,
-      recu: { libelle: tr('v4.recuAnnee', { annee: String(yNow) }), valeur: annee.lu ? annee.recu : undefined, partiel: !!annee.partiel, couverture: annee.recu != null && annee.partiel ? (annee.couverture || tr('v4ns.partiel')) : '', vs: annee.vs },
+      recu: { libelle: tr('v4.recuAnnee', { annee: String(yNow) }), valeur: annee.lu || sansAttendre ? (annee.recu == null ? null : annee.recu) : undefined, partiel: !!annee.partiel, couverture: annee.recu != null && annee.partiel ? (annee.couverture || tr('v4ns.partiel')) : '', vs: annee.vs },
       graphe: pubV ? (passuFinal(BA2, annee.lu ? annee.recu : undefined) ? { points: serieMois(pubV.jours, yNow, auj), courbe, total: null, n: null, passu: true } : { points: serieMois(pubV.jours, yNow, auj), courbe, total: BA2 ? BA2.ca : null, n: BA2 ? BA2.n : null }) : (pubG || pubPret) && annee.etatB !== 'encours' ? { points: serieMois(null, yNow, auj), courbe: null, total: null, n: null, pasPublie: true, pasLus: nPasLus, pasLusNoms } : undefined,
       R: annee.repartition, sorties: sorties(BA2), aVenir: aVenirL,
       annulees: sansVintedArg ? null : pubG ? (annuleesPeriode(pubG.annulees, Array.from({ length: d0.getMonth() + 1 }, (_, i) => `${yNow}-${String(i + 1).padStart(2, '0')}`)) || { passu: true }) : undefined };
@@ -4872,7 +4875,7 @@ function ArgentMoisV2({ liveStats, onNav, lbcVentes, lbcCoqueLu, ebayCommandes, 
         const ebayKO = cote === 'ebay' && !!(S.vendu && (S.vendu.manque || []).includes('eBay')) && !(duCote(venduT, cote) || []).length;
         const vendu = ebayKO ? null : duCote(venduT, cote), recu = ebayKO || (recuT && !versLus && cote !== 'ebay') ? null : duCote(recuT, cote), unCote = cote !== 'tous';   // en attente (`coteAttend`) : ni montant, ni liste, ni barres (ci-dessous)
         const vV = coteAttend ? undefined : unCote ? (vendu ? sommeC(vendu) / 100 : S.vendu === undefined ? undefined : null) : V.vendu ? V.vendu.valeur : vendu ? sommeC(vendu) / 100 : S.vendu === undefined ? undefined : null;
-        const vR = coteAttend ? undefined : unCote ? (recu ? sommeC(recu) / 100 : recuLecture || V.recu.valeur === undefined ? undefined : null) : V.recu.valeur;
+        const vR = coteAttend ? undefined : unCote ? (recu ? sommeC(recu) / 100 : (recuLecture && !sansAttendre) || V.recu.valeur === undefined ? undefined : null) : V.recu.valeur;
         // Pas sur eBay : le porte-monnaie est celui de Vinted (dit, jamais un 0).
         const pasEbay = (cle) => ({ cle, valeur: null, auMoins: false, sous: tr('cote.pasEbay'), attrs: { 'data-q4-hors-cote': 'ebay' }, liste: null });
         // « au moins » d'un côté : celui de l'ensemble (prudent : une partie pas lue peut être de ce côté), jamais retiré.
@@ -4913,9 +4916,12 @@ function ArgentMoisV2({ liveStats, onNav, lbcVentes, lbcCoqueLu, ebayCommandes, 
           if (V.annulees && !V.annulees.passu && !(Number(V.annulees.n) > 0)) V.annulees = { passu: true };
         }
         const platE = cote === 'ebay' && Array.isArray(V.jours) && !V.jours.some((x) => x.v || x.r);   // (31 déc.) eBay sans vente : pas de trait plat
+        // « — » du reçu dit pourquoi : les comptes pas lus (nommés sous les carrés, avec le geste), sinon la lecture encore en route.
+        const raisonR = nPasLus ? manqueCourt(pasLusNoms) : qR.raison === 'encours' || S.ligneUrssaf === undefined ? tr('cg.r.enCours') : tr('cg.r.aVenirPasLu');
+        V.pasLus = vR == null && cote !== 'ebay' ? pasLusNoms : [];
         V.quatre = [
           { cle: 'vendu', valeur: vV, auMoins: partielV, sous: nV != null ? tr('q4.nVentes', { n: nV }) : vV === null ? pasRelu : '', liste: vendu && !coteAttend ? () => vendu : null, ecart: ecartV, mini: V.jours && !platE ? 'v' : '' },
-          { cle: 'recu', valeur: vR, auMoins: !!V.recu.partiel, sous: nR != null ? tr('q4.nVentes', { n: nR }) : vR === null ? pasRelu : '', liste: recu && !coteAttend ? () => recu : null, ecart: ecartR, mini: V.jours && !platE ? 'r' : '' },
+          { cle: 'recu', valeur: vR, auMoins: !!V.recu.partiel, sous: nR != null ? tr('q4.nVentes', { n: nR }) : vR === null ? pasRelu || raisonR : '', liste: recu && !coteAttend ? () => recu : null, ecart: ecartR, mini: V.jours && !platE ? 'r' : '' },
           ...(cote === 'ebay' ? [pasEbay('attente'), pasEbay('dispo')] : [porte('attente', 'walletAttente'), porte('dispo', 'walletDispo')])];
         V.cote = ch ? { valeur: cote, autres: ch.autres, onChoisir: choisirCote, attente: coteAttend, benefice: coteAttend ? undefined : unCote ? beneficeDuCote(V.R, cote, { aucune: !!vendu && !vendu.length && !!recu && !recu.length }) : null } : null;
         V.joursAttente = !V.jours && (S.vendu === undefined || coteAttend);   // (28 déc., v18-visuel2) en lecture : la place des points est tenue (ArgentV4 `BarresAttente`)

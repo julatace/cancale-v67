@@ -15,6 +15,8 @@ import React from 'react';
 import { Groupe, Rangee, Bouton, Champ, Segmente, Pourquoi, Faits, Fait, TIRET } from '../natif/index.js';
 import { tr, monnaie, date as dateTr, nombre as nombreTr } from '../i18n/index.js';
 import { lireCsv, versCsv, enLots, bilanLots, page, fraisParSorte, moisRecents, PAUSE_MS, PAR_PAGE, RAISONS_MASSE } from './complet.js';
+import { useSommesEtat } from '../abonnement/ChiffreFerme.jsx';
+import { RangeeVerrou } from '../abonnement/ProposerOffre.jsx';
 import './espace-ebay.css';
 let _idColis = 0;
 const nouvelIdColis = () => 'colis-' + (++_idColis);
@@ -192,10 +194,13 @@ function Pub({ appel, corpsCompte, confirmer }) {
 
 // ── FRAIS PAR MOIS ───────────────────────────────────────────────────────────
 function Frais({ appel, corpsCompte }) {
+  // (1er janv. 2027) Les frais du mois ADDITIONNÉS sont une somme : hors de son offre, rien n'est demandé ni calculé, la rangée au cadenas.
+  const sommes = useSommesEtat();
   const mois = React.useMemo(() => moisRecents(Date.now(), 6), []);
   const [m, setM] = React.useState(mois[0]);
   const [lu, setLu] = React.useState(undefined);
-  React.useEffect(() => { let stop = false; setLu(undefined); (async () => { const { j } = await appel({ action: 'fraisventes', mois: m, ...corpsCompte() }); if (!stop) setLu(j && j.ok ? { ...fraisParSorte(j.lignes), complet: j.complet !== false && fraisParSorte(j.lignes).complet } : j || null); })(); return () => { stop = true; }; }, [appel, corpsCompte, m]);
+  React.useEffect(() => { let stop = false; setLu(undefined); if (sommes !== true) return undefined; (async () => { const { j } = await appel({ action: 'fraisventes', mois: m, ...corpsCompte() }); if (!stop) setLu(j && j.ok ? { ...fraisParSorte(j.lignes), complet: j.complet !== false && fraisParSorte(j.lignes).complet } : j || null); })(); return () => { stop = true; }; }, [appel, corpsCompte, m, sommes]);
+  if (sommes === false) return <Groupe attrs={{ 'data-ecomp': 'frais', 'data-ecomp-frais': 'ferme' }}><RangeeVerrou raison="calculs" titre={tr('ecomp.frais.titre')}/></Groupe>;
   const f = lu && Number.isInteger(lu.total) ? lu : null;
   const v = (c) => (f ? (f.complet ? '' : tr('ecomp.auMoins') + ' ') + eurC(c) : TIRET);
   return (

@@ -15,7 +15,7 @@
 //   · `lignesQuotas(x)` : « 3/5 ce mois-ci », « 1/2 aujourd’hui », par action, tel que le serveur l'a compté (« — » s'il n'a pas pu).
 // « Pas su » ne bride jamais : réponse illisible ⇒ aucun aperçu de plus que la règle du 8 nov.
 // ═══════════════════════════════════════════════════════════════════════════
-import { apresCoupure, QUOTAS_GRATUIT, ACTIONS_QUOTA } from '../../api/_lib/plan-regle.js';
+import { apresCoupure, QUOTAS_GRATUIT, ACTIONS_QUOTA, ecranAppOuvert, porteeApp } from '../../api/_lib/plan-regle.js';
 import { etatAbonnement, abonnementPublie } from './etatAbonnement.js';
 import { porteCompta } from './comptaOffre.js';
 
@@ -82,6 +82,10 @@ export function apercuDeLEcran(x, tab) {
   if (e.lectureSeule || plan === 'gratuit') return { actif: true, raison: x && x.finAncien ? 'ancien' : 'fin' };
   return { actif: false, raison: null };
 }
+
+// (1er janv. 2027) L'OFFRE QUI OUVRE UN ÉCRAN EN APERÇU : la moins chère dont l'app l'ouvre (`porteeApp`, `ecranAppOuvert`). « E-mails » s'ouvre
+// dès Starter depuis le 26 déc. ; la carte du Gratuit vendait Pro. Tout le reste : Pro. Site : Vinted (le Gratuit est Vinted seul).
+export const offreDeLEcran = (tab) => ['extension', 'pro'].find((p) => ecranAppOuvert(porteeApp(p, 'vinted'), String(tab || ''))) || 'pro';
 
 // La règle d'une ligne pour un ancien abonné : nette si SA date est avant la fin (jamais si la date manque).
 export const ATTR_DATE_LIGNE = 'data-vrm-ts';

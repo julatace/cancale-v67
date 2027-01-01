@@ -33,6 +33,7 @@ import { gestesLignePlan, lectureSeulePlan, SEUIL_PLAN_JOURS, trierPlan, selecti
 import { Segmente } from '../Segmente.jsx';   // (17 déc., articles-dorment) le tri : Plus anciens · Argent
 import { LogoSite } from '../LogoSite.jsx';   // (17 déc.) le site de chaque rangée (les quatre sites)
 import { MQ_CONTENU_LARGE } from '../../coque.js';
+import { ChiffreFerme, GabaritChiffre } from '../../abonnement/ChiffreFerme.jsx';
 import './republierPriorite.css';
 
 const eurosC = (euros, c) => (c == null ? '—' : euros(c / 100));
@@ -41,14 +42,16 @@ export const NOM_SITE_PDO = { vinted: 'Vinted', leboncoin: 'Leboncoin', ebay: 'e
 export const texteLignePlan = (l) => [tr('pdo.jours', { n: l.jours }), l.vues == null ? tr('pdo.vues.passu') : tr('pdo.vues', { n: l.vues }),
   l.favoris == null ? tr('pdo.favoris.passu') : tr('pdo.favoris', { n: l.favoris })].join(' · ');
 
-export function EntreePairesDorment({ plan, onOuvrir, euros }) {
+// `sommes` ('oui' · 'non' · autre : pas su) : « l'argent qui dort » est une somme ; hors de son offre, le cadenas (1er janv. 2027).
+export function EntreePairesDorment({ plan, onOuvrir, euros, sommes = 'oui' }) {
   if (!plan || !plan.n) return null;
+  const vu = sommes === 'oui';
   const partiel = plan.achatsConnus < plan.n;
   return (
     <Groupe attrs={{ 'data-pdo-entree': String(plan.n) }}>
       <Rangee titre={tr('pdo.titre')} sousTitre={tr('pdo.entree.sous', { n: plan.n, j: plan.seuil })}
-        valeur={plan.achatsConnus ? eurosC(euros, plan.argentC) : '—'} detailValeur={partiel ? tr('pdo.couverture.court', { k: plan.achatsConnus, n: plan.n }) : ''} fin="chevron" onClick={onOuvrir}
-        attrs={{ 'data-pdo-ouvrir': '', 'data-pdo-argent': String(plan.argentC), 'data-pdo-connus': String(plan.achatsConnus) }}/>
+        valeur={vu ? (plan.achatsConnus ? eurosC(euros, plan.argentC) : '—') : sommes === 'non' ? <GabaritChiffre type="eur"/> : '—'} detailValeur={vu && partiel ? tr('pdo.couverture.court', { k: plan.achatsConnus, n: plan.n }) : ''} fin="chevron" onClick={onOuvrir}
+        attrs={{ 'data-pdo-ouvrir': '', 'data-pdo-argent': vu ? String(plan.argentC) : '', 'data-pdo-connus': String(plan.achatsConnus) }}/>
     </Groupe>
   );
 }
@@ -128,7 +131,8 @@ function useLarge() {
   return oui;
 }
 
-export function PlanPairesDorment({ plan, juger, euros, Photo = null, onRepublier, onBaisser, onFavoris, onAussi, onAchat, onSerie, texteRaison = () => '', triInitial = 'jours' }) {
+export function PlanPairesDorment({ plan, juger, euros, Photo = null, onRepublier, onBaisser, onFavoris, onAussi, onAchat, onSerie, texteRaison = () => '', triInitial = 'jours', sommes = 'oui' }) {
+  const argentVu = sommes === 'oui';
   const [tri, setTri] = React.useState(triInitial === 'argent' ? 'argent' : 'jours');
   const [choisir, setChoisir] = React.useState(false);
   const [cochees, setCochees] = React.useState(() => new Set());
@@ -160,7 +164,7 @@ export function PlanPairesDorment({ plan, juger, euros, Photo = null, onRepublie
     <div className="n-pdo-gauche">
       <div className="n-pdo-tete" data-pdo-tete="">
         <span className="n-pdo-tete-lib">{tr('pdo.argent')}</span>
-        <span className="n-pdo-tete-m" data-pdo-total="">{plan.achatsConnus ? eurosC(euros, plan.argentC) : '—'}</span>
+        <span className="n-pdo-tete-m" data-pdo-total="">{argentVu ? (plan.achatsConnus ? eurosC(euros, plan.argentC) : '—') : sommes === 'non' ? <ChiffreFerme nomAcces={tr('pdo.argent')}/> : '—'}</span>
         <span className="n-pdo-tete-sous" data-pdo-couverture="">{tr('pdo.couverture', { k: plan.achatsConnus, n: plan.n })}</span>
       </div>
       <div className="n-pdo-outils" data-pdo-outils="">
@@ -192,7 +196,7 @@ export function PlanPairesDorment({ plan, juger, euros, Photo = null, onRepublie
     </div>
   );
   return (
-    <div className="n-pdo" data-pdo="lu" data-pdo-n={String(plan.n)} data-pdo-argent={String(plan.argentC)} data-pdo-connus={String(plan.achatsConnus)} data-pdo-tri={tri} data-pdo-choisir={choisir ? '1' : '0'}
+    <div className="n-pdo" data-pdo="lu" data-pdo-n={String(plan.n)} data-pdo-argent={argentVu ? String(plan.argentC) : ''} data-pdo-connus={String(plan.achatsConnus)} data-pdo-tri={tri} data-pdo-choisir={choisir ? '1' : '0'}
       data-pdo-lecture-seule={verdictTete ? verdictTete.raison : undefined} data-pdo-volets={large ? '2' : '1'}>
       {liste}
       {large ? (

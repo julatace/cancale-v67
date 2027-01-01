@@ -18,6 +18,7 @@
 // Puis --prouve (lancé par défaut) : chaque règle MUTÉE dans une copie du module doit rougir.
 // ════════════════════════════════════════════════════════════════════════════
 'use strict';
+process.env.VRM_PAIEMENTS_OUVERTS = '1';   // (1er janv. 2027) ce contrôle juge la caisse OUVERTE ; fermée : audit-interrupteur-paiements.cjs
 const fs = require('fs');
 const path = require('path');
 const { pathToFileURL } = require('url');

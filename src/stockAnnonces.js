@@ -31,6 +31,7 @@
 
 import { etatAnnonceVcBrut, numVcAnnonce, vcVenteAnnulee } from '../api/_lib/vestiaire-regle.js';
 import { pointureLue } from './idees29/tailles.js';   // (29 nov., idees-29) la pointure LUE d'un champ (jamais du titre) : affichage et filtre seulement
+import { clesMemeArticle } from './articles/memeArticle.js';
 
 const arr = (a) => (Array.isArray(a) ? a : []);
 const cleDefaut = (n) => {
@@ -120,7 +121,7 @@ export function sitesDe(groupe) {
   }
   return [...par.values()].sort((a, b) => (ORDRE_SITES.indexOf(a.plat) - ORDRE_SITES.indexOf(b.plat)) || (RANG_ETAT[a.etat] - RANG_ETAT[b.etat]));
 }
-export function annoncesActuelles({ vinted, numeros, ebay, lbc, vestiaire, vendus, cle = cleDefaut, clePhoto = null } = {}) {
+export function annoncesActuelles({ vinted, numeros, ebay, lbc, vestiaire, vendus, cle = cleDefaut, clePhoto = null, exemplaires = null, refus = null } = {}) {
   const parts = [];          // { id, cle, numero, titre, photo, plat, compte, etat }
   const manque = [], aConfirmerComptes = [];
   let lus = 0;
@@ -136,7 +137,7 @@ export function annoncesActuelles({ vinted, numeros, ebay, lbc, vestiaire, vendu
       if (!it || it.id == null) return;
       const id = String(it.id), f = fiches[id] || {};
       const numero = f.numero != null ? String(f.numero).trim() : '';
-      parts.push({ id: 'v:' + id, cle: numero ? cle(numero) : '', numero, titre: String(it.title || f.title || ''), photo: it.photo || f.photo || null,
+      parts.push({ id: 'v:' + id, cle: numero ? cle(numero) : '', numero, titre: String(it.title || f.title || ''), photo: it.photo || f.photo || null, photoK: f.photoK || '',
         plat: 'vinted', compte: String(c.uid || ''), etat, pseudo: pseudoLu(c.pseudo), prix: prixLu(it.price), depuis: dateLue(it.createdTs != null ? it.createdTs : it.created_at_ts),
         taille: pointureLue(it.size) || pointureLue(f.size) || pointureLue(f.taille) });
     };
@@ -190,20 +191,10 @@ export function annoncesActuelles({ vinted, numeros, ebay, lbc, vestiaire, vendu
     if (nAc) aConfirmerComptes.push({ uid: '', plateforme: 'vestiaire', nom: 'Vestiaire', n: nAc, lu: Number.isFinite(vestiaire.lu) ? vestiaire.lu : null, vieille: !!vestiaire.vieille });
   }
 
-  // Réunir par IDENTITÉ : même annonce, même N°, même photo exacte (union-find).
-  const parent = parts.map((_, i) => i);
-  const racine = (i) => { while (parent[i] !== i) { parent[i] = parent[parent[i]]; i = parent[i]; } return i; };
-  const lie = (i, j) => { parent[racine(i)] = racine(j); };
-  const vu = new Map();
-  parts.forEach((p, i) => {
-    const cles = [p.id];
-    if (p.cle) cles.push('n:' + p.cle);
-    const ph = clePhoto && p.photo ? clePhoto(p.photo) : '';
-    if (ph) cles.push('p:' + ph);
-    for (const k of cles) { if (vu.has(k)) lie(i, vu.get(k)); else vu.set(k, i); }
-  });
+  // Réunir par IDENTITÉ : même annonce, même N°, même photo exacte — LA règle d'Annonces et d'Aujourd'hui (src/articles/memeArticle.js, 1er janv. 2027).
+  const cles = clesMemeArticle(parts.map((p) => ({ id: p.id, ids: p.plat === 'vinted' ? [p.id.slice(2)] : [], numero: p.cle, photos: clePhoto ? [p.photo ? clePhoto(p.photo) : '', p.photoK] : [] })), { cle, exemplaires, refus });
   const groupes = new Map();
-  parts.forEach((p, i) => { const r = racine(i); if (!groupes.has(r)) groupes.set(r, []); groupes.get(r).push(p); });
+  parts.forEach((p, i) => { const r = cles[i]; if (!groupes.has(r)) groupes.set(r, []); groupes.get(r).push(p); });
   const articles = [];
   for (const g of groupes.values()) {
     // Le représentant : un N° d'abord (on range un carton par son numéro), Vinted d'abord.

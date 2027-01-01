@@ -60,7 +60,10 @@ async function juger(mutation) {
   console.log('P5 — branchée, traduite');
   const ok = (c, m) => { if (!c) { ko++; console.log('  ✗ ' + m); } };
   const CO = lire('src/ecrans/Comptabilite.jsx');
-  ok(/const ventesPasReluesL = useMemo\(\(\) => (?:\{ const l = )?ventesPasRelues\(/.test(CO), 'Comptabilite ne calcule pas ventesPasReluesL');
+  // (1er janv.) UN calcul (`calculerPasRelues`), lu par la liste ET par ce qui la refait quand une date de lecture arrive : sans ce second,
+  // « ventes pas à jour » disparaissait après un rechargement.
+  ok(/const calculerPasRelues = \(\) => ventesPasRelues\(/.test(CO) && /const ventesPasReluesL = useMemo\(\(\) => \{ const l = calculerPasRelues\(\);/.test(CO), 'Comptabilite ne calcule pas ventesPasReluesL');
+  ok(/const pasReluesSelon = useSelonCaptures\(\(\) => calculerPasRelues\(\)/.test(CO) && /\bpasReluesSelon\]\);/.test(CO), 'ventesPasReluesL n’est pas refait quand une date de lecture arrive');
   // (11 déc.) les comptes nommés sont publiés pour le robot (une seule voix) : avant la peinture, puis après le rendu.
   ok(/publierPasRelues\(l, \{ silencieux: true \}\)/.test(CO) && /useEffect\(\(\) => \{ publierPasRelues\(ventesPasReluesL\); \}, \[ventesPasReluesL\]\)/.test(CO), 'Comptabilite ne publie pas les comptes nommés au robot');
   ok(/pasRelues: voitSite\('vinted'\) \? ventesPasReluesL/.test(CO), 'le modèle de Ventes ne porte pas pasRelues');

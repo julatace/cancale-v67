@@ -115,6 +115,10 @@ const mesure = (pg) => pg.evaluate(() => {
         dit(nPart === 0, 'R4 compte particulier : aucune cellule de facture');
         const m = await mesure(pg);
         dit(m.deb <= 1 && !m.hors.length, 'K1 rien ne déborde', m);
+        if (!tel) {   // (1er janv. 2027) l'état d'une facture et le « ⋯ » de sa rangée ne se touchent pas : 8 px au moins entre le texte et les points
+          const ecarts = await pg.evaluate(() => [...document.querySelectorAll('tr [data-fa-cellule]')].map((c) => { const t = c.firstElementChild.getBoundingClientRect(); const g = [...c.closest('tr').querySelectorAll('button svg')].map((s) => s.getBoundingClientRect()).filter((r) => r.width && r.left > t.left + 40 && !c.contains(document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2))).pop(); return g ? { t: c.textContent.slice(0, 30), px: Math.round(g.left - t.right) } : null; }).filter(Boolean));
+          dit(ecarts.length >= 3 && ecarts.every((x) => x.px >= 8), 'K2 la facture ne touche pas le « ⋯ » de sa rangée', ecarts);
+        }
         await pg.screenshot({ path: path.join(SHOTS, `fa-ventes-${nom}.png`) });
       });
       await essaie('F', async () => {

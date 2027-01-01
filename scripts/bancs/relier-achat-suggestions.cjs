@@ -2,104 +2,116 @@
 // BANC : RELIER UN ACHAT — SUGGESTIONS ET « VOIR TOUS LES ACHATS » (3 nov.)
 //        node scripts/bancs/relier-achat-suggestions.cjs
 // ════════════════════════════════════════════════════════════════════════════
-// Ventes · une vente sans prix d'achat · « Relier un achat » : la feuille montre
-// LA suggestion juste (même marque, taille, couleur, achat antérieur, libre) et
-// aucune autre ; « Voir tous les achats » liste les achats libres (pas celui
-// déjà relié ailleurs), le LOT avec « lot · 0/3 reliés » ; rien n'est écrit
-// avant SON tap ; « Relier » écrit le lien (buyFromId) ; un lot DEMANDE le prix
-// de cet article, champ vide. 390 tactile clair + 1512 sombre. Données inventées
-// (scénario synthétique, `_scenario-colis.cjs`).
+// Ventes · Terminées · la fiche d'une vente sans prix d'achat · « Relier un achat » (les DEUX largeurs) ⇒ LE tableau « Relier » (30 déc.,
+// Julien : « pas qu'il y ait 50 000 manières de relier ») posé sur CETTE vente : LA suggestion juste (même marque, taille, couleur,
+// achat antérieur, libre) et aucune autre ; les achats libres (pas celui déjà relié ailleurs) ; le LOT dit « lot », sans montant à
+// prendre pour celui d'un article ; rien n'est écrit avant SON « Oui » ; un lot DEMANDE le prix de cet article, champ vide ; « Oui »
+// relie et la fiche le dit. Le N° de la fiche est celui de la rangée. 390 tactile clair + 1512 sombre. Données inventées
+// (`_scenario-colis.cjs`). BANC_DIST : la construction servie ; SHOTS : dossier des captures.
 const path = require('path'), fs = require('fs'), http = require('http');
 const { chromium } = require(path.join(__dirname, '..', '..', 'node_modules', 'playwright'));
-const { metaVersData } = require('./_meta.cjs');
+const { creerBase, brancher } = require('./_base-ecritures.cjs');
 const sc = require('./_scenario-colis.cjs');
-const DIST = path.join(__dirname, '..', '..', 'dist'), SC = __dirname;
+const DIST = process.env.BANC_DIST || path.join(__dirname, '..', '..', 'dist'), SC = process.env.SHOTS || '';
+if (SC) fs.mkdirSync(SC, { recursive: true });
+const PORT = Number(process.env.BANC_PORT) || 4391;
 const J = 86400e3, U = sc.UID[0];
-const listing = { ...sc.annonce({ id: 'pa0', titre: 'Adidas Spezial noir 42', prix: 70, taille: 42, marque: 'Adidas' }), created_at_ts: Math.floor((sc.NOW - 60 * J) / 1000) };
-const autre = sc.annonce({ id: 'pa1', titre: 'Adidas Spezial noir 42', prix: 70, taille: 42, marque: 'Adidas' });
+const listing = { ...sc.annonce({ id: '6100000001', titre: 'Adidas Spezial noir 42', prix: 70, taille: 42, marque: 'Adidas' }), created_at_ts: Math.floor((sc.NOW - 60 * J) / 1000) };
+const autre = sc.annonce({ id: '6100000002', titre: 'Adidas Spezial noir 42', prix: 70, taille: 42, marque: 'Adidas' });
 const achat = (tx, titre, jours, prix = 40) => sc.ordre({ tx, titre, prix, statut: sc.STATUT_FINAL, dateMs: sc.NOW - jours * J });
 const achats = [
-  achat('ac1', 'Adidas Spezial noire 42', 30),         // LA bonne
-  achat('ac2', 'Adidas Spezial bleue 42', 30),         // couleur différente
-  achat('ac3', 'Nike Air Force 1 noir 42', 30),        // marque différente
-  achat('ac4', 'Adidas Spezial noire 42', 2),          // POSTÉRIEUR à la vente (−10 j)
-  achat('ac5', 'Lot 3 articles', 40, 90),              // un lot
-  achat('ac6', 'Adidas Spezial noire 42', 35),         // déjà relié à pa1
+  achat('7100000001', 'Adidas Spezial noire 42', 30),         // LA bonne
+  achat('7100000002', 'Adidas Spezial bleue 42', 30),         // couleur différente
+  achat('7100000003', 'Nike Air Force 1 noir 42', 30),        // marque différente
+  achat('7100000004', 'Adidas Spezial noire 42', 2),          // POSTÉRIEUR à la vente (−10 j)
+  achat('7100000005', 'Lot 3 articles', 40, 90),              // un lot
+  achat('7100000006', 'Adidas Spezial noire 42', 35),         // déjà relié à pa1
 ];
-const vente = sc.ordre({ tx: 've0', titre: 'Adidas Spezial noir 42', prix: 70, statut: sc.STATUT_FINAL, dateMs: sc.NOW - 10 * J, item: 'pa0' });
-const main = (sombre) => sc.ligneMain({ vinted_dark: sombre, vinted_annonce_numeros: { pa0: { numero: '1', title: 'Adidas Spezial noir 42', price: 70 }, pa1: { numero: '2', title: 'Adidas Spezial noir 42', price: 70, buyFromId: 'ac6', buyPrice: '40' } } });
+const vente = sc.ordre({ tx: '8100000001', titre: 'Adidas Spezial noir 42', prix: 70, statut: sc.STATUT_FINAL, dateMs: sc.NOW - 10 * J, item: '6100000001' });
+const main = (sombre) => sc.ligneMain({ vinted_dark: sombre, vinted_annonce_numeros: { 6100000001: { numero: '1', title: 'Adidas Spezial noir 42', price: 70 }, 6100000002: { numero: '2', title: 'Adidas Spezial noir 42', price: 70, buyFromId: '7100000006', buyPrice: '40' } } });
 const rows = [sc.ligneListings(U, [listing, autre]), sc.lignePurch(U, achats), sc.ligneSold(U, [vente])].map((r) => (r.id.endsWith('_listings') ? { ...r, data: { ...r.data, capturedAt: new Date(sc.NOW - 60e3).toISOString() } } : r));
 const MIME = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.png': 'image/png', '.svg': 'image/svg+xml', '.webmanifest': 'application/manifest+json' };
 const srv = http.createServer((q, r) => { let f = q.url.split('?')[0]; if (f === '/' || !path.extname(f)) f = '/index.html'; const p = path.join(DIST, f); if (!fs.existsSync(p)) { r.writeHead(404); return r.end(); } r.writeHead(200, { 'content-type': MIME[path.extname(p)] || 'application/octet-stream' }); r.end(fs.readFileSync(p)); });
-srv.listen(4391);
+srv.listen(PORT);
 let ko = 0, ok = 0; const dit = (c, m, d) => { if (c) ok++; else ko++; console.log((c ? '✅ ' : '❌ ') + m + (d ? ' — ' + d : '')); };
 
 async function passe(b, nom, ctxOpts, sombre) {
   console.log(`\n── ${nom}`);
   const ctx = await b.newContext(ctxOpts);
   const pg = await ctx.newPage();
-  const errs = [], ecrits = [];
+  const errs = [];
   pg.on('pageerror', (e) => errs.push(e.message));
   await pg.addInitScript((sb) => { try { localStorage.setItem('vrm_acces_direct', '1'); if (sb) localStorage.setItem('vinted_dark', 'true'); } catch (_) {} }, sombre);
-  await pg.route('**/rest/v1/**', (route) => {
-    const req = route.request(), u = metaVersData(req.url());
-    const j = (d) => route.fulfill({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify(d) });
-    if (req.method() !== 'GET') { ecrits.push(String(req.postData() || '')); return j([]); }
-    if (/select=owner/.test(u)) return route.fulfill({ status: 400, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: '{"m":1}' });
-    if (/\/rest\/v1\/vinted_accounts/.test(u)) return j(sc.comptes ? sc.comptes() : []);
-    if (/id=eq\.main/.test(u)) return j(main(sombre));
-    const eq = /id=eq\.([^&]*)/.exec(u); if (eq) { const k = decodeURIComponent(eq[1]); return j(rows.filter((r) => r.id === k)); }
-    const m = /id=like\.([^&]*)/.exec(u); if (m) { const re = new RegExp('^' + decodeURIComponent(m[1]).replace(/[*%]/g, '.*') + '$'); return j(rows.filter((r) => re.test(r.id))); }
-    return j([]);
-  });
-  await pg.route('**/api/**', (r) => r.fulfill({ status: 200, contentType: 'application/json', body: '{"pret":true,"devices":1}' }));
-  await pg.goto('http://localhost:4391/?tab=ventes&site=vinted', { waitUntil: 'domcontentloaded' });
-  const bouton = pg.locator('[data-cout-vente-relier]').first();
-  await bouton.waitFor({ timeout: 20000 }).catch(() => {});
-  dit(await bouton.count() > 0, `${nom} · « Relier un achat » visible sur la vente sans prix`);
-  if (!(await bouton.count())) { await pg.screenshot({ path: path.join(SC, `z-relier-${nom}.png`), fullPage: true }); await ctx.close(); return; }
-  await bouton.evaluate((e) => e.click());
-  await pg.locator('[data-relier-feuille] [data-suggestions-achat], [data-relier-feuille] [data-tous-achats]').first().waitFor({ timeout: 15000 }).catch(() => {});
-  const sugg = await pg.$$eval('[data-suggestion-achat]', (els) => els.map((e) => e.getAttribute('data-suggestion-achat')));
-  dit(sugg.join() === 'ac1', `${nom} · une seule suggestion, la bonne (marque, taille, couleur, antérieure, libre)`, JSON.stringify(sugg));
-  const portail = await pg.evaluate(() => { const f = document.querySelector('[data-relier-feuille]'); return !!f && f.parentElement === document.body; });
-  dit(portail, `${nom} · la feuille passe par un portail (enfant de body)`);
-  await pg.screenshot({ path: path.join(SC, `z-relier-${nom}-suggestions.png`) });
-  const avant = await pg.evaluate(() => { for (let i = 0; i < localStorage.length; i++) { const v = localStorage.getItem(localStorage.key(i)) || ''; if (/"buyFromId":"ac[1-5]"/.test(v)) return true; } return false; });
-  dit(!avant && !ecrits.some((x) => /"buyFromId":"ac[1-5]"/.test(x)), `${nom} · rien n'est écrit avant son tap`);
-  await pg.locator('[data-voir-tous-achats]').click();
-  await pg.locator('[data-tous-achats]').waitFor({ timeout: 5000 }).catch(() => {});
-  const tous = await pg.$$eval('[data-achat-libre]', (els) => els.map((e) => e.getAttribute('data-achat-libre')));
-  dit(!tous.includes('ac6') && ['ac1', 'ac2', 'ac3', 'ac4', 'ac5'].every((t) => tous.includes(t)), `${nom} · « Voir tous les achats » : les libres, pas celui déjà relié`, JSON.stringify(tous));
-  const lot = await pg.locator('[data-achat-libre="ac5"]').innerText().catch(() => '');
-  dit(/lot · 0\/3 reliés/.test(lot), `${nom} · le lot porte « lot · 0/3 reliés »`, JSON.stringify(lot.slice(0, 120)));
-  const cibles = await pg.$$eval('[data-relier-achat]', (els) => els.map((e) => Math.round(e.getBoundingClientRect().height)));
-  dit(cibles.length && cibles.every((h) => h >= 44), `${nom} · « Relier » fait 44 px au doigt`, JSON.stringify(cibles.slice(0, 3)));
-  const deborde = await pg.evaluate(() => document.documentElement.scrollWidth > window.innerWidth + 1);
-  dit(!deborde, `${nom} · aucun défilement horizontal`);
-  await pg.screenshot({ path: path.join(SC, `z-relier-${nom}-tous.png`) });
-  // Un lot : le prix de CET article est demandé, champ vide ; Annuler n'écrit rien.
-  await pg.locator('[data-achat-libre="ac5"] [data-relier-achat]').click();
-  await pg.waitForTimeout(400);
-  const champ = await pg.evaluate(() => { const i = [...document.querySelectorAll('input')].find((x) => x.offsetParent && x.closest('[role="dialog"], [data-ask], body') && x.getAttribute('data-tous-achats-recherche') == null); return i ? { v: i.value } : null; });
-  dit(champ && champ.v === '', `${nom} · lot : le prix est DEMANDÉ, champ vide (jamais pré-rempli)`, JSON.stringify(champ));
-  await pg.screenshot({ path: path.join(SC, `z-relier-${nom}-lot.png`) });
-  await pg.keyboard.press('Escape'); await pg.waitForTimeout(300);
-  const annuler = pg.locator('button', { hasText: /^Annuler$/ }); if (await annuler.count()) await annuler.first().click().catch(() => {});
-  await pg.waitForTimeout(300);
-  const lotEcrit = await pg.evaluate(() => { for (let i = 0; i < localStorage.length; i++) { if (/"buyFromId":"ac5"/.test(localStorage.getItem(localStorage.key(i)) || '')) return true; } return false; });
-  dit(!lotEcrit && !ecrits.some((x) => /"buyFromId":"ac5"/.test(x)), `${nom} · lot annulé : aucun prix de lot écrit`);
-  dit(await pg.locator('[data-cout-vente-relier]').count() === 1, `${nom} · après suggestions, liste et lot annulé : la vente n'a toujours AUCUN achat relié`);
-  // SON tap sur la bonne suggestion : le lien est écrit.
-  if (!(await pg.locator('[data-relier-feuille]').count())) await bouton.evaluate((e) => e.click());
-  await pg.locator('[data-suggestion-achat="ac1"] [data-relier-achat]').click();
-  await pg.waitForTimeout(1500);
-  // L'écriture est l'état de l'app (la sauvegarde vers la base est différée et
-  // exige une session) : la vente n'a plus de coût manquant, son geste disparaît.
-  await pg.waitForTimeout(300);
-  const restant = await pg.locator('[data-cout-vente-relier]').count();
-  dit(restant === 0, `${nom} · « Relier » écrit le lien : la vente a son coût, « Relier un achat » disparaît`, `${restant} restant(s)`);
-  dit(!(await pg.locator('[data-relier-feuille]').count()), `${nom} · la feuille se ferme après le lien`);
+  // Une base À ÉTAT (`_base-ecritures.cjs`) : elle garde ce que l'app écrit — « rien écrit » et « relié » se jugent sur la ligne `main`.
+  const base = creerBase({ accounts: sc.comptes ? sc.comptes() : [], lignes: [...[].concat(main(sombre)), ...rows] });
+  await brancher(pg, base);
+  await pg.route('**/api/**', (r) => r.fulfill({ status: 200, contentType: 'application/json', body: require('./_offre-servie.cjs').corpsApi(r.request().url(), '{"pret":true,"devices":1}') }));
+  await pg.goto('http://localhost:' + PORT + '/?tab=ventes&site=vinted', { waitUntil: 'domcontentloaded' });
+  const tel = nom === '390', capture = async (x) => { if (SC) await pg.screenshot({ path: path.join(SC, `relier-${nom}-${x}.png`) }); };
+  const RANG = '[data-vt-rang="vinted:8100000001"], [data-tt-ligne="vinted:8100000001"]', ACHAT = '[data-vl-ligne="achat"][data-vl-achat]', TAB = '[data-relier-glisser]';
+  const lienEnBase = () => { const o = ((base.lignes.get('main') || {}).data || {}).vinted_sale_overrides || {}; return o[8100000001] && o[8100000001].buyFromId != null ? String(o[8100000001].buyFromId) : ''; };
+  const fiche = async () => {
+    await pg.locator(RANG).filter({ visible: true }).first().locator(tel ? 'button' : '[data-tt-col="article"]').first().click({ timeout: 20000 });
+    await pg.locator('[data-fiche-paire]').first().waitFor({ timeout: 20000 });
+    await pg.locator(ACHAT).filter({ visible: true }).first().waitFor({ timeout: 10000 }).catch(() => {});
+    await pg.waitForTimeout(600);
+  };
+  try {
+    await pg.locator('[data-colis-onglet-choix="terminees"]').first().click({ timeout: 40000 });
+    await pg.locator(RANG).filter({ visible: true }).first().waitFor({ timeout: 40000 });
+    await fiche();
+    await capture('fiche');
+    const f = await pg.evaluate((q) => { const r = document.querySelector('[data-fiche-paire]'); const b = [...document.querySelectorAll(q)].find((x) => x.getClientRects().length);
+      return { txt: r.innerText.replace(/\s+/g, ' ').slice(0, 400), etat: b ? b.getAttribute('data-vl-achat') : '', h: b ? Math.round(b.getBoundingClientRect().height) : 0, dans: !!(b && r.contains(b)) }; }, ACHAT);
+    dit(/Spezial noir 42/.test(f.txt) && /70(,00)? €/.test(f.txt) && !/Pas en vente|Sans titre/.test(f.txt), `${nom} · la fiche est celle de CETTE vente (son titre, son prix vendu)`, f.txt.slice(0, 140));
+    dit(f.etat === 'arelier' && f.dans, `${nom} · « Relier un achat » est dans la fiche de la vente sans prix`, JSON.stringify(f));
+    if (!f.etat) { await ctx.close(); return; }
+    dit(f.h >= (tel ? 44 : 36), `${nom} · ce geste fait ${tel ? '44 px au doigt' : '36 px à la souris'}`, String(f.h));
+    await pg.locator(ACHAT).filter({ visible: true }).first().click();
+    await pg.locator(`${TAB} [data-glisser-achat]`).first().waitFor({ timeout: 20000 });
+    await pg.locator('[data-glisser-sugg]').first().waitFor({ timeout: 15000 }).catch(() => {});
+    await pg.waitForTimeout(1200);
+    await capture('tableau');
+    const t = await pg.evaluate((q) => { const r = document.querySelector(q), vus = (x) => [...r.querySelectorAll(x)];
+      const sommet = document.elementFromPoint(window.innerWidth / 2, window.innerHeight / 2);
+      return { sur: r.getAttribute('data-glisser-ouvert-sur'), n: document.querySelectorAll(q).length, devant: !!sommet && r.contains(sommet),
+        sugg: vus('[data-glisser-sugg] [data-glisser-achat]').map((e) => e.getAttribute('data-glisser-achat')),
+        tous: vus('[data-glisser-achat]').map((e) => e.getAttribute('data-glisser-achat')), lot: (r.querySelector('[data-glisser-achat="7100000005"]') || {}).innerText || '',
+        hauteurs: vus('[data-glisser-achat]').map((e) => Math.round(e.getBoundingClientRect().height)), deborde: document.documentElement.scrollWidth > window.innerWidth + 1 }; }, TAB);
+    dit(t.sur === 'v:8100000001' && t.n === 1 && t.devant, `${nom} · LE tableau, un seul, devant tout le reste, posé sur CETTE vente`, JSON.stringify([t.sur, t.n, t.devant]));
+    dit(t.sugg.join() === '7100000001', `${nom} · une seule suggestion, la bonne (marque, taille, couleur, antérieure, libre)`, JSON.stringify(t.sugg));
+    dit(!t.tous.includes('7100000006') && ['7100000001', '7100000002', '7100000003', '7100000004', '7100000005'].every((x) => t.tous.includes(x)), `${nom} · tous les achats libres, pas celui déjà relié`, JSON.stringify(t.tous));
+    dit(/\blot\b/.test(t.lot) && !/90/.test(t.lot), `${nom} · le lot dit « lot », jamais son montant comme celui d'un article`, JSON.stringify(t.lot));
+    dit(t.hauteurs.every((h) => h >= 44), `${nom} · chaque achat se touche (≥ 44 px)`, JSON.stringify(t.hauteurs));
+    dit(!t.deborde, `${nom} · aucun défilement horizontal`);
+    const rien = async (quand) => { await pg.waitForTimeout(900); dit(!lienEnBase(), `${nom} · rien n'est écrit ${quand}`, lienEnBase()); };
+    await rien("avant son tap");
+    // Toucher un achat DEMANDE ; « Annuler » n'écrit rien.
+    await pg.locator('[data-glisser-achat="7100000001"]').first().click(); await pg.locator('[data-glisser-oui]').waitFor({ timeout: 8000 });
+    await rien('sur la question, avant « Oui »');
+    await pg.locator('[data-glisser-non]').click(); await pg.waitForTimeout(400);
+    // Un lot : le prix de CET article est demandé, champ vide ; Annuler n'écrit rien.
+    await pg.locator('[data-glisser-achat="7100000005"]').first().click(); await pg.locator('[data-glisser-oui]').waitFor({ timeout: 8000 });
+    await pg.locator('[data-glisser-oui]').click(); await pg.waitForTimeout(1200);
+    await capture('lot');
+    const champ = await pg.evaluate(() => { const i = document.activeElement && document.activeElement.tagName === 'INPUT' ? document.activeElement : [...document.querySelectorAll('input')].filter((x) => x.getClientRects().length && /decimal|numeric/.test(x.inputMode || '')).pop(); return i ? { v: i.value, mode: i.inputMode, type: i.type } : null; });
+    dit(champ && champ.v === '' && /decimal|numeric/.test(champ.mode + champ.type), `${nom} · lot : le prix est DEMANDÉ, champ vide (jamais pré-rempli)`, JSON.stringify(champ));
+    await pg.locator('button', { hasText: /^Annuler$/ }).filter({ visible: true }).last().click({ timeout: 5000 }).catch(() => pg.keyboard.press('Escape'));
+    await pg.waitForTimeout(600);
+    await rien('quand le prix du lot est annulé');
+    // SON « Oui » sur la bonne suggestion : le lien est écrit, le tableau le montre, la fiche le dit.
+    if (!(await pg.locator(TAB).count())) { if (!(await pg.locator(ACHAT).filter({ visible: true }).count())) await fiche(); await pg.locator(ACHAT).filter({ visible: true }).first().click(); await pg.locator('[data-glisser-achat="7100000001"]').first().waitFor({ timeout: 15000 }); await pg.waitForTimeout(600); }
+    await pg.locator('[data-glisser-achat="7100000001"]').first().click(); await pg.locator('[data-glisser-oui]').click({ timeout: 8000 }); for (let k = 0; k < 40 && !lienEnBase(); k++) await pg.waitForTimeout(250);
+    await pg.waitForTimeout(1200);
+    await capture('relie');
+    dit(lienEnBase() === '7100000001', `${nom} · « Oui » écrit en base le lien de CETTE vente avec CET achat`, lienEnBase());
+    dit(!(await pg.locator('[data-glisser-question]').filter({ visible: true }).count()), `${nom} · la question se ferme après le lien`);
+    await pg.goto('http://localhost:' + PORT + '/?tab=ventes&site=vinted', { waitUntil: 'domcontentloaded' });
+    await pg.locator('[data-colis-onglet-choix="terminees"]').first().click({ timeout: 40000 });
+    await fiche(); await capture('fiche-reliee');
+    const apres = await pg.locator(ACHAT).filter({ visible: true }).first().getAttribute('data-vl-achat', { timeout: 8000 }).catch(() => '');
+    dit(apres === 'relie', `${nom} · rouverte, la fiche dit l'achat relié (plus « Relier un achat »)`, String(apres));
+  } catch (e) { await capture('echec'); dit(false, `${nom} · le parcours se déroule jusqu'au bout`, String(e.message).slice(0, 300)); }
   dit(!errs.length, `${nom} · aucune erreur de page`, errs.slice(0, 2).join(' | '));
   await ctx.close();
 }

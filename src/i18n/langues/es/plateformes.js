@@ -22,6 +22,8 @@ export default {
   "plateformes.proprio.mentionsPasSu": "Revisar tu aviso legal",
   "plateformes.proprio.ouvrir": "Abrir los pagos",
   "plateformes.proprio.prix": "Poner el precio correcto en Stripe",
+  "plateformes.proprio.caisse": "Abrir la caja",
+  "plateformes.proprio.caisseFermee": "La caja está cerrada por tu ajuste: nadie puede pagar ni empezar una prueba, VRM sigue siendo gratis.",
   "plateformes.proprio.pro": "Abrir la oferta Pro",
   "plateformes.publierSur": "Publicar en {site}",
   "plateformes.reglages.avances": "Ajustes avanzados",

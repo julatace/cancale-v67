@@ -158,6 +158,7 @@ import { lignesQuotas, ligneComptes, offreSuivante } from '../abonnement/offresA
 import { ProposerOffre } from '../abonnement/ProposerOffre.jsx';   // (21 déc. nuit) LA proposition d'offre de l'app
 import SujetOffre from '../abonnement/SujetOffre.jsx';   // (26 déc.) ce qui a mené ici, le tuto à côté
 import { prendreOffreDemandee, prendreSujetDemande } from '../abonnement/ouvrirOffres.js';
+import { passerPorteSite } from '../navigation/porteSite.js';   // (1er janv. 2027) relier eBay hors de son offre : la feuille de l'offre
 import { fonctionFermeeIci } from '../abonnement/plateformeOffre.js';   // (21 déc. nuit) l'offre demandée par une proposition
 import { BoutonBase } from '../composants/Bouton.jsx';
 import { NOMS_PLATEFORMES_SOLO } from '../../api/_lib/plan-regle.js';
@@ -1128,6 +1129,7 @@ function ComptesAutresSites({ lu: luTout, relire, seul = null }) {
     signalerComptesEbay(); relire();
   };
   const relierEbay = async (c) => {
+    if (!passerPorteSite('ebay')) return;
     setEbayEnCours((m) => ({ ...m, [c.ref]: 'relier' }));
     try {
       const r = await fetch('/api/ebay', { method: 'POST', headers: { 'content-type': 'application/json', ...enTeteSession() }, body: JSON.stringify({ action: 'authurl', state: 'vrm', ...(c.principal ? {} : { ajout: true }) }) });
@@ -5320,6 +5322,7 @@ function MonAbonnement() {
   const mentionsAremplir = e.proprietaire && e.mentionsCompletes === false && Array.isArray(e.mentionsManquantes) && e.mentionsManquantes.length ? e.mentionsManquantes : null;
   const texteStripe = prixAcorriger && typeof e.prixStripe.texte === 'string' && e.prixStripe.texte.trim() ? e.prixStripe.texte : 'un prix différent';
   const note = { fontSize: 13, color: C.text, marginTop: 10, lineHeight: 1.5 };
+  const caisseFermee = e.paiementsOuverts === false;   // l'interrupteur du serveur (api/_lib/ouverture-paiements.js)
   // (14 nov., Julien : « dans parrainage je ne sais pas pourquoi il y a mon compte, c'est bizarre ») LE COMPTE
   // PROPRIÉTAIRE : une carte simple « Compte propriétaire · gratuit ». Les offres Solo/Pro et le parrainage sont
   // pour les clients : ils ne s'affichent pas ici. Ce qu'il reste à faire pour laisser les clients payer (mentions
@@ -5330,7 +5333,8 @@ function MonAbonnement() {
       mentionsAremplir && { k: 'mentions', l: tr('plateformes.proprio.mentions') },
       e.mentionsCompletes === null && { k: 'mentions-pas-su', l: tr('plateformes.proprio.mentionsPasSu') },
       prixAcorriger && { k: 'prix', l: tr('plateformes.proprio.prix') },
-      e.offres && e.offres.pro && !e.offres.pro.ouvert && { k: 'pro', l: tr('plateformes.proprio.pro') },
+      // (1er janv. 2027) Caisse fermée par l'interrupteur : ce n'est pas l'offre Pro qui manque, c'est son mot.
+      caisseFermee ? { k: 'caisse', l: <>{tr('plateformes.proprio.caisse')}{'. '}{tr('op.caisse.geste')}</> } : e.offres && e.offres.pro && !e.offres.pro.ouvert && { k: 'pro', l: tr('plateformes.proprio.pro') },
     ].filter(Boolean);
     return (<>
       <div data-abonnement="proprietaire" data-abonnement-etat="proprietaire">
@@ -5362,7 +5366,13 @@ function MonAbonnement() {
             <Pourquoi>Stripe → Produits : prix {PRIX_CGV_LISIBLE.replace(' / ', ' par ')}, clé « vrm_solo_mensuel » (« transférer la clé »).</Pourquoi>
           </div>
         )}
-        {e.offres && e.offres.pro && !e.offres.pro.ouvert && (
+        {caisseFermee && (
+          <div data-caisse-fermee="" style={note}>
+            {tr('plateformes.proprio.caisseFermee')} {tr('op.caisse.geste')}{' '}
+            <Pourquoi>{tr('op.caisse.ou', { v: 'VRM_PAIEMENTS_OUVERTS' })}</Pourquoi>
+          </div>
+        )}
+        {!caisseFermee && e.offres && e.offres.pro && !e.offres.pro.ouvert && (
           <div data-pro-geste={e.offres.pro.raison || 'pas-su'} style={note}>
             {e.offres.pro.raison === 'prix-different'
               ? <>L'offre Pro reste <b>fermée</b> : le prix réglé chez Stripe (<b data-pro-prix-stripe="">{e.offres.pro.texteStripe || 'un autre montant'}</b>) n'est pas celui des conditions de vente ({PRIX_PRO_MOIS} € / mois). Corrige le prix « VRM Pro » dans Stripe.</>
@@ -5547,7 +5557,8 @@ function MonAbonnement() {
   // Le prix de Stripe n'est pas celui des CGV, ou les mentions manquent : le
   // serveur n'ouvrira pas le paiement — aucun bouton qui mènerait à un refus.
   // Un ANCIEN abonné garde ses factures (sa compta).
-  if (e.prixConforme === false || e.mentionsCompletes !== true) return (<>
+  // (1er janv. 2027) Fermé par l'INTERRUPTEUR : les offres et leurs prix restent lisibles, chaque carte dit « pas encore ouvert ».
+  if ((e.prixConforme === false && !caisseFermee) || e.mentionsCompletes !== true) return (<>
     <div data-abonnement="non-branche" data-abonnement-etat="non-branche" data-raison={e.prixConforme === false ? 'prix' : 'mentions'}><Tete etat={tr('ta17.d.abo.ton')} titre={tr('td.t.paiementPasEncoreOuvert')} phrase={tr('ta17.d.abo.ferme')}/></div>
     {listeFactures}
   </>);
@@ -5612,7 +5623,8 @@ function MonAbonnement() {
         actuelle={gratuitActuel && !e.essaiServeur ? 'gratuit' : null} essai={essaiPossible} payer={payerIci}
         formuleEl={<FormuleEtRemise x={e} plan={vue || 'pro'} valeur={formule} onChange={setFormule} compact/>}
         avant={<>
-          {phrase && phrase.cle === 'libre' ? <p className="vf-note" data-essai-phrase="libre">{phrase.texte}</p> : null}
+          {caisseFermee ? <p className="vf-note" role="note" data-paiement-ferme="" data-caisse-fermee="">{tr('ab29.err.ferme')}</p>
+            : phrase && phrase.cle === 'libre' ? <p className="vf-note" data-essai-phrase="libre">{phrase.texte}</p> : null}
           {/* (22 déc., TVA) Un particulier d'un pays pas encore ouvert (Royaume-Uni) : annulé et remboursé par le serveur, dit ici. */}
           {e.refusPays ? <p className="vf-note" role="status" data-refus-pays={e.refusPays}>{tr('abo.refusPays')}</p>
             : noteRetour}

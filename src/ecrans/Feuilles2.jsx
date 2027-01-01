@@ -1,5 +1,6 @@
 // Découpé d'App.jsx (démarrage léger, 8 nov.) : chargé à la demande par App.jsx.
 // Déplacement MÉCANIQUE (le code est celui d'App.jsx, inchangé) — voir docs/passation/2026-11-08-demarrage-leger.md.
+import { horsLigneMaintenant } from '../horsLigneEtat.js';
 import { ModaleAccessible } from '../natif/modaleAccessible.js';   // (28 nov., boutons-donnees-2 — audit a11y O1) les fenêtres faites main : role=dialog, focus piégé, Échap
 import { ouvrirPanneau } from '../ouvrirPanneau.js';
 import { publierLbcDepuisVrm } from '../agir/Agir.jsx';
@@ -39,6 +40,8 @@ const VendrePartout = aLaDemande(() => import('../vendrePartout/VendrePartout.js
 // (`DEMANDE_LBC_FICHE`), le formulaire eBay (`DEMANDE_EBAY_PAIRE`), la ligne
 // Vestiaire (`DEMANDE_VC_PAIRE`) — avec toutes ses gardes : rien ne part d'ici.
 function HotePublierAilleurs({ comptes, num, site, sitesVus, manquesLecture, lecture, onChoisir, onFermer, onNav }) {
+  // (1er janv. 2027) Sans réseau, la feuille disait « Aucune annonce eBay » sans dire pourquoi rien ne part.
+  React.useEffect(() => { if (horsLigneMaintenant()) toast(tr('pa.horsLigne'), 'err'); }, []);
   const { paires, pret } = useEbayPaires(comptes);
   const { jobs } = useExtVivante();
   // Les marques « déjà publiée » (Leboncoin, Vestiaire) et les brouillons eBay de

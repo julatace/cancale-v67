@@ -89,5 +89,6 @@ export default {
   "ab29.err.extension-ferme": "This plan isn’t open yet. Nothing changed.",
   "ab29.err.illimite-ferme": "This plan isn’t open yet. Nothing changed.",
   "ab29.err.annuel-ferme": "The yearly plan isn’t open yet. Nothing changed.",
+  "ab29.err.ferme": "Payment isn’t open yet: VRM stays free for now, nothing has been charged.",
   "ab29.err.bientot": "This site is coming soon. Nothing changed.",
 };

@@ -76,6 +76,9 @@ import { Puce } from '../Puce.jsx';
 import { groupesFeuillePlus, groupesActionsTableau, LIB_GROUPE } from '../groupesActions.js';
 import { FeuilleFiltres, ChoixRegroupe } from './FeuilleFiltres.jsx';
 import { FeuilleCompte, FeuillePlus, FeuilleV4, GroupeV4, RangV4, IcoV4 } from './AnnoncesV4.jsx';
+import { cleNomOffre } from '../../abonnement/offresInclus.js';
+import { ouvrirOffres } from '../../abonnement/ouvrirOffres.js';
+import { OFFRE_CIBLE_CALCULS } from '../../abonnement/calculsOffre.js';
 import { BandeEnsemble, FeuilleRepartition, ListeGroupee as ListeRangee, valeurTexte } from './AnnoncesEnsemble.jsx';   // (31 déc.) la vue d'ensemble, la liste rangée
 import { CaseAnnonce } from './AnnoncesCase.jsx';
 import { comptesArticle, comptesAffiches, lireRegroupe, ecrireRegroupe } from '../../articles/groupesArticles.js';
@@ -966,7 +969,8 @@ export default function VueAnnonces({ articles: articlesLus, jamaisLu = null, pi
   const nb = (v, auMoins) => (v == null || !Number.isFinite(v) ? null : auMoins ? tr('va.auMoins', { v: nombreI18n(v) }) : nombreI18n(v));
   const enL = filtre.etat === 'enligne';
   const casesEns = [
-    { cle: 'valeur', lib: tr('va.valeur'), v: E ? (E.valeur == null ? null : valeurTexte(E.valeur, E.valeurAuMoins)) : null, actif: enL && tri === 'prixHaut', onClick: () => allerEtat('enligne', enL && tri === 'prixHaut' ? 'recent' : 'prixHaut') },
+    { cle: 'valeur', lib: tr('va.valeur'), ferme: !!(E && E.valeurFermee), attrs: E && E.valeurFermee ? { 'aria-label': tr('va.valeur') + ' · ' + tr('calculs.inclusCourt', { offre: tr(cleNomOffre(OFFRE_CIBLE_CALCULS)) }) } : null,
+      v: E ? (E.valeur == null ? null : valeurTexte(E.valeur, E.valeurAuMoins)) : null, actif: !(E && E.valeurFermee) && enL && tri === 'prixHaut', onClick: E && E.valeurFermee ? () => ouvrirOffres(OFFRE_CIBLE_CALCULS) : () => allerEtat('enligne', enL && tri === 'prixHaut' ? 'recent' : 'prixHaut') },
     { cle: 'vues', lib: tr('va.vues'), v: E ? nb(E.vues, E.vuesAuMoins) : null, actif: enL && tri === 'vues', onClick: () => allerEtat('enligne', enL && tri === 'vues' ? 'recent' : 'vues') },
     { cle: 'favoris', lib: tr('va.favoris'), v: E ? nb(E.favoris, E.favorisAuMoins) : null, actif: enL && tri === 'favoris', onClick: () => allerEtat('enligne', enL && tri === 'favoris' ? 'recent' : 'favoris') },
     { cle: 'dorment', lib: tr('va.dorment', { n: seuilDort }), v: E ? nb(E.dorment) : null, actif: filtre.etat === 'dorment', onClick: () => basculerEtat('dorment'), attrs: { 'data-eg-segment': 'dorment', 'data-eg-segment-n': E && E.dorment != null ? String(E.dorment) : undefined } },
@@ -995,6 +999,10 @@ export default function VueAnnonces({ articles: articlesLus, jamaisLu = null, pi
   // UN seul compte affiché alors qu'il en a plusieurs, et aucun filtre de compte ne le dit : une fois, au-dessus de la liste.
   const unCompte = !A && Array.isArray(articles) && comptesVus.length === 1 && sc && (sc.comptes || []).length > 1 && !comptesPoses.length ? comptesVus[0] : null;
   const teteUnCompte = unCompte ? <div className="ens-seul" data-ens-seul={unCompte.cle}><AvatarVrai compte={{ uid: unCompte.compte, login: unCompte.pseudo, site: unCompte.site }} taille={20} site={false}/><span className="ens-cpt-t">{tr('va.toutesDe', { nom: unCompte.pseudo || ('#' + unCompte.compte) })}</span></div> : null;
+  // (1er janv. 2027) « En ligne » compte des ARTICLES (même N° ou même fichier photo = un seul, src/articles/memeArticle.js) : quand la liste a plus
+  // d'annonces que d'articles, elle le dit — sinon le nombre de la pilule semblerait faux.
+  const nAnn = !A && filtre.etat === 'enligne' && comptes && comptes[filtre.site] ? comptes[filtre.site].enligneAnnonces : null, nArt = nCompte('enligne');
+  const annoncesPour = Number.isFinite(nAnn) && nArt > 0 && nAnn > nArt ? <div className="ens-seul" data-ens-annonces={String(nAnn)}>{tr('v4a.annoncesPour', { n: nombreI18n(nAnn), a: nombreI18n(nArt) })}</div> : null;
   // Les brouillons que Vinted n'a pas remontrés depuis plus de 24 h : dit une fois, avec le geste.
   const vieuxBr = !A && filtre.etat === 'apublier' && brouillonDe ? listeVue.map(brouillonDe).filter((b) => b && b.ancien) : [];
   const nomsVieux = [...new Set(vieuxBr.map((b) => b.pseudo || ('#' + b.compte)))];
@@ -1030,7 +1038,7 @@ export default function VueAnnonces({ articles: articlesLus, jamaisLu = null, pi
           {/* (17 déc., annonces-filtres) La rangée des filtres posés (« Nike × », « Tout effacer ») et du tri, hauteur fixe : posée au-dessus
               de la liste, de sa forme d'attente, ET de l'état vide d'un filtre (on doit pouvoir le retirer). */}
           {articles === undefined || (Array.isArray(articles) && ((liste.length && listeVue.length) || nFacettes)) ? <BarreActifs facettes={facettes} tri={tri} onTri={() => setMenuTri(true)} gauche={null} pastilles={null} comptes={[...(puce === 'avecfav' || puce === 'sansfav' ? [{ cle: puce, lib: tr(puce === 'avecfav' ? 'v4a.f.avecFav' : 'v4a.f.sansFav'), retirer: () => setPuce('') }] : []), ...comptesPoses]} regroupe={regroupe} sectionsTaille={facettes ? facettes.sections : null} onRegroupe={grouper ? setRegroupe : null} onToutEffacer={() => { if (facettes) facettes.onChoix({}); if (sc) sc.onComptes([]); setPuce(''); }} vue={vueTel} onVue={basculerVue}/> : null}
-          {Array.isArray(articles) && liste.length ? <>{ligneVieux}{teteUnCompte}</> : null}
+          {Array.isArray(articles) && liste.length ? <>{ligneVieux}{teteUnCompte}{annoncesPour}</> : null}
           {articles === undefined ? <div className="n-v4a-liste" data-ad-attente="" role="group" aria-busy="true" aria-label={tr('inv.chargement')}>
               <GrilleInventaire items={undefined} attente={8} {...geoCarteTel(!!A)} squelette={() => <span className="n-ar-os" aria-hidden="true"><span className="n-os n-ar-os-photo"/><span className="n-ar-os-texte"><span className="n-os"/><span className="n-os" data-court=""/></span></span>}/></div>
             : articles === null ? (jamaisLu ? <div data-eg-jamais-lu=""><Vide icone={Icon ? <Icon name="eye" size={40}/> : null} phrase={jamaisLu.phrase} detail={jamaisLu.ligne} action={jamaisLu.action}/></div> : <Vide icone={Icon ? <Icon name="alert" size={40}/> : null} phrase={tr('egalite.pasSu.court')} detail={manque || tr('egalite.pasSu.rienPerdu')}/>)

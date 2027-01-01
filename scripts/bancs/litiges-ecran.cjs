@@ -52,6 +52,8 @@ const VENTES = [
   v(9409, 'Nike Dunk Low panda 45', fin, 'completed', 1100),
   v(9410, 'Nike Dunk Low panda 40', fin, 'completed', 1200),
 ];
+// (1er janv.) SES achats, lus : sans eux Vinted reste « pas lu » (un litige se lit dans les deux sens).
+const ACHATS = [v(8801, 'Asics Gel 1130 bleu 42', 'Retour initié', 'needs_action', 200), v(8802, 'Puma Suede noir 41', fin, 'completed', 400)];
 const TXN = [
   { tx: 9401, item: 'i401', s: 440, ss: '' }, { tx: 9403, item: 'i403', s: 450, ss: 'Commande livrée ! ' },
   { tx: 9404, item: '', s: 430, ss: '' }, { tx: 9405, item: 'i405', s: 440, ss: 'Commande livrée ! ' },
@@ -63,6 +65,7 @@ const brut = (t) => JSON.stringify({ from: 'no-reply@vinted.fr', subject: 'x', t
 const rowsDe = (ventesOk, sombre) => [
   { id: 'main', data: { vinted_dark: !!sombre, vinted_annonce_numeros: NUMEROS, vinted_used_numeros: [21, 22, 23] } },
   ...(ventesOk ? [{ id: 'harvest_111_orders_sold', data: { capturedAt: ilYaH(0.2), payload: { my_orders: VENTES } } }] : []),
+  { id: 'harvest_111_orders_purchased', data: { capturedAt: ilYaH(0.2), payload: { my_orders: ACHATS } } },
   { id: 'harvest_111_listings', data: { capturedAt: ilYaH(0.2), payload: { items: [], pagination: { total_entries: 0 } } } },
   ...TXN.map((t) => ({ id: `harvest_111_txn_${t.tx}`, data: { capturedAt: ilYaH(1), payload: { transaction: { id: t.tx, item_id: t.item || null, status: t.s, status_title: '', status_updated_at: ilYaH(5), shipment: { status_title: t.ss } } } } })),
   { id: 'email_inconnu_l1', data: { subject: 'Action requise : problème avec la commande « Adidas Samba OG blanc 41 »', receivedAt: ilYaH(20), brut: brut("L'acheteur a signalé un problème. https://www.vinted.fr/inbox/24618679402") } },
@@ -126,6 +129,10 @@ async function preparer(b, vp, { ventesOk = true, sombre = false } = {}) {
     if (eq) return j(ROWS.filter((r) => r.id === eq[1]).map(forme));
     const ou = /[?&]or=\(([^)]*)\)/.exec(u);
     if (ou && /id\.like\./.test(ou[1])) { const res = ou[1].split(',').map((x) => /^id\.like\.(.+)$/.exec(x.trim())).filter(Boolean).map((m) => reDe(m[1])); return j(ROWS.filter((r) => res.some((re) => re.test(r.id))).map(forme)); }
+    // (1er janv.) Les e-mails « problème » se lisent en deux temps (leurs id, puis LEUR texte par `id=in.(…)`) : sans cette forme, le banc rendait
+    // « aucun e-mail » et jugeait une fiction.
+    const dans = /[?&]id=in\.\(([^)]*)\)/.exec(u);
+    if (dans) { const ids = dans[1].split(',').map((x) => x.replace(/^"|"$/g, '')); return j(ROWS.filter((r) => ids.includes(r.id)).map(forme)); }
     const lk = /[?&]id=like\.([^&]*)/.exec(u);
     if (lk) { const re = reDe(lk[1]); return j(ROWS.filter((r) => re.test(r.id)).map(forme)); }
     return j([]);
@@ -146,16 +153,14 @@ const lire = (pg) => pg.evaluate(() => {
   const rouge = [...el.querySelectorAll('*')].some((x) => { const cs = getComputedStyle(x); return [cs.color, cs.backgroundColor].some((c) => { const [r, g, b2, a] = rgb(c); return a !== 0 && r > 190 && g < 90 && b2 < 90; }); });
   return {
     etat: el.getAttribute('data-litiges-ecran'), n: el.getAttribute('data-litiges-n'), rouge, txt: el.innerText,
-    cartes: [...el.querySelectorAll('[data-litige-carte]')].map((x) => ({
-      cle: x.getAttribute('data-litige-carte'), num: x.getAttribute('data-litige-num'), genre: x.getAttribute('data-litige-genre'), lue: x.getAttribute('data-litige-limite-lue'),
-      phrase: (x.querySelector('[data-litige-phrase-limite]') || {}).innerText || '',
-      preuves: Object.fromEntries([...x.querySelectorAll('[data-preuve]')].map((p) => [p.getAttribute('data-preuve'), { etat: p.getAttribute('data-preuve-etat'), suivi: p.getAttribute('data-preuve-suivi') || '', txt: p.innerText.replace(/\s+/g, ' ') }])),
-      geste: (() => { const a = x.querySelector('a[data-litige-geste]'); if (!a) return null; const r = a.getBoundingClientRect(); return { href: a.href, cible: a.target, h: r.height }; })(),
-    })),
+    // (1er janv.) La liste unique des cas (CasRetours, 17 déc.) a remplacé les cartes : une rangée par vente, sa clé est SA transaction.
+    cartes: [...el.querySelectorAll('[data-rlc-cas]')].map((x) => ({ cle: x.getAttribute('data-rlc-cas'), num: x.getAttribute('data-rlc-num'), genre: x.getAttribute('data-rlc-etape'),
+      limite: x.getAttribute('data-rlc-limite'), photo: !!x.querySelector('img'), h: (x.querySelector('[data-rlc-rangee] button') || x).getBoundingClientRect().height, txt: x.innerText.replace(/\s+/g, ' ') })),
     modeles: [...el.querySelectorAll('[data-retours-modele]')].map((x) => ({ cle: x.getAttribute('data-retours-modele'), n: x.getAttribute('data-retours-n'), ventes: x.getAttribute('data-ventes-n'), auMoins: x.getAttribute('data-au-moins'), txt: x.innerText.replace(/\s+/g, ' ') })),
     inconnues: (el.querySelector('[data-retours-modeles]') || { getAttribute: () => null }).getAttribute('data-retours-inconnues'),
   };
 });
+const CLE_PUB = 'vrm_a_trancher';
 const carte = (a, cle) => (a && a.cartes.find((c) => c.cle === cle)) || null;
 const attendre = async (pg, sel, ms = 20000) => { await pg.waitForSelector(sel, { timeout: ms }).catch(() => {}); };
 
@@ -170,38 +175,45 @@ const attendre = async (pg, sel, ms = 20000) => { await pg.waitForSelector(sel, 
         const { ctx, pg, errs, versVinted } = await preparer(b, vp, { sombre });
         await essaie('écran', async () => {
           await pg.goto(`http://localhost:${PORT}/?tab=litiges`, { waitUntil: 'domcontentloaded' });
-          await attendre(pg, '[data-litiges-ecran="lu"] [data-litige-carte]');
+          await attendre(pg, '[data-litiges-ecran="lu"] [data-rlc-cas="vinted:9402"]');
+          await attendre(pg, '[data-litiges-site="vinted"][data-litiges-site-etat="lu"]');
           await attendre(pg, '[data-retours-modele]');
           await pg.waitForTimeout(2500);
           const a = await lire(pg);
           const cles = a ? a.cartes.map((c) => c.cle).sort().join(',') : '';
-          dit(!!a && a.etat === 'lu' && cles === 'v:9401,v:9402,v:9404', `${nom} : EXACTEMENT les ventes en litige / retour (ni la finalisée au même titre, ni le retour d’achat, ni les remboursées closes)`, cles || (a ? a.etat : 'aucun écran'));
-          const c1 = carte(a, 'v:9401');
-          dit(c1 && c1.num === '21' && c1.genre === 'retour', '9401 : N°21 par identité (pas le 22 au même titre), « Retour »', JSON.stringify(c1 && [c1.num, c1.genre]));
-          dit(c1 && c1.lue === '0' && /Date limite non lue/.test(c1.phrase), '9401 : aucune date écrite par Vinted ⇒ « Date limite non lue »', c1 && c1.phrase);
-          dit(c1 && c1.preuves.suivi && c1.preuves.suivi.etat === 'ok' && c1.preuves.suivi.suivi === '3SBXAA000401' && /Colis en route/.test(c1.preuves.suivi.txt), '9401 : le suivi de SON bordereau et le statut lu chez le transporteur', JSON.stringify(c1 && c1.preuves.suivi));
-          dit(c1 && c1.preuves.bordereau.etat === 'ok' && c1.preuves.photo.etat === 'ok', '9401 : bordereau et photo de l’annonce rangés', JSON.stringify(c1 && c1.preuves));
-          dit(c1 && c1.preuves.carton && ['aucun', 'ok', 'passu'].includes(c1.preuves.carton.etat), 'la photo du carton est lue pour CETTE vente (lot AZ) : ✓, — ou « pas lu », jamais « bientôt »', JSON.stringify(c1 && c1.preuves.carton));
-          dit(c1 && c1.geste && /^https:\/\/www\.vinted\.fr\/inbox\/24618679401$/.test(c1.geste.href) && c1.geste.cible === '_blank' && c1.geste.h >= 44, 'le geste est un LIEN vers SA conversation sur Vinted, 44 px et plus', JSON.stringify(c1 && c1.geste));
-          const c2 = carte(a, 'v:9402');
-          dit(c2 && c2.genre === 'probleme' && c2.preuves.bordereau.etat === 'aucun' && c2.preuves.suivi.etat === 'aucun', '9402 : « Litige » relié par la conversation ; aucun bordereau ni suivi inventé', JSON.stringify(c2 && [c2.genre, c2.num, c2.preuves.bordereau]));
-          const c4 = carte(a, 'v:9404');
-          dit(c4 && c4.genre === 'suspendue' && c4.num === '', '9404 : « Transaction suspendue », sans N°', JSON.stringify(c4 && [c4.genre, c4.num]));
+          dit(!!a && a.etat === 'lu' && cles === 'vinted:9401,vinted:9402,vinted:9404', `${nom} : EXACTEMENT les ventes en litige / retour (ni la finalisée au même titre, ni le retour d’achat, ni les remboursées closes)`, cles || (a ? a.etat : 'aucun écran'));
+          const c1 = carte(a, 'vinted:9401'), c2 = carte(a, 'vinted:9402'), c4 = carte(a, 'vinted:9404');
+          dit(c1 && c1.num === '21' && c1.genre === 'initie', '9401 : N°21 par identité (pas le 22 au même titre), « Retour demandé »', JSON.stringify(c1));
+          dit(c1 && c1.limite === '' && !/avant le|d’ici|d'ici/i.test(c1.txt), '9401 : aucune date écrite par Vinted ⇒ aucune date limite inventée', c1 && c1.txt);
+          dit(c2 && c2.genre === 'probleme' && /Litige/.test(c2.txt), '9402 : « Litige » relié par la conversation', JSON.stringify(c2));
+          dit(c4 && c4.genre === 'suspendue' && c4.num === '' && !/N°/.test(c4.txt), '9404 : « Transaction suspendue », sans N°', JSON.stringify(c4));
+          dit(a && a.cartes.length && a.cartes.every((c) => c.h >= 44), 'chaque rangée fait 44 px et plus', JSON.stringify(a && a.cartes.map((c) => c.h)));
+          // LA FICHE d'un cas, puis son « Pas à pas » : c'est là que vivent le lien vers SA conversation et les preuves.
+          const ouvrirCas = async (cle) => { await pg.evaluate((k) => { const e = document.querySelector(`[data-rlc-cas="${k}"] [data-rlc-rangee] button`); if (e) e.click(); }, cle); await attendre(pg, `[data-rlc-fiche="${cle}"]`, 8000); };
+          const pasAPas = async (cle) => { await ouvrirCas(cle); await pg.evaluate(() => { const e = document.querySelector('[data-rlc-fiche-geste="pasapas"] button'); if (e) e.click(); });
+            await pg.waitForFunction(() => [...document.querySelectorAll('[role="dialog"]')].some((x) => /Bordereau de départ/.test(x.innerText) && !/lecture/i.test(x.innerText)), null, { timeout: 15000 }).catch(() => {});
+            const t = await pg.evaluate(() => { const d = [...document.querySelectorAll('[role="dialog"]')].find((x) => /Bordereau de départ/.test(x.innerText)); return d ? d.innerText.replace(/\s+/g, ' ') : ''; }); return t; };
+          const fermer = async () => { for (let k = 0; k < 3; k++) { await pg.keyboard.press('Escape'); await pg.waitForTimeout(400); } };
+          await pg.evaluate(() => { window.__liens = []; window.open = (u) => { window.__liens.push(String(u)); return null; }; });
+          await ouvrirCas('vinted:9401');
+          const hg = await pg.evaluate(() => { const b = document.querySelector('[data-rlc-fiche-geste="site"] button'); if (!b) return null; const h = b.getBoundingClientRect().height; b.click(); return h; });
+          const liens = await pg.evaluate(() => window.__liens);
+          dit(hg >= 44 && liens.length === 1 && /^https:\/\/www\.vinted\.fr\/inbox\/24618679401$/.test(liens[0]), 'le geste ouvre SA conversation sur Vinted, 44 px et plus', JSON.stringify({ hg, liens }));
+          await fermer();
+          const d1 = await pasAPas('vinted:9401');
+          dit(/N° ?21/.test(d1) && /3SBXAA000401/.test(d1) && /Colis en route/.test(d1), '9401, pas à pas : le suivi de SON bordereau et le statut lu chez le transporteur', d1.slice(0, 500));
+          dit(/Bordereau de départ ✓/.test(d1) && /Photo de l[’']annonce ✓/.test(d1), '9401, pas à pas : bordereau et photo de l’annonce rangés', d1.slice(0, 500));
+          dit(/Photos du carton (—|✓|pas lu)/.test(d1) && !/bientôt/i.test(d1), 'la photo du carton est lue pour CETTE vente : ✓, — ou « pas lu », jamais « bientôt »', d1.slice(-200));
+          if (!sombre) await pg.screenshot({ path: path.join(SHOTS, `litiges-pas-a-pas-${vp.width}.png`) }).catch(() => {});
+          await fermer();
+          const d2 = await pasAPas('vinted:9402');
+          dit(/Bordereau de départ (?!✓)/.test(d2) && !/3SBXAA000401|XW123456789FR/.test(d2), '9402, pas à pas : aucun bordereau ni suivi inventé', d2.slice(0, 500));
+          await fermer();
           dit(a && !a.rouge, 'aucun rouge sur l’écran (§7)');
-          // (23 nov., lot litiges-retours) TOUS SITES, VENTES ET ACHATS : la section des retours d'achat est là (lue ou « pas su »,
-          // jamais absente), un retour d'achat n'est jamais une carte de vente, le titre dit « Litiges et retours ».
-          const ra = await pg.evaluate(() => {
-            const s = document.querySelector('[data-retours-achat-section]');
-            const lignes = [...document.querySelectorAll('[data-retour-achat-ligne]')];
-            const l1 = document.querySelector('[data-retour-achat-ligne]');
-            return { etat: s ? s.getAttribute('data-retours-achat-section') : null, melange: lignes.some((x) => x.hasAttribute('data-litige-carte')),
-              titre: !!document.querySelector('[data-litiges-ecran]') && /Litiges et retours/.test(document.body.innerText), site: !!document.querySelector('[data-litiges-site="vinted-achats"]'),
-              totaux: document.querySelectorAll('.vrm-lit-total').length, n: lignes.length, lue: l1 ? l1.getAttribute('data-retour-achat-limite-lue') : null,
-              lien: l1 && l1.querySelector('a[href^="https://www.vinted.fr/"]') ? l1.querySelector('a').getAttribute('href') : '' };
-          });
-          dit(ra.etat === 'lu' || ra.etat === 'passu', `${nom} : la section « Retours de tes achats » est là (lue ou pas su)`, JSON.stringify(ra));
-          dit(ra.n === 1 && ra.lue === '1' && !!ra.lien, `${nom} : le retour d’achat à déposer, sa date limite LUE, un lien vers Vinted`, JSON.stringify(ra));
-          dit(!ra.melange && ra.titre && ra.site && ra.totaux === 1, `${nom} : titre « Litiges et retours », un retour d’achat jamais carte de vente, la ligne « Vinted · retours d’achat », UN seul total`, JSON.stringify(ra));
+          // (24 et 27 déc.) Les retours d'ACHAT vivent dans Achats (« À renvoyer ») : ici, jamais mêlés aux ventes ; la source est dite. Achats est jugé plus bas.
+          const ra = await pg.evaluate(() => ({ melange: !!document.querySelector('[data-rlc-cas*="8801"]'), titre: /Litiges et retours/.test(document.body.innerText),
+            site: (document.querySelector('[data-litiges-site="vinted-achats"]') || { getAttribute: () => null }).getAttribute('data-litiges-site-etat') }));
+          dit(!ra.melange && ra.titre && ra.site === 'lu', `${nom} : titre « Litiges et retours », un retour d’achat jamais compté en vente, « Vinted · retours d’achat » lu`, JSON.stringify(ra));
           const m = Object.fromEntries((a ? a.modeles : []).map((x) => [x.cle, x]));
           dit(m['nike|dunk'] && m['nike|dunk'].n === '2' && m['nike|dunk'].ventes === '6' && m['nike|dunk'].auMoins === '1' && /au moins 2 sur 6/.test(m['nike|dunk'].txt), 'Retours par modèle : Dunk « au moins 2 sur 6 » (retours prouvés 440 ; la remboursée pas lue à part)', JSON.stringify(m['nike|dunk']));
           dit(m['adidas|samba'] && m['adidas|samba'].n === '1' && m['adidas|samba'].ventes === '1', 'Samba : « 1 sur 1 » (l’annulée n’est pas une vente)', JSON.stringify(m['adidas|samba']));
@@ -212,26 +224,29 @@ const attendre = async (pg, sel, ms = 20000) => { await pg.waitForSelector(sel, 
         });
         await essaie('entrée depuis Ventes', async () => {
           await pg.goto(`http://localhost:${PORT}/?tab=ventes`, { waitUntil: 'domcontentloaded' });
-          // (16 déc., #2103) Ventes v4 : l'entrée vit DANS la case « Retours et litiges » (une seule entrée sur l'écran).
-          await pg.locator('[data-colis-onglet-choix="retours"]').first().click({ timeout: 8000 }).catch(() => {});
+          // (16 déc., #2103) Ventes v4 : l'entrée vit DANS la case « Litiges » (à part des retours depuis le 27 déc.), une seule sur l'écran.
+          await pg.locator('[data-colis-onglet-choix="litiges"]').first().click({ timeout: 8000 }).catch(() => {});
           await attendre(pg, '[data-entree-litiges]');
           await pg.waitForTimeout(800);
           const e = await pg.evaluate(() => { const x = document.querySelector('[data-entree-litiges]'); if (!x) return null; const r = x.getBoundingClientRect(); return { n: x.getAttribute('data-entree-litiges'), h: r.height }; });
-          dit(e && e.n === '3' && e.h >= 44, 'Ventes : « Litiges et retours » porte le nombre PUBLIÉ (3), 44 px et plus', JSON.stringify(e));
+          // 44 px AU DOIGT (§7) ; à la souris, 36 px.
+          dit(e && e.n === '3' && e.h >= (vp.width < 600 ? 44 : 36), 'Ventes : « Litiges et retours » porte le nombre PUBLIÉ (3), 44 px au doigt', JSON.stringify(e));
           if (!sombre && vp.width === 390) await pg.screenshot({ path: path.join(SHOTS, 'litiges-entree-ventes-390.png') }).catch(() => {});
           await pg.click('[data-entree-litiges]');
           await attendre(pg, '[data-litiges-ecran]', 15000);
           dit(!!(await pg.$('[data-litiges-ecran]')), 'toucher l’entrée OUVRE l’écran Litiges');
         });
-        await essaie('À trancher', async () => {
-          await pg.goto(`http://localhost:${PORT}/?tab=trancher`, { waitUntil: 'domcontentloaded' });
-          await attendre(pg, '[data-a-trancher-type="ventes"]', 15000);
-          const k = await pg.evaluate(() => [...document.querySelectorAll('[data-a-trancher-type="ventes"] [data-a-trancher-carte]')].map((x) => x.getAttribute('data-a-trancher-carte') + ':' + (x.getAttribute('data-num') || '')));
-          dit(k.length === 3 && k.every((x) => x.startsWith('litiges-en-cours:')) && k.includes('litiges-en-cours:21'), 'À trancher : le groupe « Ventes » porte les litiges publiés (photo, N° par identité)', JSON.stringify(k));
-          if (!sombre && vp.width === 390) await pg.screenshot({ path: path.join(SHOTS, 'litiges-a-trancher-390.png'), fullPage: true }).catch(() => {});
-          await pg.click('[data-a-trancher-type="ventes"] [data-a-trancher-ouvrir]');
-          await attendre(pg, '[data-litiges-ecran]', 15000);
-          dit(!!(await pg.$('[data-litiges-ecran]')), 'le geste d’À trancher ouvre « Litiges en cours »');
+        // Ce que l'écran PUBLIE (`vrm_a_trancher`) : la source que lisent Ventes et Aujourd'hui. Les litiges se disent dans Ventes, plus dans « Tout va bien ? ».
+        await essaie('publication', async () => {
+          const p = await pg.evaluate((k) => { try { const t = JSON.parse(localStorage.getItem(k) || 'null'); const s = JSON.stringify(t); const f = (o) => { if (!o || typeof o !== 'object') return null; if (o['litiges-en-cours']) return o['litiges-en-cours']; for (const x of Object.values(o)) { const r = f(x); if (r) return r; } return null; }; return f(t) || s; } catch (e) { return String(e); } }, CLE_PUB);
+          const t = JSON.stringify(p); dit(p && p.n === 3 && /"v:9401"[^}]*"21"/.test(t) && /"v:9402"/.test(t) && /"v:9404"/.test(t), 'les 3 litiges sont publiés, N°21 par identité', t);
+        });
+        await essaie('retour d’achat', async () => {
+          await pg.goto(`http://localhost:${PORT}/?tab=achats`, { waitUntil: 'domcontentloaded' });
+          await attendre(pg, '[data-achat-tx="8801"]', 30000);
+          await pg.evaluate(() => window.dispatchEvent(new CustomEvent('vrm:achats-case', { detail: 'retours' }))); await attendre(pg, '[data-achat-tx="8801"][data-tt-statut-ligne="renvoyer"]', 15000); await pg.waitForTimeout(1500);
+          const x = await pg.evaluate(() => { const e = document.querySelector('[data-achat-tx="8801"]'); return { st: e && e.getAttribute('data-tt-statut-ligne'), t: document.body.innerText.replace(/\s+/g, ' ') }; });
+          dit(x.st === 'renvoyer' && /À renvoyer/.test(x.t) && /XW ?1 ?2345 ?6789 ?FR/.test(x.t) && /dans 3 jours/.test(x.t), 'Achats : le retour d’achat à déposer, son suivi et sa date limite LUE', (x.st || '') + ' ' + x.t.slice(0, 400));
         });
         dit(versVinted.length === 0, `${nom} : aucune requête vers Vinted (lecture seule)`, versVinted.slice(0, 3).join(' '));
         dit(errs.length === 0, `${nom} : aucune erreur de page`, errs.join(' | ').slice(0, 200));
@@ -246,7 +261,7 @@ const attendre = async (pg, sel, ms = 20000) => { await pg.waitForSelector(sel, 
         const site = await p2.pg.evaluate(() => { const x = document.querySelector('[data-litiges-site="vinted"]'); return x ? { etat: x.getAttribute('data-litiges-site-etat'), t: x.innerText.replace(/\s+/g, ' ') } : null; });
         const partiel = await p2.pg.evaluate(() => (document.querySelector('[data-litiges-ecran]') || { getAttribute: () => null }).getAttribute('data-litiges-partiel'));
         // Les e-mails restent lus : la carte de l'e-mail « problème » reste, SANS commande (rien relié).
-        dit(!!a && site && site.etat === 'passu' && /ventes Vinted/.test(site.t) && partiel === '1' && !/Aucun litige en cours/.test(a.txt) && !a.cartes.some((c) => /^v:/.test(c.cle)),
+        dit(!!a && site && site.etat === 'passu' && /ventes Vinted/.test(site.t) && partiel === '1' && !/Aucun litige en cours/.test(a.txt) && !a.cartes.some((c) => /^vinted:/.test(c.cle)),
           'ventes illisibles ⇒ Vinted « — pas lu : tes ventes Vinted », « Au moins », jamais « Aucun litige en cours »', JSON.stringify({ site, partiel, cartes: a && a.cartes.map((c) => c.cle) }));
         if (vp.width === 390) await p2.pg.screenshot({ path: path.join(SHOTS, 'litiges-passu-390.png'), fullPage: true }).catch(() => {});
         await sain(p2.pg, 'Litiges (pas su)');

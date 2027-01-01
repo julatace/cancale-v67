@@ -19,6 +19,7 @@ import { ouvrirOffres } from './ouvrirOffres.js';
 import { OFFRE_CIBLE_BOTS, OFFRE_CIBLE_CALCULS } from './calculsOffre.js';
 import { OFFRE_CIBLE_ACHATS } from './achatsReliesOffre.js';
 import { OFFRE_CIBLE_STOCK } from './stockOffre.js';   // (23 déc., essentiel-leger) l'écran Stock : UNE ligne de plan-regle   // (23 déc.) les offres cibles : UNE ligne de plan-regle
+import { OFFRE_MINIMALE } from '../../api/_lib/plan-regle.js';
 import { tr } from '../i18n/index.js';
 import { Feuille, Rangee } from '../natif/index.js';
 import './choixForfait.css';
@@ -27,13 +28,14 @@ import './choixForfait.css';
 export const RAISONS_OFFRE = Object.freeze({
   quota: { cible: null, icone: 'jauge' },
   comptes: { cible: null, icone: 'comptes' },
-  filigrane: { cible: 'pro', icone: 'filigrane' },
-  numeros: { cible: 'pro', icone: 'numero' },
+  filigrane: { cible: OFFRE_MINIMALE.filigrane, icone: 'filigrane' },
+  numeros: { cible: OFFRE_MINIMALE.numerosVrm, icone: 'numero' },
   compta: { cible: OFFRE_CIBLE_CALCULS, icone: 'compta' },
   kops: { cible: OFFRE_CIBLE_BOTS, icone: 'kops' },
   calculs: { cible: OFFRE_CIBLE_CALCULS, icone: 'compta' },   // (23 déc.) une somme, une statistique, une analyse
-  sites: { cible: 'illimite', icone: 'sites' },   // (22 déc., grille) plusieurs plateformes = l'offre Vinted et eBay
+  sites: { cible: OFFRE_MINIMALE.plusieursPlateformes, icone: 'sites' },   // (22 déc., grille) plusieurs plateformes = l'offre Vinted et eBay
   distance: { cible: 'extension', icone: 'distance' },   // (23 déc.) « À distance est inclus à 9,99 €, pas au Gratuit »
+  crm: { cible: OFFRE_MINIMALE.crm, icone: 'comptes' },   // (1er janv. 2027) les fiches des acheteurs eBay
   stock: { cible: OFFRE_CIBLE_STOCK, icone: 'numero' },   // (23 déc., essentiel-leger) l'écran Stock fermé à 9,99 € et au Gratuit
   ia: { cible: null, icone: 'jauge' },   // (26 déc.) l'IA du mois est au bout (LimiteIa, IaHorsOffre.jsx) : l'offre au-dessus
   achats: { cible: OFFRE_CIBLE_ACHATS, icone: 'compta' },   // (26 déc., lot ro-relier) relier un achat : Pro et Elite
@@ -49,6 +51,7 @@ export const AVANTAGES = Object.freeze({
   calculs: ['po.av.compta.ca', 'po.av.compta.benefice', 'po.av.compta.stats'],
   kops: ['po.av.kops.relie', 'po.av.kops.achats', 'po.av.kops.crm'],
   sites: ['po.av.sites.trois', 'po.av.sites.publier', 'po.av.sites.retirer'],
+  crm: ['po.av.crm.achats', 'po.av.crm.ecrire', 'po.av.crm.avis'],
   distance: ['po.av.dist.gestes', 'po.av.dist.ordi', 'po.av.dist.suivi'],
   achats: ['po.av.num.achats', 'po.av.compta.benefice', 'po.av.stock.dort'],
   stock: ['po.av.stock.ou', 'po.av.stock.dort', 'po.av.stock.numeros'],

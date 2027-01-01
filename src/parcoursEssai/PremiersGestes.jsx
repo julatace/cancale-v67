@@ -19,6 +19,7 @@ import { Groupe, Rangee, Actions, Pourquoi } from '../natif/index.js';
 import { Icon, useEstProprietaire, useAbonnementLu } from '../App.jsx';
 import { exempleActif } from '../modeExemple.js';
 import { ouvrirOffres, offreDemandeeCourante } from '../abonnement/ouvrirOffres.js';   // (24 déc., nouveau-client D3) SON offre choisie sur /tarifs
+import { fonctionFermeeIci } from '../abonnement/plateformeOffre.js';
 import Robot from '../mentor/Robot.jsx';
 import { etapesParcours, avecFaits, faitsARanger, feteAMontrer, resteEssai, ceQueVrmAFait, recapAMontrer } from './regle.js';
 import { usePremiersGestes } from './usePremiersGestes.js';
@@ -27,6 +28,10 @@ import '../design/debut.css';   // (27 déc.) le style commun des moments du dé
 
 export const GESTES_VISIBLES = Object.freeze(['numeros', 'benefice', 'colis', 'republier', 'favoris']);
 const ICONES = { numeros: 'tag', benefice: 'euro', colis: 'printer', republier: 'sync', favoris: 'heart' };
+// (1er janv. 2027) Un geste hors de SON offre (numéroter par VRM, le bénéfice : Pro) n'est pas une étape : au Gratuit, le parcours promettait « Ton
+// bénéfice réel se calcule seul » et ne pouvait jamais se finir. Offre pas lue ⇒ tout reste, comme avant.
+const DROIT_DU_GESTE = Object.freeze({ numeros: 'numerosVrm', benefice: 'calculs' });
+const dansOffre = (abo) => (x) => !DROIT_DU_GESTE[x.cle] || !fonctionFermeeIci(DROIT_DU_GESTE[x.cle], abo);
 const aller = (q) => { try { window.dispatchEvent(new CustomEvent('vrm:aller', { detail: q })); } catch (_) {} };
 const ECRAN = { republier: '?tab=annonces&vue=republier', annonces: '?tab=annonces', ventes: '?tab=ventes', journee: '?tab=journee', favoris: '?tab=favoris', premierspas: '?tab=premierspas' };
 const nombre = (n) => (n == null ? '—' : new Intl.NumberFormat(localeCourante()).format(n));
@@ -36,7 +41,8 @@ export function useParcoursEssai(etapesPP, { actif = true } = {}) {
   const proprio = useEstProprietaire();
   const { nombres, serveur, ranger } = usePremiersGestes({ actif: actif && proprio === false });
   const pp = (cle) => (Array.isArray(etapesPP) ? etapesPP.find((x) => x.cle === cle) : undefined);
-  const brutes = etapesParcours({ compte: true, extension: pp('brancher') || pp('extension'), dressing: pp('vinted'), ...nombres });
+  const abo = useAbonnementLu();
+  const brutes = etapesParcours({ compte: true, extension: pp('brancher') || pp('extension'), dressing: pp('vinted'), ...nombres }).filter(dansOffre(abo || null));
   const faits = serveur && serveur.parcours ? serveur.parcours.faits : null;
   const etapes = avecFaits(brutes, faits);
   const gestes = etapes.filter((x) => GESTES_VISIBLES.includes(x.cle));

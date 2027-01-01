@@ -19,7 +19,7 @@ const VENTES = [
   { qui: UID, prix: 110.15, vendu: T('2027-01-04T10:00:00Z'), verse: T('2027-01-11T10:00:00Z'), achat: 50 },
   { qui: UID, prix: 21.25, vendu: T('2027-01-31T22:50:00Z'), verse: null, achat: 8 },                          // vendue le 31 janv. 23 h 50
 ];
-function monde({ muet = false, sansType = false, maintenant = Date.now() } = {}) {
+function monde({ muet = false, sansType = false, jumelles = false, maintenant = Date.now() } = {}) {
   const V = VENTES.filter((v) => v.vendu <= maintenant).map((v) => ({ ...v, frais: 0, verse: v.verse != null && v.verse <= maintenant ? v.verse : null }));
   const b = deVentes(V, { main: { vinted_urssaf_freq: 'mensuel', vinted_regime: 'micro', vinted_urssaf_taux: 12.3, vinted_urssaf_taux_at: '2026-12-01T10:00:00.000Z' } });
   const D = b.main[0].data, frais = new Date(maintenant - 120000).toISOString();
@@ -42,10 +42,21 @@ function monde({ muet = false, sansType = false, maintenant = Date.now() } = {})
   if (muet) { b.accounts.push({ ...b.accounts[0], id: 1002, vinted_user_id: MUET, login: 'compte_muet' }); b.rows.push(profil(MUET, 'compte_muet', false)); }
   D.vrm_comptes_pro = { vus: { [PRO]: { at: '2026-06-01T10:00:00.000Z' } } };
   if (sansType) { b.rows = b.rows.filter((r) => !/_profile$/.test(r.id)); delete D.vrm_comptes_pro; }   // VRM n'a jamais lu si ces comptes sont Pro
-  const enLigne = [...lst, ...duPro];
+  // (1er janv. 2027) LE MÊME FICHIER PHOTO, en ligne deux fois : A sous le même N° (deux comptes), B sous deux N°, C sans N°, et E où IL a dit
+  // « Ce n'est pas un doublon ». A, B, C comptent UN article chacun ; E en compte deux. 4 annonces du compte Pro, jumelles de 4 déjà là.
+  if (jumelles) {
+    const F = D.vinted_annonce_numeros, fiche = (x, n, uid) => { F[String(x.id)] = { numero: n, num: n, accountId: uid, numberedAt: '2026-12-30T10:00:00.000Z', title: x.title, photo: x.photo.url }; };
+    const paires = lst.slice(0, 4).map((x, i) => ({ x, y: { ...JSON.parse(JSON.stringify(x)), id: 7990000100 + i } }));
+    const N = [['501', '501'], ['502', '503'], null, ['504', '505']];
+    paires.forEach(({ x, y }, i) => { if (N[i]) { fiche(x, N[i][0], UID); fiche(y, N[i][1], PRO); } });
+    D.vrm_photo_double_non = { [[String(paires[3].x.id), String(paires[3].y.id)].sort().join(',')]: '2026-12-30T10:00:00.000Z' };
+    const neuves = paires.map((p) => p.y); duPro.push(...neuves);
+    for (const r of b.rows) { if (r.id === `harvest_${PRO}_listings`) { r.data.nItems = duPro.length; r.data.payload.pagination.total_entries = duPro.length; } if (r.id === `harvest_${PRO}_enligne`) { r.data.n = duPro.length; r.data.ids = duPro.map((x) => x.id); } }
+  }
+  const enLigne = [...lst, ...duPro.slice(0, 2), ...(jumelles ? [duPro[5]] : [])];   // les ARTICLES : une jumelle n'en est pas un de plus
   const s = (f) => V.reduce((t, v) => t + (f(v) ? c(v.prix) : 0), 0), mv = (v, k) => jourParis(v.vendu).startsWith(k), mr = (v, k) => v.verse != null && jourParis(v.verse).startsWith(k);
   const vrai = {
-    nEnLigne: enLigne.length, valeurEnLigne: enLigne.reduce((t, x) => t + c(Number(x.price.amount)), 0),
+    nEnLigne: enLigne.length, nAnnonces: lst.length + duPro.length, valeurEnLigne: enLigne.reduce((t, x) => t + c(Number(x.price.amount)), 0),
     vendu: (k) => s((v) => mv(v, k)), nVendu: (k) => V.filter((v) => mv(v, k)).length,
     recu: (k) => s((v) => mr(v, k)), nRecu: (k) => V.filter((v) => mr(v, k)).length,
     marge: (k) => V.filter((v) => mr(v, k)).reduce((t, v) => t + c(v.prix) - c(v.achat), 0),

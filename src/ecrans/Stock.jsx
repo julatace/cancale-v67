@@ -54,6 +54,8 @@ import { publicationColisFraiche } from '../design/carteChiffres.js';   // (13 d
 import { lireVignettesStudio } from '../enAttente/vignettes.js';
 import { pointureArticle } from '../idees29/tailles.js';   // (29 nov., idees-29) le Stock par pointure
 import { filtrerVisibles } from '../plateformesVisibles.js';
+import { lireDepart, CLE_DEPART } from '../etiquetage/modeles.js';
+import { demanderNumeros } from '../calculs/fond.js';
 import { LIGNE_INVENTAIRE, indexerAttendu } from '../inventaire.js';
 import InventaireTournant from '../InventaireTournant.jsx';   // (14 nov., lot 129) 10 N° par jour à vérifier
 import { CLE_TOURNANT } from '../inventaireTournant.js';
@@ -65,6 +67,7 @@ import { CLE_EMBALLAGES, colisFaits } from '../emballages.js';
 import { CLE_STOCK_IMPORTE } from '../importStockCles.js';
 import { importeesAuStock } from '../stockImporteVue.js';   // (16 nov., lot ecrans-restes) le stock importé d'un autre outil, montré
 import { conflitsDeNumeros, lirePreuvesVenteVinted, numeroEcritActif, useVentesCoque, isCloudReady, aExpedier as aExpedierVente, demanderActionAnnonces, useProfilVendeur, enTeteSession, achatDuNumeroLu, useMotsArticle, useExemplesVendeur, NotePaireCoque, gesteVrm, InfoPop, Pourquoi, AUTH, Badge, Bouton, C, COL_H, Card, ChoixPlanches, DEMANDE_SAISIE_PRIX, DEMANDE_STOCK_CASE, DEMANDE_STOCK_CHERCHE, DEMANDE_STOCK_INVENTAIRE, INVENTAIRE_FEUILLE, DICTEE_OK, FermeAuRetour, INV_STATUS, Icon, LAYOUT, MicDictee, NAV, NOM_PLAT_STOCK, PhotoVinted, STUDIO_BASE, SUPABASE_URL, ScreenHead, Segmente, SheetShell, StatBox, annonceDeclareePartie, fetchTxnItemIds, annotateAndDownloadBordereau, archiveNumeros, askChoix, askConfirm, classifyOrderStatus, cleDeclarationPartie, cleNum, comptesStockEcartes, estTamponAnnule, fetchHarvest, fetchVintedListings, fetchVintedOrders, filtreInventaire, lireBaseRelue, lireEbayEnLigne, lireLbcEnVente, load, loadRoomPlan, masqueesPresentes, normTitle, normalizePlan, onCloudReady, orderPhoto, ouDansMeubles, ouEstNumero, ouvrirRecherchePhoto, extractSize, photoKey, placeDansMeubles, poserCible, save, saveTout, sbAuth, toast, tod, triNum, uid, useStateCle, useVcLocal, withOwner } from '../App.jsx';
+import { optionsMemeArticle } from '../App.jsx';   // (1er janv. 2027) ce qu'IL a dit du même fichier photo
 
 // ⟦← App.jsx #1⟧
 import StockExplication from "../StockExplication.jsx";
@@ -628,7 +631,7 @@ function StockMeubles({ locate = null, placeNum = null, onPlaced = null, account
   const vcStock = vcStock0 && vcStock0.lue === false && sitesStock && !sitesStock.includes('vestiaire') ? undefined : vcStock0;
   const aa = lecture ? annoncesActuelles({
     vinted: lecture.vinted.map((c) => (c.ok ? { ...c, masquees: masqueesPresentes(c.masquees, numeros, pairsLost) } : c)),
-    numeros, ebay: lecture.ebay, lbc: lecture.lbc, vestiaire: vcStock, vendus, cle: cleNum, clePhoto: photoKey,
+    numeros, ebay: lecture.ebay, lbc: lecture.lbc, vestiaire: vcStock, vendus, cle: cleNum, clePhoto: photoKey, ...optionsMemeArticle(),
   }) : null;
   // Une paire sous deux N° (même photo exacte, `aussi`) : chacun de ses N° est actuel.
   const actuellesCles = aa ? new Set(aa.articles.flatMap((a) => [a.cle, ...(a.aussi || []).map(cleNum)]).filter(Boolean)) : null;
@@ -768,7 +771,7 @@ function StockMeubles({ locate = null, placeNum = null, onPlaced = null, account
   // unique `regleARanger` (src/stockARanger.js) : en ligne, fiche préparée « à poster » — rien d'autre (masquées et « à confirmer » à part) (un retour
   // ou un article remis qui n'est ni en ligne ni préparé n'y est plus) ; lecture pas faite ⇒ `n` null (« — »), jamais 0.
   const regleAR = regleARanger({ fiches: fiches.slice().sort((a, b) => triNum(a.numero, b.numero)), su: !!(aa && aa.su) && preuvesLues, auMoins: !!(aa && aa.auMoins), lectureManque: !!(aa && aa.manque.length),   // (27 déc.) tant que les ventes ne sont pas lues, RIEN n'est proposé : un vendu y passait le temps de la lecture
-    posee, estVendu, correspond: correspondFiltre, filtreActif, cle: cleNum, clePhoto: photoKeyStock });
+    posee, estVendu, correspond: correspondFiltre, filtreActif, cle: cleNum, clePhoto: photoKeyStock, ...optionsMemeArticle() });
   const aRanger = regleAR.liste
     .map((f) => ({ ...f, aussi: [...new Set([...((ficheParCle[cleNum(f.numero)] || {}).aussi || []), ...(f.aussi || [])])] }));
   // (15 nov., Julien : « on range une ANNONCE, pas un achat ») UNE CASE PROPOSÉE PAR ARTICLE à ranger, dans l'ordre
@@ -1468,6 +1471,11 @@ function StockMeubles({ locate = null, placeNum = null, onPlaced = null, account
     const vc = aa.manque.filter((x) => x.plateforme === 'vestiaire').map((x) => MOT_MANQUE_VC[x.raison] || 'Vestiaire');
     return [...(v.length ? [tr('stock.manque.surVinted', { noms: v.join(', ') })] : []), ...e, ...l, ...vc].join(', '); })() : '';
   const sansNumAutres = aa ? (aa.sansNumero.ebay + aa.sansNumero.leboncoin) : 0;
+  // (1er janv. 2027) Ouvert en premier, le Stock restait à « 21 sans N° » : la numérotation vit dans Annonces et Aujourd'hui. Il demande qu'elle
+  // passe ici aussi, cachée — jamais quand il écrit ses N° lui-même, ni quand le départ attend SA réponse (src/etiquetage/modeles.js).
+  const aNumeroterIci = nSansNum > 0 && !numeroEcritActif() && (() => { const d = lireDepart(load(CLE_DEPART, null));
+    return d.choix === 'oui' || (!d.choix && !d.arrivee && (load('vinted_used_numeros', []) || []).length > 0); })() ? nSansNum : 0;
+  React.useEffect(() => { demanderNumeros(aNumeroterIci); return () => { demanderNumeros(0); }; }, [aNumeroterIci]);
   const vcSansNum = aa ? (aa.vcSansNumero || []) : [];
   const vcNonDites = aa ? (aa.vcNonJugees || []) : [];
   const aConfVoir = aa ? aa.aConfirmerComptes.filter((c) => (!sitesSC.length || sitesSC.includes(c.plateforme)) && (!comptesSC.length || (c.plateforme === 'vinted' && comptesSC.includes('vinted:' + c.uid)))) : [];

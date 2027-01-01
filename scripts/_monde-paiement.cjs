@@ -244,7 +244,7 @@ async function livrer(route, M, evenements) {
   return out;
 }
 function brancherEnv(M, extra = {}) {
-  Object.assign(process.env, { STRIPE_SECRET_KEY: 'sk_test_monde', STRIPE_WEBHOOK_SECRET: SECRET_WEBHOOK, SUPABASE_SERVICE_KEY: SERVICE, VRM_OWNER_UID: M.proprio, STRIPE_PRIX_PRO: 'vrm_toutes_mensuel', ...extra });
+  Object.assign(process.env, { STRIPE_SECRET_KEY: 'sk_test_monde', STRIPE_WEBHOOK_SECRET: SECRET_WEBHOOK, SUPABASE_SERVICE_KEY: SERVICE, VRM_OWNER_UID: M.proprio, STRIPE_PRIX_PRO: 'vrm_toutes_mensuel', VRM_PAIEMENTS_OUVERTS: '1', ...extra });
 }
 // Les mentions de l'éditeur, remplies de valeurs INVENTÉES (jamais celles de Julien).
 async function remplirMentions(racine) {

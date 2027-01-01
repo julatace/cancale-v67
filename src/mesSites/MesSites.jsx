@@ -26,6 +26,7 @@ import { CLE_PARCOURS_NOUVEAU, lireParcoursNouveau } from '../parcoursNouveau/re
 import { SITES_MES_SITES, LIENS_MES_SITES, CLE_MES_SITES, etatSite, etatExtension, gesteSite, sousTitreSite, entreeAMontrer, sitesARelier } from './regle.js';
 import './mes-sites.css';
 import { plateformeCachee } from '../plateformesVisibles.js';
+import { passerPorteSite } from '../navigation/porteSite.js';
 import BientotLigne from '../natif/BientotLigne.jsx';
 import { usePlateformesOuvertes } from '../plateformesOuvertesApp.js';   // (22 déc., Julien) Leboncoin, Vestiaire et eBay « Bientôt » pour les clients
 import '../natif/refonte-onglets.css';   // (26 déc.) les onglets refaits
@@ -37,6 +38,7 @@ const aller = (q) => { try { window.dispatchEvent(new CustomEvent('vrm:aller', {
 // (deux `authurl`, deux pages d'eBay ouvertes l'une sur l'autre).
 let relierEbayEnCours = null;
 export function relierEbay(opts = {}) {
+  if (!passerPorteSite('ebay')) return Promise.resolve(false);   // (1er janv. 2027) hors de son offre : la feuille de l'offre, rien ne part
   if (relierEbayEnCours) return relierEbayEnCours;
   relierEbayEnCours = relierEbayUneFois(opts).finally(() => { setTimeout(() => { relierEbayEnCours = null; }, 1500); });
   return relierEbayEnCours;

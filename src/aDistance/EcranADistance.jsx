@@ -63,7 +63,8 @@ import { reglePlanCourante } from '../abonnement/planVentes.js';
 // (23 déc., « À distance est inclus à 9,99 €, pas au Gratuit ») la même liste que le serveur ; au Gratuit, la carte de l'offre.
 import { distanceDansOffreApp } from '../abonnement/distanceOffre.js';
 import { abonnementPublie, suivreAbonnement } from '../abonnement/etatAbonnement.js';
-import { ProposerOffre } from '../abonnement/ProposerOffre.jsx';
+import { ProposerOffre, RangeeVerrou } from '../abonnement/ProposerOffre.jsx';
+import { fonctionFermeeIci } from '../abonnement/plateformeOffre.js';
 import { venteHorsPlan, venteAutreHorsPlan } from '../../api/_lib/plan-regle.js';
 import { CLE_ROLES_COMPTES, roleCompte } from '../rolesComptes.js';
 import { sourcesComptes, kopsSeul, infosOutil, etiquetteOutil, lignesOutilPosees } from '../comptesKopsSeul.js';   // (11 déc., ext. 5.619) « Kops · achats »
@@ -942,8 +943,9 @@ export default function EcranADistance({ comptesVinted, ecarte = () => false, on
 
       </>}
       {comptesV4 ? null : <>
-      {restreint ? null : OUTILS.map((o) => <SuiviOutil key={o.code} outil={o} suivi={suiviOutils} resume={resumesOutils ? resumesOutils[o.code] : resumesOutils} liens={liensOutils} Icon={Icon} maintenant={maintenant}/>)}
-      {restreint ? null : <KopsResume resume={resumeKops && Array.isArray(comptesTiers) ? { ...resumeKops, comptes: Math.max(resumeKops.comptes, comptesTiers.filter((e) => e.via === 'kops').length) } : resumeKops} lecteur={lecteurKops} Icon={Icon}/>}
+      {/* (1er janv. 2027) Kops et Souk hors de SON offre : « Installer VRM Kops » menait à un outil que VRM ne lirait pas ; une rangée au cadenas. */}
+      {restreint ? null : fonctionFermeeIci('kops', abo) ? <Groupe attrs={{ 'data-adist-kops-ferme': '' }}><RangeeVerrou raison="kops"/></Groupe> : OUTILS.map((o) => <SuiviOutil key={o.code} outil={o} suivi={suiviOutils} resume={resumesOutils ? resumesOutils[o.code] : resumesOutils} liens={liensOutils} Icon={Icon} maintenant={maintenant}/>)}
+      {restreint || fonctionFermeeIci('kops', abo) ? null : <KopsResume resume={resumeKops && Array.isArray(comptesTiers) ? { ...resumeKops, comptes: Math.max(resumeKops.comptes, comptesTiers.filter((e) => e.via === 'kops').length) } : resumeKops} lecteur={lecteurKops} Icon={Icon}/>}
       <Groupe titre={tr('adist.groupe.ordis')} attrs={{ 'data-adist-groupe': 'ordis' }}>
         {ordis.niveau === 'lecture' ? <Rangee titre={tr('adist.ordi.lecture')}/>
           : ordis.niveau === 'passu' ? <Rangee titre="—" sousTitre={tr('adist.ordi.passu')}/>

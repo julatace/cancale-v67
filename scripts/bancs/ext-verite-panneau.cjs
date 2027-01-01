@@ -83,9 +83,9 @@ async function jouer(nav, w, sansOffre) {
     await t.montrer(); await calme(t.pg);
     if (sansOffre) {
       await page('statistiques');
-      const v = await lire((r) => { const b = r.querySelector('.corps6 [data-relister12]'); return { bouton: !!(b && b.getClientRects().length), texte: r.querySelector('.corps6').innerText.trim().slice(0, 120) }; });
+      const v = await lire((r) => { const b = r.querySelector('.corps6 [data-of9-relire]'); return { bouton: !!(b && b.getClientRects().length), texte: r.querySelector('.corps6').innerText.trim().slice(0, 120) }; });
       dit(v.bouton, `V7 ${w} : offre pas lue ⇒ la raison et « Réessayer »`, v);
-      if (v.bouton) { coupe = false; await lire((r) => r.querySelector('.corps6 [data-relister12]').click()); let q = false; for (let i = 0; i < 40 && !q; i++) { await t.pg.waitForTimeout(250); q = await lire((r) => !!r.querySelector('.ge9')); } dit(q, `V7 ${w} : « Réessayer » relit l'offre, les statistiques s'ouvrent`, q); }
+      if (v.bouton) { coupe = false; await lire((r) => r.querySelector('.corps6 [data-of9-relire]').click()); let q = false; for (let i = 0; i < 16 && !q; i++) { await t.pg.waitForTimeout(250); q = await lire((r) => !!r.querySelector('.ge9')); } dit(q, `V7 ${w} : « Réessayer » relit l'offre tout de suite (avant l'essai automatique des 10 s), les statistiques s'ouvrent`, q); }
       return;
     }
     const haut = (r) => { const s = r.querySelector('.side6 [data-ch12-ouvrir]'); return s ? Math.round(s.getBoundingClientRect().y) : null; };

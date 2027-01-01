@@ -25,6 +25,7 @@ require(require('path').join(__dirname, '_horloge-notif.cjs'));   // heures calm
 // transaction annulée, cinq cas, le 4 octobre.
 // Aucune donnée réelle : tout est inventé ici.
 require('./_source-app.cjs').brancher(); // (8 nov.) App.jsx découpé : sa lecture texte rend aussi src/ecrans/*.jsx
+process.env.VRM_PAIEMENTS_OUVERTS = '1';   // (1er janv. 2027) ce contrôle juge la caisse OUVERTE ; fermée : audit-interrupteur-paiements.cjs
 const path = require('path'), crypto = require('crypto');
 const RACINE = path.join(__dirname, '..');
 

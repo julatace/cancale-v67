@@ -12,7 +12,8 @@
 //   G5 l'extension (`LIGNES_GESTE_RE`, background.js) n'envoie que ce que le serveur accepterait ;
 //   G6 le VRAI background.js (vm) : refus de la base (403) ⇒ un coffre, la liste des ventes, un détail vendeur passent par
 //      la route ; un détail acheteur, la liste des achats non ; 409 retenu.
-//  Preuve : `--prouve` rejoue 9 mutations (dans une copie) qui doivent toutes rendre ROUGE.
+//   G12 plus de 40 lignes : par paquets de 40, une part de l'heure gardée pour ses gestes, le reste dit puis repris.
+//  Preuve : `--prouve` rejoue 12 mutations (dans une copie) qui doivent toutes rendre ROUGE.
 // ════════════════════════════════════════════════════════════════════════════
 'use strict';
 const fs = require('fs'), os = require('os'), path = require('path');
@@ -21,6 +22,9 @@ const RACINE_DEPOT = path.join(__dirname, '..');
 const RACINE = process.env.AUDIT_RACINE || RACINE_DEPOT;
 
 const MUTATIONS = [
+  ['plus de 40 lignes : tout abandonné (avant le 1er janv.)', 'vinted-sync-extension/background.js', "if (!Array.isArray(list) || list.length <= LOT_GESTE) return", "if (true) return"],
+  ['l’envoi en masse prend toute l’heure', 'vinted-sync-extension/background.js', "if (h.n + lot.length > max)", "if (false)"],
+  ['« tout gardé » dit alors qu’il en reste', 'vinted-sync-extension/background.js', "return _lotsGesteReste ? {", "return _lotsGesteReste ? { ok: true, n: items.length } : false ? {"],
   ['écrit sans abonnement obligatoire', 'api/_lib/lignes-geste.js', "  if (!acc || acc.obligatoire !== true) return { ok: false, status: 409, raison: 'ecriture-directe' };", ''],
   ['écrit pour une offre complète', 'api/_lib/lignes-geste.js', "  if (!PLANS_LIGNES_GESTE.includes(plan)) return { ok: false, status: 409, raison: 'ecriture-directe' };", ''],
   ['tout passe (main, achats)', 'api/_lib/lignes-geste.js', "{ nom: 'presence', re: new RegExp(`^presence_${NAV}$`) },", "{ nom: 'presence', re: new RegExp(`^presence_${NAV}$`) }, { nom: 'tout', re: /^(main|harvest_.*)$/ },"],
@@ -218,6 +222,33 @@ const DONNEES = ['main', 'harvest_123_sales', 'harvest_123_orders', 'harvest_123
     const f = fondRefus(OUI);
     const r = await f.ctx.supabaseUpsert('app_data', [{ id: 'coffre_111_222', data: {} }, { id: 'main', data: {} }], 'id');
     dit(r === false && f.routes().length === 0, 'G6 extension : un envoi mêlé (geste + main) ne part pas', JSON.stringify({ r, n: f.routes().length }));
+  }
+  // G12 (1er janv. 2027) PLUS DE 40 LIGNES : « Tout enregistrer » et le coffre de tout le dressing, au Gratuit (et à Starter si la base refuse), jugés par la VRAIE règle du serveur.
+  {
+    const S = await import(require('url').pathToFileURL(path.join(RACINE, 'api/_lib/lignes-geste.js')).href);
+    for (const [plan, n, attendu] of [['gratuit', 41, 41], ['gratuit', 200, 80], ['extension', 200, 200]]) {
+      const ranges = new Map(); let plusGros = 0;
+      const f = fondRefus((e) => {
+        const l = e.corps.lignes || []; plusGros = Math.max(plusGros, l.length);
+        const d = S.decisionLignesGeste({ acc: { obligatoire: true }, plan, lignes: l, fenetreJusqua: Date.now() + 60000, owner: 'inventé' });
+        if (!d.ok) return { status: d.status, body: { ok: false, raison: d.raison } };
+        for (const x of l) if (d.acceptees.includes(String(x.id))) ranges.set(String(x.id), x.data);
+        return { status: 200, body: { ok: true, acceptees: d.acceptees, refusees: d.refusees } };
+      });
+      const items = Array.from({ length: n }, (_, i) => ({ id: 900000 + i, title: 'inventé ' + i, price: { amount: '10.0', currency_code: 'EUR' }, photos: [{ url: 'https://images1.vinted.net/t/x' + i + '/f800/1.jpeg' }] }));
+      f.ctx.offrePanneau = async () => ({ etat: 'lu', plan });
+      f.ctx.cloudCompte = async () => ({ uid: '111' }); f.ctx.donneesInfosPage = async () => ({ parId: Object.fromEntries(items.map((x) => [x.id, x])) });
+      const vraiTout = f.ctx.sbGetTout; f.ctx.sbGetTout = async (q) => (/coffre/.test(q) ? JSON.parse(JSON.stringify([...ranges].map(([id, data]) => ({ id, data })))) : vraiTout(q));
+      const r = await f.ctx.cloudTout({}, {}), d = { r, ranges: ranges.size, plusGros, appels: f.routes().length };
+      dit(ranges.size === attendu && plusGros <= S.LIGNES_MAX, `G12 ${plan}, ${n} annonces : ${attendu} rangées par le serveur, 40 au plus par envoi`, JSON.stringify(d));
+      dit(attendu === n ? r.ok === true && r.n === n : r.ok === false && r.code === 'partiel' && r.reste === n - attendu, `G12 ${plan}, ${n} annonces : l’écran dit ${attendu === n ? 'tout gardé' : `ce qui reste (${n - attendu})`}`, JSON.stringify(d));
+      if (attendu < n) {
+        const avant = f.routes().length, c1 = await f.ctx.supabaseUpsert('app_data', [{ id: 'coffre_111_222', data: {} }], 'id'), encore = await f.ctx.cloudTout({}, {});
+        dit(c1 === true && f.routes().length === avant + 1 && encore.code === 'partiel', `G12 ${plan} : il reste de la place dans l’heure pour le coffre d’une republication, l’envoi en masse attend`, JSON.stringify({ c1, encore }));
+        await f.ctx.chrome.storage.local.set({ vrm_lots_geste: { t: Date.now() - 3700000, n: 80 } });
+        await f.ctx.cloudTout({}, {}); dit(ranges.size === attendu * 2 + 1, `G12 ${plan} : l’heure suivante reprend où il en était, sans renvoyer ce qui est gardé`, String(ranges.size));
+      }
+    }
   }
   {
     const f = fondRefus(() => ({ status: 409, body: { ok: false, raison: 'ecriture-directe' } }));

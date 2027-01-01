@@ -17,6 +17,9 @@ process.env.TZ = 'Europe/Paris';
 process.env.BANC_DESIGN_V2 = 'defaut';
 const path = require('path'), fs = require('fs');
 const P = require('./design-passe.cjs');
+// (1er janv. 2027) Sans l'app construite, le banc plantait sur « net::ERR… » sans dire pourquoi : il le dit, et reste un échec.
+const DIST_ICI = process.env.BANC_DIST || path.join(__dirname, '..', '..', 'dist');
+if (!fs.existsSync(path.join(DIST_ICI, 'index.html'))) { console.log(`❌ ext-accueil-app : l'app n'est pas construite (${DIST_ICI}/index.html absent). Lance « npm run build » d'abord. Rien n'a été jugé.`); process.exit(2); }
 const SHOTS = process.env.SHOTS || path.join(__dirname, 'captures', 'ext-accueil-app');
 let ok = 0, ko = 0;
 const dit = (c, m, d) => { if (c) { ok++; console.log('  ✅ ' + m); } else { ko++; console.log('  ❌ ' + m + (d !== undefined ? ' — ' + (typeof d === 'string' ? d : JSON.stringify(d)).slice(0, 600) : '')); } return c; };

@@ -34,7 +34,7 @@ const MUTATIONS = {
   'regler-lecture-ko': ['api/_lib/ebay-gerer.js', "const w = await d.modifierDonnee(LIGNE_GERER, ctx.owner, (x) => { if (x === undefined) return undefined;", "const w = await d.modifierDonnee(LIGNE_GERER, ctx.owner, (x) => { x = x || {};"],
   'passage-retour-eteint': ['api/_lib/ebay-gerer.js', '        if (r.retour.actif) {', '        if (true) {'],
   'enchere-deux-fois': ['api/_lib/ebay-gerer.js', 'neuves = aNotifierEncheres(fin, deja);', 'neuves = fin;'],
-  'compta-ouverte': ['api/ebay.js', "if (ACTIONS_GERER_COMPTA.includes(action) || action === 'stats') {", 'if (false) {'],
+  'compta-ouverte': ['api/ebay.js', "if (ACTIONS_GERER_COMPTA.includes(action) || action === 'stats' || action === 'promorentable') {", 'if (false) {'],
   'argent-sommes-ouvertes': ['api/ebay.js', "return ouvert ? r : { ...r, body: fermerSommesArgent(r.body) }; },", "return r; },"],
   'sommes-a-zero': ['api/_lib/ebay-gerer.js', "{ n: d && Number.isFinite(d.n) ? d.n : null, total: null,", "{ n: d && Number.isFinite(d.n) ? d.n : null, total: 0,"],
   'csv-total-ferme': ['api/_lib/ebay-impayes-frais.js', "  if (!sansTotal) rangs.push(", "  rangs.push("],
@@ -222,12 +222,12 @@ async function juger(racine) {
     dit(!/TOTAL/.test(c1) && /TOTAL/.test(c2) && /12-34567-89012/.test(c1), 'S5 CSV des frais à 9,99 € : chaque vente, sans la ligne de total');
   } else dit(false, 'S5 csvFrais introuvable');
   const espS = L('src/ebay/EspaceEbay.jsx') || '', ifS = L('src/ebay/ImpayesFraisEbay.jsx') || '';
-  dit(/const ferme = !!\(a && a\.sommesFermees\);/.test(espS) && (espS.match(/data-ebg-sommes-fermees/g) || []).length >= 2 && /sansTotal: !sommes/.test(ifS) && /etat === 'lu' && sommes \?/.test(ifS), 'S6 l’écran dit « Sommes dans Tout VRM » (argent, frais du mois)');
+  dit(/const ferme = !!\(a && a\.sommesFermees\)( \|\| sommes === false)?;/.test(espS) && (espS.match(/data-ebg-sommes-fermees/g) || []).length >= 2 && /sansTotal: !sommes/.test(ifS) && /etat === 'lu' && sommes \?/.test(ifS), 'S6 l’écran dit « Sommes dans Tout VRM » (argent, frais du mois)');
 
   // ── B : le branchement ──
   const api = L('api/ebay.js') || '', app = L('src/App.jsx') || '', esp = L('src/ebay/espace.js') || '', ship = L('api/ship-reminders.js') || '';
   dit(/\.\.\.Object\.fromEntries\(Object\.entries\(gererEbay\.actions\)/.test(api) && /\.\.\.COMMERCIALES_GERER/.test(api), 'B1 les actions `gerer*` sont dans /api/ebay et leurs écritures journalisées (`commerciales`)');
-  dit(/if \(ACTIONS_GERER_COMPTA\.includes\(action\) \|\| action === 'stats'\) \{[\s\S]{0,700}droitsDuPlan\(pC\.plan\)\.compta !== true/.test(api), 'B2 les analyses (courbe, temps de réponse, statistiques) : offre Tout VRM, décidée par le SERVEUR');
+  dit(/if \(ACTIONS_GERER_COMPTA\.includes\(action\) \|\| action === 'stats' \|\| action === 'promorentable'\) \{[\s\S]{0,700}droitsDuPlan\(pC\.plan\)\.compta !== true/.test(api), 'B2 les analyses (courbe, temps de réponse, statistiques) : offre Tout VRM, décidée par le SERVEUR');
   dit(A.ACTIONS_GERER_COMPTA.includes('gerercourbe') && A.ACTIONS_GERER_COMPTA.includes('gerertempsreponse') && !A.ACTIONS_GERER_COMPTA.includes('gererrefusmini'), 'B3 les gestes sans IA restent dans l’offre à 9,99 € (seules les analyses sont fermées)');
   dit((app.match(/<GererEbay /g) || []).length === 1 && /cle: 'gerer', sec: 'gerer'/.test(esp), 'B4 l’écran est rendu dans l’espace eBay (rubrique « Gérer »)');
   dit(/passageGererEbay\(\{/.test(ship), 'B5 le passage horaire `ebayauto` appelle le passage Gérer');

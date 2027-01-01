@@ -31,6 +31,7 @@ import { sbCle } from './cle.js';
 import { stripeApi, stripePret, finPeriode } from './stripe.js';
 import { envoyerSmtp } from './smtp.js';
 import { mailCycle, lienStripe, intervallePrix } from './cycle-mails.js';
+import { calculsOuverts } from './plan-regle.js';
 import { configurationRelances, proprietaires, adresseDuCompte } from './relances-essai.js';
 import { reserverMemo, modifierLigneCas } from './cas.js';
 import { fetchAvecDelai } from './fetch-delai.js';
@@ -109,7 +110,7 @@ export function texteRappel({ essai, reprise = false, plan, centimes, date, owne
     : `Ton abonnement ${offre} (${montant}) sera renouvelé le ${court}.`;
   const notif = { title: titre, body: `${phrase} Gérer · Résilier`, url: '/?tab=settings&vue=abonnement' };
   const lien = (owner && lienStripe(owner, 'portail', { service, maintenant })) || LIEN_ABONNEMENT;
-  const m = mailCycle(essai ? 'essai-j3' : reprise ? 'reprise-j3' : 'renouvellement-j3', { langue, date: Date.parse(date), montant: centimes, offre, chiffres, lien, intervalle });
+  const m = mailCycle(essai ? 'essai-j3' : reprise ? 'reprise-j3' : 'renouvellement-j3', { langue, date: Date.parse(date), montant: centimes, offre, chiffres, lien, intervalle, sansMontants: !!plan && !calculsOuverts(plan) });
   return { notif, sujet: m ? m.sujet : titre, texte: m ? m.texte : phrase, html: m ? m.html : '', phrase };
 }
 

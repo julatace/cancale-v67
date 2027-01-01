@@ -17,7 +17,7 @@ import { Plaque } from '../Plaque.jsx';
 import { LogoSite } from '../LogoSite.jsx';   // (20 nov. soir) le logo du site
 import { AvatarCompte } from '../visuel/Inventaire.jsx';   // (25 nov., logo-vinted-pp) le rond du compte : sa photo de profil, sinon l'initiale
 import { PropositionLiaison } from './PropositionLiaison.jsx';   // (20 nov.) relier depuis la liste
-import { STATUTS_TABLEAU, STATUTS_EN_LIGNE, statutTableau } from '../../articles/modele.js';
+import { STATUTS_TABLEAU, nArticles, STATUTS_EN_LIGNE, statutTableau } from '../../articles/modele.js';
 import { MarqueNouveau } from '../../vu/Nouveaute.jsx';   // (22 déc.) « Nouveau » à l'ordinateur aussi : une annonce lue pas encore vue (le registre partagé, une marque par rangée)
 import HerosListe from '../panneau/HerosListe.jsx';   // (31 déc., v19-onglets) LE chiffre de l'écran, un geste
 import { rangementsAnnonces } from '../panneau/ranger.jsx';
@@ -156,15 +156,16 @@ export default function AnnoncesTableau({ articles, filtres = [], compte = '', m
   // favoris ne s'additionnent que si CHAQUE annonce en ligne les donne (un total partiel ne se présente pas comme complet, §5).
   const EN_LIGNE = [...STATUTS_EN_LIGNE];
   const ongletsStatut = [
-    { cle: 'enligne', libelle: tr('px.an.enligne'), statuts: [...EN_LIGNE, 'bloque'] }, { cle: 'apublier', libelle: tr('px.an.apublier'), statuts: ['brouillon', 'corriger', 'attente', 'refusee'] },
+    { cle: 'enligne', libelle: tr('px.an.enligne'), statuts: [...EN_LIGNE, 'bloque'], unite: (l) => l.a.memeCle || l.a.cle }, { cle: 'apublier', libelle: tr('px.an.apublier'), statuts: ['brouillon', 'corriger', 'attente', 'refusee'] },
     { cle: 'aconfirmer', libelle: tr('px.an.aconfirmer'), statuts: ['aconfirmer'] }, { cle: 'masquees', libelle: tr('px.an.masquees'), statuts: ['masquee', 'pause'] },
     { cle: 'vendues', libelle: tr('px.an.vendues'), statuts: ['vendue'] }, { cle: 'retirees', libelle: tr('px.an.retirees'), statuts: ['retiree'] }, { cle: 'toutes', libelle: tr('px.an.toutes'), statuts: [] },
   ];
   // (1er janv.) Une lecture ratée ou un compte jamais lu (`pied` le dit sous la liste) : rien compté ⇒ « — », jamais « 0 en ligne » ; sinon « au moins ».
   const tetiere = ({ lignes: ls, lu }) => { const el = ls.filter((l) => EN_LIGNE.includes(l.statut)), comptesN = new Set(el.map((l) => l.compteArticle).filter(Boolean)).size;
-    const somme = (k) => (el.length && el.every((l) => l.a[k] != null) ? el.reduce((x, l) => x + Number(l.a[k]), 0) : null), v = somme('vues'), f = somme('favoris');
-    const reste = ls.filter((l) => l.statut === 'aconfirmer').length;
-    return <HerosListe surtitre={comptesN > 1 ? tr('px.an.surN', { n: comptesN }) : tr('px.an.sur')} plancher={pied && el.length ? tr('essai.auMoins') : ''} valeur={lu !== true ? lu : !el.length && (pied || nARelire) ? null : el.length} unite={tr('px.an.unite')} attrs={{ 'data-px-heros-de': 'annonces' }}
+    const uns = unParArticle(el);   // (1er janv. 2027) un article sur deux comptes a deux rangées : ses vues (déjà la somme de ses annonces) comptaient deux fois
+    const somme = (k) => (el.length && uns.every((a) => a[k] != null) ? uns.reduce((x, a) => x + Number(a[k]), 0) : null), v = somme('vues'), f = somme('favoris');
+    const reste = ls.filter((l) => l.statut === 'aconfirmer').length, nArt = nArticles(el.map((l) => l.a));   // (1er janv. 2027) des ARTICLES ; quand il y a plus d'annonces, la barre de la liste dit déjà « 220 annonces » (TableauTravail `dejaDit`)
+    return <HerosListe surtitre={comptesN > 1 ? tr('px.an.surN', { n: comptesN }) : tr('px.an.sur')} plancher={pied && el.length ? tr('essai.auMoins') : ''} valeur={lu !== true ? lu : !el.length && (pied || nARelire) ? null : nArt} unite={tr('px.an.unite')} attrs={{ 'data-px-heros-de': 'annonces' }}
       sous={lu === true ? [v != null ? tr('egalite.vues', { n: v }) : '', f != null ? tr('egalite.favoris', { n: f }) : '', reste ? tr('px.an.reste', { n: reste }) : ''].filter(Boolean).join(' · ') : ''}
       geste={onPublier ? <Bouton variante={articles === null && actionPasSu ? 'teinte' : 'plein'} ajuste icone={Icon ? <Icon name="plus" size={20}/> : null} onClick={onPublier} attrs={{ 'data-eg-publier': '', 'data-af-publier-tete': '' }}>{tr('egalite.publier')}</Bouton> : null}/>; };
   const rangements = React.useMemo(() => rangementsAnnonces(), [articles]);   // eslint-disable-line react-hooks/exhaustive-deps

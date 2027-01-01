@@ -17,6 +17,7 @@
 // remplies de valeurs d'essai le temps du banc, jamais écrites sur disque.
 // ════════════════════════════════════════════════════════════════════════════
 'use strict';
+process.env.VRM_PAIEMENTS_OUVERTS = '1';   // (1er janv. 2027) ce contrôle juge la caisse OUVERTE ; fermée : audit-interrupteur-paiements.cjs
 const path = require('path'), fs = require('fs');
 const R = process.env.AUDIT_RACINE || path.join(__dirname, '..');
 if (process.argv.includes('--prouve')) {

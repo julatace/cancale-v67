@@ -299,6 +299,8 @@
   .vrm-main.vrm-main .vrm-achats-hero .vrm-fu-case :is(b, b *, span) { font: 500 15px/20px var(--n-police) !important; letter-spacing: 0 !important; color: var(--ro-t2) !important; }
   .vrm-main .vrm-achats-hero .vrm-fu-case:is([data-fu-case="enroute"], [data-fu-case="retirer"], [data-fu-case="recus"]) { display: none !important; }   /* les onglets, juste dessous, portent ces nombres et ces gestes */
   .vrm-main .vrm-achats .vrm-achats-scan[data-achats-scan="tete"] { position: absolute !important; top: 76px !important; right: 0 !important; margin: 0 !important; height: 52px !important; display: flex !important; flex-direction: row !important; align-items: center !important; gap: 12px !important; }
+  /* (1er janv. 2027) Base en panne : pas de chiffre du mois, donc pas de place à sa droite — la rangée tient dans la colonne (elle passait sous la barre d'outils). */
+  .vrm-main .vrm-achats .vrm-achats-scan.vrm-achats-scan[data-achats-scan="tete"][data-sans-heros] { position: static !important; }
   .vrm-main.vrm-main.vrm-main.vrm-main .vrm-achats-scan .n-v3-pilule[data-glisser-ouvrir] { order: 2 !important; height: 52px !important; min-height: 52px !important; padding-inline: 28px !important; font: 600 16px/20px var(--n-police) !important; }
   .vrm-main .vrm-achats-scan .n-v3-pilule:not([data-glisser-ouvrir]) { order: 1 !important; height: 40px !important; }
   .vrm-main .vrm-achats .av3-tt-rangee { min-height: 76px !important; }
@@ -312,8 +314,8 @@
   @media (max-width: 1000px) { .vrm-main .q4 { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; } }   /* (1er janv. 2027) sinon « 212,00 € » sortait de son carré */
   .vrm-main .q4 > .q4-c:first-child { padding-left: 0 !important; background: transparent !important; }
   .vrm-main .q4 > .q4-c .q4-mot { font: 500 15px/20px var(--n-police) !important; color: var(--ro-t2) !important; }
-  .vrm-main .q4 > .q4-c:not(:first-child) .q4-n { font: 700 30px/36px var(--n-police) !important; letter-spacing: -.03em !important; }
-  .vrm-main .q4 > .q4-c:first-child .q4-n { font: 700 clamp(44px, 4.2vw, 68px)/76px var(--n-police) !important; letter-spacing: -.045em !important; height: 76px !important; }
+  .vrm-main .q4 > .q4-c:not(:first-child) .q4-n { font: 700 min(30px, calc(180cqi / var(--q4-l3, 9)))/36px var(--n-police) !important; letter-spacing: -.03em !important; }
+  .vrm-main .q4 > .q4-c:first-child .q4-n { font: 700 min(clamp(44px, 4.2vw, 68px), calc(180cqi / var(--q4-l1, 9)))/76px var(--n-police) !important; letter-spacing: -.045em !important; height: 76px !important; }
   .vrm-main .q4-plus { width: auto !important; align-self: flex-start !important; justify-self: start !important; height: 40px !important; min-height: 40px !important; padding: 0 20px !important; border: 1px solid var(--ro-filet-2) !important; border-radius: var(--px-bouton-r) !important; font: var(--px-bouton-t) !important; }
   .vrm-main .n-v4a-tete2 { border: 0 !important; border-radius: var(--px-carte-r) !important; background: var(--px-carte-fond) !important; }
   .vrm-main .n-cg-grille > .n-cg-tuile { width: 100% !important; height: 140px !important; min-height: 0 !important; aspect-ratio: auto !important; }

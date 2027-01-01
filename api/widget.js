@@ -31,7 +31,7 @@ import { repondreSansCleService } from './_lib/cle-service.js';
 // la photo publiée par l'app (`widget_stats`, `vinted_urssaf_mois`) l'applique déjà ; les colis
 // à envoyer ne sont pas bridés (l'app non plus : « un colis caché est un colis perdu »).
 import { regleDuVendeur } from './_lib/plan-vendeur.js';
-import { venteHorsPlan, masquerCalculs, porteeApp, routeAppOuverte } from './_lib/plan-regle.js';   // (24 déc.) + la portée de l'app : 9,99 € Vinted = aucune donnée de l'app   // (23 déc.) + les sommes hors offre : jamais dans la réponse
+import { venteHorsPlan, masquerCalculs, calculsOuverts, porteeApp, routeAppOuverte } from './_lib/plan-regle.js';   // (24 déc.) + la portée de l'app : 9,99 € Vinted = aucune donnée de l'app   // (23 déc.) + les sommes hors offre : jamais dans la réponse
 import { comptesHorsTotaux } from '../src/rolesComptes.js';   // (21 nov.) compte personnel hors des totaux, la règle de l'app
 import { fetchAvecDelai } from './_lib/fetch-delai.js';
 import { moisPhotoWidget, moisVenteEmail } from './_lib/mois-widget.js';   // (30 nov., lot benefices-jours) le mois de PARIS   // (11 nov.) chaque appel sortant a un délai
@@ -1203,6 +1203,9 @@ export default async function handler(req, res) {
     const recu = recuDuMoisPublie(m.vinted_urssaf_mois, ym);
 
     // (23 déc., Julien : « tu peux voir le détail, mais pas la somme ») Gratuit et 9,99 € : les sommes sortent de la réponse.
+    // (1er janv. 2027) + le solde (`available`) et « à venir » (`aVenir`), ajoutés au widget le 27 déc. sans passer par la liste de plan-regle. Ils sont
+    // retirés ICI : plan-regle.js est recopié dans l'extension, dont le contenu publié ne change pas.
+    const soldeOuvert = !regle || regle.plan == null || calculsOuverts(regle.plan);
     res.status(200).json(masquerCalculs({
       // (19 oct.) Ventes eBay comprises — le même nombre que Colis et Ma journée
       // (§11). eBay illisible ⇒ `ebay: null`, `auMoins: true` : le total Vinted
@@ -1268,8 +1271,8 @@ export default async function handler(req, res) {
       recuPasSu: recu.receivedRaison === 'pasRelu',
       // (27 déc.) `pending` et `available` : le porte-monnaie LU (en attente, disponible) ; `aVenir` : les ventes en cours, tous sites.
       pending: snap && snap.enAttente != null ? snap.enAttente : null,
-      available: snap && snap.disponible != null ? snap.disponible : null, walletAt: snap && snap.porteMonnaieAt ? snap.porteMonnaieAt : null,
-      aVenir: snap && snap.aVenir != null ? snap.aVenir : null,
+      available: soldeOuvert && snap && snap.disponible != null ? snap.disponible : null, walletAt: snap && snap.porteMonnaieAt ? snap.porteMonnaieAt : null,
+      aVenir: soldeOuvert && snap && snap.aVenir != null ? snap.aVenir : null,
       // (1er déc., audit des données : « 21 en ligne » affiché au 17 nov., 14 jours plus tard) Le nombre et SA date ;
       // compté il y a plus de 2 jours, ou sans date ⇒ `online: null` (« — »), la date et la raison à côté.
       ...enLigneWidget(snap),

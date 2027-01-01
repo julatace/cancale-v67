@@ -30,6 +30,7 @@
 //       qui tombe ⇒ 503 (Stripe rejoue) puis un seul gain.
 // ════════════════════════════════════════════════════════════════════════════
 'use strict';
+process.env.VRM_PAIEMENTS_OUVERTS = '1';   // (1er janv. 2027) ce banc juge la caisse OUVERTE (fermée : audit-interrupteur-paiements)
 const path = require('path'), fs = require('fs'), crypto = require('crypto'), os = require('os');
 const { spawnSync } = require('child_process');
 const { fauxPostgrest } = require('./_faux-postgrest.cjs');

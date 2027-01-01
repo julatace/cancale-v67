@@ -10,6 +10,7 @@ import { Feuille } from '../natif/Feuille.jsx';
 import { Points, LectureCtx } from '../graphes/pieces.jsx';
 import '../graphes/graphes.css';
 import { sommeC } from './quatre.js';
+import { ComptesPasLus } from '../calculs/ComptesPasLus.jsx';
 import './quatre.css';
 
 // Ce qui n'est pas l'essentiel : derrière UN bouton, monté seulement quand on le demande.
@@ -42,12 +43,15 @@ function MiniCarre({ J, k }) {
   return <svg className="q4-mini" width={L} height={H} viewBox={`0 0 ${L} ${H}`} aria-hidden="true" data-q4-mini={k}><path d={v.map((x, i) => `${i ? 'L' : 'M'}${X(i).toFixed(1)},${Y(x).toFixed(1)}`).join('')} fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinejoin="round" strokeLinecap="round"/></svg>;
 }
 
-export function QuatreCarres({ cases, montant, periode = '', jours = null }) {
+export function QuatreCarres({ cases, montant, periode = '', jours = null, pasLus = [] }) {
   const [ouvert, setOuvert] = React.useState('');
   const X = cases.find((x) => x.cle === ouvert) || null;
+  // (1er janv. 2027) La LONGUEUR écrite règle la taille (panneau.css) : « 123 456,00 € » sortait de son carré et se lisait « 123 456,0 ».
+  // Le premier carré a la sienne ; les trois petits partagent la plus longue (une seule taille à côté).
+  const long = (L) => Math.max(4, ...L.map((x) => (x.valeur == null ? 1 : String(montant(x.valeur)).length)));
   return (
     <>
-      <div className="q4" data-q4="" role="group" aria-label={tr('q4.aria')}>{cases.map((x) => {
+      <div className="q4" data-q4="" role="group" aria-label={tr('q4.aria')} style={{ '--q4-l1': long(cases.slice(0, 1)), '--q4-l3': long(cases.slice(1)) }}>{cases.map((x) => {
         const passu = x.valeur == null, texte = passu ? '—' : montant(x.valeur), Tag = x.liste ? 'button' : 'div';
         return (
           <Tag key={x.cle} type={x.liste ? 'button' : undefined} className="q4-c" data-q4-cle={x.cle} data-q4-c={cents(x.valeur)} onClick={x.liste ? () => setOuvert(x.cle) : undefined} {...(x.attrs || {})}>
@@ -58,6 +62,7 @@ export function QuatreCarres({ cases, montant, periode = '', jours = null }) {
           </Tag>
         );
       })}</div>
+      <ComptesPasLus noms={pasLus}/>
       <ListeCarre x={X} montant={montant} periode={X && (X.cle === 'vendu' || X.cle === 'recu') ? periode : ''} fermer={() => setOuvert('')}/>
     </>
   );
