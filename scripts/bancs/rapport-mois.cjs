@@ -134,7 +134,7 @@ async function page(b, T, opts={}){
     const lk=/id=like\.([^&]*)/.exec(u); if(lk){ const re=new RegExp('^'+lk[1].replace(/[.]/g,'\\.').replace(/[*%]/g,'.*')+'$'); return j(rows.filter(r=>re.test(r.id)).map(r=>projette(r,S))); }
     return j([]);
   });
-  await pg.route('**/api/**',r2=>r2.fulfill({status:200,contentType:'application/json',body:'{"pret":true,"devices":1}'}));
+  await pg.route('**/api/**',r2=>r2.fulfill({status:200,contentType:'application/json',body:require('./_offre-servie.cjs').corpsApi(r2.request().url(),'{"pret":true,"devices":1}')}));
   return { ctx, pg, errs };
 }
 const aller=async(pg,tab,repere,ms=1500)=>{
@@ -178,7 +178,7 @@ const telecharge=async(pg,sel)=>{ const [dl]=await Promise.all([pg.waitForEvent(
           await pg.waitForSelector('#compta-rapport',{state:'attached',timeout:15000}).catch(()=>{});
           dit(await pg.locator('#compta-rapport').count()===1,`${regime?'micro':'statut pas choisi'} · Argent : un repli « Rapport du mois »`);
           if(!(await pg.locator('#compta-rapport').count())){ await ctx.close(); continue; }
-          await pg.click('#compta-rapport > summary',{timeout:20000});
+          /* (1er déc., argent-simple) la carte est rangée dans le groupe « Rapports à partager » : ses replis s'ouvrent comme Julien */ await require('./_compta.cjs').ouvrirCarte(pg,'[data-rapport-mois]');
           await pg.waitForSelector('[data-rapport-creer]',{timeout:15000}).catch(()=>{});
           const choisi=await pg.getAttribute('[data-rapport-mois]','data-rapport-mois').catch(()=>null);
           dit(choisi===ymPasse,'le mois proposé est le dernier bouclé',`${choisi} / ${ymPasse}`);
