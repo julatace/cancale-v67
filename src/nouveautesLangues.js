@@ -6,6 +6,24 @@
 // (`SITES_DEPUIS`), chaque nouveauté DOIT avoir ses quatre traductions (scripts/audit-quoi-de-neuf.cjs).
 // Chargé avec src/nouveautes.js (à la demande), jamais au démarrage.
 export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
+  'activite-titre': {
+    en: ['Live, next to the title', 'Relisting, messages, prices: what is running, and where.'],
+    es: ['En directo, junto al título', 'Republicación, mensajes, precios: qué está en marcha y dónde.'],
+    it: ['In diretta, accanto al titolo', 'Ripubblicazione, messaggi, prezzi: cosa è in corso e dove.'],
+    de: ['Live, direkt neben dem Titel', 'Neu einstellen, Nachrichten, Preise: was läuft, und wo.'],
+  },
+  'extension-en-ligne': {
+    en: ['The extension says when it is back', 'Browser, computer, online or offline since when.'],
+    es: ['La extensión avisa cuando vuelve', 'Navegador, ordenador, en línea o desconectada desde cuándo.'],
+    it: ['L’estensione avvisa quando torna', 'Browser, computer, online o offline da quando.'],
+    de: ['Die Erweiterung meldet ihre Rückkehr', 'Browser, Computer, seit wann online oder offline.'],
+  },
+  'ajout-sans-lien': {
+    en: ['Add an account: just open it', 'Vinted with the extension, eBay with its official sign-in.'],
+    es: ['Añadir una cuenta: solo ábrela', 'Vinted con la extensión, eBay con su conexión oficial.'],
+    it: ['Aggiungere un account: basta aprirlo', 'Vinted con l’estensione, eBay con l’accesso ufficiale.'],
+    de: ['Konto hinzufügen: einfach öffnen', 'Vinted mit der Erweiterung, eBay mit offizieller Anmeldung.'],
+  },
   'extension-en-clair': {
     en: ['The extension: everything at a glance', 'Which browser, which account, and what you can do.'],
     es: ['La extensión: todo de un vistazo', 'En qué navegador, qué cuenta y qué puedes hacer.'],

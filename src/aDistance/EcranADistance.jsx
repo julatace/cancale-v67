@@ -745,12 +745,6 @@ export default function EcranADistance({ comptesVinted, ecarte = () => false, on
     .map((r, i) => ({ r, i })).sort((a, b) => (ORDRE_STATUT[a.r.statut] - ORDRE_STATUT[b.r.statut]) || (a.i - b.i)).map((x) => x.r);
   useGlisse('[data-adist-groupe="comptes"]', visibles.map((r) => r.cle).join('|'));
   const [toastAjout, setToastAjout] = React.useState(null);
-  const ajouterCompteIci = async (saisie) => {
-    const r = await gestesAjout.ajouter(saisie);
-    setToastAjout({ id: Date.now(), message: tr(r === 'ok' ? 'aj.ajoute' : r === 'rien' ? 'aj.deja' : 'aj.base') });
-    if (r === 'ok') setSegComptes('tous');
-    return r;
-  };
   const retirerCompteIci = async (c) => {
     setAConnecter(null);
     const ent = (Array.isArray(ajoutes) ? ajoutes : []).find((e) => (e.id != null ? `${e.site}:id:${e.id}` : `${e.site}:p:${String(e.pseudo).toLowerCase()}`) === c.cle);
@@ -1002,7 +996,8 @@ export default function EcranADistance({ comptesVinted, ecarte = () => false, on
         {aAnnuler ? <Groupe><Rangee titre={phraseEtat(aAnnuler, ordis, maintenant).texte} lignes={2}/></Groupe> : null}
       </Feuille>
       <FeuilleCompteMail compte={compteMail} comptesVinted={Array.isArray(comptesVinted) ? comptesVinted : []} emails={mails.emails} onFermer={() => setCompteMail(null)} onChoix={choixMail}/>
-      <FeuilleAjout ouverte={ajoutOuvert} onFermer={() => setAjoutOuvert(false)} onAjouter={ajouterCompteIci}/>
+      <FeuilleAjout ouverte={ajoutOuvert} onFermer={() => setAjoutOuvert(false)} onExtension={() => { if (onNav) onNav('extension'); }}
+        onEbay={() => { try { window.dispatchEvent(new CustomEvent('vrm:aller', { detail: LIEN_RELIER_EBAY })); } catch (_) {} }}/>
       <FeuilleConnecter compte={aConnecter} propositions={propositionsCompte(aConnecter, toutes)} horsOffre={aConnecter ? horsOffreDe(aConnecter) : false}
         onFermer={() => setAConnecter(null)} onRetirer={retirerCompteIci} onConfirmer={confirmerCompteIci}/>
       {toastAjout ? <Toast key={toastAjout.id} message={toastAjout.message} duree={toastAjout.annuler ? 6000 : 2500} onAnnuler={toastAjout.annuler || undefined} onFin={() => setToastAjout(null)}/> : null}

@@ -4,8 +4,9 @@
 //  Le vrai `dist/` servi par le monde du banc (_e2e-monde.cjs), une session posée, l'extension SIMULÉE par le pont de
 //  bridge.js (comme brancher-vrm). À 390 tactile et 1512, clair et sombre :
 //    · « Mes comptes » sans aucun compte : l'état vide illustré, le bouton plein « Ajouter un compte » ;
-//    · l'ajout : plateforme (4 logos) → le lien collé → l'identifiant montré → « Ajouter » ⇒ la rangée « Pas encore
-//      connecté » TOUT DE SUITE, comptée dans « Tous », rangée côté serveur à SON nom (ligne `vrm_comptes_ajoutes`) ;
+//    · l'ajout : UNIQUEMENT Vinted et eBay, aucun champ (1er janv. 2027 : plus d'ajout par lien ni par pseudo) ; Vinted ⇒
+//      l'animation, l'état de l'extension, « Ouvrir Vinted » ; eBay ⇒ sa connexion officielle ;
+//    · un compte DÉJÀ ajouté par son lien (avant) est toujours là, « Pas encore connecté » ;
 //    · la feuille « Le connecter » (l'animation en 3 temps joue) ;
 //    · l'extension voit CE compte (même identifiant) ⇒ « Connecté », la coche se dessine, toujours UNE rangée ;
 //    · un pseudo seul ⇒ « À confirmer », jamais relié au compte de même pseudo ; « Retirer de VRM » d'un toucher ;
@@ -91,20 +92,17 @@ const toucher = async (pg, sel) => { const l = pg.locator(sel).first(); await l.
 const voirComptes = (pg, uid, login) => { M.st.tables.vinted_accounts.push({ vinted_user_id: uid, login, domain: 'www.vinted.fr', owner: U.id }); return pg.evaluate(() => window.postMessage({ __vmr: 'evt', evt: { type: 'maj', quoi: 'comptes' } }, '*')); };
 const lignes = () => (M.st.tables.app_data || []).filter((r) => r.id === 'vrm_comptes_ajoutes');
 
-// Le parcours d'ajout (appelé par chaque passe et par la vidéo). `lent` : pour la vidéo, on laisse jouer les animations.
-async function ajouter(pg, { lien, lent = false, nom = '' }) {
-  await toucher(pg, '[data-aj-ajouter]');
-  await pg.waitForSelector('[data-aj-feuille="site"] [data-aj-site="vinted"]', { timeout: 10000 }).catch(() => {});
-  await attendre(lent ? 900 : 350); if (nom) await photo(pg, nom + '-plateforme', false);
-  await toucher(pg, '[data-aj-site="vinted"]');
-  await pg.waitForSelector('[data-aj-feuille="lien"] [data-aj-champ]', { timeout: 10000 }).catch(() => {});
-  if (lent) await attendre(6200);
-  const champ = pg.locator('[data-aj-champ]').first();
-  if (lent) await champ.pressSequentially(lien, { delay: 28 }).catch(() => {}); else await champ.fill(lien).catch(() => {});
-  await attendre(lent ? 900 : 300);
-  if (nom) await photo(pg, nom + '-lien', false);
-  await toucher(pg, '[data-aj-valider]');
+// Un compte ajouté AVANT le retrait de l'ajout par lien : rangé dans la ligne, comme l'app l'écrivait.
+function semerAncien(comptes) {
+  M.st.tables.app_data = M.st.tables.app_data.filter((r) => r.id !== 'vrm_comptes_ajoutes');
+  M.st.tables.app_data.push({ id: 'vrm_comptes_ajoutes', owner: U.id, updated_at: new Date().toISOString(), data: { v: 1, rev: 1, comptes } });
 }
+const ANCIEN = { site: 'vinted', id: N, pseudo: 'nouvelle_boutique', lien: `https://www.vinted.fr/member/${N}-nouvelle_boutique`, at: 1 };
+const ANCIEN_P = { site: 'vinted', id: null, pseudo: 'atelier_b', lien: null, at: 2 };
+const feuille = (pg) => pg.evaluate(() => { const f = document.querySelector('[data-aj-feuille]'); if (!f) return null; const vis = (x) => x.getClientRects().length > 0;
+  return { etape: f.getAttribute('data-aj-feuille'), sites: [...document.querySelectorAll('[data-aj-site]')].map((x) => x.getAttribute('data-aj-site')), champs: [...document.querySelectorAll('.n-feuille input, .n-feuille textarea')].filter(vis).length,
+    ext: (document.querySelector('[data-aj-ext]') || { getAttribute: () => null }).getAttribute('data-aj-ext'), ouvrir: document.querySelectorAll('[data-aj-ouvrir="vinted"]').length, brancher: document.querySelectorAll('[data-aj-extension]').length,
+    anim: !!document.querySelector('[data-aj-anim="connecter"]') }; }).catch(() => null);
 
 (async () => {
   if (!pw) { console.log('❌ Playwright introuvable'); process.exit(1); }
@@ -128,25 +126,28 @@ async function ajouter(pg, { lien, lent = false, nom = '' }) {
       dit(!!e && e.vide && e.tous === '0' && e.plein === 1, `${passe} : aucun compte ⇒ l’état vide illustré et UN bouton plein « Ajouter un compte »`, JSON.stringify(e));
       await ctx.close();
 
-      // 2. Deux comptes vus ; l'ajout d'un troisième par son lien.
-      semer(true);
+      // 2. Deux comptes vus, un troisième ajouté AUTREFOIS par son lien, un quatrième par son pseudo ; puis la feuille d'ajout.
+      semer(true); semerAncien([ANCIEN, ANCIEN_P]);
       ctx = await contexte(nav, { mobile, sombre }); pg = await ctx.newPage();
       pg.on('pageerror', (x) => errs.push(String(x && x.message || x)));
       const versVinted = []; pg.on('request', (q) => { if (/^https?:\/\/[^/]*vinted\.(fr|com|net)\//.test(q.url())) versVinted.push(q.url()); });
       await pg.goto('https://vrm.center/?tab=vintedaccounts', { waitUntil: 'domcontentloaded' });
-      e = await attendreQue(pg, (x) => x.tous === '2' && x.co === '2');
-      dit(!!e && e.tous === '2' && e.co === '2' && e.att === '0', `${passe} : deux comptes vus ⇒ Tous 2 · Connectés 2`, JSON.stringify(e && [e.tous, e.co, e.att, e.av]));
-      await ajouter(pg, { lien: `https://www.vinted.fr/member/${N}-nouvelle_boutique`, nom: `ajout-${passe}` });
-      const t0 = Date.now();
-      e = await attendreQue(pg, (x) => x.rangs.some((r) => r[0] === `vinted:id:${N}`), 6000);
-      const delai = Date.now() - t0;
-      await pg.waitForSelector('.n-feuille', { state: 'detached', timeout: 4000 }).catch(() => {});
-      await attendre(500); await photo(pg, `ajout-pas-connecte-${passe}`);
+      e = await attendreQue(pg, (x) => x.tous === '4' && x.co === '2');
       const r = e && e.rangs.find((x) => x[0] === `vinted:id:${N}`);
-      dit(!!r && r[1] === 'attente' && delai < 2500, `${passe} : le compte ajouté apparaît tout de suite (${delai} ms), « Pas encore connecté »`, JSON.stringify(e && e.rangs));
-      dit(!!e && e.tous === '3' && e.att === '1' && e.co === '2', `${passe} : il compte dans « Tous » (3) et « Pas encore » (1)`, JSON.stringify(e && [e.tous, e.co, e.att]));
+      dit(!!e && e.tous === '4' && e.co === '2' && e.att === '2' && !!r && r[1] === 'attente', `${passe} : un compte déjà ajouté par son lien (ou son pseudo) est toujours là, « Pas encore connecté »`, JSON.stringify(e && [e.tous, e.co, e.att, e.rangs]));
+      await toucher(pg, '[data-aj-ajouter]');
+      await pg.waitForSelector('[data-aj-feuille="site"] [data-aj-site]', { timeout: 10000 }).catch(() => {}); await attendre(400);
+      let f = await feuille(pg); await photo(pg, `ajout-${passe}-plateforme`, false);
+      dit(!!f && f.sites.join() === 'vinted,ebay' && f.champs === 0, `${passe} : l’ajout propose Vinted et eBay SEULEMENT, aucun champ`, JSON.stringify(f));
+      await toucher(pg, '[data-aj-site="vinted"]');
+      await pg.waitForSelector('[data-aj-feuille="vinted"]', { timeout: 10000 }).catch(() => {}); await attendre(600);
+      f = await feuille(pg); await photo(pg, `ajout-${passe}-vinted`, false);
+      dit(!!f && f.etape === 'vinted' && f.champs === 0 && f.anim && f.ext === 'oui' && f.ouvrir === 1 && f.brancher === 0, `${passe} : Vinted ⇒ l’animation, l’extension « Connectée ici », « Ouvrir Vinted » ; ni lien ni pseudo demandé`, JSON.stringify(f));
+      e = await lire(pg);
+      dit(!!e && !e.petites.length, `${passe} : la feuille d’ajout, cibles ≥ 44 px`, JSON.stringify(e && e.petites));
+      await pg.keyboard.press('Escape'); await pg.waitForSelector('.n-feuille', { state: 'detached', timeout: 4000 }).catch(() => {});
       const l = lignes();
-      dit(l.length === 1 && l[0].owner === U.id && Array.isArray(l[0].data.comptes) && l[0].data.comptes.some((c) => c.id === N) && l[0].data.rev >= 1, `${passe} : rangé côté serveur, à SON nom, dans la ligne dédiée (rev ${l[0] && l[0].data.rev})`, JSON.stringify(l[0] && l[0].data));
+      dit(l.length === 1 && l[0].owner === U.id && l[0].data.comptes.length === 2, `${passe} : ouvrir l’ajout n’écrit rien et ne perd aucun compte déjà ajouté`, JSON.stringify(l[0] && l[0].data));
       dit(!M.st.tables.app_data.some((x) => x.id === 'main' && x.data && JSON.stringify(x.data).includes(N)), `${passe} : la ligne main n’est pas touchée`);
       // La feuille « Le connecter » : l'animation en trois temps joue.
       await toucher(pg, `[data-aj-cle="vinted:id:${N}"]`);
@@ -166,7 +167,7 @@ async function ajouter(pg, { lien, lent = false, nom = '' }) {
       dit(!!fete && fete[1] === 'connecte' && (fete[2] === '1' || coche), `${passe} : vu par l’extension (même identifiant) ⇒ « Connecté », la coche se dessine, sans geste`, JSON.stringify(fete));
       await attendre(1800); await photo(pg, `ajout-connecte-${passe}`);
       e = await lire(pg);
-      dit(!!e && e.tous === '3' && e.co === '3' && e.att === '0' && e.rangs.filter((x) => x[0].includes(N)).length === 1, `${passe} : toujours UNE rangée (Tous 3 · Connectés 3), jamais deux`, JSON.stringify(e && [e.tous, e.co, e.att, e.rangs]));
+      dit(!!e && e.tous === '4' && e.co === '3' && e.att === '1' && e.rangs.filter((x) => x[0].includes(N)).length === 1, `${passe} : toujours UNE rangée (Tous 4 · Connectés 3), jamais deux`, JSON.stringify(e && [e.tous, e.co, e.att, e.rangs]));
       // (12 déc., décision de Julien) Le compte connecté : un toucher de SA rangée l'ouvre, « dans mes chiffres » ne bouge pas.
       { const sel = `[data-aj-cle="vinted:id:${N}"]`;
         const lireT = () => pg.evaluate((s) => { const i = document.querySelector(s + ' input[data-compte-totaux]'); const p = [...document.querySelectorAll('[data-adist-page-compte]')].find((x) => x.getAttribute('data-adist-page-compte') && x.getClientRects().length); return { t: i ? i.checked : null, page: p ? p.getAttribute('data-adist-page-compte') : '' }; }, sel).catch(() => null);
@@ -177,7 +178,6 @@ async function ajouter(pg, { lien, lent = false, nom = '' }) {
         await pg.keyboard.press('Escape').catch(() => {}); await attendre(300);
         await pg.locator('[data-adist-page-compte] button').first().click({ timeout: 3000 }).catch(() => {}); await attendre(600); }
       // Un pseudo seul : « À confirmer », jamais relié au compte de même pseudo ; puis retiré d'un toucher.
-      await ajouter(pg, { lien: 'atelier_b' });
       e = await attendreQue(pg, (x) => x.rangs.some((r) => r[0] === 'vinted:p:atelier_b'), 6000);
       const p = e && e.rangs.find((x) => x[0] === 'vinted:p:atelier_b');
       dit(!!p && p[1] === 'attente' && e.tous === '4' && e.rangs.some((x) => x[0] === `vinted:id:${B}` && x[1] === 'connecte'), `${passe} : un pseudo seul (le même que le compte atelier_b) ⇒ « À confirmer », jamais relié par ressemblance`, JSON.stringify(e && e.rangs));
@@ -200,6 +200,9 @@ async function ajouter(pg, { lien, lent = false, nom = '' }) {
         `${passe} : les compteurs de l’écran sont ceux des rangées (Tous ${e && e.tous} · Connectés ${e && e.co} · Pas encore ${e && e.att} · À vérifier ${e && e.av})`, JSON.stringify(cpt));
       e = await lire(pg);
       dit(!!e && e.deborde <= 0 && (!mobile || !e.petites.length) && e.mdp === 0, `${passe} : aucun débordement, cibles ≥ 44 px, aucun champ de mot de passe`, JSON.stringify(e && [e.deborde, e.petites.slice(0, 4)]));
+      await toucher(pg, '[data-aj-ajouter]'); await pg.waitForSelector('[data-aj-site="ebay"]', { timeout: 8000 }).catch(() => {}); await toucher(pg, '[data-aj-site="ebay"]'); await attendre(1500);
+      const eb = await pg.evaluate(() => ({ url: location.search, feuille: !!document.querySelector('[data-aj-feuille]'), ebay: /ebay/i.test((document.querySelector('.vrm-main') || document.body).innerText) })).catch(() => null);
+      dit(!!eb && !eb.feuille && eb.ebay, `${passe} : eBay ⇒ sa connexion officielle (Paramètres → eBay)`, JSON.stringify(eb)); await photo(pg, `ajout-${passe}-ebay`, false);
       dit(versVinted.length === 0, `${passe} : aucune requête de VRM vers Vinted`, versVinted.slice(0, 3).join(' '));
       dit(!errs.length, `${passe} : aucune erreur d’app`, errs.join(' | ').slice(0, 300));
       await ctx.close();
@@ -207,19 +210,17 @@ async function ajouter(pg, { lien, lent = false, nom = '' }) {
 
     // 3. Mouvement réduit : les trois étapes en images fixes, aucune animation.
     console.log('\n── mouvement réduit (390 clair)');
-    semer(true);
+    semer(true); semerAncien([ANCIEN]);
     let ctx = await contexte(nav, { mobile: true, sombre: false, reduit: true }); let pg = await ctx.newPage();
     await pg.goto('https://vrm.center/?tab=vintedaccounts', { waitUntil: 'domcontentloaded' });
-    await attendreQue(pg, (x) => x.tous === '2');
+    await attendreQue(pg, (x) => x.tous === '3');
     await toucher(pg, '[data-aj-ajouter]'); await toucher(pg, '[data-aj-site="vinted"]');
-    await pg.waitForSelector('[data-aj-champ]', { timeout: 8000 }).catch(() => {});
-    await attendre(500); await photo(pg, 'ajout-reduit-lien-390', false);
+    await pg.waitForSelector('[data-aj-feuille="vinted"]', { timeout: 8000 }).catch(() => {});
+    await attendre(500); await photo(pg, 'ajout-reduit-vinted-390', false);
     const red = await pg.evaluate(() => ({ joue: getComputedStyle(document.querySelector('.n-aj-anim-joue')).display, fixes: getComputedStyle(document.querySelector('.n-aj-anim-fixes')).display,
-      n: document.querySelectorAll('.n-aj-anim-fixes .n-aj-tel').length, anims: document.querySelector('.n-aj-anim').getAnimations({ subtree: true }).filter((a) => a.playState === 'running').length })).catch(() => null);
-    dit(!!red && red.joue === 'none' && red.fixes === 'grid' && red.n === 3 && red.anims === 0, 'mouvement réduit : « où copier le lien » en trois images fixes, aucune animation', JSON.stringify(red));
-    await pg.locator('[data-aj-champ]').fill(`vinted.fr/member/${N}-nouvelle_boutique`); await toucher(pg, '[data-aj-valider]');
-    await attendreQue(pg, (x) => x.rangs.some((r) => r[0] === `vinted:id:${N}`), 6000);
-    await pg.waitForSelector('.n-feuille', { state: 'detached', timeout: 4000 }).catch(() => {});
+      n: document.querySelectorAll('.n-aj-anim-fixes .n-aj-nav').length, anims: document.querySelector('.n-aj-anim').getAnimations({ subtree: true }).filter((a) => a.playState === 'running').length })).catch(() => null);
+    dit(!!red && red.joue === 'none' && red.fixes === 'grid' && red.n === 3 && red.anims === 0, 'mouvement réduit : l’ajout Vinted en trois images fixes, aucune animation', JSON.stringify(red));
+    await pg.keyboard.press('Escape'); await pg.waitForSelector('.n-feuille', { state: 'detached', timeout: 4000 }).catch(() => {});
     await toucher(pg, `[data-aj-cle="vinted:id:${N}"]`);
     await pg.waitForSelector('[data-aj-feuille="connecter"]', { timeout: 8000 }).catch(() => {});
     await attendre(500); await photo(pg, 'ajout-reduit-connecter-390', false);
@@ -233,15 +234,15 @@ async function ajouter(pg, { lien, lent = false, nom = '' }) {
     dit(!!e3 && anims3 === 0, 'mouvement réduit : « Connecté » s’affiche sans aucune animation (état final)', String(anims3));
     await ctx.close();
 
-    // 4. La vidéo pour Julien (390, clair) : l'ajout, l'animation « où copier le lien », « Le connecter », la coche.
+    // 4. La vidéo pour Julien (390, clair) : l'ajout, l'animation « Le connecter », la coche.
     if (VIDEO) {
       console.log('\n── vidéo 390');
-      semer(true);
+      semer(true); semerAncien([ANCIEN]);
       fs.mkdirSync(VIDEO, { recursive: true });
       ctx = await contexte(nav, { mobile: true, sombre: false, video: VIDEO }); pg = await ctx.newPage();
       await pg.goto('https://vrm.center/?tab=vintedaccounts', { waitUntil: 'domcontentloaded' });
-      await attendreQue(pg, (x) => x.tous === '2'); await attendre(1200);
-      await ajouter(pg, { lien: `vinted.fr/member/${N}-nouvelle_boutique`, lent: true });
+      await attendreQue(pg, (x) => x.tous === '3'); await attendre(1200);
+      await toucher(pg, '[data-aj-ajouter]'); await attendre(900); await toucher(pg, '[data-aj-site="vinted"]'); await attendre(6600); await pg.keyboard.press('Escape'); await attendre(900);
       await attendreQue(pg, (x) => x.rangs.some((r) => r[0] === `vinted:id:${N}`), 6000); await attendre(1600);
       await toucher(pg, `[data-aj-cle="vinted:id:${N}"]`); await attendre(6600);
       await pg.keyboard.press('Escape'); await attendre(900);
