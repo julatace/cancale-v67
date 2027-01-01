@@ -62,8 +62,6 @@ export default {
   "pmasse.fond.lin": "Leinen",
   "pmasse.studio.titre": "Freistellen und Hintergrund",
   "pmasse.studio.sous": "Kostenlos, auf deinem Gerät. Das Original bleibt erhalten.",
-  "pmasse.studio.avant": "Vorher",
-  "pmasse.studio.apres": "Nachher",
   "pmasse.studio.cetArticle": "Dieser Artikel",
   "pmasse.studio.tous": "Alle Artikel",
   "pmasse.studio.rate": "Freistellung unsauber: Das Original bleibt.",

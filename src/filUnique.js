@@ -78,11 +78,16 @@ const entree = (o) => ({
 export function convVinted(c, paire, compte, dernier) {
   if (!c || c.id == null) return null;
   const u = c.opposite_user || {};
-  const prouve = dernier && typeof dernier === 'object' && txt(dernier.texte) && (dernier.deMoi === true || dernier.deMoi === false);
-  return entree({ plateforme: 'vinted', compte: compte != null ? compte : (c._acc && c._acc.vinted_user_id), conv: c.id,
+  // (31 déc., v19) `dernier` porte aussi une OFFRE (`offre`, sans texte) ou une étape de commande : lues, jamais dites « pas encore lu ».
+  const lu = dernier && typeof dernier === 'object' && (txt(dernier.texte) || dernier.offre) ? dernier : null;
+  const e = entree({ plateforme: 'vinted', compte: compte != null ? compte : (c._acc && c._acc.vinted_user_id), conv: c.id,
     interlocuteur: u.id, annonce: paire && paire.item, tx: paire && paire.tx, num: paire && paire.num,
-    at: c.updated_at, apercu: prouve ? dernier.texte : c.description, deMoi: prouve ? dernier.deMoi : null, nonLu: c.unread === true ? true : c.unread === false ? false : null,
-    titre: (paire && paire.titre) || '', photo: (paire && paire.photo) || null, nom: u.login || '', avatar: u.photo });
+    at: c.updated_at, apercu: lu ? lu.texte : c.description, deMoi: lu ? lu.deMoi : null, nonLu: c.unread === true ? true : c.unread === false ? false : null,
+    titre: (paire && paire.titre) || c.titre || '', photo: (paire && paire.photo) || null, nom: u.login || '', avatar: u.photo });
+  if (lu && lu.offre) e.derniereOffre = lu.offre;
+  if (lu && lu.genre) e.genre = lu.genre;
+  if (c.uuid && txt(c.uuid) !== txt(c.id)) e.uuid = txt(c.uuid);
+  return e;
 }
 // Leboncoin (`lbc_fil_{conv}`, en scalaires) : ni l'acheteur, ni l'annonce — la
 // conversation est sa seule identité.

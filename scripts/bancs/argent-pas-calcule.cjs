@@ -31,7 +31,11 @@ function base() {
   const uid1 = String(b.accounts[0].vinted_user_id);
   const sold = b.rows.find((r) => r.id === `harvest_${uid1}_orders_sold`);
   const debut = new Date(); debut.setHours(0, 0, 0, 0); debut.setDate(1);
-  const v = sold && sold.data.payload.my_orders.find((o) => o.status === 'Commande finalisée' && Date.parse(o.date) >= debut.getTime() && Date.parse(o.date) <= Date.now());
+  const v0 = sold && sold.data.payload.my_orders.find((o) => o.status === 'Commande finalisée' && Date.parse(o.date) >= debut.getTime() && Date.parse(o.date) <= Date.now());
+  let v = v0;
+  // (1er janv.) Les premières heures d'un mois, la base inventée n'a encore aucune vente de CE mois : la plus récente finalisée devient
+  // celle d'aujourd'hui (jamais avant le début du mois). Même cas jugé, chaque jour de l'année.
+  if (!v0) { const f = sold && sold.data.payload.my_orders.filter((o) => o.status === 'Commande finalisée').sort((x, y) => Date.parse(y.date) - Date.parse(x.date))[0]; if (f) { f.date = new Date(Math.max(debut.getTime(), Date.now() - 5 * 60000)).toISOString(); v = f; } }
   if (v) v.price = { amount: '', currency_code: 'EUR' };
   b.illisible = !!v;
   b.uid1 = uid1; b.uid2 = String(b.accounts[1].vinted_user_id);

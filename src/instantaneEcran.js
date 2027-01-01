@@ -26,6 +26,7 @@
 // et scripts/tests/{journee,colis-ventes}-instantane*.test.mjs.
 // ════════════════════════════════════════════════════════════════════════════
 
+import { vueSansCopie } from './abonnement/voirComme.js';   // (31 déc.) « Voir comme » : ni montré, ni pris
 export const VERSION_INSTANTANE = 1;
 export const AGE_MAX_INSTANTANE_MS = 3 * 86400000;
 // Un préfixe par écran. Ma journée garde sa clé du 9 nov. (aucun instantané perdu).
@@ -120,7 +121,7 @@ const stockage = () => { try { return typeof localStorage !== 'undefined' ? loca
 
 // L'instantané brut de CET écran pour CE compte, ou null. Jamais celui d'un autre uid.
 export function lireInstantaneEcran(ecran, uid, { maintenant = Date.now(), ls = stockage() } = {}) {
-  if (!uid || !ls || !PREFIXES_INSTANTANE[ecran]) return null;
+  if (!uid || !ls || !PREFIXES_INSTANTANE[ecran] || vueSansCopie()) return null;
   let s = null;
   try { s = JSON.parse(ls.getItem(cleInstantaneEcran(ecran, uid)) || 'null'); } catch (_) { return null; }
   if (!s || typeof s !== 'object' || s.v !== VERSION_INSTANTANE) return null;
@@ -140,7 +141,7 @@ export const carteMontrable = (carte, A) => (carte && (carte.portee === 'mois' ?
 
 // ── ÉCRITURE / EFFACEMENT ──────────────────────────────────────────────────
 export function ecrireInstantaneEcran(ecran, snap, { ls = stockage() } = {}) {
-  if (!snap || !snap.uid || !ls || !PREFIXES_INSTANTANE[ecran]) return false;
+  if (!snap || !snap.uid || !ls || !PREFIXES_INSTANTANE[ecran] || vueSansCopie()) return false;
   try {
     // UN seul compte sur l'appareil : les instantanés d'un autre uid partent (tous écrans).
     const garde = String(snap.uid);

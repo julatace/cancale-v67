@@ -35,9 +35,13 @@ const MUTS = {
   'autres-cartes-oubliees': [MOD, "  autres.forEach((carte, i) => {", "  [].forEach((carte, i) => {"],
   'app-lot-pas-su-devient-non': [APP, "return nb === 1 ? false : null; }", "return false; }"],
   'recu-pas-de-vinted': [MOD, "!['imite', 'autre-site', 'inconnu'].includes(", "![].includes("],
-  'app-recu-pas-filtre': [APP, "return r && !recuSigneVinted(r) ? null : ventilationDeTx(tx);", "return ventilationDeTx(tx);"],
+  'app-recu-pas-filtre': [APP, "return r && !recuPoseSeul(r, { tx, achat: parTx.get(String(tx)) || null, paye: v && v.paye }) ? null : v;", "return v;"],
   // (29 déc., revue vinted-achats n° 17) la pose seule exige un reçu SIGNÉ (« domaine », « transfert », vide : sur SON clic)
-  'app-recu-non-signe-accepte': [APP, "return r && !recuSigneVinted(r) ? null : ventilationDeTx(tx);", "return r && !recuDeVinted(r) ? null : ventilationDeTx(tx);"],
+  'app-recu-non-signe-accepte': [APP, "return r && !recuPoseSeul(r, { tx, achat: parTx.get(String(tx)) || null, paye: v && v.paye }) ? null : v;", "return r && !recuDeVinted(r) ? null : v;"],
+  // (1er janv.) un reçu d'avant le verdict : le n° de SA liste ET le même montant, sinon proposé
+  'avant-verdict-montant-ignore': [MOD, " && paye === centimesListe(achat)", ''],
+  'avant-verdict-autre-achat': [MOD, "txDe(achat.transaction_id) === t && ", ''],
+  'avant-verdict-mauvais-verdict': [MOD, "if (!r || r.expediteur != null) return false;", "if (!r) return false;"],
   'recu-signe-elargi': [MOD, "export const RECU_SIGNE = Object.freeze(['authentifie', 'relais']);", "export const RECU_SIGNE = Object.freeze(['authentifie', 'relais', 'domaine', 'transfert', '']);"],
   'app-saisie-num-pas-passee': [APP, "      buyByNum: buyByNum || {}, autres: [eaFiches, faitsSites],\n", ''],
   'autre-achat': [MOD, "    if (!a || txDe(a.transaction_id) !== tx) continue;", "    if (!a) continue;"],
@@ -160,6 +164,13 @@ const sansCommentaires = (s) => s.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[
   dit(M.recuSigneVinted({ expediteur: 'authentifie' }) && M.recuSigneVinted({ expediteur: 'relais' }) && !M.recuSigneVinted({ expediteur: 'domaine' }) && !M.recuSigneVinted({ expediteur: 'transfert' }) && !M.recuSigneVinted({}) && !M.recuSigneVinted({ expediteur: 'imite' }) && !M.recuSigneVinted(null),
     'P5b un « transfert » forgé ou un From Vinted sans signature : jamais posé seul (proposé, sur SON clic)');
 
+  // (1er janv. 2027) Un reçu d'avant le verdict : même n° et même centime que SA liste Vinted ⇒ posé seul ; le moindre désaccord ⇒ proposé.
+  { const L = (amount, tx = '9100017') => ({ transaction_id: tx, price: { amount, currency_code: 'EUR' } }), q = (r, tx, achat, paye) => M.recuPoseSeul(r, { tx, achat, paye });
+    dit(q({}, '9100017', L('47.45'), 4745) && q({ expediteur: null }, '9100017', L('47,45'), 4745) && q({ expediteur: 'authentifie' }, '9100017', null, 4745), 'P5c reçu d’avant le verdict, n° de SA liste et même montant : posé seul ; signé : comme avant');
+    dit(!q({}, '9100017', L('41.00'), 4745) && !q({}, '9100017', L('47.45', '9100018'), 4745) && !q({}, '9100017', null, 4745) && !q({}, '9100017', { transaction_id: '9100017' }, 4745) && !q({}, '', L('47.45', ''), 4745) && !q({}, '9100017', L('47.45'), null),
+      'P5d autre montant, autre achat, achat hors de sa liste ou prix pas lu : jamais seul');
+    dit(['imite', 'autre-site', 'inconnu', 'domaine', 'transfert', ''].every((e) => !q({ expediteur: e }, '9100017', L('47.45'), 4745)) && !q(null, '9100017', L('47.45'), 4745), 'P5e un verdict rangé qui n’est pas une signature n’est jamais racheté par le montant'); }
+
   console.log('\n── E. l’écriture, par le vrai moteur');
   const ops = M.opsPrixRecu(lu);
   const fichesBase = JSON.parse(JSON.stringify(fiches));
@@ -185,7 +196,7 @@ const sansCommentaires = (s) => s.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[
   dit(/!isCloudReady\(\)/.test(bloc) && /!Array\.isArray\(achatsIdentite\)/.test(bloc) && /!Array\.isArray\(recusAchat\)/.test(bloc) && /infosAchatsLues === undefined/.test(bloc), 'B1 l’app n’écrit qu’après le nuage, sur des achats, des reçus et des lots LUS');
   dit(/ecrireOps\(\{ ops, sens: 'apres', lire: _ecrivainVrm\.lire, ecrire: _ecrivainVrm\.ecrire \}\)/.test(bloc) && /opsPrixRecu\(aPoser\)/.test(bloc), 'B2 par le chemin d’écriture des gestes (relire, puis écrire), les écritures de la règle');
   dit(/estLot: \(a\) => \{ if \(estLotPropose\(a\)\) return true; const nb = Number\(nArticlesTx\[/.test(bloc) && /return nb === 1 \? false : null; \}/.test(bloc) && !/!!estLotPropose/.test(bloc), 'B5 « pas un lot » seulement sur le nombre d’articles LU (sinon pas su ⇒ rien)');
-  dit(/return r && !recuSigneVinted\(r\) \? null : ventilationDeTx\(tx\);/.test(bloc) && /ventilationDe: ventilationSure,/.test(bloc), 'B7 l’effet ne pose que depuis un reçu SIGNÉ par Vinted (29 déc. : « domaine » et « transfert » sur son clic)');
+  dit(/return r && !recuPoseSeul\(r, \{ tx, achat: parTx\.get\(String\(tx\)\) \|\| null, paye: v && v\.paye \}\) \? null : v;/.test(bloc) && /ventilationDe: ventilationSure,/.test(bloc), 'B7 l’effet ne pose que depuis un reçu SIGNÉ par Vinted, ou d’avant le verdict et prouvé par SA liste d’achats (29 déc. : « domaine » et « transfert » sur son clic)');
   const srv = fs.readFileSync(path.join(R, 'api/email-inbound.js'), 'utf8'), iA = srv.indexOf("const key = idAchat.slice('email_achat_'.length);"), blocA = iA >= 0 ? srv.slice(iA, iA + 1600) : '';
   dit(/verdictExpediteurSite\(mail\.from, enteteAuthentification\(corpsBrut\)/.test(blocA) && /transaction, expediteur: expediteurAchat,/.test(blocA) && /expediteur:data->>expediteur/.test(fs.readFileSync(path.join(R, 'src/App.jsx'), 'utf8')), 'B8 le serveur range l’authenticité du reçu, l’app la lit');
   dit(/buyByNum: buyByNum \|\| \{\}, autres: \[eaFiches, faitsSites\]/.test(bloc), 'B6 la saisie par N° et les autres cartes passées à la règle');

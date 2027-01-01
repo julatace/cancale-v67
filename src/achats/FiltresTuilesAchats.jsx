@@ -6,6 +6,7 @@
 // oublié d'hier ne cache jamais un achat d'aujourd'hui. Les défauts (Tout, Tout, Tous) ne sont pas comptés.
 import React from 'react';
 import { tr } from '../i18n/index.js';
+import { BlocFiltre, GrilleFiltre } from '../filtres/pieces.jsx';   // (31 déc.) les mêmes cases que les autres feuilles de filtres
 import { FILTRES_DEFAUT, PERIODES, MONTANTS, LIAISONS, filtresPropres, nFiltresActifs } from './filtresAchats.js';
 import './achats-boutons.css';
 
@@ -47,16 +48,10 @@ export function FiltresTuilesAchats({ ecartes = undefined } = {}) {
   const dits = [['sansDate', 'afa.ecartes.date'], ['sansPrix', 'afa.ecartes.prix'], ['sansIdentite', 'afa.ecartes.id']].filter(([k]) => Number(e[k]) > 0);
   return <div className="afa" data-afa="" data-afa-n={String(n)}>
     {GROUPES.map(([cle, titre, valeurs, pref]) => (
-      <fieldset key={cle} className="afa-groupe" data-afa-groupe={cle}>
-        <legend className="afa-titre">{tr(titre)}</legend>
-        <div className="afa-tuiles" role="group" aria-label={tr(titre)}>
-          {valeurs.map((v) => {
-            const choisi = f[cle] === v;
-            return <button key={v} type="button" className="sb-touche afa-tuile" aria-pressed={choisi ? 'true' : 'false'} data-afa-tuile={cle + ':' + v} data-afa-choisi={choisi ? '1' : undefined}
-              onClick={() => poser({ [cle]: v })}>{tr(pref + v)}</button>;
-          })}
-        </div>
-      </fieldset>
+      <BlocFiltre key={cle} titre={tr(titre)} attrs={{ 'data-afa-groupe': cle }}>
+        <GrilleFiltre colonnes={3} choisis={[f[cle]]} onToucher={(v) => poser({ [cle]: v })} libelle={tr(titre)}
+          options={valeurs.map((v) => ({ cle: v, libelle: tr(pref + v), className: 'afa-tuile', attrs: { 'data-afa-tuile': cle + ':' + v, 'data-afa-choisi': f[cle] === v ? '1' : undefined } }))}/>
+      </BlocFiltre>
     ))}
     {dits.length ? <p className="afa-ecartes" role="status" data-afa-ecartes="">{dits.map(([k, cleT]) => tr(cleT, { n: String(e[k]) })).join(' · ')}</p> : null}
     {n ? <button type="button" className="sb-lien afa-effacer" onClick={effacerFiltresAchats} data-afa-effacer="">{tr('afa.effacer')}</button> : null}

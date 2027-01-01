@@ -164,7 +164,7 @@ async function ouvrir(nav, { W, sombre, b, url, sansSession = false, api = null,
     // (21 déc., vente-achat-kops) `b.abonnement` : la réponse du serveur à servir (une autre offre que le propriétaire).
     // (23 déc., voir-comme) `b.abonnement` peut être une fonction des en-têtes de la requête (le serveur qui lit `x-vrm-voir-comme`).
     if (/mode=abonnement/.test(u)) { const a = typeof b.abonnement === 'function' ? await b.abonnement(r.request().headers()) : b.abonnement; return r.fulfill({ status: a && a.__status ? a.__status : 200, contentType: 'application/json', body: JSON.stringify(a || { ok: true, proprietaire: true, acces: true }) }); }
-    if (api) { const x = api(u, r.request()); if (x) return r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(x) }); }
+    if (api) { const x = api(u, r.request()); if (x) return r.fulfill({ status: Number(x.__status) || 200, contentType: 'application/json', body: JSON.stringify(x) }); }
     return r.fulfill({ status: 200, contentType: 'application/json', body: '{}' });
   });
   await pg.route('**/rest/v1/**', (r) => rest(r, b));

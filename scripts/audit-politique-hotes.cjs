@@ -140,6 +140,8 @@ const COUPLES = {
   'src/enAttente/PublierAussi.jsx|www.leboncoin.fr': ['lien', LIEN + ' — « Ouvrir Leboncoin » : la tâche en file part quand le site est ouvert (28 nov. ; 30 nov., 5.469.0)'],
   'src/vestiaire/CompteVestiaire.jsx|fr.vestiairecollective.com': ['lien', LIEN + ' — « Ouvrir sur Vestiaire » des réglages du compte Vestiaire, sur SON toucher (11 déc., vestiaire-tout)'],
   'src/enAttente/PublierAussi.jsx|fr.vestiairecollective.com': ['lien', LIEN + ' — « Ouvrir Vestiaire » : la tâche en file part quand le site est ouvert (28 nov. ; 30 nov., 5.469.0)'],
+  'src/declare/EcranCotisations.jsx|www.vinted.fr': ['lien', LIEN + ' — cotisations : ouvrir la page de SON compte pour savoir s’il est pro, sur SON toucher (31 déc., cotis2027)'],
+  'src/messages/FilFavoris.jsx|www.vinted.fr': ['lien', LIEN + ' — favoris au téléphone : ouvrir l’annonce aimée, sur SON toucher (31 déc., favoris-iphone)'],
   'src/etatExtension/FeuilleVoyant.jsx|www.vinted.fr': ['lien', LIEN + ' — « Ouvre Vinted (compte) » : le geste qui débloque un compte du voyant de l’extension, sur SON toucher (19 déc., extension-etat-visible)'],
   'src/etatExtension/FeuilleVoyant.jsx|www.leboncoin.fr': ['lien', LIEN + ' — « Ouvre Leboncoin (compte) » : le geste qui débloque un compte du voyant de l’extension, sur SON toucher (19 déc., extension-etat-visible)'],
   'src/etatExtension/FeuilleVoyant.jsx|fr.vestiairecollective.com': ['lien', LIEN + ' — « Ouvre Vestiaire (compte) » : le geste qui débloque un compte du voyant de l’extension, sur SON toucher (19 déc., extension-etat-visible)'],

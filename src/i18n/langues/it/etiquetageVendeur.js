@@ -6,7 +6,6 @@ export default {
   "etqv.bord.titre": "Etichette da stampare",
   "etqv.bord.pied": "Ogni etichetta porta il tuo numero.",
   "etqv.bord.pasSu": "Non ancora letto",
-  "etqv.bord.pasSuSous": "Apri Vendite una volta",
   "etqv.bord.aucun": "Nessuna etichetta da stampare",
   "etqv.sansTitre": "Annuncio senza titolo",
   "etqv.imprimer": "Stampa etichette",

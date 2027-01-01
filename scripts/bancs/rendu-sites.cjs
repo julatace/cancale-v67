@@ -106,6 +106,8 @@ function relever() {
     const classe = typeof e.className === 'string' ? e.className : (e.className && e.className.baseVal) || '';
     return { site: site(e), composant: e.hasAttribute('data-marque-site'), tag: e.tagName.toLowerCase(), classe: classe.split(/\s+/).slice(0, 2).join('.'),
       h: Math.round(r.height * 10) / 10, w: Math.round(r.width * 10) / 10, x: Math.round(r.left), y: Math.round(r.top),
+      // (31 déc., « mets les vrais logos ») eBay porte SON logo officiel : exactement ses quatre couleurs (sinon la marque compte comme criarde).
+      officiel: site(e) === 'ebay' && e.hasAttribute('data-marque-site') && [...e.querySelectorAll('path')].map((x) => getComputedStyle(x).fill.replace(/ /g, '')).join('|') === 'rgb(146,200,33)|rgb(255,189,20)|rgb(9,104,246)|rgb(240,45,45)',
       encre: encre ? `rgb(${encre.r},${encre.g},${encre.b})` : '', ecartEncre: ecart(encre), ecartTuile: tuile && tuile.a > 0.3 ? ecart(tuile) : 0,
       lettre: !tr && !/\/brands\//.test((csE.maskImage || csE.webkitMaskImage || '') + csE.backgroundImage) && e.tagName !== 'IMG' && (e.textContent || '').trim().length > 0 && (e.textContent || '').trim().length <= 5 ? (e.textContent || '').trim() : '' };
   });
@@ -169,8 +171,8 @@ async function ecran(nav, W, theme, e) {
       dit(!hors.length, `M1 ${ou} : chaque marque de site est le composant MarqueSite`, hors.slice(0, 4));
       const tailles = m.marques.filter((x) => x.composant && !ECHELLE.some((t) => Math.abs(t - x.h) <= 0.6));
       dit(!tailles.length, `M2 ${ou} : chaque marque sur l'échelle ${ECHELLE.join(' · ')}`, tailles.slice(0, 4));
-      const criardes = m.marques.filter((x) => x.ecartEncre > 40 || x.ecartTuile > 40 || x.lettre);
-      dit(!criardes.length, `M3 ${ou} : marques monochromes, aucune lettre en tuile de couleur`, criardes.slice(0, 4));
+      const criardes = m.marques.filter((x) => (x.site === 'ebay' && x.composant ? !x.officiel : x.ecartEncre > 40) || x.ecartTuile > 40 || x.lettre);
+      dit(!criardes.length, `M3 ${ou} : marques monochromes (eBay : son logo officiel), aucune lettre en tuile de couleur`, criardes.slice(0, 4));
       const pBad = m.pastilles.filter((p) => !p.marque || !p.tnum || p.coupe);
       dit(!pBad.length, `M4 ${ou} : pastilles de site — marque + nombre aligné, jamais coupé`, pBad.slice(0, 4));
       const eBad = m.etats.filter((x) => !ETATS.includes(x.etat) || !x.mot.trim());

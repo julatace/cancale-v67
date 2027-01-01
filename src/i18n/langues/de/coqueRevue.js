@@ -83,5 +83,6 @@ export default {
   "cq.tete.actions.annonces": "Aktionen für Anzeigen",
   "cq.tete.actions.ventes": "Aktionen für Verkäufe",
   "cq.tete.actions.achats": "Aktionen für Einkäufe",
+  "cq.tete.actions.garage": "Aktionen für den Bestand",
   "cq.msg.pasTousLus": "ein Konto nicht gelesen"
 };

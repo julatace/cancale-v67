@@ -82,7 +82,7 @@ export function etapesGuideIphone(ua) {
     { cle: 'partager', titre: 'Touche Partager', texte: 'En bas de Safari, le carré d’où sort une flèche. Sur les iOS récents, il est d’abord sous « ••• ».' },
     { cle: 'accueil', titre: 'Sur l’écran d’accueil', texte: 'Fais défiler la liste, touche « Sur l’écran d’accueil », puis « Ajouter ». L’icône VRM apparaît avec tes apps.' },
     notifs === false
-      ? { cle: 'notifications', titre: 'Mets l’iPhone à jour', texte: 'Les notifications demandent iOS 16.4 ou plus récent : Réglages → Général → Mise à jour logicielle. Puis ouvre VRM depuis son icône.' }
+      ? { cle: 'notifications', maj: true, titre: 'Mets l’iPhone à jour', texte: 'Les notifications demandent iOS 16.4 ou plus récent : Réglages → Général → Mise à jour logicielle. Puis ouvre VRM depuis son icône.' }
       : { cle: 'notifications', titre: 'Active les notifications', texte: 'Ouvre VRM depuis son icône, puis Paramètres → Notifications : « Activer sur cet appareil », et « Autoriser ».' },
   ];
 }

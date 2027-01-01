@@ -62,8 +62,6 @@ export default {
   "pmasse.fond.lin": "Lin",
   "pmasse.studio.titre": "Détourage et fond",
   "pmasse.studio.sous": "Gratuit, sur ton appareil. L'original reste gardé.",
-  "pmasse.studio.avant": "Avant",
-  "pmasse.studio.apres": "Après",
   "pmasse.studio.cetArticle": "Cet article",
   "pmasse.studio.tous": "Tous les articles",
   "pmasse.studio.rate": "Détourage pas net : l'original est gardé.",

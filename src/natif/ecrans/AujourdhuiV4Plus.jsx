@@ -11,13 +11,14 @@ import IndicateursPeriodes from './IndicateursJournee.jsx';
 import { useOrdreSites } from '../../accueilSites.js';   // (17 déc.) « Accueil personnalisé »
 import { lazySur } from '../../chargementSur.js';
 import { ventesParSite, allerVentesSite, enLigneParSite, NOM_SITE_SEMAINE } from '../../aujourdhui/parSite.js';
+import { filtrerVisibles } from '../../plateformesVisibles.js';   // (31 déc.) un site caché n'a pas de case
 import { estBientotIci } from '../../plateformesOuvertesApp.js';   // (19 déc., revue-logique) « — » pour un site pas lu
 // (17 déc., objectif-mois-17dec) L'anneau de l'objectif du mois : SON morceau, chargé seulement quand un objectif est posé.
 const ObjectifMoisAnneau = lazySur(() => import('./ObjectifMoisAnneau.jsx'), { raison: 'fond' });
 
 const SITES_V4 = [['Vinted', 'vinted'], ['Leboncoin', 'leboncoin'], ['eBay', 'ebay'], ['Vestiaire', 'vestiaire']];
 
-export default function AujourdhuiV4Plus({ chiffres = null, lu = false, objectif = null, comptes = null, stats2 = null, offresSR = null, pret = true, n = null, nRet = null, nGeste = null,
+export default function AujourdhuiV4Plus({ calculs = true, chiffres = null, lu = false, objectif = null, comptes = null, stats2 = null, offresSR = null, pret = true, n = null, nRet = null, nGeste = null,
   montant = (x) => String(x), Icon, onVentes = null, onNav = null, onColis = null, onRetraits = null, bornes = null, courbe = null }) {
   const SM = lu || (chiffres && chiffres.stats && chiffres.stats.mois) ? ((chiffres && chiffres.stats) || {}) : null;
   const enCours = !!chiffres && chiffres.etat === 'encours' && !lu;
@@ -30,9 +31,11 @@ export default function AujourdhuiV4Plus({ chiffres = null, lu = false, objectif
   // l'appareil) ; la valeur de la semaine arrive DANS sa case (« — » tant qu'elle n'est pas lue). Avant : Vinted toujours d'abord.
   const ordre = useOrdreSites();
   const semaineLue = !!(comptes && Array.isArray(comptes.semaine));
+  // (31 déc.) Un site caché (30 déc.) n'a pas de case nommée ; ses ventes restent dans le total du haut.
+  const casesVues = filtrerVisibles(ordre.cases);
   // Rien de su encore (ni ventes, ni comptes, ni ordre gardé) : aucune case plutôt qu'un ordre deviné qui changerait ensuite.
   // (19 déc., revue-logique) Un site PAS LU vaut « — », jamais 0 (src/aujourdhui/parSite.js : `comptes.manque`, posé par Branche).
-  const parSite = ventesParSite({ cases: ordre.source === 'defaut' ? [] : ordre.cases, semaine: semaineLue ? comptes.semaine : null,
+  const parSite = ventesParSite({ cases: ordre.source === 'defaut' ? [] : casesVues, semaine: semaineLue ? comptes.semaine : null,
     manque: comptes && comptes.manque, enAttente: !!(comptes && comptes.enAttente), sansMontant: comptes && comptes.sansMontant });
   // (17 déc., revue « Vinted · Plus · Aujourd'hui ») Un seul site a vendu : la case redisait « 18 ventes » du héros juste au-dessus.
   // « Par site » ne paraît qu'à partir de DEUX sites qui ont (ou peuvent avoir, « — » pas encore lu) vendu ; un seul ⇒ rien.
@@ -42,7 +45,7 @@ export default function AujourdhuiV4Plus({ chiffres = null, lu = false, objectif
   // filtre posé à côté (la coque ouvrait les ventes Vinted). Un site fermé à ce compte ⇒ son écran « Arrive bientôt ».
   const versVentesSite = (cle) => { allerVentesSite(cle, { onNav, estBientot: estBientotIci }); };   // (29 déc.) le chemin partagé (src/aujourdhui/parSite.js)
   const enLigne = stats2 && stats2.stock ? stats2.stock.enLigne : undefined;
-  const elSites = enLigneParSite({ cases: ordre.cases, parSite: stats2 && stats2.stock ? stats2.stock.enLigneParSite : null });
+  const elSites = enLigneParSite({ cases: casesVues, parSite: stats2 && stats2.stock ? stats2.stock.enLigneParSite : null });
   const versAnnoncesSite = (cle) => { allerVentesSite(cle, { onNav, estBientot: estBientotIci, tache: 'annonces' }); };
   const ic = (nom) => <span className="n-v4-r-ic"><Icon name={nom} size={18}/></span>;
   // (29 déc., revue Aujourd'hui) « — » dit POURQUOI (§5 : « l'écran dit « — » avec la raison ») : `raison` sous la rangée, au lecteur d'écran
@@ -74,8 +77,10 @@ export default function AujourdhuiV4Plus({ chiffres = null, lu = false, objectif
       {objectif && objectif.etat && objectif.etat !== 'aucun' && objectif.cible != null
         ? <React.Suspense fallback={<div className="n-oma-place" aria-hidden="true" style={{ height: 120, marginTop: 14, marginBottom: 34 }}/>}><ObjectifMoisAnneau objectif={objectif} montant={montant}/></React.Suspense> : null}
       {/* (13 déc.) Les indicateurs par période remplacent « Ce mois · Bénéfice semaine » (les mêmes chiffres, dedans). */}
-      <IndicateursPeriodes ind={ind} series={series} montant={montant} onNav={onNav}/>
-      {parSiteUtile.length ? <><Lab>{tr('v4.aj.parSite')}</Lab><RangeeSites libelle={tr('v4.aj.parSite')} onChoisir={versVentesSite} attrs={{ 'data-v4-sites': parSiteUtile.map((s) => s.cle + ':' + (s.n == null ? '' : s.n)).join(','), 'data-v4-sites-ordre': ordre.source }}
+      {/* (31 déc.) Hors offre : ni CA, ni panier, ni bénéfice, ni objectif, ni « Par site » (src/aujourdhui/Branche.jsx ne les passe pas) ;
+          le bloc « Avec Pro » (./ChiffresFermesJournee.jsx) les nomme. L'essentiel en liste reste. */}
+      {calculs === false ? null : <IndicateursPeriodes ind={ind} series={series} montant={montant} onNav={onNav}/>}
+      {parSiteUtile.length && calculs === true ? <><Lab>{tr('v4.aj.parSite')}</Lab><RangeeSites libelle={tr('v4.aj.parSite')} onChoisir={versVentesSite} attrs={{ 'data-v4-sites': parSiteUtile.map((s) => s.cle + ':' + (s.n == null ? '' : s.n)).join(','), 'data-v4-sites-ordre': ordre.source }}
         sites={parSiteUtile.map((s) => ({ cle: s.cle, libelle: s.site + ' · ' + (s.n == null ? '—' : tr('v4.ventes', { n: s.n })), icone: <LogoSite site={s.cle} taille={18}/>, texte: s.n == null ? '—' : nombre(s.n) }))}/></> : null}
       {infos.length ? <ListeChiffres lignes={infos} attrs={{ 'data-v4-infos': infos.map((x) => x.cle).join(',') }}/> : null}
       {pret && elSites && elSites.length > 1 ? <><Lab>{tr('v4.aj.enLigne')}</Lab><RangeeSites libelle={tr('v4.aj.enLigne')} onChoisir={versAnnoncesSite}

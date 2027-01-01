@@ -166,7 +166,7 @@ async function ouvrirDeclaration(pg, W) {
     if (tel) {
       dit(d0.v4 && !!d0.cause && mots(d0.texte) <= 8 && d0.geste && !d0.tiretSeul && !d0.tirets, 'R2 390 : Déclarer sans calcul dit pourquoi en ≤ 8 mots, avec UN geste, sans « — » seul', d0);
       dit(d0.gris === 0, 'R2 390 : aucun bouton grisé pleine largeur', d0.gris);
-      dit(d0.rangees === 1, 'R3 390 : une seule rangée de navigation dit « Déclarer »', d0.rangees);
+      dit(d0.rangees === 0 && await pg.locator('[data-cot-retour]:visible').count() === 1, 'R3 390 : « ‹ Cotisations » est la seule tête, avec son retour (31 déc., dessin de Julien : plus de pilules)', d0.rangees);
     }
     await pg.screenshot({ path: path.join(SHOTS, `declarer-reel-${W}.png`) });
     // Ventes une fois, comme Julien : la ligne du mois se publie.

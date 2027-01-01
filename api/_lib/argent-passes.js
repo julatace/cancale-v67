@@ -25,7 +25,9 @@
 import { CLE_PAYS_MAIN, mainHorsFrance } from './pays-regle.js';
 import { calculerBilanMois, moisPasse } from './bilan-mois.js';
 import { dormentDe, dateParis } from './bilan-semaine.js';
-import { montantPeriodeUrssaf } from './urssaf-regle.js';
+import { montantPeriodeUrssaf, aPayerUrssaf } from './urssaf-regle.js';
+import { precompteDe } from './rappel-urssaf.js';
+import { montantHorsPrecompte, precompteCommence, CLE_RELEVE_PRECOMPTE, CLE_RETENUES } from '../../src/urssafPrecompte.js';   // (31 déc., cotisations 2027)
 import { tauxDuMois } from '../../src/acre.js';   // (24 déc., compta-juste) le taux daté (ACRE)
 import { DESTINATIONS } from './lien-notif.js';
 import { rediger } from './notif-redaction.js';
@@ -37,7 +39,7 @@ export const ID_SEUILS = 'seuils_alertes_dedup';
 export const JOUR_MAX_PUSH = 7;
 export const SEUILS_PAR_PASSAGE = 3;
 // Les seules clés de `main` lues (§4.4 : `main` est lourde).
-export const MAIN_ARGENT = ['vinted_regime', 'vinted_urssaf_taux', 'vinted_urssaf_mois', 'vrm_paires_dorment', 'vrm_micro_options', CLE_PAYS_MAIN, 'vrm_debut_activite'];   // (24 déc.) + la date de début (taux daté, src/acre.js)   // (22 déc.) + le pays
+export const MAIN_ARGENT = ['vinted_regime', 'vinted_urssaf_taux', 'vinted_urssaf_mois', 'vrm_paires_dorment', 'vrm_micro_options', CLE_PAYS_MAIN, CLE_RELEVE_PRECOMPTE, CLE_RETENUES, 'vrm_debut_activite'];   // (24 déc.) + la date de début (taux daté, src/acre.js)   // (22 déc.) + le pays
 const REGIMES = ['particulier', 'micro', 'societe', 'marge'];
 const objet = (v) => (v && typeof v === 'object' && !Array.isArray(v) ? v : {});
 // `main` : objet · null (aucune ligne) · undefined (pas su). Le régime : choisi, null, ou pas su.
@@ -46,18 +48,20 @@ export const regimeDe = (main) => (main === undefined ? undefined : mainHorsFran
 const ligneDe = (main) => { const l = objet(main).vinted_urssaf_mois; return l && Array.isArray(l.mois) ? l : null; };
 
 // ── 1. LE BILAN DE FIN DE MOIS (pur) ───────────────────────────────────────
-export function notifBilanDuMois({ d, pub = null, main, mois, maintenant = Date.now() }) {
+export function notifBilanDuMois({ d, pub = null, main, mois, maintenant = Date.now(), comptesEbay, profilsVinted }) {
   const b = calculerBilanMois({ d, pub, mois, maintenant });
   const regime = regimeDe(main);
   const [y, m] = mois.ym.split('-').map(Number);
-  const montant = regime === 'micro' ? montantPeriodeUrssaf({ periodStart: new Date(y, m - 1, 1), periodEnd: new Date(y, m, 0) }, ligneDe(main), tauxDuMois({ tauxBrut: objet(main).vinted_urssaf_taux, options: objet(main).vrm_micro_options || null, debut: objet(main).vrm_debut_activite || null }, mois.ym)) : null;   // (24 déc., 153) le taux de CE mois
+  const brut = regime === 'micro' ? montantPeriodeUrssaf({ periodStart: new Date(y, m - 1, 1), periodEnd: new Date(y, m, 0) }, ligneDe(main), tauxDuMois({ tauxBrut: objet(main).vinted_urssaf_taux, options: objet(main).vrm_micro_options || null, debut: objet(main).vrm_debut_activite || null }, mois.ym)) : null;   // (24 déc., 153) le taux de CE mois
+  // (31 déc., cotisations 2027) Sans ce que Vinted ou eBay a déjà prélevé (la règle de l'app, comme le rappel du 1er).
+  const montant = brut && precompteCommence(maintenant) ? montantHorsPrecompte({ montant: brut, precompte: precompteDe(objet(main), ligneDe(main), comptesEbay, profilsVinted)([mois.ym]), payer: aPayerUrssaf, taux: brut.taux }) : brut;
   const urssaf = urssafDuBilan({ regime, montant });
   const dorment = dormentDe(main ? objet(main).vrm_paires_dorment : null, maintenant);
   const redaction = donneesNotifBilan(b, { urssaf, dorment });
   return { b, urssaf, dorment, redaction, envoyer: notifBilanAEnvoyer(redaction), url: DESTINATIONS.bilanMois({ mois: mois.ym }) };
 }
 
-export async function passeBilanMoisPush({ maintenant = Date.now(), actif, lireDedup, reserver, lireDonnees, lirePub, lireMain, pousser }) {
+export async function passeBilanMoisPush({ maintenant = Date.now(), actif, lireDedup, reserver, lireDonnees, lirePub, lireMain, pousser, lireComptesEbay = null, lireProfils = null }) {
   const mois = moisPasse(maintenant);
   if (mois.jour > JOUR_MAX_PUSH) return null;                   // hors fenêtre : rien n'est lu
   const deja = await lireDedup();
@@ -65,7 +69,9 @@ export async function passeBilanMoisPush({ maintenant = Date.now(), actif, lireD
   if (deja && deja.mois === mois.ym) return 'déjà envoyé';
   if (!(await actif())) return 'désactivé par le vendeur';
   const [d, pub, main] = await Promise.all([lireDonnees(), lirePub(), lireMain()]);
-  const n = notifBilanDuMois({ d, pub: pub === undefined ? null : pub, main, mois, maintenant });
+  const lireSur = async (f) => { try { return f ? await f() : undefined; } catch (_) { return undefined; } };
+  const [comptesEbay, profilsVinted] = precompteCommence(maintenant) ? await Promise.all([lireSur(lireComptesEbay), lireSur(lireProfils)]) : [undefined, undefined];
+  const n = notifBilanDuMois({ d, pub: pub === undefined ? null : pub, main, mois, maintenant, comptesEbay, profilsVinted });
   if (!n.envoyer) return 'données illisibles — réessai demain';
   const res = await reserver((x) => !!x && x.mois === mois.ym, (x) => ({ ...(x || {}), mois: mois.ym, at: new Date(maintenant).toISOString() }));
   if (!res || !res.reserve) return res && res.raison === 'deja' ? 'déjà envoyé' : 'mémo illisible — rien';

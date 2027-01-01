@@ -25,9 +25,6 @@ if (prouve) src = src.replace("notes.length === yms.length ? 'declaree'", "notes
   .replace("const caDeclareDe = (d) => (d && d.montant != null && isFinite(Number(d.montant))) ? Number(d.montant) :", "const caDeclareDe = (d) =>");
 const noms = ['_startOfDay', 'moisPeriodeUrssaf', 'minuitParisMs', 'montantPeriodeUrssaf', 'aPayerUrssaf', 'moisDeclare', 'periodesUrssaf', 'caDeclareDe', 'precompteNoteC', 'payeDe', 'suiviUrssaf', 'lireMontantSaisi', 'suiviUrssafCsv'];
 let code = "const localeCourante = () => 'fr-FR';\nconst MOIS_NOMS_FR = ['janvier','février','mars','avril','mai','juin','juillet','août','septembre','octobre','novembre','décembre'];\nconst tauxUrssaf = () => 12.4;\n";
-// (29 déc., revue argent-declarer) la VRAIE règle du déclaré après précompte (src/urssafPrecompte.js, `montantAComparer`), sans son `export`.
-{ const up = require('fs').readFileSync(require('path').join(__dirname, '..', 'src', 'urssafPrecompte.js'), 'utf8'), ligneDe = (deb) => { const i = up.indexOf(deb); return i < 0 ? '' : up.slice(i, up.indexOf('\n', i) + 1); };
-  code += ligneDe('const objet = ') + ligneDe('export const montantAComparer = ').replace(/^export /, ''); }
 for (const n of noms) {
   let c = extraire(src, n);
   if (['_startOfDay', 'moisDeclare', 'caDeclareDe', 'precompteNoteC', 'payeDe'].includes(n)) { const i = src.indexOf(`const ${n} = `); c = src.slice(i, src.indexOf('\n', i) + 1); }
@@ -37,6 +34,9 @@ for (const n of noms) {
 // (29 déc., revue argent n° 1-2) la VRAIE cellule sans formule (src/celluleCsv.js), sans son `export`.
 code += require('fs').readFileSync(require('path').join(__dirname, '..', 'src', 'celluleCsv.js'), 'utf8').replace(/^export /gm, '') + '\n';
 const ctx = {};
+// (31 déc., cotisations 2027) Les deux règles du prélevé que le suivi appelle, telles quelles (src/urssafPrecompte.js).
+{ const up = fs.readFileSync(path.join(__dirname, '..', 'src', 'urssafPrecompte.js'), 'utf8'), prend = (d, f) => { const i = up.indexOf(d); return up.slice(i, up.indexOf(f, i) + f.length).replace(/^export /gm, ''); };
+  code = `const objet = (v) => (v && typeof v === 'object' && !Array.isArray(v) ? v : null);\n${prend('export function montantHorsPrecompte', '\n}')}\n${prend('export const montantAComparer', ';\n')}\n` + code; }
 try { vm.runInNewContext(code + '\nthis.suiviUrssaf = suiviUrssaf; this.lireMontantSaisi = lireMontantSaisi; this.suiviUrssafCsv = suiviUrssafCsv;', ctx); } catch (e) { verif(false, 'la règle se charge : ' + e.message); }
 const S = ctx.suiviUrssaf;
 const essaie = (f, m) => { try { f(); } catch (e) { verif(false, `${m} (lève : ${e.message})`); } };

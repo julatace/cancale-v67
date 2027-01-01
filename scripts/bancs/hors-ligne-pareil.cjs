@@ -208,7 +208,7 @@ async function main() {
       vueAPart: !!document.querySelector('[data-hors-ligne]:not([data-hors-ligne="stock-inventaire"])'),
       badge: vis(document.querySelector('[data-hors-ligne-badge]')),
       recharger: vis(document.querySelector('[data-hors-ligne-badge] [data-hors-ligne-recharger]')),
-      pastilles: [...document.querySelectorAll('.n-v4-pastille')].filter(vis).length,
+      pastilles: [...document.querySelectorAll('.n-v4-pastille, .vrm-lr')].filter(vis).length,   // (31 déc., v19) la ligne du réseau (src/LigneReseau.jsx) remplace la pastille : toujours UNE, pas deux
       bandeau: !!document.querySelector('[data-hors-ligne-froid]'),
       carte: [...document.querySelectorAll('[data-base-injoignable]')].some(vis),
       panneTexte: /Je n.arrive pas à joindre/.test(document.body.innerText),

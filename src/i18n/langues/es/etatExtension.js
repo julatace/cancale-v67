@@ -139,5 +139,9 @@ export default {
   "voy.nav.sansNom": "Navegador",
   "voy.disc.muets": "{n} cuentas: la extensión aún no ha dicho nada",
   "voy.q.demain": "mañana a las {h}",
-  "voy.d.lu": "Última lectura: {date}"
+  "voy.d.lu": "Última lectura: {date}",
+  "voy.k.brancher": "No conectada. Deja esta página delante y reinténtalo.",
+  "voy.k.reprise": "Reanudación guardada, pero la extensión de aquí no respondió. Recarga la página.",
+  "voy.k.changer": "¿Cambiar de cuenta VRM?",
+  "voy.k.changer.desc": "Sales de esta cuenta en este dispositivo. Después, entra con la que tiene la extensión abierta."
 };

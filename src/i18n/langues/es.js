@@ -2,6 +2,7 @@
 import ecran_ebayInnov from './es/ebayInnov.js';   // (30 déc., v18-allege) eBay : envoi hors UE, qualité, vendre en Europe — avec sa langue (plus les cinq dans le morceau d'eBay)
 import ecran_coupDoeil from './es/coupDoeil.js';   // (31 déc., stats-simples) Tous tes comptes — en un coup d'œil
 import ecran_revue_ebay_annonces from './es/revueEbayAnnonces.js';   // (29 déc.) revue eBay · Annonces
+import ecran_accompagne from './es/accompagne.js';   // (31 déc., revue critique)
 import ecran_propositions101 from './es/propositions101.js';   // (24 déc.) propositions 101 à 113 : colis, impression, offres, prix
 import ecran_affiliation from './es/affiliation.js';   // (23 déc.) l'affiliation
 import ecran_adminStats from './es/adminStats.js';   // (22 déc., lot admin-stats) Statistiques de l'Administration
@@ -78,6 +79,7 @@ import ecran_concurrents from './es/concurrents.js';   // (22 déc., concurrents
 import ecran_stats_achats from './es/statsAchats.js';   // (13 déc., stats-achats) Statistiques d’achats
 import ecran_retraits_jours from './es/retraitsJours.js';   // (29 déc., notif-retraits) les retraits par jour
 import ecran_colis_stats from './es/colisStats.js';   // (30 déc., colisstats) Arrivés et retirés
+import ecran_depenses_bande from './es/depensesBande.js';   // (31 déc.) dépensé aujourd'hui, cette semaine, ce mois
 import ecran_decisions from './es/decisions.js';   // (11 déc.) « VRM a décidé »
 import ecran_supprimer_compte from './es/supprimerCompte.js';   // (15 déc., revue-parfaite-c) « Supprimer mon compte »
 import ecran_purge_inactifs from './es/purgeInactifs.js';   // (30 déc.) données effacées après 6 mois, « Tout télécharger »
@@ -202,7 +204,9 @@ import tout_supprimer from './es/toutSupprimer.js';   // (1er déc.) « Tout sup
 import ecran_apresFinale from './es/apresFinale.js';   // (22 nov.) après la finale : Statistiques neuves, reprise, plus vue
 import ecran_styleClarte from './es/styleClarte.js';
 import ecran_coqueRevue from './es/coqueRevue.js';   // (29 déc.) revue coque : textes de la coque
+import ecran_panneau from './es/panneau.js';
 import ecran_moinsTexte from './es/moinsTexte.js';
+import ecran_reglagesV20 from './es/reglagesV20.js';
 import ecran_revueUx from './es/revueUx.js';   // (23 nov.) revue UX   // (22 nov.) style et clarté : tableau de bord, état de l’extension
 import ecran_lotachat from './es/lotAchat.js';   // (22 nov.) achats en lot : diviser un achat
 import ecran_etatchoisi from './es/etatChoisi.js';   // (27 déc.) l'état de l'article, son choix
@@ -235,6 +239,7 @@ import ecran_kops_capte from './es/kops.js';   // (7 déc.) Kops : comptes et ac
 import ecran_venteArrivee from './es/venteArrivee.js';   // (9 déc.) la vente qui arrive
 import ecran_vestiaireTout from './es/vestiaireTout.js';   // (11 déc.) le compte Vestiaire en entier
 import ecran_ventesEmailSites from './es/ventesEmailSites.js';   // (10 déc.) les ventes des autres sites reçues par e-mail
+import ecran_ventesCoherentes from './es/ventesCoherentes.js';   // (31 déc.) Ventes : En route, Terminées
 import ecran_outils_suivi from './es/outils.js';   // (7 déc.) Kops : suivi de connexion, e-mails reliés
 import ecran_mails_cycle from './es/mailsCycle.js';   // (7 déc.) conseils par e-mail, adresses de réception neutres
 import ecran_verre2 from './es/verre2.js';   // (15 nov.) écrans en verre, 2   // (15 nov.) « Argent à venir »
@@ -429,6 +434,7 @@ import ecran_objectif_reste from './es/objectifReste.js';   // (23 nov.) Objecti
 import ecran_ebayHeureDelai from './es/ebayHeureDelai.js';   // (9 déc., lot ebay-heure-delai) eBay : bonne heure et délai d'envoi
 import ecran_ebay_lot_details from './es/ebayLotDetails.js';   // (9 déc.) eBay : lot, boîte et accessoires, défauts
 import ecran_ongletsV3 from './es/ongletsV3.js';
+import ecran_annoncesEnsemble from './es/annoncesEnsemble.js';   // (31 déc.) la vue d'ensemble d'Annonces
 import ecran_annoncesV4 from './es/annoncesV4.js';   // (9 déc.) Annonces v4 au téléphone
 import ecran_galerie from './es/galerie.js';   // (23 déc.) toutes les photos d’une annonce
 import ecran_stockV4 from './es/stockV4.js';
@@ -482,6 +488,7 @@ import ecran_abonnement_revue29 from './es/abonnementRevue29.js';   // (29 déc.
 import ecran_revue_parametres29 from './es/revueParametres29.js';   // (29 déc.) revue de Paramètres : textes passés par tr()
 import ecran_revue_achats29 from './es/revueAchats29.js';
 import ecran_lancement30 from './es/lancement30.js';   // (30 déc., lancement) Paramètres rangés, e-mails, Vinted Pro, démarrage
+import ecran_ebay_v19 from './es/ebayV19.js';   // (31 déc., v19-ebay) eBay : ce qui est proposé, Commandes
 import ecran_vente_lot29 from './es/venteLot29.js';   // (29 déc.) vente en lot dépliée   // (29 déc.) revue des achats : textes passés par tr()
 import ecran_revue_ventes29 from './es/revueVentes29.js';   // (29 déc.) revue de Ventes · Vinted : textes passés par tr()   // (29 déc.) revue des achats : textes passés par tr()
 import ecran_numeros_accord30 from './es/numerosAccord30.js';   // (30 déc.) VRM propose le N°
@@ -1654,7 +1661,7 @@ export default {
   "sante.etat.forme": "En forma",
   "sante.etat.surveiller": "A vigilar",
   "sante.etat.passu": "Datos insuficientes",
-  "sante.lus": "{n} puntos leídos de {sur} · ninguno supera su umbral",
+  "sante.lus": "{n} de {sur} puntos leídos · ninguno supera su umbral",
   "sante.voir": "Ver",
   "sante.vu.titre": "Visto en Vinted",
   "sante.vu.avis": "Valoraciones captadas",
@@ -1732,7 +1739,7 @@ export default {
   "sante.ps.etat": "Estado de la cuenta aún no leído.",
   "sante.ps.encours": "Cargando…",
   "reglages.santecomptes.lib": "Salud de las cuentas",
-  "reglages.santecomptes.desc": "Para cada cuenta de Vinted: nota, envíos, cancelaciones, moderación.",
+  "reglages.santecomptes.desc": "Para cada cuenta de Vinted: valoración, envíos, cancelaciones.",
   // ── photosComptes (11 nov., lot photos-comptes)
   "photosComptes.titre": "Fotos repetidas entre cuentas",
   "photosComptes.outil": "Fotos repetidas",
@@ -2221,10 +2228,7 @@ export default {
   "delai.aria.retraitEstime": {"one": "Queda unos {n} día para recogerlo (estimado), hacia el {date}", "other": "Quedan unos {n} días para recogerlo (estimado), hacia el {date}"},
   "delai.aria.envoi": {"one": "Queda {n} día para enviarlo, hasta el {date}", "other": "Quedan {n} días para enviarlo, hasta el {date}"},
   "delai.aria.envoiEstime": {"one": "Queda unos {n} día para enviarlo (estimado), hacia el {date}", "other": "Quedan unos {n} días para enviarlo (estimado), hacia el {date}"},
-  "horsligne.badge": "Sin conexión",
   "horsligne.badge.vuA": "Últimos datos captados a las {heure}",
-  "horsligne.badge.donnees": "datos de las {heure}",
-  "horsligne.badge.donneesJour": "datos del {jour} a las {heure}",
   "horsligne.coque.vuInconnu": "Sin conexión · último estado guardado en este dispositivo",
   "horsligne.coque.envoi": { one: "Enviando {n} acción…", other: "Enviando {n} acciones…" },
   "horsligne.coque.envoyes": "Enviados ✓",
@@ -2853,7 +2857,9 @@ export default {
   ...ecran_apresFinale,
   ...ecran_styleClarte,
   ...ecran_coqueRevue,
+  ...ecran_panneau,
   ...ecran_moinsTexte,
+  ...ecran_reglagesV20,
   ...ecran_revueUx,
   ...ecran_relier_retires,
   ...ecran_fiched,
@@ -2939,6 +2945,7 @@ export default {
   ...ecran_venteArrivee,
   ...ecran_vestiaireTout,
   ...ecran_ventesEmailSites,
+  ...ecran_ventesCoherentes,
   ...ecran_outils_suivi,
   ...ecran_mails_cycle,
   ...ecran_import_achats_csv,
@@ -2978,6 +2985,7 @@ export default {
   ...ecran_assistant_litige,
   ...ecran_ongletsV3,
   ...ecran_annoncesV4,
+  ...ecran_annoncesEnsemble,
   ...ecran_galerie,
   ...ecran_stockV4,
   ...ecran_stockSansVendus,
@@ -3013,7 +3021,7 @@ export default {
   ...ia_en_ligne, ...ia_journal, ...ia_clair,
   ...ebay_publier_ia,
   ...ecran_stats_achats,
-  ...ecran_retraits_jours,
+  ...ecran_depenses_bande, ...ecran_retraits_jours,
   ...ecran_colis_stats,
   ...ecran_compta_estimation,
   ...ecran_comptes_mails,
@@ -3074,6 +3082,7 @@ export default {
   ...ecran_parametresRefaits,
   ...ecran_ebayInnov,
   ...ecran_coupDoeil,
+  ...ecran_accompagne,
   ...ecran_propositions101,
   ...ecran_affiliation,
   ...ecran_plateformesBientot,
@@ -3131,4 +3140,5 @@ export default {
   ...ecran_revue_ventes29,
   ...ecran_mouvement29,
   ...ecran_numeros_accord30,
+  ...ecran_ebay_v19,
 };

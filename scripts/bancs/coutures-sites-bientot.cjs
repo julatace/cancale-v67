@@ -202,7 +202,9 @@ const montantsFermes = () => { const muettes = [...document.querySelectorAll('[d
     const moisL = Q.ceMois(2, 16), moisV = Q.ceMois(1, 13), d0 = new Date(Q.maintenant.getFullYear(), Q.maintenant.getMonth(), 1);
     const ferme = (moisL >= d0 ? 4700 : 0) + (moisV >= d0 ? 20323 : 0);
     let juges = 0;
-    for (const [k, a, b2] of [['data-pil-brut-mois', 'client', 'proprio'], ['data-fu-vendu-mois', 'clientArgent', 'proprioArgent']]) {
+    for (const [k, a, b2] of [['data-pil-brut-mois', 'client', 'proprio'], ['data-fu-vendu-mois', 'clientArgent', 'proprioArgent'],
+      // (1er janv.) Au téléphone, le vendu du MOIS n'est plus publié sur ces deux écrans : celui de la SEMAINE, le même total (jugé quand tout site fermé est caché).
+      ...(FERMES.every(cachee) ? [['data-v4-vendu', 'client', 'proprio'], ['data-v4-ventes', 'client', 'proprio']] : [])]) {
       const c = FIG[a] && FIG[a][k], p = FIG[b2] && FIG[b2][k];
       if (c == null || p == null) { console.log(`  · ${k} absent (${a}: ${c}, ${b2}: ${p}) — pas jugé`); continue; }
       juges++;

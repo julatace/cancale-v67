@@ -122,7 +122,11 @@ const photo = async (pg, nom) => { if (!CAPT) return; try { fs.mkdirSync(CAPT, {
 const attendreQue = async (pg, f, a, ms = 40000) => { const t0 = Date.now(); while (Date.now() - t0 < ms) { presenceFraiche(); const v = await pg.evaluate(f, a).catch(() => null); if (v) return v; await attendre(500); } return null; };
 const LIRE = () => {
   const r = document.querySelector('[data-vmf]'); if (!r) return null;
-  const sec = (s) => [...r.querySelectorAll(`[data-vmf-section="${s}"] [data-vmf-rangee]`)].map((x) => ({ id: x.getAttribute('data-vmf-rangee'), etat: x.getAttribute('data-vmf-etat'), coche: x.getAttribute('data-vmf-coche'), tag: (x.querySelector('[data-vmf-tag]') || {}).innerText || '' }));
+  // (31 déc., favoris-iphone) Au téléphone : UNE liste, une rangée par personne ; les deux sections d'avant sont l'état de chaque rangée.
+  const NOUV = ['choisir', 'attente', 'cours', 'pas', 'exclu'];
+  const tel = !!r.querySelector('[data-vfi]');
+  const lignes = (s) => (tel ? [...r.querySelectorAll('[data-vfi-rangee]')].filter((x) => NOUV.includes(x.getAttribute('data-vmf-etat')) === (s === 'nouveaux')) : [...r.querySelectorAll(`[data-vmf-section="${s}"] [data-vmf-rangee]`)]);
+  const sec = (s) => lignes(s).map((x) => ({ id: x.getAttribute('data-vmf-rangee'), etat: x.getAttribute('data-vmf-etat'), coche: x.getAttribute('data-vmf-coche'), tag: (x.querySelector('[data-vmf-tag]') || {}).innerText || '' }));
   const env = r.querySelector('[data-vmf-envoyer]'); const prog = r.querySelector('[data-vmf-programmer]');
   const seg = [...document.querySelectorAll('[data-msg-seg]')].map((b) => ({ v: b.getAttribute('data-msg-seg'), on: b.getAttribute('aria-selected'), diode: !!b.querySelector('.vms-diode'), rayon: parseFloat(getComputedStyle(b).borderTopLeftRadius), h: b.getBoundingClientRect().height }));
   const pleins = [...document.querySelectorAll('.n-bouton[data-n-variante="plein"], .sb-btn-plein')].filter((b) => b.offsetParent && !b.closest('[data-vmf-feuille-programme]')).length;
@@ -135,7 +139,8 @@ const LIRE = () => {
     avion: !!document.querySelector('[data-vmf-avion]'), deb: document.documentElement.scrollWidth - document.documentElement.clientWidth };
 };
 async function cliquer(pg, sel) { await pg.evaluate((s) => { const b = document.querySelector(s); if (b) b.click(); }, sel).catch(() => {}); }
-const cocher = (pg, id) => pg.evaluate((id) => { const c = document.querySelector(`[data-vmf-rangee="${id}"] input[type=checkbox]`); if (c) c.click(); return !!c; }, id).catch(() => false);
+// Au téléphone, « Choisir » allume les cases (31 déc.).
+const cocher = (pg, id) => pg.evaluate(async (id) => { const m = document.querySelector('[data-vfi-choisir="non"]'); if (m) { m.click(); await new Promise((f) => setTimeout(f, 250)); } const c = document.querySelector(`[data-vmf-rangee="${id}"] input[type=checkbox]`); if (c) c.click(); return !!c; }, id).catch(() => false);
 // La boîte de CE compte (harvest_{uid}_inbox), à sa vraie forme : capturedAt + payload.conversations[{ opposite_user.id, updated_at }].
 function boite(lueIlYa, convs) {
   const app = M.st.tables.app_data; const t = Date.now();
@@ -173,7 +178,8 @@ function boite(lueIlYa, convs) {
       else dit(S.length === 2 && S.find((x) => x.v === 'favoris' && x.on === 'true') && S.every((x) => x.diode && x.rayon <= 14 && x.h >= 44), 'M1 segment : deux tuiles (rayon ≤ 14, 44 px), diode, « Favoris » choisi — aucune pilule', JSON.stringify(S));
       const N = v ? v.nouveaux.map((x) => x.id).sort().join() : '', E = v ? v.envoyes.map((x) => x.id).sort().join() : '';
       dit(N === 'n2,n3,n4,n6,n7,n8' && E === 'n1,n5', 'M2 « Nouveaux favoris » (à écrire, en file, pas parti) et « Message envoyé » (relu, déjà écrit)', JSON.stringify({ N, E }));
-      const n1 = v && v.envoyes.find((x) => x.id === 'n1');
+      let n1 = v && v.envoyes.find((x) => x.id === 'n1');
+      if (mobile) { await cliquer(pg, '[data-vmf-rangee="n1"] .n-rangee-corps'); const t = await attendreQue(pg, () => { const a = document.querySelector('[data-vfi-article-fil="envoye"]'); return a && a.innerText.trim() ? a.innerText.replace(/\s+/g, ' ') : null; }, null, 6000); if (n1) n1 = { ...n1, tag: t || '' }; await pg.keyboard.press('Escape'); await attendre(600); }
       dit(n1 && /\d\d[:h]\d\d/.test(n1.tag), 'M2 « Envoyé hh:mm » : l\'heure relue de la file', n1 && n1.tag);
       dit(v && v.deb <= 0, 'M2 aucun débordement horizontal', v && v.deb);
       // ── M3 choisir deux, envoyer

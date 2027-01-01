@@ -128,6 +128,8 @@
   }
   const REFUS = { 'pas-lu': 'ge_r_lu', incomplet: 'ge_r_incomplet', vieux: 'ge_r_vieux', detail: 'ge_r_vieux', precompte: 'ge_r_precompte', 'pas-fini': 'ge_r_fini' };
   const dit = () => (S.dit ? `<p class="ge-gris" role="status" data-ge-dit="${esc(S.dit)}">${esc(T(REFUS[S.dit] || 'ge_r_ecrit'))}</p>` : '');
+  // 31 déc. (cotisations 2027) ce que Vinted ou eBay a déjà prélevé : lu, puis estimé, jamais additionnés ; un compte dont on ne sait rien est dit.
+  const prel = (q, r) => (!q || !q.concerne || q.etat === 'encours' || q.etat === 'incoherent' ? '' : (q.dejaPayeC != null ? r(T('ge_preleve'), eur(q.dejaPayeC / 100), '', 'preleve') : '') + (q.estimeC > 0 ? r(T('ge_preleve'), '≈ ' + eur(q.estimeC / 100), T('ge_estime'), 'preleve-estime') : '') + (q.aVerifierC > 0 ? r(T('ge_prel_dire'), eur(q.aVerifierC / 100), '', 'preleve-averifier') : ''));
   function aDeclarer(c) {
     const p = c.prevision, regler = c.regime != null ? `<button type="button" class="ge-bt ge-p" data-ge-regler aria-expanded="${!!S.choix}">${IC.reg}${esc(T('ge_reg_' + c.regime))}${c.micro && c.rythme ? ' · ' + esc(T('ge_ry_' + c.rythme)) : ''}</button>` : '';
     const tete = (t) => ({ droite: regler, attrs: `data-ge-bloc="declarer" data-ge-etat="${esc(p.etat)}"`, titre: t });
@@ -143,7 +145,7 @@
     //    (le même bouton) ; la carte garde le montant, les cotisations et les ventes (l'échéance ne se redit pas).
     S.t31 = `<header class="ux-tete ge-tt31" data-ge-tete="declarer"><div><strong>${esc(T('ge31_a_declarer', { p: periode(p.mois) }))}</strong><span class="ux-s" data-ge-v="limite">${esc(T('ge_avant_le') + ' ' + jour(p.dueDate) + ' · ' + delai)}</span></div>${bt('ge_declare', `data-plein data-ge-declarer="${esc(p.mois.filter((m) => !p.declares.includes(m)).join(','))}"${p.enCours || p.ca == null || S.geste ? ' disabled' : ''}${p.enCours ? ` title="${esc(T('ge_des_le', { d: jour(new Date(p.periodEnd).getTime() + 864e5) }))}"` : ''}`, IC.ok)}</header>`;
     const corps = `<div class="ge-ha"><div><div class="ge-gr" data-ge-ca="${p.ca == null ? '' : p.ca}">${p.ca == null ? '—' : (p.partiel ? `<i>${esc(T('ge_au_moins', { v: '' }).trim())}</i>` : '') + esc(eur(p.ca))}</div></div></div>`
-      + `<ul class="ge-li">${r(T('ge_cotis'), p.apayer == null ? '—' : '≈ ' + eur(p.apayer), pct(p.taux != null ? p.taux : c.taux), 'cotis')}${p.ca == null ? '' : r(T('ge_k_ventes'), nb(nv), '', 'n')}</ul>${p.enCours ? `<small>${esc(T('ge_des_le', { d: jour(new Date(p.periodEnd).getTime() + 864e5) }))}</small>` : ''}` + dit();
+      + `<ul class="ge-li">${r(T('ge_cotis'), p.apayer == null ? '—' : '≈ ' + eur(p.apayer), pct(p.taux != null ? p.taux : c.taux), 'cotis')}${prel(p.precompte, r)}${p.ca == null ? '' : r(T('ge_k_ventes'), nb(nv), '', 'n')}</ul>${p.enCours ? `<small>${esc(T('ge_des_le', { d: jour(new Date(p.periodEnd).getTime() + 864e5) }))}</small>` : ''}` + dit();
     return B(T('ge_a_declarer'), corps);
   }
   function declarations(c) {
@@ -288,8 +290,15 @@
   // panneau vit sur UN compte (celui de l'onglet) : ces tuiles comptent TOUS les comptes choisis dans VRM, et le disent. Pas publié ⇒ « — ».
   const CGT = ['recupere', 'retirer', 'route', 'aVenir', 'stock', 'achats'], CGL = { recupere: 'achats', retirer: 'achats', route: 'achats', aVenir: 'sales', stock: 'vinted_annonces', achats: 'achats' };
   const pl = (k, n) => T('ge_cg_n_' + k + (Number(n) === 1 ? '_1' : '_n'), { n: nb(n) });
+  // (1er janv., Julien : « applique tout », question 3) PAS PUBLIÉ (ou pas encore lu) : une phrase et un bouton, plus six « — ». Rien n'est su ⇒
+  // aucun chiffre, donc jamais un 0. Un chiffre qui manque SEUL garde sa case et son « — ».
+  function coupVide() {
+    const lit = ST.cg === undefined;
+    return `<section class="ge-b ge-cg" data-ge-cg="" data-ge-cg-vide="${lit ? 'lecture' : 'pas-publie'}"><header><h2>${esc(T('ge_cg_titre'))}</h2>${aide('ge_cg_q_ext')}</header><p class="ge-gris" role="status" data-ge-cg-raison="">${esc(T(lit ? 'ge_cg_r_enCours' : 'ge_cg_pas_publie'))}</p>${lit ? '' : `<div class="ge-rg">${bt(S.geste === 'calcul' ? 'ge_calc_encours' : 'ge_calc', `data-plein data-ge-calculer${S.geste === 'calcul' ? ' disabled' : ''}`)}</div>`}</section>`;
+  }
   function coup(P) {
-    const X = ST.cg ? G.coupDoeilPanneau({ cg: ST.cg, P }) : null, Tl = X ? X.tuiles : CGT.map((k) => ({ cle: k, etat: 'passu', raison: ST.cg === undefined ? 'enCours' : 'pasPublie' }));
+    if (!ST.cg) return coupVide();
+    const X = G.coupDoeilPanneau({ cg: ST.cg, P }) || { tuiles: CGT.map((k) => ({ cle: k, etat: 'passu', raison: 'pasPublie' })), comptes: [] }, Tl = X.tuiles;
     const un = (t, n) => pl(t === 'retirer' ? 'colis' : t === 'aVenir' ? 'ventes' : t === 'achats' ? 'achats' : 'articles', n);
     const ra = (t) => (t.raison === 'pasPublie' ? T('ge_cg_pas_publie') : T('ge_cg_r_' + t.raison));
     const sous = (t) => (t.etat !== 'lu' ? (X ? ra(t) : '') : [un(t.cle, t.n || 0), t.k < t.m && t.n > 0 ? T('ge_cg_avecPrix', { k: nb(t.k), m: nb(t.m) }) : '', t.cle === 'stock' && t.prix != null ? T('ge_cg_affiche', { v: (t.prixAuMoins ? T('ge_cg_auMoins') + ' ' : '') + eurC(t.prix) }) : ''].filter(Boolean).join(' · '));
@@ -458,7 +467,7 @@
     s('[data-ge-declarer]', (b) => { const yms = a(b, 'declarer').split(',').filter(Boolean); lireMois(yms, () => { const n = G.noterDeclares({ main: S.d.main, pub: pubDe(), ext: S.d.ext, mois: yms }); if (!n.ok) { S.dit = n.code; O.rendre(); return; } geste({ action: 'gestionPoser', declare: n.declare }, 'declare'); }); });
     s('[data-ge-annuler]', (b) => geste({ action: 'gestionPoser', annuler: a(b, 'annuler').split(',').filter(Boolean) }, 'annuler'));
     s('[data-ge-csv]', (b) => { const p = a(b, 'csv'); S.dit = ''; lireMois(mdeN(p), () => { const x = G.exporter({ main: S.d.main, pub: pubDe(), ext: S.d.ext, periode: p }); if (x) fichier(x.nom, x.csv); else { S.dit = 'csv-non'; O.rendre(); } }); });
-    s('[data-ge-calculer]', () => geste({ action: 'gestionCalculer' }, 'calcul', () => { S.d = undefined; S.at = 0; lire(true); }));
+    s('[data-ge-calculer]', () => geste({ action: 'gestionCalculer' }, 'calcul', () => { S.d = undefined; S.at = 0; ST.at = 0; lire(true); }));
     const tip = R.querySelector('.ge9 .ge-tip'); if (tip) R.querySelectorAll('.ge9 [data-tip]').forEach((x) => { x.addEventListener('pointermove', (ev) => { if (ev.pointerType === 'touch') return; tip.textContent = x.getAttribute('data-tip'); tip.hidden = false; const w = tip.offsetWidth, W = innerWidth; tip.style.left = Math.max(8, Math.min(W - w - 8, ev.clientX + 14)) + 'px'; tip.style.top = Math.max(8, ev.clientY - tip.offsetHeight - 12) + 'px'; }); x.addEventListener('pointerleave', () => { tip.hidden = true; }); });
   }
   const PAGES = { comptabilite, statistiques, stock: stockage };

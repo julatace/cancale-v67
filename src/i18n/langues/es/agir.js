@@ -4,6 +4,7 @@ export default {
   "agir.raison.site": "Acción no permitida aquí",
   "agir.raison.geste": "Acción no permitida aquí",
   "agir.raison.compte": "Cuenta desconocida: no se envía nada",
+  "agir.raison.hors-ligne": "Sin conexión: vuelve al recuperar la red",
   "agir.raison.tout-arrete": "Todo está detenido: toca Reanudar",
   "agir.raison.ebay-jeton": "eBay no vinculado: vincula {compte} en Ajustes",
   "agir.raison.ebay-passu": "Conexión de eBay por comprobar: acciones desactivadas",

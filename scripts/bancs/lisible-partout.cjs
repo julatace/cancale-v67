@@ -139,8 +139,8 @@ const ECRANS = [
   // ── Messages ──
   { id: 'messages', groupe: 'Messages', etapes: [{ aller: '?tab=messages' }], preuve: '[data-fil], .vrm-msg-list' },
   { id: 'messages-conversation', groupe: 'Messages', etapes: [{ aller: '?tab=messages' }, { clic: '[data-fil]' }], preuve: '.vrm-chat-panel, .vrm-chat-history' },
-  // (17 déc., accessibilite-17dec A-12) Messages v4 : plus de marque `data-fil-offre` sur la rangée — le choix « Offres » (`data-msg-vue="offres"`), puis un fil.
-  { id: 'messages-offre', groupe: 'Messages', etapes: [{ aller: '?tab=messages' }, { clic: '[data-fil-offre]', ou: [{ clic: '[data-msg-vue="offres"]' }, { clic: '[data-fil]' }] }], preuve: '.vrm-chat-panel, .vrm-chat-history' },
+  // (17 déc., accessibilite-17dec A-12) Messages v4 : plus de marque `data-fil-offre` sur la rangée — la vue « À répondre », qui porte les offres depuis le 31 déc. (`data-msg-vue="arepondre"`), puis un fil.
+  { id: 'messages-offre', groupe: 'Messages', etapes: [{ aller: '?tab=messages' }, { clic: '[data-fil-offre]', ou: [{ clic: '[data-msg-vue="arepondre"]' }, { clic: '[data-fil]' }] }], preuve: '.vrm-chat-panel, .vrm-chat-history' },
   { id: 'messages-non-lues', groupe: 'Messages', etapes: [{ aller: '?tab=messages' }, { clic: '[data-msg-vue="nonlues"]' }], preuve: '[data-msg-vue="nonlues"][aria-pressed="true"], [data-msg-vue="nonlues"][aria-checked="true"]' },   // (17 déc., accessibilite-17dec A-12) le choix v4 est un radio (aria-checked)
   { id: 'messages-favoris', groupe: 'Messages', etapes: [{ aller: '?tab=messages&vue=favoris' }], preuve: '.vrm-main' },
   // ── E-mails ──

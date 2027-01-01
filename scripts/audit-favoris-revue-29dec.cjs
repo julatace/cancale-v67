@@ -57,7 +57,7 @@ const essaie = async (nom, fn) => { try { await fn(); } catch (e) { dit(false, n
     dit(/n !== seqFile\.current/.test(PF) && /n !== seqApercu\.current/.test(PF), 'C4 file et aperçu : une réponse plus ancienne qu’une autre est jetée (jeton de lecture)');
     dit(/p\.lecture \|\| p\.pasSu \|\|/.test(PF) && /dernierUidLu\.pour === String\(uidInitial/.test(PF), 'C5 lecture ratée ≠ « aucun favori » : pas de bascule de compte ; le compte retenu ne vaut que pour le même onglet');
     dit(/if \(ecrire && choisisC\.length === 0\) setEcrire\(false\)/.test(PF), 'C6 sélection vidée feuille ouverte : « Écrire » remis à faux');
-    dit(/p\.porte && !\(vueMessages && !toutVoir\) \? <span className="vfp-pilule vfp-raison"/.test(PF), 'C7 Messages → Favoris : la raison de la porte une seule fois (le bandeau)');
+    dit(/p\.porte && !\(\(vueMessages \|\| \(v4 && !ordinateur\)\) && !toutVoir\) \? <span className="vfp-pilule vfp-raison"/.test(PF), 'C7 Messages → Favoris : la raison de la porte une seule fois (le bandeau)');
     const C = sansCommentaires(lire('src/favorisPilote/Centre.jsx'));
     dit(/if \(ouvert && !ouvertP && !ouvertA && !lecture\) setOuvert\(''\)/.test(C), 'C8 centre : une rangée ouverte disparue remet `ouvert` à zéro');
     dit(!/vfc-barre-texte">\{tr\('fc\.sel\.plein'/.test(C) && /nChoisis >= FC_MAX && !avis \? tr\('fc\.sel\.plein'/.test(C), 'C9 « 15 au plus par envoi » dit une fois, seulement quand la limite est atteinte');

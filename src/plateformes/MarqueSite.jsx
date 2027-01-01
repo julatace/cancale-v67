@@ -4,7 +4,7 @@
 // ou 22 px, une lettre « V » ou « lbc » blanche dans une tuile turquoise ou orange), chacune sa taille et son alignement.
 // Ici, UNE marque :
 //   · `MarqueSite`   — le dessin du site (src/plateformes/marques.js, UNE source de tracés), en ligne, à la couleur du texte
-//                      (monochrome : aucune couleur de marque, l'accent reste rare), dans une boîte de la MÊME largeur pour les
+//                      (31 déc. : un logo officiel garde SES couleurs, posées dans marques.js seulement ; les autres à l'encre), dans une boîte de la MÊME largeur pour les
 //                      quatre sites (1,5 × la hauteur : un mot comme « ebay » s'y lit, une colonne de marques reste alignée),
 //                      sur UNE échelle de tailles (12 · 14 · 16 · 20 · 24 · 32 ; 12 = le badge d'un avatar de compte). `forme="tuile"` : la marque dans un carré neutre
 //                      (une icône de rangée, la tête d'un site).
@@ -41,7 +41,7 @@ function Dessin({ m, boiteL, boiteH }) {
     <svg className="vrm-ms-dessin" viewBox={m.vb.join(' ')} width={r1(w)} height={r1(h)} style={{ width: r1(w), height: r1(h) }} aria-hidden="true" focusable="false" shapeRendering="geometricPrecision">
       {m.elements.map((e) => (e.trait
         ? <path key={e.d} d={e.d} fill={e.plein ? 'currentColor' : 'none'} stroke="currentColor" strokeWidth={e.trait} strokeLinecap="round" strokeLinejoin="round"/>
-        : <path key={e.d} d={e.d} fill="currentColor"/>))}
+        : <path key={e.d} d={e.d} fill={e.couleur || 'currentColor'}/>))}
     </svg>
   );
 }

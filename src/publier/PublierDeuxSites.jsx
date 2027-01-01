@@ -16,6 +16,7 @@
 //  · Portes : la plateforme ouverte (eBay « Bientôt » pour un client, src/plateformesOuvertesApp.js), l'offre
 //    (api/_lib/plan-regle.js `plateformeDansOffre`), la porte de l'extension (`agirMaintenant`).
 // ══════════════════════════════════════════════════════════════════════════════════════════════════════════════════════
+import { useFormatColis } from '../iaCinq/useFormatColis.js';   // (31 déc.) le réglage « Format de colis » posé quand le colis est vide
 import React from 'react';
 import { tr } from '../i18n/index.js';
 import { estIOS } from '../navigateurExtension.js';
@@ -207,6 +208,7 @@ export default function PublierDeuxSites({ M: M0, ouverte = true, depart = {}, o
   const gardeDe = (site) => { const c = centimes(F[site].prix); return Number.isInteger(c) ? gardePrixRegle({ prixC: c, plancher: gardePlancher(null, achatC), mode: 'main', confirmeC: confirmeC[site] || null }) : null; };
 
   const changer = (site, k, v) => { setF((o) => ({ ...o, [site]: { ...o[site], [k]: v } })); setAussiDit((d) => ({ ...d, [site + k]: '' })); if (site === 'ebay' && k === 'titre') setCats(undefined); };
+  useFormatColis({ categorie: F.vinted && F.vinted.categorie, colis: (F.vinted && F.vinted.colis) || '', poser: (x) => setF((o) => ({ ...o, vinted: { ...o.vinted, colis: x } })) });
   const changerAspect = (nom, v) => setF((o) => ({ ...o, ebay: { ...o.ebay, aspects: { ...o.ebay.aspects, [nom]: v } } }));
   const aussi = (champ, vers) => { const r = appliquerAussi(F, champ, vers, { champsEbay: champsE || null }); setF(r.F); setAussiDit((d) => ({ ...d, [vers + champ]: r.ok ? (r.raison || 'fait') : r.raison })); if (r.ok && vers === 'ebay' && champ === 'titre') setCats(undefined); };
   const ajouterPhotos = (l) => setPhotos((p) => [...p, ...l.map((b, i) => ({ cle: 'n' + Date.now() + i, blob: b, url: urlDe(b) }))].slice(0, PHOTOS_MAX.vinted));

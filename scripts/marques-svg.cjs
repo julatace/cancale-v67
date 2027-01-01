@@ -21,5 +21,11 @@ const R = path.join(__dirname, '..');
     if (lu !== voulu) { ko++; console.log('❌ ' + path.relative(R, f) + ' ≠ src/plateformes/marques.js (node scripts/marques-svg.cjs --ecrire)'); }
     else console.log('✅ ' + path.relative(R, f));
   }
+  // (31 déc.) L'image en couleurs de la page d'accueil : le logo officiel d'eBay.
+  for (const id of ['ebay']) {
+    const f = path.join(R, 'public', 'marques', id + '.svg'), voulu = M.svgTexte(id, { couleurs: true });
+    if (ecrire) { fs.writeFileSync(f, voulu); console.log('écrit ' + path.relative(R, f)); continue; }
+    if (fs.readFileSync(f, 'utf8') !== voulu) { ko++; console.log('❌ ' + path.relative(R, f) + ' ≠ src/plateformes/marques.js'); } else console.log('✅ ' + path.relative(R, f));
+  }
   process.exit(ko ? 1 : 0);
 })();
