@@ -6860,6 +6860,10 @@ onCloudReady(() => { rafraichirGestesHL().then((l) => { if (l && compterGestes(l
 // fusion) ou d'un AUTRE onglet (évènement `storage`) le réveille, sinon son
 // état périmé repartirait au prochain geste.
 const _clesRelues = new Map();
+// (1er janv. 2027) Combien de fois chaque clé a été relue : un composant lit sa clé au RENDU et ne s'abonne qu'à la POSE de l'écran (plus tard,
+// sur une machine lente). Le nuage arrivé entre les deux était perdu pour lui : un article marqué vendu ailleurs restait « prix mini à poser ».
+const _versionsRelues = new Map();
+const noterCleRelue = (k) => { _versionsRelues.set(k, (_versionsRelues.get(k) || 0) + 1); };
 const onCleRelue = (k, fn) => { if (!_clesRelues.has(k)) _clesRelues.set(k, new Set()); _clesRelues.get(k).add(fn); return () => { const s = _clesRelues.get(k); if (s) s.delete(fn); }; };
 // ⟦→ ecrans/Comptabilite.jsx #128⟧
 // (intégration 11nov-g2) LA feuille « Créer sur Vinted » (lot annonce-vinted), partagée par « À publier »
@@ -6928,7 +6932,15 @@ function useStateCle(k, init) {
   // (24 nov., vitesse-lectures-toucher) Une clé relue au MÊME contenu garde sa valeur (même identité) : avant, chaque relecture
   // du nuage rendait un objet neuf et relançait tous les calculs qui la lisent (`pickupUnion` sur Achats, mesuré). Un contenu
   // différent passe comme avant (src/calculParesseux.js, `memeContenu`).
-  React.useEffect(() => onCleRelue(k, () => { try { const n = initRef.current(); setV((p) => (memeContenu(p, n) ? p : n)); } catch (_) {} }), [k]);
+  // (1er janv. 2027) La version de la clé lue au premier rendu : une relecture arrivée ENTRE le rendu et l'abonnement, ou le PREMIER chargement du
+  // nuage (il écrit les clés sans réveiller personne), était perdue pour un écran déjà monté ; il gardait le vide de l'ouverture.
+  const vue = React.useRef(null); if (vue.current === null) vue.current = _versionsRelues.get(k) || 0;
+  React.useEffect(() => {
+    const relire = () => { vue.current = _versionsRelues.get(k) || 0; try { const n = initRef.current(); setV((p) => (memeContenu(p, n) ? p : n)); } catch (_) {} };
+    const siChangee = () => { if ((_versionsRelues.get(k) || 0) !== vue.current) relire(); };
+    const offs = [onCleRelue(k, relire), onCloudReady(siChangee)];   // nuage déjà lu : `siChangee` joue tout de suite
+    return () => offs.forEach((f) => f());
+  }, [k]);
   // (30 nov., S2b) Une pose au même contenu garde la valeur d'avant (src/poseEgale.js).
   return [v, poseEgale(setV)];
 }
@@ -6978,6 +6990,7 @@ function memoCoque(Composant, nom = Composant.displayName || Composant.name || '
   return Enveloppe;
 }
 const emettreClesRelues = (cles) => {
+  for (const k of cles) noterCleRelue(k);
   for (const k of cles) { const s = _clesRelues.get(k); if (s) [...s].forEach(fn => { try { fn(); } catch (_) {} }); }
   if (cles.length) { try { window.dispatchEvent(new CustomEvent('vrm:nuage-relu', { detail: { cles } })); } catch (_) {} }
   // Les lecteurs qui écoutent déjà une sauvegarde (`useLigneSynchro`, « vendu »…).
@@ -36040,7 +36053,7 @@ function AppCoeur() {
               if (JSON.stringify(val) !== avant) ajoutsLocaux++;
             }
           }
-          try { localStorage.setItem(k, JSON.stringify(val)); } catch (_) {}
+          try { const txt = JSON.stringify(val), avant = localStorage.getItem(k); localStorage.setItem(k, txt); if (txt !== avant) noterCleRelue(k); } catch (_) {}   // (1er janv.) un écran déjà monté relit sa clé à `markCloudReady` (useStateCle)
         });
         // (21 déc.) Le nuage lu est désormais la base commune : les entrées restantes de la file la prennent (sinon leur
         // vieille base refaisait le même « croisement » à chaque ouverture).

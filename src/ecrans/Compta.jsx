@@ -4429,7 +4429,9 @@ const manquants = (m) => (Array.isArray(m) ? m : []).filter((x) => x && x !== 'l
 // a échoué, `venduManque`), jamais de `manque` entier : `manque` nomme aussi la PLATEFORME d'une vente au prix illisible (« Vinted »),
 // et Argent disait « 1 compte pas lu : ouvre-le sur vinted.fr » d'un compte LU (publication du bénéfice pas encore posée, une vente
 // au prix illisible dans le mois). Banc argent-pas-calcule.
-const nomsPasLus = (x) => (x && x.partiel ? manquants(Array.isArray(x.pasLus) ? x.pasLus : x.manque).filter((k) => !SITES_MANQUE.includes(k)) : []);
+// (1er janv. 2027) Un total partiel SANS montant connu (`raison` 'partiel', valeur nulle : les premiers jours d'un mois, aucune vente lue) a
+// les MÊMES comptes pas lus : sans lui, Argent disait « Pas encore calculé » d'un mois dont un compte n'avait pas répondu.
+const nomsPasLus = (x) => (x && (x.partiel || x.raison === 'partiel') ? manquants(Array.isArray(x.pasLus) ? x.pasLus : x.manque).filter((k) => !SITES_MANQUE.includes(k)) : []);
 // La phrase « N comptes pas lus : ouvre-les sur vinted.fr » s'écrit UNE fois (le héros) ; ailleurs, la marque courte du partiel.
 const manqueCourt = (m) => {
   const l = manquants(m), sites = l.filter((k) => SITES_MANQUE.includes(k)).length;
