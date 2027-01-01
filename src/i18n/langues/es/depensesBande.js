@@ -17,6 +17,7 @@ export default {
   "dpb.pasComparable": "Faltan precios: sin comparación.",
   "dpb.avantPasLu": "Periodo anterior no leído: sin comparación.",
   "dpb.parJour": "Día por día",
+  "dpb.pasRelu": "sin leer",
   "dpb.rien": "ninguna compra",
   "dpb.stats": "Todas mis estadísticas de compras",
 };
