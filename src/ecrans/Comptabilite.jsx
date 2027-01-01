@@ -9271,7 +9271,14 @@ function Comptabilite({ besoins = null, filtreNatif = null, accounts, only, gara
   // `retAttend`) : ce qui est SOUS elle attend aussi, sinon la grille arrivait au-dessus de lui et le poussait. 8 s au plus.
   const [retraitsVitrineLus, setRetraitsVitrineLus] = useState(() => !!(lireRetraitsVitrine() || {}).lu);
   useEffect(() => { if (!vitrineAchats) return undefined; const f = () => setRetraitsVitrineLus(!!(lireRetraitsVitrine() || {}).lu); f(); const off = abonnerRetraitsVitrine(f); const t = setTimeout(() => setRetraitsVitrineLus(true), 8000); return () => { clearTimeout(t); try { off && off(); } catch (_) {} }; }, [vitrineAchats]);
-  useEffect(() => { if (!vitrineAchats || vitrineArrivee) return undefined; let vivant = true; Promise.resolve(AchatsVitrine.precharger && AchatsVitrine.precharger()).then(() => { if (vivant) setVitrineArrivee(true); }, () => { if (vivant) setVitrineArrivee(true); }); return () => { vivant = false; }; }, [vitrineAchats, vitrineArrivee]);
+  // (1er janv. 2027, première ouverture) Seul Achats la montre : elle partait sur CHAQUE écran (Aujourd'hui, Ventes, Annonces… : 90 Ko avec ses morceaux)
+  // avant même que le premier soit montré. Ailleurs, elle se télécharge au premier geste de la personne, au repos — toujours avant son toucher sur Achats.
+  const [vitrineDemandee, setVitrineDemandee] = useState(false);
+  useEffect(() => { if (curSub === 'achats' || vitrineDemandee || vitrineArrivee) return undefined; const G = ['pointerdown', 'keydown', 'wheel', 'touchmove']; let t = 0;
+    const f = () => { for (const g of G) window.removeEventListener(g, f, true); t = setTimeout(() => setVitrineDemandee(true), 200); };
+    for (const g of G) window.addEventListener(g, f, { capture: true, passive: true });
+    return () => { clearTimeout(t); for (const g of G) window.removeEventListener(g, f, true); }; }, [curSub, vitrineDemandee, vitrineArrivee]);
+  useEffect(() => { if (!vitrineAchats || vitrineArrivee || !(curSub === 'achats' || vitrineDemandee)) return undefined; let vivant = true; Promise.resolve(AchatsVitrine.precharger && AchatsVitrine.precharger()).then(() => { if (vivant) setVitrineArrivee(true); }, () => { if (vivant) setVitrineArrivee(true); }); return () => { vivant = false; }; }, [vitrineAchats, vitrineArrivee, curSub, vitrineDemandee]);
   const [filtreAchatsT, setFiltreAchatsT] = useState({ compte: '', periode: 'tout' });
   // (1er déc., lot achats-colis) Les filtres « Filtres » d'Achats (marque, taille, couleur, prix, vendeur, transporteur, point), gardés sur
   // CET appareil (src/filtresArticles.js) ; la feuille des codes de la sélection ; la file « Relier » des achats cochés.

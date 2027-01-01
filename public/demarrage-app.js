@@ -75,7 +75,7 @@ try {
     } catch (e) {}
     (s.getAttribute('data-js-ouverture') || '').split(';').forEach(function (bloc) {
       var i = bloc.indexOf('=');
-      if (i > 0 && bloc.slice(0, i) === ecran) bloc.slice(i + 1).split(',').forEach(function (u) { plusTard(function () { poser('modulepreload', u, null, true); }); });
+      if (i > 0 && bloc.slice(0, i) === ecran) bloc.slice(i + 1).split(',').forEach(function (u) { var css = /\.css$/.test(u); plusTard(function () { poser(css ? 'preload' : 'modulepreload', u, css ? 'style' : null, true); }); });   // (1er janv.) ses feuilles aussi
     });
   } else if (s && !film && !/^\/(tarifs|combien-je-declare)\/?$/.test(location.pathname || '') && !/[?&](demo-video|comptable|espace-partenaire|aidant)=/.test(q)) {
     // (24 déc., vitesse) Un visiteur (pas de session) : la page d'accueil, morceau à part depuis le 24 déc. (src/main.jsx),
