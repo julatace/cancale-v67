@@ -115,6 +115,10 @@ async function jouer(nav, { nom, largeur, tactile, sombre }, jeu) {
       if (i === 0 || i === 3) { await page.locator(choix[i] ? '[data-se-relu] [data-na-champ="taille"]' : '[data-se-relu] [data-na-taille="sans"]').first().scrollIntoViewIfNeeded().catch(() => {}); await cap(`3-taille-${i + 1}`); }
       dit(/prix/.test(await attr(page, '.n-feuille-pied [data-se-manque]', 'data-se-manque') || ''), `${nom} M : au pied, « Il manque : prix »`);
       await page.fill('[data-se-relu] [data-na-saisie="prix"]', String(10 + i));
+      // (1er janv.) Un livre ne part jamais sous un titre fabriqué (« Littérature et fiction bleu ») : son vrai titre est demandé, et « Titre du livre » suffit à le remplir.
+      if (i === 3) { dit(/titre/.test(await attr(page, '.n-feuille-pied [data-se-manque]', 'data-se-manque') || ''), `${nom} M : le livre : « Il manque : titre »`);
+        await page.fill('[data-se-relu] [data-na-saisie="modele"]', 'Le Grand Voyage'); await page.waitForTimeout(700);
+        const tl = await page.inputValue('[data-se-relu] [data-na-saisie="titre"]').catch(() => null); dit(tl === 'Le Grand Voyage', `${nom} M : « Titre du livre » remplit le titre de l'annonce`, tl); }
       if (i === 3) dit(await attr(page, '.n-feuille-pied [data-se-manque]', 'data-se-manque') === null, `${nom} M : plus rien ne manque ⇒ la phrase s'en va`);
       await toucher('[data-se-valider]');
     }
