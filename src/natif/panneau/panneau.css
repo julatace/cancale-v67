@@ -53,6 +53,8 @@
   /* (1er janv.) « Publier » d'eBay › Annonces est posé dans une tête sans marge (32 px plus courte que les autres) : il passait sous la cloche, que le flou d'avant teintait. */
   .vrm-main.vrm-main .v2-tete-tache > .v2-titre-ligne[data-ann-titre-ligne] { right: calc(var(--px-droite, 290px) - 20px) !important; }
   .vrm-main > .vrm-barre-haut { -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
+  /* formulaire ouvert : LE plein est le sien (« Publier sur eBay »), celui de la tête se fait discret. */
+  .vrm-main .vrm-tache:has(.ebf) .v2-titre-ligne[data-ann-titre-ligne] .n-bouton.n-bouton { background: transparent !important; color: var(--ro-t) !important; border: 1px solid var(--ro-filet-2) !important; box-shadow: none !important; }
   /* le formulaire « Vendre sur eBay » : ses groupes sont des lignes à filets dans SON cadre, jamais une carte dans la carte. */
   .vrm-main .ebf .n-groupe > .n-groupe-carte.n-groupe-carte { background: transparent !important; border: 0 !important; border-radius: 0 !important; }
   .vrm-main .vrm-barre-haut-ronds { display: flex !important; align-items: center !important; gap: 4px !important; }

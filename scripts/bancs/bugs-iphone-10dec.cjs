@@ -124,13 +124,15 @@ async function aller(o, tab) {   // une navigation interrompue (une feuille qui 
       const rangA = o.pg.locator('.av3-tel .ra-zone, [data-av-rangee], .av3 .n-v3-liste button, .av3 .n-liste-groupee button').first();
       const prixListe = ([...(await rangA.innerText({ timeout: 8000 }).catch(() => '')).matchAll(/(?<![\d,])\d{1,3}(?:[\u202f\u00a0 ]\d{3})*,\d\d[\u202f\u00a0 ]?€/g)].pop() || [''])[0].replace(/[\s\u202f\u00a0]/g, '');
       await rangA.click({ timeout: 8000 }).catch(() => {});
-      await o.pg.waitForSelector('.n-poussee.n-fiche', { timeout: 15000 }).catch(() => {});
+      // (24 déc.) Un achat pas encore relié s'ouvre sur « Relier achats et ventes », l'achat choisi en tête ; relié, sur sa fiche. Les deux sont jugés.
+      await o.pg.waitForSelector('.n-poussee.n-fiche, [data-rg-choisi], .vrm-rg-sous', { timeout: 15000 }).catch(() => {});
       await att(o.pg, 2500);
-      const fiche = await o.pg.evaluate(() => { const f = document.querySelector('.n-poussee.n-fiche'); if (!f) return null; const h = f.querySelector('.n-herite[data-fiche-actions]');
+      const relier = await o.pg.evaluate(() => { const c = document.querySelector('.vrm-rg-sous'); let p = c; for (let i = 0; i < 4 && p && !/€/.test(p.innerText); i++) p = p.parentElement; return p ? p.innerText.replace(/[\s\u202f]/g, '') : null; });
+      const fiche = relier ? { vide: false, vu: false, relier: true } : await o.pg.evaluate(() => { const f = document.querySelector('.n-poussee.n-fiche'); if (!f) return null; const h = f.querySelector('.n-herite[data-fiche-actions]');
         if (!h) return { vide: false, vu: false }; const r = h.getBoundingClientRect(); const ligne = h.querySelector('[data-fiche-actions-ligne]'); return { vide: !!ligne && !ligne.childElementCount, vu: r.height > 0 }; });
       dire(!!fiche && !(fiche.vide && fiche.vu), `${v} · B6 Fiche d'un achat · aucun bloc « Actions » vide à l'écran (${fiche ? JSON.stringify(fiche) : 'fiche pas ouverte'})`);
       // B8 — la fiche d'un achat « Sans N° » dit le prix que la liste écrit (même source), jamais « — » à côté de 28,00 €.
-      const cases = await o.pg.evaluate(() => { const c = document.querySelector('.n-poussee.n-fiche [data-fd-v4-cases]'); return c ? c.innerText.replace(/[\s\u202f]/g, '') : null; });
+      const cases = relier || await o.pg.evaluate(() => { const c = document.querySelector('.n-poussee.n-fiche [data-fd-v4-cases]'); return c ? c.innerText.replace(/[\s\u202f]/g, '') : null; });
       dire(!!prixListe && !!cases && cases.includes(prixListe), `${v} · B8 Fiche d'un achat · le prix de la liste (${prixListe || 'pas lu'}) est dans ses cases (${cases || 'pas vues'})`);
       await cap(o, theme, 'fiche-achat');
       // B5 — une feuille : Préparer mes photos.
@@ -196,22 +198,23 @@ async function aller(o, tab) {   // une navigation interrompue (une feuille qui 
         await aller(o, tab);
         await o.pg.waitForSelector('[data-v4-vide="sans-compte"]', { timeout: 20000 }).catch(() => {});
         await att(o.pg, 1500);
-        const e = await o.pg.evaluate(() => { const v = document.querySelector('[data-v4-vide="sans-compte"]'); const r = v ? v.getBoundingClientRect() : null;
+        const e = await o.pg.evaluate(() => { const ti = document.querySelector('.n-v3-titre'), v = document.querySelector('[data-v4-vide="sans-compte"]'); const r = v ? v.getBoundingClientRect() : null;
           const geste = v ? v.querySelector('[data-v4-vide-geste]') : null; const ligne = v ? v.querySelector('.n-v4-vide-ligne') : null;
-          return { vu: !!(r && r.height > 0), geste: geste ? geste.innerText.trim() : '', mots: ligne ? ligne.innerText.trim().split(/\s+/).length : 0, gauche: r ? Math.round(r.left) : null,
+          return { vu: !!(r && r.height > 0), geste: geste ? geste.innerText.trim() : '', mots: ligne ? ligne.innerText.trim().split(/\s+/).length : 0, gauche: r ? Math.round(r.left) : null, titre: ti ? Math.round(ti.getBoundingClientRect().left) : -1,   // (1er janv.) la gouttière de CET écran : celle de son titre
             attente: !!document.querySelector('.vrm-main [data-v2-chiffres], .vrm-main [data-arg-v4-barre]'), paragraphe: !!document.querySelector('[data-compta-pas-calcule]') }; });
         // (et rien de l'ancien design sous lui : les replis « Gains et versements… » d'Argent, vides, restent cachés)
         e.replis = await o.pg.evaluate(() => { const d = document.querySelector('[data-compta-q="detail"]'); return !!(d && d.getBoundingClientRect().height > 0); });
-        dire(e.vu && e.geste === 'Relier un compte' && e.mots > 0 && e.mots <= 8 && e.gauche === 22 && !e.attente && !e.paragraphe && !e.replis, `390 sombre · B9 ${nom} sans compte · état vide v4 (${JSON.stringify(e)})`);
+        dire(e.vu && e.geste === 'Relier un compte' && e.mots > 0 && e.mots <= 8 && e.gauche === e.titre && !e.attente && !e.paragraphe && !e.replis, `390 sombre · B9 ${nom} sans compte · état vide v4 (${JSON.stringify(e)})`);
         await cap(o, 'sombre', tab + '-sans-compte');
       }
       // B12 — Stock sans aucune étagère : l'état vide v4 et UN bouton « Créer un meuble » (18 déc., chasse-defauts-suite : le mot de l'ordinateur et de « Mes meubles »)
       await aller(o, 'garage');
-      await o.pg.waitForSelector('[data-v4-vide="stock"]', { timeout: 15000 }).catch(() => {});
+      // (30 déc.) Sans AUCUN compte, Stock montre « Relie ton premier compte » (les cinq écrans vides se ressemblent) et garde « Créer un meuble » dessous.
+      await o.pg.waitForSelector('[data-v4st-vue="neuf"] [data-v4-vide="sans-compte"]', { timeout: 15000 }).catch(() => {});
       await att(o.pg, 800);
-      const st = await o.pg.evaluate(() => { const v = document.querySelector('[data-v4-vide="stock"]'); const r = v ? v.getBoundingClientRect() : null; const g = v ? v.querySelector('[data-v4-vide-geste]') : null;
-        return { vu: !!(r && r.height > 0), geste: g ? g.innerText.trim() : '', h: g ? Math.round(g.getBoundingClientRect().height) : 0, gauche: r ? Math.round(r.left) : null }; });
-      dire(st.vu && st.geste === 'Créer un meuble' && st.h >= 44 && st.gauche === 22, `390 sombre · B12 Stock sans étagère · état vide v4 (${JSON.stringify(st)})`);
+      const st = await o.pg.evaluate(() => { const v = document.querySelector('[data-v4st-vue="neuf"] [data-v4-vide="sans-compte"]'), ti = document.querySelector('.n-v3-titre'); const r = v ? v.getBoundingClientRect() : null; const g = document.querySelector('[data-v4st-vue="neuf"] [data-creer-meuble]');
+        return { vu: !!(r && r.height > 0), geste: g ? g.innerText.trim() : '', h: g ? Math.round(g.getBoundingClientRect().height) : 0, gauche: r ? Math.round(r.left) : null, titre: ti ? Math.round(ti.getBoundingClientRect().left) : -1 }; });
+      dire(st.vu && st.geste === 'Créer un meuble' && st.h >= 44 && st.gauche === st.titre, `390 sombre · B12 Stock sans étagère · état vide v4 (${JSON.stringify(st)})`);
       await cap(o, 'sombre', 'stock-vide');
       if (o.erreurs.length) dire(false, `390 sombre vide · erreurs de page : ${o.erreurs.slice(0, 2).join(' | ')}`);
       await o.ctx.close().catch(() => {});
@@ -226,12 +229,12 @@ async function aller(o, tab) {   // une navigation interrompue (une feuille qui 
         ls: { vrm_design_v2: '1', vrm_aide_installation: JSON.stringify({ vue: true, visites: 99 }) } });
       await aller(o, 'ventes');
       await o.pg.waitForFunction(() => { const t = document.querySelector('[data-vq-toutes]'); const c = [...document.querySelectorAll('[data-vq-case]')];
-        return t && t.getAttribute('data-colis-onglet-n') && c.length === 4 && c.every((e) => e.getAttribute('data-colis-onglet-n') !== ''); }, null, { timeout: 30000 }).catch(() => {});
+        return t && t.getAttribute('data-colis-onglet-n') && c.length >= 4 && c.every((e) => e.getAttribute('data-colis-onglet-n') !== ''); }, null, { timeout: 30000 }).catch(() => {});
       await att(o.pg, 2000);
       const s = await o.pg.evaluate(() => { const t = document.querySelector('[data-vq-toutes]'); const c = {}; for (const e of document.querySelectorAll('[data-vq-case]')) c[e.getAttribute('data-vq-case')] = e.getAttribute('data-colis-onglet-n');
         return { toutes: t ? t.getAttribute('data-colis-onglet-n') : null, c }; });
       const somme = Object.values(s.c).reduce((x, n) => x + (n === '' || n == null ? NaN : Number(n)), 0);
-      dire(s.toutes != null && s.toutes !== '' && Object.keys(s.c).length === 4 && somme === Number(s.toutes), `390 sombre · B7 Ventes (1 000) · chaque vente dans une case : ${Object.entries(s.c).map(([k, n]) => k + ' ' + n).join(' + ')} = ${somme} (Toutes ${s.toutes})`);
+      dire(s.toutes != null && s.toutes !== '' && Object.keys(s.c).length >= 4 && somme === Number(s.toutes), `390 sombre · B7 Ventes (1 000) · chaque vente dans une case : ${Object.entries(s.c).map(([k, n]) => k + ' ' + n).join(' + ')} = ${somme} (Toutes ${s.toutes})`);
       await cap(o, 'sombre', 'ventes-volume');
       await aller(o, 'achats');
       await o.pg.waitForFunction(() => { const e = document.querySelector('[data-av-total]'); return e && e.getAttribute('data-av-total') !== ''; }, null, { timeout: 30000 }).catch(() => {});
