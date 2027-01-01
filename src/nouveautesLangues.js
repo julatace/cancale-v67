@@ -42,6 +42,12 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     it: ['eBay: spese, tasse e mese corretti', 'Una vendita fuori dal mese ora è indicata.'],
     de: ['eBay: Gebühren, Steuer und Monat korrigiert', 'Ein nicht gezählter Verkauf wird jetzt genannt.'],
   },
+  'ebay-vers-vinted-complet': {
+    en: ['From eBay to Vinted: all your listings', 'Even without a number; the Vinted category is suggested, you check it.'],
+    es: ['De eBay a Vinted: todos tus anuncios', 'Incluso sin número; la categoría de Vinted se propone, tú la compruebas.'],
+    it: ['Da eBay a Vinted: tutti i tuoi annunci', 'Anche senza numero; la categoria Vinted è proposta, tu la controlli.'],
+    de: ['Von eBay zu Vinted: alle deine Anzeigen', 'Auch ohne Nummer; die Vinted-Kategorie wird vorgeschlagen, du prüfst sie.'],
+  },
   'vers-ebay-categories': {
     en: ['From Vinted to eBay: every category', 'The eBay category is suggested; you confirm or change it.'],
     es: ['De Vinted a eBay: todas las categorías', 'La categoría de eBay se propone; tú la confirmas o la cambias.'],
