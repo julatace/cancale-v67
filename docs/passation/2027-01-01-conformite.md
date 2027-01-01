@@ -126,3 +126,19 @@ Une seule agit : la boutique d'abord, sinon la plus récente (règle `copieGagne
 Banc : `ext-nouvel-utilisateur.cjs --seul=deux` (D0 à D16), la vraie 5.823.2 à côté du paquet fabriqué. Limites : une version
 d'avant la 5.775 n'entend pas l'annonce (l'app, elle, passe en lecture seule dès que deux extensions répondent) ; si la copie de la
 boutique n'est pas connectée à VRM, aucune des deux n'agit.
+
+## Contrôle « comme un examinateur de Google » (1er janv., soir)
+
+Le zip publié (5.825.0) et le paquet refait avec les corrections ci-dessous (à publier en 5.826.0) ont été déballés et essayés dans Chromium.
+Règles lues par les extraits de la recherche seulement : `developer.chrome.com` n'est pas ouvert depuis l'atelier de Claude.
+
+- **Autorisations** : les onze servent (appel trouvé dans le code du zip ; `unlimitedStorage` est un quota, sans appel). Aucune retirée, aucune ajoutée.
+- **Corrigé, paquet de la boutique** : `web_accessible_resources` ne nomme plus Leboncoin ni Vestiaire (`manifesteBoutique`).
+- **Corrigé, code lisible** : `vrm-gestion-regles.js` n'est plus sur une ligne de 93 000 caractères (136 ⇒ 180 Ko) ; l'adresse `cdn.jsdelivr.net`, jamais
+  appelée par l'extension, ne voyage plus dans `vrm-tampon-app.js`.
+- **Corrigé, textes** : « pause de prudence » au lieu de « pause de discrétion », « Vinted peut limiter ton compte » au lieu de « te repérer » (5 langues).
+- **Corrigé, deux VRM** : sur un ordinateur lent, la carte de la boutique redemande sans limite de temps si elle doit remplacer l'ancienne (elle abandonnait après 20 essais).
+- **Politique** (`/legal/extension.html`) : ce qui n'existe que dans la version à la main est nommé ; la page de désinstallation est dite ; résumé en anglais.
+  Elle doit être EN LIGNE avant le dépôt.
+- **Essayé** : accueil, connexion, refus, accord, pannes, langues, mise à jour, deux VRM, parcours complet app + extension ; la vraie fenêtre
+  d'autorisation de Chrome pour eBay et Kops, refusée puis acceptée.

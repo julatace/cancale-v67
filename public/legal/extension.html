@@ -39,11 +39,11 @@
 <tr><td>vinted.fr, vinted.com, vinted.it, vinted.de, vinted.be, vinted.nl, vinted.es, vinted.pt, vinted.at, vinted.lu, vinted.ie, vinted.fi, vinted.sk, vinted.lt, vinted.gr, vinted.hr</td><td>Tes comptes Vinted : lire ton activité, exécuter les actions que tu demandes.</td></tr>
 <tr><td>vinted.net</td><td>Les photos de tes annonces Vinted (serveur d’images de Vinted), pour les joindre à la même annonce ailleurs.</td></tr>
 <tr><td>svc-shipping-labels.s3.amazonaws.com, svc-shipping-labels.s3.eu-central-1.amazonaws.com, svc-shipping-labels.s3-eu-central-1.amazonaws.com</td><td>Le stockage Amazon où Vinted dépose ses bordereaux PDF : l’extension télécharge celui d’une vente pour le ranger avec elle. Aucun autre stockage d’Amazon.</td></tr>
-<tr><td>amazonaws.com (facultatif, demandé avec Vestiaire Collective)</td><td>Vestiaire Collective dépose le bordereau PDF d’une vente sur un stockage Amazon (adresse qu’il donne) : l’extension ne demande que cette adresse, un fichier PDF.</td></tr>
-<tr><td>Facultatif, sur ton autorisation : leboncoin.fr</td><td>Tes comptes Leboncoin.</td></tr>
+<tr><td>amazonaws.com (facultatif, demandé avec Vestiaire Collective ; version installée à la main seulement, absent de la version du Chrome Web Store)</td><td>Vestiaire Collective dépose le bordereau PDF d’une vente sur un stockage Amazon (adresse qu’il donne) : l’extension ne demande que cette adresse, un fichier PDF.</td></tr>
+<tr><td>Version installée à la main seulement (absent de la version du Chrome Web Store), facultatif, sur ton autorisation : leboncoin.fr</td><td>Tes comptes Leboncoin.</td></tr>
 <tr><td>Facultatif, sur ton autorisation : ebay.fr, ebay.com, ebay.de, ebay.it, ebay.es</td><td>Tes comptes eBay : préparer une annonce depuis VRM, récupérer l’étiquette d’envoi d’une vente.</td></tr>
 <tr><td>Facultatif, sur ton autorisation : i.ebayimg.com</td><td>Les photos de tes annonces eBay : seulement l’empreinte d’une photo (jamais l’image, sans cookie), pour reconnaître la même photo qu’une annonce Vinted.</td></tr>
-<tr><td>Facultatif, sur ton autorisation : vestiairecollective.com</td><td>Tes comptes Vestiaire Collective.</td></tr>
+<tr><td>Version installée à la main seulement (absent de la version du Chrome Web Store), facultatif, sur ton autorisation : vestiairecollective.com</td><td>Tes comptes Vestiaire Collective.</td></tr>
 <tr><td>mondialrelay.fr, mondialrelay.be, ws.chronopost.fr, carrier.vintedgo.com ; et les pages de suivi chronopost.fr et vintedgo.com</td><td>Lire le statut public des colis que tu attends. Sur les pages de suivi, l’extension lit seulement l’<b>adresse</b> de la page (le n° de suivi), jamais son contenu.</td></tr>
 <tr><td>vrm.center</td><td>L’app VRM, qui commande l’extension.</td></tr>
 <tr><td>lgonxzrzjcqthjtbdpzo.supabase.co</td><td>La base de données de VRM, où ton espace est rangé (Union européenne, Irlande).</td></tr>
@@ -94,9 +94,23 @@
 <p>Dans le stockage de l’extension (<code>storage.local</code>) : ta session VRM, les compteurs du plafond d’actions, les commandes en attente, les dates de ses tâches, tes accords (session Vinted, risque des plateformes) et des copies de lecture qui évitent de relire les sites. Tout disparaît quand tu désinstalles l’extension.</p>
 
 <h2>7. Arrêter</h2>
-<p>« Retirer l’accord » (session Vinted) efface tout de suite de la base les jetons de tous tes comptes Vinted ; si la base ne répond pas, l’extension le dit et réessaie seule. Cet accord vaut pour ton compte VRM, pas pour les autres personnes qui utilisent le même navigateur. « Se déconnecter » dans la fenêtre de l’extension arrête tout envoi vers VRM. Désinstaller l’extension l’arrête définitivement. Les données déjà rangées dans ton espace VRM suivent la <a href="/legal/confidentialite.html">politique de confidentialité de VRM</a> (durée de conservation, export, suppression, tes droits) ; écris à <span data-e="email"></span> pour toute question.</p>
+<p>« Retirer l’accord » (session Vinted) efface tout de suite de la base les jetons de tous tes comptes Vinted ; si la base ne répond pas, l’extension le dit et réessaie seule. Cet accord vaut pour ton compte VRM, pas pour les autres personnes qui utilisent le même navigateur. « Se déconnecter » dans la fenêtre de l’extension arrête tout envoi vers VRM. Désinstaller l’extension l’arrête définitivement. Installée depuis le Chrome Web Store, sa désinstallation ouvre une page de vrm.center qui te dit quoi faire ensuite : son adresse porte seulement l’identifiant public de l’extension et son numéro de version, rien sur toi. Les données déjà rangées dans ton espace VRM suivent la <a href="/legal/confidentialite.html">politique de confidentialité de VRM</a> (durée de conservation, export, suppression, tes droits) ; écris à <span data-e="email"></span> pour toute question.</p>
 
 <h2>8. Utilisation limitée</h2>
+<h2 id="english" lang="en">9. Summary in English</h2>
+<div lang="en">
+<p>This summary describes the Chrome Web Store version. The French text above is the reference.</p>
+<ul>
+<li><strong>Purpose.</strong> VRM helps a reseller manage their own Vinted activity (listings, sales, purchases, parcels, messages) and, if they allow it, their eBay listings.</li>
+<li><strong>Consent first.</strong> Nothing from a Vinted account is stored in VRM before the user answers “Yes” in the extension’s panel. Sharing the Vinted session is a second, separate question. Both answers can be changed at any time.</li>
+<li><strong>What is read, after consent.</strong> The user’s own listings, sales, purchases, messages, offers, favourites, reviews, wallet balances, social contributions shown by Vinted, shipping labels, pickup codes, and the buyer’s name and address when an order or a label carries them; Vinted session cookies, to know which account is signed in and to act only for it.</li>
+<li><strong>Where it goes.</strong> To the user’s own VRM space (Supabase database in the European Union, VRM servers on Vercel). Tracking numbers go to the carrier concerned. Listing photos and texts, and the last messages when a reply is drafted, go to Google’s Gemini API only for the online AI of the paid plans, when the user asks for it or has turned on an automation that uses it.</li>
+<li><strong>Optional access.</strong> eBay sites, and the buying tools Kops and Souk, are asked for by Chrome only when the user turns that feature on.</li>
+<li><strong>Never.</strong> No sale of data, no advertising, no profiling, no credit scoring, no remote code, no browsing history, no password of the selling sites. No message is sent automatically to another person.</li>
+<li><strong>Limited Use.</strong> The use of information received from Chrome APIs adheres to the Chrome Web Store User Data Policy, including the Limited Use requirements.</li>
+<li><strong>Stop and delete.</strong> Withdraw consent in the panel, sign out, or remove the extension. Export and deletion of stored data: see the <a href="/legal/confidentialite.html">privacy policy</a>.</li>
+</ul>
+</div>
 <p>L’utilisation des informations reçues des API du navigateur (Chrome, Edge, Firefox) respecte la politique relative aux données utilisateur du Chrome Web Store, y compris ses exigences d’utilisation limitée, et les règles des modules de Mozilla et de Microsoft : ces données servent uniquement à faire fonctionner VRM pour toi.</p>
 
 </main>
