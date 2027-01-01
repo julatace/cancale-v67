@@ -6,6 +6,12 @@
 // (`SITES_DEPUIS`), chaque nouveauté DOIT avoir ses quatre traductions (scripts/audit-quoi-de-neuf.cjs).
 // Chargé avec src/nouveautes.js (à la demande), jamais au démarrage.
 export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
+  'scan-bordereaux-tous': {
+    en: ['Scanner: Chronopost and Colissimo recognised', 'Even at an angle, even once the parcel has left.'],
+    es: ['Escáner: Chronopost y Colissimo reconocidos', 'Aunque esté torcido y el paquete ya haya salido.'],
+    it: ['Scanner: Chronopost e Colissimo riconosciuti', 'Anche di traverso, anche se il pacco è già partito.'],
+    de: ['Scanner: Chronopost und Colissimo erkannt', 'Auch schräg, auch wenn das Paket schon weg ist.'],
+  },
   'annonce-gros-plans': {
     en: ['Photos: close-ups stay untouched', 'The white background only applies to the whole item.'],
     es: ['Fotos: los primeros planos quedan intactos', 'El fondo blanco solo se aplica al artículo entero.'],
