@@ -105,3 +105,35 @@ ventes-avant-arriere-plan 1 692, lent-recharge 5 452. Relevé toucher par touche
 - `iphone-reprise` **B5** « menu ouvert, toucher E-mails y va et le ferme » : rouge.
 - `audit-revue-argent-resume` **R2** : déjà rouge sur `claude/v21-b`.
 - Messages : 0,8 lecture par minute (1,0 avant).
+
+## Soir du 1er janvier : vitesse mesurée, Favoris, feuilles partagées
+
+**« Première ouverture allégée » était bien une régression** (parcours-iphone, 390, ÷4, Chromium, passages alternés ; total des 63 étapes) : en ligne
+(7f9ea36e8f) 44,2 / 45,0 s · allégée (476a8f396b) 43,2 / 51,5 s, avec 2 rouges P3 · v23 (9ed1a4afad, allègement retiré) 43,8 / 47,4 s.
+Aucun WebKit ici : ce sont des mesures Chromium.
+
+| étape restée « plus lente » | ce que dit la mesure répétée |
+|---|---|
+| Ventes avant arrière-plan | bruit : médiane 3 348 ms avant (24 mesures), 2 730 ms sur v23 (15). Filet de 1,5 s coupé : aussi lent, innocent |
+| vente ouverte | bruit : 907/922 avant, 1 124/1 127/814 sur v23 |
+| Menu | le banc chronomètre la forme d'attente (0 entrée). Vraies entrées : 1 222 ms avant, 1 042 ms sur v23 (4 mesures) |
+
+Lenteur commune aux deux versions, **non corrigée** : « Vinted » rouvre le dernier onglet gardé (Messages) ; un toucher sur Ventes pendant ce temps
+attend la fin de son rendu (2 à 5 s, ÷4).
+
+**Favoris** (`PiloteFavoris.jsx`) : compte sans favori, un autre compte essayé. Avant : gris, « aucun favori », gris, liste. Après : gris, liste. 8 s au
+plus ; lecture ratée et choix du compte inchangés. Banc favoris-iphone I11 : rouge avant, vert après.
+
+**Achats recomposé quand sa feuille arrive** (`reperes-fixes`, WebKit en CI) : Vite ne fait attendre une feuille de style qu'au PREMIER morceau qui la
+demande ; le second se rendait sans sa mise en page. Corrigé à la construction (`scripts/_feuille-partagee.cjs`, tous les écrans), audit
+`audit-feuille-partagee`, profil `neuf-lent` : rouge avant (« Aujourd'hui » 15 → 29, la signature de la CI), vert après. À confirmer par la CI WebKit.
+
+**messages-favoris-21dec M2, favoris-iphone I8, favoris-centre C5** : un texte lu vide, à l'ordinateur pour M2. Cause PROBABLE, pas reproduite ici : la liste
+encore derrière la forme d'attente. « Prêt » exige maintenant une liste visible ; si M2 rougit encore, il nomme ce qui cache la ligne.
+
+**groupesPro** : publie vers le serveur 17 s après l'ouverture, aucun écran ne le lit à l'ouverture (report déjà annulé).
+
+### Vus, hors de la zone
+- `squelette-a-sa-place` : le banc ignore les os « ensos » ajoutés par 54a0be7d8f.
+- `attente-fixe`, `visuel-annonces` : mêmes rouges sur la version d'avant.
+- budget-vitesse « Ma journée (appareil neuf) » : 33 Ko au-dessus sur 476a8f396b, cause non prouvée ; plafond inchangé.
