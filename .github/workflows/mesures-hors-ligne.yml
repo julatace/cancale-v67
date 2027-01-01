@@ -1,10 +1,11 @@
 # LE MODE HORS LIGNE FILMÉ (31 déc. 2026, v19 — scripts/bancs/v19-hors-ligne.cjs). NON BLOQUANT : une mesure, pas un filet. À part de
-# « Vérifier avant fusion » : ses ~200 tâches passaient devant. Ne part que sur la branche du lot. Chaque saut (texte, distance
+# « Vérifier avant fusion » : ses ~200 tâches passaient devant. Ne part que sur la branche de mesure. Le code
+# d'avant (d94584286b) a été jugé au même banc : rouge (36 à 390, 45 à 1440, 31 déc. et 1er janv.). Chaque saut (texte, distance
 # haut-bas/gauche-droite, instant), chaque bloc gris, chaque mention est écrit dans le journal. Base INVENTÉE.
 name: Mesures hors ligne (non bloquant)
 on:
   push:
-    branches: [claude/v19-horsligne]
+    branches: [claude/v19-horsligne-mesure]
   workflow_dispatch:
 concurrency:
   group: mesures-hors-ligne-${{ github.ref }}
@@ -19,7 +20,6 @@ jobs:
       matrix:
         include:
           - { nom: apres, ref: '' }
-          - { nom: avant, ref: d94584286b9ccf268e7f2296e51a74f6340216f5 }
     steps:
       - uses: actions/checkout@v4
         with:
@@ -49,7 +49,6 @@ jobs:
           - { nom: sans réseau, dist: apres, cas: 'froid,passage', ecrans: 'journee,annonces,ventes,achats,retraits,messages,compta,garage' }
           - { nom: coupure et retour, dist: apres, cas: 'coupure,deconnexion', ecrans: 'journee,ventes,retraits' }
           - { nom: panne et lenteur, dist: apres, cas: 'panne,lent', ecrans: 'journee,annonces,ventes,achats,retraits,messages,compta,garage' }
-          - { nom: AVANT (rouge attendu), dist: avant, cas: 'froid,passage,coupure,panne', ecrans: 'journee,ventes,achats,retraits' }
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
