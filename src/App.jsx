@@ -411,7 +411,7 @@ import { AnnoncesCacheesCtx } from './annoncesCachees.js';   // (23 nov., latenc
 // l'écran, gardée par compte VRM dans IndexedDB, montrée INERTE et datée à la place du squelette (src/CopieEcran.jsx).
 import { copieDAutreCase } from './achats/caseAchats.js';
 import { ongletVentesDepart, ecrireCaseVentes, caseDOnglet } from './ventes/caseVentes.js';   // (10 déc. après-midi) la case de Ventes : SON dernier choix
-import { contexteCopie } from './cleCopie.js';   // (31 déc.) la clé d'une copie d'écran : site, onglet, comptes, filtres, offre
+import { contexteCopie, ctxAPrendre } from './cleCopie.js';   // (31 déc.) la clé d'une copie d'écran : site, onglet, comptes, filtres, offre
 import { capturerCopie, ecrireCopie, perimerCopie, copieEnMemoire, copiesEnMemoire, copieMontrable, prechargerCopies, effacerCopiesEcrans, ECRANS_COPIE, chargerFeuillesCopie, copieAnnoncee } from './copieEcran.js';
 import { VueCopie } from './CopieEcran.jsx';
 // ⟦→ ecrans/PiecesEcrans.jsx #5⟧
@@ -33614,7 +33614,7 @@ function CaptureCopie({ uid, ecran, ctx = '', lireCtx = null, site = '' }) {   /
   const montre = useEcranMontre();
   React.useEffect(() => {
     if (!complet || !montre || !uid || typeof document === 'undefined') return undefined;
-    let t = null, mort = false;
+    let t = null, mort = false, ctxVu = null;
     const racine = () => { try { const a = document.querySelector(`[data-attente-ecran="${ecran}"][data-attente="pret"]`); const r = a && a.lastElementChild; return r && !r.classList.contains('vrm-attente-cache') && !r.closest('[data-copie-ecran]') ? r : null; } catch (_) { return null; } };
     // La largeur de la fenêtre quand l'écran s'est ouvert : une page qui se ferme (ou cachée) peut annoncer une fenêtre
     // de 0 px — rien n'est alors relu (une copie mesurée dans une fenêtre fausse serait coupée n'importe où).
@@ -33623,15 +33623,19 @@ function CaptureCopie({ uid, ecran, ctx = '', lireCtx = null, site = '' }) {   /
       t = null; if (mort || perimee) return;
       if (sortie === true && Date.now() - DERNIER_GESTE < 1700) return;   // (31 déc.) un choix touché à l'instant n'est pas encore rangé : on ne saurait pas dire ce que la copie montre
       if (sortie !== true && Date.now() - DERNIER_GESTE < GESTE_CALME_MS) { t = setTimeout(auRepos, GESTE_CALME_MS); return; }
-      if (typeof lireCtx === 'function' && lireCtx() !== ctx) { t = setTimeout(auRepos, 1500); return; }
+      // (31 déc.) L'écran a rangé un choix sur l'appareil SANS que la coque se redessine : `ctx` restait l'ancien et la copie n'était JAMAIS prise. La même clé relue
+      // deux fois de suite (1,5 s, sans geste ni changement à l'écran entre-temps : `bientot` repart à zéro) est celle de ce qui est montré.
+      const quoi = ctxAPrendre(ctx, typeof lireCtx === 'function' ? lireCtx() : ctx, ctxVu); ctxVu = quoi.vu;
+      if (quoi.prendre == null) { if (sortie !== true) t = setTimeout(auRepos, 1500); return; }
+      const ctxPris = quoi.prendre;
       const r = racine(); if (!r) return;
       // Sans abonnement (aperçu flouté) : rien n'est rangé, et ce qui l'était part.
       if (r.closest('[data-apercu]')) { effacerCopiesEcrans(); return; }
       if (!largeur0 || Math.abs((window.innerWidth || 0) - largeur0) > 2 || (window.innerHeight || 0) < 200) return;
       const theme = document.documentElement.getAttribute('data-theme') || '';
       const coque = document.visibilityState === 'visible' ? (r.closest('.vrm-app-shell') || r.closest('[data-n-coque]')) : null;
-      const c = capturerCopie(r, { owner: uid, ecran, ctx, maintenant: Date.now(), largeur: window.innerWidth || 0, theme, coque });
-      if (c && !copieDAutreCase(c, ecran)) { ecrireCopie({ ...c, site: siteRef.current }); COPIES_FRAICHES.add(ecran + '|' + ctx); }   // (27 déc., vitesse) l'écran quitté sur un AUTRE onglet n'écrase pas la bonne copie : elle ne serait jamais montrée
+      const c = capturerCopie(r, { owner: uid, ecran, ctx: ctxPris, maintenant: Date.now(), largeur: window.innerWidth || 0, theme, coque });
+      if (c && !copieDAutreCase(c, ecran)) { ecrireCopie({ ...c, site: siteRef.current }); COPIES_FRAICHES.add(ecran + '|' + ctxPris); }   // (27 déc., vitesse) l'écran quitté sur un AUTRE onglet n'écrase pas la bonne copie : elle ne serait jamais montrée
     };
     // (8 déc., cases-fixes-2) Une ligne d'état gardée pour la prochaine ouverture (src/EtatLecture.jsx) : la copie part, et
     // rien n'est recopié pendant cette visite (l'écran montré n'a pas la ligne que la prochaine ouverture aura).
@@ -33642,13 +33646,15 @@ function CaptureCopie({ uid, ecran, ctx = '', lireCtx = null, site = '' }) {   /
     let depuis = 0;
     const auRepos = () => { depuis = 0; try { (window.requestIdleCallback || ((f) => setTimeout(f, 0)))(() => prendre(false), { timeout: 2000 }); } catch (_) { prendre(false); } };
     ECRANS_OUVERTS.add(ecran); COPIES_FRAICHES.delete(ecran + '|' + ctx);
-    const bientot = (ms = 2500) => { COPIES_FRAICHES.delete(ecran + '|' + ctx);   // 2,5 s de calme : pas entre deux arrivées de lecture
+    const bientot = (ms = 2500) => { COPIES_FRAICHES.delete(ecran + '|' + ctx); if (ctxVu) COPIES_FRAICHES.delete(ecran + '|' + ctxVu); ctxVu = null;   // 2,5 s de calme : pas entre deux arrivées de lecture
       const now = Date.now();
       if (!depuis) depuis = now;
       if (t && now - depuis >= CAPTURE_ATTENTE_MAX_MS) return;   // déjà prévue, et assez attendu : on ne la repousse plus
       if (t) clearTimeout(t); t = setTimeout(auRepos, Math.min(ms, Math.max(0, depuis + CAPTURE_ATTENTE_MAX_MS - now)));
     };
-    bientot(1500);   // (31 déc., v19) 1,5 s après l'écran montré (4 s avant : un onglet regardé 5 s n'avait AUCUNE copie, l'aperçu du toucher suivant était gris) — (30 nov., copie fraîche) avant, 4 s après l'écran montré, puis 2,5 s de calme : pas au milieu de son remplissage
+    // (31 déc., CI 1512) La prise bloque ~160 ms : à 1,5 s, elle tombait sur le toucher suivant (l'onglet s'allumait en 178 ms au lieu de 14). Tôt SEULEMENT quand cet
+    // écran n'a encore aucune copie ; sinon 4 s, comme avant.
+    bientot(copieEnMemoire(uid, ecran, ctx) ? 4000 : 1500);   // (31 déc., v19) 1,5 s après l'écran montré (4 s avant : un onglet regardé 5 s n'avait AUCUNE copie, l'aperçu du toucher suivant était gris) — (30 nov., copie fraîche) avant, 4 s après l'écran montré, puis 2,5 s de calme : pas au milieu de son remplissage
     let obs = null;
     try { const r = racine(); if (r) { obs = new MutationObserver(() => bientot()); obs.observe(r, { subtree: true, childList: true, characterData: true }); } } catch (_) {}
     const cache = () => { if (document.visibilityState === 'hidden') prendre(true); };

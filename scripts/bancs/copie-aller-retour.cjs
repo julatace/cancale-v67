@@ -35,7 +35,7 @@ const LARGEURS = String(process.env.LARGEURS || '390,1512').split(',').map(Numbe
 const sonde = () => { window.__vus = []; let der = '';
   const f = () => { try {
     const vis1 = (e) => { if (!e || !e.getClientRects().length || e.closest('[hidden],.vrm-attente-cache,[data-ecran-cache]')) return false; const r = e.getBoundingClientRect(); return r.height > 2 && r.bottom > 0 && r.top < innerHeight; };
-    const esp = ((document.querySelector('[data-barre-espace]:not([data-copie-ecran] *)') || {}).getAttribute || (() => '')).call(document.querySelector('[data-barre-espace]:not([data-copie-ecran] *)'), 'data-barre-espace') || '';
+    const esp = ((document.querySelector('[data-barre-espace]:not([data-copie-ecran] *)') || {}).getAttribute || (() => '')).call(document.querySelector('[data-barre-espace]:not([data-copie-ecran] *)'), 'data-barre-espace') || (document.querySelector('[data-n-laterale] [data-espace-site][aria-current="page"]') || { getAttribute: () => '' }).getAttribute('data-espace-site') || '';
     const S = new Set(); for (const c of [document.querySelector('#root'), document.getElementById('vrm-apercu'), document.getElementById('vrm-demarrage')]) { if (!c || !/(VINT|EBAY)SEUL/.test(c.textContent)) continue; const w = document.createTreeWalker(c, 4);
       for (let n = w.nextNode(); n; n = w.nextNode()) { const m = /(VINT|EBAY)SEUL/.exec(n.nodeValue); if (!m) continue; const e = n.parentElement; if (!vis1(e)) continue; S.add((e.closest('[data-apercu-instant]') ? 'aperçu' : e.closest('[data-copie-ecran]') ? 'copie' : 'vrai') + ':' + (m[1] === 'VINT' ? 'vinted' : 'ebay')); } }
     const L = [...S].sort();
