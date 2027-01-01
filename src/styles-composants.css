@@ -262,6 +262,8 @@ html body .vrm-garde-ecran-erreur { margin: 8px 0 0; font: 400 12px/1.4 ui-monos
   position: fixed; inset: 0; z-index: 20000; display: flex; align-items: center; justify-content: center;
   padding: 16px; padding-bottom: calc(16px + env(safe-area-inset-bottom)); background: rgba(0, 0, 0, .32);
 }
+/* (1er janv. 2027) la pilule « nouvelle version » (MettreAJourVRM) : ni voile ni page bloquée derrière elle. */
+.vrm-garde-feuille:has(> [data-maj-ile]) { background: none; -webkit-backdrop-filter: none; backdrop-filter: none; pointer-events: none; }
 .vrm-garde-feuille .vrm-garde-ecran { max-width: 480px; width: 100%; }
 /* (13 nov., lot 55) Quatre gestes (+ « Écrire au support ») : un par ligne au téléphone, jamais un libellé coupé. */
 @media (max-width: 767px) { .vrm-garde-ecran-gestes { flex: 1 1 100%; } .vrm-garde-ecran-gestes { align-items: center; } .vrm-garde-ecran-gestes .vrm-b { flex: 1 1 100%; } }

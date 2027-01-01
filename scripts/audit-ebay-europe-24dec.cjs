@@ -143,7 +143,7 @@ async function verifier(R) {
   const rr = await vig.noterRetireesParEbay({ owner: OWNER, suffixe: '', token: 't', avant, liste, maintenant: Date.parse('2026-12-24T10:00:00Z') }, deps);
   const L = lignes.get('ebay_retirees_ebay') || {};
   dit('R1 seule la fin décidée PAR eBAY (AdminEnded=true) est rangée « retirée par eBay »', rr.fait === true && Object.keys(L.items || {}).join(',') === '110000000001', L.items);
-  dit('R2 son motif est celui que la Conformité d’eBay écrit, sa date celle d’eBay', (L.items || {})['110000000001'] && L.items['110000000001'].motif === 'Informations de sécurité du produit manquantes.' && L.items['110000000001'].fin === '2026-12-23T18:12:00.000Z');
+  dit('R2 la date est celle d’eBay ; le motif reste vide (la Conformité d’eBay est arrêtée : rien n’est inventé)', (L.items || {})['110000000001'] && !L.items['110000000001'].motif && L.items['110000000001'].fin === '2026-12-23T18:12:00.000Z');
   dit('R3 finie par le vendeur, encore en ligne, terminée sans mot d’eBay : rien (jamais déduit d’une absence)', !(L.items || {})['110000000002'] && !(L.items || {})['110000000003'] && !(L.items || {})['110000000005']);
   dit('R4 une relecture ratée garde l’annonce « à vérifier » (jamais conclue)', !!(L.aVerifier || {})['110000000004'] && !(L.items || {})['110000000004']);
   dit('R5 au plus 5 relectures par passage, en GetItem (lecture seule)', appels.length <= 5 && appels.every((a) => a === 'GetItem'), appels);

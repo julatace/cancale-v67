@@ -60,7 +60,7 @@ button.ra-zone { cursor: pointer; } .ra-geste-place { flex: none; display: flex;
 .ra-3l .ra-etat { padding: 0 8px; line-height: 18px; margin-left: auto; }
 .ra-logo-vide { width: 16px; height: 16px; box-sizing: border-box; align-items: center; justify-content: center; border: 1px dashed currentColor; border-radius: 4px; font: 600 10px/1 var(--n-police); }
 .ra-compte { display: inline-flex; align-items: center; gap: 6px; min-width: 0; } .ra-compte > :first-child:not(.ra-compte-nom) { flex: none; }
-.ra-compte-nom { min-width: 0; overflow: hidden; text-overflow: ellipsis; } .ra-outil { flex: none; display: inline-flex; }
+.ra-compte-nom { min-width: 0; white-space: normal; overflow-wrap: anywhere; } .ra-outil { flex: none; display: inline-flex; }
 .ra-l3 > .ra-date { flex: none; margin-left: auto; padding-left: 8px; font-size: 13px; line-height: 18px; }
 /* « Arrive demain / aujourd'hui » : le seul plein de la liste ; « En route » reste un mot teinté, sans fond. */
 .ra-etat[data-ra-ton="arrive"] { background: var(--n-teal); color: var(--n-v3-surface, #fff); }

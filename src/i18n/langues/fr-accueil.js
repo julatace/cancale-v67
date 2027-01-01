@@ -23,6 +23,7 @@ export default {
   "maj.horsLigne.court": "Reconnecte-toi, puis réessaie.",   // (17 déc.) une phrase visible (§7) ; le détail sous « Pourquoi ? »
   "maj.pourquoi": "Pourquoi ?",
   "maj.bouton": "Mettre à jour",
+  "maj.ile": "Nouvelle version de VRM",
   "maj.ecran.titre": "Cet écran ne s’est pas chargé",
   "maj.ecran.texteMeme": "Ta version de VRM est à jour. Recharge pour l’ouvrir ; tes données ne bougent pas.",
   "maj.ecran.texte": "Recharge pour l’ouvrir ; tes données ne bougent pas.",

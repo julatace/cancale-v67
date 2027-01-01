@@ -10,7 +10,7 @@
 //   politiques  politiques de RETOUR et d'EXPÉDITION posées chez eBay (route `parametres`, `politiquesLues`) — §2.8 : VRM ne pose
 //               jamais « livraison gratuite » ni n'achète d'étiquette ; il dit seulement si elles existent ;
 //   annonce     au moins une annonce en ligne (`ebay_listings`, `annoncesEnLigneDe`) ;
-//   conformes   aucune annonce « à corriger » selon eBay (Compliance : caractéristiques, photos, titres — `sante.aCorriger`) ;
+//   conformes   aucune annonce « à corriger » (caractéristiques exigées par eBay et absentes — `sante.aCorriger`, lu à l'écran Santé) ;
 //   envois      rien à expédier en attente (la règle `colisEbay` de l'app : `aExpedier`) ;
 //   offres      aucune offre en attente de réponse (`tableau.offres`) ;
 //   messages    aucune question d'acheteur sans réponse (`tableau.messages`) ;

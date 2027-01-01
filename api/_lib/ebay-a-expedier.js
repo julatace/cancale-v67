@@ -130,6 +130,15 @@ export function relaisEbay(o) {
   const c = codes.find((x) => RELAIS_CODE.test(x));
   return c ? { relais: true, service: c.slice(0, 60) } : { relais: false, service: codes[0].slice(0, 60) };
 }
+// (1er janv. 2027, v24) QUI FOURNIT L'ÉTIQUETTE, LU ET NON SUPPOSÉ : `lineItems[].program.ebayShipping.shippingLabelProvidedBy`
+// (Fulfillment API : « If EBAY, this order is managed by eBay shipping and a free shipping label created by eBay is downloadable
+// by the seller via the eBay website » — le PDF n'est donné par AUCUNE route publique). 'ebay' ou null (pas dit, ou une valeur
+// que la documentation ne nomme pas : rien n'est affirmé).
+export function etiquetteDe(o) {
+  const v = (Array.isArray(o && o.lineItems) ? o.lineItems : []).map((l) => String((l && l.program && l.program.ebayShipping && l.program.ebayShipping.shippingLabelProvidedBy) || '').toUpperCase()).filter(Boolean);
+  if (!v.length) return null;
+  return v.every((x) => x === 'EBAY') ? 'ebay' : null;
+}
 export function colisEbay(orders, maintenant = Date.now()) {
   if (!Array.isArray(orders)) return null;
   const aPoster = [], nePasPoster = [], horsEnvoi = [], aVerifier = [], vus = new Set();
@@ -150,6 +159,7 @@ export function colisEbay(orders, maintenant = Date.now()) {
       destination: destinationEbay(o),
       envoi: envoiHorsUE(destinationEbay(o), o),
       relais: relaisEbay(o),
+      etiquette: etiquetteDe(o),
       ordre: o,                                       // la commande rangée (l'app y lit le N° par le SKU)
     };
     const cancel = String((o.cancelStatus && o.cancelStatus.cancelState) || '').toUpperCase();

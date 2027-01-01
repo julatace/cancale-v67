@@ -22,7 +22,7 @@ const quand = (t) => (Number.isFinite(Number(t)) && Number(t) > 0 ? (memeJour(t)
 
 // (23 déc., lot idees-dix) Ce qui est arrivé, en un mot : la sorte (vente, offre, contre-offre, question, retour, litige, fin
 // d'annonce, avis) et, pour un retour ou un avis, son étape ou sa note. PUR, exécuté par le banc.
-export const SORTES_DIRECT = Object.freeze(['vente', 'offre', 'contreoffre', 'message', 'retour', 'litige', 'fin', 'avis']);
+export const SORTES_DIRECT = Object.freeze(['vente', 'offre', 'contreoffre', 'message', 'retour', 'litige', 'fin', 'avis', 'annulation']);
 export function sorteTexte(e) {
   const s = e && SORTES_DIRECT.includes(e.sorte) ? e.sorte : 'message';
   if (s === 'avis' && e && ['positif', 'neutre', 'negatif'].includes(e.note)) return tr('edirect.avis.' + e.note);

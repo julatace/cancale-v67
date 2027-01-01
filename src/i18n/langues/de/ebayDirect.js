@@ -26,6 +26,7 @@ export default {
   "edirect.sorte.litige": "Fall",
   "edirect.sorte.fin": "Angebot beendet",
   "edirect.sorte.avis": "Bewertung erhalten",
+  "edirect.sorte.annulation": "Stornierung angefragt",
   "edirect.avis.positif": "Positive Bewertung",
   "edirect.avis.neutre": "Neutrale Bewertung",
   "edirect.avis.negatif": "Negative Bewertung",
