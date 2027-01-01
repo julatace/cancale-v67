@@ -41,8 +41,10 @@ export function emailSelonDroits(e, droits) {
 export function reponseSelonDroits(j, droits) {
   if (!j || typeof j !== 'object') return j;
   const r = { ...j, droits };
-  if (Array.isArray(j.emails)) r.emails = j.emails.map((e) => emailSelonDroits(e, droits));
-  if (j.email) r.email = emailSelonDroits(j.email, droits);
+  // (1er janv. 2027) « Achat via Kops » relie l'e-mail à un achat lu par un bot : Pro et Elite (l'index d'une ancienne offre reste en base).
+  const un = (e) => { const x = emailSelonDroits(e, droits); if (!x || !droits || droits.achats !== false || !x.achatOutil) return x; const { achatOutil, ...reste } = x; return reste; };
+  if (Array.isArray(j.emails)) r.emails = j.emails.map(un);
+  if (j.email) r.email = un(j.email);
   return r;
 }
 export const refusOffre = () => ({ ok: false, raison: 'offre', offre: OFFRE_MINIMALE.emails });
