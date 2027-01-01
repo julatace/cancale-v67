@@ -93,6 +93,8 @@ async function creer({ mutations = null } = {}) {
   };
   W.fraiche = () => { const r = (M.st.tables.app_data || []).find((x) => x.id === 'presence_' + APP); if (r) { r.data.atMs = Date.now(); r.data.at = new Date().toISOString(); } };
   W.contexte = async ({ largeur = 390, hauteur = 844, sombre = true, echelle = 2, reduit = false } = {}) => {
+    // (1er janv.) Le faux nuage garde le « clair » du passage d'avant et l'app le relit : « sombre » n'était pas jugé. L'apparence voulue y est posée aussi.
+    { const m = (M.st.tables.app_data || []).find((r) => r.id === 'main'); if (m && m.data) { m.data.vinted_dark = !!sombre; m.data.vrm_apparence = sombre ? 'sombre' : 'clair'; } }
     const mobile = largeur < 700;
     const ctx = await nav.newContext(Object.assign({ viewport: { width: largeur, height: hauteur }, timezoneId: 'Europe/Paris', locale: 'fr-FR', ignoreHTTPSErrors: true, serviceWorkers: 'block', reducedMotion: reduit ? 'reduce' : 'no-preference' }, mobile ? { isMobile: true, hasTouch: true, deviceScaleFactor: echelle } : {}));
     const s = M.ouvrir(M.USERS.get(U.email));
