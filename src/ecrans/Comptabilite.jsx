@@ -32184,7 +32184,8 @@ function Comptabilite({ besoins = null, filtreNatif = null, accounts, only, gara
             // à renvoyer, en route, l'historique (`rangerAchats`). Les filtres « Filtres » réduisent la liste avec la fonction même
             // qui compte leurs options.
             const detA = detailsAchats || null;
-            const lignesBrutes = lignesAchats();   // (17 déc., demarrage-leger) refait seulement si une de ses entrées change (cleLignesAchats)
+            const lignesLues = lignesAchats(), lignesBrutes = lignesLues === undefined && baseKO ? null : lignesLues;   // (1er janv. 2027) base en panne : « pas su » (null), plus « en lecture » — la brique du nombre restait grise pour toujours
+            // (17 déc., demarrage-leger) refait seulement si une de ses entrées change (cleLignesAchats)
             // L'identité de chaque point (une fois pour la liste) ; le point de la ligne prend son nom propre, son adresse ENTIÈRE.
             const idsPoints = Array.isArray(lignesBrutes) ? pointsDesAchats(lignesBrutes.filter((l) => l._lieu).map((l) => ({ id: l.cle, nom: l._lieu.nom, adresse: l._lieu.adresse, transporteur: l.champs.transporteur, pointId: l._lieu.pointId, sorte: l._lieu.sorte }))) : null;
             const libellesPoints = new Map();

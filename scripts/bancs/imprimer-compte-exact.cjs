@@ -158,6 +158,9 @@ async function ouvrir(b, { vp, sombre = false, ROWS, tab = 'ventes', graines = n
     return j([]);
   });
   await pg.route('**/api/**', (r) => r.fulfill({ status: 200, contentType: 'application/json', body: '{"pret":true}' }));
+  // (1er janv. 2027) L'offre est LUE : depuis le 31 déc. (a33208ad28, « une étiquette n'imprime JAMAIS un N° pas sûr : elle attend puis demande »), sans
+  // offre lue l'impression demande d'abord — jugé par audit-tampon-attend. Ce banc-ci juge ce qui part, chez un vendeur dont l'offre est connue.
+  await pg.route(/\/api\/.*mode=abonnement/, (r) => r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ ok: true, acces: true, statut: 'active', configure: true, plan: 'illimite', droits: { calculs: true } }) }));
   ctx.on('page', (p) => { if (p !== pg) p.close().catch(() => {}); });
   await pg.goto(`http://localhost:${PORT}/?tab=${tab}`, { waitUntil: 'domcontentloaded', timeout: 120000 });   // machine chargée : une ouverture lente n'est pas un défaut
   if (tab === 'ventes') await pg.waitForFunction(() => document.body.innerText.includes('N°40'), null, { timeout: 45000 }).catch(() => {});

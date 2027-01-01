@@ -801,6 +801,33 @@ async function allerRetirer(pg) {
       if (SHOTS) await o.pg.screenshot({ path: path.join(SHOTS, `${onglet}-390-telephone-fin.png`) }).catch(() => {});
       await o.ctx.close().catch(() => {});
     }
+    // V21 · (1er janv.) la place de « Comptes » ne se mesure jamais sur un titre encore VIDE (il rend 0 : « Comptes » à x = 8, puis 465 px).
+    // Un passage chargé sur quelques-uns le voyait : ici, le VRAI `suivreTitre`, un titre vide puis rempli, à coup sûr.
+    if (VUES.some((v) => v.startsWith('1512')) && ONGLETS.includes('achats')) {
+      const src = fs.readFileSync(path.join(__dirname, '..', '..', 'src', 'natif', 'panneau', 'index.jsx'), 'utf8'), i = src.indexOf('export function suivreTitre('), fn = i < 0 ? '' : src.slice(i, src.indexOf('\n}\n', i) + 2).replace('export ', '');
+      const c = await nav.newContext({ viewport: { width: 1512, height: 400 } }), pg = await c.newPage();
+      await pg.setContent('<div style="display:flex"><nav style="width:240px"></nav><main class="vrm-main" style="flex:1"><h1 style="height:30px"></h1><div id="barre" style="width:90px;height:20px"></div></main></div>');
+      const [vide, plein] = await pg.evaluate(async (f) => { const observerTaille = () => () => {}; const suivre = eval('(' + f + ')'); const m = document.querySelector('main'), lu = () => m.style.getPropertyValue('--px-titre-fin'), att = (ms) => new Promise((x) => setTimeout(x, ms));
+        suivre(document.getElementById('barre')); await att(150); const a = lu(); m.querySelector('h1').textContent = 'Achats'; await att(250); return [a, lu()]; }, fn).catch((e) => ['erreur ' + e, '']);
+      const bon = !vide && parseFloat(plein) > 20; dire(bon, `achats · 1512 · V21 titre encore vide : la place de « Comptes » n'est pas écrite, puis juste (${vide || 'rien'} → ${plein})`); if (!bon) defauts.push({ onglet: 'achats', vue: '1512', quoi: 'V21' });
+      await c.close().catch(() => {});
+    }
+    // V22 · (1er janv.) Achats note « cette case a une carte » aussi quand la carte n'est encore que sa place grise (son morceau arrive) ; sans carte, « non ».
+    // Un passage chargé sur quatre le voyait (la liste sautait de 192 px) : ici, le VRAI `lireFormeVue`, à coup sûr.
+    if (VUES.some((v) => v.startsWith('390')) && ONGLETS.includes('achats')) {
+      const src = fs.readFileSync(path.join(__dirname, '..', '..', 'src', 'attente', 'formesVues.js'), 'utf8').replace(/^import .*$/gm, '').replace(/^export /gm, '');
+      const c = await nav.newContext({ viewport: { width: 390, height: 800 } }), pg = await c.newPage(), lus = [];
+      for (const carte of ['<div class="apt-geo" style="height:180px"></div>', '<div class="apt-geo-place-gardee" style="height:180px"></div>', '']) {
+        await pg.setContent(`<main class="vrm-main" data-ecran="achats"><header class="n-barre-titre n-v3-tete" data-n-tete="" data-v3-tete="" style="height:60px"><h1>Achats</h1></header><section data-av3="retirer"><div class="av3-tel"><div class="apt-barre" style="height:52px;margin-top:30px"></div>${carte}</div></section></main>`);
+        lus.push(await pg.evaluate((code) => { try { const v = new Function(code + '\nreturn lireFormeVue("achats");')(); return v ? v.c : 'rien'; } catch (e) { return 'erreur ' + e; } }, src));
+      }
+      // V23 · la même place grise, la feuille de la carte pas encore arrivée : sombre en sombre, claire en clair.
+      const css = fs.readFileSync(path.join(__dirname, '..', '..', 'src', 'natif', 'ecrans', 'achats-tel.css'), 'utf8'), fonds = [];
+      for (const th of ['dark', 'light']) { await pg.setContent(`<html data-theme="${th}"><style>${css}</style><div class="apt-geo-place-gardee"></div></html>`); fonds.push(await pg.evaluate(() => getComputedStyle(document.querySelector('.apt-geo-place-gardee')).backgroundColor)); }
+      const lum = fonds.map((f) => (/\d+/.exec(f) || [NaN])[0] * 1), bonF = lum[0] < 60 && lum[1] > 200; dire(bonF, `achats · 390 · V23 la place de la carte a la couleur du thème avant même sa feuille (sombre ${fonds[0]}, clair ${fonds[1]})`); if (!bonF) defauts.push({ onglet: 'achats', vue: '390', quoi: 'V23' });
+      const bon = lus.join() === '1,1,0'; dire(bon, `achats · 390 · V22 la place de la carte est retenue : carte, place grise, rien (${lus.join(', ')} ; attendu 1, 1, 0)`); if (!bon) defauts.push({ onglet: 'achats', vue: '390', quoi: 'V22' });
+      await c.close().catch(() => {});
+    }
   } finally { await nav.close(); P.srv.close(); }
   console.log(`\n${defauts.length ? '❌' : '✅'} onglets v3 : ${juges} écrans jugés, ${defauts.length} défaut(s)${estWebkit ? ' (WebKit, iPhone 13)' : ' (Chromium, iPhone 13 émulé, encoche 47/34)'}`);
   process.exit(defauts.length || !juges ? 1 : 0);
