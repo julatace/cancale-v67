@@ -11,11 +11,14 @@
 //    adresse, TOUS déjà retirés chez le transporteur ;
 //  · un e-mail Vinted « Utilise le code B12345 » et la consigne au même code, retirée ;
 //  · 2 000 achats finis (le compte relu par Orion), 5 en route.
-// Exige (data-* et nombres, §6.4) : « À retirer · 3 » partout (publication, onglet, carte sombre) ;
-// le point « Maison du Journal » UNE fois ; les doubles possibles à part, jamais comptés ; Achats :
-// une seule carte de chiffres (pas de grille), Fournisseurs · Délai · Lots derrière « … », l'achat
-// livré et l'achat retiré chez le transporteur disent « Arrivé », « Voir plus — 60 affichés sur N »
-// avec N = tous les achats ; rien ne déborde ; aucune erreur. 390 tactile clair/sombre, 1512 clair/sombre.
+// Exige (data-* et nombres, §6.4), sur l'écran Achats d'aujourd'hui (les anciennes sections `.vrm-rpf-*` et la liste `.vrm-buy-row` ne sont plus rendues) :
+//  · « À retirer · 3 » : publication, onglet et point disent le même nombre ; les 3 n° de suivi, chacun UNE carte, au MÊME point. ⚠️ 21 déc. (Julien :
+//    « c'est que les numéros que tu prends », src/colis/retraitsNumeros.js) : le n° de suivi fait le colis — celui sans code se compte et dit
+//    « Code pas encore reçu » ; remplace la règle du 14 nov. (sans code ⇒ « à vérifier »), ce banc en attendait donc 2 ;
+//  · les 9 moitiés Vinted ne comptent jamais : 3 achats au point, chacun UNE fois sous « Aussi à ce point, d'après Vinted » (27 déc.), sur trois colis
+//    différents ; les 6 sans compte, sans n° ni code : nulle part ;
+//  · Achats : chaque achat dans UN onglet (5 + 3 + 2 + 2 001 = 2 011), l'achat livré et l'achat retiré chez le transporteur « À valider », la suite
+//    honnête (« Voir N de plus » ajoute N), la recherche ; rien ne déborde ; aucune erreur. 390 tactile clair/sombre, 1512 clair/sombre.
 // Lancer : npm run build ; BANC_PORT=8812 node scripts/bancs/achats-retraits.cjs  (SHOTS=dossier pour les captures)
 const path = require('path');
 let chromium;
@@ -23,7 +26,7 @@ try { ({ chromium } = require(path.join(__dirname, '..', '..', 'node_modules', '
 catch (_) { ({ chromium } = require('playwright')); }
 const { metaVersData } = require('./_meta.cjs');
 const fs = require('fs'), http = require('http');
-const DIST = process.env.DIST || path.join(__dirname, '..', '..', 'dist');
+const DIST = process.env.BANC_DIST || process.env.DIST || path.join(__dirname, '..', '..', 'dist');
 const PORT = Number(process.env.BANC_PORT || 8812);
 const SHOTS = process.env.SHOTS || '';
 const VUES = process.env.AR_VUES ? process.env.AR_VUES.split(',') : null;
@@ -81,8 +84,7 @@ const LIGNES = [
   { id: 'panel_colis_relais', data: {} },
   ...TRACKS,
 ];
-// 14 nov. (Julien) : AUCUN colis sans code dans « À retirer » — le colis « code à venir » passe dans « À vérifier ».
-const ATTENDU = 2;
+const SUIVIS = ['81000010', '81000011', '81000012'], ATTENDU = SUIVIS.length;   // 21 déc. : un n° de suivi = un colis, code lu ou pas
 let ko = 0, ok = 0;
 const dit = (c, m, d) => { if (c) ok++; else ko++; console.log((c ? '  ✅ ' : '  ❌ ') + m + (d ? ' — ' + d : '')); };
 const essaie = async (nom, f) => { try { await f(); } catch (e) { dit(false, nom, String(e.message || e).slice(0, 200)); } };
@@ -153,51 +155,32 @@ const deborde = (pg) => pg.evaluate(() => { const vis = (e) => { const r = e.get
     for (const [vp, sombre, nom] of [[{ width: 390, height: 844 }, false, '390-clair'], [{ width: 390, height: 844 }, true, '390-sombre'], [{ width: 1512, height: 982 }, false, '1512-clair'], [{ width: 1512, height: 982 }, true, '1512-sombre']]) {
       if (VUES && !VUES.includes(nom)) continue;
       console.log(`\n— Colis → À retirer · ${nom}`);
-      if (JEU === 'base') { const { ctx, pg, errs } = await ouvrir(b, vp, sombre, 'tab=cat_bord');
+      if (JEU === 'base') { const { ctx, pg, errs } = await ouvrir(b, vp, sombre, 'tab=achats');
         await essaie('retirer', async () => {
-          await pg.locator('[data-colis-section]').first().waitFor({ timeout: 30000 });
-          await pg.waitForFunction(() => { try { return !!JSON.parse(localStorage.getItem('vrm_colis_retirer') || 'null'); } catch (_) { return false; } }, null, { timeout: 25000 }).catch(() => {});
-          await pg.waitForTimeout(2500);
-          await pg.evaluate(() => window.dispatchEvent(new CustomEvent('vrm:aller', { detail: '?tab=retraits' }))); /* (11 nov., lot DJ3) « À retirer » est en tête d'Achats */ await pg.locator('[data-colis-section="achats"]').first().waitFor({ timeout: 30000 });
-          await pg.waitForTimeout(2000);
+          await pg.locator('[data-av-rangee]').first().waitFor({ timeout: 30000 });
+          await pg.waitForFunction((n) => { try { return JSON.parse(localStorage.getItem('vrm_colis_retirer') || 'null').total === n && document.querySelectorAll('[data-av-aussi-tx]').length > 0; } catch (_) { return false; } }, ATTENDU, { timeout: 20000 }).catch(() => {});
+          await pg.waitForTimeout(1500);
           const m = await pg.evaluate(() => {
-            const pub = JSON.parse(localStorage.getItem('vrm_colis_retirer') || 'null');
-            const attr = (s, a) => (document.querySelector(s) || { getAttribute: () => null }).getAttribute(a);
-            return {
-              pub: pub && { total: pub.total, aVerifier: pub.aVerifier, enVerification: pub.enVerification, colis: (pub.colis || []).map((c) => c[3]) },
-              // (11 nov., lot DJ3) Plus d'onglet « À retirer » ni de grande carte dans Achats : le nombre est porté par l'entrée
-              // « Achats » de la navigation (la même publication) — la règle (un nombre, le même partout) ne change pas.
-              onglet: attr('[data-badge-nav="achats"]', 'data-badge-n'), carte: pub ? String(pub.total) : null,
-              journal: [...document.querySelectorAll('.vrm-rpf-section:not(.is-repli) .vrm-rpf-point')].filter((p) => /journal/i.test((p.querySelector('.vrm-rpf-nom') || {}).textContent || '')).length,
-              lignesJournal: [...document.querySelectorAll('.vrm-rpf-section:not(.is-repli) .vrm-rpf-point [data-cc-carte]')].filter((l) => /journal/i.test(((l.closest('.vrm-rpf-point') || {}).textContent) || '')).length,
-              avenir: document.querySelectorAll('.vrm-rpf-section:not(.is-repli) [data-rp-code-a-venir]').length,
-              double: attr('[data-rp-section="double"]', 'data-rp-section-n'), verif: attr('.vrm-rpf-verifier', 'data-retirer-a-verifier'),
-              // (11 nov.) Les moitiés Vinted : « Comptés avec un autre colis » (titres) et celles finies avec leur témoin (sortis).
-              titresDouble: [...document.querySelectorAll('.vrm-rpf-double [data-rp-titre]')].map((l) => l.textContent.trim().slice(0, 40)),
-              sortisDoute: [...document.querySelectorAll('[data-sorti-via="doute"]')].map((l) => l.textContent.trim().slice(0, 200)),
-              texte: (document.querySelector('.vrm-main') || document.body).innerText,
-            };
+            const pub = JSON.parse(localStorage.getItem('vrm_colis_retirer') || 'null'), attr = (e, a) => (e ? e.getAttribute(a) : null);
+            const badge = document.querySelector('[data-badge-nav="achats"]'), codes = [...document.querySelectorAll('[data-av-rangee]')];
+            return { pub: pub && { total: pub.total, aVerifier: pub.aVerifier, enVerification: pub.enVerification, colis: (pub.colis || []).map((c) => c[3]), avec: pub.avec || [] },
+              onglet: attr(document.querySelector('[data-av3-tuile="retirer"]'), 'data-av-n'), badge: attr(badge, 'data-badge-n'),
+              points: [...document.querySelectorAll('[data-av-point]')].map((e) => [attr(e, 'data-av-point-nom'), attr(e.querySelector('[data-av-point-n]'), 'data-av-point-n'), e.querySelectorAll('[data-av-rangee]').length]),
+              cartes: codes.map((e) => ({ cle: attr(e, 'data-av-rangee'), code: attr(e, 'data-av-rangee-code'), tx: attr(e, 'data-av-rangee-tx'), compte: attr(e, 'data-av-compte'), sansCode: /Code pas encore reçu/.test(e.innerText), chiffres: !!e.querySelector('[data-av-code]'),
+                aussi: [...e.querySelectorAll('[data-av-aussi-tx]')].map((x) => attr(x, 'data-av-aussi-tx')) })),
+              texte: (document.querySelector('.vrm-main') || document.body).innerText };
           });
-          dit(m.pub && m.pub.total === ATTENDU, `le nombre publié (vrm_colis_retirer) = ${ATTENDU} (les Mondial Relay disponibles seuls)`, JSON.stringify(m.pub));
-          dit(m.onglet === String(ATTENDU) && m.carte === String(ATTENDU), `« À retirer · ${ATTENDU} » : la pastille d’Achats et la publication disent le même nombre`, `${m.onglet}/${m.carte}`);
-          dit(m.journal === 1 && m.lignesJournal === 2, '« Maison du Journal » : UN point, ses 2 colis avec code dedans (le colis sans code n’y est pas)', `${m.journal} carte(s), ${m.lignesJournal} ligne(s)`);
-          dit(m.avenir === 0 && m.pub && m.pub.aVerifier === 1, 'le colis sans code n’est pas dans « À retirer » : il est compté « à vérifier » (règle du 14 nov.)', `${m.avenir} / ${m.pub && m.pub.aVerifier}`);
-          // (11 nov.) Depuis le 9 nov., 17 h 24 (Julien : « TU NE PEUX PAS AVOIR D'HÉSITATION », passation
-          // 2026-11-09-retraits-frais.md) il n'y a plus de « Peut-être en double » : chaque moitié Vinted sans
-          // identité reçoit SON témoin (un témoin = un carton) — comptée AVEC un colis encore au point
-          // (« Comptés avec un autre colis »), ou FINIE avec un colis retiré (dite dans les sortis). Les 9 moitiés
-          // (3 achats « déposé » sans n° + 6 d'une adresse sans compte) sont toutes montrées, chacune UNE fois,
-          // jamais comptées (le total reste 3, ci-dessus) ; il n'y a que 3 colis au point pour les « compter avec ».
-          // (14 nov.) Les colis encore au point sont 3 : les 2 « À retirer » (avec code) + celui sans code,
-          // rangé « à vérifier » mais toujours au point : une moitié peut être comptée avec lui.
-          const AU_POINT = ATTENDU + 1;
-          const nDouble = Number(m.double || 0), nFinies = m.sortisDoute.length;
-          const deuxEtats = m.sortisDoute.filter((t) => m.titresDouble.some((d) => d && t.startsWith(d)));
-          dit(nDouble + nFinies === 9 && nDouble <= AU_POINT && !deuxEtats.length, 'les 9 moitiés Vinted sans identité : chacune UN état (comptée avec un colis au point, ou finie avec lui), montrées, jamais comptées', `${nDouble} comptées avec + ${nFinies} finies${deuxEtats.length ? ' · deux états : ' + deuxEtats.join(' | ') : ''}`);
-          // La liste « À vérifier » porte aussi les achats au point relais qu'aucune identité ne relie
-          // (`enVerification`) : le nombre publié qu'elle doit égaler est celui que lit À trancher (src/aTrancher.js).
-          const pubVerif = m.pub ? Number(m.pub.aVerifier) + (Number(m.pub.enVerification) || 0) : null;
-          dit(pubVerif === Number(m.verif || 0), '« à vérifier » : la publication (à vérifier + en vérification, comme À trancher) et la liste disent le même nombre', `${pubVerif}/${m.verif}`);
+          dit(m.pub && m.pub.total === ATTENDU && JSON.stringify([...m.pub.colis].sort()) === JSON.stringify(SUIVIS.map((x) => 'e:' + x)), `le nombre publié (vrm_colis_retirer) = ${ATTENDU}, ces n° de suivi et eux seuls`, JSON.stringify(m.pub));
+          dit(m.onglet === String(ATTENDU) && (m.badge == null || m.badge === m.onglet), `« À retirer · ${ATTENDU} » : l’onglet, la pastille s’il y en a une, et la publication disent le même nombre`, `${m.onglet}/${m.badge}`);
+          dit(m.points.length === 1 && /journal/i.test(m.points[0][0]) && m.points[0][1] === String(ATTENDU) && m.points[0][2] === ATTENDU, '« Maison du Journal » : UN point, ses 3 colis dedans, le même nombre écrit', JSON.stringify(m.points));
+          dit(JSON.stringify(m.cartes.map((c) => c.cle).sort()) === JSON.stringify(SUIVIS.map((x) => 'r:e:' + x)) && m.cartes.every((c) => c.compte === '1' && c.tx === ''), 'un n° de suivi = UNE carte, comptée, reliée à aucun achat (rien ne le prouve)', JSON.stringify(m.cartes));
+          { const c = m.cartes.find((x) => /81000012$/.test(x.cle)), autres = m.cartes.filter((x) => x !== c);
+            dit(c && c.code === '' && !c.chiffres && c.sansCode && autres.length === 2 && autres.every((x) => /^4\d{5}$/.test(x.code) && !x.sansCode), 'le colis sans code le dit (« Code pas encore reçu »), aucun code inventé ; les deux autres montrent le leur', JSON.stringify(m.cartes)); }
+          { const vus = m.cartes.flatMap((c) => c.aussi), pubAvec = m.pub ? m.pub.avec : [];
+            dit(JSON.stringify([...vus].sort()) === JSON.stringify(['5003', '5004', '5005']) && m.cartes.every((c) => c.aussi.length === 1), 'les 3 achats que Vinted dit à ce point : chacun UNE fois, chacun sous SON colis, jamais comptés en plus', JSON.stringify(vus));
+            dit(pubAvec.length === 3 && new Set(pubAvec.map((x) => x[1])).size === 3, '… et la publication dit avec quel colis chacun est compté (trois colis différents)', JSON.stringify(pubAvec)); }
+          dit(!/Article inconnu/.test(m.texte) && !/Escarpins noirs 37/.test(m.texte), 'les 6 moitiés sans compte, sans n° ni code, et la consigne retirée : nulle part à l’écran', (m.texte.match(/Article inconnu \d|Escarpins noirs 37/g) || []).join(' | '));
+          dit(m.pub && m.pub.aVerifier === 0 && Number(m.pub.enVerification || 0) === 0, 'plus aucun « à vérifier » compté à côté (21 déc.)', JSON.stringify(m.pub && [m.pub.aVerifier, m.pub.enVerification]));
           const d = await deborde(pg); dit(d.deb <= 1 && !d.hors.length, 'rien ne déborde', `${d.deb}px ${d.hors.join(' | ')}`);
           if (SHOTS) await pg.screenshot({ path: path.join(SHOTS, `retirer-${nom}.png`) });
         });
@@ -208,48 +191,51 @@ const deborde = (pg) => pg.evaluate(() => { const vis = (e) => { const r = e.get
         await essaie('achats', async () => {
           if (JEU !== 'base') {
             await pg.waitForTimeout(6000);
-            const v = await pg.evaluate(() => ({ vide: (document.querySelector('[data-achats-vide]') || { getAttribute: () => null }).getAttribute('data-achats-vide'),
-              titre: (() => { const t = document.querySelector('.vrm-buy-title'); if (!t) return null; const lh = parseFloat(getComputedStyle(t).lineHeight) || 18; return Math.round(t.getBoundingClientRect().height / lh); })() }));
+            const v = await pg.evaluate(() => ({ vide: (document.querySelector('[data-achats-vide]') || { getAttribute: () => null }).getAttribute('data-achats-vide') }));
             if (JEU === 'ecartes') dit(v.vide === 'ecartes', 'tous les comptes écartés : « Tes achats sont sur des comptes écartés » (jamais « aucun achat »)', String(v.vide));
             if (JEU === 'vide') dit(v.vide === 'aucun', 'aucun achat : l’état vide dit pourquoi et qu’il n’y a rien à faire', String(v.vide));
-            if (JEU === 'long') { await pg.locator('[data-achats-onglet="all"]').first().click().catch(() => {}); await pg.waitForTimeout(800);
-              const t = await pg.evaluate(() => { const e = document.querySelector('.vrm-buy-title'); if (!e) return null; const lh = parseFloat(getComputedStyle(e).lineHeight) || 18; return Math.round(e.getBoundingClientRect().height / lh); });
-              dit(t != null && t <= 2, 'un titre de 200 caractères tient sur deux lignes', String(t)); }
+            if (JEU === 'long') {
+              const t = await pg.evaluate(() => { const e = [...document.querySelectorAll('.vrm-main *')].filter((x) => x.getClientRects().length && !x.children.length && /^Paire de baskets montantes/.test(x.textContent.trim()))[0]; if (!e) return null;
+                // Les cartes d’Achats écrivent leur titre EN ENTIER (`.apt-titre`, src/natif/ecrans/achats-tel.css : plus de coupe à deux lignes), à la ligne, jamais coupé : il reste lisible et ne sort pas de sa carte.
+                const c = e.closest('article'), r = e.getBoundingClientRect(), k = c && c.getBoundingClientRect();
+                return { coupe: e.scrollHeight > e.clientHeight + 2 && e.clientHeight > 0, sort: !k || r.left < k.left - 1 || r.right > k.right + 1 || r.bottom > k.bottom + 1, large: !!c && c.scrollWidth > c.clientWidth + 1, entier: e.textContent.trim().length > 180 }; });
+              dit(t && t.entier && !t.coupe && !t.sort && !t.large, 'un titre de 200 caractères s’écrit en entier, sans sortir de sa carte', JSON.stringify(t)); }
             const d = await deborde(pg); dit(d.deb <= 1 && !d.hors.length, 'rien ne déborde', `${d.deb}px ${d.hors.join(' | ')}`);
             if (SHOTS) await pg.screenshot({ path: path.join(SHOTS, `achats-${JEU}-${nom}.png`) });
             return;
           }
-          const tous = pg.locator('[data-achats-onglet="all"]').first();
-          await tous.waitFor({ timeout: 30000 }); await pg.waitForTimeout(3000); await tous.click(); await pg.waitForTimeout(1500);
-          const m = await pg.evaluate(() => {
-            const etat = (tx) => { const l = document.querySelector(`[data-achat-tx="${tx}"]`); return l ? (l.innerText.match(/À retirer|Arrivé|En route|Annulé|Payé/) || [''])[0] : null; };
-            return {
-              kpis: document.querySelectorAll('.vrm-achats-kpis').length, carte: document.querySelectorAll('.vrm-fu-ecran').length,
-              plus: !!document.querySelector('[data-achats-plus]'), outils: !!document.querySelector('[data-achats-outils]'),
-              e5001: etat('5001'), e5002: etat('5002'), e5003: etat('5003'),
-              voirPlus: [...document.querySelectorAll('button')].map((x) => x.textContent).find((t) => /Voir plus/.test(t)) || '',
-              vers: (() => { const e = document.querySelector('[data-achats-vers-colis]'); return e ? { n: e.getAttribute('data-achats-vers-colis'), t: e.textContent } : null; })(),
-              // (11 nov., lot DJ3) « À retirer » est EN TÊTE d'Achats : la section précède la liste des achats.
-              enTete: (() => { const s = document.querySelector('[data-colis-section="achats"]'), l = document.querySelector('[data-achat-tx]'); return !!(s && l && (s.compareDocumentPosition(l) & Node.DOCUMENT_POSITION_FOLLOWING)); })(),
-              vert: [...document.querySelectorAll('.vrm-buy-row *')].some((e) => /rgb\(46, 158, 91\)|rgb\(52, 199, 89\)|rgb\(48, 209, 88\)/.test(getComputedStyle(e).color) || (e.getBoundingClientRect().width === 6 && e.getBoundingClientRect().height === 6 && getComputedStyle(e).backgroundColor !== 'rgba(0, 0, 0, 0)')),
-            };
-          });
-          dit(m.kpis === 0 && m.carte >= 1, 'une seule carte de chiffres (la grille ne la répète plus)', JSON.stringify({ kpis: m.kpis, carte: m.carte }));
-          dit(m.plus && !m.outils, 'Fournisseurs · Délai · Lots rangés derrière « … »', JSON.stringify(m));
-          dit(m.e5001 === 'Arrivé', 'achat « déposé » que le transporteur dit livré au destinataire ⇒ « Arrivé »', String(m.e5001));
-          dit(m.e5002 === 'Arrivé', '« Commande livrée ! » ⇒ « Arrivé » (plus relié à un e-mail par son titre)', String(m.e5002));
-          dit(m.e5003 === 'À retirer', 'achat « déposé » sans autre preuve ⇒ « À retirer »', String(m.e5003));
-          dit(/60 affichés sur 2\D?011/.test(m.voirPlus), '« Voir plus » honnête : tous les achats lus (2 011), 60 affichés', m.voirPlus);
-          await pg.locator('input[aria-label="Rechercher un achat"]').first().fill('zzzz introuvable'); await pg.waitForTimeout(700);
-          const r = await pg.evaluate(() => ({ v: (document.querySelector('[data-achats-vide]') || { getAttribute: () => null }).getAttribute('data-achats-vide'), t: (document.querySelector('[data-achats-vide]') || {}).textContent || '' }));
-          dit(r.v === 'recherche' && /zzzz introuvable/.test(r.t), 'une recherche sans résultat le dit, avec « Effacer la recherche »', JSON.stringify(r));
-          await pg.locator('[data-achats-effacer]').first().click().catch(() => {}); await pg.waitForTimeout(500);
-          dit(await pg.locator('[data-achat-tx]').count() > 0, '« Effacer la recherche » rend la liste');
-          dit(!m.vers && m.enTete, 'les colis à retirer sont EN TÊTE d’Achats (plus de lien « → Colis » qui redirait le nombre)', JSON.stringify({ vers: m.vers, enTete: m.enTete }));
-          dit(!m.vert, 'aucune couleur hors palette sur les lignes (ni vert « Reçu », ni pastille de compte)');
-          await pg.locator('[data-achats-plus]').first().click(); await pg.waitForTimeout(400);
-          dit(await pg.locator('[data-achats-outils]').count() === 1, '« … » ouvre Fournisseurs · Délai · Lots');
-          await pg.locator('[data-achats-plus]').first().click(); await pg.waitForTimeout(300);
+          await pg.locator('[data-av3-tuile="termines"]').first().waitFor({ timeout: 30000 }); await pg.waitForTimeout(3000);
+          const vis = (q) => pg.locator(q).filter({ visible: true });
+          const aller = async (k) => { await vis(`[data-av3-tuile="${k}"]`).first().click({ timeout: 8000 }); await pg.waitForFunction((x) => { const e = document.querySelector('[data-av3]'); return e && e.getAttribute('data-av3') === x; }, k, { timeout: 8000 }); await pg.waitForTimeout(700); };
+          const n = await pg.evaluate(() => Object.fromEntries([...document.querySelectorAll('[data-av3-tuile]')].map((e) => [e.getAttribute('data-av3-tuile'), Number(e.getAttribute('data-av-n') || 0)])));
+          dit(n.route === 5 && n.retirer === 3 && n.confirmer === 2 && n.termines === 2001 && !n.retours && !n.annules, 'chaque achat dans UN onglet : 5 + 3 + 2 + 2 001 = les 2 011 achats lus', JSON.stringify(n));
+          dit(await pg.evaluate(() => [...document.querySelectorAll('[data-dpb-case]')].filter((e) => e.getClientRects().length).length) >= 2 && await pg.locator('.vrm-achats-kpis').count() === 0, 'une seule carte de chiffres (la grille d’avant ne la répète pas)');
+          await aller('confirmer');
+          const v = await pg.evaluate(() => Object.fromEntries([...document.querySelectorAll('[data-av-tuile]')].filter((e) => e.getClientRects().length).map((e) => [e.getAttribute('data-av-tuile'), e.innerText.replace(/\s+/g, ' ')])));
+          dit(Object.keys(v).sort().join() === '5001,5002', 'À valider : les deux achats arrivés, et eux seuls', Object.keys(v).join());
+          dit(/À valider/.test(v['5001'] || '') && /retiré le/.test(v['5001'] || ''), 'achat « déposé » que le transporteur dit livré au destinataire ⇒ « À valider », « retiré le… »', v['5001']);
+          dit(/À valider/.test(v['5002'] || '') && /arrivé le/.test(v['5002'] || '') && !/retiré/.test(v['5002'] || ''), '« Commande livrée ! » ⇒ « À valider », jamais dit « retiré » (rien ne le prouve)', v['5002']);
+          await aller('termines');
+          const compte = () => vis('[data-av-tuile]').count();
+          const c0 = await compte(), plus = vis('[data-av-plus]').first(), dit0 = Number(((await plus.innerText()).match(/\d+/) || [])[0]);
+          await plus.scrollIntoViewIfNeeded(); await plus.click(); await pg.waitForTimeout(900); const c1 = await compte();
+          dit(c0 > 0 && c0 < 2001 && dit0 > 0 && c1 === c0 + dit0, '« Voir N de plus » ajoute N achats (la liste longue ne se construit pas d’un coup)', `${c0} + ${dit0} ⇒ ${c1}`);
+          dit(await pg.evaluate(() => ![...document.querySelectorAll('[data-av-tuile] *')].some((e) => /rgb\(46, 158, 91\)|rgb\(52, 199, 89\)|rgb\(48, 209, 88\)/.test(getComputedStyle(e).color + getComputedStyle(e).backgroundColor))), 'aucune couleur hors palette sur les achats (ni vert « Reçu », ni pastille de compte)');
+          // Les outils d'Achats derrière UN bouton : « … » à l'ordinateur, « Filtres » au téléphone (qui porte aussi « Chercher »).
+          const tel = vp.width < 600, feuille = vis('[role="dialog"]').last();
+          dit(await vis('button:text-matches("Retrouver un colis|Ajouter hors plateforme")').count() === 0, 'les outils ne s’étalent pas sur la page');
+          await vis(tel ? '[data-achats-filtres-ouvrir]' : '[data-ach-plus]').first().click({ timeout: 8000 }); await feuille.waitFor({ timeout: 8000 });
+          const outils = await feuille.innerText();
+          dit(['Ajouter hors plateforme', 'Retrouver un colis', 'Points relais'].every((x) => outils.includes(x)) && (!tel || ['Chercher', 'Trier par', 'Carnet'].every((x) => outils.includes(x))), '… ils y sont, un toucher plus loin', outils.replace(/\s+/g, ' ').slice(0, 300));
+          if (tel) await feuille.getByText('Chercher', { exact: true }).first().click({ timeout: 8000 }); else await pg.keyboard.press('Escape');
+          await pg.waitForTimeout(900);
+          const champ = vis('[data-av-cherche]').first(); await champ.fill('zzzz introuvable'); await pg.waitForTimeout(900);
+          const rech = () => pg.evaluate(() => { const t = document.querySelector('[data-av-trouves]'); return { n: t && t.getAttribute('data-av-trouves-n'), sur: t && t.getAttribute('data-av-trouves-t'), vide: !!document.querySelector('[data-av-vide]'), tuiles: [...document.querySelectorAll('[data-av-tuile]')].filter((e) => e.getClientRects().length).map((e) => e.getAttribute('data-av-tuile')) }; });
+          const r0 = await rech(); dit(r0.n === '0' && r0.sur === '2001' && r0.vide && !r0.tuiles.length, 'une recherche sans résultat le dit : « 0 sur 2 001 »', JSON.stringify(r0));
+          await champ.fill('Achat fini 1999'); await pg.waitForTimeout(900); const r1 = await rech();
+          dit(r1.n === '1' && r1.tuiles.join() === '601998', 'la recherche trouve un achat loin derrière les 60 affichés', JSON.stringify(r1));
+          await champ.fill(''); await pg.waitForTimeout(900);
+          dit((await rech()).tuiles.length > 1, 'la recherche vidée rend la liste');
           const d = await deborde(pg); dit(d.deb <= 1 && !d.hors.length, 'rien ne déborde', `${d.deb}px ${d.hors.join(' | ')}`);
           if (SHOTS) await pg.screenshot({ path: path.join(SHOTS, `achats-${nom}.png`) });
         });
