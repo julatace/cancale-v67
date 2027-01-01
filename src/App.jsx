@@ -1612,7 +1612,7 @@ import { instantaneEcran } from "./signalementContexte.js";
 import { lecturesRecentes } from "./lecturesRecentes.js";
 import { AideEcran as AideEcranBase, CentreAide as CentreAideBase } from "./composants/AideEcran.jsx";
 import { REGLAGES_AIDE } from "./aideEcrans.js";   // (10 déc., main-vert) la liste seule : src/aideFiches.js arrive avec la feuille du « ? »
-import { LIENS_PROFONDS as LIENS_REGLAGES, rangeeDeSection } from "./parametres/categories.js";
+import { lienReglageConnu, rangeeDeSection } from "./parametres/categories.js";
 import { ecranActuel, vueDuSite, ecranRedirige } from "./liensEcrans.js";
 import { siteMessagesDuLien, demanderConversation, demanderSiteMessages, leverSiteMessages } from "./messagesSiteLien.js";   // (19 déc., clic partout) le site d'un lien vers Messages   // (13 déc., fix-liens-13dec) jamais un lien vers un écran d'avant ; `site=` ⇒ la vue du site   // (15 nov.) chaque réglage nommé a son lien `?tab=settings&reglage=X`
 import { notifRecue, prendreNotif } from './notifEnAttente.js';   // (31 déc., v19) une notification touchée n'est jamais perdue
@@ -5310,6 +5310,9 @@ const SYNC_KEYS = [
   'vrm_numero_ecrit',
   // (19 nov., lot stock-etiquetage) L'étiquette choisie (écrite à la main ou imprimée, son format) : src/etiquetage/methode.js.
   'vrm_etiquetage',
+  // (31 déc., v20-reglages) Quatre réglages restaient sur UN appareil : le modèle des N° neufs et la réponse « Plus tard » (deux appareils
+  //   donnaient deux séries différentes, écrites sur des cartons), la date de début d'activité, les réponses suggérées par site.
+  'vrm_modele_numeros','vrm_etiquetage_depart','vrm_debut_activite','vrm_suggestions_sites',
   // (22 déc., lot extension-etiquetage) SON N° à lui (src/etiquetage/numeroVendeur.js) : le réglage, et les N° reconnus par
   // annonce (« site:id ») — un champ À PART, jamais le pool des N° de VRM.
   'vrm_numero_vendeur','vrm_numeros_vendeur',
@@ -34540,7 +34543,7 @@ function AppCoeur() {
       // (26 déc.) Les e-mails d'abonnement disent `vue=abonnement` : la page Abonnement, plus la racine des Paramètres.
       if(t==='settings'&&vue==='abonnement'&&!p.get('reglage')) p.set('reglage', 'abonnement');
       if(t==='settings'&&p.get('reglage')==='abonnement'&&p.get('resilier')==='1') demanderResiliation();   // l'avis annuel : la confirmation s'ouvre, rien n'est résilié sans elle
-      { const rg=p.get('reglage'); if(t==='settings'&&rg&&(REGLAGES_AIDE.includes(rg)||LIENS_REGLAGES.includes(rg))){ DEMANDE_REGLAGE_SOUS.id=rg; try{ window.dispatchEvent(new Event('vrm:reglage-sous')); }catch(_){} } }
+      { const rg=p.get('reglage'); if(t==='settings'&&rg&&(REGLAGES_AIDE.includes(rg)||lienReglageConnu(rg))){ DEMANDE_REGLAGE_SOUS.id=rg; try{ window.dispatchEvent(new Event('vrm:reglage-sous')); }catch(_){} } }
       // (11 nov., lot suppression-oauth) Retour de « Me reconnecter avec … » : Supprimer mon compte.
       // (8 nov.) « Gérer mes e-mails » au pied des e-mails de VRM (api/_lib/mail-gabarit.js) : Paramètres → Notifications.
       if(vue==='achats'){ demanderVue('achats'); } else if(vue==='retraits'){ demanderVue('retraits'); } else if(vue==='favoris') demanderVue('favoris'); else if(vue==='republier') demanderVue('republier'); else if(vue==='arepublier') demanderVue('arepublier'); else if(vue==='dorment') demanderVue('dorment'); else if(vue==='ebaydormantes') setTimeout(()=>{ try{ window.dispatchEvent(new CustomEvent('vrm:ebay-dormantes',{detail:{vue:'dormantes'}})); }catch(_){} },400);   /* (22 déc.) la notification « Un article dort » (src/articleDort.js `vueDort`) */   /* (28 nov.) la notification « s'essoufflent » */
@@ -35918,7 +35921,8 @@ function AppCoeur() {
   // Déjà accordée : l'interrupteur local suit, rien n'est demandé.
   useEffect(()=>{
     if(typeof Notification==='undefined') return;
-    if(Notification.permission==='granted' && !notifEnabled){ setNotifEnabled(true); save('vinted_notif_enabled',true); }
+    if(Notification.permission==='granted' && !notifEnabled && load('vinted_notif_enabled',null)==null){   // (31 déc.) éteint par LUI reste éteint : seulement si jamais réglé
+      setNotifEnabled(true); save('vinted_notif_enabled',true); }
   // eslint-disable-next-line react-hooks/exhaustive-deps
   },[]);
 

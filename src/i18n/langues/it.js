@@ -206,6 +206,7 @@ import ecran_styleClarte from './it/styleClarte.js';
 import ecran_coqueRevue from './it/coqueRevue.js';   // (29 déc.) revue coque : textes de la coque
 import ecran_panneau from './it/panneau.js';
 import ecran_moinsTexte from './it/moinsTexte.js';
+import ecran_reglagesV20 from './it/reglagesV20.js';
 import ecran_revueUx from './it/revueUx.js';   // (23 nov.) revue UX   // (22 nov.) style et clarté : tableau de bord, état de l’extension
 import ecran_lotachat from './it/lotAchat.js';   // (22 nov.) achats en lot : diviser un achat
 import ecran_etatchoisi from './it/etatChoisi.js';   // (27 déc.) l'état de l'article, son choix
@@ -1660,7 +1661,7 @@ export default {
   "sante.etat.forme": "In forma",
   "sante.etat.surveiller": "Da tenere d’occhio",
   "sante.etat.passu": "Dati insufficienti",
-  "sante.lus": "{n} punti letti su {sur} · nessuno supera la soglia",
+  "sante.lus": "{n} su {sur} punti letti · nessuno supera la soglia",
   "sante.voir": "Vedi",
   "sante.vu.titre": "Visto su Vinted",
   "sante.vu.avis": "Valutazioni acquisite",
@@ -2858,6 +2859,7 @@ export default {
   ...ecran_coqueRevue,
   ...ecran_panneau,
   ...ecran_moinsTexte,
+  ...ecran_reglagesV20,
   ...ecran_revueUx,
   ...ecran_relier_retires,
   ...ecran_fiched,

@@ -6,6 +6,12 @@
 // (`SITES_DEPUIS`), chaque nouveauté DOIT avoir ses quatre traductions (scripts/audit-quoi-de-neuf.cjs).
 // Chargé avec src/nouveautes.js (à la demande), jamais au démarrage.
 export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
+  'reglages-appliques': {
+    en: ['Set it once, VRM applies it', 'Numbers, parcel size, suggestions: everywhere, on every device.'],
+    es: ['Lo ajustas una vez, VRM lo aplica', 'N.º, tamaño de paquete, sugerencias: en todos tus dispositivos.'],
+    it: ['Lo imposti una volta, VRM lo applica', 'Numeri, formato del pacco, suggerimenti: su ogni dispositivo.'],
+    de: ['Einmal eingestellt, von VRM angewandt', 'Nummern, Paketgröße, Vorschläge: auf jedem Gerät.'],
+  },
   'mon-style': {
     en: ['My style: VRM writes like you', 'Title and description based on your best listings.'],
     es: ['Mi estilo: VRM escribe como tú', 'Título y descripción según tus mejores anuncios.'],
@@ -319,10 +325,10 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     de: ['eBay zeigt nur noch eBay', 'Nachrichten, Angebote und Verkäufe: nur eBay.'],
   },
   'favoris-par-article-3-semaines': {
-    en: ['Favourites: grouped by item', 'Over 3 weeks old: never an automatic message.'],
-    es: ['Favoritos: agrupados por artículo', 'Más de 3 semanas: nunca un envío automático.'],
-    it: ['Preferiti: raggruppati per articolo', 'Oltre 3 settimane: mai un invio automatico.'],
-    de: ['Favoriten: nach Artikel gruppiert', 'Älter als 3 Wochen: nie eine automatische Nachricht.'],
+    en: ['Favourites: nothing to old ones', 'Over 3 weeks old: never an automatic message.'],
+    es: ['Favoritos: nada a los antiguos', 'Más de 3 semanas: nunca un envío automático.'],
+    it: ['Preferiti: niente ai più vecchi', 'Oltre 3 settimane: mai un invio automatico.'],
+    de: ['Favoriten: nichts an alte', 'Älter als 3 Wochen: nie eine automatische Nachricht.'],
   },
   'actions-animees': {
     en: ['Every action shows its progress', 'Step, rolling count, a tick at the end.'],

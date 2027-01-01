@@ -31,3 +31,12 @@ export function poserSuggestions(reglage, { site, compte = '', allume }) {
   if (compte) R.comptes[site + ':' + compte] = allume; else R.sites[site] = allume;
   return R;
 }
+// (31 déc., v20-reglages) LES PUCES (réponses rapides, des règles, sans IA) d'une question eBay : elles s'affichaient quel que soit
+// l'interrupteur. Il les commande maintenant : coupé par LUI ⇒ aucune ; jamais touché ⇒ comme aujourd'hui (montrées, et l'écran le dit).
+export function pucesAffichees(reglage, site, compte = '') {
+  const R = suggNormalise(reglage), k = String(site) + ':' + String(compte || '');
+  if (String(site) === 'ebay' && typeof R.sites.ebay !== 'boolean' && typeof R.comptes[k] !== 'boolean') return true;
+  return suggestionsAllumees(reglage, site, compte);
+}
+// Le réglage rangé sur cet appareil (la clé est synchronisée) — pour les écrans qui n'ont pas `load`.
+export const suggLuIci = () => { try { return JSON.parse(localStorage.getItem(SUGG_CLE) || 'null'); } catch (_) { return null; } };

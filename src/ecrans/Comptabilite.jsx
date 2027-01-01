@@ -666,7 +666,7 @@ const ModeDepot = (props) => <Suspense fallback={null}><ModeDepotParesseux {...p
 // plateforme : tout est mélangé, chaque rangée porte le logo de son site. `vrm_site_courant` n'est plus lu (sa valeur reste rangée).
 import { carteJournee as carteJourneeCloture, CLE_CLOTURE, CLE_CLOTURE_VUE, DEMANDE_CLOTURE } from "../clotureAnnee.js";
 // ⟦← App.jsx #89⟧
-import { prixAPoser, opsPrixRecu, texteRepris, recuSigneVinted } from "../prixAchatRecu.js";
+import { prixAPoser, opsPrixRecu, texteRepris, recuPoseSeul } from "../prixAchatRecu.js";
 // ⟦→ ecrans/Compta.jsx #7⟧
 import { livreDesRecettes, registreDesAchats, csvRegistre, pdfRegistre, nomFichierRegistre, achatAnnule } from "../registres.js";
 import { achatsHorsRelier, publierHorsRelier, achatHorsRelier } from "../achatsHorsRelier.js";
@@ -19853,7 +19853,7 @@ function Comptabilite({ besoins = null, filtreNatif = null, accounts, only, gara
     if (buyByNum === undefined || eaLu === undefined || sitesLu === undefined) return;
     const eaFiches = eaLu && typeof eaLu === 'object' ? eaLu : {}, faitsSites = sitesLu && typeof sitesLu === 'object' ? sitesLu : {};
     // (29 déc., revue vinted-achats n° 17) seul un reçu SIGNÉ de Vinted pose un prix seul ; un reçu importé (sans e-mail) garde sa règle
-    const ventilationSure = (tx) => { const r = indexRecusAchat.get(String(tx)); return r && !recuSigneVinted(r) ? null : ventilationDeTx(tx); };   // un reçu pas signé par Vinted : jamais seul
+    const ventilationSure = (tx) => { const r = indexRecusAchat.get(String(tx)), v = ventilationDeTx(tx); return r && !recuPoseSeul(r, { tx, achat: parTx.get(String(tx)) || null, paye: v && v.paye }) ? null : v; };   // ni signé par Vinted, ni prouvé par SA liste d'achats : jamais seul
     const aPoser = prixAPoser({ fiches: fiches || {}, ventes: ventes || {}, achatDe: (tx) => parTx.get(String(tx)) || null, ventilationDe: ventilationSure,
       buyByNum: buyByNum || {}, autres: [eaFiches, faitsSites],
       estLot: (a) => { if (estLotPropose(a)) return true; const nb = Number(nArticlesTx[String(a && a.transaction_id)]); return nb === 1 ? false : null; } });

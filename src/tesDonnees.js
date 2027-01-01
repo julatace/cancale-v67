@@ -69,7 +69,7 @@ export const GESTES = [
     { id: 'lire', texte: 'Lire tes pages de Vinted, Leboncoin et Vestiaire quand tu les ouvres.', preuve: [[EXT, 'async function visiteVinted']] },
     { id: 'bordereaux', texte: 'Récupérer le PDF des bordereaux de tes ventes.', preuve: [[EXT, 'async function recupererLabel']] },
   ] },
-  { id: 'allume', titre: 'Seulement si tu l’as allumé', pied: 'Éteint au départ. Tu l’allumes et l’éteins toi-même.', lignes: [
+  { id: 'allume', titre: 'Seulement si tu l’as allumé', pied: 'Éteint au départ, sauf eBay. Tu l’allumes et l’éteins toi-même.', lignes: [
     { id: 'offres', texte: 'Accepter une offre Vinted au-dessus du prix mini que tu as posé, refuser sous ton seuil.', preuve: [[EXT, 'm.vinted_offres_auto === true']] },
     { id: 'favoris', texte: 'Écrire aux personnes qui ont mis ton annonce en favori.', preuve: [['api/_lib/favoris-auto.js', 'Confirme l’allumage du mode automatique.']] },
     { id: 'ebay', get texte() { return `Retirer d’eBay ${motsVendeur().un} vendu${motsVendeur().e} ailleurs (fait par le serveur VRM).`; }, preuve: [['src/ecrans/Ebay.jsx', "load('vrm_ebay_retrait_auto', true) !== false"]] },
@@ -85,7 +85,7 @@ export const GESTES = [
   { id: 'jamais', titre: 'Ce qu’elle ne fait jamais', lignes: [
     { id: 'supprimer-vinted', texte: 'Supprimer une annonce Vinted en dehors de «\u00a0Republier\u00a0».', preuve: [[EXT, 'const EXEC_PERMIS = [']] },
     { id: 'autre-compte', texte: 'Agir sur un autre compte que celui ouvert dans ton onglet.', preuve: [[EXT, 'async function gardeStricte']] },
-    { id: 'plafond', texte: `Dépasser ${PLAFOND_ACTIONS_HEURE} actions par heure sur un compte.`, preuve: [[EXT, 'const ACTIONS_MAX_HEURE =']] },
+    { id: 'plafond', texte: `Dépasser la cadence que tu as posée : ${PLAFOND_ACTIONS_HEURE} actions par heure au départ, par compte.`, preuve: [[EXT, 'const ACTIONS_MAX_HEURE =']] },
     { id: 'frein', texte: 'Insister quand Vinted demande de ralentir : elle s’arrête.', preuve: [[EXT, 'poserPauseVinted']] },
   ] },
 ];

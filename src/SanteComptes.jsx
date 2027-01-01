@@ -246,7 +246,7 @@ function Compte({ c }) {
   const lignes = ['note', 'avisBas', 'delai', 'retards', 'annulees', 'moderation', 'freins', 'fraicheur'].map((k) => c.indicateurs[k]).filter(Boolean);
   const autres = c.alertes.length - 1;
   const sous = c.raison ? <span data-sc-raison-texte="">{texteRaison(c.raison)}{autres > 0 ? ' · ' + tr('sante.autres', { n: autres }) : ''}</span>
-    : <span data-sc-sous="">{tr('sante.lus', { n: c.lus, sur: c.sur })}</span>;
+    : <span data-sc-sous="">{c.lus ? tr('sante.lus', { n: c.lus, sur: c.sur }) : tr('r20.sante.rien')}</span>;
   return (
     <div className="vrm-sc-compte n-arg-sc" data-sc-compte={c.uid} data-sc-etat={c.etat} data-sc-raison-k={c.raison ? c.raison.k : ''} data-sc-lus={c.lus} data-sc-alertes={c.alertes.join(' ')}>
       <Rangee icone={<AvatarCompte compte={{ uid: c.uid, login: c.nom, site: 'vinted' }} taille={28}/>} titre={c.nom} sousTitre={sous} ton={c.raison ? 'ambre' : 'neutre'} pastille={<Pastille ton={c.etat === 'surveiller' ? 'ambre' : 'neutre'}>{tr('sante.etat.' + c.etat)}</Pastille>}

@@ -30,7 +30,7 @@ export default {
   "notifFam.court.rappels": "In the evening, what’s left to do.",
   "notifFam.court.comptes": "An account linked for the first time.",
   "notifFam.court.moderation": "Vinted hides a listing or limits an account.",
-  "notifFam.court.avis": "A review of 3★ or less.",
+  "notifFam.court.avis": "A review received: all of them, or only bad ones.",
   "notifFam.court.alertesebay": "A new eBay listing for your alert.",
   "notifFam.court.communaute": "A hello from your group.",
   "notifFam.court.colisdanger": "A Vinted Go parcel not collected.",
