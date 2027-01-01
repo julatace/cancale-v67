@@ -1615,6 +1615,7 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
   .vt6-voile .vt6 { max-width: none !important; }
   .vt6-voile { position: absolute; inset: 0; z-index: 50; display: flex; align-items: flex-end; justify-content: center; padding: 16px; background: rgb(0 0 0 / .45); animation: vt6-voile 200ms ease-out; }
   .vt6-voile .vt6-f { width: min(420px, 100%); animation: vt6-monte 280ms cubic-bezier(.2,.8,.2,1); }
+  .vt6-voile.vt6-posee .vt6-f { animation: none; }
   .vt6-voile .vt6 { margin: 0 !important; }
   /* 5.791 (bilanplus) — la carte du lundi : une tuile de carte, le temps gagné en tête, quatre nombres, le CA (la seule somme),
      le bénéfice FLOUTÉ (des points, aucun chiffre) et la phrase vers 19,99 € ; « OK » la range. */
@@ -11128,6 +11129,7 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
       }
       v.setAttribute('aria-label', TU('et_titre'));
       const f = ombre.activeElement && v.contains(ombre.activeElement) ? [...ombre.activeElement.attributes].map((a) => a.name + (/^data-/.test(a.name) && a.value ? `="${a.value}"` : '')).find((x) => /^data-(etq|offres)/.test(x)) : null, haut = v.scrollTop;
+      if (v.firstChild) v.classList.add('vt6-posee');
       v.innerHTML = `<style>${E.CSS}</style><div class="vt6-f">${E.feuille(etqF9, { TU, esc })}</div>`; v.scrollTop = haut;
       const c = (f && v.querySelector(`[${f}]`)) || v.querySelector('[role="radio"][aria-checked="true"]'); if (c) c.focus({ preventScroll: true });
     } catch (_) {}
@@ -11682,10 +11684,15 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
   function poserFeuilleUpsell6() {
     try {
       carte.querySelectorAll('[data-upsell-ouvrir]:not([data-lie6])').forEach((b) => { b.setAttribute('data-lie6', ''); b.addEventListener('click', () => { upsellOuvert6 = b.getAttribute('data-upsell-ouvrir'); poserFeuilleUpsell6(); }); });
-      carte.querySelectorAll(':scope > .vt6-voile').forEach((x) => x.remove());
+      // 1er janv. (v21) <feuille-gardee-regle> : ce ménage, fait à CHAQUE rendu, retirait aussi les feuilles des AUTRES (offres et paiement,
+      //    étiquettes, risque) : reposées neuves, elles rejouaient leur fondu depuis zéro, remontaient en haut et perdaient le code tapé.
+      //    Ici, seulement SA feuille ; et une feuille déjà ouverte est gardée telle quelle. </feuille-gardee-regle>
+      const deja6 = carte.querySelector(':scope > [data-upsell-feuille]');
+      if (deja6 && upsellOuvert6 && deja6.getAttribute('data-upsell-feuille') === upsellOuvert6 && deja6.__langue === TU('of8_titre')) return;
+      if (deja6) deja6.remove();
       if (!upsellOuvert6 || !UPSELL6[upsellOuvert6]) return;
       const v = document.createElement('div');
-      v.className = 'vt6-voile'; v.setAttribute('role', 'dialog'); v.setAttribute('aria-modal', 'true'); v.setAttribute('data-upsell-feuille', upsellOuvert6);
+      v.className = 'vt6-voile'; v.setAttribute('role', 'dialog'); v.setAttribute('aria-modal', 'true'); v.setAttribute('data-upsell-feuille', upsellOuvert6); v.__langue = TU('of8_titre');
       v.innerHTML = `<div class="vt6-f">${upsellCarteHtml(upsellOuvert6, { feuille: true, fermer: true })}</div>`;
       const fermer = () => { upsellOuvert6 = null; v.remove(); };
       v.addEventListener('click', (ev) => { if (ev.target === v || (ev.target.closest && ev.target.closest('[data-upsell-fermer]'))) fermer(); });
@@ -12036,7 +12043,10 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
       v.setAttribute('aria-label', TU('of8_titre'));
       // L'hôte du tuto est GARDÉ d'un dessin à l'autre (sinon le tuto recommencerait à chaque toucher) ; le défilement aussi.
       const haut = v.scrollTop, garde = of8Tuto;
-      v.innerHTML = `<div class="vt6-f"><section class="vt6 of8" data-offres-vitrine data-of8${of8Sujet ? ' data-avec-tuto' : ''}>${offresFeuilleHtml()}</section></div>`;
+      const html8 = `<div class="vt6-f"><section class="vt6 of8" data-offres-vitrine data-of8${of8Sujet ? ' data-avec-tuto' : ''}>${offresFeuilleHtml()}</section></div>`;
+      if (v.__html8 === html8) return;   // <feuille-gardee-regle> : rien n'a changé ⇒ rien n'est refait (le code tapé, le défilement, le tuto restent)
+      if (v.__html8) v.classList.add('vt6-posee');
+      v.__html8 = html8; v.innerHTML = html8;
       const place = v.querySelector('[data-tuto]');
       if (place) {
         if (garde) place.replaceWith(garde);

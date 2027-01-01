@@ -148,7 +148,7 @@ async function partieFond() {
 }
 
 // ── 2. LE PANNEAU ─────────────────────────────────────────────────────────────────────────────────────────────────────
-const BADGE = require('./_badge-source.cjs')(EXT);
+const BADGE = require('./_badge-source.cjs').toutEnUn(EXT, ['vrm-ui.js']);   // (1er janv. 2027, v21) tous les fichiers, comme dans Chrome
 const UI = fs.readFileSync(path.join(EXT, 'vrm-ui.js'), 'utf8');
 const LOGO = fs.readFileSync(path.join(RACINE, 'vinted-sync-extension', 'logo-vrm-96.png'));
 const GP = fs.readFileSync(path.join(__dirname, 'grand-panneau.cjs'), 'utf8');
