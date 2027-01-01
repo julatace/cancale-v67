@@ -3,7 +3,7 @@
 // ════════════════════════════════════════════════════════════════════════════
 // Julien (22 déc.) : « l'agent prendrait les photos, il ajouterait le filigrane automatiquement pour pouvoir tout
 // reconnaître parfaitement ». La photo Vinted est LUE (jamais modifiée : c'est une COPIE en mémoire), marquée, envoyée à
-// eBay (UploadSiteHostedPictures, `televerserPhotoEbay` d'api/_lib/ebay-photo.js) ; l'annonce eBay part avec les
+// eBay (Media API, `televerserPhotoEbay` d'api/_lib/ebay-photo.js) ; l'annonce eBay part avec les
 // adresses rendues par eBay, dans l'ordre des photos Vinted.
 //
 // LA MARQUE (aucune nouvelle : celles de VRM, importées telles quelles) :

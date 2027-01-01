@@ -20,6 +20,8 @@
 //       ApplicationDeliveryPreferences) ; un refus du 2e ne fait pas tomber le 1er (« fait », plus:false, retenté) ;
 //       la veille de l'heure pose les événements en plus UNE fois sur un compte déjà allumé ; jamais sur un compte
 //       qu'il a éteint ;
+//    G. (1er janv. 2027) les noms retirés par eBay jamais demandés ; un nom refusé ne coupe plus les autres (un par un,
+//       refus noté) ; tout refusé ou panne ⇒ pas de rafale ;
 //    M. MUTATIONS sur une copie de api/_lib : extras dans le 1er appel · message double non tu · extras posés sur un
 //       compte éteint · contre-offre lue comme offre ⇒ au moins un contrôle ROUGE chacune.
 // ═════════════════════════════════════════════════════════════════════════════
@@ -66,6 +68,8 @@ const X = {
   litige: () => notification('OrderInquiryOpened', '<InquiryId>5300000001</InquiryId>' + ITEM),
   fin: () => notification('ItemUnsold', ITEM),
   avis: () => notification('FeedbackReceived', '<FeedbackDetailArray><FeedbackDetail><CommentingUser>acheteur_secret</CommentingUser><CommentText>Bof</CommentText><CommentType>Negative</CommentType><FeedbackID>9900000001</FeedbackID><ItemID>110012345678</ItemID><ItemTitle>Montre acier</ItemTitle></FeedbackDetail></FeedbackDetailArray>'),
+  annule: () => notification('BuyerCancelRequested', '<CancelId>5400000001</CancelId><LegacyOrderId>12-34567-89012</LegacyOrderId>' + ITEM),
+  rappel: () => notification('OrderInquiryReminderForEscalation', '<InquiryId>5300000009</InquiryId>' + ITEM),
   sansId: () => notification('ReturnCreated', '<Item><Title>Sans numéro</Title></Item>'),
 };
 
@@ -134,6 +138,15 @@ async function batterie(racine) {
   const derniers = (base.get('ebay_direct', V1) || {}).derniers || [];
   d(derniers.some((e) => e.sorte === 'avis' && e.note === 'negatif') && derniers.some((e) => e.sorte === 'retour' && e.etape === 'renvoye'), 'A. l\'écran « En direct » reçoit la sorte, l\'étape et la note', JSON.stringify(derniers.slice(0, 3)));
   d(!/acheteur_secret|Bof/.test(tout()) && !/acheteur_secret|Bof/.test(JSON.stringify(base.get('ebay_direct', V1))), 'A. jamais le pseudo ni le texte de l\'acheteur (notifications, mémo)');
+  // (1er janv. 2027) l'annulation demandée par l'acheteur, le rappel avant litige
+  const nA = poussees.length;
+  r = await passe(X.annule());
+  d(r.status === 200 && r.body.sorte === 'annulation' && poussees.length === nA + 1 && /Annulation demandée/.test(poussees[nA].title) && /Ne poste pas/.test(poussees[nA].body) && poussees[nA].cat === 'vente', 'A. une annulation demandée par l\'acheteur ⇒ UNE notification « Ne poste pas »', JSON.stringify([r, poussees[nA]]));
+  r = await passe(X.annule());
+  d(r.body.doublon === true && poussees.length === nA + 1, 'B. rejouée ⇒ muette', JSON.stringify(r));
+  d(!!((base.get('ebay_veille', V1) || {}).vus || {})['c:12-34567-89012'], 'D. l\'annulation tait la veille de l\'heure (clé c:{commande})');
+  r = await passe(X.rappel());
+  d(r.status === 200 && r.body.sorte === 'litige' && /avant le litige/.test((poussees[nA + 1] || {}).title || ''), 'A. le rappel avant litige ⇒ une notification', JSON.stringify(poussees[nA + 1]));
   // E
   const avantE = JSON.stringify([...base.lignes]);
   r = await passe(X.sansId());
@@ -142,7 +155,7 @@ async function batterie(racine) {
   d(r.status === 412 && JSON.stringify([...base.lignes]) === avantE, 'E. signature fausse ⇒ 412, rien écrit', JSON.stringify(r));
 
   // F — l'abonnement
-  const appels = []; let refusPlus = false;
+  const appels = []; let refusPlus = false, nomRefuse = '', panneReseau = false;
   const base2 = fausseBase();
   const prefs = {};
   const A = tr.creerAbonnementDirect({
@@ -151,6 +164,8 @@ async function batterie(racine) {
       if (appel === 'SetNotificationPreferences') {
         const plus = !/FixedPriceTransaction/.test(inner);
         appels.push({ plus, app: /ApplicationDeliveryPreferences/.test(inner), inner });
+        if (plus && panneReseau) return { ok: false, ack: '', err: '' };
+        if (plus && nomRefuse && inner.includes('<EventType>' + nomRefuse + '</EventType>')) return { ok: false, ack: 'Failure', err: 'Input data for tag <EventType> is invalid or missing.' };
         if (plus && refusPlus) return { ok: false, ack: true, err: 'refus de banc' };
         for (const m of inner.matchAll(/<EventType>(\w+)<\/EventType><EventEnable>(\w+)<\/EventEnable>/g)) prefs[m[1]] = m[2];
         return { ok: true, ack: true };
@@ -169,13 +184,29 @@ async function batterie(racine) {
   const c1 = appels.filter((x) => !x.plus), c2 = appels.filter((x) => x.plus);
   const quatre = c1.length === 1 && (c1[0].inner.match(/<EventType>/g) || []).length === 4 && c1[0].app && !/MyMessagesM2MMessage|FeedbackReceived|Return/.test(c1[0].inner);
   d(quatre, 'F. le 1er appel ne porte QUE les 4 événements d\'origine (et l\'adresse de VRM)', JSON.stringify(c1.map((x) => x.inner.slice(0, 300))));
-  d(c2.length === 1 && !c2[0].app && /FeedbackReceived/.test(c2[0].inner) && /ReturnCreated/.test(c2[0].inner) && /MyMessagesM2MMessage/.test(c2[0].inner), 'F. le 2e appel porte les événements en plus, sans ApplicationDeliveryPreferences', JSON.stringify(c2.map((x) => x.inner.slice(0, 200))));
+  d(c2.length >= 1 && !c2[0].app && /FeedbackReceived/.test(c2[0].inner) && /ReturnCreated/.test(c2[0].inner) && /MyMessagesM2MMessage/.test(c2[0].inner), 'F. le 2e appel porte les événements en plus, sans ApplicationDeliveryPreferences', JSON.stringify(c2.map((x) => x.inner.slice(0, 200))));
   const ab1 = ((base2.get('ebay_direct', V1) || {}).abonnements || {}).principal || {};
   d(ra.status === 200 && ra.body.ok === true && ra.body.plus === false && ab1.actif === true && ab1.plus === 0, 'F. eBay refuse les événements en plus : l\'allumage tient, « plus » noté raté', JSON.stringify([ra, ab1]));
-  refusPlus = false; appels.length = 0;
+  d(!/OrderInquiryOpened|OrderInquiryEscalatedToCase|OrderInquiryClosed/.test(c2[0].inner) && /BuyerCancelRequested/.test(c2[0].inner) && /EBPMyResponseDue/.test(c2[0].inner), 'G. aucun des noms qu\'eBay a retirés n\'est demandé ; l\'annulation et les litiges le sont', c2[0].inner.slice(0, 200));
+  d(c2.length > 1 && c2.length <= 6, 'G. tout refusé ⇒ VRM s\'arrête après quelques essais (quota)', String(c2.length));
+  appels.length = 0; refusPlus = false; panneReseau = true;
+  await A.allumerParDefaut(ctx);
+  d(appels.length === 1 && ((base2.get('ebay_direct', V1) || {}).abonnements || {}).principal.plus === 0, 'G. eBay muet (panne) ⇒ pas de rafale un par un, réessayé l\'heure d\'après', String(appels.length));
+  panneReseau = false;
+  // un SEUL nom refusé ne coupe plus les autres
+  nomRefuse = 'ItemSuspended'; appels.length = 0;
+  await A.allumerParDefaut(ctx);
+  const abG = ((base2.get('ebay_direct', V1) || {}).abonnements || {}).principal || {};
+  d(prefs.ReturnCreated === 'Enable' && prefs.MyMessagesM2MMessage === 'Enable' && prefs.FeedbackReceived === 'Enable' && prefs.ItemSuspended !== 'Enable' && JSON.stringify(abG.plusRefus) === '["ItemSuspended"]' && abG.plus >= 1, 'G. eBay refuse UN nom ⇒ tous les autres posés, le refusé noté', JSON.stringify(abG));
+  appels.length = 0; await A.allumerParDefaut(ctx);
+  const luG = await A.lire({}, ctx);
+  d(appels.length === 0 && luG.body.plus === true, 'G. ensuite plus rien n\'est redemandé, l\'écran dit « posés »', JSON.stringify([appels.length, luG.body.plus]));
+  nomRefuse = '';
+  await base2.modifierDonnee('ebay_direct', V1, (x) => ({ ...x, abonnements: { principal: { ...x.abonnements.principal, plus: 1, plusRefus: [] } } }));
+  appels.length = 0;
   let rp = await A.allumerParDefaut(ctx);
   const ab2 = ((base2.get('ebay_direct', V1) || {}).abonnements || {}).principal || {};
-  d(rp.fait === true && appels.length === 1 && appels[0].plus && ab2.plus >= 1, 'F. la veille de l\'heure pose les événements en plus sur le compte déjà allumé', JSON.stringify([rp, appels.length, ab2]));
+  d(rp.fait === true && appels.length === 1 && appels[0].plus && ab2.plus >= 2, 'F. la veille de l\'heure pose les événements en plus sur le compte déjà allumé', JSON.stringify([rp, appels.length, ab2]));
   appels.length = 0;
   rp = await A.allumerParDefaut(ctx);
   d(appels.length === 0, 'F. l\'heure d\'après : plus rien demandé à eBay (une fois)', JSON.stringify(appels.length));
@@ -215,6 +246,9 @@ function mutant(nom, fichier, de, vers) {
       mutant('extras dans le 1er appel', L, 'const ev = Object.keys(EVENEMENTS).map(', 'const ev = Object.keys({ ...EVENEMENTS, ...EVENEMENTS_PLUS }).map('),
       mutant('message double non tu', L, '          if (choix.muet) return;\n', ''),
       mutant('extras posés sur un compte éteint', L, 'return !!(ab && ab.actif === true && !(Number(ab.plus) >= PLUS_VERSION));', 'return !!(ab && !(Number(ab.plus) >= PLUS_VERSION));'),
+      mutant('un nom retiré redemandé', L, "  BuyerCancelRequested: 'annulation',\n", "  BuyerCancelRequested: 'annulation', OrderInquiryOpened: 'litige',\n"),
+      mutant('plus de un par un', L, 'if (!ok && w && w.ack) {', 'if (false) {'),
+      mutant('rafale sur tout refusé', L, 'if (!pris && refus.length >= SEULS_REFUSES_MAX) break;', ''),
       mutant('contre-offre lue comme offre', L, "=== 'BuyerCounterOffer') sorte = 'contreoffre';", "=== 'BuyerCounterOffer') sorte = 'offre';"),
     ];
     for (const m of muts) dit(m.rouges > 0, `M. mutation « ${m.nom} » ⇒ l'audit passe au rouge — ${m.rouges} contrôle(s) rouge(s)`);

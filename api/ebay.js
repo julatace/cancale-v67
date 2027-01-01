@@ -3139,7 +3139,7 @@ async function handleApp(req, res) {
       // (5 nov.) Une photo prise ou choisie sur le téléphone, confiée à
       // l'hébergement d'images d'eBay : rend son adresse i.ebayimg.com, que
       // l'annonce emporte. Rien n'est publié ici (api/_lib/ebay-photo.js).
-      photo: (ctx) => televerserPhotoEbay(b, { jeton: () => jetonDe(ctx), siteId: marcheCourant().siteId, api: EBAY_API }),
+      photo: (ctx) => televerserPhotoEbay(b, { jeton: () => jetonDe(ctx) }),
       sku: (ctx) => handleSku(b, ctx),
       offreinfo: (ctx) => handleOffreInfo(ctx),
       offre: (ctx) => handleOffre(b, ctx),

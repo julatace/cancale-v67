@@ -53,8 +53,10 @@ const FEUILLES = [
     ouvrir: async (pg) => { const sel = '.vrm-main [data-vn-liste] .n-rangee-titre:not([data-vn-prix-achat] *), .vrm-main [data-vn-liste] .n-v3-ligne-titre, .vrm-main tr[data-tt-ligne] .n-tt-article-titre, .vrm-main [data-toutes-vente] .n-rangee-titre'; await pg.waitForSelector(sel, { timeout: 15000 }).catch(() => {}); await pg.locator(sel).filter({ visible: true }).first().click(); },
     // ordinateur : la vente s'ouvre dans le VOLET de Ventes (`aside[data-vn-detail]`, src/natif/ecrans/Ventes.jsx).
     pret: (pg) => pg.evaluate(() => !!document.querySelector('[data-n-poussee][role="dialog"], aside[data-vn-detail]')) },
-  { id: 'achat', nom: 'Nouvel achat', url: '?tab=achats&achat=1', ctx: 'main', ouvrir: async () => {},
-    pret: (pg) => pg.evaluate(() => /Ce que tu as acheté/.test(document.body.innerText)) },
+  // (1er janv. 2027) Le FORMULAIRE, dans sa feuille : avant, ce contrôle cherchait « Ce que tu as acheté », un titre remplacé par les étapes
+  // (« Ce que c'est ») — et, à l'ordinateur, la feuille ne s'ouvrait vraiment pas.
+  { id: 'achat', nom: 'Nouvel achat', url: '?tab=achats&achat=1', ctx: '[role="dialog"]', ouvrir: async () => {},
+    pret: (pg) => pg.evaluate(() => [...document.querySelectorAll('[role="dialog"] [data-achat-hors-form] input')].some((e) => e.getClientRects().length)) },
   // (24 nov., main-vert) « Tout imprimer » = le bouton « Imprimer » des colis prêts (`data-colis-barre-btn="imprimer"`), qui ouvre
   // l'APERÇU AVANT IMPRESSION (src/impression/ApercuAvantImpression.jsx, `data-impr-apercu`) ; « Imprimer » de l'aperçu = la suite.
   { id: 'lot', nom: '« Tout imprimer »', tab: 'cat_bord', attente: 8000, ctx: '[role="dialog"]',

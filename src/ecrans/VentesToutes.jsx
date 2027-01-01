@@ -62,7 +62,7 @@ import { ventesAnnulees } from "../ventesAnnulees.js";   // (22 nov.) les ventes
 import { etatCommandeEbay } from "../../api/_lib/ebay-etat-commande.js";
 // ⟦← App.jsx #5⟧
 import BandeTerminees from "../ventes/BandeTerminees.jsx";   // (31 déc., v19-ventes) les chiffres de « Terminées »
-import { calculerBande, debutPeriode, dansPeriode } from "../ventes/bandeTerminees.js";
+import { calculerBande, debutPeriode, dansPeriode, periodeVoisine } from "../ventes/bandeTerminees.js";
 import { usePeriodeVue, choisirPeriode } from "../ventes/periodeVue.js";
 import SousVente, { TitreVente } from "../ventes/SousVente.jsx";
 import { useRetoursSuivis, nombreRetours } from '../ventes/retoursSuivisSites.js';
@@ -597,10 +597,14 @@ function VentesToutes({ sites: sitesTous, seulSite = null, ventesVinted, ventesK
   // (19 nov. soir, NATIF.md §2 bis) À l'ordinateur : le TABLEAU DE TRAVAIL (src/natif/ecrans/VentesTableau.jsx) — les MÊMES
   // lignes, la même étiquette d'état, le même ordre ; ce qui change : Statut à compteurs, colonnes, tri, sélection, et
   // « Imprimer les bordereaux » des ventes cochées (le chemin `imprimerLot` des colis, `vrm:imprimer-choix`).
-  const bande = surTerminees ? <BandeTerminees b={lignesF.length || !enCours ? bandeV : null} enCours={enCours} periode={periodeV} ordinateur={ordiT} onCompleter={NET_VENTES.completer ? () => NET_VENTES.completer() : null}/> : null;
+  const bande = surTerminees && (ordiT || enCours || lignes.length || !lignesCase.length || depuisV == null) ? <BandeTerminees b={lignesF.length || !enCours ? bandeV : null} enCours={enCours} periode={periodeV} ordinateur={ordiT} onCompleter={NET_VENTES.completer ? () => NET_VENTES.completer() : null}/> : null;
   // Une période vide le dit, et rend tout d'un toucher.
-  const videPeriode = surTerminees && !enCours && depuisV != null && !lignes.length && lignesCase.length > 0
-    ? <div className="vrm-toutes-vide" data-vco-vide=""><p className="vrm-toutes-vide-titre">{tr('vco.vide')}</p><Bouton variante="secondaire" onClick={() => choisirPeriode('tout')}>{tr('vco.toutVoir')}</Bouton></div> : null;
+  // (1er janv. 2027) Le 1er du mois, « Ce mois » est vide : la période voisine qui a des ventes est proposée, avec leur nombre.
+  const voisine = surTerminees && !enCours && depuisV != null && !lignes.length ? periodeVoisine(lignesCase, periodeV) : null;
+  const videPeriode = voisine ? <div className="vrm-toutes-vide vco-vide" data-vco-vide="" data-vco-voisine={voisine.p} data-vco-voisine-n={String(voisine.n)}>
+    <p className="vrm-toutes-vide-titre">{tr('vco.vide.' + periodeV)}</p>
+    <div className="vco-vide-gestes"><Bouton variante="secondaire" onClick={() => choisirPeriode(voisine.p)}>{tr('vco.long.' + voisine.p)} · {voisine.n.toLocaleString(localeCourante())}</Bouton>
+      {voisine.p !== 'tout' ? <Bouton variante="texte" onClick={() => choisirPeriode('tout')}>{tr('vco.toutVoir')}</Bouton> : null}</div></div> : null;
   const pasSuT = visibles.some((e) => e[1] === 'pas-su');
   const lignesT = React.useMemo(() => {
     if (!ordiT) return undefined;

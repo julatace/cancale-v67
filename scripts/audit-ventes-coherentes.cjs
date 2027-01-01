@@ -22,6 +22,7 @@ const MUTS = {
   'autres-hors-compte': [ER, 'const tout = [...rangs, ...(autres || [])]', 'const tout = [...rangs]'],
   'liste-pas-lue-vide': [ER, 'if (!Array.isArray(rangs)) return null;', 'rangs = rangs || [];'],
   'choix-cache': [ER, "lu.etapes[choix].length ? choix : ''", "true ? choix : ''"],
+  'voisine-vide': [BT, 'if (n) return { p: x.p, n };', 'return { p: x.p, n };'],
   'inconnu-vaut-zero': [BT, 'if (v == null) inconnus++;', 'if (v == null) connus++;'],
   'devise-melangee': [BT, "else if (dev !== 'EUR') parDevise", "else if (dev === 'XXX') parDevise"],
   'moyen-sur-tout': [BT, 'Math.round(vendu / connus)', 'Math.round(vendu / lignes.length)'],
@@ -69,6 +70,13 @@ async function juger() {
   dit(b && b.benefice === 1300 && b.nBenefice === 2 && b.auPlus === true, 'T4 bénéfice : les nets connus seulement, leur nombre, « au plus » si un frais n’est pas confirmé', JSON.stringify(b));
   const bv = B.calculerBande([{ cle: 'x', prix: null }], () => null);
   dit(B.calculerBande(null) === null && bv.vendu === null && bv.moyen === null && bv.benefice === null, 'T5 rien de connu ⇒ pas su, jamais 0 €');
+  // (1er janv. 2027) Une période vide propose la plus proche, plus longue, qui a des ventes.
+  if (B.periodeVoisine) {
+    const au1er = new Date(2027, 0, 1, 18).getTime(), v = (j) => ({ t: au1er - j * 864e5 });
+    const d = (x) => JSON.stringify(x);
+    dit(d(B.periodeVoisine([v(3), v(20), v(200), {}], 'mois', au1er)) === d({ p: 'j7', n: 1 }), 'T9 le 1er du mois : « 7 derniers jours » proposé, avec son nombre', d(B.periodeVoisine([v(3), v(20), v(200), {}], 'mois', au1er)));
+    dit(d(B.periodeVoisine([v(200), {}], 'mois', au1er)) === d({ p: 'tout', n: 2 }) && B.periodeVoisine([], 'mois', au1er) === null && B.periodeVoisine(null, 'mois', au1er) === null && B.periodeVoisine([v(3)], 'tout', au1er) === null, 'T9 rien de proche ⇒ tout ; aucune vente, ou pas lu ⇒ rien de proposé');
+  } else dit(false, 'T9 periodeVoisine existe');
   const dans = (p) => V.filter((x) => B.dansPeriode(x, B.debutPeriode(p, now))).map((x) => x.cle).join();
   dit(dans('tout') === '1,2,3,4,5' && dans('j7') === '1,3,4' && dans('j30') === '1,2,3,4' && dans('mois') === '1,3,4' && dans('annee') === '1,2,3,4', 'T6 les périodes ; une vente sans date n’est dans aucune période, elle reste sous « Tout »', ['tout', 'j7', 'j30', 'mois', 'annee'].map((p) => p + ':' + dans(p)).join(' '));
   dit(B.periodeTerminees('xx') === 'tout', 'T7 une période inconnue ⇒ tout');

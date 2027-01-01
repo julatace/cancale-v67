@@ -12,8 +12,8 @@
 //       finie par le vendeur (`EndingReason`), encore en ligne : rien. Une lecture ratée la garde « à vérifier »
 //       (3 essais au plus), jamais conclue ;
 //     · la RAISON : eBay ne la donne pas dans son API (elle est dans le message qu'il envoie au vendeur). VRM dit ce
-//       qu'eBay a constaté (« fin décidée par eBay ») et, si la Conformité d'eBay avait signalé l'annonce
-//       (`listing_violation`, lue À CE MOMENT), le motif signalé tel qu'eBay l'écrit. Quoi faire : lire le message
+//       qu'eBay a constaté (« fin décidée par eBay ») ; le motif venait de la Compliance API, arrêtée le 30 mars 2026.
+//       Quoi faire : lire le message
 //       d'eBay, corriger, remettre en vente (ou faire appel depuis ce message) ;
 //     · rangé dans `ebay_retirees_ebay{suffixe}` (lisible par l'app, écrit par la route) : n° d'annonce, titre, SKU,
 //       date, motif — aucun acheteur. Gardé 30 jours ; une annonce revenue en ligne en sort.
@@ -64,13 +64,6 @@ export function finDecidee(root) {
   if (/^true$/i.test(texte(ss.AdminEnded))) return { etat: 'par-ebay', fin: Number.isFinite(Date.parse(fin)) ? new Date(Date.parse(fin)).toISOString() : null };
   return { etat: 'autre' };
 }
-// Le motif signalé par la Conformité d'eBay pour CETTE annonce (réponse `listing_violation`), tel qu'eBay l'écrit.
-export function motifConformite(data, itemId) {
-  if (!data || typeof data !== 'object' || !Array.isArray(data.listingViolations)) return '';
-  const l = data.listingViolations.find((x) => x && String(x.listingId || '') === String(itemId));
-  const v = l && Array.isArray(l.violations) ? l.violations.find((x) => x && x.message) : null;
-  return v ? String(v.message).replace(/\s+/g, ' ').trim().slice(0, 200) : '';
-}
 // La ligne après une relecture. `verifs` : [{ itemId, titre, sku, issue: 'par-ebay'|'en-ligne'|'autre'|null, fin, motif }].
 // `actives` : les n° en ligne (une annonce revenue sort de la liste).
 export function ligneRetireesApres(avant, { verifs = [], actives = [], maintenant = Date.now() }) {
@@ -110,19 +103,12 @@ export async function noterRetireesParEbay({ owner, suffixe = '', token, avant, 
   if (!aLire.length && !(ligne && ligne.items && Object.keys(ligne.items).some((k) => actives.includes(k)))) return { fait: true, verifiees: 0, nouvelles: 0 };
   const verifs = [];
   for (const c of aLire) {
-    let issue = null, fin = null, motif = '';
+    let issue = null, fin = null; const motif = '';
     try {
       const r = await deps.tradingCall(token, 'GetItem', `<ItemID>${c.itemId}</ItemID><OutputSelector>Item.ItemID,Item.SellingStatus,Item.ListingDetails.EndTime</OutputSelector>`);
       const d = r && r.ok ? finDecidee(deps.lireXml(r.xml, 'GetItem')) : null;
       if (d) { issue = d.etat; fin = d.fin || null; }
-      if (issue === 'par-ebay' && deps.json) {
-        const types = ['PRODUCT_SAFETY', 'OUTSIDE_EBAY_BUYING_AND_SELLING', 'PRODUCT_ADOPTION'];   // un événement rare : 3 lectures au plus, la première qui parle gagne
-        for (const t of types) {
-          const v = await deps.json(`${deps.apiOrigin || 'https://api.ebay.com'}/sell/compliance/v1/listing_violation?compliance_type=${t}&listing_id=${c.itemId}&limit=5`, token).catch(() => null);
-          motif = v && v.ok ? motifConformite(v.data, c.itemId) : '';
-          if (motif) break;
-        }
-      }
+      // (1er janv. 2027) Le motif venait de la Compliance API, arrêtée par eBay le 30 mars 2026 ; aucune autre route ne le donne : vide, l'écran renvoie au message d'eBay.
     } catch (_) { issue = null; }
     verifs.push({ ...c, issue, fin, motif });
   }

@@ -62,7 +62,7 @@ export const LIMITES_TOUTES_LES_MS = 55 * 60e3;
 export const CACHE_MS = 10 * 60e3;         // au-delà, le niveau gardé par l'instance n'est plus su
 export const VERSER_TOUTES_LES_MS = 30e3;
 
-const HOTES = /^(api|apiz)(\.sandbox)?\.ebay\.com$/i;
+const HOTES = /^(api|apiz|apim)(\.sandbox)?\.ebay\.com$/i;
 const HORS = [/^\/identity\/v1\/oauth2\/token/i, /^\/commerce\/notification\/v1\/public_key\//i];
 const n0 = (v) => (Number.isFinite(Number(v)) && Number(v) > 0 ? Number(v) : 0);
 export const jourUtc = (t = Date.now()) => new Date(t).toISOString().slice(0, 10);

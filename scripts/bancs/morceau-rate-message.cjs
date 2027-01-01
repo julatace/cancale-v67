@@ -34,6 +34,7 @@ const base = fabriquer({ ventes: 40, achats: 20, annonces: 40 });
 // Les phrases attendues, lues à leur source (fr-accueil.js est un module ES : on lit ses paires clé/valeur).
 const FR = {};
 for (const m of fs.readFileSync(path.join(RACINE, 'src', 'i18n', 'langues', 'fr-accueil.js'), 'utf8').matchAll(/^\s*"([\w.]+)":\s*"((?:[^"\\]|\\.)*)",?\s*$/gm)) FR[m[1]] = JSON.parse('"' + m[2] + '"');
+const PILULE_NOUVELLE = FR['maj.ile'] || '(clé maj.ile absente)';   // (1er janv. 2027) la phrase courte de la pilule
 const PHRASE_NOUVELLE = FR['maj.texte'], PHRASE_MEME = FR['maj.ecran.texteMeme'] || '(clé maj.ecran.texteMeme absente)';
 
 let ok = 0, ko = 0;
@@ -131,7 +132,10 @@ const etat = (pg) => pg.evaluate(() => {
         const e = await etat(pg);
         await pg.screenshot({ path: path.join(SHOTS, `N-nouvelle-version-${L}.png`) }).catch(() => {});
         dit(e.maj === 'nouvelle', `N ${L} une autre version en ligne : « Mettre à jour VRM » (data-mettre-a-jour-vrm="nouvelle")`, e.maj + ' · ' + e.texte.slice(0, 160));
-        dit(e.texte.includes(PHRASE_NOUVELLE), `N ${L} la phrase « une nouvelle version est en ligne » (vraie ici)`, e.texte.slice(0, 200));
+        dit(e.texte.includes(PILULE_NOUVELLE), `N ${L} la phrase « nouvelle version de VRM » (vraie ici)`, e.texte.slice(0, 200));
+        // (1er janv. 2027, Julien : « ça fait un énorme truc en plein milieu ») la petite pilule, en haut, qui se touche ; aucun voile.
+        const g = await pg.evaluate(() => { const c = document.querySelector('[data-mettre-a-jour-vrm]'); if (!c) return null; const r = c.getBoundingClientRect(), b = c.querySelector('[data-mettre-a-jour-geste]').getBoundingClientRect(), d = document.elementFromPoint(b.left + b.width / 2, b.top + b.height / 2); const voile = [...document.querySelectorAll('.vrm-garde-feuille')].some((v) => getComputedStyle(v).pointerEvents !== 'none'); return { h: Math.round(r.height), haut: Math.round(r.top), l: Math.round(r.width), g: Math.round(r.left), dr: Math.round(innerWidth - r.right), bouton: Math.round(b.height), touche: !!(d && d.closest('[data-mettre-a-jour-geste]')), voile, n: document.querySelectorAll('[data-mettre-a-jour-vrm], .vrm-maj').length }; });
+        dit(!!g && g.h <= 60 && g.haut >= 56 && g.haut <= 90 && g.l <= 400 && Math.abs(g.g - g.dr) <= 2 && g.bouton >= 44 && g.touche && !g.voile && g.n === 1, `N ${L} une petite pilule en haut, centrée, touchable, une seule, sans voile`, JSON.stringify(g));
         dit(chargements <= 3, `N ${L} jamais une boucle de rechargements`, chargements + ' chargement(s)');
         await ctx.close();
       }

@@ -96,6 +96,10 @@ const cents = (t) => { const s = String(t || '').replace(/[^\d,.-]/g, '').replac
       await periode('j7'); await pg.waitForTimeout(1500); await photo('terminees-7j');
       const t7 = await term(); const s7 = t7.rangs.reduce((a, r) => a + (cents(r.prix) || 0), 0);
       J.dit(vue, 'T2 sur 7 jours : la liste suit, et Vendu = la somme de ses prix', t7.n > 0 && t7.n < t0.n && t7.rangs.length === t7.n && t7.vendu === s7, JSON.stringify({ n: t7.n, rangs: t7.rangs.length, vendu: t7.vendu, somme: s7 }));
+      // (1er janv. 2027) « Ce mois » vide (le 1er du mois) : la période voisine est proposée avec son nombre, et un toucher la montre.
+      await periode('mois'); await pg.waitForTimeout(1200); const vide = pg.locator('[data-vco-voisine]').filter({ visible: true }).first();
+      if (await vide.count()) { await photo('terminees-mois-vide'); const nV = Number(await vide.getAttribute('data-vco-voisine-n')); await vide.locator('button').first().click(); await pg.waitForTimeout(1200); const tv = await term(); J.dit(vue, 'T7 période vide : la voisine proposée montre SON nombre de ventes', nV > 0 && tv.n === nV, JSON.stringify({ nV, n: tv.n })); }
+      else J.dit(vue, 'T7 le mois a des ventes : la bande et la liste les montrent', (await term()).n > 0);
       await periode('tout'); await pg.waitForTimeout(800);
       // La vente payée n'est plus sous En route : sa piste (transporteur, dates, argent reçu) s'ouvre dans SA fiche.
       await pg.locator('[data-ventes-liste="terminees"] [data-toutes-vente]').filter({ visible: true }).nth(5).click({ position: { x: 200, y: 20 } }); await pg.waitForTimeout(2500);

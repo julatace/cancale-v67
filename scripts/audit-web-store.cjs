@@ -184,6 +184,10 @@ const SRC = path.join(RACINE, 'vinted-sync-extension');
     const IM = path.join(RACINE, 'docs', 'web-store', 'images');
     const attendu = { 'icone-128.png': [128, 128], [S.TUILE]: [440, 280], [S.BANDEAU]: [1400, 560] };
     for (const l of S.LANGUES) for (const c of S.CAPTURES) attendu[`${l}/${c}.png`] = [1280, 800];
+    // (1er janv. 2027) Le zip d'images que Julien télécharge = les images, une fois chacune.
+    { const Z = require('./web-store-zip-images.cjs'); let z = null; try { z = fs.readFileSync(Z.SORTIE); } catch (_) {}
+      dit(!!z && z.equals(Z.fabriquerZip()) && Z.contenu().length === Object.keys(attendu).length, 'H VRM-depot-images.zip = les images de la boutique, rangées par langue', `${Z.contenu().length} images`);
+      dit(!!z && !z.equals(Z.fabriquerZip(Z.contenu().slice(1))), 'H mutation « une image manque au zip » ⇒ la vérification rougit'); }
     const fausses = Object.entries(attendu).filter(([f, [w, h]]) => { const t = S.taillePng(path.join(IM, f)); return !t || t[0] !== w || t[1] !== h; }).map(([f]) => f);
     dit(!fausses.length, `H les ${Object.keys(attendu).length} images de la boutique (5 langues) ont la taille exigée par le Chrome Web Store`, fausses.join(', '));
 
@@ -222,6 +226,28 @@ const SRC = path.join(RACINE, 'vinted-sync-extension');
       if (/vintex|bleam|vtools|clemz|resoled/i.test(r + d)) out.push(`${l} : un concurrent est nommé`);
       return out;
     });
+    // (1er janv. 2027) Ce qui demande une offre est dit, avec l'offre que la RÈGLE DU SERVEUR exige ; aucun achat promis.
+    const PR = await import('../api/_lib/plan-regle.js');
+    const ouvre = (g) => PR.OFFRES_VENDUES.find((x) => PR.decisionGeste(PR.regleVentes({ plan: x }), 'vinted', g).ok);
+    const jugerOffres = (F) => S.LANGUES.filter((l) => { const d = S.bloc(F[l], 'description') || '', li = d.split('\n').find((x) => x.includes('vrm.center/tarifs')) || ''; const [s, p] = [li.indexOf('Starter'), li.indexOf('Pro')]; return !(s > 0 && p > s && li.indexOf('Kops') > 0) || /Tout VRM/.test(d); });
+    dit(ouvre('masquer') === 'extension' && ouvre('auto') === 'extension' && ouvre('kops') === 'pro', 'H la règle du serveur : automatismes et masquage dès Starter, Kops et Souk dès Pro', [ouvre('masquer'), ouvre('auto'), ouvre('kops')].join(' '));
+    dit(!jugerOffres(fiches).length, 'H chaque fiche dit ce qui demande Starter et ce qui demande Pro', jugerOffres(fiches).join(' '));
+    dit(jugerOffres({ ...fiches, fr: fiches.fr.replace('commencent à Starter', 'sont pour tous') }).length > 0, 'H mutation « une fiche tait l\'offre des automatismes » ⇒ la vérification rougit');
+    // (1er janv. 2027) COMMENT l'extension agit est dit, sans rien cacher : requêtes de la page, pauses au hasard, plafond par heure,
+    // arrêt à une vérification, ancienne annonce supprimée, offres et prix sans redemander — 5 descriptions et l'examinateur.
+    const AVEUX = {
+      fr: [/requêtes envoyées depuis la page/, /tirées au hasard/, /plafond par heure/, /demande une vérification, ils s'arrêtent/, /supprime l'ancienne/, /sans te redemander/, /refuser ou contre-proposer/, /baisser un prix selon/, /masquer ou supprimer/],
+      en: [/requests sent from the site's page/, /random length/, /hourly cap/, /asks for a verification, they stop/, /deletes the old listing/, /without asking you again/, /decline or counter/, /lower a price by/, /hide or delete/],
+      es: [/solicitudes enviadas desde la página/, /al azar/, /límite por hora/, /pide una verificación, se detienen/, /elimina el anuncio antiguo/, /sin volver a preguntarte/, /rechazar o contraofertar/, /bajar un precio según/, /ocultar o eliminar/],
+      it: [/richieste inviate dalla pagina/, /casuali/, /limite orario/, /chiede una verifica, si fermano/, /elimina il vecchio annuncio/, /senza richiederti conferma/, /rifiutare o fare una controfferta/, /abbassare un prezzo secondo/, /nascondere o eliminare/],
+      de: [/Anfragen, die von der/, /zufällige Pausen/, /Obergrenze pro Stunde/, /Überprüfung, stoppen sie/, /löscht die alte Anzeige/, /ohne erneute Rückfrage/, /Gegenangebot/, /Preis nach deiner Regel senken/, /verbergen oder löschen/],
+      test: [/requests from the Vinted page/, /random length/, /hourly cap/, /stop if Vinted asks for a verification/, /old listing is deleted/, /without further confirmation/, /accept, decline or counter offers/, /lower prices/],
+      'test-court': [/requests sent from the open page/, /random pauses/, /hourly cap/, /stop if Vinted asks for a verification/, /old listing deleted/, /run unattended/, /lower prices/],
+    };
+    const jugerAveux = (F) => Object.entries(AVEUX).flatMap(([l, R]) => { const d = (l.startsWith('test') ? S.bloc(F.en, l) : S.bloc(F[l], 'description')) || ''; return R.filter((r) => !r.test(d)).map((r) => `${l} : ${r}`); });
+    dit(!jugerAveux(fiches).length, 'H les 5 descriptions et l\'examinateur disent comment l\'extension agit : requêtes de la page, pauses au hasard, plafond, arrêt, suppression à la republication', jugerAveux(fiches).slice(0, 4).join(' · '));
+    dit(jugerAveux({ ...fiches, fr: fiches.fr.replace('tirées au hasard', 'raisonnables') }).length === 1 && jugerAveux({ ...fiches, en: fiches.en.replace('without further confirmation', '') }).length === 1, 'H mutation « un fonctionnement adouci ou tu » ⇒ la vérification rougit');
+    dit([...(S.bloc(fiches.en, 'test-court') || '')].length <= 500 && S.LANGUES.every((l) => [...(S.bloc(fiches[l], 'description') || '')].length <= 16000), 'H description ≤ 16 000 caractères, instructions courtes ≤ 500');
     const texteKo = jugerTexte(fiches);
     dit(!texteKo.length, 'H textes des 5 langues : résumé ≤ 132, aucune marque répétée plus de 5 fois, aucun site fermé cité, ce qui est toujours actif dit, indépendance dite, aucun concurrent', texteKo.join(' · '));
     // Ce que Julien colle (SOUMETTRE.md) et ce que le paquet demande disent la même chose, dans les deux sens.

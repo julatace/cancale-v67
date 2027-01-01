@@ -9,6 +9,7 @@
 //    entière et ouvre le fil (le même `openConversation` qu'hier).
 //  AUCUNE règle ici : extrait, N°, offre, non lu, compte viennent de l'écran (les mêmes valeurs que la liste d'hier).
 // ════════════════════════════════════════════════════════════════════════════
+import { nomSecable } from '../nomSecable.jsx';
 import React from 'react';
 import { RangeeTouchable } from './BoutonV2.jsx';
 import { Etiquette } from './Signature.jsx';
@@ -25,15 +26,6 @@ export function GroupeConversations({ titre, sous = '', badge = null, attrs = {}
       <div className="v2m-carte">{children}</div>
     </section>
   );
-}
-
-// (20 nov., « ce qui manque ») Un pseudo se replie à ses séparateurs (« lea_ | sneakers », « adam. | martin92 »), jamais
-// au milieu d'un mot : une occasion de coupure (<wbr>) après chaque « _ », « . », « - ». Le texte lu reste le même.
-export function nomSecable(nom) {
-  const t = String(nom == null ? '' : nom);
-  if (!/[_.\-]/.test(t)) return t;
-  // (20 nov., intégration) Sans lookbehind `(?<=…)` : Safari < 16.4 refuse de lire TOUT le fichier qui en contient un (audit-safari).
-  return (t.match(/[^_.\-]*[_.\-]|[^_.\-]+$/g) || [t]).map((x, k) => (k ? <React.Fragment key={k}><wbr/>{x}</React.Fragment> : x));
 }
 
 // (24 nov., visuel-argent — « toute l'application visuelle ») La rangée : à gauche la PAIRE en tuile (sa photo, trouvée PAR

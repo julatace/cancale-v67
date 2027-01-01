@@ -1376,7 +1376,6 @@
     "https://lgonxzrzjcqthjtbdpzo.supabase.co",
     "wss://lgonxzrzjcqthjtbdpzo.supabase.co",
     "https://tiles.openfreemap.org",
-    "https://cdn.jsdelivr.net",
     "https://*.vinted.net",
     "https://api-adresse.data.gouv.fr",
     "https://nominatim.openstreetmap.org"

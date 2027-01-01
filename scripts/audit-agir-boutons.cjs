@@ -72,7 +72,7 @@ const BOUTONS = [
   // (23 déc., train ext 17) « Garder celle-ci » d'une photo en double : LA porte avant d'ouvrir le panneau sur l'autre annonce.
   ['Annonces : « Garder celle-ci » (photo en double) par la porte', 'ecrans/AnnoncesEgalite.jsx', "if (!j.ok) { toast(texteCourt(j) || tr('agir.raison.lecture'), 'err'); return; }", ''],
   // (23 déc., ext 5.78x `lots`) « Envoyer le lot » : le bouton éteint d'avance par la porte (file `lot`), SA confirmation ensuite.
-  ['Lots groupés : « Envoyer » éteint par la porte', 'lotsGroupes/LotsGroupes.jsx', "onClick={porte.ok ? () => envoyer(g) : undefined}", 'onClick={() => envoyer(g)}'],
+  ['Lots groupés : « Envoyer » éteint par la porte', 'lotsGroupes/LotsGroupes.jsx', "onEnvoyer={porte.ok ? () => envoyer(g) : undefined}", 'onEnvoyer={() => envoyer(g)}'],
   ['Annonces : supprimer plusieurs (chaque annonce par la porte)', 'ecrans/AnnoncesEgalite.jsx', "const cibles = toutes.filter((c) => agirMaintenant('vinted', c.compte, 'supprimer', 'file').ok);", 'const cibles = toutes;'],
   ['Retours : « Remettre en vente » en un toucher', 'ecrans/Comptabilite.jsx', "return j.ok && agirMaintenantC('vinted', j.uid, 'remettre', 'file').ok ? j : null;", 'return j.ok ? j : null;'],
   ['Ancien écran : gestes d\'une paire qui dort', 'ecrans/Comptabilite.jsx', "const porteNon = vP && !vP.ok ? vP : null;", 'const porteNon = null;'],

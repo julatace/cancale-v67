@@ -6,6 +6,7 @@
 //   · GroupePoint : le point où arrivent plusieurs achats, une fois, puis ses achats.
 //   · GroupePrets : « Prêts, d'après Vinted » (téléphone et ordinateur) — comptés, sans carte de retrait vide.
 // Aucune règle ici : le lieu, la frise, les groupes viennent de src/achats/arriveeAchat.js ; le retrait, de src/achats/achatsRetires.js.
+import { nomSecable } from '../../nomSecable.jsx';
 import React from 'react';
 import { tr, date as dateLangue } from '../../i18n/index.js';
 import { IconeV3 } from '../v3.jsx';
@@ -169,7 +170,7 @@ export function CarteEnRoute({ t, Photo, onToucher, attrs = {}, titre, plusieurs
       : <span className="vrm-sr" data-av-transport={tp ? tp.cle || '' : ''} {...(lieu ? { 'data-av-domicile': '' } : { 'data-av-relais': 'inconnu' })}>{lieu ? tr('av.dest.domicile') : tr('av.pointPasConnu')}</span>}
     prix={<span className="apt-prix" data-tt-meta=""><b className="n-tt-article-prix" data-tt-prix-article={t.prix ? '' : 'pas-su'}>{t.prix || '—'}</b>{marques}</span>}
     meta={<>
-      {plusieursComptes && t.compte ? <span className="n-tt-article-qui" data-tt-compte-article={t.compte}>{avatar}<span className="n-tt-article-qui-nom">{t.compte}</span></span> : null}
+      {plusieursComptes && t.compte ? <span className="n-tt-article-qui" data-tt-compte-article={t.compte}>{avatar}<span className="n-tt-article-qui-nom">{nomSecable(t.compte)}</span></span> : null}
       {quand ? <time className="n-tt-quand" data-tt-quand={String(Math.round(Number(t.t)))} dateTime={new Date(Number(t.t)).toISOString()}>{quand}</time> : null}
       {mention ? <span className="apt-mention" data-av-mention-ligne="">{mention}</span> : null}</>}
     pied={<>{frise ? <div className="apt-suivi"><Frise f={frise}/></div> : null}{suivi ? <p className="apt-suivi-n" data-av-suivi={suivi}>{groupesDe4(suivi)}</p> : null}</>}/>;
@@ -205,7 +206,7 @@ export function CarteAchat({ t, Photo, onRemettre = null, onToucher, attrs = {},
           <span className="apt-prix"><b className="n-tt-article-prix" data-tt-prix-article={t.prix ? '' : 'pas-su'}>{t.prix || '—'}</b>{marques}</span>
           {lot ? <span className="n-v4-lot-ligne"><span className="n-v4-lot-barre" aria-hidden="true"><span style={{ width: (lot.pct == null ? 0 : lot.pct) + '%' }}/></span><span className="n-v4-lot-suivi" data-achat-lot-suivi-texte="">{lot.texte}</span></span> : null}
           <Meta>
-            {plusieursComptes && t.compte ? <span className="n-tt-article-qui" data-tt-compte-article={t.compte}>{avatar}<span className="n-tt-article-qui-nom">{t.compte}</span></span> : null}
+            {plusieursComptes && t.compte ? <span className="n-tt-article-qui" data-tt-compte-article={t.compte}>{avatar}<span className="n-tt-article-qui-nom">{nomSecable(t.compte)}</span></span> : null}
             {quand ? <time className="n-tt-quand" data-tt-quand={String(Math.round(Number(t.t)))} dateTime={new Date(Number(t.t)).toISOString()}>{quand}</time> : null}
             {mention ? <span className="apt-mention" data-av-mention-ligne="">{mention}</span> : null}
           </Meta>
@@ -259,7 +260,7 @@ export const cartePret = ({ Photo, titreDe, avatarDe, arriveDe, plusieursComptes
 droite={<div className="apt-cote"><span className="apt-cote-code"><span className="apt-pas-recu">{tr('atel.numPasLu')}</span></span>
         {l.conv ? <a className="apt-cote-lieu" href={l.conv} target="_blank" rel="noopener noreferrer" data-av-pret-vinted=""><IconeV3 nom="externe" taille={22}/><b>{tr('atel.prets.ouvrir')}</b></a> : null}</div>}
       prix={<span className="apt-prix"><b>{t.prix || '—'}</b></span>}
-      meta={<>{plusieursComptes && t.compte ? <span className="n-tt-article-qui" data-tt-compte-article={t.compte}>{avatarDe(t)}<span className="n-tt-article-qui-nom">{t.compte}</span></span> : null}{quand ? <time className="n-tt-quand">{quand}</time> : null}</>}/></GlisserRetire>; };
+      meta={<>{plusieursComptes && t.compte ? <span className="n-tt-article-qui" data-tt-compte-article={t.compte}>{avatarDe(t)}<span className="n-tt-article-qui-nom">{nomSecable(t.compte)}</span></span> : null}{quand ? <time className="n-tt-quand">{quand}</time> : null}</>}/></GlisserRetire>; };
 // (27 déc. soir, Julien : son achat « à retirer » disparaissait derrière le code du même point) Un colis au code que rien ne nomme et un achat que Vinted dit
 // au MÊME point : UNE carte, un carton compté. L'achat s'y voit (photo, titre, prix), sous « Aussi à ce point » : rien n'affirme que ce code est le sien.
 export const AussiAuPoint = ({ liste, Photo, titreDe, onToucher }) => (liste && liste.length ? <div className="apt-aussi" data-av-aussi={String(liste.length)}><span className="apt-aussi-lib">{tr('atel.aussi')}</span>

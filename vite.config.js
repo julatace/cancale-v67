@@ -394,16 +394,6 @@ const prechargerApp = () => ({
         const l = (parEcran[e] = parEcran[e] || []);
         for (const f of [c.fileName, ...(c.imports || [])]) if (!deja.has(f) && !js.includes(f) && !ensuite.includes(f) && !l.includes(f)) l.push(f);
       }
-      // (1er janv. 2027) … et le morceau que l'écran d'ouverture demande lui-même au rendu (Aujourd'hui : sa Branche). Pas la vitrine d'Achats : essayé, 1,5 à 2,5 s plus lent (elle passe devant Comptabilite). Mesuré en
-      // 4G à froid : demandé seulement une fois Comptabilite téléchargé ET exécuté, un aller-retour de ~50 petits fichiers AVANT le premier écran.
-      for (const [e, source] of [['journee', /[\\/]src[\\/]aujourdhui[\\/]Branche\.jsx$/]]) {
-        const c = Object.values(bundle).find((x) => x.type === 'chunk' && (x.moduleIds || Object.keys(x.modules || {})).some((m) => source.test(m)));
-        if (!c || c === app || c === compta) continue;
-        const l = (parEcran[e] = parEcran[e] || []);
-        const voisins = [c, ...(c.imports || []).map((f) => bundle[f]).filter((x) => x && x !== app && x !== compta && x.type === 'chunk')];
-        const feuilles = voisins.flatMap((x) => [...((x.viteMetadata && x.viteMetadata.importedCss) || [])]);
-        for (const f of [...voisins.map((x) => x.fileName), ...feuilles]) if (!deja.has(f) && !js.includes(f) && !css.includes(f) && !ensuite.includes(f) && !l.includes(f)) l.push(f);
-      }
       const ouverture = Object.entries(parEcran).map(([e, l]) => e + '=' + l.map(base).join(',')).join(';');
       // (17 déc., ouverture instantanée) Les feuilles de CE build par nom de morceau (`App-<empreinte>`, sans `assets/` ni `.css`) :
       // une copie d'écran prise par la version d'avant pose les feuilles d'ici sous les mêmes noms (src/copieEcran.js `feuillesIci`).

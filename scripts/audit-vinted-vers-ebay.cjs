@@ -138,7 +138,7 @@ const clone = (x) => (x == null ? x : JSON.parse(JSON.stringify(x)));
   // (22 déc., lot ebay-poli) LA TAXONOMIE d'eBay, LES PHOTOS Vinted et L'ENVOI des photos chez eBay, dans leur forme réelle :
   // get_default_category_tree_id → { categoryTreeId } ; get_category_suggestions → { categorySuggestions: [{ category: { categoryId, categoryName } }] } ;
   // get_item_aspects_for_category → { aspects: [{ localizedAspectName, aspectConstraint: { aspectRequired, aspectMode }, aspectValues: [{ localizedValue }] }] } ;
-  // UploadSiteHostedPictures (multipart) → <SiteHostedPictureDetails><FullURL>.
+  // Media API create_image_from_file (multipart) → { imageUrl } .
   let taxo = null;      // { parRequete: { [q]: id }, aspects: [...] } ; null ⇒ la table et le titre d'accord sur 15709
   const televerses = [];
   const JPEG = (() => { const jpeg = require(path.join(RACINE, 'node_modules', 'jpeg-js')); const w = 400, h = 500, d = Buffer.alloc(w * h * 4); let z = 7; for (let y = 0; y < h; y++) for (let xx = 0; xx < w; xx++) { z = (z * 16807) % 2147483647; const v = 120 + 50 * Math.sin(xx / 17) * Math.cos(y / 13) + (z % 30); const i = (y * w + xx) * 4; d[i] = v; d[i + 1] = v; d[i + 2] = v; d[i + 3] = 255; } return Buffer.from(jpeg.encode({ data: d, width: w, height: h }, 90).data); })();
@@ -164,11 +164,11 @@ const clone = (x) => (x == null ? x : JSON.parse(JSON.stringify(x)));
     }
     if (/get_item_aspects_for_category/.test(u)) return pannes.aspects ? new Response('panne', { status: 500 }) : js({ aspects: (taxo && taxo.aspects) || ASPECTS_BASKETS });
     if (/^https:\/\/images1\.vinted\.net\//.test(u)) return pannes.photo ? new Response('x', { status: 404 }) : new Response(JPEG, { status: 200, headers: { 'content-type': 'image/jpeg' } });
-    if (appel === 'UploadSiteHostedPictures') {
-      if (pannes.upload) return x(`<?xml version="1.0"?><UploadSiteHostedPicturesResponse xmlns="urn:ebay:apis:eBLBaseComponents"><Ack>Failure</Ack><Errors><SeverityCode>Error</SeverityCode><LongMessage>Image refusée</LongMessage></Errors></UploadSiteHostedPicturesResponse>`);
-      const corpsB = Buffer.isBuffer(opts.body) ? opts.body : Buffer.from(opts.body || '');
-      televerses.push(corpsB);
-      return x(XML_OK('UploadSiteHostedPictures', `<SiteHostedPictureDetails><FullURL>https://i.ebayimg.com/images/g/banc${televerses.length}/s-l1600.jpg</FullURL></SiteHostedPictureDetails>`));
+    if (appel === 'UploadSiteHostedPictures') return x('<?xml version="1.0"?><r xmlns="urn:ebay:apis:eBLBaseComponents"><Ack>Failure</Ack><Errors><LongMessage>decommissioned</LongMessage></Errors></r>');   // arrêté par eBay le 30 sept. 2026
+    if (u === 'https://apim.ebay.com/commerce/media/v1_beta/image/create_image_from_file') {
+      if (pannes.upload) return js({ errors: [{ errorId: 190204, message: 'Image refusée' }] }, 400);
+      televerses.push(Buffer.isBuffer(opts.body) ? opts.body : Buffer.from(opts.body || ''));
+      return js({ imageUrl: `https://i.ebayimg.com/images/g/banc${televerses.length}/s-l1600.jpg`, expirationDate: '2027-02-01T00:00:00.000Z', maxDimensionImageUrl: '' }, 201);
     }
     if (appel === 'GetMyeBaySelling') {
       if (pannes.presence && /ScheduledList/.test(corps)) return new Response('panne', { status: 500 });

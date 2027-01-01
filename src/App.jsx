@@ -571,7 +571,7 @@ const TachesDiff = lazySur(() => import('./taches/Taches.jsx'));   // (26 déc.)
 const AideRectoDiff = lazySur(() => import('./impression/AideRecto.jsx'));
 // Montée seulement quand la carte est ouverte (elle relit l'état ouvert en montant : `ecouterAideRecto` rend l'état courant tout de suite).
 function AideRectoSiOuverte() { const [o, setO] = React.useState(false); React.useEffect(() => ecouterAideRecto((x) => setO(!!x)), []); return o ? <Suspense fallback={null}><AideRectoDiff /></Suspense> : null; }
-import { apresEcran, noterEcran, installerPorteEcran, apresPremierEcran, premierEcranEstMontre } from "./lecturesEcran.js";   // (10 déc., chargement-rapide) les lectures de l'écran montré d'abord
+import { apresEcran, noterEcran, installerPorteEcran } from "./lecturesEcran.js";   // (10 déc., chargement-rapide) les lectures de l'écran montré d'abord
 import { vueAchatsVitrine, useVueAchatsVitrine } from "./achats/vitrineRetraits.js";   // (4 déc., chantier A2) la vitrine d'Achats
 const Operations = lazySur(() => import("./operations/Operations.jsx"));
 // (19 déc., extension-etat-visible) LE VOYANT de l'extension : la tête (téléphone), le pied de la colonne (ordinateur). Place réservée.
@@ -996,12 +996,6 @@ const LigneOrdinateurMessages = lazySur(() => import('./aDistance/LigneOrdinateu
 const LigneLectureAncienneMessages = lazySur(() => import('./aujourdhui/LigneLectureAncienne.jsx'));
 // (11 déc., lot coherence-donnees) « N données à vérifier » : même feuille, même place que les deux lignes ci-dessus (le banc coherence-donnees l'a trouvée perdue au téléphone).
 const LigneAVerifierMessages = lazySur(() => import('./coherence/LigneAVerifier.jsx'));
-// (1er janv. 2027, première ouverture) Ce que la coque monte et qui ne montre rien à l'ouverture se télécharge APRÈS le premier écran (src/lecturesEcran.js).
-function ApresPremierEcran({ children }) {
-  const [la, setLa] = React.useState(premierEcranEstMontre);
-  React.useEffect(() => (la ? undefined : apresPremierEcran(() => setLa(true))), [la]);
-  return la ? children : null;
-}
 // (8 nov.) « shop_x est relié à VRM » : la feuille d'accueil d'un compte relié pour la première fois (src/CompteRelie.jsx).
 import { annoncerComptes } from './compteAjoute/bus.js';   // (19 déc., compte-ajoute) les lectures de comptes, annoncées à l'animation
 const CompteAjouteParesseux = lazySur(() => import('./compteAjoute/CompteAjoute.jsx'));   // (19 déc., compte-ajoute) « Compte ajouté »
@@ -2714,7 +2708,7 @@ const BUILD_ID = (() => {
 // et RIEN ne le lui disait — l'app affichait juste un numéro, qui ne veut rien
 // dire pour quelqu'un qui n'est pas développeur. Une version en retard ne
 // « bugue » pas : elle ne capte simplement pas ce que l'app attend, en silence.
-const EXT_ATTENDUE = '5.825.0';
+const EXT_ATTENDUE = '5.826.0';
 try { globalThis.__vrmExtAttendue = EXT_ATTENDUE; } catch (_) {}   // (1er janv. 2027) lue par le mode exemple seul : son extension inventée est à jour
 
 // ══════════════════════════════════════════════════════════════════════════════
@@ -33932,13 +33926,13 @@ function AppCoeur() {
   // (1er déc.) Groupes « pro » (051) : bénéfice, délai, marques — seulement ce que le membre partage.
   // Chargé à part (import()) : les règles des groupes pro ne pèsent pas sur le démarrage (budget-vitesse).
   React.useEffect(()=>{ let fin=null, mort=false;
-    const off=apresPremierEcran(()=>{ if(mort) return; import("./communaute/groupesPro.js").then(m=>{ if(!mort) fin=m.ecouterPartagePro(enTeteSession); }).catch(()=>{}); });
-    return ()=>{ mort=true; off(); if(typeof fin==="function") fin(); }; },[]);
+    import("./communaute/groupesPro.js").then(m=>{ if(!mort) fin=m.ecouterPartagePro(enTeteSession); }).catch(()=>{});
+    return ()=>{ mort=true; if(typeof fin==="function") fin(); }; },[]);
   // (19 déc.) « VRM Apprentie » : les gestes appris sur Leboncoin / Vestiaire, confiés par son pont à CETTE page, écrits
   // avec SA session dans la ligne dédiée `vrm_gestes_appris` (src/gestesAppris/ecoute.js ; chargé à part : budget-vitesse).
   React.useEffect(()=>{ let fin=null, mort=false;
-    const off=apresPremierEcran(()=>{ if(mort) return; import("./gestesAppris/ecoute.js").then(m=>{ if(!mort) fin=m.ecouterGestesAppris(()=>({ url: SUPABASE_URL, entetes: sbAuth, avecOwner: withOwner, owner: AUTH.user && AUTH.user.id, cloisonne: CLOISONNE })); }).catch(()=>{}); });
-    return ()=>{ mort=true; off(); if(typeof fin==="function") fin(); }; },[]);
+    import("./gestesAppris/ecoute.js").then(m=>{ if(!mort) fin=m.ecouterGestesAppris(()=>({ url: SUPABASE_URL, entetes: sbAuth, avecOwner: withOwner, owner: AUTH.user && AUTH.user.id, cloisonne: CLOISONNE })); }).catch(()=>{});
+    return ()=>{ mort=true; if(typeof fin==="function") fin(); }; },[]);
   // ── LE JOURNAL DES PLANTAGES PART DANS SA BASE (src/plantages.js) ──────────
   // AppCoeur ne monte qu'avec une session : c'est ici seulement qu'on peut
   // écrire AU NOM du vendeur (RLS). Une écriture non confirmée reste en file et
@@ -39259,8 +39253,8 @@ function AppCoeur() {
       {AUTH.user && <GaleriePopsCoque/>}
       {/* (9 déc.) Une vente Vestiaire captée depuis la dernière visite : la feuille « Nouvelle vente » (une fois par vente). */}
       {/* (21 déc.) La fête du robot à chaque vente prouvée (Vinted : les preuves de la coque, `prixPreuves` ; Vestiaire : sa règle). */}
-      {AUTH.user && <ApresPremierEcran><FeteVenteCoque preuves={prixPreuves} ventes={ventesCoque}/></ApresPremierEcran>}
-      {AUTH.user && <ApresPremierEcran><VenteArriveeCoque/></ApresPremierEcran>}
+      {AUTH.user && <FeteVenteCoque preuves={prixPreuves} ventes={ventesCoque}/>}
+      {AUTH.user && <VenteArriveeCoque/>}
       {/* (11 nov., lot centre-aide) L'aide ouverte depuis la loupe. Rien ne s'ouvre seul. */}
       <CentreAide/>
       <UneQuestionHote/>
@@ -39982,23 +39976,22 @@ const mis=RF.fichierAbime(data.keys)?0:RF.poserFichier({ cles:Object.fromEntries
       {/* (19 déc., compte-ajoute) « COMPTE AJOUTÉ » (src/compteAjoute/) : une carte qui descend du haut, la photo de profil en grand,
           une fois par compte, rien au premier chargement ; elle part seule et ne bloque rien. Toutes les sources : vinted.fr (l'extension),
           Leboncoin, Vestiaire, eBay, Kops, les comptes ajoutés à la main. */}
-      <GardeEcran nom="compte-ajoute"><ApresPremierEcran><Suspense fallback={null}><CompteAjouteParesseux qui={(authState.user && authState.user.id) || ''} lirePhotos={lirePhotosComptesAjoutes}
-        pret={!!accountsLoaded && nuagePret && !baseKO && !horsLigne && !exempleActif() && !!(authState.user && authState.user.id) && !(bienvenue || pnOuvert || visite || visiteRobot || configOuverte || parcoursOuvert)}/></Suspense></ApresPremierEcran></GardeEcran>
-      {/* (1er janv. 2027) PAS après le premier écran : il publie les sites reliés (src/accueilSites.js), « Par site » d’Aujourd’hui en dépend. */}
+      <GardeEcran nom="compte-ajoute"><Suspense fallback={null}><CompteAjouteParesseux qui={(authState.user && authState.user.id) || ''} lirePhotos={lirePhotosComptesAjoutes}
+        pret={!!accountsLoaded && nuagePret && !baseKO && !horsLigne && !exempleActif() && !!(authState.user && authState.user.id) && !(bienvenue || pnOuvert || visite || visiteRobot || configOuverte || parcoursOuvert)}/></Suspense></GardeEcran>
       <GardeEcran nom="compte-relie"><Suspense fallback={null}><AccueilComptesReliesSage comptesVinted={vintedAccounts}
         pret={!!accountsLoaded && nuagePret && !baseKO && !horsLigne && !exempleActif() && !!(authState.user && authState.user.id)}
         silence={!!(bienvenue || pnOuvert || visite || visiteRobot || configOuverte || parcoursOuvert)} onNav={setTab}/></Suspense></GardeEcran>
       {/* (11 déc., lot factures-pro-11dec) VENTE SUR UN COMPTE PRO : « Envoyer la facture à l'acheteur ? » UNE fois par vente (ou un
           pop-up groupé), jamais pendant Bienvenue ni la visite, ni en mode exemple, hors ligne ou base injoignable. */}
-      <GardeEcran nom="demande-factures"><ApresPremierEcran><Suspense fallback={null}><DemandeFacturesPorteParesseuse deps={DEPS_FACTURE}
+      <GardeEcran nom="demande-factures"><Suspense fallback={null}><DemandeFacturesPorteParesseuse deps={DEPS_FACTURE}
         pret={!!accountsLoaded && nuagePret && !baseKO && !horsLigne && !exempleActif() && !!(authState.user && authState.user.id)}
-        silence={!!(bienvenue || pnOuvert || visite || visiteRobot || configOuverte || parcoursOuvert)}/></Suspense></ApresPremierEcran></GardeEcran>
+        silence={!!(bienvenue || pnOuvert || visite || visiteRobot || configOuverte || parcoursOuvert)}/></Suspense></GardeEcran>
       {/* (11 déc., lot decisions-expliquees) « VRM a décidé » : colis partis, annonces masquées / retirées ailleurs, N° changés —
           UNE feuille groupée, une fois, rien de plus de 48 h ; jamais pendant Bienvenue ni la visite, ni en mode exemple, hors ligne
           ou base injoignable. Source : le journal « Ce que VRM a fait » (Réglages → Journal). */}
-      <GardeEcran nom="decisions-vrm"><ApresPremierEcran><Suspense fallback={null}><DecisionsPorteParesseuse deps={DEPS_DECISIONS}
+      <GardeEcran nom="decisions-vrm"><Suspense fallback={null}><DecisionsPorteParesseuse deps={DEPS_DECISIONS}
         pret={!!accountsLoaded && nuagePret && !baseKO && !horsLigne && !exempleActif() && !!(authState.user && authState.user.id)}
-        silence={!!(bienvenue || pnOuvert || visite || visiteRobot || configOuverte || parcoursOuvert)}/></Suspense></ApresPremierEcran></GardeEcran>
+        silence={!!(bienvenue || pnOuvert || visite || visiteRobot || configOuverte || parcoursOuvert)}/></Suspense></GardeEcran>
       {/* Les chiffres que la COQUE publie pour les conseils (la même règle que leurs bandeaux). */}
       <RetoursExtension/>
       {/* (14 déc., reprise-apres-rechargement) L'action qui tournait avant un rechargement, son état RELU, dans l'île. */}

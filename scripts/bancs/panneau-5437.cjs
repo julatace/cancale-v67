@@ -171,7 +171,7 @@ const envoyes = (pg) => pg.evaluate(() => window.__envoyes.map((m) => ({ action:
         await t.pg.evaluate(() => { const c = document.getElementById('vrm-badge').shadowRoot.querySelector('[data-cad="repubJour"]'); c.value = '50'; c.dispatchEvent(new Event('input', { bubbles: true })); c.dispatchEvent(new Event('change', { bubbles: true })); });
         await t.pg.waitForTimeout(400);
         const av = await t.pg.evaluate(() => { const n = document.getElementById('vrm-badge').shadowRoot.querySelector('[data-cad-repub]'); return n ? [n.getAttribute('data-cad-repub'), n.innerText] : null; });
-        dit(av && av[0] === 'au-dessus' && /Au-delà de 30, Vinted peut te repérer/.test(av[1]), `${T} · D : à 50, l’avertissement court`, JSON.stringify(av));
+        dit(av && av[0] === 'au-dessus' && /Au-delà de 30, Vinted peut limiter ton compte/.test(av[1]), `${T} · D : à 50, l’avertissement court`, JSON.stringify(av));
         await clic(t.pg, '[data-cad-enregistrer]');
         const q = await mesure(t.pg, '[data-cad-confirme]');
         dit(q.la && /Plus de 30 republications par jour sur ce compte/.test(q.texte), `${T} · D : « Enregistrer » ⇒ la confirmation « Plus de 30 republications par jour… »`, q.texte);

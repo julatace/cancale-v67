@@ -156,7 +156,8 @@ async function sectionE() {
   const v = await imp('api/_lib/ebay-veille.js');
   const now = Date.now();
   const base = new Map(); let memoKo = false, cmdRaison = null, appelsTrading = 0;
-  const etat = { msg: 'M1', offre: 'B1', retour: '5000001' };
+  const etat = { msg: 'M1', offre: 'B1', retour: '5000001', annulations: [] };
+  const ANN = (cancelId, legacyOrderId, plus = {}) => ({ cancelId, legacyOrderId, buyerLoginName: 'acheteur_secret_77', requestorType: 'BUYER', cancelState: 'CANCEL_REQUESTED', cancelStatus: 'CANCEL_REQUESTED', cancelRequestDate: { value: new Date(now - H).toISOString() }, ...plus });
   const deps = (pousses) => ({
     accessToken: async () => ({ ok: true, token: 'AT' }),
     relireCommandes: async () => (cmdRaison ? { ok: false, reason: cmdRaison } : { ok: true }),
@@ -165,7 +166,7 @@ async function sectionE() {
     storeData: async (id, d) => { base.set(id, d); return true; },
     pousser: async (p) => { pousses.push(p); },
     tradingCall: async (t, appel) => { appelsTrading++; return { ok: true, xml: appel === 'GetMemberMessages' ? XML_MSG(etat.msg, 'Unanswered', new Date(now - H).toISOString()) : XML_OFFRES(etat.offre, new Date(now + 40 * H).toISOString()) }; },
-    fetcher: async () => new Response(JSON.stringify({ members: [{ returnId: etat.retour, orderId: '12-10001-00000', buyerLoginName: 'acheteur_secret_77', state: 'RETURN_REQUESTED', creationInfo: { creationDate: { value: new Date(now - H).toISOString() }, item: { itemId: '1103', itemTitle: 'Dunk Low 43' }, reason: 'NO_LONGER_NEED_ITEM' }, sellerResponseDue: { respondByDate: { value: new Date(now + 3 * J).toISOString() } } }] }), { status: 200 }),
+    fetcher: async (u) => /\/cancellation\/search\?/.test(String(u)) ? new Response(JSON.stringify({ cancellations: etat.annulations, paginationOutput: { totalEntries: etat.annulations.length } }), { status: 200 }) : new Response(JSON.stringify({ members: [{ returnId: etat.retour, orderId: '12-10001-00000', buyerLoginName: 'acheteur_secret_77', state: 'RETURN_REQUESTED', creationInfo: { creationDate: { value: new Date(now - H).toISOString() }, item: { itemId: '1103', itemTitle: 'Dunk Low 43' }, reason: 'NO_LONGER_NEED_ITEM' }, sellerResponseDue: { respondByDate: { value: new Date(now + 3 * J).toISOString() } } }] }), { status: 200 }),
     maintenant: () => now,
   });
   const pousses = [];
@@ -183,6 +184,15 @@ async function sectionE() {
   const n0 = pousses.length;
   await veille.passerCompte({ owner: 'o', compte });
   dit(pousses.length === n0, 'E5 la veille suivante ne refait sonner AUCUNE des trois (une fois)');
+  // (1er janv. 2027, v24) L'ANNULATION demandée par l'acheteur : « ne poste pas », une fois ; jamais celle du vendeur, ni une
+  // déjà close, ni celle que « eBay en direct » a déjà dite (par la commande ou par le n° de la demande).
+  await base.set('ebay_veille', { ...base.get('ebay_veille'), vus: { ...base.get('ebay_veille').vus, 'c:12-90003-00000': now, 'c:5400000004': now } });
+  etat.annulations = [ANN('5400000001', '12-90001-00000'), ANN('5400000002', '12-90002-00000', { requestorType: 'SELLER' }), ANN('5400000003', '12-90003-00000'), ANN('5400000004', '12-90004-00000'), ANN('5400000005', '12-90005-00000', { cancelState: 'CLOSED' })];
+  await veille.passerCompte({ owner: 'o', compte });
+  await veille.passerCompte({ owner: 'o', compte });
+  const an = pousses.slice(n0);
+  dit(an.length === 1 && /Annulation demandée/.test(an[0].title) && /12-90001-00000/.test(an[0].body) && /Ne poste pas/.test(an[0].body) && !JSON.stringify(an).includes('acheteur_secret_77'), 'E5b une annulation demandée par l\'acheteur ⇒ UNE notification « Ne poste pas » ; ni celle du vendeur, ni une close, ni une déjà dite en direct', JSON.stringify(an));
+  etat.annulations = []; pousses.length = n0;
   etat.msg = 'M3'; memoKo = true;
   await veille.passerCompte({ owner: 'o', compte });
   dit(pousses.length === n0, 'E6 mémo pas écrit (base en panne) ⇒ RIEN ne part (sinon il sonnerait à chaque heure)');
@@ -258,6 +268,7 @@ function mutations() {
     ['connexion', [['api/_lib/ebay-relecture.js', '  await rangerEtatConnexion(owner, suffixe, r);\n', '']]],
     ['historique', [['api/_lib/ebay-veille.js', 'if (premiere) { silencieux++; continue; }', 'if (false) { silencieux++; continue; }']]],
     ['carte', [['src/ebay/santeConnexion.js', "if (raison === RAISON_DEFINITIVE && echecs >= 1) return 'reconnecter';", '']]],
+    ['annulations', [['api/_lib/ebay-veille.js', '        lireAnnulations(at.token),\n', '']]],
     ['memo', [['api/_lib/ebay-veille.js', "if (w !== true || !choix) { bilan.raison = 'memo'; return bilan; }", "if (!choix) { bilan.raison = 'memo'; return bilan; }"]]],
   ];
   for (const [nom, edits] of M) {

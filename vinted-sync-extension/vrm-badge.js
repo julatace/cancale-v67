@@ -75,8 +75,10 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
   const poseeVrm = () => document.getElementById('vrm-badge');
   if (poseeVrm()) {
     let pris = false;
-    try { let n = 0; const voir = () => { try { const h = poseeVrm(); if (pris || ++n > 20 || !h || h.getAttribute('data-vrm-id') === chrome.runtime.id) return;
-      chrome.runtime.sendMessage({ from: 'vrm-copie', action: 'autre' }, (r) => { void chrome.runtime.lastError; const c = r && r.ok && r.autre; if (!c) { setTimeout(voir, 3000); return; } if (!c.agit || pris || poseeVrm() !== h) return; pris = true;
+    try { let n = 0; const voir = () => { try { const h = poseeVrm(); if (pris || (h && h.getAttribute('data-vrm-id') === chrome.runtime.id)) return;
+      // Ordinateur lent : pas encore su, ou la carte en plein changement ⇒ on redemande (toutes les 3 s pendant 1 min, puis 30 s).
+      const encore = () => { if (!pris) setTimeout(voir, ++n < 20 ? 3000 : 30000); }; if (!h) { encore(); return; }
+      chrome.runtime.sendMessage({ from: 'vrm-copie', action: 'autre' }, (r) => { void chrome.runtime.lastError; const c = r && r.ok && r.autre; if (pris) return; if (!c || !c.agit || poseeVrm() !== h) { encore(); return; } pris = true;
         const st = document.createElement('style'); st.textContent = '#vrm-badge-retrait{display:none!important}'; document.documentElement.appendChild(st); h.id = 'vrm-badge-retrait'; demarrerBadge(); }); } catch (_) {} }; setTimeout(voir, 1500); } catch (_) {}
     try { let t = null; const mo = new MutationObserver(() => { if (pris) { mo.disconnect(); return; } if (poseeVrm()) { clearTimeout(t); t = null; return; } if (!t) t = setTimeout(() => { if (!pris && !poseeVrm()) { mo.disconnect(); demarrerBadge(); } else t = null; }, 1500); }); mo.observe(document.documentElement, { childList: true, subtree: true }); } catch (_) {}
     return;

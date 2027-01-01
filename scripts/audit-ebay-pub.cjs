@@ -85,6 +85,8 @@ global.fetch = async (url, o = {}) => {
       return rep({ campaigns: [camp('C1', statuts.C1 || 'RUNNING'), camp('C2', 'PAUSED'), camp('C3', 'RUNNING', 'COST_PER_CLICK'), camp('C4', 'RUNNING', 'COST_PER_SALE', 'EBAY_GB')], total: 4 });
     }
     let x = /^\/sell\/marketing\/v1\/ad_campaign\/([^/]+)\/ad$/.exec(u.pathname);
+    // (1er janv. 2027) 500 par page au plus, la suite par `next` (documentation getAds).
+    if (x && mode.pubPage) { const l = ads[x[1]] || [], o = Number(u.searchParams.get('offset') || 0); return rep({ total: l.length, next: o + mode.pubPage < l.length ? `https://api.ebay.com${u.pathname}?limit=500&offset=${o + mode.pubPage}` : undefined, ads: l.slice(o, o + mode.pubPage).map((id, i) => ({ adId: x[1] + '-' + (o + i), listingId: id, bidPercentage: '6.0', adStatus: 'ACTIVE' })) }); }
     if (x) return rep({ ads: (ads[x[1]] || []).map((id, i) => ({ adId: x[1] + '-' + i, listingId: id, bidPercentage: '6.0', adStatus: 'ACTIVE' })) });
     x = /^\/sell\/marketing\/v1\/ad_campaign\/([^/]+)\/pause$/.exec(u.pathname);
     if (x && m === 'POST') { if (!mode.pauseNonVue) statuts[x[1]] = 'PAUSED'; return new Response(null, { status: 204 }); }
@@ -138,6 +140,9 @@ async function serveur() {
   dit(!(b.annonces || []).some((x) => (x.commandes || []).includes('01-00004-00004')) && !(b.annonces || []).some((x) => x.listingId === I9),
     'P4 une vente SANS frais de pub n\'est attribuée à aucune annonce ; une annonce d\'une campagne au clic n\'apparaît pas');
   dit(b.complet === true, 'P5 une seule page ⇒ complet', String(b.complet));
+  reinit(); mode.pubPage = 2;
+  r = await appel({ action: 'pubrapport' });
+  dit([I1, I2, I3].every((id) => ((r.corps && r.corps.annonces) || []).some((x) => x.listingId === id && x.sponsorisee === true)), 'P5b annonces sponsorisées sur plusieurs pages (`next`) ⇒ toutes dites « sponsorisées »', JSON.stringify(((r.corps && r.corps.annonces) || []).map((x) => [x.listingId, x.sponsorisee])));
   reinit(); mode.pagesInfinies = true;
   r = await appel({ action: 'pubrapport' });
   dit(r.corps && r.corps.ok === true && r.corps.complet === false && appels.filter((x) => /finances/.test(x)).length === 3, 'P5 plus de 3 pages ⇒ complet:false (« au moins »), 3 lectures au plus', JSON.stringify({ c: r.corps && r.corps.complet, n: appels.filter((x) => /finances/.test(x)).length }));

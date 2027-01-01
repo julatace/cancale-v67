@@ -2,7 +2,7 @@
 // ════════════════════════════════════════════════════════════════════════════
 //  CE QUI DISTINGUE LE PAQUET DU CHROME WEB STORE de l'extension installée à la main (1er janv. 2027) — tout est ICI.
 //   1. background.js : la ligne `<paquet-boutique>` passe à `true` (aucun message automatique, accord avant toute collecte) ;
-//   2. manifest.json : les accès FACULTATIFS aux sites fermés (Leboncoin, Vestiaire) retirés, et le stockage `*.amazonaws.com` qui
+//   2. manifest.json : les accès FACULTATIFS aux sites fermés (Leboncoin, Vestiaire) et les fichiers ouverts à leurs pages retirés, et le stockage `*.amazonaws.com` qui
 //      n'était demandé qu'avec Vestiaire ; les bordereaux Vinted ont leurs trois hôtes exacts (`host_permissions`, inchangés) ;
 //   3. les commentaires de NOS fichiers retirés (acorn pour le JavaScript, postcss pour les styles des pages) : aucun nom changé,
 //      aucune chaîne touchée, rien de compacté. Les bibliothèques tierces et les mentions de licence restent telles quelles.
@@ -23,6 +23,8 @@ const ACCES_FERMES = Object.freeze(['https://*.leboncoin.fr/*', 'https://*.vesti
 function manifesteBoutique(m) {
   const b = JSON.parse(JSON.stringify(m));
   b.optional_host_permissions = (b.optional_host_permissions || []).filter((h) => !ACCES_FERMES.includes(h));
+  // Les fichiers du paquet ouverts aux pages de ces sites : plus aucun (un site fermé ne charge rien de nous).
+  b.web_accessible_resources = (b.web_accessible_resources || []).map((r) => ({ ...r, matches: (r.matches || []).filter((h) => !ACCES_FERMES.includes(h)) })).filter((r) => r.matches.length);
   return b;
 }
 
