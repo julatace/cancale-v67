@@ -309,7 +309,7 @@ export default function VacancesPartout({ comptes = [], auto = false }) {
   if (auto) return null;
   return (
     <div className="vrm-vacp" data-vacances-partout={P} data-vacp-rappel={rappel ? '1' : '0'} data-vacp-resume={`${R.fait}/${R.afaire}/${R.passu}`} style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
-      <InterrupteurVacances/>
+      <InterrupteurVacances second={P === 'parti'}/>
       {P === 'brouillon' ? (<>
         <Groupe titre={tr('vacp.dates')} pied={probleme && B.au ? tr('vacp.date.' + probleme) : ''}>
           <div className="vrm-vacp-dates" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(160px, 1fr))', gap: 12, padding: '12px 16px' }}>

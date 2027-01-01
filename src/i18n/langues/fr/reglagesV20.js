@@ -27,4 +27,7 @@ export default {
   'r20.gi.notifications.t': "Active les notifications",
   'r20.gi.notifications.x': "Ouvre VRM depuis son icône, puis Paramètres → Notifications : « Activer sur cet appareil », et « Autoriser ».",
   'r20.sante.rien': "Rien lu pour l’instant",
+  'r20.stream.ecris': "Écris d’abord ce qu’il faut cacher.",
+  'r20.stream.photos': "Celles qui portent tes marques ou mots.",
+  'r20.stream.toutes': "Toutes, quels que soient tes mots.",
 };

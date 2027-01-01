@@ -182,14 +182,14 @@ const MENSONGES = [
     // (2 nov.) Depuis le 1er nov., chaque panneau des Paramètres est un SOUS-ÉCRAN
     // (monté mais caché) : on l'ouvre par sa rangée, comme Julien, avant le clic.
     // (9 nov.) Depuis le 5 nov., une ligne par FAMILLE (« Colis à poster » remplace « Suivi du colis »).
-    const id = await pg.evaluate(() => { const x = document.querySelector('button[role="switch"][aria-label^="Colis à poster"]'); const s = x && x.closest('[data-sous-ecran]'); return s ? s.getAttribute('data-sous-ecran') : null; });
-    if (id) { try { await pg.locator(`[data-sous-ouvrir="${id}"]`).first().click({ timeout: 2500 }); await pg.waitForTimeout(500); } catch (_) {} }
-    // (13 nov.) Les familles de notifications sont dans le repli « Ce que tu reçois sur ton téléphone » (fermé) :
-    // on le déplie comme Julien (toucher son en-tête) avant de basculer.
-    await pg.evaluate(() => { const x = document.querySelector('button[role="switch"][aria-label^="Colis à poster"]'); const d = x && x.closest('details'); if (d && !d.open) { const s = d.querySelector('summary'); if (s) s.click(); } });
-    await pg.waitForTimeout(300);
-    const b2 = pg.locator('button[role="switch"][aria-label^="Colis à poster"]');
-    if (await b2.count()) { try { await b2.first().click({ timeout: 2500 }); } catch (_) {} }
+    // (13 déc.) Paramètres → « Notifications », puis la rangée du téléphone si le panneau n'est pas déjà dans la page.
+    await pg.locator('[data-categorie-ouvrir="notifications"]:visible').first().click({ timeout: 8000 }).catch(() => {});
+    await pg.waitForTimeout(700);
+    const b2 = pg.locator('button[role="switch"][aria-label^="Colis à poster"]:visible');
+    if (!(await b2.count())) { await pg.locator('[data-sous-ouvrir="push"]:visible').first().click({ timeout: 4000 }).catch(() => {}); await pg.waitForTimeout(700); }
+    // (13 nov.) Les familles peuvent être dans un repli fermé : on le déplie comme lui, en touchant son en-tête.
+    if (!(await b2.count())) { await pg.evaluate(() => { const x = document.querySelector('button[role="switch"][aria-label^="Colis à poster"]'); const d = x && x.closest('details'); if (d && !d.open) { const t = d.querySelector('summary'); if (t) t.click(); } }); await pg.waitForTimeout(500); }
+    if (await b2.count()) { try { await b2.first().click({ timeout: 4000 }); } catch (_) {} }
   };
 
   // ══════════════════════════════════════════════════════════════════════════
@@ -199,6 +199,10 @@ const MENSONGES = [
     // le sous-écran ouvert pour basculer porte la pastille. On lit la liste AVANT d'ouvrir.
     let liste = '';
     const r = await rendre(true, async (pg) => { liste = await pg.evaluate(() => document.body.innerText || ''); await basculer(pg); });
+    // (1er janv. 2027) DEUX lectures de la même page (avant, après le geste) : « une seule fois » se compte dans CHACUNE — mises
+    // bout à bout, un bloc resté affiché comptait pour deux.
+    const lectures = [liste, r.txt];
+    const nMax = (re) => Math.max(...lectures.map((t) => (t.match(re) || []).length));
     r.txt = liste + '\n' + r.txt;
     for (const [re, quoi] of MENSONGES) {
       dit(!re.test(r.txt), `Réglages n'affirme pas ${quoi}`);
@@ -216,7 +220,7 @@ const MENSONGES = [
     //    journée (« la panne dite trois fois ») et des six « saisis tes prix
     //    d'achat ». Le banc COMPTE : le bloc ×1, et la pastille une par panneau
     //    touché — c'est elle qui distingue, pas le libellé.
-    const bloc = (r.txt.match(/n'ont pas pu être lus|n'a pas pu être lu/g) || []).length;
+    const bloc = nMax(/n'ont pas pu être lus|n'a pas pu être lu/g);
     dit(bloc === 1, 'l\'écran DIT qu\'il n\'a pas pu lire — et UNE seule fois',
       `le bloc apparaît ${bloc} fois`);
     dit(/rien ne sera\s+écrit par-dessus/i.test(r.txt), 'et il dit que rien ne sera écrasé',
@@ -232,7 +236,7 @@ const MENSONGES = [
     }
     // Et le panneau lui-même porte la marque — se taire dessus laisserait croire
     // que le formulaire vide est son vrai réglage.
-    const past = (r.txt.match(/réglage pas lu/g) || []).length;
+    const past = nMax(/réglage pas lu/g);
     dit(past >= 1 && past <= CIBLES.length, 'chaque panneau touché porte sa pastille, sans répéter l\'explication',
       `${past} pastille(s) pour ${CIBLES.length} panneau(x)`);
     // Le mensonge le plus discret : afficher la date du jour à la place de la sienne.
@@ -272,12 +276,14 @@ const MENSONGES = [
   // (9 nov.) LES ADRESSES DE RÉCEPTION — sur l'écran E-mails, « Relier ma boîte » (depuis
   // le 6 nov. ; « Paramètres → E-mails » y mène). Même règle : lecture ratée ⇒ rien n'est
   // réécrit et le panneau le dit ; marche normale ⇒ ses deux adresses.
+  // (19 nov., refait le 29 déc.) Le chemin d'aujourd'hui : « Relier ma boîte » (la rangée des outils, ou le geste de la boîte
+  // vide), puis le repli « Réglages » de cet écran, puis la rubrique « Adresses ».
   const versRelier = async (pg) => {
-    const v = pg.locator('[data-boite-vue="relier"]');
-    try { await v.first().click({ timeout: 4000 }); } catch (_) {}
-    await pg.waitForTimeout(800);
-    // … puis la rubrique « Adresses » de ses réglages d'e-mails.
-    try { await pg.locator('[data-email-onglet="adresses"]').first().click({ timeout: 4000 }); } catch (_) {}
+    try { await pg.locator(':is(button[data-boite-relier], [data-mail-v4-relier], [data-boite-etat-geste="relier"]):visible').first().click({ timeout: 8000 }); } catch (_) {}
+    await pg.locator('.n-mail-relier:visible').first().waitFor({ timeout: 8000 }).catch(() => {});
+    const repli = pg.locator('[data-boite-reglages]').first();
+    try { if (!(await repli.evaluate((d) => d.open))) await repli.locator('summary').first().click({ timeout: 4000 }); } catch (_) {}
+    try { await pg.locator('[data-email-onglet="adresses"]:visible').first().click({ timeout: 8000 }); } catch (_) {}
     await pg.waitForTimeout(1500);
   };
   console.log('\n── ADRESSES DE RÉCEPTION (écran E-mails), lecture ratée');

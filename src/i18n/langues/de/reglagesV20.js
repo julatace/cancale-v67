@@ -27,4 +27,7 @@ export default {
   'r20.gi.notifications.t': "Mitteilungen einschalten",
   'r20.gi.notifications.x': "Öffne VRM über sein Symbol, dann Einstellungen → Benachrichtigungen: „Auf diesem Gerät aktivieren“ und „Erlauben“.",
   'r20.sante.rien': "Noch nichts gelesen",
+  'r20.stream.ecris': "Schreib zuerst, was verborgen wird.",
+  'r20.stream.photos': "Die mit deinen Marken oder Wörtern.",
+  'r20.stream.toutes': "Alle, egal welche Wörter.",
 };

@@ -24,7 +24,7 @@ export default {
   "appareils.anciennes.desc": "Inactives depuis plus de 30 jours. Rien d’autre ne change.",
   "appareils.anciennes.fait": {"one": "✓ {n} connexion fermée.", "other": "✓ {n} connexions fermées."},
   "appareils.anciennes.partiel": "⚠️ {n} sur {total} fermées. Réessaie pour les autres.",
-  "appareils.lireErreur": "Je n'ai pas pu lire tes appareils — réessaie dans un instant.",
+  "appareils.lireErreur": "Appareils pas lus. Réessaie dans un instant.",
   "appareils.fermer.titre": "Déconnecter {appareil} ?",
   "appareils.fermer.desc": "VRM s’y fermera dans l’heure au plus.",
   "appareils.fermer.fait": "✓ {appareil} déconnecté.",

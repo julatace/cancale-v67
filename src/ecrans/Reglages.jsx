@@ -2998,7 +2998,7 @@ function SettingsScreen({ setTab, onPlateforme, comptes, onExport, onImport, dar
         {it.desc && (aideOn || typeof it.desc !== 'string' || it.descCourte || it.desc.split(/\s+/).filter((m) => /[\p{L}\p{N}]/u.test(m)).length <= 8) && <small className="vrm-set-desc" data-reglage-phrase={typeof it.desc === 'string' ? 'courte' : 'alerte'} style={{color:C.muted}}>{it.desc}</small>}
       </span>
       {it.val != null && it.val !== '' && <span className="vrm-set-val" style={{color:C.muted}}>{it.val}</span>}
-      {it.type === 'switch' && <Interrupteur on={it.on} label={it.lib} onClick={it.onClick} {...(it.data || {})}/>}
+      {it.type === 'switch' && (it.on === null ? <InterrupteurVRM element="bouton" actif={null} disabled label={it.lib} className="vrm-switch" {...(it.data || {})}/> : <Interrupteur on={it.on} label={it.lib} onClick={it.onClick} {...(it.data || {})}/>)}
       {(ouvre || it.type === 'nav') && chevron}
     </>);
     if (it.type === 'switch') return <div key={it.id} className="vrm-set-ligne" data-reglage-id={it.id}>{corps}</div>;
@@ -3205,7 +3205,7 @@ function SettingsScreen({ setTab, onPlateforme, comptes, onExport, onImport, dar
       // (24 déc., lot comptes-confiance) Être prévenu des pannes de vrm.center/statut, par e-mail (opt-in, désinscription en un clic).
       AUTH.user && { id:'statut-abo', type:'switch', ic:'clocheSonne', lib:tr('cc.statut.lib'),
         desc: aboStatut.abo === null ? tr('cc.statut.pasSu') : tr('cc.statut.desc'),
-        on: aboStatut.abo === true, onClick: aboStatut.basculer,
+        on: typeof aboStatut.abo === 'boolean' ? aboStatut.abo : null, onClick: aboStatut.basculer,   // pas su ⇒ l'interrupteur au milieu, jamais « éteint »
         data:{ 'data-reglage-statut-abo': aboStatut.abo === true ? 'on' : aboStatut.abo === false ? 'off' : aboStatut.abo === null ? 'pas-su' : 'lecture' } },
       { id:'alertes', type:'switch', ic:'alert', lib:tr('reglages.alertes.lib'), desc:tr('reglages.alertes.desc'), on:!!notifEnabled, onClick:onToggleNotif, data:{ 'data-reglage-alertes': notifEnabled ? 'on' : 'off' } },
       // (14 nov., ext. 5.377) « L'extension a capté » : le petit message sur le site et ici — le même réglage que la carte du logo.
@@ -3235,7 +3235,7 @@ function SettingsScreen({ setTab, onPlateforme, comptes, onExport, onImport, dar
     // (3 nov.) Les textes types insérés en un tap dans une description.
     { id:'annonces-reglages', titre:tr('reglages.groupe.annonces-reglages'), items:[
       ProtegerPrixR && { id:'proteger-prix', type:'panneau', nu:true, ic:'prixGarde', lib:tr('pmc.l.protegerPrix'), desc:tr('pmc.d.protegerPrix'), data:{ 'data-reglage-proteger-prix':'' },
-        el:<React.Suspense fallback={null}><ProtegerPrixR load={load} save={(k, v) => { ecrireCopieLocale(k, v); save(k, v); }} onPoserMini={() => ouvrirCompleterMini({ sujet: 'mini' })}/></React.Suspense> },
+        el:<React.Suspense fallback={null}><ProtegerPrixR sansTitre load={load} save={(k, v) => { ecrireCopieLocale(k, v); save(k, v); }} onPoserMini={() => ouvrirCompleterMini({ sujet: 'mini' })}/></React.Suspense> },
       // (4 déc., chantier F1) « Offres acceptées seules » : UN écran, un interrupteur par site et par compte, éteints par défaut.
       { id:'offres-auto-sites', type:'panneau', nu:true, ic:'offreAuto',   /* (6 déc.) 'prixmarche' n'est pas dans ICON_PATHS : rien n'était dessiné */ lib:tr('oas.lib'), desc:tr('oas.desc'), data:{ 'data-reglage-offres-auto':'' },
         el:<React.Suspense fallback={null}><OffresAutoUnEcran load={load} save={(k, v) => { ecrireCopieLocale(k, v); save(k, v); }} confirm={askConfirm} headers={enTeteSession} toast={toast}
@@ -6524,7 +6524,7 @@ function ListeMotsStream({ id, titre, mots, onChange }) {
         <input type="text" value={saisie} onChange={(e) => setSaisie(e.target.value)} placeholder={STREAM_EX_LISTE[id]} aria-label={titre}
           autoCapitalize="none" autoCorrect="off" spellCheck={false} maxLength={200}
           style={{background:C.bg,color:C.text,border:`1px solid ${C.border}`}}/>
-        <Bouton type="submit" disabled={!saisie.trim()} title={saisie.trim() ? undefined : 'Écris d’abord dans le champ à côté ce qu’il faut cacher.'} data-stream-ajouter={id}>Ajouter</Bouton>
+        <Bouton type="submit" disabled={!saisie.trim()} title={saisie.trim() ? undefined : tr('r20.stream.ecris')} data-stream-ajouter={id}>Ajouter</Bouton>
       </form>
     </div>
   );
@@ -6586,11 +6586,11 @@ function ReglagesStream() {
       <h3 className="vrm-stream-h" style={{color:C.muted}}>Photos</h3>
       <div className="vrm-stream-cats">
         <div className="vrm-set-ligne" data-stream-option="photos" data-stream-cache={regles.photos ? '1' : '0'}>
-          <span className="vrm-set-lib"><b style={{color:C.text}}>Flouter aussi les photos</b><small style={{color:C.muted}}>Articles avec une de tes marques ou un de tes mots.</small></span>
+          <span className="vrm-set-lib"><b style={{color:C.text}}>Flouter aussi les photos</b><small style={{color:C.muted}}>{tr('r20.stream.photos')}</small></span>
           <Interrupteur on={!!regles.photos} label={tr('td.flouterAussiPhotos')} onClick={() => changer({ photos: !regles.photos })}/>
         </div>
         <div className="vrm-set-ligne" data-stream-option="photosToutes" data-stream-cache={regles.photosToutes ? '1' : '0'}>
-          <span className="vrm-set-lib"><b style={{color:C.text}}>Flouter toutes les photos</b><small style={{color:C.muted}}>Toutes les photos d’articles, quels que soient tes mots.</small></span>
+          <span className="vrm-set-lib"><b style={{color:C.text}}>Flouter toutes les photos</b><small style={{color:C.muted}}>{tr('r20.stream.toutes')}</small></span>
           <Interrupteur on={!!regles.photosToutes} label={tr('td.flouterToutesPhotos')} onClick={() => changer({ photosToutes: !regles.photosToutes })}/>
         </div>
       </div>

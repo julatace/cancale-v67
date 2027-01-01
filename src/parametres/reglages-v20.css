@@ -57,6 +57,9 @@
   html:root:root:root body .vrm-porte-arret-texte > span { font-size: 15px; line-height: 21px; color: var(--n-encre); }
   html:root:root:root body .vrm-porte-arret .vrm-ga-detail { margin: 10px 0 0; padding: 0; font-size: 15px; line-height: 21px; color: var(--n-encre); }
 
+  /* Arrêter, reprendre, partir, rentrer : des gestes rares et lourds — 44 px partout, à la souris aussi (36 px dans refonte-ordi.css). */
+  html:root:root:root body .vrm-main :is(.vrm-porte-arret, .vrm-vacp) :is(.n-bouton, .vrm-b, .sb-touche) { min-height: 44px !important; height: auto !important; }
+
   html:root:root:root body .vrm-porte-arret > .n-pourquoi { margin: 4px 0 -8px !important; padding: 0 !important; }
   html:root:root:root body .vrm-set .vrm-disc .vrm-porte-arret { padding: 0 0 12px; border-radius: 0; background: transparent; border-bottom: 1px solid var(--n-trait); }
 
