@@ -25,18 +25,19 @@ export function useMoteurIa(lieu) {
 }
 export const moteurDit = (m) => (m ? tr('iaC.moteur.' + m.k, { u: m.u, t: m.t }) : '');
 
+// `sobre` (1er janv. 2027, « tout pu la merde ici ») : dans une petite carte, quelle IA et combien ; ce qu'elle fait et ne fait jamais, sous « Pourquoi ? ».
 // `actif` / `essai` / `seul` : l'état LU (modeIa) ; `sans="fera"` : l'écran le dit déjà juste au-dessus ; `moteur` : déjà connu de l'écran.
-export function IaClair({ lieu, actif = null, essai = false, seul = null, sans = '', moteur = null, pqPlus = '' }) {
+export function IaClair({ lieu, actif = null, essai = false, seul = null, sans = '', moteur = null, pqPlus = '', sobre = false }) {
   const lu = useMoteurIa(lieu), m = moteur || lu, mode = modeIa(lieu, { actif, essai, seule: seul });
   return (
     <div className="iac" data-iac={lieu} data-iac-mode={mode} data-iac-moteur={m.k}>
-      <div className="iac-l">
+      {sobre ? <small className="iac-sobre">{moteurDit(m)}</small> : <div className="iac-l">
         <em className="iac-m" data-m={mode}>{tr('iaC.mode.' + mode)}</em>
         {sans === 'fera' ? null : <b><Glyphe nom="spark" taille={15}/>{tr('iaC.l.' + lieu + '.fera')}</b>}
         <span>{tr('iaC.l.' + lieu + '.jamais')}</span>
         <small>{moteurDit(m)}</small>
-      </div>
-      <Pourquoi attrs={{ 'data-iac-pourquoi': lieu }}>{[tr('iaC.l.' + lieu + '.pq'), pqPlus].filter(Boolean).join(' ')}</Pourquoi>
+      </div>}
+      <Pourquoi attrs={{ 'data-iac-pourquoi': lieu }}>{[...(sobre ? [tr('iaC.l.' + lieu + '.fera'), tr('iaC.l.' + lieu + '.jamais')] : []), tr('iaC.l.' + lieu + '.pq'), pqPlus].filter(Boolean).join(' ')}</Pourquoi>
     </div>
   );
 }

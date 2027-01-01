@@ -86,9 +86,8 @@ export function PrixPropose({ p, tape = false, onPrendre }) {
       {p.source === 'ia' && p.raison && p.raison !== 'estimation' ? <p className="na-note" data-na-prix-raison="">{p.raison}</p> : null}
       {p.source === 'ia' && p.max > p.min ? <p className="na-note" data-na-prix-fourchette={`${p.min}-${p.max}`}>{tr('na.cp.fourchette', { min: p.min, max: p.max })}</p> : null}
       {p.source === 'ia' && p.confiance === 'faible' ? <p className="na-note" data-na-prix-faible="">{tr('na.cp.faible')}</p> : null}
-      {p.source === 'ia' ? <IaClair lieu="prix" pqPlus={pqPrix}/> : null}
       {!tape && onPrendre ? <Bouton variante="teinte" onClick={() => { onPrendre(p.prix); return ''; }} attrs={{ 'data-na-prix-prendre': String(p.prix) }}>{tr('na.prix.prendre', { prix: p.prix })}</Bouton> : null}
-      {p.source === 'ia' ? null : <Pourquoi>{pqPrix}</Pourquoi>}
+      {p.source === 'ia' ? <IaClair lieu="prix" sobre pqPlus={pqPrix}/> : <Pourquoi>{pqPrix}</Pourquoi>}
     </div>);
   return (
     <div className="na-carte na-prop" data-na-prix-propose={String(p.prix)} data-na-prix-source="ventes" data-na-prix-n={String(p.n)} data-na-prix-min={String(p.min)} data-na-prix-max={String(p.max)}>
@@ -138,12 +137,12 @@ export function PretAPublier({ resume = [], question = null, onModifier, onRepon
 // (22 déc., coût — Julien) LA 2e REQUÊTE de l'IA en ligne, et elle seule : montrée seulement si un champ obligatoire est resté
 // vide après la requête unique ; lancée seulement par SON toucher, une fois (src/iaEnLigne.js `completer`, même génération).
 // `etat` : 'pret' | 'encours' | 'rien' ; `manquants` : les clés des champs (catégorie, marque, taille, état).
-export function CompleterIA({ etat = 'pret', manquants = [], onCompleter }) {
+export function CompleterIA({ etat = 'pret', manquants = [], onCompleter, dejaDit = false }) {
   if (!manquants.length && etat !== 'rien') return null;
   const noms = manquants.map((k) => tr('atvp.champ.' + k)).join(', ');
   return (
     <div className="na-carte na-completer" data-na-completer={etat} data-na-manquants={manquants.join(',')}>
-      <p className="na-prop-tete"><Glyphe nom="info" taille={14}/><span>{etat === 'rien' ? tr('na.completer.rien') : tr('na.completer.manque', { champs: noms })}</span></p>
+      {dejaDit && etat !== 'rien' ? null : <p className="na-prop-tete"><Glyphe nom="info" taille={14}/><span>{etat === 'rien' ? tr('na.completer.rien') : tr('na.completer.manque', { champs: noms })}</span></p>}
       {etat !== 'rien' && onCompleter ? <Bouton variante="teinte" icone={<Glyphe nom="spark" taille={18}/>} onClick={() => { if (etat === 'pret') onCompleter(); return ''; }}
         attrs={{ 'data-na-completer-bouton': '', 'aria-busy': etat === 'encours' ? 'true' : undefined, disabled: etat === 'encours' ? true : undefined }}>
         {etat === 'encours' ? tr('na.completer.encours') : tr('na.completer.bouton')}</Bouton> : null}

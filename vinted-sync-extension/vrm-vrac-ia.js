@@ -1999,7 +1999,7 @@ var __VRM_VRAC_IA = (() => {
     const motsCles2 = garde.length >= MOTS_CLES_MIN ? garde : [];
     const brut = (x) => {
       const t = court6(x, 120);
-      return t && sur(t) ? t : "";
+      return t && sur(t.replace(/>/g, " ")) ? t : "";
     };
     return {
       titre: titreVinted(fiche),

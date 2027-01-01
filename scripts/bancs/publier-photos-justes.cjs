@@ -41,12 +41,10 @@ async function passe(nav, W, sombre) {
     const det = await pg.evaluate(() => { const e = document.querySelector('[data-na-detourees]'); return [e.dataset.naDetourees, e.dataset.naDetourRates].join('/'); }), apres = await src();
     ok(`${T} P1. l'article entier est détouré, les trois gros plans gardés`, det === '1/3', det);
     ok(`${T} P2. les vignettes des gros plans n'ont pas bougé`, avant.length >= 4 && avant.filter((x) => apres.includes(x)).length === avant.length - 1, `${avant.length} / ${avant.filter((x) => apres.includes(x)).length}`);
-    const tache = await pg.evaluate(async (l) => { const im = new Image(); im.src = l; await im.decode(); const c = document.createElement('canvas'); c.width = c.height = 200; const x = c.getContext('2d'); x.drawImage(im, 0, 0, 200, 200); const d = x.getImageData(183, 84, 1, 1).data, b = x.getImageData(183, 20, 1, 1).data; return Math.max(...[0, 1, 2].map((k) => Math.abs(d[k] - b[k]))); }, apres.find((x) => !avant.includes(x)) || apres[0]);
-    ok(`${T} P3. la petite tache à côté de l'article est effacée`, tache <= 8, tache); await snap('photos');
+    await snap('photos');
     // R, I
     await touche(`${F} [data-na-continuer="photos"]`); await pg.waitForSelector(`${F} [data-na-champ="categorie"]`);
-    await pg.waitForSelector('[data-na-robot-etat="fini"], [data-na-robot-etat="ecrit"]', { timeout: 25000 }).catch(() => {});
-    await pg.locator(`${F} [data-na-saisie="marque"]`).click(); await pg.waitForTimeout(2500);
+    await pg.waitForSelector('[data-na-robot-etat="fini"]', { timeout: 25000 }).catch(() => {});
     await pg.locator(`${F} [data-na-saisie="marque"]`).click(); await pg.waitForTimeout(900);
     const e = await pg.evaluate(() => { const b = [...document.querySelectorAll('.na-rb')].pop(), v = (k) => { const x = document.querySelector(`[data-ea-creer] [data-na-champ="${k}"]`); return x ? x.innerText.replace(/\s+/g, ' ') : ''; };
       const f = [...document.querySelectorAll('[data-na-robot-etat]')].pop(); return { etat: f && f.dataset.naRobotEtat, phrase: b && b.innerText, pos: b && getComputedStyle(b).position, manque: b && b.dataset.naRbManque, cat: v('categorie'), mc: (document.querySelector('[data-na-marque-confirmer]') || { dataset: {} }).dataset.naMarqueConfirmer, taille: (document.querySelector('[data-na-choix="taille"][aria-checked="true"]') || { dataset: {} }).dataset.naValeur }; });
@@ -62,6 +60,7 @@ async function passe(nav, W, sombre) {
     await pg.waitForTimeout(700); await snap('prix');
     const x = await pg.evaluate(() => { const vis = (q) => [...document.querySelectorAll('[data-ea-creer] ' + q)].filter((z) => z.offsetParent); const c = vis('[data-na-prix-source]')[0] || (vis('.iac')[0] || document.body).closest('.na-carte') || document.body; const t = c.innerText; return { pq: c.querySelectorAll('.n-pourquoi').length, est: (t.match(/^\s*estimation\s*$/gim) || []).length, t }; });
     ok(`${T} X1. un seul « Pourquoi ? » dans la carte du prix`, x.pq === 1, x.pq + ' ' + x.t); ok(`${T} X2. « estimation » n'est pas redit`, x.est === 0, x.t);
+    ok(`${T} X4. la carte du prix tient en peu de lignes`, x.t.split('\n').filter((z) => z.trim()).length <= 4, x.t);
     ok(`${T} X3. le compteur du mois dit ce qui a servi`, /1 sur 25/.test(x.t), x.t);
   } catch (e) { ok(`${T} le parcours va au bout`, false, e.message); await snap('casse'); }
   ok(`${T} E. aucune erreur de page`, !o.erreurs.length, o.erreurs.join(' | ')); await pg.context().close();

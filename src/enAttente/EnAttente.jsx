@@ -1535,7 +1535,7 @@ export function Creer({ M, ouverte, onFermer, onCree, global = false, appareil =
         {an.limiteIa ? <LimiteIa/> : null}
         {rbEtat === 'fini' ? <RepereDefaut defautsVus={auto.defauts} etatIA={etatIA}/> : null}
         {rbEtat === 'fini' && etatIA.mode !== 'toujours' ? <CarteDefauts defauts={auto.defauts} photos={photos.map((p) => p.apercu || p.img)} onDecider={deciderUnDefaut} incoherence={incoherenceEtat(v.etat, auto.defauts, '')}/> : null}
-        {compl ? <CompleterIA etat={compl.etat} manquants={compl.manquants} onCompleter={completerIA}/> : null}
+        {compl ? <CompleterIA dejaDit etat={compl.etat} manquants={compl.manquants} onCompleter={completerIA}/> : null}
         <ChampsDetails M={M} v={v} poser={poserChamp} poserPlusieurs={poserPlusieurs} marques={marques} vu={vu} actif={ouverte} marqueAConfirmer={marqueAC} rb={an.etat === 'avant' ? null : rbChamps} ordre={motIA === 'ia' ? 'robot' : 'faits'}/>
         {ecrireMoi}
         {an.etat !== 'avant' && motIA === 'ia' ? <IaClair lieu="annonce"/> : null}

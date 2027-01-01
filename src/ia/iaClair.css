@@ -29,3 +29,5 @@
 .ij .ij-f button[aria-pressed="true"] { border-color: var(--n-encre); background: var(--n-encre); color: var(--n-carte, #fff); }
 .ij .ij-f button[aria-pressed="true"] i { color: inherit; }
 .ij .iaa-q em[data-iaa-etat="envoyee"] { color: var(--n-encre); }
+
+.iac-sobre { display: block; margin-top: 8px; font-size: 13px; line-height: 19px; color: var(--n-encre-2, var(--n-gris)); }

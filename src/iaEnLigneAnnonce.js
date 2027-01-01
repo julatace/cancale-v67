@@ -83,7 +83,7 @@ export function validerAnnonce(o, catalogue = {}, { nPhotos = 0, mode = 'normal'
   const brutsMots = [...mots(o.motsCles, false), ...mots(o.hashtags, false)].map((m) => m.toLowerCase());
   const garde = []; for (const m of brutsMots) { if (garde.includes(m) || garde.length >= MAX_AV) continue; if (!problemesMotsCles([...garde, m], { fiche, marqueSure: !!marque, ctx: ctxAv }).length) garde.push(m); }
   const motsCles = garde.length >= MIN_AV ? garde : [];
-  const brut = (x) => { const t = court(x, 120); return t && sur(t) ? t : ''; };
+  const brut = (x) => { const t = court(x, 120); return t && sur(t.replace(/>/g, ' ')) ? t : ''; };   // « > » sépare les rayons
   return {
     titre: titreVinted(fiche), description: desc,
     lus: { marque: marque ? '' : brut(o.marque).slice(0, 40), categorie: champs.categorie ? '' : brut(o.categorie) },   // (1er janv. 2027) dits par l'IA, hors des listes : à rapprocher ou à confirmer, jamais posés tels quels
