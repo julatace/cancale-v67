@@ -58,8 +58,7 @@
 /* (28 déc.) l'écart avec la période d'avant (vert = hausse seule, gris sinon) et la petite courbe du carré */
 .q4 .q4-mot { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 22px; }   /* (30 déc., onglets-v3 V1) la ligne a la hauteur de sa petite courbe (22) avant qu'elle n'arrive : les cases passaient de 138 à 140 px */
 .q4 .q4-mini { flex: none; color: var(--n-encre-2); opacity: .8; }
-/* (1er janv.) UNE ligne, toujours : « +5 255 % vs 1–29 nov. » passait à deux lignes en arrivant et poussait Argent de 16 px (iPhone). */
-.q4 .q4-ev { min-height: 16px; font-size: 12px; line-height: 16px; color: var(--n-encre-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-variant-numeric: tabular-nums; }
+.q4 .q4-ev { min-height: 16px; font-size: 12px; line-height: 16px; color: var(--n-encre-2); overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
 .q4 .q4-ev[data-signe="+"] { color: var(--n-vert, #17744A); font-weight: 600; }
 
 /* (28 déc., v18-visuel2) Pendant la lecture : la place des points « Vendu et reçu » (titre, dessin, légende) et celle du côté, tenues — les

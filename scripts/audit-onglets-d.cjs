@@ -134,7 +134,7 @@ const remplacer = (src, a, b) => { if (!src.includes(a)) { console.error('ancre 
     const guide = sans(lire('src/natif/ecrans/DeclarerGuide.jsx'));
     dit(['montant', 'manque', 'cotis', 'ou', 'declarer'].every((k) => guide.includes(`cle="${k}"`)), 'B1 · « Déclarer » en cinq étapes : montant · ce qui manque · cotisations · où · « J’ai déclaré »');
     dit(/pourquoi=\{D\.pqMontant\}/.test(guide) && /pourquoi=\{D\.pqCotis\}/.test(guide), 'B2 · chaque chiffre de la déclaration a son « Pourquoi ? »');
-    dit(/const \{ P, ligne, regLu, regPret \} = usePrevisionUrssaf\(\)/.test(carte) && /ca = P\.etat === 'lu' \? P\.ca : null/.test(carte), 'B2 · le montant et sa phrase viennent de la MÊME prévision publiée (aucun calcul à part)');
+    dit(/const \{ P, ligne, regLu, regPret \} = usePrevisionUrssaf\(\)/.test(carte) && /resteInconnu = P\.etat === 'lu' && P\.ca === 0 && !!P\.precompte && P\.precompte\.aVerifierC > 0;/.test(carte) && /ca = P\.etat === 'lu' && !resteInconnu \? P\.ca : null/.test(carte), 'B2 · le montant et sa phrase viennent de la MÊME prévision publiée (aucun calcul à part)');
     dit(/\{manque\.length \? \(/.test(guide) && !/data-urssaf-rien-manque/.test(guide), 'B3 · rien ne manque : l’étape 2 n’est PAS montée (décision du 17 déc. : « masqué si rien ne manque »)');
     dit(/data-dg-adater/.test(carte) && /groupesNonComptees\(/.test(carte), 'B3 · ce qui manque nomme les ventes à dater et les non comptées, chacune avec son geste');
     dit(!/encaiss/i.test(carte + guide), 'B4 · jamais « encaissé »');
