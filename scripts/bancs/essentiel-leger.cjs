@@ -116,18 +116,20 @@ async function stock(b, largeur, sombre) {
   for (const plan of ['extension', 'pro']) {
     const { pg, ctx, errs } = await ouvrir(b, { main: MAIN(), url: '/?tab=garage', largeur, sombre, plan });
     try {
-      const ferme = await pg.waitForSelector('[data-stock-ferme]', { timeout: 12000 }).then(() => true).catch(() => false);
+      const ferme = await pg.waitForSelector(plan === 'extension' ? '[data-offre-app-ferme]' : '[data-stock-ferme], [data-offre-app-ferme]', { timeout: 12000 }).then(() => true).catch(() => false);
       if (plan === 'extension') {
-        dit(ferme, `${tag} 9,99 € : l'écran Stock est fermé (carte « Disponible avec Tout VRM »)`);
-        const carte = await pg.locator('[data-stock-ferme]').textContent().catch(() => '');
-        dit(/19,99/.test(carte) || /Tout VRM/.test(carte), `${tag} 9,99 € : la carte nomme l'offre et son prix`, carte.slice(0, 160));
-        const net = await pg.evaluate(() => [...document.querySelectorAll('[data-stock-gabarit]')].every((e) => e.getAttribute('aria-hidden') === 'true' && e.hasAttribute('inert')));
-        dit(net, `${tag} 9,99 € : le gabarit flouté est inerte et caché aux lecteurs d'écran`);
+        // (24 déc., Julien : « on priverait pas d'accès les personnes à l'application VRM pour 9,99 ? » — « on va partir là-dessus »)
+        // 9,99 € Vinted = l'extension seule : l'écran entier est remplacé par la carte de l'offre (src/abonnement/OffreExtensionSeule.jsx).
+        dit(ferme, `${tag} 9,99 € : l'écran Stock n'est pas ouvert, la carte de l'offre le remplace`);
+        const carte = await pg.locator('[data-offre-app-ferme]').first().textContent().catch(() => '');
+        dit(/19,99/.test(carte), `${tag} 9,99 € : la carte dit le prix de l'offre qui l'ouvre`, carte.slice(0, 160));
+        const monte = await pg.evaluate(() => document.querySelectorAll('.vrm-main [data-stock-gabarit], .vrm-main [data-stock-ferme], .vrm-main .vrm-stock3d, .vrm-main canvas').length);
+        dit(monte === 0, `${tag} 9,99 € : rien du Stock n'est monté derrière`, String(monte));
         dit(await pasDeCote(pg), `${tag} 9,99 € : aucune page qui défile de côté`);
         await capture(pg, `S-${nom}-ferme`);
       } else {
         await pg.waitForTimeout(1500);
-        dit(!(await pg.locator('[data-stock-ferme]').count()), `${tag} 19,99 € : le Stock est ouvert (aucune carte)`);
+        dit(!(await pg.locator('[data-stock-ferme], [data-offre-app-ferme]').count()), `${tag} 19,99 € : le Stock est ouvert (aucune carte)`);
         await capture(pg, `S-${nom}-ouvert`);
       }
       dit(errs.length === 0, `${tag} ${plan} : aucune erreur d'app`, errs.join(' | ').slice(0, 200));
@@ -149,6 +151,7 @@ async function motif(b, largeur, sombre) {
     dit(m, `${tag} : « Comment VRM lit ton numéro » est là (réglage allumé)`);
     if (!m) { await capture(pg, `M-${nom}-absent`); return; }
     const lus0 = await pg.getAttribute('[data-motif-apercu]', 'data-motif-lus');
+    await pg.waitForSelector('[data-motif-apercu="lu"]', { timeout: 8000 }).catch(() => {});
     await toucher(pg, '[data-motif-choix="apresTiret"]', mobile);
     await pg.waitForTimeout(400);
     const a = await pg.evaluate(() => { const e = document.querySelector('[data-motif-apercu]'); return e ? ['apercu', 'lus', 'ambigus', 'doublons'].map((k) => e.getAttribute('data-motif-' + k)) : null; });
@@ -163,7 +166,7 @@ async function motif(b, largeur, sombre) {
     const cadre = await pg.evaluate(() => { const e = document.querySelector('[data-motif-numero]'); if (!e) return null; const r = e.getBoundingClientRect(); const d = [...e.querySelectorAll('[data-motif-choix]')].map((x) => x.getBoundingClientRect()); return { g: r.left, dr: r.right, w: window.innerWidth, choix: d.every((x) => x.left >= r.left - 1 && x.right <= r.right + 1) }; });
     dit(cadre && cadre.g >= 0 && cadre.dr <= cadre.w + 1 && cadre.choix, `${tag} : la règle tient dans l'écran (rien décalé de côté, les trois choix visibles)`, JSON.stringify(cadre));
     const h = await pg.evaluate(() => { const e = document.querySelector('[data-motif-choix="prefixe"]'); return e ? e.getBoundingClientRect().height : 0; });
-    dit(h >= 43.5, `${tag} : chaque choix fait au moins 44 px`, String(h));
+    dit(h >= (mobile ? 43.5 : 31.5), `${tag} : chaque choix fait au moins ${mobile ? '44 px au doigt' : '32 px à la souris'}`, String(h));
     dit(await pasDeCote(pg), `${tag} : aucune page qui défile de côté`);
     dit(errs.length === 0, `${tag} : aucune erreur d'app`, errs.join(' | ').slice(0, 200));
   } catch (e) { dit(false, `${tag} : le scénario M a tourné jusqu'au bout`, String(e && e.message).replace(/\x1b\[[0-9;]*m/g, '').slice(0, 400)); await capture(pg, `M-${nom}-erreur`); }

@@ -6106,7 +6106,19 @@ function NumeroEcritSetting({ onAnnonces, pourquoi = null, plus = null }) {
   // Vinted : l'aperçu publié par l'écran Annonces (mis à jour en direct).
   const [, maj] = React.useReducer((x) => x + 1, 0);
   React.useEffect(() => ecouterApercuEcrit(maj), []);
-  const vinted = apercuEcritPublie('vinted');
+  // (1er janv. 2027) À 9,99 € l'onglet Annonces est fermé dans l'app : « Ouvre Annonces » y menait à un écran qui ne s'ouvre pas, et SA règle
+  // s'enregistrait sans aperçu. Rien de publié ⇒ les mêmes annonces (le dressing rangé, jamais Vinted) sont lues ICI ; un compte pas lu ⇒ pas su.
+  const publie = apercuEcritPublie('vinted');
+  const [relu, setRelu] = React.useState(null);
+  React.useEffect(() => { if (publie) return undefined; let stop = false; (async () => {
+    const comptes = await fetchVintedAccounts();
+    if (stop || !Array.isArray(comptes) || !comptes.length) return;
+    const lus = await Promise.all(comptes.map((c) => fetchVintedListings(c, 1, { moissonSeule: true }).catch(() => null)));
+    if (stop || lus.some((x) => !x || !x.ok)) return;
+    const fiches = load('vinted_annonce_numeros', {}) || {};
+    setRelu(apercuNumeroEcrit(lus.flatMap((x) => x.items).map((it) => ({ id: String(it.id), site: 'vinted', titre: it.title || '', lecture: lireNumeroEcritReglages({ titre: it.title || '', descriptionLue: it.numEcritDesc }), connu: String((fiches[it.id] || {}).numero || '').trim(), presente: true })), { reprenable: (k) => !!numeroReprenable(k) }));
+  })().catch(() => {}); return () => { stop = true; }; }, [!!publie]);   // eslint-disable-line react-hooks/exhaustive-deps
+  const vinted = publie || relu;
   // Leboncoin, Vestiaire, eBay : lus une fois à l'ouverture (projetés, §4.4).
   // `undefined` en cours · `null` pas su · aperçu.
   const [autres, setAutres] = React.useState(undefined);
