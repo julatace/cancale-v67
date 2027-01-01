@@ -30,7 +30,7 @@ const SHOTS = process.env.SHOTS || '';
 const liste = (v, d) => String(process.env[v] || d).split(',').map((x) => x.trim()).filter(Boolean);
 const LARGEURS = liste('LARGEURS', '390,1512').map(Number);
 const THEMES = liste('THEMES', 'clair,sombre');
-const PARTIES = liste('PARTIES', 'R,P,D,T,G,C,M');
+const PARTIES = liste('PARTIES', 'R,P,D,T,G,C,M,F');
 const SRC_APP = fs.readFileSync(path.join(__dirname, '..', '..', 'src', 'App.jsx'), 'utf8');
 const VERSION = (SRC_APP.match(/const EXT_ATTENDUE = '([\d.]+)'/) || [])[1] || '5.655.0';
 let ko = 0, ok = 0; const rouges = [];
@@ -183,6 +183,21 @@ async function partieR(nav, W, th) {
   await o.ctx.close();
 }
 
+// F · (1er janv. 2027) L'ESSAI N'EST PROPOSÉ QUE SI UNE OFFRE EST OUVERTE : un compte sans abonnement, offres ouvertes puis toutes fermées.
+async function partieF(nav, W, th) {
+  for (const ouvert of [true, false]) {
+    const T = `[F ${W} ${th} offres ${ouvert ? 'ouvertes' : 'fermées'}]`;
+    const sans = { ok: true, statut: '', plan: 'gratuit', acces: true, configure: true, essaiDispo: true, offres: { extension: { ouvert }, pro: { ouvert }, illimite: { ouvert: false } } };
+    const a = api();
+    const o = await H.ouvrir(nav, { PORT, W, sombre: th === 'sombre', base: { lignes: [main()], comptes: [], panne: null }, tab: 'premierspas', creeLe: NEUF(), api: (u) => (/mode=abonnement/.test(u) ? { body: sans } : a(u)) });
+    await o.pg.waitForSelector('[data-premiers-pas]', { timeout: 20000 }).catch(() => {});
+    await attendreLu(o.pg); await o.pg.waitForTimeout(800);
+    const s = await sonde(o.pg);
+    dit(!!s && (ouvert ? s.etapes.abonnement === 'afaire' : !('abonnement' in s.etapes) || s.etapes.abonnement === 'inutile'), `${T} « Commence ton essai gratuit » ${ouvert ? 'proposé' : 'pas proposé'}`, s && s.etapes);
+    await capture(o.pg, `pp-offres-${ouvert ? 'ouvertes' : 'fermees'}-${W}-${th}`);
+    await o.ctx.close();
+  }
+}
 async function partieP(nav, W, th) {
   const T = `[P ${W} ${th}]`;
   const o = await H.ouvrir(nav, { PORT, W, sombre: th === 'sombre', base: { lignes: [main()], comptes: [], panne: null }, tab: 'premierspas', creeLe: NEUF(), api: api({ preuves: 500, abo: 500 }) });
@@ -413,6 +428,7 @@ async function partieM(nav, W, th) {
   try {
     for (const W of LARGEURS) for (const th of THEMES) {
       if (PARTIES.includes('R')) await essaie(`[R ${W} ${th}]`, () => partieR(nav, W, th));
+      if (PARTIES.includes('F')) await essaie(`[F ${W} ${th}]`, () => partieF(nav, W, th));
       if (PARTIES.includes('D')) await essaie(`[D ${W} ${th}]`, () => partieD(nav, W, th));
       if (PARTIES.includes('T')) await essaie(`[T ${W} ${th}]`, () => partieT(nav, W, th));
       if (th === THEMES[0] && PARTIES.includes('P')) await essaie(`[P ${W} ${th}]`, () => partieP(nav, W, th));
