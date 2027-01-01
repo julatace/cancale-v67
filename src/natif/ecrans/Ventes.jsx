@@ -541,6 +541,7 @@ export function DetailVente({ r, g, Icon, Logo, Photo, Generer }) {
       {g && g.facture ? <div className="vrm-vn-facture" data-vn-facture={r.cle}>{g.facture(r)}</div> : null}
       {/* (11 déc., lot ebay-tout-dans-vrm — « qu'il n'y ait rien à faire sur eBay ») Une vente eBay à envoyer : l'annuler d'ici
           (rupture, demande, adresse), vérifiée chez eBay, confirmée, relue — la cellule de l'app (`g.ebayGestes`, rien sinon). */}
+      {g && g.ebayEnvoi && r.ebayCommande ? <div data-vn-ebay-envoi={r.cle}>{g.ebayEnvoi(r)}</div> : null}
       {g && g.ebayGestes && r.ebayCommande ? <div className="vrm-vn-ebay-gestes" data-vn-ebay-gestes={r.cle}>{g.ebayGestes(r)}</div> : null}
       <Groupe attrs={{ 'data-vn-gestes': r.cle }}>
         {/* (1er déc., lot ou-est-la-paire) UN toucher : le N° et sa place (meuble, rangée, case) en très grand — « Pas rangée » sinon. */}
@@ -731,6 +732,8 @@ function DetailVenteV4({ r, g, Icon, Logo, Photo, Generer, onRetour }) {
           /* (11 déc., revue de la fiche Vestiaire) Pas de bordereau : pas de bouton éteint, la raison en une ligne. */
           : <p className="n-v4-lab" data-vn-v4-imprimer="0" data-vn-v4-sans-bordereau="">{tr('v4v.sansBordereau')}</p>}
       </div> : null}
+      {/* (1er janv. 2027) eBay : hors UE (douane), point relais, authentificateur — ce qu'il faut savoir AVANT de poster, lu dans la commande. */}
+      {!route && g && g.ebayEnvoi && r.ebayCommande ? <div className="n-v4-col" data-vn-ebay-envoi={r.cle}>{g.ebayEnvoi(r)}</div> : null}
       {/* (17 déc., lot-annule) Un e-mail d'annulation non relié pourrait être celui de cette vente : la ligne mène au geste (confirmé). */}
       {!route && r.annulEmail && G.annulee ? <ListeGroupee className="n-v4a-liste" attrs={{ 'data-lan-indice-fiche': r.cle }}>
         <LigneListe icone={<Icon name="mail" size={18}/>} titre={tr('lan.indice')} fin="chevron" onClick={G.annulee} attrs={{ 'data-vn-geste': 'annulee-indice' }}/>
