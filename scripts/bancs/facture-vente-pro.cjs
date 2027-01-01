@@ -163,6 +163,7 @@ const ouvrir = async (b, vp, sombre, { tab = 'cat_ventes', stream = false } = {}
     return rep(400, {});
   });
   await pg.route(/\/api\/(?!compte\?mode=facture-pro)/, (r) => r.fulfill({ status: 200, contentType: 'application/json', body: '{"pret":true}' }));
+  await require('./_ebay-ouvert.cjs').ebayOuvertBanc(pg);   // (1er janv. 2027) les chiffres et Argent attendent l'offre LUE : le banc joue le propriétaire abonné
   await pg.goto(`http://localhost:${PORT}/?tab=${tab}`, { waitUntil: 'domcontentloaded' });
   if (tab === 'cat_ventes') { await pg.locator('.vrm-sale-row[data-tx] .vrm-ledger-sale-toggle').first().waitFor({ timeout: 30000 }); await pg.waitForTimeout(1500); }
   return { ctx, pg, errs };

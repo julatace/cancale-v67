@@ -96,10 +96,12 @@ const MESURER = () => {
         const m = await pg.evaluate(MESURER);
         dit(m.rep && m.rep.n === 2 && m.rep.quand === LIM_LITIGE.slice(0, 10), 'L « À répondre sur eBay » = 2 (retour en demande + litige « à toi »), date = la plus proche LUE', m.rep);
         dit(m.enc && m.enc.n === 1, 'L « Vendues ailleurs, encore sur eBay » = 1 (pause défaite : eBay a le dernier mot)', m.enc);
-        dit(m.rep && m.enc && (W < 760 ? m.rep.dansTel && m.enc.dansTel : m.rep.dansCeMatin && m.enc.dansCeMatin), W < 760 ? 'L au téléphone, sous les dernières ventes' : 'L à l’ordinateur, dans « Ce matin »', m);
+        // (10 déc., décision de Julien : à l'ordinateur la composition v4 du téléphone) le même bloc aux deux largeurs, une seule fois.
+        const fois = await pg.evaluate(() => ['ebayRepondre', 'ebayEncore'].map((k) => [...document.querySelectorAll(`[data-cm-ligne="${k}"]`)].filter((e) => e.getClientRects().length).length).join());
+        dit(m.rep && m.enc && m.rep.dansTel && m.enc.dansTel && fois === '1,1', 'L dans le bloc eBay d’Aujourd’hui, chaque ligne UNE fois', { m, fois });
         dit(m.rep && m.enc && m.rep.h >= 44 && m.enc.h >= 44 && m.rep.vu, 'C chaque ligne ≥ 44 px', m);
         dit(!m.debord, 'C aucun débordement horizontal');
-        if (SHOTS) { fs.mkdirSync(SHOTS, { recursive: true }); const cible = pg.locator(W < 760 ? '[data-v2-bloc="ebay-apres-vente"]' : '[data-v2-bloc="ce-matin"]').first(); await cible.scrollIntoViewIfNeeded().catch(() => {}); await pg.waitForTimeout(300); await pg.screenshot({ path: path.join(SHOTS, `journee-${nom}.png`) }); }
+        if (SHOTS) { fs.mkdirSync(SHOTS, { recursive: true }); const cible = pg.locator('[data-v2-bloc="ebay-apres-vente"]').first(); await cible.scrollIntoViewIfNeeded().catch(() => {}); await pg.waitForTimeout(300); await pg.screenshot({ path: path.join(SHOTS, `journee-${nom}.png`) }); }
         // F : la feuille « Vendues ailleurs » et SON geste.
         await pg.locator('[data-cm-ligne="ebayEncore"] button').first().click({ timeout: 10000 });
         await pg.waitForSelector('[data-eav-feuille="encore"]', { timeout: 10000 }).catch(() => {});

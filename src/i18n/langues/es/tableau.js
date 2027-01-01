@@ -200,6 +200,7 @@ export default {
   "vr.col.etape": "Etapa",
   "vr.col.geste": "Acción",
   "vr.etape.enroute": "En camino hacia ti",
+  "vr.etape.arrive": "Llegado, por confirmar",
   "vr.etape.initie": "Iniciada",
   "vr.etape.recu": "Recibida",
   "vr.etape.averifier": "Por revisar",

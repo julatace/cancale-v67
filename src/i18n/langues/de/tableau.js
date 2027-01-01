@@ -200,6 +200,7 @@ export default {
   "vr.col.etape": "Stand",
   "vr.col.geste": "Aktion",
   "vr.etape.enroute": "Unterwegs zu dir",
+  "vr.etape.arrive": "Angekommen, zu bestätigen",
   "vr.etape.initie": "Eröffnet",
   "vr.etape.recu": "Erhalten",
   "vr.etape.averifier": "Zu prüfen",
