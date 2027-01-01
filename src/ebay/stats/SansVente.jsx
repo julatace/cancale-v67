@@ -28,7 +28,7 @@ export function PeriodeLue() {
   if (imports === undefined) return <p className="ebst-periode" data-ebst-periode-lue="lecture" aria-busy="true">&nbsp;</p>;
   return <p className="ebst-periode" data-ebst-periode-lue={depuisQuand(imports) || '90j'}>{phrasePeriode(imports)}</p>;
 }
-export default function SansVente({ annonces: donnees, montant = true, geste = true }) {
+export default function SansVente({ annonces: donnees, montant = true }) {
   useLangue();
   const [lues, setLues] = React.useState(undefined);
   React.useEffect(() => {
@@ -52,9 +52,9 @@ export default function SansVente({ annonces: donnees, montant = true, geste = t
         <T k="valeur" n={somme} v={somme == null ? '—' : monnaie(somme, [...devises][0] || 'EUR')}/>
         <T k="observes" n={vus} v={vus == null ? '—' : nombre(vus)}/>
       </div>
-      {geste ? <div className="ebst-sansvente-g">
+      <div className="ebst-sansvente-g">
         <Bouton variante="teinte" onClick={() => aller('?tab=plat_ebay&section=annonces')} attrs={{ 'data-ebsv-geste': 'annonces' }}>{tr('ebm.ventes.voirAnnoncesEbay')}</Bouton>
-      </div> : null}
+      </div>
     </section>
   );
 }

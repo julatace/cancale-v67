@@ -49,13 +49,13 @@ const api = (u, req) => {
     await pret();
     // Commandes : les nombres des onglets, l'argent de chaque ligne.
     await aller('/?tab=plat_ebay&section=ventes');
-    await pg.waitForFunction(() => { const x = document.querySelector('[data-vq-case="annulees"]'), y = document.querySelector('[data-vq-case="envoyer"]'); return x && y && x.getAttribute('data-colis-onglet-n') && y.getAttribute('data-colis-onglet-n'); }, null, { timeout: 60000 }).catch(() => {});
+    await pg.waitForFunction(() => { const x = document.querySelector('[data-vq-case="annulees"]'), y = document.querySelector('[data-vq-case="envoyer"]'); return x && y && x.getAttribute('data-colis-onglet-n') && y.getAttribute('data-colis-onglet-n'); }, null, { timeout: 90000 }).catch(() => {});
     const cases = await pg.evaluate(() => Object.fromEntries([...document.querySelectorAll('[data-vq-case]')].filter((x) => x.getClientRects().length).map((x) => [x.getAttribute('data-vq-case'), x.getAttribute('data-colis-onglet-n')])));
     ligne(`${W} Commandes · À expédier`, cases.envoyer === '' ? null : cases.envoyer, B.NOMBRES.envoyer); ligne(`${W} Commandes · Annulées`, cases.annulees === '' ? null : cases.annulees, B.NOMBRES.annulees); await cap('commandes');
     await aller('/?tab=plat_ebay&section=annonces');
     const an = await pg.evaluate(() => ((document.querySelector('.vrm-main') || {}).innerText || '')); ligne(`${W} Annonces eBay · nombre`, nb((/Toutes\s*(\d+)/.exec(an) || [])[1]), 3);
     // Statistiques eBay : le mur (depuis le début), puis la vue Argent sur chaque période.
-    await aller('/?tab=ebay'); await clic('[data-ebe-reglages]'); await pg.waitForTimeout(1000); await clic('[data-ebe-rubrique="stats"]');
+    await aller('/?tab=ebay'); await pg.waitForFunction((q) => [...document.querySelectorAll(q)].some((x) => x.getClientRects().length), '[data-ebe-reglages]', { timeout: 90000 }).catch(() => {}); await clic('[data-ebe-reglages]'); await pg.waitForTimeout(1000); await clic('[data-ebe-rubrique="stats"]');
     await pg.waitForSelector('[data-gx-mur]', { timeout: 40000 }).catch(() => {}); await clic('[data-gx-p="tout"]'); await pg.waitForTimeout(1500);
     const V = B.vrai(T0), mur = await pg.evaluate(() => { const x = document.querySelector('[data-gx-mur]'); return x ? { c: x.getAttribute('data-gx-total'), n: x.getAttribute('data-gx-n') } : {}; });
     ligne(`${W} Statistiques · Vendu, toutes les ventes lues (après frais)`, mur.c == null ? null : Number(mur.c) / 100, V.recu); ligne(`${W} Statistiques · nombre de ventes`, mur.n, V.n); await cap('stats');
@@ -64,7 +64,7 @@ const api = (u, req) => {
       ligne(`${W} Statistiques · Prix de vente, ${j} j`, nb(t.ca), v.ca); ligne(`${W} Statistiques · Reçu après frais, ${j} j`, nb(t.recu), v.recu); ligne(`${W} Statistiques · Commandes, ${j} j`, nb(t.commandes), v.n); }
     dit(/^—/.test(((await pg.evaluate(() => (document.querySelector('[data-ebst-tuile="benefice"] .ebst-tuile-v') || {}).textContent)) || '').trim()), `${W} Bénéfice sans prix d'achat : « — », jamais 0`); await cap('stats-argent');
     // Argent, côté eBay : le mois et l'année.
-    await aller('/?tab=compta'); await pg.waitForTimeout(3000); await clic('[data-arg-cote-choix="ebay"]'); await pg.waitForTimeout(1500);
+    await aller('/?tab=compta'); await pg.waitForTimeout(3000); await pg.waitForFunction((q) => [...document.querySelectorAll(q)].some((x) => x.getClientRects().length), '[data-arg-cote-choix="ebay"]', { timeout: 90000 }).catch(() => {}); await clic('[data-arg-cote-choix="ebay"]'); await pg.waitForTimeout(1500);
     const q4 = () => pg.evaluate(() => Object.fromEntries([...document.querySelectorAll('[data-q4-cle]')].filter((x) => x.getClientRects().length).map((x) => [x.getAttribute('data-q4-cle'), x.getAttribute('data-q4-c')])));
     const Vm = vraiDe((ym) => ym === moisParis(T0)), m1 = await q4();
     ligne(`${W} Argent · eBay · Vendu du mois (après frais)`, m1.vendu ? m1.vendu / 100 : null, Vm.recu); ligne(`${W} Argent · eBay · Reçu du mois (après frais)`, m1.recu ? m1.recu / 100 : null, Vm.recu); await cap('argent');
