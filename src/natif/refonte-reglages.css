@@ -175,6 +175,8 @@
   .vrm-main .n-groupe-carte > .n-pourquoi > summary { padding-inline: 16px !important; }
   .vrm-main .n-rangee-pied { background: transparent !important; }
   .vrm-main .n-groupe-carte > .n-rangee > .n-rangee-corps { padding-inline: 16px !important; min-height: 56px !important; }
+  /* (1er janv.) Favoris, sans case (« Envoyé », « En file »…) : la place de la case (48 px) reste, les photos s'alignent (pilote.css la gardait, la ligne au-dessus l'écrasait). */
+  .vrm-main .vfc-liste .n-groupe-carte > .n-rangee[data-fc-sans-case]:not([data-n-case]) > .n-rangee-corps { padding-inline-start: 64px !important; }
   .vrm-main .n-groupe-carte > .n-rangee:is([data-n-touche]) > .n-rangee-corps:hover { background: var(--ro-1) !important; }
   .vrm-main .n-groupe-carte > .n-rangee > .n-rangee-actions { background: var(--ro-page) !important; }
   .vrm-main .n-page-contenu > .n-groupe .n-bouton-bloc-large { width: auto !important; max-width: none !important; }
