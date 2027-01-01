@@ -7,11 +7,14 @@ import { ajouterSourceApp } from '../../src/i18n/index.js';
 import frNatif from '../../src/i18n/langues/fr/natif.js';
 import frEgalite from '../../src/i18n/langues/fr/egalite.js';
 import frAgent from '../../src/i18n/langues/fr/publierAgent.js';
+// (1er janv. 2027) les boutons de l'extension (24 nov.) : leurs textes, sinon le banc affichait le nom des clés
+import frX0 from '../../src/i18n/langues/fr/actionsExt.js';
+import frX1 from '../../src/i18n/langues/fr/agir.js';
 import { poserIcone } from '../../src/natif/index.js';
 import { construireArticles } from '../../src/articles/modele.js';
 import PublierAgent from '../../src/ecrans/PublierAgent.jsx';
 
-ajouterSourceApp(frNatif); ajouterSourceApp(frEgalite); ajouterSourceApp(frAgent);
+ajouterSourceApp(frNatif); ajouterSourceApp(frEgalite); ajouterSourceApp(frAgent); ajouterSourceApp(frX0); ajouterSourceApp(frX1);
 const Icon = ({ name, size = 24 }) => { const d = ICON_PATHS[name]; if (!d) return null;
   return <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{d}</svg>; };
 poserIcone(Icon);
