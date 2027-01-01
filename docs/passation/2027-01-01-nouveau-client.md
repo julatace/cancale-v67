@@ -117,3 +117,16 @@ par la garde : rien n'est sorti ; il quitte maintenant la page avant de la ferme
 - Aucun essai sur un vrai iPhone ni un vrai Chrome avec l'extension : navigateur de banc seulement.
 - Aucun paiement, aucun e-mail réel (confirmation, mot de passe oublié).
 - Hors ligne à la première ouverture ; états d'abonnement en sombre à 390 et en clair à 1512 : vus en partie.
+
+## Deuxième passage, sur la réunion (1er janvier, 3 h – 4 h UTC) — branche `claude/v20-nouveau-client-2`
+
+Partie de `54143a0e24`. Contient les chemins de l'aide (les 2 derniers commits de la 1re branche).
+
+- **Fuite corrigée** : au Gratuit, Achats montrait « dépensé aujourd'hui / cette semaine / ce mois » en clair ⇒ cadenas (`DepensesBande.jsx`). Aucun banc ne
+  cherchait ces trois totaux : `voir-comme` les apprend maintenant, et juge aussi **hors ligne** et **un vrai changement d'offre**.
+- Premier résultat au Gratuit : « Vendu ce mois-ci » et « Argent en attente » sous cadenas (`premier-resultat` : 141 verts, montants en Pro, cadenas au Gratuit).
+- Premiers pas : plus de « Commence ton essai gratuit » quand le serveur dit toutes les offres fermées (pas vu à l'écran).
+- Parcours d'un inconnu, 390 et 1512 : vert. Voir comme, 12 écrans à 390 et 1440 : Gratuit et Starter sans aucune somme ; Pro et Elite parcourus, ils voient leurs sommes.
+- **Reste** : à la 1re ouverture après une baisse vers Gratuit, l'ancien montant peut paraître un instant, avant la réponse du serveur (la dernière offre lue fait foi).
+- Déjà rouges sur la réunion sans ces corrections : `premier-resultat` parties K (« Ma configuration » dans Aujourd'hui) et E (eBay seul). `demarrage-parcours` : 1 rouge, non comparé.
+- Vu en Pro sur Vinted : ouvrir l'écran eBay directement propose « Relier mon compte eBay », alors que le menu le range dans « Avec l'offre supérieure ». À vérifier avec le vrai serveur.
