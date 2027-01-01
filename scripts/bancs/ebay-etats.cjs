@@ -68,6 +68,9 @@ const cap = async (pg, nom) => { if (SHOTS) await pg.screenshot({ path: path.joi
 // S4 — chaque bouton visible de la colonne principale, une fois.
 async function clics(pg, url, nom, erreurs) {
   const morts = [], casse = []; let n = 0; const vus = new Set();
+  // (1er janv.) Un téléchargement (« Installer » l'extension) ou un nouvel onglet est un effet : ni l'un ni l'autre ne se lit dans le DOM de
+  // cette page. Comptés par LEUR événement, jamais devinés au nom du bouton : un « Installer » qui ne télécharge rien reste rouge.
+  if (!pg.__dehors) { pg.__dehors = { n: 0 }; const plus = () => { pg.__dehors.n++; }; pg.on('download', plus); pg.on('popup', (q) => { plus(); q.close().catch(() => {}); }); }
   const signe = () => pg.evaluate(() => { const e = document.activeElement; return [location.href, document.querySelectorAll('*').length, (document.body.innerText || '').length, window.__req || 0, e ? e.tagName + (e.getAttribute('aria-label') || '') : '', [...document.querySelectorAll('[aria-pressed="true"],[aria-expanded="true"],[aria-checked="true"],[aria-selected="true"]')].map((x) => (x.innerText || x.getAttribute('aria-label') || '').slice(0, 30)).join('/'), Math.round(scrollY)].join('|'); });
   for (let tour = 0; tour < 45; tour++) {
     const cle = await pg.evaluate((dejas) => {
@@ -76,10 +79,10 @@ async function clics(pg, url, nom, erreurs) {
       return null;
     }, [...vus]);
     if (!cle) break; vus.add(cle.k); n++;
-    const e0 = erreurs.length, s0 = await signe();
+    const e0 = erreurs.length, s0 = await signe(), d0 = pg.__dehors.n;
     await pg.evaluate(() => { const x = document.querySelector('[data-banc-clic]'); if (x) { x.scrollIntoView({ block: 'center' }); x.click(); } });
     await pg.waitForTimeout(900); const s1 = await signe(), v = await vu(pg);
-    if (erreurs.length > e0 || !v.monte) casse.push(cle.k + ' ' + (erreurs[e0] || v.t).slice(0, 160)); else if (s0 === s1 && !cle.actif) morts.push(cle.k);
+    if (erreurs.length > e0 || !v.monte) casse.push(cle.k + ' ' + (erreurs[e0] || v.t).slice(0, 160)); else if (s0 === s1 && pg.__dehors.n === d0 && !cle.actif) morts.push(cle.k);
     if (s0.split('|')[0] !== s1.split('|')[0] || await pg.evaluate(() => !!document.querySelector('[role="dialog"], [aria-modal="true"]')) || !v.monte) { await pg.goto(`http://localhost:${PORT}${url}`, { waitUntil: 'domcontentloaded' }); await pret(pg, 1800); }
   }
   dit(n > 0 && !casse.length, `S4 ${nom} : ${n} boutons touchés, aucun ne casse l'écran`, casse); dit(!morts.length, `S4 ${nom} : aucun bouton sans effet`, morts);
