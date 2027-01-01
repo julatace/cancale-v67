@@ -85,7 +85,7 @@
   :is(.vrm-main, .n-feuille, [role="dialog"]) :is(.n-bouton[data-n-variante="plein"], .sb-btn-plein, .n-af-publier-tete, .vrm-pub-plein) { border: 0 !important; border-radius: 12px !important; background: var(--vrm-vif) !important; background-image: none !important; color: var(--vrm-sur-vif) !important; font: var(--px-plein-t) !important; box-shadow: none !important; padding-inline: 20px !important; }
   :is(.vrm-main, .n-feuille, [role="dialog"]) :is(.n-bouton[data-n-variante="plein"], .sb-btn-plein, .n-af-publier-tete) :is(span, svg) { color: inherit !important; }
   :is(.vrm-main, .n-feuille, [role="dialog"]) :is(.n-bouton[data-n-variante="plein"], .sb-btn-plein, .n-af-publier-tete):hover:not(:disabled) { filter: brightness(1.08) !important; }
-  .vrm-main :is(.n-tt-bouton, .sb-touche, .n-bouton:not([data-n-variante="plein"]):not([data-n-variante="danger"]), .n-v3-pilule:not(.n-fsc-b), .n-cc-bouton, .vg-bouton) { border: 1px solid var(--ro-filet-2) !important; border-radius: var(--px-bouton-r) !important; background: transparent !important; box-shadow: none !important; color: var(--ro-t) !important; font: var(--px-bouton-t) !important; }
+  .vrm-main :is(.n-tt-bouton, .sb-touche, .n-bouton:not([data-n-variante="plein"]):not([data-n-variante="danger"]), .n-v3-pilule:not(.n-fsc-b):not([data-section]), .n-cc-bouton, .vg-bouton) { border: 1px solid var(--ro-filet-2) !important; border-radius: var(--px-bouton-r) !important; background: transparent !important; box-shadow: none !important; color: var(--ro-t) !important; font: var(--px-bouton-t) !important; }
   .vrm-main :is(.n-tt-bouton, .sb-touche, .n-bouton:not([data-n-variante="plein"]), .n-v3-pilule, .n-cc-bouton):hover:not(:disabled) { background: var(--ro-2) !important; }
   /* le geste principal d'un écran, écrit autrement selon l'écran : le même plein. */
   .vrm-main.vrm-main.vrm-main.vrm-main :is(.n-af-publier-tete, .n-v3-pilule[data-glisser-ouvrir]) { border: 0 !important; border-radius: 12px !important; background: var(--vrm-vif) !important; color: var(--vrm-sur-vif) !important; font: var(--px-plein-t) !important; padding-inline: 20px !important; }
@@ -156,7 +156,7 @@
   /* ce qui se règle : des cases côte à côte, jamais une pile de cadres entre les outils et la liste. */
   .vrm-main .n-tt[data-px] .n-page-contenu { display: flex !important; flex-flow: row wrap !important; align-items: stretch !important; column-gap: 16px !important; }
   .vrm-main .n-tt[data-px] .n-page-contenu > * { flex: 0 0 100% !important; min-width: 0 !important; box-sizing: border-box !important; }
-  .vrm-main .n-tt[data-px] .n-page-contenu > :is([data-vn-prix-achat], [data-v2-regler]) { flex: 1 1 calc(50% - 8px) !important; margin: 0 0 16px !important; border: 0 !important; border-radius: 14px !important; background: var(--px-carte-fond) !important; overflow: clip !important; }
+  .vrm-main .n-tt[data-px] .n-page-contenu > :is([data-vn-prix-achat], [data-v2-regler]) { flex: 1 1 calc(50% - 8px) !important; margin: 0 0 16px !important; border: 0 !important; border-radius: var(--px-carte-r) !important; background: var(--px-carte-fond) !important; overflow: clip !important; }
   .vrm-main .n-tt[data-px] .n-page-contenu > :is([data-vn-prix-achat], [data-v2-regler]) .n-groupe-carte { border: 0 !important; border-radius: 0 !important; background: transparent !important; }
   .vrm-main .n-tt[data-px] .n-page-contenu > [data-vn-prix-achat] { display: grid !important; align-items: center !important; }
   .vrm-main .n-tt-table .n-vn-il-bloc.n-vn-il-bloc .n-bouton.n-bouton { border-color: transparent !important; background: transparent !important; }   /* le contour est dessiné en 34 sous la cible de 44 : un seul trait */
@@ -165,8 +165,8 @@
   .vrm-main .px-onglets.px-onglets .n-segmente-choix { flex: none !important; }
 
   /* ── 8 · ANNONCES EN PHOTOS : la photo sans cadre, le prix d'abord, le nom, puis le compte quand plusieurs sont mêlés. ── */
-  .vrm-main [data-px] .n-ad-carte.n-inv { display: flex !important; flex-direction: column !important; height: 100% !important; padding: 0 !important; border: 0 !important; border-radius: 14px !important; background: transparent !important; box-shadow: none !important; overflow: visible !important; }
-  .vrm-main [data-px] .n-ad-carte.n-inv .n-inv-photo { flex: 1 1 0 !important; height: auto !important; min-height: 0 !important; border-radius: 14px !important; overflow: hidden !important; background: var(--px-carte-fond) !important; }
+  .vrm-main [data-px] .n-ad-carte.n-inv { display: flex !important; flex-direction: column !important; height: 100% !important; padding: 0 !important; border: 0 !important; border-radius: var(--px-carte-r) !important; background: transparent !important; box-shadow: none !important; overflow: visible !important; }
+  .vrm-main [data-px] .n-ad-carte.n-inv .n-inv-photo { flex: 1 1 0 !important; height: auto !important; min-height: 0 !important; border-radius: var(--px-carte-r) !important; overflow: hidden !important; background: var(--px-carte-fond) !important; }
   .vrm-main [data-px] .n-ad-carte.n-inv:hover .n-inv-photo { box-shadow: 0 0 0 2px var(--vrm-vif) !important; }
   .vrm-main [data-px] .n-ad-carte.n-inv:focus-visible { outline: 2px solid var(--vrm-vif) !important; outline-offset: 3px !important; }
   .vrm-main [data-px] .n-inv-bande { height: auto !important; left: 10px !important; right: 10px !important; bottom: 10px !important; padding: 0 !important; background: transparent !important; box-shadow: none !important; backdrop-filter: none !important; }
@@ -196,7 +196,7 @@
   .px-paquet-t > span { color: var(--ro-t2); font-weight: 500; margin-left: 6px; }
 
   /* ── 9 · UNE LISTE NETTE : des rangées de 76, la photo en 56, dans un seul bloc doux. ── */
-  .vrm-main [data-px] .n-tt-cadre { margin: 0 !important; border: 0 !important; border-radius: 14px !important; background: var(--px-carte-fond) !important; overflow: clip !important; }
+  .vrm-main [data-px] .n-tt-cadre { margin: 0 !important; border: 0 !important; border-radius: var(--px-carte-r) !important; background: var(--px-carte-fond) !important; overflow: clip !important; }
   .vrm-main [data-px] .n-tt-table .n-tt-tr > td { height: 76px !important; font-size: 14px !important; }
   .vrm-main [data-px] .n-tt-table thead th { background: var(--px-carte-fond) !important; height: 40px !important; }
   .vrm-main [data-px] .n-tt-table .n-tt-article .n-vignette { width: 56px !important; height: 56px !important; min-width: 56px !important; border-radius: 10px !important; }
@@ -226,7 +226,7 @@
   .vrm-main[data-ecran="journee"] .n-v4-j-gauche > .n-v4-plein { width: 100% !important; height: 56px !important; min-height: 56px !important; border: 0 !important; border-radius: 12px !important; background: var(--vrm-vif) !important; color: var(--vrm-sur-vif) !important; }
   .vrm-main[data-ecran="journee"] .n-v4-j-gauche > .n-v4-plein .n-v4-plein-txt { font: 600 17px/22px var(--n-police) !important; }
   .vrm-main[data-ecran="journee"] .n-v4-j-gauche > .n-v4-plein:is(.is-etat, .is-eteint) { background: var(--px-carte-fond) !important; color: var(--ro-t2) !important; }
-  .vrm-main .n-v4-j-gauche > .n-v4-creer .n-groupe-carte { border: 0 !important; border-radius: 12px !important; background: var(--px-carte-fond) !important; }
+  .vrm-main .n-v4-j-gauche > .n-v4-creer .n-groupe-carte { border: 0 !important; border-radius: var(--px-carte-r) !important; background: var(--px-carte-fond) !important; }
   html:root:root:root:root:root:root body .vrm-main .n-groupe.n-v4-creer :is(.n-rangee, .n-rangee-corps) { height: 48px !important; min-height: 48px !important; }
   .vrm-main .n-v4-creer .n-rangee-corps { justify-content: center !important; }
   .vrm-main .n-v4-creer :is(.n-rangee-bloc) { flex: 0 1 auto !important; }
@@ -238,7 +238,7 @@
   .vrm-main .n-v4-j-droite > * { order: 4 !important; grid-column: 1 / -1 !important; }
   .vrm-main .n-v4-j-droite > .n-v4-duo { order: 3 !important; grid-column: span 4 !important; display: grid !important; grid-template-columns: 1fr 1fr !important; gap: 16px !important; border: 0 !important; margin: 0 0 24px !important; }
   .vrm-main .n-v4-journee > .n-v4-rep.n-v4-rep { order: 3 !important; grid-column: span 6 !important; align-self: stretch !important; display: grid !important; grid-template-columns: repeat(3, minmax(0, 1fr)) !important; gap: 16px !important; margin: 0 0 24px !important; padding: 0 !important; border: 0 !important; background: transparent !important; }
-  .vrm-main :is(.n-v4-j-droite > .n-v4-duo .n-v4-case, .n-v4-j-droite > .n-v4-duo .n-v4-case + .n-v4-case, .n-v4-journee > .n-v4-rep > .n-v4-r) { box-sizing: border-box !important; display: flex !important; flex-direction: column !important; align-items: flex-start !important; justify-content: center !important; gap: 2px !important; min-height: 92px !important; height: auto !important; padding: 14px 20px !important; border: 0 !important; border-radius: 14px !important; background: var(--px-carte-fond) !important; }
+  .vrm-main :is(.n-v4-j-droite > .n-v4-duo .n-v4-case, .n-v4-j-droite > .n-v4-duo .n-v4-case + .n-v4-case, .n-v4-journee > .n-v4-rep > .n-v4-r) { box-sizing: border-box !important; display: flex !important; flex-direction: column !important; align-items: flex-start !important; justify-content: center !important; gap: 2px !important; min-height: 92px !important; height: auto !important; padding: 14px 20px !important; border: 0 !important; border-radius: var(--px-carte-r) !important; background: var(--px-carte-fond) !important; }
   .vrm-main.vrm-main .n-v4-journee > .n-v4-rep > .n-v4-r { flex-direction: column-reverse !important; }
   .vrm-main .n-v4-journee > .n-v4-rep > .n-v4-r > b { width: 100% !important; text-align: left !important; }
   .vrm-main :is(.n-v4-j-droite > .n-v4-duo .n-v4-case, .n-v4-journee > .n-v4-rep > button.n-v4-r):hover { background: var(--ro-2) !important; }
@@ -251,6 +251,88 @@
   .vrm-main .n-v4-j-droite > .n-v4-photos-pied > span { font: 600 15px/20px var(--n-police) !important; color: var(--ro-t) !important; }
   .vrm-main .n-v4-j-droite > .n-v4-lab-section { padding: 0 !important; margin: 0 0 12px !important; border: 0 !important; font: 600 16px/22px var(--n-police) !important; }
   @media (max-width: 1100px) { .vrm-main .n-v4-journee > .n-v4-j-gauche { grid-template-columns: minmax(0, 1fr) 240px !important; } .vrm-main .n-v4-j-droite > .n-v4-duo { grid-column: 1 / -1 !important; } .vrm-main .n-v4-journee > .n-v4-rep.n-v4-rep { grid-column: 1 / -1 !important; } }
+  /* ── 11 · LA MÊME PAGE PARTOUT : des blocs doux sans filet, un grand chiffre, UN geste plein, trois étages au plus avant la liste. ── */
+  .vrm-main :is(.n-groupe-carte, .sb-tuile, .vg-carte, .vrm-fu-carte, .n-carte, .n-tt-cadre, .q4-c, .q4-g, .ro-c, .n-cg-tuile, .gx-carte, .gx-liste, .vft, .vmf-porte, .vrm-fp-section, .v2-fac-vide, .ars-fe-rangee, .ars-tuile, .av3-tt, .n-vide, .iav-c, .ij-v, .iaa-v, .pr-etats, .pr-carte, .vrm-mb, .n-dg-etape, .n-v3-liste, .n-v4-rep, .vrm-ca-carte, .vrm-surface, .vrm-ac-section, .vrm-repli, .vrm-registre, .n-mail-etat, .n-groupe[data-auto-bloc], .vrm-stats-vitrine > .n-groupe, .vrm-conv > .n-groupe, .lsi-blocs > .n-groupe, .cxt .n-groupe, .vrm-ms-stock .ro-deux-file > .n-groupe:not(.stx)) { border-color: transparent !important; border-radius: var(--px-carte-r) !important; background-color: var(--px-carte-fond) !important; box-shadow: none !important; }
+  .vrm-main :is(.n-groupe-carte, .sb-tuile, .vg-carte, .vrm-fu-carte, .n-carte, .ro-c, .gx-carte, .n-cg-tuile, .vrm-mb, .q4-g) :is(.n-groupe-carte, .sb-tuile, .n-carte, .n-vide, .n-v4-rep, .n-v3-liste) { background-color: transparent !important; }
+  .vrm-main [data-v2-regler] { border: 0 !important; border-radius: var(--px-carte-r) !important; background: var(--px-carte-fond) !important; }
+  .vrm-main [data-v2-regler] .n-groupe-carte { background: transparent !important; }
+  .vrm-main .n-v4-journee > .n-v4-rep.n-v4-rep { background: transparent !important; }
+  .vrm-main .n-v4-lab.n-v4-lab-section:not(.n-v4-j-droite > *) { margin: 12px 0 8px !important; padding: 0 !important; border: 0 !important; background: transparent !important; font: 600 16px/22px var(--n-police) !important; color: var(--ro-t) !important; }
+  .vrm-main .n-pourquoi > summary { color: var(--ro-t2) !important; }
+
+  /* les onglets d'Argent sur ses trois écrans (Mois, Statistiques, Déclarer, Factures) : les mêmes mots soulignés. */
+  .vrm-main .n-v3-pilule[data-section] { height: 38px !important; padding: 0 !important; border: 0 !important; border-bottom: 2px solid transparent !important; border-radius: 0 !important; background: transparent !important; box-shadow: none !important; font: var(--px-pages-t) !important; color: var(--ro-t2) !important; }
+  .vrm-main .n-v3-pilule[data-section]:hover { color: var(--ro-t) !important; background: transparent !important; }
+  .vrm-main .n-v3-pilule[data-section]:is(.is-actif, [aria-pressed="true"], [aria-current]) { color: var(--vrm-vif) !important; border-bottom-color: var(--vrm-vif) !important; }
+  .vrm-main [data-arg-v4-barre] .n-segmente-choix:is([aria-pressed="true"], [aria-selected="true"], [aria-checked="true"]) { color: var(--vrm-vif) !important; border-bottom-color: var(--vrm-vif) !important; }
+
+  /* Achats : le chiffre du mois et « Relier », les onglets (ils disent déjà en livraison, à retirer, arrivés), une ligne d'outils, la liste. */
+  .vrm-main .vrm-achats[data-achats-v3] { position: relative !important; }
+  .vrm-main .vrm-achats .vrm-achats-hero.vrm-achats-hero { order: -30 !important; flex: 0 0 100% !important; width: 100% !important; display: flex !important; flex-wrap: wrap !important; align-items: baseline !important; align-content: flex-end !important; gap: 0 10px !important; box-sizing: border-box !important; min-height: 144px !important; margin: 0 !important; padding: 16px 420px 12px 0 !important; border: 0 !important; background: transparent !important; }
+  .vrm-main .vrm-achats-hero .vrm-fu-sous { order: 1 !important; flex: 0 0 auto !important; padding: 0 !important; margin: 0 !important; }
+  .vrm-main .vrm-achats-hero .vrm-fu-surtitre { order: 2 !important; padding: 0 !important; margin: 0 !important; }
+  .vrm-main .vrm-achats-hero :is(.vrm-fu-sous, .vrm-fu-sous *, .vrm-fu-surtitre) { font: 500 15px/20px var(--n-police) !important; color: var(--ro-t2) !important; text-transform: none !important; letter-spacing: 0 !important; }
+  .vrm-main .vrm-achats-hero .vrm-fu-modifier { order: 3 !important; position: static !important; margin: 0 0 0 4px !important; padding: 0 !important; height: 20px !important; min-height: 0 !important; font: 500 13px/20px var(--n-police) !important; color: var(--ro-t2) !important; }
+  .vrm-main .vrm-achats-hero .vrm-fu-grand { order: 4 !important; flex: 0 0 100% !important; padding: 0 !important; margin: 0 !important; height: 76px !important; }
+  .vrm-main.vrm-main .vrm-achats-hero .vrm-fu-grand, .vrm-main.vrm-main .vrm-achats-hero .vrm-fu-grand * { font: 700 68px/76px var(--n-police) !important; letter-spacing: -.045em !important; color: var(--ro-t) !important; }
+  .vrm-main .vrm-achats-hero .vrm-fu-case { order: 5 !important; flex: 0 0 auto !important; display: flex !important; flex-direction: row-reverse !important; align-items: baseline !important; gap: 6px !important; width: auto !important; min-height: 20px !important; height: 20px !important; margin: 0 12px 0 0 !important; padding: 0 !important; border: 0 !important; background: transparent !important; }
+  .vrm-main.vrm-main .vrm-achats-hero .vrm-fu-case :is(b, b *, span) { font: 500 15px/20px var(--n-police) !important; letter-spacing: 0 !important; color: var(--ro-t2) !important; }
+  .vrm-main .vrm-achats-hero .vrm-fu-case:is([data-fu-case="enroute"], [data-fu-case="retirer"], [data-fu-case="recus"]) { display: none !important; }   /* les onglets, juste dessous, portent ces nombres et ces gestes */
+  .vrm-main .vrm-achats .vrm-achats-scan[data-achats-scan="tete"] { position: absolute !important; top: 76px !important; right: 0 !important; margin: 0 !important; height: 52px !important; display: flex !important; align-items: center !important; gap: 12px !important; }
+  .vrm-main.vrm-main.vrm-main.vrm-main .vrm-achats-scan .n-v3-pilule[data-glisser-ouvrir] { order: 2 !important; height: 52px !important; min-height: 52px !important; padding-inline: 28px !important; font: 600 16px/20px var(--n-police) !important; }
+  .vrm-main .vrm-achats-scan .n-v3-pilule:not([data-glisser-ouvrir]) { order: 1 !important; height: 40px !important; }
+  .vrm-main .vrm-achats .av3-tt-rangee { min-height: 76px !important; }
+  .vrm-main .vrm-achats .av3-tt-tete { border-color: var(--ro-filet) !important; }
+  @media (max-width: 1279px) { .vrm-main .vrm-achats .vrm-achats-hero.vrm-achats-hero { padding-right: 0 !important; } .vrm-main .vrm-achats .vrm-achats-scan[data-achats-scan="tete"] { top: 16px !important; } }
+
+  .vrm-main .vrm-achats [data-av4-groupe] { border: 0 !important; padding: 0 !important; }
+
+  /* Argent : ce qui est vendu en très grand, les trois autres à côté ; les boutons « Plus de… » sont des boutons, pas des barres. */
+  .vrm-main .q4 { grid-template-columns: 1.5fr 1fr 1fr 1fr !important; gap: 16px !important; align-items: stretch !important; }
+  .vrm-main .q4 > .q4-c:first-child { padding-left: 0 !important; background: transparent !important; }
+  .vrm-main .q4 > .q4-c .q4-mot { font: 500 15px/20px var(--n-police) !important; color: var(--ro-t2) !important; }
+  .vrm-main .q4 > .q4-c:not(:first-child) .q4-n { font: 700 30px/36px var(--n-police) !important; letter-spacing: -.03em !important; }
+  .vrm-main .q4 > .q4-c:first-child .q4-n { font: 700 clamp(44px, 4.2vw, 68px)/76px var(--n-police) !important; letter-spacing: -.045em !important; height: 76px !important; }
+  .vrm-main .q4-plus { width: auto !important; align-self: flex-start !important; justify-self: start !important; height: 40px !important; min-height: 40px !important; padding: 0 20px !important; border: 1px solid var(--ro-filet-2) !important; border-radius: var(--px-bouton-r) !important; font: var(--px-bouton-t) !important; }
+  .vrm-main .n-v4a-tete2 { border: 0 !important; border-radius: var(--px-carte-r) !important; background: var(--px-carte-fond) !important; }
+  .vrm-main .n-cg-grille > .n-cg-tuile { width: 100% !important; height: 140px !important; min-height: 0 !important; aspect-ratio: auto !important; }
+
+  /* Stock : le nombre d'articles en grand. */
+  .vrm-main .ro-ts > .ro-ts-art { padding-left: 0 !important; background: transparent !important; }
+  .vrm-main .ro-ts > .ro-ts-art > .ro-c-nom { font: 500 15px/20px var(--n-police) !important; color: var(--ro-t2) !important; }
+  .vrm-main .ro-ts > .ro-ts-art > .ro-val { height: 76px !important; font: 700 68px/76px var(--n-police) !important; letter-spacing: -.045em !important; }
+  .vrm-main .ro-ts > .ro-ts-art > .ro-legende { display: flex !important; flex-direction: row !important; gap: 24px !important; margin-inline: 0 !important; }
+  .vrm-main .ro-ts > .ro-ts-art .ro-leg { width: auto !important; padding-inline: 0 !important; column-gap: 10px !important; }
+
+  /* L'IA : ce qu'elle a envoyé aujourd'hui en grand. */
+  .vrm-main .iav-n { gap: 16px !important; border: 0 !important; background: transparent !important; grid-template-columns: 1.5fr 1fr 1fr 1fr !important; }
+  .vrm-main .iav-n > div { padding: 18px 20px !important; border: 0 !important; border-radius: var(--px-carte-r) !important; background: var(--px-carte-fond) !important; }
+  .vrm-main .iav-n > div:first-child { padding-left: 0 !important; background: transparent !important; }
+  .vrm-main .iav-n small { font: 500 15px/20px var(--n-police) !important; color: var(--ro-t2) !important; }
+  .vrm-main .iav-n > div:not(:first-child) b { font: 700 30px/36px var(--n-police) !important; letter-spacing: -.03em !important; }
+  .vrm-main .iav-n > div:first-child b { font: 700 68px/76px var(--n-police) !important; letter-spacing: -.045em !important; }
+  .vrm-main .ij-f > button { height: 36px !important; min-height: 36px !important; border: 1px solid var(--ro-filet-2) !important; border-radius: var(--px-bouton-r) !important; background: transparent !important; color: var(--ro-t2) !important; font: var(--px-bouton-t) !important; }
+  .vrm-main .ij-f > button:is([aria-pressed="true"], [aria-selected="true"], [aria-checked="true"], .on, .is-actif) { background: var(--vrm-vif-fond) !important; border-color: var(--vrm-vif-trait) !important; color: var(--vrm-vif) !important; }
+  .vrm-main .ij-f > button * { color: inherit !important; }
+  @media (hover: none) { .vrm-main .ij-f > button { height: 44px !important; min-height: 44px !important; } }
+
+  /* Favoris : l'envoi, les comptes, les outils ; une raison ne se dit qu'une fois. */
+  .vrm-main .vfp-sous-tete { border: 0 !important; padding: 0 !important; background: transparent !important; }
+  .vrm-main .vfp:has([data-fp-raison="connexion"]) .vmf-porte[data-vmf-raison="connexion"] { display: none !important; }
+  .vrm-main .vft .vft-groupe { background: transparent !important; }
+
+  /* Mes comptes : chaque compte est une carte ; « Ajouter » est LE geste. */
+  .vrm-main [data-v4-comptes] > .n-groupe-carte { background: transparent !important; }
+  .vrm-main [data-v4-comptes] > .n-groupe-carte > .n-rangee { border: 0 !important; border-radius: var(--px-carte-r) !important; background: var(--px-carte-fond) !important; }
+  .vrm-main .n-rangee-pied > .n-pourquoi > summary { padding-inline: 16px !important; box-sizing: border-box !important; }
+  .vrm-main.vrm-main.vrm-main .n-page-plein .n-bouton.n-bouton.n-bouton { height: 44px !important; border: 0 !important; border-radius: 12px !important; background: var(--vrm-vif) !important; color: var(--vrm-sur-vif) !important; font: var(--px-plein-t) !important; padding-inline: 24px !important; }
+  .vrm-main.vrm-main .n-page-plein .n-bouton :is(span, svg) { color: inherit !important; }
+
+  /* Automatisations : la colonne est une liste nue ; les réglages, à droite, des blocs doux. */
+  .vrm-main .n-auto-colonne .n-auto-carte > .n-groupe-carte { border: 0 !important; border-bottom: 1px solid var(--ro-filet) !important; border-radius: 0 !important; background-color: transparent !important; }
+  .vrm-main .n-auto-colonne .n-auto-carte > .n-groupe-carte:hover { background-color: var(--ro-1) !important; }
+  .vrm-main.vrm-main .n-auto-colonne .n-auto-carte > .n-groupe-carte:has([data-auto-choisie]) { background-color: var(--ro-2) !important; }
+  .vrm-main .vrm-barre-haut::before, .vrm-main .vrm-barre-haut::after { display: none !important; }
 }
 @keyframes px-tour { to { transform: rotate(360deg); } }
 @media (prefers-reduced-motion: reduce) { .px-maj .px-rond[data-px-relire="1"] svg { animation: none !important; } }

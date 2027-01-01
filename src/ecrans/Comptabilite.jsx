@@ -28881,7 +28881,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
               };
               // (29 déc., revue « vitesse ») UN tri des ventes : les 5 dernières sont le début des 60 (la même règle, `dernieresVentes`).
               const brutes60 = Mo.dernieresVentes(liveStats.venduLignes, 60) || [];
-              const lignes = brutes60.slice(0, 5).map(versLigne);
+              const lignes = brutes60.slice(0, 6).map(versLigne);
               // (17 déc. soir, onglet-vinted-mieux) « DERNIÈRES VENTES » EST PUBLIÉE PAR SITE pour l'onglet d'un site : les 4 plus récentes
               // de CHAQUE site (Vinted, Leboncoin, Vestiaire), les MÊMES lignes (photo, N°, prix : `versLigne`), sans la fonction
               // `ouvrir` ; écrite après le rendu et seulement si elle change (`publierSiNeuf`). Lecture pas finie ⇒ rien écrit.
