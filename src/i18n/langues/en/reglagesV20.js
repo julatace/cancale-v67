@@ -30,4 +30,8 @@ export default {
   'r20.stream.ecris': "First type what to hide.",
   'r20.stream.photos': "Those with your brands or words.",
   'r20.stream.toutes': "All of them, whatever your words.",
+  "r20.rest.titre": "Restore this backup?",
+  "r20.rest.contenu": "Catalogue: {cat} · entered sales: {sal} · numbers: {num} · {n} sections of settings and entries.",
+  "r20.rest.gardes": "Your captured sales, purchases and messages are not replaced. Numbers, purchase prices, notes and declared months added since then stay.",
+  "r20.rest.remplace": "Your other settings will be replaced, then the app will reload.",
 };

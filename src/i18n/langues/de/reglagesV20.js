@@ -30,4 +30,8 @@ export default {
   'r20.stream.ecris': "Schreib zuerst, was verborgen wird.",
   'r20.stream.photos': "Die mit deinen Marken oder Wörtern.",
   'r20.stream.toutes': "Alle, egal welche Wörter.",
+  "r20.rest.titre": "Diese Sicherung wiederherstellen?",
+  "r20.rest.contenu": "Katalog: {cat} · eingetragene Verkäufe: {sal} · Nummern: {num} · {n} Bereiche mit Einstellungen und Eingaben.",
+  "r20.rest.gardes": "Deine erfassten Verkäufe, Käufe und Nachrichten werden nicht ersetzt. Seitdem hinzugefügte Nummern, Einkaufspreise, Notizen und gemeldete Monate bleiben.",
+  "r20.rest.remplace": "Deine anderen Einstellungen werden ersetzt, danach lädt die App neu.",
 };

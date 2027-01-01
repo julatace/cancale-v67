@@ -30,4 +30,8 @@ export default {
   'r20.stream.ecris': "Escribe primero lo que hay que ocultar.",
   'r20.stream.photos': "Las que llevan tus marcas o palabras.",
   'r20.stream.toutes': "Todas, sean cuales sean tus palabras.",
+  "r20.rest.titre": "¿Restaurar esta copia?",
+  "r20.rest.contenu": "Catálogo: {cat} · ventas introducidas: {sal} · números: {num} · {n} apartados de ajustes y datos.",
+  "r20.rest.gardes": "Tus ventas, compras y mensajes captados no se reemplazan. Los números, precios de compra, notas y meses declarados añadidos después se conservan.",
+  "r20.rest.remplace": "Tus demás ajustes se reemplazarán y la app se recargará.",
 };

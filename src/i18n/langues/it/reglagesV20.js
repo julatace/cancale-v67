@@ -30,4 +30,8 @@ export default {
   'r20.stream.ecris': "Scrivi prima cosa nascondere.",
   'r20.stream.photos': "Quelle con le tue marche o parole.",
   'r20.stream.toutes': "Tutte, qualunque siano le tue parole.",
+  "r20.rest.titre": "Ripristinare questo backup?",
+  "r20.rest.contenu": "Catalogo: {cat} · vendite inserite: {sal} · numeri: {num} · {n} sezioni di impostazioni e dati.",
+  "r20.rest.gardes": "Le vendite, gli acquisti e i messaggi acquisiti non vengono sostituiti. Numeri, prezzi d’acquisto, note e mesi dichiarati aggiunti dopo restano.",
+  "r20.rest.remplace": "Le altre impostazioni saranno sostituite, poi l’app si ricaricherà.",
 };
