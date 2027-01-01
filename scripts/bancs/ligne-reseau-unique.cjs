@@ -1,10 +1,10 @@
 // UNE SEULE LIGNE DU RÉSEAU À LA FOIS (1er janv. 2027) — monte le VRAI composant (src/LigneReseau.jsx) plusieurs fois dans une page et compte
 // les lignes peintes, à CHAQUE changement de la page : hors ligne + file, envoyés + enregistré, base lente + enregistré, etc.
 // Aucune donnée, aucun réseau. Lancer : node scripts/bancs/ligne-reseau-unique.cjs   (NAVIGATEUR=webkit pour Safari) — SRC=<dossier> : un autre arbre.
-'use strict';
+'use strict'; require('./_porte-banc.cjs');
 const path = require('path'); const R = path.join(__dirname, '..', '..'), SRC = process.env.SRC || path.join(R, 'src');
 const esbuild = require(path.join(R, 'node_modules', 'esbuild')); const { lancer } = require('./_navigateur.cjs');
-const PW = require(path.join(R, 'node_modules', 'playwright'));
+let PW; try { PW = require('playwright'); } catch (_) { PW = require(path.join(R, 'node_modules', 'playwright')); }
 let ko = 0; const dit = (b, q, d) => { if (!b) ko++; console.log(`${b ? '✅' : '❌'} ${q}${d ? ' — ' + d : ''}`); };
 const P = ['hors', 'envoi', 'attente', 'enattente', 'envoyes', 'enregistre', 'trancher', 'peine'];
 (async () => {
@@ -13,7 +13,7 @@ const P = ['hors', 'envoi', 'attente', 'enattente', 'envoyes', 'enregistre', 'tr
     new MutationObserver(() => { max = Math.max(max, n()); }).observe(document.body, { childList: true, subtree: true });
     window.montrer = (l) => { max = 0; flushSync(() => r.render(<div className="vrm-main">{l.map((e) => <LigneReseau key={e} etat={e} texte={e}/>)}</div>)); return new Promise((f) => requestAnimationFrame(() => requestAnimationFrame(() => f({ n: n(), max, e: (document.querySelector('.vrm-lr') || { dataset: {} }).dataset.etatReseau || '', place: document.documentElement.hasAttribute('data-ligne-reseau') })))); };` },
     bundle: true, write: false, outdir: 'x', format: 'iife', jsx: 'automatic', loader: { '.js': 'jsx' }, define: { 'process.env.NODE_ENV': '"production"', 'import.meta.env': '{}' }, logLevel: 'silent' });
-  const nav = await lancer(PW, {}), pg = await nav.newPage({ viewport: { width: 390, height: 844 } });
+  const nav = await lancer(PW, { executablePath: process.env.CHROME || '/opt/pw-browsers/chromium', args: ['--no-sandbox'] }), pg = await nav.newPage({ viewport: { width: 390, height: 844 } });
   await pg.route('**/*', (r) => r.fulfill({ contentType: 'text/html', body: '<!doctype html><div id="r"></div>' })); await pg.goto('http://localhost/'); for (const f of o.outputFiles) await (f.path.endsWith('.css') ? pg.addStyleTag({ content: f.text }) : pg.addScriptTag({ content: f.text }));
   const mal = []; let vus = 0;
   for (let m = 0; m < 1 << P.length; m++) for (const inv of [false, true]) {
