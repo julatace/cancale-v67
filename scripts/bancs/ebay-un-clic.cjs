@@ -64,22 +64,16 @@ async function scenario(b, avecCategorie) {
   //  « Annonces » de la barre rouvre Annonces sur SON dernier filtre (Vinted par défaut) : le banc touchait
   //  la barre et cherchait le publieur eBay dans Annonces · Vinted. Le lien d'Annonces · eBay est
   //  `?tab=annonces&site=ebay` ; on attend l'écran MONTÉ sur eBay (data-*), et ne pas y arriver est rouge.
-  // (4 déc., lot ebay-complet F2) Depuis Annonces natif (19 nov.), le publieur eBay vit dans l'ÉCRAN eBay : Annonces › ⋯ ›
-  //  Avancé › « Tout l'écran eBay » (le chemin de Julien ; proposé dès qu'eBay est relié, même sans annonce eBay).
-  await pg.goto(`http://localhost:${PORT}/?tab=annonces`,{waitUntil:'domcontentloaded'});
-  const vu = (q) => pg.locator(q).filter({ visible: true }).first();
+  // (1er janv. 2027 ; 23 déc., navigation « comme Boursorama ») Dans l'espace Vinted, le « ⋯ » d'Annonces ne mène plus à l'écran d'un AUTRE
+  //  site (AnnoncesEgalite `onEcranSiteVu`) : l'écran eBay est l'onglet « Annonces » de l'espace eBay — le lien, et il faut y rester.
+  await pg.goto(`http://localhost:${PORT}/?tab=annonces&site=ebay`,{waitUntil:'domcontentloaded'});
   let surEbay = false;
   try {
-    await pg.waitForSelector('[data-eg-ecran]', { timeout: 25000 }); await pg.waitForTimeout(1500);
-    
-    // (9 déc., v4 du téléphone) Le « ⋯ » est dans la barre du haut (`data-v4-rond="plus"`) ; sa feuille porte « Tout l'écran eBay » directement.
-    await vu('[data-v4-rond="plus"], [data-eg-actions]').click({ timeout: 15000 }); await pg.waitForTimeout(500); if (!(await vu('[data-eg-ecran-site="ebay"]').count())) await vu('[data-eg-avance]').click({ timeout: 5000 }).catch(() => {});
-    await vu('[data-eg-ecran-site="ebay"]').click({ timeout: 15000 });
-    await pg.waitForSelector('[data-tache="annonces"][data-tache-site="ebay"]', { timeout: 15000 }); surEbay = true;
+    await pg.waitForSelector('[data-tache="annonces"][data-tache-site="ebay"]', { timeout: 30000 }); surEbay = true;
   } catch (_) {}
   await pg.waitForTimeout(1500);
   surEbay = surEbay && !!(await pg.$('[data-tache="annonces"][data-tache-site="ebay"]'));
-  dit(surEbay, `${avecCategorie ? 'A' : 'B'} · Annonces › ⋯ › « Tout l'écran eBay » ouvre l'écran eBay (et y reste)`);
+  dit(surEbay, `${avecCategorie ? 'A' : 'B'} · espace eBay › Annonces ouvre l'écran eBay (et y reste)`);
   // (11 nov., ebay-rouges) L'entrée « Vendre sur eBay » (6 nov.) : ouverte par sa règle, `data-poster="ebay"`.
   const ouvrir = await pg.$('[data-poster="ebay"]'); if (ouvrir) await ouvrir.click();
   await pg.waitForTimeout(500);
@@ -122,7 +116,10 @@ async function scenario(b, avecCategorie) {
     //  « Plus tard » arrête tout : rien n'est vérifié ni publié, et c'est dit (ebay.q.arrete).
     let q = null; try { await pg.waitForSelector('[data-ebay-questions][data-ebay-question="caracteristique"]', { timeout: 8000 }); q = await pg.$eval('[data-ebay-questions]', (e) => ({ t: e.innerText, v: [...e.querySelectorAll('[data-ebay-q-valeur]')].map((x) => x.getAttribute('data-ebay-q-valeur')) })); } catch (_) {}
     dit(!!q && /Département/.test(q.t) && ['Homme', 'Femme', 'Unisexe adulte'].every((v) => q.v.includes(v)), 'B · le critère manquant est DEMANDÉ et NOMMÉ (Département), avec les valeurs d\'eBay', q ? q.t.replace(/\s+/g, ' ').slice(0, 160) : 'aucune question');
-    if (q) await pg.click('[data-ebay-q-plus-tard]');
+    // (1er janv. 2027) … et elle est DEVANT la page du formulaire (z 18000) : au 390 elle s'ouvrait dessous, invisible, « Publier » muet.
+    const devant = q ? await pg.evaluate(() => { const b = document.querySelector('[data-ebay-q-plus-tard]'); const r = b.getBoundingClientRect(); const e = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); return !!e && b.contains(e); }) : false;
+    dit(devant, 'B · la question est devant la page, touchable');
+    if (devant) await pg.click('[data-ebay-q-plus-tard]');
     await pg.waitForTimeout(1500);
     const t = await pg.evaluate(()=>document.body.innerText);
     dit(!envois.some(x=>x.action==='pubverify' || x.action==='publish'), 'B · sans catégorie Vinted : rien n\'est vérifié ni publié');
