@@ -253,6 +253,9 @@
   .vrm-exemple-bandeau[data-exemple-bandeau] .vrm-exemple-connexion-court { display: inline; }
   /* sans « Me connecter » (vendeur déjà connecté), le geste se range à droite de la phrase, sur sa ligne */
   .vrm-exemple-bandeau[data-exemple-sans-compte="0"] { grid-template-areas: "texte geste"; }
+  /* (1er janv.) « Exemple — do… » cachait le seul mot qui compte (« données inventées ») : deux lignes courtes, même hauteur. */
+  .vrm-exemple-bandeau[data-exemple-bandeau][data-exemple-sans-compte="0"] .vrm-exemple-phrases b { white-space: normal; font-size: 14px; line-height: 1.2; text-wrap: balance; }
+  .vrm-exemple-bandeau[data-exemple-sans-compte="0"] .vrm-exemple-sortir { font-size: 15px; }
 }
 @media print { .vrm-exemple-cadre { display: none; } }
 

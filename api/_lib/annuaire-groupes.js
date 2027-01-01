@@ -8,6 +8,7 @@ import { rpcEquipe } from './equipe.js';
 import { sbCle } from './cle.js';
 import { fetchAvecDelai } from './fetch-delai.js';
 import { RAISONS_PRO } from './groupesPro.js';
+import { viderDossier } from './stockage-dossier.js';
 
 const SB_URL = process.env.SUPABASE_URL || 'https://lgonxzrzjcqthjtbdpzo.supabase.co';
 export const SEAU_GROUPES = 'groupes', IMAGE_MAX = 2 * 1024 * 1024;
@@ -109,14 +110,6 @@ export async function effacerAnnuaire(owner, SERVICE) {
   if (r.etat === 'absent') return 0;
   const d = r.etat === 'ok' ? objet(r.data) : null;
   if (!d || !Array.isArray(d.dossiers)) return null;
-  try {
-    for (const g of d.dossiers) {
-      const h = { ...sbCle(SERVICE), 'Content-Type': 'application/json' };
-      const l = await fetchAvecDelai(`${SB_URL}/storage/v1/object/list/${SEAU_GROUPES}`, { method: 'POST', headers: h, body: JSON.stringify({ prefix: `${g}/`, limit: 1000 }) });
-      if (!l.ok) return null;
-      const noms = (await l.json()).map((x) => `${g}/${x.name}`);
-      if (noms.length && !(await fetchAvecDelai(`${SB_URL}/storage/v1/object/${SEAU_GROUPES}`, { method: 'DELETE', headers: h, body: JSON.stringify({ prefixes: noms }) })).ok) return null;
-    }
-  } catch (_) { return null; }
+  for (const g of d.dossiers) if ((await viderDossier(SB_URL, SERVICE, SEAU_GROUPES, g)) === null) return null;
   return Number(d.n) || 0;
 }

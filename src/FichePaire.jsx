@@ -3,6 +3,7 @@
 // (src/fichePaire.js) l'a lu PAR IDENTITÉ. Une étape lue : à l'encre, pastille
 // pleine. Pas su : « — » et la raison. Pas (encore) arrivée : grisée — jamais
 // inventée. Aucune couleur (§7) sauf le rouge de deux paires sous ce N° (§5).
+import { filtrerVisibles, plateformeCachee } from './plateformesVisibles.js';
 import { useCalculsOuverts, ChiffreFerme } from './abonnement/ChiffreFerme.jsx';   // (23 déc.) « ni les analyses » : la courbe hors offre
 import React from 'react';
 import { MQ_ORDINATEUR } from './coque.js';   // (17 déc., tablette) LA règle de coque, src/coque.js
@@ -179,7 +180,7 @@ const dateFd = (t) => { const d = new Date(t); if (!Number.isFinite(d.getTime())
 const ICONE_TUILE = { note: 'pencil', photos: 'camera', certificat: 'doc', prix: 'tag', publier: 'shop', republier: 'sync', dupliquer: 'copy', taille: 'grid', bordereau: 'printer', numero: 'journal' };
 const ATTRS_TUILE = { prix: { 'data-fiche-prix': '' }, publier: { 'data-fiche-publier-ailleurs': '' }, republier: { 'data-fiche-republier': '' }, dupliquer: { 'data-fiche-dupliquer': '' } };
 
-export default function FichePaire({ owner = '', p, etat = null, histoNum = null, lecture = false, num, onFermer, onRetour, onBordereau, onPrix, onPrixAchat = null, onDupliquer, onPublierAilleurs, onRepublier = null, onSource, neuve = null, onCopier, Photo, Icon, note = null, plus = null, sites = null, sitesManques = undefined, sitesAutres = null, sitesPasLus = undefined, sitesMontres = null, onPublierSur = null, taille: tailleLue = '', photos = null, edits = null, calculMini = null, achatParNum = null, siVendue = null, relier = null, achatRelie = null, onRelierAchat = null, ligne = null, ligneRes = null, onChoisirNum = null, extraTemps = null, outilsIdees = null , forfait = null, coutVente = null, retraits = null, facture = null, partout = null, offresAuto = null, nePasToucher = null }) {
+export default function FichePaire({ owner = '', p, etat = null, histoNum = null, lecture = false, num, onFermer, onRetour, onBordereau, onPrix, onPrixAchat = null, onDupliquer, onPublierAilleurs, onRepublier = null, onSource, neuve = null, onCopier, Photo, Icon, note = null, plus = null, sites = null, sitesManques = undefined, sitesAutres = null, sitesPasLus = undefined, sitesMontres = null, onPublierSur = null, taille: tailleLue = '', photos = null, edits = null, calculMini = null, achatParNum = null, siVendue = null, relier = null, achatRelie = null, onRelierAchat = null, ligne = null, ligneRes = null, onChoisirNum = null, extraTemps = null, outilsIdees = null , forfait = null, coutVente = null, retraits = null, facture = null, perso = null, partout = null, offresAuto = null, nePasToucher = null }) {
   const calculsOuverts = useCalculsOuverts();   // (23 déc.) gratuit et 9,99 € : la courbe (vues, favoris) est une analyse
   const [vueFiche, setVueFiche] = useVueFiche();
   const slotCtx = React.useCallback((el) => poserSlot('contexte', el), []);
@@ -237,6 +238,9 @@ export default function FichePaire({ owner = '', p, etat = null, histoNum = null
     peut: { achat: !!portes.achat, relier: !!portes.relier, prix: !!portes.prix, mini: !!portes.mini, place: !!portes.place },
     action: { proposition: relier ? relier.proposition : undefined, peutRelier: !!(relier && (relier.onRelier || relier.onAutre)), peutBordereau: !!onBordereau, peutBaisser: !!onPrix && !neuve, peutSaisir: !!saisir },
     dispo: { neuve, note: !!((plus && plus.note) || note), atelier: !!(plus && plus.atelier), onPrix, onPublierAilleurs, onRepublier, onDupliquer, outilsIdees, onBordereau: ctx === 'colis' ? null : onBordereau, histoNum } }) : null;
+  // (1er janv. 2027) Un site caché (Leboncoin, Vestiaire : 30 déc.) n'a pas de rangée ; la situation de l'article, elle, le compte toujours
+  // (vendu là-bas ⇒ jamais « Publier » ailleurs).
+  if (A) A.rangeesSites = filtrerVisibles(A.rangeesSites);
   const r = A ? A.p.resume : null;
   const r0 = r;
   const faits = A ? A.faits : [];
@@ -409,7 +413,7 @@ export default function FichePaire({ owner = '', p, etat = null, histoNum = null
       : s.bientot ? tr('pf.bientot') : s.etat === 'pas-publiee' ? tr('fd.sites.pasPubliee') : '—'),
     raisonSite: (s) => (s.raison === 'lecture' ? tr('fd.sites.raisonLecture') : tr('fd.sites.raisonPasLu')),
     dateSite: (s) => (s.dateSorte === 'vente' ? tr('fd.sites.dateVente', { date: dateFd(s.date) }) : tr('fd.sites.dateMise', { date: dateFd(s.date) })),
-    partager: tr('v4a.partager'), casePrix: tr('v4a.prix'), caseAchat: tr('v4a.achat'),   // (9 déc., maquette v4 05)
+    partager: tr('v4a.partager'), partagerRien: tr('v4a.partagerRien'), casePrix: tr('v4a.prix'), caseAchat: tr('v4a.achat'),   // (9 déc., maquette v4 05)
     publier: tr('fd.sites.publier'), publierSur: (site) => tr('fd.sites.publierSur', { site: NOM_SITE_FD[site] || site }),
     euros: eur, signe, date: dateFd, jours: (n) => tr('fd.f.jours', { n }),
     // (19 nov. soir) la fiche produit : « Ajouter » d'une valeur qui manque, les pastilles, le tableau, les colonnes des sites.
@@ -440,6 +444,7 @@ export default function FichePaire({ owner = '', p, etat = null, histoNum = null
         sansPaire,
         // (29 nov., lot factures-acheteur) « Envoyer la facture à l'acheteur » de CETTE vente (compte Pro seulement).
         facture: ctx === 'vente' ? facture : null,
+        perso: ctx === 'vente' ? perso : null,
         questions: p && plus && plus.questions ? plus.questions : null,
         // (16 déc., <pourquoi-regle>) ce qui a relié l'annonce à son N° (« N° 117 · relié par … »), sous le titre.
         relie: p && plus && plus.relie ? plus.relie : null,
@@ -462,7 +467,7 @@ export default function FichePaire({ owner = '', p, etat = null, histoNum = null
         deCote: p && !double && p.num ? <BlocDeCote num={p.num} load={chargerCle} save={ecrireCle}/> : null,
         courbe: !calculsOuverts ? <ChiffreFerme type="n" attrs={{ 'data-analyse-fermee': 'courbe' }}/> : (() => { const v = lignesSites.find((x) => x && x.site === 'vinted' && x.etat === 'en-ligne' && /^\d{4,15}$/.test(String(x.id || ''))); return v ? <CourbeAnnonce id={String(v.id)} lire={lireCourbe}/> : null; })(),
         // (4 déc., lot parite-app) Leboncoin et Vestiaire EN LIGNE : à la place de la courbe, ce qui a été relevé (jamais inventé).
-        courbeAutre: (() => { const l = lignesSites.filter((x) => x && (x.site === 'leboncoin' || x.site === 'vestiaire') && x.etat === 'en-ligne' && x.id != null && String(x.id).trim() !== '').slice(0, 2);
+        courbeAutre: (() => { const l = lignesSites.filter((x) => x && (x.site === 'leboncoin' || x.site === 'vestiaire') && !plateformeCachee(x.site) && x.etat === 'en-ligne' && x.id != null && String(x.id).trim() !== '').slice(0, 2);
           return l.length ? <>{l.map((x) => <CourbeAutreSite key={x.site + ':' + x.id} site={x.site} id={String(x.id)} lire={lireAutreAnnonce}/>)}</> : null; })(),
         lecture: p && lecture ? <Herite nu attrs={{ 'data-fiche-lecture': '' }}>{tr('fpx.lectureEnCours')}</Herite> : null,
         miniAuto: miniAuto ? miniAuto.groupe : null, miniAutoV4: miniAuto ? miniAuto.v4 : null,

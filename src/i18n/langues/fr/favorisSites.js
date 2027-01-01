@@ -84,4 +84,5 @@ export default {
   "aimesVc.confirmeOui": "Envoyer",
   "aimesVc.confirmeNon": "Annuler",
   "aimesVc.ecrireCourt": "Un message à chacun, sur ton toucher.",
+  "fav.bilan.r.favori_plus_3_semaines": "favori de plus de 3 semaines (pas d’envoi automatique)",
 };

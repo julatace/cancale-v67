@@ -6,11 +6,83 @@
 // (`SITES_DEPUIS`), chaque nouveauté DOIT avoir ses quatre traductions (scripts/audit-quoi-de-neuf.cjs).
 // Chargé avec src/nouveautes.js (à la demande), jamais au démarrage.
 export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
+  'reglages-appliques': {
+    en: ['Set it once, VRM applies it', 'Numbers, parcel size, suggestions: everywhere, on every device.'],
+    es: ['Lo ajustas una vez, VRM lo aplica', 'N.º, tamaño de paquete, sugerencias: en todos tus dispositivos.'],
+    it: ['Lo imposti una volta, VRM lo applica', 'Numeri, formato del pacco, suggerimenti: su ogni dispositivo.'],
+    de: ['Einmal eingestellt, von VRM angewandt', 'Nummern, Paketgröße, Vorschläge: auf jedem Gerät.'],
+  },
+  'feuille-tirer-contenu': {
+    en: ['iPhone: pull a sheet down to close', 'Pull its content down, wherever your finger is.'],
+    es: ['iPhone: cierra una hoja tirando de ella', 'Tira del contenido hacia abajo, desde cualquier punto.'],
+    it: ['iPhone: chiudi una scheda tirandola giù', 'Trascina il contenuto verso il basso, da qualsiasi punto.'],
+    de: ['iPhone: Blatt zum Schließen nach unten ziehen', 'Zieh den Inhalt nach unten, egal wo dein Finger ist.'],
+  },
+  'mon-style': {
+    en: ['My style: VRM writes like you', 'Title and description based on your best listings.'],
+    es: ['Mi estilo: VRM escribe como tú', 'Título y descripción según tus mejores anuncios.'],
+    it: ['Il mio stile: VRM scrive come te', 'Titolo e descrizione dai tuoi annunci migliori.'],
+    de: ['Mein Stil: VRM schreibt wie du', 'Titel und Beschreibung nach deinen besten Anzeigen.'],
+  },
+  'favoris-iphone-fil': {
+    en: ['Favourites on iPhone: one person, one line', 'Latest on top, its status, your offers to decide.'],
+    es: ['Favoritos en iPhone: una persona, una línea', 'El último arriba, su estado, tus ofertas por decidir.'],
+    it: ['Preferiti su iPhone: una persona, una riga', 'L’ultimo in alto, il suo stato, le offerte da decidere.'],
+    de: ['Favoriten auf dem iPhone: eine Person, eine Zeile', 'Der letzte oben, sein Status, offene Angebote.'],
+  },
+  'tailles-familles': {
+    en: ['Sizes: each type of item apart', 'Clothes, kids, books: each in its own order.'],
+    es: ['Tallas: cada tipo de artículo aparte', 'Ropa, niños, libros: cada uno en su orden.'],
+    it: ['Taglie: ogni tipo di articolo a parte', 'Abiti, bambini, libri: ognuno nel suo ordine.'],
+    de: ['Größen: jede Artikelart für sich', 'Kleidung, Kinder, Bücher: jedes in seiner Reihenfolge.'],
+  },
+  'annonces-ensemble': {
+    en: ['All your listings at a glance', 'Group them by brand, size or account, with their value.'],
+    es: ['Todos tus anuncios de un vistazo', 'Agrúpalos por marca, talla o cuenta, con su valor.'],
+    it: ['Tutti i tuoi annunci a colpo d’occhio', 'Raggruppali per marca, taglia o account, con il valore.'],
+    de: ['Alle deine Anzeigen auf einen Blick', 'Nach Marke, Größe oder Konto gruppiert, mit ihrem Wert.'],
+  },
+  'stats-conclusions': {
+    en: ['What your numbers say', 'What to buy again, what is stuck, what you keep.'],
+    es: ['Lo que dicen tus cifras', 'Qué volver a comprar, qué no se vende, qué te queda.'],
+    it: ['Cosa dicono i tuoi numeri', 'Cosa ricomprare, cosa è fermo, cosa ti resta.'],
+    de: ['Was deine Zahlen sagen', 'Was nachkaufen, was liegen bleibt, was dir bleibt.'],
+  },
+  'ordinateur-en-photos': {
+    en: ['On your computer: listings as photos', 'Sort them by account, brand or size; the list stays.'],
+    es: ['En el ordenador: tus anuncios en fotos', 'Ordénalos por cuenta, marca o talla; la lista sigue ahí.'],
+    it: ['Al computer: i tuoi annunci in foto', 'Ordinali per account, marca o taglia; la lista resta lì.'],
+    de: ['Am Computer: deine Anzeigen als Fotos', 'Nach Konto, Marke oder Größe ordnen; die Liste bleibt.'],
+  },
   'creer-annonce-vide': {
     en: ['New listing: always a blank page', 'Resume the listing in progress in one tap, if you want.'],
     es: ['Nuevo anuncio: siempre una página vacía', 'Retoma el anuncio empezado con un toque, si quieres.'],
     it: ['Nuovo annuncio: sempre una pagina vuota', 'Riprendi l’annuncio iniziato con un tocco, se vuoi.'],
     de: ['Neue Anzeige: immer eine leere Seite', 'Setze die begonnene Anzeige mit einem Tipp fort, wenn du willst.'],
+  },
+  'loupe-bon-numero': {
+    en: ['Search waits for the right No.', 'It no longer shows the item from the number before.'],
+    es: ['La lupa espera el N.º correcto', 'Ya no muestra el artículo del N.º anterior.'],
+    it: ['La lente aspetta il N° giusto', 'Non mostra più l’articolo del N° precedente.'],
+    de: ['Die Suche wartet auf die richtige Nr.', 'Sie zeigt nicht mehr den Artikel der vorigen Nr.'],
+  },
+  'stock-doublons-dits': {
+    en: ['Two items under one No.: shown', 'Stock shows which one; “Fix” takes you there.'],
+    es: ['Dos artículos con un N.º: se ve', 'Stock muestra cuál; «Arreglar» te lleva.'],
+    it: ['Due articoli con un N.: si vede', 'Stock mostra quale; «Risolvi» ti ci porta.'],
+    de: ['Zwei Artikel, eine Nr.: sichtbar', 'Der Bestand zeigt welche; der Knopf führt hin.'],
+  },
+  'ebay-champ-nomme': {
+    en: ['eBay: the missing field, named', 'Before publishing, tap “Choose”: the question opens.'],
+    es: ['eBay: el campo que falta, con su nombre', 'Antes de publicar, toca «Elegir»: se abre la pregunta.'],
+    it: ['eBay: il campo mancante, per nome', 'Prima di pubblicare, tocca «Scegli»: si apre la domanda.'],
+    de: ['eBay: das fehlende Feld beim Namen', 'Tippe vor dem Veröffentlichen auf „Wählen“: die Frage öffnet sich.'],
+  },
+  'creer-ce-qui-manque': {
+    en: ['Create a listing: what is missing', 'Tap “3 left”: VRM takes you to the field.'],
+    es: ['Crear un anuncio: lo que falta', 'Toca «Faltan 3»: VRM te lleva al campo.'],
+    it: ['Creare un annuncio: cosa manca', 'Tocca «Mancano 3»: VRM porta al campo.'],
+    de: ['Anzeige erstellen: was noch fehlt', 'Tippe auf „Noch 3“: VRM führt zum Feld.'],
   },
   'retrait-ouvrir-vinted': {
     en: ['Parcels to pick up: where, the QR', 'No QR received? “Open in Vinted” leads to yours.'],
@@ -23,6 +95,18 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     es: ['Todos tus correos, en la app', 'La extensión te lleva; las disputas tienen su filtro.'],
     it: ['Tutte le tue e-mail, nell’app', 'L’estensione ti ci porta; le contestazioni hanno il loro filtro.'],
     de: ['Alle deine E-Mails in der App', 'Die Erweiterung führt dich hin; Streitfälle haben ihren Filter.'],
+  },
+  'feuille-extension': {
+    en: ['Your extension, clear at a glance', 'Tap its circle: status, what to do, your accounts.'],
+    es: ['Tu extensión, clara de un vistazo', 'Toca su círculo: estado, qué hacer, tus cuentas.'],
+    it: ['La tua estensione, chiara a colpo d’occhio', 'Tocca il suo cerchio: stato, cosa fare, i tuoi account.'],
+    de: ['Deine Erweiterung auf einen Blick', 'Tippe auf ihren Kreis: Status, Schritt, deine Konten.'],
+  },
+  'messages-dernier-mot': {
+    en: ['Messages: always the last word', 'Offer, step or message: each line says it.'],
+    es: ['Mensajes: siempre lo último', 'Oferta, etapa o mensaje: cada línea lo dice.'],
+    it: ['Messaggi: sempre l’ultima parola', 'Offerta, tappa o messaggio: ogni riga lo dice.'],
+    de: ['Nachrichten: immer der letzte Stand', 'Angebot, Schritt oder Nachricht: jede Zeile sagt es.'],
   },
   'relier-panneau-extension': {
     en: ['Link in the extension too', 'Purchases on the left, items on the right, then “Yes”.'],
@@ -60,6 +144,36 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     it: ['Pulsanti e interruttori, un unico disegno', 'Il verde acqua indica ciò che è acceso o scelto.'],
     de: ['Knöpfe und Schalter, ein einziges Design', 'Petrol zeigt, was an oder gewählt ist.'],
   },
+  'filigrane-visible-photos': {
+    en: ['Your name or logo on your photos', 'In the extension: Settings, then Photo watermark.'],
+    es: ['Tu nombre o tu logo en tus fotos', 'En la extensión: Ajustes y luego Marca de agua de las fotos.'],
+    it: ['Il tuo nome o logo sulle tue foto', 'Nell’estensione: Impostazioni, poi Filigrana delle foto.'],
+    de: ['Dein Name oder Logo auf deinen Fotos', 'In der Erweiterung: Einstellungen, dann Foto-Wasserzeichen.'],
+  },
+  'meilleure-vente-vendu': {
+    en: ['Your best sale, even before completion', 'The highest price sold, cancellations and returns excluded.'],
+    es: ['Tu mejor venta, aunque no esté finalizada', 'El precio más alto vendido, sin anulaciones ni devoluciones.'],
+    it: ['La tua vendita migliore, anche non conclusa', 'Il prezzo più alto venduto, esclusi annullamenti e resi.'],
+    de: ['Dein bester Verkauf, auch nicht abgeschlossen', 'Der höchste Verkaufspreis, ohne Stornos und Rücksendungen.'],
+  },
+  'colis-arrives-retires': {
+    en: ['Parcels arrived and picked up, day by day', 'By week, by month, by pickup point and carrier.'],
+    es: ['Paquetes llegados y recogidos, día a día', 'Por semana, por mes, por punto de recogida y transportista.'],
+    it: ['Pacchi arrivati e ritirati, giorno per giorno', 'Per settimana, per mese, per punto di ritiro e corriere.'],
+    de: ['Pakete angekommen und abgeholt, Tag für Tag', 'Nach Woche, Monat, Abholpunkt und Versanddienst.'],
+  },
+  'mes-messages': {
+    en: ['My messages: your tone, your templates', 'Natural messages, in the buyer’s language.'],
+    es: ['Mis mensajes: tu tono, tus plantillas', 'Mensajes naturales, en el idioma del comprador.'],
+    it: ['I miei messaggi: il tuo tono, i tuoi modelli', 'Messaggi naturali, nella lingua dell’acquirente.'],
+    de: ['Meine Nachrichten: dein Ton, deine Vorlagen', 'Natürliche Nachrichten in der Sprache des Käufers.'],
+  },
+  'ia-essai-auto': {
+    en: ['The AI: a trial first, then on its own', 'You approve its drafts, then “reply on your own”.'],
+    es: ['La IA: primero una prueba, luego sola', 'Validas sus borradores y luego «responde sola».'],
+    it: ['L’IA: prima una prova, poi da sola', 'Approvi le sue bozze, poi «rispondi da sola».'],
+    de: ['Die KI: erst ein Test, dann allein', 'Du bestätigst ihre Entwürfe, dann „antworte selbst“.'],
+  },
   'legal-quatre-langues': {
     en: ['All legal documents, in your language', 'Legal notice, cookies and withdrawal translated; the French prevails.'],
     es: ['Todos los documentos legales, en tu idioma', 'Aviso legal, cookies y desistimiento traducidos; prevalece el francés.'],
@@ -83,6 +197,66 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     es: ['Cada artículo del lote, en todas partes', 'Su número, su título, su talla, sin abrir nada.'],
     it: ['Ogni articolo del lotto, ovunque', 'Il suo numero, il titolo, la taglia, senza aprire nulla.'],
     de: ['Jeder Artikel des Pakets, überall', 'Seine Nummer, sein Titel, seine Größe, ohne etwas zu öffnen.'],
+  },
+  'ebay-brouillons-gardes': {
+    en: ['eBay: a sold item is never sent again', 'Drafts and scheduling check your sales before sending.'],
+    es: ['eBay: un artículo vendido ya no vuelve a salir', 'Borradores y programación comprueban tus ventas antes de enviar.'],
+    it: ['eBay: un articolo venduto non riparte più', 'Bozze e programmazione controllano le vendite prima di inviare.'],
+    de: ['eBay: Verkaufte Artikel gehen nicht mehr raus', 'Entwürfe und Planung prüfen deine Verkäufe vor dem Senden.'],
+  },
+  'annonces-pas-lu-nomme': {
+    en: ['Listings: the unread site is named', 'And an eBay profit says “before fees”.'],
+    es: ['Anuncios: el sitio sin leer se nombra', 'Y un beneficio de eBay dice «antes de comisiones».'],
+    it: ['Annunci: il sito non letto è nominato', 'E un utile eBay dice «prima delle commissioni».'],
+    de: ['Anzeigen: die ungelesene Seite wird genannt', 'Und ein eBay-Gewinn sagt „vor Gebühren“.'],
+  },
+  'reponse-proposee-sure': {
+    en: ['Messages: a safer suggested reply', 'Never on your purchases; online AI on your tap.'],
+    es: ['Mensajes: una respuesta propuesta más segura', 'Nunca en tus compras; la IA en línea con tu toque.'],
+    it: ['Messaggi: una risposta proposta più sicura', 'Mai sui tuoi acquisti; l’IA online al tuo tocco.'],
+    de: ['Nachrichten: ein sichererer Antwortvorschlag', 'Nie bei deinen Käufen; Online-KI auf deinen Tipp.'],
+  },
+  'aujourdhui-revue-chiffres': {
+    en: ['Today: every figure says why', 'A “—” gives its reason, the late account is named.'],
+    es: ['Hoy: cada cifra dice por qué', 'Un «—» da su motivo, la cuenta atrasada se nombra.'],
+    it: ['Oggi: ogni cifra dice perché', 'Un «—» dà il suo motivo, l’account in ritardo è nominato.'],
+    de: ['Heute: jede Zahl sagt, warum', 'Ein „—“ nennt seinen Grund, das verspätete Konto wird genannt.'],
+  },
+  'ebay-comme-vinted': {
+    en: ['eBay: the same look as Vinted', 'Same rows, same corners, one group under the list.'],
+    es: ['eBay: el mismo aspecto que Vinted', 'Mismas filas, mismas esquinas, un grupo bajo la lista.'],
+    it: ['eBay: lo stesso aspetto di Vinted', 'Stesse righe, stessi angoli, un gruppo sotto l’elenco.'],
+    de: ['eBay: derselbe Look wie Vinted', 'Gleiche Zeilen, gleiche Ecken, eine Gruppe unter der Liste.'],
+  },
+  'aujourdhui-soldes-frais': {
+    en: ['Today: only today’s balances', 'An old balance is dimmed, with its date.'],
+    es: ['Hoy: solo los saldos del día', 'Un saldo antiguo aparece atenuado, con su fecha.'],
+    it: ['Oggi: solo i saldi del giorno', 'Un saldo vecchio è attenuato, con la sua data.'],
+    de: ['Heute: nur aktuelle Salden', 'Ein alter Saldo wird abgeblendet, mit Datum.'],
+  },
+  'aujourdhui-chaque-site': {
+    en: ['Today: each site opens its own list', 'A sale or “Online” opens the list of its site.'],
+    es: ['Hoy: cada sitio abre su lista', 'Una venta o «En línea» abre la lista de su sitio.'],
+    it: ['Oggi: ogni sito apre il suo elenco', 'Una vendita o «Online» apre l’elenco del suo sito.'],
+    de: ['Heute: jede Seite öffnet ihre Liste', 'Ein Verkauf oder „Online“ öffnet die Liste seiner Seite.'],
+  },
+  'numeros-proposes': {
+    en: ['Each new item gets its No. on its own', 'Even if posted before the extension. “Ask me each time” in Settings.'],
+    es: ['Cada artículo nuevo recibe su N.º solo', 'Aunque se publicara antes de la extensión. «Preguntarme cada vez» en Ajustes.'],
+    it: ['Ogni nuovo articolo riceve il suo N° da solo', 'Anche se pubblicato prima dell’estensione. «Chiedimi ogni volta» nelle Impostazioni.'],
+    de: ['Jeder neue Artikel bekommt seine Nr. von selbst', 'Auch wenn vor der Erweiterung eingestellt. „Jedes Mal fragen“ in den Einstellungen.'],
+  },
+  'ventes-panneau-numeros': {
+    en: ['Every sale’s number in the extension', 'Single-item sales show their number too.'],
+    es: ['El número de cada venta en la extensión', 'Las ventas de un solo artículo también muestran su número.'],
+    it: ['Il numero di ogni vendita nell’estensione', 'Anche le vendite di un solo articolo mostrano il numero.'],
+    de: ['Die Nummer jedes Verkaufs in der Erweiterung', 'Auch Verkäufe eines einzelnen Artikels zeigen ihre Nummer.'],
+  },
+  'generer-bordereau-ligne': {
+    en: ['Create the label from the sale', 'One tap on the row; “Print” comes with the PDF.'],
+    es: ['Generar la etiqueta desde la venta', 'Un toque en la fila; «Imprimir» llega con el PDF.'],
+    it: ['Genera l’etichetta dalla vendita', 'Un tocco sulla riga; «Stampa» arriva con il PDF.'],
+    de: ['Etikett direkt beim Verkauf erstellen', 'Ein Tippen in der Zeile; „Drucken“ kommt mit dem PDF.'],
   },
   'vente-lot-articles': {
     en: ['A bundle unfolds into its items', 'Each item: its number, its price, its share of the bundle.'],
@@ -173,6 +347,24 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     es: ['eBay ya solo muestra eBay', 'Mensajes, anuncios y ventas: solo eBay.'],
     it: ['eBay ora mostra solo eBay', 'Messaggi, annunci e vendite: solo eBay.'],
     de: ['eBay zeigt nur noch eBay', 'Nachrichten, Angebote und Verkäufe: nur eBay.'],
+  },
+  'favoris-par-article-3-semaines': {
+    en: ['Favourites: nothing to old ones', 'Over 3 weeks old: never an automatic message.'],
+    es: ['Favoritos: nada a los antiguos', 'Más de 3 semanas: nunca un envío automático.'],
+    it: ['Preferiti: niente ai più vecchi', 'Oltre 3 settimane: mai un invio automatico.'],
+    de: ['Favoriten: nichts an alte', 'Älter als 3 Wochen: nie eine automatische Nachricht.'],
+  },
+  'actions-animees': {
+    en: ['Every action shows its progress', 'Step, rolling count, a tick at the end.'],
+    es: ['Cada acción muestra su avance', 'Paso, contador que gira, marca al final.'],
+    it: ['Ogni azione mostra il suo avanzamento', 'Passo, contatore che scorre, spunta alla fine.'],
+    de: ['Jede Aktion zeigt ihren Fortschritt', 'Schritt, rollender Zähler, Haken am Ende.'],
+  },
+  'qr-connexion-code': {
+    en: ['QR sign-in: one more code', 'The iPhone shows where the request comes from.'],
+    es: ['Conexión por QR: un código más', 'El iPhone muestra de dónde viene la solicitud.'],
+    it: ['Accesso con QR: un codice in più', 'L’iPhone mostra da dove arriva la richiesta.'],
+    de: ['QR-Anmeldung: ein Code mehr', 'Das iPhone zeigt, woher die Anfrage kommt.'],
   },
   'photos-nettes-partout': {
     en: ['Sharp photos of your items everywhere', 'Stock, listings, item sheets: the right size for each box.'],
@@ -1865,6 +2057,12 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     es: ['Cuentas pro vinculadas a tu empresa', 'Un toque vincula cada cuenta pro.'],
     it: ['Account pro collegati alla tua impresa', 'Un tocco collega ogni account pro.'],
     de: ['Pro-Konten mit deinem Unternehmen verknüpft', 'Ein Tippen verknüpft jedes Pro-Konto.'],
+  },
+  'cotisations-prelevees-2027': {
+    en: ['Vinted Pro may withhold your contributions', 'VRM tells you what is withheld and what is left.'],
+    es: ['Vinted Pro puede retener tus cotizaciones', 'VRM te dice lo retenido y lo que queda.'],
+    it: ['Vinted Pro può trattenere i tuoi contributi', 'VRM ti dice cosa è trattenuto e cosa resta.'],
+    de: ['Vinted Pro kann deine Beiträge einbehalten', 'VRM zeigt, was einbehalten ist und was bleibt.'],
   },
   'urssaf-precompte-ebay': {
     en: ['URSSAF: what eBay already paid', 'eBay business account: already paid, and left to declare.'],

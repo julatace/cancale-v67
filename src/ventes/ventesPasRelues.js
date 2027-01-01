@@ -35,7 +35,8 @@ export function ventesPasRelues({ comptes, lectures, annonces = null, ventesEmai
     const parAnnonces = !!(annonces && ventesEnRetard(lu, annonces[u]));
     if (!n && !parAnnonces) continue;
     const nom = String((typeof nomDe === 'function' ? nomDe(a) : '') || (a && a.login) || '').trim();
-    out.push({ uid: u, nom, lu, nEmail: n });
+    // (29 déc., coutures) le site Vinted de CE compte (vinted.it, vinted.de…) : « Ouvrir mes ventes » ouvre SES ventes, pas celles de vinted.fr.
+    out.push({ uid: u, nom, lu, nEmail: n, domaine: String((a && a.domain) || '') });
   }
   return out.sort((x, y) => x.lu - y.lu);
 }

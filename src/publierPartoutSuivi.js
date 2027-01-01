@@ -13,7 +13,7 @@
 // « Pause » / « Arrêter » du suivi : lus ENTRE deux envois (`continuer()` : la pause attend Reprendre).
 // Module PUR : `suivi` est passé en argument (null ⇒ aucun suivi, la feuille
 // garde son propre état par case) ; scripts/audit-publier-partout.cjs l'exécute.
-import { NOM_PARTOUT } from './publierPartout.js';
+import { NOM_PARTOUT } from './publierPartoutLeger.js';
 
 export const ETAPES_PARTOUT = Object.freeze([['envoi', 'Envoi'], ['depot', 'Dépôt sur le site']]);
 const FIN = { publie: 'ok', 'a-finir': 'main', refuse: 'refus', 'pas-envoye': 'saute' };

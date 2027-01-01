@@ -76,9 +76,7 @@ export function CarteDefauts({ defauts = [], photos = [], onDecider, incoherence
 export function PrixPropose({ p, tape = false, onPrendre }) {
   if (!p) return null;
   if (p.prix == null) return (
-    <div className="na-carte na-prop" data-na-prix-propose="peu" data-na-prix-n={String(p.n || 0)}>
-      <p className="na-note">{tr('na.prix.peu')}</p>
-    </div>);
+    <p className="na-prix-peu" data-na-prix-propose="peu" data-na-prix-n={String(p.n || 0)}>{tr('na.prix.peu')}</p>);
   // (22 déc. soir) Règle 2 (achat × SA marge) et règle 3 (estimation, « à vérifier » — le moteur jamais nommé).
   if (p.source === 'marge' || p.source === 'ia') return (
     <div className="na-carte na-prop" data-na-prix-propose={String(p.prix)} data-na-prix-source={p.source} data-na-prix-verifier={p.aVerifier ? '1' : '0'} data-na-prix-confiance={p.confiance || ''}>

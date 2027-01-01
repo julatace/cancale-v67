@@ -62,7 +62,7 @@ const proche = (a, b) => (a == null && b == null) || (a != null && b != null && 
   const NOMS = ['BENEF_CHAMPS', 'beneficeVide', 'ajouterVenteBenefice', 'jourBeneficeEnTableau', 'cumulerBenefice', 'resumeBenefice', 'jourClef', 'beneficeDesJours',
     'ymCourant', 'debutPeriode', 'decalerPeriode', 'MOIS_COMPTA', 'libellePeriodeCa', 'echeancesAbonnement', 'chargeAbonnement', 'comptaChargesMois', 'comptaChargesAnnee',
     'caVintedDuMois', 'caBeneficeDuMois', 'aPayerUrssaf', 'depensesEtat', 'beneficeParSite', 'beneficePeriode', 'bilanLignes', 'joursAuVersement', 'beneficeDuMoisPub'];
-  const ctx = { Date, Math, Number, String, Object, Array, JSON, isFinite, parseFloat, isNaN, tauxUrssaf: () => 12.4, urssafConcerne: () => true, console,
+  const ctx = { localeCourante: () => 'fr-FR', tr: (k, v) => (k === 'rvr.semDu' ? 'sem. du ' + (v && v.d) : k), Date, Math, Number, String, Object, Array, JSON, isFinite, parseFloat, isNaN, tauxUrssaf: () => 12.4, urssafConcerne: () => true, console,
     moisCouvertParPublication: N.moisCouvertParPublication, finDuMois: N.finDuMois };
   vm.createContext(ctx);
   const absents = [];
@@ -139,7 +139,7 @@ const proche = (a, b) => (a == null && b == null) || (a != null && b != null && 
   // (5 nov., chantier F) Le reçu peut passer par `recuAvecADater` (§5 : des ventes « à dater » font d'un 0 un « pas su ») : la SOURCE reste `recuPublieEntre`.
   dit(/recuDe: \(b\) => (?:recuAvecADater\()?recuPublieEntre\(ligneUrssaf, b, maintenant\)/.test(A0) && /beneficeDuMoisPub\(\{ pub, compta, ligneUrssaf, regime \}, ym, jusqua\)/.test(A0) && /R: \{ bilanLignes \}/.test(A0), 'avec les règles propriétaires (reçu publié, bénéfice du mois, bilanLignes)');
   dit((A0.match(/beneficeDuMoisPub\(\{ pub: pubB, compta: comptaB, ligneUrssaf: v, regime: regimeB \}, ym\)/g) || []).length === 2, 'le récap mensuel lit le bénéfice par la MÊME fonction');
-  dit(/recuJours\[k\] = r2\(\(recuJours\[k\] \|\| 0\) \+ l\.eur\)/.test(A0) && /recu, recuJours, nonComptees \}/.test(A0), 'Ventes publie le reçu jour par jour, des mêmes lignes');
+  dit(/recuJours\[k\] = r2\(\(recuJours\[k\] \|\| 0\) \+ l\.eur\)/.test(A0) && /recu, recuJours, nonComptees(?: \}|, \.\.\.\()/.test(A0), 'Ventes publie le reçu jour par jour, des mêmes lignes');
   console.log(`\n${ko ? '❌' : '✅'} audit-comparer-mois : ${ok} vert(s), ${ko} rouge(s)${MUT ? ' [mutation ' + MUT + ']' : ''}`);
   process.exit(ko ? 1 : 0);
 })();

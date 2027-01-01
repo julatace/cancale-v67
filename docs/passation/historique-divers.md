@@ -5066,3 +5066,23 @@ banc `scripts/bancs/ext-relier.cjs` (1440/390, sombre/clair). À livrer dans l'e
 ### Ligne de CLAUDE.md §9 déplacée le 31 déc. (montée retirée), telle quelle
 
 - **30 déc. · Lancement : Paramètres rangés (lancement-30dec)** : E-mails a sa catégorie, « Prix et offres » groupe des Automatisations, Argent et factures (+ Mes factures, Vinted Pro guidé), tuto de la boîte aux libellés exacts (fenêtres dessinées retirées, emplacements de vraies captures), la boîte dans Bien démarrer prouvée par le serveur · `docs/passation/2026-12-30-lancement-structure.md` · geste : poser les vraies captures (`src/tutoCaptures.js`).
+
+## Déplacé de CLAUDE.md §9 le 30 déc. (v18-purge), tel quel
+- **28 déc. · Retirée partout = sites ouverts** : Vinted + eBay (pause qté 0 / fin), LBC et VC cachés, de retour seuls (`sitesGuideMontres`) · `audit-retirer-sites-ouverts` · geste : aucun.
+- **28 déc. · IA qui répond** : SES acheteurs seuls (`<ra-role-regle>`, pas su ⇒ dit) ; fils commencés relus ; nôtre en dernier ≠ non lu ; Activité · `historique-favoris-messages.md` · geste : aucun.
+- **28 déc. · Comptabilité juste** : carte « à dater » et « prix connus » retirées ; Achats {an} = achats payés ; mois maigres = détails 450 pas lus (lecteur affamé) · `historique-compta-urssaf-abonnement.md` · geste : aucun.
+- **28 déc. · Lu avant d'agir** : brouillon, catégories, sauvegarde d'une baisse lus chez Vinted, plus d'« ouvre-le et enregistre une fois » · `historique-vinted-extension.md` · geste : aucun.
+- **28 déc. · Favoris « Préparés 20, envoyés 0 »** : 46 partis en fait ; pseudo `data.login_name` lu, IA neutre sans pseudo, journal = texte parti, aucune variable envoyée · `audit-favoris-prepares` · geste : patch vrm-badge.
+
+### Extension servie : 5.818.4 → 5.823.2 (déplacé tel quel de CLAUDE.md le 31 déc. 2026)
+(31 déc. : 5.823.2 = 5.823.0 + montée des comptes neufs retirée (5.823.0 jamais servie) ; 5.823.0 un compte, e-mails dans l'app ; 5.822.0 panneau refait en carrés, relier unique, Leboncoin/Vestiaire « Bientôt » sauf pour le propriétaire, connexion par code réparée ; 5.818.4 boutons ; avant : `historique-divers.md`)
+
+### Montée en douceur retirée (déplacé tel quel de CLAUDE.md le 31 déc. 2026)
+- **31 déc. · Montée en douceur des comptes neufs retirée (Julien : « 38 minutes pour une publication… c'est pas la durée que j'ai choisie… même pour les nouveaux »)** : plus de 10/20/35 par heure, SA cadence (50/h) dès le 1er jour (`MONTEE_RETIREE`, `<montee-retiree-regle>`) ; restent réserve 5, prudence 20/h, moitié 25, captcha, 403/429 ; /confiance ne promet plus de palier ; ⚠️ « démarrer doucement » de Sécurité des comptes (`secuRodage`) ÉTEINT par défaut, son choix posé reste · audits `plafond-dit`, `discretion`, `robot-limites` · geste : installer 5.823.3.
+
+### Relier dans le panneau (déplacé tel quel de CLAUDE.md le 1er janv. 2027)
+- **31 déc. · Relier aussi dans le panneau (compte de l'onglet seul)** : ligne `vrm_liens_ext` reprise par l'app, jamais `main`, aucun prix · `historique-divers.md` (fin) · geste : installer 5.823.0.
+
+
+## Ligne de CLAUDE.md §9 déplacée le 1er janv. 2027
+- **31 déc. · E-mails dans l'app seule (Julien : « pas dans l'extension »)** : onglet du panneau retiré, ses rangées ouvrent `?tab=emails` ; « Litiges » dans l'app · `historique-vinted-extension.md` (fin) · geste : aucun

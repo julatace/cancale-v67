@@ -1,0 +1,108 @@
+# LE MODE HORS LIGNE FILMÉ (31 déc. 2026, v19 — scripts/bancs/v19-hors-ligne.cjs). NON BLOQUANT : une mesure, pas un filet. À part de
+# « Vérifier avant fusion » : ses ~200 tâches passaient devant. Ne part que sur la branche de mesure. Le code
+# d'avant (d94584286b) a été jugé au même banc : rouge (36 à 390, 45 à 1440, 31 déc. et 1er janv.). Chaque saut (texte, distance
+# haut-bas/gauche-droite, instant), chaque bloc gris, chaque mention est écrit dans le journal. Base INVENTÉE.
+name: Mesures hors ligne (non bloquant)
+on:
+  push:
+    branches: [claude/v19-horsligne-mesure]
+  workflow_dispatch:
+concurrency:
+  group: mesures-hors-ligne-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  construire:
+    name: Construire (${{ matrix.nom }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { nom: apres, ref: '' }
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ matrix.ref }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      - uses: actions/upload-artifact@v4
+        with:
+          name: hl-${{ matrix.nom }}
+          path: dist
+          retention-days: 2
+  filmer:
+    name: ${{ matrix.taille }} · ${{ matrix.part.nom }}
+    needs: construire
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    continue-on-error: true
+    strategy:
+      fail-fast: false
+      matrix:
+        taille: [390, 1440]
+        part:
+          - { nom: sans réseau, dist: apres, cas: 'froid,passage', ecrans: 'journee,annonces,ventes,achats,retraits,messages,compta,garage' }
+          - { nom: coupure et retour, dist: apres, cas: 'coupure,deconnexion', ecrans: 'journee,ventes,retraits' }
+          - { nom: panne et lenteur, dist: apres, cas: 'panne,lent', ecrans: 'journee,annonces,ventes,achats,retraits,messages,compta,garage' }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - uses: actions/download-artifact@v4
+        with:
+          name: hl-${{ matrix.part.dist }}
+          path: dist-juge
+      - name: Installer Chromium
+        run: |
+          echo 'Acquire::Retries "5";' | sudo tee /etc/apt/apt.conf.d/80-vrm-retries >/dev/null
+          bash scripts/ci-installer-navigateurs.sh chromium
+          sudo mkdir -p /opt/pw-browsers
+          sudo ln -sf "$(node -e 'console.log(require("playwright").chromium.executablePath())')" /opt/pw-browsers/chromium
+          echo "VRM_CHROMIUM_PATH=/opt/pw-browsers/chromium" >> "$GITHUB_ENV"
+      - name: Filmer
+        run: BANC_TAILLES=${{ matrix.taille }} BANC_CAS=${{ matrix.part.cas }} BANC_ECRANS=${{ matrix.part.ecrans }} BANC_DIST=$PWD/dist-juge node scripts/bancs/v19-hors-ligne.cjs
+  bancs:
+    name: Bancs · ${{ matrix.part.nom }}
+    needs: construire
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    continue-on-error: true
+    strategy:
+      fail-fast: false
+      matrix:
+        part:
+          - { nom: écrans, bancs: 'hors-ligne-ecrans hors-ligne-froid hors-reseau codes-hors-ligne fraicheur-unique' }
+          - { nom: pareil, bancs: 'hors-ligne-pareil gestes-hors-ligne etats-vides' }
+          - { nom: porte, bancs: 'porte-reessaie confidentialite reseau-instable stock-hors-reseau pannes-balayage@PARTIES=retour' }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - uses: actions/download-artifact@v4
+        with:
+          name: hl-apres
+          path: dist-juge
+      - name: Installer Chromium
+        run: |
+          echo 'Acquire::Retries "5";' | sudo tee /etc/apt/apt.conf.d/80-vrm-retries >/dev/null
+          bash scripts/ci-installer-navigateurs.sh chromium
+          sudo mkdir -p /opt/pw-browsers
+          sudo ln -sf "$(node -e 'console.log(require("playwright").chromium.executablePath())')" /opt/pw-browsers/chromium
+          echo "VRM_CHROMIUM_PATH=/opt/pw-browsers/chromium" >> "$GITHUB_ENV"
+      - name: Lancer
+        run: |
+          ln -sfn "$PWD/dist-juge" dist; r=0
+          for b in ${{ matrix.part.bancs }}; do n=${b%%@*}; v=${b#*@}; [ "$v" = "$b" ] && v=RIEN=1
+            echo "════ $b"; env "$v" BANC_DIST=$PWD/dist-juge timeout 900 node scripts/bancs/$n.cjs || { echo "ROUGE $b"; r=1; }
+          done; exit $r

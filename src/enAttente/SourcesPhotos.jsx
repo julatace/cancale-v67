@@ -23,7 +23,7 @@ import { tr } from '../i18n/index.js';
 import { Glyphe } from '../natif/icones.jsx';
 import './remplissage.css';
 
-const ViseurStudio = lazySur(() => import('../atelier/Studio.jsx').then((m) => ({ default: m.Viseur })));
+const ViseurStudio = lazySur(() => import('../atelier/Studio.jsx').then((m) => ({ default: m.ViseurGarde })));
 const EnPreparationStudio = lazySur(() => import('../atelier/EnPreparation.jsx'));
 
 // Les photos du dossier d'UN article (par SON N°), en Blobs ; [] si rien (jamais une autre photo).
@@ -40,16 +40,13 @@ export async function photosDeLArticle(M, fiche) {
 }
 
 export default function SourcesPhotos({ M, site = 'vinted', article = null, onPhotos, onArticle = null, avecVrm = true }) {
-  const refGalerie = React.useRef(null), refPrise = React.useRef(null);
+  const refGalerie = React.useRef(null);
   const [cam, setCam] = React.useState(false);
   const [deja, setDeja] = React.useState(false);
   const [lecture, setLecture] = React.useState(false);
   const fichiers = (e, source) => { const l = [...((e.target && e.target.files) || [])]; e.target.value = ''; if (l.length && onPhotos) onPhotos(l, { source }); };
-  const prendre = () => {
-    let direct = false; try { direct = typeof navigator !== 'undefined' && !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia); } catch (_) { direct = false; }
-    if (direct) { setCam(true); return; }
-    if (refPrise.current) refPrise.current.click();
-  };
+  // (31 déc.) Toujours l'appareil de VRM (à la suite) ; sans caméra, il le dit et propose la photothèque.
+  const prendre = () => setCam(true);
   const choisirArticle = async (x) => {
     const f = x && x.fiche; if (!f || !f.numero || !onArticle) return;
     setLecture(true);
@@ -77,7 +74,6 @@ export default function SourcesPhotos({ M, site = 'vinted', article = null, onPh
         </div>
       )}
       <input ref={refGalerie} type="file" accept="image/*" multiple hidden onChange={(e) => fichiers(e, 'galerie')} data-na-source-galerie=""/>
-      <input ref={refPrise} type="file" accept="image/*" capture="environment" multiple hidden onChange={(e) => fichiers(e, 'prendre')} data-na-source-prise=""/>
       {cam ? <React.Suspense fallback={null}><ViseurStudio ouvert etiquette={tr('ea.nouveau')} onFermer={() => setCam(false)}
         onTerminer={(l) => { setCam(false); const b = (l || []).map((x) => x && x.blob).filter(Boolean); if (b.length && onPhotos) onPhotos(b, { source: 'prendre' }); }}/></React.Suspense> : null}
     </>

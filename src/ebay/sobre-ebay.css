@@ -12,7 +12,7 @@
 @layer vrm-ordi {
   /* le périmètre : l'espace eBay de l'app (liste, brouillons, formulaire, commandes) */
   html:root:root:root:root:root:root:root:root:root:root:root:root:root:root body .vrm-main .vrm-tache[data-tache-site="ebay"] {
-    --ebs-r: 4px; --ebs-r-mini: 3px;
+    --ebs-r: 8px; --ebs-r-mini: 6px;   /* (29 déc., Julien : « en raccord avec VRM ») le rayon des touches d'Annonces · Vinted (8), plus le carré de 4 */
   }
   /* RIEN NE BOUGE AU CHARGEMENT */
   html:root:root:root:root:root:root:root:root:root:root:root:root:root:root body .vrm-main .vrm-tache[data-tache-site="ebay"] *,
@@ -64,4 +64,12 @@
     border-radius: 12px !important; background: var(--n-v3-actif) !important; border-color: var(--n-v3-actif) !important; color: var(--n-v3-sur-actif, #FFFFFF) !important; min-height: 44px !important;
   }
   html:root:root:root:root:root:root:root:root:root:root:root:root:root:root body :is(.vrm-main, .n-poussee, .n-feuille) .ebc-touche.est-discret { border-color: transparent !important; color: var(--ro-t2) !important; }
+  /* (1er janv. 2027, lot v20-publier-ebay) À L'ORDINATEUR le formulaire est déjà un cadre : « Il manque 13 photos » et « À remplir » y posaient
+     un cadre dans le cadre. Le point d'accent et le titre suffisent. Et « Publier sur eBay » reste au bas de la fenêtre, comme au téléphone
+     (−80 px = la marge basse de .vrm-main : « collé » se compte depuis l'intérieur de cette marge, la barre flottait 80 px trop haut). */
+  html:root:root:root:root:root:root:root:root:root:root:root:root:root:root:root body .vrm-main .ebf .ebc-cadre.ebc-cadre { border: 0 !important; padding: 0 !important; background: transparent !important; }
+  @media (min-width: 1024px) {
+    html:root:root:root:root:root:root:root:root:root:root:root:root:root:root:root body .vrm-main .ebf { overflow: clip !important; }
+    html:root:root:root:root:root:root:root:root:root:root:root:root:root:root:root body .vrm-main .ebf .ebf-fin.ebf-fin { position: sticky !important; bottom: -80px !important; z-index: 6 !important; padding-top: 12px !important; padding-bottom: 12px !important; background: var(--ro-1) !important; }
+  }
 }

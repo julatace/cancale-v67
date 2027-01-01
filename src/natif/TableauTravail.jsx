@@ -46,12 +46,14 @@ import { Bouton } from './Bouton.jsx';
 import { Puce } from './Puce.jsx';
 import { Feuille } from './Feuille.jsx';
 import { Vide } from './Vide.jsx';
+import { AttenteListe } from './panneau/AttenteListe.jsx';
 import { Attente } from './Attente.jsx';
 import { useOrdinateur } from './Coque.jsx';
 import { cx } from './outils.js';
 import './jetons.css';
 import './natif.css';
 import './tableau.css';
+import { EtapesVide } from '../premiersPas/VideAccompagne.jsx';   // (31 déc., revue) la suite, pour un compte neuf
 import { IconeCompte } from './RangeeArticle.jsx';   // (18 déc., rangees-articles)
 import './encre-tableaux.css';   // (22 nov. soir) design noir encre, tranche 2
 
@@ -77,10 +79,13 @@ const memeStatuts = (sel, defaut) => { const d = new Set(defaut || []); if (!sel
 // « Mis à jour il y a 3 min » — la phrase de la fraîcheur, recalculée toutes les 30 s.
 // (28 déc., vitesse-listes) L'horloge de 30 s vit DANS la phrase (`DepuisMaj`) : avant, elle re-rendait le tableau entier
 // (100 lignes, recherche, filtres, tri) toutes les 30 s pour changer trois mots.
-function DepuisMaj({ majLe }) {
+function DepuisMaj({ majLe, phrase = false }) {
   const [maintenant, setMaintenant] = React.useState(() => Date.now());
   React.useEffect(() => { const t = setInterval(() => setMaintenant(Date.now()), 30000); return () => clearInterval(t); }, []);
   React.useEffect(() => { setMaintenant(Date.now()); }, [majLe]);
+  // (31 déc., v19-onglets) dans la barre du haut de l'ordinateur, la même phrase que sur tous les écrans : « Mis à jour il y a 5 min ».
+  const s = phrase && majLe != null && Number.isFinite(Number(majLe)) ? Math.max(0, Math.round((maintenant - Number(majLe)) / 1000)) : null;
+  if (s != null && s < 86400) return tr('tete.lu', { quand: s < 60 ? tr('tete.lu.instant') : s < 3600 ? tr('tete.lu.min', { n: Math.floor(s / 60) }) : tr('tete.lu.h', { n: Math.floor(s / 3600) }) });
   return depuisMaj(majLe, maintenant);
 }
 export function depuisMaj(majLe, maintenant = Date.now()) {
@@ -110,8 +115,29 @@ function flechesUnis(e) {
   const j = e.key === 'Home' ? 0 : e.key === 'End' ? xs.length - 1 : e.key === 'ArrowDown' ? (i + 1) % xs.length : (i <= 0 ? xs.length - 1 : i - 1);
   try { xs[j].focus(); } catch (_) {}
 }
-function Deroulant({ ouvert, onFermer, libelle, droite = false, large = false, haut = false, children, attrs = null }) {
+// (1er janv. 2027) `flottant` : le menu d'une CARTE de la grille. La carte est coupée à ses bords (`content-visibility`, liste infinie) et la
+// barre d'outils passe au-dessus d'elle : « Ouvrir la fiche », « Prix mini » et « Relier un achat » étaient invisibles et intouchables. Le
+// menu passe dans la couche du dessus du navigateur (attribut `popover`), sans quitter sa place dans la page (focus, Échap, clic dehors
+// inchangés) ; il se pose au-dessus ou au-dessous du bouton, là où il tient. Un navigateur sans `popover` garde le menu d'avant.
+function poserFlottant(el) {
+  const b = el && el.parentElement && el.parentElement.querySelector('button'); if (!b) return;
+  const r = b.getBoundingClientRect(), W = document.documentElement.clientWidth, H = window.innerHeight, s = el.style;
+  const bas = H - r.bottom - 14, haut = r.top - 14;
+  s.maxHeight = ''; const h = el.scrollHeight + 12, dessous = h <= bas || bas >= haut;
+  const zone = el.closest('.vrm-main'), bord = (zone ? Math.max(0, zone.getBoundingClientRect().left) : 0) + 8;   // jamais sur la colonne de gauche
+  s.left = 'auto'; s.right = Math.max(8, Math.min(W - r.right, W - el.offsetWidth - bord)) + 'px';
+  s.top = dessous ? r.bottom + 6 + 'px' : 'auto'; s.bottom = dessous ? 'auto' : H - r.top + 6 + 'px';
+  s.maxHeight = Math.max(120, dessous ? bas : haut) + 'px';
+}
+function Deroulant({ ouvert, onFermer, libelle, droite = false, large = false, haut = false, flottant = false, children, attrs = null }) {
   const ref = React.useRef(null);
+  React.useLayoutEffect(() => {
+    const el = ref.current; if (!ouvert || !flottant || !el || !el.showPopover) return undefined;
+    el.setAttribute('popover', 'manual'); try { el.showPopover(); } catch (_) { el.removeAttribute('popover'); return undefined; }
+    const poser = (e) => { if (!(e && e.target === el)) poserFlottant(el); };
+    poser(); window.addEventListener('scroll', poser, true); window.addEventListener('resize', poser);
+    return () => { window.removeEventListener('scroll', poser, true); window.removeEventListener('resize', poser); };
+  }, [ouvert, flottant]);
   React.useEffect(() => {
     if (!ouvert) return undefined;
     const dehors = (e) => { if (ref.current && !ref.current.contains(e.target) && !(e.target.closest && e.target.closest('[data-tt-ancre]') === ref.current.parentElement)) onFermer(); };
@@ -212,6 +238,7 @@ export function TableauTravail({ id, titre = '', compte = '', onCompte = null, m
   vide = '', actionVide = null, videRecherche = '', pasSu = '', grille = true, Icon = null, attrs = null, enfants = null, outilsPlus = null, groupe = null, avantOutils = null, ligneChoisie = '', cases = true, coches = null, onCocher = null, iconeVide = 'search', actionPasSu = null, carteGrille = null, carteCorps = 0,
   menusPlus = [], directesMax = 3, directesPossibles = false, videVisibles = false, menuTri = false, apresOutils = null, carteTel = null, menuStatut = true,
   recherche: rechercheVue = undefined, onRecherche = null, triVue = undefined, onTriVue = null, statutsVue = undefined, onStatutsVue = null,
+  tetiere = null, ongletsStatut = null, zeroPasSu = false, rangements = null, vueDefaut = 'liste', cacheesAvant = null,
   actionsSurCoches = false, statutsPilules = false, actionsPlus = null, gestesLigne = null, grouperActions = null, filtresUnis = null }) {
   // (21 déc., niveau Revolut — Julien : « c'est quoi ces filtres », une barre d'outils sur deux lignes, coupée à droite) `filtresUnis`
   // { n, libellePlus, onPlus } : à l'ordinateur, Statut et les `filtres` de l'écran vont dans UN menu « Filtres · N » (une section
@@ -246,6 +273,14 @@ export function TableauTravail({ id, titre = '', compte = '', onCompte = null, m
   // (4 déc., lot reprise-ecrans-natif) `recherche`/`onRecherche`, `triVue`/`onTriVue` ({ cle, sens } | null), `statutsVue`/`onStatutsVue`
   // ([cle]) : la recherche, le tri, le filtre Statut TENUS PAR L'ÉCRAN (ses vues retenues pour le compte, `useVueSession` —
   // « chaque écran se rouvre comme on l'a laissé, sur n'importe quel appareil », 11 nov.). Sans eux, le tableau les tient seul.
+  // ── (31 déc., v19-onglets — Julien : « plus visuel, tout simplifié » ; « tri par marque, taille, compte ») À L'ORDINATEUR SEULEMENT :
+  // `tetiere({ onglet, nOnglet })` : LE grand chiffre de l'écran, au-dessus de tout (src/natif/panneau/HerosListe.jsx) ;
+  // `ongletsStatut` : [{ cle, libelle, statuts: [cle] }] — les statuts en ONGLETS de page (un à la fois), avec les MÊMES compteurs que le
+  //   menu « Filtres », qui garde ses cases ; `statuts: []` = tous ; un onglet à 0 se tait, sauf celui de départ ;
+  // `rangements` : [{ cle, libelle, groupe(l) ⇒ { cle, titre } | null }] — « Ranger par » dans le menu « Trier » : les lignes par groupe
+  //   (la valeur LUE de l'annonce, « Sans … » à la fin), le tri choisi DANS chaque groupe, en liste comme en grille ;
+  // `vueDefaut` : la vue tant qu'il n'a pas touché liste ⇄ grille ; `cacheesAvant` : les colonnes cachées d'office AVANT (un choix d'hier
+  //   égal à elles n'est pas un choix : les nouvelles valeurs de départ s'appliquent).
   const ordinateur = useOrdinateur();
   const memo0 = React.useMemo(() => lireMemo(id), [id]);
   const [qPropre, setQPropre] = React.useState('');
@@ -261,10 +296,14 @@ export function TableauTravail({ id, titre = '', compte = '', onCompte = null, m
   const tri = triPilote ? (triVue && triVue.cle && colonnes.some((c) => c.cle === triVue.cle) ? triVue : null) : triPropre;
   const setTri = triPilote ? (next) => onTriVue(typeof next === 'function' ? next(tri) : next) : setTriPropre;
   const [cachees, setCachees] = React.useState(() => {
-    if (Array.isArray(memo0.cachees)) return new Set(memo0.cachees.map(String));
+    if (Array.isArray(memo0.cachees) && !(cacheesAvant && [...memo0.cachees].map(String).sort().join() === [...cacheesAvant].sort().join())) return new Set(memo0.cachees.map(String));
     return new Set(colonnes.filter((c) => c.defaut === false).map((c) => c.cle));
   });
-  const [vue, setVue] = React.useState(() => (grille && memo0.vue === 'grille' ? 'grille' : 'liste'));
+  const [vue, setVue] = React.useState(() => (!grille ? 'liste' : memo0.vueChoisie === 'grille' || memo0.vueChoisie === 'liste' ? memo0.vueChoisie : memo0.vue === 'grille' ? 'grille' : vueDefaut));
+  const [vueChoisie, setVueChoisie] = React.useState(() => (memo0.vueChoisie === 'grille' || memo0.vueChoisie === 'liste' ? memo0.vueChoisie : ''));
+  const choisirVue = (v) => { setVueChoisie(v); setVue(v); };
+  const [rangePar, setRangePar] = React.useState(() => (rangements && rangements.some((x) => x.cle === memo0.range) ? memo0.range : ''));
+  const rangement = ordinateur && rangements ? rangements.find((x) => x.cle === rangePar) || null : null;
   const [selPropre, setSel] = React.useState(() => new Set());
   const pilote = !!(coches && onCocher);
   const surCoches = !!(pilote && actionsSurCoches);
@@ -277,7 +316,7 @@ export function TableauTravail({ id, titre = '', compte = '', onCompte = null, m
   // (21 nov., Julien à l'ordinateur : « on doit glisser de gauche à droite pour tout voir ») Les colonnes montrées sur SON choix
   // malgré le repli automatique (`forcees`, mémorisées comme les cachées).
   const [forcees, setForcees] = React.useState(() => new Set(Array.isArray(memo0.forcees) ? memo0.forcees.map(String) : []));
-  React.useEffect(() => { ecrireMemo(id, { cachees: [...cachees], forcees: [...forcees], vue, tri }); }, [id, cachees, forcees, vue, tri]);
+  React.useEffect(() => { ecrireMemo(id, { cachees: [...cachees], forcees: [...forcees], vue, tri, ...(vueChoisie ? { vueChoisie } : {}), ...(rangePar ? { range: rangePar } : {}) }); }, [id, cachees, forcees, vue, tri, vueChoisie, rangePar]);
   // (29 déc., revue « ventes ») « Voir plus » ne se replie que si la LISTE change vraiment (ses clés), jamais à chaque nouveau tableau
   // de mêmes lignes (un rendu du parent) : la liste ne rétrécit plus sous le curseur.
   const sigLignes = React.useMemo(() => (Array.isArray(lignes) ? lignes.map((l) => (l && l.cle != null ? String(l.cle) : '')).join('|') : String(lignes)), [lignes]);
@@ -297,7 +336,7 @@ export function TableauTravail({ id, titre = '', compte = '', onCompte = null, m
   // changent (la même comparaison que les écrans gardés, `egalRendu` : une fonction se juge à son texte).
   const regleTri = colTri ? String(colTri.tri || '') : '';
   const colTriRef = React.useRef(colTri); colTriRef.current = colTri;
-  const affichees = React.useMemo(() => {
+  const triees = React.useMemo(() => {
     const colTri = colTriRef.current;
     if (!colTri) return filtrees;
     const val = colTri.tri || ((l) => l[colTri.cle]);
@@ -310,13 +349,20 @@ export function TableauTravail({ id, titre = '', compte = '', onCompte = null, m
       return r ? r * s : a.i - b.i;
     }).map((x) => x.l);
   }, [filtrees, tri && tri.cle, tri && tri.sens, !!colTri, regleTri]);   // eslint-disable-line react-hooks/exhaustive-deps
+  // « Ranger par » : les groupes dans l'ordre de leur valeur (39 avant 40, A avant B), « Sans … » à la fin ; le tri reste dans chaque groupe.
+  const affichees = React.useMemo(() => { if (!rangement) return triees; const gs = new Map();
+    for (const l of triees) { const g = rangement.groupe(l), k = g ? String(g.cle) : ''; if (!gs.has(k)) gs.set(k, { k, o: g && g.ordre != null ? String(g.ordre) : k, ls: [] }); gs.get(k).ls.push(l); }
+    return [...gs.values()].sort((a, b) => (!a.k || !b.k ? (a.k ? -1 : b.k ? 1 : 0) : comparerTexte(a.o, b.o))).flatMap((x) => x.ls); }, [triees, rangement && rangement.cle]);   // eslint-disable-line react-hooks/exhaustive-deps
+  const grouperVu = rangement ? (l) => { const g = rangement.groupe(l); return g ? { ...g, cle: 'r:' + g.cle } : { cle: 'r:', titre: rangement.sans || '—' }; } : null;
+  const groupeActif = grouperVu || (colTri ? null : groupe);
   const visibles = affichees.slice(0, max);
   // (23 nov., revue UX P2) Le nombre d'un intertitre de groupe = ses lignes AFFICHÉES (après recherche et filtres), sur le même
   // compte que « N annonces » en tête : une seule règle de comptage. `g.titre` peut être une fonction (n, total) ⇒ nœud.
-  const nGroupe = React.useMemo(() => { if (!groupe) return null; const m = new Map(), t = new Map();
+  const groupe0 = groupe;
+  const nGroupe = React.useMemo(() => { const groupe = grouperVu || groupe0; if (!groupe) return null; const m = new Map(), t = new Map();
     for (const l of affichees) { const g = groupe(l); if (g) m.set(g.cle, (m.get(g.cle) || 0) + 1); }
     for (const l of liste) { const g = groupe(l); if (g) t.set(g.cle, (t.get(g.cle) || 0) + 1); }
-    return { n: (k) => m.get(k) || 0, total: (k) => t.get(k) || 0 }; }, [affichees, liste, groupe]);
+    return { n: (k) => m.get(k) || 0, total: (k) => t.get(k) || 0 }; }, [affichees, liste, groupe, rangement && rangement.cle]);
   const titreGroupe = (g) => (typeof g.titre === 'function' ? g.titre(nGroupe ? nGroupe.n(g.cle) : 0, nGroupe ? nGroupe.total(g.cle) : 0) : g.titre);
   // ── LE TABLEAU TIENT DANS SA LARGEUR (21 nov.) ────────────────────────────────────────────────────────────────────────
   // 1) Une colonne `replieVide` vide sur TOUTES les lignes (`vide(l)`, sinon sa valeur de tri absente) ne se montre pas : un
@@ -421,6 +467,7 @@ export function TableauTravail({ id, titre = '', compte = '', onCompte = null, m
   const trier = (c) => setTri((t) => (t && t.cle === c.cle ? { cle: c.cle, sens: t.sens === 'desc' ? 'asc' : 'desc' } : { cle: c.cle, sens: c.num ? 'desc' : 'asc' }));
   const ic = (nom, t = 18) => (Icon ? <Icon name={nom} size={t}/> : null);
   const nStatuts = statutsSel.size;
+  const nDe = (o) => (o.statuts.length ? o.statuts.reduce((x, k) => x + (comptes[k] || 0), 0) : cherchees.length);
   const aucunSite = useAucunCompte() === true;
   const statutDe = (l) => statuts.find((s) => s.cle === l.statut) || null;
   // (28 déc., vitesse-listes) Les colonnes d'une ligne, triées UNE fois par rendu (avant : refiltrées sur chacune des 100 lignes).
@@ -433,7 +480,8 @@ export function TableauTravail({ id, titre = '', compte = '', onCompte = null, m
   const comptesVus = React.useMemo(() => { const k = new Set(); for (const l of liste) if (l && l.compteArticle) k.add(String(l.compteArticle)); return k.size; }, [liste]);
   const metaArticle = (l) => {
     const prix = l.prixArticle || '';
-    const qui = comptesVus > 1 ? (l.compteArticle || '') : '';
+    // (31 déc.) l'intertitre dit déjà le compte (rangé par compte) : pas une seconde fois sur la ligne ; rangé autrement, chaque ligne le dit.
+    const qui = comptesVus > 1 && !(groupe && groupeActif === groupe && !l.compteToujours) && !(rangement && rangement.cle === 'compte') ? (l.compteArticle || '') : '';
     if (!prix && !qui) return l.sous ? <span className="n-tt-article-sous" title={typeof l.sous === 'string' ? l.sous : undefined}>{l.sous}</span> : null;
     return <span className="n-tt-article-sous n-tt-article-meta" data-tt-meta="">
       {prix ? <span className="n-tt-article-prix" data-tt-prix-article="">{prix}</span> : null}
@@ -466,7 +514,7 @@ export function TableauTravail({ id, titre = '', compte = '', onCompte = null, m
       {/* (14 déc., simplifier 2) Rien lu (`lignes === null`) : l'état vide le DIT déjà (« Favoris pas lus. ») — la fraîcheur se tait, une
           seule phrase ; « Colonnes » se tait aussi (aucun tableau à régler). Le ⟳ reste. */}
       {/* (17 déc., etats-erreur — audit F4) Base injoignable : rien n'est en lecture, « — » (le bloc de la coque dit pourquoi). */}
-      {lignes === null ? null : <span className="n-tt-maj" data-copie-vide="" data-tt-maj={majLe === undefined ? (baseKOTT ? 'base' : 'lecture') : majLe == null ? 'passu' : 'lu'}>{majLe === undefined && baseKOTT ? '—' : <DepuisMaj majLe={majLe}/>}</span>}
+      {lignes === null ? null : <span className="n-tt-maj" data-copie-vide="" data-tt-maj={majLe === undefined ? (baseKOTT ? 'base' : 'lecture') : majLe == null ? 'passu' : 'lu'}>{majLe === undefined && baseKOTT ? '—' : <DepuisMaj majLe={majLe} phrase={ordinateur && majDansNombre}/>}</span>}
       {onRafraichir ? <button type="button" data-n-famille="rond" className="n-tt-bouton n-tt-bouton-icone" data-tt-rafraichir="" aria-label={tr('tableau.rafraichir')} title={tr('tableau.rafraichir')}
         disabled={rafraichit} aria-busy={rafraichit ? 'true' : undefined} data-tt-ajour={aJour ? '' : undefined} onClick={() => onRafraichir()}>{aJour ? <svg className="n-tt-coche" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false"><path d="M5 12.5l4.2 4.2L19 7"/></svg> : ic('sync', 18)}</button> : null}
       {aJour ? <span className="n-tt-ajour" role="status">{tr('tableau.aJour')}</span> : null}
@@ -548,7 +596,8 @@ export function TableauTravail({ id, titre = '', compte = '', onCompte = null, m
   // (21 déc., niveau Revolut — coordinateur) les statuts cochés PAR DÉFAUT ne comptent pas : « Filtres » sans nombre tant que rien
   // n'a changé ; sinon, le nombre de statuts cochés (le choix du vendeur).
   const statutsAuDefaut = avecStatut && statutsDefaut && statutsSel.size === statutsDefaut.length && statutsDefaut.every((k) => statutsSel.has(k));
-  const nUnis = unis ? (avecStatut && !statutsAuDefaut ? nStatuts : 0) + filtres.filter((f) => f.options[0] && f.valeur !== f.options[0].cle).length + (Number(filtresUnis.n) || 0) : 0;
+  const surUnOnglet = ordinateur && !!ongletsStatut && ongletsStatut.some((o) => memeStatuts(statutsSel, o.statuts));   // (31 déc.) l’onglet dit déjà le statut : ce n’est pas un filtre de plus
+  const nUnis = unis ? (avecStatut && !statutsAuDefaut && !surUnOnglet ? nStatuts : 0) + filtres.filter((f) => f.options[0] && f.valeur !== f.options[0].cle).length + (Number(filtresUnis.n) || 0) : 0;
   const corpsUnis = unis ? (
     // (21 déc., accessibilité — banc accessibilite-contrat I) Le menu « Filtres » réunit des cases (statuts) et des menus (un par filtre) :
     // ↓ ↑ Début Fin parcourent TOUT le menu, d'une section à l'autre (sinon le clavier restait sur la première case).
@@ -561,6 +610,10 @@ export function TableauTravail({ id, titre = '', compte = '', onCompte = null, m
   const colsTri = colonnes.filter((c) => c.trierMenu);
   const corpsTri = (
     <div className="n-tt-pop-liste" role="menu" aria-label={tr('tableau.trier')} data-tt-tris="">
+      {ordinateur && rangements ? <><p className="n-tt-pop-titre">{tr('px.ranger')}</p>
+        <ChoixMenu choisi={!rangement} libelle={tr('px.ranger.aucun')} onClick={() => { setRangePar(''); setMenu(''); }} attrs={{ 'data-tt-ranger': '' }}/>
+        {rangements.map((x) => <ChoixMenu key={'r' + x.cle} choisi={!!rangement && rangement.cle === x.cle} libelle={x.libelle} onClick={() => { setRangePar(x.cle); setMenu(''); }} attrs={{ 'data-tt-ranger': x.cle }}/>)}
+        <p className="n-tt-pop-titre">{tr('tableau.trier')}</p></> : null}
       <ChoixMenu choisi={!tri} libelle={tr('tableau.ordreEcran')} onClick={() => { setTri(null); setMenu(''); }} attrs={{ 'data-tt-tri-choix': 'ecran' }}/>
       {colsTri.map((c) => ['desc', 'asc'].map((sens) => <ChoixMenu key={c.cle + sens} choisi={!!(tri && tri.cle === c.cle && tri.sens === sens)} libelle={c.libelle + ' ' + (sens === 'asc' ? '↑' : '↓')}
         onClick={() => { setTri({ cle: c.cle, sens }); setMenu(''); }} attrs={{ 'data-tt-tri-choix': c.cle + ':' + sens }}/>))}
@@ -589,22 +642,25 @@ export function TableauTravail({ id, titre = '', compte = '', onCompte = null, m
       {unis ? outil('filtres', nUnis ? tr('tableau.filtresN', { n: nUnis }) : tr('tableau.filtres'), corpsUnis, { icone: ic('filter', 16), actif: nUnis > 0, large: true, attrs: { 'data-tt-filtres-unis': String(nUnis), 'data-tt-filtres-valeurs': filtres.map((f) => f.cle + ':' + f.valeur).join(','), ...(filtresUnis.attrs || {}) } }) : null}
       {!unis && statuts.length && menuStatut && !(ordinateur && statutsPilules) ? outil('statut', nStatuts ? tr('tableau.statutN', { n: nStatuts }) : tr('tableau.statut'), corpsStatut, { icone: ic('filter', 16), actif: nStatuts > 0 }) : null}
       {!unis && filtres.map((f) => outil('filtre:' + f.cle, libFiltre(f), corpsFiltre(f), { icone: (f.options.find((x) => x.cle === f.valeur) || {}).icone || null, actif: f.options[0] && f.valeur !== f.options[0].cle, attrs: { 'data-tt-filtre': f.cle, 'data-tt-filtre-valeur': f.valeur } }))}
-      {menuTri && colsTri.length ? outil('tri', colTri ? tr('tableau.trierPar', { col: colTri.libelle }) : tr('tableau.trier'), corpsTri, { icone: ic('trier', 16), actif: !!colTri, attrs: { 'data-tt-trier-menu': colTri ? colTri.cle + ':' + tri.sens : '' } }) : null}
+      {menuTri && colsTri.length ? outil('tri', rangement ? tr('px.rangePar', { quoi: rangement.libelle }) : colTri ? tr('tableau.trierPar', { col: colTri.libelle }) : tr('tableau.trier'), corpsTri, { icone: ic('trier', 16), actif: !!colTri || !!rangement, attrs: { 'data-tt-trier-menu': colTri ? colTri.cle + ':' + tri.sens : '' } }) : null}
       {(menusPlus || []).filter(Boolean).map((m) => <React.Fragment key={m.cle}>{outil('plus:' + m.cle, m.libelle, m.corps, { icone: m.icone || null, actif: !!m.actif, large: true, droite: !!m.droite, attrs: { 'data-tt-menu-plus': m.cle, ...(m.attrs || {}) } })}</React.Fragment>)}
       {outilsPlus ? <><span className="n-tt-espace"/>{outilsPlus}</> : null}
     </div>
   );
+  const ongletVu = ordinateur && tetiere && ongletsStatut ? ongletsStatut.find((o) => memeStatuts(statutsSel, o.statuts)) : null;
+  const dejaDit = !!ongletVu && nDe(ongletVu) === affichees.length;
   const nombre = (
     <div className="n-tt-nombre" data-tt-nombre={Array.isArray(lignes) ? String(affichees.length) : undefined}>
       {/* (24 nov., lot visuel-annonces) pendant la lecture de la grille : la ligne est là (rien ne saute), le nombre pas encore su */}
       {/* (8 déc., onglets-v3 V1) Le nombre qui CHANGE (« 0 annonce » → « 36 annonces ») est un NOUVEAU texte, posé à sa place (clé = le
           texte) : le même nœud réécrit comptait comme un déplacement (l'encre des chiffres n'a pas la même boîte), rien d'autre ne bouge. */}
-      {Array.isArray(lignes) ? <span key={'n' + affichees.length + '/' + liste.length} className="n-tt-nombre-texte" data-tt-nombre-total={uniteSur ? String(liste.length) : undefined}>{uniteSur && affichees.length !== liste.length ? uniteSur(affichees.length, liste.length) : unite(affichees.length)}</span> : lignes === null ? null : <span className="n-os n-tt-nombre-os" aria-hidden="true"/>}
+      {/* (31 déc., v19-onglets) le grand chiffre et l’onglet disent déjà ce nombre : il ne s’écrit pas une troisième fois (il revient dès qu’on filtre). */}
+      {Array.isArray(lignes) && dejaDit ? null : Array.isArray(lignes) ? <span key={'n' + affichees.length + '/' + liste.length} className="n-tt-nombre-texte" data-tt-nombre-total={uniteSur ? String(liste.length) : undefined}>{uniteSur && affichees.length !== liste.length ? uniteSur(affichees.length, liste.length) : unite(affichees.length)}</span> : lignes === null ? null : <span className="n-os n-tt-nombre-os" aria-hidden="true"/>}
       <span className="n-tt-espace"/>
       {majDansNombre ? <span className="n-tt-maj-bloc" data-tt-maj-bloc="">{majBloc}</span> : null}
       {ordinateur && grille ? <span className="n-tt-vues" role="group" aria-label={tr('tableau.vue')}>
-        <button type="button" data-n-famille="rond" className="n-tt-bouton n-tt-bouton-icone" aria-pressed={vue === 'liste'} aria-label={tr('tableau.vueListe')} title={tr('tableau.vueListe')} data-tt-vue="liste" onClick={() => setVue('liste')}>{ic('menu', 18)}</button>
-        <button type="button" data-n-famille="rond" className="n-tt-bouton n-tt-bouton-icone" aria-pressed={vue === 'grille'} aria-label={tr('tableau.vueGrille')} title={tr('tableau.vueGrille')} data-tt-vue="grille" onClick={() => setVue('grille')}>{ic('grid', 18)}</button>
+        <button type="button" data-n-famille="rond" className="n-tt-bouton n-tt-bouton-icone" aria-pressed={vue === 'liste'} aria-label={tr('tableau.vueListe')} title={tr('tableau.vueListe')} data-tt-vue="liste" onClick={() => choisirVue('liste')}>{ic('menu', 18)}</button>
+        <button type="button" data-n-famille="rond" className="n-tt-bouton n-tt-bouton-icone" aria-pressed={vue === 'grille'} aria-label={tr('tableau.vueGrille')} title={tr('tableau.vueGrille')} data-tt-vue="grille" onClick={() => choisirVue('grille')}>{ic('grid', 18)}</button>
       </span> : null}
       {ordinateur && vue === 'liste' && colonnes.length && lignes !== null ? outil('colonnes', tr('tableau.colonnes'), corpsColonnes, { icone: ic('gabarit', 16), droite: true }) : null}
     </div>
@@ -647,8 +703,8 @@ export function TableauTravail({ id, titre = '', compte = '', onCompte = null, m
         </tr></thead>
         <tbody>
           {visibles.map((l, i) => {
-            const g = groupe && !colTri ? groupe(l) : null;
-            const gAvant = g && i > 0 ? groupe(visibles[i - 1]) : null;
+            const g = groupeActif ? groupeActif(l) : null;
+            const gAvant = g && i > 0 ? groupeActif(visibles[i - 1]) : null;
             const inter = g && (!gAvant || gAvant.cle !== g.cle) ? <tr key={'g:' + g.cle} className="n-tt-intertitre" data-tt-groupe={g.cle}>
               <th scope="colgroup" colSpan={(cases ? 2 : 1) + colsVues.length + (menuLigne ? 1 : 0)} className="n-tt-intertitre-th">{titreGroupe(g)}</th></tr> : null;
             const coche = sel.has(l.cle); const grise = !cochable(l) && (A || l.grise); const m = menuDe(l); const st = statutDe(l);
@@ -691,9 +747,21 @@ export function TableauTravail({ id, titre = '', compte = '', onCompte = null, m
   // dans la grille (mêmes lignes, même sélection, même ouverture) ; sans elle, la carte générique d'ici.
   // (24 nov., lot visuel-annonces) Une grille d'inventaire VIRTUALISÉE (src/natif/visuel/GrilleInventaire.jsx) quand l'écran donne la
   // hauteur de sa carte (`carteCorps`) : des centaines de cartes, seules celles près de l'écran sont montées, rien ne saute.
-  const grilleVue = carteGrille ? (carteCorps ? (
+  // (31 déc.) Le compte sur chaque carte dès que plusieurs comptes sont mêlés ; le « ⋯ » de la ligne aussi en grille (mêmes gestes).
+  const caseCarte = (l) => (ordinateur && tetiere ? <label className="px-carte-case" onClick={(e) => e.stopPropagation()} onKeyDown={(e) => e.stopPropagation()}><input type="checkbox" className="n-tt-coche" checked={sel.has(l.cle)} disabled={!cochable(l)} aria-label={tr('tableau.cocher', { titre: l.titre || '' })} onChange={(e) => basculer(l, e.nativeEvent)}/></label> : null);
+  const menuCarte = (l) => { const m = ordinateur && menuLigne ? menuDe(l) : []; return m.length ? <span className="n-tt-ancre px-carte-plus" data-tt-ancre="" onClick={(e) => e.stopPropagation()} onKeyDown={(e) => e.stopPropagation()}>
+    <button type="button" data-n-famille="rond" className="n-tt-bouton n-tt-bouton-icone n-tt-plus" aria-label={tr('tableau.actionsDe', { titre: l.titre || '' })} aria-haspopup="true" aria-expanded={menu === 'ligne:' + l.cle ? 'true' : 'false'} data-tt-plus={l.cle} onClick={() => setMenu((x) => (x === 'ligne:' + l.cle ? '' : 'ligne:' + l.cle))}>{ic('more', 18)}</button>
+    <Deroulant ouvert={menu === 'ligne:' + l.cle} onFermer={fermerMenu} libelle={tr('tableau.actionsDe', { titre: l.titre || '' })} droite haut flottant>
+      <div className="n-tt-pop-liste" role="menu">{m.map((x) => <ChoixMenu key={x.cle} choisi={false} libelle={x.libelle} indisponible={!!x.indisponible} raison={x.raison || ''} onClick={() => { setMenu(''); x.onClick(); }} attrs={{ 'data-tt-plus-choix': x.cle, 'data-tt-plus-permis': x.indisponible ? 'non' : undefined }}/>)}</div>
+    </Deroulant></span> : null; };
+  const compteCarte = (l) => (comptesVus > 1 ? l.compteArticle || '' : '');
+  const paquetsGrille = grouperVu ? (() => { const ps = []; for (const l of affichees) { const g = grouperVu(l); const d = ps[ps.length - 1]; if (d && d.g.cle === g.cle) d.ls.push(l); else ps.push({ g, ls: [l] }); } return ps; })() : null;
+  const grilleVue = paquetsGrille && carteGrille && carteCorps ? <>{paquetsGrille.map((p) => <section key={p.g.cle} className="px-paquet" data-tt-groupe={p.g.cle}><h2 className="px-paquet-t">{titreGroupe(p.g)} <span>{p.ls.length}</span></h2>
+    <GrilleInventaire items={p.ls} cle={(l) => l.cle} corps={carteCorps} min={200} gap={16} className="n-tt-grille-ecran" attrs={{ 'data-tt-grille': '' }}
+      rendu={(l, i, rv) => carteGrille(l, { coche: sel.has(l.cle), cochable: cochable(l), basculer, ouvrir, selection: !!A || sel.size > 0, revele: rv, plus: menuCarte(l), compte: compteCarte(l), case: caseCarte(l) })}/></section>)}</>
+  : carteGrille ? (carteCorps ? (
     <GrilleInventaire items={affichees} cle={(l) => l.cle} corps={carteCorps} min={200} gap={16} className="n-tt-grille-ecran" attrs={{ 'data-tt-grille': '' }}
-      rendu={(l, i, rv) => carteGrille(l, { coche: sel.has(l.cle), cochable: cochable(l), basculer, ouvrir, selection: !!A || sel.size > 0, revele: rv })}/>
+      rendu={(l, i, rv) => carteGrille(l, { coche: sel.has(l.cle), cochable: cochable(l), basculer, ouvrir, selection: !!A || sel.size > 0, revele: rv, plus: menuCarte(l), compte: compteCarte(l), case: caseCarte(l) })}/>
   ) : (
     <div className="n-tt-grille n-tt-grille-ecran" data-tt-grille="">
       {visibles.map((l) => <React.Fragment key={l.cle}>{carteGrille(l, { coche: sel.has(l.cle), cochable: cochable(l), basculer, ouvrir, selection: !!A || sel.size > 0 })}</React.Fragment>)}
@@ -770,13 +838,13 @@ export function TableauTravail({ id, titre = '', compte = '', onCompte = null, m
   const corps = lignes === undefined ? (ordinateur && vue === 'grille' && carteGrille && carteCorps
       ? <GrilleInventaire items={undefined} attente={12} corps={carteCorps} min={200} gap={16} className="n-tt-grille-ecran" attrs={{ 'data-tt-grille': '' }}/>
       : baseKOTT ? <p className="n-tt-pas-su" data-tt-pas-su="base"><b aria-hidden="true">—</b>{' '}{tr('ee.liste.pasLue')}</p>   /* (17 déc., audit F2) rien n'arrivera */
-      : <Attente forme="rangees" n={6} vignette={ordinateur ? 0 : 56} titre/>)
+      : ordinateur && tetiere ? <AttenteListe tete={false} photos={vue === 'grille'}/> : <Attente forme="rangees" n={6} vignette={ordinateur ? 0 : 56} titre/>)
     : lignes === null ? <Vide icone={ic('cloudOff', 40)} phrase={pasSu || tr('tableau.pasSu')} action={actionPasSu}/>
     // (16 déc., onboarding) AUCUNE ligne du tout : ce n'est pas la recherche ni le filtre (les statuts cochés par défaut
     // faisaient dire « Rien ne correspond à ta recherche ou à ton filtre » à un compte neuf). La phrase du tableau vide.
     //   Aucun site relié (prouvé, src/aucunCompte.js) : LE geste « Relier un compte », comme au téléphone.
     : !lignes.length ? <div data-tt-vide={aucunSite ? 'relier' : 'aucune'}><Vide icone={ic(aucunSite ? 'link' : iconeVide, 40)} phrase={vide || tr('tableau.vide')}
-        action={aucunSite ? <Bouton variante={ordinateur ? "plein" : "teinte"} onClick={() => { try { window.dispatchEvent(new CustomEvent('vrm:aller', { detail: '?tab=messites' })); } catch (_) {} }} attrs={{ 'data-tt-relier': '' }}>{tr('commun.relierCompte')}</Bouton> : actionVide}/></div>
+        action={aucunSite ? <Bouton variante={ordinateur ? "plein" : "teinte"} onClick={() => { try { window.dispatchEvent(new CustomEvent('vrm:aller', { detail: '?tab=messites' })); } catch (_) {} }} attrs={{ 'data-tt-relier': '' }}>{tr('commun.relierCompte')}</Bouton> : actionVide}/>{aucunSite && ordinateur ? <EtapesVide centre arrive={tr('va.a.tout')}/> : null}</div>
     // (12 déc., onglets-justes P11 — « Rien ne correspond à ta recherche » alors que personne n'a rien tapé) Les statuts cochés AU
     // DÉPART ne sont pas un filtre de l'utilisateur, et une liste VIDE n'est jamais la faute d'un filtre : la phrase du vide.
     : !affichees.length ? (() => { const filtreLui = lignes.length > 0 && (!!q || (nStatuts > 0 && !memeStatuts(statutsSel, statutsDefaut)));
@@ -786,12 +854,17 @@ export function TableauTravail({ id, titre = '', compte = '', onCompte = null, m
 
   const feuilleTel = (cle, titreF, contenu) => <Feuille ouverte={!ordinateur && menu === cle} onFermer={fermerMenu} titre={titreF} attrs={{ 'data-tt-feuille': cle }}>{contenu}</Feuille>;
   return (
-    <div className={cx('n-tt', ordinateur ? 'n-tt-ordi' : 'n-tt-tel')} ref={refRacine} data-tt={id} data-tt-vue={ordinateur ? vue : 'tel'} data-tt-etat={lignes === undefined ? 'lecture' : lignes === null ? 'passu' : 'lu'} data-tt-groupes={groupe && !colTri ? '1' : undefined} {...(attrs || {})}>
+    <div className={cx('n-tt', ordinateur ? 'n-tt-ordi' : 'n-tt-tel')} ref={refRacine} data-tt={id} data-tt-vue={ordinateur ? vue : 'tel'} data-tt-etat={lignes === undefined ? 'lecture' : lignes === null ? 'passu' : 'lu'} data-tt-groupes={groupeActif ? '1' : undefined} data-px={tetiere ? '1' : undefined} {...(attrs || {})}>
       <Page titre={titre} plein={barreSel || plein}>
         {/* (20 nov., capture de Julien : « Tous les comptes » coupé, le segmenté caché sous l'en-tête, des rangées qui passent
             au-dessus) La tête du tableau est UN bloc collant, opaque, sous la barre de titre : rien ne la recouvre, rien ne passe dessus. */}
+        {ordinateur && tetiere ? tetiere({ lignes: liste, lu: Array.isArray(lignes) ? true : lignes === null ? null : undefined, nOnglet: (cle) => { const o = (ongletsStatut || []).find((x) => x.cle === cle); return o ? liste.filter((l) => !o.statuts.length || o.statuts.includes(l.statut)).length : null; } }) : null}
         <div className="n-tt-colle" data-tt-colle="">
           {tete}
+          {ordinateur && ongletsStatut ? <div className="n-vt-segment px-onglets" data-px-onglets=""><div className="n-segmente" role="tablist" aria-label={tr('tableau.statut')}>
+            {ongletsStatut.map((o) => ({ o, n: nDe(o), on: memeStatuts(statutsSel, o.statuts) })).filter((x, i) => x.on || i === 0 || x.n > 0).map(({ o, n, on }) => <button key={o.cle} type="button" role="tab" className="n-segmente-choix" aria-selected={on ? 'true' : 'false'}
+              data-px-onglet={o.cle} data-px-onglet-n={Array.isArray(lignes) && (n || !zeroPasSu) ? String(n) : ''} onClick={() => setStatutsSel(new Set(o.statuts))}><span className="n-segmente-libelle">{o.libelle}</span>{Array.isArray(lignes) ? <span className="n-segmente-n">{!n && zeroPasSu ? '—' : n}</span> : null}</button>)}
+          </div></div> : null}
           {avantOutils}
           {outils}
           {/* (14 déc., simplifier 2) Les pilules ne se posent que s'il y a un CHOIX : « Tous 0 » seule ne filtre rien. */}

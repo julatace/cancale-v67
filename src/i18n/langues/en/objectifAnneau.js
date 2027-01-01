@@ -22,5 +22,6 @@ export default {
   "oma.invalideVentes": "A whole number greater than 0.",
   "oma.enregistrer": "Save",
   "oma.retirer": "Remove the goal",
-  "oma.nVentes": { "one": "{n} sale", "other": "{n} sales" }
+  "oma.nVentes": { "one": "{n} sale", "other": "{n} sales" },
+  "oma.pasLuN": {"one": "{n} not read yet", "other": "{n} not read yet"}
 };

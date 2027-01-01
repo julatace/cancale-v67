@@ -13,6 +13,7 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Interrupteur as InterrupteurVRM } from '../natif/Interrupteur.jsx';
 import { tr, date as dateLoc, dateRelative, monnaie, nombre } from '../i18n/index.js';
+import { confirmer } from '../confirmer.js';   // (31 déc.) la feuille de VRM, jamais la boîte du navigateur
 import { useLangue } from '../i18n/react.js';
 import { EtatPanne } from '../composants/EtatPanne.jsx';
 import Pourquoi from '../composants/PourquoiReplie.jsx';
@@ -166,7 +167,7 @@ function FicheMembre({ api, g, m, onFerme, onFait, FermeAuRetour }) {
         <button type="button" className="gp-btn gp-btn-1" disabled={occupe} onClick={() => faire({ action: 'pro-decider', membre: m.id, oui: true }, tr('gp.m.accepteFait', { nom: m.nom }), true)} data-gp-fiche-accepter>{tr('gp.m.accepter')}</button>
       </> : <>
         {(proprio || role !== 'coach') && <button type="button" className="gp-btn gp-btn-danger" disabled={occupe}
-          onClick={() => { if (window.confirm(tr('gp.fiche.retirerConfirmer', { nom: m.nom }))) faire({ action: 'pro-retirer', membre: m.id }, tr('gp.fiche.retireFait', { nom: m.nom }), true); }} data-gp-fiche-retirer>{tr('gp.fiche.retirer')}</button>}
+          onClick={async () => { if ((await confirmer(tr('gp.fiche.retirerConfirmer', { nom: m.nom }), { ok: tr('gp.fiche.retirer'), danger: true }))) faire({ action: 'pro-retirer', membre: m.id }, tr('gp.fiche.retireFait', { nom: m.nom }), true); }} data-gp-fiche-retirer>{tr('gp.fiche.retirer')}</button>}
         {proprio && <button type="button" className="gp-btn gp-btn-2" disabled={occupe}
           onClick={() => faire({ action: 'pro-role', membre: m.id, role: role === 'coach' ? 'membre' : 'coach' }, tr(role === 'coach' ? 'gp.fiche.plusCoachFait' : 'gp.fiche.coachFait', { nom: m.nom }), true)} data-gp-fiche-role={role === 'coach' ? 'membre' : 'coach'}>
           {tr(role === 'coach' ? 'gp.fiche.retirerCoach' : 'gp.fiche.nommerCoach')}</button>}
@@ -199,7 +200,7 @@ function Reglages({ api, g, onFerme, onFait, FermeAuRetour }) {
     if (!r.ok) { setMsg(r.message || pasSu()); return; }
     onFait(tr('gp.reg.enregistre'), true);
   };
-  const autre = async (action, confirmer, ok) => { if (!window.confirm(confirmer)) return; const r = await api({ action, groupe: g.id }); onFait(r.ok ? ok : (r.message || pasSu()), r.ok); };
+  const autre = async (action, question, fait, ok, danger = false) => { if (!(await confirmer(question, { ok, danger }))) return; const r = await api({ action, groupe: g.id }); onFait(r.ok ? fait : (r.message || pasSu()), r.ok); };
   const champ = (c, lib, max, multi, lignes) => <div className={'gp-champ' + (vu && err(c) ? ' gp-champ-ko' : '')}>
     <div className="gp-champ-tete"><label htmlFor={'gp-reg-' + c}>{lib}</label><span className="gp-compteur" aria-hidden="true">{Array.from(v[c]).length}/{max}</span></div>
     {multi ? <textarea id={'gp-reg-' + c} rows={lignes} value={v[c]} onChange={(e) => setV({ ...v, [c]: e.target.value })} aria-invalid={vu && err(c) ? 'true' : undefined} data-gp-reg={c} />
@@ -220,9 +221,9 @@ function Reglages({ api, g, onFerme, onFait, FermeAuRetour }) {
     {msg && <p className="gp-erreur gp-erreur-bloc" role="alert">{msg}</p>}
     <section className="gp-zone-danger" aria-labelledby="gp-danger-t"><h3 id="gp-danger-t" className="gp-champ-libelle">{tr('gp.reg.avance')}</h3>
       <div className="gp-danger-ligne"><div><b>{tr('gp.reg.nouveauCode')}</b><small>{tr('gp.reg.nouveauCodeAide')}</small></div>
-        <button type="button" className="gp-btn gp-btn-2 gp-petit" onClick={() => autre('accomp-code', tr('gp.reg.nouveauCodeConfirmer'), tr('gp.reg.nouveauCodeFait'))} data-gp-nouveau-code>{tr('gp.reg.changer')}</button></div>
+        <button type="button" className="gp-btn gp-btn-2 gp-petit" onClick={() => autre('accomp-code', tr('gp.reg.nouveauCodeConfirmer'), tr('gp.reg.nouveauCodeFait'), tr('gp.reg.changer'))} data-gp-nouveau-code>{tr('gp.reg.changer')}</button></div>
       <div className="gp-danger-ligne"><div><b>{tr('gp.reg.fermer')}</b><small>{tr('gp.reg.fermerAide')}</small></div>
-        <button type="button" className="gp-btn gp-btn-danger gp-petit" onClick={() => autre('accomp-fermer', tr('gp.reg.fermerConfirmer', { nom: g.nom }), tr('gp.reg.fermeFait', { nom: g.nom }))} data-gp-fermer-groupe>{tr('gp.reg.fermerBouton')}</button></div>
+        <button type="button" className="gp-btn gp-btn-danger gp-petit" onClick={() => autre('accomp-fermer', tr('gp.reg.fermerConfirmer', { nom: g.nom }), tr('gp.reg.fermeFait', { nom: g.nom }), tr('gp.reg.fermerBouton'), true)} data-gp-fermer-groupe>{tr('gp.reg.fermerBouton')}</button></div>
     </section>
   </Feuille>;
 }
@@ -300,7 +301,7 @@ function PageAdhesion({ api, a, photo, onRetour, onFait, version = 0 }) {
   const fiche = f && typeof f === 'object' ? f : null;
   // (26 déc.) « Visible pour tout le monde » : SA réponse, à part de « dans mon groupe ». Elle a besoin de ses chiffres partagés : dit et demandé d'abord.
   const pourTous = async (oui) => {
-    if (oui && a.partage === 'rien') { if (!window.confirm(tr('ra.acc.partageAussi'))) return; const p = await api({ action: 'accomp-partage', adhesion: a.id, partage: 'chiffres' }); if (!p.ok) { onFait(p.message || pasSu()); return; } onFait('', p.niveau); }
+    if (oui && a.partage === 'rien') { if (!(await confirmer(tr('ra.acc.partageAussi'), { ok: tr('pm.partager') }))) return; const p = await api({ action: 'accomp-partage', adhesion: a.id, partage: 'chiffres' }); if (!p.ok) { onFait(p.message || pasSu()); return; } onFait('', p.niveau); }
     setOccupe(true); const r = await api({ action: 'ann-accord', adhesion: a.id, tous: oui }); setOccupe(false);
     onFait(r.ok ? tr(oui ? 'ra.acc.ouiFait' : 'ra.acc.nonFait') : (r.message || pasSu())); relireFiche();
   };
@@ -311,7 +312,7 @@ function PageAdhesion({ api, a, photo, onRetour, onFait, version = 0 }) {
     onFait(r.ok ? tr(p === 'rien' ? 'gp.a.partageRienFait' : 'gp.a.partageFait') : (r.message || pasSu()), r.ok ? r.niveau : undefined); };
   const vitrine = async (cl, an) => { setOccupe(true); const r = await api({ action: 'pro-vitrine', adhesion: a.id, classement: cl, analyses: an }); setOccupe(false);
     onFait(r.ok ? tr('gp.a.vitrineFait') : (r.message || pasSu())); };
-  const quitter = async () => { if (!window.confirm(tr('gp.a.quitterConfirmer', { nom: a.nom }))) return; const r = await api({ action: 'accomp-quitter', adhesion: a.id }); onFait(r.ok ? tr('gp.a.quitteFait', { nom: a.nom }) : (r.message || pasSu()), undefined, true); };
+  const quitter = async () => { if (!(await confirmer(tr('gp.a.quitterConfirmer', { nom: a.nom }), { ok: tr('gp.a.quitter'), danger: true }))) return; const r = await api({ action: 'accomp-quitter', adhesion: a.id }); onFait(r.ok ? tr('gp.a.quitteFait', { nom: a.nom }) : (r.message || pasSu()), undefined, true); };
   const onglets = accepte ? ['classement', 'analyses', 'partage', 'regles'] : ['partage', 'regles'];
   return <article className="gp-page" data-gp-adhesion={a.id} data-gp-statut={a.ferme ? 'ferme' : a.statut}>
     <Retour onClick={onRetour} libelle={tr('cs.o.groupes')} />

@@ -47,7 +47,9 @@ const cleGarde = (o, avecCapte) => { try { const u = o && typeof o.uid === 'func
 const gardee = (o, avecCapte) => { const k = cleGarde(o, avecCapte); const g = k ? _derniere.get(k) : null; return g && Date.now() - g.at < GARDE_MS ? g : null; };
 const garder = (o, avecCapte, champ, v) => { const k = cleGarde(o, avecCapte); if (!k) return; const g = _derniere.get(k) || { at: 0 }; g[champ] = v; g.at = Date.now(); _derniere.set(k, g); };
 
-export function useLectures(o, { avecCapte = true } = {}) {
+// (29 déc., revue Aujourd'hui) `avecJournal` : le journal de VRM (`/api/compte?mode=journal`, une fonction serveur) n'est lu que par un
+// écran qui le montre — Aujourd'hui ne le montre plus (sa grille d'avant n'est plus rendue) : il ne le relit plus à chaque visite.
+export function useLectures(o, { avecCapte = true, avecJournal = true } = {}) {
   const g0 = gardee(o, avecCapte);
   const [journal, setJournal] = React.useState(g0 ? g0.journal : undefined), [capte, setCapte] = React.useState(g0 ? g0.capte : undefined), [extras, setExtras] = React.useState(g0 ? g0.extras : undefined);
   const lireReleve = () => { try { const x = o ? o.load('vrm_stats_ventes', null) : null; return x && Array.isArray(x.l) ? x.l : null; } catch (_) { return null; } };
@@ -61,7 +63,7 @@ export function useLectures(o, { avecCapte = true } = {}) {
     // Les trois lectures EN MÊME TEMPS (chacune sa panne : une ratée ⇒ null pour elle seule, pas su). Une lecture ratée ne remplace
     // jamais une valeur gardée par null en mémoire : seule une réponse lue est gardée.
     const poser = (champ, set, v) => { if (!vivant) return; set(v); if (v != null) garder(o, avecCapte, champ, v); };
-    (async () => {
+    if (avecJournal) (async () => {
       try { const r = await fetch('/api/compte?mode=journal', { headers: o.entete() }); const j = r.ok ? await r.json().catch(() => null) : null; poser('journal', setJournal, j && Array.isArray(j.evenements) ? j.evenements : null); } catch (_) { if (vivant) setJournal(null); }
     })();
     if (avecCapte) (async () => { try { const rows = await o.lireTout(SELECT_JOURNAL_CAPTE); poser('capte', setCapte, Array.isArray(rows) ? rows : null); } catch (_) { if (vivant) setCapte(null); } })();

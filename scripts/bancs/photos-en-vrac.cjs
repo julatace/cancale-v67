@@ -246,7 +246,8 @@ async function parcours(browser, { nom, largeur, tactile, sombre, calme }) {
       // la pointure : le jeu n'a pas d'étiquette, c'est SA saisie (jamais devinée)
       for (const q of ['taille-autre', 'taille']) { const t = page.locator(`[data-se-relu] [data-na-saisie="${q}"]`); if (await t.count()) { if ((await t.inputValue()) === '') await t.fill('42'); break; } }
       if (i === 0 && !PROUVE) console.log('     (IA appelée ' + (await page.evaluate(() => window.__iaAppels)) + ' fois ; fiche 1 : ' + JSON.stringify(await page.evaluate(() => [...document.querySelectorAll('[data-se-relu] [data-na-champ]')].map((c) => c.getAttribute('data-na-champ') + '=' + ((c.querySelector('input,textarea') || {}).value || (c.querySelector('.na-rangee-val') || {}).textContent || (c.querySelector('[aria-pressed="true"],[aria-checked="true"]') || {}).textContent || '∅')))) + ')');
-      await toucher(page, tactile, '[data-se-valider]'); await page.waitForSelector('[data-se-vue="grille"]');
+      await toucher(page, tactile, '[data-se-valider]'); await page.waitForTimeout(400); if (await page.$('[data-se-vue="article"]')) await toucher(page, tactile, '[data-se-retour]');   // (31 déc.) valider mène au suivant à vérifier : retour à la grille
+    await page.waitForSelector('[data-se-vue="grille"]');
     }
     if (!PROUVE) console.log('     (états après sa relecture : ' + (await page.evaluate(() => [...document.querySelectorAll('[data-se-art]')].map((e) => e.getAttribute('data-se-etat')).join(','))) + ')');
     // (l'IA de Chrome, simulée, a posé catégorie et état ; lui a relu chaque article et posé la pointure)

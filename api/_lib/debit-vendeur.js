@@ -25,6 +25,9 @@ export const DEBITS = {
   // (17 déc., securite-serveur, S3-7) « ce compte Vinted est-il déjà relié ailleurs ? » : l'app demande UNE fois par compte
   // Vinted vu dans le Chrome du vendeur ; au-delà, c'est quelqu'un qui teste des identifiants en série.
   'vinted-pris': { parMinute: 10, parHeure: 20 },
+  // (30 déc., revue onboarding) relier un compte Vinted par son jeton (`/api/vinted-connect`) : l'extension le fait une fois par
+  // compte et par visite, Vinted est appelé à chaque fois ; au-delà, c'est une boucle ou quelqu'un qui essaie des jetons en série.
+  'vinted-connect': { parMinute: 10, parHeure: 60 },
   // (18 déc., anti-abus) Les routes à SESSION qui coûtaient sans frein :
   // la recherche des points relais (3 miroirs Overpass en course par appel : une boucle ferait bannir l'adresse de
   // Vercel chez OpenStreetMap, pour tous) — l'écran cherche une ville à la fois ;
@@ -141,6 +144,10 @@ export const DEBITS_PUBLICS = {
 // (Les photos de profil publiques n'en ont pas besoin : adresse SIGNÉE, 10 min, refusée sans lire la base.)
 export const DEBITS_PUBLICS_ROUTE = {
   qr: { ip: { parMinute: 90, parHeure: 900 } },
+  // (29 déc., revue sécurité v18) `/api/push` « renouveler » SANS session (le service worker, app fermée) : un appareil se
+  // renouvelle quelques fois par mois ; un script qui essaie des points d'envoi en série est arrêté (par adresse, et par
+  // ancien point d'envoi présenté).
+  'push-renouveler': { ip: { parMinute: 5, parHeure: 20 }, jeton: { parMinute: 2, parHeure: 6 } },
 };
 export function ipDe(req) {
   const h = (req && req.headers) || {};

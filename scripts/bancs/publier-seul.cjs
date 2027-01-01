@@ -42,6 +42,11 @@ const servir = () => new Promise((ok) => { const s = http.createServer((req, res
     for (const [l, h, tact] of [[390, 844, true], [1512, 900, false]]) for (const theme of ['light', 'dark']) {
       const ctx = await nav.newContext({ viewport: { width: l, height: h }, hasTouch: tact, isMobile: tact, deviceScaleFactor: tact ? 2 : 1 });
       const p = await ctx.newPage(); const err = []; p.on('pageerror', (e) => err.push(String(e)));
+      // (1er janv. 2027) « Ton choix pour l'état » (27 déc., src/publier/etatChoisiLecture.js) vit dans ces réglages et lit SA ligne
+      // `vrm_etat_ia` : servie ici, à sa forme (jamais choisie ⇒ aucune ligne). CETTE ligne et CETTE projection seulement ; toute autre
+      // requête vers la base reste refusée et rougit le banc (_garde-reseau.cjs).
+      await p.route((u) => u.pathname === '/rest/v1/app_data' && u.searchParams.get('id') === 'eq.vrm_etat_ia' && u.searchParams.get('select') === 'mode:data->>mode,etat:data->>etat',
+        (r) => (r.request().method() === 'GET' ? r.fulfill({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: '[]' }) : r.fallback()));
       await p.goto(`http://127.0.0.1:${PORT}/?theme=${theme}`); await p.waitForSelector('[data-banc-pret]');
       await p.waitForSelector('[data-na-seul="publie"]', { timeout: 8000 }).catch(() => {});
       const t = `${l}-${theme}`;

@@ -45,7 +45,7 @@ const MIGRES = [
   // (13 déc., constat 32 — mesuré en anglais à 390 px : Notifications, le compte relié, Sites affichés, Communauté restaient en
   // français) Ces écrans passent ENTIÈREMENT par tr() ; une phrase qui y revient en dur rougit F1.
   ['src/CompteRelie.jsx', ['*']], ['src/ChoixPlateformes.jsx', ['*']], ['src/communaute/Communaute.jsx', ['*']],
-  ['src/ecrans/Reglages.jsx', ['BilanMoisSetting', 'SemaineMailSetting', 'MailEssaiSetting', 'PushPrefsSetting', 'PushSetting', 'NumerosSetting', 'NumeroEcritSetting', 'DoubleVerification']],
+  ['src/ecrans/Reglages.jsx', ['BilanMoisSetting', 'SemaineMailSetting', 'MailEssaiSetting', 'PushPrefsSetting', 'PushSetting', 'NumerosSetting', 'NumeroEcritSetting', 'DoubleVerification', 'EmailsSetting']],   // (29 déc., revue e-mails #5) + l'onglet Adresses
   ['src/Accueil.jsx', ['*']],
   ['src/notifications/ChoixNotifs.jsx', ['*']],   // (21 déc., notifications-reglages) « Tes notifications » (remplace LigneFamilleNotif) : aperçus compris
   ['src/natif/ecrans/StatsAchats.jsx', ['*']],   // (13 déc., stats-achats) Statistiques d'achats
@@ -97,7 +97,11 @@ const MIGRES = [
   ['src/App.jsx', ['AuthScreen', 'CaptchaConnexion', 'LiensLegaux', 'titreEcran', 'SideBar',
     // (7 déc., revue textes/boutons) feuilles partagées, synchronisation, rappels, notes, corbeille, déconnexion, fraîcheur
     'AskTextSheet', 'ListeVerif', 'ConfirmHost', 'PanneauSync', 'BoutonRappel', 'HoteRappels', 'GESTES_RAPPEL', 'editerNotePaire', 'restaurerCorbeille',
-    'gesteCorbeille', 'pointAvant', 'seDeconnecter', 'authSetPassword', 'nomAppareil', 'FraicheurAnnonces', 'CAPACITES_DITES', 'quandTr', 'depuisTr']],
+    'gesteCorbeille', 'pointAvant', 'seDeconnecter', 'authSetPassword', 'nomAppareil', 'FraicheurAnnonces', 'CAPACITES_DITES', 'quandTr', 'depuisTr',
+    // (29 déc., revue coque) la coque : aperçu sans abonnement, liaison de l'extension, confirmation d'adresse, photos bloquées,
+    // inventaire hors ligne, pastilles de navigation (lecteur d'écran)
+    'ApercuSansAbonnement', 'BandeauLiaison', 'BandeauConfirmationAdresse', 'PhotosBloquees', 'BlocInventaireHorsLigne', 'BadgeNav']],
+  ['src/RapportExtension.jsx', ['BoutonRapportExtension', 'FileReseauExt']],   // (29 déc., revue coque) le rapport et les gestes en attente de réseau
   // (4 déc.) La connexion a quitté App.jsx : sans cette ligne, F1 ne la regardait plus (le --prouve réparé l'a montré).
   ['src/ecrans/Connexion.jsx', ['AuthScreen', 'CaptchaConnexion', 'LiensLegaux',
     // (7 déc., fix-premiere-connexion) l'écran du code de double vérification et les erreurs de connexion/inscription.
@@ -625,7 +629,7 @@ if (process.argv.includes('--prouve')) {
     ['un pluriel sans `one` en espagnol', 'src/i18n/langues/es.js', /("reglages\.recherche\.trouves": \{ )one: "[^"]*", /, '$1'],
     ['un texte anglais trois fois trop long', 'src/i18n/langues/en.js', /("nav\.annonces": ")([^"]*)"/, '$1$2 $2 $2 $2 $2 and more words to overflow"'],
     ['« Se déconnecter » remis en dur dans le menu du profil', 'src/profil/MenuProfil.jsx', "tr('profil.deconnexion'),onDeconnexion", "'Se déconnecter',onDeconnexion"],
-    ['un placeholder en dur à la connexion', 'src/ecrans/Connexion.jsx', "placeholder={tr('auth.champ.prenomPlaceholder')}", 'placeholder="Ton prénom (facultatif)"'],
+    ['un placeholder en dur à la connexion', 'src/ecrans/Connexion.jsx', "placeholder={tr('auth.parrain.codePlaceholder')}", 'placeholder="Ton code (facultatif)"'],
     ['une ligne de Paramètres en dur', 'src/ecrans/Reglages.jsx', "lib:tr('reglages.corbeille.lib')", "lib:'Corbeille'"],
     ['une clé appelée mais absente du français', 'src/ecrans/Reglages.jsx', "tr('reglages.recherche.effacer')", "tr('reglages.recherche.effacerTout')"],
     ['la phrase Solo recopiée de travers', 'src/i18n/langues/fr-accueil.js', /("accueil\.offre\.solo\.phrase": "Un compte)/, '$1 et demi'],

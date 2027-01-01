@@ -216,7 +216,10 @@ export function candidatsEnAttente({ cible = {}, ouvertes = [], prises = new Set
 //     pas un doute, c'est « pas su » : aucun N° posé à ce passage, aucune question ; lue sans filigrane ⇒ `aucune`.
 //   Plus jamais `attendre` (la question « C'est celle-ci ? ») : `candidats` n'est plus lu ici (gardé dans la signature : les
 //   appels existants le passent encore). Une réponse « oui » DÉJÀ donnée avant le 11 déc. reste honorée (son geste passé).
-export const LECTURE_MAX_MS = 72 * 3600e3;   // au-delà, une annonce jamais lue reçoit son N° neuf (dit dans la passation)
+// (30 déc., Julien : « il faut quand même que l'article ait un numéro automatique ») 6 h depuis la MISE EN LIGNE, plus 72 h : l'extension
+// lit une couverture en quelques minutes ; au-delà, le N° neuf est donné et le filet <reprise-par-marque> (src/reconnu/regle.js) le
+// remplace par celui de SON dossier si sa marque est lue ensuite (un N° neuf, jamais écrit, sans vente) — jamais un article sans N° 3 jours.
+export const LECTURE_MAX_MS = 6 * 3600e3;   // au-delà, une annonce jamais lue reçoit son N° neuf (dit dans la passation)
 // (14 déc., filigrane-dossiers — src/reconnu/regle.js) `republiables` : Set des id de dossiers marqués dont l'annonce a DISPARU
 // (supprimée, remplacée, pas vendue) — leur republication peut arriver sur N'IMPORTE QUEL compte : ni le compte choisi, ni le
 // lien de l'ancienne annonce ne les écartent (sinon le N° neuf partait avant que l'extension ait lu la marque).

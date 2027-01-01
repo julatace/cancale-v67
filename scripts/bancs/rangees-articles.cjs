@@ -5,12 +5,12 @@
 //    node scripts/bancs/rangees-articles.cjs     (BANC_DIST=<dist> · SHOTS=<dossier> · VUES=1512-sombre,1512-clair,390-sombre)
 //
 //  Vrai `dist/`, base de démonstration INVENTÉE (`_base-demo-v4`, UN compte). Jugé par les attributs et les boîtes, jamais un libellé :
-//    A1 · Achats « Liste » (1512) : les colonnes de Kops, dans l'ordre — Article · Transporteur · Point relais · Statut · Commandé le
-//         (plus de colonne Prix : le prix est SOUS le titre, `data-tt-prix-article`) ; chaque cellule alignée sur son en-tête ; le titre
-//         sur UNE ligne ; le moment écrit par `data-tt-quand` ;
-//    A2 · Ventes (1512, le tableau de travail) : le titre sur une ligne, la date par `data-tt-quand`, AUCUN point relais (13 déc.) ;
+//    A1 · Achats (1512), « En livraison » et « Vente finalisée » : la rangée unique du 30 déc. (`[data-ra]`) — une par achat, ni tableau ni
+//         carte par point ; photo de 56 px (31 déc., « trois lignes qui respirent », 86 px, docs/passation/2026-12-31-relier-achats.md), titre sur UNE ligne, taille et date entières, état écrit, tout aligné d'une rangée à l'autre ;
+//    A2 · Ventes (1512, le tableau de travail) : le titre sur une ligne, la date par `data-tt-quand` sur « En route » (31 déc., v19-onglets :
+//         sur « À envoyer » la date de vente est repliée d'office, c'est la date LIMITE qui est écrite), AUCUN point relais (13 déc.) ;
 //    A3 · Annonces (1512) : le titre sur une ligne (jugé quand la base en montre) ;
-//    B1 · Achats au téléphone (390) : sous le titre de chaque achat en route, la ligne `data-tt-meta` porte le prix ;
+//    B1 · Achats au téléphone (390), « En livraison » : la même rangée, mêmes règles ;
 //    C  · partout : UN seul compte ⇒ le compte ne s'écrit sur AUCUNE rangée (la même phrase sur chaque ligne, CLAUDE.md §7).
 //  Un banc ne meurt pas, il rapporte : une ligne par défaut, code de sortie 1.
 // ════════════════════════════════════════════════════════════════════════════
@@ -27,11 +27,32 @@ const SHOTS = process.env.SHOTS || '';
 const VUES = String(process.env.VUES || '1512-sombre,1512-clair,390-sombre').split(',').filter(Boolean);
 const IPHONE = (pw.devices && pw.devices['iPhone 13']) || {};
 
+// Les rangées d'une liste d'Achats : ce qui est peint, en boîtes et en attributs.
+const LIRE_RANGEES = (sel) => {
+  const vu = (e) => e.getClientRects().length > 0, b = (e) => { const r = e.getBoundingClientRect(); return { g: Math.round(r.left), d: Math.round(r.right), h: Math.round(r.height) }; };
+  const L = [...document.querySelectorAll(sel)].filter(vu), R = L.flatMap((l) => [...l.querySelectorAll('[data-ra]')]).filter(vu);
+  return { enfants: L.reduce((n, l) => n + [...l.children].filter(vu).length, 0), autres: L.reduce((n, l) => n + l.querySelectorAll('[role="table"], [data-av-tt-tete], [data-av-arrivee]').length, 0),
+    rangs: R.map((r) => { const ph = r.querySelector('[data-ra-photo]'), ti = [...r.querySelectorAll('.ra-titre')], ta = [...r.querySelectorAll('.ra-taille')], da = r.querySelector('.ra-date'), et = r.querySelector('[data-ra-etat]'), B = b(r);
+      return { cle: r.getAttribute('data-av-tuile'), g: B.g, d: B.d, photo: ph ? b(ph) : null, titreG: ti[0] ? b(ti[0]).g : null, titre: ti.length ? Math.max(...ti.map((x) => b(x).h)) : 99, texte: ti.every((x) => x.textContent.trim()),
+        coupe: [...ta, ...(da ? [da] : [])].some((x) => x.scrollWidth > x.clientWidth + 1 && getComputedStyle(x).display !== 'inline' || b(x).d > B.d + 1), date: da ? b(da).d : null, etat: et ? et.textContent.trim() : '', etatD: et ? b(et).d : null }; }) };
+};
+const memes = (l) => new Set(l.filter((x) => x != null)).size <= 1;
+let dire = () => {};
+function jugerRangees(L, nom) {
+  const R = L.rangs;
+  dire(R.length > 0 && new Set(R.map((x) => x.cle)).size === R.length && L.enfants === R.length && L.autres === 0, `${nom} : une rangée par achat, ni tableau ni carte (${R.length} rangées, ${L.enfants} blocs, ${L.autres} autres)`);
+  dire(R.length > 0 && R.every((x) => x.texte && x.titre <= 22), `${nom} : le titre sur une ligne (max ${Math.max(0, ...R.map((x) => x.titre))} px)`);
+  dire(R.length > 0 && R.every((x) => x.photo && x.photo.h === 56 && x.photo.d - x.photo.g === 56), `${nom} : la photo de 56 px sur chaque rangée`);
+  dire(R.length > 0 && R.every((x) => !x.coupe), `${nom} : la taille et la date jamais coupées (${R.filter((x) => x.coupe).length} coupées)`);
+  dire(R.length > 0 && R.every((x) => x.etat), `${nom} : l’état écrit sur chaque rangée (${R.filter((x) => !x.etat).length} sans)`);
+  dire(R.length > 0 && R.some((x) => x.date != null) && [R.map((x) => x.g), R.map((x) => x.d), R.map((x) => x.titreG), R.map((x) => x.date), R.map((x) => x.etatD)].every(memes), `${nom} : titres, dates et états alignés d’une rangée à l’autre`);
+}
+
 (async () => {
   await new Promise((r) => P.srv.listen(P.PORT, r));
   const nav = await lancer(pw, { executablePath: '/opt/pw-browsers/chromium', args: ['--no-sandbox', '--no-proxy-server', '--disable-gpu', '--disable-dev-shm-usage', '--renderer-process-limit=1', '--disable-features=site-per-process'] });
   let defauts = 0;
-  const dire = (ok, l) => { console.log(`${ok ? '✅' : '❌'} ${l}`); if (!ok) defauts++; };
+  dire = (ok, l) => { console.log(`${ok ? '✅' : '❌'} ${l}`); if (!ok) defauts++; };
   const base = `${process.env.BANC_URL || `http://localhost:${P.PORT}`}`;
   const aller = async (o, tab) => { await o.pg.goto(`${base}/?tab=${tab}`, { waitUntil: 'domcontentloaded' }).catch(() => {}); await P.pret(o.pg); await o.pg.waitForTimeout(2500); };
   const photo = async (o, nom) => { if (!SHOTS) return; fs.mkdirSync(SHOTS, { recursive: true }); await o.pg.screenshot({ path: path.join(SHOTS, nom + '.png') }).catch(() => {}); };
@@ -48,41 +69,18 @@ const IPHONE = (pw.devices && pw.devices['iPhone 13']) || {};
         // (20 déc., suite-trains) Achats aux six onglets (19 déc.) : tant que les colis ne sont pas lus, « À retirer » montre SON
         // attente (au plus 15 s, `data-av-attente`) ; lus, la règle choisit l'onglet. Les colonnes se jugent sur l'écran posé.
         await o.pg.waitForFunction(() => !document.querySelector('[data-av-attente]'), null, { timeout: 25000 }).catch(() => {});
-        // (26 déc., refonte de l'ordinateur — le dessin validé par Julien) « En livraison » et « À retirer » se rangent PAR POINT, en cartes ; le
-        // tableau des articles (20 déc. : « laisse en liste tout le temps ») reste celui des achats TERMINÉS : c'est là que ses colonnes se jugent.
-        const parPoint = await (async () => { await o.pg.locator('[data-av3-tuile="route"]:visible').first().click({ timeout: 20000 }).catch(() => {}); await o.pg.waitForSelector('.av3 [data-av3-liste="route"]', { timeout: 15000 }).catch(() => {}); await o.pg.waitForTimeout(900);
-          // (29 déc., Julien : « fais le design pour ceux qui sont en livraison… tu peux faire beaucoup mieux ») « En chemin » : UNE
-          // rangée-frise PAR COLIS (`[data-av-ch-rangee]`, src/natif/ecrans/AchatsV3.jsx `RangeeChemin`) ; les cartes par point restent à
-          // « À retirer ». Toujours pas de tableau ici : chaque colis visible a SA rangée, aucune carte par point n'en cache.
-          return o.pg.evaluate(() => { const vis = (sel) => [...document.querySelectorAll(sel)].filter((e) => e.getClientRects().length); const R = vis('.av3 [data-av3-liste="route"] [data-av-ch-rangee][data-av-tuile]');
-            return { rangees: R.length, uniques: new Set(R.map((e) => e.getAttribute('data-av-tuile'))).size, cartes: vis('.av3 [data-av3-liste="route"] [data-av-arrivee]').length, tableau: document.querySelectorAll('[data-av-tt-tete]').length }; }); })();
-        dire(parPoint.rangees >= 1 && parPoint.uniques === parPoint.rangees && parPoint.cartes === 0 && parPoint.tableau === 0, `${vue} · A1 « En livraison » : une rangée-frise par colis, ni carte par point ni tableau (${JSON.stringify(parPoint)})`);
-        for (let essai = 0; essai < 3 && !(await o.pg.$('[data-av-tt-tete]')); essai++) {
-          await o.pg.locator('[data-av3-tuile="termines"]:visible').first().click({ timeout: 20000 }).catch(() => {});
-          await o.pg.waitForSelector('[data-av-tt-tete]', { timeout: 10000 }).catch(() => {});
+        // (30 déc., Julien : « un design pour tout, et arrête de le changer », « un colis par ligne, toutes les informations sur cette ligne » —
+        // docs/passation/2026-12-30-achats-une-rangee.md) la rangée unique d'Achats (`[data-ra]`), à l'ordinateur aussi : plus de tableau à
+        // colonnes, plus de carte par point, plus de prix (il est dans la fiche). « En livraison » puis « Vente finalisée » se jugent pareil.
+        for (const [onglet, listes] of [['route', '[data-av3-liste="route"]'], ['termines', '[data-av3-liste="finalises"], [data-av3-liste="probables"]']]) {
+          for (let essai = 0; essai < 3 && !(await o.pg.$(listes)); essai++) {
+            await o.pg.locator(`[data-av3-tuile="${onglet}"]:visible`).first().click({ timeout: 20000 }).catch(() => {});
+            await o.pg.waitForSelector(listes, { timeout: 15000 }).catch(() => {});
+          }
+          await o.pg.waitForTimeout(1200);
+          await photo(o, `rangees-achats-${onglet}-${vue}`);
+          jugerRangees(await o.pg.evaluate(LIRE_RANGEES, listes), `${vue} · A1 Achats « ${onglet} »`);
         }
-        await o.pg.waitForTimeout(1200);
-        await photo(o, `rangees-achats-${vue}`);
-        const A = await o.pg.evaluate(() => {
-          const tete = document.querySelector('[data-av-tt-tete]');
-          if (!tete) return null;
-          const cols = [...tete.children].map((c) => (String(c.className).match(/av3-tt-(article|prix|transp|point|date|etat)\b/) || [])[1] || '?');
-          const bord = (el) => { const r = el.getBoundingClientRect(); return { g: Math.round(r.left), d: Math.round(r.right) }; };
-          const tb = [...tete.children].map(bord);
-          const rangs = [...document.querySelectorAll('[data-av-tt-rangee]')].filter((r) => r.getClientRects().length);
-          return { cols, n: rangs.length, rangs: rangs.map((r) => {
-            const cells = [...r.children].map(bord);
-            const titre = r.querySelector('.av3-tt-titre');
-            const meta = r.querySelector('[data-tt-meta]');
-            return { prix: /€/.test(r.getAttribute('aria-label') || ''), prixArticle: !!(meta && meta.querySelector('[data-tt-prix-article]')),
-              aligne: cells.length === tb.length && cells.every((c, i) => Math.abs(c.g - tb[i].g) <= 1 && Math.abs(c.d - tb[i].d) <= 1),
-              hTitre: titre ? Math.round(titre.getBoundingClientRect().height) : 99, quand: !!r.querySelector('[data-tt-quand]') }; }) };
-        });
-        dire(!!A && A.cols.join(',') === 'article,transp,point,etat,date', `${vue} · A1 Achats : colonnes Article · Transporteur · Point · Statut · Commandé le (${A ? A.cols.join(',') : 'aucun tableau'})`);
-        dire(!!A && A.n > 0 && A.rangs.every((x) => !x.prix || x.prixArticle), `${vue} · A1 le prix sous le titre de chaque achat (${A ? A.rangs.filter((x) => x.prix && !x.prixArticle).length : '—'} sans, sur ${A ? A.n : 0})`);
-        dire(!!A && A.n > 0 && A.rangs.every((x) => x.aligne), `${vue} · A1 chaque cellule alignée sur son en-tête (${A ? A.rangs.filter((x) => !x.aligne).length : '—'} rangées décalées)`);
-        dire(!!A && A.n > 0 && A.rangs.every((x) => x.hTitre <= 22), `${vue} · A1 le titre sur une ligne (max ${A ? Math.max(0, ...A.rangs.map((x) => x.hTitre)) : '—'} px)`);
-        dire(!!A && A.rangs.some((x) => x.quand), `${vue} · A1 « Commandé le » écrit comme un moment (data-tt-quand)`);
         const ca = await sansCompte(o);
         dire(ca === 0, `${vue} · C Achats : un seul compte ⇒ aucun compte écrit sur les rangées (${ca})`);
         // ── A2 · Ventes
@@ -94,16 +92,23 @@ const IPHONE = (pw.devices && pw.devices['iPhone 13']) || {};
           const lignes = [...document.querySelectorAll('[data-tt-tableau] [data-tt-ligne]')].filter((r) => r.getClientRects().length);
           return { n: lignes.length, hMax: Math.max(0, ...lignes.map((l) => { const t = l.querySelector('.n-tt-article-titre'); return t ? Math.round(t.getBoundingClientRect().height) : 99; })),
             dates: lignes.map((l) => { const c = l.querySelector('[data-tt-col="date"]'); return !c ? 'sans' : c.querySelector('[data-tt-quand]') ? 'quand' : /^—$/.test(c.textContent.trim()) ? 'vide' : 'autre'; }),
+            limites: lignes.filter((l) => l.querySelector('[data-tt-col="limite"]')).length,
             point: document.querySelectorAll('[data-vn="ventes"] [data-av-relais], [data-vn="ventes"] [data-vr-relais]').length,
             prixLus: lignes.filter((l) => { const c = l.querySelector('[data-tt-col="prix"]'); return c && /\d/.test(c.textContent); }).length,
             numsLus: lignes.filter((l) => l.querySelector('[data-tt-col="numero"] .n-plaque')).length };
         });
         dire(V.n > 0 && V.hMax <= 22, `${vue} · A2 Ventes : le titre sur une ligne (${V.n} rangées, max ${V.hMax} px)`);
-        dire(V.n > 0 && V.dates.every((d) => d === 'quand' || d === 'vide'), `${vue} · A2 la date de vente écrite comme un moment, « — » si pas sue (${[...new Set(V.dates)].join(',')})`);
+        dire(V.n > 0 && V.limites === V.n, `${vue} · A2 « À envoyer » : la date limite a sa case sur chaque rangée (${V.limites}/${V.n})`);
         // Le reste de la ligne n'est pas perdu (18 déc. : un commentaire collé au milieu de l'objet de la ligne avait effacé N°, prix, date).
         dire(V.prixLus > 0 && V.numsLus > 0, `${vue} · A2 le N° et le prix de chaque vente restent écrits (${V.numsLus} N°, ${V.prixLus} prix sur ${V.n})`);
         dire(V.point === 0, `${vue} · A2 aucun point relais sur une vente (${V.point})`);
         const cv = await sansCompte(o);
+        { await o.pg.locator('.vrm-main [role="radio"]').filter({ hasText: /En route/ }).filter({ visible: true }).first().click({ timeout: 8000 }).catch(() => {});
+          const lire = () => [...document.querySelectorAll('[data-tt-tableau] [data-tt-ligne]')].filter((r) => r.getClientRects().length).map((l) => { const c = l.querySelector('[data-tt-col="date"]'); return !c ? 'sans' : c.querySelector('[data-tt-quand]') ? 'quand' : /^—$/.test(c.textContent.trim()) ? 'vide' : 'autre'; });
+          await o.pg.waitForFunction(() => [...document.querySelectorAll('[data-tt-tableau] [data-tt-ligne] [data-tt-col="date"]')].some((r) => r.getClientRects().length), null, { timeout: 15000 }).catch(() => {});
+          await photo(o, `rangees-ventes-route-${vue}`);
+          const D = await o.pg.evaluate(lire);
+          dire(D.length > 0 && D.every((d) => d === 'quand' || d === 'vide') && D.includes('quand'), `${vue} · A2 « En route » : la date de vente écrite comme un moment, « — » si pas sue (${D.length} : ${[...new Set(D)].join(',')})`); }
         dire(cv === 0, `${vue} · C Ventes : un seul compte ⇒ aucun compte écrit (${cv})`);
         // ── A3 · Annonces
         await aller(o, 'annonces'); await photo(o, `rangees-annonces-${vue}`);
@@ -115,19 +120,14 @@ const IPHONE = (pw.devices && pw.devices['iPhone 13']) || {};
         // ── B1 · Achats au téléphone (les achats EN ROUTE : leur onglet, l'écran posé — six onglets du 19 déc.)
         await aller(o, 'achats');
         await o.pg.waitForFunction(() => !document.querySelector('[data-av-attente]'), null, { timeout: 25000 }).catch(() => {});
-        // (29 déc., Julien) « En chemin » en rangées-frises (`.av3-ch-rangee`) : le prix est sur la ligne du titre, à droite (`.av3-ch-tete`).
-        const RANG = '.av3-ligne-transport[data-av-tuile], .av3-ch-rangee[data-av-tuile]';
+        const RANG = '[data-av3-liste="route"]';
         for (let essai = 0; essai < 3 && !(await o.pg.$(RANG)); essai++) {
           await o.pg.locator('[data-av3-tuile="route"]:visible').first().click({ timeout: 8000 }).catch(() => {});
           await o.pg.waitForSelector(RANG, { timeout: 5000 }).catch(() => {});
         }
         await o.pg.waitForTimeout(800);
         await photo(o, `rangees-achats-${vue}`);
-        const T = await o.pg.evaluate(() => [...document.querySelectorAll('.av3-ligne-transport[data-av-tuile], .av3-ch-rangee[data-av-tuile]')].filter((r) => r.getClientRects().length)
-          .map((r) => { if (r.matches('.av3-ch-rangee')) { const p = r.querySelectorAll('[data-tt-prix-article]'), t = r.querySelector('.av3-ch-tete'); const e = /\d\s?€|€\s?\d/.test(r.innerText.replace(/[\u202f\u00a0]/g, ' '));
-            return { prix: e, meta: p.length === 1 && !!t && t.contains(p[0]) }; }
-            return { prix: /\d\s?€|€\s?\d/.test((r.querySelector('.n-v3-ligne-sous') || {}).textContent || ''), meta: !!r.querySelector('[data-tt-meta] [data-tt-prix-article]') }; }));
-        dire(T.length > 0 && T.every((x) => !x.prix || x.meta) && T.some((x) => x.meta), `${vue} · B1 Achats : le prix de CHAQUE article une fois, sur sa ligne de titre (${T.filter((x) => x.meta).length}/${T.length})`);
+        jugerRangees(await o.pg.evaluate(LIRE_RANGEES, RANG), `${vue} · B1 Achats « route »`);
         const ct = await sansCompte(o);
         dire(ct === 0, `${vue} · C Achats (téléphone) : un seul compte ⇒ aucun compte écrit (${ct})`);
         await aller(o, 'ventes'); await photo(o, `rangees-ventes-${vue}`);

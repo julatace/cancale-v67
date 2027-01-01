@@ -94,8 +94,11 @@ const gros = () => {
   return l;
 };
 const vide = () => [{ id: 'main', data: { vrm_bienvenue_vue: { at: iso(0) }, vrm_visite_vue: { at: iso(0) } } }];
+// (1er janv.) Un N° ne s'écrit « À envoyer » que si l'article de la vente est PROUVÉ (`numeroPasSur`, src/impression/lecturesTampon.js) ; sans sa
+// transaction, l'écran dit « N° à vérifier » (banc tampon-attend). V7 juge la plaque du N° : la vente à envoyer du jeu porte sa transaction lue.
+const jeuProuve = () => { const l = jeu(); l.push({ id: 'harvest_111_txn_62000', data: { capturedAt: iso(0.01), payload: { transaction: { id: 62000, item_id: 562000 } } } }); return l; };
 const JEUX = {
-  jeu: { lignes: jeu, comptes: NV.JEU_COMPTES },
+  jeu: { lignes: jeuProuve, comptes: NV.JEU_COMPTES },
   annul: { lignes: () => avecAnnulations(), comptes: NV.JEU_COMPTES },
   exclu: { lignes: exclu, comptes: NV.JEU_COMPTES },
   // Un TROISIÈME compte (vendeuse_c) a ses jetons mais AUCUNE ligne de ventes lisible : sa lecture
@@ -164,7 +167,8 @@ const MESURE_BRUTE = (pg, { tel, sombre }) => pg.evaluate(({ tel, sombre }) => {
   // src/ventes/montantAExpedier.js `texteMontant` { centimes: 'jamais' }, scripts/audit-montant-a-expedier.cjs) : un chiffre d'affaires
   // résumé, PAS un prix d'article. On le retire du texte jugé par V6 (les prix de chaque RANGÉE gardent leurs deux décimales, et un
   // prix d'article sans centimes resterait rouge : la valeur du résumé — « 60 € » — n'est pas une sous-chaîne d'un « 60,00 € »).
-  const resumeMontants = [...document.querySelectorAll('[data-tache="ventes"] [data-vq-montant-texte]')].filter(vis).map((e) => (e.textContent || '').trim()).filter((s) => s && s !== '\u2014');
+  // (1er janv.) Même chose pour l'argent attendu d'« En route » (src/ventes/TeteRoute.jsx, 31 déc.) : la même fonction `texteMontant`, une somme.
+  const resumeMontants = [...document.querySelectorAll('[data-tache="ventes"] [data-vq-montant-texte], [data-tache="ventes"] [data-vco-route] .vco-attente > b')].filter(vis).map((e) => (e.textContent || '').trim()).filter((s) => s && s !== '\u2014');
   let texteV6 = texteZones;
   for (const m of resumeMontants) texteV6 = texteV6.split(m).join('');
   const zeros = (texteV6.match(/(?<![\d,])\d[\d\u202f\u00a0 ]*(?:,\d+)?[\u202f\u00a0 ]?€/g) || []).filter((m) => !/,\d\d[\u202f\u00a0 ]?€$/.test(m));   // (10 déc.) les prix SANS centimes
@@ -221,7 +225,9 @@ const MESURE_BRUTE = (pg, { tel, sombre }) => pg.evaluate(({ tel, sombre }) => {
   // « Relier un site » ⇒ Mes comptes (où l'extension se relie), ou « Publier ma première annonce » — jugé sur le geste, pas sur un mot.
   const geste = videEl ? videEl.closest('[data-ux-vide-ecran], [data-toutes-vide], [data-tache="ventes"]') : null;
   const videGeste = geste ? ([...geste.querySelectorAll('[data-vide-geste] [data-colis-relier], [data-vide-geste] [data-vide-publier]')].find(vis) ? (geste.querySelector('[data-vide-geste]').getAttribute('data-vide-geste')) : '') : '';
-  return { aVenir, etats, jamaisOuverts, replis, resultats: resultats ? resultats[0] : '', pied, mots, zeros, sansPhoto: sansPhoto.length, sansPhotoVide, pastillesMain, nums: nums.length, numsBlancs, bleus, rouges, ambres, petits, alertes, lignesToutes, plus, plusN, ttNombre, debord, videTxt, videGeste };
+  // (1er janv.) Un N° donné d'office à un article pas prouvé ne se montre plus (Julien, 31 déc. : jamais un N° pas sûr) : « N° à vérifier » à sa place.
+  const numsAVerifier = [...document.querySelectorAll('[data-tache="ventes"] [data-vl-attente-vinted]')].filter((e) => vis(e) && e.textContent.trim()).length;
+  return { numsAVerifier, rangsVn: [...document.querySelectorAll('[data-tache="ventes"] [data-vn-rang]')].filter(vis).length, aVenir, etats, jamaisOuverts, replis, resultats: resultats ? resultats[0] : '', pied, mots, zeros, sansPhoto: sansPhoto.length, sansPhotoVide, pastillesMain, nums: nums.length, numsBlancs, bleus, rouges, ambres, petits, alertes, lignesToutes, plus, plusN, ttNombre, debord, videTxt, videGeste };
 }, { tel, sombre });
 
 const capture = async (pg, nom) => {
@@ -359,7 +365,7 @@ async function tournee(nav, { W, theme, scenario }) {
       await capture(o.pg, `e2-${scenario}-${W}-${theme}-${seg}`);
       dit(!v.mots.length, 'V5', `${T} ${seg} : aucun mot écarté`, v.mots.join(' ¦ '));
       dit(!v.zeros.length, 'V6', `${T} ${seg} : chaque prix à deux décimales`, v.zeros.join(' ¦ '));
-      dit(v.nums >= 1 && !v.numsBlancs, 'V7', `${T} ${seg} : chaque N° est une plaque lisible (${v.nums}), encre/fond ≥ 4,5 en sombre`, JSON.stringify({ blancs: v.numsBlancs }));
+      dit((seg === 'envoyer' ? v.rangsVn >= 1 && v.nums + v.numsAVerifier >= v.rangsVn : v.nums >= 1) && !v.numsBlancs, 'V7', `${T} ${seg} : chaque N° est une plaque lisible (${v.nums}), encre/fond ≥ 4,5 en sombre${seg === 'envoyer' ? `, ou « N° à vérifier » (${v.numsAVerifier} sur ${v.rangsVn} rangée(s))` : ''}`, JSON.stringify({ blancs: v.numsBlancs }));
       dit(!v.bleus.length && !v.rouges.length && !v.ambres.length, 'V8', `${T} ${seg} : ni texte bleu, ni rouge, ni ambre sans geste`, JSON.stringify({ bleus: v.bleus.slice(0, 4), rouges: v.rouges.slice(0, 4), ambres: v.ambres.slice(0, 4) }));
       if (tel) dit(!v.petits.length, 'V9', `${T} ${seg} : commandes de 44 px au doigt`, v.petits.slice(0, 8).join(' ¦ '));
       dit(!v.debord, 'G', `${T} ${seg} : rien ne déborde`);

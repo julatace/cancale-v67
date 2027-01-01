@@ -86,7 +86,7 @@ async function verifier(mut = {}) {
     const r = [P({ site: 'vestiaire', v: { p: 180.5, c: 'u1' } }), P({ site: 'leboncoin', lo: { price: 4500, c: 'u2' } }), P({ site: 'vestiaire', v: { p: null } }), P({ site: 'leboncoin', lo: {} })];
     return JSON.stringify(r) === JSON.stringify([['180.5 €', 'u1'], ['45 €', 'u2'], ['', ''], ['', '']]) || r; });
   await essai('V10', 'un 2e « Imprimer » pendant une préparation : dit, et le bouton est rendu', () => { const b = nu(morceau(c, 'const imprimerLigne = '));
-    return (/if \(imprBusy\) \{[^\n]*libererBouton\([^\n]*toast\(tr\('impr\.occupe'\)\); return 'occupe'; \}/.test(b) && /libererBoutonsImprime\(\); setChoixPapier/.test(b)) || 'silence'; });
+    /* (31 déc.) `lu` : la reprise de CE toucher après sa propre attente, jamais un 2e toucher */ return (/if \(imprBusy(?: && lu !== true)?\) \{[^\n]*libererBouton\([^\n]*toast\(tr\('impr\.occupe'\)\); return 'occupe'; \}/.test(b) && /libererBoutonsImprime\(\); setChoixPapier/.test(b) && (!/lu !== true/.test(b) || (/\(cle, ev, lu = false\)/.test(b) && (c.match(/imprimerLigne(?:Ref\.current)?\([^()]*, true\)/g) || []).length === 1))) || 'silence'; });
   const geo = async (pos, ouvre) => { const s = lire('src/colis/envoyerRetrait.js').replace(/^import .*$/gm, '').replace(/export /g, ''); const ordre = [];
     const ctx = { ordreTrajet: (p, q) => ({ p, q }), urlTrajet: (x) => 'https://maps.example/' + (x.q ? 'moi' : 'sans'), window: { open: (u) => { ordre.push('open ' + u); return ouvre ? {} : null; } }, navigator: { geolocation: { getCurrentPosition: (ok, ko) => { ordre.push('position'); (pos ? () => ok({ coords: { latitude: 1, longitude: 2 } }) : ko)(); } } }, setTimeout: () => 0, Date, Promise };
     vm.createContext(ctx); vm.runInContext(s + ';this.t = ouvrirTrajet;', ctx); return { ordre, r1: await ctx.t([]), r2: await ctx.t([]) }; };
@@ -117,7 +117,7 @@ async function verifier(mut = {}) {
   await essai('V20', 'vente sans bordereau : « Bordereau pas encore généré » écrit sur la rangée (une fois), la fiche le dit, aucun « Imprimer » éteint', () => {
     const rg = v.slice(v.indexOf('function RangeeV3Vente('), v.indexOf('function RangeeRoute('));
     const fi = v.slice(v.indexOf('function DetailVenteV4('), v.indexOf('export default function VentesNatif('));
-    const ecrit = /<span className="n-vn-a-generer" data-vn-pas-encore-bord="">\{tr\('v2\.pt\.sansBordereau'\)\}<\/span>/.test(rg);
+    const ecrit = /<span className="n-vn-a-generer" data-vn-pas-encore-bord="">\{tr\(genIci \? 'vt\.st\.attente' : 'v2\.pt\.sansBordereau'\)\}<\/span>/.test(rg) && /const genIci = [^\n]*genererDeLigne\(r\);/.test(rg);
     const uneFois = /const ditParTransport = [^\n]*sel\.raison === 'attente' && !r\.bordExiste && !trNom;/.test(rg) && /const etatChoix = cleMot && !sel\.rond && !ditParTransport \?/.test(rg);
     const fiche = /: <p className="n-v4-lab" data-vn-v4-imprimer="0" data-vn-v4-sans-bordereau="">\{tr\('v4v\.sansBordereau'\)\}<\/p>/.test(fi) && !/disabled/.test(fi);
     const boutonSiPdf = /if \(!f\) return null;/.test(morceau(v, 'export function BoutonImprimerLigne('));
@@ -199,7 +199,7 @@ const MUTATIONS = [
   ['V18', V, "<Vide phrase={tr('v2v.vide.filtre')}", "<Vide phrase={tr('v2v.vide.recherche', { q: q.trim() })}"],
   ['V18', V, '{!liste.length ? videListe() : null}', "{!liste.length ? <Vide phrase={tr('v2v.vide.recherche', { q: q.trim() })}/> : null}"],
   ['V19', 'src/natif/ecrans/AchatsV3.jsx', "{ direTri(tr('gt.procheSansPosition'), 'err'); return false; }", '{ return false; }'],
-  ['V20', V, "data-vn-pas-encore-bord=\"\">{tr('v2.pt.sansBordereau')}", "data-vn-pas-encore-bord=\"\">{tr('envoi.aGenerer')}"],
+  ['V20', V, "data-vn-pas-encore-bord=\"\">{tr(genIci ? 'vt.st.attente' : 'v2.pt.sansBordereau')}", "data-vn-pas-encore-bord=\"\">{tr('envoi.aGenerer')}"],
   ['V20', V, 'cleMot && !sel.rond && !ditParTransport ?', 'cleMot && !sel.rond ?'],
   ['V15', 'src/StudioPhoto.jsx', 'accept="image/*" multiple data-studio-galerie-fichier', 'accept="image/*" capture="environment" data-studio-galerie-fichier'],
   ['V16', 'src/etiquetage/impression.js', 'catch (_) { rendre(false); } };', 'catch (_) { rendre(true); } };'],

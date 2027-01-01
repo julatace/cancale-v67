@@ -9,6 +9,8 @@ import React from 'react';
 import { tr, nombre } from '../i18n/index.js';
 import { cx } from '../natif/outils.js';
 import { INCONNUE } from '../idees29/tailles.js';
+import { parSection, enLigneSeule } from '../famillesTaille.js';
+import { nomFamille, nomValeur, titreTaille } from '../famillesTailleNoms.js';
 import '../natif/refonte-onglets.css';
 
 // (28 déc., v18-visuel2 — Julien : « ça bouge dans tous les sens ») La PLACE du tableau pendant la lecture du stock, à l'ordinateur :
@@ -31,14 +33,17 @@ export function PlaceTableauStock() {
     </div>);
 }
 
+const MEUBLES_MONTRES = 5;
 const pc = (n, t) => (t > 0 ? Math.min(100, (n / t) * 100) : 0).toFixed(2) + '%';
 
 export function TableauStock({ statuts = [], n = {}, statut = 'tout', setStatut = null, meubles = [], ouvrirMeuble, tailles = [], taille = '', setTaille = null, tete = null }) {
+  const [tousMeubles, setTousMeubles] = React.useState(false);   // (v20-stock) à l'ordinateur : cinq meubles, puis « Voir les N autres »
+  const court = meubles.length > MEUBLES_MONTRES + 1 && !tousMeubles;
   const total = Number(n.tout) || 0;
   const parts = statuts.filter((k) => k !== 'tout' && Number(n[k]) > 0);
   const pleines = meubles.reduce((s, m) => s + m.n, 0), places = meubles.reduce((s, m) => s + m.t, 0);
   const connues = tailles.filter((g) => g.cle !== INCONNUE), inconnue = tailles.find((g) => g.cle === INCONNUE);
-  const max = Math.max(1, ...connues.map((g) => g.n));
+  const S = parSection(connues), titreT = titreTaille(S.map((s) => s.sec));   // (31 déc.) une famille, une rangée de colonnes ; un livre : sa catégorie, en barres
   const nLues = connues.reduce((s, g) => s + g.n, 0);
   return (
     <div className="ro-ts" data-ro-stock="" ref={noterPlace}>
@@ -56,18 +61,24 @@ export function TableauStock({ statuts = [], n = {}, statut = 'tout', setStatut 
         <section className="ro-c ro-ts-meu" aria-label={tr('sm.seg.meubles')}>
           <h2 className="ro-c-nom">{tr('ro.stock.libres')}</h2>
           <p className="ro-val">{nombre(Math.max(0, places - pleines))}<small>/ {nombre(places)}</small></p>
-          <div className="ro-barres">
+          {/* (29 déc., revue Stock n° 13) UNE notion par carte : le titre dit les places LIBRES, chaque barre aussi (libres / places). */}
+          <div className="ro-barres" data-ro-court={court ? '' : undefined}>
             {meubles.map((m) => <button key={m.id} type="button" className="ro-barre" onClick={() => ouvrirMeuble(m.id)} data-ro-meuble={m.id} data-v4st-titre={m.id} data-v4st-libres={String(Math.max(0, m.t - m.n))} aria-label={tr('v4st.ouvrir', { nom: m.nom }) + ' · ' + nombre(m.n) + ' / ' + nombre(m.t)}>
-              <span className="ro-barre-nom">{m.nom}</span><span className="ro-barre-fond" aria-hidden="true"><i style={{ width: pc(m.n, m.t) }}/></span><b>{nombre(m.n)}<small>/{nombre(m.t)}</small></b></button>)}
+              <span className="ro-barre-nom">{m.nom}</span><span className="ro-barre-fond" aria-hidden="true"><i style={{ width: pc(Math.max(0, m.t - m.n), m.t) }}/></span><b data-ro-barre-libres={String(Math.max(0, m.t - m.n))}>{nombre(Math.max(0, m.t - m.n))}<small>/{nombre(m.t)}</small></b></button>)}
           </div>
+          {meubles.length > MEUBLES_MONTRES + 1 ? <button type="button" className="ro-suite ro-ts-suite" aria-expanded={tousMeubles} onClick={() => setTousMeubles((v) => !v)} data-ro-meubles-suite="">{tousMeubles ? tr('ro.replier') : tr('ro.voirAutres', { n: nombre(meubles.length - MEUBLES_MONTRES) })}</button> : null}
         </section>) : null}
       {connues.length > 1 ? (
-        <section className="ro-c ro-ts-tai" aria-label={tr('ro.stock.tailles')}>
-          <h2 className="ro-c-nom">{tr('ro.stock.tailles')}{inconnue ? <small title={tr('ro.stock.passu')}>{nombre(nLues)} / {nombre(nLues + inconnue.n)}</small> : null}</h2>
-          <div className="ro-cols" style={{ '--ro-n': connues.length }}>
-            {connues.map((g) => <button key={g.cle} type="button" className={cx('ro-col', g.n === max && 'is-max')} aria-pressed={taille === g.cle} onClick={() => setTaille && setTaille(taille === g.cle ? '' : g.cle)} data-ro-taille={g.cle}
-              aria-label={tr('ro.stock.graphe', { nom: g.libelle, n: nombre(g.n) })}><b>{nombre(g.n)}</b><i style={{ height: pc(g.n, max) }} aria-hidden="true"/><span title={g.libelle}>{String(g.libelle).split('/')[0].trim() || g.libelle}</span></button>)}
-          </div>
+        <section className="ro-c ro-ts-tai" data-ro-fams={S.length > 1 ? String(S.length) : undefined} aria-label={titreT}>
+          <h2 className="ro-c-nom">{S.every((s) => s.categorie) ? titreT : tr('ro.stock.tailles')}{inconnue ? <small title={tr('ro.stock.passu')}>{nombre(nLues)} / {nombre(nLues + inconnue.n)}</small> : null}</h2>
+          {S.map((sec) => { const cols = sec.l.filter((g) => !enLigneSeule(g)), cats = sec.l.filter(enLigneSeule), max = Math.max(1, ...sec.l.map((g) => g.n)); const geste = (g) => ({ 'aria-pressed': taille === g.cle, onClick: () => setTaille && setTaille(taille === g.cle ? '' : g.cle), 'data-ro-taille': g.cle, 'aria-label': tr('ro.stock.graphe', { nom: nomValeur(g), n: nombre(g.n) }) });
+            return <div key={sec.sec} className="ro-fam" data-ro-fam={sec.sec}>
+              {S.length > 1 ? <p className="ro-fam-t">{nomFamille(sec.sec)}<b>{nombre(sec.l.reduce((t, g) => t + g.n, 0))}</b></p> : null}
+              {cols.length ? <div className="ro-cols" style={{ '--ro-n': cols.length }}>
+                {cols.map((g) => <button key={g.cle} type="button" className={cx('ro-col', g.n === max && 'is-max')} {...geste(g)}><b>{nombre(g.n)}</b><i style={{ height: pc(g.n, max) }} aria-hidden="true"/><span title={g.libelle}>{String(nomValeur(g)).split('/')[0].trim() || g.libelle}</span></button>)}
+              </div> : null}
+              {cats.length ? <div className="ro-barres">{cats.map((g) => <button key={g.cle} type="button" className="ro-barre" {...geste(g)}><span className="ro-barre-nom">{nomValeur(g)}</span><span className="ro-barre-fond" aria-hidden="true"><i style={{ width: pc(g.n, max) }}/></span><b>{nombre(g.n)}</b></button>)}</div> : null}
+            </div>; })}
         </section>) : null}
     </div>
   );

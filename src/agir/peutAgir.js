@@ -202,7 +202,7 @@ const non = (raison, vars = {}, geste = null) => ({ ok: false, lecture: true, ra
 //   maintenant, attendue, capacites, moi, ext (faitsExtensionApp), brancheEnCours,
 //   presences: undefined (on lit) | null (pas su) | [adistPresence],
 //   appareils: undefined | null | [lignes ext_appareil_* : { id, depassee, arret }],
-//   toutArrete: { on, at } | null,
+//   toutArrete: { on, at, vacances } | null,
 //   ebay: { [compte]: true | false | null } | undefined,
 //   noms: { [site]: { [id]: nom } }   — pour la phrase (« Connecte l'extension sur shop_x »).
 //   restrictions: { [uid Vinted]: { sorte: 'restreint' | 'suspendu' | 'banni', jusqua, date } } | undefined (5.553).
@@ -218,6 +218,9 @@ export function peutAgir(f, { site, compte, geste, par = '' } = {}) {
   const nom = (F.noms && F.noms[s] && F.noms[s][idCompte(s, compte)]) || idCompte(s, compte) || '—';
   const base = { compte: nom, site: NOMS_SITES_AGIR[s] || s };
   if (!SITES_AGIR.includes(s)) return non('site', base);
+  // (31 déc., v19) HORS LIGNE d'abord, sur tous les sites : la présence de l'extension, relue de l'appareil, pouvait encore dire « connectée »
+  // et le bouton paraissait marcher. Éteint, avec la vraie raison ; il se rallume seul au retour (src/horsLigneRegle.js).
+  if (F.horsLigne === true) return non('hors-ligne', base);
 
   // eBay : l'API officielle, gardée par SON jeton (jamais l'extension).
   if (s === 'ebay') {
@@ -237,7 +240,9 @@ export function peutAgir(f, { site, compte, geste, par = '' } = {}) {
   const joker = str(compte) === '*' && (str(geste) === 'automatisations' || par === 'panneau');
   if (!joker && !compteValide(s, compte)) return non('compte', base, 'ouvrir-comptes');
   const id = joker ? '*' : idCompte(s, compte);
-  if (F.toutArrete && F.toutArrete.on === true) return non('tout-arrete', base, 'reprendre');
+  // (1er janv. 2027) L'arrêt posé PAR le mode vacances ne ferme pas le geste « vacances » lui-même (la règle de l'extension,
+  // `arretEstVacances`) : sinon « Je suis rentré » n'envoyait rien et les comptes restaient fermés. Un « Tout arrêter » posé à part le ferme.
+  if (F.toutArrete && F.toutArrete.on === true && !(str(geste) === 'vacances' && F.toutArrete.vacances === true)) return non('tout-arrete', base, 'reprendre');
   // (22 déc., mode secours — src/secours/regle.js) Vinted a changé une page OÙ l'extension agit (elle a refusé un geste faute de
   // trouver ce qu'elle attendait, il y a moins de 30 min) : AUCUN geste Vinted ne part, sur aucun compte — lecture claire. Ça
   // reprend seul quand l'arrêt vieillit ; rien n'est contourné.

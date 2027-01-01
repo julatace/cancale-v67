@@ -126,12 +126,13 @@ const proche = (a, b) => (a == null && b == null) || (a != null && b != null && 
   console.log('── Quand : de décembre à mai ; Ma journée en décembre et janvier, une fois');
   dit(CL.anneeACloturer(T(2026, 11, 3)) === 2026 && CL.anneeACloturer(T(2027, 2, 3)) === 2026 && CL.anneeACloturer(T(2027, 4, 31)) === 2026, 'décembre ⇒ l’année en cours ; janvier à mai ⇒ celle qui vient de finir');
   dit(CL.anneeACloturer(T(2027, 5, 1)) === null && CL.anneeACloturer(T(2026, 10, 11)) === null, 'de juin à novembre : rien');
-  const cj = (o) => CL.carteJournee({ regime: 'micro', cloture: {}, vue: {}, ...o });
+  const cj = (o) => CL.carteJournee({ regime: 'micro', cloture: {}, vue: {}, ventes: [{ ts: T(2026, 5, 3) }], ...o });
   dit(!!cj({ maintenant: T(2026, 11, 2) }) && !!cj({ maintenant: T(2027, 0, 20) }), 'Ma journée : en décembre et en janvier');
   dit(!cj({ maintenant: T(2027, 1, 2) }) && !cj({ maintenant: T(2027, 3, 2) }), 'Ma journée : plus en février ni ensuite (la liste reste dans Argent)');
   dit(!cj({ maintenant: T(2026, 11, 2), vue: { 2026: 1 } }), 'Ma journée : une fois (l’année vue ne revient pas)');
   dit(!cj({ maintenant: T(2026, 11, 2), cloture: { 2026: { at: 5 } } }), 'Ma journée : pas pour une année clôturée');
   dit(!cj({ maintenant: T(2026, 11, 2), regime: 'particulier' }) && !cj({ maintenant: T(2026, 11, 2), regime: undefined }), 'Ma journée : ni pour un particulier, ni avant d’avoir lu le statut');
+  dit(!cj({ maintenant: T(2027, 0, 1), ventes: [] }) && !cj({ maintenant: T(2027, 0, 1), ventes: undefined }) && !cj({ maintenant: T(2027, 0, 1), ventes: [{ ts: T(2027, 0, 1) }] }), 'Ma journée : rien à clôturer pour qui n’a aucune vente lue cette année-là (un compte ouvert en janvier)');
 
   console.log('── Une année 2026 regardée le 15 janvier 2027');
   const MAINT = T(2027, 0, 15, 15);
@@ -229,7 +230,7 @@ const proche = (a, b) => (a == null && b == null) || (a != null && b != null && 
   dit(!/\bsave\(|localStorage|fetch\(/.test(cl), 'src/clotureAnnee.js : aucune écriture ni lecture réseau');
   const saves = (jsx.match(/\bsave\(/g) || []).length;
   dit(saves === 2 && /const finir = async \(\) => \{[\s\S]*?askConfirm[\s\S]*?save\(CLE_CLOTURE/.test(jsx) && /const rouvrir = \(\) => \{[^\n]*save\(CLE_CLOTURE/.test(jsx), 'l’écran n’écrit que dans « J’ai fini » (confirmé) et « Rouvrir »', String(saves));
-  dit(/REGLES_CLOTURE = \{ caAnnee, declarationRevenus, jaugeSeuils, dac7ParPlateforme, montantPeriodeUrssaf, moisDeclare, beneficeDesJours, moisCouvert: moisCouvertParPublication \}/.test(jsx), 'l’écran passe les règles des propriétaires (aucun calcul à part)');
+  dit(/REGLES_CLOTURE = \{ caAnnee, declarationRevenus, jaugeSeuils, dac7ParPlateforme, montantPeriodeUrssaf: montantAPayerUrssaf, moisDeclare, beneficeDesJours, moisCouvert: moisCouvertParPublication \}/.test(jsx), 'l’écran passe les règles des propriétaires (aucun calcul à part)');
   dit(!/\.reduce\(/.test(jsx), 'l’écran ne somme rien lui-même');
   dit(!/encaiss/i.test(jsx + cl), 'jamais « encaissé »');
   dit(/<ClotureAnnee portes=\{portesCloture\(\{ onNav \}\)\} \/>/.test(sansCommentaires(SRC.compta)), 'la liste est montée dans Argent → Déclarer');

@@ -9,7 +9,7 @@
 // `audit-aide-ecrans` vérifie : chaque écran à phrase a ses 3 questions, chaque
 // réponse est courte (`MOTS_MAX_REPONSE`), sans jargon (`JARGON`), et chaque
 // article existe dans public/aide/ (et dans l'index de la recherche).
-import { TITRE_QUESTIONS } from './i18n/aideSupport.js';   // (22 déc.) le titre de l'article « questions » (français, traduit par src/i18n/aideContenu.js)
+import { TITRE_QUESTIONS, QUESTIONS_VENTES } from './i18n/aideSupport.js';   // (22 déc.) le titre de l'article « questions » (français, traduit par src/i18n/aideContenu.js)
 
 export const MOTS_MAX_REPONSE = 45;
 
@@ -56,6 +56,7 @@ export const AIDE_ECRANS = {
     ['Quand une vente est-elle comptée ?', 'Quand la plateforme montre une vraie commande (payée, envoyée, finalisée). Une conversation n’est pas une vente, et une vente annulée sort des totaux.'],
     ['Pourquoi « vendu » et « reçu » diffèrent ?', 'Vendu suit la date de la vente. Reçu suit la date de réception de l’argent : c’est lui qui compte pour l’URSSAF.'],
     ['Puis-je masquer une vente ?', 'Non. Une vente ne se masque pas : tes totaux et ta déclaration restent justes.'],
+    ...QUESTIONS_VENTES,
   ] },
   colis: { article: 'bordereau', questions: [
     ['Comment imprimer un bordereau ?', 'Un colis « prêt » a son bordereau : ouvre-le et imprime. Le numéro de rangement y est tamponné, pour emballer la bonne paire.'],

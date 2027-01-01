@@ -53,7 +53,7 @@ function controles() {
   {
     const cx = sansCommentaires(lire('src/ecrans/Connexion.jsx'));
     dit(/function CaseMajeur\(/.test(cx) && /mode==='up' && <CaseMajeur\b/.test(cx), 'P1a la case « 18 ans ou plus » est rendue sur l’écran d’inscription');
-    const garde = cx.indexOf("if (mode === 'up' && !majeur)"), appel = cx.search(/authSignUp\(email, pw, prenom,(?: paysInscr,)? majeur(?:, codeCreateur)?\)/);   /* (23 déc.) + le « Code créateur » tapé (partenaires) */   // (23 déc., train 6) + le pays confirmé (international-22dec)
+    const garde = cx.indexOf("if (mode === 'up' && !majeur)"), appel = cx.search(/authSignUp\(email, pw, (?:prenom|''),(?: (?:paysInscr|null),)? majeur(?:, codeCreateur)?\)/);   /* (1er janv.) le prénom et le pays ne se demandent plus à l’inscription : '' et null */   /* (23 déc.) + le « Code créateur » tapé (partenaires) */   // (23 déc., train 6) + le pays confirmé (international-22dec)
     dit(garde > 0 && appel > garde, 'P1b sans la case cochée, l’inscription ne part pas (garde avant authSignUp)');
     dit(/majeur === true \? \{ majeur_declare:/.test(cx), 'P1c la déclaration (datée) suit le compte (user_metadata.majeur_declare)');
     const porte = cx.slice(cx.indexOf('function PorteNouveauOAuth('), cx.indexOf('function PorteMfa('));
@@ -188,7 +188,7 @@ function controles() {
     dit(!manqueR.length, 'P5f les mots du récapitulatif en 5 langues', manqueR.join(', '));
     const app = sansCommentaires(lire('src/App.jsx'));
     dit(/const casesCgvCochees = \(c\) => !!\(c && c\.cgv && c\.acces\);/.test(app) && /href="\/legal\/retractation\.html"/.test(app), 'P5g deux cases avant de payer : CGV, et accès immédiat avec la rétractation de 14 jours (L221-25, L221-28)');
-    dit(/data-rangee-resilier=""/.test(reg) && /mode=\$\{reprendre \? 'reprendre' : 'resilier'\}/.test(reg) && /ok: 'Résilier', cancel: 'Garder mon abonnement'/.test(reg), 'P5h « Résilier » : une rangée, une confirmation, la route résilie (L215-1-1)');
+    dit(/data-rangee-resilier=""/.test(reg) && /mode=\$\{reprendre \? 'reprendre' : 'resilier'\}/.test(reg) && /ok: tr\('ab29\.resil\.ok'\), cancel: tr\('ab29\.resil\.garder'\)/.test(lire('src/ecrans/Reglages.jsx')) && /\"ab29\.resil\.ok\": \"Résilier\"/.test(lire('src/i18n/langues/fr/abonnementRevue29.js')) && /\"ab29\.resil\.garder\": \"Garder mon abonnement\"/.test(lire('src/i18n/langues/fr/abonnementRevue29.js')), 'P5h « Résilier » : une rangée, une confirmation, la route résilie (L215-1-1)');
     // P5j « Résilier » en TROIS touchers au plus depuis n'importe quel écran (L215-1-1) : compté sur le code.
     //   1 Menu (téléphone) / carte du compte (ordinateur) · 1 « Résilier mon abonnement » · [1 rangée « Résilier » si la
     //   confirmation ne s'ouvre pas seule] · 1 la confirmation.

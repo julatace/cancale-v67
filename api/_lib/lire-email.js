@@ -149,11 +149,15 @@ const texteChamp = (v) => {
   if (Array.isArray(v)) return v.filter((x) => ['string', 'number', 'boolean'].includes(typeof x)).map(String).join(' ');
   return '';
 };
+const ENTETE_MAX = 2000;
 const CHAMPS_TEXTE = ['from', 'to', 'subject', 'text', 'html', 'messageId'];
 function normaliserEntrant(body) {
   const r = normaliserBrut(body);
   const out = { ...r };
   for (const k of CHAMPS_TEXTE) if (k in out) out[k] = texteChamp(out[k]);
+  // (31 déc.) En-têtes bornés. L'adresse de l'expéditeur est à la FIN de « Nom <adresse> » ; le corps reçu, lui, est conservé entier.
+  if (typeof out.from === 'string' && out.from.length > ENTETE_MAX) out.from = out.from.slice(-ENTETE_MAX);
+  if (typeof out.subject === 'string' && out.subject.length > ENTETE_MAX) out.subject = out.subject.slice(0, ENTETE_MAX);
   out.attachments = (Array.isArray(r.attachments) ? r.attachments : []).filter((a) => a && typeof a === 'object')
     .map((a) => ({ ...a, filename: texteChamp(a.filename), contentType: texteChamp(a.contentType), contentB64: texteChamp(a.contentB64) }));
   return out;

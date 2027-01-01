@@ -1776,6 +1776,11 @@ async function handleOffre(b, ctx) {
   }
   const txt = await r.text().catch(() => '');
   let j = null; try { j = JSON.parse(txt); } catch (_) {}
+  // (31 déc.) Une panne d'eBay (5xx) n'est pas un refus : l'offre est peut-être partie. Même règle que les automatismes : notée « incertaine ».
+  if (r.status >= 500) {
+    const nP = await noter('incertaine', null);
+    return { status: 504, body: { ok: false, reason: 'incertain', note: nP === true, error: 'eBay n\'a pas répondu — je ne sais pas si l\'offre est partie. Regarde sur eBay avant de la renvoyer.' } };
+  }
   if (!r.ok) {
     const e0 = j && Array.isArray(j.errors) && j.errors[0];
     return { status: r.status >= 400 ? r.status : 502, body: { ok: false, error: messageEbaySur(e0 && (e0.longMessage || e0.message)) || 'eBay a refusé l\'offre.' } };
@@ -2061,6 +2066,7 @@ async function handlePubInfo(b, ctx) {
     categories,
     conditions,
     attributs,
+    aspectsLus: aspects.status === 200,   // (1er janv. 2027) « aucune caractéristique » et « pas lues » ne se confondent plus
     attributsObligatoires: asp.filter(a => a.aspectConstraint && a.aspectConstraint.aspectRequired).map(a => a.localizedAspectName),
     attributsCount: asp.length,
     reglePaiement: pol(pay, 'paymentPolicies'),
@@ -3275,8 +3281,9 @@ async function handleApp(req, res) {
   } catch (e) {
     // (11 nov., B120) une panne d'eBay (réseau, délai) n'est pas une panne de base ou de code.
     const reseau = e && (e.name === 'TimeoutError' || e.name === 'AbortError' || e.name === 'TypeError' && String(e.message).toLowerCase().includes('fetch'));
-    if (!reseau) console.warn('ebay : erreur interne', e && e.name);
-    res.status(reseau ? 502 : 500).json({ ok: false, error: reseau ? 'eBay injoignable' : 'Erreur de VRM — réessaie', detail: String((e && e.message) || '').slice(0, 200) });
+    // (29 déc., revue sécurité — A10) le message interne reste dans le journal du serveur, borné ; le navigateur reçoit un code stable.
+    console.warn('ebay : erreur ' + (reseau ? 'réseau' : 'interne'), e && e.name, String((e && e.message) || '').slice(0, 200));
+    res.status(reseau ? 502 : 500).json({ ok: false, error: reseau ? 'eBay injoignable' : 'Erreur de VRM — réessaie', code: reseau ? 'ebay-injoignable' : 'erreur-interne' });
   }
 }
 

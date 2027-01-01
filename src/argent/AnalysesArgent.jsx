@@ -219,7 +219,7 @@ function CarteStock({ S, onNav }) {
 
 function CarteRotation({ A, axe, setAxe }) {
   const R = A.rotation;
-  const nomGroupe = (k) => (axe === 'prix' ? (rangTranche(k) >= 0 ? tr('argan.prix.' + rangTranche(k)) : k) : axe === 'taille' ? tr('argan.taille', { t: k }) : k);
+  const nomGroupe = (k) => (axe === 'prix' ? (rangTranche(k) >= 0 ? tr('argan.prix.' + rangTranche(k)) : k) : axe === 'taille' && /^\d+([.,]\d+)?$/.test(k) ? tr('argan.taille', { t: k }) : k);
   const versLigne = (g) => ({ cle: g.k, nom: nomGroupe(g.k), v: g.mediane, texte: tr('argan.jours', { n: jours(g.mediane) }) });
   return (
     <Carte id="rotation" question={tr('argan.rot.q')}
@@ -315,7 +315,7 @@ export default function AnalysesArgent({ liveStats = null, ebayCommandes, onNav 
       </div>
       {A.etat === 'passu' ? (
         <div className="argan-vide" data-argan-vide="passu"><b>{tr('argan.passu')}</b>
-          {onNav ? <Geste libelle={tr('argan.ouvrirVentes')} onClick={() => onNav('cat_ventes')} attrs={{ 'data-argan-geste': 'ventes' }}/> : null}</div>
+          {onNav ? <Geste libelle={tr('argan.ouvrirVentes')} onClick={() => onNav('ventes')} attrs={{ 'data-argan-geste': 'ventes' }}/> : null}</div>
       ) : A.etat === 'lu' && A.n === 0 ? (
         <>
           <div className="argan-vide" data-argan-vide="0"><b>{tr('argan.aucune')}</b></div>

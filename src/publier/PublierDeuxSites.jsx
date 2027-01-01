@@ -16,6 +16,7 @@
 //  · Portes : la plateforme ouverte (eBay « Bientôt » pour un client, src/plateformesOuvertesApp.js), l'offre
 //    (api/_lib/plan-regle.js `plateformeDansOffre`), la porte de l'extension (`agirMaintenant`).
 // ══════════════════════════════════════════════════════════════════════════════════════════════════════════════════════
+import { useFormatColis } from '../iaCinq/useFormatColis.js';   // (31 déc.) le réglage « Format de colis » posé quand le colis est vide
 import React from 'react';
 import { tr } from '../i18n/index.js';
 import { estIOS } from '../navigateurExtension.js';
@@ -77,7 +78,7 @@ async function lireComptes(M) {
 }
 
 // ── UN CHAMP ─────────────────────────────────────────────────────────────────────────────────────────────────────────
-function ChampP2({ id, libelle, valeur, onChange, liste = null, max = 0, multi = false, requis = false, manque = false, aussi = null, inputMode, attrs = {} }) {
+function ChampP2({ id, libelle, valeur, onChange, liste = null, max = 0, multi = false, lignes = 0, requis = false, manque = false, aussi = null, inputMode, attrs = {} }) {
   const n = String(valeur || '').length;
   return (
     <div className="p2-champ" data-p2-champ={id} data-p2-manque={manque ? '1' : undefined} {...attrs}>
@@ -88,6 +89,8 @@ function ChampP2({ id, libelle, valeur, onChange, liste = null, max = 0, multi =
           <option value="">{tr('p2.choisir')}</option>
           {liste.map((o) => (typeof o === 'string' ? <option key={o} value={o}>{o}</option> : <option key={o.v} value={o.v}>{o.l}</option>))}
         </select>
+      ) : lignes ? (   // (1er janv. 2027) un titre se lit EN ENTIER (sur une ligne il était coupé au téléphone) ; jamais de retour à la ligne dedans
+        <textarea id={'p2-' + id} className="p2-saisie p2-titre" rows={lignes} value={valeur || ''} onChange={(e) => onChange(e.target.value.replace(/\s*\n\s*/g, ' '))} autoComplete="off"/>
       ) : multi ? (
         <textarea id={'p2-' + id} className="p2-saisie p2-multi" rows={4} value={valeur || ''} onChange={(e) => onChange(e.target.value)}/>
       ) : (
@@ -207,6 +210,7 @@ export default function PublierDeuxSites({ M: M0, ouverte = true, depart = {}, o
   const gardeDe = (site) => { const c = centimes(F[site].prix); return Number.isInteger(c) ? gardePrixRegle({ prixC: c, plancher: gardePlancher(null, achatC), mode: 'main', confirmeC: confirmeC[site] || null }) : null; };
 
   const changer = (site, k, v) => { setF((o) => ({ ...o, [site]: { ...o[site], [k]: v } })); setAussiDit((d) => ({ ...d, [site + k]: '' })); if (site === 'ebay' && k === 'titre') setCats(undefined); };
+  useFormatColis({ categorie: F.vinted && F.vinted.categorie, colis: (F.vinted && F.vinted.colis) || '', poser: (x) => setF((o) => ({ ...o, vinted: { ...o.vinted, colis: x } })) });
   const changerAspect = (nom, v) => setF((o) => ({ ...o, ebay: { ...o.ebay, aspects: { ...o.ebay.aspects, [nom]: v } } }));
   const aussi = (champ, vers) => { const r = appliquerAussi(F, champ, vers, { champsEbay: champsE || null }); setF(r.F); setAussiDit((d) => ({ ...d, [vers + champ]: r.ok ? (r.raison || 'fait') : r.raison })); if (r.ok && vers === 'ebay' && champ === 'titre') setCats(undefined); };
   const ajouterPhotos = (l) => setPhotos((p) => [...p, ...l.map((b, i) => ({ cle: 'n' + Date.now() + i, blob: b, url: urlDe(b) }))].slice(0, PHOTOS_MAX.vinted));
@@ -310,7 +314,7 @@ export default function PublierDeuxSites({ M: M0, ouverte = true, depart = {}, o
     const peutAussi = choix[autre];
     const corps = [];
     if (nomEtape === 'titre') {
-      corps.push(<ChampP2 key="t" id={site + '-titre'} libelle={tr('p2.titre')} valeur={v.titre} onChange={(x) => changer(site, 'titre', x)} max={site === 'ebay' ? TITRE_MAX_EBAY : 0} requis manque={manqueSur(site, 'titre') || manqueSur(site, 'titreLong')}
+      corps.push(<ChampP2 key="t" id={site + '-titre'} libelle={tr('p2.titre')} valeur={v.titre} onChange={(x) => changer(site, 'titre', x)} max={site === 'ebay' ? TITRE_MAX_EBAY : 0} lignes={large ? 2 : 3} requis manque={manqueSur(site, 'titre') || manqueSur(site, 'titreLong')}
         aussi={peutAussi ? <Aussi vers={autre} onClick={() => aussi('titre', autre)} dit={deDit(autre, 'titre')}/> : null}/>);
       if (site === 'vinted') corps.push(<ChampP2 key="d" id="vinted-description" libelle={tr('p2.description')} valeur={v.description} onChange={(x) => changer('vinted', 'description', x)} multi requis manque={manqueSur('vinted', 'description')}/>);
       else corps.push(<p key="d" className="p2-note" data-p2-note="description">{tr('p2.descriptionEbay')}</p>);
@@ -406,6 +410,10 @@ export default function PublierDeuxSites({ M: M0, ouverte = true, depart = {}, o
     const pl = plans[site];
     const ton = pl.quoi === 'maintenant' ? 'ok' : pl.quoi === 'file' ? 'attente' : pl.quoi === 'bloque' ? 'geste' : 'neutre';
     const raison = pl.quoi === 'porte' && pl.raison ? tr('agir.raison.' + pl.raison, { compte: uid[site], site: NOMS[site] }) : '';
+    // (1er janv. 2027) Ce qui manque est NOMMÉ : « Il manque des champs » au-dessus de champs tous remplis ne disait pas que c'était le prix,
+    // à l'étape d'après. Sur l'aperçu, la liste qui se touche est juste dessous : la ligne y reste courte.
+    const noms = pl.quoi === 'bloque' && nomEtape !== 'apercu' ? [...new Set((pl.manque || []).map((x) => (x.champ === 'aspect' ? x.nom : tr('p2.champ.' + x.champ))).filter(Boolean))] : [];
+    if (noms.length) return <p className="p2-plan" data-p2-plan-ligne={site} data-p2-plan-noms={noms.length} data-n-ton={ton}><span className="p2-point" aria-hidden="true"/>{tr('p2.plan.aRemplir', { liste: noms.slice(0, 2).join(', ') + (noms.length > 2 ? ' +' + (noms.length - 2) : '') })}</p>;
     return <p className="p2-plan" data-p2-plan-ligne={site} data-n-ton={ton}><span className="p2-point" aria-hidden="true"/>{tr('p2.plan.' + pl.quoi + (pl.quoi === 'file' && site === 'vinted' ? '' : ''))}{raison ? <small> · {raison}</small> : null}</p>;
   }
 
@@ -416,13 +424,16 @@ export default function PublierDeuxSites({ M: M0, ouverte = true, depart = {}, o
     const plA = lance ? { quoi: lance } : plans[site];
     const e = site === 'ebay' ? etatSite('ebay', { enLigne: !!vu.ebay, ebay }) : etatSite('vinted', { enLigne: !!vu.vinted, tache: tacheDe(), plusTard: !verdict('vinted').ok });
     const mot = (site === 'vinted' && p.vintedErr && !tacheDe()) ? 'refus' : motCote(plA, e);
-    const lien = mot === 'enligne' ? lienAnnonce(site, { tache: tacheDe(), ebay, fiche }) : '';
+    // (1er janv. 2027) Site fermé, hors de son offre ou pas possible maintenant : VRM n'a RIEN envoyé. L'écran disait « eBay a refusé » d'un
+    // site à qui rien n'avait été demandé.
+    const pasParti = mot === 'refus' && ['ferme', 'verrou', 'porte'].includes(plA.quoi);
+    const lien = mot === 'enligne' ? lienAnnonce(site, { tache: tacheDe(), ebay, fiche, marcheEbay: (typeof M.marcheEbayDeRef === 'function' && M.marcheEbayDeRef(uid.ebay)) || null }) : '';
     const motif = site === 'ebay' && ebay && ebay.err ? String(ebay.err).slice(0, 160) : site === 'vinted' && tacheDe() && tacheDe().code ? tr('p2.motif.' + (['vendue', 'brouillon-arret'].includes(tacheDe().code) ? tacheDe().code : 'arrete')) : site === 'vinted' && p.vintedErr ? tr('p2.motif.ecriture') : '';
     if (site === 'ebay' && ebay && (ebay.etat === 'programmee' || ebay.etat === 'prevue')) return <React.Fragment key={site}>{SuiviHeureEbay()}</React.Fragment>;
     return (
       <section className="p2-suivi" data-p2-suivi={site} data-p2-mot={mot} data-p2-code={e.code || ''} key={site}>
-        <header className="p2-suivi-tete"><LogoSite site={site} taille={22} nom={NOMS[site]}/><b>{NOMS[site]}</b><span className="p2-mot" data-n-ton={mot === 'enligne' ? 'ok' : mot === 'refus' ? 'geste' : mot === 'file' ? 'attente' : 'neutre'}>{tr('p2.mot.' + mot)}</span></header>
-        <p className="p2-suivi-dit">{tr('p2.suivi.' + site + '.' + mot + (site === 'vinted' && mot === 'file' ? (e.code === 'plustard' || e.code === 'accord' ? (estIOS() ? 'Tel' : '') : 'Ok') : ''))}</p>
+        <header className="p2-suivi-tete"><LogoSite site={site} taille={22} nom={NOMS[site]}/><b>{NOMS[site]}</b><span className="p2-mot" data-n-ton={mot === 'enligne' ? 'ok' : mot === 'refus' ? 'geste' : mot === 'file' ? 'attente' : 'neutre'}>{tr(pasParti ? (plA.quoi === 'porte' ? 'p2.mot.attente' : 'p2.plan.' + plA.quoi) : 'p2.mot.' + mot)}</span></header>
+        <p className="p2-suivi-dit" data-p2-pas-parti={pasParti ? plA.quoi : undefined}>{pasParti ? tr('p2.suivi.rien', { site: NOMS[site] }) : tr('p2.suivi.' + site + '.' + mot + (site === 'vinted' && mot === 'file' ? (e.code === 'plustard' || e.code === 'accord' ? (estIOS() ? 'Tel' : '') : 'Ok') : ''))}</p>
         {motif && (mot === 'refus' || mot === 'geste') ? <p className="p2-motif" data-p2-motif={site}>{motif}</p> : null}
         <div className="p2-suivi-gestes">
           {lien ? <a className="p2-aussi" href={lien} target="_blank" rel="noopener noreferrer" data-p2-voir={site}>{tr('p2.voir')}</a> : null}

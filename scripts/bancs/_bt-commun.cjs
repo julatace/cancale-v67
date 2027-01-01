@@ -64,7 +64,9 @@ async function bordereauxLisibles(base) {
   return n;
 }
 
-async function ouvrir(nav, nom, base, { erreursIgnorees = null } = {}) {
+// (29 déc., coutures-sites-bientot) `proprio` : le serveur dit « propriétaire » (les quatre plateformes ouvertes) — un vendeur qui UTILISE
+// Leboncoin ou Vestiaire. Sans lui, le compte « pas su » est un client : Leboncoin et Vestiaire « Bientôt », leurs ventes ni montrées ni comptées.
+async function ouvrir(nav, nom, base, { erreursIgnorees = null, proprio = false } = {}) {
   const V = VUES[nom];
   const ctx = await nav.newContext({ viewport: { width: V.W, height: V.H }, isMobile: V.t && !/webkit/i.test(process.env.NAVIGATEUR || '') ? true : V.t, hasTouch: V.t, deviceScaleFactor: V.t ? 2 : 1, locale: 'fr-FR', colorScheme: V.s ? 'dark' : 'light', serviceWorkers: 'block' });
   const pg = await ctx.newPage();
@@ -87,7 +89,7 @@ async function ouvrir(nav, nom, base, { erreursIgnorees = null } = {}) {
     return route.fulfill({ status: rep.status, contentType: 'application/json', headers: { 'access-control-allow-origin': '*', ...(rep.headers || {}) }, body: JSON.stringify(rep.body) }).catch(() => {});
   });
   // (31 déc.) `BANC_URL` (serveur de développement) : ses MODULES sous /api/ (`/api/_lib/*.js`, /src/…) passent, comme design-passe.
-  await pg.route('**/api/**', (r) => (process.env.BANC_URL && (!/^https?:\/\/[^/]+\/api\//.test(r.request().url()) || /\.m?js(\?|$)/.test(r.request().url()))) ? r.fallback() : r.fulfill({ status: 200, contentType: 'application/json', body: /mode=abonnement/.test(r.request().url()) ? '{"ok":true,"acces":true,"statut":"active","configure":true}' : /mode=equipe/.test(r.request().url()) ? '{"ok":true,"equipe":[],"invitations":[],"membreDe":[],"aBoutique":true}' : '{"pret":true,"devices":1}' }));
+  await pg.route('**/api/**', (r) => (process.env.BANC_URL && (!/^https?:\/\/[^/]+\/api\//.test(r.request().url()) || /\.m?js(\?|$)/.test(r.request().url()))) ? r.fallback() : r.fulfill({ status: 200, contentType: 'application/json', body: /mode=abonnement/.test(r.request().url()) ? (proprio ? '{"ok":true,"acces":true,"statut":"active","configure":true,"proprietaire":true,"ouvertes":["vinted","leboncoin","vestiaire","ebay"]}' : '{"ok":true,"acces":true,"statut":"active","configure":true}') : proprio && /mode=proprietaire/.test(r.request().url()) ? '{"ok":true,"proprietaire":true}' : /mode=equipe/.test(r.request().url()) ? '{"ok":true,"equipe":[],"invitations":[],"membreDe":[],"aBoutique":true}' : '{"pret":true,"devices":1}' }));
   return { ctx, pg, J, V };
 }
 
@@ -110,4 +112,11 @@ function journal(nomBanc) {
   return { dit, fin, l };
 }
 
-module.exports = { VUES, serveur, navigateur, fabriquer, pire, bordereauxLisibles, ouvrir, demarrer, aller, ecranMonte, feuilleOuverte, journal, DIST, R };
+// (31 déc., revue critique) « Créer une annonce » sans photo ne montre que les sources : les réglages des photos (marque, filigrane, fond)
+// arrivent avec la première. Une image inventée (dessinée dans la page), posée par le vrai champ de fichiers.
+const unePhoto = async (pg) => {
+  await pg.waitForSelector('input[data-ea-fichiers]', { state: 'attached', timeout: 20000 });
+  const url = await pg.evaluate(() => { const c = document.createElement('canvas'); c.width = 900; c.height = 1200; const g = c.getContext('2d'); g.fillStyle = '#8a7a66'; g.fillRect(0, 0, 900, 1200); for (let i = 0; i < 300; i++) { g.fillStyle = `rgb(${(i * 37) % 255} ${(i * 91) % 255} ${(i * 13) % 255})`; g.fillRect((i * 131) % 900, (i * 197) % 1200, 40, 24); } return c.toDataURL('image/jpeg', 0.8); });
+  await pg.setInputFiles('input[data-ea-fichiers]', { name: 'inventee.jpg', mimeType: 'image/jpeg', buffer: Buffer.from(url.split(',')[1], 'base64') });
+};
+module.exports = { unePhoto, VUES, serveur, navigateur, fabriquer, pire, bordereauxLisibles, ouvrir, demarrer, aller, ecranMonte, feuilleOuverte, journal, DIST, R };

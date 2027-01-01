@@ -45,7 +45,12 @@ const lire = (p) => { try { return fs.readFileSync(p, 'utf8'); } catch (_) { ret
   const mSrc = JSON.parse(lire(path.join(EXT, 'manifest.json')) || '{}');
   if (construit) {
     const mCh = JSON.parse(lire(path.join(ch, 'manifest.json')) || '{}');
-    dit(JSON.stringify(mCh) === JSON.stringify(mSrc), 'Chromium : le manifeste est celui de la source, tel quel');
+    // (1er janv. 2027, conformité Web Store) … aux SEULS accès facultatifs des sites fermés près (ACCES_FERMES, scripts/_paquet-boutique.cjs).
+    const { manifesteBoutique, ACCES_FERMES } = require('./_paquet-boutique.cjs');
+    const retires = (mSrc.optional_host_permissions || []).filter((h) => !(mCh.optional_host_permissions || []).includes(h));
+    const sansFacultatifs = (m) => JSON.stringify({ ...m, optional_host_permissions: 0 });
+    dit(JSON.stringify(mCh) === JSON.stringify(manifesteBoutique(mSrc)) && sansFacultatifs(mCh) === sansFacultatifs(mSrc) && retires.every((h) => ACCES_FERMES.includes(h)),
+      'Chromium : le manifeste est celui de la source, aux accès facultatifs des sites fermés près', retires.join(' '));
     dit(!fs.existsSync(path.join(ch, 'compat-firefox.js')), 'Chromium : pas de compatibilité Firefox dans le paquet');
   }
 

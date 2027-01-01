@@ -1,5 +1,19 @@
 // it · (21 nov., onglets-menu) la barre du bas à cinq places, l'écran « Menu » en tuiles, la feuille « Publier ».
 export default {
+  "menu.groupe.vendre": "Vendere",
+  "menu.groupe.gerer": "Gestire",
+  "menu.groupe.auto": "VRM lavora per te",
+  "menu.groupe.aideComptes": "Aiuto e account",
+  "menu.scanner": "Scansiona",
+  "menu.scanner.colis": "Un pacco",
+  "menu.scanner.colis.sous": "Trova l’articolo dal suo codice",
+  "menu.scanner.photo": "Una foto",
+  "menu.scanner.photo.sous": "Trova l’articolo dalla filigrana",
+  "menu.choix.scanner": "Cosa vuoi scansionare?",
+  "menu.choix.favoris": "I tuoi preferiti",
+  "menu.fav.vinted": "Scrivi a chi ama i tuoi articoli",
+  "menu.fav.ebay": "Invia un’offerta a chi segue i tuoi articoli",
+  "menu.fav.auMoins": "almeno {n}",
   "menu.titre": "Menu",
   "menu.fermer": "Chiudi",
   "menu.groupe.gestion": "Gestione",
@@ -25,5 +39,8 @@ export default {
   "menu.deconnexion": "Esci",
   "menu.etat": "Stato delle azioni",
   "menu.ouvrirCompte": "Menu e account",
-  "menu.chercher": "Cerca"
+  "menu.chercher": "Cerca",
+  "menu.aVoir": "Qualcosa da vedere",
+  "menu.pasCharge": "Impossibile caricare il menu.",
+  "menu.reessayer": "Riprova"
 };

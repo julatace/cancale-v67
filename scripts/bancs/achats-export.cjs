@@ -78,7 +78,7 @@ for(const a of accounts){
   rows.push({ id:`harvest_${uid}_orders_purchased`, data:{ capturedAt:iso(maintenant), payload:{ my_orders:ACHATS.filter(x=>x[0]===uid).map(x=>({ transaction_id:Number(x[1]), title:x[5], price:{amount:String(x[2]),currency_code:'EUR'}, status:x[3], date:iso(x[4]), conversation_id:null, transaction_user_status:'completed' })) } } });
 }
 // Le reçu Vinted de l'achat 7100001 (par SON n° de transaction) : 80 + 3,40 + 2,00 = 85,40.
-rows.push({ id:'email_achat_banc1', data:{ subject:'Ton reçu pour la commande « Nike Dunk inventée A »', article:'Nike Dunk inventée A', prix:'85,40 €', transaction:'7100001', account:'atelier_sneak', receivedAt:iso(ceMois(1,10)),
+rows.push({ id:'email_achat_banc1', data:{ subject:'Ton reçu pour la commande « Nike Dunk inventée A »', article:'Nike Dunk inventée A', prix:'85,40 €', transaction:'7100001', expediteur:'authentifie' /* (29 déc.) la pose seule exige un reçu SIGNÉ par Vinted */, account:'atelier_sneak', receivedAt:iso(ceMois(1,10)),
   texte:'Merci pour ton achat\nMontant payé 85,40 €\nArticle 80,00 €\nFrais de port 3,40 €\nFrais Vinted 2,00 €\nMode de paiement Carte\nN° de transaction 7100001' } });
 // (29 déc.) Le DÉTAIL de la transaction d'achat 7100001, tel que l'extension le range (la forme de achats-lot : `user_side`,
 // `items_count`) : depuis la revue achats (df7a9f93e2) « pas un lot » se PROUVE par le nombre d'articles LU (1) — un lot « pas su »
@@ -289,8 +289,11 @@ const moisDuTrim=(d)=>{ const t=Math.floor(d.getMonth()/3); return [0,1,2].map(i
           }
           if(CAP){ await pg.locator('[data-export-comptable]').scrollIntoViewIfNeeded(); await pg.locator('[data-export-comptable]').screenshot({path:path.join(CAP,`export-carte-${nomCap}${regime?'':'-sans-statut'}.png`)}).catch(()=>{}); }
           const cibles=await pg.evaluate(()=>[...document.querySelectorAll('[data-export-comptable] button,[data-export-comptable] select')].map(e=>Math.round(e.getBoundingClientRect().height)));
-          // Au doigt (tactile) : 44 px ; à la souris, le contrôle segmenté de l'app garde sa hauteur de bureau.
-          dit(cibles.every(h=>h>=(T.hasTouch?44:32)),`B · cibles ≥ ${T.hasTouch?'44 px au doigt':'32 px à la souris'}`,cibles.join(','));
+          // Au doigt (tactile) : 44 px. À la souris, le choix court porte la mesure du panneau de l'extension, 30 dans un cadre de 32 (Julien, 31 déc. :
+          // « les mêmes designs d'onglets que sur l'extension », docs/passation/2026-12-31-onglets-ordinateur.md) ; tout le RESTE garde 32.
+          const segs=await pg.evaluate(()=>[...document.querySelectorAll('[data-export-comptable] [role="radio"]')].map(e=>Math.round(e.getBoundingClientRect().height)));
+          const autres=await pg.evaluate(()=>[...document.querySelectorAll('[data-export-comptable] :is(button,select):not([role="radio"])')].map(e=>Math.round(e.getBoundingClientRect().height)));
+          dit(cibles.length>0&&autres.length>0&&segs.every(h=>h>=(T.hasTouch?44:30))&&autres.every(h=>h>=(T.hasTouch?44:32)),`B · cibles ≥ ${T.hasTouch?'44 px au doigt':'32 px à la souris (choix court : 30 dans 32)'}`,segs.join(',')+' | '+autres.join(','));
           const deb=await pg.evaluate(()=>document.documentElement.scrollWidth-document.documentElement.clientWidth);
           dit(deb<=1,'B · aucun débordement horizontal',`${deb}px`);
           dit(errs.length===0,'B · aucune erreur d’app',errs.join(' | ').slice(0,160));

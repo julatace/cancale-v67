@@ -1,10 +1,12 @@
 // ── « CE QUE L'IA A FAIT » (27 déc., Julien : « On doit voir tout ce que l'IA fait ») ─────────────────────────────────
 // Un écran de l'app (`?tab=ia`) : chaque action, la plus récente d'abord — quoi, pour quel article, ce qu'elle a écrit, et la
 // suite PROUVÉE (envoyé, mis dans la fiche). Un toucher déplie ce qu'elle a LU et chaque champ écrit. Règles : ./journalIa.js.
+import { comptesVisibles } from '../automatisations/regle.js';
 import React from 'react';
 import { tr, localeCourante } from '../i18n/index.js';
 import { Page } from '../natif/index.js';
-import { lireTout, askConfirm, enTeteSession } from '../App.jsx';
+import { Interrupteur } from '../natif/Interrupteur.jsx';
+import { lireTout, askConfirm, enTeteSession, sbAuth, withOwner, SUPABASE_URL, AUTH } from '../App.jsx';
 import { etatEnLigneMemo } from '../publier/moteurIA.js';
 import { etatModele, chromePermisIci } from '../iaNavigateur.js';
 import { prefixeLike } from '../motifLike.js';
@@ -19,6 +21,9 @@ import { relireSiVisible } from '../rythmeLectures.js';
 import { stableParContenu } from '../memoPartage.js';
 import './journalIa.css';
 
+// (29 déc., revue automatisations n° 39) « 1 restante » / « 2 restantes » choisi par les règles de SA langue (Intl.PluralRules) :
+// 0 est singulier en français, pluriel en espagnol et en italien (« quedan 0 de 50 »). Les deux clés restent (l'extension les recopie).
+const unReste = (n) => { try { return new Intl.PluralRules(localeCourante()).select(Number(n) || 0) === 'one'; } catch (_) { return Number(n) === 1; } };
 const minuit = () => { const d = new Date(); d.setHours(0, 0, 0, 0); return d.getTime(); };
 const quand = (t) => { try { const h = new Date(t).toLocaleTimeString(localeCourante(), { hour: '2-digit', minute: '2-digit' }); return String(localeCourante()).startsWith('fr') ? h.replace(':', '\u00a0h\u00a0') : h; } catch (_) { return ''; } };
 const majuscule = (t) => t.charAt(0).toLocaleUpperCase(localeCourante()) + t.slice(1);
@@ -44,7 +49,7 @@ function CoupOeil({ envoyes, decisions, uids, nomDe }) {
         <div><small>{tr('favav.envoyes')}</small><b data-ij-n="envoyes">{nombre(envoyes)}</b></div>
         <div><small>{tr('iaC.v.prevus')}</small><b data-ia18-n="prevus">{nombre(R && R.prevues.length)}</b></div>
         <div><small>{tr('iaC.v.atoi')}</small><b data-ia18-n="atoi">{nombre(R && R.atoi.length)}</b></div>
-        <div><small>{tr('iaC.v.reste')}</small>{q && q.gratuit ? <b data-mot="" data-ia18-reste="gratuite">{tr('iaC.v.sanslimite')}</b> : q && q.reste && q.reste.length ? q.reste.map((x) => <b key={x.quoi} data-ia18-reste={x.quoi} data-ia18-reste-n={x.reste} data-ia18-reste-t={x.t}>{tr(x.reste <= 1 ? 'iaC.v.q.resteSur1' : 'iaC.v.q.resteSur', { n: nombre(x.reste), t: nombre(x.t) })} <em>{tr('iaC.v.q.' + x.quoi)}</em></b>) : <b data-ia18-reste="">—</b>}</div>
+        <div><small>{tr('iaC.v.reste')}</small>{q && q.gratuit ? <b data-mot="" data-ia18-reste="gratuite">{tr('iaC.v.sanslimite')}</b> : q && q.reste && q.reste.length ? q.reste.map((x) => <b key={x.quoi} data-ia18-reste={x.quoi} data-ia18-reste-n={x.reste} data-ia18-reste-t={x.t}>{tr(unReste(x.reste) ? 'iaC.v.q.resteSur1' : 'iaC.v.q.resteSur', { n: nombre(x.reste), t: nombre(x.t) })} <em>{tr('iaC.v.q.' + x.quoi)}</em></b>) : <b data-ia18-reste="">—</b>}</div>
       </div>
     </div>
   );
@@ -97,6 +102,29 @@ function ParCompte({ uids, nomDe, load, lireFavorisAuto, onRegler }) {
   return (
     <div className="iav" data-ia18="comptes"><section className="iav-c"><header><h3>{tr('iaC.v.comptes_app')}</h3>{onRegler ? <button type="button" className="ij-b" onClick={onRegler} data-ia18-regler="">{tr('iaC.v.regler')}</button> : null}</header>
       <ul>{uids.map((u) => { const b = bleam === undefined ? null : bleamDe(bleam, u); return <li key={u} data-ia18-compte=""><span><b>{nomDe(u)}</b></span><span className="iav-o">{etat('fav', fav[u] === undefined ? null : fav[u])}{etat('rep', b ? !!(b.repondreAcheteurs && b.repondreAcheteurs.actif === true) : null)}{etat('off', b ? offres && !!(b.offresIA && b.offresIA.actif === true && b.offresIA.essai !== true) : null)}</span></li>; })}</ul></section></div>
+  );
+}
+// (29 déc., revue sécurité — RGPD art. 21) SON choix pour la lecture de secours des e-mails par l'IA en ligne : sa ligne
+//    `vrm_ia_emails` ({ allumee }), lue par le SERVEUR avant tout appel (api/_lib/email-ia-secours.js) ; absente = éteinte.
+//    « Pas su » ⇒ « — » et aucun bouton (jamais un « éteinte » inventé).
+const ID_CHOIX_EMAILS = 'vrm_ia_emails';
+function LectureEmails() {
+  const [v, setV] = React.useState(undefined), [rate, setRate] = React.useState(false), [envoi, setEnvoi] = React.useState(false);
+  React.useEffect(() => { let vif = true; lireTout(`id=eq.${ID_CHOIX_EMAILS}&select=a:data->>allumee`, { strict: true }).then((l) => { if (vif) setV(Array.isArray(l) ? !!(l[0] && l[0].a === 'true') : null); }, () => { if (vif) setV(null); }); return () => { vif = false; }; }, []);
+  const basculer = async () => {
+    if (typeof v !== 'boolean' || !AUTH.user) return;
+    setEnvoi(true); setRate(false);
+    try {
+      const r = await fetch(`${SUPABASE_URL}/rest/v1/app_data?on_conflict=owner,id`, { method: 'POST', headers: { ...sbAuth(), 'Content-Type': 'application/json', Prefer: 'resolution=merge-duplicates,return=minimal' }, body: JSON.stringify([withOwner({ id: ID_CHOIX_EMAILS, data: { allumee: !v, at: new Date().toISOString() } })]) });
+      if (r.ok) setV(!v); else setRate(true);
+    } catch (_) { setRate(true); }
+    setEnvoi(false);
+  };
+  return (
+    <div className="iav" data-ia-emails={v === undefined ? 'lecture' : v === null ? 'passu' : v ? 'oui' : 'non'}><section className="iav-c"><header><h3>{tr('iaJ.emails.titre')}</h3>{typeof v === 'boolean' ? <Interrupteur element="bouton" actif={v} indisponible={envoi} onChange={basculer} libelle={tr('iaJ.emails.titre')} attrs={{ 'data-ia-emails-basculer': '' }}/> : <span>—</span>}</header>
+      <p className="ij-v">{tr(v === null ? 'iaJ.emails.passu' : 'iaJ.emails.pourquoi')}</p>
+      {rate ? <p className="ij-v" role="status" data-ia-emails-rate="">{tr('iaJ.emails.rate')}</p> : null}
+    </section></div>
   );
 }
 // (29 déc., revue messages) Tout ce que l'extension garde (RAC_MAX = 200 décisions par compte, background.js) : la fenêtre de 7 jours
@@ -157,8 +185,21 @@ function Action({ x, ouverte, basculer, decision }) {
   );
 }
 
+// Ce que l'IA ferait : trois gestes, un exemple (inventé, dit « Exemple »), et où l'allumer.
+function IaRien({ onRegler }) {
+  return (
+    <section className="ia-rien" data-ia-rien-carte="">
+      <h3>{tr('iaR.titre')}</h3>
+      <ul>{['messages', 'offres', 'favoris'].map((k) => <li key={k}><b>{tr('iaR.' + k)}</b><span>{tr('iaR.' + k + '.s')}</span></li>)}</ul>
+      <figure><figcaption>{tr('iaR.exemple')}</figcaption><p>{tr('iaR.q')}</p><p data-moi="">{tr('iaR.r')}</p></figure>
+      {onRegler ? <button type="button" className="ia-rien-b" onClick={onRegler} data-ia-rien-allumer="">{tr('iaR.allumer')}</button> : null}
+    </section>
+  );
+}
+
 export default function JournalIA({ load = (k, d) => d, comptes = [], labels = {}, lireFavorisAuto = null, onRegler = null }) {
-  const uids = React.useMemo(() => { let caches = []; try { caches = (load('vinted_accounts_hidden', []) || []).map(String); } catch (_) { caches = []; } return (Array.isArray(comptes) ? comptes : []).map((c) => String(c.vinted_user_id || '')).filter((u) => /^\d{1,20}$/.test(u) && !caches.includes(u)); }, [comptes, load]);
+  // (29 déc.) LA règle des comptes retirés, partagée avec l'écran Automatismes (`comptesVisibles`).
+  const uids = React.useMemo(() => comptesVisibles(comptes, load).map((c) => String(c.vinted_user_id || '')).filter((u) => /^\d{1,20}$/.test(u)), [comptes, load]);
   const nomDe = (u) => { const c = (comptes || []).find((x) => String(x.vinted_user_id) === String(u)); return (labels && labels[u]) || (c && (c.login || c.username)) || '—'; };
   const [dec, setDec] = React.useState(undefined), cleU = uids.join(',');
   // (29 déc., revue messages) Relues par LA règle des lectures (relireSiVisible : ralenties sans geste, reprises au retour) ; un contenu
@@ -186,20 +227,24 @@ export default function JournalIA({ load = (k, d) => d, comptes = [], labels = {
     try { const r = await deposerJournalIa({ effacer: true }, { entetes: enTeteSession }); if (r && r.ok === true) setJ({ l: [], depuis: new Date().toISOString() }); else setEffaceRate(true); } catch (_) { setEffaceRate(true); }
   };
   const tous = j ? j.l : [], c = comptesIa(tous, minuit()), L = regrouperLotsIa(actionsIa(tous, f));
+  const rienIa = !!j && !tous.length && Array.isArray(dec) && !dec.length;   // PROUVÉ vide : une lecture ratée (`null`) garde l'écran d'avant
   return (
-    <Page titre={tr('iaC.nom')} attrs={{ 'data-ecran-ia': '', 'data-ij-lu': j === undefined ? 'lecture' : j ? 'lu' : 'passu' }}>
+    <Page titre={tr('iaC.nom')} attrs={{ 'data-ecran-ia': '', 'data-ia-rien': rienIa ? '' : undefined, 'data-ij-lu': j === undefined ? 'lecture' : j ? 'lu' : 'passu' }}>
       <div className="ij">
-        <CoupOeil envoyes={j ? c.envoyesJour : null} decisions={dec} uids={uids} nomDe={nomDe}/>
-        <ActiviteReponses decisions={dec} uids={uids} nomDe={nomDe}/>
+        {/* (31 déc., revue, constat 24) RIEN DU TOUT (journal lu et vide, aucune décision) : ce que l'IA ferait et le geste, au lieu de quatre
+            zéros et trois cadres vides. Le premier geste ramène l'écran entier. */}
+        {rienIa ? <IaRien onRegler={onRegler}/> : <><CoupOeil envoyes={j ? c.envoyesJour : null} decisions={dec} uids={uids} nomDe={nomDe}/>
+        <ActiviteReponses decisions={dec} uids={uids} nomDe={nomDe}/></>}
         <ParCompte uids={uids} nomDe={nomDe} load={load} lireFavorisAuto={lireFavorisAuto} onRegler={onRegler}/>
-        <h3 className="ij-titre">{tr('iaJ.titre')}</h3>
+        <LectureEmails/>
+        {rienIa ? null : <><h3 className="ij-titre">{tr('iaJ.titre')}</h3>
         <div className="ij-f" role="group" aria-label={tr('iaJ.titre')}>
           {/* 28 déc. (Julien : « 47 écrit trois fois ») : « Tout » dit SA période (le journal garde 30 jours) ; un filtre qui garderait TOUT
               (même nombre) ou rien n'est pas montré — un nombre, une fois. Celui qu'il a choisi reste. */}
           {Object.keys(FILTRES_IA).map((k) => [k, actionsIa(tous, k).length]).filter(([k, n]) => k === 'tout' || k === f || (n > 0 && n < tous.filter((x) => x && Number(x.at) > 0).length)).map(([k, n]) => <button key={k} type="button" aria-pressed={f === k} data-ij-filtre={k} onClick={() => { setF(k); setVus(30); }}>{tr(k === 'tout' ? 'iaJ.total' : 'iaJ.f.' + k)}{j ? <i>{n}</i> : null}</button>)}
         </div>
         {lotVrm ? <p className="ij-note" data-ij-lot-vrm="">{tr('iaJ.lot.vrmEcrit')}</p> : null}
-        {j === null ? <p className="ij-v" role="status">{tr('iaJ.passu')}</p> : j && !L.length ? <p className="ij-v" data-ij-vide="">{tr('iaJ.vide')}</p> : null}
+        {j === null ? <p className="ij-v" role="status">{tr('iaJ.passu')}</p> : j && !L.length ? <p className="ij-v" data-ij-vide="">{tr('iaJ.vide')}</p> : null}</>}
         {joursIa(L.slice(0, vus)).map((d) => <div className="ij-j" key={d.jour} data-ij-jour={d.jour}><h4>{majuscule(jourDit(d.jour))}</h4><ol className="ij-l">{d.l.map((x) => { const k = [x.at, x.s, x.a || '', x.q || ''].join(':'); return <Action key={k} x={x} ouverte={ouverte === k} decision={ouverte === k ? decisionDe(x) : null} basculer={() => setOuverte(ouverte === k ? '' : k)}/>; })}</ol></div>)}
         {L.length > vus ? <button type="button" className="ij-b" onClick={() => setVus(vus + 30)}>{tr('iaJ.plus')}</button> : null}
         {j && j.depuis ? <footer className="ij-p"><span>{tr('iaJ.depuis', { d: new Date(j.depuis).toLocaleDateString(localeCourante(), { day: '2-digit', month: '2-digit' }) })}</span>{tous.length ? <button type="button" className="ij-b" data-ij-effacer="" onClick={effacer}>{tr('iaJ.effacer')}</button> : null}{effaceRate ? <span role="status" data-ij-efface-rate="">{tr('iaJ.effacerRate')}</span> : null}</footer> : null}

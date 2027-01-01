@@ -84,7 +84,7 @@ export default {
   "tete.relire": "Volver a leer ahora",
   "tete.chercher": "Buscar (N.º, usuario, seguimiento…)",
   "tete.notifs": "Notificaciones",
-  "tete.notifsN": "Notificaciones · {n} sin leer",
+  "tete.notifsN": {"one": "Notificaciones · {n} sin leer", "other": "Notificaciones · {n} sin leer"},
   "cn.nonLue1": "{n} sin leer aquí",
   "cn.nonLuesN": "{n} sin leer aquí",
   "cn.dejaDans": "Ya contadas en otro lugar: {liste}",

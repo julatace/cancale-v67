@@ -23,6 +23,44 @@
       setTimeout(() => { try { st.remove(); } catch (_) {} }, 8000);
     }
   } catch (_) {}
+  // 31 déc. (Julien : « ça s'éteint et ça se rallume directement ») <voile-continu-regle> : l'onglet de travail rechargé montrait Vinted nu
+  // jusqu'à la fin du chargement (le voile n'est reposé que là), puis se recouvrait. Le MÊME voile est posé ici avant le premier dessin
+  // (les textes laissés par le vrai voile, `vrm_travail_gel`, jamais du HTML), avec un « Tout arrêter » qui marche tout de suite ; le vrai
+  // prend sa place dans la même image. Une vérification affichée, un arrêt, ou 4 s après
+  // le chargement sans relève (15 s au plus) ⇒ il s'en va.
+  try {
+    let g = null; try { g = JSON.parse(sessionStorage.getItem('vrm_travail_gel') || 'null'); } catch (_) { g = null; }
+    if (window.top === window && g && Date.now() - Number(g.at) < 600000 && Date.now() >= Number(g.at) && !document.getElementById('vrm-travail')) {
+      const mot = (x, d) => (typeof x === 'string' && x ? x.slice(0, 200) : d);
+      const h = document.createElement('div'); h.id = 'vrm-travail-gel'; h.style.cssText = 'all:initial;position:fixed;inset:0;z-index:2147483645;display:block;';
+      const o = h.attachShadow({ mode: 'open' }), el = (n, css, t) => { const e = document.createElement(n); e.style.cssText = css; if (t) e.textContent = t; return e; };
+      const F = '-apple-system,system-ui,sans-serif', fond = el('div', 'position:fixed;inset:0;display:flex;align-items:center;justify-content:center;padding:24px;box-sizing:border-box;background:rgb(12 16 22/.72);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);font:400 15px/1.4 ' + F + ';color:#fff;user-select:none');
+      const haut = Number(g.h) > 60 && Number(g.h) < 900 ? 'min-height:' + Number(g.h) + 'px;' : '';
+      const b = el('div', haut + 'box-sizing:border-box;max-width:480px;width:100%;background:#16181d;border-radius:18px;padding:22px 20px;box-shadow:0 20px 60px rgb(0 0 0/.45);text-align:center;display:flex;flex-direction:column;align-items:center');
+      const bt = el('button', 'all:unset;box-sizing:border-box;display:inline-flex;align-items:center;justify-content:center;min-height:44px;margin-top:10px;padding:0 20px;border-radius:12px;background:#fff;color:#111;font:600 15px/1 ' + F + ';cursor:pointer', mot(g.arreter, 'Tout arrêter'));
+      bt.type = 'button'; bt.setAttribute('data-arreter', '');
+      const serie = [];
+      if (Array.isArray(g.s) && g.s.length === 3) {   // la série, telle qu'elle était à l'instant (les mêmes mesures que le vrai voile, background.js)
+        const bs = el('div', 'box-sizing:border-box;width:100%;padding:12px 14px;margin:0 0 12px;border-radius:12px;background:rgb(255 255 255/.06);text-align:left'), et = el('div', 'display:grid;grid-template-columns:repeat(4,1fr);gap:4px;margin:10px 0 8px');
+        for (let i = 0; i < 4; i++) { const k = Array.isArray(g.e) ? g.e[i] : ''; et.append(el('i', 'height:4px;border-radius:2px;background:' + (k === 'fait' ? '#7CCBD0' : k === 'cours' ? '#fff' : 'rgb(255 255 255/.16)'))); }
+        bs.append(el('p', 'margin:0;color:#fff;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis', mot(g.s[0], '')), et, el('p', 'margin:0;color:#c9ced6', mot(g.s[1], '')), el('p', 'margin:2px 0 0;color:#c9ced6;font-variant-numeric:tabular-nums', mot(g.s[2], '')));
+        serie.push(bs); h.setAttribute('data-serie-vue', '');   // la pastille se tait (vrm-action.js)
+      }
+      b.append(el('h1', 'width:100%;margin:0 0 8px;font:700 19px/1.3 ' + F, mot(g.titre, '')), ...serie, el('p', 'width:100%;margin:0 0 8px;color:#c9ced6', mot(g.note, '')), bt); fond.append(b); o.append(fond);
+      const partir = () => { try { h.remove(); } catch (_) {} clearInterval(tour); }, ne = performance.now(); let bas = 0, fini = false, la = 0;
+      bt.addEventListener('pointerdown', (e) => { bas = e.isTrusted && e.timeStamp - ne >= 250 ? e.timeStamp : 0; });
+      bt.addEventListener('click', (e) => {
+        e.stopPropagation(); if (fini || !e.isTrusted || !bas) return; fini = true; bt.textContent = mot(g.cours, 'Arrêt en cours…');
+        try { sessionStorage.removeItem('vrm_travail_gel'); } catch (_) {}
+        try { chrome.storage.local.set({ vrmToutArrete: { on: true, at: Date.now() } }, () => { void (chrome.runtime && chrome.runtime.lastError); chrome.runtime.sendMessage({ from: 'vrm-action', action: 'arreter', delibere: true }, () => { void (chrome.runtime && chrome.runtime.lastError); }); }); } catch (_) {}
+        setTimeout(partir, 1500);
+      });
+      const poser = () => { document.documentElement.appendChild(h); const x = document.getElementById('vrm-action-gel'); if (x) x.remove(); };   // un seul voile : jamais celui de l'écran d'action par-dessus
+      if (document.documentElement) poser(); else new MutationObserver((m, ob) => { if (document.documentElement) { ob.disconnect(); poser(); } }).observe(document, { childList: true });
+      const VERIF = 'iframe[src*="captcha-delivery"], iframe[src*="datadome"], #datadome-captcha, iframe[src*="recaptcha"], iframe[src*="hcaptcha"], iframe[src*="challenges.cloudflare"]';
+      const tour = setInterval(() => { let v = null; try { v = document.querySelector(VERIF); } catch (_) {} if (document.readyState === 'complete' && !la) la = performance.now(); if (v || performance.now() - ne > 15000 || (la && performance.now() - la > 4000)) partir(); }, 200);
+    }
+  } catch (_) {}
   const TAG = 'CANCALE_VINTED';
   // 5.361 (revue, 110-115 — famille « minuteries et écouteurs orphelins ») :
   // une minuterie permanente de la page s'ARRÊTE quand l'extension a été mise à
@@ -203,6 +241,18 @@
   // 5.366 (sécurité des comptes) : « n'agir que si tu es là ». Un VRAI geste de sa part
   // (isTrusted : souris, doigt, clavier, molette) dans cet onglet est signalé au fond, au
   // plus une fois par 30 s. Rien d'autre ne sort : ni la touche, ni l'endroit, ni la page.
+  // (31 déc., cotisations 2027) Sa page « Cotisations sociales (Urssaf) » : son texte part au fond, qui n'en garde que les blocs par mois (taux,
+  // chiffre d'affaires, cotisations). Seulement si un TITRE de la page le dit, page visible, une fois par texte ; aucun clic, aucune requête.
+  try {
+    let vuCot = '';
+    minuterieVivante(() => {
+      if (document.visibilityState !== 'visible' || /^\/(?:items|catalog|inbox|member)\b/.test(location.pathname)) return;
+      if (![...document.querySelectorAll('h1,h2,h3,[role="heading"]')].slice(0, 40).some((h) => /urssaf|cotisations sociales|social (?:security )?contributions|(?:contribuciones|cotizaciones) sociales|contributi (?:sociali|previdenziali)|sozial(?:versicherungs)?beitr/i.test(h.textContent || ''))) return;
+      const t = String((document.querySelector('main') || document.body).innerText || '').slice(0, 6000);
+      if (!/%|\btaux\b|\brate\b|tasa|tipo|aliquota|satz/i.test(t) || t === vuCot) return;
+      vuCot = t; chrome.runtime.sendMessage({ from: 'vrm-cotisations', texte: t }, () => { void (chrome.runtime && chrome.runtime.lastError); });
+    }, 4000);
+  } catch (_) {}
   try {
     let vuPresence = 0;
     const presence = (e) => {

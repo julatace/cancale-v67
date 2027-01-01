@@ -9,7 +9,7 @@ import { tr, heure as heureLoc } from '../i18n/index.js';
 import { Groupe, Rangee, Bouton } from '../natif/index.js';
 import { enDirect } from './enDirect.js';
 import { useLectureBornee } from '../attenteBornee.js';   // (22 nov., chasse P2-5) l'attente finit en « pas ouverte »
-import { avecToutArrete, CLE_DISCRETION } from '../discretion.js';
+import { poserArretTout } from '../useArretTout.jsx';
 import { useExtVivante, faitsExtensionApp, relireEtatExtBientot, vmrCmd, load, save, useSansSouris } from '../App.jsx';
 
 const avecHeures = (vars) => { const o = { ...(vars || {}) }; if (typeof o.heure === 'number') o.heure = heureLoc(o.heure); return o; };
@@ -37,9 +37,7 @@ export default function EnDirect({ lieu = 'journee', etatForce } = {}) {
   const poserTout = async (on) => {
     setEnvoi(on ? 'arret' : 'reprise');
     try {
-      const brut = load(CLE_DISCRETION, null);
-      save(CLE_DISCRETION, avecToutArrete(brut && typeof brut === 'object' ? brut : {}, on, Date.now()));
-      await vmrCmd({ cmd: 'toutArreter', on });
+      await poserArretTout(on);
     } catch (_) {}
     setEnvoi('');
     relireEtatExtBientot();

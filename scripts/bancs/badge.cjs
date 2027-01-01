@@ -101,11 +101,12 @@ const lire = (pg) => pg.evaluate(() => {
   const h = document.getElementById('vrm-badge');
   if (!h || !h.shadowRoot) return null;
   const r = h.shadowRoot;
-  const img = r.querySelector('.btn img');
+  // 29 déc. : la marque VRM dessinée au trait (svg[data-vrm-marque], le tracé de public/vrm-marque.svg) remplace l'image matricielle.
+  const img = r.querySelector('.btn svg[data-vrm-marque] path');
   const pt = r.querySelector('.pt');
   return {
     n: document.querySelectorAll('#vrm-badge').length,
-    imgSrc: img ? img.getAttribute('src') : null,
+    imgSrc: img ? (img.getAttribute('d') === 'M2 2 8 18 14 2M21.6 18V2h6.3a4.75 4.75 0 0 1 0 9.5h-6.3M27.4 11.5 33 18M40.4 18V2l7.3 10.3L55 2v16' ? 'marque-vrm' : 'autre') : null,
     point: pt ? getComputedStyle(pt).display !== 'none' : false,
     pointCouleur: pt ? getComputedStyle(pt).backgroundColor : '',
     // 5.351 : le détail est REPLIÉ quand tout va bien — le banc l'ouvre le temps de
@@ -152,7 +153,7 @@ const cliquer = async (pg) => { await pg.mouse.click(1512 - 16 - 22, 900 - 16 - 
     dit(!erreurs.length, 'le script tourne sans erreur', erreurs[0]);
     dit(l && l.n === 1, 'une seule carte VRM sur la page', l && l.n);
     dit(l && l.modes.includes('closed'), 'dans une shadow root FERMÉE (le site ne peut pas la lire)', l && JSON.stringify(l.modes));
-    dit(l && /logo-vrm-96\.png$/.test(l.imgSrc || ''), 'le bouton porte le logo de l’app', l && l.imgSrc);
+    dit(l && l.imgSrc === 'marque-vrm', 'le bouton porte la marque VRM (au trait, nette à toute densité)', l && l.imgSrc);
     dit(l && !l.orange, 'rien de l’ancien bouton orange');
     dit(l && l.point, 'la pastille ambre s’allume : il y a quelque chose à faire');
     await survoler(pg);
@@ -390,7 +391,7 @@ const cliquer = async (pg) => { await pg.mouse.click(1512 - 16 - 22, 900 - 16 - 
     const { ctx, pg } = await rendre(nav, ETATS.vestiaire, { url: 'https://fr.vestiairecollective.com/' });
     await survoler(pg);
     const l = await lire(pg);
-    dit(l.n === 1 && /logo-vrm-96/.test(l.imgSrc || ''), 'la même carte, le même logo');
+    dit(l.n === 1 && l.imgSrc === 'marque-vrm', 'la même carte, le même logo');
     dit(/apprend à lire Vestiaire/i.test(l.carte) && /Aucune vente ni annonce n'est encore captée/i.test(l.carte), 'elle dit que VRM apprend à lire ce site, et que rien n’est encore capté', l.carte.slice(0, 200));
     dit(/Relevé envoyé/i.test(l.carte), 'elle dit quand le relevé est parti', l.carte.slice(0, 220));
     dit(!/Envoyées|Tes données/i.test(l.carte), 'et ne prétend jamais que des données circulent');

@@ -276,6 +276,38 @@ const res = () => ({ code: null, corps: null, status(n) { this.code = n; return 
     dit(/À expédier maintenant : 1 colis/.test((bilansDe('A')[0] || {}).body || ''), '… et le texte le dit');
   });
 
+  // (29 déc., revue api-sécurité) UNE règle « à expédier », deux lecteurs : le résumé relu, les ventes par e-mail, eBay par e-mail.
+  const lesDeux = async (prep) => {
+    reset(); prep();
+    Date.now = () => LUNDI;
+    const w = res();
+    try { await widget({ method: 'GET', headers: {}, query: { k: 'tokA' } }, w); } finally { Date.now = vraiNow; }
+    reset(); prep();
+    const r = await lancer(LUNDI);
+    const bil = r.corps && Array.isArray(r.corps.bilans) ? r.corps.bilans.find((x) => x.owner === 'A') : null;
+    return { ship: (w.corps && w.corps.ship) || null, colis: bil && bil.bilan ? bil.bilan.colis : undefined, colisEtat: bil && bil.bilan ? bil.bilan.colisEtat : undefined, corps: (bilansDe('A')[0] || {}).body || '' };
+  };
+  const venteMail = (site, n, extra = {}) => ({ id: `vente_email_${site}_c${n}`, data: { site, commande: String(n), vente: true, issue: 'sure', venduLe: new Date(LUNDI - 2 * J).toISOString(), titre: 'Article ' + n, montant: { prix: { valeur: '20', devise: 'EUR' } }, ...extra } });
+  await essaie('résumé relu', async () => {
+    // Le résumé dit 106 « à expédier » ; sa transaction est relue « annulée » APRÈS la liste.
+    const x = await lesDeux(() => { V.A.txn.push({ tx: '106', s: '440', su: new Date(LUNDI - 3600000).toISOString() }); });
+    dit(x.ship && x.ship.total === 0 && x.colis === 0, 'résumé relu : une transaction relue annulée sort du compte — widget ET bilan (rappels, Claude) disent 0', `widget=${x.ship && x.ship.total} bilan=${x.colis}`);
+  });
+  await essaie('vente Leboncoin par e-mail', async () => {
+    const x = await lesDeux(() => { V.A.extra = [venteMail('leboncoin', 555001)]; });
+    dit(x.ship && x.ship.total === 2 && x.colis === 2 && x.ship.auMoins === false, 'une vente Leboncoin connue par e-mail : comptée des deux côtés (1 + 1)', `widget=${x.ship && x.ship.total} bilan=${x.colis}`);
+  });
+  await essaie('e-mails illisibles', async () => {
+    const x = await lesDeux(() => { V.A.extra = [venteMail('leboncoin', 555001)]; pannes.add('A:vente_email_'); });
+    dit(x.ship && x.ship.auMoins === true && (x.ship.manque || []).includes('ventes par e-mail'), 'ventes par e-mail illisibles : le widget dit « au moins » et les NOMME', JSON.stringify(x.ship && { total: x.ship.total, auMoins: x.ship.auMoins, manque: x.ship.manque }));
+    dit(x.colisEtat === 'partiel', '… et le bilan aussi : colis « au moins » (jamais présenté complet)', String(x.colisEtat));
+  });
+  await essaie('eBay relié + vente eBay par e-mail', async () => {
+    // eBay relié (sa ligne de commandes lue, vide) ; une vente eBay arrive par e-mail avant la relecture de l'API.
+    const x = await lesDeux(() => { V.A.extra = [venteMail('ebay', '12-34567-89012', { commande: '12-34567-89012' })]; V.A.extra[0].id = 'vente_email_ebay_c1234567890'; });
+    dit(x.ship && x.colis === x.ship.total && x.ship.total === 2, 'eBay relié : la vente eBay pas encore dans l’API compte des deux côtés (une règle, les mêmes entrées)', `widget=${x.ship && x.ship.total} bilan=${x.colis}`);
+  });
+
   console.log('\n── Une fois par semaine');
   await essaie('doublon', async () => {
     reset();

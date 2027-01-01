@@ -467,6 +467,17 @@ const passageMois = (M, o = {}) => {
     const l = SM.lignesSemaine(s0, 'fr').find((x) => /retirer/i.test(x[0]));
     dit(!!l && /au moins/i.test(l[1]) && !SM.chiffresSurs(s0), 'R1 … l’e-mail dit « au moins 2 », et « pendant ton absence » ne le prend pas pour sûr', JSON.stringify(l));
   });
+  await essaie('R1b colis arrivés depuis la photo', async () => {
+    // (29 déc., revue api-sécurité) La composition du widget : la photo relue + les colis ARRIVÉS depuis (e-mail du transporteur,
+    // achat capté au point relais). L'outil Claude « colis » et les e-mails disaient « 2, complet » quand le widget disait 3.
+    const rien = () => false;
+    const a = M.colisDuResume({ vrm_colis_retirer: photo }, LUN7, { sorti: rien, leve: rien, nouveaux: 1, nouveauxDouteux: false });
+    dit(a && a.etat === 'su' && a.n === 3, 'R1b un colis arrivé depuis la photo (app fermée) s’ajoute : 2 + 1 = 3, comme le widget', JSON.stringify(a));
+    const b = M.colisDuResume({ vrm_colis_retirer: photo }, LUN7, { sorti: rien, leve: rien, nouveaux: null });
+    dit(b && b.etat === 'partiel' && b.n === 2, 'R1b … arrivées illisibles ⇒ « au moins 2 », jamais complet', JSON.stringify(b));
+    const c = M.colisDuResume({ vrm_colis_retirer: photo }, LUN7, { sorti: rien, leve: rien, nouveaux: 1, nouveauxDouteux: true });
+    dit(c && c.etat === 'partiel', 'R1b … les deux moitiés d’un même colis possibles ⇒ « au moins »', JSON.stringify(c));
+  });
   await essaie('R2 relue comme le widget', async () => {
     const O = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
     poserVendeur(O);
@@ -530,7 +541,9 @@ const passageMois = (M, o = {}) => {
       vus.push(i);
       return { ok: true, data: { id: 'sub_' + i, customer: 'cus_' + i, status: 'canceled', ended_at: Math.floor((jourMs - 40 * J) / 1000) } };
     };
-    const r = await CP.passageClientsPartis({ maintenant: jourMs, env: { SUPABASE_SERVICE_KEY: 'banc' }, stripe, envoyer: async () => ({ issue: 'envoye' }), adresse: async () => ({ etat: 'ok', email: 'x@exemple.invalid', langue: 'fr' }), jusqua: 10000, horloge: () => t });
+    // (30 déc.) Le passage s'arrête désormais sans SMTP et tant que l'accès est offert (audit-purge-inactifs) : ici, le TEMPS
+    // d'un passage qui travaille — SMTP inventé, accès payant, accès du vendeur coupé.
+    const r = await CP.passageClientsPartis({ maintenant: jourMs, accesOffert: false, acces: async () => false, env: { SUPABASE_SERVICE_KEY: 'banc', VRM_OWNER_UID: 'ffffffff-ffff-4fff-8fff-ffffffffffff', RELANCES_SMTP_HOTE: 'smtp.exemple.test', RELANCES_SMTP_PORT: '465', RELANCES_SMTP_UTILISATEUR: 'u', RELANCES_SMTP_MOT_DE_PASSE: 'p', RELANCES_EXPEDITEUR: 'vrm@exemple.test' }, stripe, envoyer: async () => ({ issue: 'envoye' }), adresse: async () => ({ etat: 'ok', email: 'x@exemple.invalid', langue: 'fr' }), jusqua: 10000, horloge: () => t });
     return { r, vus, t };
   };
   await essaie('P1 temps compté', async () => {

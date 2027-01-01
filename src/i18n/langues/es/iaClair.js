@@ -148,6 +148,8 @@ export default {
   "iaC.r.rate.f": "No se envió nada. Reintenta más tarde.",
   "iaC.r.role": "No es seguro que sea tu anuncio.",
   "iaC.r.role.f": "Si es tu venta, responde tú.",
+  "iaC.r.question": "Sin pregunta real: no se envió nada.",
+  "iaC.r.question.f": "Léelo, responde si hace falta.",
   "iaC.act.titre": "Respuestas a compradores",
   "iaC.act.g.avenir": "Va a salir",
   "iaC.act.g.envoyee": "Enviadas",

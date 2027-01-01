@@ -139,7 +139,9 @@ async function page(b, T, rows, opts = {}) {
     const lk = /id=like\.([^&]*)/.exec(u); if (lk) { const re = new RegExp('^' + lk[1].replace(/[.]/g, '\\.').replace(/[*%]/g, '.*') + '$'); return j(rows.filter((r) => re.test(r.id)).map((r) => projette(r, S))); }
     return j([]);
   });
-  await pg.route('**/api/**', (r2) => { const u = r2.request().url(); r2.fulfill({ status: 200, contentType: 'application/json', body: /mode=abonnement/.test(u) ? '{"ok":true,"acces":true,"statut":"active","configure":true}' : /mode=equipe/.test(u) ? '{"ok":true,"equipe":[],"invitations":[],"membreDe":[],"aBoutique":true}' : '{"pret":true,"devices":1}' }); });
+  // (29 déc., coutures-sites-bientot) « Quatre sites » : la vue du PROPRIÉTAIRE, qui a les quatre (le serveur le dit). Sans cette réponse, le
+  // compte « pas su » est un client (Vinted, eBay) : Leboncoin et Vestiaire n'entrent plus dans ses totaux (`lbcOuvertCoque`, src/App.jsx).
+  await pg.route('**/api/**', (r2) => { const u = r2.request().url(); r2.fulfill({ status: 200, contentType: 'application/json', body: /mode=abonnement/.test(u) ? '{"ok":true,"acces":true,"statut":"active","configure":true,"proprietaire":true,"ouvertes":["vinted","leboncoin","vestiaire","ebay"]}' : /mode=proprietaire/.test(u) ? '{"ok":true,"proprietaire":true}' : /mode=equipe/.test(u) ? '{"ok":true,"equipe":[],"invitations":[],"membreDe":[],"aBoutique":true}' : '{"pret":true,"devices":1}' }); });
   return { ctx, pg, errs };
 }
 const MODES = [

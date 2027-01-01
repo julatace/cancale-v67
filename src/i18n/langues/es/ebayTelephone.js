@@ -58,4 +58,5 @@ export default {
   "etel.eva.aucune": "Ninguna valoración por dejar ahora.",
   "etel.eva.aria": "Comentario para {nom}",
   "etel.eva.geste": "Valorar (positiva)",
+  "etel.suite.titre": "Borradores y seguimiento",
 };

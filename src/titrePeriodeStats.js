@@ -5,7 +5,8 @@ import { tr, localeCourante } from './i18n/index.js';
 const maj = (s) => s.charAt(0).toUpperCase() + s.slice(1);
 export function titrePeriodeStats(b) {
   if (b.jours) return maj(tr('v2.ps.fenetre.' + b.jours));
-  if (b.type === 'semaine') return `Semaine du ${new Date(b.de).toLocaleDateString(localeCourante(), { day: 'numeric', month: 'long' })} · comparée à la précédente`;
-  if (b.type === 'annee') return `${new Date(b.de).getFullYear()} · comparée à ${new Date(b.prevDe).getFullYear()}`;
-  return `${maj(new Date(b.de).toLocaleDateString(localeCourante(), { month: 'long' }))} · comparé à ${new Date(b.prevDe).toLocaleDateString(localeCourante(), { month: 'long' })}`;
+  if (b.type === 'semaine') return tr('v2.ps.titre.semaine', { j: new Date(b.de).toLocaleDateString(localeCourante(), { day: 'numeric', month: 'long' }) });
+  if (b.type === 'annee') return tr('v2.ps.titre.annee', { a: new Date(b.de).getFullYear(), b: new Date(b.prevDe).getFullYear() });
+  const mois = (d) => new Date(d).toLocaleDateString(localeCourante(), { month: 'long' });
+  return tr('v2.ps.titre.mois', { a: maj(mois(b.de)), b: mois(b.prevDe) });
 }

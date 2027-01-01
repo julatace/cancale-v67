@@ -80,7 +80,7 @@ dit(/if \(lotsVus\.has\(x\.key\)\) continue;/.test(appC) && /if \(lv\.lotRelie\)
 // U10 : « Très probable » met aussi en tête l'achat d'un ARTICLE de lot — l'article entre dans l'affectation sous SA clé d'identité
 // `l:{vente}:{annonce}` (la ligne du tableau), jamais sous la vente entière ; la carte d'Achats l'ouvre sur le tableau, sans écrire.
 dit(/const lotsLiaison = useMemo\(/.test(appC) && /const key = 'l:' \+ String\(o\.transaction_id\) \+ ':' \+ String\(la\.item\);/.test(appC)
-  && /\.concat\(lotsLiaison\.map\(\(x\) => x\.cible\)\);\s*const r = affecterPropositions\(/.test(appC)
+  && /\.concat\(lotsLiaison\.map\(\(x\) => x\.cible\)\);\s*const r = await parMorceaux\(affecterParMorceaux\(/.test(appC)
   && /art\.genre === 'lot' \? proposerSurTableau\(art\.key, o,/.test(appC), 'U10 un article de lot est proposé « très probable » sous SA clé (identité), relié seulement sur le tableau');
 // U11 : « Relié » touché (Ventes, Annonces) ouvre LE tableau posé sur l'article (délier, changer : sur le tableau) ; hors offre seulement,
 // la feuille d'avant (voir, délier).

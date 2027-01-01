@@ -84,7 +84,8 @@ async function juger(racine) {
   const statutSurToucher = (t) => {
     const ecr = [...t.matchAll(/localStorage\.setItem\(\s*['"]vrm_stock_statut['"]/g)].length;
     const dansSet = /const setStatut = \(v\) => \{ setStatutEtat\(v\); try \{ localStorage\.setItem\('vrm_stock_statut', v\); \} catch \(_\) \{\} \};/.test(t);
-    const appels = [...t.matchAll(/setStatut\(/g)].length, surClic = [...t.matchAll(/onClick=\{\(\) => setStatut\(/g)].length;
+    // (29 déc., revue Stock) deux props d'évènement de plus, touchées seulement (TableauStock `ro-leg`, StockV4 « tailles ») : `setStatut={(st) => {` et `ouvrirTaille={(t) => {`.
+    const appels = [...t.matchAll(/setStatut\(/g)].length, surClic = [...t.matchAll(/onClick=\{\(\) => setStatut\(|\bsetStatut=\{\(st\) => \{ setStatut\(|\bouvrirTaille=\{\(t\) => \{ s\.setQ\(''\); setStatut\(/g)].length;
     const effets = [...t.matchAll(/React\.useEffect\(\(\) => \{[^]*?\}, \[[^\]]*\]\)/g)].some((m) => /setStatut\(/.test(m[0]));
     return ecr <= 1 && (ecr === 0 || dansSet) && appels === surClic && !effets;
   };

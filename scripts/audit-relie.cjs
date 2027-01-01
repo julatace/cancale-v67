@@ -20,6 +20,10 @@ async function juger(f) {
   const n = R.comptesRelie(A, 'vinted', ['ebay']);
   dit(n.seul === 2 && n.deux === 1, 'R4 les nombres disent leurs listes', n);
   dit(R.filtrerRelie(A, '', 'vinted', ['ebay']).length === A.length, 'R5 aucun choix : la liste entière');
+  // (29 déc., coutures) Dans l'espace Vinted, l'écran restreint les annonces de l'article à Vinted (`sites` = ['vinted']) et garde ses
+  // sites VRAIS dans `sitesTous` (src/ecrans/AnnoncesEgalite.jsx `modeleSC`) : « Aussi sur eBay » se juge sur eux — il valait toujours 0.
+  const restreint = { cle: 'r', sites: ['vinted'], sitesTous: ['vinted', 'ebay'] };
+  dit(R.estRelie(restreint, 'deux', 'vinted', ['ebay']) && !R.estRelie(restreint, 'seul', 'vinted', ['ebay']), 'R5b un article restreint à Vinted mais AUSSI sur eBay est « sur les deux »', restreint);
   return r;
 }
 // R6–R7 · le « + » d'un espace : l'article préparé pour CE site (src/atelier/publier.js, choixDansEspace).

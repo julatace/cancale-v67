@@ -61,7 +61,7 @@ export default function FinPublication({ M, fiche, compte, onMain, auto = false,
       {annule ? <p className="pm-pq fp-etat" role="status" data-na-seul="annule">{tr('na.seul.annule')}</p> : null}
       {libelle ? <p className="pm-pq fp-etat" role="status" data-fp-libelle={e.etat}>{libelle}</p> : null}
       {e.etat === 'aucune' || e.etat === 'annulee' ? (<>
-        <Rangee icone={<Glyphe nom="send" taille={20}/>} titre={tr('apv.connecte')} sousTitre={tr('apv.connecteSous')} fin={defaut === 'connecte' ? 'coche' : 'chevron'} onClick={() => enfiler(null)} attrs={{ 'data-fp-choix': 'connecte' }}/>
+        <Rangee icone={<Glyphe nom="send" taille={20}/>} titre={tr('apv.connecte')} lignes={2} sousTitre={tr('apv.connecteSous')} sousLignes={2} fin={defaut === 'connecte' ? 'coche' : 'chevron'} onClick={() => enfiler(null)} attrs={{ 'data-fp-choix': 'connecte' }}/>
         <Rangee icone={<Glyphe nom="calendar" taille={20}/>} titre={tr('apv.programmer')} sousTitre={tr('apv.programmerSous')} fin="chevron" onClick={() => setProg((x) => !x)} attrs={{ 'data-fp-choix': 'programmer' }}/>
         {prog ? <div className="fp-prog"><input type="datetime-local" className="fp-heure" value={heure} onChange={(x) => setHeure(x.target.value)} aria-label={tr('apv.programmer')} data-fp-heure=""/>
           <button type="button" className="na-prop-modifier" disabled={!heureOk} onClick={() => enfiler(t)} data-fp-valider=""><Glyphe nom="check" taille={16}/><span>{tr('apv.valider')}</span></button></div> : null}

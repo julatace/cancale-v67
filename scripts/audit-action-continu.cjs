@@ -200,6 +200,8 @@ const UID = '424242', MIN = 60000;
     await pg.evaluate(() => sessionStorage.removeItem('__ech_tous'));
     await pg.reload({ waitUntil: 'commit' });
     await pg.waitForTimeout(1800);
+    // une machine chargée échantillonne moins vite : on attend les 20 échantillons exigés (15 s au plus), le seuil ne bouge pas
+    await pg.waitForFunction(() => JSON.parse(sessionStorage.getItem('__ech_tous') || '[]').length >= 20, null, { timeout: 15000 }).catch(() => {});
     const ech2 = await pg.evaluate(() => JSON.parse(sessionStorage.getItem('__ech_tous') || '[]'));
     const trous2 = ech2.filter((x) => !x.vu || !x.bloque);
     if (process.env.DEBUG_AC) console.log(JSON.stringify(ech2.map((x, i) => `${i}:${x.vu ? "V" : "-"}${x.bloque ? "B" : "-"}${x.g ? "g" : ""}${x.d || ""}`)));

@@ -58,6 +58,8 @@ const AVANCE_TOLEREE_MS = 5 * 60000;
 export const cleLaissezPasser = (uid) => PREFIXE_LAISSEZ_PASSER + String(uid || '');
 export const cleAboDernier = (uid) => PREFIXE_ABO_DERNIER + String(uid || '');
 
+import { lectureCommence } from './horsLigneRegle.js';
+
 // Empreinte courte (FNV-1a 32 bits) du jeton de renouvellement : relie le drapeau
 // à LA session vérifiée sans recopier le jeton. Pas un secret (le jeton est à
 // côté, en clair, dans le même stockage) : une identité de session.
@@ -111,12 +113,17 @@ export function effacerLaissezPasser(stock, uid) {
 
 // Le dernier état de l'abonnement LU DU SERVEUR, gardé pour le hors ligne : les
 // seuls champs qui décident de l'écran (aucun prix, aucun identifiant Stripe).
-const CHAMPS_ABO = ['acces', 'lecture', 'statut', 'annuleFinPeriode', 'finPeriode', 'proprietaire', 'configure', 'peutGerer', 'obligatoire'];
+const CHAMPS_ABO = ['acces', 'lecture', 'statut', 'annuleFinPeriode', 'finPeriode', 'proprietaire', 'configure', 'peutGerer', 'obligatoire',
+  'plan', 'droits', 'finAncien', 'plateformeSolo', 'sommes'];   // (1er janv.) `sommes` : les calculs sont-ils dans SON offre (oui/non), jamais un montant ; (31 déc.) + l'offre : hors ligne, un abonné Pro garde ses chiffres, un Gratuit garde ses cadenas
 export function noterAbonnement(stock, uid, x, maintenant = Date.now()) {
-  if (!uid || !x || typeof x !== 'object') return false;
+  if (!uid || !x || typeof x !== 'object' || x.voirComme) return false;   // la vue « Voir comme » n'est pas l'offre de ce compte
   const o = {};
   for (const c of CHAMPS_ABO) if (x[c] !== undefined) o[c] = x[c];
   try { stock.setItem(cleAboDernier(uid), JSON.stringify({ uid: String(uid), at: maintenant, x: o })); return true; } catch (_) { return false; }
+}
+// Les sommes étaient-elles dans son offre à la dernière lecture ? true · false · null (rien de gardé pour CE compte VRM).
+export function dernieresSommes(stock, uid) {
+  try { const d = uid ? JSON.parse(stock.getItem(cleAboDernier(uid)) || 'null') : null; return d && d.uid === String(uid) && d.x && typeof d.x.sommes === 'boolean' ? d.x.sommes : null; } catch (_) { return null; }
 }
 // Ce que l'app publie hors ligne : le dernier état connu ; un essai ou un
 // abonnement RÉSILIÉ dont la fin est passée devient « sans abonnement » (aperçu
@@ -148,7 +155,7 @@ export function laissezPasserHorsLigne({ stock, session, maintenant = Date.now()
 }
 
 // ── LE MODE HORS LIGNE, PARTAGÉ (porte → garde → porte de l'abonnement) ──────
-let _horsLigne = null;   // null, ou { uid, at, abo }
+let _horsLigne = null;   // null, ou { uid, at, abo, cause } — cause : 'reseau' (rien ne répond) ou 'base' (la base ne répond plus)
 const _ecoutes = new Set();
 export const horsLigneActif = () => !!_horsLigne;
 export const etatHorsLigne = () => _horsLigne;
@@ -165,12 +172,16 @@ export function suivreHorsLigne(f) { _ecoutes.add(f); return () => _ecoutes.dele
 // une coupure (TypeError) : la file d'envoi garde ses saisies (« pas su » ≠
 // « envoyé »), aucune lecture ne ramène une donnée que l'appareil n'a pas.
 export const CODE_HORS_LIGNE = 'vrm-hors-ligne';
+// (31 déc., v19) LA QUESTION « LA BASE RÉPOND-ELLE ? » : une lecture vide, sans donnée, la seule que la garde laisse aller à la base
+// hors ligne — sans elle, un hors ligne causé par la base en panne ne saurait jamais finir (src/PorteConfidentialite.jsx).
+export const REQUETE_SONDE_BASE = '/rest/v1/app_data?select=id&id=eq.__sonde__&limit=1';
 export function requeteAutoriseeHorsLigne(url, methode, base, origine) {
   const u = String(url || '');
   const m = String(methode || 'GET').toUpperCase();
   const b = String(base || '').replace(/\/+$/, '');
   let chemin = '', memeOrigine = false;
   try { const x = new URL(u, origine || 'http://localhost'); chemin = x.pathname + x.search; memeOrigine = !!origine && x.origin === new URL(origine).origin; } catch (_) { return false; }
+  if (b && u === b + REQUETE_SONDE_BASE) return m === 'GET';
   if (b && u.indexOf(b) === 0) return /^\/auth\/v1\/token\?grant_type=refresh_token/.test(u.slice(b.length)) && m === 'POST';
   if (memeOrigine && /^\/api\//.test(chemin)) return m === 'GET' && /^\/api\/compte\?mode=confidentialite(&|$)/.test(chemin);
   // Le reste (fichiers de l'app, polices, images d'un autre site) n'est pas de
@@ -191,12 +202,13 @@ export function creerGardeHorsLigne(fetchOrig, base, estActive, origine, memoire
         // dernière réponse gardée sur l'appareil (même requête, même vendeur) ; jamais lue en ligne ⇒ le refus d'avant (« pas su »).
         if (lecture) {
           const uid = memoire.uidDeRequete(entetes, subDuJeton);
+          const finie = lectureCommence();   // (v19) l'écran vrai attend que ses lectures soient servies (src/horsLigneRegle.js)
           return memoire.reponseGardee({ uid, url, entetes }).then((r) => {
-            if (r) return r;
+            finie(); if (r) return r;
             // Une lecture sans réponse gardée : notée (les 50 dernières, `window.__vrmLecturesManquees`) — le diagnostic du hors ligne.
             try { const l = (window.__vrmLecturesManquees = window.__vrmLecturesManquees || []); l.push(String(url).slice(0, 300)); if (l.length > 50) l.shift(); } catch (_) {}
             return Promise.reject(new TypeError(CODE_HORS_LIGNE));
-          });
+          }, (e) => { finie(); throw e; });
         }
         return Promise.reject(new TypeError(CODE_HORS_LIGNE));
       }

@@ -1,3 +1,5 @@
+// (31 déc.) Horloge posée (un jour ordinaire), puis le 1er janvier à 0 h 30 : aucun article vendu CE mois ⇒ « 0 € » LU, aucune porte « prix manquants ».
+const NOUVEL_AN = require('./_deux-horloges.cjs')(__filename, { VUES: '390' });
 require('./_porte-banc.cjs');
 // ════════════════════════════════════════════════════════════════════════════════════════════════════════════════
 //  Banc : TROIS PORTES SUR AUJOURD'HUI (27 nov., Julien : « Vas-y fais tout »). L'app RENDUE (dist/), la base INVENTÉE du
@@ -77,7 +79,7 @@ const fermerAlertes = async (p) => { await p.keyboard.press('Escape').catch(() =
   await new Promise((r) => P.srv.listen(P.PORT, r));
   const nav = await P.chromium.launch({ executablePath: process.env.VRM_CHROMIUM_PATH || '/opt/pw-browsers/chromium', args: ['--use-angle=swiftshader', '--no-sandbox'] });
   try {
-    for (const W of [390, 1512]) for (const th of ['clair', 'sombre']) {
+    for (const W of String(process.env.VUES || '390,1512').split(',').map(Number)) for (const th of ['clair', 'sombre']) {
       const nom = `${W}-${th}`;
       console.log(`\n▶ ${nom}`);
       // (21 déc., CI) La base GARDE ce que l'app écrit dans `main` (`garderEcritures`, design-passe.cjs), comme la vraie base. Sans
@@ -115,10 +117,13 @@ const fermerAlertes = async (p) => { await p.keyboard.press('Escape').catch(() =
           await pg.locator(sel).first().click({ timeout: 10000 }).catch(() => {});
           await pg.waitForFunction((id) => { const m = document.querySelector('.vrm-main'); return m && m.getAttribute('data-ecran') === id; }, id, { timeout: 15000 }).catch(() => {});
         } };
-      const versAlertes = async (p) => { if (!v4tel) return; await p.locator('[data-n-coque-messages]').first().click().catch(() => {});
+      const versAlertes = async (p) => { if (!v4tel) return; await p.evaluate(() => window.dispatchEvent(new CustomEvent('vrm:aller', { detail: 'messages' }))).catch(() => {});   // (31 déc., v19 — Julien : « enlève le logo avec les messages en haut ») plus de rond Messages en tête
+       
         await p.waitForFunction(() => document.querySelector('.vrm-main') && document.querySelector('.vrm-main').getAttribute('data-ecran') === 'messages', null, { timeout: 15000 }).catch(() => {});
         await p.waitForSelector('[data-alertes-ligne]', { timeout: 15000 }).catch(() => {}); };
       await versAlertes(pg);
+      // (1er janv., §6.5) les deux alertes arrivent chacune avec SA lecture : on attend qu'elles soient deux, 15 s au plus (jamais là ⇒ rouge).
+      await pg.waitForFunction(() => { const l = document.querySelector('[data-alertes-ligne]'); return !!l && Number(l.getAttribute('data-alertes-ligne')) >= 2; }, null, { timeout: 15000 }).catch(() => {});
       const ligneN = await pg.evaluate(() => { const l = document.querySelector('[data-alertes-ligne]'); return l ? Number(l.getAttribute('data-alertes-ligne')) : null; });
       dit(ligneN >= 2, `${nom} : 1 la ligne « N choses à régler » compte la lecture ancienne et l'ordinateur éteint`, ligneN);
       await ouvrirAlertes(pg);
@@ -147,7 +152,12 @@ const fermerAlertes = async (p) => { await p.keyboard.press('Escape').catch(() =
         const porteVue = () => [...document.querySelectorAll('[data-v2-prix-manquants]')].find((t) => t.getClientRects().length && getComputedStyle(t).visibility === 'visible' && !t.closest('[hidden],[inert]'));
         // (19 déc., train) 30 s : avec le volume du train, Argent se lit plus tard sous une CI chargée (la porte absente du DOM à 15 s,
         // reproduit une fois sur cinq en local) — on attend toujours le FAIT, la règle jugée est la même.
-        await pg.waitForFunction(`(${porteVue.toString()})()`, null, { timeout: 30000 }).catch(() => {});
+        await pg.waitForFunction(NOUVEL_AN ? () => { const c = document.querySelector('[data-q4-cle="vendu"]'); return !!c && c.getAttribute('data-q4-c') !== '' && getComputedStyle(c).visibility === 'visible'; } : `(${porteVue.toString()})()`, null, { timeout: 30000 }).catch(() => {});
+        if (NOUVEL_AN) {
+          const z = await pg.evaluate(() => { const c = document.querySelector('[data-q4-cle="vendu"]'); return { porte: [...document.querySelectorAll('[data-v2-prix-manquants]')].filter((e) => e.getClientRects().length).length, c: c ? c.getAttribute('data-q4-c') : null, texte: c ? (c.querySelector('.q4-n') || c).innerText : '', ecran: (document.querySelector('.vrm-main') || { innerText: '' }).innerText.replace(/\s+/g, ' ').slice(0, 400) }; });
+          dit(z.c === '0' && /^0/.test(z.texte.trim()) && z.porte === 0, `${nom} : 2 le 1er janvier à 0 h 30, « Vendu » dit 0 € LU (pas « — »), sans porte « prix manquants »`, z);
+          await pg.screenshot({ path: path.join(SHOTS, `nouvel-an-argent-${nom}.png`) }).catch(() => {});
+        }
         const ecranArgent = await pg.evaluate(() => { const m = document.querySelector('.vrm-main'); return m ? m.getAttribute('data-ecran') : null; });
         q = await pg.evaluate(`(() => { const t = (${porteVue.toString()})() || document.querySelector('[data-v2-prix-manquants]'); if (!t) return null; const b = t.getBoundingClientRect();
           return { n: t.getAttribute('data-v2-prix-manquants'), texte: t.innerText.replace(/\\s+/g, ' '), bouton: t.tagName === 'BUTTON' && t.getAttribute('data-v2-porte') === 'prix', h: Math.round(b.height), w: Math.round(b.width) }; })()`);
@@ -157,8 +167,8 @@ const fermerAlertes = async (p) => { await p.keyboard.press('Escape').catch(() =
         await ouvrirAlertes(pg);
       }
       const n = q ? Number(q.n) : NaN;
-      dit(!!q && Number.isFinite(n) && n > 0 && q.texte.includes(String(n)) && porteOk, `${nom} : 2 le bénéfice « — » dit « ${Number.isFinite(n) ? n : '?'} prix manquants » et c'est un bouton (la porte)`, q);
-      dit(!!q && (!tel && W >= 600 || hDoigt >= 44), `${nom} : 2 la porte fait 44 px au doigt`, q);
+      if (!NOUVEL_AN) dit(!!q && Number.isFinite(n) && n > 0 && q.texte.includes(String(n)) && porteOk, `${nom} : 2 le bénéfice « — » dit « ${Number.isFinite(n) ? n : '?'} prix manquants » et c'est un bouton (la porte)`, q);
+      if (!NOUVEL_AN) dit(!!q && (!tel && W >= 600 || hDoigt >= 44), `${nom} : 2 la porte fait 44 px au doigt`, q);
       // 3. Lecture ancienne.
       dit(r.nLecture === 1 && r.lecture && r.lecture.vu && r.lecture.jours === '5' && /5/.test(r.lecture.titre), `${nom} : 3 UNE ligne « Vinted pas lu depuis 5 jours »`, r.nLecture === 1 ? r.lecture : { ...r.lecture, n: r.nLecture, ou: r.ouLecture });
       dit(r.lecture && r.lecture.sous.length > 0 && r.lecture.pourquoi && r.lecture.hCompris >= 44, `${nom} : 3 le geste dessous, « Pourquoi ? » replié, « Compris » ≥ 44 px`, r.lecture);
@@ -182,9 +192,9 @@ const fermerAlertes = async (p) => { await p.keyboard.press('Escape').catch(() =
         const avant = await lireEtat();
         const p = pg.locator(W < 760 || v4ordi ? '[data-v2-prix-manquants][data-v2-porte="prix"]:visible' : '[data-pil-prix-manquants] [data-heros-porte]:visible').first();   // (20 déc.) la porte VUE : une copie cachée (écran gardé monté) ne s'ouvre pas
         // (20 déc.) La saisie qui s'ouvre se juge sur un ÉTAT (l'adresse, l'écran ou la feuille qui change), 15 s au plus, plus sur 2,5 s fixes.
-        if (await p.count()) { await p.click().catch(() => {}); for (let t = 0; t < 30 && (await lireEtat()) === avant; t++) await pg.waitForTimeout(500); }
+        if (!NOUVEL_AN && await p.count()) { await p.click().catch(() => {}); for (let t = 0; t < 30 && (await lireEtat()) === avant; t++) await pg.waitForTimeout(500); }
         const apres = await lireEtat();
-        dit(apres !== avant, `${nom} : 2 toucher « N prix manquants » ouvre la saisie des prix`, { avant, apres });
+        if (!NOUVEL_AN) dit(apres !== avant, `${nom} : 2 toucher « N prix manquants » ouvre la saisie des prix`, { avant, apres });
         await pg.screenshot({ path: path.join(SHOTS, `portes-${nom}-saisie.png`), fullPage: false }).catch(() => {});
         // 3. « Compris » range ; rechargée : toujours rangée ; relu puis vieux de 6 jours : revient.
         await pg.goto(pg.url().replace(/\?.*$/, '') + '?tab=' + (v4tel ? 'messages' : 'journee'), { waitUntil: 'domcontentloaded' });

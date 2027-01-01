@@ -202,9 +202,14 @@ async function verifier(F, { silence = false } = {}) {
     dit(!A.motifDeLApercu(boite.apercu, boite.deMoi) && !!A.motifDeLApercu(eux.apercu, eux.deMoi) && !A.motifDeLApercu(moi.apercu, moi.deMoi) && !A.motifDeLApercu(flou.apercu, flou.deMoi),
       'B · Tous : la ligne Vinted compte sur le dernier message PROUVÉ de l’autre (fil capté) ; ses messages, l’aperçu de la boîte et l’auteur pas su ne comptent jamais',
       JSON.stringify([boite.deMoi, eux.deMoi, moi.deMoi, flou.deMoi]));
+    // (31 déc., v19) `dernierDuFil` (src/messagesLisibles.js) porte la règle « du fil, auteur prouvé, jamais l'équipe Vinted » : EXÉCUTÉE ici.
+    const ML = await import('file://' + require('path').join(__dirname, '..', 'src', 'messagesLisibles.js'));
+    const dd = (x) => ML.dernierDuFil(x);
+    dit(dd({ kind: 'message', source: 'fil', texte: 'a', de: 'eux' }).deMoi === false && dd({ kind: 'message', source: 'fil', texte: 'a', de: 'toi' }).deMoi === true && dd({ kind: 'message', source: 'fil', texte: 'a', de: null }).deMoi === null && dd({ kind: 'message', source: 'fil', texte: 'a', vinted: true, de: 'eux' }).deMoi === null && dd({ kind: 'message', source: 'boite', texte: 'a' }) === null && dd({ kind: 'event', source: 'fil', texte: 'a' }).deMoi === null,
+      'B · Tous : l’auteur du dernier message n’est dit que s’il est prouvé (jamais l’équipe Vinted, l’aperçu de la boîte, une étape de commande)');
     // (29 déc.) v18 : la ligne porte aussi `deMoi` (notre message prouvé en dernier ⇒ rien à lire) ; `dernier` reste le fil capté.
     const appNu = app.replace(/\/\*[\s\S]*?\*\//g, '');
-    dit(/<FilsTous[\s\S]{0,1500}extraitConversation\(c, paire&&paire\.r, paire&&paire\.titre, normTitle\)[\s\S]{0,200}ex\.source==='fil' && !ex\.vinted && \(ex\.de==='eux'\|\|ex\.de==='toi'\)[\s\S]{0,900}return \{ c, paire, compte: accName\(c\._acc\), offre: oo, dernier, attend, deMoi: dernierDeMoiProuve\(ex\) \}/.test(appNu)
+    dit(/<FilsTous[\s\S]{0,1500}extraitConversation\(c, paire&&paire\.r, paire&&paire\.titre, normTitle\)[\s\S]{0,200}dernier = dernierDuFil\(ex\)[\s\S]{0,900}return \{ c, paire, compte: accName\(c\._acc\), offre: oo, dernier, attend, deMoi: dernierDeMoiProuve\(ex\) \}/.test(appNu)
       && /convVinted\(x\.c, x\.paire, undefined, x\.dernier\)/.test(lire('src/ecrans/FilsTous.jsx')),
       'B · Tous : l’app passe à convVinted le dernier message du fil capté (même règle que la liste Vinted)');
   }

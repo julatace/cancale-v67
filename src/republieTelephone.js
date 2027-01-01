@@ -51,7 +51,8 @@ export const SEUIL_REPUB_PHOTO = 12;
 // banc photos-vrm-seuil.cjs, jeu inventé : photo VRM passée par Vinted ≤ 7 ; autre photo de la même
 // paire ≥ 23, autre paire ≥ 19 — 8 laisse plus du double de marge).
 export const SEUIL_PHOTO_VRM = 8;
-export const ATTENTE_REPUB_MS = 24 * 3600e3;
+// (30 déc.) 6 h depuis la mise en ligne (plus 24 h depuis « maintenant ») : les empreintes manquantes ne retiennent plus un article des jours.
+export const ATTENTE_REPUB_MS = 6 * 3600e3;
 export const DISPARUE_RECENTE_MS = 14 * 86400e3;
 export const MARGE_DISPARUE_MS = 5 * 60e3;
 export const REGISTRE_JOURS = 60;
@@ -192,7 +193,11 @@ export function decisionRepublie(x = {}) {
   const creee = Number(x.creee);
   const D = (Array.isArray(x.disparues) ? x.disparues : []).filter((d) => !(d && Number.isFinite(creee) && creee > 0 && Number.isFinite(d.vuLe) && d.vuLe >= creee + MARGE_COEXISTENCE_MS));
   if (!D.length) return { action: 'neuf', raison: Array.isArray(x.disparues) && x.disparues.length ? 'creee-avant' : 'aucune-disparue' };
-  const depuis = Date.parse(str(x.depuis)); const t0 = Number.isFinite(depuis) ? depuis : now;
+  // (30 déc., Julien : « des articles où il n'y a pas de numéro attribué … alors que j'ai l'abonnement ») L'attente se compte depuis la
+  // PREMIÈRE fois vue sans N° (`depuis`, rangée par l'app) ou depuis la MISE EN LIGNE, la plus ancienne — plus depuis « maintenant » (le
+  // serveur ne range pas `depuis`) ; et 6 h au plus (ATTENTE_REPUB_MS). Mesuré : 6 annonces d'un abonné, en ligne depuis 5 à 17 h, sans
+  // N° — une disparue du compte sans empreinte (empreintes pas relues depuis le 22 déc.) les retenait jusqu'à 24 h après leur mise en ligne.
+  const depuis = Date.parse(str(x.depuis)); const t0 = Number.isFinite(depuis) ? Math.min(depuis, Number.isFinite(creee) && creee > 0 ? creee : depuis) : (Number.isFinite(creee) && creee > 0 ? creee : now);
   const jusqua = t0 + ATTENTE_REPUB_MS;
   const attendre = () => (now < jusqua ? { action: 'attendre', jusqua, raison: 'empreintes' } : { action: 'neuf', raison: 'attente-finie' });
   if (!H.length) return attendre();

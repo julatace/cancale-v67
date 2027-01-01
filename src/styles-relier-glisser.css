@@ -341,3 +341,60 @@ li[data-glisser-focus="1"] > .vrm-rg-cible { box-shadow: inset 0 0 0 2px var(--r
 .vrm-rg-pilule-x { flex: none; width: 44px; height: 44px; margin-left: 2px; padding: 0; border: 0; border-radius: 999px; background: transparent; color: var(--rg-v-pilule, currentColor);
   display: inline-flex; align-items: center; justify-content: center; cursor: pointer; }
 .vrm-rg-pilule-x:focus-visible { outline: 2px solid var(--rg-accent); outline-offset: -4px; }
+
+/* ── (31 déc., v19-relier — sa capture « Relier un achat » : le premier achat au ras du bas de l'écran) ──────────────────────────────
+   Ouvert SUR un article ([data-glisser-pose]) : en-tête sur une ligne, l'article en deux lignes, suggestions en tête. Au téléphone
+   ([data-glisser-seule]) : les achats sur TOUTE la largeur. Ouvert sans article : le tableau à deux colonnes ne change pas. */
+.vrm-rg[data-glisser-pose] .vrm-rg-tete-texte { min-height: 44px; display: flex; flex-wrap: wrap; align-items: center; column-gap: 12px; }
+.vrm-rg[data-glisser-pose] .vrm-rg-tete-texte > .vrm-rg-h { margin: 0; padding: 0; line-height: 1.2; } .vrm-rg[data-glisser-pose] .vrm-rg-tete .n-pourquoi > summary { padding-block: 0; }
+.vrm-rg[data-glisser-pose] .vrm-rg-tete-texte > .n-pourquoi[open] { flex: 1 1 100%; }
+.vrm-rg[data-glisser-pose] .vrm-rg-tete-texte > .vrm-rg-aide { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+.vrm-rg[data-glisser-pose] .vrm-rg-choisi .vrm-rg-titre { display: -webkit-box; -webkit-line-clamp: 2; line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; white-space: normal; }
+.vrm-rg-choisi-meta { font-size: 14px; line-height: 1.35; font-weight: 600; color: var(--rg-encre, #1d1d1f); font-variant-numeric: tabular-nums; }
+.vrm-rg:not([data-glisser-pose]) .vrm-rg-choisi-meta { display: none; }
+.vrm-rg[data-glisser-pose] .vrm-rg-choisi .vrm-rg-texte > .vrm-rg-sous:first-child, .vrm-rg[data-glisser-pose] .vrm-rg-choisi [data-glisser-achat-etat="aucun"] { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+.vrm-rg-choisi-gestes { flex: none; display: flex; flex-direction: column; align-items: flex-end; }
+.vrm-rg[data-glisser-pose] .vrm-rg-choisi .vrm-rg-achat-etat { display: block; max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.vrm-rg-raison { display: block; font-size: 12px; line-height: 1.35; color: var(--rg-gris, #6e6e73); }
+.vrm-rg-achats .vrm-rg-groupe { padding-inline: 4px 8px; }
+li[data-glisser-sugg] { position: relative; } li[data-glisser-sugg] > .vrm-rg-carte { padding-inline-end: 44px; }
+.vrm-rg-ecarter { position: absolute; top: 0; right: 0; width: 44px; height: 44px; display: flex; align-items: center; justify-content: center; padding: 0; border: 0; border-radius: 10px; background: transparent; color: var(--rg-gris, #6e6e73); cursor: pointer; }
+.vrm-rg-ecarter:focus-visible { outline: 2px solid var(--rg-accent); outline-offset: -4px; }
+button.vrm-rg-achat.is-relie { cursor: pointer; }
+.vrm-rg-point { list-style: none; } .vrm-rg-point-carte > .vrm-rg-delier { min-height: 44px; }
+@media (min-width: 900px) { .vrm-rg-entete { min-height: 32px; } }
+@media (max-width: 899px) {
+  .vrm-rg[data-glisser-seule] .vrm-rg-tete { padding: 0 8px 0 16px; align-items: center; } .vrm-rg[data-glisser-seule] .vrm-rg-tete:has(.n-pourquoi[open]) { align-items: flex-start; }
+  .vrm-rg[data-glisser-seule] .vrm-rg-choisi { margin: 0 16px 12px; padding: 10px 4px 10px 10px; border-width: 1px; box-shadow: none; }
+  .vrm-rg[data-glisser-seule] .vrm-rg-choisi .vrm-rg-titre { font-size: 15px; line-height: 20px; -webkit-line-clamp: 2; line-clamp: 2; hyphens: manual; }
+  .vrm-rg[data-glisser-seule] .vrm-rg-changer { padding: 0 10px; }
+  /* recherche et choix de la liste : UNE rangée, même hauteur, même rayon */
+  .vrm-rg[data-glisser-seule] .vrm-rg-achats { display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-rows: auto auto minmax(0, 1fr); column-gap: 8px; align-content: start; }
+  .vrm-rg[data-glisser-seule] .vrm-rg-achats > .vrm-rg-entete { grid-column: 1 / -1; position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+  .vrm-rg[data-glisser-seule] .vrm-rg-achats > .vrm-rg-cherche { grid-row: 2; margin: 0 0 8px; }
+  .vrm-rg[data-glisser-seule] .vrm-rg-achats > .vrm-rg-pilule-rangee { grid-row: 2; margin: 0 0 8px; }
+  .vrm-rg[data-glisser-seule] .vrm-rg-pilule-in { height: 44px; border-radius: 12px; font-size: 14px; }
+  .vrm-rg[data-glisser-seule] .vrm-rg-liste { grid-column: 1 / -1; grid-row: 3; min-height: 0; }
+  .vrm-rg[data-glisser-seule] .vrm-rg-achats .vrm-rg-groupe { padding: 6px 4px 8px; margin: 0; font-size: 15px; color: var(--rg-v-encre); } .vrm-rg[data-glisser-seule] .vrm-rg-achats .vrm-rg-groupe .vrm-rg-n { color: var(--rg-v-gris); }
+  .vrm-rg[data-glisser-seule] .vrm-rg-achats li + .vrm-rg-groupe { padding-top: 20px; }
+  /* la rangée : photo 64 · titre, taille et date, compte, raison · prix et « Relier » à droite */
+  .vrm-rg[data-glisser-seule] .vrm-rg-achats .vrm-rg-carte { grid-template-columns: 64px minmax(0, 1fr) auto; grid-template-rows: auto 1fr; column-gap: 12px; row-gap: 0; min-height: 88px; padding: 12px; background: var(--rg-v-groupe); }
+  .vrm-rg[data-glisser-seule] .vrm-rg-achats .vrm-rg-carte > .vrm-rg-photo { width: 64px; height: 64px; border-radius: 10px; grid-row: 1 / 3; }
+  .vrm-rg[data-glisser-seule] .vrm-rg-achats .vrm-rg-carte > .vrm-rg-texte { grid-column: 2; grid-row: 1 / 3; gap: 3px; }
+  .vrm-rg[data-glisser-seule] .vrm-rg-achats .vrm-rg-titre { -webkit-line-clamp: 2; line-clamp: 2; font-size: 15px; line-height: 19px; hyphens: manual; }
+  .vrm-rg[data-glisser-seule] .vrm-rg-achats .vrm-rg-sous { white-space: normal; overflow: visible; text-overflow: clip; font-size: 13px; line-height: 18px; }
+  .vrm-rg[data-glisser-seule] .vrm-rg-achats .vrm-rg-sous .vrm-faits { white-space: normal; }
+  .vrm-rg[data-glisser-seule] .vrm-rg-achats .vrm-rg-sous .vrm-faits > span { display: inline-block; max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; vertical-align: bottom; }
+  .vrm-rg[data-glisser-seule] .vrm-rg-achats .vrm-rg-carte > .vrm-rg-prix { grid-column: 3; grid-row: 1; justify-self: end; font-size: 16px; line-height: 19px; font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .vrm-rg-relier { grid-column: 3; grid-row: 2; align-self: end; justify-self: end; display: inline-flex; align-items: center; height: 34px; margin-top: 8px; padding: 0 14px; border-radius: 10px; font-size: 14px; font-weight: 600; color: var(--rg-accent); background: color-mix(in srgb, var(--rg-accent) 14%, transparent); }
+  .vrm-rg[data-glisser-seule] .vrm-rg-achat:active .vrm-rg-relier { background: color-mix(in srgb, var(--rg-accent) 26%, transparent); }
+  .vrm-rg[data-glisser-seule] .vrm-rg-liste > li + li > .vrm-rg-carte::before { left: 88px; } .vrm-rg[data-glisser-seule] .vrm-rg-liste > li.is-premier > .vrm-rg-carte::before { content: none; }
+  .vrm-rg[data-glisser-seule] .vrm-rg-liste > li.is-premier > .vrm-rg-carte { border-top-left-radius: 14px; border-top-right-radius: 14px; }
+  .vrm-rg[data-glisser-seule] .vrm-rg-liste > li.is-dernier > .vrm-rg-carte { border-bottom-left-radius: 14px; border-bottom-right-radius: 14px; }
+  /* la taille sur SA ligne (ce qui décide d'abord), puis état · date · vendeur · compte */
+  .vrm-rg[data-glisser-seule] .vrm-rg-achats .vrm-rg-sous .vrm-faits > .vrm-faits-taille { display: block; width: fit-content; } .vrm-rg[data-glisser-seule] .vrm-rg-achats .vrm-rg-sous .vrm-faits > .vrm-faits-taille::after { content: none; }
+  .vrm-rg[data-glisser-seule] .vrm-rg-raison { font-size: 12.5px; line-height: 17px; }
+  /* « Pas celui-ci » : la croix au coin de la photo (24 px dessinés, 44 au doigt), loin de « Relier » */
+  .vrm-rg[data-glisser-seule] .vrm-rg-ecarter { left: 0; right: auto; top: 0; color: #F4F4F6; } .vrm-rg[data-glisser-seule] .vrm-rg-ecarter > svg { width: 22px; height: 22px; padding: 5px; box-sizing: border-box; border-radius: 50%; background: rgb(11 11 13 / .72); }
+  .vrm-rg[data-glisser-seule] .vrm-rg-point-carte > .vrm-rg-delier { grid-column: 1 / -1; grid-row: 3; justify-self: end; }
+}

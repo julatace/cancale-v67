@@ -40,6 +40,7 @@
 .p2-compte.is-trop { color: var(--n-ambre); font-weight: 600; }
 .p2-saisie { box-sizing: border-box; width: 100%; min-height: 44px; padding: 10px 12px; border: 1px solid var(--n-bord-controle); border-radius: var(--n-r-bouton);
   background: var(--n-carte); color: var(--n-encre); font: var(--n-t-corps); font-size: 16px; }
+.p2-titre { resize: none; line-height: 1.4; field-sizing: content; }
 .p2-multi { min-height: 96px; resize: vertical; line-height: 1.4; }
 .p2-champ[data-p2-manque="1"] .p2-saisie { border-color: var(--n-ambre-bord); }
 .p2-champ[data-p2-manque="1"] .p2-lib > span:first-child::after { content: ""; display: inline-block; width: 6px; height: 6px; margin-left: 6px; border-radius: 3px; background: var(--n-ambre); vertical-align: middle; }
@@ -93,7 +94,10 @@
 .p2-mot[data-n-ton="attente"] { background: var(--n-carte-2); color: var(--n-encre-2); }
 .p2-suivi-dit { margin: 0; font: var(--n-t-second); color: var(--n-encre-2); }
 .p2-motif { margin: 0; padding: 8px 10px; border-radius: var(--n-r-bouton); background: var(--n-carte-2); font: var(--n-t-second); overflow-wrap: anywhere; }
-.p2-suivi-gestes { display: flex; gap: 12px; flex-wrap: wrap; }
+.p2-suivi-gestes { display: flex; gap: 8px; flex-wrap: wrap; }
+.p2-suivi-gestes:empty { display: none; }
+/* (1er janv. 2027) un geste à faire (Vérifier, Compléter, Réessayer) est une TOUCHE, pas un mot souligné */
+.p2-suivi-gestes > .p2-aussi { padding: 0 16px; border: 1px solid var(--n-bord-controle); border-radius: var(--n-r-bouton); text-decoration: none; }
 @media (prefers-reduced-motion: no-preference) {
   .p2-col, .p2-suivi { animation: p2-entre var(--n-duree-lente, 280ms) var(--n-courbe-entree, ease-out) both; }
   @keyframes p2-entre { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }

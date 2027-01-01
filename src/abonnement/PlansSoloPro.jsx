@@ -15,6 +15,7 @@
 // La règle : api/_lib/plan-regle.js. L'état : src/abonnement/planVentes.js.
 // ═══════════════════════════════════════════════════════════════════════════
 import React from 'react';
+import { FermeAuRetourUi } from '../ui/retour.jsx';   // (1er janv.) le « retour » et le glisser la ferment aussi
 import { MentionTva } from './MentionTva.jsx';   // (24 déc.) la mention TVA
 import { createPortal } from 'react-dom';
 import { PLATEFORMES_EXTENSION } from '../../api/_lib/plan-regle.js';   // (23 déc.) dérivées de la liste « Bientôt »
@@ -130,6 +131,7 @@ export function QuellePlateforme({ enTete, onFerme }) {
   };
   return createPortal(
     <div className="vrm-plan-voile" role="presentation" onClick={(e) => { if (e.target === e.currentTarget) onFerme(); }}>
+      <FermeAuRetourUi fermer={onFerme}/>
       <div className="vrm-plan-feuille" role="dialog" aria-modal="true" aria-labelledby="vrm-plan-titre" data-quelle-plateforme="" data-actuelle={ch ? ch.id : ''}>
         <div className="vrm-plan-feuille-titre" id="vrm-plan-titre">{tr('plans20.feuille.titre')}</div>
         <div className="vrm-plan-phrase">{tr('plans20.feuille.phrase')}</div>

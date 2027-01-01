@@ -64,6 +64,7 @@ if (new URLSearchParams(location.search).get('ventes') === '1') {
   if (Q.get('valider') === '0') r.validerPrix = false;
   if (Object.keys(r).length) store.vrm_publier_reglages = r; }
 const cleNum = (v) => { let s = String(v == null ? '' : v).trim().toUpperCase(); if (/^\d+$/.test(s)) s = String(parseInt(s, 10)); return s; };
+import MonStyle, { EVT_MON_STYLE } from '../../src/monStyle/MonStyle.jsx';
 const deps = {
   // (27 déc., vers-ebay) la question de confirmation : comptée ; `window.__confirmerOui` = SA réponse.
   askConfirm: async () => { window.__confirmations = (window.__confirmations || 0) + 1; return window.__confirmerOui === true; },
@@ -79,7 +80,10 @@ const deps = {
     store.vinted_used_numeros = [...store.vinted_used_numeros, n];
     const marquees = c.photosDe ? await c.photosDe({ numero: n }) : null;
     window.__photos = { ...(window.__photos || {}), [n]: marquees || c.photos };
-    const f = { id: 'f' + n, numero: n, origine: 'en-attente', titre: c.titre, marquees: !!marquees, creeAt: new Date().toISOString() };
+    const f = { id: 'f' + n, numero: n, origine: 'en-attente', titre: c.titre, marquees: !!marquees, creeAt: new Date().toISOString(),
+      // (1er janv. 2027) SON prix de vente, par la règle de l'app (src/ecrans/GestesDifferes.js `creerArticleEnAttente`) : elle l'écrit à la
+      // création ; ce double l'oubliait, la fiche du banc n'avait jamais de prix.
+      ...(() => { const pv = Number(String(c.prix == null ? '' : c.prix).replace(',', '.')); return Number.isFinite(pv) && pv > 0 && pv < 100000 ? { prix: Math.round(pv * 100) / 100 } : {}; })() };
     store.vrm_fiches_neuves = { ...store.vrm_fiches_neuves, [f.id]: f };
     return { ok: true, numero: n, fiche: f, photosOk: true };
   },
@@ -89,6 +93,8 @@ const deps = {
   lireSitesEA: async () => ({ leboncoin: { ids: new Set(['2950000001', '2950000002']), titres: {} }, vestiaire: { ids: new Set(['42000001']), titres: {} }, ebay: new Set(),
     empreintes: { leboncoin: {}, vestiaire: {} }, marques: { leboncoin: window.__marquesLbc || {}, vestiaire: window.__marquesVc || {} } }),
   vcCarte: (k) => store[k] || {}, vcPoser: (k, v) => { store[k] = v; },
+  // (30 déc., creation-parfaite) « Mon style » : SES annonces lues (inventées : le banc), ou `window.__annoncesStyle === null` (pas su).
+  lireAnnoncesPourStyle: async () => (window.__annoncesStyle !== undefined ? window.__annoncesStyle : []),
 };
 window.__lireStore = (k) => store[k];
 window.__relier = () => relierParMarques(deps);
@@ -100,16 +106,23 @@ function Hote() {
   React.useEffect(() => { const g = () => setNv(true); window.addEventListener(EVT_NOUVEAU, g); return () => window.removeEventListener(EVT_NOUVEAU, g); }, []);
   const actions = [{ cle: 'photos', principal: true, libelle: 'Photos', icone: <Icon name="camera" size={28}/>, onChoisir: () => ouvrirPreparerPhotos({ appareil: true }) },
     { cle: 'preparer', libelle: 'Préparer une annonce', icone: <Icon name="image" size={24}/>, onChoisir: () => ouvrirPreparerPhotos() }];
-  return <><Nouveau ouverte={nv} onFermer={() => setNv(false)} actions={actions}/><Creer M={deps} ouverte={ouverte} onFermer={() => setOuverte(false)} global onCree={() => {}}/></>;
+  const [ms, setMs] = React.useState(false);
+  React.useEffect(() => { const h = () => setMs(true); window.addEventListener(EVT_MON_STYLE, h); return () => window.removeEventListener(EVT_MON_STYLE, h); }, []);
+  return <><MonStyle M={deps} ouverte={ms} onFermer={() => setMs(false)} marques={['Nike', 'Adidas', 'New Balance', 'Asics', 'Jordan', 'Salomon']}/><Nouveau ouverte={nv} onFermer={() => setNv(false)} actions={actions}/><Creer M={deps} ouverte={ouverte} onFermer={() => setOuverte(false)} global onCree={() => {}}/></>;
 }
 const ONGLETS = [['journee', "Aujourd’hui", 'home'], ['paires', 'Annonces', 'tag'], ['ventes', 'Ventes', 'truck'], ['achats', 'Achats', 'bag'], ['compta', 'Argent', 'euro']]
   .map(([cle, libelle, ic]) => ({ cle, libelle, icone: <Icon name={ic} size={24}/>, attrs: { 'data-nav-entree': cle } }));
+// (1er janv. 2027) ?barre=app : la barre de l'APP — cinq onglets, SANS « + » au milieu, le « + » en haut (Julien, 4 déc. : « mets le + en
+// haut de la page à côté du Scan » ; src/App.jsx `BoutonNouveauHaut`, mêmes classe et attributs). Sans : l'ancien rond (`centre`), que l'app ne monte plus.
+const BARRE_APP = P.get('barre') === 'app';
 function Page() {
   const [actif, setActif] = React.useState('journee');
   return (<div className="n-coque" data-n-coque="" style={{ minHeight: '100dvh' }}>
     <div style={{ padding: '12px 16px 120px' }}><h1 className="n-titre-page" style={{ font: '700 28px/1.2 system-ui', color: 'var(--n-encre)' }}>Aujourd’hui</h1>
       {Array.from({ length: 14 }, (_, i) => <p key={i} style={{ color: 'var(--n-encre-2)' }}>Ligne {i + 1}</p>)}</div>
-    <BarreOnglets onglets={ONGLETS} actif={actif} onChoisir={setActif} centre={{ libelle: 'Nouveau', icone: <Icon name="plus" size={26}/>, onClick: ouvrirNouveau, attrs: { 'data-nv-ouvrir': '', 'data-nav-plus': '' } }}/>
+    {BARRE_APP ? <>
+      <button type="button" className="n-tete-nouveau" aria-label="Nouveau" onClick={ouvrirNouveau} data-nav-plus="" data-nv-ouvrir="" data-n-tete-nouveau="" style={{ position: 'fixed', top: 12, right: 12 }}><span className="n-bouton-icone" aria-hidden="true"><Icon name="plus" size={16}/></span></button>
+      <BarreOnglets onglets={ONGLETS} actif={actif} onChoisir={setActif}/></> : <BarreOnglets onglets={ONGLETS} actif={actif} onChoisir={setActif} centre={{ libelle: 'Nouveau', icone: <Icon name="plus" size={26}/>, onClick: ouvrirNouveau, attrs: { 'data-nv-ouvrir': '', 'data-nav-plus': '' } }}/>}
     <Hote/>
   </div>);
 }

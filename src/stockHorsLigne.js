@@ -66,10 +66,11 @@ function vcReduite(vc) {
   const lst = estObjet(vc.lst) ? vc.lst : null;
   const items = lst && estObjet(lst.items) ? lst.items : null;
   const its = {};
+  let coupe = false;   // (29 déc., revue Stock n° 31) une liste coupée n'est jamais « complète »
   if (items) {
     let n = 0;
     for (const [id, it] of Object.entries(items)) {
-      if (++n > MAX_ANNONCES) break;
+      if (++n > MAX_ANNONCES) { coupe = true; break; }
       if (!estObjet(it)) continue;
       const o = {};
       for (const [k, v] of Object.entries(it)) {
@@ -80,14 +81,15 @@ function vcReduite(vc) {
     }
   }
   const ventes = {};
+  const ventesCoupees = Object.keys(estObjet(vc.ventes) ? vc.ventes : {}).length > MAX_ANNONCES;
   for (const [k, v] of Object.entries(estObjet(vc.ventes) ? vc.ventes : {}).slice(0, MAX_ANNONCES)) {
     if (!estObjet(v)) continue;
     const o = {}; for (const [kk, vv] of Object.entries(v)) if (typeof vv === 'string' || typeof vv === 'number' || typeof vv === 'boolean' || vv === null) o[kk] = typeof vv === 'string' ? vv.slice(0, 80) : vv;
     ventes[String(k).slice(0, 40)] = o;
   }
   return {
-    lst: lst ? { items: items ? its : null, liens: estObjet(lst.liens) ? Object.fromEntries(Object.entries(lst.liens).slice(0, MAX_ANNONCES).map(([k, v]) => [String(k).slice(0, 40), typeof v === 'string' || typeof v === 'number' ? v : null])) : {}, capturedAt: txt(lst.capturedAt, 40), complet: lst.complet === true } : null,
-    ventes: estObjet(vc.ventes) ? ventes : null,
+    lst: lst ? { items: items ? its : null, liens: estObjet(lst.liens) ? Object.fromEntries(Object.entries(lst.liens).slice(0, MAX_ANNONCES).map(([k, v]) => [String(k).slice(0, 40), typeof v === 'string' || typeof v === 'number' ? v : null])) : {}, capturedAt: txt(lst.capturedAt, 40), complet: lst.complet === true && !coupe } : null,
+    ventes: estObjet(vc.ventes) && !ventesCoupees ? ventes : null,
   };
 }
 
@@ -99,12 +101,22 @@ export function figerLecture({ uid, at, lecture } = {}) {
   const lus = vinted.filter((c) => c && c.ok).length + (lecture.ebay != null ? 1 : 0) + (lecture.lbc != null ? 1 : 0);
   if (!lus) return null;
   let reste = MAX_ANNONCES;
-  const liste = (l, f) => { const out = []; for (const x of (Array.isArray(l) ? l : [])) { if (reste <= 0) break; const y = f(x); if (y) { out.push(y); reste--; } } return out; };
-  const v = vinted.filter(Boolean).slice(0, 40).map((c) => (c.ok
-    ? { uid: txt(c.uid, 40), nom: txt(c.nom, 60), ok: true, lu: fini(c.lu), enLigne: liste(c.enLigne, annonceVinted), aConfirmer: liste(c.aConfirmer, annonceVinted), masquees: liste(c.masquees, annonceVinted) }
-    : { uid: txt(c.uid, 40), nom: txt(c.nom, 60), ok: false }));
-  const ebay = lecture.ebay == null ? null : { liste: liste(lecture.ebay.liste, annonceAutre), illisibles: (Array.isArray(lecture.ebay.illisibles) ? lecture.ebay.illisibles : []).slice(0, 20).map((x) => txt(x, 60)) };
-  const lbc = lecture.lbc == null ? null : liste(lecture.lbc, annonceAutre);
+  // (29 déc., revue Stock n° 31) Une liste COUPÉE au plafond n'est jamais gardée comme complète : le compte Vinted coupé est gardé
+  // `ok: false` (« pas lu »), eBay et Leboncoin coupés deviennent `null` (pas su) — le Stock hors ligne dit le total partiel.
+  let coupe = false;
+  const liste = (l, f) => { const out = []; for (const x of (Array.isArray(l) ? l : [])) { if (reste <= 0) { coupe = true; break; } const y = f(x); if (y) { out.push(y); reste--; } } return out; };
+  const v = vinted.filter(Boolean).slice(0, 40).map((c) => {
+    if (!c.ok) return { uid: txt(c.uid, 40), nom: txt(c.nom, 60), ok: false };
+    coupe = false;
+    const r = { uid: txt(c.uid, 40), nom: txt(c.nom, 60), ok: true, lu: fini(c.lu), enLigne: liste(c.enLigne, annonceVinted), aConfirmer: liste(c.aConfirmer, annonceVinted), masquees: liste(c.masquees, annonceVinted) };
+    return coupe ? { uid: r.uid, nom: r.nom, ok: false } : r;
+  });
+  coupe = false;
+  const ebayL = lecture.ebay == null ? null : liste(lecture.ebay.liste, annonceAutre);
+  const ebay = lecture.ebay == null || coupe ? null : { liste: ebayL, illisibles: (Array.isArray(lecture.ebay.illisibles) ? lecture.ebay.illisibles : []).slice(0, 20).map((x) => txt(x, 60)) };
+  coupe = false;
+  const lbcL = lecture.lbc == null ? null : liste(lecture.lbc, annonceAutre);
+  const lbc = lecture.lbc == null || coupe ? null : lbcL;
   return { v: VERSION_STOCK_HL, uid, at, lecture: { vinted: v, ebay, lbc, vc: lecture.vc == null ? null : vcReduite(lecture.vc), at } };
 }
 

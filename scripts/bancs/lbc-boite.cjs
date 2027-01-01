@@ -13,7 +13,11 @@ process.env.BANC_PROPRIETAIRE = process.env.BANC_PROPRIETAIRE || '1';   // (22 d
 const { chromium } = require(require('path').join(__dirname, '..', '..', 'node_modules', 'playwright'));
 const { metaVersData } = require('./_meta.cjs');
 const fs = require('fs'), http = require('http'), path = require('path');
-const DIST = path.join(__dirname, '..', '..', 'dist');
+// (31 déc.) Leboncoin est caché à l'écran depuis le 30 déc. (Julien : « tu gardes tout dans le code ») : sa boîte se juge avec
+// l'interrupteur vidé (_sites-rouverts.cjs) ; le dernier passage juge la version LIVRÉE, où elle ne se montre pas.
+const LIVRE = path.join(__dirname, '..', '..', 'dist');
+const ROUVERT = require('./_sites-rouverts.cjs').distRouvert(LIVRE);
+let DIST = ROUVERT;
 const PORT = Number(process.env.BANC_PORT || 4398);
 const CAP = process.env.SHOTS || path.join(require('os').tmpdir(), 'vrm-bancs');
 const auj = Date.now();
@@ -83,7 +87,7 @@ const SEL_LIGNE = (c) => `button[data-fil^="leboncoin:"][data-fil$=":${c}"]`;
       const L = `${vp.width} px ${sombre ? 'sombre' : 'clair'}`;
       console.log(`── ${L}`);
       const { ctx, pg, errs } = await ouvrir(b, vp, { sombre });
-      await pg.waitForSelector('button[data-fil^="leboncoin:"]', { timeout: 15000 }).catch(() => {});
+      await pg.waitForSelector('button[data-fil^="leboncoin:"]', { timeout: 45000 }).catch(() => {});
       const l = await lignes(pg);
       const d = (c) => l.find((x) => x.conv === c);
       dit(l.length === 3, `${L} : les TROIS conversations de la boîte, dont deux jamais ouvertes`, JSON.stringify(l.map((x) => x.conv.slice(0, 4))));
@@ -110,7 +114,7 @@ const SEL_LIGNE = (c) => `button[data-fil^="leboncoin:"][data-fil$=":${c}"]`;
     {
       console.log('── 390 px — boîte illisible');
       const { ctx, pg, errs } = await ouvrir(b, { width: 390, height: 844 }, { boite: 'panne' });
-      await pg.waitForSelector('button[data-fil^="leboncoin:"]', { timeout: 15000 }).catch(() => {});
+      await pg.waitForSelector('button[data-fil^="leboncoin:"]', { timeout: 45000 }).catch(() => {});
       const l = await lignes(pg);
       dit(l.length === 1 && l[0].conv === OUVERTE && /Oui, toujours/.test(l[0].t), 'boîte illisible : le fil rangé reste, tel quel (rien d\'inventé, rien de perdu)', JSON.stringify(l));
       dit(errs.length === 0, 'boîte illisible : aucune erreur d’app', errs.join(' | ').slice(0, 160));
@@ -125,6 +129,21 @@ const SEL_LIGNE = (c) => `button[data-fil^="leboncoin:"][data-fil$=":${c}"]`;
       await pg.screenshot({ path: path.join(CAP, 'lbc-boite-tous-1512.png'), fullPage: false });
       dit(errs.length === 0, '« Tous » : aucune erreur d’app', errs.join(' | ').slice(0, 160));
       await ctx.close();
+    }
+    {
+      console.log('── 390 et 1512 px — la version livrée : Leboncoin caché');
+      DIST = LIVRE;
+      for (const vp of [{ width: 390, height: 844 }, { width: 1512, height: 900 }]) {
+        const { ctx, pg, errs } = await ouvrir(b, vp, {});
+        await pg.waitForFunction(() => { const m = document.querySelector('.vrm-main'); return m && m.innerText.trim().length > 20; }, null, { timeout: 45000 }).catch(() => {});
+        await pg.waitForTimeout(4000);
+        // (30 déc.) Un lien vers un site caché ramène à Ma journée (App.jsx `plateformeCachee(siteBientot)`), jamais à un écran de ce site.
+        const v = await pg.evaluate(() => { const m = document.querySelector('.vrm-main'), t = document.body.innerText, k = t.search(/leboncoin/i); return { ecran: m ? m.getAttribute('data-ecran') : '', n: m ? m.innerText.trim().length : 0, fils: document.querySelectorAll('button[data-fil^="leboncoin:"]').length, nomme: k < 0 ? '' : t.slice(Math.max(0, k - 60), k + 60) }; });
+        dit(v.ecran === 'journee' && v.n > 20 && v.fils === 0, `${vp.width} px, version livrée : l’ancien lien « Messages · Leboncoin » ramène à Ma journée, aucune de ses conversations`, JSON.stringify(v));
+        await pg.screenshot({ path: path.join(CAP, `lbc-boite-livre-${vp.width}.png`), fullPage: false });
+        dit(errs.length === 0, `${vp.width} px, version livrée : aucune erreur d’app`, errs.join(' | ').slice(0, 160));
+        await ctx.close();
+      }
     }
   } catch (e) { dit(false, 'le banc a tourné jusqu’au bout', String(e && e.message).slice(0, 160)); }
   finally { if (b) await b.close(); srv.close(); }

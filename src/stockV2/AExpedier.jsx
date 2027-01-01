@@ -14,6 +14,7 @@
 import React from 'react';
 import { tr, nombre } from '../i18n/index.js';
 import { Groupe, Rangee, Vignette } from '../natif/index.js';
+import { Plaque } from '../natif/Plaque.jsx';
 import { VignetteV4, titreTaille } from '../natif/v4.jsx';
 import { cx } from '../natif/outils.js';
 import { lettresMeubles, libelleCase, estPortant } from './casesV4.js';
@@ -25,6 +26,30 @@ export function adresseDe(ou, lettres) {
   if (!ou || !ou.meuble) return { adr: '', mots: '' };
   const l = lettres.get(String(ou.meuble.id));
   return { adr: l ? libelleCase(l, ou.i) : '', mots: tr(estPortant(ou.meuble) ? 'v4st.crochetX' : 'v4st.caseX', { m: String(ou.meuble.name || ''), n: nombre(Number(ou.i) + 1) }) };
+}
+
+// (29 déc., revue Stock n° 3) Le rouge des N° en double vient de la publication d'Annonces : absente ou vieille, c'est DIT (jamais
+// « aucun doublon » en silence), avec le geste qui la refait (ouvrir Annonces).
+// (1er janv., v20-stock) Un doublon CONNU se dit d'abord, en grand : SON N°, « deux articles », et « Régler » (Annonces, la seule qui
+// remet de l'ordre, §5). « Pas vérifiés » ne se dit plus que si rien n'a pu être jugé.
+export function DoublonsPasVerifies({ s }) {
+  if (!s) return null;
+  const D = Array.isArray(s.doublons) ? s.doublons : [];
+  const aller = typeof s.verifierDoublons === 'function' ? s.verifierDoublons : null;
+  if (D.length) return (
+    <div className="stx-doublons" role="status" data-stock-doublons={String(D.length)}>
+      <span className="stx-doublons-nums">{D.slice(0, 4).map((n) => <span key={n} data-stock-double-num={n}><Plaque numero={n} doublon grand/></span>)}{D.length > 4 ? <b>+{nombre(D.length - 4)}</b> : null}</span>
+      <span className="stx-doublons-txt">{tr(D.length === 1 ? 'stock.dblUn' : 'stock.dblPlusieurs')}</span>
+      {aller ? <button type="button" className="stx-doublons-geste" onClick={aller} data-stock-doublons-regler="">{tr('stock.dblRegler')}</button> : null}
+    </div>
+  );
+  if (s.doublonsVerifies !== false || (s.nombres && (s.nombres.attente || s.nombres.enLigne == null))) return null;   // annonces pas lues : l'écran le dit déjà
+  return (
+    <p className="stx-depuis stx-dbl" role="status" data-stock-doublons-pas-verifies="">
+      <span className="stx-depuis-txt">{tr('stock.dblPasVerifies')}</span>
+      {aller ? <button type="button" className="sb-lien" onClick={aller} data-stock-doublons-verifier="">{tr('stock.dblVerifier')}</button> : null}
+    </p>
+  );
 }
 
 export function DepuisVisite({ d, oublier }) {
@@ -91,7 +116,7 @@ export function AExpedierStock({ lignes, meubles, onVoir, ordi = false }) {
     return { cle: l.cle, photo: l.photo, titre: l.titre, adr, numero: String(l.numero || ''), sansNumero: l.partant ? tr('stx.parti') : tr('stx.sansCase'), attrsGros: { 'data-stx-case': adr || '', 'aria-label': adr ? tr('stx.caseAria', { c: adr }) : tr('stx.sansCase') },
       sous: [tr('v4st.num', { num: String(l.numero) }), l.partant ? tr('stx.parti') : (mots || tr('stx.sansCase'))].filter(Boolean).join(' · '),
       className: cx('stx-ligne', l.partant && 'is-sort', l.arrivant && 'is-entre'),
-      fin: <span className={cx('v4st-plaque', 'stx-case', !adr && 'is-vide')} data-stx-case={adr || ''} aria-label={adr ? tr('stx.caseAria', { c: adr }) : tr('stx.sansCase')}>{adr || '—'}</span>,
+      fin: adr ? <span className="v4st-plaque stx-case" data-stx-case={adr} aria-label={tr('stx.caseAria', { c: adr })}>{adr}</span> : null,   // (v20-stock) sans case : la ligne le dit, plus de cadre « — »
       onClick: l.partant || !onVoir || !l.ou ? null : () => onVoir(l),
       attrs: { 'data-stx-article': l.cle, 'data-stx-etat': l.partant ? 'parti' : l.etat, 'data-stx-num': String(l.numero), 'data-stx-adr': adr || 'aucune' } };
   });

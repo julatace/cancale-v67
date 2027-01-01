@@ -11,6 +11,6 @@ export default {
   "secours.page.geste.pourquoi": "The extension did not find what it expected on vinted.fr. Rather than guess, it stops: no action is sent for 30 minutes. An extension update will fix it.",
   "secours.page.lecture.phrase": "Vinted changed a page",
   "secours.page.lecture.pourquoi": "A Vinted response no longer has the known shape. VRM keeps the last data read, with its date, and invents nothing. Nothing to do: it resumes on its own.",
-  "secours.frein.phrase": "Vinted slows down, VRM waits",
-  "secours.frein.pourquoi": "Vinted refused some requests. The extension paused itself and will resume on its own. Don’t restart anything by hand: insisting would make the pause longer.",
+  "secours.frein.phrase": "Discretion pause, VRM resumes on its own",
+  "secours.frein.pourquoi": "The extension paused itself to stay discreet, after some requests were refused by Vinted. It is not a block on your account: it will resume on its own. Don’t restart anything by hand: insisting would make the pause longer.",
 };

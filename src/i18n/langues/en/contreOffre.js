@@ -9,7 +9,7 @@ export default {
   "contre.sousPlancher": "This is below your floor ({plancher}).",
   "contre.chute": "This is {n}% below the listed price.",
   "contre.frappe": "Check the figure: {prix}, is that right?",
-  "contre.sansPlancher": "No minimum price or purchase price known for this item.",
+  "contre.sansPlancher": "No floor: set a minimum price or your general rule.",
   "contre.acheteurPeut": "The buyer will be able to accept it.",
   "contre.faitPar.vinted": "VRM opens the conversation on Vinted, types your price, taps “Offer” and checks it went out.",
   "contre.faitPar.leboncoin": "VRM opens the conversation on Leboncoin, types your price, sends it and checks it went out.",

@@ -192,7 +192,7 @@ const APP = charge(['classifyOrderStatus', 'venteFinalisee', 'tsCommande', 'mont
   // (8 nov., bordereau des e-mails) Sans son bordereau, une vente e-mail n'a aucun geste d'envoi ; AVEC le
   // bordereau du MÊME n° de transaction, elle est le colis de Colis (`estColisEmail`, src/bordereauVenteEmail.js) :
   // « à expédier » et « Imprimer » — jamais « Déposé » ni « en transit » (audit-bordereau-des-email).
-  dit(/const (?:peutDeposer|aDeposerVente) = !o\._venteEmail &&/.test(S) && /if \(o\._venteEmail && vFilter === 'aexpedier'\) return estColisEmail\(o\);/.test(S) && /if \(o\._venteEmail && vFilter === 'transit'\) return false;/.test(S), 'F8 une vente e-mail n\'a aucun geste d\'envoi (« à expédier » seulement avec SON bordereau) et n\'est jamais « en transit »', '');
+  dit(/const (?:peutDeposer|aDeposerVente) = !o\._venteEmail &&/.test(S) && /if \(o\._venteEmail && vFilter === 'aexpedier'\) return estColisEmail\(o\);/.test(S) && (/if \(o\._venteEmail && vFilter === 'transit'\) return false;/.test(S) || (/if \(vFilter === 'transit'\) return estEnRouteVente\(o\);/.test(S) && /const estEnRouteVente = \(o\) => \{\s*if \(!o \|\| o\._venteEmail\) return false;/.test(S))), 'F8 une vente e-mail n\'a aucun geste d\'envoi (« à expédier » seulement avec SON bordereau) et n\'est jamais « en transit »', '');
   const modSrc = sansCommentaires(fs.existsSync(path.join(R, 'src', 'venteEmailFraiche.js')) ? fs.readFileSync(path.join(R, 'src', 'venteEmailFraiche.js'), 'utf8') : '');
   // (2 déc., vente-email-marque ; reporté le 11 déc.) Seule exception : le N° de la MARQUE de la photo, lu par le serveur
   // (une identité, pas un titre), pris seulement « relie » — audit-vente-email-marque M9.

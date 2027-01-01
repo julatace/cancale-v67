@@ -1,3 +1,5 @@
+/* (29 déc., revue ebay-commandes) les jetons RÉELS de src/natif/jetons.css (--n-encre-2, --n-bord, --n-carte-2) : plus de jetons
+   fantômes dont le repli clair écrit en dur s'appliquait en sombre (notes à 2,4:1, filets presque blancs). */
 /* (28 nov., lot ebay-automatismes) eBay › Automatismes — seulement l'espacement : les couleurs, rayons et typos viennent
    des composants natifs (src/natif/, jetons --n-*). */
 .eauto { display: grid; gap: 4px; }
@@ -12,8 +14,8 @@
 .eauto-masse > * { min-width: 0; }
 .eauto-champ { display: grid; gap: 4px; font-size: 15px; min-width: 0; }
 .eauto-champ input, .eauto-champ select, .eauto-champ textarea { box-sizing: border-box; width: 100%; max-width: 100%; }
-.eauto-champ select, .eauto-champ textarea { min-height: 44px; border-radius: 10px; border: 1px solid var(--n-separateur, rgba(127,127,127,.35)); padding: 8px 12px; font: inherit; background: var(--n-fond-groupe, transparent); color: inherit; }
-.eauto-champ input { min-height: 44px; border-radius: 10px; border: 1px solid var(--n-separateur, rgba(127,127,127,.35)); padding: 0 12px; font: inherit; background: var(--n-fond-groupe, transparent); color: inherit; }
+.eauto-champ select, .eauto-champ textarea { min-height: 44px; border-radius: 10px; border: 1px solid var(--n-bord); padding: 8px 12px; font: inherit; background: var(--n-fond-groupe, transparent); color: inherit; }
+.eauto-champ input { min-height: 44px; border-radius: 10px; border: 1px solid var(--n-bord); padding: 0 12px; font: inherit; background: var(--n-fond-groupe, transparent); color: inherit; }
 .eauto-message { margin: 4px 16px; font-size: 15px; line-height: 1.4; }
 .eauto-pied-feuille { padding: 8px 16px 16px; display: grid; gap: 10px; }
 

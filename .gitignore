@@ -39,6 +39,7 @@ scripts/ia-qualite/rapports/
 .*-mut-*/
 .mut-*/
 .mutation-*/
+.tmp-rv2colis-*/
 .audit-pause-*/
 .vrm-pp-pur-*/
 .banc-envoi-*/

@@ -508,7 +508,8 @@ async function partieAccueil(nav, W, sombre) {
     const r = g.getBoundingClientRect();
     return { rangs: [...g.querySelectorAll('[data-dm-sans]')].map((e) => e.getAttribute('data-dm-sans')), texte: g.innerText, h: Math.round(r.height) };
   });
-  dit(sans && sans.rangs.join() === 'ebay,importer', `${etq} A1 « Sans l'extension, déjà » : eBay et Importer mon stock`, sans && JSON.stringify(sans));
+  // (30 déc., Julien) Vinted seul coché : eBay n'est PAS proposé (un site qu'il n'a pas choisi n'apparaît nulle part).
+  dit(sans && sans.rangs.join() === 'importer', `${etq} A1 « Sans l'extension, déjà » : Importer mon stock, jamais eBay (pas coché)`, sans && JSON.stringify(sans));
   await juger(pg, etq, 'extension (sans elle)', tel);
   await pg.$eval('[data-dm-sans-ext]', (e) => e.scrollIntoView({ block: 'center' })).catch(() => {});
   await pg.waitForTimeout(300);

@@ -108,7 +108,10 @@ const illisible = path.join(DOS, 'abime.jpg'); fs.writeFileSync(illisible, Buffe
     await o.pg.locator('[data-atv-photo]').first().click().catch(() => {});
     await o.pg.waitForTimeout(300);
     const cle0 = await o.pg.evaluate(() => { const b = document.querySelector('[data-atv-photo]'); return b && b.getAttribute('data-atv-photo'); });
-    await o.pg.locator('[data-atv-reprendre] input[type="file"]').first().setInputFiles([photo(2)]).catch((e) => dit(false, `${vue} P4 « Reprendre » présent`, String(e.message).split('\n')[0]));
+    // (31 déc.) « Reprendre » ouvre la caméra de VRM pour UNE photo ; sans caméra ici, la photo vient de sa photothèque.
+    await o.pg.locator('[data-atv-reprendre]').first().click().catch((e) => dit(false, `${vue} P4 « Reprendre » présent`, String(e.message).split('\n')[0]));
+    await o.pg.locator('[data-stu-galerie-input]').first().setInputFiles([photo(2)]).catch((e) => dit(false, `${vue} P4 « Reprendre » ouvre le viseur`, String(e.message).split('\n')[0]));
+    await o.pg.waitForSelector('[data-stu-viseur][data-stu-prises="1"]', { timeout: 5000 }).catch(() => {}); await o.pg.locator('[data-stu-terminer]').first().click().catch(() => {});
     await o.pg.waitForTimeout(1500);
     const apres = await o.pg.evaluate(() => [...document.querySelectorAll('[data-atv-photo]')].map((b) => b.getAttribute('data-atv-photo')));
     dit(apres.length === 1 && apres[0] && apres[0] !== cle0, `${vue} P4 « Reprendre » remplace la photo à son rang (le nombre ne change pas)`, JSON.stringify({ cle0, apres }));

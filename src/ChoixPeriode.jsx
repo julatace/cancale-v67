@@ -177,7 +177,7 @@ export default function ChoixPeriode({ owner = '', datation = '', value: brut, o
   );
   const pied = (
     <div className="vrm-cal-pied">
-      {datation&&<p className="vrm-parcours-compteur" data-periode-datation>{datation} · la comptabilité conserve sa propre règle de date.</p>}
+      {datation&&<p className="vrm-parcours-compteur" data-periode-datation>{tr('rv29.datationSuite', { datation })}</p>}
       <div className="vrm-cal-plage" data-periode-plage={sel.from && !sel.to ? 'debut' : choix ? 'choisie' : 'vide'}
         data-periode-du={sel.from ? cleJour(sel.from) : ''} data-periode-au={sel.from ? cleJour(sel.to || sel.from) : ''} aria-live="polite">{plage}</div>
       <div className="vrm-cal-boutons">

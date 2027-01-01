@@ -1,6 +1,15 @@
 // fr · « Brancher VRM » : un seul parcours, un seul état (1er déc., lot brancher-vrm) — src/brancher/, docs/passation/2026-12-01-brancher-vrm.md
 export default {
-  "br.titre": "Brancher VRM",
+  "br.titre": "Extension VRM",
+  "tb.titre": "Trois étapes, une seule fois.",
+  "tb.t1": "Ajoute VRM à ton navigateur",
+  "tb.d1": "Dézippe le dossier, puis ajoute-le à la page des extensions.",
+  "tb.d1.boutique": "Un clic dans la boutique, et c’est ajouté.",
+  "tb.d1.ailleurs": "Depuis ton ordinateur : l’extension s’ajoute là-bas.",
+  "tb.t2": "Ouvre Vinted",
+  "tb.d2": "Connecté à ton compte, comme d’habitude.",
+  "tb.t3": "Tes ventes arrivent ici",
+  "tb.d3": "VRM les lit tout seul, sur l’ordinateur et le téléphone.",
   "br.details": "Détails",
   "br.e.pret": "Prêt",
   "br.pas.installer": "Extension",
@@ -16,7 +25,7 @@ export default {
   "br.g.passu.comptes": "Tes comptes",
   "br.g.af.installer.installer": "Installe l’extension",
   "br.g.af.installer.mettre-a-jour": "Mets-la à jour",
-  "br.g.af.installer.extensions": "Une seule extension",
+  "br.g.af.installer.extensions": "Garde une seule extension",
   "br.g.af.installer.ordinateur": "Sur ton ordinateur",
   "br.g.af.installer.maj-ordinateur": "Mets-la à jour sur l’ordinateur",
   "br.g.af.installer.attend": "Installe l’extension",
@@ -188,4 +197,5 @@ export default {
   "br.s.comptes.lecture-comptes": "La lecture n’a pas abouti",
   "br.s.serveur.arret": "Un profil est arrêté",
   "br.s.serveur.presences": "Profils pas lus",
+  "br.g.af.installer.relancer": "Relance l’extension",
 };

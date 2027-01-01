@@ -528,6 +528,8 @@ export function commandeDeRec(rec) {
   if (rec.vendeur) o._vendeur = rec.vendeur;
   if (rec.autres) o._outilAutres = rec.autres;
   if (rec.etapeSuivi) o._etapeSuivi = rec.etapeSuivi;
+  // (30 déc., lot colisstats) la date « disponible au point » LUE par l'outil (gardée même après le retrait) : l'arrivée de CE colis.
+  if (rec.disponible && Number.isFinite(Date.parse(rec.disponible))) o._disponibleLe = String(rec.disponible);
   if (rec.prevueLe) o._prevueLe = rec.prevueLe;
   // (7 déc., ext. 5.578) Les e-mails reliés par identité (src/achatsTiersEmails.js) : leurs lignes, le reçu de Vinted, le remboursement.
   if (Array.isArray(rec.emails) && rec.emails.length) o._emails = rec.emails.slice(0, 12);
@@ -593,9 +595,10 @@ export function ventilationImport(o) {
   // (7 déc.) Sans « Total », « Prix » n'est le reçu que si le fichier ne dit AUCUN frais à part :
   // une colonne de protection ou de port remplie ⇒ « Prix » est l'article seul (src/prixAchatRecu.js :
   // jamais posé). Le total se recompose alors seulement si les DEUX frais sont lus.
-  const c = Number.isSafeInteger(o._totalImporteC) ? o._totalImporteC
-    : o._fraisImportesC === undefined ? centimesCsv(o.price && o.price.amount)
-      : null;
+  // (29 déc., revue vinted-achats n° 3) Un fichier SANS colonne de frais ne prouve pas qu'il n'y en a pas (sur Vinted l'acheteur paie
+  // toujours la protection, en général le port) : sans « Total » lu (ou les deux frais lus, recomposés en total à l'import), AUCUN reçu
+  // « juste » — « Prix » reste l'article seul, proposé sur SON clic, jamais posé tout seul.
+  const c = Number.isSafeInteger(o._totalImporteC) ? o._totalImporteC : null;
   if (!Number.isSafeInteger(c) || c <= 0) return null;
   return { trouve: true, somme: 'juste', paye: c, total: c, source: 'import' };
 }

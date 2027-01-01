@@ -36,6 +36,7 @@
 //    Exemple :
 //      <ChampRecherche valeur={q} onChange={setQ} placeholder="N°, titre, acheteur" onScanner={ouvrirScanner}/>
 import React from 'react';
+import { observerTaille } from '../tailleObservee.js';   // (1er janv., banc toucher-webkit W2) le rappel écrit la mise en page : à l'image suivante, sinon « ResizeObserver loop »
 import { MQ_ORDINATEUR } from '../coque.js';
 import { createPortal } from 'react-dom';
 import { tr } from '../i18n/index.js';
@@ -214,35 +215,51 @@ function useTitreReduit(refBarre, refTitre) {
 // 21) que s'il ne tient pas, puis passe à la ligne : jamais coupé (pages de Paramètres au téléphone).
 // (17 déc., accompagnement-app) `aide` : le « ? » de l'écran (src/composants/AideEcran.jsx, sa feuille chargée à la demande), posé
 // JUSTE APRÈS le grand titre, à sa place fixe — jamais un rond de plus dans la barre.
-export function TetePage({ titre = '', grandTitre = true, gauche = null, actions = null, recherche = null, attrs = null, v3 = false, titreDessous = false, aide = null }) {
+export function TetePage({ titre = '', grandTitre = true, gauche = null, actions = null, recherche = null, attrs = null, v3 = false, titreDessous = false, aide = null, serre = 0 }) {
   const refBarre = React.useRef(null), refTitre = React.useRef(null);
   useTitreReduit(refBarre, v3 ? refBarre : refTitre);
   // (8 déc., CI WebKit) Le titre de la v3 qui ne tient pas (une autre police, « Aujourd’hui » à côté de quatre ronds) se resserre
   // (26, puis 21 px) au lieu d'être coupé : mesuré avant d'être peint, remesuré quand la place ou la police change.
   const refH1 = React.useRef(null);
+  // (29 déc., vitesse — Julien : « tout doit être plus fluide ») Ce que la dernière mesure a vu (les largeurs, le texte, la police, le
+  // palier posé) : un écran gardé qui revient (src/ecransGardes.jsx) rejoue cet effet, et la mesure retirait puis reposait le même
+  // palier — chaque fois un style à refaire pour toute la page, puis une mise en page forcée par le lecteur suivant (mesuré, 390 px ×4 :
+  // 110 à 360 ms à chaque retour). Rien n'a bougé ⇒ le palier posé est le bon, on n'y touche pas ; sinon, la mesure d'avant, telle quelle.
+  const vuTitre = React.useRef('');
   React.useLayoutEffect(() => {
     const h = refH1.current; if (!h) return undefined;
     // (27 déc.) iPhone réglé sur « Réduire les animations » : la règle de src/ (`transition-duration: .01ms` partout) faisait d'un changement
     // de taille une transition ; la mesure lisait l'ANCIENNE taille et « Aujourd’hui » restait coupé en « Aujour… ». Aucune transition ici.
     h.style.setProperty('transition', 'none', 'important');
+    const vu = (tete) => {
+      let police = ''; try { police = document.fonts ? document.fonts.status : ''; } catch (_) {}
+      const droite = tete ? tete.querySelector(':scope > .n-barre-droite') : null;
+      return [h.isConnected ? 1 : 0, h.clientWidth, h.scrollWidth, h.parentElement ? h.parentElement.clientWidth : -1, tete ? tete.clientWidth : -1, droite ? droite.offsetWidth : -1,
+        h.getAttribute('data-v3-serre') || '', tete ? tete.getAttribute('data-v3-serre-tete') || '' : '', h.textContent, police, titreDessous ? 1 : 0].join('|');
+    };
     const ajuster = () => {
       // (24 déc.) Le palier est aussi posé sur la tête (`data-v3-serre-tete`) : la barre de droite s'y resserre sans `:has()` non-sujet.
       const tete = h.closest('.n-v3-tete');
+      if (vuTitre.current && h.isConnected && vu(tete) === vuTitre.current) return;
       h.removeAttribute('data-v3-serre'); if (tete) tete.removeAttribute('data-v3-serre-tete');
       // (23 déc., messages-design) Un 3ᵉ palier dans la barre : à 375 px, « Annonces » à côté de cinq ronds était encore coupé à 22 px.
       const paliers = titreDessous ? ['1', '2', '3', '4'] : ['1', '2', '3'];
-      for (const p of paliers) { if (h.scrollWidth <= h.clientWidth + 1) break; h.setAttribute('data-v3-serre', p); if (tete) tete.setAttribute('data-v3-serre-tete', p); }
+      if (serre) h.setAttribute('data-v3-serre', String(serre));   // (31 déc., v19) la taille connue de cet écran est un maximum : un rond de moins ne le grossit pas
+      for (const p of paliers) { if (Number(p) <= serre) continue; if (h.scrollWidth <= h.clientWidth + 1) break; h.setAttribute('data-v3-serre', p); if (tete) tete.setAttribute('data-v3-serre-tete', p); }
+      vuTitre.current = h.isConnected ? vu(tete) : '';
     };
     ajuster();
-    let ro = null; try { ro = new ResizeObserver(() => ajuster()); ro.observe(h.parentElement); } catch (_) { ro = null; }
+    // Resserrer le titre change la hauteur de sa boîte, celle qu'on observe : à l'image suivante (src/tailleObservee.js). Tout `ajuster` tient dans
+    // une image (retirer, mesurer, poser) : le titre ne clignote pas.
+    const arreter = observerTaille([h.parentElement], ajuster);
     try { if (document.fonts && document.fonts.ready) document.fonts.ready.then(ajuster, () => {}); } catch (_) { /* rien */ }
-    return () => { if (ro) ro.disconnect(); };
-  }, [titre, v3, titreDessous]);
+    return arreter;
+  }, [titre, v3, titreDessous, serre]);
   if (v3) {
     const barre = (
       <header className="n-barre-titre n-v3-tete" ref={refBarre} data-n-tete="" data-v3-tete="" data-v3-titre-dessous={titreDessous ? '' : undefined} {...(attrs || {})}>
         <div className="n-barre-gauche">{gauche}{titreDessous ? null : <h1 className="n-v3-titre" ref={refH1}>{titreInsecable(titre)}</h1>}{!titreDessous && aide ? <span className="n-v3-aide" data-v3-aide="">{aide}</span> : null}</div>
-        <div className="n-barre-droite">{actions}</div>
+        <div className="n-barre-droite">{titreDessous && aide ? <span className="n-v3-aide" data-v3-aide="">{aide}</span> : null}{actions}</div>
       </header>
     );
     // ⚠️ (11 déc., entete-fixe — Julien : « à chaque fois où il y a le titre, ne bouge pas ») Le titre posé SOUS la barre (pages

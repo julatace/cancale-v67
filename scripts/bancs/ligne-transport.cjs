@@ -9,7 +9,7 @@
 //    T1 · Ventes : chaque rangée (À envoyer, En route) porte SA ligne du transport ; le logo est celui de SON bordereau
 //         (`transporteurPdf` de SA ligne `email_bord_{tx}`) ; AUCUN point relais sur une vente ;
 //    T2 · Achats en route : chaque rangée porte sa ligne ; le point montré est celui du suivi de SA transaction
-//         (`harvest_{uid}_suivi_{tx}`.relaisNom), jamais celui d'une autre ; sans point relevé, rien (aucun « — ») ;
+//         (`harvest_{uid}_suivi_{tx}`.relaisNom), jamais celui d'une autre ; sans point relevé, le transporteur seul (aucun « — ») ;
 //    T3 · Ventes et Achats : les quatre statuts sur UNE ligne (même haut, ordre gauche → droite), pilules de 44 au moins.
 //  Un banc ne meurt pas, il rapporte : une ligne par défaut, code de sortie 1.
 // ════════════════════════════════════════════════════════════════════════════
@@ -40,6 +40,8 @@ const pilules = (pg, sel = '.n-cases4.vq-une-ligne') => pg.evaluate((s) => { con
   const nav = await lancer(pw, { executablePath: '/opt/pw-browsers/chromium', args: ['--no-sandbox', '--no-proxy-server', '--disable-gpu', '--disable-dev-shm-usage', '--renderer-process-limit=1', '--disable-features=site-per-process'] });
   let defauts = 0;
   const dire = (ok, l) => { console.log(`${ok ? '✅' : '❌'} ${l}`); if (!ok) defauts++; };
+  const dico = (await import(require('url').pathToFileURL(path.join(__dirname, '..', '..', 'src', 'i18n', 'langues', 'fr', 'ongletsV3.js')).href)).default;
+  if (!dico || !dico['ra.pasDit'] || !dico['ra.domicile']) { console.log('❌ les textes de la rangée d’Achats (ra.pasDit, ra.domicile) sont introuvables'); process.exit(1); }
   const base = `${process.env.BANC_URL || `http://localhost:${P.PORT}`}`;
   try {
     for (const vue of VUES) {
@@ -80,15 +82,17 @@ const pilules = (pg, sel = '.n-cases4.vq-une-ligne') => pg.evaluate((s) => { con
       await o.pg.evaluate(() => { const b = [...document.querySelectorAll('.av3-onglets [role="radio"]')].find((x) => /^En livraison/.test((x.innerText || '').trim())); if (b && b.getAttribute('aria-checked') !== 'true') b.click(); });
       await o.pg.waitForTimeout(1500);
       await deroulerTout(o.pg); await o.pg.waitForTimeout(600);
-      const A = await o.pg.evaluate(() => [...document.querySelectorAll('[data-av-tuile][data-av-cat="route"]')].map((el) => { const t = el.querySelector('[data-av-transport]'); const p0 = el.querySelector('[data-av-relais]:not([data-av-relais="inconnu"]) .n-v4-relais-nom');
-        // (29 déc., Julien : « fais le design pour ceux qui sont en livraison ») la rangée-frise « En chemin » dit « Vers <point> » : le nom
-        // du point est lu sur sa marque (`data-av-relais-nom`, le point de CE colis), jamais sur le libellé.
-        const pc = el.querySelector('[data-av-relais="colis"][data-av-relais-nom]'); const p = p0 ? p0 : pc ? { textContent: pc.getAttribute('data-av-relais-nom') } : null;
-        // (16 déc., relais-photo-achat) « Point pas encore connu » (`data-av-relais="inconnu"`) n'est pas un point : il compte « sans ».
-        return { cle: el.getAttribute('data-av-tuile'), ligne: !!t, point: p ? p.textContent.trim() : null, inconnu: !!el.querySelector('[data-av-relais="inconnu"]') }; }));
+      // (30 déc., Julien : « un design pour tout », « un colis par ligne, toutes les informations sur cette ligne » — docs/passation/
+      // 2026-12-30-achats-une-rangee.md) la rangée unique (`[data-ra]`) : sous le titre, le logo du transporteur, puis le point de CE colis
+      // (`data-ra-point`). Point pas lu : le transporteur seul, ou « Transporteur pas encore dit » quand il ne l'est pas non plus — jamais un vide.
+      const A = await o.pg.evaluate(() => [...document.querySelectorAll('[data-av3-liste="route"] [data-ra][data-av-tuile]')].map((el) => { const p = el.querySelector('[data-ra-point]'), t = el.querySelector('[data-ra-transport]');
+        return { cle: el.getAttribute('data-av-tuile'), cat: el.getAttribute('data-av-cat'), transp: t ? t.getAttribute('data-ra-transport') : null, texte: p ? p.textContent.trim() : '', ordre: !p || !t || !!(t.compareDocumentPosition(p) & Node.DOCUMENT_POSITION_FOLLOWING) }; }));
+      const autres = [dico['ra.pasDit'], dico['ra.domicile']];   // une phrase, pas un point relais
+      for (const x of A) x.point = x.texte && !autres.includes(x.texte) ? x.texte : null;
       const fauxP = A.filter((x) => { const a = arrivee.get(txDe(x.cle)) || ''; return (x.point || '') !== a; });
-      dire(A.filter((x) => !x.point).every((x) => x.inconnu), `${vue} · T2 un achat en route sans point lu dit « Point pas encore connu » (${A.filter((x) => !x.point && !x.inconnu).length} muets)`);
-      dire(A.length >= 6 && A.every((x) => x.ligne), `${vue} · T2 Achats en route : ligne du transport sur ${A.filter((x) => x.ligne).length}/${A.length}`);
+      const muets = A.filter((x) => !x.transp && !x.texte);
+      dire(new Set(A.map((x) => x.cle)).size === A.length && A.every((x) => x.cat === 'route' && x.ordre), `${vue} · T2 une rangée par colis en route, le logo puis le point (${A.length})`);
+      dire(A.length >= 6 && !muets.length, `${vue} · T2 Achats en route : ligne du transport sur ${A.length - muets.length}/${A.length}`);
       dire(A.some((x) => x.point) && A.some((x) => !x.point) && !fauxP.length, `${vue} · T2 le point est celui du suivi de SA transaction (${A.filter((x) => x.point).length} points, ${A.filter((x) => !x.point).length} sans${fauxP.length ? ' · faux : ' + fauxP.slice(0, 3).map((x) => x.cle + '=' + x.point).join(', ') : ''})`);
       if (SHOTS) await o.pg.screenshot({ path: path.join(SHOTS, `transport-achats-${vue}.png`) }).catch(() => {});
       await o.ctx.close().catch(() => {});

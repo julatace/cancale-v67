@@ -37,7 +37,8 @@ export default function EtiquettesEbay({ compte = 'principal', headers, confirm,
   useEffect(() => { setEtat(undefined); lire(); }, [lire]);
 
   if (etat === undefined) return <div className="eauto" data-efi-etq="lecture"><Groupe titre={tr('efi.etq.titre')}><Rangee titre={tr('evente.lecture')}/></Groupe></div>;
-  if (!etat || !etat.ok) return (
+  // (29 déc., reglages-vinted) Une réponse « ok » sans réglage (route d'une autre version) est un « pas su », jamais un écran en erreur.
+  if (!etat || !etat.ok || !etat.reglage) return (
     <div className="eauto" data-efi-etq="panne">
       <Groupe titre={tr('efi.etq.titre')}><Rangee titre={tr('efi.etq.passu')} sousTitre={(etat && etat.error) || ''} sousLignes={2}/></Groupe>
       <Bouton variante="teinte" onClick={() => { setEtat(undefined); return lire(); }} attrs={{ 'data-efi-etq-reessayer': '' }}>{tr('evente.reessayer')}</Bouton>
@@ -131,19 +132,36 @@ export function AchatEtiquetteEbay({ orderId, compte = 'principal', headers, con
       return tr(f.pdf ? 'efi.etq.achat.fait' : 'efi.etq.achat.faitSansPdf');
     } catch (e) { setRaison(e.reason || ''); setMessage(e.message || tr('eauto.erreur')); return ''; }
   };
-  const versEbay = ['droit-logistics', 'gere', 'destinataire-absent', 'refus-ebay', 'incertain'].includes(raison);
+  // (1er janv.) Achat incertain : le vendeur regarde chez eBay, puis le dit — sinon la commande restait bloquée. « Elle n'existe pas » ⇒
+  // un nouveau prix ; « Elle existe » ⇒ jamais rachetée, elle s'imprime chez eBay.
+  const verifier = async (existe) => {
+    try { await appelerEbay('etiqverifie', { ...corpsCompte, orderId, existe, confirme: true }, headers, { write: true }); }
+    catch (e) { setRaison(e.reason || ''); setMessage(e.message || tr('eauto.erreur')); return ''; }
+    if (existe) { setDevis(null); setRaison('deja-ailleurs'); setMessage(tr('efi.etq.verif.noteExiste')); return ''; }
+    setDevis(null); return voir();
+  };
+  const aVerifier = ['incertain', 'deja-ailleurs'].includes(raison);   // plus rien à acheter ici : ni prix, ni bouton
+  const versEbay = ['droit-logistics', 'gere', 'destinataire-absent', 'refus-ebay', 'incertain', 'deja-ailleurs'].includes(raison);
   const reglages = ['reglage-eteint', 'adresse', 'colis'].includes(raison);
   return (
     <Feuille onFermer={onFermer} titre={tr('efi.etq.achat.titre')} attrs={{ 'data-efi-achat': orderId }}>
-      <Groupe titre={tr('efi.etq.achat.commande', { n: orderId })}>
+      {aVerifier ? null : (
+        <Groupe titre={tr('efi.etq.achat.commande', { n: orderId })}>
         {!devis ? <Rangee titre={tr('efi.etq.achat.voir')} sousTitre={tr('efi.etq.achat.voirSous')} fin="chevron" onClick={voir} attrs={{ 'data-efi-achat-voir': '' }}/> : null}
         {devis && devis.tarifs.map((x) => (
           <Rangee key={x.rateId} titre={x.transporteur || x.service} sousTitre={x.transporteur ? x.service : ''} valeur={eur(x.prixC, x.devise)}
             selectionnee={x.rateId === choix} onClick={() => setChoix(x.rateId)} attrs={{ 'data-efi-achat-tarif': x.rateId, 'aria-pressed': x.rateId === choix ? 'true' : 'false' }}/>
         ))}
-      </Groupe>
+        </Groupe>
+      )}
       {message ? <p className="eauto-message" role="status" data-efi-achat-message={raison}>{message}</p> : null}
-      {devis && t ? (
+      {raison === 'incertain' ? (
+        <Groupe titre={tr('efi.etq.verif.titre')} attrs={{ 'data-efi-verif': orderId }}>
+          <Rangee titre={tr('efi.etq.verif.existe')} sousTitre={tr('efi.etq.verif.existeSous')} onClick={() => verifier(true)} attrs={{ 'data-efi-verif-existe': '1' }}/>
+          <Rangee titre={tr('efi.etq.verif.absente')} sousTitre={tr('efi.etq.verif.absenteSous')} onClick={() => verifier(false)} attrs={{ 'data-efi-verif-existe': '0' }}/>
+        </Groupe>
+      ) : null}
+      {devis && t && !aVerifier ? (
         <div className="efi-pied-actions">
           <Bouton variante="plein" onClick={acheter} attrs={{ 'data-efi-achat-acheter': String(t.prixC) }}>{tr('efi.etq.achat.bouton', { prix: eur(t.prixC, t.devise) })}</Bouton>
         </div>
@@ -151,7 +169,7 @@ export function AchatEtiquetteEbay({ orderId, compte = 'principal', headers, con
       {reglages && onReglages ? <div className="efi-pied-actions"><Bouton variante="teinte" onClick={onReglages} attrs={{ 'data-efi-achat-reglages': '' }}>{tr('efi.etq.achat.reglages')}</Bouton></div> : null}
       {versEbay || !devis ? (
         <div className="efi-pied-actions">
-          <Bouton variante="texte" onClick={() => { try { window.open(pageExpedition(domaine, orderId), '_blank', 'noopener'); } catch (_) {} }} attrs={{ 'data-efi-achat-surebay': '' }}>{tr('efi.etq.achat.surEbay')}</Bouton>
+          <Bouton variante="texte" onClick={() => { try { window.open(pageExpedition(domaine, orderId), '_blank', 'noopener'); } catch (_) {} }} attrs={{ 'data-efi-achat-surebay': '' }}>{tr(aVerifier ? 'efi.etq.verif.ouvrir' : 'efi.etq.achat.surEbay')}</Bouton>
         </div>
       ) : null}
     </Feuille>

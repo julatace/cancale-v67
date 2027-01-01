@@ -152,7 +152,7 @@ async function parcoursExemple(nav, W, theme) {
   await Promise.all([o.pg.waitForNavigation({ waitUntil: 'domcontentloaded' }).catch(() => {}), o.pg.click('[data-exemple-entrer]')]);
   if (base.phase !== 'exemple') engage();
   await o.pg.waitForSelector('[data-exemple-bandeau]', { timeout: 20000 }).catch(() => {});
-  const ECRANS = [['journee', null], ['annonces', /taille \d\d/], ['ventes', /taille \d\d/], ['cat_bord', null], ['messages', /Toujours disponible en 42|Vous feriez 50/], ['settings', null]];
+  const ECRANS = [['journee', null], ['annonces', /taille \d\d/i], ['ventes', /(Nike|Adidas|New Balance)[\s\S]*\d+,\d\d\s*€/], ['cat_bord', null], ['messages', /Toujours disponible en 42|Vous feriez 50/], ['settings', null]];
   for (const [tab, donnee] of ECRANS) {
     await o.pg.goto(`http://localhost:${PORT}/?tab=${tab}`, { waitUntil: 'domcontentloaded' });
     await o.pg.waitForSelector('[data-exemple-bandeau]', { timeout: 20000 }).catch(() => {});
@@ -166,7 +166,7 @@ async function parcoursExemple(nav, W, theme) {
     // Rien ne le couvre (sur ordinateur, l'île flottante des actions du haut l'a couvert au premier essai).
     const dessus = await o.pg.evaluate(() => { const e = document.querySelector('[data-exemple-brancher]'); if (!e) return 'absent'; const r = e.getBoundingClientRect(); const x = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); return x && (x === e || e.contains(x)) ? '' : (x ? (x.className || x.tagName) : 'rien'); });
     dit(dessus === '', `${T} E2 ${tab} : rien ne couvre « Brancher mes comptes »`, dessus);
-    if (donnee) { const corps = await o.pg.evaluate(() => document.querySelector('.vrm-main').innerText); dit(donnee.test(corps), `${T} E2 ${tab} : les données inventées sont à l'écran`, corps.slice(0, 200)); }
+    if (donnee) { await o.pg.waitForFunction((r) => new RegExp(r[0], r[1]).test((document.querySelector('.vrm-main') || {}).innerText || ''), [donnee.source, donnee.flags], { timeout: 20000 }).catch(() => {}); const corps = await o.pg.evaluate(() => document.querySelector('.vrm-main').innerText); dit(donnee.test(corps), `${T} E2 ${tab} : les données inventées sont à l'écran`, corps.slice(0, 200)); }
     const deb = await o.pg.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth + 1);
     dit(!deb, `${T} E2 ${tab} : rien ne déborde à droite`);
     if (tab === 'journee' || tab === 'annonces' || tab === 'ventes') await capture(o.pg, `ex-${W}-${theme}-2-exemple-${tab}`);
@@ -224,7 +224,7 @@ async function parcoursGuide(nav, W, theme) {
     dit(geste && geste.vis && (!o.tel || geste.h >= 43.5), `${T} G2 le geste « Continuer » est là`, JSON.stringify(geste));
     await capture(o.pg, `ex-${W}-${theme}-4-guide-g2`);
     if (await o.pg.$('[data-guide-masquer]')) {
-      await o.pg.click('[data-guide-masquer]'); await o.pg.waitForTimeout(1500);
+      await o.pg.click('[data-guide-masquer]'); for (let i = 0; i < 30 && !(await o.pg.evaluate(() => !document.querySelector('[data-guide-demarrage]')) && base.lignes.some((l) => l.id === 'main' && l.data && l.data.vrm_guide_masque)); i++) await o.pg.waitForTimeout(300);
       const reste = await o.pg.$('[data-guide-demarrage]');
       const ecrit = base.lignes.some((l) => l.id === 'main' && l.data && l.data.vrm_guide_masque);
       dit(!reste && ecrit, `${T} G2 « Masquer le guide » le retire et l'écrit dans la ligne main`, JSON.stringify({ reste: !!reste, ecrit }));

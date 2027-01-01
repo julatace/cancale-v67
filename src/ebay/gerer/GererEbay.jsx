@@ -8,8 +8,9 @@
 // Trois états partout : undefined = en cours · null = pas su · valeur. Aucune donnée d'acheteur affichée (pseudo compris).
 // ════════════════════════════════════════════════════════════════════════════
 import React from 'react';
-import { tr, localeCourante } from '../../i18n/index.js';
+import { tr, localeCourante, nombre } from '../../i18n/index.js';   // (29 déc., revue) `nombre` : la virgule décimale de SA langue
 import { appelerEbay } from '../../ebayRequetes.js';
+import { publierEbayIci } from '../espace.js';   // (29 déc., coutures) « Publier » reste dans l'onglet eBay
 import { Groupe, Rangee, Feuille, Pourquoi, Actions, Glyphe, Segmente } from '../../natif/index.js';
 import { EcranCalculsFerme } from '../../abonnement/ChiffreFerme.jsx';
 import { erreurEbayClaire } from '../erreursClaires.js';
@@ -18,10 +19,17 @@ import { annulable, listePro, MOTIFS_RETOUR, PAYS_MAX, avisARepondre, IMPAYES_DE
 import { LONGUEUR_EVALUATION } from '../../../api/_lib/ebay-crm-regle.js';
 import FeuilleSaisie from './FeuilleSaisie.jsx';   // (23 déc., finitions-ebay) les saisies en feuille VRM, plus de window.prompt
 import { filtrerAnnoncesGerer, PAS_GERER } from '../justesse.js';   // (24 déc., ebay-p0) le vrai nombre, une recherche, la suite
+import { symboleDevise } from '../justesse.js';   // (29 déc., revue) la devise du compte
 import './gerer.css';
 
 // Les gestes de cet écran dont le journal dit le nom (les autres : leur nom d'action, tel quel).
 const ACTIONS_LIBELLEES = new Set(['gererdegressif', 'gererdegressifarreter', 'gererrefusmini', 'gereroffres', 'gereroffrequestion', 'gerersuivis', 'gererpolitiqueport', 'gererrepondrepublic', 'gererrayon', 'gererremettre', 'gererrepondreavis']);
+// ⚠️ (29 déc., revue) Le journal lit TOUTES les actions eBay de la route : les gestes commerciaux et les passages automatiques ont
+// aussi leur nom (`ebg.action.<action>`), et une action inconnue dit « Geste eBay » — jamais le nom interne brut (« repondreoffre »).
+const ACTIONS_COMMERCIALES = new Set(['expedier', 'repondreoffre', 'messageacheteur', 'repondre', 'deciderretour', 'rembourserretour', 'rembourserpartiel', 'decannulation', 'annulercommande', 'evaluer', 'impayesregler', 'gererencherefixe', 'modifierannonce', 'terminerannonce', 'agentpublie', 'corrigeraspects', 'lierproduit', 'ajouterphotos', 'photosannonce', 'auto-retour', 'auto-annulation', 'auto-enchereFixe']);
+export const nomActionJournal = (a) => tr(ACTIONS_LIBELLEES.has(a) || ACTIONS_COMMERCIALES.has(a) ? 'ebg.action.' + a : 'ebg.action.autre');
+// L'état d'une ligne du journal : `refuse` (écrit par la route, api/_lib/ebay-agent.js) = Refusé ; `fait` (le passage auto) = Fait.
+export const etatJournal = (e) => ({ reussi: 'reussi', fait: 'reussi', echec: 'echec', refuse: 'echec', en_cours: 'en_cours', incertain: 'incertain' })[e] || 'autre';
 const avecCompte = (p, compte) => ({ ...p, ...(compte && compte !== 'principal' ? { compte } : {}) });
 const TIRET = '—';
 export function montant(c, devise = 'EUR') {
@@ -37,9 +45,13 @@ function useEbay(compte, headers) {
     catch (e) { return { ok: false, error: (e && e.message) || tr('ebg.pasSu'), reason: e && e.reason }; }
   }, [compte, headers]);
 }
+// ⚠️ (29 déc., revue) Une lecture ratée dit le geste : « Réessayer » relit l'écran (le `relire` de Gérer, posé par le contexte).
+const RelireGerer = React.createContext(null);
 function Lecture({ etat, children }) {
+  const relire = React.useContext(RelireGerer);
   if (etat === undefined) return <Rangee titre={tr('ebg.lecture')} indisponible attrs={{ 'data-ebg-etat': 'attente' }}/>;
-  if (etat === null || (etat && etat.ok === false)) return <Rangee titre={(etat && etat.error) || tr('ebg.pasSu')} attrs={{ 'data-ebg-etat': 'pas-su' }}/>;
+  if (etat === null || (etat && etat.ok === false)) return <Rangee titre={(etat && etat.error) || tr('ebg.pasSu')} attrs={{ 'data-ebg-etat': 'pas-su' }}
+    actions={relire ? [{ cle: 'reessayer', libelle: tr('ebrv.reessayer'), onClick: relire }] : null}/>;
   return children(etat);
 }
 
@@ -120,7 +132,8 @@ function compteAllumes(g) {
   return [x.suivi === true, x.encheres === true, !!(x.retour && x.retour.actif === true), !!(x.annulation && x.annulation.actif === true), !!(x.enchereFixe && x.enchereFixe.actif === true)].filter(Boolean).length;
 }
 function nbAllumes(g) { const n = compteAllumes(g); return n ? tr('ebg.auto.allumes', { n }) : tr('ebg.auto.eteints'); }
-function FeuilleReglages({ reglages, appel, confirm, onFermer, onFait }) {
+function FeuilleReglages({ reglages, appel, confirm, onFermer, onFait, devise = 'EUR' }) {
+  const sym = symboleDevise(devise, localeCourante()) || devise;   // (29 déc., revue) la devise du compte, jamais le symbole euro en dur
   const [r, setR] = React.useState({ annulation: { actif: false }, enchereFixe: { actif: false, prix: 'reserve' }, ...reglages });
   const [max, setMax] = React.useState(reglages.retour.montantMaxC != null ? String(reglages.retour.montantMaxC / 100) : '');
   const [msg, setMsg] = React.useState('');
@@ -147,7 +160,7 @@ function FeuilleReglages({ reglages, appel, confirm, onFermer, onFait }) {
         {r.retour.actif ? (
           <Groupe titre={tr('ebg.g.retour')}>
             {MOTIFS_RETOUR.map((m) => <Rangee key={m} titre={tr('ebg.motif.' + m)} interrupteur={{ actif: r.retour.motifs.includes(m), onChange: () => motif(m), libelle: tr('ebg.motif.' + m), attrs: { 'data-ebg-motif': m } }}/>)}
-            <label className="ebg-champ ebg-champ-large">{tr('ebg.r.max')}<input inputMode="decimal" value={max} onChange={(e) => setMax(e.target.value)} data-ebg-max=""/>€</label>
+            <label className="ebg-champ ebg-champ-large">{tr('ebg.r.max')}<input inputMode="decimal" value={max} onChange={(e) => setMax(e.target.value)} data-ebg-max=""/>{sym}</label>
           </Groupe>
         ) : null}
         {/* (24 déc., ebay-lancement) Après la vente, seul — éteints par défaut, chacun SON interrupteur et SON « Pourquoi ? ». */}
@@ -203,7 +216,8 @@ function ImpayesEbay({ appel, confirm }) {
 }
 
 // ── La feuille « port par pays » (24) : un tarif national + 5 pays au plus, jamais 0 (l'acheteur paie le port, §2.8) ────
-function FeuillePort({ appel, confirm, onFermer }) {
+function FeuillePort({ appel, confirm, onFermer, devise = 'EUR' }) {
+  const sym = symboleDevise(devise, localeCourante()) || devise;   // (29 déc., revue) la devise du compte, jamais le symbole euro en dur
   const [services, setServices] = React.useState(undefined);
   const [nom, setNom] = React.useState('VRM');
   const [nat, setNat] = React.useState({ service: '', prix: '' });
@@ -224,13 +238,13 @@ function FeuillePort({ appel, confirm, onFermer }) {
         <Lecture etat={services === undefined ? undefined : services === null ? null : { ok: true }}>{() => <>
           <Groupe titre={tr('ebg.port.national')}>
             <label className="ebg-champ ebg-champ-large">{tr('ebg.port.nom')}<input value={nom} onChange={(e) => setNom(e.target.value)} maxLength={64}/></label>
-            <div className="ebg-ligne-champs">{choix(nationaux, nat.service, (v) => setNat({ ...nat, service: v }))}<label className="ebg-champ"><input inputMode="decimal" value={nat.prix} onChange={(e) => setNat({ ...nat, prix: e.target.value })} placeholder="0,00" data-ebg-port="national"/>€</label></div>
+            <div className="ebg-ligne-champs">{choix(nationaux, nat.service, (v) => setNat({ ...nat, service: v }))}<label className="ebg-champ"><input inputMode="decimal" value={nat.prix} onChange={(e) => setNat({ ...nat, prix: e.target.value })} placeholder="0,00" data-ebg-port="national"/>{sym}</label></div>
           </Groupe>
           <Groupe titre={tr('ebg.port.pays')}>
             {pays.map((p, i) => <div key={p.id} className="ebg-ligne-champs">
               <label className="ebg-champ"><select className="ebg-select" value={p.code} onChange={(e) => setPays(pays.map((x, j) => (j === i ? { ...x, code: e.target.value } : x)))} aria-label={tr('ebf2.port.pays')} data-ebg-pays-choix=""><option value="">{tr('ebf2.port.pays')}</option>{paysNommes(localeCourante()).filter((c) => c.code === p.code || !pays.some((x) => x.code === c.code)).map((c) => <option key={c.code} value={c.code}>{c.nom}</option>)}</select></label>
               {choix(inter, p.service, (v) => setPays(pays.map((x, j) => (j === i ? { ...x, service: v } : x))))}
-              <label className="ebg-champ"><input inputMode="decimal" value={p.prix} onChange={(e) => setPays(pays.map((x, j) => (j === i ? { ...x, prix: e.target.value } : x)))} placeholder="0,00"/>€</label>
+              <label className="ebg-champ"><input inputMode="decimal" value={p.prix} onChange={(e) => setPays(pays.map((x, j) => (j === i ? { ...x, prix: e.target.value } : x)))} placeholder="0,00"/>{sym}</label>
             </div>)}
             {pays.length < PAYS_MAX ? <Rangee titre={tr('ebg.port.ajouter')} onClick={() => setPays([...pays, { id: 'pays-' + Date.now() + '-' + pays.length, code: '', service: '', prix: '' }])} fin="chevron" attrs={{ 'data-ebg-geste': 'pays-ajouter' }}/> : null}
             <Pourquoi>{tr('ebg.port.pourquoi')}</Pourquoi>
@@ -256,7 +270,7 @@ function useFiche(deps) {
 
 // ── L'ÉCRAN ─────────────────────────────────────────────────────────────────────────────────────────────────────────────
 // `depsFacture` : de quoi lire la fiche « Ma facture » (DEPS_FACTURE de l'app).
-export default function GererEbay({ compte = 'principal', headers, confirm, calculs = false, depsFacture = null, domaine = 'www.ebay.fr' }) {
+export default function GererEbay({ compte = 'principal', headers, confirm, calculs = false, depsFacture = null, domaine = 'www.ebay.fr', devise = 'EUR' }) {
   const appel = useEbay(compte, headers);
   const facture = useFiche(depsFacture);
   const [annonces, setAnnonces] = React.useState(undefined);
@@ -315,6 +329,7 @@ export default function GererEbay({ compte = 'principal', headers, confirm, calc
   const aRepondre = Array.isArray(avis) ? avisARepondre(avis) : null;
 
   return (
+    <RelireGerer.Provider value={relire}>
     <div className="ebg" data-ebg-ecran="" data-ebg-compte={compte}>
       <Groupe titre={tr('ebg.g.annonces')} attrs={{ 'data-ebg-groupe': 'prix' }}>
         {toutes.length > PAS_GERER || q ? (
@@ -328,7 +343,7 @@ export default function GererEbay({ compte = 'principal', headers, confirm, calc
           // ce n'est ni une vente ni un envoi.
           <Rangee key={a.itemId} titre={a.titre || a.itemId} sousTitre={[finEnchere.has(a.itemId) ? tr('ebg.enchereFin', { n: finEnchere.get(a.itemId).minutes }) : '', a.encheres != null ? tr('ebg.encheresN', { n: a.encheres }) : (a.quantite != null ? tr('ebg.quantite', { n: a.quantite }) : '')].filter(Boolean).join(' · ')}
             valeur={montant(a.prixC, a.devise)} fin="chevron" onClick={() => setOuverte(a)} attrs={{ 'data-ebg-annonce': a.itemId, 'data-ebg-enchere': finEnchere.has(a.itemId) ? a.itemId : undefined }}/>
-        )) : <><Rangee titre={tr(q ? 'ebp0.gerer.rien' : 'ebg.annonces.vide')}/>{q ? null : <Rangee titre={tr('ebf2.publier')} fin="chevron" onClick={() => { try { window.dispatchEvent(new CustomEvent('vrm:aller', { detail: '?tab=plat_ebay&section=annonces' })); } catch (_) {} }} attrs={{ 'data-ebg-vide-publier': '' }}/>}</>}</Lecture>
+        )) : <><Rangee titre={tr(q ? 'ebp0.gerer.rien' : 'ebg.annonces.vide')}/>{q ? null : <Rangee titre={tr('ebf2.publier')} fin="chevron" onClick={() => { publierEbayIci(); }} attrs={{ 'data-ebg-vide-publier': '' }}/>}</>}</Lecture>
         {trouvees.length > liste.length ? <Rangee titre={tr('ebp0.gerer.suite', { n: Math.min(PAS_GERER, trouvees.length - liste.length) })} fin="chevron" onClick={() => setMontrees((m) => m + PAS_GERER)} attrs={{ 'data-ebg-suite': String(trouvees.length - liste.length) }}/> : null}
         {(encheres || []).filter((x) => !liste.some((a) => a.itemId === x.itemId)).map((x) => <Rangee key={x.itemId} titre={x.titre} sousTitre={[tr('ebg.enchereFin', { n: x.minutes }), x.encheres != null ? tr('ebg.encheresN', { n: x.encheres }) : ''].filter(Boolean).join(' · ')} attrs={{ 'data-ebg-enchere': x.itemId }}/>)}
         {annonces && annonces.ok && !annonces.complet ? <p className="ebg-note">{tr('ebg.annonces.partiel')}</p> : null}
@@ -359,7 +374,7 @@ export default function GererEbay({ compte = 'principal', headers, confirm, calc
           <Rangee titre={b.boutique.nom || tr('ebg.boutique')} href={b.boutique.url || ''} fin="chevron" attrs={{ 'data-ebg-boutique': '1' }}/>
           {b.boutique.rayons.map((r) => <Rangee key={r.id} titre={'\u2003'.repeat(r.niveau) + r.nom} fin="chevron" onClick={() => rayon('renommer', r)} attrs={{ 'data-ebg-rayon': r.id }}/>)}
           <Rangee titre={tr('ebg.rayon.ajouter')} fin="chevron" onClick={() => rayon('ajouter')} attrs={{ 'data-ebg-geste': 'rayon-ajouter' }}/>
-        </> : <Rangee titre={tr('ebg.boutique.aucune')} sousTitre={tr('ebf2.boutique.pourquoi')} sousLignes={2} attrs={{ 'data-ebg-boutique': '0' }}/>}</Lecture>
+        </> : <><Rangee titre={tr('ebg.boutique.aucune')} attrs={{ 'data-ebg-boutique': '0' }}/><Pourquoi attrs={{ 'data-ebg-pourquoi': 'boutique' }}>{tr('ebf2.boutique.pourquoi')}</Pourquoi></>}</Lecture>{/* (29 déc., revue) l'explication de 17 mots sous « Pourquoi ? » */}
         <Rangee titre={tr('ebg.pro')} valeur={pro.manque ? tr('ebg.pro.manque', { n: pro.manque }) : pro.pasSu ? TIRET : tr('ebg.pro.ok')} attrs={{ 'data-ebg-pro': pro.manque }}/>
         {pro.lignes.filter((l) => l.etat !== 'ok').map((l) => <Rangee key={l.cle} titre={tr('ebg.pro.' + l.cle)} valeur={l.etat === 'manque' ? tr('ebg.manque') : TIRET} attrs={{ 'data-ebg-pro-ligne': l.cle, 'data-ebg-pro-etat': l.etat }}/>)}
         <Lecture etat={copies}>{(c) => c.map((x) => <Rangee key={x.itemId} titre={x.titre || x.itemId} sousTitre={tr('ebg.copie')} valeur={montant(x.prixC)} fin="chevron"
@@ -373,8 +388,8 @@ export default function GererEbay({ compte = 'principal', headers, confirm, calc
       <Groupe titre={tr('ebg.g.journal')} attrs={{ 'data-ebg-groupe': 'journal' }}>
         <Lecture etat={journal}>{(j) => j.length ? j.slice(0, 15).map((e) => {
           const inv = annulable(e);
-          return <Rangee key={e.id} titre={ACTIONS_LIBELLEES.has(e.action) ? tr('ebg.action.' + e.action) : e.action} sousTitre={e.entityId}
-            valeur={tr('ebg.j.' + (['reussi', 'echec', 'en_cours', 'incertain'].includes(e.etat) ? e.etat : 'autre'))}
+          return <Rangee key={e.id} titre={nomActionJournal(e.action)} sousTitre={e.entityId ? tr('ebg.journal.ref', { ref: e.entityId }) : ''}
+            valeur={tr('ebg.j.' + etatJournal(e.etat))}
             actions={inv ? [{ cle: 'annuler', libelle: tr('ebg.annuler'), onClick: () => geste(inv.action, inv.corps, { title: tr('ebg.annuler'), desc: tr('ebg.annuler.conf'), ok: tr('ebg.oui'), cancel: tr('ebg.non') }) }] : null}
             attrs={{ 'data-ebg-journal': e.action, 'data-ebg-annulable': inv ? '1' : '0' }}/>;
         }) : <Rangee titre={tr('ebg.journal.vide')}/>}</Lecture>
@@ -383,7 +398,7 @@ export default function GererEbay({ compte = 'principal', headers, confirm, calc
 
       <Groupe titre={tr('ebg.g.analyses')} attrs={{ 'data-ebg-groupe': 'analyses' }}>
         {!calculs ? <EcranCalculsFerme ecran="ebay-gerer"/> : <Lecture etat={temps}>{(t) => t.temps ? <>
-          <Rangee titre={tr('ebg.temps')} valeur={t.temps.medianeH == null ? TIRET : tr('ebg.heures', { n: String(t.temps.medianeH).replace('.', ',') })} attrs={{ 'data-ebg-temps': t.temps.medianeH == null ? '' : String(t.temps.medianeH) }}/>
+          <Rangee titre={tr('ebg.temps')} valeur={t.temps.medianeH == null ? TIRET : tr('ebg.heures', { n: nombre(Number(t.temps.medianeH), { maximumFractionDigits: 1 }) })} attrs={{ 'data-ebg-temps': t.temps.medianeH == null ? '' : String(t.temps.medianeH) }}/>
           <Rangee titre={tr('ebg.temps.sous24')} valeur={`${t.temps.sous24h} / ${t.temps.n}`}/>
           <Rangee titre={tr('ebg.temps.attente')} valeur={String(t.temps.sansReponse24h)}/>
           {!t.complet ? <p className="ebg-note">{tr('ebg.temps.partiel')}</p> : null}
@@ -393,12 +408,13 @@ export default function GererEbay({ compte = 'principal', headers, confirm, calc
 
       {msg ? <p className="ebg-msg" role="status" data-ebg-msg="">{msg}</p> : null}
       {ouverte ? <FeuilleAnnonce a={ouverte} compte={compte} appel={appel} confirm={confirm} calculs={calculs} onFermer={() => setOuverte(null)} onFait={relire}/> : null}
-      {feuille === 'reglages' && reglages && !reglages.error ? <FeuilleReglages reglages={reglages} appel={appel} confirm={confirm} onFermer={() => setFeuille('')} onFait={(r) => { setReglages(r); }}/> : null}
-      {feuille === 'port' ? <FeuillePort appel={appel} confirm={confirm} onFermer={() => setFeuille('')}/> : null}
+      {feuille === 'reglages' && reglages && !reglages.error ? <FeuilleReglages devise={devise} reglages={reglages} appel={appel} confirm={confirm} onFermer={() => setFeuille('')} onFait={(r) => { setReglages(r); }}/> : null}
+      {feuille === 'port' ? <FeuillePort devise={devise} appel={appel} confirm={confirm} onFermer={() => setFeuille('')}/> : null}
       {saisie && saisie.sorte === 'avis' ? <FeuilleSaisie titre={tr('ebg.avis.repondre')} libelle={tr('efin.avis.libelle', { max: LONGUEUR_EVALUATION })} max={LONGUEUR_EVALUATION} multiligne
         libelleOk={tr('efin.avis.envoyer')} icone="send" onValider={saisieValidee} onFermer={() => setSaisie(null)} attrs={{ 'data-efin-saisie-sorte': 'avis' }}/> : null}
       {saisie && saisie.sorte === 'rayon' ? <FeuilleSaisie titre={tr(saisie.quoi === 'ajouter' ? 'ebg.rayon.ajouter' : 'ebg.rayon.renommer')} libelle={tr('efin.rayon.libelle', { max: RAYON_MAX })}
         depart={saisie.r ? saisie.r.nom : ''} max={RAYON_MAX} libelleOk={tr('efin.rayon.enregistrer')} icone="tag" onValider={saisieValidee} onFermer={() => setSaisie(null)} attrs={{ 'data-efin-saisie-sorte': 'rayon' }}/> : null}
     </div>
+    </RelireGerer.Provider>
   );
 }

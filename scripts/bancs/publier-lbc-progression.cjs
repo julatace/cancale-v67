@@ -130,7 +130,9 @@ async function jour(nav) {
       await page.goto(`http://127.0.0.1:${PORT}/?etat=${etat}&theme=dark`); await page.waitForSelector('[data-fa-feuille]', { timeout: 8000 }).catch(() => {}); await page.waitForTimeout(500);
       const m = await page.evaluate(MESURE); const mettre = await page.evaluate(() => document.querySelectorAll('[data-fa-mettre]').length);
       if (etat === 'pret') dit(!m.sites.length && !mettre, 'J sans publication lancée : Leboncoin n’est pas proposé', m);
-      else dit(m.etapes.length === 8 && !mettre, `J ${etat} : une publication déjà lancée garde son suivi pas à pas, sans « Publier »`, { e: m.etapes, mettre });
+      // (30 déc., Julien : « il n'y a rien de visuellement présent ») Leboncoin caché : même déjà lancée, une publication n'y est pas montrée
+      // (audit-plateformes-bientot V : « un site caché n'est jamais montré, même « déjà là » »). Son suivi pas à pas est jugé, rouvert, en E, F et A.
+      else dit(m.etapes.length === 0 && !m.sites.length && !mettre, `J ${etat} : Leboncoin caché, sa publication déjà lancée n’est pas montrée et rien ne propose d’y publier`, { e: m.etapes, s: m.sites, mettre });
     }
   } finally { await ctx.close(); serveur.close(); }
 }

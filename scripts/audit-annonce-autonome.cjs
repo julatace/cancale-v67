@@ -47,9 +47,9 @@ const MUTATIONS = {
   'dictee-contre-etiquette': ['src/publier/dictee.js', "    if (k === 'marque' && question) continue;", ''],
   'dictee-defaut-oublie': ['src/publier/dictee.js', "if (b && phraseDeDefaut(b)) out.defauts.push(", "if (false) out.defauts.push("],
   'langue-site-defaut': ['src/publier/langueAnnonce.js', '  if (reglage !== true) return lv;', ''],
-  'en-ligne-completer-seul': ['src/iaEnLigne.js', '    if (utilisee || !reste.length) return null;', '    if (!reste.length) return null;'],
+  'en-ligne-completer-seul': ['src/iaEnLigneAnnonce.js', '    if (utilisee || !reste.length) return null;', '    if (!reste.length) return null;'],
   'moteur-nomme': ['src/i18n/langues/fr/annonceVinted.js', 'VRM remplit ta fiche pour toi.', 'VRM remplit ta fiche avec l’IA de Chrome.'],
-  'en-ligne-photos': ['src/iaEnLigne.js', 'export const PHOTOS_EN_LIGNE = 4;', 'export const PHOTOS_EN_LIGNE = 8;'],
+  'en-ligne-photos': ['src/iaEnLigneAnnonce.js', 'export const PHOTOS_EN_LIGNE = 4;', 'export const PHOTOS_EN_LIGNE = 8;'],
   'en-ligne-plafond': ['api/_lib/plan-regle.js', 'annonce: 2, categorie: 6, reponse: 4', 'annonce: 8, categorie: 6, reponse: 4'],
   'guide-flou': ['src/publier/guidePhoto.js', "    if (mesure.nettete < SEUILS_GUIDE.flou) return 'na.guide.flou';", ''],
   'guide-pas-su': ['src/publier/guidePhoto.js', "  if (n >= 2 && ensemble.etiquetteLue === false) return 'na.guide.etiquette';", "  if (n >= 2 && !ensemble.etiquetteLue) return 'na.guide.etiquette';"],
@@ -60,7 +60,7 @@ async function charger(mutation) {
   const mod = (n, p) => `export * as ${n} from ${JSON.stringify(path.join(SRC, p))};`;
   fs.writeFileSync(entree, [mod('N', 'iaNavigateur.js'), mod('MI', 'publier/moteurIA.js'), mod('AU', 'publier/autonomie.js'), mod('PD', 'publier/prixDepart.js'),
     mod('DF', 'publier/defauts.js'), mod('DI', 'publier/dictee.js'), mod('LA', 'publier/langueAnnonce.js'), mod('GP', 'publier/guidePhoto.js'),
-    mod('AV', 'publier/annonceVinted.js'), mod('EL', 'iaEnLigne.js'), mod('IF', 'atelier/iaFiche.js'), mod('AE', 'publier/annonceEnLigne.js'), `export * as PR from ${JSON.stringify(path.join(R, 'api', '_lib', 'plan-regle.js'))};`].join('\n'));
+    mod('AV', 'publier/annonceVinted.js'), mod('EL', 'iaEnLigneAnnonce.js'), mod('IF', 'atelier/iaFiche.js'), mod('AE', 'publier/annonceEnLigne.js'), `export * as PR from ${JSON.stringify(path.join(R, 'api', '_lib', 'plan-regle.js'))};`].join('\n'));
   const out = path.join(dir, 'b.cjs'); const m = mutation ? MUTATIONS[mutation] : null; MUT_LUE = m;
   await esbuild.build({ entryPoints: [entree], bundle: true, platform: 'node', format: 'cjs', outfile: out, logLevel: 'silent', loader: { '.jsx': 'jsx' },
     plugins: [{ name: 'a', setup(b) {

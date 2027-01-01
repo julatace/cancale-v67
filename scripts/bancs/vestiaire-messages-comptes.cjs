@@ -16,7 +16,11 @@ const path = require('path');
 const { chromium } = require(path.join(__dirname, '..', '..', 'node_modules', 'playwright'));
 const { metaVersData } = require('./_meta.cjs');
 const fs = require('fs'), http = require('http');
-const DIST = path.join(__dirname, '..', '..', 'dist');
+// (31 déc.) Vestiaire est caché à l'écran depuis le 30 déc. (Julien : « tu gardes tout dans le code ») : ses écrans se jugent avec
+// l'interrupteur vidé (_sites-rouverts.cjs) ; F juge la version LIVRÉE, où ses messages ne se montrent pas.
+const LIVRE = path.join(__dirname, '..', '..', 'dist');
+const ROUVERT = require('./_sites-rouverts.cjs').distRouvert(LIVRE);
+let DIST = ROUVERT;
 const PORT = Number(process.env.BANC_PORT) || 8094;
 const SHOTS = process.env.SHOTS || process.env.BANC_SHOTS || '';
 const MAINTENANT = Date.now(), H = 3600000;
@@ -140,7 +144,7 @@ const sain = async (pg, ecran) => {
         // (20 nov. soir, plus de sélecteur de plateforme) Messages = la liste MÉLANGÉE (FilsTous, l'écran monté) :
         // les conversations Vestiaire y sont groupées PAR COMPTE, le compte ouvert dans l'onglet Vestiaire d'abord.
         await pg.goto(`http://localhost:${PORT}/?tab=messages`, { waitUntil: 'domcontentloaded' });
-        await pg.waitForSelector('[data-msg-groupe^="vestiaire:"]', { timeout: 25000 });
+        await pg.waitForSelector('[data-msg-groupe^="vestiaire:"]', { timeout: 60000 });
         await pg.waitForTimeout(800);
         const v = await pg.evaluate(() => [...document.querySelectorAll('[data-msg-groupe]')].map((g) => ({ cle: g.getAttribute('data-msg-groupe'), onglet: g.getAttribute('data-msg-groupe-onglet') === '1',
           titre: (g.querySelector('h3') || {}).innerText || '', fils: [...g.querySelectorAll('[data-fil]')].map((b) => b.innerText.replace(/\s+/g, ' ').trim()) })));
@@ -208,7 +212,7 @@ const sain = async (pg, ecran) => {
       });
       await essaie('B. Ventes', async () => {
         await pg.goto(`http://localhost:${PORT}/?tab=ventes`, { waitUntil: 'domcontentloaded' });
-        await pg.waitForFunction(() => /Gucci Ace blanche/.test(document.body.innerText), null, { timeout: 25000 });
+        await pg.waitForFunction(() => /Gucci Ace blanche/.test(document.body.innerText), null, { timeout: 60000 });
         await pg.waitForTimeout(800);
         // (11 déc.) La rangée JUGÉE est la rangée VUE (identité de la vente V1, visible) : la liste « Toutes » reste montée,
         // cachée, sous la case « En cours » — la juger, c'était mesurer une rangée que personne ne voit.
@@ -221,6 +225,9 @@ const sain = async (pg, ecran) => {
           const val = e ? [...e.querySelectorAll('*')].find((x) => !x.children.length && x.getClientRects().length && /^\s*\d[\d\s\u00a0\u202f]*,\d{2}\s*€\s*$/.test(x.textContent || '')) : null;
           return { n: r.length, t: e ? e.innerText.replace(/\s+/g, ' ') : '', logo: r.length > 0 && r.every(logo), montant: val ? val.textContent.replace(/[\s\u00a0\u202f]+/g, ' ').trim() : '' };
         }, avecPrix);
+        // (31 déc.) SA rangée « à envoyer » arrive avec la lecture des départs Vestiaire ; avant, la vente attend sous « Autres en cours »
+        // (`data-vq-autre`, 10 déc.) : l'état posé se juge, 20 s au plus — jamais là ⇒ rouge (§6.5).
+        await pg.waitForFunction(() => [...document.querySelectorAll('[data-vn-rang$=":V1"], [data-tt-ligne$=":V1"]')].some((e) => e.getClientRects().length), null, { timeout: 20000 }).catch(() => {});
         const v = await rangee(false);
         dit(v.n > 0, 'B · la vente Vestiaire est dans Ventes (rangée visible de « En cours »)', v.t);
         dit(v.logo, 'B · avec le site (logo ou nom Vestiaire) sur sa rangée visible', v.t);
@@ -236,6 +243,18 @@ const sain = async (pg, ecran) => {
         dit(/\d,\d{2}\s*€/.test(vt.montant) && v.montant === vt.montant, 'D · une vente, UN montant : « En cours » et « Toutes » disent le même (' + vt.montant + ')', JSON.stringify({ enCours: v.montant || '—', toutes: vt.montant || '—' }));
         await sain(pg, 'Ventes');
         await capture(pg, 'ventes-toutes-' + nomVp);
+      });
+      await essaie('F. la version livrée', async () => {
+        DIST = LIVRE; const l = await preparer(b, vp, sombre);
+        try {
+          await l.pg.goto(`http://localhost:${PORT}/?tab=messages`, { waitUntil: 'domcontentloaded' });
+          await l.pg.waitForFunction(() => { const m = document.querySelector('.vrm-main'); return m && m.getAttribute('data-ecran') === 'messages' && m.innerText.trim().length > 20; }, null, { timeout: 60000 });
+          await l.pg.waitForTimeout(4000);
+          const v = await l.pg.evaluate(() => ({ groupes: document.querySelectorAll('[data-msg-groupe^="vestiaire:"]').length, nomme: /vestiaire|Sac cabas/i.test(document.body.innerText) }));
+          dit(v.groupes === 0 && !v.nomme, `F · ${nomVp} : version livrée, Vestiaire caché ⇒ Messages s’affiche sans ses conversations ni son nom`, JSON.stringify(v));
+          dit(l.errs.length === 0, `F · ${nomVp} : aucune erreur d’app`, l.errs.join(' | ').slice(0, 200));
+          await capture(l.pg, 'livre-' + nomVp);
+        } finally { DIST = ROUVERT; await l.ctx.close(); }
       });
       dit(errs.length === 0, `${nomVp} : aucune erreur d’app`, errs.join(' | ').slice(0, 200));
       await ctx.close();

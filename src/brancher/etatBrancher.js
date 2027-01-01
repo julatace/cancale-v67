@@ -47,7 +47,10 @@ function etapeInstaller(nav, f, autres) {
   if (c === 'verif') return etape('installer', 'lecture');
   if (c === 'absente' || c === 'ailleurs') return etape('installer', 'afaire', { raison: 'pas-ici', geste: 'installer', vars: nav.vars || {} });
   if (c === 'muette') return etape('installer', 'passu', { raison: 'muette', geste: 'recharger' });
-  if (c === 'plusieurs' || c === 'perime') return etape('installer', 'afaire', { raison: c, geste: 'extensions', vars: nav.vars || {} });
+  // (30 déc., revue onboarding) `perime` (mise à jour faite, l'ancien code tourne encore) a SON geste : la relancer — jamais
+  // « Une seule extension » à qui n'en a qu'une.
+  if (c === 'plusieurs') return etape('installer', 'afaire', { raison: c, geste: 'extensions', vars: nav.vars || {} });
+  if (c === 'perime') return etape('installer', 'afaire', { raison: c, geste: 'relancer', vars: nav.vars || {} });
   if (c === 'retard') return etape('installer', 'afaire', { raison: 'retard', geste: 'mettre-a-jour', vars: nav.vars || {} });
   return etape('installer', 'fait', { raison: c === 'maj' ? 'maj' : 'ici', vars: nav.vars || {} });
 }
@@ -85,8 +88,14 @@ export function etatCompteBrancher(c, f) {
   const ouvert = c.site === 'vinted' ? (c.ouverture === 'ici' || c.ouverture === 'relais') : (code === 'ouvert');
   const lu = c.lu && Number(c.lu.at) > 0 ? Number(c.lu.at) : null;
   if (ouvert || (lu && maintenant - lu < LECTURE_FRAICHE_MS)) return { etat: 'branche', geste: null, lu };
+  // (30 déc., revue onboarding) Les dates de lecture ENCORE en lecture (`lusSu === undefined`) : on lit — jamais « à ouvrir »
+  // avec son bouton pendant 1 à 3 s, puis « Prêt » (§5 : `undefined` en cours ≠ valeur lue).
+  if (c.site === 'vinted' && f.lusSu === undefined && 'lusSu' in f && !lu) return { etat: 'lecture', geste: null, lu: null };
   // Rien de frais : si la lecture des dates n'a PAS abouti, on ne sait pas (jamais « à ouvrir » sur un « pas su »).
   if (c.site === 'vinted' && f.lusSu === false && !lu) return { etat: 'passu', geste: 'revoir', lu: null };
+  // (30 déc., revue onboarding) Pas d'extension ICI (téléphone : relais de l'ordinateur ou extension ailleurs) : « Ouvrir Vinted »
+  // ouvrirait vinted.fr sur ce téléphone, où rien ne lit — le geste est « sur ton ordinateur ».
+  if (f.sansExtensionIci && c.site !== 'ebay') return { etat: 'aouvrir', geste: 'ordinateur', lu };
   return { etat: 'aouvrir', geste: 'ouvrir-' + c.site, lu };
 }
 
@@ -106,10 +115,10 @@ function etapeComptes(vm, f) {
   const passuSites = SITES_BRANCHER.filter((p) => listes[p] === null);
   const n = comptes.filter((c) => c.etat === 'branche').length;
   const total = comptes.length;
-  const premier = comptes.find((c) => c.etat !== 'branche' && c.etat !== 'passu');
+  const premier = comptes.find((c) => c.etat !== 'branche' && c.etat !== 'passu' && c.etat !== 'lecture');
   if (premier) return etape('comptes', 'afaire', { raison: premier.etat, geste: premier.geste, vars: { compte: premier.nom || premier.id, site: premier.site }, compte: premier, comptes, n, total });
   if (passuSites.length || comptes.some((c) => c.etat === 'passu')) return etape('comptes', 'passu', { raison: 'lecture-comptes', geste: 'revoir', vars: { sites: passuSites }, comptes, n, total });
-  if (!vm || enLecture.length) return etape('comptes', 'lecture', { comptes, n, total });
+  if (!vm || enLecture.length || comptes.some((c) => c.etat === 'lecture')) return etape('comptes', 'lecture', { comptes, n, total });
   // (17 déc., brancher-sites — audit UX S1.4) Aucun compte : le geste nomme SES sites (« Où vends-tu ? », `f.sites`), jamais
   // « Ouvre Vinted » à qui ne vend pas sur Vinted. Sites pas sus ⇒ Vinted, comme avant.
   if (!total) {
@@ -142,6 +151,10 @@ export function verdictBrancher(etapes, { arret = false } = {}) {
   }
   if (arret) return { code: 'afaire', etape: 'arret', raison: 'tout-arrete', geste: 'reprendre-tout', vars: {} };
   const c = etapes.find((x) => x.cle === 'comptes');
+  // (30 déc., revue onboarding) Prête mais plus ancienne que la version attendue (`maj`) : elle MARCHE (« Prêt »), et le verdict
+  // porte le geste « Mettre à jour » — Premiers pas et le voyant disent « À mettre à jour » et envoient ici : le bouton y est.
+  const inst = etapes.find((x) => x.cle === 'installer');
+  if (inst && inst.raison === 'maj') return { code: 'pret', etape: null, raison: 'maj', geste: 'mettre-a-jour', vars: { n: c ? c.n : 0, ...(inst.vars || {}) } };
   return { code: 'pret', etape: null, raison: '', geste: null, vars: { n: c ? c.n : 0 } };
 }
 
@@ -159,7 +172,8 @@ export function etatBrancher(vm, f = {}) {
   const autres = vm && Array.isArray(vm.autres) ? vm.autres : [];
   const e1 = etapeInstaller(nav, f, autres);
   const e2 = etapeConnecter(nav, f, autres, e1);
-  let e3 = etapeComptes(vm, f);
+  const sansExtensionIci = e1.etat === 'fait' && (e1.raison === 'relais' || e1.raison === 'ailleurs');
+  let e3 = etapeComptes(vm, { ...f, sansExtensionIci });
   // Tant que l'extension n'est pas installée et connectée, ouvrir un compte ne lirait rien : l'étape 3 ATTEND (sans bouton).
   // (12 déc., une-verite) ET jamais « Fait » tant que les étapes 1-2 ne le sont pas : « Comptes · Fait » après « Extension · À faire »
   // se contredisait (un compte LU par une vieille extension ailleurs n'est pas « branché » pour agir).
@@ -173,13 +187,13 @@ export function etatBrancher(vm, f = {}) {
 // La clé de la phrase courte du verdict (≤ 3 mots après « Prêt » / « À faire » / « Pas su ») et son bouton.
 export function texteVerdict(g) {
   if (!g || g.code === 'lecture') return { titre: 'br.g.lecture', bouton: null };
-  if (g.code === 'pret') return { titre: 'br.g.pret', bouton: null };
+  if (g.code === 'pret') return { titre: 'br.g.pret', bouton: g.geste === 'mettre-a-jour' ? 'br.b.maj' : null };
   if (g.code === 'passu') return { titre: 'br.g.passu.' + (g.etape || 'comptes'), bouton: g.geste === 'recharger' ? 'br.b.recharger' : 'br.b.revoir' };
   const k = g.etape === 'comptes' ? 'comptes.' + (g.raison || 'aouvrir') : g.etape === 'installer' || g.etape === 'connecter' ? g.etape + '.' + (g.geste || 'attend') : 'arret';
   return { titre: 'br.g.af.' + k, bouton: BOUTONS[g.geste] || 'br.b.voir' };
 }
 export const BOUTONS = Object.freeze({
-  installer: 'br.b.installer', 'mettre-a-jour': 'br.b.maj', extensions: 'br.b.voir', recharger: 'br.b.recharger', brancher: 'br.b.connecter',
+  installer: 'br.b.installer', 'mettre-a-jour': 'br.b.maj', extensions: 'br.b.voir', relancer: 'br.b.voir', recharger: 'br.b.recharger', brancher: 'br.b.connecter',
   ordinateur: 'br.b.commentFaire', 'maj-ordinateur': 'br.b.commentFaire', 'ouvrir-vinted': 'br.b.ouvrirVinted', 'ouvrir-leboncoin': 'br.b.ouvrirLbc',
   'ouvrir-vestiaire': 'br.b.ouvrirVc', 'relier-ebay': 'br.b.relier', reprendre: 'br.b.reprendre', 'reprendre-tout': 'br.b.reprendre', revoir: 'br.b.revoir', serveur: 'br.b.brancherCompte',
 });

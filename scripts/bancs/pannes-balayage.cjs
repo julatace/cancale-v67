@@ -179,7 +179,7 @@ const lireEcran = (pg) => pg.evaluate(() => {
   return { enPlus, attente, attenteQui, tirets, cause: bloc ? (bloc.getAttribute('data-panne-cause') || bloc.getAttribute('data-base-injoignable') || '') : '', texteBloc: bloc ? (bloc.innerText || '').replace(/\s+/g, ' ').slice(0, 200) : '',
     reprise: !!document.querySelector('[data-panne-reprise]'), recharger: !!(bloc && [...bloc.querySelectorAll('button')].some((x) => /Recharger/.test(x.innerText || ''))),
     coque: !!document.querySelector('.vrm-app-shell'), demarrage: !!document.getElementById('vrm-demarrage'), garde, texte: texte.length, images, rejets: r, boites, zeros,
-    bandeau: !!document.querySelector('[data-base-injoignable]'), session: !!document.querySelector('[data-session-expiree] [data-session-reconnecter]') };
+    bandeau: !!document.querySelector('[data-base-injoignable], [data-hors-ligne-badge]'), session: !!document.querySelector('[data-session-expiree] [data-session-reconnecter]') };
 }).catch((x) => ({ erreur: String(x) }));
 
 (async () => {
@@ -306,14 +306,15 @@ const lireEcran = (pg) => pg.evaluate(() => {
     await brancherBase(pg, etat, reqs);
     await ouvrir(pg, 'journee'); await attendre(3000);
     const avant = await lireEcran(pg);
-    if (!avant.bandeau) noter({ ...base, sorte: 'panne au démarrage non dite', detail: 'aucun [data-base-injoignable]' }); else ok('retour : panne dite');
+    // (31 déc., v19) Base en panne avec un laissez-passer : le mode hors ligne (cause « base ») — la pastille dit la panne, et doit partir au retour.
+    if (!avant.bandeau) noter({ ...base, sorte: 'panne au démarrage non dite', detail: 'ni [data-base-injoignable] ni pastille « Hors ligne »' }); else ok('retour : panne dite');
     // « Tout va bien » sur une base qui n'a rien répondu : un oui sur un « pas su » (§5).
     const tvb = await pg.evaluate(() => [...document.querySelectorAll('[data-alertes-ligne="0"]')].filter((x) => x.getClientRects().length).length).catch(() => -1);
     if (tvb) noter({ ...base, sorte: '« Tout va bien » pendant que la base ne répond pas', detail: tvb + ' ligne(s) [data-alertes-ligne="0"]' }); else ok('retour : aucun « Tout va bien » pendant la panne');
     if (SHOTS) { fs.mkdirSync(SHOTS, { recursive: true }); await pg.screenshot({ path: path.join(SHOTS, `retour-${taille}-avant.png`) }); }
     // La base revient. Le client ne touche à rien (il attend, l'écran ouvert).
     etat.mode = 'ok'; const tRetour = Date.now(); let parti = false;
-    while (Date.now() - tRetour < 70000) { await attendre(1000); if (!(await pg.evaluate(() => !!document.querySelector('[data-base-injoignable]')).catch(() => true))) { parti = true; break; } }
+    while (Date.now() - tRetour < 70000) { await attendre(1000); if (!(await pg.evaluate(() => !!document.querySelector('[data-base-injoignable], [data-hors-ligne-badge]')).catch(() => true))) { parti = true; break; } }
     if (!parti) noter({ ...base, sorte: 'la base est revenue, le bandeau « ne répond pas » reste', detail: 'toujours là après 70 s sans rechargement' });
     else {
       ok(`retour : bandeau parti en ${Math.round((Date.now() - tRetour) / 1000)} s`);

@@ -7,6 +7,7 @@
 // « À confirmer » : les annonces / ventes que la numérotation retient faute d'identité (src/enAttente/store.js) — chaque
 // candidate avec sa photo, AUCUNE pré-choisie ; SON toucher relie (« C'est N°217 »), ou « Aucune » (règle normale).
 // Les règles : src/enAttente.js (§5 : jamais le titre, jamais une ressemblance sans SON toucher). Tout texte par tr().
+import { useFormatColis } from '../iaCinq/useFormatColis.js';   // (31 déc.) le réglage « Format de colis » posé quand le colis est vide
 import { filigranePermis, filigraneIci } from '../abonnement/filigraneOffre.js';   // (21 déc.) le filigrane de VRM : Tout VRM seul
 import { estIOS } from '../navigateurExtension.js';
 import React from 'react';
@@ -30,6 +31,7 @@ import { ecritureMini, ficheAvecSaisie } from '../publier/avantPublier.js';
 import PhotosAvantPublier from '../qualite/PhotosAvantPublier.jsx';   // (23 déc., ext-qualite) photos sombres, floues ou petites
 import { patchDelier, opPrixParNumDelier } from '../relierAutreAchat.js';   // (1er déc.) « Relié » ⇒ délier (confirmé)
 import { useFileAussi } from './fileAussiApp.js';
+import { filtrerVisibles } from '../plateformesVisibles.js';
 import { estPropose, parmiProposes } from '../plateformesOuvertesApp.js';   // (27 déc., Julien) seuls les sites proposés
 import { bleamDe } from '../reglagesAutoLigne.js';
 import { FA_SITES, FA_SITES_AUSSI, faCle } from './fileAussi.js';
@@ -38,7 +40,7 @@ import { partir, issueTache, NOM_SITE_VOYAGE } from '../natif/voyage.js';   // (
 import { relierDeux } from '../natif/relier-anim.js';   // (3 déc., animations-voyage) deux articles qui se relient, après l'écriture
 import './en-attente.css';
 // (21 déc., nouvel-article) le parcours guidé de « Nouvel article » : étapes, analyse animée, tous les champs.
-import { Etapes, ChampsDetails, ChampsPrix } from './FicheGuidee.jsx';
+import { Etapes, ChampsDetails, ChampsPrix, Pli } from './FicheGuidee.jsx';
 import { LimiteIa } from '../abonnement/IaHorsOffre.jsx';
 // (23 déc., nouvel-article-anime) le robot qui remplit sous ses yeux, la galerie de toutes les photos, le brouillon qui reprend.
 import SourcesPhotos from './SourcesPhotos.jsx';
@@ -59,7 +61,7 @@ import { lireDictee, poserDictee } from '../publier/dictee.js';
 import { ChoixEtatIA, RepereDefaut, useEtatIA } from '../publier/ChoixEtatIA.jsx';   // (27 déc.) l'état de l'article : c'est lui qui décide
 import { etatIAPour, etatApresChoix, lireEtatIA } from '../publier/etatChoisi.js';
 import { deciderDefaut, incoherenceEtat, defautsEnAttente, phrasesGardees } from '../publier/defauts.js';
-import { planAnnonce, vueApresAnalyse } from '../publier/autonomie.js';
+import { planAnnonce, concordent, vueApresAnalyse } from '../publier/autonomie.js';
 import { prixDepart } from '../publier/prixDepart.js';
 import { publierSeulDansOffre, publierSeulAllume, decisionPublierSeul, provenances, noterJournalSeul, CLE_JOURNAL_SEUL } from '../publier/publierSeul.js';   // (22 déc. soir) « Publier tout seul »
 import { lireReglagesPublier, changerReglagePublier, CLE_PUBLIER_REGLAGES } from '../publier/reglagesPublier.js';
@@ -69,19 +71,21 @@ import { abonnementPublie } from '../abonnement/etatAbonnement.js';
 import { conseilPhoto, mesurerImage } from '../publier/guidePhoto.js';
 import { CLE_ACCOMPAGNEMENT, premiereFois as premiereFoisAcc, noterAccVu } from '../publier/publierMain.js';
 import { CLE_LANGUE_SITE } from '../publier/langueAnnonce.js';
-import { MARQUES_CONNUES } from '../publier/listes.js';   // (22 déc.) toutes les marques connues (dictée, étiquette)
+import { MARQUES_CONNUES } from '../publier/listes.js';
+import { EcrireCommeMoi } from '../monStyle/MonStyle.jsx';   // (30 déc., creation-parfaite) le titre et la description écrits comme SES annonces
+import { iaPermiseParOffre, ouvrirSession as iaOuvrir, demanderJSON as iaJSON, fermerSession as iaFermer, chromePermisIci } from '../iaNavigateur.js';   // (22 déc.) toutes les marques connues (dictée, étiquette)
 import { CLE_SUGGESTION_CHROME, noterIA } from '../publier/suggestionChrome.js';
 import { FondPropre, lireReglageSerie } from '../serie/FondPropre.jsx';   // (21 déc., publier-serie) « Fond propre » pour un article   // (21 déc., publier-refonte) le prix proposé : SES articles du même modèle
 import LigneFiligraneOffre from '../abonnement/LigneFiligraneOffre.jsx';
 import { InviteFiligrane } from '../reconnu/Decouverte.jsx';   // (27 déc.) la marque invisible, expliquée une fois
 import { SectionSites } from '../publier/FicheSites.jsx';
 import { manquesDepot } from '../depot/regles.js';
-import { titreVinted as titreRegle, descriptionVinted as descriptionRegle } from '../publier/annonceVinted.js';   // (22 déc., annonce-complete) le titre au format Vinted, la description fidèle
+import { titreVinted as titreRegle, descriptionVinted as descriptionRegle, nomMarque } from '../publier/annonceVinted.js';   // (22 déc., annonce-complete) le titre au format Vinted, la description fidèle
 // (3 déc., lot photos-parcours) Le parcours Photos → N° → Infos → Achat → Publier (règle pure) ; la frise, les pastilles, l'aperçu.
 import { parcoursArticle } from './parcours.js';
 import { Frise, Pastilles, Apercu } from './Parcours.jsx';
 // (1er déc., rafale-plus) l'appareil photo de VRM en rafale et la grille des photos (ordre, couverture, état de chaque photo).
-import { Appareil, GrillePhotos, Preparation, cameraPossible } from './Rafale.jsx';
+import { GrillePhotos, Preparation } from './Rafale.jsx';
 // (9 déc., photos-guidees ; RETIRÉ le 12 déc., studio-qualite) l'appareil n'impose plus de vues (face, semelle, étiquette…) :
 // VRM vend N'IMPORTE QUEL article (racine §2.11) ; les photos reviennent dans l'ordre de prise, la 1re = la couverture.
 import { mouvementReduit } from '../natif/outils.js';
@@ -440,7 +444,8 @@ function EnDouble({ M, uids, etats, nomDe }) {
 // ── « OÙ LE PUBLIER » (29 nov., en-attente-2) ─────────────────────────────────────────────────────────────────────
 // Un menu replié : « Pas encore choisi », chacun de ses comptes Vinted, Leboncoin, Vestiaire, eBay. `sauf` : un compte à ne
 // pas proposer (le compte BLOQUÉ d'une reprise). Rien n'est écrit ici : le choix part avec la fiche.
-export function ChoixOu({ M, ou, onChange, actif = true, sauf = '', titre = '', pourquoi = true }) {
+// (1er janv. 2027) `direct` : rien de choisi ⇒ SES comptes et les sites sont là, un toucher suffit (plus « Pas encore choisi » à ouvrir d'abord).
+export function ChoixOu({ M, ou, onChange, actif = true, sauf = '', titre = '', pourquoi = true, direct = false }) {
   const [ouvert, setOuvert] = React.useState(false);
   const [comptes, setComptes] = React.useState(undefined);
   React.useEffect(() => { if (!actif || comptes !== undefined) return undefined; let vivant = true;
@@ -456,8 +461,8 @@ export function ChoixOu({ M, ou, onChange, actif = true, sauf = '', titre = '', 
   const lib = (options.find((o) => o.cle === cleOu) || options[0]).titre;
   return (
     <><Groupe titre={titre || tr('ea.ou.titre')} attrs={{ 'data-ea-ou': cleOu || 'aucun' }}>
-      <Rangee titre={lib} icone={ou.site ? <LogoSite site={ou.site} taille={20}/> : <Glyphe nom="shop" taille={22}/>} fin={ouvert ? null : 'chevron'} onClick={() => setOuvert((x) => !x)} attrs={{ 'data-ea-ou-ouvrir': '' }}/>
-      {ouvert ? options.filter((o) => o.cle !== cleOu).map((o) => (
+      {direct && !cleOu ? null : <Rangee titre={lib} icone={ou.site ? <LogoSite site={ou.site} taille={20}/> : <Glyphe nom="shop" taille={22}/>} fin={ouvert ? null : 'chevron'} onClick={() => setOuvert((x) => !x)} attrs={{ 'data-ea-ou-ouvrir': '' }}/>}
+      {ouvert || (direct && !cleOu) ? options.filter((o) => o.cle !== cleOu).map((o) => (
         <Rangee key={o.cle || 'aucun'} titre={o.titre} icone={o.site ? <LogoSite site={o.site} taille={20}/> : null}
           onClick={() => { onChange({ site: o.site, compte: o.compte }); setOuvert(false); }} attrs={{ 'data-ea-ou-choix': o.cle || 'aucun' }}/>
       )) : null}
@@ -478,7 +483,7 @@ export function ChoixOu({ M, ou, onChange, actif = true, sauf = '', titre = '', 
 export const marquerActif = (M) => { if (!filigranePermis()) return false; const r = M.load(CLE_MARQUER, null); return r && typeof r === 'object' && 'actif' in r ? !!r.actif : true; };
 // (23 déc., créer-une-annonce) La prise de vue de l'onglet Photos (le Studio, src/atelier/Studio.jsx `Viseur`) — la MÊME, jamais une
 // seconde caméra : chargée au geste seulement.
-const ViseurStudio = lazySur(() => import('../atelier/Studio.jsx').then((m) => ({ default: m.Viseur })));
+const ViseurStudio = lazySur(() => import('../atelier/Studio.jsx').then((m) => ({ default: m.ViseurGarde })));
 const SEUIL_VRAC = 12;   // (23 déc.) au-delà : « Photos en vrac » (plusieurs articles)
 const ETAPES_NA_ORDRE = ['photos', 'details', 'prix', 'ou'];
 // Ce qui est à ranger : une photo ajoutée, retirée, déplacée, ou PRÊTE (sa version préparée se range aussi).
@@ -582,7 +587,6 @@ export function Creer({ M, ouverte, onFermer, onCree, global = false, appareil =
   const [fondUn, setFondUn] = React.useState(lireReglageSerie);   // (21 déc., publier-serie) éteint par défaut, SON choix gardé
   const marquer = marquerIci != null ? marquerIci : marquerActif(M);
   const refFichier = React.useRef(null);
-  const refPrise = React.useRef(null);
   const refCarte = React.useRef(null);
   const refFile = React.useRef([]);                 // la file d'analyse (cle:essai), lue par `traiter`
   const refTourne = React.useRef(false);
@@ -600,7 +604,7 @@ export function Creer({ M, ouverte, onFermer, onCree, global = false, appareil =
   const vider = () => { reinit(); if (global) effacerBrouillon(); };
   React.useEffect(() => { if (!ouverte) { reinit(); setCam(false); } }, [ouverte]); // eslint-disable-line react-hooks/exhaustive-deps
   // « Photos » du « + » : l'appareil s'ouvre tout de suite (sinon, sans appareil, la feuille reste sur ses deux gestes).
-  React.useEffect(() => { if (ouverte && appareil && cameraPossible()) setCam(true); }, [ouverte, appareil]);
+  React.useEffect(() => { if (ouverte && appareil) setCam(true); }, [ouverte, appareil]);
   React.useEffect(() => () => libererApercus(), []); // eslint-disable-line react-hooks/exhaustive-deps
   // « Depuis mes photos » du « + » : les photos choisies arrivent avec l'ouverture (une fois par choix) et la préparation part.
   const refFichiersVus = React.useRef(null);
@@ -776,7 +780,7 @@ export function Creer({ M, ouverte, onFermer, onCree, global = false, appareil =
     if (blobs && blobs.length) ajouter(blobs, { sansVrac: true }); else setRaison(tr('na.src.sansPhotos'));
     return '';
   };
-  const prendre = () => { if (cameraPossible()) { setCam(true); return ''; } if (refPrise.current) refPrise.current.click(); return ''; };
+  const prendre = () => { setCam(true); return ''; };
   const reessayer = (cle) => {
     const p = refPhotos.current.find((x) => x.cle === cle); if (!p) return;
     if (p.etat === 'erreur') { const essai = (p.essai || 1) + 1; refPhotos.current = refPhotos.current.map((x) => (x.cle === cle ? { ...x, etat: 'file', essai } : x)); changer(cle, { etat: 'file', essai }); refFile.current.push({ cle, essai }); traiter(); return; }
@@ -794,6 +798,9 @@ export function Creer({ M, ouverte, onFermer, onCree, global = false, appareil =
   const toucherRb = (k) => { const R = refRb.current; R.touches.add(k); R.refaire.delete(k);
     if (R.pause && R.pauseSur === k && CHAMPS_CHOIX.includes(k)) setTimeout(() => { const Q = refRb.current; const a = typeof document !== 'undefined' ? document.activeElement : null; if (a && /^(INPUT|TEXTAREA)$/.test(a.tagName)) return; if (Q.pause && Q.pauseSur === k) reprendre(); }, 450); };
   const poserChamp = (k, x) => { toucherRb(k); refV.current = { ...refV.current, [k]: x }; setV((o) => ({ ...o, [k]: x })); setMarques((o) => { if (!(k in o)) return o; const n = { ...o }; delete n[k]; return n; }); };
+  // (31 déc., v20-reglages) Le format de colis selon SON réglage, une fois le robot arrêté ; « à vérifier » comme ses habitudes.
+  useFormatColis({ categorie: v.categorie, colis: v.colis, actif: !(an.etat === 'encours' || rb.etat === 'ecrit' || rb.etat === 'pause'),
+    poser: (x) => { refV.current = { ...refV.current, colis: x }; setV((o) => ({ ...o, colis: x })); setMarques((o) => ({ ...o, colis: 'verifier' })); } });
   const poserPlusieurs = (obj) => { for (const k of Object.keys(obj)) toucherRb(k); refV.current = { ...refV.current, ...obj }; setV((o) => ({ ...o, ...obj })); setMarques((o) => { const n = { ...o }; for (const k of Object.keys(obj)) delete n[k]; return n; }); };
   // ── LE ROBOT (23 déc.) ─────────────────────────────────────────────────────────────────────────────────────────────
   const dormir = (ms) => new Promise((ok) => setTimeout(ok, ms));
@@ -941,8 +948,11 @@ export function Creer({ M, ouverte, onFermer, onCree, global = false, appareil =
       const val = (x) => (x && typeof x === 'object' ? String(x.valeur || '') : String(x || ''));
       const iaDe = (k) => (k === 'categorie' && tout && tout.categorie && Array.isArray(tout.categorie.noms) ? tout.categorie.noms.join(' > ') : k === 'marque' && tout && tout.marque ? val(tout.marque) : ia ? val(ia[k]) : '');
       const saisiDe = (k) => String((refDit.current[k]) || (marques[k] ? '' : refV.current[k]) || '').trim();
+      // (1er janv.) SA catégorie habituelle n'est pas une lecture de CETTE photo : elle confirme l'IA, elle ne la contredit pas (même règle que la série, src/serie/analyse.js).
+      const catIa = iaDe('categorie'), habC = val(pr.categorie);
+      const catRegles = rr.categorie.length ? [rr.categorie[0]] : habC && (!catIa || concordent('categorie', catIa, habC)) ? [habC] : [];
       const lectures = {
-        categorie: { ia: iaDe('categorie'), regles: [...new Set([val(pr.categorie), ...rr.categorie].filter(Boolean))].slice(0, 1), saisi: saisiDe('categorie') },
+        categorie: { ia: catIa, regles: catRegles, saisi: saisiDe('categorie') },
         marque: { ia: iaDe('marque'), regles: rr.marque, saisi: saisiDe('marque') },
         taille: { ia: iaDe('taille'), regles: rr.taille, saisi: saisiDe('taille') },
       };
@@ -1055,7 +1065,7 @@ export function Creer({ M, ouverte, onFermer, onCree, global = false, appareil =
   const questionOuverte = (plan) => { const q = plan && plan.question; if (!q) return null;
     const ch = Array.isArray(q.champs) && q.champs.length ? q.champs : q.champ ? [q.champ] : [];
     return ch.length && ch.every((k) => refRb.current.touches.has(k) && String(refV.current[k] || '').trim()) ? null : q; };
-  const deciderSeul = (id) => {
+  const deciderSeul = (id, { feuille = true } = {}) => {
     if (refEtat.current.etape === 'photos') return;   // (27 déc.) il est revenu à l'étape 1 : VRM ne l'emmène pas ailleurs
     const plan = refPlanSeul.current;
     try {
@@ -1074,9 +1084,11 @@ export function Creer({ M, ouverte, onFermer, onCree, global = false, appareil =
         const d = decisionPublierSeul({ offre: publierSeulDansOffre((() => { try { return abonnementPublie(); } catch (_) { return null; } })()), allume: true, manque, doute: questionOuverte(plan), prix: pd,
           prixOui: refPrixOui.current, prixActuel: vv.prix, prixSeul });
         if (d.geste !== 'rien' && (id == null || id === refAn.current)) {
+          const avant = refSeul.current;
           refSeul.current = { ...d, ou: o2, prixSource: pd ? pd.source : null };
-          setSeul({ ...d }); setOu(o2); if (d.geste === 'brouillon') setTimeout(() => noterSeul('brouillon', '', d.champ), 0);
+          setSeul({ ...d }); setOu(o2); if (d.geste === 'brouillon' && !(avant && avant.geste === 'brouillon' && avant.champ === d.champ)) setTimeout(() => noterSeul('brouillon', '', d.champ), 0);
           if (d.geste === 'publier') { refPrixSeul.current = d.raison === 'prix-seul' || (d.raison === 'oui' && refPrixSeul.current === true); allerA('ou'); setSeulGo(true); }
+          if (d.geste === 'prix' && !feuille) return;   // la question attend « Créer »
           if (d.geste === 'prix') { allerA('ou'); setConfPrix(true); }   // (24 déc.) la confirmation juste avant de publier
         }
       }
@@ -1094,7 +1106,12 @@ export function Creer({ M, ouverte, onFermer, onCree, global = false, appareil =
   const continuerPrix = () => {
     const pd = prixPour(refV.current);
     if (!String(refV.current.prix || '').trim() && pd && pd.prix != null && !refRb.current.touches.has('prix')) { const f = String(pd.prix); refV.current = { ...refV.current, prix: f }; setV((o) => ({ ...o, prix: f })); setMarques((o) => ({ ...o, prix: pd.aVerifier ? 'verifier' : 'sur' })); }
-    allerA('ou'); return '';
+    allerA('ou');
+    // (1er janv. 2027) Le robot avait gardé un brouillon (« il manque la marque ») et IL l'a complété depuis : la décision est refaite sur la fiche
+    // d'AUJOURD'HUI. Sans ça, « Valider le prix » éteint n'agissait plus (aucune question, donc aucune reprise) et le manque déjà réglé restait
+    // dit. La question du prix, elle, vient toujours sur « Créer ».
+    if (refSeul.current && refSeul.current.geste !== 'publier') deciderSeul(null, { feuille: false });
+    return '';
   };
   // « Publier » dans la feuille : SON accord vaut pour CE prix ; l'annonce part (ou « Publier tout seul » reprend sa décision).
   const publierAuPrix = () => { setConfPrix(false); const avant = refSeul.current; direOuiPrix(); if (refSeul.current && refSeul.current.geste === 'publier' && refSeul.current !== avant) return ''; return reserver(); };   // « Publier tout seul » repris ⇒ c'est lui qui crée (une fois)
@@ -1282,7 +1299,10 @@ export function Creer({ M, ouverte, onFermer, onCree, global = false, appareil =
       return out;
     };
     // (7 déc., lot reglages-donnees) SON réglage « Marquer mes photos » est passé : éteint ⇒ aucune marque posée.
-    const r = await M.creerArticleEnAttente({ titre: String(v.titre || '').trim() || titreRegle(v), marque: v.marque, description: texteAPublier(String(v.description || '').trim() || descriptionRegle(v), motsDeLigne(v.motsCles)), prix: v.prix, site: ou.site, compte: ou.compte, photos: imgs, empreintes: prets.map((p) => p.empreinte).filter(Boolean), marquer, photosDe: imgs.length ? photosDe : null });
+    // (1er janv. 2027, v20-publier) HORS LIGNE : le code de la réservation arrive à la demande ; sans réseau il ne venait pas, rien n'attrapait
+    // l'échec et « Réservation du N°… » tournait sans fin. Un échec revient aux étapes, tout gardé, et le DIT.
+    let r = null;
+    try { r = await M.creerArticleEnAttente({ titre: String(v.titre || '').trim() || titreRegle(v), marque: v.marque, description: texteAPublier(String(v.description || '').trim() || descriptionRegle(v), motsDeLigne(v.motsCles)), prix: v.prix, site: ou.site, compte: ou.compte, photos: imgs, empreintes: prets.map((p) => p.empreinte).filter(Boolean), marquer, photosDe: imgs.length ? photosDe : null }); } catch (e) { r = { ok: false, raison: 'reseau' }; }
     if (!r || !r.ok) { const t = tr('ea.refus.' + ((r && r.raison) || 'numeros')); setPhotos(avant); setPhase('photos'); setEtapes(null); setRaison(t); return t; }
     setEtapes((e) => ({ ...e, numero: r.numero, dossier: 'fait' }));
     // (21 déc., nouvel-article) Tous les champs sur SA fiche, par SON id (le même chemin que l'atelier) — après SON « Réserver ».
@@ -1325,16 +1345,23 @@ export function Creer({ M, ouverte, onFermer, onCree, global = false, appareil =
   // (Loi des hooks : AVANT tout retour anticipé — #300 « moins de hooks » à la fermeture.) Le champ que le robot écrit vient sous ses yeux (sans saut : au plus près ; mouvement réduit : sans glisser).
   React.useEffect(() => {
     if (rb.etat !== 'ecrit' || !rb.cle) return;
-    const el = refDefile.current && refDefile.current.querySelector(`[data-na-champ="${rb.cle}"]`);
+    const el = suivreRobot && refDefile.current && refDefile.current.querySelector(`[data-na-champ="${rb.cle}"]`);
     if (el && typeof el.scrollIntoView === 'function') { try { el.scrollIntoView({ block: 'nearest', behavior: mouvementReduit() ? 'auto' : 'smooth' }); } catch (_) {} }
   }, [rb.etat, rb.cle]);
+  // (1er janv. 2027, v20-publier) LA GRILLE DE TAILLES de SA catégorie, servie par Vinted : un livre, un sac n'ont PAS de taille. Sans elle,
+  // « Il manque : la taille » ne s'éteignait jamais pour eux (l'article n'était jamais prêt).
+  const CVna = useCategoriesVinted([v.categorie]);
+  const grilleNa = v.categorie ? CVna.grilleDe(v.categorie) || null : null;
+  // Sans IA (un téléphone), l'étape « Les détails » s'ouvre EN HAUT : le robot n'écrit que l'état et la couleur, le suivre menait au
+  // milieu du formulaire, la catégorie et la marque vides cachées au-dessus.
+  const suivreRobot = an.mode === 'ia';
   if (fait) {
     // (21 déc., nouvel-article — « jamais un cul-de-sac ») ÉTAPE 5 : l'article, ce qui lui manque encore, et LA suite en vue :
     // « Publier » (le seul plein), « Relier à un achat » (le prix d'achat vient de là), les photos, « Article suivant ».
     const premiere = photos.find((p) => p.img);
     const ff = fait.fiche || {};
     const ficheVue = { ...ff, titre: ff.titre || v.titre, marque: v.marque, taille: v.taille, etat: v.etat, couleurs: [v.couleur, v.couleur2].filter(Boolean), categorie: v.categorie, colis: v.colis, prix: ff.prix != null ? ff.prix : v.prix, description: ff.description || v.description };
-    const manque = manquesDepot(ficheVue, photos.length, 'publier', null).manque;
+    const manque = manquesDepot(ficheVue, photos.length, 'publier', grilleNa).manque;
     // (22 déc.) « Publier à la main » : les photos ÉCRITES dans SON dossier (dans l'ordre, la couverture d'abord), relues.
     const ouvrirMain = async () => { let imgs = []; try { const { lireStudioTout } = await import('../studioPhoto.js'); const st = await lireStudioTout(M.STUDIO_BASE, M.cleNum(ff.numero || fait.numero)); imgs = st && Array.isArray(st.photos) ? st.photos.map((p) => p.img).filter(Boolean) : []; } catch (_) { imgs = []; } setMain({ photos: imgs }); };
     // (23 déc., publier-deux-sites — Julien : « publier à la fois en même temps sur eBay et sur Vinted ») « Publier » ouvre le formulaire à
@@ -1381,7 +1408,10 @@ export function Creer({ M, ouverte, onFermer, onCree, global = false, appareil =
     return (<>
       <Feuille ouverte={ouverte} onFermer={onFermer} titre={tr('ea.nouveau')} detente="pleine" attrs={{ 'data-ea-creer': '', 'data-ea-global': global ? '1' : undefined, 'data-ea-trt': phase }}
         pied={attendMarque ? <Bouton variante="teinte" large onClick={sansMarque} attrs={{ 'data-ea-sans-marque': '' }}>{tr('ea.trt.sansMarque')}</Bouton>
-          : e.enreg === 'erreur' ? <Bouton variante="plein" large onClick={continuerSansPhotos} attrs={{ 'data-ea-continuer': '' }}>{tr('ea.trt.continuer')}</Bouton> : null}>
+          : e.enreg === 'erreur' ? <div className="na-pied na-pied-deux" data-ea-pied-erreur="">
+            {/* (1er janv. 2027, v20-publier) Le geste d'abord : tout réessayer d'un toucher ; partir SANS ses photos reste possible, en second. */}
+            <Bouton variante="teinte" large onClick={continuerSansPhotos} attrs={{ 'data-ea-continuer': '' }}>{tr('na.trt.sansPhotos')}</Bouton>
+            <Bouton variante="plein" large icone={<Glyphe nom="restore" taille={18}/>} onClick={() => { reenregistrer(); return ''; }} attrs={{ 'data-ea-tout-reessayer': '' }}>{tr('ea.grille.reessayer')}</Bouton></div> : null}>
         <Preparation refCarte={refCarte} numero={e.numero} photos={photos} resume={resume} onReessayer={reessayer} attrsGrille={{ 'data-ea-photos': String(total) }} etapes={[
           { cle: 'dossier', titre: tr('ea.trt.etape.dossier'), etat: e.dossier === 'fait' ? 'fait' : e.dossier === 'attente' ? 'attente' : 'encours', valeur: e.numero ? tr('ea.trt.numero', { n: e.numero }) : '' },
           { cle: 'marque', titre: tr('ea.trt.etape.marque'), etat: etatMarque, valeur: mq && typeof mq === 'object' ? `${mq.fait} / ${mq.total}` : mq === 'sans' ? tr('ea.trt.sansMarqueCourt') : mq === 'impossible' ? tr('ea.trt.marqueImpossible') : '' },
@@ -1394,7 +1424,10 @@ export function Creer({ M, ouverte, onFermer, onCree, global = false, appareil =
   // (21 déc., nouvel-article) LES ÉTAPES 1 À 4 : une phrase (ce qu'il fait maintenant), UN bouton plein (la suite), « Retour ».
   const nCouv = photos.find((p) => p.img || p.apercu);
   const ficheOu = { titre: String(v.titre || '').trim() || titreRegle(v), description: String(v.description || '').trim() || descriptionRegle(v), marque: v.marque, taille: v.taille, etat: v.etat, couleurs: [v.couleur, v.couleur2].filter(Boolean), categorie: v.categorie, colis: v.colis, prix: v.prix };
-  const manqueOu = manquesDepot(ficheOu, total, 'publier', null).manque;
+  const manqueOu = manquesDepot(ficheOu, total, 'publier', grilleNa).manque;
+  const requisDet = ['categorie', 'marque', ...(grilleNa && grilleNa.sansTaille ? [] : ['taille']), 'etat', 'couleurs', 'titre', 'description'];
+  const manqueDet = requisDet.filter((k) => manqueOu.includes(k) && !((k === 'titre' || k === 'description') && ['categorie', 'marque'].some((c) => manqueOu.includes(c))));   // le titre et la description s'écrivent seuls dès la catégorie ou la marque
+  const versChamp = (k) => { try { const el = refDefile.current && refDefile.current.querySelector(`[data-na-champ="${k === 'couleurs' ? 'couleur' : k}"]`); if (!el) return; el.scrollIntoView({ block: 'center', behavior: mouvementReduit() ? 'auto' : 'smooth' }); const c = el.querySelector('input, textarea, button.na-rangee'); if (c) c.focus({ preventScroll: true }); } catch (_) {} };
   const etapeDe = (k) => (k === 'photos' ? 'photos' : k === 'prix' || k === 'colis' ? 'prix' : 'details');
   // (23 déc.) L'état du robot montré : il REGARDE tant que l'analyse court (et qu'il n'est ni en pause ni en train d'écrire).
   // Le mot « IA » seulement à l'ordinateur (jamais sur un téléphone, décision du 21 déc.).
@@ -1404,7 +1437,7 @@ export function Creer({ M, ouverte, onFermer, onCree, global = false, appareil =
   const nPerdues = perdues + illisibles.length;
   const remettre = (l) => { for (const p of illisibles) retirer(p.cle); setPerdues(0); if (illisibles.length) refPhotos.current = refPhotos.current.filter((p) => !illisibles.some((x) => x.cle === p.cle)); ajouter(l); if (etape === 'details') lancerAnalyse(); };   // les photos revenues sont lues : ce que le robot n'avait pas pu remplir l'est, SA saisie ne bouge pas
   const phrase = etape === 'photos' ? (total ? tr('na.phrase.photosPretes') : tr('na.phrase.photos'))
-    : etape === 'details' ? (rbEtat === 'pause' ? tr('na.phrase.detailsPause') : rbEtat === 'regarde' || rbEtat === 'ecrit' ? tr('na.phrase.detailsLecture') : an.bilan && an.bilan.verifier ? tr(an.bilan.verifier === 1 ? 'na.phrase.verifier1' : 'na.phrase.verifierN', { n: an.bilan.verifier }) : tr('na.phrase.details'))
+    : etape === 'details' ? (rbEtat === 'pause' ? tr('na.phrase.detailsPause') : rbEtat === 'regarde' || rbEtat === 'ecrit' ? tr('na.phrase.detailsLecture') : manqueDet.length ? tr('na.phrase.details') : an.bilan && an.bilan.verifier ? tr(an.bilan.verifier === 1 ? 'na.phrase.verifier1' : 'na.phrase.verifierN', { n: an.bilan.verifier }) : tr(an.etat === 'fini' ? 'na.phrase.detailsPrets' : 'na.phrase.details'))
       : etape === 'prix' ? tr('na.phrase.prix') : tr('na.phrase.ou');
   // (27 déc.) « Recommencer » efface TOUT (photos comprises) : une confirmation, puis l'étape 1 vide.
   const recommencer = async () => {
@@ -1423,13 +1456,15 @@ export function Creer({ M, ouverte, onFermer, onCree, global = false, appareil =
     sousTitre={detour.encours ? tr('na.detour.encours') : detour.on && detour.rates ? tr('na.detour.rates', { n: detour.rates }) : tr('na.detour.sous')}
     interrupteur={{ actif: detour.on, onChange: basculerDetour }} attrs={{ 'data-na-detour': detour.on ? 'oui' : 'non', 'data-na-detour-encours': detour.encours ? '1' : '0',
       'data-na-detourees': String(photos.filter((p) => p.detoure).length), 'data-na-detour-rates': String(detour.rates) }}/></Groupe> : null;
+  const ecrireMoi = global ? <EcrireCommeMoi M={M} v={v} poser={poserChamp} attendre={rbEtat === 'regarde' || rbEtat === 'ecrit'} marques={[...MARQUES_CONNUES]}
+          ia={{ permise: iaPermiseParOffre() && chromePermisIci(), ouvrirSession: iaOuvrir, demanderJSON: iaJSON, fermerSession: iaFermer }}/> : null;
   const boutonSuite = qPrix
     ? <Bouton variante="plein" large icone={<Glyphe nom="check" taille={18}/>} onClick={direOuiPrix} attrs={{ 'data-na-prix-oui': String(prixProp.prix) }}>{tr('na.qp.oui', { prix: String(prixProp.prix).replace('.', ',') })}</Bouton>
     : etape === 'ou'
     ? <Bouton variante="plein" large icone={<Glyphe nom="check" taille={18}/>} onClick={reserver} attrs={{ 'data-ea-reserver': '', 'data-na-continuer': 'reserver' }}>{tr('na.creer')}</Bouton>
     : etape === 'details' && rbEtat === 'pause' ? <Bouton variante="plein" large onClick={reprendre} attrs={{ 'data-na-reprendre': '' }}>{tr('na.continuer')}</Bouton>
       : etape === 'details' && (rbEtat === 'regarde' || rbEtat === 'ecrit') ? <Bouton variante="teinte" large onClick={pauseBouton} attrs={{ 'data-na-pause': '' }}>{tr('na.rb.pauseBouton')}</Bouton>
-        : <Bouton variante="plein" large onClick={continuer} attrs={{ 'data-na-continuer': etape, 'data-na-allume': etape === 'details' && an.etat === 'fini' ? '1' : undefined }}>{tr('na.continuer')}</Bouton>;
+        : <Bouton variante={etape === 'photos' && !total ? 'teinte' : 'plein'} large onClick={continuer} attrs={{ 'data-na-continuer': etape, 'data-na-sans-photo': etape === 'photos' && !total ? '' : undefined, 'data-na-allume': etape === 'details' && an.etat === 'fini' ? '1' : undefined }}>{tr(etape === 'photos' && !total ? 'na.continuerSansPhoto' : 'na.continuer')}</Bouton>;
   return (
     <>
     <Feuille ouverte={ouverte} onFermer={onFermer} titre={tr('ea.nouveau')} detente="pleine" attrs={{ 'data-ea-creer': '', 'data-ea-global': global ? '1' : undefined, 'data-na-etape-courante': etape }}
@@ -1448,7 +1483,7 @@ export function Creer({ M, ouverte, onFermer, onCree, global = false, appareil =
           <button type="button" className="na-offre-b" onClick={nouvelleAnnonce} data-na-offre-nouvelle="">{tr('na.offre.nouvelle')}</button>
         </div>) : null}
       {etape === 'photos' ? (<>
-        <Groupe titre={tr('ea.photos')} pied={total > 1 ? tr('ea.grille.pied') : ''} attrs={{ 'data-ea-photos': String(nPrets), 'data-ea-photos-total': String(total) }}>
+        <Groupe titre={tr('ea.photos')} pied={total > 1 ? tr('na.photos.ranger') : ''} attrs={{ 'data-ea-photos': String(nPrets), 'data-ea-photos-total': String(total) }}>
           {total ? <GrillePhotos photos={detour.on ? photos.map((p) => (p.detoure ? { ...p, img: p.detoure, apercu: p.detoure } : p)) : photos} onDeplacer={deplacer} onRetirer={retirer} onCouverture={couverture} onReessayer={reessayer}/> : null}
           {/* (23 déc., créer-une-annonce — Julien) TROIS SOURCES, trois tuiles égales : la galerie, la prise de vue du Studio, ce qui a
               déjà été pris dans Photos (par article). Une tuile entière se touche. */}
@@ -1461,44 +1496,49 @@ export function Creer({ M, ouverte, onFermer, onCree, global = false, appareil =
           ]}/> : null}
           <p className="ea-compte" role="status" aria-live="polite" data-ea-compte-photos="" data-ea-prets={String(nPrets)}>
             {total ? tr('ea.trt.prets', { n: nPrets, total }) : null /* (23 déc.) les tuiles le disent déjà */}</p>
-          <input ref={refPrise} type="file" accept="image/*" capture="environment" multiple hidden onChange={choisir} data-ea-prise=""/>
           <input ref={refFichier} type="file" accept="image/*" multiple hidden onChange={choisir} data-ea-fichiers=""/>
         </Groupe>
-        {detourRangee}
-        <ChoixEtatIA titre={tr('etatia.article')} valeur={etatIA} onChange={choisirEtatIA} defaut={etatDefaut.valeur} onGarder={etatDefaut.garder} attrs={{ 'data-na-etat-ia': '' }}/>
+
         {/* (23 déc., ext-qualite, idée 5) Chaque photo mesurée DANS le navigateur, sans IA (sombre, floue, petite) : un conseil nommé par photo,
             jamais bloquant ; le code de mesure arrive à la demande (src/qualite/PhotosAvantPublier.jsx). */}
         {total ? <PhotosAvantPublier photos={photos.map((p) => (p && (p.img || p.apercu)) || '').filter((x) => typeof x === 'string' && x)}/> : null}
         {/* L'annonce AVANT l'analyse : il sait ce qui va se passer quand il touche « Continuer ». */}
         {/* Le filigrane : posé seul avec Tout VRM (publier est une fonction de Tout VRM) ; sinon UNE ligne et l'offre. */}
-        <InviteFiligrane M={M} moment="prepa"/>
+        <BoutonDictee onTexte={dicter}/>
+        {/* (1er janv. 2027, v20-publier) LES RÉGLAGES DES PHOTOS, sous un pli : l'étape 1 demande des photos, pas six choix. */}
+        {total ? <Pli titre={tr('na.photos.reglages')} sous={[filigraneIci().ok ? tr(marquer ? 'na.photos.r.marque' : 'na.photos.r.sansMarque') : '', tr(detour.on ? 'na.photos.r.detour' : fondUn.fondPropre && filigraneIci().ok ? 'na.photos.r.fond' : 'na.photos.r.original')].filter(Boolean).join(' · ').replace(/^./, (c) => c.toUpperCase())} ouvert={detour.encours} attrs={{ 'data-na-reglages-photos': '' }}>
+        {detourRangee}
+        <ChoixEtatIA repli titre={tr('etatia.article')} valeur={etatIA} onChange={choisirEtatIA} defaut={etatDefaut.valeur} onGarder={etatDefaut.garder} attrs={{ 'data-na-etat-ia': '' }}/>
         {filigraneIci().ok ? <Groupe><Rangee titre={tr('ea.marquer')} sousTitre={tr('ea.marquerSous')} interrupteur={{ actif: marquer, onChange: basculerMarque }} attrs={{ 'data-ea-marquer': marquer ? 'oui' : 'non', 'data-na-filigrane': 'auto' }}/></Groupe>
           : <div className="na-filigrane-offre" data-na-filigrane-offre=""><LigneFiligraneOffre raison={filigraneIci().raison}/></div>}
         {filigraneIci().ok && total ? <FondPropre reglage={fondUn} onChange={setFondUn}/> : null}
+        </Pli> : null}
+        {total ? <InviteFiligrane M={M} moment="prepa"/> : null}
         {guide ? <p className="na-guide" role="status" aria-live="polite" data-na-guide={guide}><Glyphe nom="camera" taille={14}/><span>{tr(guide)}</span></p> : null}
-        <BoutonDictee onTexte={dicter}/>
         {total ? <p className="na-annonce" data-na-annonce=""><Glyphe nom="spark" taille={14}/><span>{tr('na.annonce')}</span></p> : null}
         {global ? <button type="button" className="na-plusieurs" onClick={() => versVrac()} data-na-vrac={total > SEUIL_VRAC ? 'propose' : ''}>{total > SEUIL_VRAC ? tr('na.vrac.propose', { n: total }) : tr('na.rb.plusieurs')}</button> : null}
       </>) : null}
       {etape === 'details' ? (<>
         {nPerdues ? <PhotosPerdues n={nPerdues} onRemettre={remettre} onSans={() => { for (const p of illisibles) retirer(p.cle); setPerdues(0); }}/> : null}
         {total > illisibles.length ? <Galerie photos={photos.filter((p) => (p.img || p.apercu) && !illisibles.includes(p)).map((p) => ({ cle: p.cle, src: srcPhoto(p) }))} lecture={rbEtat === 'regarde'} filigrane={!!marquer && filigraneIci().ok}
-          nom={an.etat === 'encours' ? '' : [v.marque, v.modele].map((x) => String(x || '').trim()).filter(Boolean).join(' ')} mode={motIA} onPrincipale={couverture}/>
+          nom={an.etat === 'encours' ? '' : [nomMarque(v.marque), v.modele].map((x) => String(x || '').trim()).filter(Boolean).join(' ')} mode={motIA} onPrincipale={couverture}/>
           : nPerdues ? null : <p className="na-annonce" data-na-annonce="sans-photo"><Glyphe nom="info" taille={14}/><span>{tr('na.an.sansPhoto')}</span></p>}
         {total ? <button type="button" className="na-photos-modifier" onClick={() => allerA('photos')} data-na-photos-modifier=""><Glyphe nom="image" taille={16}/><span>{tr('na.photos.modifier')}</span></button> : null}
-        {an.etat !== 'avant' ? <BarreRobot etat={rbEtat} mode={motIA} champ={rb.cle || rb.pauseSur} fait={rb.fait} total={rb.total} verifier={an.bilan ? an.bilan.verifier : 0} bilan={an.bilan}/> : null}
-        {an.etat !== 'avant' && motIA === 'ia' ? <IaClair lieu="annonce"/> : null}
+        {an.etat !== 'avant' ? <BarreRobot etat={rbEtat} mode={motIA} champ={rb.cle || rb.pauseSur} fait={rb.fait} total={rb.total} verifier={an.bilan ? an.bilan.verifier : 0} bilan={an.bilan} manque={rbEtat === 'fini' ? manqueDet : []} requis={requisDet.length} onManque={versChamp}/> : null}
         {rbEtat === 'regarde' && an.progres && an.progres.k ? <p className="na-analyse-dit" role="status" data-na-ia-prog={an.progres.k}>{tr('na.ia.prog.' + an.progres.k, { c: an.progres.c || '…' })}</p> : null}
-        {an.dit ? <p className="na-analyse-dit" data-na-sans-ia="">{an.dit}</p> : null}
+        {an.dit && motIA === 'ia' ? <p className="na-analyse-dit" data-na-sans-ia="">{an.dit}</p> : null}
         {an.limiteIa ? <LimiteIa/> : null}
         {rbEtat === 'fini' ? <RepereDefaut defautsVus={auto.defauts} etatIA={etatIA}/> : null}
         {rbEtat === 'fini' && etatIA.mode !== 'toujours' ? <CarteDefauts defauts={auto.defauts} photos={photos.map((p) => p.apercu || p.img)} onDecider={deciderUnDefaut} incoherence={incoherenceEtat(v.etat, auto.defauts, '')}/> : null}
         {compl ? <CompleterIA etat={compl.etat} manquants={compl.manquants} onCompleter={completerIA}/> : null}
-        <ChampsDetails M={M} v={v} poser={poserChamp} poserPlusieurs={poserPlusieurs} marques={marques} vu={vu} actif={ouverte} marqueAConfirmer={marqueAC} rb={an.etat === 'avant' ? null : rbChamps} ordre="robot"/>
-        {detourRangee}
+        <ChampsDetails M={M} v={v} poser={poserChamp} poserPlusieurs={poserPlusieurs} marques={marques} vu={vu} actif={ouverte} marqueAConfirmer={marqueAC} rb={an.etat === 'avant' ? null : rbChamps} ordre={motIA === 'ia' ? 'robot' : 'faits'}/>
+        {ecrireMoi}
+        {an.etat !== 'avant' && motIA === 'ia' ? <IaClair lieu="annonce"/> : null}
+        {an.dit && motIA !== 'ia' && manqueDet.length ? <p className="na-analyse-dit" data-na-sans-ia="">{an.dit}</p> : null}
+        {detourRangee ? <Pli titre={tr('na.photos.reglages')} sous={tr(detour.on ? 'na.photos.r.detour' : 'na.photos.r.original').replace(/^./, (c) => c.toUpperCase())} ouvert={detour.encours} attrs={{ 'data-na-detour-pli': '' }}>{detourRangee}</Pli> : null}
         {an.etat === 'fini' && motIA !== 'ia' ? <Pourquoi attrs={{ 'data-na-pourquoi-ia': motIA }}>{tr(motIA === 'ia' ? 'av.pourquoi' : 'av.pourquoiSans')}</Pourquoi> : null}
       </>) : null}
-      {etape === 'prix' ? <>{qPrix ? null : <PrixPropose p={prixProp} tape={!!String(v.prix || '').trim()} onPrendre={(x) => { poserChamp('prix', String(x)); setMarques((o) => ({ ...o, prix: 'sur' })); }}/>}<ChampsPrix sansPrix={qPrix && !prixOuvert} v={v} poser={poserChamp} marques={marques} vu={vu} propose={null}/></> : null}
+      {etape === 'prix' ? <>{!qPrix && prixProp && prixProp.prix != null ? <PrixPropose p={prixProp} tape={!!String(v.prix || '').trim()} onPrendre={(x) => { poserChamp('prix', String(x)); setMarques((o) => ({ ...o, prix: 'sur' })); }}/> : null}<ChampsPrix sansPrix={qPrix && !prixOuvert} v={v} poser={poserChamp} marques={marques} vu={vu} propose={null}/>{!qPrix && prixProp && prixProp.prix == null ? <PrixPropose p={prixProp}/> : null}</> : null}
       {etape === 'ou' ? (<>
         {nePlus ? <NePlusDemander onRepondre={repondreNePlus}/> : null}
         {seul && seul.geste === 'brouillon' ? <p className="na-note na-seul" role="status" data-na-seul="brouillon" data-na-seul-champ={seul.champ}>{tr(seul.raison === 'doute' ? 'na.seul.brouillonDoute' : 'na.seul.brouillon', { champ: tr('ea.pret.champ.' + (seul.champ === 'defauts' || seul.champ === 'prix' || seul.champ === 'photos' || seul.champ === 'categorie' || seul.champ === 'marque' || seul.champ === 'taille' || seul.champ === 'etat' || seul.champ === 'titre' || seul.champ === 'description' || seul.champ === 'couleurs' || seul.champ === 'colis' ? seul.champ : 'prix')) })}</p> : null}
@@ -1513,12 +1553,12 @@ export function Creer({ M, ouverte, onFermer, onCree, global = false, appareil =
           {prixProp ? <PrixPropose p={prixProp} tape/> : null}
           <BoutonDictee onTexte={dicter}/>
         </>) : null}
-        <Groupe><Rangee titre={tr('na.langueSite')} sousTitre={tr('na.langueSiteSous')} interrupteur={{ actif: M.load(CLE_LANGUE_SITE, false) === true, onChange: (x) => { M.save(CLE_LANGUE_SITE, !!x); setAuto((o) => ({ ...o })); } }} attrs={{ 'data-na-langue-site': M.load(CLE_LANGUE_SITE, false) === true ? 'oui' : 'non' }}/></Groupe>
-        <ChoixOu M={M} ou={ou} onChange={setOu} actif={ouverte} titre={tr('ea.ou.compte')}/>
+        <ChoixOu M={M} ou={ou} onChange={setOu} actif={ouverte} titre={tr('ea.ou.compte')} direct/>
         <div className="na-carte na-sites" data-na-groupe="sites" data-na-manque={manqueOu.join(',')}>
           <SectionSites M={M} sites={v.sites} onSites={(site, part) => setV((o) => ({ ...o, sites: { ...(o.sites || {}), [site]: part } }))}
             vinted={{ pret: !manqueOu.length, manque: manqueOu, nom: manqueOu.length ? tr('atvp.champ.' + manqueOu[0]) : '' }} onVinted={() => { if (manqueOu.length) allerA(etapeDe(manqueOu[0])); }}/>
         </div>
+        <Groupe><Rangee titre={tr('na.langueSite')} sousTitre={tr('na.langueSiteSous')} interrupteur={{ actif: M.load(CLE_LANGUE_SITE, false) === true, onChange: (x) => { M.save(CLE_LANGUE_SITE, !!x); setAuto((o) => ({ ...o })); } }} attrs={{ 'data-na-langue-site': M.load(CLE_LANGUE_SITE, false) === true ? 'oui' : 'non' }}/></Groupe>
         <SuggestionChrome M={M}/>
       </>) : null}
       {raison ? <p className="ea-raison" role="status" data-ton="ambre">{raison}</p> : null}
@@ -1527,7 +1567,7 @@ export function Creer({ M, ouverte, onFermer, onCree, global = false, appareil =
           (un toucher mène à l'étape). Au téléphone, l'écran garde ses étapes : cette colonne n'y est pas affichée. */}
       {total || String(v.titre || '').trim() ? <aside className="na-cote" data-na-apercu="" aria-label={tr('na.apercu')}>
         <div className="na-cote-carte"><p className="na-cote-tete">{tr('na.apercu')}</p>
-          <Apercu photo={(() => { const p = photos.find((x) => !illisibles.includes(x) && (x.img || x.apercu)); return p ? srcPhoto(p) : ''; })()} titre={v.titre || ''} prix={v.prix || null} marque={v.marque || ''} taille={v.taille || ''} description={v.description || ''}/></div>
+          <Apercu photo={(() => { const p = photos.find((x) => !illisibles.includes(x) && (x.img || x.apercu)); return p ? srcPhoto(p) : ''; })()} titre={ficheOu.titre} prix={v.prix || null} marque={v.marque || ''} taille={v.taille || ''} description={ficheOu.description}/></div>
         <div className="na-cote-carte"><p className="na-cote-tete">{tr('na.reste')}</p>
           {manqueOu.length ? <ul className="na-reste" data-na-reste={manqueOu.join(',')}>{manqueOu.map((k) => <li key={k}><button type="button" className="na-reste-champ" onClick={() => allerA(etapeDe(k))} data-na-reste-champ={k}><span>{tr('atvp.champ.' + k)}</span><Glyphe nom="chevron" taille={14}/></button></li>)}</ul>
             : <p className="na-reste-fini"><Glyphe nom="check" taille={16}/><span>{tr('na.resteFini')}</span></p>}</div>
@@ -1649,7 +1689,9 @@ function Article({ M, f, vignette, etat, onFermer, maj, aConfirmerVinted = false
   // L'état sur chaque site (src/enAttente.js `etatsSitesFiche`) et les propositions d'ailleurs (photo proche, SON toucher).
   const lu = sites || {};
   const relies = { leboncoin: new Set(Object.keys(M.load('vrm_lbc_liens', {}) || {})), vestiaire: new Set(Object.keys((M.vcCarte ? M.vcCarte('vrm_vc_liens') : M.load('vrm_vc_liens', {})) || {})) };
-  const props = sites ? propositionsAutresSites({ fiche: f, empreintesSites: lu.empreintes || {}, relies }) : [];
+  // (1er janv. 2027) Une annonce d'un site CACHÉ (30 déc., Julien : « rien de visuellement présent », src/plateformesVisibles.js) n'est pas proposée :
+  // « C'est l'annonce Vestiaire Collective… » s'affichait encore ici. Ses liens déjà posés ne bougent pas.
+  const props = sites ? filtrerVisibles(propositionsAutresSites({ fiche: f, empreintesSites: lu.empreintes || {}, relies }), (x) => x.site) : [];
   const etats = etatsSitesFiche(f, { cle: etat.cle, vus: { vinted: etat.portesVinted.has(k), leboncoin: lu.leboncoin ? lu.leboncoin.ids : null, vestiaire: lu.vestiaire ? lu.vestiaire.ids : null, ebay: lu.ebay || null, ebayIds: lu.ebayIds || null },
     aConfirmer: { vinted: aConfirmerVinted, leboncoin: props.some((x) => x.site === 'leboncoin'), vestiaire: props.some((x) => x.site === 'vestiaire') } });
   const prixEnr = () => { const n = Number(String(prix).replace(',', '.').trim()); const v = Number.isFinite(n) && n > 0 && n < 100000 ? Math.round(n * 100) / 100 : undefined; if (v !== f.prix) modifier({ prix: v }); };

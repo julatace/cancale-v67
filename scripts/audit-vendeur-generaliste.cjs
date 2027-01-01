@@ -73,6 +73,7 @@ const PERMIS = [
   ['src/publier/annonceVinted.js', /^' pointure '$|^'taille pointure'$/, 'mot-clé « pointure » d’une catégorie chaussure seulement ; vocabulaire permis des mots-clés'],
   ['src/operations/Operations.jsx', /Pointure/, 'le même critère de veille eBay (Organisation, retirée du menu)'],
   ['src/operations/metier.js', /Pointure attendue/, 'la validation du critère de veille eBay'],
+  ['src/i18n/langues/fr/reponsesIA.js', /^"rac\.sujet\.pointure": "la pointure",?$/, 'le sujet « pointure » d’une question d’acheteur : posé seulement quand SA question parle de pointure (raSait, src/reponseAcheteur.js)', 'ligne'],
   ['src/verifAnnonce.js', /Remplis la pointure/, 'jugé seulement pour Sneakers (`champsFacultatifs`)'],
   ['src/vocabulaireVendeur.js', /./, 'la source des exemples : ceux de Sneakers y vivent'],
   ['src/profilVendeur.js', /./, 'la tuile « Sneakers » et la règle du mot'],
@@ -242,6 +243,7 @@ async function verifier(racine, { muet = false } = {}) {
         if (rel === 'src/liaisonAchat.js' && x === "'air jordan'" && /^US_EU\.jordan = US_EU\.nike; US_EU\['air jordan'\] = US_EU\.nike;$/.test(l.trim())) continue;   // (26 nov.) clé de la table des pointures US→EU par marque (lecture d'un titre), pas un exemple
         if (rel === 'src/ebay/titre.js' && x === "'air jordan'" && /^const motsMarque = .*\['air jordan', 'jordan'\]/.test(l.trim())) continue;   // (9 déc.) mots de la marque RETIRÉS d'un titre (lecture), pas un exemple
         if (rel === 'src/FacturePro.jsx' && /^'Nike Air Max 90 — taille 42 \(exemple\)'$/.test(x) && /deps\.vendActuel\(\) !== 'sneakers'/.test(l0(f))) continue;   // remplacé hors Sneakers
+        if (rel === 'src/accueil/FilmVente.jsx' && /^const NEUVE = \['nike-air-max-90-blanche', 'Nike Air Max 90 · 39'\];$/.test(l.trim())) continue;   // (1er janv.) la démo PUBLIQUE de l'accueil (comme accueil-demo.js) : le nom est celui de SA photo (audit-exemple-complet H1, b6bfb97409 : une « veste en jean » portait une photo de basket)
         marques.push(`${rel}:${i + 1} ${x.slice(0, 90)}`);
       }
     });
@@ -268,7 +270,7 @@ async function verifier(racine, { muet = false } = {}) {
   dit((/phraseEcranPour\(cle, p\.vend \|\| vendActuel\(\)\)/.test(app) || (/phraseEcranLangue\(cle, p\.vend \|\| vendActuel\(\), langueCourante\(\), tr\)/.test(app) && /: phraseEcranPour\(cle, vend\)\);/.test(lire('src/phrasesEcran.js')))) && /garage: 'Où est rangé chaque article/.test(lire('src/phrasesEcran.js')), 'B3 la phrase d’Annonces et de Stock suit ce qu’il vend');
   dit(/questionVendsAOuvrir\(\{/.test(app) && /setConfigSeule\('vends'\)/.test(app), 'B4 la question « Tu vends quoi ? » s’ouvre seule, une fois');
   const st = sansCom(lire('src/ecrans/Stock.jsx'));
-  dit(/StatBox label=\{motsStock\.noms/.test(st) && /exemple=\{exemplesStock\.emballage\}/.test(st) && !/Boîte à chaussures/.test(sansCom(lire('src/EmballagesCarte.jsx'))), 'B5 Stock : « Paires » / « Articles » et l’emballage proposé suivent ce qu’il vend');
+  dit((/StatBox label=\{motsStock\.noms/.test(st) || /StatBox label=\{tr\('stock\.articlesTitre'\)\}/.test(st) /* 11 déc. : « article » pour tous */) && /exemple=\{exemplesStock\.emballage\}/.test(st) && !/Boîte à chaussures/.test(sansCom(lire('src/EmballagesCarte.jsx'))), 'B5 Stock : « Paires » / « Articles » et l’emballage proposé suivent ce qu’il vend');
   dit(/^  c\.groupes = c\.groupes\.map\([^\n]*enArticles\(k\.question\)/m.test(sansCom(lire('src/ATrancher.jsx'))) && /titre: 'Annonces', cles: \['supprimes-vinted'/.test(lire('src/aTrancher.js')), 'B6 À trancher : « article » pour tous (11 déc.), le groupe s’appelle « Annonces »');
   // (11 déc., article-pas-paire) le MOT est « article » pour tous ; les portes des FONCTIONS Sneakers lisent le vrai
   // profil par `vendReel()` (`vendCourant()` rend désormais le mot de tous dans l'app).
@@ -312,7 +314,7 @@ async function verifier(racine, { muet = false } = {}) {
     // (23 déc.) « N° à écrire » a été retiré le 11 déc. : la même phrase vit dans « N° à vérifier » (src/aTrancher.js).
     ['src/aTrancher.js', '« sur leurs cartons » remis', "à vérifier là où ${pl(n, 'l’article est rangé', 'les articles sont rangés')}`", "à vérifier sur ${pl(n, 'son carton', 'leurs cartons')}`"],
     ['src/PreparerColis.jsx', '« vérifie sur son carton » remis', '`Le N°${n} est à vérifier là où l’article est rangé.`', '`Le N°${n} est à vérifier sur son carton.`'],
-    ['src/ecrans/Stock.jsx', 'Stock : « Paires » pour tous', '<StatBox label={motsStock.noms.charAt(0).toUpperCase() + motsStock.noms.slice(1)} value={counts.all}/>', '<StatBox label="Paires" value={counts.all}/>'],
+    ['src/ecrans/Stock.jsx', 'Stock : « Paires » pour tous', "<StatBox label={tr('stock.articlesTitre')} value={counts.all}/>", '<StatBox label="Paires" value={counts.all}/>'],
     ['src/ebayRecherche.jsx', 'eBay : « ex. salomon xt-6 » pour tous', "placeholder={sn ? 'ex. salomon xt-6' : (exemple || 'ex. lampe vintage').replace(/^ex : /, 'ex. ')}", 'placeholder="ex. salomon xt-6"'],
     ['src/ecrans/Compta.jsx', 'facture : « Adidas Spezial » pour tous', "placeholder={vendActuel()==='sneakers' ? tr('compta.exAdidasSpezial') : exemplesActuels().achat}", "placeholder={tr('compta.exAdidasSpezial')}"],
     ['src/composants/Illustration.jsx', 'la basket des états vides pour tous', "return n === 'basket' && vend !== 'sneakers' ? 'etiquette' : n;", 'return n;'],

@@ -201,6 +201,7 @@ function articlePropre(a) {
   if (a.envoye) out.envoye = true;
   if (a.marques && typeof a.marques === 'object') { const m = {}; for (const [k, v] of Object.entries(a.marques)) if (CHAMPS_GARDES.includes(k) && (v === 'sur' || v === 'verifier')) m[k] = v; out.marques = m; }
   if (a.edite && typeof a.edite === 'object') out.edite = { titre: !!a.edite.titre, description: !!a.edite.description };
+  if (a.question && typeof a.question === 'object' && s(a.question.type)) out.question = { type: s(a.question.type).slice(0, 20) };   // (1er janv.) sinon « prêt » sur un autre appareil sans l'avoir regardée
   if (a.suivi && typeof a.suivi === 'object') out.suivi = { etat: s(a.suivi.etat).slice(0, 20), raison: s(a.suivi.raison).slice(0, 160) };
   if (['ia', 'regles'].includes(a.mode)) out.mode = a.mode;
   if (['ia', 'regles', 'modele'].includes(a.descPar)) out.descPar = a.descPar;

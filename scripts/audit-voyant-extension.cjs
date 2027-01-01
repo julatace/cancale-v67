@@ -137,11 +137,11 @@ async function charger() {
 
   // ── V12–V14. L'écran rend la règle, rien d'autre ; aucune couleur interdite ─────────────────────────────────
   {
-    const jsx = fs.readFileSync(path.join(DIR, 'VoyantExtension.jsx'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:'"`])\/\/[^\n]*/g, '$1');
-    dit(/data-voyant-ok=\{t\.ok \?/.test(jsx) && !/peutAgir\s*\(/.test(jsx) && !/\bok\s*:/.test(jsx), 'V12 l’écran affiche `t.ok` de la règle et ne juge rien lui-même (aucun peutAgir, aucun `ok:` à part)');
-    const css = fs.readFileSync(path.join(DIR, 'voyant.css'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
+    const jsx = ['VoyantExtension.jsx', 'FeuilleVoyant.jsx', 'RangeeCompte.jsx'].map((f) => fs.readFileSync(path.join(DIR, f), 'utf8')).join('\n').replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:'"`])\/\/[^\n]*/g, '$1');
+    dit(/data-voyant-ok=\{t\.ok \?/.test(jsx) && !/peutAgir\s*\(/.test(jsx) && !/\bok\s*:(?!\s*tr\()/.test(jsx) /* `ok: tr(…)` : le mot du bouton d'une confirmation, pas un verdict */, 'V12 l’écran affiche `t.ok` de la règle et ne juge rien lui-même (aucun peutAgir, aucun `ok:` à part)');
+    const css = ['voyant.css', 'feuille-voyant.css'].map((f) => fs.readFileSync(path.join(DIR, f), 'utf8')).join('\n').replace(/\/\*[\s\S]*?\*\//g, '');
     const couleurs = css.match(/#[0-9a-f]{3,8}\b|rgba?\([^)]*\)|\b(?:red|orange|purple|violet)\b/gi) || [];
-    dit(couleurs.length === 0, 'V13 voyant.css : aucune couleur en dur (jetons --n-* seulement : ni rouge, ni orange, ni violet)', couleurs.join(' '));
+    dit(couleurs.length === 0, 'V13 voyant.css et feuille-voyant.css : aucune couleur en dur (jetons --n-* seulement : ni rouge, ni orange, ni violet)', couleurs.join(' '));
     dit(/min-height:\s*44px/.test(css) && !/\[data-voyant-forme="tete"\]\s*\{[^}]*\bwidth:/.test(css) && /\.n-voyant-relus\s*\{[^}]*height:\s*24px/.test(css),
       'V14 tailles FIXES : bouton 44 px de haut, en tête le rond de la tête (aucune largeur à lui : 3 ronds de 38 au plus), ligne d’Annonces 24 px (rien ne bouge)');
   }

@@ -138,11 +138,13 @@ function PageOffre({ offre, choix, setChoix, abo }) {
 // ── 2. L'extension ─────────────────────────────────────────────────────────────────────────
 // (12 déc., Julien : « Ne fais pas ces tutos pour installer l'extension. Je vais bientôt la mettre dans Google Chrome. »)
 // Plus AUCUN pas à pas (ni rangées numérotées, ni images) : LE plein de la page, « Ajouter l'extension » (src/extensionLien.js).
-function valeurExtension(ext) {
+function valeurExtension(ext, aBrancher = false) {
   if (ext.etat === 'fait') return tr('dm.ext.repond');
   if (ext.etat === 'inutile') return tr('dm.etat.inutile');
   if (ext.etat === 'encours') return tr('dm.ext.verif');
   if (ext.etat === 'passu') return tr('dm.etat.passu');
+  // (1er janv.) « Pas encore là » au-dessus de « pas encore branchée » : elle EST là.
+  if (aBrancher) return tr('dm.ext.aBrancher');
   return tr('dm.ext.absente');
 }
 // (17 déc., brancher-sites — audit UX S1.1) Les sites COCHÉS qui ne se lisent qu'avec l'extension (Vinted, Leboncoin, Vestiaire),
@@ -160,7 +162,7 @@ function PageExtension({ ext, navExt, inst, pageExt, onBrancher, onDetails, onEb
   return (
     <>
       <Groupe titre={tr('dm.ext.groupeIci')} attrs={{ 'data-dm-ext-etat': ext.etat, 'data-dm-ext-code': ext.code || '', 'data-dm-nav': inst.nav, 'data-dm-mode': inst.mode }}>
-        <Rangee titre={tr('dm.ext.dans', { nav: nom })} sousTitre={phrase} sousLignes={2} valeur={valeurExtension(ext)} valeurForte={ext.etat === 'fait'}
+        <Rangee titre={tr('dm.ext.dans', { nav: nom })} sousTitre={phrase} sousLignes={2} valeur={valeurExtension(ext, !!navExt && navExt.geste === 'brancher')} valeurForte={ext.etat === 'fait'}
           ton={ext.etat === 'afaire' ? 'ambre' : 'neutre'} attrs={{ 'data-dm-ext-ligne': '', role: 'status' }}/>
         {navExt && navExt.geste === 'brancher' && onBrancher ? <Rangee titre={tr('dm.ext.brancher')} fin="chevron" onClick={onBrancher} attrs={{ 'data-dm-brancher': '' }}/> : null}
         {onDetails ? <Rangee titre={tr('dm.ext.details')} fin="chevron" onClick={onDetails} attrs={{ 'data-dm-ext-details': '' }}/> : null}
@@ -172,7 +174,9 @@ function PageExtension({ ext, navExt, inst, pageExt, onBrancher, onDetails, onEb
             valeur={tr(ext.etat === 'fait' ? 'dm.ext.besoin.pret' : 'dm.ext.besoin.val')} valeurForte={ext.etat === 'fait'} attrs={{ 'data-dm-ext-site': x }}/>)}
         </Groupe>
       ) : null}
-      {ext.etat !== 'fait' ? <SansExtension onEbay={onEbay} onImporter={onImporter}/> : null}
+      {/* (30 déc., Julien : « un pop-up pour voir comment vendre sur eBay, alors que j'ai pas sélectionné eBay ») eBay n'est proposé
+          ici QUE s'il l'a coché : un site qu'il n'a pas choisi n'apparaît nulle part dans son démarrage. */}
+      {ext.etat !== 'fait' ? <SansExtension onEbay={(sites || []).includes('ebay') ? onEbay : null} onImporter={onImporter}/> : null}
     </>
   );
 }
@@ -218,7 +222,7 @@ function PasImage({ cle }) {
       {vise(110, 9, 17, 14)}<rect x="14" y="34" width="60" height="5" rx="2" className="dm-pi-ligne"/><rect x="14" y="46" width="44" height="5" rx="2" className="dm-pi-ligne"/></>,
     fenetre: <>{fen}<rect x="40" y="32" width="80" height="48" rx="7" className="dm-pi-feuille"/><rect x="48" y="40" width="13" height="13" rx="3.5" className="dm-pi-icone"/><path d="M51 44l3.5 5 3.5-5" className="dm-pi-trait dm-pi-sur-icone"/>
       <rect x="66" y="43" width="40" height="5" rx="2" className="dm-pi-ligne"/><rect x="92" y="66" width="20" height="7" rx="3.5" className="dm-pi-plein"/>{vise(89, 63, 26, 13)}</>,
-    fichier: <><rect x="6" y="8" width="148" height="84" rx="9" className="dm-pi-fond"/><rect x="6" y="8" width="148" height="12" rx="6" className="dm-pi-adresse"/>
+    menuFichier: <><rect x="6" y="8" width="148" height="84" rx="9" className="dm-pi-fond"/><rect x="6" y="8" width="148" height="12" rx="6" className="dm-pi-adresse"/>
       <rect x="14" y="12" width="8" height="4" rx="2" className="dm-pi-ligne"/>{vise(25, 9, 22, 10)}<rect x="28" y="12" width="16" height="4" rx="2" className="dm-pi-plein"/><rect x="52" y="12" width="12" height="4" rx="2" className="dm-pi-ligne"/>
       <rect x="26" y="22" width="56" height="44" rx="5" className="dm-pi-feuille"/>{[0, 1].map((k) => <rect key={k} x="31" y={28 + k * 8} width="40" height="4" rx="2" className="dm-pi-ligne"/>)}
       {vise(28, 46, 52, 11)}<rect x="32" y="49.5" width="38" height="4" rx="2" className="dm-pi-plein"/></>,
@@ -229,9 +233,28 @@ function PasImage({ cle }) {
   };
   return <svg className="dm-pi" viewBox="0 0 160 100" role="img" aria-hidden="true" data-dm-pas-image={cle}>{dessins[cle] || fen}</svg>;
 }
+// (31 déc., revue, constat 1) LE ZIP PRIS : « Ajouter l'extension » donnait un fichier et plus rien. Dès le toucher, les pas qui restent
+// s'ouvrent, le premier est coché, et la page dit qu'elle attend l'extension (l'étape se coche quand le pont la VOIT). Gardé pour cet onglet :
+// revenir de la page des extensions retrouve les pas ouverts. Fiche de la boutique posée ⇒ mode « boutique », rien de tout cela.
+const CLE_ZIP_PRIS = 'vrm_zip_pris', EVT_ZIP_PRIS = 'vrm:zip-pris';
+const zipPris = () => { try { return sessionStorage.getItem(CLE_ZIP_PRIS) === '1'; } catch (_) { return false; } };
+const noterZipPris = () => { try { sessionStorage.setItem(CLE_ZIP_PRIS, '1'); } catch (_) { /* navigation privée */ } try { window.dispatchEvent(new Event(EVT_ZIP_PRIS)); } catch (_) { /* hors navigateur */ } };
+function useZipPris() {
+  const [v, setV] = React.useState(zipPris);
+  React.useEffect(() => { const f = () => setV(true); window.addEventListener(EVT_ZIP_PRIS, f); return () => window.removeEventListener(EVT_ZIP_PRIS, f); }, []);
+  return v;
+}
+function CopierPage({ page }) {
+  const [dit, setDit] = React.useState('');
+  const copier = async () => { try { await navigator.clipboard.writeText(page); setDit('ok'); } catch (_) { setDit('ko'); } };
+  return <button type="button" className="dm-copier" onClick={copier} data-dm-copier={dit || 'pret'}>{tr(dit === 'ok' ? 'dm.zip.copie' : dit === 'ko' ? 'dm.zip.pasCopie' : 'dm.zip.copier')}</button>;
+}
 function PasAPas({ pas, nav }) {
-  const replie = pasReplies(pas);
-  const [ouvert, setOuvert] = React.useState(false);
+  const replie = pasReplies(pas), pris = useZipPris() && !!pas && pas.includes('telecharger');
+  const [ouvert0, setOuvert] = React.useState(false);
+  const ouvert = ouvert0 || pris;
+  const refPas = React.useRef(null), avant = React.useRef(pris);
+  React.useEffect(() => { if (pris && !avant.current && refPas.current) { avant.current = true; const calme = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches; refPas.current.scrollIntoView({ block: 'start', behavior: calme ? 'auto' : 'smooth' }); } }, [pris]);
   if (!pas || !pas.length) return null;
   // (24 déc.) Le zip : le pas-à-pas technique se replie derrière un geste ; « Ajouter l’extension » (le plein) reste LE geste.
   if (replie && !ouvert) {
@@ -242,12 +265,17 @@ function PasAPas({ pas, nav }) {
     );
   }
   return (
-    <Groupe titre={tr('dm.pas.groupe')} attrs={{ 'data-dm-pas': pas.join(',') }}>
-      {pas.map((k, i) => <div key={k} className="dm-pas" data-dm-pas-etape={k}>
-        <PasImage cle={k}/>
-        <p className="dm-pas-texte"><span className="dm-num" aria-hidden="true">{i + 1}</span>{tr('dm.pas.' + k, { nav: nav || 'Chrome', page: pageExtensionsIci() })}</p>
-      </div>)}
-    </Groupe>
+    <div ref={refPas} className={pris ? 'dm-pas-pris' : undefined} data-dm-zip={pris ? 'pris' : undefined}>
+      <Groupe titre={tr('dm.pas.groupe')} attrs={{ 'data-dm-pas': pas.join(',') }}>
+        {pas.map((k, i) => (pris && k === 'telecharger'
+          ? <div key={k} className="dm-pas-fait" role="status" data-dm-pas-etape={k} data-dm-pas-fait=""><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M5 12.5l4.2 4.2L19 7" pathLength="1" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round"/></svg><b>{tr('dm.zip.pris')}</b></div>
+          : <div key={k} className="dm-pas" data-dm-pas-etape={k}>
+            <PasImage cle={k}/>
+            <div className="dm-pas-texte"><span className="dm-num" aria-hidden="true">{i + 1}</span><span>{tr('dm.pas.' + k, { nav: nav || 'Chrome', page: pageExtensionsIci() })}{k === 'extensions' ? <CopierPage page={pageExtensionsIci()}/> : null}</span></div>
+          </div>))}
+      </Groupe>
+      {pris ? <p className="dm-attend" role="status" data-dm-attend=""><span className="pl-pouls is-actif" aria-hidden="true"/>{tr('dm.zip.attend')}</p> : null}
+    </div>
   );
 }
 
@@ -281,7 +309,7 @@ function PageEcran({ mode, resultat = null }) {
       ) : (
         <Groupe titre={tr('dm.ecran.comment')} attrs={{ 'data-dm-ecran-pas': pas.join(',') }} pied={tr(tel ? 'dm.ecran.pied.tel' : 'dm.ecran.pied.ordi')}>
           {pas.map((k, i) => <div key={k} className="dm-pas" data-dm-pas-etape={k}>
-            <PasImage cle={k}/>
+            <PasImage cle={k === 'fichier' ? 'menuFichier' : k}/>
             <p className="dm-pas-texte"><span className="dm-num" aria-hidden="true">{i + 1}</span><span>{tr('dm.ecran.p.' + k)}</span></p>
           </div>)}
         </Groupe>
@@ -439,31 +467,23 @@ function PagePret({ etats, aFaire, onAller, onImporter, telephone = false, sites
             onClick={fait(etats[e]) ? null : () => onAller(e)} attrs={{ 'data-dm-reste': e, 'data-etat': etats[e] ? etats[e].etat : 'afaire' }}/>
         ))}
       </Groupe>
-      {/* (21 déc., premier lancement) L'étiquetage n'est plus une étape comptée : il se choisit ici, quand il veut. */}
-      {/* (24 déc.) VRM sur l'écran d'accueil, pas encore montrée (à l'ordinateur sans invite, elle n'est jamais poussée) : une rangée. */}
-      {etats.etiquetage || (etats.ecran && etats.ecran.etat === 'afaire') ? (
-        <Groupe titre={tr('pl.pret.plusTard')}>
+      {/* (1er janv.) UN seul groupe « Quand tu veux » pour tout ce qui n'est pas une étape (cinq groupes d'une rangée avant) :
+          VRM sur l'écran d'accueil (24 déc., jamais poussée à l'ordinateur sans invite), l'étiquetage (21 déc.), son tableur
+          (11 déc., une première donnée même sans extension) et le premier import, qui se fait SEUL (10 déc.) : tant qu'il n'a pas
+          commencé il ne porte aucun « À faire », ce n'est pas à lui de le faire. */}
+      {etats.etiquetage || (etats.ecran && etats.ecran.etat === 'afaire') || import12 || onImporter ? (
+        <Groupe titre={tr('pl.pret.plusTard')} attrs={{ 'data-dm-plus-tard': '' }}>
           {etats.ecran && etats.ecran.etat === 'afaire' ? <Rangee titre={tr('dm.court.ecran')} sousTitre={tr('dm.ecran.phrase')} fin="chevron"
             onClick={() => onAller('ecran')} attrs={{ 'data-dm-reste': 'ecran', 'data-etat': 'afaire' }}/> : null}
-          {etats.etiquetage ? <Rangee titre={tr('dm.court.etiquetage')} sousTitre={tr('dm.sommaire.etiquetage')} sousLignes={2} pastille={<EtatEtape x={etats.etiquetage}/>} fin="chevron"
+          {etats.etiquetage ? <Rangee titre={tr('dm.court.etiquetage')} sousTitre={tr('dm.sommaire.etiquetage')} sousLignes={2} pastille={fait(etats.etiquetage) ? <EtatEtape x={etats.etiquetage}/> : null} fin="chevron"
             onClick={() => onAller('etiquetage')} attrs={{ 'data-dm-reste': 'etiquetage', 'data-etat': etats.etiquetage.etat }}/> : null}
-        </Groupe>
-      ) : null}
-      {/* (10 déc.) Le premier import se fait seul : dit ici, jamais compté comme une étape. */}
-      {import12 ? (
-        <Groupe titre={tr('dm.pret.seul')}>
-          <Rangee titre={tr('dm.court.historique')} sousTitre={tr('dm.sommaire.historique')} sousLignes={2} pastille={<EtatEtape x={h}/>} fin="chevron"
-            onClick={() => onAller('historique')} attrs={{ 'data-dm-import': h.etat }}/>
+          {onImporter ? <Rangee titre={tr('dm.sans.importer')} sousTitre={tr('dm.sans.importerSous')} fin="chevron" onClick={onImporter} attrs={{ 'data-dm-sans': 'importer', 'data-dm-premiere': '' }}/> : null}
+          {import12 ? <Rangee titre={tr('dm.court.historique')} sousTitre={tr('dm.sommaire.historique')} sousLignes={2} pastille={h && h.etat === 'afaire' ? null : <EtatEtape x={h}/>} fin="chevron"
+            onClick={() => onAller('historique')} attrs={{ 'data-dm-import': h ? h.etat : '' }}/> : null}
         </Groupe>
       ) : null}
       {/* (22 déc., parcours-inconnu, Julien) Les fonctions IA : ordinateur avec Chrome, dit ici, une fois. */}
       <IaOrdinateur telephone={telephone}/>
-      {/* (11 déc., accueil-vendeurs) Une première donnée réelle tout de suite, même sans extension : son tableur. */}
-      {onImporter ? (
-        <Groupe titre={tr('dm.premiere.groupe')} attrs={{ 'data-dm-premiere': '' }}>
-          <Rangee titre={tr('dm.sans.importer')} sousTitre={tr('dm.sans.importerSous')} fin="chevron" onClick={onImporter} attrs={{ 'data-dm-sans': 'importer' }}/>
-        </Groupe>
-      ) : null}
     </>
   );
 }
@@ -477,6 +497,7 @@ export default function Demarrage({
   plateformesDepart = [], etiquetage = null, prenom = '', accueil = false, accueilForce = false, onAccueil = null, email = '', donnees = null, abo = null, resultat = null,
   onAller, onPlusTard, onFin, onGeste = null, onChoisirPlateformes, onChoisirOffre = null, onPayer = null, onBrancher, onExemple, onEbay, onDetailsExtension, onImporter = null,
 }) {
+  const zipDeja = useZipPris();   // (31 déc.) le paquet est déjà téléchargé dans cet onglet
   useLangue();
   const [choix, setChoix] = React.useState(() => (plateformesDepart && plateformesDepart.length ? plateformesDepart : ['vinted']));
   const [erreur, setErreur] = React.useState('');
@@ -551,7 +572,7 @@ export default function Demarrage({
     if (navExt && navExt.geste === 'brancher' && onBrancher) plein = { libelle: tr('dm.ext.brancher'), faire: onBrancher };
     // (12 déc.) UN bouton, le même mot partout : « Ajouter l'extension » — la fiche de la boutique, sinon le paquet.
     else if (inst.mode === 'boutique') plein = { libelle: tr('dm.ext.ajouter'), href: inst.lien, nouvel: true, attrs: { 'data-ajouter-extension': 'boutique' } };
-    else if (inst.mode === 'zip') plein = { libelle: tr('dm.ext.ajouter'), href: inst.lien || LIENS_EXTENSION.zip, telecharger: true, attrs: { 'data-ajouter-extension': 'paquet' } };
+    else if (inst.mode === 'zip') plein = { libelle: tr(zipDeja ? 'dm.zip.encore' : 'dm.ext.ajouter'), href: inst.lien || LIENS_EXTENSION.zip, telecharger: true, onClic: noterZipPris, secondaire: zipDeja, attrs: { 'data-ajouter-extension': 'paquet', 'data-dm-zip-encore': zipDeja ? '' : undefined } };
     else if (inst.mode === 'orion') plein = { libelle: tr('dm.ext.fichierOrion'), href: inst.lien };
     else if (inst.mode === 'orion-app') plein = { libelle: tr('dm.ext.installerOrion'), href: inst.lien, nouvel: true };
   }
@@ -621,7 +642,7 @@ export default function Demarrage({
       <footer className="dm-pied">
         <div className="dm-colonne">
           {plein.href
-            ? <a className="n-bouton dm-plein" data-n-variante="plein" data-pn-plein="" {...(plein.attrs || {})} href={plein.href} {...(plein.telecharger ? { download: '' } : {})} {...(plein.nouvel ? { target: '_blank', rel: 'noopener' } : {})}><span className="n-bouton-libelle">{plein.libelle}</span></a>
+            ? <a className="n-bouton dm-plein" data-n-variante={plein.secondaire ? 'teinte' : 'plein'} data-pn-plein="" {...(plein.attrs || {})} href={plein.href} onClick={plein.onClic} {...(plein.telecharger ? { download: '' } : {})} {...(plein.nouvel ? { target: '_blank', rel: 'noopener' } : {})}><span className="n-bouton-libelle">{plein.libelle}</span></a>
             : <Bouton variante="plein" chargement={occupe} onClick={plein.faire} attrs={{ 'data-pn-plein': '', ...(plein.attrs || {}) }}>{plein.libelle}</Bouton>}
           {passer}
         </div>

@@ -168,7 +168,7 @@ export function ligneDeTemps(h, x = {}) {
       const a = str(g.a), b = str(g.b);
       const id = idsM.has(b) ? b : idsM.has(a) ? a : '';
       if (!id) continue;
-      const auto = g.auto === true;
+      const auto = g.auto === true || (typeof g.auto === 'string' && !!g.auto);   // (29 déc.) clé d'automatisme (extension 5.822.0)
       const nb = (v) => (Number.isFinite(Number(v)) && Number(v) > 0 ? Number(v) : null);
       // Les prix du journal (src/extension `entreeJournal`) : `de` avant, `vers` après (une baisse), `p` le prix d'une offre.
       const p = nb(g.vers) != null ? nb(g.vers) : nb(g.p);

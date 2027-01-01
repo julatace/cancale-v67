@@ -18,7 +18,16 @@ async function parLaRoute(gestes, { entetes, fetcher }) {
   } catch (_) { return false; }
 }
 const refusee = (r) => r.status === 401 || r.status === 403;
-export async function ecrireEmailsLus(gestes, { url, entetes, avecOwner, owner, cloisonne, fetcher = fetch }) {
+// (29 déc., revue e-mails #34) UNE file par onglet : les gestes partent dans l'ORDRE des touchers, un à la fois (« non lu »
+// puis « lu » ne se doublent plus, et ne se battent plus sur `data.rev` entre eux). La file ne retient jamais un échec : chaque
+// geste rend son propre vrai/faux.
+let fileLus = Promise.resolve();
+export function ecrireEmailsLus(gestes, options) {
+  const tour = fileLus.then(() => ecrireEmailsLusMaintenant(gestes, options));
+  fileLus = tour.then(() => undefined, () => undefined);
+  return tour;
+}
+async function ecrireEmailsLusMaintenant(gestes, { url, entetes, avecOwner, owner, cloisonne, fetcher = fetch }) {
   if (!owner || !Array.isArray(gestes) || !gestes.length) return false;
   const moi = cloisonne ? `&owner=eq.${encodeURIComponent(owner)}` : '';
   for (let essai = 0; essai < 3; essai++) {

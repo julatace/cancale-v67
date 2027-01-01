@@ -52,9 +52,9 @@ window.fetch = async (u, init = {}) => {
   window.__appels.push({ url, methode: init.method || 'GET', corps, auth: !!(init.headers && init.headers.Authorization) });
   await new Promise((r) => setTimeout(r, 60));
   if (/qr-connexion/.test(url)) {
-    if (corps.action === 'creer') return rep(200, { ok: true, ticket: 'eyJpIjoiYWJjZGVmZ2hpamtsbW5vcHFyc3R1diJ9.c2lnbmF0dXJlLWRlLWJhbmMtaW52ZW50ZWU', secret: 'secret-de-banc-jamais-dans-le-qr', exp: Date.now() + 120000, appareil: corps.appareil });
+    if (corps.action === 'creer') return rep(200, { ok: true, ticket: 'eyJpIjoiYWJjZGVmZ2hpamtsbW5vcHFyc3R1diJ9.c2lnbmF0dXJlLWRlLWJhbmMtaW52ZW50ZWU', secret: 'secret-de-banc-jamais-dans-le-qr', exp: Date.now() + 120000, code: '47', appareil: 'Chrome · Mac' });
     if (corps.action === 'attendre') { attentes++; return rep(200, attentes < 3 ? { ok: true, etat: 'attente' } : { ok: true, etat: 'connecte', session: { access_token: 'a.b.c', refresh_token: 'r', expires_in: 3600, user: { id: UID, email: 'j@exemple.test', factors: [] } } }); }
-    if (corps.action === 'voir') return rep(200, { ok: true, appareil: 'Mac de Julien', exp: Date.now() + 90000, deja: false });
+    if (corps.action === 'voir') return rep(200, { ok: true, appareil: 'Chrome · Mac', exp: Date.now() + 90000, creeAt: Date.now() - 20000, pays: 'FR', ville: 'Paris', memePays: true, deja: false });
     if (corps.action === 'approuver' || corps.action === 'refuser') return rep(200, { ok: true, etat: corps.action === 'approuver' ? 'approuve' : 'refuse' });
   }
   if (/lien-aide/.test(url)) {

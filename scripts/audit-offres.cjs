@@ -13,7 +13,7 @@ const nok = (t, d) => { ko++; console.log('❌ ' + t + (d ? ' — ' + d : '')); 
 
 // On découpe les règles telles qu'elles sont dans le fichier (pas de copie).
 const SRC = fs.readFileSync(path.resolve(__dirname, '../api/email-inbound.js'), 'utf8');
-const bloc = SRC.slice(SRC.indexOf('const montant =\n'), SRC.indexOf("       || '';", SRC.indexOf('const qui =')) + 13);
+const bloc = SRC.slice(SRC.indexOf('const montant =\n'), SRC.indexOf("       || '';", SRC.indexOf('const qui =\n', SRC.indexOf('const montant =\n'))) + 13);
 if (!/const montant =/.test(bloc) || !/const qui =/.test(bloc)) { console.log('❌ règles introuvables dans api/email-inbound.js'); process.exit(1); }
 const lire = new Function('textAll', bloc.replace(/\/\/[^\n]*/g, '') + '\nreturn { montant, qui };');
 
@@ -40,8 +40,9 @@ T('« de la part de »',
   "Nouvelle offre de la part de julien_c\nMontant de l'offre : 19,00 €", '19,00', 'julien_c');
 T('« a fait une offre » (3e personne)',
   "vendeurx_j a fait une offre\nOffre : 12,50 €", '12,50', 'vendeurx_j');
-T('repli : un seul montant dans le message',
-  "Tu as reçu une proposition\n17,00 €", '17,00', null);
+// (29 déc., revue #38) un montant seul, sans « offre » à côté, peut être le PRIX de l'article : l'offre est dite sans montant.
+T('un seul montant, pas nommé comme l’offre ⇒ pas lu',
+  "Tu as reçu une proposition\n17,00 €", '', null);
 
 // Une feuille de style ne doit jamais fournir un montant.
 const css = "body { margin: 0 !important; font-size: 14px; } .btn { padding: 10px; }";

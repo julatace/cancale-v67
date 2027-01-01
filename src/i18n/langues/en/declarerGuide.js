@@ -42,8 +42,14 @@ export default {
     "other": "{n} sales on {site} not dated yet"
   },
   "dg.m.aDaterVinted": "The extension fetches it with vinted.fr open.",
-  "dg.m.aDaterLbc": "A date to set by hand.",
-  "dg.m.aDaterSous": "Counted on the day the money is received.",
+  "dg.m.aDaterLbc": {
+    "one": "The extension dates it by reading “My transactions” on leboncoin.fr.",
+    "other": "The extension dates them by reading “My transactions” on leboncoin.fr."
+  },
+  "dg.m.aDaterSous": {
+    "one": "Counted on the day the money is received.",
+    "other": "Counted on the day the money is received."
+  },
   "dg.m.nc": {
     "one": "{n} sale on {site} not counted",
     "other": "{n} sales on {site} not counted"
@@ -54,8 +60,14 @@ export default {
   "dg.nc.pro-pas-lu": "Price not read yet.",
   "dg.nc.prix-pas-lu": "Price not read yet.",
   "dg.nc.montant-pas-sur": "Amount not certain.",
-  "dg.nc.pas-datee": "Not dated yet.",
-  "dg.nc.autre": "Not counted for now.",
+  "dg.nc.pas-datee": {
+    "one": "Not dated yet.",
+    "other": "Not dated yet."
+  },
+  "dg.nc.autre": {
+    "one": "Not counted for now.",
+    "other": "Not counted for now."
+  },
   "dg.m.pasLu": "{site} not read yet",
   "dg.m.pasLuSous": "Its sales are not counted.",
   "dg.m.ventes": "Amount not calculated yet",
@@ -70,6 +82,7 @@ export default {
   "dg.e3.taux": "{taux} %",
   "dg.e3.pq": "{ca} × {taux} % = {cotis}. The rate comes from your profile: social contributions and vocational training, plus the flat-rate income tax or ACRE if you entered them. URSSAF shows the exact amount to pay.",
   "dg.e3.pqSans": "Rate set: {taux} %. Contributions are calculated once the amount is known.",
+  "dg.e3.pqPartiel": "{ca} × {taux} % = {cotis}, on the sales already counted (some are not in yet). URSSAF shows the exact amount to pay.",
   "dg.regime": "{statut} · {activite}",
   "dg.activite.vente": "buying and reselling",
   "dg.activite.services": "services",
@@ -105,5 +118,18 @@ export default {
   "dg.ventes.phrase": "VRM is calculating, it will appear here.",
   "dg.ventes.geste": "Open Sales",
   "dg.aucune.titre": "No upcoming deadline",
-  "dg.aucune.phrase": "Nothing to declare for now."
+  "dg.aucune.phrase": "Nothing to declare for now.",
+  "dg.nj.rythme": "URSSAF return: choose your schedule",
+  "dg.nj.rythmeSous": "Monthly or quarterly? VRM never guesses.",
+  "dg.nj.aujourdhui": "today",
+  "dg.nj.demain": "tomorrow",
+  "dg.nj.dans": {"one": "in {n} day", "other": "in {n} days"},
+  "dg.nj.proche": "URSSAF return {periode} due by {date} ({quand})",
+  "dg.nj.nouveau": "URSSAF return {periode} due by {date}",
+  "dg.nj.sansMontant": "The amount is calculated in Sales (open it once).",
+  "dg.nj.montant": "{ca} received · contributions ≈ {cotis}",
+  "dg.nj.montantPrecompte": "{ca} to declare excluding withholding · contributions ≈ {cotis}",
+  "dg.nj.partiel": "some not in yet",
+  "dg.nj.dac7": "{site}: soon reported to the tax office (DAC7)",
+  "dg.nj.dac7Sous": {"one": "{n} more sale or {m} this year. {site} will ask for your tax details: it is a report, not a tax.", "other": "{n} more sales or {m} this year. {site} will ask for your tax details: it is a report, not a tax."}
 };

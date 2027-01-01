@@ -47,7 +47,8 @@ if (process.argv.includes('--prouve')) {
     ['une case vide vide la donnée', M, '  const out = { ...ancien };\n  const recule', '  const out = { ...neuf };\n  const recule'],
     ['« Paiement validé » pris pour « livré »', M, "  if (/paiement|payment/.test(s) && !/livr|deliver/.test(s)) return 1;", "  if (/valid/.test(s)) return 4;"],
     ['litige pris pour un recul', M, "  if (/litige|dispute/.test(s)) return 4.5;\n", ''],
-    ['le prix seul posé comme reçu', M, "    : o._fraisImportesC === undefined ? centimesCsv(o.price && o.price.amount)", "    : true ? centimesCsv(o.price && o.price.amount)"],
+    // (29 déc., revue vinted-achats n° 3) la règle est plus stricte : sans Total lu, « Prix » n'est JAMAIS le reçu (colonne de frais ou non)
+    ['le prix seul posé comme reçu', M, "  const c = Number.isSafeInteger(o._totalImporteC) ? o._totalImporteC : null;", "  const c = Number.isSafeInteger(o._totalImporteC) ? o._totalImporteC : o._fraisImportesC === undefined ? centimesCsv(o.price && o.price.amount) : null;"],
     ['un statut recule', M, 'const recule = rangStatut(statutTexte(neuf)) < rangStatut(statutTexte(ancien));', 'const recule = false;'],
     ['un capté remplacé / doublé', M, '    if (i != null) {\n      const su', '    if (false) {\n      const su'],
     ['un capté dont le suivi est écrasé', M, 'if (su && !out[i]._suiviImporte)', 'if (su)'],
@@ -255,7 +256,8 @@ const EN = csv(EN_ENTETES, LIGNES.map((r) => { const c = r.slice(); c[3] = ROLE_
     dit(!aPoser.some((x) => x.cle === 'f2'), 'P2 une saisie de Julien (55) n’est jamais écrasée');
     const lot = parTx.get('7100000004');
     dit(lot && lot._nbArticles === 3 && lot.lot === true && !aPoser.some((x) => x.cle === 'f4'), 'P3 un lot de 3 n’est jamais divisé : aucun prix posé', lot);
-    dit(m.ventilationImport(parTx.get('item-6100000008')) && !pr.prixDuRecu({ achat: parTx.get('item-6100000008'), ventilation: m.ventilationImport(parTx.get('item-6100000008')), lot: false }), 'P4 sans n° de transaction, aucun prix posé seul (pas d’identité de reçu)');
+    // (29 déc.) le reçu le plus favorable (un total « juste ») : sans n° de transaction, rien n'est posé quand même.
+    dit(!!parTx.get('item-6100000008') && !pr.prixDuRecu({ achat: parTx.get('item-6100000008'), ventilation: m.ventilationImport(parTx.get('item-6100000008')) || { trouve: true, somme: 'juste', paye: 5000, total: 5000, source: 'import' }, lot: false }), 'P4 sans n° de transaction, aucun prix posé seul (pas d’identité de reçu)');
     dit(m.ventilationImport({ transaction_id: '1', price: { amount: '10' } }) === null, 'P5 un achat capté (pas importé) n’a pas de « reçu » inventé');
     // (7 déc.) Sans « Total » : « Prix » avec des frais à part est l'ARTICLE SEUL, jamais posé comme reçu.
     const idx = m.reconnaitreEntetes(['ID de transaction', 'Prix', 'Devise', 'Frais de protection acheteur', 'Frais de port']).index;
@@ -265,6 +267,10 @@ const EN = csv(EN_ENTETES, LIGNES.map((r) => { const c = r.slice(); c[3] = ROLE_
     dit(vd && vd.paye === 5609, 'P6 sans Total, Prix + protection + port lus ⇒ le reçu = 56,09 € (jamais 50,00 € l’article seul)', vd);
     const un = sansTotal(['7500000002', '50.00', 'EUR', '3.20', '']);
     dit(m.ventilationImport(un) === null, 'P7 sans Total, un frais lu mais pas l’autre ⇒ rien de posé (jamais deviné)', m.ventilationImport(un));
+    // (29 déc., revue vinted-achats n° 3) Ni Total ni colonne de frais : l'absence de colonne ne prouve pas l'absence de frais ⇒ aucun reçu.
+    const idx0 = m.reconnaitreEntetes(['ID de transaction', 'Titre', 'Prix', 'Devise']).index;
+    const nu = m.commandeDeRec(m.lireLigneCsv(['7500000003', 'Nike Dunk', '35.00', 'EUR'], idx0).rec);
+    dit(!!nu && m.ventilationImport(nu) === null, 'P8 sans Total ni frais lus, « Prix » (35,00) n’est jamais posé comme le reçu', m.ventilationImport(nu));
   });
 
   await essaie('S', async () => {

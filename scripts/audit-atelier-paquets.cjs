@@ -12,7 +12,7 @@
 //   P8 RIEN avant « Valider » : dans Atelier.jsx, `creerArticleEnAttente` n'est appelé que par `valider` (le tri) et
 //      `enregistrerDossier` (SON « Enregistrer » du studio, 11 déc. — remplace « Continuer ») ; le tri ne réserve rien ;
 //      (11 déc., studio-photo) le viseur de VRM (getUserMedia) vit dans src/atelier/Studio.jsx SEULEMENT, s'arrête dès que
-//      l'app est cachée ; l'appareil natif (input capture) reste toujours offert ;
+//      l'app est cachée ; jamais l'appareil du téléphone (31 déc. : écran blanc) ;
 //   P9 (refait le 22 déc. soir, décision du 22 déc.) l'IA de CHROME : jamais sur iPhone / iPad / Android même si l'API existe ;
 //      l'IA EN LIGNE (serveur) : ni le navigateur ni l'appareil ne la ferment — c'est le SERVEUR qui décide, par le plan
 //      (Tout VRM 20 € et Illimité 25 € payés : des crédits ; Gratuit et Extension 10 € : zéro), téléphone compris ; la source
@@ -172,10 +172,10 @@ async function passe(mutation) {
     dit(!/creerArticleEnAttente|\bsave\(|modifierArticleEnAttente/.test(tri), 'P8 le tri (ajouter → regrouper) n’écrit rien et ne réserve rien', tri.length);
     const studioSrc = fs.readFileSync(path.join(R, 'src', 'atelier', 'Studio.jsx'), 'utf8').replace(/\/\/[^\n]*/g, '');
     // (12 déc., studio-qualite) le flux est ouvert / arrêté par src/atelier/camera.js (`ouvrirFlux`, `arreterFlux`), pour le seul viseur ;
-    // le viseur garde l'appareil NATIF (input capture) quand la caméra est refusée ; aucun micro, aucun enregistreur.
+    // (31 déc.) caméra refusée ⇒ la photothèque, plus jamais l'appareil du téléphone ; aucun micro, aucun enregistreur.
     const cameraSrc = fs.readFileSync(path.join(R, 'src', 'atelier', 'camera.js'), 'utf8').replace(/\/\/[^\n]*/g, '');
-    dit(!/getUserMedia|ouvrirFlux/.test(src) && /capture="environment"/.test(src) && /ouvrirFlux\(face\)/.test(studioSrc) && /arreterFlux\(/.test(studioSrc) && /capture="environment"/.test(studioSrc) && /visibilitychange/.test(studioSrc)
-      && /getUserMedia\(demande\)/.test(cameraSrc) && /const demande = face === 'environment' \? CONTRAINTES_CAMERA : \{ audio: false,/.test(cameraSrc) && /audio: false,\n\s*video: Object\.freeze/.test(cameraSrc) && !/audio: true/.test(cameraSrc) && !/MediaRecorder/.test(cameraSrc + studioSrc) && /\.stop\(\)/.test(cameraSrc), 'P8 le flux caméra seulement dans le viseur du studio (src/atelier/camera.js, sans micro, arrêté quand l’app est cachée) ; l’appareil natif (input capture) reste offert');
+    dit(!/getUserMedia|ouvrirFlux/.test(src) && !/capture=/.test(src) && /ouvrirFlux\(face\)/.test(studioSrc) && /arreterFlux\(/.test(studioSrc) && !/capture=/.test(studioSrc) && /visibilitychange/.test(studioSrc)
+      && /getUserMedia\(demande\)/.test(cameraSrc) && /const demande = face === 'environment' \? base : \{ audio: false,/.test(cameraSrc) && (cameraSrc.match(/audio: false,\n\s*video: Object\.freeze/g) || []).length === 2 && /audio: false,\n\s*video: Object\.freeze/.test(cameraSrc) && !/audio: true/.test(cameraSrc) && !/MediaRecorder/.test(cameraSrc + studioSrc) && /\.stop\(\)/.test(cameraSrc), 'P8 le flux caméra seulement dans le viseur du studio (src/atelier/camera.js, sans micro, arrêté quand l’app est cachée) ; jamais l’appareil du téléphone (31 déc., écran blanc)');
   }
   {
     const api = { create: async () => ({}), availability: async (o) => (o && o.expectedInputs && o.expectedInputs.some((x) => x.type === 'image') ? 'unavailable' : 'available') };

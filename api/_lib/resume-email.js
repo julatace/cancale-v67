@@ -72,6 +72,9 @@ export function resumeClassement(code, corps, extra) {
     // l'identité est le n° de COMMANDE lu derrière son libellé (api/_lib/achats-email.js).
     case 'achat-site': r = { t, si: court(c.site, 12), tx: ident(c.commande), a: court(x.article), mt: c.total != null ? court(c.total, 12) : undefined, fm: court(c.famille, 14), nv: c.nouvelle ? 1 : undefined }; if (!r.tx) r.av = 'analyse'; break;
     case 'achat-a-verifier': r = { t, si: court(c.site, 12), fm: court(c.famille, 14), av: 'analyse' }; break;
+    // (29 déc., revue e-mails #2) Vente Leboncoin / eBay / Vestiaire reconnue sans gabarit (`traiterVenteSite`) : le site, la
+    // commande et l'annonce LUES (des identités), l'article, l'évènement, l'issue. « À confirmer » (probable) ⇒ « à vérifier ».
+    case 'vente-site': r = { t, si: court(c.site, 12), cmd: ident(c.commande), an: ident(c.annonce), a: court(x.article), ev: court(c.evenement, 14), pr: c.issue === 'sure' ? undefined : 1 }; if (c.issue !== 'sure') r.av = 'analyse'; break;
     case 'vente': {
       if (c.garde) { r = { t, av: 'analyse' }; break; }
       r = { t, a: court(x.article), px: court(c.prix, 12), n: court(c.numero, 12), ps: court(c.pseudo, 30), fac: c.facture && c.facture.number ? court(c.facture.number, 30) : undefined, vf: c.verification ? 1 : undefined };

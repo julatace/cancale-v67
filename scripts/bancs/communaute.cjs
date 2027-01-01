@@ -56,6 +56,8 @@ const PORT = Number(process.env.BANC_PORT || 5031);
 const MUTATION = process.env.BANC_MUTATION || '';
 const MIME = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.png': 'image/png', '.svg': 'image/svg+xml', '.webmanifest': 'application/manifest+json' };
 
+// (31 déc.) La confirmation est la feuille de VRM (src/confirmer.js) : répondre = toucher son bouton. Rend ce qu'elle demande.
+const repondre = async (pg, oui) => { try { await pg.waitForSelector('[data-confirmation]', { timeout: 10000 }); const t = await pg.evaluate(() => document.querySelector('[data-confirmation]').innerText); await pg.waitForTimeout(300); if (oui) await pg.click('[data-confirmer-ok]'); else await pg.keyboard.press('Escape'); return t; } catch (_) { return ''; } };
 let ko = 0, ok = 0;
 const dit = (c, m, d) => { if (c) ok++; else ko++; console.log((c ? '  ✅ ' : '  ❌ ') + m + (d ? ' — ' + String(d).slice(0, 200) : '')); };
 const essaie = async (nom, f) => { try { await f(); } catch (e) { dit(false, nom, String(e && e.message || e).split('\n')[0].slice(0, 180)); if (process.env.BANC_TRACE) console.log(String(e && e.message).slice(0, 1500)); } };
@@ -426,13 +428,13 @@ async function partie019(nav) {
       const lignes0 = await pg.$$eval('[data-cm-ligne]', (e) => e.map((x) => x.getAttribute('data-cm-ligne-moi')));
       dit(lignes0.length === 1 && lignes0[0] === 'non', 'elle voit Bruno (inscrit), pas elle-même', JSON.stringify(lignes0));
       dit((await pg.$eval('[data-cm-ligne]', (e) => e.getAttribute('data-cm-ligne-ventes'))) === '7', 'le chiffre est celui de la base (cette semaine : 7)');
-      pg.once('dialog', (d) => d.accept());
+      repondre(pg, true);
       await pg.click('[data-cm-classement-entrer]');
       await pg.waitForSelector('[data-cm-inscrit="oui"]', { timeout: 8000 });
       await classementLu(pg);
       dit(B.profils[A].classement === true, 'elle entre dans le classement sur son geste (confirmé)');
-      dit(await attr(pg, '[data-cm-rang-moi]', 'data-cm-rang-moi') === '2' && /Ta position\s*2ᵉ\s*\/ 2/.test(await texte(pg)), 'la carte de position affiche 2ᵉ / 2 cette semaine');
-      dit(await attr(pg, '[data-cm-ligne-moi="oui"]', 'data-cm-ligne-ventes') === '3', 'sa ligne est mise en avant avec SES ventes (3)');
+      dit(await attr(pg, '[data-cm-rang-moi]', 'data-cm-rang-moi') === '2' && /Tu es 2ᵉ sur 2/.test(await texte(pg)), 'la carte de position affiche 2ᵉ / 2 cette semaine');
+      dit(await attr(pg, ':is([data-cm-ligne], [data-cm-podium])[data-cm-ligne-moi="oui"]', 'data-cm-ligne-ventes') === '3', 'sa ligne est mise en avant avec SES ventes (3)');
       await pg.click('[data-cm-periode="mois"]'); await classementLu(pg);
       await pg.waitForFunction(() => document.querySelector('[data-cm-rang-moi]') && document.querySelector('[data-cm-rang-moi]').getAttribute('data-cm-rang-moi') === '1', null, { timeout: 8000 }).catch(() => {});
       dit(await attr(pg, '[data-cm-rang-moi]', 'data-cm-rang-moi') === '1' && /1er/.test(await texte(pg)), 'ce mois : elle passe 1re (12 contre 9)');
@@ -632,11 +634,12 @@ async function partie019(nav) {
       console.log('\n── 1512 px · Alice se retire');
       // (1er nov.) Le geste DEMANDE d'abord : « Annuler » ne retire rien.
       let demande = '';
-      A3.pg.once('dialog', (d) => { demande = d.message(); d.dismiss(); });
+      const reponse = repondre(A3.pg, false);
       await A3.pg.click('[data-cm-quitter]');
+      demande = (await reponse) || '';   // on attend la feuille, jamais un délai
       await A3.pg.waitForTimeout(800);
       dit(!!demande && !!B.profils[A] && (await A3.pg.$('[data-cm-moi="visible"]')) !== null, '« Me retirer de la carte » demande d’abord ; « Annuler » ne retire rien', demande.slice(0, 60));
-      A3.pg.once('dialog', (d) => d.accept());
+      repondre(A3.pg, true);
       await A3.pg.click('[data-cm-quitter]');
       await A3.pg.waitForSelector('[data-cm-moi="invisible"]', { timeout: 8000 });
       dit(!B.profils[A], '« Me retirer de la carte » : sa ligne est SUPPRIMÉE');
@@ -814,12 +817,12 @@ async function partie020(nav) {
       await pg.waitForSelector('.vrm-cm-groupes .vrm-cm-msg', { timeout: 5000 });
       dit(!G.membres.some((m) => m.pid === B.profils[A].pid), 'un code mal formé n’entre nulle part');
       let dialogue = '';
-      pg.once('dialog', (d) => { dialogue = d.message(); d.dismiss(); });
+      repondre(pg, false).then((t) => { dialogue = t; });
       await pg.fill('[data-cm-groupe-champ]', ' abcd-2345 ');
       await pg.click('[data-cm-groupe-valider]');
       await pg.waitForTimeout(400);
       dit(/NOMBRE de ventes/.test(dialogue) && !G.membres.some((m) => m.pid === B.profils[A].pid), 'le consentement est demandé AVANT ; « Annuler » n’entre pas', dialogue.slice(0, 80));
-      pg.once('dialog', (d) => d.accept());
+      repondre(pg, true);
       await pg.click('[data-cm-groupe-valider]');
       await pg.waitForSelector(`[data-cm-groupe-actif="${G.id}"]`, { timeout: 8000 });
       dit(G.membres.some((m) => m.pid === B.profils[A].pid), 'le code tapé en minuscules avec tiret fait entrer Alice');
@@ -836,7 +839,7 @@ async function partie020(nav) {
       dit(!!(await pg.$('[data-cm-classement-entrer]')) && (await pg.$$('[data-cm-ligne]')).length === 1, '« Tous les membres » : le classement public (opt-in), comme avant');
       await vers(pg, 'carte');
       await pg.click(`[data-cm-groupe-choix="${G.id}"]`);
-      pg.once('dialog', (d) => d.accept());
+      repondre(pg, true);
       await pg.click('[data-cm-groupe-quitter]');
       await pg.waitForFunction(() => !document.querySelector('[data-cm-groupe-actif]'), null, { timeout: 8000 }).catch(() => {});
       dit(G.membres.find((m) => m.pid === B.profils[A].pid).quitte === true && !(await pg.$('[data-cm-groupe-choix]')), 'quitter : le groupe disparaît, retour à tous les membres');
@@ -846,7 +849,7 @@ async function partie020(nav) {
       await pg.waitForSelector('[data-cm-groupe-nouveau-code]', { timeout: 8000 });
       const cree = B.groupes.find((g) => g.nom === 'Mes élèves');
       dit(cree && await attr(pg, '[data-cm-groupe-code]', 'data-cm-groupe-code') === cree.code, 'créer un groupe : son code est affiché, avec « Nouveau code » pour le créateur');
-      pg.once('dialog', (d) => d.accept());
+      repondre(pg, true);
       const avant = cree.code;
       await pg.click('[data-cm-groupe-nouveau-code]');
       await pg.waitForFunction((c) => document.querySelector('[data-cm-groupe-code]') && document.querySelector('[data-cm-groupe-code]').getAttribute('data-cm-groupe-code') !== c, avant, { timeout: 8000 }).catch(() => {});

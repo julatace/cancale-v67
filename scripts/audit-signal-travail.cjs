@@ -74,7 +74,7 @@ const IDX = /id=eq\.vrm_repub_programme&select=a:data->attentes/, FULL = /id=eq\
     dit(w === true && F.compte(IDX) === i3 + 1 && F.compte(FULL) === full1 + 1, '8 l’extension écrit puis relit dans le même réveil ⇒ elle voit SA nouvelle version (index relu, départ jugé)', { w, idx: F.compte(IDX) - i3, full: F.compte(FULL) - full1 });
     // 7. Un autre compte VRM.
     const i2 = F.compte(IDX);
-    F.store.vrmCacheLignesTravail = Object.assign({}, F.store.vrmCacheLignesTravail, { owner: 'autre-compte-vrm' });
+    for (const kk of Object.keys(F.store)) if (kk === 'vrmCacheLignesTravail' || kk.startsWith('vrmCacheLignesTravail:')) F.store[kk] = Object.assign({}, F.store[kk], { owner: 'autre-compte-vrm' });   // (29 déc.) une clé par entrée
     F.reveil(); await F.ctx.veilleRepubTick(F.T0);
     dit(F.compte(IDX) === i2 + 1, '7 rangé par un autre compte VRM ⇒ relu (jamais le rangement de l’autre)', F.compte(IDX) - i2);
   }

@@ -26,6 +26,9 @@
 //  Un banc ne meurt pas, il rapporte : une ligne par défaut, code de sortie 1.
 // ═════════════════════════════════════════════════════════════════════════════
 'use strict';
+// (1er janv.) Joué à 14 h 30 à Paris : la base inventée date ses ventes par rapport à MAINTENANT ; vers minuit, un groupe « demain » de plus
+// s'intercale dans Ventes (35 px d'en-tête) et la 5ᵉ rangée du squelette n'est plus en face — le jeu changeait, pas l'écran.
+require('./_deux-horloges.cjs')(__filename, {}, ['jour ordinaire']);
 const path = require('path'), fs = require('fs');
 require('./_porte-banc.cjs');
 if (!process.env.VIGNETTES_V4) process.env.VIGNETTES_V4 = '1';
@@ -53,7 +56,8 @@ function sonde(duree) {
   // déplaçant un libellé est pris. Les chiffres seuls (« 13 », « 102 € ») ne sont pas des repères : leur libellé l'est.
   // (12 déc., iphone) + l'île du haut (`.n-ile-zone`, src/natif/Ile.jsx) : une bulle FLOTTANTE (« Mis à jour à hh:mm »…) qui se
   // déploie et se replie exprès, posée au-dessus de l'écran — elle ne pousse rien ; ce n'est pas un repère de l'écran.
-  const cache = (e) => !!e.closest('[hidden],.vrm-attente-cache,.n-feuille,[role="dialog"],[aria-hidden="true"],.n-onglets,[data-etat-lecture-flottante],.n-ile-zone');
+  // (1er janv.) + la rangée où un bordereau ARRIVE (src/colis/ArriveeBordereau.jsx, « moment 8 » choisi par Julien) : elle se pose exprès.
+  const cache = (e) => !!e.closest('[hidden],.vrm-attente-cache,.n-feuille,[role="dialog"],[aria-hidden="true"],.n-onglets,[data-etat-lecture-flottante],.n-ile-zone,[data-ab-attend],[data-ab-pose]');
   const visible = (e) => { if (!e.getClientRects().length || cache(e)) return false; const r = e.getBoundingClientRect(); if (r.width < 2 || r.height < 2 || r.bottom <= 0 || r.top >= innerHeight - 90) return false; let op = 1; for (let q = e; q && q !== document.documentElement; q = q.parentElement) { op *= parseFloat(getComputedStyle(q).opacity); if (op < 0.05) return false; } return true; };
   const propre = (e) => { let t = ''; for (const n of e.childNodes) if (n.nodeType === 3) t += n.nodeValue; return t.replace(/[\d\s.,:€%–—+−-]+/g, ' ').trim().slice(0, 30); };
   const nom = (e) => (e.textContent || '').trim().replace(/\s+/g, ' ').slice(0, 24);

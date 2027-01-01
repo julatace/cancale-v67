@@ -49,7 +49,8 @@ p.vrm-ia-sous { margin-top: 6px; font-size: 13px; }
 .vrm-ia-lien:focus-visible { outline: 2px solid var(--vrm-focus, var(--vrm-accent, #16181D)); outline-offset: 2px; border-radius: 8px; }
 /* Le scanner dans le mode inventaire (src/InventaireStock.jsx) */
 .vrm-inv-scan { position: relative; border-radius: 20px; overflow: hidden; background: #000; aspect-ratio: 4 / 3; max-height: 42vh; }
-.vrm-inv-scan video { width: 100%; height: 100%; object-fit: cover; display: block; }
+.vrm-inv-scan video { width: 100%; height: 100%; object-fit: cover; display: block; background: #000; opacity: 0; }
+.vrm-inv-scan video[data-image-stable] { opacity: 1; }
 .vrm-inv-scan-viseur { position: absolute; inset: 22% 14%; border: 2px solid rgba(255,255,255,.85); border-radius: 12px; pointer-events: none; }
 .vrm-inv-scan-sans { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; padding: 16px; margin: 0; text-align: center; color: #fff; font-size: 15px; }
 /* L'entrée, dans le Stock, sous « Valeur du stock » : une rangée DA6 à chevron. */

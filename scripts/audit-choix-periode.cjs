@@ -164,7 +164,8 @@ function auditApp() {
   dit(!/Début de la période|Fin de la période/.test(app), 'plus aucun ancien champ « Début / Fin de la période » à côté');
   dit(/from:\s*\w+,\s*to:\s*\w+/.test(lire(SRC_CAL) || '') && /onChange\(v\)|appliquer\(/.test(comp), 'la valeur garde sa forme {from, to} (lue par dansPeriodeDate)');
   const dpd = /const dansPeriodeDate = \(t, p\) => \{([\s\S]*?)\n\};/.exec(app);
-  dit(dpd && /debutJour\(p\.from\)/.test(dpd[1]) && /finJour\(p\.to\)/.test(dpd[1]), 'dansPeriodeDate compte des JOURS ENTIERS, bornes incluses', dpd ? '' : 'introuvable');
+  // (29 déc., revue Ventes n° 34) le jour est celui de PARIS : la case touchée et la date de la vente sont comparées en jours, bornes incluses.
+  dit(dpd && ((/debutJour\(p\.from\)/.test(dpd[1]) && /finJour\(p\.to\)/.test(dpd[1])) || (/const j = jourParisVente\(t\)/.test(dpd[1]) && /jourChoisi\(p\.from\); if \(f && j < f\) return false/.test(dpd[1]) && /jourChoisi\(p\.to\); if \(a && j > a\) return false/.test(dpd[1]))), 'dansPeriodeDate compte des JOURS ENTIERS, bornes incluses', dpd ? '' : 'introuvable');
   return { ko, ok };
 }
 

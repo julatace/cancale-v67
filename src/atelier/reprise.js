@@ -24,14 +24,41 @@ async function faire(mode, f) {
     } catch (_) { ok(null); try { db.close(); } catch (__) {} }
   });
 }
+// (31 déc., appareil dans la page) UNE LIGNE PAR PHOTO : réécrire toute la séance à chaque prise recopiait les précédentes (15 photos de
+// 4 Mo ⇒ 60 Mo réécrits à la quinzième). L'index (`<cle>`) dit l'ordre, chaque photo vit sous `<cle>/<sa clé>` et n'est écrite
+// qu'une fois. L'ancienne forme (les photos DANS l'index) se lit toujours. `cle` : 'courante' (le studio) · 'annonce' (une annonce).
+// Les écritures passent l'une après l'autre : une prise rapide n'est jamais écrasée par l'état d'avant.
+let suite = Promise.resolve();
+const enOrdre = (f) => { const p = suite.then(f, f); suite = p.catch(() => {}); return p; };
+const ecrites = new Map();      // cle -> Set des photos déjà rangées par cette page
+const bornes = (cle) => IDBKeyRange.bound(cle + '/', cle + '/\uffff');
 // `photos` : [{ cle, blob, vue }] dans l'ordre de la bande. Rend true · null (pas gardé).
-export const garderPrises = (photos) => faire('readwrite', (s) => s.put({ at: Date.now(), photos: (photos || []).filter((p) => p && p.blob).map((p) => ({ cle: String(p.cle), blob: p.blob, vue: p.vue || '' })) }, CLE));
+// ⚠️ Les OCTETS, jamais le Blob : WebKit refuse un Blob dans cette base en navigation privée (toute l'écriture est annulée, sans erreur).
+export const garderPrises = (photos, cle = CLE) => enOrdre(async () => {
+  const l = (photos || []).filter((p) => p && p.blob).map((p) => ({ cle: String(p.cle), blob: p.blob, vue: p.vue || '' }));
+  const deja = ecrites.get(cle) || new Set(), voulues = new Set(l.map((p) => p.cle));
+  const neuves = [];
+  for (const p of l) if (!deja.has(p.cle)) { try { neuves.push([p.cle, { type: p.blob.type || 'image/jpeg', octets: await p.blob.arrayBuffer() }]); } catch (_) { voulues.delete(p.cle); } }
+  const r = await faire('readwrite', (s) => {
+    if (!deja.size) s.delete(bornes(cle));
+    for (const k of deja) if (!voulues.has(k)) s.delete(cle + '/' + k);
+    for (const [k, v] of neuves) s.put(v, cle + '/' + k);
+    return s.put({ at: Date.now(), v: 2, ordre: l.map((p) => ({ cle: p.cle, vue: p.vue })) }, cle);
+  });
+  if (r === null) { ecrites.delete(cle); return null; }
+  ecrites.set(cle, voulues); return true;
+});
 // Rend [{ cle, blob, vue }] (peut être vide) ou null (pas su). Au-delà de 14 jours, rien n'est repris (et c'est effacé).
-export async function lirePrises() {
-  const x = await faire('readonly', (s) => s.get(CLE));
+export async function lirePrises(cle = CLE) {
+  await suite.catch(() => {});
+  const x = await faire('readonly', (s) => s.get(cle));
   if (x === null) return null;
-  if (!x || !Array.isArray(x.photos)) return [];
-  if (Date.now() - Number(x.at || 0) > 14 * 86400e3) { await effacerPrises(); return []; }
-  return x.photos.filter((p) => p && p.blob instanceof Blob);
+  if (!x || typeof x !== 'object') return [];
+  if (Date.now() - Number(x.at || 0) > 14 * 86400e3) { await effacerPrises(cle); return []; }
+  if (Array.isArray(x.photos)) return x.photos.filter((p) => p && p.blob instanceof Blob);
+  if (!Array.isArray(x.ordre)) return [];
+  const out = [];
+  for (const p of x.ordre) { const b = await faire('readonly', (s) => s.get(cle + '/' + p.cle)); if (b === null) return null; const photo = b instanceof Blob ? b : b && b.octets ? new Blob([b.octets], { type: b.type }) : null; if (photo) out.push({ cle: p.cle, blob: photo, vue: p.vue || '' }); }
+  return out;
 }
-export const effacerPrises = () => faire('readwrite', (s) => s.delete(CLE));
+export const effacerPrises = (cle = CLE) => enOrdre(() => { ecrites.delete(cle); return faire('readwrite', (s) => { s.delete(bornes(cle)); return s.delete(cle); }); });

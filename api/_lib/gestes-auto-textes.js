@@ -69,7 +69,7 @@ export function gestesNeufs({ uid, lignes, dits, maintenant = Date.now() }) {
   for (const r of Array.isArray(lignes) ? lignes : []) {
     if (!r || !new RegExp(`^journal_vrm_${u}_[0-9a-f]{16}$`).test(String(r.id || ''))) continue;
     for (const e of Array.isArray(r.e) ? r.e : []) {
-      if (!e || e.auto !== true || !SORTES_AUTO.includes(e.s)) continue;
+      if (!e || !(e.auto === true || (typeof e.auto === 'string' && e.auto)) || !SORTES_AUTO.includes(e.s)) continue;
       if (e.s === 'reponse' && /essai/.test(String(e.r || ''))) continue;   // un essai n'a rien envoyé chez Vinted
       const t = Number(e.t);
       if (!(t > maintenant - FRAIS_MS && t <= maintenant + 60000)) continue;

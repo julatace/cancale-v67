@@ -314,10 +314,59 @@ hote.style.cssText = 'all:initial;position:fixed;inset:0;z-index:2147483646;disp
   .boite:not(.fav):has([data-action-quoi="republier"]) .gestes [data-reduire] { flex: 0 0 auto; }
   .boite:not(.fav):has([data-action-quoi="republier"]) .gestes .vu-arret { order: 2; flex: 0 0 auto; min-width: 44px; padding: 0 8px; background: transparent !important; box-shadow: none !important; color: var(--n-encre-2, #A0A0A8) !important; font-weight: 500; }
   @media (hover: hover) { .boite:not(.fav):has([data-action-quoi="republier"]) .gestes .vu-arret:hover { color: var(--vu-encre, #F5F5F7); text-decoration: underline; text-underline-offset: 3px; } }
-  .boite:not(.fav):has([data-action-quoi="republier"]) .gestes .vu-btn:active { transform: scale(.97); }
+  .boite:not(.fav):has([data-action-quoi="republier"]) .gestes .vu-btn:active { filter: brightness(.93); }
   @keyframes sr18-pouls { 0%, 100% { opacity: 1; transform: scale(1); } 15% { transform: scale(1.35); } 30% { transform: scale(1); } 45% { opacity: .55; transform: scale(1.2); } 60% { transform: scale(1); } }
   @keyframes sr18-remplit { 0% { transform: scaleX(.08); opacity: 1; } 80% { transform: scaleX(1); opacity: 1; } 100% { transform: scaleX(1); opacity: 0; } }
   @media (prefers-reduced-motion: reduce) { .boite:not(.fav):has([data-action-quoi="republier"]) .h .vu-point, .boite:not(.fav):has([data-action-quoi="republier"]) .vu-segs i[data-s="cours"]::after { animation: none; } .boite:not(.fav):has([data-action-quoi="republier"]) .vu-segs i[data-s="cours"]::after { transform: scaleX(.5); } }
+  /* ══ 30 déc. (Julien : « montrez-moi toutes les animations des favoris… on comprend rien de ce qui est fait ») — <fv30> ══
+     L'ENVOI EN COURS, LISIBLE : l'article (photo, N°, titre), À QUI (initiale + pseudo), l'offre FAITE (prix → offre, lue), le message
+     qui s'écrit (trois points) puis la bulle du message PARTI ET RELU avec ✓, le prochain envoi et sa barre qui se vide (délai au hasard),
+     « Aujourd'hui · N envoyés · M sautés ». Présentation seule : chaque chose dite vient de la file ou du registre (jamais un texte prévu).
+     Une couleur : le teal ; mouvement réduit ⇒ des fondus seulement. */
+  .fv30 { --fv-t: #5BC6CC; display: grid; gap: 12px; grid-template-columns: minmax(0, 1fr) !important; align-items: stretch !important; }
+  .fv30[data-entre] { animation: fv30-entre 420ms cubic-bezier(.23, 1, .32, 1) both; }
+  @keyframes fv30-entre { from { opacity: 0; transform: translateY(12px) scale(.985); } to { opacity: 1; transform: none; } }
+  .fv30-a { display: grid; grid-template-columns: 72px minmax(0, 1fr); gap: 14px; align-items: center; }
+  .fv30-a.sans-photo { grid-template-columns: minmax(0, 1fr); }
+  .fv30-qui { margin-top: 4px; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; font: 500 13px/1.35 var(--vu-police); color: var(--vu-sur-2); font-variant-numeric: tabular-nums; }
+  .fv30-av { flex: none; width: 22px; height: 22px; border-radius: 999px; display: inline-grid; place-items: center; background: color-mix(in srgb, var(--fv-t) 22%, transparent); color: var(--vu-sur); font: 700 11px/1 var(--vu-police); text-transform: uppercase; }
+  .fv30-qui b { color: var(--vu-sur); font-weight: 600; }
+  .fv30-px s { opacity: .6; } .fv30-px .fv30-o { color: var(--fv-t); font-weight: 700; } .fv30-px small { font: inherit; opacity: .8; }
+  .fv30-px[data-entre] .fv30-o { display: inline-block; animation: fv30-pop 520ms cubic-bezier(.34, 1.4, .64, 1) both; }
+  .fv30-fil { display: grid; gap: 6px; min-height: 0; }
+  .fv30-bulle { justify-self: end; max-width: min(88%, 420px); padding: 10px 13px; border-radius: 16px 16px 5px 16px; background: color-mix(in srgb, var(--fv-t) 17%, var(--vu-socle)); color: var(--vu-sur); font: 400 14px/1.42 var(--vu-police); white-space: pre-wrap; overflow-wrap: anywhere; box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--fv-t) 30%, transparent); transform-origin: right bottom; }
+  .fv30-bulle[data-entre] { animation: fv30-bulle 360ms cubic-bezier(.23, 1, .32, 1) both; }
+  @keyframes fv30-bulle { from { opacity: 0; transform: translateY(6px) scale(.92); } to { opacity: 1; transform: none; } }
+  .fv30-points { display: inline-flex; gap: 5px; align-items: center; height: 20px; padding: 0 3px; }
+  .fv30-points i { width: 7px; height: 7px; border-radius: 999px; background: currentColor; opacity: .3; animation: fv30-point 1.2s ease-in-out infinite; }
+  .fv30-points i:nth-child(2) { animation-delay: .16s; } .fv30-points i:nth-child(3) { animation-delay: .32s; }
+  @keyframes fv30-point { 0%, 60%, 100% { opacity: .3; transform: none; } 30% { opacity: 1; transform: translateY(-3px); } }
+  .fv30-ok { justify-self: end; display: inline-flex; align-items: center; gap: 6px; font: 600 12px/1.2 var(--vu-police); color: var(--fv-t); font-variant-numeric: tabular-nums; }
+  .fv30-ok svg path { stroke-dasharray: 22; stroke-dashoffset: 0; } .fv30-ok[data-entre] svg path { animation: fv30-coche 480ms 120ms cubic-bezier(.65, 0, .35, 1) both; }
+  .fv30-ok[data-entre] { animation: fv30-fondu 260ms ease both; }
+  @keyframes fv30-coche { from { stroke-dashoffset: 22; } to { stroke-dashoffset: 0; } }
+  .fv30-ecrit { justify-self: end; font: 500 12px/1.2 var(--vu-police); color: var(--vu-sur-2); }
+  .fv30-compte { display: grid; gap: 6px; }
+  .fv30-saute { display: flex; align-items: center; gap: 6px; font: 500 13px/1.3 var(--vu-police); color: var(--vu-sur-2); }
+  .fv30-saute b { color: var(--vu-sur); font-weight: 600; }
+  .fv30-saute[data-entre] { animation: fv30-bulle .32s cubic-bezier(.2,.8,.2,1) both; }
+  .fav-l[data-e="deja"] .lr, .fav-l[data-e="saute"] .lr, .fav-l[data-e="pas"] .lr { display: block; }
+  .fv30-compte .fv30-l { display: flex; justify-content: space-between; gap: 10px; font: 500 13px/1.3 var(--vu-police); color: var(--vu-sur); font-variant-numeric: tabular-nums; }
+  .fv30-compte .fv30-l small { font: 500 12px/1.3 var(--vu-police); color: var(--vu-sur-2); }
+  .fv30-barre { height: 4px; border-radius: 999px; background: color-mix(in srgb, var(--vu-sur) 10%, transparent); overflow: hidden; }
+  .fv30-barre i { display: block; height: 100%; width: 100%; border-radius: inherit; background: var(--fv-t); transform-origin: left center; transition: transform 1s linear; }
+  .fav-chiffres .fc-p b[data-tic] { display: inline-block; animation: fv30-tic 460ms cubic-bezier(.23, 1, .32, 1) both; color: var(--fv-t); }
+  @keyframes fv30-tic { 0% { transform: translateY(45%); opacity: 0; } 100% { transform: none; opacity: 1; } }
+  @keyframes fv30-pop { 0% { transform: scale(.7); opacity: 0; } 60% { transform: scale(1.1); opacity: 1; } 100% { transform: none; } }
+  @keyframes fv30-fondu { from { opacity: 0; } to { opacity: 1; } }
+  .fv30-jour { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; font: 500 12px/1.3 var(--vu-police); color: var(--vu-sur-2); font-variant-numeric: tabular-nums; }
+  .fv30-jour b { color: var(--vu-sur); font-weight: 650; }
+  .fav-l .fv30-qq { color: var(--vu-sur); } .fav-l .fv30-lm { display: block; font: 400 12px/1.35 var(--vu-police); color: var(--vu-sur-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .fav-l .fv30-lm::before { content: '“'; } .fav-l .fv30-lm::after { content: '”'; }
+  @media (prefers-reduced-motion: reduce) {
+    .fv30[data-entre], .fv30-bulle[data-entre], .fv30-saute[data-entre], .fv30-px[data-entre] .fv30-o, .fv30-ok[data-entre], .fav-chiffres .fc-p b[data-tic] { animation: fv30-fondu 200ms ease both; }
+    .fv30-ok[data-entre] svg path { animation: none; } .fv30-points i { animation: none; opacity: .7; } .fv30-barre i { transition: none; }
+  }
 </style><div class="vu-racine" data-racine data-theme="sombre"></div>`;
   U.monter(ombre);
   const racine = ombre.querySelector('[data-racine]');
@@ -478,7 +527,7 @@ hote.style.cssText = 'all:initial;position:fixed;inset:0;z-index:2147483646;disp
   lireAtelier7();
   try { chrome.storage.onChanged.addListener((ch, zone) => { if (zone === 'local' && ch.vrmAtelierRepub) { atelier7 = ch.vrmAtelierRepub.newValue || null; try { rendre(); } catch (_) {} } }); } catch (_) {}
   // <repub-une-voix> 30 déc. : carte vue (`data-serie-visible`) ⇒ la page se tait ; sinon, série vivante ⇒ UNE pastille (`U.serieVoix`).
-  const carteSerieVue = () => { const b = document.getElementById('vrm-badge'); return !!(b && b.hasAttribute('data-serie-visible')); };
+  const carteSerieVue = () => { const b = document.getElementById('vrm-badge'), v = document.getElementById('vrm-travail') || document.getElementById('vrm-travail-gel'); return !!((b && b.hasAttribute('data-serie-visible')) || (v && !v.hidden && v.hasAttribute('data-serie-vue'))); };   // 31 déc. : le voile qui dit déjà la série ⇒ pas la même phrase dans une pastille
   const serieDeA = (a) => !!(atelier7 && Array.isArray(atelier7.ids) && a && a.sorte === 'republier' && !a.formulaire && a.item && atelier7.ids.map(String).includes(String(a.item.id || '')));
   const voixSerie = () => (U.serieVoix && atelier7 ? U.serieVoix(atelier7) : null);
   const serieTexte = (v) => T('sv_pastille', { f: v.f, n: v.n, p: v.phrase });
@@ -533,7 +582,7 @@ hote.style.cssText = 'all:initial;position:fixed;inset:0;z-index:2147483646;disp
     if (k === 'enligne' && du) { const ti = String(it.titre || '').replace(/\s+/g, ' ').trim(); return [n ? 'N° ' + n : '', ti.length > 28 ? ti.slice(0, 27) + '…' : ti, etape, T('a_touche_rien_court')].filter(Boolean).join(' · '); }
     return [n ? 'N° ' + n : '', T(NOMS[a.sorte] || 'a_republier') + ' ' + compte(a), etape].filter(Boolean).join(' · ');
   }
-  setInterval(() => { if (vue === 'pastille-serie') { const v = voixSerie(), el = racine.querySelector('[data-action-serie] .t'); if (v && el) { const t = serieTexte(v); if (el.textContent !== t) el.textContent = t; } return; } if (vue !== 'pastille-repub' || !action) return; const el = racine.querySelector('[data-action-repub-pastille] .t'); if (el) { const t = pastilleRepubTexte(action); if (el.textContent !== t) el.textContent = t; } }, 1000);
+  setInterval(() => { if ((vue === 'pastille-serie' && carteSerieVue()) || (vue === 'serie-tue' && !carteSerieVue() && (voixSerie() || {}).vivante)) { rendre(); return; } if (vue === 'pastille-serie') { const v = voixSerie(), el = racine.querySelector('[data-action-serie] .t'); if (v && el) { const t = serieTexte(v); if (el.textContent !== t) el.textContent = t; } return; } if (vue !== 'pastille-repub' || !action) return; const el = racine.querySelector('[data-action-repub-pastille] .t'); if (el) { const t = pastilleRepubTexte(action); if (el.textContent !== t) el.textContent = t; } }, 1000);
   const chaineHtml = (a) => {
     if (depotDe(a)) return depotHtml(a);
     if (modifDe(a)) return modifHtml(a);
@@ -560,6 +609,8 @@ hote.style.cssText = 'all:initial;position:fixed;inset:0;z-index:2147483646;disp
     // 5.473 : le compte à rebours de la reprise d'une pause (Vinted, plafond) ; à l'heure, « reprise… » et l'état est relu.
     let lr = []; try { lr = [...racine.querySelectorAll('[data-action-reprise]')]; } catch (_) { lr = []; }
     for (const el of lr) { const t = Number(el.getAttribute('data-action-reprise')); if (!(t > 0)) continue; if (t <= Date.now()) { echu = Math.max(echu, t); const x = T('fp_reprise'); if (el.textContent !== x) el.textContent = x; continue; } const x = T('fp_dans', { dans: U.duree(t - Date.now()) }); if (el.textContent !== x) el.textContent = x; }
+    // 30 déc. <fv30> : la barre du prochain envoi se vide jusqu'à son heure (le délai tiré au hasard par le fond, jamais inventé ici).
+    try { for (const el of racine.querySelectorAll('[data-fv30-a]')) { const fin = Number(el.getAttribute('data-fv30-a')), de = Number(el.getAttribute('data-fv30-de')); const i = el.querySelector('i'); if (i && fin > de) i.style.transform = `scaleX(${Math.max(0, Math.min(1, (fin - Date.now()) / (fin - de))).toFixed(4)})`; } } catch (_) {}
     if (echu && echu !== horlogeRelue) { horlogeRelue = echu; lire(); }
   }
   function minuter() { if (minuteur == null) minuteur = setInterval(tourHorloge, 1000); tourHorloge(); }
@@ -692,10 +743,13 @@ hote.style.cssText = 'all:initial;position:fixed;inset:0;z-index:2147483646;disp
     favEtatsVus.set(idL, e);
     const pop = Number(favPop.get(idL)) > Date.now();
     const raison = e === 'deja' ? T('fa_l_deja') : x.r && RAISONS_FAV.includes(x.r) && !['envoye', 'cours', 'attente', 'pause'].includes(e) ? T('fa_r_' + x.r) : '';
-    const sous = [g.n > 1 ? T('fp_personnes', { n: g.n }) : '', g.offre ? T(g.offre === g.n ? 'fp_avec_offre' : 'fp_avec_offre_n', { n: g.offre }) : '', raison].filter(Boolean).join(' · ');
+    // 30 déc. <fv30> : seul ⇒ À QUI et l'offre FAITE (« camille.b · offre 57 € ») ; le message relu sous la ligne.
+    const seul = g.n === 1, quiL = seul && x.pseudo ? String(x.pseudo) : '', pxL = seul && Number(x.px) > 0 ? T('fv30_offre') + ' ' + fv30Euros(x.px) : '';
+    const sous = [g.n > 1 ? T('fp_personnes', { n: g.n }) : '', pxL || (g.offre ? T(g.offre === g.n ? 'fp_avec_offre' : 'fp_avec_offre_n', { n: g.offre }) : ''), raison].filter(Boolean).join(' · ');
+    const msgL = seul && e === 'envoye' && typeof x.msg === 'string' && x.msg.trim() ? x.msg : '';
     const lab = T(e === 'pause' ? 'fp_l_pause' : 'fa_l_' + e);
     return `<li class="fav-l" data-e="${e}" data-fav-ligne="${esc(x.id || '')}" data-fav-n="${g.n}"${favOuverts.has(String(x.id || '')) ? ' data-ouvert' : ''}${pop ? ' data-pop' : ''}>${vinted(x.photo) ? `<img src="${esc(x.photo)}" alt="" referrerpolicy="no-referrer" decoding="async" loading="lazy">` : '<span class="ph" aria-hidden="true"></span>'}`
-      + `<span class="lw"><span class="lt"><span class="ltt">${esc(x.titre || T('fa_article'))}</span>${g.n > 1 ? ` <span class="fx" data-fav-fois="${g.n}">×${g.n}</span>` : ''}</span>${sous ? `<span class="lr"${raison ? ` data-fav-raison="${esc(x.r)}"` : ''}>${esc(sous)}</span>` : ''}</span>`
+      + `<span class="lw"><span class="lt"><span class="ltt">${esc(x.titre || T('fa_article'))}</span>${g.n > 1 ? ` <span class="fx" data-fav-fois="${g.n}">×${g.n}</span>` : ''}</span>${sous || quiL ? `<span class="lr"${raison ? ` data-fav-raison="${esc(x.r)}"` : ''}>${quiL ? `<span class="fv30-qq" data-fv30-qui-l="${esc(quiL)}">${esc(quiL)}</span>${sous ? ' · ' : ''}` : ''}${esc(sous)}</span>` : ''}${msgL ? `<span class="fv30-lm" data-fv30-msg-l>${esc(msgL)}</span>` : ''}</span>`
       + `<span class="fav-e" data-e="${e}" title="${esc(lab)}" aria-label="${esc(lab)}" role="img">${e === 'envoye' && Number(x.at) > 0 ? `<span class="h" aria-hidden="true">${esc(hm(Number(x.at)))}</span>` : ''}<span class="lab">${esc(lab)}</span></span></li>`;
   }
   // ⚠️ 5.517 (Julien, 3 déc., capture : une vignette grise vide et « Article » pendant l'arrêt) : l'article montré est celui que le
@@ -723,14 +777,18 @@ hote.style.cssText = 'all:initial;position:fixed;inset:0;z-index:2147483646;disp
     // 5.440.1 (Julien, 23 nov. : « 1 sauté » ici, « 1 refusé » / « 1 pas envoyé » au panneau pour le MÊME favori, « 2 non envoyés »
     //    pour deux favoris qui attendent) : UN mot par état, le même partout — envoyé · pas envoyé · sauté · à vérifier · en attente.
     const nb = (n, un, plus) => `<span><b>${n}</b>${esc(pl(n, un, plus).replace(/^\d+\s*/, ''))}</span>`;
+    // 30 déc. <fv30> : le compteur « envoyés » monte d'un cran quand un favori de plus est relu (une fois) ; « Aujourd'hui » sous les chiffres.
+    const tic = fv30Vus.envoye >= 0 && c.envoye > fv30Vus.envoye; fv30Vus.envoye = c.envoye;
+    const j = a.jour && typeof a.jour === 'object' ? a.jour : null;
+    const jourH = j ? `<div class="fv30-jour" data-fv30-jour-envoyes="${Number(j.envoyes) || 0}" data-fv30-jour-sautes="${Number(j.sautes) || 0}" data-fv30-jour-deja="${Number(j.deja) || 0}"><span>${esc(T('fv30_jour'))}</span><span><b>${Number(j.envoyes) || 0}</b> ${esc(pl(j.envoyes, 'fa_envoye_1', 'fa_envoye_n').replace(/^\d+\s*/, ''))}</span><span aria-hidden="true">·</span><span><b>${Number(j.sautes) || 0}</b> ${esc(pl(j.sautes, 'fa_saute_1', 'fa_saute_n').replace(/^\d+\s*/, ''))}</span>${Number(j.deja) > 0 ? `<span aria-hidden="true">·</span><span><b>${Number(j.deja)}</b> ${esc(pl(j.deja, 'fa_deja_1', 'fa_deja_n').replace(/^\d+\s*/, ''))}</span>` : ''}</div>` : '';
     // 5.473 : « 3 sur 6 envoyés » (une fois), puis seulement ce qui n'est pas zéro — jamais « 0 pas envoyés », jamais « en attente »
     //    (c'est le reste de « sur 6 »). Les marques `data-fav-*` gardent tous les nombres.
-    const chiffres = `<div class="fav-chiffres" data-fav-envoyes="${c.envoye}" data-fav-pas="${c.pas}" data-fav-sautes="${c.saute}" data-fav-deja="${c.deja}" data-fav-restants="${c.reste}" data-fav-annules="${c.annule}" data-fav-verifier="${c.verifier}"><span class="fc-p"><b>${c.envoye}</b> ${esc(T('fp_sur_envoyes', { t: total }))}</span>${c.pas ? nb(c.pas, 'fa_pas_1', 'fa_pas_n') : ''}${c.deja ? `<span class="fc-deja" data-fav-deja-n="${c.deja}">${nb(c.deja, 'fa_deja_1', 'fa_deja_n').replace(/^<span>|<\/span>$/g, '')}</span>` : ''}${c.saute ? nb(c.saute, 'fa_saute_1', 'fa_saute_n') : ''}${c.verifier ? nb(c.verifier, 'fa_verif_1', 'fa_verif_n') : ''}${c.annule ? nb(c.annule, 'fa_annule_1', 'fa_annule_n') : ''}</div>`;
+    const chiffres = `<div class="fav-chiffres" data-fav-envoyes="${c.envoye}" data-fav-pas="${c.pas}" data-fav-sautes="${c.saute}" data-fav-deja="${c.deja}" data-fav-restants="${c.reste}" data-fav-annules="${c.annule}" data-fav-verifier="${c.verifier}"><span class="fc-p"><b${tic ? ' data-tic' : ''}>${c.envoye}</b> ${esc(T('fp_sur_envoyes', { t: total }))}</span>${c.pas ? nb(c.pas, 'fa_pas_1', 'fa_pas_n') : ''}${c.deja ? `<span class="fc-deja" data-fav-deja-n="${c.deja}">${nb(c.deja, 'fa_deja_1', 'fa_deja_n').replace(/^<span>|<\/span>$/g, '')}</span>` : ''}${c.saute ? nb(c.saute, 'fa_saute_1', 'fa_saute_n') : ''}${c.verifier ? nb(c.verifier, 'fa_verif_1', 'fa_verif_n') : ''}${c.annule ? nb(c.annule, 'fa_annule_1', 'fa_annule_n') : ''}</div>`;
     const tete = `<div class="fav-h"><span class="vu-point"${fin ? (arret ? ' data-k="arrete"' : '') : ''}></span><span class="t">${esc(T('f_titre'))}</span>${fin ? '' : `<button class="vu-lien" data-reduire>${esc(T('a_reduire'))}</button>`}</div>`;
     const liste = `<ol class="fav-liste" aria-label="${esc(T('fa_liste'))}" data-fav-lignes="${total}">${favGroupes(l, enPause).map(favLigneHtml).join('')}</ol>`;
     if (fin) {
       return `<div class="voile fav" data-action-fav-fin="${esc((a.fin && a.fin.raison) || 'fini')}" role="dialog" aria-modal="true" aria-label="${esc(T('f_titre'))}"><div class="boite vu-coque vu-sur-coque fav">${tete}`
-        + `<div class="fav-fin-t" role="status"${a.fin && /^(local_saute|locaux_suite)$/.test(String(a.fin.code || "")) ? ` title="${esc(U.raisonFileFav(a.fin))}"` : ''}>${esc(T(finTitreFav(a)))}</div>${a.fin && /^(local_saute|locaux_suite)$/.test(String(a.fin.code || "")) ? `<span class="vu-lu-seul" data-fav-fin-raison="${esc(a.fin.code)}">${esc(U.raisonFileFav(a.fin))}</span>` : ''}<div class="fav-prog">${chiffres}</div>${liste}`
+        + `<div class="fav-fin-t" role="status"${a.fin && /^(local_saute|locaux_suite)$/.test(String(a.fin.code || "")) ? ` title="${esc(U.raisonFileFav(a.fin))}"` : ''}>${esc(T(finTitreFav(a)))}</div>${a.fin && /^(local_saute|locaux_suite)$/.test(String(a.fin.code || "")) ? `<span class="vu-lu-seul" data-fav-fin-raison="${esc(a.fin.code)}">${esc(U.raisonFileFav(a.fin))}</span>` : ''}<div class="fav-prog">${chiffres}${jourH}</div>${liste}`
         + `<div class="gestes seul"><button class="vu-btn vu-arret" data-fav-fermer>${esc(T('m3_fermer'))}</button></div></div></div>`;
     }
     // 5.473 : UN plein au plus — « Reprendre » quand C'EST SA pause ; sinon « Mettre en pause » et « Tout arrêter », secondaires.
@@ -742,15 +800,56 @@ hote.style.cssText = 'all:initial;position:fixed;inset:0;z-index:2147483646;disp
       : parAutre || SUR_VC ? '' : `<button class="vu-btn vu-sec" data-pause-apres${pauseEnVol || filePause === 'apres' ? ' disabled' : ''}><svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true"><rect x="6.5" y="5" width="3.6" height="14" rx="1.2"/><rect x="13.9" y="5" width="3.6" height="14" rx="1.2"/></svg>${esc(filePause === 'apres' ? T('fa_pause_apres') : T('fp_mettre_pause'))}</button>`;
     return `<div class="voile fav" data-action-plein data-action-fav data-lot="${esc(lotDe(a))}" role="dialog" aria-modal="true" aria-label="${esc(T('f_titre'))}"><div class="boite vu-coque vu-sur-coque fav">${tete}`
       + favCoursHtml(a, it)
-      + `${favPauseHtml(a)}<div class="fav-prog">${chiffres}${finEstHtml(a)}${total && U.segs ? U.segs(total - (Number(c.reste) || 0), total) : ''}${total ? U.barre(pc) : ''}</div>${liste}`
+      + `${favPauseHtml(a)}<div class="fav-prog">${chiffres}${jourH}${finEstHtml(a)}${total && U.segs ? U.segs(total - (Number(c.reste) || 0), total) : ''}${total ? U.barre(pc) : ''}</div>${liste}`
       + `<div data-essai-zone>${essaiHtml(a)}</div>`
       + `<div class="gestes${gestes ? '' : ' seul'}">${gestes}<button class="vu-btn vu-sec" data-arreter>${esc(arretDemande ? T('c_arret_en_cours') : T('c_tout_arreter'))}</button></div>`
       + `</div></div>`;   // 5.554 (« même pas de texte explicatif ») : plus de phrase « La page Vinted est bloquée… » en pied
   }
   // L'article en cours : la vignette et le titre seulement s'ils sont connus (5.517).
+  // 30 déc. <fv30> : et À QUI (initiale + pseudo, par SA notification), l'offre FAITE (lue au registre : prix → offre), le message qui
+  //    s'écrit (trois points, étapes « écriture » / « envoi »), puis la bulle du message PARTI ET RELU (« confirmation » : son texte tel
+  //    qu'il est parti) avec ✓ ; entre deux favoris, le prochain envoi et sa barre. Une entrée glisse UNE fois par favori (sa notification).
+  const fv30Vus = { cle: '', bulle: '', offre: '', envoye: -1, saute: '' }, fv30Attente = new Map();
+  const fv30Euros = (v) => { const n = Number(v); if (!(n > 0)) return ''; try { return n.toLocaleString(U.locale ? U.locale() : undefined, { style: 'currency', currency: 'EUR', minimumFractionDigits: n % 1 ? 2 : 0, maximumFractionDigits: 2 }); } catch (_) { return n + ' €'; } };
+  function fv30Ligne(a, it) {
+    const n = String(it.n || ''); if (!n) return null;
+    const items = Array.isArray(a.lignes) ? a.lignes : [];
+    return items.find((x) => x && x.n === n) || null;
+  }
   function favCoursHtml(a, it) {
-    const n = numDe(it), ph = vinted(it.photo) || n;
-    return `<div class="fav-cours${ph ? '' : ' sans-photo'}" data-action-item="${esc(it.id || '')}">${ph ? `<div class="photo">${photoHtml(it, n)}</div>` : ''}<div style="min-width:0">${it.titre ? `<div class="fav-ti" data-action-ti>${esc(it.titre)}</div>` : ''}${favEtapeHtml(a)}</div></div>`;
+    const n = numDe(it), ph = vinted(it.photo) || n, cle = String(it.n || it.id || '');
+    const entre = !!cle && cle !== fv30Vus.cle; if (entre) { fv30Vus.cle = cle; fv30Vus.bulle = ''; fv30Vus.offre = ''; }
+    const lg = fv30Ligne(a, it) || (Array.isArray(a.lignes) ? a.lignes.find((x) => x && x.etat === 'cours' && String(x.id) === String(it.id || '')) : null) || {};
+    const qui = String(it.pseudo || lg.pseudo || '').trim();
+    const prix = Number(it.prix || lg.prix) || 0, px = Number(lg.px) || 0;
+    const pct = prix > 0 && px > 0 && px < prix ? Math.round(100 * (prix - px) / prix) : 0;
+    const kOffre = px ? cle + ':' + px : ''; const offreNeuve = !!kOffre && kOffre !== fv30Vus.offre; if (offreNeuve) fv30Vus.offre = kOffre;
+    const prixH = px && prix ? `<span class="fv30-px"${offreNeuve ? ' data-entre' : ''} data-fv30-prix="${prix}" data-fv30-offre="${px}"><s>${esc(fv30Euros(prix))}</s> → <span class="fv30-o">${esc(fv30Euros(px))}</span>${pct ? ` <small>(−${pct} %)</small>` : ''}</span>` : px ? `<span class="fv30-px" data-fv30-offre="${px}">${esc(T('fv30_offre'))} <span class="fv30-o">${esc(fv30Euros(px))}</span></span>` : prix ? `<span class="fv30-px" data-fv30-prix="${prix}">${esc(fv30Euros(prix))}</span>` : '';
+    const quiH = qui || prixH ? `<div class="fv30-qui" data-fv30-qui="${esc(qui)}">${qui ? `<span class="fv30-av" aria-hidden="true">${esc(qui.charAt(0))}</span><span>${esc(T('fv30_pour', { q: '\u0001' })).replace('\u0001', `<b>${esc(qui)}</b>`)}</span>` : ''}${qui && prixH ? '<span aria-hidden="true">·</span>' : ''}${prixH}</div>` : '';
+    // Le fil : ce qui s'écrit, puis ce qui est PARTI (relu). Rien d'autre (jamais un texte prévu).
+    const etape = String(a.etapeFav || ''), relu = lg.etat === 'envoye' && typeof lg.msg === 'string' && lg.msg.trim();
+    let fil = '';
+    if (relu) {
+      const kB = cle + ':ok'; const bNeuve = kB !== fv30Vus.bulle; if (bNeuve) fv30Vus.bulle = kB;
+      fil = `<div class="fv30-fil" data-fv30-fil="relu"><div class="fv30-bulle"${bNeuve ? ' data-entre' : ''} data-fv30-bulle>${esc(lg.msg)}</div><span class="fv30-ok"${bNeuve ? ' data-entre' : ''} role="status"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>${esc(T('fv30_relu'))}${Number(lg.at) > 0 ? ' · ' + esc(hm(Number(lg.at))) : ''}</span></div>`;
+    } else if (a.enCours && (etape === 'ecriture' || etape === 'envoi')) {
+      const kB = cle + ':ecrit'; const bNeuve = kB !== fv30Vus.bulle; if (bNeuve) fv30Vus.bulle = kB;
+      fil = `<div class="fv30-fil" data-fv30-fil="ecrit"><div class="fv30-bulle"${bNeuve ? ' data-entre' : ''} aria-hidden="true"><span class="fv30-points"><i></i><i></i><i></i></span></div><span class="fv30-ecrit" role="status">${esc(qui ? T('fv30_ecrit', { q: qui }) : T('fv30_ecrit_anon'))}</span></div>`;
+    }
+    // Entre deux favoris : le prochain envoi, sa barre (le délai tiré au hasard par le fond).
+    const cours = Number(a.prochain) > Date.now() && !a.enCours && !pauseDe(a) && !ATTENTES_FAV[String(a.attente || '')] ? Number(a.prochain) : 0;
+    let compte = '';
+    if (cours) {
+      if (!fv30Attente.has(cours)) { fv30Attente.clear(); fv30Attente.set(cours, Date.now()); }
+      const de = fv30Attente.get(cours), f = cours > de ? Math.max(0, Math.min(1, (cours - Date.now()) / (cours - de))) : 0;
+      compte = `<div class="fv30-compte" data-fv30-prochain="${cours}"><div class="fv30-l"><span data-action-dans="${cours}" data-dans-cle="fv30_prochain">${esc(T('fv30_prochain', { dans: U.duree(cours - Date.now()) }))}</span><small>${esc(T('fv30_hasard'))}</small></div><div class="fv30-barre" data-fv30-a="${cours}" data-fv30-de="${de}" aria-hidden="true"><i style="transform:scaleX(${f.toFixed(4)})"></i></div></div>`;
+    }
+    const etapeH = cours ? '' : favEtapeHtml(a);
+    // Le favori SAUTÉ dit pourquoi, sur la carte (la raison du fond, jamais devinée) ; aucune bulle pour lui.
+    const eL = lg && lg.etat ? (dejaFav(lg) ? 'deja' : String(lg.etat)) : '';
+    const sauteH = !a.enCours && ['deja', 'saute', 'pas'].includes(eL) ? `<div class="fv30-saute" data-fv30-saute="${esc(eL)}"${cle + ':s' !== fv30Vus.saute ? ' data-entre' : ''} role="status"><span aria-hidden="true">${eL === 'pas' ? '✕' : '↷'}</span><b>${esc(T(eL === 'deja' ? 'fa_l_saute' : 'fa_l_' + eL))}</b>${eL === 'deja' ? ` · ${esc(T('fa_l_deja'))}` : lg.r && RAISONS_FAV.includes(lg.r) ? ` · ${esc(T('fa_r_' + lg.r))}` : ''}</div>` : '';
+    if (sauteH) fv30Vus.saute = cle + ':s';
+    return `<div class="fav-cours fv30${ph ? '' : ' sans-photo'}" data-action-item="${esc(it.id || '')}" data-fv30-cle="${esc(cle)}"${entre ? ' data-entre' : ''}><div class="fv30-a${ph ? '' : ' sans-photo'}">${ph ? `<div class="photo">${photoHtml(it, n)}</div>` : ''}<div style="min-width:0">${it.titre ? `<div class="fav-ti" data-action-ti>${esc(it.titre)}</div>` : ''}${quiH}${etapeH}</div></div>${fil}${sauteH}${compte}</div>`;
   }
   let favFerme = ''; try { favFerme = String(sessionStorage.getItem('vrm_fav_ferme') || ''); } catch (_) {}
   function rendreFav(a, fin) {
@@ -1017,21 +1116,12 @@ hote.style.cssText = 'all:initial;position:fixed;inset:0;z-index:2147483646;disp
     } catch (_) {}
   }
   function brancher() {
-    racine.querySelectorAll('[data-arreter]').forEach((b) => { if (U && U.armerDelibere) U.armerDelibere(b); });
-    racine.querySelectorAll('[data-arreter]').forEach((b) => b.addEventListener('click', (ev) => {
-      if (arretDemande) return;
-      // <geste-delibere> : SON appui sur CE bouton, à temps, jamais un clic gardé par une page gelée ni un focus posé par VRM.
-      if (!(U && U.gesteDelibere && U.gesteDelibere(b, ev))) return;
-      arretDemande = true; arretA = Date.now(); b.disabled = true; b.textContent = T('c_arret_en_cours');
-      try {
-        chrome.runtime.sendMessage({ from: 'vrm-action', action: 'arreter', delibere: true }, () => {
-          void chrome.runtime.lastError;
-          arretDemande = false;
-          action = Object.assign({}, action || {}, { actif: false, fin: { at: Date.now(), raison: 'arret' } });
-          finA = Date.now(); rendre(); setTimeout(lire, 1800);
-        });
-      } catch (_) { arretDemande = false; }
-    }));
+    // <geste-delibere> · <arret-net-regle> : SON appui voulu ⇒ « Arrêt en cours » tout de suite ; « Arrêté » seulement quand c'est rangé.
+    racine.querySelectorAll('[data-arreter]').forEach((b) => { if (U && U.boutonArret) U.boutonArret(b, {
+      cours: (x) => { arretDemande = true; arretA = Date.now(); for (const y of racine.querySelectorAll('[data-arreter]')) { y.disabled = true; y.textContent = T('c_arret_en_cours'); } if (x && x.isConnected) x.textContent = T('c_arret_en_cours'); },
+      fini: () => { arretDemande = false; action = Object.assign({}, action || {}, { actif: false, fin: { at: Date.now(), raison: 'arret' } }); finA = Date.now(); rendre(); setTimeout(lire, 1800); },
+      rate: () => { arretDemande = false; arretA = 0; racine.removeAttribute('data-hb'); vue = ''; rendre(); },
+    }); });
     racine.querySelectorAll('[data-pause-apres]').forEach((b) => b.addEventListener('click', () => {
       if (pauseEnVol) return;
       pauseEnVol = true; b.disabled = true;
@@ -1114,7 +1204,10 @@ hote.style.cssText = 'all:initial;position:fixed;inset:0;z-index:2147483646;disp
   } catch (_) {}
   // Une nouvelle route de Vinted (pushState, retour) : rien n'est redessiné, l'hôte reste.
   let url = location.href;
-  setInterval(() => { if (location.href !== url) { url = location.href; accrocher(); if (plein()) verrouiller(); } }, 250);
+  // (29 déc., revue vitesse) onglet masqué : rien à redessiner, le minuteur ne regarde pas (repris dès qu'il revient au premier plan).
+  const routeVue = () => { if (location.href !== url) { url = location.href; accrocher(); if (plein()) verrouiller(); } };
+  setInterval(() => { if (document.hidden) return; routeVue(); }, 250);
+  try { document.addEventListener('visibilitychange', () => { if (!document.hidden) routeVue(); }); } catch (_) {}
   window.addEventListener('popstate', () => { accrocher(); if (plein()) verrouiller(); });
   setInterval(() => { if (action && action.actif) lire(); if (plein()) gel(true); }, 15000);   // un état qui n'est plus rafraîchi s'éteint (fond mort)
   // Le voile de content.js (rechargement pendant une action) ne survit jamais seul : 4 s au plus sans confirmation.

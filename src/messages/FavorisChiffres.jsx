@@ -10,8 +10,8 @@ import '../natif/refonte-onglets.css';
 const JOURS = 14;
 const minuit = (t) => { const d = new Date(t); d.setHours(0, 0, 0, 0); return d.getTime(); };
 // Un jour du calendrier par colonne (heure d'été comprise) : la date recule par `setDate`, jamais par 24 h.
-export function favorisParJour(personnes, maintenant = Date.now()) {
-  const L = Array.from({ length: JOURS }, (_, i) => { const d = new Date(maintenant); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() - (JOURS - 1 - i)); return { t: d.getTime(), n: 0 }; });
+export function favorisParJour(personnes, maintenant = Date.now(), nJours = JOURS) {
+  const L = Array.from({ length: nJours }, (_, i) => { const d = new Date(maintenant); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() - (nJours - 1 - i)); return { t: d.getTime(), n: 0 }; });
   const rang = new Map(L.map((x, i) => [x.t, i]));
   for (const x of personnes) { if (!x || !x.recu) continue; const i = rang.get(minuit(x.recu)); if (i != null) L[i].n += 1; }
   return L;
@@ -23,9 +23,12 @@ export function plusAimes(personnes, max = 3) {
   const L = [...m.values()].sort((a, b) => b.n - a.n);
   return L.length && L[0].n > 1 ? L.slice(0, max) : [];
 }
-export function FavorisChiffres({ personnes, aEcrire = 0, ecrits = 0, onArticle = null }) {
+// 29 déc. (revue favoris, §7 cibles de 44 px) `nJours` : 14 à l'ordinateur ; 7 au téléphone, sur toute la largeur — 14 colonnes
+//    dans un demi-cadre faisaient ~10 px chacune au doigt (viser le 12 touchait le 11).
+export function FavorisChiffres({ personnes, aEcrire = 0, ecrits = 0, onArticle = null, nJours = JOURS }) {
   const P = Array.isArray(personnes) ? personnes : [];
-  const jours = React.useMemo(() => favorisParJour(P), [P]);
+  const JOURS = nJours;
+  const jours = React.useMemo(() => favorisParJour(P, Date.now(), JOURS), [P, JOURS]);
   const aimes = React.useMemo(() => plusAimes(P), [P]);
   // (28 déc., favoris-tel) UN seul nombre écrit au-dessus des barres : celui du jour CHOISI (aujourd'hui d'abord, puis le jour touché).
   //    Quatorze nombres dans 200 px se chevauchaient (« 2124252665206837 » à l'iPhone) : jamais deux libellés qui se touchent.

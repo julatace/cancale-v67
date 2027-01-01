@@ -20,6 +20,7 @@ export default {
   "v4a.fac.autres": "Altre fatture",
   "v4a.fac.abonnement": "Abbonamento",
   "v4a.fac.pasLues": "non lette",
+  "v4a.fac.pasLuesTitre": "Le tue fatture non sono lette",
   "v4a.fac.siret": "SIRET, IVA",
   "v4a.fac.nouvelle": "Nuova fattura",
   "v4a.fac.recues": "Fatture ricevute",

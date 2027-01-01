@@ -212,7 +212,8 @@ const deborde = (pg) => pg.evaluate(() => document.documentElement.scrollWidth -
           const v = e.querySelector('[data-objectif-valeur]'), pb = e.querySelector('[role="progressbar"]');
           const r = pb ? pb.getBoundingClientRect() : null, c = e.getBoundingClientRect();
           return { type: e.getAttribute('data-objectif-bloc'), valeur: v ? v.getAttribute('data-objectif-valeur') : null, pct: v ? String(v.getAttribute('data-objectif-pct')) : null,
-            h: r ? Math.round(r.height) : null, dedans: r ? r.left >= c.left - 0.5 && r.right <= c.right + 0.5 : null };
+            h: r ? Math.round(r.height) : null, dedans: r ? r.left >= c.left - 0.5 && r.right <= c.right + 0.5 : null,
+            encore: (() => { const x = e.querySelector('[data-objectif-encore]'); if (!x) return null; const q = x.getBoundingClientRect(); return { c: x.getAttribute('data-objectif-encore'), px: parseFloat(getComputedStyle(x).fontSize), dedans: q.width > 0 && q.left >= c.left - 0.5 && q.right <= c.right + 0.5 }; })() };
         });
         // Aujourd'hui : le segment du bloc des chiffres Jour · Mois (PERIODES_JOURNEE = ['jour', 'mois']) ⇒ « Mois », le 2ᵉ choix
         // (jugé sur `data-v2-periode`, jamais sur le libellé).
@@ -251,7 +252,7 @@ const deborde = (pg) => pg.evaluate(() => document.documentElement.scrollWidth -
           // (4 déc., F9 argent-visuel) Un onglet = une question : l'anneau d'un objectif de ventes (ca, nombre) est posé à droite du
           // grand chiffre de « Vendu » ; `recu` lit ce grand chiffre (un build d'avant : le reçu). La règle ne change pas.
           const q = await toucherQuestion(pg, 'vendu');
-          if (q) return pg.evaluate(() => { const o = document.querySelector('[data-agv-objectif]'); const r = [...document.querySelectorAll('[data-v2-argent-mois] [data-arg-grand], [data-arg-v4-feuille] [data-arg-grand]')].find((e) => e.getClientRects().length);
+          if (q) return pg.evaluate(() => { const o = document.querySelector('[data-agv-objectif]'); const r = [...document.querySelectorAll('[data-v2-argent-mois] [data-arg-grand], [data-arg-v4-detail] [data-arg-grand]')].find((e) => e.getClientRects().length);
             return { recu: r ? r.getAttribute('data-arg-grand-v') : null, anneau: o ? { etat: o.getAttribute('data-agv-objectif'), pct: o.getAttribute('data-agv-objectif-pct'), cible: o.getAttribute('data-agv-objectif-cible') } : null }; });
           // L'anneau est posé À DROITE DU REÇU du mois (ArgentMois.jsx) : reçu pas su (« Reçu en novembre : … », la ligne du geste)
           // ⇒ pas de ligne du reçu, pas d'anneau — l'objectif reste dit dans Aujourd'hui et Statistiques. `recu` = « » : pas su.
@@ -293,7 +294,9 @@ const deborde = (pg) => pg.evaluate(() => document.documentElement.scrollWidth -
         await pg.waitForTimeout(500);
         s = await lireStats();
         dit(s && s.type === 'ca' && s.valeur === '29700' && s.pct === '59', 'CA 500 € : Argent · Mois dit 297 € (le vendu du mois, TOUS les sites) ⇒ 59 %', JSON.stringify(s));
-        dit(s && s.h != null && s.h <= 6 && s.dedans, 'une barre FINE, dans son bloc', JSON.stringify(s && { h: s.h, d: s.dedans }));
+        // ⚠️ (1er janv.) Sous Vendu, le montant et sa part ne se disent qu'UNE fois, par l'anneau (`dejaDit`, docs/passation/2026-12-31-achats-defiler.md :
+        // Julien a refusé la carte de cinq lignes grises) : le bloc n'a plus de barre, il dit CE QUI RESTE en grand. 500 € − 297 € = 203 €.
+        dit(s && s.h === null && s.encore && s.encore.c === '20300' && s.encore.px >= 24 && s.encore.dedans, 'sous Vendu : ce qui reste (203 €) en grand, dans son bloc, sans redire la barre', JSON.stringify(s && { h: s.h, encore: s.encore }));
         await shot('[data-objectif-bloc]', 'stats-objectif');
         j = await lireJournee();
         if (telJ) dit(j && j.absent, 'Aujourd’hui · Mois (téléphone, maquette v3) : l’objectif fixé n’y revient pas — Argent le dit', JSON.stringify(j));
@@ -365,7 +368,9 @@ const deborde = (pg) => pg.evaluate(() => document.documentElement.scrollWidth -
         // (27 nov., Julien) Les QUESTIONS sans réponse d'abord, la plus ANCIENNE en tête (q1 il y a 20 h, puis q2 il y a 3 h) ; le reste
         // garde la règle du 12 nov., du plus récent au plus ancien (q4 qui n'est pas une question, q3 répondue). L'identité ne change pas.
         dit(ids === 'ebay:principal:q1,ebay:principal:q2,ebay:principal:q4,ebay:principal:q3', '« Tous » : un fil par échange eBay, par SON identité ; les questions sans réponse d’abord (la plus ancienne), puis du plus récent au plus ancien', ids);
-        dit(L.filter((x) => x.aRep).map((x) => x.fil.split(':')[2]).join(',') === 'q1,q2' && L.filter((x) => x.attente === '1').length === 2, '« À répondre » sur les deux questions sans réponse, et elles seules (ni q4, message sans question, ni q3 répondue)', JSON.stringify(L));
+        // ⚠️ (1er janv.) Le mot suit la règle de SON nombre (29 déc., « un nombre, un propriétaire », src/messages/aRepondre.js) : le dernier message
+        // PROUVÉ de l'autre, de moins de 7 jours. q4 (« Bien reçu, merci », sans réponse) compte donc ; l'attente d'une QUESTION reste à part.
+        dit(L.filter((x) => x.aRep).map((x) => x.fil.split(':')[2]).join(',') === 'q1,q2,q4' && L.filter((x) => x.attente === '1').map((x) => x.fil.split(':')[2]).join(',') === 'q1,q2', '« À répondre » là où l’acheteur a le dernier mot (q1, q2, q4), jamais sur q3 répondue ; en attente de réponse : les deux questions seules', JSON.stringify(L));
         dit(L.filter((x) => x.aRep).every((x) => x.fw >= 600), '« À répondre » se voit : en gras (le geste à faire, §7)', JSON.stringify(L.filter((x) => x.aRep)));
         const premier = await pg.evaluate(() => { const f = [...document.querySelectorAll('[data-fil]')].filter((x) => x.getBoundingClientRect().height > 0)[0]; return f ? f.getAttribute('data-fil') : ''; });
         dit(premier === 'ebay:principal:q1', '« Tous » : la plus ancienne question sans réponse est en TÊTE de la liste (avant les autres comptes)', premier);

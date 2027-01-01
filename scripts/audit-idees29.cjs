@@ -103,7 +103,7 @@ function branchement() {
   dit(/onPoser: \(\) => portes\.mini\(fm, texteAPoser\(res\.cents\)\)/.test(fp) && /mini: edits && edits\.mini \? \(f, t\) => edits\.mini\(f\.id, t\) : null/.test(fp), 'B2 « Poser » passe par la MÊME écriture que sa saisie du prix mini (`edits.mini`, un geste annulable)');
   dit(/calculetteVisible\(\{ miniCents: fm\.cents/.test(fp) && /if \(!res\.ok\) return null;/.test(fp), 'B3 rien de proposé sans prix payé lu ni quand un prix mini existe');
   dit(/'vrm_marge_mini',/.test(app) && /calculMini=\{calculMiniFiche\}/.test(app), 'B4 SA marge est synchronisée (SYNC_KEYS) et passée à la fiche');
-  dit(/pointure: pointureArticle\(a, /.test(stock) && /groupesPointures\(lignes\)/.test(sv2) && !/groupesPointures\([^)]*extractSize/.test(sv2), 'B5 le Stock groupe par la pointure LUE (pas `extractSize` du titre)');
+  dit(/pointure: pointureArticle\(a, /.test(stock) && /groupesPointures\(lignesF?\)/.test(sv2) && !/groupesPointures\([^)]*extractSize/.test(sv2), 'B5 le Stock groupe par la pointure LUE (pas `extractSize` du titre)');
   dit(/verifierPhotos=\{verifierPhotosCompleter\}/.test(cpt) && /fichesNeuves: avecSansPhoto\(neuves, studiosPhoto, cleNum\)/.test(cpt) && /q === 'photo'/.test(cpl), 'B6 Compléter : la carte photo ouvre le studio et RELIT avant de passer (rien n’est écrit)');
   dit(/useCompteursCompleter\(\)/.test(sv2) && /ouvrirCompleter\(\{ sujet: 'tout' \}\)/.test(sv2), 'B7 « À compléter » atteint depuis le « ⋯ » du Stock (jamais imposé)');
   const cles = new Set();

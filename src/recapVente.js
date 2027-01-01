@@ -67,22 +67,28 @@ export function friseVente(preuves = {}) {
 // Elle ne redit AUCUNE date (la frise les porte : un nombre une seule fois, §7).
 // (6 nov.) `verification` : l'état de LA transaction dit « Envoi au centre de
 // vérification » (src/verificationArticle.js) — le colis passe par Vinted avant l'acheteur.
-export function phraseVente({ etat = '', aide = '', etapes = [], aExpedier = false, posteMain = false, verification = false } = {}) {
-  if (ETATS_HORS_PARCOURS.includes(etat)) return { gras: `${etat}.`, suite: aide || '' };
+// (29 déc., revue Ventes · Vinted n° 0) Les phrases dans la langue de l'app : le crochet `__vrmTrOu` posé par src/i18n/index.js
+// (ce module reste PUR : un audit qui le charge seul garde le français). `etat` reste l'étiquette française de la règle (comparée
+// ici) ; `mot` (facultatif) est son mot à l'écran (`motEtatVente`), `aide` déjà dans la langue (`aideEtatVente`).
+// francais-differe: repli dit   (le français est écrit ici : ses clés n'ont rien à faire au démarrage)
+const dit = (cle, fr) => { try { const f = typeof globalThis !== 'undefined' ? globalThis.__vrmTrOu : null; return typeof f === 'function' ? f(cle, fr) : fr; } catch (_) { return fr; } };
+export function phraseVente({ etat = '', aide = '', etapes = [], aExpedier = false, posteMain = false, verification = false, mot = null } = {}) {
+  const motEtat = (repli) => (typeof mot === 'function' ? mot(etat || repli) : etat || repli);
+  if (ETATS_HORS_PARCOURS.includes(etat)) return { gras: `${motEtat('')}.`, suite: aide || '' };
   const ici = etapes.find((e) => e.ici);
   const cle = ici ? ici.cle : null;
-  if (cle === 'argent') return { gras: 'Terminée.', suite: "L'acheteur a confirmé : l'argent est reçu sur ton porte-monnaie Vinted." };
-  if (cle === 'livree') return { gras: 'Livrée.', suite: "L'argent arrive quand l'acheteur confirme que tout va bien." };
-  if (verification && cle === 'deposee') return { gras: 'Vers le centre de vérification.', suite: "Vinted vérifie l'article, puis l'envoie à l'acheteur." };
-  if (etat === 'Au relais') return { gras: 'Au point relais.', suite: "L'acheteur doit aller la retirer." };
+  if (cle === 'argent') return { gras: dit('rv29.phrase.terminee', 'Terminée.'), suite: dit('rv29.phrase.termineeSuite', "L'acheteur a confirmé : l'argent est reçu sur ton porte-monnaie Vinted.") };
+  if (cle === 'livree') return { gras: dit('rv29.phrase.livree', 'Livrée.'), suite: dit('rv29.phrase.livreeSuite', "L'argent arrive quand l'acheteur confirme que tout va bien.") };
+  if (verification && cle === 'deposee') return { gras: dit('rv29.phrase.verif', 'Vers le centre de vérification.'), suite: dit('rv29.phrase.verifSuite', "Vinted vérifie l'article, puis l'envoie à l'acheteur.") };
+  if (etat === 'Au relais') return { gras: dit('rv29.phrase.relais', 'Au point relais.'), suite: dit('rv29.phrase.relaisSuite', "L'acheteur doit aller la retirer.") };
   if (cle === 'deposee') return posteMain && etat === 'Posté'
-    ? { gras: 'Déposée.', suite: "Vinted confirmera l'envoi au premier passage chez le transporteur." }
-    : { gras: 'En route.', suite: 'Le colis est chez le transporteur.' };
+    ? { gras: dit('rv29.phrase.deposee', 'Déposée.'), suite: dit('rv29.phrase.deposeeSuite', "Vinted confirmera l'envoi au premier passage chez le transporteur.") }
+    : { gras: dit('rv29.phrase.enRoute', 'En route.'), suite: dit('rv29.phrase.enRouteSuite', 'Le colis est chez le transporteur.') };
   if (cle === 'bordereau') return aExpedier
-    ? { gras: 'Bordereau prêt.', suite: 'Imprime-le et dépose le colis.' }
-    : { gras: `${etat || 'En cours'}.`, suite: '' };
-  if (aExpedier) return { gras: 'À envoyer.', suite: 'Génère le bordereau, puis dépose le colis.' };
-  return { gras: `${etat || 'En cours'}.`, suite: '' };
+    ? { gras: dit('rv29.phrase.bordPret', 'Bordereau prêt.'), suite: dit('rv29.phrase.bordPretSuite', 'Imprime-le et dépose le colis.') }
+    : { gras: `${motEtat('En cours')}.`, suite: '' };
+  if (aExpedier) return { gras: dit('rv29.phrase.aEnvoyer', 'À envoyer.'), suite: dit('rv29.phrase.aEnvoyerSuite', 'Génère le bordereau, puis dépose le colis.') };
+  return { gras: `${motEtat('En cours')}.`, suite: '' };
 }
 
 // « 79,00 € », « −1,95 € » — deux décimales, pour des colonnes alignées.

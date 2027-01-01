@@ -1,0 +1,78 @@
+/* ── src/natif/mouvement.css — LE KIT DU MOUVEMENT DES ACTIONS (29 déc. 2026, robot-anim) ─────────────────────────────────────
+   Julien : « Je veux plus d'animation pour qu'on comprenne à toutes les actions qui sont menées par l'application, parce qu'on est
+   un peu dans le vide : l'application fait énormément de choses […] il faut que tout ça soit beaucoup mieux accompagné avec des
+   animations dans tous les sens. » (REMPLACE « rien ne bouge » pour ce qui ACCOMPAGNE une action ; la palette reste : teal = en
+   route, l'encre pour le fait, le vert seulement pour une hausse ; ni orange ni violet.)
+   UN kit, partagé par l'île (src/natif/Ile.jsx), l'accompagnement (src/ui/Accompagne.jsx), la feuille « VRM travaille »
+   (src/composants/SuiviTravail.jsx) et le robot (src/robot/RobotMaintenant.jsx). Les pièces (src/natif/Mouvement.jsx) :
+     .mv-roule    un compteur qui ROULE (chaque chiffre glisse vers le nouveau), chiffres tabulaires : aucune largeur ne bouge ;
+     .mv-bande    le fil d'une étape : son nom, « 3 sur 15 », la part faite (scaleX, jamais une largeur : aucun saut, CLS 0) ;
+     .mv-coche    la coche d'un succès qui se DESSINE (trait, 320 ms), une fois ;
+     .mv-arrive   un élément traité qui se pose à sa place (montée de 6 px, 240 ms), avec sa petite coche ;
+     .mv-squelette la lecture en cours : un reflet qui passe sur des lignes grises (transform seul).
+   Règles tenues (audit-mouvement-actions) : transform/opacity seulement (jamais width/height/top/left animés), 150 à 400 ms,
+   courbe de sortie (--m-sortie), interruptible (des TRANSITIONS pour ce qui avance ; une @keyframes seulement pour ce qui naît
+   une fois), contenu lisible dès la première image (aucune opacité de départ sur un texte), et `prefers-reduced-motion` ⇒
+   AUCUN mouvement mais la MÊME information (le chiffre, l'étape, la coche sont là, immobiles). */
+@layer vrm-v3 {
+  :root {
+    --mv-court: 160ms; --mv-moyen: 240ms; --mv-long: 320ms; --mv-reflet: 1400ms;
+    --mv-courbe: var(--m-sortie, cubic-bezier(.23, 1, .32, 1));
+    --mv-route: var(--n-teal, #0D6A6B);       /* en route (le fil, le point qui travaille) */
+    --mv-fait: var(--n-encre, #16181D);       /* fait : l'encre (jamais le vert : il est pour une hausse) */
+    --mv-fond: color-mix(in srgb, var(--n-encre, #16181D) 10%, transparent);
+  }
+
+  /* ── Le compteur qui roule ─────────────────────────────────────────────────────────────────────────────────────────── */
+  .mv-roule { display: inline-flex; align-items: baseline; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .mv-roule-c { display: inline-block; position: relative; height: 1.2em; line-height: 1.2em; overflow: hidden; vertical-align: bottom; width: 1ch; text-align: center; }
+  .mv-roule-p { display: flex; flex-direction: column; transform: translateY(calc(var(--mv-d, 0) * -1.2em)); transition: transform var(--mv-long) var(--mv-courbe); }
+  .mv-roule-p > span { display: block; height: 1.2em; }
+  .mv-roule-s { display: inline-block; }   /* séparateur, espace, signe : immobile */
+
+  /* ── La bande d'une étape ──────────────────────────────────────────────────────────────────────────────────────────── */
+  .mv-bande { display: grid; grid-template-columns: auto 1fr auto; align-items: center; column-gap: 8px; row-gap: 6px; min-height: 36px; }
+  .mv-bande-point { width: 8px; height: 8px; border-radius: 50%; background: var(--mv-route); }
+  .mv-bande[data-mv-etat="fait"] .mv-bande-point { display: none; }
+  .mv-bande-nom { font-size: 13px; line-height: 17px; color: var(--n-t-second, #5F6368); overflow-wrap: anywhere; }
+  .mv-bande-compte { font-size: 13px; line-height: 17px; font-weight: 600; color: var(--n-encre, #16181D); }
+  .mv-bande-fil { grid-column: 1 / -1; position: relative; height: 3px; border-radius: 2px; overflow: hidden; background: var(--mv-fond); }
+  .mv-bande-fil > i { position: absolute; inset: 0; border-radius: 2px; background: var(--mv-route); transform-origin: 0 50%; transform: scaleX(var(--mv-part, 0)); transition: transform var(--mv-long) var(--mv-courbe); }
+  .mv-bande[data-mv-etat="fait"] .mv-bande-fil > i { background: var(--mv-fait); }
+  .mv-bande[data-mv-part="cours"] .mv-bande-fil > i { right: auto; width: 34%; transform: translateX(-100%); animation: mv-fil 1.2s cubic-bezier(.45, 0, .25, 1) infinite; }
+  .mv-fil-seul { min-height: 0; padding: 0 16px 8px; }
+  @keyframes mv-fil { from { transform: translateX(-100%); } to { transform: translateX(300%); } }
+
+  /* ── La coche qui se dessine ───────────────────────────────────────────────────────────────────────────────────────── */
+  .mv-coche { display: inline-block; flex: none; color: var(--mv-fait); vertical-align: middle; }
+  .mv-coche circle { fill: none; stroke: currentColor; stroke-width: 1.6; opacity: .22; }
+  .mv-coche path { fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 20; stroke-dashoffset: 0; }
+  .mv-coche[data-mv-dessine] path { animation: mv-trait var(--mv-long) var(--mv-courbe) 60ms both; }
+  .mv-coche[data-mv-dessine] { animation: mv-pose var(--mv-moyen) var(--mv-courbe) both; }
+  @keyframes mv-trait { from { stroke-dashoffset: 20; } to { stroke-dashoffset: 0; } }
+  @keyframes mv-pose { from { transform: scale(.86); } to { transform: none; } }
+
+  /* ── Un élément traité qui se pose ─────────────────────────────────────────────────────────────────────────────────── */
+  .mv-arrive { animation: mv-arrive var(--mv-moyen) var(--mv-courbe) both; }
+  @keyframes mv-arrive { from { transform: translateY(6px); } to { transform: none; } }
+
+  /* ── La lecture en cours : le squelette ────────────────────────────────────────────────────────────────────────────── */
+  .mv-squelette { display: grid; gap: 10px; padding: 12px 16px; }
+  .mv-squelette-l { position: relative; height: 12px; border-radius: 6px; overflow: hidden; background: var(--mv-fond); }
+  .mv-squelette-l:nth-child(2) { width: 78%; } .mv-squelette-l:nth-child(3) { width: 56%; }
+  .mv-squelette-l::after { content: ''; position: absolute; inset: 0; transform: translateX(-100%);
+    background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--n-surface, #fff) 55%, transparent), transparent);
+    animation: mv-reflet var(--mv-reflet) linear infinite; }
+  @keyframes mv-reflet { to { transform: translateX(100%); } }
+
+  /* ── « Ce que je viens de faire » : le résumé chiffré se pose ──────────────────────────────────────────────────────── */
+  .mv-resume { display: flex; align-items: center; gap: 8px; }
+
+  /* ── Mouvement réduit : AUCUN mouvement, la MÊME information ───────────────────────────────────────────────────────── */
+  @media (prefers-reduced-motion: reduce) {
+    .mv-roule-p, .mv-bande-fil > i { transition: none; }
+    .mv-bande[data-mv-part="cours"] .mv-bande-fil > i { animation: none; transform: none; width: 100%; opacity: .45; }
+    .mv-coche[data-mv-dessine], .mv-coche[data-mv-dessine] path, .mv-arrive { animation: none; }
+    .mv-squelette-l::after { animation: none; display: none; }
+  }
+}

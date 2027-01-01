@@ -285,7 +285,11 @@ export function ComposerReponse({ site, compte, conv, max = 2000, onEnvoye = nul
   // Une bulle faite dont le texte est arrivé dans le fil relu n'est plus montrée deux fois.
   // Les deux derniers seulement : le pied ne mange pas le fil.
   const visibles = envois.filter((e) => !(dejaDansFil && e.fait && !e.photos && dejaDansFil(e.texte))).slice(-2);
-  const surVueBulle = React.useCallback((e, v) => { if (v && v.etat === 'fait' && !e.fait) { e.fait = true; if (onFait.current) { try { onFait.current(); } catch (_) {} } } }, []);
+  // (29 déc., revue messages n° 31) La réponse RELUE « faite » (pas seulement déposée) : la mémoire de l'IA n'apprend que de ce qui est
+  //    vraiment parti (src/messages/ReponseProposee.jsx écoute `vrm:agir-reponse-faite`) ; un dépôt refusé ensuite n'apprend rien.
+  const ouFil = React.useRef({ site, conv }); ouFil.current = { site, conv };
+  const surVueBulle = React.useCallback((e, v) => { if (v && v.etat === 'fait' && !e.fait) { e.fait = true; if (onFait.current) { try { onFait.current(); } catch (_) {} }
+    if (!e.photos) { try { window.dispatchEvent(new CustomEvent('vrm:agir-reponse-faite', { detail: { site: ouFil.current.site, conv: String(ouFil.current.conv), texte: e.texte } })); } catch (_) {} } } }, []);
   const nom = NOMS_SITES_AGIR[site] || '';
   const attrs = { 'data-agir-composer': site, 'data-agir-compte': String(compte == null ? '' : compte), 'data-agir': v.ok ? 'ok' : 'lecture' };
   const allerA = (q) => { try { window.dispatchEvent(new CustomEvent('vrm:aller', { detail: q })); } catch (_) {} };

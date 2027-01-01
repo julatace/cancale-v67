@@ -20,7 +20,7 @@ const jet = (s) => Math.ceil(String(s || '').length / 4);
 async function charger() {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'mia-')); const e = path.join(dir, 'e.js');
   const m = (n, p) => `export * as ${n} from ${JSON.stringify(path.join(SRC, p))};`;
-  fs.writeFileSync(e, [m('IF', 'atelier/iaFiche.js'), m('IP', 'publier/iaPublier.js'), m('AV', 'publier/annonceVinted.js'), m('EL', 'iaEnLigne.js'), m('AE', 'publier/annonceEnLigne.js'),
+  fs.writeFileSync(e, [m('IF', 'atelier/iaFiche.js'), m('IP', 'publier/iaPublier.js'), m('AV', 'publier/annonceVinted.js'), m('EL', 'iaEnLigneAnnonce.js'), m('AE', 'publier/annonceEnLigne.js'),
     m('SRV', '../api/_lib/ia-en-ligne.js'), m('DF', 'publier/defauts.js')].join('\n'));
   const out = path.join(dir, 'b.cjs');
   await esbuild.build({ entryPoints: [e], bundle: true, platform: 'node', format: 'cjs', outfile: out, logLevel: 'silent', loader: { '.jsx': 'jsx' },

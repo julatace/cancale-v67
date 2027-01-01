@@ -194,9 +194,14 @@ export function VueArgentV4({ V, montant, avant = null }) {
     : raison ? <span className="n-v4a-raison" data-arg-raison={pasLusH ? 'comptes' : H.raison || 'rien'} data-arg-pas-lus={pasLusH ? String(pasLusH) : undefined}>{raison.charAt(0).toUpperCase() + raison.slice(1)}
     {nomsH.length ? <Pourquoi attrs={{ 'data-arg-pas-lus-noms': nomsH.join(',') }}>{tr('v4g.pasLusNoms', { noms: nomsH.join(', ') })}</Pourquoi> : null}</span> : null;
   const pilEnHaut = lu && hv == null && !!pilManque;
+  // (1er janv. 2027) Aucune vente : la réponse prend la place du grand chiffre (« Aucune vente »), plus un trou au-dessus d'elle.
+  const rienEnHaut = !!raison && !versCalcul && !pasLusH && (H.raison || 'rien') === 'rien';
   // (16 déc., revue-parfaite-c) Pas su avec la pilule en haut : la ligne du dessous GARDE sa place (la géométrie de l'attente,
   // onglets-v3 V1 : rien ne bouge à la lecture) et dit, en une phrase, ce que la pilule ouvre — plus de ligne vide.
-  const sous = !lu ? '' : pilEnHaut ? (marge || <span data-arg-manque-sous="">{tr('v4g.manqueSous')}</span>) : <>{marge}{marge && (manque || raison) ? ' · ' : ''}
+  // (1er janv. 2027) La règle du 22 oct. : aucune dépense jamais notée ⇒ le bénéfice le dit LUI-MÊME. La rangée « Dépenses » ne le portait
+  // plus depuis « aucune notée · ajouter ». Un bénéfice brut le dit déjà par son nom.
+  const avDep = lu && hv != null && H && H.avantDepenses && H.notion !== 'brut' ? <span data-arg-heros-avant-dep="">{marge ? '· ' : ''}{tr('v2.stats.netAvantDepenses')}</span> : null;
+  const sous = !lu || rienEnHaut ? '' : pilEnHaut ? (marge || <span data-arg-manque-sous="">{tr('v4g.manqueSous')}</span>) : <>{marge}{avDep}{(marge || avDep) && (manque || raison) ? ' · ' : ''}
     {pilManque}
     {raisonEl}</>;
   const R = V ? V.recu : null;
@@ -281,17 +286,17 @@ export function VueArgentV4({ V, montant, avant = null }) {
       {V && !V.cote && coteAvant && Array.isArray(V.quatre) && V.joursAttente ? <div className="n-v4a-cote" data-arg-cote-attente="" aria-hidden="true"><div className="n-v4a-cote-attente"><i/><i/><i/></div></div> : null}
       {V && V.cote ? <div className="n-v4a-cote" data-arg-cote={V.cote.valeur}><Segmente forme="pilules" libelle={tr('cote.aria')} valeur={V.cote.valeur} onChange={V.cote.onChoisir}
         options={[{ cle: 'vinted', libelle: tr('cote.vinted'), attrs: { 'data-arg-cote-choix': 'vinted' } }, { cle: 'ebay', libelle: tr('cote.ebay'), attrs: { 'data-arg-cote-choix': 'ebay' } }, { cle: 'tous', libelle: tr(V.cote.autres ? 'cote.tous' : 'cote.deux'), attrs: { 'data-arg-cote-choix': 'tous' } }]}/></div> : null}
-      {Q4 ? <QuatreCarres montant={montant} periode={V.periode} jours={V.jours || null} cases={Q4.map((q) => ({ ...q, attrs: { ...(q.attrs || {}), ...((!unCote && ((q.cle === 'vendu' && recuLigneV) || (q.cle === 'recu' && recuLigneR))) || { attrs: {} }).attrs, 'data-arg-benef-lignes': undefined } }))}/> : null}
-      {Q4 && !V.jours && V.joursAttente ? <BarresAttente titre={tr(V.mode === 'annee' ? 'q4.parMois' : 'q4.parJour')}/> : null}
+      {Q4 ? <QuatreCarres montant={montant} periode={V.periode} jours={V.jours || null} cases={Q4.map((q) => ({ ...q, valeur: q.valeur === undefined && baseKO ? null : q.valeur, attrs: { ...(q.attrs || {}), ...((!unCote && ((q.cle === 'vendu' && recuLigneV) || (q.cle === 'recu' && recuLigneR))) || { attrs: {} }).attrs, 'data-arg-benef-lignes': undefined } }))}/> : null}
+      {Q4 && !V.jours && V.joursAttente && baseKO ? <p className="q4-g q4-lu" data-arg-jours-base="">{tr('ee.liste.pasLue')}</p> : Q4 && !V.jours && V.joursAttente ? <BarresAttente titre={tr(V.mode === 'annee' ? 'q4.parMois' : 'q4.parJour')}/> : null}
       {/* (31 déc., v19-ebay) eBay lu et sans aucune vente sur la période : ce qui est en ligne et la période lue, jamais une courbe plate à zéro. */}
-      {Q4 && V.jours && V.cote && V.cote.valeur === 'ebay' && !V.jours.some((x) => x.v || x.r) ? <React.Suspense fallback={<div style={{ minHeight: 220 }} aria-busy="true"/>}><SansVenteEbay montant={false}/></React.Suspense> : Q4 && V.jours ? <BarresVenduRecu titre={tr(V.mode === 'annee' ? 'q4.parMois' : 'q4.parJour')} J={V.jours} montant={montant} court={courtEur} libDe={(x) => (V.mode === 'annee' ? moisLettre(x.jour) : String(Number(x.jour.slice(8))))} nomDe={(x) => (V.mode === 'annee' ? moisLettre(x.jour, 'long') : jourLettre(x.jour))}/> : null}
+      {Q4 && V.jours && V.cote && V.cote.valeur === 'ebay' && !V.jours.some((x) => x.v || x.r) ? <React.Suspense fallback={<div style={{ minHeight: 220 }} aria-busy="true"/>}><SansVenteEbay montant={false}/></React.Suspense> : Q4 && V.jours ? <BarresVenduRecu incomplet={Q4.some((q) => (q.cle === 'vendu' && q.valeur == null) || ((q.cle === 'vendu' || q.cle === 'recu') && !!q.auMoins))} titre={tr(V.mode === 'annee' ? 'q4.parMois' : 'q4.parJour')} J={V.jours} montant={montant} court={courtEur} libDe={(x) => (V.mode === 'annee' ? moisLettre(x.jour) : String(Number(x.jour.slice(8))))} nomDe={(x) => (V.mode === 'annee' ? moisLettre(x.jour, 'long') : jourLettre(x.jour))}/> : null}
       {unCote ? <BlocCote C={V.cote} A={V.cote.valeur === 'vinted' ? A : null} montant={montant}/> : <>
       <div className={cx('n-v4a-haut', Q4 && (V.jours || V.joursAttente) && 'is-q4')} data-arg-un-site={plusieursSites ? undefined : ''}>
         <div className="n-v4a-haut-g">
           <div className="n-v4a-tete2">
             <GrandChiffre libelle={!V ? '' : tr(H && H.notion === 'brut' ? 'v4g.brutEn' : 'v4g.beneficeEn', { p: V.periode })}
-              valeur={!lu ? undefined : hv == null ? (pilEnHaut ? <><span className="n-v4-inconnu" data-v4-inconnu="">—</span>{pilManque}{raisonEl}</> : null) : (hv < 0 && Math.round(Math.abs(hv) * 100) ? '−' : '') + chiffreHeros(Math.abs(hv))} unite={hv == null ? '' : '€'} sous={sous}
-              attrs={{ 'data-arg-heros': 'benefice', 'data-arg-heros-inconnu': lu && hv == null ? '' : undefined, 'data-benef-notion': lu && H ? H.notion : '', 'data-arg-heros-cents': hv == null ? '' : String(Math.round(hv * 100)), 'data-arg-marge': lu && H && H.marge != null ? String(Math.round(H.marge * 1000) / 10) : '' }}/>
+              valeur={!lu ? undefined : hv == null ? (pilEnHaut ? <><span className="n-v4-inconnu" data-v4-inconnu="">—</span>{pilManque}{raisonEl}</> : rienEnHaut ? raisonEl : null) : (hv < 0 && Math.round(Math.abs(hv) * 100) ? '−' : '') + chiffreHeros(Math.abs(hv))} unite={hv == null ? '' : '€'} sous={sous}
+              attrs={{ 'data-arg-heros': 'benefice', 'data-arg-heros-inconnu': lu && hv == null ? (rienEnHaut ? 'rien' : '') : undefined, 'data-benef-notion': lu && H ? H.notion : '', 'data-arg-heros-cents': hv == null ? '' : String(Math.round(hv * 100)), 'data-arg-marge': lu && H && H.marge != null ? String(Math.round(H.marge * 1000) / 10) : '' }}/>
             {recuVisible.length ? <ListeChiffres lignes={recuVisible} attrs={{ 'data-arg-recu-liste': '' }}/> : null}
             {/* (17 déc., lot-annule) « Peut-être faux : 1 vente annulée non reliée » : le chiffre ne change pas, la ligne le dit. */}
             {V && V.cle ? <AvertAnnulation mois={String(V.cle)} lieu="argent"/> : null}
@@ -319,7 +324,7 @@ export function VueArgentV4({ V, montant, avant = null }) {
         </div>
       </div>
       {/* (27 déc.) Les autres graphiques : rangés derrière « Plus de graphiques », montés seulement quand on les demande (la page s'ouvre plus vite). */}
-      {V && V.gx ? <button type="button" className="q4-plus" aria-expanded={plusGx ? 'true' : 'false'} data-arg-plus="" onClick={() => setPlusGx((v) => !v)}>{tr(plusGx ? 'q4.moinsGraphes' : 'q4.plusGraphes')}</button> : null}
+      {V && V.gx ? <button type="button" className="q4-plus sb-lien" aria-expanded={plusGx ? 'true' : 'false'} data-arg-plus="" onClick={() => setPlusGx((v) => !v)}>{tr(plusGx ? 'q4.moinsGraphes' : 'q4.plusGraphes')}</button> : null}
       {plusGx ? <div className="n-v4a-gx" data-arg-gx="haut"><PorteGraphes key={V.cle} place={placeGx(V.mode)} {...V.gx} suite={suiteGx} benefice={V.heros === undefined ? undefined : { ...(V.heros || {}), ...(V.R ? { cout: V.R.cout, n: V.R.n, nCout: V.R.nCout } : {}) }} blocs={BLOCS_ARGENT[V.mode]} groupes={G_ARGENT[V.mode]} recu={V.recu ? { valeur: V.recu.valeur, partiel: V.recu.partiel, couverture: V.recu.couverture, points: V.graphe && V.graphe.points, n: V.graphe ? V.graphe.n : null } : null} periode={periodeGx(V)}/></div> : null}
       <div className="n-v4a-gx is-bas" data-arg-gx="suite" ref={setSuiteGx} style={plusGx && V && V.gx ? { '--gx-place': `${Math.ceil(((BLOCS_ARGENT[V.mode] || []).length - 1) / 2) * 330}px` } : undefined}/>
       </>}
@@ -443,38 +448,43 @@ export function FacturesV4({ F, montant }) {
   const loc = locale();
   const L0 = F ? F.lignes : undefined;
   const [rangChoisi, setRang] = React.useState('');
-  const nA = Array.isArray(L0) ? L0.filter((l) => l.rang === 'a-envoyer').length : 0;
+  // (1er janv. 2027) `F.pretes` : les ventes Pro prêtes (la liste de l'ordinateur), `F.nPretes` leur nombre ; une facture émise déjà dans
+  // cette liste (`dite`) n'est pas comptée deux fois.
+  const nP = (F && F.nPretes) || 0;
+  const nA = nP + (Array.isArray(L0) ? L0.filter((l) => l.rang === 'a-envoyer' && !l.dite).length : 0);
   const nE = Array.isArray(L0) ? L0.filter((l) => l.rang === 'envoyee').length : 0;
   const rang = rangChoisi || (nA ? 'a-envoyer' : 'toutes');
-  const L = !Array.isArray(L0) ? L0 : rang === 'a-envoyer' ? L0.filter((l) => l.rang === 'a-envoyer') : rang === 'envoyees' ? L0.filter((l) => l.rang === 'envoyee') : L0;
+  const L = !Array.isArray(L0) ? L0 : rang === 'a-envoyer' ? L0.filter((l) => l.rang === 'a-envoyer' && !l.dite) : rang === 'envoyees' ? L0.filter((l) => l.rang === 'envoyee') : L0;
   const groupes = React.useMemo(() => {
     if (!Array.isArray(L)) return [];
     const out = []; const par = new Map();
     for (const l of L) { const k = l.mois || ''; if (!par.has(k)) { const g = { cle: k, lignes: [] }; par.set(k, g); out.push(g); } par.get(k).lignes.push(l); }
     return out;
   }, [L]);
-  const nomMois = (ym) => { try { const [y, m] = String(ym).split('-').map(Number); const t = new Date(y, m - 1, 1).toLocaleDateString(loc, { month: 'long' }); return t.charAt(0).toLocaleUpperCase(loc) + t.slice(1); } catch (_) { return ym; } };
+  const nomMois = (ym) => { try { const [y, m] = String(ym).split('-').map(Number); const t = new Date(y, m - 1, 1).toLocaleDateString(loc, y === new Date().getFullYear() ? { month: 'long' } : { month: 'long', year: 'numeric' }); return t.charAt(0).toLocaleUpperCase(loc) + t.slice(1); } catch (_) { return ym; } };
   return (
     <div className="n-v4-col" data-arg-v4-factures="" data-fac-v4-n={Array.isArray(L) ? String(L.length) : ''}>
-      <div className="n-v3-pilules" data-fac-v4-pilules="">
-        <Segmente forme="pilules" libelle={tr('compta.factures')} valeur="emises" onChange={(k) => { if (k === 'abonnement' && F && F.abonnement) F.abonnement(); }}
-          options={[{ cle: 'emises', libelle: tr('v4a.fac.emises'), n: Array.isArray(L) && L.length ? L.length : null, place: true, attrs: { 'data-fac-v4': 'emises' } }, { cle: 'abonnement', libelle: tr('v4a.fac.abonnement'), attrs: { 'data-fac-v4': 'abonnement' } }]}/>
-      </div>
-      {Array.isArray(L0) && L0.length ? <div className="n-v3-pilules" data-fac-v4-rangs={rang}>
+      {/* (29 déc., revue argent-declarer) Plus de contrôle « Émises · Abonnement » : « Abonnement » NAVIGUAIT (un lien déguisé en choix) et
+          « Émises » répétait le compteur du filtre voisin, deux segmentés empilés. Une seule rangée de pilules (les rangs) ; l'abonnement est
+          une rangée à chevron sous « Ma facture ». */}
+      {Array.isArray(L0) && (L0.length || nP) ? <div className="n-v3-pilules" data-fac-v4-rangs={rang}>
         <Segmente forme="pilules" libelle={tr('fa.rang')} valeur={rang} onChange={(k) => setRang(k)}
           options={[{ cle: 'a-envoyer', libelle: tr('fa.filtre.a-envoyer'), n: nA || null, place: true, attrs: { 'data-fac-v4-rang': 'a-envoyer' } },
             { cle: 'envoyees', libelle: tr('fa.filtre.envoyees'), n: nE || null, place: true, attrs: { 'data-fac-v4-rang': 'envoyees' } },
             { cle: 'toutes', libelle: tr('fa.filtre.toutes'), attrs: { 'data-fac-v4-rang': 'toutes' } }]}/>
       </div> : null}
-      {Array.isArray(L) && Array.isArray(L0) && L0.length && !L.length ? <ListeGroupee className="n-v4a-liste" attrs={{ 'data-fac-v4-rang-vide': rang }}>
+      {F && F.pretes ? <div data-fac-v4-pretes={nP} hidden={rang !== 'a-envoyer' || !nP}>{F.pretes}</div> : null}
+      {Array.isArray(L) && Array.isArray(L0) && (L0.length || nP) && !L.length && !(rang === 'a-envoyer' && nP) ? <ListeGroupee className="n-v4a-liste" attrs={{ 'data-fac-v4-rang-vide': rang }}>
         <LigneListe icone={<IconeV3 nom="doc" taille={18}/>} titre={tr(rang === 'a-envoyer' ? 'fa.rang.videAEnvoyer' : 'fa.rang.videEnvoyees')}/>
       </ListeGroupee> : null}
       {L === undefined ? <ListeGroupee className="n-v4a-liste" attrs={{ 'data-fac-v4-lecture': '' }}>
         {[0, 1].map((k) => <LigneListe key={k} icone={<IconeV3 nom="doc" taille={18}/>} titre={<span className="n-v4-os n-v4a-os-titre" aria-hidden="true"/>} sous={<span className="n-v4-os n-v4a-os-sous" aria-hidden="true"/>}/>)}
       </ListeGroupee> : null}
-      {L === null ? <ListeGroupee className="n-v4a-liste"><LigneListe icone={<IconeV3 nom="doc" taille={18}/>} titre={tr('v4a.fac.pasLues')} valeur="—"/></ListeGroupee> : null}
+      {L === null ? <ListeGroupee className="n-v4a-liste"><LigneListe icone={<IconeV3 nom="doc" taille={18}/>} titre={tr('v4a.fac.pasLuesTitre')} valeur="—"/></ListeGroupee> : null}
       {/* (13 déc., chiffres incohérents n° 19) Lues, aucune émise : une ligne le DIT sous « Émises » (jamais un vide muet). */}
-      {Array.isArray(L) && L.length === 0 ? <ListeGroupee className="n-v4a-liste" attrs={{ 'data-fac-v4-aucune': '' }}><LigneListe icone={<IconeV3 nom="doc" taille={18}/>} titre={tr('v4a.fac.aucune')}/></ListeGroupee> : null}
+      {Array.isArray(L0) && L0.length === 0 && !nP ? <ListeGroupee className="n-v4a-liste" attrs={{ 'data-fac-v4-aucune': '' }}><LigneListe icone={<IconeV3 nom="doc" taille={18}/>} titre={tr('v4a.fac.aucune')}/></ListeGroupee> : null}
+      {/* (1er janv. 2027) Aucune facture : le geste est là, en toutes lettres (le « + » de la barre ne se voyait pas). */}
+      {Array.isArray(L0) && L0.length === 0 && !nP ? <button type="button" className="sb-btn-plein n-v4a-fac-nouvelle" data-fac-v4-creer="" onClick={() => { try { window.dispatchEvent(new CustomEvent('vrm:fac-v4-nouvelle')); } catch (_) {} }}>{tr('v4a.fac.nouvelle')}</button> : null}
       {groupes.map((g) => (
         <React.Fragment key={g.cle}>
           <Lab>{nomMois(g.cle)}</Lab>
@@ -487,6 +497,7 @@ export function FacturesV4({ F, montant }) {
       ))}
       <ListeGroupee className="n-v4a-liste n-v4a-seul" attrs={{ 'data-fac-v4-fiche': '' }}>
         <LigneListe icone={<IconeV3 nom="personne" taille={18}/>} titre={tr('compta.maFacture')} valeur={tr('v4a.fac.siret')} fin="chevron" onClick={F ? F.maFacture : null} attrs={{ 'data-fac-v4-ma-facture': '' }}/>
+        {F && F.abonnement ? <LigneListe icone={<IconeV3 nom="euro" taille={18}/>} titre={tr('v4a.fac.abonnement')} fin="chevron" onClick={F.abonnement} attrs={{ 'data-fac-v4': 'abonnement' }}/> : null}
       </ListeGroupee>
       {/* (13 déc., n° 19) Factures reçues, facture électronique : un groupe TITRÉ, hors de « Émises ». */}
       {F && Array.isArray(F.autres) && F.autres.length ? <Lab attrs={{ 'data-fac-v4-autres-titre': '' }}>{tr('v4a.fac.autres')}</Lab> : null}

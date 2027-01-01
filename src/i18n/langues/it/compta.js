@@ -278,7 +278,7 @@ export default {
   "compta.acre": "ACRE",
   "compta.taux": "La tua aliquota",
   "compta.poseMainDans": "Impostato a mano in «La tua impresa»: VRM non lo cambia quando rispondi sopra.",
-  "compta.tauxOfficiels2026": "Aliquote ufficiali 2026",
+  "compta.tauxOfficiels2026": "Aliquote ufficiali verificate nel 2026",
   "compta.prestationsServicesBic": "delle prestazioni di servizi (BIC)",
   "compta.achatRevente2": "della compravendita",
   "compta.verifierEspaceUrssaf": ", da verificare nel tuo spazio URSSAF. VRM non sostituisce un commercialista.",

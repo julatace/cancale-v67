@@ -28,7 +28,7 @@ import '../design/debut.css';   // (27 déc.) le style commun des moments du dé
 export const GESTES_VISIBLES = Object.freeze(['numeros', 'benefice', 'colis', 'republier', 'favoris']);
 const ICONES = { numeros: 'tag', benefice: 'euro', colis: 'printer', republier: 'sync', favoris: 'heart' };
 const aller = (q) => { try { window.dispatchEvent(new CustomEvent('vrm:aller', { detail: q })); } catch (_) {} };
-const ECRAN = { annonces: '?tab=annonces', ventes: '?tab=ventes', journee: '?tab=journee', favoris: '?tab=favoris', premierspas: '?tab=premierspas' };
+const ECRAN = { republier: '?tab=annonces&vue=republier', annonces: '?tab=annonces', ventes: '?tab=ventes', journee: '?tab=journee', favoris: '?tab=favoris', premierspas: '?tab=premierspas' };
 const nombre = (n) => (n == null ? '—' : new Intl.NumberFormat(localeCourante()).format(n));
 
 // etapesPP : les étapes de Premiers pas (pour l'extension et le premier compte lu).
@@ -47,8 +47,10 @@ export function useParcoursEssai(etapesPP, { actif = true } = {}) {
   React.useEffect(() => {
     const neufs = Object.fromEntries(Object.entries(aRanger).filter(([k]) => !envoyes.current.has(k)));
     if (!Object.keys(neufs).length) return;
+    // (30 déc., revue onboarding) Marquées « envoyées » pendant l'envoi seulement : un échec (réseau, 5xx ⇒ null) les rend,
+    // et la prochaine relecture des preuves (ou le prochain rendu) réessaie — jamais une PREMIÈRE fois perdue en silence.
     Object.keys(neufs).forEach((k) => envoyes.current.add(k));
-    ranger({ faits: neufs });
+    Promise.resolve(ranger({ faits: neufs })).then((s) => { if (!s) Object.keys(neufs).forEach((k) => envoyes.current.delete(k)); }, () => Object.keys(neufs).forEach((k) => envoyes.current.delete(k)));
   }, [cleRanger]); // eslint-disable-line react-hooks/exhaustive-deps
   const fetables = etapes.filter((x) => x.cle !== 'extension' && x.cle !== 'dressing');
   const fete = serveur && serveur.parcours ? feteAMontrer(fetables, serveur.parcours.fetes) : null;
@@ -88,12 +90,12 @@ export function GroupeDejaFait({ nombres }) {
         {c.lignes.map((l) => (
           <div key={l.cle} className="pe-fait-tuile" data-pe-fait-ligne={l.cle} data-pe-n={l.n == null ? '' : String(l.n)}>
             <span className="pe-fait-n">{nombre(l.n)}</span>
-            <span className="pe-fait-l">{tr('pe.f.' + l.cle)}</span>
+            <span className="pe-fait-l">{tr('pe.f.' + l.cle, { n: l.n == null ? 2 : l.n })}</span>
           </div>
         ))}
       </div>
       <p className="pe-fait-temps" data-pe-minutes={c.minutes == null ? '' : String(c.minutes)}>
-        {c.minutes == null ? tr('pe.f.tempsPasSu') : tr(c.auMoins ? 'pe.f.tempsAuMoins' : 'pe.f.temps', { n: c.minutes })}
+        {c.minutes == null || (c.auMoins && c.minutes === 0) ? tr('pe.f.tempsPasSu') : tr(c.auMoins ? 'pe.f.tempsAuMoins' : 'pe.f.temps', { n: c.minutes })}
       </p>
       <Pourquoi>{tr('pe.f.pourquoi')}</Pourquoi>
     </Groupe>
@@ -156,9 +158,9 @@ function FinEssaiLue() {
         <h2 id="pe-fin-titre" className="pe-fin-titre">{tr('pe.fin.titre')}</h2>
         <p className="pe-fin-chapo">{tr('pe.fin.chapo')}</p>
         <ul className="pe-fin-liste">
-          {c.lignes.map((l) => <li key={l.cle} data-pe-fin-ligne={l.cle}><span className="pe-fin-n">{nombre(l.n)}</span> {tr('pe.f.' + l.cle)}</li>)}
+          {c.lignes.map((l) => <li key={l.cle} data-pe-fin-ligne={l.cle}><span className="pe-fin-n">{nombre(l.n)}</span> {tr('pe.f.' + l.cle, { n: l.n == null ? 2 : l.n })}</li>)}
         </ul>
-        {c.minutes != null ? <p className="pe-fin-temps">{tr(c.auMoins ? 'pe.f.tempsAuMoins' : 'pe.f.temps', { n: c.minutes })}</p> : null}
+        {c.minutes != null && !(c.auMoins && c.minutes === 0) ? <p className="pe-fin-temps">{tr(c.auMoins ? 'pe.f.tempsAuMoins' : 'pe.f.temps', { n: c.minutes })}</p> : null}
         <p className="pe-fin-reste" data-pe-fin-plan={plan}>{tr(plan === 'extension' ? 'pe.fin.resteExtension' : 'pe.fin.resteGratuit', { nom: tr(plan === 'extension' ? 'offres.nom.extension' : 'offres.nom.gratuit') })}</p>
         <Actions elements={[
           { cle: 'offres', plein: true, icone: <Icon name="chevron" size={18}/>, libelle: tr('pe.fin.choisir'), onClick: choisir, attrs: { 'data-pe-fin-choisir': '' } },

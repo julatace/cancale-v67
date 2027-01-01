@@ -28,7 +28,7 @@ export default {
   "prorata.fait": "You switched to {nom}. Paid: {n}.",
   "prorata.site.choix": "Vinted or eBay?",
   "prorata.site.choixDesc": "This plan covers one site.",
-  "prorata.illisible": "I couldn’t read what you would pay. Nothing changed.",
+  "prorata.illisible": "I couldn’t read what you would pay. Nothing changed. Try again in a moment.",
   "prorata.horsLigne": "No connection. Nothing changed.",
   "prorata.banque": "Your bank declined the payment. Nothing changed. Update your card, then try again.",
   "prorata.banqueRemise": "Your bank declined the payment. Nothing changed, and your scheduled change stays.",

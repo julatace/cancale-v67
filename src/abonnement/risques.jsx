@@ -13,13 +13,14 @@ import { tr, langueCourante } from '../i18n/index.js';
 import { Feuille } from '../natif/Feuille.jsx';
 import { Bouton } from '../natif/Bouton.jsx';
 import { RISQUES_VERSION, LIEN_RISQUES, texteRisques } from '../../api/_lib/risques.js';
+import { lienCgv } from './lienLegal.js';   // (29 déc., revue abonnement) l'article des risques dans la langue de VRM
 import './risques.css';
 
 export function CaseRisques({ coche = false, onChange, className = '' }) {
   return (
     <label className={'vrm-risque ' + className} data-case-risques={coche ? 'cochee' : 'vide'}>
       <input type="checkbox" checked={!!coche} onChange={(e) => onChange(e.target.checked)}/>
-      <span>{texteRisques(langueCourante())} <a href={LIEN_RISQUES} target="_blank" rel="noopener noreferrer">{tr('risque.lire')}</a></span>
+      <span>{texteRisques(langueCourante())} <a href={lienCgv(LIEN_RISQUES.slice(LIEN_RISQUES.indexOf('#')))} target="_blank" rel="noopener noreferrer">{tr('risque.lire')}</a></span>
     </label>
   );
 }

@@ -20,7 +20,7 @@ export default {
   "claude.reglage.couper": "Trennen",
   "claude.reglage.toutCouper": "Alle trennen",
   "claude.reglage.lecture": "Wird gelesen…",
-  "claude.reglage.passu": "Deine Verbindungen konnten nicht gelesen werden. Versuch es gleich noch einmal.",
+  "claude.reglage.passu": "Verbindungen nicht gelesen. Versuch es gleich erneut.",
   "claude.reglage.erreur": "Nichts wurde geändert. Versuch es gleich noch einmal.",
   "claude.accord.titre": "Claude erlauben?",
   "claude.accord.demande": "{hote} möchte dein VRM-Konto lesen.",

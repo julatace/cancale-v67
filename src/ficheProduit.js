@@ -18,6 +18,7 @@
 // Les textes sont des CLÉS (`fd.*`, src/i18n) et leurs variables ; l'écran les passe à `tr()`.
 
 import { rangeesSitesFiche } from './ficheSites.js';
+import { plateformeCachee } from './plateformesVisibles.js';
 
 const str = (v) => String(v == null ? '' : v).trim();
 const ms = (iso) => { const t = Date.parse(iso || ''); return Number.isFinite(t) ? t : null; };
@@ -101,13 +102,13 @@ export function etatCourt(p, o = {}) {
   let court = l.cle; const vars = { ...l.vars };
   if (s === 'vendue' && !p.double) {
     const v = (sites || []).find((x) => x && x.etat === 'vendue');
-    const site = v ? (NOM_SITE[v.site] || '') : '';
+    const site = v && !plateformeCachee(v.site) ? (NOM_SITE[v.site] || '') : '';
     vars.site = site;
     if (l.limite) court = site ? 'fd.e.vendueSurLimite' : 'fd.e.vendueLimite';
     else if (l.ambre) court = site ? 'fd.e.vendueSurEnvoyer' : 'fd.e.vendueEnvoyer';
     else court = site ? 'fd.e.vendueSur' : 'fd.e.vendue';
   } else if (s === 'en-vente' && !p.double) {
-    const noms = [...new Set((sites || []).filter((x) => x && x.etat === 'en-ligne').map((x) => x.site))];
+    const noms = [...new Set((sites || []).filter((x) => x && x.etat === 'en-ligne' && !plateformeCachee(x.site)).map((x) => x.site))];   // un site caché ne se nomme ni ne se compte
     vars.n = noms.length; vars.site = noms.length === 1 ? (NOM_SITE[noms[0]] || '') : '';
     court = noms.length > 1 ? 'fd.e.enVenteSites' : vars.site ? 'fd.e.enVenteSur' : 'fd.e.enVente';
   }

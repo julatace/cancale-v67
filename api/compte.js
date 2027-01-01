@@ -113,7 +113,7 @@ import { routeDemarrage } from './_lib/demarrage.js';   // (30 nov., S4) les lig
 import { traiterAppareils, lireJournal } from './_lib/securite-compte.js';
 import { verifierNouvelAppareil } from './_lib/appareil-nouveau.js';   // (10 nov., lot H)
 import { traiterAgenda } from './_lib/agenda-ics.js';
-import { traiterCatalogue, langueVisiteur, CSP_CATALOGUE } from './_lib/catalogue-prive.js';   // (14 nov., lot messages-achats-plus) le catalogue privé                 // (10 nov., lot H)
+import { traiterCatalogue, langueVisiteur, CSP_CATALOGUE, pageTropVite } from './_lib/catalogue-prive.js';   // (14 nov., lot messages-achats-plus) le catalogue privé                 // (10 nov., lot H)
 import { traiterAidant } from './_lib/aidant-lien.js';
 // (28 déc., lot v18-mcp) « Brancher Claude » : l'OAuth 2.1 + PKCE du connecteur (api/_lib/claude-acces.js) ; le serveur MCP lui-même
 // est servi par api/ship-reminders.js (`?moment=mcp`), où vivent les lectures du bilan.
@@ -122,6 +122,7 @@ import { prendreDebit } from './_lib/debit-vendeur.js';
 import { servirLienFacture } from './_lib/facture-lien.js';   // (29 nov., lot factures-acheteur) le PDF d'une facture par son lien signé
 import { traiterComptable } from './_lib/comptable-lien.js';   // (14 nov., lot argent-prix — 115) le lien lecture seule pour son comptable                 // (10 nov., lot H)
 import { PROPRIETAIRE_NEUTRE } from './_lib/proprietaire-email.js';
+import { effacementDuCompte } from './_lib/clients-partis.js';   // (30 déc.) « Tes données seront effacées le … » (6 mois sans abonnement)
 import { routeRetractation, etatDelai } from './_lib/retractation.js';   // (26 déc.) « Renoncer au contrat ici » : 14 jours, consommateur
 import { depsRetractation } from './_lib/retractation-deps.js';
 import { verifierConfirmation, verifierMotDePasse, inventaire, lireProprietaire, noterJournal, mailSuppression, FENETRE_RECENTE_MS, MOT_CONFIRMATION } from './_lib/suppression-compte.js';
@@ -212,7 +213,7 @@ import { fetchAvecDelai } from './_lib/fetch-delai.js';
 import { ID_ABONNEMENT as ID_STATUT_ABO, routeStatutAbonnement, lireJetonDesabonnement } from './_lib/statut-abonnes.js';   // (24 déc.) être prévenu des pannes   // (11 nov.) chaque appel sortant a un délai
 import { lienAppelPour } from './_lib/appel-bienvenue.js';   // (14 nov., idée 147) le lien de l'appel de bienvenue, aux comptes Pro
 import { VERRE } from './_lib/mail-verre.js';   // (29 déc., revue api) le noir du kit pour la page de désinscription
-import { routeQrConnexion, depotPostgrest, cleSignature, aalDe, aDoubleVerif } from './_lib/qr-connexion.js';   // (14 nov., lot 119) connexion par QR
+import { routeQrConnexion, depotPostgrest, cleSignature, aalDe, aDoubleVerif, lieuDeEntetes, emisDe } from './_lib/qr-connexion.js';   // (14 nov., lot 119) connexion par QR
 import { routeLienAide, depotLienAide } from './_lib/lien-aide.js';   // (14 nov., lot 120) lien temporaire pour l'aide
 import { empreinte } from './_lib/empreinte.js';   // (11 nov.) clé d'idempotence avec les paramètres
 import { ESSAI_JOURS, ESSAI_METADONNEE, debutEssaiStripe } from './_lib/essai-regle.js';
@@ -393,6 +394,25 @@ function prixDeLAbonnement(sub) {
   if (!p || (a.quantity != null && a.quantity !== 1)) return null;
   const lu = lirePrixStripe(p);
   return { montant: lu.montant, devise: lu.devise, intervalle: lu.intervalle, nIntervalles: lu.nIntervalles, texte: prixTexte(lu) };
+}
+// (29 déc., revue abonnement) LE MONTANT QUI SERA PRÉLEVÉ au prochain paiement (`dateIso` : la fin de la période en cours) :
+// le prix de son abonnement MOINS ses remises encore valables à cette date (la règle de la reprise, `montantReprise` — coupon de
+// lancement à vie compris). Avant : le prix de LISTE (« Abonné · 19,99 € / mois » pour quelqu'un qui paie 13,99 €). Une remise
+// illisible (pas développée, autre devise…) ⇒ montant et texte `null` (le rythme gardé) : la carte écrit « Abonné » sans montant, jamais le prix de liste.
+export function prixPreleveDe(sub, dateIso) {
+  const base = prixDeLAbonnement(sub);
+  if (!base) return null;
+  const liste = Array.isArray(sub.discounts) ? sub.discounts : (sub.discount ? [sub.discount] : []);
+  if (!liste.length) return base;
+  // Montant pas su ⇒ AUCUN montant ni texte, mais le RYTHME reste (au mois / à l'année : la rangée « Formule » et « passer à
+  // l'année » en dépendent, ils ne disent aucun prix de lui).
+  const pasSu = { montant: null, devise: base.devise, intervalle: base.intervalle, nIntervalles: base.nIntervalles, texte: null };
+  // Pendant un essai, une remise « once » portera sur le PREMIER paiement (la règle de la reprise la saute) : pas su.
+  if (sub.status === 'trialing' && liste.some((d) => { const c = d && typeof d === 'object' && (d.coupon || (d.source && d.source.coupon)); return !c || c.duration === 'once'; })) return pasSu;
+  const m = montantReprise(sub, dateIso);
+  if (!m || String(m.devise) !== String(base.devise || '').toLowerCase()) return pasSu;
+  const lu = { montant: m.centimes / 100, centimes: m.centimes, devise: base.devise, intervalle: base.intervalle, nIntervalles: base.nIntervalles };
+  return { montant: lu.montant, devise: lu.devise, intervalle: lu.intervalle, nIntervalles: lu.nIntervalles, texte: prixTexte(lu), ...(m.remise ? { remise: m.remise } : {}) };
 }
 
 // ⚠️⚠️ LE PRIX DES CGV, ET CELUI QUE STRIPE FACTURERAIT (11 octobre).
@@ -837,13 +857,17 @@ async function vintedPris(req, res) {
   // (`pris:null`) ; l'app ne dit alors rien, et la base bloque de toute façon.
   const pasSu = () => repondre(res, 503, { ok: false, pris: null, raison: 'pas-su' });
   if (!SERVICE) return pasSu();
+  // ⚠️ (29 déc., revue sécurité v18 — oracle) La route ne lit PLUS `vinted_accounts` : elle répondait « relié ailleurs »
+  // pour N'IMPORTE QUEL identifiant Vinted (public sur chaque profil), donc à quiconque voulait savoir qui est client de
+  // VRM (plusieurs comptes gratuits contournaient le frein). Elle ne dit plus que ce que la PREUVE a établi pour CE
+  // vendeur : le refus que `vinted-connect` a noté chez lui quand SON extension a présenté le jeton de ce compte Vinted
+  // (`vrm_vinted_litige_{id}`, sa ligne). Rien sur les autres vendeurs ne se lit ici, ni ne se déduit.
   try {
-    const r = await fetchAvecDelai(`${SUPABASE_URL}/rest/v1/vinted_accounts?vinted_user_id=eq.${encodeURIComponent(id)}&select=owner`, { headers: sbCle(SERVICE) });
+    const r = await fetchAvecDelai(`${SUPABASE_URL}/rest/v1/app_data?owner=eq.${encodeURIComponent(u.id)}&id=eq.vrm_vinted_litige_${id}&select=id`, { headers: sbCle(SERVICE) });
     if (!r.ok) return pasSu();
     const j = await r.json();
     if (!Array.isArray(j)) return pasSu();
-    const pris = j.some((row) => row && row.owner && String(row.owner) !== String(u.id));
-    return repondre(res, 200, { ok: true, pris });
+    return repondre(res, 200, { ok: true, pris: j.length > 0 });
   } catch (_) { return pasSu(); }
 }
 
@@ -1179,7 +1203,7 @@ async function abonnement(req, res) {
   // Le prix de l'OFFRE (clé `vrm_mensuel`) et celui de SON abonnement, lus
   // ensemble : ce ne sont pas les mêmes quand l'offre a changé depuis.
   const [prix, sub, pro, anPro, ext, anExt, ill, anIll] = stripePret() ? await Promise.all([lirePrix(), abonnementStripeDe(ligne), offrePro(), offreAnnuelle(PLAN_PRO), offreExtension(), offreAnnuelle(PLAN_EXTENSION), offreIllimite(), offreAnnuelle(PLAN_ILLIMITE)]) : [null, null, await offrePro(), await offreAnnuelle(PLAN_PRO), await offreExtension(), await offreAnnuelle(PLAN_EXTENSION), await offreIllimite(), await offreAnnuelle(PLAN_ILLIMITE)];
-  const prixAbo = prixDeLAbonnement(sub);
+  const prixAbo = prixPreleveDe(sub, ligne && ligne.fin_periode);   // (29 déc., revue abonnement) ce qui sera VRAIMENT prélevé, remises comprises
   // (9 nov.) LE PLAN : lu du PRIX Stripe réel de son abonnement (jamais d'un
   // champ du navigateur). Propriétaire : Pro. Pas su ⇒ `null` (rien n'est bridé).
   const lu = sub ? planDeLAbonnement(sub, optsPlan()) : null;
@@ -1201,7 +1225,7 @@ async function abonnement(req, res) {
   // (23 déc., piège légal n° 5) La remise que le paiement posera à CE compte (la même règle que `mode=checkout`) : l'écran dit
   // le prix réduit juste avant « S'abonner ». Déjà client Stripe, propriétaire, ou pas su ⇒ `null` (aucune remise dite).
   const remise1 = stripePret() && !acc.proprietaire && !(ligne && ligne.client_stripe)
-    ? await remisePremierPaiement({ partenaire: () => couponDuFilleul(u.id), filleul: () => remiseFilleul(u.id), codePartenaire: () => remiseCodePartenaire(u.id), stripeApi, places: () => placesLancement(stripeApi) }).catch(() => null) : null;
+    ? await remisePremierPaiement({ partenaire: () => couponDuFilleul(u.id), filleul: () => remiseFilleul(u.id), codePartenaire: () => remiseCodePartenaire(u.id), stripeApi, places: () => lancement }).catch(() => null) : null;   // (29 déc., revue abonnement) les places lues UNE fois (ligne du dessus)
   // Trois états : `true` le prix de Stripe est celui des CGV · `false` il en
   // diffère (le paiement est fermé) · `null` pas su (Stripe muet ou pas branché).
   const conforme = prix ? prixConforme(prix) : null;
@@ -1223,7 +1247,10 @@ async function abonnement(req, res) {
   // désormais SANS CARTE (route `essai-sans-carte`, api/_lib/offres-serveur.js) : il ne dépend plus de Stripe. Disponible
   // seulement si AUCUN essai n'est rangé pour ce compte (table lue : `null`) et que l'e-mail et ses comptes Vinted n'en
   // ont jamais eu. Table pas lue (063 absente) ⇒ pas d'essai annoncé.
-  const essaiDispo = (!acc.proprietaire && !dejaAbo && ps.essai === null)
+  // (29 déc., revue abonnement) En « Voir comme », l'essai est SIMULÉ (comme les quotas) : le registre des essais n'est jamais lu
+  // pour le propriétaire déguisé (son e-mail et ses vrais comptes Vinted n'ont rien à y faire).
+  const essaiDispo = acc.voirComme ? (!dejaAbo && ps.essai === null)
+    : (!acc.proprietaire && !dejaAbo && ps.essai === null)
     ? (await essaiDejaUtilise(u.email, await lireVintedIds(u.id))) === false
     : false;
   // (12 nov.) « OUVRIR LES PAIEMENTS » : au PROPRIÉTAIRE seul, chaque prérequis
@@ -1308,6 +1335,9 @@ async function abonnement(req, res) {
     prixAbonnement: prixAbo,
     statut: ligne ? ligne.statut : null,
     finPeriode: ligne ? ligne.fin_periode : null,
+    // (30 déc., Julien : effacées après 6 mois sans abonnement) La date d'effacement de SES données, de la MÊME règle que le
+    // passage du matin (api/_lib/clients-partis.js) ; `null` = rien ne sera effacé (accès offert, SMTP absent, accès ouvert, pas su).
+    effacement: acc.voirComme ? null : await effacementDuCompte({ owner: u.id, sub, acces: acc.acces, proprietaire: acc.proprietaire }),
     annuleFinPeriode: ligne ? !!ligne.annule_fin_periode : false,
     peutGerer: !!(ligne && ligne.client_stripe),
     // `actif` : l'abonnement est vivant chez Stripe (ce que dit la carte).
@@ -1488,7 +1518,9 @@ async function checkout(req, res) {
   if (corps.risques !== true) return repondre(res, 400, { erreur: 'risques', message: corps.risques === undefined
     ? (/^(chrome|moz)-extension:\/\//.test(String((req.headers && req.headers.origin) || '')) ? "Mets l'extension VRM à jour, ou abonne-toi sur vrm.center : rien n'a été prélevé." : "Recharge VRM pour voir la nouvelle case, puis paie : rien n'a été prélevé.")
     : "Coche la case sur le risque pour tes comptes de vente avant de payer." });
-  const accepteLe = new Date().toISOString();
+  // (31 déc.) À la MINUTE : cette date est dans les paramètres envoyés à Stripe, donc dans la clé d'idempotence plus bas ; à la
+  // milliseconde, deux touchers simultanés portaient deux clés et ouvraient deux paiements.
+  const accepteLe = new Date(Math.floor(Date.now() / 60000) * 60000).toISOString();
   // (9 nov.) S'abonner directement à Pro : seulement quand son prix est posé
   // (Stripe + `PRIX_PRO_CGV` + CGV) ; sinon rien ne part.
   // (22 déc., grille 10 / 20 / 25 €) `illimite` (25 €) ; `extension` (10 €) ; tout le reste ⇒ 20 € (`pro`, le prix de référence ;
@@ -1542,8 +1574,10 @@ async function checkout(req, res) {
   }
   // (16 nov., H19) Stripe RELU avant d'ouvrir : un abonnement vivant, ou un paiement qui vient
   // d'aboutir ⇒ refus ; une autre session encore ouverte (autre onglet) ⇒ expirée. Pas su ⇒ rien.
+  let sessionsVues = 0;
   { const v = await verrouCheckout({ stripe: stripeApi, owner: u.id, client: (ligne && ligne.client_stripe) || '', email: u.email ? normEmail(u.email) : '' });
-    if (!v.ok) { const m = MESSAGES_VERROU[v.raison] || MESSAGES_VERROU['pas-su']; return repondre(res, m.status, { erreur: m.erreur, message: m.message }); } }
+    if (!v.ok) { const m = MESSAGES_VERROU[v.raison] || MESSAGES_VERROU['pas-su']; return repondre(res, m.status, { erreur: m.erreur, message: m.message }); }
+    sessionsVues = v.vues; }
   // (22 déc., TVA) LE CLIENT STRIPE AVANT LA SESSION, avec le pied de ses factures : ainsi la PREMIÈRE facture (finalisée au
   // paiement, avant tout webhook) porte déjà « TVA non applicable, art. 293 B du CGI », sans réglage dans le tableau de bord.
   // Retrouvé (même e-mail ET métadonnée owner = lui) ou créé (clé d'idempotence par vendeur) ; pas su ⇒ l'ancienne voie
@@ -1552,6 +1586,7 @@ async function checkout(req, res) {
   if (clientPrepare) {
     const v2 = await verrouCheckout({ stripe: stripeApi, owner: u.id, client: clientPrepare, email: '' });
     if (!v2.ok) { const m = MESSAGES_VERROU[v2.raison] || MESSAGES_VERROU['pas-su']; return repondre(res, m.status, { erreur: m.erreur, message: m.message }); }
+    sessionsVues = v2.vues;
   } else if (ligne && ligne.client_stripe) await piedDuClient(ligne.client_stripe);
   // Essai gratuit de ESSAI_JOURS jours (3 depuis le 15 déc., api/_lib/essai-regle.js) — UNE seule fois par e-mail ET
   // par compte Vinted. Un essai déjà commencé garde SA fin : elle est posée par Stripe à sa souscription, jamais réécrite.
@@ -1566,7 +1601,8 @@ async function checkout(req, res) {
     mode: 'subscription',
     line_items: [{ price: annuel ? annuel.id : prix.id, quantity: 1 }],
     success_url: `${APP_URL}/?tab=settings&vue=abonnement&abonnement=merci`,
-    cancel_url: `${APP_URL}/?tab=settings&vue=abonnement&abonnement=annule`,
+    // (29 déc., revue abonnement) « ← » de Stripe : l'offre choisie revient avec lui (captée par capterOffreDeLAdresse), jamais perdue.
+    cancel_url: `${APP_URL}/?tab=settings&vue=abonnement&abonnement=annule${['extension', 'pro', 'illimite'].includes(corps.plan) ? `&offre=${corps.plan}` : ''}`,
     client_reference_id: u.id,
     // (24 déc., retractation) La preuve du consentement : version des CGV, date, LANGUE de la case et identifiant de SON texte.
     metadata: { owner: u.id, app: 'vrm', cgv_version: CGV_VERSION, cgv_acceptees_le: accepteLe, acces_immediat_demande_le: accepteLe, cgv_langue: langueStripe, cgv_case: CASE_CGV_TEXTE, ...metaRisques({ langue: langueStripe, le: accepteLe }) },
@@ -1639,7 +1675,9 @@ async function checkout(req, res) {
   // (11 nov., M55) Les PARAMÈTRES dans la clé (Solo ou Pro, essai) : deux clics
   // différents dans la même minute ne rejouent plus une clé avec d'autres
   // paramètres (Stripe répondait 400, affiché « panne » 502).
-  const cle = `vrm-co-${u.id}-${Math.floor(Date.now() / 60000)}-${empreinte(JSON.stringify(params)).slice(0, 12)}`;
+  // (31 déc.) Et le nombre de ses sessions déjà vues : un nouvel essai dans la même minute (la précédente vient d'être expirée)
+  // ouvre une session NEUVE, jamais la réponse rejouée d'une session expirée.
+  const cle = `vrm-co-${u.id}-${Math.floor(Date.now() / 60000)}-${sessionsVues}-${empreinte(JSON.stringify(params)).slice(0, 12)}`;
   let r = await stripeApi('POST', 'checkout/sessions', params, cle);
   // ⛔⛔ (24 déc., claude/retractation-24dec) PLUS DE PAIEMENT SANS LA CASE DE STRIPE. Ce repli existait depuis le 6 octobre :
   //    quand l'adresse des conditions manque dans le tableau de bord de Stripe (Paramètres → Détails publics), Stripe refuse
@@ -2140,7 +2178,7 @@ async function factures(req, res) {
   // Aucun client Stripe = jamais abonné : la liste est VRAIMENT vide (on le sait).
   if (!ligne || !ligne.client_stripe) return repondre(res, 200, { ok: true, factures: [], carte: null });
   const [rf, rs] = await Promise.all([
-    stripeApi('GET', 'invoices', { customer: ligne.client_stripe, limit: 24 }),
+    stripeApi('GET', 'invoices', { customer: ligne.client_stripe, limit: 100 }),   // (29 déc., revue abonnement) 100, la page la plus longue de Stripe
     ligne.abonnement_stripe
       ? stripeApi('GET', `subscriptions/${encodeURIComponent(ligne.abonnement_stripe)}`, { 'expand[]': 'default_payment_method' })
       : Promise.resolve(null),
@@ -2158,7 +2196,9 @@ async function factures(req, res) {
     const rc = await stripeApi('GET', `customers/${encodeURIComponent(ligne.client_stripe)}`, { 'expand[]': 'invoice_settings.default_payment_method' });
     if (rc.ok && rc.data && rc.data.invoice_settings) carte = carteLisible(rc.data.invoice_settings.default_payment_method);
   }
-  return repondre(res, 200, { ok: true, factures: liste, carte });
+  // (29 déc., revue abonnement) Une liste COUPÉE se dit (`coupees`) : jamais présentée comme complète (§5) ; les plus anciennes
+  // restent chez Stripe (la rangée « Carte et factures »).
+  return repondre(res, 200, { ok: true, factures: liste, carte, coupees: rf.data.has_more === true });
 }
 
 // ── RÉSILIER / REPRENDRE, DIRECTEMENT DEPUIS L'APP ──────────────────────────
@@ -2184,15 +2224,16 @@ async function resilier(req, res, reprendre) {
   // (23 déc., lancement) Une descente d'offre prévue (calendrier Stripe) : libérée d'abord — Stripe refuse de résilier un
   // abonnement tenu par un calendrier. Il garde son offre jusqu'à la fin de la période, puis plus rien.
   if (!reprendre && idSchedule(lu.data)) {
-    const rel = await stripeApi('POST', `subscription_schedules/${encodeURIComponent(idSchedule(lu.data))}/release`, {}, `vrm-res-rel-${u.id}-${Math.floor(Date.now() / 60000)}`);
+    const rel = await stripeApi('POST', `subscription_schedules/${encodeURIComponent(idSchedule(lu.data))}/release`, {}, `vrm-res-rel-${idSchedule(lu.data)}-${Math.floor(Date.now() / 60000)}`);
     if (!rel.ok) return repondre(res, 502, { erreur: 'stripe', message: "Stripe n'a pas pu enregistrer ton choix. Réessaie dans un instant." });
   }
   const effet = { cancel_at_period_end: reprendre ? 'false' : 'true' };   // jamais d'arrêt immédiat ni d'argent rendu : la période payée va à son terme
+  // (31 déc.) SANS clé d'idempotence : poser « résilié » ou « repris » deux fois ne change rien de plus, alors qu'une clé à la
+  // minute faisait REJOUER à Stripe sa première réponse (résilier → reprendre → résilier) sans rien exécuter.
   const r = await stripeApi('POST', `subscriptions/${encodeURIComponent(ligne.abonnement_stripe)}`,
     // (26 déc.) Résilié depuis la page de Stripe : en facturation « flexible », elle pose une DATE d'arrêt (`cancel_at`), pas
     // `cancel_at_period_end` — « Reprendre » doit effacer celle-là, sinon l'abonnement s'arrêterait quand même.
-    reprendre && lu.data.cancel_at && !lu.data.cancel_at_period_end ? { cancel_at: '' } : effet,
-    `vrm-${reprendre ? 'rep' : 'res'}-${u.id}-${Math.floor(Date.now() / 60000)}`);
+    reprendre && lu.data.cancel_at && !lu.data.cancel_at_period_end ? { cancel_at: '' } : effet);
   if (!r.ok || !r.data || !r.data.id) return repondre(res, 502, { erreur: 'stripe', message: "Stripe n'a pas pu enregistrer ton choix. Réessaie dans un instant." });
   // Le webhook mettra la ligne à jour ; on l'écrit aussi tout de suite, depuis
   // la réponse de Stripe elle-même, pour que l'écran rouvert dise juste. Une
@@ -2292,6 +2333,9 @@ async function appareils(req, res) {
     const v = await verifierNouvelAppareil({ base: SUPABASE_URL, cle: process.env.SUPABASE_SERVICE_KEY || '', user: u, pousser: (notif) => contexteVendeur.run({ owner: u.id }, () => sendPushToAll(notif)), envoyerMail });
     return repondre(res, v.status, v.body);
   }
+  // ⚠️ (29 déc., revue-parametres #28) La liste des appareils et « Déconnecter » (clé de service : rpc vrm_sessions_de /
+  // vrm_fermer_session) exigent la double vérification PASSÉE (aal2) pour un compte qui l'a : une session aal1 ne lit ni ne ferme rien.
+  if (await refuseSansDoubleVerif(req, res)) return;
   const r = await traiterAppareils({ base: SUPABASE_URL, cle: process.env.SUPABASE_SERVICE_KEY || '', user: u, jeton: jetonDe(req), methode: req.method, corps });
   // (16 nov., confiance-clients) La liste dit comment une nouvelle connexion est signalée (e-mail configuré ou non).
   if (req.method === 'GET' && r.status === 200 && r.body && typeof r.body === 'object') r.body.alerteEmail = configurationRelances(process.env).pret;
@@ -2325,7 +2369,9 @@ async function agenda(req, res) {
 //   GET  + session                  ⇒ ses liens ; POST + session { action: 'creer' | 'revoquer' }.
 async function catalogue(req, res) {
   const jeton = req.query && req.query.j != null ? String(req.query.j) : null;
-  if (jeton != null) { const d = prendreDebitPublic('catalogue', req, jeton); if (!d.ok) return refuserTropVite(res, d); }   // (16 nov.)
+  // (29 déc., revue api-sécurité) Le débit d'un lien d'ACHETEUR répond par une PAGE dans sa langue (429, Retry-After gardé),
+  // jamais par le JSON adressé au vendeur (« ferme les pages VRM ouvertes en double »).
+  if (jeton != null) { const d = prendreDebitPublic('catalogue', req, jeton); if (!d.ok) { const s = Math.max(1, Math.ceil(Number(d.reessayerS) || 60)); res.statusCode = 429; res.setHeader('Retry-After', String(s)); res.setHeader('Content-Type', 'text/html; charset=utf-8'); res.setHeader('Cache-Control', 'no-store'); res.setHeader('X-Robots-Tag', 'noindex, nofollow'); res.setHeader('Content-Security-Policy', CSP_CATALOGUE); return res.end(pageTropVite(langueVisiteur(req.headers && req.headers['accept-language']), s)); } }   // (16 nov.)
   let user = null, corps = null;
   if (jeton == null) {
     user = await vendeurExige(req, res);
@@ -2487,6 +2533,7 @@ async function refuseSansDoubleVerif(req, res) {
   return false;
 }
 
+const SESSION_EXT_JETON_MAX_MS = 15 * 60 * 1000;
 async function sessionExtension(req, res) {
   const SERVICE = process.env.SUPABASE_SERVICE_KEY || '';
   // Sans clé de service, impossible de fabriquer quoi que ce soit : on le dit
@@ -2499,6 +2546,12 @@ async function sessionExtension(req, res) {
   if (!email) return repondre(res, 409, { erreur: 'sans-email', message: "Ton compte VRM n'a pas d'adresse email : connecte l'extension depuis sa fenêtre." });
   if (!u.emailConfirme) return repondre(res, 409, { erreur: 'email-non-confirme', message: "Ton adresse email n'est pas encore confirmée : clique le lien reçu par email, puis réessaie." });
   if (await refuseSansDoubleVerif(req, res)) return;
+  // ⚠️ (29 déc., revue sécurité v18) UN JETON RÉCENT SEULEMENT : cette route change un jeton d'accès en une session NEUVE
+  // et durable. Un jeton volé (journal, capture, extension curieuse) ne devait pas devenir un accès indéfini : il doit avoir
+  // été émis il y a moins de `SESSION_EXT_JETON_MAX_MS` (l'app renouvelle le sien juste avant de demander). Un jeton dont
+  // l'heure ne se lit pas a déjà été vérifié par Supabase (qui en émet toujours une) : il n'est pas refusé ici.
+  { const emis = emisDe(jetonDe(req));
+    if (emis !== null && Date.now() - emis > SESSION_EXT_JETON_MAX_MS) return repondre(res, 401, { ok: false, erreur: 'jeton-ancien', message: "Ta connexion doit être renouvelée : recharge la page, puis réessaie." }); }
   const attente = await freinFork({ uid: u.id, url: SUPABASE_URL, entetes: sbCle(SERVICE) });
   if (attente) {
     res.setHeader('Retry-After', String(attente));
@@ -2585,6 +2638,8 @@ async function qrConnexion(req, res) {
   if (!corps || typeof corps !== 'object' || Array.isArray(corps)) return repondre(res, 400, { erreur: 'corps-invalide' });
   const r = await routeQrConnexion({
     corps, jeton: jetonDe(req), cle: cleSignature('QR_CONNEXION_SECRET'),
+    // (29 déc., revue sécurité) Ce que le SERVEUR constate : User-Agent et lieu (en-têtes Vercel).
+    ua: String((req.headers && req.headers['user-agent']) || ''), lieu: lieuDeEntetes(req.headers || {}),
     depot: depotPostgrest({ url: SUPABASE_URL, entetes: sbCle(SERVICE), owner: PROPRIETAIRE_NEUTRE, fetcher: fetchAvecDelai }),
     auth: { utilisateur: utilisateurAvecFacteurs, session: sessionNeuvePour },
   });
@@ -2747,6 +2802,10 @@ async function gardesSuppression(req, res) {
   const u = await utilisateurDe(req);
   if (u === undefined) { repondre(res, 503, { erreur: 'session-pas-su', message: `Le service de connexion ne répond pas. ${NON_TOUCHE} Réessaie dans un instant.` }); return null; }
   if (!u) { repondre(res, 401, { erreur: 'session', message: `Connecte-toi à VRM pour supprimer ton compte. ${NON_TOUCHE}` }); return null; }
+  // ⚠️ (29 déc., revue-parametres #4) La route tourne avec la clé de service : un vendeur à double vérification doit avoir PASSÉ
+  // son code (jeton aal2) avant tout aperçu ou toute suppression — un mot de passe volé (session aal1) ne ferme pas son compte.
+  // Facteurs pas lus ⇒ 503 (jamais « pas de double vérification »). Banc : scripts/audit-revue-parametres-api.cjs.
+  if (await refuseSansDoubleVerif(req, res)) return null;
   if (!UUID_RE.test(u.id) || u.id === PROPRIETAIRE_NEUTRE) { repondre(res, 400, { erreur: 'identite', message: NON_TOUCHE }); return null; }
   const SERVICE = process.env.SUPABASE_SERVICE_KEY || '';
   if (!SERVICE) { repondre(res, 503, { erreur: 'non-configure', message: `La suppression de compte n'est pas encore branchée sur le serveur. ${NON_TOUCHE}` }); return null; }
@@ -2785,7 +2844,7 @@ async function mesDonnees(req, res) {
   const SERVICE = process.env.SUPABASE_SERVICE_KEY || '';
   const proprio = SERVICE ? await lireProprietaire({ url: SUPABASE_URL, service: SERVICE }) : '';
   if (proprio === undefined) return repondre(res, 503, { ok: false, erreur: 'pas-su', message: "Je n'ai pas pu tout lire. Relance l'export dans un instant." });
-  const r = await pageExport({ utilisateur: u, curseur: String((req.query && req.query.suite) || ''), url: SUPABASE_URL, service: SERVICE, proprio: proprio === u.id ? '' : proprio });
+  const r = await pageExport({ utilisateur: u, curseur: String((req.query && req.query.suite) || ''), url: SUPABASE_URL, service: SERVICE, proprio: proprio === u.id ? '' : proprio, pieces: String((req.query && req.query.pieces) || '') !== '0' });
   return repondre(res, r.code, r.corps);
 }
 
@@ -3509,6 +3568,10 @@ async function sante(req, res) {
   });
 }
 
+// (29 déc., revue abonnement) Les routes d'argent et d'abonnement qui écrivent (base ou Stripe) : jamais servies en « Voir comme ».
+export const MODES_ARGENT = new Set(['checkout', 'portail', 'compte-vendeur', 'essai-sans-carte', 'essai-dessus', 'prolonger-essai', 'changer-plan',
+  'retractation', 'resilier', 'reprendre', 'pause', 'reprendre-pause']);
+const MESSAGE_VOIR_COMME_ARGENT = 'Pendant « Voir comme », rien ne se paie ni ne change.';
 export default async function handler(req, res) {
   res.setHeader('Cache-Control', 'no-store');
   if (corsExtension(req, res)) return;   // (8 nov.) Orion : préalable CORS des appels de l'extension
@@ -3519,6 +3582,10 @@ export default async function handler(req, res) {
   if (vueDemandee(req) !== null) {
     const v = appliquerVoirComme(req, await accesBrut(req));
     if (v.refus) return repondre(res, v.status, { ok: false, erreur: v.raison, raison: v.raison, message: MESSAGE_REFUS_VOIR_COMME });
+    // (29 déc., revue abonnement) PENDANT « VOIR COMME », RIEN NE SE PAIE NI NE CHANGE : la vue rend `proprietaire: false`, ce qui
+    // sautait le refus « propriétaire » de checkout, de l'essai sans carte (qui ÉCRIVAIT « essai utilisé » sur son e-mail et ses
+    // vrais comptes Vinted), du changement d'offre, de la pause, de la résiliation… Refusées ici, avant toute écriture.
+    if (MODES_ARGENT.has(mode) && m === 'POST') return repondre(res, 409, { ok: false, erreur: 'voir-comme', raison: 'voir-comme', message: MESSAGE_VOIR_COMME_ARGENT });
   }
   // (24 déc., prop. 43 « charge ») Le frein PAR VENDEUR des modes coûteux (api/_lib/debit-vendeur.js, `DEBITS_COMPTE`) : un
   // vendeur qui boucle reçoit un 429 qui dit quand réessayer, les autres sont servis. Jamais le webhook Stripe, jamais un
@@ -3599,6 +3666,7 @@ export default async function handler(req, res) {
     return routeFavoris(req,res);
   }
   if (mode === 'photo') return m === 'POST' ? photo(req,res) : repondre(res,405,{erreur:'POST seulement'});
+  if (mode === 'drapeaux') { let d = {}; try { const o = JSON.parse(process.env.VRM_DRAPEAUX || '{}'); if (o && typeof o === 'object' && !Array.isArray(o)) d = o; } catch (_) {} res.setHeader('Cache-Control', 'no-store'); return repondre(res, 200, { drapeaux: d }); }
   if (mode === 'sante') return m === 'GET' ? sante(req, res) : repondre(res, 405, { erreur: 'GET seulement' });
   if (mode === 'vinted-pris') return m === 'GET' ? vintedPris(req, res) : repondre(res, 405, { erreur: 'GET seulement' });
   if (mode === 'webhook') return m === 'POST' ? webhook(req, res) : repondre(res, 405, { erreur: 'POST seulement' });

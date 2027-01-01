@@ -113,7 +113,7 @@ async function controles(mut = {}, { silencieux = false } = {}) {
     dit(/<RetraitsFiche [^>]*lireEbay=\{lireJournalEbayRetraits\}/.test(lire('src/App.jsx')), 'O5 App passe le journal eBay à la fiche');
     dit(/guideRetraits\(\{[\s\S]{0,400}sites: sitesGuideMontres\(\)/.test(sansCommentaires(lire('api/_lib/retraits-retard-notif.js'))), 'O5 la notification : sites ouverts');
     const ec = sansCommentaires(lire('src/automatisations/EcranAutomatismes.jsx'));
-    dit(/automatismesMontres\(\)\.filter\(\(a\) => a\.groupe === g\)/.test(ec) && !/AUTOMATISMES\.filter\(\(a\) => a\.groupe === g\)/.test(ec), 'O5 l’écran Automatismes ne montre que les automatismes des sites ouverts');
+    dit(/automatismesMontres\((?:comptesEbay)?\)\.filter\(\(a\) => a\.groupe === g\)/.test(ec)   /* (29 déc., revue n° 32) + les comptes eBay lus */ && !/AUTOMATISMES\.filter\(\(a\) => a\.groupe === g\)/.test(ec), 'O5 l’écran Automatismes ne montre que les automatismes des sites ouverts');
     const bg = lire('vinted-sync-extension/background.js');
     const rpp = (bg.match(/async function retraitsPourPanneau[\s\S]*?\n\}/) || [''])[0];
     dit(/GARDES_APP\.sitesProposesPO\(\)/.test(rpp) && /rpTableau\(\{[^\n]*sites: sites \|\| undefined/.test(rpp) && /, sites \};/.test(rpp), 'O5 le fond de l’extension : tableau du panneau aux sites ouverts, liste `sites` publiée');
@@ -124,7 +124,7 @@ async function controles(mut = {}, { silencieux = false } = {}) {
     ['filtre du guide retiré', { 'retrait-guide.js': (t) => t.replace(" || !(Array.isArray(sites) ? sites : SITES_GUIDE).includes(e.site)", '') }],
     ['liste montrée écrite à la main', { 'retrait-guide.js': (t) => t.replace('export const sitesGuideMontres = () => SITES_GUIDE.filter((s) => estPropose(s));', "export const sitesGuideMontres = () => ['leboncoin', 'ebay', 'vestiaire', 'vinted'];") }],
     ['filtre du tableau retiré', { 'src/retirerPartout.js': (t) => t.replace("    if (Array.isArray(sites) && !sites.includes(e.site)) continue;\n", '') }],
-    ['Automatismes sans filtre', { 'src/automatisations/regle.js': (t) => t.replace("AUTOMATISMES.filter((a) => a.sorte !== 'site' || estPropose(a.site))", 'AUTOMATISMES.slice()') }],
+    ['Automatismes sans filtre', { 'src/automatisations/regle.js': (t) => t.replace("(a.sorte !== 'site' || estPropose(a.site))", '(true)') }],
     ['eBay absent d’Automatismes', { 'src/automatisations/regle.js': (t) => t.replace("  { cle: 'retirerEbay', groupe: 'ailleurs', sorte: 'site', reglage: 'vrm_ebay_retrait_auto', site: 'ebay', journal: [] },\n", '') }],
     ['eBay allumé sans confirmation', { 'src/automatisations/regle.js': (t) => t.replace("    if (d.demandes[0] === true && confirme !== true) return 'confirmation';\n", '') }],
     ['eBay : « false » ignoré', { 'src/automatisations/regle.js': (t) => t.replace("return { actif: !(v === false || v === 'false'), on: 0, sur: 0 };", 'return { actif: true, on: 0, sur: 0 };') }],

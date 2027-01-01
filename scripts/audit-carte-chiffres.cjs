@@ -93,7 +93,7 @@ const proche = (a, b) => (a == null && b == null) || (a != null && b != null && 
   // (rien ⇒ « — ») — rouge « bénéfice de novembre ». Les règles de l'app tournent ici à l'heure du jeu.
   const MAINT_JEU = new Date(2026, 10, 18, 15).getTime();
   class DateJeu extends Date { constructor(...a) { if (a.length) super(...a); else super(MAINT_JEU); } static now() { return MAINT_JEU; } }
-  const ctx = { Date: DateJeu, Math, Number, String, Object, Array, JSON, Set, isFinite, parseFloat, isNaN, tauxUrssaf: () => 12.4, urssafConcerne: (r) => r === 'micro', console };
+  const ctx = { localeCourante: () => 'fr-FR', tr: (k, v) => (k === 'rvr.semDu' ? 'sem. du ' + (v && v.d) : k), Date: DateJeu, Math, Number, String, Object, Array, JSON, Set, isFinite, parseFloat, isNaN, tauxUrssaf: () => 12.4, urssafConcerne: (r) => r === 'micro', console };
   vm.createContext(ctx);
   const absents = [];
   for (const n of NOMS) { const t = extraire(APP, n); if (!t) { absents.push(n); continue; } try { vm.runInContext(t.replace(/^const /, 'var ') + `\n;this.${n} = ${n};`, ctx); } catch (e) { absents.push(n + ' (' + e.message + ')'); } }
@@ -294,7 +294,7 @@ const proche = (a, b) => (a == null && b == null) || (a != null && b != null && 
 
   console.log('── 8. Le branchement dans App.jsx (lu dans le code, sans commentaires)');
   const A = sansCommentaires(APP);
-  dit(/const REGLES_CARTE = \{ bilanLignes, rythmeVendu, chiffreBenefice, chiffreBrut,( chiffreApresFrais,)? beneficeDesJours, debutPeriode, decalerPeriode, fmt(, progressionObjectif, urssafAPayer: urssafAPayerCarte)? \}/.test(A) && (!/urssafAPayerCarte/.test(A) || /const urssafAPayerCarte = [\s\S]{0,400}montantPeriodeUrssaf\(due, ligne, tauxUrssaf(?:\(\))?\)/.test(A)), 'les règles passées à la carte sont les propriétaires');
+  dit(/const REGLES_CARTE = \{ bilanLignes, rythmeVendu, chiffreBenefice, chiffreBrut,( chiffreApresFrais,)? beneficeDesJours, debutPeriode, decalerPeriode, fmt(, progressionObjectif, urssafAPayer: urssafAPayerCarte)? \}/.test(A) && (!/urssafAPayerCarte/.test(A) || /const urssafAPayerCarte = [\s\S]{0,400}montantAPayerUrssaf\(due, ligne, tauxUrssaf\)/.test(A) && /const montantAPayerUrssaf = \(due, ligne, taux\) => \{\s*const montant = montantPeriodeUrssaf\(due, ligne, taux\)/.test(A)), 'les règles passées à la carte sont les propriétaires');
   dit(/const bilanVentes = React\.useCallback\(\(depuisTs, jusquaTs\) => bilanLignes\(vendus\.lignes, depuisTs, jusquaTs\)/.test(A), 'le vendu de Ventes (`bilanVentes`) passe par la même `bilanLignes`');
   dit(/const B = beneficeDe\(\{ pub, compta, ligneUrssaf, regime \}, periode\);/.test(A) && /beneficeDe: \(p\) => \(\{ B: beneficeDe\(\{ pub, compta, ligneUrssaf, regime \}, p\), etat \}\)/.test(A), 'Compta et la carte lisent le bénéfice par la même `beneficeDe`');
   dit(/lignes: liveStats\.venduLignes/.test(A), 'le vendu de la carte = les lignes de `ventesFaites` de la coque (liveStatsVus)');

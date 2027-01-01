@@ -1,6 +1,8 @@
 // ITALIANO — traduzione di fr.js (la fonte). Stesse chiavi, stesse {variabili}.
 import ecran_ebayInnov from './it/ebayInnov.js';   // (30 déc., v18-allege) eBay : envoi hors UE, qualité, vendre en Europe — avec sa langue (plus les cinq dans le morceau d'eBay)
 import ecran_coupDoeil from './it/coupDoeil.js';   // (31 déc., stats-simples) Tous tes comptes — en un coup d'œil
+import ecran_revue_ebay_annonces from './it/revueEbayAnnonces.js';   // (29 déc.) revue eBay · Annonces
+import ecran_accompagne from './it/accompagne.js';   // (31 déc., revue critique)
 import ecran_propositions101 from './it/propositions101.js';   // (24 déc.) propositions 101 à 113 : colis, impression, offres, prix
 import ecran_affiliation from './it/affiliation.js';   // (23 déc.) l'affiliation
 import ecran_adminStats from './it/adminStats.js';   // (22 déc., lot admin-stats) Statistiques de l'Administration
@@ -76,8 +78,11 @@ import ecran_lots_achetes from './it/lotsAchetes.js';   // (17 déc., lots-achet
 import ecran_concurrents from './it/concurrents.js';   // (22 déc., concurrents-vinted)
 import ecran_stats_achats from './it/statsAchats.js';   // (13 déc., stats-achats) Statistiques d’achats
 import ecran_retraits_jours from './it/retraitsJours.js';   // (29 déc., notif-retraits) les retraits par jour
+import ecran_colis_stats from './it/colisStats.js';   // (30 déc., colisstats) Arrivés et retirés
+import ecran_depenses_bande from './it/depensesBande.js';   // (31 déc.) dépensé aujourd'hui, cette semaine, ce mois
 import ecran_decisions from './it/decisions.js';   // (11 déc.) « VRM a décidé »
 import ecran_supprimer_compte from './it/supprimerCompte.js';   // (15 déc., revue-parfaite-c) « Supprimer mon compte »
+import ecran_purge_inactifs from './it/purgeInactifs.js';   // (30 déc.) données effacées après 6 mois, « Tout télécharger »
 import ecran_langues13dec from './it/langues13dec.js';   // (13 déc., constat 32) Notifications, numéros, compte relié, Sites affichés, Communauté
 import ecran_textesEnDur from './it/textesEnDur.js';   // (12 déc., lot langues-12dec) attributs, toasts, confirmations qui passaient en dur
 import ecran_robot_conseiller from './it/robotConseiller.js';   // (11 déc.) le robot qui conseille
@@ -130,6 +135,7 @@ import ecran_journee from './it/journee.js';
 import ecran_confort from './it/confort.js';   // (14 nov., lots 117–130) confort et sécurité
 import ecran_studio from './it/studio.js';   // (14 nov.) Studio bleu clair : le disque et l'éventail
 import ecran_emails_mail from './it/emailsMail.js';   // (19 nov.) E-mails comme Mail, « Relier ma boîte » accompagné
+import ecran_emails_revue29 from './it/emailsRevue29.js';   // (29 déc.) revue de l'écran E-mails : Aperçu, Journal, Adresses traduits
 import ecran_design_v2 from './it/designV2.js';   // (17 nov.) le nouveau design, en essai
 import ecran_argent_v2 from './it/argentV2.js';   // (17 nov., phase 2) Argent et Paramètres, nouveau design
 import ecran_v2_ventes from './it/v2ventes.js';   // (17 nov.) Ventes, nouveau design (phase 2)
@@ -173,6 +179,7 @@ import ecran_sneakers from './it/sneakers.js';   // (28 nov.) « Sneakers » : r
 import ecran_transp_depenses from './it/transpDepenses.js';   // (21 nov.) Transporteurs sur tous les sites, + Dépense
 import ecran_taches from './it/taches.js';   // (26 déc.) la liste de tâches
 import ecran_finitions28 from './it/finitions28.js';   // (28 déc.) finitions : « Passer » de la bienvenue
+import ecran_colis_revue2 from './it/colisRevue2.js';   // (30 déc., revue colis n° 2) Ventes → À envoyer, feuille d’impression, alertes
 import ecran_file_actions from './it/fileActions.js';   // (21 nov., ext. 5.433) la file d’actions en direct   // (21 nov.) Ma journée courte, Statistiques Pilotage · Finances
 import ecran_a_distance from './it/aDistance.js';
 import ecran_etiquetage_vendeur from './it/etiquetageVendeur.js';   // (22 déc.) l'écran Étiquetage
@@ -181,6 +188,8 @@ import ecran_etat_comptes from './it/etatComptes.js';   // (5 déc., sante-compt
 import ecran_premiersPas from './it/premiersPas.js';   // (15 déc.) « Premiers pas » : le premier jour guidé
 import ecran_brancher from './it/brancher.js';   // (1er déc.) « Brancher VRM » : un parcours, un état   // (28 nov., ext. 5.469) « Ordinateur serveur »
 import ecran_agir from './it/agir.js';
+import ecran_mouvement29 from './it/mouvementActions.js';   // (29 déc.) le mouvement des actions
+import ecran_genbord30 from './it/genbord30.js';   // (30 déc.) « Générer » sur la rangée d'une vente
 import ecran_secours from './it/secours.js';   // (22 déc.) le mode secours
 import ecran_messages_favoris from './it/messagesFavoris.js';   // (21 déc.) Messages et favoris dans Messages
 import ecran_favoris_pilote from './it/favorisPilote.js';   // (5 déc., ext. 5.560) les favoris pilotés depuis VRM
@@ -194,7 +203,10 @@ import ecran_connexions_ext from './it/connexions.js';   // (24 nov.) « Connexi
 import tout_supprimer from './it/toutSupprimer.js';   // (1er déc.) « Tout supprimer » un compte Vinted
 import ecran_apresFinale from './it/apresFinale.js';   // (22 nov.) après la finale : Statistiques neuves, reprise, plus vue
 import ecran_styleClarte from './it/styleClarte.js';
+import ecran_coqueRevue from './it/coqueRevue.js';   // (29 déc.) revue coque : textes de la coque
+import ecran_panneau from './it/panneau.js';
 import ecran_moinsTexte from './it/moinsTexte.js';
+import ecran_reglagesV20 from './it/reglagesV20.js';
 import ecran_revueUx from './it/revueUx.js';   // (23 nov.) revue UX   // (22 nov.) style et clarté : tableau de bord, état de l’extension
 import ecran_lotachat from './it/lotAchat.js';   // (22 nov.) achats en lot : diviser un achat
 import ecran_etatchoisi from './it/etatChoisi.js';   // (27 déc.) l'état de l'article, son choix
@@ -227,6 +239,7 @@ import ecran_kops_capte from './it/kops.js';   // (7 déc.) Kops : comptes et ac
 import ecran_venteArrivee from './it/venteArrivee.js';   // (9 déc.) la vente qui arrive
 import ecran_vestiaireTout from './it/vestiaireTout.js';   // (11 déc.) le compte Vestiaire en entier
 import ecran_ventesEmailSites from './it/ventesEmailSites.js';   // (10 déc.) les ventes des autres sites reçues par e-mail
+import ecran_ventesCoherentes from './it/ventesCoherentes.js';   // (31 déc.) Ventes : En route, Terminées
 import ecran_outils_suivi from './it/outils.js';   // (7 déc.) Kops : suivi de connexion, e-mails reliés
 import ecran_mails_cycle from './it/mailsCycle.js';   // (7 déc.) conseils par e-mail, adresses de réception neutres
 import ecran_verre2 from './it/verre2.js';   // (15 nov.) écrans en verre, 2   // (15 nov.) « Argent à venir »
@@ -254,6 +267,7 @@ import ecran_ebaylecture from './it/ebayLecture.js';   // (30 nov., lot ebay-com
 import ecran_offres_auto_sites from './it/offresAutoSites.js';   // (4 déc., chantier F1) Offres acceptées seules
 import ecran_messageVenteSource from './it/messageVenteSource.js';   // (9 déc., lot message-vente-source)
 import ecran_ebayauto from './it/ebayauto.js';   // (28 nov., lot ebay-automatismes) eBay › Automatismes
+import ecran_revue_ebay_cmd29 from './it/revueEbayCommandes.js';   // (29 déc.) revue eBay › Commandes : textes passés par tr()
 import ecran_ebayReglagesVente from './it/ebayReglagesVente.js';   // (9 déc., lot ebay-reglages-vente) Réglages de vente eBay
 import ecran_ebayDirect from './it/ebayDirect.js';   // (4 déc., lot ebay-temps-reel) eBay en direct
 import ecran_ebayLitiges24 from './it/ebayLitiges24.js';   // (24 déc., lot ebay-litiges)
@@ -420,6 +434,7 @@ import ecran_objectif_reste from './it/objectifReste.js';   // (23 nov.) Objecti
 import ecran_ebayHeureDelai from './it/ebayHeureDelai.js';   // (9 déc., lot ebay-heure-delai) eBay : bonne heure et délai d'envoi
 import ecran_ebay_lot_details from './it/ebayLotDetails.js';   // (9 déc.) eBay : lot, boîte et accessoires, défauts
 import ecran_ongletsV3 from './it/ongletsV3.js';
+import ecran_annoncesEnsemble from './it/annoncesEnsemble.js';   // (31 déc.) la vue d'ensemble d'Annonces
 import ecran_annoncesV4 from './it/annoncesV4.js';   // (9 déc.) Annonces v4 au téléphone
 import ecran_galerie from './it/galerie.js';   // (23 déc.) toutes les photos d’une annonce
 import ecran_stockV4 from './it/stockV4.js';
@@ -468,10 +483,15 @@ import ecran_stats_sites from './it/statsSites.js';   // (17 déc.) statistiques
 import ecran_arret_visible from './it/arretVisible.js';   // (23 déc., ext. 5.794) « Tout arrêter » se voit partout
 import ecran_train_app7 from './it/trainApp7.js';   // (24 déc.) textes des modules partagés (trOu)
 import ecran_brancher_claude from './it/brancherClaude.js';   // (28 déc., lot v18-mcp) brancher Claude (lecture seule)
+import ecran_revue_vinted_achats29 from './it/revueVintedAchats29.js';   // (29 déc.) revue vinted-achats : textes des corrections
+import ecran_abonnement_revue29 from './it/abonnementRevue29.js';   // (29 déc.) revue de l'écran Abonnement : textes passés par tr()
+import ecran_revue_parametres29 from './it/revueParametres29.js';   // (29 déc.) revue de Paramètres : textes passés par tr()
 import ecran_revue_achats29 from './it/revueAchats29.js';
 import ecran_lancement30 from './it/lancement30.js';   // (30 déc., lancement) Paramètres rangés, e-mails, Vinted Pro, démarrage
 import ecran_ebay_v19 from './it/ebayV19.js';   // (31 déc., v19-ebay) eBay : ce qui est proposé, Commandes
 import ecran_vente_lot29 from './it/venteLot29.js';   // (29 déc.) vente en lot dépliée   // (29 déc.) revue des achats : textes passés par tr()
+import ecran_revue_ventes29 from './it/revueVentes29.js';   // (29 déc.) revue de Ventes · Vinted : textes passés par tr()   // (29 déc.) revue des achats : textes passés par tr()
+import ecran_numeros_accord30 from './it/numerosAccord30.js';   // (30 déc.) VRM propose le N°
 export default {
   ...ecran_decisions,
   ...ecran_retrait_guide,
@@ -562,15 +582,15 @@ export default {
   "oa.plafond.proche": "{n}/{max} quest’ora: rallenta i clic.",
   "oa.pause": { one: "Vinted ha chiesto di rallentare: niente parte per {n} min.", other: "Vinted ha chiesto di rallentare: niente parte per {n} min." },
   "oa.calme": "Vinted ha frenato alle {heure}. Meglio una giornata calma.",
-  "oa.toutArreter": "Ferma tutto",
+  "oa.toutArreter": "Ferma offerte e preferiti",
   "oa.annuler": "Annulla",
-  "oa.arret.titre": "Fermare tutto?",
+  "oa.arret.titre": "Fermare offerte e preferiti?",
   "oa.arret.desc": "Offerte automatiche disattivate. Messaggi automatici ai preferiti fermati su tutti i tuoi account Vinted.\n\nNient’altro cambia. Riattivi quando vuoi.",
   "oa.arret.ko": "Non confermato: {noms}. Riprova.",
   "oa.arret.ok": "Fermato alle {heure}.",
   "oa.arret.quoi": "Offerte e preferiti auto, in un colpo.",
   "oa.arret.toastKo": { one: "Offerte auto spente · preferiti: {n} account non confermato", other: "Offerte auto spente · preferiti: {n} account non confermati" },
-  "oa.arret.toastOk": "Tutto è fermo",
+  "oa.arret.toastOk": "Offerte e preferiti auto fermati",
   "oa.attente.titre": "Offerte in attesa",
   "oa.attente.siAllume": "Se lo attivi",
   "oa.attente.lecture": "Lettura delle offerte…",
@@ -875,8 +895,6 @@ export default {
   "reglages.mdp.codeDemande": "Serve un codice ricevuto per e-mail. Tocca «Ricevi il codice».",
   "reglages.mdp.renvoyer": "Invia di nuovo il codice",
   "reglages.mdp.renvoyerDans": "Invia di nuovo tra {n} s",
-  "auth.champ.prenom": "Nome",
-  "auth.champ.prenomPlaceholder": "Il tuo nome",
   "auth.confirmer.apres": " con un codice via e-mail.",
   "auth.confirmer.avant": "Poi, ",
   "auth.confirmer.gras": "conferma il tuo indirizzo",
@@ -907,6 +925,7 @@ export default {
   "auth.err.mdpDoubleVerif": "Il tuo account ha la verifica in due passaggi: richiedi di nuovo l’e-mail «Password dimenticata» e aprila, ti chiederà il codice.",
   "auth.err.demande": "Non è stato possibile confermare la richiesta. Riprova tra un attimo.",
   "auth.err.email": "Inserisci la tua email.",
+  "auth.err.emailForme": "Questo indirizzo e-mail è incompleto.",
   "auth.err.envoiLien": "L’invio del link non è confermato. Riprova tra qualche minuto; se hai già ricevuto un’e-mail, usa il link più recente.",
   "auth.err.melange": "Mescola lettere e numeri — questa password protegge la tua contabilità.",
   "auth.err.long": "Password troppo lunga: al massimo 72 caratteri.",
@@ -1031,7 +1050,7 @@ export default {
   "reglages.alertes.desc": "Un banner per vendite e fatture, quando l’app è aperta.",
   "reglages.alertes.lib": "Avvisi nell’app",
   "reglages.appareils.lib": "Dispositivi connessi",
-  "reglages.apparence.desc": "Chiaro, scuro, come il dispositivo, o scuro la sera.",
+  "reglages.apparence.desc": "Chiaro, scuro o come il dispositivo.",
   "reglages.apparence.lib": "Aspetto",
   "reglages.associe": "Il tuo account {nom} è associato a VRM.",
   "reglages.centre-aide.desc": "Installare l’estensione, collegare la casella, i numeri, l’URSSAF.",
@@ -1261,6 +1280,7 @@ export default {
   "securite.phrase.repos": "Riposo fino alle {heure} · niente di automatico di notte",
   "securite.phrase.calme": "Giornata calma · niente di automatico oggi",
   "securite.phrase.rodage": "Account recente · VRM va piano ({n}/h al massimo)",
+  "securite.rienDit": "— · l’estensione non ha ancora detto nulla",
   "securite.phrase.ok": "Tranquillo · {n} azioni di VRM oggi",
   "securite.phrase.okPlafond": "Tranquillo · {n}/{max} azioni di VRM oggi",
   "securite.phrase.okPasSu": "Tranquillo",
@@ -1641,7 +1661,8 @@ export default {
   "sante.etat.forme": "In forma",
   "sante.etat.surveiller": "Da tenere d’occhio",
   "sante.etat.passu": "Dati insufficienti",
-  "sante.lus": "{n} punti letti su {sur} · nessuno supera la soglia",
+  "sante.rienLu": "— · nulla di letto su questo account",
+  "sante.lus": {one: "{n} punto letto su {sur} · nessuno supera la soglia", other: "{n} punti letti su {sur} · nessuno supera la soglia"},
   "sante.voir": "Vedi",
   "sante.vu.titre": "Visto su Vinted",
   "sante.vu.avis": "Valutazioni acquisite",
@@ -1719,7 +1740,7 @@ export default {
   "sante.ps.etat": "Stato dell’account non ancora letto.",
   "sante.ps.encours": "Caricamento…",
   "reglages.santecomptes.lib": "Salute degli account",
-  "reglages.santecomptes.desc": "Per ogni account Vinted: valutazione, spedizioni, annullamenti, moderazione.",
+  "reglages.santecomptes.desc": "Per ogni account Vinted: valutazione, spedizioni, annullamenti.",
   // ── photosComptes (11 nov., lot photos-comptes)
   "photosComptes.titre": "Foto doppie tra account",
   "photosComptes.outil": "Foto doppie",
@@ -2208,10 +2229,7 @@ export default {
   "delai.aria.retraitEstime": {"one": "Circa {n} giorno per ritirarlo (stima), verso il {date}", "other": "Circa {n} giorni per ritirarlo (stima), verso il {date}"},
   "delai.aria.envoi": {"one": "Ancora {n} giorno per spedirlo, fino al {date}", "other": "Ancora {n} giorni per spedirlo, fino al {date}"},
   "delai.aria.envoiEstime": {"one": "Circa {n} giorno per spedirlo (stima), verso il {date}", "other": "Circa {n} giorni per spedirlo (stima), verso il {date}"},
-  "horsligne.badge": "Offline",
   "horsligne.badge.vuA": "Ultime informazioni acquisite alle {heure}",
-  "horsligne.badge.donnees": "dati delle {heure}",
-  "horsligne.badge.donneesJour": "dati del {jour} alle {heure}",
   "horsligne.coque.vuInconnu": "Offline · ultimo stato salvato su questo dispositivo",
   "horsligne.coque.envoi": { one: "Invio di {n} azione…", other: "Invio di {n} azioni…" },
   "horsligne.coque.envoyes": "Inviati ✓",
@@ -2715,6 +2733,7 @@ export default {
   ...ecran_studio,
   ...ecran_design_v2,
   ...ecran_emails_mail,
+  ...ecran_emails_revue29,
   ...ecran_argent_v2,
   ...ecran_v2_ventes,
   ...ecran_capte,
@@ -2782,6 +2801,7 @@ export default {
   ...ecran_ebayFormulaire,
   ...ecran_ebaylecture,
   ...ecran_ebayauto,
+  ...ecran_revue_ebay_cmd29,
   ...ecran_messageVenteSource,
   ...ecran_offres_auto_sites,
   ...ecran_ebayDirect,
@@ -2830,13 +2850,17 @@ export default {
   ...ecran_connexions_ext,
   ...tout_supprimer,
   ...ecran_agir,
+  ...ecran_genbord30,
   ...ecran_secours,
   ...ecran_favoris_pilote,
   ...ecran_messages_favoris,
   ...ecran_messagesPro,
   ...ecran_apresFinale,
   ...ecran_styleClarte,
+  ...ecran_coqueRevue,
+  ...ecran_panneau,
   ...ecran_moinsTexte,
+  ...ecran_reglagesV20,
   ...ecran_revueUx,
   ...ecran_relier_retires,
   ...ecran_fiched,
@@ -2922,6 +2946,7 @@ export default {
   ...ecran_venteArrivee,
   ...ecran_vestiaireTout,
   ...ecran_ventesEmailSites,
+  ...ecran_ventesCoherentes,
   ...ecran_outils_suivi,
   ...ecran_mails_cycle,
   ...ecran_import_achats_csv,
@@ -2961,6 +2986,7 @@ export default {
   ...ecran_assistant_litige,
   ...ecran_ongletsV3,
   ...ecran_annoncesV4,
+  ...ecran_annoncesEnsemble,
   ...ecran_galerie,
   ...ecran_stockV4,
   ...ecran_stockSansVendus,
@@ -2985,6 +3011,7 @@ export default {
   ...ecran_canalTest,
   ...ecran_relierSimple,
   ...ecran_supprimer_compte,
+  ...ecran_purge_inactifs,
   ...ecran_langues13dec,
   ...ecran_textesEnDur,
   ...ecran_une_verite,
@@ -2995,7 +3022,8 @@ export default {
   ...ia_en_ligne, ...ia_journal, ...ia_clair,
   ...ebay_publier_ia,
   ...ecran_stats_achats,
-  ...ecran_retraits_jours,
+  ...ecran_depenses_bande, ...ecran_retraits_jours,
+  ...ecran_colis_stats,
   ...ecran_compta_estimation,
   ...ecran_comptes_mails,
   ...ecran_agent_favoris_14dec,
@@ -3055,6 +3083,7 @@ export default {
   ...ecran_parametresRefaits,
   ...ecran_ebayInnov,
   ...ecran_coupDoeil,
+  ...ecran_accompagne,
   ...ecran_propositions101,
   ...ecran_affiliation,
   ...ecran_plateformesBientot,
@@ -3100,9 +3129,17 @@ export default {
   ...ecran_brancher_claude,
   ...ecran_taches,
   ...ecran_finitions28,
+  ...ecran_colis_revue2,
   "base.lente": "VRM fatica a rispondere",
   ...ecran_revue_achats29,
+  ...ecran_revue_ebay_annonces,
+  ...ecran_revue_vinted_achats29,
+  ...ecran_abonnement_revue29,
+  ...ecran_revue_parametres29,
   ...ecran_vente_lot29,
   ...ecran_lancement30,
+  ...ecran_revue_ventes29,
+  ...ecran_mouvement29,
+  ...ecran_numeros_accord30,
   ...ecran_ebay_v19,
 };

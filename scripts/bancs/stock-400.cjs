@@ -202,8 +202,8 @@ const rougesPeints = (pg) => pg.evaluate(() => {
     const vis = (c) => c === rouge && (el.textContent.trim() || parseFloat(cs.borderTopWidth) > 0 || parseFloat(cs.outlineWidth) > 0 || c === cs.backgroundColor);
     if (props.some((c) => c && (c === rouge || (typeof c === 'string' && c.includes(rouge))) && vis(c === cs.boxShadow ? rouge : c))) {
       const r = el.getBoundingClientRect(); if (!r.width || !r.height) continue;
-      const hote = el.closest('[data-v4st-case], [data-case-num], [data-et-place], [data-v4st-article], [data-v4st-res-paire]');
-      out.push({ el: el.localName + '.' + String(el.className || '').split(' ')[0], num: hote ? (hote.getAttribute('data-v4st-nums') || hote.getAttribute('data-case-num') || hote.getAttribute('data-v4st-article') || hote.getAttribute('data-v4st-res-paire') || hote.getAttribute('data-v4st-case') || '') : '' });
+      const hote = el.closest('[data-v4st-case], [data-case-num], [data-et-place], [data-v4st-article], [data-v4st-res-paire], [data-stock-double-num]');   // (1er janv.) la carte du Stock qui nomme LE doublon
+      out.push({ el: el.localName + '.' + String(el.className || '').split(' ')[0], num: hote ? (hote.getAttribute('data-v4st-nums') || hote.getAttribute('data-case-num') || hote.getAttribute('data-v4st-article') || hote.getAttribute('data-v4st-res-paire') || hote.getAttribute('data-v4st-case') || hote.getAttribute('data-stock-double-num') || '') : '' });
     }
   }
   return { rouge, out };
@@ -246,6 +246,10 @@ const rougesPeints = (pg) => pg.evaluate(() => {
         const tPret = Date.now() - r.t0;
         await pg.waitForTimeout(2500);   // les photos arrivent (200–900 ms), le calme
         const o = await pg.evaluate(() => ({ noeuds: document.querySelectorAll('*').length, images: document.querySelectorAll('.vrm-main img').length, t0: window.__s4.t0Stock }));
+        // (1er janv. 2027) À l'ordinateur, l'étagère dessine d'abord 2 meubles, puis les autres un par un au repos (22 déc., stock-rapide, src/stockV2/StockV2.jsx
+        // `pomperEtagere`) : on attend qu'AUCUN meuble ne soit encore léger (`data-et-loin`), sans défiler — N exige toujours TOUS les N°, et L
+        // juge aussi les décalages de ce dessin progressif (ils échappaient à la mesure : relevée avant la fin).
+        if (!r.tel) await pg.waitForFunction(() => document.querySelector('[data-et-etagere] [data-et-meuble]') && !document.querySelector('[data-et-loin]'), null, { timeout: 60000 }).catch(() => {});
         const clsCharge = await pg.evaluate(() => { const S = window.__s4; const L = S.shifts.filter((x) => S.t0Stock != null && x.t >= S.t0Stock - 1); return { cls: L.reduce((s, x) => s + x.v, 0), src: L.slice(0, 3) }; });
         dit(okPret, `${T} : O — l'écran s'ouvre rempli en ${tPret} ms (${o.noeuds} nœuds, ${o.images} images)`, '');
         await sh('ouvert');

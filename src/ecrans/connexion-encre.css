@@ -72,6 +72,13 @@
     position: absolute !important; width: 1px !important; height: 1px !important; margin: -1px !important; padding: 0 !important; overflow: hidden !important; clip: rect(0 0 0 0) !important; white-space: nowrap !important; border: 0 !important;
   }
   :root:root:root:root:root:root:root:root body .vrm-cx[data-cx-direction="encre"] #vrm-cx-titre-formulaire { font: 700 20px/1.2 var(--n-police, inherit) !important; letter-spacing: -.02em !important; color: var(--n-v3-encre) !important; text-align: center !important; }
+  /* (1er janv. 2027, nouveau client) UN grand titre par écran : créer, oublié, nouveau mot de passe ⇒ le GESTE est le titre ;
+     « Bienvenue » et « Content de te revoir » (faux pour qui change son mot de passe) restent au lecteur d'écran. */
+  :root:root:root:root:root:root:root:root body .vrm-cx[data-cx-direction="encre"]:is([data-cx-mode="up"], [data-cx-mode="reset"], [data-cx-mode="newpw"]) .vrm-cx-titre {
+    position: absolute !important; width: 1px !important; height: 1px !important; margin: -1px !important; overflow: hidden !important; clip: rect(0 0 0 0) !important; white-space: nowrap !important;
+  }
+  :root:root:root:root:root:root:root:root body .vrm-cx[data-cx-direction="encre"]:is([data-cx-mode="up"], [data-cx-mode="reset"], [data-cx-mode="newpw"]) #vrm-cx-titre-formulaire { font: 700 30px/1.1 var(--n-police, inherit) !important; letter-spacing: -.035em !important; margin: 0 0 8px !important; }
+  :root:root:root:root:root:root:root:root body .vrm-cx[data-cx-direction="encre"]:is([data-cx-mode="up"], [data-cx-mode="reset"], [data-cx-mode="newpw"]) .vrm-cx-form > h2 + div { font-size: 16px !important; }
   :root:root:root:root:root:root:root:root body .vrm-cx[data-cx-direction="encre"] .vrm-cx-form > h2 + div { text-align: center !important; color: var(--n-v3-gris) !important; }
 
   /* Les champs : 52 px, rayon 14, la surface des cartes, leur limite ≥ 3:1 (WCAG 1.4.11) ; le focus à l'encre. */
@@ -135,7 +142,7 @@
   :root:root:root:root:root:root:root:root body .vrm-cx[data-cx-direction="encre"] .vrm-cx-exemple p { color: var(--n-v3-gris) !important; }
   :root:root:root:root:root:root:root:root body .vrm-cx[data-cx-direction="encre"] .vrm-cx-exemple a {
     display: inline-flex !important; width: auto !important; min-height: 44px !important; padding: 0 4px !important; border: 0 !important; background: transparent !important; box-shadow: none !important;
-    font: 600 15px/1.2 var(--n-police, inherit) !important; color: var(--n-v3-encre) !important; text-decoration: underline !important; text-underline-offset: 3px !important; text-decoration-thickness: 1px !important;
+    font: 600 15px/1.2 var(--n-police, inherit) !important; color: var(--n-v3-encre) !important; text-decoration: none !important;   /* (30 déc., revue onboarding) aucun lien souligné (NATIF §1 bis), comme « Créer un compte » */
   }
   :root:root:root:root:root:root:root:root body .vrm-cx[data-cx-direction="encre"] .vrm-cx-boite > div[style*="color"],
   :root:root:root:root:root:root:root:root body .vrm-cx[data-cx-direction="encre"] .vrm-cx-boite > nav,

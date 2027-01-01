@@ -182,6 +182,7 @@
   .stp-bandeau-mots { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
   .stp-bandeau-titre { font: var(--n-t-corps-fort); }
   .stp-bandeau-geste { flex: none; font: var(--n-t-second-fort); padding: 8px 12px; border-radius: 8px; background: var(--n-carte-2); }
+  .stp-bandeau-chevron { flex: none; font: 400 22px/1 var(--n-police); color: var(--n-texte-3, currentColor); opacity: .6; }   /* (29 déc., revue Stock n° 42) le chevron de la rangée */
 
   /* ── (4 déc., stock-simple) L'ACCOMPAGNEMENT : progression, bulles, démos animées ── */
   .stp-progression { height: 4px; margin: 0 var(--n-marge, 16px) 6px; border-radius: 2px; background: var(--n-carte-2); overflow: hidden; }

@@ -22,5 +22,6 @@ export default {
   "oma.invalideVentes": "Un numero intero maggiore di 0.",
   "oma.enregistrer": "Salva",
   "oma.retirer": "Togli l’obiettivo",
-  "oma.nVentes": { "one": "{n} vendita", "other": "{n} vendite" }
+  "oma.nVentes": { "one": "{n} vendita", "other": "{n} vendite" },
+  "oma.pasLuN": {"one": "{n} non ancora letto", "other": "{n} non ancora letti"}
 };

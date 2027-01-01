@@ -10,8 +10,8 @@ export default {
   "imps.ouDescription": " o «Descrizione»",
   "imps.neuf": "N° nuovo",
   "imps.neufs": {"one": "{n} con un N° nuovo", "other": "{n} con un N° nuovo"},
-  "imps.neufsToast1": "N°{n}: annotalo sul tuo articolo",
-  "imps.neufsToast": "N°{de}–{a}: annotali sui tuoi articoli",
+  "imps.neufsToast1": "N°{n} assegnato al nuovo articolo",
+  "imps.neufsToast": "N°{de}–{a} assegnati ai nuovi articoli",
   // (11 déc., accueil-vendeurs)
   "imps.colle.ouvrir": "Incolla dal mio foglio di calcolo",
   "imps.colle.lib": "Incolla le righe, intestazioni comprese",
