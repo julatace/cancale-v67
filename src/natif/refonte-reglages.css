@@ -151,8 +151,8 @@
   .n-vide .n-vide-icone { width: 28px !important; height: 28px !important; margin: 0 auto 10px !important; background: transparent !important; color: var(--ro-t3) !important; }
   .n-vide .n-vide-icone svg { width: 28px !important; height: 28px !important; }
   .n-vide .n-vide-phrase { font: 600 14px/20px var(--n-police) !important; letter-spacing: 0 !important; color: var(--ro-t) !important; }
-  .n-vide:has(> .n-vide-action) > .n-vide-phrase { font: 650 20px/26px var(--n-police) !important; }
-  .n-vide:has(> .n-vide-action) > .n-vide-detail { font: 400 15px/22px var(--n-police) !important; }
+  .n-vide[data-vrm-d145] > .n-vide-phrase { font: 650 20px/26px var(--n-police) !important; }
+  .n-vide[data-vrm-d145] > .n-vide-detail { font: 400 15px/22px var(--n-police) !important; }
   .n-vide .n-vide-detail { font: 400 13.5px/20px var(--n-police) !important; color: var(--ro-t2) !important; }
 
   /* A13 · « POURQUOI ? », une pastille d'état, un titre de groupe */
@@ -481,7 +481,7 @@
   .vrm-main .vrm-ms-stock .sr-cherche-ligne { order: -2; flex: none !important; margin: 0 0 16px !important; padding: 0 !important; }
   .vrm-main .vrm-ms-stock .sr-ecran:not([data-vrm-d123]) .sr-cherche-ligne { margin-top: 16px !important; }
   .vrm-main .vrm-ms-stock .sr-cherche { box-sizing: border-box !important; max-width: 460px !important; height: 36px !important; min-height: 36px !important; padding: 0 2px 0 0 !important; border: 1px solid var(--ro-filet-2) !important; border-radius: 8px !important; background: transparent !important; box-shadow: none !important; }
-  .vrm-main .vrm-ms-stock .sr-cherche:focus-within { border-color: var(--ro-t3) !important; }
+  .vrm-main .vrm-ms-stock .sr-cherche:focus-within { border-color: var(--vrm-vif) !important; outline: 2px solid var(--vrm-vif) !important; outline-offset: 1px !important; }   /* (1er janv.) au clavier, le champ n'avait plus aucun contour */
   .vrm-main .vrm-ms-stock .sr-cherche .sr-champ { height: 34px !important; min-height: 34px !important; border: 0 !important; background: transparent !important; box-shadow: none !important; padding: 0 !important; font: 400 13.5px/20px var(--n-police) !important; color: var(--ro-t) !important; }
   .vrm-main .vrm-ms-stock .sr-cherche .sr-cherche-ic { width: 34px !important; }
   .vrm-main .vrm-ms-stock .sr-cherche .sr-cherche-ic svg { width: 16px !important; height: 16px !important; }

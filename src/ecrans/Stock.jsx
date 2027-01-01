@@ -1,6 +1,7 @@
 // Découpé d'App.jsx (démarrage léger, 8 nov.) : chargé à la demande par App.jsx.
 // Déplacement MÉCANIQUE (le code est celui d'App.jsx, inchangé) — voir docs/passation/2026-11-08-demarrage-leger.md.
 import { ModaleAccessible } from '../natif/modaleAccessible.js';   // (28 nov., boutons-donnees-2 — audit a11y O1) les fenêtres faites main : role=dialog, focus piégé, Échap
+import { observerTaille } from '../tailleObservee.js';
 import { messageErreurPdf } from '../erreurLisible.js';   // (7 déc., revue n° 61) jamais l'anglais de pdf-lib dans un toast
 import { quandLectureLbc } from '../enLigneLbc.js';
 import { useEssentiel } from '../AttenteEcran.jsx';
@@ -124,7 +125,7 @@ function suivreDebord(el) {
   };
   el.__vrmDebord = maj;
   el.addEventListener('scroll', maj, { passive: true });
-  try { const ro = new ResizeObserver(maj); ro.observe(el); if (el.firstElementChild) ro.observe(el.firstElementChild); } catch (_) { window.addEventListener('resize', maj); }
+  if (typeof ResizeObserver === 'function') observerTaille([el, el.firstElementChild], maj); else window.addEventListener('resize', maj);
   maj();
 }
 // (15 nov., étagères) `tasserMeuble` (28 oct.) ne comptait que les paires MONTRÉES : une paire d'un compte écarté, ou

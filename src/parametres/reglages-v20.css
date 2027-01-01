@@ -57,6 +57,9 @@
   html:root:root:root body .vrm-porte-arret-texte > span { font-size: 15px; line-height: 21px; color: var(--n-encre); }
   html:root:root:root body .vrm-porte-arret .vrm-ga-detail { margin: 10px 0 0; padding: 0; font-size: 15px; line-height: 21px; color: var(--n-encre); }
 
+  /* Arrêter, reprendre, partir, rentrer : des gestes rares et lourds — 44 px partout, à la souris aussi (36 px dans refonte-ordi.css). */
+  html:root:root:root body .vrm-main :is(.vrm-porte-arret, .vrm-vacp) :is(.n-bouton, .vrm-b, .sb-touche) { min-height: 44px !important; height: auto !important; }
+
   html:root:root:root body .vrm-porte-arret > .n-pourquoi { margin: 4px 0 -8px !important; padding: 0 !important; }
   html:root:root:root body .vrm-set .vrm-disc .vrm-porte-arret { padding: 0 0 12px; border-radius: 0; background: transparent; border-bottom: 1px solid var(--n-trait); }
 
@@ -67,6 +70,8 @@
   /* Les explications d'un réglage se lisent sans plisser les yeux. */
   html:root:root:root body .vrm-set .vrm-regime-choix small, html:root:root:root body .vrm-set .vrm-pays-reglage small { font-size: 14px !important; line-height: 20px !important; }
 }
+/* À l'ordinateur aussi, une rangée se vise sans effort : 44 px (le sommaire était à 34, les cartes de la vue générale à 40). */
+@media (min-width: 1024px) { @layer vrm-ordi { html:root:root:root body .vrm-set.vrm-pm :is(.vrm-pm-sommaire .vrm-set-ligne, .pr-carte-corps .vrm-set-ligne) { min-height: 44px !important; } } }
 @media (min-width: 768px) { @layer vrm-ordi { html:root:root:root body button.rv20-plein { width: auto !important; min-width: 200px; align-self: flex-start; } } }
 @media (max-width: 719px) { @layer vrm-ordi {
   html:root:root:root body .vrm-set .vrm-gi-etapes { gap: 0 !important; margin-top: 8px !important; }
@@ -76,3 +81,10 @@
   html:root:root:root body .vrm-set .vrm-gi-texte { display: grid !important; grid-template-columns: 22px minmax(0, 1fr); column-gap: 8px !important; align-items: center; }
   html:root:root:root body .vrm-set .vrm-gi-etape-texte { grid-column: 1 / -1; }
 } }
+
+/* (1er janv.) À l'ordinateur, `src/natif/panneau/panneau.css` (couche `vrm-panneau`, AVANT `vrm-ordi`) rend transparent tout bouton texte :
+   le thème choisi gardait son texte de plein sur aucun plein — « Sombre » écrit noir sur noir. La même règle, dans cette couche. */
+@layer vrm-panneau {
+  html:root:root:root body .vrm-set .vrm-pm4-theme .vrm-pm4-pilule[aria-checked="true"] { background: var(--n-encre) !important; background-clip: padding-box !important; color: var(--n-fond) !important; font-weight: 600 !important; }
+  html:root:root:root body .vrm-set .vrm-pm4-theme .vrm-pm4-pilule[aria-checked="true"] * { color: var(--n-fond) !important; }
+}

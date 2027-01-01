@@ -30,7 +30,9 @@ const dit = (ok, quoi, det) => { if (!ok) ko++; console.log(`${ok ? 'OK  ' : 'KO
   const nav = await P.chromium.launch({ executablePath: '/opt/pw-browsers/chromium', args: ['--use-angle=swiftshader', '--no-sandbox'] });
   try {
     for (const th of THEMES) {
-      const o = await P.ouvrir(nav, { W: 1512, sombre: th === 'sombre', b: P.base(), url: '/?tab=annonces' });
+      const o = await P.ouvrir(nav, { W: 1512, sombre: th === 'sombre', b: P.base(), url: '/?tab=annonces',
+        // (31 déc., « les mêmes designs d'onglets que sur l'extension ») l'ordinateur s'ouvre en PHOTOS ; ce banc juge le TABLEAU, le choix « liste » de la bascule.
+        ls: { 'vrm_tableau_annonces': JSON.stringify({ vueChoisie: 'liste' }) } });
       const vu = await o.pg.waitForSelector('.n-tt-table [data-tt-th="prix"]', { timeout: 60000 }).then(() => true).catch(() => false);
       dit(vu, `${th} · le tableau d'Annonces est montré (colonne des prix)`);
       if (!vu) { await o.ctx.close(); continue; }

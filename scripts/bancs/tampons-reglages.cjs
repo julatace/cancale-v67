@@ -257,8 +257,22 @@ async function typeSupport(pg, id, support, vignettes) {
     const tn = (y) => { const i = y && y.L.items.find((k) => /^N° 124/.test(k.s)); return i ? i.t : 0; };
     dit(tn(xl) > tn(xm) * 1.15, `taille L : le N° plus grand (${tn(xm).toFixed(1)} → ${tn(xl).toFixed(1)} pt)`);
     // place rapide « en bas à droite »
-    x = await un(pg, 'mondialrelay', 'a4', { tampons: R({ place: 'bd' }), sansTemoin: true });
+    // (1er janv. 2027) Depuis le 2 déc. (lot bordereau-format, Julien : un N° « minuscule ») le N° d'une A4 fait 12 mm : sur la
+    // feuille Mondial Relay, AUCUN blanc du quart bas-droit ne le contient (158 pt à droite du cadre pour 160 pt de N°).
+    // La même exigence, en deux : ① un type dont le quart bas-droit a la place ⇒ le N° y est ; ② Mondial Relay ⇒ dans la
+    // moitié droite, et aucun blanc de sa taille n'existe plus près du coin (mesuré ICI, sur la page SANS tampon).
+    x = await un(pg, 'vestiaire', 'a4', { tampons: R({ place: 'bd' }), sansTemoin: true });
     { const i = x && x.L.items.find((k) => /^N° 124/.test(k.s)); dit(i && i.x > x.L.w / 2 && i.y > x.L.h / 2, 'place « en bas à droite » : le N° dans le quart bas-droit', i ? `${i.x.toFixed(0)},${i.y.toFixed(0)}` : '—'); }
+    x = await un(pg, 'mondialrelay', 'a4', { tampons: R({ place: 'bd' }) });
+    { const i = x && x.L.items.find((k) => /^N° 124/.test(k.s)), b = x && x.a.pose && x.a.pose.place;
+      const pres = i && b && x.L0 ? await pg.evaluate(([cle, B, Z]) => { const P = window.__px[cle], s = P.s, k = 4, cw = Math.floor(P.W / k), ch = Math.floor(P.H / k), S = new Uint32Array((cw + 1) * (ch + 1));
+        const pris = (cx, cy) => { for (let y = cy * k; y < cy * k + k; y++) for (let X = cx * k; X < cx * k + k; X++) if (P.bw[(y * P.W + X) * 4] === 0) return 1; const px = (cx + 0.5) * k / s, py = (cy + 0.5) * k / s; return Z.some((z) => px > z.x && px < z.x + z.w && py > z.y && py < z.y + z.h) ? 1 : 0; };
+        for (let y = 0; y < ch; y++) { let r = 0; for (let X = 0; X < cw; X++) { r += pris(X, y); S[(y + 1) * (cw + 1) + X + 1] = S[y * (cw + 1) + X + 1] + r; } }
+        const M = 2, w = Math.ceil((B.w + 2 * M) * s / k), h = Math.ceil((B.h + 2 * M) * s / k), d = (X, Y) => Math.hypot(P.W / s - X, P.H / s - Y); let m = null;
+        for (let y = 0; y + h <= ch; y++) for (let X = 0; X + w <= cw; X++) { const q = (a, c) => S[c * (cw + 1) + a]; if (q(X + w, y + h) - q(X, y + h) - q(X + w, y) + q(X, y)) continue; const e = d((X + w / 2) * k / s, (y + h / 2) * k / s); if (m == null || e < m) m = e; }
+        return { mieux: m, pose: d(B.x + B.w / 2, B.y + B.h / 2) }; }, [x.L0.px, b, x.a.pose.interdits || []]) : null;
+      // (20 pt : les marges que l'app garde autour du N°, 5 × 3,5 mm, contre 2 pt ici)
+      dit(i && i.x > x.L.w / 2 && pres && pres.mieux != null && pres.pose <= pres.mieux + 20, 'place « en bas à droite » (Mondial Relay, N° de 12 mm) : moitié droite, au blanc le plus proche du coin', i ? `${i.x.toFixed(0)},${i.y.toFixed(0)} · ${pres && pres.pose.toFixed(0)} pt du coin, mieux possible ${pres && pres.mieux && pres.mieux.toFixed(0)} pt` : '—'); }
     // place posée à la main pour la forme ⇒ le N° y est
     const cleMr = 'mondialrelay·A4·portrait';
     x = await un(pg, 'mondialrelay', 'a4', { tampons: R({ formes: { [cleMr]: { n: { vx: 0.1, vy: 0.1, vw: 0.25, v: 0 } } } }), sansTemoin: true });

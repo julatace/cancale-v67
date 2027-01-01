@@ -15,6 +15,7 @@
 //  L'alignement d'une carte à l'autre vient de la grille (`subgrid`, cartesOffres.css) — scripts/bancs/cartes-offres.cjs le mesure.
 // ════════════════════════════════════════════════════════════════════════════
 import React from 'react';
+import { observerTaille } from '../tailleObservee.js';
 import { MentionTva } from './MentionTva.jsx';
 import { tr, langueCourante, ajouterTextes } from '../i18n/index.js';
 import { PRIX_OFFRES_CENTIMES } from './offresInclus.js';
@@ -111,8 +112,7 @@ export default function CartesOffres({ lien = null, geste = null, annuel: annuel
     const carte = el.closest('.co-carte');
     const poser = () => { const G = g.getBoundingClientRect(), K = carte.getBoundingClientRect();
       for (const [k, v] of [['--co-payer', el.offsetHeight], ['--co-gauche', K.left - G.left + carte.clientLeft], ['--co-largeur', G.width]]) g.style.setProperty(k, `${Math.round(v)}px`); };
-    poser(); if (typeof ResizeObserver !== 'function') return undefined;
-    const o = new ResizeObserver(poser); o.observe(el); o.observe(g); return () => o.disconnect();
+    poser(); return observerTaille([el, g], poser);
   });
   const Titre = 'h' + niveau, Nom = 'h' + (niveau + 1);
   const offres = GRANDES.filter((c) => !cacher.includes(c));

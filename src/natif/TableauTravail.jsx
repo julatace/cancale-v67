@@ -46,6 +46,7 @@ import { Bouton } from './Bouton.jsx';
 import { Puce } from './Puce.jsx';
 import { Feuille } from './Feuille.jsx';
 import { Vide } from './Vide.jsx';
+import { AttenteListe } from './panneau/AttenteListe.jsx';
 import { Attente } from './Attente.jsx';
 import { useOrdinateur } from './Coque.jsx';
 import { cx } from './outils.js';
@@ -114,8 +115,29 @@ function flechesUnis(e) {
   const j = e.key === 'Home' ? 0 : e.key === 'End' ? xs.length - 1 : e.key === 'ArrowDown' ? (i + 1) % xs.length : (i <= 0 ? xs.length - 1 : i - 1);
   try { xs[j].focus(); } catch (_) {}
 }
-function Deroulant({ ouvert, onFermer, libelle, droite = false, large = false, haut = false, children, attrs = null }) {
+// (1er janv. 2027) `flottant` : le menu d'une CARTE de la grille. La carte est coupée à ses bords (`content-visibility`, liste infinie) et la
+// barre d'outils passe au-dessus d'elle : « Ouvrir la fiche », « Prix mini » et « Relier un achat » étaient invisibles et intouchables. Le
+// menu passe dans la couche du dessus du navigateur (attribut `popover`), sans quitter sa place dans la page (focus, Échap, clic dehors
+// inchangés) ; il se pose au-dessus ou au-dessous du bouton, là où il tient. Un navigateur sans `popover` garde le menu d'avant.
+function poserFlottant(el) {
+  const b = el && el.parentElement && el.parentElement.querySelector('button'); if (!b) return;
+  const r = b.getBoundingClientRect(), W = document.documentElement.clientWidth, H = window.innerHeight, s = el.style;
+  const bas = H - r.bottom - 14, haut = r.top - 14;
+  s.maxHeight = ''; const h = el.scrollHeight + 12, dessous = h <= bas || bas >= haut;
+  const zone = el.closest('.vrm-main'), bord = (zone ? Math.max(0, zone.getBoundingClientRect().left) : 0) + 8;   // jamais sur la colonne de gauche
+  s.left = 'auto'; s.right = Math.max(8, Math.min(W - r.right, W - el.offsetWidth - bord)) + 'px';
+  s.top = dessous ? r.bottom + 6 + 'px' : 'auto'; s.bottom = dessous ? 'auto' : H - r.top + 6 + 'px';
+  s.maxHeight = Math.max(120, dessous ? bas : haut) + 'px';
+}
+function Deroulant({ ouvert, onFermer, libelle, droite = false, large = false, haut = false, flottant = false, children, attrs = null }) {
   const ref = React.useRef(null);
+  React.useLayoutEffect(() => {
+    const el = ref.current; if (!ouvert || !flottant || !el || !el.showPopover) return undefined;
+    el.setAttribute('popover', 'manual'); try { el.showPopover(); } catch (_) { el.removeAttribute('popover'); return undefined; }
+    const poser = (e) => { if (!(e && e.target === el)) poserFlottant(el); };
+    poser(); window.addEventListener('scroll', poser, true); window.addEventListener('resize', poser);
+    return () => { window.removeEventListener('scroll', poser, true); window.removeEventListener('resize', poser); };
+  }, [ouvert, flottant]);
   React.useEffect(() => {
     if (!ouvert) return undefined;
     const dehors = (e) => { if (ref.current && !ref.current.contains(e.target) && !(e.target.closest && e.target.closest('[data-tt-ancre]') === ref.current.parentElement)) onFermer(); };
@@ -729,7 +751,7 @@ export function TableauTravail({ id, titre = '', compte = '', onCompte = null, m
   const caseCarte = (l) => (ordinateur && tetiere ? <label className="px-carte-case" onClick={(e) => e.stopPropagation()} onKeyDown={(e) => e.stopPropagation()}><input type="checkbox" className="n-tt-coche" checked={sel.has(l.cle)} disabled={!cochable(l)} aria-label={tr('tableau.cocher', { titre: l.titre || '' })} onChange={(e) => basculer(l, e.nativeEvent)}/></label> : null);
   const menuCarte = (l) => { const m = ordinateur && menuLigne ? menuDe(l) : []; return m.length ? <span className="n-tt-ancre px-carte-plus" data-tt-ancre="" onClick={(e) => e.stopPropagation()} onKeyDown={(e) => e.stopPropagation()}>
     <button type="button" data-n-famille="rond" className="n-tt-bouton n-tt-bouton-icone n-tt-plus" aria-label={tr('tableau.actionsDe', { titre: l.titre || '' })} aria-haspopup="true" aria-expanded={menu === 'ligne:' + l.cle ? 'true' : 'false'} data-tt-plus={l.cle} onClick={() => setMenu((x) => (x === 'ligne:' + l.cle ? '' : 'ligne:' + l.cle))}>{ic('more', 18)}</button>
-    <Deroulant ouvert={menu === 'ligne:' + l.cle} onFermer={fermerMenu} libelle={tr('tableau.actionsDe', { titre: l.titre || '' })} droite haut>
+    <Deroulant ouvert={menu === 'ligne:' + l.cle} onFermer={fermerMenu} libelle={tr('tableau.actionsDe', { titre: l.titre || '' })} droite haut flottant>
       <div className="n-tt-pop-liste" role="menu">{m.map((x) => <ChoixMenu key={x.cle} choisi={false} libelle={x.libelle} indisponible={!!x.indisponible} raison={x.raison || ''} onClick={() => { setMenu(''); x.onClick(); }} attrs={{ 'data-tt-plus-choix': x.cle, 'data-tt-plus-permis': x.indisponible ? 'non' : undefined }}/>)}</div>
     </Deroulant></span> : null; };
   const compteCarte = (l) => (comptesVus > 1 ? l.compteArticle || '' : '');
@@ -816,7 +838,7 @@ export function TableauTravail({ id, titre = '', compte = '', onCompte = null, m
   const corps = lignes === undefined ? (ordinateur && vue === 'grille' && carteGrille && carteCorps
       ? <GrilleInventaire items={undefined} attente={12} corps={carteCorps} min={200} gap={16} className="n-tt-grille-ecran" attrs={{ 'data-tt-grille': '' }}/>
       : baseKOTT ? <p className="n-tt-pas-su" data-tt-pas-su="base"><b aria-hidden="true">—</b>{' '}{tr('ee.liste.pasLue')}</p>   /* (17 déc., audit F2) rien n'arrivera */
-      : <Attente forme="rangees" n={6} vignette={ordinateur ? 0 : 56} titre/>)
+      : ordinateur && tetiere ? <AttenteListe tete={false} photos={vue === 'grille'}/> : <Attente forme="rangees" n={6} vignette={ordinateur ? 0 : 56} titre/>)
     : lignes === null ? <Vide icone={ic('cloudOff', 40)} phrase={pasSu || tr('tableau.pasSu')} action={actionPasSu}/>
     // (16 déc., onboarding) AUCUNE ligne du tout : ce n'est pas la recherche ni le filtre (les statuts cochés par défaut
     // faisaient dire « Rien ne correspond à ta recherche ou à ton filtre » à un compte neuf). La phrase du tableau vide.

@@ -57,8 +57,10 @@ function rangerEmail(base, uid, { photo }) {
 }
 
 const etatAnnonces = (pg) => pg.evaluate((T) => {
-  const seg = document.querySelector('[data-eg-segment="enligne"]');
-  const n = seg ? Number(seg.getAttribute('data-eg-segment-n') || (seg.innerText.match(/\d+/) || [])[0]) : NaN;
+  // (1er janv.) À l'ordinateur, Annonces s'ouvre en GRILLE fenêtrée (31 déc., v19-onglets) : les rangées montées ne sont plus la liste
+  // entière. Son compteur est l'onglet « En ligne » (`data-px-onglet-n`), jugé comme au téléphone : exactement 1 de moins.
+  const seg = document.querySelector('[data-eg-segment="enligne"]'), px = document.querySelector('[data-px-onglet="enligne"]');
+  const n = seg ? Number(seg.getAttribute('data-eg-segment-n') || (seg.innerText.match(/\d+/) || [])[0]) : px && px.getAttribute('data-px-onglet-n') ? Number(px.getAttribute('data-px-onglet-n')) : NaN;
   const vendues = [...document.querySelectorAll('[data-vm-annonce]')].map((e) => e.getAttribute('data-vm-annonce-num'));
   // Les rangées EN LIGNE de la liste (hors du groupe « vendue · par e-mail ») : le N° 262 et les autres Autry (N° 900 à 949).
   // Au téléphone la liste est fenêtrée (une dizaine de rangées montées) : là, c'est le compteur « En ligne » qui juge.

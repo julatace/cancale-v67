@@ -55,8 +55,8 @@ function RangeeType({ f, on, indisponible, onBascule, onTester }) {
     <div className="vrm-nc-rangee" data-nc-type={f.id} data-nc-etat={on === null ? 'pas-su' : on ? 'on' : 'off'}>
       <div className="vrm-nc-ligne">
         <span className="vrm-nc-nom"><b>{nom}</b>{court ? <small>{court}</small> : null}</span>
-        <Interrupteur actif={on === null ? undefined : on} element="bouton" indisponible={indisponible} onChange={onBascule}
-          libelle={tr('notifChoix.etat', { nom, etat: tr(on ? 'notifChoix.recue' : 'notifChoix.coupee') })} attrs={{ 'data-nc-switch': f.id }}/>
+        <Interrupteur actif={on} element="bouton" indisponible={indisponible} onChange={onBascule}
+          libelle={on === null ? nom : tr('notifChoix.etat', { nom, etat: tr(on ? 'notifChoix.recue' : 'notifChoix.coupee') })} attrs={{ 'data-nc-switch': f.id }}/>
       </div>
       {titre ? <ApercuEcranVerrouille titre={titre} corps={corps} eteint={on === false} attrs={{ 'data-nc-apercu': f.id }}/> : null}
       <div className="vrm-nc-pied">

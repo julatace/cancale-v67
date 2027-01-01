@@ -4429,7 +4429,9 @@ const manquants = (m) => (Array.isArray(m) ? m : []).filter((x) => x && x !== 'l
 // a échoué, `venduManque`), jamais de `manque` entier : `manque` nomme aussi la PLATEFORME d'une vente au prix illisible (« Vinted »),
 // et Argent disait « 1 compte pas lu : ouvre-le sur vinted.fr » d'un compte LU (publication du bénéfice pas encore posée, une vente
 // au prix illisible dans le mois). Banc argent-pas-calcule.
-const nomsPasLus = (x) => (x && x.partiel ? manquants(Array.isArray(x.pasLus) ? x.pasLus : x.manque).filter((k) => !SITES_MANQUE.includes(k)) : []);
+// (1er janv. 2027) Un total partiel SANS montant connu (`raison` 'partiel', valeur nulle : les premiers jours d'un mois, aucune vente lue) a
+// les MÊMES comptes pas lus : sans lui, Argent disait « Pas encore calculé » d'un mois dont un compte n'avait pas répondu.
+const nomsPasLus = (x) => (x && (x.partiel || x.raison === 'partiel') ? manquants(Array.isArray(x.pasLus) ? x.pasLus : x.manque).filter((k) => !SITES_MANQUE.includes(k)) : []);
 // La phrase « N comptes pas lus : ouvre-les sur vinted.fr » s'écrit UNE fois (le héros) ; ailleurs, la marque courte du partiel.
 const manqueCourt = (m) => {
   const l = manquants(m), sites = l.filter((k) => SITES_MANQUE.includes(k)).length;
@@ -4760,7 +4762,7 @@ function ArgentMoisV2({ liveStats, onNav, lbcVentes, lbcCoqueLu, ebayCommandes, 
     const passuFinal = (B, recu) => !!B && Number(B.n) === 0 && recu === null;
     // (21 déc.) Publication du bénéfice pas encore posée (aucun compte en cause) : « Pas encore calculé » est la porte de Ma journée,
     // l'écran qui la publie (§11) — jamais un montage caché de Ventes (il écrit les clés des numéros).
-    const herosDe = (B, etat) => (etat === 'encours' ? undefined : { ...herosBenefice(B), onPrix: versSaisiePrix, pasLus: nPasLus, pasLusNoms, onCalculer: onNav ? () => onNav('journee') : null });
+    const herosDe = (B, etat) => (etat === 'encours' ? undefined : { ...herosBenefice(B), avantDepenses: !!B && B.depenses === 'jamais' && isCloudReady(), onPrix: versSaisiePrix, pasLus: nPasLus, pasLusNoms, onCalculer: onNav ? () => onNav('journee') : null });
     // À venir (pas lié à la période) : l'argent en attente des ventes en cours, et ce qui doit revenir des achats.
     const fA = faits.find((f) => f.id === 'attente');
     const aVenirL = [];
@@ -5147,10 +5149,14 @@ function GuideDeclarerCompta({ onNav, ouvrirDetail, ouvrirStatut, montant, retou
     periodes = (suiviC ? suiviC.lignes : []).map((l) => ({ cle: l.yms.join(','), yms: l.yms, nom: nomPer(l.yms), etat: l.etat, ca: l.caCalc, apayer: l.aPayerCalc, avant: jourLong(l.dueDate), ouvreLe: jourLong(new Date(l.periodEnd).getTime() + 86400000),
       faitLe: l.at ? jourLong(l.at) : '', payeC: l.paye != null ? Math.round(l.paye * 100) : l.aPayerDecl != null ? Math.round(l.aPayerDecl * 100) : null, ecart: l.ecart, apayerEcart: l.aPayerEcart, declareC: l.caDecl != null ? Math.round(l.caDecl * 100) : null, partiel: !!l.partiel, manque: 0,
       declarer: () => demanderDeclaration(l.aNoter[0] || l.yms[0], onNav), corriger: () => demanderDeclaration(l.yms[0], onNav, { rapport: true }), detail: () => demanderDeclaration(l.aNoter[0] || l.yms[0], onNav, { rapport: true }) }));
-    const nManqueC = (D.manque || []).reduce((t, m) => t + Number((m.attrs && (m.attrs['data-dg-adater'] || m.attrs['data-dg-nc-n'])) || 1), D.estime ? Number(D.estime.n) || 0 : 0);
+    const nManqueC = (D.manque || []).reduce((t, m) => t + Number((m.attrs && (m.attrs['data-dg-adater'] || m.attrs['data-dg-nc-n'])) || 0), D.estime ? Number(D.estime.n) || 0 : 0);
+    // (1er janv.) Un site pas lu n'est pas une vente : il comptait pour 1 (« 3 ventes pas encore dedans » pour 2 ventes et 1 site). Nommé à part.
+    const nSitesC = (D.manque || []).filter((m) => m.attrs && m.attrs['data-dg-paslu']).length;
+    const motsManqueC = [nManqueC ? tr(nManqueC === 1 ? 'dg.e1.uneVente' : 'dg.e1.nVentes', { n: nManqueC }) : '', nSitesC ? tr(nSitesC === 1 ? 'dg.e1.unSite' : 'dg.e1.nSites', { n: nSitesC }) : ''].filter(Boolean);
+    const ditManqueC = (D.manque || []).length || nManqueC ? tr('cot.manqueQuoi', { quoi: motsManqueC.length ? motsManqueC.join(tr('dg.e1.et')) : tr('dg.e1.desVentes') }) : '';
     const ouvrirPas = () => { setPas(true); try { window.scrollTo(0, 0); } catch (_) {} };
     // La période de la prévision porte SES nombres, et « Déclarer » ouvre le pas-à-pas (copier, où, « J'ai déclaré »).
-    const vueP = { cle: cleP, yms: mois, nom: nomPer(mois), etat: P.enCours ? 'en_cours' : P.daysLeft != null && P.daysLeft < 0 ? 'en_retard' : 'a_declarer', ca: D.ca, apayer: D.cotis, avant: P.dueDate ? jourLong(P.dueDate) : '', ouvreLe: D.ouvreLe, faitLe: '', payeC: null, ecart: null, partiel: !!D.partiel, manque: nManqueC, declarer: ouvrirPas, corriger: ouvrirPas, detail: ouvrirPas };
+    const vueP = { cle: cleP, yms: mois, nom: nomPer(mois), etat: P.enCours ? 'en_cours' : P.daysLeft != null && P.daysLeft < 0 ? 'en_retard' : 'a_declarer', ca: D.ca, apayer: D.cotis, avant: P.dueDate ? jourLong(P.dueDate) : '', ouvreLe: D.ouvreLe, faitLe: '', payeC: null, ecart: null, partiel: !!D.partiel, manque: nManqueC, ditManque: ditManqueC, declarer: ouvrirPas, corriger: ouvrirPas, detail: ouvrirPas };
     const iP = periodes.findIndex((x) => x.cle === cleP);
     if (iP < 0) periodes = [vueP, ...periodes].sort((a, b) => (a.cle < b.cle ? 1 : -1)); else if (periodes[iP].etat !== 'declaree') periodes[iP] = vueP;
     // Rien de choisi : la déclaration à faire ; déjà notée (62 jours au plus) ⇒ elle, « Tout est en règle », et la suivante dessous.

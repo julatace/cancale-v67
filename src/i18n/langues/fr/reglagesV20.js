@@ -27,4 +27,11 @@ export default {
   'r20.gi.notifications.t': "Active les notifications",
   'r20.gi.notifications.x': "Ouvre VRM depuis son icône, puis Paramètres → Notifications : « Activer sur cet appareil », et « Autoriser ».",
   'r20.sante.rien': "Rien lu pour l’instant",
+  'r20.stream.ecris': "Écris d’abord ce qu’il faut cacher.",
+  'r20.stream.photos': "Celles qui portent tes marques ou mots.",
+  'r20.stream.toutes': "Toutes, quels que soient tes mots.",
+  "r20.rest.titre": "Restaurer cette sauvegarde ?",
+  "r20.rest.contenu": "Catalogue : {cat} · ventes saisies : {sal} · numéros : {num} · {n} rubriques de réglages et de saisies.",
+  "r20.rest.gardes": "Tes ventes, achats et messages captés ne sont pas remplacés. Les numéros, prix d’achat, notes et mois déclarés ajoutés depuis restent.",
+  "r20.rest.remplace": "Tes autres réglages seront remplacés, puis l’app se rechargera.",
 };

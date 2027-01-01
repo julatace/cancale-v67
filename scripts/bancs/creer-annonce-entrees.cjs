@@ -28,8 +28,16 @@ const fermerFeuilles = async (pg) => { for (let i = 0; i < 3; i++) { await pg.ke
 const enVue = (sel) => {
   const b = [...document.querySelectorAll(sel)].find((e) => e.getClientRects().length); if (!b) return null;
   const q = b.getBoundingClientRect(); const t = (b.innerText || b.getAttribute('aria-label') || '').replace(/\s+/g, ' ').trim();
-  const coupe = [b, ...b.querySelectorAll('*')].some((x) => x.scrollWidth > x.clientWidth + 1 && getComputedStyle(x).overflow !== 'visible' && (x.innerText || '').trim());
-  return { t, h: Math.round(q.height), haut: Math.round(q.top), bas: Math.round(q.bottom), dedans: q.top >= 0 && q.bottom <= innerHeight && q.left >= 0 && q.right <= innerWidth, coupe };
+  // (1er janv. 2027) On juge LE TEXTE : chaque morceau de texte tient dans l'élément qui le rogne (le sien ou un parent jusqu'au geste). Avant, la
+  // seule boîte suffisait : la rangée d'Aujourd'hui (4 px d'un décor qui dépasse, le nom écrit en entier à l'écran) était dite « coupée ».
+  const w = document.createTreeWalker(b, NodeFilter.SHOW_TEXT); let coupe = false;
+  for (let n = w.nextNode(); n; n = w.nextNode()) { if (!n.textContent.trim()) continue; const g = document.createRange(); g.selectNodeContents(n); const m = g.getBoundingClientRect(); if (!m.width) continue;
+    for (let x = n.parentElement; x; x = x.parentElement) { const s = getComputedStyle(x), c = x.getBoundingClientRect();
+      if (s.overflow !== 'visible' && s.display !== 'inline' && (m.right > c.right + 1 || m.left < c.left - 1 || m.bottom > c.bottom + 4 || m.top < c.top - 4 || (x === n.parentElement && x.scrollWidth > x.clientWidth + 1))) coupe = true;
+      if (x === b) break; } }
+  // La hauteur du geste DESSINÉ : une rangée seule dans sa carte a le cadre de la carte (34 + ses deux filets).
+  const carte = b.parentElement && b.parentElement.classList.contains('n-groupe-carte') && b.parentElement.children.length === 1 ? b.parentElement.getBoundingClientRect() : q;
+  return { t, h: Math.round(Math.max(q.height, carte.height)), haut: Math.round(q.top), bas: Math.round(q.bottom), dedans: q.top >= 0 && q.bottom <= innerHeight && q.left >= 0 && q.right <= innerWidth, coupe };
 };
 const sourcesOuvertes = () => { const s = [...document.querySelectorAll('[data-na-sources]')].find((e) => e.getClientRects().length); return s ? s.querySelectorAll('[data-na-source]').length : 0; };
 
@@ -52,7 +60,10 @@ const sourcesOuvertes = () => { const s = [...document.querySelectorAll('[data-n
           const vu = (x) => !!(x && x.dedans && x.t.length > 10);   // en vue ET nommé (un texte encore vide n'est pas trouvé)
           while (Date.now() - t0 < 2000 && !vu(m)) { m = await pg.evaluate(enVue, sel); if (!vu(m)) await pg.waitForTimeout(100); }
           const delai = Date.now() - t0;
-          dit(!!m && m.dedans && !m.coupe && m.h >= 44 && m.t.length > 10 && delai < 2000, `${vue} E1 ${ou} : « Créer une nouvelle annonce » nommé, entier, en vue, trouvé en ${delai} ms`, m);
+          // 44 px au doigt, toujours ; 36 à la SOURIS (26 déc., Julien, maquette de l'ordinateur validée — « à la souris les contrôles font 36 »,
+          // src/natif/refonte-ordi.css).
+          const mini = await pg.evaluate(() => (matchMedia('(hover: hover) and (pointer: fine)').matches ? 36 : 44)).catch(() => 44);
+          dit(!!m && m.dedans && !m.coupe && m.h >= (tel ? 44 : mini) && m.t.length > 10 && delai < 2000, `${vue} E1 ${ou} : « Créer une nouvelle annonce » nommé, entier, en vue, trouvé en ${delai} ms`, m);
           await pg.screenshot({ path: path.join(CAPT, `creer-annonce-${vue}-${ou}.png`) });
           await pg.locator(sel).filter({ visible: true }).first().click({ timeout: 8000 }).catch(() => {});
           await pg.waitForFunction(sourcesOuvertes, null, { timeout: 10000 }).catch(() => {});

@@ -31,6 +31,7 @@ import { ecritureMini, ficheAvecSaisie } from '../publier/avantPublier.js';
 import PhotosAvantPublier from '../qualite/PhotosAvantPublier.jsx';   // (23 déc., ext-qualite) photos sombres, floues ou petites
 import { patchDelier, opPrixParNumDelier } from '../relierAutreAchat.js';   // (1er déc.) « Relié » ⇒ délier (confirmé)
 import { useFileAussi } from './fileAussiApp.js';
+import { filtrerVisibles } from '../plateformesVisibles.js';
 import { estPropose, parmiProposes } from '../plateformesOuvertesApp.js';   // (27 déc., Julien) seuls les sites proposés
 import { bleamDe } from '../reglagesAutoLigne.js';
 import { FA_SITES, FA_SITES_AUSSI, faCle } from './fileAussi.js';
@@ -1064,7 +1065,7 @@ export function Creer({ M, ouverte, onFermer, onCree, global = false, appareil =
   const questionOuverte = (plan) => { const q = plan && plan.question; if (!q) return null;
     const ch = Array.isArray(q.champs) && q.champs.length ? q.champs : q.champ ? [q.champ] : [];
     return ch.length && ch.every((k) => refRb.current.touches.has(k) && String(refV.current[k] || '').trim()) ? null : q; };
-  const deciderSeul = (id) => {
+  const deciderSeul = (id, { feuille = true } = {}) => {
     if (refEtat.current.etape === 'photos') return;   // (27 déc.) il est revenu à l'étape 1 : VRM ne l'emmène pas ailleurs
     const plan = refPlanSeul.current;
     try {
@@ -1083,9 +1084,11 @@ export function Creer({ M, ouverte, onFermer, onCree, global = false, appareil =
         const d = decisionPublierSeul({ offre: publierSeulDansOffre((() => { try { return abonnementPublie(); } catch (_) { return null; } })()), allume: true, manque, doute: questionOuverte(plan), prix: pd,
           prixOui: refPrixOui.current, prixActuel: vv.prix, prixSeul });
         if (d.geste !== 'rien' && (id == null || id === refAn.current)) {
+          const avant = refSeul.current;
           refSeul.current = { ...d, ou: o2, prixSource: pd ? pd.source : null };
-          setSeul({ ...d }); setOu(o2); if (d.geste === 'brouillon') setTimeout(() => noterSeul('brouillon', '', d.champ), 0);
+          setSeul({ ...d }); setOu(o2); if (d.geste === 'brouillon' && !(avant && avant.geste === 'brouillon' && avant.champ === d.champ)) setTimeout(() => noterSeul('brouillon', '', d.champ), 0);
           if (d.geste === 'publier') { refPrixSeul.current = d.raison === 'prix-seul' || (d.raison === 'oui' && refPrixSeul.current === true); allerA('ou'); setSeulGo(true); }
+          if (d.geste === 'prix' && !feuille) return;   // la question attend « Créer »
           if (d.geste === 'prix') { allerA('ou'); setConfPrix(true); }   // (24 déc.) la confirmation juste avant de publier
         }
       }
@@ -1103,7 +1106,12 @@ export function Creer({ M, ouverte, onFermer, onCree, global = false, appareil =
   const continuerPrix = () => {
     const pd = prixPour(refV.current);
     if (!String(refV.current.prix || '').trim() && pd && pd.prix != null && !refRb.current.touches.has('prix')) { const f = String(pd.prix); refV.current = { ...refV.current, prix: f }; setV((o) => ({ ...o, prix: f })); setMarques((o) => ({ ...o, prix: pd.aVerifier ? 'verifier' : 'sur' })); }
-    allerA('ou'); return '';
+    allerA('ou');
+    // (1er janv. 2027) Le robot avait gardé un brouillon (« il manque la marque ») et IL l'a complété depuis : la décision est refaite sur la fiche
+    // d'AUJOURD'HUI. Sans ça, « Valider le prix » éteint n'agissait plus (aucune question, donc aucune reprise) et le manque déjà réglé restait
+    // dit. La question du prix, elle, vient toujours sur « Créer ».
+    if (refSeul.current && refSeul.current.geste !== 'publier') deciderSeul(null, { feuille: false });
+    return '';
   };
   // « Publier » dans la feuille : SON accord vaut pour CE prix ; l'annonce part (ou « Publier tout seul » reprend sa décision).
   const publierAuPrix = () => { setConfPrix(false); const avant = refSeul.current; direOuiPrix(); if (refSeul.current && refSeul.current.geste === 'publier' && refSeul.current !== avant) return ''; return reserver(); };   // « Publier tout seul » repris ⇒ c'est lui qui crée (une fois)
@@ -1681,7 +1689,9 @@ function Article({ M, f, vignette, etat, onFermer, maj, aConfirmerVinted = false
   // L'état sur chaque site (src/enAttente.js `etatsSitesFiche`) et les propositions d'ailleurs (photo proche, SON toucher).
   const lu = sites || {};
   const relies = { leboncoin: new Set(Object.keys(M.load('vrm_lbc_liens', {}) || {})), vestiaire: new Set(Object.keys((M.vcCarte ? M.vcCarte('vrm_vc_liens') : M.load('vrm_vc_liens', {})) || {})) };
-  const props = sites ? propositionsAutresSites({ fiche: f, empreintesSites: lu.empreintes || {}, relies }) : [];
+  // (1er janv. 2027) Une annonce d'un site CACHÉ (30 déc., Julien : « rien de visuellement présent », src/plateformesVisibles.js) n'est pas proposée :
+  // « C'est l'annonce Vestiaire Collective… » s'affichait encore ici. Ses liens déjà posés ne bougent pas.
+  const props = sites ? filtrerVisibles(propositionsAutresSites({ fiche: f, empreintesSites: lu.empreintes || {}, relies }), (x) => x.site) : [];
   const etats = etatsSitesFiche(f, { cle: etat.cle, vus: { vinted: etat.portesVinted.has(k), leboncoin: lu.leboncoin ? lu.leboncoin.ids : null, vestiaire: lu.vestiaire ? lu.vestiaire.ids : null, ebay: lu.ebay || null, ebayIds: lu.ebayIds || null },
     aConfirmer: { vinted: aConfirmerVinted, leboncoin: props.some((x) => x.site === 'leboncoin'), vestiaire: props.some((x) => x.site === 'vestiaire') } });
   const prixEnr = () => { const n = Number(String(prix).replace(',', '.').trim()); const v = Number.isFinite(n) && n > 0 && n < 100000 ? Math.round(n * 100) / 100 : undefined; if (v !== f.prix) modifier({ prix: v }); };

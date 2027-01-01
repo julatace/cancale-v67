@@ -138,7 +138,7 @@ import { CLE_REGLAGE_ETIQUETTE, PLACES as PLACES_ETIQUETTE, FORMES as FORMES_ETI
 import { bilanThermique } from '../App.jsx';   // (11 nov., lot thermique) ce que l'aperçu a fait
 import { CLE_MESURE_DEMARRAGE, CLE_MESURE_COUPEE, mesureCoupee as mesureCoupeeLue } from '../mesureDemarrage.js';   // (16 nov., satisfaction-clients)
 import { SYNC_KEYS } from '../App.jsx';
-import { erreurAuthLisible, useCleSynchro, lireMasquesVinted, objetCleLue, ANNONCES_RETIREES, AUTH, AUTH_REDIRECT, RECHERCHE_OUVERTURE, Avancement, BUILD_ID, Bouton, BrandMark, C, CE_QUE_VOIT_UN_MEMBRE, CLOISONNE, SCHEMA_MESURE, DEMANDE_ADRESSES, DEMANDE_REGLAGE_SOUS, DEMANDE_SAISIE_PRIX, DEMANDE_SIGNALEMENTS, DOCS_LEGAUX, EQUIPE_NON_INSTALLE_TXT, EXT_ATTENDUE, FermeAuRetour, GuideReglage, IMPR_MODES, Icon, IconeReglage, LignePanne, ListeComptes, MESSAGES_RETIRES, MFA_TROP, MM_PT, MULTI_USER, NAV, OAUTH_PROVIDERS, PRIX_CGV_LISIBLE, PhotoVinted, Pourquoi, REGIMES_FISCAUX, regimesFiscaux, REGLAGE_PAS_LU, SB_CONFLICT, SEL_EBAY_ANNONCES, SUPABASE_KEY, SUPABASE_URL, ScreenHead, Segmente, SheetShell, TAUX_URSSAF_DEFAUT, TEXTE_DELAI_EMAIL_BOUTON, ZOOM_KEY, _apercuEcrit, _ecoutesApercuEcrit, _failedLocalSaves, _reglagesEcoute, _reglagesRates, _saveTimers, _settingsConfirmed, _settingsRevision, _syncInfo, aLaDemande, aPayerUrssaf, actionEquipe, annonceLbcALui, annonceLbcEnVente, annoncesLbcVendues, appelEbay, applyZoom, archiveNumeros, askConfirm, askText, authSetPassword, authReauthDemander, authSignOut, avecRetour, bordereauFormatKey, brouillonsParametres, casesCgvCochees, casesPaiementCochees, choisirVueEquipe, cleNum, cloudPush, codePerime, compterReglesEbay, comptesLbcProuves, comptesLbcSession, contexteSignalement, EcrireSupportFeuille, corpsCompteEbay, dateJourFr, delaiDemandeEmail, deleteVintedAccount, dessinerPdf, ecrireLigneAccompagnement, enTeteSession, estRelaisApple, extEnRetard, extSait, fetchVintedAccounts, fetchVintedListings, harvestTs, imprMode, imprimanteChoisie, isCloudReady, lbcListingsSession, lectureEcriteLbc, lienEbay, lireAbonnement, lireAchatsLies, lireBaseRelue, lireCapturesDetail, lireComptaSynchro, lireComptesEbay, lireDeclarations, lireEbayTous, lireEquipe, lireLigneAccompagnement, lireLignesDuCompte, lireMisDeCote, lireModelesRanges, lirePdfLigne, lireReglage, lireTout, load, makeChallenge, makeVerifier, mapMailError, mfaAppel, mfaInjoignable, mfaLireFacteurs, mfaVerifierCode, mfaVerifierCodeParmi, nomAppareil, numeroReprenable, numerosVcEffectifs, onCloudReady, onSyncChange, onVmrExt, ouvrirEmailsRelier, ouvrirStripe, phrasePersonne, poserBordereau, poserReglesStreamEnAttente, poserStream, prefixeNumeros, prixLisible, providerEnabled, readZoom, regimeFiscal, relierBoiteDe, save, sbAuth, signalerComptesEbay, sondeLectureSansCompte, tauxUrssaf, telechargerFichier, textePerime, texteReglesQuiRestent, toast, typeBordereau, typeCompteVinted, uidsLies, useComptesAutresSites, useComptesExclus, useEstProprietaire, useEtatEmailsComptes, useMisDeCote, useReglesStream, useSecondesRestantes, useStateCle, useStream, vcCarte, vintedDeChrome, vmrAuthEtat, vmrExtPresent, vmrExtVersion, withOwner, writeSession, zoneEtiquette, AideEcran, masquerPourEnvoi, useProfilVendeur, oauthStart, nomFournisseurOAuth, seDeconnecter, ecrireCopieLocale, poserPresentation, usePresentation, _poserVisionneuse, askChoix } from '../App.jsx';
+import { versionNumerotation, SAUVEGARDE_AVANT_REMISE, erreurAuthLisible, useCleSynchro, lireMasquesVinted, objetCleLue, ANNONCES_RETIREES, AUTH, AUTH_REDIRECT, RECHERCHE_OUVERTURE, Avancement, BUILD_ID, Bouton, BrandMark, C, CE_QUE_VOIT_UN_MEMBRE, CLOISONNE, SCHEMA_MESURE, DEMANDE_ADRESSES, DEMANDE_REGLAGE_SOUS, DEMANDE_SAISIE_PRIX, DEMANDE_SIGNALEMENTS, DOCS_LEGAUX, EQUIPE_NON_INSTALLE_TXT, EXT_ATTENDUE, FermeAuRetour, GuideReglage, IMPR_MODES, Icon, IconeReglage, LignePanne, ListeComptes, MESSAGES_RETIRES, MFA_TROP, MM_PT, MULTI_USER, NAV, OAUTH_PROVIDERS, PRIX_CGV_LISIBLE, PhotoVinted, Pourquoi, REGIMES_FISCAUX, regimesFiscaux, REGLAGE_PAS_LU, SB_CONFLICT, SEL_EBAY_ANNONCES, SUPABASE_KEY, SUPABASE_URL, ScreenHead, Segmente, SheetShell, TAUX_URSSAF_DEFAUT, TEXTE_DELAI_EMAIL_BOUTON, ZOOM_KEY, _apercuEcrit, _ecoutesApercuEcrit, _failedLocalSaves, _reglagesEcoute, _reglagesRates, _saveTimers, _settingsConfirmed, _settingsRevision, _syncInfo, aLaDemande, aPayerUrssaf, actionEquipe, annonceLbcALui, annonceLbcEnVente, annoncesLbcVendues, appelEbay, applyZoom, archiveNumeros, askConfirm, askText, authSetPassword, authReauthDemander, authSignOut, avecRetour, bordereauFormatKey, brouillonsParametres, casesCgvCochees, casesPaiementCochees, choisirVueEquipe, cleNum, cloudPush, codePerime, compterReglesEbay, comptesLbcProuves, comptesLbcSession, contexteSignalement, EcrireSupportFeuille, corpsCompteEbay, dateJourFr, delaiDemandeEmail, deleteVintedAccount, dessinerPdf, ecrireLigneAccompagnement, enTeteSession, estRelaisApple, extEnRetard, extSait, fetchVintedAccounts, fetchVintedListings, harvestTs, imprMode, imprimanteChoisie, isCloudReady, lbcListingsSession, lectureEcriteLbc, lienEbay, lireAbonnement, lireAchatsLies, lireBaseRelue, lireCapturesDetail, lireComptaSynchro, lireComptesEbay, lireDeclarations, lireEbayTous, lireEquipe, lireLigneAccompagnement, lireLignesDuCompte, lireMisDeCote, lireModelesRanges, lirePdfLigne, lireReglage, lireTout, load, makeChallenge, makeVerifier, mapMailError, mfaAppel, mfaInjoignable, mfaLireFacteurs, mfaVerifierCode, mfaVerifierCodeParmi, nomAppareil, numeroReprenable, numerosVcEffectifs, onCloudReady, onSyncChange, onVmrExt, ouvrirEmailsRelier, ouvrirStripe, phrasePersonne, poserBordereau, poserReglesStreamEnAttente, poserStream, prefixeNumeros, prixLisible, providerEnabled, readZoom, regimeFiscal, relierBoiteDe, save, sbAuth, signalerComptesEbay, sondeLectureSansCompte, tauxUrssaf, telechargerFichier, textePerime, texteReglesQuiRestent, toast, typeBordereau, typeCompteVinted, uidsLies, useComptesAutresSites, useComptesExclus, useEstProprietaire, useEtatEmailsComptes, useMisDeCote, useReglesStream, useSecondesRestantes, useStateCle, useStream, vcCarte, vintedDeChrome, vmrAuthEtat, vmrExtPresent, vmrExtVersion, withOwner, writeSession, zoneEtiquette, AideEcran, masquerPourEnvoi, useProfilVendeur, oauthStart, nomFournisseurOAuth, seDeconnecter, ecrireCopieLocale, poserPresentation, usePresentation, _poserVisionneuse, askChoix } from '../App.jsx';
 import { BlocComptesMuets, CaseCgv } from './PiecesEcrans.jsx';   // (28 déc., decoupe) sorties d'App.jsx, chargées avec cet écran
 
 // (8 nov.) En tête (hors des morceaux recollés) : App.jsx importe déjà ces deux noms ; recollé
@@ -267,6 +267,7 @@ import EspaceEmails from '../EspaceEmails.jsx';
 import { feuillesExport, fichiersExport, zipStocke, nomExport, fichierSheets, FEUILLES_SHEETS } from "../exportDonnees.js";
 import { toutesMesDonnees } from "../exportRgpd.js";
 import { EffacementPrevu } from "../abonnement/EffacementPrevu.jsx";   // (30 déc.) données effacées après 6 mois sans abonnement
+import { autreNumerotation } from "../restaurerFichier.js";
 import { telechargerTout, lireSauvegarde as lireToutTelecharger, planRestauration } from "../toutTelecharger.js";
 import { ACCES_OFFERT as ACCES_OFFERT_PURGE } from "../accueil-reglages.js";
 import { SauvegardeDonnees } from '../SauvegardeDonnees.jsx';
@@ -1807,6 +1808,8 @@ async function restaurerToutTelecharger() {
   const sv = lireToutTelecharger(texte);
   if (!sv.ok) { toast(tr('purge.restaurer.illisible')); return; }
   if (!isCloudReady()) { toast(tr('purge.restaurer.pasPret')); return; }
+  // (1er janv.) Ce bouton accepte aussi une « Sauvegarde complète » : celle d'avant la remise à zéro des N° est refusée, comme en face.
+  if (autreNumerotation(sv.cles, versionNumerotation())) { toast(SAUVEGARDE_AVANT_REMISE); return; }
   const plan = planRestauration({ cles: sv.cles, actuel: (k) => load(k, undefined), synchro: SYNC_KEYS });
   const c = plan.compte, n = c.numeros + c.pool + c.prix + c.urssaf + c.notes + c.reglages;
   const conflits = plan.conflits.length ? tr('purge.restaurer.conflits', { n: plan.conflits.length }) : '';
@@ -2271,7 +2274,7 @@ function PushPrefsSetting({ comptes, onMuets }) {
             {CAPTE_TYPES.map(t => { const on = capteActif(prefs || {}, t.id); const nom = tr(`reglages.push.capte.${t.id}`); return (
               <div key={t.id} className="vrm-np-ligne" data-np-capte={t.id} data-np-capte-etat={on ? 'on' : 'off'}>
                 <span className="vrm-np-lib">{nom}<small>{t.id === 'ventes' ? tr('notifFam.court.capteVentes') : tr(`reglages.push.capte.${t.id}Desc`)}</small>{t.id === 'ventes' ? <PourquoiNatif attrs={{ 'data-notif-pourquoi': 'capte-ventes' }}>{tr('reglages.push.capte.ventesDesc')}</PourquoiNatif> : null}</span>
-                <Interrupteur on={on} onClick={() => ecrirePrefs({ ...(prefs || {}), capte: { ...((prefs && prefs.capte) || {}), [t.id]: !on } }, `« ${nom} »`)} disabled={!prefs || busy} label={tr(on ? 'reglages.push.capte.on' : 'reglages.push.capte.off', { quoi: nom })}/>
+                <Interrupteur on={on} onClick={() => ecrirePrefs({ ...(prefs || {}), capte: { ...((prefs && prefs.capte) || {}), [t.id]: !on } }, `« ${nom} »`)} disabled={!prefs || busy} pasSu={!prefs && nom} label={tr(on ? 'reglages.push.capte.on' : 'reglages.push.capte.off', { quoi: nom })}/>
               </div>); })}
             <div style={{fontSize:12,color:C.muted,lineHeight:1.4,padding:'6px 0 2px'}} data-np-capte-note=""><PourquoiNatif>{tr('reglages.push.capte.note')}</PourquoiNatif></div>
           </div>
@@ -2285,7 +2288,7 @@ function PushPrefsSetting({ comptes, onMuets }) {
             {TYPES_FLUX_VRM.map(t => { const on = typeFluxAllume(prefs, t); const nom = tr(`flux.${t}`); return (
               <div key={t} className="vrm-np-ligne" data-np-flux={t} data-np-flux-etat={on ? 'on' : 'off'}>
                 <span className="vrm-np-lib">{nom}<small>{tr(`flux.${t}.court`)}</small></span>
-                <Interrupteur on={on} onClick={() => { const v = { ...((prefs && prefs.vintedFlux) || {}) }; if (on) delete v[t]; else v[t] = true; ecrirePrefs({ ...(prefs || {}), vintedFlux: v }, `« ${nom} »`); }} disabled={!prefs || busy} label={tr(on ? 'reglages.push.capte.on' : 'reglages.push.capte.off', { quoi: nom })}/>
+                <Interrupteur on={on} onClick={() => { const v = { ...((prefs && prefs.vintedFlux) || {}) }; if (on) delete v[t]; else v[t] = true; ecrirePrefs({ ...(prefs || {}), vintedFlux: v }, `« ${nom} »`); }} disabled={!prefs || busy} pasSu={!prefs && nom} label={tr(on ? 'reglages.push.capte.on' : 'reglages.push.capte.off', { quoi: nom })}/>
               </div>); })}
           </div>
         </section>
@@ -2300,7 +2303,7 @@ function PushPrefsSetting({ comptes, onMuets }) {
             {['repetitions', 'favoris'].map((k) => { const on = !(prefs && prefs.finSeries && prefs.finSeries[k] === false); const nom = tr('reglages.push.fin.' + k); return (
               <div key={k} className="vrm-np-ligne" data-np-fin={k} data-np-fin-etat={on ? 'on' : 'off'}>
                 <span className="vrm-np-lib">{nom}<small>{tr('reglages.push.fin.desc')}</small></span>
-                <Interrupteur on={on} onClick={() => ecrirePrefs({ ...(prefs || {}), finSeries: { ...((prefs && prefs.finSeries) || {}), [k]: !on } }, `« ${nom} »`)} disabled={!prefs || busy} label={tr(on ? 'reglages.push.capte.on' : 'reglages.push.capte.off', { quoi: nom })}/>
+                <Interrupteur on={on} onClick={() => ecrirePrefs({ ...(prefs || {}), finSeries: { ...((prefs && prefs.finSeries) || {}), [k]: !on } }, `« ${nom} »`)} disabled={!prefs || busy} pasSu={!prefs && nom} label={tr(on ? 'reglages.push.capte.on' : 'reglages.push.capte.off', { quoi: nom })}/>
               </div>); })}
           </div>
         </section>
@@ -2311,28 +2314,28 @@ function PushPrefsSetting({ comptes, onMuets }) {
             {(() => { const on = !!(prefs && prefs.essouffle === true); const nom = tr('ess.notif.titre'); return (
               <div className="vrm-np-ligne" data-np-essouffle={on ? 'on' : 'off'} style={{borderTop:0}}>
                 <span className="vrm-np-lib">{nom}<small>{tr('notifFam.court.essouffle')}</small></span>
-                <Interrupteur on={on} onClick={() => ecrirePrefs({ ...(prefs || {}), essouffle: !on }, `« ${nom} »`)} disabled={!prefs || busy} label={tr(on ? 'ess.notif.on' : 'ess.notif.off', { quoi: nom })}/>
+                <Interrupteur on={on} onClick={() => ecrirePrefs({ ...(prefs || {}), essouffle: !on }, `« ${nom} »`)} disabled={!prefs || busy} pasSu={!prefs && nom} label={tr(on ? 'ess.notif.on' : 'ess.notif.off', { quoi: nom })}/>
               </div>); })()}
             {/* (22 déc., finitions-22dec — Julien : « alerte sur les articles qui stagnent ») « Un article dort » : ÉTEINTE par défaut
                 (seul `push_prefs.dort === true` l'allume), une par article, une par jour au plus — décidé par le serveur (api/_lib/dort-notif.js). */}
             {(() => { const on = !!(prefs && prefs.dort === true); const nom = tr('dort.notif.titre'); return (
               <div className="vrm-np-ligne" data-np-dort={on ? 'on' : 'off'}>
                 <span className="vrm-np-lib">{nom}<small>{tr('dort.notif.court')}</small><PourquoiNatif attrs={{ 'data-notif-pourquoi': 'dort' }}>{tr('dort.notif.desc')}</PourquoiNatif></span>
-                <Interrupteur on={on} onClick={() => { const suite = { ...(prefs || {}) }; if (on) delete suite.dort; else suite.dort = true; ecrirePrefs(suite, `« ${nom} »`); }} disabled={!prefs || busy} label={tr(on ? 'ess.notif.on' : 'ess.notif.off', { quoi: nom })}/>
+                <Interrupteur on={on} onClick={() => { const suite = { ...(prefs || {}) }; if (on) delete suite.dort; else suite.dort = true; ecrirePrefs(suite, `« ${nom} »`); }} disabled={!prefs || busy} pasSu={!prefs && nom} label={tr(on ? 'ess.notif.on' : 'ess.notif.off', { quoi: nom })}/>
               </div>); })()}
             {/* (1er déc., lot baisse-notif) « Personne n'a vu cette annonce depuis N jours → baisser à X € ? » : ALLUMÉE par défaut
                 (seul `push_prefs.baisse === false` l'éteint), une par annonce et par période — décidé par le serveur (api/_lib/baisse-notif.js). */}
             {(() => { const on = !(prefs && prefs.baisse === false); const nom = tr('baisseProp.notif.titre'); return (
               <div className="vrm-np-ligne" data-np-baisse={on ? 'on' : 'off'}>
                 <span className="vrm-np-lib">{nom}<small>{tr('notifFam.court.baisse')}</small><PourquoiNatif attrs={{ 'data-notif-pourquoi': 'baisse' }}>{tr('baisseProp.notif.desc')}</PourquoiNatif></span>
-                <Interrupteur on={on} onClick={() => { const suite = { ...(prefs || {}) }; if (on) suite.baisse = false; else delete suite.baisse; ecrirePrefs(suite, `« ${nom} »`); }} disabled={!prefs || busy} label={tr(on ? 'baisseProp.notif.on' : 'baisseProp.notif.off', { quoi: nom })}/>
+                <Interrupteur on={on} onClick={() => { const suite = { ...(prefs || {}) }; if (on) suite.baisse = false; else delete suite.baisse; ecrirePrefs(suite, `« ${nom} »`); }} disabled={!prefs || busy} pasSu={!prefs && nom} label={tr(on ? 'baisseProp.notif.on' : 'baisseProp.notif.off', { quoi: nom })}/>
               </div>); })()}
             {/* (15 déc., publier-prepare-robot) « N° 12 en ligne sur Vinted » : un article préparé VU en ligne, ALLUMÉE par défaut (seul
                 `push_prefs.enligne === false` l'éteint), une fois par article et par site — décidé par le serveur (api/_lib/enligne-notif.js). */}
             {(() => { const on = !(prefs && prefs.enligne === false); const nom = tr('pubr.notif.titre'); return (
               <div className="vrm-np-ligne" data-np-enligne={on ? 'on' : 'off'}>
                 <span className="vrm-np-lib">{nom}<small>{tr('pubr.notif.desc')}</small></span>
-                <Interrupteur on={on} onClick={() => { const suite = { ...(prefs || {}) }; if (on) suite.enligne = false; else delete suite.enligne; ecrirePrefs(suite, `« ${nom} »`); }} disabled={!prefs || busy} label={tr(on ? 'ess.notif.on' : 'ess.notif.off', { quoi: nom })}/>
+                <Interrupteur on={on} onClick={() => { const suite = { ...(prefs || {}) }; if (on) suite.enligne = false; else delete suite.enligne; ecrirePrefs(suite, `« ${nom} »`); }} disabled={!prefs || busy} pasSu={!prefs && nom} label={tr(on ? 'ess.notif.on' : 'ess.notif.off', { quoi: nom })}/>
               </div>); })()}
           </div>
         </section>
@@ -2353,7 +2356,7 @@ function PushPrefsSetting({ comptes, onMuets }) {
       </summary>
       <div className="vrm-np-ligne" data-np-calme={calme.actif?'on':'off'}>
         <span className="vrm-np-lib">{tr('l13.np.calme')}<small>{tr('l13.np.calmeSous')}</small></span>
-        <Interrupteur on={calme.actif} onClick={()=>poserCalme({ actif: !calme.actif })} disabled={!prefs||busy} label={tr('l13.np.calmeEtat', { etat: tr(calme.actif ? 'l13.np.activees' : 'l13.np.desactivees') })}/>
+        <Interrupteur on={calme.actif} onClick={()=>poserCalme({ actif: !calme.actif })} disabled={!prefs||busy} pasSu={!prefs && tr('v4.pm.np.calme')} label={tr('l13.np.calmeEtat', { etat: tr(calme.actif ? 'l13.np.activees' : 'l13.np.desactivees') })}/>
       </div>
       {calme.actif && (
         <div className="vrm-np-heures" data-np-heures={`${calme.debut}-${calme.fin}`}>
@@ -2364,14 +2367,14 @@ function PushPrefsSetting({ comptes, onMuets }) {
       {calme.actif && (
         <div className="vrm-np-ligne" data-np-calme-dv={calme.sauf.includes('doublevente')?'on':'off'}>
           <span className="vrm-np-lib">{tr('l13.np.dvQuandMeme')}</span>
-          <Interrupteur on={calme.sauf.includes('doublevente')} onClick={()=>poserCalme({ sauf: calme.sauf.includes('doublevente') ? calme.sauf.filter((x)=>x!=='doublevente') : [...calme.sauf, 'doublevente'] })} disabled={!prefs||busy} label={tr('td.doubleVenteSonnePendant')}/>
+          <Interrupteur on={calme.sauf.includes('doublevente')} onClick={()=>poserCalme({ sauf: calme.sauf.includes('doublevente') ? calme.sauf.filter((x)=>x!=='doublevente') : [...calme.sauf, 'doublevente'] })} disabled={!prefs||busy} pasSu={!prefs && tr('td.doubleVenteSonnePendant')} label={tr('td.doubleVenteSonnePendant')}/>
         </div>
       )}
       {/* (11 nov., lot `notifs-groupees`) Les JOURS calmes (api/_lib/notif-textes.js, `jourCalme`) :
           seul l'urgent sonne ; le reste part groupé au premier matin non calme. */}
       <div className="vrm-np-ligne" data-np-weekend={weekend?'on':'off'}>
         <span className="vrm-np-lib">{tr('l13.np.weekend')}<small>{tr('l13.np.weekendSous')}</small></span>
-        <Interrupteur on={weekend} onClick={()=>poserCalme({ jours: weekend ? jc.jours.filter((x)=>x!=='sam'&&x!=='dim') : [...new Set([...jc.jours,'sam','dim'])] })} disabled={!prefs||busy} label={tr('l13.np.weekendEtat', { etat: tr(weekend ? 'l13.np.active' : 'l13.np.desactive') })}/>
+        <Interrupteur on={weekend} onClick={()=>poserCalme({ jours: weekend ? jc.jours.filter((x)=>x!=='sam'&&x!=='dim') : [...new Set([...jc.jours,'sam','dim'])] })} disabled={!prefs||busy} pasSu={!prefs && tr('l13.np.weekend')} label={tr('l13.np.weekendEtat', { etat: tr(weekend ? 'l13.np.active' : 'l13.np.desactive') })}/>
       </div>
       <div className="vrm-np-ligne vrm-np-ligne-col" data-np-jours={jc.jours.join(',') || 'aucun'} data-np-jour-calme={aujourdhuiCalme?'oui':'non'}>
         <span className="vrm-np-lib">{tr('l13.np.jours')}<small>{aujourdhuiCalme ? tr('l13.np.aujourdhuiCalme') : tr('l13.np.seulUrgent')}</small></span>
@@ -2421,7 +2424,7 @@ function PushPrefsSetting({ comptes, onMuets }) {
       {(() => { const on = avisTousAllume(prefs || {}); const nom = tr('avisRecus.titre'); return (
         <div className="vrm-np-ligne" data-np-avis-tous={on ? 'on' : 'off'}>
           <span className="vrm-np-lib">{nom}<small>{tr('avisRecus.desc')}</small></span>
-          <Interrupteur on={on} onClick={() => { const suite = { ...(prefs || {}) }; if (on) suite.avisTous = false; else delete suite.avisTous; ecrirePrefs(suite, `« ${nom} »`); }} disabled={!prefs || busy} label={tr(on ? 'avisRecus.on' : 'avisRecus.off', { quoi: nom })}/>
+          <Interrupteur on={on} onClick={() => { const suite = { ...(prefs || {}) }; if (on) suite.avisTous = false; else delete suite.avisTous; ecrirePrefs(suite, `« ${nom} »`); }} disabled={!prefs || busy} pasSu={!prefs && nom} label={tr(on ? 'avisRecus.on' : 'avisRecus.off', { quoi: nom })}/>
         </div>); })()}
       {/* (11 nov., lot `notifs-groupees`) La fenêtre du résumé (api/_lib/notif-groupe.js) :
           la première sonne, les suivantes partent ensemble. L'urgent passe tout de suite. */}
@@ -2452,7 +2455,7 @@ function NotifDecoComptes({ prefs, busy, ecrirePrefs }) {
         {ids.map((u) => { const on = !(prefs && prefs.decoComptes && prefs.decoComptes[u] === false); const nom = String(noms[u] || u); return (
           <div key={u} className="vrm-np-ligne" data-np-deco={u} data-np-deco-etat={on ? 'on' : 'off'}>
             <span className="vrm-np-lib"><span className="vrm-sensible">{nom}</span><small>{tr('reglages.push.deco.desc')}</small></span>
-            <Interrupteur on={on} onClick={() => ecrirePrefs({ ...(prefs || {}), decoComptes: { ...((prefs && prefs.decoComptes) || {}), [u]: !on } }, `« ${nom} »`)} disabled={!prefs || busy} label={tr(on ? 'reglages.push.capte.on' : 'reglages.push.capte.off', { quoi: nom })}/>
+            <Interrupteur on={on} onClick={() => ecrirePrefs({ ...(prefs || {}), decoComptes: { ...((prefs && prefs.decoComptes) || {}), [u]: !on } }, `« ${nom} »`)} disabled={!prefs || busy} pasSu={!prefs && nom} label={tr(on ? 'reglages.push.capte.on' : 'reglages.push.capte.off', { quoi: nom })}/>
           </div>); })}
       </div>
     </section>
@@ -2466,7 +2469,7 @@ function NotifParSite({ prefs, busy, ecrirePrefs }) {
   const [ouvert, setOuvert] = useState(null);   // l'id de l'événement dont la feuille est ouverte
   const sitesOn = (e) => (lu ? e.sites.filter((s) => siteNotifActif(prefs, e.id, s)) : []);
   const resume = (e) => {
-    if (!lu) return prefs === undefined ? '…' : REGLAGE_PAS_LU;
+    if (!lu) return prefs === undefined ? '…' : '—';   // la raison est dite UNE fois, sous le titre du groupe (§7)
     const on = sitesOn(e);
     if (!on.length) return tr('notifSites.aucun');
     if (on.length === SITES_NOTIF.length) return tr('notifSites.tous');
@@ -2476,6 +2479,7 @@ function NotifParSite({ prefs, busy, ecrirePrefs }) {
   return (
     <section data-notif-sites="" className="vrm-notif-groupe vrm-np-sites" data-notif-sites-resume={lu ? String(EVENEMENTS_SITES.filter((e) => evtNotifActif(prefs, e.id)).length) : 'pas-su'}>
       <h4 className="vrm-notif-groupe-titre">{tr('notifSites.titre')}</h4>
+      {prefs === null ? <p className="vrm-np-relance" data-notif-sites-pas-lu="">{REGLAGE_PAS_LU}</p> : null}
       <div className="vrm-notif-groupe-corps vrm-np-sites-corps">
         {EVENEMENTS_SITES.map((e, i) => { const nomEvt = tr('notifSites.evt.' + e.id); const on = lu ? !!evtNotifActif(prefs, e.id) : false; return (
           <div key={e.id} className="vrm-np-ligne vrm-np-evt" data-notif-site-evt={e.id} data-np-evt-etat={!lu ? 'pas-su' : on ? 'on' : 'off'} style={i === 0 ? {borderTop:0} : undefined}>
@@ -2483,7 +2487,7 @@ function NotifParSite({ prefs, busy, ecrirePrefs }) {
               <span className="vrm-np-lib">{nomEvt}<small data-np-evt-resume={e.id}>{resume(e)}</small></span>
               <span className="vrm-np-evt-chev" aria-hidden="true"><Icon name="chevron" size={14}/></span>
             </button>
-            <Interrupteur on={on} onClick={() => ecrirePrefs(basculerEvt(prefs, e.id), `« ${nomEvt} »`)} disabled={!lu || busy} label={tr('notifSites.etatEvt', { evt: nomEvt, etat: tr(on ? 'l13.np.active' : 'l13.np.desactive') })}/>
+            <Interrupteur on={on} onClick={() => ecrirePrefs(basculerEvt(prefs, e.id), `« ${nomEvt} »`)} disabled={!lu || busy} pasSu={!lu && nomEvt} label={tr('notifSites.etatEvt', { evt: nomEvt, etat: tr(on ? 'l13.np.active' : 'l13.np.desactive') })}/>
           </div>); })}
       </div>
       <Feuille ouverte={!!evtOuvert} onFermer={() => setOuvert(null)} titre={evtOuvert ? tr('notifSites.evt.' + evtOuvert.id) : ''} terminer={tr('notifSites.ok')} attrs={{ 'data-np-feuille': evtOuvert ? evtOuvert.id : '' }}>
@@ -2494,7 +2498,7 @@ function NotifParSite({ prefs, busy, ecrirePrefs }) {
                 <div key={s} className="vrm-np-ligne vrm-np-site" data-np-site={`${e.id}:${s}`} data-np-site-etat={!lu ? 'pas-su' : on ? 'on' : 'off'} style={i === 0 ? {borderTop:0} : undefined}>
                   <span className="vrm-np-site-logo" aria-hidden="true"><LogoSite site={s} taille={20}/></span>
                   <span className="vrm-np-lib">{nom}</span>
-                  <Interrupteur on={on} onClick={() => ecrirePrefs(basculerSite(prefs, e.id, s), `« ${nomEvt} · ${nom} »`)} disabled={!lu || busy} label={tr('notifSites.etat', { evt: nomEvt, site: nom, etat: tr(on ? 'l13.np.active' : 'l13.np.desactive') })}/>
+                  <Interrupteur on={on} onClick={() => ecrirePrefs(basculerSite(prefs, e.id, s), `« ${nomEvt} · ${nom} »`)} disabled={!lu || busy} pasSu={!lu && `${nomEvt} · ${nom}`} label={tr('notifSites.etat', { evt: nomEvt, site: nom, etat: tr(on ? 'l13.np.active' : 'l13.np.desactive') })}/>
                 </div>); })}
             </div>
             {e.sites.length < SITES_NOTIF.length ? <p className="vrm-np-site-absent" data-np-site-absent={e.id}>{tr('notifSites.autres')}</p> : null}
@@ -2560,6 +2564,8 @@ const _gesteReglages={at:0};
 if(typeof window!=='undefined'){ try{ const g=()=>{ const m=document.querySelector('.vrm-main'); if(m&&m.getAttribute('data-ecran')==='settings') _gesteReglages.at=Date.now(); };
   for(const t of ['pointerdown','keydown','change']) window.addEventListener(t,g,true); }catch(_){} }
 // (26 déc.) Au téléphone, l'état de l'enregistrement se dit DANS la bande du titre (`data-v3-bande`, App.jsx) ; sans elle, à sa place d'hier.
+// (1er janv., v20-réglages) Aussi dans une catégorie et un panneau ouverts : au téléphone leur barre est cachée (c'est celle de l'app qui
+// porte « ‹ » et le titre) ⇒ « Enregistrement… », « Enregistré » et surtout « pas enregistré » n'étaient dits nulle part. Banc ux-reglages P8.
 function StatutDansLaBande() {
   const [ou, poser] = React.useState(null);
   React.useEffect(() => { try { poser(document.querySelector('[data-v3-bande] .n-barre-droite')); } catch (_) {} }, []);
@@ -2840,6 +2846,10 @@ function SettingsScreen({ setTab, onPlateforme, comptes, onExport, onImport, dar
   const basculerFete = () => { const n = !feteOn; save(CLE_FETE_REGLAGE, { actif: n }); setFeteOn(n); };
   const basculerDecisions = () => { const v = reglageDecisions(load(CLE_REGLAGE_DECISIONS, null)); const n = { actif: !decisionsOn, familles: v.familles }; save(CLE_REGLAGE_DECISIONS, n); setDecisionsOn(n.actif); };
   const [rechercheReglage, setRechercheReglage] = React.useState('');
+  // (1er janv., v20-réglages) Le réglage trouvé s'ouvre ; « ‹ Paramètres » REVIENT À LA RECHERCHE (avant : au premier écran, le mot à
+  // retaper pour essayer le résultat suivant). { q, id, sec } : le mot, le réglage touché, sa catégorie. Bancs parametres-guides, -refonte.
+  const rechercheDavant = React.useRef(null);
+  const reprendreRecherche = () => { const r = rechercheDavant.current; rechercheDavant.current = null; if (r && r.q) setRechercheReglage(r.q); };
   // (29 déc., revue compte) La liste filtrée suit la frappe en DIFFÉRÉ : le champ répond tout de suite, le gros rendu passe après.
   const rechercheDifferee = React.useDeferredValue(rechercheReglage);
   // (5 nov., chantier G, revue 2.24) Les e-mails ne sont plus un sous-écran d'ici : la demande
@@ -2909,6 +2919,9 @@ function SettingsScreen({ setTab, onPlateforme, comptes, onExport, onImport, dar
   const fermerCategorie = () => { const c = cat; const parent = catParentRef.current; catParentRef.current = null;
     if (parent && String(c || '').startsWith('site-')) { setSous(null); setCat(parent); setCatActive(parent); setTimeout(() => { try { const l = racine.current && racine.current.querySelector(`[data-reglages-site-lien="${String(c).slice(5)}"]`); if (l) { l.scrollIntoView({ block: 'center' }); l.focus({ preventScroll: true }); } } catch (_) {} }, 0); return; }
     setCat(null); setSous(null); setTimeout(() => { try { const l = racine.current && racine.current.querySelector(`[data-categorie-ouvrir="${c}"]`); if (l) { l.scrollIntoView({ block: 'center' }); l.focus({ preventScroll: true }); } } catch (_) {} }, 0); };
+  // Au téléphone : de retour sur le premier écran (bouton, glissé, geste système). À l'ordinateur : quand CE réglage se ferme (`fermerSous`) ;
+  // une autre catégorie choisie au sommaire oublie la recherche.
+  React.useEffect(() => { const r = rechercheDavant.current; if (!r) return; if (etroit) { if (!cat && !sous) reprendreRecherche(); } else if (!sous && catActive && catActive !== r.sec) rechercheDavant.current = null; /* eslint-disable-next-line */ }, [cat, sous, catActive, etroit]);
   // (31 oct., soir) Un lien vers l'ancien « eBay → Compte » (`?tab=plat_ebay&section=compte`)
   // ouvre le panneau « Comptes eBay » — une fois, puis la demande est consommée.
   // ⚠️ (24 déc., réglages par site) Le panneau « ebay » a quitté les panneaux du général (c'est un réglage de SITE, src/navigation/
@@ -2921,7 +2934,7 @@ function SettingsScreen({ setTab, onPlateforme, comptes, onExport, onImport, dar
   React.useEffect(()=>{ if(DEMANDE_SIGNALEMENTS.on&&proprioInst){ DEMANDE_SIGNALEMENTS.on=false; setCat('aide'); setSous('signalements'); setTimeout(()=>{ try{ const el=document.getElementById('reglages-aide'); if(el) el.scrollIntoView({block:'start'}); }catch(_){} },50); } },[proprioInst]);
   const versPlateforme=(p)=>{ if(p==='plat_ebay'&&ebayCompte){ setCat('plateformes'); ouvrirSous('ebay'); return; } if(onPlateforme) onPlateforme(p); };
   // (9 déc., v4) Un panneau rangé dans une sous-page (« Double vérification » dans « Connexion et sécurité ») revient à elle.
-  const fermerSous = () => { const id = sous; const parent = estReglageDeSite(id) ? null : PARENT_V4[id];   /* (29 déc.) une rangée de site revient à « Réglages <site> », jamais à son ancienne page v4 */ if (parent && parent in SOUS_PAGES_V4 || parent === 'toutvabien') { setSous(parent); setTimeout(() => { try { const l = racine.current && racine.current.querySelector(`[data-sous-ouvrir="${id}"]`); if (l && l.getClientRects().length) { l.scrollIntoView({ block: 'center' }); l.focus({preventScroll:true}); } } catch (_) {} }, 0); return; } setSous(null); setTimeout(() => { try { const l = racine.current && racine.current.querySelector(`[data-sous-ouvrir="${id}"]`); if (l) { l.scrollIntoView({ block: 'center' }); l.focus({preventScroll:true}); } } catch (_) {} }, 0); };
+  const fermerSous = () => { const id = sous; const parent = estReglageDeSite(id) ? null : PARENT_V4[id];   /* (29 déc.) une rangée de site revient à « Réglages <site> », jamais à son ancienne page v4 */ if (!etroit && rechercheDavant.current && rechercheDavant.current.id === id) reprendreRecherche(); if (parent && parent in SOUS_PAGES_V4 || parent === 'toutvabien') { setSous(parent); setTimeout(() => { try { const l = racine.current && racine.current.querySelector(`[data-sous-ouvrir="${id}"]`); if (l && l.getClientRects().length) { l.scrollIntoView({ block: 'center' }); l.focus({preventScroll:true}); } } catch (_) {} }, 0); return; } setSous(null); setTimeout(() => { try { const l = racine.current && racine.current.querySelector(`[data-sous-ouvrir="${id}"]`); if (l) { l.scrollIntoView({ block: 'center' }); l.focus({preventScroll:true}); } } catch (_) {} }, 0); };
   // Les anciennes « vues » (onglets) ⇒ la catégorie Mon compte, l'abonnement, ou le premier écran.
   const setVue = (v) => { if (v === 'abonnement') { setCat('compte'); setSous('abonnement'); } else if (v === 'compte') { setCat('compte'); setSous(null); } else { setCat(null); setSous(null); } };
   // (8 nov.) La ligne de l'abonnement de la coque (J-3, J-1) ouvre cet onglet.
@@ -2989,7 +3002,7 @@ function SettingsScreen({ setTab, onPlateforme, comptes, onExport, onImport, dar
         {it.desc && (aideOn || typeof it.desc !== 'string' || it.descCourte || it.desc.split(/\s+/).filter((m) => /[\p{L}\p{N}]/u.test(m)).length <= 8) && <small className="vrm-set-desc" data-reglage-phrase={typeof it.desc === 'string' ? 'courte' : 'alerte'} style={{color:C.muted}}>{it.desc}</small>}
       </span>
       {it.val != null && it.val !== '' && <span className="vrm-set-val" style={{color:C.muted}}>{it.val}</span>}
-      {it.type === 'switch' && <Interrupteur on={it.on} label={it.lib} onClick={it.onClick} {...(it.data || {})}/>}
+      {it.type === 'switch' && (it.on === null ? <InterrupteurVRM element="bouton" actif={null} disabled label={it.lib} className="vrm-switch" {...(it.data || {})}/> : <Interrupteur on={it.on} label={it.lib} onClick={it.onClick} {...(it.data || {})}/>)}
       {(ouvre || it.type === 'nav') && chevron}
     </>);
     if (it.type === 'switch') return <div key={it.id} className="vrm-set-ligne" data-reglage-id={it.id}>{corps}</div>;
@@ -3196,7 +3209,7 @@ function SettingsScreen({ setTab, onPlateforme, comptes, onExport, onImport, dar
       // (24 déc., lot comptes-confiance) Être prévenu des pannes de vrm.center/statut, par e-mail (opt-in, désinscription en un clic).
       AUTH.user && { id:'statut-abo', type:'switch', ic:'clocheSonne', lib:tr('cc.statut.lib'),
         desc: aboStatut.abo === null ? tr('cc.statut.pasSu') : tr('cc.statut.desc'),
-        on: aboStatut.abo === true, onClick: aboStatut.basculer,
+        on: typeof aboStatut.abo === 'boolean' ? aboStatut.abo : null, onClick: aboStatut.basculer,   // pas su ⇒ l'interrupteur au milieu, jamais « éteint »
         data:{ 'data-reglage-statut-abo': aboStatut.abo === true ? 'on' : aboStatut.abo === false ? 'off' : aboStatut.abo === null ? 'pas-su' : 'lecture' } },
       { id:'alertes', type:'switch', ic:'alert', lib:tr('reglages.alertes.lib'), desc:tr('reglages.alertes.desc'), on:!!notifEnabled, onClick:onToggleNotif, data:{ 'data-reglage-alertes': notifEnabled ? 'on' : 'off' } },
       // (14 nov., ext. 5.377) « L'extension a capté » : le petit message sur le site et ici — le même réglage que la carte du logo.
@@ -3226,7 +3239,7 @@ function SettingsScreen({ setTab, onPlateforme, comptes, onExport, onImport, dar
     // (3 nov.) Les textes types insérés en un tap dans une description.
     { id:'annonces-reglages', titre:tr('reglages.groupe.annonces-reglages'), items:[
       ProtegerPrixR && { id:'proteger-prix', type:'panneau', nu:true, ic:'prixGarde', lib:tr('pmc.l.protegerPrix'), desc:tr('pmc.d.protegerPrix'), data:{ 'data-reglage-proteger-prix':'' },
-        el:<React.Suspense fallback={null}><ProtegerPrixR load={load} save={(k, v) => { ecrireCopieLocale(k, v); save(k, v); }} onPoserMini={() => ouvrirCompleterMini({ sujet: 'mini' })}/></React.Suspense> },
+        el:<React.Suspense fallback={null}><ProtegerPrixR sansTitre load={load} save={(k, v) => { ecrireCopieLocale(k, v); save(k, v); }} onPoserMini={() => ouvrirCompleterMini({ sujet: 'mini' })}/></React.Suspense> },
       // (4 déc., chantier F1) « Offres acceptées seules » : UN écran, un interrupteur par site et par compte, éteints par défaut.
       { id:'offres-auto-sites', type:'panneau', nu:true, ic:'offreAuto',   /* (6 déc.) 'prixmarche' n'est pas dans ICON_PATHS : rien n'était dessiné */ lib:tr('oas.lib'), desc:tr('oas.desc'), data:{ 'data-reglage-offres-auto':'' },
         el:<React.Suspense fallback={null}><OffresAutoUnEcran load={load} save={(k, v) => { ecrireCopieLocale(k, v); save(k, v); }} confirm={askConfirm} headers={enTeteSession} toast={toast}
@@ -3580,7 +3593,7 @@ function SettingsScreen({ setTab, onPlateforme, comptes, onExport, onImport, dar
   // sous « Tout va bien ? » : un PANNEAU s'ouvre directement (le lien `?reglage=`) ; une rangée simple ⇒ sa sous-page s'ouvre, puis
   // la rangée est surlignée. Avant, seule la catégorie s'ouvrait et la rangée cherchée n'était pas à l'écran.
   const allerARangee = (id) => {
-    const sec = sectionDeRangee(id); setRechercheReglage('');
+    const sec = sectionDeRangee(id); rechercheDavant.current = rechercheReglage.trim() ? { q: rechercheReglage, id, sec } : null; setRechercheReglage('');
     const parent = estReglageDeSite(id) ? null : PARENT_V4[id];
     if (parent && panneaux.some((it) => it.id === id && !it.v4page)) { allerAuReglage(id); return; }
     if (etroit) ouvrirCategorie(sec); else setCatActive(sec);
@@ -3967,14 +3980,14 @@ function SettingsScreen({ setTab, onPlateforme, comptes, onExport, onImport, dar
         // comme une page poussée native (`n-barre-retour`), puis le grand titre — plus de rond gris ni de fil d'Ariane.
         <><div className="vrm-set-nav ux-pm-barre" data-ux-pm-barre="">
           <BoutonNatif variante="texte" className="vrm-set-retour ux-pm-retour" icone={<GlypheNatif nom="chevron" taille={22} className="n-barre-retour-fleche"/>} onClick={fermerSous} attrs={{ 'data-sous-retour': etroit ? undefined : '', 'aria-label': tr('natif.retourVers', { ecran: titreRetour }) }}>{titreRetour}</BoutonNatif>
-          <StatutSauvegardeReglages/>
+          {etroit ? <StatutDansLaBande/> : <StatutSauvegardeReglages/>}
         </div>
         <h2 className="vrm-set-h1 vrm-set-sous-h ux-pm-titre" data-ux-pm-titre="">{ouvert.lib}</h2></>
       ) : catOuverte && !q ? (
         // ── UNE CATÉGORIE (téléphone) : « ‹ Paramètres », puis son grand titre ──
         <><div className="vrm-set-nav ux-pm-barre" data-ux-pm-barre="">
           <BoutonNatif variante="texte" className="vrm-set-retour ux-pm-retour" icone={<GlypheNatif nom="chevron" taille={22} className="n-barre-retour-fleche"/>} onClick={fermerCategorie} attrs={{ 'data-categorie-retour': etroit ? undefined : '', 'aria-label': tr('natif.retourVers', { ecran: tr('ecran.settings') }) }}>{tr('ecran.settings')}</BoutonNatif>
-          <StatutSauvegardeReglages/>
+          {etroit ? <StatutDansLaBande/> : <StatutSauvegardeReglages/>}
         </div>
         <h2 className="vrm-set-h1 vrm-set-sous-h vrm-pm-cat-titre ux-pm-titre" data-ux-pm-titre="">{titreCat(catOuverte.id)}</h2></>
       ) : (<>
@@ -6472,7 +6485,9 @@ function NumeroSurVinted() {
 // « ON / OFF » en boutons pleins faisaient « page bricolée »). Un vrai
 // `role="switch"` : les bancs le cherchent ainsi, et un lecteur d'écran le dit.
 // (17 déc., finitions) Le dessin : L'interrupteur partagé (src/natif/Interrupteur.jsx), un bouton `role="switch"`.
-function Interrupteur({ on, onClick, label, disabled, ...rest }) {
+// (1er janv. 2027) `pasSu` = le nom du réglage quand sa ligne n'a pas été lue : le pouce au milieu, jamais « activé » ni « désactivé ».
+function Interrupteur({ on, onClick, label, disabled, pasSu, ...rest }) {
+  if (pasSu) return <InterrupteurPasSu label={pasSu}/>;
   return <InterrupteurVRM element="bouton" on={!!on} onClick={onClick} label={label} disabled={disabled} className="vrm-switch" {...rest}/>;
 }
 // ⟦← App.jsx #42⟧
@@ -6515,7 +6530,7 @@ function ListeMotsStream({ id, titre, mots, onChange }) {
         <input type="text" value={saisie} onChange={(e) => setSaisie(e.target.value)} placeholder={STREAM_EX_LISTE[id]} aria-label={titre}
           autoCapitalize="none" autoCorrect="off" spellCheck={false} maxLength={200}
           style={{background:C.bg,color:C.text,border:`1px solid ${C.border}`}}/>
-        <Bouton type="submit" disabled={!saisie.trim()} title={saisie.trim() ? undefined : 'Écris d’abord dans le champ à côté ce qu’il faut cacher.'} data-stream-ajouter={id}>Ajouter</Bouton>
+        <Bouton type="submit" disabled={!saisie.trim()} title={saisie.trim() ? undefined : tr('r20.stream.ecris')} data-stream-ajouter={id}>Ajouter</Bouton>
       </form>
     </div>
   );
@@ -6577,11 +6592,11 @@ function ReglagesStream() {
       <h3 className="vrm-stream-h" style={{color:C.muted}}>Photos</h3>
       <div className="vrm-stream-cats">
         <div className="vrm-set-ligne" data-stream-option="photos" data-stream-cache={regles.photos ? '1' : '0'}>
-          <span className="vrm-set-lib"><b style={{color:C.text}}>Flouter aussi les photos</b><small style={{color:C.muted}}>Articles avec une de tes marques ou un de tes mots.</small></span>
+          <span className="vrm-set-lib"><b style={{color:C.text}}>Flouter aussi les photos</b><small style={{color:C.muted}}>{tr('r20.stream.photos')}</small></span>
           <Interrupteur on={!!regles.photos} label={tr('td.flouterAussiPhotos')} onClick={() => changer({ photos: !regles.photos })}/>
         </div>
         <div className="vrm-set-ligne" data-stream-option="photosToutes" data-stream-cache={regles.photosToutes ? '1' : '0'}>
-          <span className="vrm-set-lib"><b style={{color:C.text}}>Flouter toutes les photos</b><small style={{color:C.muted}}>Toutes les photos d’articles, quels que soient tes mots.</small></span>
+          <span className="vrm-set-lib"><b style={{color:C.text}}>Flouter toutes les photos</b><small style={{color:C.muted}}>{tr('r20.stream.toutes')}</small></span>
           <Interrupteur on={!!regles.photosToutes} label={tr('td.flouterToutesPhotos')} onClick={() => changer({ photosToutes: !regles.photosToutes })}/>
         </div>
       </div>

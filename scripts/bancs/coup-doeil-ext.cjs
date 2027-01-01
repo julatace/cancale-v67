@@ -1,10 +1,6 @@
-// (31 déc., stats-simples) « TOUS TES COMPTES — EN UN COUP D'ŒIL » DANS LE PANNEAU, AU VRAI CLIC. Julien : « des statistiques simples…
-// la valeur du stock que j'ai retiré, combien ça a coûté, combien d'argent arrive » ; « bien mettre en avant que c'est global ».
-//  Le vrai panneau (harnais de grand-panneau.cjs), une base INVENTÉE (_gestion-donnees.cjs + des achats et un stock inventés, rien de réel),
-//  la publication `vrm_gestion.cg` bâtie par la fonction même de l'app (src/coupDoeil.js `publicationCoupDoeil`) :
-//   · le bloc est le PREMIER de la page, titre « Tous tes comptes », N comptes (le compte écarté n'y est pas) ;
-//   · chaque tuile = la règle (la copie recopiée), « au moins » + « k/m avec prix » quand un prix manque, « — » quand rien n'est lu ;
-//   · toucher une tuile ouvre la part de CHAQUE compte, et la somme des parts = la tuile ; sans publication ⇒ une phrase et un bouton, jamais un 0.
+// (1er janv. 2027) « TOUS TES COMPTES » N'EST PLUS DANS LE PANNEAU (<un-compte-regle>, Julien : « Pas les autres. ») : les six chiffres du 31 déc.
+//  vivent dans l'app (bancs/coup-doeil-app.cjs, audit-coup-doeil R6) ; ici, même si `vrm_gestion.cg` est publié, aucune tuile, et UNE rangée tout en
+//  bas de Statistiques ouvre celles de VRM. Base INVENTÉE, harnais de grand-panneau.cjs.
 //  node scripts/bancs/coup-doeil-ext.cjs   VUES=1440:dark,1440:light,390:dark   SHOTS=<dossier>
 'use strict';
 require('./_garde-reseau.cjs');
@@ -57,44 +53,13 @@ const J = 864e5;
     await onglet('statistiques'); await w(400);
     if (!vide) { await clicJs('[data-ge-p="tout"]'); await w(300); }   // (1er janv.) jamais « cette année » : les achats d'il y a deux jours peuvent être de l'an dernier
     const shot = async (nom) => { if (!process.env.SHOTS) return; fs.mkdirSync(process.env.SHOTS, { recursive: true }); await t.pg.screenshot({ timeout: 120000, animations: 'disabled', path: path.join(process.env.SHOTS, `stats-simples-ext-${vue}${nom ? '-' + nom : ''}.png`) }); };
-    const lu = () => R(() => { const r = document.getElementById('vrm-badge').shadowRoot, g = r.querySelector('.ge9[data-ge9="statistiques"]'); if (!g) return null;
-      const s = g.querySelector('[data-ge-cg]'), premier = g.querySelector('.ge-b'); const T = [...(s ? s.querySelectorAll('[data-ge-cg-t]') : [])].map((e) => { const b = e.getBoundingClientRect(); return { k: e.getAttribute('data-ge-cg-t'), etat: e.getAttribute('data-ge-cg-etat'), c: e.getAttribute('data-ge-cg-c'), n: e.getAttribute('data-ge-cg-n'), am: e.getAttribute('data-ge-cg-au-moins'), t: e.innerText.replace(/\s+/g, ' '), w: b.width, h: b.height, x: b.left, y: b.top }; });
-      const d = s && s.querySelector('[data-ge-cg-detail]');
-      return { s: !!s, premier: premier === s, titre: s ? s.querySelector('h2').textContent : '', comptes: s && s.querySelector('[data-ge-cg-comptes]') ? Number(s.querySelector('[data-ge-cg-comptes]').getAttribute('data-ge-cg-comptes')) : null, texte: s ? s.innerText.replace(/\s+/g, ' ') : '', T,
-        det: d ? { k: d.getAttribute('data-ge-cg-detail'), parts: [...d.querySelectorAll('[data-ge-cg-part]')].map((p) => ({ k: p.getAttribute('data-ge-cg-part'), c: p.getAttribute('data-ge-cg-part-c'), t: p.innerText.replace(/\s+/g, ' ') })) } : null }; });
-    let x = await lu();
-    ok(x && x.s && x.premier, `${vue} : « Tous tes comptes » est le PREMIER bloc de Statistiques`, x && { s: x.s, premier: x.premier });
-    ok(x && x.titre === 'Tous tes comptes', `${vue} : le titre dit « Tous tes comptes »`, x && x.titre);
-    if (vide) {
-      // (1er janv., décision : « une phrase et un bouton ») Rien de publié : ni case, ni « — » répété, ni 0 — « pas su » n'est jamais un chiffre.
-      ok(x.T.length === 0, `${vue} : rien de publié ⇒ aucune case vide`, x.T.map((q) => q.t));
-      ok(!/\d+\s*€|(^|\s)0(\s|$)/.test(x.texte), `${vue} : « pas su » n'est jamais écrit 0 ni en euros`, x.texte.slice(0, 300));
-      ok((x.texte.match(/VRM s’ouvre dans un onglet/g) || []).length === 1, `${vue} : UNE phrase, qui dit ce que fait le bouton`, x.texte.slice(0, 300));
-      const bo = await R(() => { const r = document.getElementById('vrm-badge').shadowRoot, l = [...r.querySelectorAll('[data-ge-cg] button[data-ge-calculer]')].filter((e) => e.getClientRects().length); return l.map((e) => Math.round(e.getBoundingClientRect().height)); });
-      ok(bo.length === 1 && bo[0] >= (tel ? 44 : 32), `${vue} : UN bouton, qui calcule`, bo);
-      ok(x.comptes === null || x.comptes === 0, `${vue} : aucun compte compté sans publication`);
-    } else {
-    ok(x && x.T.length >= 6 && x.T.every((q) => q.w >= 44 && q.h >= 44), `${vue} : six tuiles, cibles ≥ 44 px`, x && x.T.map((q) => [q.k, Math.round(q.w), Math.round(q.h)]));
-    const col = x ? new Set(x.T.map((q) => Math.round(q.x))).size : 0;
-    ok(tel ? col === 2 : col >= 3 && col <= 4, `${vue} : la grille a ${col} colonnes (${tel ? '2 au téléphone' : '3–4 à l’ordinateur'})`);
-      ok(x.comptes === 2 && !/compte_ecarte/.test(x.texte) && /2 comptes Vinted/.test(x.texte), `${vue} : 2 comptes Vinted comptés (l'écarté n'y est pas)`, [x.comptes, x.texte.slice(0, 200)]);
-      const t = (k) => x.T.find((q) => q.k === k) || {};
-      ok(t('recupere').c === '16500' && t('recupere').am === '1' && /2\/3 avec prix/.test(t('recupere').t) && t('recupere').n === '6', `${vue} : récupéré = au moins 165 € · 6 articles · 2/3 avec prix (le lot de 4 entier)`, t('recupere'));
-      ok(t('retirer').n === '3' && t('retirer').c === '2600' && /1\/3 avec prix/.test(t('retirer').t), `${vue} : à retirer = les 3 colis de Colis, au moins 26 € · 1/3 avec prix`, t('retirer'));
-      ok(t('route').c === '3800' && t('route').am === '1', `${vue} : en route = au moins 38 € (un prix manque)`, t('route'));
-      ok(t('aVenir').c === '29170' && t('aVenir').am === '1', `${vue} : argent qui arrive = au moins 291,70 € (sans le compte écarté, eBay incomplet)`, t('aVenir'));
-      ok(t('stock').n === '41' && t('stock').c === '113000' && t('stock').am === '1' && /affiché/.test(t('stock').t), `${vue} : stock en vente 41 articles · au moins 1 130 € · affiché`, t('stock'));
-      await shot('');
-      for (const k of ['recupere', 'aVenir', 'stock']) {
-        await appui(`[data-ge-cg-t="${k}"]`); await w(300); const y = await lu();
-        const somme = y.det ? y.det.parts.reduce((s, p) => s + (Number(p.c) || 0), 0) : -1, tuile = Number((y.T.find((q) => q.k === k) || {}).c);
-        ok(y.det && y.det.k === k && y.det.parts.length >= 2 && somme === tuile && !y.det.parts.some((p) => /compte_ecarte/.test(p.t)), `${vue} : « ${k} » touchée ⇒ la part de chaque compte, Σ ${somme} = ${tuile}`, y.det);
-        if (k === 'recupere') await shot('detail');
-      }
-      await appui('[data-ge-cg-t="stock"]'); await w(250); x = await lu();
-      ok(!x.det, `${vue} : un second appui referme`);
-    }
-    if (vide) await shot('');
+    const x = await R(() => { const r = document.getElementById('vrm-badge').shadowRoot, g = r.querySelector('.ge9[data-ge9="statistiques"]'); if (!g) return null;
+      const B = [...g.querySelectorAll('.ge-b')], a = g.querySelector('[data-ge-app="dashboard"]'), q = a && a.getBoundingClientRect(), s = a && a.querySelector('svg').getBoundingClientRect();
+      return { tuiles: g.querySelectorAll('[data-ge-cg], [data-ge-cg-t]').length, n: g.querySelectorAll('[data-ge-app="dashboard"]').length, dernier: !!a && B.every((b) => b === a || b.getBoundingClientRect().bottom <= q.top + 1), href: a && a.href, mot: a && a.textContent.trim(), h: q && q.height, ligne: s && Math.abs((s.top + s.bottom) / 2 - (q.top + q.bottom) / 2) <= 2, txt: g.innerText }; });
+    ok(x && x.tuiles === 0 && !/Ouvre VRM une fois|compte_ecarte/.test(x.txt), `${vue} : plus aucun chiffre « Tous tes comptes » dans le panneau`, x && x.tuiles);
+    ok(x && x.n === 1 && x.dernier && /vrm\.center\/\?tab=dashboard$/.test(x.href) && x.mot === 'Tous tes comptes dans VRM', `${vue} : UNE rangée, tout en bas, ouvre Statistiques dans VRM`, x);
+    ok(x && x.h >= 44 && x.h <= 60 && x.ligne, `${vue} : une seule ligne, cible ≥ 44 px`, x && [x.h, x.ligne]);
+    await R(() => document.getElementById('vrm-badge').shadowRoot.querySelector('[data-ge-app="dashboard"]').scrollIntoView({ block: 'end' })); await shot('');
     ok(!err.length, `${vue} : aucune erreur de page`, err); await t.pg.close();
   }
   await nav.close(); console.log(rouges ? `\n❌ ${rouges} rouge(s)` : '\n✅ coup d’œil du panneau : tout est vert'); process.exit(rouges ? 1 : 0);

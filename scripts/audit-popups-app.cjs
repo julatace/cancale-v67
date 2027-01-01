@@ -159,7 +159,8 @@ async function verifier(racine, { muet = false } = {}) {
   for (const x of ['envoyer', 'pause', 'reprendre', 'arreter']) cles.add('popups.fp.refus.' + x);
   const manque = [];
   for (const L of ['fr', 'en', 'es', 'it', 'de']) {
-    let D = {}; try { D = (await imp(racine, `src/i18n/langues/${L}.js`)).default; } catch (_) {}
+    // (1er janv.) + la part `-accueil` de la même langue (src/i18n/index.js) : « Recharger » y est, pour s'afficher avant l'app.
+    let D = {}; try { D = { ...(await imp(racine, `src/i18n/langues/${L}-accueil.js`)).default, ...(await imp(racine, `src/i18n/langues/${L}.js`)).default }; } catch (_) {}
     for (const k of cles) if (!(k in D)) manque.push(`${L}:${k}`);
   }
   dit(cles.size > 40 && !manque.length, `les ${cles.size} clés popups.* existent dans les cinq langues`, manque.slice(0, 6));

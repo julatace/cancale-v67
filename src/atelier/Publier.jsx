@@ -31,6 +31,7 @@ import { feuilleAussi } from '../publier/aussi.js';
 import { reponsesSite, ebayDepuisFiche, champsEbay } from '../publier/arbres.js';   // (16 déc., fiche-sites) SES choix de la fiche, site par site
 import { useChampsSite } from '../publier/FicheSites.jsx';
 import { lireAspectsEbay } from '../publier/arbresLecture.js';
+import { ETATS_EBAY } from '../publier/deuxSites.js';
 import { depuisVinted } from '../publier/tables.js';
 import { faEntree, faCle } from '../enAttente/fileAussi.js';
 import { VoirPublications } from '../enAttente/publicationsEntree.jsx';
@@ -61,7 +62,8 @@ const CHAMPS_TEXTE = ['categorie', 'marque', 'taille', 'titre', 'description'];
 const lireLocal = (k) => { try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch (_) { return null; } };
 const ecrireLocal = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (_) {} };
 const eur = (c) => (Number.isInteger(c) ? (c % 100 ? (c / 100).toFixed(2).replace('.', ',') : String(c / 100)) + ' €' : '—');
-const nomChamp = (k) => (['categorie', 'colis', 'couleurs', 'etat', 'marque', 'taille', 'titre', 'description', 'photos', 'prix', 'catalog_id', 'size', 'condition', 'color', 'brand', 'univers', 'type', 'couleur', 'pointure'].includes(k) ? tr('atvp.champ.' + k) : tr('atvp.champ.autre'));
+// (1er janv. 2027) eBay : une caractéristique se dit par SON nom chez eBay (« Département »), jamais « Un détail ».
+const nomChamp = (k) => (String(k).startsWith('aspect:') ? String(k).slice(7) : k === 'etat-ebay' ? tr('atvp.champ.etat') : ['categorie', 'colis', 'couleurs', 'etat', 'marque', 'taille', 'titre', 'description', 'photos', 'prix', 'catalog_id', 'size', 'condition', 'color', 'brand', 'univers', 'type', 'couleur', 'pointure'].includes(k) ? tr('atvp.champ.' + k) : tr('atvp.champ.autre'));
 const photosComptees = (n) => Array.from({ length: Math.max(0, Math.min(20, n)) }, (_, i) => 'data:image/jpeg;base64,AAAA' + 'A'.repeat(i));
 
 // La lecture des photos de profil (une fois par session, projetée) : seulement si personne ne l'a posée.
@@ -134,6 +136,13 @@ export default function PublierAtelier({ M: M0, ficheId, numero, photo = '', pho
   const [ebay, setEbay] = React.useState(() => { const e = pub.ebay || null; return e && e.etat === 'cours' ? { ...e, etat: 'incertain' } : e; });   // une coupure pendant l'envoi : « Vérifier » (le même envoi, jamais deux)
   const [choisir, setChoisir] = React.useState(null);      // { site, champ, questions? }
   const [ebayCats, setEbayCats] = React.useState(undefined);
+  // (1er janv. 2027) Les champs obligatoires d'eBay, relus à chaque changement des faits jugés (`cleE`, posée plus bas au rendu).
+  const [manquesELus, setManquesELus] = React.useState(null);
+  const [questionE, setQuestionE] = React.useState(null);
+  const [nRelireE, relireE] = React.useState(0);
+  const cleERef = React.useRef({ cle: '', lire: null });
+  React.useEffect(() => { const { cle: c, lire } = cleERef.current; if (!c || !lire || (manquesELus && manquesELus.cle === c && manquesELus.n === nRelireE)) return; setManquesELus({ cle: c, n: nRelireE, v: undefined });
+    lire().then((v) => { if (cleERef.current.cle === c) setManquesELus({ cle: c, n: nRelireE, v: v === undefined ? null : v }); }, () => setManquesELus({ cle: c, n: nRelireE, v: null })); });
   // (21 déc., publier-refonte) L'étape du parcours guidé (0 « Où publier » … 3 « Vérifier »), la feuille ouverte (l'arbre de Vinted,
   // la fiche d'un autre site), et ce qu'IL a confirmé d'une proposition de VRM (« À vérifier » touché).
   const [pas, setPas] = React.useState(0);
@@ -216,7 +225,17 @@ export default function PublierAtelier({ M: M0, ficheId, numero, photo = '', pho
     const d = depuisVinted(f && f.catalogId);
     return { ...(d && d.cle ? { categorie: d.cle } : {}), ...reponsesSite(f, site, site === 'leboncoin' && Array.isArray(champsLbc) ? champsLbc : []) };
   };
-  const avantDe = (site, f = fiche) => {
+  // (1er janv. 2027) CE QU'eBAY EXIGE ENCORE, jugé par la règle du brouillon (`manquesEbayPour`) : undefined = lecture en cours ·
+  // null = pas su · { manque, verifier }. « Prêt » ne se dit que sur une lecture faite et rien de vide. `cleE` : les faits jugés — une
+  // réponse d'une autre catégorie ou d'avant SA saisie ne vaut pas.
+  const catEbayDe = (f) => { const c = f && f.sites && f.sites.ebay && f.sites.ebay.categorie; if (c && c.id) return { id: String(c.id), nom: String((c.noms || [])[(c.noms || []).length - 1] || c.nom || '') }; const c0 = ((f || {}).atelierPub || {}).ebayCat; return c0 && c0.id ? c0 : null; };
+  const lireManquesE = async (f) => { const categorie = catEbayDe(f); if (!categorie) return undefined; const e = (f.sites && f.sites.ebay) || {};
+    try { const m = await import('../enAttente/sites.js'); return await m.manquesEbayEnAttente(M, f, { categorie, aspects: e.attributs || null, etatEbay: e.etat || '' }); } catch (_) { return null; } };
+  const catE = catEbayDe(fiche);
+  const cleE = choix && choix.ebay && catE && !(ebay && ebay.etat === 'en-ligne') ? JSON.stringify([catE.id, (fiche.sites && fiche.sites.ebay && [fiche.sites.ebay.attributs, fiche.sites.ebay.etat]) || 0, fiche.titre, fiche.marque, fiche.taille, fiche.etat, fiche.couleurs, fiche.categorie, fiche.catalogId]) : '';
+  cleERef.current = { cle: cleE, lire: () => lireManquesE(fiche) };
+  const manquesE = manquesELus && manquesELus.cle === cleE ? manquesELus.v : undefined;
+  const avantDe = (site, f = fiche, mE = manquesE) => {
     const uid = choix && choix[site]; if (!uid) return null;
     const v = verdict(site, uid);
     if (!v.ok && !plusTardPossible(site, v)) return { code: 'porte', verdict: v };   // passagère (extension éteinte…) ⇒ enregistrée, la file attend
@@ -232,7 +251,11 @@ export default function PublierAtelier({ M: M0, ficheId, numero, photo = '', pho
     }
     // (1er janv. 2027) eBay sans catégorie : « Catégorie à choisir » se dit AVANT (Vérifier affichait « Prêt », puis « Publier » la
     // réclamait). La même lecture que `lancerEbay` : la fiche d'abord, sinon SA réponse d'ici.
-    if (site === 'ebay' && !(ebay && ebay.etat === 'en-ligne')) { const c = f && f.sites && f.sites.ebay && f.sites.ebay.categorie; if (!(c && c.id) && !((f || {}).atelierPub || {}).ebayCat) return { code: 'choisir', champs: ['categorie'] }; }
+    if (site === 'ebay' && !(ebay && ebay.etat === 'en-ligne')) { const c = f && f.sites && f.sites.ebay && f.sites.ebay.categorie; if (!(c && c.id) && !((f || {}).atelierPub || {}).ebayCat) return { code: 'choisir', champs: ['categorie'] };
+      // … puis ses champs obligatoires : un vide est NOMMÉ, une lecture pas finie ou ratée n'est jamais « Prêt ».
+      if (mE === undefined) return { code: 'lecture' };
+      if (mE === null) return { code: 'passu' };
+      if (mE.manque.length) return { code: 'choisir', champs: mE.manque.map((x) => x.champ) }; }
     return null;
   };
   const avants = pub.avant || {};   // retenus lors du dernier « Publier » (relus de la fiche)
@@ -255,11 +278,12 @@ export default function PublierAtelier({ M: M0, ficheId, numero, photo = '', pho
     let aspectsE = null;
     if (f0 && f0.sites && f0.sites.ebay && f0.sites.ebay.categorie) { try { const a = await lireAspectsEbay(M, f0.sites.ebay.categorie.id); aspectsE = a === null ? null : champsEbay(a); } catch (_) { aspectsE = null; } }
     const deFiche = ebayDepuisFiche(f0, aspectsE || []);
+    if (deFiche && aspectsE === null) deFiche.aspects = { ...(f0.sites.ebay.attributs || {}) };   // liste pas relue : SES réponses partent quand même (eBay les vérifie)
     const cat = (deFiche && deFiche.categorie) || ((f0 || {}).atelierPub || {}).ebayCat || null;
     if (!cat) { const e = { etat: 'choisir' }; setEbay(e); ecrirePub({ ebay: e }); return; }
     const enCours = { etat: 'cours', etape: 'photos', at: Date.now() }; setEbay(enCours); ecrirePub({ ebay: enCours });
     const f = (M.load('vrm_fiches_neuves', {}) || {})[ficheId] || fiche;
-    let x = null; try { const m = typeof M.preparerEbayEnAttente === 'function' ? M : await import('../enAttente/sites.js'); x = await m.preparerEbayEnAttente(M, f, { categorie: cat, ...(deFiche && Object.keys(deFiche.aspects).length ? { aspects: deFiche.aspects } : {}) }); } catch (_) { x = null; }
+    let x = null; try { const m = typeof M.preparerEbayEnAttente === 'function' ? M : await import('../enAttente/sites.js'); x = await m.preparerEbayEnAttente(M, f, { categorie: cat, ...(deFiche && Object.keys(deFiche.aspects).length ? { aspects: deFiche.aspects } : {}), ...(f0.sites && f0.sites.ebay && f0.sites.ebay.etat ? { etatEbay: f0.sites.ebay.etat } : {}) }); } catch (_) { x = null; }
     let e;
     if (!x || !x.ok) e = { etat: 'refus', err: (x && (x.detail || x.raison)) || '' };
     else {
@@ -302,7 +326,8 @@ export default function PublierAtelier({ M: M0, ficheId, numero, photo = '', pho
       ecrireLocal(CLE_SITES_ATV, memoDuChoix(choix, lignes));
       const f = (M.load('vrm_fiches_neuves', {}) || {})[ficheId] || fiche;
       const av = {};
-      for (const s of choisis) { const a = avantDe(s, f); if (a) av[s] = a; }
+      const mE = choix.ebay ? await lireManquesE(f) : undefined;
+      for (const s of choisis) { const a = avantDe(s, f, mE); if (a) av[s] = a; }
       ecrirePub({ sites: Object.fromEntries(choisis.map((s) => [s, { compte: choix[s] }])), avant: av, lance: true });
       const r = await envoyerFile(['vinted', 'leboncoin', 'vestiaire'].filter((s) => choix[s] && !av[s]));
       if (!r.ok) { setDit(tr('atvp.pasEcrit')); return; }
@@ -317,6 +342,7 @@ export default function PublierAtelier({ M: M0, ficheId, numero, photo = '', pho
   // ── LES GESTES D'UN SITE ────────────────────────────────────────────────────────────────────────────────────────────
   const ouvrirChoisir = async (site) => {
     const e = etats[site];
+    if (site === 'ebay' && catE) { ouvrirQuestionE(e && e.champ); return; }
     if (site === 'ebay') { setChoisir({ site, champ: 'categorie' }); setEbayCats(undefined); let l = null; try { const fn = typeof M.categoriesEbayPour === 'function' ? M.categoriesEbayPour : (await import('../ecrans/Ebay.jsx')).categoriesEbayPour; l = await fn(fiche.titre || [fiche.marque, fiche.modele].filter(Boolean).join(' ')); } catch (_) { l = null; } setEbayCats(l); return; }
     const t = tacheDe(site);
     const av = avants[site];
@@ -325,13 +351,23 @@ export default function PublierAtelier({ M: M0, ficheId, numero, photo = '', pho
   };
   const relancer = async (site) => {
     const f = (M.load('vrm_fiches_neuves', {}) || {})[ficheId] || fiche;
-    const a = avantDe(site, f);
+    const a = avantDe(site, f, site === 'ebay' ? await lireManquesE(f) : undefined);
     const av = { ...((f.atelierPub || {}).avant || {}) }; if (a) av[site] = a; else delete av[site];
     ecrirePub({ avant: av });
     if (a) return;
     if (site === 'ebay') { lancerEbay(); return; }
     const r = await envoyerFile([site], (((M.load('vrm_fiches_neuves', {}) || {})[ficheId] || {}).atelierPub || {}).reponses || {});
     if (!r.ok) setDit(tr('atvp.pasEcrit'));
+  };
+  // (1er janv. 2027) LA QUESTION d'eBay : la caractéristique qui manque, avec les valeurs d'eBay ; plus rien ne manque (relu) ⇒ relancée.
+  const ouvrirQuestionE = async (champ) => { const m = manquesE || (await lireManquesE(fiche)); const l = (m && m.manque) || []; const q = l.find((x) => x.champ === champ) || l[0]; if (q) { setQuestionE(q); return; } relancer('ebay'); };
+  const repondreE = async (q, valeur) => {
+    setQuestionE(null); if (!String(valeur || '').trim()) return;
+    const f = (M.load('vrm_fiches_neuves', {}) || {})[ficheId] || fiche; const c = catEbayDe(f); if (!c) return;
+    const s0 = (f.sites && typeof f.sites === 'object') ? f.sites : {}; const e = s0.ebay || {};
+    const part = { ...e, categorie: e.categorie && e.categorie.id ? e.categorie : { id: String(c.id), noms: [c.nom || String(c.id)] }, ...(q.champ === 'etat-ebay' ? { etat: String(valeur) } : { attributs: { ...(e.attributs || {}), [q.nom]: String(valeur).trim() } }) };
+    M.modifierArticleEnAttente(ficheId, { sites: { ...s0, ebay: part } }); maj();
+    if (vue === 'publication') await relancer('ebay');
   };
   // SA réponse dans la feuille « Choisir » : un champ de la fiche, ou une réponse à une question d'un site.
   const repondre = async (site, champ, valeur, sorte) => {
@@ -362,6 +398,7 @@ export default function PublierAtelier({ M: M0, ficheId, numero, photo = '', pho
     if (e.etat === 'enligne') { const l = lienAnnonce(site, { tache: t, ebay, fiche, idVinted: (t && t.id) || '' }); return l ? { libelle: tr('atvp.g.voir'), lien: l } : null; }
     if (e.etat === 'file' && annulable(t)) return { libelle: tr('atvp.g.annuler'), faire: () => annuler(site), annuler: true };
     if (e.geste === 'choisir') return { libelle: tr('atvp.g.choisir'), faire: () => ouvrirChoisir(site) };
+    if (e.geste === 'relire') return { libelle: tr('atv.reessayer'), faire: () => relancer(site) };
     if (e.geste === 'frais') return { libelle: tr('atvp.g.frais', { f: e.frais == null ? '—' : eur(Math.round(e.frais * 100)) }), faire: () => lancerEbay(e.frais) };
     if (e.geste === 'ouvrir' || e.geste === 'finir' || (e.geste === 'verifier' && site !== 'ebay')) return OUVRIR[site] ? { libelle: tr(e.geste === 'verifier' ? 'atvp.g.verifier' : 'atvp.g.ouvrir'), faire: () => { try { window.open(OUVRIR[site], '_blank', 'noopener'); } catch (_) {} } } : null;
     if (e.geste === 'verifier' && site === 'ebay') return { libelle: tr('atvp.g.verifier'), faire: () => lancerEbay() };
@@ -384,6 +421,7 @@ export default function PublierAtelier({ M: M0, ficheId, numero, photo = '', pho
     if (e.etat === 'cours') return tr(e.code === 'lecture' ? 'atvp.e.lecture' : site === 'ebay' && e.code === 'photos' ? 'atvp.e.photos' : 'atvp.e.enCours');
     if (e.etat === 'file') return tr(e.code === 'programmee' ? 'atvp.e.programmee' : e.code === 'plustard' ? 'atvp.e.plusTard' : e.code === 'accord' ? 'atvp.e.accord' : e.code === 'eteinte' ? 'atvp.e.file' : 'atvp.e.envoye');
     if (e.geste === 'choisir') return tr('atvp.e.choisir', { champ: nomChamp(e.champ) });
+    if (e.geste === 'relire') return tr('pg.e.pasLu');
     if (e.geste === 'ouvrir') { const v = (avants[site] || {}).verdict; const c = v ? cleCourte(v) : ''; return c ? tr(c) : tr('atvp.e.ouvrir', { site: NOMS[site] }); }
     if (e.geste === 'frais') return tr('atvp.e.frais');
     if (e.geste === 'verifier') return tr('atvp.e.verifier');
@@ -483,6 +521,11 @@ export default function PublierAtelier({ M: M0, ficheId, numero, photo = '', pho
     if (!choisis.includes(site)) continue;
     const c = catAutre(site);
     ajouter(site, { champ: 'categorie', libelle: tr(site === 'leboncoin' ? 'pg.c.categorieOptions' : 'pg.c.categorie'), valeur: c.valeur, marque: c.m, toucher: () => setOuvre('site:' + site) });
+    // (1er janv. 2027) Les caractéristiques obligatoires d'eBay encore vides, et celles que VRM a tirées du titre (à vérifier) : ici aussi.
+    if (site === 'ebay' && manquesE) {
+      for (const q of manquesE.manque) ajouter('ebay', { champ: q.champ, libelle: nomChamp(q.champ), valeur: '', marque: 'manque', toucher: () => setQuestionE(q) });
+      for (const q of manquesE.verifier || []) ajouter('ebay', { champ: q.champ, libelle: q.nom, valeur: q.valeur, marque: 'verifier', toucher: () => setQuestionE(q) });
+    }
     if (site === 'ebay') ajouter('ebay', { champ: 'port', libelle: tr('pg.c.port'), valeur: tr('pg.portAcheteur'), marque: 'fixe', toucher: null });
   }
   const remplis = champsSites.filter((x) => x.marque === 'vrm' || x.marque === 'verifier' || x.marque === 'fixe').length + (rv.colis && fiche.colis ? 1 : 0);
@@ -522,12 +565,13 @@ export default function PublierAtelier({ M: M0, ficheId, numero, photo = '', pho
         const a = avantDe(s);
         const md = modeDe(s, choix[s]);
         const ph = a && a.code === 'choisir' ? tr('atvp.e.choisir', { champ: nomChamp((a.champs || [])[0]) }) : a && a.code === 'porte' ? (cleCourte(a.verdict) ? tr(cleCourte(a.verdict)) : tr('atvp.e.ouvrir', { site: NOMS[s] }))
-          : a && a.code === 'refus' ? tr('atvp.e.arret') : md === 'plustard' ? tr(TEL('atvp.e.plusTardSous')) : tr('pg.pret');
+          : a && a.code === 'lecture' ? tr('atvp.lecture') : a && a.code === 'passu' ? tr('pg.e.pasLu') : a && a.code === 'refus' ? tr('atvp.e.arret') : md === 'plustard' ? tr(TEL('atvp.e.plusTardSous')) : tr('pg.pret');
         return (
-          <div key={s} className="atvp-ligne" data-pg-recap-site={s} data-pg-recap-etat={a ? a.code : md === 'plustard' ? 'plustard' : 'pret'}>
+          <div key={s} className="atvp-ligne" data-pg-recap-site={s} data-pg-recap-etat={a ? a.code : md === 'plustard' ? 'plustard' : 'pret'} data-pg-recap-champ={(a && a.champs && a.champs[0]) || undefined}>
             <CompteV4 compte={{ uid: choix[s], login: nomCompte(s, choix[s]), site: s }} taille={44} sansNom/>
             <span className="atvp-site"><b className="vrm-sensible">{nomCompte(s, choix[s])}</b><small>{NOMS[s]} · {ph}</small></span>
-            {a && a.code === 'choisir' ? <button type="button" className="atvp-geste is-discret" onClick={() => setPas(1)} data-pg-recap-geste={s}>{tr('atvp.g.choisir')}</button>
+            {a && a.code === 'choisir' ? <button type="button" className="atvp-geste is-discret" onClick={() => (s !== 'ebay' ? setPas(1) : catE ? ouvrirQuestionE(a.champs[0]) : setOuvre('site:ebay'))} data-pg-recap-geste={s}>{tr('atvp.g.choisir')}</button>
+              : a && a.code === 'passu' ? <button type="button" className="atvp-geste is-discret" onClick={() => relireE((x) => x + 1)} data-pg-recap-geste={s}>{tr('atv.reessayer')}</button>
               : !a && md !== 'plustard' ? <span className="atvp-rond is-ok" aria-hidden="true"><Glyphe nom="check" taille={14}/></span> : null}
           </div>);
       })}
@@ -564,6 +608,9 @@ export default function PublierAtelier({ M: M0, ficheId, numero, photo = '', pho
   const repondreFiche = (site, champ, valeur, sorte) => { setChoisir(null); if (sorte === 'fiche') poserFiche(champ === 'couleurs' ? { couleurs: [valeur] } : { [champ]: valeur }); };
   const feuille = choisir ? <FeuilleChoisir choisir={choisir} fiche={fiche} ebayCats={ebayCats} onFermer={() => setChoisir(null)} onRepondre={vue === 'publication' ? repondre : repondreFiche}/> : null;
   const grilleV = ouvre === 'taille' ? CV.grilleDe(fiche.categorie) : null;
+  const feuilleE = questionE ? <FeuilleValeurs quoi={'ebay:' + questionE.champ} titre={nomChamp(questionE.champ)} sous={'eBay · ' + tr('fs.obligatoire')} libre={!!questionE.libre}
+    valeurs={questionE.champ === 'etat-ebay' && !questionE.valeurs.length ? ETATS_EBAY.map((x) => ({ v: x.id, t: tr('p2.etatEbay.' + x.cle) })) : questionE.valeurs}
+    choisie={questionE.valeur || ''} onChoisir={(v) => repondreE(questionE, v)} onFermer={() => setQuestionE(null)}/> : null;
   const feuilleTaille = grilleV && Array.isArray(grilleV.options) ? <FeuilleValeurs quoi="vinted:taille" titre={tr('pg.c.taille')} sous="Vinted" valeurs={grilleV.options.map((o) => o.t)} choisie={fiche.taille || ''} grille
     onChoisir={(t) => { if (t) poserFiche({ taille: t }); setOuvre(''); }} onFermer={() => setOuvre('')}/> : null;
   const feuilleArbre = ouvre === 'arbre-vinted' ? <FeuilleArbre site="vinted" etat={arbreV} choisi={catV.choix} onFermer={() => setOuvre('')} onReessayer={relireArbreV}
@@ -589,7 +636,8 @@ export default function PublierAtelier({ M: M0, ficheId, numero, photo = '', pho
     };
     const phrase = etape === 'sites' ? tr('pg.ph.sites') : etape === 'details' ? (manquent.length ? tr('pg.ph.detailsManque', { n: manquent.length }) : aVerifier ? tr('pg.ph.detailsVerifier') : tr('pg.ph.details'))
       : etape === 'prix' ? tr('pg.ph.prix') : (() => { const nC = choisis.filter((x) => { const a = avantDe(x); return a && a.code === 'choisir'; }).length;
-        return nC ? tr(nC > 1 ? 'pg.ph.verifierChoisirN' : 'pg.ph.verifierChoisir', { n: nC }) : lb.cle === 'plustard' ? tr('pg.ph.verifierPlusTard') : tr('pg.ph.verifier'); })();
+        const codeE = choisis.includes('ebay') ? (avantDe('ebay') || {}).code : '';   // (1er janv. 2027) eBay pas encore lu ⇒ jamais « Tout est prêt »
+        return nC ? tr(nC > 1 ? 'pg.ph.verifierChoisirN' : 'pg.ph.verifierChoisir', { n: nC }) : codeE === 'lecture' ? tr('pg.ph.verifierLecture') : codeE === 'passu' ? tr('pg.ph.verifierPasLu') : lb.cle === 'plustard' ? tr('pg.ph.verifierPlusTard') : tr('pg.ph.verifier'); })();
     const bouton = etape === 'verifier'
       ? <Pilule plein onClick={publier} desactive={!n || envoi || !A} icone={envoi ? <span className="pg-bouton-anneau" aria-hidden="true"/> : <Glyphe nom={lb.cle === 'plustard' ? 'save' : 'send'} taille={16}/>} attrs={{ 'data-atvp-publier': String(n), 'data-atvp-bouton': lb.cle, 'data-pg-envoi': envoi ? '1' : undefined }}>{envoi ? tr('atvp.envoi') : libelle}</Pilule>
       : <Pilule plein onClick={continuer} desactive={!A || comptes === undefined} attrs={{ 'data-pg-continuer': etape }}>{tr('pg.continuer')}</Pilule>;
@@ -623,7 +671,7 @@ export default function PublierAtelier({ M: M0, ficheId, numero, photo = '', pho
         </div>
         {!ordinateur ? <div className="atv-pied"><PiedGuide ligne={dit || (etape === 'prix' && prix.trim() ? erreurPrix() : '')}>{bouton}</PiedGuide></div> : null}
         {dit ? <span hidden data-atvp-dit="">{dit}</span> : null}
-        {feuille}{feuilleArbre}{feuilleSite}{feuilleTaille}
+        {feuille}{feuilleArbre}{feuilleSite}{feuilleTaille}{feuilleE}
       </div>);
   }
 
@@ -682,7 +730,7 @@ export default function PublierAtelier({ M: M0, ficheId, numero, photo = '', pho
         </div>
       </div>
       {!ordinateur ? <div className="atv-pied">{finBouton}</div> : null}
-      {feuille}
+      {feuille}{feuilleE}
     </div>);
 }
 

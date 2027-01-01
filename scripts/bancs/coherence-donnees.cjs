@@ -17,6 +17,7 @@
 //  Captures dans SORTIE (défaut : le dossier temporaire). Un banc ne meurt pas : il rapporte.
 //  BANC_DIST=<dist d'avant> pour prouver le rouge (aucune garde, aucune ligne).
 // ═════════════════════════════════════════════════════════════════════════════
+require('./_milieu-de-mois.cjs');   // (1er janv.) K5 compare des totaux DU MOIS : le 1er, les ventes d'il y a quelques jours n'y sont plus
 const B = require('./_bt-commun.cjs');
 const path = require('path'), fs = require('fs'), os = require('os');
 const SORTIE = process.env.SORTIE || path.join(os.tmpdir(), 'vrm-bancs', 'coherence-donnees');

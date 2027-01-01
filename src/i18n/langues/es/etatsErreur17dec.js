@@ -9,6 +9,8 @@ export default {
   "ee.panne.quotaProprio": "Se alcanzó la cuota de la base: recargar no sirve de nada.",
   "ee.panne.ouvrirUsage": "Abrir Supabase › Usage",
   "ee.panne.quotaVendeur": "VRM no está disponible por ahora. No tienes nada que hacer.",
+  "ee.journee.pasLue": "No se ha podido leer tu día",
+  "ee.journee.rienPerdu": "No se ha perdido nada. Inténtalo en un momento.",
   "ee.liste.pasLue": "Lista sin leer. No se ha perdido nada, recarga la página.",
   "ee.delai.pasLu": "Plazo de pago: — · sin leer",
   "v4g.raison.base": "sin leer: la base no responde",

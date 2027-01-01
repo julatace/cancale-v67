@@ -23,7 +23,7 @@ export default {
   "appareils.anciennes.desc": "Inactivas desde hace más de 30 días. Nada más cambia.",
   "appareils.anciennes.fait": {"one": "✓ {n} conexión cerrada.", "other": "✓ {n} conexiones cerradas."},
   "appareils.anciennes.partiel": "⚠️ {n} de {total} cerradas. Reinténtalo para las demás.",
-  "appareils.lireErreur": "No he podido leer tus dispositivos — reinténtalo en un momento.",
+  "appareils.lireErreur": "Dispositivos no leídos. Reinténtalo en un momento.",
   "appareils.fermer.titre": "¿Cerrar sesión en {appareil}?",
   "appareils.fermer.desc": "VRM se cerrará allí en una hora como máximo.",
   "appareils.fermer.fait": "✓ Sesión cerrada en {appareil}.",

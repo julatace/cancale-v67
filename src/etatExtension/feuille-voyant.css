@@ -19,12 +19,14 @@
 :root:root body .n-rc.n-rc-replies { --n-retrait: 0px !important; }
 :root:root body .n-rc:not(.n-rc-replies) .n-rangee-titre { font-weight: 600 !important; }
 :root:root body .n-voyant-av.is-rangee .n-v4-av[data-v4-av="initiale"] { box-shadow: inset 0 0 0 1px var(--n-gris-bord) !important; }
+/* Les gestes gardés : jamais coupés, quelle que soit la langue. */
+:root:root body [data-fv-gardes] .n-rangee-sous, :root:root body [data-fv-gardes] .n-rangee-sous * { white-space: normal !important; -webkit-line-clamp: none !important; overflow: visible !important; overflow-wrap: anywhere; }
 :root:root body .n-voyant-av.is-rangee { width: 36px !important; height: 36px !important; box-shadow: none !important; }
 :root:root body .n-voyant-av.is-rangee > .n-voyant-diode { width: 11px !important; height: 11px !important; right: -1px !important; bottom: -1px !important; }
 :root:root body .n-voyant-av.is-rangee[data-voyant-diode="vert"] > .n-voyant-diode, :root:root body .n-voyant-av.is-rangee[data-voyant-diode="ardoise"] > .n-voyant-diode { box-shadow: 0 0 0 2px var(--n-carte) !important; }
 /* Fermé : pas de point (le gris de onze comptes ne dit rien) — « ouvert » est ce qui se remarque. */
 :root:root body .n-voyant-av.is-rangee[data-voyant-diode="gris"] > .n-voyant-diode { display: none !important; }
-:root:root body .n-rc[aria-expanded="true"] .n-rangee-chevron, :root:root body .n-rc:has(> [aria-expanded="true"]) .n-rangee-chevron { transform: rotate(90deg) !important; }
+:root:root body .n-rc[aria-expanded="true"] .n-rangee-chevron, :root:root body .n-rc[data-vrm-d142] .n-rangee-chevron { transform: rotate(90deg) !important; }
 
 :root:root body .n-rc-detail { padding: 2px 16px 14px 62px !important; border-bottom: 1px solid var(--n-trait, var(--n-gris-bord)) !important; background: none !important; }
 :root:root body .n-rc-detail:last-child { border-bottom: 0 !important; }

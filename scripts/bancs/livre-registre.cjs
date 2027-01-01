@@ -282,7 +282,7 @@ const CAP=process.env.BANC_CAPTURE||'';
         const LA=(await lirePdf(pdfA.octets)).map(l=>l.join(' ')).join('\n').replace(/[  ]/g,' ');
         dit(/Registre des achats/.test(LA)&&/vendeuse_71001/.test(LA)&&/Photo du ticket/.test(LA)&&/À compléter/.test(LA),'PDF des achats : pseudo, ticket, à compléter');
         const cibles=await pg.evaluate(()=>[...document.querySelectorAll('[data-registres-vue] button, [data-registres-vue] select, [data-registres-vue] input')].filter(e=>e.offsetParent&&!e.classList.contains('vrm-seg-btn')).map(e=>Math.round(e.getBoundingClientRect().height)));
-        dit(cibles.length&&cibles.every(h=>h>=44),'cibles au doigt ≥ 44 px',cibles.join(','));
+        dit(cibles.length&&cibles.every(h=>h>=(T.hasTouch?44:28)),T.hasTouch?'cibles au doigt ≥ 44 px':'boutons de souris ≥ 28 px',cibles.join(','));
         const deb=await pg.evaluate(()=>{ const s=document.querySelector('[data-registres-vue]'); return s?s.scrollWidth-s.clientWidth:0; });
         dit(deb<=1,'aucun débordement horizontal dans la feuille',`${deb}px`);
         // (11 nov.) « Payé en » dans la fiche de l'achat hors plateforme : lu, changé par SON toucher, rangé avec l'achat.
@@ -293,6 +293,8 @@ const CAP=process.env.BANC_CAPTURE||'';
         await pg.waitForSelector('[data-achat-paiement]',{timeout:10000}).catch(()=>{});
         const p0=await pg.getAttribute('[data-achat-paiement]','data-achat-paiement').catch(()=>null);
         dit(p0==='especes','« Payé en » relu sur la fiche de l’achat (Espèces)',p0);
+        // (le formulaire range « Payé en » sous « Plus » : on l'ouvre d'un toucher, comme lui)
+        if(!(await pg.locator('[data-achat-paiement-choix="carte"]').isVisible().catch(()=>false))) await pg.click('[data-achat-hors-plus] > summary').catch(()=>{});
         await pg.click('[data-achat-paiement-choix="carte"]').catch(()=>{});
         const p1=await pg.getAttribute('[data-achat-paiement]','data-achat-paiement').catch(()=>null);
         const hP=await pg.evaluate(()=>[...document.querySelectorAll('[data-achat-paiement-choix]')].map(e=>Math.round(e.getBoundingClientRect().height)));
