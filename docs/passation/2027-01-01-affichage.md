@@ -136,4 +136,6 @@ encore derrière la forme d'attente. « Prêt » exige maintenant une liste visi
 ### Vus, hors de la zone
 - `squelette-a-sa-place` : le banc ignore les os « ensos » ajoutés par 54a0be7d8f.
 - `attente-fixe`, `visuel-annonces` : mêmes rouges sur la version d'avant.
-- budget-vitesse « Ma journée (appareil neuf) » : 33 Ko au-dessus sur 476a8f396b, cause non prouvée ; plafond inchangé.
+- budget-vitesse « Ma journée (appareil neuf) » : les 33 Ko de trop vus sur 476a8f396b ont disparu (2 543 Ko, plafond 2 600, 121 verts) ; cause non prouvée.
+- `ouverture` (deux constructions à donner) : 16 rouges, les mêmes avant et après la correction des feuilles. Huit jugent l'ancien dessin « Verre dépoli » ; à trier :
+  cas 4 (rechargement de trop à version égale) et 13 (Ventes « prête » seulement au plafond, 4,6 s).
