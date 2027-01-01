@@ -256,6 +256,9 @@ const CAS = {
     const ok1 = await attendreQue(pg, async () => (await pagesDe(pg, 'tardif', '__pdfs', '9204')).length > 0, 40000), p = await pagesDe(pg, 'tardif', '__pdfs', '9204');
     await photo(pg, 'tardif-1');
     dit(ok1 && p.every((x) => /N° ?24(\D|$)/.test(x)) && !/N° pas encore sûr/.test(await texte(pg)), 'tardif : la transaction lue pendant l’attente ⇒ N° 24, sans question', JSON.stringify({ p: p.map((x) => x.slice(0, 100)), ecran: ok1 ? '' : (await texte(pg)).replace(/\s+/g, ' ').slice(-420) }));
+    // (1er janv.) La rangée suit : jamais le 27 d'avant gardé à l'écran (`memoVersion` ne relisait pas sa clé quand React rendait deux fois d'affilée).
+    await attendreQue(pg, async () => (await pg.evaluate(() => (document.querySelector('[data-vn-rang*="9204"]') || { getAttribute: () => '' }).getAttribute('data-vn-num'))) === '24', 20000);
+    const nr = await pg.evaluate(() => (document.querySelector('[data-vn-rang*="9204"]') || { getAttribute: () => null }).getAttribute('data-vn-num')); dit(nr === '24', 'tardif : la rangée affiche 24 elle aussi', String(nr));
     dit(!errs.length, 'tardif : aucune erreur', errs.join(' | ').slice(0, 200)); await ctx.close(); },
   async perimee(b, L) { const at = ilYaH(1), R0 = { 9204: at, 'n:9204': { n: '27', at } };
     const L2 = L.map((r) => (r.id !== 'main' ? r : { ...r, data: { ...r.data, vinted_bords_printed: R0 } })), { ctx, pg, errs } = await ouvrir(b, L2, { offre: 'lue', ls: { vinted_bords_printed: JSON.stringify(R0) } });
