@@ -52,7 +52,7 @@ async function passe(b, nom, ctxOpts, sombre) {
     const m = /id=like\.([^&]*)/.exec(u); if (m) { const re = new RegExp('^' + decodeURIComponent(m[1]).replace(/[*%]/g, '.*') + '$'); return j(rows.filter((r) => re.test(r.id))); }
     return j([]);
   });
-  await pg.route('**/api/**', (r) => r.fulfill({ status: 200, contentType: 'application/json', body: '{"pret":true,"devices":1}' }));
+  await pg.route('**/api/**', (r) => r.fulfill({ status: 200, contentType: 'application/json', body: require('./_offre-servie.cjs').corpsApi(r.request().url(), '{"pret":true,"devices":1}') }));
   await pg.goto('http://localhost:4391/?tab=ventes&site=vinted', { waitUntil: 'domcontentloaded' });
   const bouton = pg.locator('[data-cout-vente-relier]').first();
   await bouton.waitFor({ timeout: 20000 }).catch(() => {});
