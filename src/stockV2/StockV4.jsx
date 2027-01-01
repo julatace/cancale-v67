@@ -23,7 +23,7 @@ import { LogoSite } from '../natif/LogoSite.jsx';
 import { vendReel } from '../profilVendeur.js';
 import { numeroVoisin, lettresMeubles, libelleCase, dimsMeuble, estPortant, placesLibres, casesLibres, caseLibreSuivante } from './casesV4.js';
 import { caseUtilisable } from '../stockPlaces.js';
-import { placesCase } from '../caseCapacite.js';
+import { placesCase, caseAbsorbee, caseFusionnee } from '../caseCapacite.js';
 import { lireEspacePage, SITES_ESPACE } from '../navigation/espaces.js';   // (24 déc.) le filtre par site du Stock : les sites de SA barre
 import '../natif/v4-stock.css';
 import { TableauStock } from './TableauStock.jsx';
@@ -116,7 +116,11 @@ function MeubleFace({ s, m, lettre, taille = 'compact', choisie = null, vise = n
     el.scrollLeft += (b.left + b.width / 2) - (a.left + a.width / 2);
   }, [cible, m.id, leger]);   // eslint-disable-line react-hooks/exhaustive-deps
   const Tag = onCase ? 'button' : 'span';
+  // (1er janv. 2027) Une case FUSIONNÉE prend deux colonnes, l'absorbée ne se dessine pas (comme l'étagère, EtagerePhotos.jsx) : ouverte, elle
+  // se montrait en case normale suivie d'une « hors service » qui n'existe pas.
+  const large2 = (i) => (caseFusionnee(m, i) ? { gridColumn: 'span 2' } : undefined);
   const caseEl = (i) => {
+    if (caseAbsorbee(m, i)) return null;
     const arts = articlesDe(s, m.id, i);
     const hors = !caseUtilisable(m, i);
     const lib = libelleCase(lettre, i);
@@ -124,7 +128,7 @@ function MeubleFace({ s, m, lettre, taille = 'compact', choisie = null, vise = n
     // (11 déc., stock-400-v4) DEUX PAIRES PRÉSENTES SOUS UN N° (`double`, lu chez l'appelant : `vrm_num_doublons`) : la case est
     // cerclée de ROUGE — le seul rouge de l'app (§5, §7). Avant, le Stock du téléphone ne le montrait nulle part.
     const dbl = arts.some((a) => a && a.double);
-    const attrs = { key: i, 'data-v4st-case': lib, 'data-v4st-i': String(i), 'data-v4st-etat': etat, 'data-v4st-n': String(arts.length),
+    const attrs = { key: i, style: large2(i), 'data-v4st-case': lib, 'data-v4st-i': String(i), 'data-v4st-etat': etat, 'data-v4st-n': String(arts.length),
       'data-v4st-nums': arts.length ? arts.map((a) => String(a.num)).join(',') : undefined, 'data-v4st-doublon': dbl ? '' : undefined,
       ...(onCase ? { type: 'button', onClick: () => onCase(i), 'aria-label': [lib, arts.length ? arts.map((a) => tr('v4st.numero', { num: String(a.num) })).join(', ') : tr(hors ? 'v4st.hors' : 'v4st.libre'), dbl ? tr('sm.case.double') : ''].filter(Boolean).join(' · '), 'aria-pressed': i === choisie || i === vise ? 'true' : 'false', disabled: hors && !arts.length ? true : undefined } : {}) };
     const sils = arts.slice(0, 3).map((a) => <Silhouette key={a.cle} cle={a.cle} pendue={portant}/>);
@@ -190,7 +194,7 @@ function MeubleFace({ s, m, lettre, taille = 'compact', choisie = null, vise = n
         {Array.from({ length: rows }, (_, r) => (
           <React.Fragment key={r}>
             <div className="v4st-cases">{Array.from({ length: cols }, (_, c) => caseEl(r * cols + c))}</div>
-            <div className="v4st-planche" aria-hidden="true" data-mf-planches={Array.from({ length: cols }, (_, c) => sous(r + 1, c + 1)).some(Boolean) ? undefined : 'aucune'}>{Array.from({ length: cols }, (_, c) => { const i = r * cols + c; return <b key={i} className={i === choisie || i === vise ? 'on' : undefined}>{libelleCase(lettre, i)}</b>; })}</div>
+            <div className="v4st-planche" aria-hidden="true" data-mf-planches={Array.from({ length: cols }, (_, c) => sous(r + 1, c + 1)).some(Boolean) ? undefined : 'aucune'}>{Array.from({ length: cols }, (_, c) => { const i = r * cols + c; return caseAbsorbee(m, i) ? null : <b key={i} style={large2(i)} className={i === choisie || i === vise ? 'on' : undefined}>{libelleCase(lettre, i)}</b>; })}</div>
           </React.Fragment>
         ))}
       </div>
@@ -202,7 +206,7 @@ function MeubleFace({ s, m, lettre, taille = 'compact', choisie = null, vise = n
 function CartePaire({ s, a, sous, plaque = '', doublon = false, onClick = null, attrs = null }) {
   const f = a && a.cle ? s.ficheDe(a.cle) : null;
   const brut = (f && f.title) || (a && a.titre) || ''; const titre = brut ? titreTaille(brut, (a && a.taille) || null) : '—';   // (9 déc.) « Modèle · taille », affichage seul
-  const photo = (f && f.photo) || (a && a.photo) || '';
+  const photo = a && a.photoDouteuse ? '' : (f && f.photo) || (a && a.photo) || '';
   return (
     <LigneListe image={<VignetteV4 src={photo} alt="" reduire/>}
       titre={titre} sous={sous}

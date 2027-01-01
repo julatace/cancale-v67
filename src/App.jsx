@@ -20124,7 +20124,7 @@ function LateraleNative({ tab, setTab, entreprise, sites, badges, outils = null,
     return [{ titre: tr('ro.general'), cle: 'general', entrees: general }, ...parSite, ...reste.filter((g) => g.titre)];
   })();
   // (31 déc., Julien : « les mêmes designs d'onglets que sur l'extension ») Chaque onglet porte l'icône de l'onglet du panneau (fabriquée depuis lui).
-  if (groupesRefonte) for (const g of groupesRefonte) g.entrees = g.entrees.map((e) => { const a = e.attrs || {}; return { ...e, icone: Panneau.iconePanneau(a['data-espace-onglet'] || a['data-nav-entree'] || e.cle, Panneau.iconePanneau(e.cle, e.icone)) }; });
+  if (groupesRefonte) for (const g of groupesRefonte) g.entrees = g.entrees.map((e) => { const a = e.attrs || {}; return { ...e, icone: Panneau.iconePanneau(a['data-espace-onglet'] || a['data-nav-entree'] || a['data-n-panneau'] || e.cle, Panneau.iconePanneau(e.cle, e.icone)) }; });
   const actifRefonte = espSite ? 'esp-' + espSite + '-' + espOnglet : actif;
   const [menu, poserMenu] = React.useState(false);
   const carteRef = React.useRef(null);
@@ -21976,10 +21976,15 @@ const rejouerInventaireLocal = () => {
 function useRejouerInventaire(pret) {
   React.useEffect(() => {
     if (!pret) return undefined;
-    const f = () => { rejouerInventaireLocal(); };
-    const t = setTimeout(f, 1500);
-    window.addEventListener('online', f);
-    return () => { clearTimeout(t); window.removeEventListener('online', f); };
+    // (1er janv. 2027) `online` seul arrivait AVANT que la garde hors ligne soit levée : l'envoi était refusé et rien ne réessayait, les
+    // saisies restaient sur l'appareil jusqu'à la prochaine ouverture. `EVT_RETOUR` part une fois la garde levée ; un envoi raté
+    // se retente (3 s, puis le double, 4 min au plus).
+    let t = null, essai = 0, vivant = true;
+    const f = async () => { clearTimeout(t); const r = await rejouerInventaireLocal(); if (!vivant) return;
+      if (r === 'ko') { clearTimeout(t); t = setTimeout(f, Math.min(240000, 3000 * 2 ** essai++)); } else essai = 0; };
+    t = setTimeout(f, 1500);
+    window.addEventListener('online', f); window.addEventListener(EVT_RETOUR, f);
+    return () => { vivant = false; clearTimeout(t); window.removeEventListener('online', f); window.removeEventListener(EVT_RETOUR, f); };
   }, [pret]);
 }
 // Les onglets qui montrent COLIS hors réseau (`cat_bord`, et ceux qui y mènent).
@@ -39055,7 +39060,7 @@ function AppCoeur() {
           const nePasToucherFiche = aUneIdentite(idsNpt) ? { actif: gaProtege(load(NE_PAS_TOUCHER_CLE, null), idsNpt), onChange: async (v) => {
             if (v !== true && !(await askConfirm({ title: tr('ga.npt.confirmTitre'), desc: tr('ga.npt.confirmDesc'), ok: tr('ga.npt.confirmOk'), cancel: tr('ga.npt.confirmNon') }))) return false;
             save(NE_PAS_TOUCHER_CLE, avecNePasToucher(load(NE_PAS_TOUCHER_CLE, null), idsNpt, v === true)); setFicheTick((t) => t + 1); return true; } } : null;
-          return <FichePaire nePasToucher={nePasToucherFiche} offresAuto={offresAutoFiche} partout={partoutFiche} facture={factureF} perso={persoF} owner={AUTH.user?.id||''} p={p} etat={etat} histoNum={histoNum} num={numF} lecture={!numData} plus={plusFiche} forfait={forfaitF} sites={sitesFiche} sitesManques={sitesManquesFiche} sitesAutres={sitesAutresFiche} sitesPasLus={sitesPasLusFiche} sitesMontres={sitesMontresFiche}
+          return <FichePaire nePasToucher={nePasToucherFiche} offresAuto={offresAutoFiche} partout={partoutFiche} facture={factureF} perso={persoF} owner={AUTH.user?.id||''} p={p} etat={etat} histoNum={histoNum} num={numF} lecture={!numData} plus={plusFiche} forfait={forfaitF} sites={sitesFiche} sitesManques={filtrerVisibles(sitesManquesFiche)} sitesAutres={sitesAutresFiche} sitesPasLus={sitesPasLusFiche} sitesMontres={sitesMontresFiche}
             onPublierSur={(n, site)=>setPubAil({ num: String(n), site: ['leboncoin','vestiaire','ebay'].includes(site) ? site : null, fermerFiche: fermer })} taille={tailleFiche} photos={photosFiche} edits={editsFiche} calculMini={calculMiniFiche} achatParNum={achatParNumFiche}
             retraits={p && p.num ? <RetraitsFiche num={String(p.num)} lire={lireItemsLigne} charger={chargerCleRetraits} lireEbay={lireJournalEbayRetraits}/> : null}
             onRelierAchat={relierAnnonceF}

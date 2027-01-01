@@ -325,7 +325,7 @@ export default function VueAnnonces({ articles: articlesLus, jamaisLu = null, pi
   const nFacettes = facettes ? nombreChoix(facettes.choix) : 0;
   // (27 déc.) Dans l'espace d'un site (`relie`), le site EST l'espace : il n'est pas un filtre posé. Compté, « Filtrer » portait un « 1 »
   // que rien ne montrait dans la feuille et que « Effacer » n'enlevait jamais.
-  const nFiltres = nFacettes + (sc ? (relie || siteFixe ? 0 : (sc.choixSites || []).length) + (sc.choixComptes || []).length : 0) + (relie && relie.choix ? 1 : 0) + (puce === 'avecfav' || puce === 'sansfav' ? 1 : 0);
+  const nFiltres = nFacettes + (sc ? (relie || siteFixe || (ordinateur && lireEspacePage().espace && lireEspacePage().espace.site) ? 0 : (sc.choixSites || []).length) + (sc.choixComptes || []).length : 0) + (relie && relie.choix ? 1 : 0) + (puce === 'avecfav' || puce === 'sansfav' ? 1 : 0);
   const [filtresOrdi, setFiltresOrdi] = React.useState(false);
   const [menuTri, setMenuTri] = React.useState(false);
   // (9 déc., maquette v4) Au téléphone : les deux ronds du haut (filtre, « ⋯ ») ouvrent les feuilles 03 et 04 ; « Compte › » la 24.

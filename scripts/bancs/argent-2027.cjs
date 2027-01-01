@@ -71,5 +71,11 @@ const benef = (k) => VENTES.filter((v) => v.verse != null && moisParis(v.verse).
     dit(!dits.length, 'V1 base vide : jamais « Pas encore calculé » en route', dits);
     await ctx.close();
   }
+  {   // K1 : la base ne répond pas — Factures ne dit jamais « Rien à facturer » (rien n'a été lu) et propose de réessayer.
+    const { ctx, pg } = await ouvrir(deVentes(VENTES)); await pg.route('**/rest/v1/**', (r) => r.fulfill({ status: 503, body: '{}' }));
+    await pg.goto(`http://localhost:${P.PORT}/?tab=invoices`, { waitUntil: 'domcontentloaded' });
+    let t = ''; for (let i = 0; i < 50; i++) { t = await pg.evaluate(() => (document.querySelector('.vrm-main') || document.body).innerText); if (/factures ne sont pas lues|Rien à facturer|Aucune facture/.test(t)) break; await pg.waitForTimeout(400); }
+    dit(/factures ne sont pas lues/.test(t) && !/Rien à facturer|Aucune facture/.test(t), 'K1 base en panne : « Tes factures ne sont pas lues », jamais « Rien à facturer »', t.slice(0, 200)); await ctx.close();
+  }
   await nav.close(); P.srv.close(); process.exit(ko ? 1 : 0);
 })().catch((e) => { console.log('✗ banc tombé — ' + e.message); process.exit(1); });
