@@ -230,7 +230,8 @@ function srcSur(v) {
 const styleSur = (v) => (/url\s*\(|expression\s*\(|behavio(u)?r\s*:|javascript:|@import/i.test(String(v || '')) ? null : String(v || ''));
 
 // Nettoie un élément (déjà COPIÉ, hors du document) en place. Rend le nombre d'éléments retirés.
-export function nettoyer(el) {
+export function nettoyer(el) { return tout(nettoyerParPas(el)); }
+function* nettoyerParPas(el) {
   let retires = 0;
   const pile = [el];
   while (pile.length) {
@@ -258,6 +259,7 @@ export function nettoyer(el) {
       if (tag === 'img') { c.setAttribute('loading', 'lazy'); c.setAttribute('decoding', 'async'); c.setAttribute('referrerpolicy', 'no-referrer'); if (c.hasAttribute('data-n-photo')) c.setAttribute('data-n-photo', 'deja'); }
       if (tag === 'button' || tag === 'input' || tag === 'select' || tag === 'textarea') c.setAttribute('tabindex', '-1');
       pile.push(c);
+      yield;
     }
   }
   return retires;
@@ -315,7 +317,10 @@ export function photoEnDonnee(img) {
     return d && d.length <= MAX_DATA_IMAGE && /^data:image\/jpeg;base64,/.test(d) ? d : null;
   } catch (_) { return null; }
 }
-function copierElague(src, coupe, marquer = null) {
+// (1er janv. 2027) LA PRISE SE FAIT PAR PETITS PAS (src/calculMorceaux.js) : elle cède à chaque élément. D'un bloc, elle prenait jusqu'à 0,4 s (processeur ×4) et
+// un toucher posé pendant attendait tout ; `tout()` la déroule d'un trait quand la page s'en va.
+const tout = (g) => { for (;;) { const x = g.next(); if (x.done) return x.value; } };
+function* copierElague(src, coupe, marquer = null) {
   const dst = src.cloneNode(false);
   if (src.localName === 'img') { const d = /^blob:/i.test(src.getAttribute('src') || '') || src.complete ? photoEnDonnee(src) : null; if (d) { dst.setAttribute('src', d); dst.removeAttribute('srcset'); } }
   // (30 nov., bugs-iphone) Une case cochée l'est par sa PROPRIÉTÉ (React ne pose pas l'attribut) : la copie la montrait
@@ -345,7 +350,8 @@ function copierElague(src, coupe, marquer = null) {
     // `data-copie-vide` : la BOÎTE est gardée (rien ne bouge), pas son texte — une heure relative (« Mis à jour à l'instant »)
     // copiée il y a 5 h se contredisait avec la mention de la copie (« Mis à jour il y a 5 h »), capture de Julien, Annonces.
     if (c.hasAttribute('data-copie-vide')) { dst.appendChild(c.cloneNode(false)); continue; }
-    dst.appendChild(copierElague(c, coupe, marquer));
+    yield;
+    dst.appendChild(yield* copierElague(c, coupe, marquer));
   }
   return dst;
 }
@@ -368,7 +374,8 @@ export function pageEnHaut(racine) {
 //   · `coque` (facultatif) : la racine de l'app (`.vrm-app-shell`) — sa copie VISIBLE (la fenêtre seulement : barre
 //     du haut, grand titre, l'écran, barre d'onglets) sert à peindre l'écran AVANT que l'app soit chargée
 //     (src/OuvertureInstantanee.jsx). Prise seulement page en haut ; sinon `coque` est null.
-export function capturerCopie(racine, { owner, ecran, ctx = '', maintenant = Date.now(), hauteur = 0, largeur = 0, theme = '', cadre = null, coque = null } = {}) {
+export function capturerCopie(racine, o) { return tout(capturerParPas(racine, o)); }
+export function* capturerParPas(racine, { owner, ecran, ctx = '', maintenant = Date.now(), hauteur = 0, largeur = 0, theme = '', cadre = null, coque = null } = {}) {
   if (!racine || !owner || !ecranCopiable(ecran) || typeof document === 'undefined') return null;
   if (racine.closest && racine.closest('[data-apercu], .vrm-attente-cache, [data-copie-ecran]')) return null;
   // (27 déc., vers-ebay — capture de Julien : « Vendre sur eBay » figé, « Relecture en cours, un instant » à chaque toucher) Un formulaire
@@ -383,12 +390,12 @@ export function capturerCopie(racine, { owner, ecran, ctx = '', maintenant = Dat
   const H = hauteur || Math.max(600, vh * 2);
   const haut0 = racine.getBoundingClientRect().top;
   let clone;
-  try { clone = copierElague(racine, (el) => { const r = el.getBoundingClientRect(); return r.top - haut0 > H || cacheParStyle(el, r); }); } catch (_) { return null; }
+  try { clone = yield* copierElague(racine, (el) => { const r = el.getBoundingClientRect(); return r.top - haut0 > H || cacheParStyle(el, r); }); } catch (_) { return null; }
   // (8 déc., cases-fixes-2) La ligne d'ÉTAT d'une lecture (src/EtatLecture.jsx, « Favoris en cours de lecture · Ouvre Vinted… »)
   // n'est pas une valeur en lecture : c'est un constat, qui reste. Il ne bloque plus la copie — sinon la copie de Messages
   // restait celle d'AVANT la ligne, et l'écran vrai la poussait de 71 px en prenant la place (banc cases-fixes, chaud).
   if (enLecture(texteHors(clone, '[data-etat-lecture]'))) return null;
-  nettoyer(clone);
+  yield; yield* nettoyerParPas(clone); yield;
   // Le CONTENU du conteneur de l'écran (la copie se peint dans un conteneur de la même classe).
   const html = clone.innerHTML;
   if (!html || html.length > MAX_HTML) return null;
@@ -400,9 +407,9 @@ export function capturerCopie(racine, { owner, ecran, ctx = '', maintenant = Dat
       // ⚠️ (31 déc., v19) `vrm-esp-bandeau` n'est PAS un bandeau passager : c'est la barre du site (« ‹ Achats »). Écartée par le mot
       // « bandeau », elle manquait à la copie peinte avant l'app : le titre 60 px plus bas, puis tout remontait.
       const passager = (el) => { const p = el.parentElement; return !!p && !el.classList.contains('vrm-esp-bandeau') && p.classList.contains('vrm-main') && !el.contains(racine) && /(fraicheur|sous-ile|bandeau|neuf-hote|compte-bloque|liaison)/.test(String(el.className || '')); };
-      const cc = copierElague(coque, (el) => { if (passager(el)) return true; const r = el.getBoundingClientRect(); if (cacheParStyle(el, r)) return true; if (r.width === 0 && r.height === 0) return false; return r.top >= vh || r.bottom <= 0 || r.left >= vw || r.right <= 0; },
+      yield; const cc = yield* copierElague(coque, (el) => { if (passager(el)) return true; const r = el.getBoundingClientRect(); if (cacheParStyle(el, r)) return true; if (r.width === 0 && r.height === 0) return false; return r.top >= vh || r.bottom <= 0 || r.left >= vw || r.right <= 0; },
         (src, dst) => { if (src === racine) dst.classList.add('vrm-ce-zone'); });
-      nettoyer(cc);
+      yield* nettoyerParPas(cc); yield;
       const h = cc.outerHTML;
       if (h && h.length <= MAX_HTML && h.includes('vrm-ce-zone')) copieCoque = { html: h, vw: Math.round(vw), vh: Math.round(vh) };
     } catch (_) { copieCoque = null; }

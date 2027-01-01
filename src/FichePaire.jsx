@@ -3,7 +3,7 @@
 // (src/fichePaire.js) l'a lu PAR IDENTITÉ. Une étape lue : à l'encre, pastille
 // pleine. Pas su : « — » et la raison. Pas (encore) arrivée : grisée — jamais
 // inventée. Aucune couleur (§7) sauf le rouge de deux paires sous ce N° (§5).
-import { filtrerVisibles, plateformeCachee } from './plateformesVisibles.js';
+import { filtrerVisibles, plateformeCachee, nommeCachee, sansNomCache } from './plateformesVisibles.js';
 import { useCalculsOuverts, ChiffreFerme } from './abonnement/ChiffreFerme.jsx';   // (23 déc.) « ni les analyses » : la courbe hors offre
 import React from 'react';
 import { MQ_ORDINATEUR } from './coque.js';   // (17 déc., tablette) LA règle de coque, src/coque.js
@@ -76,10 +76,11 @@ const quand = (iso) => {
 
 // (3 nov.) Une ligne d'événement de la chronologie : sa date LUE (sinon « — »),
 // son texte, sa preuve, son lien.
+const sansSiteCache = (t) => sansNomCache(t, tr('je.q.autreSite'));
 const Evenement = ({ ev }) => (
   <li className="vrm-fp-ev" data-fiche-ev={ev.cle} data-fiche-ev-date={ev.at || ''} data-fiche-tx={ev.tx || undefined}>
     {ev.at ? <time dateTime={ev.at}>{quand(ev.at)}</time> : <span className="vrm-fp-ev-sansdate">—</span>}
-    <span className="vrm-fp-ev-txt">{ev.lien ? <a href={ev.lien} target="_blank" rel="noopener noreferrer">{ev.texte}</a> : ev.texte}{ev.preuve ? <small data-fiche-preuve={ev.preuve} hidden/> : null}</span>
+    <span className="vrm-fp-ev-txt">{ev.lien && !nommeCachee(ev.texte) ? <a href={ev.lien} target="_blank" rel="noopener noreferrer">{ev.texte}</a> : sansSiteCache(ev.texte)}{ev.preuve ? <small data-fiche-preuve={ev.preuve} hidden/> : null}</span>
   </li>
 );
 
@@ -355,7 +356,7 @@ export default function FichePaire({ owner = '', p, etat = null, histoNum = null
           <span className="vrm-fp-pastille" aria-hidden="true">{I(ICONE[e.cle] || 'info', 17)}</span>
           <span className="vrm-fp-txt">
             <span className="vrm-fp-ligne1"><b>{e.titre}</b>{e.date ? <time className="vrm-fp-date" dateTime={e.date}>{quand(e.date)}</time> : null}</span>
-            {e.lignes ? e.lignes.map((l, j) => <span key={j} className="vrm-fp-detail" data-fiche-ligne={l.site} data-fiche-tx={l.tx || undefined}>{l.texte}{l.date && e.cle === 'vente' && e.lignes.length > 1 ? ` · ${quand(l.date)}` : ''}</span>) : null}
+            {e.lignes ? e.lignes.map((l, j) => <span key={j} className="vrm-fp-detail" data-fiche-ligne={l.site} data-fiche-tx={l.tx || undefined}>{sansSiteCache(l.texte)}{l.date && e.cle === 'vente' && e.lignes.length > 1 ? ` · ${quand(l.date)}` : ''}</span>) : null}
             {e.cle === 'prix' && Array.isArray(e.serie) && e.serie.length > 1 ? <EscalierPrix points={e.serie}/> : null}
             {e.evenements && e.evenements.length ? <ul className="vrm-fp-evs">{e.evenements.map((ev, j) => <Evenement key={j} ev={ev}/>)}</ul> : null}
             {e.detail ? <span className="vrm-fp-detail">{e.etat === 'passu' ? <>— <span data-fiche-raison="">{e.detail}</span></> : e.detail}</span> : null}

@@ -7,7 +7,7 @@
 import React from 'react';
 import { tr, localeCourante } from '../i18n/index.js';
 import { rfLue, rfPhrases, rfDans } from '../robotFavoris.js';
-// (29 déc., robot-anim) la série se VOIT avancer : « 3 sur 15 » qui roule, la part faite, la coche à la fin (des nombres de la série).
+// (29 déc., robot-anim) la série se VOIT avancer : le fil de la part faite (le nombre est dans la phrase).
 import { BandeEtape } from '../natif/Mouvement.jsx';
 
 // La série la plus fraîche de CE compte parmi les présences (null : aucune publiée).

@@ -73,7 +73,9 @@ const panneau = (id) => async (pg) => pg.evaluate((i) => {
 // soit le panneau « ebay » ouvert directement (comportement d'avant, gardé), soit sa rangée « Comptes eBay » visible dans la catégorie
 // du site. Sur le code d'avant (panneau « ebay » ouvert à la racine), la rangée du site n'existe pas : la part « site » n'est pas
 // affaiblie (elle exige la catégorie du site OU le panneau direct). Le reste (section=securite, pilotage) reste `panneau(...)`.
-const reglageSite = (id) => async (pg) => pg.evaluate((i) => {
+const reglageSite = (id) => async (pg) => { // (31 déc.) Paramètres se charge à la demande : on ATTEND sa place (6 s au plus), on ne la photographie pas à 0,9 s.
+  await pg.waitForFunction((i) => { const r = document.querySelector('[data-parametres]'); return !!r && (r.getAttribute('data-sous-ecran-ouvert') === i || [...document.querySelectorAll('[data-sous-ouvrir="' + i + '"]')].some((e) => e.getClientRects().length)); }, id, { timeout: 6000 }).catch(() => {});
+  return pg.evaluate((i) => {
   const r = document.querySelector('[data-parametres]');
   if (!r) return { ok: false, vu: 'pas Paramètres' };
   const o = r.getAttribute('data-sous-ecran-ouvert') || '';
@@ -84,7 +86,7 @@ const reglageSite = (id) => async (pg) => pg.evaluate((i) => {
   const surSite = /^site-/.test(cat) || rangee;
   const ok = o === i || (rangee && surSite);
   return { ok, vu: 'Paramètres, panneau « ' + (o || '—') + ' », catégorie « ' + (cat || '—') + ' », rangée « Comptes ' + i + ' » ' + (rangee ? 'visible' : 'absente') };
-}, id);
+}, id); };
 
 const CAS = [
   { n: 9, nom: 'cohérence « vendue mais présente » → Voir', url: lienInv('vendue-presente'), juge: ecran('annonces') },

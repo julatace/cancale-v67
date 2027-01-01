@@ -134,7 +134,8 @@ label.vfp-rangee-in { cursor: pointer; }
 .vfp-robot { display: flex; align-items: flex-start; gap: 10px; margin: 0; padding: 12px 14px; border-radius: 14px; background: var(--n-carte, transparent);
   box-shadow: inset 0 0 0 1px var(--n-bord, rgba(127,127,127,.22)); color: var(--n-encre, inherit); min-width: 0; }
 .vfp-robot-ic { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 28px; height: 28px; border-radius: 50%; background: var(--n-carte-2, rgba(127,127,127,.12)); color: var(--n-encre, inherit); }
-.vfp-robot-t { display: flex; flex-direction: column; gap: 2px; min-width: 0; overflow-wrap: anywhere; }
+.vfp-robot-t { flex: 1 1 auto; display: flex; flex-direction: column; gap: 2px; min-width: 0; overflow-wrap: anywhere; }
+.vfp-robot-t .mv-bande { min-height: 0; margin-top: 6px; }
 .vfp-robot-t b { font-size: 15px; line-height: 20px; font-weight: 600; }
 .vfp-robot-t small { font-size: 13px; line-height: 18px; color: var(--n-encre-2, inherit); }
 @media (max-width: 759px) { :root:root body .vfp.vfp-v4 .vfp-robot { margin: 0 0 28px !important; } :root:root body .vfp.vfp-v4 .vav { margin: 0 0 24px !important; } }

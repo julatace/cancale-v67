@@ -186,8 +186,11 @@ function boite(lueIlYa, convs) {
       await cocher(pg, 'n3'); await cocher(pg, 'n6'); await attendre(400);
       v = await pg.evaluate(LIRE).catch(() => null);
       await photo(pg, `choisis-${nom}`);
-      const barre = await pg.evaluate(() => [...document.querySelectorAll('[data-vmf-barre] .n-bouton')].map((b) => ({ h: Math.round(b.getBoundingClientRect().height), sw: b.scrollWidth, cw: b.clientWidth })));
-      dit(barre.length === 2 && barre.every((b) => b.h >= 44 && b.h <= 56 && b.sw <= b.cw + 1), 'M3 la barre du bas : deux boutons sur une ligne, 44 px, aucun libellé coupé', JSON.stringify(barre));
+      const barre = await pg.evaluate(() => [...document.querySelectorAll('[data-vmf-barre] .n-bouton')].map((b) => ({ h: Math.round(b.getBoundingClientRect().height), y: Math.round(b.getBoundingClientRect().top), sw: b.scrollWidth, cw: b.clientWidth })));
+      // Au doigt : deux boutons, 44 px. À la souris, la barre flottante (src/natif/refonte-modifier.css) porte aussi « Tout décocher » et ses
+      // boutons font 36 px, comme les autres outils de l'ordinateur (docs/passation/2026-12-10-v4-ordinateur.md, D6).
+      const [nbB, hMin] = mobile ? [2, 44] : [3, 36]; const ligneB = new Set(barre.map((b) => b.y)).size === 1;
+      dit(barre.length === nbB && ligneB && barre.every((b) => b.h >= hMin && b.h <= 56 && b.sw <= b.cw + 1), `M3 la barre du bas : ${nbB} boutons sur une ligne, ${hMin} px, aucun libellé coupé`, JSON.stringify(barre));
       dit(v && v.envoyer && v.envoyer.n === '2' && v.envoyer.permis === 'oui' && /2/.test(v.envoyer.txt) && v.pleins === 1, 'M3 deux choisis ⇒ « Envoyer à 2 personnes », le SEUL plein de l\'écran', JSON.stringify(v && { envoyer: v.envoyer, pleins: v.pleins }));
       await cliquer(pg, '[data-vmf-envoyer]');
       const F = await attendreQue(pg, () => document.querySelector('[data-fc-feuille-ecrire] [data-fc-envoyer]') ? true : null, null, 8000);

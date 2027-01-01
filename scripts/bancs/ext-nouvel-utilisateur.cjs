@@ -62,20 +62,20 @@ const texte = (pg) => panneau(pg, (R) => { const v = (e) => e && e.getClientRect
 const question = (pg) => panneau(pg, (R) => { const q = R.querySelector('.question.on'); if (!q || !q.getClientRects().length) return null; return { capte: !!q.querySelector('[data-choix="oui"]'), jetons: !!q.querySelector('[data-jetons="oui"]'), texte: q.innerText.replace(/\s+/g, ' ') }; });
 const toucher = (pg, sel) => panneau(pg, (R, s) => { const b = [...R.querySelectorAll(s)].find((x) => x.getClientRects().length); if (!b || b.disabled) return false; b.click(); return true; }, sel);
 
-async function ouvrir(i, { lang = 'fr-FR', viewport = { width: 1400, height: 900 }, comptes, connecteVrm = true, connecteVinted = true, ext = EXT, preparer } = {}) {
+async function ouvrir(i, { lang = 'fr-FR', viewport = { width: 1400, height: 900 }, comptes, connecteVrm = true, connecteVinted = true, ext = EXT, libre = false, preparer } = {}) {
   const port = PORT0 + i, journal = [], dos = fs.mkdtempSync(path.join(TMP, 'p'));
   const M = monde({ tls: certificat(dos), port, dist: DIST, comptes: comptes || COMPTES(), journal, bearer: true });
   M.USERS.set(U.email, U); if (preparer) preparer(M); await M.ecouter();
   const regles = [...HOTES, 'api.vinted.fr', 'api.www.vinted.fr'].map((h) => `MAP ${h} 127.0.0.1:${port}`).concat(['MAP * ~NOTFOUND']).join(', ');
   const ctx = await pw.chromium.launchPersistentContext(path.join(dos, 'udd'), { executablePath: '/opt/pw-browsers/chromium', headless: true, ignoreDefaultArgs: ['--disable-extensions'], viewport, locale: lang,
-    args: ['--no-sandbox', '--no-proxy-server', '--ignore-certificate-errors', `--host-resolver-rules=${regles}`, '--use-angle=swiftshader', `--lang=${lang}`, `--accept-lang=${lang}`, '--enable-unsafe-extension-debugging', `--disable-extensions-except=${ext}`, `--load-extension=${ext}`] });
+    args: ['--no-sandbox', '--no-proxy-server', '--ignore-certificate-errors', `--host-resolver-rules=${regles}`, '--use-angle=swiftshader', `--lang=${lang}`, `--accept-lang=${lang}`, '--enable-unsafe-extension-debugging', ...(libre ? [] : [`--disable-extensions-except=${[].concat(ext).join()}`]), `--load-extension=${[].concat(ext).join()}`] });
   const erreurs = [];
   const suivre = (p) => { p.on('pageerror', (e) => erreurs.push('page ' + p.url().slice(0, 60) + ' : ' + e.message)); p.on('console', (m) => { if (m.type() === 'error' && !/Failed to load resource|net::ERR_/.test(m.text())) erreurs.push('console ' + p.url().slice(0, 60) + ' : ' + m.text().slice(0, 300)); }); };
   ctx.on('page', suivre); ctx.pages().forEach(suivre); ctx.on('serviceworker', (s) => s.on('console', (m) => { if (m.type() === 'error') erreurs.push('fond : ' + m.text().slice(0, 300)); }));
-  const sw = async () => { for (let k = 0; k < 60; k++) { for (const s of ctx.serviceWorkers()) { const p = await Promise.race([s.evaluate(() => typeof authToken === 'function' && !!chrome.storage).catch(() => false), attendre(1000).then(() => false)]); if (p) return s; } await attendre(200); } return null; };
+  const sw = async (id) => { for (let k = 0; k < 60; k++) { for (const s of ctx.serviceWorkers().filter((x) => !id || x.url().includes(id))) { const p = await Promise.race([s.evaluate(() => typeof authToken === 'function' && !!chrome.storage).catch(() => false), attendre(1000).then(() => false)]); if (p) return s; } await attendre(200); } return null; };
   await sw();
   const pg = ctx.pages()[0] || await ctx.newPage();
-  const t = { port, M, ctx, id: idDe(ext), pg, erreurs, sw, journal,
+  const t = { port, M, ctx, id: idDe([].concat(ext)[0]), pg, erreurs, sw, journal,
     photo: async (nom) => { if (CAPT) { fs.mkdirSync(CAPT, { recursive: true }); await t.pg.screenshot({ path: path.join(CAPT, nom + '.png') }).catch(() => {}); } },
     vinted: async (c = '/') => { await t.pg.bringToFront(); await t.pg.goto('https://www.vinted.fr' + c, { waitUntil: 'domcontentloaded' }); },
     // Ce que VRM a reçu de VINTED : lignes de capture et comptes (jamais les réglages ni les relevés de fonctionnement).
@@ -88,12 +88,12 @@ async function ouvrir(i, { lang = 'fr-FR', viewport = { width: 1400, height: 900
   return t;
 }
 // La fenêtre de l'icône : il tape son e-mail et son mot de passe VRM.
-async function connecterVrm(t) {
-  const p = await t.ctx.newPage(); await p.goto(`chrome-extension://${t.id}/popup.html`); await attendre(800);
+async function connecterVrm(t, id = t.id) {
+  const p = await t.ctx.newPage(); await p.goto(`chrome-extension://${id}/popup.html`); await attendre(800);
   await p.locator('summary, button').filter({ hasText: /e-mail|email|correo|E-Mail/i }).first().click({ timeout: 3000 }).catch(() => {});
   const mdp = p.locator('input[type=password]').first();
   await p.locator('input[type=email], input[autocomplete~=username]').first().fill(U.email, { timeout: 3000 }).catch(() => {}); await mdp.fill(U.mdp, { timeout: 3000 }).catch(() => {}); await mdp.press('Enter', { timeout: 3000 }).catch(() => {});
-  const s = await t.sw(); t.relie = !!(await attendreQue(() => s.evaluate(async () => { const a = await authToken(); return !!(a && a.access_token); }), 12000));
+  const s = await t.sw(id); t.relie = !!(await attendreQue(() => s.evaluate(async () => { const a = await authToken(); return !!(a && a.access_token); }), 12000));
   if (CAPT) await p.screenshot({ path: path.join(CAPT, 'popup-connexion.png') }).catch(() => {});
   await p.close();
 }
@@ -132,6 +132,12 @@ const chevauchements = (pg) => panneau(pg, async (R) => {
   return [...out]; }, null);
 async function tuerFond(t) { const cdp = await t.ctx.newCDPSession(t.pg); const { targetInfos } = await cdp.send('Target.getTargets'); const w = targetInfos.find((x) => x.type === 'service_worker' && x.url.includes(t.id)); if (!w) return false; await cdp.send('Target.closeTarget', { targetId: w.targetId }).catch(() => {}); await attendre(400); return true; }
 
+// La version installée à la main (5.823.2), relue dans l'historique du dépôt, ou `BANC_AVANT`.
+function versionAvant() {
+  let avant = process.env.BANC_AVANT || path.join(TMP, 'avant', 'VRM-extension'); if (fs.existsSync(path.join(avant, 'manifest.json'))) return avant;
+  try { const z = path.join(TMP, 'avant.zip'); fs.writeFileSync(z, require('child_process').execFileSync('git', ['show', 'b760dee7:public/VRM-extension.zip'], { cwd: RACINE, maxBuffer: 1 << 28, stdio: ['ignore', 'pipe', 'ignore'] })); require('child_process').execFileSync('unzip', ['-q', z, '-d', path.join(TMP, 'avant')]); return path.join(TMP, 'avant', 'VRM-extension'); } catch (_) {}
+  console.log('  ⚪ NON JOUÉ : la 5.823.2 n’est pas dans cette copie du dépôt (historique partiel) — BANC_AVANT=<dossier>'); return '';
+}
 const S = {
   async fermes(i) {
     console.log('\n— LEBONCOIN ET VESTIAIRE, FERMÉS : rien ne les propose dans le paquet de la boutique');
@@ -156,11 +162,58 @@ const S = {
       dit(!t.erreurs.length, 'F7 aucune erreur de console', t.erreurs.slice(0, 3).join(' | '));
     } finally { await t.fermer(); }
   },
+  // 1er janv. — LE ZIP ET LA BOUTIQUE ENSEMBLE : la 5.823.2 tourne, il ajoute celle de la boutique SANS recharger Vinted.
+  async deux(i) {
+    console.log('\n— DEUX VRM CÔTE À CÔTE (le zip 5.823.2 et le paquet de la boutique)');
+    const avant = versionAvant(); if (!avant) return;
+    const A0 = path.join(TMP, 'deux-zip'), B0 = path.join(TMP, 'deux-boutique'); fs.cpSync(avant, A0, { recursive: true }); 
+    const t = await ouvrir(i, { ext: A0, libre: true }); try {
+      const cdp = await t.ctx.browser().newBrowserCDPSession(), A = t.id; await cdp.send('Extensions.loadUnpacked', { path: A0 }); await attendre(2500); await t.vinted('/');
+      await repondre(t, 'oui', 'oui'); await promener(t); await attendre(4000);
+      const fa = (fn, x) => t.sw(A).then((w) => w.evaluate(fn, x)); let B = '';
+      const fb = (fn, x) => t.sw(B).then((w) => w.evaluate(fn, x));
+      const pris3 = await fa(async () => { const r = []; for (let k = 0; k < 3; k++) r.push((await compterAction('111')).ok); return r; });
+      dit(pris3.every((x) => x === true), 'D0 seule, l’ancienne travaille (3 actions prises)', JSON.stringify(pris3));
+      fs.cpSync(EXT, B0, { recursive: true });
+      { const f = path.join(B0, 'manifest.json'), m = JSON.parse(fs.readFileSync(f, 'utf8')); m.update_url = 'https://clients2.google.com/service/update2/crx'; fs.writeFileSync(f, JSON.stringify(m)); }   // ce que la boutique ajoute à l'installation
+      B = (await cdp.send('Extensions.loadUnpacked', { path: B0 })).id; await attendre(4000);
+      const ra = () => fa(async () => { const r = await copieEnRetrait(); return r && { o: r.origine, id: r.id }; });
+      const r1 = await ra(); dit(r1 && r1.id === B && r1.o === 'boutique', 'D1 la boutique installée, Vinted PAS rechargé : l’ancienne se met en pause d’elle-même', JSON.stringify(r1));
+      await connecterVrm(t, B); await t.vinted('/'); const q = await attendreQue(() => question(t.pg), 15000); await t.photo('deux-question');
+      const proprio = () => t.pg.evaluate(() => [...document.querySelectorAll('#vrm-badge')].map((h) => h.getAttribute('data-vrm-id') || 'ancienne'));
+      dit(JSON.stringify(await proprio()) === JSON.stringify([B]), 'D2 une seule carte VRM sur Vinted, celle qui travaille', JSON.stringify(await proprio())); dit(!!q && q.capte, 'D3 elle demande l’accord à son tour', JSON.stringify(q));
+      await repondre(t, 'oui', 'oui'); await promener(t); await attendre(5000);
+      const garde = async () => { const [acc] = await getStoredAccounts({ ouNull: true }); return gardeStricte('111', acc, {}).then((x) => (x ? x.code || 'refus' : 'PASSE')); };
+      const tous = await Promise.all([1, 2, 3].flatMap(() => [fa(garde).then((x) => 'A ' + x), fb(garde).then((x) => 'B ' + x)]));
+      dit(tous.filter((x) => x[0] === 'A').every((x) => x === 'A retrait') && tous.filter((x) => x === 'B PASSE').length === 3, 'D4 les deux sollicitées au même instant : trois gestes, tous de la même', tous.join(' · '));
+      const c = await fb(async () => { const r = await compterAction('111'); return [r.ok, r.n]; }), ca = await fa(async () => { const r = await compterAction('111'); return [r.ok, r.code]; });
+      dit(c[0] === true && c[1] >= 7, 'D5 le plafond de l’heure est commun : les 3 actions de l’ancienne sont comptées', JSON.stringify(c)); dit(ca[0] === false && ca[1] === 'retrait', 'D6 l’ancienne ne prend plus aucune place', JSON.stringify(ca));
+      // Une vraie commande de l'app (baisser un prix) : les deux regardent la file en même temps.
+      const { nouvelleCommandeDistance: neuve } = await import('file://' + path.join(RACINE, 'src', 'aDistance.js')), cmd = neuve({ geste: 'prix', site: 'vinted', compte: '111', args: { id: '91010001', prix: 55, prixAvant: 60 }, owner: U.id, confirme: true, alea: 'deuxvrm1' });
+      t.M.st.tables.app_data.push({ id: cmd.id, owner: U.id, data: cmd.data }); const n0 = t.M.st.vinted.length;
+      const pret = async () => { const m = (await chrome.storage.local.get('vrmOuverture')).vrmOuverture || {}; for (const k of Object.keys(m)) { m[k].depuis = Date.now() - 3600000; m[k].vu = Date.now(); } await chrome.storage.local.set({ vrmOuverture: m }); };
+      await fa(pret); await fb(pret); const etatCmd = () => (t.M.lignes('app_data').find((r) => r.id === cmd.id) || {}).data || {};
+      const fini = await attendreQue(async () => { await Promise.all([fa(() => distanceTick('banc').then((x) => x && x.saute)), fb(() => distanceTick('banc').then(() => 1))]).catch(() => null); const e = etatCmd().etat; return e && !/attente|pris/.test(e) ? e : null; }, 50000, 1500);
+      const ecrits = t.M.st.vinted.slice(n0).filter((e) => !e.site && e.m !== 'GET'); const chg = ecrits.filter((e) => /91010001/.test(e.p));
+      dit(fini === 'fait' && chg.length === 1, 'D7 une commande de l’app : exécutée UNE fois', JSON.stringify([fini, etatCmd().code, etatCmd().raison, ecrits.map((e) => e.m + ' ' + e.p)])); dit(t.M.st.maxEnVol <= 1, 'D8 jamais deux requêtes de VRM à la fois chez Vinted', t.M.st.maxEnVol);
+      // L'oubli : les annonces de la page épuisées (sept au plus), 15 min passées ⇒ l'ancienne ne sait plus. Le premier geste de la nouvelle la remet en pause.
+      await fa(async () => { await chrome.storage.local.remove('vrmCopiesVues'); _copieMemo = null; }); await fb(async () => { try { _copieDiteAt = 0; } catch (_) {} _copieMemo = null; }); const g = await fb(garde); await attendre(600);
+      const r2 = await fa(async () => { const v = (await chrome.storage.local.get('vrmCopiesVues')).vrmCopiesVues || {}; return Object.keys(v); });
+      dit(g === 'PASSE' && r2.includes(B), 'D9 oubliée, l’ancienne est remise en pause AVANT le geste de la nouvelle', JSON.stringify([g, r2]));
+      await ouvrirPanneau(t); await attendre(3500); await t.photo('deux-panneau');
+      const m = await panneau(t.pg, (R) => { const e = R.querySelector('[data-copie-autre]'); return e && e.getClientRects().length ? { k: e.getAttribute('data-copie-autre'), t: e.innerText.replace(/\s+/g, ' ') } : null; });
+      dit(m && m.k === 'retirer-l-autre' && /5\.823\.2/.test(m.t), 'D10 le panneau dit de retirer l’ancienne, et laquelle', JSON.stringify(m));
+      const fen = async (id, nom) => { const p = await t.ctx.newPage(); await p.goto(`chrome-extension://${id}/popup.html`); await p.locator('[data-point="seule"]').waitFor({ timeout: 9000 }).catch(() => {}); if (CAPT) await p.screenshot({ path: path.join(CAPT, nom + '.png'), fullPage: true }); const x = await p.evaluate(() => { const e = document.querySelector('[data-point="seule"]'); return e && { e: e.getAttribute('data-point-etat'), t: e.innerText.replace(/\s+/g, ' ') }; }); await p.close(); return x; };
+      const pb = await fen(B, 'deux-fenetre'), pa = await fen(A, 'deux-fenetre-ancienne'); dit(pb && pb.e === 'geste' && /5\.823\.2/.test(pb.t), 'D11 la fenêtre de l’icône aussi', JSON.stringify(pb)); dit(pa && pa.e === 'geste', 'D12 l’ancienne dit qu’elle ne fait rien', JSON.stringify(pa));
+      const nP = t.ctx.pages().length; await toucher(t.pg, '[data-copie-extensions]'); await attendre(1500); const ou = t.ctx.pages().map((p) => p.url()); dit(ou.length > nP && ou.some((u) => /^chrome:\/\/extensions/.test(u)), 'D13 le bouton ouvre la page des extensions', ou.join(' | '));
+      await cdp.send('Extensions.uninstall', { id: A }); await t.pg.bringToFront(); await fb(async () => { const k = 'vrmCopiesVues', v = (await chrome.storage.local.get(k))[k] || {}; for (const x of Object.keys(v)) v[x].at = Date.now() - 61000; await chrome.storage.local.set({ [k]: v }); });
+      const apres = await fb(async () => copieAutre()); dit(apres === null, 'D14 l’ancienne retirée : plus rien n’est dit', JSON.stringify(apres)); const pc = await fen(B, 'deux-apres'); dit(pc && pc.e === 'ok', 'D15 et la fenêtre dit « une seule extension » ✓', JSON.stringify(pc));
+      dit(!t.erreurs.filter((e) => !/context invalidated/i.test(e)).length, 'D16 aucune erreur de console', t.erreurs.slice(0, 3).join(' | '));
+    } finally { await t.fermer(); }
+  },
   async maj(i) {
     console.log('\n— LA MISE À JOUR DEPUIS LA VERSION INSTALLÉE');
-    const D = path.join(TMP, 'installee'); let avant = process.env.BANC_AVANT || '';
-    if (!avant) { try { const z = path.join(TMP, 'avant.zip'); fs.writeFileSync(z, require('child_process').execFileSync('git', ['show', 'b760dee7:public/VRM-extension.zip'], { cwd: RACINE, maxBuffer: 1 << 28, stdio: ['ignore', 'pipe', 'ignore'] })); require('child_process').execFileSync('unzip', ['-q', z, '-d', path.join(TMP, 'avant')]); avant = path.join(TMP, 'avant', 'VRM-extension'); } catch (_) {} }
-    if (!avant) { console.log('  ⚪ NON JOUÉ : la 5.823.2 n’est pas dans cette copie du dépôt (historique partiel) — BANC_AVANT=<dossier>'); return; }
+    const D = path.join(TMP, 'installee'), avant = versionAvant(); if (!avant) return;
     fs.cpSync(avant, D, { recursive: true });
     const NUMS = { 91010001: { numero: '41', accountId: '111' }, 91010002: { numero: 'B42', accountId: '111' } }, CAD = { v: 1, comptes: { 111: { actionsHeure: 30, favorisHeure: 8 } } };
     const t = await ouvrir(i, { ext: D, preparer: (M) => M.st.tables.app_data.push({ id: 'main', owner: U.id, data: { capturedAt: new Date().toISOString(), vinted_annonce_numeros: NUMS, vinted_cadence: CAD } }) }); try {

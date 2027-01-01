@@ -19,7 +19,7 @@
 .vrm-nc-ecran {
   margin-top: 8px; padding: 10px; border-radius: 12px;
   background: linear-gradient(160deg, #3D4B5B 0%, #262D36 55%, #1B1F25 100%);
-  transition: opacity .2s ease, filter .2s ease;
+  transition: opacity .2s ease;
 }
 .vrm-nc-ecran[data-nc-eteint] { opacity: .42; filter: grayscale(1); }
 .vrm-nc-bulle {

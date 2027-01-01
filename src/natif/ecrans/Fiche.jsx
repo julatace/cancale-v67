@@ -137,7 +137,8 @@ function FicheDessinee({ article: A, numero = '', sans = null, titreBarre = '', 
   // ── 5. Le tableau des informations ──
   // La taille et la date SUES sont des étiquettes de l'en-tête : le tableau ne les redit pas (pas sues, il dit pourquoi).
   const sitesRendus = !!(A && !A.double);
-  const lignesInfos = TABLEAU.map(fait).filter((f) => f && !((f.cle === 'taille' || f.cle === 'quand') && suDe(f, valeurDe(f))) && !(f.cle === 'interet' && sitesRendus));
+  // (1er janv. 2027) Le bénéfice prévu est une pastille à l'ordinateur ; au téléphone il n'était nulle part : sa ligne, dans Informations.
+  const lignesInfos = (ordi ? TABLEAU : ['achat', 'mini', 'si-vendue', ...TABLEAU.slice(2)]).map(fait).filter((f) => f && !((f.cle === 'taille' || f.cle === 'quand') && suDe(f, valeurDe(f))) && !(f.cle === 'interet' && sitesRendus));
 
   // ── 3 bis. LA FRISE (1er déc., lot frise) : tout ce qui est PROUVÉ, le plus récent EN HAUT (src/paireHistoire/friseFiche.js) ;
   // repliée aux plus récentes, « Tout voir » montre le reste et le détail d'avant. Une date pas sue est dite, jamais inventée.
@@ -218,7 +219,7 @@ function FicheDessinee({ article: A, numero = '', sans = null, titreBarre = '', 
                   <dd className="nf-val"><span data-nf-saisie="" {...a}><Champ libelle={lib} depart={f.cents == null ? '' : String(f.cents / 100).replace('.', ',')} onValider={(t) => portes[porte](f, t)} onFin={() => setEdition(null)}/></span></dd>
                 </div>;
                 const valeur = prixSaisi ? <span className="nf-champ-faux" data-nf-champ={su ? 'plein' : 'vide'}>{su ? v : '— €'}</span>
-                  : su ? <span className="nf-valeur">{v}</span> : manque(f, porte);
+                  : su ? <span className="nf-valeur">{v}{f.cle === 'si-vendue' && f.partiel ? ' ' + T.auPlus : ''}</span> : manque(f, porte);
                 return <div key={f.cle} className="nf-ligne" data-nf-ligne-prix={prixSaisi || f.cle === 'achat' || f.cle === 'mini' ? f.cle : undefined}>
                   <dt className="nf-lib">{lib}</dt>
                   <dd className="nf-val">{porte ? <button type="button" className="nf-val-touche" data-n-famille="lien" onClick={() => toucherFait(f)} aria-label={lib + ' ' + (su ? v : T.ajouter)} {...a}>{valeur}</button> : <span {...a}>{valeur}</span>}</dd>
@@ -397,7 +398,7 @@ function FicheDessinee({ article: A, numero = '', sans = null, titreBarre = '', 
           <GaleriePhotos photos={photos} ordi={ordi} rayon={24} attrs={{ 'data-fd-photo-agrandir': photos.length, 'data-fiche-heros-photo': photos.length ? '1' : '0' , 'data-fd-galerie': photos.length }}/>
           <div className="n-v4f-tete">
             <div className="n-v4f-tete-t">
-              <h2 className="n-v4f-titre" data-fd-titre="">{modele}</h2>
+              <h2 className="n-v4f-titre" title={typeof modele === 'string' ? modele : undefined} data-fd-titre="">{modele}</h2>
               {sousT ? <p className="n-v4f-sous" data-fd-v4-sous="">{sousT}</p> : null}
               {/* (17 déc., argent-fiche-achats) La plaque à côté dit déjà le N° : la ligne « relié par … » ne le redit pas seul (`plaqueVisible`). */}
               {blocs.relie ? <div data-fd-relie-par="">{React.isValidElement(blocs.relie) ? React.cloneElement(blocs.relie, { plaqueVisible: true }) : blocs.relie}</div> : null}

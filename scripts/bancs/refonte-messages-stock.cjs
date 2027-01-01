@@ -42,7 +42,8 @@ const SHOTS = process.env.SHOTS || path.join(require('os').tmpdir(), 'banc-refon
 fs.mkdirSync(SHOTS, { recursive: true });
 const ECRANS = { messages: '/?tab=messages', emails: '/?tab=emails', stock: '/?tab=garage' };
 // La rangée de la liste de chaque écran (sa forme dans l'app, pas un libellé).
-const RANGEES = { messages: '.vrm-msg-list .vrm-inbox-row', emails: '.vrm-boite-ligne', stock: '[data-stock-annonce]' };
+// (1er janv. 2027) Messages et E-mails natifs (src/ecrans/FilsTous.jsx, src/BoiteEmails.jsx) : une rangée = `data-fil`, `data-boite-email`.
+const RANGEES = { messages: '[data-fil]', emails: '[data-boite-email]', stock: '[data-stock-annonce]' };
 
 // ── A. La mesure de FORME, dans la page ─────────────────────────────────────
 function mesurerForme({ tactile, sombre, sel }) {
@@ -51,7 +52,8 @@ function mesurerForme({ tactile, sombre, sel }) {
   const H = innerHeight;
   const rgba = (s) => { const m = String(s || '').match(/rgba?\(([^)]+)\)/); if (!m) return null; const p = m[1].split(/[ ,/]+/).filter(Boolean).map(Number); return { r: p[0], g: p[1], b: p[2], a: p.length > 3 ? p[3] : 1 }; };
   const hex = (c) => '#' + [c.r, c.g, c.b].map((v) => Math.round(v).toString(16).padStart(2, '0')).join('').toUpperCase();
-  const ACCENT = new Set(['#0071E3', '#0066CC', '#0A84FF', '#409CFF', '#007AFF']);
+  // (30 déc., planche approuvée) l'accent est le teal, jour et nuit ; les anciens bleus restent refusés.
+  const ACCENT = new Set(['#0071E3', '#0066CC', '#0A84FF', '#409CFF', '#007AFF', '#0D6A6B', '#7CC9CE']);
   const vis = (el) => { if (!el || !el.isConnected) return false; if (el.checkVisibility && !el.checkVisibility({ checkOpacity: true, checkVisibilityCSS: true })) return false; const r = el.getBoundingClientRect(); return r.width >= 2 && r.height >= 2 && r.bottom > 0 && r.top < H; };
   const nom = (el) => `${el.tagName.toLowerCase()}${typeof el.className === 'string' && el.className ? '.' + el.className.split(/\s+/).slice(0, 2).join('.') : ''} « ${(el.innerText || el.getAttribute('aria-label') || '').trim().replace(/\s+/g, ' ').slice(0, 40)} »`;
   const haut = (document.querySelector('.vrm-app-header') || { getBoundingClientRect: () => ({ bottom: 0 }) }).getBoundingClientRect().bottom;
@@ -96,6 +98,8 @@ function mesurerForme({ tactile, sombre, sel }) {
     // « Mis à jour à … » (`.vrm-neuf-hote`) est la pastille de la COQUE (chantier claude/refonte-coque : elle
     // ne vit que 2 s) : dite à part, jamais comptée ici — ce banc juge les trois écrans, pas la coque.
     if (el.closest('.vrm-neuf-hote')) { out.coque = (out.coque || []).concat(nom(el)); continue; }
+    // « posé SUR la liste » : à l'ordinateur, Messages a deux volets ; une pastille dans le volet de lecture ne couvre aucune rangée.
+    if (rangees.length && !rangees.some((e) => { const k = e.getBoundingClientRect(); return r.left < k.right && r.right > k.left; })) continue;
     out.flottant.push(nom(el));
   }
   return out;
@@ -118,9 +122,9 @@ async function compterVisibles(pg, sel) {
 // ── B. Le volume, mesuré DANS la page ───────────────────────────────────────
 const RECHERCHE = {
   // Messages : un pseudo de la base (la conversation n° 700 : « lea_sneakers21 », loin dans la liste).
-  messages: { champ: '[data-msg-recherche] input, input[data-msg-recherche]', mot: 'lea_sneakers21', trouve: (t) => /lea_sneakers21/.test(t), rangee: '.vrm-msg-list .vrm-inbox-row' },
+  messages: { champ: '[data-msg-recherche] input, input[data-msg-recherche]', mot: 'lea_sneakers21', trouve: (t) => /lea_sneakers21/.test(t), rangee: '[data-fil]' },
   // E-mails : un n° de suivi d'un e-mail récent (déjà lu : l'aperçu local répond avant la route, comme Mail).
-  emails: { champ: 'input[type="search"], .vrm-boite input', mot: '4180007', trouve: (t) => /Colis|Relais/.test(t), rangee: '.vrm-boite-ligne' },
+  emails: { champ: 'input[type="search"], .vrm-boite input', mot: '4180007', trouve: (t) => /Colis|Relais/.test(t), rangee: '[data-boite-email]' },
   // Stock : un N° de la base (la paire n° 1937).
   stock: { champ: '[data-stock-recherche] input', mot: '1937', trouve: (t) => /N°\s*1937(?!\d)/.test(t), rangee: '[data-stock-res]' },
 };
@@ -157,6 +161,13 @@ async function mesurerVolume(nav, ecran) {
   await o.pg.evaluate(() => { const m = document.querySelector('.vrm-main'); if (m) m.scrollTop = 0; document.scrollingElement.scrollTop = 0; });
   await o.pg.waitForTimeout(300);
   const R = RECHERCHE[ecran];
+  // (maquette v4) Au téléphone le champ s'ouvre par la loupe de la barre du haut.
+  if (!(await o.pg.locator(R.champ).locator('visible=true').count())) { await o.pg.locator('button[aria-label^="Chercher"]:visible, button[data-v4st-loupe]:visible').first().tap({ timeout: 4000 }).catch(() => {}); await o.pg.waitForTimeout(900); }
+  // E-mails : « ⋯ » → Chercher (src/BoiteEmails.jsx, `data-mail-v4-chercher`).
+  if (ecran === 'emails' && !(await o.pg.locator(R.champ).locator('visible=true').count())) {
+    await o.pg.locator('[data-v2-mail-plus]:visible, [data-n-coque-plus]:visible').first().tap({ timeout: 4000 }).catch(() => {});
+    await o.pg.waitForTimeout(700); await o.pg.locator('[data-mail-v4-chercher]:visible').first().tap({ timeout: 4000 }).catch(() => {}); await o.pg.waitForTimeout(900);
+  }
   const recherche = await o.pg.evaluate(async ({ champ, mot, rangee, src }) => {
     const trouve = new Function('t', 'return (' + src + ')(t)');
     const el = [...document.querySelectorAll(champ)].find((x) => x.getBoundingClientRect().height > 8);
