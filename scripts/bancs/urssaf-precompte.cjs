@@ -37,11 +37,12 @@ const REG_PARTICULIER = [{ principal: true, pseudo: 'atelier_perso', type: 'part
 // Les profils Vinted (la forme réelle : `payload.user.business`, mesurée le 22 déc. — 17 false, 3 true, 2 sans le champ).
 const PROFIL = (uid, login, business) => ({ id: `harvest_${uid}_profile`, data: { uid, payload: { user: { login, ...(business === undefined ? {} : { business, business_account: business ? { id: 9 } : null, business_account_id: business ? 9 : null }) } } } });
 const PROFILS_PART = [PROFIL('111', 'atelier_test', false)];
-const mainDe = (extra = {}) => ({ vinted_regime: 'micro', vinted_urssaf_taux: 12.3, vinted_urssaf_freq: 'mensuel', ...extra });
+const mainDe = (extra = {}) => ({ vrm_questions_posees: { q: { 'comptePro:222': { at: 1 } } }, vinted_regime: 'micro', vinted_urssaf_taux: 12.3, vinted_urssaf_freq: 'mensuel', ...extra });
 
 let ko = 0;
 const dit = (c, m, d) => { if (!c) ko++; console.log((c ? 'OK  ' : 'KO  ') + m + (!c && d ? ' — ' + d : '')); };
-const essaie = async (nom, f) => { try { await f(); } catch (e) { dit(false, nom + ' — le contrôle a pu s’exécuter', String(e && e.message).split('\n')[0].slice(0, 160)); } };
+const SEUL = process.env.CAS ? new RegExp(process.env.CAS) : null;   // CAS='^B' : quelques scénarios seulement (mise au point)
+const essaie = async (nom, f) => { if (SEUL && !SEUL.test(nom)) return; try { await f(); } catch (e) { dit(false, nom + ' — le contrôle a pu s’exécuter', String(e && e.message).split('\n')[0].slice(0, 160)); } };
 const types = { '.js': 'text/javascript', '.css': 'text/css', '.html': 'text/html', '.png': 'image/png', '.svg': 'image/svg+xml', '.json': 'application/json', '.webmanifest': 'application/json', '.woff2': 'font/woff2', '.onnx': 'application/octet-stream' };
 const srv = http.createServer((q, r) => {
   let f = q.url.split('?')[0]; if (f === '/' || !path.extname(f)) f = '/index.html';
@@ -70,9 +71,9 @@ async function rendre(b, vp, opts) {
   const pg = await ctx.newPage();
   const errs = []; pg.on('pageerror', (e) => errs.push(e.message));
   await pg.clock.setFixedTime(new Date(opts.maintenant || MAINTENANT));
-  await pg.addInitScript(() => { try { localStorage.setItem('vrm_acces_direct', '1'); } catch (_) {} });
+  await pg.addInitScript(() => { try { localStorage.setItem('vrm_acces_direct', '1'); localStorage.removeItem('vrm_banc_dom_ancien'); } catch (_) {} });   // l'écran SERVI, jamais le DOM d'avant que la porte des bancs pose
   if (opts.clair) await pg.addInitScript(() => { try { localStorage.setItem('vrm_apparence', JSON.stringify('clair')); } catch (_) {} });   // sinon : sombre (le défaut)
-  await pg.route(/^https?:\/\/(?!localhost|127\.0\.0\.1)/i, (r) => (['image', 'media', 'font'].includes(r.request().resourceType()) ? r.abort() : r.continue()));
+  await pg.route(/^https?:\/\/(?!localhost|127\.0\.0\.1)/i, (r) => r.abort());   // rien ne sort d'ici : les routes servies sont posées ensuite
   const ROWS = [{ id: 'ebay_comptes', data: { comptes: opts.registre } }, { id: 'ebay_orders', data: { orders: [] } }, { id: 'lbc_ventes', data: { ventes: {} } }, ...(opts.profils || PROFILS_PART)];
   await pg.route('**/rest/v1/**', (route) => {
     const u = decodeURIComponent(metaVersData(route.request().url()));
@@ -92,15 +93,14 @@ async function rendre(b, vp, opts) {
     return j([]);
   });
   await pg.route('**/api/**', (r) => r.fulfill({ status: 200, contentType: 'application/json', body: '{"pret":true}' }));
+  await require('./_ebay-ouvert.cjs').ebayOuvertBanc(pg);   // (31 déc.) Argent attend l'offre LUE : le propriétaire abonné, comme declare-urssaf
   return { ctx, pg, errs };
 }
 const ouvrirDeclarer = async (pg) => {
-  await pg.goto(`http://localhost:${PORT}/?tab=compta`, { waitUntil: 'domcontentloaded' });
-  await pg.waitForFunction(() => document.querySelector('[data-compta-urssaf],[data-arg-pilules]') || /pas pu s'afficher/.test(document.body.innerText), null, { timeout: 25000 }).catch(() => {});
-  await pg.waitForTimeout(2500);
-  await allerSegment(pg, 'declarer', { attendre: 8000 });
-  await pg.waitForFunction(() => [...document.querySelectorAll('[data-cot]')].some((x) => x.getClientRects().length), null, { timeout: 15000 }).catch(() => {});
-  await pg.waitForTimeout(900);
+  await pg.goto(`http://localhost:${PORT}/?tab=argent_declarer`, { waitUntil: 'domcontentloaded' });
+  await pg.waitForFunction(() => [...document.querySelectorAll('[data-cot]')].some((x) => x.getClientRects().length) || /pas pu s'afficher/.test(document.body.innerText), null, { timeout: 40000 }).catch(() => {});
+  await pg.waitForTimeout(3500);   // les types des comptes, la publication ; « Bravo, compte Pro » (une feuille à part) se ferme comme lui
+  for (let k = 0; k < 4 && await pg.locator('.n-feuille-couche:visible').count(); k++) { await pg.keyboard.press('Escape'); await pg.waitForTimeout(700); }
 };
 // L'écran « Cotisations » tel que rendu : son état, ses nombres (centimes), une ligne par compte, son bouton.
 const vue = (pg) => pg.evaluate(() => {
@@ -111,7 +111,7 @@ const vue = (pg) => pg.evaluate(() => {
     toi: vus('[data-cot-toi="fait"]', e).length, geste: g ? g.getAttribute('data-cot-geste') : null, cumul: vus('[data-cot-cumul]', e).map((x) => x.getAttribute('data-cot-cumul'))[0], part: Number(e.querySelector('[data-cot-part]').getAttribute('data-cot-part')), suivante: vus('[data-cot-suivante]', e).map((x) => x.getAttribute('data-cot-suivante'))[0] || null,
     pleins: vus('.cot-b.is-plein', e).length, hG: h(g), hR: vus('.cot-r', e).map(h), centre: c ? c.innerText : '', question: !!document.querySelector('[data-cot="question"]'), liens: vus('a.cot-r', e).map((x) => x.getAttribute('href')) };
 });
-const toucher = async (pg, s) => { const l = pg.locator(s).filter({ visible: true }).first(); await l.scrollIntoViewIfNeeded().catch(() => {}); await l.click({ timeout: 8000 }); await pg.waitForTimeout(700); };
+const toucher = async (pg, s) => { const l = pg.locator(s).filter({ visible: true }).first(); await l.scrollIntoViewIfNeeded().catch(() => {}); await l.click({ timeout: 25000, noWaitAfter: true }); await pg.waitForTimeout(900); };
 const sain = async (pg, quoi, errs) => {
   const r = await pg.evaluate(() => ({ sw: document.documentElement.scrollWidth, cw: document.documentElement.clientWidth, t: document.body.innerText }));
   dit(r.sw <= r.cw + 1, `${quoi} : aucun débordement horizontal`, `${r.sw} > ${r.cw}`);
