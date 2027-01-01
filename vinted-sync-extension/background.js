@@ -80584,7 +80584,7 @@ ${[...new Set(reste)].join("\n")}`;
         continue;
       }
       const ecartPro = o._prixPro && o._prixPro.compter === true && Number.isSafeInteger(o._prixPro.ecartC) && o._prixPro.ecartC > 0 ? { ecartC: o._prixPro.ecartC } : o._prixPro && o._prixPro.aVerifier === true ? { proAVerif: true } : null;
-      lignes.push({ plateforme: "Vinted", ts: t, eur: eurV, compte: String(o._acc && (o._acc.login || o._acc.vinted_user_id) || ""), uid: String(o._acc && o._acc.vinted_user_id || ""), tx: tx != null ? String(tx) : "", ...ecartPro });
+      lignes.push({ plateforme: "Vinted", ts: t, eur: eurV, compte: String(o._acc && (o._acc.login || o._acc.vinted_user_id) || ""), uid: String(o._acc && o._acc.vinted_user_id || ""), tx: tx != null ? String(tx) : "", ...o.title ? { titre: String(o.title) } : {}, ...ecartPro });
     }
     for (const v2 of lbc || []) {
       if (!v2 || v2.isSeller !== true || !v2.txId || lbcAnnulee(v2)) continue;
