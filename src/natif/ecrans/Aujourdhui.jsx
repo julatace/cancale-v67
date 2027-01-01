@@ -517,8 +517,11 @@ function usePubEnvoyer() {
   const [v, setV] = React.useState(lirePubEnvoyer);
   React.useEffect(() => {
     const f = () => setV(lirePubEnvoyer());
-    window.addEventListener('vrm:colis', f); window.addEventListener('storage', f);
-    return () => { window.removeEventListener('vrm:colis', f); window.removeEventListener('storage', f); };
+    // (1er janv. 2027) `vrm:colis` part AVANT que la sauvegarde (regroupée, 500 ms) ne soit écrite : la ligne lisait encore du vide et ne venait
+    // pas à la première publication. `vrm:save` dit quand la clé EST écrite.
+    const g = (e) => { if (e && e.detail && e.detail.k === CLE_PUB_ENVOYER) f(); };
+    window.addEventListener('vrm:colis', f); window.addEventListener('vrm:save', g); window.addEventListener('storage', f);
+    return () => { window.removeEventListener('vrm:colis', f); window.removeEventListener('vrm:save', g); window.removeEventListener('storage', f); };
   }, []);
   return v;
 }

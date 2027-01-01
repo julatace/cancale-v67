@@ -81,8 +81,9 @@ function Situation({ sit, F, enCours, maintenant, onMaj }) {
       // Sans extension ici (téléphone), le réglage synchronisé suffit : l'ordinateur le lit. Ici, elle doit répondre.
       if (F && F.ext && F.ext.present) ok = !!(r && r.ok);
     } catch (_) { ok = false; }
-    finally { repriseEnCours.current = false; }
     relireEtatExtBientot();
+    // Reçu : l'écran met un instant à le montrer, un second toucher d'ici là ne renvoie rien (3 s au plus). Pas reçu : il peut réessayer.
+    if (ok) setTimeout(() => { repriseEnCours.current = false; }, 3000); else repriseEnCours.current = false;
     if (!ok && monte.current) dire(tr('voy.k.reprise'));
   };
   const brancher = async () => {
