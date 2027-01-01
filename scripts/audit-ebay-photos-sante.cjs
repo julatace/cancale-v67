@@ -30,7 +30,7 @@ const remettre = () => {
     ebay_tokens: { refresh_token: 'RT', saved_at: MAINTENANT - 10 * JOUR, refresh_expires_days: 548 },
   };
   ITEMS = {
-    '110000000001': { titre: 'Nike Air Max 90 blanche', specs: { Marque: ['Nike'], 'Modèle': ['Air Max 90'] }, photos: ['https://i.ebayimg.com/a1.jpg', 'https://i.ebayimg.com/a2.jpg'], prix: '120.00', cat: '15709', etat: '3000', epid: '' },
+    '110000000001': { titre: 'Nike Air Max 90 blanc gris taille 42', specs: { Marque: ['Nike'], 'Modèle': ['Air Max 90'] }, photos: ['https://i.ebayimg.com/a1.jpg', 'https://i.ebayimg.com/a2.jpg'], prix: '120.00', cat: '15709', etat: '3000', epid: '' },
     '110000000002': { titre: 'Adidas Samba', specs: { Marque: ['Adidas'], 'Modèle': ['Samba'], Pointure: ['42'] }, photos: ['https://i.ebayimg.com/b1.jpg', 'https://i.ebayimg.com/b2.jpg', 'https://i.ebayimg.com/b3.jpg', 'https://i.ebayimg.com/b4.jpg', 'https://i.ebayimg.com/b5.jpg'], prix: '80.00', cat: '15709', etat: '3000', epid: '' },
   };
   OFFRES = { '7001': { itemId: '110000000002', prix: '70.00', status: 'Pending' } };
@@ -42,8 +42,9 @@ const xml = (s) => new Response('<?xml version="1.0" encoding="utf-8"?>' + s, { 
 const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 const dexml = (s) => String(s).replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&apos;/g, "'").replace(/&amp;/g, '&');
 const itemXml = (id) => { const it = ITEMS[id]; if (!it) return ''; return `<Item><ItemID>${id}</ItemID><Title>${esc(it.titre)}</Title><ListingType>FixedPriceItem</ListingType><PrimaryCategory><CategoryID>${it.cat}</CategoryID></PrimaryCategory><ConditionID>${it.etat}</ConditionID><SellingStatus><CurrentPrice currencyID="EUR">${it.prix}</CurrentPrice><ListingStatus>${it.statut || "Active"}</ListingStatus></SellingStatus><PictureDetails>${it.photos.map((u) => `<PictureURL>${esc(u)}</PictureURL>`).join('')}</PictureDetails>${it.epid ? `<ProductListingDetails><ProductReferenceID>${it.epid}</ProductReferenceID></ProductListingDetails>` : ''}<ItemSpecifics>${Object.entries(it.specs).map(([n, vs]) => `<NameValueList><Name>${esc(n)}</Name>${vs.map((v) => `<Value>${esc(v)}</Value>`).join('')}</NameValueList>`).join('')}</ItemSpecifics></Item>`; };
-const VIOL = { ASPECTS_ADOPTION: { listingViolations: [{ complianceType: 'ASPECTS_ADOPTION', listingId: '110000000001', violations: [{ reasonCode: 'MISSING_OR_INVALID_REQUIRED_ASPECTS', violationData: [{ name: 'MISSING_ASPECT', value: 'Pointure' }, { name: 'MISSING_ASPECT', value: 'Couleur' }], correctiveRecommendations: { aspectRecommendations: [{ localizedAspectName: 'Pointure', suggestedValues: ['42'] }, { localizedAspectName: 'Couleur', suggestedValues: ['Blanc', 'Gris'] }] } }] }] },
-  PRODUCT_ADOPTION: { listingViolations: [{ complianceType: 'PRODUCT_ADOPTION', listingId: '110000000001', violations: [{ reasonCode: 'PRODUCT_ADOPTION', correctiveRecommendations: { productRecommendation: { epid: '2254990123' } } }] }] } };
+// (1er janv. 2027) Taxonomy `get_item_aspects_for_category` : ce qu'eBay EXIGE (la Compliance API est arrêtée depuis le 30 mars 2026).
+const ASPECT = (nom, valeurs, exige = true) => ({ localizedAspectName: nom, aspectConstraint: { aspectRequired: exige, aspectMode: 'SELECTION_ONLY', aspectUsage: 'RECOMMENDED' }, aspectValues: valeurs.map((v) => ({ localizedValue: v })) });
+const TAXO = { ok: true, aspects: [ASPECT('Marque', ['Nike', 'Adidas']), ASPECT('Pointure', ['41', '42', '43', '90']), ASPECT('Couleur', ['Blanc', 'Gris', 'Noir']), ASPECT('Style', ['Basket'], false)] };
 const COMP = (n, prix) => ({ total: n + 2, itemSummaries: [
   ...Array.from({ length: n }, (_, i) => ({ itemId: `v1|1200000000${i}|0`, legacyItemId: `1200000000${i}`, price: { value: String(prix[i % prix.length]), currency: 'EUR' } })),
   { itemId: 'v1|110000000002|0', legacyItemId: '110000000002', price: { value: '120.00', currency: 'EUR' } },   // la sienne : exclue
@@ -103,11 +104,8 @@ global.fetch = async (url, opts = {}) => {
   }
   if (/^https:\/\/apiz?\.ebay\.com\//.test(u)) {
     APPELS.push({ hote: new URL(u).host, chemin: new URL(u).pathname, requete: ud.split('?')[1] || '', methode: opts.method || 'GET', jeton: String(h.Authorization || '') });
-    if (u.includes('/sell/compliance/v1/listing_violation?')) {
-      const t = (/compliance_type=(\w+)/.exec(u) || [])[1], lid = (/listing_id=(\d+)/.exec(u) || [])[1];
-      const v = VIOL[t]; const l = v ? v.listingViolations.filter((x) => !lid || x.listingId === lid) : [];
-      return l.length ? json({ total: l.length, listingViolations: l }) : new Response(null, { status: 204 });
-    }
+    if (u.includes('/get_default_category_tree_id')) return json({ categoryTreeId: '71' });
+    if (u.includes('/get_item_aspects_for_category')) return TAXO.ok ? json({ aspects: TAXO.aspects }) : json({}, 500);
     if (u.includes('/buy/browse/v1/item_summary/search')) {
       if (EB.comparables === 'peu') return json(COMP(3, [60, 62, 64]));
       return json(COMP(8, [70, 72, 75, 78, 80, 82, 85, 90]));

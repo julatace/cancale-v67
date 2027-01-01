@@ -6,6 +6,6 @@ export function nomSecable(nom) {
   const t = String(nom == null ? '' : nom);
   if (!/[_.\-]/.test(t)) return t;
   // Sans lookbehind `(?<=…)` : Safari < 16.4 refuse de lire TOUT le fichier qui en contient un (audit-safari).
-  const bouts = t.match(/[^_.\-]*[_.\-]|[^_.\-]+$/g) || [t];
-  return React.createElement(React.Fragment, null, ...bouts.flatMap((x) => [React.createElement('wbr'), x]).slice(1));
+  const morceaux = (t.match(/[^_.\-]*[_.\-]|[^_.\-]+$/g) || [t]).flatMap((x, k) => (k ? [<wbr/>, x] : [x]));
+  return React.createElement(React.Fragment, null, ...morceaux);   // enfants fixes, pas une liste : aucune clé d'index
 }

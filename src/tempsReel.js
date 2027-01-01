@@ -201,6 +201,7 @@ const plusRecente = (r) => { let m = null; for (const t of [tsDe(r.updated_at), 
 export function creerVeille({ uid, lireDepuis, diffuser, surLue = null, maintenant = Date.now, minuteur = setTimeout, annuler = clearTimeout, budgetMs = BUDGET_LIGNE_MS, budgetFamilleMs = Math.max(budgetMs, BUDGET_FAMILLE_MS), fenetreMs = FENETRE_MS }) {
   const t0 = maintenant();
   const vus = new Map();          // id → version vue
+  const versions = new Map();     // id → { rev, maj } de la ligne qui a changé (l'appelant y reconnaît SA propre écriture)
   const dernier = new Map();      // id → heure du dernier signal
   const differes = new Map();     // id → { quoi }
   const parRealtime = new Map();  // id → heure où un message Realtime SANS version a été dit (la sonde ne le redit pas)
@@ -212,7 +213,8 @@ export function creerVeille({ uid, lireDepuis, diffuser, surLue = null, maintena
     const at = maintenant();
     const quoi = []; const cles = new Set();
     for (const id of ids) { dernier.set(cleBudget(id), at); const q = quoiDe(id); if (q) { const k = q.quoi + '|' + q.uid; if (!cles.has(k)) { cles.add(k); quoi.push(q); } } }
-    try { diffuser({ uid, ids, quoi, at }); } catch (_) {}
+    const v = {}; for (const id of ids) if (versions.has(id)) v[id] = versions.get(id);
+    try { diffuser({ uid, ids, quoi, at, versions: v }); } catch (_) {}
   };
   const planifier = () => {
     if (timer || !differes.size) return;
@@ -239,7 +241,7 @@ export function creerVeille({ uid, lireDepuis, diffuser, surLue = null, maintena
       if (!quoiDe(id)) continue;
       const v = versionVeille(r);
       const avant = vus.get(id);
-      vus.set(id, v);
+      vus.set(id, v); versions.set(id, { rev: n(r.rev), maj: n(r.updated_at) });
       const ts = plusRecente(r);
       if (ts != null && (maxVu == null || ts > maxVu) && ts <= at + 60000) maxVu = ts;
       // Realtime, ligne sans version lisible : le message EST la preuve d'une écriture (le déclencheur de la 040 ne

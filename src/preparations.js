@@ -102,3 +102,14 @@ export function useEnPreparation(cles) {
   }, [cles.join('|')]);
   return React.useMemo(() => new Set(v ? v.split('|') : []), [v]);
 }
+
+// (1er janv. 2027, CI machine lente : « Pas encore calculé » peint pendant le calcul) « Ces clés se calculent encore » — et une seconde après la fin : la
+// publication vient d'être écrite, l'écran qui la lit la montre au rendu suivant. Passé cela, rien n'a été publié : l'écran le dit. Bornée comme la
+// préparation elle-même (`BORNE_MS`), jamais une attente sans fin.
+export const APRES_CALCUL_MS = 1000;
+export function useCalculEnCours(cles) {
+  const ici = useEnPreparation(cles).size > 0;
+  const [suite, setSuite] = React.useState(ici);
+  React.useEffect(() => { if (ici) { setSuite(true); return undefined; } const t = setTimeout(() => setSuite(false), APRES_CALCUL_MS); return () => clearTimeout(t); }, [ici]);
+  return ici || suite;
+}

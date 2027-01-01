@@ -145,6 +145,8 @@ export default function FilFavoris({ uid, setUid, comptes = [], personnes = [], 
   const quitterMode = () => { setMode(false); poserChoix(new Set()); if (onPlein) onPlein(false); };
   const nomDe = (u) => ((comptes.find((c) => String(c.uid) === String(u)) || {}).nom) || '';
   const vide = !S.groupes.length;
+  // (1er janv. 2027) Lus, et il n'y en a aucun : les cases montrées pendant la lecture s'effacent, leur place reste (tout remontait de 60 px).
+  const filtresVus = React.useRef(false); if (lecture && !surEbay) filtresVus.current = true;
   // La photo d'une offre dont l'annonce n'est pas encore lue : celle du favori sur CETTE annonce (même identifiant).
   const photoDe = (item) => ((item && personnes.find((x) => String(x.itemId) === String(item) && x.photo)) || {}).photo || '';
   const nLues = offres ? offres.lignes.length : null;
@@ -186,7 +188,7 @@ export default function FilFavoris({ uid, setUid, comptes = [], personnes = [], 
       <div className="vfi-outils" data-vfi-outils="">
         <div className="vfi-cherche" data-vfi-seul={surEbay ? '' : undefined}>{surEbay ? null : <ChampRecherche valeur={q} onChange={setQ} placeholder={tr('vfi.chercher')} micro={false} attrs={{ 'data-vfi-chercher': '' }}/>}
           {choixComptes.length > 1 ? <ChoixCompte comptes={choixComptes} valeur={surEbay ? source : String(uid)} onChange={choisirCompte} tous={false} className="vfi-compte" attrsChoix={(c) => ({ 'data-vmf-compte': c.valeur || c.id })}/> : null}</div>
-        {surEbay || (!lecture && !personnes.length) ? null : <div className="vfi-filtres" role="radiogroup" aria-label={tr('fc.filtres')}>
+        {surEbay || (!lecture && !personnes.length) ? (!surEbay && filtresVus.current ? <div className="vfi-filtres-place" aria-hidden="true"/> : null) : <div className="vfi-filtres" role="radiogroup" aria-label={tr('fc.filtres')}>
           {CLES_FILTRES.map((k) => <button key={k} type="button" role="radio" aria-checked={filtre === k} className="vfi-filtre" data-vfi-filtre={k} data-vfi-n={lecture || pasSu ? '' : String(S.comptes[k])} onClick={() => setFiltre(k)}><span>{tr('vfi.f.' + k)}</span>{lecture || (pasSu && !personnes.length) ? null : <b>{nombre(S.comptes[k])}</b>}</button>)}
         </div>}
       </div>
@@ -204,7 +206,7 @@ export default function FilFavoris({ uid, setUid, comptes = [], personnes = [], 
         {S.groupes.length > montre ? <span ref={fin} className="vfi-fin" aria-hidden="true"/> : null}
       </Ancre>
       {!vide ? <p className="vfi-pied">{[S.vendus ? tr('mf.indispo', { n: S.vendus }) : '', luLe ? tr('vfi.luA', { h: heure(luLe) }) : ''].filter(Boolean).join(' ')}</p> : null}
-      {onToutVoir ? <button type="button" className="vfi-lien vfi-autres" data-vmf-tout-voir="" onClick={onToutVoir}>{tr('mf.toutVoir')}</button> : null}
+      {/* pas sous la liste d'attente : il remontait avec elle */ onToutVoir && !(lecture && vide && !surEbay) ? <button type="button" className="vfi-lien vfi-autres" data-vmf-tout-voir="" onClick={onToutVoir}>{tr('mf.toutVoir')}</button> : null}
       </>}
       {/* La ligne « À vérifier » / « Tout va bien » de Messages, au pied tant qu'elle ne compte rien ; une vraie alerte reste en haut. */}
       <div className="vfi-alertes"><LigneAlertes Icon={Icon}/></div>

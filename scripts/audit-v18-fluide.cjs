@@ -32,7 +32,8 @@ const MUTS = {
   'saisie-jamais-perimee': ['src/ecransGardes.jsx', 'ici.gen === remontage &&', ''],
   'autre-vendeur': ['src/ecransGardes.jsx', "e.liste = []; e.dernier = null; e.cle = cle; PRETS.clear();", 'e.cle = cle;'],
   'vieux-pas-relu': ['src/ecransGardes.jsx', 'for (const fn of [...vivant.vieux]) vivant.manques.set(fn, { e: null, f: fn });', ';'],
-  'pose-rend': ['src/poseEgale.js', '    if (Object.is(n, p)) return;\n', ''],
+  'pose-rend': ['src/poseEgale.js', '    if (Object.is(n, p) && Object.is(der.current.vu, p)) return;\n', ''],
+  'filet-muet': ['src/poseEgale.js', ' && Object.is(der.current.vu, p)', ''],
   'pose-vieille': ['src/poseEgale.js', '    der.current.v = n;\n', ''],
   'ecoute-muette': ['src/ecrans/Comptabilite.jsx', 'const transpMaj = ecouteRattrapee(vivant, () => lireTransp());', 'const transpMaj = () => { if (!cache()) lireTransp(); };'],
   'vague-sous-le-doigt': ['src/ecrans/Comptabilite.jsx', 'if (_moteursCaches <= 0 && t - dernierDoigt() < DOIGT_REPOS_MS', 'if (false && t - dernierDoigt() < DOIGT_REPOS_MS'],
@@ -73,7 +74,7 @@ const sans = (t) => t.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:'"`\\])\/\
 
 // ── La page : deux écrans gardés inventés (A lit, B publie) et un composant à état. ──
 const PAGE = `
-import React from 'react'; import { createRoot } from 'react-dom/client';
+import React from 'react'; import { createRoot } from 'react-dom/client'; import { flushSync } from 'react-dom';
 import * as G from ${JSON.stringify(path.join(R, 'src/ecransGardes.jsx'))};
 import * as P from ${JSON.stringify(path.join(R, 'src/poseEgale.js'))};
 const J = window.J = { montages: {}, lectures: [], pub: 0, vieux: 0, rendus: 0 };
@@ -93,7 +94,7 @@ function Ecran({ nom }) {
 }
 let aller, vendeur;
 function Coque() { const [t, st] = React.useState('achats'); const [c, sc] = React.useState('v1'); aller = st; vendeur = sc; return React.createElement(G.EcransGardes, { ecran: t, cle: c }, React.createElement(Ecran, { nom: t, key: t })); }
-const { flushSync } = window.RD = {};
+window.transition = React.startTransition; window.dunBloc = flushSync;
 window.va = async (t, simple = true) => { if (simple) G.noterNavigationSimple(t); aller(t); await new Promise((k) => setTimeout(k, 60)); };
 window.vendeur = async (c) => { vendeur(c); await new Promise((k) => setTimeout(k, 60)); };
 window.calme = (ms = 400) => new Promise((k) => setTimeout(k, ms));
@@ -202,6 +203,9 @@ window.pret = true;
       dit(r.v === 30 && r.n >= 1, 'P2 des poses en chaîne : chacune voit la précédente, l’ordre est gardé', JSON.stringify(r));
       r = await jouer(async () => { poser({ a: 7 }); poser({ a: 30 }); await calme(60); return valeur.a; });
       dit(r === 30, 'P3 une pose qui revient à la valeur montrée est la dernière gagnante', r);
+      // (1er janv. 2027) Le filet d'un onglet (src/App.jsx `allerA`) redemande d'un bloc ce qu'une transition retarde : la même valeur, pas encore AFFICHÉE.
+      r = await jouer(async () => { window.transition(() => poser({ a: 41 })); window.dunBloc(() => poser({ a: 41 })); const v = valeur.a; await calme(60); poser({ a: 30 }); await calme(60); return v; });
+      dit(r === 41, 'P4 une valeur demandée en transition puis redemandée d’un bloc s’affiche tout de suite (le filet des onglets)', r);
       await pg.close();
     } catch (e) { dit(false, 'la page répond', String(e.message).split('\n')[0]); }
     await nav.close();

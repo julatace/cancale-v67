@@ -12,7 +12,7 @@ import { achatsRetenus, txDesVentes } from '../achatsRetenus.js';
 import { ventilationImport } from '../importAchatsCsv.js';   // (12 déc., lot chiffres-alignes) les achats qui comptent
 import { PlaceRetenue } from '../PlaceRetenue.jsx';
 import { PlaceRobot } from '../robot/ici.jsx';   // (11 déc., robot-conseiller) la ligne du robot sous le titre
-import { useEnPreparation } from '../preparations.js';   // (24 nov., livrable-2) « Pas encore calculé » seulement quand c'est vrai
+import { useEnPreparation, useCalculEnCours } from '../preparations.js';   // (24 nov., livrable-2) « Pas encore calculé » seulement quand c'est vrai
 import { LigneDatesVersement } from '../composants/LigneDatesVersement.jsx';
 import { CaParAnnee } from '../composants/CaParAnnee.jsx';
 import { lirePubStatsAchats, achatsFenetre, EVT_STATS_ACHATS } from '../achats/statsAchats.js';   // (28 déc.) les achats PAYÉS de l'année (Déclarer, « Ce qu'il te reste »)
@@ -4474,7 +4474,7 @@ function ArgentMoisV2({ liveStats, onNav, lbcVentes, lbcCoqueLu, ebayCommandes, 
   const qR = Q.find((x) => x.id === 'recu'), qB = Q.find((x) => x.id === 'benefice'), qV = Q.find((x) => x.id === 'vendu');
   // (17 déc., argent-fiche-achats) Un total partiel dit CE QUI MANQUE en mots de l'app (« 1 compte pas lu »), jamais le pseudo brut
   // (« sans boutique_runner », la note de `questionsArgent`) : les mêmes mots que la ligne d'Aujourd'hui (`texteManque`).
-  const pasLusNoms = nomsPasLus(vVendu), nPasLus = pasLusNoms.length, patienceArg = usePatience();
+  const pasLusNoms = nomsPasLus(vVendu), nPasLus = pasLusNoms.length, patienceArg = [usePatience(), useCalculEnCours(CLES_CALCUL_ARG)].some(Boolean);   // (1er janv. 2027) le calcul est en cours : « lecture… », jamais « Pas encore calculé »
   for (const [q, x] of [[qV, vVendu], [qR, vRecu], [qB, vBenef]]) { if (q && x && x.valeur != null && !(x.aDater > 0) && x.partiel && Array.isArray(x.manque) && x.manque.length) q.note = manqueCourt(x.manque); }
   // (17 déc., argent-fiche-achats) UNE écriture des montants : « 1 467,00 € » comme « 53,00 € » (la règle de `montant`, centimes toujours) ;
   // au-delà de 1 000 €, l'arrondi à l'euro changeait le montant écrit (1 467,50 € ⇒ « 1 468 € »).
@@ -5724,6 +5724,7 @@ const portesCloture = ({ onNav }) => ({
   export: (annee) => { DEMANDE_COMMANDE.export = Date.now(); DEMANDE_COMMANDE.exportPeriode = String(annee); try { window.dispatchEvent(new Event('vrm:export-comptable')); } catch (_) {} },
 });
 const CLES_PUB_ARGENT = ['vinted_urssaf_mois'];
+const CLES_CALCUL_ARG = ['vrm_benefice_jours', 'vinted_urssaf_mois'];
 function ComptaPro({ liveStats, onNav: onNavProp, lbcVentes, lbcCoqueLu, ebayCommandes, panelOff, accounts, comptesLus = false, vue = 'resume', allerVue = null, argentNav = null }) {
   // (9 déc., maquettes v4 14 et 15) Au téléphone, Déclarer et Factures suivent la maquette ; leur détail d'hier est dans une feuille.
   const ordiV4 = useOrdinateur(), largeV4 = useArgentLarge();

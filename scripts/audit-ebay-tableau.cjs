@@ -42,6 +42,7 @@ const { publicKey, privateKey } = crypto.generateKeyPairSync('ed25519');
 const PRIVEE = privateKey.export({ format: 'der', type: 'pkcs8' }).toString('base64');
 const JWE = 'eyJ.banc-jwe.cle-publique';
 
+let LUES = [];
 let ROWS = {}, ECRITS = [], APPELS = [], EB = {};
 const remettre = () => {
   ROWS = {
@@ -115,6 +116,10 @@ global.fetch = async (url, opts = {}) => {
   if (u.includes('/ws/api.dll')) {
     const nom = h['X-EBAY-API-CALL-NAME'] || '';
     APPELS.push({ hote: 'trading', nom, methode: 'POST' });
+    // (1er janv. 2027) GetItem : l'annonce 1 n'a pas sa pointure ; les autres ont tout.
+    if (nom === 'GetItem') { const id = (/<ItemID>(\d+)<\/ItemID>/.exec(String(opts.body)) || [])[1]; LUES.push(id); if (EB.conformite === 'panne') return xml('<GetItemResponse xmlns="urn:ebay:apis:eBLBaseComponents"><Ack>Failure</Ack><Errors><ErrorCode>10007</ErrorCode><SeverityCode>Error</SeverityCode></Errors></GetItemResponse>');
+      const nv = (n, v) => `<NameValueList><Name>${n}</Name><Value>${v}</Value></NameValueList>`;
+      return xml(`<GetItemResponse xmlns="urn:ebay:apis:eBLBaseComponents"><Ack>Success</Ack><Item><ItemID>${id}</ItemID><Title>Nike Air Max 90 taille 42</Title><PrimaryCategory><CategoryID>15709</CategoryID></PrimaryCategory><SellingStatus><ListingStatus>Active</ListingStatus></SellingStatus><ItemSpecifics>${nv('Marque', 'Nike')}${id === '110000000001' && EB.conformite !== 'aucune' ? '' : nv('Pointure', '42')}</ItemSpecifics></Item></GetItemResponse>`); }
     if (nom === 'GetFeedback') return xml(`<GetFeedbackResponse xmlns="urn:ebay:apis:eBLBaseComponents"><Ack>Success</Ack><FeedbackScore>212</FeedbackScore>
       <FeedbackDetailArray>
         <FeedbackDetail><CommentingUser>client_ravi</CommentingUser><CommentText>Parfait, merci !</CommentText><CommentTime>2026-11-10T10:00:00.000Z</CommentTime><CommentType>Positive</CommentType><ItemID>110000000009</ItemID><ItemTitle>Nike Air Max 90</ItemTitle><Role>Seller</Role><FeedbackID>9001</FeedbackID></FeedbackDetail>
@@ -159,8 +164,8 @@ global.fetch = async (url, opts = {}) => {
       { program: 'PROGRAM_GLOBAL', defaultProgram: true, standardsLevel: 'TOP_RATED', cycle: { cycleType: 'PROJECTED', evaluationDate: '2026-12-01T00:00:00.000Z' }, metrics: [] } ] });
     if (u.includes('/sell/analytics/v1/customer_service_metric/ITEM_NOT_AS_DESCRIBED')) return EB.analytics === 'panne' ? json({}, 500) : json({ marketplaceId: 'EBAY_FR', dimensionMetrics: [{ dimension: { dimensionKey: 'LEAF_CATEGORY', name: 'Baskets homme', value: '15709' }, metrics: [{ metricKey: 'CNT_INAD', value: 3 }, { metricKey: 'RATE_INAD', value: 0.04, benchmark: { rating: 'HIGH' } }] }] });
     if (u.includes('/sell/analytics/v1/customer_service_metric/ITEM_NOT_RECEIVED')) return EB.analytics === 'panne' ? json({}, 500) : new Response(null, { status: 204 });
-    if (u.includes('/sell/compliance/v1/listing_violation_summary')) return EB.conformite === 'aucune' ? new Response(null, { status: 204 }) : json({ violationSummaries: [{ complianceType: 'ASPECTS_ADOPTION', marketplaceId: 'EBAY_FR', listingCount: 1 }, { complianceType: 'HTTPS', marketplaceId: 'EBAY_FR', listingCount: 0 }] });
-    if (u.includes('/sell/compliance/v1/listing_violation')) return json({ total: 1, listingViolations: [{ complianceType: 'ASPECTS_ADOPTION', listingId: '110000000001', sku: 'VRM-12', violations: [{ reasonCode: 'MISSING_OR_INVALID_REQUIRED_ASPECTS', message: 'Pointure manquante', complianceState: 'OUT_OF_COMPLIANCE', violationData: [{ name: 'MISSING_ASPECT', value: 'Pointure' }], correctiveRecommendations: { aspectRecommendations: [{ localizedAspectName: 'Pointure', suggestedValues: ['42', '43'] }] } }] }] });
+    if (u.includes('/get_default_category_tree_id')) return json({ categoryTreeId: '71' });
+    if (u.includes('/get_item_aspects_for_category')) return json({ aspects: [['Marque', ['Nike', 'Adidas'], true], ['Pointure', ['42', '43'], true], ['Style', ['Basket'], false]].map(([n, v, q]) => ({ localizedAspectName: n, aspectConstraint: { aspectRequired: q }, aspectValues: v.map((x) => ({ localizedValue: x })) })) });
     if (u.includes('/sell/fulfillment/v1/payment_dispute_summary')) return EB.dispute === 'scope' ? json({ errors: [{ message: 'Insufficient permissions' }] }, 403) : json({ total: 1, paymentDisputeSummaries: [{ paymentDisputeId: '5000000001', orderId: '01-11111-11111', reason: 'ITEM_NOT_RECEIVED', paymentDisputeStatus: 'ACTION_NEEDED', openDate: iso(MAINTENANT - 2 * JOUR), respondByDate: iso(MAINTENANT + 5 * JOUR), amount: { value: '98.00', currency: 'EUR' }, buyerUsername: 'acheteur_secret' }] });
     if (u.includes('/post-order/v2/inquiry/search')) return json({ members: [{ inquiryId: '5100000001', itemId: '110000000009', inquiryStatusEnum: 'WAITING_SELLER_RESPONSE', creationDate: { value: iso(MAINTENANT - JOUR) }, respondByDate: { value: iso(MAINTENANT + 2 * JOUR) }, claimAmount: { value: '70.00', currency: 'EUR' }, buyer: 'acheteur_secret' }] });
     if (u.includes('/post-order/v2/casemanagement/search')) return json({ members: [] });
@@ -242,7 +247,7 @@ async function verifier(racine) {
   });
 
   await essai('H', async () => {
-    remettre(); avecCle(true);
+    remettre(); avecCle(true); const N_ANNONCES = ROWS.ebay_listings.items.length;
     const r = await route({ action: 'sante' });
     const b = r.corps || {};
     dit(b.niveau && b.niveau.niveau === 'ABOVE_STANDARD' && b.niveau.prevu === 'TOP_RATED', 'H1. niveau vendeur lu (au-dessus du standard), niveau prévu (Top Fiabilité)', JSON.stringify(b.niveau && { n: b.niveau.niveau, p: b.niveau.prevu }));
@@ -250,11 +255,19 @@ async function verifier(racine) {
     dit(m && m.valeur === 1.25 && m.seuil === 2, 'H2. une métrique en objet {value} est lue (1,25 % pour un seuil de 2 %)', JSON.stringify(m));
     dit(b.nonConforme && b.nonConforme.note === 'HIGH' && b.nonRecu && b.nonRecu.note === null, 'H3. réclamations « pas conforme » : note HIGH ; « pas reçu » : 204 ⇒ rien à comparer (null, pas « bon »)', JSON.stringify([b.nonConforme, b.nonRecu]));
     const c = (b.aCorriger || [])[0];
-    dit(c && c.itemId === '110000000001' && c.problemes[0].manque.includes('Pointure') && c.problemes[0].suggestions[0].valeurs.join() === '42,43', 'H4. annonce à corriger : la caractéristique manquante (Pointure) et les valeurs suggérées par eBay', JSON.stringify(c));
-    dit(APPELS.filter((a) => /listing_violation\b/.test(a.chemin || '') && !/summary/.test(a.chemin || '')).length === 1, 'H5. le détail n’est demandé que pour les types qui ont des annonces (1 sur 2)');
+    dit(c && b.aCorriger.length === 1 && c.itemId === '110000000001' && c.problemes[0].manque.join() === 'Pointure' && c.problemes[0].suggestions[0].valeurs.join() === '42', 'H4. annonce à corriger : la caractéristique exigée et absente (Pointure), la valeur d’eBay écrite dans le titre (42)', JSON.stringify(b.aCorriger));
+    dit(b.aCorrigerLues && b.aCorrigerLues.total === N_ANNONCES && b.aCorrigerLues.n === N_ANNONCES && !APPELS.some((a) => /sell\/compliance/.test(a.chemin || '')), 'H5. combien d’annonces lues sur combien ; plus aucun appel à la Compliance API', JSON.stringify(b.aCorrigerLues));
     remettre(); EB.conformite = 'aucune';
     const r2 = await route({ action: 'sante' });
-    dit(Array.isArray(r2.corps.conformite) && r2.corps.conformite.length === 0, 'H6. aucune annonce à corriger (204) ⇒ [] (lu, rien)', JSON.stringify(r2.corps.conformite));
+    dit(Array.isArray(r2.corps.aCorriger) && r2.corps.aCorriger.length === 0, 'H6. aucune annonce à corriger ⇒ [] (lu, rien)', JSON.stringify(r2.corps.aCorriger));
+    remettre(); EB.conformite = 'panne';
+    const r3 = await route({ action: 'sante' });
+    dit(r3.corps.aCorriger === null && r3.corps.aCorrigerLues.n === 0, 'H7. aucune annonce lue ⇒ « pas su » (null), jamais « rien à corriger »', JSON.stringify([r3.corps.aCorriger, r3.corps.aCorrigerLues]));
+    remettre(); ROWS.ebay_listings = { items: Array.from({ length: 50 }, (_, i) => ({ itemId: String(110000001000 + i), title: 'x' })) }; LUES = [];
+    const r4 = await route({ action: 'sante' });
+    dit(LUES.length === 20 && r4.corps.aCorrigerLues.n === 20 && r4.corps.aCorrigerLues.total === 50, 'H8. 20 annonces lues au plus par ouverture, et c’est dit (20 sur 50)', JSON.stringify([LUES.length, r4.corps.aCorrigerLues]));
+    remettre(); LUES = []; const r5 = await route({ action: 'tableau' });
+    dit(LUES.length === 0 && r5.corps.sante && r5.corps.sante.aCorriger === null, 'H9. le tableau de bord ne relit aucune annonce : « pas lu »', JSON.stringify([LUES.length, r5.corps.sante && r5.corps.sante.aCorriger]));
   });
 
   await essai('E', async () => {
@@ -296,7 +309,7 @@ async function verifier(racine) {
     for (const a of ['argent', 'trafic', 'sante', 'evaluationsrecues', 'litiges', 'tableau']) await route({ action: a });
     const ecr = APPELS.filter((a) => a.hote !== 'trading' && a.methode !== 'GET');
     const tr = APPELS.filter((a) => a.hote === 'trading').map((a) => a.nom);
-    dit(ecr.length === 0 && tr.every((n) => n === 'GetFeedback' || n === 'GetBestOffers'), 'W1. lecture seule : aucune requête autre que GET chez eBay, Trading : GetFeedback et GetBestOffers (lectures) seuls', JSON.stringify([ecr.map((a) => a.chemin), [...new Set(tr)]]));
+    dit(ecr.length === 0 && tr.every((n) => n === 'GetItem' || n === 'GetFeedback' || n === 'GetBestOffers'), 'W1. lecture seule : aucune requête autre que GET chez eBay, Trading : GetItem, GetFeedback et GetBestOffers (lectures) seuls', JSON.stringify([ecr.map((a) => a.chemin), [...new Set(tr)]]));
     dit(!ECRITS.some((e) => e.id && !/^ebay_(versements|finances|tokens|acces|comptes)/.test(e.id)), 'W2. en base : seulement `ebay_versements` (et le jeton)', JSON.stringify(ECRITS.map((e) => e.id)));
   });
 

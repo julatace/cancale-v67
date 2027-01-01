@@ -1298,7 +1298,9 @@ function prechargerOnglets(apresGeste) {
   // Retours (./natif/ecrans/VentesTableau.jsx, avec TableauTravail ≈ 13 Ko) ne sont plus sur la première image. Préchargé au repos
   // APRÈS le premier geste de la personne (comme la fiche d'une paire) : jamais pendant l'ouverture, toujours avant son toucher.
   // (11 déc., budget-stable) Le tout part désormais APRÈS le premier geste (`apresGeste`) : le tableau vient en fin de file.
-  if (apresGeste) liste.push(VentesTableau);
+  // (1er janv. 2027, CI WebKit) + le Menu et le scanner (36 Ko à eux deux) : leur code partait au toucher, l'écran s'ouvrait après. Pas les
+  // Paramètres (300 Ko) : trop lourd pour un téléchargement d'avance.
+  if (apresGeste) liste.push(VentesTableau, EcranMenu, ScannerRetrouver);
   else {
     const GESTES = ['pointerdown', 'keydown', 'wheel', 'touchmove'];
     const auGeste = () => { for (const g of GESTES) window.removeEventListener(g, auGeste, true); repos(() => { try { VentesTableau.precharger && VentesTableau.precharger(); } catch (_) {} }); };
@@ -7189,6 +7191,9 @@ onCloudReady(() => { if (_pushPending) { _pushPending = false; cloudPush(); } })
 // CET appareil a fait et pas encore envoyé reste par-dessus), puis renvoyée si
 // l'appareil avait du neuf. Une lecture ratée ne touche à rien.
 let _relireEnVol = null, _relireAt = 0;
+// (1er janv. 2027, charge-navigateur « ventes » 1,1/min) La veille annonce AUSSI nos propres écritures : la version qu'elle a lue est exactement celle
+// que cet appareil vient d'écrire (même `rev` ET même date) ⇒ rien à relire. Une date ou un `rev` absents, ou différents ⇒ « pas su », on relit.
+const nuageDejaVu = (v) => !!(v && v.rev != null && v.maj != null && _snapNuage && _snapNuage.existe && _snapNuage.rev != null && _snapNuage.maj != null && Number(v.rev) === _snapNuage.rev && Date.parse(v.maj) === Date.parse(_snapNuage.maj));
 const relireNuage = (opts = {}) => {
   if (_relireEnVol) return _relireEnVol;
   const owner = AUTH.user?.id;
@@ -7243,7 +7248,7 @@ if (typeof window !== 'undefined') {
   setInterval(() => { if (!veilleVivante() && rythme().doitLire('nuage', 60 * 1000)) relireNuage(); }, 60 * 1000);
   // (27 déc.) Le serveur vient de donner des N° (l'extension le dit) : la ligne est relue, les écrans les montrent sans rechargement.
   window.addEventListener('vrm:ext', (e) => { const x = e && e.detail; if (x && x.type === 'maj' && x.quoi === 'numeros') { rythme().noter('nuage'); relireNuage({ force: true }); } });
-  window.addEventListener('vrm:neuf', (e) => { const d = e && e.detail; if (d && Array.isArray(d.quoi) && d.quoi.some((q) => q && q.quoi === 'nuage')) { rythme().noter('nuage'); relireNuage(); } });
+  window.addEventListener('vrm:neuf', (e) => { const d = e && e.detail; if (d && Array.isArray(d.quoi) && d.quoi.some((q) => q && q.quoi === 'nuage')) { rythme().noter('nuage'); if (nuageDejaVu(d.versions && d.versions[SUPABASE_ROW])) { _nuageVuAt = Date.now(); return; } relireNuage(); } });
   rythme().surReveil(() => { rythme().noter('nuage'); relireNuage(); });
   // (9 déc., tirer pour actualiser — src/TirerActualiser.jsx) Le geste relance la MÊME lecture (version scalaire de `main`, la ligne
   // entière seulement si elle a changé) : rien de neuf n'est lu, rien n'est écrit, aucune requête à un site.

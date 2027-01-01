@@ -65,6 +65,8 @@ import BandeTerminees from "../ventes/BandeTerminees.jsx";   // (31 déc., v19-v
 import { calculerBande, debutPeriode, dansPeriode } from "../ventes/bandeTerminees.js";
 import { usePeriodeVue, choisirPeriode } from "../ventes/periodeVue.js";
 import SousVente, { TitreVente } from "../ventes/SousVente.jsx";
+import { useRetoursSuivis, nombreRetours } from '../ventes/retoursSuivisSites.js';
+import { gardeFiltre } from '../ventes/SelonFiltreVentes.jsx';
 import { publierNombresListeVentes } from "../ventes/nombresListeVentes.js";
 import { quatreCases, caseVente } from "../ventes/quatreCases.js";   // (10 déc. après-midi) les quatre cases de Ventes : UNE règle
 
@@ -319,7 +321,9 @@ function VentesToutes({ sites: sitesTous, seulSite = null, ventesVinted, ventesK
   }, [sites, ventesVinted, lbcVentes, lbcLu, ebayTous, vc, versionMemoire()]);   // (29 déc.) + les états relus des transactions (440)
   // (15 déc., ventes-iphone) UNE vente = UNE clé (`site:n°`) partout : les pilules des sites comptaient chaque ligne, les cases
   // (quatreCases) chaque clé une fois — une clé vue deux fois faisait « Tous » ≠ la somme des cases. La première vue reste.
-  const lignesTous = React.useMemo(() => { const vus = new Set(); return toutesLignes.filter((l) => { if (l.hp || l.cle == null) return false; const k = String(l.cle); if (vus.has(k)) return false; vus.add(k); return true; }).map((l) => { const x = annulParCle.get(l.cle); return x ? { ...l, annul: { motif: x.motif, sorte: x.sorte }, detail: ['passu', 'remboursee'].includes(x.motif) ? '' : tr('annul.motif.' + x.motif) } : l; }); }, [toutesLignes, annulParCle]);
+  const suivisR = useRetoursSuivis(), suivisVus = suivisR && voit('ebay') ? suivisR : undefined;   // (1er janv. 2027) les retours eBay que les cartes suivent
+  const idsRetour = React.useMemo(() => new Set(suivisVus ? suivisVus.rangs.map((r) => r.id).filter(Boolean) : []), [suivisVus]);
+  const lignesTous = React.useMemo(() => { const vus = new Set(); return toutesLignes.filter((l) => { if (l.hp || l.cle == null) return false; const k = String(l.cle); if (vus.has(k)) return false; vus.add(k); return true; }).map((l) => (l.site === 'ebay' && idsRetour.has(String(l.id)) ? { ...l, retourSuivi: true } : l)).map((l) => { const x = annulParCle.get(l.cle); return x ? { ...l, annul: { motif: x.motif, sorte: x.sorte }, detail: ['passu', 'remboursee'].includes(x.motif) ? '' : tr('annul.motif.' + x.motif) } : l; }); }, [toutesLignes, annulParCle, idsRetour]);
   // (25 nov., « un filtre avec toutes les plateformes et par plateforme dans les onglets ») « Terminées » suit LE filtre de
   // l'onglet Ventes (le même choix qu'« À envoyer » et « En route », retenu sur cet appareil) : chaque site PRÉSENT, son logo,
   // son nombre ; la règle : src/filtrePlateforme.js (la ligne porte SON site, posé par SA lecture).
@@ -389,7 +393,7 @@ function VentesToutes({ sites: sitesTous, seulSite = null, ventesVinted, ventesK
   const garderStatut = (l) => (vFiltre === 'averifier' ? !!l.doute : !statutsV.length || statutsV.includes(catDe(l)));
   // (27 déc.) Un retour ou un litige déjà montré par SA carte, au-dessus (même n° de transaction) : pas une seconde rangée.
   const dejaHaut = useMontreesVentes(), cleHaut = caseL === 'retours' || caseL === 'litiges' ? [...dejaHaut].sort().join() : '';
-  const lignesTel = React.useMemo(() => (caseL ? (cleHaut ? lignes.filter((l) => !(l.site === 'vinted' && dejaHaut.has(String(l.id)))) : lignes) : lignes.filter((l) => !estAnnulee(l) && garderStatut(l))), [lignes, vFiltre, caseL, cleHaut]);   // eslint-disable-line react-hooks/exhaustive-deps
+  const lignesTel = React.useMemo(() => (caseL ? (cleHaut ? lignes.filter((l) => !dejaHaut.has(l.site === 'vinted' ? String(l.id) : l.site + ':' + l.id)) : lignes) : lignes.filter((l) => !estAnnulee(l) && garderStatut(l))), [lignes, vFiltre, caseL, cleHaut]);   // eslint-disable-line react-hooks/exhaustive-deps
   const lignesAnnul = React.useMemo(() => (caseL ? [] : lignes.filter((l) => estAnnulee(l) && garderStatut(l))), [lignes, vFiltre, caseL]);   // eslint-disable-line react-hooks/exhaustive-deps
   const optionsStatutTel = [{ cle: FILTRE_VENTES_DEFAUT, libelle: tr('tableau.tousStatuts') },
     ...[['aexpedier', 'envoyer'], ['transit', 'route'], ['finalisees', 'terminee'], ['annulees', 'annulee']].map(([cle, c]) => ({ cle, libelle: tr('tableau.vente.' + c) }))];
@@ -468,6 +472,7 @@ function VentesToutes({ sites: sitesTous, seulSite = null, ventesVinted, ventesK
     .map((l) => ({ cle: l.cle, site: l.site, titre: l.titre || '', photo: typeof l.photo === 'string' && l.photo ? l.photo : null, etat: l.etat ? motEtatVente(l.etat) : '', prix: prix(l), eur: l.devise === 'EUR' ? l.prix : null, autreDevise: l.prix != null && l.devise !== 'EUR' ? { v: l.prix, devise: l.devise } : null, horsTotaux: !!(NET_VENTES.horsTotaux && NET_VENTES.horsTotaux(l)), t: l.t, aVerifier: Q.aVerifier.includes(l),
       emailBloc: !!l.parEmail && l.etat === L.aEnvoyer })), [Q]);   // eslint-disable-line react-hooks/exhaustive-deps
   const autresSC = enCours ? null : autresTousSC;
+  const nRetoursSC = nombreRetours(Q.retours, suivisVus, gardeFiltre(sitesP, comptesP, tousComptesT));
   // (11 déc., ventes-vide — capture de Julien : les quatre cases à « — » alors que des ventes, dont celles connues par e-mail, étaient
   // là) §5 « Les chiffres » : un total partiel se dit « au moins », le manque NOMMÉ ; jamais « — » quand des ventes sont connues, jamais un
   // total complet quand un site manque. `manqueSC` : les sites que la liste dit déjà en lecture, pas lus ou lus en partie (`visibles`,
@@ -476,10 +481,10 @@ function VentesToutes({ sites: sitesTous, seulSite = null, ventesVinted, ventesK
   const etatsSC = !sitesP.length ? etats : etats.filter((e) => sitesP.includes(e[0]));
   const manqueSC = [...new Set(etatsSC.filter((e) => e[1] === 'lecture' || e[1] === 'pas-su' || e[1] === 'partiel').map((e) => e[0]))];
   // « Au moins 0 » ne se dit jamais (§5) : sans aucune vente connue, rien de provisoire (« en cours », comme avant).
-  const provisoireSC = enCours && Q.total > 0 ? { toutes: Q.total, annulees: Q.n.annulees, cours: Q.n.cours, terminees: Q.n.terminees, retours: Q.n.retours, litiges: Q.n.litiges, autres: autresTousSC } : null;
+  const provisoireSC = enCours && Q.total > 0 ? { toutes: Q.total, annulees: Q.n.annulees, cours: Q.n.cours, terminees: Q.n.terminees, retours: nRetoursSC, litiges: Q.n.litiges, autres: autresTousSC } : null;
   const cleManqueSC = manqueSC.join(',');
-  React.useEffect(() => { publierNombresListeVentes({ toutes: nToutesSC, annulees: nAnnulSC, cours: enCours ? null : Q.n.cours, terminees: enCours ? null : Q.n.terminees, retours: enCours ? null : Q.n.retours, litiges: enCours ? null : Q.n.litiges, autres: autresSC,
-    barre: { sites: optionsS, comptes: optionsC, tousComptes: tousComptesT, total: baseSC.length }, manque: manqueSC, provisoire: provisoireSC }); }, [nToutesSC, nAnnulSC, Q, enCours, autresSC, optionsS, optionsC, tousComptesT, baseSC.length, cleManqueSC, !!provisoireSC]);   // eslint-disable-line react-hooks/exhaustive-deps
+  React.useEffect(() => { publierNombresListeVentes({ toutes: nToutesSC, annulees: nAnnulSC, cours: enCours ? null : Q.n.cours, terminees: enCours ? null : Q.n.terminees, retours: enCours ? null : nRetoursSC, litiges: enCours ? null : Q.n.litiges, autres: autresSC,
+    barre: { sites: optionsS, comptes: optionsC, tousComptes: tousComptesT, total: baseSC.length }, manque: manqueSC, provisoire: provisoireSC }); }, [nToutesSC, nAnnulSC, nRetoursSC, Q, enCours, autresSC, optionsS, optionsC, tousComptesT, baseSC.length, cleManqueSC, !!provisoireSC]);   // eslint-disable-line react-hooks/exhaustive-deps
   // Le garde-fou : les ventes À ENVOYER que le filtre cache (un oubli de filtre ne fait jamais rater un envoi).
   const nCachesSC = filtreSC && (!caseL) ? lignesTous.filter((l) => !estAnnulee(l) && (l.etat === L.aEnvoyer || motEtatVente(l.etat) === L.aEnvoyer)).length - lignesF.filter((l) => !estAnnulee(l) && (l.etat === L.aEnvoyer || motEtatVente(l.etat) === L.aEnvoyer)).length : 0;
   const cachesSC = <CachesParFiltre n={nCachesSC} cle="envoyer" onToutVoir={() => { poserSites([]); poserComptes([]); }}/>;

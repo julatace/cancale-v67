@@ -738,6 +738,8 @@
   .vrm-main.vrm-main.vrm-main .vrm-chat-foot .n-rac-prop { background: transparent !important; border: 1px solid var(--ro-filet) !important; border-radius: 12px !important; box-shadow: none !important; padding: 12px 16px !important; }
   .vrm-main.vrm-main.vrm-main .vrm-chat-photos > span { background: var(--ro-2) !important; border-radius: 12px !important; }
   .vrm-main.vrm-main.vrm-main .n-groupe.n-vr { margin-top: 12px !important; }
+  /* (1er janv. 2027) À l'ordinateur la page porte déjà ses marges : le bloc prend la largeur des rangées, sans en sortir de 16 px à droite. */
+  .vrm-main.vrm-main.vrm-main .n-tt-ordi .n-groupe.n-vr { margin-left: 0 !important; margin-right: 0 !important; }
   /* eBay · une commande ouverte (suivi, étiquette, coûts) : tout encadré, plus de second titre */
   .vrm-main.vrm-main.vrm-main .vrm-ebay-sales { padding: 16px 0 0 !important; }
   .vrm-main.vrm-main.vrm-main .ro-ebay-detail-corps .vrm-ebay-sales { padding: 0 !important; }

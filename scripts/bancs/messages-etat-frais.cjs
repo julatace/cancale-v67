@@ -136,14 +136,16 @@ async function contexte(nav, { mobile, sombre, ext }) {
 const photo = async (pg, nom) => { if (!CAPT) return; try { fs.mkdirSync(CAPT, { recursive: true }); await pg.screenshot({ path: path.join(CAPT, nom + '.png'), fullPage: false }); } catch (_) {} };
 const attendreQue = async (pg, f, arg, ms = 40000) => { const t0 = Date.now(); while (Date.now() - t0 < ms) { const v = await pg.evaluate(f, arg).catch(() => null); if (v) return v; await attendre(300); } return null; };
 
+// (1er janv. 2027, CI : {"txt":null,"lu":true,"fil":""}) À la réouverture, la COPIE de l'écran montre déjà la conversation d'avant : le banc y lisait une
+// bulle et y cliquait dans le vide (un clic de script, jamais refait). Seul l'écran VRAI compte ici.
 async function ouvrirFil(pg, conv) {
   // (19 déc., train) Sous une CI chargée, la liste pouvait ne pas être encore là au moment du toucher (rien n'était touché, le fil
   // restait vide 20 s). On attend LA rangée de CETTE conversation (un état, jamais un délai fixe, §6.5), et un second toucher au
   // plus si le fil ne s'est pas ouvert. La règle jugée ensuite est la même.
-  await attendreQue(pg, (c) => [...document.querySelectorAll('[data-fils-tous] button[data-fil]')].some((x) => x.getAttribute('data-fil').endsWith(':' + c)) ? true : null, conv);
+  await attendreQue(pg, (c) => [...document.querySelectorAll('[data-fils-tous] button[data-fil]:not([data-copie-ecran] *, #vrm-apercu *, #vrm-demarrage *)')].some((x) => x.getAttribute('data-fil').endsWith(':' + c)) ? true : null, conv);
   for (let essai = 0; essai < 2; essai++) {
-    await pg.evaluate((c) => { window.__t.clic = Math.round(performance.now()); window.__t.apercu = null; window.__t.bulle = null; window.__t.marge = null; const b = [...document.querySelectorAll('[data-fils-tous] button[data-fil]')].find((x) => x.getAttribute('data-fil').endsWith(':' + c)); if (b) b.click(); }, conv);
-    const ok = await attendreQue(pg, () => document.querySelector('.vrm-chat-panel .vrm-chat-history .vrm-bulle') ? true : null, null, 20000);
+    await pg.evaluate((c) => { window.__t.clic = Math.round(performance.now()); window.__t.apercu = null; window.__t.bulle = null; window.__t.marge = null; const b = [...document.querySelectorAll('[data-fils-tous] button[data-fil]:not([data-copie-ecran] *, #vrm-apercu *, #vrm-demarrage *)')].find((x) => x.getAttribute('data-fil').endsWith(':' + c)); if (b) b.click(); }, conv);
+    const ok = await attendreQue(pg, () => document.querySelector('.vrm-chat-panel .vrm-chat-history .vrm-bulle:not([data-copie-ecran] *, #vrm-apercu *, #vrm-demarrage *)') ? true : null, null, 20000);
     if (ok) return ok;
   }
   return null;
@@ -151,8 +153,8 @@ async function ouvrirFil(pg, conv) {
 
 
 
-const lireEtat = (pg) => pg.evaluate(() => { const e = document.querySelector('.vrm-chat-panel .vrm-chat-negociation-etat, .vrm-chat-negociation-etat');
-  return { txt: e ? e.innerText.replace(/\s+/g, ' ').trim() : null, source: e ? e.getAttribute('data-fil-etat-source') : null, fil: (document.querySelector('.vrm-chat-panel .vrm-chat-history') || {}).innerText || '' }; });
+const lireEtat = (pg) => pg.evaluate(() => { const e = document.querySelector('.vrm-chat-negociation-etat:not([data-copie-ecran] *, #vrm-apercu *, #vrm-demarrage *)');
+  return { txt: e ? e.innerText.replace(/\s+/g, ' ').trim() : null, source: e ? e.getAttribute('data-fil-etat-source') : null, fil: (document.querySelector('.vrm-chat-panel .vrm-chat-history:not([data-copie-ecran] *, #vrm-apercu *, #vrm-demarrage *)') || {}).innerText || '' }; });
 
 (async () => {
   if (!pw) { console.log('❌ Playwright introuvable'); process.exit(1); }
@@ -264,14 +266,22 @@ const lireEtat = (pg) => pg.evaluate(() => { const e = document.querySelector('.
       dit(!e.txt || (!/Prix accepté/i.test(e.txt) && !/Paiement pas encore confirmé/i.test(e.txt)), `${nom} : plus jamais « Prix accepté · Paiement pas encore confirmé » sur une vente livrée`, e.txt);
       // C3 (témoin) : acceptée, rien après.
       await pg.goto('https://vrm.center/?tab=messages', { waitUntil: 'domcontentloaded' });
-      await attendreQue(pg, () => document.querySelectorAll('[data-fils-tous] button[data-fil]').length >= 3 ? true : null);
+      await attendreQue(pg, () => document.querySelectorAll('[data-fils-tous] button[data-fil]:not([data-copie-ecran] *, #vrm-apercu *, #vrm-demarrage *)').length >= 3 ? true : null);
       await attendre(1200);
       lu = await ouvrirFil(pg, C3); await attendre(1800);
       // (9 déc.) L'ÉTAT, pas un délai fixe (règle de preuve n° 5) : l'en-tête de la négociation, 10 s au plus (sous une machine chargée).
-      await attendreQue(pg, () => document.querySelector('.vrm-chat-negociation-etat') ? true : null, undefined, 10000);
+      await attendreQue(pg, () => document.querySelector('.vrm-chat-negociation-etat:not([data-copie-ecran] *, #vrm-apercu *, #vrm-demarrage *)') ? true : null, undefined, 10000);
       if (mobile) { const m = await pg.evaluate(() => window.__t.marge); dit(m === '14px', `${nom} : après un rechargement, la conversation se dessine d'emblée au style v4`, m); }
       e = await lireEtat(pg);
       dit(lu && e.txt && /Prix accepté/.test(e.txt), `${nom} : témoin — une offre acceptée sans rien après reste « Prix accepté »`, JSON.stringify({ txt: e.txt, lu, fil: (e.fil || '').slice(0, 160) }));
+      // (1er janv. 2027) UN VRAI TOUCHER SUR LA COPIE, sur une conversation dont l'aperçu dit « accepté » : ce mot la faisait prendre pour un geste
+      // qui engage, le toucher n'était jamais refait. On attend que la copie de Messages soit rangée (un état), puis qu'elle soit peinte.
+      const copieRangee = await attendreQue(pg, () => Object.keys(localStorage).some((k) => k.startsWith('vrm_copie_index:') && /messages/.test(localStorage.getItem(k) || '')) ? true : null);
+      await pg.goto('https://vrm.center/?tab=messages', { waitUntil: 'commit' });
+      const cible = await attendreQue(pg, (c) => { const b = [...document.querySelectorAll('[data-copie-ecran] [data-fil]')].find((x) => x.getAttribute('data-fil').endsWith(':' + c) && x.getClientRects().length); if (!b) return null; const r = b.getBoundingClientRect(); return [r.left + Math.min(60, r.width / 2), r.top + r.height / 2]; }, C3, 20000);
+      if (cible) { if (mobile) await pg.touchscreen.tap(cible[0], cible[1]); else await pg.mouse.click(cible[0], cible[1]); }
+      const ouvertApres = cible && await attendreQue(pg, () => document.querySelector('.vrm-chat-panel .vrm-chat-history .vrm-bulle:not([data-copie-ecran] *, #vrm-apercu *, #vrm-demarrage *)') ? true : null, null, 20000);
+      dit(copieRangee && cible && ouvertApres, `${nom} : un toucher posé sur la copie ouvre la conversation (« accepté » n'est pas un geste qui engage)`, JSON.stringify({ copieRangee, cible, ouvertApres }));
       dit(erreurs.length === 0, `${nom} : aucune erreur de page`, erreurs.join(' | '));
       await ctx.close();
     }
