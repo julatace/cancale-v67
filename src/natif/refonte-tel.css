@@ -96,7 +96,6 @@
   /* Les logos des sites : la marque à l'encre, à la couleur du site, sans pavé blanc ; creuse = pas (encore) en ligne là-bas. */
   .vrm-main:is([data-ecran="annonces"], [data-ecran="ventes"]) :is(.n-ar-site-plein, .n-ar-site-creux, .n-vt-site-tel) .n-logo-site { background: transparent !important; border: 0 !important; box-shadow: none !important; padding: 0 !important; margin: 0 !important; color: var(--ro-t2) !important; }
   .vrm-main:is([data-ecran="annonces"], [data-ecran="ventes"]) :is(.n-ar-site-plein, .n-vt-site-tel) .n-logo-site[data-marque-site="vinted"] { color: var(--vrm-site-vinted) !important; }
-  .vrm-main:is([data-ecran="annonces"], [data-ecran="ventes"]) :is(.n-ar-site-plein, .n-vt-site-tel) .n-logo-site[data-marque-site="ebay"] { color: var(--vrm-site-ebay) !important; }
   .vrm-main:is([data-ecran="annonces"], [data-ecran="ventes"]) .n-ar-site-creux { opacity: .38 !important; background: none !important; border: 0 !important; box-shadow: none !important; padding: 0 !important; margin: 0 !important; }
 
   /* Sélectionner : la même ligne de tête que les autres écrans. */
