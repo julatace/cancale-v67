@@ -463,7 +463,11 @@ sans la fonction.
 ---
 
 ## 9. État actuel et décisions récentes
+<<<<<<< HEAD
 - **1er janv. · Zone réglages (v20)** : réglages prouvés dans le code qui agit ; version et zip à faire · `2027-01-01-reglages.md` · geste : laquelle des trois portes « tout arrêter » garder.
+=======
+- **1er janv. · Stock vérifié écran par écran** (doublon de N° dit, « Poser » visible, panne dite) · `2027-01-01-stock.md` · geste : aucun
+>>>>>>> origin/claude/v19-reunion
 - **31 déc. nuit · 5.823.3** : série de republication coupée ⇒ reprend seule, au même article et à la même étape ; VRM recharge SON onglet de travail (jamais le sien, aucun onglet Vinted ouvert à froid) ; « Tout arrêter » tient (`2026-12-31-republication-tient.md`) ; chiffres vérifiés un par un (`2026-12-31-verite.md`).
 - **31 déc. 20 h 11 · 5.823.2 EN LIGNE (PR #2439)** ; une copie d'écran est celle d'UN site (`src/copieSite.js`) ; ses demandes du soir et leur état : `2026-12-31-demandes-soir.md`.
 - **31 déc. · Montée en douceur des comptes neufs RETIRÉE (Julien : « même pour les nouveaux »)** : SA cadence (50/h) dès le 1er jour (`MONTEE_RETIREE`) ; restent réserve 5, prudence 20/h, captcha, 403/429 ; « démarrer doucement » éteint par défaut · audits `plafond-dit`, `discretion`, `robot-limites` ; détail : `historique-divers.md`, fin.

@@ -78,23 +78,12 @@ async function telephone(nav, b, sombre, erreursTout) {
     });
     const actif = await actifBarre();
     dit(r.ecran === cible && actif === id && erreurs.length === n0, `O3 ${t} : ${id} ouvre ${cible} et s’allume`, { ...r, actif, erreurs: erreurs.slice(n0) });
-    dit(r.sortes.includes('messages') && r.sortes.includes('compte') && r.sortes.every((x) => x !== 'autre') && r.sortes.length <= 3 && r.champ === 0,
+    dit(!r.sortes.includes('messages') /* 31 déc. : plus de rond Messages */ && r.sortes.includes('compte') && r.sortes.every((x) => x !== 'autre') && r.sortes.length <= 3 && r.champ === 0,
       `O2 ${t} · ${id} : en-tête = ${r.sortes.join(' · ')}, ${r.champ} champ sous le titre`, r);
     if (!sombre) await pg.screenshot({ path: path.join(SHOTS, `390-${id}.png`) });
   }
-  // O13 (capture de Julien : « 33 » sur la photo VRM) la pastille de la bulle reste DANS la bulle, même à deux chiffres.
-  const o13 = await pg.evaluate(() => {
-    const tete = [...document.querySelectorAll('[data-n-tete]')].find((x) => x.getClientRects().length);
-    const bulle = tete && tete.querySelector('[data-n-coque-messages]'), compte = tete && tete.querySelector('[data-n-coque-plus]');
-    const p = bulle && bulle.querySelector('.n-coin-pastille'); if (!p || !compte) return { manque: true, p: !!p, compte: !!compte };
-    p.textContent = '33';
-    const a = p.getBoundingClientRect(), c = compte.getBoundingClientRect(), bb = bulle.getBoundingClientRect();
-    return { pastille: [Math.round(a.left), Math.round(a.right)], bulle: [Math.round(bb.left), Math.round(bb.right)], compte: [Math.round(c.left), Math.round(c.right)], chevauche: a.right > c.left + 0.5, dehors: a.right > bb.right + 0.5 };
-  });
-  dit(o13 && !o13.manque && !o13.chevauche && !o13.dehors, `O13 ${t} : la pastille « 33 » de Messages reste dans sa bulle, sans toucher la photo du compte`, o13);
-  // La bulle ouvre Messages ; la photo ouvre le Menu
-  await pg.locator('[data-n-tete] [data-n-coque-messages]').first().tap({ timeout: 30000 }).catch(() => {}); await attendreEcran(pg, 'messages'); await pg.waitForTimeout(900);
-  dit((await ecranVu(pg)) === 'messages', `O3 ${t} : la bulle en haut ouvre Messages`, await ecranVu(pg));
+  // (31 déc., v19 — Julien : « enlève le logo avec les messages en haut ») O13 et la bulle n'ont plus d'objet : Messages est dans chaque site.
+  await pg.evaluate(() => window.dispatchEvent(new CustomEvent('vrm:aller', { detail: 'messages' }))); await attendreEcran(pg, 'messages'); await pg.waitForTimeout(900);
   if (!sombre) await pg.screenshot({ path: path.join(SHOTS, '390-messages.png') });
   await ouvrirMenu();
   dit((await ecranVu(pg)) === 'menu' && !(await actifBarre()), `O3 ${t} : la photo du compte ouvre le Menu (aucun onglet allumé)`, { ecran: await ecranVu(pg), actif: await actifBarre() });
@@ -108,11 +97,11 @@ async function telephone(nav, b, sombre, erreursTout) {
     return { cles: tuiles.map((x) => x.getAttribute('data-n-plus-entree')), groupes: [...m.querySelectorAll('[data-n-menu-groupe]')].map((g) => g.getAttribute('data-n-menu-groupe')),
       carte: !!m.querySelector('.n-carte-compte'), petites: tuiles.filter((x) => x.getBoundingClientRect().height < 56).length, cols: cols.size, deborde, coupes, docDeborde: document.documentElement.scrollWidth > innerWidth + 1 };
   });
-  // (9 déc., maquette v4 23 VALIDÉE) la carte du compte, « Outils » (Photos · Stock · Favoris · E-mails · Automatismes · Extension)
-  // puis « Aide » (Une question · À distance · Communauté), TROIS par rangée.
-  const CLES_V4 = ['preparer-photos', 'garage', 'favoris-ext', 'emails', 'automatisations-ext', 'extension', 'question', 'adistance', 'communaute'];
-  dit(o4 && o4.carte && o4.groupes.join(',') === 'gestion,aide' && JSON.stringify(o4.cles) === JSON.stringify(CLES_V4) && o4.cols === 3 && !o4.petites && !o4.deborde && !o4.docDeborde && !o4.coupes.length,
-    `O4 ${t} : Menu = carte du compte + Outils · Aide (maquette 23), trois colonnes, tuiles ≥ 56, rien ne déborde ni n’est coupé`, o4);
+  // (31 déc., Julien : « mieux trier, mieux ranger » ; « Brancher VRM, enlève ça ») QUATRE GROUPES : Vendre · Gérer · VRM travaille
+  // pour toi · Aide et comptes ; « Brancher VRM » n'y est plus, les deux scanners sont UNE tuile.
+  const CLES_V4 = ['preparer-photos', 'publications', 'favoris-ext', 'scanner', 'garage', 'emails', 'automatisations-ext', 'ia', 'messites', 'question', 'adistance', 'communaute'];
+  dit(o4 && o4.carte && o4.groupes.join(',') === 'vendre,gestion,auto,aide' && JSON.stringify(o4.cles) === JSON.stringify(CLES_V4) && o4.cols === 2 && !o4.petites && !o4.deborde && !o4.docDeborde && !o4.coupes.length,
+    `O4 ${t} : Menu = carte du compte + Vendre · Gérer · VRM travaille · Aide et comptes, deux colonnes sans trou, tuiles ≥ 56, rien ne déborde ni n’est coupé`, o4);
   if (!sombre) await pg.screenshot({ path: path.join(SHOTS, '390-menu.png') }); else await pg.screenshot({ path: path.join(SHOTS, '390-menu-sombre.png') });
   const tuilesVues = o4 ? o4.cles : [];
   // O4b (9 déc., maquette v4 23) le bas du Menu : les montants (et les interrupteurs du direct) ; le thème, la langue et la

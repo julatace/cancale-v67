@@ -118,9 +118,20 @@ const lire = (pg) => pg.evaluate(() => {
     navs: (f.querySelector('[data-fv-navigateurs]') || { getAttribute: () => null }).getAttribute('data-fv-navigateurs'), large: document.documentElement.scrollWidth - innerWidth };
 });
 
+// Le monde et le navigateur, partagés avec voyant-gestes.cjs.
+async function ouvrirMonde() {
+  if (!pw || !fs.existsSync(path.join(DIST0, 'index.html'))) { console.log(`❌ Playwright ou build absent (${DIST0})`); process.exit(1); }
+  M = monde({ tls: certificat(TMP), port: PORT, dist: DIST0, comptes: {}, journal: [] });
+  M.USERS.set(U.email, { id: U.id, email: U.email, mdp: U.mdp });
+  await M.ecouter();
+  const nav = await pw.chromium.launch({ executablePath: CHROME, headless: true, args: ['--no-sandbox', '--no-proxy-server', '--ignore-certificate-errors', `--host-resolver-rules=${regles()}`, '--use-angle=swiftshader'] });
+  return { M, nav, fermer: async () => { await nav.close().catch(() => {}); try { M.fermer && M.fermer(); } catch (_) {} try { fs.rmSync(TMP, { recursive: true, force: true }); } catch (_) {} } };
+}
+
 const ATTENDU = { eteint: ['eteint', 'ordinateur'], marche: ['marche', null], autre: ['autre-vrm', 'brancher'], retard: ['retard', 'maj'], jamais: ['jamais', null], arret: ['arret', 'reprendre'], navigateurs: ['marche', null] };
 const FORMES = (process.env.FORMES || '390,1440').split(','), SCEN = (process.env.SCENARIOS || Object.keys(ATTENDU).join(',')).split(',');
-(async () => {
+if (require.main !== module) module.exports = { fs, path, C11, ACTIF, AUTRE, APP, VER, U, CAPT, semer, contexte, attendreQue, photo, defile, attendre, ouvrirMonde };
+else (async () => {
   if (!pw) { console.log('❌ Playwright introuvable'); process.exit(1); }
   if (!fs.existsSync(path.join(DIST0, 'index.html'))) { console.log(`❌ pas de build dans ${DIST0}`); process.exit(1); }
   M = monde({ tls: certificat(TMP), port: PORT, dist: DIST0, comptes: {}, journal: [] });

@@ -62,10 +62,10 @@ function juger() {
   // ── F3 ──
   const at = lire('src/atelier/Atelier.jsx');
   const vide = [...at.matchAll(/<(\w+)\s+([^>]*data-atv-vide=""[^>]*)>/g)].map((m) => ({ balise: m[1], attrs: m[2] }));
-  const bouton = vide.find((v) => v.balise === 'button'), label = vide.find((v) => v.balise === 'label');
-  const iLabel = label ? at.indexOf(label.attrs) : -1, finLabel = iLabel >= 0 ? at.indexOf('</label>', iLabel) : -1, dansLabel = iLabel >= 0 ? at.slice(iLabel, finLabel) : '';
-  dit(!!bouton && /onClick=\{ouvrirViseur\}/.test(bouton.attrs) && !!label && /<input type="file"[^>]*capture="environment"/.test(dansLabel) && vide.every((v) => /data-stu-geste="prendre"/.test(v.attrs)),
-    'F3 la grande case « Prendre les photos » est un vrai bouton : le viseur, sinon l’appareil photo (le même geste « prendre »)', vide);
+  // (31 déc., écran blanc de Julien) UNE case, le viseur : il s'ouvre toujours et, sans caméra, propose la photothèque. Le repli par
+  // l'appareil du téléphone (`capture`) est parti : il rendait parfois une page blanche.
+  dit(vide.length === 1 && vide[0].balise === 'button' && /onClick=\{ouvrirViseur\}/.test(vide[0].attrs) && /data-stu-geste="prendre"/.test(vide[0].attrs) && !/<input[^>]*capture=/.test(at),
+    'F3 la grande case « Prendre les photos » est un vrai bouton : le viseur (jamais l’appareil du téléphone)', vide);
   const gestes = (/<div className="stu-gestes"[^>]*>([\s\S]*?)<BoutonFichier onFichiers=\{ajouter\}/.exec(at) || [])[1] || '';
   dit(/\{!n && !ordinateur \? null :/.test(gestes), 'F3 studio vide au téléphone : la pilule du haut n’est pas répétée (UNE entrée vers l’appareil)', gestes.slice(0, 200));
 
@@ -135,7 +135,7 @@ else {
   const M = [
     ['F1', 'src/parcoursNouveau/Demarrage.jsx', 'vis.montrees.map((e, i) => (', 'vis.montrees.map((e) => ({ e, i: aFaire.indexOf(e) })).map(({ e, i }) => ('],
     ['F2', 'src/Bienvenue.jsx', "{tr('bienvenue.passer')}", 'Passer'],
-    ['F3', 'src/atelier/Atelier.jsx', '{!n && !ordinateur ? null : cameraPossible()', '{cameraPossible()'],
+    ['F3', 'src/atelier/Atelier.jsx', '{!n && !ordinateur ? null : <Pilule', '{<Pilule'],
     ['F4', 'vinted-sync-extension/vrm-badge.js', "${esc(TU('mo_masquer'))}", 'Masquer ce résumé'],
     ['F4b', 'vinted-sync-extension/vrm-gestion.js', "bulle = [mois(m.ym) + DP() +", "bulle = [mois(m.ym) + ' : ' +"],
     ['F5', 'vinted-sync-extension/vrm-pages.js', "T(x.reste <= 1 ? 'iac_v_q_resteSur1' : 'iac_v_q_resteSur', { n: nb(x.reste), t: nb(x.t) })", "T('pg9_n_sur', { n: nb(x.u), m: nb(x.t) })"],

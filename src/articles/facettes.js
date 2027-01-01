@@ -11,8 +11,9 @@
 //  Les sections se combinent en ET, les valeurs d'une section en OU. Le nombre d'une valeur = les articles qu'on verrait en
 //  la cochant, les autres sections gardées (le nombre dit sa liste). Module PUR : aucune lecture, aucune écriture.
 // ══════════════════════════════════════════════════════════════════════════
+import { rangerTailles, comparerRangees } from '../famillesTaille.js';   // (31 déc.) une taille se range par FAMILLE (catégorie lue)
 export const NON = '__nr';
-export const SECTIONS = ['marque', 'taille', 'couleur'];
+export const SECTIONS = ['marque', 'taille', 'couleur', 'etat'];   // (31 déc.) `etat` : proposé seulement à qui vend des livres, jeux, déco…
 export const CLE_FACETTES = 'vrm_annonces_facettes';   // localStorage : une commodité de CE lecteur (try/catch partout)
 const ORDRE_SITES = ['vinted', 'leboncoin', 'ebay', 'vestiaire'];
 
@@ -36,18 +37,25 @@ export function valeursArticle(a) {
     const c = [...arr(x && x.couleurs), x && x.couleur].map(propre).filter(Boolean);
     if (c.length) { couleurs = [...new Map(c.map((v) => [cleValeur(v), v])).values()]; break; }
   }
-  return { marque: premier('marque'), taille: premier('taille'), couleur: couleurs };
+  return { marque: premier('marque'), taille: premier('taille'), couleur: couleurs, etat: premier('condition') };
 }
 
 // Les valeurs de chaque article, une fois : Map cle → { marque: [cle], taille: [cle], couleur: [cle] } et les libellés vus.
-export function indexer(articles) {
+// `familleDe(a)` → [famille, nom] | null (src/famillesTailleLecture.js) : la catégorie LUE de l'article ; absent ⇒ aucune n'est lue.
+export function indexer(articles, { familleDe = null } = {}) {
   const parArticle = new Map();
-  const vus = { marque: new Map(), taille: new Map(), couleur: new Map() };   // cle → Map(écriture → nombre)
+  const R = rangerTailles(arr(articles).filter((a) => a && a.cle != null).map((a) => ({ cle: a.cle, taille: valeursArticle(a).taille, famille: familleDe ? familleDe(a) : null })));
+  const rangees = new Map();   // clé de taille → { sec, libelle, categorie } (la section et le nom d'une valeur)
+  const vus = { marque: new Map(), taille: new Map(), couleur: new Map(), etat: new Map() };   // cle → Map(écriture → nombre)
   for (const a of arr(articles)) {
     if (!a || a.cle == null) continue;
     const v = valeursArticle(a);
     const ent = {};
+    const rt = R.de.get(a.cle);
+    ent.taille = [rt.cle]; ent.tailleNue = rt.nu;   // un choix rangé avant les familles (« 42 ») vaut pour cette taille, où qu'elle soit
+    if (!rt.non) { if (!rangees.has(rt.cle)) rangees.set(rt.cle, { sec: rt.sec, categorie: rt.categorie }); const m = vus.taille; if (!m.has(rt.cle)) m.set(rt.cle, new Map()); const w = m.get(rt.cle); w.set(rt.libelle, (w.get(rt.libelle) || 0) + 1); }
     for (const s of SECTIONS) {
+      if (s === 'taille') continue;
       const l = s === 'couleur' ? v.couleur : (v[s] ? [v[s]] : []);
       ent[s] = l.length ? l.map(cleValeur) : [NON];
       for (const brut of l) { const k = cleValeur(brut); if (!vus[s].has(k)) vus[s].set(k, new Map()); const m = vus[s].get(k); m.set(brut, (m.get(brut) || 0) + 1); }
@@ -64,14 +72,14 @@ export function indexer(articles) {
       libelles[s].set(k, best);
     }
   }
-  return { parArticle, libelles };
+  return { parArticle, libelles, rangees, sections: R.sections, multi: R.multi, nonLues: R.nonLues };
 }
 
 // Le choix retenu, nettoyé : { marque: [cle], taille: [cle], couleur: [cle] } (chaînes courtes, sans doublon).
 export function choixPropre(c) {
   const o = c && typeof c === 'object' ? c : {};
   const out = {};
-  for (const s of SECTIONS) out[s] = [...new Set(arr(o[s]).filter((x) => typeof x === 'string' && x.length > 0 && x.length <= 80))].slice(0, 200);
+  for (const s of SECTIONS) out[s] = [...new Set(arr(o[s]).filter((x) => typeof x === 'string' && x.length > 0 && x.length <= 80).map((x) => (s === 'taille' ? x.replace(/(\d)\.(\d{1,2})$/, '$1,$2') : x)))].slice(0, 200);
   return out;
 }
 export const choixVide = (c) => SECTIONS.every((s) => !arr(c && c[s]).length);
@@ -84,7 +92,7 @@ function passe(ent, choix, sauf = '') {
   for (const s of SECTIONS) {
     if (s === sauf) continue;
     const vou = arr(choix[s]); if (!vou.length) continue;
-    if (!ent[s].some((k) => vou.includes(k))) return false;
+    if (!ent[s].some((k) => vou.includes(k)) && !(s === 'taille' && ent.tailleNue !== NON && vou.includes(ent.tailleNue))) return false;
   }
   return true;
 }
@@ -95,11 +103,8 @@ export function filtrerFacettes(articles, choix, index) {
   return arr(articles).filter((a) => a && passe(idx.parArticle.get(a.cle), c));
 }
 
-// Une taille se range par son nombre (« 38 », « 42,5 », « EU 44 ») ; sans nombre, par ordre alphabétique, après.
-const nombreTaille = (t) => { const m = /(\d+(?:[.,]\d+)?)/.exec(String(t || '')); return m ? parseFloat(m[1].replace(',', '.')) : null; };
-
 // Les options de chaque section pour `articles` (la liste AVANT ces filtres) : [{ cle, libelle, n }] ; « Non renseignée » à la fin
-// (seulement si un article l'est). Marque et couleur : les plus nombreuses d'abord ; taille : par nombre.
+// (seulement si un article l'est). Marque et couleur : les plus nombreuses d'abord ; taille : par famille, chacune dans son ordre (src/famillesTaille.js).
 export function optionsFacettes(articles, choix, index) {
   const c = choixPropre(choix);
   const idx = index || indexer(articles);
@@ -114,7 +119,7 @@ export function optionsFacettes(articles, choix, index) {
     for (const k of c[s]) if (!n.has(k)) n.set(k, 0);
     const libelle = (k) => (k === NON ? '' : idx.libelles[s].get(k) || k);
     let l = [...n.entries()].filter(([k]) => k !== NON).map(([k, x]) => ({ cle: k, libelle: libelle(k), n: x }));
-    if (s === 'taille') l.sort((x, y) => { const a = nombreTaille(x.libelle), b = nombreTaille(y.libelle); return (a == null) - (b == null) || (a != null && b != null && a - b) || x.libelle.localeCompare(y.libelle, 'fr', { numeric: true }); });
+    if (s === 'taille') { const de = (k) => (idx.rangees && idx.rangees.get(k)) || { sec: 'autres', categorie: false }; l = l.map((o) => ({ ...o, sec: de(o.cle).sec, categorie: de(o.cle).categorie })).sort(comparerRangees); }
     else l.sort((x, y) => (y.n - x.n) || x.libelle.localeCompare(y.libelle, 'fr'));
     if (n.has(NON)) l.push({ cle: NON, libelle: '', n: n.get(NON), non: true });
     out[s] = l;

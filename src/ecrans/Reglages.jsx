@@ -1,4 +1,5 @@
 import { ouvrirCompleter as ouvrirCompleterMini } from '../completer/porte.js';   // (29 déc., revue automatisations n° 16) « Articles sans prix mini »
+import { poserPushIci, usePushIci, recoitRien, avecDelai } from '../notifications/iciEtat.js';   // (31 déc., revue)
 import { MQ_CONTENU_LARGE, MQ_TELEPHONE } from '../coque.js';
 import { plateformeCachee, filtrerVisibles } from '../plateformesVisibles.js';   // (30 déc., lancement) Leboncoin et Vestiaire cachés à l'écran
 import { useBaseKO } from '../baseJoignable.js';   // (25 déc., etats-erreur) sous la panne globale, le bloc « N réglages n'ont pas pu être lus » se tait (la carte le dit déjà, §7 une fois)
@@ -2223,6 +2224,7 @@ function PushPrefsSetting({ comptes, onMuets }) {
   const totalChoix = famillesChoix().length;
   const nChoix = prefs ? nombreActivesChoix(prefs) : 0;
   const n = nChoix;
+  const ici = usePushIci();   // abonné ici ? sinon rien n'est « activé » (31 déc., revue)
   return (
     <>
     <details style={{border:`1px solid ${C.border}`,background:C.card,borderRadius:12,padding:'10px 14px'}} onToggle={(e) => setOuvert(e.currentTarget.open)}>
@@ -2232,7 +2234,7 @@ function PushPrefsSetting({ comptes, onMuets }) {
           <div style={{fontSize:12,color:C.muted,marginTop:2,lineHeight:1.4}}>
             {enCours ? tr('l13.np.chargement')
               : pasLu ? <span style={{display:'inline-block',fontSize:11,fontWeight:600,color:C.muted,background:C.bg,border:`1px solid ${C.border}`,borderRadius:999,padding:'2px 9px'}}>{REGLAGE_PAS_LU}</span>
-              : tr('l13.np.nSur', { n, total: totalChoix })}
+              : recoitRien(ici) ? tr('notifIci.prets', { n }) : tr('l13.np.nSur', { n, total: totalChoix })}
             {/* §7 (revue du 11 oct.) : déplié, le bloc dessous dit tout — le résumé se tait. */}
             {muets && muets.length > 0 && !ouvert && (
               <div style={{color:C.warn,fontWeight:600,marginTop:3}} data-resume-muets={muets.length}>
@@ -2256,7 +2258,7 @@ function PushPrefsSetting({ comptes, onMuets }) {
           <Icon name="bell2" size={17}/>
           <span style={{flex:1,minWidth:0}}>
             <b style={{display:'block',fontSize:14,fontWeight:600}}>{tr('notifChoix.reglage.lib')}</b>
-            <small style={{display:'block',fontSize:12,color:C.muted}} data-notif-choix-compte={prefs ? nChoix : ''}>{prefs ? tr('notifChoix.nSur', { n: nChoix, total: totalChoix }) : tr('notifChoix.reglage.desc')}</small>
+            <small style={{display:'block',fontSize:12,color:C.muted}} data-notif-choix-compte={prefs ? nChoix : ''}>{prefs ? (recoitRien(ici) ? tr('notifIci.prets', { n: nChoix }) : tr('notifChoix.nSur', { n: nChoix, total: totalChoix })) : tr('notifChoix.reglage.desc')}</small>
           </span>
           <Icon name="chevron" size={16}/>
         </button>
@@ -6836,6 +6838,7 @@ function PushSetting() {
   // (1er nov.) Les consignes Vercel/VAPID : au propriétaire de l'installation seul.
   const proprio = useEstProprietaire();
   const [state, setState] = useState('checking'); // checking | unsupported | off | on | busy
+  useEffect(() => { poserPushIci(state); }, [state]);   // (31 déc.) ce que CE téléphone reçoit, dit partout pareil
   const [msg, setMsg] = useState(null);
   const [srv, setSrv] = useState(null);   // ce que le SERVEUR dit de lui-même
   // (5 nov.) « Installer VRM sur l'iPhone » : iPhone + Safari + pas installée + pas fermé (src/guideIphone.js).
@@ -6863,7 +6866,7 @@ function PushSetting() {
   useEffect(() => { (async () => {
     if (!('serviceWorker' in navigator) || !('PushManager' in window) || typeof Notification === 'undefined') { setState('unsupported'); return; }
     try {
-      const reg = await navigator.serviceWorker.ready;
+      const reg = await avecDelai(navigator.serviceWorker.ready);   // (31 déc.) jamais un bouton gris sans fin
       let sub = await reg.pushManager.getSubscription();
       if (sub && !memeCle(sub)) {
         // Abonnement périmé : on le remplace tout seul, sans rien demander.
@@ -6960,7 +6963,7 @@ function PushSetting() {
 
   return (
     <div style={{border:`1px solid ${C.border}`,background:C.card,borderRadius:12,padding:'12px 14px'}}>
-      <div style={{fontSize:13,fontWeight:600,color:C.text,marginBottom:4}}>{tr('l13.ps.titre')}</div>
+      <div style={{fontSize:state==='off'?16:13,fontWeight:600,color:C.text,marginBottom:4}} data-push-ici={state}>{tr(state==='off' ? 'notifIci.rien' : state==='on' ? 'notifIci.ok' : 'l13.ps.titre')}</div>
       <div style={{fontSize:12,color:C.muted,marginBottom:10,lineHeight:1.4}}>
         {tr('l13.ps.sous')}
         {/* (5 nov.) Sur un iPhone dans Safari, le guide illustré le dit (une phrase, une fois — §7). */}

@@ -229,7 +229,7 @@ const proche = (a, b) => (a == null && b == null) || (a != null && b != null && 
   dit(!/\bsave\(|localStorage|fetch\(/.test(cl), 'src/clotureAnnee.js : aucune écriture ni lecture réseau');
   const saves = (jsx.match(/\bsave\(/g) || []).length;
   dit(saves === 2 && /const finir = async \(\) => \{[\s\S]*?askConfirm[\s\S]*?save\(CLE_CLOTURE/.test(jsx) && /const rouvrir = \(\) => \{[^\n]*save\(CLE_CLOTURE/.test(jsx), 'l’écran n’écrit que dans « J’ai fini » (confirmé) et « Rouvrir »', String(saves));
-  dit(/REGLES_CLOTURE = \{ caAnnee, declarationRevenus, jaugeSeuils, dac7ParPlateforme, montantPeriodeUrssaf, moisDeclare, beneficeDesJours, moisCouvert: moisCouvertParPublication \}/.test(jsx), 'l’écran passe les règles des propriétaires (aucun calcul à part)');
+  dit(/REGLES_CLOTURE = \{ caAnnee, declarationRevenus, jaugeSeuils, dac7ParPlateforme, montantPeriodeUrssaf: montantAPayerUrssaf, moisDeclare, beneficeDesJours, moisCouvert: moisCouvertParPublication \}/.test(jsx), 'l’écran passe les règles des propriétaires (aucun calcul à part)');
   dit(!/\.reduce\(/.test(jsx), 'l’écran ne somme rien lui-même');
   dit(!/encaiss/i.test(jsx + cl), 'jamais « encaissé »');
   dit(/<ClotureAnnee portes=\{portesCloture\(\{ onNav \}\)\} \/>/.test(sansCommentaires(SRC.compta)), 'la liste est montée dans Argent → Déclarer');

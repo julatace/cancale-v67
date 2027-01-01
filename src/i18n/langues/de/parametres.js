@@ -75,7 +75,7 @@ export default {
   "pm6.d.securite-comptes": "Wie ein Mensch, nie in Serie",
   "pm6.d.discretion": "Tageslimit, Konto für Konto",
   "pm6.d.vacances": "Konten pausieren, dann wieder öffnen",
-  "pm6.d.santecomptes": "Bewertung, Versand, Stornos, Moderation",
+  "pm6.d.santecomptes": "Bewertung, Versand, Stornos",
   "pm6.d.imprimante": "Das Papier, für die richtige Größe",
   "pm6.d.carte-merci": "Zum Beilegen ins Paket",
   "pm6.d.numeros": "Das Format der nächsten Nummern",

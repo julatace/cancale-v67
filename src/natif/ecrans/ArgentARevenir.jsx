@@ -12,6 +12,7 @@ import React from 'react';
 import { tr, monnaie, date as dateFmt } from '../../i18n/index.js';
 import { Carte, Rangee, Pourquoi, Feuille } from '../index.js';
 import { argentARevenir, CLE_PUB_A_REVENIR, EVT_A_REVENIR } from '../../argentARevenir.js';
+import { useCalculsVite } from '../../abonnement/calculsVite.js';
 import './stats.css';
 
 const euros = (c) => (c == null ? '—' : monnaie(c / 100));
@@ -28,27 +29,29 @@ function Etapes({ x }) {
 }
 
 // Le total, une phrase : « 38,00 € · 1 colis reparti… » ou « au moins … · 1 prix pas lu ».
-export function phraseTotal(T) {
+// (31 déc.) `sansSomme` : hors offre, un total de PLUSIEURS colis est une somme (dès Pro) ; un seul, c'est son détail, il reste.
+export function phraseTotal(T, sansSomme = false) {
   if (!T) return '';
   if (!T.n) return '';
   const m = T.eurC == null ? '—' : T.pasSu ? tr('rv.auMoins', { m: euros(T.eurC) }) : euros(T.eurC);
-  return [m, tr('rv.sous', { n: T.n }), T.pasSu ? tr('rv.pasSu', { n: T.pasSu }) : ''].filter(Boolean).join(' · ');
+  return [sansSomme && T.n > 1 ? '' : m, tr('rv.sous', { n: T.n }), T.pasSu ? tr('rv.pasSu', { n: T.pasSu }) : ''].filter(Boolean).join(' · ');
 }
 
 // suivis : les lignes de `suiviRetourAchat` (+ `o`, l'achat) · undefined en lecture · null pas su.
 // titreDe(o), lienDe(o) : le titre et la conversation de LA commande.
 export default function ArgentARevenir({ suivis, titreDe = (o) => (o && o.title) || '', lienDe = () => '', maintenant = Date.now() }) {
+  const ferme = useCalculsVite() !== true;
   if (suivis === undefined || suivis === null) return null;   // la liste ne se montre que LUE (le total d'Argent dit « pas su »)
   const depuis = maintenant - 30 * 86400000;
   const T = argentARevenir(suivis, { depuis });
   const vus = suivis.filter((x) => x.etat !== 'rembourse' || (x.rembourse.at != null ? x.rembourse.at >= depuis : x.retourAt != null && x.retourAt >= depuis))
     .sort((a, b) => (a.etat === 'rembourse') - (b.etat === 'rembourse') || (b.retourAt || 0) - (a.retourAt || 0));
   if (!vus.length) return null;
-  const sous = [phraseTotal(T), T.revenus.n ? tr('rv.revenus', { n: T.revenus.n, m: euros(T.revenus.eurC) }) : ''].filter(Boolean).join(' · ');
+  const sous = [phraseTotal(T, ferme), T.revenus.n && !(ferme && T.revenus.n > 1) ? tr('rv.revenus', { n: T.revenus.n, m: euros(T.revenus.eurC) }) : ''].filter(Boolean).join(' · ');
   return (
     <Carte className="n-rv" titre={tr('rv.titre')} sousTitre={sous}
       action={<Pourquoi>{tr('rv.pourquoi')}</Pourquoi>}
-      attrs={{ 'data-rv': '', 'data-rv-n': String(T.n), 'data-rv-eur': T.eurC == null ? '' : String(T.eurC), 'data-rv-pas-su': String(T.pasSu), 'data-rv-revenus': String(T.revenus.n) }}>
+      attrs={{ 'data-rv': '', 'data-rv-n': String(T.n), 'data-rv-eur': T.eurC == null || (ferme && T.n > 1) ? '' : String(T.eurC), 'data-rv-pas-su': String(T.pasSu), 'data-rv-revenus': String(T.revenus.n) }}>
       {vus.map((x) => {
         const attendu = x.etat === 'rembourse' ? null : x.attenduC;
         const dates = [x.retourAt != null ? tr('rv.repartiLe', { d: jourCourt(x.retourAt) }) : '',
@@ -73,13 +76,14 @@ export default function ArgentARevenir({ suivis, titreDe = (o) => (o && o.title)
 // Rien à dire ⇒ rien ; pas su (null) ⇒ rien ici (Argent dit « pas su ») — jamais « 0 € » pour une valeur inconnue.
 export function ArgentARevenirCourt({ suivis, titreDe, lienDe, photoDe = () => '', Photo = null, ordi = false, maintenant = Date.now() }) {
   const [ouverte, setOuverte] = React.useState(false);
+  const ferme = useCalculsVite() !== true;
   if (suivis === undefined || suivis === null) return null;
   const depuis = maintenant - 30 * 86400000;
   const T = argentARevenir(suivis, { depuis });
   const vus = suivis.filter((x) => x.etat !== 'rembourse' || (x.rembourse.at != null ? x.rembourse.at >= depuis : x.retourAt != null && x.retourAt >= depuis))
     .sort((a, b) => (a.etat === 'rembourse') - (b.etat === 'rembourse') || (b.retourAt || 0) - (a.retourAt || 0));
   if (!vus.length) return null;
-  const val = T.n ? (T.eurC == null ? '—' : T.pasSu ? tr('rv.auMoins', { m: euros(T.eurC) }) : euros(T.eurC)) : euros(T.revenus.eurC);
+  const val = ferme && (T.n || T.revenus.n) > 1 ? '' : T.n ? (T.eurC == null ? '—' : T.pasSu ? tr('rv.auMoins', { m: euros(T.eurC) }) : euros(T.eurC)) : euros(T.revenus.eurC);
   // Au téléphone, UN colis : son état en clair (« Reparti chez le vendeur », la maquette) — la ligne tient sans être coupée.
   const sous = T.n === 1 && !ordi ? tr('av3.rv.unReparti') : T.n ? tr('rv.sous', { n: T.n }) : tr('rv.recu');
   const premier = vus[0];
@@ -87,7 +91,7 @@ export function ArgentARevenirCourt({ suivis, titreDe, lienDe, photoDe = () => '
   return (
     <>
       <button type="button" className={'av3-rv' + (ordi ? ' av3-rv-ordi' : '')} onClick={() => setOuverte(true)} aria-haspopup="dialog" aria-expanded={ouverte ? 'true' : 'false'}
-        aria-label={[tr('rv.titre'), val, sous].join(' · ')} data-rv-court="" data-rv-n={String(T.n)} data-rv-eur={T.n ? (T.eurC == null ? '' : String(T.eurC)) : ''}>
+        aria-label={[tr('rv.titre'), val, sous].filter(Boolean).join(' · ')} data-rv-court="" data-rv-n={String(T.n)} data-rv-eur={T.n && val ? (T.eurC == null ? '' : String(T.eurC)) : ''}>
         {!ordi ? <span className="av3-rv-photo" aria-hidden="true">{src && Photo ? Photo(src) : null}</span> : null}
         <span className="av3-rv-textes" aria-hidden="true">
           <span className="av3-rv-k">{tr('rv.titre')}</span>

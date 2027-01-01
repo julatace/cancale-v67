@@ -3,25 +3,28 @@
 .n-cg { container-type: inline-size; display: flex; flex-direction: column; gap: 12px; margin: 0 0 8px; color: var(--n-encre); }
 .n-cg-tete { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; }
 .n-cg-titre-l { display: flex; align-items: baseline; gap: 10px; min-width: 0; }
-.n-cg-tete h2 { margin: 0; font: 700 20px/26px var(--n-police, system-ui); letter-spacing: -.01em; }
+html body .n-cg .n-cg-tete.n-cg-tete h2 { margin: 0; font: 700 20px/26px var(--n-police, system-ui) !important; letter-spacing: -.01em; }
 .n-cg-periode { color: var(--n-encre-2); font: 400 13px/18px var(--n-police, system-ui); }
 .n-cg-comptes { display: inline-flex; align-items: center; gap: 8px; min-height: 32px; padding: 0 12px 0 6px; border: 1px solid var(--n-accent-bord, var(--n-bord)); border-radius: 16px; color: var(--n-accent); font: 600 13px/18px var(--n-police, system-ui); }
 .n-cg-avatars { display: inline-flex; }
 .n-cg-av { display: inline-flex; margin-left: -6px; border-radius: 50%; box-shadow: 0 0 0 2px var(--n-fond); } .n-cg-av:first-child { margin-left: 0; }
-.n-cg-grille { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
-@container (min-width: 640px) { .n-cg-grille { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
-.n-cg-tuile { appearance: none; display: flex; flex-direction: column; justify-content: space-between; gap: 6px; min-width: 0; min-height: 44px; aspect-ratio: 1 / 1; padding: 14px; text-align: left;
-  border: 1px solid var(--n-bord); border-radius: 12px; background: var(--n-carte); color: inherit; font: inherit; cursor: pointer; transition: border-color .15s ease, transform .09s ease; }
-@container (min-width: 640px) { .n-cg-tuile { aspect-ratio: 2.2 / 1; padding: 16px 18px; } }
-.n-cg-tuile:hover { border-color: var(--n-bord-controle, var(--n-bord)); }
-.n-cg-tuile:active { transform: scale(.98); }
-.n-cg-tuile:focus-visible { outline: 2px solid var(--n-accent); outline-offset: 2px; }
-.n-cg-tuile[aria-expanded="true"] { border-color: var(--n-accent); box-shadow: inset 0 0 0 1px var(--n-accent); }
+.n-cg-grille { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1px; overflow: hidden; border: 1px solid var(--n-bord); border-radius: 12px; background: var(--n-bord); }
+@container (min-width: 640px) { .n-cg-grille { grid-template-columns: repeat(4, minmax(0, 1fr)); } .n-cg-groupe[data-cg-groupe="argent"] .n-cg-tuile { grid-column: span 2; } }
+/* (31 déc., revue n° 19) deux groupes nommés, des cases basses à filet : le premier graphique tient sous elles au téléphone. */
+.n-cg-groupe { display: flex; flex-direction: column; gap: 8px; } .n-cg-groupe h3 { margin: 0; color: var(--n-encre-2); font: 600 13px/18px var(--n-police, system-ui); }
+.n-cg-mot small { margin-left: 6px; font: 400 12px/16px var(--n-police, system-ui); }
+.n-cg-tuile { appearance: none; display: flex; flex-direction: column; justify-content: space-between; gap: 2px; min-width: 0; min-height: 92px; padding: 12px 14px; text-align: left;
+  border: 0; border-radius: 0; background: var(--n-carte); color: inherit; font: inherit; cursor: pointer; transition: background-color .15s ease; }
+@container (min-width: 640px) { .n-cg-tuile { min-height: 104px; padding: 14px 18px; } }
+@media (hover: hover) { .n-cg-tuile:hover { background: var(--n-bord) !important; } }
+.n-cg-tuile:active { background: var(--n-bord) !important; }
+.n-cg-tuile:focus-visible { outline: 2px solid var(--n-accent); outline-offset: -2px; }
+.n-cg-tuile[aria-expanded="true"] { box-shadow: inset 0 0 0 2px var(--n-accent); }
 .n-cg-mot { color: var(--n-encre-2); font: 600 13px/18px var(--n-police, system-ui); }
 .n-cg-chiffre { display: flex; flex-direction: column; min-width: 0; }
 .n-cg-chiffre small { color: var(--n-encre-2); font: 400 12px/16px var(--n-police, system-ui); }
-.n-cg-chiffre b { font: 700 26px/32px var(--n-police, system-ui); letter-spacing: -.02em; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
-@container (min-width: 640px) { .n-cg-chiffre b { font-size: 30px; line-height: 36px; } }
+.n-cg-chiffre b { font: 700 22px/28px var(--n-police, system-ui); letter-spacing: -.02em; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+@container (min-width: 640px) { .n-cg-chiffre b { font-size: 26px; line-height: 32px; } }
 .n-cg-tuile[data-cg-etat="passu"] .n-cg-chiffre b { color: var(--n-encre-2); }
 .n-cg-sous { color: var(--n-encre-2); font: 400 12.5px/17px var(--n-police, system-ui); font-variant-numeric: tabular-nums; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 .n-cg-detail { display: flex; flex-direction: column; gap: 10px; padding: 14px 16px; border: 1px solid var(--n-bord); border-radius: 12px; background: var(--n-carte); }
@@ -37,4 +40,10 @@
 .n-cg-liste { align-self: flex-start; min-height: 44px; padding: 0 14px; border: 1px solid var(--n-bord-controle, var(--n-bord)); border-radius: 8px; background: transparent; color: var(--n-encre); font: 600 13.5px/18px var(--n-police, system-ui); cursor: pointer; }
 :root[data-theme="dark"] .n-cg-tuile, :root[data-theme="dark"] .n-cg-detail { background: #17171A; border-color: #26262A; }
 :root[data-theme="dark"] .n-cg-av { box-shadow: 0 0 0 2px #0B0B0D; }
-@media (prefers-reduced-motion: reduce) { .n-cg-tuile { transition: none; } .n-cg-tuile:active { transform: none; } }
+@media (prefers-reduced-motion: reduce) { .n-cg-tuile { transition: none; } }
+.n-cg-echec { display: flex; align-items: center; gap: 12px; margin: 10px 0 0; color: var(--n-encre-2); font: 400 13.5px/18px var(--n-police, system-ui); }
+.n-cg-echec > .n-cg-liste { align-self: center; }
+/* (31 déc., revue) « VRM calcule… » : le mot respire, la case ne bouge pas. */
+.n-cg-sous[data-cg-calcule] { animation: n-cg-calcule 1.6s ease-in-out infinite alternate; }
+@keyframes n-cg-calcule { from { opacity: 1; } to { opacity: .55; } }
+@media (prefers-reduced-motion: reduce) { .n-cg-sous[data-cg-calcule] { animation: none; } }

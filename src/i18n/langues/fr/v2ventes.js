@@ -41,7 +41,7 @@ export default {
   "v2v.vendue": {"one": "vendue il y a {n} j", "other": "vendue il y a {n} j"},
   "v2v.vendueAujourdhui": "vendue aujourd’hui",
   "v2v.vendueHier": "vendue hier",
-  "v2v.erreur": "Tes ventes Vinted n’ont pas pu être lues : rien n’est perdu, réessaie dans un instant.",
+  "v2v.erreur": "Tes ventes n’ont pas pu être lues : rien n’est perdu, réessaie dans un instant.",
   "v2s.n": {"one": "{n} sélectionnée", "other": "{n} sélectionnées"},
   "v2s.tout": "Tout · {n}",
   "v2s.autres": "Autres actions",

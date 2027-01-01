@@ -107,7 +107,7 @@ export const FICHES_AIDE = [
   { id: 'argent-benefice', ecran: 'compta', q: 'Voir mon bénéfice du mois', etapes: ['Ouvre Argent.', 'Le bénéfice est en tête.', '« Au moins » : un prix d’achat manque.'], aller: { lien: '?tab=argent' }, mots: ['benefice', 'gagne', 'marge', 'mois', 'argent'] },
   { id: 'stats-meilleur', ecran: 'dashboard', q: 'Voir ce qui se vend le mieux', etapes: ['Argent → Statistiques.', 'Choisis la période en haut.'], aller: { lien: '?tab=stats' }, mots: ['statistiques', 'stats', 'mieux', 'vend', 'meilleur', 'top'] },
   { id: 'stats-periode', ecran: 'dashboard', q: 'Changer la période des statistiques', etapes: ['Argent → Statistiques.', 'Choisis la période en haut : mois, année…'], aller: { lien: '?tab=stats' }, mots: ['periode', 'mois', 'annee', 'semaine', 'dates', 'changer'] },
-  { id: 'stats-ambre', ecran: 'dashboard', q: 'Comprendre un chiffre en ambre', etapes: ['L’ambre veut dire : un geste t’attend.', 'Touche le chiffre pour voir lequel.'], aller: { lien: '?tab=stats' }, mots: ['ambre', 'orange', 'couleur', 'jaune', 'chiffre'] },
+  { id: 'stats-tiret', ecran: 'dashboard', q: 'Comprendre un tiret « — »', etapes: ['Le tiret veut dire : VRM ne le sait pas encore.', 'Dessous, il dit ce qui manque.'], aller: { lien: '?tab=stats' }, mots: ['tiret', 'vide', 'manque', 'chiffre', 'ambre', 'couleur'] },
   { id: 'stats-prix-marche', ecran: 'dashboard', niveau: 'complet', q: 'Voir le prix du marché d’un modèle', etapes: ['Argent → Statistiques → Prix qui marche.', 'Cherche le modèle.'], aller: { lien: '?tab=prixmarche' }, mots: ['prix', 'marche', 'cote', 'modele', 'combien', 'vaut'] },
 
   // Paramètres

@@ -9,6 +9,8 @@
 // dans son onglet, avec tous ses garde-fous) ou par le panneau de l'extension de CE navigateur.
 import React from 'react';
 import { peutAgir, etatCompteAgir } from './peutAgir.js';
+import { horsLigneMaintenant } from '../horsLigneEtat.js';
+import { suivreHorsLigne } from '../porteHorsLigne.js';
 import { suiviTermine, delaiSuivi } from './suivi.js';
 
 let faits = null;
@@ -16,13 +18,16 @@ const abonnes = new Set();
 let version = 0;
 export function poserFaitsAgir(f) { faits = f && typeof f === 'object' ? f : null; version++; for (const a of abonnes) { try { a(); } catch (_) {} } }
 export function faitsAgir() { return faits; }
+// Le réseau tombe ou revient : chaque bouton se rejuge.
+const rejuger = () => { version++; for (const a of [...abonnes]) { try { a(); } catch (_) {} } };
+try { suivreHorsLigne(rejuger); if (typeof window !== 'undefined' && window.addEventListener) { window.addEventListener('online', rejuger); window.addEventListener('offline', rejuger); } } catch (_) {}
 const abonner = (fn) => { abonnes.add(fn); return () => abonnes.delete(fn); };
 const lireVersion = () => version;
 
 // Hors React (le pont, un geste lancé d'un gestionnaire) : la même règle sur les faits posés.
 export function agirMaintenant(site, compte, geste, par = '') {
   if (!faits) return { ok: false, lecture: true, raison: 'lecture', cle: 'agir.raison.lecture', vars: {}, geste: null };
-  return peutAgir({ ...faits, maintenant: Date.now() }, { site, compte, geste, par });
+  return peutAgir({ ...faits, horsLigne: horsLigneMaintenant(), maintenant: Date.now() }, { site, compte, geste, par });
 }
 
 // (1er déc., agir-connecte-partout) UN geste sur PLUSIEURS cibles (une sélection, une rangée de plusieurs annonces) :
@@ -58,11 +63,11 @@ export function usePeutAgir(site, compte, geste, par = '') {
   return agirMaintenant(site, compte, geste, par);
 }
 // (27 déc.) L'extension est-elle connectée à CE compte ? Pas su ⇒ non (hors React ; `useFaitsAgir` pour suivre).
-export const compteConnecteIci = (site, compte) => !!faits && compte != null && String(compte) !== '' && !etatCompteAgir({ ...faits, maintenant: Date.now() }, site, String(compte)).lecture;
+export const compteConnecteIci = (site, compte) => !!faits && compte != null && String(compte) !== '' && !etatCompteAgir({ ...faits, horsLigne: horsLigneMaintenant(), maintenant: Date.now() }, site, String(compte)).lecture;
 export function useCompteAgir(site, compte) {
   React.useSyncExternalStore(abonner, lireVersion, lireVersion);
   if (!faits) return { lecture: true, raison: { raison: 'lecture', cle: 'agir.raison.lecture', vars: {} } };
-  return etatCompteAgir({ ...faits, maintenant: Date.now() }, site, compte);
+  return etatCompteAgir({ ...faits, horsLigne: horsLigneMaintenant(), maintenant: Date.now() }, site, compte);
 }
 
 // ── L'ENVOI : un geste ⇒ une commande de la file « À distance » (le chemin d'extension existant). ─────────────

@@ -58,7 +58,6 @@ export default {
   "popups.panne.proprio.allerRestart": "direkt zur Schaltfläche Restart",
   "popups.panne.proprio.emails": "Bis das behoben ist, können eingehende Vinted-E-Mails nicht einsortiert werden.",
   "popups.panne.courte": "Prüfe deine Verbindung und lade die Seite neu.",
-  "popups.panne.recharger": "Neu laden",
   "popups.session.titre": "Deine Sitzung ist abgelaufen",
   "popups.session.texte": "Melde dich neu an: nichts geht verloren.",
   "popups.session.reconnecter": "Neu anmelden",

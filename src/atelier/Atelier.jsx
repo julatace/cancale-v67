@@ -3,8 +3,8 @@
 //
 //  UN parcours plein écran, du « + » :
 //   · PHOTOS « comme Vinted » : la grande photo, la BANDE de toutes les photos dessous (la 1re = la couverture, glisser pour
-//     ranger, ×). « Photo » = l'appareil photo NATIF du téléphone (`<input capture>` : une photo à la fois, AUCUN voyant de
-//     caméra allumé par VRM — plus de getUserMedia dans ce parcours) ; « Galerie » = plusieurs d'un coup.
+//     ranger, ×). « Photo » = la caméra DANS VRM (31 déc. : toutes les photos à la suite, téléphone compris ; plus jamais
+//     l'appareil du téléphone, qui demandait « Utiliser la photo » à chaque fois et rendait parfois une page blanche) ; « Galerie » = plusieurs d'un coup.
 //   · PLUSIEURS PAIRES d'un coup (100 photos, 10 articles) : le TRI en paquets (src/atelier/paquets.js : l'heure de prise +
 //     la ressemblance calculée sur l'appareil) ; les paquets en désaccord en tête « à revoir » ; déplacer, fusionner, séparer,
 //     retirer ; RIEN n'est créé avant SON « Valider » (§5 : une proposition, jamais une identité).
@@ -46,7 +46,8 @@ import { regrouper, signatureCouleurs, heureExif, deplacerPhoto, separerPhoto, r
 import PublierAtelier from './Publier.jsx';
 import { useFeuilleReprise } from '../reprise/useReprise.js';   // (15 déc.) l'article en préparation revient après un rechargement
 // (11 déc., studio-photo-11dec) LE STUDIO : le viseur, l'enregistrement du dossier, la gravure du filigrane, le choix d'un dossier.
-import { Viseur, FeuilleEnregistrer, Gravure, Parcours, ChoixDossier, cameraPossible } from './Studio.jsx';
+import { Viseur, FeuilleEnregistrer, Gravure, Parcours, ChoixDossier } from './Studio.jsx';
+import { Miniature } from './miniature.jsx';
 const MesArticles = lazySur(() => import('./Articles.jsx'));   // (14 déc.) « Mes articles », chargé à la demande
 // (17 déc., studio-suite) « En préparation · N » : l'accueil du studio, les articles créés pas encore postés.
 const EnPreparation = lazySur(() => import('./EnPreparation.jsx'));
@@ -124,16 +125,13 @@ function Titre({ titre, sous, actions = null }) {
     </div>
   );
 }
-// Le bouton qui ouvre l'appareil photo NATIF (une photo à la fois) ou la galerie (plusieurs) : un <label> avec son <input>,
-// pour que le choix parte du geste (iPhone).
-function BoutonFichier({ appareil = false, plein = false, onFichiers, children, attrs = null }) {
+// Le bouton qui ouvre la galerie (plusieurs photos) : un <label> avec son <input>, pour que le choix parte du geste (iPhone).
+function BoutonFichier({ plein = false, onFichiers, children, attrs = null }) {
   const choisir = (e) => { const l = [...((e.target && e.target.files) || [])]; e.target.value = ''; if (l.length) onFichiers(l); };
   return (
     <label className={plein ? 'atv-pilule atv-pilule-plein' : 'atv-pilule'} {...(attrs || {})}>
       {children}
-      {appareil
-        ? <input type="file" accept="image/*" capture="environment" className="atv-fichier" onChange={choisir} data-atv-appareil-input=""/>
-        : <input type="file" accept="image/*" multiple className="atv-fichier" onChange={choisir} data-atv-galerie-input=""/>}
+      <input type="file" accept="image/*" multiple className="atv-fichier" onChange={choisir} data-atv-galerie-input=""/>
     </label>
   );
 }
@@ -181,7 +179,7 @@ function Bande({ photos, choisie, onChoisir, onRanger, onRetirer, onReessayer = 
             aria-label={p.etat === 'erreur' ? tr('atv.rate', { n: i + 1 }) : p.etat === 'file' ? tr('atv.prepare', { n: i + 1 }) : i === 0 ? tr('atv.photoCouv', { n: i + 1 }) : tr('atv.photoN', { n: i + 1 })}
             onClick={() => { if (p.etat === 'erreur' && onReessayer) onReessayer(p.cle); if (onChoisir) onChoisir(p.cle); }} onKeyDown={(e) => clavier(e, i)}
             onPointerDown={(e) => debut(e, i, p.cle)} onPointerMove={bouge} onPointerUp={fin} onPointerCancel={fin}>
-            <img src={p.img || p.apercu} alt="" draggable="false"/>
+            {p.source instanceof Blob ? <Miniature blob={p.source} secours={p.img || p.apercu}/> : <img src={p.img || p.apercu} alt="" draggable="false"/>}
             {i === 0 ? <span className="atv-couv">{tr('atv.couverture')}</span> : null}
             {/* (10 déc., v4 « plus-photos ») L'état de CHAQUE photo à sa place, sans rien déplacer : un anneau qui tourne tant
                 qu'elle se prépare (mise au format sur l'appareil), « Pas lue » + réessayer si elle a raté. */}
@@ -197,8 +195,8 @@ function Bande({ photos, choisie, onChoisir, onRanger, onRetirer, onReessayer = 
   );
 }
 
-// La feuille « Importer » (M1) : Galerie (plusieurs) · Appareil photo (une à la fois, sans voyant).
-function Importer({ ouverte, onFermer, onFichiers }) {
+// La feuille « Importer » (M1) : Galerie (plusieurs) · Appareil photo (dans VRM, à la suite).
+function Importer({ ouverte, onFermer, onFichiers, onAppareil }) {
   if (!ouverte) return null;
   const pris = (l) => { onFermer(); onFichiers(l); };
   return (
@@ -213,11 +211,10 @@ function Importer({ ouverte, onFermer, onFichiers }) {
             <span className="atv-ligne-txt"><b>{tr('atv.galerie')}</b><small>{tr('atv.galerieSous')}</small></span><Glyphe nom="chevron" taille={16}/>
             <input type="file" accept="image/*" multiple className="atv-fichier" onChange={(e) => { const l = [...(e.target.files || [])]; e.target.value = ''; if (l.length) pris(l); }}/>
           </label>
-          <label className="atv-ligne atv-ligne-geste" data-atv-imp="appareil">
+          <button type="button" className="atv-ligne atv-ligne-geste atv-ligne-bouton" data-atv-imp="appareil" onClick={() => { onFermer(); onAppareil(); }}>
             <span className="atv-ligne-ic"><Glyphe nom="camera" taille={18}/></span>
             <span className="atv-ligne-txt"><b>{tr('atv.appareil')}</b><small>{tr('atv.appareilSous')}</small></span><Glyphe nom="chevron" taille={16}/>
-            <input type="file" accept="image/*" capture="environment" className="atv-fichier" onChange={(e) => { const l = [...(e.target.files || [])]; e.target.value = ''; if (l.length) pris(l); }}/>
-          </label>
+          </button>
         </div>
       </div>
     </div>
@@ -581,7 +578,7 @@ export default function AtelierVente({ M, ouverte, onFermer, depart = null }) {
   const [raison, setRaison] = React.useState('');
   const [glisseVers, setGlisseVers] = React.useState('');    // (ordinateur) le paquet survolé pendant un glisser
   // (11 déc., studio-photo-11dec) le viseur, la feuille « Enregistrer », les photos filigranées au fil des poses (la gravure).
-  const [viseur, setViseur] = React.useState(false);
+  const [viseur, setViseur] = React.useState(false);          // false · true · { remplace: la clé de la photo à reprendre }
   const [feuilleEnr, setFeuilleEnr] = React.useState(false);
   const [raisonEnr, setRaisonEnr] = React.useState('');
   const [poses, setPoses] = React.useState([]);
@@ -646,15 +643,17 @@ export default function AtelierVente({ M, ouverte, onFermer, depart = null }) {
   const vus = React.useRef(null);
   React.useEffect(() => { if (ouverte && depart && Array.isArray(depart.fichiers) && depart.fichiers.length && vus.current !== depart.fichiers) { vus.current = depart.fichiers; ajouter(depart.fichiers); } }, [ouverte, depart]); // eslint-disable-line react-hooks/exhaustive-deps
   // (11 déc., studio-photo) L'appareil de VRM s'ouvre tout de suite (« + » → Photos) ; sinon l'appareil du téléphone reste.
-  React.useEffect(() => { if (ouverte && depart && depart.appareil && cameraPossible()) setViseur(true); }, [ouverte, depart]);
+  React.useEffect(() => { if (ouverte && depart && depart.appareil) setViseur(true); }, [ouverte, depart]);
+  // (31 déc.) Rien n'est rangé sur l'appareil tant que la séance d'avant n'est pas relue : l'écriture d'une bande encore vide les effaçait.
+  const [relue, setRelue] = React.useState(false);
   // La REPRISE : les photos d'une séance interrompue (app fermée) reviennent dans le studio, telles quelles.
   React.useEffect(() => {
-    if (!ouverte || (depart && (depart.fichiers || depart.ficheId || depart.publier || depart.articles))) return undefined;
-    let vivant = true;
-    lirePrises().then((l) => { if (vivant && Array.isArray(l) && l.length && !refPhotos.current.length) { setRepris(l.length); ajouter(l.map((x) => x.blob), { unArticle: true }); } }, () => {});
+    if (!ouverte || (depart && (depart.fichiers || depart.ficheId || depart.publier || depart.articles))) { setRelue(true); return undefined; }
+    let vivant = true; setRelue(false);
+    lirePrises().then((l) => { if (vivant && Array.isArray(l) && l.length && !refPhotos.current.length) { setRepris(l.length); ajouter(l.map((x) => x.blob), { unArticle: true }); } if (vivant) setRelue(true); }, () => { if (vivant) setRelue(true); });
     return () => { vivant = false; };
   }, [ouverte]); // eslint-disable-line react-hooks/exhaustive-deps
-  React.useEffect(() => { if (ouverte && etape === 'photos') garderPrises(photos.map((p) => ({ cle: p.cle, blob: p.source }))); }, [photos, etape, ouverte]);
+  React.useEffect(() => { if (ouverte && relue && etape === 'photos') garderPrises(photos.map((p) => ({ cle: p.cle, blob: p.source }))); }, [photos, etape, ouverte, relue]);
   // « Publier » (le « + ») : il CHOISIT un dossier enregistré ; la fiche se remplit là, et seulement là.
   React.useEffect(() => { if (ouverte && depart && depart.publier) setEtape('dossiers'); }, [ouverte, depart]);
   // (14 déc., filigrane-dossiers) « Mes articles » (le « + ») : les dossiers du studio, par article, et où chacun est publié.
@@ -834,7 +833,7 @@ export default function AtelierVente({ M, ouverte, onFermer, depart = null }) {
 
   // L'ARTICLE en haut de chaque écran du studio : son N° (ou « N° à l'enregistrement »), et ce qu'il deviendra.
   const etiquette = cree && cree.numero ? tr('stu.numeroN', { n: cree.numero }) : tr('stu.nouvel');
-  const ouvrirViseur = () => { if (cameraPossible()) setViseur(true); };
+  const ouvrirViseur = () => setViseur(true);
   // (23 déc., créer-une-annonce) Les photos prises ⇒ « Créer une nouvelle annonce » : elles partent dans la création (le robot remplit),
   // la séance du Studio est rangée (rien en double).
   const creerAnnonce = () => {
@@ -853,9 +852,8 @@ export default function AtelierVente({ M, ouverte, onFermer, depart = null }) {
   if (etape === 'photos') {
     const nPretes = photos.filter((p) => p.etat === 'pret').length;
     const sous = !n ? tr('stu.videSous') : nPretes < n && photos.some((p) => p.etat === 'file') ? tr('atv.prete', { n: nPretes, t: n }) : n === 1 ? tr('atv.uneSous') : tr('atv.plusieursSous', { n });
-    const appareilBouton = (plein) => (cameraPossible()
-      ? <Pilule plein={plein} onClick={ouvrirViseur} icone={<Glyphe nom="camera" taille={16}/>} attrs={{ 'data-atv-photo-bouton': '', 'data-stu-ouvrir': '' }}>{tr('stu.appareil')}</Pilule>
-      : <BoutonFichier appareil plein={plein} onFichiers={(l) => ajouter(l, { unArticle: true })} attrs={{ 'data-atv-photo-bouton': '' }}><Glyphe nom="camera" taille={16}/>{tr('atv.photo')}</BoutonFichier>);
+    const appareilBouton = (plein) => (
+      <Pilule plein={plein} onClick={ouvrirViseur} icone={<Glyphe nom="camera" taille={16}/>} attrs={{ 'data-atv-photo-bouton': '', 'data-stu-ouvrir': '' }}>{tr('stu.appareil')}</Pilule>);
     const enregistrer = <Pilule plein onClick={continuerPhotos} icone={<Glyphe nom="save" taille={16}/>} attrs={{ 'data-atv-continuer': 'photos', 'data-stu-enregistrer-bouton': '' }}>{tr('stu.enregistrerN', { n })}</Pilule>;
     corps = (
       <div className="atv-ecran stu-ecran" data-atv-ecran="photos" data-atv-n={String(n)}>
@@ -868,8 +866,7 @@ export default function AtelierVente({ M, ouverte, onFermer, depart = null }) {
           <div className="stu-gestes" data-stu-gestes="">
             {/* (28 déc., finitions) Au téléphone, studio vide : la grande case EST « Prendre les photos » (un vrai bouton, plus bas) ;
                 la pilule du haut n'est pas répétée — UNE entrée vers l'appareil (banc studio-qualite). */}
-            {!n && !ordinateur ? null : cameraPossible() ? <Pilule onClick={ouvrirViseur} icone={<Glyphe nom="camera" taille={16}/>} attrs={{ 'data-stu-geste': 'prendre' }}>{tr('na.src.prendre')}</Pilule>
-              : <BoutonFichier appareil onFichiers={(l) => ajouter(l, { unArticle: true })} attrs={{ 'data-stu-geste': 'prendre' }}><Glyphe nom="camera" taille={16}/>{tr('na.src.prendre')}</BoutonFichier>}
+            {!n && !ordinateur ? null : <Pilule onClick={ouvrirViseur} icone={<Glyphe nom="camera" taille={16}/>} attrs={{ 'data-stu-geste': 'prendre' }}>{tr('na.src.prendre')}</Pilule>}
             <BoutonFichier onFichiers={ajouter} attrs={{ 'data-stu-geste': 'importer' }}><Glyphe nom="image" taille={16}/>{tr('stu.importer')}</BoutonFichier>
             {n ? <Pilule onClick={creerAnnonce} icone={<Glyphe nom="plus" taille={16}/>} attrs={{ 'data-stu-geste': 'creer', 'data-na-creer': 'studio' }}>{tr('ea.nouveau')}</Pilule> : null}
           </div>
@@ -888,32 +885,20 @@ export default function AtelierVente({ M, ouverte, onFermer, depart = null }) {
             <div className="atv-grande" data-atv-grande="" data-atv-grande-etat={vue ? vue.etat : 'vide'}>
               {vue ? <img src={vue.img || vue.apercu} alt=""/> : (
                 /* (28 déc., finitions — « Prendre les photos » ressemblait à un bouton et ne faisait rien) La grande case vide EST le geste
-                   « Prendre des photos » : elle ouvre l'appareil (le viseur du Studio), sinon le sélecteur de l'appareil photo. La pilule
+                   « Prendre des photos » : elle ouvre l'appareil (le viseur du Studio). La pilule
                    du haut n'est alors pas montrée : UNE entrée vers l'appareil (banc studio-qualite). */
-                cameraPossible() ? (
-                  <button type="button" className="atv-grande-vide stu-grande-vide" data-atv-vide="" data-stu-geste="prendre" onClick={ouvrirViseur}>
-                    <span className="atv-grande-vide-ic"><Glyphe nom="camera" taille={26}/></span>
-                    <b>{tr('stu.videTitre')}</b>
-                  </button>
-                ) : (
-                  <label className="atv-grande-vide stu-grande-vide" data-atv-vide="" data-stu-geste="prendre">
-                    <span className="atv-grande-vide-ic"><Glyphe nom="camera" taille={26}/></span>
-                    <b>{tr('stu.videTitre')}</b>
-                    <input type="file" accept="image/*" capture="environment" className="atv-fichier" aria-label={tr('stu.videTitre')} data-atv-appareil-input=""
-                      onChange={(e) => { const l = [...(e.target.files || [])]; e.target.value = ''; if (l.length) ajouter(l, { unArticle: true }); }}/>
-                  </label>
-                ))}
+                <button type="button" className="atv-grande-vide stu-grande-vide" data-atv-vide="" data-stu-geste="prendre" onClick={ouvrirViseur}>
+                  <span className="atv-grande-vide-ic"><Glyphe nom="camera" taille={26}/></span>
+                  <b>{tr('stu.videTitre')}</b>
+                </button>)}
               {vue && vue.etat === 'erreur' ? (
                 <button type="button" className="atv-grande-rate" onClick={() => reessayer(vue.cle)} data-atv-reessayer={vue.cle}>
                   <Glyphe nom="sync" taille={18}/><span>{tr('atv.rate.court')} · {tr('atv.reessayer')}</span>
                 </button>) : null}
               {vue ? (
                 <span className="atv-grande-gestes">
-                  <label className="atv-grande-geste" data-atv-reprendre={vue.cle}>
-                    <Glyphe nom="camera" taille={16}/><span>{tr('atv.reprendre')}</span>
-                    <input type="file" accept="image/*" capture="environment" className="atv-fichier" aria-label={tr('atv.reprendre')}
-                      onChange={(e) => { const l = [...(e.target.files || [])]; e.target.value = ''; remplacer(vue.cle, l); }}/>
-                  </label>
+                  <button type="button" className="atv-grande-geste" data-atv-reprendre={vue.cle} onClick={() => setViseur({ remplace: vue.cle })}>
+                    <Glyphe nom="camera" taille={16}/><span>{tr('atv.reprendre')}</span></button>
                   {n > 1 ? <button type="button" className="atv-grande-geste" onClick={() => retirer(vue.cle)} data-atv-retirer-grande={vue.cle}>
                     <Glyphe nom="trash" taille={16}/><span>{tr('atv.retirer')}</span></button> : null}
                 </span>) : null}
@@ -928,7 +913,7 @@ export default function AtelierVente({ M, ouverte, onFermer, depart = null }) {
             {/* (12 déc., revue) UNE entrée vers l'appareil photo, UNE vers la galerie : à vide, au téléphone la grande case EST
                 l'appareil (le pied garde la galerie) ; à l'ordinateur le dépôt EST la galerie (le pied garde l'appareil). */}
             {n ? <>
-              {cameraPossible() ? <button type="button" className="atv-rond stu-pied-rond" onClick={ouvrirViseur} aria-label={tr('stu.appareil')} data-stu-pied-appareil=""><Glyphe nom="camera" taille={18}/></button> : null}
+              {<button type="button" className="atv-rond stu-pied-rond" onClick={ouvrirViseur} aria-label={tr('stu.appareil')} data-stu-pied-appareil=""><Glyphe nom="camera" taille={18}/></button>}
               {enregistrer}</> : ordinateur ? appareilBouton(true)
               : <BoutonFichier onFichiers={ajouter} attrs={{ 'data-atv-galerie-bouton': '' }}><Glyphe nom="image" taille={16}/>{tr('atv.galerie')}</BoutonFichier>}
           </div>) : null}
@@ -1147,9 +1132,11 @@ export default function AtelierVente({ M, ouverte, onFermer, depart = null }) {
       <div ref={refBoite} className="atv-boite" role={ordinateur ? 'region' : 'dialog'} aria-modal={ordinateur ? undefined : 'true'} aria-label={tr('atv.nom')} tabIndex={-1} onKeyDown={clavier}>
         {corps}
       </div>
-      <Importer ouverte={importer} onFermer={() => setImporter(false)} onFichiers={ajouter}/>
+      <Importer ouverte={importer} onFermer={() => setImporter(false)} onFichiers={ajouter} onAppareil={() => setViseur(true)}/>
       <FeuilleEnregistrer ouverte={feuilleEnr} nPhotos={photos.length} modeInitial={modeNumero(M)} raison={raisonEnr} onFermer={() => setFeuilleEnr(false)} onEnregistrer={enregistrerDossier}/>
-      {viseur ? <Viseur ouvert={viseur} etiquette={etiquette} onFermer={() => setViseur(false)}
+      {viseur && viseur.remplace ? <Viseur ouvert reste={1} etiquette={etiquette} onFermer={() => setViseur(false)}
+        onTerminer={(l) => { const cle = viseur.remplace; setViseur(false); if (l && l.length) remplacer(cle, l.map((x) => x.blob)); }}/>
+        : viseur ? <Viseur ouvert etiquette={etiquette} onFermer={() => setViseur(false)}
         onPrise={(l) => garderPrises([...refPhotos.current.map((p) => ({ cle: p.cle, blob: p.source })), ...l])}
         onTerminer={(l) => { setViseur(false); if (l && l.length) ajouter(l.map((x) => x.blob), { unArticle: true }); }}/> : null}
     </div>,

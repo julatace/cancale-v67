@@ -50,7 +50,6 @@ export default {
   "se.avant": "Prima",
   "se.apres": "Dopo",
   "se.avapCurseur": "Confronta prima e dopo",
-  "se.avertDetourage": "Sfondo invariato: scontorno impossibile qui.",
   "se.parIa": "Compilato da VRM",
   "se.parRegles": "Compilato da VRM",
   "se.accepterTitre": "Accetta il titolo",

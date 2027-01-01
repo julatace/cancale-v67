@@ -98,6 +98,7 @@ const segment = async (pg, libelle) => {
     await essaie('N2', async () => {
       await barre(pg, 'compta');
       await segment(pg, 'Déclarer');
+      await require('./_cotisations.cjs').ouvrirPas(pg);
       const b = pg.locator('[data-urssaf-cest-declare]').filter({ visible: true }).first();
       const la = await b.count();
       dit(la > 0, `N2 « J’ai déclaré » est là (mois ${YM} à déclarer)`);

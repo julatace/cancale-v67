@@ -75,7 +75,7 @@ export default {
   "pm6.d.securite-comptes": "Come una persona, mai a raffica",
   "pm6.d.discretion": "Tetto giornaliero, account per account",
   "pm6.d.vacances": "Account in pausa, poi riaprire",
-  "pm6.d.santecomptes": "Voto, spedizioni, annullamenti, moderazione",
+  "pm6.d.santecomptes": "Voto, spedizioni, annullamenti",
   "pm6.d.imprimante": "La carta, per la misura giusta",
   "pm6.d.carte-merci": "Da mettere nel pacco",
   "pm6.d.numeros": "Il formato dei prossimi N°",

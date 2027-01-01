@@ -5,6 +5,7 @@
 //   · relire = la même relecture que « Rafraîchir » des tableaux (`vrm:relire-coque`) + un sondage de la veille ;
 //   · chercher = LA recherche de la coque (`vrm:recherche-ouvrir`, ⌘K et « / » marchent toujours) ;
 //   · la cloche = le centre de notifications (`vrm:centre-notifs`), son nombre publié par la cloche de la coque (src/notifsCompte.js).
+import { useHorsLigneEtat } from '../horsLigneEtat.js';
 import React from 'react';
 import { tr, nombre } from '../i18n/index.js';
 import { BoutonIcone } from '../natif/index.js';
@@ -45,6 +46,7 @@ export default function TeteDroite({ Icon, sansCompte: sansCompte0 = false }) {
     const t = setInterval(tic, 30000);   // « il y a N min » avance sans relire
     return () => { offL(); offN(); clearInterval(t); try { document.documentElement.removeAttribute('data-tete-lu'); } catch (_) { /* rien */ } };
   }, []);
+  const horsLigne = useHorsLigneEtat();
   // (29 déc., revue Aujourd'hui) UNE relecture à la fois : 4 touchers en 2 s lançaient 4 relectures complètes de tous les comptes (et
   // 4 sondages de la veille). Le bouton reste « en cours » jusqu'à la lecture suivante (`lue` change), 20 s au plus ; un toucher pendant
   // ce temps ne relance rien (RELIRE_GARDE_MS, src/aujourdhui/TeteDroite.jsx).
@@ -66,7 +68,8 @@ export default function TeteDroite({ Icon, sansCompte: sansCompte0 = false }) {
     <div className="n-tb-droite" data-tete-droite="">
       {/* (8 déc., onglets v3 — « rien ne bouge ») Pas encore de réponse : la MÊME ligne, invisible, tient sa place (elle arrivait et
           poussait « Extension… » de 149 px vers la gauche). Rien n'est écrit tant que rien n'est lu (invisible, hors lecteurs d'écran). */}
-      {sansCompte ? null : surVinted && vintedLu ? <span className="n-tb-lu" data-copie-vide="" data-tete-lu={String(vintedLu)} data-tete-lu-source="vinted"><span className="n-tb-lu-point" aria-hidden="true"/>{tr('hd.vinted', { quand: quandLu(vintedLu) })}</span>
+      {/* (31 déc., v19) Hors ligne, rien n'est « à l'instant » : la ligne se tait, sa place reste ; la seule mention est celle du bas (src/horsLigneRegle.js §4). */}
+      {sansCompte || horsLigne ? null : surVinted && vintedLu ? <span className="n-tb-lu" data-copie-vide="" data-tete-lu={String(vintedLu)} data-tete-lu-source="vinted"><span className="n-tb-lu-point" aria-hidden="true"/>{tr('hd.vinted', { quand: quandLu(vintedLu) })}</span>
         : !surVinted && lue ? <span className="n-tb-lu" data-copie-vide="" data-tete-lu={String(lue)}><span className="n-tb-lu-point" aria-hidden="true"/>{tr('tete.lu', { quand: ilYaLu(lue) })}</span>
         : <span className="n-tb-lu" aria-hidden="true" data-tete-lu-place="" style={{ visibility: 'hidden' }}><span className="n-tb-lu-point"/>{tr('tete.lu', { quand: tr('tete.lu.instant') })}</span>}
       {sansCompte ? null : <BoutonIcone libelle={tr('tete.relire')} icone={<Icon name="sync" size={18}/>} onClick={relire} className="n-tb-rond" attrs={{ 'data-tete-relire': relit ? '1' : '0', 'aria-busy': relit ? 'true' : undefined }}/>}

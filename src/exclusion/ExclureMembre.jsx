@@ -44,10 +44,13 @@ export function exclusionDe(liste, membre, compte, pseudo = '') {
   return liste.find((e) => lui(e) && !e.compte) || liste.find((e) => lui(e) && c && String(e.compte || '') === c) || null;
 }
 
-export function ExclureMembre({ membre, compte, nomCompte = '', pseudo = '', headers = () => ({}) }) {
+export function ExclureMembre({ membre, compte, nomCompte = '', pseudo = '', headers = () => ({}), direct = false, onFin = null }) {
+  // (31 déc., favoris-iphone) `direct` : la question seule, déjà ouverte (glisser une rangée › Exclure) ; `onFin` : elle est refermée.
   const h = hf(headers);
   const l = useExclus(h);
-  const [ouverte, setOuverte] = React.useState(false), [envoi, setEnvoi] = React.useState(''), [err, setErr] = React.useState('');
+  const [ouverte, poserOuverte] = React.useState(direct);
+  const setOuverte = (v) => { poserOuverte(v); if (!v && onFin) setTimeout(onFin, 320); };
+  const [envoi, setEnvoi] = React.useState(''), [err, setErr] = React.useState('');
   if (!RE_ID.test(String(membre || ''))) return null;   // un pseudo seul n'exclut personne
   const deja = exclusionDe(l, membre, compte, pseudo);
   const exclure = async (portee) => {
@@ -65,12 +68,13 @@ export function ExclureMembre({ membre, compte, nomCompte = '', pseudo = '', hea
     catch (_) { setErr(tr('excl.erreur')); }
   };
   return <>
-    {deja
+    {direct ? null : deja
       ? <Rangee titre={tr('excl.fait')} sousTitre={deja.compte ? tr('excl.portee.compte', { nom: nomCompte || deja.compte }) : tr('excl.portee.tous')}
           fin={<Bouton variante="teinte" ajuste onClick={reintegrer} attrs={{ 'data-exclu-reintegrer': '' }}>{tr('excl.reintegrer')}</Bouton>} attrs={{ 'data-exclu-membre': String(membre), 'data-exclu-portee': deja.compte ? 'compte' : 'tous' }}/>
       : <Rangee titre={tr('excl.bouton')} fin="chevron" indisponible={l === undefined} onClick={() => setOuverte(true)} attrs={{ 'data-exclure-membre': String(membre) }}/>}
-    {err ? <p className="n-note" role="status" data-exclure-erreur="">{err}</p> : null}
+    {err && !direct ? <p className="n-note" role="status" data-exclure-erreur="">{err}</p> : null}
     <Feuille ouverte={ouverte} onFermer={() => setOuverte(false)} titre={tr('excl.feuille.titre')} detente="auto" attrs={{ 'data-exclure-feuille': String(membre) }}>
+      {err && direct ? <p className="n-note" role="alert" data-exclure-erreur="">{err}</p> : null}
       <p className="n-note">{tr('excl.feuille.texte')}</p>
       <div style={{ display: 'grid', gap: 10, marginTop: 12 }}>
         <Bouton variante="plein" large chargement={envoi === 'tous'} onClick={() => exclure('')} attrs={{ 'data-exclure-portee': 'tous' }}>{tr('excl.tous')}</Bouton>

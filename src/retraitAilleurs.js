@@ -25,6 +25,7 @@
 // raison (`RAISON_RETRAIT_AILLEURS`). Module PUR : l'app (passage de la coque,
 // écran eBay) et `scripts/audit-cycle-article.cjs` exécutent CETTE fonction.
 import { vcVenteAnnulee, dateVenteVc } from '../api/_lib/vestiaire-regle.js';
+import { unSeulArticle } from '../api/_lib/famille-republication.js';
 
 export const VENTES_AILLEURS_FRAICHES_MS = 48 * 3600000;
 
@@ -65,8 +66,8 @@ export function retraitsEbayAutoAilleursPermis(x) {
     const n = o.numEbayLu(a.sku, a.itemId, null, a.depuis);
     if (!a.itemId || !n || n !== (d && d.numero)) { ecarte('sku'); continue; }
     const ids = parNum.get(n) || [];
-    if (ids.length > 1) { ecarte('numero-partage'); continue; }
-    if (ids.length === 1 && revenues.has(ids[0])) { ecarte('revenue-une-fois'); continue; }
+    if (ids.length > 1 && !unSeulArticle(ids, o.numeros)) { ecarte('numero-partage'); continue; }   // (31 déc.) republié : une chaîne d'annonces, UN article
+    if (ids.some((x) => revenues.has(x))) { ecarte('revenue-une-fois'); continue; }
     let dates = [], annulee = false, src = null;
     if (d.ou === 'Leboncoin') {
       src = o.lbc;

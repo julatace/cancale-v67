@@ -58,7 +58,6 @@ export default {
   "popups.panne.proprio.allerRestart": "vai direttamente al pulsante Restart",
   "popups.panne.proprio.emails": "Finché non è risolto, le e-mail Vinted in arrivo non possono essere archiviate.",
   "popups.panne.courte": "Controlla la connessione, poi ricarica la pagina.",
-  "popups.panne.recharger": "Ricarica",
   "popups.session.titre": "La tua sessione è scaduta",
   "popups.session.texte": "Accedi di nuovo: non si perde nulla.",
   "popups.session.reconnecter": "Accedi di nuovo",

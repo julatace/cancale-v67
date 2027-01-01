@@ -62,8 +62,6 @@ export default {
   "pmasse.fond.lin": "Lino",
   "pmasse.studio.titre": "Recorte y fondo",
   "pmasse.studio.sous": "Gratis, en tu dispositivo. El original se guarda.",
-  "pmasse.studio.avant": "Antes",
-  "pmasse.studio.apres": "Después",
   "pmasse.studio.cetArticle": "Este artículo",
   "pmasse.studio.tous": "Todos los artículos",
   "pmasse.studio.rate": "Recorte poco limpio: se guarda el original.",

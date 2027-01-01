@@ -114,7 +114,7 @@ async function ouvrir(nav, largeur) {
   await ctx.grantPermissions(['clipboard-read', 'clipboard-write'], { origin: `http://localhost:${PORT}` }).catch(() => {});
   const pg = await ctx.newPage();
   const erreurs = []; pg.on('pageerror', (e) => erreurs.push(e.message));
-  pg.on('dialog', (d) => d.accept());
+  pg.on('dialog', (d) => d.accept()); await pg.addInitScript(() => setInterval(() => { const b = document.querySelector('[data-confirmation] [data-confirmer-ok]'); if (b) b.click(); }, 300));   // (31 déc.) la feuille de VRM remplace la boîte du navigateur
   await pg.addInitScript((s) => {
     try { const at = '2026-11-01T10:00:00.000Z';
       localStorage.setItem('vinted_dark', 'true'); localStorage.setItem('vrm_bascule_mineral_v1', '1'); localStorage.setItem('vrm_session', JSON.stringify(s));

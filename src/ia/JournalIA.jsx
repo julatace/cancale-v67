@@ -185,6 +185,18 @@ function Action({ x, ouverte, basculer, decision }) {
   );
 }
 
+// Ce que l'IA ferait : trois gestes, un exemple (inventé, dit « Exemple »), et où l'allumer.
+function IaRien({ onRegler }) {
+  return (
+    <section className="ia-rien" data-ia-rien-carte="">
+      <h3>{tr('iaR.titre')}</h3>
+      <ul>{['messages', 'offres', 'favoris'].map((k) => <li key={k}><b>{tr('iaR.' + k)}</b><span>{tr('iaR.' + k + '.s')}</span></li>)}</ul>
+      <figure><figcaption>{tr('iaR.exemple')}</figcaption><p>{tr('iaR.q')}</p><p data-moi="">{tr('iaR.r')}</p></figure>
+      {onRegler ? <button type="button" className="ia-rien-b" onClick={onRegler} data-ia-rien-allumer="">{tr('iaR.allumer')}</button> : null}
+    </section>
+  );
+}
+
 export default function JournalIA({ load = (k, d) => d, comptes = [], labels = {}, lireFavorisAuto = null, onRegler = null }) {
   // (29 déc.) LA règle des comptes retirés, partagée avec l'écran Automatismes (`comptesVisibles`).
   const uids = React.useMemo(() => comptesVisibles(comptes, load).map((c) => String(c.vinted_user_id || '')).filter((u) => /^\d{1,20}$/.test(u)), [comptes, load]);
@@ -215,21 +227,24 @@ export default function JournalIA({ load = (k, d) => d, comptes = [], labels = {
     try { const r = await deposerJournalIa({ effacer: true }, { entetes: enTeteSession }); if (r && r.ok === true) setJ({ l: [], depuis: new Date().toISOString() }); else setEffaceRate(true); } catch (_) { setEffaceRate(true); }
   };
   const tous = j ? j.l : [], c = comptesIa(tous, minuit()), L = regrouperLotsIa(actionsIa(tous, f));
+  const rienIa = !!j && !tous.length && Array.isArray(dec) && !dec.length;   // PROUVÉ vide : une lecture ratée (`null`) garde l'écran d'avant
   return (
-    <Page titre={tr('iaC.nom')} attrs={{ 'data-ecran-ia': '', 'data-ij-lu': j === undefined ? 'lecture' : j ? 'lu' : 'passu' }}>
+    <Page titre={tr('iaC.nom')} attrs={{ 'data-ecran-ia': '', 'data-ia-rien': rienIa ? '' : undefined, 'data-ij-lu': j === undefined ? 'lecture' : j ? 'lu' : 'passu' }}>
       <div className="ij">
-        <CoupOeil envoyes={j ? c.envoyesJour : null} decisions={dec} uids={uids} nomDe={nomDe}/>
-        <ActiviteReponses decisions={dec} uids={uids} nomDe={nomDe}/>
+        {/* (31 déc., revue, constat 24) RIEN DU TOUT (journal lu et vide, aucune décision) : ce que l'IA ferait et le geste, au lieu de quatre
+            zéros et trois cadres vides. Le premier geste ramène l'écran entier. */}
+        {rienIa ? <IaRien onRegler={onRegler}/> : <><CoupOeil envoyes={j ? c.envoyesJour : null} decisions={dec} uids={uids} nomDe={nomDe}/>
+        <ActiviteReponses decisions={dec} uids={uids} nomDe={nomDe}/></>}
         <ParCompte uids={uids} nomDe={nomDe} load={load} lireFavorisAuto={lireFavorisAuto} onRegler={onRegler}/>
         <LectureEmails/>
-        <h3 className="ij-titre">{tr('iaJ.titre')}</h3>
+        {rienIa ? null : <><h3 className="ij-titre">{tr('iaJ.titre')}</h3>
         <div className="ij-f" role="group" aria-label={tr('iaJ.titre')}>
           {/* 28 déc. (Julien : « 47 écrit trois fois ») : « Tout » dit SA période (le journal garde 30 jours) ; un filtre qui garderait TOUT
               (même nombre) ou rien n'est pas montré — un nombre, une fois. Celui qu'il a choisi reste. */}
           {Object.keys(FILTRES_IA).map((k) => [k, actionsIa(tous, k).length]).filter(([k, n]) => k === 'tout' || k === f || (n > 0 && n < tous.filter((x) => x && Number(x.at) > 0).length)).map(([k, n]) => <button key={k} type="button" aria-pressed={f === k} data-ij-filtre={k} onClick={() => { setF(k); setVus(30); }}>{tr(k === 'tout' ? 'iaJ.total' : 'iaJ.f.' + k)}{j ? <i>{n}</i> : null}</button>)}
         </div>
         {lotVrm ? <p className="ij-note" data-ij-lot-vrm="">{tr('iaJ.lot.vrmEcrit')}</p> : null}
-        {j === null ? <p className="ij-v" role="status">{tr('iaJ.passu')}</p> : j && !L.length ? <p className="ij-v" data-ij-vide="">{tr('iaJ.vide')}</p> : null}
+        {j === null ? <p className="ij-v" role="status">{tr('iaJ.passu')}</p> : j && !L.length ? <p className="ij-v" data-ij-vide="">{tr('iaJ.vide')}</p> : null}</>}
         {joursIa(L.slice(0, vus)).map((d) => <div className="ij-j" key={d.jour} data-ij-jour={d.jour}><h4>{majuscule(jourDit(d.jour))}</h4><ol className="ij-l">{d.l.map((x) => { const k = [x.at, x.s, x.a || '', x.q || ''].join(':'); return <Action key={k} x={x} ouverte={ouverte === k} decision={ouverte === k ? decisionDe(x) : null} basculer={() => setOuverte(ouverte === k ? '' : k)}/>; })}</ol></div>)}
         {L.length > vus ? <button type="button" className="ij-b" onClick={() => setVus(vus + 30)}>{tr('iaJ.plus')}</button> : null}
         {j && j.depuis ? <footer className="ij-p"><span>{tr('iaJ.depuis', { d: new Date(j.depuis).toLocaleDateString(localeCourante(), { day: '2-digit', month: '2-digit' }) })}</span>{tous.length ? <button type="button" className="ij-b" data-ij-effacer="" onClick={effacer}>{tr('iaJ.effacer')}</button> : null}{effaceRate ? <span role="status" data-ij-efface-rate="">{tr('iaJ.effacerRate')}</span> : null}</footer> : null}
