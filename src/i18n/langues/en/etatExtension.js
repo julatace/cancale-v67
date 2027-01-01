@@ -98,7 +98,7 @@ export default {
   "voy.s.ici": "In this browser: {quoi}",
   "voy.g.ouvrirOrdi": "Open Vinted on your computer",
   "voy.g.ouvrirNav": "Open Vinted in {nav}",
-  "voy.g.installerOrdi": "Install it in Chrome, on your computer",
+  "voy.g.installerOrdi": "Install it on your computer",
   "voy.b.reprendre": "Resume",
   "voy.b.brancher": "Connect it to this account",
   "voy.b.changer": "Switch VRM account",
