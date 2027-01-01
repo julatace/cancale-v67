@@ -571,5 +571,5 @@
 .n-rp-resume-ligne b, .n-rp-resume-ligne [data-rp-resume-points], .n-rp-urgent { font-variant-numeric: tabular-nums; }
 @media (prefers-reduced-motion: no-preference) {
   .n-chiffre-bouge { display: inline-block; animation: n-chiffre-bouge .32s cubic-bezier(.2, .8, .2, 1) both; }
-  @keyframes n-chiffre-bouge { from { opacity: 0; transform: translateY(35%); filter: blur(2px); } to { opacity: 1; transform: none; filter: none; } }
+  @keyframes n-chiffre-bouge { from { opacity: 0; transform: translateY(35%); } to { opacity: 1; transform: none; } }
 }

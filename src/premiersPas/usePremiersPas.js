@@ -77,7 +77,8 @@ export function usePremiersPas({ comptesVinted, ecarte = () => false, actif = tr
     ebay: br.listes ? br.listes.ebay : undefined,
     kops,
     emails,
-    abonnement: etatAbonnement(abo),
+    // (1er janv. 2027) Toutes les offres FERMÉES par le serveur : « Commence ton essai gratuit » serait un geste impossible.
+    abonnement: { ...etatAbonnement(abo), ferme: !!(abo && abo.offres && typeof abo.offres === 'object' && Object.keys(abo.offres).length && !Object.values(abo.offres).some((o) => o && o.ouvert)) },
   };
   const etapes = etapesPremiersPas(faits);
   return { ...etatPremiersPas(etapes), faits };

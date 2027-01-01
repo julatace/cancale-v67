@@ -88,7 +88,9 @@ dit(F.skuEbayDouteux({ sku: 'VRM-82', itemId: '128137572355', depuis: '2026-10-1
 dit(F.numEbayLu('VRM-59', '128141087704', null, '2026-10-17T16:18:42.000Z') == null, 'un N° porté par DEUX paires ne désigne personne', String(F.numEbayLu('VRM-59', '128141087704', null, '2026-10-17T16:18:42.000Z')));
 dit(F.numEbayLu('VRM-30', '111', null, '2026-10-05T10:00:00.000Z') === '30', 'une paire numérotée AVANT la publication : son SKU la désigne, comme avant');
 dit(F.numEbayLu('VRM-70', '222') == null, 'date de publication inconnue + numéro donné pendant la panne : pas su');
-dit(F.numEbayLu('VRM-31', '333') === '31', 'date inconnue + numéro d\'avant la panne : le SKU fait foi');
+// (1er janv. 2027, décision du coordinateur) Date inconnue ⇒ aucun N°, jamais deviné : « N° à vérifier ». Remplace « le SKU fait foi ».
+dit(F.numEbayLu('VRM-31', '333') == null, 'date de publication inconnue, même avec un numéro d\'avant la panne : aucun N°');
+dit(F.numEbayLu('VRM-31', '333', null, '2026-10-05T10:00:00.000Z') === '31', '… sa date lue (publiée après le numéro) : le N° revient');
 // Le lien par identité gagne, et suit la paire si son numéro change.
 F.noterLienEbay('128137572355', 'airmax', '81', 'main'); F._fichesEbayMemo.at = 0;
 dit(F.numEbayLu('VRM-82', '128137572355', null, '2026-10-15T21:37:54.000Z') === '81', 'reliée à la main : l\'annonce désigne sa VRAIE paire (N°81), quel que soit son SKU');

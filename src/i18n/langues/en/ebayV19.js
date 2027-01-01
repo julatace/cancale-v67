@@ -9,4 +9,5 @@ export default {
   "ebv19.t.enligne": "Live",
   "ebv19.t.valeur": "Value",
   "ebv19.t.observes": "Watched",
+  "ebv19.numPasSur": "VRM does not know when this eBay listing was published: the number could belong to another item. Check the box before you ship.",
 };

@@ -21,6 +21,7 @@ export default {
   "messages.ouvrirLbc": "Ouvrir sur Leboncoin",
   "messages.aucuneConversationLue": "Aucun message. Ouvre Vinted pour les récupérer.",
   "messages.conv": "{x} conv.",
+  "messages.pasPuLire": "Pas pu lire tes messages. Rien n’est perdu.",
   "messages.puLireRien": "{x} : pas pu lire. Rien n’est perdu.",
   "messages.ebayMessagesLisent": "eBay : ses messages se lisent dans le filtre eBay.",
   "messages.extensionReponduJe": "L'extension n'a pas répondu — je ne sais pas si le message est parti. Regarde la conversation sur Leboncoin avant de renvoyer.",

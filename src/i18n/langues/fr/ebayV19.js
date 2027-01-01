@@ -9,4 +9,5 @@ export default {
   "ebv19.t.enligne": "En ligne",
   "ebv19.t.valeur": "Valeur",
   "ebv19.t.observes": "Observées",
+  "ebv19.numPasSur": "VRM ne sait pas quand cette annonce eBay a été publiée : ce N° pourrait être celui d’un autre article. Regarde le carton avant d’envoyer.",
 };

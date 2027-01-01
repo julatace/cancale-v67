@@ -210,7 +210,7 @@ const SRC = path.join(RACINE, 'vinted-sync-extension');
     // Les règles de texte de Google : 132 caractères pour le résumé, pas de mot-clé répété, pas plus de 5 marques, aucune affiliation laissée croire.
     const MARQUES = ['Vinted', 'eBay', 'Leboncoin', 'Vestiaire Collective'];
     const INDEPENDANT = { fr: /ni affilié à Vinted ou eBay/, en: /neither affiliated with Vinted or eBay/, es: /No está afiliada a Vinted ni a eBay/, it: /Non è affiliato a Vinted o eBay/, de: /weder mit Vinted oder eBay verbunden/ };
-    const FERMES = /leboncoin|vestiaire|getkops|kops\.gg|\bkops\b|\bsouk\b/i;
+    const FERMES = /leboncoin|vestiaire|\*\.amazonaws\.com/i;
     const TOUJOURS = { fr: /CE QUI EST TOUJOURS ACTIF/, en: /WHAT IS ALWAYS ON/, es: /SIEMPRE ACTIVO/, it: /SEMPRE ATTIVO/, de: /IMMER AKTIV/ };
     const jugerTexte = (F) => S.LANGUES.flatMap((l) => {
       const r = S.bloc(F[l], 'resume') || '', d = S.bloc(F[l], 'description') || '', out = [];
@@ -225,8 +225,11 @@ const SRC = path.join(RACINE, 'vinted-sync-extension');
     const texteKo = jugerTexte(fiches);
     dit(!texteKo.length, 'H textes des 5 langues : résumé ≤ 132, aucune marque répétée plus de 5 fois, aucun site fermé cité, ce qui est toujours actif dit, indépendance dite, aucun concurrent', texteKo.join(' · '));
     // Ce que Julien colle (SOUMETTRE.md) et ce que le paquet demande disent la même chose, dans les deux sens.
-    const collable = page || '';
-    dit(!FERMES.test(collable) && !FERMES.test(JSON.stringify(Object.values(releve).map((x) => [x.titre, x.textes]))), 'H ni SOUMETTRE.md ni les images ne citent un site fermé', (FERMES.exec(collable) || [''])[0]);
+    const collable = (page || '').split('\n## 9. ')[0];   // les écrans de Google (étapes 1 à 8) ; l'étape 9 parle à Julien, rien ne s'y copie
+    dit(!FERMES.test(collable) && !FERMES.test(JSON.stringify(Object.values(releve).map((x) => [x.titre, x.textes]))), 'H ni SOUMETTRE.md ni les images ne citent Leboncoin, Vestiaire ou tout Amazon', (FERMES.exec(collable) || [''])[0]);
+    const OUTILS = /kops|souk/i, montres = (r) => Object.entries(r).filter(([, x]) => OUTILS.test(JSON.stringify([x.titre, x.textes]))).map(([n]) => n);
+    dit(!montres(releve).length, 'H aucune image ne montre Kops ni Souk', montres(releve).join(', '));
+    dit(montres({ x: { titre: '', textes: ['Kops'] } }).length === 1, 'H mutation « une image montre Kops » ⇒ la vérification rougit');
     const tus = (m) => [...(m.host_permissions || []), ...(m.optional_host_permissions || [])].filter((h) => !collable.includes(h));
     const manStore = JSON.parse(W.lireZip(buf)['manifest.json'].toString('utf8'));
     dit(!tus(manStore).length, 'H chaque site demandé par le paquet de la boutique est justifié dans SOUMETTRE.md (sinon : le retirer du paquet)', tus(manStore).join(' '));

@@ -267,7 +267,8 @@ async function parcours(browser, { nom, largeur, tactile, sombre, complet }) {
     await toucher(page, tactile, '[data-ms-ouvrir-modeles]');
     await page.waitForSelector('[data-ms-modeles]', { timeout: 15000 });
     await toucher(page, tactile, '[data-ms-famille="chaussures"]');
-    await page.waitForTimeout(500);
+    // (1er janv.) L'aperçu suit la famille touchée : attendu sur la réponse, plus sur 500 ms (machine chargée ⇒ l'aperçu d'avant) ; jamais venue ⇒ rouge.
+    await page.waitForFunction(() => /Nike Air Max 90 - taille 42 - blanc/i.test((document.querySelector('[data-ms-apercu-titre]') || {}).textContent || ''), null, { timeout: 6000 }).catch(() => {});
     const ap = await page.evaluate(() => document.querySelector('[data-ms-apercu-titre]').textContent);
     dit(/Nike Air Max 90 - taille 42 - blanc/i.test(ap), `${nom} M : l'aperçu suit le modèle (« ${ap} »)`, ap);
     await capture(page, `${nom}-9-modeles.png`, { animations: 'disabled' });

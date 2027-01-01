@@ -48,7 +48,7 @@ async function passe(mut) {
   }
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'audit-e1-'));
   fs.writeFileSync(path.join(tmp, 'package.json'), '{"type":"module"}'); require('./_i18n-copie.cjs').copierI18n(path.join(tmp, 'src'));
-  for (const f of ['src/journeeArgent.js', 'src/design/carteChiffres.js', 'src/argentAVenir.js', 'src/formatsDate.js', 'src/profilVendeur.js', 'src/colisCouverture.js', 'src/enLigneSites.js', 'src/argentAVenirPart.js']) { fs.mkdirSync(path.dirname(path.join(tmp, f)), { recursive: true }); fs.writeFileSync(path.join(tmp, f), src[f] ?? lire(f)); }
+  for (const f of ['src/journeeArgent.js', 'src/design/carteChiffres.js', 'src/argentAVenir.js', 'src/formatsDate.js', 'src/periodeLue.js', 'src/profilVendeur.js', 'src/colisCouverture.js', 'src/enLigneSites.js', 'src/argentAVenirPart.js']) { fs.mkdirSync(path.dirname(path.join(tmp, f)), { recursive: true }); fs.writeFileSync(path.join(tmp, f), src[f] ?? lire(f)); }
   let JA = {}, CC = {};
   try { JA = await import(pathToFileURL(path.join(tmp, 'src/journeeArgent.js')).href); } catch (e) { dit(false, 'A1 src/journeeArgent.js se charge', e.message); }
   try { CC = await import(pathToFileURL(path.join(tmp, 'src/design/carteChiffres.js')).href); } catch (e) { dit(false, 'A2 carteChiffres.js se charge', e.message); }
@@ -93,7 +93,7 @@ async function passe(mut) {
   }
   dit(RC({ valeur: null, raison: 'partiel', manque: ['eBay'] }) === 'sans eBay', 'A3 partiel : le manque nommé (« sans eBay »)');
   const stats = sansCommentaires(lire('src/design/CarteStats.jsx')), mois = sansCommentaires(lire('src/design/CarteMois.jsx'));
-  dit(/raison: raisonCourte\(x\)/.test(stats) && /data-carte-raison/.test(mois), 'A3 la carte passe la raison à chaque case, et la case l’écrit (`data-carte-raison`)');
+  dit(/raison: (?:x\.ferme \? '' : )?raisonCourte\(x\)/.test(stats) && /data-carte-raison/.test(mois), 'A3 la carte passe la raison à chaque case, et la case l’écrit (`data-carte-raison`)');
 
   // A4 / A5 / A6 — Ma journée (source, sans commentaires).
   const BAVARD_A4 = !!process.env.BAVARD;

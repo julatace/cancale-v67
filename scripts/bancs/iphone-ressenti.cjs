@@ -6,6 +6,7 @@
 //  M1 toute animation qui déplace ou fond quelque chose (entrée, feuille ouverte, feuille fermée) dure 300 ms au plus (une attente qui
 //     tourne en boucle n'est pas jugée) ;   M2 « Réduire les animations » : plus aucun déplacement animé ;
 //  A1 le doigt posé sur un bouton se VOIT tout de suite (≤ 100 ms : fond, échelle, opacité, ombre ou couleur changent) ;
+//  S2 l'écran vrai une fois montré ne bouge plus (les données qui suivent se rangent sans le pousser) ;
 //  S1 deuxième visite, lectures TENUES 1,8 s : rien de ce qui était lisible (copie de l'écran comprise) ne saute de plus de 24 px à leur arrivée.
 // Jugé sur des styles calculés et des positions, jamais sur un libellé. ECRANS=… · PARTIES=mouvement,reduit,appui,saut · BANC_DIST=…
 'use strict';
@@ -17,6 +18,8 @@ const PW = require(path.join(__dirname, '..', '..', 'node_modules', 'playwright'
 const { lancer, NAVIGATEUR } = require('./_navigateur.cjs');
 const E = process.env, ECRANS = (E.ECRANS || 'journee,ventes,annonces,achats,messages,favoris,garage,argent,dashboard,settings,menu,plat_ebay,semaine,emails,invoices').split(','), PARTIES = (E.PARTIES || 'mouvement,reduit,appui,saut').split(',');
 let ok = 0, ko = 0; const dit = (bon, quoi, det) => { if (bon) { ok++; return; } ko++; console.log(`❌ ${quoi}${det ? ' — ' + JSON.stringify(det).slice(0, 700) : ''}`); };
+const LU = String(() => { const z = document.querySelector('[data-copie-ecran]') || document.querySelector('.vrm-main') || document.body, w = document.createTreeWalker(z, NodeFilter.SHOW_TEXT), m = {}; while (w.nextNode()) { const e = w.currentNode.parentElement, tx = w.currentNode.textContent.trim(); if (tx.length < 4 || !e || !e.getClientRects().length || e.closest('.n-os') || getComputedStyle(e).visibility === 'hidden') continue;   // caché sous le squelette : personne ne le voit sauter
+ const r = e.getBoundingClientRect(); if (r.width < 8 || r.height < 6 || r.top < 60 || r.top > 760) continue; m[tx] = tx in m ? null : Math.round(r.top); } return m; });
 const ESPION = () => {
   window.__anim = new Map(); const nom = (e) => (e ? `${e.tagName.toLowerCase()}.${String(e.className && e.className.baseVal !== undefined ? e.className.baseVal : e.className).split(/\s+/).slice(0, 2).join('.')}` : '?');
   const lire = () => { try { for (const a of document.getAnimations()) { const ef = a.effect; if (!ef || !ef.target) continue; const t = ef.getComputedTiming(); if (t.iterations === Infinity || !(t.duration > 0)) continue; if (ef.target.closest('.n-os, .vrm-squelette, .vrm-sq-barre')) continue;   // une attente n'est pas un mouvement const k = ef.getKeyframes ? ef.getKeyframes() : []; const props = [...new Set(k.flatMap((x) => Object.keys(x)))].filter((x) => !/^(offset|computedOffset|easing|composite)$/.test(x));
@@ -46,10 +49,14 @@ const fermer = async (pg) => { const p = await pg.evaluate(() => { const c = [..
     await pg.goto(url, { waitUntil: 'domcontentloaded' }); await P.pret(pg).catch(() => {}); await pg.waitForTimeout(5000);
     let lache; const porte = new Promise((k) => { lache = k; }); await pg.route('**/rest/v1/**', async (r) => { await porte; return r.fallback(); });
     // Les textes lisibles de l'écran (écrits une seule fois), et leur place : la copie montrée pendant l'attente compte aussi.
-    const lu = () => pg.evaluate(() => { const z = document.querySelector('[data-copie-ecran]') || document.querySelector('.vrm-main') || document.body, w = document.createTreeWalker(z, NodeFilter.SHOW_TEXT), m = {}; while (w.nextNode()) { const e = w.currentNode.parentElement, tx = w.currentNode.textContent.trim(); if (tx.length < 4 || !e || !e.getClientRects().length || e.closest('.n-os')) continue; const r = e.getBoundingClientRect(); if (r.width < 8 || r.height < 6 || r.top < 60 || r.top > 760) continue; m[tx] = tx in m ? null : Math.round(r.top); } return m; });
+    const lu = () => pg.evaluate(`(${LU})()`);
     await pg.goto('about:blank'); await pg.goto(url, { waitUntil: 'domcontentloaded' }); await pg.waitForTimeout(1800); const a = await lu();
+    // Et l'écran vrai, dès qu'il se montre : ce qu'on y lit ne bouge plus (relevé à chaque image, la première place de chaque texte).
+    await pg.evaluate(`(() => { const lu = ${LU}; window.__vus = {}; const t0 = performance.now(); const f = () => { try { if (!document.querySelector('[data-copie-ecran]')) { const m = lu(); for (const k in m) if (m[k] != null && !(k in window.__vus)) window.__vus[k] = m[k]; } } catch (_) {} if (performance.now() - t0 < 15000) setTimeout(f, 60); }; f(); })()`);
     lache(); await pg.waitForFunction(() => !document.querySelector('[data-copie-ecran]'), null, { timeout: 15000 }).catch(() => {}); await P.pret(pg).catch(() => {}); await pg.waitForTimeout(2500); const b = await lu();
+    const v = await pg.evaluate(() => window.__vus), lv = Object.keys(v).filter((x) => b[x] != null && Math.abs(v[x] - b[x]) > 24).map((x) => ({ t: x.slice(0, 26), de: v[x], a: b[x] }));
+    dit(!lv.length, `S2 ${t} : l'écran déjà montré bouge encore`, lv.slice(0, 8));
     const communs = Object.keys(a).filter((x) => a[x] != null && b[x] != null), l = communs.filter((x) => Math.abs(a[x] - b[x]) > 24).map((x) => ({ t: x.slice(0, 26), de: a[x], a: b[x] }));
-    dit(!l.length, `S1 ${t} : ce qui était lisible saute`, l.slice(0, 8)); console.log(`   ${t} : ${communs.length} textes comparés sur ${Object.keys(a).length}`); await pg.context().close(); }
+    dit(!l.length, `S1 ${t} : ce qui était lisible saute`, l.slice(0, 8)); console.log(`   ${t} : ${communs.length} textes comparés sur ${Object.keys(a).length} · écran vrai : ${Object.keys(v).filter((x) => b[x] != null).length} suivis`); await pg.context().close(); }
   await nav.close(); P.srv.close(); console.log(`\n${ko ? '✗' : '✅'} banc iphone-ressenti (${NAVIGATEUR}) : ${ok} vert(s), ${ko} rouge(s)`); process.exit(ko ? 1 : 0);
 })().catch((e) => { console.error(e); process.exit(2); });

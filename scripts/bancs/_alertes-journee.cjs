@@ -19,4 +19,15 @@ async function ouvrirAlertesJournee(pg, { attendre = 15000 } = {}) {
   } catch (_) { return false; }
 }
 async function fermerAlertesJournee(pg) { try { if (await pg.locator('[data-alertes-feuille]').count()) { await pg.keyboard.press('Escape'); await pg.waitForTimeout(500); } } catch (_) {} }
-module.exports = { ouvrirAlertesJournee, fermerAlertesJournee };
+// (1er janv. 2027) AU TÉLÉPHONE, depuis la maquette v4 (9 déc.), la ligne des alertes n'est plus sur Aujourd'hui : elle est dans Messages
+// (src/App.jsx, src/messages/FilFavoris.jsx), la même feuille. Un banc qui juge une CARTE d'alerte va donc la chercher là où le vendeur
+// la trouve ; à l'ordinateur, rien ne change. Rend vrai si la feuille est ouverte.
+async function ouvrirAlertesLaOuElles(pg, racine) {
+  if ((pg.viewportSize() || { width: 1512 }).width < 744) {
+    await pg.goto(racine + '/?tab=messages', { waitUntil: 'domcontentloaded' });
+    await pg.waitForSelector('[data-tout-arrete], [data-alertes-ouvrir]', { state: 'attached', timeout: 30000 }).catch(() => {});
+  }
+  await ouvrirAlertesJournee(pg);
+  return (await pg.locator('[data-alertes-feuille]').count()) > 0;
+}
+module.exports = { ouvrirAlertesJournee, ouvrirAlertesLaOuElles, fermerAlertesJournee };

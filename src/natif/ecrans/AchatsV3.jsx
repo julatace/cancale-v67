@@ -1031,7 +1031,8 @@ function AchatsV3Tel({ lecture = null, carteGeo = null, vue, choisir, casesN, LI
   return (
     <section className="av3 av3-tel av3-v4" {...attrsSection}>
       <DepensesBande lecture={lecture}/>
-      {carteGeo}
+      {/* (1er janv.) LES ONGLETS D'ABORD, la carte dessous, comme à l'ordinateur : « les boutons ont une place précise ». La carte n'existe que sous
+          « À retirer » ; au-dessus des onglets, elle les faisait sauter de 190 px à chaque changement d'onglet et à chaque ouverture. */}
       {/* (19 déc. soir) UNE rangée de puces identiques (StatutsChoix, celles de Mes chiffres), plus jamais les tuiles. */}
       {/* (26 déc., Julien : « trop de cadres ») UNE ligne basse : À retirer · En route · Retirés, et « Filtres » (qui porte À confirmer, Terminés,
           Annulés, Retours, Chercher, Trier, les comptes et les sites). Une case choisie là-bas s'ajoute à la ligne tant qu'elle est ouverte. */}
@@ -1043,6 +1044,7 @@ function AchatsV3Tel({ lecture = null, carteGeo = null, vue, choisir, casesN, LI
         {origineTouche}
       </div>
       {filtre || q ? <div className="av3-outils">{recherche}<Pilule rond icone={<IconeV3 nom="retour" taille={16}/>} libelle={tr('commun.fermer')} onClick={() => { setQ(''); setFiltre(false); }} attrs={{ 'data-av3-filtre': '1' }}/></div> : null}
+      {carteGeo}
       {contenu}
       {rembourses}
     </section>

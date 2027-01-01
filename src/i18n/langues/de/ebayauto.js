@@ -313,7 +313,7 @@ export default {
   "eauto.raison.agent-sans-titre": "Titel nicht gelesen",
   "eauto.raison.agent-prix-pas-lu": "Preis nicht gelesen",
   "eauto.raison.agent-sans-numero": "das Vinted-Angebot hat keine Nummer",
-  "eauto.raison.parametres": "eBay-Einstellungen prüfen (Einstellungen › Konten und Seiten › eBay-Konten)",
+  "eauto.raison.parametres": "eBay-Einstellungen prüfen (Einstellungen › Konten und Seiten › eBay)",
   "eauto.raison.verification-sans-reponse": "eBay hat auf die Prüfung nicht geantwortet: neuer Versuch beim nächsten Durchlauf",
   "eauto.raison.marche-hors-fr": "nur für ein eBay.fr-Konto",
   "eauto.raison.annonces-pas-sues": "Vinted-Angebote nicht gelesen",

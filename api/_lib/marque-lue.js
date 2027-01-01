@@ -45,6 +45,21 @@ export function fusionMarquesEbay(avant, items, max = MARQUES_EBAY_MAX) {
   return Object.fromEntries(l.slice(Math.max(0, l.length - max)));
 }
 
+// ── LA DATE DE PUBLICATION, GARDÉE APRÈS LA VENTE (1er janv. 2027) ──────────────────────────────────────────
+// { n° d'annonce → ms } : le `StartTime` d'eBay. Sans elle, un N° redonné après la publication passait pour celui de l'annonce
+// (`numEbayLu`, src/App.jsx). La PREMIÈRE date lue gagne ; une capture sans date n'efface rien.
+export function fusionDepuisEbay(avant, items, max = MARQUES_EBAY_MAX) {
+  const m = new Map();
+  if (avant && typeof avant === 'object' && !Array.isArray(avant)) for (const [k, v] of Object.entries(avant)) if (ID_ANNONCE.test(k) && Number(v) > 0) m.set(k, Number(v));
+  for (const it of (Array.isArray(items) ? items : [])) {
+    const id = String((it && it.itemId) || ''), t = Date.parse((it && it.depuis) || '');
+    if (!ID_ANNONCE.test(id) || !(t > 0)) continue;
+    const a = m.get(id); m.delete(id); m.set(id, a > 0 && a < t ? a : t);
+  }
+  const l = [...m.entries()];
+  return Object.fromEntries(l.slice(Math.max(0, l.length - max)));
+}
+
 // La marque d'une commande eBay : celle de SES annonces (`lineItems[].legacyItemId`) dans la carte ; '' si une
 // annonce n'a pas de marque lue, ou si deux annonces de la commande portent deux marques différentes.
 export function marqueCommandeEbay(commande, marques) {

@@ -34,7 +34,7 @@ const RAISON_BOUTIQUE = 'Dans la version du Chrome Web Store, aucun message ne p
 
 // La version écrite DANS CE FICHIER (voir `viderTampon`) — égale au manifeste
 // dans le zip livré (`audit-extension-zip.cjs`). À monter avec lui.
-const CODE_VERSION = '5.823.3';
+const CODE_VERSION = '5.824.0';
 
 // ══════════════════════════════════════════════════════════════════════════
 // LE CODE QUI TOURNE N'ÉTAIT PAS CELUI QUE LE MANIFESTE ANNONCE (11 octobre)
@@ -96115,6 +96115,50 @@ function copieQuiAgit(moi, vues, t = Date.now()) {
   return { agit: devant.length === 0, autre: devant[0] || null, n: autres.length };
 }
 let _copieMemo = null;
+// <copie-dite-regle> 1er janv. (le zip ET la boutique ensemble, essayés côte à côte dans Chromium) : content.js ne s'annonce que sept
+//   fois par page, et pas du tout dans un onglet ouvert AVANT l'installation ⇒ l'autre copie pouvait nous oublier (15 min) et agir en même
+//   temps que nous. Désormais le FOND s'annonce dans chaque onglet Vinted : avant tout geste (au plus toutes les 4 min) et dès
+//   l'installation. La même annonce qu'avant (identifiant, origine, version), aucune requête ; l'autre copie, même ancienne, l'entend.
+const COPIE_DITE_MS = 4 * 60000;
+let _copieDiteAt = 0;
+// Dans la page (monde de l'extension) : s'annonce, puis rend les copies qui ont répondu en 400 ms.
+function copieDireDansPage(moi) {
+  return new Promise((ok) => {
+    const vues = {};
+    const e = (ev) => { try { const d = ev.data; if (ev.source === window && ev.origin === location.origin && d && d.__tag === 'VRM_COPIE' && /^[a-p]{32}$/.test(String(d.id || '')) && d.id !== moi.id) vues[d.id] = { origine: d.origine, version: String(d.version || '').slice(0, 20) }; } catch (_) {} };
+    window.addEventListener('message', e);
+    try { window.postMessage({ __tag: 'VRM_COPIE', id: moi.id, origine: moi.origine, version: moi.version }, location.origin); } catch (_) {}
+    setTimeout(() => { window.removeEventListener('message', e); ok(vues); }, 400);
+  });
+}
+async function annoncerMaCopie() {
+  const moi = copieDeMoi(), t = Date.now(); if (!COPIE_ID_RE.test(moi.id)) return false;
+  _copieDiteAt = t;
+  try {
+    const tabs = (await chrome.tabs.query({ url: VINTED_DOMAINS.map((d) => `https://${d}/*`) }) || []).filter((o) => o && !o.discarded).slice(0, 8);
+    const r = await Promise.all(tabs.map(async (o) => {
+      const x = await avecDelai(chrome.tabs.sendMessage(o.id, { vrm: 'copieAnnonce' }), 1000, null).catch(() => null);
+      if (x && x.annonce === true) return null;   // content.js l'a dit ; sa réponse arrive par `vue`
+      const s = await avecDelai(chrome.scripting.executeScript({ target: { tabId: o.id }, func: copieDireDansPage, args: [moi] }), 2000, null).catch(() => null);
+      return { o, vues: (s && s[0] && s[0].result) || {} };
+    }));
+    for (const x of r) for (const [id, c] of Object.entries((x && x.vues) || {})) await noterCopieVue({ id, origine: c && c.origine, version: c && c.version }, { id: moi.id, tab: x.o });
+    if (r.some((x) => !x)) await new Promise((ok) => setTimeout(ok, 400));
+    return tabs.length > 0;
+  } catch (_) { return false; }
+}
+// L'AUTRE copie, pour le dire au vendeur : { agit (celle-ci travaille), origine, version } ou null.
+async function copieAutre() {
+  const moi = copieDeMoi(), t = Date.now(); let vues = {}; try { vues = (await chrome.storage.local.get(COPIES_VUES))[COPIES_VUES] || {}; } catch (_) { return null; }
+  const l = Object.entries(vues).filter(([id, c]) => COPIE_ID_RE.test(id) && id !== moi.id && c && t - Number(c.at) < COPIE_VUE_MS).sort((a, b) => Number(b[1].at) - Number(a[1].at));
+  for (const [id, c] of l) {
+    if (t - Number(c.at) > 60000 && await copiePartie(id, Number(c.at))) continue;   // supprimée : plus rien à dire
+    return { agit: copieQuiAgit(moi, { [id]: c }, t).agit, origine: c.origine === 'boutique' ? 'boutique' : 'main', version: VERSION_RE.test(String(c.version || '')) ? String(c.version) : '' };
+  }
+  return null;
+}
+try { chrome.runtime.onInstalled.addListener(() => { sansRejet(annoncerMaCopie(), 'copie_dite'); }); } catch (_) {}
+// </copie-dite-regle>
 async function copiePartie(id, vueAt) {
   let relais = 0;
   try {
@@ -96131,6 +96175,7 @@ async function copiePartie(id, vueAt) {
   } catch (_) { return false; }
 }
 async function copieEnRetrait() {
+  if (Date.now() - _copieDiteAt > COPIE_DITE_MS) { _copieMemo = null; await annoncerMaCopie(); }
   const t = Date.now();
   if (_copieMemo && t - _copieMemo.at < 5000 && t >= _copieMemo.at) return _copieMemo.v;
   let vues = {}; try { vues = (await chrome.storage.local.get(COPIES_VUES))[COPIES_VUES] || {}; } catch (_) { vues = {}; }
@@ -96443,8 +96488,9 @@ async function preteEtat() {
   points.push({ k: 'version', e: !maj || !maj.servie ? 'passu' : (maj.nouvelle || depassee) ? 'geste' : 'ok', v: { installee: maj ? maj.installee : CODE_VERSION, servie: maj ? maj.servie : null, origine: maj ? maj.origine : origineInstallation() } });
   const nc = await navigateurCompat().catch(() => null);
   points.push({ k: 'navigateur', e: !nc ? 'passu' : nc.verdict === 'ok' ? 'ok' : nc.verdict === 'passu' ? 'passu' : 'geste', v: nc || null });
-  const rt = await copieEnRetrait().catch(() => null);
-  points.push({ k: 'seule', e: rt ? 'geste' : 'ok', v: rt ? { origine: rt.origine, version: rt.version } : null });
+  if (Date.now() - _copieDiteAt > 5000) await annoncerMaCopie();
+  const rt = await copieEnRetrait().catch(() => null), ac = rt || await copieAutre().catch(() => null);
+  points.push({ k: 'seule', e: ac ? 'geste' : 'ok', v: ac ? { origine: ac.origine, version: ac.version, agit: !rt } : null });
   const pret = points.every((p) => p.e === 'ok');
   return { ok: true, pret, points, at: Date.now(), version: CODE_VERSION };
 }
@@ -96503,6 +96549,8 @@ function pratiqueMessage(msg, sender, sendResponse) {
   if (msg.from === 'vrm-copie') {
     if (a === 'moi') { noterContenuVu(sender); sendResponse(Object.assign({ ok: true }, copieDeMoi())); return true; }
     if (a === 'vue') return fin(noterCopieVue(msg, sender));
+    if (a === 'autre') return fin(copieAutre().then((x) => ({ ok: true, autre: x })));
+    if (a === 'extensions') { if (!sender || sender.id !== copieDeMoi().id) { sendResponse({ ok: false }); return true; } return fin((async () => { await chrome.tabs.create({ url: 'chrome://extensions/' }); return { ok: true }; })()); }
     return false;
   }
   // La fenêtre de l'icône seulement (une page de l'extension : pas d'onglet de site).
