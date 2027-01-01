@@ -434,7 +434,7 @@ async function partie019(nav) {
       await classementLu(pg);
       dit(B.profils[A].classement === true, 'elle entre dans le classement sur son geste (confirmé)');
       dit(await attr(pg, '[data-cm-rang-moi]', 'data-cm-rang-moi') === '2' && /Tu es 2ᵉ sur 2/.test(await texte(pg)), 'la carte de position affiche 2ᵉ / 2 cette semaine');
-      dit(await attr(pg, '[data-cm-ligne-moi="oui"]', 'data-cm-ligne-ventes') === '3', 'sa ligne est mise en avant avec SES ventes (3)');
+      dit(await attr(pg, ':is([data-cm-ligne], [data-cm-podium])[data-cm-ligne-moi="oui"]', 'data-cm-ligne-ventes') === '3', 'sa ligne est mise en avant avec SES ventes (3)');
       await pg.click('[data-cm-periode="mois"]'); await classementLu(pg);
       await pg.waitForFunction(() => document.querySelector('[data-cm-rang-moi]') && document.querySelector('[data-cm-rang-moi]').getAttribute('data-cm-rang-moi') === '1', null, { timeout: 8000 }).catch(() => {});
       dit(await attr(pg, '[data-cm-rang-moi]', 'data-cm-rang-moi') === '1' && /1er/.test(await texte(pg)), 'ce mois : elle passe 1re (12 contre 9)');
@@ -634,8 +634,9 @@ async function partie019(nav) {
       console.log('\n── 1512 px · Alice se retire');
       // (1er nov.) Le geste DEMANDE d'abord : « Annuler » ne retire rien.
       let demande = '';
-      repondre(A3.pg, false).then((t) => { demande = t; });
+      const reponse = repondre(A3.pg, false);
       await A3.pg.click('[data-cm-quitter]');
+      demande = (await reponse) || '';   // on attend la feuille, jamais un délai
       await A3.pg.waitForTimeout(800);
       dit(!!demande && !!B.profils[A] && (await A3.pg.$('[data-cm-moi="visible"]')) !== null, '« Me retirer de la carte » demande d’abord ; « Annuler » ne retire rien', demande.slice(0, 60));
       repondre(A3.pg, true);
