@@ -213,11 +213,6 @@ export function EcranAutomatismes({ load, save = null, owner = '', entetes = nul
         {/* (29 déc., revue n° 37) Rien d'allumé : plus d'état vide en tête (la liste est juste dessous) ; la phrase vit sous « Pourquoi ? ». */}
         {n > 0 ? <div className="n-auto-tete" role="status" data-auto-tete={String(n)}><b>{tr('ac.tete', { n })}</b><small>{tr(uids.length > 1 ? 'ac.teteComptes' : 'ac.teteSous', { n: uids.length })}</small></div> : null}
         <ResumeJour jour={jour} ouvrir={(k) => setOuvert({ cle: k, jour: true })}/>
-        {ProtegerPrix && typeof save === 'function' ? (
-          <div className="n-auto-protection" data-auto-protection="">
-            <React.Suspense fallback={null}><ProtegerPrix load={load} save={save} onPoserMini={() => ouvrirCompleter({ sujet: 'mini' })}/></React.Suspense>
-          </div>
-        ) : <div hidden data-auto-protection="absent"/>}
         {/* (23 déc., parametres-coherence — Julien : « visuellement on doit tout comprendre ») UNE CARTE PAR AUTOMATISME, au gabarit de
             Ma journée : son nom, ce qu'il fait en une phrase, SON interrupteur ; dessous, ce qu'il a fait (la trace lue, « Fait
             aujourd'hui », sinon son effet en chiffres) et « Régler » (la feuille guidée). Les mêmes états, les mêmes écritures. */}
@@ -263,10 +258,10 @@ export function EcranAutomatismes({ load, save = null, owner = '', entetes = nul
             })}
           </section>
         ))}
-        {/* (31 déc., revue) Le plancher des prix après ce qu'il protège : l'écran s'ouvre sur ce qui TOURNE. */}
+        {/* (31 déc., revue) Le plancher des prix après ce qu'il protège : l'écran s'ouvre sur ce qui TOURNE. (1er janv.) UNE fois : il était resté aussi en tête, la même carte deux fois au téléphone. */}
         {ProtegerPrix && typeof save === 'function' ? (
           <div className="n-auto-protection" data-auto-protection="">
-            <React.Suspense fallback={null}><ProtegerPrix load={load} save={save}/></React.Suspense>
+            <React.Suspense fallback={null}><ProtegerPrix load={load} save={save} onPoserMini={() => ouvrirCompleter({ sujet: 'mini' })}/></React.Suspense>
           </div>
         ) : <div hidden data-auto-protection="absent"/>}
         {refus ? <p className="n-auto-refus" role="status" data-auto-refus={refus}>{tr('ac.refus.' + (['confirmation', 'forme', 'bornes', 'lecture', 'conflitCycle'].includes(refus === 'conflit-cycle' ? 'conflitCycle' : refus) ? (refus === 'conflit-cycle' ? 'conflitCycle' : refus) : 'autre'))}</p> : null}

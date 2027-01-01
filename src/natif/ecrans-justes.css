@@ -2,6 +2,8 @@
    Rien ne se chevauche, ne déborde, n'est coupé ni collé au bord de sa carte. Chaque règle répond à un défaut VU sur une capture
    (docs/passation/2027-01-01-v22-ecrans.md) et tenu par scripts/bancs/tour-visuel.cjs. Première couche : elle gagne sans surenchère. */
 @layer vrm-panneau {
+  /* Messages : une carte sans un mot (la liste pas lue le dit déjà juste dessous). */
+  html:root:root:root body .vrm-main .vrm-ms-rien:empty { display: none !important; }
   /* ── Un segmenté dont les colonnes égales coupent un libellé (Segmente.jsx le mesure) : chaque choix prend SA largeur. */
   html:root body .n-segmente[data-n-seg-serre] { display: flex !important; }
   html:root body .n-segmente[data-n-seg-serre] > .n-segmente-curseur { display: none !important; }
@@ -36,6 +38,10 @@
   html:root body .vrm-main [data-sous-ecran="depannage"] .vrm-settings-help summary::after { margin-inline-start: auto !important; }
 
   @media (max-width: 743px) {
+    /* Un compte neuf : sur Ventes les étapes allaient d'un bord à l'autre ; « Relier un compte » s'arrêtait 38 px avant la carte du dessous (Aujourd'hui garde la sienne). */
+    html:root:root:root body .vrm-main [data-colis-sans-compte] > .va-suite { margin-inline: 16px !important; }
+    html:root:root:root:root body .vrm-main .va [data-v4-vide="sans-compte"] .n-v4-plein { width: 100% !important; }
+    html:root body .vrm-main [data-ecran-ia] .iav-n { background: var(--n-carte) !important; }
     html:root body .vrm-main .vrm-stream-ajout { flex-wrap: wrap !important; align-items: flex-start !important; }
     html:root body .vrm-main .vrm-stream-ajout > input { flex: 1 1 100% !important; height: 48px !important; }
     html:root body .vrm-main .vrm-stream-ajout > :not(input) { flex: 1 1 100% !important; }
@@ -58,6 +64,19 @@
   }
 
   @media (min-width: 1024px) {
+    /* Un compte neuf : chaque bloc sur les bords de la page (il était décalé de 8 ou 16 px), les étapes sous l'état vide centré. */
+    html:root:root:root body .vrm-main [data-colis-sans-compte] > .va-suite { margin-inline: auto !important; }
+    html:root:root:root body .vrm-main [data-tt-vide] > .n-vide { margin-inline: 0 !important; }
+    html:root:root:root body .vrm-main :is([data-arg-v4-sans-compte], [data-ms-sans-compte] > div) { padding-inline: 0 !important; }
+    html:root:root:root body .vrm-main [data-v4-sans-compte] > .n-colonnes-tb { padding-inline: 16px !important; }
+    html:root:root:root body .vrm-main .n-groupe-carte:has(> [data-adist-comptes-vide]) { padding: 0 !important; background: var(--n-carte) !important; }
+    html:root:root:root body .vrm-main [data-adist-comptes-vide] { border: 0 !important; }
+    html:root:root:root body .vrm-main .vrm-market-space:has(.vrm-noacc) .vrm-message-workspace:has([data-fils-vide]) { height: auto !important; min-height: 0 !important; margin: 0 !important; }
+    html:root:root:root body .vrm-main .vrm-market-space:has(.vrm-noacc) .vrm-inbox-column:has([data-fils-vide]) { border: 0 !important; height: auto !important; min-height: 0 !important; }
+    html:root:root:root body .vrm-main .vrm-market-space:has(.vrm-noacc) .vrm-inbox-column [data-fils-pas-lus] { padding-inline: 0 !important; }
+    /* Stock : la recherche 6 px plus bas que « Meubles · Articles ». Extension : « Détails » partait seul dans la 2e colonne. */
+    html:root:root:root body .vrm-main .ro-outils > .sr-cherche-ligne { margin-top: 0 !important; }
+    html:root:root:root body .vrm-main [data-ecran-extension][data-br-global="afaire"] { columns: auto !important; max-width: 960px !important; }
     /* Le pied d'un groupe encadré est DANS le cadre : il prend la marge des lignes. */
     html:root body .vrm-main .vrm-set .vrm-ios-groupe > .vrm-ios-groupe-pied { margin: 0 !important; padding: 8px 16px 12px !important; }
     html:root body .vrm-main .vrm-ebay-panneau .n-groupe.n-groupe > .n-groupe-tete { padding-inline: 16px !important; }
