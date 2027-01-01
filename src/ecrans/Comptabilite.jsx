@@ -22443,7 +22443,7 @@ function Comptabilite({ besoins = null, filtreNatif = null, accounts, only, gara
     L.push(['','',R.achatsPasLu?`TOTAL (au moins : ${R.achatsPasLu} prix pas lus)`:'TOTAL',R.achatsTotal.toFixed(2)]);
     L.push([]);
     if (R.regime==='marge') { L.push(['Marge TTC',R.marge.toFixed(2)]); L.push([`TVA sur marge (${R.tvaRate}%)`,R.tvaMarge.toFixed(2)]); L.push(['Marge HT',R.margeHT.toFixed(2)]); }
-    else { L.push(['CA des ventes finalisées',R.ca.toFixed(2)]); L.push(['Bénéfice net',R.benefNet.toFixed(2)]); if(R.nbCout<R.nb) L.push(['(bénéfice calculé sur les ventes au coût connu)',`${R.nbCout}/${R.nb}`]); L.push([`Estimation cotisations (${String(R.taux).replace('.',',')}%)`,R.urssaf.toFixed(2)]); }
+    else { L.push(['CA des ventes finalisées',R.ca.toFixed(2)]); L.push(['Bénéfice net',R.benefNet.toFixed(2)]); if(R.nbCout<R.nb) L.push(['(bénéfice calculé sur les ventes au coût connu)',`${R.nbCout}/${R.nb}`]); L.push(R.regime==null ? ['Estimation cotisations','inconnue — statut pas choisi'] : [`Estimation cotisations (${String(R.taux).replace('.',',')}%)`,R.urssaf.toFixed(2)]); }
     if (R.nMasq>0) L.push([`dont ${R.nMasq} vente(s) masquée(s) dans l'app, comptées dans le CA`,R.caMasq.toFixed(2)]);
     // ⚠️ Le document part chez un comptable : ce qui n'y est PAS encore doit
     // partir avec lui, sinon un mois se présente comme terminé (§5.84).
@@ -22474,7 +22474,7 @@ function Comptabilite({ besoins = null, filtreNatif = null, accounts, only, gara
     kv('Coût d\'achat', R.cout.toFixed(2)+' EUR ('+R.nbCout+'/'+R.nb+' renseignés)');
     if (R.frais>0) kv('Boosts / mises en avant', R.frais.toFixed(2)+' EUR');
     if (R.regime==='marge') { kv('Marge TTC', R.marge.toFixed(2)+' EUR', true); kv('TVA sur la marge ('+R.tvaRate+'%)', R.tvaMarge.toFixed(2)+' EUR'); kv('Marge HT', R.margeHT.toFixed(2)+' EUR'); }
-    else { kv('Bénéfice net', (R.nbCout===0&&R.nb>0) ? 'inconnu — aucun prix d\'achat saisi' : R.benefNet.toFixed(2)+' EUR'+(R.nbCout<R.nb?` (sur ${R.nbCout}/${R.nb} ventes au coût connu)`:''), true); kv('Estimation cotisations ('+String(R.taux).replace('.',',')+'%)', R.urssaf.toFixed(2)+' EUR'); }
+    else { kv('Bénéfice net', (R.nbCout===0&&R.nb>0) ? 'inconnu — aucun prix d\'achat saisi' : R.benefNet.toFixed(2)+' EUR'+(R.nbCout<R.nb?` (sur ${R.nbCout}/${R.nb} ventes au coût connu)`:''), true); if (R.regime==null) kv('Estimation cotisations', 'inconnue — statut pas choisi'); else kv('Estimation cotisations ('+String(R.taux).replace('.',',')+'%)', R.urssaf.toFixed(2)+' EUR'); }
     if (R.nMasq>0) kv('dont ventes masquees dans l\'app (comptees)', R.nMasq+' — '+R.caMasq.toFixed(2)+' EUR');
     if (R.nAttente>0) kv('Ventes de ce mois pas encore finalisees (hors CA)', R.nAttente+' — '+(R.caAttentePasLu?'au moins ':'')+R.caAttente.toFixed(2)+' EUR');
     if (R.vinted==='passu') kv('ATTENTION', 'dates de réception Vinted illisibles : ventes Vinted absentes');
@@ -22666,7 +22666,7 @@ function Comptabilite({ besoins = null, filtreNatif = null, accounts, only, gara
     L.push(['','','TOTAL charges',R.charges.total.toFixed(2)]);
     L.push([]);
     if (R.regime==='marge') { L.push(['Marge TTC',R.marge.toFixed(2)]); L.push([`TVA sur marge (${R.tvaRate}%)`,R.tvaMarge.toFixed(2)]); L.push(['Marge HT',R.margeHT.toFixed(2)]); }
-    else { L.push([`Estimation cotisations (${String(R.taux).replace('.',',')}%)`,R.urssaf.toFixed(2)]); }
+    else { L.push(R.regime==null ? ['Estimation cotisations','inconnue — statut pas choisi'] : [`Estimation cotisations (${String(R.taux).replace('.',',')}%)`,R.urssaf.toFixed(2)]); }
     L.push([`Resultat apres charges (benefice net - charges)`,R.resultatCharges.toFixed(2)]);
     if (R.nbCout<R.nb) L.push([`  benefice net sur ${R.nbCout}/${R.nb} ventes au cout d'achat connu`]);
     if (R.charges.total>0) L.push([`  couts fixes au tarif actuel x ${R.charges.moisComptes} mois`]);
@@ -22695,7 +22695,7 @@ function Comptabilite({ besoins = null, filtreNatif = null, accounts, only, gara
     kv('Achats (registre)', (R.achatsPasLu?'au moins ':'')+R.achatsTotal.toFixed(2)+' EUR ('+R.achatsNb+')');
     if (R.vinted==='passu') kv('ATTENTION', 'dates de réception Vinted illisibles : ventes Vinted absentes');
     if (R.regime==='marge') { kv('Marge TTC', R.marge.toFixed(2)+' EUR'); kv('TVA sur la marge ('+R.tvaRate+'%)', R.tvaMarge.toFixed(2)+' EUR'); kv('Marge HT', R.margeHT.toFixed(2)+' EUR'); }
-    else { kv('Bénéfice net', R.benefNet.toFixed(2)+' EUR'+(R.nbCout<R.nb?` (sur ${R.nbCout}/${R.nb} ventes au coût connu)`:'')); kv('Estimation cotisations ('+String(R.taux).replace('.',',')+'%)', R.urssaf.toFixed(2)+' EUR'); }
+    else { kv('Bénéfice net', R.benefNet.toFixed(2)+' EUR'+(R.nbCout<R.nb?` (sur ${R.nbCout}/${R.nb} ventes au coût connu)`:'')); if (R.regime==null) kv('Estimation cotisations', 'inconnue — statut pas choisi'); else kv('Estimation cotisations ('+String(R.taux).replace('.',',')+'%)', R.urssaf.toFixed(2)+' EUR'); }
     if (R.charges.total>0) { kv('Charges entreprise (packs, depenses, abonnements, fixes)', R.charges.total.toFixed(2)+' EUR'); kv('Resultat apres charges', R.resultatCharges.toFixed(2)+' EUR'+(R.charges.moisComptes?` (fixes x${R.charges.moisComptes} mois)`:'')); }
     for (const [k,v] of Object.entries(R.parPlateforme||{})) if (k!=='Vinted' && v.n>0) kv('dont '+k, v.ca.toFixed(2)+' EUR ('+v.n+')');
     if (R.nMasq>0) kv('dont ventes masquees dans l\'app (comptees)', R.nMasq+' — '+R.caMasq.toFixed(2)+' EUR');
@@ -37299,7 +37299,7 @@ function Comptabilite({ besoins = null, filtreNatif = null, accounts, only, gara
                   <StatBox label={tr('td.beneficeEstime')} value={report.enCours?'…':report.nbCout===0?'—':fmtE(report.benefNet)} color={C.text}
                     subColor={report.nbCout<report.nb?C.warn:undefined}
                     sub={report.nbCout===0&&report.nb>0?`aucun prix d'achat saisi pour ${report.nb>1?'ces':'cette'} ${report.nb} vente${report.nb>1?'s':''}`:report.nbCout<report.nb?`sur ${report.nbCout} vente${report.nbCout>1?'s':''} sur ${report.nb} — prix d'achat manquants`:(report.frais>0?`frais renseignés ${fmtE(report.frais)}`:undefined)}/>
-                  <StatBox label={tr('td.cotisations')} value={inc ?? fmtE(report.urssaf)} sub={inc === '—' ? 'attend tes ventes Vinted' : `${String(report.taux).replace('.',',')}\u00a0% du CA · réglable`}/>
+                  <StatBox label={tr('td.cotisations')} value={inc ?? (report.regime == null ? '—' : fmtE(report.urssaf))} sub={inc === '—' ? 'attend tes ventes Vinted' : report.regime == null ? tr('rvr.d.statut') : `${String(report.taux).replace('.',',')}\u00a0% du CA · réglable`}/>
                 </>)}
               </div>); })()}
               {/* ⚠️ Les ventes masquées à l'écran COMPTENT dans le CA déclaré.
@@ -37480,8 +37480,7 @@ function Comptabilite({ besoins = null, filtreNatif = null, accounts, only, gara
                 if (pp.length > 1) bits.push('dont ' + pp.map(([k,v])=>`${k} ${fmtE(v.ca)}`).join(' · '));
                 if ((report.sourcesKO||[]).length) bits.push(`${report.sourcesKO.join(' et ')} : pas pu lire — rouvre le rapport dans un moment`);
                 if (report.aDater && report.aDater.n) bits.push(`${report.aDater.n} vente${report.aDater.n>1?'s':''} finalisée${report.aDater.n>1?'s':''} sans date (${fmtE(report.aDater.ca)}, tous mois) : dans aucun mois tant que leur date n'est pas captée`);
-                bits.push('mois où l’argent est reçu de l\'argent (commande finalisée)');
-                bits.push('Vestiaire Co : pas encore relié');
+                bits.push('chaque vente compte au mois où l’argent est reçu');   // (1er janv.) « mois où l'argent est reçu de l'argent » : un remplacement de mots l'avait cassée ; « Vestiaire Co : pas encore relié » retiré comme dans Argent (29 oct.)
                 return <div data-registre-couverture style={{fontSize:11,color:C.muted,margin:'-4px 0 8px',lineHeight:1.5}}>{bits.join(' · ')}</div>;
               })()}
               {report.saleLines.length===0 && <div data-registre-vide={report.enCours ? 'encours' : report.vinted === 'passu' ? 'passu' : 'aucune'} style={{fontSize:12,color:report.vinted === 'passu' && !report.enCours ? C.warn : C.muted,padding:'6px 0 12px'}}>{report.enCours ? 'Lecture des ventes en cours…'

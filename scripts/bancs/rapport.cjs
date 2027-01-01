@@ -169,6 +169,9 @@ const ouvrirAnnee = async (pg, attendreLu = true) => {
       dit(!L.some((t) => /sans date|côté inconnu/.test(t)), 'ni la vente sans date, ni la transaction au côté inconnu');
       const couv = await pg.evaluate(() => (document.querySelector('[data-registre-couverture]') || {}).innerText || '');
       dit(/dont Vinted/.test(couv) && /Leboncoin \b75(?:,00)?\s?€/.test(couv) && /eBay \b65(?:,00)?\s?€/.test(couv), 'la répartition par plateforme est dite à côté du total', couv.slice(0, 120));
+      dit(/chaque vente compte au mois où l’argent est reçu/.test(couv) && !/reçu de l.argent/.test(couv) && !/Vestiaire/.test(couv), 'la règle du mois est une phrase juste, et rien n’est dit d’un site qu’il n’a pas relié', couv.slice(-120));
+      const cot = await pg.evaluate(() => { const m = document.querySelector('[data-registre="ventes"]').closest('div[style*="max-height"]').innerText; return (/Cotisations[^\n]*\n+([^\n]+)\n+([^\n]+)/.exec(m) || []).slice(1); });
+      dit(cot[0] === '—' && /choisis ton statut/.test(cot[1] || ''), 'statut pas choisi : cotisations « — · choisis ton statut », jamais « 0,00 € »', cot.join(' | '));
       dit(/2 ventes finalisées sans date \(\b103(?:,00)?\s?€/.test(couv), 'les ventes sans date (Leboncoin 58 € + Vinted non versée 45 €) sont annoncées avec leur montant, hors du mois', couv.slice(0, 200));
       dit(!L.some((t) => /Kayano|990/.test(t)), 'la vente en cours et l’annulée n’y sont pas');
       const somme = L.reduce((a, t) => a + nombre(t.split('\n').pop()), 0);
@@ -186,6 +189,11 @@ const ouvrirAnnee = async (pg, attendreLu = true) => {
         pdfTxt = buf.toString('latin1');
         dit(buf.slice(0, 4).toString() === '%PDF', 'le PDF se génère malgré un emoji dans un titre', `${buf.length} octets`);
       } catch (e) { dit(false, 'le PDF se génère malgré un emoji dans un titre', String(e.message).slice(0, 100)); }
+      try {
+        const [dl] = await Promise.all([pg.waitForEvent('download', { timeout: 15000 }), pg.locator('[data-rapport-csv]').first().click()]);
+        const csv = fs.readFileSync(await dl.path(), 'utf8'), l = (csv.split('\n').find((x) => /cotisations/i.test(x)) || '').trim();
+        dit(/statut pas choisi/.test(l) && !/0[.,]00/.test(l), 'le tableur aussi : cotisations « inconnue — statut pas choisi », jamais « 0.00 »', l);
+      } catch (e) { dit(false, 'le tableur se télécharge', String(e.message).slice(0, 100)); }
       // ── « J'ai déclaré ce mois » : il déclare AOÛT à la date de VENTE (ancienne
       //    règle), puis septembre ne doit plus recompter la vente déjà déclarée.
       try {
