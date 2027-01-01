@@ -69,7 +69,9 @@ const MESURE = () => {
     if (cache || defile) continue;
     const m = `« ${t.slice(0, 40)} » <${e.tagName.toLowerCase()}.${String(e.className).slice(0, 24)}>`;
     const tronque = (() => { let q = e; for (let i = 0; i < 3 && q; i++, q = q.parentElement) if (getComputedStyle(q).textOverflow === 'ellipsis') return true; return false; })();
-    if (!e.closest('.th6r')) for (const q of rg.getClientRects()) if (q.width > 2) vus.push({ e, b: q, m });   // ligne par ligne
+    // ligne par ligne, telle qu'on la VOIT : la partie qu'un parent coupe (titre à deux lignes, « … ») n'est pas à l'écran
+    const cad = []; for (let x = e; x && x !== main; x = x.parentElement) if (/hidden|clip/.test(getComputedStyle(x).overflowY)) cad.push(x.getBoundingClientRect());
+    if (!e.closest('.th6r')) for (const q of rg.getClientRects()) { const v = { left: q.left, right: q.right, top: Math.max(q.top, ...cad.map((c) => c.top)), bottom: Math.min(q.bottom, ...cad.map((c) => c.bottom)) }; if (q.width > 2 && v.bottom - v.top > 2) vus.push({ e, b: v, m }); }
     if (b.right > bm.right + 1 && !tronque) out.deborde.push(m);
     if (coupe && !tronque) out.coupe.push(m);
     if (b.left < bm.left + 8 && b.left >= bm.left - 1) out.bord.push(m + ' ' + Math.round(b.left - bm.left));
