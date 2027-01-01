@@ -24372,13 +24372,13 @@ function Comptabilite({ besoins = null, filtreNatif = null, accounts, only, gara
   // (26 déc., Julien : « plus de fonctionnalités pour retrait ») « TOUT RETIRÉ ICI » : les colis d'un point en UN geste, annulable d'un toucher (les mêmes
   // écritures que « Retiré », par colis). Les achats attendent dans Ma journée (`noterArrivees`), sans ouvrir une feuille par colis.
   const retirerTousRelais = (xs) => {
-    const at = new Date().toISOString(), ops = [], vus = new Set();
+    const at = new Date().toISOString(), ops = [], vus = new Set(), arrives = [];
     for (const x of xs || []) { const t = (x && x.src && x.src.t) || null, o = (x && x.src && x.src.o) || (x && x.transaction_id != null ? x : null);
       if (t) for (const k of clesDuColis(t)) { if (vus.has(k)) continue; vus.add(k); ops.push({ k: 'vrm_colis_collected', type: 'ensemble', id: k, apres: true, avant: collected.has(k) }, { k: 'vrm_colis_collected_at', type: 'cle', id: k, apres: at, avant: collectedAt[k] }); }
       else if (o && o.transaction_id != null && !vus.has('v:' + o.transaction_id)) { const k = String(o.transaction_id); vus.add('v:' + k); ops.push({ k: 'vinted_pickup_done', type: 'cle', id: k, apres: at, avant: pickupDone[k] }); }
-      try { const e = t ? entreeArriveeColis(t) : o ? entreeAvecPaye(o) : null; if (e) { noterArrivees([e]); window.dispatchEvent(new CustomEvent('vrm:colis-retire', { detail: { tx: e.tx || '', suivi: e.suivi || '' } })); } } catch (_) {} }
+      try { const e = t ? entreeArriveeColis(t) : o ? entreeAvecPaye(o) : null; if (e) { arrives.push(e); retenirPose(e); noterArrivees([e]); window.dispatchEvent(new CustomEvent('vrm:colis-retire', { detail: { tx: e.tx || '', suivi: e.suivi || '' } })); } } catch (_) {} }
     if (!ops.length) return null;
-    return gesteVrm(tr('gt.tousRetires', { n: (xs || []).length }), ops, { vrm_colis_collected: setCollected, vrm_colis_collected_at: setCollectedAt, vinted_pickup_done: setPickupDone }, null, 'colis.retire');
+    return gesteVrm(tr('gt.tousRetires', { n: (xs || []).length }), ops, { vrm_colis_collected: setCollected, vrm_colis_collected_at: setCollectedAt, vinted_pickup_done: setPickupDone }, suiviRetrait(() => arrives), 'colis.retire');
   };
   // Le comptoir (src/natif/Guichet.jsx) refermé : les achats retirés un par un passent alors à la suite, comme après le mode relais.
   useEffect(() => { const f = () => { if (!retraitsANumeroter.current.length) return; const l = retraitsANumeroter.current; retraitsANumeroter.current = []; ouvrirAtelierArrivee(l); }; window.addEventListener('vrm:comptoir-ferme', f); return () => window.removeEventListener('vrm:comptoir-ferme', f); }, []);

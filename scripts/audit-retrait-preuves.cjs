@@ -238,7 +238,7 @@ function cablage(dit) {
   dit(/reunirParIdentite\(emailList, aVerifier, \{ codesDe: codesLigne, suiviDe: suiviDeLigne, txDe: txLigne/.test(pu), 'D2b pickupUnion : une moitié « à vérifier » et une moitié comptée de la même identité sont un colis');
   dit(/const codesLigne = \(t\) => \{ const o = commandeLigne\(t\); return \[codeLigne\(t\), o \? normCode\(\(colisRelais\[String\(o\.transaction_id\)\]/.test(pu), 'D2c le code d\'une ligne est aussi celui lu dans la conversation de SA commande (la moitié Vinted n\'en écrit pas)');
   dit(/fiable: \(t\) => t\.source !== 'vinted-commande'/.test(pu) && /juger: jugerReuni/.test(pu), 'D2d la ligne du transporteur fait foi, le colis réuni est rejugé (limite lue et passée ⇒ « à vérifier »)');
-  const cc = app.slice(app.indexOf('const gesteCollecte = (t, oui) =>'), app.indexOf('const gesteCollecte = (t, oui) =>') + 600);
+  const cc = app.slice(app.indexOf('const gesteCollecte = (t, oui'), app.indexOf('const gesteCollecte = (t, oui') + 600);
   dit(/clesDuColis\(t\)/.test(cc), 'D2e « Retiré » marque toutes les moitiés du colis réuni (`clesMoities`)');
   dit(/regrouperArrivees\(emailList, \{[^}]*temoins, sansIdentite(?:, temoinActif: [^}]*)? \}\)/.test(pu), 'D3 pickupUnion donne les témoins (finis compris) et la règle « sans identité »');
   dit(/enDouble/.test(pu) && /doute_meme_relais/.test(pu), 'D4 les doubles possibles sont à part : ni « à retirer », ni « à vérifier »');

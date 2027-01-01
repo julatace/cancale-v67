@@ -68,7 +68,7 @@ const dit = (c, m, d) => { if (c) ok++; else ko++; console.log((c ? 'OK  ' : 'KO
   const A = sans(app), L = sans(lbc);
   dit(!/askConfirm\(\s*['"]Masquer ce bordereau/.test(A) && /gesteVrm\('Bordereau masqué'/.test(A), 'C1 masquer un bordereau : plus de confirmation, gesteVrm');
   dit(!/title:\s*'Masquer cet achat \?'/.test(A) && /gesteVrm\('Achat masqué'/.test(A), 'C2 masquer un achat : plus de confirmation, gesteVrm');
-  dit(!/Marquer TOUS ces colis comme récupérés/.test(A) && /const markAllCollected = \(list\) => \{[\s\S]{0,600}gesteVrm\(/.test(A), 'C3 tout marquer retiré : plus de confirmation, gesteVrm');
+  dit(!/Marquer TOUS ces colis comme récupérés/.test(A) && /const markAllCollected = \(list\) => \{(?:(?!\n  const )[\s\S])*?gesteVrm\(/.test(A), 'C3 tout marquer retiré : plus de confirmation, gesteVrm');
   dit(!/Marquer cet article VENDU/.test(A) && !/Réafficher toutes les annonces marquées vendues \?/.test(A) && /const gesteVendues = [\s\S]{0,700}gesteVrm\(/.test(A), 'C4 marquer vendue / réafficher : gesteVrm');
   dit(/type: 'ensemble', id, apres: !!oui, avant: !oui \}/.test(A), 'C4b l’annulation remet la valeur d’AVANT (l’inverse du geste), jamais la même');
   dit(!/window\.confirm\(`(Ce n'est pas la|Retirer le lien avec la) N°/.test(L) && /function gesteDelierLbc[\s\S]{0,900}gesteVrm\(/.test(L) && (L.match(/gesteDelierLbc\(/g) || []).length >= 3, 'C5 délier Leboncoin : plus de confirmation, gesteVrm (deux boutons)');
