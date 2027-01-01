@@ -8,7 +8,7 @@ const termes={
  'adresse-vrm':'mail email adresse vrm transfert reception',
  liens:'compte vinted leboncoin vestiaire ebay associer connecter pseudo inclus exclus totaux',
  numeros:'numero numerotation rangement etiquette reference boite serie carton stock',
- imprimante:'imprimer imprimante impression papier a4 thermique pdf bordereau etiquette zebra dymo format chronopost mondial relay colis tampon n° numero',
+ imprimante:'imprimer imprimante impression papier a4 thermique pdf bordereau etiquette zebra dymo format chronopost mondial relay colis tampon',
  tampons:'numero placement qr code barre tampon bordereau chronopost',
  zoom:'taille lisibilite affichage agrandir reduire ecran texte police',
  stream:'confidentialite flouter discretion cacher pseudo montants prix oeil masquer video filmer marques mots',

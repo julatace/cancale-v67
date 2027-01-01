@@ -189,7 +189,9 @@ export default function SecuriteComptes({ comptes = [] }) {
                 <tr key={c.cle} data-secu-ligne={c.cle}>
                   <th scope="row">{c.nom}</th>
                   {jours.map((j) => {
-                    const n = tableau ? ((tableau[c.cle] && tableau[c.cle].jours[j]) || 0) : null;
+                    // Ni journal ni état de ce compte : « — », jamais 0 (la liste au-dessus dit déjà « l'extension n'en a encore rien dit »).
+                    const su = tableau && (tableau[c.cle] || gestesDuJour({ tableau, rowsEtat, cle: c.cle, jour: jours[jours.length - 1] }) != null);
+                    const n = su ? ((tableau[c.cle] && tableau[c.cle].jours[j]) || 0) : null;
                     return <td key={j} data-secu-jour-n={n == null ? '' : n} data-vide={n === 0 ? '1' : undefined}>{n == null ? '—' : n}</td>;
                   })}
                 </tr>
