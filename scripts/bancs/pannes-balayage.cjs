@@ -306,14 +306,18 @@ const lireEcran = (pg) => pg.evaluate(() => {
     await brancherBase(pg, etat, reqs);
     await ouvrir(pg, 'journee'); await attendre(3000);
     const avant = await lireEcran(pg);
-    if (!avant.bandeau) noter({ ...base, sorte: 'panne au démarrage non dite', detail: 'aucun [data-base-injoignable]' }); else ok('retour : panne dite');
+    // (31 déc., Julien ; docs/passation/2026-12-31-hors-ligne.md) Un vendeur dont l'appareil connaît l'offre (le cas réel, joué par la
+    // porte de banc depuis le 1er janv.) passe en « Hors ligne » quand la base répond 5xx : UNE ligne, la même que sans réseau. La
+    // panne est DITE par cette ligne visible ou par le bloc ; l'une ET l'autre doivent partir au retour.
+    const panneDite = () => pg.evaluate(() => !!document.querySelector('[data-base-injoignable]') || [...document.querySelectorAll('[data-hors-ligne-badge]')].some((x) => x.getClientRects().length && getComputedStyle(x).visibility !== 'hidden'));
+    if (!(await panneDite())) noter({ ...base, sorte: 'panne au démarrage non dite', detail: 'ni [data-base-injoignable], ni la ligne « Hors ligne »' }); else ok('retour : panne dite');
     // « Tout va bien » sur une base qui n'a rien répondu : un oui sur un « pas su » (§5).
     const tvb = await pg.evaluate(() => [...document.querySelectorAll('[data-alertes-ligne="0"]')].filter((x) => x.getClientRects().length).length).catch(() => -1);
     if (tvb) noter({ ...base, sorte: '« Tout va bien » pendant que la base ne répond pas', detail: tvb + ' ligne(s) [data-alertes-ligne="0"]' }); else ok('retour : aucun « Tout va bien » pendant la panne');
     if (SHOTS) { fs.mkdirSync(SHOTS, { recursive: true }); await pg.screenshot({ path: path.join(SHOTS, `retour-${taille}-avant.png`) }); }
     // La base revient. Le client ne touche à rien (il attend, l'écran ouvert).
     etat.mode = 'ok'; const tRetour = Date.now(); let parti = false;
-    while (Date.now() - tRetour < 70000) { await attendre(1000); if (!(await pg.evaluate(() => !!document.querySelector('[data-base-injoignable]')).catch(() => true))) { parti = true; break; } }
+    while (Date.now() - tRetour < 70000) { await attendre(1000); if (!(await panneDite().catch(() => true))) { parti = true; break; } }
     if (!parti) noter({ ...base, sorte: 'la base est revenue, le bandeau « ne répond pas » reste', detail: 'toujours là après 70 s sans rechargement' });
     else {
       ok(`retour : bandeau parti en ${Math.round((Date.now() - tRetour) / 1000)} s`);
