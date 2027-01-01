@@ -132,7 +132,7 @@ l'étape 4.
 | `scripting` | Runs package functions in a Vinted tab the user opened, so requests use the page's own origin and cookies. No remote or string code is ever executed (no eval, no Function, no remote script). |
 | `tabs` | Finds an already-open seller tab or VRM tab and opens the page the user asks for. Tab URLs are never stored nor sent; VRM only learns "a Vinted tab is open: yes/no". |
 | `downloads` | Recognises the shipping-label PDF the user downloads from Vinted to attach it to the sale, and saves files the user asks for (labels, settings backup). Other downloads are ignored. |
-| `contextMenus` | Two entries on the extension icon's right-click menu: "Connect to VRM", "Extension status". |
+| `contextMenus` | One entry on the extension icon's right-click menu: "Extension status". |
 | `power` | Keeps the computer awake only while an automation the user switched on is running AND the user's "keep awake" setting is on; released otherwise. |
 | `notifications` | Tells the user about events on their own accounts (a listing approved or rejected, an account paused for safety). No marketing. |
 | `offscreen` | Opens an invisible extension page to use Chrome's built-in on-device language model to draft a buyer reply when the user enabled it. No web page is loaded, nothing is sent to a third party. |
