@@ -181,12 +181,12 @@ const appelComptable = async (methode, corps) => {
   } catch (_) { return null; }
 };
 // (116) La révision : le relevé de Ventes (`vrm_stats_ventes`), le mois passé d'abord ; chaque ligne ouvre la porte existante.
-function RevisionMoisCompta({ onNav, ouvrirRepli }) {
+function RevisionMoisCompta({ pasLus = null, onNav, ouvrirRepli }) {
   const [releve, pret] = useLigneSynchro('vrm_stats_ventes', lireReleveVentes);
   const [ym, setYm] = React.useState(() => moisPrecedent());
   const R = React.useMemo(() => revisionMois({ releve: !pret ? undefined : (releve && Array.isArray(releve.l) ? releve.l : null), ym }), [releve, pret, ym]);
   const P = portesMoisBoucle({ onNav, ouvrirRepli });
-  return <RevisionMoisCarte R={R} mois={moisRevision()} ym={ym} setYm={setYm} portes={{ achat: P.prix, versement: P.adater, relier: () => onNav && onNav('ventes') }}/>;
+  return <RevisionMoisCarte R={R} mois={moisRevision()} ym={ym} setYm={setYm} portes={{ pasLus, achat: P.prix, versement: P.adater, relier: () => onNav && onNav('ventes') }}/>;
 }
 import ClotureAnnee from '../ClotureAnnee.jsx';   // (11 nov.) « Clôturer l'année »
 import { DEMANDE_INVENTAIRE_ANNUEL } from '../inventaireAnnuel.js';
@@ -4973,7 +4973,12 @@ const texteAcre = (A) => (!A ? '' : A.etat === 'passu' ? tr('compta.acreLigneSan
 // Jamais « encaissé », jamais « ≥ » : un total partiel dit sa couverture dessous, le manque nommé à l'étape 2.
 const DeclarerGuideMorceau = lazySur(() => import('../natif/ecrans/DeclarerGuide.jsx'), { raison: 'fond' });   // jamais React.lazy nu (audit-ouverture)
 const LIEN_URSSAF = 'https://www.autoentrepreneur.urssaf.fr';
-function GuideDeclarerCompta({ onNav, ouvrirDetail, ouvrirStatut, montant, retour = null, accounts = null }) {
+// Les comptes Vinted dont les ventes n'ont pas pu être lues, par leur nom (un compte exclu, masqué ou hors totaux n'y est pas).
+function useComptesPasLus(accounts, panelOff) {
+  const { ko } = useVentesCoque();
+  return (Array.isArray(ko) ? ko : []).filter((u) => !compteEcarte(u, comptesHorsTotauxLus(load), panelOff || {})).map((u) => { const a = (accounts || []).find((x) => String(x && x.vinted_user_id) === String(u)); return a ? a.login || String(u) : String(u); });
+}
+function GuideDeclarerCompta({ onNav, ouvrirDetail, ouvrirStatut, montant, retour = null, accounts = null, panelOff = null }) {
   const { P, ligne, regLu, regPret } = usePrevisionUrssaf();
   const regime = useRegimeFiscal();
   const pf = useProfilFiscal();
@@ -4999,6 +5004,10 @@ function GuideDeclarerCompta({ onNav, ouvrirDetail, ouvrirStatut, montant, retou
   const PC = usePrecompte(), [choix, setChoix] = React.useState(null), [pas, setPas] = React.useState(false);
   const suiviC = React.useMemo(() => (regPret && ligne && P.rythme ? suiviUrssaf({ freq: P.rythme, declare: regLu, ligne, precompte: precomptePour({ ligne, ...PC.ctx }) }) : null), [regPret, regLu, ligne, P.rythme, PC.ctx]);
   const allerVentes = () => onNav && onNav('ventes');
+  // (1er janv. 2027) LES COMPTES DONT LES VENTES NE SONT PAS LUES. Ventes ne publie rien tant qu'il en manque un (jamais un montant partiel
+  // présenté comme complet) : l'écran disait alors « VRM calcule, ça arrive ici » sans fin. Le compte est NOMMÉ, avec son geste ; et quand un
+  // ancien montant reste affiché, il dit que ce compte n'y est pas à jour. Un compte exclu (masqué, hors totaux) ne bloque rien.
+  const pasLusD = useComptesPasLus(accounts, panelOff);
   // (26 déc., Julien : « applique exactement ça » devant la Comptabilité de l'extension) L'ANNÉE REÇUE mois par mois (la ligne publiée, datée
   // au versement), CE QU'IL TE RESTE (la règle du bénéfice, `beneficePeriode`) et LES SEUILS (`jaugeSeuils`). Aucune règle ici.
   const [pubB] = useLigneSynchro('vrm_benefice_jours', lireBeneficeJours);
@@ -5036,6 +5045,7 @@ function GuideDeclarerCompta({ onNav, ouvrirDetail, ouvrirStatut, montant, retou
   else if (P.etat === 'horsMicro') D = { etat: 'horsMicro', plus: plus.filter((x) => x && x.cle !== 'statut'), question: { titre: tr('dg.hors.titre'), phrase: tr('dg.hors.phrase'), geste: { libelle: tr('dg.hors.geste'), onClick: ouvrirStatut } } };
   else if (P.etat === 'rythme') D = { etat: 'rythme', plus, question: { titre: tr('dg.rythme.titre'), phrase: tr('dg.rythme.phrase'), pourquoi: tr('dg.rythme.pq'),
     choix: [{ cle: 'mensuel', libelle: tr('dg.rythme.mois'), onClick: () => save('vinted_urssaf_freq', 'mensuel') }, { cle: 'trimestriel', libelle: tr('dg.rythme.trimestre'), onClick: () => save('vinted_urssaf_freq', 'trimestriel') }] } };
+  else if (P.etat === 'passu' && !ligne && pasLusD.length) D = { etat: 'comptes', plus, question: { titre: tr('dg.comptes.titre', { n: pasLusD.length, comptes: pasLusD.join(', ') }), phrase: tr('dg.comptes.phrase', { n: pasLusD.length }), geste: { libelle: tr('dg.g.ouvrirVinted'), href: 'https://www.vinted.fr' } } };
   else if (P.etat === 'passu' && !ligne) D = { etat: 'ventes', plus, question: { titre: tr('dg.ventes.titre'), phrase: tr('dg.ventes.phrase'), geste: { libelle: tr('dg.ventes.geste'), onClick: allerVentes } } };
   else if (P.etat === 'aucune') D = { etat: 'aucune', plus, question: { titre: tr('dg.aucune.titre'), phrase: tr('dg.aucune.phrase') } };
   else {
@@ -5084,6 +5094,7 @@ function GuideDeclarerCompta({ onNav, ouvrirDetail, ouvrirStatut, montant, retou
       manque.push({ cle: 'nc-' + g.cle, titre: tr('dg.m.nc', { n: g.n, site: NOM_SITE_DG[g.plateforme] || g.plateforme }), sous: tr('dg.nc.' + cle, { n: g.n }), geste,
         attrs: { 'data-dg-nc': cle, 'data-dg-nc-n': String(g.n), 'data-dg-nc-site': g.plateforme } });
     }
+    if (ligne && pasLusD.length) manque.push({ cle: 'comptes', titre: tr('dg.comptes.titre', { n: pasLusD.length, comptes: pasLusD.join(', ') }), sous: tr('dg.comptes.sous', { n: pasLusD.length }), geste: { libelle: tr('dg.g.ouvrirVinted'), href: 'https://www.vinted.fr' }, attrs: { 'data-dg-comptes-paslus': String(pasLusD.length) } });
     const src = ligne && ligne.sources && typeof ligne.sources === 'object' ? ligne.sources : {};
     for (const site of ['Leboncoin', 'eBay', 'Vestiaire']) if (src[site] === 'pasSu') manque.push({ cle: 'paslu-' + site, titre: tr('dg.m.pasLu', { site: NOM_SITE_DG[site] }), sous: tr('dg.m.pasLuSous'), geste: gesteSite(site, tr('dg.g.ouvrir')), attrs: { 'data-dg-paslu': site } });
     if (P.etat === 'passu' && ligne && !P.enCours && !manque.length) manque.push({ cle: 'ventes', titre: tr('dg.m.ventes'), sous: tr('dg.m.ventesSous'), geste: { libelle: tr('dg.g.ouvrirVentes'), onClick: allerVentes }, attrs: { 'data-dg-ventes': '' } });
@@ -6056,6 +6067,7 @@ function ComptaPro({ liveStats, onNav: onNavProp, lbcVentes, lbcCoqueLu, ebayCom
   // (30 oct.) « Se calcule dans Ventes » était écrit ~9 fois sur cet écran : la cause
   // se dit UNE fois ici, avec le geste ; les cartes ne gardent que « — ».
   const ligneComptaPub = useLigneUrssaf();
+  const pasLusPro = useComptesPasLus(accounts, panelOff);
   // (24 nov., livrable-2) « Pas encore calculé · Ouvrir Ventes » seulement quand c'est VRAI : pas tant que la coque lit ses
   // ventes ou que Ventes prépare la publication (src/preparations.js) — le même état que les chiffres (useSourcesCarte).
   const prepPubArgent = useEnPreparation(CLES_PUB_ARGENT);
@@ -6089,13 +6101,16 @@ function ComptaPro({ liveStats, onNav: onNavProp, lbcVentes, lbcCoqueLu, ebayCom
       {vue !== 'factures' ? <PlaceRobot ecran="compta"/> : null}
       {/* (23 nov., revue UX #15) Sur « Mois », la carte du reçu dit elle-même « Reçu en novembre : ouvre Ventes › » (une ligne ambre) : pas deux fois. */}
       {/* (12 déc., revue d'Argent) Au téléphone, Déclarer dit lui-même pourquoi et porte LE geste (DeclarerV4) : pas deux fois. */}
-      {vue !== 'factures' && !videCompte && !videRien && (vue !== 'resume' || sansCompteVinted) && !(vue === 'declarer' && telV4 && !sansCompteVinted) && !ligneComptaPub && !pubEnLecture && <div data-compta-pas-calcule="" style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap', padding: '10px 14px', borderRadius: 12, background: 'var(--vrm-b-teinte)', fontSize: 13, color: C.text }}>
+      {vue !== 'factures' && !videCompte && !videRien && (vue !== 'resume' || sansCompteVinted) && !(vue === 'declarer' && (telV4 || pasLusPro.length) && !sansCompteVinted) && !ligneComptaPub && !pubEnLecture && <div data-compta-pas-calcule="" style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap', padding: '10px 14px', borderRadius: 12, background: 'var(--vrm-b-teinte)', fontSize: 13, color: C.text }}>
         {/* (2 nov.) Un compte neuf, sans compte Vinted : « ouvre Ventes » ne menait
             nulle part (Ventes n'a rien à publier). La cause vraie et son geste —
             seulement quand la liste des comptes est LUE (pas su ≠ aucun). */}
         {sansCompteVinted ? (<>
           <span style={{ flex: '1 1 220px' }} data-compta-sans-compte="">{tr('compta.calculPartVentes')}</span>
           <Bouton variante="discret" className="sb-lien" onClick={() => onNav && onNav('vintedaccounts')}>{tr('compta.relierMonCompte')}</Bouton>
+        </>) : pasLusPro.length ? (<>
+          <span style={{ flex: '1 1 220px' }} data-compta-comptes-paslus={String(pasLusPro.length)}>{tr('dg.comptes.titre', { n: pasLusPro.length, comptes: pasLusPro.join(', ') })}</span>
+          <a className="sb-lien" href="https://www.vinted.fr" target="_blank" rel="noopener noreferrer">{tr('dg.g.ouvrirVinted')}</a>
         </>) : (<>
         <span style={{ flex: '1 1 220px' }}>{tr('stats.encoreCalcule')}</span>
         <Bouton variante="discret" className="sb-lien" onClick={() => onNav && onNav('ventes')}>{tr('compta.ouvrirVentes')}</Bouton>
@@ -6367,11 +6382,11 @@ function ComptaPro({ liveStats, onNav: onNavProp, lbcVentes, lbcCoqueLu, ebayCom
         {/* (31 déc., dessin de Julien) « ‹ Cotisations » remplace les pilules au téléphone : le retour mène à Argent. */}
         {designV2Dec && etranger ? <PilulesArgentV4 valeur="declarer" onChange={(k) => { if (k !== 'declarer') retourArgentC(k); }}/> : null}
         {/* (24 déc., report dans le train) Hors de France, « Déclarer » montre SON pays (22 déc., international) : jamais le guide URSSAF. */}
-        {etranger ? <DeclarerPays pays={paysC} ligne={ligneDeclPays} horsEuro={horsEuroPays}/> : <GuideDeclarerCompta accounts={accounts} retour={designV2Dec ? () => retourArgentC('mois') : null} onNav={onNav} montant={(x) => fmt(x)} ouvrirDetail={() => setDetailDecl(true)} ouvrirStatut={versStatutDecl}/>}
+        {etranger ? <DeclarerPays pays={paysC} ligne={ligneDeclPays} horsEuro={horsEuroPays}/> : <GuideDeclarerCompta accounts={accounts} panelOff={panelOff} retour={designV2Dec ? () => retourArgentC('mois') : null} onNav={onNav} montant={(x) => fmt(x)} ouvrirDetail={() => setDetailDecl(true)} ouvrirStatut={versStatutDecl}/>}
       </section> : null}
       {/* (17 déc., urssaf-accompagne) À l'ordinateur, le même guide en tête ; dessous, les documents et réglages (le détail). */}
       {!telV4 ? <section className="n-dg-ordi" data-dg-ordi="">
-        {etranger ? <DeclarerPays pays={paysC} ligne={ligneDeclPays} horsEuro={horsEuroPays}/> : <GuideDeclarerCompta accounts={accounts} onNav={onNav} montant={(x) => fmt(x)} ouvrirDetail={versDetailDecl} ouvrirStatut={versStatutDecl}/>}
+        {etranger ? <DeclarerPays pays={paysC} ligne={ligneDeclPays} horsEuro={horsEuroPays}/> : <GuideDeclarerCompta accounts={accounts} panelOff={panelOff} onNav={onNav} montant={(x) => fmt(x)} ouvrirDetail={versDetailDecl} ouvrirStatut={versStatutDecl}/>}
       </section> : null}
       {(() => { const avant = (<>
       <section id="compta-urssaf" className="vrm-compta-q" data-compta-q="declarer" data-cible="urssaf" style={{ scrollMarginTop: 72 }}>
@@ -6380,13 +6395,13 @@ function ComptaPro({ liveStats, onNav: onNavProp, lbcVentes, lbcCoqueLu, ebayCom
           <h2 className="vrm-compta-question" data-compta-question="declarer">{tr('dg.detail.titre')}</h2>
         </div>
         {/* (11 nov.) « Clôturer l'année » : de décembre à mai, la liste guidée (src/clotureAnnee.js, lecture et liens). */}
-        {etranger ? null : <ClotureAnnee portes={portesCloture({ onNav })} />}
+        {etranger ? null : <ClotureAnnee portes={{ ...portesCloture({ onNav }), pasLus: pasLusPro }} />}
         {/* (17 déc., urssaf-accompagne) La carte « Déclarer {période} » (PrevisionUrssafCarte) est retirée : ses étapes sont celles
             du guide, au-dessus (une notion, une place). */}
         {/* (10 nov., lot BK) « Mois bouclé » : ce qui manque avant de déclarer le mois choisi (src/moisBoucle.js). */}
         <MoisBoucle portes={portesMoisBoucle({ onNav, ouvrirRepli: ouvrirRepliCompta })} />
         {/* (14 nov., lot argent-prix — 116) La révision du mois : chaque vente à compléter, une liste à vider (src/revisionMois.js). */}
-        <RevisionMoisCompta onNav={onNav} ouvrirRepli={ouvrirRepliCompta} />
+        <RevisionMoisCompta pasLus={pasLusPro} onNav={onNav} ouvrirRepli={ouvrirRepliCompta} />
         {etranger ? null : <StatutFiscal partie="declarer" liveStats={liveStats} onNav={onNav} />}
         {/* (27 nov., lot compta-export) « Pour l'URSSAF » : la déclaration de la période, à recopier (PDF + tableur). */}
         {etranger ? null : <ExportUrssafCarte lbcVentes={lbcVentes} lbcCoqueLu={lbcCoqueLu} ebayCommandes={ebayCommandes} panelOff={panelOff} accounts={accounts} />}

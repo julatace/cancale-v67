@@ -79,7 +79,7 @@ test('extension : Vinted accepte le jeton, personne d’autre ne porte ce compte
   } finally { n.rendre(); }
 });
 
-test('déjà relié à un AUTRE compte VRM ⇒ 409 « contacte le support », rien rangé, litige noté chez le demandeur, Vinted pas appelé', async () => {
+test('déjà relié à un AUTRE compte VRM ⇒ 409 « contacte le support », rien rangé, litige noté chez le demandeur, SEULEMENT après que Vinted a prouvé le compte', async () => {
   const n = reseau({ proprietaires: [B] });
   try {
     const r = await appeler(EXT());
@@ -87,7 +87,9 @@ test('déjà relié à un AUTRE compte VRM ⇒ 409 « contacte le support », ri
     assert.equal(r.corps.raison, 'deja_relie');
     assert.match(r.corps.error, /déjà relié à un autre compte VRM — contacte le support/);
     assert.equal(n.ecritComptes().length, 0);
-    assert.equal(n.appels.filter((x) => x.url.includes('vinted.fr')).length, 0);
+    // (29 déc.) Vinted d'abord, une fois : « déjà relié » ne se dit qu'à qui a prouvé que ce compte est le sien (audit-deja-relie sert un jeton refusé).
+    assert.equal(n.appels.filter((x) => x.url.includes('vinted.fr')).length, 1);
+    assert.ok(n.appels.findIndex((x) => x.url.includes('vinted.fr')) < n.appels.findIndex((x) => x.url.includes('/rest/v1/app_data') && x.methode === 'POST'), 'la preuve passe avant le litige');
     const litige = n.appels.find((x) => x.url.includes('/rest/v1/app_data') && x.methode === 'POST');
     assert.ok(litige, 'litige non noté');
     const l = JSON.parse(litige.corps)[0];

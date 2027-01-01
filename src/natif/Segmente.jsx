@@ -28,6 +28,9 @@ export const ATTENTE_SEGMENTE_MS = 20000;   // (8 déc.) rien n'est bloqué (le 
 // plus les pilules suivantes. Le même souvenir que StatutsChoix (`vrm_stc_chiffres`, par groupe et par choix), lu une fois au montage.
 const CLE_CH = 'vrm_stc_chiffres';
 const lireCh = () => { try { const o = JSON.parse(localStorage.getItem(CLE_CH) || 'null'); return o && typeof o === 'object' ? o : {}; } catch (_) { return {}; } };
+// (1er janv.) La place a la largeur EXACTE des chiffres qui viendront : ils sont dessinés (`::before`, invisibles, src/natif/natif.css), pas comptés en `ch`
+// (le « 0 » d'un `ch` n'est pas celui des chiffres à largeur égale : 2 px par nombre, 4 px de glissement sur « Terminées »). Au-delà de 999, le séparateur compris.
+const chiffresPlace = (n) => (n > 4 ? '0'.repeat(n - 4) + '\u202f000' : '0'.repeat(n));
 const texteCompte = (n) => (n ? String(typeof n === 'number' ? nombre(n) : n) : '');
 export function Segmente({ options = [], valeur, onChange, libelle = '', className = '', forme = 'capsule', enAttente = false }) {
   const ref = React.useRef(null);
@@ -107,7 +110,7 @@ export function Segmente({ options = [], valeur, onChange, libelle = '', classNa
           {/* (9 déc., v4 « tailles fixes ») `place` : la case du nombre est TOUJOURS là (3 chiffres réservés), vide tant qu'il n'est pas su ou nul —
               la pilule a la même largeur du premier rendu à la fin (banc onglets-v3 V1). */}
           {o.n ? <>{' '}<span className={o.place ? 'n-segmente-n n-segmente-n-place' : 'n-segmente-n'}>{typeof o.n === 'number' ? nombre(o.n) : o.n}</span></>
-            : placeRetenue(o) ? <>{' '}<span className="n-segmente-n" data-n-seg-place="" aria-hidden="true" style={{ display: 'inline-block', minWidth: placeRetenue(o) + 'ch' }}/></>
+            : placeRetenue(o) ? <>{' '}<span className="n-segmente-n" data-n-seg-place={chiffresPlace(placeRetenue(o))} aria-hidden="true"/></>
             : o.place ? <>{' '}<span className="n-segmente-n n-segmente-n-place" aria-hidden="true"/></> : null}
         </button>
       ))}

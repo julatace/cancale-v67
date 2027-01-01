@@ -51,7 +51,7 @@ function decls(APP, noms) {
   return { src: out.join('\n'), manquants: noms.filter((x) => !trouve.has(x)) };
 }
 const NOMS_APP = ['cleNum', 'NUM_OK', 'refVRMDe', 'numDeSkuEbay', 'traductionAnnonce', 'numeroExterne', 'PANNE_NUMEROS', 'ficheAVerifier', 'normTitle',
-  'LIENS_EBAY', '_depuisEbay', '_fichesEbayMemo', 'fichesPourEbay', 'lienEbay', 'numEbayLu', 'numLigneEbay', 'numeroLbcIdentite', 'commandeEbayEngagee'];
+  'LIENS_EBAY', '_depuisEbay', '_fichesEbayMemo', 'fichesPourEbay', 'lienEbay', 'noterDepuisEbay', 'numEbayLu', 'numLigneEbay', 'numeroLbcIdentite', 'commandeEbayEngagee'];
 // Les règles d'identité d'App.jsx, dans un vm : la coupure du 11 oct. (archive « B ») servie comme la base la sert.
 function regleApp(store, mut) {
   let APP = require('./_source-app.cjs').sourceAppDe(path.join(R, 'src', 'App.jsx'));
@@ -64,7 +64,9 @@ function regleApp(store, mut) {
     etatCommandeEbay: () => ({ kind: 'paid' }),
     load: (k, d) => (k in store ? JSON.parse(JSON.stringify(store[k])) : d), console, Date, Math, JSON, Map, Set, Object, String, Number, globalThis: {} };
   vm.createContext(ctx);
-  vm.runInContext(src + '\n;this.F = { numLigneEbay, numeroLbcIdentite, commandeEbayEngagee, cleNum };', ctx);
+  vm.runInContext(src + '\n;this.F = { numLigneEbay, numeroLbcIdentite, commandeEbayEngagee, cleNum, noterDepuisEbay };', ctx);
+  // (1er janv. 2027) La date de publication de chaque annonce, gardée par la synchro : sans elle, aucun N°.
+  if (ctx.F.noterDepuisEbay) ctx.F.noterDepuisEbay(Object.fromEntries(Array.from({ length: 20 }, (_, i) => [String(1000 + i), Date.parse('2026-10-25T10:00:00.000Z')])));
   return { F: ctx.F, manquants };
 }
 

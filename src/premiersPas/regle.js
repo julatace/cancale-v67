@@ -158,7 +158,7 @@ export function etapesPremiersPas(f = {}) {
     else if (a === 'essai' || a === 'essai-resilie' || a === 'actif' || a === 'resilie' || a === 'proprietaire') etAbo = e('abonnement', 'fait', { raison: a, jours: f.abonnement.jours });
     // (30 déc., revue onboarding) L'essai SANS CARTE (le seul depuis le 20 déc. : `essaiServeur`, sans statut Stripe) est un essai en cours.
     else if (f.abonnement.essaiSansCarte) etAbo = e('abonnement', 'fait', { raison: 'essai', jours: f.abonnement.essaiSansCarte.jours });
-    else if (a === 'non-branche') etAbo = e('abonnement', 'inutile');
+    else if (a === 'non-branche' || (a === 'sans' && f.abonnement.ferme)) etAbo = e('abonnement', 'inutile');
     else etAbo = e('abonnement', 'afaire', { raison: a }); }
 
   return [ext, br, etVinted, etAchats, etLbc, etVc, etEbay, etKops, etMails, etAbo];

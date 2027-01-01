@@ -48,6 +48,10 @@ const COLLECTIVE = 'vrm.vinted35@gmail.com';
     ['A12 « ; » glissé par l\'expéditeur dans le commentaire de Gmail ⇒ ne vaut rien', { authentification: 'mx.google.com; dkim=pass header.i=@evil.tld; spf=pass (google.com: domain of "x;dkim=pass header.d=vinted.fr "@evil.tld designates 1.2.3.4 as permitted sender) smtp.mailfrom="x;dmarc=pass header.from=vinted.fr "@evil.tld; dmarc=pass header.from=evil.tld' }, 200, true],
     ['A7 expéditeur non signé (dkim=none) ⇒ quarantaine', { authentification: 'mx.google.com; spf=softfail smtp.mailfrom=x@vinted.fr; dmarc=fail header.from=vinted.fr' }, 200, true],
   ];
+  // (31 déc.) La boîte collective se reconnaît à la SOURCE du script : la règle d'authentification vaut pour tout ce qu'il transmet.
+  const LUE = { deliveredTo: 'boite@banc.test', headers: { 'delivered-to': 'boite@banc.test' } };
+  casA.push(['A19 boîte collective, e-mail dont le domaine n\'est pas confirmé ⇒ quarantaine', { ...LUE, authentification: 'mx.google.com; dkim=pass header.d=evil.tld; dmarc=pass header.from=evil.tld' }, 200, true]);
+  casA.push(['A20 boîte collective, authentification pas transmise ⇒ 503 (le script rejouera), rien rangé', LUE, 503, false]);
   let i = 0;
   for (const [nom, extra, code, quar] of casA) {
     F.vider(); i++;

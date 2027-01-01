@@ -84,7 +84,7 @@ import { Lab, BoutonBlanc } from '../v4.jsx';
 import { sansAucuneTaille, SANS_TAILLE } from '../../famillesTaille.js';
 import { titreTaille } from '../../famillesTailleNoms.js';
 import { trierParPrix, trierParCompte, trierParPlateforme, nombreChoix, SECTIONS as SECTIONS_F, NON as NON_F } from '../../articles/facettes.js';   // (17 déc., annonces-filtres)
-import { lireEspacePage, sitesNiveau1 } from '../../navigation/espaces.js';
+import { espaceAttenduPage, lireEspacePage, sitesNiveau1 } from '../../navigation/espaces.js';
 import { contexteOnglets } from '../../ongletsChoix.js';
 import { filtrerRelie, comptesRelie } from '../../navigation/relie.js';
 import { useNouveautes } from '../../vu/Nouveaute.jsx';   // (21 déc.) « Nouveau »
@@ -880,7 +880,7 @@ export default function VueAnnonces({ articles: articlesLus, jamaisLu = null, pi
   // des statuts ; la rangée des sites au-dessus disparaît (src/natif/FiltrePlateformes.jsx `fusion`).
   // (27 déc., capture de Julien : « Vinted ⌄ » poussait « Toutes » hors de l'écran) Dans l'ESPACE d'un site, la puce du site ne dit rien de plus :
   // elle se tait (CLAUDE.md §3, 24 déc.) ; ses comptes et les autres sites restent dans « Filtrer ».
-  const dansEspace = !!(lireEspacePage().espace && lireEspacePage().espace.site);
+  const dansEspace = !!(lireEspacePage().espace && lireEspacePage().espace.site) || (!ordinateur && espaceAttenduPage());
   const fusionSites = !ordinateur && !A && barreSites && !dansEspace && (!formeStatuts() || formeStatuts() === 'b') ? React.cloneElement(barreSites, { fusion: true }) : null;
   const teteV4 = A ? tete : <div ref={refPilules} className="n-eg-tete n-v3-pilules n-v3-defile" data-eg-tete="" data-eg-tete-v3="" data-attente-tot="" data-ad-v4-pilules="" data-ad-pilules-deborde={pilulesDeborde || undefined}>
     {/* (19 déc.) B = les pilules d'Annonces telles quelles (déjà UNE ligne, chaque statut avec son nombre, la case du nombre

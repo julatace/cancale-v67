@@ -9,4 +9,5 @@ export default {
   "ebv19.t.enligne": "Online",
   "ebv19.t.valeur": "Wert",
   "ebv19.t.observes": "Beobachtet",
+  "ebv19.numPasSur": "VRM weiß nicht, wann dieses eBay-Angebot veröffentlicht wurde: Die Nummer könnte zu einem anderen Artikel gehören. Prüfe den Karton vor dem Versand.",
 };

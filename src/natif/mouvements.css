@@ -12,7 +12,7 @@
   @media (prefers-reduced-motion: no-preference) {
     /* Toucher : le bouton s'enfonce (0,97) — transform seulement, la cible ne change pas de taille au doigt. */
     .n-bouton, .n-bouton-icone-seule, .n-barre-retour, .n-feuille-croix, .n-onglet {
-      transition-property: filter, background-color, color, transform;
+      transition-property: background-color, color, transform;
       transition-duration: var(--n-appui-duree);
       transition-timing-function: ease-out;
     }

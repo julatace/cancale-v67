@@ -94,10 +94,11 @@ export function numeroAnnonceEbay(a, mk, fiches, liensEbay) {
   if (porteurs.length > 1 && unSeulArticle(porteursId, F) && !porteurs.some(ficheAVerifier)) porteurs = [[...porteurs].sort((x, y) => (Date.parse(x.manuelAt || x.numberedAt || '') || 0) - (Date.parse(y.manuelAt || y.numberedAt || '') || 0))[0]];
   const tn = (t) => String(t || '').toLowerCase().replace(/\s+/g, ' ').trim();   // = normTitle (App.jsx)
   if (porteurs.length > 2 || (porteurs.length === 2 && (tn(porteurs[0].title) !== tn(porteurs[1].title) || porteurs.some(ficheAVerifier)))) return '';
-  if (porteurs.length === 1) {
-    const f = porteurs[0], pub = Date.parse(a.depuis || ''), quand = Date.parse(f.manuelAt || f.numberedAt || '');
-    if (Number.isFinite(pub) && Number.isFinite(quand) && quand > pub + 60000) return '';
-    if (!Number.isFinite(pub) && ficheAVerifier(f)) return '';
+  // ⚠️ (1er janv. 2027, parité avec `numEbayLu`) Date de publication inconnue ⇒ aucun N° : un N° donné après coup serait celui d'un autre article.
+  if (porteurs.length && k === cleNum(numDeSku(a.sku) || '')) {   // un N° traduit par la carte 013 de CETTE annonce est prouvé sans date
+    const pub = typeof a.depuis === 'number' ? a.depuis : Date.parse(a.depuis || '');
+    if (!Number.isFinite(pub)) return '';
+    if (porteurs.every((f) => { const q = Date.parse(f.manuelAt || f.numberedAt || ''); return Number.isFinite(q) && q > pub + 60000; })) return '';
   }
   // ⚠️ AUCUNE FICHE ACTUELLE NE PORTE CE N° ⇒ le SKU ne désigne plus une paire :
   //    on ne rapproche RIEN (parité avec l'app, App.jsx `numEbayLu` : « VRM-82

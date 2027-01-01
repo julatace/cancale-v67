@@ -82,6 +82,11 @@ const formes = (c) => { const n = Number(c); if (!Number.isFinite(n) || n <= 0) 
     let sommes = [];
     for (let i = 0; i < 45; i++) { await o.pg.waitForTimeout(1000); sommes = [...new Set(await o.pg.evaluate(SOMMES_J))]; if (i >= 2 && sommes.filter((x) => !seuls.has(x)).length >= 2) break; }
     const ref = await o.pg.evaluate(() => { const e = document.querySelector('[data-v4-vendu]'); return e ? e.getAttribute('data-v4-vendu') : null; });
+    // (1er janv. 2027) Les totaux d'ACHATS (« Dépensé » aujourd'hui, cette semaine, ce mois) : lisibles au Gratuit, et jamais cherchés ici.
+    await allerA(o, 'achats'); await attendre(o.pg, () => [...document.querySelectorAll('[data-dpb-total]')].some((e) => Number(e.getAttribute('data-dpb-total')) > 0), 20000);
+    const achats = await o.pg.evaluate(() => [...document.querySelectorAll('[data-dpb-total]')].map((e) => e.getAttribute('data-dpb-total')).filter((x) => Number(x) > 0));
+    dit(achats.length > 0, 'R propriétaire : ses totaux d’Achats sont lus', achats); sommes = [...new Set([...sommes, ...achats])];
+    await allerA(o, 'journee');
     const retenues = sommes.filter((x) => !seuls.has(x));
     dit(retenues.length >= 2, 'R au moins deux sommes qui ne sont le prix d’aucune vente', { sommes, retenues });
     const interdits = [...new Set(retenues.flatMap(formes))].filter((x) => x.replace(/\D/g, '').length >= 3);   // « 46 € » seul ne prouverait rien
@@ -113,6 +118,31 @@ const formes = (c) => { const n = Number(c); if (!Number.isFinite(n) || n <= 0) 
         }
         if (vue === 'gratuit' && ['compta', 'dashboard', 'semaine'].includes(tab)) dit(r.ferme, s + ' : remplacé par la carte de l’offre', r);
       }
+    }
+    // H (1er janv. 2027) HORS LIGNE, puis D un VRAI changement d'offre (le serveur répond « client Gratuit » / « Starter », sans « Voir comme »), toujours sur
+    //   l'appareil qui a les copies du propriétaire : rien de ses sommes, dès la première image.
+    const poserVue = (vue) => o.pg.evaluate(({ vue, uid }) => { const s = JSON.parse(localStorage.getItem('vrm_session') || 'null'); if (!vue) localStorage.removeItem('vrm_voir_comme'); else localStorage.setItem('vrm_voir_comme', JSON.stringify({ vue, uid: (s && s.user && s.user.id) || uid, jusqua: Date.now() + 3600e3 })); }, { vue, uid: UID });
+    const juger = async (nom, tabs) => { for (const tab of tabs) { await allerA(o, tab); const peint = await o.pg.evaluate(() => [...(window.__peint || [])]); const plat = await o.pg.evaluate(pageAplatie);
+      const f = interdits.filter((x) => peint.includes(x) || plat.includes(x)); await o.pg.screenshot({ path: path.join(SHOTS, `${nom}-${tab}-${W}.png`) });
+      dit(f.length === 0, `${nom} · ${tab} : aucune somme du propriétaire, dès la première image`, { f, peint: peint.slice(0, 12) }); } };
+    if (!process.env.SANS_HD) {
+      await o.ctx.addInitScript(() => { Object.defineProperty(Navigator.prototype, 'onLine', { get: () => localStorage.getItem('banc_hl') !== '1' }); });
+      const couper = (r) => r.abort('internetdisconnected');
+      for (const vue of ['gratuit', 'extension']) {
+        await poserVue(vue); await o.pg.evaluate(() => localStorage.setItem('banc_hl', '1')); await o.pg.route(/\/(rest|auth|api)\//, couper);
+        await juger(`H hors ligne « ${vue} »`, ['journee', 'ventes', 'achats', 'compta', 'dashboard']);
+        await o.pg.unroute(/\/(rest|auth|api)\//, couper); await o.pg.evaluate(() => localStorage.removeItem('banc_hl'));
+      }
+      for (const plan of ['gratuit', 'extension']) {
+        await poserVue(null);
+        const rep = (r) => r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ ok: true, proprietaire: false, acces: true, configure: true, obligatoire: true, plan, statut: plan === 'gratuit' ? null : 'active', droits: pr.droitsDuPlan(plan), voirComme: null }) });
+        // d'abord ses copies d'Elite, prises au calme, puis l'offre baisse.
+        await allerA(o, 'journee'); await attendre(o.pg, (r) => { const e = document.querySelector('[data-v4-vendu]'); return e && e.getAttribute('data-v4-vendu') === r; }, 20000, ref); await o.pg.waitForTimeout(6000);
+        await o.pg.route(/mode=abonnement/, rep);
+        await juger(`D offre baissée à « ${plan} »`, ['journee', 'ventes', 'achats', 'compta', 'dashboard']);
+        await o.pg.unroute(/mode=abonnement/, rep);
+      }
+      await poserVue('gratuit'); await allerA(o, 'journee');
     }
     dit(copie.length > 0, 'V la preuve porte bien sur un appareil qui a la copie du propriétaire', copie);
     // Q

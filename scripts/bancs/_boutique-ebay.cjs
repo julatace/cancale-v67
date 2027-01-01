@@ -21,7 +21,8 @@ const CAS = [
 const commandes = (T0) => CAS.map(([n, j, art, port, porte, frais, envoi, paie, annul, c]) => ({
   orderId: '07-1000' + n + '-00000', creationDate: iso(T0 - j * J - 3600e3), orderPaymentStatus: paie, orderFulfillmentStatus: envoi, buyer: { username: 'acheteur_' + n },
   ...(annul ? { cancelStatus: { cancelState: annul } } : { cancelStatus: { cancelState: 'NONE_REQUESTED' } }),
-  lineItems: [{ lineItemId: 'l' + n, title: 'Article inventé ' + n, legacyItemId: '3400000000' + n, sku: '', quantity: 1, lineItemCost: e(art, c), lineItemFulfillmentInstructions: { shipByDate: iso(T0 + 2 * J) } }],
+  lineItems: [{ lineItemId: 'l' + n, title: 'Article inventé ' + n, legacyItemId: '3400000000' + n, sku: n === '02' ? 'VRM-30' : '',   // une référence VRM, sa date de publication jamais lue : « N° à vérifier »
+    quantity: 1, lineItemCost: e(art, c), lineItemFulfillmentInstructions: { shipByDate: iso(T0 + 2 * J) } }],
   pricingSummary: { priceSubtotal: e(art, c), deliveryCost: e(port, c), total: e(art + port, c) }, paymentSummary: { totalDueSeller: e(art + (porte ? port : 0), c), refunds: [] },
   ...(frais == null ? {} : { totalMarketplaceFee: e(frais, c) }), fulfillmentStartInstructions: [{ shippingStep: { shipTo: { fullName: 'Camille Exemple', contactAddress: { addressLine1: '1 rue des Essais', postalCode: '35260', city: 'Ville', countryCode: 'FR' } } } }],
 }));

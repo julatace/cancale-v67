@@ -73,7 +73,9 @@ const panneau = (id) => async (pg) => pg.evaluate((i) => {
 // soit le panneau « ebay » ouvert directement (comportement d'avant, gardé), soit sa rangée « Comptes eBay » visible dans la catégorie
 // du site. Sur le code d'avant (panneau « ebay » ouvert à la racine), la rangée du site n'existe pas : la part « site » n'est pas
 // affaiblie (elle exige la catégorie du site OU le panneau direct). Le reste (section=securite, pilotage) reste `panneau(...)`.
-const reglageSite = (id) => async (pg) => pg.evaluate((i) => {
+const reglageSite = (id) => async (pg) => { // (31 déc.) Paramètres se charge à la demande : on ATTEND sa place (6 s au plus), on ne la photographie pas à 0,9 s.
+  await pg.waitForFunction((i) => { const r = document.querySelector('[data-parametres]'); return !!r && (r.getAttribute('data-sous-ecran-ouvert') === i || [...document.querySelectorAll('[data-sous-ouvrir="' + i + '"]')].some((e) => e.getClientRects().length)); }, id, { timeout: 6000 }).catch(() => {});
+  return pg.evaluate((i) => {
   const r = document.querySelector('[data-parametres]');
   if (!r) return { ok: false, vu: 'pas Paramètres' };
   const o = r.getAttribute('data-sous-ecran-ouvert') || '';
@@ -84,7 +86,7 @@ const reglageSite = (id) => async (pg) => pg.evaluate((i) => {
   const surSite = /^site-/.test(cat) || rangee;
   const ok = o === i || (rangee && surSite);
   return { ok, vu: 'Paramètres, panneau « ' + (o || '—') + ' », catégorie « ' + (cat || '—') + ' », rangée « Comptes ' + i + ' » ' + (rangee ? 'visible' : 'absente') };
-}, id);
+}, id); };
 
 const CAS = [
   { n: 9, nom: 'cohérence « vendue mais présente » → Voir', url: lienInv('vendue-presente'), juge: ecran('annonces') },
@@ -100,6 +102,14 @@ const CAS = [
   { n: 34, nom: '« Relier eBay » (Extension, carte du compte)', url: lienCarteEbay, juge: reglageSite('ebay') },
 ];
 
+// (1er janv.) L'arrivée se juge quand elle est là (20 s au plus), puis ENCORE après 900 ms : un délai fixe jugeait l'écran d'avant sur une
+// machine chargée (rouges différents à chaque passage) ; un lien qui n'arrive jamais, ou qui repart ailleurs, reste rouge.
+const arrive = async (juge, pg) => {
+  const fin = Date.now() + 20000; let r = await juge(pg);
+  while (!r.ok && Date.now() < fin) { await pg.waitForTimeout(250); r = await juge(pg); }
+  await pg.waitForTimeout(900);
+  return juge(pg);
+};
 const LARGEURS = (process.env.LARGEURS || '390,1512').split(',').map(Number);
 const THEMES = (process.env.THEMES || 'clair,sombre').split(',');
 const baseQuatre = () => { const b = base(); b.main[0].data.vrm_plateformes_affichees = { sites: ['vinted', 'leboncoin', 'ebay', 'vestiaire'], at: '2026-11-01T10:00:00.000Z' }; return b; };
@@ -133,8 +143,8 @@ const casSiteFerme = async (c, fermes, fichesPour) => {
         let o;
         try { o = await ouvrir(nav, { W, sombre, b: baseQuatre(), url }); } catch (e) { ok(false, `[${tag}] n° ${c.n} · ${c.nom} : ${url} ne s’ouvre pas (${String(e.message || e).split('\n')[0]})`); continue; }
         try {
-          await pret(o.pg); await o.pg.waitForTimeout(900);
-          const r = await c.juge(o.pg);
+          await pret(o.pg);
+          const r = await arrive(c.juge, o.pg);
           ok(r.ok, `[${tag}] n° ${c.n} · ${c.nom} : ${url} ⇒ ${r.vu}`);
           await o.pg.screenshot({ path: path.join(SHOTS, `liens-${tag}-${String(i).padStart(2, '0')}-n${c.n}.png`) });
           ok(!o.erreurs.length, `[${tag}] n° ${c.n} · ${c.nom} : aucune erreur de page${o.erreurs.length ? ' (' + o.erreurs[0] + ')' : ''}`);
@@ -157,8 +167,7 @@ const casSiteFerme = async (c, fermes, fichesPour) => {
             await a.scrollIntoViewIfNeeded().catch(() => {});
             await o.pg.screenshot({ path: path.join(SHOTS, `liens-${tag}-qdn-avant.png`) });
             await a.click().catch(() => {});
-            await o.pg.waitForTimeout(1800);
-            const r = await placeTache('ventes')(o.pg);
+            const r = await arrive(placeTache('ventes'), o.pg);
             ok(r.ok, `[${tag}] n° 8 · Quoi de neuf → Voir ⇒ ${r.vu}`);
             await o.pg.screenshot({ path: path.join(SHOTS, `liens-${tag}-qdn-apres.png`) });
           }

@@ -159,7 +159,7 @@ export function RevisionMoisCarte({ R, mois = [], ym, setYm, portes = {} }) {
   const [tout, setTout] = React.useState(false);
   if (!R || R.etat === 'encours') return null;
   const nomMois = (x) => dateLoc(x + '-15T12:00:00', { month: 'long', year: 'numeric' });
-  const couv = R.etat === 'lu' ? (R.fini ? tr('ap.rev.fini', { n: R.n }) : tr('ap.rev.couv', { n: R.total, v: R.n })) : tr('ap.rev.ouvreVentes');
+  const couv = R.etat === 'lu' ? (R.fini ? tr('ap.rev.fini', { n: R.n }) : tr('ap.rev.couv', { n: R.total, v: R.n })) : Array.isArray(portes.pasLus) && portes.pasLus.length ? tr('dg.comptes.titre', { n: portes.pasLus.length, comptes: portes.pasLus.join(', ') }) : tr('ap.rev.ouvreVentes');
   // (20 nov., lot argent-natif) Cinq lignes, puis « Voir les N » : Julien ne veut plus de murs de lignes sur Déclarer.
   const MAX = 5;
   const lignes = R.etat === 'lu' ? (tout ? R.lignes.slice(0, 200) : R.lignes.slice(0, MAX)) : [];

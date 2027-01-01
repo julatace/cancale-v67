@@ -28,7 +28,7 @@ process.env.TZ = 'Europe/Paris';
 const path = require('path'), fs = require('fs');
 const P = require('./design-passe.cjs');
 const AMT = require('./aujourdhui-moins-texte.cjs');
-const { ouvrirAlertesJournee } = require('./_alertes-journee.cjs');   // (30 nov.) les alertes d'Aujourd'hui sont dans la feuille « N choses à régler »
+const { ouvrirAlertesLaOuElles } = require('./_alertes-journee.cjs');   // (30 nov.) les alertes d'Aujourd'hui sont dans la feuille « N choses à régler »
 const SHOTS = process.env.SHOTS || '';
 const liste = (v, d) => String(process.env[v] == null ? d : process.env[v]).split(',').map((x) => x.trim()).filter(Boolean);
 const LARGEURS = liste('LARGEURS', '390,1512').map(Number), THEMES = liste('THEMES', 'clair,sombre');
@@ -63,10 +63,13 @@ async function partieG(nav, b) {
   for (const W of LARGEURS) for (const theme of THEMES) {
     const nom = `${W}-${theme}`;
     console.log(`\n▶ G · ${nom}`);
-    const { ctx, pg, erreurs } = await AMT.ouvrir(nav, { W, sombre: theme === 'sombre', style: '', b });
+    // La base GARDE ce que l'app y écrit, comme la vraie : sinon la relecture du nuage remet l'ancien arrêt et la carte revient. Neuve à
+    // chaque passage : le « relancé » d'un passage ne sert pas au suivant.
+    const bG = AMT.baseCapture(); bG.garderEcritures = true;
+    const { ctx, pg, erreurs } = await AMT.ouvrir(nav, { W, sombre: theme === 'sombre', style: '', b: bG });
     try {
       await pg.waitForSelector('[data-tout-arrete]', { state: 'attached', timeout: 20000 }).catch(() => {});
-      await ouvrirAlertesJournee(pg);
+      await ouvrirAlertesLaOuElles(pg, `http://localhost:${P.PORT}`);
       const s = await pg.evaluate(CARTE);
       if (SHOTS && s) { const el = await pg.$('[data-tout-arrete]'); if (el) { await el.scrollIntoViewIfNeeded().catch(() => {}); await el.screenshot({ path: path.join(SHOTS, `aujourdhui-auto-${nom}.png`) }); }
         await pg.screenshot({ path: path.join(SHOTS, `aujourdhui-haut-${nom}.png`) }); }
@@ -82,7 +85,7 @@ async function partieG(nav, b) {
       // pas ce qu'on lui écrit : la relecture de `main` peut remettre l'ancien réglage dans le stockage local).
       const ecrits = []; pg.on('request', (q) => { const d = q.postData() || ''; if (q.method() !== 'GET' && /"tout":\{"on":false/.test(d)) ecrits.push(q.method()); });
       await pg.click('[data-tout-arrete] [role="switch"]');
-      await pg.waitForTimeout(350);
+      await pg.waitForSelector('[data-tout-relance]', { timeout: 6000 }).catch(() => {});   // l'état, jamais un délai fixe (la carte part 2,4 s après)
       const apres = await pg.evaluate(() => { let v = null; try { v = JSON.parse(localStorage.getItem('vinted_discretion') || 'null'); } catch (_) {} const c = document.querySelector('[data-tout-relance]'); const sw = c && c.querySelector('[role="switch"]'); return { on: v && v.tout ? v.tout.on : null, relance: !!c, coche: sw ? sw.getAttribute('aria-checked') : null }; });
       // l'écriture vers la base part après un court délai (regroupement des sauvegardes) : on l'attend jusqu'à 6 s
       for (let k = 0; k < 30 && apres.on !== false && !ecrits.length; k++) { await pg.waitForTimeout(200); const v = await pg.evaluate(() => { try { const x = JSON.parse(localStorage.getItem('vinted_discretion') || 'null'); return x && x.tout ? x.tout.on : null; } catch (_) { return null; } }); if (v === false) apres.on = false; }
@@ -118,7 +121,8 @@ async function partieC1(nav, b) {
       const s = await pg.evaluate(() => {
         const m = document.querySelector('.vrm-main'); if (!m) return null;
         const sq = m.querySelector('[data-squelette]');
-        const os = [...m.querySelectorAll('.n-os')].filter((e) => { const r = e.getBoundingClientRect(); return r.width > 0 && r.height > 0; }).length;
+        // (26 déc.) au téléphone, E-mails attend sous la MÊME forme que l'écran de démarrage (`.fe-app`) : ses briques sont des <i>.
+        const os = [...m.querySelectorAll('.n-os, [data-squelette] .fe-app i')].filter((e) => { const r = e.getBoundingClientRect(); return r.width > 0 && r.height > 0; }).length;
         // le texte VU (le « Chargement… » réservé au lecteur d'écran, `.n-lu-seul`, n'est pas à l'écran) :
         const vus = []; const w = document.createTreeWalker(m, NodeFilter.SHOW_TEXT);
         for (let t = w.nextNode(); t; t = w.nextNode()) { const e = t.parentElement; if (!e || e.closest('.n-lu-seul')) continue; const r = e.getBoundingClientRect(); if (r.width > 2 && r.height > 2 && getComputedStyle(e).visibility !== 'hidden') vus.push(t.textContent); }
@@ -135,8 +139,10 @@ async function partieC1(nav, b) {
 
 async function partieC2(nav, b) {
   console.log('\n▶ C2 · démarrage, animations réduites');
+  // (1er déc.) Aujourd'hui, Argent et les listes montrent au démarrage la FORME de l'app à la place du logo et de son mot
+  // (`data-vrm-boot-forme`) ; le mot se lit sur les écrans sans forme, comme Paramètres : c'est là que son contraste se juge.
   for (const theme of ['clair', 'sombre']) {
-    const { ctx, pg } = await P.ouvrir(nav, { W: 390, sombre: theme === 'sombre', b, url: '/?tab=journee' });
+    const { ctx, pg } = await P.ouvrir(nav, { W: 390, sombre: theme === 'sombre', b, url: '/?tab=settings' });
     try {
       await pg.waitForSelector('.vrm-main', { timeout: 30000 }).catch(() => {});
       await pg.evaluate((s) => { try { localStorage.setItem('vrm_apparence', JSON.stringify(s ? 'sombre' : 'clair')); } catch (_) {} }, theme === 'sombre');
@@ -144,7 +150,10 @@ async function partieC2(nav, b) {
       let lacher; const porte = new Promise((r) => { lacher = r; });
       await pg.route(/\/assets\/App-[^/]+\.js(\?.*)?$/, async (r) => { await porte; await r.continue().catch(() => {}); });
       await ctx.clearCookies();
-      await pg.goto(pg.url(), { waitUntil: 'domcontentloaded' });
+      // Comme en C1 : le service worker servait App.js de son cache, le morceau n'était jamais tenu et le démarrage déjà parti.
+      await pg.evaluate(async () => { try { for (const k of await caches.keys()) await caches.delete(k); for (const r of await navigator.serviceWorker.getRegistrations()) await r.unregister(); } catch (_) {} });
+      const racine = `http://localhost:${P.PORT}`;
+      await pg.goto(racine + '/?tab=settings', { waitUntil: 'domcontentloaded' });
       await pg.waitForSelector('#vrm-demarrage .vrm-boot-mot', { timeout: 10000 }).catch(() => {});
       await pg.waitForTimeout(500);
       const s = await pg.evaluate(() => {
@@ -157,6 +166,14 @@ async function partieC2(nav, b) {
         return { theme: document.documentElement.getAttribute('data-theme'), contraste: Math.round(((Math.max(l1, l2) + 0.05) / (Math.min(l1, l2) + 0.05)) * 100) / 100, vu: r.width > 20 && r.height > 8, texte: m.textContent };
       });
       if (SHOTS) await pg.screenshot({ path: path.join(SHOTS, `chargement-demarrage-reduit-390-${theme}.png`) });
+      // Aujourd'hui, au même instant : la forme est là, et « Ça prend plus de temps que d'habitude » ne se dit pas dès l'ouverture.
+      await pg.evaluate(async () => { try { for (const k of await caches.keys()) await caches.delete(k); for (const r of await navigator.serviceWorker.getRegistrations()) await r.unregister(); } catch (_) {} });
+      await pg.goto(racine + '/?tab=journee', { waitUntil: 'domcontentloaded' });
+      await pg.waitForSelector('#vrm-demarrage .vrm-boot-sq', { timeout: 10000 }).catch(() => {});
+      await pg.waitForTimeout(1500);   // les styles de l'app sont arrivés : c'est eux qui remettaient le délai à 0
+      const f = await pg.evaluate(() => { const q = (x) => document.querySelector('#vrm-demarrage ' + x), sq = q('.vrm-boot-sq'), l = q('.vrm-boot-lent'); if (!sq || !l) return null;
+        const c = getComputedStyle(l); return { forme: sq.getBoundingClientRect().height > 200, lent: c.visibility === 'visible' && Number(c.opacity) > 0.01, delai: c.animationDelay, ms: Math.round(performance.now()) }; });
+      dit(!!f && f.forme && !f.lent && parseFloat(f.delai) >= 8, `C2 ${theme} : la forme d'Aujourd'hui attend, sans se dire lente au bout de ${f && f.ms} ms`, f);
       lacher();
       dit(!!s && s.vu && s.contraste >= 4.5, `C2 ${theme} : « ${s && s.texte} » se lit sur le fond du démarrage (contraste ${s && s.contraste} ≥ 4,5)`, s);
     } catch (e) { dit(false, 'C2 ' + theme, String(e && e.stack || e).slice(0, 400)); }

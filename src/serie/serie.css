@@ -176,6 +176,5 @@
 
 /* (31 déc., revue) l'article relu : son rang à droite du retour ; validé, le suivant entre par la droite. */
 .se-relu-tete { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
-.se-relu-rang { color: var(--n-encre-2); font: 500 13px/18px var(--n-police, system-ui); font-variant-numeric: tabular-nums; }
 @media (prefers-reduced-motion: no-preference) { .se-entre { animation: se-entre 220ms cubic-bezier(.22, 1, .36, 1) both; } }
 @keyframes se-entre { from { opacity: 0; transform: translateX(24px); } }

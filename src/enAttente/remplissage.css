@@ -8,7 +8,7 @@
 .na-galerie-p { position: relative; grid-column: span 2; grid-row: span 2; margin: 0; border-radius: 12px; overflow: hidden; background: var(--n-carte-2); }
 .na-galerie.is-seule { grid-auto-columns: minmax(0, 1fr); } .na-galerie.is-seule .na-galerie-p { grid-column: auto; }
 .na-galerie-p img, .na-galerie-v img { width: 100%; height: 100%; object-fit: cover; display: block; }
-.na-galerie.is-lecture .na-galerie-p img { filter: saturate(.85) brightness(.97); transition: filter 400ms ease-out; }
+.na-galerie.is-lecture .na-galerie-p img { filter: saturate(.85) brightness(.97); transition: none; }
 .na-galerie-v { position: relative; padding: 0; border: 0; border-radius: 10px; overflow: hidden; background: var(--n-carte-2); cursor: pointer;
   animation: na-v-entre var(--n-anim-entree) var(--n-courbe-entree) both; transition: transform var(--n-duree-appui) ease-out; }
 .na-galerie-v:active { transform: scale(.97); }

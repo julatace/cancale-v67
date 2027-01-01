@@ -18,7 +18,7 @@ function projeter(url,ligne){
  }
  return [sortie];
 }
-for(const [nom,ancre] of [['ventes et finances', '  const [lbcCoqueLu,setLbcCoqueLu]=useState(undefined);'],['Ma journée', "  // ── LES MESSAGES eBAY SANS RÉPONSE, POUR MA JOURNÉE"]])test(`${nom} : une vente actualisée remplace la lecture ancienne au retour`,async()=>{
+for(const [nom,ancre] of [['ventes et finances', '  const [lbcCoqueLuBrut,setLbcCoqueLu]=useState(undefined);'],['Ma journée', "  // ── LES MESSAGES eBAY SANS RÉPONSE, POUR MA JOURNÉE"]])test(`${nom} : une vente actualisée remplace la lecture ancienne au retour`,async()=>{
  const i=s.indexOf(ancre);assert.ok(i>=0,'ancre introuvable : '+nom);
  const a=s.indexOf('  useEffect(',i),b=s.indexOf('  }, []);',a)+'  }, []);'.length;
  const fenetre=new EventTarget(),document=new EventTarget();document.hidden=false;let nettoyer,valeur,lu,lectures=0;let donnees={tx:{txId:'tx',isSeller:true,price:4000,stepStatus:'paid'},achat:{txId:'achat',isSeller:false,price:1000}};
