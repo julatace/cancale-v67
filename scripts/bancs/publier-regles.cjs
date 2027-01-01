@@ -5,6 +5,7 @@
 //  Le VRAI Serie.jsx, Vrac.jsx, ReglesArticles.jsx (outils/serie/banc.jsx), photos et base INVENTÉES. Mesures (data-* et nombres) :
 //   V. vrac : des photos déjà filigranées ⇒ « Déjà dans VRM · N° 3 », jamais validées ; deux photos déplacées d'un geste, « Annuler »,
 //      fusion par « Choisir ses photos » ;
+//      et la VRAIE marque posée puis relue (1512-clair), sans simulation ;
 //   R. règles : deux articles COCHÉS reçoivent une exception, le troisième non ; lisible sur la carte ; retirée d'un toucher ;
 //   F. le filigrane visible réglé ici, aperçu dessiné ;
 //   E. le marquage RATE ⇒ rien ne part (sauf l'article « sans »), la raison sur la carte ; il remarche ⇒ tout part, aucune fiche de plus ;
@@ -141,6 +142,9 @@ async function parcours(browser, { nom, largeur, tactile, sombre }) {
     await page.goto(url); await page.waitForSelector('[data-se]');
     await page.evaluate(() => new Promise((ok) => { localStorage.clear(); const r = indexedDB.deleteDatabase('vrm-photos-vrac'); r.onsuccess = r.onerror = r.onblocked = () => ok(); }));
     await page.reload(); await page.waitForSelector('[data-se]');
+    if (!PROUVE && nom.endsWith('1512-clair')) { const w = await page.evaluate(async (cle) => { const c = document.createElement('canvas'); c.width = 1200; c.height = 1600; const g = c.getContext('2d'); let x = 7; const r = () => { x = (x * 16807) % 2147483647; return x / 2147483647; };
+        for (let k = 0; k < 2600; k++) { g.fillStyle = `rgb(${60 + r() * 150 | 0},${60 + r() * 150 | 0},${60 + r() * 150 | 0})`; g.fillRect(r() * 1200, r() * 1600, 8 + r() * 120, 8 + r() * 120); } return window.__marqueVraie(c.toDataURL('image/jpeg', 0.92), cle, 77); }, CLE);
+      dit(w.pose && w.lu && w.lu.etat === 'lu' && Number(w.lu.id) === 77 && !(w.nue && w.nue.etat === 'lu') && !(w.autreCle && w.autreCle.etat === 'lu'), `${nom} V : la VRAIE marque posée puis relue (article 77, ${w.ms} ms) ; photo nue ou autre clé ⇒ rien de lu`, w); }
     await page.evaluate((l) => window.__monterFichiers(l), await fichiersDe(page, L));
     await page.waitForSelector('[data-vrac="groupes"]', { timeout: 900000, state: 'attached' });
     await att(page, () => document.querySelector('[data-vrac-deja]'), null, 60000).catch(() => {});

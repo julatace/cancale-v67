@@ -112,7 +112,11 @@ let file = { v: 1, jobs: {} };
 // (28 déc.) Depuis le 27 déc. (src/enAttente/fileAussi.js `faPlace`), seules les tâches QUI ATTENDENT prennent la place : la file presque
 // pleine est faite de tâches en attente ; `pleineFaite=1` : de publications finies (elles ne bloquent plus, les plus anciennes sortent).
 if (Number(P.get('filePleine')) > 0) for (let i = 0; i < Number(P.get('filePleine')); i++) file.jobs['vinted:' + (9000 + i)] = { site: 'vinted', brouillon: 'eautre' + i, numero: String(9000 + i), etat: P.get('pleineFaite') === '1' ? 'fait' : 'attente', at: 1, maj: 1, compte: '111', reponses: {}, pct: 0 };
-window.__store = store; if (window.__cleMarque) store.vrm_cle_marque = { cle: window.__cleMarque }; if (window.__fichesAvant) store.vrm_fiches_neuves = { ...store.vrm_fiches_neuves, ...window.__fichesAvant };   // (1er janv. 2027) une clé, des articles déjà dans VRM
+window.__store = store;
+// (1er janv. 2027) LA VRAIE marque : posée par src/enAttente/photos.js, relue par src/marqueRapide.js (aucune simulation), sur une photo inventée.
+window.__marqueVraie = async (img, cle, id) => { const P2 = await import('../../src/enAttente/photos.js'), R2 = await import('../../src/marqueRapide.js'); const m = (await P2.marquerPhotosCle([img], { cle, id }))[0]; if (!m) return { pose: false };
+  const t = performance.now(); const lu = await R2.lireMarqueRapide(m, cle); const ms = Math.round(performance.now() - t); return { pose: true, lu, ms, nue: await R2.lireMarqueRapide(img, cle), autreCle: await R2.lireMarqueRapide(m, 'ef'.repeat(32)) }; };
+if (window.__cleMarque) store.vrm_cle_marque = { cle: window.__cleMarque }; if (window.__fichesAvant) store.vrm_fiches_neuves = { ...store.vrm_fiches_neuves, ...window.__fichesAvant };   // (1er janv. 2027) une clé, des articles déjà dans VRM
 window.__file = () => file; window.__crees = []; window.__originaux = []; window.__ecritures = 0;
 window.__verdict = { ok: true };
 const M = {
