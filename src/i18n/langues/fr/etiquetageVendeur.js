@@ -2,7 +2,7 @@
 export default {
   "nav.etiquetage": "Étiquetage",
   "etqv.titre": "Étiquetage",
-  "etqv.offre": "Dans les offres payantes, dès l’Extension",
+  "etqv.offre": "Avec Pro et Elite. Avec Starter, dans l’extension",
   "etqv.bord.titre": "Bordereaux à imprimer",
   "etqv.bord.pied": "Chaque bordereau porte ton N°.",
   "etqv.bord.pasSu": "Pas encore lu",

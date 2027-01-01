@@ -372,7 +372,7 @@ export const NOUVEAUTES = Object.freeze([
   // le même « Voir comme » que l'app, dans le panneau de l'extension ; le serveur décide.
   { id: 'voir-comme-extension', date: '2026-12-24', titre: 'Voir comme un client, dans l’extension', phrase: 'Gratuit ou payant : le panneau d’un client, sans rien changer.', tab: 'settings', pour: 'proprietaire', mode: 'tous', sites: ['tous'] },
   { id: 'notifs-menu', date: '2026-12-23', titre: 'Tes notifications non lues, sur le Menu', phrase: 'Le nombre sur la grille, le centre en tête du Menu.', tab: 'menu', pour: 'tous', mode: 'tous', sites: ['tous'] },
-  { id: 'etiquetage-vendeur', date: '2026-12-23', titre: 'Ton propre N° reconnu et imprimé', phrase: 'Titre, description ou photo, dès l’Extension.', tab: 'etiquetage', pour: 'tous', mode: 'tous', sites: ['vinted'], cible: '[data-etq-imprimer-n]' },
+  { id: 'etiquetage-vendeur', date: '2026-12-23', titre: 'Ton propre N° reconnu et imprimé', phrase: 'Titre, description ou photo. Avec Starter, dans l’extension.', tab: 'etiquetage', pour: 'tous', mode: 'tous', sites: ['vinted'], cible: '[data-etq-imprimer-n]' },
   { id: 'ebay-demarrage-3-etapes', date: '2026-12-23', titre: 'eBay : bien démarrer en 3 étapes', phrase: 'Toutes tes annonces importées, même au-delà de 1 000.', tab: 'ebay', pour: 'tous', mode: 'tous', sites: ['ebay'] },
   { id: 'ebay-tout-en-direct', date: '2026-12-23', titre: 'eBay : tout arrive en quelques secondes', phrase: 'Messages, offres, retours, litiges, avis.', tab: 'ebay', pour: 'tous', mode: 'tous', sites: ['ebay'] },
   { id: 'ebay-video-photos', date: '2026-12-23', titre: 'Une vidéo eBay faite avec tes photos', phrase: 'Annonce eBay → Vidéo → Faire avec les photos.', tab: 'ebay', pour: 'tous', mode: 'tous', sites: ['ebay'] },
@@ -576,7 +576,7 @@ export const NOUVEAUTES = Object.freeze([
   // (22 déc., parcours-inconnu) La première demi-heure refaite comme un inconnu : chaque offre a son bouton, l'IA dite une fois.
   { id: 'parcours-inconnu', date: '2026-12-22', titre: 'Premiers pas plus clairs', phrase: 'Chaque offre a son bouton ; l’IA dit où elle marche.', tab: 'journee', pour: 'tous', mode: 'tous', sites: ['tous'] },
   // (22 déc., grille) Julien : 10 € une plateforme sans IA, 20 € une plateforme avec tout VRM, 25 € Vinted et eBay.
-  { id: 'offres-10-20-25', date: '2026-12-22', titre: 'Nouvelles offres : 9,99, 19,99 ou 24,99 €', phrase: 'À 9,99 €, tout VRM sans IA. Essai de 3 jours.', tab: 'settings', pour: 'tous', mode: 'tous', sites: ['tous'], cible: '[data-offre="illimite"]' },
+  { id: 'offres-10-20-25', date: '2026-12-22', titre: 'Nouvelles offres : 9,99, 19,99 ou 24,99 €', phrase: 'Starter, Pro, Elite : le détail dans Abonnement.', tab: 'settings', pour: 'tous', mode: 'tous', sites: ['tous'], cible: '[data-offre="illimite"]' },
   // (22 déc.) Julien : « sur eBay, les prélèvements à la source à partir de janvier, pour l'URSSAF ; pour les comptes pro ».
   { id: 'urssaf-precompte-ebay', date: '2026-12-22', titre: 'URSSAF : déjà payé par tes plateformes', phrase: 'Comptes pro eBay et Vinted : déjà payé, reste à déclarer.', tab: 'argent_declarer', pour: 'pro', mode: 'tous', sites: ['ebay', 'vinted'] },
   // (22 déc.) Le badge « Pro » sur l'avatar et les comptes pro reliés à son entreprise (src/vu/MomentPro.jsx).
@@ -629,7 +629,7 @@ export const NOUVEAUTES = Object.freeze([
   // (22 déc., emails-ia) Julien : « je veux que l'IA aide VRM à bien lire les e-mails » ; jamais seule, toujours « à vérifier ».
   { id: 'emails-ia-secours', date: '2026-12-22', titre: 'Un e-mail mal lu ? L’IA aide', phrase: 'Ce qu’elle relève est marqué « à vérifier ».', tab: 'achats', pour: 'tous', mode: 'tous', sites: ['tous'], cible: '[data-rp]' },
   // (22 déc., ia-en-ligne) Julien : l'IA en ligne (téléphone, tout navigateur) à 19,99 € (25 annonces, 500 réponses) et 24,99 € (23 déc. : grille du 22 déc.).
-  { id: 'ia-en-ligne', date: '2026-12-22', titre: 'L’IA en ligne, aussi sur téléphone', phrase: 'Dès 19,99 € : 25 annonces par mois. À 24,99 € : jusqu’à 2 000.', tab: 'settings', pour: 'tous', mode: 'tous', sites: ['tous'], cible: '[data-ia-en-ligne]' },
+  { id: 'ia-en-ligne', date: '2026-12-22', titre: 'L’IA en ligne, aussi sur téléphone', phrase: 'Bientôt. Pro : 25 annonces par mois. Elite : 300.', tab: 'settings', pour: 'tous', mode: 'tous', sites: ['tous'], cible: '[data-ia-en-ligne]' },
   // (22 déc., canal test) Julien : « une version test et une version pour tout le monde ». Le propriétaire seul : Administration → « En test ».
   { id: 'canal-test', date: '2026-12-22', titre: 'Canal test : essayer avant tout le monde', phrase: 'Tes nouveautés en test, puis « Valider pour tous ».', tab: 'settings', pour: 'proprietaire', mode: 'tous', sites: ['tous'] },
   // (22 déc.) Julien : « pourquoi ça me met achat à confirmer alors que ça fait 3 mois que j'ai reçu les chaussures ».
