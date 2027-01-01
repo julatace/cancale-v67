@@ -5556,7 +5556,7 @@ function MonAbonnement() {
     if (cle === 'gratuit') return null;
     // (23 déc., train 6) 24,99 (Vinted ET eBay) : « Bientôt » tant qu'eBay l'est (la même liste que le serveur), aucun bouton Payer.
     if (cle === 'illimite' && !e.proprietaire && !illimiteOuvertAuxClients()) return null;
-    if (choisie && !offreOuverte(cle)) return <p className="co-suite" data-paiement-ferme="" data-forfait-ferme={cle}>{tr('forfait.ferme')}</p>;
+    if (choisie && !offreOuverte(cle)) return <div className="co-ferme" role="status" data-paiement-ferme="" data-forfait-ferme={cle}><b>{tr('forfait.ferme')}</b><span>{tr('forfait.fermeSuite')}</span></div>;   // (1er janv.) une phrase qui se lit, à la place du bouton touché
     if (choisie && payerIci(cle)) return null;
     // Le bouton d'une carte la CHOISIT et mène au paiement (le panneau juste dessous).
     if (choisie) return null;

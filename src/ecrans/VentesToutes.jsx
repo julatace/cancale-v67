@@ -41,6 +41,7 @@ import { usePasLus, useFiltreSites, useFiltreComptes, CachesParFiltre } from '..
 import { TOUTES as TOUTES_PLATEFORMES, optionsSites, sitesEffectifs, filtrerSites, optionsComptes, comptesEffectifs, filtrerComptes } from '../filtrePlateforme.js';
 import { tr, date as dateLoc, localeCourante } from '../i18n/index.js';
 import { useMontreesVentes } from '../litiges/montresVentes.js';
+import { useSommes } from '../abonnement/ChiffreFerme.jsx';
 import { DEPS_COMPTA_ART, BoutonImprimerVc, AUTH, etatTxn, Bouton, C, CelluleFactureVente, DEPS_FACTURE, Icon, LigneSansDate, NET_VENTES, PhotoVinted, RELIER_VENTES, SUPABASE_URL, VentesTableau, aLaDemande, aLaDemandeDiscret, classifyOrderStatus, commandeEbayEngagee, compteEcarte, compteVenteEbay, compteVenteLbc, departsCarte, etapeVente, extractBrand, fetchEmailBordereaux, ilYaCourt, lbcAnnulee, lbcFinalisee, lireDatesLbc, load, marcheEbayDeRef, montantCommandeLu, montantRecuEbay, nomCompteEbay, numLigneEbay, numeroLbcIdentite, numerosVcEffectifs, sbAuth, useAnnuaireLbc, useVcLocal, useVueSession, useVentesVestiaireBrut, ventesVcDeMemo } from '../App.jsx';
 import { ParcoursAuthenticite } from '../ebay/AuthenticiteEbay.jsx';
 import { VentePerso } from '../comptaJuste/ComptaJuste.jsx';   // (24 déc., compta-restes, 165) « Affaire personnelle » aussi pour eBay et Leboncoin   // (9 déc., ebay-europe) vendue → authentificateur → acheteur, lu dans la commande
@@ -135,6 +136,7 @@ function VentesToutes({ sites: sitesTous, seulSite = null, ventesVinted, ventesK
   // (`transporteurDeVente`, src/colisEnvoyes.js) — le transporteur nommé dans l'e-mail du bordereau, puis
   // la forme propre de son n°. Jamais par titre ; rien lu ⇒ rien posé. Les bordereaux : ceux que Colis
   // vient de lire (mémoire de l'écran), sinon la même lecture légère (métadonnées seules, jamais le PDF).
+  const sommesV = useSommes(AUTH.user?.id || '') === 'oui';   // (1er janv.) le NET d'une vente est un calcul : hors offre, la colonne n'existe pas
   const [bordsT, setBordsT] = React.useState(() => souvenir('emailBords', AUTH.user?.id) || null);
   React.useEffect(() => {
     if (!voit('vinted') || bordsT) return undefined;
@@ -580,7 +582,7 @@ function VentesToutes({ sites: sitesTous, seulSite = null, ventesVinted, ventesK
       <div className="vrm-ventes-toutes" data-ventes-toutes={enCours ? 'lecture' : 'lu'} data-n={String(lignes.length)} data-ventes-liste={caseL || 'toutes'}>
         {repliJamais && !enBas ? <div style={{ padding: '0 16px' }}>{repliJamais}</div> : null}
         {resumeVc ? <div style={{ padding: '12px 16px 0' }}>{resumeVc}</div> : null}
-        <VentesTableau achatDe={achatToutes} netDe={(l) => (NET_VENTES.de ? NET_VENTES.de(l) : null)} euros={(c) => montant(c / 100)} lignes={lignesT} pied={etatsT} majLe={lueVinted && majLeT != null ? lueVinted : majLeT} onRafraichir={() => { setMajLeT(undefined); try { window.dispatchEvent(new Event('vrm:relire-coque')); } catch (_) {} }}
+        <VentesTableau achatDe={achatToutes} netDe={sommesV ? (l) => (NET_VENTES.de ? NET_VENTES.de(l) : null) : null} euros={(c) => montant(c / 100)} lignes={lignesT} pied={etatsT} majLe={lueVinted && majLeT != null ? lueVinted : majLeT} onRafraichir={() => { setMajLeT(undefined); try { window.dispatchEvent(new Event('vrm:relire-coque')); } catch (_) {} }}
           compte={null} filtres={filtresT} prix={prix} motEtat={motEtatVente} nomSite={nomSiteT} logoSite={(x) => <LogoSiteN site={x} taille={18} nom={NOM[x] || x}/>}
           logoTransporteur={(t) => (t && t.cle ? <LogoTransporteur cle={t.cle} taille={24}/> : null)} Icon={Icon}
           factureDe={factureDe} statutsVue={caseL ? [] : statutsV} onStatutsVue={(liste) => setVFiltre(statutsVersFiltreVentes(liste))}

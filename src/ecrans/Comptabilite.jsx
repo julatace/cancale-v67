@@ -966,7 +966,7 @@ import { kopsDansOffreApp } from '../abonnement/kopsOffre.js';
 import { FeuilleOffre } from '../abonnement/ProposerOffre.jsx';
 import { achatsReliesDansOffreApp, OFFRE_CIBLE_ACHATS } from '../abonnement/achatsReliesOffre.js';   // (26 déc., lot ro-relier) relier un achat : Pro et Elite
 import { BotsHorsOffre } from '../abonnement/BotsHorsOffre.jsx';
-import { useCalculsOuverts } from '../abonnement/ChiffreFerme.jsx';   // (23 déc.) Kops, Souk hors offre : visibles, menant à l'offre
+import { useCalculsOuverts, useSommes, ChiffreFerme } from '../abonnement/ChiffreFerme.jsx';   // (23 déc.) Kops, Souk hors offre : visibles, menant à l'offre
 import { abonnementPublie, suivreAbonnement } from '../abonnement/etatAbonnement.js';   // (3 déc., lot import-achats-csv)
 import { fusionAchatsImportes, ventilationImport, relaisOutilDeAchat, relaisAvecOutil } from '../importAchatsCsv.js';
 // (20 déc., suite-trains) La feuille « Importer un fichier » ne s'ouvre que sur SON toucher : chargée à la demande (son français part
@@ -6192,6 +6192,9 @@ const LETTRES_JOUR = ['D', 'L', 'M', 'M', 'J', 'V', 'S'];
 const CLES_VERSE_JOURNEE = ['vinted_urssaf_mois'];
 const majusculeJ = (s) => s ? s.charAt(0).toUpperCase() + s.slice(1) : s;
 function FriseJournee({ liveStats, photosEntre = null, onVentes = null, onSemaine = null, Photo = null, mortes, onMorte, maintenant: maint = null }) {
+  // (1er janv., nouveau-client-abonnement ; règle de Julien du 23 déc., gratuit et 9,99 € : « tu peux voir le détail, mais pas la somme »)
+  // Hors offre : le cadenas à la place de la somme ; ni montant, ni nombre du jour, ni barre proportionnelle, ni nom lu à voix haute.
+  const sommes = useSommes(AUTH.user?.id || ''), vues = sommes === 'oui', ferme = sommes === 'non';
   const [pub] = useLigneSynchro('vrm_benefice_jours', lireBeneficeJours);
   const [ship, pret] = useLigneSynchro('vinted_ship_done', lireShipDone);
   const [lbcF] = useLigneSynchro('vrm_lbc_colis_done', lireLbcDone);
@@ -6251,24 +6254,25 @@ function FriseJournee({ liveStats, photosEntre = null, onVentes = null, onSemain
   const noteAttente = (oui, texte) => (oui ? <span data-chiffre-attente="note">{texte}</span> : texte);
   const vSel = J.vendu.valeur;
   const photos = typeof photosEntre === 'function' ? photosEntre(P.debut, P.fin) : [];
-  const nPile = J.ventes.valeur != null ? J.ventes.valeur : photos.length;
+  const nPile = vues && J.ventes.valeur != null ? J.ventes.valeur : photos.length;
+  const quoiJ = semaine ? tr('journee.semPassee') : sel === 0 ? tr('journee.venduAuj') : sel === 1 ? tr('journee.venduHier') : tr('journee.venduLe', { quand: dateJourFr(jSel.d) });
   const auj = jours[6];
   const vAuj = vJ(auj);
   return (
     <div className="vrm-jv2-argent" data-jv2-argent="" data-jv2-periode={semaine ? 'semaine' : jSel.iso} data-jv2-choix={choix == null ? 'auto' : 'main'}
-      data-fu-vendu-jour={vendu && vAuj != null ? String(Math.round(vAuj * 100)) : ''}>
+      data-jv2-sommes={vues ? undefined : sommes} data-fu-vendu-jour={vues && vendu && vAuj != null ? String(Math.round(vAuj * 100)) : ''}>
       <ol className="vrm-fu-semaine vrm-jv2-frise" aria-label={tr('journee.septDerniersJours')} data-fu-semaine="">
         {jours.map((j) => {
           const v = vJ(j), n = j.J.ventes.valeur;
           const choisi = !semaine && j.k === sel;
-          const lib = `${majusculeJ(dateJourFr(j.d))}${n != null ? ` · ${n === 0 ? 'aucune vente' : pl(n, 'vente') + (v != null ? ' · ' + montant(v) : '')}` : ''}`;
+          const lib = `${majusculeJ(dateJourFr(j.d))}${vues && n != null ? ` · ${n === 0 ? 'aucune vente' : pl(n, 'vente') + (v != null ? ' · ' + montant(v) : '')}` : ''}`;
           return (
-            <li key={j.k} className="vrm-fu-jour" data-auj={j.k === 0 ? '' : undefined} data-vendu={n != null ? String(n) : undefined} data-jv2-jour={j.iso} data-choisi={choisi ? '' : undefined}>
+            <li key={j.k} className="vrm-fu-jour" data-auj={j.k === 0 ? '' : undefined} data-vendu={vues && n != null ? String(n) : undefined} data-jv2-jour={j.iso} data-choisi={choisi ? '' : undefined}>
               <button type="button" className="vrm-jv2-jour" aria-pressed={choisi} aria-label={lib} title={lib} data-jv2-toucher={j.iso} onClick={() => setChoix(j.k)}>
                 {/* (11 nov., lot accessibilité) La lettre du jour est un DESSIN (CSS, `data-lettre`) : le nom
                     du bouton (« Mercredi 11 novembre · … ») contient ainsi tout le texte visible (« 11 »). */}
                 <span aria-hidden="true" data-lettre={LETTRES_JOUR[j.d.getDay()]}/><b>{j.d.getDate()}</b>
-                <i className="vrm-jv2-barre" aria-hidden="true" data-barre={v > 0 ? String(Math.round(v * 100)) : undefined} style={{ '--h': v > 0 && max > 0 ? (0.18 + 0.82 * v / max).toFixed(3) : 0 }}/>
+                <i className="vrm-jv2-barre" aria-hidden="true" data-barre={vues && v > 0 ? String(Math.round(v * 100)) : undefined} style={{ '--h': !vues ? (ferme && n > 0 ? 0.3 : 0) : v > 0 && max > 0 ? (0.18 + 0.82 * v / max).toFixed(3) : 0 }}/>
               </button>
             </li>
           );
@@ -6283,7 +6287,11 @@ function FriseJournee({ liveStats, photosEntre = null, onVentes = null, onSemain
         </div>
         <div className="vrm-jv2-corps">
           <div className="vrm-jv2-chiffre">
-            {vSel == null
+            {!vues
+              ? (ferme ? <div className="vrm-jv2-ferme" data-jv2-ferme=""><ChiffreFerme taille={30} nomAcces={quoiJ}/></div>
+                : sommes === 'attente' ? <div className="vrm-fu-grand vrm-jv2-grand is-vide" data-jv2-vendu="" data-jv2-en-lecture=""><span className="n-os vrm-jv2-os" aria-hidden="true"/></div>
+                  : <div className="vrm-fu-grand vrm-jv2-grand is-vide" data-jv2-vendu="">—</div>)
+              : vSel == null
               // (30 nov., chargements) en LECTURE : la forme du chiffre (une brique pâle), « — » seulement quand ce n'est pas su.
               ? (J.vendu.raison === 'encours'
                 ? <div className="vrm-fu-grand vrm-jv2-grand is-vide" data-jv2-vendu="" data-jv2-en-lecture=""><span className="n-os vrm-jv2-os" aria-hidden="true"/></div>
@@ -6291,18 +6299,18 @@ function FriseJournee({ liveStats, photosEntre = null, onVentes = null, onSemain
               : vSel === 0
                 ? <div className="vrm-jv2-grand is-zero" data-jv2-vendu="0">{tr('journee.rienVendu')}</div>
                 : <GrandChiffre className="vrm-fu-grand vrm-jv2-grand" data-jv2-vendu={String(Math.round(vSel * 100))} data-partiel={J.vendu.partiel ? '1' : undefined}>{J.vendu.partiel ? <span className="vrm-fu-borne">{tr('journee.moins')} </span> : null}<MontantAffiche texte={montant(vSel)}/></GrandChiffre>}
-            <p className="vrm-jv2-faits">
+            {!vues ? <p className="vrm-jv2-faits"><span className="vrm-jv2-quoi" data-jv2-quoi="">{quoiJ}</span></p> : <p className="vrm-jv2-faits">
               {/* (15 nov., refonte-journee) « vendu aujourd'hui · 1 vente » : le chiffre dit de QUAND il parle (la maquette). */}
-              {!semaine && vSel != null && vSel > 0 ? <span className="vrm-jv2-quoi" data-jv2-quoi="">{(sel === 0 ? tr('journee.venduAuj') : sel === 1 ? tr('journee.venduHier') : tr('journee.venduLe', { quand: dateJourFr(jSel.d) })) + ' · '}</span> : null}
+              {!semaine && vSel != null && vSel > 0 ? <span className="vrm-jv2-quoi" data-jv2-quoi="">{quoiJ + ' · '}</span> : null}
               <span data-journal-case="ventes" data-valeur={J.ventes.valeur == null ? '' : String(J.ventes.valeur)} data-partiel={J.ventes.partiel ? '1' : undefined} {...(attrsAttente(J.ventes.valeur == null && J.ventes.raison === 'encours', 'valeur') || {})}>{noteAttente(J.ventes.valeur == null && J.ventes.raison === 'encours', faitVentes)}</span>
               {' '}
               <span data-jv2-verse={verse.valeur == null ? '' : String(Math.round(verse.valeur * 100))} data-partiel={verse.partiel ? '1' : undefined} {...(attrsAttente(verse.valeur == null && verseEnCours, 'valeur') || {})} title={verse.partiel && verse.manque && verse.manque.length ? tr('journee.moinsSans', { x: String(verse.manque.join(', ')) }) : tr('journee.argentVerseSites')}>{noteAttente(verse.valeur == null && verseEnCours, faitVerse)}</span>
               {' '}
               <span data-journal-case="colis" data-valeur={J.colis.valeur == null ? '' : String(J.colis.valeur)} data-partiel={J.colis.partiel ? '1' : undefined} {...(attrsAttente(J.colis.valeur == null && J.colis.raison === 'encours', 'valeur') || {})} title={J.colis.partiel && J.colis.manque && J.colis.manque.length ? tr('journee.moinsSans', { x: String(J.colis.manque.join(', ')) }) : tr('journee.colisAsNotes')}>{noteAttente(J.colis.valeur == null && J.colis.raison === 'encours', faitColis)}</span>
-            </p>
+            </p>}
           </div>
           {photos.length && Photo
-            ? <button type="button" className="vrm-jv2-pile-bouton" data-jv2-pile={String(nPile)} data-sans-visionneuse="" aria-label={tr('journee.voirVentes', { faitVentes: String(faitVentes) })} title={tr('journee.voirDansVentes')} onClick={() => onVentes && onVentes()}>
+            ? <button type="button" className="vrm-jv2-pile-bouton" data-jv2-pile={String(nPile)} data-sans-visionneuse="" aria-label={vues ? tr('journee.voirVentes', { faitVentes: String(faitVentes) }) : tr('journee.voirDansVentes')} title={tr('journee.voirDansVentes')} onClick={() => onVentes && onVentes()}>
                 <PileVignettes className="vrm-jv2-pile" srcs={photos} n={nPile} Photo={Photo} mortes={mortes} onMorte={onMorte}/>
               </button>
             : null}
@@ -8999,6 +9007,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
   // (21 déc., lot vente-achat-kops — Julien : « relier une vente à un achat Kops ») Kops n'existe que dans l'offre à 20 € : LA porte
   // `kopsDansOffreApp` (src/abonnement/kopsOffre.js) sur la réponse du serveur ; hors offre ou pas lue, les achats seulement dans Kops
   // quittent la feuille « Relier » et c'est dit (`achatsPick.caches`, sa raison).
+  const sommesC = useSommes(AUTH.user?.id || '') === 'oui';   // (1er janv.) une somme posée hors des écrans de calcul (valeur des annonces, URSSAF)
   const calculsOuvertsC = useCalculsOuverts();   // (23 déc.) gratuit et 9,99 € : aucune somme ni analyse (src/abonnement/calculsOffre.js)
   const [aboKops, setAboKops] = useState(() => abonnementPublie());
   useEffect(() => suivreAbonnement(setAboKops), []);
@@ -27586,6 +27595,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
         //    passent ici, après les tuiles (§4.11 : rien ne disparaît en silence).
         if (Array.isArray(alertes)) for (const a of alertes) {
           if (!a || !(a.dv || a.jr)) continue;
+          if (a.urssaf && !sommesC) continue;   // (1er janv.) un calcul et l'écran « Déclarer » : hors offre, ni montant ni porte close
           // (15 nov.) « N annonces sans numéro » de la cloche (compté à SON passage, souvent avant la
           // numérotation) : la ligne des nouvelles annonces le dit déjà, à jour — jamais deux fois (§7).
           if (a.job === 'sans-numero' && modeNum === 'moi') continue;
@@ -27792,7 +27802,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
         // « Voir » ouvre Argent → Déclarer sur la liste, et note l'année vue (SON clic). Neutre.
         // (12 nov.) Pas à la première visite : un vendeur qui arrive n'a pas d'année à clôturer, et cette
         // carte cachait son guide de démarrage plein écran en décembre et janvier (navigation-plateformes).
-        if (!premierJour) { const cj = carteJourneeCloture({ maintenant: Date.now(), cloture: load(CLE_CLOTURE, {}), vue: load(CLE_CLOTURE_VUE, {}), regime: isCloudReady() ? regimeFiscal() : undefined, ventes: liveStats && !liveStats.venduPasSu ? liveStats.venduLignes : undefined });
+        if (!premierJour && sommesC) { const cj = carteJourneeCloture({ maintenant: Date.now(), cloture: load(CLE_CLOTURE, {}), vue: load(CLE_CLOTURE_VUE, {}), regime: isCloudReady() ? regimeFiscal() : undefined, ventes: liveStats && !liveStats.venduPasSu ? liveStats.venduLignes : undefined });
           if (cj) { const court = `Clôturer ${cj.annee}`;
             jobs.push({ id: 'cloture-annee', icon: 'doc', color: C.text, court, detail: tr('journee.listeGuideeVentes'), title: court, tab: 'argent_declarer', prio: 3.4, action: 'Voir',
               avant: () => { DEMANDE_CLOTURE.at = Date.now(); const v = load(CLE_CLOTURE_VUE, {}); save(CLE_CLOTURE_VUE, { ...(v && typeof v === 'object' && !Array.isArray(v) ? v : {}), [String(cj.annee)]: Date.now() }); } }); } }
@@ -33370,7 +33380,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
             <b style={{color:C.text,fontWeight:700}}>{trj('annonces.ligneVinted', { x: annStats.n })}</b>
             {annStats.aussiLbc>0?tr('annonces.aussiLeboncoin2', { aussiLbc: String(annStats.aussiLbc) }):''}
             {annStats.boostees>0?tr('annonces.boostees', { n: String(annStats.boostees) }):''}
-            {annStats.valConnus>0 ? <span data-ann-valeur={Math.round(annStats.val)} data-ann-valeur-sur={annStats.valConnus<annStats.n?annStats.valConnus:undefined}>{` · ${annStats.valConnus<annStats.n?'au moins ':''}${montant(annStats.val, { centimes: 'jamais' })} de valeur${annStats.valConnus<annStats.n?` (prix lu sur ${annStats.valConnus})`:''}`}</span> : null}
+            {sommesC && annStats.valConnus>0 ? <span data-ann-valeur={Math.round(annStats.val)} data-ann-valeur-sur={annStats.valConnus<annStats.n?annStats.valConnus:undefined}>{` · ${annStats.valConnus<annStats.n?'au moins ':''}${montant(annStats.val, { centimes: 'jamais' })} de valeur${annStats.valConnus<annStats.n?` (prix lu sur ${annStats.valConnus})`:''}`}</span> : null}
             {annStats.hasFav?<> · <Icon name="heart" size={12} style={{verticalAlign:'-2px'}}/> {annStats.favs}</>:null}
             {annStats.hasView?<> · <Icon name="eye" size={12} style={{verticalAlign:'-2px'}}/> {annStats.views}</>:null}
             {annStats.pretLbc>0 && (annStats.aRecapturer===0 || annStats.prepaCommun==='prete') ? <span data-prepa-pretes={annStats.pretLbc}>{tr('annonces.pretesLeboncoin', { pretLbc: String(annStats.pretLbc) })}</span> : ''}

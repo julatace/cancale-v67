@@ -83,6 +83,7 @@ export default {
   "forfait.recommande": "Consigliato",
   "forfait.actuelle": "Il tuo piano attuale",
   "forfait.ferme": "Pagamento non ancora aperto",
+  "forfait.fermeSuite": "VRM resta gratuito per ora: niente da fare, nessun addebito.",
   "forfait.choisir": "Scegli",
   "forfait.offres": "Piani",
   "po.titre.quota": "Hai raggiunto il limite del mese",

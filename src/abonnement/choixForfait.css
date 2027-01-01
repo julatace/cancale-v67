@@ -52,7 +52,7 @@
   [data-offres-vitrine] .vf-payer { grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 16px 40px; padding: 26px; }
   [data-offres-vitrine] .vf-payer-t { grid-column: 1 / -1; }
 }
-@container co (max-width: 819px) {
+@container co (max-width: 759px) {
   /* Dans la carte : ni second cadre, ni nom et prix redits (gardés pour le lecteur d'écran et l'arrivée du regard). */
   [data-offres-vitrine] .co-payer .vf-payer { margin-top: 18px; padding: 0; border: 0; background: none; }
   [data-offres-vitrine] .co-payer .vf-payer-t { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }

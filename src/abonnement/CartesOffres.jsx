@@ -154,7 +154,7 @@ export default function CartesOffres({ lien = null, geste = null, annuel: annuel
         <p className="co-prix" data-prix={cle} data-prix-centimes={sien != null ? sien : c} data-prix-sien={sien != null ? '' : undefined} data-prix-formule={an ? 'annuel' : 'mensuel'}>
           <b data-montant={cle}>{montant(sien != null ? sien : an ? PRIX_ANNUEL_CENTIMES[cle] : c)}</b> <span>{tr(an ? 'co.parAn' : 'co.parMois')}</span>
         </p>
-        <p className="co-suite" data-prix-an={an ? '' : undefined}>{an ? tr('co.soit', { prix: montant(Math.round(PRIX_ANNUEL_CENTIMES[cle] / 12)) }) : essai ? tr('co.essai3') : tr('co.sansEngagement')}</p>
+        <p className="co-suite" data-prix-an={an ? '' : undefined}>{an ? tr('co.soit', { prix: montant(Math.round(PRIX_ANNUEL_CENTIMES[cle] / 12)) }) : essai && !(fermee && fermee(cle)) ? tr('co.essai3') : tr('co.sansEngagement')}</p>
         <div className="co-site">{cle === 'illimite' ? <DeuxSites/>
           : typeof versions === 'function' ? versions(cle, nom) : <VersionsSite court offre={cle} nom={nom}/>}</div>
         <Lignes plan={cle} etat={etat}/>
