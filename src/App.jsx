@@ -34481,6 +34481,7 @@ function AppCoeur() {
         // la carte « argent à venir » gardait son squelette et retenait l'écran vrai d'Aujourd'hui jusqu'au plafond
         // (6 s de plus). Les MÊMES lectures partent en même temps ; les ventes sont posées dès que celles de TOUS les
         // comptes sont lues (même tableau, même règle, mêmes comptes en échec), le reste suit.
+        lireProfilsComptesApp(lireTout).catch(()=>null);   // (1er janv. 2027) « Pro ou pas » (`lecturePrixPro`) part AVEC les commandes, plus après elles : LA lecture partagée, aucune de plus
         const soldsP=vintedAccounts.map(a=>fetchVintedOrders(a,'sold',1,'all'));
         const restesP=vintedAccounts.map(a=>{ const actif=!skipAcc(a.vinted_user_id); return Promise.all([
           actif?fetchVintedListings(a,1):Promise.resolve({ok:false,items:[]}),
