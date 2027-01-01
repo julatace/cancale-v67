@@ -21,8 +21,12 @@ import './decouverte.css';
 
 export const CLE_DECOUVERTE = 'vrm_filigrane_decouverte';   // { ouverte, prepa, nonRelie } — les dates (tous ses appareils)
 const COTE_ESSAI = 900, GAIN = 14;
-const lu = (M) => { try { const x = M.load(CLE_DECOUVERTE, null); return x && typeof x === 'object' ? x : {}; } catch (_) { return {}; } };
-const noter = (M, k) => { try { const x = lu(M); if (!x[k]) M.save(CLE_DECOUVERTE, { ...x, [k]: new Date().toISOString() }); } catch (_) {} };
+// (1er janv. 2027) `save` écrit en DIFFÉRÉ et `load` relit le stockage : deux dates notées de près (la feuille ouverte, puis l'invitation
+// « vue » 1,5 s après l'écran) — la 2e repartait de l'ancienne valeur et EFFAÇAIT « ouverte », l'invitation revenait ailleurs. Ce qui
+// attend d'être écrit est gardé ici, et rendu dès que l'écriture est faite (ou refusée : jamais gardé d'un compte VRM à l'autre).
+let attente = null;
+const lu = (M) => { let x = null; try { x = M.load(CLE_DECOUVERTE, null); } catch (_) {} return { ...(x && typeof x === 'object' ? x : {}), ...(attente || {}) }; };
+const noter = (M, k) => { try { const x = lu(M); if (x[k]) return; attente = { ...(attente || {}), [k]: new Date().toISOString() }; M.save(CLE_DECOUVERTE, { ...x, ...attente }, () => { attente = null; }); } catch (_) {} };
 
 // L'exemple : un vêtement dessiné ici (aucune photo de personne, aucun fichier à charger).
 function dessinExemple() {

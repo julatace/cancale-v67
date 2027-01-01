@@ -2,7 +2,7 @@
 // ════════════════════════════════════════════════════════════════════════════
 // L'EFFACEMENT D'UN COMPTE — UNE fonction (9 novembre), celle de « Supprimer mon
 // compte » (api/compte.js, `?mode=supprimer`) ET du départ des clients partis
-// (api/_lib/clients-partis.js, 12 mois après la fin de l'abonnement).
+// (api/_lib/clients-partis.js, 6 mois après la fin de l'abonnement).
 // Elle ne vérifie RIEN de l'identité : l'appelant a déjà prouvé qui est `owner`
 // (jeton + confirmation forte, ou statut Stripe relu), refusé le propriétaire
 // de l'installation, et fait l'inventaire (une lecture ratée ⇒ jamais ici).

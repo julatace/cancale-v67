@@ -4430,7 +4430,9 @@ const manquants = (m) => (Array.isArray(m) ? m : []).filter((x) => x && x !== 'l
 // a échoué, `venduManque`), jamais de `manque` entier : `manque` nomme aussi la PLATEFORME d'une vente au prix illisible (« Vinted »),
 // et Argent disait « 1 compte pas lu : ouvre-le sur vinted.fr » d'un compte LU (publication du bénéfice pas encore posée, une vente
 // au prix illisible dans le mois). Banc argent-pas-calcule.
-const nomsPasLus = (x) => (x && x.partiel ? manquants(Array.isArray(x.pasLus) ? x.pasLus : x.manque).filter((k) => !SITES_MANQUE.includes(k)) : []);
+// (1er janv. 2027) Un total partiel SANS montant connu (`raison` 'partiel', valeur nulle : les premiers jours d'un mois, aucune vente lue) a
+// les MÊMES comptes pas lus : sans lui, Argent disait « Pas encore calculé » d'un mois dont un compte n'avait pas répondu.
+const nomsPasLus = (x) => (x && (x.partiel || x.raison === 'partiel') ? manquants(Array.isArray(x.pasLus) ? x.pasLus : x.manque).filter((k) => !SITES_MANQUE.includes(k)) : []);
 // La phrase « N comptes pas lus : ouvre-les sur vinted.fr » s'écrit UNE fois (le héros) ; ailleurs, la marque courte du partiel.
 const manqueCourt = (m) => {
   const l = manquants(m), sites = l.filter((k) => SITES_MANQUE.includes(k)).length;
@@ -4761,7 +4763,7 @@ function ArgentMoisV2({ liveStats, onNav, lbcVentes, lbcCoqueLu, ebayCommandes, 
     const passuFinal = (B, recu) => !!B && Number(B.n) === 0 && recu === null;
     // (21 déc.) Publication du bénéfice pas encore posée (aucun compte en cause) : « Pas encore calculé » est la porte de Ma journée,
     // l'écran qui la publie (§11) — jamais un montage caché de Ventes (il écrit les clés des numéros).
-    const herosDe = (B, etat) => (etat === 'encours' ? undefined : { ...herosBenefice(B), onPrix: versSaisiePrix, pasLus: nPasLus, pasLusNoms, onCalculer: onNav ? () => onNav('journee') : null });
+    const herosDe = (B, etat) => (etat === 'encours' ? undefined : { ...herosBenefice(B), avantDepenses: !!B && B.depenses === 'jamais' && isCloudReady(), onPrix: versSaisiePrix, pasLus: nPasLus, pasLusNoms, onCalculer: onNav ? () => onNav('journee') : null });
     // À venir (pas lié à la période) : l'argent en attente des ventes en cours, et ce qui doit revenir des achats.
     const fA = faits.find((f) => f.id === 'attente');
     const aVenirL = [];

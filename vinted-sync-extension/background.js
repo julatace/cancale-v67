@@ -2245,6 +2245,7 @@ async function retirerFluxHorsOffre(list) {
 }
 async function supabaseUpsert(table, rows, onConflict, ownerAttendu = null, opts = null) {
   let list = Array.isArray(rows) ? rows : [rows];
+  if (PAQUET_BOUTIQUE === true && list.length) { list = await sansLignesNonAccordees(table, list); if (!list.length) return true; }
   if (table === 'app_data') { list = await retirerFluxHorsOffre(list); if (!list.length) return true; }
   // 20 déc. (<ecriture-si-change>) : les lignes de capture identiques à ce que la base a déjà accepté ne repartent pas.
   let empEcrites = null, ownerEmp = null;
@@ -2514,6 +2515,48 @@ async function choixCompte(uid) {
   return choixDuVendeur(m && m[String(uid)], await vendeurCourant());   // (27 déc.) celui de CE vendeur VRM
 }
 async function compteRefuse(uid) { return (await choixCompte(uid)) === 'non'; }
+// ══ 1er janv. 2027 (Chrome Web Store, données de l'utilisateur : l'accord AVANT la collecte) <accord-avant-capture> ══
+// Dans le paquet de la boutique, « pas encore répondu » (ou pas su) ne vaut pas oui : rien de ce compte Vinted n'est rangé dans
+// VRM — ni ligne, ni compte, ni pseudo — tant qu'il n'a pas touché « Oui » à la question qui nomme ce qui part. Le zip installé à
+// la main garde la règle de la 5.191 (pas répondu ⇒ la capture continue). La porte est au bout de l'envoi aussi
+// (`sansLignesNonAccordees`) : un chemin qui l'oublierait n'envoie rien quand même.
+async function compteSansAccord(uid) { return PAQUET_BOUTIQUE === true && uid != null && (await choixCompte(uid)) !== 'oui'; }
+// Les lignes d'un compte Vinted (son n° est dans leur nom), et celles de CE navigateur qui nomment le compte de l'onglet
+// (« ce Chrome est allumé ») : les premières ne partent pas, les secondes partent sans lui.
+const LIGNE_DU_COMPTE = /^(?:harvest|photo_emprunte|photo_vrm|vinted_suivi|courbes_annonces|ext_dates|import_vinted|vrm_semaine|refus_vinted|repub_trace|journal_vrm)_(\d{1,20})(?:_|$)/;
+const LIGNE_DU_NAVIGATEUR = /^(?:relais_ext$|presence_|ext_appareil_|panel_diag_capture$)/;
+function sansComptes(v, uids, noms) {
+  const tait = (x) => uids.has(String(x)) || noms.has(String(x));
+  if (Array.isArray(v)) return v.filter((x) => !(x && typeof x === 'object' ? ['id', 'uid', 'c', 'compte'].some((k) => uids.has(String(x[k]))) : tait(x))).map((x) => sansComptes(x, uids, noms));
+  if (!v || typeof v !== 'object') return (typeof v === 'string' || typeof v === 'number') && tait(v) ? '' : v;
+  return Object.fromEntries(Object.entries(v).filter(([k]) => !k.split(':').some((m) => uids.has(m))).map(([k, x]) => [k, sansComptes(x, uids, noms)]));
+}
+async function comptesSansAccord() {   // ceux que ce Chrome connaît et qui n'ont pas dit oui, avec leur pseudo
+  const uids = new Set(), noms = new Set();
+  let l = {}; try { l = await chrome.storage.local.get([CHOIX_COMPTES, LOGINS_VUS, 'vrmLogins', 'vrmComptesVus']); } catch (_) {}
+  const carnets = [l[LOGINS_VUS] || {}, (l.vrmLogins && l.vrmLogins.map) || {}], ici = await avecDelai(compteConnecte(), 1500, null).catch(() => null);
+  for (const u of new Set([...Object.keys(l[CHOIX_COMPTES] || {}), ...Object.keys(l[LOGINS_VUS] || {}), ...Object.keys((l.vrmComptesVus || {}).vinted || {}), ...(ici ? [String(ici)] : [])])) {
+    if (!/^\d{1,20}$/.test(u) || !(await compteSansAccord(u))) continue;
+    uids.add(u); for (const m of carnets) { const n = m[u], nom = typeof n === 'string' ? n : n && (n.login || n.nom); if (nom) noms.add(String(nom)); }
+  }
+  return { uids, noms };
+}
+async function sansLignesNonAccordees(table, list) {
+  if (PAQUET_BOUTIQUE !== true || (table !== 'app_data' && table !== 'vinted_accounts')) return list;
+  const vu = new Map(), garde = []; let tus = null;
+  for (const r of list) {
+    const u = table === 'vinted_accounts' ? r && r.vinted_user_id : (LIGNE_DU_COMPTE.exec(String((r && r.id) || '')) || [])[1];
+    if (u == null && table === 'app_data' && LIGNE_DU_NAVIGATEUR.test(String((r && r.id) || ''))) {
+      tus = tus || await comptesSansAccord();
+      garde.push(tus.uids.size ? Object.assign({}, r, { data: sansComptes(r.data, tus.uids, tus.noms) }) : r); continue;
+    }
+    if (u == null) { garde.push(r); continue; }
+    if (!vu.has(String(u))) vu.set(String(u), await compteSansAccord(u));
+    if (!vu.get(String(u))) garde.push(r);
+  }
+  if (garde.length !== list.length) noterDiag('capture_sans_accord');
+  return garde;
+}
 async function comptesRefuses() {
   const m = await lireChoixComptes(), owner = await vendeurCourant();
   return new Set(Object.keys(m || {}).filter((k) => choixDuVendeur(m[k], owner) === 'non'));
@@ -2522,6 +2565,7 @@ async function comptesRefuses() {
 async function compteNonCapte(uid) {
   if (uid == null) return false;
   if (await compteRefuse(uid)) { noterDiag('ignore_compte_refuse'); return true; }
+  if (await compteSansAccord(uid)) { noterDiag('capture_sans_accord'); return true; }
   const sup = await compteSupprime(uid);
   if (sup === null) { noterDiag('compte_supprime_pas_su'); return true; }
   return sup;
@@ -2660,6 +2704,7 @@ async function captureDomain(domain) {
   // 5.191 : « Non, ignorer ce compte » dans la carte — ses jetons ne partent
   // pas (on n'efface rien : c'est un choix de CE Chrome, réversible d'un clic).
   if (await compteRefuse(uid)) { await noterRefus(uid, domain, 'refuse'); return null; }
+  if (await compteSansAccord(uid)) { noterDiag('capture_sans_accord'); return null; }   // <accord-avant-capture>
   await oublierRefus(uid);
   const row = {
     vinted_user_id: uid,
@@ -7859,7 +7904,7 @@ const ecouteurMessages = (msg, sender, sendResponse) => {
         const login = (await loginDe(String(uid), { attendreMs: 0 })) || (await loginVu(String(uid)));
         const ok = await noterChoixCompte(String(uid), choix, login);
         if (!ok) return { ok: false, raison: 'stockage' };
-        if (choix === 'oui') { await oublierRefus(uid); captureDomain(dom).catch(() => {}); }
+        if (choix === 'oui') { await oublierRefus(uid); captureDomain(dom).catch(() => {}); if (PAQUET_BOUTIQUE === true) { try { visiteVinted(); } catch (_) {} } }   // son oui ⇒ la lecture commence tout de suite
         logActivity(choix === 'oui' ? `✅ Compte ${login || uid} confirmé : il est capté` : `🚫 Compte ${login || uid} ignoré : plus rien n'est capté pour lui dans ce Chrome`);
         notifierApp({ type: 'maj', quoi: 'comptes' });
         return { ok: true, choix };
@@ -35804,6 +35849,7 @@ async function sortesHeure(uid, sorte, t) {
 // au nom du vendeur (aucun texte, aucun pseudo dans le corps), une fois par vérification.
 async function signalerVerification(uid) {
   try {
+    if (await compteSansAccord(uid)) return false;   // <accord-avant-capture>
     const session = await authToken();
     if (!session || !session.access_token) return false;
     const r = await fetch('https://vrm.center/api/push', { method: 'POST', headers: { Authorization: `Bearer ${session.access_token}`, 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'verification', uid: String(uid) }), signal: signalDelai(SB_DELAI_ECRITURE_MS) });
@@ -40234,6 +40280,7 @@ let _favorisCarteEnVol = false, _favorisCarteMinuteur = null, _favorisCarteAperc
 async function apiFavorisCarte(uid, action, donnees) {
   const session = await authToken().catch(() => null);
   if (!session || !session.access_token) return { ok: false, status: 401, json: { message: 'Connecte d’abord l’extension à VRM (« Me connecter »).' } };
+  if (await compteSansAccord(uid)) return { ok: false, status: 0, json: null };   // <accord-avant-capture> : son n° ne part pas non plus
   const url = `https://vrm.center/api/compte?mode=favoris&uid=${encodeURIComponent(uid)}${action ? '' : '&carte=1'}`;
   if (action === 'suivant') donnees = Object.assign(await plageAutoFavoris(uid), donnees || {});   // 5.817 : SA pause entre deux favoris automatiques
   try {
@@ -49110,7 +49157,7 @@ async function panneauGarde(sender) {
     if (!uid) return { ok: false, raison: 'compte-pas-lu' };
     const l = await chrome.storage.local.get(['vrmFlux', OFFRE_CLE]).catch(() => ({})), m = l[OFFRE_CLE], u = uid ? String(uid) : null;
     const etat = { ok: true, plateforme: 'vinted', capte: true, mesure: false, version: chrome.runtime.getManifest().version, code: CODE_VERSION, vrm: { ok: true, connecte: true, expiree: false, email: String(s.email || ''), user_id: String(s.user_id), cloisonne: true },
-      site: u ? { id: u, nom: await loginVu(u), choix: await choixCompte(u).catch(() => null) || 'oui' } : { id: null, nom: '' }, flux: (l.vrmFlux || {}).vinted || {}, liens: [], offre: m && m.owner === String(s.user_id) && m.o ? m.o : { etat: 'pas-su', plan: null } };
+      site: u ? { id: u, nom: await loginVu(u), choix: await choixCompte(u).catch(() => null) || (PAQUET_BOUTIQUE === true ? null : 'oui'), ...(PAQUET_BOUTIQUE === true ? { boutique: true } : {}) } : { id: null, nom: '' }, flux: (l.vrmFlux || {}).vinted || {}, liens: [], offre: m && m.owner === String(s.user_id) && m.o ? m.o : { etat: 'pas-su', plan: null } };
     return { ok: true, minimal: true, etat, etatAt: 0, listes: null, listesAt: 0 };
   }
   return { ok: true, etat: x.etat.v, etatAt: x.etat.at, listes: x.listes ? x.listes.v : null, listesAt: x.listes ? x.listes.at : 0 };
@@ -49137,7 +49184,7 @@ async function etatSite(url,tabId) {
     const uid = await compteConnecte(dom);
     // 5.191 : le login de la base, sinon celui lu dans `users/current` ; et le
     // choix fait dans CE Chrome (`oui` · `non` · `null` = jamais répondu).
-    site = uid ? { id: String(uid), nom: (await L(loginDe(String(uid)), '')) || (await loginVu(String(uid))), choix: await choixCompte(String(uid)) } : { id: null, nom: '' };
+    site = uid ? { id: String(uid), nom: (await L(loginDe(String(uid)), '')) || (await loginVu(String(uid))), choix: await choixCompte(String(uid)), ...(PAQUET_BOUTIQUE === true ? { boutique: true } : {}) } : { id: null, nom: '' };
     // 18 déc. : l'accord pour la session Vinted (`oui` · `non` · `null` = pas répondu).
     site.jetons = await accordJetons();
     // 5.341 : les dates de versement encore à lire sur CE compte (pas su ⇒ null).
@@ -49927,6 +49974,7 @@ async function arretsPushTick(maintenant = Date.now()) {
 }
 async function signalerArret(uid, quoi) {
   try {
+    if (await compteSansAccord(uid)) return null;   // <accord-avant-capture>
     const session = await authToken();
     if (!session || !session.access_token) return null;
     const r = await fetch('https://vrm.center/api/push', { method: 'POST', headers: { Authorization: `Bearer ${session.access_token}`, 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'arret', uid: String(uid), quoi }) });
@@ -52500,7 +52548,8 @@ async function relireVintedUn(msg, sender) {
   }
   await clocheVisite(String(uid)).catch(() => null);
   noterDiag('relire_clic_vite');
-  return { ok: true, fait: !!nb, code: nb ? 'lu' : (await pauseVinted()) ? 'vinted-pause' : 'pas-lu' };
+  // (1er janv. 2027) une vérification PROUVÉE se dit avant la pause qu'elle pose aussi : « Vinted demande une vérification », pas « une pause ».
+  return { ok: true, fait: !!nb, code: nb ? 'lu' : (await secuRobotDit('vinted', String(uid)).catch(() => null)) ? 'secu-robot' : (await pauseVinted()) ? 'vinted-pause' : 'pas-lu' };
 }
 // Le QR rangé avec le code de CET achat (panel_colis_relais) : une adresse https, sinon rien.
 const qrRetrait = (rt) => (rt && /^https:\/\/[\w.-]+\/[^\s"'<>]+$/.test(String(rt.qr || '')) ? String(rt.qr).slice(0, 700) : '');

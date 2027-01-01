@@ -11,10 +11,12 @@ import React from 'react';
 import { cx } from './outils.js';
 
 export function Vide({ icone = null, phrase, detail = '', action = null, className = '' }) {
+  // (1er janv.) Avec un geste, la phrase est dessinée en TITRE (natif.css, 20 px gras) : c'en est un pour un lecteur d'écran aussi (axe p-as-heading).
+  const Phrase = action ? 'h2' : 'p';
   return (
     <div className={cx('n-vide', className)}>
       {icone ? <span className="n-vide-icone" aria-hidden="true">{icone}</span> : null}
-      <p className="n-vide-phrase">{phrase}</p>
+      <Phrase className="n-vide-phrase">{phrase}</Phrase>
       {detail ? <p className="n-vide-detail">{detail}</p> : null}
       {action ? <div className="n-vide-action">{action}</div> : null}
     </div>

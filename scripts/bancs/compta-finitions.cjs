@@ -190,8 +190,11 @@ async function mode(b, vp, sombre) {
         await ouvrir(pg, 'compta');
         await pg.waitForSelector('[data-arg-repartition]', { timeout: 40000 });
         await pg.waitForSelector('[data-arg-repartition] [data-v2-avant-depenses]', { timeout: 40000 }).catch(() => {});
-        const r = await pg.evaluate(() => { const e = document.querySelector('[data-arg-repartition] [data-v2-avant-depenses]'); return e ? { vu: e.checkVisibility(), t: e.innerText.replace(/\s+/g, ' ') } : null; });
-        check(!!r && r.vu && /avant tes dépenses/.test(r.t), `${nom} — D Argent · Mois (v4), rangée Bénéfice : « avant tes dépenses » (aucune dépense jamais notée)`, r);
+        // (1er janv.) Deux phrases, chacune à sa place : le bénéfice dit « avant tes dépenses » sous LUI, la rangée Dépenses dit qu'aucune n'est notée.
+        const r = await pg.evaluate(() => { const lire = (q) => { const e = document.querySelector(q); return e ? { vu: e.checkVisibility(), t: e.innerText.replace(/\s+/g, ' ') } : null; }; return { benef: lire('[data-arg-heros-avant-dep]'), dep: lire('[data-arg-repartition] [data-arg-sortie="depenses"]') }; });
+        check(!!r.benef && r.benef.vu && /avant tes dépenses/.test(r.benef.t), `${nom} — D Argent · Mois (v4), sous le bénéfice : « avant tes dépenses » (aucune dépense jamais notée)`, r.benef);
+        check(!!r.dep && r.dep.vu && /—/.test(r.dep.t) && /aucune notée/.test(r.dep.t) && !/\b0[\u202f\u00a0 ]?€/.test(r.dep.t), `${nom} — D Argent · Mois (v4), rangée Dépenses : « aucune notée », jamais « 0 € »`, r.dep);
+        await pg.locator('[data-arg-heros-avant-dep]').first().scrollIntoViewIfNeeded().catch(() => {}); await captures(pg, vp, `argent-benefice-${nom}`);
         await ouvrir(pg, 'journee');
         return;
       }
