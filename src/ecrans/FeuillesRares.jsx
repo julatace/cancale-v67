@@ -15,6 +15,8 @@ import { etatAnnonceVcBrut } from '../../api/_lib/vestiaire-regle.js';
 import { TAILLES_TAMPON, avecChoix, resoudreTampon, avecPlace } from '../impression/tampons.js';
 import { etatAbonnement } from '../abonnement/etatAbonnement.js';
 import { groupeEnAttente } from '../communaute/lienGroupe.js';
+import { CLE_PARCOURS } from '../parcoursArrivee.js';
+import { CLE_BILAN_MINUTE } from '../clesDemarrage.js';
 import { CLE_ACCUEIL_COMMUNAUTE, etapeAMontrer as etapeCommunauteDue, marquerVue as marquerCommunauteVue } from '../communaute/accueilCommunaute.js';
 import { raisonCourte, valeurChiffre, sansCompteSur } from '../design/carteChiffres.js';
 import { prixParSite } from '../prixPartout.js';
@@ -23,7 +25,7 @@ import { compterEnAttente } from '../fileEnvoi.js';
 import { ecrireDifference } from '../ligneCas.js';
 import * as Natif from '../natif/index.js';
 import { tr, heure as heureLangue, localeCourante } from '../i18n/index.js';
-import { AUTH, ApercuAvantImpression, Bouton, C, FermeAuRetour, PhotoVinted, REGLES_CARTE, SUPABASE_URL, SheetShell, Z_CONFIRMATION, _syncInfo, aLaDemandeDiscret, aLaDemandeFeuille, archiveNumeros, chercherEntreprise, cleNum, composerBordereaux, dessinerPdf, ecrireCopieLocale, ecrireReglage, ecrireReglageTampons, enTeteSession, imprMode, isCloudReady, lbcListingsSession, lireBaseRelue, lireReglage, load, onSyncChange, prixLigneExt, raisonExtGlobale, raisonSyncTr, rechercheParNumero, reglageTamponsChoisi, reprendreSyncMaintenant, save, sbAuth, sheetTexte, sitesPrixDe, toast, useAbonnementLu, useEbayPaires, useNumAVenir, useProfilVendeur, useSourcesCarte, useStateCle, withOwner } from '../App.jsx';
+import { AUTH, ApercuAvantImpression, Bouton, C, FermeAuRetour, reserverFeuille, PhotoVinted, REGLES_CARTE, SUPABASE_URL, SheetShell, Z_CONFIRMATION, _syncInfo, aLaDemandeDiscret, aLaDemandeFeuille, archiveNumeros, chercherEntreprise, cleNum, composerBordereaux, dessinerPdf, ecrireCopieLocale, ecrireReglage, ecrireReglageTampons, enTeteSession, imprMode, isCloudReady, lbcListingsSession, lireBaseRelue, lireReglage, load, onSyncChange, prixLigneExt, raisonExtGlobale, raisonSyncTr, rechercheParNumero, reglageTamponsChoisi, reprendreSyncMaintenant, save, sbAuth, sheetTexte, sitesPrixDe, toast, useAbonnementLu, useEbayPaires, useNumAVenir, useProfilVendeur, useSourcesCarte, useStateCle, withOwner } from '../App.jsx';
 
 // ⟦← App.jsx #2⟧
 import { ecartsPrix } from "../ecartsPrix.js";
@@ -141,6 +143,8 @@ function PorteCommunaute({ user, tab, setTab, occupe }) {
   const abo = useAbonnementLu();
   const [etat, setEtat] = useStateCle(CLE_ACCUEIL_COMMUNAUTE, () => load(CLE_ACCUEIL_COMMUNAUTE, null));
   const [montree, setMontree] = React.useState(false);
+  const place = React.useRef(null), rendrePlace = () => { const f = place.current; place.current = null; if (f) f(); };
+  React.useEffect(() => rendrePlace, []);   // eslint-disable-line react-hooks/exhaustive-deps
   const acces = abo && typeof abo === 'object' && typeof abo.acces === 'boolean' ? (abo.proprietaire === true || (abo.acces === true && !etatAbonnement(abo).lectureSeule)) : null;
   const attente = groupeEnAttente({ stock: typeof localStorage === 'undefined' ? null : localStorage, meta: user && user.user_metadata, fait: (etat && etat.groupe) || '' });
   const poser = (e) => { setEtat(e); save(CLE_ACCUEIL_COMMUNAUTE, e); };
@@ -148,13 +152,16 @@ function PorteCommunaute({ user, tab, setTab, occupe }) {
     if (acces !== true || occupe || montree) return undefined;
     if (attente && !groupeOuvertIci) { groupeOuvertIci = true; if (tab !== 'communaute') setTab('communaute'); return undefined; }
     if (attente || tab !== 'journee' || !etapeCommunauteDue({ user, etat: load(CLE_ACCUEIL_COMMUNAUTE, null), nuageLu: isCloudReady(), acces, occupe })) return undefined;
+    // (1er janv. 2027) « Ton bilan en une minute » d'abord : tant qu'il est attendu (arrivée commencée, pas encore vu), elle lui laisse 15 s ;
+    // ouvert, il occupe la place ; fermé, l'étape vient 1,5 s après.
+    const bilanAttendu = !!load(CLE_PARCOURS, null) && !load(CLE_BILAN_MINUTE, null);
     // Un court répit après l'arrivée ; marquée DÈS qu'elle s'ouvre (réglage synchronisé) : plus jamais, répondue ou non.
-    const t = setTimeout(() => { const e = load(CLE_ACCUEIL_COMMUNAUTE, null); if (!etapeCommunauteDue({ user, etat: e, nuageLu: isCloudReady(), acces, occupe: false })) return; poser(marquerCommunauteVue(e)); setMontree(true); }, 1500);
+    const t = setTimeout(() => { const e = load(CLE_ACCUEIL_COMMUNAUTE, null); if (!etapeCommunauteDue({ user, etat: e, nuageLu: isCloudReady(), acces, occupe: false })) return; if (!(place.current = reserverFeuille())) return; poser(marquerCommunauteVue(e)); setMontree(true); }, bilanAttendu ? 15000 : 1500);
     return () => clearTimeout(t);
   }, [acces, occupe, montree, tab, attente && attente.code]);   // eslint-disable-line react-hooks/exhaustive-deps
   if (!montree) return null;
   return <EtapeCommunaute headers={enTeteSession} prenom={String(load('vrm_prenom', '') || '').trim()}
-    onFini={(r) => { poser({ ...marquerCommunauteVue(load(CLE_ACCUEIL_COMMUNAUTE, null)), ...r }); setMontree(false); if (r.carte) toast(tr('l13.cm.teVoila')); }}/>;
+    onFini={(r) => { poser({ ...marquerCommunauteVue(load(CLE_ACCUEIL_COMMUNAUTE, null)), ...r }); setMontree(false); rendrePlace(); if (r.carte) toast(tr('l13.cm.teVoila')); }}/>;
 }
 // ⟦← App.jsx #9⟧
 // ── MA CONFIGURATION, BRANCHÉE (9 nov.) ─────────────────────────────────────

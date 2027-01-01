@@ -42,10 +42,14 @@ export function AccueilNouveauxCoque({ tab, retenu = false, donnees = {}, deps }
   const [imports, setImports] = React.useState(undefined);
   React.useEffect(() => { const o = () => setBilanOuvert(true); window.addEventListener('vrm:bilan-minute', o); return () => window.removeEventListener('vrm:bilan-minute', o); }, []);
   const montrer = doitMontrerBilan({ pret, exemple, retenu: retenu || tab !== 'journee', marqueur: deps.load(CLE_BILAN_MINUTE, null), parcours: donnees.parcours, luUneFois: donnees.luUneFois });
-  React.useEffect(() => { if (montrer && !bilanOuvert) { deps.save(CLE_BILAN_MINUTE, marqueurBilan('vu')); setBilanOuvert(true); } }, [montrer]); // eslint-disable-line react-hooks/exhaustive-deps
+  // (1er janv. 2027) La place est prise à la DÉCISION, pas à l'arrivée du morceau : sinon « La communauté VRM » s'ouvrait par-dessus.
+  const place = React.useRef(null);
+  const rendrePlace = () => { const f = place.current; place.current = null; if (f) f(); };
+  React.useEffect(() => rendrePlace, []); // eslint-disable-line react-hooks/exhaustive-deps
+  React.useEffect(() => { if (montrer && !bilanOuvert && (place.current = deps.reserverFeuille())) { deps.save(CLE_BILAN_MINUTE, marqueurBilan('vu')); setBilanOuvert(true); } }, [montrer]); // eslint-disable-line react-hooks/exhaustive-deps
   React.useEffect(() => { if (!bilanOuvert) return undefined; let mort = false; Promise.resolve(deps.lireImports(donnees.uids || [])).then((v) => { if (!mort) setImports(v); }, () => { if (!mort) setImports(null); }); return () => { mort = true; }; }, [bilanOuvert]); // eslint-disable-line react-hooks/exhaustive-deps
   const bilan = bilanOuvert ? bilanMinute({ vendu: donnees.vendu, somme: deps.bilanLignes, caParMois: donnees.caParMois, aExpedier: deps.aExpedierPourCarte(deps.load('vrm_colis_aposter', null)), retirer: deps.load('vrm_colis_retirer', null), enLigne: donnees.enLigne, imports }) : null;
-  const finirBilan = (f) => { deps.save(CLE_BILAN_MINUTE, marqueurBilan(f)); setBilanOuvert(false); };
+  const finirBilan = (f) => { deps.save(CLE_BILAN_MINUTE, marqueurBilan(f)); setBilanOuvert(false); rendrePlace(); };
 
   // 137 — le premier colis : le signal d'un bordereau imprimé seul, puis l'attente des fenêtres.
   const [colis, setColis] = React.useState(false);

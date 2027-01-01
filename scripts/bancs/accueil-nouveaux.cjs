@@ -36,7 +36,7 @@ const SHOTS = process.env.SHOTS || '';
 const liste = (v, d) => String(process.env[v] || d).split(',').map((x) => x.trim()).filter(Boolean);
 const LARGEURS = liste('LARGEURS', '390,1512').map(Number);
 const THEMES = liste('THEMES', 'clair,sombre');
-const SCENARIOS = liste('SCENARIOS', 'V,N,L,G,T');
+const SCENARIOS = liste('SCENARIOS', 'V,B,N,L,G,T');
 const MIME = { '.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.png': 'image/png', '.jpg': 'image/jpeg', '.svg': 'image/svg+xml', '.webmanifest': 'application/manifest+json', '.woff2': 'font/woff2' };
 const UID = '7a1e0c55-2b1d-4c3e-9f00-00000000an01';
 const CREE = new Date(Date.now() - 2 * 86400000).toISOString();
@@ -47,7 +47,9 @@ let ko = 0, ok = 0;
 const dit = (bon, quoi, det) => { if (bon) ok++; else ko++; console.log(`${bon ? 'OK  ' : 'KO  '}${quoi}${!bon && det ? ' — ' + String(det).slice(0, 400) : ''}`); };
 const iso = (j) => new Date(Date.now() - j * 86400000).toISOString();
 
+let tenir = null;
 const srv = http.createServer((q, r) => {
+  if (tenir && tenir.motif.test(q.url) && !q.tenu) { tenir.demande = true; q.tenu = true; tenir.porte.then(() => srv.emit('request', q, r)); return; }   // scénario B : un morceau qui arrive tard (servi ici : le service worker ne passe pas par page.route)
   let f = q.url.split('?')[0]; if (f === '/' || !path.extname(f)) f = '/index.html';
   const p = path.join(DIST, f); if (!p.startsWith(DIST) || !fs.existsSync(p) || !fs.statSync(p).isFile()) { r.writeHead(404); return r.end(); }
   r.writeHead(200, { 'content-type': MIME[path.extname(p)] || 'application/octet-stream' }); r.end(fs.readFileSync(p));
@@ -161,6 +163,27 @@ const dateVente = (i) => new Date(NOUVEL_AN && i === 0 ? Date.now() - 10 * 60e3 
 const PRIX = [65, 80, 120, 45, 95, 70, 150, 55, 88, 60, 110, 75];
 const VENTES = { id: 'harvest_9301_orders_sold', owner: UID, data: { type: 'orders_sold', uid: '9301', capturedAt: cap(), nItems: PRIX.length, payload: { my_orders: PRIX.map((p, i) => ({ transaction_id: 74000 + i, title: `${MARQUES[i % 4]} modèle ${i} taille 42`, price: { amount: String(p), currency_code: 'EUR' }, status: i < 2 ? "Colis en cours d'acheminement" : 'Commande finalisée', transaction_user_status: i < 2 ? 'waiting' : 'completed', date: dateVente(i), photo: null })) } }, meta: { capturedAt: cap() } };
 const DE_ANNEE = PRIX.filter((_, i) => Date.parse(dateVente(i)) >= debutAnnee), CA_ANNEE = DE_ANNEE.reduce((a, b) => a + b, 0), N_ANNEE = DE_ANNEE.length;
+
+// B — (1er janv. 2027) LE MORCEAU DU BILAN ARRIVE TARD (réseau lent) : rien ne s'ouvre pendant qu'il se télécharge. « La communauté VRM »
+//   (1,5 s d'attente) se posait par-dessus et prenait le clic de « Suivant ». Le morceau est RETENU, puis relâché.
+async function scenarioB(nav, W, theme) {
+  if (theme !== 'clair') return;
+  const T = `[B ${W}px]`;
+  let lacher; const porte = new Promise((f) => { lacher = f; });
+  tenir = { motif: /\/assets\/AccueilNouveaux-[^/]*\.js/, demande: false, porte };
+  const base = { lignes: [MAIN({ vrm_parcours: PARCOURS('vinted') }), VENTES, DRESSING(9)], comptes: COMPTE, notif: 'denied' };
+  const o = await ouvrir(nav, { W, sombre: false, base, init: { banc_ext: 'connectee' } });
+  dit(await attendre(o.pg, async () => tenir.demande, 25000), `${T} le bilan est décidé, son morceau demandé et retenu`);
+  await o.pg.waitForTimeout(6000);
+  dit(!(await o.pg.$('[data-rc-etape]')), `${T} « La communauté VRM » attend : rien ne s'ouvre à la place du bilan`);
+  lacher(); tenir = null;
+  dit(await attendre(o.pg, async () => !!(await bilan(o.pg)), 15000), `${T} le bilan s'ouvre dès que son morceau arrive`);
+  await o.pg.waitForTimeout(2500);
+  const dessus = await o.pg.evaluate(() => { const b = document.querySelector('[data-bilan-suivant]'); if (!b) return 'absent'; const r = b.getBoundingClientRect(), z = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); return z && b.contains(z) ? '' : (z && z.className) || 'autre'; });
+  dit(dessus === '', `${T} « Suivant » se touche, rien par-dessus`, dessus);
+  await capture(o.pg, `an-${W}-bilan-tardif`);
+  await o.ctx.close();
+}
 
 async function scenarioV(nav, W, theme) {
   const sombre = theme === 'sombre', T = `[V ${W}px ${theme}]`;
@@ -378,7 +401,7 @@ async function scenarioT(nav, W, theme) {
   await new Promise((r) => srv.listen(PORT, r));
   // Un navigateur par scénario : un onglet qui tombe (mémoire de la machine) n'emporte pas les suivants.
   const lancer = () => chromium.launch({ executablePath: process.env.CHROMIUM || '/opt/pw-browsers/chromium', args: ['--use-angle=swiftshader', '--no-sandbox', '--disable-dev-shm-usage'] });
-  const S = { V: scenarioV, N: scenarioN, L: scenarioL, G: scenarioG, T: scenarioT };
+  const S = { V: scenarioV, B: scenarioB, N: scenarioN, L: scenarioL, G: scenarioG, T: scenarioT };
   try {
     for (const W of LARGEURS) for (const th of THEMES) for (const s of SCENARIOS) {
       const nav = await lancer();
