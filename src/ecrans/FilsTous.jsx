@@ -13,6 +13,7 @@
 // message dans son propre fil (règles d'envoi de ce site, recettes APPRISES, 50/h).
 // Deux conversations sans identité commune ne sont JAMAIS fusionnées : VRM
 // demande (« Peut-être la même paire ? »), SON clic relie, « Délier » défait.
+import { AttenteMessages } from '../natif/panneau/AttenteListe.jsx';   // (1er janv.) à l'ordinateur : l'en-tête du compte et les rangées de 88, à leur place
 import { AttenteSuite } from '../Squelette.jsx';   // (27 déc.) la liste qui se lit garde la forme du démarrage, à sa place
 import React from 'react';
 // (28 déc., lot fluidite — « l'app fluide ») Messages GARDE ses fils d'une visite à l'autre : les lectures relues au même contenu
@@ -770,7 +771,7 @@ export function FilsTous({ vinted, vintedOuvert, ouvrirVinted, fermerVinted, ren
           {chargement && !fils.length ? <><div key="vues" className="vg-ms-vues" data-msg-vues={vue}><Segmente forme="pilules" libelle={tr('verre2.msg.filtre')} valeur={vue} onChange={choisirVue}
               options={[['toutes', tr('verre2.msg.toutes')], ['arepondre', tr('verre2.msg.aRepondre')], ['nonlues', tr('verre2.msg.nonLues')]].map(([k, l]) => ({ cle: k, libelle: l, n: null, place: k !== 'toutes', attrs: { 'data-msg-vue': k, 'data-cible': k === 'arepondre' ? 'offres' : undefined, 'aria-pressed': vue === k ? 'true' : 'false', style: { '--n-seg-min': caseNombre(k) } } }))}/></div>
             {/* (25 nov., chargement propre) La liste en cours de lecture : des rangées de squelette à la place du mot « Lecture… ». */}
-            <div key="lecture" data-fils-lecture="">{typeof window !== 'undefined' && window.matchMedia('(max-width: 743px)').matches ? <AttenteSuite ecran="messages" secours={<Attente forme="rangees" n={6} vignette={44}/>}/> : <Attente forme="rangees" n={6} vignette={44}/>}</div></>
+            <div key="lecture" data-fils-lecture="">{typeof window !== 'undefined' && window.matchMedia('(max-width: 743px)').matches ? <AttenteSuite ecran="messages" secours={<Attente forme="rangees" n={6} vignette={44}/>}/> : <AttenteMessages/>}</div></>
             // (1er janv. 2027) Rien n'a pu être lu : « Aucun message » serait faux (« pas su » n'est pas « zéro »). Hors panne, la ligne du bas nomme le site.
             : !fils.length && !lbcNonLusSeuls && (baseKOFils || (site ? pasLus.includes(site) : pasLus.length)) ? <div data-fils-vide="passu" role="status" className="vrm-ms-rien" style={{ ...muted, padding: '12px 16px' }}>{baseKOFils ? tr('messages.pasPuLire') : null}</div>
             : !fils.length ? (lbcNonLusSeuls ? <LbcNonLus n={lbcNonLusSeuls}/> : (aucunSite ? null : site === 'vinted' ? <div data-fils-vide="vinted"><MessagesPasLus/></div> : <div data-fils-vide={site || 'tous'} className="vrm-ms-rien" style={{ ...muted, padding: '12px 16px' }}>{tr(site === 'ebay' ? 'mclair.videEbay' : 'messages.aucuneConversationLue')}</div>))
@@ -782,7 +783,7 @@ export function FilsTous({ vinted, vintedOuvert, ouvrirVinted, fermerVinted, ren
                   aria-pressed reste posé à côté d'aria-checked (les bancs d'hier désignent la vue choisie par lui). */}
               <div key="vues" className="vg-ms-vues" data-msg-vues={vue}>
                 <Segmente forme="pilules" libelle={tr('verre2.msg.filtre')} valeur={vue} onChange={choisirVue}
-                  options={[['toutes', tr('verre2.msg.toutes'), null], ['arepondre', tr('verre2.msg.aRepondre'), nARepondreDe(filsCompte)], ['nonlues', tr('verre2.msg.nonLues'), nNonLuesDe(filsCompte)], ...(nLitigesDe(filsCompte) > 0 || vue === 'litiges' ? [['litiges', tr('verre2.msg.litiges'), nLitigesDe(filsCompte)]] : [])].map(([k, l, n], i, tous) => { if (i === 0) noterChPilules(tous); return { cle: k, libelle: l, n: n || null, place: k !== 'toutes' && !n, attrs: { 'data-msg-vue': k, 'data-cible': k === 'arepondre' ? 'offres' : undefined, 'aria-pressed': vue === k ? 'true' : 'false', style: { '--n-seg-min': caseNombre(k) } } }; })}/>
+                  options={[['toutes', tr('verre2.msg.toutes'), null], ['arepondre', tr('verre2.msg.aRepondre'), nARepondreDe(filsCompte)], ['nonlues', tr('verre2.msg.nonLues'), nNonLuesDe(filsCompte)], ...(nLitigesDe(filsCompte) > 0 || vue === 'litiges' ? [['litiges', tr('verre2.msg.litiges'), nLitigesDe(filsCompte)]] : [])].map(([k, l, n], i, tous) => { if (i === 0) noterChPilules(tous); return { cle: k, libelle: l, n: n || null, place: k !== 'toutes', attrs: { 'data-msg-vue': k, 'data-cible': k === 'arepondre' ? 'offres' : undefined, 'aria-pressed': vue === k ? 'true' : 'false', style: { '--n-seg-min': caseNombre(k) } } }; })}/>
               </div>
               {!filsMontres.length ? <div data-fils-filtre-vide={vue} className="vrm-ms-rien">{tr(vue === 'litiges' ? 'verre2.msg.aucunLitige' : vue === 'nonlues' ? 'verre2.msg.aucuneNonLue' : vue === 'arepondre' ? 'rac.prop.aucune' : 'msg.aucuneIci')}
                 {/* (23 déc., messages-design) Un état vide dit quoi faire : revenir à toutes les conversations (la vue seule change). */}

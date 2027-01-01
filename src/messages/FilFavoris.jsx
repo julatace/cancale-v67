@@ -149,7 +149,10 @@ export default function FilFavoris({ uid, setUid, comptes = [], personnes = [], 
   React.useEffect(() => { if (nLues != null) try { localStorage.setItem('vrm_favoris_offres_n', String(nLues)); } catch (_) { /* rien */ } }, [nLues]);
   // La ligne « À vérifier » de Messages, quand elle ne compte RIEN, passe du haut au pied de l'écran (`vfi-alertes`).
   const racine = React.useRef(null);
-  React.useLayoutEffect(() => { const e = racine.current && racine.current.closest('.vrm-main'); if (!e) return undefined; e.setAttribute('data-vfi-ecran', ''); return () => e.removeAttribute('data-vfi-ecran'); }, []);
+  React.useLayoutEffect(() => { const e = racine.current && racine.current.closest('.vrm-main'); if (!e) return undefined; e.setAttribute('data-vfi-ecran', '');
+    // (1er janv.) Une alerte y était la dernière fois : la ligne garde sa place en haut dès l'ouverture (elle arrivait après et descendait tout de 54 px).
+    try { if (localStorage.getItem('vrm_alertes_vue') === '1') e.setAttribute('data-vfi-alerte-haut', ''); } catch (_) { /* rien */ }
+    return () => { e.removeAttribute('data-vfi-ecran'); e.removeAttribute('data-vfi-alerte-haut'); }; }, []);
 
   const rangee = (g) => {
     const x = g.tete, plus = g.articles.length - 1, prise = choisie(g, choix), nom = g.pseudo || tr('mf.quelquun');

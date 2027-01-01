@@ -8,7 +8,7 @@ require('./_porte-banc.cjs');
 //    B2 Ventes · En cours : aucune rangée sous « En route · N » ne redit « En route · » (la date était coupée) ;
 //    B3 Achats · En cours : le squelette est peint à la gouttière de 22, là où la liste arrive (il était à 44) ;
 //    B4 Argent : « À régler · N » n'est plus posé au-dessus de l'écran (il le poussait de 72 px) ; il est dans le « ⋯ » ;
-//    B5 Feuilles : le bouton plein est le blanc de la v4 la nuit, l'encre le jour (pas l'ardoise #C9D6E3) ;
+//    B5 Feuilles : le bouton plein porte l'accent teal (30 déc. ; blanc la nuit, encre le jour avant), pas l'ardoise #C9D6E3 ;
 //    B6 Fiche d'un achat : aucun bloc « Actions » vide à l'écran.
 //  `BANC_DIST=…` pour juger un autre build (avant/après) ; `THEMES=sombre` ; `SHOTS=…` les captures.
 // ════════════════════════════════════════════════════════════════════════════
@@ -45,11 +45,15 @@ async function aller(o, tab) {   // une navigation interrompue (une feuille qui 
       const v = `390 ${theme}`;
       // Ventes d'abord : il publie ce que lisent Aujourd'hui et Argent (comme chez un vendeur).
       await aller(o, 'ventes');
+      // B2 — depuis le 20 déc. « En route » est SA puce (src/natif/ecrans/Ventes.jsx `CASES_V`), plus un groupe sous « À envoyer » : on l'ouvre, et on lit TOUT le
+      // texte de chaque rangée (plus seulement sa deuxième ligne).
+      await o.pg.locator('[data-colis-onglet-choix="envoyes"]:visible').first().click({ timeout: 20000 }).catch(() => {});
       await o.pg.waitForSelector('[data-vn-route]', { timeout: 20000 }).catch(() => {});
-      // B2
-      const route = await o.pg.evaluate(() => [...document.querySelectorAll('[data-vn-route] .n-v3-sous-texte')].map((e) => e.textContent));
-      dire(route.length > 0 && !route.some((t) => /^En route · /.test(t)), `${v} · B2 Ventes · rangées en route sans « En route · » répété (${route.length} rangées${route.length ? ', ex. « ' + route[0] + ' »' : ''})`);
+      const route = await o.pg.evaluate(() => [...document.querySelectorAll('[data-vn-route]')].flatMap((e) => (e.innerText || '').split('\n').map((x) => x.trim()).filter(Boolean)));
+      const fautifs = route.filter((t) => /^En route · /.test(t));
+      dire(route.length > 0 && !fautifs.length, `${v} · B2 Ventes · rangées en route sans « En route · » répété (${route.length} textes${fautifs.length ? ', dont « ' + fautifs[0] + ' »' : route.length ? ', ex. « ' + route[0] + ' »' : ''})`);
       await o.pg.locator('[data-vn-route]').first().scrollIntoViewIfNeeded().catch(() => {}); await cap(o, theme, 'ventes-route');
+      await o.pg.locator('[data-colis-onglet-choix="envoyer"]').first().click({ timeout: 8000 }).catch(() => {}); await o.pg.waitForSelector('[data-vn-rang]', { timeout: 15000 }).catch(() => {});
       // B11 — la feuille « ⋯ » d'une vente : le corps v4 (listes groupées à la gouttière), « Relier un achat » est une rangée de 44 et plus
       await o.pg.evaluate(() => window.scrollTo(0, 0));
       await o.pg.locator('[data-vn-rang]').first().click({ timeout: 8000 }).catch(() => {});
@@ -66,6 +70,7 @@ async function aller(o, tab) {   // une navigation interrompue (une feuille qui 
       await cap(o, theme, 'vente-plus');
       await o.pg.keyboard.press('Escape').catch(() => {}); await att(o.pg, 500); await o.pg.keyboard.press('Escape').catch(() => {});
       // B10 — « Toutes · N » : les mêmes rangées v4 que les autres cases (vignette, « Modèle · taille », prix à droite), à la gouttière
+      // (16 depuis la refonte du téléphone du 26 déc., src/natif/refonte-tel.css : tout le contenu d'Annonces et de Ventes ; 22 avant)
       await aller(o, 'ventes');
       await o.pg.locator('[data-vq-toutes]').first().click({ timeout: 8000 }).catch(() => {});
       await o.pg.waitForFunction(() => { const r = document.querySelector('[data-vt-rang]'); return r && r.getBoundingClientRect().height > 0; }, null, { timeout: 20000 }).catch(() => {});   // peinte, pas seulement montée (machine chargée)
@@ -73,7 +78,7 @@ async function aller(o, tab) {   // une navigation interrompue (une feuille qui 
       const vt = await o.pg.evaluate(() => { const rs = [...document.querySelectorAll('[data-vt-rang]')]; const l = rs[0] ? rs[0].closest('.n-v3-liste') : null; const r = l ? l.getBoundingClientRect() : null;
         const h = rs[0] ? Math.round(rs[0].getBoundingClientRect().height) : 0; const ancien = !!document.querySelector('.vrm-ventes-toutes .n-vl-tel, .vrm-ventes-toutes [data-vl-rang]');
         const f = document.querySelector('.vt-v4-tel .n-tt-bouton'); return { n: rs.length, liste: r ? [Math.round(r.left), Math.round(r.right)] : null, h, ancien, filtre: f ? Math.round(f.getBoundingClientRect().left) : null }; });
-      dire(vt.n > 0 && vt.liste && vt.liste[0] === 22 && vt.liste[1] === 368 && vt.h >= 44 && !vt.ancien && (vt.filtre == null || vt.filtre === 22), `${v} · B10 Ventes · « Toutes » en rangées v4 (${JSON.stringify(vt)})`);
+      dire(vt.n > 0 && vt.liste && vt.liste[0] === 16 && vt.liste[1] === 374 && vt.h >= 44 && !vt.ancien && (vt.filtre == null || vt.filtre === 16), `${v} · B10 Ventes · « Toutes » en rangées v4 (${JSON.stringify(vt)})`);
       await cap(o, theme, 'ventes-toutes');
       // B1
       await aller(o, 'messages');
@@ -155,8 +160,11 @@ async function aller(o, tab) {   // une navigation interrompue (une feuille qui 
       }
       await o.pg.waitForSelector('.n-feuille [data-ea-reserver], .n-feuille [data-na-continuer]', { timeout: 15000 }).catch(() => {});
       await att(o.pg, 800);
-      const plein = await o.pg.evaluate(() => { const b = document.querySelector('.n-feuille [data-ea-reserver], .n-feuille [data-na-continuer]'); return b ? getComputedStyle(b).backgroundColor : null; });
-      const attendu = sombre ? 'rgb(245, 245, 247)' : 'rgb(22, 24, 29)';
+      // (1er janv.) Sans photo, l'étape 1 a un bouton TEINTÉ (« Continuer sans photo », 31 déc.) : le bouton PLEIN est à l'étape suivante. Sa couleur est
+      // l'accent teal (30 déc., sa planche ; CLAUDE.md §3 « Palette »), jamais l'ardoise ni une autre teinte.
+      if (await o.pg.locator('.n-feuille [data-na-sans-photo]:visible').count().catch(() => 0)) { await o.pg.locator('.n-feuille [data-na-sans-photo]:visible').first().click({ timeout: 8000 }).catch(() => {}); await att(o.pg, 900); }
+      const plein = await o.pg.evaluate(() => { const b = document.querySelector('.n-feuille .n-bouton[data-n-variante="plein"]:is([data-ea-reserver], [data-na-continuer]), .n-feuille :is([data-ea-reserver], [data-na-continuer]) .n-bouton[data-n-variante="plein"]'); return b ? getComputedStyle(b).backgroundColor : null; });
+      const attendu = sombre ? 'rgb(124, 201, 206)' : 'rgb(13, 106, 107)';
       dire(plein === attendu, `${v} · B5 Feuille · bouton plein ${plein || 'pas vu'} (attendu ${attendu})`);
       await cap(o, theme, 'feuille-photos');
       // B13 — Menu → Photos, À distance, Extension : aucun bloc VISIBLE de plus de 12 mots (le détail est derrière « Pourquoi ? »)

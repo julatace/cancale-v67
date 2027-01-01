@@ -152,6 +152,8 @@ export function PlaceAlerteFavoris() { return usePlaceAlerte() ? <div className=
 export function LigneAlertesPied({ Icon = null }) { return usePlaceAlerte() ? null : <LigneAlertes Icon={Icon}/>; }
 export function LigneAlertes({ Icon = null }) {
   const n = React.useSyncExternalStore(sAbonner, nombreAlertes, () => 0);
+  // (1er janv.) En a-t-elle compté, la dernière fois, sur cet appareil : Favoris garde alors sa place en haut dès l'ouverture (src/messages/FilFavoris.jsx).
+  React.useEffect(() => { const t = setTimeout(() => { try { localStorage.setItem('vrm_alertes_vue', n > 0 ? '1' : '0'); } catch (_) { /* rien */ } }, 3000); return () => clearTimeout(t); }, [n]);
   const pub = useARegler();
   const ailleurs = aReglerAilleurs(pub);
   // (15 déc., revue-parfaite-c) « Tout va bien ? » n'a pas publié son nombre (jamais ouvert, plus vieux que 24 h) : on NE SAIT PAS

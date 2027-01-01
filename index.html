@@ -745,6 +745,9 @@
       /* (28 déc., visuel3) Les pilules de la forme se resserrent comme les vraies (min-width 0) : trop larges pour 358 px, elles gardaient leur largeur naturelle et « Brouillons » glissait de 5 px. */
       .vrm-boot-sq .fe-seg .fe-p,.vrm-boot-sq .fe-seg .fe-p>*{min-width:0;flex-shrink:1}
       .vrm-boot-sq .fe-fin{justify-content:flex-end}
+      .vrm-boot-sq .fe-apres{display:flex;gap:6px;flex:none;width:0}
+      .vrm-boot-sq .fe-fin .fe-apres{margin-left:-6px;padding-left:0}
+      .vrm-boot-sq .fe-fin .fe-apres>.fe-p:first-child{margin-left:6px}
       .vrm-boot-sq .fe-ac{right:66px;height:52px;padding:0 0 0 16px}
       .vrm-boot-sq .fe-haut{height:52px}
       .vrm-boot-sq .fe-ac .fe-p{flex:0 0 auto;box-sizing:border-box;flex-direction:column;min-width:84px;height:52px;padding:0 7px;white-space:nowrap;gap:1px;font-size:12.5px;line-height:17px;font-weight:500;color:var(--bs-tete-encre)}
