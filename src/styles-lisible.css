@@ -76,4 +76,26 @@ html[data-grand-texte="tres"] body .vrm-app-shell .vrm-fu-pile { zoom: .7; }
   html[data-grand-texte] body .vrm-app-shell .vrm-main nav.vrm-seg.vrm-platform-tabs { overflow-x: auto !important; flex-wrap: nowrap !important; scrollbar-width: none !important; }
   html[data-grand-texte] body .vrm-app-shell .vrm-main nav.vrm-seg.vrm-platform-tabs > .vrm-seg-btn { flex: 0 0 auto !important; }
   html[data-grand-texte] body .vrm-app-shell .vrm-main nav.vrm-seg.vrm-platform-tabs > .vrm-seg-btn > span { overflow: visible !important; text-overflow: clip !important; }
+
+}
+
+/* Couche `vrm-ordi` : la première nommée depuis (public, index.html) ; ses `!important` passent devant ceux des écrans, qui y sont aussi. */
+@layer vrm-ordi {
+  /* (1er janv., v20-iphone) Comme sur iOS, l'en-tête et la barre du bas ne grossissent pas : « Aujourd'hui », « Annonces » et « Achats »
+     y finissaient en « Aujo… », « A… », et les onglets en « Aujourd'… ». Le tirage des bordereaux, tracé au pixel, sortait de l'écran. */
+  html:root:root:root:root:root:root:root:root:root:root[data-grand-texte] body :is(.n-onglets, .n-v3-bloc, .n-barre-titre, .vrm-esp-bandeau, .vrm-ab) { zoom: calc(1 / var(--vrm-echelle, 1)); }
+  html:root:root:root:root:root:root:root:root:root:root[data-grand-texte] body :is(.n-v3-bloc, .vrm-esp-bandeau) :is(.n-barre-titre, .n-v3-bloc) { zoom: 1; }
+  /* Une rangée coupée passe sur deux lignes ; une suite de chiffres et sa période, l'une sous l'autre */
+  html:root:root:root:root:root:root:root:root:root:root[data-grand-texte] body .n-rangee-titre { white-space: normal !important; display: -webkit-box !important; -webkit-box-orient: vertical !important; -webkit-line-clamp: 2 !important; overflow-wrap: break-word !important; }
+  html:root:root:root:root:root:root:root:root:root:root[data-grand-texte] body .gx-val { flex-wrap: wrap !important; height: auto !important; row-gap: 2px !important; }
+  html:root:root:root:root:root:root:root:root:root:root[data-grand-texte="tres"] body .n-segmente-choix:has(> .n-segmente-n) { flex-direction: column !important; gap: 0 !important; padding: 0 2px !important; font-size: 12px !important; line-height: 16px !important; }
+  html:root:root:root:root:root:root:root:root:root:root[data-grand-texte="tres"] body .n-segmente-choix > .n-segmente-n { min-width: 0 !important; font-size: 12px !important; line-height: 16px !important; }
+  html:root:root:root:root:root:root:root:root:root:root[data-grand-texte="tres"] body .n-v4-ind-seg > .n-v4-ind-seg-c { padding: 0 2px !important; font-size: 12px !important; }
+  /* Messages : le nom a toute la ligne (il se brisait en « achet / eur_d / emo »), l'heure et l'extrait dessous */
+  html:root:root:root:root:root:root:root:root:root:root[data-grand-texte="tres"] body .vrm-kr .vrm-kr-mid { grid-template-columns: minmax(0, 1fr) !important; grid-template-areas: none !important; }
+  html:root:root:root:root:root:root:root:root:root:root[data-grand-texte="tres"] body .vrm-kr .vrm-kr-mid > *, html:root:root:root:root:root:root:root:root:root:root[data-grand-texte="tres"] body .vrm-kr .vrm-kr-1 > * { grid-area: auto !important; justify-self: start !important; max-width: 100% !important; min-width: 0 !important; }
+  /* Ventes : le début du titre disparaissait (« Gel-1130 · ») ; il passe à la ligne. Menu : une tuile par ligne, jamais « Publicati / ons » */
+  html:root:root:root:root:root:root:root:root:root:root[data-grand-texte="tres"] body .n-vt-rang .n-v3-ligne-titre { display: block !important; white-space: normal !important; }
+  html:root:root:root:root:root:root:root:root:root:root[data-grand-texte="tres"] body .n-vt-rang .n-v3-ligne-titre > :is(.n-titre-debut, .n-titre-fin) { display: inline !important; white-space: normal !important; overflow: visible !important; }
+  html:root:root:root:root:root:root:root:root:root:root[data-grand-texte="tres"] body .n-grille-menu-tuiles { grid-template-columns: minmax(0, 1fr) !important; }
 }

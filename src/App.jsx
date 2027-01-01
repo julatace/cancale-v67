@@ -34622,7 +34622,7 @@ function AppCoeur() {
   // (26 nov.) L'app revenue au premier plan après 10 min ou plus : la loupe laissée ouverte est fermée et vidée (src/rechercheEcran.js, loupeAFermerAuRetour).
   const gsOpenRef=useRef(gsOpen); gsOpenRef.current=gsOpen;
   useEffect(()=>{ let cacheeA=0; const f=()=>{ if(document.visibilityState==='hidden'){ cacheeA=Date.now(); return; } if(loupeAFermerAuRetour({ ouverte: gsOpenRef.current, cacheeA })){ setGsQ(''); fermerRecherche(); } cacheeA=0; }; document.addEventListener('visibilitychange',f); window.addEventListener('pagehide',f); return ()=>{ document.removeEventListener('visibilitychange',f); window.removeEventListener('pagehide',f); }; },[fermerRecherche]);
-  React.useLayoutEffect(()=>{ if(!gsOpen) return; const h=document.querySelector('.vrm-hdr-recherche')||document.querySelector('.vrm-app-header'); /* (1er janv.) sous le CHAMP, encoche comprise : sinon les résultats le couvraient sur iPhone */ if(h){ const b=h.getBoundingClientRect().bottom; if(b>0) setHautRecherche(Math.round(b)); } },[gsOpen]);
+  React.useLayoutEffect(()=>{ if(!gsOpen) return; const h=document.querySelector('.vrm-hdr-recherche')||document.querySelector('.vrm-app-header'); /* (1er janv.) sous le CHAMP, encoche comprise : sinon les résultats le couvraient sur iPhone */ if(h){ const b=h.getBoundingClientRect().bottom/(parseFloat(document.documentElement.style.zoom)||1); /* la place est reprise par le zoom de la page (texte agrandi) */ if(b>0) setHautRecherche(Math.round(b)); } },[gsOpen]);
   // Échap ou un toucher hors du champ et du panneau referment ; rien d'autre ne
   // bouge (la page derrière garde sa place). Une feuille ouverte par-dessus (un
   // tiroir de vente) n'est pas « dehors ».

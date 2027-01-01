@@ -43,7 +43,7 @@ export function gesteFeuille(el, { fermer, permis = () => true } = {}) {
   const voile = () => { const c = el.parentElement; if (!c) return null; return [...c.children].find((x) => x !== el && /voile/.test(String(x.className))) || null; };
   const poser = (y, duree) => {
     el.style.setProperty('transition', duree ? `transform ${duree}ms ${COURBE}` : 'none', 'important');
-    el.style.setProperty('transform', `translate3d(0,${Math.round(y)}px,0)`, 'important');
+    el.style.setProperty('transform', `translate3d(0,${Math.round(y / (parseFloat(document.documentElement.style.zoom) || 1))}px,0)`, 'important');   // texte agrandi : la feuille reste sous le doigt
     const v = voile(); if (!v) return;
     v.style.setProperty('transition', duree ? `opacity ${duree}ms ${COURBE}` : 'none', 'important');
     v.style.setProperty('opacity', String(Math.max(0, Math.min(1, 1 - y / (el.offsetHeight || 1)))), 'important');
