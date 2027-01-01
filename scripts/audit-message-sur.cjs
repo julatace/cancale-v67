@@ -184,7 +184,9 @@ function prouver() {
     ['src/App.jsx', 'onClick={envoyerSur}', 'onClick={onEnvoyer}'],
     ['src/favorisVinted.js', "const er=erreurMessageAuto(base,'vinted');if(er)", "const er='';if(er)"],
     ['src/verifAnnonce.js', 'if (mots.length) out.unshift', 'if (false) out.unshift'],
-    ['src/App.jsx', "save('vinted_offre_refus_msg', erreurMessageAuto(v) ? '' : v)", "save('vinted_offre_refus_msg', v)"],
+    // (1er janv. 2027) S4 : l'app ne range plus ce message depuis le 20 nov. — la mutation l'y remet (l'ancienne visait une ligne disparue).
+    ['src/App.jsx', "const [refusMsg, setRefusMsg] =", "save('vinted_offre_refus_msg', ''); const [refusMsg, setRefusMsg] ="],
+    ['src/agir/Agir.jsx', "|| !(await messagePermis(t, site))", ''],
     ['api/_lib/favoris.js', "return await stop('message_risque');", ';'],
     ['src/ecrans/FilsTous.jsx', "if (!(await verifierMessageAvantEnvoi(body, 'ebay'))) return;", ''],
   ];
