@@ -7909,7 +7909,12 @@ function Comptabilite({ besoins = null, filtreNatif = null, accounts, only, gara
   // Bordereaux captés par l'extension, indexés par n° de TRANSACTION : c'est ce
   // qui permet de mettre « 🖨 Imprimer » sur LA bonne ligne (identité certaine),
   // au lieu du bandeau générique « un bordereau a été téléchargé quelque part ».
-  const [labelsCaptes, setLabelsCaptes] = useState({});
+  // (1er janv. 2027) La dernière lecture ENTIÈRE, gardée 3 min en mémoire de la page (src/memoireEcrans.js, comme `emailBords` juste au-dessus), pour les
+  // MÊMES comptes seulement : Ventes ouvert après Aujourd'hui repartait de « pas lu » et pouvait attendre cette relecture. Elle repart toujours derrière
+  // et remplace en place.
+  const labelsSouvenir = useRef(undefined); const cleComptesLabels = accounts.map((a) => String(a.vinted_user_id)).sort().join();
+  if (labelsSouvenir.current === undefined) { const m = accounts.length ? souvenir('labelsCaptes', AUTH.user?.id) : null; labelsSouvenir.current = m && m.comptes === cleComptesLabels ? m : null; }
+  const [labelsCaptes, setLabelsCaptes] = useState(() => (labelsSouvenir.current ? labelsSouvenir.current.idx : {}));
   // ⚠️ « PAS ENCORE LU » N'EST PAS « AUCUN ». `labelsCaptes` part à `{}` et
   //    n'est rempli que par l'écran Colis : partout ailleurs, la moitié
   //    « bordereau capté par l'extension » de la règle « prêt à imprimer »
@@ -7918,8 +7923,8 @@ function Comptabilite({ besoins = null, filtreNatif = null, accounts, only, gara
   //    imprimer », Colis « 9 », sur la même formule et les mêmes données.
   //    Ce drapeau dit si la lecture a eu lieu ; sans lui on ne peut pas
   //    distinguer « zéro capté » de « jamais demandé ».
-  const [labelsPrets, setLabelsPrets] = useState(false);
-  const [labelsTentes, setLabelsTentes] = useState(false);
+  const [labelsPrets, setLabelsPrets] = useState(() => !!labelsSouvenir.current);
+  const [labelsTentes, setLabelsTentes] = useState(() => !!labelsSouvenir.current);
   const identitesBornees = useAttenteDepassee(true, 20000);
   // Relire les bordereaux captés — tous les comptes, ou UN seul quand
   // l'extension vient d'en ranger un (on ne relit pas les neuf pour une ligne).
@@ -7934,6 +7939,9 @@ function Comptabilite({ besoins = null, filtreNatif = null, accounts, only, gara
         // Compte non lu (`null`) : on garde ce qu'on savait de lui, on n'efface rien.
         if (metas[i] == null) { for (const [k, v] of Object.entries(prev || {})) if (v && String(v.uid) === String(a.vinted_user_id)) idx[k] = v; return; }
         for (const meta of labelsParTransaction(metas[i])) {
+      // Gardée : une lecture entière ; ou le compte relu d'une lecture entière déjà gardée (le bordereau qui vient d'arriver).
+      const dejaGardee = souvenir('labelsCaptes', AUTH.user?.id);
+      if (metas.every((m) => Array.isArray(m)) && (!seulUid || (dejaGardee && dejaGardee.comptes === cleComptesLabels))) retenir('labelsCaptes', AUTH.user?.id, { comptes: cleComptesLabels, idx });
           idx[String(meta.tx)] = { uid: a.vinted_user_id, acc: a, row: meta.id, capturedAt: meta.capturedAt || null, item: meta.item || '' };
         }
       });

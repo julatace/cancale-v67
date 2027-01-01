@@ -385,7 +385,7 @@ import PorteSansCompte from './auth/PorteSansCompte.jsx';
 import MenuProfil,{PastilleProfil,useNomCoque} from './profil/MenuProfil.jsx';
 import {poserLecteurFiche} from './profil/AvatarPersonnel.jsx';
 import { SqueletteChargement } from "./Chargement.jsx";
-import { AttenteEcran, useEssentiel, useAttenteComplete, useEcranMontre, useLectureEcran } from './AttenteEcran.jsx';
+import { AttenteEcran, useEssentiel, useAttenteComplete, useEcranMontre, useLectureEcran, LectureMuette } from './AttenteEcran.jsx';
 import { PlaceGardee } from './natif/PlaceGardee.jsx';   // (25 nov., chargement propre) la place d'un bloc qui arrive tard
 // (9 nov.) Ma journée tout de suite : les derniers chiffres rendus sur CET appareil (src/journeeInstantanee.js).
 import { JourneeInstantanee } from './JourneeInstantanee.jsx';
@@ -19885,7 +19885,7 @@ const LBC_VC_COLIS_FAIT_RETIRE = true;
 // pour un bloc que personne ne voit. Seule la carte (`CarteStatsApp`) le lit.
 const CacheV2Ctx = React.createContext(false);
 function CacheSiV2({ si, children }) {
-  return si ? <div className="v2-cache" hidden style={{ display: 'none' }}><CacheV2Ctx.Provider value={true}>{children}</CacheV2Ctx.Provider></div> : children;
+  return si ? <div className="v2-cache" hidden style={{ display: 'none' }}><LectureMuette><CacheV2Ctx.Provider value={true}>{children}</CacheV2Ctx.Provider></LectureMuette></div> : children;   // (1er janv. 2027) invisible : ses lectures ne retiennent pas l'écran
 }
 // ⚠️⚠️ (19 nov., « VRM natif », docs/design/NATIF.md §2) LA COQUE NATIVE. Trois pièces, dessinées par src/natif/ :
 //   · `LateraleNative` (ordinateur) : la barre latérale — les 5 onglets, puis les écrans de « Plus » ;
@@ -38406,7 +38406,7 @@ function AppCoeur() {
           : site==='vinted' ? (t==='achats' && !libre ? <MorceauSite site="vinted" aussi={['kops', 'souk']} sites={choixAchats.sites} comptes={choixAchats.comptes} toujours={vitrineAchatsCoque}>{rendreVinted(sec)}</MorceauSite>
             /* (28 déc., visuel3) Sur Ventes de Vinted (dans son espace ou non), les nombres des onglets (Terminées, Annulées) sont publiés par la
                liste commune, comme pour eBay (mêmes entrées que la liste « toutes ») : sans elle montée hors écran, Ventes attendait 20 s sous son squelette à l'ordinateur (`comptesPrets`, src/natif/ecrans/Ventes.jsx). */
-            : <>{rendreVinted(sec)}{t==='ventes' && (impose==='vinted' || !impose) && !baseKO && (!sous || sec==='ventes') ? <div hidden aria-hidden="true" data-ventes-nombres="vinted"><VentesToutes sites={impose ? SEUL_SITE.vinted : sitesPresents} seulSite={impose ? SEUL_SITE.vinted : null} ventesEmail={impose ? null : ventesEmailSitesCoque} ventesVinted={ventesCoqueEmail} ventesKO={ventesKO} comptes={vintedAccounts} panelOff={panelOffCoque} lbcVentes={impose ? null : lbcVentes} lbcLu={lbcCoqueLu} ebayTous={ebayCmdTous} onPro={()=>voirAbonnement(setTab)} caseListe="" compteSeul onOuvrir={()=>{}}/></div> : null}</>)
+            : <>{rendreVinted(sec)}{t==='ventes' && (impose==='vinted' || !impose) && !baseKO && (!sous || sec==='ventes') ? <div hidden aria-hidden="true" data-ventes-nombres="vinted"><LectureMuette><VentesToutes sites={impose ? SEUL_SITE.vinted : sitesPresents} seulSite={impose ? SEUL_SITE.vinted : null} ventesEmail={impose ? null : ventesEmailSitesCoque} ventesVinted={ventesCoqueEmail} ventesKO={ventesKO} comptes={vintedAccounts} panelOff={panelOffCoque} lbcVentes={impose ? null : lbcVentes} lbcLu={lbcCoqueLu} ebayTous={ebayCmdTous} onPro={()=>voirAbonnement(setTab)} caseListe="" compteSeul onOuvrir={()=>{}}/></LectureMuette></div> : null}</>)
           : site==='leboncoin' ? rendreLeboncoin(sec)
           : site==='ebay' && t==='ventes' && impose==='ebay' && !baseKO && (!sous || sec==='ventes') && !(ebayCible && ebayCible.section==='ventes') ? (
             /* ⚠️ (31 déc., Julien : « mêmes onglets, même dessin que Ventes Vinted ») AU TÉLÉPHONE AUSSI : avant, Terminées, Litiges, Retours et Annulées y
@@ -38421,7 +38421,7 @@ function AppCoeur() {
               <CommandesEbayDetail>{()=>rendreEbay(sec)}</CommandesEbayDetail></>)
           : site==='ebay' ? <>{rendreEbay(sec)}{/* (26 déc.) Les nombres des onglets (Terminées, Annulées, Retours, Toutes) sont publiés par la liste
               commune : dans l'espace eBay elle est montée hors écran, réduite à eBay — avant, les onglets gardaient les nombres de Vinted. */}
-              {t==='ventes' && impose==='ebay' && !baseKO && (!sous || sec==='ventes') ? <div hidden aria-hidden="true" data-ventes-nombres="ebay"><VentesToutes sites={SEUL_SITE.ebay} ventesEmail={ventesEmailEbayCoque} ventesVinted={null} ventesKO={false} comptes={vintedAccounts} panelOff={panelOffCoque} lbcVentes={null} lbcLu={lbcCoqueLu} ebayTous={ebayCmdEspace} onPro={()=>voirAbonnement(setTab)} caseListe="" compteSeul onOuvrir={()=>{}}/></div> : null}</>
+              {t==='ventes' && impose==='ebay' && !baseKO && (!sous || sec==='ventes') ? <div hidden aria-hidden="true" data-ventes-nombres="ebay"><LectureMuette><VentesToutes sites={SEUL_SITE.ebay} ventesEmail={ventesEmailEbayCoque} ventesVinted={null} ventesKO={false} comptes={vintedAccounts} panelOff={panelOffCoque} lbcVentes={null} lbcLu={lbcCoqueLu} ebayTous={ebayCmdEspace} onPro={()=>voirAbonnement(setTab)} caseListe="" compteSeul onOuvrir={()=>{}}/></LectureMuette></div> : null}</>
           : rendreVestiaire(t)}
         {/* (20 nov. soir, plus de sélecteur de plateforme) Achats mélange ses sites : sous les achats Vinted (et TOUS les colis à
             retirer, déjà mêlés), les achats de chaque autre site relié, chacun sous son nom et son logo. */}
