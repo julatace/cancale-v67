@@ -979,7 +979,7 @@
   }
   @layer vrm-ordi { @media (min-width: 761px) { .vx6.vx6.vx6.vx6:not([data-tel10]) .table6[data-groupes9] { border: 0 !important; border-radius: 0 !important; overflow: visible !important; } .vx6.vx6.vx6.vx6:not([data-tel10]) .table6[data-groupes9] > .th6r { border-bottom: 0 !important; }
     .vx6.vx6.vx6.vx6:not([data-tel10]) .table6[data-groupes9] .rangs:not([data-gv9="a_expedier"]) { border: 1px solid var(--ro-f) !important; border-radius: 12px !important; overflow: hidden; } .vx6.vx6.vx6.vx6:not([data-tel10]) .table6[data-groupes9] .rangs > li:last-child { border-bottom: 0 !important; }
-    .vx6.vx6.vx6.vx6:not([data-tel10]) .table6[data-groupes9] .rangs[data-gv9="a_expedier"] > li { border: 1px solid color-mix(in srgb, var(--n-accent) 40%, var(--ro-f)) !important; border-radius: 14px !important; } } }
+    .vx6.vx6.vx6.vx6:not([data-tel10]) .table6[data-groupes9] .rangs[data-gv9="a_expedier"] { border: 1px solid color-mix(in srgb, var(--n-accent) 40%, var(--ro-f)) !important; border-radius: 12px !important; overflow: hidden; }   /* un cadre pour le groupe, comme les autres (chaque ligne avait le sien, collé au suivant) */ } }
   @layer vrm-ordi { .vx6.vx6:not([data-tel10], [data-page="annonces"]) .msg8 .gauche5 > .tc6-seg.tc6-seg { gap: 0 12px !important; padding: 0 10px !important; } }   /* la couche de l'ordinateur pose 20 px : quatre filtres n'y tenaient pas */
   @media (min-width: 1024px) {
     .carte[data-grand] .msg8 > .volet5 .msg8-f > .msg8-m.msg8-m { min-height: 200px; }
@@ -1254,6 +1254,8 @@
   .vx6:not([data-tel10], [data-page="annonces"]) .table6 { background: transparent !important; border: 0 !important; border-radius: 0 !important; box-shadow: none !important; }
   .vx6:not([data-tel10], [data-page="annonces"]) .table6 :is(.tr6, .rangs, li) { background-color: transparent !important; box-shadow: none !important; }
   .vx6:not([data-tel10], [data-page="annonces"]) .table6 :is(.th6r, .rangs > li) { border-bottom: 1px solid var(--ro-f) !important; border-radius: 0 !important; }
+  /* un seul trait entre deux lignes : celui du bas (le trait du haut d'avant restait, deux traits collés) */
+  .vx6:not([data-tel10]) .table6 .rangs > li + li { border-top: 0 !important; } .vx6:not([data-tel10]) .msg8 .gauche5 .rangs > li + li > .rang::before { content: none !important; display: none !important; }
   .vx6:not([data-tel10], [data-page="annonces"]) .table6 .rangs > li:hover { background-color: var(--ro-1) !important; }
   .vx6:not([data-tel10]) .geste6:not(.rq9) { background: transparent !important; border: 1px solid var(--ro-f) !important; border-radius: 12px !important; box-shadow: none !important; }
   .vx6:not([data-tel10]) .tu6 { background: transparent !important; border: 1px solid var(--ro-f) !important; box-shadow: none !important; }
