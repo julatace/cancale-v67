@@ -175,7 +175,8 @@ const attendre = (ms) => new Promise((r) => setTimeout(r, ms));
         // rangée de l'écran Menu (`?tab=menu`, EcranMenu, App.jsx) — le bouton de la tête d'avant (`BoutonStream`) n'est rendu
         // que par l'ancienne coque. Mêmes règles : chaque écran sans montant lisible, N° lisibles, mémorisé, éteint ⇒ revenus.
         const { ctx, pg } = await NV.ouvrir(nav, { W, sombre, base: base(), tab: 'ventes' });
-        await attendre(2500);
+        // (1er janv.) On attend l'ÉTAT (un montant lisible, 20 s au plus), plus un délai fixe : machine chargée, la liste arrivait après 2,5 s.
+        for (const fin = Date.now() + 20000; Date.now() < fin && !(await MONTANTS(pg)).n;) await attendre(250);
         const avant = await MONTANTS(pg);
         dit(avant.n > 0, `B ${tag} : Ventes montre des montants avant (le banc n'est pas vide)`, JSON.stringify(avant));
         const menuStream = async () => {
