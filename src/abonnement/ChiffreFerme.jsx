@@ -80,7 +80,7 @@ export function ChiffreFerme({ type = 'eur', cible = OFFRE_CIBLE_CALCULS, etique
       onClick={(e) => { e.stopPropagation(); ouvrirOffres(cible); }} {...(attrs || {})}
       style={{ background: 'none', border: 0, padding: 0, margin: 0, font: 'inherit', color: 'inherit', cursor: 'pointer', display: 'inline-flex', flexDirection: 'column', alignItems: 'flex-start', gap: 2, minHeight: 44, justifyContent: 'center', ...(style || {}) }}>
       <span aria-hidden="true" data-calcul-cadenas="" style={{ display: 'inline-flex' }}><Cadenas taille={taille}/></span>
-      {etiquette ? <small data-calcul-etiquette="" style={{ fontSize: 11, opacity: 0.8, whiteSpace: 'nowrap' }}>{tr('calculs.inclusCourt', { offre: nom })}</small> : null}
+      {etiquette ? <small data-calcul-etiquette="" style={{ fontSize: 13, lineHeight: '18px', opacity: 0.8, whiteSpace: 'nowrap' }}>{tr('calculs.inclusCourt', { offre: nom })}</small> : null}
     </button>
   );
 }

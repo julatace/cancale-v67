@@ -201,7 +201,7 @@ export default function CarteStats({ owner = '', page, sel, sources, regles, reg
         courbe={courbe && courbe.length > 1 ? courbe : null}
         pile={calculsFermes ? null : (extra.pile || null)}
         bande={!!extra.bande}
-        tete={!calculsFermes && typeof extra.tete === 'function' ? extra.tete(g) : null}
+        tete={typeof extra.tete === 'function' ? extra.tete(g) : null /* (1er janv.) fermé aussi : le cadenas de la frise dit déjà « vendu aujourd'hui », un second était blanc sur blanc */}
         cases={V.c.map((x) => ({
           cle: x.place.id + (x.p && typeof x.p === 'string' ? '-' + x.p : ''),
           n: affiche(x, fmt, false),
