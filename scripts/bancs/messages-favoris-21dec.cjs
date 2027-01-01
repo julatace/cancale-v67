@@ -160,7 +160,8 @@ function boite(lueIlYa, convs) {
   const nav = await pw.chromium.launch({ executablePath: CHROME, headless: true, args: ['--no-sandbox', '--no-proxy-server', '--ignore-certificate-errors', `--host-resolver-rules=${regles()}`, '--use-angle=swiftshader'] });
   console.log(`app ${DIST0}`);
   const ouvrir = async (ctx, tab = 'favoris') => { const pg = await ctx.newPage(); if (process.env.DEBUG) pg.on('pageerror', (e) => console.log('   PAGEERROR', String(e).slice(0, 300))); await pg.goto('https://vrm.center/?tab=' + tab, { waitUntil: 'domcontentloaded' }); return pg; };
-  const pret = (pg) => attendreQue(pg, () => { const r = document.querySelector('[data-vmf]'); return r && r.getAttribute('data-vmf-lecture') === 'non' && r.querySelectorAll('[data-vmf-rangee]').length ? true : null; });
+  // (1er janv. 2027) « prêt » = la liste SE VOIT : derrière la forme d'attente (`.vrm-attente-cache`, visibility hidden) son texte se lit vide.
+  const pret = (pg) => attendreQue(pg, () => { const r = document.querySelector('[data-vmf]'); return r && r.getAttribute('data-vmf-lecture') === 'non' && r.querySelectorAll('[data-vmf-rangee]').length && !r.closest('.vrm-attente-cache, [data-copie-ecran]') ? true : null; });
   try {
     const formes = [[true, false], [true, true], [false, false], [false, true]].filter(([m]) => !process.env.BANC_FORMES || process.env.BANC_FORMES === (m ? '390' : '1470'));
     for (const [mobile, sombre] of formes) {
