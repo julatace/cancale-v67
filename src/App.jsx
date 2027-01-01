@@ -118,6 +118,7 @@ import { prendrePlaceRelais } from './freinRelaisVinted.js';
 // ⟦→ ecrans/PiecesEcrans.jsx #3⟧
 // ⟦→ ecrans/Comptabilite.jsx #8⟧
 import { lignesRisqueMessage, phraseRisqueMessage, risquesMessage, erreurMessageAuto } from './messageSur.js';
+import { brancherFeuilleMessage } from './messages/gardeMessage.js';
 import { problemesAnnonce, problemesLot, champsNonJuges, CLE_VERIF_COUPEES, sansCoupees, couperAlerte, rallumerAlerte, lireCoupees, POURQUOI_ALERTE, NOMS_ALERTES, numeroEcritAttendu } from './verifAnnonce.js';
 import { CLE_JOURNEE_PERSO, lireJourneePerso, ordreJournee, visibiliteCarte, urgencesJournee } from './journeePerso.js';
 // ⟦→ ecrans/Comptabilite.jsx #9⟧
@@ -1183,7 +1184,7 @@ const ChipsModeles = aLaDemande(() => import('./ecrans/PiecesEcrans.jsx').then((
 const EcranMenu = aLaDemande(() => import('./ecrans/EcransRares.jsx').then((m) => ({ default: m.EcranMenu })));
 const StatsNouveau = aLaDemande(() => import('./ecrans/EcransRares.jsx').then((m) => ({ default: m.StatsNouveau })));
 const StatsPilotageApp = aLaDemande(() => import('./ecrans/EcransRares.jsx').then((m) => ({ default: m.StatsPilotageApp })));
-const EcranEmails = aLaDemande(() => import('./ecrans/EcransRares.jsx').then((m) => ({ default: m.EcranEmails })));
+const EcranEmails = aLaDemande(() => import('./ecrans/EcransRares.jsx').then((m) => ({ default: m.EcranEmails })), false, 'emails');   // (1er janv. 2027) sa boîte se charge à part : la forme d'E-mails tient jusqu'à elle
 const AchatsVestiaire = aLaDemande(() => import('./ecrans/EcransRares.jsx').then((m) => ({ default: m.AchatsVestiaire })));
 const AbonnementRequis = aLaDemande(() => import('./ecrans/EcransRares.jsx').then((m) => ({ default: m.AbonnementRequis })));
 const EquipeSansAcces = aLaDemande(() => import('./ecrans/EcransRares.jsx').then((m) => ({ default: m.EquipeSansAcces })));
@@ -5737,6 +5738,7 @@ const verifierMessageAvantEnvoi = async (texte, site = 'vinted') => {
   const titre = phraseRisqueMessage(site);
   return (await askConfirm({ kind: 'verif', site, lignes, titrePerso: titre, title: titre, desc: lignes.map((l) => `${l.texte} — ${l.geste}`).join('\n'), ok: tr('rt.verif.envoyerQuandMeme') })) === true;
 };
+brancherFeuilleMessage(verifierMessageAvantEnvoi);
 
 // Meme chose pour window.prompt : une saisie, dans la feuille de l'app.
 // Renvoie la chaine saisie, ou null si on annule — exactement comme avant,
