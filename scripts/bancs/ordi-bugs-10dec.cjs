@@ -31,7 +31,7 @@
 //         en bande au-dessus du titre, aucun bouton sous la cloche (Aujourd'hui pose déjà la sienne ; Menu, sans titre, à part) ;
 //    E2 · E-mails sous 1 100 px (décision du 11 déc.) : chaque rangée = expéditeur, sujet, date ; ni nature, ni N°, ni compte,
 //         ni commande, ni code à côté (coupés en « Re… », « dé… » avant) ;
-//    R1 · Argent (décision du 11 déc.) : Mois et Statistiques portent la MÊME rangée (Mois · Année · Statistiques · Déclarer ·
+//    R1 · Argent (décision du 11 déc.) : Mois et Statistiques portent la MÊME rangée (Mois · Année · Depuis le début · Statistiques · Déclarer ·
 //         Factures) ; un chiffre pas su (« — ») n'est jamais dessiné en grand gras (≥ 40 px, ≥ 600 : une barre blanche) ;
 //    D1 · Ventes : UN seul choix « Toutes » (décision du 11 déc. ; le choix des sites dit « Tous les sites ») ;
 //    E9 · aucune erreur de page.
@@ -228,7 +228,8 @@ function juger({ quoi }) {
   if (quoi === 'R1') {   // Argent : la même rangée sur Mois et Statistiques ; un chiffre pas su n'est jamais une grande barre
     const rg = [...document.querySelectorAll('.vrm-main [data-arg-pilules]')].filter(vis)
       .map((r) => [...r.querySelectorAll('button, [role="radio"]')].filter(vis).map((b) => (b.innerText || '').trim()).filter(Boolean).join('|'));
-    const attendu = ['Mois', 'Année', 'Statistiques', 'Déclarer', 'Factures'].join('|');
+    // (26 déc., maquette validée par Julien) « Depuis le début » est une page de plus, sur les deux écrans (ENTREES_ARGENT_LARGE) : toujours UNE liste, exacte et la même partout.
+    const attendu = ['Mois', 'Année', 'Depuis le début', 'Statistiques', 'Déclarer', 'Factures'].join('|');
     if (!rg.includes(attendu)) out.push(`navigation d’Argent « ${rg.join(' / ') || 'absente'} » (attendu ${attendu})`);
     const barres = [...document.querySelectorAll('.vrm-main *')].filter((e) => vis(e) && [...e.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim() === '—'))
       .filter((e) => { const cs = getComputedStyle(e); return parseFloat(cs.fontSize) >= 40 && Number(cs.fontWeight) >= 600; });
@@ -296,6 +297,7 @@ function juger({ quoi }) {
           if (u.length) defauts.push({ quoi, tab, vue, n: u.length });
           await o.ctx.close().catch(() => {}); continue;
         }
+        if (quoi === 'N2') await o.pg.locator('.vrm-main [data-tt-vue="liste"]').first().click({ timeout: 20000 }).catch(() => {});   // la fiche s'ouvre d'une ligne du tableau
         if (clic) {   // la machine peut être lente : on attend l'élément, on touche, puis on attend que la fiche soit ouverte
           await o.pg.locator(clic).first().waitFor({ state: 'visible', timeout: 20000 }).catch(() => {});
           await o.pg.locator(clic).first().click({ timeout: 15000 }).catch(() => {});

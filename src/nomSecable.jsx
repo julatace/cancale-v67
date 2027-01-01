@@ -6,5 +6,6 @@ export function nomSecable(nom) {
   const t = String(nom == null ? '' : nom);
   if (!/[_.\-]/.test(t)) return t;
   // Sans lookbehind `(?<=…)` : Safari < 16.4 refuse de lire TOUT le fichier qui en contient un (audit-safari).
-  return (t.match(/[^_.\-]*[_.\-]|[^_.\-]+$/g) || [t]).map((x, k) => (k ? <React.Fragment key={k}><wbr/>{x}</React.Fragment> : x));
+  const bouts = t.match(/[^_.\-]*[_.\-]|[^_.\-]+$/g) || [t];
+  return React.createElement(React.Fragment, null, ...bouts.flatMap((x) => [React.createElement('wbr'), x]).slice(1));
 }

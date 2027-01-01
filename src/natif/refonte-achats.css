@@ -378,6 +378,13 @@
     .vrm-main[data-ecran="emails"] .n-mail-boite[data-deux-volets="0"] .n-mail-milieu { grid-template-columns: minmax(0, 1fr) !important; }
     .vrm-main[data-ecran="emails"] .n-mail-boite[data-deux-volets="0"] .n-mail-ref { grid-column: 1; }
   }
+  /* (1er janv. 2027) Sous 1 100 px : expéditeur, sujet, date (décision de Julien du 11 déc., emails-mail.css) — les trois colonnes ci-dessus
+     y posaient la date dans 64 px au milieu, PAR-DESSUS le sujet, et les mentions coupées (« ate », « sec »). */
+  @media (max-width: 1099px) {
+    .vrm-main[data-ecran="emails"] .n-mail-boite[data-deux-volets="0"] .n-mail-txt.n-mail-txt { grid-template-columns: minmax(0, 1fr) auto !important; grid-template-areas: "de date" !important; }
+    .vrm-main[data-ecran="emails"] .n-mail-boite[data-deux-volets="0"] .n-mail-milieu.n-mail-milieu, .vrm-main[data-ecran="emails"] .n-mail-boite[data-deux-volets="0"] :is(.n-mail-ref, .n-mail-code) { display: none !important; }
+    .vrm-main[data-ecran="emails"] .n-mail-boite[data-deux-volets="0"] .n-mail-item > .n-mail-ligne.n-mail-ligne { margin-right: 0 !important; }
+  }
   .vrm-main[data-ecran="emails"] .n-mail-boite[data-deux-volets="1"] .n-mail-item > .n-mail-action { width: 36px !important; max-width: 36px !important; justify-content: center !important; padding: 0 !important; margin: 0 8px 0 4px !important; }
   .vrm-main[data-ecran="emails"] .n-mail-boite[data-deux-volets="1"] .n-mail-action-mot { position: absolute !important; width: 1px !important; height: 1px !important; overflow: hidden !important; clip-path: inset(50%) !important; }
   .vrm-main[data-ecran="emails"] :is(.n-mail-origine, .n-mail-pieces) { margin: 0 0 14px !important; padding: 14px 16px !important; border: 1px solid var(--ro-filet) !important; border-radius: 12px !important; }
