@@ -28,9 +28,9 @@
 .lotg-avant em { font-style: normal; font-weight: 600; color: var(--n-encre); }
 .lotg-parti { font: 500 13px/18px var(--n-police); color: var(--n-encre-2); text-align: end; }
 @media (max-width: 699px) {
-  .lotg-liste:has(> :nth-child(2)) { display: flex; margin: 8px -16px 0; padding: 0 16px 4px; overflow-x: auto; scroll-snap-type: x mandatory; scroll-padding-inline: 16px; scrollbar-width: none; overscroll-behavior-x: contain; }
+  .lotg-liste[data-plusieurs] { display: flex; margin: 8px -16px 0; padding: 0 16px 4px; overflow-x: auto; scroll-snap-type: x mandatory; scroll-padding-inline: 16px; scrollbar-width: none; overscroll-behavior-x: contain; }
   .lotg-liste::-webkit-scrollbar { display: none; }
-  .lotg-liste:has(> :nth-child(2)) > .lotg-carte { flex: 0 0 min(300px, calc(100% - 40px)); scroll-snap-align: start; }
+  .lotg-liste[data-plusieurs] > .lotg-carte { flex: 0 0 min(300px, calc(100% - 40px)); scroll-snap-align: start; }
 }
 @media (min-width: 700px) { .lotg-pied { align-items: flex-start; } .lotg-prix { padding-top: 6px; } .lotg-liste { grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); } .lotg-carte { max-width: 420px; } }
 /* Dans la feuille du téléphone : son titre est déjà dit, et les cartes se lisent l'une sous l'autre. */

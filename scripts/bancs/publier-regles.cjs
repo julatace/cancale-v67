@@ -33,7 +33,7 @@ let rouges = 0, verts = 0;
 const dit = (ok, quoi, d) => { if (ok) { verts++; if (!PROUVE) console.log('  ✅ ' + quoi); } else { rouges++; if (!PROUVE) console.log('  ❌ ' + quoi + (d !== undefined ? '\n       ' + JSON.stringify(d).slice(0, 700) : '')); } };const MUTATIONS = {
   'regle-sur-tous': ['src/serie/Serie.jsx', [["poserSur(ids, (o) => poserRegles(o, choix).article);", "poserSur(articles.map((x) => x.id), (o) => poserRegles(o, choix).article);"]]],
   'echec-silencieux': ['src/serie/Serie.jsx', [["if (!g || !g.ok) { nFili++; arreter(art.id, phraseFiligrane(g && g.raison)); continue; }", ""]]],
-  'deja-valide': ['src/serie/vrac/marques.js', [[".filter((g) => !g.deja)", ""]]],
+  'deja-valide': ['src/serie/vrac/filigranesVrac.js', [[".filter((g) => !g.deja)", ""]]],
   'compte-ignore': ['src/serie/Serie.jsx', [["const compteDe = (x) => String(x.compte || compte);", "const compteDe = () => String(compte);"]]],
   'heure-ignoree': ['src/serie/Serie.jsx', [["if (aSonHeure) d.prog = progDemande(art.quand, 0, 0, 'q' + art.id); else ", ""]]],
 };

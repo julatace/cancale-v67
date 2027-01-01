@@ -64,7 +64,7 @@ export default {
   "sr.puce.moins": "Price −{v}%",
   "sr.puce.plus": "Price +{v}%",
   "sr.puce.marge": "Price paid × {v}",
-  "sr.fait": {"one": "Rules applied to {n} item.", "other": "Rules applied to {n} items."},
+  "sr.posees": {"one": "Rules applied to {n} item.", "other": "Rules applied to {n} items."},
   "sr.filigrane": "Watermark",
   "sr.resume.recoOui": "VRM: on",
   "sr.resume.recoNon": "VRM: off",

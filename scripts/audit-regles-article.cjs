@@ -3,7 +3,7 @@
 //  audit-regles-article (1er janv. 2027, lot v25-publier) — « APPLIQUER DES RÈGLES SUR DES ARTICLES ET PAS SUR D'AUTRES »
 //   R  src/serie/regles.js exécuté : une exception ne touche que son article, se montre, se retire d'un toucher (prix d'avant rendu) ;
 //      un prix n'est jamais inventé (pas de prix payé ⇒ rien) ; la forme gardée survit à un aller-retour par le journal ;
-//   M  src/serie/vrac/marques.js exécuté : même filigrane ⇒ même article, article déjà dans VRM ⇒ mis à part, jamais publié ;
+//   M  src/serie/vrac/filigranesVrac.js exécuté : même filigrane ⇒ même article, article déjà dans VRM ⇒ mis à part, jamais publié ;
 //   T  les textes existent dans les 5 langues.   `--prouve` : mutations ⇒ rouge.
 // ══════════════════════════════════════════════════════════════════════════════════════════════════════════════════
 'use strict';
@@ -15,8 +15,8 @@ const MUT = {
   'prix-invente': ['src/serie/regles.js', 'if (!(base > 0)) return null;', 'if (!(base > 0)) return 20;', 'R4'],
   'retour-oublie-prix': ['src/serie/regles.js', "if (a.prixRegle) rendrePrix(a, avant);", '', 'R5'],
   'cumul': ['src/serie/regles.js', '(a.prixRegle && a.prixRegle.avant) ||', '', 'R3'],
-  'deja-publie': ['src/serie/vrac/marques.js', '.filter((g) => !g.deja)', '', 'M2'],
-  'marque-ignoree': ['src/serie/vrac/marques.js', 'if (id > 0) {', 'if (false) {', 'M1'],
+  'deja-publie': ['src/serie/vrac/filigranesVrac.js', '.filter((g) => !g.deja)', '', 'M2'],
+  'marque-ignoree': ['src/serie/vrac/filigranesVrac.js', 'if (id > 0) {', 'if (false) {', 'M1'],
   'journal-oublie': ['src/masse/journal.js', 'Object.assign(out, reglesPropres(a))', '0', 'R6'],
 };
 if (process.argv.includes('--prouve')) { let ko = 0; for (const [m, [, , , c]] of Object.entries(MUT)) { const r = cp.spawnSync(process.execPath, [__filename, '--mutation=' + m], { encoding: 'utf8' }); const bon = r.status === 1 && new RegExp('❌ ' + c + '\\b').test(r.stdout); if (!bon) ko++; console.log((bon ? '✅' : '❌') + ` mutation ${m} ⇒ ${bon ? c + ' rouge' : 'PAS VUE ' + r.stdout.slice(-300)}`); } process.exit(ko ? 1 : 0); }
@@ -28,7 +28,7 @@ async function charger(f) {
   const m = require(o); fs.unlinkSync(o); return m;
 }
 (async () => {
-  let S = null, V = null; try { S = await charger('src/serie/regles.js'); V = await charger('src/serie/vrac/marques.js'); } catch (e) { dit(false, 'R0 les règles par article existent', String(e && e.message).slice(0, 160)); }
+  let S = null, V = null; try { S = await charger('src/serie/regles.js'); V = await charger('src/serie/vrac/filigranesVrac.js'); } catch (e) { dit(false, 'R0 les règles par article existent', String(e && e.message).slice(0, 160)); }
   if (S) {
     const G = { reco: true, visible: false, fond: 'studio', destination: 'ligne', compte: '111', sites: ['vinted'] }, T = 1.8e12;
     const A = { id: 'a', champs: { titre: 'Nike', prix: '40' }, marques: { prix: 'verifier' }, prixPar: 'ia' };

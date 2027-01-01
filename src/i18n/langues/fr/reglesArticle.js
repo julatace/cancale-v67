@@ -64,7 +64,7 @@ export default {
   "sr.puce.moins": "Prix −{v} %",
   "sr.puce.plus": "Prix +{v} %",
   "sr.puce.marge": "Prix payé × {v}",
-  "sr.fait": {"one": "Règles posées sur {n} article.", "other": "Règles posées sur {n} articles."},
+  "sr.posees": {"one": "Règles posées sur {n} article.", "other": "Règles posées sur {n} articles."},
   "sr.filigrane": "Filigrane",
   "sr.resume.recoOui": "VRM : oui",
   "sr.resume.recoNon": "VRM : non",

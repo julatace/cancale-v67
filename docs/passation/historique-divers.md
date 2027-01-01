@@ -5098,3 +5098,10 @@ banc `scripts/bancs/ext-relier.cjs` (1440/390, sombre/clair). À livrer dans l'e
 
 ### Ligne déplacée de CLAUDE.md §9 telle quelle (1er janv. 2027, v25-publier)
 - **31 déc. · Montée en douceur des comptes neufs RETIRÉE (Julien : « même pour les nouveaux »)** : SA cadence (50/h) dès le 1er jour (`MONTEE_RETIREE`) ; restent réserve 5, prudence 20/h, captcha, 403/429 ; « démarrer doucement » éteint par défaut · audits `plafond-dit`, `discretion`, `robot-limites` ; détail : `historique-divers.md`, fin.
+
+### Lignes de CLAUDE.md §9 déplacées telles quelles (1er janv. 2027, soir)
+- **31 déc. · Montée en douceur des comptes neufs RETIRÉE (Julien : « même pour les nouveaux »)** : SA cadence dès le 1er jour, autres freins gardés · `historique-divers.md`, fin.
+- **1er janv. · Scan des bordereaux de vente** : grand code et code carré Chronopost/Colissimo, codes gardés après le retrait du PDF (`vrm_codes_etiquettes`) · `2027-01-01-scan-bordereaux.md` · geste : scanner un colis de chaque transporteur.
+- **1er janv. · API eBay revue** ; étiquette prépayée : aucun PDF par l'API ; Trading s'arrête le 30 juin 2027 · `2027-01-01-ebay-api.md`.
+- **31 déc. · Dossier de passation générale (29-31 déc.)** : chacune des 176 demandes avec son état, chantier par chantier, décisions, reste à faire, 53 captures inventées · `docs/passation/2026-12-31-passation-generale.md` · geste : les décisions de sa §4.
+- **1er janv. · Écrans justes** : tous les écrans revus, banc `tour-visuel` · `2027-01-01-v22-ecrans.md` · geste : aucun.

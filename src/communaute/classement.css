@@ -19,7 +19,7 @@
 :root:root body .cr-marche .vrm-cm-avatar { width: 64px !important; height: 64px !important; border-radius: 12px !important; font-size: 20px !important; }
 :root:root body .cr-marche.m1 .vrm-cm-avatar { width: 96px !important; height: 96px !important; border-radius: 12px !important; font-size: 28px !important; box-shadow: 0 0 0 4px var(--n-fond), 0 0 0 7px var(--n-teal) !important; }
 /* Deux premiers ex æquo : deux grandes photos côte à côte, avec de l'air entre leurs cadres. */
-:root:root body .cr-podium:has(.p2.m1) .m1 .vrm-cm-avatar { width: 84px !important; height: 84px !important; }
+:root:root body .cr-podium[data-ex] .m1 .vrm-cm-avatar { width: 84px !important; height: 84px !important; }
 /* La médaille : or, argent, bronze — la matière de la médaille, nulle part ailleurs dans VRM. Le numéro est écrit : la couleur ne dit rien seule. */
 :root:root body .cr-medaille { --md-1: #F1E391; --md-2: #AB9A2B; --md-t: #352E00; position: relative; display: inline-block; flex: none; width: 24px; height: 30px; }
 :root:root body .cr-medaille[data-cr-medaille="2"] { --md-1: #F1F3F5; --md-2: #9BA3AD; --md-t: #23282E; }
@@ -109,5 +109,5 @@
   :root:root body .cr-photo .cr-medaille[data-grande] { bottom: -32px; margin-left: -27px; width: 54px; height: 67.5px; }
   :root:root body .cr .cr-photo .cr-medaille[data-grande] b { font-size: 26px; }
   :root:root body .cr-marche.m1 .cr-nom { margin-top: 38px !important; }
-  :root:root body .cr-podium:has(.p2.m1) .m1 .vrm-cm-avatar { width: 120px !important; height: 120px !important; }
+  :root:root body .cr-podium[data-ex] .m1 .vrm-cm-avatar { width: 120px !important; height: 120px !important; }
 }

@@ -662,7 +662,7 @@ export default function Serie({ M: M0 = null, ouverte = true, fichiers = null, o
         <div className="se-offre"><Glyphe nom="info" taille={18}/><p>{tr(offre.raison === 'offre' ? 'se.offre' : 'se.offrePasSu')}</p></div>
       </Feuille>);
   }
-  // (1er janv. 2027) La marque lue sur les photos en vrac : SA clé, et l'article que VRM connaît sous cet identifiant (src/serie/vrac/marques.js).
+  // (1er janv. 2027) La marque lue sur les photos en vrac : SA clé, et l'article que VRM connaît sous cet identifiant (src/serie/vrac/filigranesVrac.js).
   const marquesVrac = () => { const c = M.load ? M.load('vrm_cle_marque', null) : null; if (!filigraneIci().ok || !c || !/^[0-9a-f]{64}$/.test(String(c.cle || ''))) return null;
     return { lire: async (f) => (M.lireMarqueRapide || (await import('../marqueRapide.js')).lireMarqueRapide)(f, c.cle), articleDe: (id) => autreArticle(M, id) }; };
   const calme = mouvementReduit();
@@ -905,7 +905,7 @@ export default function Serie({ M: M0 = null, ouverte = true, fichiers = null, o
       onOui={(ids) => { const pl = feuillePrix.pl; setFeuillePrix(null); setTimeout(() => toutPublier(pl, ids), 0); }}
       onFermer={() => setFeuillePrix(null)}/> : null}
     {regles ? <FeuilleRegles articles={articles.filter((x) => regles.includes(x.id))} general={generalDe} comptes={comptes || []} deuxSites={deuxOuverts} fonds={fondsGalerie} nomCompte={nomDe} visibleFerme={visibleFerme}
-      onFermer={() => setRegles(null)} onPoser={(choix) => { const ids = regles; setRegles(null); setCoches([]); poserSur(ids, (o) => poserRegles(o, choix).article); setDit(tr('sr.fait', { n: ids.length })); }}/> : null}
+      onFermer={() => setRegles(null)} onPoser={(choix) => { const ids = regles; setRegles(null); setCoches([]); poserSur(ids, (o) => poserRegles(o, choix).article); setDit(tr('sr.posees', { n: ids.length })); }}/> : null}
     {modeles ? <React.Suspense fallback={null}><ModelesAnnonce M={M} ouverte={modeles} onFermer={() => setModeles(false)}/></React.Suspense> : null}
     </>
   );

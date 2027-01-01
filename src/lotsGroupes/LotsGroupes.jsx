@@ -75,7 +75,7 @@ export default function LotsGroupes({ uid, photos = null, onN = null }) {
       <h3 className="lotg-titre">{tr('lotg.titre')}{lots.length ? <span>{lots.length}</span> : null}</h3>
       {/* L'extension pas prête : la raison est dite UNE fois, en tête, pas sous chaque bouton. */}
       {!porte.ok && lots.length ? <p className="lotg-raison" id={idRaison} data-lotg-raison={porte.raison || ''}>{texteCourt(porte)}</p> : null}
-      <div className="lotg-liste" role="list">{lots.map((g) => <CarteLot key={g.receiver} g={g} etat={etat[g.receiver]} porte={porte} photos={photos} idRaison={idRaison} onEnvoyer={porte.ok ? () => envoyer(g) : undefined}/>)}</div>
+      <div className="lotg-liste" data-plusieurs={lots.length > 1 ? '' : undefined} role="list">{lots.map((g) => <CarteLot key={g.receiver} g={g} etat={etat[g.receiver]} porte={porte} photos={photos} idRaison={idRaison} onEnvoyer={porte.ok ? () => envoyer(g) : undefined}/>)}</div>
       {sansP ? <p className="lotg-raison lotg-bas">{tr('lotg.sansPlancher', { n: sansP })}</p> : null}
     </section>
     <Pourquoi attrs={{ 'data-lotg-pourquoi': '' }}>{tr('lotg.pourquoi')}</Pourquoi>

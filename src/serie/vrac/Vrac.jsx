@@ -20,7 +20,7 @@ import { tr } from '../../i18n/index.js';
 import { lirePhotoVrac } from './lecture.js';
 import { frontieres, groupesDepuisFrontieres, appliquerVerdict, fusionnerAvecPrecedent, couperA, choisirPrincipale, retirerPhoto, confirmerGroupe, peutValider, douteux, versSerie, MAX_PHOTOS_VRAC, SIGNAUX } from './regrouper.js';
 import { garderPhoto, garderEtat } from './brouillon.js';
-import { appliquerMarques, aPublier, deplacerPhotos } from './marques.js';   // (1er janv. 2027, v25-publier) le filigrane reconnaît l'article ; plusieurs photos d'un geste
+import { appliquerMarques, aPublier, deplacerPhotos } from './filigranesVrac.js';   // (1er janv. 2027, v25-publier) le filigrane reconnaît l'article ; plusieurs photos d'un geste
 import './vrac.css';
 
 const image = () => new Promise((ok) => { if (typeof requestAnimationFrame === 'function') requestAnimationFrame(() => ok()); else setTimeout(ok, 16); });
