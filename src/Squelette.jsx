@@ -80,7 +80,7 @@ const aDesRetraitsRanges = () => { try { const l = JSON.parse(localStorage.getIt
 // matin d'une mise en ligne, le service worker servait celui de la veille ; public/sw.js le relit maintenant). Le secours était une liste
 // posée tout en haut, là où l'écran montre déjà ses vrais onglets. Ses rangées commencent maintenant SOUS les parties fixes de l'écran
 // (places de `formes`, scripts/audit-demarrage-titres.cjs) : des cartes grises, aucun bouton, rien sous un onglet (banc attente-fixe, `version`).
-const SOUS_FIXE = { ventes: [160, 92, 84], annonces: [216, 76, 68], achats: [300, 356, 242], messages: [161, 83, 82], compta: [74, 372, 358], emails: [96, 133, 132] };   // [haut, pas, hauteur]
+const SOUS_FIXE = { ventes: [160, 92, 84], annonces: [302, 76, 68], achats: [300, 356, 242], messages: [161, 83, 82], compta: [74, 372, 358], emails: [96, 133, 132] };   // [haut, pas, hauteur]
 const secoursSite = (ecran) => { const [haut, pas, h] = SOUS_FIXE[ecran] || SOUS_FIXE.ventes; return <div aria-hidden="true" data-sq-secours="" style={{ position: 'relative', height: 700 }}>
   {Array.from({ length: Math.max(1, Math.ceil((700 - haut) / pas)) }, (_, k) => <span key={k} className="n-os" style={{ position: 'absolute', left: 16, right: 16, top: haut + k * pas, height: h, borderRadius: 10, margin: 0 }}/>)}
 </div>; };

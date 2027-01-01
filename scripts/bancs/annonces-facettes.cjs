@@ -185,6 +185,14 @@ async function principal() {
         }
         // (20 déc., logo-extension-sites — Julien : le compte choisi « 2 fois au même endroit ») UN filtre : la plateforme d'abord (sans
         // section Compte à part), puis, une plateforme touchée, SES comptes seulement, juste dessous.
+        // (décisions des 23 et 29 déc.) Dans l'ESPACE d'un site, la plateforme n'est pas un choix : « Présent sur » la remplace, et les comptes de CE
+        // site seulement sont là directement. Hors espace, la règle du 20 déc. reste entière.
+        const espaceB = await o.pg.evaluate(() => { const x = document.querySelector('[data-eg-ecran]'); return x ? x.getAttribute('data-eg-site') : ''; });
+        if (espaceB && espaceB !== 'tous') {
+          const cs = await o.pg.evaluate(() => [...document.querySelectorAll('[data-af-feuille] [data-af-compte]')].filter((y) => y.getClientRects().length).map((y) => y.getAttribute('data-af-compte-site')));
+          dit(e.plateforme === 0 && e.sections.includes('relie'), `F2 ${ou} : espace ${espaceB} — aucune puce de plateforme, « Présent sur » à sa place`, e.sections);
+          dit(cs.length >= 1 && cs.every((x) => x === espaceB), `F2 ${ou} : espace ${espaceB} — ses ${cs.length} compte(s) seulement`, cs);
+        } else {
         dit(e.sections.includes('plateforme') && e.plateforme >= 2 && !e.sections.includes('compte') && e.compte === 0, `F2 ${ou} : Plateforme (${e.plateforme}) en puces, aucun compte avant la plateforme (${e.compte})`, e.sections);
         {
           const site = await o.pg.evaluate(() => { const x = [...document.querySelectorAll('[data-af-feuille] [data-af-site]')].find((y) => y.getClientRects().length); if (!x) return ''; x.click(); return x.getAttribute('data-af-site'); });
@@ -192,6 +200,7 @@ async function principal() {
           const cp = await o.pg.evaluate(() => [...document.querySelectorAll('[data-af-feuille] [data-af-compte]')].filter((y) => y.getClientRects().length).map((y) => y.getAttribute('data-af-compte-site')));
           dit(!!site && cp.length >= 1 && cp.every((x) => x === site), `F2 ${ou} : ${site} touchée ⇒ ses ${cp.length} compte(s) seulement`, cp);
           await o.pg.evaluate((s) => { const x = document.querySelector(`[data-af-feuille] [data-af-site="${s}"]`); if (x) x.click(); }, site); await o.pg.waitForTimeout(300);
+        }
         }
         dit(e.marque.length > 0 && e.marque.every((p) => Number.isFinite(p.n) && p.n > 0), `F2 ${ou} : chaque marque a son nombre`, e.marque.slice(0, 5));
         if (tel) { const basses = [...e.marque, ...e.taille, ...e.couleur].filter((p) => p.h < 44); dit(!basses.length, `F2 ${ou} : puces 44 au doigt`, basses.slice(0, 3)); }
