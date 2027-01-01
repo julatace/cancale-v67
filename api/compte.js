@@ -1181,10 +1181,16 @@ async function routeLibererPlace(req, res) {
 }
 // (22 déc., 17 h 55) Les places de l'offre de lancement, sans session (page /tarifs) : un nombre, jamais un nom ni un compte.
 // (26 déc.) `proLePlusUtilise` : un oui / non mesuré (api/_lib/plus-utilise.js), jamais un nombre d'abonnés.
+// (1er janv. 2027) LE PAIEMENT EST-IL OUVERT, pour les pages publiques : la MÊME règle que `offres.*.ouvert` de `mode=abonnement` (le prix conforme
+// chez Stripe). `null` = pas su. L'accueil et /tarifs ne promettent l'essai comme disponible qu'à `true`.
+async function paiementOuvertPublic() {
+  if (!stripePret()) return false;
+  try { const o = await Promise.all([offreExtension(), offrePro()]); return o.some((x) => !!(x && x.ouvert)); } catch (_) { return null; }
+}
 async function routePlacesLancement(req, res) {
   const l = stripePret() ? await placesLancement(stripeApi).catch(() => null) : null;
   try { res.setHeader('Cache-Control', 'public, s-maxage=60, stale-while-revalidate=300'); } catch (_) {}
-  return repondre(res, 200, { ok: true, prixGaranti: lancementEnCours(), proLePlusUtilise: await proLePlusUtilise({ url: SUPABASE_URL }), iaEnLigne: await iaOuverteAuxClients(), lancement: l === null ? null : {
+  return repondre(res, 200, { ok: true, paiementOuvert: await paiementOuvertPublic(), prixGaranti: lancementEnCours(), proLePlusUtilise: await proLePlusUtilise({ url: SUPABASE_URL }), iaEnLigne: await iaOuverteAuxClients(), lancement: l === null ? null : {
     premiers: { places: PLACES_PREMIERS, restantes: l.restantesPremiers, pourcent: REMISE_PREMIERS_POURCENT },
     suivants: { places: PLACES_LANCEMENT, restantes: l.restantes, pourcent: REMISE_LANCEMENT_POURCENT } } });
 }

@@ -311,10 +311,13 @@ async function partieCarte(nav, W, sombre) {
 // ════════════════════════════════════════════════════════════════════════════
 // R · LE PREMIER RÉSULTAT avec N annonces
 const fr = (n) => new Intl.NumberFormat('fr-FR').format(n).replace(/\u202f|\u00a0/g, ' ');
-async function partieResultat(nav, W, sombre, N) {
+async function partieResultat(nav, W, sombre, N, ferme = false) {
   const etq = `[R ${W}${sombre ? ' sombre' : ''} · ${N} annonces]`;
   const tel = W < 600;
   const base = nouvelleBase();
+  // (1er janv. 2027) « Vendu » et « En attente » sont des SOMMES : au Gratuit un cadenas, aux offres qui ont les calculs le vrai montant. Les montants sont
+  // jugés en Pro (0 et 200 annonces, et « — » à 3) ; le Gratuit l'est à part, `ferme` (200 annonces).
+  if (!ferme) base.abo = { status: 200, corps: { ok: true, proprietaire: false, plan: 'pro', actif: true, statut: 'active', acces: true, droits: { compta: true } } };
   const sansPM = N === 3;   // à 3 annonces : AUCUN porte-monnaie lu ⇒ « — »
   const inv = inventer(N, { porteMonnaie: !sansPM });
   base.lignes.push({ id: 'main', data: { vrm_parcours_nouveau: { etape: 'comptes', vues: ['plateformes', 'extension', 'comptes'] }, vrm_plateformes_affichees: { sites: ['vinted'], at: new Date().toISOString() } } });
@@ -335,6 +338,10 @@ async function partieResultat(nav, W, sombre, N) {
   await attendre(pg, async () => (await pg.$$('[data-prr-chiffre][data-prr-etat="lecture"]')).length === 0 && (await pg.$$('[data-prr-chiffre]')).length === 5, 20000, 300);
   await pg.waitForTimeout(500);
   const ch = await pg.$$eval('[data-prr-chiffre]', (l) => Object.fromEntries(l.map((x) => [x.getAttribute('data-prr-chiffre'), { etat: x.getAttribute('data-prr-etat'), v: x.getAttribute('data-valeur'), txt: x.innerText.replace(/\s+/g, ' ').trim() }])));
+  if (ferme) {
+    for (const k of ['vendu', 'attente']) dit(ch[k] && ch[k].etat === 'ferme' && !/\d/.test(ch[k].txt) && !/\d/.test(ch[k].v || ''), `${etq} GRATUIT : « ${k} » sous cadenas, aucun chiffre`, JSON.stringify(ch[k]));
+    await shot(pg, `r-${tagT(W, sombre)}-gratuit`); await ctx.close(); return;
+  }
   const a = inv.attendu;
   const num = (k) => ch[k] && ch[k].etat === 'lu' ? Number(ch[k].v) : NaN;
   dit(num('enLigne') === a.enLigne, `${etq} en ligne = ${a.enLigne} (lu)`, JSON.stringify(ch.enLigne));
@@ -563,7 +570,7 @@ async function partieEbay(nav, W, sombre, mode) {
     for (const W of LARGEURS) for (const t of THEMES) {
       const sombre = t === 'sombre';
       if (PARTIES.includes('C')) await partieCarte(nav, W, sombre);
-      if (PARTIES.includes('R')) for (const N of TAILLES) await partieResultat(nav, W, sombre, N);
+      if (PARTIES.includes('R')) { for (const N of TAILLES) await partieResultat(nav, W, sombre, N); await partieResultat(nav, W, sombre, 200, true); }
       if (PARTIES.includes('A')) await partieAvant(nav, W, sombre);
       if (PARTIES.includes('K')) await partieConfig(nav, W, sombre);
       if (PARTIES.includes('E')) { await partieEbayAttente(nav, W, sombre); await partieEbay(nav, W, sombre, 'seul'); await partieEbay(nav, W, sombre, 'deux'); }

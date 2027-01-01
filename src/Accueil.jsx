@@ -41,6 +41,7 @@ import { FAQ_IDS, reponsesFaq } from './accueil/faq.js';
 import { mesureParcoursPrevue, mesureChargee } from './accueil/mesureParcours.js';
 // (9 nov.) Deux offres : Solo (un compte vendeur par plateforme + comptes d'achat) et Pro (les ventes de tous les comptes).
 import { OFFRES_VENDUES } from './abonnement/offresInclus.js';   // (21 déc.) les trois offres et ce qu'elles comprennent (api/_lib/plan-offres.js)   // (16 nov.) le petit module des offres (plan-regle.js les ré-exporte)
+import { useEtatOffres } from './abonnement/mentionPro.js';
 import { phraseEssaiPrix } from './offrePublique.js';   // (18 déc., B4) l'essai et le prix : UNE phrase pour toutes les pages publiques
 import { useMoinsDeMouvement, useSansSouris } from './accueil-media.js';
 // (15 nov.) Les liens d'entrée portent la suite de l'adresse (code d'un partenaire, utm…) jusqu'au formulaire.
@@ -156,6 +157,7 @@ const LEGAL = [
 
 export default function Accueil({ onEntrer }) {
   const langue = useLangue();
+  const paiement = useEtatOffres().paiement;   // (1er janv. 2027) l'essai n'est promis « maintenant » que si le serveur dit le paiement ouvert
   const moinsSysteme = useMoinsDeMouvement();
   // (1er déc., Julien : « aucun mouvement pour l'instant ») MOUVEMENT_ACCUEIL éteint ⇒ la page se comporte comme sous
   // « Réduire les animations » : rien n'apparaît, ne glisse ni ne flotte (src/accueil-reglages.js).
@@ -358,7 +360,7 @@ export default function Accueil({ onEntrer }) {
               <div className="av-prix-ligne" data-prix-ligne="">
                 <ul className="av-risque">
                   {SANS_CARTE_BANCAIRE && <li data-sans-carte-haut=""><Coche />{tr('accueil.risque.carte')}</li>}
-                  <li data-essai={ESSAI_JOURS}><Coche />{tr('accueil.risque.essai', { n: ESSAI_JOURS })}</li>
+                  <li data-essai={ESSAI_JOURS}><Coche />{tr(paiement === true ? 'accueil.risque.essai' : 'accueil.risque.essaiOuverture', { n: ESSAI_JOURS })}</li>
                   <li><Coche />{tr('accueil.risque.resiliable')}</li>
                 </ul>
                 {/* (21 déc., décision finale de Julien) TROIS lignes courtes : Gratuit, Extension 10 €, Tout VRM 20 € — les montants
