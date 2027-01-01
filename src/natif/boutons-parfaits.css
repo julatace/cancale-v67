@@ -28,7 +28,7 @@
      devant, avec un `:root` de plus ; un plein « occupé » (aria-busy) garde son encre. */
   html:root:root:root:root:root:root:root body .vrm-main .n-bouton[data-n-variante="plein"]:is(:disabled, [aria-disabled="true"]):not([aria-busy="true"]),
   html:root:root:root:root:root:root:root body .n-v3-pilule.n-v3-grand:is(:disabled, [aria-disabled="true"]):not([aria-busy="true"]) {
-    background: var(--n-v3-surface-2) !important; color: var(--n-v3-faible) !important; box-shadow: none !important; cursor: default !important;
+    background: var(--n-v3-surface-2) !important; color: var(--n-v3-eteint) !important; box-shadow: none !important; cursor: default !important;
   }
 
   /* ── B1 · La poignée d'une feuille ne passe plus sous la croix ─────────────────

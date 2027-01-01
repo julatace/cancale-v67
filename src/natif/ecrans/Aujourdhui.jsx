@@ -48,7 +48,7 @@ import { AvertAnnulation } from '../../ventes/AnnulationNotes.jsx';   // (17 dé
 // (17 déc., lot-annule) « Vendu cette semaine » part du lundi 0 h (la règle `debutPeriode` d'App.jsx) : l'avertissement aussi.
 const debutSemaineLocale = () => { const d = new Date(); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() - ((d.getDay() + 6) % 7)); return d.getTime(); };
 import IndicateursPeriodes from './IndicateursJournee.jsx';   // (13 déc.) jour · semaine · mois, à l'ordinateur aussi
-import { indicateursPeriodes, seriesBatons } from '../../aujourdhui/indicateurs.js';
+import { indicateursPeriodes, seriesBatons, indicateursEnLecture } from '../../aujourdhui/indicateurs.js';
 import { useAucunCompte } from '../../aucunCompte.js';
 import { lazySur } from '../../chargementSur.js';
 import { ouvrirPreparerPhotos } from '../../enAttente/preparer.js';   // (23 déc., créer-une-annonce)
@@ -517,8 +517,11 @@ function usePubEnvoyer() {
   const [v, setV] = React.useState(lirePubEnvoyer);
   React.useEffect(() => {
     const f = () => setV(lirePubEnvoyer());
-    window.addEventListener('vrm:colis', f); window.addEventListener('storage', f);
-    return () => { window.removeEventListener('vrm:colis', f); window.removeEventListener('storage', f); };
+    // (1er janv. 2027) `vrm:colis` part AVANT que la sauvegarde (regroupée, 500 ms) ne soit écrite : la ligne lisait encore du vide et ne venait
+    // pas à la première publication. `vrm:save` dit quand la clé EST écrite.
+    const g = (e) => { if (e && e.detail && e.detail.k === CLE_PUB_ENVOYER) f(); };
+    window.addEventListener('vrm:colis', f); window.addEventListener('vrm:save', g); window.addEventListener('storage', f);
+    return () => { window.removeEventListener('vrm:colis', f); window.removeEventListener('vrm:save', g); window.removeEventListener('storage', f); };
   }, []);
   return v;
 }
@@ -554,7 +557,7 @@ const PlaqueLotJ = ({ n }) => <Plaque numero={n}/>;   // (30 déc., v18-lotapp) 
 export default function Aujourdhui({ titre, rienLu = undefined, gesteRienLu = null, enDirect = null, pret: pretLu = true, affiche, colis = [], retraits = null, groupes = [], plein = null, Photo = null, Icon, onColis, onRetraits,
   onScanner = null, chiffres = null, alerte = null, ventes = null, aVenir = null, onVentes = null,
   objectif = null, courbe = null, comptes = null, capte = null, vrm = null, cartes = null, onMessages = null, onJournal = null,
-  stats2 = null, onDorment = null, onAVenir = null, onNav = null, onSaisirPrix = null, haut = null, premiersPas = null, retrait = null, bas = null, suggestion = null, teteDroite = null, onRelier = null, porteMonnaie = undefined, ligneOrdi = null, ligneLecture = null, aRepublier = null, offresSR = null, photoDouble = null, ceMatin = undefined, semaine = null, pretsSu = undefined, allerBordereaux = null, baseKO = false, envoisQr = null, calculs = true }) {   // (22 nov., choix n° 33 et 35) offresSR : { n, age, ouvrir } · photoDouble : { n, groupes, ouvrir } | null   // (21 nov., prio-recherche) aRepublier : { n, jours, ouvrir } | null   // (21 nov., ux-reglages) haut : « Bien démarrer », en tête
+  stats2 = null, onDorment = null, onAVenir = null, onNav = null, onSaisirPrix = null, haut = null, premiersPas = null, retrait = null, bas = null, aide = null, suggestion = null, teteDroite = null, onRelier = null, porteMonnaie = undefined, ligneOrdi = null, ligneLecture = null, aRepublier = null, offresSR = null, photoDouble = null, ceMatin = undefined, semaine = null, pretsSu = undefined, allerBordereaux = null, baseKO = false, envoisQr = null, calculs = true }) {   // (22 nov., choix n° 33 et 35) offresSR : { n, age, ouvrir } · photoDouble : { n, groupes, ouvrir } | null   // (21 nov., prio-recherche) aRepublier : { n, jours, ouvrir } | null   // (21 nov., ux-reglages) haut : « Bien démarrer », en tête
   const ordinateur = useOrdinateur();
   const aucunCpt = useAucunCompte();   // (10 déc., bugs iPhone) true = aucun compte relié sur aucun site (PROUVÉ), sinon rien ne change
   const pubEnvoyer = usePubEnvoyer();   // (17 déc.) « À envoyer · 18 · 612 € »
@@ -1064,7 +1067,7 @@ export default function Aujourdhui({ titre, rienLu = undefined, gesteRienLu = nu
     return (
       <Page titre={titre} attrs={{ 'data-v2-ecran': 'aujourdhui', 'data-espace': 'journee', 'data-v3-journee': '', 'data-v4-journee': '', 'data-v4-rien-lu': '' }}>
         <div className="n-v4-journee" data-v4-rien-lu-corps="">
-          {coqueOrdi ? <header className="n-tb-tete" data-tb-tete-tablette=""><div className="n-tb-gauche"><h1 className="n-tb-titre">{titre}</h1></div>{teteDroite}</header> : null}
+          {coqueOrdi ? <header className="n-tb-tete" data-tb-tete-tablette=""><div className="n-tb-gauche"><span className="n-tb-titre-l"><h1 className="n-tb-titre">{titre}</h1>{aide}</span></div>{teteDroite}</header> : null}
           {ordinateur ? <div data-tb="alertes"><LigneAlertes Icon={Icon}/></div> : null}
           {(() => { const g = texteGesteRienLu(gesteRienLu ? gesteRienLu.cle : ''); return (
           <VideV4 titre={tr('v4.vide.rienLu.titre')} ligne={tr(g.ligne)}
@@ -1153,7 +1156,7 @@ export default function Aujourdhui({ titre, rienLu = undefined, gesteRienLu = nu
     return (
       <Page titre={titre} attrs={{ 'data-v2-ecran': 'aujourdhui', 'data-espace': 'journee', 'data-v3-journee': '', 'data-v4-journee': '', 'data-v2-affiche': !pret || n == null ? '' : String(n), 'data-v2-attente': pret ? undefined : '1', 'data-v2-cartes': sansPm ? 'chiffres,geste,ventes' : 'chiffres,geste,portemonnaie,ventes' }}>
         <div className="n-v4-journee">
-          {coqueOrdi ? <header className="n-tb-tete" data-tb-tete-tablette=""><div className="n-tb-gauche"><h1 className="n-tb-titre">{titre}</h1></div>{teteDroite}</header> : null}
+          {coqueOrdi ? <header className="n-tb-tete" data-tb-tete-tablette=""><div className="n-tb-gauche"><span className="n-tb-titre-l"><h1 className="n-tb-titre">{titre}</h1>{aide}</span></div>{teteDroite}</header> : null}
           {coqueOrdi ? <PlaceRobot ecran="journee" marge={{ marginLeft: 16, marginRight: 16 }}/> : null}
           {/* (14 déc., ordi-sobre) À l'ordinateur la coque ne pose pas « N choses à régler » en tête de Messages (App.jsx, `!ordi`) :
               la ligne reste ICI, sous le titre, comme dans l'ancienne grille — aucune alerte ne disparaît de l'ordinateur. */}
@@ -1233,7 +1236,7 @@ export default function Aujourdhui({ titre, rienLu = undefined, gesteRienLu = nu
               ET achats ; les ventes de la comparaison sont les indicateurs du haut (la même règle que AujourdhuiV4Plus, jamais une autre). */}
           {ferme && pret ? <AvecOffreJournee nom={inclus} onVoir={versOffre}/> : null}
           {pret && calculs === true ? (() => { const SMa = lu || (chiffres && chiffres.stats && chiffres.stats.mois) ? ((chiffres && chiffres.stats) || {}) : null;
-            const encA = (!!chiffres && chiffres.etat === 'encours' && !lu) || !SMa;
+            const encA = indicateursEnLecture(chiffres, { lu, stats: SMa });
             const indA = indicateursPeriodes({ stats: SMa, parPeriode: stats2 ? stats2.parPeriode : undefined, ecoulement: stats2 ? stats2.ecoulement : null, enLecture: encA });
             return <React.Suspense fallback={<PlaceAchats/>}><AchatsJournee ind={indA} series={seriesBatons({ ind: indA, courbe, enLecture: encA })} onNav={onNav}/></React.Suspense>; })() : null}
           {pret && suggestion ? suggestion : null}
@@ -1256,7 +1259,7 @@ export default function Aujourdhui({ titre, rienLu = undefined, gesteRienLu = nu
     return (
       <Page titre={titre} attrs={{ 'data-v2-ecran': 'aujourdhui', 'data-espace': 'journee', 'data-v4-sans-compte': '' }}>
         {/* (12 déc., revue) Ni « Aucun compte relié » (la liste le dit), ni « Mis à jour à l'instant » (rien n'est lu). */}
-        <header className="n-tb-tete"><div className="n-tb-gauche"><h1 className="n-tb-titre">{titre}</h1><span className="n-tb-date">{dateLongue()}</span></div>{React.isValidElement(teteDroite) ? React.cloneElement(teteDroite, { sansCompte: true }) : teteDroite}</header>
+        <header className="n-tb-tete"><div className="n-tb-gauche"><span className="n-tb-titre-l"><h1 className="n-tb-titre">{titre}</h1>{aide}</span><span className="n-tb-date">{dateLongue()}</span></div>{React.isValidElement(teteDroite) ? React.cloneElement(teteDroite, { sansCompte: true }) : teteDroite}</header>
         <Colonnes className="n-colonnes-tb">
           {haut ? <Colonne pleine>{haut}</Colonne> : null}
           <Colonne pleine>
@@ -1277,7 +1280,7 @@ export default function Aujourdhui({ titre, rienLu = undefined, gesteRienLu = nu
           Le titre et la date du jour, une ligne, au-dessus de la grille ; au téléphone c'est la coque qui le dessine. */}
       {/* (23 nov., style-clarte-5) À l'ordinateur, « En direct » (la puce de l'extension, ou l'action en cours) vit DANS l'en-tête, à
           gauche de « Mis à jour » — plus une rangée à part au-dessus du héros. */}
-      {ordinateur ? <header className="n-tb-tete"><div className="n-tb-gauche"><h1 className="n-tb-titre">{titre}</h1><span className="n-tb-date">{dateLongue()}</span></div>{enDirect ? <div className="n-tb-direct" data-tb-direct="">{enDirect}</div> : null}{teteDroite}</header> : null}
+      {ordinateur ? <header className="n-tb-tete"><div className="n-tb-gauche"><span className="n-tb-titre-l"><h1 className="n-tb-titre">{titre}</h1>{aide}</span><span className="n-tb-date">{dateLongue()}</span></div>{enDirect ? <div className="n-tb-direct" data-tb-direct="">{enDirect}</div> : null}{teteDroite}</header> : null}
       {ordinateur ? <PlaceRobot ecran="journee" marge={{ marginLeft: 16, marginRight: 16 }}/> : null}
       {/* (1er déc., lot debutant-1 — revue « débutant ») À l'ordinateur, « N choses à régler » vient SOUS le titre (il passait au-dessus) ;
           au téléphone, la coque le pose sous SON grand titre (src/App.jsx). */}

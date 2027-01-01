@@ -16,7 +16,8 @@
 //     l'écran vrai soit POSÉ : plus aucune lecture en vol et plus rien qui change dedans depuis `CALME_MS` (`quandCalme`, lu par
 //     src/AttenteEcran.jsx). Alors il prend la place, une fois, complet. Jamais une donnée remplacée par du gris.
 //  4. UNE MENTION. `LigneReseau` (src/LigneReseau.jsx) : « Hors ligne · données de 14:32 », toujours à la même place, hors de la page
-//     (rien ne bouge quand elle arrive ou part). La copie se tait alors, comme tout « à jour ». L'envoi des gestes au retour se dit LÀ.
+//     (rien ne bouge quand elle arrive ou part). La copie se tait alors, comme tout « à jour ». L'envoi des gestes au retour se dit LÀ,
+//     comme la file d'envoi et la base lente : une seule phrase à la fois, par priorité (src/ligneReseauRegle.js).
 //  5. LE RETOUR SE FAIT EN PLACE. `EVT_RETOUR` : la coque relit ce qu'elle porte et la veille ce qui a changé ; l'écran n'est pas remonté.
 //  6. AUTRE COMPTE OU DÉCONNEXION : tout ce qui précède est effacé (`wipeLocalData`), et une réponse encore en route n'est plus gardée.
 // ════════════════════════════════════════════════════════════════════════════

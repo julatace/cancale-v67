@@ -691,6 +691,10 @@ export default function AchatsV3({ P, nCours = null, nRelier = 0, gestes = {}, v
     for (const el of document.querySelectorAll('.av3 [data-av-point], .av3 [data-av-arrivee]')) o.observe(el); return () => o.disconnect(); }, [vue, attente, (P.retirer || []).length, voir]);
   // (28 déc., v18-visuel2) La place de la ligne des cases, notée pour CETTE case une fois posée (src/attente/formesVues.js `carteAchatsAttendue`).
   React.useEffect(() => { if (ordi || attente) return undefined; const t = setTimeout(() => { try { noterFormeVue('achats'); } catch (_) { /* rien */ } }, 1800); return () => clearTimeout(t); }, [vue, attente, ordi]);
+  // (1er janv., banc onglets-v3 V1) Les colis lus, leurs adresses pas encore situées : la place de la carte reste tenue (8 s au plus) — elle se fermait puis
+  // se rouvrait, et la liste montait et redescendait de 192 px.
+  const [geoTenue, setGeoTenue] = React.useState(() => !ordi && carteAchatsAttendue('retirer'));
+  React.useEffect(() => { if (attente || !geoTenue) return undefined; const t = setTimeout(() => setGeoTenue(false), 8000); return () => clearTimeout(t); }, [attente, geoTenue]);
   const [afaOuvert, setAfaOuvert] = React.useState(false);   // (22 déc.) le panneau des filtres en tuiles, à l'ordinateur
   const optCarte = { Photo, plusieursComptes, plusieursSites };
   // (30 déc., Julien : « un design pour tout ») Toutes les listes, au téléphone ET à l'ordinateur : LA rangée (RangeeAchat). « À retirer »
@@ -782,7 +786,7 @@ export default function AchatsV3({ P, nCours = null, nRelier = 0, gestes = {}, v
   const allerPoint = (cle, sorte) => { const cible = sorte === 'enroute' ? 'route' : 'retirer', arrivee = /^(point|seul):/.test(String(cle)); if (vue !== cible) choisir(cible);
     setTimeout(() => { if (!arrivee) { versPoint(cle); return; } try { const el = document.querySelector(`[data-av-arrivee="${String(cle).replace(/["\\]/g, '')}"]`); if (el) el.scrollIntoView({ block: 'center', behavior: 'smooth' }); } catch (_) { /* rien */ } }, 40); };
   const carteGeo0 = pointsGeo.some((x) => x.p && (x.p.repere || x.p.geocode)) ? <React.Suspense fallback={<div className="apt-geo-place-gardee" aria-hidden="true">{typeof window !== "undefined" && window.__vrmCartePhoto ? <img className="n-cp-image" alt="" src={window.__vrmCartePhoto.getAttribute("src")}/> : null}</div>}><CarteRetraitsOrdi key={vue} trajet={vue === 'retirer'} suivre={actifGeo} onReperes={surReperes} points={pointsGeo} onPoint={allerPoint}/></React.Suspense>
-    : attente && !ordi && carteAchatsAttendue(vue) ? <div className="apt-geo-place-gardee" aria-hidden="true"/> : null;   // (28 déc.) seulement si CETTE case l'avait (src/attente/formesVues.js)
+    : !ordi && (attente ? carteAchatsAttendue(vue) : geoTenue && vue === 'retirer' && pointsGeo.length > 0) ? <div className="apt-geo-place-gardee" aria-hidden="true"/> : null;   // (28 déc.) seulement si CETTE case l'avait (src/attente/formesVues.js)
   const grillePoints = (x) => (ordi ? <div className="av3-points-grille" data-av3-grille-points="">{x}</div> : x);
   // (27 déc., « pas de photo, je sais pas ce qu'il y a dedans ») Un colis qu'aucun achat ne porte, et des achats au point dont le n° n'est pas encore lu : le geste, UNE fois.
   const direNumeros = !!(numerosALire || []).length && O.comptes.some((c) => c && !c.tx);
@@ -1031,7 +1035,8 @@ function AchatsV3Tel({ lecture = null, carteGeo = null, vue, choisir, casesN, LI
   return (
     <section className="av3 av3-tel av3-v4" {...attrsSection}>
       <DepensesBande lecture={lecture}/>
-      {carteGeo}
+      {/* (1er janv.) LES ONGLETS D'ABORD, la carte dessous, comme à l'ordinateur : « les boutons ont une place précise ». La carte n'existe que sous
+          « À retirer » ; au-dessus des onglets, elle les faisait sauter de 190 px à chaque changement d'onglet et à chaque ouverture. */}
       {/* (19 déc. soir) UNE rangée de puces identiques (StatutsChoix, celles de Mes chiffres), plus jamais les tuiles. */}
       {/* (26 déc., Julien : « trop de cadres ») UNE ligne basse : À retirer · En route · Retirés, et « Filtres » (qui porte À confirmer, Terminés,
           Annulés, Retours, Chercher, Trier, les comptes et les sites). Une case choisie là-bas s'ajoute à la ligne tant qu'elle est ouverte. */}
@@ -1043,6 +1048,7 @@ function AchatsV3Tel({ lecture = null, carteGeo = null, vue, choisir, casesN, LI
         {origineTouche}
       </div>
       {filtre || q ? <div className="av3-outils">{recherche}<Pilule rond icone={<IconeV3 nom="retour" taille={16}/>} libelle={tr('commun.fermer')} onClick={() => { setQ(''); setFiltre(false); }} attrs={{ 'data-av3-filtre': '1' }}/></div> : null}
+      {carteGeo}
       {contenu}
       {rembourses}
     </section>

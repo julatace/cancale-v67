@@ -30,7 +30,7 @@
 // est celle que VRM lit déjà (`ebay_orders`, mêmes champs : orderId, orderPaymentStatus, cancelStatus, lineItems[]).
 // ════════════════════════════════════════════════════════════════════════════
 import { etatCommandeEbay } from './ebay-etat-commande.js';
-import { numeroAnnonceEbay, annoncesVintedParNumero, annoncesLbcParNumero } from './double-vente.js';
+import { numDeSku, numeroAnnonceEbay, annoncesVintedParNumero, annoncesLbcParNumero } from './double-vente.js';
 import { cleNum } from './numerotation.js';
 import { unSeulArticle } from './famille-republication.js';
 
@@ -73,7 +73,13 @@ export function aRetirer({ lignes, annonces, mk, fiches, liensEbay, vinted, lbc 
   for (const l of lignes || []) {
     const a = { ...((annonces && annonces.get(l.itemId)) || {}), itemId: l.itemId, sku: l.sku };
     const n = numeroAnnonceEbay(a, mk, fiches, liensEbay);
-    if (!n || !NUM_OK.test(cleNum(n))) { sautes.push({ itemId: l.itemId, raison: 'numero-pas-sur' }); continue; }
+    if (!n || !NUM_OK.test(cleNum(n))) {
+      sautes.push({ itemId: l.itemId, raison: 'numero-pas-sur' });
+      // (1er janv. 2027) La référence nomme un N°, mais la date de publication n'est pas sue : rien n'est retiré, et c'est DIT (« à vérifier »).
+      const d = a.depuis ? '' : cleNum(numDeSku(l.sku) || '');
+      if (d && NUM_OK.test(d)) { if (!numeros.includes(d)) numeros.push(d); if (!pasSurs.includes(d)) pasSurs.push(d); }
+      continue;
+    }
     const k = cleNum(n);
     if (!numeros.includes(k)) numeros.push(k);
     // Deux annonces Vinted en ligne sous ce N° : une seule si l'une est la republication de l'autre ; sinon on ne sait pas laquelle est partie.
@@ -157,7 +163,7 @@ const objetJson = (v) => {
 export function lecteurIdentites({ lirePagine, maintenant = () => Date.now() }) {
   return async (owner, suffixe = '') => {
     const q = (r) => lirePagine(owner, r);
-    const [mainL, ebL, vL, vP, vS, lbcL, lbcV, lbcA] = await Promise.all([
+    const [mainL, ebL, vL, vP, vS, lbcL, lbcV, lbcA, dateL] = await Promise.all([
       q('id=eq.main&select=mk:data->vrm_numerotation,fiches:data->vinted_annonce_numeros,liensEbay:data->vrm_ebay_liens,retirees:data->vrm_annonces_retirees,liens:data->vrm_lbc_liens'),
       q(`id=eq.ebay_listings${suffixe}&select=items:data->items`),
       q('id=like.harvest_%25_listings&select=id,cap:data->>capturedAt,uid:data->uid,items:data->payload->items'),
@@ -166,6 +172,7 @@ export function lecteurIdentites({ lirePagine, maintenant = () => Date.now() }) 
       q('id=eq.lbc_listings&select=items:data->items,lectures:data->lectures'),
       q('id=eq.lbc_ventes&select=ventes:data->ventes'),
       q('id=eq.lbc_accounts&select=accounts:data->accounts'),
+      q(`id=eq.ebay_marques${suffixe}&select=depuis:data->depuis`),   // la date de publication d'une annonce déjà sortie de la liste (vendue)
     ]);
     if (!mainL || !ebL) return undefined;
     const m0 = mainL[0] || null;
@@ -174,6 +181,7 @@ export function lecteurIdentites({ lirePagine, maintenant = () => Date.now() }) 
     if (mk === undefined || fiches === undefined || liensEbay === undefined || !fiches) return undefined;
     const items = ebL[0] && Array.isArray(ebL[0].items) ? ebL[0].items : [];
     const annonces = new Map(items.filter((a) => a && a.itemId).map((a) => [String(a.itemId), a]));
+    for (const [k, t] of Object.entries(objetJson(dateL && dateL[0] && dateL[0].depuis) || {})) { const a = annonces.get(k); if (!a || !a.depuis) annonces.set(k, { ...(a || { itemId: k }), depuis: Number(t) || null }); }
     let vinted = null; const vintedAConfirmer = new Map();
     const retirees = m0 ? objetJson(m0.retirees) : null;
     if (vL && vS && retirees !== undefined) {

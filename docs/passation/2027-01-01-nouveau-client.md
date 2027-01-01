@@ -57,6 +57,7 @@ note sans les corriger.
 - **Exemple** : écrans vides ou à « — » remplis ; Favoris répondait par un refus ; bandeau « Exemple — do… » coupé au téléphone.
 - **Ventes vide à l'ordinateur** : aucun geste ⇒ « Voir mes annonces », comme au téléphone.
 - **Serveur en panne, rien de gardé sur l'appareil** : Aujourd'hui était un écran vide ⇒ « Ta journée n'a pas pu être lue ».
+- **Chemins écrits dans l'aide et l'app** : « Comptes et sites → Comptes eBay », « Ma configuration », « Sur le téléphone » n'existent plus sous ce nom ⇒ les vrais noms, dans les 5 langues et l'aide publique.
 - Connexion : un seul titre, touches de 44 px, QR caché sur iPhone, e-mail incomplet dit.
 
 ## Bancs remis sur l'app d'aujourd'hui (jamais affaiblis)
@@ -68,7 +69,7 @@ le serveur se tait (la dernière offre lue) ; sinon les sommes restent cachées,
 
 ## Résultats des contrôles
 
-**Verts sur la dernière compilation** : `parcours-inconnu`, `compte-relie`, `demos`, `mode-exemple`, `premieres-minutes`.
+La version finale se compile. **Verts sur la compilation juste avant les derniers textes d'aide** : `parcours-inconnu`, `compte-relie`, `demos`, `mode-exemple`, `premieres-minutes`.
 **Verts sur une compilation de la même nuit, avant les deux ou trois dernières corrections** : `premier-contact`, `inscription-parcours`,
 `demarrage-parcours`, `premier-lancement`, `compte-ajoute`, `recuperation-auth`, `connexion-claire`, `parcours-essai`, `tarifs-prix`,
 `accueil-demo`, `accueil-installation`, `apercu-net`, `guides-premiere-fois`.
@@ -92,6 +93,17 @@ l'ancienne grande carte ; une panne courte se dit par la pastille depuis le 17 d
    « Mon compte » reste écrit dans `cgu.html` et `confidentialite.html`.
 3. **Suppression après inactivité** : 6 mois dans le code (`JOURS_GARDE`), 12 mois dans la page de confidentialité. Lequel est le bon ?
 
+## Chemins de l'aide : ce qui reste
+
+Annonces, Ventes, Achats, Messages sont maintenant SOUS l'onglet du site : l'aide écrit « Achats → À retirer », il faut lire
+« Vinted → Achats → À retirer ». Non réécrit (des dizaines de textes, 5 langues, et d'autres sessions refont ces écrans).
+« Étiquettes » et les chemins « eBay → … » n'existent qu'une fois eBay relié. « Annonces → Republier » : pas prouvé (le banc n'a aucune annonce).
+« Argent → Déclarer → Registres » et « → Pour mon comptable » : pas trouvés sous ces noms (écran d'une autre session).
+Derniers relevés : chemins « Paramètres » 49 verts, 9 rouges (Windows, Gmail, extension, ou eBay à relier) ; « Argent » 9 verts, 2 rouges.
+Le banc entier n'a pas été rejoué jusqu'au bout sur la version finale. Ses requêtes vers la vraie base ont été refusées dans le navigateur
+par la garde : rien n'est sorti ; il quitte maintenant la page avant de la fermer (pas rejoué depuis).
+`chemins-aide` ouvre maintenant une page neuve par chemin, et y entre par l'onglet du site.
+
 ## Vu hors de ma zone, non corrigé
 
 - Aujourd'hui : une vente qui arrive pendant que l'app est ouverte ne paraît pas sans recharger (`vendu-aujourdhui-relu`, rouge aussi
@@ -105,3 +117,27 @@ l'ancienne grande carte ; une panne courte se dit par la pastille depuis le 17 d
 - Aucun essai sur un vrai iPhone ni un vrai Chrome avec l'extension : navigateur de banc seulement.
 - Aucun paiement, aucun e-mail réel (confirmation, mot de passe oublié).
 - Hors ligne à la première ouverture ; états d'abonnement en sombre à 390 et en clair à 1512 : vus en partie.
+
+## Deuxième passage, sur la réunion (1er janvier, 3 h – 4 h UTC) — branche `claude/v20-nouveau-client-2`
+
+Partie de `54143a0e24`. Contient les chemins de l'aide (les 2 derniers commits de la 1re branche).
+
+- **Fuite corrigée** : au Gratuit, Achats montrait « dépensé aujourd'hui / cette semaine / ce mois » en clair ⇒ cadenas (`DepensesBande.jsx`). Aucun banc ne
+  cherchait ces trois totaux : `voir-comme` les apprend maintenant, et juge aussi **hors ligne** et **un vrai changement d'offre**.
+- Premier résultat au Gratuit : « Vendu ce mois-ci » et « Argent en attente » sous cadenas (`premier-resultat` : 141 verts, montants en Pro, cadenas au Gratuit).
+- Premiers pas : plus de « Commence ton essai gratuit » quand le serveur dit toutes les offres fermées (vu à l'écran, `premiers-pas` partie F, rouge sur l'ancien code).
+- Parcours d'un inconnu, 390 et 1512 : vert. Voir comme, 12 écrans à 390 et 1440 : Gratuit et Starter sans aucune somme ; Pro et Elite parcourus, ils voient leurs sommes.
+- **Reste** : à la 1re ouverture après une baisse vers Gratuit, l'ancien montant peut paraître un instant, avant la réponse du serveur (la dernière offre lue fait foi).
+- Déjà rouges sur la réunion sans ces corrections : `premier-resultat` parties K (« Ma configuration » dans Aujourd'hui) et E (eBay seul). `demarrage-parcours` : 1 rouge, non comparé.
+- Vu en Pro sur Vinted : ouvrir l'écran eBay directement propose « Relier mon compte eBay », alors que le menu le range dans « Avec l'offre supérieure ». À vérifier avec le vrai serveur.
+
+### Suite, 3 h 35 – 4 h 10 UTC (sur `claude/v20-correctifs`)
+
+- **Essai** : `mode=places-lancement` rend `paiementOuvert` (la règle de `offres.*.ouvert`) ; l'accueil, /tarifs et la calculette ne disent « 3 jours gratuits » et
+  « Essayer … » que s'il vaut `true`, sinon « à l'ouverture des abonnements » et « Choisir … ». Pages fixes (aide, FAQ, llms.txt, comparatif, kit créateur,
+  parrainage) : une phrase vraie dans les deux cas. Banc `essai-selon-paiement` (5 langues, 390 et 1440).
+- **Deuxième fuite corrigée** : la fiche d'un article montrait son bénéfice au Gratuit (`FichePaire.jsx`, `useSommes`) ; `rentabilite` V6 le garde.
+- **CGV** : `2027-01-01-cgv-a-valider.md`, rien de modifié dans la page.
+- **Bancs** : `tarifs-versions` et `rentabilite` remis à jour, verts. `site-public`, `accueil-design`, `accueil` décrivent surtout une ancienne page d'accueil : non
+  réécrits, pas tout départagé. À regarder : 1,5 Mo avant de défiler au téléphone (limite du banc 520 Ko), fichier d'entrée 98 Ko compressés (limite 26) ; déjà ainsi avant.
+- Encore rouges, sans rapport avec ces textes : `premiers-pas` D (déjà rouge avant), `parrainage-ecran` (4), `parrainage-lot54` (2) ; `compte-neuf` coupé par le temps.

@@ -22,7 +22,7 @@
 
   /* La liste qui se lit encore : les rangées du démarrage seules (les boutons vrais sont déjà là). */
   .fe-suite { pointer-events: none !important; }
-  .fe-suite :is(.fe-l, .fe-t, .fe-plein, .fe-al) { display: none !important; }
+  .fe-suite :is(.fe-l, .fe-t, .fe-plein, .fe-al, .fe-tete) { display: none !important; }
 
   /* ═══ 2 · ANNONCES ═══ */
   .vrm-main:is([data-ecran="annonces"], [data-ecran="ventes"]) [data-eg-ecran] .n-page-recherche { padding: 8px 16px 0 !important; margin: 0 !important; height: auto !important; min-height: 0 !important; }
@@ -77,6 +77,8 @@
   .vrm-main:is([data-ecran="annonces"], [data-ecran="ventes"]) [data-ad-v4] .n-ar .n-ar-meta > * { flex-shrink: 0 !important; }
   .vrm-main:is([data-ecran="annonces"], [data-ecran="ventes"]) [data-ad-v4] .n-ar .n-ar-meta > .n-ar-v4-lieu { flex: 1 1 0 !important; }
   .vrm-main:is([data-ecran="annonces"], [data-ecran="ventes"]) [data-ad-v4] .n-ar .n-ar-meta > .n-ar-v4-lieu[data-ar-taille] { flex: 0 0 auto !important; max-width: 45% !important; }
+  /* (1er janv.) « En vérification » se lit en entier ; c'est le nom du compte qui se raccourcit. */
+  .vrm-main:is([data-ecran="annonces"], [data-ecran="ventes"]) [data-ad-v4] .n-ar .n-ar-meta > .n-ar-v4-lieu[data-ad-bandeau] { flex: 0 0 auto !important; max-width: none !important; }
   /* « Filigrane pas encore lu », « N° 216 · ancienne en ligne » : leur ligne, en entier (jamais « Filigrane pas… »). */
   .vrm-main:is([data-ecran="annonces"], [data-ecran="ventes"]) [data-ad-v4] .n-ar .n-ar-meta:has(> [data-ar-filigrane]) { flex-wrap: wrap !important; align-content: flex-start !important; row-gap: 2px !important; height: 42px !important; }
   .vrm-main:is([data-ecran="annonces"], [data-ecran="ventes"]) [data-ad-v4] .n-ar .n-ar-texte[data-vrm-d137] .n-ar-titre { -webkit-line-clamp: 1 !important; max-height: 18px !important; }

@@ -115,6 +115,8 @@ function presenceFraiche() { const r = (M.st.tables.app_data || []).find((x) => 
 const commandes = () => (M.st.tables.app_data || []).filter((r) => /^cmd_dist_/.test(r.id)).map((r) => r.data || {});
 
 async function contexte(nav, { mobile, sombre }) {
+  // (1er janv.) Le faux nuage garde le « clair » du passage d'avant et l'app le relit : « sombre » n'était pas jugé. L'apparence voulue y est posée aussi.
+  { const m = (M.st.tables.app_data || []).find((r) => r.id === 'main'); if (m && m.data) { m.data.vinted_dark = !!sombre; m.data.vrm_apparence = sombre ? 'sombre' : 'clair'; } }
   const ctx = await nav.newContext(Object.assign({ viewport: mobile ? { width: 390, height: 844 } : { width: 1512, height: 950 }, timezoneId: 'Europe/Paris', locale: 'fr-FR', ignoreHTTPSErrors: true, serviceWorkers: 'block' },
     mobile ? { isMobile: true, hasTouch: true, deviceScaleFactor: 2 } : {}));
   const s = M.ouvrir(M.USERS.get(U.email));
@@ -270,7 +272,7 @@ async function feuillePlus(pg, mobile) {
         await capt('marche');
         dit(vA && vA.etat === 'marche' && vA.n === '11/4/3' && vA.barre === '73%' && /jade_m/.test(vA.pro) && /Asics Gel-Kayano 14/.test(vA.pro) && /2[45] min/.test(vA.pro) && !vA.deb, 'P8 la barre : 11 envoyés, 4 à venir, 3 écartés, et le prochain nommé (personne, article, délai)', JSON.stringify(vA));
         AUTO = Object.assign({}, AUTO, { pauseAgent: Date.now() - 12 * 60000 }); GESTES_AUTO = []; presenceFraiche(); await p8.goto('https://vrm.center/?tab=favoris', { waitUntil: 'domcontentloaded' });
-        const vB = await attendreQue(p8, () => (document.querySelector('[data-vav-arret="pause"]') ? 1 : null), null, 40000).then(() => p8.evaluate(V)).catch(() => null); await capt('pause');
+        const vB = await attendreQue(p8, () => { const e = document.querySelector('[data-vav-arret="pause"]'); return e && e.innerText.trim() ? 1 : null; /* posée ET visible : l'écran s'ouvre encore (texte vide) */ }, null, 40000).then(() => p8.evaluate(V)).catch(() => null); await capt('pause');
         dit(vB && vB.etat === 'arret' && !vB.pro && /en pause/.test(vB.arret) && /Reprendre/.test(vB.arret), 'P8 en pause : la raison et « Reprendre », aucun « prochain »', JSON.stringify(vB));
         await toucher(p8, '[data-vav-reprendre]'); const rep = await attendreQue(p8, () => (document.querySelector('[data-vav="marche"]') ? 1 : null), null, 12000);
         dit(rep && GESTES_AUTO.length === 1 && GESTES_AUTO[0].pause === false, 'P8 « Reprendre » : UNE demande, et la carte dit ce qui est relu', JSON.stringify(GESTES_AUTO));

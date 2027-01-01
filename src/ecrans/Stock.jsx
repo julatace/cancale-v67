@@ -53,6 +53,7 @@ import { regleARanger } from '../stockARanger.js';   // (19 déc.) « À ranger 
 import { publicationColisFraiche } from '../design/carteChiffres.js';   // (13 déc., n° 18) « Vendu, à expédier » = la publication de Ventes
 import { lireVignettesStudio } from '../enAttente/vignettes.js';
 import { pointureArticle } from '../idees29/tailles.js';   // (29 nov., idees-29) le Stock par pointure
+import { filtrerVisibles } from '../plateformesVisibles.js';
 import { LIGNE_INVENTAIRE, indexerAttendu } from '../inventaire.js';
 import InventaireTournant from '../InventaireTournant.jsx';   // (14 nov., lot 129) 10 N° par jour à vérifier
 import { CLE_TOURNANT } from '../inventaireTournant.js';
@@ -362,7 +363,7 @@ function StockMeubles({ locate = null, placeNum = null, onPlaced = null, account
   // (6 nov.) L'INVENTAIRE (src/InventaireStock.jsx) : ouvert par le bouton « Inventaire »
   // du titre (`vrm:inventaire-ouvrir`) ou par Ma journée (`DEMANDE_STOCK_INVENTAIRE`).
   const [inventaire, setInventaire] = React.useState(() => { if (Date.now() - DEMANDE_STOCK_INVENTAIRE.at < 120000) { DEMANDE_STOCK_INVENTAIRE.at = 0; return true; } return false; });
-  React.useEffect(() => { const f = () => setInventaire(true); window.addEventListener('vrm:inventaire-ouvrir', f); return () => window.removeEventListener('vrm:inventaire-ouvrir', f); }, []);
+  React.useEffect(() => { const f = () => { DEMANDE_STOCK_INVENTAIRE.at = 0; setInventaire(true); }; window.addEventListener('vrm:inventaire-ouvrir', f); return () => window.removeEventListener('vrm:inventaire-ouvrir', f); }, []);
   // (9 nov.) La feuille ouverte est dite à la coque : si le réseau coupe pendant le tour,
   // l'inventaire hors connexion la rouvre (les saisies sont sur l'appareil). Démontée AVEC
   // le réseau (changement d'écran), elle ne se rouvrira pas toute seule.
@@ -586,15 +587,20 @@ function StockMeubles({ locate = null, placeNum = null, onPlaced = null, account
   const vendus = ev.vendus;
   // (1er janv., v20-stock) Deux articles PRÉSENTS sous un N°, jugés ici par la règle unique (`conflitsDeNumeros`) sur ce que le Stock
   // vient de lire — sans attendre qu'Annonces ait tourné sur cet appareil. Un même article en ligne deux fois (photo exacte, §5) : dispensé.
+  // (1er janv.) `enCours` : ce qu'il juge se lit encore — « pas vérifiés » n'est dit qu'une fois la lecture finie (ou au bout de 20 s) ; dit pendant,
+  // la ligne poussait le Stock de 68 px puis repartait (banc reperes-fixes, retour).
+  const [lectureLongue, setLectureLongue] = React.useState(false);
+  React.useEffect(() => { const t = setTimeout(() => setLectureLongue(true), 20000); return () => clearTimeout(t); }, []);
   const doublonsLus = React.useMemo(() => {
     const lectures = lecture && Array.isArray(lecture.vinted) ? lecture.vinted : null, ventes = coqueVentes.ventes;
-    if (!lectures) return { cles: [], complet: false };
+    const enCours = !lectureLongue && (!lectures || !comptesLus || preuvesStock === undefined || (!Array.isArray(ventes) && !(Array.isArray(coqueVentes.ko) && coqueVentes.ko.length)));
+    if (!lectures) return { cles: [], complet: false, enCours };
     const porteurs = porteursDuStock({ lectures, fiches: numeros, preuves: preuvesStock, ventes, cle: cleNum, aExpedier: aExpedierVente, annulee: (o) => classifyOrderStatus(String((o && o.status) || '')) === 'cancelled' });
     const memes = enLigneDeuxFois({ vinted: lectures, fiches: numeros, clePhoto: photoKey, cle: cleNum, memes: pairesFusionnees(load(CLE_FUSIONS, {}) || {}) }).vinted.map((g) => (g.annonces || []).map((a) => String(a.id)));
-    return { cles: conflitsDeNumeros(porteurs, memes).map((c) => cleNum(c.numero)),
+    return { enCours, cles: conflitsDeNumeros(porteurs, memes).map((c) => cleNum(c.numero)),
       complet: !!comptesLus && porteursComplets({ lectures, nComptes: (accounts || []).filter((a) => a && a.vinted_user_id != null).length, preuves: preuvesStock, ventes, ko: coqueVentes.ko }) };
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [lecture, numeros, preuvesStock, coqueVentes.ventes, coqueVentes.ko, comptesLus, cleComptesStock]);
+  }, [lecture, numeros, preuvesStock, coqueVentes.ventes, coqueVentes.ko, comptesLus, cleComptesStock, lectureLongue]);
   // (29 déc., revue Stock n° 2) `null` = la lecture des preuves a RATÉ : « pas su », jamais « lu ». Le repli `vrm_stock_vendus` est une
   // clé de l'appareil, sans fraîcheur (le défaut du 19 déc.) : « À ranger » dit « — » plutôt que proposer un article vendu.
   const preuvesLues = preuvesStock !== undefined && preuvesStock !== null;
@@ -748,7 +754,7 @@ function StockMeubles({ locate = null, placeNum = null, onPlaced = null, account
   for (const k of doublonsLus.cles) if (k) doublonsStock.add(k);
   // (29 déc., revue Stock n° 3) Le seul rouge (deux articles sous un N°) vient de la publication d'Annonces (`vrm_num_doublons`, clé de
   // l'APPAREIL). Absente ou relue il y a plus de 24 h ⇒ « doublons pas vérifiés », DIT — jamais un ensemble vide présenté comme « aucun ».
-  const doublonsVerifies = doublonsLus.complet || doublonsPublicationFraiche(dblSigStock);
+  const doublonsVerifies = doublonsLus.complet || doublonsPublicationFraiche(dblSigStock) ? true : doublonsLus.enCours ? null : false;
   // « À ranger » : les annonces actuelles SANS case (et les paires remises à la main).
   // (13 nov., point 29) « Retour du 2 oct. — à vérifier et remettre en ligne » : la date LUE, sinon rien.
   const libelleRetour = (a) => { const t = Date.parse((a && a.date) || ''); const d = isFinite(t) ? new Date(t).toLocaleDateString(localeCourante(), { day: 'numeric', month: 'short', timeZone: 'Europe/Paris' }) : ''; return d ? tr('stock.retourDu', { date: d }) : tr('stock.retourSansDate'); };   // (29 déc., revue Stock n° 24) traduit
@@ -1177,10 +1183,10 @@ function StockMeubles({ locate = null, placeNum = null, onPlaced = null, account
       </span>);
   };
   // La même chose, en clair, pour l'aide vocale de la case et la fiche : une ligne par site (logo · compte · prix · depuis).
-  const sitesEnMots = (f) => (Array.isArray(f && f.sites) ? f.sites : []).map((x) => [nomPlateforme(x.plat), x.pseudo, x.etat === 'enligne' ? '' : tr('etag.site.' + x.etat)].filter(Boolean).join(' ')).join(' · ');
+  const sitesEnMots = (f) => (Array.isArray(f && f.sites) ? filtrerVisibles(f.sites, (x) => x.plat) : []).map((x) => [nomPlateforme(x.plat), x.pseudo, x.etat === 'enligne' ? '' : tr('etag.site.' + x.etat)].filter(Boolean).join(' ')).join(' · ');
   const dateCourte = (t) => { try { return new Date(t).toLocaleDateString(localeCourante(), { day: 'numeric', month: 'short', timeZone: 'Europe/Paris' }); } catch (_) { return ''; } };
   const ligneSites = (f) => {
-    const l = Array.isArray(f && f.sites) ? f.sites : [];
+    const l = Array.isArray(f && f.sites) ? filtrerVisibles(f.sites, (x) => x.plat) : [];
     if (!l.length) return null;
     return (
       <div className="vrm-etag-fiche-sites" data-fiche-sites={l.map((x) => x.plat).join(',')}>
@@ -1390,7 +1396,7 @@ function StockMeubles({ locate = null, placeNum = null, onPlaced = null, account
       corps = (<>
         <div data-stock-fiche-tete="" style={{ display: 'flex', gap: 14, alignItems: 'center', marginBottom: 10 }}>
           <span style={{ position: 'relative', width: 72, height: 72, borderRadius: 12, overflow: 'hidden', flex: 'none', background: C.card2 }}>{Vignette({ f: f, sold: sold, hors: hors })}</span>
-          <div><div style={{ fontSize: 17, fontWeight: 700, color: C.text, lineHeight: 1.25 }}>{f.title || '—'}</div><div data-fiche-statut={sold ? 'vendue' : (hors ? 'plusenligne' : (f.actuelle ? 'actuelle' : (rangeeEtat(f) === 'arrivee' ? 'arrivee' : (f.retour ? 'retour' : 'autre'))))} style={{ color: C.muted, fontSize: 13, marginTop: 2 }}>{sold ? tr('stock.venduSortirStock') : (hors ? tr('stock.plusLignePlus') : (!f.actuelle && rangeeEtat(f) === 'arrivee' ? tr('ranger.stock.arrivee') : f.actuelle ? `En ligne${(f.plateformes || []).length ? ' sur ' + f.plateformes.map((x) => NOM_PLAT_FILTRE[x] || x).join(' et ') : ''}` : (f.retour ? libelleRetour(f.retour) : tr('stock.stock'))))} · N°{f.numero}</div>{(() => { const c = changementNumeroPresent(numeros[String(f.id)], { present: !!(f.actuelle || f.remise), vendu: sold, cle: cleNum }); if (!c) return null;
+          <div><div style={{ fontSize: 17, fontWeight: 700, color: C.text, lineHeight: 1.25 }}>{f.title || '—'}</div><div data-fiche-statut={sold ? 'vendue' : (hors ? 'plusenligne' : (f.actuelle ? 'actuelle' : (rangeeEtat(f) === 'arrivee' ? 'arrivee' : (f.retour ? 'retour' : 'autre'))))} style={{ color: C.muted, fontSize: 13, marginTop: 2 }}>{sold ? tr('stock.venduSortirStock') : (hors ? tr('stock.plusLignePlus') : (!f.actuelle && rangeeEtat(f) === 'arrivee' ? tr('ranger.stock.arrivee') : f.actuelle ? ((v) => `En ligne${v.length ? ' sur ' + v.map((x) => NOM_PLAT_FILTRE[x] || x).join(' et ') : ''}`)(filtrerVisibles(f.plateformes || [])) : (f.retour ? libelleRetour(f.retour) : tr('stock.stock'))))} · N°{f.numero}</div>{(() => { const c = changementNumeroPresent(numeros[String(f.id)], { present: !!(f.actuelle || f.remise), vendu: sold, cle: cleNum }); if (!c) return null;
             // (11 déc., décision de Julien) Le N° changé (doublon réglé…) : UNE ligne passive, article PRÉSENT et pas vendu — ni bouton, ni compteur.
             const t = Date.parse(c.at || ''); const date = Number.isFinite(t) ? new Date(t).toLocaleDateString(localeCourante(), { day: 'numeric', month: 'short', timeZone: 'Europe/Paris' }) : '';
             return <div data-fiche-numero-change={c.de + '>' + c.vers} style={{ color: C.muted, fontSize: 12, marginTop: 2 }}>{date ? tr('nsug.change', { date, de: c.de, vers: c.vers }) : tr('nsug.changeSans', { de: c.de, vers: c.vers })}</div>; })()}</div>

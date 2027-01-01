@@ -119,7 +119,7 @@
 /* La catégorie proposée : un toucher. */
 .se-cats { margin: 0 var(--n-marge) !important; display: grid !important; gap: 8px !important; } .se-cats > b { font: 600 15px/20px var(--n-police) !important; color: var(--n-encre) !important; }
 .se-cats button { min-height: 56px !important; padding: 8px 14px !important; display: flex !important; align-items: center !important; justify-content: space-between !important; gap: 10px !important; border: 1px solid var(--ms-vif) !important; border-radius: 12px !important; background: var(--ms-1) !important; color: var(--n-encre) !important; text-align: left !important; font: inherit !important; cursor: pointer !important; }
-.se-cats button:hover { background: var(--ms-2) !important; } .se-cats button:focus-visible { outline: 2px solid var(--n-encre) !important; outline-offset: 2px !important; } .se-cats button .n-glyphe { color: var(--ms-vif) !important; flex: none !important; }
+.se-cats button:hover { background: var(--ms-2) !important; } .se-cats button:focus-visible { outline: 2px solid var(--n-encre) !important; outline-offset: 2px !important; } .se-cats button .se-cats-rond { flex: none !important; box-sizing: border-box !important; width: 22px !important; height: 22px !important; border: 1.5px solid var(--n-encre-2) !important; border-radius: 50% !important; }
 .se-cats button b { display: block !important; font: 600 16px/22px var(--n-police) !important; } .se-cats button small { display: block !important; font: 400 13px/18px var(--n-police) !important; color: var(--n-encre-2) !important; }
 /* Ce qui manque à un article : lisible sur sa carte. */
 .se-question { font: 600 13px/18px var(--n-police) !important; color: var(--n-encre) !important; }

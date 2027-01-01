@@ -174,7 +174,7 @@ const LIRE_REPRISE = () => new Promise((ok) => { const r = indexedDB.open('vrm-s
   r.onupgradeneeded = () => { try { r.result.createObjectStore('prises'); } catch (_) {} };
   // (31 déc.) l'index (`courante`) dit l'ordre, chaque photo a SA ligne (`courante/<clé>`).
   r.onsuccess = () => { try { const st = r.result.transaction('prises', 'readonly').objectStore('prises'); const t = st.get('courante'); t.onsuccess = async () => { const x = t.result; if (!x || !x.ordre) { ok([]); return; }
-    const photos = (await Promise.all(x.ordre.map((p) => new Promise((k) => { const q = st.get('courante/' + p.cle); q.onsuccess = () => k({ blob: q.result }); q.onerror = () => k({}); })))).filter((p) => p.blob instanceof Blob);
+    const photos = (await Promise.all(x.ordre.map((p) => new Promise((k) => { const q = st.get('courante/' + p.cle); q.onsuccess = () => k({ blob: q.result && q.result.octets ? new Blob([q.result.octets], { type: q.result.type }) : q.result }); q.onerror = () => k({}); })))).filter((p) => p.blob instanceof Blob);
     const out = []; for (const p of photos) { const b = p.blob; let w = 0, h = 0; try { const bm = await createImageBitmap(b); w = bm.width; h = bm.height; bm.close(); } catch (_) {}
       const url = await new Promise((k) => { const f = new FileReader(); f.onload = () => k(f.result); f.readAsDataURL(b); }); out.push({ taille: b.size, type: b.type, w, h, url }); } ok(out); }; t.onerror = () => ok(null); } catch (_) { ok(null); } };
   r.onerror = () => ok(null); });

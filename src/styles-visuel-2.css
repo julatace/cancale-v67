@@ -218,7 +218,7 @@ html body .vrm-app-shell .vrm-main .vrm-rpf-section-n { font-size: var(--vrm-t17
 /* ══ 5. LE CHIFFRE QUI ROULE (CarteMois → ChiffreRoule) ═══════════════════ */
 .vrm-roule, .vrm-fu-carte[data-fu-colis-retirer] .vrm-fu-case span.vrm-roule { display: inline-block; font: inherit !important; color: inherit; letter-spacing: inherit; }
 @media (prefers-reduced-motion: no-preference) {
-  @keyframes vrm-chiffre-monte { from { opacity: 0; transform: translateY(.4em); filter: blur(3px); } to { opacity: 1; transform: none; filter: none; } }
+  @keyframes vrm-chiffre-monte { from { opacity: 0; transform: translateY(.4em); } to { opacity: 1; transform: none; } }
   .vrm-roule.is-neuf { animation: vrm-chiffre-monte 380ms var(--vrm-sortie) both; }
 }
 

@@ -223,6 +223,7 @@ import { Puce } from '../natif/Puce.jsx';   // (11 déc., intégration) la péri
 import { reglePlanCourante } from '../abonnement/planVentes.js';   // (15 nov., verre 2) « Pro » sur la carte Mon compte
 import { AlerteParametresVue, useChosesARegarder } from '../parametres/AlerteParametres.jsx';
 import { useARegler } from '../aRegler.js';
+import { panneauMonte, DELAI_VEILLE_MS } from '../parametres/monterPanneau.js';
 import { AFaireSite } from '../plateformes/AFaireSite.jsx';   // (14 nov.) « Ouvrir le paiement · N › » du propriétaire
 import { preparerApercusModes } from '../apercusBordereaux.js';
 import { CLE_IMPRESSION, FORMATS_THERMIQUES, TAMPONS, ENCRES, CONTRASTES, MARGE_MAX_MM, AUTRE_MIN_MM, AUTRE_MAX_MM, reglageImpression, papierThermique, fmtMm, DPIS, moduleMinMm } from '../impression/thermique.js';
@@ -2662,6 +2663,10 @@ function SettingsScreen({ setTab, onPlateforme, comptes, onExport, onImport, dar
   // (6 déc., Paramètres 3/4) Lu UNE fois : quelque chose à regarder ⇒ la rangée d'alerte en tête ; sinon « Tout va bien ? »
   // se pose dans la carte du compte (jamais les deux). « Pas su » n'est ni une alerte ni un feu vert : la rangée reste une question.
   const chosesAlerte = useChosesARegarder();
+  const panneauxVus = React.useRef(new Set());
+  // « Tout va bien ? » PUBLIE le nombre « à régler » de la première page (src/aRegler.js) : monté tout seul, une fois l'écran peint et posé.
+  const [veillePrete, setVeillePrete] = React.useState(false);
+  React.useEffect(() => { const t = setTimeout(() => setVeillePrete(true), DELAI_VEILLE_MS); return () => clearTimeout(t); }, []);
   const aReglerPublie = useARegler();   // (12 déc., une-verite) LE nombre de « Tout va bien ? » (src/aRegler.js)
   useEssentiel('alerte', chosesAlerte.lu ? true : undefined);   // (9 déc., rien-ne-bouge) l'écran arrive avec sa rangée d'alerte, jamais avant
   // Actions sur le compte : une vraie fenêtre plutôt qu'un prompt du navigateur.
@@ -3929,7 +3934,10 @@ function SettingsScreen({ setTab, onPlateforme, comptes, onExport, onImport, dar
     ? <BoutonAide ouvert={aideOn} nom={tr('pr.aide')} mot={tr('natif.pourquoi')} onClick={() => setAideOn((v) => !v)}/> : null);
   // (29 déc., revue compte) Sécurité des données, Équipe, Appareils, Double vérification, Journal : `paresseux` (aucune ligne de
   // réglage lue, seulement leurs appels au réseau) — montés à l'ouverture, plus à chaque visite de Paramètres.
-  const panneauxRendus = panneaux.map(it=>(it.paresseux && (!ouvert || ouvert.id!==it.id)) ? null : <div key={it.id} hidden={!(ouvert && ouvert.id===it.id) && !(it.id === 'push' && pushDansPage)} data-sous-ecran={it.id} data-pm4-dans-page={it.id === 'push' && pushDansPage ? '' : undefined} className={it.titreInterne?'vrm-set-sans-titre':undefined}>
+  // (1er janv. 2027) CHAQUE panneau se monte quand on l'ouvre (src/parametres/monterPanneau.js), plus tous cachés à l'arrivée : ouvrir
+  // Paramètres sur iPhone en montait une soixantaine (≈ 120 fichiers chargés, 2,3 à 3,3 s). Ouvert une fois, il reste monté (sa saisie aussi).
+  if (ouvert) panneauxVus.current.add(ouvert.id);
+  const panneauxRendus = panneaux.map(it=>!panneauMonte(it, { ouvert: ouvert ? ouvert.id : '', vus: panneauxVus.current, veille: veillePrete, pushDansPage }) ? null : <div key={it.id} hidden={!(ouvert && ouvert.id===it.id) && !(it.id === 'push' && pushDansPage)} data-sous-ecran={it.id} data-pm4-dans-page={it.id === 'push' && pushDansPage ? '' : undefined} className={it.titreInterne?'vrm-set-sans-titre':undefined}>
         {contenuPanneau(it,false)}
         {APRES_PANNEAU_V4[it.id] ? groupesV4([{ id: `v4-apres-${it.id}`, titreCle: null, items: APRES_PANNEAU_V4[it.id].map((id) => itemsV4.get(id)).filter(Boolean) }].filter((g) => g.items.length)) : null}
       </div>);

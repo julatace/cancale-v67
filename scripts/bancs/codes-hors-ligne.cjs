@@ -196,6 +196,7 @@ async function main() {
         // sur Aujourd'hui (l'écran d'arrivée) PUIS sur Achats : le code 1234 est lisible sur chacun, sans aucun geste.
         for (const [nom, url] of [['Aujourd’hui', '/'], ['Achats', '/?tab=achats']]) {
           const pf = await ctx.newPage();
+          await pf.route(/^https?:\/\/(?!localhost|127\.0\.0\.1)/i, (r) => r.abort('internetdisconnected'));   // (1er janv.) hors ligne ET sans jamais viser la production
           let ouvert = true;
           await pf.goto(`http://localhost:${PORT}${url}`, { waitUntil: 'domcontentloaded', timeout: 20000 }).catch(() => { ouvert = false; });
           await pf.waitForFunction(() => /1234/.test(document.body.innerText), null, { timeout: 20000 }).catch(() => {});

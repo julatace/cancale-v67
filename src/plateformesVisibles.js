@@ -44,6 +44,9 @@ export const nomsBientot = () => PLATEFORMES_BIENTOT.map((p) => NOMS_BIENTOT[p] 
 const MOTS_CACHES = Object.freeze({ leboncoin: /leboncoin|le bon coin|\blbc\b/i, vestiaire: /vestiaire/i });
 export const nommeCachee = (texte) => PLATEFORMES_BIENTOT.some((p) => MOTS_CACHES[p] && MOTS_CACHES[p].test(String(texte == null ? '' : texte)));
 
+// (1er janv. 2027) Le même texte, le nom caché remplacé par `autre` (« un autre site ») : l'événement reste vrai, le site ne se nomme pas.
+export const sansNomCache = (texte, autre) => (typeof texte === 'string' ? texte.replace(/vestiaire( collective)?|leboncoin|le bon coin/gi, (m) => (nommeCachee(m) ? autre : m)) : texte);
+
 // (30 déc., lancement) Une liste « par plateforme » (Statistiques) : les lignes des plateformes cachées sont FONDUES en une seule
 // ligne `nom` (« Autres sites ») — leur argent reste dans le total et dans la liste, sans les nommer. Rien de lu chez elles ⇒ aucune
 // ligne (comme un site pas branché). Un montant pas complet (`auMoins`, ou un prix inconnu chez l'une) reste « au moins ».

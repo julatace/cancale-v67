@@ -9,8 +9,8 @@
 //      côte à côte (filtres | liste | détail) ; 390 : une liste, le détail en feuille ;
 //   C2 filtres : « Pas encore écrit » ne montre que les jamais écrits ; un site choisi ne montre que lui ;
 //   C3 « Tout sélectionner » prend 15 au plus et dit le reste ; « Écrire à N » ouvre la feuille : rythme de SA cadence
-//      (20–60 s, 15/h), temps de l'envoi, l'offre par personne — sous le plancher ⇒ « ne part pas » ; « Envoyer » ⇒ UNE
-//      commande `favoris` (confirmée par la feuille) avec les personnes qui partent, jamais celle sous le plancher ;
+//      (20–60 s, 15/h), temps de l'envoi, l'offre par personne (prix affiché − sa réduction, sans plancher, 29 déc.) ; « Envoyer » ⇒ UNE
+//      commande `favoris` (confirmée par la feuille) avec les personnes choisies ;
 //   C4 500 favoris : la liste se montre par pages (40), le compte est juste, aucun débordement ;
 //   C5 0 favori : la phrase du vide, rien d'autre ;
 //   C6 file en pause (429/403 de Vinted) : l'état le dit avec l'heure de reprise ;
@@ -116,6 +116,8 @@ function presenceFraiche() { const r = (M.st.tables.app_data || []).find((x) => 
 const commandes = () => (M.st.tables.app_data || []).filter((r) => /^cmd_dist_/.test(r.id)).map((r) => r.data || {});
 
 async function contexte(nav, { mobile, sombre }) {
+  // (1er janv.) Le faux nuage garde le « clair » du passage d'avant et l'app le relit : « sombre » n'était pas jugé. L'apparence voulue y est posée aussi.
+  { const m = (M.st.tables.app_data || []).find((r) => r.id === 'main'); if (m && m.data) { m.data.vinted_dark = !!sombre; m.data.vrm_apparence = sombre ? 'sombre' : 'clair'; } }
   const ctx = await nav.newContext(Object.assign({ viewport: mobile ? { width: 390, height: 844 } : { width: 1512, height: 950 }, timezoneId: 'Europe/Paris', locale: 'fr-FR', ignoreHTTPSErrors: true, serviceWorkers: 'block' },
     mobile ? { isMobile: true, hasTouch: true, deviceScaleFactor: 2 } : {}));
   const s = M.ouvrir(M.USERS.get(U.email));
@@ -259,14 +261,17 @@ const cocher = (pg, id) => pg.evaluate((id) => { const c = document.querySelecto
       const cle = (id) => Object.keys(L).find((k) => k.endsWith(':' + id) || k === id);
       dit(F && F.rythme === '20-60-15' && Number(F.minutes) >= 1, 'C3 la feuille dit SON rythme (20 à 60 s, 15/h) et le temps de l’envoi', JSON.stringify(F && { rythme: F.rythme, minutes: F.minutes }));
       const l8 = L[cle('n8')], l3 = L[cle('n3')], l6 = L[cle('n6')];
-      dit(l8 && l8.part === 'non' && l3 && l3.part === 'oui' && Number(l3.offre) === 105 && l3.remontee === 'oui' && l6 && l6.part === 'oui' && Number(l6.offre) === 36,
-        'C3 l’offre par personne : 10 % (36 €), remontée au prix mini (105 €), plancher ≥ prix ⇒ « ne part pas »', JSON.stringify(L));
+      // (29 déc., Julien : « tu appliques une réduction de 5 % par rapport au prix initial. C'est simplement ça. Il n'y a pas de question de
+      // prix minimum ou pas ») L'offre = le prix affiché − SA réduction, même sous un prix mini (n3 : 105 €, n8 : 90 €) ; les quatre partent.
+      const l7 = L[cle('n7')];
+      dit([[l3, 99], [l6, 36], [l7, 99], [l8, 72]].every(([l, prix]) => l && l.part === 'oui' && Number(l.offre) === prix && l.remontee === 'non'),
+        'C3 l’offre par personne = le prix affiché moins 10 % (99, 36, 99, 72 €), aucun plancher', JSON.stringify(L));
       await cliquer(pg, '[data-fc-feuille-ecrire] [data-fc-envoyer]');
       await attendre(2500);
       const fav = commandes().filter((c) => c.geste === 'favoris');
       const ids = fav[0] && fav[0].args && fav[0].args.ids ? [...fav[0].args.ids].sort() : [];
-      dit(fav.length === 1 && fav[0].confirme === true && fav[0].compte === A && JSON.stringify(ids) === JSON.stringify(['n3', 'n6', 'n7']) && fav[0].args.taux == null,
-        'C3 « Envoyer » ⇒ UNE commande `favoris`, au nom du compte, les 3 qui partent — jamais celle sous le plancher', JSON.stringify(fav));
+      dit(fav.length === 1 && fav[0].confirme === true && fav[0].compte === A && JSON.stringify(ids) === JSON.stringify(['n3', 'n6', 'n7', 'n8']) && fav[0].args.taux == null,
+        'C3 « Envoyer » ⇒ UNE commande `favoris`, au nom du compte, les 4 choisis, pas un de plus', JSON.stringify(fav));
       await ctx.close();
       if (!plein) continue;
       // ── C4 500 favoris

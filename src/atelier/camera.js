@@ -130,13 +130,13 @@ export async function eclairageDe(flux) {
 //      sinon (autre format du capteur) elle serait autre chose que ce qu'il voit ⇒ écartée ;
 //   2. `ImageCapture.grabFrame()` (l'image de la caméra, pas celle de l'élément) ;
 //   3. la vidéo elle-même (Safari n'a pas ImageCapture).
-// `options.eclairage` : 'auto' | 'flash' | 'off' (takePhoto seulement). Rend { blob, largeur, hauteur, source } ou null.
+// `options.brut` : la vidéo seule (le dernier recours d'une prise qui a raté). `options.eclairage` : 'auto' | 'flash' | 'off' (takePhoto seulement). Rend { blob, largeur, hauteur, source } ou null.
 export async function capturerZone(video, flux, ratio, options = {}) {
   if (!video) return null;
   let src = null, sw = 0, sh = 0, source = 'video';
   const rVideo = video.videoWidth && video.videoHeight ? video.videoWidth / video.videoHeight : 0;
   const t0 = flux && flux.getVideoTracks ? flux.getVideoTracks()[0] : null;
-  if (options.photo !== false && t0 && typeof globalThis.ImageCapture === 'function' && t0.readyState === 'live' && rVideo) {
+  if (options.photo !== false && options.brut !== true && t0 && typeof globalThis.ImageCapture === 'function' && t0.readyState === 'live' && rVideo) {
     try {
       const ic = new globalThis.ImageCapture(t0);
       const reglage = {};
@@ -153,7 +153,7 @@ export async function capturerZone(video, flux, ratio, options = {}) {
   }
   try {
     const t = t0;
-    if (!src && t && typeof globalThis.ImageCapture === 'function' && t.readyState === 'live') {
+    if (!src && options.brut !== true && t && typeof globalThis.ImageCapture === 'function' && t.readyState === 'live') {
       const b = await avantDelai(new globalThis.ImageCapture(t).grabFrame(), 1500);
       if (b && b.width && b.height) { src = b; sw = b.width; sh = b.height; source = 'grabFrame'; }
     }

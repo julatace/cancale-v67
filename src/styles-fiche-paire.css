@@ -44,9 +44,11 @@
 @media (min-width: 700px) { .vrm-fp-etat-grille { grid-template-columns: repeat(3, minmax(0, 1fr)); padding: 20px; } }
 
 /* (9 nov.) « Ouvrir dans … › » : la porte vers l'écran d'où vient l'étape. Un lien
-   d'action (la règle commune `vrm-lien-action`), aligné sur le texte, 44 px. */
-.vrm-fp .vrm-fp-source { align-self: flex-start; min-height: 44px; margin: 0 0 -6px; padding: 0; border: 0; background: transparent; font: inherit; font-size: var(--d-t-15, 15px); font-weight: 600; color: var(--d-accent-texte, #16181D); cursor: pointer; text-align: left; }
-.vrm-fp .vrm-fp-source:focus-visible { outline: 2px solid var(--vrm-focus, #16181D); outline-offset: 2px; border-radius: 6px; }
+   d'action (la règle commune `vrm-lien-action`), aligné sur le texte, 44 px.
+   (1er janv.) `.vrm-fp` n'entoure plus la fiche (l'histoire s'ouvre dans une feuille) : la règle ne touchait plus rien et le lien faisait 34 px. */
+.vrm-fp-etape .vrm-fp-source { align-self: flex-start; min-height: 44px !important; margin: 0 0 -6px; padding: 0; border: 0; background: transparent; font: inherit; font-size: var(--d-t-15, 15px); font-weight: 600; color: var(--d-accent-texte, #16181D); cursor: pointer; text-align: left; }
+.vrm-fp-etape .vrm-fp-source:focus-visible { outline: 2px solid var(--vrm-focus, #16181D); outline-offset: 2px; border-radius: 6px; }
+:is(.vrm-fp, .nf, .n-feuille, [data-fiche-plus]) .vrm-fp-source { min-height: 44px !important; }
 
 /* (9 nov., lot AF) « L’histoire du N° » : lecture seule, un groupe blanc rayon 24 (DA6), neutre — aucune couleur. */
 .vrm-fp-histo-num { margin: 0 0 24px; }

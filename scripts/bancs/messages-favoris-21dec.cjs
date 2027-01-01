@@ -92,6 +92,8 @@ const commandes = () => (M.st.tables.app_data || []).filter((r) => /^cmd_dist_/.
 
 let VIDEO_ICI = '';
 async function contexte(nav, { mobile, sombre }) {
+  // (1er janv.) Le faux nuage garde le « clair » du passage d'avant et l'app le relit : « sombre » n'était pas jugé. L'apparence voulue y est posée aussi.
+  { const m = (M.st.tables.app_data || []).find((r) => r.id === 'main'); if (m && m.data) { m.data.vinted_dark = !!sombre; m.data.vrm_apparence = sombre ? 'sombre' : 'clair'; } }
   const ctx = await nav.newContext(Object.assign(VIDEO_ICI ? { recordVideo: { dir: VIDEO_ICI, size: mobile ? { width: 390, height: 844 } : { width: 1470, height: 920 } } } : {}, { viewport: mobile ? { width: 390, height: 844 } : { width: 1470, height: 920 }, timezoneId: 'Europe/Paris', locale: 'fr-FR', ignoreHTTPSErrors: true, serviceWorkers: 'block' },
     mobile ? { isMobile: true, hasTouch: true, deviceScaleFactor: 2 } : {}));
   const s = M.ouvrir(M.USERS.get(U.email));
@@ -186,8 +188,17 @@ function boite(lueIlYa, convs) {
       await cocher(pg, 'n3'); await cocher(pg, 'n6'); await attendre(400);
       v = await pg.evaluate(LIRE).catch(() => null);
       await photo(pg, `choisis-${nom}`);
-      const barre = await pg.evaluate(() => [...document.querySelectorAll('[data-vmf-barre] .n-bouton')].map((b) => ({ h: Math.round(b.getBoundingClientRect().height), sw: b.scrollWidth, cw: b.clientWidth })));
-      dit(barre.length === 2 && barre.every((b) => b.h >= 44 && b.h <= 56 && b.sw <= b.cw + 1), 'M3 la barre du bas : deux boutons sur une ligne, 44 px, aucun libellé coupé', JSON.stringify(barre));
+      const barre = await pg.evaluate(() => [...document.querySelectorAll('[data-vmf-barre] .n-bouton')].map((b) => ({ h: Math.round(b.getBoundingClientRect().height), y: Math.round(b.getBoundingClientRect().top), sw: b.scrollWidth, cw: b.clientWidth, l: Math.round(b.getBoundingClientRect().width), texte: (() => { const r = document.createRange(); r.selectNodeContents(b); return Math.round(r.getBoundingClientRect().width); })(), pad: getComputedStyle(b).paddingLeft, police: getComputedStyle(b).font.slice(0, 40) })));
+      // Au doigt : deux boutons, 44 px. À la souris, la barre flottante (src/natif/refonte-modifier.css) porte aussi « Tout décocher » et ses
+      // boutons font 36 px, comme les autres outils de l'ordinateur (docs/passation/2026-12-10-v4-ordinateur.md, D6).
+      const [nbB, hMin] = mobile ? [2, 44] : [3, 36]; const ligneB = new Set(barre.map((b) => b.y)).size === 1;
+      dit(barre.length === nbB && ligneB && barre.every((b) => b.h >= hMin && b.h <= 56 && b.sw <= b.cw + 1), `M3 la barre du bas : ${nbB} boutons sur une ligne, ${hMin} px, aucun libellé coupé`, JSON.stringify(barre));
+      if (mobile) {   // (1er janv.) une police un peu plus large (celle de la CI) et le texte « Très grand » de l'iPhone : côte à côte, puis l'un sous l'autre, jamais coupé ni hors de l'écran
+        const essai = (css) => pg.evaluate((c) => { const st = document.createElement('style'); st.textContent = c; document.head.append(st); const r = [...document.querySelectorAll('[data-vmf-barre] .n-bouton')].map((b) => { const q = b.getBoundingClientRect(); return { x: Math.round(q.left), y: Math.round(q.top), d: Math.round(q.right), h: Math.round(q.height), coupe: b.scrollWidth > b.clientWidth + 1 || b.scrollHeight > b.clientHeight + 1 }; }); st.remove(); return r; }, css);
+        const large = await essai('[data-vmf-barre] .n-bouton, [data-vmf-barre] .n-bouton * { letter-spacing: .9px !important; }'), grand = await essai('[data-vmf-barre] { zoom: 1.6; }');
+        dit(large.length === 2 && Math.abs(large[0].y + large[0].h / 2 - large[1].y - large[1].h / 2) <= 1 && large.every((b) => !b.coupe && b.h >= 44 && b.d <= 390), 'M3 une police plus large : toujours une ligne, rien de coupé', JSON.stringify(large));
+        dit(grand.length === 2 && grand.every((b) => !b.coupe && b.x >= 0 && b.d <= 390), 'M3 texte « Très grand » : rien de coupé ni hors de l\'écran', JSON.stringify(grand));
+      }
       dit(v && v.envoyer && v.envoyer.n === '2' && v.envoyer.permis === 'oui' && /2/.test(v.envoyer.txt) && v.pleins === 1, 'M3 deux choisis ⇒ « Envoyer à 2 personnes », le SEUL plein de l\'écran', JSON.stringify(v && { envoyer: v.envoyer, pleins: v.pleins }));
       await cliquer(pg, '[data-vmf-envoyer]');
       const F = await attendreQue(pg, () => document.querySelector('[data-fc-feuille-ecrire] [data-fc-envoyer]') ? true : null, null, 8000);

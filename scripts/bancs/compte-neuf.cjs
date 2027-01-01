@@ -64,7 +64,8 @@ const juger = {
     ['N1 aucun « 0 vente » ni « 0,00 € · … · CA » faux', !/0\s*vente/i.test(m.texte) && !/CA\s*0,00/i.test(m.texte)],
   ] : [['N7 Aujourd’hui avec données : pas d’état vide', m.rienLu === 0]],
   annonces: (m, vide) => vide ? [
-    ['N2 « Pas encore lu » une seule fois', (m.texte.match(/Pas encore lu/g) || []).length === 1],
+    // (1er janv.) La phrase est devenue « Tes annonces ne sont pas encore lues » : la règle (dit UNE fois) se juge sur les deux tournures.
+    ['N2 « pas encore lu » une seule fois', (m.texte.match(/pas encore lue?s?\b/gi) || []).length === 1],
     ['N2 son geste', /^(brancher|ouvrir)$/.test(m.jamaisGeste || '')],
     ['N2 jamais « VRM n’a pas pu lire »', !/pas pu lire/.test(m.texte)],
     ['N2 aucun « 0 » (compteurs, « 0 annonce »)', !/\b0 annonce|En ligne 0|Brouillons 0|Toutes 0/.test(m.texte) && !m.segZero],

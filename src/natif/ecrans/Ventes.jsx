@@ -122,7 +122,7 @@ export const marqueTaille = (r) => joint(...marqueTailleM(r));
 // (14 déc., Julien : « attente Vinted ça veut rien dire ») « N° ? » partout, à côté du titre de la vente (le tampon écrit
 // « <titre> · N° ? ») ; les attributs gardent l'état (Vinted ou autre site).
 export const attenteNum = (r) => (r && r.site && r.site !== 'vinted'
-  ? <span key="attente-num" className="n-vr-attente" data-vl-sans-num={r.site}>{tr('tampons.apx.numQ')}</span>
+  ? <span key="attente-num" className="n-vr-attente" data-vl-sans-num={r.site}>{tr(r.numPasSur ? 'vn.numAVerifier' : 'tampons.apx.numQ')}</span>
   : <span key="attente-vinted" className="n-vr-attente" data-vl-attente-vinted="">{tr(r && r.numPasSur ? 'vn.numAVerifier' : 'tampons.apx.numQ')}</span>);
 
 // La même rangée à envoyer, sans N° : le geste, en gras ; les attributs de l'état (Vinted ou autre site) restent.
@@ -525,7 +525,7 @@ export function DetailVente({ r, g, Icon, Logo, Photo, Generer }) {
       {/* (2 déc., lot ventes-relier-achat) Les DEUX liens de la vente : l'annonce (automatique, par identité) et l'achat (SON geste). */}
       <LiensVente r={r} Icon={Icon}/>
       {/* (7 déc.) À envoyer sans N° : pourquoi, et le geste (les rangées « Choisir la vente de ce bordereau » / « Poser le N° » plus bas). */}
-      {!route && !r.num && r.numAttendu ? <Groupe nu attrs={{ 'data-vn-pourquoi-num': r.cle }}><Pourquoi>{tr(r.numPasSur ? 'impr.nums.pasSurDesc' : 'vn.numAPoserPourquoi')}</Pourquoi></Groupe> : null}
+      {!route && !r.num && r.numAttendu ? <Groupe nu attrs={{ 'data-vn-pourquoi-num': r.cle }}><Pourquoi>{tr(r.numPasSur ? (r.site === 'ebay' ? 'ebv19.numPasSur' : 'impr.nums.pasSurDesc') : 'vn.numAPoserPourquoi')}</Pourquoi></Groupe> : null}
       {(r.notes || []).length ? <Groupe>{r.notes.map((n) => <Rangee key={n.cle} titre={n.texte} lignes={2} ton="neutre" attrs={{ 'data-vn-note': n.cle }}/>)}</Groupe> : null}
       {/* (24 nov., lot suivi-ventes) Un colis vendu PARTI : la piste de l'envoi (dessinée par l'app, `g.parcours`) remplace les étapes. */}
       {r.envoi && g && g.parcours ? <Groupe nu attrs={{ 'data-vn-parcours': r.cle }}>{g.parcours(r)}</Groupe>
@@ -636,7 +636,7 @@ function DetailVentePlusV4({ r, g, Icon, Generer, onFermer = null }) {
         {achatL}
       </ListeGroupee>
       {an && an !== 'reliee' ? <div className="n-v4-col"><Pourquoi>{tr('vl.pourquoi.attente')}</Pourquoi></div> : null}
-      {!route && !r.num && r.numAttendu ? <div className="n-v4-col" data-vn-pourquoi-num={r.cle}><Pourquoi>{tr(r.numPasSur ? 'impr.nums.pasSurDesc' : 'vn.numAPoserPourquoi')}</Pourquoi></div> : null}
+      {!route && !r.num && r.numAttendu ? <div className="n-v4-col" data-vn-pourquoi-num={r.cle}><Pourquoi>{tr(r.numPasSur ? (r.site === 'ebay' ? 'ebv19.numPasSur' : 'impr.nums.pasSurDesc') : 'vn.numAPoserPourquoi')}</Pourquoi></div> : null}
       {(r.notes || []).length ? <ListeGroupee className="n-v4a-liste" plate>{r.notes.map((n) => <LigneListe key={n.cle} titre={n.texte} attrs={{ 'data-vn-note': n.cle }}/>)}</ListeGroupee> : null}
       {r.envoi && g && g.parcours ? <div className="n-v4-col" data-vn-parcours={r.cle}>{g.parcours(r)}</div>
         : etapes.length ? <>
@@ -1235,7 +1235,7 @@ export default function VentesNatif({ m, g, Icon, Logo = null, Photo = null, Gen
               et à l'ordinateur (elle n'était que dans « ⋯ ») : elle filtre la liste, les nombres et le plein. */}
           {barre && !fusionSites ? <div className="n-fsc-colle" style={{ paddingLeft: 6, paddingRight: 6 }} data-fsc-haut="" data-vn-v3-barre="">{barre}</div> : null}
           {momentVente}
-          <div className="vq-cases-tel" data-vn-colle="" aria-busy={comptesPrets || baseKO ? undefined : 'true'}>{segTel}</div>
+          <div className="vq-cases-tel" data-vn-colle="" aria-busy={comptesPrets || baseKO || E.erreur ? undefined : 'true'}>{segTel}</div>
           <NoteVentesPasRelues liste={m.pasRelues} lieu="ventes"/>{autreSite ? null : <NoteAnnuleesParToi lieu="ventes"/>}
           {surEnvoyer && boutonImprimerVu ? <div className="n-v4-col">
             {/* (9 déc.) Le bouton est là dès la 1re image (rien ne saute) ; ses nombres n'existent qu'une fois Ventes lu (« pas su » ≠ 0). */}
@@ -1308,7 +1308,7 @@ export default function VentesNatif({ m, g, Icon, Logo = null, Photo = null, Gen
           </> : null}
           {surRoute ? <>
             {teteRoute}
-            {!R || !R.lu ? (baseKO ? pasLuBase : R && R.erreur ? <Vide icone={<Icon name="cloudOff" size={40}/>} phrase={tr('v2v.erreur')}/> : <Attente forme="rangees" n={5} vignette={50} titre/>)
+            {!R || !R.lu ? (baseKO ? pasLuBase : R && R.erreur ? <Vide icone={<Icon name="cloudOff" size={40}/>} phrase={tr('v2v.erreur')}/> : <AttenteSuite ecran="ventes" secours={<Attente forme="rangees" n={5} vignette={50} titre/>}/>)
               : !R.rangs.length ? autresV.length ? null : <Vide icone={<Icon name="truck" size={40}/>} phrase={videPhrase('v2v.vide.route')} action={<Bouton variante="teinte" onClick={videAller} attrs={{ 'data-vide-geste': dansEbay() ? 'annonces-ebay' : 'annonces' }}>{videGeste()}</Bouton>}/>
               : <ListeGroupee attrs={{ 'data-vn-liste': 'route', 'data-vn-n': String(rRangsP ? rRangsP.length : R.rangs.length), 'data-fp-filtre': filtreP ? effP : undefined }}>
                   <ParPaquets items={rangs} rendre={(r) => <RangeeV3Vente key={r.cle} r={r} Photo={Photo} onOuvrir={setChoisie} route plusieursComptes={plusieursComptes}/>}/>

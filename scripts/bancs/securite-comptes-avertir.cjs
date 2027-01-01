@@ -1,24 +1,28 @@
+process.env.BANC_PROPRIETAIRE = process.env.BANC_PROPRIETAIRE || '1';   // (22 déc.) Leboncoin est « Bientôt » pour un client : ses messages se jugent chez le propriétaire
 require('./_reglages-compat.cjs');   // (15 nov.) Paramètres en catégories : la catégorie d'une rangée touchée avant elle
 // ── BANC : SÉCURITÉ DES COMPTES (12 nov.) — l'avertissement avant un message risqué,
-//    la carte « Protège ton compte VRM », la copie des annonces par compte.
+//    la double vérification dite dans Paramètres, la copie des annonces par compte.
 //        BANC_PORT=… node scripts/bancs/securite-comptes-avertir.cjs   (captures : SHOTS=dossier)
 // Données INVENTÉES (aucune donnée réelle). 390 px tactile et 1512 px, clair ET sombre.
 // A. Messages · Leboncoin, un fil lu (forme des lignes de l'extension 5.318) :
-//    A1 un message risqué (« PayPal », un numéro) est dit en AMBRE pendant la saisie ;
-//    A2 « Envoyer » ouvre la feuille « Leboncoin bannit pour ça… », lignes ambre, AUCUNE
+//    A1 un message risqué (« PayPal », un numéro) est dit (gras, encre : pas d'orange, 23 nov.) pendant la saisie ;
+//    A2 « Envoyer » ouvre la feuille « Leboncoin bannit pour ça… », une ligne par risque, AUCUNE
 //       commande ne part ; « Corriger » ne fait rien partir ;
-//    A3 « Envoyer quand même » fait partir UNE commande `lbcRepondre`, le texte tel quel ;
+//    A3 « Envoyer quand même » fait partir UNE commande, le texte tel quel ;
 //    A4 un message sûr part sans feuille (rien de changé pour lui).
 // B. Paramètres :
-//    B1 la carte « Protège ton compte VRM » (double vérification lue inactive), 44 px ;
-//       « Plus tard » la range, elle ne revient pas au rechargement ;
+//    B1 « Double vérification » dit « Désactivée » et mène à « Activer », 44 px ; aucune carte d'invitation (21 nov.) ;
 //    B2 Mes comptes → « Copie de mes annonces » : une ligne par compte ; « Télécharger »
 //       produit UN zip (annonces.csv, LISEZ-MOI.txt) sans RIEN écrire en base.
 const path = require('path');
 const { chromium } = require(path.join(__dirname, '..', '..', 'node_modules', 'playwright'));
 const { metaVersData } = require('./_meta.cjs');
 const fs = require('fs'), http = require('http');
-const DIST = process.env.BANC_DIST || path.join(__dirname, '..', '..', 'dist');
+// (30 déc., « tu gardes tout dans le code ») Les écrans de Leboncoin sont cachés à tous : la partie A se juge l'interrupteur vidé
+// (_sites-rouverts.cjs), la partie B sur la version LIVRÉE.
+const LIVRE = process.env.BANC_DIST || path.join(__dirname, '..', '..', 'dist');
+const ROUVERT = require('./_sites-rouverts.cjs').distRouvert(LIVRE);
+let DIST = ROUVERT;
 const PORT = Number(process.env.BANC_PORT || 4617);
 const CAP = process.env.SHOTS || path.join(require('os').tmpdir(), 'vrm-bancs');
 const auj = Date.now(), iso = (ms) => new Date(ms).toISOString();
@@ -47,6 +51,9 @@ const ROWS = [
     { id: 9002, title: 'Adidas Samba noires', price: { amount: '45.0', currency_code: 'EUR' }, description: 'Taille 41', photos: [] },
   ], pagination: { total_entries: 2, current_page: 1, total_pages: 1 } } } },
 ];
+// (24 nov.) Répondre depuis l'app passe la porte `peutAgir` : l'ordinateur allumé du vendeur a CE compte Leboncoin dans son onglet.
+const APPAREIL = '0123456789abcdef', VERSION = (/EXT_ATTENDUE = '([\d.]+)'/.exec(fs.readFileSync(path.join(__dirname, '..', '..', 'src', 'App.jsx'), 'utf8')) || [])[1];
+const presence = () => ({ id: 'presence_' + APPAREIL, updated_at: iso(Date.now()), data: { v: 1, at: iso(Date.now()), atMs: Date.now(), ver: VERSION, code: VERSION, appareil: { paquet: 'chromium', nav: 'chrome', systeme: 'mac' }, comptes: [{ site: 'leboncoin', id: U1, nom: 'Magasinxb' }], retenues: [], enCours: '', rt: 'joint', lus: {} } });
 const projette = (row, sel) => {
   if (!sel || sel === '*') return row;
   const out = {};
@@ -77,6 +84,7 @@ const PONT = ({ version }) => {
 async function ouvrir(b, vp, sombre, url) {
   const ctx = await b.newContext({ viewport: vp, colorScheme: sombre ? 'dark' : 'light', acceptDownloads: true, ...(vp.width < 600 ? { isMobile: true, hasTouch: true } : {}) });
   const pg = await ctx.newPage();
+  pg.__commandes = [];   // les gestes déposés pour l'extension (la file `cmd_dist_*`)
   const errs = [], ecrits = []; pg.on('pageerror', (e) => errs.push(e.message));
   await pg.addInitScript((s) => { try { if (sessionStorage.getItem('__banc')) return; sessionStorage.setItem('__banc', '1'); localStorage.setItem('vrm_acces_direct', '1'); localStorage.setItem('vinted_dark', s ? 'true' : 'false'); } catch (_) {} }, sombre);
   await pg.addInitScript(PONT, { version: '5.344.0' });
@@ -85,14 +93,15 @@ async function ouvrir(b, vp, sombre, url) {
     const req = route.request();
     const u = decodeURIComponent(metaVersData(req.url()));
     const j = (d) => route.fulfill({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*', 'content-range': `0-${Math.max(0, d.length - 1)}/${d.length}` }, body: JSON.stringify(d) });
-    if (req.method() !== 'GET' && req.method() !== 'HEAD') { ecrits.push(req.method() + ' ' + u.slice(0, 120)); return j([]); }
+    if (req.method() !== 'GET' && req.method() !== 'HEAD') { ecrits.push(req.method() + ' ' + u.slice(0, 120)); try { const c = JSON.parse(req.postData() || 'null'); for (const l of Array.isArray(c) ? c : [c]) if (l && /^cmd_dist_/.test(l.id || '')) pg.__commandes.push(l.data || {}); } catch (_) {} return j([]); }
     if (/select=owner/.test(u) && !/vinted_accounts/.test(u)) return route.fulfill({ status: 400, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: '{"m":1}' });
     if (/\/rest\/v1\/vinted_accounts/.test(u)) return j(ACCS);
     if (/id=in\.\(lbc_listings/.test(u) && /select=id(&|$)/.test(u)) return j([{ id: 'lbc_accounts' }]);
     if (/id=eq\.lbc_messages/.test(u)) return j([{ compteurs: { [U1]: { unread: 1, at: iso(auj - 600e3) } }, comptes: { [U1]: { name: 'Magasinxb', pro: false, at: iso(auj) } } }]);
     if (/id=eq\.lbc_accounts/.test(u)) return j([{ a: { ['lbc-account:' + U1]: { id: 'lbc-account:' + U1, name: 'Magasinxb', type: 'particulier', sessionAt: iso(auj) } } }]);
     if (/id=like\.lbc_fil_/.test(u)) return j([{ id: 'lbc_fil_' + CONV, n: '2', da: MESSAGES[1].at, ap: MESSAGES[1].t, dm: 'true', compte: U1 }]);
-    if (/id=eq\.lbc_fil_/.test(u)) return j([{ messages: MESSAGES, page: '/messages/id/' + CONV }]);
+    if (/id=eq\.lbc_fil_/.test(u)) return j([{ messages: MESSAGES, page: '/messages/id/' + CONV, compte: U1 }]);
+    if (/id=like\.presence_/.test(u)) return j([projette(presence(), (/[?&]select=([^&]*)/.exec(u) || [])[1])]);
     if (/id=eq\.lbc_envoi/.test(u)) return j([{ appris: true, raison: '', at: iso(auj - 86400e3) }]);
     const sel = (/[?&]select=([^&]*)/.exec(u) || [])[1] || null;
     const eq = /id=eq\.([^&]*)/.exec(u);
@@ -106,7 +115,11 @@ async function ouvrir(b, vp, sombre, url) {
   return { ctx, pg, errs, ecrits };
 }
 const capture = async (pg, nom) => { fs.mkdirSync(CAP, { recursive: true }); await pg.waitForTimeout(250); await pg.screenshot({ path: path.join(CAP, nom + '.png'), fullPage: false }).catch(() => {}); };
-const lbcCmds = (pg) => pg.evaluate(() => window.__cmds.map((x) => JSON.parse(x)).filter((x) => x.cmd === 'lbcRepondre'));
+// Ce qui PART : une commande de la file (`repondre`), ou l'ordre direct d'avant à l'extension — les deux comptent.
+const lbcCmds = async (pg) => [...pg.__commandes.filter((c) => c.geste === 'repondre').map((c) => ({ ...(c.args || {}), site: c.site, compte: c.compte })), ...await pg.evaluate(() => window.__cmds.map((x) => JSON.parse(x)).filter((x) => x.cmd === 'lbcRepondre'))];
+const ENVOYER = '[data-agir-envoyer="leboncoin"]';
+const orange = (c) => { const n = (String(c || '').match(/[\d.]+/g) || []).slice(0, 3).map((x) => Number(x) * (/^color\(/.test(String(c)) ? 255 : 1)); return n.length < 3 || (n[0] - n[2] > 60 && n[1] > 50); };
+const attendreCmds = async (pg, n) => { for (let k = 0; k < 40 && (await lbcCmds(pg)).length < n; k++) await pg.waitForTimeout(200); await pg.waitForTimeout(400); return lbcCmds(pg); };
 const RISQUE = 'Paie par PayPal stp, mon 06 12 34 56 78';
 
 (async () => {
@@ -117,62 +130,69 @@ const RISQUE = 'Paie par PayPal stp, mon 06 12 34 56 78';
       const L = `${vp.width} px ${sombre ? 'sombre' : 'clair'}`, suf = `${vp.width}-${sombre ? 'sombre' : 'clair'}`;
       // (14 nov., système de design) une cible fait 44 px au doigt (390, tactile) et 36 à la souris (1512) — DESIGN.md §6.
       const CIBLE = vp.width < 600 ? 44 : 36;
+      DIST = ROUVERT;
       console.log(`\n══ ${L} — A. message risqué sur Leboncoin`);
       {
         const { ctx, pg, errs } = await ouvrir(b, vp, sombre, '?tab=messages&site=leboncoin');
-        await pg.waitForSelector(`[data-lbc-conv="${CONV}"] button`, { timeout: 20000 }).catch(() => {});
-        await pg.click(`[data-lbc-conv="${CONV}"] button`).catch(() => {});
-        await pg.waitForSelector('[data-lbc-repondre="pret"] textarea', { timeout: 10000 }).catch(() => {});
+        // (v4) la liste unifiée de Messages : une rangée `data-fil="leboncoin:{compte}:{conv}"`.
+        const LIGNE = `button[data-fil^="leboncoin:"][data-fil$=":${CONV}"]`;
+        await pg.waitForSelector(LIGNE, { timeout: 20000 }).catch(() => {});
+        await pg.click(LIGNE, { timeout: 5000 }).catch(() => {});
+        await pg.waitForSelector('[data-lbc-repondre] [data-agir="ok"] textarea', { timeout: 10000 }).catch(() => {});
         await pg.fill('[data-lbc-repondre] textarea', RISQUE);
-        const a1 = await pg.evaluate(() => { const p = document.querySelector('[data-message-risque]'); const t = document.querySelector('[data-lbc-repondre] textarea'); if (!p) return null; const r = p.getBoundingClientRect(); return { codes: p.getAttribute('data-message-risque'), texte: p.innerText, couleur: getComputedStyle(p).color, encre: getComputedStyle(document.body).color, vu: r.width > 0 && r.bottom <= innerHeight + 1 && r.top >= 0, champ: t ? getComputedStyle(t).color : '' }; });
+        const a1 = await pg.evaluate(() => { const p = document.querySelector('[data-message-risque]'); const t = document.querySelector('[data-lbc-repondre] textarea'); if (!p) return null; const r = p.getBoundingClientRect(); return { codes: p.getAttribute('data-message-risque'), texte: p.innerText, couleur: getComputedStyle(p).color, gras: Number(getComputedStyle(p).fontWeight), grasChamp: t ? Number(getComputedStyle(t).fontWeight) : 0, vu: r.width > 0 && r.bottom <= innerHeight + 1 && r.top >= 0, champ: t ? getComputedStyle(t).color : '' }; });
         dit(a1 && /telephone/.test(a1.codes) && /paiement/.test(a1.codes) && /Leboncoin bannit pour ça/.test(a1.texte), `${L} : A1 dit pendant la saisie (téléphone, paiement)`, JSON.stringify(a1));
-        dit(a1 && a1.couleur !== a1.encre && a1.couleur !== a1.champ && a1.vu, `${L} : A1 en ambre, visible`, a1 && `${a1.couleur} / encre ${a1.encre}`);
+        // (23 nov., « pas d'orange ») l'avertissement se détache du texte saisi par le gras et l'encre, plus par l'ambre ; il reste visible.
+        dit(a1 && a1.gras >= 600 && a1.grasChamp < 600 && !orange(a1.couleur) && a1.vu, `${L} : A1 se détache (gras, encre, aucun orange), visible`, a1 && `${a1.couleur} ${a1.gras} / champ ${a1.grasChamp}`);
         await capture(pg, `securite-saisie-${suf}`);
-        await pg.click('[data-lbc-envoyer]');
+        await pg.click(ENVOYER);
         await pg.waitForSelector('[data-verif-sheet="leboncoin"]', { timeout: 8000 }).catch(() => {});
         const a2 = await pg.evaluate(() => { const s = document.querySelector('[data-verif-sheet="leboncoin"]'); if (!s) return null; const q = s.querySelector('[data-verif-publier]'), c = s.querySelector('[data-verif-corriger]'); return { titre: (s.querySelector('[data-verif-titre]') || {}).innerText || '', ambres: s.querySelectorAll('[data-verif-ambre]').length, couper: s.querySelectorAll('[data-verif-couper]').length, ok: q ? q.innerText : '', hq: q ? q.getBoundingClientRect().height : 0, hc: c ? c.getBoundingClientRect().height : 0 }; });
-        dit(a2 && /Leboncoin bannit pour ça : sortir la vente de la plateforme/.test(a2.titre) && a2.ambres >= 2 && a2.couper === 0 && /Envoyer quand même/.test(a2.ok), `${L} : A2 la feuille : le site, deux lignes ambre, « Envoyer quand même », rien à couper`, JSON.stringify(a2));
+        dit(a2 && /Leboncoin bannit pour ça : sortir la vente de la plateforme/.test(a2.titre) && a2.ambres >= 2 && a2.couper === 0 && /Envoyer quand même/.test(a2.ok), `${L} : A2 la feuille : le site, deux lignes à corriger, « Envoyer quand même », rien à couper`, JSON.stringify(a2));
         dit(a2 && a2.hq >= 44 && a2.hc >= 44, `${L} : A2 boutons 44 px`, a2 && `${a2.hq} · ${a2.hc}`);
         dit((await lbcCmds(pg)).length === 0, `${L} : A2 rien n’est parti pendant la feuille`);
         await capture(pg, `securite-feuille-${suf}`);
         await pg.click('[data-verif-corriger]');
         await pg.waitForTimeout(300);
         dit((await lbcCmds(pg)).length === 0, `${L} : A2 « Corriger » : rien ne part, le texte reste`, await pg.inputValue('[data-lbc-repondre] textarea').catch(() => ''));
-        await pg.click('[data-lbc-envoyer]');
+        await pg.click(ENVOYER);
         await pg.waitForSelector('[data-verif-publier]', { timeout: 8000 }).catch(() => {});
         await pg.click('[data-verif-publier]');
-        await pg.waitForSelector('[data-lbc-resultat]', { timeout: 8000 }).catch(() => {});
-        const c3 = await lbcCmds(pg);
+        const c3 = await attendreCmds(pg, 1);
         dit(c3.length === 1 && c3[0].texte === RISQUE && c3[0].conv === CONV, `${L} : A3 « Envoyer quand même » : UNE commande, le texte tel quel`, JSON.stringify(c3));
         await pg.fill('[data-lbc-repondre] textarea', 'Oui, envoi demain en point relais.');
         dit(!(await pg.$('[data-message-risque]')), `${L} : A4 un message sûr n’est pas averti`);
-        await pg.click('[data-lbc-envoyer]');
-        await pg.waitForTimeout(600);
-        const c4 = await lbcCmds(pg);
+        await pg.click(ENVOYER);
+        const c4 = await attendreCmds(pg, 2);
         dit(!(await pg.$('[data-verif-sheet]')) && c4.length === 2, `${L} : A4 et part sans feuille`, JSON.stringify(c4.map((x) => x.texte)));
         const deb = await pg.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
         dit(deb <= 1, `${L} : aucun débordement`, deb);
         dit(errs.length === 0, `${L} : aucune erreur d’app`, errs.join(' | ').slice(0, 160));
         await ctx.close();
       }
+      DIST = LIVRE;
       console.log(`══ ${L} — B. Paramètres`);
       {
         const { ctx, pg, errs, ecrits } = await ouvrir(b, vp, sombre, '?tab=settings');
-        await pg.waitForSelector('[data-carte-mfa]', { timeout: 30000 }).catch(() => {});
-        const b1 = await pg.evaluate(() => { const c = document.querySelector('[data-carte-mfa]'); if (!c) return null; const r = c.getBoundingClientRect(); return { t: c.innerText, h: [...c.querySelectorAll('button')].map((x) => x.getBoundingClientRect().height), w: r.width, droite: r.right <= innerWidth + 1 }; });
-        dit(b1 && /Protège ton compte VRM/.test(b1.t) && /2 minutes/.test(b1.t) && /Activer/.test(b1.t) && b1.droite, `${L} : B1 la carte, le pas à pas, « Activer »`, JSON.stringify(b1));
-        dit(b1 && b1.h.length === 2 && b1.h.every((h) => h >= CIBLE), `${L} : B1 boutons ${CIBLE} px`, b1 && b1.h.join(','));
-        await pg.locator('[data-carte-mfa]').scrollIntoViewIfNeeded().catch(() => {});
-        await capture(pg, `securite-carte-mfa-${suf}`);
-        // « Plus tard » : rangée, et pas de retour au rechargement.
-        await pg.click('[data-carte-mfa-plus-tard]').catch(() => {});
-        await pg.waitForTimeout(200);
-        const range = !(await pg.$('[data-carte-mfa]'));
-        await pg.reload({ waitUntil: 'domcontentloaded' });
-        await pg.waitForSelector('[data-sous-ouvrir], [data-reglage-toutvabien]', { timeout: 20000 }).catch(() => {});
+        // (21 nov.) La carte d'invitation n'est plus rendue (« jamais d'invitation forcée ») : la rangée « Double vérification » DIT l'état
+        // (Compte → Connexion et sécurité) et mène à « Activer ». L'exigence reste : un compte non protégé le voit et peut l'activer.
+        await pg.waitForSelector('[data-categorie-ouvrir="compte"]', { timeout: 30000 }).catch(() => {});
+        for (const sel of ['[data-categorie-ouvrir="compte"]', '[data-sous-ouvrir="connexion-securite"]']) { const l = pg.locator(sel + ':visible').first(); if (!(await pg.locator('[data-sous-ouvrir="double"]:visible').count()) && await l.count()) { await l.click({ timeout: 8000 }).catch(() => {}); await pg.waitForTimeout(600); } }
+        const RANGEE = '[data-sous-ouvrir="double"]:visible';
+        const b1 = (await pg.locator(RANGEE).count()) ? await pg.locator(RANGEE).first().evaluate((c) => { const q = c.getBoundingClientRect(), v = c.querySelector('.vrm-set-val'); return { t: c.innerText, etat: v ? v.innerText.trim() : '', h: q.height, droite: q.right <= innerWidth + 1 }; }) : null;
+        dit(b1 && /Double vérification/.test(b1.t) && /Désactivée/.test(b1.etat) && b1.droite && b1.h >= CIBLE, `${L} : B1 la rangée dit « Désactivée », ${CIBLE} px`, JSON.stringify(b1));
+        await capture(pg, `securite-double-${suf}`);
+        await pg.locator(RANGEE).first().click({ timeout: 8000 }).catch(() => {});
+        const activer = pg.getByRole('button', { name: 'Activer', exact: true }).first();
+        await activer.waitFor({ state: 'visible', timeout: 10000 }).catch(() => {});
+        const hA = (await activer.count()) ? (await activer.boundingBox() || {}).height || 0 : 0;
+        dit(hA >= CIBLE, `${L} : B1 « Activer » est dans sa page, ${CIBLE} px`, String(hA));
+        // Rien ne s'invite : ni à l'ouverture, ni au retour.
+        await pg.goto(`http://localhost:${PORT}/?tab=settings`, { waitUntil: 'domcontentloaded' });
+        await pg.waitForSelector('[data-sous-ouvrir], [data-reglage-toutvabien], [data-categorie-ouvrir]', { timeout: 20000 }).catch(() => {});
         await pg.waitForTimeout(800);
-        await pg.waitForSelector('[data-sous-ouvrir="copieannonces"], [data-copie-annonces]', { timeout: 20000 }).catch(() => {});
-        dit(range && !(await pg.$('[data-carte-mfa]')), `${L} : B1 « Plus tard » la range pour de bon`);
+        const ouvert = await pg.locator('[data-categorie-ouvrir]').count();
+        dit(ouvert > 0 && !(await pg.$('[data-carte-mfa]')), `${L} : B1 aucune invitation forcée à l’ouverture des Paramètres`, `catégories ${ouvert}`);
         // La copie : la ligne de Paramètres, ouverte.
         const sous = pg.locator('[data-sous-ouvrir="copieannonces"]').first();
         if (!(await pg.locator('[data-copie-annonces]').first().isVisible().catch(() => false))) await sous.click().catch(() => {});

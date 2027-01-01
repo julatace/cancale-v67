@@ -1005,8 +1005,8 @@ function AuthScreen() {
               collecte). */}
           {mode==='up' && (
             <div style={{fontSize:12,color:C.muted,lineHeight:1.5,marginTop:10,textAlign:'center'}}>
-              {tr('auth.cgu.1')}<a href="/legal/cgu.html" target="_blank" rel="noopener" style={{color:C.accentTexte}}>{tr('auth.cgu.2')}</a>{tr('auth.cgu.3')}
-              <a href="/legal/confidentialite.html" target="_blank" rel="noopener" style={{color:C.accentTexte}}>{tr('auth.cgu.4')}</a>.
+              {tr('auth.cgu.1')}<a href="/legal/cgu.html" target="_blank" rel="noopener" style={{color:C.accentTexte,paddingBlock:15}}>{tr('auth.cgu.2')}</a>{tr('auth.cgu.3')}
+              <a href="/legal/confidentialite.html" target="_blank" rel="noopener" style={{color:C.accentTexte,paddingBlock:15}}>{tr('auth.cgu.4')}</a>.
               {/* (22 déc., audit-legal) Le droit de s'opposer aux e-mails de conseils, dit AU MOMENT de la collecte (art. L34-5 CPCE). */}
               <span data-cx-mails-info=""> {tr('auth.cgu.mails')}</span>
             </div>

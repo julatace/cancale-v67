@@ -88,6 +88,10 @@ sous-feuilles que le banc ne retrouve pas par son chemin (ouverts et vus à la m
 - `extension-stable` : 15 rouges avant, **0 maintenant** (ouverture au téléphone : 0,1019 → 0,0002).
 - `extension-gestes` (republication, file, messages) : 107 verts, lancé seul. Lancé à côté d'autres bancs, il a rougi une fois : la machine chargée
   déclenchait l'attente de discrétion après l'ouverture de Vinted.
+- **Dernière série rejouée** : `ext-largeurs` 1 630 contrôles, 0 rouge (678 sur le code d'avant) ; `ext-verite-panneau` 55, 0 rouge (10 avant) ;
+  `ext-tour-complet` (9 mondes, 2 thèmes, 2 tailles), `extension-stable` ×4, `extension-gestes` 107, `panneau-simple`, `panneau-a-la-demande`, `ext-gestion`,
+  `ext-audit-31dec`, `extension-sobre`, `ext-pilule`, `favoris-liste-lue` : 0 rouge. `ext-repub-une-voix` : 4 rouges, les mêmes sur le code d'avant
+  (il attend l'ancien texte de reprise de la republication).
 - `favoris-envoi-direct`, `panneau-persistant`, `panneau-telephone` : mêmes rouges qu'avant.
 - **Fusion de `claude/v19-livraison-3`** (suite arrivée pendant ce travail) : imports des deux côtés réunis, réception des e-mails avec sa règle
   unique ET l'heure `emailAt`, règles de gestion refabriquées par leur script. Les zips du dépôt viennent de cette branche : **ils ne contiennent

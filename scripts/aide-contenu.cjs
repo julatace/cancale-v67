@@ -186,9 +186,9 @@ const ARTICLES = [
   },
   {
     slug: 'abonnement', titre: 'L’abonnement',
-    resume: 'Gratuit ; Starter 9,99 € : Vinted dans l’extension, eBay restreint dans l’app ; Pro 19,99 € une plateforme, tout VRM ; Elite 24,99 € Vinted et eBay ; 3 jours d’essai sans carte.',
+    resume: 'Gratuit ; Starter 9,99 € : Vinted dans l’extension, eBay restreint dans l’app ; Pro 19,99 € une plateforme, tout VRM ; Elite 24,99 € Vinted et eBay ; 3 jours d’essai à l’ouverture des abonnements.',
     mots: 'abonnement prix payer carte stripe essai gratuit résilier facture sans engagement remboursement extension plateforme solo pro flou extrait quota lancement remise',
-    chapo: '**Gratuit** : l’extension sur 1 compte Vinted (5 republications et 10 messages aux favoris par mois, 2 offres acceptées seules par jour), tes annonces actuelles lues quand tu ouvres VRM, tes ventes récentes, tes messages et tes bordereaux en clair, et un aperçu flouté du reste. **Starter, 9,99 € par mois** (99,99 € par an) : une plateforme au choix, jusqu’à 5 comptes, 10 annonces IA par mois, pour tester. **Vinted** : tout se gère dans l’extension, sans quota ; dans l’app, seulement ton compte et ton abonnement. **eBay** : l’app pour tes annonces, ventes, offres et bordereaux, sans automatisations. **Pro, 19,99 € par mois** (199,99 € par an) : une plateforme au choix, tout VRM : stock, compta, fiches des acheteurs eBay, Kops, IA (sur Chrome, ordinateur). **Elite, 24,99 € par mois** (249,99 € par an) : Vinted et eBay ensemble, tout VRM. **3 jours d’essai gratuit, sans carte**, sur chaque offre payante, un seul essai par compte (l’IA en ligne et les annonces IA offertes commencent avec l’offre payée). **Lancement** : −30 % à vie pour les 20 premiers abonnés payants, −10 % à vie du 21e au 100e. Sans engagement. Prix {{mention-tva}}.',
+    chapo: '**Gratuit** : l’extension sur 1 compte Vinted (5 republications et 10 messages aux favoris par mois, 2 offres acceptées seules par jour), tes annonces actuelles lues quand tu ouvres VRM, tes ventes récentes, tes messages et tes bordereaux en clair, et un aperçu flouté du reste. **Starter, 9,99 € par mois** (99,99 € par an) : une plateforme au choix, jusqu’à 5 comptes, 10 annonces IA par mois, pour tester. **Vinted** : tout se gère dans l’extension, sans quota ; dans l’app, seulement ton compte et ton abonnement. **eBay** : l’app pour tes annonces, ventes, offres et bordereaux, sans automatisations. **Pro, 19,99 € par mois** (199,99 € par an) : une plateforme au choix, tout VRM : stock, compta, fiches des acheteurs eBay, Kops, IA (sur Chrome, ordinateur). **Elite, 24,99 € par mois** (249,99 € par an) : Vinted et eBay ensemble, tout VRM. **3 jours d’essai gratuit, sans carte**, sur chaque offre payante, dès l’ouverture des abonnements, un seul essai par compte (l’IA en ligne et les annonces IA offertes commencent avec l’offre payée). **Lancement** : −30 % à vie pour les 20 premiers abonnés payants, −10 % à vie du 21e au 100e. Sans engagement. Prix {{mention-tva}}.',
     blocs: [
       'Tant que VRM est offert sur ton installation, l’écran **Paramètres → Compte et abonnement → Abonnement** le dit : rien à payer.',
       { liste: [
@@ -240,7 +240,7 @@ const ARTICLES = [
         '**Tes sites** : Vinted, eBay — coche ceux où tu vends. VRM ne montre que tes sites. Leboncoin et Vestiaire Collective arrivent bientôt.',
         '**L’extension** (seulement pour Vinted) : sur ordinateur (Chrome, Edge, Brave, Opera) ou sur iPhone dans Orion — voir [Installer l’extension](/aide/extension). Vendeur eBay seul : cette étape n’existe pas.',
         '**Tes comptes** : ouvre chaque site une fois, connecté ; VRM le reconnaît tout seul. eBay se relie par **sa propre page de connexion** : aucun mot de passe donné à VRM.',
-        '**Ton offre** : le Gratuit, ou 3 jours d’essai sans carte sur une offre payante.',
+        '**Ton offre** : le Gratuit ; et 3 jours d’essai sans carte sur une offre payante, dès l’ouverture des abonnements.',
       ] },
       'Ensuite, VRM travaille seul : une fois Vinted ouvert, il lit tes 12 derniers mois de ventes et d’achats, petit à petit ; l’écran **Tout est prêt** dit où il en est. Avec le Gratuit, il ne garde que tes annonces et tes ventes récentes.',
       { titre: 'Reprendre plus tard', id: 'reprendre' },
@@ -261,7 +261,7 @@ const ARTICLES = [
     blocs: [
       { titre: '1. Relier ton compte', id: 'relier' },
       { etapes: [
-        'Ouvre **Paramètres → Comptes et sites → Comptes eBay**, puis touche **Connecter**. (Dans l’onglet eBay, **Relier mon compte eBay** fait la même chose.)',
+        'Ouvre **Paramètres → Comptes et sites**, puis, sur la ligne **eBay**, touche **Connecter**. (Dans l’onglet eBay, **Relier mon compte eBay** fait la même chose.)',
         'La page d’eBay s’ouvre : connecte-toi, puis touche **J’accepte**.',
         'De retour dans VRM, tu vois ton pseudo eBay et son site (eBay.fr, en euros). Plusieurs comptes eBay ? Relie-les un par un.',
       ] },

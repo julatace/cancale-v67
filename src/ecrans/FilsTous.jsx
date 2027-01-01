@@ -13,6 +13,7 @@
 // message dans son propre fil (règles d'envoi de ce site, recettes APPRISES, 50/h).
 // Deux conversations sans identité commune ne sont JAMAIS fusionnées : VRM
 // demande (« Peut-être la même paire ? »), SON clic relie, « Délier » défait.
+import { AttenteMessages } from '../natif/panneau/AttenteListe.jsx';   // (1er janv.) à l'ordinateur : l'en-tête du compte et les rangées de 88, à leur place
 import { AttenteSuite } from '../Squelette.jsx';   // (27 déc.) la liste qui se lit garde la forme du démarrage, à sa place
 import React from 'react';
 // (28 déc., lot fluidite — « l'app fluide ») Messages GARDE ses fils d'une visite à l'autre : les lectures relues au même contenu
@@ -25,6 +26,7 @@ import { BarreHautSlot, AUTH, C, Icon, PhotoVinted, Bouton, SUPABASE_URL, lireBa
 import { LigneConv, CadreFil, TeteFil, BulleConv, PiedSansEnvoi } from './PiecesEcrans.jsx';   // (28 déc., decoupe) sorties d'App.jsx, chargées avec cet écran
 import { risquesMessage, phraseRisqueMessage } from '../messageSur.js';
 import { tr } from '../i18n/index.js';
+import { nomsAffiches } from '../plateformesVisibles.js';
 import { Vide } from '../natif/Vide.jsx';
 import { useGesteRienLu } from '../rienLu.js';   // (27 déc., v18) aucun message lu : LE geste (ouvrir Vinted, ou brancher l'extension)
 import { useAucunCompte } from '../aucunCompte.js';   // (16 déc., onboarding) aucun site relié : la carte « Relie ton premier compte » parle seule
@@ -616,6 +618,8 @@ export function FilsTous({ vinted, vintedOuvert, ouvrirVinted, fermerVinted, ren
   // (12 déc., leboncoin-suite) Des non-lus Leboncoin CONNUS (compteur) sans aucun fil Leboncoin rangé : on le dit, et où les ouvrir.
   const lbcNonLusSeuls = autres.lbc && Array.isArray(autres.lbc.nonLus) && autres.lbc.nonLus.length && !((autres.lbc.fils || []).length) ? autres.lbc.nonLus : null;
   if (autres.lbc && autres.lbc.nonLus === null && !pasLus.includes('leboncoin')) pasLus.push('leboncoin');
+  // (1er janv. 2027) Leboncoin et Vestiaire sont cachés : l'avis reste (« pas su » n'est pas « rien »), le site ne se nomme pas (« Autre site »).
+  const nomsPasLus = nomsAffiches(pasLus, tr('pf.autreSite'), (p) => p).map((p, i) => NOM_SITE[p] || (i ? p : p.charAt(0).toUpperCase() + p.slice(1))).join(', ');
   // (4 déc., audit-site-3 — capture de Julien, Safari 1440 sombre : une barre grise vide au-dessus du titre) À l'ordinateur, la
   // hauteur des deux volets valait « écran − 200 px » sans compter ce qui est posé au-dessus (le bandeau de lecture…) : la page
   // entière défilait de ~50 px et le bandeau glissait sous la barre du haut, en bande grise sans texte. Les volets prennent
@@ -770,7 +774,9 @@ export function FilsTous({ vinted, vintedOuvert, ouvrirVinted, fermerVinted, ren
           {chargement && !fils.length ? <><div key="vues" className="vg-ms-vues" data-msg-vues={vue}><Segmente forme="pilules" libelle={tr('verre2.msg.filtre')} valeur={vue} onChange={choisirVue}
               options={[['toutes', tr('verre2.msg.toutes')], ['arepondre', tr('verre2.msg.aRepondre')], ['nonlues', tr('verre2.msg.nonLues')]].map(([k, l]) => ({ cle: k, libelle: l, n: null, place: k !== 'toutes', attrs: { 'data-msg-vue': k, 'data-cible': k === 'arepondre' ? 'offres' : undefined, 'aria-pressed': vue === k ? 'true' : 'false', style: { '--n-seg-min': caseNombre(k) } } }))}/></div>
             {/* (25 nov., chargement propre) La liste en cours de lecture : des rangées de squelette à la place du mot « Lecture… ». */}
-            <div key="lecture" data-fils-lecture="">{typeof window !== 'undefined' && window.matchMedia('(max-width: 743px)').matches ? <AttenteSuite ecran="messages" secours={<Attente forme="rangees" n={6} vignette={44}/>}/> : <Attente forme="rangees" n={6} vignette={44}/>}</div></>
+            <div key="lecture" data-fils-lecture="">{typeof window !== 'undefined' && window.matchMedia('(max-width: 743px)').matches ? <AttenteSuite ecran="messages" secours={<Attente forme="rangees" n={6} vignette={44}/>}/> : <AttenteMessages/>}</div></>
+            // (1er janv. 2027) Rien n'a pu être lu : « Aucun message » serait faux (« pas su » n'est pas « zéro »). Hors panne, la ligne du bas nomme le site.
+            : !fils.length && !lbcNonLusSeuls && (baseKOFils || (site ? pasLus.includes(site) : pasLus.length)) ? <div data-fils-vide="passu" role="status" className="vrm-ms-rien" style={{ ...muted, padding: '12px 16px' }}>{baseKOFils ? tr('messages.pasPuLire') : null}</div>
             : !fils.length ? (lbcNonLusSeuls ? <LbcNonLus n={lbcNonLusSeuls}/> : (aucunSite ? null : site === 'vinted' ? <div data-fils-vide="vinted"><MessagesPasLus/></div> : <div data-fils-vide={site || 'tous'} className="vrm-ms-rien" style={{ ...muted, padding: '12px 16px' }}>{tr(site === 'ebay' ? 'mclair.videEbay' : 'messages.aucuneConversationLue')}</div>))
             : motCherche && !filsVus.length ? <div data-fils-rien="" className="vrm-ms-rien">{tr('ms.msg.rien', { x: cherche.trim() })}</div>
             : <><CompteurArnaque key="arnaque" n={filsMontres.filter((f) => { const d = f.dernier || f.convs[f.convs.length - 1]; return d && motifDeLApercu(d.apercu, d.deMoi); }).length}/>
@@ -780,7 +786,7 @@ export function FilsTous({ vinted, vintedOuvert, ouvrirVinted, fermerVinted, ren
                   aria-pressed reste posé à côté d'aria-checked (les bancs d'hier désignent la vue choisie par lui). */}
               <div key="vues" className="vg-ms-vues" data-msg-vues={vue}>
                 <Segmente forme="pilules" libelle={tr('verre2.msg.filtre')} valeur={vue} onChange={choisirVue}
-                  options={[['toutes', tr('verre2.msg.toutes'), null], ['arepondre', tr('verre2.msg.aRepondre'), nARepondreDe(filsCompte)], ['nonlues', tr('verre2.msg.nonLues'), nNonLuesDe(filsCompte)], ...(nLitigesDe(filsCompte) > 0 || vue === 'litiges' ? [['litiges', tr('verre2.msg.litiges'), nLitigesDe(filsCompte)]] : [])].map(([k, l, n], i, tous) => { if (i === 0) noterChPilules(tous); return { cle: k, libelle: l, n: n || null, place: k !== 'toutes' && !n, attrs: { 'data-msg-vue': k, 'data-cible': k === 'arepondre' ? 'offres' : undefined, 'aria-pressed': vue === k ? 'true' : 'false', style: { '--n-seg-min': caseNombre(k) } } }; })}/>
+                  options={[['toutes', tr('verre2.msg.toutes'), null], ['arepondre', tr('verre2.msg.aRepondre'), nARepondreDe(filsCompte)], ['nonlues', tr('verre2.msg.nonLues'), nNonLuesDe(filsCompte)], ...(nLitigesDe(filsCompte) > 0 || vue === 'litiges' ? [['litiges', tr('verre2.msg.litiges'), nLitigesDe(filsCompte)]] : [])].map(([k, l, n], i, tous) => { if (i === 0) noterChPilules(tous); return { cle: k, libelle: l, n: n || null, place: k !== 'toutes', attrs: { 'data-msg-vue': k, 'data-cible': k === 'arepondre' ? 'offres' : undefined, 'aria-pressed': vue === k ? 'true' : 'false', style: { '--n-seg-min': caseNombre(k) } } }; })}/>
               </div>
               {!filsMontres.length ? <div data-fils-filtre-vide={vue} className="vrm-ms-rien">{tr(vue === 'litiges' ? 'verre2.msg.aucunLitige' : vue === 'nonlues' ? 'verre2.msg.aucuneNonLue' : vue === 'arepondre' ? 'rac.prop.aucune' : 'msg.aucuneIci')}
                 {/* (23 déc., messages-design) Un état vide dit quoi faire : revenir à toutes les conversations (la vue seule change). */}
@@ -882,7 +888,7 @@ export function FilsTous({ vinted, vintedOuvert, ouvrirVinted, fermerVinted, ren
               : onRemettre ? <BoutonNatif variante="texte" ajuste onClick={onRemettre} attrs={{ 'data-conv-remettre': '' }}>{tr('ms.msg.remettre')}</BoutonNatif> : null}
           </div> : null}
           {fils.length && lbcNonLusSeuls ? <LbcNonLus n={lbcNonLusSeuls}/> : null}
-          {pasLus.length && !baseKOFils && !(chargement && !fils.length) ? <p data-fils-pas-lus={pasLus.join(',')} style={{ ...muted, marginTop: 8, paddingInline: 16 }}>{trj('messages.puLireRien', { x: pasLus.map((p) => NOM_SITE[p]).join(', ') })}</p> : null}
+          {pasLus.length && !baseKOFils && !(chargement && !fils.length) ? <p data-fils-pas-lus={pasLus.join(',')} style={{ ...muted, marginTop: 8, paddingInline: 16 }}>{trj('messages.puLireRien', { x: nomsPasLus })}</p> : null}
           {ebayTous === undefined ? <p data-fils-ebay="charge" style={{ ...muted, marginTop: 8, paddingInline: 16 }}>{tr('ebay.fil.lecture')}</p> : null}
           </div>
         </div>

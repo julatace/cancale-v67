@@ -182,4 +182,5 @@ export default {
   "se.vrac.astuce": "Astuce : une feuille blanche entre deux articles les sépare.",
   "se.prixGrille": "Prix de l'article {n}",
   "se.vrac.unParUn": "Une photo = un article",
+  "se.validerSuivant": "Valider, article suivant",
 };

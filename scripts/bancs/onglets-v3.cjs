@@ -117,7 +117,13 @@ function juger({ W, sombre, onglet }) {
   // (9 déc., maquette v4 validée) la gouttière du téléphone : 22 ; (26 déc., refonte du téléphone) 16 pour les écrans d'un site refaits.
   const REFAIT = W < 768 && ['annonces', 'ventes', 'messages', 'achats', 'retirer', 'argent'].includes(onglet);
   const G4 = REFAIT ? 16 : 22;
-  const out = { dessus: [], deborde: [], rogne: [], gouttiere: [], cibles: [], transfo: [], encre: [], geo: [], alerte: [], bord: [], hauteurs: [], vus: { pilules: 0, blocs: 0, v4: !!document.querySelector('[data-v4-journee] .n-v4-heros [data-v4-vendu], [data-v4-journee] [data-v4-vendu]') } };
+  const out = { recouvre: [], dessus: [], deborde: [], rogne: [], gouttiere: [], cibles: [], transfo: [], encre: [], geo: [], alerte: [], bord: [], hauteurs: [], vus: { pilules: 0, blocs: 0, v4: !!document.querySelector('[data-v4-journee] .n-v4-heros [data-v4-vendu], [data-v4-journee] [data-v4-vendu]') } };
+  // V20 · (1er janv., Achats 1512 : « Comptes » posé sur « Vinted lu à 15:01 ») à l'ordinateur, rien ne se recouvre sur la ligne du titre
+  if (W > 1000 ) { const vu = (e) => { const b = e.getBoundingClientRect(); return b.width > 4 && b.height > 4 && b.top < 64 && getComputedStyle(e).visibility !== 'hidden'; };
+    const L = [...document.querySelectorAll('.vrm-main h1, .vrm-main .vrm-aide-bouton, .vrm-main .av3-puce, .vrm-main .vms-tuile, .vrm-main .n-fsc-colle button')].filter(vu).map((e) => { let b = e.getBoundingClientRect(); if (e.tagName === 'H1') { const r = document.createRange(); r.selectNodeContents(e); b = r.getBoundingClientRect(); } return { e, b }; });
+    out.vus.ligneTitre = L.length;
+    for (let i = 0; i < L.length; i++) for (let j = i + 1; j < L.length; j++) { const A = L[i], B = L[j]; if (A.e.contains(B.e) || B.e.contains(A.e)) continue;
+      const x = Math.min(A.b.right, B.b.right) - Math.max(A.b.left, B.b.left), y = Math.min(A.b.bottom, B.b.bottom) - Math.max(A.b.top, B.b.top); if (x > 2 && y > 2) out.recouvre.push(`« ${A.e.textContent.trim().slice(0, 24)} » et « ${B.e.textContent.trim().slice(0, 24)} » sur ${Math.round(x)} px`); } }
   const vis = (el) => { if (!el || !el.isConnected) return false; if (el.closest('[hidden],[inert],[data-ecran-cache],.vrm-sr-only,.sr-only,.n-lu-seul,.n-feuille,[role="dialog"]')) return false;
     if (el.checkVisibility && !el.checkVisibility({ checkOpacity: true, checkVisibilityCSS: true })) return false; const r = el.getBoundingClientRect(); return r.width >= 2 && r.height >= 2 && r.bottom > 0 && r.top < innerHeight; };
   const nom = (el) => { const c = typeof el.className === 'string' ? el.className.split(/\s+/).filter(Boolean).slice(0, 2).join('.') : '';
@@ -133,6 +139,9 @@ function juger({ W, sombre, onglet }) {
   const rb = barre ? barre.getBoundingClientRect() : null;
   const tel = W < 600;
   const defileCote = (el) => { for (let q = el.parentElement; q && q !== document.body; q = q.parentElement) { const cs = getComputedStyle(q); if (/(auto|scroll)/.test(cs.overflowX) && q.scrollWidth > q.clientWidth + 1) return q; } return null; };
+  // (1er janv. 2027, la ligne de la semaine) Un TRAIT (le dessin d'un <svg>, jamais un texte ni une boîte) qui part d'avant le bord et que SON graphique COUPE dans l'écran ne
+  // dépasse de rien : rien n'est peint dehors. Le cadre lui-même reste jugé comme tout le reste.
+  const traitCoupe = (el) => { if (!/^(path|line|polyline)$/i.test(el.tagName)) return false; const fig = el.closest('[role="img"], figure'); if (!fig) return false; for (let q = el.parentElement; q && fig.contains(q); q = q.parentElement) { if (!/(hidden|clip)/.test(getComputedStyle(q).overflowX) || q.ownerSVGElement || q.tagName.toLowerCase() === 'svg') continue; const c = q.getBoundingClientRect(); return c.left >= -1 && c.right <= innerWidth + 1; } return false; };
   const zone = (el) => { // la zone touchée : le rectangle, agrandi par un ::after positionné (inset négatif)
     const r = el.getBoundingClientRect(); const a = getComputedStyle(el, '::after');
     if (!a || a.content === 'none' || a.content === 'normal' || a.position !== 'absolute') return { l: r.width, h: r.height };
@@ -172,7 +181,7 @@ function juger({ W, sombre, onglet }) {
   for (const el of main.querySelectorAll('*')) {
     if (out.deborde.length > 12) break;
     const r = el.getBoundingClientRect(); if (r.right <= innerWidth + 1 && r.left >= -1) continue;
-    if (!vis(el) || defileCote(el)) continue;
+    if (!vis(el) || defileCote(el) || traitCoupe(el)) continue;
     out.deborde.push({ quoi: nom(el), de: Math.round(Math.max(r.right - innerWidth, -r.left)) });
   }
   for (const el of main.querySelectorAll('.n-v3-pilule, .n-v3-capsule-choix, .n-v3-tuile-valeur, .n-v3-heros-valeur, .n-v3-ligne-valeur, .n-v3-alerte-lien, .n-v3-entete-action, .n-barre-titre h1')) {
@@ -440,7 +449,8 @@ function juger({ W, sombre, onglet }) {
   for (const [x, y] of [[innerWidth * 0.6, innerHeight - 24], [innerWidth - 24, innerHeight / 2], [12, innerHeight / 2]]) {
     let fond = null;
     // (14 déc.) Un BOUTON plein largeur (« Imprimer N bordereaux », blanc en sombre par dessin) n'est pas le fond de la page : on le traverse.
-    for (const e of document.elementsFromPoint(x, y)) { if (e.closest && e.closest('button, a, [role="button"]')) continue; const c = rgba(getComputedStyle(e).backgroundColor); if (c && c.a > 0.5) { fond = c; break; } }
+    // (1er janv.) La CARTE des relais aussi : sombre dans les deux thèmes, par dessin ; passée sous les onglets, elle est au milieu de l'écran.
+    for (const e of document.elementsFromPoint(x, y)) { if (e.closest && e.closest('button, a, [role="button"], .apt-geo')) continue; const c = rgba(getComputedStyle(e).backgroundColor); if (c && c.a > 0.5) { fond = c; break; } }
     if (!fond) fond = rgba(getComputedStyle(document.body).backgroundColor) || rgba(getComputedStyle(document.documentElement).backgroundColor);
     const L = fond ? lum(fond) : null;
     if (L == null || (sombre ? L > 0.2 : L < 0.5)) out.theme.push(`fond (${Math.round(x)},${Math.round(y)}) ${fond ? `rgb(${Math.round(fond.r)},${Math.round(fond.g)},${Math.round(fond.b)})` : 'aucun'} en ${sombre ? 'sombre' : 'clair'}`);
@@ -562,9 +572,12 @@ async function jouerGraphe(pg, onglet) {
   await pg.mouse.move(r.x + r.w * 0.02, r.y + r.h / 2);
   await pg.waitForTimeout(150);
   const etat = () => pg.evaluate((s) => { const g = document.querySelector(s); const v = g.querySelector('.n-v4-touche-val'); const t = g.querySelector('.n-v4-touche-trait');
+    // (1er janv.) la ligne de la semaine : le POINT glisse sur le jour choisi — il compte s'il est sous SA lettre (2 px), pas s'il existe.
+    const pt = g.querySelector('[data-v4-dernier] > i'), jr = g.querySelector(`[data-v4-jour="${g.getAttribute('data-v4-touche')}"]`), cx = (e) => { const q = e.getBoundingClientRect(); return q.left + q.width / 2; }, point = !!(pt && jr && Math.abs(cx(pt) - cx(jr)) <= 2);
     const barres = [...g.querySelectorAll(':scope > div i, .n-v4a-gr-barres > span i')].map((i) => getComputedStyle(i).backgroundColor);
     const futur = !!g.querySelector('.n-v4a-gr-barres > span.touche.is-futur');   // (10 déc.) un jour sans donnée (à venir, pas su) n'a pas de barre à blanchir
-    return { i: g.getAttribute('data-v4-touche'), val: v && !v.hasAttribute('data-v4-val-defaut') ? v.textContent.trim() : null, h: v ? Math.round(v.getBoundingClientRect().height) : 0, trait: !!t, barres, futur }; }, sel);
+    return { i: g.getAttribute('data-v4-touche'), val: v && !v.hasAttribute('data-v4-val-defaut') ? v.textContent.trim() : null, h: v ? Math.round(v.getBoundingClientRect().height) : 0, trait: !!t || point, barres, futur }; }, sel);
+  if (onglet === 'journee') await pg.waitForTimeout(350);   // le point glisse en 180 ms
   const e0 = await etat();
   if (e0.i !== '0') pb.push(`le premier point n’est pas choisi (data-v4-touche=${e0.i})`);
   if (!e0.val) pb.push('aucune valeur écrite au-dessus');
@@ -675,6 +688,7 @@ async function allerRetirer(pg) {
         const lignes = [
           ['V1 rien ne bouge au chargement', bouge],
           ['V2 rien au-dessus de la barre', r.dessus.map((x) => `${x.quoi} à (${x.x},${x.y})`)],
+          ['V20 rien ne se recouvre sur la ligne du titre', r.recouvre],
           ['V3 aucun débordement ni texte rogné', [...r.deborde.map((x) => `${x.quoi} +${x.de}px`), ...r.rogne.map((x) => `rogné ${x.quoi} +${x.de}px`)]],
           ['V4 gouttière 22 px', r.gouttiere.map((x) => `${x.quoi} ${x.g}/${x.d}`)],
           ['V5 cibles ≥ 44', r.cibles.map((x) => `${x.quoi} ${x.l}×${x.h}`)],

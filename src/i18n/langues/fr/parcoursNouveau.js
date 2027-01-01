@@ -57,7 +57,7 @@ export default {
   "pn.comptes.phrase": "Ouvre chaque site une fois, connecté, avec l’extension : VRM lit tes annonces et tes ventes.",
   "pn.comptes.ouvrir": "Ouvrir {site}",
   "pn.comptes.ebay": "Relier eBay",
-  "pn.comptes.ebayChemin": "Paramètres → Comptes et sites → Comptes eBay",
+  "pn.comptes.ebayChemin": "Paramètres → Comptes et sites → eBay",
   "pn.comptes.fait": "Lu ✓",
   "pn.comptes.afaire": "Pas encore lu",
   "pn.comptes.vu": "Compte vu, lecture en cours",

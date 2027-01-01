@@ -14,6 +14,7 @@
 // (« Retirer » sur Vinted = masquer, réversible). eBay : aucune étiquette achetée, aucune livraison touchée.
 // Forme : les composants natifs (`Groupe`, `Rangee`, `Feuille`, `Pourquoi`, `LogoSite`) — aucune couleur ici (src/natif/fiche.css :
 // jetons `--n-*` seulement, aucune animation).
+import { plateformeCachee } from './plateformesVisibles.js';
 import { LIEN_RELIER_EBAY } from './liensEcrans.js';   // (13 déc.) « Relier eBay » : un seul endroit
 import React from 'react';
 import { lazySur } from './chargementSur.js';
@@ -146,9 +147,9 @@ export default function GestesPartout({ annonces = [], pasLus = [], enCours = fa
   useFaitsAgir();
   const [ouvert, setOuvert] = React.useState('');
   const [repLbc, setRepLbc] = React.useState(null);   // l'annonce Leboncoin à republier (la feuille « Republier » ouverte)
-  const l = (Array.isArray(annonces) ? annonces : []).filter((a) => a && SITES_PARTOUT.includes(a.site) && a.id);
+  const l = (Array.isArray(annonces) ? annonces : []).filter((a) => a && SITES_PARTOUT.includes(a.site) && a.id && !plateformeCachee(a.site));   // (1er janv. 2027) un site caché n'a ni puce ni geste
   const sites = [...new Set(l.map((a) => a.site))];
-  const pasLu = enCours ? [] : (Array.isArray(pasLus) ? pasLus : []).filter((s) => !sites.includes(s));
+  const pasLu = enCours ? [] : (Array.isArray(pasLus) ? pasLus : []).filter((s) => !sites.includes(s) && !plateformeCachee(s));
   // Chaque case : sa sorte, et pour une porte fermée le geste qu'elle demande (le bandeau les regroupe).
   const cases = {};
   for (const geste of GESTES_PARTOUT) for (const a of l) {

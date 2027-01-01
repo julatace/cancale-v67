@@ -29,8 +29,6 @@ export default {
   "notifIci.ok": "Questo dispositivo riceve le tue notifiche",
   "notifIci.prets": {"one": "{n} tipo pronto · qui non arriva nulla", "other": "{n} tipi pronti · qui non arriva nulla"},
   "notifIci.activer": "Attiva qui",
-  "se.validerSuivant": "Conferma, articolo successivo",
-  "se.rang": "{n} di {total}",
   "ac.tete": {"one": "{n} automazione attiva", "other": "{n} automazioni attive"},
   "ac.teteSous": "Tocca una riga per regolarla",
   "ac.teteComptes": "Su {n} account, nei tuoi limiti",

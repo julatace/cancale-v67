@@ -13,7 +13,7 @@
 //    L6 (cas `nonlus` : 2 non-lus comptés par Leboncoin, aucun fil rangé) Messages dit « 2 messages non lus sur Leboncoin » et
 //       où les ouvrir (leboncoin.fr/messages) — jamais « Aucune conversation lue » quand des non-lus sont connus ; chaque compte
 //       NOMMÉ avec SON nombre (cas `session` : le nom vient de la session privée `lbc-account:`) ; cas `panne` (compteur illisible,
-//       522) : « Leboncoin : pas pu lire », jamais un 0 ni « non lu » inventé. (Règles portées de lbc-messages.cjs, 4 oct.)
+//       522) : « Autre site : pas pu lire » (site caché, 1er janv.), jamais un 0 ni « non lu » inventé. (Règles portées de lbc-messages.cjs, 4 oct.)
 //  SHOTS=<dossier> : garde les captures (regarde-les).  BANC_DIST=<dist d'avant> : doit être ROUGE.
 // ═════════════════════════════════════════════════════════════════════════════
 'use strict';
@@ -104,7 +104,7 @@ function base(cas) {
         const P = await pg.evaluate(() => { const vis = (e) => !!e && e.getClientRects().length > 0; const pl = document.querySelector('[data-fils-pas-lus]'); const e = document.querySelector('[data-fils-lbc-nonlus]');
           return { pasLus: vis(pl) ? pl.getAttribute('data-fils-pas-lus') + ' | ' + pl.textContent : '', bloc: vis(e) ? e.textContent : '', zero: /\b0 messages? non lus?\b/.test(document.body.innerText || '') }; });
         if (SHOTS) await pg.screenshot({ path: path.join(SHOTS, `lbc-seul-${vue}-messages-${cas}.png`) });
-        if (cas === 'panne') J.dit(nom, 'L6 compteur illisible : « Leboncoin : pas pu lire », jamais un nombre inventé', /leboncoin/.test(P.pasLus) && /Leboncoin/.test(P.pasLus) && !P.bloc && !P.zero, JSON.stringify(P));
+        if (cas === 'panne') J.dit(nom, 'L6 compteur illisible : « Autre site : pas pu lire » (Leboncoin caché, jamais nommé), jamais un nombre inventé', /^leboncoin \| Autre site/.test(P.pasLus) && !/Leboncoin/.test(P.pasLus) && !P.bloc && !P.zero, JSON.stringify(P));
         else J.dit(nom, 'L6 le compte du compteur est NOMMÉ par sa session privée, avec SON nombre', /Compte de session · 3 messages non lus sur Leboncoin/.test(P.bloc), JSON.stringify(P));
       }
       if (cas === 'nonlus') {

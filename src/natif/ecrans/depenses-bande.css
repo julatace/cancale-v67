@@ -1,6 +1,8 @@
 /* « Combien j'ai dépensé » (src/natif/ecrans/DepensesBande.jsx) : trois cases dans UN cadre, séparées d'un filet. Hauteurs fixes : rien ne bouge au chargement. */
 .dpb { margin: 0 16px 10px; }
 .dpb-cases { display: grid; grid-template-columns: repeat(var(--dpb-n, 3), minmax(0, 1fr)); border: 1px solid var(--apt-filet, var(--n-bord)); border-radius: 10px; background: var(--apt-carte, var(--n-carte)); overflow: hidden; }
+/* (1er janv.) À l'ordinateur la bande prend la largeur de ses textes : « 126 € » puis « 12 € de plus » l'élargissaient, « Cette semaine » glissait de 7 px. */
+@media (min-width: 1024px) { .dpb-cases { min-width: calc(var(--dpb-n, 3) * 116px); } }
 @layer vrm-ordi {
   html:root:root:root:root:root:root:root:root:root:root:root body .dpb .dpb-case { all: unset !important; box-sizing: border-box !important; display: flex !important; flex-direction: column !important; gap: 1px !important; min-width: 0 !important; height: 60px !important; padding: 5px 4px 3px 12px !important; cursor: pointer !important; -webkit-tap-highlight-color: transparent !important; transition: background-color 120ms !important; }
   html:root:root:root:root:root:root:root:root:root:root:root body .dpb .dpb-case + .dpb-case { border-left: 1px solid var(--apt-filet, var(--n-bord)) !important; }

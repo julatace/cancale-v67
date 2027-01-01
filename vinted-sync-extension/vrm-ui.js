@@ -3759,6 +3759,12 @@ function plateformeCachee(site) { const p = plateformeBientotDe(site); return !!
     c_heure_min: { fr: 'au moins {n}/{max} cette heure', en: 'at least {n}/{max} this hour', es: 'al menos {n}/{max} esta hora', it: 'almeno {n}/{max} quest’ora', de: 'mindestens {n}/{max} diese Stunde' },
     c_jour: { fr: '{n}/{max} aujourd’hui', en: '{n}/{max} today', es: '{n}/{max} hoy', it: '{n}/{max} oggi', de: '{n}/{max} heute' },
     c_maj: { fr: 'Version {v} disponible', en: 'Version {v} available', es: 'Versión {v} disponible', it: 'Versione {v} disponibile', de: 'Version {v} verfügbar' },
+    cp_deux: { fr: 'Deux VRM sont installées : retire l’ancienne.', en: 'Two VRMs are installed: remove the old one.', es: 'Hay dos VRM instaladas: quita la antigua.', it: 'Ci sono due VRM installate: rimuovi la vecchia.', de: 'Zwei VRM sind installiert: Entferne die alte.' },
+    cp_deux_s: { fr: 'L’autre ({o}, {v}) est en pause : celle-ci travaille seule.', en: 'The other one ({o}, {v}) is paused: only this one works.', es: 'La otra ({o}, {v}) está en pausa: solo trabaja esta.', it: 'L’altra ({o}, {v}) è in pausa: lavora solo questa.', de: 'Die andere ({o}, {v}) pausiert: Nur diese arbeitet.' },
+    cp_retrait: { fr: 'Cette VRM est en pause : retire-la.', en: 'This VRM is paused: remove it.', es: 'Esta VRM está en pausa: quítala.', it: 'Questa VRM è in pausa: rimuovila.', de: 'Diese VRM pausiert: Entferne sie.' },
+    cp_retrait_s: { fr: 'L’autre ({o}, {v}) travaille seule.', en: 'Only the other one ({o}, {v}) works.', es: 'Solo trabaja la otra ({o}, {v}).', it: 'Lavora solo l’altra ({o}, {v}).', de: 'Nur die andere ({o}, {v}) arbeitet.' },
+    cp_main: { fr: 'installée à la main', en: 'installed by hand', es: 'instalada a mano', it: 'installata a mano', de: 'manuell installiert' },
+    cp_b: { fr: 'Ouvrir les extensions', en: 'Open extensions', es: 'Abrir las extensiones', it: 'Apri le estensioni', de: 'Erweiterungen öffnen' },
     c_maj_b: { fr: 'Mettre à jour', en: 'Update', es: 'Actualizar', it: 'Aggiorna', de: 'Aktualisieren' },
     c_maj_depassee: { fr: 'Extension dépassée · mise à jour nécessaire', en: 'Extension out of date · update needed', es: 'Extensión desfasada · hay que actualizar', it: 'Estensione superata · aggiornamento necessario', de: 'Erweiterung veraltet · Update nötig' },
     // (28 déc., relecture Web Store) les textes de « Réparer », du rapport et de la connexion, écrits en dur en français jusqu'ici.

@@ -40,7 +40,9 @@ const MIME = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css
 const repondre = async (pg, oui) => { try { await pg.waitForSelector('[data-confirmation]', { timeout: 10000 }); const t = await pg.evaluate(() => document.querySelector('[data-confirmation]').innerText); await pg.waitForTimeout(300); if (oui) await pg.click('[data-confirmer-ok]'); else await pg.keyboard.press('Escape'); return t; } catch (_) { return ''; } };
 let ko = 0, ok = 0;
 const dit = (c, m, d) => { if (c) ok++; else ko++; console.log((c ? '  ✅ ' : '  ❌ ') + m + (d && !c ? ' — ' + String(d).slice(0, 220) : '')); };
-const essaie = async (nom, f) => { try { await f(); } catch (e) { dit(false, nom, String(e && e.message || e).split('\n')[0].slice(0, 200)); } };
+// Chaque scène repart d'une minute neuve : le vrai api/compte.js limite un vendeur à 60 demandes par minute, le banc en fait une semaine en deux.
+let debits = { _viderDebits() {} };
+const essaie = async (nom, f) => { debits._viderDebits(); try { await f(); } catch (e) { dit(false, nom, String(e && e.message || e).split('\n')[0].slice(0, 200)); } };
 
 // ── Les personnes (inventées) ────────────────────────────────────────────────
 const A = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', Bu = 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb';
@@ -239,6 +241,7 @@ const deborde = (pg) => pg.evaluate(() => document.documentElement.scrollWidth -
 const secretsDans = (s, autre) => [autre, USERS[autre].email, USERS[autre].login].filter((x) => s.includes(x));
 
 (async () => {
+  debits = await import('file://' + path.join(RACINE, 'api', '_lib', 'debit-vendeur.js'));
   try { compte = (await import('file://' + path.join(RACINE, 'api', 'compte.js'))).default; }
   catch (e) { console.log('❌ api/compte.js ne se charge pas : ' + e.message); process.exit(1); }
   await new Promise((res, rej) => { srv.once('error', rej); srv.listen(PORT, res); }).catch((e) => { console.log('❌ le port ' + PORT + ' est pris (' + e.code + ')'); process.exit(1); });
@@ -323,7 +326,7 @@ const secretsDans = (s, autre) => [autre, USERS[autre].email, USERS[autre].login
       await aller(pgA);
       dit(await attr(pgA, '[data-cm-accomp-a-valider]', 'data-cm-accomp-a-valider') === '1', 'la demande attend SA validation (« 1 à valider »)');
       const coul = await pgA.$eval('[data-cm-accomp-a-valider]', (e) => getComputedStyle(e).color);
-      dit(/255, 179, 64|178, 80, 0/.test(coul), 'en ambre : un geste à faire (§7)', coul);
+      dit(/124, 201, 206/.test(coul), 'à faire = l’accent teal, seul (§7 : plus d’orange depuis le 23 nov.)', coul);
       await capture(pgA, '3-demande-1512-sombre');
       await pgA.click('[data-cm-accomp-accepter]');
       await pgA.waitForSelector('[data-cm-accomp-membre]', { timeout: 8000 });
@@ -334,10 +337,36 @@ const secretsDans = (s, autre) => [autre, USERS[autre].email, USERS[autre].login
       await pgA.click('.vrm-cm-feuille .vrm-cm-x');
     });
 
+    // (31 déc., revue) Fermer et quitter : la feuille de VRM, AU-DESSUS de tout, jamais la boîte du navigateur ; « non » ne touche à rien.
+    // Le LIEN reste dans l'adresse : au rechargement, la feuille « Tu es déjà membre » se rouvre — on la ferme, comme lui.
+    const dejaMembre = async (pg) => { await pg.waitForTimeout(1500); const x = await pg.$('.vrm-cm-feuille .vrm-cm-x'); if (x) { await x.click(); await pg.waitForTimeout(400); } };
+    console.log('\n── Fermer, quitter : la feuille de VRM');
+    const demander = async (pg, bouton, nom) => {
+      let native = 0; const vu = (d) => { native++; d.dismiss().catch(() => {}); };
+      pg.on('dialog', vu);
+      const etatBase = () => JSON.stringify([B.groupes.map((g) => [g.id, !!g.ferme, g.code]), B.membres]);
+      const avant = etatBase();
+      await pg.click(bouton);
+      await pg.waitForSelector('[data-confirmation]', { timeout: 15000 });
+      await pg.waitForTimeout(700);
+      const e = await pg.evaluate(() => { const b = document.querySelector('[data-confirmer-ok]'), r = b.getBoundingClientRect(), x = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2); return { dessus: !!(x && b.contains(x)), mot: b.innerText.trim(), texte: document.querySelector('[data-confirmation]').innerText.slice(0, 160) }; });
+      await capture(pg, '3b-' + nom);
+      await pg.keyboard.press('Escape'); await pg.waitForTimeout(600);
+      dit(e.dessus && native === 0 && /\?/.test(e.texte), nom + ' : demandé dans la feuille de VRM, touchable, aucune boîte du navigateur', JSON.stringify({ ...e, native }));
+      dit(avant === etatBase() && !(await pg.$('[data-confirmation]')), nom + ' : Échap ne touche à rien');
+      pg.off('dialog', vu);
+    };
+    await essaie('fermer un groupe', async () => {
+      await pgA.click('[data-cm-accomp-plus]'); await pgA.waitForSelector('[data-cm-accomp-fermer]', { timeout: 8000 });
+      await demander(pgA, '[data-cm-accomp-fermer]', 'fermer');
+      await recharger(pgA); await aller(pgA);
+    });
+    await essaie('quitter un groupe', async () => { await recharger(pgB); await aller(pgB); await dejaMembre(pgB); await demander(pgB, '[data-cm-accomp-quitter]', 'quitter'); });
+
     console.log('\n── Bruno partage ses chiffres (390 sombre)');
     await essaie('chiffres', async () => {
       await recharger(pgB);
-      await aller(pgB);
+      await aller(pgB); await dejaMembre(pgB);
       await pgB.click('[data-cm-accomp-niveau="chiffres"]');
       await pgB.waitForFunction(() => document.querySelector('[data-cm-accomp-niveau="chiffres"]')?.checked, null, { timeout: 5000 });
       await pgB.waitForFunction(() => document.querySelector('[data-cm-accomp-publie="oui"]'), null, { timeout: 10000 }).catch(() => {});
@@ -415,7 +444,7 @@ const secretsDans = (s, autre) => [autre, USERS[autre].email, USERS[autre].login
       await pgA.click('[data-cm-accomp-retirer]');
       await pgA.waitForSelector('[data-cm-accomp-aucun-membre]', { timeout: 5000 });
       dit(B.membres[0].statut === 'retire', 'Retirer ⇒ il n’est plus membre');
-      await recharger(pgB); await aller(pgB);
+      await recharger(pgB); await aller(pgB); await dejaMembre(pgB);
       dit(await attr(pgB, '[data-cm-accomp-rejoint]', 'data-statut') === 'retire' && /Retiré par le créateur/.test(await texte(pgB)), 'Bruno le voit (« Retiré par le créateur »)');
       const restes = await pgB.$$eval('[data-cm-accomp-niveau]', (e) => e.map((x) => (x.closest('[data-cm-accomp-rejoint],[data-cm-accomp-feuille]') || {}).outerHTML?.slice(0, 160)));
       dit(restes.length === 0, 'et ne peut plus rien partager', JSON.stringify(restes));

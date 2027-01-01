@@ -3,8 +3,8 @@
 // (src/fichePaire.js) l'a lu PAR IDENTITÉ. Une étape lue : à l'encre, pastille
 // pleine. Pas su : « — » et la raison. Pas (encore) arrivée : grisée — jamais
 // inventée. Aucune couleur (§7) sauf le rouge de deux paires sous ce N° (§5).
-import { filtrerVisibles, plateformeCachee } from './plateformesVisibles.js';
-import { useCalculsOuverts, ChiffreFerme } from './abonnement/ChiffreFerme.jsx';   // (23 déc.) « ni les analyses » : la courbe hors offre
+import { filtrerVisibles, plateformeCachee, nommeCachee, sansNomCache } from './plateformesVisibles.js';
+import { useCalculsOuverts, useSommes, ChiffreFerme } from './abonnement/ChiffreFerme.jsx';   // (23 déc.) « ni les analyses » : la courbe hors offre
 import React from 'react';
 import { MQ_ORDINATEUR } from './coque.js';   // (17 déc., tablette) LA règle de coque, src/coque.js
 import { montant } from './format.js';
@@ -17,6 +17,8 @@ import { escalierPrix, eurosPrix } from './historiquePrix.js';
 import { motsInsecables } from './motsInsecables.jsx';
 import { tr, localeCourante } from './i18n/index.js';
 import { MarqueSite } from './plateformes/MarqueSite.jsx';   // (15 nov., verre 2) la ligne par site ; (15 déc.) la marque unique
+import { OFFRE_CIBLE_CALCULS } from './abonnement/calculsOffre.js';
+import { cleNomOffre } from './abonnement/offresInclus.js';
 import { BeneficeArticleDetail } from './BeneficeArticle.jsx';   // (15 nov., lot argent-plus) le bénéfice réel, frais du site inclus
 import { poserSlot } from './ficheLigne.js';
 import LigneDeTemps, { OngletsFiche, useVueFiche, useLigneDeTemps, lignesFrise } from './paireHistoire/LigneDeTemps.jsx';
@@ -76,10 +78,11 @@ const quand = (iso) => {
 
 // (3 nov.) Une ligne d'événement de la chronologie : sa date LUE (sinon « — »),
 // son texte, sa preuve, son lien.
+const sansSiteCache = (t) => sansNomCache(t, tr('je.q.autreSite'));
 const Evenement = ({ ev }) => (
   <li className="vrm-fp-ev" data-fiche-ev={ev.cle} data-fiche-ev-date={ev.at || ''} data-fiche-tx={ev.tx || undefined}>
     {ev.at ? <time dateTime={ev.at}>{quand(ev.at)}</time> : <span className="vrm-fp-ev-sansdate">—</span>}
-    <span className="vrm-fp-ev-txt">{ev.lien ? <a href={ev.lien} target="_blank" rel="noopener noreferrer">{ev.texte}</a> : ev.texte}{ev.preuve ? <small data-fiche-preuve={ev.preuve} hidden/> : null}</span>
+    <span className="vrm-fp-ev-txt">{ev.lien && !nommeCachee(ev.texte) ? <a href={ev.lien} target="_blank" rel="noopener noreferrer">{ev.texte}</a> : sansSiteCache(ev.texte)}{ev.preuve ? <small data-fiche-preuve={ev.preuve} hidden/> : null}</span>
   </li>
 );
 
@@ -181,6 +184,9 @@ const ICONE_TUILE = { note: 'pencil', photos: 'camera', certificat: 'doc', prix:
 const ATTRS_TUILE = { prix: { 'data-fiche-prix': '' }, publier: { 'data-fiche-publier-ailleurs': '' }, republier: { 'data-fiche-republier': '' }, dupliquer: { 'data-fiche-dupliquer': '' } };
 
 export default function FichePaire({ owner = '', p, etat = null, histoNum = null, lecture = false, num, onFermer, onRetour, onBordereau, onPrix, onPrixAchat = null, onDupliquer, onPublierAilleurs, onRepublier = null, onSource, neuve = null, onCopier, Photo, Icon, note = null, plus = null, sites = null, sitesManques = undefined, sitesAutres = null, sitesPasLus = undefined, sitesMontres = null, onPublierSur = null, taille: tailleLue = '', photos = null, edits = null, calculMini = null, achatParNum = null, siVendue = null, relier = null, achatRelie = null, onRelierAchat = null, ligne = null, ligneRes = null, onChoisirNum = null, extraTemps = null, outilsIdees = null , forfait = null, coutVente = null, retraits = null, facture = null, perso = null, partout = null, offresAuto = null, nePasToucher = null }) {
+  // (1er janv. 2027) LE BÉNÉFICE D'UN ARTICLE EST UN CALCUL (« ni les calculs qui vont avec », calculsOffre.js) : Ventes le mettait sous cadenas, sa fiche le
+  // montrait au Gratuit. Montré seulement quand l'offre est LUE et l'ouvre.
+  const sommesFiche = useSommes(owner);
   const calculsOuverts = useCalculsOuverts();   // (23 déc.) gratuit et 9,99 € : la courbe (vues, favoris) est une analyse
   const [vueFiche, setVueFiche] = useVueFiche();
   const slotCtx = React.useCallback((el) => poserSlot('contexte', el), []);
@@ -241,7 +247,8 @@ export default function FichePaire({ owner = '', p, etat = null, histoNum = null
   // (1er janv. 2027) Un site caché (Leboncoin, Vestiaire : 30 déc.) n'a pas de rangée ; la situation de l'article, elle, le compte toujours
   // (vendu là-bas ⇒ jamais « Publier » ailleurs).
   if (A) A.rangeesSites = filtrerVisibles(A.rangeesSites);
-  const r = A ? A.p.resume : null;
+  if (A && sommesFiche !== 'oui') A.faits = (A.faits || []).map((f) => (f.cle === 'benefice' || f.cle === 'si-vendue' ? { ...f, cents: null, partiel: false, brut: '', raison: sommesFiche === 'non' ? 'fd.r.horsOffre' : '' } : f));
+  const r = A ? (sommesFiche === 'oui' || !A.p.resume ? A.p.resume : { ...A.p.resume, detail: null }) : null;
   const r0 = r;
   const faits = A ? A.faits : [];
   // (29 nov., idees-29) LA CALCULETTE DU PRIX MINI : seulement quand la ligne « Prix mini » est vide et se tape ici (jamais écrasé),
@@ -355,7 +362,7 @@ export default function FichePaire({ owner = '', p, etat = null, histoNum = null
           <span className="vrm-fp-pastille" aria-hidden="true">{I(ICONE[e.cle] || 'info', 17)}</span>
           <span className="vrm-fp-txt">
             <span className="vrm-fp-ligne1"><b>{e.titre}</b>{e.date ? <time className="vrm-fp-date" dateTime={e.date}>{quand(e.date)}</time> : null}</span>
-            {e.lignes ? e.lignes.map((l, j) => <span key={j} className="vrm-fp-detail" data-fiche-ligne={l.site} data-fiche-tx={l.tx || undefined}>{l.texte}{l.date && e.cle === 'vente' && e.lignes.length > 1 ? ` · ${quand(l.date)}` : ''}</span>) : null}
+            {e.lignes ? e.lignes.map((l, j) => <span key={j} className="vrm-fp-detail" data-fiche-ligne={l.site} data-fiche-tx={l.tx || undefined}>{sansSiteCache(l.texte)}{l.date && e.cle === 'vente' && e.lignes.length > 1 ? ` · ${quand(l.date)}` : ''}</span>) : null}
             {e.cle === 'prix' && Array.isArray(e.serie) && e.serie.length > 1 ? <EscalierPrix points={e.serie}/> : null}
             {e.evenements && e.evenements.length ? <ul className="vrm-fp-evs">{e.evenements.map((ev, j) => <Evenement key={j} ev={ev}/>)}</ul> : null}
             {e.detail ? <span className="vrm-fp-detail">{e.etat === 'passu' ? <>— <span data-fiche-raison="">{e.detail}</span></> : e.detail}</span> : null}
@@ -396,8 +403,8 @@ export default function FichePaire({ owner = '', p, etat = null, histoNum = null
         </>}
       {/* (21 nov., lot rentabilite — choix n° 41) Une VENTE sans N° relié garde son coût réel : la fiche de CETTE vente (son prix
           d'achat noté, ses frais), par la règle du bénéfice (`beneficeArticle`, posé par Ventes) — ligne par ligne, puis le forfait. */}
-      {ctx === 'vente' && coutVente ? <BeneficeArticleDetail detail b={coutVente}/> : null}
-      {ctx === 'vente' && coutVente && forfait && (coutVente.detailFrais || []).some((l) => l.cle === 'emballage' && (l.src === 'aucun' || l.src === 'forfait')) ? forfait : null}
+      {ctx === 'vente' && coutVente ? (sommesFiche === 'oui' ? <BeneficeArticleDetail detail b={coutVente}/> : sommesFiche === 'non' ? <ChiffreFerme attrs={{ 'data-benef-ferme': '' }}/> : null) : null}
+      {ctx === 'vente' && coutVente && sommesFiche === 'oui' && forfait && (coutVente.detailFrais || []).some((l) => l.cle === 'emballage' && (l.src === 'aucun' || l.src === 'forfait')) ? forfait : null}
     </Herite>
   ) : null;
   const T = {
@@ -406,7 +413,7 @@ export default function FichePaire({ owner = '', p, etat = null, histoNum = null
     pourquoi: tr('fd.pourquoi'),
     lecture: tr('fiche.lecture'), datePasSue: tr('lt.datePasSue'), friseVide: tr('fd.frise.vide'), friseDouble: tr(motsVendeur().noms === 'paires' ? 'lt.double' : 'lt.double.art'),   // (24 nov.) « Pourquoi ? » sous une ligne d'état « pas su »
     agrandir: tr('fd.photo.agrandir'), voirPhotos: (n) => tr('fd.photo.voirN', { n }), sansTitre: tr('fiche.sansTitre'), titre: motsInsecables(titre),
-    etat: (e) => tr(e.court, e.vars), libelle: (k) => tr(k), raison: (k) => tr(k), site: (s) => NOM_SITE_FD[s] || s, pasLus: (s) => tr('fd.sites.pasLus', { sites: s }),
+    etat: (e) => tr(e.court, e.vars), libelle: (k) => tr(k), raison: (k) => (k === 'fd.r.horsOffre' ? tr('calculs.inclusCourt', { offre: tr(cleNomOffre(OFFRE_CIBLE_CALCULS)) }) : tr(k)), site: (s) => NOM_SITE_FD[s] || s, pasLus: (s) => tr('fd.sites.pasLus', { sites: s }),
     // (21 nov., fiche-sites) L'état de CHAQUE site (src/ficheSites.js) : la date de vente est dans sa colonne, l'état ne la redit pas.
     etatSite: (s) => (['attente', 'corriger', 'refusee'].includes(s.etat) ? tr('vcmod.' + s.etat) : s.etat === 'vendue' ? tr('fd.sites.vendue') : s.etat === 'en-ligne' ? tr('fd.sites.enLigne') : s.etat === 'publiee' ? tr('fd.sites.publiee') : s.etat === 'en-pause' ? tr('fd.sites.enPause') : s.etat === 'hors-ligne' ? tr('fd.sites.horsLigne') : s.etat === 'verification' ? tr('fd.sites.verification') : s.etat === 'masquee' ? tr('fd.sites.masquee')
       : s.etat === 'pas-revue' ? (s.jours != null && s.jours >= 1 ? tr('fd.sites.pasRevueJ', { n: s.jours }) : tr('fd.sites.pasRevue')) : s.etat === 'retiree' ? tr('fd.sites.retiree')

@@ -109,7 +109,9 @@ const places = (v) => v.filter((x) => (decodeURIComponent(x.url).match(/my_order
     const B = await import(pathToFileURL(path.join(RACINE, 'src/baseDouce.js')).href); let t = 1e6, casse = true, n = 0; const dits = [];
     const b = B.creerBaseDouce(async () => { n++; return new Response('[]', { status: casse ? 522 : 200 }); }, 'https://b.t', { maintenant: () => t, alea: () => 0.5, dire: (x) => dits.push(x) });
     const g = () => b.fetch('https://b.t/rest/v1/app_data?id=eq.x&select=id').catch(() => null); for (let i = 0; i < 60; i++) { await g(); t += 1000; }
-    dit(n <= 12 && dits.filter(Boolean).length === 1, 'D4 app : une minute de panne, 12 lectures au plus, dit UNE fois', { n, dits }); casse = false; t += 200000; await g(); dit(dits.at(-1) === false && (await g()) !== null, 'D5 app : elle repart seule');
+    dit(n <= 12 && dits.filter(Boolean).length === 1, 'D4 app : une minute de panne, 12 lectures au plus, dit UNE fois', { n, dits }); 
+    { const avant = n; const r = await b.fetch('https://b.t/rest/v1/app_data?select=id&id=eq.__sonde__&limit=1').catch((x) => x); dit(r && r.status === 522 && n === avant + 1, 'D6 app : la question « la base répond-elle ? » part même pendant la pause (retenue, un simple 429 passait pour « hors ligne »)', { status: r && r.status, parties: n - avant }); }
+    casse = false; t += 200000; await g(); dit(dits.at(-1) === false && (await g()) !== null, 'D5 app : elle repart seule');
     const bloc = (f) => { const s = fs.readFileSync(path.join(RACINE, f), 'utf8'); return s.slice(s.indexOf('// <tranches-regle>'), s.indexOf('// </tranches-regle>')); }, mot = (f) => /function motifIdExact[\s\S]*?\n\}/.exec(fs.readFileSync(f, 'utf8'))[0];
     dit(bloc('src/tranches.js') === bloc('vinted-sync-extension/background.js') && mot(path.join(RACINE, 'src/baseDouce.js')) === mot(path.join(RACINE, 'vinted-sync-extension/background.js')), 'E1 les deux copies (app, extension) sont identiques');
   } else dit(false, 'D4 l’app n’a aucune protection');

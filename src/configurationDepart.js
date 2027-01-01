@@ -49,7 +49,7 @@ export const ETAPES_CONFIGURATION = [
   { cle: 'numero', titre: 'Où est ton numéro ?', sous: 'Le numéro de rangement : il dit où est l’article (carton, étagère, bac…).' },
   { cle: 'affichage', titre: 'Quel VRM te ressemble ?', sous: 'Ça ne change que le menu. Aucun chiffre, aucune donnée.' },
   { cle: 'notifs', titre: 'Ce qui sonne sur ton téléphone', sous: 'Les notifications que tu veux recevoir.' },
-  { cle: 'recap', titre: 'Tout est prêt', sous: 'Voici ton VRM. Chaque choix se change dans Paramètres → Aide → Revoir les guides → Ma configuration.' },
+  { cle: 'recap', titre: 'Tout est prêt', sous: 'Voici ton VRM. Chaque choix se change dans Paramètres → Aide → Revoir les guides → Refaire ma configuration.' },
 ];
 export const etapesActives = (choix) => ETAPES_CONFIGURATION.filter((e) => !e.si || e.si(choix || {}));
 

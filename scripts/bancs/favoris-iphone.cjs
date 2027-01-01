@@ -130,8 +130,9 @@ async function jouer(W, mut) {
   if (veut('I7')) {
     W.poser({ offres: false }); const ctx = await contexte({}); let pg = await W.ouvrir(ctx); await pret(pg); await attendre(3000); const n0 = (await lire(pg)).filtres.tous; await pg.close();
     let libere; W.SCENE.tenir = new Promise((r) => { libere = r; });
-    pg = await W.ouvrir(ctx); const vu = await W.attendreQue(pg, () => (document.querySelectorAll('[data-vfi-rangee]').length > 5 ? 1 : null), null, 25000); const v = await lire(pg);
-    dit(vu && v && v.filtres.tous === n0 && !v.rangees.some((r) => r.fil === 'part'), 'I7', 'rouvert : la liste gardée se voit AVANT toute réponse, sans rien promettre', { vu, n: v && v.filtres, n0 });
+    // (1er janv.) La copie d'écran générale (src/CopieEcran.jsx, annoncée comme telle) passe d'abord : c'est la liste VIVANTE qui est jugée ici, serveur toujours tenu.
+    pg = await W.ouvrir(ctx); const vu = await W.attendreQue(pg, () => (!document.querySelector('[data-copie-ecran] [data-vfi-rangee]') && document.querySelectorAll('[data-vfi-rangee]').length > 5 ? 1 : null), null, 25000); const v = await lire(pg);
+    dit(vu && v && v.filtres.tous === n0 && !v.rangees.some((r) => r.fil === 'part'), 'I7', 'rouvert : la liste gardée se voit AVANT toute réponse, sans rien promettre', { vu, part: v && v.rangees.filter((r) => r.fil === 'part').slice(0, 2), n: v && v.filtres, n0 });
     if (!mut) { W.SCENE.panne = true; libere(); await W.attendreQue(pg, () => (/\d\d:\d\d/.test((document.querySelector('.vfi-pied') || {}).innerText || '') ? 1 : null), null, 9000); const p = await lire(pg); await photo(pg, 'panne'); dit(p.rangees.length > 5 && /\d\d:\d\d/.test(p.pied), 'I7', 'lecture en panne : la liste reste, l\'heure de SA lecture est dite', p.pied); } else libere();
     await ctx.close();
   }

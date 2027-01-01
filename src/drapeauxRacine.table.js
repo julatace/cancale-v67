@@ -146,5 +146,8 @@ export const DRAPEAUX = [ { "m": "d1", "a": ".vrm-main", "s": ".vrm-sel-barre" }
  { "m": "d144", "a": ".n-arg-recu-ligne", "s": ">.n-agv-obj" },
  { "m": "d145", "a": ".n-vide", "s": ">.n-vide-action" },
  { "m": "d146", "a": ".vfp", "s": "[data-fp-raison=\"connexion\"]" },
- { "m": "d147", "a": ".n-v4a-tete2", "s": ">[data-arg-recu-liste]" }
+ { "m": "d147", "a": ".n-v4a-tete2", "s": ">[data-arg-recu-liste]" },
+ { "m": "d148", "a": ".vrm-tache", "s": ".ebf" },
+ { "m": "d149", "a": ".v4st", "s": "[data-v4-vide=\"stock\"]" },
+ { "m": "d150", "a": ".v4st", "s": ".n-v4-os" }
 ];

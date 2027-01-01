@@ -50,9 +50,10 @@ export function BandeEtape({ etape = '', fait = null, total = null, fini = false
   return (
     <span className={`mv-bande ${className}`.trim()} data-mv-bande="" data-mv-etat={fini ? 'fait' : 'cours'} data-mv-part={part == null ? (fini ? '1' : 'cours') : part.toFixed(3)}
       role="status" aria-live="polite" style={{ '--mv-part': fini ? 1 : part == null ? 0 : part }} {...attrs}>
-      {fini ? <Coche taille={18}/> : <span className="mv-bande-point" aria-hidden="true"/>}
-      {sansNom ? <span/> : <span className="mv-bande-nom" data-mv-etape="">{etape || (fini ? tr('mv.fini') : tr('mv.enCours'))}</span>}
-      {connu ? <span className="mv-bande-compte" data-mv-compte={`${f}/${m}`}><Roule valeur={f}/>{' '}{tr('mv.sur', { m })}</span> : <span/>}
+      {/* (1er janv.) `sansNom` : la phrase à côté dit déjà « 1/4 envoyés » ⇒ le fil seul, le nombre ne s'écrit pas une 2e fois (§7). */}
+      {sansNom ? null : fini ? <Coche taille={18}/> : <span className="mv-bande-point" aria-hidden="true"/>}
+      {sansNom ? null : <span className="mv-bande-nom" data-mv-etape="">{etape || (fini ? tr('mv.fini') : tr('mv.enCours'))}</span>}
+      {sansNom ? null : connu ? <span className="mv-bande-compte" data-mv-compte={`${f}/${m}`}><Roule valeur={f}/>{' '}{tr('mv.sur', { m })}</span> : <span/>}
       <span className="mv-bande-fil" aria-hidden="true"><i/></span>
     </span>
   );

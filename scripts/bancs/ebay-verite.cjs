@@ -53,10 +53,12 @@ const api = (u, req) => {
     await aller('/?tab=plat_ebay&section=ventes');
     await pg.waitForFunction(() => { const x = document.querySelector('[data-vq-case="annulees"]'), y = document.querySelector('[data-vq-case="envoyer"]'); return x && y && x.getAttribute('data-colis-onglet-n') && y.getAttribute('data-colis-onglet-n'); }, null, { timeout: 90000 }).catch(() => {});
     const cases = await pg.evaluate(() => Object.fromEntries([...document.querySelectorAll('[data-vq-case]')].filter((x) => x.getClientRects().length).map((x) => [x.getAttribute('data-vq-case'), x.getAttribute('data-colis-onglet-n')])));
-    ligne(`${W} Commandes · À expédier`, cases.envoyer === '' ? null : cases.envoyer, B.NOMBRES.envoyer); ligne(`${W} Commandes · Annulées`, cases.annulees === '' ? null : cases.annulees, B.NOMBRES.annulees); await cap('commandes');
+    ligne(`${W} Commandes · À expédier`, cases.envoyer === '' ? null : cases.envoyer, B.NOMBRES.envoyer); ligne(`${W} Commandes · Annulées`, cases.annulees === '' ? null : cases.annulees, B.NOMBRES.annulees);
+    { const tx = await pg.evaluate(() => (document.querySelector('.vrm-main') || {}).innerText || ''); dit(/N° à vérifier/.test(tx) && !/N°\s?30\b/.test(tx), `${W} référence VRM-30, date de publication jamais lue : « N° à vérifier », jamais le 30`, tx.slice(0, 300)); }
+    await cap('commandes');
     await aller('/?tab=plat_ebay&section=annonces');
-    await pg.waitForFunction(() => /Toutes\s*\d+/.test((document.querySelector('.vrm-main') || { innerText: '' }).innerText), null, { timeout: 60000 }).catch(() => {});
-    const an = await pg.evaluate(() => ((document.querySelector('.vrm-main') || {}).innerText || '')); ligne(`${W} Annonces eBay · nombre`, nb((/Toutes\s*(\d+)/.exec(an) || [])[1]), 3);
+    await pg.waitForFunction(() => /Annonce 3\b/.test((document.querySelector('.vrm-main') || { innerText: '' }).innerText), null, { timeout: 60000 }).catch(() => {});
+    const an = await pg.evaluate(() => ((document.querySelector('.vrm-main') || {}).innerText || '')); ligne(`${W} Annonces eBay · nombre`, new Set(an.match(/Annonce [123]\b/g) || []).size || null, 3);
     }
     if (P('stats')) {
     // Statistiques eBay : le mur (depuis le début), puis la vue Argent sur chaque période.
