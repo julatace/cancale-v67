@@ -51,9 +51,14 @@ const jours7 = (j) => { const t = Date.parse(j + 'T12:00:00Z'), lundi = t - ((ne
           if (k < '2027') egal(`${q} Cotisations ${k} · 2026 : tout se déclare, type su ou pas`, g && g.c, vrai.declarer(k));
           else if (vrai.recu(k)) dit(g && /—/.test(g.t) && !/(^|\D)0,00\s?€/.test(g.t.split('\n').slice(0, 4).join(' ')), `${q} Cotisations ${k} · type pas lu : « — », jamais « 0,00 € » à déclarer`, g && g.t.replace(/\n+/g, '|'));
         }
-        await toucher('[data-cot-declarer],[data-cot-bouton]'); await pg.waitForTimeout(1200);
-        const d = await pg.evaluate(() => { const e = [...document.querySelectorAll('[data-dg-ca]')].find((x) => x.getClientRects().length); return e ? { eur: e.getAttribute('data-eur'), t: e.innerText } : null; });
-        if (d && ym >= '2027') dit(d.eur !== '0', `${q} Le pas-à-pas ne dit jamais « 0,00 € » à recopier`, JSON.stringify(d));
+        // Le pas-à-pas « Déclarer », sur le mois de 2027 : c'est là que le montant se recopie.
+        if (ym >= '2027') {
+          await aller('argent_declarer'); await lire('[data-cot-periode]', 'data-cot-periode'); await require('./_cotisations.cjs').ouvrirPas(pg, { attendre: 25000 }).catch(() => {});
+          const D = () => pg.evaluate(() => { const e = document.querySelector('[data-dg-ca]'), p = document.querySelector('[data-dg-periode]'), x = document.querySelector('[data-echeance-ca]'); return e ? { ca: e.getAttribute('data-dg-ca'), per: p && p.getAttribute('data-dg-periode'), verif: (document.querySelector('[data-precompte-averifier]') || { getAttribute: () => null }).getAttribute('data-precompte-averifier'), ech: x && x.getAttribute('data-echeance-ca'), t: e.innerText } : null; });
+          await pg.waitForFunction(() => document.querySelector('[data-dg-ca]'), null, { timeout: 15000 }).catch(() => {}); await pg.waitForTimeout(1000); const d = await D();
+          if (d && d.per && d.per >= '2027') dit(d.ca === '' && Number(d.verif) === vrai.recu(d.per) && !/0,00/.test(d.t) && d.ech !== '0', `${q} pas-à-pas ${d.per} · type pas lu : « — » et ${vrai.recu(d.per)} c à vérifier, jamais « 0,00 € »`, JSON.stringify(d));
+          else if (d) egal(`${q} pas-à-pas ${d.per} · 2026 se déclare en entier`, d.ca, vrai.declarer(d.per)); else dit(false, `${q} le pas-à-pas s'ouvre`);
+        }
       } catch (e) { dit(false, `${q} s'exécute`, e.message); }
       await pg.context().close().catch(() => {}); continue;
     }
