@@ -20,14 +20,14 @@ const DESSINS = {
 };
 // Décalage optique vertical (en part de la hauteur de la boîte), mesuré une fois sur l'encre par Chromium.
 const OPTIQUE = {};
-function svg(taille, { dessin = 'mot', part = 0.72, rayon = 0.22, plein = false } = {}) {
-  const d = DESSINS[dessin], [vx, vy, vw, vh] = d.vb;
-  const w = taille * part, h = w * vh / vw;
+function svg(taille, { dessin = 'mot', part = 0.72, rayon = 0.22, plein = false, marge = 0 } = {}) {
+  const d = DESSINS[dessin], [vx, vy, vw, vh] = d.vb, tuile = taille - 2 * marge;
+  const w = tuile * part, h = w * vh / vw;
   const x = (taille - w) / 2, y = (taille - h) / 2 + (OPTIQUE[dessin] || 0) * h;
-  const rx = plein ? 0 : taille * rayon;
+  const rx = plein ? 0 : tuile * rayon;
   const clip = d.clip ? `<clipPath id="c"><path d="${d.clip}"/></clipPath>` : '';
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${taille}" height="${taille}" viewBox="0 0 ${taille} ${taille}">${clip ? `<defs>${clip}</defs>` : ''}`
-    + `<rect width="${taille}" height="${taille}" rx="${rx.toFixed(2)}" fill="${NOIR}"/>`
+    + `<rect${marge ? ` x="${marge}" y="${marge}"` : ''} width="${tuile}" height="${tuile}" rx="${rx.toFixed(2)}" fill="${NOIR}"/>`
     + `<svg x="${x.toFixed(3)}" y="${y.toFixed(3)}" width="${w.toFixed(3)}" height="${h.toFixed(3)}" viewBox="${vx} ${vy} ${vw} ${vh}">`
     + `<path fill="${BLANC}" fill-rule="evenodd"${d.clip ? ' clip-path="url(#c)"' : ''} d="${D}"/></svg></svg>`;
 }
@@ -45,7 +45,7 @@ const LISTE = [
   [EXT, 'icon-16.png', 16, { dessin: 'v', part: 0.7, rayon: 0.2 }],
   [EXT, 'icon-32.png', 32, { dessin: 'v', part: 0.62 }],
   [EXT, 'icon-48.png', 48, { part: 0.82 }],
-  [EXT, 'icon-128.png', 128, { part: 0.78 }],
+  [EXT, 'icon-128.png', 128, { part: 0.78, marge: 16 }],   // 1er janv. : la marge transparente demandée par Google (dessin de 96 px)
   [EXT, 'logo-vrm-96.png', 96, { part: 0.8 }],
   [EXT, 'logo-vrm.png', 192, { part: 0.8 }],
 ];
