@@ -51,7 +51,7 @@ export const NOUVEAUTES = Object.freeze([
   { id: 'classement-medailles', date: '2027-01-01', titre: 'Classement : un podium et des médailles', phrase: 'Les trois premiers sur leur marche, la suite en liste.', tab: 'communaute', pour: 'tous', mode: 'tous', sites: ['tous'] },
   { id: 'extension-en-clair', date: '2027-01-01', titre: 'L’extension : tout se voit d’un coup d’œil', phrase: 'Sur quel navigateur, quel compte, et ce que tu peux faire.', tab: 'extension', pour: 'tous', mode: 'tous', sites: ['extension'] },
   { id: 'ventes-recu-jour', date: '2027-01-01', titre: 'Terminées : l’argent compté le jour reçu', phrase: 'Une vente ancienne payée ce mois-ci compte enfin ce mois-ci.', tab: 'ventes', pour: 'tous', mode: 'tous', sites: ['vinted', 'ebay'] },
-  { id: 'ventes-retours-assembles', date: '2027-01-01', titre: 'Retours et litiges : une seule liste', phrase: 'Tu vois ce qui arrive, ce qui est là et ce qui attend.', tab: 'ventes', pour: 'tous', mode: 'tous', sites: ['vinted', 'ebay'] },
+  { id: 'ventes-retours-assembles', date: '2027-01-01', titre: 'Retours et litiges : une seule liste', phrase: 'Ce qui arrive, ce qui est là, ce qui attend.', tab: 'ventes', pour: 'tous', mode: 'tous', sites: ['vinted', 'ebay'] },
   { id: 'ventes-lot-une-ligne', date: '2027-01-01', titre: 'Ventes : un lot tient sur une ligne', phrase: 'Ses photos se superposent, ses articles remplacent le titre.', tab: 'ventes', pour: 'tous', mode: 'tous', sites: ['vinted'] },
   { id: 'lots-favoris-photos', date: '2027-01-01', titre: 'Favoris : les lots avec leurs photos', phrase: 'Chaque article sur sa ligne, le prix et « Envoyer » en dessous.', tab: 'favoris', pour: 'tous', mode: 'tous', sites: ['vinted'] },
   { id: 'scan-bordereaux-tous', date: '2027-01-01', titre: 'Scanner : Chronopost et Colissimo reconnus', phrase: 'Même de travers, même quand le colis est déjà parti.', tab: 'ventes', pour: 'tous', mode: 'tous', sites: ['tous'] },
@@ -270,7 +270,7 @@ export const NOUVEAUTES = Object.freeze([
   // (24 déc., etiquetage-depart) Un N° pour chaque article, neuf modèles au choix, modifiable au toucher (src/etiquetage/modeles.js).
   { id: 'etiquetage-modeles', date: '2026-12-24', titre: 'Un N° pour chaque article, à ton modèle', phrase: 'Neuf modèles ; touche un N° pour le changer.', tab: 'annonces', pour: 'tous', mode: 'tous', sites: ['vinted'], cible: '[data-ar-emplacement]' },
   // (24 déc., litiges-sites) Julien : « pour les ventes ET les achats, un côté litiges, dans chaque plateforme » ; « sur Kops, les bordereaux des retours ».
-  { id: 'litiges-par-site', date: '2026-12-24', titre: 'Retours et litiges dans chaque site', phrase: 'Ventes et Achats : date limite, geste, bordereau.', tab: 'achats', pour: 'tous', mode: 'tous', sites: ['vinted'], cible: '[data-lsi]' },
+  { id: 'litiges-par-site', date: '2026-12-24', titre: 'Retours et litiges dans chaque site', phrase: 'Ventes et Achats : date limite, geste, bordereau.', tab: 'ventes', pour: 'tous', mode: 'tous', sites: ['vinted'], cible: '[data-lsi]' },
   // (24 déc., barre-sites) Julien : « comme sur iPhone, des pastilles rouges avec un 1 » ; la surbrillance tient le temps de la visite.
   { id: 'pastilles-nouveautes', date: '2026-12-24', titre: 'Pastilles rouges : ce qui est nouveau', phrase: 'Touche l’onglet : tout le nouveau brille.', tab: 'journee', pour: 'tous', mode: 'tous', sites: ['tous'], cible: '[data-nav-nouveaux]' },
   // (24 déc., barre-sites) Julien : « un onglet Vinted en bas ; ça remplace les onglets ; en haut à gauche on revient ». Rien de mélangé.

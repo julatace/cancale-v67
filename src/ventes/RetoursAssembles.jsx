@@ -60,7 +60,7 @@ export default function RetoursAssembles({ rangs = [], litiges = [], passSu = ''
   const ouverte = choisie ? tous.find((x) => x.cle === choisie) || null : null, fermer = () => setChoisie('');
   if (!tous.length && !passSu && !manque.length) return null;
   return (
-    <section className="vra" data-vra={String(tous.length)} data-vr-groupe="ouvert" data-vr-n={String(rangs.length)} aria-label={tr('vr.titre')}>
+    <section className="vra" data-lsi={litiges.length === 1 ? litiges[0][0] + ':vente' : 'tous:vente'} data-lsi-etat={litiges.length ? (litiges.every(([, r]) => r && r.etat === 'lu') ? 'lu' : 'partiel') : undefined} data-vra={String(tous.length)} data-vr-groupe="ouvert" data-vr-n={String(rangs.length)} aria-label={tr('vr.titre')}>
       {litiges.map(([site, r]) => <Nouveautes key={site} site={site} fiches={(r && r.fiches) || []}/>)}
       {passSu ? <p className="vra-note" data-vr-passu="">{passSu}</p> : null}
       {manque.map(([site, r]) => <p key={site} className="vra-note" data-lsi-vide={r.etat} data-lsi-site={site}>{'— ' + tr(r.etat === 'jamais-vu' ? 'lsi.jamaisVu' : 'lsi.passu', { site: site === 'ebay' ? 'eBay' : site[0].toUpperCase() + site.slice(1) })}</p>)}
