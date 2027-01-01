@@ -7,6 +7,13 @@
 **Si Google t'affiche autre chose que ce qui est écrit ici, arrête-toi et envoie une capture à Claude.** Les noms des
 boutons peuvent changer un peu (le nom anglais est entre parenthèses).
 
+**Aie sous la main :**
+
+- une carte bancaire, pour les **5 $** de Google (une seule fois) ;
+- ton compte Google avec la **validation en deux étapes** activée : https://myaccount.google.com/security ;
+- l'e-mail et le mot de passe du **compte de test** (étape 1) ;
+- ton adresse professionnelle et ton téléphone.
+
 ---
 
 ## 1. Prépare tes affaires (5 min)
@@ -22,8 +29,6 @@ boutons peuvent changer un peu (le nom anglais est entre parenthèses).
   - Italien : [it/capture-1-accueil.png](https://github.com/julatace/cancale-v67/raw/main/docs/web-store/images/it/capture-1-accueil.png) (1280 × 800) · [it/capture-2-ventes.png](https://github.com/julatace/cancale-v67/raw/main/docs/web-store/images/it/capture-2-ventes.png) (1280 × 800) · [it/capture-3-annonces.png](https://github.com/julatace/cancale-v67/raw/main/docs/web-store/images/it/capture-3-annonces.png) (1280 × 800) · [it/capture-4-republication.png](https://github.com/julatace/cancale-v67/raw/main/docs/web-store/images/it/capture-4-republication.png) (1280 × 800) · [it/capture-5-acheteurs.png](https://github.com/julatace/cancale-v67/raw/main/docs/web-store/images/it/capture-5-acheteurs.png) (1280 × 800)
   - Allemand : [de/capture-1-accueil.png](https://github.com/julatace/cancale-v67/raw/main/docs/web-store/images/de/capture-1-accueil.png) (1280 × 800) · [de/capture-2-ventes.png](https://github.com/julatace/cancale-v67/raw/main/docs/web-store/images/de/capture-2-ventes.png) (1280 × 800) · [de/capture-3-annonces.png](https://github.com/julatace/cancale-v67/raw/main/docs/web-store/images/de/capture-3-annonces.png) (1280 × 800) · [de/capture-4-republication.png](https://github.com/julatace/cancale-v67/raw/main/docs/web-store/images/de/capture-4-republication.png) (1280 × 800) · [de/capture-5-acheteurs.png](https://github.com/julatace/cancale-v67/raw/main/docs/web-store/images/de/capture-5-acheteurs.png) (1280 × 800)
   - Range chaque langue dans son dossier : les noms sont les mêmes d'une langue à l'autre.
-- [ ] Ta validation en deux étapes Google est activée : https://myaccount.google.com/security
-- [ ] Une carte bancaire (5 $, une seule fois), ton adresse postale et ton téléphone.
 
 **Le compte de test pour Google.** Sur https://vrm.center, crée un compte avec une adresse à toi réservée à ça et un mot
 de passe neuf. Confirme l'e-mail. N'y relie aucun de tes vrais comptes. N'active pas la double vérification dessus.
@@ -433,8 +438,15 @@ Sign in at https://vrm.center with the demo account below (it holds no real data
 |---|---|
 | Paiement | gratuit à installer |
 | Achats intégrés (In-app purchases) | **Oui** : VRM propose des abonnements |
-| Visibilité | **Non répertoriée** (Unlisted) : seuls ceux qui ont le lien la trouvent. C'est ta décision du 15 décembre ; « Publique » la met dans la recherche |
+| Visibilité | **à toi de choisir**, voir juste dessous |
 | Régions | toutes |
+
+**La visibilité, au choix :**
+
+- **Non répertoriée** (Unlisted) : seuls ceux qui ont le lien peuvent la trouver et l'installer.
+- **Publique** (Public) : tout le monde la trouve dans la recherche du Chrome Web Store.
+
+Google l'examine dans les deux cas.
 
 → **Enregistrer le brouillon**.
 
@@ -451,7 +463,7 @@ Sign in at https://vrm.center with the demo account below (it holds no real data
 
 ## Ce qui a été vérifié chez Google
 
-Le 1er janvier 2027, dans les extraits de la documentation officielle donnés par la recherche (les pages entières étaient bloquées
+Le 1er janvier 2027, dans les extraits de la documentation officielle donnés par la recherche (les pages entières étaient bloquées, deux essais,
 depuis l'atelier de Claude) :
 
 - images : https://developer.chrome.com/docs/webstore/images

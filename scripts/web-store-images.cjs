@@ -46,7 +46,7 @@ const SCENES = [
   // ⚠️ En allemand et en italien, la colonne Prix des favoris (112 px, fixe) coupe « Angebot 81 € » : défaut du panneau signalé
   //    le 1er janv. Ces deux langues montrent la messagerie, qui se lit entièrement.
   { nom: 'capture-5-acheteurs', autre: { langues: ['de', 'it'], largeur: 880, hauteur: 560, aller: [onglet('messages')], cocher: null, haut: ['.tc6-seg', 0], marge: 8, bas: ['ul.rangs[data-messages] > li', 3], apres: 0 }, largeur: 980, hauteur: 512, aller: [onglet('messages'), onglet('favoris')], cocher: ['[data-fav-liste] > li input[type=checkbox]', 3], haut: ['.fav6-table', 0], marge: 10, bas: ['.carte', 0],
-    titre: { fr: 'Une offre à ceux qui aiment', en: 'Make an offer to interested buyers', es: 'Una oferta a cada interesado', it: 'Tutti i messaggi in un posto', de: 'Alle Nachrichten an einem Ort' } },
+    titre: { fr: 'Une offre à tes favoris', en: 'Make an offer to interested buyers', es: 'Una oferta a cada interesado', it: 'Tutti i messaggi in un posto', de: 'Alle Nachrichten an einem Ort' } },
 ];
 const EXEMPLE = { fr: 'Données d’exemple', en: 'Sample data', es: 'Datos de ejemplo', it: 'Dati di esempio', de: 'Beispieldaten' };
 

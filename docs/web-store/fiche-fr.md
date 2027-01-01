@@ -157,6 +157,6 @@ Sign in at https://vrm.center with the demo account below (it holds no real data
 ## 4. Onglet « Distribution »
 
 - **Paiements** : l'extension est gratuite à installer et **contient des achats intégrés : oui** (abonnements facultatifs, payés sur vrm.center).
-- **Visibilité** : **« Non répertoriée »** (décision de Julien, 15 déc.) — installable avec le lien seulement,
-  absente des recherches ; l'examen de Google est le même que pour une fiche publique.
+- **Visibilité** : au choix de Julien le jour du dépôt. « Non répertoriée » (avec le lien seulement, son choix du 15 déc.) ou
+  « Publique » (tout le monde la trouve). L'examen de Google a lieu dans les deux cas.
 - **Régions** : toutes.
