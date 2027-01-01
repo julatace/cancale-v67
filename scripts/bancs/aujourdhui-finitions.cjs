@@ -19,7 +19,7 @@ require('./_porte-banc.cjs');
 //    F1 l'écart du grand chiffre DIT à quoi il se compare (`.n-v4-sous-suite` non vide à côté du « ±N % ») ;
 //    F2 les deux cases du porte-monnaie s'écrivent dans le MÊME format (les deux avec centimes, ou les deux sans) ;
 //    F3 un disponible à 0 LU dit d'où vient le 0 (sa ligne `.n-v4-case-s` non vide) ; les deux cases gardent la même hauteur ;
-//    F4 la courbe dit au repos la valeur du dernier jour connu (`[data-v4-val-defaut]` : un montant en €, alignée à gauche sur le héros, 29 déc.) ;
+//    F4 la courbe dit au repos la valeur du dernier jour connu (`[data-v4-val-defaut]` : un montant en €, à droite) ;
 //    F5 une copie de l'écran prise dans la MINUTE même ne dit pas « Vu à <l'heure du téléphone> » (« Mise à jour… ») ;
 //    F6 « Créer une nouvelle annonce » (sous LE bouton) a la largeur du bouton.
 //    F7 (24 déc., semaine-alignee) la courbe sous « Vendu cette semaine » est la SEMAINE DU CALENDRIER : ses 7 jours = lundi → dimanche de
@@ -68,15 +68,14 @@ const lire = (o) => o.pg.evaluate(() => {
   if (d) { const rg = document.createRange(); rg.selectNodeContents(d); dr = rg.getBoundingClientRect(); }
   // (24 déc., semaine-alignee) le point d'encre du dernier jour connu : la valeur au repos se pose AU-DESSUS de lui (milieu de semaine
   // compris), plus forcément au bord droit.
-  const pd = fig ? fig.querySelector('.n-v4-point-dernier') : null; const px = pd ? pd.getBoundingClientRect().left : null;
+  // (31 déc.) des colonnes : le repère du dernier jour connu est SA colonne (`data-v4-dernier`), la valeur est centrée dessus.
+  const pd = fig ? fig.querySelector('[data-v4-dernier]') : null; const pq = pd ? pd.getBoundingClientRect() : null, px = pq ? pq.left + pq.width / 2 : null;
   return {
     ecart: g ? g.getAttribute('data-v4-ecart') : null, sous: g ? (g.querySelector('.n-v4-sous') || {}).textContent : '',
     suite: suite ? suite.textContent.replace(/\s+/g, ' ').trim() : '',
     cases,
     creer: (() => { const c = R.querySelector('[data-na-creer]'), b = R.querySelector('.n-v4-plein'); if (!c || !b) return null; const g = c.closest('.n-groupe') || c; const x = g.getBoundingClientRect(), y = b.getBoundingClientRect(); return { g: [Math.round(x.left), Math.round(x.right)], b: [Math.round(y.left), Math.round(y.right)] }; })(),
-    // (29 déc., capture de Julien : « 0 € aujourd’hui » flottait en retrait au-dessus du point du mardi) La valeur au repos part du BORD
-    // GAUCHE, alignée sur le texte du héros (`aligne`) — le point d'encre et la lettre allumée disent le jour. (Avant : « au-dessus de son point ».)
-    defaut: d ? { txt: d.textContent.replace(/\s+/g, ' ').trim(), aligne: !!(dr && g && Math.abs(dr.left - g.querySelector('.n-v4-lab').getBoundingClientRect().left) <= 2), px: px == null ? null : Math.round(px), texte: dr ? [Math.round(dr.left), Math.round(dr.right)] : null } : null,
+    defaut: d ? { txt: d.textContent.replace(/\s+/g, ' ').trim(), auPoint: !!(dr && px != null && px >= dr.left && px <= dr.right && dr.bottom <= pq.top + 1), px: px == null ? null : Math.round(px), texte: dr ? [Math.round(dr.left), Math.round(dr.right)] : null } : null,
   };
 });
 
@@ -85,8 +84,9 @@ const lireSemaine = (o) => o.pg.evaluate(() => {
   const R = document.querySelector('[data-v4-journee]'); if (!R) return null;
   const g = R.querySelector('[data-v2-bloc="chiffres"]'), f = R.querySelector('.n-v4-graphe'); if (!f) return { sansCourbe: true };
   const W = f.getBoundingClientRect();
-  const ligne = f.querySelector('svg path[stroke-width="2"]');
-  const xs = ligne ? [...String(ligne.getAttribute('d') || '').matchAll(/[ML]\s*(-?[\d.]+),/g)].map((m) => Number(m[1])) : [];
+  // (31 déc.) sept colonnes : ce qui est DESSINÉ (colonne du jour, silhouette de la semaine passée), par son rang mesuré à l'écran.
+  const rang = (e) => { const q = e.getBoundingClientRect(); return Math.round(((q.left + q.width / 2 - W.left) / W.width) * 7 - 0.5); };
+  const xs = [...f.querySelectorAll('[data-gs-colonne]')].map(rang), tous = [...f.querySelectorAll('[data-gs-colonne], [data-gs-avant]')].map((e) => (rang(e) * 346) / 6);
   const fr = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Paris', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
   const dow = new Date().getDay();
   const d = f.querySelector('[data-v4-val-defaut]');
@@ -96,7 +96,7 @@ const lireSemaine = (o) => o.pg.evaluate(() => {
     lettreOn: [...f.querySelectorAll('[data-v4-jour]')].findIndex((e) => e.classList.contains('on')), nLettres: f.querySelectorAll('[data-v4-jour]').length,
     points: [...f.querySelectorAll('[data-v4-point]')].map((e) => Number(e.getAttribute('data-v4-point'))),
     dernier: [...f.querySelectorAll('[data-v4-dernier]')].map((e) => Number(e.getAttribute('data-v4-dernier'))),
-    xMax: xs.length ? Math.max(...xs) : null, nX: xs.length, largeurSvg: 346,
+    xMax: tous.length ? Math.max(...tous) : null, nX: xs.length, largeurSvg: 346,
     vendu: g ? g.getAttribute('data-v4-vendu') : null, chiffres: g ? g.getAttribute('data-v2-chiffres') : null, manque: g ? g.getAttribute('data-v4-manque') : null,
     jourParis: fr, dow, defaut: d ? d.textContent.replace(/\s+/g, ' ').trim() : '', large: Math.round(W.width),
   };
@@ -124,7 +124,7 @@ async function f7(nav) {
     dire(String(e.auj) === String(iAuj) && e.lettreOn === iAuj && e.nLettres === 7, `${v} · F7b la lettre allumée est aujourd'hui (allumée ${e.lettreOn}, attendue ${iAuj}, ${e.nLettres} lettres)`);
     const apres = e.valeurs.slice(iAuj + 1);
     const xAuj = (iAuj * e.largeurSvg) / 6;
-    dire(e.avenir.length === 7 && e.avenir.every((a, i) => a === (i > iAuj ? '1' : '0')) && apres.every((x) => x === '') && e.points.every((i) => i <= iAuj) && e.dernier.every((i) => i <= iAuj) && (e.xMax == null || e.xMax <= xAuj + 0.5),
+    dire(e.avenir.length === 7 && e.avenir.every((a, i) => a === (i > iAuj ? '1' : '0')) && apres.every((x) => x === '') && e.points.every((i) => i <= iAuj) && e.dernier.every((i) => i <= iAuj) && e.xMax != null && e.xMax <= xAuj + 0.5,
       `${v} · F7c aucun point ni trait après aujourd'hui (avenir ${e.avenir.join('')}, valeurs après ${JSON.stringify(apres)}, points ${e.points.join(',')}, trait jusqu'à x=${e.xMax} ≤ ${xAuj.toFixed(1)})`);
     const passes = e.valeurs.slice(0, iAuj + 1);
     if (passes.some((x) => x === '')) dire(!!e.manque, `${v} · F7d un jour passé pas su : le chiffre le dit (manque « ${e.manque || ''} »)`);

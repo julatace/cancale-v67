@@ -25,14 +25,14 @@ const cents = (x) => (x == null || !Number.isFinite(Number(x)) ? '' : String(Mat
 const jourDe = (ts) => { try { return new Date(ts).toLocaleDateString(localeCourante(), { day: 'numeric', month: 'short', timeZone: 'Europe/Paris' }); } catch (_) { return ''; } };
 export const heureLue = (at) => { if (!at) return ''; const d = new Date(at), auj = new Date().toDateString() === d.toDateString(); return auj ? tr('q4.luA', { h: d.toLocaleTimeString(localeCourante(), { hour: '2-digit', minute: '2-digit' }) }) : tr('q4.luLe', { d: jourDe(at) }); };
 
-// (28 déc., comme un CRM) L'ÉCART sous Vendu et Reçu : « ▲ 12 % vs nov. au 28 » (vert, une HAUSSE seulement) ou « ▼ 8 % … » (gris) ;
+// (28 déc., comme un CRM) L'ÉCART sous Vendu et Reçu : « +12 % vs 1–28 nov. » (vert, une HAUSSE seulement) ou « −8 % … » (gris) ;
 // rien à comparer de sûr ⇒ « pas de comparaison » (jamais 0 % ni ∞). Calculé par l'écran (`comparaisonMemePoint`), jamais ici.
 // La petite courbe : les points du graphique en dessous (`jours`, les MÊMES lignes), sans les cases à venir.
 function Ecart({ e }) {
   if (e === undefined || e === null) return null;
   if (!e.texte) return <span className="q4-ev" data-q4-ecart="" data-q4-ecart-raison={e.raison || 'pasSu'}>{tr('q4.pasDeComparaison')}</span>;
-  const haut = e.pct > 0, bas = e.pct < 0;
-  return <span className="q4-ev" data-q4-ecart={String(e.pct)} data-signe={haut ? '+' : undefined}><i aria-hidden="true">{haut ? '▲' : bas ? '▼' : '='}</i>{' '}{e.texte.replace(/^[+−-]/, '')}{e.suite ? ' ' + e.suite : ''}</span>;
+  // (31 déc., capture de Julien : « ▼ 7 % vs nov. au 30 » ici, « −7 % vs novembre » là) UNE écriture partout dans Argent : le signe, le %, les jours comparés.
+  return <span className="q4-ev" data-q4-ecart={String(e.pct)} data-signe={e.pct > 0 ? '+' : undefined}>{e.texte}{e.suite ? ' ' + e.suite : ''}</span>;
 }
 function MiniCarre({ J, k }) {
   const v = (J || []).filter((x) => !x.futur).map((x) => x[k]).filter((x) => x != null && Number.isFinite(Number(x)));

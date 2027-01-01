@@ -483,7 +483,7 @@ function ParSite({ courbe, f, montant, nomMois = '' }) {
   if (!Array.isArray(L) || L.length < 2) return null;
   // (29 déc., revue) Un site pas lu (`pasLu`, v null) : « — » à la fin, hors de la barre (sa part n'est pas sue) — la répartition
   // ne se présente plus complète.
-  const parts = L.map((x, i) => ({ cle: x.site, nom: NOM_SITE[x.site] || x.site, icone: <LogoSite site={x.site} taille={18}/>, valeur: x.v == null ? 0 : x.v, pasSu: x.v == null, ton: i + 1,
+  const parts = L.map((x, i) => ({ cle: x.site, nom: plateformeCachee(x.site) ? tr('pf.autreSite') : NOM_SITE[x.site] || x.site, icone: plateformeCachee(x.site) ? null : <LogoSite site={x.site} taille={18}/>, valeur: x.v == null ? 0 : x.v, pasSu: x.v == null, ton: i + 1,
     texte: x.v == null ? '—' : (x.vp ? tr('journee.moins') + ' ' : '') + montant(x.v) }));
   return (
     <Carte titre={f === 'mois' ? tr('pil.sitesMois', { mois: nomMois }) : tr('pil.sitesJours', { n: f })} attrs={{ 'data-v2-bloc': 'sites', 'data-pil-sites': L.map((x) => x.site + ':' + (x.v == null ? '' : cents(x.v))).join(','), 'data-pil-sites-pas-lus': L.filter((x) => x.v == null).map((x) => x.site).join(',') || undefined }}>

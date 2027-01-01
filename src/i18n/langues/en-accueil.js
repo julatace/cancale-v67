@@ -129,7 +129,7 @@ export default {
   "accueil.cta.essayer": "Try VRM free",
   "accueil.cta.court": "Try it free",
   "accueil.cta.exemple": "Explore with sample data",
-  "accueil.hero.pour": "For resellers: any item, one account or several.",
+  "accueil.hero.pour": "For resellers: any\u00a0item, one account or several.",
   "accueil.offres.chapo": "Free; €9.99 Starter, Vinted or eBay, your choice; €19.99 Pro, Vinted or eBay, your choice; €24.99 Vinted and eBay (coming soon).",
   "accueil.offres.chapo@ebayOuvert": "Free; €9.99 Starter, Vinted or eBay, your choice; €19.99 Pro, Vinted or eBay, your choice; €24.99 Vinted and eBay.",   // (24 déc.) eBay ouvert à tous (PLATEFORMES_POUR_TOUS)
   "accueil.offres.gratuitLong": "Free for now: as long as the subscription isn’t required, VRM costs nothing.",

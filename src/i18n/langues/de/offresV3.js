@@ -65,7 +65,6 @@ export default {
   "o3.ill.vendu": "Verkauft",
   "o3.ill.achete": "Gekauft",
   "o3.ill.frais": "Gebühren",
-  "o3.ill.decembre": "Dezember",
   "o3.ill.aDeclarer": "zu melden",
   "o3.ill.exemple": "Beispiel",
   "o3.coup.titre": "Auf einen Blick",

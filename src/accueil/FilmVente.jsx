@@ -28,6 +28,15 @@ const BARRES_CODE = Array.from({ length: 22 }, (_, i) => ({ id: 'b' + i, w: (i *
 // La page publique se charge SANS le dictionnaire de l'app : les textes du film arrivent avec lui (≈ 3 Ko les cinq langues).
 ajouterTextes({ fr, en, es, it, de });
 
+// (1er janv.) Un NOM DE MODÈLE et SA photo (public/exemple/, paresseuses, 1 à 3 Ko) : la « veste en jean » portait une photo de basket.
+const PHOTO = (nom) => `/exemple/${nom}-120.webp`;
+const NEUVE = ['nike-air-max-90-blanche', 'Nike Air Max 90 · 39'];
+const AVANT = [
+  ['new-balance-574-grise', 'New Balance 574 · 42', 123, 48], ['adidas-samba-og-blanche', 'Adidas Samba OG · 40', 122, 70],
+  ['nike-dunk-low-noire-blanche', 'Nike Dunk Low · 43', 121, 80], ['puma-suede-noire', 'Puma Suede · 41', 120, 38],
+  ['adidas-campus-00s-marron', 'Adidas Campus 00s · 38', 119, 55], ['nike-cortez-blanche-rouge', 'Nike Cortez · 40', 118, 60],
+];
+
 export const FILM_DUREE_S = 30;
 const ETAPES = [1, 2, 3];
 const NOM_ETAPE = { 1: () => tr('accueil.film.etape1'), 2: () => tr('accueil.film.etape2'), 3: () => tr('accueil.film.etape3') };
@@ -47,13 +56,19 @@ function Ecran({ planche, etat }) {
         <div className="fl-titre-app">{tr('accueil.film.ventes')}</div>
         <div className="fl-liste">
           <div className="fl-rangee fl-neuve">
-            <img className="fl-photo" src="/exemple/nike-air-max-90-blanche-400.webp" alt="" width="44" height="44" loading="lazy" decoding="async" />
-            <span className="fl-texte"><b>{tr('accueil.film.article')}</b><span><em className="fl-n">124</em>{tr('accueil.film.aEnvoyer')}</span></span>
+            <img className="fl-photo" src={PHOTO(NEUVE[0])} alt="" width="44" height="44" loading="lazy" decoding="async" />
+            <span className="fl-texte"><b>{NEUVE[1]}</b><span><em className="fl-n">124</em>{tr('accueil.film.aEnvoyer')}</span></span>
             <span className="fl-prix">{tr('accueil.film.prix')}</span>
           </div>
-          {[0, 1, 2].map((k) => <div key={k} className="fl-rangee fl-fantome"><i className="fl-photo" /><span className="fl-texte"><i /><i /></span></div>)}
+          {AVANT.map(([photo, nom, num, prix]) => (
+            <div key={num} className="fl-rangee fl-avant">
+              <img className="fl-photo" src={PHOTO(photo)} alt="" width="44" height="44" loading="lazy" decoding="async" />
+              <span className="fl-texte"><b>{nom}</b><span><em className="fl-n">{num}</em>{tr('accueil.film.enRoute')}</span></span>
+              <span className="fl-prix">{prix}{'\u00a0'}€</span>
+            </div>
+          ))}
         </div>
-        <div className="fl-notif"><span className="fl-notif-ic"><svg viewBox={ROBOT_VIEWBOX} focusable="false" dangerouslySetInnerHTML={{ __html: ROBOT_CORPS }} /></span><span><b>{tr('accueil.film.notifTitre')}</b><span>{tr('accueil.film.notifTexte')}</span></span></div>
+        <div className="fl-notif"><span className="fl-notif-ic"><svg viewBox={ROBOT_VIEWBOX} focusable="false" dangerouslySetInnerHTML={{ __html: ROBOT_CORPS }} /></span><span><b>{tr('accueil.film.notifTitre')}</b><span>{NEUVE[1] + ' · ' + tr('accueil.film.prix')}</span></span></div>
         <div className="fl-bord">
           <div className="fl-etiquette">
             <span className="fl-lignes"><i /><i /><i /></span>

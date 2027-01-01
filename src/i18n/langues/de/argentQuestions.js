@@ -68,8 +68,6 @@ export default {
   "sg.rythme.avantJour": "{mois}: {v}",
   "sg.rythme.aria": "Diesen Monat verkauft: {v}, {ecart} gegenüber dem Vormonat am gleichen Tag",
   "arq.venduEnCourt": "Im {mois}",
-  "arq.vsMoisCourt": "{pct} vs. {mois}",
-  "arq.vsMoisMoinsCourt": "mindestens {pct} vs. {mois}",
   "arq.v3.aRevenir": {"one": "Zurück · {n} Paket", "other": "Zurück · {n} Pakete"},
   // (20 déc., lot argent-stats) Statistiques · Aperçu, Ventes | Achats côte à côte
   "st2.semaineDu": "Woche vom {date}",
@@ -102,5 +100,15 @@ export default {
   "st2.bref": "Auf einen Blick",
   "st2.periode.mois": {"one": "{v} Monat", "other": "letzte {v} Monate"},
   "st2.periode.semaine": {"one": "{v} Woche", "other": "letzte {v} Wochen"},
-  "st2.periode.jour": {"one": "{v} Tag", "other": "letzte {v} Tage"}
+  "st2.periode.jour": {"one": "{v} Tag", "other": "letzte {v} Tage"},
+  "arg31.detail": "Die Details für {mois}",
+  "arg31.pages": "Auch unter Geld",
+  "arg31.q.vendu": "Monatsziel, letzte 6 Monate",
+  "arg31.q.gagne": "Verkauft, Einkaufspreise, Ausgaben",
+  "arg31.q.declare": "Erhalten Monat für Monat, Frist",
+  "arg31.q.attends": "Ausstehendes Geld, Schritt für Schritt",
+  "arg31.ech.titre": "URSSAF melden · {periode}",
+  "arg31.ech.jour": "Heute letzter Tag",
+  "arg31.ech.montant": "{m} zu melden",
+  "arg31.ech.moins": "mindestens {m} zu melden",
 };
