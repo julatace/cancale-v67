@@ -261,7 +261,7 @@ const somme = (xs) => xs.reduce((t, x) => t + (x || 0), 0);
   console.log('\n── A. L’app ne nourrit pas la feuille avec les achats Vinted');
   const sansCom = (t) => t.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:'"`])\/\/.*$/gm, '$1');
   const APP = sansCom(fs.readFileSync(path.join(R, 'src', 'App.jsx'), 'utf8'));
-  const memo = (/const asoFournisseurs = useMemo\(\(\) => \{([\s\S]*?)\n  \}, \[/.exec(APP) || [])[1] || '';
+  const memo = (/const asoFournisseurs = useMemo\(\(\) => \{([\s\S]*?)\n  \}, (?:siOuvert\([^,\n]*, )?\[/.exec(APP) || [])[1] || '';
   dit(memo && /bilanFournisseurs\(/.test(memo) && !/buysBase|buys\.items|vendeurDe|fournisseursAchats|infosAchatsLues/.test(memo), 'A1 la feuille Fournisseurs = `bilanFournisseurs` sur SON registre ; ni achats Vinted ni pseudos lus passés', memo ? '' : 'bloc introuvable');
   dit(/'vrm_fournisseurs'/.test((/const SYNC_KEYS = \[[\s\S]*?\];/.exec(APP) || [''])[0]), 'A2 `vrm_fournisseurs` est synchronisé (ligne `main`, fusion clé par clé)');
   const src = sansCom(fs.readFileSync(path.join(SRC, 'fournisseurs.js'), 'utf8'));
