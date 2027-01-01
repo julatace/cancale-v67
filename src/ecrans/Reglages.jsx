@@ -3557,7 +3557,9 @@ function SettingsScreen({ setTab, onPlateforme, comptes, onExport, onImport, dar
   // « Administration », « Photo et prénom ») : des panneaux comme les autres (le même `sous`, le même retour), montés à l'ouverture.
   const sousPagesV4 = Object.entries(SOUS_PAGES_V4).filter(([k]) => groupesSousPageV4(k, itemsV4).length).map(([k, sp]) => ({ id: k, type: 'panneau', v4page: true, paresseux: true, ic: sp.ic,
     lib: tr(sp.titre), titrePage: sp.titrePage ? tr(sp.titrePage) : null, get el() { return corpsSousPageV4(k); } }));
-  const panneaux = [...groupes.flatMap((g) => g.items.filter((it) => it.type === 'panneau' && !it.bientot)).map((it) => itemsV4.get(it.id) || it), ...sousPagesV4];   // (20 déc.) une rangée « Bientôt » n'ouvre aucun panneau (ni lien `?reglage=`, ni recherche)
+  // (1er janv.) `groupesTous` : `groupes` écarte les réglages d'un site (« Réglages Vinted » les porte) ; « Rythme des comptes », « Discrétion »
+  // et « Santé des comptes » grisaient au toucher et n'ouvraient rien (Julien, 29 déc.).
+  const panneaux = [...groupesTous.flatMap((g) => g.items.filter((it) => it.type === 'panneau' && !it.bientot)).map((it) => itemsV4.get(it.id) || it), ...sousPagesV4];   // (20 déc.) une rangée « Bientôt » n'ouvre aucun panneau (ni lien `?reglage=`, ni recherche)
   const ouvert = sous ? panneaux.find((it) => it.id === sous) : null;
   // La page qui contient le panneau ouvert (une sous-page v4, « Tout va bien ? ») : le retour y ramène.
   const parentOuvert = ouvert && PARENT_V4[ouvert.id] && panneaux.some((it) => it.id === PARENT_V4[ouvert.id]) ? panneaux.find((it) => it.id === PARENT_V4[ouvert.id]) : null;
