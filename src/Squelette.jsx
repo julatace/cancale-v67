@@ -12,9 +12,10 @@
 // ════════════════════════════════════════════════════════════════════════════
 import React from 'react';
 import './styles-attente.css';
-import { AttenteListe } from './natif/panneau/AttenteListe.jsx';   // (1er janv.) la forme des listes à l'ordinateur : le grand chiffre, les onglets, les outils
+import { AttenteListe, AttenteMessages } from './natif/panneau/AttenteListe.jsx';   // (1er janv.) la forme des listes à l'ordinateur : le grand chiffre, les onglets, les outils
 import { Attente } from './natif/Attente.jsx';
 import { tr } from './i18n/index.js';
+import { ongletVentesDepart } from './ventes/caseVentes.js';
 import { lireEspacePage } from './navigation/espaces.js';
 import { listeReserveLaPlace } from './retrait/placeReservee.js';
 
@@ -58,7 +59,7 @@ const segmente = <div style={{ padding: '4px 16px 8px' }}><span className="n-os"
 const V4 = {
   journee: { h: 850, blocs: [
     ['lab', 27, 22, 120, 13, 6], ['gros', 59, 22, 150, 52, 12], ['sous', 129, 22, 130, 14, 7],
-    ['graphe', 165, 22, 346, 115, 16], ['plein', 336, 22, 346, 54, 12], ['jcreer', 424, 38, 314, 50, 25],   // (26 déc.) remesuré : « Créer une nouvelle annonce » est entrée sous le bouton blanc, tout ce qui suit descend
+    ['graphe', 149, 0, 390, 131, 0], ['plein', 336, 22, 346, 54, 12], ['jcreer', 424, 38, 314, 50, 25],   // (26 déc.) remesuré : « Créer une nouvelle annonce » est entrée sous le bouton blanc, tout ce qui suit descend ; (1er janv.) la courbe va d'un bord à l'autre (16 px plus haut, sans arrondi)
     ['case', 502, 22, 167, 97, 12], ['case', 502, 201, 167, 97, 12],
     ['lab', 636, 22, 120, 13, 6], ...[22, 111, 199, 288].map((x) => ['photo', 659, x, 81, 81, 14]),
     // (17 déc., squelette-a-sa-place) sous les photos, le choix Jour · Semaine · Mois des indicateurs (plus deux cases : mesuré)
@@ -86,10 +87,11 @@ const secoursSite = (ecran) => { const [haut, pas, h] = SOUS_FIXE[ecran] || SOUS
   {Array.from({ length: Math.max(1, Math.ceil((700 - haut) / pas)) }, (_, k) => <span key={k} className="n-os" style={{ position: 'absolute', left: 16, right: 16, top: haut + k * pas, height: h, borderRadius: 10, margin: 0 }}/>)}
 </div>; };
 const ECRANS_SITE = new Set(['annonces', 'ventes', 'achats', 'messages', 'compta', 'emails']);
+const zoneFavoris = () => { try { return window.__vrmMsgZone === 'favoris' || window.__vrmMsgZoneEspace === 'favoris'; } catch (_) { return false; } };
 const formeSite = (ecran) => {
   let html = '';
   try {
-    const cle = ecran === 'messages' && (window.__vrmMsgZone === 'favoris' || window.__vrmMsgZoneEspace === 'favoris') ? 'favoris' : ecran;
+    const cle = ecran === 'messages' && zoneFavoris() ? 'favoris' : ecran;
     const esp = lireEspacePage().espace;
     html = window.__vrmFormeEcran ? window.__vrmFormeEcran(cle, esp ? esp.site : (document.documentElement.getAttribute('data-vrm-espace') === 'attente' || document.documentElement.getAttribute('data-vrm-boot-espace') === 'attente') ? 'vinted' : '') : '';
   } catch (_) { html = ''; }
@@ -147,11 +149,12 @@ export const FORMES = {
     <Attente forme="faits" n={3} colonnes={3}/>
     <Attente forme="rangees" n={4} vignette={44} titre/>
   </>),
-  ventes: ({ ordi } = {}) => (ordi ? <AttenteListe geste={263}/> : formeSite('ventes')),
+  // (1er janv.) Une case de liste (Terminées, Litiges, Retours, Annulées) n'a pas le grand chiffre : ses onglets sont en haut, tout de suite.
+  ventes: ({ ordi } = {}) => (ordi ? <AttenteListe geste={263} chiffre={!ongletVentesDepart()}/> : formeSite('ventes')),
   // (8 déc., onglets v3) Au téléphone : les sites, les états (deux rangées de pilules de 32), puis la liste (vignette 48).
   annonces: ({ ordi } = {}) => (ordi ? <AttenteListe photos/> : formeSite('annonces')),
   achats: ({ ordi } = {}) => (ordi ? <AttenteListe geste={250}/> : formeSite('achats')),
-  messages: ({ ordi } = {}) => (!ordi ? formeSite('messages') : <>{recherche}{segmente}<Attente forme="rangees" n={9} vignette={44} titre/></>),
+  messages: ({ ordi } = {}) => (!ordi ? formeSite('messages') : !zoneFavoris() ? <AttenteMessages tete/> : <>{recherche}{segmente}<Attente forme="rangees" n={9} vignette={44} titre/></>),
   cat_bord: () => <><Attente forme="rangees" n={6} vignette={56} titre/></>,
   garage: () => <>{segmente}<Attente forme="rangees" n={6} vignette={56} titre/></>,
   // (30 nov., chargements) Les écrans de « Plus » chargés à la demande avaient pour attente un texte (« Lecture en cours… »)

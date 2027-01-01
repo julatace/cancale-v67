@@ -18,7 +18,7 @@ export function cleForme(tab) {
   if (tab === 'achats') { const c = caseAchats(); return c ? 'achats:' + c : ''; }
   if (tab !== 'ventes') return tab;
   const e = document.querySelector('.vrm-main [data-vn-onglet]'), o = e ? e.getAttribute('data-vn-onglet') : '';
-  return o === 'envoyer' ? 'ventes' : /^(envoyes|toutes|terminees|annulees|retours)$/.test(o) ? 'ventes:' + o : '';
+  return o === 'envoyer' ? 'ventes' : /^(envoyes|toutes|terminees|litiges|annulees|retours)$/.test(o) ? 'ventes:' + o : '';
 }
 export function lireFormeVue(tab) {
   const sel = RANGEES[tab]; if (!sel) return null;

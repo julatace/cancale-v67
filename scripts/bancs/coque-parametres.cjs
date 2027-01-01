@@ -139,7 +139,7 @@ async function enTete(nav, { W, theme }) {
   // H1 (suite) — l'état se dit d'un signe COLORÉ et d'un mot, à l'ouverture du panneau (v4 : plus de point sur une photo de compte).
   const etatVu = await pg.evaluate(() => { const i = document.querySelector('[data-etat-tete] .vrm-etat-icone'), t = document.querySelector('[data-etat-verdict]'); const vis = (e) => !!e && e.getClientRects().length > 0; const c = vis(i) ? getComputedStyle(i) : null; return { ton: (document.querySelector('[data-etat-panneau]') || { getAttribute: () => null }).getAttribute('data-etat-ton'), w: vis(i) ? Math.round(i.getBoundingClientRect().width) : 0, couleur: c ? c.color : '', mot: vis(t) ? t.innerText.trim() : '' }; });
   dit(ouvertEtat && !!etatVu.ton && etatVu.w >= 8 && !!etatVu.couleur && !/, 0\)$/.test(etatVu.couleur) && etatVu.mot.length > 2, 'H1', `${T} « État des actions » s'ouvre par ses touchers et dit l'état : un signe coloré, un mot`, JSON.stringify({ ouvertEtat, ...etatVu }));
-  const relus = p.lignes.filter((l) => l.p === 'vinted' && /relu|ouvert/.test(l.t)).length;
+  const relus = p.lignes.filter((l) => l.p === 'vinted' && /\brelu\b|ouvert|il y a|instant|aujourd/i.test(l.t) && !/à relire|jamais|pas su/i.test(l.t)).length;   // (30 déc.) la ligne dit l'âge seul (« il y a 15 min »)
   dit(relus >= 1 && p.etat === 'lue', 'H2', `${T} « Dernière capture » ne contredit pas la liste (${relus} compte(s) Vinted relus ⇒ capture « lue »)`, JSON.stringify(p));
   dit(relus >= 1 && p.source === 'comptes', 'H2', `${T} « Dernière capture » lit la MÊME source que la liste`, JSON.stringify({ source: p.source }));
   await capture(pg, `ch-pastille-${W}-${theme}`);
@@ -224,8 +224,8 @@ async function parametres(nav, { W, theme }) {
       statut: st && vis(st) && h1 ? { haut: Math.round(st.getBoundingClientRect().top), titreHaut: Math.round(h1.getBoundingClientRect().top), titreBas: Math.round(h1.getBoundingClientRect().bottom) } : null,
       gauche: h1 && main ? Math.round(h1.getBoundingClientRect().left - main.getBoundingClientRect().left) : null,
       texte: set ? set.innerText : '',
-// (26 déc.) à l'ordinateur l'avatar est celui de la ligne du compte, au sommaire : on compte TOUT rond à une lettre de Paramètres.
-      avatars: [...document.querySelectorAll('.vrm-set *')].filter((e) => vis(e) && /^[A-Z?]$/.test((e.innerText || '').trim()) && e.getBoundingClientRect().width >= 28 && parseFloat(getComputedStyle(e).borderTopLeftRadius) >= e.getBoundingClientRect().width / 2 - 1).filter((e, _, l) => !l.some((x) => x !== e && x.contains(e))).length,
+// (26 déc.) à l'ordinateur la carte du profil porte un rond de 32 px : on compte TOUT rond à une lettre de la PAGE (pas le sommaire, qui est la navigation).
+      avatars: [...document.querySelectorAll('.vrm-set *')].filter((e) => vis(e) && !e.closest('.vrm-pm-sommaire') && /^[A-Z?]$/.test((e.innerText || '').trim()) && e.getBoundingClientRect().width >= 28 && parseFloat(getComputedStyle(e).borderTopLeftRadius) >= e.getBoundingClientRect().width / 2 - 1).filter((e, _, l) => !l.some((x) => x !== e && x.contains(e))).length,
       photoHors: [...document.querySelectorAll('[data-photo-profil]')].filter((e) => vis(e) && !e.closest('[data-profil-compte]')).length,
       // (15 nov., rouges-connus) Une RANGÉE par endroit : « Bientôt » (`data-connexion-indispo`) vit DANS la rangée Discord de
       // `ConnexionsCompte` (11 nov., DJ6) — elle était comptée une seconde fois.

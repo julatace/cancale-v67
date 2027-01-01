@@ -80,7 +80,9 @@ const sansCommentaires = (rel) => {
   const { L: LIBELLES } = await imp('src/libelles.js');
   for (const m of reg.matchAll(/\{\s*id:\s*'([\w-]+)',[^\n]*?\blib:\s*(?:tr\('([^']+)'\)|'([^']*)'|L\.(\w+))/g)) if (!(m[1] in LIB)) LIB[m[1]] = m[2] ? fr[m[2]] : m[4] ? (LIBELLES[m[4]] && (LIBELLES[m[4]].titre || LIBELLES[m[4]])) : m[3];
   const RANGEES = new Set([...reg.matchAll(/\{\s*id:\s*'([\w-]+)',\s*type:/g)].map((m) => m[1]));
-  const nomRangee = (id) => (v4.NOMS_V4.includes(id) ? fr['v4.pm.l.' + id] : LIB[id]) || null;
+  // (1er janv. 2027) L'ordre de l'écran : NOMS_V4 gagne, sinon `nomme6` (Reglages.jsx, NOMS_6 ⇒ `pm6.lib.<id>`), sinon le libellé.
+  const NOMS_6 = new Set([...((/const NOMS_6 = new Set\(\[([^\]]*)\]\)/.exec(reg) || [])[1] || '').matchAll(/'([\w-]+)'/g)].map((m) => m[1]));
+  const nomRangee = (id) => (v4.NOMS_V4.includes(id) ? fr['v4.pm.l.' + id] : (NOMS_6.has(id) && fr['pm6.lib.' + id]) || LIB[id]) || null;
   dit(RANGEES.size > 80, `les rangées de Paramètres relues dans src/ecrans/Reglages.jsx (${RANGEES.size})`);
 
   // L'arbre affiché : catégorie ⇒ { rangées, sous-pages ⇒ rangées } ; « Tout va bien ? » ⇒ ses rangées sœurs.
@@ -90,6 +92,12 @@ const sansCommentaires = (rel) => {
   const nommes = new Set();
   for (const p of Object.values(v4.PAGES_V4)) for (const g of p) for (const id of g.items) { nommes.add(id.replace(/^@/, '')); const sp = id.startsWith('@') ? v4.SOUS_PAGES_V4[id.slice(1)] : null; if (sp) for (const g2 of sp.groupes) for (const x of g2.items) nommes.add(x); }
   for (const l of Object.values(v4.APRES_PANNEAU_V4)) for (const x of l) nommes.add(x);
+  // (1er janv. 2027) Les noms qu'on TOUCHE dans une page sans être le libellé d'une rangée : chacun avec la preuve, lue dans le code, qu'il s'affiche
+  // (rendus et touchés par scripts/bancs/chemins-aide.cjs). Une preuve qui disparaît ⇒ le chemin redevient rouge.
+  const BOUTONS = [
+    { cat: 'plateformes', nom: 'eBay', preuve: () => /<span [^\n]*>\{nomDe\(|nomMarqueSite\(id\) \|\|/.test(lire('src/connexions/Connexions.jsx') || '') && /['"]ebay['"]/.test(lire('src/connexions/toutesConnexions.js') || '') && /connecter: 'cxt\.g\.connecter'/.test(lire('src/connexions/Connexions.jsx') || '') },
+    { cat: 'notifications', nom: fr['l13.ps.activer'], preuve: () => /tr\('l13\.ps\.activer'\)/.test(reg) },
+  ];
   const arbre = {};
   for (const [c4, c] of Object.entries(CAT_V4)) {
     const noeud = { nom: fr['v4.pm.cat.' + c4], rangees: new Map(), pages: new Map() };
@@ -100,6 +108,7 @@ const sansCommentaires = (rel) => {
     // Le filet de dispositionV4 : les rangées de la catégorie qu'aucune page v4 ne nomme, en bas de la catégorie.
     const cc = cat.CATEGORIES.find((x) => x.id === c);
     if (cc) for (const g of cc.groupes) for (const id of g.items) if (!nommes.has(id) && !v4.HORS_LISTE_V4.has(id) && nomRangee(id)) noeud.rangees.set(id, nomRangee(id));
+    for (const b of BOUTONS) if (b.cat === c4 && b.preuve()) noeud.rangees.set('bouton:' + b.nom, b.nom);
     arbre[c4] = noeud;
   }
   if (process.env.ARBRE) for (const n of Object.values(arbre)) console.log(`${n.nom} : ${[...n.rangees.values()].join(' · ')}${n.pages.size ? ' || ' + [...n.pages].map(([k, v]) => `${k} → ${[...v.values()].join(' · ')}`).join(' || ') : ''}`);

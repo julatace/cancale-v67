@@ -118,6 +118,7 @@ import { prendrePlaceRelais } from './freinRelaisVinted.js';
 // ⟦→ ecrans/PiecesEcrans.jsx #3⟧
 // ⟦→ ecrans/Comptabilite.jsx #8⟧
 import { lignesRisqueMessage, phraseRisqueMessage, risquesMessage, erreurMessageAuto } from './messageSur.js';
+import { brancherFeuilleMessage } from './messages/gardeMessage.js';
 import { problemesAnnonce, problemesLot, champsNonJuges, CLE_VERIF_COUPEES, sansCoupees, couperAlerte, rallumerAlerte, lireCoupees, POURQUOI_ALERTE, NOMS_ALERTES, numeroEcritAttendu } from './verifAnnonce.js';
 import { CLE_JOURNEE_PERSO, lireJourneePerso, ordreJournee, visibiliteCarte, urgencesJournee } from './journeePerso.js';
 // ⟦→ ecrans/Comptabilite.jsx #9⟧
@@ -984,7 +985,7 @@ const AccueilNouveauxCoque = aLaDemandeDiscret(() => import('./accueilNouveaux/C
 // (16 déc., lot compte-pro-siret) « Bravo, ton compte Vinted est un compte pro » → SIRET → registre officiel : chargé à la demande.
 const CompteProSiretHote = aLaDemandeDiscret(() => import('./CompteProSiret.jsx'));
 const MomentProHote = aLaDemandeDiscret(() => import('./vu/MomentPro.jsx'));   // (22 déc.) « compte pro détecté », une fois
-const LangueDetecteeCarte = aLaDemandeDiscret(() => import('./accueilNouveaux/AccueilNouveaux.jsx').then((m) => ({ default: m.LangueDetecteeCarte })));
+const LangueDetecteeCarte = aLaDemandeDiscret(() => import('./accueilNouveaux/LangueDetectee.jsx').then((m) => ({ default: m.LangueDetecteeCarte })));
 // ⟦→ ecrans/Comptabilite.jsx #39⟧
 // (14 nov., lot messages-achats-plus) L'aide à la réponse (108, 109), les infos à partager d'une
 // paire (108), Achats en plus (111, 125, 131) et le catalogue privé (110). Récit :
@@ -1185,7 +1186,7 @@ const ChipsModeles = aLaDemande(() => import('./ecrans/PiecesEcrans.jsx').then((
 const EcranMenu = aLaDemande(() => import('./ecrans/EcransRares.jsx').then((m) => ({ default: m.EcranMenu })));
 const StatsNouveau = aLaDemande(() => import('./ecrans/EcransRares.jsx').then((m) => ({ default: m.StatsNouveau })));
 const StatsPilotageApp = aLaDemande(() => import('./ecrans/EcransRares.jsx').then((m) => ({ default: m.StatsPilotageApp })));
-const EcranEmails = aLaDemande(() => import('./ecrans/EcransRares.jsx').then((m) => ({ default: m.EcranEmails })));
+const EcranEmails = aLaDemande(() => import('./ecrans/EcransRares.jsx').then((m) => ({ default: m.EcranEmails })), false, 'emails');   // (1er janv. 2027) sa boîte se charge à part : la forme d'E-mails tient jusqu'à elle
 const AchatsVestiaire = aLaDemande(() => import('./ecrans/EcransRares.jsx').then((m) => ({ default: m.AchatsVestiaire })));
 const AbonnementRequis = aLaDemande(() => import('./ecrans/EcransRares.jsx').then((m) => ({ default: m.AbonnementRequis })));
 const EquipeSansAcces = aLaDemande(() => import('./ecrans/EcransRares.jsx').then((m) => ({ default: m.EquipeSansAcces })));
@@ -1521,7 +1522,7 @@ import { sitesEspaces, cibleOnglet, poserContexteOnglets, contexteOnglets, annon
 // le dessin (src/navigation/EspaceUI.jsx), les lecteurs (src/navigation/hooks.js), les réglages par site (src/navigation/reglagesSites.js).
 import { cleTete, teteVue, noterTete, noterTetesSues } from './navigation/tetesVues.js';   // (26 déc.) la tête de chaque écran, la même dès la 1re image
 import { noterFormeVue } from './attente/formesVues.js';
-import { ongletDeLEcran, ID_ADMIN, poserProprietaireBarre, proprietaireDeLaBarre } from './navigation/espaces.js';
+import { poserEspaceAttendu, ongletDeLEcran, ID_ADMIN, poserProprietaireBarre, proprietaireDeLaBarre } from './navigation/espaces.js';
 import { sitesBarreOffre, sitesAutres } from './navigation/espaces.js';   // (24 déc., barre-sites) la barre = les sites de SON offre ; les autres floutés au Menu
 import { sitesDeLOffreIci } from './abonnement/plateformeOffre.js';
 import { plateformesOuvertesIci } from './plateformesOuvertesApp.js';
@@ -1833,7 +1834,7 @@ import { installerFonduPhotos } from "./fonduPhotos.js";   // (8 nov., « beaut�
 installerFonduPhotos();
 // (30 nov., apparition fluide) Les animations d'entrée de l'écran : un fondu court identique, jamais rejoué au retour.
 import { installerEntreesCalmes } from "./entreesCalmes.js";
-import { LigneAlertes, FeuilleAlertes, AlerteGroupee } from "./aujourdhui/AlertesGroupees.jsx";   // (30 nov., « ok fais tout ») les alertes d'Aujourd'hui en une ligne
+import { LigneAlertes, PlaceAlerteFavoris, FeuilleAlertes, AlerteGroupee } from "./aujourdhui/AlertesGroupees.jsx";   // (30 nov., « ok fais tout ») les alertes d'Aujourd'hui en une ligne
 import { poserBaseKO, relancePanne, EVT_BASE_REVENUE, poserSessionRefusee, useSessionRefusee, useBaseKO, baseKOActuel, causePanne, noterCausePanne, useCausePanne } from "./baseJoignable.js";   // (12 déc., lot « pannes ») la base revient ⇒ le bandeau part seul ; « Tout va bien » jamais sur une base muette
 installerEntreesCalmes();
 // (6 nov., vitesse 2) ScannerColis : à la demande ; sa feuille de style reste ICI (même ordre).
@@ -2657,7 +2658,6 @@ import { echelleTotale, lireTailleTexte } from "./tailleTexte.js";   // (15 nov.
 import { langueNavigateur, poserLangueUneFois, alignerLangueCompte, langueDesMails } from "./langueCompte.js";
 // ⟦→ ecrans/Connexion.jsx #1⟧
 import { BandeauSecours } from "./secours/BandeauSecours.jsx";   // (22 déc.) le mode secours : Vinted bloque ou casse l'extension ⇒ lecture claire, une phrase
-import { PastilleEtat } from "./natif/PastilleEtat.jsx";   // (10 déc., pop-ups v4) les états de la coque en pastille flottante
 import { CaseRisques, avecRisques } from './abonnement/risques.jsx';
 // ⟦→ ecrans/EcransRares.jsx #5⟧
 import './abonnement/plans.css'; // (8 nov.) style de ./abonnement/RecapPaiement.jsx, gardé à sa place (son écran est chargé à la demande)
@@ -5744,6 +5744,7 @@ const verifierMessageAvantEnvoi = async (texte, site = 'vinted') => {
   const titre = phraseRisqueMessage(site);
   return (await askConfirm({ kind: 'verif', site, lignes, titrePerso: titre, title: titre, desc: lignes.map((l) => `${l.texte} — ${l.geste}`).join('\n'), ok: tr('rt.verif.envoyerQuandMeme') })) === true;
 };
+brancherFeuilleMessage(verifierMessageAvantEnvoi);
 
 // Meme chose pour window.prompt : une saisie, dans la feuille de l'app.
 // Renvoie la chaine saisie, ou null si on annule — exactement comme avant,
@@ -19433,8 +19434,6 @@ function Toaster() {
       document.removeEventListener('focusout', recaler, true); clearTimeout(tRecale);
     };
   }, []);
-  // (27 déc., src/baseDouce.js) La base peine : dit UNE fois par ouverture ; ce qui est à l'écran reste, les lectures s'espacent seules.
-  React.useEffect(() => { let dit = false; const f = (e) => { if (dit || !(e && e.detail && e.detail.lente)) return; dit = true; toast(tr('base.lente'), 'info'); }; window.addEventListener('vrm:base-lente', f); try { if (window.__vrmBaseDouce && window.__vrmBaseDouce.etat().lente) f({ detail: { lente: true } }); } catch (_) {} return () => window.removeEventListener('vrm:base-lente', f); }, []);
   // (23 nov.) Un message court demandé par un module sans accès à `toast` (et par les bancs) : `vrm:toast` { texte }.
   React.useEffect(() => { const f = (e) => { const t = e && e.detail && e.detail.texte; const ton = e && e.detail && ['ok','err','info'].includes(e.detail.ton) ? e.detail.ton : undefined; if (typeof t === 'string' && t.trim() && t.length <= 300) toast(t, ton); }; window.addEventListener('vrm:toast', f); return () => window.removeEventListener('vrm:toast', f); }, []);
   // (19 nov., fiche directe) Une fiche ouverte pose sa zone (src/natif/zoneMessages.js) : la pile s'y range DANS le flux, en
@@ -20456,7 +20455,7 @@ function TeteNative({ tab, setTab, ordi, titre, nonLus = 0, rechercheOuverte = f
         Exporter, Carte de remerciement, Relier en série · Comptes, Trier…) n'avait plus AUCUNE porte au téléphone. L'espace eBay reste sans rond (E7). */}
     {/* (28 déc., v18-visuel2) Et PENDANT l'attente de l'espace (sites pas encore lus) : la tête de l'espace Vinted, le cas le plus courant (le « ⋯ »
         arrivait après la loupe, qui glissait de 44 px) — la même que la forme d'avant l'app (scripts/audit-demarrage-titres.cjs `e`). */}
-    {ongletV4 === 'annonces' || ((ongletV4 === 'ventes' || ongletV4 === 'achats') && enEspace && (attenteEsp || (lireEspacePage().espace && lireEspacePage().espace.site !== 'ebay'))) || (ongletV4 !== 'journee' && !enEspace && !(ongletV4 === 'garage' && titreStock && titreStock.sansPlus)) ? rondMenu : null}
+    {ongletV4 === 'annonces' || ((ongletV4 === 'ventes' || ongletV4 === 'achats') && enEspace && ((attenteEsp && attenteEsp !== 'ebay') || (lireEspacePage().espace && lireEspacePage().espace.site !== 'ebay'))) || (ongletV4 !== 'journee' && !enEspace && !(ongletV4 === 'garage' && titreStock && titreStock.sansPlus)) ? rondMenu : null}
     {/* (10 déc., Julien : « en haut, je n'ai plus l'onglet pour pouvoir voir tous les derniers onglets ») LE MENU, en haut à droite
         de chaque grand titre de la barre du bas : un rond « grille » qui ouvre le Menu (Stock, Messages, E-mails, Paramètres, eBay,
         Leboncoin, Vestiaire…) d'un toucher — le « ⋯ » garde la feuille de l'écran. Les sous-pages (Stock, Messages…) y reviennent
@@ -21837,6 +21836,11 @@ function EnAttenteEnvoi() {
   // sauvegarde réussie), 4 s — jamais avant, jamais sur une simple supposition.
   const dit = React.useRef(false);
   const [fait, setFait] = React.useState(0);
+  // (27 déc., src/baseDouce.js) La base peine : dit UNE fois par ouverture ; ce qui est à l'écran reste, les lectures s'espacent seules.
+  // (1er janv. 2027, iphone) Dans la ligne fine au-dessus de la barre d'onglets : en bulle, ce mot couvrait les boutons du haut.
+  const [peine, setPeine] = React.useState(0);
+  React.useEffect(() => { let vu = false; const f = (e) => { if (vu || !(e && e.detail && e.detail.lente)) return; vu = true; setPeine(Date.now()); }; window.addEventListener('vrm:base-lente', f); try { if (window.__vrmBaseDouce && window.__vrmBaseDouce.etat().lente) f({ detail: { lente: true } }); } catch (_) {} return () => window.removeEventListener('vrm:base-lente', f); }, []);
+  React.useEffect(() => { if (!peine) return undefined; const t = setTimeout(() => setPeine(0), 6000); return () => clearTimeout(t); }, [peine]);
   const horsLigneMesure = typeof navigator !== 'undefined' && navigator.onLine === false;
   // (22 nov., latence) Le compte des changements en attente relit la file et compare chaque clé à sa copie locale (≈ 70 ms
   // au téléphone ×4, à CHAQUE rendu de la coque — chaque toucher d'onglet). Il ne sert que hors ligne, sur une base en
@@ -21861,8 +21865,8 @@ function EnAttenteEnvoi() {
   if (lectureSeuleActive()) return null;
   // (10 déc., lot « Pop-ups v4 » — « rien ne bouge au chargement ») Plus un bandeau posé en tête de l'écran (il poussait la page de
   // 60 px quand il arrivait) : la pastille v4 FLOTTANTE (src/natif/PastilleEtat.jsx), une ligne, hors de la page.
-  if (!montre && fait && !n) return <PastilleEtat icone={<Icon name="check" size={16}/>} texte={tr('pastille.envoi.fait')} sous={tr('pastille.envoi.faitSous')} attrs={{ 'data-envoi-fait': '' }}/>;
-  if (!montre) return null;
+  if (!montre && fait && !n) return <LigneReseau etat="enregistre" texte={tr('pastille.envoi.fait') + ' · ' + tr('pastille.envoi.faitSous')} attrs={{ 'data-envoi-fait': '' }}/>;
+  if (!montre) return peine && !horsLigneMesure && !horsLigneActif() && !baseKOActuel() ? <LigneReseau etat="peine" texte={tr('base.lente')} attrs={{ 'data-base-peine': '' }}/> : null;
   // (17 déc., hors-ligne-pareil) Hors ligne (réseau mesuré, porte) ou base muette : le badge « Hors ligne » est le SEUL signe —
   // la file garde tout sur l'appareil et l'envoie au retour ; « Enregistré ✓ » se dit quand le nuage l'a accepté (plus haut).
   if (horsLigneMesure || horsLigneActif() || baseKOActuel()) return null;
@@ -21876,7 +21880,8 @@ function EnAttenteEnvoi() {
   const reseau = raisonEstReseau(_syncInfo.raison, horsLigneMesure);
   const detail = tr('pastille.envoi.detail', { n }) + (_syncInfo.raison ? ' · ' + raisonSyncTr(_syncInfo.raison) : '');
   // Gardé sur cet appareil, même si l'app se ferme (src/fileEnvoi.js) : la file le garantit.
-  return <PastilleEtat icone={<Icon name="sync" size={16}/>} texte={reseau ? tr('pastille.envoi.n', { n }) : tr('pastille.envoi.enCours')} sous={tr(reseau ? 'pastille.envoi.horsLigne' : 'pastille.envoi.reessai')}
+  // (1er janv. 2027, iphone) La ligne fine, plus une bulle posée sur la liste : elle ne couvre aucun bouton.
+  return <LigneReseau etat="enattente" texte={(reseau ? tr('pastille.envoi.n', { n }) : tr('pastille.envoi.enCours')) + ' · ' + tr(reseau ? 'pastille.envoi.horsLigne' : 'pastille.envoi.reessai')}
     detail={detail} onToucher={reseau ? null : () => { try { cloudPush(); } catch (_) {} }} attrs={{ 'data-file-envoi': n, 'data-file-envoi-reseau': reseau ? '1' : '0' }}/>;
 }
 // ── (11 nov.) « HORS LIGNE · 3 GESTES EN ATTENTE » (src/gestesHorsLigne.js) ────
@@ -34239,7 +34244,10 @@ function AppCoeur() {
     const ajoute = proprioBarre === true && Array.isArray(sitesN1Prouves) && sitesN1Prouves.length && sitesN1.includes('ebay') && !sitesN1Prouves.includes('ebay');
     try { noterTetesSues(stTete, (t, s, z) => { const e = espaceCourant({ tab: t, sub: s, zone: z, sites: ajoute && s !== 'ebay' ? sitesN1Prouves : sitesN1 }); return e ? e.site : ''; }); } catch (_) {}
   }, [ordi, Array.isArray(sitesN1) ? sitesN1.join(',') : '', Array.isArray(sitesN1Prouves) ? sitesN1Prouves.join(',') : '', proprioBarre === true]);   // eslint-disable-line react-hooks/exhaustive-deps
-  const titreEspace = (() => { const k = titreOngletEspace(espace); return k ? tr(k) : ''; })();   // le titre = l'onglet choisi
+  // (1er janv., banc attente-fixe — eBay à 390) Un écran ouvert SUR un site (un lien, une notification : « ebay ») s'appelle déjà comme dans son espace
+  // pendant que les sites se lisent : « Ventes » devenait « Commandes » et le « ? » glissait de 52 px.
+  const espaceAttendu = !espace && !Array.isArray(sitesN1) ? ongletDeLEcran(tab, platSub) : null;
+  const titreEspace = (() => { const k = titreOngletEspace(espace || (espaceAttendu && espaceAttendu.site !== 'toutes' ? espaceAttendu : null)); return k ? tr(k) : ''; })();   // le titre = l'onglet choisi
   const appareilBarre = ordi ? 'ordi' : 'tel';
   // (24 déc.) À l'ordinateur, la tête de la colonne : SA barre de l'ordinateur + « Admin » du propriétaire posé sur l'un ou l'autre appareil.
   // (1er janv., banc iphone-reprise) Au téléphone, toutes les lectures pas revenues au bout des 12 s d'attente : la barre qui se montre porte déjà les
@@ -34248,7 +34256,7 @@ function AppCoeur() {
   const barreN1 = ordi ? { ids: barreColonne(barresEsp.brut, sitesN1) } : barreEspaceDe(barresEsp.brut, { appareil: appareilBarre, barre: 'n1', sites: sitesDeLaBarre });
   const barreEsp = espace ? barreEspaceDe(barresEsp.brut, { appareil: appareilBarre, barre: espace.site, sites: sitesN1 }) : null;
   const idsBarreCourante = (barreEsp || barreN1).ids;
-  poserEspacePage(espace, idsBarreCourante, barreN1.ids);
+  poserEspacePage(espace, idsBarreCourante, barreN1.ids); poserEspaceAttendu(attenteEsp);
   const cleEspace = espace ? espace.site + ':' + espace.onglet : '';
   // ⚠️ (24 déc., Julien : pastilles rouges des nouveautés ; « quand j'appuie sur Annonces une fois, la pastille disparaît … si je passe
   // sur Messages et que je reviens, la surbrillance s'enlève » ; « pour tous les onglets ») LA VISITE DE L'ONGLET MONTRÉ : posée à
@@ -38130,7 +38138,7 @@ function AppCoeur() {
     // (23 déc.) Dans l'ESPACE d'un site, la tête de l'espace dit déjà le site : pas de 2e bandeau « logo · nom · Tous les sites ».
     // Le site demandé (`vueSite`) GARDE l'écran sur ce site (`libre`) ; seul le bandeau est retiré dans un espace (`bandeauVueSite`).
     const vueSiteIci = !!(vueSite && siteDeTache(t, platSub) === vueSite.site);
-    const bandeauVueSite = vueSiteIci && !(lireEspacePage().espace && lireEspacePage().espace.site);
+    const bandeauVueSite = vueSiteIci && (Array.isArray(sitesN1) || baseKO) /* (1er janv.) sites pas encore lus : il apparaissait puis partait (56 px) */ && !(lireEspacePage().espace && lireEspacePage().espace.site);
     // ⚠️⚠️ (26 déc., Julien : « dans commandes, dans eBay, j'ai les commandes de Vinted ») L'ESPACE IMPOSE SON SITE (`siteImpose`,
     // src/navigation/espaces.js), quel que soit le chemin : `vueSite` seul se perdait au retour du navigateur, au changement d'onglet et au
     // rechargement, et Ventes redevenait « tous les sites ». Vinted garde l'écran commun (« toutes »), réduit à Vinted par `impose`.
@@ -39316,7 +39324,7 @@ function AppCoeur() {
           return <FeuilleModifierBarre ouverte onFermer={() => setModBarre('')} titre={b === 'n1' ? tr('esp.mod.titre') : tr('esp.mod.titre') + ' · ' + tr('onglets.site.' + b)} appareil={appareilBarre}
             ids={cour.ids} perso={cour.perso} catalogue={catalogueBarre(b, sitesN1)} libelle={lib} icone={ic}
             onPoser={(ids) => barresEsp.poser({ appareil: appareilBarre, barre: b, ids, sites: sitesN1 })} onRetablir={() => barresEsp.poser({ appareil: appareilBarre, barre: b, ids: [], sites: sitesN1 })}/>; })() : null}
-        {(!ordi || ECRANS_NATIFS.has(tab)) && <TeteNative tab={tab} setTab={setTab} ordi={ordi} titre={titreEspace || titreCourant} enEspace={!!espace || attenteEsp} attenteEsp={attenteEsp} pageArgent={tab === 'compta' && platSub === 'factures' ? 'factures' : tab === 'dashboard' ? (platSub === 'prix' ? 'prix' : 'stats') : ''} sansRecherche={(tab === 'ventes' && !estListeVentes(ongletColis)) || ECRANS_AVEC_RECHERCHE.has(tab) || (tab === 'compta' && platSub === 'factures')} nonLus={nMessagesPastille}
+        {(!ordi || ECRANS_NATIFS.has(tab)) && <TeteNative tab={tab} setTab={setTab} ordi={ordi} titre={titreEspace || titreCourant} enEspace={!!espace || attenteEsp} attenteEsp={attenteEsp && espaceAttendu && espaceAttendu.site === 'ebay' ? 'ebay' : attenteEsp} pageArgent={tab === 'compta' && platSub === 'factures' ? 'factures' : tab === 'dashboard' ? (platSub === 'prix' ? 'prix' : 'stats') : ''} sansRecherche={(tab === 'ventes' && !estListeVentes(ongletColis)) || ECRANS_AVEC_RECHERCHE.has(tab) || (tab === 'compta' && platSub === 'factures')} nonLus={nMessagesPastille}
           rechercheOuverte={gsOpen} ouvrirRecherche={ouvrirRecherche}
           // (11 nov., gardé le 19 nov.) L'APPUI LONG sur le champ de recherche ouvre la loupe ET écoute (dictée, sans clé) ;
           // le relâcher ne la referme pas. Mêmes gestes que l'ancienne loupe de l'en-tête, posés sur le champ natif.
@@ -39772,7 +39780,7 @@ const mis=RF.fichierAbime(data.keys)?0:RF.poserFichier({ cles:Object.fromEntries
             </>}</GardeEcran>}
         {/* (8 déc., cases-fixes — Julien : « ça bouge quand ça charge ») La carte de connexion eBay arrive avec les comptes eBay, APRÈS
             l'écran : posée SOUS les messages (elle poussait toute la liste de 71 px quand elle était au-dessus). */}
-        {tab==='messages'&&designV2App&&!ordi&&<GardeEcran nom="messages:alertes"><LigneAlertes Icon={Icon}/></GardeEcran>}
+        {tab==='messages'&&designV2App&&!ordi&&<GardeEcran nom="messages:alertes"><PlaceAlerteFavoris/><LigneAlertes Icon={Icon}/></GardeEcran>}
         {/* (18 déc., Julien : « dans les messages, je veux retrouver la partie Kops avec les différents comptes ») lu seulement. */}
         {tab==='messages'&&!baseKO&&!(ordi&&designV2App)&&<GardeEcran nom="messages:kops"><Suspense fallback={null}><MessagesKops lireTout={lireTout}/></Suspense></GardeEcran>}
         {tab==='messages'&&<GardeEcran nom="messages">{rendreTache('messages')}</GardeEcran>}

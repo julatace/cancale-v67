@@ -8,7 +8,7 @@ require('./_porte-banc.cjs');
 //    B2 Ventes · En cours : aucune rangée sous « En route · N » ne redit « En route · » (la date était coupée) ;
 //    B3 Achats · En cours : le squelette est peint à la gouttière de 22, là où la liste arrive (il était à 44) ;
 //    B4 Argent : « À régler · N » n'est plus posé au-dessus de l'écran (il le poussait de 72 px) ; il est dans le « ⋯ » ;
-//    B5 Feuilles : le bouton plein est le blanc de la v4 la nuit, l'encre le jour (pas l'ardoise #C9D6E3) ;
+//    B5 Feuilles : le bouton plein porte l'accent teal (30 déc. ; blanc la nuit, encre le jour avant), pas l'ardoise #C9D6E3 ;
 //    B6 Fiche d'un achat : aucun bloc « Actions » vide à l'écran.
 //  `BANC_DIST=…` pour juger un autre build (avant/après) ; `THEMES=sombre` ; `SHOTS=…` les captures.
 // ════════════════════════════════════════════════════════════════════════════
@@ -45,11 +45,15 @@ async function aller(o, tab) {   // une navigation interrompue (une feuille qui 
       const v = `390 ${theme}`;
       // Ventes d'abord : il publie ce que lisent Aujourd'hui et Argent (comme chez un vendeur).
       await aller(o, 'ventes');
+      // B2 — depuis le 20 déc. « En route » est SA puce (src/natif/ecrans/Ventes.jsx `CASES_V`), plus un groupe sous « À envoyer » : on l'ouvre, et on lit TOUT le
+      // texte de chaque rangée (plus seulement sa deuxième ligne).
+      await o.pg.locator('[data-colis-onglet-choix="envoyes"]:visible').first().click({ timeout: 20000 }).catch(() => {});
       await o.pg.waitForSelector('[data-vn-route]', { timeout: 20000 }).catch(() => {});
-      // B2
-      const route = await o.pg.evaluate(() => [...document.querySelectorAll('[data-vn-route] .n-v3-sous-texte')].map((e) => e.textContent));
-      dire(route.length > 0 && !route.some((t) => /^En route · /.test(t)), `${v} · B2 Ventes · rangées en route sans « En route · » répété (${route.length} rangées${route.length ? ', ex. « ' + route[0] + ' »' : ''})`);
+      const route = await o.pg.evaluate(() => [...document.querySelectorAll('[data-vn-route]')].flatMap((e) => (e.innerText || '').split('\n').map((x) => x.trim()).filter(Boolean)));
+      const fautifs = route.filter((t) => /^En route · /.test(t));
+      dire(route.length > 0 && !fautifs.length, `${v} · B2 Ventes · rangées en route sans « En route · » répété (${route.length} textes${fautifs.length ? ', dont « ' + fautifs[0] + ' »' : route.length ? ', ex. « ' + route[0] + ' »' : ''})`);
       await o.pg.locator('[data-vn-route]').first().scrollIntoViewIfNeeded().catch(() => {}); await cap(o, theme, 'ventes-route');
+      await o.pg.locator('[data-colis-onglet-choix="envoyer"]').first().click({ timeout: 8000 }).catch(() => {}); await o.pg.waitForSelector('[data-vn-rang]', { timeout: 15000 }).catch(() => {});
       // B11 — la feuille « ⋯ » d'une vente : le corps v4 (listes groupées à la gouttière), « Relier un achat » est une rangée de 44 et plus
       await o.pg.evaluate(() => window.scrollTo(0, 0));
       await o.pg.locator('[data-vn-rang]').first().click({ timeout: 8000 }).catch(() => {});
@@ -66,6 +70,7 @@ async function aller(o, tab) {   // une navigation interrompue (une feuille qui 
       await cap(o, theme, 'vente-plus');
       await o.pg.keyboard.press('Escape').catch(() => {}); await att(o.pg, 500); await o.pg.keyboard.press('Escape').catch(() => {});
       // B10 — « Toutes · N » : les mêmes rangées v4 que les autres cases (vignette, « Modèle · taille », prix à droite), à la gouttière
+      // (16 depuis la refonte du téléphone du 26 déc., src/natif/refonte-tel.css : tout le contenu d'Annonces et de Ventes ; 22 avant)
       await aller(o, 'ventes');
       await o.pg.locator('[data-vq-toutes]').first().click({ timeout: 8000 }).catch(() => {});
       await o.pg.waitForFunction(() => { const r = document.querySelector('[data-vt-rang]'); return r && r.getBoundingClientRect().height > 0; }, null, { timeout: 20000 }).catch(() => {});   // peinte, pas seulement montée (machine chargée)
@@ -73,7 +78,7 @@ async function aller(o, tab) {   // une navigation interrompue (une feuille qui 
       const vt = await o.pg.evaluate(() => { const rs = [...document.querySelectorAll('[data-vt-rang]')]; const l = rs[0] ? rs[0].closest('.n-v3-liste') : null; const r = l ? l.getBoundingClientRect() : null;
         const h = rs[0] ? Math.round(rs[0].getBoundingClientRect().height) : 0; const ancien = !!document.querySelector('.vrm-ventes-toutes .n-vl-tel, .vrm-ventes-toutes [data-vl-rang]');
         const f = document.querySelector('.vt-v4-tel .n-tt-bouton'); return { n: rs.length, liste: r ? [Math.round(r.left), Math.round(r.right)] : null, h, ancien, filtre: f ? Math.round(f.getBoundingClientRect().left) : null }; });
-      dire(vt.n > 0 && vt.liste && vt.liste[0] === 22 && vt.liste[1] === 368 && vt.h >= 44 && !vt.ancien && (vt.filtre == null || vt.filtre === 22), `${v} · B10 Ventes · « Toutes » en rangées v4 (${JSON.stringify(vt)})`);
+      dire(vt.n > 0 && vt.liste && vt.liste[0] === 16 && vt.liste[1] === 374 && vt.h >= 44 && !vt.ancien && (vt.filtre == null || vt.filtre === 16), `${v} · B10 Ventes · « Toutes » en rangées v4 (${JSON.stringify(vt)})`);
       await cap(o, theme, 'ventes-toutes');
       // B1
       await aller(o, 'messages');
@@ -124,13 +129,15 @@ async function aller(o, tab) {   // une navigation interrompue (une feuille qui 
       const rangA = o.pg.locator('.av3-tel .ra-zone, [data-av-rangee], .av3 .n-v3-liste button, .av3 .n-liste-groupee button').first();
       const prixListe = ([...(await rangA.innerText({ timeout: 8000 }).catch(() => '')).matchAll(/(?<![\d,])\d{1,3}(?:[\u202f\u00a0 ]\d{3})*,\d\d[\u202f\u00a0 ]?€/g)].pop() || [''])[0].replace(/[\s\u202f\u00a0]/g, '');
       await rangA.click({ timeout: 8000 }).catch(() => {});
-      await o.pg.waitForSelector('.n-poussee.n-fiche', { timeout: 15000 }).catch(() => {});
+      // (24 déc.) Un achat pas encore relié s'ouvre sur « Relier achats et ventes », l'achat choisi en tête ; relié, sur sa fiche. Les deux sont jugés.
+      await o.pg.waitForSelector('.n-poussee.n-fiche, [data-rg-choisi], .vrm-rg-sous', { timeout: 15000 }).catch(() => {});
       await att(o.pg, 2500);
-      const fiche = await o.pg.evaluate(() => { const f = document.querySelector('.n-poussee.n-fiche'); if (!f) return null; const h = f.querySelector('.n-herite[data-fiche-actions]');
+      const relier = await o.pg.evaluate(() => { const c = document.querySelector('.vrm-rg-sous'); let p = c; for (let i = 0; i < 4 && p && !/€/.test(p.innerText); i++) p = p.parentElement; return p ? p.innerText.replace(/[\s\u202f]/g, '') : null; });
+      const fiche = relier ? { vide: false, vu: false, relier: true } : await o.pg.evaluate(() => { const f = document.querySelector('.n-poussee.n-fiche'); if (!f) return null; const h = f.querySelector('.n-herite[data-fiche-actions]');
         if (!h) return { vide: false, vu: false }; const r = h.getBoundingClientRect(); const ligne = h.querySelector('[data-fiche-actions-ligne]'); return { vide: !!ligne && !ligne.childElementCount, vu: r.height > 0 }; });
       dire(!!fiche && !(fiche.vide && fiche.vu), `${v} · B6 Fiche d'un achat · aucun bloc « Actions » vide à l'écran (${fiche ? JSON.stringify(fiche) : 'fiche pas ouverte'})`);
       // B8 — la fiche d'un achat « Sans N° » dit le prix que la liste écrit (même source), jamais « — » à côté de 28,00 €.
-      const cases = await o.pg.evaluate(() => { const c = document.querySelector('.n-poussee.n-fiche [data-fd-v4-cases]'); return c ? c.innerText.replace(/[\s\u202f]/g, '') : null; });
+      const cases = relier || await o.pg.evaluate(() => { const c = document.querySelector('.n-poussee.n-fiche [data-fd-v4-cases]'); return c ? c.innerText.replace(/[\s\u202f]/g, '') : null; });
       dire(!!prixListe && !!cases && cases.includes(prixListe), `${v} · B8 Fiche d'un achat · le prix de la liste (${prixListe || 'pas lu'}) est dans ses cases (${cases || 'pas vues'})`);
       await cap(o, theme, 'fiche-achat');
       // B5 — une feuille : Préparer mes photos.
@@ -153,8 +160,11 @@ async function aller(o, tab) {   // une navigation interrompue (une feuille qui 
       }
       await o.pg.waitForSelector('.n-feuille [data-ea-reserver], .n-feuille [data-na-continuer]', { timeout: 15000 }).catch(() => {});
       await att(o.pg, 800);
-      const plein = await o.pg.evaluate(() => { const b = document.querySelector('.n-feuille [data-ea-reserver], .n-feuille [data-na-continuer]'); return b ? getComputedStyle(b).backgroundColor : null; });
-      const attendu = sombre ? 'rgb(245, 245, 247)' : 'rgb(22, 24, 29)';
+      // (1er janv.) Sans photo, l'étape 1 a un bouton TEINTÉ (« Continuer sans photo », 31 déc.) : le bouton PLEIN est à l'étape suivante. Sa couleur est
+      // l'accent teal (30 déc., sa planche ; CLAUDE.md §3 « Palette »), jamais l'ardoise ni une autre teinte.
+      if (await o.pg.locator('.n-feuille [data-na-sans-photo]:visible').count().catch(() => 0)) { await o.pg.locator('.n-feuille [data-na-sans-photo]:visible').first().click({ timeout: 8000 }).catch(() => {}); await att(o.pg, 900); }
+      const plein = await o.pg.evaluate(() => { const b = document.querySelector('.n-feuille .n-bouton[data-n-variante="plein"]:is([data-ea-reserver], [data-na-continuer]), .n-feuille :is([data-ea-reserver], [data-na-continuer]) .n-bouton[data-n-variante="plein"]'); return b ? getComputedStyle(b).backgroundColor : null; });
+      const attendu = sombre ? 'rgb(124, 201, 206)' : 'rgb(13, 106, 107)';
       dire(plein === attendu, `${v} · B5 Feuille · bouton plein ${plein || 'pas vu'} (attendu ${attendu})`);
       await cap(o, theme, 'feuille-photos');
       // B13 — Menu → Photos, À distance, Extension : aucun bloc VISIBLE de plus de 12 mots (le détail est derrière « Pourquoi ? »)
@@ -196,22 +206,23 @@ async function aller(o, tab) {   // une navigation interrompue (une feuille qui 
         await aller(o, tab);
         await o.pg.waitForSelector('[data-v4-vide="sans-compte"]', { timeout: 20000 }).catch(() => {});
         await att(o.pg, 1500);
-        const e = await o.pg.evaluate(() => { const v = document.querySelector('[data-v4-vide="sans-compte"]'); const r = v ? v.getBoundingClientRect() : null;
+        const e = await o.pg.evaluate(() => { const ti = document.querySelector('.n-v3-titre'), v = document.querySelector('[data-v4-vide="sans-compte"]'); const r = v ? v.getBoundingClientRect() : null;
           const geste = v ? v.querySelector('[data-v4-vide-geste]') : null; const ligne = v ? v.querySelector('.n-v4-vide-ligne') : null;
-          return { vu: !!(r && r.height > 0), geste: geste ? geste.innerText.trim() : '', mots: ligne ? ligne.innerText.trim().split(/\s+/).length : 0, gauche: r ? Math.round(r.left) : null,
+          return { vu: !!(r && r.height > 0), geste: geste ? geste.innerText.trim() : '', mots: ligne ? ligne.innerText.trim().split(/\s+/).length : 0, gauche: r ? Math.round(r.left) : null, titre: ti ? Math.round(ti.getBoundingClientRect().left) : -1,   // (1er janv.) la gouttière de CET écran : celle de son titre
             attente: !!document.querySelector('.vrm-main [data-v2-chiffres], .vrm-main [data-arg-v4-barre]'), paragraphe: !!document.querySelector('[data-compta-pas-calcule]') }; });
         // (et rien de l'ancien design sous lui : les replis « Gains et versements… » d'Argent, vides, restent cachés)
         e.replis = await o.pg.evaluate(() => { const d = document.querySelector('[data-compta-q="detail"]'); return !!(d && d.getBoundingClientRect().height > 0); });
-        dire(e.vu && e.geste === 'Relier un compte' && e.mots > 0 && e.mots <= 8 && e.gauche === 22 && !e.attente && !e.paragraphe && !e.replis, `390 sombre · B9 ${nom} sans compte · état vide v4 (${JSON.stringify(e)})`);
+        dire(e.vu && e.geste === 'Relier un compte' && e.mots > 0 && e.mots <= 8 && e.gauche === e.titre && !e.attente && !e.paragraphe && !e.replis, `390 sombre · B9 ${nom} sans compte · état vide v4 (${JSON.stringify(e)})`);
         await cap(o, 'sombre', tab + '-sans-compte');
       }
       // B12 — Stock sans aucune étagère : l'état vide v4 et UN bouton « Créer un meuble » (18 déc., chasse-defauts-suite : le mot de l'ordinateur et de « Mes meubles »)
       await aller(o, 'garage');
-      await o.pg.waitForSelector('[data-v4-vide="stock"]', { timeout: 15000 }).catch(() => {});
+      // (30 déc.) Sans AUCUN compte, Stock montre « Relie ton premier compte » (les cinq écrans vides se ressemblent) et garde « Créer un meuble » dessous.
+      await o.pg.waitForSelector('[data-v4st-vue="neuf"] [data-v4-vide="sans-compte"]', { timeout: 15000 }).catch(() => {});
       await att(o.pg, 800);
-      const st = await o.pg.evaluate(() => { const v = document.querySelector('[data-v4-vide="stock"]'); const r = v ? v.getBoundingClientRect() : null; const g = v ? v.querySelector('[data-v4-vide-geste]') : null;
-        return { vu: !!(r && r.height > 0), geste: g ? g.innerText.trim() : '', h: g ? Math.round(g.getBoundingClientRect().height) : 0, gauche: r ? Math.round(r.left) : null }; });
-      dire(st.vu && st.geste === 'Créer un meuble' && st.h >= 44 && st.gauche === 22, `390 sombre · B12 Stock sans étagère · état vide v4 (${JSON.stringify(st)})`);
+      const st = await o.pg.evaluate(() => { const v = document.querySelector('[data-v4st-vue="neuf"] [data-v4-vide="sans-compte"]'), ti = document.querySelector('.n-v3-titre'); const r = v ? v.getBoundingClientRect() : null; const g = document.querySelector('[data-v4st-vue="neuf"] [data-creer-meuble]');
+        return { vu: !!(r && r.height > 0), geste: g ? g.innerText.trim() : '', h: g ? Math.round(g.getBoundingClientRect().height) : 0, gauche: r ? Math.round(r.left) : null, titre: ti ? Math.round(ti.getBoundingClientRect().left) : -1 }; });
+      dire(st.vu && st.geste === 'Créer un meuble' && st.h >= 44 && st.gauche === st.titre, `390 sombre · B12 Stock sans étagère · état vide v4 (${JSON.stringify(st)})`);
       await cap(o, 'sombre', 'stock-vide');
       if (o.erreurs.length) dire(false, `390 sombre vide · erreurs de page : ${o.erreurs.slice(0, 2).join(' | ')}`);
       await o.ctx.close().catch(() => {});
@@ -226,12 +237,12 @@ async function aller(o, tab) {   // une navigation interrompue (une feuille qui 
         ls: { vrm_design_v2: '1', vrm_aide_installation: JSON.stringify({ vue: true, visites: 99 }) } });
       await aller(o, 'ventes');
       await o.pg.waitForFunction(() => { const t = document.querySelector('[data-vq-toutes]'); const c = [...document.querySelectorAll('[data-vq-case]')];
-        return t && t.getAttribute('data-colis-onglet-n') && c.length === 4 && c.every((e) => e.getAttribute('data-colis-onglet-n') !== ''); }, null, { timeout: 30000 }).catch(() => {});
+        return t && t.getAttribute('data-colis-onglet-n') && c.length >= 4 && c.every((e) => e.getAttribute('data-colis-onglet-n') !== ''); }, null, { timeout: 30000 }).catch(() => {});
       await att(o.pg, 2000);
       const s = await o.pg.evaluate(() => { const t = document.querySelector('[data-vq-toutes]'); const c = {}; for (const e of document.querySelectorAll('[data-vq-case]')) c[e.getAttribute('data-vq-case')] = e.getAttribute('data-colis-onglet-n');
         return { toutes: t ? t.getAttribute('data-colis-onglet-n') : null, c }; });
       const somme = Object.values(s.c).reduce((x, n) => x + (n === '' || n == null ? NaN : Number(n)), 0);
-      dire(s.toutes != null && s.toutes !== '' && Object.keys(s.c).length === 4 && somme === Number(s.toutes), `390 sombre · B7 Ventes (1 000) · chaque vente dans une case : ${Object.entries(s.c).map(([k, n]) => k + ' ' + n).join(' + ')} = ${somme} (Toutes ${s.toutes})`);
+      dire(s.toutes != null && s.toutes !== '' && Object.keys(s.c).length >= 4 && somme === Number(s.toutes), `390 sombre · B7 Ventes (1 000) · chaque vente dans une case : ${Object.entries(s.c).map(([k, n]) => k + ' ' + n).join(' + ')} = ${somme} (Toutes ${s.toutes})`);
       await cap(o, 'sombre', 'ventes-volume');
       await aller(o, 'achats');
       await o.pg.waitForFunction(() => { const e = document.querySelector('[data-av-total]'); return e && e.getAttribute('data-av-total') !== ''; }, null, { timeout: 30000 }).catch(() => {});

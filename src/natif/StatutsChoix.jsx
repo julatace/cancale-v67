@@ -115,7 +115,7 @@ export function StatutsChoix({ forme = formeStatuts(), options = [], valeur, onC
           {avant}
           <Radios avec={!!avant} libelle={libelle}>
           {options.map((o) => (
-            <button key={o.cle} type="button" role="radio" aria-checked={o.cle === valeur ? 'true' : 'false'} className="stc-puce"
+            <button key={o.cle} type="button" role="radio" aria-checked={o.cle === valeur ? 'true' : 'false'} className="stc-puce" data-stc-cle={o.cle}
               onClick={() => choisir(o.cle)} {...(o.attrs || {})} aria-pressed={undefined}>
               <span className="stc-puce-lib">{o.libelle}</span>
               {(() => {

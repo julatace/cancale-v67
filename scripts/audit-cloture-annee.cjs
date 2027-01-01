@@ -233,7 +233,7 @@ const proche = (a, b) => (a == null && b == null) || (a != null && b != null && 
   dit(/REGLES_CLOTURE = \{ caAnnee, declarationRevenus, jaugeSeuils, dac7ParPlateforme, montantPeriodeUrssaf: montantAPayerUrssaf, moisDeclare, beneficeDesJours, moisCouvert: moisCouvertParPublication \}/.test(jsx), 'l’écran passe les règles des propriétaires (aucun calcul à part)');
   dit(!/\.reduce\(/.test(jsx), 'l’écran ne somme rien lui-même');
   dit(!/encaiss/i.test(jsx + cl), 'jamais « encaissé »');
-  dit(/<ClotureAnnee portes=\{portesCloture\(\{ onNav \}\)\} \/>/.test(sansCommentaires(SRC.compta)), 'la liste est montée dans Argent → Déclarer');
+  dit(/<ClotureAnnee portes=\{(?:portesCloture\(\{ onNav \}\)|\{ \.\.\.portesCloture\(\{ onNav \}\), pasLus: \w+ \})\} \/>/.test(sansCommentaires(SRC.compta)), 'la liste est montée dans Argent → Déclarer');
   dit(/jobs\.push\(\{ id: 'cloture-annee',[^\n]*tab: 'argent_declarer'/.test(sansCommentaires(SRC.app)) && /carteJourneeCloture\(\{/.test(SRC.app), 'la carte de Ma journée est poussée par `carteJournee` et ouvre Déclarer');
   const portes = extraire(SRC.compta, 'portesCloture');
   // (15 nov., extension 5.390) « Dates de versement » n'a plus de porte : l'extension les récupère, rien ne lui est demandé.
