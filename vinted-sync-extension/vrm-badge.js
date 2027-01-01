@@ -9678,7 +9678,7 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
     lireIaR9(false);
     const e = etatIaR9(), vinted = !(listes && listes.plateforme && listes.plateforme !== 'vinted'), pageOffres = pageMontree6('regleoffres', etat);
     const L = [...(vinted ? [{ id: 'ia-messages', titre: 'ir9_titre', sous: 'm17_ia_sous', page: 'messages', on: e.on }] : []), ...tous].map((x) => (pageOffres && x.id === 'offres' ? Object.assign({}, x, { page: 'regleoffres' }) : x));
-    const etat17 = (x) => (x.id === 'ia-messages' ? { k: e.on ? 'on' : e.k === 'pas-su' || e.k === 'lecture' ? 'pas-su' : 'off', t: e.k === 'on' || e.k === 'off' ? TU(e.on ? 'acx_on' : 'acx_off') : e.t } : autoEtat8(x));
+    const etat17 = (x) => (x.id === 'ia-messages' ? { k: e.on ? 'on' : e.k === 'pas-su' || e.k === 'lecture' ? 'pas-su' : 'off', t: iaR9Ko || (e.k === 'on' || e.k === 'off' ? TU(e.on ? 'acx_on' : 'acx_off') : e.t) } : autoEtat8(x));
     const sw = (x) => (x.id === 'ia-messages' ? (e.k === 'pro' || !iaR9 ? '' : interIa9('messages', e.on === true, TU('ir9_titre'))) : autoSwitch6(x));
     const vit = (x) => x.on === true && x.id !== 'retirer' && x.id !== 'reponses' && etat17(x).k === 'on';
     const toujours = L.find((x) => x.id === 'retirer' && x.on === true);
@@ -12309,14 +12309,14 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
     return `<div class="ah9" data-acheteur9="${a.n}">${c(TU('ah9_achats'), (ach9.sansPersonne ? '≥ ' : '') + a.n)}${c(TU('ah9_total'), a.c == null ? '—' : (a.partiel ? '≥ ' : '') + eur9(a.c / 100))}${c(TU('ah9_dernier'), a.dernier ? jourCourt5(a.dernier) : '—')}${sansNote ? '' : c(TU('ah9_note'), a.note ? `${Number(a.note.e).toLocaleString(LOC6(), { maximumFractionDigits: 1 })} ★ · ${a.note.n}` : '—')}${a.litiges ? c(TU('ah9_litiges'), String(a.litiges)) : ''}</div>`;
   }
   // ══ 5.808 (`iaicimessages`, 27 déc., Julien : « je veux que l'on voie lorsque l'IA est activée et qu'elle va répondre aux messages… il faut qu'on
-  let iaR9, iaR9At = 0, iaR9Conf = false, iaR9Vol = false, iaR9Ko = '', iaO9, iaO9At = 0, iaO9Conf = false, iaO9Vol = false, iaO9Ko = '', iaF9Conf = false, iaF9Vol = false, iaF9Ko = '', iaL9 = 0;
+  let iaR9, iaR9At = 0, iaR9Conf = false, iaR9Vol = false, iaR9Ko = '', iaO9, iaO9At = 0, iaL9 = 0;
   function lireIaR9(frais) {
     if (iaR9Vol || (!frais && Date.now() - iaR9At < 20000)) return; iaR9At = Date.now();
     demanderLong({ from: 'vrm-badge', action: 'repondreAcheteurs', quoi: 'lire' }, (r) => { if (iaR9Vol) return; const n = r && r.ok ? r : iaR9 || null; if (JSON.stringify(n) === JSON.stringify(iaR9)) return; iaR9 = n; if (carte.hasAttribute('data-grand') && ['messages', 'activite', 'accueil', 'automatisations'].includes(ongletListe)) rendre(); });
   }
   function lireIaO9(frais) {
-    if (iaO9Vol || (!frais && Date.now() - iaO9At < 60000)) return; iaO9At = Date.now();
-    demanderLong({ from: 'vrm-badge', action: 'offresPage', quoi: 'lire' }, (r) => { if (iaO9Vol) return; const n = r && r.ok ? { actif: r.actif || r.paliers, ia: !!(r.ia && r.ia.actif && !r.ia.essai), nego: r.porte && r.porte.nego === 'oui', porteIa: r.porte && r.porte.ia, regle: r.regle && r.regle.pct } : iaO9 || null; if (JSON.stringify(n) === JSON.stringify(iaO9)) return; iaO9 = n; if (ongletListe === 'activite') rendre(); });
+    if (!frais && Date.now() - iaO9At < 60000) return; iaO9At = Date.now();
+    demanderLong({ from: 'vrm-badge', action: 'offresPage', quoi: 'lire' }, (r) => { const n = r && r.ok ? { actif: r.actif || r.paliers, ia: !!(r.ia && r.ia.actif && !r.ia.essai), nego: r.porte && r.porte.nego === 'oui', porteIa: r.porte && r.porte.ia, regle: r.regle && r.regle.pct } : iaO9 || null; if (JSON.stringify(n) === JSON.stringify(iaO9)) return; iaO9 = n; if (ongletListe === 'activite') rendre(); });
   }
   // 5.818 (`iaclair`) — ce que l'IA fait, dit au même endroit et avec les mêmes mots (VRM_UI.iaClair) : quelle IA, ce qui reste, ce qui va partir, ce qui
   //    l'attend, et reprendre la main (refaire CE texte, le corriger, l'annuler) avant le départ. Tout est LU ; rien de lu ⇒ « — ».
@@ -12638,28 +12638,21 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
   const IA31 = { favoris: '<path d="M12 19.5s-7-4.3-7-9.6A4 4 0 0 1 12 7.6a4 4 0 0 1 7 2.3c0 5.3-7 9.6-7 9.6z"/>', messages: '<path d="M4.5 5.5h15v10h-9l-4 3.5v-3.5h-2z"/>', offres: '<path d="M3.5 12.5V4.5h8l9 9-8 8z"/><circle cx="8" cy="9" r="1.3"/>' };
   function iaTroisHtml9() {
     if (LISTES || !listes || listes.plateforme !== 'vinted') return ''; lireIaR9(false); lireIaO9(false); if (!listes.automatisations && Date.now() - iaL9 > 20000) { iaL9 = Date.now(); chargerListes(true); }
-    const f = autoFavResume(), e = etatIaR9(), o = iaO9, pro = horsIa9(), rang = (k, on, t, sw, page) => `<li data-ir9-quoi="${k}" data-on="${on === true}"><i class="ir9-ic" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round">${IA31[k]}</svg></i><span><b>${esc(TU('ir9_' + k))}<small class="ir9-et" data-ir9-et="${on === true ? 'on' : on === false ? 'off' : 'pas-su'}">${esc(t)}</small></b>${IC ? `<small data-ia18-jamais>${esc(icT('l.' + { favoris: 'favoris', messages: 'reponses', offres: 'offres' }[k] + '.jamais'))}</small>` : ''}</span><button type="button" class="vu-btn vu-sec" data-ir9-page="${page}">${esc(TU('ir9_regler'))}</button>${sw}</li>`;
+    // 1er janv. (Julien : « applique tout », question 1) L'IA = CE QU'ELLE A FAIT. Les trois états se LISENT ici ; ils se règlent à UN seul endroit,
+    //    Automatisations (« Écrire aux favoris », « Réponses de l'IA », « Accepter les offres » et sa page), ouvert par « Régler ».
+    const f = autoFavResume(), e = etatIaR9(), o = iaO9, pro = horsIa9(), rang = (k, on, t, fin) => `<li data-ir9-quoi="${k}" data-on="${on === true}"><i class="ir9-ic" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round">${IA31[k]}</svg></i><span><b>${esc(TU('ir9_' + k))}<small class="ir9-et" data-ir9-et="${on === true ? 'on' : on === false ? 'off' : 'pas-su'}">${esc(t)}</small></b>${IC ? `<small data-ia18-jamais>${esc(icT('l.' + { favoris: 'favoris', messages: 'reponses', offres: 'offres' }[k] + '.jamais'))}</small>` : ''}</span>${fin || ''}</li>`;
     const dit = (on, lu) => TU(on === true ? 'ir9_allumee' : on === false ? 'ir9_eteinte' : lu ? 'ir9_passu' : 'ir9_lecture');   // 5.813 : une lecture ratée se dit, jamais « Lecture… » sans fin
-    return `${coupOeil18()}<section class="ir9 ir9-3" data-ir9-trois><h3>${esc(TU('ir9_trois'))}</h3><ul>${rang('favoris', f && f.on != null ? f.on : null, iaF9Ko || dit(f ? f.on : null, !!listes), f && f.on != null ? interIa9('favoris', f.on, TU('ir9_favoris')) : '', 'favoris')}${iaF9Conf ? `<li class="ir9-lq">${confIa9('favoris', TU('afv_conf'))}</li>` : ''}${rang('messages', e.on === true, iaR9Ko || e.t, pro ? proIa29() : !iaR9 ? '' : interIa9('messages', e.on === true, TU('ir9_messages')), 'messages')}${iaR9Conf ? `<li class="ir9-lq">${avantAllumer18()}</li>` : ''}${rang('offres', o ? o.actif : null, iaO9Ko || dit(o ? !!o.actif : null, iaO9 !== undefined), o ? interIa9('offres', !!o.actif, TU('ir9_offres')) : '', 'regleoffres')}${iaO9Conf ? `<li class="ir9-lq">${confIa9('offres', TU('of9_conf'))}</li>` : ''}</ul></section>${autresComptes18()}`;
+    return `${coupOeil18()}<section class="ir9 ir9-3" data-ir9-trois><header class="ir9-h"><h3>${esc(TU('ir9_trois'))}</h3><button type="button" class="vu-btn vu-sec" data-ir9-page="automatisations">${esc(TU('ir9_regler'))}</button></header><ul>${rang('favoris', f && f.on != null ? f.on : null, dit(f ? f.on : null, !!listes))}${rang('messages', e.on === true, e.t, pro ? proIa29() : '')}${rang('offres', o ? o.actif : null, dit(o ? !!o.actif : null, iaO9 !== undefined))}</ul></section>${autresComptes18()}`;
   }
   function reglerIaR9(actif) {
     if (iaR9Vol) return; iaR9Vol = true; iaR9Conf = false; iaR9Ko = ''; const avant = iaR9; iaR9 = Object.assign({}, iaR9 || {}, { reglage: Object.assign({}, (iaR9 || {}).reglage || {}, { actif }), arrete: null }); rendre();
     demanderLong({ from: 'vrm-badge', action: 'repondreAcheteurs', quoi: 'regler', actif, confirme: true }, (r) => { iaR9Vol = false; iaR9At = Date.now(); if (r && r.ok) iaR9 = r; else { iaR9 = avant; iaR9Ko = raisonIci(r) || TU('ra_ko'); setTimeout(() => { iaR9Ko = ''; rendre(); }, 8000); } rendre(); });
   }
-  function reglerIaO9(actif) {
-    if (iaO9Vol) return; iaO9Vol = true; iaO9Conf = false; iaO9Ko = ''; const avant = iaO9 || {}; iaO9 = Object.assign({}, avant, { actif }); rendre();
-    demanderLong({ from: 'vrm-badge', action: 'offresPage', quoi: 'regler', actif, mode: avant.nego ? 'paliers' : 'simple', ia: avant.porteIa === 'oui' ? 'oui' : 'non', confirme: true }, (r) => { iaO9Vol = false; iaO9At = 0; if (!(r && r.ok)) { iaO9 = avant; iaO9Ko = raisonIci(r) || TU(r && r.code === 'horsoffre' ? 'ir9_pro' : 'ra_ko'); setTimeout(() => { iaO9Ko = ''; rendre(); }, 8000); } _offresV9 = undefined; rendre(); });
-  }
-  const REGLER_IA9 = { messages: (x) => reglerIaR9(x), offres: (x) => reglerIaO9(x), favoris: (x) => reglerIaF9(x) };
-  function reglerIaF9(actif) {
-    if (iaF9Vol) return; iaF9Vol = true; iaF9Conf = false; iaF9Ko = ''; poserAutoFav9(actif); rendre();
-    demanderLong({ from: 'vrm-badge', action: 'favorisAuto', actif, ...(actif ? { confirme: true } : {}) }, (r) => { iaF9Vol = false; if (!(r && r.ok)) { poserAutoFav9(!actif); iaF9Ko = raisonIci(r) || TU('ra_ko'); setTimeout(() => { iaF9Ko = ''; rendre(); }, 8000); } chargerListes(true); rendre(); });
-  }
   carte.addEventListener('click', (ev) => {
     const b = ev.target && ev.target.closest ? ev.target.closest('.ir9 button, [data-ir9-annuler], [data-ir9-texte], [data-ir9-pro]') : null; if (!b) return; ev.stopPropagation(); const a = (k) => b.getAttribute(k);
     if (b.hasAttribute('data-sr18-lancer')) return serieGeste18('serie'); if (b.hasAttribute('data-sr18-fermer')) return serieGeste18('serie_fermer');
-    if (b.hasAttribute('data-ir9')) { const on = a('aria-checked') === 'true', q = a('data-ir9'); if (on) return REGLER_IA9[q](false); iaR9Conf = q === 'messages' && !iaR9Conf; iaO9Conf = q === 'offres' && !iaO9Conf; iaF9Conf = q === 'favoris' && !iaF9Conf; return rendre(); }
-    if (b.hasAttribute('data-ir9-oui')) return REGLER_IA9[a('data-ir9-oui')](true); if (b.hasAttribute('data-ir9-non')) { iaR9Conf = iaO9Conf = iaF9Conf = false; return rendre(); }
+    if (b.hasAttribute('data-ir9')) { const on = a('aria-checked') === 'true', q = a('data-ir9'); if (q !== 'messages') return; if (on) return reglerIaR9(false); iaR9Conf = !iaR9Conf; return rendre(); }
+    if (b.hasAttribute('data-ir9-oui')) return reglerIaR9(true); if (b.hasAttribute('data-ir9-non')) { iaR9Conf = false; return rendre(); }
     if (b.hasAttribute('data-ir9-reprendre')) return reglerIaR9(true); if (b.hasAttribute('data-ir9-pro')) return ouvrirOffres8('pro');
     if (b.hasAttribute('data-ir9-brouillons')) { aller9('parametres'); parSous = 'mesmessages'; return rendre(); }
     if (b.hasAttribute('data-ir9-voir')) return aller9('activite'); if (b.hasAttribute('data-ir9-page')) return aller9(a('data-ir9-page'));
