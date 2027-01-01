@@ -95,9 +95,16 @@ async function vitrine(pg, tx) {
   const ou = {};
   for (const o of Object.keys(ONGLETS_VUS)) {
     await pg.locator(`[data-av3-tuile="${o}"]:visible`).first().click().catch(() => {}); await pg.waitForTimeout(600);
-    ou[o] = await pg.evaluate((L) => { const v = (e) => e.getClientRects().length; const t = (document.querySelector('.vrm-main') || document.body).innerText; for (let i = 0; i < 6; i++) document.querySelectorAll('[data-av-plus]').forEach((b) => v(b) && b.click()); const u = (document.querySelector('.vrm-main') || document.body).innerText; return L.filter((x) => t.includes(x.titre) || u.includes(x.titre)).map((x) => x.k); }, A.map((x) => ({ k: x.k, titre: x.titre })));
+    for (let i = 0; i < 12; i++) { const b = pg.locator('[data-av-plus]:visible').first(); if (!(await b.count())) break; await b.click().catch(() => {}); await pg.waitForTimeout(350); }
+    ou[o] = await pg.evaluate((L) => { const t = (document.querySelector('.vrm-main') || document.body).innerText.replace(/\s+·\s+/g, ' ').replace(/\s+/g, ' '); return L.filter((x) => t.includes(x.titre)).map((x) => x.k); }, A.map((x) => ({ k: x.k, titre: x.titre })));
+    if (o === 'retirer') ou.cartes = await pg.evaluate((t) => Object.fromEntries(Object.entries(t).map(([k, x]) => { const e = [...document.querySelectorAll(`[data-av-rangee-tx="${x}"]`)].find((y) => y.getClientRects().length); return [k, e ? { compte: e.getAttribute('data-av-compte'), code: (e.getAttribute('data-av-rangee-code') || '').replace(/\s/g, ''), date: (e.querySelector('[data-av-limite-texte]') || { getAttribute: () => '' }).getAttribute('data-av-limite-texte'), texte: e.innerText.replace(/\s+/g, ' ') } : null]; })), Object.fromEntries(['p1', 'p2', 'p3'].map((k) => [k, String(A.find((y) => y.k === k).tx)])));
   }
   const faux = Object.entries(ONGLETS_VUS).filter(([o, l]) => !l.every((k) => ou[o].includes(k)) || Object.entries(ONGLETS_VUS).some(([p, m]) => p !== o && m.some((k) => ou[o].includes(k)))).map(([o]) => o);
+  const C = ou.cartes || {};
+  dit(C.p1 && C.p1.compte === '1' && C.p1.code === '482913' && C.p1.date === 'lue', 'V1 colis au point, code et date lus : compté, SON code, SA date', C.p1);
+  dit(C.p3 && !C.p3.code && C.p3.date !== 'lue' && !/dépass/i.test(C.p3.texte), 'V1 aucun code ni date lus : rien d’inventé, jamais « dépassé »', C.p3);
+  dit((!C.p2 || C.p2.compte === '0') && ou.retirer.includes('p2'), 'V1 date lue passée : montrée à part, jamais comptée « à retirer »', C.p2);
+  delete ou.cartes;
   dit(!faux.length, 'V0 l’écran d’Achats : chaque achat dans SON onglet et dans aucun autre', { faux, ou });
 }
 async function monter(nav, W, th, b) {
@@ -110,7 +117,10 @@ async function monter(nav, W, th, b) {
   return o;
 }
 const ONGLETS = ['preparation', 'livraison', 'retirer', 'valider', 'terminees', 'litige', 'annulees', 'averifier'];
-const ATTENDU = { preparation: ['paye'], livraison: ['route'], retirer: ['p1', 'p2', 'p3'], valider: ['valider'], terminees: ['fini', 'fini2'], litige: ['litige'], annulees: ['annule'], averifier: ['inconnu'] };
+const ATTENDU = { preparation: ['paye'], livraison: ['route'], retirer: ['p1'], valider: ['valider'], terminees: ['fini', 'fini2'], litige: ['litige'], annulees: ['annule'], averifier: ['inconnu'] };
+// (1er janv. 2027) p2 (date lue passée) et p3 (ni code ni date) : la règle des retraits les dit « à vérifier » (§5) ; le tableau les y range aussi, l'écran
+// qu'il voit les garde sous « À retirer » (V1). Ici : sous l'un des deux, jamais ailleurs.
+const A_VERIFIER_PERMIS = ['p2', 'p3'];
 (async () => {
   await new Promise((r) => srv.listen(PORT, r));
   const nav = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium', args: ['--use-angle=swiftshader', '--no-sandbox'] }).catch(() => chromium.launch({ args: ['--no-sandbox'] }));
@@ -142,7 +152,7 @@ const ATTENDU = { preparation: ['paye'], livraison: ['route'], retirer: ['p1', '
       // (2 déc., main-vert) « Toutes » = la somme des onglets SAUF « Annulées » (Julien, 17 nov. : « je veux pas voir les achats annulés
       // sauf si je les sélectionne ») ; l'annulé est sous « Annulées » (compté), jamais sous « Toutes ».
       dit(!!t0 && t0.n.toutes === ONGLETS.filter((o) => o !== 'annulees').reduce((s, o) => s + (t0.n[o] || 0), 0) && t0.nombre === t0.n.toutes && (t0.n.annulees || 0) >= 1, `O1 « Toutes » (${t0 && t0.n.toutes}) = la somme des onglets sans « Annulées » = les lignes montrées`, t0 && t0.n);
-      const bien = ONGLETS.every((o) => parOnglet[o] && ATTENDU[o].every((k) => parOnglet[o].nos.includes(tx(k))) && parOnglet[o].nos.every((x) => ATTENDU[o].map(tx).includes(x)));
+      const bien = ONGLETS.every((o) => parOnglet[o] && ATTENDU[o].every((k) => parOnglet[o].nos.includes(tx(k))) && parOnglet[o].nos.every((x) => ATTENDU[o].map(tx).includes(x) || ((o === 'retirer' || o === 'averifier') && A_VERIFIER_PERMIS.map(tx).includes(x)))) && A_VERIFIER_PERMIS.every((k) => parOnglet.retirer.nos.concat(parOnglet.averifier.nos).filter((x) => x === tx(k)).length === 1);
       dit(bien, 'O1 chaque achat inventé est dans SON onglet et dans aucun autre', Object.fromEntries(ONGLETS.map((o) => [o, parOnglet[o] && parOnglet[o].nos.map((x) => (A.find((a) => String(a.tx) === x) || {}).k)])));
       const ailleurs = ONGLETS.filter((o) => o !== 'averifier' && parOnglet[o] && parOnglet[o].nos.includes(tx('inconnu')));
       dit(parOnglet.averifier && parOnglet.averifier.nos.includes(tx('inconnu')) && !ailleurs.length, `O2 le statut inconnu est dans « À vérifier » seulement (ailleurs : ${ailleurs.join(',') || 'aucun'})`);
@@ -162,10 +172,10 @@ const ATTENDU = { preparation: ['paye'], livraison: ['route'], retirer: ['p1', '
       }, { p1: tx('p1'), p2: tx('p2'), p3: tx('p3') });
       const ordi = W >= 1000;
       dit(R.groupes.filter((g) => g.startsWith('p:')).length >= 2, `O3 « À retirer » rangé par point (${R.groupes.join(' › ')})`, R.groupes);
-      dit(R.c1 && R.c1.etat === 'lu' && /482913/.test(R.c1.txt) && R.c3 && R.c3.etat === 'passu' && /—/.test(R.c3.txt), `O3 le code sur chaque ligne (« ${R.c1 && R.c1.txt} », pas lu : « ${R.c3 && R.c3.txt} »)`, R);
+      dit(R.c1 && R.c1.etat === 'lu' && /482913/.test(R.c1.txt) && (!R.c3 || (R.c3.etat === 'passu' && /—/.test(R.c3.txt))), `O3 le code sur la ligne (« ${R.c1 && R.c1.txt} ») ; pas lu : jamais inventé`, R);
       if (ordi) { const i = R.ths.indexOf('code'), j = R.ths.indexOf('date'); dit(i >= 0 && j === i + 1, `O3 « Code de retrait » juste avant « Commandé le » (${R.ths.join(',')})`, R.ths); }
-      dit(R.d2 === 'depasse' && R.toutDepasse.length === 1 && R.toutDepasse[0] === tx('p2'), `O4 « Dépassé » sur la seule date lue passée (${R.toutDepasse.length})`, R);
-      dit(R.d1 === 'lue' && R.d3 === 'estimee', `O4 date lue ⇒ anneau (« ${R.d1} ») ; sans date lue ⇒ estimée (« ${R.d3} »), jamais « Dépassé »`, R);
+      dit(R.toutDepasse.every((x) => x === tx('p2')) && (R.d2 === 'depasse' || !R.d2), `O4 « Dépassé » jamais ailleurs que sur la date lue passée (${R.toutDepasse.length})`, R);
+      dit(R.d1 === 'lue' && R.d3 !== 'lue' && R.d3 !== 'depasse', `O4 date lue ⇒ anneau (« ${R.d1} ») ; sans date lue ⇒ jamais une date lue ni « Dépassé »`, R);
       dit(/mondialrelay|mondial-relay/i.test(R.lien) && R.lien.includes('88530001') && R.copier, `O5 le n° mène au suivi du transporteur (${R.lien.slice(0, 80)}) ; « Copier » est là`, R);
       await pg.screenshot({ path: path.join(SHOTS, `retirer-${W}-${th}.png`) });
       // O6 bis — la fenêtre d'un colis À RETIRER porte son code (gros, copiable) et son délai.
