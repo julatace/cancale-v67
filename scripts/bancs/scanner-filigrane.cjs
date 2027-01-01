@@ -148,6 +148,7 @@ async function scanner(pg, liste, { capLecture = '' } = {}) {
       await pg.goto(`http://localhost:${P.PORT}/?tab=${tel ? 'menu' : 'journee'}`, { waitUntil: 'domcontentloaded' }).catch(() => {});
       await P.pret(pg);
       // E — l'entrée, rendue et visible.
+      if (tel) { await pg.waitForSelector('[data-menu-choix="scanner"]', { state: 'visible', timeout: 20000 }).catch(() => {}); await pg.tap('[data-menu-choix="scanner"]').catch(() => {}); await pg.waitForTimeout(500); }   // (31 déc.) une tuile « Scanner », deux scanners
       const ent = await pg.waitForSelector('[data-fgs-menu]', { state: 'visible', timeout: 20000 }).then(() => true, () => false);
       const boite = ent ? await pg.evaluate(() => { const r = document.querySelector('[data-fgs-menu]').getBoundingClientRect(); return { h: Math.round(r.height), w: Math.round(r.width), txt: document.querySelector('[data-fgs-menu]').innerText.trim() }; }) : null;
       dire(ent && boite && boite.h >= 44, `${v} · E l'entrée « Scanner photo » est rendue, visible, ≥ 44 px (${tel ? 'Menu « Plus » › Outils' : 'colonne › Outils'})`, boite);
@@ -238,6 +239,7 @@ async function scanner(pg, liste, { capLecture = '' } = {}) {
       const b = J.base(); b.main[0].data.vrm_cle_marque = { v: 1, cle: CLE, at: '2026-12-01T09:00:00.000Z' }; b.main[0].data.vrm_fiches_neuves = FICHES; b.main[0].data.vrm_repub_main = REPUB;
       const o = await P.ouvrir(nav, { W: 390, sombre: false, dsf: 2, b, url: '/manifest.webmanifest', api: B.apiVolume, ls: J.ls(), vignette: J.vignette, contexte: J.contexte(390) });
       await o.pg.goto(`http://localhost:${P.PORT}/?tab=menu`, { waitUntil: 'domcontentloaded' }).catch(() => {}); await P.pret(o.pg);
+      await o.pg.waitForSelector('[data-menu-choix="scanner"]', { state: 'visible', timeout: 20000 }).catch(() => {}); await o.pg.tap('[data-menu-choix="scanner"]').catch(() => {}); await o.pg.waitForTimeout(500);
       if (await o.pg.waitForSelector('[data-fgs-menu]', { state: 'visible', timeout: 20000 }).then(() => true, () => false)) {
         await o.pg.tap('[data-fgs-menu]'); await o.pg.waitForSelector('[data-fgs]', { timeout: 15000 }).catch(() => {});
         await scanner(o.pg, [fichier('marquee', PH.marquee)]); await cap(o.pg, '390-clair-trouve');

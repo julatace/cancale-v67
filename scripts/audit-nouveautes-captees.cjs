@@ -103,7 +103,7 @@ async function verifier(cheminModule, { silencieux = false, lire = LIRE, modules
     'src/ecrans/Comptabilite.jsx': "genre:'messages'", 'src/favorisPilote/Centre.jsx': 'genre="favoris"', 'src/natif/RetraitsPoints.jsx': 'genre="retraits"',
     'src/ecrans/Leboncoin.jsx': 'genre="leboncoin"', 'src/ecrans/Vestiaire.jsx': 'genre="vestiaire"', 'src/ecrans/Ebay.jsx': 'genre="ebay"',
     'src/ecrans/FilsTous.jsx': 'genre="messages"', 'src/natif/ecrans/AchatsV3.jsx': 'genre="retraits"',
-    'src/natif/ecrans/OffresSansReponse.jsx': 'genre="offres"', 'src/messages/FavorisMessages.jsx': 'genre="favenvois"',
+    'src/natif/ecrans/OffresSansReponse.jsx': 'genre="offres"', 'src/messages/FilFavoris.jsx': 'genre="favenvois"', 'src/messages/FavorisTableau.jsx': 'genre="favenvois"',   // (31 déc.) le téléphone et l'ordinateur, chacun sa rangée
   };
   for (const [f2, m] of Object.entries(marques)) ok(lire(f2).includes(m), `G3 ${f2} porte la marque ${m}`);
   ok(M.GENRES_FORTS.includes('emails') && M.GENRES_FORTS.includes('retraits'), 'G4 e-mails et retraits ont la variante forte (Julien : « mets l’accent sur ça »)');
@@ -149,7 +149,7 @@ async function verifier(cheminModule, { silencieux = false, lire = LIRE, modules
     const Lx = M.listeACacher(R0, 'messages', [{ id: 'v:3150000011:40000001', t: H + min }, { id: 'v:3150000011:40000002', t: H + min }], H + 5 * min);
     const Jx = M.journalVersGenres([{ p: 'vinted', c: '3150000000', s: 'messages', id: '3150000011@1', t: H + 30 * min }]);
     ok(M.compteGenre(R0, 'messages', Lx, Jx) === 3, 'H20 une entrée dont l’identité vaut le n° d’un AUTRE compte ne se fond avec aucune de ses lignes ⇒ 3');
-    ok(M.compteEspace({ ventes: 1, expedier: 2, annonces: 3, achats: 4, retraits: 5, messages: 7 }, 'vinted') === 15, 'H21 le site Vinted en tête de la colonne = ventes + colis + annonces + achats + retraits, sans Messages (qui a son entrée)');
+    ok(M.compteEspace({ ventes: 1, expedier: 2, annonces: 3, achats: 4, retraits: 5, messages: 7 }, 'vinted') === 22, 'H21 l’onglet Vinted = ventes + colis + annonces + achats + retraits + conversations nouvelles (31 déc. : plus de bulle Messages en haut)');
     ok(M.compteEspace({ messages: 2, offres: 1, favenvois: 1 }, 'vinted', 'messages') === 4 && M.compteEspace({ leboncoin: 2 }, 'leboncoin', 'ventes') === 2 && M.compteEspace({}, 'vinted') === null, 'H22 un onglet d’espace porte ses genres ; rien de su ⇒ pas su');
     const appSrc = lire('src/App.jsx');
     // (24 déc.) `place` ne règle que la position de la même diode.

@@ -26,6 +26,7 @@
 import { ACHAT_SANS_COUT, texteCentimes } from './prixAchatPropose.js';
 import { prixAchatParNum } from './fichePaire.js';
 import { cleNum } from '../api/_lib/numerotation.js';
+import { achatRembourse } from './argentARevenir.js';
 
 export const SOURCE_RECU = 'recu';
 const txDe = (v) => { const t = String(v == null ? '' : v).trim(); return /^\d{6,}$/.test(t) ? t : ''; };
@@ -37,6 +38,7 @@ export function prixDuRecu({ achat = null, ventilation = null, lot = null } = {}
   const tx = txDe(achat && achat.transaction_id);
   if (!tx || lot !== false) return null;
   if (ACHAT_SANS_COUT.test(String((achat && achat.status) || ''))) return null;
+  if (achatRembourse(achat)) return null;   // (29 déc., revue vinted-achats n° 22) LA règle publiée : remboursé par l'outil (`_rembourse`), annulé
   const devise = String((achat.price && achat.price.currency_code) || 'EUR').toUpperCase();
   if (devise !== 'EUR') return null;
   const v = ventilation;
@@ -48,6 +50,11 @@ export function prixDuRecu({ achat = null, ventilation = null, lot = null } = {}
 // par le serveur (api/email-inbound.js) n'est ni « imité », ni « autre site », ni « aucun domaine Vinted ». Une ligne
 // d'avant (champ absent) : comme avant. Sinon le reçu reste montré et proposé — jamais écrit sans son clic.
 export const recuDeVinted = (r) => !!r && !['imite', 'autre-site', 'inconnu'].includes(String(r.expediteur == null ? '' : r.expediteur));
+// (29 déc., revue vinted-achats n° 17) La pose AUTOMATIQUE (sans son clic) exige un reçu SIGNÉ : DKIM/DMARC « pass » du domaine de Vinted
+// (« authentifie ») ou l'alias Apple exact (« relais »). Un From Vinted sans signature (« domaine »), un transfert lu dans le corps
+// (« transfert »), une ligne d'avant sans verdict : montrés et proposés, écrits seulement sur SON clic — « pas su » ne vaut pas « oui ».
+export const RECU_SIGNE = Object.freeze(['authentifie', 'relais']);
+export const recuSigneVinted = (r) => !!r && RECU_SIGNE.includes(String(r.expediteur == null ? '' : r.expediteur));
 
 // Les prix à poser. fiches / ventes : les objets LUS (sinon rien) ; achatDe(tx) → l'achat lu
 // ou null ; ventilationDe(tx) → la ventilation de SON reçu ou null ; estLot(achat) → true / false / null.
@@ -98,7 +105,8 @@ export function prixAPoser({ fiches, ventes, achatDe, ventilationDe, estLot, buy
     if (!a || txDe(a.transaction_id) !== tx) continue;                // l'achat pas lu (ou un autre) : rien
     const p = prixDuRecu({ achat: a, ventilation: ventilationDe(tx), lot: estLot(a) });
     if (!p) continue;
-    out.push({ ou: x.ou, cle: String(x.cle), numero: String(e.numero == null ? '' : e.numero).trim(), tx, buyPrice: p.valeur, centimes: p.centimes });
+    out.push({ ou: x.ou, cle: String(x.cle), numero: String(e.numero == null ? '' : e.numero).trim(), tx, buyPrice: p.valeur, centimes: p.centimes,
+      titre: String((e.title || (e.buyFrom && e.buyFrom.title) || (a && a.title) || '')).trim() });   // (29 déc.) nommé même sans N°
   }
   return out;
 }
@@ -123,7 +131,9 @@ export function opsPrixRecu(aPoser) {
 export function texteRepris(aPoser) {
   const l = (Array.isArray(aPoser) ? aPoser : []).filter(Boolean);
   if (!l.length) return '';
-  if (l.length === 1) return [l[0].numero ? 'N°' + l[0].numero : '', texteCentimes(l[0].centimes)].filter(Boolean).join(' · ');
-  const nums = l.map((c) => c.numero).filter(Boolean).map((n) => 'N°' + n);
-  return nums.slice(0, 5).join(', ') + (nums.length > 5 ? '…' : '');
+  // (29 déc., revue vinted-achats n° 14) Un article SANS N° est nommé par son titre (sinon son montant) : jamais tu, jamais « · » suivi de rien.
+  const nom = (c) => (c.numero ? 'N°' + c.numero : c.titre ? '« ' + String(c.titre).slice(0, 30) + ' »' : texteCentimes(c.centimes));
+  if (l.length === 1) return [l[0].numero ? 'N°' + l[0].numero : l[0].titre ? '« ' + String(l[0].titre).slice(0, 30) + ' »' : '', texteCentimes(l[0].centimes)].filter(Boolean).join(' · ');
+  const noms = l.map(nom).filter(Boolean);
+  return noms.slice(0, 5).join(', ') + (noms.length > 5 ? '…' : '');
 }

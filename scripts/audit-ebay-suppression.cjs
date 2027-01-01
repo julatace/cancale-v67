@@ -280,9 +280,9 @@ const corpsParti0 = notif(DATA_PARTI);
   const remettre = (m) => { lignes = etatInitial(); mode = { ...MODE_BASE, ...(m || {}) }; ecritures = []; lecturesCle = 0; lecturesData = []; requetesBase = 0; lignesRendues = 0; lecturesRegistreEntier = 0; appelsRpc = 0; oublierClesEbay(); oublierRpcEbay(); };
   // Appelle la route comme Vercel : `req.body` déjà analysé (corps JSON), ou
   // `texte` : le corps brut tel qu'envoyé.
-  const poster = async ({ corps, entete, texte, sansEntete }) => {
+  const poster = async ({ corps, entete, texte, sansEntete, ip }) => {
     const res = faireRes();
-    const headers = { 'content-type': 'application/json' };
+    const headers = { 'content-type': 'application/json', ...(ip ? { 'x-real-ip': ip } : {}) };
     if (!sansEntete) headers['x-ebay-signature'] = entete;
     await handler({ method: 'POST', query: { mode: 'deletion' }, headers, body: texte != null ? texte : corps }, res);
     return res;
@@ -321,6 +321,26 @@ const corpsParti0 = notif(DATA_PARTI);
           `${nom} ⇒ 412, aucune ligne lue ni écrite`, `HTTP ${res.code} · ${ecritures.length} écriture(s)`);
       });
     }
+
+    // ── 2b. (29 déc., revue sécurité — API4) LE BUDGET DES CLÉS NE SE VOLE PAS ─────────────────────────────
+    await essaie('budget par source', async () => {
+      remettre();
+      // Un inconnu, depuis UNE adresse, envoie 15 kid au hasard (corps et signature bien formés).
+      for (let i = 0; i < 15; i++) await poster({ corps: corpsParti, entete: signer(texteParti, PIRATE.privateKey, 'kid-hasard-' + i), ip: '203.0.113.7' });
+      const pirate = lecturesCle;
+      const res = await poster({ corps: corpsParti, entete: signer(texteParti), ip: '198.51.100.20' });
+      dit(pirate === 10 && res.code >= 200 && res.code < 300, 'un inconnu qui envoie des kid au hasard n’épuise que SON budget : la vraie notification d’eBay passe', `${pirate} lecture(s) volée(s) · eBay → HTTP ${res.code}`);
+    });
+    await essaie('tri avant la clé', async () => {
+      remettre();
+      const autreSujet = JSON.stringify({ ...corpsParti, metadata: { ...corpsParti.metadata, topic: 'AUTRE' } });
+      const r1 = await poster({ texte: autreSujet, entete: signer(autreSujet, PIRATE.privateKey, 'kid-tri-1') });
+      const mal = Buffer.from(JSON.stringify({ alg: 'ecdsa', kid: 'kid-tri-2', signature: 'AAAA', digest: 'SHA1' })).toString('base64');
+      const r2 = await poster({ corps: corpsParti, entete: mal });
+      const rsa = Buffer.from(JSON.stringify({ alg: 'RSA', kid: 'kid-tri-3', signature: 'A'.repeat(96), digest: 'SHA1' })).toString('base64');
+      const r3 = await poster({ corps: corpsParti, entete: rsa });
+      dit(r1.code === 412 && r2.code === 412 && r3.code === 412 && lecturesCle === 0, 'un autre sujet, une signature trop courte, un autre algorithme ⇒ 412 SANS lire aucune clé', `HTTP ${r1.code}/${r2.code}/${r3.code} · ${lecturesCle} lecture(s)`);
+    });
 
     // ── 3. CLÉ PUBLIQUE ILLISIBLE ⇒ 5xx (eBay rejoue), RIEN ÉCRIT ────────────
     await essaie('clé illisible', async () => {

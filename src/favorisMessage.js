@@ -24,10 +24,17 @@ function erreurVariablesFavori(modele) {
   return '';
 }
 function prixRequisFavori(modele) { return /\{prix\}/.test(String(modele || '')); }
-function prixTexteFavori(v) {
+// 30 déc. : `langue` (celle du message, ex. « en ») ⇒ le montant écrit comme dans CE pays (Intl : en « €60.80 », nl « € 60,80 »,
+//   fr/de/es/it/pt/pl « 60,80 € ») ; sans langue, l'écriture d'avant, inchangée (« 60,80 € », « 61 € »).
+const PRIX_LOCALES_FAVORI = { fr: 'fr-FR', en: 'en-GB', es: 'es-ES', it: 'it-IT', de: 'de-DE', nl: 'nl-NL', pt: 'pt-PT', pl: 'pl-PL' };
+function prixTexteFavori(v, langue) {
   const n = Number(v);
   if (!(isFinite(n) && n > 0)) return '';
   const c = Math.round(n * 100);
+  const loc = langue && PRIX_LOCALES_FAVORI[langue];
+  if (loc && typeof Intl !== 'undefined') {
+    try { return new Intl.NumberFormat(loc, { style: 'currency', currency: 'EUR', minimumFractionDigits: c % 100 ? 2 : 0, maximumFractionDigits: c % 100 ? 2 : 0, useGrouping: false }).format(c / 100).replace(/[\u00a0\u202f]/g, ' '); } catch (_) {}
+  }
   return (c % 100 ? (c / 100).toFixed(2).replace('.', ',') : String(c / 100)) + ' €';
 }
 // (30 déc., Julien : « les messages favoris doivent être mieux ») LE NOM COURT de l'article pour {article} : le titre de l'annonce sans sa taille,
@@ -53,7 +60,7 @@ function personnaliserMessageFavori(modele, pseudo, hasard, infos) {
   const nom = typeof pseudo === 'string' ? pseudo.replace(/[{}\s]+/g, ' ').trim().slice(0, 80) : '';
   const x = infos && typeof infos === 'object' ? infos : {};
   const article = typeof x.article === 'string' && x.article.replace(/[{}\s]+/g, ' ').trim() ? articleCourtFavori(x.article) || 'cet article' : 'cet article';
-  const prix = prixTexteFavori(x.prix);
+  const prix = prixTexteFavori(x.prix, typeof x.langue === 'string' ? x.langue : '');
   return String(modele || '')
     .replace(/\{([^{}]*)\}/g, (tout, dedans) => {
       if (dedans === 'username' || dedans === 'pseudo') return nom;

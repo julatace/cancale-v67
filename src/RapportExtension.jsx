@@ -15,7 +15,7 @@ import React from 'react';
 import { vmrCmd, vmrExtPresent, onVmrExt, __vmrEtat, enTeteSession, EXT_CAPACITES, vmrExtVersion } from './App.jsx';
 import './styles-rapport-extension.css';
 import { BoutonBase } from './composants/Bouton.jsx';   // (20 nov.) le bouton natif (src/natif/Bouton.jsx) par son relais
-import { localeCourante } from './i18n/index.js';
+import { localeCourante, tr } from './i18n/index.js';
 
 const cmpV = (a, b) => { const x = String(a || '').split('.').map(Number), y = String(b || '').split('.').map(Number); for (let i = 0; i < 3; i++) { if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) - (y[i] || 0); } return 0; };
 const extA = (cap) => { try { return vmrExtPresent() && cmpV(vmrExtVersion(), EXT_CAPACITES[cap]) >= 0; } catch (_) { return false; } };
@@ -30,25 +30,27 @@ export function BoutonRapportExtension() {
     setEtat('envoi'); setRaison('');
     let r = null; try { r = await vmrCmd({ cmd: 'rapportExtension' }, 15000); } catch (_) { r = null; }
     if (r && r.accepte) { setEtat('ok'); return; }
-    setEtat('ko'); setRaison((r && r.raison) || 'L’extension n’a pas répondu.');
+    setEtat('ko'); setRaison((r && r.raison) || tr('cq.rap.pasRepondu'));
   };
   return (
     <div className="vrm-rapext" data-rapport-ext={etat || 'pret'}>
       <BoutonBase variante="secondaire"  data-rapport-ext-envoyer="" disabled={!possible || etat === 'envoi'} onClick={envoyer}>
-        {etat === 'envoi' ? 'Envoi…' : 'Envoyer un rapport de l’extension'}
+        {etat === 'envoi' ? tr('cq.rap.envoi') : tr('cq.rap.envoyer')}
       </BoutonBase>
       <p className="vrm-rapext-note">
-        {!possible ? 'Il faut l’extension 5.371 dans ce navigateur.'
-          : etat === 'ok' ? 'Rapport envoyé ✓'
+        {!possible ? tr('cq.rap.ilFaut')
+          : etat === 'ok' ? tr('cq.rap.ok')
           : etat === 'ko' ? raison
-          : 'État technique seulement. Jamais tes messages, pseudos ou montants.'}
+          : tr('cq.rap.note')}
       </p>
     </div>
   );
 }
 
 // Les gestes en attente de réseau, dits par l'extension de CE navigateur.
-const SORTES = { reponse: 'Réponse', offre: 'Offre', refus: 'Refus d’offre', favori: 'Message favori', geste: 'Geste' };
+// (29 déc., revue coque) Les sortes, le titre (pluriel de la langue), « lancé à » et « Annuler » par tr() (clés `cq.file.*`).
+const SORTES = ['reponse', 'offre', 'refus', 'favori', 'geste'];
+const sorteDe = (s) => tr('cq.file.sorte.' + (SORTES.includes(s) ? s : 'geste'));
 export function FileReseauExt() {
   const [, force] = React.useReducer((n) => n + 1, 0);
   React.useEffect(() => onVmrExt(force), []);
@@ -63,16 +65,16 @@ export function FileReseauExt() {
   };
   return (
     <div className="vrm-filereseau" role="status" data-file-reseau={file.length}>
-      <b className="vrm-filereseau-titre">{file.length > 1 ? `${file.length} gestes en attente de réseau` : '1 geste en attente de réseau'}</b>
+      <b className="vrm-filereseau-titre">{tr('cq.file.titre', { n: file.length })}</b>
       <ul>
         {file.slice(0, 5).map((x) => (
           <li key={x.id} data-file-reseau-id={x.id}>
-            <span>{SORTES[x.sorte] || SORTES.geste} · lancé à {heureFr(x.at)}</span>
-            <button type="button" className="vrm-lien-action" data-file-reseau-annuler={x.id} onClick={() => annuler(x.id)}>Annuler</button>
+            <span>{tr('cq.file.lanceA', { sorte: sorteDe(x.sorte), heure: heureFr(x.at) })}</span>
+            <button type="button" className="vrm-lien-action" data-file-reseau-annuler={x.id} onClick={() => annuler(x.id)}>{tr('cq.file.annuler')}</button>
           </li>
         ))}
       </ul>
-      <span className="vrm-filereseau-sous">Ils repartent seuls au retour du réseau (24 h au plus).</span>
+      <span className="vrm-filereseau-sous">{tr('cq.file.sous')}</span>
     </div>
   );
 }

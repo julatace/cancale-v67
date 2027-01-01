@@ -23,17 +23,20 @@ if (prouve) src = src.replace("notes.length === yms.length ? 'declaree'", "notes
   .replace('const ecart = brut == null ? null', 'const ecart = true ? null')
   .replace("const payeDe = (d) => (d && d.paye != null", "const payeDe = (d) => (d && d.montant != null")
   .replace("const caDeclareDe = (d) => (d && d.montant != null && isFinite(Number(d.montant))) ? Number(d.montant) :", "const caDeclareDe = (d) =>");
-const noms = ['_startOfDay', 'moisPeriodeUrssaf', 'minuitParisMs', 'montantPeriodeUrssaf', 'aPayerUrssaf', 'moisDeclare', 'periodesUrssaf', 'caDeclareDe', 'payeDe', 'suiviUrssaf', 'lireMontantSaisi', 'suiviUrssafCsv'];
+const noms = ['_startOfDay', 'moisPeriodeUrssaf', 'minuitParisMs', 'montantPeriodeUrssaf', 'aPayerUrssaf', 'moisDeclare', 'periodesUrssaf', 'caDeclareDe', 'precompteNoteC', 'payeDe', 'suiviUrssaf', 'lireMontantSaisi', 'suiviUrssafCsv'];
 let code = "const localeCourante = () => 'fr-FR';\nconst MOIS_NOMS_FR = ['janvier','février','mars','avril','mai','juin','juillet','août','septembre','octobre','novembre','décembre'];\nconst tauxUrssaf = () => 12.4;\n";
 for (const n of noms) {
   let c = extraire(src, n);
-  if (['_startOfDay', 'moisDeclare', 'caDeclareDe', 'payeDe'].includes(n)) { const i = src.indexOf(`const ${n} = `); c = src.slice(i, src.indexOf('\n', i) + 1); }
+  if (['_startOfDay', 'moisDeclare', 'caDeclareDe', 'precompteNoteC', 'payeDe'].includes(n)) { const i = src.indexOf(`const ${n} = `); c = src.slice(i, src.indexOf('\n', i) + 1); }
   if (!c) { verif(false, `${n} existe dans App.jsx`); continue; }
   code += c + '\n';
 }
 // (29 déc., revue argent n° 1-2) la VRAIE cellule sans formule (src/celluleCsv.js), sans son `export`.
 code += require('fs').readFileSync(require('path').join(__dirname, '..', 'src', 'celluleCsv.js'), 'utf8').replace(/^export /gm, '') + '\n';
 const ctx = {};
+// (31 déc., cotisations 2027) Les deux règles du prélevé que le suivi appelle, telles quelles (src/urssafPrecompte.js).
+{ const up = fs.readFileSync(path.join(__dirname, '..', 'src', 'urssafPrecompte.js'), 'utf8'), prend = (d, f) => { const i = up.indexOf(d); return up.slice(i, up.indexOf(f, i) + f.length).replace(/^export /gm, ''); };
+  code = `const objet = (v) => (v && typeof v === 'object' && !Array.isArray(v) ? v : null);\n${prend('export function montantHorsPrecompte', '\n}')}\n${prend('export const montantAComparer', ';\n')}\n` + code; }
 try { vm.runInNewContext(code + '\nthis.suiviUrssaf = suiviUrssaf; this.lireMontantSaisi = lireMontantSaisi; this.suiviUrssafCsv = suiviUrssafCsv;', ctx); } catch (e) { verif(false, 'la règle se charge : ' + e.message); }
 const S = ctx.suiviUrssaf;
 const essaie = (f, m) => { try { f(); } catch (e) { verif(false, `${m} (lève : ${e.message})`); } };
@@ -71,6 +74,14 @@ essaie(() => {
   const r = S({ freq: 'mensuel', now, declare, ligne });
   const sep = r.lignes.find((l) => l.label === 'septembre 2026');
   verif(sep && sep.ecart === 100 && sep.aPayerEcart === 12.4 && r.aRegulariser === 100, 'VRM compte 100 € de plus ⇒ à régulariser, ≈ 12,40 € de cotisations');
+  // (29 déc., revue argent-declarer) Un compte PRO : 800 € déjà déclarés par eBay (précompte rangé avec le mois noté). Il tape 3 200 €
+  // (le RESTE) : aucun écart — avant, le suivi comparait 4 000 € bruts et réclamait 800 € « à régulariser ». Sans montant tapé : le reste.
+  const rP = S({ freq: 'mensuel', now, declare: { '2026-09': { ids: [], ca: 4000, montant: 3200, paye: 396.8, at: 1, precompte: { couvert: 800, aVerifier: 0, reste: 3200, dejaPaye: null } } }, ligne });
+  const sP = rP.lignes.find((l) => l.label === 'septembre 2026');
+  verif(sP && sP.ecart === 0 && rP.aRegulariser === 0, 'précompte : le reste tapé (3 200 €) contre VRM sans la part d’eBay ⇒ aucun écart', sP && sP.ecart);
+  const rQ = S({ freq: 'mensuel', now, declare: { '2026-09': { ids: [], ca: 4000, paye: 396.8, at: 1, precompte: { couvert: 800, aVerifier: 0, reste: 3200, dejaPaye: null } } }, ligne });
+  const sQ = rQ.lignes.find((l) => l.label === 'septembre 2026');
+  verif(sQ && sQ.caDecl === 3200 && sQ.ecart === 0 && rQ.annee.ca === 3200, 'précompte, rien tapé : le déclaré est le reste (3 200 €), l’année aussi', sQ && [sQ.caDecl, sQ.ecart, rQ.annee.ca]);
   // Une échéance proche.
   const r2 = S({ freq: 'mensuel', now: new Date(2026, 10, 25, 12), declare: {}, ligne: { at: Date.parse('2026-11-02T10:00:00Z'), mois: [{ ym: '2026-10', ca: 900 }] } });
   const oct = r2.lignes.find((l) => l.label === 'octobre 2026');

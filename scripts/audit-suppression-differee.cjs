@@ -77,7 +77,8 @@ const effaces = () => etat.deletes.filter((x) => !/vrm_suppression_|vrm_effaceme
 const intactB = () => lignes(B).length === 3 && etat.base.vinted_accounts.some((l) => l.owner === B) && etat.base.utilisateurs.has(B)
   && etat.base.app_data.some((l) => l.id === 'vrm_email_preuve_' + 'b'.repeat(40)) && etat.base.app_data.some((l) => l.id === 'jeton_reception_' + 'b'.repeat(64))
   && etat.base.app_data.some((l) => l.id === 'signalement_2026110910_222222222222_1') && etat.base.stockage.includes(`${B}/ccc-v1.jpg`);
-const quarantaineIntacte = () => etat.base.app_data.some((l) => l.owner === NEUTRE && l.id === 'email_quarantaine_1');
+// (29 déc., RGPD art. 17) La quarantaine adressée à A part AVEC A (api/_lib/purge-quarantaine.js) ; celle d'un AUTRE reste.
+const quarantaineIntacte = () => etat.base.app_data.some((l) => l.owner === NEUTRE && l.id === 'email_quarantaine_2') && etat.base.app_data.some((l) => l.owner === NEUTRE && l.id === 'email_qpj_2_0');
 const intactA = () => lignes(A).length === 7 && etat.base.utilisateurs.has(A) && etat.base.vinted_accounts.some((l) => l.owner === A);
 const BON = (mdp = MDP[A]) => ({ confirmation: 'SUPPRIMER', motDePasse: mdp });
 
@@ -184,7 +185,7 @@ const req = (jeton, corps, method = 'POST', mode = 'supprimer') => {
     const restent = lignes(A).map((l) => l.id).sort().join(',');
     dit(restent === 'email_invoice_av902,email_invoice_tx901' && !etat.base.utilisateurs.has(A) && !etat.base.vinted_accounts.some((l) => l.owner === A), 'A : ses lignes, ses comptes de revente et son compte de connexion effacés ; ses 2 factures Pro gardées (loi)', restent);
     dit(!etat.base.app_data.some((l) => l.data && (l.data.owner === A || l.data.de === A) && !/^vrm_factures_gardees_/.test(l.id)), 'ses adresses prouvées, adresses VRM, signalements, et sa demande : effacés');
-    dit(intactB() && quarantaineIntacte() && etat.base.app_data.some((l) => l.owner === P && l.id === 'main'), 'B (qui a annulé) INTACT ; les e-mails en quarantaine du neutre et la ligne du propriétaire, intacts');
+    dit(intactB() && quarantaineIntacte() && etat.base.app_data.some((l) => l.owner === P && l.id === 'main'), 'B (qui a annulé) INTACT ; les e-mails en quarantaine du neutre adressés à un AUTRE et la ligne du propriétaire, intacts');
     dit(mails.length === 1 && /supprimé|suppression/i.test(mails[0].sujet) && /il y a 30 jours/.test(mails[0].texte), 'un e-mail « ton compte est supprimé » (motif : demandé il y a 30 jours)', mails[0] && mails[0].sujet);
     const j = etat.base.app_data.find((l) => l.owner === NEUTRE && /^vrm_suppression_[0-9a-f]{32}$/.test(l.id));
     dit(!!j && j.data.issue === 'supprime' && j.data.nombres.differee === 1 && !JSON.stringify(j).includes(A), 'le journal minimal (neutre, sans identifiant), marqué « différée »', JSON.stringify(j && j.data));

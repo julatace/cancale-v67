@@ -27,6 +27,7 @@ import { verdictCouverture } from '../../src/enAttente/lectureCouverture.js';
 import { empreinteValide } from '../../src/photoEmpreinte.js';
 import { prendreDebit, refuserTropVite } from './debit-vendeur.js';
 import { fetchAvecDelai } from './fetch-delai.js';
+import { CLE_ACCORD_NUM, carteePropositions } from '../../src/numerosAccord.js';   // (30 déc.) VRM propose le N° neuf ; SON accord le donne
 import { entetesVendeur, URL_SUPABASE_SESSION as BASE } from './session.js';
 
 export const DEBIT_NUMEROTER = Object.freeze({ parMinute: 6, parHeure: 60 });
@@ -114,10 +115,11 @@ export function deciderNumeros(lu) {
     out[id] = { ...f, poseParServeur: at };
     if (neufsIds.has(id)) neufs.push({ id, numero: String(f.numero) });
   }
-  if (!Object.keys(out).length) return { fiches: out, neufs, pool: null, attente: r.attente };
+  const propositions = carteePropositions(r.propositions);   // (30 déc.) les N° neufs PROPOSÉS : rien d'écrit pour eux
+  if (!Object.keys(out).length) return { fiches: out, neufs, pool: null, attente: r.attente, propositions };
   const pool = charger('vinted_used_numeros', []).slice(), vusP = new Set(pool.map(cle));
   for (const f of Object.values(out)) { const e = regles.entreePool(f.numero); if (e != null && !vusP.has(cle(e))) { vusP.add(cle(e)); pool.push(e); } }
-  return { fiches: out, neufs, pool: pool.sort(regles.triPool), attente: r.attente };
+  return { fiches: out, neufs, pool: pool.sort(regles.triPool), attente: r.attente, propositions };
 }
 
 // La ligne des N° réservés avec ces N° LIÉS à leur annonce (la forme de l'extension). `null` = un de ces N° vient d'être
@@ -163,7 +165,12 @@ export async function numeroterCompte(base, uid, { maintenant = () => Date.now()
     const lm = await base.lire('id=eq.main&select=data');
     if (!lm || !lm[0] || !objet(lm[0].data)) return pasSu('main');
     const main = lm[0].data, rev = revDe(main);
-    const regles = reglesNumerotation((k, d) => (main[k] == null ? d : main[k]));
+    // (30 déc., src/numerosAccord.js) SON accord (« Toujours accepter », SES acceptations) : la ligne `vrm_reglages_auto` gagne sur
+    // `main` (le panneau la range là). Pas lue ⇒ pas su, rien n'est donné. La décision lit `lu` ; `main` repart tel que lu.
+    const ra = await base.lire(`id=eq.vrm_reglages_auto&select=a:data->cles->${CLE_ACCORD_NUM}`);
+    if (!ra) return pasSu('reglages');
+    const lu = ra[0] && ra[0].a != null ? { ...main, [CLE_ACCORD_NUM]: ra[0].a } : main;
+    const regles = reglesNumerotation((k, d) => (lu[k] == null ? d : lu[k]));
     const refus = refusMain(main, uid, regles);
     if (refus) return { ok: true, status: 200, raison: refus, numeros: {} };
     const dressing = dressingDe({ uid, ligne: de('listings'), pub: de('enligne'), supprimees: objet((de('supprimees') || {}).ids), regles, maintenant: maintenant() });
@@ -186,9 +193,9 @@ export async function numeroterCompte(base, uid, { maintenant = () => Date.now()
     ]);
     if (![res, br, co, tx, ma, em, da, ve].every(Array.isArray)) return pasSu('identites');
     const dates = {}; for (const [k, v] of Object.entries(da[0] || {})) if (v) dates[k.slice(1)] = v;
-    const d = deciderNumeros({ main, uid, dressing, reserves: res[0] ? res[0].data : null, brouillons: br, coffres: co, txns: tx, marques: ma, empreintes: em[0] && em[0].a, dates, ventes: (ve[0] && Array.isArray(ve[0].o)) ? ve[0].o : [], couvertures });
+    const d = deciderNumeros({ main: lu, uid, dressing, reserves: res[0] ? res[0].data : null, brouillons: br, coffres: co, txns: tx, marques: ma, empreintes: em[0] && em[0].a, dates, ventes: (ve[0] && Array.isArray(ve[0].o)) ? ve[0].o : [], couvertures });
     if (d.conflit) return { ok: false, status: 409, raison: 'conflit', quoi: d.conflit };
-    if (!Object.keys(d.fiches).length) return { ok: true, status: 200, raison: 'attente', attente: ids.length, numeros: {} };
+    if (!Object.keys(d.fiches).length) return { ok: true, status: 200, raison: Object.keys(d.propositions || {}).length ? 'propose' : 'attente', attente: ids.length, numeros: {}, propositions: d.propositions || {} };
     if (d.neufs.length) {
       const avant = res[0] ? res[0].data : null;
       const prop = reserverPour(avant, d.neufs, uid, regles.cleNum);
@@ -201,7 +208,7 @@ export async function numeroterCompte(base, uid, { maintenant = () => Date.now()
     const data = { ...main, vinted_annonce_numeros: { ...(main.vinted_annonce_numeros || {}), ...d.fiches }, vinted_used_numeros: d.pool, rev: (rev == null ? 0 : rev) + 1 };
     const e = await base.echanger('main', rev, data);
     if (e === undefined) return pasSu('ecriture');
-    if (e === true) return { ok: true, status: 200, raison: 'fait', numeros: Object.fromEntries(Object.entries(d.fiches).map(([id, f]) => [id, String(f.numero)])), attente: ids.length - Object.keys(d.fiches).length };
+    if (e === true) return { ok: true, status: 200, raison: 'fait', numeros: Object.fromEntries(Object.entries(d.fiches).map(([id, f]) => [id, String(f.numero)])), attente: ids.length - Object.keys(d.fiches).length, propositions: d.propositions || {} };
   }
   return { ok: false, status: 409, raison: 'devance' };
 }

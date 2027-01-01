@@ -400,7 +400,7 @@
 .av-marque-site{color:var(--gris);font-size:16px;font-weight:700;letter-spacing:-.015em;line-height:22px;height:22px;opacity:.9}
 .av-marque-site i{display:inline-block;background:currentColor;-webkit-mask:var(--m) center/contain no-repeat;mask:var(--m) center/contain no-repeat}
 .av-marque-vinted i{--m:url(/marques/vinted.svg);width:12px;height:18px;margin-right:4px}
-.av-marque-ebay i{--m:url(/marques/ebay.svg);width:52px;height:21px}
+.av-marque-site.av-marque-ebay i{background:url(/marques/ebay.svg) center/contain no-repeat;-webkit-mask:none;mask:none;width:52px;height:21px}   /* (31 déc.) le logo officiel, dans ses couleurs */
 /* (28 déc., Julien : « les titres Vinted et eBay en gris plein ») Les sites OUVERTS à l'encre de la page (monochromes toujours) ; le gris
    reste aux sites « Bientôt » : un site qu'on peut prendre aujourd'hui ne se lit plus comme éteint. */
 .av-marques>.av-marque-site[data-plateforme-ouverte]{color:var(--encre);opacity:1}

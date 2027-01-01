@@ -181,7 +181,7 @@ dit(F.naMemo({ e: 4.9, n: 132, at: 1000 }, 1000 + F.NA_MEMO_MS - 1) && !F.naMemo
   {
     const sans = (t) => t.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:])\/\/[^\n]*/g, '$1');
     const UI = sans(fs.readFileSync(path.join(R, 'vinted-sync-extension/vrm-ui.js'), 'utf8'));
-    const i = UI.indexOf('const traduction = Object.freeze('), j = UI.indexOf('globalThis.VRM_UI', i);
+    const i = UI.indexOf('const traduction = Object.freeze('), fz = (() => { let n = 0; for (let x = UI.indexOf('(', i); x > 0 && x < UI.length; x++) { if (UI[x] === '(') n++; else if (UI[x] === ')' && !--n) return x + 1; } return -1; })(), j = fz;   // l'objet `traduction` seul : ce qui suit dans le fichier (le bouton d'arrêt) écrit au fond, et c'est son métier
     const tradUi = i > 0 && j > i ? UI.slice(i, j) : '';
     const BADGE = sans(fs.readFileSync(path.join(R, 'vinted-sync-extension/vrm-badge.js'), 'utf8'));
     const k = BADGE.indexOf('const TRAD = '), l = BADGE.indexOf('const notesConv', k);

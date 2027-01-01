@@ -23,6 +23,7 @@ import { raReglage } from './reponseAcheteurReglage.js';   // (22 déc., `repons
 import { roNormalise, roReglageIA } from './regleOffresReglage.js';
 import { naReglage } from './noteAcheteur.js';
 import { rpReglageDe } from './retirerPartout.js';   // (9 déc.) Leboncoin allumé par défaut : la même règle que l'extension
+import * as FV from './filigraneVisible.js';   // (31 déc.) SON filigrane visible, par compte : la même règle que l'envoi de l'extension (FV du fond)
 // <reglages-auto-ligne> — la RÈGLE, recopiée telle quelle dans vinted-sync-extension/background.js (node scripts/audit-reglages-auto.cjs --recopie).
 const REGLAGES_AUTO_ID = 'vrm_reglages_auto';
 // (20 nov., « pratique pas chiant ») `vrm_agent_publier` : SES réponses aux questions de « Publier sur… » (la mémoire de
@@ -37,7 +38,7 @@ const REGLAGES_AUTO_ID = 'vrm_reglages_auto';
 // l'acceptation elle-même reste derrière `vinted_offres_auto` (éteint par défaut, allumer = SA confirmation).
 // (26 déc.) `vrm_regle_prix` : LA RÈGLE DES OFFRES (src/regleOffresReglage.js), la même clé dans l'app et l'extension, datée : la plus récente gagne.
 // (26 déc.) `vrm_tampons` : ce qui s'écrit sur chaque bordereau (src/impression/tampons.js), choisi dans l'app OU dans le panneau.
-const REGLAGES_AUTO_CLES = ['vinted_offres_auto', 'vinted_offre_refus_msg', 'vinted_offre_refus_variantes', 'vinted_offre_accepte_msg', 'vinted_offres_paliers', 'vinted_baisse_regle', 'vinted_cadence', 'vrm_agent_publier', 'vinted_bleam', 'vrm_reponses_rapides', 'vrm_seuil_prix', 'vrm_retirer_partout_reglage', 'vrm_tampons', 'vrm_regle_prix'];
+const REGLAGES_AUTO_CLES = ['vinted_offres_auto', 'vinted_offre_refus_msg', 'vinted_offre_refus_variantes', 'vinted_offre_accepte_msg', 'vinted_offres_paliers', 'vinted_baisse_regle', 'vinted_cadence', 'vrm_agent_publier', 'vinted_bleam', 'vrm_reponses_rapides', 'vrm_seuil_prix', 'vrm_retirer_partout_reglage', 'vrm_tampons', 'vrm_regle_prix', 'vrm_filigrane_visible', 'vrm_numeros_accord'];
 const RA_MEMOIRE_MAX = 200000;
 // (20 nov., Julien « vas-y fais ») LA CADENCE, SON réglage PAR COMPTE (`vinted_cadence.comptes[uid]`). Défauts INCHANGÉS ;
 // un champ absent = le défaut (le plafond du jour absent = celui de « Discrétion », 200 par défaut). Restent NON réglables :
@@ -67,6 +68,7 @@ function cadenceDe(regle, uid) {
 const RA_BAISSE_PCT = [5, 10, 15];
 const RA_BAISSE_JOURS = [7, 14, 30];
 const RA_TEXTE_MAX = 1000;
+const RAISON_COMPTE = 'Compte inconnu.';   // (31 déc.) une phrase, dite à plusieurs endroits
 const RAISON_TEXTE_LONG = `Un texte de ${RA_TEXTE_MAX} caractères au plus.`;   // (train 7) une phrase, dite à deux endroits
 const RA_VARIANTES_MAX = 4;
 // La valeur lue : `main` superposé de la ligne (clé présente dans la ligne ⇒ elle gagne).
@@ -123,7 +125,7 @@ function paliersPlus(o) {
 // la règle sante-note de src/santeNote.js). Il PROTÈGE : l'allumer ne demande rien, l'ÉTEINDRE demande SA confirmation.
 // `brouillonsAuto` (choix 11 : les brouillons Vinted préparés SEULS depuis ses fiches prêtes, publiés sur SON toucher ;
 // éteint par défaut, allumer = SA confirmation). `lotFavoris.actif` = « Proposer seul » (choix 6, éteint par défaut).
-const BLEAM_SECTIONS = ['bordereau', 'msgVente', 'msgFinalise', 'msgRelais', 'msgEvaluation', 'eval5', 'stockAuto', 'cycle', 'favoris', 'sauvegarde', 'dressing', 'favMessages', 'lotFavoris', 'relanceOffres', 'relances', 'agent', 'noteAcheteurs', 'precieux', 'brouillonsAuto', 'repondreAcheteurs', 'offresIA'];
+const BLEAM_SECTIONS = ['bordereau', 'msgVente', 'msgFinalise', 'msgRelais', 'msgEvaluation', 'eval5', 'stockAuto', 'cycle', 'favoris', 'sauvegarde', 'dressing', 'favMessages', 'lotFavoris', 'relanceOffres', 'relances', 'agent', 'noteAcheteurs', 'precieux', 'brouillonsAuto', 'repondreAcheteurs', 'offresIA', 'mesMessages'];
 // ══ 5.417 (`favorisperso2`, Julien 21 nov. : « on n'a pas la possibilité de personnaliser ») — SES MESSAGES AUX FAVORIS,
 //    PAR COMPTE (`vinted_bleam.comptes[uid].favMessages`) : versions « 1 article » (`un`), versions « lot » (plusieurs
 //    articles aimés), messages conditionnels (`regles` : plage d'heures de Paris, jours, prix de l'article, marques ;
@@ -197,6 +199,21 @@ function fpReglage(o) {
   if (o.lotAvant === true && !R.lot.length) R.lotAvant = true;
   return R;
 }
+// MES MESSAGES (30 déc.) — les bornes : ton (décontracté = tu, poli = vous, court), emoji (non, rare, oui), signature (30 car.,
+//   ni lien, ni @, ni accolade), dans la langue de l'acheteur (oui par défaut) ; IA : `toujours` / `jamais` (200 car. chacun),
+//   `aLui.prix` (une proposition sous SON prix minimum ⇒ à lui ; éteint par défaut : la règle d'avant contre-offre au plancher,
+//   jamais dessous), l'authenticité et les retours TOUJOURS à lui (la règle, jamais réglable), `longueurMax` (80 à 500 car., 300 par défaut).
+const MM_TONS = ['decontracte', 'poli', 'court'], MM_EMOJIS = ['non', 'rare', 'oui'], MM_SUJETS = ['prix', 'authenticite', 'retours'];
+const mmTexte = (v, max) => String(v == null ? '' : v).replace(/[\u0000-\u001f\u007f{}<>]/g, ' ').replace(/https?:\S*/gi, ' ').replace(/\s+/g, ' ').trim().slice(0, max);
+function mmReglage(o) {
+  const x = o && typeof o === 'object' && !Array.isArray(o) ? o : {}, ia = x.ia && typeof x.ia === 'object' && !Array.isArray(x.ia) ? x.ia : {};
+  const al = ia.aLui && typeof ia.aLui === 'object' ? ia.aLui : {}, lg = Number(ia.longueurMax);
+  return { actif: false, v: 1, ton: MM_TONS.includes(x.ton) ? x.ton : 'decontracte', emoji: MM_EMOJIS.includes(x.emoji) ? x.emoji : 'rare',
+    signature: mmTexte(x.signature, 30).replace(/@/g, ' ').trim(), langueAcheteur: x.langueAcheteur !== false,
+    languePosee: x.languePosee === true || (x.languePosee === undefined && x.langueAcheteur === true),   // SON choix enregistré : le défaut seul ne change pas la langue des RÉPONSES (décision du 22 déc. : celle du vendeur)
+    ia: { toujours: mmTexte(ia.toujours, 200), jamais: mmTexte(ia.jamais, 200), aLui: { prix: al.prix === true, authenticite: true, retours: true },
+      longueurMax: Number.isInteger(lg) && lg >= 80 && lg <= 500 ? lg : 300 } };
+}
 const BLEAM_STRATEGIES = ['anti', 'destock', 'vierge'];
 const BLEAM_TRIS = ['recentes', 'anciennes', 'vues_plus', 'vues_moins', 'favoris', 'prix_bas', 'prix_haut', 'republiees'];
 // Les stratégies prêtes (Bleam) : étapes en jours depuis la mise en ligne de l'annonce, `repeter` (jours après la
@@ -251,6 +268,10 @@ function bleamSection(nom, v) {
   // (22 déc., `reponsesia`) répondre aux acheteurs : éteint, en ESSAI par défaut ; profil, style de négociation, tours, plancher.
   if (nom === 'repondreAcheteurs') return typeof raReglage === 'function' ? raReglage(o) : { actif: false, essai: true };
   // (26 déc.) l'IA écrit la réponse aux offres (19,99 € et +) : éteint, en ESSAI d'abord (rien n'est envoyé).
+  // (30 déc., Julien : « on doit pouvoir beaucoup mieux paramétrer les messages ») MES MESSAGES : ce n'est pas une automatisation
+  //    (`actif` reste faux) — le ton, les emoji, la signature, la langue de l'acheteur, et pour l'IA : ce qu'elle dit toujours,
+  //    ce qu'elle ne dit jamais, les sujets laissés à lui, la longueur. Absent ⇒ les défauts sûrs.
+  if (nom === 'mesMessages') return mmReglage(o);
   if (nom === 'offresIA') return typeof roReglageIA === 'function' ? roReglageIA(o) : { actif: false, essai: true };
   if (nom === 'noteAcheteurs') return typeof naReglage === 'function' ? naReglage(o) : { actif: false, seuil: 1.5, neufAccepter: true };
   if (nom === 'relanceOffres') return typeof lrReglageRelance === 'function' ? lrReglageRelance(o) : { actif: actif };
@@ -340,6 +361,32 @@ function reglageAutoNormalise(cle, demande, actuelle, confirme, maintenant) {
     // (26 déc.) La règle seule n'agit pas : accepter reste derrière `vinted_offres_auto` (SA confirmation). Un champ absent est gardé.
     return typeof roNormalise === 'function' ? roNormalise(demande, actuelle, maintenant, demande && demande.par) : { ok: false, code: 'forme', raison: 'Réglage illisible.' };
   }
+  if (cle === 'vrm_filigrane_visible') {
+    // (30 déc., v18-filigrane) SON filigrane visible, pour UN compte vendeur ({ uid, reglage }) : normalisé par la règle de l'app
+    //    (<filigrane-visible-regle>). De la présentation seulement (rien n'agit chez un site) : aucune confirmation.
+    const d = demande && typeof demande === 'object' && !Array.isArray(demande) ? demande : {};
+    const uid = String(d.uid == null ? '' : d.uid);
+    if (!/^\d{1,20}$/.test(uid)) return { ok: false, code: 'forme', raison: RAISON_COMPTE };
+    const brut = d.reglage && typeof d.reglage === 'object' ? d.reglage : {};
+    if (typeof brut.logo === 'string' && brut.logo && FV.fvNormalise(brut).logo !== brut.logo) return { ok: false, code: 'forme', raison: 'Logo illisible ou trop lourd.' };
+    const v = FV.fvPoser(actuelle, uid, brut, maintenant);
+    return v ? { ok: true, valeur: v } : { ok: false, code: 'forme', raison: 'Réglage illisible.' };
+  }
+  if (cle === 'vrm_numeros_accord') {
+    // (30 déc. soir, décision de Julien) défaut : le N° neuf est DONNÉ tout seul (`toujours` absent ⇒ vrai) ; « Me demander » = false. Avant : VRM PROPOSE le N° neuf ; SON « Accepter » (ce N° pour cette annonce) ou « Toujours accepter les
+    // numéros de VRM ». La même règle que src/numerosAccord.js `accordAvec` (scripts/audit-numeros-accord.cjs les compare). Rien à
+    // confirmer : accepter un N° proposé ne touche à aucun site ; « Toujours » se règle dans les deux sens. Demande : { toujours?, accepter? }.
+    const ob = (v) => (v && typeof v === 'object' && !Array.isArray(v) ? v : null);
+    const ck = (v) => { let x = String(v == null ? '' : v).trim().toUpperCase().replace(/[\s\-_.]/g, ''); if (/^\d+$/.test(x)) x = String(parseInt(x, 10)); else x = x.replace(/^([A-Z]+)0+(?=\d+$)/, '$1'); return x; };   // = cleNum
+    const forme = (n) => /^([A-Z]{1,3})?\d{1,6}$/.test(ck(n));
+    const d = ob(demande), a = ob(actuelle) || {}, t = Number(maintenant) || 0;
+    if (!d || (d.toujours != null && typeof d.toujours !== 'boolean') || (d.accepter != null && !ob(d.accepter))) return { ok: false, code: 'forme', raison: 'Réglage illisible.' };
+    const acc = {};
+    for (const [id, x] of Object.entries(ob(a.acceptes) || {})) { const n = ob(x) ? x.n : x; if (/^\d{1,20}$/.test(id) && ck(n) && forme(n)) acc[id] = { n: String(n).trim().slice(0, 12), at: ob(x) && Number.isFinite(Number(x.at)) ? Number(x.at) : 0 }; }
+    for (const [id, n] of Object.entries(ob(d.accepter) || {})) { if (!/^\d{1,20}$/.test(id) || !ck(n) || !forme(n)) return { ok: false, code: 'forme', raison: 'Réglage illisible.' }; acc[id] = { n: String(n).trim().slice(0, 12), at: t }; }
+    const garde = Object.entries(acc).sort((x, y) => (y[1].at - x[1].at) || x[0].localeCompare(y[0])).slice(0, 200);
+    return { ok: true, valeur: { v: 1, toujours: d.toujours == null ? a.toujours !== false : d.toujours, at: t, acceptes: Object.fromEntries(garde) } };
+  }
   if (cle === 'vrm_tampons') {
     // (26 déc.) CE QUI S'ÉCRIT SUR LE BORDEREAU : le réglage de l'app (src/impression/tampons.js), déjà normalisé par sa règle
     // (`aEcrire`) avant d'arriver ici ; ce bloc n'en juge que la forme. Rien à allumer : un texte sur une étiquette n'agit pas.
@@ -361,7 +408,7 @@ function reglageAutoNormalise(cle, demande, actuelle, confirme, maintenant) {
     // { uid, favorisHeure, actionsHeure, parJour, pauseMin, pauseMax } pour UN compte ; plus vite que le défaut ⇒ `confirme`.
     const d = demande && typeof demande === 'object' ? demande : {};
     const uid = String(d.uid == null ? '' : d.uid);
-    if (!/^\d{1,20}$/.test(uid)) return { ok: false, code: 'forme', raison: 'Compte inconnu.' };
+    if (!/^\d{1,20}$/.test(uid)) return { ok: false, code: 'forme', raison: RAISON_COMPTE };
     const c = {};
     for (const k of Object.keys(RA_CADENCE_BORNES)) {
       if (d[k] == null || d[k] === '') continue;
@@ -389,7 +436,7 @@ function reglageAutoNormalise(cle, demande, actuelle, confirme, maintenant) {
     // { uid, section, valeur } : UNE section d'UN compte ; allumer (éteint → allumé) exige `confirme`.
     const d = demande && typeof demande === 'object' ? demande : {};
     const uid = String(d.uid == null ? '' : d.uid);
-    if (!/^\d{1,20}$/.test(uid)) return { ok: false, code: 'forme', raison: 'Compte inconnu.' };
+    if (!/^\d{1,20}$/.test(uid)) return { ok: false, code: 'forme', raison: RAISON_COMPTE };
     if (!BLEAM_SECTIONS.includes(d.section)) return { ok: false, code: 'forme', raison: 'Réglage inconnu.' };
     const v = bleamSection(d.section, d.valeur);
     const avant = bleamDe(actuelle, uid)[d.section];
@@ -403,6 +450,7 @@ function reglageAutoNormalise(cle, demande, actuelle, confirme, maintenant) {
       // (22 déc., décision de Julien : autonomie) ALLUMER exige SA confirmation (l'avertissement, une fois) ; ensuite il agit pour de
       // vrai. « Essayer sans envoyer » (`essai`) est un interrupteur facultatif, libre. L'heure de SON allumage est posée ICI.
       v.allumeAt = allume(avant.actif, v.actif) ? (Number(maintenant) || Date.now()) : (avant.allumeAt || null);
+      if (!v.valideAt && avant.valideAt) v.valideAt = avant.valideAt;   // (30 déc.) SA validation ne se perd pas sur une écriture qui l'ignore
     }
     if (d.section === 'offresIA') {
       // (26 déc.) Passer de l'ESSAI au réel = SA confirmation, comme allumer ; l'heure est posée ici.
@@ -428,7 +476,7 @@ function reglageAutoNormalise(cle, demande, actuelle, confirme, maintenant) {
   // vinted_baisse_regle : { uid, actif, pct, jours } pour UN compte ; les autres comptes ne bougent pas.
   const d = demande && typeof demande === 'object' ? demande : {};
   const uid = String(d.uid == null ? '' : d.uid);
-  if (!/^(\d{1,20}|lbc:[\w-]{1,40}|vc:[\w-]{1,40})$/.test(uid)) return { ok: false, code: 'forme', raison: 'Compte inconnu.' };
+  if (!/^(\d{1,20}|lbc:[\w-]{1,40}|vc:[\w-]{1,40})$/.test(uid)) return { ok: false, code: 'forme', raison: RAISON_COMPTE };
   const pct = Number(d.pct), jours = Number(d.jours);
   if (!RA_BAISSE_PCT.includes(pct) || !RA_BAISSE_JOURS.includes(jours)) return { ok: false, code: 'forme', raison: 'Choisis 5, 10 ou 15 % après 7, 14 ou 30 jours.' };
   const comptes = actuelle && typeof actuelle === 'object' && actuelle.comptes && typeof actuelle.comptes === 'object' ? Object.assign({}, actuelle.comptes) : {};
@@ -445,4 +493,4 @@ function ligneAvecReglage(ligne, cle, valeur, par, maintenant) {
 }
 // </reglages-auto-ligne>
 
-export { FP_TEXTE_MAX, FP_VERSIONS_MAX, FP_REGLES_MAX, FP_REGLE_VERSIONS_MAX, fpReglage, BLEAM_SECTIONS, BLEAM_PRESETS, bleamDe, bleamSection, REGLAGES_AUTO_ID, REGLAGES_AUTO_CLES, RA_BAISSE_PCT, RA_BAISSE_JOURS, RA_CADENCE_DEFAUT, RA_CADENCE_BORNES, cadenceDe, superposerReglagesAuto, reglageAutoNormalise, ligneAvecReglage };
+export { MM_TONS, MM_EMOJIS, MM_SUJETS, mmReglage, FP_TEXTE_MAX, FP_VERSIONS_MAX, FP_REGLES_MAX, FP_REGLE_VERSIONS_MAX, fpReglage, BLEAM_SECTIONS, BLEAM_PRESETS, bleamDe, bleamSection, REGLAGES_AUTO_ID, REGLAGES_AUTO_CLES, RA_BAISSE_PCT, RA_BAISSE_JOURS, RA_CADENCE_DEFAUT, RA_CADENCE_BORNES, cadenceDe, superposerReglagesAuto, reglageAutoNormalise, ligneAvecReglage };

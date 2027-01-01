@@ -81,7 +81,7 @@ async function juger(src) {
   dit(/!ecransGs\.length &&/.test(p), '« Aucun résultat » ne s’affiche pas quand un réglage est trouvé');
   // 5. Au téléphone, la loupe est atteignable de chaque onglet : « Chercher dans VRM » en tête du Menu (Aujourd'hui : 3 ronds au plus).
   const menu = /function EcranMenu\([\s\S]*?\n\}\n/.exec(src.app);
-  dit(!!menu && /data-n-menu-recherche[\s\S]{0,400}vrm:recherche-ouvrir/.test(menu[0]) && /tr\('rechu\.menu'\)/.test(menu[0]), 'le Menu porte « Chercher dans VRM » (la même loupe que ⌘K)');
+  dit(!!menu && /data-n-menu-recherche[^\n]*\n(?:(?!<\/Natif\.Groupe>)[\s\S]){0,1200}vrm:recherche-ouvrir/.test(menu[0])   /* (29 déc., revue Menu n° 8) la loupe DANS le groupe des notifications (une liste) */ && /tr\('rechu\.menu'\)/.test(menu[0]), 'le Menu porte « Chercher dans VRM » (la même loupe que ⌘K)');
   fs.rmSync(dir, { recursive: true, force: true });
   return rouges;
 }

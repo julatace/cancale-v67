@@ -452,7 +452,10 @@ export async function decisionServeur(owner, acc, sorte, site, { cle = null, ver
   }
   const d = decisionGeste(regle, site, sorte, { cle, verifier });
   // (24 déc.) À 9,99 €, un geste « plan » (relier un achat) est dans Tout VRM : jamais « fait partie des offres payantes » à qui paie déjà.
-  if (!d.ok) return { ok: false, status: 403, plan: planGeste, raison: d.raison, message: d.raison === 'plan' && planGeste === 'extension' ? PHRASE_PLAN_ESSENTIEL : PHRASES[d.raison] };
+  // ⚠️ (29 déc., revue api-sécurité) Au Gratuit, la phrase « Starter l'ouvre » ne vaut que si Starter l'ouvre VRAIMENT
+  // (relier un achat est dans Pro : le vendeur payait 9,99 € pour un nouveau refus). On demande à la même règle.
+  const starterOuvre = () => { try { return decisionGeste(regleVentes({ plan: PLAN_EXTENSION }), site, sorte, { cle, verifier }).ok === true; } catch (_) { return true; } };
+  if (!d.ok) return { ok: false, status: 403, plan: planGeste, raison: d.raison, message: d.raison === 'plan' && (planGeste === 'extension' || !starterOuvre()) ? PHRASE_PLAN_ESSENTIEL : PHRASES[d.raison] };
   // (21 déc.) LE COMPTE VINTED du geste : dans les places de l'offre (Gratuit 1, Extension 5). Une offre qui limite et un
   // compte pas dit (extension d'avant) ou pas lu ⇒ refusé ; au-delà ⇒ refusé, avec la phrase et le bouton d'offre.
   const max = droitsDuPlan(planGeste).comptesVinted;

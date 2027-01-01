@@ -78,6 +78,8 @@ const MODULES_ADMIS = {
   'memoireLocale.js:_get': 'lu par `load()` (via `lireValeur`) : la copie EXACTE du stockage, oubliée à chaque écriture ; chaque lecture passe d\'abord par `localStorage.getItem`, noté par `suivreStockage` (la clé du stockage le porte, audit-memoire-locale M7/M9)',
   'transporteursVisuels.js:_emailsParSuivi': 'WeakMap rangée par la liste elle-même (une autre liste = une autre entrée)',
   'departVente.js:_partis': 'publiée par `publierDepartsVinted`, qui appelle toucherMemoire() (versionMemoire est dans la clé)',
+  'beneficePaire.js:FORFAIT_EMBALLAGE': 'posé par `reposerForfaitEmballage`, qui appelle toucherMemoire() (versionMemoire est dans la clé)',
+  'dateParis.js:_fmt': 'formateur de date créé une fois',
   '../api/_lib/limite-envoi.js:_fmt': 'formateur de date créé une fois',
   '../api/_lib/transporteurs.js:VG_RETOUR_GROUPES': 'ensemble constant', '../api/_lib/transporteurs.js:VG_GROUPES_DE_ROUTE': 'ensemble constant',
   '../api/_lib/transporteurs.js:ETATS_A_RELIRE': 'ensemble constant', '../api/_lib/transporteurs.js:AMBRE': 'ensemble constant',
@@ -295,7 +297,7 @@ for (const x of EN_PLUS) if (!(r.cle || []).includes(x)) r.rouges.push(`la clé 
 // (`_harvestSeen[k] = …`) hors de `poserHarvestSeen`, ou un `poserHarvestSeen` sans toucherMemoire, laisserait le calcul figé.
 {
   const sansCom = src.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:'"`])\/\/[^\n]*/g, '$1');
-  const pose = /const poserHarvestSeen = \(k, t\) => \{ if \(_harvestSeen\[k\] !== t\) \{ _harvestSeen\[k\] = t; toucherMemoire\(\); \} \};/;
+  const pose = /const poserHarvestSeen = \(k, t\) => \{ if \(_harvestSeen\[k\] !== t\) \{ _harvestSeen\[k\] = t; toucherMemoire\(\); captureNotee\(\); \} \};/;   // (31 déc.) + l'heure des données se redit (src/heureDonnees.js)
   if (!pose.test(sansCom)) r.rouges.push('`poserHarvestSeen` ne fait plus monter versionMemoire (toucherMemoire) : `_harvestSeen` ne peut plus être exempté');
   const directes = (sansCom.replace(pose, '').match(/_harvestSeen\[[^\]]*\]\s*=(?!=)/g) || []);
   if (directes.length) r.rouges.push(`${directes.length} écriture(s) directe(s) de \`_harvestSeen\` hors de \`poserHarvestSeen\` (versionMemoire ne monte pas)`);

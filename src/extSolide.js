@@ -114,17 +114,44 @@ export function crDeFait(e) {
   let geste = CR_GESTES[r] || '';
   if (!geste) geste = v.i === 'incertaine' || v.i === 'erreur' || parti === 'passu' ? 'site' : 'reessayer';
   if (parti === 'passu' && geste !== 'site' && !CR_PORTES.includes(r)) geste = 'site';   // pas su ⇒ d'abord regarder sur le site
-  return { id: String(e.id || ''), at: Number(e.at) || 0, p: e.p || '', c: e.c || '', s: v.s || 'autre', n: v.n || '', i: v.i, r, parti, geste };
+  return { id: String(e.id || ''), at: Number(e.at) || 0, p: e.p || '', c: e.c || '', s: v.s || 'autre', n: v.n || '', ...(v.a ? { a: v.a } : {}), ...(v.t ? { t: v.t } : {}), ...(v.fi ? { fi: v.fi } : {}), i: v.i, r, parti, geste };
 }
+// ══ 31 déc. (<cr-vrai-regle>, Julien, photo de 18:59 : « 6 actions n'ont pas abouti » ; « des fois ce n'est pas très fiable ») ══
+//  Un COMPTE VRAI : une ligne = une action, sur un article, qui n'a PAS abouti et que rien n'a réglé depuis. N'en sont pas :
+//   · une action refaite depuis avec succès (même sorte, même article — son identifiant, sinon son N° —, même compte) ;
+//   · la même action ratée plusieurs fois : UNE ligne, la dernière ;
+//   · un arrêt VOULU par lui (« Tout arrêter », la file en pause, une action qu'il a retirée) ;
+//   · ce que VRM refera seul (un moteur ou une série qui attend l'heure, la pause, son tour, la session) — jamais un échec ;
+//   · une ligne qu'il a mise de côté (« Ignorer », `ignores`) ou que l'état relu dit réglée (`regle(cr)` ⇒ true).
+const CR_VOULUS = ['tout-arrete', 'file-pause', 'retiree'];
+const CR_SEULS = ['plafond', 'plafond-jour', 'plafond-bordereaux', 'prudence', 'tour', 'pause', 'occupee', 'hors-file', 'frein', 'bloque', 'session-vinted'];
+const CR_MOTEURS = ['republier', 'baisse', 'masquer', 'publier', 'favori', 'lot', 'relance', 'apresvente', 'bordereau', 'evaluation', 'agent'];
+const crCle = (x) => [x.s, x.a || (x.n ? 'n' + x.n : ''), x.c].join('|');
 // Le journal (propre, le plus récent d'abord) ⇒ les comptes rendus des échecs, les plus récents d'abord, CR_MAX au plus.
-export function crListe(journal, site, compte) {
+export function crListe(journal, site, compte, opts) {
+  const o = opts && typeof opts === 'object' ? opts : {};
+  const ignores = new Set(Array.isArray(o.ignores) ? o.ignores.map(String) : []);
   const l = Array.isArray(journal) ? journal : [];
-  const out = [];
+  const out = [], vues = new Set();
   for (const e of l) {
+    if (e && e.v && (e.k === 'action' || e.k === 'auto') && e.v.i === 'faite') {   // réussie : tout échec PLUS ANCIEN de la même action est réglé
+      const c = e.c || '', s = e.v.s || 'autre';
+      if (e.v.a) vues.add([s, e.v.a, c].join('|'));
+      if (e.v.n) { vues.add([s, 'n' + e.v.n, c].join('|')); vues.add('N|' + [s, e.v.n, c].join('|')); }
+      continue;
+    }
     const cr = crDeFait(e);
     if (!cr) continue;
     if (site && cr.p && cr.p !== site) continue;
     if (site && compte && cr.c && String(cr.c) !== String(compte)) continue;
+    if (CR_VOULUS.includes(cr.r) || cr.i === 'retiree') continue;
+    if (CR_SEULS.includes(cr.r) && CR_MOTEURS.includes(cr.s)) continue;
+    const k = crCle(cr), anonyme = !cr.a && !cr.n;   // sans article nommé : jamais confondue avec une autre
+    if (!anonyme && (vues.has(k) || (cr.n && vues.has('N|' + [cr.s, cr.n, cr.c].join('|'))))) continue;
+    if (!anonyme) vues.add(k);
+    if (ignores.has(cr.id)) continue;
+    let regle = false; try { regle = typeof o.regle === 'function' && o.regle(cr) === true; } catch (_) { regle = false; }
+    if (regle) continue;
     out.push(cr);
     if (out.length >= CR_MAX) break;
   }

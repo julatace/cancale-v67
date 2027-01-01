@@ -111,9 +111,10 @@ export function effacerLaissezPasser(stock, uid) {
 
 // Le dernier état de l'abonnement LU DU SERVEUR, gardé pour le hors ligne : les
 // seuls champs qui décident de l'écran (aucun prix, aucun identifiant Stripe).
-const CHAMPS_ABO = ['acces', 'lecture', 'statut', 'annuleFinPeriode', 'finPeriode', 'proprietaire', 'configure', 'peutGerer', 'obligatoire'];
+const CHAMPS_ABO = ['acces', 'lecture', 'statut', 'annuleFinPeriode', 'finPeriode', 'proprietaire', 'configure', 'peutGerer', 'obligatoire',
+  'plan', 'droits', 'finAncien', 'plateformeSolo'];   // (31 déc.) + l'offre : hors ligne, un abonné Pro garde ses chiffres, un Gratuit garde ses cadenas
 export function noterAbonnement(stock, uid, x, maintenant = Date.now()) {
-  if (!uid || !x || typeof x !== 'object') return false;
+  if (!uid || !x || typeof x !== 'object' || x.voirComme) return false;   // la vue « Voir comme » n'est pas l'offre de ce compte
   const o = {};
   for (const c of CHAMPS_ABO) if (x[c] !== undefined) o[c] = x[c];
   try { stock.setItem(cleAboDernier(uid), JSON.stringify({ uid: String(uid), at: maintenant, x: o })); return true; } catch (_) { return false; }

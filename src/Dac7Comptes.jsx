@@ -34,6 +34,10 @@ const VERDICT = { atteint: 'd7.v.atteint', atteintSi: 'd7.v.atteintSi', sous: 'd
 function Carte({ k, annee, blocage, onExport, enCours }) {
   const lu = k.etat === 'lu';
   const am = lu && k.partiel ? tr('d7.auMoins') : '';
+  // (29 déc., revue argent-declarer — §5 « au moins 0,00 € ne se dit jamais ») Un compte partiel où RIEN n'est encore compté écrit « — »
+  // (le manque est nommé dessous, `vrm-d7-manque`) ; « au moins » ne précède qu'un nombre déjà sûr.
+  const ventesTxt = !lu ? '—' : k.partiel && !(k.n > 0) ? '—' : `${am}${k.n} / ${DAC7.ventes}`;
+  const montantNul = lu && k.partiel && !(k.centimes > 0);
   const verdict = !lu ? (k.etat === 'encours' ? '…' : tr('d7.v.pasLues')) : tr(VERDICT[k.verdict] || 'd7.v.pasSur');
   const id = `${k.plateforme}|${k.cle}`;
   return (
@@ -45,11 +49,11 @@ function Carte({ k, annee, blocage, onExport, enCours }) {
       </div>
       <div className="vrm-d7-mesures">
         <div className="vrm-d7-mesure">
-          <div className="vrm-d7-mesure-l"><span>{tr('d7.ventes')}</span><b data-dac7-ventes="">{lu ? `${am}${k.n} / ${DAC7.ventes}` : '—'}</b></div>
+          <div className="vrm-d7-mesure-l"><span>{tr('d7.ventes')}</span><b data-dac7-ventes="">{ventesTxt}</b></div>
           {lu ? <Barre pct={(k.n / DAC7.ventes) * 100} attr={{ 'data-dac7-jauge-ventes': id }} /> : null}
         </div>
         <div className="vrm-d7-mesure">
-          <div className="vrm-d7-mesure-l"><span>{tr('d7.montant')}</span><b data-dac7-montant="">{lu ? <>{am}{eur(k.centimes)}<small> / {eurRond(DAC7.centimes)}</small></> : '—'}</b></div>
+          <div className="vrm-d7-mesure-l"><span>{tr('d7.montant')}</span><b data-dac7-montant="">{lu && !montantNul ? <>{am}{eur(k.centimes)}<small> / {eurRond(DAC7.centimes)}</small></> : '—'}</b></div>
           {lu ? <Barre pct={(k.centimes / DAC7.centimes) * 100} attr={{ 'data-dac7-jauge-montant': id }} /> : null}
         </div>
       </div>

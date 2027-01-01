@@ -692,6 +692,9 @@ textarea.ebt-europe-saisie { resize: vertical; min-height: 120px; }
 .ecomp-colis { border-top: 1px solid var(--n-bord-controle); }
 /* (27 déc.) la carte « eBay ne se lit plus » : « Pourquoi ? » laissait 45 px vides sous lui. */
 :root:root:root body [data-ebay-connexion] .n-pourquoi { margin: 0 !important; padding: 0 !important; }
+/* (29 déc., coutures) Ventes filtrée sur la liste d'une case (« À envoyer », « Ventes ce mois ») : le retour, puis le nom de la liste. */
+:root:root body .vrm-ebe-filtre { display: flex; flex-direction: column; align-items: flex-start; gap: 0; margin: 0 0 4px; }
+:root:root body .vrm-ebe-filtre .vrm-ebe-sous { margin: 0 0 8px !important; }
 
 /* ── (29 déc., v18-ebay-seul — Julien : « il faut vraiment que ça soit beaucoup mieux ») L'ARRIVÉE d'un écran eBay ─────────────────
    Chaque partie de l'onglet eBay et chaque liste de l'espace eBay (Annonces, Commandes, Messages, Offres, Retours) entre d'un même

@@ -1,4 +1,5 @@
 import { localeCourante, trOu } from '../i18n/index.js';
+import { lectureSeuleDe } from './lectureSeule.js';   // (29 déc.) la même règle dans l'extension
 // ═══════════════════════════════════════════════════════════════════════════
 // L'ABONNEMENT, LU DU SERVEUR — UNE règle d'affichage (8 nov., « abonnement
 // propre »). Julien : « des vendeurs vont payer — fais tout ».
@@ -23,16 +24,31 @@ import { localeCourante, trOu } from '../i18n/index.js';
 
 export const JOUR_MS = 86400000;
 
-// Jours entiers restants avant `finIso` (arrondi au-dessus) ; `null` = pas su.
+// (29 déc., revue abonnement) Les jours restants avant `finIso` sur le CALENDRIER DE PARIS (la règle de `momentFinEssai`,
+// src/abonnement/finEssaiIle.js) : le jour de la fin = 0 (« aujourd'hui », « Dernier jour d'essai »), la veille = 1. Avant :
+// des tranches de 24 h arrondies au-dessus — le dernier jour se disait « demain » et « aujourd'hui » n'arrivait jamais.
+// Une fin passée ⇒ 0 ; `null` = pas su.
+const jourDeParis = (ts) => {
+  try {
+    const p = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Paris', year: 'numeric', month: '2-digit', day: '2-digit' }).formatToParts(new Date(ts));
+    const g = (k) => (p.find((x) => x.type === k) || {}).value || '';
+    return Date.parse(`${g('year')}-${g('month')}-${g('day')}T00:00:00Z`);
+  } catch (_) { return NaN; }
+};
 export function joursAvant(finIso, maintenant = Date.now()) {
   const t = Date.parse(finIso || '');
   if (!Number.isFinite(t)) return null;
-  return Math.max(0, Math.ceil((t - maintenant) / JOUR_MS));
+  if (t <= maintenant) return 0;
+  const a = jourDeParis(maintenant), b = jourDeParis(t);
+  if (!Number.isFinite(a) || !Number.isFinite(b)) return null;
+  return Math.max(0, Math.round((b - a) / JOUR_MS));
 }
 
 const dateCourte = (iso) => {
   try { return new Date(iso).toLocaleDateString(localeCourante(), { day: 'numeric', month: 'long', timeZone: 'Europe/Paris' }); } catch (_) { return ''; }
 };
+// (30 déc.) Une date d'effacement porte son année (six mois : elle peut tomber l'année suivante).
+const dateAvecAnnee = (t) => { try { return new Date(t).toLocaleDateString(localeCourante(), { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Europe/Paris' }); } catch (_) { return ''; } };
 export const dansJours = (j) => j === 0 ? "aujourd'hui" : j === 1 ? 'demain' : `dans ${j} jours`;
 
 const STATUTS_TERMINES = new Set(['canceled', 'incomplete_expired', 'incomplete', 'paused']);
@@ -51,7 +67,7 @@ export function pauseLue(p) {
 export function etatAbonnement(x, maintenant = Date.now()) {
   if (x === undefined) return { etat: 'chargement' };
   if (!x || typeof x !== 'object') return { etat: 'pas-su' };
-  const lectureSeule = x.acces === false && x.lecture === true;
+  const lectureSeule = lectureSeuleDe(x);   // (29 déc.) la règle partagée avec l’extension (le propriétaire : jamais en lecture seule)
   const prixAbo = x.prixAbonnement && typeof x.prixAbonnement.texte === 'string' && x.prixAbonnement.texte.trim() ? x.prixAbonnement.texte.trim() : null;
   // (7 déc., revue n° 48) Le prix en CHAMPS (montant, devise, rythme), tels que le serveur les rend : la coque les dit dans
   // la langue choisie (`texte` est en français, écrit par le serveur) ; illisibles ⇒ null (jamais un prix deviné).
@@ -66,6 +82,11 @@ export function etatAbonnement(x, maintenant = Date.now()) {
   // (29 déc., revue compte) L'ESSAI SANS CARTE en cours (`essaiServeur`, sans statut Stripe) : l'état d'écran ne change pas
   // (rien à résilier, rien ne sera prélevé), mais ses jours sont portés pour le rappel J-3 / J-1 promis par les CGV (art. 3).
   const es = !x.statut && x.essaiServeur && typeof x.essaiServeur === 'object' && Date.parse(x.essaiServeur.fin || '') > maintenant ? x.essaiServeur : null;
+  // (30 déc., purge des inactifs) La date d'effacement (6 mois sans abonnement), rendue par le SERVEUR seulement quand elle
+  // tiendra (accès payant, SMTP prêt, accès coupé, pas le propriétaire — api/_lib/clients-partis.js `effacementPourEcran`).
+  // Absente ou illisible ⇒ rien (jamais une date devinée ici).
+  const efT = x.effacement && typeof x.effacement === 'object' ? Date.parse(x.effacement.le || '') : NaN;
+  base.effacement = Number.isFinite(efT) && efT > maintenant ? { le: new Date(efT).toISOString(), leTexte: dateAvecAnnee(efT) } : null;
   if (es) base.essaiSansCarte = { jours: joursAvant(es.fin, maintenant), finLe: dateCourte(es.fin), finIso: es.fin };
   if (x.proprietaire) return { ...base, etat: 'proprietaire', lectureSeule: false };
   const statut = String(x.statut || '');
@@ -133,6 +154,8 @@ function poserPhrasesLectureSeule(e) {
       : trOu('abo.ls.fin', "Ton abonnement a pris fin : rien n'est enregistré. Tes données sont là ; reprends l'abonnement pour agir à nouveau.");
     EXPORT_FERME = pause ? trOu('abo.exportFerme.pause', 'Export fermé pendant ta pause : il revient à la reprise{reprise}. Tes données sont là, rien n’est supprimé.', { reprise })
       : trOu('abo.exportFerme.fin', "Export fermé : ton abonnement a pris fin. Tes données sont là, rien n'est supprimé ; reprends l'abonnement pour les exporter.");
+    // (30 déc.) Une date d'effacement rendue par le serveur : « rien n'est supprimé » serait faux — la date, et ce qui garde tout.
+    if (!pause && e && e.effacement && e.effacement.leTexte) EXPORT_FERME = trOu('purge.exportFerme', 'Export fermé : ton abonnement a pris fin. Tes données seront effacées le {date} ; « Tout télécharger » les garde.', { date: e.effacement.leTexte });
   } catch (_) {}
 }
 const ECRITURES = new Set(['POST', 'PATCH', 'PUT', 'DELETE']);

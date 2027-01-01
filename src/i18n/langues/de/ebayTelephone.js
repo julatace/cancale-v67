@@ -58,4 +58,5 @@ export default {
   "etel.eva.aucune": "Zurzeit keine Bewertung offen.",
   "etel.eva.aria": "Kommentar für {nom}",
   "etel.eva.geste": "Bewerten (positiv)",
+  "etel.suite.titre": "Entwürfe und Verlauf",
 };

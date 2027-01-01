@@ -24,7 +24,8 @@ What it does for you
 • It fetches the shipping labels of your sales, ready to print with the storage number of the item.
 • It reads the pick-up codes of your parcels and their status at the carrier.
 • On your click in VRM: fill in or publish a listing on Leboncoin, eBay or Vestiaire Collective, relist a Vinted item, lower or restore a price, hide or show a listing, turn holiday mode on, create a Vinted draft, answer a message, accept, decline or make an offer, generate a shipping label.
-• Only if you switch them on in VRM (off by default): accept Vinted offers above the minimum price you set (and decline with YOUR message those below your threshold), answer offers step by step without ever going below your floor, lower a price by YOUR rule after a few days without a sale, hide on Vinted a listing whose sale is proven on another site, and send your message to people who add your item to their favourites.
+• Only if you switch them on in VRM (off by default): accept Vinted offers above the minimum price you set, answer offers step by step without ever going below your floor, lower a price by YOUR rule after a few days without a sale, hide on Vinted a listing whose sale is proven on another site.
+• In this version no message goes to another person on its own: a message (favourites, offer, reply) is sent on your click, after you have read its text and its recipients.
 • While it acts for you on the site, a screen says so, with “Stop everything”.
 
 Its safeguards

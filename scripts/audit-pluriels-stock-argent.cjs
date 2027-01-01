@@ -34,7 +34,7 @@ if (process.env.MUTATION === 's') stock += "\n{tr('stock.rangee3')}{n > 1 ? 's' 
 const COLLE = /tr\('[\w.]+'\)\}\{[^{}]{1,60}\?\s*'s'\s*:\s*''\}/g;
 const colles = [...(stock.match(COLLE) || []).map((x) => 'Stock ' + x), ...(compta.match(COLLE) || []).map((x) => 'Compta ' + x)];
 dit(stock.length > 1000 && compta.length > 1000 && !colles.length, 'P1 aucun « s » collé à un texte traduit dans Stock.jsx et Compta.jsx', colles);
-const PLURIELS = { 'stock.rangeeN': ['rangées', 'stored'], 'stock.encoreRangeeN': ['pas encore rangées', 'not stored yet'], 'stock.masqueeN': ['masquées', 'hidden'],
+const PLURIELS = { 'stock.rangeeN': ['rangés', 'stored'], 'stock.encoreRangeeN': ['pas encore rangés', 'not stored yet'], 'stock.masqueeN': ['masquées', 'hidden'],
   'stock.annonceN': ['annonces', 'listings'], 'stock.sansCompteeN': ['sans N° pas comptées', 'without a number not counted'], 'stock.vestiaireSansCompteeN': ['Vestiaire sans N° pas comptées', 'Vestiaire without a number not counted'],
   'compta.factureN': ['factures', 'invoices'], 'compta.venteN': ['ventes', 'sales'], 'compta.vendueN': ['vendues', 'sold'], 'compta.encoreDateeN': ['pas encore datées', 'not dated yet'],
   'compta.noteeN': ['pas notées', 'recorded'], 'compta.dejaNoteN': ['déjà notés', 'already recorded'] };

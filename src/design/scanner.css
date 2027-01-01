@@ -6,15 +6,17 @@
 .vrm-scan-tete { display: flex; align-items: center; justify-content: space-between; min-height: 44px; }
 .vrm-scan-tete h2 { margin: 0; font-size: 22px; font-weight: 700; letter-spacing: -.02em; }
 .vrm-scan-fermer { width: 44px; height: 44px; border-radius: 20px; border: 0; background: #1c1c1e; color: #fff; cursor: pointer; display: grid; place-items: center; padding: 0; }
-.vrm-scan-vue { position: relative; flex: 1 1 auto; min-height: 220px; border-radius: 20px; overflow: hidden; background: #111; }
-.vrm-scan-vue video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.vrm-scan-vue { position: relative; flex: 1 1 auto; min-height: 220px; border-radius: 20px; overflow: hidden; background: #000; }
+/* (31 déc.) Noire pendant l'allumage, montrée d'une seule taille quand l'image est stable (src/ScannerColis.jsx `data-image-stable`). */
+.vrm-scan-vue video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; background: #000; opacity: 0; }
+.vrm-scan-vue video[data-image-stable] { opacity: 1; transition: opacity .2s ease-out; }
 .vrm-scan-viseur { position: absolute; left: 8%; right: 8%; top: 32%; bottom: 32%; border-radius: 12px; box-shadow: 0 0 0 9999px rgba(0,0,0,.35); border: 2px solid rgba(255,255,255,.85); transition: border-color .15s ease; }
 .vrm-scan-vue.is-trouve .vrm-scan-viseur { border-color: #FFFFFF; animation: vrmScanOk .5s ease-out; }
 .vrm-scan-vue:is(.is-inconnu, .is-ambigu, .is-vide) .vrm-scan-viseur { border-color: var(--n-ambre); animation: vrmScanNon .35s ease-in-out; }
 .vrm-scan-vue.is-deja .vrm-scan-viseur { border-color: #8e8e93; }
 @keyframes vrmScanOk { 0% { transform: scale(1); } 40% { transform: scale(1.04); } 100% { transform: scale(1); } }
 @keyframes vrmScanNon { 0%, 100% { transform: translateX(0); } 25% { transform: translateX(-6px); } 75% { transform: translateX(6px); } }
-@media (prefers-reduced-motion: reduce) { .vrm-scan-viseur { animation: none !important; } }
+@media (prefers-reduced-motion: reduce) { .vrm-scan-viseur { animation: none !important; } .vrm-scan-vue video { transition: none !important; } }
 .vrm-scan-res { min-height: 64px; border-radius: 12px; background: #1c1c1e; padding: 12px 14px; display: flex; flex-direction: column; justify-content: center; gap: 3px; box-sizing: border-box; }
 .vrm-scan-res:empty { background: transparent; }
 .vrm-scan-etat { font-size: 17px; font-weight: 700; }

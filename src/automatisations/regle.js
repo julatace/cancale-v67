@@ -15,7 +15,8 @@
 // Rien ne change dans les moteurs, leurs défauts ni leurs gardes : tout est ÉTEINT par défaut, comme avant (sauf « retirée partout »
 // sur Leboncoin, allumé par défaut depuis le 9 déc. — `rpReglageDe`, la règle de l'extension). Le plancher (prix mini, sinon
 // ta règle générale) n'est jamais franchi : `apercuBaisse` le prouve ligne par ligne (scripts/audit-automatismes-clairs.cjs).
-import { plancherBaisse, baisseDue, centimesPoses, regleDuCompte, REGLE_CLE } from '../reglesAuto.js';
+import { plancherBaisse, baisseDue, centimesPoses, regleDuCompte, REGLE_CLE, masquerListeDit } from '../reglesAuto.js';
+import { prixReferenceDe, REGLE_PRIX_CLE, PRIX_REF_LIGNE } from '../plancherPrix.js';   // (29 déc.) le plancher du moteur : SA règle générale sur le prix de référence
 import { gaMoteursPrix, gaRaisonGeste } from '../gardesAutomatismes.js';   // (24 déc., propositions 201, 206, 212)
 import { bleamDe, reglageAutoNormalise } from '../reglagesAutoLigne.js';
 import { rpReglageDe } from '../retirerPartout.js';
@@ -71,7 +72,10 @@ export const automatisme = (cle) => AUTOMATISMES.find((a) => a.cle === cle) || n
 // (28 déc., Julien : « Enlève Le Bon Coin et Vestiaire Collective ») CE QUE L'ÉCRAN MONTRE : un automatisme d'un site n'apparaît que si
 // ce site est OUVERT (api/_lib/plateformes-ouvertes.js, la seule liste : Vinted et eBay aujourd'hui). Leboncoin et Vestiaire reviennent
 // seuls quand ils rouvrent ; leurs réglages et leurs moteurs ne changent pas (rien n'est effacé).
-export const automatismesMontres = () => AUTOMATISMES.filter((a) => a.sorte !== 'site' || estPropose(a.site));
+// (29 déc., revue automatisations n° 32) Les rangées eBay (le retrait, le lien vers ses automatismes) se taisent quand la liste
+// de SES comptes eBay est LUE et VIDE ; « pas su » (undefined, null) les garde (jamais un « non » sur une lecture ratée).
+const estEbay = (a) => a.site === 'ebay' || a.cle === 'ebay';
+export const automatismesMontres = (comptesEbay) => AUTOMATISMES.filter((a) => (a.sorte !== 'site' || estPropose(a.site)) && !(estEbay(a) && Array.isArray(comptesEbay) && comptesEbay.length === 0));
 // (17 déc., fusion avec #2066) LA TRACE : chaque automatisme d'ici et SA clé dans la liste fermée (src/automatisations/cles.js),
 // celle que portent les gestes du journal tracé par le serveur (`cleAuto`). `null` : aucune clé de la liste ne le désigne seul
 // (« Refuser » vit dans la clé des offres ; Vestiaire, eBay ont leur propre écran) — jamais une clé voisine prêtée.
@@ -88,6 +92,13 @@ export function actifDuCompte(a, v, u) {
   return !!(sec && sec.actif === true);
 }
 const lireSur = (load, k, d) => { try { const v = load(k, d); return v === undefined ? d : v; } catch (_) { return undefined; } };
+// (29 déc., revue automatisations n° 9, 33, 46) LES COMPTES QUI COMPTENT ICI : ses comptes Vinted moins ceux qu'il a retirés
+//    (`vinted_accounts_hidden`) — la règle de l'écran « L'IA » et de l'écran Automatismes, une seule. Illisible ⇒ aucun retiré.
+export function comptesVisibles(comptes, load) {
+  let caches = [];
+  try { const v = typeof load === 'function' ? load('vinted_accounts_hidden', []) : []; caches = Array.isArray(v) ? v.map(String) : []; } catch (_) { caches = []; }
+  return (Array.isArray(comptes) ? comptes : []).filter((c) => c && !caches.includes(String(c.vinted_user_id != null ? c.vinted_user_id : c.uid)));
+}
 const uidsVinted = (comptes) => [...new Set((Array.isArray(comptes) ? comptes : []).map((c) => String(c && (c.vinted_user_id != null ? c.vinted_user_id : c.uid) || '')).filter((u) => /^\d{1,20}$/.test(u)))];
 
 // L'ÉTAT d'un automatisme : { actif: true|false|null, on, sur } — `on` comptes allumés sur `sur` (sorte 'compte' et 'serveur').
@@ -137,23 +148,41 @@ export function etatAutomatisme(a, { load, comptes = [], serveur = null } = {}) 
 //   baisse   : articles avec un plancher                                              — sans plancher, aucune baisse
 //   masquer / retirer : annonces en jeu dans la liste publiée ; `pasSu` (18 déc.) : la vente eBay en direct pas relue ⇒ « — »
 // `null` = pas su (fiches illisibles).
+// (29 déc., revue automatisations n° 3, 7) LE PLANCHER D'UNE FICHE, celui du moteur : prix mini, sinon SA règle générale
+//    (`vrm_regle_prix`) sur le prix de référence (`vrm_prix_ref`, le plus haut vu) — jamais la table des achats (le moteur ne la lit
+//    plus depuis le 23 déc.). `regle` : la règle générale lue (null = pas posée) ; `refs` : la table des références.
+export function plancherFiche(id, f, regle, refs) {
+  const prixC = centimesPoses(f && f.price && typeof f.price === 'object' ? f.price.amount : f && f.price);
+  return plancherBaisse(f, { prixC: prixReferenceDe(refs && typeof refs === 'object' ? refs : null, 'vinted:' + String(id), prixC), regle: regle || null });
+}
+const lireRegleEtRefs = (load) => {
+  const regle = lireSur(load, REGLE_PRIX_CLE, null), pr = lireSur(load, PRIX_REF_LIGNE, null);
+  return { regle: regle === undefined ? undefined : regle, refs: pr && typeof pr === 'object' && pr.refs && typeof pr.refs === 'object' ? pr.refs : null };
+};
 export function effetAutomatisme(a, { load } = {}) {
   if (!a || typeof load !== 'function') return null;
   const fiches = lireSur(load, 'vinted_annonce_numeros', {});
-  const achats = lireSur(load, 'vinted_buyprice_by_num', {});
   if (fiches === undefined || !fiches || typeof fiches !== 'object') return null;
-  const F = Object.values(fiches).filter((f) => f && typeof f === 'object');
-  const avecMini = F.filter((f) => centimesPoses(f.min) != null).length;
-  const avecPlancher = F.filter((f) => plancherBaisse(f, achats && typeof achats === 'object' ? achats : null)).length;
-  if (a.cle === 'offres') return { n: avecMini, sur: F.length, k: 'mini' };
+  const E = Object.entries(fiches).filter(([, f]) => f && typeof f === 'object');
+  const F = E.map(([, f]) => f);
+  if (a.cle === 'offres') return { n: F.filter((f) => centimesPoses(f.min) != null).length, sur: F.length, k: 'mini' };
   if (a.cle === 'refus') return { n: F.filter((f) => centimesPoses(f.refuse) != null).length, sur: F.length, k: 'refus' };
-  if (a.cle === 'paliers' || a.cle === 'baisse') return { n: avecPlancher, sur: F.length, k: 'plancher' };
-  if (a.cle === 'masquer') { const l = lireSur(load, 'vinted_masquer_ailleurs', null); return l === undefined ? null : { n: l && Array.isArray(l.items) ? l.items.length : 0, k: 'liste', ...(l && l.pasSu ? { pasSu: true } : {}) }; }
+  if (a.cle === 'paliers' || a.cle === 'baisse') {
+    const { regle, refs } = lireRegleEtRefs(load);
+    if (regle === undefined) return null;   // SA règle générale pas lue : « pas su », jamais un compte faux
+    return { n: E.filter(([id, f]) => plancherFiche(id, f, regle, refs)).length, sur: F.length, k: 'plancher' };
+  }
+  // (29 déc., revue n° 8) « Vendu ailleurs » : la liste publiée porte `complet` (jamais `pasSu`) ; absente, incomplète ou plus vieille
+  //    que 48 h (le moteur ne s'en sert plus, `masquerListeDit`) ⇒ « pas su », jamais « 0 ».
+  const couverte = (l) => !!(l && typeof l === 'object' && l.complet === true && masquerListeDit(l, Date.now()) === null);
+  const manque = (l) => (couverte(l) ? {} : { pasSu: true, pasSuDe: l && typeof l === 'object' && typeof l.pasSu === 'string' && l.pasSu ? 'ebay' : 'liste' });
+  if (a.cle === 'masquer') { const l = lireSur(load, 'vinted_masquer_ailleurs', null); if (l === undefined) return null;
+    return { n: l && Array.isArray(l.items) ? l.items.length : 0, k: 'liste', ...manque(l) }; }
   if (a.cle === 'retirerLbc' || a.cle === 'retirerVc' || a.cle === 'retirerEbay') {
     const l = lireSur(load, 'vrm_retirer_partout', null); if (l === undefined) return null;
     const site = a.site;
     const items = l && Array.isArray(l.items) ? l.items : [];
-    return { n: items.filter((x) => x && (x.site === site || (Array.isArray(x.cibles) && x.cibles.some((c) => c && c.site === site)))).length, k: 'liste', ...(l && l.pasSu ? { pasSu: true } : {}) };
+    return { n: items.filter((x) => x && (x.site === site || (Array.isArray(x.cibles) && x.cibles.some((c) => c && c.site === site)))).length, k: 'liste', ...manque(l) };
   }
   return null;
 }
@@ -167,16 +196,27 @@ export function effetAutomatisme(a, { load } = {}) {
 // <apercu-baisse-regle>
 const miseEnLigne = (it) => { const ms = (v) => { const n = Number(v); return Number.isFinite(n) && n > 0 ? (n < 1e11 ? n * 1000 : n) : 0; };
   return it ? (ms(it.created_at_ts) || ms(it.photo && it.photo.high_resolution && it.photo.high_resolution.timestamp)) : 0; };
-export function baissesPrevues({ items, fiches, achatParNum, cmds, regle, uid, maintenant, nePasToucher = null }) {
+export function baissesPrevues({ items, fiches, achatParNum = null, cmds, regle, uid, maintenant, nePasToucher = null, regleGenerale, prixRefs = null, venduesAilleurs = null }) {
   const t = Number.isFinite(maintenant) ? maintenant : Date.now();
   const out = [], u = String(uid || '');
   if (!regle || !Array.isArray(items)) return out;
   const fs0 = fiches && typeof fiches === 'object' ? fiches : {};
   const cs = Array.isArray(cmds) ? cmds : [];
+  // (29 déc., revue automatisations n° 0, 3, 5) LE PLANCHER DU MOTEUR : prix mini, sinon SA règle générale (`vrm_regle_prix`) sur le
+  //    PRIX DE RÉFÉRENCE (`vrm_prix_ref`, le plus haut vu) — `sansDe(m, refs.de(cle, prixC))` de regleBaisseTick. Avant : la table des
+  //    achats (`achatParNum`), qui ne porte jamais `regle` ⇒ « sans plancher » partout alors que le moteur baissait. `regleGenerale`
+  //    absent (ancien appelant) ⇒ l'ancien second argument, pour ne rien inventer.
+  const avecRegle = regleGenerale !== undefined;
+  const refs = prixRefs && typeof prixRefs === 'object' ? prixRefs : null;
+  const vendues = venduesAilleurs instanceof Set ? venduesAilleurs : null;
   for (const it of items) {
     if (!it || it.is_closed || it.is_hidden || it.is_draft || !/^\d{4,15}$/.test(String(it.id))) continue;
-    const id = String(it.id), cle = 'vinted:' + id, fiche = fs0[id];
-    if (!fiche || typeof fiche !== 'object') { out.push({ id, num: '', prixC: null, non: 'sans-fiche' }); continue; }
+    const id = String(it.id), cle = 'vinted:' + id, fiche0 = fs0[id];
+    // (29 déc.) Vendue ailleurs (liste publiée, de CE compte) : le moteur n'y touche plus — l'aperçu non plus.
+    if (vendues && vendues.has(id)) { out.push({ id, num: '', prixC: null, non: 'vendue-ailleurs' }); continue; }
+    // (29 déc.) Sans fiche : le moteur applique SA règle générale (27 déc.) — l'aperçu aussi ; sans règle (ancien appelant) « sans-fiche ».
+    if ((!fiche0 || typeof fiche0 !== 'object') && !avecRegle) { out.push({ id, num: '', prixC: null, non: 'sans-fiche' }); continue; }
+    const fiche = fiche0 && typeof fiche0 === 'object' ? fiche0 : {};
     if (fiche.accountId != null && String(fiche.accountId) !== u) continue;
     const devise = it.price && typeof it.price === 'object' ? String(it.price.currency_code || 'EUR') : 'EUR';
     if (devise !== 'EUR') continue;
@@ -186,10 +226,15 @@ export function baissesPrevues({ items, fiches, achatParNum, cmds, regle, uid, m
     const garde = gaRaisonGeste({ it, site: 'vinted', id, numero: fiche.numero || '', auto: false, negociations: new Set(), nePasToucher });
     if (garde) { out.push({ id, num, prixC, non: garde }); continue; }
     const lies = cs.filter((c) => c && c.cle === cle);
-    if (lies.some((c) => c.etat === 'attente' || c.etat === 'pris')) { out.push({ id, num, prixC, non: 'attente' }); continue; }
-    const derniere = lies.reduce((x, c) => Math.max(x, Number(c.demandeLe) || 0), 0);
+    // (29 déc., revue n° 5 et 28) les baisses RANGÉES, lues comme le moteur (`cmdPrixBloque`, `derniereBaissePrix`) : une baisse en
+    //    attente (ou prise depuis moins de 6 h) bloque ; seules celles qui ont pu changer le prix relancent le délai ; un refus récent
+    //    attend un jour (`reessai`).
+    if (lies.some((c) => c.etat === 'attente' || (c.etat === 'pris' && !(t - (Number(c.prisLe) || Number(c.demandeLe) || 0) > 6 * 3600000 && (Number(c.prisLe) || Number(c.demandeLe) || 0) > 0)))) { out.push({ id, num, prixC, non: 'attente' }); continue; }
+    let derniere = 0, essai = 0;
+    for (const c of lies) { const dem = Number(c.demandeLe) || 0; if (c.etat === 'fait' || c.etat === 'incertain' || c.etat === 'pris' || c.etat === 'attente' || (c.etat === 'refuse' && c.code === 'prix-change')) derniere = Math.max(derniere, dem); else essai = Math.max(essai, dem); }
+    if (essai && essai + 864e5 > t) { out.push({ id, num, prixC, non: 'reessai' }); continue; }
     const depuis = Math.max(miseEnLigne(it), derniere);
-    const plancher = plancherBaisse(fiche, achatParNum);
+    const plancher = plancherBaisse(fiche, avecRegle ? { prixC: prixReferenceDe(refs, cle, prixC), regle: regleGenerale || null } : achatParNum);
     const pc = plancher && Number.isInteger(plancher.c) ? plancher.c : undefined;
     let due = baisseDue({ prixC, depuis, regle, plancher, maintenant: t }), quand = t, tot = false;
     if (due.non === 'trop-tot') {
@@ -219,13 +264,15 @@ export function resumeBaisse(lignes) {
 }
 // L'aperçu des OFFRES AUTO sur ses fiches : combien d'articles accepteraient une offre (prix mini posé), combien refuseraient
 // sous un seuil, et un EXEMPLE (le 1er article avec prix mini : « une offre de 72 € ou plus sur le N° 12 est acceptée »).
-export function apercuOffres(fiches) {
+// (29 déc., revue n° 7) Le plancher des offres est celui du moteur : prix mini, sinon SA règle générale (`regle`, `refs`) — avec la
+//    règle posée, « sans prix mini » n'est plus « rien n'est accepté ».
+export function apercuOffres(fiches, { regle = null, refs = null } = {}) {
   const F = Object.entries(fiches && typeof fiches === 'object' ? fiches : {}).filter(([, f]) => f && typeof f === 'object');
-  const mini = F.filter(([, f]) => centimesPoses(f.min) != null);
+  const mini = F.filter(([id, f]) => plancherFiche(id, f, regle, refs));
   const refus = F.filter(([, f]) => centimesPoses(f.refuse) != null);
   const ex = mini.find(([, f]) => f.numero != null && String(f.numero).trim()) || mini[0] || null;
   return { acceptent: mini.length, refusent: refus.length, sans: F.length - mini.length,
-    exemple: ex ? { num: String(ex[1].numero == null ? '' : ex[1].numero).slice(0, 12), miniC: centimesPoses(ex[1].min) } : null };
+    exemple: ex ? { num: String(ex[1].numero == null ? '' : ex[1].numero).slice(0, 12), miniC: (plancherFiche(ex[0], ex[1], regle, refs) || {}).c } : null };
 }
 
 // LA DEMANDE D'ÉCRITURE après SON geste : { cle, demandes: [demande, …] } — chaque demande passe par `reglageAutoNormalise`

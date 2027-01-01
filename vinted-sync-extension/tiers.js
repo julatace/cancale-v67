@@ -35,7 +35,7 @@
   const dire = (code) => {
     const e = $('etat');
     e.hidden = false; e.setAttribute('data-tiers-etat', code);
-    e.textContent = code === 'ok' ? T('tt2_ok', { o: NOM }) : T(code === 'sait-pas' ? 'tt_sait_pas' : 'tt_p_refus');
+    e.textContent = code === 'ok' ? T('tt2_ok', { o: NOM }) : T(code === 'sait-pas' ? 'tt_sait_pas' : code === 'refuse' ? 'tt_p_refus' : 'tt_p_echec');   // (29 déc.) accordé puis raté côté fond ⇒ le geste, pas « refusé »
     if (code === 'ok') { const a = $('autoriser'); if (a) a.remove(); $('fermer').textContent = T('tt_p_fermer'); setTimeout(() => { try { window.close(); } catch (_) {} }, 2200); }
   };
   if (horsOffre) {
@@ -54,7 +54,7 @@
     const suite = (accorde) => {
       if (fini) return; fini = true;
       if (accorde !== true) { dire('refuse'); return; }
-      try { chrome.runtime.sendMessage({ from: 'vrm-tiers-page', action: 'activer' }, (r) => { try { void chrome.runtime.lastError; } catch (_) {} dire(r && r.ok ? 'ok' : (r && r.code) || 'refuse'); }); } catch (_) { dire('refuse'); }
+      try { chrome.runtime.sendMessage({ from: 'vrm-tiers-page', action: 'activer' }, (r) => { try { void chrome.runtime.lastError; } catch (_) {} dire(r && r.ok ? 'ok' : (r && r.code) || 'echec'); }); } catch (_) { dire('echec'); }
     };
     try {
       // DANS le geste : la demande part avant toute autre attente.

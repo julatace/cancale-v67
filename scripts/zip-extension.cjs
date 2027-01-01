@@ -211,12 +211,22 @@ function preparerArchive(dossier) {
 const WEBSTORE_PUBLIC = path.join(racine, 'public', 'VRM-extension-webstore.zip');
 const WEBSTORE_HORS = new Set(['README.md']);
 const WEBSTORE_DATE = new Date('2026-01-01T00:00:00Z');
+// (29 déc., revue Web Store, règle « Spam ») LA SEULE DIFFÉRENCE DU PAQUET DE LA BOUTIQUE : la ligne `<paquet-boutique>` de
+// background.js passe à `true` (les envois AUTOMATIQUES de messages y sont coupés, `messageAutoPermis`). Tout autre fichier,
+// et tout le reste de background.js, reste octet pour octet celui de la source (audit-extension-zip §8).
+const LIGNE_BOUTIQUE = /^const PAQUET_BOUTIQUE = false; \/\/ <paquet-boutique>$/m;
+function boutiquer(bg) {
+  const s = String(bg);
+  if ((s.match(new RegExp(LIGNE_BOUTIQUE.source, 'gm')) || []).length !== 1) throw new Error('background.js : la ligne <paquet-boutique> (PAQUET_BOUTIQUE = false) est introuvable ou en double');
+  return s.replace(LIGNE_BOUTIQUE, 'const PAQUET_BOUTIQUE = true; // <paquet-boutique>');
+}
 function paquetWebStore(source, sortieZip) {
   const t = fs.mkdtempSync(path.join(os.tmpdir(), 'vrm-webstore-'));
   try {
     const d = path.join(t, 'paquet');
     fs.cpSync(source, d, { recursive: true });
     for (const f of WEBSTORE_HORS) fs.rmSync(path.join(d, f), { force: true });
+    { const fb = path.join(d, 'background.js'); fs.writeFileSync(fb, boutiquer(fs.readFileSync(fb, 'utf8'))); }
     preparerArchive(d);
     const dater = (x) => { for (const e of fs.readdirSync(x, { withFileTypes: true })) { const f = path.join(x, e.name); if (e.isDirectory()) dater(f); fs.utimesSync(f, WEBSTORE_DATE, WEBSTORE_DATE); } fs.utimesSync(x, WEBSTORE_DATE, WEBSTORE_DATE); };
     dater(d);
@@ -235,7 +245,7 @@ function paquetWebStore(source, sortieZip) {
 // (8 nov.) Les fonctions de manifeste servent aussi `paquets-boutiques.cjs`
 // (paquets des boutiques, sans toucher public/) : on les exporte, et le zip
 // ne se fabrique que lorsque CE script est lancé.
-module.exports = { manifesteDeclare, messageLocale, manifesteFirefox, manifesteSafari, compatDansPopup, preparerArchive, COMPAT, ID_FIREFOX, sourcesEnLigne, paquetWebStore, WEBSTORE_PUBLIC, WEBSTORE_HORS };
+module.exports = { manifesteDeclare, messageLocale, manifesteFirefox, manifesteSafari, compatDansPopup, preparerArchive, COMPAT, ID_FIREFOX, sourcesEnLigne, paquetWebStore, WEBSTORE_PUBLIC, WEBSTORE_HORS, boutiquer };
 if (require.main === module) {
 // 29 déc. (revue ext-panneau) : une copie de travail (`.orig`, `.rej`, `.bak`, `~`) dans le dossier ne part jamais chez les
 //   vendeurs ni à la boutique (vrm-badge.js.orig, 1,9 Mo, partait dans chaque paquet) : le zip s'arrête et le nomme.

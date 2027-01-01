@@ -99,7 +99,8 @@ const SUJET_CHANGEMENT_VOTRE_POINT=/\bchangement\s+de\s+(?:votre|ton)\s+point\b/
 export function attendAuNouveauPoint({sujet='',code='',limite='',le=''}={}){
  if(!SUJET_CHANGEMENT_VOTRE_POINT.test(normaliser(sujet))||!code||!/^\d{4}-\d{2}-\d{2}/.test(String(limite||'')))return false;
  const t=Date.parse(le||'');if(!Number.isFinite(t))return false;
- return String(limite).slice(0,10)>=new Date(t).toISOString().slice(0,10);
+ // (29 déc., revue api-sécurité) le jour de PARIS de l'e-mail, comme la limite (un e-mail de 0 h 40 le 5 n'est pas du 4)
+ return String(limite).slice(0,10)>=new Intl.DateTimeFormat('en-CA',{timeZone:'Europe/Paris',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date(t));
 }
 export function changementDeRelais(sujet,texte=''){
  const s=normaliser(sujet);

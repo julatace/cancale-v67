@@ -22,7 +22,7 @@
 //    F1  403 sur la mise en ligne : pause posée, la paire « cachée » est listée dans le panneau avec SON Reprendre
 //    T1  l'onglet de travail ne s'ouvre plus sur l'ancienne : « à finir » (pas « fait ») ; Reprendre finit
 //    D1  « Reprendre » touché deux fois : une seule mise en ligne
-//    A1  l'atelier retrouve une paire « en cours » après la mort du worker : jamais relancée de zéro, arrêtée et dite
+//    A1  l'atelier retrouve une paire « en cours » après la mort du worker : jamais relancée de zéro, reprise seule de son étape
 //    N1  une nouvelle republication d'une annonce pas finie (40 min plus tard, autre Chrome) : refusée, « Reprendre »
 //    E1  la base ne reçoit pas la preuve du brouillon : la copie du navigateur la garde, pas de second brouillon
 //    O1  l'ordre reste coffre → brouillon → suppression → mise en ligne, « parti » noté avant chaque geste
@@ -208,14 +208,15 @@ async function auditer() {
     const [ra, rb] = await Promise.all([reprendre(f2), reprendre(f2)]);
     dit(n(m, 'publier') === 1 && [ra, rb].some((x) => x && x.etape === 'fait' && !x.deja) && [ra, rb].every((x) => x && (x.etape === 'fait' || x.code === 'en-cours')), 'D1 — « Reprendre » touché deux fois ⇒ une seule mise en ligne (l’autre attend ou trouve « déjà fait »)', JSON.stringify({ ra: ra && (ra.etape || ra.code), rb: rb && (rb.etape || rb.code), p: n(m, 'publier') })); }
 
-  // A1 — l'atelier retrouve une paire « en cours » après la mort du worker : arrêtée et dite, jamais relancée de zéro.
+  // A1 — l'atelier retrouve une paire « en cours » après la mort du worker : AUCUN geste à ce tour, elle attend quelques secondes et repart de
+  //      son étape prouvée (31 déc., <serie-tient-regle> : avant, la série entière s'arrêtait) ; jamais relancée de zéro.
   { const { m, vu } = await tuerPendant('supprimer');
     m.store.vrmAtelierRepub = { v: 1, uid: UID, ids: [ID, '9202'], i: 0, espacement: { mode: 'fixe', min: 1, max: 1 }, photo: null, lettre: false, reponses: {}, etat: 'cours', prochain: 0, lanceLe: Date.now() - 60000, paires: { [ID]: { etape: 'cours', at: Date.now() - 60000 } } };
     delete m.store.vrmRecreerEnCours;
     const f2 = monter(m, { nom: 'f2' }); const n0 = m.pas.length;
     const t = await f2.ctx.atelierRepubTick(Date.now());
     const p = m.store.vrmAtelierRepub.paires[ID] || {};
-    dit(vu && m.pas.length === n0 && p.etape === 'arret' && p.code === 'interrompue' && p.derniere === 'brouillon' && m.store.vrmAtelierRepub.etat === 'arretee', 'A1 — l’atelier retrouve la paire « en cours » d’un worker mort ⇒ AUCUN geste, arrêtée après « brouillon », dite', JSON.stringify({ t, p, gestes: m.pas.length - n0 })); }
+    dit(vu && m.pas.length === n0 && p.etape === 'attente' && p.cause === 'interrompue' && p.reprise === true && p.derniere === 'brouillon' && Number(p.du) - Date.now() <= 20000 && m.store.vrmAtelierRepub.etat === 'cours', 'A1 — l’atelier retrouve la paire « en cours » d’un worker mort ⇒ AUCUN geste, elle repart seule dans 5–20 s, depuis « brouillon »', JSON.stringify({ t, p, gestes: m.pas.length - n0 })); }
 
   // P1/P2 (26 déc., « 0 sur 3, réessayer ça marche pas ») — Vinted en pause AVANT la 1re annonce ⇒ la série attend et repart seule ; « Réessayer » la remet en route.
   { const m = monde0(); const f = monter(m, { nom: 'f1' }); const J = Date.now() + 9 * 60000, n0 = m.pas.length;

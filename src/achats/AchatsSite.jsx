@@ -17,6 +17,7 @@ import { publierAchatsSite } from './nombresAchatsSites.js';
 import { publierTuilesSite } from './tuilesAchatsSites.js';
 import { useVueAchatsVitrine } from './vitrineRetraits.js';
 import { motifDuMot, MOTIFS_RETOUR } from '../ventesAnnulees.js';
+import { annuleAchatVc } from '../achatsAutresRelier.js';   // (29 déc., revue vinted-achats n° 4) une règle d'annulation Vestiaire
 import { Icon, ilYaCourt, fmt, lbcEuro, lbcAnnulee, lbcFinalisee, lbcExpediee, dateCourteVc } from '../App.jsx';
 
 // (11 déc.) La page « Mes achats » de Vestiaire (`ots/orders`) dit un CODE (« COMPLETED », « CANCELLED »…) : jamais affiché tel
@@ -80,7 +81,7 @@ function tuilesDe(site, lbcVentes, d, floute) {
   }
   if (!d || !d.achats) return null;
   const recuVc = (v) => /livr|reçu|recu|delivered|completed|termin/i.test(String(v.etat || ''));
-  const annuleVc = (v) => /annul|cancel|rembours|refund/i.test(String(v.etat || ''));   // (10 déc.) la case d'Achats (src/achats/troisEtats.js)
+  const annuleVc = annuleAchatVc;   // (10 déc.) la case d'Achats (src/achats/troisEtats.js) — (29 déc.) LA règle, partagée avec « Relier »
   return Object.entries(d.achats).filter(([, v]) => v && typeof v === 'object').map(([id, v]) => ({ cle: String(id), titre: v.nom || '', photo: v.photo || '',
     prix: v.montant && isFinite(Number(v.montant.valeur)) ? fmt(v.montant.valeur) : '', prixN: v.montant ? prixN(v.montant.valeur) : null,
     etat: motAchatVc(v) || (recuVc(v) ? tr('av.etat.arrive') : tr('av.etat.route')), cat: recuVc(v) ? 'autre' : 'route', etat3: enRetour(v.etat) ? 'retours' : annuleVc(v) ? 'annules' : recuVc(v) ? 'finalises' : 'cours', t: Date.parse(v.date || '') || 0, relierId: ID_RELIER.test(String(id)) ? 'vc:' + String(id) : '', href: '', flou: !!floute(v), ...compteDe('vestiaire', { ...v, compte: v.compte }) }));

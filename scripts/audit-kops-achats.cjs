@@ -120,7 +120,8 @@ async function principal() {
     // L'écran : la ligne d'Achats calcule la preuve AVANT l'étape et la lui passe (Comptabilite `lignesAchatsCalc`).
     const ecr = fs.readFileSync(path.join(RACINE, 'src', 'ecrans', 'Comptabilite.jsx'), 'utf8');
     const i = ecr.indexOf('const lignesAchatsCalc = () =>'), corps = i >= 0 ? ecr.slice(i, i + 30000) : '';
-    dit(/st = etapeAvecRetrait\(st, retraitA\)/.test(corps) && /retrait: retraitA,/.test(corps) && corps.indexOf('const retraitA') < corps.indexOf('st = etapeAvecRetrait'), 'R7 la ligne d’Achats passe SA preuve de retrait à l’étape (la même preuve que la case « Retirés »)');
+    const jE = ecr.indexOf('const etapeAchatListe = (o) =>'), regle = jE >= 0 ? ecr.slice(jE, jE + 3500) : '';   // (31 déc.) UNE fonction pour la liste et les Statistiques
+    dit(/st = etapeAvecRetrait\(st, retraitA\)/.test(regle) && regle.indexOf('const retraitA') < regle.indexOf('st = etapeAvecRetrait') && /retraitA \} = etapeAchatListe\(o\)/.test(corps) && /retrait: retraitA,/.test(corps), 'R7 la ligne d’Achats passe SA preuve de retrait à l’étape (la même preuve que la case « Retirés »)');
   }
 
   // ── S : les n° Kops suivis chez le transporteur ──
@@ -368,7 +369,7 @@ async function chemin() {
   const v3 = fs.readFileSync(path.join(RACINE, 'src/natif/ecrans/AchatsV3.jsx'), 'utf8');
   const i = v3.indexOf('const contenuCours ='), f = i >= 0 ? v3.slice(i, i + 4000) : '';
   // (30 déc., maquette approuvée : « un colis par ligne », « un design pour tout ») « En livraison » : LA rangée d'Achats, une par colis, plus de groupes.
-  dit(/\{liste\(\[\.\.\.enRoute, \.\.\.payes\], 'route'\)\}/.test(f) && !/<RangeeChemin /.test(f) && !/groupesRoute\(/.test(f), 'C1 « En livraison » : une rangée par colis (RangeeAchat), sans grandes cartes ni groupes');
+  dit(/\{liste\(trier\(\[\.\.\.enRoute, \.\.\.payes\]\), 'route'\)\}/.test(f) && !/<RangeeChemin /.test(f) && !/groupesRoute\(/.test(f), 'C1 « En livraison » : une rangée par colis (RangeeAchat), par date (31 déc.), sans grandes cartes ni groupes');
   dit(/ar\.cle === 'lue' && ar\.dans === 0/.test(v3) && /ar\.cle === 'lue' && ar\.dans === 1/.test(v3), 'C2 l’arrivée prévue n’est dite que LUE (jamais devinée)');
   dit(/prefers-reduced-motion: reduce\) \{ \.av3-ch-pas\[data-actif\] i \{ animation: none/.test(fs.readFileSync(path.join(RACINE, 'src/natif/ecrans/achats-v3.css'), 'utf8')), 'C3 l’étape active s’anime, sauf « réduire les animations »');
   dit(!/vue === 'route' \? groupesArrivee/.test(v3), 'C4 « En chemin » sans la carte des points (elle reste à « À retirer »)');

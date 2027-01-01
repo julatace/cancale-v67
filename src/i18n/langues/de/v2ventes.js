@@ -41,7 +41,7 @@ export default {
   "v2v.vendue": {"one": "vor {n} Tag verkauft", "other": "vor {n} Tagen verkauft"},
   "v2v.vendueAujourdhui": "heute verkauft",
   "v2v.vendueHier": "gestern verkauft",
-  "v2v.erreur": "Deine Vinted-Verkäufe konnten nicht gelesen werden: nichts geht verloren, versuch es gleich noch einmal.",
+  "v2v.erreur": "Deine Verkäufe konnten nicht gelesen werden: nichts geht verloren, versuch es gleich noch einmal.",
   "v2s.n": {"one": "{n} ausgewählt", "other": "{n} ausgewählt"},
   "v2s.tout": "Alle · {n}",
   "v2s.autres": "Weitere Aktionen",

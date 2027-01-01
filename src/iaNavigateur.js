@@ -195,6 +195,7 @@ export async function etatMoteurs({ sorte = 'annonce', langue = 'fr', w, n, ente
 // rejette), passe à l'IA en ligne quand elle est PERMISE (`enLignePermise` : l'état 'credit'). La sortie passe toujours
 // par les validations de l'appelant. `apiChrome` : `apiModele(w)` ; `fabriqueEnLigne()` : rend `apiEnLigne({...})`.
 // `surRepli()` : prévenu une fois (l'écran peut dire « IA en ligne »).
+const estAbandon = (e, o) => !!((o && o.signal && o.signal.aborted) || (e && (e.name === 'AbortError' || e.name === 'TimeoutError')));
 export function apiAvecRepli({ apiChrome = apiModele(), fabriqueEnLigne = null, enLignePermise = false, surRepli = null, temoin = null } = {}) {   // `temoin` : { sorte, article } du journal
   const repliOk = enLignePermise === true && typeof fabriqueEnLigne === 'function';
   return {
@@ -213,8 +214,12 @@ export function apiAvecRepli({ apiChrome = apiModele(), fabriqueEnLigne = null, 
         vrmTemoin: true,   // cette session dit elle-même ce que Chrome a écrit (demanderJSON ne le redit pas)
         async prompt(entree, o = {}) {
           if (sc && !passe) {
-            try { const s1 = await sc.prompt(entree, o); direTemoin(entree, s1, temoin); return s1; } catch (e) { if (!repliOk) throw e; passe = true; }
+            // (29 déc., revue automatisations n° 29) Un ABANDON voulu par l'appelant (son délai, son annulation : `o.signal` levé, ou
+            //    une AbortError) n'est PAS une panne de l'IA de Chrome : il remonte tel quel — jamais de repli en ligne (un crédit
+            //    consommé pour une demande abandonnée), et la session garde l'IA de Chrome pour la suite.
+            try { const s1 = await sc.prompt(entree, o); direTemoin(entree, s1, temoin); return s1; } catch (e) { if (!repliOk || estAbandon(e, o)) throw e; passe = true; }
           }
+          if (estAbandon(null, o)) { const e = new Error('abandon'); e.name = 'AbortError'; throw e; }
           const s2 = await enLigne();
           if (!s2) throw new Error('aucun-moteur');
           return s2.prompt(entree, o);

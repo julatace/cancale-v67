@@ -12,7 +12,7 @@ export default {
 
   "acc.raison.horsligne": "estás sin conexión",
   "acc.raison.reseau": "se cortó la conexión",
-  "acc.raison.limite": "el sitio pide ir más despacio",
+  "acc.raison.limite": "pausa de discreción, reanudo solo",
   "acc.raison.session": "tu sesión ha caducado",
   "acc.raison.refus": "el sitio lo ha rechazado",
   "acc.raison.extension": "la extensión no responde en este navegador",

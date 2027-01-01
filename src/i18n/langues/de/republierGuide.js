@@ -272,7 +272,8 @@ export default {
   // (1er déc., republier-main) sans extension : compte de destination, ordre photos → suppression, marque d’identification.
   "rgm.dest": "Neu einstellen auf",
   "rgm.dest.meme": "dasselbe",
-  "rgm.sansMarque": "Erkennungsmarke unmöglich: Fotos nicht vorbereitet.",
+  "rgm.sansMarque": "Kennzeichnung nicht bereit: schließe dieses Kit und öffne es gleich wieder.",
+  "kit.photosRatees": {"one": "{n} Foto nicht gelesen: versuche es erneut.", "other": "{n} Fotos nicht gelesen: versuche es erneut."},
   "rgm.supp.photosDabord": "Fotos speichern",
   "rgm.supp.photosAvant": "Speichere zuerst deine Fotos.",
   "rgm.supp.jaiMesPhotos": "Ich habe meine Fotos schon",

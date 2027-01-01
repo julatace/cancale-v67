@@ -306,7 +306,7 @@ export function DelaiEnvoiEbay({ colis, onOuvrir, maintenant = Date.now() }) {
 // la règle, ses frais, et la date du versement lue chez eBay par le n° de commande (identité) ; montant, frais ou devise
 // illisibles ⇒ la commande est ÉCARTÉE et dite (« à part », avec la raison), le total dit « au moins ».
 // La raison d'une commande écartée (le texte de `montantRecuEbay`) ⇒ sa phrase traduite.
-const raisonRecu = (r) => { const t = String(r || ''); const d = /^devise\s+(.+)$/.exec(t); return d ? tr('ebe.raison.devise', { devise: d[1] }) : t === 'rembourse' ? tr('ebt.argent.rembourse') : t === 'frais eBay inconnus' ? tr('ebe.raison.frais') : t === 'montant reçu inconnu' ? tr('ebe.raison.montant') : tr('ebe.raison.autre'); };
+const raisonRecu = (r) => { const t = String(r || ''); const d = /^devise\s+(.+)$/.exec(t); return d ? tr('ebe.raison.devise', { devise: d[1] }) : t === 'rembourse' ? tr('ebt.argent.rembourse') : t === 'rembourse-partiel' ? tr('ebrv.raison.partiel') : t === 'frais eBay inconnus' ? tr('ebe.raison.frais') : t === 'montant reçu inconnu' ? tr('ebe.raison.montant') : tr('ebe.raison.autre'); };
 // (23 déc., international-ebay) « £ », « $ » : en français, Intl écrit « £GB » / « $US » sans symbole court.
 const COURT = { currencyDisplay: 'narrowSymbol' };
 export function ArgentEbay({ compte, headers, commandes = null, numDe, onReconnecter, maintenant = Date.now(), recu = null, owner = '', devise = 'EUR' }) {

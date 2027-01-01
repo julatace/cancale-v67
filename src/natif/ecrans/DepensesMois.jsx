@@ -35,8 +35,15 @@ function FeuilleDepense({ ouverte, depense, onFermer, onEnregistrer, onRetirer, 
     const t = setTimeout(() => { try { const el = document.querySelector('[data-dep-montant-rapide]'); if (el) el.focus({ preventScroll: true }); } catch (_) { /* rien */ } }, 30);
     return () => clearTimeout(t);
   }, [ouverte, depense]);
+  // (29 déc., revue argent-resume n° 19) Un envoi à la fois : pendant l'envoi de la photo, un 2e toucher (catégorie, Entrée, le pied) ne part pas.
+  const [envoi, setEnvoi] = React.useState(false);
+  const enVol = React.useRef(false);
   const envoyer = async (c) => {
-    const r = await onEnregistrer({ id: depense ? depense.id : null, cat: c, montant: m, date, note, photo });
+    if (enVol.current) return;
+    enVol.current = true; setEnvoi(true);
+    let r;
+    try { r = await onEnregistrer({ id: depense ? depense.id : null, cat: c, montant: m, date, note, photo }); } finally { enVol.current = false; setEnvoi(false); }
+    if (r && r.raison === 'encours') return;
     if (r && r.ok) { onFermer(); return; }
     setErr(tr(RAISONS[(r && r.raison) || 'ecriture'] || 'dep.err.ecriture'));
   };
@@ -51,12 +58,12 @@ function FeuilleDepense({ ouverte, depense, onFermer, onEnregistrer, onRetirer, 
   const lu = lireMontant(m);
   return (
     <Feuille ouverte={ouverte} onFermer={onFermer} titre={tr(edition ? 'dep.modifier' : 'dep.nouvelle')} attrs={{ 'data-dep-feuille': edition ? 'modifier' : 'ajouter' }}
-      pied={edition || cat ? <Bouton variante="plein" onClick={() => envoyer(cat)} indisponible={!cat || lu == null} raison={!cat ? tr('dep.choisisCat') : lu == null ? tr('dep.err.montant') : ''} attrs={{ 'data-dep-enregistrer': '' }}>{tr(edition ? 'dep.enregistrer' : 'dep.ajouter')}</Bouton> : null}>
+      pied={edition || cat ? <Bouton variante="plein" onClick={() => envoyer(cat)} indisponible={!cat || lu == null || envoi} raison={!cat ? tr('dep.choisisCat') : lu == null ? tr('dep.err.montant') : ''} attrs={{ 'data-dep-enregistrer': '' }}>{tr(edition ? 'dep.enregistrer' : 'dep.ajouter')}</Bouton> : null}>
       <Champ libelle={tr('dep.montant')} valeur={m} onChange={(x) => { setM(x); setErr(''); }} inputMode="decimal" suffixe="€" placeholder="0,00"
         attrs={{ 'data-dep-montant-rapide': '', enterKeyHint: 'done', onKeyDown: (e) => { if (e.key === 'Enter' && cat) envoyer(cat); } }}/>
       <div className="n-dep-cats" role="radiogroup" aria-label={tr('dep.categorie')} data-dep-cats="">
         {CATS.map((c) => (
-          <button key={c.k} type="button" role="radio" aria-checked={cat === c.k} className="n-dep-cat" data-dep-cat-rapide={c.id} onClick={() => choisir(c.k)}>{tr('dep.cat.' + c.id)}</button>
+          <button key={c.k} type="button" role="radio" aria-checked={cat === c.k} className="n-dep-cat" data-dep-cat-rapide={c.id} disabled={envoi} onClick={() => choisir(c.k)}>{tr('dep.cat.' + c.id)}</button>
         ))}
       </div>
       <p className="n-dep-aide" data-dep-aide="">{edition ? '' : tr('dep.aide')}</p>

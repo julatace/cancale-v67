@@ -56,11 +56,14 @@ export function filtreRecherche(q){
 // page, le journal de Réglages garde 20). Chaque ligne porte `lu` (true · false ·
 // null = la ligne des lus n'a pas pu être lue — jamais « lu » par défaut).
 export const PAGES_PERMISES=[20,50];
+// (29 déc., revue e-mails #31) La dernière page servie, DITE : au-delà, `suite` est faux et `plafond` vrai (jamais la même page redonnée
+// comme une suite, ce qui faisait boucler le défilement sans fin).
+export const PAGE_MAX_JOURNAL=50;
 const lireLus=async(lire,o)=>{try{const l=await lire(`owner=eq.${o}&id=eq.${LUS_ID}&select=data&limit=1`);return etatLus(l[0]&&l[0].data&&typeof l[0].data==='object'?l[0].data:undefined);}catch(_){return null;}};
 export async function lireJournalEmail({owner,url,headers,fetcher=fetchAvecDelai,page=0,etat='',type='',adresse='',boite='',cherche='',compteSeul=false,nonlus=false,parPage=JOURNAL_PAGE,tri=''}){
  if(!owner || owner==='00000000-0000-0000-0000-000000000000')throw Error('connexion-requise');
  const lire=lecteur({url,headers,fetcher}),o=encodeURIComponent(owner);
- const p=Math.max(0,Math.min(50,Number.parseInt(page,10)||0));
+ const p=Math.max(0,Math.min(PAGE_MAX_JOURNAL,Number.parseInt(page,10)||0));
  const filtres=[];
  if(etat==='a-verifier'||etat==='erreur'||etat==='integre')filtres.push(`data->>etat=eq.${etat}`);
  if(JOURNAL_TYPES[type])filtres.push(`data->>type=in.(${JOURNAL_TYPES[type].map(t=>encodeURIComponent(t)).join(',')})`);
@@ -114,7 +117,7 @@ export async function lireJournalEmail({owner,url,headers,fetcher=fetchAvecDelai
  });
  await annoterAchatsKops(emails,{lire,owner});   // (29 déc.) l'achat Kops de CHAQUE e-mail, par SON n° (une lecture, scalaires ; ratée ⇒ rien)
  const adresses=[...new Set([...declarees,...Object.values(correspondances).map(normAdresse).filter(a=>a.includes('@')&&!estAdresseCollectrice(a))])].map(a=>{const c=associes(a);return {adresse:a,nom:c.length===1?c[0].nom:'',comptes:c.map(x=>({id:x.id,nom:x.nom,existe:x.existe}))};});   // (4 déc.) le choix de compte relie PAR IDENTITÉ (src/choixCompte.js)
- return {ok:true,page:p,parPage:pp,suite:lignes.length>pp,emails,compteurs:portee(compter(l,el,tri)),adresses,cherche:parMots?motsRecherche(cherche):'',nonlus:!!nonlus,lus:el?'lu':'pas-su',dernierAt:!parAdresse&&l[0]&&Number.isFinite(Date.parse(l[0].at))?new Date(l[0].at).toISOString():null};
+ return {ok:true,page:p,parPage:pp,suite:lignes.length>pp&&p<PAGE_MAX_JOURNAL,plafond:lignes.length>pp&&p>=PAGE_MAX_JOURNAL,emails,compteurs:portee(compter(l,el,tri)),adresses,cherche:parMots?motsRecherche(cherche):'',nonlus:!!nonlus,lus:el?'lu':'pas-su',dernierAt:!parAdresse&&l[0]&&Number.isFinite(Date.parse(l[0].at))?new Date(l[0].at).toISOString():null};
 }
 function compter(l,el,tri){
  const lignes=l.slice(0,JOURNAL_COMPTES);

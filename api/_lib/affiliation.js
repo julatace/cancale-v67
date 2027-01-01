@@ -17,6 +17,7 @@
 //   · LES CANDIDATURES « Devenir créateur VRM » (page publique /createurs).
 // Tout ce qui est lu vient du registre ; « pas su » = null (l'écran dit « — »), jamais 0 inventé.
 // ═══════════════════════════════════════════════════════════════════════════
+import { champCsv, commenceParFormule } from './cellule-csv.js';
 import { sbCle } from './cle.js';
 import { fetchAvecDelai } from './fetch-delai.js';
 import { commissionNette, etatCommission, moisParis, RE_MOIS, typePartenaire } from './partenaires-regle.js';
@@ -226,7 +227,7 @@ export function tableauDepuis(d = {}, { q = '', tri = 'genere', sorte = 'tous', 
 
 // ── LE RELEVÉ MENSUEL (CSV, pour Julien) : une ligne par créateur, pour UN mois ──
 const euros = (c) => (Number(c) / 100).toFixed(2).replace('.', ',');
-const champ = (v) => { const t = String(v == null ? '' : v); return /[;"\n\r]/.test(t) ? '"' + t.replace(/"/g, '""') + '"' : t; };
+const champ = champCsv;   // (29 déc., revue api-sécurité) neutralisée : jamais une formule (api/_lib/cellule-csv.js)
 export function csvReleve({ mois, partenaires = [], commissions = [], versements = [], maintenant = Date.now() }) {
   if (!RE_MOIS.test(String(mois || ''))) return null;
   const tete = ['Mois', 'Créateur', 'Code', 'Clients payants', 'Commissions nées ce mois', 'Annulées ce mois', 'Acquises à ce jour (tous mois)', 'Versé à ce jour', 'Reste à verser', 'Mention'];
@@ -259,7 +260,7 @@ export function candidaturePropre(c, maintenant = Date.now()) {
   const nom = String(c.nom || '').normalize('NFC').replace(/\s+/g, ' ').trim();
   const email = String(c.email || '').trim().toLowerCase();
   const reseaux = String(c.reseaux || '').replace(/[\u0000-\u001f]/g, ' ').trim();
-  if (nom.length < 2 || nom.length > 60 || /[<>{}]/.test(nom)) return { ok: false, raison: 'nom' };
+  if (nom.length < 2 || nom.length > 60 || /[<>{}]/.test(nom) || commenceParFormule(nom)) return { ok: false, raison: 'nom' };   // (29 déc.) jamais un nom-formule
   if (email.length < 6 || email.length > 160 || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return { ok: false, raison: 'email' };
   if (reseaux.length < 3 || reseaux.length > 600) return { ok: false, raison: 'reseaux' };
   if (c.audience != null && c.audience !== '' && !AUDIENCES.includes(c.audience)) return { ok: false, raison: 'audience' };

@@ -149,7 +149,7 @@ const photo = async (pg, nom) => { if (!CAPT) return; try { fs.mkdirSync(CAPT, {
       const ctx = await contexte(nav, 'ok', { mobile, sombre }); const pg = await ctx.newPage();
       await pg.goto('https://vrm.center/?tab=extension', { waitUntil: 'domcontentloaded' });
       await attendreEcran(pg, (x) => x.nav === 'ok' && x.comptes.length === 2, 40000);
-      await pg.evaluate(() => { for (const b of document.querySelectorAll('[data-ext-compte] .n-groupe-repli[aria-expanded="false"]')) b.click(); }).catch(() => {});
+      await pg.evaluate(() => { for (const b of document.querySelectorAll('[data-ext-compte] .n-rc [aria-expanded="false"], [data-ext-compte] .n-rc[aria-expanded="false"]')) b.click(); }).catch(() => {});
       const e = await attendreEcran(pg, (x) => x.appareils >= 1 && x.comptes.every((c) => c.gestes.length && c.jauge && c.jauge !== 'lecture'), 20000);
       await attendre(600); await photo(pg, nom);
       const ca = e && e.comptes.find((c) => c.id === 'vinted:' + A), cb = e && e.comptes.find((c) => c.id === 'vinted:' + B);
@@ -184,7 +184,7 @@ const photo = async (pg, nom) => { if (!CAPT) return; try { fs.mkdirSync(CAPT, {
       await pg.goto('https://vrm.center/?tab=extension', { waitUntil: 'domcontentloaded' });
       await attendreEcran(pg, (x) => x.nav === 'ok' && x.comptes.length === 2, 40000);
       // Un compte pas ouvert ici est replié : le déplier (son toucher), comme le vendeur.
-      await pg.evaluate(() => { for (const b of document.querySelectorAll('[data-ext-compte] .n-groupe-repli[aria-expanded="false"]')) b.click(); }).catch(() => {});
+      await pg.evaluate(() => { for (const b of document.querySelectorAll('[data-ext-compte] .n-rc [aria-expanded="false"], [data-ext-compte] .n-rc[aria-expanded="false"]')) b.click(); }).catch(() => {});
       const e = await attendreEcran(pg, (x) => x.comptes.every((c) => c.gestes.length && c.jauge && c.jauge !== 'lecture'), 20000);
       await attendre(600); await photo(pg, nom);
       const ca = e && e.comptes.find((c) => c.id === 'vinted:' + A), cb = e && e.comptes.find((c) => c.id === 'vinted:' + B);

@@ -28,8 +28,9 @@ export const RUBRIQUES_BOITE = [
   { id: 'autres', mot: 'Autres' },
 ];
 const TYPES = {
-  ventes: ['vente', 'finalisation', 'vente-vestiaire'],
-  achats: ['achat'],
+  // (29 déc., revue e-mails #2 #10) + les ventes et achats Leboncoin / eBay / Vestiaire lus sans gabarit : ils tombaient dans « Autres ».
+  ventes: ['vente', 'finalisation', 'vente-vestiaire', 'vente-site'],
+  achats: ['achat', 'achat-site', 'achat-a-verifier'],
   colis: ['suivi', 'bordereau'],
   offres: ['offre'],
 };

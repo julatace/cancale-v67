@@ -301,7 +301,7 @@ const fin = () => { console.log(`\n${verts} verts, ${rouges} rouges.`); process.
   const menu = debutMenu < 0 ? '' : app.slice(debutMenu, finMenu > 0 ? finMenu : undefined);
   const tuiles = [...menu.matchAll(/tuile\('([a-z_]+)'\)/g)].map((m) => m[1]).filter((t) => FAMILLE.includes(t));
   dit(tuiles.length >= 2 && tuiles.every((t) => montes.has(t)), `N3 les tuiles du Menu du sujet mènent à un écran monté (${tuiles.join(', ')})`);
-  const liens = /\{ id:'liens', type:'nav'[^\n]*onClick:\(\)=>setTab\('([a-z_]+)'\)/.exec(reg);
+  const liens = /\{ id:'liens', type:'nav'[^\n]*onClick:\(\)=>(?:setTab|quitterVers)\('([a-z_]+)'\)/.exec(reg);
   dit(!!liens && montes.has(liens[1]), 'N4 Paramètres → « Mes comptes » mène à un écran monté', liens ? liens[1] : 'rangée introuvable');
   const vaRendre = (t) => { const m = new RegExp(`\\{tab==='${t}'\\s*&&\\s*<GardeEcran[^\\n]*`).exec(app); return m ? m[0] : ''; };
   dit(/<EcranADistance\b/.test(vaRendre('vintedaccounts')) && /<EcranADistance\b/.test(vaRendre('adistance')), 'N5 l’ancienne route « Comptes liés » (vintedaccounts) rend le MÊME écran que « Mes comptes »');

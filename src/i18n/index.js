@@ -226,10 +226,15 @@ function planifierCompletion(l) {
   if (document.readyState === 'complete') setTimeout(lancer, 1000); else window.addEventListener('load', () => setTimeout(lancer, 1000), { once: true });
 }
 // Le choix du vendeur : rangé (par `ranger`, le `save` de l'app ⇒ synchronisé), puis posé.
-export function choisirLangue(l, ranger) {
-  if (!choixLangueOuvert() || !estLangue(l)) return Promise.resolve(false);   // (18 déc.) choix caché : rien n'est rangé
+// ⚠️ (29 déc., revue-parametres #32) CHARGER D'ABORD, ranger ENSUITE : un dictionnaire qui n'arrive pas (réseau coupé) laisse
+// l'écran dans l'ancienne langue ET n'écrit rien (avant, la nouvelle langue partait sur tous ses appareils sur un échec).
+export async function choisirLangue(l, ranger) {
+  if (!choixLangueOuvert() || !estLangue(l)) return false;   // (18 déc.) choix caché : rien n'est rangé
+  let ok = false;
+  try { ok = await appliquerLangue(l); } catch (_) { ok = false; }
+  if (!ok) return false;
   try { if (typeof ranger === 'function') ranger(CLE_LANGUE, l); else localStorage.setItem(CLE_LANGUE, JSON.stringify(l)); } catch (_) {}
-  return appliquerLangue(l);
+  return true;
 }
 // La langue relue du nuage (un autre appareil l'a changée) ou d'un autre onglet.
 if (typeof window !== 'undefined') {

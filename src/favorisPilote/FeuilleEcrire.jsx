@@ -59,7 +59,7 @@ export default function FeuilleEcrire({ ouverte, onFermer, choisis = [], reglage
         <Bouton variante="plein" large icone={<Icon name="send" size={18}/>} indisponible={!peut} chargement={envoi === 'envoi'} raison={porte ? tr('fp.raison.' + porte) : !n ? tr('fc.e.personne') : fauteTexte ? (fauteTexte === 'risque' ? risqueDit(texte) : tr('fc.e.faute.' + fauteTexte)) : ''}
           onClick={envoyer} attrs={{ 'data-fc-envoyer': String(n), 'data-fp-permis': peut ? 'oui' : 'non' }}>{tr('fc.e.envoyerN', { n })}</Bouton>
         {/* (29 déc., revue messages) la VRAIE raison du refus (la porte relue au geste) ; « Réessaie » seulement quand c'est la base */}
-        {envoi && envoi.refus ? <p className="vfc-e-refus" role="alert" data-fc-refus={envoi.refus}>{envoi.verdict ? tr('fc.e.refusPorte', { r: tr('fp.raison.' + raisonPorte(envoi.verdict)) }) : tr('fc.e.refus')}</p> : null}
+        {envoi && envoi.refus ? <p className="vfc-e-refus" role="alert" data-fc-refus={envoi.refus}>{envoi.verdict ? tr('fc.e.refusPorte', { r: tr('fp.raison.' + raisonPorte(envoi.verdict)) }) : envoi.refus === 'deja_attente' ? tr('fc.e.refusDeja') : tr('fc.e.refus')}</p> : null}
       </div>}>
       <div className="vfc-e" data-fc-e-corps="">
         <Groupe titre={tr('fc.e.a')}>
@@ -90,7 +90,7 @@ export default function FeuilleEcrire({ ouverte, onFermer, choisis = [], reglage
           <Groupe titre={tr('fc.e.parPersonne')} attrs={{ 'data-fc-e-offres': '' }}>
             {choisis.map((x, i) => { const l = c.lignes[i] || {};
               return <Rangee key={x.cle} titre={x.pseudo ? '@' + x.pseudo : '—'} sousTitre={x.titre || ''}
-                valeur={l.part ? euros(l.offre) : tr('fc.e.nePartPas')} detailValeur={l.part ? (l.remontee ? tr('fc.e.remontee', { de: tr('fc.e.de.' + (l.de || 'mini')) }) : tr('fc.e.surPrix', { prix: euros(x.prix) })) : tr('fc.e.raison.' + (l.raison || 'offre_sous_plancher'))}
+                valeur={l.part ? euros(l.offre) : tr('fc.e.nePartPas')} detailValeur={l.part ? (l.remontee ? tr('fc.e.remontee.' + (!l.de || l.de === 'mini' ? 'mini' : 'regle')) : tr('fc.e.surPrix', { prix: euros(x.prix) })) : tr('fc.e.raison.' + (l.raison || 'offre_sous_plancher'))}
                 attrs={{ 'data-fc-e-ligne': x.cle, 'data-fc-e-part': l.part ? 'oui' : 'non', 'data-fc-e-offre': l.offre != null ? String(l.offre) : '', 'data-fc-e-remontee': l.remontee ? 'oui' : 'non' }}/>; })}
           </Groupe>
         ) : null}

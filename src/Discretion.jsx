@@ -194,6 +194,10 @@ export function PanneauDiscretion({ uids = [], nomCompte = () => null }) {
   const [rows, maintenant] = useLignesActions('', liste.length > 0);
   const [reg, ecrire] = useReglageDiscretion();
   const poser = (patch) => ecrire({ ...brutDiscretion(), ...patch });
+  // (31 déc., v19-extfeuille) Les comptes dont l'extension n'a encore RIEN dit (ni jauge, ni carnet) : la même phrase, une fois pour
+  // tous (à partir de deux), leurs noms dessous. Un compte arrêté, ou qui a un chiffre, garde sa ligne.
+  const dits = rows === undefined ? [] : liste.filter((u) => jaugeDuCompte(rows, u, maintenant) === null && carnetDuCompte(rows, u, maintenant) === null);
+  const muets = dits.length > 1 ? dits : [];
   return (
     <div className="vrm-disc" data-discretion="" data-discretion-parjour={reg.parJour}>
       <ToutArreter rows={rows} />
@@ -206,7 +210,7 @@ export function PanneauDiscretion({ uids = [], nomCompte = () => null }) {
           enregistrer={(n) => poser({ parHeure: { ...reg.parHeure, offre: n } })} />
         <p className="vrm-disc-note">Par défaut {PAR_JOUR_DEFAUT} par jour ({PAR_JOUR_MIN} à {PAR_JOUR_MAX}), {PAR_HEURE_SORTE_DEFAUT} par heure. Certains jours, VRM en fait un peu moins.</p>
       </div>
-      {liste.map((u) => {
+      {liste.filter((u) => !muets.includes(u)).map((u) => {
         const j = rows === undefined ? undefined : jaugeDuCompte(rows, u, maintenant);
         const t = j ? texteJauge(j) : null;
         const c = rows === undefined ? undefined : carnetDuCompte(rows, u, maintenant);
@@ -222,6 +226,10 @@ export function PanneauDiscretion({ uids = [], nomCompte = () => null }) {
           </div>
         );
       })}
+      {muets.length ? <details className="vrm-disc-compte" data-discretion-muets={String(muets.length)}>
+        <summary className="vrm-disc-note" style={{ minHeight: 44, display: 'flex', alignItems: 'center', cursor: 'pointer' }}>{tr('voy.disc.muets', { n: muets.length })}</summary>
+        <p className="vrm-disc-note vrm-sensible">{muets.map((u) => nomCompte(u) || `compte ${u}`).join(' · ')}</p>
+      </details> : null}
       <p className="vrm-disc-pied">Les 7 derniers jours. Refus et pauses viennent de Vinted.</p>
     </div>
   );

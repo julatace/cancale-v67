@@ -174,7 +174,7 @@ const charger = (noms, ctx) => {
 
   console.log('\n── P4 · Colis : « au moins » pour Leboncoin et Vestiaire');
   dit(/const autresPasLusRecap = \[colisEb === null \? 'eBay' : null, colisAutres\.leboncoin === null \? 'Leboncoin' : null, colisAutres\.vestiaire === null \? 'Vestiaire' : null\]/.test(APPc), 'le récapitulatif nomme chaque plateforme pas lue');
-  dit(/\{autresPasLusRecap\.length \? 'au moins ' : ''\}\{tot\}/.test(APPc), '… et écrit « au moins » devant le total');
+  dit((/\{autresPasLusRecap\.length \? tr\('crv2\.recap\.auMoins', \{ n: tot \}\) : tot\}/.test(APPc) || /\{autresPasLusRecap\.length \? 'au moins \{n\}'/.test(APPc) || /\{autresPasLusRecap\.length \? `au moins /.test(APPc)), '… et écrit « au moins » devant le total');
 
   console.log(`\n${ko ? '❌' : '✅'} parité des plateformes : ${ok} vert(s), ${ko} rouge(s)`);
   process.exit(ko ? 1 : 0);

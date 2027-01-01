@@ -131,7 +131,7 @@ function BlocCote({ C, A, montant }) {
   const val = C.attente ? <span className="n-v4-os n-v4a-os-val" aria-hidden="true"/> : B && B.net != null ? (B.net < 0 && Math.round(Math.abs(B.net) * 100) ? '−' : '') + montant(Math.abs(B.net)) : '—';
   return (
     <div className="n-v4a-b-cote" data-arg-cote-bloc={C.valeur}>
-      <ListeChiffres attrs={{ 'data-arg-cote-benef': B && B.net != null ? String(Math.round(B.net * 100)) : '' }} lignes={[{ cle: 'benefice', libelle: <span className="n-v4a-lib2">{tr('cote.benef')}<small>{C.attente ? '\u00a0' : B && B.n > 0 ? (couv || tr('q4.nVentes', { n: B.n })) : tr('cote.pasSu')}</small></span>,
+      <ListeChiffres attrs={{ 'data-arg-cote-benef': B && B.net != null ? String(Math.round(B.net * 100)) : '' }} lignes={[{ cle: 'benefice', libelle: <span className="n-v4a-lib2">{tr('cote.benef')}<small>{C.attente ? '\u00a0' : B && B.n > 0 ? (couv || tr('q4.nVentes', { n: B.n })) : B && B.aucune ? tr('q4.nVentes', { n: 0 }) : tr('cote.pasSu')}</small></span>,
         valeur: val, attrs: { ...lignesBenefice(true, false), 'data-arg-cote-n': B ? String(B.n) : '', 'data-arg-cote-ncout': B ? String(B.nCout) : '' } }]}/>
       {A && !A.passu && A.n ? <ListeChiffres attrs={{ 'data-arg-annulees': String(A.n) }} lignes={[{ cle: 'annulees', libelle: <span className="n-v4a-lib2">{tr('v4g.annulees')}<small>{tr('v4g.annuleesSous')}</small></span>,
         valeur: <span className="n-v4a-benef">{montant(A.c / 100)}<small>{tr('v4.ventes', { n: A.n })}</small></span>, attrs: { ...lignesBenefice(true, false), 'data-arg-annulees-c': String(A.c) } }]}/> : null}
@@ -145,6 +145,7 @@ export const CLE_COTE_VU = 'vrm_argent_cote_vu';
 function BarresAttente({ titre }) {
   return <section className="q4-g gx" data-q4-attente="" aria-busy="true"><p className="q4-lu">{titre}</p><div className="q4-g-attente" aria-hidden="true"/></section>;
 }
+const SansVenteEbay = lazySur(() => import('../../ebay/stats/SansVente.jsx'), { raison: 'fond' });
 export function VueArgentV4({ V, montant, avant = null }) {
   // (17 déc., etats-erreur — audit F2, design réel) Base injoignable : le bénéfice et le graphique ne viendront pas. « — » et
   // la raison (sous « Pourquoi ? »), jamais un squelette pour toujours sous le bloc de panne.
@@ -282,7 +283,8 @@ export function VueArgentV4({ V, montant, avant = null }) {
         options={[{ cle: 'vinted', libelle: tr('cote.vinted'), attrs: { 'data-arg-cote-choix': 'vinted' } }, { cle: 'ebay', libelle: tr('cote.ebay'), attrs: { 'data-arg-cote-choix': 'ebay' } }, { cle: 'tous', libelle: tr(V.cote.autres ? 'cote.tous' : 'cote.deux'), attrs: { 'data-arg-cote-choix': 'tous' } }]}/></div> : null}
       {Q4 ? <QuatreCarres montant={montant} periode={V.periode} jours={V.jours || null} cases={Q4.map((q) => ({ ...q, attrs: { ...(q.attrs || {}), ...((!unCote && ((q.cle === 'vendu' && recuLigneV) || (q.cle === 'recu' && recuLigneR))) || { attrs: {} }).attrs, 'data-arg-benef-lignes': undefined } }))}/> : null}
       {Q4 && !V.jours && V.joursAttente ? <BarresAttente titre={tr(V.mode === 'annee' ? 'q4.parMois' : 'q4.parJour')}/> : null}
-      {Q4 && V.jours ? <BarresVenduRecu titre={tr(V.mode === 'annee' ? 'q4.parMois' : 'q4.parJour')} J={V.jours} montant={montant} court={courtEur} libDe={(x) => (V.mode === 'annee' ? moisLettre(x.jour) : String(Number(x.jour.slice(8))))} nomDe={(x) => (V.mode === 'annee' ? moisLettre(x.jour, 'long') : jourLettre(x.jour))}/> : null}
+      {/* (31 déc., v19-ebay) eBay lu et sans aucune vente sur la période : ce qui est en ligne et la période lue, jamais une courbe plate à zéro. */}
+      {Q4 && V.jours && V.cote && V.cote.valeur === 'ebay' && !V.jours.some((x) => x.v || x.r) ? <React.Suspense fallback={<div style={{ minHeight: 220 }} aria-busy="true"/>}><SansVenteEbay montant={false}/></React.Suspense> : Q4 && V.jours ? <BarresVenduRecu titre={tr(V.mode === 'annee' ? 'q4.parMois' : 'q4.parJour')} J={V.jours} montant={montant} court={courtEur} libDe={(x) => (V.mode === 'annee' ? moisLettre(x.jour) : String(Number(x.jour.slice(8))))} nomDe={(x) => (V.mode === 'annee' ? moisLettre(x.jour, 'long') : jourLettre(x.jour))}/> : null}
       {unCote ? <BlocCote C={V.cote} A={V.cote.valeur === 'vinted' ? A : null} montant={montant}/> : <>
       <div className={cx('n-v4a-haut', Q4 && (V.jours || V.joursAttente) && 'is-q4')} data-arg-un-site={plusieursSites ? undefined : ''}>
         <div className="n-v4a-haut-g">
@@ -317,7 +319,7 @@ export function VueArgentV4({ V, montant, avant = null }) {
         </div>
       </div>
       {/* (27 déc.) Les autres graphiques : rangés derrière « Plus de graphiques », montés seulement quand on les demande (la page s'ouvre plus vite). */}
-      {V && V.gx ? <button type="button" className="q4-plus" aria-expanded={plusGx ? 'true' : 'false'} data-arg-plus="" onClick={() => setPlusGx((v) => !v)}>{tr(plusGx ? 'q4.moinsGraphes' : 'q4.plusGraphes')}</button> : null}
+      {V && V.gx ? <button type="button" className="q4-plus sb-lien" aria-expanded={plusGx ? 'true' : 'false'} data-arg-plus="" onClick={() => setPlusGx((v) => !v)}>{tr(plusGx ? 'q4.moinsGraphes' : 'q4.plusGraphes')}</button> : null}
       {plusGx ? <div className="n-v4a-gx" data-arg-gx="haut"><PorteGraphes key={V.cle} place={placeGx(V.mode)} {...V.gx} suite={suiteGx} benefice={V.heros === undefined ? undefined : { ...(V.heros || {}), ...(V.R ? { cout: V.R.cout, n: V.R.n, nCout: V.R.nCout } : {}) }} blocs={BLOCS_ARGENT[V.mode]} groupes={G_ARGENT[V.mode]} recu={V.recu ? { valeur: V.recu.valeur, partiel: V.recu.partiel, couverture: V.recu.couverture, points: V.graphe && V.graphe.points, n: V.graphe ? V.graphe.n : null } : null} periode={periodeGx(V)}/></div> : null}
       <div className="n-v4a-gx is-bas" data-arg-gx="suite" ref={setSuiteGx} style={plusGx && V && V.gx ? { '--gx-place': `${Math.ceil(((BLOCS_ARGENT[V.mode] || []).length - 1) / 2) * 330}px` } : undefined}/>
       </>}
@@ -454,10 +456,9 @@ export function FacturesV4({ F, montant }) {
   const nomMois = (ym) => { try { const [y, m] = String(ym).split('-').map(Number); const t = new Date(y, m - 1, 1).toLocaleDateString(loc, { month: 'long' }); return t.charAt(0).toLocaleUpperCase(loc) + t.slice(1); } catch (_) { return ym; } };
   return (
     <div className="n-v4-col" data-arg-v4-factures="" data-fac-v4-n={Array.isArray(L) ? String(L.length) : ''}>
-      <div className="n-v3-pilules" data-fac-v4-pilules="">
-        <Segmente forme="pilules" libelle={tr('compta.factures')} valeur="emises" onChange={(k) => { if (k === 'abonnement' && F && F.abonnement) F.abonnement(); }}
-          options={[{ cle: 'emises', libelle: tr('v4a.fac.emises'), n: Array.isArray(L) && L.length ? L.length : null, place: true, attrs: { 'data-fac-v4': 'emises' } }, { cle: 'abonnement', libelle: tr('v4a.fac.abonnement'), attrs: { 'data-fac-v4': 'abonnement' } }]}/>
-      </div>
+      {/* (29 déc., revue argent-declarer) Plus de contrôle « Émises · Abonnement » : « Abonnement » NAVIGUAIT (un lien déguisé en choix) et
+          « Émises » répétait le compteur du filtre voisin, deux segmentés empilés. Une seule rangée de pilules (les rangs) ; l'abonnement est
+          une rangée à chevron sous « Ma facture ». */}
       {Array.isArray(L0) && L0.length ? <div className="n-v3-pilules" data-fac-v4-rangs={rang}>
         <Segmente forme="pilules" libelle={tr('fa.rang')} valeur={rang} onChange={(k) => setRang(k)}
           options={[{ cle: 'a-envoyer', libelle: tr('fa.filtre.a-envoyer'), n: nA || null, place: true, attrs: { 'data-fac-v4-rang': 'a-envoyer' } },
@@ -485,6 +486,7 @@ export function FacturesV4({ F, montant }) {
       ))}
       <ListeGroupee className="n-v4a-liste n-v4a-seul" attrs={{ 'data-fac-v4-fiche': '' }}>
         <LigneListe icone={<IconeV3 nom="personne" taille={18}/>} titre={tr('compta.maFacture')} valeur={tr('v4a.fac.siret')} fin="chevron" onClick={F ? F.maFacture : null} attrs={{ 'data-fac-v4-ma-facture': '' }}/>
+        {F && F.abonnement ? <LigneListe icone={<IconeV3 nom="euro" taille={18}/>} titre={tr('v4a.fac.abonnement')} fin="chevron" onClick={F.abonnement} attrs={{ 'data-fac-v4': 'abonnement' }}/> : null}
       </ListeGroupee>
       {/* (13 déc., n° 19) Factures reçues, facture électronique : un groupe TITRÉ, hors de « Émises ». */}
       {F && Array.isArray(F.autres) && F.autres.length ? <Lab attrs={{ 'data-fac-v4-autres-titre': '' }}>{tr('v4a.fac.autres')}</Lab> : null}

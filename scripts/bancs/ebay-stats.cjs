@@ -52,7 +52,7 @@ const RELEVE = { l: [0, 1, 2, 3, 4, 5].map((i) => ['Vinted', 'compte_test', 9100
 
 let SC = {};
 const rows = () => [
-  { id: 'main', data: {} },
+  { id: 'main', data: { vrm_plateformes_affichees: { sites: ['vinted', 'ebay'], at: '2026-11-01T10:00:00.000Z' } } },
   { id: 'ebay_comptes', data: { comptes: [{ principal: true, cle: 'aaaaaaaaaaaaaaaa', pseudo: 'vendeur_fr', type: 'particulier', site: 'FR' }] } },
   { id: 'ebay_orders', data: { orders: ORDERS, capturedAt: MAINTENANT } },
   { id: 'ebay_listings', data: { items: LISTINGS, capturedAt: MAINTENANT } },
@@ -112,7 +112,8 @@ async function ouvrir(b, vp, sombre) {
     if (lk) { const re = new RegExp('^' + lk[1].replace(/[.]/g, '\\.').replace(/[*%]/g, '.*') + '$'); return j(R.filter((r) => re.test(r.id)).map(forme)); }
     return j([]);
   });
-  await pg.route('**/api/**', (r) => r.fulfill({ status: 200, contentType: 'application/json', body: '{"pret":true}' }));
+  await pg.route('**/api/**', (r) => r.fulfill({ status: 200, contentType: 'application/json', body: /mode=abonnement/.test(r.request().url())
+    ? JSON.stringify({ ok: true, acces: true, statut: 'active', plan: 'illimite', configure: true, proprietaire: true, ouvertes: ['vinted', 'ebay', 'leboncoin', 'vestiaire'] }) : '{"pret":true}' }));   // (31 déc.) sans l'offre lue, eBay reste fermé : le banc ne voyait plus aucun écran
   await pg.route('**/api/ebay**', (route) => {
     const q = route.request(); let b = {}; try { b = JSON.parse(q.postData() || '{}'); } catch (_) {}
     appels.push(b.action || '');
@@ -139,7 +140,7 @@ const aller = async (pg) => {
   await pg.click('[data-ebe-reglages]');   // « Tous les outils eBay » ⇒ la feuille des rubriques
   await pg.click('[data-ebe-rubrique="stats"]', { timeout: 15000 });
   // La bulle d'accompagnement (une fois, « Compris ») de la rubrique : le vendeur la ferme, le banc aussi.
-  try { await pg.waitForSelector('[data-ebst-tuile="ca"]', { timeout: 30000 }); const ok = await pg.waitForSelector('[data-eba-bulle-ok]', { timeout: 2500 }).catch(() => null); if (ok) { await ok.click(); await pg.waitForTimeout(300); } } catch (_) { /* le contrôle suivant le dira */ }
+  try { await pg.waitForSelector('[data-ebst-mur], [data-ebst-offre]', { timeout: 30000 }); const ok = await pg.waitForSelector('[data-eba-bulle-ok]', { timeout: 2500 }).catch(() => null); if (ok) { await ok.click(); await pg.waitForTimeout(300); } } catch (_) { /* le contrôle suivant le dira */ }
 };
 const vue = async (pg, v) => { await pg.click(`[data-ebst-vue="${v}"]`); await pg.waitForSelector(`[data-ebst-vue-active="${v}"]`, { timeout: 10000 }); await pg.waitForTimeout(500); };
 const tuile = (pg, k) => pg.$eval(`[data-ebst-tuile="${k}"]`, (x) => ({ n: x.getAttribute('data-n'), t: x.textContent })).catch(() => null);
@@ -160,15 +161,20 @@ const prix = (t) => { const m = /(\d[\d\s\u202f\u00a0]*,\d{2})/.exec(t || ''); r
       const { ctx, pg, errs } = await ouvrir(b, vp, sombre);
       await essaie(nom, async () => {
         await aller(pg);
-        await pg.waitForSelector('[data-ebst-tuile="ca"]', { timeout: 30000 });
+        // (31 déc., Julien : « les mêmes statistiques et les mêmes graphiques que Vinted ») L'Ensemble est le MUR COMMUN (src/graphes/),
+        // sur eBay seul ; les tuiles de la période (vendu, reçu, commandes, bénéfice) sont dans la vue Argent, mêmes comptes.
+        await pg.waitForSelector('[data-ebst-mur]', { timeout: 30000 });
         await pg.waitForTimeout(800);
+        const mur = await pg.evaluate(() => { const x = document.querySelector('[data-gx-mur]'); return x ? { site: x.getAttribute('data-gx-site'), n: Number(x.getAttribute('data-gx-n')) } : null; });
+        dit(mur && mur.site === 'eBay' && mur.n > 0, 'E0. Ensemble : les graphiques communs, sur eBay seul', JSON.stringify(mur));
+        await capt(pg, nom + '-ensemble');
+        await vue(pg, 'argent');
         const ca = await tuile(pg, 'ca'), recu = await tuile(pg, 'recu'), ben = await tuile(pg, 'benefice'), n = await tuile(pg, 'commandes');
         dit(ca && Math.abs(prix(ca.t) - VENDU) < 0.01, `E1. vendu = ${VENDU} € (dû au vendeur, frais compris, 6 commandes de 30 j)`, ca && ca.t);
         dit(recu && Math.abs(prix(recu.t) - RECU) < 0.01, `E2. reçu = ${RECU} € (dû − frais)`, recu && recu.t);
         dit(n && n.n === '6', 'E3. 6 commandes', n && n.t);
         dit(ben && ben.n === 'pas-su' && /—/.test(ben.t) && /sur 0/.test(ben.t), 'E4. bénéfice « — » sur 0 / 6 sans prix d’achat (jamais 0)', ben && ben.t);
         dit(!!(await pg.$('[data-ebst-conseil="achat"] button')), 'E5. la phrase « ventes sans prix d’achat » a son geste');
-        await capt(pg, nom + '-ensemble');
         if (nom === '390-clair') {
           const m = await mesures(pg);
           dit(m.horiz <= 0 && !m.petits.length && m.pleins <= 1, 'M1. 390 : aucun défilement horizontal, cibles ≥ 44 px, au plus un plein', JSON.stringify(m));
@@ -192,9 +198,7 @@ const prix = (t) => { const m = /(\d[\d\s\u202f\u00a0]*,\d{2})/.exec(t || ''); r
         const tout = await pg.$eval('[data-ebst]', (x) => x.textContent);
         dit(!/acheteur_[a-f]/.test(tout), 'O3. aucun pseudo d’acheteur à l’écran');
         await capt(pg, nom + '-offres');
-        await vue(pg, 'sites');
-        dit(!!(await pg.$('[data-ebst-sites]')) || !!(await pg.$('[data-ebst-pas-su]')), 'S1. Vinted et eBay : le tableau, ou « — » et sa raison');
-        await capt(pg, nom + '-sites');
+        dit(!(await pg.$('[data-ebst-vue="sites"]')), 'S1. plus de vue « Vinted et eBay » : un écran eBay ne montre qu’eBay (31 déc.)');
         dit(!errs.length, `M3. ${nom} : aucune erreur de page`, errs.join(' | '));
       });
       await ctx.close();
@@ -202,7 +206,7 @@ const prix = (t) => { const m = /(\d[\d\s\u202f\u00a0]*,\d{2})/.exec(t || ''); r
     SC = { offre: true };
     let { ctx, pg, errs } = await ouvrir(b, { width: 390, height: 844 }, false);
     await essaie('porte de plan', async () => {
-      await aller(pg); await pg.waitForSelector('[data-ebst-tuile="ca"]', { timeout: 30000 }); await pg.waitForTimeout(800);
+      await aller(pg); await pg.waitForSelector('[data-ebst-mur]', { timeout: 30000 }); await pg.waitForTimeout(800);
       dit(!!(await pg.$('[data-ebst-offre]')), 'G1. 402 « offre » ⇒ Ensemble montré, « à partir de 20 € » dit');
       await vue(pg, 'trafic');
       dit(!!(await pg.$('[data-ebst-offre]')) && !(await pg.$('[data-ebst-tuile="impressions"]')), 'G2. Trafic fermé : « à partir de 20 € », aucun chiffre');
@@ -212,7 +216,7 @@ const prix = (t) => { const m = /(\d[\d\s\u202f\u00a0]*,\d{2})/.exec(t || ''); r
     SC = { panne: true };
     ({ ctx, pg, errs } = await ouvrir(b, { width: 390, height: 844 }, true));
     await essaie('panne', async () => {
-      await aller(pg); await pg.waitForSelector('[data-ebst-tuile="ca"]', { timeout: 30000 });
+      await aller(pg); await pg.waitForSelector('[data-ebst-mur]', { timeout: 30000 });
       await vue(pg, 'trafic');
       const p = await pg.$eval('[data-ebst-pas-su]', (x) => ({ r: x.getAttribute('data-ebst-pas-su'), t: x.textContent })).catch(() => null);
       dit(p && p.r === 'injoignable' && /—/.test(p.t), 'P1. stats injoignable ⇒ « — » et la raison, jamais 0', JSON.stringify(p));

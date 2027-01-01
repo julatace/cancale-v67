@@ -15,7 +15,7 @@ export default {
 
   "acc.raison.horsligne": "tu es hors ligne",
   "acc.raison.reseau": "la connexion a coupé",
-  "acc.raison.limite": "le site demande de ralentir",
+  "acc.raison.limite": "pause de discrétion, je reprends seul",
   "acc.raison.session": "ta session a expiré",
   "acc.raison.refus": "le site a refusé",
   "acc.raison.extension": "l’extension ne répond pas dans ce navigateur",

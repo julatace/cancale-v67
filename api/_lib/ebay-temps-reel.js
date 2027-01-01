@@ -119,6 +119,22 @@ export const clesApplication = (env = process.env) => {
   const devId = String(env.EBAY_DEV_ID || '').trim(), appId = String(env.EBAY_APP_ID || '').trim(), certId = String(env.EBAY_CERT_ID || '').trim();
   return devId && appId && certId ? { devId, appId, certId } : null;
 };
+// ⚠️ (29 déc., revue sécurité v18) LA SIGNATURE NE COUVRE PAS LE CORPS : elle ne dépend que de l'horodatage. Une signature
+// vue une fois pourrait porter un AUTRE corps (commande, offre, question inventées) pendant la fenêtre. Chaque signature
+// retenue (en mémoire de l'instance, le temps de deux fenêtres) est liée à l'empreinte du corps qu'elle a portée : le MÊME
+// corps (eBay renvoie après un 503) passe, un autre corps sous la même signature est refusé (`rejeu`).
+const _signaturesVues = new Map();   // signature → { corps: empreinte, jusqua }
+export function oublierSignaturesVues() { _signaturesVues.clear(); }
+export function signatureDejaPortee(xml, maintenant = Date.now()) {
+  const sig = balise(bloc(xml, 'Header') || xml, 'NotificationSignature');
+  if (!sig) return false;
+  for (const [k, v] of _signaturesVues) if (v.jusqua < maintenant) _signaturesVues.delete(k);
+  const e = crypto.createHash('sha256').update(corpsSoap(xml) || '').digest('hex');
+  const vu = _signaturesVues.get(sig);
+  if (vu && vu.corps !== e) return true;
+  if (!vu) { if (_signaturesVues.size > 5000) _signaturesVues.delete(_signaturesVues.keys().next().value); _signaturesVues.set(sig, { corps: e, jusqua: maintenant + 2 * FENETRE_MS }); }
+  return false;
+}
 // `{ok:true}` · `{ok:false, raison}` (raison : 'absente' · 'horodatage' · 'perimee' · 'fausse').
 export function verifierSignature(xml, cles, maintenant = Date.now()) {
   const sig = balise(bloc(xml, 'Header') || xml, 'NotificationSignature');
@@ -311,6 +327,7 @@ export function creerTempsReel({ cles = () => clesApplication(), lireDonnee, mod
     const now = maintenant();
     const v = verifierSignature(s, k, now);
     if (!v.ok) return rep(412, { ok: false, reason: 'signature', detail: v.raison, error: 'Signature eBay absente, fausse ou périmée — rien n\'a été fait.' });
+    if (signatureDejaPortee(s, now)) return rep(412, { ok: false, reason: 'signature', detail: 'rejeu', error: 'Cette signature eBay a déjà porté une autre notification — rien n\'a été fait.' });
     const n = lireNotification(s);
     if (!n) return rep(400, { ok: false, error: 'Notification illisible.' });
     if (!n.sorte) return rep(200, { ok: true, ignore: 'evenement' });

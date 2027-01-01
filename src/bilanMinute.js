@@ -52,14 +52,8 @@ export function serieAnnee(caParMois, maintenant = Date.now()) {
   return out.some((v) => v > 0) ? out : null;
 }
 
-// `aExpedier` : le résultat de `aExpedierPourCarte` ({ n, auMoins }) ; `retirer` : la ligne
-// `vrm_colis_retirer` publiée. Pas publié ⇒ `null` (« — »), jamais 0.
-export function colisEnCours(aExpedier, retirer) {
-  const ex = aExpedier && nombreOk(aExpedier.n) ? { n: aExpedier.n, auMoins: !!aExpedier.auMoins } : { n: null, auMoins: false };
-  const re = retirer && typeof retirer === 'object' && nombreOk(Number(retirer.total)) && retirer.total !== null
-    ? { n: Math.round(Number(retirer.total)), auMoins: Number(retirer.enVerification) > 0 } : { n: null, auMoins: false };
-  return { aExpedier: ex, aRetirer: re };
-}
+export { colisEnCours } from './colisEnCours.js';   // (31 déc.) lu par les pastilles au démarrage : à part
+import { colisEnCours } from './colisEnCours.js';
 
 // `base` : `widgetBase` de la coque ({ online, onlinePasSu }) ; `undefined` = pas encore calculé.
 export function pairesEnLigne(base) {

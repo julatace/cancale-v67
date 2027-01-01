@@ -38,6 +38,10 @@ const MUTATIONS = {
   incertaine: ["if (ts == null || v.dateSure === false) { if (contactees.has(String(v.item))) incertaines += 1; continue; }", 'if (ts == null) continue;'],
   troisCas: ['(l.length >= FV_MIN_CAS ?', '(l.length >= 1 ?'],
   offre: ["e.oa ? 'message_offre' : e.ob ? 'offre_acheteur'", "e.ob ? 'offre_acheteur' : e.oa ? 'message_offre'"],
+  // 29 déc. (revue favoris) : un taux sur deux populations (vente d'un envoi d'avant la fenêtre) ; une vente sans annonce jetée sans trace.
+  populations: ["if (dans(fvNum(e.t))) { for (const g of groupes(e)) ajouter(g, 'ventes'); } else anterieures += 1;", "for (const g of groupes(e)) ajouter(g, 'ventes');"],
+  offresRelues: ["if ((e.o === 1 || e.o === true) && (fvNum(e.r) > 0 || fvNum(e.l) > 0)) ajouter(g, 'offresRelues');", "if (e.o === 1 || e.o === true) ajouter(g, 'offresRelues');"],
+  nonJugees: ['auMoins: aVerifier > 0 || incertaines > 0 || nonJugees > 0,', 'auMoins: aVerifier > 0 || incertaines > 0,'],
 };
 if (args.includes('--prouve')) {
   let rates = 0;
@@ -106,6 +110,29 @@ const J = 864e5, T0 = Date.UTC(2026, 10, 1), de = T0 - 30 * J, a = T0 + 30 * J;
   dit(r.attribuees.benefice === 10 && r.attribuees.beneficePartiel === true && r.attribuees.beneficeN === 1, 'V8 bénéfice des ventes attribuées : « au moins », sur 1 des 2', JSON.stringify(r.attribuees));
   const sans = A({ envois, ventes: null, de, a });
   dit(sans.attribuees === null && sans.repartition === null && sans.total.contactes === 3, 'V8 ventes pas lues ⇒ « pas su » (null), jamais 0');
+}
+// V9 (29 déc., revue favoris) : 10 messages partis il y a 10 j (hors fenêtre de 7 j) donnent 5 ventes cette semaine, 3 messages
+// de la semaine n'en donnent aucune ⇒ le taux ne mêle jamais les deux populations (jamais 167 %) ; les 5 ventes restent
+// « obtenues », comptées à part (`anterieures`), et aucune clé d'entonnoir n'a de ventes sans contacts.
+{
+  const d7 = T0 - 7 * J, a7 = T0;
+  const vieux = Array.from({ length: 10 }, (_, n) => ({ t: T0 - 10 * J, i: String(100 + n), a: String(500 + n), k: 'u0', compte: 'c' }));
+  const neufs = Array.from({ length: 3 }, (_, n) => ({ t: T0 - 2 * J, i: String(200 + n), a: String(600 + n), k: 'u1', compte: 'c' }));
+  const ventes = Array.from({ length: 5 }, (_, n) => ({ item: String(100 + n), acheteur: String(500 + n), ts: T0 - J }));
+  const r = A({ envois: vieux.concat(neufs), ventes, de: d7, a: a7 });
+  const fausses = Object.values(r.parVersion).filter((o) => o.ventes > o.contactes).length;
+  dit(r.total.contactes === 3 && r.total.ventes === 0 && (r.tauxVente == null || r.tauxVente <= 100) && r.attribuees.n === 5 && r.anterieures === 5 && fausses === 0,
+    'V9 taux de vente : ventes et contacts de la MÊME population (les ventes d’envois plus anciens comptées à part, jamais un taux > 100 %)', JSON.stringify({ t: r.total, taux: r.tauxVente, n: r.attribuees.n, ant: r.anterieures }));
+}
+// V11 (29 déc.) : les offres acceptées ne sont sues que sur un fil relu ⇒ `offresRelues` (2 offres, 1 fil relu).
+{
+  const r = A({ envois: [{ t: T0, i: '1', a: '5', o: 1, l: T0 + 5, oa: 1 }, { t: T0, i: '2', a: '5', o: 1 }], ventes: [], de, a });
+  dit(r.total.offres === 2 && r.total.offresRelues === 1 && r.total.offresAcceptees === 1, 'V11 offres acceptées : couverture = offres dont le fil est relu (1 sur 2)', JSON.stringify(r.total));
+}
+// V10 (29 déc.) : une vente de la fenêtre dont l'annonce n'est pas lue n'est plus jetée sans trace ⇒ comptée (`nonJugees`) et « au moins ».
+{
+  const r = A({ envois: [{ t: T0, i: '1', a: '5' }], ventes: [{ item: '1', acheteur: '5', ts: T0 + J }, { item: null, acheteur: '5', ts: T0 + J }], de, a });
+  dit(r.attribuees.n === 1 && r.nonJugees === 1 && r.attribuees.auMoins === true, 'V10 une vente sans annonce lue ⇒ « N pas reliées », « au moins »', JSON.stringify({ n: r.attribuees.n, nj: r.nonJugees, am: r.attribuees.auMoins }));
 }
 console.log(`\n${ko ? '❌' : '✅'} audit-favoris-ventes : ${ok} vert(s), ${ko} rouge(s)`);
 process.exit(ko ? 1 : 0);

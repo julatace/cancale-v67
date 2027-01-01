@@ -52,7 +52,7 @@ async function verifier(src, muet = false) {
   dit(reste.filter((x) => x !== 'compte:abonnement-ouvrir').length === 0, 'L3 aucune rangée au filet sans titre (chaque rangée a sa page)', reste);
   // L4
   const RG = lire('src/ecrans/Reglages.jsx', src);
-  dit(/m\.set\('factures-v4', \{[^\n]*onClick: \(\) => setTab\('invoices'\)/.test(RG) && (V.PAGES_V4.argent || []).some((g) => g.items.includes('factures-v4')), 'L4 « Mes factures » est dans Argent et factures et ouvre Argent → Factures');
+  dit(/m\.set\('factures-v4', \{[^\n]*onClick: \(\) => (?:setTab|quitterVers)\('invoices'\)/.test(RG) && (V.PAGES_V4.argent || []).some((g) => g.items.includes('factures-v4')), 'L4 « Mes factures » est dans Argent et factures et ouvre Argent → Factures');
   dit(/m\.set\('vinted-pro-v4', \{[^\n]*onClick: \(\) => setParcoursPro\(true\)/.test(RG) && /<ParcoursVintedPro ouverte=\{parcoursPro\}/.test(RG) && (V.PAGES_V4.argent || []).some((g) => g.items.includes('vinted-pro-v4')), 'L4b « Vinted Pro » ouvre son parcours');
   // L5
   const e0 = P.etapesPro({}), e1 = P.etapesPro({ paysPose: 'FR', regime: 'micro_achat_revente' });

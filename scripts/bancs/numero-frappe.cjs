@@ -155,6 +155,15 @@ async function bandeGravure(nav, largeur, sombre) {
       await pg.screenshot({ path: path.join(CAPTURES, `${nom}-recharge.png`) });
       const larg = await pg.evaluate(() => document.documentElement.scrollWidth);
       dit(larg <= largeur, 'aucun débordement de côté', String(larg));
+      // (30 déc. soir, décision de Julien) Le réglage : Réglages → Numéros, « Donner le N° tout seul » ALLUMÉ par défaut (aucun choix posé).
+      if (!reduit) {
+        await pg.goto(`http://localhost:${PORT}/?tab=settings&reglage=numeros`, { waitUntil: 'domcontentloaded' });
+        await pg.waitForSelector('[data-numeros-accord-reglage] [data-num-toujours]', { timeout: 20000 }).catch(() => {});
+        const rg = await pg.evaluate(() => { const e = document.querySelector('[data-numeros-accord-reglage] [data-num-toujours]'); const b = e && e.closest('[data-numeros-accord-reglage]'); return e ? { etat: e.getAttribute('data-num-toujours'), t: (b.textContent || '').replace(/\s+/g, ' ').trim() } : null; });
+        const el2 = await pg.$('[data-numeros-accord-reglage]'); if (el2) { try { await el2.scrollIntoViewIfNeeded({ timeout: 800 }); } catch (_) {} }
+        await pg.waitForTimeout(400); await pg.screenshot({ path: path.join(CAPTURES, `${nom}-reglage.png`) });
+        dit(rg && rg.etat === 'on' && /Donner le N° tout seul/.test(rg.t) && /demande à chaque fois/.test(rg.t), 'Réglages → Numéros : « Donner le N° tout seul » allumé par défaut (« Sinon, VRM te demande à chaque fois »)', JSON.stringify(rg));
+      }
       dit(!errs.length, 'aucune erreur d’app', errs.join(' | ').slice(0, 200));
       await ctx.close();
     }

@@ -160,7 +160,7 @@ export function phraseImport(l, maintenant = Date.now()) {
   if (!l) return '';
   if (l.horizonMois || l.annonces) return phrasePasse(l, maintenant);
   if (l.etat === 'fini') return 'Tout est récupéré ✓';
-  if (l.etat === 'pause') return `${l.cause === 'vinted' ? 'En pause : Vinted freine.' : 'En pause pour ménager ton compte.'} Reprise à ${heureCourte(l.repriseA)}.`;
+  if (l.etat === 'pause') return `${l.cause === 'vinted' ? 'Pause de discrétion après un refus de Vinted.' : 'En pause pour ménager ton compte.'} Reprise à ${heureCourte(l.repriseA)}.`;
   if (l.etat === 'arrete') return 'En attente : ouvre vinted.fr sur ce compte.';
   const d = dureeImport(l.resteMin);
   return `${l.etat === 'encours' ? 'Lecture de ton historique' : 'Ton historique arrive'}${d ? ' · ' + d : ''}, Vinted ouvert.`;
@@ -169,12 +169,12 @@ export function phraseImport(l, maintenant = Date.now()) {
 export function phrasePasse(l, maintenant = Date.now()) {
   if (l.etat === 'fini') return l.horizonMois ? `Ton passé est importé (${l.horizonMois} mois) ✓` : 'Tout ton historique est importé ✓';
   if (l.souci === 'deconnecte') return 'Compte pas ouvert sur vinted.fr. L’import reprend seul dès qu’il l’est.';
-  if (l.souci === 'prudence') return 'Vinted a freiné ce compte. L’import reprend seul dans 24 h.';
+  if (l.souci === 'prudence') return 'Pause de prudence après un refus de Vinted : l’import reprend seul dans 24 h.';
   if (l.souci === 'echec') return `Lecture ratée${l.souciA ? ' à ' + heureCourte(l.souciA) : ''}. Nouvel essai tout seul dans 5 min.`;
   if (l.souci === 'base') return 'La dernière page n’a pas été enregistrée. Nouvel essai tout seul.';
   if (l.etat === 'pause') {
     const s = suiteDans(l.repriseA, maintenant);
-    return `${l.cause === 'vinted' ? 'Vinted freine' : 'Lecture étalée pour ménager ton compte'}${s ? ' : ' + s : ''}.`;
+    return `${l.cause === 'vinted' ? 'Pause de discrétion après un refus de Vinted' : 'Lecture étalée pour ménager ton compte'}${s ? ' : ' + s : ''}.`;
   }
   if (l.etat === 'arrete') return 'En attente : ouvre vinted.fr sur ce compte. L’import reprend seul.';
   const d = dureeImport(l.resteMin);

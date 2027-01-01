@@ -13,37 +13,41 @@
 // ⚠️ « Pas su » ≠ « rien » : une lecture absente (`undefined`/`null`) ne produit
 //    ni geste ni « rien à faire » — l'écran le dit.
 import { etatCollecteur, resumeReceptionComptes } from './receptionEmail.js';
-import { localeCourante } from './i18n/index.js';
+import { localeCourante, tr } from './i18n/index.js';
 
-const pl = (n, s, p) => `${n} ${n > 1 ? (p || s + 's') : s}`;
-
+// (29 déc., revue e-mails #3 #46) Chaque mot passe par tr() (clés `eap.*`, 5 langues, pluriels entiers — nom, possessif,
+// adjectif) ; les heures se lisent en heure de PARIS (#40), comme le serveur date tout (`jourParis`, `limiteEnvoi`).
+const FUSEAU = 'Europe/Paris';
 // « il y a 4 min », « il y a 3 h », sinon « le 27 oct. à 14:56 ».
 export function ilYa(v, maintenant = Date.now()) {
   const t = Date.parse(v || '');
   if (!Number.isFinite(t)) return null;
   const ms = maintenant - t;
-  if (ms >= 0 && ms < 60000) return 'à l’instant';
-  if (ms >= 0 && ms < 3600e3) return `il y a ${Math.round(ms / 60000)} min`;
-  if (ms >= 0 && ms < 12 * 3600e3) return `il y a ${Math.round(ms / 3600e3)} h`;
+  if (ms >= 0 && ms < 60000) return tr('eap29.instant');
+  if (ms >= 0 && ms < 3600e3) return tr('eap29.ilYaMin', { n: Math.round(ms / 60000) });
+  if (ms >= 0 && ms < 12 * 3600e3) return tr('eap29.ilYaH', { n: Math.round(ms / 3600e3) });
   const d = new Date(t);
-  return `le ${d.toLocaleDateString(localeCourante(), { day: 'numeric', month: 'short' })} à ${d.toLocaleTimeString(localeCourante(), { hour: '2-digit', minute: '2-digit' })}`;
+  return tr('eap29.leA', { jour: d.toLocaleDateString(localeCourante(), { day: 'numeric', month: 'short', timeZone: FUSEAU }), heure: d.toLocaleTimeString(localeCourante(), { hour: '2-digit', minute: '2-digit', timeZone: FUSEAU }) });
 }
 
+// (29 déc., revue e-mails #9) « Oui, tes e-mails arrivent » ne se dit que si le service COMMUN tourne ET qu'un e-mail de CE
+// vendeur est arrivé depuis moins de 7 jours : le collecteur tourne pour tout le monde, il ne prouve rien du transfert d'un vendeur.
+export const JOURS_SANS_EMAIL = 7;
 // 1. « Est-ce que mes e-mails arrivent ? » — l'état du service de réception, tel
 //    que `etatCollecteur` le juge, écrit pour un vendeur.
 export function reponseReception(d, maintenant = Date.now()) {
-  if (d === undefined) return { etat: 'lecture', titre: 'Je regarde si tes e-mails arrivent…', phrase: '' };
-  if (d === null) return { etat: 'passu', titre: 'Je n’ai pas pu lire la réception', phrase: 'La lecture n’a pas abouti — rien n’est perdu, réessaie dans un moment.' };
+  if (d === undefined) return { etat: 'lecture', titre: tr('eap29.lecture'), phrase: '' };
+  if (d === null) return { etat: 'passu', titre: tr('eap29.passu.titre'), phrase: tr('eap29.passu.phrase') };
   const s = etatCollecteur(d.collecteur, maintenant);
   const dernier = ilYa(d.dernierEmail, maintenant);
-  const derniere = d.dernierEmail ? (dernier ? `Dernier e-mail reçu ${dernier}.` : '') : 'Aucun e-mail reçu pour l’instant.';
-  if (s.etat === 'actif') return { etat: 'oui', titre: 'Oui, tes e-mails arrivent dans VRM', phrase: derniere };
-  if (s.etat === 'alerte') return { etat: 'verifier', titre: 'La réception est à vérifier',
-    phrase: (s.titre === 'Dernier passage en difficulté'
-      ? 'Le dernier relevé de la boîte VRM a eu un problème. Rien n’est perdu : les e-mails pas encore rangés seront repris.'
-      : 'VRM n’a pas relevé sa boîte depuis plus de 20 minutes. Rien n’est perdu : les e-mails attendent le prochain relevé.') + (derniere ? ' ' + derniere : '') };
-  return { etat: 'passu', titre: 'Pas encore de nouvelles du service de réception',
-    phrase: 'Ça ne veut pas dire que tes e-mails sont perdus.' + (derniere ? ' ' + derniere : '') };
+  const derniere = d.dernierEmail ? (dernier ? tr('eap29.dernier', { quand: dernier }) : '') : tr('eap29.aucun');
+  const tDernier = Date.parse(d.dernierEmail || '');
+  const recent = Number.isFinite(tDernier) && maintenant - tDernier <= JOURS_SANS_EMAIL * 86400000;
+  if (s.etat === 'actif' && recent) return { etat: 'oui', titre: tr('eap29.oui'), phrase: derniere };
+  if (s.etat === 'actif') return { etat: 'silence', titre: tr('eap29.silence.titre'), phrase: (derniere ? derniere + ' ' : '') + tr('eap29.silence.phrase') };
+  if (s.etat === 'alerte') return { etat: 'verifier', titre: tr('eap29.verifier'),
+    phrase: (s.titre === 'Dernier passage en difficulté' ? tr('eap29.verifier.difficulte') : tr('eap29.verifier.retard')) + (derniere ? ' ' + derniere : '') };
+  return { etat: 'passu', titre: tr('eap29.attente.titre'), phrase: tr('eap29.attente.phrase') + (derniere ? ' ' + derniere : '') };
 }
 
 // 2. Ce qu'il reste à faire : une ligne par cause, chacune avec SON geste.
@@ -53,17 +57,18 @@ export function gestesEmails({ d, quarantaine, preuves }) {
   // (20 déc., décision de Julien) Plus de geste « dis s'il est à toi » : la réclamation n'existe plus (`quarantaine`
   // ne sert plus qu'à savoir si la lecture a eu lieu).
   if (d && Array.isArray(d.adresses)) {
-    if (d.adresses.length === 0) g.push({ k: 'adresse', n: 0, phrase: 'Ajoute l’adresse où Vinted t’écrit, pour que ses e-mails te reviennent', bouton: 'Ajouter', vers: 'adresses' });
+    if (d.adresses.length === 0) g.push({ k: 'adresse', n: 0, phrase: tr('eap29.g.adresse'), bouton: tr('eap29.b.ajouter'), vers: 'adresses' });
     const sansCompte = d.adresses.filter((a) => !(Array.isArray(a.comptes) && a.comptes.length === 1));
-    if (sansCompte.length) g.push({ k: 'compte', n: sansCompte.length, phrase: `${pl(sansCompte.length, 'adresse')} sans son compte Vinted associé`, bouton: 'Associer un compte', vers: 'adresses' });
+    if (sansCompte.length) g.push({ k: 'compte', n: sansCompte.length, phrase: tr('eap29.g.compte', { n: sansCompte.length }), bouton: tr('eap29.b.associer'), vers: 'adresses' });
     if (preuves && preuves.cloisonnee === true && !preuves.installation && preuves.adresses) {
       const nonConf = d.adresses.filter((a) => a.declaree !== false && (preuves.adresses[String(a.adresse || '').trim().toLowerCase()] || {}).etat !== 'prouvee');
-      if (nonConf.length) g.push({ k: 'confirmer', n: nonConf.length, phrase: `${pl(nonConf.length, 'adresse')} pas encore ${nonConf.length > 1 ? 'confirmées' : 'confirmée'} : ${nonConf.length > 1 ? 'leurs' : 'ses'} e-mails sont mis de côté`, bouton: 'Confirmer', vers: 'adresses' });
+      if (nonConf.length) g.push({ k: 'confirmer', n: nonConf.length, phrase: tr('eap29.g.confirmer', { n: nonConf.length }), bouton: tr('eap29.b.confirmer'), vers: 'adresses' });
     }
   }
   if (d && Array.isArray(d.emails)) {
     const n = d.emails.filter((e) => e.etat === 'a-verifier').length;
-    if (n) g.push({ k: 'verifier', n, phrase: `${pl(n, 'e-mail')} à vérifier : VRM n’est pas sûr de ce qu’il a fait`, bouton: 'Voir', vers: 'journal', etat: 'a-verifier' });
+    // (29 déc., revue e-mails #36) Compté sur les derniers suivis seulement : « au moins » quand la route en a d'autres.
+    if (n) g.push({ k: 'verifier', n, plus: !!d.plus, phrase: tr(d.plus ? 'eap29.g.verifierPlus' : 'eap29.g.verifier', { n }), bouton: tr('eap29.b.voir'), vers: 'journal', etat: 'a-verifier' });
   }
   return g;
 }
@@ -71,26 +76,26 @@ export function gestesEmails({ d, quarantaine, preuves }) {
 // 3. Ce que VRM en a fait : les e-mails RANGÉS, par famille, en mots simples.
 //    `type` = le filtre du journal (FILTRES_TYPE de src/journalEmail.js).
 const FAMILLES = [
-  ['bordereau', ['bordereau'], 'bordereau d’envoi ajouté à Colis', 'bordereaux d’envoi ajoutés à Colis'],
-  ['colis', ['suivi'], 'nouvelle de colis (code de retrait, livraison)', 'nouvelles de colis (codes de retrait, livraisons)'],
-  ['vente', ['vente', 'finalisation'], 'vente ou argent reçu noté', 'ventes ou argent reçu notés'],
-  ['achat', ['achat'], 'reçu d’achat rangé avec ton achat', 'reçus d’achat rangés avec tes achats'],
-  ['messages', ['offre', 'message', 'favori'], 'offre, message ou favori', 'offres, messages ou favoris'],
+  ['bordereau', ['bordereau']],
+  ['colis', ['suivi']],
+  ['vente', ['vente', 'finalisation', 'vente-vestiaire', 'vente-site']],
+  ['achat', ['achat', 'achat-site', 'achat-a-verifier']],
+  ['messages', ['offre', 'message', 'favori']],
 ];
 export function ceQueVrmAFait(d) {
   if (!d || !Array.isArray(d.emails)) return null;
   const ranges = d.emails.filter((e) => e.etat === 'integre');
   const lignes = [];
   let pris = 0;
-  for (const [type, types, sg, pl2] of FAMILLES) {
+  for (const [type, types] of FAMILLES) {
     const n = ranges.filter((e) => types.includes(e.type)).length;
     pris += n;
-    if (n) lignes.push({ k: type, n, type, phrase: `${n} ${n > 1 ? pl2 : sg}` });
+    if (n) lignes.push({ k: type, n, type, phrase: tr('eap29.f.' + type, { n }) });
   }
   const autres = ranges.length - pris;
-  if (autres) lignes.push({ k: 'autre', n: autres, type: 'autre', phrase: `${autres} ${autres > 1 ? 'e-mails d’information, rien à faire' : 'e-mail d’information, rien à faire'}` });
+  if (autres) lignes.push({ k: 'autre', n: autres, type: 'autre', phrase: tr('eap29.f.autre', { n: autres }) });
   const attente = d.emails.filter((e) => e.etat === 'erreur').length;
-  if (attente) lignes.push({ k: 'attente', n: attente, etat: 'erreur', phrase: `${pl(attente, 'e-mail')} pas encore ${attente > 1 ? 'rangés' : 'rangé'} : ${attente > 1 ? 'ils reviennent' : 'il revient'} tout seul${attente > 1 ? 's' : ''}` });
+  if (attente) lignes.push({ k: 'attente', n: attente, etat: 'erreur', phrase: tr('eap29.f.attente', { n: attente }) });
   return { sur: d.emails.length, plus: !!d.plus, lignes };
 }
 
@@ -100,6 +105,6 @@ export function arriveesParAdresse(d, maintenant = Date.now()) {
   return resumeReceptionComptes(d.adresses, d.emails || [], maintenant).map((r) => {
     const a = d.adresses.find((x) => String(x.adresse || '').trim().toLowerCase() === r.adresse) || {};
     const quand = ilYa(r.dernier ? r.dernier.at : a.derniereReception, maintenant);
-    return { adresse: r.adresse, nom: r.nom, vu: !!quand, phrase: quand ? `dernier e-mail ${quand}` : 'pas d’e-mail vu parmi les derniers suivis — vérifie son transfert' };
+    return { adresse: r.adresse, nom: r.nom, vu: !!quand, phrase: quand ? tr('eap29.adr.dernier', { quand }) : tr('eap29.adr.pasVu') };
   });
 }

@@ -16,5 +16,6 @@ export default {
   "ar.apart": "Apart: {liste}.",
   "ar.apart.sansNum": "{n} without No.",
   "ar.apart.aConfirmer": "{n} to confirm",
-  "ar.apart.masquees": "{n} hidden"
+  "ar.apart.masquees": "{n} hidden",
+  "ar.titreN": "To put away · {n}",
 };

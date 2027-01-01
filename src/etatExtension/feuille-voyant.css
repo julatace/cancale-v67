@@ -1,0 +1,56 @@
+/* ── La feuille « L'extension » et la rangée d'un compte (31 déc. 2026, v19-extfeuille) ── jetons --n-* seulement ── */
+@layer vrm-v3 {
+:root:root body .n-fv-sit { display: flex !important; align-items: flex-start !important; gap: 12px !important; margin: 4px var(--n-marge, 16px) 20px !important; padding: 0 !important; background: none !important; border: 0 !important; box-shadow: none !important; }
+:root:root body .n-fv-sit > .n-voyant-entete { margin: 6px 0 0 !important; flex: none !important; }
+:root:root body .n-fv-sit-t { min-width: 0 !important; flex: 1 1 auto !important; }
+:root:root body .n-fv-titre { margin: 0 !important; font: var(--n-t-section) !important; font-size: 19px !important; color: var(--n-encre) !important; text-wrap: balance; }
+:root:root body .n-fv-sous { margin: 2px 0 0 !important; font: var(--n-t-second) !important; color: var(--n-encre-2) !important; font-variant-numeric: tabular-nums; }
+:root:root body .n-fv-consigne { margin: 10px 0 0 !important; font: var(--n-t-corps-fort) !important; color: var(--n-encre) !important; }
+:root:root body .n-fv-boutons { display: flex !important; flex-wrap: wrap !important; align-items: center !important; gap: 8px !important; margin-top: 12px !important; }
+:root:root body :is(a, button).n-fv-lien { box-sizing: border-box !important; display: inline-flex !important; align-items: center !important; min-height: 44px !important; padding: 0 12px !important; font: var(--n-t-controle) !important; color: var(--n-encre) !important; text-decoration: none !important; border-radius: 10px !important; }
+:root:root body :is(a, button).n-fv-lien.is-plein { padding: 0 18px !important; background: var(--n-plein, var(--n-encre)) !important; color: var(--n-sur-plein, var(--n-carte)) !important; }
+:root:root body :is(a, button).n-fv-lien:focus-visible { outline: 2px solid var(--n-encre) !important; outline-offset: 2px !important; }
+
+:root:root body .n-fv-sit-t > .n-pourquoi { margin: 2px 0 0 !important; padding: 0 !important; }
+:root:root body .n-fv-sit-t > .n-pourquoi > summary { margin: 0 !important; padding-inline: 0 !important; }
+:root:root body .n-rc { --n-retrait: 62px !important; }
+:root:root body .n-rangee.n-rc { min-height: 56px !important; display: flex !important; flex-direction: column !important; }   /* l'ordinateur ramène les rangées d'une feuille à 52 */
+:root:root body .n-rangee.n-rc > .n-rangee-corps { flex: 1 1 auto !important; }
+:root:root body .n-rc.n-rc-replies { --n-retrait: 0px !important; }
+:root:root body .n-rc:not(.n-rc-replies) .n-rangee-titre { font-weight: 600 !important; }
+:root:root body .n-voyant-av.is-rangee .n-v4-av[data-v4-av="initiale"] { box-shadow: inset 0 0 0 1px var(--n-gris-bord) !important; }
+:root:root body .n-voyant-av.is-rangee { width: 36px !important; height: 36px !important; box-shadow: none !important; }
+:root:root body .n-voyant-av.is-rangee > .n-voyant-diode { width: 11px !important; height: 11px !important; right: -1px !important; bottom: -1px !important; }
+:root:root body .n-voyant-av.is-rangee[data-voyant-diode="vert"] > .n-voyant-diode, :root:root body .n-voyant-av.is-rangee[data-voyant-diode="ardoise"] > .n-voyant-diode { box-shadow: 0 0 0 2px var(--n-carte) !important; }
+/* Fermé : pas de point (le gris de onze comptes ne dit rien) — « ouvert » est ce qui se remarque. */
+:root:root body .n-voyant-av.is-rangee[data-voyant-diode="gris"] > .n-voyant-diode { display: none !important; }
+:root:root body .n-rc[aria-expanded="true"] .n-rangee-chevron, :root:root body .n-rc:has(> [aria-expanded="true"]) .n-rangee-chevron { transform: rotate(90deg) !important; }
+
+:root:root body .n-rc-detail { padding: 2px 16px 14px 62px !important; border-bottom: 1px solid var(--n-trait, var(--n-gris-bord)) !important; background: none !important; }
+:root:root body .n-rc-detail:last-child { border-bottom: 0 !important; }
+:root:root body .n-rc-lu { margin: 0 0 4px !important; font: var(--n-t-second) !important; color: var(--n-encre-2) !important; }
+:root:root body .n-rc-table { width: 100% !important; border-collapse: collapse !important; margin: 6px 0 10px !important; font: var(--n-t-second) !important; font-variant-numeric: tabular-nums !important; background: none !important; }
+:root:root body .n-rc-table :is(th, td) { padding: 4px 0 !important; border: 0 !important; background: none !important; font: inherit !important; text-align: right !important; vertical-align: baseline !important; color: var(--n-encre-2) !important; }
+:root:root body .n-rc-table tbody th { text-align: left !important; }
+:root:root body .n-rc-table tbody td:nth-child(2) { color: var(--n-encre) !important; font-weight: 600 !important; padding-inline: 8px !important; }
+:root:root body .n-rc-gestes { display: flex !important; flex-wrap: wrap !important; align-items: center !important; gap: 4px 8px !important; margin-top: 8px !important; }
+
+:root:root body :is(a, button).n-fv-lien.is-contour { width: auto !important; min-width: 0 !important; margin: 0 !important; padding: 0 10px !important; background: none !important; border: 1px solid var(--n-encre-3) !important; box-shadow: none !important; cursor: pointer; }
+:root:root body :is(a, button).n-fv-lien:active { opacity: .7; }
+
+:root:root body .n-fv-ensemble { padding: 12px 16px 14px !important; }
+:root:root body .n-fv-puces { display: flex !important; flex-wrap: wrap !important; gap: 8px 16px !important; margin: 0 0 8px !important; }
+:root:root body .n-fv-puce { display: inline-flex !important; align-items: center !important; gap: 6px !important; font: var(--n-t-controle) !important; font-size: 14px !important; color: var(--n-encre) !important; }
+:root:root body .n-fv-puce-ic { display: inline-flex !important; color: var(--n-vert) !important; }
+:root:root body .n-fv-puce[data-voyant-ok="non"], :root:root body .n-fv-puce[data-voyant-ok="non"] .n-fv-puce-ic { color: var(--n-encre-2) !important; }
+/* La page Extension : le détail garde des rangées entières (compte restreint, reprise, plafond…). */
+:root:root body .n-rc-bloc + .n-rc-bloc { border-top: 1px solid var(--n-trait, var(--n-gris-bord)) !important; }
+:root:root body .n-rc-bloc > .n-rc-detail { border-bottom: 0 !important; }
+:root:root body .n-rc-bloc :is(.n-rangee, .n-rangee-corps) { background: transparent !important; }
+:root:root body .n-rc-bloc > .n-rc-detail > .n-rangee { --n-retrait: 0px !important; }
+:root:root body .n-rc-bloc > .n-rc-detail .n-rangee-corps { padding-inline: 0 !important; }
+:root:root body .n-ext-gestes { margin: 8px 0 0 !important; }
+:root:root body .n-ext-gestes b { font-weight: 600 !important; color: var(--n-encre) !important; }
+@media (min-width: 600px) and (pointer: fine) { :root:root body :is(a, button).n-fv-lien { min-height: 36px !important; font: var(--n-t-second-fort) !important; } }
+@media (min-width: 600px) { :root:root body .n-rc-table { max-width: 440px !important; } }
+}

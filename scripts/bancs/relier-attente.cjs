@@ -93,13 +93,22 @@ createRoot(document.getElementById('racine')).render(React.createElement(q.get('
       const toucher = (sel) => (tel ? pg.tap(sel) : pg.click(sel));
       await pg.goto(url(`theme=${th}&cible=ea:m7&filtre=pas-en-ligne`)); await pg.evaluate(() => { try { localStorage.clear(); } catch (_) {} }); await pg.reload();
       await pg.waitForSelector('[data-relier-glisser]', { timeout: 15000 }); await pg.waitForTimeout(400);
+      // (31 déc., v19-relier) AU TÉLÉPHONE, ouvert sur un article : ses achats sur toute la largeur, CET article dans le bandeau ; un achat puis « Oui » le relie.
+      // « Changer » rend les deux colonnes, le filtre posé : la suite du banc les juge là (l'article n'y est plus choisi d'avance, on le retouche).
+      if (tel) {
+        const s0 = await pg.evaluate(() => ({ seule: document.querySelector('[data-relier-glisser]').getAttribute('data-glisser-seule'), k: document.querySelector('[data-glisser-choisi]').getAttribute('data-glisser-choisi'), n: document.querySelector('[data-glisser-choisi]').textContent, droite: !!document.querySelector('.vrm-rg-cibles'), rel: window.__relies.length }));
+        dit(s0.seule === '1' && s0.k === 'ea:m7' && /N°307/.test(s0.n) && !s0.droite && s0.rel === 0, `${tag} 1 au téléphone : CET article (N°307, par sa fiche) dans le bandeau, ses achats sur toute la largeur`, s0);
+        await toucher('[data-glisser-achat="7000001"]'); await pg.waitForTimeout(200); const q0 = await pg.evaluate(() => [document.querySelector('[data-glisser-question]').getAttribute('data-glisser-question'), window.__relies.length]);
+        await toucher('[data-glisser-non]'); await pg.waitForTimeout(150); dit(q0[0] === '7000001>ea:m7' && q0[1] === 0, `${tag} 3 au téléphone : un achat touché pose la question pour CET article, rien n’est relié avant « Oui »`, q0);
+        await toucher('[data-glisser-changer]'); await pg.waitForTimeout(250);
+      }
       // 1. l'article choisi, le filtre posé
       const o = await pg.evaluate(() => { const b = document.querySelector('[data-glisser-choisi]'); const rows = [...document.querySelectorAll('[data-glisser-cible]')];
         return { choisi: b && b.getAttribute('data-glisser-choisi'), num: b && (b.querySelector('.vrm-rg-num') || {}).textContent, types: document.querySelector('[data-rf-types]').getAttribute('data-rf-types'),
           retirer: !!document.querySelector('[data-rf-retirer="attente"] .vrm-rf-x'), aria: (document.querySelector('[data-rf-retirer="attente"]') || { getAttribute: () => '' }).getAttribute('aria-label'),
           vues: Number(document.querySelector('[data-glisser-cibles-vues]').getAttribute('data-glisser-cibles-vues')), genres: [...new Set(rows.map((r) => r.getAttribute('data-glisser-genre')))],
           presse: (document.querySelector('[data-glisser-cible="ea:m7"]') || { getAttribute: () => '' }).getAttribute('aria-pressed'), garde: localStorage.getItem('vrm_relier_filtres_2') }; });
-      dit(o.choisi === 'ea:m7' && o.num === 'N°307' && o.presse === 'true', `${tag} 1 CET article choisi parmi 50 au même titre (N°307, par l’identifiant de sa fiche)`, o);
+      dit(tel ? !o.choisi && o.presse === 'false' : o.choisi === 'ea:m7' && o.num === 'N°307' && o.presse === 'true', tel ? `${tag} 1 « Changer » : plus aucun article choisi d’avance, les deux colonnes` : `${tag} 1 CET article choisi parmi 50 au même titre (N°307, par l’identifiant de sa fiche)`, o);
       dit(o.types === 'attente' && o.vues === 50 && o.genres.join() === 'attente', `${tag} 1 le filtre « Pas encore en ligne » posé : ${o.vues} lignes, seulement ces articles`, o);
       dit(o.retirer && /Retirer le filtre/.test(o.aria || ''), `${tag} 1 le filtre se voit : pastille « ✕ » « ${o.aria} »`, o);
       dit(o.garde == null, `${tag} 4 le filtre d’ouverture n’est pas gardé sur l’appareil tant qu’il ne touche à rien`, o.garde);
@@ -125,6 +134,7 @@ createRoot(document.getElementById('racine')).render(React.createElement(q.get('
       // 3. rien relié avant SON toucher ; la question nomme LE N° ; « Oui » relie CELUI-LÀ
       const r0 = await pg.evaluate(() => window.__relies.length);
       await toucher('[data-glisser-achat="7000002"]'); await pg.waitForTimeout(250);
+      if (tel) { await toucher('[data-glisser-cible="ea:m7"]'); await pg.waitForTimeout(250); }
       const qn = await pg.evaluate(() => { const x = document.querySelector('[data-glisser-question]'); return x ? { k: x.getAttribute('data-glisser-question'), t: x.textContent } : null; });
       dit(r0 === 0 && qn && qn.k === '7000002>ea:m7' && /307/.test(qn.t), `${tag} 3 rien relié avant SON toucher ; la question nomme N°307`, { r0, qn });
       await pg.screenshot({ path: nom('2-question') });

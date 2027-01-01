@@ -9,14 +9,15 @@
 // ═══════════════════════════════════════════════════════════════════════════
 export const PAGES_MAX = 4000;
 
-export async function toutesMesDonnees({ entetes = () => ({}), fetcher = (u, o) => fetch(u, o), surPage = null, pagesMax = PAGES_MAX } = {}) {
+// (30 déc.) `sansPieces` : les PDF ne partent pas (« Tout télécharger », src/toutTelecharger.js — leur résumé, oui).
+export async function toutesMesDonnees({ entetes = () => ({}), fetcher = (u, o) => fetch(u, o), surPage = null, pagesMax = PAGES_MAX, sansPieces = false } = {}) {
   const fichiers = new Map();
   let suite = '', pages = 0;
   for (;;) {
     if (pages >= pagesMax) return { ok: false, raison: 'trop-de-pages' };
     let j = null;
     try {
-      const r = await fetcher(`/api/compte?mode=mes-donnees${suite ? `&suite=${encodeURIComponent(suite)}` : ''}`, { headers: entetes(), cache: 'no-store' });
+      const r = await fetcher(`/api/compte?mode=mes-donnees${sansPieces ? '&pieces=0' : ''}${suite ? `&suite=${encodeURIComponent(suite)}` : ''}`, { headers: entetes(), cache: 'no-store' });
       j = r.ok ? await r.json() : null;
     } catch (_) { j = null; }
     if (!j || j.ok !== true || !Array.isArray(j.morceaux)) return { ok: false, raison: 'page', pages };

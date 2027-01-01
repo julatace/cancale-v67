@@ -2628,3 +2628,24 @@ complète. Contrôles : audit-v18-chiffres D1–D6.
 
 **Pas fait (décision à prendre) :** donner au rattrapage des dates SON compte de lectures (comme l'essentiel en 5.806) — un
 changement de budget de lecture, pas fait sans son accord.
+
+
+## 30 déc. 2026 · « Meilleure vente » = ce qu'il a VENDU (lot meilleure-vente)
+
+Julien : « Je sais pas pourquoi ma meilleure vente n'est pas... Là j'ai vendu un article 150 €. Après c'est peut-être
+l'argent finalisé ». **Cause** : le seul « Meilleure vente » de l'app (Statistiques → Plus de chiffres → Mes records,
+`recordsDe` de `src/statsPlus.js`) classait le **bénéfice brut** des ventes **finalisées au prix d'achat connu** (le relevé
+`vrm_stats_ventes`, publié par Ventes avec `estFinalisee`). Une vente d'hier à 150 € (pas encore finalisée par Vinted, ou
+sans prix d'achat) n'y entrait jamais ; la valeur montrée était le bénéfice (« +59 € »), pas le prix.
+**Règle (une, `meilleuresVentesVendues`)** : les lignes de `ventesFaites` (`liveStats.venduLignes` : date de VENTE, tous les
+sites et comptes choisis, annulées / retours / remboursées hors par `classifyOrderStatus`), le plus haut prix, égalité ⇒ la
+plus récente ; moins de 3 ventes ⇒ « pas assez ». Le titre vient de SA vente par identité (`cleVendu`, `titresVendu`,
+publié par la coque en `liveStats.venduTitres`, affichage seulement). Le bénéfice brut est dit À CÔTÉ quand le relevé
+connaît la vente (même identité ; un lot éclaté en plusieurs lignes ⇒ pas de brut), sinon « connu une fois la vente
+finalisée » ou « prix d'achat inconnu ». La feuille dit la règle. La carte classée au bénéfice (`meilleuresVentes`,
+inchangée) s'appelle désormais « Tes 10 ventes les plus rentables » (deux notions, deux noms). Un lot compte comme UNE
+vente (son prix total). Contrôles : `scripts/audit-meilleure-vente.cjs` (miroir `api/_lib/ventes-regle.js` exécuté ; rouge
+sur l'ancien code : 120 € « Article C » au lieu de 150 € ; mutation `MUT=brut` rouge), `audit-stats-plus` mis à jour
+(mutation `--mutation=record` rouge), banc `scripts/bancs/meilleure-vente.cjs` (390/1512, sombre/clair ; rouge sur l'ancien
+build : « — · pas assez de données »). `scripts/bancs/stats-plus.cjs` était déjà périmé avant ce lot (Ma journée « pas lu »,
+`[data-sp-en-bref]` plus rendu sous l'Aperçu natif) : son assertion « meilleure vente » est mise à la nouvelle règle (115 €).

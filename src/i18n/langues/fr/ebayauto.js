@@ -71,7 +71,7 @@ export default {
   "eauto.masse.nouveauPrix": "Nouveau prix ({devise})",
   "eauto.masse.revoir": {"one": "Revoir {n} annonce", "other": "Revoir {n} annonces"},
   "eauto.masse.rien": "Coche d'abord des annonces.",
-  "eauto.masse.fait": "{n} sur {total} faites",
+  "eauto.masse.fait": {"one": "{n} sur {total} faite", "other": "{n} sur {total} faites"},
   "eauto.recap.titre.pct": {"one": "−{pct} % sur {n} annonce", "other": "−{pct} % sur {n} annonces"},
   "eauto.recap.titre.prix": {"one": "Nouveau prix sur {n} annonce", "other": "Nouveau prix sur {n} annonces"},
   "eauto.recap.titre.fin": {"one": "Terminer {n} annonce", "other": "Terminer {n} annonces"},

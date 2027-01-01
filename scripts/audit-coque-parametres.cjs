@@ -171,8 +171,8 @@ if (arg.includes('--prouve')) {
   // (`adist.titre`, le même que le Menu et l'en-tête), jamais un autre nom.
   // (12 déc., une-verite) `adist.titre` est devenu « À distance » (?tab=adistance) ; « Mes comptes » = ?tab=vintedaccounts, nommé
   // `v4.pm.l.mes-comptes`. La rangée qui mène à vintedaccounts porte CE nom, jamais celui d'« À distance ».
-  dit(/id:'liens',[^}]*lib:(tr\('v4\.pm\.l\.mes-comptes'\)|'Mes comptes')[^}]*setTab\('vintedaccounts'\)/.test(reg) && !/lib:'Comptes liés'/.test(reg)
-    && !/lib:tr\('adist\.titre'\)[^}]*setTab\('vintedaccounts'\)/.test(reg),
+  dit(/id:'liens',[^}]*lib:(tr\('v4\.pm\.l\.mes-comptes'\)|'Mes comptes')[^}]*(?:setTab|quitterVers)\('vintedaccounts'\)/.test(reg) && !/lib:'Comptes liés'/.test(reg)
+    && !/lib:tr\('adist\.titre'\)[^}]*(?:setTab|quitterVers)\('vintedaccounts'\)/.test(reg),
     'Paramètres dit « Mes comptes » pour la rangée qui mène à Mes comptes (jamais le nom d’« À distance »)');
   dit(/const d = capsMax > 0 \? \{ at: capsMax,/.test(A) && /data-etat-derniere-source=\{capsMax > 0 \? 'comptes' : 'diagnostic'\}/.test(A), 'la pastille : « Dernière capture » lit la même source que la liste des comptes');
   // La cloche.

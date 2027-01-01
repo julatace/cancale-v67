@@ -42,7 +42,7 @@ export async function routePause(req, res, corps, deps) {
   const { utilisateurDe, ligneDe, stripeApi, stripePret, ecrireStatut, ligneDeLAbonnement, maintenant = Date.now } = deps;
   const u = await utilisateurDe(req);
   if (!u) return repondre(res, 401, { erreur: 'session' });
-  if (!stripePret()) return repondre(res, 503, { erreur: 'stripe', message: "Le paiement n'est pas encore branché." });
+  if (!stripePret()) return repondre(res, 503, { erreur: 'stripe', raison: 'non-branche', message: "Le paiement n'est pas encore ouvert : rien n'a changé." });
   const mois = Number(corps && corps.mois);
   if (!PAUSE_MOIS.includes(mois)) return repondre(res, 400, { erreur: 'mois', message: 'Une pause dure 1, 2 ou 3 mois.' });
   const ligne = await ligneDe(req);
@@ -69,7 +69,7 @@ export async function routeReprendrePause(req, res, deps) {
   const { utilisateurDe, ligneDe, stripeApi, stripePret, ecrireStatut, ligneDeLAbonnement, maintenant = Date.now } = deps;
   const u = await utilisateurDe(req);
   if (!u) return repondre(res, 401, { erreur: 'session' });
-  if (!stripePret()) return repondre(res, 503, { erreur: 'stripe', message: "Le paiement n'est pas encore branché." });
+  if (!stripePret()) return repondre(res, 503, { erreur: 'stripe', raison: 'non-branche', message: "Le paiement n'est pas encore ouvert : rien n'a changé." });
   const ligne = await ligneDe(req);
   if (ligne === undefined) return repondre(res, 503, { erreur: 'base-injoignable', message: "Je n'ai pas pu lire ton abonnement. Réessaie dans un instant." });
   if (!ligne || !ligne.abonnement_stripe || !ligne.client_stripe) return repondre(res, 404, { erreur: 'aucun', message: "Tu n'as pas d'abonnement en cours." });

@@ -30,6 +30,7 @@
 //   B13 les politiques de `realtime.messages` lisent `auth.uid()`.
 //   B14 (28 déc., revue sécurité v18) une table qui garderait un IBAN EN CLAIR (`parrainage_iban`, 049, remplacée par
 //       `affiliation_iban` chiffrée, 072) n'est inscriptible par AUCUN rôle client ni par la clé de service (084).
+//   B15 (29 déc., revue sécurité v18) les jetons Vinted de `vinted_accounts` ne se relisent par aucun client (086).
 // AUCUNE base réelle : rien n'est lu ni écrit ailleurs que dans le Postgres jetable, détruit à la fin.
 // --prouve : chaque mutation (une migration en plus qui rouvre une porte) doit rendre l'audit ROUGE.
 'use strict';
@@ -66,6 +67,7 @@ const MUTATIONS = [
   ['une tâche cron qui lit tout', "select cron.schedule('zz-fuite', '* * * * *', 'select * from public.app_data');"],
   ['une politique permissive sans auth.uid()', 'create policy zz_equipe on public.colis for select to authenticated using (owner is not null);'],
   ['la table des IBAN en clair redevient inscriptible', 'grant insert, update on public.parrainage_iban to service_role;'],
+  ['les jetons Vinted redeviennent lisibles', 'grant select on public.vinted_accounts to authenticated;'],
 ];
 
 if (process.argv.includes('--prouve')) {
@@ -195,6 +197,14 @@ try {
       and grantee in ('anon', 'authenticated', 'service_role', 'PUBLIC') and privilege_type in ('INSERT', 'UPDATE')`).map((x) => x[0]);
   const ibanPresentes = Number(q(`select count(*) from pg_class c join pg_namespace n on n.oid = c.relnamespace where n.nspname = 'public' and c.relname in (${IBAN_EN_CLAIR.map((t) => `'${t}'`).join(', ')})`)[0][0]);
   dit(ibanPresentes === IBAN_EN_CLAIR.length && ibanEcrit.length === 0, 'B14 aucun rôle ne peut écrire un IBAN en clair (parrainage_iban : lecture et effacement seulement)', ibanEcrit.join(', '));
+  // B15 (29 déc., revue sécurité v18, 086) les jetons Vinted ne se relisent pas depuis un navigateur ; le reste se lit et s'écrit.
+  const JETONS = ['access_token', 'refresh_token', 'csrf_token'];
+  const lisibles = q(`select r || ':' || c from unnest(array['anon','authenticated']) r, unnest(array[${JETONS.map((t) => `'${t}'`).join(',')}]) c
+    where exists (select 1 from information_schema.columns where table_schema = 'public' and table_name = 'vinted_accounts' and column_name = c)
+      and has_column_privilege(r, 'public.vinted_accounts', c, 'select')`).map((x) => x[0]);
+  const reste = q(`select has_column_privilege('authenticated', 'public.vinted_accounts', 'vinted_user_id', 'select') and has_column_privilege('authenticated', 'public.vinted_accounts', 'owner', 'select')
+    and has_column_privilege('authenticated', 'public.vinted_accounts', 'refresh_token', 'update')`)[0][0];
+  dit(lisibles.length === 0 && reste === 't', 'B15 les jetons Vinted (access, refresh, csrf) ne se relisent par aucun client ; le reste se lit, le PATCH qui les vide passe', `lisibles : ${lisibles.join(', ')} · reste ${reste}`);
 } catch (e) { if (String(e.message) !== 'stop') dit(false, 'lecture du catalogue', String(e.message || e)); }
 finally { arreter(); }
 console.log(`\n${ok} ✅ · ${ko} ❌`);

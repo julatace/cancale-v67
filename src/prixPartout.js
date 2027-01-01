@@ -43,7 +43,7 @@
 //     remonte un prix, §3) — état « hausse », avec « Ouvrir », aucune commande ;
 //   · plus d'état intermédiaire où il devrait confirmer ailleurs, plus de « à faire sur
 //     le site » pour un geste que l'extension sait faire. Ne PAS les remettre.
-import { prixPourSite, reglagePrix } from './publierPartout.js';
+import { prixPourSite, reglagePrix } from './publierPartoutLeger.js';
 import { prixAttIssue, prixAttCents } from './prixAttente.js';
 
 const str = (v) => String(v == null ? '' : v).trim();

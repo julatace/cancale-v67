@@ -172,7 +172,7 @@ export function StatsQuestions({ S }) {
   const coCinq = cinqEtAutres(coListe, true);
 
   const lignesFeuille = feuille === 'comptes' ? coListe.map((c) => ({ cle: c.k, titre: c.nom, sous: [c.site, eur(c.eur)].filter(Boolean).join(' · '), valeur: tr('stq.ventes', { n: c.n }), n: c.n }))
-    : feuille === 'rapides' ? (s.rapidesTout || rListe).map((g) => ({ cle: g.k, titre: majuscules(g.titre || g.k), sous: tr('stq.datees', { k: g.nDelai, n: g.nDelai }), valeur: joursTxt(g.mediane), n: g.nDelai }))
+    : feuille === 'rapides' ? (s.rapidesTout || rListe).map((g) => ({ cle: g.k, titre: majuscules(g.titre || g.k), sous: g.n != null && g.n > g.nDelai ? tr('stq.datees', { k: g.nDelai, n: g.n }) : '',   /* (29 déc., revue) la couverture vraie : k datées sur n ventes du modèle (jamais « k/k ») */ valeur: joursTxt(g.mediane), n: g.nDelai }))
       : feuille === 'sites' ? siListe.map((x) => ({ cle: x.k, titre: x.k, sous: x.part != null ? nombre(x.part, { maximumFractionDigits: 1 }) + ' %' : '', valeur: eurSiteConnu(x) == null ? '—' : eur(x.eur), n: x.n || 0 }))
         : [];
 

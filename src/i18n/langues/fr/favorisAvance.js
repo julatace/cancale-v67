@@ -68,6 +68,7 @@ export default {
   "favav.r_contacte_30j": "Déjà contacté ce mois-ci",
   "favav.r_conversation_existante": "Conversation déjà ouverte",
   "favav.r_vendu": "Article vendu ou retiré",
+  "favav.r_hors_ligne": "Annonce en pause ou plus en ligne",
   "favav.r_expire": "Favori de plus de 3 jours",
   "favav.r_destinataire_non_prouve": "Personne pas identifiée",
   "favav.r_mini": "Sous ton prix minimum",

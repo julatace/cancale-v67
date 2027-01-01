@@ -21,6 +21,7 @@
 // Ce fichier ne lit RIEN et n'écrit RIEN : des fonctions pures, exécutées par les audits (audit-partenaires-createurs).
 // Trois états partout : une valeur lue · `null` pas su (l'écran dit « — ») · jamais un 0 pour « pas su ».
 // ═══════════════════════════════════════════════════════════════════════════
+import { champCsv } from './cellule-csv.js';
 import { commissionNette, etatCommission, moisParis, RE_MOIS, typePartenaire } from './partenaires-regle.js';
 import { REGLAGES_AFFILIATION } from './affiliation-reglages.js';
 
@@ -310,7 +311,7 @@ export function courbeMois(commissions = [], maintenant = Date.now(), valeur = (
 
 // L'export CSV de SES lignes, anonymes. « ; », montants « 1,99 », BOM pour Excel.
 const euros = (c) => (Number(c) / 100).toFixed(2).replace('.', ',');
-const champ = (v) => { const t = String(v == null ? '' : v); return /[;"\n\r]/.test(t) ? '"' + t.replace(/"/g, '""') + '"' : t; };
+const champ = champCsv;   // (29 déc., revue api-sécurité) neutralisée : jamais une formule (api/_lib/cellule-csv.js)
 export function csvSuivi(suivi) {
   const l = [['abonne', 'arrivee', 'offre', 'intervalle', 'etat', 'mois_payes', 'paiement', 'facture_eur', 'rembourse_eur', 'taux_pourcent', 'commission_eur', 'due_le', 'etat_commission', 'verse_le', 'raison'].join(';')];
   for (const a of (suivi && suivi.abonnes) || []) {

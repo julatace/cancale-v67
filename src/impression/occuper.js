@@ -22,8 +22,14 @@ export function libererBouton(el) {
   try { el.removeAttribute('data-occupe'); el.removeAttribute('aria-busy'); el.style.width = ''; } catch (_) {}
 }
 export function libererBoutonsImprime() { for (const el of [...figes]) libererBouton(el); }
+// (29 déc., revue Ventes n° 29) UN GESTE À LA FOIS PAR BOUTON : le second toucher pendant la préparation ne relance rien. (Le test
+// d'avant ne bloquait jamais : `figerBouton` met le bouton dans `figes` en même temps que `data-occupe`.) Un bouton déjà figé par
+// l'écouteur global (`[data-imprime]`, App.jsx) garde SON premier geste : c'est `enCours`, pas `data-occupe`, qui décide.
+const enCours = new Set();
 export const occuperPendant = async (el, f) => {
+  if (el && enCours.has(el)) return undefined;
   if (el && el.hasAttribute && el.hasAttribute('data-occupe') && !figes.has(el)) return undefined;
+  if (el) enCours.add(el);
   if (el && !figes.has(el)) figerBouton(el);
-  try { return await f(); } finally { libererBouton(el); }
+  try { return await f(); } finally { if (el) enCours.delete(el); libererBouton(el); }
 };

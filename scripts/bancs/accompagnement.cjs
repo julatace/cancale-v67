@@ -393,6 +393,7 @@ async function ouvrirTesDonnees(pg) {
 action('urssaf.declarer', async (nav) => {
   const o = await ouvrir(nav, { url: '/?tab=argent_declarer' });
   try {
+    await require('./_cotisations.cjs').ouvrirPas(o.pg);
     const la = await o.pg.waitForSelector('[data-urssaf-cest-declare]', { timeout: 15000 }).then(() => true).catch(() => false);
     if (!la) { for (const s of ['avant', 'apres']) noter('urssaf.declarer', s, null, { raisonNonJoue: 'aucun mois à noter dans cette base' }); return; }
     await toucher(o.pg, '[data-urssaf-cest-declare]');

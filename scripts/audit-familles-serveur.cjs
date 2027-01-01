@@ -255,7 +255,7 @@ const suspendu = (url, o = {}) => new Promise((_, ko2) => { const s = o && o.sig
     dit(r.v === true && b.get('o2|vc_ventes').n === 2, 'modifierCas sur une ligne dont `rev` est une CHAÎNE : écrit (plus de 503 permanent)', r.v);
   } catch (e) { dit(false, 'suivi-vinted.js se charge', e.message); }
   try {
-    globalThis.fetch = async (url) => { const u = String(url); if (u.includes('/auth/v1/user')) return rep({ id: '11111111-1111-4111-8111-111111111111', email: 'a@b.fr' }); if (u.includes('vinted_accounts')) return rep('<html>522</html>', 522); return rep([]); };
+    globalThis.fetch = async (url) => { const u = String(url); if (u.includes('/auth/v1/user')) return rep({ id: '11111111-1111-4111-8111-111111111111', email: 'a@b.fr' }); if (u.includes('vinted_accounts') || u.includes('vrm_vinted_litige_')) return rep('<html>522</html>', 522); return rep([]); };   // (29 déc.) la question lit le refus noté chez le vendeur
     const compte = (await importer('api/compte.js')).default;
     const res = { code: null, corps: null, status(n) { this.code = n; return this; }, json(o) { this.corps = o; return this; }, setHeader() {}, end() { return this; }, send(o) { this.corps = o; return this; } };
     await avant(compte({ method: 'GET', query: { mode: 'vinted-pris', id: '123456' }, headers: { authorization: 'Bearer a.b.c' } }, res), 5000);

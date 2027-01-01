@@ -4,7 +4,7 @@ export default {
   "ebp0.etat.choisir": "Zustand wählen",
   "ebp0.etat.manque": "Wähle den Zustand des Artikels.",
   "ebp0.gerer.chercher": "Nr. oder Titel",
-  "ebp0.gerer.compte": "{vues} von {n} Angeboten",
+  "ebp0.gerer.compte": {"one": "{vues} von {n} Angebot", "other": "{vues} von {n} Angeboten"},
   "ebp0.gerer.rien": "Kein Angebot gefunden.",
   "ebp0.gerer.suite": "{n} weitere zeigen",
   "ebp0.hors.titre": "eBay ahndet diese Wörter",

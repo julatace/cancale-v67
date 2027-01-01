@@ -15,6 +15,7 @@
 // ════════════════════════════════════════════════════════════════════════════
 'use strict';
 require('./_porte-banc.cjs');
+const { ouvrirPas } = require('./_cotisations.cjs');
 // Le design que Julien VOIT (designV2 allumé, le défaut de l'app) — pas le DOM d'avant le 17 nov. que gardent d'autres bancs :
 // au téléphone, la tête d'Argent s'y tait et les pilules « Mois · Année · Déclarer » sont la seule rangée de navigation.
 process.env.BANC_DESIGN_V2 = process.env.BANC_DESIGN_V2 || 'defaut';
@@ -84,6 +85,8 @@ async function ouvrirCas(nav, W, sombre, cle) {
     window.dispatchEvent(new CustomEvent('vrm:save', { detail: { k: 'vinted_urssaf_mois' } })); window.dispatchEvent(new CustomEvent('vrm:save', { detail: { k: 'vrm_urssaf_declare' } })); }, [C.ligne, C.registre || {}]);
   await o.pg.waitForSelector('[data-dg]', { timeout: AVANT ? 3000 : 20000 }).catch(() => {});
   await o.pg.waitForTimeout(1500);
+  // (31 déc., dessin de Julien) l'écran « Cotisations » d'abord ; le guide s'ouvre au toucher.
+  if (!AVANT) { o.pasOuvert = await ouvrirPas(o.pg); await o.pg.waitForTimeout(500); }
   return o;
 }
 
@@ -119,6 +122,9 @@ const lire = (pg) => pg.evaluate(() => {
     caseTxt: (q('[data-dg-case]') || {}).textContent || '', copier: q('[data-dg-copier]') ? q('[data-dg-copier]').getAttribute('data-dg-copier') : null,
     sites: g.querySelectorAll('[data-dg-site]').length, sitesOuverts: [...g.querySelectorAll('[data-dg-site]')].filter(vu).length,
     enLecture: q('[data-dg-en-lecture]') ? q('[data-dg-en-lecture]').getAttribute('data-dg-en-lecture') : null, estimeC: q('[data-urssaf-estime-c]') ? q('[data-urssaf-estime-c]').getAttribute('data-urssaf-estime-c') : null,
+    // (29 déc., revue argent-declarer) la phrase de l'étape 5 jugée VISIBLE (sa boîte), pas par textContent que display:none ne vide pas.
+    e5Phrase: (() => { const p = q('[data-dg-etape="declarer"] [data-dg-phrase]'); if (!p) return null; const r = p.getBoundingClientRect(); return { vue: r.height > 0 && r.width > 0 && getComputedStyle(p).display !== 'none', t: p.textContent }; })(),
+    e5Bouton: !!q('[data-dg-etape="declarer"] [data-dg-declare]'),
     manque: !!q('[data-dg-etape="manque"]'), adater: q('[data-dg-adater]') ? q('[data-dg-adater]').getAttribute('data-dg-adater') : null,
     devise: q('[data-dg-nc="devise"]') ? q('[data-dg-nc="devise"]').getAttribute('data-dg-nc-n') : null, gestesManque: g.querySelectorAll('[data-dg-etape="manque"] [data-dg-geste]').length,
     cotis: q('[data-dg-cotis]') ? q('[data-dg-cotis]').getAttribute('data-dg-cotis') : null, taux: q('[data-dg-taux]') ? q('[data-dg-taux]').textContent : '',
@@ -175,7 +181,7 @@ const lire = (pg) => pg.evaluate(() => {
         if (!L) continue;
         dit(L.etat === A.etat, `${tag} : état ${A.etat}`, L.etat);
         dit(!L.encaisse && !L.superieur, `${tag} : jamais « encaissé », « ≥ » ni « au moins »`, L);
-        dit(L.navs === 1, `${tag} : une seule rangée de navigation dit « Déclarer »`, { n: L.navs, vus: L.navsVus });
+        dit(L.navs === (W < 600 ? 0 : 1), `${tag} : ${W < 600 ? 'au téléphone « ‹ Cotisations » remplace les pilules' : 'une seule rangée de navigation dit « Déclarer »'}`, { n: L.navs, vus: L.navsVus });
         if (W >= 760) dit(L.gaucheNav != null && Math.abs(L.gaucheGuide - L.gaucheNav) <= 2, `${tag} : le guide commence dans la colonne des onglets`, { g: L.gaucheGuide, n: L.gaucheNav });
         dit(!L.versement, `${tag} : jamais « versement » (l'argent est REÇU), même sous « Pourquoi ? »`);
         dit(!L.interdites.length, `${tag} : ni orange ni violet`, L.interdites);
@@ -220,6 +226,7 @@ const lire = (pg) => pg.evaluate(() => {
         if (A.etat === 'statut') dit(L.question && L.ca == null && L.cotis == null, `${tag} : la question du statut, aucun montant deviné`, L);
         if (A.etat === 'statut') dit(!L.plusStatut, `${tag} : pas de rangée « Mon statut » sous la question du statut (un geste, une fois)`);
         // La période en cours sans mois publié est « pas su » : « — » et la phrase en clair, jamais « Ouvre Ventes » (Ventes est lu).
+        if (cle === 'declare') dit(!L.e5Bouton && L.e5Phrase && L.e5Phrase.vue && L.e5Phrase.t.length > 0, `${tag} : période en cours, étape 5 sans bouton ⇒ sa phrase (« Déclarable à partir du … ») reste VISIBLE`, L.e5Phrase);
         if (cle === 'declare') dit(!L.ventesEnCours && L.ca === '' && !!L.couverture, `${tag} : période en cours sans vente lue : « — » dit en clair, pas « Ouvre Ventes »`, { v: L.ventesEnCours, ca: L.ca, c: L.couverture });
         if (A.etat === 'rythme') {
           dit(L.rythmes === 2 && L.ca == null, `${tag} : la question du rythme (mois / trimestre), aucun rythme deviné`, L);

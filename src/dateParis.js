@@ -41,6 +41,19 @@ export const jourParis = (t = Date.now()) => {
   return new Date(d.getTime() + decalageParis(d.getTime()) * 60000).toISOString().slice(0, 10);
 };
 
+// (29 déc., revue Ventes n° 34) 'JJ/MM/AAAA' du jour de Paris : la date d'une ligne d'EXPORT (tableur), quelle que soit la
+// langue ou le fuseau de l'appareil ('' si illisible).
+export const jourParisFr = (t) => { const j = jourParis(t); return j ? `${j.slice(8, 10)}/${j.slice(5, 7)}/${j.slice(0, 4)}` : ''; };
+
+// (29 déc., revue Ventes n° 8) L'instant où commence le jour 'AAAA-MM-JJ' à Paris (NaN si illisible) : les bornes d'une
+// période choisie au calendrier se posent à Paris, comme le jour d'une vente (`jourParis`), jamais au fuseau de l'appareil.
+export const debutJourParisMs = (jour) => {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(jour || ''));
+  if (!m) return NaN;
+  const u = Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3]));
+  return u - decalageParis(u) * 60000;
+};
+
 // 'AAAA-MM' du mois de Paris.
 export const moisParis = (t = Date.now()) => jourParis(t).slice(0, 7);
 // 'AAAA' de l'année de Paris.

@@ -31,14 +31,15 @@ const fs = require('fs'), path = require('path'), os = require('os');
 const { spawnSync } = require('child_process');
 const { pathToFileURL } = require('url');
 const RACINE = path.join(__dirname, '..');
-const L = 'api/_lib/aidant-lien.js', C = 'api/compte.js', E = 'src/abonnement/etatAbonnement.js';
+const L = 'api/_lib/aidant-lien.js', C = 'api/compte.js', E = 'src/abonnement/etatAbonnement.js', LS = 'src/abonnement/lectureSeule.js';   // (29 déc.) la règle « lecture seule » vit dans lectureSeule.js (l'app ET l'extension la lisent)
 const MUTATIONS = {
   'aidant-sans-porte-public': [L, "    if (typeof deps.acces === 'function' && (await deps.acces(owner)) === false) return { status: 404, body: { erreur: 'lien', raison: 'coupe' } };\n", ''],
   'aidant-sans-porte-creer': [L, "    if (typeof deps.acces === 'function' && (await deps.acces(user.id)) === false) return { status: 402, body: { erreur: 'abonnement' } };\n", ''],
   'aidant-passu-coupe': [L, "if (typeof deps.acces === 'function' && (await deps.acces(user.id)) === false)", "if (typeof deps.acces === 'function' && (await deps.acces(user.id)) !== true)"],
   'compte-sans-acces-aidant': [C, 'jeton, user, corps, debit, acces: accesVendeur });', 'jeton, user, corps, debit });'],
   'garde-ouverte': [E, '    if (estActive() && estEcritureBase(url, methode, base)) {', '    if (false) {'],
-  'payeur-coupe': [E, '  const lectureSeule = x.acces === false && x.lecture === true;', '  const lectureSeule = x.lecture === true;'],
+  'payeur-coupe': [LS, 'x.acces === false && x.lecture === true', 'x.lecture === true'],
+  'lecture-seule-debranchee': [E, '  const lectureSeule = lectureSeuleDe(x);', '  const lectureSeule = false;'],
 };
 const arg = process.argv.slice(2);
 const mut = (arg.find((a) => a.startsWith('--mutation=')) || '').split('=')[1] || '';
@@ -105,7 +106,7 @@ const MODES = {
   appareils: ['libre', null, 'ses appareils connectés (sécurité)'], aide: ['libre', null, 'demander de l’aide'], signalement: ['libre', null, 'signaler un problème'],
   avis: ['libre', null, 'donner son avis'], 'rapport-extension': ['libre', null, 'rapport d’erreur de l’extension'], 'mail-essai': ['libre', null, 'un e-mail d’essai à soi-même'],
   relances: ['libre', null, 'se désinscrire / s’inscrire aux conseils'], entreprise: ['libre', null, 'chercher au registre public (lecture)'],
-  photo: ['libre', null, 'afficher une photo (lecture)'], sante: ['libre', null, 'santé du service'], 'vinted-pris': ['libre', null, 'lecture'],
+  photo: ['libre', null, 'afficher une photo (lecture)'], sante: ['libre', null, 'santé du service'], drapeaux: ['libre', null, 'drapeaux de déploiement (29 déc.) : lecture d’un réglage du serveur, rien du vendeur'], 'vinted-pris': ['libre', null, 'lecture'],
   'commandes-lire': ['libre', null, 'lecture (027 : la base laisse lire)'], demarrage: ['libre', null, 'lecture au démarrage'], journal: ['libre', null, 'lecture'],
   'config-extension': ['libre', null, 'public, données signées'], 'asset-absent': ['libre', null, 'public'], 'facture-lien': ['libre', null, 'lien de facture déjà émise (client)'],
   annonce: ['libre', null, 'annonce publique (propriétaire écrit)'], formateur: ['libre', null, 'page publique'], pilotage: ['libre', null, 'propriétaire seulement'],
@@ -141,7 +142,7 @@ const MODES = {
   const essaie = async (nom, f) => { try { await f(); } catch (e) { dit(false, nom + ' a levé : ' + (e && e.message)); } };
   const src = {};
   const lireSrc = (rel) => (src[rel] != null ? src[rel] : (src[rel] = fs.readFileSync(path.join(RACINE, rel), 'utf8')));
-  for (const rel of [L, C, E]) lireSrc(rel);
+  for (const rel of [L, C, E, LS]) lireSrc(rel);
   if (mut) { const [f, a, b] = MUTATIONS[mut] || []; if (!f) { console.log('mutation inconnue'); process.exit(2); } if (!src[f].includes(a)) { console.log('❌ ancre introuvable : ' + mut); process.exit(1); } src[f] = src[f].replace(a, b); }
   const sansCommentaires = (t) => t.replace(/\/\*[\s\S]*?\*\//g, '').split('\n').map((l) => l.replace(/(^|[^:'"`])\/\/.*$/, '$1')).join('\n');
 
@@ -177,6 +178,7 @@ const MODES = {
   fs.cpSync(path.join(RACINE, 'src', 'i18n'), path.join(dir, 'src', 'i18n'), { recursive: true });
   fs.mkdirSync(path.join(dir, 'src', 'abonnement'), { recursive: true });
   fs.writeFileSync(path.join(dir, E), src[E]);
+  fs.writeFileSync(path.join(dir, LS), src[LS]);
   const A = await import(pathToFileURL(path.join(dir, L)).href);
   const ET = await import(pathToFileURL(path.join(dir, E)).href);
   const lignes = new Map();

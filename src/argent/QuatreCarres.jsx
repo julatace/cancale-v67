@@ -5,6 +5,7 @@
 //   cases : [{ cle: 'vendu'|'recu'|'attente'|'dispo', valeur, auMoins, n, liste: () => [{ id, ts, titre, site, compte, c, sansDate }] | null, sous, onGeste, attrs }]
 import React from 'react';
 import { tr, localeCourante } from '../i18n/index.js';
+import { precompteCommence } from '../urssafPrecompte.js';
 import { Feuille } from '../natif/Feuille.jsx';
 import { Points, LectureCtx } from '../graphes/pieces.jsx';
 import '../graphes/graphes.css';
@@ -15,7 +16,7 @@ import './quatre.css';
 export function Plus({ ouvrir, fermer, nom, children }) {
   const [ouvert, setOuvert] = React.useState(false);
   return <>
-    <button type="button" className="q4-plus" data-q4-plus={nom} aria-expanded={ouvert ? 'true' : 'false'} onClick={() => setOuvert((v) => !v)}>{ouvert ? fermer : ouvrir}</button>
+    <button type="button" className="q4-plus sb-lien" data-q4-plus={nom} aria-expanded={ouvert ? 'true' : 'false'} onClick={() => setOuvert((v) => !v)}>{ouvert ? fermer : ouvrir}</button>
     {ouvert ? children : null}
   </>;
 }
@@ -25,14 +26,14 @@ const cents = (x) => (x == null || !Number.isFinite(Number(x)) ? '' : String(Mat
 const jourDe = (ts) => { try { return new Date(ts).toLocaleDateString(localeCourante(), { day: 'numeric', month: 'short', timeZone: 'Europe/Paris' }); } catch (_) { return ''; } };
 export const heureLue = (at) => { if (!at) return ''; const d = new Date(at), auj = new Date().toDateString() === d.toDateString(); return auj ? tr('q4.luA', { h: d.toLocaleTimeString(localeCourante(), { hour: '2-digit', minute: '2-digit' }) }) : tr('q4.luLe', { d: jourDe(at) }); };
 
-// (28 déc., comme un CRM) L'ÉCART sous Vendu et Reçu : « ▲ 12 % vs nov. au 28 » (vert, une HAUSSE seulement) ou « ▼ 8 % … » (gris) ;
+// (28 déc., comme un CRM) L'ÉCART sous Vendu et Reçu : « +12 % vs 1–28 nov. » (vert, une HAUSSE seulement) ou « −8 % … » (gris) ;
 // rien à comparer de sûr ⇒ « pas de comparaison » (jamais 0 % ni ∞). Calculé par l'écran (`comparaisonMemePoint`), jamais ici.
 // La petite courbe : les points du graphique en dessous (`jours`, les MÊMES lignes), sans les cases à venir.
 function Ecart({ e }) {
   if (e === undefined || e === null) return null;
   if (!e.texte) return <span className="q4-ev" data-q4-ecart="" data-q4-ecart-raison={e.raison || 'pasSu'}>{tr('q4.pasDeComparaison')}</span>;
-  const haut = e.pct > 0, bas = e.pct < 0;
-  return <span className="q4-ev" data-q4-ecart={String(e.pct)} data-signe={haut ? '+' : undefined}><i aria-hidden="true">{haut ? '▲' : bas ? '▼' : '='}</i>{' '}{e.texte.replace(/^[+−-]/, '')}{e.suite ? ' ' + e.suite : ''}</span>;
+  // (31 déc., capture de Julien : « ▼ 7 % vs nov. au 30 » ici, « −7 % vs novembre » là) UNE écriture partout dans Argent : le signe, le %, les jours comparés.
+  return <span className="q4-ev" data-q4-ecart={String(e.pct)} data-signe={e.pct > 0 ? '+' : undefined}>{e.texte}{e.suite ? ' ' + e.suite : ''}</span>;
 }
 function MiniCarre({ J, k }) {
   const v = (J || []).filter((x) => !x.futur).map((x) => x[k]).filter((x) => x != null && Number.isFinite(Number(x)));
@@ -52,7 +53,7 @@ export function QuatreCarres({ cases, montant, periode = '', jours = null }) {
           <Tag key={x.cle} type={x.liste ? 'button' : undefined} className="q4-c" data-q4-cle={x.cle} data-q4-c={cents(x.valeur)} onClick={x.liste ? () => setOuvert(x.cle) : undefined} {...(x.attrs || {})}>
             <span className="q4-mot">{tr('q4.' + x.cle)}{x.mini && jours ? <MiniCarre J={jours} k={x.mini}/> : null}</span>
             <b className="q4-n">{x.valeur === undefined ? <span className="n-v4-os n-v4a-os-val" aria-hidden="true"/> : texte}</b>
-            <span className="q4-s">{[x.auMoins && !passu ? tr('q4.auMoins') : '', x.sous].filter(Boolean).join(' · ') || '\u00a0'}</span>
+            <span className="q4-s">{[x.auMoins && !passu && !x.couverture ? tr('q4.auMoins') : '', x.sous].filter(Boolean).join(' · ') || '\u00a0'}</span>
             {x.ecart !== undefined ? <Ecart e={x.ecart}/> : null}
           </Tag>
         );
@@ -77,8 +78,8 @@ function ListeCarre({ x, montant, periode, fermer }) {
           <span><b>{l.titre || (pm ? l.compte : [l.site, l.compte].filter(Boolean).join(' · '))}</b><small>{[l.ts ? (pm ? heureLue(l.ts) : jourDe(l.ts)) : '', pm || !l.titre ? '' : [l.site, l.compte].filter(Boolean).join(' · '), l.sansDate ? tr('q4.sansMois') : ''].filter(Boolean).join(' · ')}</small></span>
           <b className="q4-m">{montant(l.c / 100)}</b>
         </li>))}</ul> : null}
-      {L && L.length > n ? <button type="button" className="q4-suite" onClick={() => setN((v) => v + 200)}>{tr('q4.suite', { n: L.length - n })}</button> : null}
-      <p className="q4-dit">{tr('q4.dit.' + X.cle)}</p>
+      {L && L.length > n ? <button type="button" className="q4-suite sb-lien" onClick={() => setN((v) => v + 200)}>{tr('q4.suite', { n: L.length - n })}</button> : null}
+      <p className="q4-dit">{tr('q4.dit.' + X.cle)}{pm && precompteCommence() ? <span data-q4-cotis={X.cle}>{' ' + tr('upc.pm.' + X.cle)}</span> : null}</p>
     </Feuille>
   );
 }

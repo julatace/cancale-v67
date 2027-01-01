@@ -131,7 +131,7 @@ const BANDE = () => {
   if (!barre || barre === document.body) return { titre: true, collee: false };
   const r = barre.getBoundingClientRect(), fautes = [];
   for (const y of [r.bottom - 2, r.bottom - 6, (r.top + r.bottom) / 2]) for (const x of [24, innerWidth / 2, innerWidth - 60]) {
-    const e = document.elementFromPoint(x, y); if (e && !barre.contains(e) && e.closest('.vmf, .vav, .vfp, .n-page-contenu')) fautes.push(Math.round(x) + ',' + Math.round(y) + ' ' + (e.className || e.tagName));
+    const e = document.elementFromPoint(x, y); if (e && !barre.contains(e) && e.closest('.vfi-liste, .vfi-offres, .vfi-etat, .vav, .n-page-contenu')) fautes.push(Math.round(x) + ',' + Math.round(y) + ' ' + (e.className || e.tagName));
   }
   // la bande est OPAQUE (fond plein ou flou) : ce qui passe dessous ne se lit pas au travers
   let opaque = false; for (let e = barre; e && e !== document.documentElement; e = e.parentElement) { const s = getComputedStyle(e); const m = /rgba?\(([^)]+)\)/.exec(s.backgroundColor); const a = m ? (m[1].split(',').length === 4 ? Number(m[1].split(',')[3]) : 1) : 0; if (a >= 0.85 || (s.backdropFilter && s.backdropFilter !== 'none')) { opaque = true; break; } if (e.getBoundingClientRect().height > r.height + 40) break; }
@@ -147,7 +147,9 @@ const BANDE = () => {
   const nav = await pw.chromium.launch({ executablePath: CHROME, headless: true, args: ['--no-sandbox', '--no-proxy-server', '--ignore-certificate-errors', `--host-resolver-rules=${regles()}`, '--use-angle=swiftshader'] });
   console.log(`app ${DIST0}`);
   const ouvrir = async (ctx) => { const pg = await ctx.newPage(); if (process.env.DEBUG) pg.on('pageerror', (e) => console.log('   PAGEERROR', String(e).slice(0, 300))); await pg.goto('https://vrm.center/?tab=favoris', { waitUntil: 'domcontentloaded' }); return pg; };
-  const pret = (pg) => attendreQue(pg, () => { const r = document.querySelector('[data-vmf]'); return r && r.getAttribute('data-vmf-lecture') === 'non' && document.querySelector('.ro-fav .ro-cols') && document.querySelector('[data-vmf-barre]') ? true : null; });
+  const pret = (pg) => attendreQue(pg, () => { const r = document.querySelector('[data-vmf]'); return r && r.getAttribute('data-vmf-lecture') === 'non' && (document.querySelector('.ro-fav .ro-cols') || document.querySelector('[data-vfi]')) && document.querySelector('[data-vmf-barre]') ? true : null; });
+  // (31 déc., favoris-iphone) Au téléphone, les cadres (à écrire, par jour, les plus aimés) sont derrière LA ligne d'état.
+  const cadres = async (pg, oui) => { if (oui) { await pg.evaluate(() => { const b = document.querySelector('[data-vfi-etat-ouvrir]'); if (b) b.click(); }); await attendreQue(pg, () => (document.querySelector('[data-vfi-feuille-etat] .ro-fav .ro-cols') ? 1 : null), null, 8000); await attendre(900); } else { await pg.keyboard.press('Escape'); await attendre(900); } };
   try {
     const formes = [[true, true], [true, false], [false, true], [false, false]].filter(([m]) => !process.env.BANC_FORMES || process.env.BANC_FORMES === (m ? '390' : '1512'));
     for (const [mobile, sombre] of formes) {
@@ -157,6 +159,7 @@ const BANDE = () => {
       let ctx = await contexte(nav, { mobile, sombre }); let pg = await ouvrir(ctx);
       const p0 = await pret(pg); await attendre(1500);
       dit(!!p0, 'l\'écran Favoris s\'ouvre (cadres, liste, barre)', '');
+      if (mobile) { await photo(pg, `page-${nom}`); await cadres(pg, true); }
       // la mesure attend que les cadres soient PEINTS (une entrée en fondu les rend un instant transparents)
       let v = {}; for (let k = 0; k < 20; k++) { v = await pg.evaluate(MESURER).catch((e) => ({ err: String(e) })); if (v.cartes && v.cartes.length && v.libs && v.libs.length && v.run && v.run.txt) break; await attendre(500); }
       await photo(pg, `favoris-${nom}`);
@@ -171,11 +174,13 @@ const BANDE = () => {
       dit(v.legendes && v.legendes.length && v.legendes.every((h) => h <= 22), 'T2 la légende de « À écrire » tient sur UNE ligne (aucun mot coupé)', JSON.stringify(v.legendes));
       dit(!v.deuxFois && (!mobile || !v.pilulesVides), 'T4 « 0 sur 2 » n\'est écrit qu\'une fois, aucune rangée de pastilles vide (téléphone)', JSON.stringify({ deux: v.deuxFois, vides: v.pilulesVides }));
       const C = v.comptes;
-      dit(C && (C.deborde ? C.attr && C.masque && C.masque !== 'none' : !C.attr), 'T3 la rangée des comptes qui déborde le montre (fondu du côté qui reste)', JSON.stringify(C));
+      if (mobile) dit(await pg.evaluate(() => { const b = document.querySelector('[data-vfi] [data-cc-bouton]'); const r = b && b.getBoundingClientRect(); return !!r && r.right <= innerWidth && b.scrollWidth <= b.clientWidth + 1 && b.innerText.includes('boutique_'); }), 'T3 le compte : UN bouton qui le nomme, entier dans l\'écran', '');
+      else dit(C && (C.deborde ? C.attr && C.masque && C.masque !== 'none' : !C.attr), 'T3 la rangée des comptes qui déborde le montre (fondu du côté qui reste)', JSON.stringify(C));
       dit(v.barreVue && !v.eteints.length, 'T4 la barre du bas : aucun bouton éteint sans raison', JSON.stringify(v.eteints));
       dit(v.run && v.run.cle === 'ordinateur' && v.run.raison, 'T4 aucun navigateur ne mène l\'envoi ⇒ « en attente de l\'ordinateur », avec pourquoi (jamais « en cours »)', JSON.stringify(v.run));
       dit(v.deb <= 0, 'T6 aucun débordement horizontal', v.deb);
       if (mobile) {
+        await cadres(pg, false);
         // T5 : défiler jusqu'à ce que le haut du contenu passe sous le titre
         await pg.evaluate(() => { const s = document.scrollingElement; const e = document.querySelector('.vav') || document.querySelector('[data-vmf]'); const sc = (() => { let x = e; while (x && x !== document.body) { const o = getComputedStyle(x).overflowY; if ((o === 'auto' || o === 'scroll') && x.scrollHeight > x.clientHeight) return x; x = x.parentElement; } return s; })(); sc.scrollBy(0, 260); });
         await attendre(500);

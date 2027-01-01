@@ -165,7 +165,7 @@ if (mut && !MUTATIONS[mut]) { console.log('mutation inconnue : ' + mut); process
   dit(/const recuEtat = etatRecuAchat\(\{ achat: o, recu: Array\.isArray\(recusAchat\) \? receiptFor\(o\)/.test(compta) && /return \{ cle: tx, o, tk, recuEtat,/.test(compta), 'C1 chaque ligne d’Achats porte l’état de SON reçu (relié par SON n° : `receiptFor`)');
   dit(/useBoiteRecus\(accounts, curSub === 'achats'\)/.test(compta), 'C2 la boîte n’est lue que sur Achats (aucune lecture de plus ailleurs)');
   dit((compta.match(/<MentorRecuFiche lignes=\{lignesP\}\/>/g) || []).length === 2, 'C3 la fiche d’un achat porte le conseiller (vitrine et tableau)');
-  dit(/mentionRecu\(l\.recuEtat\)/.test(v3) && /mentionRecu\(l\.recuEtat\)/.test(tab), 'C4 la ligne dit « Pas de reçu » (vitrine, tableau, carte du téléphone)');
+  dit(/mentionRecu\(l\.recuEtat, [lt]\.t\)/.test(v3) && /mentionRecu\(l\.recuEtat, [lt]\.t\)/.test(tab), 'C4 la ligne dit « Pas de reçu » (vitrine, tableau, carte du téléphone)');
   dit(/if \(!mentionRecu\(etat\)\) return null;/.test(recuA), 'C5 le conseiller d’un achat ne se montre pas quand le reçu est là');
   dit(/if \(!r \|\| !r\.n\) return null;/.test(recuA), 'C6 le résumé ne se montre pas quand rien ne manque (il disparaît SEUL)');
   { const tous = [];

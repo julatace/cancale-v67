@@ -155,7 +155,7 @@ export async function passerUnCas({ sorte, c }, { enveloppe, appels, cle, modele
   let r;
   try {
     r = await lireParIa({ owner: uidDe(i), from: c.from, subject: c.subject, texte: c.texte, connus: {}, recuLe }, {
-      allumee: true, cle, palier: 'payant', modele, fournisseur: enveloppe, verdictsBanc: async () => VERDICTS_BANC(modele),
+      allumee: true, choixVendeur: async () => true, cle, palier: 'payant', modele, fournisseur: enveloppe, verdictsBanc: async () => VERDICTS_BANC(modele),
       lireAbonnement: async () => ({ plan: 'illimite', statut: 'active', fin_periode: FIN_PERIODE }),
       prendrePlafond: async () => ({ ok: true }), lireGabarit: async () => null, consigner: async () => {}, maintenant: () => Date.parse(recuLe),
     });

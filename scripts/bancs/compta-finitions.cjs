@@ -121,7 +121,7 @@ async function segment(pg, seg) {
   // (9 déc., v4) Les pilules de la v3 (dès 760 px, `data-arg-pilules`) et de la v4 au téléphone (Mois · Année · Déclarer) portent la même page.
   const sel = `[data-v2-argent-nav] [data-section="${seg}"]:visible, [data-arg-pages-v3] [data-section="${seg}"]:visible, [data-arg-pilules] [data-section="${seg}"]:visible`;
   // (9 déc., v4) la feuille de la question (« ⋯ ») reste ouverte après un toucher de question : on la ferme, comme Julien.
-  if (await pg.locator('[data-arg-v4-feuille]:visible').count()) { await pg.keyboard.press('Escape').catch(() => {}); await pg.waitForSelector('[data-arg-v4-feuille]', { state: 'hidden', timeout: 5000 }).catch(() => {}); await pg.waitForTimeout(400); }
+  if (await pg.locator('[data-arg-v4-feuille]:visible, [data-arg-v4-detail]:visible').count()) { await pg.keyboard.press('Escape').catch(() => {}); await pg.waitForSelector('[data-arg-v4-feuille]', { state: 'hidden', timeout: 5000 }).catch(() => {}); await pg.waitForTimeout(400); }
   await pg.waitForSelector(sel, { timeout: 40000 });
   await pg.locator(sel).first().click({ timeout: 20000 });
   await pg.waitForFunction((seg) => { const p = document.querySelector(`[data-argent-vue="${seg}"]`); return !!p && !p.hidden; }, seg, { timeout: 20000 });

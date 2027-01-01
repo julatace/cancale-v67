@@ -75,7 +75,8 @@ const sansCommentaires = (t) => t.replace(/\{\/\*[\s\S]*?\*\/\}/g, '').replace(/
   const APP = sansCommentaires(fs.readFileSync(path.join(SRC, 'App.jsx'), 'utf8'));
   const i = APP.indexOf('const bd = bandeauPrixAchat(ventesAffichees,');
   const bloc = i >= 0 ? APP.slice(i, i + 1600) : '';
-  dit(/achatConnu: \(o\) => beneficeLigneVente\(o\.price\?\.amount, effEntry\(o\), \{ annulee: false \}\)\.achat != null/.test(bloc), 'S1 N = la règle de la ligne (`beneficeLigneVente`), jamais un second calcul');
+  // (29 déc., revue Ventes n° 7) l'entrée de la LIGNE elle-même (le prix d'achat du lot, moins le remboursement lu), plus `effEntry` seul
+  dit(/achatConnu: \(o\) => beneficeLigneVente\(o\.price\?\.amount, entreeAchatNet\(entreeVenteLot\(o, effEntry\(o\)\), centimes\), \{ annulee: false \}\)\.achat != null/.test(bloc), 'S1 N = la règle de la ligne (`beneficeLigneVente` sur l’entrée de la ligne), jamais un second calcul');
   dit(/data-ventes-achats=\{`\$\{n\}\/\$\{m\}`\}/.test(bloc) && /data-ventes-achats-completer="" [^>]*onClick=\{\(\)=>setFillBuyOpen\(true\)\}/.test(bloc), 'S2 « Prix d’achat N/M · Compléter » ouvre la saisie en série');
   // (18 nov., nouveau design) la liste porte aussi ses classes du nouveau design (`className={'vrm-ventes-liste' + …}`).
   const iListe = APP.search(/<div className=(?:"vrm-ventes-liste"|\{'vrm-ventes-liste'[^}]*\}) data-fu-liste=""/);

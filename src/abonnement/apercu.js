@@ -171,7 +171,8 @@ export function marquerApercu(racine, style = (el) => { try { return getComputed
     if (lignes) {
       const id = 'a' + (++nAuto);
       lignes.forEach((r, i) => { if (rang.has(r)) visiter(r, net); else ligne(r, i, id); });
-      for (const c of el.children) if (!lignes.includes(c)) visiter(c, net);
+      const dansLaListe = new Set(lignes);   // (29 déc., revue abonnement) un Set : `includes` par enfant était quadratique
+      for (const c of el.children) if (!dansLaListe.has(c)) visiter(c, net);
       return;
     }
     if (net) { for (const c of el.children) visiter(c, true); return; }
@@ -192,12 +193,16 @@ export function marquerApercu(racine, style = (el) => { try { return getComputed
     ...Array.from(racine.querySelectorAll('[data-apercu-garde]')),
   ].filter((e) => !(e.closest && e.closest(CACHE_JAMAIS_MONTRE)));
   if (gardes.length) {
+    // (29 déc., revue abonnement) Les ancêtres de chaque garde, rangés UNE fois (avant : une recherche dans toutes les gardes pour chaque enfant
+    // de chaque ancêtre flouté — enfants × gardes × profondeur). Un enfant à garder net est une garde ou l'un de ses ancêtres.
+    const aGarder = new Set();
+    for (const g of gardes) { for (let n = g; n && n !== racine; n = n.parentElement) { if (aGarder.has(n)) break; aGarder.add(n); } }
     const deflouter = (e) => { e.removeAttribute('data-apercu-floute'); e.removeAttribute('aria-hidden'); e.removeAttribute('inert'); try { e.inert = false; } catch (_) {} rendreStyle(e); };
     for (const e of gardes) {
       let a = e.closest('[data-apercu-floute]');
       while (a && a !== racine && racine.contains(a)) {
         deflouter(a);
-        for (const c of Array.from(a.children)) if (!gardes.some((n) => c === n || c.contains(n))) flouter(c);
+        for (const c of Array.from(a.children)) if (!aGarder.has(c)) flouter(c);
         a = e.closest('[data-apercu-floute]');
       }
       if (e.hasAttribute('data-vrm-ts')) e.querySelectorAll('[data-apercu-floute]').forEach(deflouter);

@@ -11,6 +11,6 @@ export default {
   "secours.page.geste.pourquoi": "La extensión no encontró lo que esperaba en vinted.fr. En lugar de adivinar, se detiene: no sale ninguna acción durante 30 minutos. Una actualización de la extensión lo arreglará.",
   "secours.page.lecture.phrase": "Vinted cambió una página",
   "secours.page.lecture.pourquoi": "Una respuesta de Vinted ya no tiene la forma conocida. VRM guarda los últimos datos leídos, con su fecha, y no inventa nada. Nada que hacer: se reanuda solo.",
-  "secours.frein.phrase": "Vinted frena, VRM espera",
-  "secours.frein.pourquoi": "Vinted rechazó algunas peticiones. La extensión se pausó sola y se reanudará sola. No relances nada a mano: insistir alargaría la pausa.",
+  "secours.frein.phrase": "Pausa de discreción, VRM reanuda solo",
+  "secours.frein.pourquoi": "La extensión se ha pausado sola para ser discreta, tras peticiones rechazadas por Vinted. No es un bloqueo de tu cuenta: se reanudará sola. No relances nada a mano: insistir alargaría la pausa.",
 };

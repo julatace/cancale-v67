@@ -1,6 +1,15 @@
 // en · « Brancher VRM » : un seul parcours, un seul état (1er déc., lot brancher-vrm) — src/brancher/
 export default {
-  "br.titre": "Connect VRM",
+  "br.titre": "VRM extension",
+  "tb.titre": "Three steps, just once.",
+  "tb.t1": "Add VRM to your browser",
+  "tb.d1": "Unzip the folder, then add it on the extensions page.",
+  "tb.d1.boutique": "One click in the store and it’s added.",
+  "tb.d1.ailleurs": "From your computer: that’s where the extension goes.",
+  "tb.t2": "Open Vinted",
+  "tb.d2": "Signed in to your account, as usual.",
+  "tb.t3": "Your sales show up here",
+  "tb.d3": "VRM reads them by itself, on computer and phone.",
   "br.details": "Details",
   "br.e.pret": "Ready",
   "br.pas.installer": "Extension",
@@ -15,7 +24,7 @@ export default {
   "br.g.passu.comptes": "Your accounts",
   "br.g.af.installer.installer": "Install the extension",
   "br.g.af.installer.mettre-a-jour": "Update it",
-  "br.g.af.installer.extensions": "One extension only",
+  "br.g.af.installer.extensions": "Keep only one extension",
   "br.g.af.installer.ordinateur": "On your computer",
   "br.g.af.installer.maj-ordinateur": "Update it on the computer",
   "br.g.af.installer.attend": "Install the extension",
@@ -177,4 +186,5 @@ export default {
   "br.s.comptes.lecture-comptes": "The reading didn’t finish",
   "br.s.serveur.arret": "A profile is stopped",
   "br.s.serveur.presences": "Profiles not read",
+  "br.g.af.installer.relancer": "Restart the extension",
 };

@@ -143,7 +143,7 @@ export function apercuCarte({ prefs, capture, vue, dressing, garde = () => null,
     const ident = brute ? identiteDirecteFavori(brute, uidCompte, capture.domain) : null;
     return { acheteurId: ident && String(ident.itemId) === String(itemId) ? String(ident.recipientId) : '', pseudo: pseudoFavori(l) };
   };
-  const ligneTous = (l, itemId, it, prix, e, raison, prixOffre, exclu = false) => {
+  const ligneTous = (l, itemId, it, prix, e, raison, prixOffre, exclu = false, aConfirmer = false) => {
     if (tous.length >= FAVORIS_CARTE_TOUS) return;
     const pseudo = pseudoFavori(l), titre = titreItem(it) || titreNotification(l.body);
     const photoIt = it && it.photo && typeof it.photo.url === 'string' && PHOTO_VINTED.test(it.photo.url) ? it.photo.url : '';
@@ -156,7 +156,7 @@ export function apercuCarte({ prefs, capture, vue, dressing, garde = () => null,
     const brute = brutes.get(String(l.id));
     const ident = brute ? identiteDirecteFavori(brute, uidCompte, capture.domain) : null;
     const acheteurId = ident && String(ident.itemId) === String(itemId) ? String(ident.recipientId) : '';
-    tous.push({ id: String(l.id), itemId: String(itemId), ...(/^[1-9]\d{0,19}$/.test(acheteurId) ? { acheteurId } : {}), pseudo, titre, prix, ...(exclu ? { exclu: true } : {}), ...ficheDressing(it), date: typeof l.date === 'string' ? l.date : null, photo: l.photo || photoIt || '',
+    tous.push({ id: String(l.id), itemId: String(itemId), ...(/^[1-9]\d{0,19}$/.test(acheteurId) ? { acheteurId } : {}), pseudo, titre, prix, ...(exclu ? { exclu: true } : {}), ...(aConfirmer ? { aConfirmer: true } : {}), ...ficheDressing(it), date: typeof l.date === 'string' ? l.date : null, photo: l.photo || photoIt || '',
       envoi: e.code, ...(e.code === 'envoye' && e.offre ? { offreFaite: true } : {}), ...(e.code === 'pas_envoye' && e.raison ? { raisonEnvoi: String(e.raison) } : {}), ...(e.code === 'a_envoyer' && e.dernier ? { pasEnvoye: String(e.dernier) } : {}), ...(raison ? { raison } : {}), cochable,
       ...(cochable && offre && prixOffre != null ? { offre: Number(prixOffre) } : {}),
       ...(cochable && textes++ < FAVORIS_CARTE_TEXTES ? { texte: personnaliserMessageFavori(prefs.message, pseudo, () => 0, { article: titre, prix: prixOffre != null ? Number(prixOffre) : prix }).slice(0, FAVORIS_CARTE_TEXTE) } : {}) });
@@ -170,23 +170,26 @@ export function apercuCarte({ prefs, capture, vue, dressing, garde = () => null,
     const e = etatFavori({ job: statut(l), journal: parNotif.get(String(l.id)) || [], vendue: annonce === 'vendue' });
     if (annonce) { retires++; if (e.code === 'a_envoyer') ecartes++; continue; }   // vendue, réservée, en pause, fermée, absente du dressing
     const it = items.get(String(itemId)), prix = prixItem(it);
+    // 29 déc. (« les données doivent être sûres à 100 % ») : dernier dressing PAS SÛR (absent, de plus de 24 h ou partiel) ⇒ « à confirmer »
+    //    (jamais « en ligne » deviné, jamais cachée : l'extension relit l'annonce à l'envoi, et l'app ne la coche jamais d'office).
+    const aConf = !dressingSur;   // dressing absent, de plus de 24 h ou partiel : l'état « en ligne » de CETTE annonce n'est pas sûr
     // (28 déc., lot exclus) Un membre de SA liste d'exclusion : « Exclu » (pas « En file »), jamais cochable, hors de « à envoyer ».
     //    Un message déjà envoyé reste « envoyé » (c'est arrivé). La liste pas relue ⇒ rien n'est cochable (`exclusion_pas_sue`).
     if (exclus !== undefined && e.code !== 'envoye') {
       const { acheteurId: aid, pseudo: ps } = qui(l, itemId);
       const ex = exclus === null ? null : membreVintedExclu(exclus, uidCompte, aid, ps);
-      if (ex === true) { nExclus++; if (aid && pseudosSansNumero(exclus).has(pseudoVinted(ps))) resoudre.push({ pseudo: pseudoVinted(ps), id: aid }); ligneTous(l, itemId, it, prix, e, 'exclu', null, true); continue; }
-      if (exclus === null && e.code === 'a_envoyer') { ligneTous(l, itemId, it, prix, e, 'exclusion_pas_sue', null); continue; }
+      if (ex === true) { nExclus++; if (aid && pseudosSansNumero(exclus).has(pseudoVinted(ps))) resoudre.push({ pseudo: pseudoVinted(ps), id: aid }); ligneTous(l, itemId, it, prix, e, 'exclu', null, true, aConf); continue; }
+      if (exclus === null && e.code === 'a_envoyer') { ligneTous(l, itemId, it, prix, e, 'exclusion_pas_sue', null, false, aConf); continue; }
     }
-    if (e.code !== 'a_envoyer') { ligneTous(l, itemId, it, prix, e, '', null); continue; }   // envoyé, en cours, à vérifier, pas envoyé : jamais reproposé
+    if (e.code !== 'a_envoyer') { ligneTous(l, itemId, it, prix, e, '', null, false, aConf); continue; }   // envoyé, en cours, à vérifier, pas envoyé : jamais reproposé
     // Une offre demandée dont le prix ne se calcule pas : le favori ne partirait pas
     // (l'extension le refuse, `offre_prix_inconnu`) — il n'est pas proposé.
     //    5.455.6 : un prix pas connu ici n'écarte plus rien — l'extension le lit À L'ENVOI (transaction, article, page).
     const prixOffre = offre && prix != null ? prixOffreFavori(prix, offre) : null;
     // 5.455.6 : `prouve` rend true, ou la raison (« sans_acheteur » : la notification ne porte pas de personne).
-    { const p = prouve(String(l.id)); if (p !== true) { nonProuves++; ligneTous(l, itemId, it, prix, e, p === 'sans_acheteur' ? 'sans_acheteur' : 'non_prouve', null); continue; } }
+    { const p = prouve(String(l.id)); if (p !== true) { nonProuves++; ligneTous(l, itemId, it, prix, e, p === 'sans_acheteur' ? 'sans_acheteur' : 'non_prouve', null, false, aConf); continue; } }
     prets.push({ l, itemId, it, prix, prixOffre });
-    ligneTous(l, itemId, it, prix, e, '', prixOffre);
+    ligneTous(l, itemId, it, prix, e, '', prixOffre, false, aConf);
   }
   const versions = 1 + (Array.isArray(prefs.variantes) ? prefs.variantes.length : 0);
   const liste = prets.slice(0, FAVORIS_CARTE_MAX).map(({ l, itemId, it, prix, prixOffre }) => {

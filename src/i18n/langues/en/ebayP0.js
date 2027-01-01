@@ -4,7 +4,7 @@ export default {
   "ebp0.etat.choisir": "Choose the condition",
   "ebp0.etat.manque": "Choose the item's condition.",
   "ebp0.gerer.chercher": "No. or title",
-  "ebp0.gerer.compte": "{vues} of {n} listings",
+  "ebp0.gerer.compte": {"one": "{vues} of {n} listing", "other": "{vues} of {n} listings"},
   "ebp0.gerer.rien": "No listing found.",
   "ebp0.gerer.suite": "Show {n} more",
   "ebp0.hors.titre": "eBay penalises these words",

@@ -138,7 +138,21 @@ export const HORS_EURO = /^(devise|autre devise)\b/i;
 // (27 nov.) `releve` : les lignes de `vrm_stats_ventes` (null = pas lu : prix de vente, achat, bénéfice « — » ;
 // non passé : pas de colonnes de détail) ; `achatsRef` : des lignes du registre des achats (les périodes utiles)
 // pour la référence d'achat d'une vente.
-export function donneesExportComptable({ periode, recettes = null, achats = null, ligne = null, regime = null, taux = null, montantPeriode, aPayer, libelleRegime = (r) => String(r || ''), entreprise = null, maintenant = Date.now(), factures = null, compta, releve, achatsRef = null } = {}) {
+// (31 déc., cotisations 2027) Ce que Vinted ou eBay a déjà prélevé sur la période (`precompte` : `resteDePeriode`, src/urssafPrecompte.js) :
+// la cotisation reste entière (une charge), dite avec la part déjà payée et ce qui reste à payer. null ⇒ rien de prélevé, rien d'écrit.
+export function preleveDit(precompte, aPayer, taux) {
+  if (!precompte || !precompte.concerne || !(precompte.couvertC > 0) || precompte.etat === 'encours' || precompte.etat === 'incoherent' || typeof aPayer !== 'function') return null;
+  return { lu: precompte.dejaPayeC == null ? null : precompte.dejaPayeC / 100, estime: precompte.estimeC == null ? null : precompte.estimeC / 100, reste: aPayer(precompte.resteC / 100, taux), auMoins: precompte.aVerifierC > 0 };
+}
+export function lignesPreleve(p) {
+  if (!p) return [];
+  const L = [];
+  if (p.lu != null) L.push(['Déjà prélevé par les plateformes', eurosTexte(p.lu), 'preleve']);
+  if (p.estime == null || p.estime > 0) L.push(['Déjà prélevé par les plateformes (estimé)', p.estime == null ? '—' : eurosTexte(p.estime), 'preleve-estime']);
+  L.push(['Reste à payer toi-même (estimé)', `${p.auMoins ? 'au moins ' : ''}${eurosTexte(p.reste)}`, 'reste-a-payer']);
+  return L;
+}
+export function donneesExportComptable({ periode, recettes = null, achats = null, ligne = null, regime = null, taux = null, montantPeriode, aPayer, libelleRegime = (r) => String(r || ''), entreprise = null, maintenant = Date.now(), factures = null, compta, releve, achatsRef = null, precompte = null } = {}) {
   if (!PERIODE_OK.test(String(periode || ''))) return null;
   const bornes = bornesPeriode(periode);
   const ymNow = moisParis(maintenant);   // (11 nov.) mois de PARIS
@@ -205,7 +219,7 @@ export function donneesExportComptable({ periode, recettes = null, achats = null
     periode: String(periode), libelle: libellePeriode(periode), etabliLe: jourFr(maintenant),
     entreprise: entreprise && String(entreprise.nom || '').trim() ? { nom: String(entreprise.nom).trim(), siret: String(entreprise.siret || '').trim() } : null,
     regime: regime == null ? null : regime, regimeTexte: libelleRegime(regime), taux: micro ? taux : null, raisonUrssaf: raisonUrssaf(regime),
-    caParMois, caDeclare, partielCa, urssaf, ligneLue: !!lu,
+    caParMois, caDeclare, partielCa, urssaf, ligneLue: !!lu, preleve: micro ? preleveDit(precompte, aPayer, taux) : null,
     ventes, nVentes: ventes ? ventes.length : null, totalVentes: recettes ? recettes.total : null, ventesCompletes: recettes ? recettes.complet : false, manqueVentes: recettes ? recettes.manque : [],
     sansMontantVentes: recettes ? recettes.sansMontant - recettes.lignes.filter(estHorsEuro).length : 0,
     horsEuro, nHorsEuro: horsEuro ? horsEuro.length : null,
@@ -295,7 +309,7 @@ export function resumeExport(d) {
   L.push(['Ventes reçues sur la période', d.nVentes == null ? '—' : String(d.nVentes), 'n-ventes']);
   L.push(['Montant reçu de ces ventes', d.totalVentes == null ? '—' : `${d.ventesCompletes ? '' : 'au moins '}${eurosTexte(d.totalVentes)}`, 'total-ventes']);
   L.push(['CA déclaré (au jour où l’argent est reçu)', d.caDeclare == null ? '—' : `${d.partielCa ? 'au moins ' : ''}${eurosTexte(d.caDeclare)}`, 'ca']);
-  if (d.regime === 'micro') L.push([`URSSAF à payer (${String(d.taux).replace('.', ',')} %)`, d.urssaf == null ? '—' : `${d.partielCa ? 'au moins ' : ''}${eurosTexte(d.urssaf)}`, 'urssaf']);
+  if (d.regime === 'micro') L.push([`URSSAF à payer (${String(d.taux).replace('.', ',')} %)`, d.urssaf == null ? '—' : `${d.partielCa ? 'au moins ' : ''}${eurosTexte(d.urssaf)}`, 'urssaf'], ...lignesPreleve(d.preleve));
   else L.push(['URSSAF', 'non calculée', 'urssaf']);
   // (27 nov.) Le bénéfice des ventes listées (avant URSSAF et dépenses), sa couverture À CÔTÉ.
   if (d.detaille) L.push(['Bénéfice de ces ventes (avant URSSAF et dépenses)', d.beneficeVentes == null ? '—' : `${eurosTexte(d.beneficeVentes)}${d.nBenefice < d.nVentes ? ` · ${d.nBenefice} sur ${d.nVentes}` : ''}`, 'benefice']);

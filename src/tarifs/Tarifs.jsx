@@ -115,7 +115,7 @@ export default function Tarifs() {
         <section className="vt-offres" data-offres-vitrine="" data-offres-v3-page="" aria-label={tr('tarifs.offres.titre')}>
           {/* (24 déc., nouveau-client D3) Le lien d'une offre porte SON offre (`?offre=<cle>`) : captée à l'inscription
               (src/abonnement/ouvrirOffres.js `capterOffreDeLAdresse`), l'écran des offres s'ouvre ensuite sur la bonne. */}
-          <OffresV3 niveau={1} parrain="/?inscription" lien={(offre) => (connecte ? LIEN_GERER : '/?inscription' + (offre && offre !== 'gratuit' ? '&offre=' + offre : ''))} bientot={() => false}
+          <OffresV3 niveau={1} parrain="/?inscription" lien={(offre) => (connecte ? LIEN_GERER : '/?inscription') + (offre && offre !== 'gratuit' ? '&offre=' + offre : '')} bientot={() => false}
             avant={<>
               {/* (23 déc., Julien : « Oui ») Le prix gelé : vrai techniquement (l'abonnement garde SON prix Stripe ; CGV §2). */}
               <p className="vt-ligne-etat" data-prix-gele="" data-prix-garanti={garanti ? '' : undefined}>{garanti ? tr('tarifs.prixGaranti') : tr('tarifs.prixGele')}</p>

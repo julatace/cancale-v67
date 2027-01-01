@@ -53,7 +53,7 @@ import { serieJours, serieMois, herosBenefice, annuleesPeriode } from '../argent
 import { jourVente } from '../ventesJours.js';
 import { useModaleAccessible } from '../natif/modaleAccessible.js';
 import { cascadeDe } from '../argent/reste.js';
-import { listeVendu, listeRecu, parJour, parMois, sommeC } from '../argent/quatre.js';
+import { listeVendu, listeRecu, parJour, parMois, sommeC, nombreSousMontant } from '../argent/quatre.js';
 import { CLE_COTE, coteValide, duCote, sitesDe, choixCotes, beneficeDuCote } from '../argent/cote.js';   // (28 déc.) un côté Vinted, un côté eBay, les deux
 import { lireLocal, ecrireLocal } from '../stockageSur.js';
 import { heureLue, Plus } from '../argent/QuatreCarres.jsx';
@@ -112,12 +112,14 @@ import { useArgentLarge } from '../natif/ecrans/argentQuestion.js';
 import { ArgentARevenirTuile, usePubARevenir } from '../natif/ecrans/ArgentARevenir.jsx';   // (1er déc., achats-suivi-complet)
 import { JaugesSeuils, AVenirCartes } from '../natif/ecrans/ArgentVisuel.jsx';   // (24 nov., visuel-argent) seuils en jauges, à venir en cartes
 import { useObjectifMois } from '../App.jsx';
-import { CartePrecompte, usePrecompte } from '../UrssafPrecompte.jsx';   // (22 déc.) cotisations prélevées par eBay (comptes pro)
-import { precomptePour, partageMois } from '../urssafPrecompte.js';
+import { usePrecompte } from '../UrssafPrecompte.jsx';
+import { EcranCotisations, TeteCotisations } from '../declare/EcranCotisations.jsx';   // (22 déc.) cotisations prélevées par eBay (comptes pro)
+import { precomptePour, partageMois, entreeDuMois, apresCotisations, montantHorsPrecompte, montantAComparer } from '../urssafPrecompte.js';
+import { montantAPayerUrssaf, ctxPrecompte } from '../App.jsx';
+import { preleveDit } from '../exportComptable.js';
 import ObjectifDuMois from './ObjectifDuMois.jsx';   // (5 déc.) l'objectif du mois se règle dans Mois (plus dans Statistiques)
 import { progressionObjectif } from '../objectifMois.js';
 import { valeurObjectif, valeurObjectifMois } from '../design/carteChiffres.js';
-import { memeMomentMoisAvant } from '../argentComparaison.js';   // (5 déc.) le même moment du mois d'avant
 import { useOrdinateur, Carte as NCarte, Rangee as NRangee, Bouton as NBouton, Feuille as NFeuille } from '../natif/index.js';
 import * as Natif from '../natif/index.js';   // (14 déc., finition-vieux-ecrans) le Catalogue aux composants natifs
 import { Reforme } from '../facturx/FacturesRecuesCarte.jsx';   // (2 déc., lot argent-v2) « En savoir plus » de la feuille Facturation électronique
@@ -182,7 +184,7 @@ function RevisionMoisCompta({ onNav, ouvrirRepli }) {
   const [ym, setYm] = React.useState(() => moisPrecedent());
   const R = React.useMemo(() => revisionMois({ releve: !pret ? undefined : (releve && Array.isArray(releve.l) ? releve.l : null), ym }), [releve, pret, ym]);
   const P = portesMoisBoucle({ onNav, ouvrirRepli });
-  return <RevisionMoisCarte R={R} mois={moisRevision()} ym={ym} setYm={setYm} portes={{ achat: P.prix, versement: P.adater, relier: () => onNav && onNav('cat_ventes') }}/>;
+  return <RevisionMoisCarte R={R} mois={moisRevision()} ym={ym} setYm={setYm} portes={{ achat: P.prix, versement: P.adater, relier: () => onNav && onNav('ventes') }}/>;
 }
 import ClotureAnnee from '../ClotureAnnee.jsx';   // (11 nov.) « Clôturer l'année »
 import { DEMANDE_INVENTAIRE_ANNUEL } from '../inventaireAnnuel.js';
@@ -263,9 +265,12 @@ const periodesUrssaf = (freq, now = new Date()) => {
 //   `paye`    = les cotisations qu'il a PAYÉES (facultatif, ajouté le 29 oct.).
 // ⚠️ `montant` n'est PAS un paiement (le formulaire du rapport le dit : « montant
 // de ta déclaration ») — la première version du suivi l'affichait « payé ».
-const caDeclareDe = (d) => (d && d.montant != null && isFinite(Number(d.montant))) ? Number(d.montant) : (Number(d && d.ca) || 0);
+// (29 déc., revue argent-declarer) Sans montant tapé : ce qui a été DÉCLARÉ est le reste après le précompte (`montantAComparer`, la règle
+// du registre), plus le CA brut noté. `precompteNote` : la part déjà déclarée par la plateforme, rangée avec la déclaration (centimes).
+const caDeclareDe = (d) => (d && d.montant != null && isFinite(Number(d.montant))) ? Number(d.montant) : (d ? montantAComparer(d) || 0 : 0);
+const precompteNoteC = (d) => (d && d.precompte && typeof d.precompte === 'object' ? Math.round((Number(d.precompte.couvert) || 0) * 100) + Math.round((Number(d.precompte.aVerifier) || 0) * 100) : 0);
 // ⟦← App.jsx #11⟧
-const suiviUrssaf = ({ freq, now = new Date(), declare, ligne, taux = tauxUrssaf() } = {}) => {
+const suiviUrssaf = ({ freq, now = new Date(), declare, ligne, taux = tauxUrssaf(), precompte = null } = {}) => {
   if (!declare || typeof declare !== 'object' || Array.isArray(declare)) return null;
   const aujourdhui = _startOfDay(now);
   const r2 = (x) => Math.round(x * 100) / 100;
@@ -276,7 +281,8 @@ const suiviUrssaf = ({ freq, now = new Date(), declare, ligne, taux = tauxUrssaf
     const finie = aujourdhui > _startOfDay(p.periodEnd);
     const etat = notes.length === yms.length ? 'declaree' : !finie ? 'en_cours' : aujourdhui > _startOfDay(p.dueDate) ? 'en_retard' : 'a_declarer';
     const joursRestants = Math.round((_startOfDay(p.dueDate) - aujourdhui) / 86400000);
-    const calc = montantPeriodeUrssaf(p, ligne, taux);
+    const plein = montantPeriodeUrssaf(p, ligne, taux);
+    const calc = montantHorsPrecompte({ montant: plein, precompte: precompte ? precompte(yms) : null, payer: aPayerUrssaf, taux: typeof taux === 'function' ? taux(yms[0]) : taux });   // (31 déc.) sans ce que Vinted ou eBay a déjà déclaré
     let caDecl = null, caTape = false, paye = null, aPayerDecl = null, at = 0, regle = null;
     const aCompleter = [];   // mois notés sans le CA tapé ou sans les cotisations payées
     if (notes.length) {
@@ -291,7 +297,11 @@ const suiviUrssaf = ({ freq, now = new Date(), declare, ligne, taux = tauxUrssaf
     }
     // L'écart ne se juge que sur une période ENTIÈREMENT notée et un chiffre de
     // VRM complet (« au moins » ne prouve aucun écart). Sous 1 € : 0 (arrondis).
-    const brut = etat === 'declaree' && calc.ca != null && !calc.partiel ? r2(calc.ca - caDecl) : null;
+    // (29 déc., revue) Le montant tapé est le RESTE après le précompte eBay (22 déc.) : le CA de VRM se compare donc sans la part que la
+    // plateforme a déjà déclarée (rangée avec chaque mois noté). Sans ce retrait, un compte PRO voyait un « écart » égal au précompte.
+    // (31 déc.) Ce que `calc` a DÉJÀ retiré (la règle 2027) ne se retire pas une seconde fois : seulement ce qui manque encore.
+    const precC = Math.max(0, notes.reduce((t, ym) => t + precompteNoteC(declare[ym]), 0) - (plein.ca != null && calc.ca != null ? Math.round((plein.ca - calc.ca) * 100) : 0));
+    const brut = etat === 'declaree' && calc.ca != null && !calc.partiel ? r2((Math.round(calc.ca * 100) - precC) / 100 - caDecl) : null;
     const ecart = brut == null ? null : (Math.abs(brut) >= 1 ? brut : 0);
     // Une période finie sans rien (aucune vente comptée, rien noté) ne s'affiche pas.
     if (!notes.length && finie && calc.ca === 0 && !calc.partiel) continue;
@@ -1035,8 +1045,9 @@ function Invoices({invoices,setInvoices,catalog,sales,invoiceSettings,setInvoice
     if(!await askConfirm(msg)) return;
     // Son numéro reste PRIS : la suivante ne le reprendra jamais (un avoir corrige une facture).
     if(inv&&inv.number) save('vrm_factures_pris', noterNumeroPris(load('vrm_factures_pris', {}), inv.number, inv.entrepriseId||firstEntId));
-    const u=invoices.filter(i=>i.id!==id);
-    setInvoices(u); save('vinted_invoices',u);
+    // (29 déc., revue argent-declarer) Après l'attente de la confirmation, la liste COURANTE (le nuage a pu poser une facture d'un autre
+    // appareil pendant ce temps) — jamais celle capturée avant l'`await`.
+    setInvoices((prev)=>{ const u=(Array.isArray(prev)?prev:[]).filter(i=>i.id!==id); save('vinted_invoices',u); return u; });
   };
   
   // (12 nov., revue fin) Le numéro est RÉSERVÉ en base (comparer-et-échanger, src/factureNumeroCas.js) :
@@ -1061,8 +1072,8 @@ function Invoices({invoices,setInvoices,catalog,sales,invoiceSettings,setInvoice
       createdAt:new Date().toISOString(),
     };
     save('vrm_factures_pris', noterNumeroPris(load('vrm_factures_pris', {}), newInvoice.number, newInvoice.entrepriseId));
-    const u=[newInvoice,...invoices];
-    setInvoices(u); save('vinted_invoices',u);
+    // (29 déc., revue) Repartir de la liste COURANTE après la réservation (aller-retour réseau), pas de celle d'avant l'`await`.
+    setInvoices((prev)=>{ const u=[newInvoice,...(Array.isArray(prev)?prev:[])]; save('vinted_invoices',u); return u; });
     setShowForm(false);
   };
   
@@ -1367,8 +1378,10 @@ function InvoiceForm({onClose,onSave,nextNumber,catalog}) {
     onSave({...data,sellPrice:prixLu.toFixed(2)});
   };
   
-  return (
-    <div ref={refModale} role="dialog" aria-modal="true" aria-label={tr('compta.nouvelleFacture2')} style={{position:'fixed',inset:0,background:'rgba(0,0,0,0.8)',zIndex:999,display:'flex',alignItems:'center',justifyContent:'center',padding:16}}
+  // (29 déc., revue argent-declarer) Par un PORTAIL, au-dessus des feuilles (19000) : ouverte depuis « Factures reçues » (une NFeuille),
+  // elle restait dessous (zIndex 999, §7 « les feuilles et confirmations passent par un portail »).
+  return createPortal((
+    <div ref={refModale} role="dialog" aria-modal="true" aria-label={tr('compta.nouvelleFacture2')} style={{position:'fixed',inset:0,background:'rgba(0,0,0,0.8)',zIndex:Z_REGISTRES,display:'flex',alignItems:'center',justifyContent:'center',padding:16}}
       onClick={onClose}>
       <FermeAuRetour fermer={onClose}/>
       <div onClick={e=>e.stopPropagation()} style={{background:C.card,border:`1px solid ${C.border}`,borderRadius:12,padding:20,maxWidth:480,width:'100%',maxHeight:'90vh',overflowY:'auto'}}>
@@ -1424,7 +1437,7 @@ function InvoiceForm({onClose,onSave,nextNumber,catalog}) {
         </div>
       </div>
     </div>
-  );
+  ), document.body);
 }
 
 // Réglages personnalisables
@@ -1445,8 +1458,10 @@ function InvoiceSettings({settings,setSettings,entreprises,setEntreprises,active
   const addEnt=()=>{ const id='ent_'+Date.now(); const blank={id,companyName:'',companyType:'Entrepreneur individuel',companyAddress:'',siret:'',tvaMention:'TVA non applicable, art. 293 B du CGI',footer:'Merci pour votre achat !'}; const next=[...list,blank]; setEntreprises(next); setSel(id); setData(blank); };
   const delEnt=()=>{ if(list.length<=1) return; const next=list.filter(e=>e.id!==sel); const newActive=(activeEnt===sel)?next[0].id:activeEnt; persist(next,newActive); const nsel=next[0].id; setSel(nsel); setData(next[0]); };
   const makeActive=()=>{ const next=list.map(e=>e.id===sel?{...e,...data,id:sel}:e); persist(next,sel); };
-  return (
-    <div ref={refModale} role="dialog" aria-modal="true" aria-label={tr('compta.reglagesFactures2')} style={{position:'fixed',inset:0,background:'rgba(0,0,0,0.8)',zIndex:999,display:'flex',alignItems:'center',justifyContent:'center',padding:16}} onClick={onClose}>
+  // (29 déc., revue argent-declarer) Par un PORTAIL, au-dessus des feuilles (19000) : ouverte depuis « Factures reçues » (une NFeuille),
+  // elle restait dessous (zIndex 999, §7 « les feuilles et confirmations passent par un portail »).
+  return createPortal((
+    <div ref={refModale} role="dialog" aria-modal="true" aria-label={tr('compta.reglagesFactures2')} style={{position:'fixed',inset:0,background:'rgba(0,0,0,0.8)',zIndex:Z_REGISTRES,display:'flex',alignItems:'center',justifyContent:'center',padding:16}} onClick={onClose}>
       <FermeAuRetour fermer={onClose}/>
       <div onClick={e=>e.stopPropagation()} style={{background:C.card,border:`1px solid ${C.border}`,borderRadius:12,padding:20,maxWidth:480,width:'100%',maxHeight:'90vh',overflowY:'auto'}}>
         <div style={{display:'flex',alignItems:'center',justifyContent:'space-between',marginBottom:14}}>
@@ -1483,7 +1498,7 @@ function InvoiceSettings({settings,setSettings,entreprises,setEntreprises,active
         </div>
       </div>
     </div>
-  );
+  ), document.body);
 }
 
 // Helper pour les champs du formulaire
@@ -1782,11 +1797,11 @@ function CaParPeriodeCarte({ lbcVentes, lbcCoqueLu, ebayCommandes, panelOff, acc
   const montant = (x) => x == null ? '—' : fmt(x.eur);
   // (2 nov.) « Au moins 0,00 € » ne se dit jamais (§5) : un minimum nul s'écrit « — ».
   const minNul = (x, k) => (partiel || (k === 'recu' && recuMin)) && x != null && !(Number(x.eur) > 0);
-  const nb = (x) => x == null ? '' : `${x.n} vente${x.n > 1 ? 's' : ''}`;
+  const nb = (x) => x == null ? '' : tr('q4.nVentes', { n: x.n });   // (29 déc., revue argent-resume n° 16) traduits, pluriel compris
   const COLS = [
-    ['vendu', 'Vendu', 'au jour de la vente, en cours comprises'],
-    ['finalise', 'Finalisé', 'ventes finalisées, au jour de la vente'],
-    ['recu', 'Reçu', versements === undefined ? 'dates de réception en lecture…' : versements === null ? 'dates de réception illisibles' : "au jour où l'argent est reçu"],
+    ['vendu', tr('rvr.ca.vendu'), tr('rvr.ca.venduSous')],
+    ['finalise', tr('rvr.ca.finalise'), tr('rvr.ca.finaliseSous')],
+    ['recu', tr('rvr.ca.recu'), versements === undefined ? tr('rvr.ca.recuLecture') : versements === null ? tr('rvr.ca.recuIllisible') : tr('rvr.ca.recuSous')],
   ];
   return (
     <Card style={{ padding: 0, overflow: 'hidden' }}>
@@ -2412,6 +2427,7 @@ function ExportComptableCorps({ lbcVentes, lbcCoqueLu, ebayCommandes, panelOff, 
   const { calc, versements } = useDeclarablesCompta({ lbcVentes, lbcCoqueLu, ebayCommandes, panelOff, accounts });
   const ventesVcER = useVentesVestiaire();
   const ligne = useLigneUrssaf();
+  const PCx = usePrecompte();   // (31 déc.) ce que les plateformes ont déjà prélevé sur la période
   const regime = useRegimeFiscal();
   // (11 nov.) Défaut : le dernier mois BOUCLÉ ; changer de type choisit la dernière période bouclée.
   // (11 nov.) « Clôturer l'année » → l'export s'ouvre sur l'année demandée (`anneeVoulue`).
@@ -2448,8 +2464,8 @@ function ExportComptableCorps({ lbcVentes, lbcCoqueLu, ebayCommandes, panelOff, 
     // illisible ⇒ null (« dépenses pas lues », jamais 0). Jamais notée ⇒ {} (lue : aucune dépense).
     let compta = null;
     try { const c = load('vrm_compta', null); compta = c == null ? {} : (typeof c === 'object' && !Array.isArray(c) ? c : null); } catch (_) { compta = null; }
-    return donneesExportComptable({ periode, recettes, achats: registre, ligne, regime, taux: tauxUrssaf(moisDePeriode(periode)[0]), montantPeriode: montantPeriodeUrssaf, aPayer: aPayerUrssaf, libelleRegime, factures: facturesJointes, compta, releve: releveV && Array.isArray(releveV.l) ? releveV.l : null, achatsRef });
-  }, [pret, calc, periode, versements, lbcVentes, ebayCommandes, ventesVcER, achats, recus, panelOff, ligne, regime, facturesJointes, releveV]);
+    return donneesExportComptable({ periode, recettes, achats: registre, ligne, regime, taux: tauxUrssaf(moisDePeriode(periode)[0]), montantPeriode: montantPeriodeUrssaf, aPayer: aPayerUrssaf, libelleRegime, factures: facturesJointes, compta, releve: releveV && Array.isArray(releveV.l) ? releveV.l : null, achatsRef, precompte: precomptePour({ ligne, ...PCx.ctx })(moisDePeriode(periode)) });
+  }, [PCx.ctx, pret, calc, periode, versements, lbcVentes, ebayCommandes, ventesVcER, achats, recus, panelOff, ligne, regime, facturesJointes, releveV]);
   const [enCours, setEnCours] = React.useState('');
   const telecharger = async (forme) => {
     if (!D || enCours) return;
@@ -2569,7 +2585,7 @@ function ExportUrssafCorps({ lbcVentes, lbcCoqueLu, ebayCommandes, panelOff, acc
     const recettes = calc.etat === 'lu' ? recettesDe({ calc, periode, versements, lbcVentes, ebayCommandes, ventesVcER }) : null;
     const D = donneesExportComptable({ periode, recettes, achats: null, ligne, regime, taux: tauxUrssaf(moisDePeriode(periode)[0]), montantPeriode: montantPeriodeUrssaf, aPayer: aPayerUrssaf, libelleRegime });
     const an = Number(periode.slice(0, 4));
-    const precompte = precomptePour({ ligne, types: PC.types, typesVinted: PC.typesVinted, releve: PC.releve })(moisDePeriode(periode));
+    const precompte = precomptePour({ ligne, ...PC.ctx })(moisDePeriode(periode));
     return donneesExportUrssaf(D, { rythme, caAn: caAnneeLigne(ligne, an), seuils: seuilsDe(an), dac7: dac7ParPlateforme({ ligne, annee: an }), precompte, aPayer: aPayerUrssaf });
   }, [calc, regime, ligne, rythme, periode, versements, lbcVentes, ebayCommandes, ventesVcER, PC]);
   const [enCours, setEnCours] = React.useState('');
@@ -3071,7 +3087,7 @@ function StatutFiscal({ liveStats, onNav, partie = 'declarer' }) {
   if (partie === 'suivi') {
     if (regime !== 'micro') return null;
     return (<>
-      <ComptaRepli id="compta-suivi" titre={tr('compta.declarationsUrssaf')} resume="Ce que tu as déclaré et payé, période par période">
+      <ComptaRepli id="compta-suivi" titre={tr('compta.declarationsUrssaf')} resume={tr('rvr.rep.suivi')}>
         <SuiviUrssaf onNav={onNav} sansTitre />
       </ComptaRepli>
       <MicroEntreprise taux={taux} poserTaux={(o) => poserTaux(o)} officiel={officiel} vlTaux={vl} acreTaux={acre} activite={activite} />
@@ -3538,9 +3554,10 @@ function SuiviUrssaf({ onNav, sansTitre = false }) {
   const [regLu, regPret] = useLigneSynchro('vrm_urssaf_declare', lireDeclarations);
   // Son rythme : synchronisé (§5.49) et suivi s'il le change ailleurs.
   const freq = useFreqUrssaf();
+  const PCs = usePrecompte();
   const [ouvert, setOuvert] = React.useState(false);
   const [edit, setEdit] = React.useState(null);   // { ym, montant, paye, erreur? }
-  const suivi = React.useMemo(() => regPret ? suiviUrssaf({ freq, declare: regLu, ligne: v }) : undefined, [regPret, regLu, v, freq]);
+  const suivi = React.useMemo(() => regPret ? suiviUrssaf({ freq, declare: regLu, ligne: v, precompte: precomptePour({ ligne: v, ...PCs.ctx }) }) : undefined, [regPret, regLu, v, freq, PCs.ctx]);
   const eur = (n) => n == null ? '—' : `${Number(n).toFixed(2).replace('.', ',').replace(/\B(?=(\d{3})+(?!\d))/g, ' ')} €`;
   const jour = (d) => new Date(d).toLocaleDateString(localeCourante(), { day: 'numeric', month: 'short', year: 'numeric' });
   const nomMois = (ym) => MOIS_NOMS_FR[Number(String(ym).slice(5)) - 1];
@@ -3675,7 +3692,7 @@ function CarteUrssafMois({ liveStats, onNav }) {
   // (22 déc.) LE PRÉCOMPTE (src/urssafPrecompte.js), lu AVANT sa première lecture (audit-tdz).
   const PC = usePrecompte();
   // (22 déc.) Mois en cours avec un compte eBay PRO : à mettre de côté sur le RESTE seulement (`partageMois`) ; en lecture ⇒ « — ».
-  const pcMois = eCour ? partageMois({ entree: eCour, types: PC.types, typesVinted: PC.typesVinted, releve: PC.releve }) : null;
+  const pcMois = eCour ? partageMois({ entree: entreeDuMois(v, ymCour) || eCour, ...PC.ctx }) : null;
   const pcMoisIci = pcMois && pcMois.concerne ? pcMois : null;
   const caMoisADeclarer = moisCourantCA == null ? null : !pcMoisIci ? moisCourantCA : (pcMoisIci.resteC == null || pcMoisIci.etat === 'encours' ? null : pcMoisIci.resteC / 100);
   const urssafEstime = caMoisADeclarer == null ? null : aPayerUrssaf(caMoisADeclarer, TAUX_URSSAF * 100);
@@ -3702,7 +3719,7 @@ function CarteUrssafMois({ liveStats, onNav }) {
   const rythmeChoisi = (() => { const r = load('vinted_urssaf_freq', null); return r === 'mensuel' || r === 'trimestriel' ? r : null; })();
   // (22 déc.) LE PRÉCOMPTE eBAY (src/urssafPrecompte.js) : le CA déjà déclaré par eBay pour un compte PRO n'est pas à redéclarer.
   const prev = previsionUrssaf({ regime: 'micro', rythme: rythmeChoisi, now: new Date(), ligne: v, declare: registreDecl, taux: tauxUrssaf,
-    regle: { nextUrssafDeadline, moisPeriodeUrssaf, montantPeriodeUrssaf, moisDeclare, aPayerUrssaf }, precompte: precomptePour({ ligne: v, types: PC.types, typesVinted: PC.typesVinted, releve: PC.releve }) });
+    regle: { nextUrssafDeadline, moisPeriodeUrssaf, montantPeriodeUrssaf, moisDeclare, aPayerUrssaf }, precompte: precomptePour({ ligne: v, ...PC.ctx }) });
   const prevIci = (prev.etat === 'lu' || prev.etat === 'passu') && urssafDue && prev.label === urssafDue.label ? prev : null;
   const urssafPeriodCA = prevIci ? prevIci.ca : montantEcheance.ca;
   const echeancePartiel = (prevIci ? prevIci.partiel : montantEcheance.partiel) ? 1 : 0;
@@ -3902,7 +3919,6 @@ function CarteUrssafMois({ liveStats, onNav }) {
           </div>
         </details>
         </div>
-        <CartePrecompte ligne={v}/>
       </div>
         );
       })()}
@@ -3975,7 +3991,7 @@ function RecapComptableMensuel({ liveStats, compta: comptaEcran, panelOff, accou
     const rel = lireReleveVentes();
     let ent = null; try { ent = await lireReglage('vrm_pro_facture'); } catch (_) { ent = null; }
     return donneesRecapMois({ ym, releve: rel ? rel.l : null, benefice: chiffreBenefice(B, B ? 'lu' : 'passu'), B, caDeclare: m ? { ca: m.ca, n: m.count } : (urssafMois ? { ca: 0, n: 0 } : null),
-      urssaf: m ? m.urssaf : (urssafMois ? 0 : null), taux: tauxUrssaf(ym), charges: lignesChargesMois(comptaB, ym), entreprise: ent });
+      urssaf: m ? m.urssaf : (urssafMois ? 0 : null), taux: tauxUrssaf(ym), charges: lignesChargesMois(comptaB, ym), entreprise: ent, preleve: regimeB === 'micro' ? preleveDit(precomptePour({ ligne: v, ...ctxPrecompte() })([ym]), aPayerUrssaf, tauxUrssaf(ym)) : null });
   };
   const exporterRecap = async (forme) => {
     if (recapEnCours) return;
@@ -4179,7 +4195,7 @@ function usePrevisionUrssaf() {
   React.useEffect(() => { const h = (e) => { if (e && e.detail && e.detail.k === 'vinted_urssaf_freq') setRythme(load('vinted_urssaf_freq', null)); }; window.addEventListener('vrm:save', h); return () => window.removeEventListener('vrm:save', h); }, []);
   const PC = usePrecompte();   // (22 déc.) le précompte eBay : le montant à recopier est le RESTE (src/urssafPrecompte.js)
   const P = previsionUrssaf({ regime, rythme, now: new Date(), ligne, declare: regPret ? regLu : null, taux: tauxUrssaf,   // (29 déc., revue argent n° 18) la RÈGLE du taux daté : la période prend le taux de SON premier mois
-    regle: { nextUrssafDeadline, moisPeriodeUrssaf, montantPeriodeUrssaf, moisDeclare, aPayerUrssaf }, precompte: precomptePour({ ligne, types: PC.types, typesVinted: PC.typesVinted, releve: PC.releve }) });
+    regle: { nextUrssafDeadline, moisPeriodeUrssaf, montantPeriodeUrssaf, moisDeclare, aPayerUrssaf }, precompte: precomptePour({ ligne, ...PC.ctx }) });
   return { P, ligne, regLu, regPret };
 }
 // ── (10 nov., Argent) LES QUATRE RÉPONSES EN TÊTE DU RÉSUMÉ ─────────────────
@@ -4314,7 +4330,7 @@ function ArgentQuestions({ liveStats, onNav, allerVue }) {
   const ouverte = P && (P.etat === 'lu' || P.etat === 'passu') && !P.enCours;
   const aNoter = ouverte && regPret ? (P.mois || []).filter((ym) => !moisDeclare(regLu, ym)) : [];
   const cotis = P && P.etat === 'lu' && P.apayer != null ? P.apayer : null;
-  const tauxTxt = String(tauxUrssaf()).replace('.', ',');
+  const tauxTxt = String(P && P.taux != null && Number.isFinite(Number(P.taux)) ? P.taux : tauxUrssaf()).replace('.', ',');   // (29 déc., revue) le taux de la période
   return (
     <section className="vrm-argent-q vg-argent" aria-label={tr('compta.argentMois')} data-argent-questions="">
       {/* Vendu : le chiffre d'affiche, en blanc sur le fond (pas de carte) */}
@@ -4331,7 +4347,7 @@ function ArgentQuestions({ liveStats, onNav, allerVue }) {
         </button>
         <div className="vg-carte vg-a-case vg-a-benef">
           <button type="button" className="vg-a-case-corps" {...attrs(qB)}>
-            <span className="vrm-argent-w-l vg-ds">{netConnu != null ? tr('cr.beneficeConnu.court') : brut ? NOM_BENEFICE_BRUT : tr('verre2.argent.benefice')}</span>
+            <span className="vrm-argent-w-l vg-ds">{netConnu != null ? tr('cr.beneficeConnu.court') : brut ? tr('pano.brut') : tr('verre2.argent.benefice')}</span>
             {netConnu != null ? <b className="vrm-argent-w-n vg-a-brut" data-benef-notion="connu" data-benef-valeur={String(Math.round(netConnu * 100))} data-arg-net-connu={`${Bn.nCout}/${Bn.n}`}>{somme(netConnu)}</b>
               : brut ? <b className="vrm-argent-w-n vg-a-brut" {...brut.attrs}>{somme(brut.valeur)}</b> : chiffre(qB)}
             <small className="vg-a-petit">{brut || netConnu != null ? <span data-benef-couverture="">{tr('verre2.argent.ventesSur', { k: Bn.nCout, n: Bn.n })}</span> : qB.note ? <span className="vrm-argent-w-note" {...noteAttente(qB)}>{qB.note}</span> : (Bn && Bn.n > 0 ? tr('avenir.ventes', { n: Bn.n }) : null)}</small>
@@ -4387,7 +4403,7 @@ function RecapPeriodeCarte({ liveStats, accounts = null, panelOff = null }) {
 // Sans fiche « Ma facture », l'en-tête nomme SES comptes vendeurs (même règle que le Rapport du mois) ; un compte écarté par SON
 // choix n'est nommé nulle part (§5).
 function comptesRecapNommes(accounts, panelOff) {
-  const hAcc = new Set((load('vinted_accounts_hidden', []) || []).map(String));
+  const hAcc = comptesHorsTotauxLus(load);   // (29 déc., revue argent-resume n° 18) + les comptes PERSONNELS (src/rolesComptes.js), comme le Rapport du mois
   const c = [...new Set((accounts || []).filter((x) => x && !compteEcarteChoix(x.vinted_user_id, hAcc, panelOff || {})).map((x) => x.login || '').filter(Boolean))];
   return c.length ? c.slice(0, 3).join(' · ') + (c.length > 3 ? ` +${c.length - 3}` : '') : '';
 }
@@ -4418,6 +4434,15 @@ const manqueCourt = (m) => {
   const l = manquants(m), sites = l.filter((k) => SITES_MANQUE.includes(k)).length;
   return sites ? tr('v4.manque.sitesPasLus', { n: sites }) : tr('v4ns.partiel');
 };
+// (31 déc., capture de Julien) LE JOUR J : l'échéance URSSAF en tête d'Argent, plus seulement dans la feuille « ⋯ ». Période, montant et date : la réponse
+// « À déclarer » (`declarerDe` sur `previsionUrssaf`, qui saute une période déjà notée « déclarée ») ; elle n'attend pas qu'Aujourd'hui ait été ouvert.
+function EcheanceJour({ declarer, montant, Icon, onNav }) {
+  const due = declarer && declarer.echeance ? new Date(declarer.echeance) : null;
+  if (!due || !Number.isFinite(due.getTime()) || due.toDateString() !== new Date().toDateString()) return null;
+  const periode = declarer.periode || (declarer.mois || []).map((ym) => { const [a, m] = String(ym).split('-').map(Number); return new Date(a, m - 1, 15).toLocaleDateString(localeCourante(), { month: 'long' }); }).join(', ');
+  const sous = [tr('arg31.ech.jour'), declarer.valeur != null ? tr(declarer.partiel ? 'arg31.ech.moins' : 'arg31.ech.montant', { m: montant(declarer.valeur) }) : ''].filter(Boolean).join(' · ');
+  return <div className="n-arg-echeance" data-arg-echeance-jour=""><Natif.Groupe><Natif.Rangee icone={Icon ? <Icon name="receipt" size={22}/> : null} titre={tr('arg31.ech.titre', { periode })} sousTitre={sous} lignes={2} ton="ambre" fin="chevron" onClick={() => { if (onNav) onNav('argent_declarer'); }}/></Natif.Groupe></div>;
+}
 function ArgentMoisV2({ liveStats, onNav, lbcVentes, lbcCoqueLu, ebayCommandes, panelOff, accounts, comptesLus = true, depenses = null, aRegler = null, sansCompte = null }) {
   const liveCoque = React.useContext(LiveStatsCarte);
   const S = useSourcesCarte(liveStats || liveCoque);
@@ -4527,7 +4552,7 @@ function ArgentMoisV2({ liveStats, onNav, lbcVentes, lbcCoqueLu, ebayCommandes, 
     netConnu != null
       ? { id: 'benefice', l: tr('cr.beneficeConnu'), v: somme(netConnu), cents: String(Math.round(netConnu * 100)), connu: true, nCout: Bn.nCout, n: Bn.n, onClick: () => ouvrirRepliCompta('compta-benefice'), sous: '' }
       : brut
-      ? { id: 'benefice', l: NOM_BENEFICE_BRUT, v: somme(brut.valeur), cents: String(Math.round(brut.valeur * 100)), brut: true, onClick: () => ouvrirRepliCompta('compta-benefice'), sous: '' }
+      ? { id: 'benefice', l: tr('pano.brut'), notion: NOM_BENEFICE_BRUT, v: somme(brut.valeur), cents: String(Math.round(brut.valeur * 100)), brut: true, onClick: () => ouvrirRepliCompta('compta-benefice'), sous: '' }
       : { ...fait('benefice', tr('v2.ar.benefice'), { valeur: qB.valeur, partiel: qB.partiel, raison: qB.raison }, () => ouvrirRepliCompta('compta-benefice')), sous: qB.valeur == null ? (qB.note || tr('v2.ar.pasSu')) : '' },
     { id: 'couts', l: tr('v2.ar.couts'), v: Bn && Bn.n > 0 ? tr('v2.ar.coutsSur', { k: Bn.nCout, n: Bn.n }) : '—', pasSu: !(Bn && Bn.n > 0), cents: Bn && Bn.n > 0 ? `${Bn.nCout}/${Bn.n}` : '',
       onClick: manquent > 0 ? versSaisiePrix : () => ouvrirRepliCompta('compta-benefice'), sous: '' },
@@ -4550,7 +4575,19 @@ function ArgentMoisV2({ liveStats, onNav, lbcVentes, lbcCoqueLu, ebayCommandes, 
     return { dedans, texte: dedans === liste.length ? String(dedans) : `${dedans}/${liste.length}`, onClick: () => { if (onNav) onNav('vintedaccounts'); } };
   })();
   // Les versements du mois : le livre des recettes (la lecture de « Registres »), du plus récent au plus ancien.
-  const { calc, versements } = useDeclarablesCompta({ lbcVentes, lbcCoqueLu, ebayCommandes, panelOff, accounts });
+  // (29 déc., revue argent-resume n° 1, 2 et 6) `comparer` : la MÊME règle que la ligne publiée (SES déclarations comprises, `declCompare`) —
+  // la liste derrière le carré « Reçu » vient d'elle (le mois au VERSEMENT `ts` comme `recu[ym]`, l'année au mois `ym` déclaré comme
+  // `mois[].ca`) ; le livre des versements reste au versement (`decl`).
+  const { calc, versements } = useDeclarablesCompta({ lbcVentes, lbcCoqueLu, ebayCommandes, panelOff, accounts, comparer: true });
+  // UNE SEULE SOURCE PAR PAGE (le contrôle de Registres) : un calcul frais, ENTIER et différent de la ligne publiée la fait refaire, et la
+  // liste attend la ligne fraîche — jamais un carré à 1 245 € qui ouvre une liste de 1 200 €.
+  const [ticPubR, setTicPubR] = React.useState(0);
+  React.useEffect(() => { const f = () => setTicPubR((t) => t + 1); window.addEventListener('vrm:argent-perime-fini', f); return () => window.removeEventListener('vrm:argent-perime-fini', f); }, []);
+  const [refaitR, setRefaitR] = React.useState(false);
+  React.useEffect(() => {
+    const L = S.ligneUrssaf, frais = calc.etat === 'lu' && calc.entier && !calc.attente && versements && calc.declCompare ? recuParMois(calc.declCompare.lignes, ymDeTs) : null;
+    setRefaitR(!!frais && !!L && recuDiffere(frais, L.recu) && signalerArgentPerime());
+  }, [calc, versements, S.ligneUrssaf, ticPubR]);
   const ventesVcER = useVentesVestiaire();
   const ym = ymCourant();
   const livre = React.useMemo(() => (calc.etat === 'lu' ? recettesDe({ calc, periode: ym, versements, lbcVentes, ebayCommandes, ventesVcER }) : null),
@@ -4573,7 +4610,7 @@ function ArgentMoisV2({ liveStats, onNav, lbcVentes, lbcCoqueLu, ebayCommandes, 
     return { achat: a / 100, marge: v == null ? null : (v - a) / 100 };
   };
   const vers = {
-    etat: calc.etat === 'encours' ? 'encours' : !livre ? 'passu' : 'lu', n: lignesV.length, reste: Math.max(0, lignesV.length - MAX),
+    etat: calc.etat === 'encours' || (calc.etat === 'lu' && versements === undefined) ? 'encours' : !livre ? 'passu' : 'lu', n: lignesV.length, reste: Math.max(0, lignesV.length - MAX),
     lignes: lignesV.slice(0, MAX).map((l) => ({ id: l.id, num: l.num, titre: l.titre, plateforme: l.plateforme, montant: l.montant, date: jour(l.ts), ...coutDe(l.id),
       onClick: () => { try { window.dispatchEvent(new CustomEvent('vrm:fiche-article', { detail: String(l.num) })); } catch (_) {} } })),
   };
@@ -4612,17 +4649,9 @@ function ArgentMoisV2({ liveStats, onNav, lbcVentes, lbcCoqueLu, ebayCommandes, 
     }
     return out;
   })();
-  // (5 déc., Argent lisible) LE MÊME MOMENT du mois d'avant (du 1er à aujourd'hui, même heure) : `valeurChiffre('vendu')` sur
-  // cette plage (src/argentComparaison.js `memeMomentMoisAvant`) ; l'historique lu doit couvrir ce mois (sinon « pas comparable »).
-  const venduAvant = (() => {
-    const B = memeMomentMoisAvant();
-    const x = valeurChiffre('vendu', { id: 'vendu', p: { de: B.de, a: B.a, label: '' } }, S, { ...sel, periode: { de: B.de, a: B.a, label: '' } }, REGLES_CARTE);
-    const couvert = !!(S.vendu && Array.isArray(S.vendu.lignes) && S.vendu.lignes.some((l) => Number(l.ts) < B.de));
-    return { cle: B.ym, v: x && x.valeur != null && couvert ? x.valeur : null, partiel: !!(x && x.partiel), long: new Date(B.de).toLocaleDateString(localeCourante(), { month: 'long' }) };
-  })();
   // « Combien je déclare ? » : la prochaine déclaration, la réponse « À déclarer » de `questionsArgent` (`declarerDe`).
   const qD = Q.find((x) => x.id === 'declarer') || null;
-  const declarer = qD ? { valeur: qD.valeur, partiel: !!qD.partiel, texte: qD.texte || null, note: qD.note || '', raison: qD.raison || '', periode: qD.periode || '', mois: P && Array.isArray(P.mois) ? P.mois.slice() : [] } : null;
+  const declarer = qD ? { valeur: qD.valeur, partiel: !!qD.partiel, texte: qD.texte || null, note: qD.note || '', raison: qD.raison || '', periode: qD.periode || '', echeance: qD.echeance || null, mois: P && Array.isArray(P.mois) ? P.mois.slice() : [] } : null;
   // (9 déc., maquette v4 VALIDÉE 13-argent-annee.png) L'ANNÉE : les douze mois de l'année civile, chaque barre par la MÊME règle
   // (`barreDe` : le reçu daté au VERSEMENT, la couverture de l'historique) ; un mois à venir n'a pas de barre. Le total = la somme des
   // mois connus ; un mois pas su ou partiel ⇒ « ≥ » (§5, le total partiel le dit) ; rien de connu ⇒ « — » (jamais « au moins 0 »).
@@ -4809,27 +4838,33 @@ function ArgentMoisV2({ liveStats, onNav, lbcVentes, lbcCoqueLu, ebayCommandes, 
     // (27 déc., Julien : « pas de phrase, dans des carrés ») LES QUATRE CARRÉS et leurs barres : les valeurs ci-dessus, et la liste
     // exacte de chacune (src/argent/quatre.js). Le porte-monnaie est un état d'aujourd'hui : le même au Mois et à l'Année.
     { const LP = S.live || null, pcP = LP && Array.isArray(LP.walletParCompte) ? LP.walletParCompte : null, titres = new Map([...achatDe].map(([k, r]) => [k, String(r[7] || '')])), titreDe = (id) => titres.get(String(id)) || '';
-      const sousP = LP && LP.walletAt ? [LP.walletSur > LP.walletComptes ? tr('q4.comptesSur', { n: LP.walletComptes, m: LP.walletSur }) : heureLue(LP.walletAt)].join('') : LP && LP.walletDispo === null ? tr('q4.ouvreVinted') : '';
-      const porte = (cle, champ) => ({ cle, valeur: !LP ? undefined : LP[champ] == null ? null : LP[champ], auMoins: !!(LP && LP.walletSur > LP.walletComptes), sous: sousP,
+      const sousP = LP && LP.walletComptes === 0 && LP.walletSur ? tr('q4.ouvreVinted') : LP && LP.walletAt ? [LP.walletSur > LP.walletComptes ? tr('q4.comptesSur', { n: LP.walletComptes, m: LP.walletSur }) : heureLue(LP.walletAt)].join('') : LP && LP.walletDispo === null ? tr('q4.ouvreVinted') : '';
+      const netP = LP && !(LP.walletSur > LP.walletComptes) ? apresCotisations(LP.walletParCompte, S.ligneUrssaf) : null;   // (31 déc.) à côté du montant de Vinted
+      const porte = (cle, champ) => ({ cle, valeur: !LP ? undefined : LP[champ] == null ? null : LP[champ], auMoins: !!(LP && LP.walletSur > LP.walletComptes && LP[champ] != null), couverture: !!(LP && LP.walletSur > LP.walletComptes && LP.walletComptes > 0) /* « 2 comptes sur 3 » dit déjà la part lue : « au moins » devant la coupait à 390 px */, sous: LP && LP[champ] === null && LP.walletComptes > 0 && LP.walletSur > LP.walletComptes ? tr('v4.pm.autres') : cle === 'attente' && netP ? [tr('cot.apres', { x: fmt(netP.c / 100) }), sousP].filter(Boolean).join(' · ') : sousP,   // (31 déc., v19-vrai) « — » dit le geste, le même que sur Aujourd'hui
         // (29 déc., banc argent-mois) Le carré dit le PORTE-MONNAIE lu chez Vinted : son identité est `data-v2-argent-porte`, jamais
         // `data-v2-argent-fait="attente"`, qui nomme l'argent à venir des VENTES (`valeurChiffre('attente')`, l'écran « Argent à venir »).
         // Deux notions sous un même nom : le premier venu était lu pour l'autre (« 0,00 € » au lieu des 318,73 € à venir).
         attrs: { 'data-v2-argent-porte': cle, 'data-v2-argent-source': 'porte-monnaie', 'data-v2-argent-valeur': LP && LP[champ] != null ? String(Math.round(LP[champ] * 100)) : '' },
         liste: pcP ? () => pcP.filter((x) => x[cle] != null).map((x) => ({ id: x.uid, ts: x.at || null, compte: x.login || x.uid, c: Math.round(Number(x[cle]) * 100) })).sort((a, b) => b.c - a.c) : null });
-      const VL = S.vendu && Array.isArray(S.vendu.lignes) ? S.vendu.lignes : null, decl = calc.etat === 'lu' ? calc.decl : null, prouve = S.ligneUrssaf && S.ligneUrssaf.aDater ? S.ligneUrssaf.aDater.prouve || null : null;
+      const VL = S.vendu && Array.isArray(S.vendu.lignes) ? S.vendu.lignes : null, decl = calc.etat === 'lu' && !calc.attente && !refaitR ? calc.declCompare : null, prouve = S.ligneUrssaf && S.ligneUrssaf.aDater ? S.ligneUrssaf.aDater.prouve || null : null;
+      // (29 déc., revue argent-resume n° 1 et 2) Les lignes du reçu : en lecture (`undefined`) tant que les sites, les dates de versement ou la
+      // ligne fraîche ne sont pas là ; les dates de versement Vinted pas lues (`null`) ⇒ le reçu Vinted est PAS SU, jamais « 0,00 € ».
+      const recuLecture = calc.etat === 'encours' || (calc.etat === 'lu' && !decl), versLus = !!versements && typeof versements === 'object';
       const poser = (V, de, a) => {
         const venduT = VL ? listeVendu(VL, { de, a }, titreDe) : null, recuT = decl ? listeRecu(decl, V.cle, { prouve, vues: (versements && versements.__vrmVues) || null, titreDe }) : null;
         // (28 déc.) LE CÔTÉ : les MÊMES lignes, gardées par plateforme ; « Les deux » = toutes (rien de recompté). Un côté ne s'offre que si
         // Vinted ET eBay ont des ventes lues (`choixCotes`) ; sinon « Les deux », comme avant.
-        const ch0 = choixCotes(sitesDe(VL ? VL.map((l) => ({ site: l.plateforme })) : null, recuT));
+        const LSr = liveStats || liveCoque, ch0 = choixCotes(sitesDe(VL ? VL.map((l) => ({ site: l.plateforme })) : null, recuT), VL && VL.length ? LSr && LSr.sitesRelies : null);
         // (28 déc., v18-defauts) Rechargé sur le côté RETENU (eBay, Vinted) : tant que les sites sont EN LECTURE (`venduEnAttente`, la coque
         // n'a pas encore tout lu), l'écran tient CE côté, ses chiffres en attente — jamais « Les deux » 0,4 à 1,8 s puis le saut. Lu sans les
         // deux côtés (eBay pas su, plus de vente eBay) ⇒ « Les deux », comme avant ; rien n'est inventé (« rien lu » ne vaut pas « rien »).
         const coteAttend = !ch0 && coteArg !== 'tous' && (S.vendu === undefined || !!(S.vendu && S.vendu.enAttente));
         const ch = ch0 || (coteAttend ? { autres: false } : null), cote = ch ? coteArg : 'tous';
-        const vendu = duCote(venduT, cote), recu = duCote(recuT, cote), unCote = cote !== 'tous';   // en attente (`coteAttend`) : ni montant, ni liste, ni barres (ci-dessous)
+        // (31 déc.) eBay pas pu être lu ⇒ son côté est « — » ; lu et vide ⇒ 0 € (jamais les ventes des autres sites).
+        const ebayKO = cote === 'ebay' && !!(S.vendu && (S.vendu.manque || []).includes('eBay')) && !(duCote(venduT, cote) || []).length;
+        const vendu = ebayKO ? null : duCote(venduT, cote), recu = ebayKO || (recuT && !versLus && cote !== 'ebay') ? null : duCote(recuT, cote), unCote = cote !== 'tous';   // en attente (`coteAttend`) : ni montant, ni liste, ni barres (ci-dessous)
         const vV = coteAttend ? undefined : unCote ? (vendu ? sommeC(vendu) / 100 : S.vendu === undefined ? undefined : null) : V.vendu ? V.vendu.valeur : vendu ? sommeC(vendu) / 100 : S.vendu === undefined ? undefined : null;
-        const vR = coteAttend ? undefined : unCote ? (recu ? sommeC(recu) / 100 : V.recu.valeur === undefined ? undefined : null) : V.recu.valeur;
+        const vR = coteAttend ? undefined : unCote ? (recu ? sommeC(recu) / 100 : recuLecture || V.recu.valeur === undefined ? undefined : null) : V.recu.valeur;
         // Pas sur eBay : le porte-monnaie est celui de Vinted (dit, jamais un 0).
         const pasEbay = (cle) => ({ cle, valeur: null, auMoins: false, sous: tr('cote.pasEbay'), attrs: { 'data-q4-hors-cote': 'ebay' }, liste: null });
         // « au moins » d'un côté : celui de l'ensemble (prudent : une partie pas lue peut être de ce côté), jamais retiré.
@@ -4841,7 +4876,7 @@ function ArgentMoisV2({ liveStats, onNav, lbcVentes, lbcCoqueLu, ebayCommandes, 
         const tousV = duCote(VL ? listeVendu(VL, { de: 0, a: Infinity }) : null, cote);
         const entre = (L, de, a) => (Array.isArray(L) ? { valeur: L.reduce((t, l) => t + (l.ts >= de && l.ts < a ? l.c : 0), 0) / 100, partiel: false } : { valeur: null });
         const adN = S.ligneUrssaf && S.ligneUrssaf.aDater && typeof S.ligneUrssaf.aDater === 'object' ? Number(S.ligneUrssaf.aDater.n) || 0 : null;
-        const recuAvant = (de) => { if (!decl) return null; const d = new Date(de), k = modeC === 'mois' ? `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}` : String(d.getFullYear()); return duCote(listeRecu(decl, k, { prouve, vues: (versements && versements.__vrmVues) || null }), cote); };
+        const recuAvant = (de) => { if (!decl || (!versLus && cote !== 'ebay')) return null; const d = new Date(de), k = modeC === 'mois' ? `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}` : String(d.getFullYear()); return duCote(listeRecu(decl, k, { prouve, vues: (versements && versements.__vrmVues) || null }), cote); };
         const pctDe = (C) => (C && C.pct != null ? { texte: nombreLoc(C.pct / 100, { style: 'percent', signDisplay: 'exceptZero' }), pct: C.pct, bon: C.pct > 0, raison: '',
           suite: modeC === 'annee' ? tr('v4.ar.vsAnnee', { annee: String(C.anneePrev), date: new Date(C.prev.a).toLocaleDateString(localeCourante(), { day: 'numeric', month: 'short' }) }) : tr('v4.ar.vsMois', { mois: new Date(C.prev.de).toLocaleDateString(localeCourante(), { month: 'short' }), j: C.jour }) } : { texte: '', raison: (C && C.raison) || 'pasSu' });
         const ecartV = !enCoursC ? null : !unCote ? (V.vendu ? V.vendu.vs || { texte: '', raison: 'pasSu' } : null)
@@ -4859,11 +4894,14 @@ function ArgentMoisV2({ liveStats, onNav, lbcVentes, lbcCoqueLu, ebayCommandes, 
         // (29 déc., revue argent n° 19) Un MOIS PASSÉ n'a pas `V.vendu` : la couverture de SA période (`venduEntre`, la règle de la carte),
         // jamais « complet » faute de l'avoir lue (un compte pas lu ⇒ « au moins », comme le mois en cours et l'année).
         const partielV = V.vendu ? !!V.vendu.partiel : (() => { const x = venduEntre(de, a); return !!(x && x.partiel); })();
+        const pubR = !unCote && V.mode === 'mois' && S.ligneUrssaf && Array.isArray(S.ligneUrssaf.mois) ? S.ligneUrssaf.mois.find((m) => m && m.ym === V.cle) : null;
+        const nR = nombreSousMontant(recu, vR, pubR && Math.round(Number(pubR.ca) * 100) === Math.round(Number(vR) * 100) ? pubR.n : null), nV = nombreSousMontant(vendu, vV);
+        const platE = cote === 'ebay' && Array.isArray(V.jours) && !V.jours.some((x) => x.v || x.r);   // (31 déc.) eBay sans vente : pas de trait plat
         V.quatre = [
-          { cle: 'vendu', valeur: vV, auMoins: partielV, sous: vendu && vV != null ? tr('q4.nVentes', { n: vendu.length }) : '', liste: vendu && !coteAttend ? () => vendu : null, ecart: ecartV, mini: V.jours ? 'v' : '' },
-          { cle: 'recu', valeur: vR, auMoins: !!V.recu.partiel, sous: recu && vR != null ? tr('q4.nVentes', { n: recu.length }) : '', liste: recu && !coteAttend ? () => recu : null, ecart: ecartR, mini: V.jours ? 'r' : '' },
+          { cle: 'vendu', valeur: vV, auMoins: partielV, sous: nV != null ? tr('q4.nVentes', { n: nV }) : '', liste: vendu && !coteAttend ? () => vendu : null, ecart: ecartV, mini: V.jours && !platE ? 'v' : '' },
+          { cle: 'recu', valeur: vR, auMoins: !!V.recu.partiel, sous: nR != null ? tr('q4.nVentes', { n: nR }) : '', liste: recu && !coteAttend ? () => recu : null, ecart: ecartR, mini: V.jours && !platE ? 'r' : '' },
           ...(cote === 'ebay' ? [pasEbay('attente'), pasEbay('dispo')] : [porte('attente', 'walletAttente'), porte('dispo', 'walletDispo')])];
-        V.cote = ch ? { valeur: cote, autres: ch.autres, onChoisir: choisirCote, attente: coteAttend, benefice: coteAttend ? undefined : unCote ? beneficeDuCote(V.R, cote) : null } : null;
+        V.cote = ch ? { valeur: cote, autres: ch.autres, onChoisir: choisirCote, attente: coteAttend, benefice: coteAttend ? undefined : unCote ? beneficeDuCote(V.R, cote, { aucune: !!vendu && !vendu.length && !!recu && !recu.length }) : null } : null;
         V.joursAttente = !V.jours && (S.vendu === undefined || coteAttend);   // (28 déc., v18-visuel2) en lecture : la place des points est tenue (ArgentV4 `BarresAttente`)
       };
       poser(mois, new Date(ys, ms - 1, 1).getTime(), new Date(ys, ms, 1).getTime());
@@ -4874,10 +4912,11 @@ function ArgentMoisV2({ liveStats, onNav, lbcVentes, lbcCoqueLu, ebayCommandes, 
     mois.gx = gx; an.gx = gx;
     return { mois, annee: an };
   })();
-  return <ArgentMoisV2Vue vsMois={vsMois} aRegler={aRegler} sansCompte={sansCompte} vues={vues} couvertureRecu={qR.partiel ? (qR.note || '') : ''} annee={annee} poster={{ valeur: qR.valeur, partiel: qR.partiel }} vendu6={vendu6} venduAvant={venduAvant}
-    reglageObjectif={<div className="vrm-objectif-argent" data-objectif-argent=""><ObjectifDuMois liveStats={liveStats}/></div>} declarer={declarer} depenses={depenses}
+  const coteSeul = !!(vues && vues.mois && vues.mois.cote && vues.mois.cote.valeur !== 'tous');
+  return <ArgentMoisV2Vue vsMois={vsMois} vsVendu={qV ? vsVendu('mois', vVendu) : null} echeanceJour={<EcheanceJour declarer={declarer} montant={somme} Icon={Icon} onNav={onNav}/>} aRegler={aRegler} sansCompte={sansCompte} vues={vues} couvertureRecu={qR.partiel ? (qR.note || '') : ''} annee={annee} poster={{ valeur: qR.valeur, partiel: qR.partiel }} vendu6={vendu6}
+    reglageObjectif={coteSeul ? null /* (31 déc.) l'objectif est celui de TOUS les sites : jamais sous le côté d'un seul */ : <div className="vrm-objectif-argent" data-objectif-argent=""><ObjectifDuMois liveStats={liveStats} dejaDit={objectif.etat === 'lu' && objectif.type === 'ca' && !!qV && qV.valeur != null}/></div>} declarer={declarer} depenses={depenses}
     allerDeclarer={() => { if (onNav) onNav('argent_declarer'); }} allerStats={() => { if (onNav) onNav('stats'); }} allerFactures={() => { if (onNav) onNav('invoices'); }} phrase={phrase} moisLong={moisLong} barres={barres} faits={faits} geste={geste} versements={vers} montant={somme} note={qR.note || ''} comptes={comptesV} onPasSu={() => { if (onNav) onNav('ventes'); }}
-    objectif={objectif} seuils={seuils} avenir={avenir}
+    objectif={coteSeul ? { etat: 'aucun' } : objectif} seuils={seuils} avenir={avenir}
     recap={{ donnees: (periode) => donneesRecapArgent(periode, S, comptesRecapNommes(accounts, panelOff)) }}
     aVenirA={aV} aRevenirP={aRevenir} ouvrirAVenir={ouvrirArgentAVenir} ouvrirARevenir={onNav ? () => onNav('achats') : null} Icon={Icon}
     allerGains={() => { const part = document.querySelector('[data-argent-vue="resume"]'); if (part) part.removeAttribute('data-arg-q-v3'); ouvrirRepliCompta('compta-groupe-gains'); }}
@@ -4920,7 +4959,7 @@ const texteAcre = (A) => (!A ? '' : A.etat === 'passu' ? tr('compta.acreLigneSan
 // Jamais « encaissé », jamais « ≥ » : un total partiel dit sa couverture dessous, le manque nommé à l'étape 2.
 const DeclarerGuideMorceau = lazySur(() => import('../natif/ecrans/DeclarerGuide.jsx'), { raison: 'fond' });   // jamais React.lazy nu (audit-ouverture)
 const LIEN_URSSAF = 'https://www.autoentrepreneur.urssaf.fr';
-function GuideDeclarerCompta({ onNav, ouvrirDetail, ouvrirStatut, montant }) {
+function GuideDeclarerCompta({ onNav, ouvrirDetail, ouvrirStatut, montant, retour = null, accounts = null }) {
   const { P, ligne, regLu, regPret } = usePrevisionUrssaf();
   const regime = useRegimeFiscal();
   const pf = useProfilFiscal();
@@ -4941,7 +4980,11 @@ function GuideDeclarerCompta({ onNav, ouvrirDetail, ouvrirStatut, montant }) {
   const mesure = P.etat === 'lu' || P.etat === 'passu';
   const ouverte = mesure && !P.enCours;
   const aNoter = ouverte && regPret ? mois.filter((ym) => !moisDeclare(regLu, ym)) : [];
-  const allerVentes = () => onNav && onNav('cat_ventes');
+  // (31 déc., cotisations 2027) L'ÉCRAN « COTISATIONS » (src/declare/EcranCotisations.jsx) : les périodes de `suiviUrssaf` (la même règle que
+  // le suivi), celle de la prévision d'abord. `choix` : la période touchée ; `pas` : le pas-à-pas ouvert par « Déclarer ».
+  const PC = usePrecompte(), [choix, setChoix] = React.useState(null), [pas, setPas] = React.useState(false);
+  const suiviC = React.useMemo(() => (regPret && ligne && P.rythme ? suiviUrssaf({ freq: P.rythme, declare: regLu, ligne, precompte: precomptePour({ ligne, ...PC.ctx }) }) : null), [regPret, regLu, ligne, P.rythme, PC.ctx]);
+  const allerVentes = () => onNav && onNav('ventes');
   // (26 déc., Julien : « applique exactement ça » devant la Comptabilité de l'extension) L'ANNÉE REÇUE mois par mois (la ligne publiée, datée
   // au versement), CE QU'IL TE RESTE (la règle du bénéfice, `beneficePeriode`) et LES SEUILS (`jaugeSeuils`). Aucune règle ici.
   const [pubB] = useLigneSynchro('vrm_benefice_jours', lireBeneficeJours);
@@ -4959,7 +5002,7 @@ function GuideDeclarerCompta({ onNav, ouvrirDetail, ouvrirStatut, montant }) {
   const tableau = { an: yG, annees: { [yG]: recuAn(yG), [yG - 1]: recuAn(yG - 1) }, partiel: !!(J && J.partiel), totaux: { [yG]: caAnneeLigne(ligne, yG), [yG - 1]: caAnneeLigne(ligne, yG - 1) },
     // (27 déc.) UNE base : l'année de `caAnnee` (la même qu'aux seuils), les cotisations sur elle, le reste par la règle de l'extension (src/argent/reste.js).
     achatsAn, reste: (() => { const A = caAnneeLigne(ligne, yG), k = regime === 'micro' ? cotisationsAnnee({ ligne, annee: yG, taux: tauxUrssaf, payer: aPayerUrssaf }) : null; return cascadeDe(BAn, A ? { ca: A.ca, n: A.n, cotis: k ? k.total : null } : null); })(), onPrix: () => DEMANDE_SAISIE_PRIX.ouvrir(),
-    seuils: regime === 'micro' && J ? { an: J.annee, ca: J.ca, partiel: J.partiel, plafond: { pct: J.plafond.pct, max: J.plafond.annuel }, tva: { pct: J.tva.pct, max: J.seuils.tvaBase } } : null };
+    seuils: regime === 'micro' && J ? { an: J.annee, ca: J.ca, partiel: J.partiel, plafond: { pct: J.plafond.pct, max: J.plafond.seuil != null ? J.plafond.seuil : J.plafond.annuel, prorata: !!J.plafond.prorata }, tva: { pct: J.tva.pct, max: J.seuils.tvaBase } } : null };   // (29 déc., revue) plafond : le seuil du pourcentage (au prorata), nommé
   const plafond = regime === 'micro' && J && J.plafond && J.plafond.pct != null ? Math.round(J.plafond.pct) : null;
   // Les rangées « Aussi » : le statut et le taux, le plafond micro, puis le reste (documents, suivi, DAC7) — la feuille au
   // téléphone, le détail sous le guide à l'ordinateur. Rien n'est perdu : tout ce qui n'est pas l'une des cinq étapes est là.
@@ -4983,11 +5026,18 @@ function GuideDeclarerCompta({ onNav, ouvrirDetail, ouvrirStatut, montant }) {
   else if (P.etat === 'aucune') D = { etat: 'aucune', plus, question: { titre: tr('dg.aucune.titre'), phrase: tr('dg.aucune.phrase') } };
   else {
     const ca = P.etat === 'lu' ? P.ca : null;
-    const sitesOuvrir = (p) => onNav && onNav(p === 'Leboncoin' ? 'leboncoin' : p === 'eBay' ? 'ebay_ventes' : p === 'Vestiaire' ? 'vestiaire_ventes' : 'cat_ventes');
+    // (29 déc., revue argent-declarer) Chaque site mène à SES ventes : Leboncoin à Ventes · Leboncoin (plus ses annonces), Vinted à Ventes ·
+    // Vinted. Un site que VRM ne sait pas ouvrir (« Ailleurs », le nom libre d'un import) n'a AUCUN geste — jamais Ventes · Vinted par défaut.
+    const CIBLE_SITE = { Vinted: 'cat_ventes', Leboncoin: 'leboncoin_ventes', eBay: 'ebay_ventes', Vestiaire: 'vestiaire_ventes' };
+    const sitesOuvrir = (p) => onNav && CIBLE_SITE[p] && onNav(CIBLE_SITE[p]);
+    const gesteSite = (p, libelle) => (CIBLE_SITE[p] ? { libelle, onClick: () => sitesOuvrir(p) } : null);
     // ── 2 · CE QUI MANQUE : chaque manque, sa raison, SON geste.
     const manque = [];
     const ad = ligne && ligne.aDater && Number(ligne.aDater.n) > 0 ? ligne.aDater : null;
-    const est = mesure ? estimeSurMois(ligne, mois) : null;
+    // (29 déc., revue) Le montant en grand retire les mois déjà notés « déclaré » (`previsionUrssaf`, `ligneSansMois`) : le détail par site,
+    // le nombre « à vérifier » et l'estimation se lisent sur les MÊMES mois — sinon « Vinted 2 100 € » sous un total de 1 200 €.
+    const moisMontant = mois.filter((ym) => !(Array.isArray(P.declares) ? P.declares : []).includes(ym));
+    const est = mesure ? estimeSurMois(ligne, moisMontant) : null;
     if (ad) {
       const par = ad.par && typeof ad.par === 'object' ? Object.entries(ad.par).filter(([, v]) => v && Number(v.n) > 0) : [['Vinted', { n: ad.n }]];
       for (const [site, v] of par) {
@@ -4996,24 +5046,32 @@ function GuideDeclarerCompta({ onNav, ouvrirDetail, ouvrirStatut, montant }) {
         // finalisée » de la vente, et l'extension va la lire seule (une requête à la fois, dans le budget de lecture). Plus de rangée ni de
         // geste : le montant dit seulement combien de ventes de la période sont en lecture (`enLectureV`, ci-dessous).
         if (site === 'Vinted') continue;
-        const geste = { libelle: site === 'Leboncoin' ? tr('dg.g.dater') : tr('dg.g.ouvrir'), onClick: () => sitesOuvrir(site) };
-        const sous = site === 'Leboncoin' ? tr('dg.m.aDaterLbc') : tr('dg.m.aDaterSous');
+        // (29 déc., revue) Leboncoin : la saisie de date a été retirée le 15 nov. — « Dater » menait à une liste sans champ. La vraie voie
+        // est dite (l'extension relève « Mes transactions »), sans bouton mort.
+        const geste = site === 'Leboncoin' ? null : gesteSite(site, tr('dg.g.ouvrir'));
+        const sous = site === 'Leboncoin' ? tr('dg.m.aDaterLbc', { n }) : tr('dg.m.aDaterSous', { n });
         manque.push({ cle: 'adater-' + site, titre: tr('dg.m.aDater', { n, site: NOM_SITE_DG[site] || site }), sous, geste,
           attrs: { 'data-dg-adater': String(n), 'data-dg-adater-site': site } });
       }
     }
-    const nc = ligne && ligne.nonComptees ? groupesNonComptees({ par: ligne.nonComptees.par, parC: ligne.nonComptees.parC }) : [];
+    // (29 déc., revue) Seules les ventes non comptées des mois du montant (et celles sans date) : plus une vente eBay de mars 2025 sous
+    // le montant de décembre 2026. Une ligne publiée avant (sans `mois`) : toutes, comme avant.
+    const ncSrc = (() => { const N = ligne && ligne.nonComptees; if (!N) return null; const M = N.mois && typeof N.mois === 'object' ? N.mois : null; if (!M) return { par: N.par, parC: N.parC };
+      const par = {}, parC = {}; for (const ym of Object.keys(M)) { if (!(ym === '' || moisMontant.includes(ym))) continue; const g = M[ym] || {};
+        for (const [k, v] of Object.entries(g.par || {})) { par[k] = (par[k] || 0) + (Number(v) || 0); const c = g.parC ? g.parC[k] : null; parC[k] = parC[k] === null || c == null ? null : (parC[k] || 0) + c; } }
+      return { par, parC }; })();
+    const nc = ncSrc ? groupesNonComptees(ncSrc) : [];
     for (const g of nc) {
       const code = g.code === 'deux-prix-releve' ? 'deux-prix' : g.code === 'montant-pas-lu' ? 'montant-pas-sur' : g.code;
       const cle = ['devise', 'frais-ebay', 'deux-prix', 'pro-pas-lu', 'prix-pas-lu', 'montant-pas-sur', 'pas-datee'].includes(code) ? code : 'autre';
       const geste = cle === 'deux-prix' || cle === 'pro-pas-lu' ? { libelle: tr('dg.g.ouvrirVinted'), href: 'https://www.vinted.fr/balance' }
-        : cle === 'prix-pas-lu' ? { libelle: tr('dg.g.ouvrirVentes'), onClick: allerVentes }
-        : cle === 'devise' || cle === 'montant-pas-sur' ? { libelle: tr('dg.g.voir'), onClick: () => sitesOuvrir(g.plateforme) } : null;
-      manque.push({ cle: 'nc-' + g.cle, titre: tr('dg.m.nc', { n: g.n, site: NOM_SITE_DG[g.plateforme] || g.plateforme }), sous: tr('dg.nc.' + cle), geste,
+        : cle === 'prix-pas-lu' ? gesteSite(g.plateforme, tr('dg.g.ouvrirVentes'))   // (29 déc., revue) les ventes de SON site
+        : cle === 'devise' || cle === 'montant-pas-sur' ? gesteSite(g.plateforme, tr('dg.g.voir')) : null;
+      manque.push({ cle: 'nc-' + g.cle, titre: tr('dg.m.nc', { n: g.n, site: NOM_SITE_DG[g.plateforme] || g.plateforme }), sous: tr('dg.nc.' + cle, { n: g.n }), geste,
         attrs: { 'data-dg-nc': cle, 'data-dg-nc-n': String(g.n), 'data-dg-nc-site': g.plateforme } });
     }
     const src = ligne && ligne.sources && typeof ligne.sources === 'object' ? ligne.sources : {};
-    for (const site of ['Leboncoin', 'eBay', 'Vestiaire']) if (src[site] === 'pasSu') manque.push({ cle: 'paslu-' + site, titre: tr('dg.m.pasLu', { site: NOM_SITE_DG[site] }), sous: tr('dg.m.pasLuSous'), geste: { libelle: tr('dg.g.ouvrir'), onClick: () => sitesOuvrir(site) }, attrs: { 'data-dg-paslu': site } });
+    for (const site of ['Leboncoin', 'eBay', 'Vestiaire']) if (src[site] === 'pasSu') manque.push({ cle: 'paslu-' + site, titre: tr('dg.m.pasLu', { site: NOM_SITE_DG[site] }), sous: tr('dg.m.pasLuSous'), geste: gesteSite(site, tr('dg.g.ouvrir')), attrs: { 'data-dg-paslu': site } });
     if (P.etat === 'passu' && ligne && !P.enCours && !manque.length) manque.push({ cle: 'ventes', titre: tr('dg.m.ventes'), sous: tr('dg.m.ventesSous'), geste: { libelle: tr('dg.g.ouvrirVentes'), onClick: allerVentes }, attrs: { 'data-dg-ventes': '' } });
     // Période en cours sans aucun mois publié : la règle dit « pas su » (jamais « au moins 0 € ») ; on le dit en clair.
     // (17 déc., revue du coordinateur) Jamais « au moins » (Julien : « fais pas le inférieur ou égal ») : sous le montant, le manque
@@ -5023,26 +5081,30 @@ function GuideDeclarerCompta({ onNav, ouvrirDetail, ouvrirStatut, montant }) {
     const quoiManque = [nVentesManque ? tr(nVentesManque === 1 ? 'dg.e1.uneVente' : 'dg.e1.nVentes', { n: nVentesManque }) : '',
       nSitesManque ? tr(nSitesManque === 1 ? 'dg.e1.unSite' : 'dg.e1.nSites', { n: nSitesManque }) : ''].filter(Boolean);
     // (27 déc., audit « chiffres ») Les ventes Pro au détail pas encore lu sont DANS le montant, au prix de la liste : leur nombre, dit à côté.
-    const nVerif = ca == null ? 0 : (ligne && Array.isArray(ligne.mois) ? ligne.mois : []).reduce((t, m) => t + (m && mois.includes(m.ym) ? Number(m.nVerif) || 0 : 0), 0);
+    const nVerif = ca == null ? 0 : (ligne && Array.isArray(ligne.mois) ? ligne.mois : []).reduce((t, m) => t + (m && moisMontant.includes(m.ym) ? Number(m.nVerif) || 0 : 0), 0);
     // (28 déc.) Les ventes Vinted de la période dont la date de réception est en lecture : leur nombre, à côté du montant (sans lien ni geste).
     // `estimeSurMois` (src/estimationVersement.js) : les ventes VINTED sans date de réception que l'estimation place dans ces mois — un compte, jamais ajouté au montant.
     // (29 déc.) L'estimation ne sait pas placer les ventes (`estimeSurMois` rend null : pas d'estimation publiée) : « pas su » ne vaut
     // pas « rien » (§5) — les ventes Vinted à dater restent NOMMÉES en lecture (toutes, comme avant le 28 déc.), jamais tues.
     const adVinted = ad ? (ad.par && typeof ad.par === 'object' ? Number(ad.par.Vinted && ad.par.Vinted.n) || 0 : Number(ad.n) || 0) : 0;
     const enLectureV = ad && est && Number(est.n) > 0 ? Number(est.n) : ad && !est && adVinted > 0 ? adVinted : 0;
-    const couverture = ca != null && P.partiel ? (manque.length ? tr('dg.e1.couvManque', { quoi: quoiManque.length ? quoiManque.join(tr('dg.e1.et')) : tr('dg.e1.desVentes'), e: 2 }) : enLectureV ? '' : tr('v4ns.partiel'))
+    const couverture = ca != null && P.partiel ? (manque.length ? tr('dg.e1.couvManque', { quoi: quoiManque.length ? quoiManque.join(tr('dg.e1.et')) : tr('dg.e1.desVentes'), e: 2 }) : enLectureV ? ''
+      // (29 déc., revue) Seules les ventes PRO « à vérifier » rendent le montant partiel : la ligne du précompte, juste dessous, nomme le geste.
+      : P.precompte && P.precompte.aVerifierC > 0 && P.partielVentes === false ? '' : tr('v4ns.partiel'))
       : ca == null && P.enCours ? tr('dg.e1.pasEncore') : '';
     // ── 5 · le registre : la dernière déclaration notée (la confirmation calme) et celles de l'année.
     const decl = regPret && regLu && typeof regLu === 'object' ? Object.keys(regLu).filter((ym) => /^\d{4}-\d{2}$/.test(ym) && moisDeclare(regLu, ym)).sort().reverse() : [];
     const annee = String(new Date().getFullYear());
     const historique = decl.filter((ym) => ym.slice(0, 4) === annee || decl.indexOf(ym) < 3).slice(0, 12)
-      .map((ym) => { const e = regLu[ym] || {}; const c = e.ca != null && Number.isFinite(Number(e.ca)) ? Number(e.ca) : null; return { ym, libelle: maj(nomMois(ym, true)), ca: c }; });
+            // (29 déc., revue) Ce qui a été DÉCLARÉ : la règle du registre (`montantAComparer`, le reste après le précompte eBay), plus le CA brut.
+      .map((ym) => { const e = regLu[ym] || {}; const c = e.ca != null && Number.isFinite(Number(e.ca)) ? montantAComparer(e) : null; return { ym, libelle: maj(nomMois(ym, true)), ca: c }; });
     const dernier = decl[0] || null;
     const atDernier = dernier ? Number(regLu[dernier].at) || null : null;
     // La confirmation : la période d'avant la période montrée, notée (au plus 62 jours, sinon c'est de l'historique).
     const confirme = dernier && !aNoter.includes(dernier) && atDernier && Date.now() - atDernier < 62 * 86400000
       ? { ym: dernier, texte: tr('dg.e5.fait', { mois: maj(nomMois(dernier)), date: jourLong(atDernier) }) } : null;
-    const tauxTxt = String(tauxUrssaf()).replace('.', ',');
+    // (29 déc., revue) Le taux de la PÉRIODE (`P.taux`, celui des cotisations `P.apayer`, ACRE datée) — plus celui d'aujourd'hui.
+    const tauxTxt = String(P.taux != null && Number.isFinite(Number(P.taux)) ? P.taux : tauxUrssaf()).replace('.', ',');
     D = {
       etat: P.enCours ? 'encours' : 'pret', yms: mois, periodeTitre,
       quand: P.enCours ? tr('dg.quandEnCours', { de: jourLong(new Date(P.periodEnd).getTime() + 86400000), date: jourLong(P.dueDate) })
@@ -5054,28 +5116,59 @@ function GuideDeclarerCompta({ onNav, ouvrirDetail, ouvrirStatut, montant }) {
       // (24 déc., report dans le train) Le précompte eBay (22 déc., `precomptePour`) : le montant ci-dessus est ce qui RESTE à déclarer ;
       // ce que la plateforme a déjà déclaré est dit À CÔTÉ, sous le montant (la rangée de l'ancienne carte « Déclarer {période} »).
       precompte: P.precompte && ca != null ? { couvertC: P.precompte.couvertC, aVerifierC: P.precompte.aVerifierC } : null,
-      copier: ca != null ? { texte: montantARecopier(ca), faire: () => copierPresse(montantARecopier(ca)).then((ok) => { if (!ok) toast(tr('compta.copieImpossibleIci')); return ok; }) } : null,
-      sites: P.etat === 'lu' ? (sitesDeclarer({ ligne, yms: mois }) || []) : [],
+      // (31 déc.) Une réponse « ton site prélève-t-il ? » manque : le montant est un minimum, il ne se recopie pas.
+      auMoins: !!(ca != null && P.precompte && P.precompte.aVerifierC > 0),
+      copier: ca != null && !(P.precompte && P.precompte.aVerifierC > 0) ? { texte: montantARecopier(ca), faire: () => copierPresse(montantARecopier(ca)).then((ok) => { if (!ok) toast(tr('compta.copieImpossibleIci')); return ok; }) } : null,
+      sites: P.etat === 'lu' ? (sitesDeclarer({ ligne, yms: moisMontant }) || []) : [],
       manque,
       cotis: P.etat === 'lu' ? P.apayer : null, taux: tauxTxt,
       regimeNom: tr('dg.regime', { statut: libelleRegime('micro'), activite: tr(act === 'services' ? 'dg.activite.services' : 'dg.activite.vente') }),
       lien: LIEN_URSSAF,
-      declarer: aNoter.length ? { ym: aNoter[0], libelle: tr('dg.e5.bouton', { mois: trimestre && aNoter.length === mois.length ? periodeCourt : nomMois(aNoter[0]) }), onClick: () => demanderDeclaration(aNoter[0], onNav) } : null,
+      // (29 déc., revue) « J'ai déclaré T4 » ouvrait octobre SEUL (le relevé ne connaît qu'un mois) : le trimestre entier part en SÉRIE
+      // (`demanderSerieDeclaration`, chaque mois noté à la suite par le même formulaire) ; un mois seul reste nommé par son mois.
+      declarer: aNoter.length ? (trimestre && aNoter.length === mois.length && aNoter.length > 1
+        ? { ym: aNoter[0], serie: aNoter, libelle: tr('dg.e5.bouton', { mois: periodeCourt }), onClick: () => demanderSerieDeclaration(aNoter, onNav) }
+        : { ym: aNoter[0], libelle: tr('dg.e5.bouton', { mois: nomMois(aNoter[0]) }), onClick: () => demanderDeclaration(aNoter[0], onNav) }) : null,
       confirme, historique,
       pqMontant: tr(P.enCours ? 'dg.e1.pqEnCours' : 'dg.e1.pq', { periode: periodeTitre }),
-      pqCotis: ca != null && P.apayer != null ? tr('dg.e3.pq', { ca: montant(ca), taux: tauxTxt, cotis: montant(P.apayer) }) : tr('dg.e3.pqSans', { taux: tauxTxt }),
+      // (29 déc., revue) Montant partiel : les cotisations portent la même couverture (le manque nommé sous elles) et leur « Pourquoi ? » le dit.
+      pqCotis: ca != null && P.apayer != null ? tr(P.partiel ? 'dg.e3.pqPartiel' : 'dg.e3.pq', { ca: montant(ca), taux: tauxTxt, cotis: montant(P.apayer) }) : tr('dg.e3.pqSans', { taux: tauxTxt }),
       pqOu: tr(trimestre ? 'dg.e4.pqTrimestre' : 'dg.e4.pqMois'),
       plus,
     };
   }
   if (D.etat !== 'lecture' && !D.question) D.tableau = tableau;
+  // Les périodes de l'écran « Cotisations » : le suivi, et celle de la prévision si le suivi la tait.
+  const anC = String(new Date().getFullYear()), nomPer = (yms) => (yms.length > 1 ? `T${Math.floor((Number(yms[0].slice(5, 7)) - 1) / 3) + 1}` + (yms[0].slice(0, 4) === anC ? '' : ` ${yms[0].slice(0, 4)}`) : maj(yms[0].slice(0, 4) === anC ? nomMois(yms[0]) : new Date(Number(yms[0].slice(0, 4)), Number(yms[0].slice(5, 7)) - 1, 1).toLocaleDateString(loc, { month: 'short', year: 'numeric' })));
+  let periodes = [], per = null, suivante = null;
+  if (D.etat !== 'lecture' && !D.question && mois.length) {
+    const cleP = mois.join(',');
+    periodes = (suiviC ? suiviC.lignes : []).map((l) => ({ cle: l.yms.join(','), yms: l.yms, nom: nomPer(l.yms), etat: l.etat, ca: l.caCalc, apayer: l.aPayerCalc, avant: jourLong(l.dueDate), ouvreLe: jourLong(new Date(l.periodEnd).getTime() + 86400000),
+      faitLe: l.at ? jourLong(l.at) : '', payeC: l.paye != null ? Math.round(l.paye * 100) : l.aPayerDecl != null ? Math.round(l.aPayerDecl * 100) : null, ecart: l.ecart, apayerEcart: l.aPayerEcart, declareC: l.caDecl != null ? Math.round(l.caDecl * 100) : null, partiel: !!l.partiel, manque: 0,
+      declarer: () => demanderDeclaration(l.aNoter[0] || l.yms[0], onNav), corriger: () => demanderDeclaration(l.yms[0], onNav, { rapport: true }), detail: () => demanderDeclaration(l.aNoter[0] || l.yms[0], onNav, { rapport: true }) }));
+    const nManqueC = (D.manque || []).reduce((t, m) => t + Number((m.attrs && (m.attrs['data-dg-adater'] || m.attrs['data-dg-nc-n'])) || 1), D.estime ? Number(D.estime.n) || 0 : 0);
+    const ouvrirPas = () => { setPas(true); try { window.scrollTo(0, 0); } catch (_) {} };
+    // La période de la prévision porte SES nombres, et « Déclarer » ouvre le pas-à-pas (copier, où, « J'ai déclaré »).
+    const vueP = { cle: cleP, yms: mois, nom: nomPer(mois), etat: P.enCours ? 'en_cours' : P.daysLeft != null && P.daysLeft < 0 ? 'en_retard' : 'a_declarer', ca: D.ca, apayer: D.cotis, avant: P.dueDate ? jourLong(P.dueDate) : '', ouvreLe: D.ouvreLe, faitLe: '', payeC: null, ecart: null, partiel: !!D.partiel, manque: nManqueC, declarer: ouvrirPas, corriger: ouvrirPas, detail: ouvrirPas };
+    const iP = periodes.findIndex((x) => x.cle === cleP);
+    if (iP < 0) periodes = [vueP, ...periodes].sort((a, b) => (a.cle < b.cle ? 1 : -1)); else if (periodes[iP].etat !== 'declaree') periodes[iP] = vueP;
+    // Rien de choisi : la déclaration à faire ; déjà notée (62 jours au plus) ⇒ elle, « Tout est en règle », et la suivante dessous.
+    const faite = P.enCours && D.confirme ? periodes.find((x) => x.etat === 'declaree' && x.yms.includes(D.confirme.ym)) : null;
+    per = periodes.find((x) => x.cle === choix) || faite || periodes.find((x) => x.cle === cleP) || null;
+    suivante = per && per.etat === 'declaree' ? periodes.find((x) => x.cle === cleP && x.etat !== 'declaree' && x.cle > per.cle) || null : null;
+    if (per && !pas) D.heros = <EcranCotisations p={per} suivante={suivante} onChoix={setChoix} ligne={ligne} PC={PC} accounts={accounts}/>;
+  }
+  const aideC = D.question || D.etat === 'lecture' ? null : [D.precompte || mois.some((ym) => ym >= '2027-01') ? tr('cot.aideRegle') : '', D.pqMontant, D.pqCotis];
   // La prévision publiée, telle quelle, sur la racine du guide (les bancs lisent ces nombres ; aucun n'est recalculé ici).
   if (D.etat !== 'lecture') D.racine = { 'data-prevision-carte': P.etat, 'data-prevision-label': P.label || '', 'data-prevision-ca': P.ca == null ? '' : String(P.ca),
     'data-prevision-apayer': P.apayer == null ? '' : String(P.apayer), 'data-prevision-adater': P.aDater || '', 'data-prevision-partiel': P.partiel ? '1' : '',
     'data-prevision-encours': P.enCours ? '1' : '', 'data-urssaf-parcours': '5' };
-  return <React.Suspense fallback={<div className="n-dg n-dg-attente" data-dg="lecture" aria-busy="true"><span className="n-v4-os n-dg-os-bloc" aria-hidden="true"/></div>}>
-    <DeclarerGuideMorceau D={D} montant={montant}/>
-  </React.Suspense>;
+  return <>
+    <TeteCotisations retour={pas ? () => setPas(false) : retour} periodes={pas ? [] : periodes} choix={per ? per.cle : null} onChoix={setChoix} aide={aideC}/>
+    <React.Suspense fallback={<div className="n-dg n-dg-attente" data-dg="lecture" aria-busy="true"><span className="n-v4-os n-dg-os-bloc" aria-hidden="true"/></div>}>
+      <DeclarerGuideMorceau D={D} montant={montant}/>
+    </React.Suspense>
+  </>;
 }
 const NOM_SITE_DG = { Vinted: 'Vinted', eBay: 'eBay', Leboncoin: 'Leboncoin', Vestiaire: 'Vestiaire Collective' };
 // (24 déc., lot tresorerie-cas-24dec) Le pont vers src/TresorerieCas.jsx : la prévision URSSAF (la MÊME que la carte
@@ -5149,12 +5242,12 @@ function ComptaFusion({ compta, onNav }) {
       {/* (5 nov., chantier F) Aucun mois au bénéfice brut connu : une ligne (la raison et le geste), plus six barres plates. */}
       {!mois6.some((m) => m.v != null && m.n > 0) ? (
         <section className="vrm-fu-panneau vrm-fu-mois6-vide" aria-label={tr('compta.beneficeBrutVentes')} data-fu-mois6={mois6.map((m) => (m.v == null ? '' : Math.round(m.v))).join(',')} data-fu-mois6-vide="">
-          <div className="vrm-fu-panneau-tete"><h3>{tr('compta.6DerniersMois')}</h3><span data-benef-notion="brut">{NOM_BENEFICE_BRUT.toLowerCase()}</span></div>
+          <div className="vrm-fu-panneau-tete"><h3>{tr('compta.6DerniersMois')}</h3><span data-benef-notion="brut">{tr('pano.brut').toLocaleLowerCase(localeCourante())}</span></div>
           <p className="vrm-fu-note">{mois6.some((m) => m.n > 0) ? <>{tr('compta.encorePrixAchat')} <Bouton variante="discret" data-fu-mois6-porte="" onClick={() => { DEMANDE_SAISIE_PRIX.ouvrir(); }}>{tr('compta.saisir')}</Bouton></> : tr('compta.aucuneVenteFinalisee')}</p>
         </section>
       ) : (
       <section className="vrm-fu-panneau" aria-label={tr('compta.beneficeBrutVentes')} data-fu-mois6={mois6.map((m) => (m.v == null ? '' : Math.round(m.v))).join(',')}>
-        <div className="vrm-fu-panneau-tete"><h3>{tr('compta.6DerniersMois')}</h3>{/* (3 nov.) Ces barres sont le BRUT (ventes − prix d'achat) : elles portent son nom (src/beneficeNoms.js), jamais « bénéfice » seul. */}<span data-benef-notion="brut">{NOM_BENEFICE_BRUT.toLowerCase()}</span></div>
+        <div className="vrm-fu-panneau-tete"><h3>{tr('compta.6DerniersMois')}</h3>{/* (3 nov.) Ces barres sont le BRUT (ventes − prix d'achat) : elles portent son nom (src/beneficeNoms.js), jamais « bénéfice » seul. */}<span data-benef-notion="brut">{tr('pano.brut').toLocaleLowerCase(localeCourante())}</span></div>
         <div className="vrm-fu-barres">
           {mois6.map((m) => (
             <div key={m.cle} className="vrm-fu-barre" data-courant={m.courant ? '' : undefined} data-vide={m.v == null ? '' : undefined}
@@ -5233,7 +5326,7 @@ function BeneficeCompta({ compta, onNav, onSansDepenses, onAjouterDepense, sansC
       <div className="vrm-compta-carte" data-fu-carte="">
         {!B ? (
           <p className="vrm-compta-phrase" data-compta-phrase="gagne" style={{ margin: 0 }}>
-            {etat === 'encours' ? tr('compta.jeLisBenefice') : sansCompte ? <span data-benefice-sans-compte="">{tr('compta.beneficeArriveraIci')}</span> : <>{tr('compta.beneficeCalculeDans')}{onNav ? <> (<a href="?tab=cat_ventes" onClick={(ev) => { ev.preventDefault(); onNav('cat_ventes'); }} style={{ color: C.accentTexte, fontWeight: 600, textDecoration: 'none' }}>{tr('historiqueSites.type.ventes')}</a>)</> : null}{tr('compta.arriveraIci')}</>}
+            {etat === 'encours' ? tr('compta.jeLisBenefice') : sansCompte ? <span data-benefice-sans-compte="">{tr('compta.beneficeArriveraIci')}</span> : <>{tr('compta.beneficeCalculeDans')}{onNav ? <> (<a href="?tab=ventes" onClick={(ev) => { ev.preventDefault(); onNav('ventes'); }} style={{ color: C.accentTexte, fontWeight: 600, textDecoration: 'none' }}>{tr('historiqueSites.type.ventes')}</a>)</> : null}{tr('compta.arriveraIci')}</>}
           </p>
         ) : (<>
           {/* (2 nov., 22 h, maquette FusionCompta « à l'identique ») « Ce que tu as gagné », le
@@ -5248,7 +5341,7 @@ function BeneficeCompta({ compta, onNav, onSansDepenses, onAjouterDepense, sansC
             // (5 nov., chantier F) La phrase sous la carte : seulement ce qu'elle a À DIRE (plus de
             // paragraphe vide), chaque morceau séparé par « · » sans jamais en commencer un.
             const morceaux = [];
-            if (B.n > 0) morceaux.push((B.caDecl != null && Math.round(B.caDecl * 100) === Math.round(B.ca * 100)) ? <span key="v">{B.libelle}</span> : <span key="v">{trj('compta.vendus2', { fmt: fmt(B.ca) })}</span>);
+            if (B.n > 0) morceaux.push((B.caDecl != null && Math.round(B.caDecl * 100) === Math.round(B.ca * 100)) ? <span key="v">{B.libelle}</span> : <span key="v" data-benef-population="finalisees">{trj('cf.finaliseesSur', { fmt: fmt(B.ca) })}</span>);
             if (B.nCout < B.n) morceaux.push(<button key="p" type="button" onClick={versSaisiePrix} data-benef-porte="" data-benef-manque="" className="vrm-lien-action">{trj('compta.prixAchatSaisir', { sansAchat: sansAchat })}</button>);
             if (B.raison === 'frais') morceaux.push(<span key="f">{tr('compta.fraisEbayConnus')}</span>);
             else if (B.raison === 'cotisations') morceaux.push(<span key="c">{tr('compta.caDeclareEncore')}</span>);
@@ -5260,7 +5353,7 @@ function BeneficeCompta({ compta, onNav, onSansDepenses, onAjouterDepense, sansC
           })()}
           {/* (28 nov., compta-finitions) « Ton bénéfice » est daté à la VENTE (après dépenses et URSSAF) quand « Reçu » / « Par mois »
               sont datés au VERSEMENT : deux chiffres, deux noms, et chacun dit sa date sous son « Pourquoi ? ». */}
-          <div className="vrm-compta-pourquoi-date" data-benef-pourquoi-date="vente"><Pourquoi ecrit>{tr('cf.beneficeDate')}</Pourquoi></div>
+          <div className="vrm-compta-pourquoi-date" data-benef-pourquoi-date="versement"><Pourquoi ecrit>{tr('cf.beneficeDate')}</Pourquoi></div>
           {B.depenses === 'jamais' && nuagePret && onSansDepenses ? (
             <div className="vrm-compta-geste"><ChoixDepenses onAucune={onSansDepenses} onAjouter={onAjouterDepense} /></div>
           ) : onAjouterDepense && nuagePret ? (
@@ -5270,7 +5363,7 @@ function BeneficeCompta({ compta, onNav, onSansDepenses, onAjouterDepense, sansC
           <details className="vrm-repli vrm-compta-calcul" data-benef-calcul="">
             <summary>{tr('compta.detailCalcul')}</summary>
             <div className="vrm-set-liste vrm-compta-lignes" style={{ '--vrm-set-filet': C.border }}>
-              <Ligne lib={NOM_BENEFICE_BRUT} val={chiffreBrut(B).valeur}
+              <Ligne lib={tr('pano.brut')} val={chiffreBrut(B).valeur}
                 sous={B.n === 0 ? (B.toutes ? 'aucune vente finalisée sur la période' : 'aucune vente Vinted finalisée sur la période')
                   : B.nCout === B.n ? (B.n === 1 ? "prix de vente − prix d'achat · prix d'achat connu pour 1 vente" : `prix de vente − prix d'achat · prix d'achat connus pour les ${B.n} ventes`)
                   : `prix de vente − prix d'achat · prix d'achat connus pour ${B.nCout} vente${B.nCout > 1 ? 's' : ''} sur ${B.n}`}
@@ -5281,7 +5374,7 @@ function BeneficeCompta({ compta, onNav, onSansDepenses, onAjouterDepense, sansC
                 data={{ 'data-benef-ligne': 'charges' }} />
               {B.sansCotis ? <div className="vrm-set-ligne" data-benef-ligne="cotis" data-benef-sans-cotis=""><span className="vrm-set-lib"><small style={{ color: C.muted, marginTop: 0 }}>{tr('compta.aucuneCotisationUrssaf')} {regimeFiscal() ? tr('compta.statut', { libelleRegime: String(libelleRegime(regimeFiscal())) }) : tr('compta.statutEncoreChoisi')}.</small></span></div> :
               <Ligne lib="− URSSAF" val={B.cotis}
-                sous={B.cotis == null ? tr('compta.benef.urssafPasLu') : tr('compta.benef.urssafTaux', { t: String(tauxUrssaf()).replace('.', ','), ca: fmt(B.ca) })}   // (29 déc., revue argent n° 28) la VRAIE cause : le montant des ventes pas lu
+                sous={B.cotis == null ? tr('compta.benef.urssafPasLu') : tr('compta.benef.urssafTaux', { t: String(B.tauxCotis != null ? B.tauxCotis : tauxUrssaf()).replace('.', ','), ca: fmt(B.ca) })}   // (29 déc., revue argent n° 28) la VRAIE cause : le montant des ventes pas lu
                 data={{ 'data-benef-ligne': 'cotis' }} />}
               <div className="vrm-set-ligne" data-benef-ligne="net"><span className="vrm-set-lib"><b style={{ color: C.text }}>= {titreNet.toLowerCase()}</b></span><span className="vrm-set-lib" style={{ flex: '0 0 auto', textAlign: 'right' }}><small style={{ color: C.muted, marginTop: 0 }}>{tr('compta.chiffreDessus')}</small></span></div>
             </div>
@@ -5322,7 +5415,7 @@ function PorteMonnaieCompta({ accounts, panelOff }) {
     return porteMonnaieParCompte({ billing: lu.billing, releves: lu.releves, comptes, ecarte: (uid) => compteEcarte(uid, hAcc, panelOff || {}) });
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [lu, accounts, panelOff, tick]);
-  return <PorteMonnaie pm={pm}/>;
+  return <PorteMonnaie pm={pm} ligne={load('vinted_urssaf_mois', null)}/>;
 }
 // ── (5 nov., chantier F) LE BILAN DU MOIS EN UNE PAGE ──────────────────────
 // Vendu · Reçu · Dépensé · Bénéfice (et sa couverture) · Paires vendues ·
@@ -5366,7 +5459,7 @@ const assembleBilanMois = ({ ym, enCours, liveStats, compta, pub, ligneUrssaf, r
   const CB = Bm ? chiffreBenefice(Bm, 'lu') : { valeur: null, raison: pub ? tr('stats.moisCouvert') : 'publication' };
   const nomGroupe = (l) => (l.plateforme === 'Vinted' ? (l.compte || 'Vinted') : (l.compte ? `${l.compte} (${l.plateforme})` : l.plateforme));
   const meilleur = V ? meilleurCompte(V.filter((l) => l.ts >= de && l.ts < a), nomGroupe) : null;
-  const urssaf = urssafDuBilan({ regime, montant: regime === 'micro' ? montantPeriodeUrssaf(bornesPeriodeExport(ym), ligneUrssaf, tauxUrssaf) : null });
+  const urssaf = urssafDuBilan({ regime, montant: regime === 'micro' ? montantAPayerUrssaf(bornesPeriodeExport(ym), ligneUrssaf, tauxUrssaf) : null });
   const enPlus = lignesFinMois({ urssaf, dorment: dorment === undefined ? null : dormentDe(dorment, maintenant) }, tr);
   const D = bilanDuMois({ ym, vendu, recu, depense: charges, benefice: CB, B: Bm, meilleur, maintenant, enCours, enPlus });
   return { D, vendu, recu, Bm, CB, V, de, a, nomGroupe, urssaf };
@@ -5587,7 +5680,7 @@ const portesCloture = ({ onNav }) => ({
   // un autre statut ⇒ « Impôt » mène à SA carte de statut, « Seuils » à DAC7 (la seule chose qui le concerne).
   revenus: () => viserCompta(document.querySelector('[data-micro-repli]') ? '[data-micro-repli]' : ':is([data-argent-vue="declarer"], [data-arg-v4-dec-detail]) [data-statut-carte]'),   // (9 déc., v4) la feuille du détail de Déclarer
   seuils: () => { if (document.querySelector('[data-micro-repli]')) viserCompta('[data-micro-repli]'); else ouvrirRepliCompta('compta-dac7'); },
-  ventes: () => { if (onNav) onNav('cat_ventes'); },   // (12 déc., argent-ecrans) « Ouvre Ventes une fois pour tout calculer », dit une fois
+  ventes: () => { if (onNav) onNav('ventes'); },   // (12 déc., argent-ecrans) « Ouvre Ventes une fois pour tout calculer », dit une fois
   export: (annee) => { DEMANDE_COMMANDE.export = Date.now(); DEMANDE_COMMANDE.exportPeriode = String(annee); try { window.dispatchEvent(new Event('vrm:export-comptable')); } catch (_) {} },
 });
 const CLES_PUB_ARGENT = ['vinted_urssaf_mois'];
@@ -5607,6 +5700,7 @@ function ComptaPro({ liveStats, onNav: onNavProp, lbcVentes, lbcCoqueLu, ebayCom
     : ventesEbayHorsEuro(ebayCommandes, { deviseDe: (o) => (marcheEbayDeRef(o && o._compte) || {}).devise, engagee: commandeEbayEngagee, exclu: (o) => !!(excluAutreDecl && excluAutreDecl('ebay', o)) })),
   [etranger, ebayCommandes, excluAutreDecl]);
   const designV2Dec = useDesignV2();   // (17 déc.) au téléphone, la tête d'Argent se tait avec lui : les pilules de Déclarer la remplacent
+  const retourArgentC = (k) => { poserVueArgentV4(k); if (allerVue) allerVue('resume'); else if (onNav) onNav('argent'); };
   const [detailDecl, setDetailDecl] = React.useState(false);
   const [detailFac, setDetailFac] = React.useState(false);
   // (17 déc., urssaf-accompagne) Les deux portes du guide : « Mon statut et mon taux » et « Documents, suivi, DAC7 ». Au téléphone
@@ -5634,6 +5728,12 @@ function ComptaPro({ liveStats, onNav: onNavProp, lbcVentes, lbcCoqueLu, ebayCom
   React.useEffect(() => onCloudReady(() => {
     try { const d = load('vrm_compta', null); if (d && typeof d === 'object') setData(cur => comptaVide(cur) ? { ...COMPTA_DEFAUT, ...d } : cur); } catch (_) {}
   }), []);
+  // (29 déc., revue argent-resume n° 23) La ligne SYNCHRONISÉE, tenue à jour après le montage (une dépense notée sur le téléphone, « pas de
+  // dépenses » répondu dans Ma journée, le nuage arrivé sur une copie ancienne) : la même lecture qu'ArgentMoisV2 — jamais deux montants
+  // de dépenses sur le même écran.
+  const [comptaS] = useLigneSynchro('vrm_compta', lireComptaSynchro);
+  const comptaS0 = React.useRef(comptaS);
+  React.useEffect(() => { if (comptaS === comptaS0.current) return; comptaS0.current = comptaS; if (comptaS && typeof comptaS === 'object') setData(comptaS); }, [comptaS]);
   const maj = (next) => { setData(next); try { save('vrm_compta', next); } catch (_) {} };
   const depenses = data.depenses || [], fixes = data.fixes || [], packs = data.packs || [], abonnements = data.abonnements || [];
 
@@ -5819,11 +5919,19 @@ function ComptaPro({ liveStats, onNav: onNavProp, lbcVentes, lbcCoqueLu, ebayCom
   const demandeEnAttente = () => { try { const t = Number(window.__vrmDepenseDemandee) || 0; window.__vrmDepenseDemandee = 0; return t && Date.now() - t < 15000 ? Date.now() : 0; } catch (_) { return 0; } };
   const [demandeRapide, setDemandeRapide] = React.useState(demandeEnAttente);
   React.useEffect(() => { const f = () => { demandeEnAttente(); setDemandeRapide(Date.now()); }; window.addEventListener('vrm:depense-rapide', f); return () => window.removeEventListener('vrm:depense-rapide', f); }, []);
+  // (29 déc., revue argent-resume n° 19) UN envoi à la fois : la photo du ticket part sur le réseau avant l'écriture ; un 2e toucher pendant
+  // l'attente (rien ne bougeait) écrivait une 2e dépense sous un autre id — les charges du mois comptées deux fois.
+  const envoiDepense = React.useRef(false);
   const enregistrerRapide = async ({ id, cat, montant: mt, date, note, photo }) => {
     if (!isCloudReady()) return { ok: false, raison: 'pas-lu' };
+    if (envoiDepense.current) return { ok: false, raison: 'encours' };
     const nid = id || rCompId();
     const f = nouvelleDepense({ id: nid, cat, montant: mt, date, note });
     if (!f.ok) return f;
+    envoiDepense.current = true;
+    try { return await enregistrerDepense(id, nid, f, photo); } finally { envoiDepense.current = false; }
+  };
+  const enregistrerDepense = async (id, nid, f, photo) => {
     const ticket = photo ? await ecrireTicket(nid, photo) : false;
     const d = { ...f.d, ...(ticket ? { ticket: true } : {}) };
     const geste = id ? { type: 'modifier', id, champs: { date: d.date, libelle: d.libelle, cat: d.cat, montant: d.montant, ...(ticket ? { ticket: true } : {}) } } : { type: 'ajouter', d };
@@ -5971,7 +6079,7 @@ function ComptaPro({ liveStats, onNav: onNavProp, lbcVentes, lbcCoqueLu, ebayCom
           <Bouton variante="discret" className="sb-lien" onClick={() => onNav && onNav('vintedaccounts')}>{tr('compta.relierMonCompte')}</Bouton>
         </>) : (<>
         <span style={{ flex: '1 1 220px' }}>{tr('stats.encoreCalcule')}</span>
-        <Bouton variante="discret" className="sb-lien" onClick={() => onNav && onNav('cat_ventes')}>{tr('compta.ouvrirVentes')}</Bouton>
+        <Bouton variante="discret" className="sb-lien" onClick={() => onNav && onNav('ventes')}>{tr('compta.ouvrirVentes')}</Bouton>
         </>)}
       </div>}
       <div className="vrm-argent-partie" data-argent-vue="resume" hidden={vue !== 'resume'}>
@@ -6015,7 +6123,7 @@ function ComptaPro({ liveStats, onNav: onNavProp, lbcVentes, lbcCoqueLu, ebayCom
             <ComptaRepli id="compta-groupe-gains" titre={tr('ars.gr.gains')} resume={tr('ars.gr.gainsSous')} attrs={{ 'data-compta-groupe': 'gains' }}>
             <div className="vrm-compta-replis vrm-compta-sous-replis">
             {/* (10 nov.) Le bénéfice ligne par ligne : son chiffre est en tête (widget « Bénéfice »), son calcul ici. */}
-            <ComptaRepli id="compta-benefice" titre={tr('compta.benefice')} resume="Le calcul, ligne par ligne">
+            <ComptaRepli id="compta-benefice" titre={tr('compta.benefice')} resume={tr('rvr.rep.benefice')}>
       <BeneficeCompta compta={data} onNav={onNav} sansCompte={comptesLus && Array.isArray(accounts) && accounts.length === 0}
         onSansDepenses={() => repondreSansDepenses(data, maj)}
         onAjouterDepense={() => { ouvrirRepliCompta('compta-charges'); setOuvert('dep'); setVersDepense((n) => n + 1); }} />
@@ -6027,7 +6135,7 @@ function ComptaPro({ liveStats, onNav: onNavProp, lbcVentes, lbcCoqueLu, ebayCom
             <DelaiPaiementCarte lbcVentes={lbcVentes} lbcCoqueLu={lbcCoqueLu} ebayCommandes={ebayCommandes} panelOff={panelOff} accounts={accounts} />
           </ComptaRepli>
           {/* (4 nov.) Le porte-monnaie de chaque compte Vinted, LU par l'extension (jamais déduit des ventes). */}
-          <ComptaRepli id="compta-porte-monnaie" titre={tr('compta.porteMonnaie')} resume="Disponible et en attente, compte par compte">
+          <ComptaRepli id="compta-porte-monnaie" titre={tr('compta.porteMonnaie')} resume={tr('rvr.rep.porte')}>
             <PorteMonnaieCompta accounts={accounts} panelOff={panelOff}/>
           </ComptaRepli>
             </div>
@@ -6217,7 +6325,7 @@ function ComptaPro({ liveStats, onNav: onNavProp, lbcVentes, lbcCoqueLu, ebayCom
             <RecapPeriodeCarte liveStats={liveStats} accounts={accounts} panelOff={panelOff}/>
           </ComptaRepli>
           {/* (11 nov., lot rapport-mois) Le rapport du mois en PDF, à partager. */}
-          <ComptaRepli id="compta-rapport" titre={tr('compta.rapportMois')} resume="Un PDF de 2 à 4 pages, à partager">
+          <ComptaRepli id="compta-rapport" titre={tr('compta.rapportMois')} resume={tr('rvr.rep.rapport')}>
             <RapportMoisCarte liveStats={liveStats} compta={data} panelOff={panelOff} accounts={accounts} />
           </ComptaRepli>
             </div>
@@ -6237,13 +6345,14 @@ function ComptaPro({ liveStats, onNav: onNavProp, lbcVentes, lbcCoqueLu, ebayCom
         {/* (17 déc., urssaf-accompagne) UNE rangée de navigation : avec le design de Julien (designV2), la tête d'Argent se tait au
             téléphone et les pilules « Mois · Année · Déclarer » sont la seule ; sans lui, la tête (Résumé · Statistiques · Déclarer ·
             Factures) est déjà là et les pilules la doubleraient. */}
-        {designV2Dec ? <PilulesArgentV4 valeur="declarer" onChange={(k) => { if (k !== 'declarer') { poserVueArgentV4(k); if (allerVue) allerVue('resume'); else if (onNav) onNav('argent'); } }}/> : null}
+        {/* (31 déc., dessin de Julien) « ‹ Cotisations » remplace les pilules au téléphone : le retour mène à Argent. */}
+        {designV2Dec && etranger ? <PilulesArgentV4 valeur="declarer" onChange={(k) => { if (k !== 'declarer') retourArgentC(k); }}/> : null}
         {/* (24 déc., report dans le train) Hors de France, « Déclarer » montre SON pays (22 déc., international) : jamais le guide URSSAF. */}
-        {etranger ? <DeclarerPays pays={paysC} ligne={ligneDeclPays} horsEuro={horsEuroPays}/> : <GuideDeclarerCompta onNav={onNav} montant={(x) => fmt(x)} ouvrirDetail={() => setDetailDecl(true)} ouvrirStatut={versStatutDecl}/>}
+        {etranger ? <DeclarerPays pays={paysC} ligne={ligneDeclPays} horsEuro={horsEuroPays}/> : <GuideDeclarerCompta accounts={accounts} retour={designV2Dec ? () => retourArgentC('mois') : null} onNav={onNav} montant={(x) => fmt(x)} ouvrirDetail={() => setDetailDecl(true)} ouvrirStatut={versStatutDecl}/>}
       </section> : null}
       {/* (17 déc., urssaf-accompagne) À l'ordinateur, le même guide en tête ; dessous, les documents et réglages (le détail). */}
       {!telV4 ? <section className="n-dg-ordi" data-dg-ordi="">
-        {etranger ? <DeclarerPays pays={paysC} ligne={ligneDeclPays} horsEuro={horsEuroPays}/> : <GuideDeclarerCompta onNav={onNav} montant={(x) => fmt(x)} ouvrirDetail={versDetailDecl} ouvrirStatut={versStatutDecl}/>}
+        {etranger ? <DeclarerPays pays={paysC} ligne={ligneDeclPays} horsEuro={horsEuroPays}/> : <GuideDeclarerCompta accounts={accounts} onNav={onNav} montant={(x) => fmt(x)} ouvrirDetail={versDetailDecl} ouvrirStatut={versStatutDecl}/>}
       </section> : null}
       {(() => { const avant = (<>
       <section id="compta-urssaf" className="vrm-compta-q" data-compta-q="declarer" data-cible="urssaf" style={{ scrollMarginTop: 72 }}>
@@ -6304,7 +6413,7 @@ function ComptaPro({ liveStats, onNav: onNavProp, lbcVentes, lbcCoqueLu, ebayCom
                   <div style={{ fontSize: 13, color: C.muted, lineHeight: 1.5, marginTop: 8 }}>
                     {etatCa === 'encours'
                       ? tr('compta.jeLisCa')
-                      : <>{tr('compta.caDeclareEncore2')} {lienBtn('Ventes', 'cat_ventes')} {tr('compta.fois')}</>}
+                      : <>{tr('compta.caDeclareEncore2')} {lienBtn('Ventes', 'ventes')} {tr('compta.fois')}</>}
                   </div>
                 </div>
               ) : (

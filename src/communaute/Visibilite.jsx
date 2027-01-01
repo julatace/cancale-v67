@@ -11,6 +11,7 @@
 // ════════════════════════════════════════════════════════════════════════════
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { tr } from '../i18n/index.js';
+import { confirmer } from '../confirmer.js';   // (31 déc.) la feuille de VRM, jamais la boîte du navigateur
 import { useLangue } from '../i18n/react.js';
 import { Feuille, Groupe, Rangee, Bouton } from '../natif/index.js';
 import { useChoixVille } from './choixVille.js';
@@ -108,16 +109,16 @@ export default function ReglagesVisibilite({ headers, prenom = '' }) {
   }, [api]);
   useEffect(() => { lire(); }, [lire]);
   const faire = async (f) => { setOccupe(true); setMsg(''); const r = await f(); setOccupe(false); if (!r.ok) setMsg(r.message || tr('cmc.pasSu')); else setVille(null); await lire(); if (!r.ok) setMsg(r.message || tr('cmc.pasSu')); };
-  const surCarte = (oui) => {
+  const surCarte = async (oui) => {
     if (oui) { setVille({ classement: false }); return; }
     if (ville && !(lu && lu.moi)) { setVille(null); return; }
-    if (!window.confirm(tr('td.teRetirerCartePlus'))) return;
+    if (!(await confirmer(tr('td.teRetirerCartePlus'), { ok: tr('conf.retirer'), danger: true }))) return;
     faire(() => api({ action: 'quitter' }));
   };
-  const surClassement = (oui) => {
+  const surClassement = async (oui) => {
     if (oui && !(lu && lu.moi)) { setVille({ classement: true }); return; }
     if (!oui && ville) { setVille({ classement: false }); return; }
-    if (oui && !window.confirm(tr('rc.cl.confirmer'))) return;
+    if (oui && !(await confirmer(tr('rc.cl.confirmer'), { ok: tr('l13.cm.entrerClassement') }))) return;
     faire(() => classer(api, oui));
   };
   const carte = lu === undefined || lu === null ? null : !!lu.moi || !!ville;

@@ -54,7 +54,7 @@
     html:root:root:root:root:root:root body .n-v4-journee .n-v4-graphe > svg .n-v4-courbe-avant { color: var(--n-v3-gris, var(--n-encre-2)) !important; stroke-opacity: .7 !important; }
     html:root:root:root:root:root:root:root:root:root:root:root body .n-v4-journee .n-v4-point-dernier { background: var(--vrm-vif) !important; box-shadow: 0 0 0 4px var(--vrm-vif-fond) !important; }
     html:root:root:root:root:root:root body .n-v4-journee .n-v4-jours span.on { color: var(--vrm-vif) !important; font-weight: 600 !important; }
-    html:root:root:root:root:root:root body .n-v4-journee .n-v4-plein:not(.is-etat) { background: var(--vrm-vif) !important; color: var(--vrm-sur-vif) !important; }
+    html:root:root:root:root:root:root body .n-v4-journee .n-v4-plein:not(.is-etat):not(.is-eteint) {   /* (29 déc., revue) un plein ÉTEINT reste éteint (B14) */  background: var(--vrm-vif) !important; color: var(--vrm-sur-vif) !important; }
     html:root:root:root:root:root:root body .n-v4-journee .n-v4-case-barre > i { background: var(--vrm-vif) !important; }
     html:root:root:root:root:root:root body .n-v4-journee .n-v4-creer .n-rangee-icone { color: var(--vrm-vif) !important; }
     /* L'objectif du mois, les bâtons (ventes en bleu, bénéfice et achats en clair), Jour · Semaine · Mois, les icônes des rangées. */

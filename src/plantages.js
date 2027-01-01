@@ -174,7 +174,7 @@ export function noterPlantage(err, contexte = {}) {
       return null;
     }
     if (!message || BRUIT.test(message)) return null;
-    if (!dExtension) passerAlerte({ message, ecran: contexte.ecran, origine: contexte.origine, version: contexte.version, appareil: navigateurIci() });
+    if (!dExtension && !contexte.silencieux) passerAlerte({ message, ecran: contexte.ecran, origine: contexte.origine, version: contexte.version, appareil: navigateurIci() });
     // Le bruit se juge sur la frame qui a LEVÉ, pas sur toute la pile : une
     // extension tierce qui enveloppe setTimeout apparaît PLUS BAS dans la pile
     // d'une vraie erreur de l'app, et l'écartait.

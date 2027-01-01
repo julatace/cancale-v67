@@ -395,7 +395,7 @@ const MK = { version: 2, coupure: T, appliqueLe: '2026-10-10T08:00:00.000Z', arc
 
   console.log('\n8. LES PIÈCES QUI VIVENT DANS UN COMPOSANT (vérifiées sur le code, chacune prouvée par une mutation)');
   await essaie('composants', () => {
-    const A = APP;
+    const A = APP, RV29 = fs.readFileSync(path.join(__dirname, '..', 'src', 'i18n', 'langues', 'fr', 'revueVentes29.js'), 'utf8');
     const corps = (debut, fin) => { const i = A.indexOf(debut); const j = i >= 0 ? A.indexOf(fin, i) : -1; return i >= 0 && j > i ? A.slice(i, j) : ''; };
     const auto = corps("if (!cloudReady) return; // ⛔ pas de numérotation avant que le cloud soit chargé", "const openConversation = async (conv) =>");
     dit(/if \(!numerotationPermise\(\)\) return;/.test(auto), 'la numérotation automatique attend une version de la numérotation RELUE (écran périmé ⇒ rien)');
@@ -441,7 +441,7 @@ const MK = { version: 2, coupure: T, appliqueLe: '2026-10-10T08:00:00.000Z', arc
     // `empty*` qui s'ajoutent devant (min, refuse… sont devenus porteurs de
     // valeur). Reste ROUGE si quelqu'un retire la garde — le vrai défaut.
     dit(/if \(emptyNum && emptyBuy && emptyMp(?: && empty\w+)* && !\(etaitNumerotee && archiveNumeros\(\)\)\) delete u\[item\.id\];/.test(A), 'effacer un N° à la main GARDE la fiche (la base refuse qu\'une fiche numérotée disparaisse)');
-    dit(/const arch = !numeroReprenable\(num\);/.test(A) && ((/data-retour-archive="retour"[^>]*>[^<{]*numéro neuf/.test(A) && /data-retour-archive="renvoi"[^>]*>[^<{]*numéro neuf/.test(A)) || (/\{ k: 'retour', t: `[^`]*numéro neuf/.test(A) && /\{ k: 'renvoi', t: `[^`]*numéro neuf/.test(A) && /data-retour-archive=\{issue\.k\}>\{issue\.t\}/.test(A) && !/garde le N°\$\{num\}[^`]*`\s*\}\s*:\s*\{ k:/.test(A))), 'une vente revenue qui portait un ancien N° (B…) dit « numéro neuf », jamais « garde le N°B… »'); // (1er nov.) le récapitulatif porte {k, t} : k marque la phrase « numéro neuf »
+    dit(/const arch = !numeroReprenable\(num\);/.test(A) && ((/data-retour-archive="retour"[^>]*>[^<{]*numéro neuf/.test(A) && /data-retour-archive="renvoi"[^>]*>[^<{]*numéro neuf/.test(A)) || (/arch \? \{ k: 'retour', court: [^{}]{1,60}, t: tr\('rv29\.issue\.retourArchive', \{ num \}\) \}/.test(A) && /arch \? \{ k: 'renvoi', court: [^{}]{1,60}, t: tr\('rv29\.issue\.renvoiArchive', \{ num \}\) \}/.test(A) && ['retourArchive', 'renvoiArchive'].every((k) => { const m = new RegExp('"rv29\\.issue\\.' + k + '": "([^"]*)"').exec(RV29); return !!m && /numéro neuf/.test(m[1]) && !/garde le N°/.test(m[1]); })) || (/\{ k: 'retour', t: `[^`]*numéro neuf/.test(A) && /\{ k: 'renvoi', t: `[^`]*numéro neuf/.test(A) && /data-retour-archive=\{issue\.k\}>\{issue\.t\}/.test(A) && !/garde le N°\$\{num\}[^`]*`\s*\}\s*:\s*\{ k:/.test(A))), 'une vente revenue qui portait un ancien N° (B…) dit « numéro neuf », jamais « garde le N°B… »'); // (1er nov.) le récapitulatif porte {k, t} : k marque la phrase « numéro neuf »
     // (21 octobre) Les retours se suivent dans Colis (« Retours en cours ») : la remise en
     // stock dit « retape-le » pour un N° qui se redonne, « numéro NEUF » pour un ancien.
     // On suit la RÈGLE, pas le genre : « paire »→« article » a mis « Elle portait »

@@ -362,6 +362,7 @@ async function retirerUnSiteRA(site, art) {
 // ⟦← App.jsx #13⟧
 // « Tout retirer (N) » : une confirmation, puis un par un ; « Tout arrêter » finit celui en cours.
 // Un site qui ne passe pas arrête CE site (la suivante échouerait pareil) ; les autres continuent.
+const NOMS_SITES_RA = { vinted: 'Vinted', leboncoin: 'Leboncoin', ebay: 'eBay', vestiaire: 'Vestiaire Collective' };
 async function toutRetirerRA() {
   if (RA.enCours || RA.serie) return;
   const tous = sitesRA();
@@ -375,7 +376,7 @@ async function toutRetirerRA() {
   try {
     for (let i = 0; i < items.length; i++) {
       const { a, s } = items[i];
-      acc.pendant(i);
+      acc.pendant(i, { etape: [NOMS_SITES_RA[s.plateforme] || s.plateforme || '', a && a.num ? 'N° ' + a.num : ''].filter(Boolean).join(' · ') });   // (29 déc.) l'étape dite : le site en cours
       if (acc.arretDemande()) majRA((r) => ({ serie: { ...r.serie, arret: true } }));
       let r;
       if (RA.serie && RA.serie.arret) r = { statut: 'arrete', texte: 'pas tenté — arrêté' };

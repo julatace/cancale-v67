@@ -495,7 +495,8 @@ const nok = (nom, d) => { ko++; console.log(`❌ ${nom}${d ? ' — ' + d : ''}`)
   // (14 déc., numeros-partout) + la garde de 24 h des questions d'identité : borne 7000.
   // (15 déc., numeros-filigrane) + l'attente de la nouvelle d'une republication à la main (<repub-main-attente>) : borne 9000.
   // (16 déc., repub-reconnu) + la raison écrite avec le N° (<pourquoi-regle>, « relié par … ») : borne 10000.
-  i >= 0 && neuf > i && neuf - i < 10000
+  // (30 déc., numeros-accord) + SON accord avant le N° neuf (<numeros-accord>, src/numerosAccord.js) : borne 12000.
+  i >= 0 && neuf > i && neuf - i < 12000
     ? ok('la numérotation réutilise ce numéro AVANT d\'en créer un neuf')
     : nok('la numérotation réutilise ce numéro avant d\'en créer un neuf',
           'la réutilisation par vente ne passe pas avant l\'attribution');

@@ -98,6 +98,10 @@ function rjVars(k, v) {
     if (x.r != null && x.r !== '') o.r = RJ_RAISONS.includes(x.r) ? x.r : '?';
     // 23 déc. (« Que s'est-il passé ? ») : ce que l'action a PROUVÉ — rien n'est parti ('non') ou quelque chose est parti ('oui').
     if (x.rp === 'non' || x.rp === 'oui') o.rp = x.rp;
+    // 31 déc. (<cr-vrai-regle>) : QUEL article (son identifiant, son titre) et la ligne de la file (pour la relancer).
+    if (/^[1-9]\d{3,14}$/.test(String(x.a || ''))) o.a = String(x.a);
+    if (x.t != null) { const t = rjTitre(x.t); if (t) o.t = t; }
+    if (/^f[a-z0-9]{6,24}$/.test(String(x.fi || ''))) o.fi = String(x.fi);
   }
   if (k === 'plafond') {
     for (const c of ['mx', 'cap', 'kk', 'mt']) if (x[c] != null) { const n = rjEnt(x[c]); if (n != null && n <= 1000) o[c] = n; }
@@ -148,7 +152,7 @@ export function rjFait(e) {
 }
 // La signature d'un fait : deux faits de même signature dans les 10 min n'en font qu'un. Ce qui est envoyé à VRM se regroupe par
 // sorte (les nombres de la DERNIÈRE écriture restent : une page relue toutes les minutes ne remplit pas le journal).
-const rjSig = (e) => [e.k, e.p, e.c, e.k === 'envoi' || e.k === 'rien' ? e.v.s : e.k === 'envoi_ko' ? e.v.s + ':' + e.v.e : e.k === 'saute' ? e.v.s + ':' + e.v.r : JSON.stringify(e.v)].join('|');
+const rjSig = (e) => [e.k, e.p, e.c, e.k === 'envoi' || e.k === 'rien' ? e.v.s : e.k === 'envoi_ko' ? e.v.s + ':' + e.v.e : e.k === 'saute' ? e.v.s + ':' + e.v.r : e.k === 'action' ? JSON.stringify([e.v.s, e.v.i, e.v.n || '', e.v.a || '', e.v.r || '', e.v.rp || '']) : JSON.stringify(e.v)].join('|');
 // Le journal lu, propre, le plus récent d'abord ; illisible ⇒ [] (rien) — `null` reste « pas su » chez l'appelant.
 export function rjLu(journal, maintenant) {
   if (!Array.isArray(journal)) return [];

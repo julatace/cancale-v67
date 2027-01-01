@@ -348,9 +348,10 @@ const note = (quoi) => { rapport.push('ℹ️  ' + quoi); console.log('   ℹ️
       const am = await geste('argent-mois', tap('[data-section="annee"]'), change);
       if (am.ok) await geste('argent-resume', tap('[data-section="resume"]'), { quoi: 'le résumé', f: () => !!document.querySelector('[data-arg-panneau="vendu"], [data-argent-q="vendu"]') });
       // 8. Messages
-      // (18 déc.) La bulle des messages vit sur Aujourd'hui (v4) : on y passe d'abord.
+      // (31 déc., v19 — Julien : « enlève le logo avec les messages en haut ») plus de rond Messages en tête : deux touchers, l'onglet du site puis Messages.
       await geste('journee-messages', surBarre('journee'), surOnglet('journee'), { capture: false });
-      const ms = await geste('messages', tap('[data-n-coque-messages]'), change);
+      await geste('messages-site', tap('[data-n-onglets] [data-n1-site="vinted"]'), change, { capture: false });
+      const ms = await geste('messages', tap('[data-n-onglets] [data-espace-onglet="messages"]'), change);
       if (ms.ok) { await basDePage('messages'); await defiler(0); }
       // 9. Paramètres : le menu, puis chaque section
       await geste('journee-menu', surBarre('journee'), surOnglet('journee'), { capture: false });

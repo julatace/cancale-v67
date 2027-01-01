@@ -64,7 +64,7 @@ const dit = (c, nom, det = '') => { if (c) { ok++; console.log('  ✅ ' + nom); 
   const APP = sourceApp(R);
   const imp = async (f) => { try { return await import('file://' + path.join(R, f)); } catch (e) { return null; } };
   const VJ = await imp('src/ventesJours.js');
-  const ctx = { Date, Math, Number, String, Object, Array, JSON, Set, Map, isFinite, parseFloat, isNaN, tauxUrssaf: () => 12.4, console };
+  const ctx = { localeCourante: () => 'fr-FR', tr: (k, v) => (k === 'rvr.semDu' ? 'sem. du ' + (v && v.d) : k), Date, Math, Number, String, Object, Array, JSON, Set, Map, isFinite, parseFloat, isNaN, tauxUrssaf: () => 12.4, console };
   vm.createContext(ctx);
   const NOMS = ['BENEF_CHAMPS', 'beneficeVide', 'ajouterVenteBenefice', 'jourBeneficeEnTableau', 'cumulerBenefice', 'resumeBenefice', 'jourClef', 'beneficeDesJours',
     'ymCourant', 'debutPeriode', 'decalerPeriode', 'MOIS_COMPTA', 'libellePeriodeCa', 'echeancesAbonnement', 'chargeAbonnement', 'comptaChargesMois', 'comptaChargesAnnee',

@@ -70,7 +70,13 @@ const { getPath } = require('./_minipgrest.cjs');
 const fs = require('fs'), http = require('http');
 // (11 nov.) Le dictionnaire de la langue active (src/i18n/langues/<lang>.js, module ESM) : les libellés se jugent contre lui.
 const dicoLangue = async (l) => { const f = path.join(__dirname, '..', '..', 'src', 'i18n', 'langues', (/^(fr|en|es|it|de)$/.test(l) ? l : 'fr') + '.js'); const m = await import(require('url').pathToFileURL(f).href); return m.default || m[Object.keys(m)[0]] || {}; };
-const DIST = path.join(__dirname, '..', '..', 'dist');
+// (31 déc.) Leboncoin et Vestiaire sont cachés à l'écran depuis le 30 déc. (Julien : « tu gardes tout dans le code, mais il n'y a rien de
+// visuellement présent »). Chaque règle qui les touche a DEUX passages : `rouvert` (l'interrupteur vidé, _sites-rouverts.cjs : leur code
+// tient toujours) et la version livrée (ils ne se montrent pas ; leurs anciens liens mènent à Ma journée ; une vente Leboncoin LUE reste
+// dans « Toutes », décision du 29 déc.).
+const LIVRE = path.join(__dirname, '..', '..', 'dist');
+const ROUVERT = require('./_sites-rouverts.cjs').distRouvert(LIVRE);
+let DIST = LIVRE;   // posé par `ouvrir` (un écran à la fois)
 const PORT = Number(process.env.BANC_PORT) || 8940;
 const CAPTURES = process.env.CAPTURES || '';
 
@@ -129,6 +135,7 @@ srv.on('error', (e) => { console.log('❌ le port ' + PORT + ' est pris (' + e.c
 // `options.sansVestiaire` : aucune ligne Vestiaire (pas de compte) ; sinon des ventes.
 // `options.local` : ce que le navigateur porte déjà (filtre retenu, colis publiés).
 const ouvrir = async (b, tel, tab, options = {}) => {
+  DIST = options.rouvert ? ROUVERT : LIVRE;
   const ctx = await b.newContext(tel ? { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 } : { viewport: { width: 1512, height: options.hauteur || 950 } });
   const pg = await ctx.newPage();
   const errs = []; pg.on('pageerror', (e) => errs.push(e.message));
@@ -152,7 +159,8 @@ const ouvrir = async (b, tel, tab, options = {}) => {
     if (/\/rest\/v1\/vinted_accounts/.test(u)) return j(ACCOUNTS);
     // (30 nov., magasin-local) La panne frappe toute lecture qui PORTE `lbc_ventes` — seule (`eq.`) ou avec son groupe
     // (`in.(…)`, la lecture du magasin, src/magasin/) : une 522 frappe la requête, pas une ligne.
-    if (options.lbcPanne && /id=(eq\.lbc_ventes\b|in\.\([^)]*\blbc_ventes\b)/.test(u)) return route.fulfill({ status: 522, contentType: 'text/html', body: '<html>522</html>' });
+    // (31 déc.) `select=id` (la question « VRM a-t-il une trace de ce site ? ») est une AUTRE requête : la panne frappe celle qui lit les ventes.
+    if (options.lbcPanne && !/[?&]select=id(&|$)/.test(u) && /id=(eq\.lbc_ventes\b|in\.\([^)]*\blbc_ventes\b)/.test(u)) return route.fulfill({ status: 522, contentType: 'text/html', body: '<html>522</html>' });
     const sel = (/[?&]select=([^&]*)/.exec(u) || [])[1] || '';
     const forme = (r) => {
       if (/(^|,)[a-z_]+:data->/i.test(sel)) {
@@ -276,7 +284,7 @@ const lignesToutes = (pg) => pg.evaluate(() => [...document.querySelectorAll('[d
           // (9 nov., lot Z ; 23 déc.) L'icône de VRM porte le nombre publié des colis à poster (dernière demande au navigateur).
           const pastille = await pg.evaluate(() => (window.__pastille || []).slice(-1)[0]);
           dit(pastille === Number(pub) && Number(pub) > 0, 'Z. pastille de l\'icône de VRM = le nombre publié des colis à poster (`vrm_colis_aposter`)', JSON.stringify({ pastille, pub }));
-          dit(await pg.evaluate(() => !!document.querySelector('[data-n-coque-messages]')), 'I. Messages à un toucher : la bulle en haut à droite (21 nov. : plus dans le Menu)');
+          dit(await pg.evaluate(() => !document.querySelector('[data-n-coque-messages]') && !![...document.querySelectorAll('[data-n-onglets] [data-n1-site], [data-n-onglets] [data-espace-onglet="messages"]')].find((x) => x.getClientRects().length)), 'I. plus de rond Messages en tête (31 déc.) : l’onglet du site, qui porte Messages, est dans la barre');
           // Le MENU (l'ancien « Plus ») : la photo du compte ouvre l'écran Menu.
           // (27 nov.) Sous charge (police CI), le toucher sur la photo se perdait pendant le calcul de l'écran (capture : Aujourd'hui
           // resté affiché) : jusqu'à trois touchers, chacun jugé sur le Menu MONTRÉ (§6.5), jamais sur un délai.
@@ -346,8 +354,9 @@ const lignesToutes = (pg) => pg.evaluate(() => [...document.querySelectorAll('[d
       // mélangée, chaque rangée sous le logo de son site ; le « filtre Vinted = l'écran Vinted d'avant » (C) a disparu avec
       // les onglets par site. Ce qui reste à garantir ici : rien n'est fusionné, chaque vente sous SON identité.
       console.log(`── ${qui} : D/E. « Terminées » ne fusionne rien`);
-      await essaie(`${qui} : toutes`, async () => {
-        const { ctx, pg, errs } = await ouvrir(b, tel, 'ventes');
+      for (const rouvert of [false, true]) await essaie(`${qui} : toutes${rouvert ? ' (rouvert)' : ''}`, async () => {
+        const { ctx, pg, errs } = await ouvrir(b, tel, 'ventes', { rouvert });
+        const W = rouvert ? 'D. (rouvert) ' : 'D. ';
         const ok = await terminees(pg, tel);
         await pg.waitForFunction(() => { const x = document.querySelector('[data-ventes-toutes]'); return x && x.getAttribute('data-ventes-toutes') === 'lu'; }, null, { timeout: 8000 }).catch(() => {});
         await pg.waitForTimeout(600);
@@ -357,9 +366,9 @@ const lignesToutes = (pg) => pg.evaluate(() => [...document.querySelectorAll('[d
         const memes = rows.filter((r) => r.texte.includes(MEME_TITRE.replace(/ taille \d+$/, '')));
         const parSite = rows.reduce((m, r) => { m[r.site] = (m[r.site] || 0) + 1; return m; }, {});
         const ids = rows.map((r) => r.site + ':' + r.id);
-        dit(ok && memes.length === 2 && memes.some((r) => r.site === 'vinted' && r.id === '7001') && memes.some((r) => r.site === 'leboncoin' && r.id === 'lbc-tx-1'), 'D. deux paires au même titre sur deux sites = DEUX lignes, chacune sous son site', JSON.stringify(memes.map((r) => r.site + ':' + r.id)));
-        dit(parSite.vinted === 3 && parSite.leboncoin === 2 && parSite.ebay === 1 && parSite.vestiaire === 1, 'D. chaque vente lue est une ligne (3 Vinted, 2 Leboncoin — l’achat n’en est pas une —, 1 eBay, 1 Vestiaire)', JSON.stringify(parSite));
-        dit(new Set(ids).size === ids.length, 'D. aucune ligne en double', ids.join(' '));
+        dit(ok && memes.length === 2 && memes.some((r) => r.site === 'vinted' && r.id === '7001') && memes.some((r) => r.site === 'leboncoin' && r.id === 'lbc-tx-1'), W + 'deux paires au même titre sur deux sites = DEUX lignes, chacune sous son site', JSON.stringify(memes.map((r) => r.site + ':' + r.id)));
+        dit(parSite.vinted === 3 && parSite.leboncoin === 2 && parSite.ebay === 1 && (rouvert ? parSite.vestiaire === 1 : !parSite.vestiaire), W + (rouvert ? 'chaque vente lue est une ligne (3 Vinted, 2 Leboncoin — l’achat n’en est pas une —, 1 eBay, 1 Vestiaire)' : 'chaque vente lue est une ligne (3 Vinted, 2 Leboncoin, 1 eBay) ; Vestiaire caché'), JSON.stringify(parSite));
+        dit(new Set(ids).size === ids.length, W + 'aucune ligne en double', ids.join(' '));
         // §5 : le N° d'une vente vient de SON identité (référence Vestiaire 80) ; la vente Leboncoin qui porte le MÊME titre
         // qu'une vente Vinted ne prend JAMAIS son numéro (aucune ressemblance). Le SKU eBay « VRM-12 » : AUCUNE fiche de ce
         // jeu ne porte le N°12 ⇒ il ne désigne personne (règle du 20 oct., `numEbayLu` : « l'annonce ne désigne personne »,
@@ -370,8 +379,8 @@ const lignesToutes = (pg) => pg.evaluate(() => [...document.querySelectorAll('[d
         // qu'une vente Vinted ne doit pas prendre le VRAI N° de la Vinted.
         const vraiNum = (x) => x && x !== '?';   // « ? » et blanc = N° inconnu, pas un N° volé à autrui
         const numV = vraiNum(nums['vinted:7001']) ? nums['vinted:7001'] : '';
-        dit((nums['ebay:11-0001'] === '' || nums['ebay:11-0001'] === '?') && nums['vestiaire:vc-1'] === '80' && (!vraiNum(nums['leboncoin:lbc-tx-1']) || nums['leboncoin:lbc-tx-1'] !== numV), 'D. le N° seulement par identité (référence Vestiaire ; un SKU eBay qu’aucune fiche ne porte : blanc ou « N° ? ») — jamais le VRAI N° d’une autre vente par le titre', JSON.stringify(nums));
-        dit(ids[0] === 'vinted:7001', 'D. triées par date, la plus récente d’abord', ids.join(' '));
+        dit((nums['ebay:11-0001'] === '' || nums['ebay:11-0001'] === '?') && (!rouvert || nums['vestiaire:vc-1'] === '80') && (!vraiNum(nums['leboncoin:lbc-tx-1']) || nums['leboncoin:lbc-tx-1'] !== numV), W + 'le N° seulement par identité (référence Vestiaire ; un SKU eBay qu’aucune fiche ne porte : blanc ou « N° ? ») — jamais le VRAI N° d’une autre vente par le titre', JSON.stringify(nums));
+        dit(ids[0] === 'vinted:7001', W + 'triées par date, la plus récente d’abord', ids.join(' '));
         dit(errs.length === 0, `${qui} : aucune erreur`, errs.join(' | '));
         await ctx.close();
       });
@@ -393,11 +402,17 @@ const lignesToutes = (pg) => pg.evaluate(() => [...document.querySelectorAll('[d
       // (25 nov.) Le filtre par plateforme d'un onglet (sa règle et ses nombres : banc filtre-plateformes) : ici, qu'il existe sur
       // Ventes et Annonces, qu'un site choisi ne montre QUE ses lignes, et qu'il est retenu par écran.
       console.log(`── ${qui} : B/G. le filtre de site, retenu par écran`);
+      if (tel) await essaie(`${qui} : filtre ventes (rouvert)`, async () => {
+        const { ctx, pg } = await ouvrir(b, tel, 'ventes', { rouvert: true });
+        await terminees(pg, tel); const fl = await filtre(pg, 'ventes');
+        dit(!!fl && fl.choix === 'toutes' && fl.sites.join('|') === 'toutes|vinted|leboncoin|vestiaire|ebay', 'B. (rouvert) Ventes : Toutes · Vinted · Leboncoin · Vestiaire · eBay (ORDRE_FILTRE), sur « Toutes »', JSON.stringify(fl));
+        await ctx.close();
+      });
       await essaie(`${qui} : filtre ventes`, async () => {
         const { ctx, pg, errs } = await ouvrir(b, tel, 'ventes');
         await terminees(pg, tel);
         let fl = await filtre(pg, 'ventes');
-        dit(!!fl && fl.choix === 'toutes' && (!tel || fl.sites.join('|') === 'toutes|vinted|leboncoin|vestiaire|ebay'), 'B. Ventes : Toutes · Vinted · Leboncoin · Vestiaire · eBay (ORDRE_FILTRE, 3 déc. gestes-partout), sur « Toutes » (rien de retenu)', JSON.stringify(fl));
+        dit(!!fl && fl.choix === 'toutes' && (!tel || fl.sites.join('|') === 'toutes|vinted|leboncoin|ebay'), 'B. Ventes : Toutes · Vinted · Leboncoin (ses ventes lues) · eBay, sans Vestiaire (caché), sur « Toutes » (rien de retenu)', JSON.stringify(fl));
         if (tel) {
           await FSC.choisirSite(pg, tel, 'ventes', 'leboncoin');
           const rows = await lignesToutes(pg); fl = await filtre(pg, 'ventes');
@@ -439,11 +454,11 @@ const lignesToutes = (pg) => pg.evaluate(() => [...document.querySelectorAll('[d
       });
       if (tel) await essaie(`${qui} : espace Vestiaire`, async () => {
         // L : l'espace Vestiaire — on y arrive par son lien (le Menu « Sites » → Vestiaire mène au même espace, banc navigation-sites).
-        const { ctx, pg, errs } = await ouvrir(b, tel, 'plat_vestiaire');
+        const { ctx, pg, errs } = await ouvrir(b, tel, 'plat_vestiaire', { rouvert: true });
         await pg.locator('[data-tache-vestiaire="annonces"] [data-vcx-outils]').first().waitFor({ timeout: 10000 }).catch(() => {});
         const v = await pg.evaluate(() => ({ outils: document.querySelectorAll('[data-tache-vestiaire="annonces"] [data-vcx-outils]').length, cle: document.querySelectorAll('[data-photoroom-cle], [data-photoroom-bloc]').length, ecran: document.querySelector('.vrm-main').getAttribute('data-ecran'), espace: (document.querySelector('[data-esp-bandeau]') || { getAttribute: () => '' }).getAttribute('data-esp-bandeau') }));
         await capture(pg, 'espace-vestiaire-tel');
-        dit(v.outils > 0 && v.cle === 0 && v.ecran === 'annonces' && v.espace === 'vestiaire', 'L. L’espace Vestiaire rend ses outils (Annonces · Vestiaire), sans aucune clé de détourage (18 déc.)', JSON.stringify(v));
+        dit(v.outils > 0 && v.cle === 0 && v.ecran === 'annonces' && v.espace === 'vestiaire', 'L. (rouvert) L’espace Vestiaire rend ses outils (Annonces · Vestiaire), sans aucune clé de détourage (18 déc.)', JSON.stringify(v));
         dit(errs.length === 0, `${qui} : aucune erreur`, errs.join(' | '));
         await ctx.close();
       });
@@ -472,8 +487,8 @@ const lignesToutes = (pg) => pg.evaluate(() => [...document.querySelectorAll('[d
         await ctx.close();
       });
       // (20 nov. soir, fce3155d1) Achats mélange ses sites : sous Vinted, chaque autre site relié a SON morceau (monté, même vide).
-      await essaie(`${qui} : achats`, async () => {
-        const { ctx, pg, errs } = await ouvrir(b, tel, 'achats');
+      for (const rouvert of [false, true]) await essaie(`${qui} : achats${rouvert ? ' (rouvert)' : ''}`, async () => {
+        const { ctx, pg, errs } = await ouvrir(b, tel, 'achats', { rouvert });
         // La liste d'Achats se monte après ses lectures : on attend ses onglets (§6.5, jamais un délai fixe seul), 10 s au plus.
         await pg.waitForFunction(() => document.querySelectorAll('[data-ak-onglet]').length > 0, null, { timeout: 10000 }).catch(() => {});
         await pg.waitForTimeout(800);
@@ -493,8 +508,10 @@ const lignesToutes = (pg) => pg.evaluate(() => [...document.querySelectorAll('[d
         dit(await pg.evaluate(() => !!document.querySelector('[data-achats-tableau]')) && ['toutes', 'livraison', 'retirer', 'terminees', 'annulees'].every((x) => a.onglets.includes(x)) && a.onglets[0] === 'toutes' && a.anciens === 0,
           `K. la liste d’Achats${tel ? '' : ' (ordinateur)'} : le tableau de travail, onglets Toutes · … · En livraison · À retirer · Terminées · Annulées, sans les anciens onglets`, a.onglets.join('|') + ' · anciens ' + a.anciens);
         // (23 déc.) eBay est HORS d'Achats (décision du 19 déc., src/achats/sitesAchats.js ; e7b411131e) : ses achats sont dans l'onglet eBay.
-        dit(['vinted', 'leboncoin', 'vestiaire'].every((x) => a.morceaux.includes(x)) && !a.morceaux.includes('ebay'), 'L. Achats : les achats de chaque site d’Achats (Vinted · Leboncoin · Vestiaire) ont leur place, eBay jamais (son onglet)', JSON.stringify(a.morceaux));
-        dit(a.lbc > 0, 'L. Achats · Leboncoin rend les achats de ce site', JSON.stringify(a));
+        if (rouvert) {
+          dit(['vinted', 'leboncoin', 'vestiaire'].every((x) => a.morceaux.includes(x)) && !a.morceaux.includes('ebay'), 'L. (rouvert) Achats : les achats de chaque site d’Achats (Vinted · Leboncoin · Vestiaire) ont leur place, eBay jamais (son onglet)', JSON.stringify(a.morceaux));
+          dit(a.lbc > 0, 'L. (rouvert) Achats · Leboncoin rend les achats de ce site', JSON.stringify(a));
+        } else dit(a.morceaux.join('|') === 'vinted' && a.lbc === 0, 'L. Achats : ceux de Vinted seuls (Leboncoin et Vestiaire cachés, eBay a son onglet)', JSON.stringify(a.morceaux));
         dit(errs.length === 0, `${qui} : aucune erreur`, errs.join(' | '));
         await ctx.close();
       });
@@ -514,13 +531,13 @@ const lignesToutes = (pg) => pg.evaluate(() => [...document.querySelectorAll('[d
         });
       }
       await essaie(`${qui} : colis leboncoin`, async () => {
-        const { ctx, pg, errs } = await ouvrir(b, tel, 'plat_leboncoin&section=colis');
+        const { ctx, pg, errs } = await ouvrir(b, tel, 'plat_leboncoin&section=colis', { rouvert: true });
         const e = await etat(pg);
         // (13 déc., revue navigation n° 12) le lien Colis de Leboncoin ouvre Ventes · LEBONCOIN (la liste de ce site, « À envoyer »),
         // plus la liste de tous les sites : le colis y est sous son identité (n° de transaction Leboncoin).
         const rangs = await pg.evaluate(() => { const sec = [...document.querySelectorAll('section[data-tache]')].find((x) => x.getClientRects().length);
           return { site: sec ? sec.getAttribute('data-tache-site') : null, envoyer: !!document.querySelector('[data-lbc-onglet="envoyer"]'), lbc: [...document.querySelectorAll('[data-lbc-vente]')].filter((x) => x.getClientRects().length).map((x) => x.getAttribute('data-lbc-vente')) }; });
-        dit(e.ecran === 'ventes' && rangs.site === 'leboncoin' && rangs.envoyer && rangs.lbc.includes('lbc-tx-2'), 'L. ?tab=plat_leboncoin&section=colis ⇒ Ventes · Leboncoin, « À envoyer » montre le colis Leboncoin (sous son identité)', JSON.stringify({ e: e.ecran, rangs }));
+        dit(e.ecran === 'ventes' && rangs.site === 'leboncoin' && rangs.envoyer && rangs.lbc.includes('lbc-tx-2'), 'L. (rouvert) ?tab=plat_leboncoin&section=colis ⇒ Ventes · Leboncoin, « À envoyer » montre le colis Leboncoin (sous son identité)', JSON.stringify({ e: e.ecran, rangs }));
         dit(errs.length === 0, `${qui} : aucune erreur`, errs.join(' | '));
         await ctx.close();
       });
@@ -544,15 +561,16 @@ const lignesToutes = (pg) => pg.evaluate(() => [...document.querySelectorAll('[d
       console.log(`── ${qui} : F. les anciens liens profonds`);
       const LIENS = [
         ['plat_vinted', { ecran: 'ventes' }], ['cat_ventes', { ecran: 'ventes' }], ['cat_annonces', { ecran: 'annonces' }], ['vinted_annonces', { ecran: 'annonces' }],
-        ['plat_leboncoin', { ecran: 'ventes' }], ['leboncoin', { ecran: 'annonces' }], ['plat_ebay', { ecran: 'ventes' }], ['ebay_annonces', { ecran: 'annonces' }],
-        ['cat_msg', { ecran: 'messages' }], ['ebay_messages', { ecran: 'messages' }], ['ebay_agent', { ecran: 'ventes', section: 'agent' }], ['plat_vestiaire', { ecran: 'annonces' }],
+        ['plat_leboncoin', { ecran: 'journee' }], ['leboncoin', { ecran: 'journee' }], ['plat_leboncoin', { ecran: 'ventes' }, true], ['leboncoin', { ecran: 'annonces' }, true], ['plat_ebay', { ecran: 'ventes' }], ['ebay_annonces', { ecran: 'annonces' }],
+        ['cat_msg', { ecran: 'messages' }], ['ebay_messages', { ecran: 'messages' }], ['ebay_agent', { ecran: 'ventes', section: 'agent' }], ['plat_vestiaire', { ecran: 'journee' }], ['plat_vestiaire', { ecran: 'annonces' }, true],
         ['plat_ebay&section=offres', { ecran: 'ventes', section: 'offres' }], ['plat_ebay&section=achats', { ecran: 'achats' }], ['plat_ebay&section=compte', { reglage: 'ebay' }],
-        ['plat_leboncoin&section=achats', { ecran: 'achats' }], ['plat_vinted&section=achats', { ecran: 'achats' }],
+        ['plat_leboncoin&section=achats', { ecran: 'journee' }], ['plat_leboncoin&section=achats', { ecran: 'achats' }, true], ['plat_vinted&section=achats', { ecran: 'achats' }],
         ['cat_achats', { ecran: 'achats' }], ['retraits', { ecran: 'achats' }], ['achats', { ecran: 'achats' }], ['cat_bord', { ecran: 'ventes' }],
       ];
-      for (const [id, attendu] of LIENS) {
-        await essaie(`${qui} : ?tab=${id}`, async () => {
-          const { ctx, pg, errs } = await ouvrir(b, tel, id);
+      // (30 déc.) Un lien vers un site caché mène à Ma journée (App.jsx `plateformeCachee(siteBientot)`) ; rouvert, à son écran.
+      for (const [id, attendu, rouvert] of LIENS) {
+        await essaie(`${qui} : ?tab=${id}${rouvert ? ' (rouvert)' : ''}`, async () => {
+          const { ctx, pg, errs } = await ouvrir(b, tel, id, { rouvert });
           const e = await etat(pg);
           let bon;
           // ⚠️ (23 déc., réglages par site) Le lien hérité `?tab=plat_ebay&section=compte` ouvre Paramètres SUR la zone de gestion des
@@ -563,7 +581,7 @@ const lignesToutes = (pg) => pg.evaluate(() => [...document.querySelectorAll('[d
           // ⚠️ (23 déc.) La section propre d'un site (eBay : agent, offres…) n'a plus de sous-rangée allumée : la surbrillance est l'onglet
           // de l'espace (navigation-sites E5). On vérifie l'écran ET la section (`data-tache-section`), plus l'ancienne sous-rangée.
           else bon = e.ecran === attendu.ecran && (!attendu.section || e.section === attendu.section);
-          dit(bon && !e.blanc && !e.tombe && errs.length === 0, `F. ?tab=${id} → ${JSON.stringify(attendu)}`, JSON.stringify({ ...e, errs }));
+          dit(bon && !e.blanc && !e.tombe && errs.length === 0, `F. ${rouvert ? '(rouvert) ' : ''}?tab=${id} → ${JSON.stringify(attendu)}`, JSON.stringify({ ...e, errs }));
           await ctx.close();
         });
       }

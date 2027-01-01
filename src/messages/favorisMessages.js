@@ -33,6 +33,7 @@ const str = (v) => String(v == null ? '' : v);
 const t = (x) => (Number.isFinite(Number(x)) && x != null ? Number(x) : -Infinity);
 
 export function sectionsFavoris(lignes) {
+  // 29 déc. : les rangées arrivent marquées `ancien` / `dateInconnue` par `marquerAge` (src/favorisAge.js) — ce module reste une règle pure.
   const L = (Array.isArray(lignes) ? lignes : []).filter((l) => l && l.id);
   const ordre = (a, b) => (t(b.recu) - t(a.recu)) || (t(b.heure) - t(a.heure));
   const nouveaux = L.filter((l) => ETATS_NOUVEAUX.includes(l.etat)).sort(ordre);
@@ -113,7 +114,9 @@ export async function passerProgramme({ programme, conversations, cochables, dep
   let envoyes = 0, refuses = 0;
   for (const lot of lotsParTexte(programme, ids)) {
     const r = await deposer({ ids: lot.ids, ...(lot.texte ? { texte: lot.texte } : {}) });
-    if (r && (r.ok || (r.raison === 'deja' && r.id))) { envoyes += lot.ids.length; for (const id of lot.ids) partis.add(id); } else refuses += lot.ids.length;
+    // 29 déc. (revue favoris) `deja` = un envoi aux MÊMES personnes attend déjà (sans CE texte) : pas « parti », la personne reste
+    //    au programme (repris au tour suivant, retirée quand l'envoi en attente l'aura servie).
+    if (r && r.ok) { envoyes += lot.ids.length; for (const id of lot.ids) partis.add(id); } else refuses += lot.ids.length;
   }
   const reste = programme.cibles.filter((c) => !partis.has(c.id));
   return { suite: reste.length ? { ...programme, cibles: reste } : null, partis: [...partis],

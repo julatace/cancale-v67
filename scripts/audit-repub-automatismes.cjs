@@ -253,9 +253,11 @@ process.on('unhandledRejection', (e) => { dit(false, 'C0 exception', e && e.stac
     const p1 = (a.paires || {})['9101'] || {};
     dit(p1.etape === 'fait' && /^\d+$/.test(String(p1.nouvelId || '')), 'C5 mise en ligne « fait » ⇒ la paire passe de « Mise en ligne prévue » à « faite » (avec la nouvelle annonce)', JSON.stringify(p1));
     dit(r2 && r2.etat === 'pause-verif' && lancees.join() === '9101', 'C5 la nouvelle annonce relue « en vérification » ⇒ la paire suivante ne part pas (pause 5.437)', JSON.stringify({ r2: r2 && r2.etat, lancees })); }
-  { const { a, r2, lancees } = await atelierDeux({ vinted: (e) => (e.methode === 'POST' && /completion$/.test(e.chemin) ? { status: 422, body: { code: 99, message: 'refus' } } : undefined) });
+  { const { f, a, r2, lancees } = await atelierDeux({ vinted: (e) => (e.methode === 'POST' && /completion$/.test(e.chemin) ? { status: 422, body: { code: 99, message: 'refus' } } : undefined) });
     const p1 = (a.paires || {})['9101'] || {};
-    dit(p1.etape === 'arret' && a.etat === 'arretee' && lancees.join() === '9101' && (!r2 || r2.etat !== 'cours'), 'C5 mise en ligne refusée ⇒ la paire est arrêtée et la SÉRIE s’arrête', JSON.stringify({ p1, etat: a.etat, lancees, r2 })); }
+    // 31 déc. (<serie-tient-regle>) : CET article attend SON geste ; le suivant attend la fin du frein (30 min), aucun brouillon ne part. La 2ᵉ mise en ligne refusée arrête la série (audit-serie-tient P3).
+    const drafts = f.j.vinted.filter((e) => e.methode === 'POST' && /\/drafts$/.test(e.chemin)).length;
+    dit(p1.etape === 'arret' && p1.deCote === true && p1.cachee === true && a.etat === 'cours' && drafts === 1 && (!a.paires['9102'] || a.paires['9102'].etape !== 'fait') && a.prochain > Date.now() + 10 * 60000, 'C5 mise en ligne refusée ⇒ la paire est mise de côté (dite), la suivante attend la fin du frein, aucun autre brouillon', JSON.stringify({ p1, etat: a.etat, lancees, r2 })); }
 
   console.log('C6 · « parti » noté avant le brouillon (chemin par défaut)');
   { let pendre = true;

@@ -25,6 +25,7 @@
 // Tables absentes (043 pas passée) ⇒ le programme se dit « pas installé », le
 // webhook acquitte sans rien écrire, le reste de VRM ne change pas.
 // ═══════════════════════════════════════════════════════════════════════════
+import { commenceParFormule } from './cellule-csv.js';
 import crypto from 'crypto';
 import { sbCle } from './cle.js';
 import { stripeApi, stripePret } from './stripe.js';
@@ -553,7 +554,7 @@ export async function vuePartenaire(jeton, maintenant = Date.now()) {
 }
 
 // ── L'ADMINISTRATION (Julien seul) ──────────────────────────────────────────
-const nomValide = (n) => { const t = String(n == null ? '' : n).normalize('NFC').replace(/\s+/g, ' ').trim(); return t.length >= 2 && t.length <= 40 && !/[<>{}\\]/.test(t) ? t : ''; };
+const nomValide = (n) => { const t = String(n == null ? '' : n).normalize('NFC').replace(/\s+/g, ' ').trim(); return t.length >= 2 && t.length <= 40 && !/[<>{}\\]/.test(t) && !commenceParFormule(t) ? t : ''; };   // (29 déc.) jamais un nom-formule
 const contactValide = (c) => { const t = String(c == null ? '' : c).replace(/\s+/g, ' ').trim(); if (!t) return null; return t.length <= 120 && !/[<>{}\\]/.test(t) ? t : undefined; };
 const jourValide = (d) => (/^\d{4}-\d{2}-\d{2}$/.test(String(d || '')) && Number.isFinite(Date.parse(d + 'T12:00:00Z')) ? String(d) : '');
 const ligneAdmin = (p, d, transferts) => ({

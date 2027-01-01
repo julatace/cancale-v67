@@ -18,6 +18,7 @@ import { Groupe, Rangee, Vignette, Feuille, Faits, Fait, Actions, TIRET } from '
 import { useNouveautes, MarqueNouveau } from '../vu/Nouveaute.jsx';
 import { genreLitige } from '../vu/nouveaute.js';
 import { itemsNouveaute } from './litigesSite.js';
+import { IconeCompte } from '../natif/RangeeArticle.jsx';
 import { gesteDansVrm, clicGeste } from '../ebay/gesteLitige.js';
 import './litiges-site.css';
 
@@ -34,6 +35,9 @@ function sousTitre(f) {
   const conf = f.sens === 'vente' && f.reclamation && f.reclamation.aConfirmer ? tr('lsi.aConfirmer') : '';
   return [libCas(f), etape, conf, f.cas === 'rembourse' || !f.limite ? '' : phraseLimiteSite(f)].filter(Boolean).join(' · ');
 }
+
+// (31 déc., v19-ventes — « il faudrait afficher le compte ») Le compte de la vente, dessiné comme sur les rangées de Ventes.
+const CompteFiche = ({ nom }) => <span className="n-tt-article-qui lsi-compte" data-lsi-compte={nom}><IconeCompte/><span className="n-tt-article-qui-nom">{nom}</span></span>;
 
 // Les champs d'une feuille, CEUX DU CAS seulement, dans l'ordre du cas.
 function Champs({ f }) {
@@ -115,6 +119,7 @@ export function FeuilleLitige({ f, onFermer, Icon, Photo, onBordereau, onDossier
         <div className="lsi-tete-corps">
           <p className="lsi-tete-titre">{f.titre || tr('lsi.sansTitre')}</p>
           {f.num ? <p className="lsi-tete-sous">{'N° ' + f.num}</p> : null}
+          {f.sens === 'vente' && f.compte ? <p className="lsi-tete-sous"><CompteFiche nom={f.compte}/></p> : null}
         </div>
       </div>
       {f.litigeOutil ? <p className="lsi-outil" data-lsi-litige-outil={f.litigeOutil.via}>{Icon ? <Icon name="alert" size={16}/> : null}<span>{f.litigeOutil.statut || tr('lsi.litigeOutil', { o: nomOutil(f.litigeOutil.via) })}</span></p> : null}
@@ -129,7 +134,7 @@ export function FeuilleLitige({ f, onFermer, Icon, Photo, onBordereau, onDossier
 }
 
 // `r` : `litigesDuSiteSens(...)` ; `site`, `sens` ; `onBordereau(carte)` (achat : 'ok' | 'bouton' | 'passu') ; `onDossier(carte)` (vente).
-export default function LitigesSite({ r, site, sens, Icon = null, Photo = null, onBordereau = null, onDossier = null, ouvertDefaut = true, attrs = null, laCase = '' }) {
+export default function LitigesSite({ r, site, sens, Icon = null, Photo = null, onBordereau = null, onDossier = null, ouvertDefaut = true, attrs = null, laCase = '', avecCompte = false }) {
   const [choisie, setChoisie] = React.useState(null);
   const [ouvert, setOuvert] = React.useState(!!ouvertDefaut);
   const genre = genreLitige(site, sens) || 'litiges';
@@ -159,7 +164,7 @@ export default function LitigesSite({ r, site, sens, Icon = null, Photo = null, 
       <Groupe titre={titre} repli={{ ouvert, n: L.length, onBascule: () => setOuvert((v) => !v) }} attrs={base}>
         {L.map((x) => (
           <Rangee key={x.cle} vignette={x.photo ? <Vignette src={x.photo} alt="" taille={44}/> : null} icone={x.photo ? null : (Icon ? <Icon name={x.sens === 'achat' ? 'undo' : 'alert'} size={22}/> : null)}
-            titre={<><MarqueNouveau genre={genre} id={x.cle} t={x.t}/>{x.titre || (x.num ? 'N° ' + x.num : tr('lsi.sansTitre'))}</>} sousTitre={sousTitre(x)} sousLignes={2} fin="chevron"
+            titre={<><MarqueNouveau genre={genre} id={x.cle} t={x.t}/>{x.titre || (x.num ? 'N° ' + x.num : tr('lsi.sansTitre'))}</>} sousTitre={avecCompte && x.compte ? <><span className="lsi-sous">{sousTitre(x)}</span><CompteFiche nom={x.compte}/></> : sousTitre(x)} sousLignes={2} fin="chevron"
             ton={x.presse ? 'ambre' : 'neutre'} onClick={() => setChoisie(x.cle)}
             attrs={{ 'data-lsi-ligne': x.cle, 'data-lsi-cas': x.cas, 'data-lsi-id': x.identite.sorte + ':' + x.identite.valeur, 'data-lsi-limite': x.limite ? x.limite.iso.slice(0, 10) : '',
               'data-lsi-bord': x.bordereau ? x.bordereau.etat : undefined, 'data-lsi-presse': x.presse ? '1' : undefined, 'aria-haspopup': 'dialog' }}/>

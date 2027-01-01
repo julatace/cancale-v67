@@ -14,7 +14,7 @@
 
 **Kurzbeschreibung** (aus dem Paket, `_locales/de/messages.json`, 101 von 132 Zeichen):
 <!-- resume -->
-Verbinde deine Vinted- und eBay-Konten mit VRM: Anzeigen, Verkäufe, Pakete und Etiketten, im Browser.
+Verbinde deine Konten bei Vinted, Leboncoin, eBay und Vestiaire Collective mit VRM: Anzeigen, Verkäufe, Pakete, Etiketten.
 <!-- /resume -->
 
 **Beschreibung**:
@@ -83,7 +83,7 @@ Die eigenen Verkäuferkonten des Nutzers (Vinted und eBay; Leboncoin und Vestiai
 |---|---|
 | `https://*.vinted.fr/*`, `https://*.vinted.com/*`, `https://*.vinted.it/*`, `https://*.vinted.de/*`, `https://*.vinted.be/*`, `https://*.vinted.nl/*`, `https://*.vinted.es/*`, `https://*.vinted.pt/*`, `https://*.vinted.at/*`, `https://*.vinted.lu/*`, `https://*.vinted.ie/*`, `https://*.vinted.fi/*`, `https://*.vinted.sk/*`, `https://*.vinted.lt/*`, `https://*.vinted.gr/*`, `https://*.vinted.hr/*` | Die Vinted-Konten des Nutzers: seine Aktivität lesen, seine Aktionen ausführen. Nur die Vinted-Länder mit Euro (dazu vinted.com): eine andere Währung wird nie gelesen oder umgerechnet. |
 | `https://*.vinted.net/*` | Die Fotos seiner Vinted-Anzeigen (Bildserver von Vinted), um sie derselben Anzeige auf einer anderen Seite beizufügen. |
-| `https://*.amazonaws.com/*` | Vinted und Vestiaire Collective liefern die Etiketten-PDFs aus einem Amazon-S3-Speicher; die Erweiterung lädt sie herunter, um sie mit dem Verkauf abzulegen. |
+| `https://svc-shipping-labels.s3.amazonaws.com/*`, `https://svc-shipping-labels.s3.eu-central-1.amazonaws.com/*`, `https://svc-shipping-labels.s3-eu-central-1.amazonaws.com/*` ; optional, mit Vestiaire angefragt : `https://*.amazonaws.com/*` | Vinted und Vestiaire Collective liefern die Etiketten-PDFs aus einem Amazon-S3-Speicher; die Erweiterung lädt sie herunter, um sie mit dem Verkauf abzulegen. |
 | optional (`optional_host_permissions`): `https://*.leboncoin.fr/*` | Die Leboncoin-Konten des Nutzers. Nicht bei der Installation angefragt: erst wenn der Nutzer in der Erweiterung auf „Erlauben“ tippt; ohne diesen Zugriff wird auf dieser Website nichts gelesen oder getan. |
 | optional (`optional_host_permissions`): `https://*.ebay.fr/*`, `https://*.ebay.com/*`, `https://*.ebay.de/*`, `https://*.ebay.it/*`, `https://*.ebay.es/*` | Die eBay-Konten des Nutzers: eine Anzeige aus VRM vorbereiten, das Etikett eines Verkaufs holen. eBay.de, eBay.it und eBay.es: nur das vom Käufer bereits bezahlte Versandetikett eines Verkaufs auf dieser Seite holen (nie ein Etikettenkauf). Nicht bei der Installation angefragt: erst wenn der Nutzer in der Erweiterung auf „Erlauben“ tippt; ohne diesen Zugriff wird auf dieser Website nichts gelesen oder getan. |
 | optional (`optional_host_permissions`): `https://i.ebayimg.com/*` | Öffentliche Fotos SEINER eBay-Anzeigen: nur ein Fingerabdruck eines Fotos (nie das Bild, ohne Cookie), um dasselbe Foto wie bei einer Vinted-Anzeige zu erkennen. Nicht bei der Installation angefragt: erst wenn der Nutzer in der Erweiterung auf „Erlauben“ tippt; ohne diesen Zugriff wird auf dieser Website nichts gelesen oder getan. |

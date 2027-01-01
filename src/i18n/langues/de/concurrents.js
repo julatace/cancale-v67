@@ -87,7 +87,7 @@ export default {
   "imps.champ.categorie": "Kategorie",
   "imps.champ.photos": "Fotos (Links)",
   "imps.brouillon": "Entwurf",
-  "imps.venteA": "zum Verkauf für {p} €",
+  "imps.venteA": "zum Verkauf für {p}",
   "imps.nPhotos": {
     "one": "{n} Foto",
     "other": "{n} Fotos"

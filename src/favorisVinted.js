@@ -107,18 +107,30 @@ export function indexerContactsFavoris(jobs){
   return ligne=>meilleur(notifications.get(ligne?.id),ligne?.identiteNotification?identites.get(ligne.identiteNotification):null)?.job||null;
 }
 export function contactFavori(ligne,jobs){return indexerContactsFavoris(jobs)(ligne);}
+// 29 déc. (revue favoris, §4.4 « jamais select=data sur une ligne lourde ») — les deux captures sont lues PROJETÉES, comme le serveur
+// (api/_lib/favoris.js `SEL_FAVORIS`) : jamais `creations` ni `lecturesLiees` de l'archive (corps des messages, identifiants de
+// conversations), seulement ce que l'écran lit. La ligne est recomposée sous la forme { owner, data:{…, payload:{notifications}} }.
+const SEL_NOTIFS='owner,type:data->>type,uid:data->>uid,domain:data->>domain,capturedAt:data->>capturedAt,notifs:data->payload->notifications';
+const SEL_ARCHIVE=SEL_NOTIFS+',archiveVersion:data->archiveVersion,sync:data->sync,limite:data->limite';
+function recomposer(x){
+  if(!x||typeof x!=='object'||x.data!==undefined)return x;   // (une forme déjà entière : rendue telle quelle)
+  if(x.type==null&&x.uid==null&&x.notifs==null&&x.archiveVersion==null)return {owner:x.owner,data:null};
+  const data={type:x.type,uid:x.uid,domain:x.domain??null,capturedAt:x.capturedAt??null,payload:{notifications:x.notifs}};
+  if(x.archiveVersion!==undefined){data.archiveVersion=x.archiveVersion;data.sync=x.sync??null;data.limite=x.limite??null;}
+  return {owner:x.owner,data};
+}
 export async function lireFavorisVinted({uid,owner,ownerActuel,base,headers,fetcher=fetch}) {
   if(!owner||ownerActuel()!==owner||!/^\d{1,20}$/.test(String(uid||'')))throw Error('Choisis un compte Vinted dans ta session VRM.');
-  const r=await fetcher(`${base}/rest/v1/app_data?id=eq.harvest_${uid}_notifications&owner=eq.${encodeURIComponent(owner)}&select=owner,data`,{headers,cache:'no-store'});
+  const r=await fetcher(`${base}/rest/v1/app_data?id=eq.harvest_${uid}_notifications&owner=eq.${encodeURIComponent(owner)}&select=${SEL_NOTIFS}`,{headers,cache:'no-store'});
   if(!r.ok)throw Error('La capture des notifications n’a pas pu être lue. Réessaie.');
-  const rows=await r.json();
+  const rows0=await r.json();const rows=Array.isArray(rows0)?rows0.map(recomposer):rows0;
   if(ownerActuel()!==owner)throw Error('La session a changé. Recharge les favoris.');
   if(!Array.isArray(rows)||rows.length>1||rows.some(x=>x?.owner!==owner))throw Error('Le compte de la capture n’a pas été confirmé.');
   const d=rows[0]?.data;
   if(d&&(d.type!=='notifications'||String(d.uid)!==String(uid)||!Array.isArray(d.payload?.notifications)))throw Error('La capture ne correspond pas au compte demandé.');
-  const a=await fetcher(`${base}/rest/v1/app_data?id=eq.harvest_${uid}_favoris_archive&owner=eq.${encodeURIComponent(owner)}&select=owner,data`,{headers,cache:'no-store'});
+  const a=await fetcher(`${base}/rest/v1/app_data?id=eq.harvest_${uid}_favoris_archive&owner=eq.${encodeURIComponent(owner)}&select=${SEL_ARCHIVE}`,{headers,cache:'no-store'});
   if(!a.ok)throw Error('L’historique des favoris n’a pas pu être lu. Réessaie pour éviter une liste incomplète.');
-  const ars=await a.json();if(ownerActuel()!==owner)throw Error('La session a changé. Recharge les favoris.');
+  const ars0=await a.json();const ars=Array.isArray(ars0)?ars0.map(recomposer):ars0;if(ownerActuel()!==owner)throw Error('La session a changé. Recharge les favoris.');
   if(!Array.isArray(ars)||ars.length>1||ars.some(x=>x?.owner!==owner||x.data?.archiveVersion!==1||String(x.data?.uid)!==String(uid)||!Array.isArray(x.data?.payload?.notifications)))throw Error('L’historique ne confirme pas le compte attendu.');
   const archive=ars[0]?.data;
   if(!d&&!archive)return {reception:'absente',lignes:[]};

@@ -1,5 +1,19 @@
 // en · (21 nov., onglets-menu) la barre du bas à cinq places, l'écran « Menu » en tuiles, la feuille « Publier ».
 export default {
+  "menu.groupe.vendre": "Sell",
+  "menu.groupe.gerer": "Manage",
+  "menu.groupe.auto": "VRM works for you",
+  "menu.groupe.aideComptes": "Help and accounts",
+  "menu.scanner": "Scan",
+  "menu.scanner.colis": "A parcel",
+  "menu.scanner.colis.sous": "Find the item by its code",
+  "menu.scanner.photo": "A photo",
+  "menu.scanner.photo.sous": "Find the item by its watermark",
+  "menu.choix.scanner": "What do you want to scan?",
+  "menu.choix.favoris": "Your favourites",
+  "menu.fav.vinted": "Message people who like your items",
+  "menu.fav.ebay": "Send an offer to people watching your items",
+  "menu.fav.auMoins": "at least {n}",
   "menu.titre": "Menu",
   "menu.fermer": "Close",
   "menu.groupe.gestion": "Manage",
@@ -25,5 +39,8 @@ export default {
   "menu.deconnexion": "Sign out",
   "menu.etat": "Action status",
   "menu.ouvrirCompte": "Menu and account",
-  "menu.chercher": "Search"
+  "menu.chercher": "Search",
+  "menu.aVoir": "Something to see",
+  "menu.pasCharge": "The Menu could not load.",
+  "menu.reessayer": "Try again"
 };

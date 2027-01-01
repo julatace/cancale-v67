@@ -92,7 +92,7 @@ function chargerApp(faux) {
   const noms = new Set(VOULUS);
   for (let essai = 0; essai < 60; essai++) {
     const code = [...decl.keys()].filter((k) => noms.has(k) && k !== '_saveEnAttente').map((k) => decl.get(k)).join('\n') + `\n;({ ${VOULUS.join(', ')} })`;
-    const ctx = vm.createContext({ console, Date, Math, Number, String, Object, Array, JSON, isFinite, isNaN, parseFloat, parseInt, RegExp, Set, Map, Error, localStorage: faux.ls, _saveEnAttente: faux.attente });
+    const ctx = vm.createContext({ console, Date, Math, Number, String, Object, Array, JSON, isFinite, isNaN, parseFloat, parseInt, RegExp, Set, Map, Error, localStorage: faux.ls, _saveEnAttente: faux.attente, localeCourante: () => 'fr-FR', tr: (k, v) => (k === 'rvr.semDu' ? 'sem. du ' + (v && v.d) : k) });
     try {
       const out = vm.runInContext(code, ctx);
       const jb = { [new Date().toISOString().slice(0, 10)]: [1, 100, 0, 1, 50, 100, 0] }; out.jourBeneficeEnTableau(out.beneficeVide()); out.ajouterVenteBenefice(out.beneficeVide(), 1, 1, 0);

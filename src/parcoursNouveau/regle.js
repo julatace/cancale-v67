@@ -30,6 +30,7 @@
 // ═══════════════════════════════════════════════════════════════════════════
 import { mobileIci, estOrionIci, navigateurIci, installerExtensionIci } from '../navigateurExtension.js';
 import { methodeDe } from '../etiquetage/methode.js';
+import { compteAutreLu } from '../brancher/compteLu.js';
 
 export const CLE_PARCOURS_NOUVEAU = 'vrm_parcours_nouveau';
 // (22 déc., premier résultat — Julien : « donner un premier résultat avant de demander quoi que ce soit ») « resultat » : la
@@ -189,15 +190,22 @@ export function etatHistorique(imports, route = 'vinted') {
   if (route !== 'vinted') return { etat: 'inutile' };
   if (imports === undefined) return { etat: 'encours', n: null, N: null };
   if (imports === null) return { etat: 'passu', n: null, N: null };
-  const lignes = Object.values(imports || {}).filter(Boolean);
+  const toutes = Object.values(imports || {});
+  const lignes = toutes.filter(Boolean);
   if (!lignes.length) return { etat: 'afaire', n: null, N: null };
+  // (30 déc., revue onboarding) Un compte SANS ligne d'import (jamais ouvert depuis l'installation) n'est pas « fini » : la
+  // couverture partielle ne se présente pas comme complète (« au moins », et jamais « fait ») ; `manque` le nomme.
+  const manque = Object.keys(imports || {}).filter((k) => !imports[k]);
   let n = 0, N = 0, Nsu = true;
   for (const l of lignes) {
-    n += (l.ventes && l.ventes.lus || 0) + (l.achats && l.achats.lus || 0);
-    if (l.ventes && l.achats && l.ventes.total != null && l.achats.total != null) N += l.ventes.total + l.achats.total; else Nsu = false;
+    // Le même avancement que l'écran d'import (`etatSimpleImport`) : n plafonné au total de SA sorte.
+    const sorte = (x) => { const lus = Number(x && x.lus) || 0; const t = x && x.total != null && Number.isFinite(Number(x.total)) ? Number(x.total) : null; return { lus: t != null ? Math.min(lus, t) : lus, t }; };
+    const v = sorte(l.ventes), a = sorte(l.achats);
+    n += v.lus + a.lus;
+    if (l.ventes && l.achats && v.t != null && a.t != null) N += v.t + a.t; else Nsu = false;
   }
-  const fini = lignes.every((l) => l.etat === 'fini');
-  return { etat: fini ? 'fait' : 'encours', n, N: Nsu ? N : null, souci: lignes.some((l) => l.souci) };
+  const fini = !manque.length && lignes.every((l) => l.etat === 'fini');
+  return { etat: fini ? 'fait' : 'encours', n, N: Nsu && !manque.length ? N : null, auMoins: manque.length > 0, manque, souci: lignes.some((l) => l.souci) };
 }
 
 // La progression montrée en haut : « Étape 3 sur 8 » et les segments faits.
@@ -313,8 +321,12 @@ export function comptesCaptes(sites, listes = {}) {
     const l = listes ? listes[s] : undefined;
     if (l === undefined) { out[s] = { etat: 'encours', noms: [] }; continue; }
     if (!Array.isArray(l)) { out[s] = { etat: 'passu', noms: [] }; continue; }
-    const noms = l.map((c) => String((c && (c.nom || c.login || c.name)) || '').trim()).filter(Boolean);
-    out[s] = { etat: l.length ? 'fait' : 'afaire', noms, n: l.length };
+    // (30 déc., revue onboarding) Un compte ne compte que LU, sur la preuve de Premiers pas (src/brancher/compteLu.js) : Leboncoin
+    // « Mes annonces » lues, Vestiaire lu, eBay relié (ni délié ni implicite). Vinted : la liste passée est déjà celle des comptes
+    // LUS (Feuilles.jsx). Jamais « fait » sur une session vue ou un eBay délié.
+    const lus = s === 'vinted' ? l : l.filter((c) => compteAutreLu(s, c));
+    const noms = lus.map((c) => String((c && (c.nom || c.login || c.name)) || '').trim()).filter(Boolean);
+    out[s] = { etat: lus.length ? 'fait' : 'afaire', noms, n: lus.length };
   }
   return out;
 }
@@ -387,7 +399,7 @@ export function sommaireVisible(aFaire, etats) {
 // ne sait pas faire (au téléphone sans extension : rien qui passe par elle). Chaque geste ouvre l'écran qui le fait.
 export const GESTES_PREMIERS = Object.freeze({
   expedier: { tab: 'journee', sites: null, ext: false },
-  republier: { tab: 'annonces', sites: ['vinted'], ext: true },
+  republier: { tab: 'annonces&' + new URLSearchParams({ vue: 'republier' }), sites: ['vinted'], ext: true },   // (30 déc.) l'atelier Republier, pas la liste
   favoris: { tab: 'favoris', sites: ['vinted'], ext: true },
   ebay: { tab: 'plat_ebay', sites: ['ebay'], ext: false },
   annonces: { tab: 'annonces', sites: null, ext: false },

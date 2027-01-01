@@ -72,8 +72,8 @@ export function useLignesComptesAchats() {
 // (src/achats/ongletsAchats.js) publie ses nombres ; la bande de chiffres d'Achats les LIT au lieu de recompter. `null` : pas su.
 let partage = null;
 export function publierPartageAchats(n) {
-  const v = n && Number.isFinite(n.route) && Number.isFinite(n.arrives) ? { route: n.route, arrives: n.arrives } : null;
-  if ((partage && v && partage.route === v.route && partage.arrives === v.arrives) || (!partage && !v)) return;
+  const v = n && Number.isFinite(n.route) && Number.isFinite(n.arrives) ? { route: n.route, arrives: n.arrives, retirer: Number.isFinite(n.retirer) ? n.retirer : null } : null;
+  if ((partage && v && partage.route === v.route && partage.arrives === v.arrives && partage.retirer === v.retirer) || (!partage && !v)) return;
   partage = v; prevenir();
 }
 export function usePartageAchats() {

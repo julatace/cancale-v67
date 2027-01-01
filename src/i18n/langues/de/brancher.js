@@ -1,6 +1,15 @@
 // de · « Brancher VRM » : un seul parcours, un seul état (1er déc., lot brancher-vrm) — src/brancher/
 export default {
-  "br.titre": "VRM verbinden",
+  "br.titre": "VRM-Erweiterung",
+  "tb.titre": "Drei Schritte, nur einmal.",
+  "tb.t1": "Füge VRM deinem Browser hinzu",
+  "tb.d1": "Entpacke den Ordner und füge ihn auf der Erweiterungsseite hinzu.",
+  "tb.d1.boutique": "Ein Klick im Store, fertig.",
+  "tb.d1.ailleurs": "An deinem Computer: Dort wird die Erweiterung hinzugefügt.",
+  "tb.t2": "Öffne Vinted",
+  "tb.d2": "Angemeldet in deinem Konto, wie immer.",
+  "tb.t3": "Deine Verkäufe erscheinen hier",
+  "tb.d3": "VRM liest sie von selbst, auf Computer und Handy.",
   "br.details": "Details",
   "br.e.pret": "Bereit",
   "br.pas.installer": "Erweiterung",
@@ -15,7 +24,7 @@ export default {
   "br.g.passu.comptes": "Deine Konten",
   "br.g.af.installer.installer": "Erweiterung installieren",
   "br.g.af.installer.mettre-a-jour": "Aktualisieren",
-  "br.g.af.installer.extensions": "Nur eine Erweiterung",
+  "br.g.af.installer.extensions": "Behalte nur eine Erweiterung",
   "br.g.af.installer.ordinateur": "Auf dem Computer",
   "br.g.af.installer.maj-ordinateur": "Auf dem Computer aktualisieren",
   "br.g.af.installer.attend": "Erweiterung installieren",
@@ -177,4 +186,5 @@ export default {
   "br.s.comptes.lecture-comptes": "Das Lesen ist nicht fertig",
   "br.s.serveur.arret": "Ein Profil ist gestoppt",
   "br.s.serveur.presences": "Profile nicht gelesen",
+  "br.g.af.installer.relancer": "Starte die Erweiterung neu",
 };

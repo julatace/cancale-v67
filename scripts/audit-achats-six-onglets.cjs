@@ -99,7 +99,9 @@ const sansCommentaires = (s) => s.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[
   // S8 — (30 déc., revue de la capture) le titre garde sa ligne (l'état descend sur la 2ᵉ ligne, la date seule à droite) ; un lot dit CHAQUE article
   // (titre · taille), jamais « Lot de 2 · Nike » ; la taille écrite dans le titre est lue (`titreTaille`).
   const RA = sansCommentaires(lire('src/natif/ecrans/RangeeAchat.jsx')), V3 = sansCommentaires(lire('src/natif/ecrans/AchatsV3.jsx'));
-  dit(!/ra-droite/.test(RA) && /<span className="ra-l2">[\s\S]*className="ra-etat"[\s\S]*<\/span>\s*<\/span>\s*<\/>/.test(RA) && /avecDate && date \? <span className="ra-date"/.test(RA), 'S8 l’état sur la 2ᵉ ligne, la date seule à droite du titre : le titre n’est plus coupé par l’étiquette');
+  // (31 déc., « le transporteur à chaque fois », « Fait tout mieux encore ») trois lignes, chacune à sa place.
+  const rend = (a, b) => RA.slice(RA.indexOf(a), RA.indexOf(b)), l1 = rend('const ligneTitre', 'const contenu'), l2 = rend('className="ra-l2"', 'className="ra-l3"'), l3 = RA.slice(RA.indexOf('className="ra-l3"'));
+  dit(/ra-titre[\s\S]*ra-taille[\s\S]*premiere && prix != null \? <b className="ra-prix"/.test(l1) && !/ra-etat|ra-date|puce/.test(l1) && /\{puce\}[\s\S]*ra-point[\s\S]*ra-etat/.test(l2) && /ra-compte[\s\S]*ra-outil[\s\S]*dateDite \|\| date \? <span className="ra-date"/.test(l3), 'S8 trois lignes toujours au même endroit : titre · taille et prix / transporteur, point et état / compte, Kops et date dite');
   const ch = V3.slice(V3.indexOf('export function champsRangee'), V3.indexOf('const marquesDe'));
   dit(/articles: lot \? arts : null/.test(ch) && /lot\.articles\.map\(\(a\) => tt\(a\.titre, a\.taille\)\)/.test(ch) && !/lot\.nom/.test(ch) && !/'ra\.lot'/.test(ch) && /titreTaille\(ti, ta\)/.test(ch), 'S8b un lot : une ligne par article (titre · taille), plus « Lot de N · marque » ; la taille du titre lue');
   console.log(ko ? `\n❌ ${ko} rouge(s).` : `\n✅ audit-achats-six-onglets : ${ok} verts.`);

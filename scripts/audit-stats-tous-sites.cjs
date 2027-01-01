@@ -191,7 +191,7 @@ async function vues(VF, MOD) {
   const aj = lire('src/natif/ecrans/Aujourdhui.jsx');
   dit(/data-v2-vues-sites/.test(aj) && /sts\.pasFourni/.test(aj), 'Aujourd’hui : la carte Vues dit chaque site, « pas fourni par … »');
   const eg = lire('src/ecrans/AnnoncesEgalite.jsx');
-  dit(/manqueSites:\s*Array\.isArray\(lu\.manque\)/.test(eg), 'Annonces publie les sites pas lus (nommés)');
+  dit(/const manqueSitesP = \[\.\.\.\(Array\.isArray\(lu\.manque\) \? lu\.manque : \[\]\)/.test(eg) && /manqueSites: manqueSitesP/.test(eg), 'Annonces publie les sites pas lus (nommés)');
 }
 
 // ── C · TES COMPTES, TOUS LES SITES ─────────────────────────────────────────

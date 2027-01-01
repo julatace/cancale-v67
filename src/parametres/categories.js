@@ -87,7 +87,7 @@ export const CATEGORIES = [
   // elles-mêmes. (Le rythme et la discrétion des comptes sont passés dans « Extension et automatismes ».)
   { id: 'donnees', ic: 'donnees', expert: true, groupes: [
     { id: 'securite', items: ['securite'] },
-    { id: 'sauvegarde', titre: 'parametres.g.sauvegarde', items: ['export', 'restaurer', 'revenir', 'corbeille'], pied: 'sauvegarde' },
+    { id: 'sauvegarde', titre: 'parametres.g.sauvegarde', items: ['export', 'tout-telecharger', 'restaurer', 'restaurer-tout', 'revenir', 'corbeille'], pied: 'sauvegarde' },
     { id: 'fichiers', titre: 'parametres.g.fichiers', items: ['donnees', 'sheets', 'copieannonces', 'importer'] },
     { id: 'confidentialite', titre: 'reglages.groupe.donnees', items: ['tes-donnees', 'journal-vrm', 'mesure-demarrage', 'usage-aide', 'conditions'] },
   ] },
@@ -191,6 +191,6 @@ export const SECTIONS_PARAMETRES = [
   ['affichage', ['apparence']],
   ['rarement', ['securite-donnees', 'aide']],
 ];
-export const VALEUR_DE_CATEGORIE = { ventes: 'imprimante', extension: 'automatisations-ext', argent: 'regime', apparence: 'langue' };
+export const VALEUR_DE_CATEGORIE = { ventes: 'imprimante', extension: 'automatismes-ecran', argent: 'regime', apparence: 'langue' };   // (29 déc., revue-parametres #12)
 // La disposition v4 (9 déc.) est dans src/parametres/categoriesV4.js : ce fichier part au démarrage (App lit LIENS_PROFONDS),
 // elle ne sert qu'à Réglages, chargé à la demande (10 déc., budget de vitesse).

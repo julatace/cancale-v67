@@ -14,10 +14,13 @@ import { LogoSite } from '../SelecteurSites.jsx';
 import { comptesQuiAnnulent, SEUILS_ANNULATIONS, pctFr } from '../ventesEcran.js';   // (27 nov.) « un compte annule plus que les autres », la règle du 5 nov.
 import { modeleSur, classementRapporte, eclaterReleveLots } from '../ceQuiRapporte.js';
 import { classerSansConclureTropVite, compteQuiVendLeMieux, brutParCompte, cleBrutCompte, SEUIL_CONCLUSION } from '../vendrePlus.js';   // (9 nov., « vendre plus »)
+import { titrePeriodeStats } from '../titrePeriodeStats.js';
 import { rythmeVendu, ecartPct, quandTuVends, margesPar, delaisPar, tranchePrix, TRANCHES_PRIX, SEUILS_DORT, rotationStock, tauxVenteMois, tauxAnnulation, PERIODES, bornesPeriode, dansBornes, venduPeriode, ventesPar, barresGrain } from '../statsVentes.js';
 import React, { useState, useMemo } from 'react';
 import { L } from '../libelles.js';
 import { etapeMotVc, vcVenteAnnulee, montantRecuVc, dateVenteVc, fraisVc, etatAnnonceVcBrut } from '../../api/_lib/vestiaire-regle.js';
+import { comparerRangees } from '../famillesTaille.js';
+import { useTableTailles, nommerTailles } from '../famillesTailleLecture.js';
 import { lignesDuReleve } from '../lignesReleve.js';
 import { useReleveStats, lireStatsStock } from '../argent/releveStats.js';   // (23 déc., lot argent-analyses) une lecture, deux lecteurs   // (9 déc., lot ebay-chiffres) les lignes du relevé, une règle
 import { lireAutresSitesStats } from '../lectureAutresSites.js';   // (15 déc., lot vitesse-par-site) une lecture, deux lecteurs
@@ -115,6 +118,7 @@ import { CLE_JE_VENDS, lireReglageJeVends } from '../profilVendeur.js';
 import '../stats-categories.css';
 import { resumePeriode, margeConnue, meilleuresVentes, ageDuStock, MIN_DONNEES, recordsDe, colonneCompte } from '../statsPlus.js';   // (11 nov., lot stats-plus)
 import '../stats-plus.css';
+import MesRecordsNatif from '../natif/ecrans/MesRecords.jsx';   // (30 déc., meilleure-vente) Mes records et sa feuille
 import { lireTableFamilles, lireCategoriesFiches, fabriqueFamDe } from '../categoriesLecture.js';   // (11 nov., lot rapport-mois) lectures partagées
 import { valeurSue } from '../sommeConnue.js';   // (11 nov.) « pas su » ≠ 0
 import { totauxVentesManuelles, beneficeVenteManuelle } from '../venteManuelle.js';
@@ -1398,13 +1402,6 @@ const SITE_COURT = { Leboncoin: 'Leboncoin', eBay: 'eBay', Vestiaire: 'Vestiaire
 // (9 nov.) Les axes de « Ce qui part vite » et la clé de groupe de chacun.
 const AXES_VITE = { modele: 'Modèle', marque: 'Marque', taille: 'Taille', compte: 'Compte' };
 const CLE_VITE = { modele: (l) => l.modele, marque: (l) => l.marqueLue, taille: (l) => l.taille, compte: (l) => l.compte };
-// Le titre de la période : « Octobre · comparé à septembre ».
-const titrePeriodeStats = (b) => {
-  const maj = (s) => s.charAt(0).toUpperCase() + s.slice(1);
-  if (b.type === 'semaine') return `Semaine du ${new Date(b.de).toLocaleDateString(localeCourante(), { day: 'numeric', month: 'long' })} · comparée à la précédente`;
-  if (b.type === 'annee') return `${new Date(b.de).getFullYear()} · comparée à ${new Date(b.prevDe).getFullYear()}`;
-  return `${maj(new Date(b.de).toLocaleDateString(localeCourante(), { month: 'long' }))} · comparé à ${new Date(b.prevDe).toLocaleDateString(localeCourante(), { month: 'long' })}`;
-};
 // ── ANNULATIONS PAR COMPTE ET NOTES REÇUES (3 nov.) ─────────────────────────
 // Deux cartes de Statistiques, sur les règles pures `bilanAnnulees`
 // (src/ventesAnnulees.js, 22 nov. : toutes les plateformes, chacune par SA règle « annulée »,
@@ -1731,91 +1728,11 @@ const ecartTxt = (e, nomPrec) => (e == null ? '' : `${e > 0 ? '+' : e < 0 ? '−
 // ── (11 nov., ajout de Julien) MES RECORDS ──────────────────────────────────
 // Chaque record se touche : une feuille dit d'où il vient (le mois ou la semaine : ses
 // ventes ; la vente : son détail) et mène à l'écran Ventes. Rien n'est rangé : recalculé.
-const MOIS_LONGS_SP = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre'];
-const nomMoisSP = (ym) => { const [y, m] = String(ym).split('-').map(Number); return `${MOIS_LONGS_SP[m - 1]} ${y}`; };
-const dateSP = (ts) => new Date(ts).toLocaleDateString(localeCourante(), { day: 'numeric', month: 'long', year: 'numeric' });
-const delaiSP = (r) => (r.heures < 24 ? `${Math.max(1, r.heures)} h` : `${String(r.jours).replace('.', ',')} j`);
-function MesRecords({ vendu, releve, partiel, onGo }) {
-  const R = React.useMemo(() => recordsDe({ vendu, releve, partiel }), [vendu, releve, partiel]);
-  const [ouvert, setOuvert] = React.useState(null);
-  // (9 déc., ebay-seul) « Vente la plus rapide » se lit sur la date de mise en ligne VINTED : sans Vinted, la ligne se tait.
+// (30 déc., meilleure-vente) Mes records vit dans src/natif/ecrans/MesRecords.jsx (pur : ses outils arrivent en paramètres).
+function MesRecords(props) {
   const profilRec = useProfilVendeur();
-  const sansVintedRec = Array.isArray(profilRec.plateformes) && !profilRec.plateformes.includes('vinted');
-  const ligne = (k, lib, x, val, sous, attrs) => {
-    // (28 nov., boutons-donnees) Le relevé absent (vente, rapide) est « pas encore calculé » — la MÊME raison que « Tes 10
-    // meilleures ventes », qui lit le même relevé ; « pas pu être lu » reste pour les ventes (mois, semaine).
-    const vide = x === undefined ? 'je lis…' : x === null ? (k === 'vente' || k === 'rapide' ? tr('bd.records.pasCalcule') : 'pas pu être lu') : null;
-    const corps = (
-      <>
-        <span className="vrm-sp-rec-lib">{lib}</span>
-        <span className="vrm-display vrm-sp-rec-val" data-vide={vide || (x && x.pasAssez) ? '1' : undefined}>{vide || (x && x.pasAssez) ? '—' : val}</span>
-        <span className="vrm-sp-rec-sous">{vide || sous}</span>
-      </>
-    );
-    return x && !x.pasAssez
-      ? <button key={k} type="button" className="vrm-sp-rec" data-sp-record={k} {...attrs} onClick={() => setOuvert(k)} aria-label={`${lib} : ${typeof val === 'string' ? val : ''} — voir le détail`}>{corps}<span className="vrm-sp-rec-chev" aria-hidden="true">›</span></button>
-      : <div key={k} className="vrm-sp-rec" data-sp-record={k} data-sp-record-etat={x === undefined ? 'encours' : x === null ? 'passu' : 'pas-assez'}>{corps}</div>;
-  };
-  const lu = partiel ? ' · parmi les ventes lues' : '';
-  const M = R.mois, S = R.semaine, V = R.vente, Q = R.rapide;
-  const lignesDe = (de, a) => (Array.isArray(vendu) ? vendu.filter((l) => l && Number(l.ts) >= de && Number(l.ts) < a && connuSP(l.eur)).sort((x, y) => Number(y.eur) - Number(x.eur)) : []);
-  const bornesMois = (ym) => { const [y, m] = ym.split('-').map(Number); return [new Date(y, m - 1, 1).getTime(), new Date(y, m, 1).getTime()]; };
-  const feuille = () => {
-    if (!ouvert) return null;
-    const fermer = () => setOuvert(null);
-    let titre = '', sous = '', corps = null;
-    if (ouvert === 'mois' || ouvert === 'semaine') {
-      const [de, a] = ouvert === 'mois' ? bornesMois(M.k) : [S.de, S.a];
-      titre = ouvert === 'mois' ? `Meilleur mois · ${nomMoisSP(M.k)}` : `Meilleure semaine · du ${new Date(de).toLocaleDateString(localeCourante(), { day: 'numeric', month: 'long' })}`;
-      const L = lignesDe(de, a);
-      sous = `${fmt((ouvert === 'mois' ? M : S).eur)} · ${plSP(L.length, 'vente')}`;
-      corps = (
-        <ol className="vrm-sp-top" data-sp-record-ventes={L.length}>
-          {L.slice(0, 60).map((l, i) => (
-            <li key={`${l.tx || ''}-${i}`} className="vrm-sp-top-ligne">
-              <span className="vrm-sp-top-rang" aria-hidden="true">{i + 1}</span>
-              <span className="vrm-sp-top-nom"><span>{new Date(Number(l.ts)).toLocaleDateString(localeCourante(), { weekday: 'short', day: 'numeric', month: 'short' })}</span><small>{l.plateforme === 'Vinted' && l.compte ? l.compte : l.plateforme}</small></span>
-              <span className="vrm-sv-chiffre vrm-sp-top-brut">{fmt(Number(l.eur))}</span>
-            </li>
-          ))}
-          {L.length > 60 ? <li className="vrm-sv-note vrm-sp-top-note">+ {plSP(L.length - 60, 'autre vente')}</li> : null}
-        </ol>
-      );
-    } else {
-      const x = ouvert === 'vente' ? V : Q;
-      titre = ouvert === 'vente' ? 'Meilleure vente' : 'Vente la plus rapide';
-      sous = x.titre || 'Sans titre';
-      corps = (
-        <dl className="vrm-sp-rec-detail" data-sp-record-detail={ouvert}>
-          <div><dt>{tr('stats.vendue')}</dt><dd>{dateSP(x.ts)}</dd></div>
-          <div><dt>{tr('stats.texte')}</dt><dd>{x.plateforme === 'Vinted' && x.compte ? `Vinted · ${x.compte}` : x.plateforme}</dd></div>
-          <div><dt>{tr('ventes.prixVente')}</dt><dd>{fmt(x.eur)}</dd></div>
-          {ouvert === 'vente' ? <><div><dt>{tr('ventes.prixAchat')}</dt><dd>{fmt(x.achat)}</dd></div><div><dt>{NOM_BENEFICE_BRUT}</dt><dd>{fmt(x.brut)}</dd></div></>
-            : <><div><dt>{tr('stats.miseLigne')}</dt><dd>{dateSP(x.enLigne)}</dd></div><div><dt>{tr('stats.partie')}</dt><dd>{delaiSP(x)}</dd></div></>}
-          {x.id ? <div><dt>{tr('achats.transaction')}</dt><dd>{String(x.id).replace(/^(lbc|ebay):/, '')}</dd></div> : null}
-        </dl>
-      );
-    }
-    return (
-      <SheetShell titre={titre} sousTitre={sous} onClose={fermer} z={20000} maxWidth={560} className="vrm-sp-rec-feuille" data-noswipe="" data-sp-record-feuille={ouvert}>
-        <div className="vrm-sp-rec-feuille-corps">
-          {corps}
-          {onGo ? <button type="button" className="vrm-lien-action vrm-sp-rec-aller" data-sp-record-aller="" onClick={() => { fermer(); onGo('cat_ventes'); }}>{tr('stats.voirMesVentes')} <span aria-hidden="true">›</span></button> : null}
-        </div>
-      </SheetShell>
-    );
-  };
-  return (
-    <>
-      <div className="vrm-sp-records" data-sp-records="">
-        {ligne('mois', tr('stats.meilleurMois2'), M, M && !M.pasAssez ? fmt(M.eur) : '', M && !M.pasAssez ? `${nomMoisSP(M.k)} · ${plSP(M.n, 'vente')}${lu}` : M ? `pas assez de données (${plSP(M.nGroupes, 'mois', 'mois')} de ventes)` : '', M && !M.pasAssez ? { 'data-sp-record-k': M.k, 'data-sp-record-v': String(Math.round(M.eur * 100)) } : {})}
-        {ligne('semaine', tr('stats.meilleureSemaine'), S, S && !S.pasAssez ? fmt(S.eur) : '', S && !S.pasAssez ? `du ${new Date(S.de).toLocaleDateString(localeCourante(), { day: 'numeric', month: 'short', year: 'numeric' })} · ${plSP(S.n, 'vente')}${lu}` : S ? 'pas assez de données' : '', S && !S.pasAssez ? { 'data-sp-record-v': String(Math.round(S.eur * 100)) } : {})}
-        {ligne('vente', tr('stats.meilleureVente'), V, V && !V.pasAssez ? `+${fmt(V.brut)}` : '', V && !V.pasAssez ? `parmi les ventes au prix d’achat connu (${V.nCout} sur ${V.n}) · ${V.titre || 'Sans titre'}` : V ? `pas assez de données\u00a0· prix d’achat connu ${V.nCout} sur ${V.n}` : '', V && !V.pasAssez ? { 'data-sp-record-v': String(Math.round(V.brut * 100)), 'data-sp-record-couv': `${V.nCout}/${V.n}` } : {})}
-        {sansVintedRec ? null : ligne('rapide', tr('stats.ventePlusRapide'), Q, Q && !Q.pasAssez ? delaiSP(Q) : '', Q && !Q.pasAssez ? `parmi ${plSP(Q.nDelai, 'vente Vinted datée', 'ventes Vinted datées')} · ${Q.titre || 'Sans titre'}` : Q ? 'pas assez de ventes Vinted à la date de mise en ligne connue' : '', Q && !Q.pasAssez ? { 'data-sp-record-h': String(Q.heures) } : {})}
-      </div>
-      {feuille()}
-    </>
-  );
+  const sansVinted = Array.isArray(profilRec.plateformes) && !profilRec.plateformes.includes('vinted');
+  return <MesRecordsNatif {...props} sansVinted={sansVinted} fmt={fmt} Icon={Icon} SheetShell={SheetShell}/>;
 }
 const connuSP = (v) => v != null && String(v).trim() !== '' && isFinite(Number(v));
 
@@ -1873,7 +1790,7 @@ function ComparerComptes({ comptes, brutComptes, enLigneDe }) {
     </div>
   );
 }
-function StatsPlus({ natif = false, evolution = null, V, partielVendu, lp, stock, nomPrec, auMemePoint, venduTout, releveTout, partielTout, comptes, brutComptes, enLigneDe, onGo }) {
+function StatsPlus({ natif = false, evolution = null, V, partielVendu, lp, stock, nomPrec, auMemePoint, venduTout, titresTout = null, photosTout = null, releveTout, partielTout, comptes, brutComptes, enLigneDe, onGo }) {
   const R = React.useMemo(() => resumePeriode(V === undefined ? undefined : V, partielVendu), [V, partielVendu]);
   const M = React.useMemo(() => margeConnue(lp === null ? null : lp), [lp]);
   const T = React.useMemo(() => meilleuresVentes(lp === null ? null : lp, 10), [lp]);
@@ -1953,11 +1870,11 @@ function StatsPlus({ natif = false, evolution = null, V, partielVendu, lp, stock
             {evolution ? <div className="vrm-pano vrm-pano-seul" data-pano-seul="">{evolution}</div> : null}
             {carte('sp-age', tr('stats.ageStock'), A && A.total ? `aujourd’hui · ${plSP(A.datesConnues, 'annonce datée', 'annonces datées')}` : 'aujourd’hui', corpsAge, { 'data-sv-carte': 'age-stock' })}
           </div>
-          {carte('sp-records', tr('stats.mesRecords'), 'depuis le début', <MesRecords vendu={venduTout} releve={releveTout} partiel={partielTout} onGo={onGo}/>, { 'data-sv-carte': 'records' })}
+          {carte('sp-records', tr('stats.mesRecords'), tr('stats.mr.depuisDebut'), <MesRecords vendu={venduTout} titres={titresTout} photos={photosTout} releve={releveTout} partiel={partielTout} onGo={onGo}/>, { 'data-sv-carte': 'records' })}
           {Array.isArray(comptes) && comptes.length >= 2
             ? carte('sp-comptes', tr('stats.comparerDeuxComptes'), null, <ComparerComptes comptes={comptes} brutComptes={brutComptes} enLigneDe={enLigneDe}/>, { 'data-sv-carte': 'comparer-comptes' })
             : carte('sp-comptes', tr('stats.comparerDeuxComptes'), null, vide(comptes === null ? 'Tes ventes n’ont pas pu être lues.' : comptes === undefined ? 'Je lis tes ventes…' : 'Il faut deux comptes avec au moins une vente sur la période.', { 'data-sv-etat': comptes == null ? 'passu' : 'pas-assez' }), { 'data-sv-carte': 'comparer-comptes' })}
-          {carte('sp-top', tr('stats.10MeilleuresVentes'), T && T.nCout ? `bénéfice brut · ${T.nCout} sur ${T.n}` : null, corpsTop, { 'data-sv-carte': 'meilleures' })}
+          {carte('sp-top', tr('stats.10PlusRentables'), T && T.nCout ? tr('stats.10PlusRentablesSous', { nCout: String(T.nCout), n: String(T.n) }) : null, corpsTop, { 'data-sv-carte': 'meilleures' })}
         </div>
       </RepliStats>
     </>
@@ -2103,8 +2020,8 @@ function StatsVitrine({ liveStats, panelOff, periode, onSaisirPrix = null, onGo 
     if (!lp || extras === undefined) return null;
     const D = delaisPar(lp, (l) => l.taille);
     const top = D.groupes.slice().sort((x, y) => y.n - x.n || (x.k < y.k ? -1 : 1)).slice(0, 6);
-    const num = (k) => { const n = parseFloat(String(k).replace(',', '.')); return isFinite(n) ? n : Infinity; };
-    return { n: D.n, sansTaille: D.n - D.groupes.reduce((s, g) => s + g.n, 0), plus: top.length ? top[0].k : null, groupes: top.sort((x, y) => num(x.k) - num(y.k) || (x.k < y.k ? -1 : 1)) };
+    const rang = new Map(); for (const l of lp) if (l.taille && !rang.has(l.taille)) rang.set(l.taille, l.tailleRang || { sec: 'autres', libelle: l.taille });   // par famille, chacune dans son ordre (src/famillesTaille.js)
+    return { n: D.n, sansTaille: D.n - D.groupes.reduce((s, g) => s + g.n, 0), plus: top.length ? top[0].k : null, groupes: top.sort((x, y) => comparerRangees({ ...rang.get(x.k), n: x.n }, { ...rang.get(y.k), n: y.n })) };
   }, [lp, extras, datesPasSu]);
   // Par compte : les lignes du VENDU de la période (la tuile), compte et site.
   const comptes = React.useMemo(() => {
@@ -2379,7 +2296,7 @@ function StatsVitrine({ liveStats, panelOff, periode, onSaisirPrix = null, onGo 
     const delai4 = !releve ? null : extras === undefined ? undefined : datesPasSu ? null : !Dl ? null : { mediane: Dl.nDelai > 0 ? Dl.mediane : null, k: Dl.nDelai, n: Dl.n };
     const C4 = lv ? classerSansConclureTropVite(delaisPar(lv, CLE_VITE.modele), SEUIL_CONCLUSION, 5) : null;
     const C4tout = lv ? classerSansConclureTropVite(delaisPar(lv, CLE_VITE.modele), SEUIL_CONCLUSION, 200) : null;
-    const versRapide = (g) => ({ k: String(g.k), titre: String(g.k), mediane: g.mediane, nDelai: g.nDelai });
+    const versRapide = (g) => ({ k: String(g.k), titre: String(g.k), mediane: g.mediane, nDelai: g.nDelai, n: Number.isFinite(g.n) ? g.n : null });   // (29 déc., revue) n = les ventes du modèle (la couverture)
     const rapides4 = C4 ? (C4.classes || []).map(versRapide) : !lignes ? (releve ? undefined : null) : extras === undefined ? undefined : null;
     const comptes4 = vendu === undefined ? undefined : !Array.isArray(comptes) ? null
       : { liste: comptes.map((c) => ({ k: c.k, nom: c.nom, site: c.site || '', n: c.n, eur: c.eur })), meilleur: meilleurCompte };
@@ -2412,7 +2329,7 @@ function StatsVitrine({ liveStats, panelOff, periode, onSaisirPrix = null, onGo 
       {/* (11 nov., lot stats-plus) En bref (ventes, panier moyen, marge connue), puis « Plus de chiffres ». */}
       <StatsPlus natif={sansPanorama} evolution={sansPanorama ? evolutionCarte : null} V={vendu === undefined ? undefined : V} partielVendu={partielVendu} lp={lignes === null ? null : lp} stock={stockPlus}
         nomPrec={nomPrec} auMemePoint={auMemePoint}
-        venduTout={vendu} releveTout={!lignes ? (releve ? undefined : null) : extras === undefined ? undefined : datesPasSu ? lignes.map((l) => ({ ...l, enLigne: null })) : lignes}
+        venduTout={vendu} titresTout={liveStats ? liveStats.venduTitres || null : null} photosTout={liveStats ? liveStats.venduPhotos || null : null} releveTout={!lignes ? (releve ? undefined : null) : extras === undefined ? undefined : datesPasSu ? lignes.map((l) => ({ ...l, enLigne: null })) : lignes}
         partielTout={manque.length > 0 || nonCompteesDe(liveStats && liveStats.venduNonComptees, 0, Infinity).length > 0}
         comptes={vendu === undefined ? undefined : comptes} brutComptes={brutComptes} onGo={onGo}
         enLigneDe={(c) => { if (c.parite) return c.multi || !autres ? null : autres.enLigne[c.plat]; if (c.plat !== 'Vinted') return null; const l = Array.isArray(vendu) ? vendu.find((x) => x && x.plateforme === 'Vinted' && String(x.compte || '') === c.k.split('|').slice(1).join('|') && x.uid) : null; const E = liveStats && liveStats.annEnLigne; return l && E && Object.prototype.hasOwnProperty.call(E, l.uid) && Number.isFinite(E[l.uid]) ? E[l.uid] : null; }}/>
@@ -2869,7 +2786,7 @@ function StatsDetaillees({ liveStats, panelOff, onVoirDorment = null }) {
   const manque = (liveStats && liveStats.venduManque) || [];
   // Le relevé, avec ses clés (marque, modèle, taille) et la date de mise en
   // ligne de l'annonce reliée par la transaction (Vinted seulement).
-  const lignes = React.useMemo(() => {
+  const lignesB = React.useMemo(() => {
     if (!releve) return null;
     const x = extras || {};
     // (11 nov., lot ventes-lot) Une vente en lot : une ligne par article, à SA part du prix et avec
@@ -2879,11 +2796,12 @@ function StatsDetaillees({ liveStats, panelOff, onVoirDorment = null }) {
       const itemLot = typeof r[10] === 'string' && r[10] ? r[10] : null;
       const t = plateforme === 'Vinted' && x.txn && id ? x.txn[String(id)] : null;
       const it = itemLot ? (x.items ? x.items[itemLot] || null : null) : (t && t.item && x.items ? x.items[t.item] : null);
-      return { plateforme, compte, id, ts, eur, achat, frais, ...clesVenteStats(titre, it), enLigne: it ? dateMiseEnLigneMs(it, x.dates || null) : null };
+      return { plateforme, compte, id, ts, eur, achat, frais, ...clesVenteStats(titre, it), cat: itemLot ? String((it && it.cat) || '') : String((t && t.cat) || (it && it.cat) || ''), enLigne: it ? dateMiseEnLigneMs(it, x.dates || null) : null };
     });
   }, [releve, extras]);
+  const tableT = useTableTailles(lignesB), lignes = React.useMemo(() => nommerTailles(lignesB, tableT), [lignesB, tableT]);
   const AXES_MARGE = { marque: 'Marque', modele: 'Modèle', taille: 'Taille', plateforme: 'Plateforme', compte: 'Compte' };
-  const M = React.useMemo(() => lignes ? margesPar(lignes, (l) => axeMarge === 'compte' ? (l.plateforme === 'Vinted' ? l.compte : l.plateforme) : axeMarge === 'taille' ? (/^\d/.test(l.taille) ? `T${l.taille}` : l.taille) : l[axeMarge]) : null, [lignes, axeMarge]);
+  const M = React.useMemo(() => lignes ? margesPar(lignes, (l) => axeMarge === 'compte' ? (l.plateforme === 'Vinted' ? l.compte : l.plateforme) : axeMarge === 'taille' ? (/^\d+([.,]\d+)?$/.test(l.taille) ? `T${l.taille}` : l.taille) : l[axeMarge]) : null, [lignes, axeMarge]);
   const AXES_DELAI = { marque: 'Marque', prix: 'Prix', compte: 'Compte' };
   const Dl = React.useMemo(() => {
     if (!lignes || extras === undefined) return null;

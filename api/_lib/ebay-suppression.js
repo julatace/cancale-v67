@@ -62,10 +62,29 @@ const CLE_HEURE_MS = 60 * 60 * 1000;
 // `kid` au hasard feraient lire une clé à chaque fois (quota de l'API
 // Notification). Un `kid` inconnu d'eBay est retenu « refusé » une heure, et
 // une instance ne demande pas plus de 10 clés nouvelles par heure.
+// ⚠️ (29 déc., revue sécurité — API4) Le budget se compte PAR SOURCE (adresse IP constatée par Vercel) : un inconnu
+//    qui envoie des `kid` au hasard n'épuise plus que SON budget, jamais celui des vraies notifications d'eBay. Un
+//    plafond global, plus haut, borne le quota de l'API (beaucoup d'adresses). Et le budget n'est consommé qu'APRÈS
+//    un premier tri (`avantCle`) : algorithme ECDSA, signature de longueur plausible, corps JSON au sujet attendu.
 const NOUVELLES_CLES_PAR_HEURE = 10;
+export const NOUVELLES_CLES_PAR_HEURE_GLOBAL = 60;
 const _cles = new Map();       // kid → { pem, digest, expire } ou { refuse:true, expire }
-let _lectures = [];
+let _lectures = [];            // [{ t, source }]
 export function oublierClesEbay() { _cles.clear(); _lectures = []; }
+// La source d'une requête : l'adresse que Vercel a constatée (`x-real-ip`, sinon le 1er de `x-forwarded-for`).
+export function sourceDe(h = {}) {
+  const v = String(h['x-real-ip'] || String(h['x-forwarded-for'] || '').split(',')[0] || '').trim().slice(0, 64);
+  return v || 'inconnue';
+}
+// Le premier tri, AVANT toute lecture de clé : rend null si la notification peut être d'eBay, sinon la raison.
+export function avantCle(entete, candidats) {
+  if (!entete) return 'signature';
+  if (entete.alg && String(entete.alg).toUpperCase() !== 'ECDSA') return 'signature';
+  const sig = String(entete.signature || '');
+  if (!/^[A-Za-z0-9+/=]{60,200}$/.test(sig)) return 'signature';   // une signature ECDSA (DER, base64) fait ~96 caractères
+  for (const t of candidats || []) { try { const m = JSON.parse(t); if (m && m.metadata && m.metadata.topic === 'MARKETPLACE_ACCOUNT_DELETION') return null; } catch (_) { /* suivant */ } }
+  return 'sujet';
+}
 
 // ── LA SIGNATURE ─────────────────────────────────────────────────────────────
 export function lireEnteteSignature(v) {
@@ -89,12 +108,12 @@ const DIGESTS = { SHA1: 'sha1', SHA256: 'sha256', SHA384: 'sha384', SHA512: 'sha
 // La clé publique d'un `kid` : `{ok:true, pem, digest}` · `{ok:false, refus:true}`
 // (eBay ne connaît pas ce kid ⇒ la signature ne peut pas être la sienne) ·
 // `{ok:false}` (pas su ⇒ rejouer).
-export async function clePublique(kid, { jetonApplication, oublierJetonApplication, fetcher = (...a) => globalThis.fetch(...a), maintenant = Date.now() } = {}) {
+export async function clePublique(kid, { jetonApplication, oublierJetonApplication, fetcher = (...a) => globalThis.fetch(...a), maintenant = Date.now(), source = 'inconnue' } = {}) {
   const c = _cles.get(kid);
   if (c && c.expire > maintenant) return c.refuse ? { ok: false, refus: true } : { ok: true, pem: c.pem, digest: c.digest };
-  _lectures = _lectures.filter((t) => t > maintenant - CLE_HEURE_MS);
-  if (_lectures.length >= NOUVELLES_CLES_PAR_HEURE) return { ok: false, raison: 'trop-de-cles' };
-  _lectures.push(maintenant);
+  _lectures = _lectures.filter((x) => x.t > maintenant - CLE_HEURE_MS);
+  if (_lectures.length >= NOUVELLES_CLES_PAR_HEURE_GLOBAL || _lectures.filter((x) => x.source === source).length >= NOUVELLES_CLES_PAR_HEURE) return { ok: false, raison: 'trop-de-cles' };
+  _lectures.push({ t: maintenant, source });
   for (let essai = 0; essai < 2; essai++) {
     const jeton = await jetonApplication();
     if (!jeton) return { ok: false, raison: 'jeton-application' };
@@ -264,11 +283,16 @@ export async function traiterSuppressionEbay(req, dep) {
   const h = (req && req.headers) || {};
   const entete = lireEnteteSignature(h['x-ebay-signature'] || h['X-EBAY-SIGNATURE'] || '');
   if (!entete) return { status: 412, body: { ok: false, reason: 'signature', error: 'Signature eBay absente ou illisible — rien n\'a été fait.' } };
-  const cle = await clePublique(entete.kid, { jetonApplication, oublierJetonApplication, fetcher });
+  const candidats = await corpsRecu(req);
+  // (29 déc.) Le tri d'abord : une notification qui ne peut pas venir d'eBay ne coûte aucune lecture de clé.
+  const tri = avantCle(entete, candidats);
+  if (tri === 'signature') return { status: 412, body: { ok: false, reason: 'signature', error: 'Signature eBay illisible — rien n\'a été fait.' } };
+  if (tri === 'sujet') return { status: 412, body: { ok: false, reason: 'sujet', error: 'Ce n\'est pas une notification de suppression de compte eBay — rien n\'a été fait.' } };
+  const cle = await clePublique(entete.kid, { jetonApplication, oublierJetonApplication, fetcher, source: sourceDe(h) });
   if (!cle.ok) return cle.refus
     ? { status: 412, body: { ok: false, reason: 'signature', error: 'Clé de signature inconnue d\'eBay — rien n\'a été fait.' } }
     : { status: 503, body: { ok: false, reason: 'cle-pas-su', error: 'Je n\'ai pas pu lire la clé de signature d\'eBay — rien n\'a été fait, eBay renverra la notification.' } };
-  const texte = texteSigne(await corpsRecu(req), entete, cle);
+  const texte = texteSigne(candidats, entete, cle);
   if (!texte) return { status: 412, body: { ok: false, reason: 'signature', error: 'Signature eBay fausse — rien n\'a été fait.' } };
   let msg; try { msg = JSON.parse(texte); } catch (_) { return { status: 400, body: { ok: false, error: 'Notification illisible.' } }; }
   const topic = msg && msg.metadata && msg.metadata.topic;

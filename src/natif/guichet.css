@@ -63,7 +63,13 @@
   .n-gc-copier { margin-top: 10px; min-height: 44px; min-width: 44px; display: inline-flex; align-items: center; justify-content: center; gap: 6px; padding: 0 16px; font-size: 15px; }
 }
 /* (20 déc.) Hors couche : la touche « posée » de studio.css (40 px à la souris) ne rétrécit pas « Copier » — 44 px partout, au comptoir. */
-:root:root body .n-gc .n-gc-copier { min-height: 44px; min-width: 44px;   .n-gc-apres { flex: 1 1 100%; display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
+:root:root body .n-gc .n-gc-copier { min-height: 44px; min-width: 44px; }
+/* (30 déc., revue colis n° 2) L'accolade manquait : ces trois règles étaient imbriquées SOUS « Copier » et ne s'appliquaient jamais.
+   Elles vont dans la couche de la feuille (v4-argent.css, quand il est là, garde le dernier mot). */
+@layer vrm-natif {
+  .n-gc-apres { flex: 1 1 100%; display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
   .n-gc-apres > .n-gc-b { flex: 1 1 30%; display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 0 10px; font-size: 14px; text-decoration: none; }
   .n-gc-compte { margin: 0; font-size: 14px; color: var(--n-encre-2); font-variant-numeric: tabular-nums; }
 }
+
+.n-gc-pas-la { display: block; font: 400 13px/18px var(--n-police); color: var(--n-encre-2); text-align: center; }

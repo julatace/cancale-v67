@@ -148,6 +148,8 @@ export default {
   "iaC.r.rate.f": "Nothing was sent. Try again later.",
   "iaC.r.role": "Not sure it’s your listing.",
   "iaC.r.role.f": "If it’s your sale, reply yourself.",
+  "iaC.r.question": "No real question: nothing was sent.",
+  "iaC.r.question.f": "Read it, reply if needed.",
   "iaC.act.titre": "Replies to buyers",
   "iaC.act.g.avenir": "About to go",
   "iaC.act.g.envoyee": "Sent",

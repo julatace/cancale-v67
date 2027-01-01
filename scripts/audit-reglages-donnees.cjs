@@ -197,7 +197,7 @@ console.log('F. Favoris pilotés : une réponse pour l’ancien compte n’est j
   ok(/uidRef\.current = uid/.test(pf), 'le compte affiché est tenu à jour à chaque rendu');
   for (const [lect, pose] of [['lireFile', 'setVue'], ['lireApercu', 'setApercu']]) {
     const m = new RegExp('const (\\w+) = await ' + lect + '\\((\\w+)\\);([^\\n]*?)' + pose + '\\(').exec(pf);
-    ok(!!m && new RegExp('if \\(uidRef\\.current !== ' + m[2] + '\\) return;').test(m[3]), `${lect} : la réponse est jetée si le compte a changé avant ${pose}`);
+    ok(!!m && new RegExp('if \\(uidRef\\.current !== ' + m[2] + '(?: \\|\\| n !== seq\\w+\\.current)?\\) return;').test(m[3]), `${lect} : la réponse est jetée si le compte a changé avant ${pose}`);
   }
   const la = corps(pf, 'const lancer = async');
   const iConf = la.indexOf('await askConfirm('), iDep = la.indexOf('deposer(');
@@ -213,7 +213,7 @@ console.log('G. « Tout réafficher » ne dit pas « réaffichés » quand la ba
   const jouer = async (reponse) => {
     const j = { retires: [], caches: [], toasts: [], ecrits: [], corps: null };
     const deps = {
-      askConfirm: async () => true, setRemise: () => {}, setHiddenAccts: (x) => j.caches.push(x), setRetires: (x) => j.retires.push(x),
+      askConfirm: async () => true, setRemise: () => {}, setHiddenAccts: (x) => j.caches.push(x), modifierMasques: (f) => { j.caches.push(typeof f === 'function' ? f(['1']) : f); j.ecrits.push('vinted_accounts_hidden'); }, setRetires: (x) => j.retires.push(x),
       save: (k, v) => j.ecrits.push(k), toast: (t) => j.toasts.push(String(t)), tr: (k) => 'tr:' + k, refreshAccounts: async () => {},
       SUPABASE_URL: 'http://banc', sbAuth: (x) => ({ ...(x || {}) }), withOwner: (r) => ({ updated_at: 'T', ...r }),
       fetch: async (_u, o) => { j.corps = JSON.parse(o.body); if (reponse === 'coupure') throw new TypeError('Failed to fetch'); return { ok: reponse < 300, status: reponse }; },

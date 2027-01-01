@@ -443,6 +443,10 @@ self.addEventListener('notificationclick', event => {
   // (15 déc., lot publier-prepare-robot) « N° 12 en ligne » : le lien de L'ANNONCE, refait par le serveur depuis le site et
   // son identifiant (api/_lib/enligne-notif.js, lienAnnonceEnLigne) — ces trois formes seulement.
   if (/^https:\/\/(www\.vinted\.fr\/items\/\d{4,15}|www\.leboncoin\.fr\/ad\/x\/\d{6,15}|fr\.vestiairecollective\.com\/[\w-]{1,40}\.shtml)$/.test(url)) { event.waitUntil(clients.openWindow(url)); return; }
+  // (31 déc., v19) L'adresse est AUSSI rangée (src/notifEnAttente.js) : une app en train de s'ouvrir, ou rechargée au retour de
+  // l'arrière-plan, n'entend pas le message — elle prend l'adresse ici, une fois. Jamais attendu avant d'ouvrir (le geste expire).
+  const jeton = String(Date.now()) + '-' + Math.random().toString(36).slice(2, 8);
+  const range = rangerNotif(url, jeton);
   event.waitUntil((async () => {
     // (11 nov., lot app-installable) Seule une fenêtre de L'APP (la coquille `/`)
     // sait sauter d'écran : une page statique ouverte (aide, CGU, statut) ne
@@ -454,11 +458,16 @@ self.addEventListener('notificationclick', event => {
     for (const c of app) {
       try { if ('focus' in c) await c.focus(); } catch (_) {}
       // App déjà ouverte : on lui dit vers quel onglet sauter.
-      try { c.postMessage({ type: 'open-url', url }); return; } catch (_) {}
+      try { c.postMessage({ type: 'open-url', url, jeton }); await range; return; } catch (_) {}
     }
     await clients.openWindow(url);
+    await range;
   })());
 });
+const CACHE_NOTIF = 'vrm-hl-notif', CLE_NOTIF = '/__vrm_notif_attente__';   // les mêmes que src/notifEnAttente.js (audit-notif-attente)
+async function rangerNotif(url, jeton) {
+  try { const c = await caches.open(CACHE_NOTIF); await c.put(CLE_NOTIF, new Response(JSON.stringify({ url: String(url), jeton, at: Date.now() }), { headers: { 'content-type': 'application/json' } })); } catch (_) { /* pas de cache : le message seul, comme avant */ }
+}
 
 // ── ⚠️ RENOUVELLEMENT AUTO DE L'ABONNEMENT PUSH ──────────────────────────────
 // Apple/Chrome font TOURNER le jeton d'abonnement (« subscription ») de temps en

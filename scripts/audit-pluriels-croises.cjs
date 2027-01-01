@@ -25,9 +25,16 @@ const VERIFIEES = new Set([
   // (14 déc., intégration fix-reglages) vérifiée à la main : « {n} sur {total} activée(s) » (src/ecrans/Reglages.jsx, { n, total }) — le
   // participe s'accorde aux {n} activées (« 1 sur 5 activée », « 2 sur 5 activées »), pas au {total}.
   'l13.np.nSur',
+  // (31 déc., réunion) vérifiées à la main : « {n} sur {total} faite(s) » s'accorde aux {n} faites (src/ebay/AutomatismesEbay.jsx) ;
+  // « {n} {site} sale(s) » : {site} est un NOM (« eBay »), pas un nombre (src/ecrans/Comptabilite.jsx).
+  'eauto.masse.fait', 'crv2.recap.ventesSite',
   // (16 déc., stats-achats) vérifiée à la main : { n: r.n, x: nombre(r.n, { maximumFractionDigits: 1 }) } (src/natif/ecrans/StatsAchats.jsx,
   // le rythme) — `x` est le MÊME nombre, écrit avec sa décimale (« 0,4 achat », « 2,8 achats »).
   'sa.nAchatsDec',
+  // (29 déc., revue automatisations) vérifiées à la main : `nb` est le MÊME nombre que `n`, écrit dans la langue —
+  // { n: prevues, nb: nombre(prevues) } (src/automatisations/FeuilleGuide.jsx), { n: reste, nb: nombre(reste) } (src/automatisations/
+  // ReglagesReponses.jsx) .
+  'ac.f.baisse.auMoins', 'rac.mem.autres',
   // (21 déc., argent-stats) vérifiées à la main : { n: X, v: nombre(X) } partout (src/natif/ecrans/StatsApercu.jsx : bulles et parts des
   // achats, « N sans prix », « N sans pays », la période des Montants « 12 dernières semaines ») — `v` est le MÊME nombre, écrit groupé.
   'st2.achatsN', 'st2.achats.noteSans', 'st2.sansPays', 'st2.periode.mois', 'st2.periode.semaine', 'st2.periode.jour',
