@@ -7305,7 +7305,9 @@ const cleCompteAchatV = (o) => { const id = identiteCompteVente('vinted', o || {
 // (22 déc., saisie-serie-prix) La saisie en série passe AU-DESSUS d'une page poussée (la fiche d'une vente, z 18000 :
 // elle s'y ouvrait dessous, invisible) et sous les confirmations (Z_CONFIRMATION, 20000). Ses feuilles filles (« Coller un
 // tableau », « Photo du ticket ») restent au-dessus d'elle.
-const Z_SAISIE_SERIE = 18500;
+// (1er janv. 2027) 19200 : au-dessus AUSSI d'une feuille native (z 19000) — depuis « Mois bouclé », au téléphone, elle s'ouvrait derrière
+// la feuille « Déclaration » et la rangée « Prix d'achat à saisir » semblait morte.
+const Z_SAISIE_SERIE = 19200;
 const SheetShellSurSaisie = (props) => <SheetShell {...props} z={Z_SAISIE_SERIE + 100}/>;
 // (27 déc., chiffres) La bande de chiffres d'Achats : « En livraison » et « Arrivés » sont LES nombres des onglets dessous (une règle, un nombre).
 function PartageDesOnglets({ children }) {

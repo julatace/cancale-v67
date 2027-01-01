@@ -89,6 +89,8 @@ const rows=[{ id:'main', data:{ vinted_regime:'micro', vinted_urssaf_taux:13.5 }
 for(const a of accounts){
   const uid=a.vinted_user_id;
   rows.push({ id:`harvest_${uid}_orders_sold`, data:{ capturedAt:iso(maintenant), payload:{ my_orders:VENTES.filter(v=>v[0]===uid).map(vente) } } });
+  // (1er janv. 2027) Le TYPE du compte, lu : particulier. Sans lui, dès 2027, VRM ne sait pas si ses ventes sont à déclarer (« — »).
+  rows.push({ id:`harvest_${uid}_profile`, data:{ uid, capturedAt:iso(maintenant), payload:{ user:{ id:Number(uid), login:a.login, business:false, business_account:null, business_account_id:null } } } });
   rows.push({ id:`harvest_${uid}_listings`, data:{ capturedAt:iso(new Date(maintenant.getTime()-60000)), payload:{ items:[] } } });
 }
 for(const v of VENTES) if(v[5]) rows.push({ id:`harvest_${v[0]}_txn_${v[1]}`, data:{ capturedAt:iso(maintenant), payload:{ transaction:{ id:Number(v[1]), item_id:Number(v[1])+500000, status:450, status_title:'Commande finalisée', status_updated_at:iso(v[5]) } } } });

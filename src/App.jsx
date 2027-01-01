@@ -11733,13 +11733,17 @@ const rappelUrssaf = ({ freq, now = new Date(), declare = null, ligne = null, ta
   const pcIci = pc && pc.concerne && ca != null ? pc : null;
   if (pcIci && (pcIci.etat === 'encours' || pcIci.etat === 'incoherent')) { ca = null; apayer = null; partiel = false; }
   else if (pcIci) { ca = Math.max(0, Math.round(ca * 100) - pcIci.couvertC - pcIci.aVerifierC) / 100; apayer = aPayerUrssaf(ca, tauxP); partiel = partiel || pcIci.aVerifierC > 0; }
+  // (1er janv. 2027) Rien de sûr ET des ventes « à vérifier » (type du compte pas lu) ⇒ pas de montant : jamais « Au moins 0,00 € ».
+  const verifC = pcIci && ca === 0 && pcIci.aVerifierC > 0 ? pcIci.aVerifierC : 0;
+  if (verifC) { ca = null; apayer = null; partiel = false; }
   const date = due.dueDate.toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' });   /* format-fr : règle recopiée côté serveur (api/_lib/urssaf-regle.js, notification) */
   const quand = due.daysLeft <= 0 ? "aujourd'hui" : due.daysLeft === 1 ? 'demain' : `dans ${due.daysLeft} jours`;
   const text = proche
     ? `Déclaration URSSAF ${due.label} à faire avant le ${date} (${quand})`
     : `Nouveau mois : déclaration URSSAF ${due.label} à faire avant le ${date}`;
   const eur = (n) => Number(n).toFixed(2).replace('.', ',') + '\u00a0€';
-  const sub = apayer == null
+  const sub = verifC ? `${eur(verifC / 100)} de ventes : dis si ton site prélève`
+    : apayer == null
     ? 'Le montant se calcule dans Ventes (ouvre-le une fois).'
     : pcIci ? `${partiel ? 'Au moins ' : ''}${eur(ca)} à déclarer hors précompte des plateformes · à payer ≈ ${partiel ? 'au moins ' : ''}${eur(apayer)}`
     : `${partiel ? 'Au moins ' : ''}${eur(ca)} reçus · à payer ≈ ${partiel ? 'au moins ' : ''}${eur(apayer)}`;
