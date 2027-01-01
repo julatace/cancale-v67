@@ -8,7 +8,7 @@ export default {
   "r20.disc.pied": "Gli ultimi 7 giorni.",
   "r20.disc.sansFrein": "Nessun freno in 7 giorni",
   "r20.disc.pasDit": "— l’estensione non l’ha ancora detto",
-  'r20.modeles.vide': "Scrivi una descrizione una volta e riusala per ogni articolo.",
+  'r20.modeles.vide': "Scrivilo una volta, riusalo ovunque.",
   'r20.modeles.supprimer': "Elimina",
   'r20.gi.titre': "Installa VRM su iPhone",
   'r20.gi.sous': "Su iPhone le notifiche passano dall’app nella schermata Home. Tre passaggi.",

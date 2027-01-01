@@ -8,7 +8,7 @@ export default {
   "r20.disc.pied": "Los últimos 7 días.",
   "r20.disc.sansFrein": "Ningún freno en 7 días",
   "r20.disc.pasDit": "— la extensión aún no lo ha dicho",
-  'r20.modeles.vide': "Escribe una descripción una vez y reutilízala en cada artículo.",
+  'r20.modeles.vide': "Escríbelo una vez, reutilízalo siempre.",
   'r20.modeles.supprimer': "Eliminar",
   'r20.gi.titre': "Instala VRM en el iPhone",
   'r20.gi.sous': "En el iPhone, las notificaciones llegan por la app en la pantalla de inicio. Tres pasos.",

@@ -2943,7 +2943,7 @@ function SettingsScreen({ setTab, onPlateforme, comptes, onExport, onImport, dar
   const derniereSauvegarde = (() => { const t = Number(load('vinted_last_backup', 0)) || 0; const days = t ? Math.floor((Date.now() - t) / 86400000) : null; return { t, days, old: days === null || days >= 30 }; })();
   // (17 déc., securite-serveur, S3-2) La clé du widget peut se RENOUVELER (avant : jamais) : l'ancienne adresse cesse
   // aussitôt (le serveur re-compare la clé à celle de `main`), il recolle la nouvelle dans Scriptable.
-  const [tokWidget, setTokWidget] = useState(() => load('vrm_widget_token', ''));
+  const [tokWidget, setTokWidget] = useStateCle('vrm_widget_token', () => load('vrm_widget_token', ''));   // (1er janv., v20) la clé créée APRÈS l'ouverture de l'écran : la rangée apparaît
   const [confWidget, setConfWidget] = useState(false);
   const nouvelleCleWidget = () => {
     try {
