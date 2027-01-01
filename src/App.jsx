@@ -18908,8 +18908,13 @@ function AtelierArriveeCoque() {
     const f = (e) => { const d = e && e.detail; if (!d || !Array.isArray(d.entrees) || !d.entrees.length) return; if (typeof d.prendre === 'function') d.prendre(); setArrivees({ file: d.entrees.filter(Boolean), k: 0, scan: !!d.scan }); };
     const g = (e) => { const d = (e && e.detail) || {}; const l = Array.isArray(d.fiches) ? d.fiches : pairesAFinirIci().map((x) => x.fiche); const es = l.map(entreeDeFiche); if (es.length) setEntrees(es); };
     // (Le rattrapage du pool est porté par `RattrapageNumerosRanges`, monté à côté.)
+    // (1er janv., bancs-4) « J'ai retiré » annulé : CE colis (son n° de transaction, sinon son n° de suivi) quitte la file ; plus rien ⇒ l'écran se ferme.
+    const h = (e) => { const d = (e && e.detail) || {}, tx = String(d.tx || ''), su = String(d.suivi || ''); if (!tx && !su) return;
+      setArrivees((a) => { if (!a) return a; const lui = (x) => (tx ? String(x.tx || '') === tx : !x.tx && String(x.suivi || '') === su); if (!a.file.some(lui)) return a;
+        const file = a.file.filter((x) => !lui(x)); const k = a.file.slice(0, a.k).filter((x) => !lui(x)).length; return k < file.length ? { ...a, file, k } : null; }); };
+    window.addEventListener('vrm:retrait-annule', h);
     window.addEventListener('vrm:atelier-numeroter', f); window.addEventListener('vrm:atelier-arrivee', g);
-    return () => { window.removeEventListener('vrm:atelier-numeroter', f); window.removeEventListener('vrm:atelier-arrivee', g); };
+    return () => { window.removeEventListener('vrm:retrait-annule', h); window.removeEventListener('vrm:atelier-numeroter', f); window.removeEventListener('vrm:atelier-arrivee', g); };
   }, []);
   const coque = React.useMemo(() => ({
     cleNum, preparer: preparerNumero, ranger: (e, l) => ecrireNumero(e, l, { texteDe: (ns) => (ns.length > 1 ? tr('arr.geste.numerosN', { num: ns[0], fin: ns[ns.length - 1] }) : tr('arr.geste.numero', { num: ns[0] })) }), lireEtat: lireEtatAtelier,

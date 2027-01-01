@@ -8341,12 +8341,12 @@ function Comptabilite({ besoins = null, filtreNatif = null, accounts, only, gara
   // (27 nov.) Un colis RÉUNI de plusieurs moitiés (`clesMoities`, src/retraitPreuves.js) : « Retiré » les marque TOUTES — sinon
   // la moitié Vinted restée non cochée revenait seule, comptée « à retirer ».
   const clesDuColis = (t) => [...new Set([colisKey(t), ...((t && Array.isArray(t.clesMoities)) ? t.clesMoities : [])].map((k) => String(k || '')).filter(Boolean))];
-  const gesteCollecte = (t, oui) => {
+  const gesteCollecte = (t, oui, apres = null) => {
     const ks = clesDuColis(t); if (!ks.length) return;
     const ops = ks.flatMap((k) => [{ k: 'vrm_colis_collected', type: 'ensemble', id: k, apres: oui, avant: collected.has(k) },
       { k: 'vrm_colis_collected_at', type: 'cle', id: k, apres: oui ? new Date().toISOString() : undefined, avant: collectedAt[k] }]);
     // (9 nov., lot AD) L'identifiant du geste est rendu : le mode relais offre son « Annuler » dans sa feuille.
-    return gesteVrm(oui ? 'Colis retiré' : 'Colis remis dans « à retirer »', ops, { vrm_colis_collected: setCollected, vrm_colis_collected_at: setCollectedAt }, null, oui ? 'colis.retire' : '');
+    return gesteVrm(oui ? 'Colis retiré' : 'Colis remis dans « à retirer »', ops, { vrm_colis_collected: setCollected, vrm_colis_collected_at: setCollectedAt }, apres, oui ? 'colis.retire' : '');
   };
   // (11 nov., lot rangement-guide) « J'ai retiré » ⇒ « Ranger cet achat » : l'achat de CE colis par
   // identité seulement (`achatDuColis` : son n° de suivi ou de transaction, jamais le titre) ; sans achat
@@ -8366,24 +8366,34 @@ function Comptabilite({ besoins = null, filtreNatif = null, accounts, only, gara
   const defaireApresRetrait = (x) => {
     const t = (x && x.src && x.src.t) || (x && x.t) || null, o = (x && x.src && x.src.o) || (x && x.o) || null;
     let e = null; try { e = t ? entreeArriveeColis(t) : o ? entreeAvecPaye(o) : null; } catch (_) { e = null; }
+    defaireEntree(e);
+  };
+  const defaireEntree = (e) => {
     if (!e) return;
     const tx = String(e.tx || ''), su = String(e.suivi || '');
+    // (1er janv., bancs-4) L'écran « Arrivée » de CE colis se ferme : il proposait encore « Donner ce N° » pour un colis pas retiré.
+    try { window.dispatchEvent(new CustomEvent('vrm:retrait-annule', { detail: { tx, suivi: su } })); } catch (_) {}
     retraitsANumeroter.current = retraitsANumeroter.current.filter((r) => !((tx && String(r.tx || '') === tx) || (!tx && su && String(r.suivi || '') === su)));
     const pose = tx ? posesRetrait.current.get(tx) : null;
     if (!pose || !pose.cree) return;
     posesRetrait.current.delete(tx);
     try { const p = lireArriveesANumeroter(); if (p[tx]) { delete p[tx]; localStorage.setItem('vrm_arrivees_a_numeroter', JSON.stringify(p)); window.dispatchEvent(new Event('vrm:arrivees')); } } catch (_) {}
   };
+  const retenirPose = (e) => { const tx = String((e && e.tx) || ''); if (tx) { let avant = true; try { avant = !!lireArriveesANumeroter()[tx]; } catch (_) { avant = true; } posesRetrait.current.set(tx, { cree: !avant }); } };
+  // (1er janv., bancs-4) Le retrait DÉFAIT, d'où que vienne l'inverse (« Annuler » de la pilule, base qui refuse) : l'arrivée notée part avec
+  // lui — la pilule ne le faisait pas, seuls le mode relais et le guichet. « Réessayer » la repose.
+  const suiviRetrait = (entrees) => { let es = []; try { es = entrees().filter(Boolean); } catch (_) { es = []; } let defait = false;
+    return (sens) => { if (sens === 'avant') { defait = true; es.forEach(defaireEntree); } else if (defait) { defait = false; es.forEach(retenirPose); noterArrivees(es); } }; };
   const apresRetraitAtelier = (e) => {
     if (!e) return;
-    { const tx = String(e.tx || ''); if (tx) { let avant = true; try { avant = !!lireArriveesANumeroter()[tx]; } catch (_) { avant = true; } posesRetrait.current.set(tx, { cree: !avant }); } }
+    retenirPose(e);
     noterArrivees([e]);
     try { window.dispatchEvent(new CustomEvent('vrm:colis-retire', { detail: { tx: e.tx || '', suivi: e.suivi || '' } })); } catch (_) {}
     if (sansAtelier.current) return;
     try { if (scanOuvert || relaisOuvert || window.__vrmComptoir) { retraitsANumeroter.current.push(e); return; } } catch (_) {}
     ouvrirAtelierArrivee([e]);
   };
-  const markCollected = (t) => { const id = gesteCollecte(t, true); try { apresRetraitAtelier(entreeArriveeColis(t)); } catch (_) {} return id; };
+  const markCollected = (t) => { const id = gesteCollecte(t, true, suiviRetrait(() => [entreeArriveeColis(t)])); try { apresRetraitAtelier(entreeArriveeColis(t)); } catch (_) {} return id; };
   const unmarkCollected = (t) => gesteCollecte(t, false);
   // Tout marquer retiré en un tap (les transporteurs n'envoient pas d'email « récupéré »).
   // (9 nov., lot B) « Tout marquer retiré » : réversible dans VRM ⇒ plus de confirmation, un seul geste
@@ -8395,8 +8405,9 @@ function Comptabilite({ besoins = null, filtreNatif = null, accounts, only, gara
       ops.push({ k: 'vrm_colis_collected', type: 'ensemble', id: k, apres: true, avant: false }); } if (neuf) nColis++; }
     if (!ops.length) return;
     // (15 nov., atelier d'arrivée) Leurs achats (par identité) attendent leur N° dans Ma journée — aucune case.
-    try { noterArrivees((list || []).map((t) => entreeArriveeColis(t)).filter((e) => e && e.tx)); } catch (_) {}
-    gesteVrm(nColis > 1 ? `${nColis} colis retirés` : 'Colis retiré', ops, { vrm_colis_collected: setCollected }, null, 'colis.retire');
+    const arrivesLot = () => (list || []).map((t) => entreeArriveeColis(t)).filter((e) => e && e.tx), suiviLot = suiviRetrait(arrivesLot);
+    try { const L = arrivesLot(); L.forEach(retenirPose); noterArrivees(L); } catch (_) {}
+    gesteVrm(nColis > 1 ? `${nColis} colis retirés` : 'Colis retiré', ops, { vrm_colis_collected: setCollected }, suiviLot, 'colis.retire');
   };
   const isCollected = (t) => clesDuColis(t).some((k) => collected.has(k));
   // Un colis « à retirer » (available) qui traîne depuis > 14 j est forcément
@@ -9652,7 +9663,7 @@ function Comptabilite({ besoins = null, filtreNatif = null, accounts, only, gara
   // Vinted, pas un rapprochement (§24). On ouvre donc toujours SA conversation,
   // même quand l'extension n'est pas encore passée.
   const lienConv = (o) => { const c = o && o.conversation_id; return c ? `https://www.vinted.fr/inbox/${c}` : ''; };
-  const markPickupDone = (o) => { const k = String(o.transaction_id||''); if(!k) return; try { apresRetraitAtelier(entreeAvecPaye(o)); } catch (_) {} return gesteVrm('Colis retiré', [{ k: 'vinted_pickup_done', type: 'cle', id: k, apres: new Date().toISOString(), avant: pickupDone[k] }], { vinted_pickup_done: setPickupDone }, null, 'colis.retire'); };
+  const markPickupDone = (o) => { const k = String(o.transaction_id||''); if(!k) return; try { apresRetraitAtelier(entreeAvecPaye(o)); } catch (_) {} return gesteVrm('Colis retiré', [{ k: 'vinted_pickup_done', type: 'cle', id: k, apres: new Date().toISOString(), avant: pickupDone[k] }], { vinted_pickup_done: setPickupDone }, suiviRetrait(() => [entreeAvecPaye(o)]), 'colis.retire'); };
   const unmarkPickupDone = (o) => { const k = String(o.transaction_id||''); if(!k) return; setPickupDone(prev=>{ const u={...prev}; delete u[k]; save('vinted_pickup_done',u); return u; }); };
   const markAllPickupDone = (list) => { setPickupDone(prev=>{ const u={...prev}; (list||[]).forEach(o=>{ if(o.transaction_id!=null) u[String(o.transaction_id)]=new Date().toISOString(); }); save('vinted_pickup_done',u); return u; }); };
   // Bordereaux masqués à la main (ex. doublon / non relié qu'on ne veut plus voir).
@@ -17107,8 +17118,9 @@ function Comptabilite({ besoins = null, filtreNatif = null, accounts, only, gara
     if (!L.length) return 0;
     const t = new Date().toISOString();
     // (11 nov., lot rangement-guide) Plusieurs à la fois : ils attendent dans Ma journée (« N achats à ranger »).
-    try { noterArrivees(L.map((o) => entreeAvecPaye(o)).filter(Boolean)); } catch (_) {}
-    gesteVrm(L.length > 1 ? `${L.length} colis retirés` : 'Colis retiré', L.map(o => ({ k: 'vinted_pickup_done', type: 'cle', id: String(o.transaction_id), apres: t, avant: pickupDone[String(o.transaction_id)] })), { vinted_pickup_done: setPickupDone }, null, 'colis.retire');
+    const suiviSerie = suiviRetrait(() => L.map((o) => entreeAvecPaye(o)));
+    try { const A = L.map((o) => entreeAvecPaye(o)).filter(Boolean); A.forEach(retenirPose); noterArrivees(A); } catch (_) {}
+    gesteVrm(L.length > 1 ? `${L.length} colis retirés` : 'Colis retiré', L.map(o => ({ k: 'vinted_pickup_done', type: 'cle', id: String(o.transaction_id), apres: t, avant: pickupDone[String(o.transaction_id)] })), { vinted_pickup_done: setPickupDone }, suiviSerie, 'colis.retire');
     return L.length;
   };
   const achatsAffiches = useMemo(() => {
