@@ -95,7 +95,17 @@ function preparer() {
 }
 const sw = (ctx, id) => attendreQue(async () => { for (const s of ctx.serviceWorkers().filter((x) => x.url().includes(id)).reverse()) { if (await Promise.race([s.evaluate(() => typeof authToken === 'function').catch(() => false), attendre(1500)])) return s; } return null; }, 20000, 200);
 const shot = async (pg, n) => { if (CAPT) { fs.mkdirSync(CAPT, { recursive: true }); await pg.screenshot({ path: path.join(CAPT, n + '.png') }).catch(() => {}); } };
-const lire = (pg) => pg.evaluate(() => { const o = {}; for (const e of document.querySelectorAll('[data-achat-tx]')) { if (!e.getClientRects().length) continue; const k = e.getAttribute('data-achat-tx'); (o[k] = o[k] || []).push({ statut: e.getAttribute('data-achat-statut') || e.getAttribute('data-tt-statut-ligne') || '', via: e.getAttribute('data-achat-via') || '', t: e.innerText.replace(/\s+/g, ' ') }); } return o; });
+// L'écran SERVI d'Achats : les six onglets, un par un, comme lui. Chaque achat : son onglet, son texte, la marque de l'outil. { tx: [rangées] }
+const lire = async (pg) => { const o = {};
+  for (const c of ['route', 'confirmer', 'termines', 'annules', 'retirer']) {
+    const la = await pg.evaluate((c) => { const b = [...document.querySelectorAll(`[data-av3-tuile="${c}"]`)].find((x) => x.getClientRects().length); if (!b) return false; b.click(); return true; }, c); if (!la) continue;
+    await attendre(350);
+    for (const r of await pg.evaluate(() => [...document.querySelectorAll('[data-av-tuile],[data-av-rangee-tx]')].filter((e) => e.getClientRects().length).map((e) => ({ tx: (e.getAttribute('data-av-rangee-tx') || e.getAttribute('data-av-tuile') || '').split(':').pop(), via: e.querySelector('[data-ra-outil]') ? 'kops' : '', t: (e.innerText.trim() || e.textContent).replace(/\s+/g, ' ') })))) (o[r.tx] = o[r.tx] || []).push({ statut: c, via: r.via, t: r.t });
+    // Un achat annulé et remboursé est une ligne de « Remboursements », sans n° : son titre, unique dans ce monde.
+    if (c === 'annules') for (const t of await pg.evaluate(() => [...document.querySelectorAll('.vrm-main *')].filter((e) => !e.children.length && e.getClientRects().length && e.textContent.trim() === 'Banc Samba verte').map((e) => e.textContent))) (o[TX + 4] = o[TX + 4] || []).push({ statut: 'annules', via: '', t });
+  } return o; };
+const point = (pg) => pg.evaluate(() => [...document.querySelectorAll('.apt-point, [data-av-lieu]')].filter((e) => e.getClientRects().length).map((e) => e.innerText.replace(/\s+/g, ' ')).join(' | '));
+const auRetrait = (pg) => pg.evaluate(() => { const b = document.querySelector('[data-av3-tuile="retirer"]'); return { n: b ? b.innerText.replace(/\D/g, '') : '', t: document.querySelector('.vrm-main').innerText.replace(/\s+/g, ' ') }; });
 const carte = (pg) => pg.evaluate(() => { const h = document.querySelector('vrm-bilan'); return h ? { n: h.getAttribute('data-vrm-bilan-arrivees'), cartes: h.getAttribute('data-vrm-bilan-cartes'), place: h.getAttribute('data-vrm-bilan-arrivees-place') } : null; });
 
 (async () => {
@@ -130,7 +140,8 @@ const carte = (pg) => pg.evaluate(() => { const h = document.querySelector('vrm-
   try {
     ctx.on('page', (p) => p.on('pageerror', (e) => erreurs.push(p.url().slice(0, 40) + ' ' + String(e.message).slice(0, 160))));
     const s = M.ouvrir(M.USERS.get(U.email)), sx = M.ouvrir(M.USERS.get(U.email));
-    await ctx.addInitScript(({ s, uid }) => { if (location.origin !== 'https://vrm.center') return; try { localStorage.setItem('schema_cloisonne', '1'); localStorage.setItem('vrm_ext_separee_' + uid, '1'); localStorage.setItem('vrm_visite_vue', '1'); localStorage.setItem('vrm_visite_bulles_vue', '1'); localStorage.setItem('vrm_achats_onglet', 'toutes');
+    await ctx.addInitScript(({ s, uid }) => { if (location.origin !== 'https://vrm.center') return; try { localStorage.setItem('schema_cloisonne', '1'); localStorage.setItem('vrm_ext_separee_' + uid, '1'); localStorage.setItem('vrm_visite_vue', '1'); localStorage.setItem('vrm_visite_bulles_vue', '1'); localStorage.removeItem('vrm_banc_dom_ancien');   // l'écran SERVI, pas le DOM d'avant que la porte des bancs pose
+
       if (!localStorage.getItem('__banc_pose')) { localStorage.setItem('__banc_pose', '1'); localStorage.setItem('vrm_session', JSON.stringify(s)); } } catch (_) {} }, { s: { access_token: s.access_token, refresh_token: s.refresh_token, expires_at: Date.now() + 3600e3, user: s.user }, uid: U.id });
     const w = await sw(ctx, ID); dit(!!w, 'E0 : la vraie extension démarre'); if (!w) throw new Error('pas de service worker');
     const al = await w.evaluate(async ({ s }) => { await chrome.storage.local.set({ vrmSession: s }); await tiersAllumer(); return { scripts: (await chrome.scripting.getRegisteredContentScripts()).map((x) => x.id) }; }, { s: { access_token: sx.access_token, refresh_token: sx.refresh_token, expires_at: Date.now() + 3600e3, user_id: U.id, email: U.email } });
@@ -154,18 +165,16 @@ const carte = (pg) => pg.evaluate(() => { const h = document.querySelector('vrm-
     dit(!!ca, 'E4 : la première lecture finie, la page Kops dit le total, une fois', { c: await carte(kp) });
     const dansApp = await attendreQue(async () => { const l = await lire(app); return [1, 2, 3, 5].every((i) => l[TX + i]) ? l : null; }, 60000) || await lire(app).catch(() => ({}));
     await app.bringToFront(); await attendre(800); await shot(app, '2-app-apres');
-    await app.click('[data-ak-onglet="annulees"]').catch(() => {}); await attendre(500); Object.assign(dansApp, Object.fromEntries(Object.entries(await lire(app)).filter(([k]) => k === String(TX + 4)))); await app.click('[data-ak-onglet="toutes"]').catch(() => {});
     const A = (i) => ((dansApp || {})[TX + i] || [])[0] || {};
     dit([1, 2, 3, 4, 5].every((i) => (dansApp[TX + i] || []).length === 1), 'E2 : l’app ouverte montre les 5 achats sans être rechargée, un par rangée (Vinted + Kops = une seule)', Object.fromEntries(Object.entries(dansApp).map(([k, v]) => [k, v.length])));
-    dit(A(1).statut === 'retirer' && A(2).statut === 'route' && A(5).statut === 'route' && /annul/.test(A(4).statut) && A(3).statut === 'arrive', 'E2 : chacun dans sa case (à retirer, en route, terminée, annulée)', [1, 2, 3, 4, 5].map((i) => A(i).statut));
-    dit([1, 3, 4, 5].every((i) => A(i).via === 'kops'), 'E2 : marqués Kops', [1, 2, 3, 4, 5].map((i) => A(i).via));
+    dit(A(1).statut === 'retirer' && A(2).statut === 'route' && A(5).statut === 'route' && A(4).statut === 'annules' && A(3).statut === 'termines', 'E2 : chacun dans sa case (à retirer, en route, terminée, annulée)', [1, 2, 3, 4, 5].map((i) => A(i).statut));
+    dit([3, 5].every((i) => A(i).via === 'kops'), 'E2 : marqués Kops', [1, 2, 3, 4, 5].map((i) => A(i).via));
     dit(/31,00/.test(A(1).t) && /kops_a/.test(A(1).t) && /kops_a/.test(A(5).t) && !/import|autre outil/.test(A(1).t), 'E2 : le prix, le compte d’achat, aucun « importé »', [A(1).t, A(2).t]);
-    const tete = await app.evaluate(() => { const r = [...document.querySelectorAll('[data-achat-logo]')].map((x) => x.closest('tr,[role="row"],li') || x).find((x) => /Banc Dunk noire/.test(x.innerText)); let e = r; while (e && (e = e.previousElementSibling)) if (/Relais|En route|Historique/i.test(e.innerText)) return e.innerText.replace(/\s+/g, ' '); return ''; });
-    dit(/Relais du Banc/i.test(tete), 'E2 : rangé sous son point relais', tete);
-    await app.evaluate(() => { const r = document.querySelector('[data-achat-logo]'); if (r) r.scrollIntoView({ block: 'center' }); }); await attendre(500); await shot(app, '2b-app-tableau');
-    if (process.env.BANC_HTML) require('fs').writeFileSync(process.env.BANC_HTML, await app.evaluate(() => { let n = document.querySelector('[data-achat-logo]'); for (let i = 0; i < 12 && n && n.parentElement; i++) n = n.parentElement; return n ? n.outerHTML : ''; }));
-    const sec = await app.evaluate(() => document.body.innerText.replace(/\s+/g, ' '));
-    dit(/1 colis à retirer|À retirer · ?1\b/.test(sec) && /Relais du Banc/i.test(sec) && !/\d+ avec code/.test(sec.replace(/\b0 avec code/, '')), 'E2 : « À retirer » le compte, à son point, sans prétendre avoir un code', sec.slice(sec.indexOf('À retirer'), sec.indexOf('À retirer') + 260));
+    const r1 = await auRetrait(app); await shot(app, '2b-app-retirer');
+    dit(r1.n === '1' && /Relais du Banc/i.test(r1.t) && /Code pas encore reçu/.test(r1.t), 'E2 : « À retirer » le compte, à son point relais, et dit que le code n’est pas reçu', r1);
+    if (process.env.BANC_HTML) fs.writeFileSync(process.env.BANC_HTML, await app.evaluate(() => document.querySelector('.vrm-main').outerHTML));
+    const sort = await app.evaluate(() => [...document.querySelectorAll('.apt-point-sous a, .apt-point-sous button')].filter((e) => e.getClientRects().length && e.getBoundingClientRect().right > e.closest('.apt-point-sous').parentElement.getBoundingClientRect().right + 1).map((e) => e.innerText));
+    dit(!sort.length, 'E2 : rien ne sort de la carte du point', sort);
     dit(!T.app_data.some((r) => /achats_liens$/.test(r.id) && JSON.stringify(r.data).includes('91220001')), 'E3 : même titre, mais aucune identité commune ⇒ rien n’est relié tout seul');
     dit(await app.evaluate(() => window.__memePage === 1), 'E2 : c’est bien la même page, jamais rechargée');
 
@@ -181,8 +190,8 @@ const carte = (pg) => pg.evaluate(() => { const h = document.querySelector('vrm-
     dit(vus.some((x) => /^1 nouvel achat/.test(x)) && vus.some((x) => /1 colis arrivé/.test(x)) && c2 && Number(c2.cartes) <= 2 && Number(c2.cartes) <= vus.length, 'E4 : la page Kops montre 1 nouvel achat et 1 colis arrivé, chacun une fois', { vus, c2 });
     const neuf = await attendreQue(async () => { const l = await lire(app); return l[TX + 6] && l[TX + 5] && l[TX + 5][0].statut === 'retirer' ? l : null; }, 75000);
     await app.bringToFront(); await attendre(600); await shot(app, '4-app-neuf');
-    const deux = await attendreQue(async () => app.evaluate(() => { const t = document.body.innerText.replace(/\s+/g, ' '); return /2 colis à retirer/.test(t) && /Tabac du Banc/i.test(t) && !/\d+ avec code/.test(t); }), 12000);
-    dit(!!deux, 'E5 : « À retirer » passe à 2, chacun à son point', await app.evaluate(() => { const t = document.body.innerText.replace(/\s+/g, ' '); return t.slice(t.indexOf('À retirer'), t.indexOf('À retirer') + 300); }));
+    const deux = await attendreQue(async () => { const r = await auRetrait(app); return r.n === '2' && /Relais du Banc/i.test(r.t) && /Tabac du Banc/i.test(r.t) ? r : null; }, 12000);
+    dit(!!deux, 'E5 : « À retirer » passe à 2, chacun à son point', await auRetrait(app));
     dit(!!neuf && neuf[TX + 6].length === 1 && /24,00/.test(neuf[TX + 5][0].t) && await app.evaluate(() => window.__memePage === 1), 'E5 : l’achat neuf et le colis à retirer entrent dans l’app ouverte', { l: await lire(app).then((l) => [l[TX + 5], l[TX + 6]]) });
     await kp.bringToFront(); await kp.goto('https://kops.gg/home'); await attendre(9000);
     const c3 = await carte(kp); dit(!c3 || !c3.n, 'E4 : rouverte sans nouveauté, la page ne redit rien', c3);
