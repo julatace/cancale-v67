@@ -2642,6 +2642,8 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
   .ux-vive { display: flex; flex-direction: column; gap: 12px; min-height: 172px; padding: 16px 16px 12px; border: 1px solid var(--t17b); border-radius: 16px; background: var(--n-carte); box-shadow: 0 1px 2px rgb(16 24 40 / .04), 0 4px 14px rgb(16 24 40 / .05); animation: tu17-v 260ms cubic-bezier(.23, 1, .32, 1); }
   @keyframes tu17-v { from { opacity: 0; transform: translateY(4px); } }
   .ux-vive:has(> .tu17-b:active), .ux-ligne:has(> .tu17-b:active) { filter: brightness(.93); }
+  /* (1er janv. 2027) Un choix ne se coupe plus (« Anti-… », « Dést… ») : il passe sous son titre quand la place manque, chaque bouton à sa largeur. */
+  .tu17-f .rg6:has(> .vu-seg) { flex-wrap: wrap; } .tu17-f .rg6 > .vu-seg { flex: 0 1 auto; max-width: 100%; margin-left: auto; display: flex; flex-wrap: wrap; } .tu17-f .rg6 > .vu-seg > button { flex: 1 0 auto; max-width: 100%; }
   .ux-h { display: flex; align-items: flex-start; gap: 12px; } .ux-h .tu17-i { width: 36px; height: 36px; border-radius: 10px; background: var(--t17f); color: var(--t17); }
   .ux-ph, .tu17-fh h2 { margin: 0; } .ux-ph { flex: 1; min-width: 0; padding-top: 1px; font: 600 14.5px/20px var(--n-police); color: var(--n-encre); }</style><style data-c9="87"></style><style>
   .ux-chiffre { display: flex; align-items: baseline; gap: 8px; margin: auto 0 0; } .ux-chiffre b { font: 700 30px/1 var(--n-police); letter-spacing: -.03em; font-variant-numeric: tabular-nums; color: var(--n-encre); }

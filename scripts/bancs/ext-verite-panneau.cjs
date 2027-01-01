@@ -9,7 +9,7 @@
 //   V10 le transporteur d'un colis à retirer est nommé et dessiné par la règle de l'app (`cleTransp`), jamais son code brut.
 //   V11 une sous-page de réglage dit son titre, « × » à sa place ;   V12 sa première ligne ne colle pas au bord.
 //   V13 « Passer » du prix plancher bascule ;   V14 une période plus récente que le dernier envoi de VRM n'est pas « 0 » mais « — », avec la date.
-//   V15 Comptabilité : jamais « au moins 0,00 € » ni « 0 ventes », et l'année dite sur « Vendu » et « Reçu » ;   V16 offre Gratuit : la carte d'offre tient toute la largeur.
+//   V15 Comptabilité : jamais « au moins 0,00 € » ni « 0 ventes », et l'année dite sur « Vendu » et « Reçu » ;   V16 offre Gratuit : la carte d'offre tient toute la largeur ;   V17 : aucun choix coupé (« Anti-… »).
 //  Preuve : BANC_EXT=<arbre d'avant>/vinted-sync-extension ⇒ rouge.
 // ════════════════════════════════════════════════════════════════════════════
 'use strict';
@@ -95,6 +95,13 @@ async function jouer(nav, w, sansOffre) {
     await lire((r) => r.querySelector('.pm17-a').click()); await calme(t.pg);
     const nAut = await lire((r) => Number((r.querySelector('[data-tu17-allumees]') || { getAttribute: () => NaN }).getAttribute('data-tu17-allumees'))), nPar = Number((String(s.auto).match(/\d+/) || [0])[0]);
     dit(nAcc === nAut && nPar === nAut, `V3 ${w} : le même nombre d'automatismes allumés partout`, { accueil: nAcc, parametres: s.auto, automatisations: nAut });
+    const coupes = await lire(async (r) => { const att = (ms) => new Promise((f) => setTimeout(f, ms)), vu = (x) => x.getClientRects().length, l = [], ids = [...new Set([...r.querySelectorAll('[data-tu17-ouvrir]')].filter(vu).map((x) => x.getAttribute('data-tu17-ouvrir')))];
+      let segs = 0;
+      for (const id of ids) { const b = [...r.querySelectorAll(`[data-tu17-ouvrir="${id}"]`)].find(vu); if (!b) continue; b.click(); await att(300); const f = r.querySelector('.tu17-f'); if (!f) { l.push(`${id} : sans feuille`); continue; }
+        for (const x of f.querySelectorAll('.vu-seg button')) { if (!vu(x)) continue; segs++; if (x.scrollWidth > x.clientWidth + 1 || x.getBoundingClientRect().right > innerWidth) l.push(`${id} : ${x.textContent.trim()}`); }
+        const q = f.querySelector('[data-tu17-fermer]') || [...f.querySelectorAll('button')].find((x) => /ferm/i.test(x.getAttribute('aria-label') || '')); if (q) q.click(); await att(150); }
+      return { segs, l }; });
+    dit(coupes.segs >= 10 && !coupes.l.length, `V17 ${w} : aucun choix coupé dans les réglages d'automatisation`, coupes);
     dit(!t.erreurs.length, `${w} : aucune erreur de page`, t.erreurs.slice(0, 2));
   } finally { await t.fermer(); }
 }
