@@ -327,6 +327,9 @@ const deborde = (pg) => pg.evaluate(() => document.documentElement.scrollWidth -
         await pg.waitForTimeout(600);
         const a = await annonces(pg);
         dit(a.length === 5 && new Set(a.map((x) => x.c)).size === 3 && a.every((x) => /paire_/.test(x.nom)), '« Tous » : les 5 annonces des 3 comptes, chaque carte nomme son compte', JSON.stringify(a.map((x) => [x.id, x.c])));
+        // (1er janv. 2027, vu en capture) « Relier » se coupait en deux lignes au téléphone.
+        const rel = await pg.evaluate(() => [...document.querySelectorAll('[data-relier-ouvrir]')].filter((e) => e.getClientRects().length).map((e) => { const r = document.createRange(); r.selectNodeContents(e); const h = [...new Set([...r.getClientRects()].filter((x) => x.width > 1).map((x) => Math.round(x.top + x.height / 2)))]; const b = e.getBoundingClientRect(); return { l: Math.max(...h, 0) - Math.min(...h, 9999) < 8 ? 1 : h.length, h: Math.round(b.height), d: Math.round(b.right - innerWidth) }; }));
+        dit(rel.every((x) => x.l === 1 && x.d <= 0), `« Relier » (${rel.length}) tient sur une ligne, dans l'écran`, JSON.stringify(rel));
         dit(await deborde(pg) <= 1, 'aucun débordement horizontal', String(await deborde(pg)));
         await pg.screenshot({ path: path.join(os.tmpdir(), 'ebay-comptes-' + vp.width + '.png'), fullPage: true });
       });

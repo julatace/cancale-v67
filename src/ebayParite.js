@@ -11,6 +11,7 @@
 //  Identité d'une annonce eBay : SON n° d'objet (`itemId` / `legacyItemId`) et son SKU `VRM-{n°}` — jamais le titre.
 // ══════════════════════════════════════════════════════════════════════════
 
+import { prixLigneEbay } from './ebay/prixLigne.js';
 const str = (v) => (v == null ? '' : String(v));
 
 // L'heure d'une capture, l'état et l'argent d'une vente eBay : src/ebayPariteVentes.js (lu au démarrage), ré-exportés ici.
@@ -51,7 +52,7 @@ export function venduesEnAnnonces(commandes, { engagee, enLigne = [] } = {}) {
       const k = str(c._compte) + '#' + str(li.legacyItemId);
       if (vus.has(k)) continue;
       vus.add(k);
-      const cout = li.lineItemCost && typeof li.lineItemCost === 'object' ? li.lineItemCost : (li.total && typeof li.total === 'object' ? li.total : null);
+      const cout = li.lineItemCost && typeof li.lineItemCost === 'object' ? prixLigneEbay(li, c) : (li.total && typeof li.total === 'object' ? li.total : null);
       const eur = cout && str(cout.currency || 'EUR').toUpperCase() === 'EUR' && cout.value != null && Number.isFinite(Number(cout.value)) ? str(cout.value) : null;
       out.push({ itemId: str(li.legacyItemId), title: str(li.title), sku: str(li.sku), price: eur, currency: 'EUR',
         photo: li.image && li.image.imageUrl ? li.image.imageUrl : (li.photo || null), depuis: null, vendueLe: str(c.creationDate) || null,

@@ -25,6 +25,7 @@ import { stockQuiDort, rotationStock, tauxVenteMois, delaisPar, margesPar, minui
 import { sansFormule } from '../../celluleCsv.js';
 import { heureJourParis } from '../commandesCompte.js';
 import { jourParis } from '../../dateParis.js';   // (22 déc. soir) le jour du CSV à l'heure de Paris (audit-dates-paris)
+import { prixLigneEbay } from '../prixLigne.js';
 
 const J = 86400000;
 const str = (v) => String(v == null ? '' : v).trim();
@@ -69,7 +70,7 @@ export function lignesStats({ decl, commandes, finances = null, achatDe = null, 
     for (const li of (o && Array.isArray(o.lineItems) ? o.lineItems : [])) {
       const itemId = str(li && (li.legacyItemId || li.itemId)); const sku = str(li && li.sku);
       const q = Number.isInteger(li && li.quantity) && li.quantity > 0 ? li.quantity : 1;
-      const m = li && li.lineItemCost; const pC = m && m.currency === 'EUR' ? cts(m.value) : null;
+      const m = prixLigneEbay(li, o); const pC = m && m.currency === 'EUR' ? cts(m.value) : null;
       const a = typeof achatDe === 'function' ? achatDe(itemId, sku) : null;
       if (a == null || !Number.isFinite(Number(a))) achatManque++; else achatC += Math.round(Number(a) * 100) * q;
       const p = li && li.properties;

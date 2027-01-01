@@ -94,7 +94,7 @@ async function parcours(nav, { W, sombre }) {
   dit(!m.vinted.length, `${T} P1 accueil d'un compte neuf : le mot « Vinted » n'est pas imposé`, m.vinted.join(' ¦ '));
   dit(!m.ext.length, `${T} P1 accueil : aucun « installe l'extension »`, m.ext.join(' ¦ '));
   // (27 déc., Julien, src/navigation/espaces.js `sitesBarreOffre`) le banc joue le PROPRIÉTAIRE : eBay lui est ouvert ⇒ eBay est à sa
-  // place même avant la liaison. Un client dont rien n'est prouvé : le contrôle P0 plus bas.
+  // place même avant la liaison. Un client dont rien n'est prouvé : le contrôle P0, au lancement.
   if (tel) { const b = await barreN(pg); dit(b && !b.espace && b.ids.join(',') === 'journee,ebay,garage,compta', `${T} P1 propriétaire, eBay pas encore relié : Ma journée · eBay · Stock · Argent, jamais Vinted`, JSON.stringify(b)); }
   await capt(pg, W, sombre, 'p1-accueil-neuf');
   await aller(pg, 'ebay'); await passerBulles(pg);
@@ -197,6 +197,11 @@ async function parcours(nav, { W, sombre }) {
 }
 
 (async () => {
+  // ── P0 · « un site n'apparaît que s'il est PROUVÉ » (règle du 23 déc.), sauf l'offre LUE (24 déc.) et le propriétaire (27 déc.) ──
+  const { sitesBarreOffre, sitesNiveau1 } = await import(path.join(__dirname, '..', '..', 'src', 'navigation', 'espaces.js'));
+  const barre = (o) => sitesNiveau1(sitesBarreOffre({ ouverts: ['vinted', 'ebay'], ...o })).join(',');
+  dit(barre({ prouves: ['vinted'] }) === 'vinted' && barre({ prouves: [] }) === '' && barre({ prouves: null }) === '', 'P0 client, offre pas sue, eBay pas relié : aucun onglet eBay', barre({ prouves: ['vinted'] }));
+  dit(barre({ prouves: [], offre: ['ebay'] }) === 'ebay' && barre({ prouves: ['vinted'], proprietaire: true }) === 'vinted,ebay', 'P0 offre eBay lue, ou propriétaire : eBay a sa place');
   if (!fs.existsSync(path.join(process.env.BANC_DIST || path.join(__dirname, '..', '..', 'dist'), 'index.html'))) { console.log('KO  dist/ absent : npm run build'); process.exit(1); }
   await new Promise((ok) => S.srv.listen(S.PORT, ok));
   const nav = await lancer(PW, { executablePath: process.env.BANC_CHROMIUM || '/opt/pw-browsers/chromium', args: ['--no-sandbox', '--use-angle=swiftshader', '--no-proxy-server'] });

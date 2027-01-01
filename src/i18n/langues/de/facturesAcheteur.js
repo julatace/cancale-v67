@@ -117,6 +117,11 @@ export default {
   "fa.attente.geste": "Öffne „Meine Verkäufe“ auf Vinted, auf jedem Konto.",
   // (30 nov., lot facture-acheteur-pro-bouton)
   "fa.revoir": "Ansehen",
+  "fa.retour": "Rücksendeschein",
+  "fa.retour.instant": "Einen Moment…",
+  "fa.retour.illisible": "Der Rücksendeschein konnte nicht gelesen werden: versuche es gleich noch einmal.",
+  "fa.retour.ilManque": "Rücksendeschein: es fehlt {quoi} (Geld → Rechnungen → Meine Rechnung).",
+  "fa.retour.ko": "Der Rücksendeschein konnte nicht erstellt werden: versuche es noch einmal.",
   "fa.ilManque": "Es fehlt: {quoi}",
   "fa.champ.nom": "dein Name",
   "fa.champ.forme": "die Rechtsform",
