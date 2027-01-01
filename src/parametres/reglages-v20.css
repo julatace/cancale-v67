@@ -53,9 +53,12 @@
   html:root:root:root body .vrm-porte-arret { display: block; padding: 16px; border-radius: 12px; background: var(--n-carte); box-sizing: border-box; }
   html:root:root:root body .vrm-porte-arret-tete { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 14px; }
   html:root:root:root body .vrm-porte-arret-texte { flex: 1 1 190px; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
-  html:root:root:root body .vrm-porte-arret-texte > b { font-size: 19px; line-height: 25px; font-weight: 650; color: var(--n-encre); }
+  html:root:root:root body .vrm-porte-arret-texte > b { font-size: 19px; line-height: 25px; font-weight: 700 !important; color: var(--n-encre); }
   html:root:root:root body .vrm-porte-arret-texte > span { font-size: 15px; line-height: 21px; color: var(--n-encre); }
   html:root:root:root body .vrm-porte-arret .vrm-ga-detail { margin: 10px 0 0; padding: 0; font-size: 15px; line-height: 21px; color: var(--n-encre); }
+
+  html:root:root:root body .vrm-porte-arret > .n-pourquoi { margin: 4px 0 -8px !important; padding: 0 !important; }
+  html:root:root:root body .vrm-set .vrm-disc .vrm-porte-arret { padding: 0 0 12px; border-radius: 0; background: transparent; border-bottom: 1px solid var(--n-trait); }
 
   /* Notifications : le titre d'un groupe a la marge des rangées ; le guide d'iPhone tient sur un écran. */
   html:root:root:root body .vrm-set .vrm-np-sites > .vrm-notif-groupe-titre { padding-inline: 14px !important; font-size: 14px !important; line-height: 20px !important; }
