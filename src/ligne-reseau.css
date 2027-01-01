@@ -12,7 +12,7 @@
 :root:not([data-theme="dark"]) .vrm-lr-geste { color: #0B0B0D; }
 /* La cible au doigt : 44 px, prise vers le haut (sous la ligne, c'est la barre d'onglets). */
 .vrm-lr-geste::after { content: ''; position: absolute; left: -12px; right: -12px; bottom: -5px; height: 44px; }
-.vrm-lr-tap { display: flex; min-width: 0; max-width: 100%; margin: 0; }
+.vrm-lr-tap { display: flex; align-items: center; min-width: 0; min-height: 0 !important; max-width: 100%; margin: 0; }
 .vrm-lr-tap::after { left: 0; right: 0; }
 .vrm-lr-geste:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; border-radius: 4px; }
 @media (min-width: 1024px) { .vrm-lr { bottom: 0; } }

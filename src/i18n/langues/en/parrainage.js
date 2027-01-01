@@ -94,7 +94,7 @@ export default {
   "parrain.gainsNonInstalle": "Your earnings will show here.",
   "parrain.pourquoi": "Your referral signs up with your link (new VRM account, Vinted account never seen in VRM, not you). They get a 3-day free trial, then {remise} % off their first paid month. And you earn {pct} % of every month they pay, as long as they pay. Each earning is due {j} days after the payment; a refund reduces or cancels it until it is credited or paid; what is settled stays yours.",
   "parrain.filleul.titre": "Offered by {nom}",
-  "parrain.filleul.offre": "3-day trial when plans open, then {remise} % off your first month",
+  "parrain.filleul.offre": "At launch: 3-day trial, first month −{remise} %",
   "parrain.filleul.fait": "Your referral is confirmed.",
   "parrain.filleul.attendVinted": "Link your Vinted account to confirm your referral.",
   "parrain.filleul.auPaiement": "The discount applies at checkout.",

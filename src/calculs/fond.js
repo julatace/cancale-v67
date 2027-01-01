@@ -11,18 +11,8 @@ export const PUBLICATIONS = Object.freeze({
   stock: { cle: 'vrm_stats_stock', lue: (v) => !!(v && v.dort && typeof v.dort === 'object' && v.enVente) },
   achats: { cle: 'vrm_achats_stats', lue: (v) => !!(v && Array.isArray(v.L)) },
   aposter: { cle: 'vrm_colis_aposter', lue: (v) => !!(v && Array.isArray(v.liste)) },
-  // (1er janv. 2027) Le Stock ouvert EN PREMIER affichait « 21 sans N° » pour toujours : la numérotation vit dans Annonces et Aujourd'hui.
-  // Il dit combien en attendent (`demanderNumeros`) ; l'instance cachée les numérote par SA règle (§5), rien n'est décidé ici.
-  numeros: { cle: '', lue: () => numerosAttendus === 0 },
 });
-let numerosAttendus = 0, numerosDemandes = 0;
-// Une demande par nombre croissant : un article qui attend SON accord, ou que la règle laisse sans N°, ne relance pas le calcul sans fin.
-export function demanderNumeros(n) {
-  numerosAttendus = Number.isFinite(n) && n > 0 ? n : 0;
-  if (numerosAttendus <= numerosDemandes) return false;
-  numerosDemandes = numerosAttendus; demanderCalcul(); return true;
-}
-export const BESOINS_ECRAN = Object.freeze({ dashboard: Object.freeze(['stock', 'achats']), etiquetage: Object.freeze(['aposter']), garage: Object.freeze(['numeros']) });
+export const BESOINS_ECRAN = Object.freeze({ dashboard: Object.freeze(['stock', 'achats']), etiquetage: Object.freeze(['aposter']) });
 export const besoinsDe = (ecran) => BESOINS_ECRAN[ecran] || [];
 // Les écrans de sommes (fermés hors offre) ; Étiquetage n'en est pas un, mais il attend une publication de Ventes.
 export const ECRANS_CALCULS = new Set(['dashboard', 'semaine', 'compta', 'comptabilite']);

@@ -14,8 +14,8 @@ import { Choix } from './StatsBatons.jsx';
 import { useLarge } from './StatsGraphes.jsx';
 import { Colonnes, Colonne, Carte, Faits, Fait, Rangee, Courbe, Pourquoi } from '../index.js';
 import { FENETRES, SEGMENTS_STATS } from '../../aujourdhui/pilotage.js';
-import { plateformeCachee } from '../../plateformesVisibles.js';
 import { ongletVentesSite } from '../../navigationTache.js';   // (29 déc., coutures) une rangée d'un site ouvre les ventes de CE site
+import { siteVers } from '../../navigation/siteVersVentes.js';
 import { ilYaCourt } from './Aujourdhui.jsx';
 import StatsTransporteurs from './StatsTransporteurs.jsx';
 import StatsVendsMieux from './StatsVendsMieux.jsx';
@@ -43,7 +43,6 @@ export default function StatsPilotage({ venduLignes = undefined, apercu = undefi
   const ouvrirVentes = onNav ? () => onNav('ventes') : null;
   // (29 déc., coutures) Une rangée « eBay · 1 200 € » ou « compte X » ouvre les ventes de SON site (avant : toutes, et avant encore Vinted).
   // (1er janv.) Un site CACHÉ (30 déc. : « Autres sites ») n'a pas d'écran à lui : toutes les ventes. Avant, sa rangée ramenait à Aujourd'hui.
-  const siteVers = (site) => (plateformeCachee(site) ? '' : site);
   const ventesDe = (site) => (onNav ? () => onNav(ongletVentesSite(site)) : null);
 
   // ── PILOTAGE ──

@@ -13,6 +13,11 @@ Remplace le dossier de l'extension par celui de `VRM-extension.zip`, ouvre `chro
 - **Tu dois voir :** « 5.824.0 » sous VRM, une seule extension VRM allumée, et le logo VRM sur Vinted.
 - **Sinon, envoie :** la page `chrome://extensions`.
 
+**Puis vérifie le compte VRM (le plus important).** Dans le panneau, touche **Paramètres** et regarde l'adresse du compte VRM relié.
+Depuis le 31 décembre vers 13 h, l'extension range tes ventes dans un autre compte VRM que ton compte principal.
+- **Tu dois voir :** l'adresse de ton compte VRM principal.
+- **Sinon :** touche **Changer de compte VRM**, reconnecte-toi avec ton compte principal, puis recharge l'onglet Vinted.
+
 ### 2. Ouvre le panneau (1 min)
 Touche le logo VRM. S'il demande ton accord pour ranger ce compte, réponds « Oui, ranger dans VRM ».
 - **Tu dois voir :** en haut, le nom du compte Vinted de cet onglet, et lui seul. L'Accueil se remplit et ne saute pas.

@@ -11733,13 +11733,17 @@ const rappelUrssaf = ({ freq, now = new Date(), declare = null, ligne = null, ta
   const pcIci = pc && pc.concerne && ca != null ? pc : null;
   if (pcIci && (pcIci.etat === 'encours' || pcIci.etat === 'incoherent')) { ca = null; apayer = null; partiel = false; }
   else if (pcIci) { ca = Math.max(0, Math.round(ca * 100) - pcIci.couvertC - pcIci.aVerifierC) / 100; apayer = aPayerUrssaf(ca, tauxP); partiel = partiel || pcIci.aVerifierC > 0; }
+  // (1er janv. 2027) Rien de sûr ET des ventes « à vérifier » (type du compte pas lu) ⇒ pas de montant : jamais « Au moins 0,00 € ».
+  const verifC = pcIci && ca === 0 && pcIci.aVerifierC > 0 ? pcIci.aVerifierC : 0;
+  if (verifC) { ca = null; apayer = null; partiel = false; }
   const date = due.dueDate.toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' });   /* format-fr : règle recopiée côté serveur (api/_lib/urssaf-regle.js, notification) */
   const quand = due.daysLeft <= 0 ? "aujourd'hui" : due.daysLeft === 1 ? 'demain' : `dans ${due.daysLeft} jours`;
   const text = proche
     ? `Déclaration URSSAF ${due.label} à faire avant le ${date} (${quand})`
     : `Nouveau mois : déclaration URSSAF ${due.label} à faire avant le ${date}`;
   const eur = (n) => Number(n).toFixed(2).replace('.', ',') + '\u00a0€';
-  const sub = apayer == null
+  const sub = verifC ? `${eur(verifC / 100)} de ventes : dis si ton site prélève`
+    : apayer == null
     ? 'Le montant se calcule dans Ventes (ouvre-le une fois).'
     : pcIci ? `${partiel ? 'Au moins ' : ''}${eur(ca)} à déclarer hors précompte des plateformes · à payer ≈ ${partiel ? 'au moins ' : ''}${eur(apayer)}`
     : `${partiel ? 'Au moins ' : ''}${eur(ca)} reçus · à payer ≈ ${partiel ? 'au moins ' : ''}${eur(apayer)}`;
@@ -21069,7 +21073,9 @@ function BlocNumerosPerimes() {
   // La version a-t-elle été RELUE depuis le refus ? Sinon on ne sait pas encore
   // pourquoi la base a refusé : titre neutre (jamais « un autre appareil » au hasard).
   const relue = !refus || refus.code === 'version' || (ver.at || 0) >= refus.at;
-  const remise = ver.nuage != null && ver.nuage !== versionNumerotation();
+  // (1er janv.) `perime` = la version relue DIFFÉRAIT de celle de l'écran : c'est une remise à zéro, même si la copie locale du marqueur a
+  // été rafraîchie depuis (le titre disait alors « un autre appareil vient de donner des numéros »).
+  const remise = ver.etat === 'perime' || (ver.nuage != null && ver.nuage !== versionNumerotation());
   // (5 nov., revue) Posé dans document.body : rendu DANS <main>, il héritait des
   // règles de largeur des écrans d'ordinateur (1360 px centrés) et laissait la
   // colonne de navigation visible et touchable à gauche (« Ven », « Gér », « VI »
@@ -33806,30 +33812,29 @@ function CalculArgentSeul({ ecran = '', children }) {
   const lirePub = React.useCallback((k) => chargerPublie(k, null), []);
   // (31 déc., revue) L'écran ouvert (Statistiques, Étiquetage) attend aussi le stock, les achats ou les colis à envoyer : mêmes lectures, même
   // instance. Il est dit partout où en est le calcul (src/calculs/fond.js) ; « Réessayer » le relance.
-  const etiquette = ecran === 'etiquetage' || ecran === 'garage';   // (1er janv. 2027) le Stock n'attend que ses N°, jamais les sommes
+  const etiquette = ecran === 'etiquetage';
   const du = React.useCallback(() => (etiquette ? false : calculArgentDu()) || besoinsARefaire(ecran, lirePub).length > 0, [ecran, etiquette, lirePub]);
   React.useEffect(() => { poserEtatCalcul(etat); }, [etat]);
-  React.useEffect(() => { poserEtatCalcul('attente'); setEtat((e) => (e === 'calcul' ? e : 'attente')); const f = () => { if (ecran !== 'garage') _calculArgentAt = Date.now(); setEtat('calcul'); }; window.addEventListener(EVT_CALCUL_DEMANDE, f);
+  React.useEffect(() => { poserEtatCalcul('attente'); setEtat((e) => (e === 'calcul' ? e : 'attente')); const f = () => { _calculArgentAt = Date.now(); setEtat('calcul'); }; window.addEventListener(EVT_CALCUL_DEMANDE, f);
     return () => { window.removeEventListener(EVT_CALCUL_DEMANDE, f); poserEtatCalcul('fini'); }; }, [ecran]);
   React.useEffect(() => {
-    if (ecran === 'garage') return undefined;   // le Stock ne refait pas les sommes
     const libre = () => { if (!_argentPerime) return; _argentPerime = false; try { window.dispatchEvent(new Event(EVT_ARGENT_PERIME + '-fini')); } catch (_) {} };
     const demande = () => { _argentPerime = 'pris'; _calculArgentAt = Date.now(); setEtat('calcul'); };
     const off = ecouterSauvegarde('vinted_urssaf_mois', libre);
     window.addEventListener(EVT_ARGENT_PERIME, demande);
     return () => { off(); window.removeEventListener(EVT_ARGENT_PERIME, demande); libre(); };
-  }, [ecran]);
+  }, []);
   React.useEffect(() => {
     if (etat === 'fini') { if (_argentPerime) { _argentPerime = false; try { window.dispatchEvent(new Event(EVT_ARGENT_PERIME + '-fini')); } catch (_) {} } return undefined; }
     if (etat === 'attente') {
       if (Date.now() - _calculArgentAt < CALCUL_ARGENT_REPOS_MS && !besoinsManquants(ecran, lirePub).length) { setEtat('fini'); return undefined; }
-      const t = setTimeout(() => { if (du()) { if (ecran !== 'garage') _calculArgentAt = Date.now(); setEtat('calcul'); } else setEtat('fini'); }, 1200);
+      const t = setTimeout(() => { if (du()) { _calculArgentAt = Date.now(); setEtat('calcul'); } else setEtat('fini'); }, 1200);
       return () => clearTimeout(t);
     }
     const debut = Date.now(); let pretAt = 0;
     const i = setInterval(() => {
       if (!pretAt && !du()) pretAt = Date.now();
-      if ((pretAt && Date.now() - pretAt > 3000) || Date.now() - debut > (ecran === 'garage' ? 25000 : 120000)) setEtat('fini');
+      if ((pretAt && Date.now() - pretAt > 3000) || Date.now() - debut > 120000) setEtat('fini');
     }, 1000);
     return () => clearInterval(i);
   }, [etat, ecran, du, lirePub]);
@@ -33837,7 +33842,7 @@ function CalculArgentSeul({ ecran = '', children }) {
   const besoins = React.useMemo(() => (etat === 'calcul' ? besoinsARefaire(ecran, lirePub) : []), [etat, ecran, lirePub]);
   // (1er janv. 2027) Le calcul part 1,2 s après l'écran : jusque-là, rien ne le disait en préparation et une première ouverture affichait
   // « — » et « Pas encore calculé » avant le vrai chiffre (§5 : « pas su » seulement quand la lecture a VRAIMENT échoué).
-  const [dueAuDepart] = React.useState(() => ecran !== 'garage' && calculArgentDu() && Date.now() - _calculArgentAt >= CALCUL_ARGENT_REPOS_MS);
+  const [dueAuDepart] = React.useState(() => calculArgentDu() && Date.now() - _calculArgentAt >= CALCUL_ARGENT_REPOS_MS);
   usePreparationAvant(PUBLICATIONS_ARGENT, dueAuDepart && etat !== 'fini');
   return etat === 'calcul' ? <div hidden data-calcul-argent=""><GardeEcran nom="calculs-argent" feuille onFermer={() => setEtat('fini')}>{children(besoins)}</GardeEcran></div> : null;
 }
@@ -34232,7 +34237,7 @@ function AppCoeur() {
   const teteAvant = !espace && cleTeteEsp ? teteVue(stTete, cleTeteEsp) : undefined;
   // (28 déc., v18-visuel2) Jamais vu sur un appareil neuf : la place d'une tête d'espace (un seul site = l'espace de ce site ; essayé « Toutes jamais
   // vu ⇒ niveau 1 », retiré : faux avec un seul site, banc reperes-fixes R1). La tête de chaque écran est notée dès que les sites sont sus (plus bas).
-  const attenteEsp = !ordi && !espace && !Array.isArray(sitesN1) && !!ongletDeLEcran(tab, platSub) && teteAvant !== '';
+  const attenteEsp = !ordi && !espace && (!Array.isArray(sitesN1) || ebayPasSu) && !!ongletDeLEcran(tab, platSub) && teteAvant !== '';
   React.useEffect(() => {
     if (ordi || !cleTeteEsp || (!espace && (!Array.isArray(sitesN1) || ebayPasSu))) return undefined;
     noterTete(stTete, cleTeteEsp, espace ? espace.site : '');

@@ -6,7 +6,7 @@ import React from 'react';
 import { LogoSite } from '../LogoSite.jsx';
 import { tr, nombre } from '../../i18n/index.js';
 import { Lab, ListeChiffres, RangeeSites } from '../v4.jsx';
-import { indicateursPeriodes, seriesBatons } from '../../aujourdhui/indicateurs.js';
+import { indicateursPeriodes, seriesBatons, indicateursEnLecture } from '../../aujourdhui/indicateurs.js';
 import IndicateursPeriodes from './IndicateursJournee.jsx';
 import { useOrdreSites } from '../../accueilSites.js';   // (17 déc.) « Accueil personnalisé »
 import { lazySur } from '../../chargementSur.js';
@@ -21,10 +21,10 @@ const SITES_V4 = [['Vinted', 'vinted'], ['Leboncoin', 'leboncoin'], ['eBay', 'eb
 export default function AujourdhuiV4Plus({ calculs = true, chiffres = null, lu = false, objectif = null, comptes = null, stats2 = null, offresSR = null, pret = true, n = null, nRet = null, nGeste = null,
   montant = (x) => String(x), Icon, onVentes = null, onNav = null, onColis = null, onRetraits = null, bornes = null, courbe = null }) {
   const SM = lu || (chiffres && chiffres.stats && chiffres.stats.mois) ? ((chiffres && chiffres.stats) || {}) : null;
-  const enCours = !!chiffres && chiffres.etat === 'encours' && !lu;
-  const ind = indicateursPeriodes({ stats: SM, parPeriode: stats2 ? stats2.parPeriode : undefined, ecoulement: stats2 ? stats2.ecoulement : null, bornes, enLecture: enCours || !SM });
+  const enLecture = indicateursEnLecture(chiffres, { lu, stats: SM });
+  const ind = indicateursPeriodes({ stats: SM, parPeriode: stats2 ? stats2.parPeriode : undefined, ecoulement: stats2 ? stats2.ecoulement : null, bornes, enLecture });
   // (14 déc.) Les bâtons CA + bénéfice des périodes passées (src/aujourdhui/indicateurs.js `seriesBatons`, sources déjà publiées).
-  const series = seriesBatons({ ind, courbe, enLecture: enCours || !SM });
+  const series = seriesBatons({ ind, courbe, enLecture });
   // (17 déc., revue) Plus de barre fine d'objectif sous « CA » : l'anneau au-dessus la remplace (deux objectifs sur un écran, c'est trop).
   // (17 déc., accueil-perso) LES CASES PAR SITE, À PLACES FIXES, dans l'ordre de CE vendeur (src/accueilSites.js : là où il vend le
   // plus sur 90 jours, sinon ses sites reliés, sinon son choix dans Réglages) — l'ordre est connu au premier rendu (gardé sur

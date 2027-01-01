@@ -48,7 +48,7 @@ import { AvertAnnulation } from '../../ventes/AnnulationNotes.jsx';   // (17 dé
 // (17 déc., lot-annule) « Vendu cette semaine » part du lundi 0 h (la règle `debutPeriode` d'App.jsx) : l'avertissement aussi.
 const debutSemaineLocale = () => { const d = new Date(); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() - ((d.getDay() + 6) % 7)); return d.getTime(); };
 import IndicateursPeriodes from './IndicateursJournee.jsx';   // (13 déc.) jour · semaine · mois, à l'ordinateur aussi
-import { indicateursPeriodes, seriesBatons } from '../../aujourdhui/indicateurs.js';
+import { indicateursPeriodes, seriesBatons, indicateursEnLecture } from '../../aujourdhui/indicateurs.js';
 import { useAucunCompte } from '../../aucunCompte.js';
 import { lazySur } from '../../chargementSur.js';
 import { ouvrirPreparerPhotos } from '../../enAttente/preparer.js';   // (23 déc., créer-une-annonce)
@@ -517,8 +517,11 @@ function usePubEnvoyer() {
   const [v, setV] = React.useState(lirePubEnvoyer);
   React.useEffect(() => {
     const f = () => setV(lirePubEnvoyer());
-    window.addEventListener('vrm:colis', f); window.addEventListener('storage', f);
-    return () => { window.removeEventListener('vrm:colis', f); window.removeEventListener('storage', f); };
+    // (1er janv. 2027) `vrm:colis` part AVANT que la sauvegarde (regroupée, 500 ms) ne soit écrite : la ligne lisait encore du vide et ne venait
+    // pas à la première publication. `vrm:save` dit quand la clé EST écrite.
+    const g = (e) => { if (e && e.detail && e.detail.k === CLE_PUB_ENVOYER) f(); };
+    window.addEventListener('vrm:colis', f); window.addEventListener('vrm:save', g); window.addEventListener('storage', f);
+    return () => { window.removeEventListener('vrm:colis', f); window.removeEventListener('vrm:save', g); window.removeEventListener('storage', f); };
   }, []);
   return v;
 }
@@ -1233,7 +1236,7 @@ export default function Aujourdhui({ titre, rienLu = undefined, gesteRienLu = nu
               ET achats ; les ventes de la comparaison sont les indicateurs du haut (la même règle que AujourdhuiV4Plus, jamais une autre). */}
           {ferme && pret ? <AvecOffreJournee nom={inclus} onVoir={versOffre}/> : null}
           {pret && calculs === true ? (() => { const SMa = lu || (chiffres && chiffres.stats && chiffres.stats.mois) ? ((chiffres && chiffres.stats) || {}) : null;
-            const encA = (!!chiffres && chiffres.etat === 'encours' && !lu) || !SMa;
+            const encA = indicateursEnLecture(chiffres, { lu, stats: SMa });
             const indA = indicateursPeriodes({ stats: SMa, parPeriode: stats2 ? stats2.parPeriode : undefined, ecoulement: stats2 ? stats2.ecoulement : null, enLecture: encA });
             return <React.Suspense fallback={<PlaceAchats/>}><AchatsJournee ind={indA} series={seriesBatons({ ind: indA, courbe, enLecture: encA })} onNav={onNav}/></React.Suspense>; })() : null}
           {pret && suggestion ? suggestion : null}

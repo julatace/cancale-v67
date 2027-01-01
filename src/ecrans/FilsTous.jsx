@@ -26,6 +26,7 @@ import { BarreHautSlot, AUTH, C, Icon, PhotoVinted, Bouton, SUPABASE_URL, lireBa
 import { LigneConv, CadreFil, TeteFil, BulleConv, PiedSansEnvoi } from './PiecesEcrans.jsx';   // (28 déc., decoupe) sorties d'App.jsx, chargées avec cet écran
 import { risquesMessage, phraseRisqueMessage } from '../messageSur.js';
 import { tr } from '../i18n/index.js';
+import { nomsAffiches } from '../plateformesVisibles.js';
 import { Vide } from '../natif/Vide.jsx';
 import { useGesteRienLu } from '../rienLu.js';   // (27 déc., v18) aucun message lu : LE geste (ouvrir Vinted, ou brancher l'extension)
 import { useAucunCompte } from '../aucunCompte.js';   // (16 déc., onboarding) aucun site relié : la carte « Relie ton premier compte » parle seule
@@ -617,6 +618,8 @@ export function FilsTous({ vinted, vintedOuvert, ouvrirVinted, fermerVinted, ren
   // (12 déc., leboncoin-suite) Des non-lus Leboncoin CONNUS (compteur) sans aucun fil Leboncoin rangé : on le dit, et où les ouvrir.
   const lbcNonLusSeuls = autres.lbc && Array.isArray(autres.lbc.nonLus) && autres.lbc.nonLus.length && !((autres.lbc.fils || []).length) ? autres.lbc.nonLus : null;
   if (autres.lbc && autres.lbc.nonLus === null && !pasLus.includes('leboncoin')) pasLus.push('leboncoin');
+  // (1er janv. 2027) Leboncoin et Vestiaire sont cachés : l'avis reste (« pas su » n'est pas « rien »), le site ne se nomme pas (« Autre site »).
+  const nomsPasLus = nomsAffiches(pasLus, tr('pf.autreSite'), (p) => p).map((p, i) => NOM_SITE[p] || (i ? p : p.charAt(0).toUpperCase() + p.slice(1))).join(', ');
   // (4 déc., audit-site-3 — capture de Julien, Safari 1440 sombre : une barre grise vide au-dessus du titre) À l'ordinateur, la
   // hauteur des deux volets valait « écran − 200 px » sans compter ce qui est posé au-dessus (le bandeau de lecture…) : la page
   // entière défilait de ~50 px et le bandeau glissait sous la barre du haut, en bande grise sans texte. Les volets prennent
@@ -885,7 +888,7 @@ export function FilsTous({ vinted, vintedOuvert, ouvrirVinted, fermerVinted, ren
               : onRemettre ? <BoutonNatif variante="texte" ajuste onClick={onRemettre} attrs={{ 'data-conv-remettre': '' }}>{tr('ms.msg.remettre')}</BoutonNatif> : null}
           </div> : null}
           {fils.length && lbcNonLusSeuls ? <LbcNonLus n={lbcNonLusSeuls}/> : null}
-          {pasLus.length && !baseKOFils && !(chargement && !fils.length) ? <p data-fils-pas-lus={pasLus.join(',')} style={{ ...muted, marginTop: 8, paddingInline: 16 }}>{trj('messages.puLireRien', { x: pasLus.map((p) => NOM_SITE[p]).join(', ') })}</p> : null}
+          {pasLus.length && !baseKOFils && !(chargement && !fils.length) ? <p data-fils-pas-lus={pasLus.join(',')} style={{ ...muted, marginTop: 8, paddingInline: 16 }}>{trj('messages.puLireRien', { x: nomsPasLus })}</p> : null}
           {ebayTous === undefined ? <p data-fils-ebay="charge" style={{ ...muted, marginTop: 8, paddingInline: 16 }}>{tr('ebay.fil.lecture')}</p> : null}
           </div>
         </div>

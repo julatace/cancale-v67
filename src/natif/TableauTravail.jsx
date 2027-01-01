@@ -482,7 +482,7 @@ export function TableauTravail({ id, titre = '', compte = '', onCompte = null, m
   const chiffresVus = React.useRef({});
   const chiffresDe = (cle, n) => { const k = Math.min(6, Math.max(!lusOnglets && !chiffresAvant[cle] ? 3 : 2, Number(chiffresAvant[cle]) || 0, chiffresVus.current[cle] || 0, lusOnglets ? String(n).length : 0)); chiffresVus.current[cle] = k; return k; };
   const chiffresPoses = lusOnglets && lignes.length ? ongletsStatut.map((o) => o.cle + ':' + String(o.statuts.length ? lignes.filter((l) => o.statuts.includes(l.statut)).length : lignes.length).length).join(',') : '';
-  React.useEffect(() => { if (chiffresPoses) { try { localStorage.setItem(cleOnglets + ':n', JSON.stringify(Object.fromEntries(chiffresPoses.split(',').map((x) => [x.split(':')[0], Number(x.split(':')[1])])))); } catch (_) {} } }, [chiffresPoses, cleOnglets]);
+  React.useEffect(() => { if (chiffresPoses) { try { localStorage.setItem(cleOnglets + ':n', JSON.stringify(Object.fromEntries(chiffresPoses.split(',').map((x) => [x.split(':')[0], Math.max(Number(x.split(':')[1]), chiffresVus.current[x.split(':')[0]] || 0)])))); } catch (_) {} } }, [chiffresPoses, cleOnglets]);
   const clesOnglets = lusOnglets && lignes.length ? ongletsStatut.filter((o) => !o.statuts.length || lignes.some((l) => o.statuts.includes(l.statut))).map((o) => o.cle).join(',') : '';
   React.useEffect(() => { if (clesOnglets) { try { localStorage.setItem(cleOnglets, JSON.stringify(clesOnglets.split(','))); } catch (_) {} } }, [clesOnglets, cleOnglets]);
   const aucunSite = useAucunCompte() === true;

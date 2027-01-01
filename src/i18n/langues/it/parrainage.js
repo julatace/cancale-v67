@@ -94,7 +94,7 @@ export default {
   "parrain.gainsNonInstalle": "I tuoi guadagni appariranno qui.",
   "parrain.pourquoi": "L’invitato si iscrive con il tuo link (nuovo account VRM, account Vinted mai visto in VRM, non tu). Ha 3 giorni di prova gratuita, poi −{remise} % sul primo mese pagato. E ricevi il {pct} % di ogni mese che paga, finché paga. Ogni guadagno è dovuto {j} giorni dopo il pagamento; un rimborso lo riduce o lo annulla finché non è accreditato o pagato; ciò che è saldato resta tuo.",
   "parrain.filleul.titre": "Offerto da {nom}",
-  "parrain.filleul.offre": "3 giorni di prova all’apertura, poi −{remise} % sul primo mese",
+  "parrain.filleul.offre": "All’apertura: 3 giorni di prova, primo mese −{remise} %",
   "parrain.filleul.fait": "Il tuo invito è convalidato.",
   "parrain.filleul.attendVinted": "Collega il tuo account Vinted per convalidare l’invito.",
   "parrain.filleul.auPaiement": "Lo sconto si applica al pagamento.",

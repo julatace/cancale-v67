@@ -188,6 +188,7 @@ import { FRAICHEUR_ACHATS_J } from '../fraicheurPublie.js';
 import { venduesParMail, annonceDeVente, LIENS_VENTE_MAIL } from '../venteMailAnnonce.js';   // (2 déc.) plus de « Relier à l'annonce » : le lien vente ↔ annonce est AUTOMATIQUE (identité)
 import { ventesPasRelues, publierPasRelues } from '../ventes/ventesPasRelues.js';   // (11 déc., urgence ventes)
 import NoteVentesPasRelues from '../ventes/NoteVentesPasRelues.jsx';
+import { useCaptures } from '../heureDonnees.js';
 import { avecVentesEmail, gesteVenteEmail, STATUT_VENTE_EMAIL, groupesVentesEmailEnTete, statutVentesEmail, PREFIXE_SANS_TX } from '../venteEmailFraiche.js';
 import { TAMPONS as TAMPONS_IMPR } from '../impression/thermique.js';
 import { TAILLES_TAMPON, avecChoix, aEcrire, resoudreTampon, avecPlace, skuVeutDescription, avecEtiquetage } from '../impression/tampons.js';
@@ -7305,7 +7306,9 @@ const cleCompteAchatV = (o) => { const id = identiteCompteVente('vinted', o || {
 // (22 déc., saisie-serie-prix) La saisie en série passe AU-DESSUS d'une page poussée (la fiche d'une vente, z 18000 :
 // elle s'y ouvrait dessous, invisible) et sous les confirmations (Z_CONFIRMATION, 20000). Ses feuilles filles (« Coller un
 // tableau », « Photo du ticket ») restent au-dessus d'elle.
-const Z_SAISIE_SERIE = 18500;
+// (1er janv. 2027) 19200 : au-dessus AUSSI d'une feuille native (z 19000) — depuis « Mois bouclé », au téléphone, elle s'ouvrait derrière
+// la feuille « Déclaration » et la rangée « Prix d'achat à saisir » semblait morte.
+const Z_SAISIE_SERIE = 19200;
 const SheetShellSurSaisie = (props) => <SheetShell {...props} z={Z_SAISIE_SERIE + 100}/>;
 // (27 déc., chiffres) La bande de chiffres d'Achats : « En livraison » et « Arrivés » sont LES nombres des onglets dessous (une règle, un nombre).
 function PartageDesOnglets({ children }) {
@@ -11716,11 +11719,12 @@ function Comptabilite({ besoins = null, filtreNatif = null, accounts, only, gara
   // (11 déc., urgence ventes) LES COMPTES DONT LA LISTE DES VENTES EST PROUVÉE EN RETARD (src/ventes/ventesPasRelues.js) : une vente
   // reçue par e-mail après sa dernière lecture, ou ses annonces relues plus d'une heure après elle. Ventes et « Dernières ventes »
   // le disent (« Ventes de … lues le … · ouvre Mes ventes ») : une ancienne lecture ne passe jamais pour à jour.
+  const capturesLues = useCaptures('ventes', 'annonces');   // (1er janv.) les dates de lecture arrivent APRÈS les listes de l'appareil
   const ventesPasReluesL = useMemo(() => { const l = ventesPasRelues({ comptes: accounts, lectures: lecturesVentesVinted(accounts),
     annonces: Object.fromEntries((accounts || []).map((a) => { const u = String((a && a.vinted_user_id) || ''); const t = u ? _harvestSeen[`${u}_listings`] : NaN; return [u, Number.isFinite(t) ? t : null]; })),
     ventesEmail, ecarte: acctOff, nomDe: accNameOf }); publierPasRelues(l, { silencieux: true }); return l; },
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  [accounts, ventesEmail, sales.items, listings.items, hiddenAccts, panelAcctOff]);
+  [accounts, ventesEmail, sales.items, listings.items, hiddenAccts, panelAcctOff, capturesLues]);
   useEffect(() => { publierPasRelues(ventesPasReluesL); }, [ventesPasReluesL]);   // (11 déc.) le robot ne redit pas ces comptes
 
   // ⚠️ `entryByTitle` / `entryKeyByTitle` ont été SUPPRIMÉS : ils rendaient la
@@ -19046,7 +19050,7 @@ function Comptabilite({ besoins = null, filtreNatif = null, accounts, only, gara
   // (31 déc., revue) L'instance cachée `calculs` lit aussi ce que l'écran OUVERT attend (src/calculs/fond.js `BESOINS_ECRAN`) : le stock en
   // ligne et les achats, par les lectures de leurs écrans. Aucun geste, aucun dessin.
   useEffect(() => { if (only !== 'calculs' || !accounts.length || !Array.isArray(besoins)) return;
-    if ((besoins.includes('stock') || besoins.includes('numeros')) && listings.items === null && !listings.loading) loadListings();
+    if (besoins.includes('stock') && listings.items === null && !listings.loading) loadListings();
     if (besoins.includes('achats') && buys.items === null && !buys.loading) loadOrders('purchased', setBuys);
   /* eslint-disable-next-line */ }, [only, cleComptes, besoins]);
   useEffect(() => { if (curSub==='ventes' && accounts.length && (listings.items===null || (listings.comptes && listings.comptes!==cleComptes))) loadListings(); /* eslint-disable-next-line */ }, [sub, cleComptes]);

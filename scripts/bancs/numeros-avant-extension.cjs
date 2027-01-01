@@ -113,7 +113,7 @@ const numerosDe = (base) => Object.fromEntries(Object.entries((base.main || {}).
       if (onglet === 'journee') continue;
       const r2 = await rendre(b, gardee, onglet); await r2.pg.waitForTimeout(2500); const N2 = numerosDe(r2.base);
       dit(JSON.stringify(N2) === JSON.stringify(N), 'rouvert sur un autre appareil : aucun N° ne bouge'); await r2.ctx.close();
-      const r3 = await rendre(b, { vinted_annonce_numeros: {}, vinted_used_numeros: [1, 2, 3, 4, 5, 6, 7, 40, 'B12'] }, onglet); await attendre(() => Object.keys(numerosDe(r3.base)).length >= PRESENTS.length, 20000); await r3.pg.waitForTimeout(1500); const V3 = Object.values(numerosDe(r3.base));
+      const r3 = await rendre(b, { vinted_annonce_numeros: {}, vinted_used_numeros: [1, 2, 3, 4, 5, 6, 7, 40, 'B12'] }, onglet); await attendre(() => Object.keys(numerosDe(r3.base)).length >= PRESENTS.length, 30000); /* l'écriture au nuage, pas un délai (§6.5) */ const V3 = Object.values(numerosDe(r3.base));
       dit(V3.length === PRESENTS.length && V3.every((v) => Number(v) > 40) && new Set(V3).size === V3.length, 'un compte qui a servi 1-7 et 40 : les articles d’avant partent après 40, sans rien demander, jamais un trou', V3.join(' ')); await r3.ctx.close();
     }
   } catch (e) { dit(false, 'le banc a tourné jusqu’au bout', String(e && e.message).slice(0, 160)); }

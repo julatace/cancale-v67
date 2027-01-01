@@ -12,7 +12,7 @@ require('./_porte-banc.cjs');
 //    E7 filleul : « Offert par Marc : −10 % … » sur l'écran, et la remise AVANT de payer ;
 //    E8 Julien : « Parrains à verser » (total, référence du virement, « Payé » confirmé ⇒ POST verse-parrain,
 //       puis grisé ; même montant < 30 j ⇒ demande ; 409 ⇒ dit) ;
-//    E9 le lien ouvert sans session : « Offert par Julie », « 3 jours d’essai à l’ouverture, puis −10 % sur ton premier mois » (22 déc.).
+//    E9 le lien ouvert sans session : « Offert par Julie », « À l’ouverture : 3 jours d’essai, 1er mois −10 % » (22 déc.).
 //    E11 (22 déc.) le code TAPÉ à l'inscription : prérempli par le lien, inconnu ⇒ dit et rien gardé, valide ⇒ gardé.
 //  390 px tactile (clair ET sombre) et 1512 px ; rien ne déborde ; aucune erreur de page.
 //  Captures : $BANC_CAPTURES (défaut : un dossier temporaire), chemins écrits à la fin.
@@ -437,7 +437,7 @@ const deborde = (pg) => pg.evaluate(() => document.documentElement.scrollWidth -
         const { ctx, pg } = await ouvrir(nav, { sombre, parrain: FILLEUL });
         await attendre(pg, '[data-parraine]');
         const t = (await pg.innerText('[data-parraine]')).replace(/\s+/g, ' ');
-        dit(/Offert par Marc/.test(t) && /3 jours d’essai à l’ouverture, puis −10 % sur ton premier mois/.test(t) && !/semaine/.test(t), `écran (${s}) : « Offert par Marc : 3 jours d’essai à l’ouverture, puis −10 % sur ton premier mois »`, t);
+        dit(/Offert par Marc/.test(t) && /À l’ouverture : 3 jours d’essai, 1er mois −10 %/.test(t) && !/semaine/.test(t), `écran (${s}) : « Offert par Marc : À l’ouverture : 3 jours d’essai, 1er mois −10 % »`, t);
         await capture(pg, `filleul-ecran-390-${s}`);
         await ctx.close();
       });
@@ -515,7 +515,7 @@ const deborde = (pg) => pg.evaluate(() => document.documentElement.scrollWidth -
       const { ctx, pg } = await ouvrir(nav, { session: false, chemin: `/r/${CODE}`, sombre: true });
       const vu = await attendre(pg, '[data-parrain-offert]');
       const t = vu ? (await pg.innerText('[data-parrain-offert]')).replace(/\s+/g, ' ') : '';
-      dit(vu && /Offert par Julie/.test(t) && /3 jours d’essai à l’ouverture, puis −10 % (?:sur ton premier|le 1er) mois/.test(t) && !/semaine/.test(t), '« Offert par Julie » : 3 jours d’essai à l’ouverture, puis −10 % sur ton premier mois', t);
+      dit(vu && /Offert par Julie/.test(t) && /À l’ouverture : 3 jours d’essai, 1er mois −10 %/.test(t) && !/semaine/.test(t), '« Offert par Julie » : À l’ouverture : 3 jours d’essai, 1er mois −10 %', t);
       await capture(pg, 'filleul-lien-390-sombre', false);
       await ctx.close();
     });
