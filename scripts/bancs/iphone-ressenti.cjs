@@ -6,7 +6,7 @@
 //  M1 toute animation qui déplace ou fond quelque chose (entrée, feuille ouverte, feuille fermée) dure 300 ms au plus (une attente qui
 //     tourne en boucle n'est pas jugée) ;   M2 « Réduire les animations » : plus aucun déplacement animé ;
 //  A1 le doigt posé sur un bouton se VOIT tout de suite (≤ 100 ms : fond, échelle, opacité, ombre ou couleur changent) ;
-//  S1 les lectures arrivent 1,2 s après l'écran : rien de déjà lisible ne saute de plus de 24 px sans que le doigt ait défilé.
+//  S1 deuxième visite, lectures TENUES 1,8 s : rien de ce qui était lisible (copie de l'écran comprise) ne saute de plus de 24 px à leur arrivée.
 // Jugé sur des styles calculés et des positions, jamais sur un libellé. ECRANS=… · PARTIES=mouvement,reduit,appui,saut · BANC_DIST=…
 'use strict';
 process.env.BANC_DESIGN_V2 = process.env.BANC_DESIGN_V2 || 'defaut';
@@ -41,11 +41,15 @@ const fermer = async (pg) => { const p = await pg.evaluate(() => { const c = [..
       const muets = []; for (let i = 0; i < L.length; i++) { const lu = () => pg.evaluate((k) => { const e = document.querySelector(`[data-banc-a="${k}"]`); if (!e) return null; const f = (x, p) => { const s = getComputedStyle(x, p); return [s.backgroundColor, s.backgroundImage, s.opacity, s.transform, s.scale, s.filter, s.boxShadow, s.color, s.borderColor].join('~'); }; let q = ''; for (let p = e, n = 0; p && n < 3; p = p.parentElement, n++) q += f(p); q += f(e, '::before') + f(e, '::after'); for (const x of [...e.querySelectorAll('*')].slice(0, 12)) q += f(x); return q; }, i);
         await pg.mouse.move(1, 1); const a = await lu(); if (a == null) continue; await pg.mouse.move(L[i].x, L[i].y); await pg.waitForTimeout(60); const b = await lu(); await pg.mouse.down(); await pg.waitForTimeout(100); const c = await lu(); await pg.mouse.move(1, 1); await pg.mouse.up(); if (b === c && a === c) muets.push(L[i].c); /* au doigt il n'y a pas de survol : a ≠ c suffit */ }
       dit(!muets.length, `A1 ${t} : l'appui ne se voit pas`, muets); } await pg.context().close(); }
-  if (PARTIES.includes('saut')) for (const t of ECRANS) { const { pg } = await ouvrir(nav, { sansAller: true }); let lache; const porte = new Promise((k) => { lache = k; });
-    await pg.route('**/rest/v1/**', async (r) => { await porte; return r.fallback(); });
-    await pg.goto(`http://localhost:${P.PORT}/?tab=${t}`, { waitUntil: 'domcontentloaded' }); await pg.waitForSelector('.vrm-main', { timeout: 20000 }).catch(() => {}); await pg.waitForTimeout(1200);
-    await pg.evaluate(() => { const L = []; const w = document.createTreeWalker(document.querySelector('.vrm-main') || document.body, NodeFilter.SHOW_TEXT); while (w.nextNode()) { const e = w.currentNode.parentElement, tx = w.currentNode.textContent.trim(); if (tx.length < 3 || !e || e.closest('.n-os,[data-copie-ecran]')) continue; const r = e.getBoundingClientRect(); if (r.width < 8 || r.height < 6 || r.top < 60 || r.top > 760) continue; L.push({ e, y: r.top, max: 0, t: tx.slice(0, 24) }); } window.__saut = L; const z = [document.scrollingElement, ...document.querySelectorAll('*')].filter((e) => e && e.scrollTop > 0).length; window.__defile = z; const suit = () => { for (const x of L) { if (!x.e.isConnected || !x.e.getClientRects().length) continue; const d = x.e.getBoundingClientRect().top - x.y; if (Math.abs(d) > Math.abs(x.max)) x.max = d; } requestAnimationFrame(suit); }; suit(); });
-    lache(); await P.pret(pg).catch(() => {}); await pg.waitForTimeout(2500);
-    const s = await pg.evaluate(() => ({ n: window.__saut ? window.__saut.length : -1, l: (window.__saut || []).filter((x) => Math.abs(x.max) > 24).map((x) => ({ t: x.t, saut: Math.round(x.max) })) })); dit(!s.l.length, `S1 ${t} : ce qui était lisible saute (${s.n} textes suivis)`, s.l.slice(0, 6)); console.log(`   ${t} : ${s.n} textes suivis`); await pg.context().close(); }
+  if (PARTIES.includes('saut')) for (const t of ECRANS) { const { pg } = await ouvrir(nav, { sansAller: true }); const url = `http://localhost:${P.PORT}/?tab=${t}`;
+    // Première visite : l'app mesure ses places et garde la copie de l'écran. La deuxième est celle qu'il vit chaque jour.
+    await pg.goto(url, { waitUntil: 'domcontentloaded' }); await P.pret(pg).catch(() => {}); await pg.waitForTimeout(5000);
+    let lache; const porte = new Promise((k) => { lache = k; }); await pg.route('**/rest/v1/**', async (r) => { await porte; return r.fallback(); });
+    // Les textes lisibles de l'écran (écrits une seule fois), et leur place : la copie montrée pendant l'attente compte aussi.
+    const lu = () => pg.evaluate(() => { const z = document.querySelector('[data-copie-ecran]') || document.querySelector('.vrm-main') || document.body, w = document.createTreeWalker(z, NodeFilter.SHOW_TEXT), m = {}; while (w.nextNode()) { const e = w.currentNode.parentElement, tx = w.currentNode.textContent.trim(); if (tx.length < 4 || !e || !e.getClientRects().length || e.closest('.n-os')) continue; const r = e.getBoundingClientRect(); if (r.width < 8 || r.height < 6 || r.top < 60 || r.top > 760) continue; m[tx] = tx in m ? null : Math.round(r.top); } return m; });
+    await pg.goto('about:blank'); await pg.goto(url, { waitUntil: 'domcontentloaded' }); await pg.waitForTimeout(1800); const a = await lu();
+    lache(); await pg.waitForFunction(() => !document.querySelector('[data-copie-ecran]'), null, { timeout: 15000 }).catch(() => {}); await P.pret(pg).catch(() => {}); await pg.waitForTimeout(2500); const b = await lu();
+    const communs = Object.keys(a).filter((x) => a[x] != null && b[x] != null), l = communs.filter((x) => Math.abs(a[x] - b[x]) > 24).map((x) => ({ t: x.slice(0, 26), de: a[x], a: b[x] }));
+    dit(!l.length, `S1 ${t} : ce qui était lisible saute`, l.slice(0, 8)); console.log(`   ${t} : ${communs.length} textes comparés sur ${Object.keys(a).length}`); await pg.context().close(); }
   await nav.close(); P.srv.close(); console.log(`\n${ko ? '✗' : '✅'} banc iphone-ressenti (${NAVIGATEUR}) : ${ok} vert(s), ${ko} rouge(s)`); process.exit(ko ? 1 : 0);
 })().catch((e) => { console.error(e); process.exit(2); });
