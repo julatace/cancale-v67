@@ -85,11 +85,28 @@ function baseKops() {
   }
   return b;
 }
+// (1er janv. 2027, v25) O1-O7 jugent les règles du TABLEAU d'avant (src/natif/ecrans/AchatsTableau.jsx) ; l'écran qu'il voit est la vitrine
+// depuis les 13 et 20 déc. (src/achats/vitrineRetraits.js : « les bancs qui jugent les règles du tableau d'avant posent aussi… »). V0 juge
+// D'ABORD l'écran qu'il voit (chaque achat dans SON onglet), puis le banc choisit le tableau.
+const ONGLETS_VUS = { route: ['route', 'paye'], retirer: ['p1', 'p2', 'p3'], confirmer: ['valider'], termines: ['fini', 'fini2'], retours: ['litige'], annules: ['annule'] };
+async function vitrine(pg, tx) {
+  if (!await attendre(pg, () => !!document.querySelector('[data-av3-tuile="route"]'), 45000)) { dit(false, 'V0 les onglets de l’écran d’Achats sont là'); return; }
+  await pg.waitForTimeout(1500);
+  const ou = {};
+  for (const o of Object.keys(ONGLETS_VUS)) {
+    await pg.locator(`[data-av3-tuile="${o}"]:visible`).first().click().catch(() => {}); await pg.waitForTimeout(600);
+    ou[o] = await pg.evaluate((L) => { const v = (e) => e.getClientRects().length; const t = (document.querySelector('.vrm-main') || document.body).innerText; for (let i = 0; i < 6; i++) document.querySelectorAll('[data-av-plus]').forEach((b) => v(b) && b.click()); const u = (document.querySelector('.vrm-main') || document.body).innerText; return L.filter((x) => t.includes(x.titre) || u.includes(x.titre)).map((x) => x.k); }, A.map((x) => ({ k: x.k, titre: x.titre })));
+  }
+  const faux = Object.entries(ONGLETS_VUS).filter(([o, l]) => !l.every((k) => ou[o].includes(k)) || Object.entries(ONGLETS_VUS).some(([p, m]) => p !== o && m.some((k) => ou[o].includes(k)))).map(([o]) => o);
+  dit(!faux.length, 'V0 l’écran d’Achats : chaque achat dans SON onglet et dans aucun autre', { faux, ou });
+}
 async function monter(nav, W, th, b) {
   const o = await ouvrir(nav, { W, sombre: th === 'sombre', b, url: '/?tab=achats', dsf: W < 600 ? 2 : 1 });
   await o.pg.addInitScript(() => { try { localStorage.setItem('vrm_design_v2', '1'); localStorage.removeItem('vrm_banc_dom_ancien'); localStorage.removeItem('vrm_tableau_achats'); localStorage.removeItem('vrm_filtres_achats'); localStorage.removeItem('vrm_achats_onglet'); } catch (_) {} });
   await o.pg.reload({ waitUntil: 'domcontentloaded' });
   await o.pg.waitForSelector('.vrm-main', { timeout: 30000 }).catch(() => {});
+  await vitrine(o.pg); await o.pg.screenshot({ path: path.join(SHOTS, `vitrine-${W}-${th}.png`) });
+  await o.pg.evaluate(() => { for (const k of ['vrm_achats_vue_v2', 'vrm_achats_vue_tel_v3', 'vrm_achats_vue_tel_v4']) localStorage.setItem(k, '1'); localStorage.setItem('vrm_achats_vue', 'tableau'); localStorage.setItem('vrm_achats_vue_tel', 'tableau'); window.dispatchEvent(new Event('vrm:achats-vue')); });
   return o;
 }
 const ONGLETS = ['preparation', 'livraison', 'retirer', 'valider', 'terminees', 'litige', 'annulees', 'averifier'];
