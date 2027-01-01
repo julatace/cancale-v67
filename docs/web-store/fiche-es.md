@@ -39,7 +39,7 @@ LO QUE PUEDE FUNCIONAR SOLO, SI LO ACTIVAS
 Estos automatismos están apagados al principio. Puedes hacer que se acepten las ofertas por encima de tu precio mínimo, o bajar un precio según tu regla. Ningún mensaje sale sin que hayas visto el texto y el destinatario.
 
 LO QUE ESTÁ SIEMPRE ACTIVO
-Cuando la venta de un artículo queda probada en otro sitio conectado a VRM, su anuncio se oculta en Vinted, para no venderlo dos veces. No se elimina.
+Cuando la venta de un artículo queda probada en otro sitio conectado a VRM, su anuncio se oculta en Vinted, para no venderlo dos veces. No se elimina. Esta protección depende de tu plan.
 
 TÚ TIENES EL CONTROL
 • VRM solo actúa para la cuenta abierta en la pestaña.
@@ -50,7 +50,8 @@ TUS DATOS
 Nada de tu cuenta de venta va a VRM antes de que lo aceptes. La extensión no lee ni la contraseña de tus cuentas de venta ni tu historial de navegación. Lo que lee va a tu cuenta VRM. No se vende nada, nada sirve para publicidad. Si usas la IA en línea, el anuncio o la conversación correspondiente se envía a Google para preparar el texto. Detalles: https://vrm.center/legal/extension.html
 
 ANTES DE INSTALAR
-• Necesitas una cuenta VRM. Hay un plan gratuito, con límites; los planes de pago y sus precios están en https://vrm.center/tarifs
+• Necesitas una cuenta VRM. Hay un plan gratuito, con límites.
+• Según el plan: los automatismos y la ocultación automática empiezan con Starter; el beneficio, los números que da VRM, y Kops o Souk empiezan con Pro. Qué incluye cada plan, y si ya está abierto: https://vrm.center/tarifs
 • La extensión está en español; la aplicación web de VRM está en francés por ahora.
 • Las condiciones de Vinted no permiten herramientas externas sin su acuerdo: el sitio puede limitar o suspender una cuenta.
 
