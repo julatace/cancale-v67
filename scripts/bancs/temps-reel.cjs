@@ -102,6 +102,8 @@ async function passe(b, { nom, largeur, hauteur, mobile, sombre }) {
     juge(n0 > 0, `[${nom}] V : le tri « Terminées » est ouvert, compté`, `${n0}`);
     juge(!(await texte(o.pg)).includes(TITRE), `[${nom}] V : la vente n'est pas là avant l'écriture`);
     // Au calme : la veille ne lit que des versions.
+    // (v25) changer de tri relit une fois ce que ce tri montre : le calme commence quand plus rien ne se lit depuis 6 s.
+    { let n = o.reqs.length, d = Date.now(); const fin = Date.now() + 40000; while (Date.now() - d < 6000 && Date.now() < fin) { await attendre(250); const l = o.reqs.filter((r) => !estVeille(r.u)).length; if (l !== n) { n = l; d = Date.now(); } } }
     const tCalme = Date.now(); await o.pg.waitForTimeout(28000); const calme = bilan(o.reqs, tCalme);
     juge(calme.veille.length >= 1 && calme.lourdes.length === 0, `[${nom}] B : au calme (28 s), la veille ne lit que des versions`, `${calme.veille.length} lecture(s) de versions, ${calme.n} lectures, ${calme.Ko} Ko, ${calme.lourdes.length} lourde(s)`);
     const t1 = Date.now();
@@ -138,7 +140,7 @@ async function passe(b, { nom, largeur, hauteur, mobile, sombre }) {
     const o = await ouvrir('annonces');
     juge(!(await texte(o.pg)).includes(TITRE), `[${nom}] A : l'annonce n'est pas là avant l'écriture`);
     const t1 = Date.now();
-    ecrireLigne(`harvest_${UID_V}_listings`, (d) => { const i0 = d.payload.items[0]; const neuve = JSON.parse(JSON.stringify(i0).replace(/("(?:url|full_size_url|photo)":")(https?:[^"]+)/g, (_m, c, u) => c + u.replace(/\/([^/?]+)(\?|$)/, '/neuve-$1$2').replace(/\/t\/[^/]+/, '/t/neuve_7099999902'))); const items = [{ ...neuve, id: 7099999902, title: TITRE, is_closed: false, is_hidden: false, is_draft: false, created_at_ts: new Date().toISOString() }, ...d.payload.items]; return { ...d, nItems: items.length, payload: { ...d.payload, items, pagination: { ...(d.payload.pagination || {}), total_entries: items.length } } }; });
+    ecrireLigne(`harvest_${UID_V}_listings`, (d) => { const i0 = d.payload.items[0]; const neuve = JSON.parse(JSON.stringify(i0).replace(/("(?:url|full_size_url|photo)":")(https?:[^"]+)/g, (_m, c, u) => c + u.replace(/\/([^/?]+)(\?|$)/, '/neuve-$1$2').replace(/\/t\/[^/]+/, '/t/neuve_7099999902'))); if (neuve.photo && neuve.photo.high_resolution) neuve.photo.high_resolution.timestamp = Math.floor(Date.now() / 1000); const items = [{ ...neuve, id: 7099999902, title: TITRE, is_closed: false, is_hidden: false, is_draft: false, created_at_ts: new Date().toISOString() }, ...d.payload.items]; return { ...d, nItems: items.length, payload: { ...d.payload, items, pagination: { ...(d.payload.pagination || {}), total_entries: items.length } } }; });
     // (v25) SA photo à elle : une copie au même fichier photo est, à raison, regroupée comme le même article (§5).
     const ms = await attendreTexte(o.pg, TITRE, t1);
     juge(ms != null && ms < MAX_MS, `[${nom}] A : l'annonce neuve est à l'écran sans recharger`, ms != null ? `${(ms / 1000).toFixed(1)} s` : 'jamais (35 s)');

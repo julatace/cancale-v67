@@ -144,7 +144,8 @@ const paragraphes = (pg, seuil) => pg.evaluate((seuil) => {
     const s = getComputedStyle(el);
     if (!bloc(s.display) || !vis(el)) continue;
     // une feuille de texte : aucun enfant BLOC qui porte du texte
-    if ([...el.children].some((c) => bloc(getComputedStyle(c).display) && (c.innerText || '').trim())) continue;
+    // (v25) un bloc plus PROFOND (sous une enveloppe `contents` ou en ligne) compte aussi : c'est lui qui est jugé, pas le total du groupe.
+    if ([...el.querySelectorAll('*')].some((c) => bloc(getComputedStyle(c).display) && (c.innerText || '').trim())) continue;
     const sr = [...el.querySelectorAll('.vrm-sr')].map((s) => (s.innerText || '')).join('');
     const t = (el.innerText || '').replace(/\s+/g, ' ').trim();
     if (t.length - sr.replace(/\s+/g, ' ').length <= seuil) continue;
@@ -271,7 +272,7 @@ const ECRANS = [
   } },
   { nom: 'stock', url: '/?tab=garage', pret: '[data-stock-actuelles]', zone: '[data-stock-actuelles]', apres: async (pg, mobile, tag) => {
     await popup(pg, mobile, tag, { ligne: '[data-stock-resume-court]', nom: 'stock-resume', quoi: 'résumé du Stock',
-      attendu: [/rangée/, /pas encore rangée/] });
+      attendu: [/rangée?s?/, /pas encore rangée?s?/] });
   } },
   { nom: 'colis', url: '/?tab=cat_bord', pret: '[data-colis-barre]', zone: '[data-colis-prochain]', apres: async (pg, mobile, tag) => {
     const n = await pg.evaluate(() => {
