@@ -31,7 +31,7 @@ const MUTATIONS = {
   'image-montree-trop-tot': ['src/imageStable.js', 'if (n >= images && t - depuis >= duree && (t - premiere >= ATTENTE_VRAIE_MS || !provisoire(video, w, h))) dire(true);', 'dire(true);'],
   'liste-recopiee': ['src/atelier/Studio.jsx', '  const refPrises = React.useRef(prises);', '  const refPrises = React.useRef(prises); refPrises.current = prises.slice(0, Math.max(0, prises.length - (prises.length > 4 ? 1 : 0)));'],
   'terminer-sans-attendre': ['src/atelier/Studio.jsx', "const terminer = () => { refFile.current.then(() => {", "const terminer = () => { Promise.resolve().then(() => {"],
-  'prises-pas-gardees': ['src/atelier/reprise.js', 'if (!deja.has(p.cle)) s.put(p.blob', 'if (false) s.put(p.blob'],
+  'prises-pas-gardees': ['src/atelier/reprise.js', "for (const [k, v] of neuves) s.put(v, cle + '/' + k);", ''],
   'bande-pleine-taille': ['src/atelier/miniature.jsx', 'export const COTE_MINI = 240;', 'export const COTE_MINI = 4000;'],
   'appareil-du-telephone': ['src/atelier/Studio.jsx', 'multiple={reste > 1} className="atv-fichier" onChange={galerie} data-stu-choisir-input=""', 'capture="environment" className="atv-fichier" onChange={galerie} data-stu-choisir-input=""'],
   'piste-vivante': ['src/atelier/camera.js', 'try { t.stop(); n++; } catch (_) {}', 'void t;'],
