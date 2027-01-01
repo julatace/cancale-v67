@@ -420,13 +420,18 @@ async function partieB(nav, W, th) {
   o = await H.ouvrir(nav, { PORT, W, sombre: th === 'sombre', base: { lignes: [MAIN_LU, RELIES, DRESSING], comptes: H.COMPTE, panne: null }, tab: 'journee', creeLe: new Date().toISOString() });
   await H.attendre(o.pg, async () => !!(await sondePP(o.pg)).n, 25000);
   let pp = await sondePP(o.pg);
-  dit(pp.bd === 0 && pp.cartes === 1 && pp.faites >= 1 && pp.faites < pp.total && !!pp.suivante && !['extension', 'compte', 'site'].includes(pp.suivante), `${T} B2 dressing lu ⇒ UN guide : « Premiers pas » prend le relais, compté par les preuves, l'étape suivante dite`, pp);
+  dit(pp.bd === 0 && pp.cartes === 1 && pp.faites >= 1 && pp.faites < pp.total && !!pp.suivante && pp.suivante !== 'vinted', `${T} B2 dressing lu ⇒ UN guide : « Premiers pas » prend le relais, compté par les preuves, l'étape suivante dite`, pp);
   await o.pg.locator('[data-pp-carte]').first().scrollIntoViewIfNeeded().catch(() => {});
   await capture(o.pg, `b-relais-${W}-${th}`);
   await o.ctx.close();
   // 3. « × » (compte neuf, là où la carte est montrée) : partie, et rechargée elle ne revient pas ; l'écran vide reprend alors ses étapes.
-  o = await H.ouvrir(nav, { PORT, W, sombre: th === 'sombre', base: baseVide(), tab: 'journee', creeLe: new Date().toISOString() });
+  const baseNeuve = baseVide();
+  o = await H.ouvrir(nav, { PORT, W, sombre: th === 'sombre', base: baseNeuve, tab: 'journee', creeLe: new Date().toISOString() });
   await H.attendre(o.pg, async () => !!(await sondeBD(o.pg)), 15000);
+  // Le nuage GARDE ce que l'app y écrit (comme la vraie base) : le harnais ne range pas un PATCH de `main` (sans `id` dans le corps),
+  // et la relecture qui suit rendait alors l'ancien réglage.
+  const nuage = baseNeuve.lignes.find((l) => l.id === 'main');
+  await o.pg.route('**/rest/v1/app_data?id=eq.main**', (r) => { if (r.request().method() !== 'PATCH') return r.fallback(); try { const b = JSON.parse(r.request().postData() || 'null'); if (b && b.data) nuage.data = b.data; } catch (_) {} return r.fallback(); });
   const posee = !!(await sondeBD(o.pg));
   await o.pg.locator('[data-ux-bd-masquer]').first().click().catch(() => {});
   await o.pg.waitForTimeout(800);
