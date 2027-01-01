@@ -47,7 +47,6 @@ const B = require('./_base-messages-stock.cjs');
 const { fabriquerDemo } = require('./_base-demo-v4.cjs');
 const pw = require(path.join(__dirname, '..', '..', 'node_modules', 'playwright'));
 const SHOTS = process.env.SHOTS || '';
-process.env.BANC_DESIGN_V2 = process.env.BANC_DESIGN_V2 || 'defaut';   // (1er janv.) l'écran que voit Julien, pas le DOM d'avant le 17 nov.
 const VERIFS = String(process.env.VERIFS || 'N1,N2,S1,M1,V1,E1,A1,L1,P1,I1,C1,K1,X1,X2,D1,H1,R1,E2').split(',').filter(Boolean);
 // La base de 1 000 articles (3 comptes, 1 000 annonces, 1 000 ventes, 600 achats), inventée (`_base-volume.cjs`).
 function baseMille() {
