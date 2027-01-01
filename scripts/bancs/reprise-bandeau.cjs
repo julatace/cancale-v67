@@ -39,14 +39,15 @@ const lire = (pg) => pg.evaluate(() => {
         const b = F.base(); if (vue) b.main[0].data.vrm_reprise_ecrans = { owner: P.UID, vues: { [vue]: { valeur, at: t - 6e5 } }, comptes: {}, sites: {}, ecran: null };
         o = await P.ouvrir(nav, { W, sombre, b, url, api: B.apiVolume }); await P.pret(o.pg);
         if (vue) await o.pg.locator('[data-reprise-retenue]').first().waitFor({ timeout: 15000 }).catch(() => {});
-        await o.pg.waitForTimeout(1500);
+        // Sans filtre : le lien pose sa vue APRÈS le premier rendu d'Achats ; on lui laisse le temps de faire paraître un bandeau.
+        await o.pg.waitForTimeout(vue ? 1500 : 5000);
         if (OUT) await o.pg.screenshot({ path: path.join(OUT, qui.replace(/ /g, '-') + '.png') });
         const m = await lire(o.pg);
         if (!vue) { dit(!m, `B5 ${qui} : rien n'est caché, aucun bandeau`, m); continue; }
         dit(!!m && m.vues === vue && m.texte.includes(mot), `B1 ${qui} : le filtre revenu est dit`, m);
         dit(!!m && !m.sous.length, `B2 ${qui} : il ne recouvre aucun bouton`, m && m.sous);
         if (W > 1000) dit(!!m && Math.abs(m.g) <= 1 && Math.abs(m.d) <= 1 && m.haut >= 60, `B3 ${qui} : aux bords du contenu, sous la ligne du titre`, m && { g: m.g, d: m.d, haut: m.haut });
-        await o.pg.locator('[data-effacer-vue]:visible').first().click({ timeout: 5000 }).catch(() => {}); await o.pg.waitForTimeout(700);
+        await o.pg.locator('[data-effacer-vue]:visible').first().click({ timeout: 5000 }).catch(() => {}); await o.pg.waitForFunction(() => ![...document.querySelectorAll('[data-reprise-retenue]')].some((x) => x.getClientRects().length), null, { timeout: 5000 }).catch(() => {});
         dit(!(await lire(o.pg)), `B4 ${qui} : « Effacer » l'enlève`);
       } catch (e) { dit(false, `${qui} : l'écran s'ouvre`, String(e.message || e).slice(0, 200)); } finally { if (o) await o.ctx.close().catch(() => {}); }
     }
