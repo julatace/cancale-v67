@@ -6,6 +6,7 @@
 import React from 'react';
 import { tr } from '../../i18n/index.js';
 import { AvatarCompte } from '../CompteV4.jsx';
+import { SigneEtat, MotEtat } from '../EtatAnnonce.jsx';   // (1er janv. 2027)
 import { VignetteV4 } from '../v4.jsx';
 import { Plaque } from '../Plaque.jsx';
 import { LogoSite } from '../LogoSite.jsx';
@@ -32,7 +33,7 @@ export function LignesBrouillon({ b }) {
   return <span className="ens-br" data-ens-brouillon={b.origine} data-ens-ancien={b.ancien ? '1' : undefined}>{texteBrouillon(b)}</span>;
 }
 
-export function CaseAnnonce({ a, comptes = null, sites = false, euros, etat = '', brouillon = null, selection = null, onOuvrir, onGestes = null, attrs = null, revele = null }) {
+export function CaseAnnonce({ a, comptes = null, sites = false, euros, etat = '', signe = '', brouillon = null, selection = null, onOuvrir, onGestes = null, attrs = null, revele = null }) {
   const grise = selection && !selection.cochable;
   const clic = () => { if (selection) { if (selection.cochable) selection.onBascule(); return; } onOuvrir(a); };
   const bas = brouillon && brouillon.ancien && brouillon.jours != null ? tr('va.br.ancienCourt', { n: Math.max(1, brouillon.jours) }) : '';
@@ -41,7 +42,8 @@ export function CaseAnnonce({ a, comptes = null, sites = false, euros, etat = ''
       aria-label={[a.titre || tr('egalite.sansTitre'), a.numero ? 'N° ' + a.numero : '', a.prix != null ? euros(a.prix) : '', comptes && comptes[0] ? nomDe(comptes[0]) : ''].filter(Boolean).join(' · ')}
       onClick={clic} onKeyDown={(e) => { if (e.target === e.currentTarget && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); clic(); } }} data-ad-carte="" data-ad-etat={a.etat} data-inv-photo={a.photo || ''} {...(attrs || {})}>
       <span className="g3-photo" data-sans-visionneuse=""><VignetteV4 src={a.photo || ''} taille={null}/>
-        {etat ? <span className="g3-etat" data-ad-bandeau={a.etat}><span>{etat}</span></span> : null}
+        {signe ? <SigneEtat etat={signe} seul={!etat} voile={!!etat}/> : null}
+        {etat ? <MotEtat etat={etat} className="g3-etat n-etat-photo"/> : null}
         {a.numero ? (a.doublon ? <span className="g3-plaque"><Plaque numero={a.numero} doublon/></span> : <span className="g3-num" data-inv-n={a.numero}>{a.numero}</span>) : null}
         {selection ? <span className="g3-coche" data-ad-coche={selection.cochee ? '1' : '0'} aria-hidden="true">{selection.cochee ? <Glyphe nom="check" taille={16}/> : null}</span> : null}
       </span>

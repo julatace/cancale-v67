@@ -22,7 +22,8 @@ const eur0 = (c) => { try { return nombre(Math.round(c / 100)) + ' €'; } catch
 export const valeurTexte = (centimes, partiel = false) => (centimes == null ? '—' : partiel ? tr('va.auMoins', { v: eur0(centimes) }) : eur0(centimes));
 
 // `cases` : [{ cle, lib, v (texte | null), ferme (une somme hors de son offre : le cadenas), actif, onClick, attrs }] — six au plus, deux rangées de trois, hauteur FIXE (rien ne saute).
-export function BandeEnsemble({ cases = [], onDetail = null, attente = false }) {
+// `bas` (facultatif) : une ligne sur toute la largeur, sous les cases — { icone, lib, v, actif, onClick, attrs } (« En vérification »).
+export function BandeEnsemble({ cases = [], onDetail = null, attente = false, bas = null }) {
   return (
     <div className="ens-bande" data-ens-bande="" aria-busy={attente ? 'true' : undefined} role="group" aria-label={tr('va.ensemble')}>
       <div className="ens-cases">
@@ -31,6 +32,8 @@ export function BandeEnsemble({ cases = [], onDetail = null, attente = false }) 
       </div>
       {onDetail ? <button type="button" className="ens-detail" onClick={onDetail} disabled={attente || undefined} aria-haspopup="dialog" data-ens-detail="">
         <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 20V11M12 20V4M19 20v-6"/></svg><span>{tr('va.detail')}</span></button> : null}
+      {bas ? <button type="button" className="ens-case ens-bas" aria-pressed={bas.actif ? 'true' : 'false'} onClick={bas.onClick} disabled={attente || undefined} data-ens={bas.cle} {...(bas.attrs || {})}>
+        {bas.icone}<span className="ens-lib">{bas.lib}</span><span className="ens-v">{attente ? '' : bas.v == null ? '—' : bas.v}</span></button> : null}
     </div>
   );
 }

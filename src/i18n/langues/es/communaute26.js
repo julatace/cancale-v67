@@ -2,6 +2,9 @@
 export default {
   "conf.retirer": "Retirarme",
   "conf.oui": "Sí, continuar",
+  "cr.place.1": "1.er puesto, medalla de oro",
+  "cr.place.2": "2.º puesto, medalla de plata",
+  "cr.place.3": "3.er puesto, medalla de bronce",
   "cr.toi": "Tú",
   "cr.taPlace": "Estás {rang} de {n}",
   "cr.pasEncore": "Aún sin clasificar",

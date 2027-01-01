@@ -42,6 +42,9 @@ export { POUR, MODES, TITRE_MOTS_MAX, PHRASE_MOTS_MAX, SITES, SITES_DEPUIS, CART
 
 export const NOUVEAUTES = Object.freeze([
   // (1er janv., v20-iphone) Le contenu d'une feuille, liste en haut, se tire vers le bas ; la croix reste là ; la loupe tient sous l'encoche.
+  { id: 'annonces-etat-visible', date: '2027-01-01', titre: 'Annonces : masquée, en vérification, vu d’emblée', phrase: 'L’état est sur chaque annonce. « En vérification » a son filtre.', tab: 'annonces', pour: 'tous', mode: 'tous', sites: ['vinted'] },
+  { id: 'compte-choisi-photo', date: '2027-01-01', titre: 'Le compte choisi, avec sa photo', phrase: 'Annonces, Ventes, Achats et Stock montrent quel compte tu regardes.', tab: 'annonces', pour: 'tous', mode: 'tous', sites: ['tous'] },
+  { id: 'classement-medailles', date: '2027-01-01', titre: 'Classement : un podium et des médailles', phrase: 'Les trois premiers sur leur marche, la suite en liste.', tab: 'communaute', pour: 'tous', mode: 'tous', sites: ['tous'] },
   { id: 'extension-en-clair', date: '2027-01-01', titre: 'L’extension : tout se voit d’un coup d’œil', phrase: 'Sur quel navigateur, quel compte, et ce que tu peux faire.', tab: 'extension', pour: 'tous', mode: 'tous', sites: ['extension'] },
   { id: 'ventes-recu-jour', date: '2027-01-01', titre: 'Terminées : l’argent compté le jour reçu', phrase: 'Une vente ancienne payée ce mois-ci compte enfin ce mois-ci.', tab: 'ventes', pour: 'tous', mode: 'tous', sites: ['vinted', 'ebay'] },
   { id: 'ventes-retours-assembles', date: '2027-01-01', titre: 'Retours et litiges : une seule liste', phrase: 'Tu vois ce qui arrive, ce qui est là et ce qui attend.', tab: 'ventes', pour: 'tous', mode: 'tous', sites: ['vinted', 'ebay'] },

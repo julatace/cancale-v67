@@ -23,6 +23,7 @@ import { Rangee } from './Rangee.jsx';
 import { ChampRecherche } from './Page.jsx';
 import { LogoSite } from './LogoSite.jsx';
 import { useOrdinateur } from './Coque.jsx';
+import { BadgeCompte } from './BadgeCompte.jsx';   // (1er janv. 2027) le compte choisi, avec sa photo
 import { AvatarCompte, cleAvatar, useComptesConnectes } from './CompteV4.jsx';   // (26 déc.) à l'ordinateur : la photo carrée du compte, en surbrillance s'il est connecté
 import { etiquetteKopsSeulDe, abonnerKopsSeul } from '../comptesKopsSeul.js';
 
@@ -99,7 +100,7 @@ export function ChoixCompte({ comptes = [], nonRelies = [], valeur = '', onChang
     <>
       <button type="button" className={'vrm-ui-menu-compte sb-touche n-cc-bouton n-contour' + (className ? ' ' + className : '')} aria-haspopup="dialog" aria-expanded={ouvert}
         aria-label={tr('listes.choisirCompte', { nom })} data-ui-menu-compte={v || 'tous'} data-cc-bouton={v || 'tous'} onClick={() => setOuvert(true)} {...attrs}>
-        {court ? <Personne/> : null}{choisi ? <LogoSite site={choisi.site} taille={16}/> : null}<span translate={choisi || adr ? 'no' : undefined}>{nomVu}</span><Chevron/>
+        {court && !choisi ? <Personne/> : null}{choisi ? <>{choisi.site !== 'autre' ? <BadgeCompte comptes={[{ uid: String(choisi.id == null ? '' : choisi.id).split(':').pop(), login: nom, site: choisi.site }]} taille={22} sansNom/> : null}<LogoSite site={choisi.site} taille={16}/></> : null}<span translate={choisi || adr ? 'no' : undefined}>{nomVu}</span><Chevron/>
       </button>
       <Feuille ouverte={ouvert} onFermer={() => setOuvert(false)} titre={titre || tr('cc.titre')} detente={ordinateur ? 'auto' : 'pleine'}
         attrs={{ 'data-ui-menu-compte-feuille': '', 'data-cc-feuille': '', ...(attrsFeuille || {}) }}>

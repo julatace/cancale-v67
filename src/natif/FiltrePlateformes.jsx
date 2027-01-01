@@ -11,7 +11,8 @@ import React from 'react';
 import { tr, localeCourante } from '../i18n/index.js';
 import { Puce } from './Puce.jsx';
 import { LogoSite } from './LogoSite.jsx';
-import { AvatarCompte, cleAvatar, useComptesConnectes } from './CompteV4.jsx';   // (26 déc.) la photo carrée du compte à l'ordinateur
+import { BadgeCompte, compteDeFiltre } from './BadgeCompte.jsx';   // (1er janv. 2027) le compte choisi, avec sa photo
+import { cleAvatar, useComptesConnectes } from './CompteV4.jsx';   // (26 déc.) la photo carrée du compte à l'ordinateur
 import { useOrdinateur } from './Coque.jsx';
 import { nomPlateforme } from '../plateformes.js';
 import { TOUTES, lireChoixPlateforme, ecrireChoixPlateforme, lireChoixCompte, ecrireChoixCompte, lireChoixComptes, ecrireChoixComptes, sitesDuChoix, choixDesSites, lireRangement, ecrireRangement, nomSiteOuOutil, OUTILS_ACHAT } from '../filtrePlateforme.js';
@@ -239,6 +240,9 @@ export function BarreSitesComptes({ ecran, sites = [], choixSites = [], onSites,
   // (15 déc. soir, ventes-iphone — revue A #2109 : « Comptes Tous ») Sans choix, la pastille dit « Comptes » seul (« Tous » est le
   // repos, dit dans `aria-label`) ; un choix posé se lit à côté (« Comptes vendeur_1 », « Comptes 2 comptes »).
   const valComptes = !choixComptes.length ? tr('fsc.tous') : choixComptes.length === 1 ? (((comptes || []).find((x) => x.cle === choixComptes[0]) || {}).libelle || tr('fsc.nComptes', { n: 1 })) : tr('fsc.nComptes', { n: choixComptes.length });
+  // (1er janv. 2027, Julien : « voir le compte qui est sélectionné, avec sa photo de profil ») Le ou les comptes choisis, en badge.
+  const choisis = choixComptes.map((k) => (comptes || []).find((x) => x.cle === k) || { cle: k, libelle: '' });
+  const badge = choisis.length ? <BadgeCompte comptes={choisis} taille={20} className="n-fsc-v"/> : null;
   // (12 déc., onglets-justes P11) Un total de 0 alors qu'AUCUN site n'est lu n'est pas un 0 : « pas su » (le nombre se tait).
   const toutPasLu = Array.isArray(sites) && sites.length > 0 && sites.every((o) => o && o.pasLu);
   const nT = Number.isFinite(total) && !(toutPasLu && total === 0) ? total : null;
@@ -362,7 +366,7 @@ export function BarreSitesComptes({ ecran, sites = [], choixSites = [], onSites,
             'data-fsc-options': ['toutes:' + (nT == null ? '' : nT), ...vusSites.map((o) => o.cle + ':' + (o.pasLu ? '—' : o.n))].join('|'), 'aria-haspopup': 'dialog', 'aria-label': tr('fsc.libelle') + ' : ' + lib + (choixComptes.length ? ' · ' + valComptes : '') }}>
           <span className="n-ad-puce-pilule">
             {choixSites.length === 1 ? <LogoSite site={choixSites[0]} taille={16} serree/> : null}
-            <span className="n-fsc-l">{lib}</span>{choixComptes.length ? <span className="n-fsc-v">{' · ' + valComptes}</span> : null}
+            <span className="n-fsc-l">{lib}</span>{badge}
             <svg className="n-fsc-chevron n-contour-menu" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false"><path d="M6 9l6 6 6-6"/></svg>
           </span>
         </Puce>
@@ -441,8 +445,8 @@ export function BarreSitesComptes({ ecran, sites = [], choixSites = [], onSites,
         {sansComptes ? null : <Puce className={'n-ad-puce n-fsc-b' + (choixComptes.length ? ' is-actif' : '')} onClick={() => setOuverte('comptes')}
           attrs={{ 'data-fsc-ouvrir': 'comptes', 'data-fsc-actif': choixComptes.length ? '1' : '0', 'aria-haspopup': 'dialog', 'aria-label': tr('fsc.comptes') + ' : ' + valComptes }}>
           <span className="n-ad-puce-pilule">
-            <svg className="n-fsc-ic" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false"><circle cx="9" cy="8" r="3.2"/><path d="M3.5 19c.6-3.2 2.8-5 5.5-5s4.9 1.8 5.5 5"/><circle cx="17" cy="9" r="2.6"/><path d="M15.8 14.2c2.4-.2 4.2 1.4 4.7 4.3"/></svg>
-            <span className="n-fsc-l">{tr('fsc.comptes')}</span>{choixComptes.length ? <>{' '}<span className="n-fsc-v">{valComptes}</span></> : null}
+            {badge ? null : <svg className="n-fsc-ic" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false"><circle cx="9" cy="8" r="3.2"/><path d="M3.5 19c.6-3.2 2.8-5 5.5-5s4.9 1.8 5.5 5"/><circle cx="17" cy="9" r="2.6"/><path d="M15.8 14.2c2.4-.2 4.2 1.4 4.7 4.3"/></svg>}
+            {badge || <span className="n-fsc-l">{tr('fsc.comptes')}</span>}
             <svg className="n-fsc-chevron n-contour-menu" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false"><path d="M6 9l6 6 6-6"/></svg>
           </span>
         </Puce>}
@@ -474,7 +478,7 @@ function FeuilleComptes({ ouverte, onFermer, comptes = [], choixComptes = [], on
   // (21 déc., niveau Revolut) Sous chaque compte Vinted, discrète, l'heure de sa dernière lecture (la ligne d'Annonces qui le disait est partie).
   const lus = useHeuresVinted();
   const ordinateur = useOrdinateur(), connectes = useComptesConnectes();   // (26 déc.) la photo carrée, le compte connecté en surbrillance
-  const compteDe = (c) => ({ uid: String(c.uid != null ? c.uid : String(c.cle || '').split(':').pop()).replace(/^nom:/, ''), login: c.libelle, site: c.site });
+  const compteDe = compteDeFiltre;
   // `logos` : une seule plateforme cochée ⇒ ses comptes sans sa marque répétée sur chaque rangée (elle est dite au-dessus).
   return (
     <Feuille ouverte={ouverte} onFermer={onFermer} titre={tr('fsc.comptes')} detente="moitie" detentes={['moitie', 'pleine']} attrs={{ 'data-fsc-feuille': 'comptes' }}>

@@ -57,7 +57,12 @@ const imp = (f) => import(pathToFileURL(path.join(RACINE, f)).href);
   try {
     const V = await imp('src/stockValeurAffiche.js');
     const r = V.valeurStockAffiche([{ annonces: [{ site: 'vinted', etat: 'verification', prix: 30 }] }, { annonces: [{ site: 'vinted', etat: 'enligne', prix: 20 }] }]);
-    ok(r.n === 2 && r.centimes === 5000, 'valeur du stock : « en vérification » compte comme le segment « En ligne » (sur 2, 50 €)');
+    // (1er janv. 2027, Julien : « voir en vérification ou masquées, d'un seul coup d'œil ») « En vérification » a son propre filtre : ni dans
+    // « En ligne », ni dans la valeur affichée à côté. Le « sur N » reste le nombre du segment, exécuté ici.
+    const M3 = await imp('src/articles/modele.js');
+    const A3 = [{ cle: 'a', sites: ['vinted'], annonces: [{ site: 'vinted', id: '1', etat: 'verification', prix: 30 }] }, { cle: 'b', sites: ['vinted'], annonces: [{ site: 'vinted', id: '2', etat: 'enligne', prix: 20 }] }];
+    const c3 = M3.compterArticles(A3).tous;
+    ok(r.n === 1 && r.centimes === 2000 && c3.enligne === r.n && c3.verification === 1 && c3.masquees === 0, 'valeur du stock : le « sur N » = le segment « En ligne » (1, 20 €) ; « en vérification » comptée à part, une fois');
     const P = await imp('src/annoncesEnLignePub.js');
     const masq = [{ annonces: [{ site: 'vinted', etat: 'aconfirmer' }, { site: 'vinted', etat: 'masquee' }] }];
     const verif = [{ annonces: [{ site: 'vinted', etat: 'aconfirmer' }, { site: 'vinted', etat: 'verification' }] }];
