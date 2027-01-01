@@ -2058,6 +2058,7 @@ async function handlePubInfo(b, ctx) {
     categories,
     conditions,
     attributs,
+    aspectsLus: aspects.status === 200,   // (1er janv. 2027) « aucune caractéristique » et « pas lues » ne se confondent plus
     attributsObligatoires: asp.filter(a => a.aspectConstraint && a.aspectConstraint.aspectRequired).map(a => a.localizedAspectName),
     attributsCount: asp.length,
     reglePaiement: pol(pay, 'paymentPolicies'),
