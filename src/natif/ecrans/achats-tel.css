@@ -173,6 +173,9 @@
 .apt-point-sous { grid-column: 1 / -1; order: 5; display: flex; gap: 10px; min-width: 0; margin-top: 4px; font: 400 13px/18px var(--n-police); color: var(--apt-gris); }
 .apt-point-sous > span { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .apt-point-sous > [data-av-lieu-horaires] { flex: none; }
+/* (1er janv. 2027) « Suivi chez Mondial Relay » sortait de la carte à l'ordinateur : trop long à côté de l'adresse, il passe dessous. */
+.apt-point-sous:has(> .av3-lieu-suivi) { flex-wrap: wrap; }
+.apt-point-sous > .av3-lieu-suivi { max-width: 100%; box-sizing: border-box; }
 .apt-point-tete > .apt-point-plus { order: 6; }
 /* (26 déc., soir : « plus beau ») Le point n'a plus de contour : un filet entre les groupes ; seule la carte du colis en a un. Photos et QR bord à bord. */
 .av3-tel .apt-point { border: 0; border-radius: 0; background: transparent; overflow: visible; }

@@ -10,7 +10,7 @@
 //   L4 (un même fait dit le même nombre partout) : `ext-verite-panneau.cjs` ;
 //   L5 aucune erreur de page, aucun message muet ;
 //   L6 texte ≥ 12 px ;
-//   L7 aucun texte sous une étiquette ou un bouton voisin ;
+//   L7 aucun texte sous une étiquette, un bouton ou un autre texte ;
 //   L8 un seul trait entre deux lignes.
 //  Usage : node scripts/bancs/ext-tour-complet.cjs [--mondes=plein,vide] [--tailles=1512,390] [--themes=sombre,clair] [--ecrans=ventes] [--bas]
 //  `BANC_EXT=<arbre d'avant>/vinted-sync-extension` : la preuve sur le code d'avant. Captures : $BANC_CAPTURES/ext-tour-complet/.
@@ -69,7 +69,7 @@ const MESURE = () => {
     if (cache || defile) continue;
     const m = `« ${t.slice(0, 40)} » <${e.tagName.toLowerCase()}.${String(e.className).slice(0, 24)}>`;
     const tronque = (() => { let q = e; for (let i = 0; i < 3 && q; i++, q = q.parentElement) if (getComputedStyle(q).textOverflow === 'ellipsis') return true; return false; })();
-    vus.push({ e, b, m });
+    if (!e.closest('.th6r')) for (const q of rg.getClientRects()) if (q.width > 2) vus.push({ e, b: q, m });   // ligne par ligne
     if (b.right > bm.right + 1 && !tronque) out.deborde.push(m);
     if (coupe && !tronque) out.coupe.push(m);
     if (b.left < bm.left + 8 && b.left >= bm.left - 1) out.bord.push(m + ' ' + Math.round(b.left - bm.left));
@@ -80,6 +80,8 @@ const MESURE = () => {
   // L7 : aucun texte sous une étiquette ou un bouton d'à côté (le N° posé sur le titre)
   out.dessus = []; const boites = Array.from(main.querySelectorAll('button, a, input, [class]')).filter((x) => { const q = x.getBoundingClientRect(), c = getComputedStyle(x); return q.height > 8 && q.height < 60 && q.width > 8 && q.width < 320 && parseFloat(c.borderTopWidth) > 0 && Number(c.opacity) > 0 && !/^(checkbox|radio)$/.test(x.type || '') && c.borderTopStyle !== 'none' && c.visibility !== 'hidden' && c.position !== 'fixed'; });
   for (const { e, b, m } of vus) { const x = boites.find((q) => { if (q.contains(e) || e.contains(q)) return false; const r2 = q.getBoundingClientRect(); return Math.min(b.right, r2.right) - Math.max(b.left, r2.left) > 3 && Math.min(b.bottom, r2.bottom) - Math.max(b.top, r2.top) > 1; }); if (x) out.dessus.push(m + ' ⨯ ' + x.tagName.toLowerCase() + '.' + String(x.className).slice(0, 24) + ' « ' + String(x.value || x.textContent || '').trim().slice(0, 20) + ' »'); }
+  for (let i = 0; i < vus.length; i++) for (let j = i + 1; j < Math.min(vus.length, i + 12); j++) { const A = vus[i], B = vus[j]; if (A.e.contains(B.e) || B.e.contains(A.e)) continue;
+    if (Math.min(A.b.right, B.b.right) - Math.max(A.b.left, B.b.left) > 3 && Math.min(A.b.bottom, B.b.bottom) - Math.max(A.b.top, B.b.top) > 1) out.dessus.push(A.m + ' ⨯ ' + B.m); }
   // L8 : un seul trait entre deux lignes (le bas de l'une ET le haut de la suivante : deux traits collés)
   const trait = (x, c, v) => parseFloat(getComputedStyle(x)[c]) > 0 && !/, 0\)$|transparent|\/ 0\)$/.test(getComputedStyle(x)[v]);
   out.double = Array.from(main.querySelectorAll('li + li')).filter((x) => { const a = x.previousElementSibling, q = x.getBoundingClientRect(), p = a.getBoundingClientRect(); if (!q.height || q.top - p.bottom > 3 || q.top < p.bottom - 1) return false;
