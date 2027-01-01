@@ -771,6 +771,7 @@ function Boite({ headers, delies, onAller, onNum, FermeAuRetour, onRelier, tete 
   // (30 déc., lancement — « bien ranger les e-mails ») au téléphone, les MÊMES mots qu'à l'ordinateur (« À traiter », plus
   // « À vérifier » d'un côté et « À traiter » de l'autre) et « Non lus » visible (il n'était que dans « ⋯ ») ; le reste dans « ⋯ ».
   const NATURES_V4 = ['tout', 'nonlus', 'colis', 'atraiter'];
+  const natureCachee = !large && !!natureActive && !NATURES_V4.includes(natureActive);
   const MOT_V4 = { tout: tr('v4.em.tous'), nonlus: MOT_NATURE.nonlus, colis: tr('v4.em.colis'), atraiter: MOT_NATURE.atraiter };
   const relieeV4 = Array.isArray(adresses) ? adresses.length > 0 : null;
   const emailOuvert = ouvert && pages ? pages.emails.find((x) => x.id === ouvert) : null;
@@ -832,8 +833,10 @@ function Boite({ headers, delies, onAller, onNum, FermeAuRetour, onRelier, tete 
           <BoutonIcone libelle={tr('v2.mail.plus')} icone={<Glyphe nom="more" taille={22}/>} onClick={() => setFeuille(true)} attrs={{ 'data-v2-mail-plus': '' }}/>
         </div>
         {saisie.trim().length === 1 ? <p className="n-mail-aide" data-boite-aide-recherche="">{tr('emails.saisisMoins2')}</p> : null}
-        {filtreHorsSeg ? <div className="n-mail-filtre" data-v2-mail-filtre="">
-          <span>{tr('journee.verifier')}</span>
+        {/* (1er janv., v20) Au téléphone « Ventes », « Achats »… se choisissent dans « ⋯ » et n'ont pas de pastille : la liste filtrée ne disait
+            pas qu'elle l'était. La même ligne que « À vérifier » la nomme, et « Tout » la rend entière. Banc ux-reglages E4. */}
+        {filtreHorsSeg || natureCachee ? <div className="n-mail-filtre" data-v2-mail-filtre="">
+          <span>{natureCachee ? MOT_NATURE[natureActive] : tr('journee.verifier')}</span>
           <Bouton variante="texte" onClick={() => { setRubrique(''); setNonLus(false); setAVerif(false); setTri(''); setOuvert(''); }}>{tr('v2.mail.tout')}</Bouton>
         </div> : null}
         {tete}

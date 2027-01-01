@@ -161,7 +161,7 @@ export default {
   "pp17.ag.changer": "Changer le lien",
   "pp17.ag.couper.titre": "Couper le lien ?",
   "pp17.ag.couper.desc": "Ton agenda ne recevra plus tes échéances.",
-  "pp17.ag.note": "Rien d’autre : ni titre d’annonce, ni acheteur, ni montant.",
+  "pp17.ag.note": "Jamais le titre, l’acheteur ni le montant.",
   "pp17.reessayer": "Réessayer",
   "pp17.ag.ajouter": "Ajouter à mon agenda",
   "pp17.ag.google": "Google Agenda",
