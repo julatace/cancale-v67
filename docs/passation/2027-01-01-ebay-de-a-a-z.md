@@ -60,9 +60,31 @@ Les pages urssaf, impots, service-public et eBay sont bloquées par le réseau d
 - Nom du champ du prélèvement dans l'API Finances d'eBay.
 - Date : VRM prend le jour du paiement de l'acheteur, eBay prélève au versement. Les deux peuvent tomber dans deux mois différents.
 
-## Bancs rouges avant ce travail, identiques sur la base
-Repères périmés, réparés ici : `ebay-seul-parcours` (reste : l'onglet eBay se montre avant que le compte soit relié ; voulu ou non, à dire),
-`argent-par-site` (la date de publication manquait au jeu).
-Non triés : `ebay-argent-vente`, `ebay-apres-vente-ecran`, `ebay-apres-vente-journee`, `ebay-connexion-belle`, `ebay-colis`, `ebay-comptes`,
-`international-ebay`, `suivi-urssaf` (1512), `facture-vente-pro`, `ebay-litiges-24dec`, `ebay-chiffres`, `frais-carte`, `declarer-guide` (1512, style),
-`essentiel-leger`, `tva-marge`. Un rouge ancien peut cacher un vrai défaut : ces écrans ne sont pas prouvés.
+## Suite (branche `claude/v25-ebay-ecrans`) : les écrans prouvés, les 15 bancs rouges triés
+Vendeur inventé, 390 et 1512 px, captures regardées : banc `ebay-apres-vente-vendeur` (colis, retours, litiges, TVA sur marge), total compté à la main.
+
+**Défauts d'app, corrigés** (chaque contrôle rouge sur la version d'avant, vert après) :
+| défaut | preuve |
+|---|---|
+| Facture, TVA sur marge, notification, statistiques : le prix d'une vente eBay **avant** la remise du vendeur (TVA 18,33 € au lieu de 15,00 €). Règle commune `src/ebay/prixLigne.js` ; remise pas attribuable ⇒ « pas su » | `audit-ebay-prix-remise --mutation` |
+| TVA sur marge : sur aucun écran du téléphone | `ebay-apres-vente-vendeur` T |
+| Un retour livré disait encore « En route », et comptait en route | même banc, R |
+| À l'ordinateur, « Le premier part avant le 12 » alors qu'un colis était en retard | même banc, E |
+| « Bon de retour » d'une vente Pro (demande du 11 nov.) : plus visible nulle part ; remis dans la fiche de la vente | `facture-vente-pro` |
+| Fiche d'une vente eBay : douane, point relais, étiquette, authentificateur absents | `ebay-colis`, `international-ebay` |
+| Publier sur eBay : un prix tapé était redemandé ; le récapitulatif perdait le N° | `ebay-comptes` |
+| « Relier » coupé en trois lignes au téléphone | `ebay-comptes` |
+| À 9,99 €, l'aperçu de SA règle de N° restait « pas su » et menait à un écran fermé | `essentiel-leger` |
+
+**Bancs périmés, portés sur la décision en vigueur (citée dans le banc)** : `tva-marge`, `ebay-chiffres`, `ebay-apres-vente-journee`, `ebay-apres-vente-ecran`,
+`ebay-seul-parcours`, `ebay-connexion-belle`, `ebay-argent-vente`, `ebay-litiges-24dec`, `suivi-urssaf`, `declarer-guide`, `frais-carte`.
+
+**L'onglet eBay avant la liaison** : pas un défaut. Deux décisions plus récentes que « site prouvé » (23 déc.) : 24 déc., la barre suit les sites de
+l'offre lue ; 27 déc., le propriétaire voit eBay dès qu'il lui est ouvert (`src/navigation/espaces.js`, `sitesBarreOffre`). Un client sans offre lue
+ni compte relié ne voit pas d'onglet eBay (contrôle P0).
+
+**À savoir** :
+- La définition du prix après remise (`discountedLineItemCost`) n'a pas pu être relue chez eBay (site bloqué d'ici) ; l'app l'appliquait déjà au bénéfice.
+- L'onglet « À expédier 3 » compte aussi la commande à annuler, la tête dit « 2 à expédier » : laissé tel quel, à trancher.
+- TVA sur marge d'une vente envoyée hors de l'Union européenne : VRM la compte comme les autres. Pas vérifié sur une source officielle.
+- `scripts/bancs/ebay-parcours.mjs` s'arrête sur `relireCommandesCompte` absent de son bac à sable : banc ancien, hors des 15, pas réparé.
