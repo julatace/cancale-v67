@@ -65,7 +65,8 @@ const etat = (pg) => pg.evaluate((autres) => {
     ecran: document.querySelector('#vrm-contenu')?.dataset.ecran || '',
     onglet: document.querySelector('[data-vn-onglet]')?.getAttribute('data-vn-onglet') || '',
     // L'espace montré : la barre (ou la colonne) porte les onglets du site — jamais ceux d'un autre site, jamais l'écran d'eBay.
-    espaceVinted: v('[data-espace-onglet][data-espace-site="vinted"]').length > 0,
+    espaceVinted: v('[data-espace-onglet][data-espace-site="vinted"]').length > 0 || document.documentElement.getAttribute('data-vrm-espace') === 'vinted'   // (1er janv.) la fiche plein écran cache la barre (téléphone : l'espace est posé sur la racine ; ordinateur : la colonne reste dessinée, inerte sous la feuille)
+      || (!!document.querySelector('[inert] [data-espace-onglet], [data-espace-onglet][inert], [aria-hidden="true"] [data-espace-onglet]') && [...document.querySelectorAll('[data-espace-onglet][data-espace-site="vinted"]')].some((e) => e.getClientRects().length)),
     espaceAutre: v('[data-espace-onglet][data-espace-site]').map((e) => e.getAttribute('data-espace-site')).filter((s) => s !== 'vinted'),
     ebayEcran: v('[data-espace-ebay], section.vrm-tache[data-tache-site="ebay"], section.vrm-tache[data-tache-site="leboncoin"]').length,
     rang: v('[data-vn-rang]').length, route: v('[data-vn-route]').length, autre: v('[data-vq-autre]').length,
@@ -76,7 +77,7 @@ const etat = (pg) => pg.evaluate((autres) => {
     ouverts: (window.__bancOuverts || []).slice(),
   };
 }, AUTRES_SITES);
-const cliquer = (pg, sel) => pg.evaluate((s) => { const e = [...document.querySelectorAll(s)].find((x) => x.getClientRects().length && !x.closest('[hidden],[inert]')); if (!e) return null; e.scrollIntoView({ block: 'center' }); e.click(); return { n: e.getAttribute('data-colis-onglet-n'), texte: (e.textContent || '').replace(/\s+/g, ' ').trim() }; }, sel);
+const cliquer = (pg, sel) => pg.evaluate((s) => { const e = [...document.querySelectorAll(s)].find((x) => x.getClientRects().length && !x.closest('[hidden],[inert]')); if (!e) return null; e.scrollIntoView({ block: 'center' }); (e.querySelector(':scope > .n-rangee-corps, :scope > .n-v3-ligne-corps') || e).click(); /* une Rangee porte ses data-* dehors, son bouton dedans */ return { n: e.getAttribute('data-colis-onglet-n'), texte: (e.textContent || '').replace(/\s+/g, ' ').trim() }; }, sel);
 // Un geste « pendant » se juge sur son résultat, jamais sur un délai fixe (§6.5) : on attend (10 s au plus) qu'une feuille ou un volet soit là.
 const attendreOuvert = (pg) => pg.waitForFunction(() => [...document.querySelectorAll('.n-feuille, [role="dialog"], [aria-modal="true"], #vrm-contenu [aria-current=page], #vrm-contenu [aria-current=true], [data-vn-v4-fiche], [data-fiche-vente]')].some((e) => { const b = e.getBoundingClientRect(); return b.width > 40 && b.height > 40 && !e.closest('[hidden],[inert]'); }), null, { timeout: 10000 }).catch(() => {});
 const fermerFeuilles = async (pg) => { for (let i = 0; i < 3; i++) { if (!(await B.feuilleOuverte(pg))) return; await pg.keyboard.press('Escape'); await pg.waitForTimeout(500); } };
@@ -145,7 +146,7 @@ async function ventes(pg, ICI, vue) {
 
   // C4 · « Autres en cours » (sous En route) : SA fiche dans Toutes, toujours dans l'espace.
   await cliquer(pg, '[data-vq-case="route"]'); await pg.waitForTimeout(1800);
-  const a1 = await pg.evaluate(() => { const e = [...document.querySelectorAll('[data-vq-autre]')].find((x) => x.getClientRects().length); if (!e) return null; e.click(); return e.getAttribute('data-vq-autre'); });
+  const a1 = await pg.evaluate(() => { const e = [...document.querySelectorAll('[data-vq-autre]')].find((x) => x.getClientRects().length); if (!e) return null; (e.querySelector(':scope > .n-rangee-corps, :scope > .n-v3-ligne-corps') || e).click(); return e.getAttribute('data-vq-autre'); });
   if (a1) {
     await attendreOuvert(pg); await pg.waitForTimeout(600);
     const ea = await etat(pg);

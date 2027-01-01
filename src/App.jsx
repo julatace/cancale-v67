@@ -21073,7 +21073,9 @@ function BlocNumerosPerimes() {
   // La version a-t-elle été RELUE depuis le refus ? Sinon on ne sait pas encore
   // pourquoi la base a refusé : titre neutre (jamais « un autre appareil » au hasard).
   const relue = !refus || refus.code === 'version' || (ver.at || 0) >= refus.at;
-  const remise = ver.nuage != null && ver.nuage !== versionNumerotation();
+  // (1er janv.) `perime` = la version relue DIFFÉRAIT de celle de l'écran : c'est une remise à zéro, même si la copie locale du marqueur a
+  // été rafraîchie depuis (le titre disait alors « un autre appareil vient de donner des numéros »).
+  const remise = ver.etat === 'perime' || (ver.nuage != null && ver.nuage !== versionNumerotation());
   // (5 nov., revue) Posé dans document.body : rendu DANS <main>, il héritait des
   // règles de largeur des écrans d'ordinateur (1360 px centrés) et laissait la
   // colonne de navigation visible et touchable à gauche (« Ven », « Gér », « VI »

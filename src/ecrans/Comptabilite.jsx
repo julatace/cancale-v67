@@ -188,6 +188,7 @@ import { FRAICHEUR_ACHATS_J } from '../fraicheurPublie.js';
 import { venduesParMail, annonceDeVente, LIENS_VENTE_MAIL } from '../venteMailAnnonce.js';   // (2 déc.) plus de « Relier à l'annonce » : le lien vente ↔ annonce est AUTOMATIQUE (identité)
 import { ventesPasRelues, publierPasRelues } from '../ventes/ventesPasRelues.js';   // (11 déc., urgence ventes)
 import NoteVentesPasRelues from '../ventes/NoteVentesPasRelues.jsx';
+import { useCaptures } from '../heureDonnees.js';
 import { avecVentesEmail, gesteVenteEmail, STATUT_VENTE_EMAIL, groupesVentesEmailEnTete, statutVentesEmail, PREFIXE_SANS_TX } from '../venteEmailFraiche.js';
 import { TAMPONS as TAMPONS_IMPR } from '../impression/thermique.js';
 import { TAILLES_TAMPON, avecChoix, aEcrire, resoudreTampon, avecPlace, skuVeutDescription, avecEtiquetage } from '../impression/tampons.js';
@@ -11718,11 +11719,12 @@ function Comptabilite({ besoins = null, filtreNatif = null, accounts, only, gara
   // (11 déc., urgence ventes) LES COMPTES DONT LA LISTE DES VENTES EST PROUVÉE EN RETARD (src/ventes/ventesPasRelues.js) : une vente
   // reçue par e-mail après sa dernière lecture, ou ses annonces relues plus d'une heure après elle. Ventes et « Dernières ventes »
   // le disent (« Ventes de … lues le … · ouvre Mes ventes ») : une ancienne lecture ne passe jamais pour à jour.
+  const capturesLues = useCaptures('ventes', 'annonces');   // (1er janv.) les dates de lecture arrivent APRÈS les listes de l'appareil
   const ventesPasReluesL = useMemo(() => { const l = ventesPasRelues({ comptes: accounts, lectures: lecturesVentesVinted(accounts),
     annonces: Object.fromEntries((accounts || []).map((a) => { const u = String((a && a.vinted_user_id) || ''); const t = u ? _harvestSeen[`${u}_listings`] : NaN; return [u, Number.isFinite(t) ? t : null]; })),
     ventesEmail, ecarte: acctOff, nomDe: accNameOf }); publierPasRelues(l, { silencieux: true }); return l; },
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  [accounts, ventesEmail, sales.items, listings.items, hiddenAccts, panelAcctOff]);
+  [accounts, ventesEmail, sales.items, listings.items, hiddenAccts, panelAcctOff, capturesLues]);
   useEffect(() => { publierPasRelues(ventesPasReluesL); }, [ventesPasReluesL]);   // (11 déc.) le robot ne redit pas ces comptes
 
   // ⚠️ `entryByTitle` / `entryKeyByTitle` ont été SUPPRIMÉS : ils rendaient la
