@@ -71,14 +71,14 @@
     html:root:root:root body .vrm-main [data-v4-sans-compte] > .n-colonnes-tb { padding-inline: 16px !important; }
     html:root:root:root body .vrm-main .n-groupe-carte:has(> [data-adist-comptes-vide]) { padding: 0 !important; background: var(--n-carte) !important; }
     html:root:root:root body .vrm-main [data-adist-comptes-vide] { border: 0 !important; }
-    html:root:root:root body .vrm-main .vrm-market-space:has(.vrm-noacc) .vrm-message-workspace:has([data-fils-vide]) { height: auto !important; min-height: 0 !important; margin: 0 !important; }
-    html:root:root:root body .vrm-main .vrm-market-space:has(.vrm-noacc) .vrm-inbox-column:has([data-fils-vide]) { border: 0 !important; height: auto !important; min-height: 0 !important; }
-    html:root:root:root body .vrm-main .vrm-market-space:has(.vrm-noacc) .vrm-inbox-column [data-fils-pas-lus] { padding-inline: 0 !important; }
+    html:root:root:root body .vrm-main .vrm-market-space[data-vrm-d151] .vrm-message-workspace:has([data-fils-vide]) { height: auto !important; min-height: 0 !important; margin: 0 !important; }
+    html:root:root:root body .vrm-main .vrm-market-space[data-vrm-d151] .vrm-inbox-column:has([data-fils-vide]) { border: 0 !important; height: auto !important; min-height: 0 !important; }
+    html:root:root:root body .vrm-main .vrm-market-space[data-vrm-d151] .vrm-inbox-column [data-fils-pas-lus] { padding-inline: 0 !important; }
     /* Stock : la recherche 6 px plus bas que « Meubles · Articles ». Extension : « Détails » partait seul dans la 2e colonne. */
     html:root:root:root body .vrm-main .ro-outils > .sr-cherche-ligne { margin-top: 0 !important; }
     html:root:root:root body .vrm-main [data-ecran-extension][data-br-global="afaire"] { columns: auto !important; }
     html:root:root:root body .vrm-main [data-ecran-extension][data-br-global="afaire"] > :not(h1) { max-width: 960px !important; }
-    html:root:root:root body .vrm-main .vrm-market-space:has(.vrm-noacc) .vrm-chat-empty { display: none !important; }
+    html:root:root:root body .vrm-main .vrm-market-space[data-vrm-d151] .vrm-chat-empty { display: none !important; }
     /* Déclarer : les deux aides au doigt large touchaient la rangée ou l'option du dessus. */
     html:root body .vrm-main [data-recap-imprimer-note] { margin-top: 20px !important; }
     html:root body .vrm-main [data-statut-carte] .vrm-statut-grille { margin-bottom: 20px !important; }
