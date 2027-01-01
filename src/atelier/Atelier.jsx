@@ -558,7 +558,7 @@ export default function AtelierVente({ M, ouverte, onFermer, depart = null }) {
   const ordinateur = useOrdinateur();
   const [etape, setEtape] = React.useState('photos');
   const [photos, setPhotos] = React.useState([]);          // [{ cle, source, apercu, etat, img, empreinte, heure, signature }]
-  const refPhotos = React.useRef([]); refPhotos.current = photos;
+  const refPhotos = React.useRef([]);          // fait foi, posé avec chaque `setPhotos` ; jamais recopié pendant un rendu (Studio.jsx `refPrises`)
   const [choisie, setChoisie] = React.useState('');
   const [importer, setImporter] = React.useState(false);
   const [cree, setCree] = React.useState(null);              // { fiche, numero, finales, marquees }
@@ -697,7 +697,7 @@ export default function AtelierVente({ M, ouverte, onFermer, depart = null }) {
     return () => clearTimeout(t);
   }, [ouverte, etape, champVise]);
 
-  const ranger = (de, vers) => setPhotos((o) => { const l = o.slice(); const [x] = l.splice(de, 1); l.splice(vers, 0, x); refPhotos.current = l; return l; });
+  const ranger = (de, vers) => { const l = refPhotos.current.slice(); const [x] = l.splice(de, 1); if (!x) return; l.splice(vers, 0, x); refPhotos.current = l; setPhotos(l); };
   // (10 déc., plus-photos) Une photo ratée se relance d'un toucher ; « Reprendre » remplace la photo montrée À SA PLACE (même rang,
   // la couverture reste la couverture). Rien n'est écrit : la mise au format reste en mémoire, comme à l'ajout.
   const reessayer = (cle) => {
@@ -713,7 +713,7 @@ export default function AtelierVente({ M, ouverte, onFermer, depart = null }) {
     refPhotos.current = refPhotos.current.map((x) => (x.cle === cle ? neuve : x)); setPhotos(refPhotos.current);
     setChoisie(neuve.cle); file.current.push(neuve.cle); analyser();
   };
-  const retirer = (cle) => setPhotos((o) => { const l = o.filter((p) => p.cle !== cle); refPhotos.current = l; if (choisie === cle) setChoisie(l[0] ? l[0].cle : ''); return l; });
+  const retirer = (cle) => { const l = refPhotos.current.filter((p) => p.cle !== cle); refPhotos.current = l; setPhotos(l); if (choisie === cle) setChoisie(l[0] ? l[0].cle : ''); };
 
   // « Enregistrer » (11 déc., studio-photo-11dec) : la feuille (N° par VRM ou par lui, note facultative), puis SON geste réserve
   // le N° (ou pose le sien), pose le filigrane photo par photo — la GRAVURE suit chaque vraie pose — et range le dossier.

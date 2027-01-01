@@ -59,7 +59,9 @@ export function Viseur({ ouvert, etiquette, depart = null, reste = Infinity, onP
   const [etat, setEtat] = React.useState(directPossible ? 'demande' : 'absente');      // demande · pret · refus · absente · erreur
   const [image, setImage] = React.useState(false);              // la première image STABLE est là (src/imageStable.js) : d'une seule taille
   const [prises, setPrises] = React.useState(() => (Array.isArray(depart) ? depart.map((p) => ({ cle: p.cle, blob: p.blob, url: URL.createObjectURL(p.blob) })) : []));
-  const refPrises = React.useRef(prises); refPrises.current = prises;
+  // ⚠️ (31 déc., vu sous WebKit, le moteur de l'iPhone) LA LISTE FAIT FOI ICI, jamais recopiée de l'état pendant un rendu : un toucher du
+  // déclencheur rend l'écran AVANT la photo qui vient d'arriver (React sert le doigt d'abord) ; recopiée, la liste d'avant l'effaçait (12 touchers, 8 photos).
+  const refPrises = React.useRef(prises);
   const [eclairage, setEclairage] = React.useState(null);       // null | { type: 'flash'|'torche', auto }
   const [flash, setFlash] = React.useState('off');              // 'auto' | 'flash' | 'off'
   const [face, setFace] = React.useState('environment');

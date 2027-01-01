@@ -29,6 +29,7 @@ const dit = (ok, quoi, d) => { if (ok) { verts++; if (!PROUVE) console.log('  �
 const MUTATIONS = {
   'une-prise-perdue': ['src/atelier/Studio.jsx', 'refPrises.current = l; setPrises(l);\n    if (onPrise) onPrise(rendre(l));\n    if (reste === 1)', 'refPrises.current = l.length > 6 ? l.slice(0, 6) : l; setPrises(refPrises.current);\n    if (onPrise) onPrise(rendre(l));\n    if (reste === 1)'],
   'image-montree-trop-tot': ['src/imageStable.js', 'if (n >= images && t - depuis >= duree && (t - premiere >= ATTENTE_VRAIE_MS || !provisoire(video, w, h))) dire(true);', 'dire(true);'],
+  'liste-recopiee': ['src/atelier/Studio.jsx', '  const refPrises = React.useRef(prises);', '  const refPrises = React.useRef(prises); refPrises.current = prises.slice(0, Math.max(0, prises.length - (prises.length > 4 ? 1 : 0)));'],
   'terminer-sans-attendre': ['src/atelier/Studio.jsx', "const terminer = () => { refFile.current.then(() => {", "const terminer = () => { Promise.resolve().then(() => {"],
   'prises-pas-gardees': ['src/atelier/reprise.js', 'if (!deja.has(p.cle)) s.put(p.blob', 'if (false) s.put(p.blob'],
   'bande-pleine-taille': ['src/atelier/miniature.jsx', 'export const COTE_MINI = 240;', 'export const COTE_MINI = 4000;'],
@@ -39,7 +40,7 @@ const MUTATIONS = {
   'telephone-sans-camera': ['src/atelier/camera.js', 'export const cameraDirectPossible = () => { try', 'export const cameraDirectPossible = () => { if (cameraNative()) return false; try'],
 };
 // Le scénario qui doit voir chaque mutation.
-const OU = { 'decodage-sans-delai': 'H', 'une-prise-perdue': 'A', 'image-montree-trop-tot': 'B', 'terminer-sans-attendre': 'A', 'prises-pas-gardees': 'D', 'bande-pleine-taille': 'E', 'appareil-du-telephone': 'E', 'piste-vivante': 'U', 'photo-unique-native': 'U', 'telephone-sans-camera': 'B' };
+const OU = { 'liste-recopiee': 'A', 'decodage-sans-delai': 'H', 'une-prise-perdue': 'A', 'image-montree-trop-tot': 'B', 'terminer-sans-attendre': 'A', 'prises-pas-gardees': 'D', 'bande-pleine-taille': 'E', 'appareil-du-telephone': 'E', 'piste-vivante': 'U', 'photo-unique-native': 'U', 'telephone-sans-camera': 'B' };
 function construire(mutation) {
   const m = fs.readFileSync(path.join(RACINE, 'src', 'App.jsx'), 'utf8').match(/const ICON_PATHS = \{[\s\S]*?\n\};/);
   const gen = path.join(DOSSIER, 'icones.gen.jsx'); fs.writeFileSync(gen, "import React from 'react';\nexport " + m[0] + '\n');
@@ -125,7 +126,7 @@ async function jouer(nav, quoi = 'AUHBDE') {
     await p.evaluate(() => { const b = document.querySelector('[data-stu-declencheur]'); if (b) b.click(); }); await p.waitForSelector('[data-stu-viseur]', { state: 'detached', timeout: 45000 }).catch(() => {});
     await p.evaluate(() => { const b = document.querySelector('[data-stu-terminer]'); if (b) b.click(); }); await p.waitForSelector('[data-stu-viseur]', { state: 'detached', timeout: 6000 }).catch(() => {}); await p.waitForTimeout(300);
     const ap = await p.evaluate(() => [...document.querySelectorAll('[data-atv-photo]')].map((x) => x.getAttribute('data-atv-photo')));
-    dit(ap.length === 13 && ap.every((x, i) => (i === 1 ? x !== av[1] : x === av[i])), 'G « Reprendre » remplace la photo à sa place, les autres ne bougent pas', { av, ap });
+    dit(ap.length === 13 && ap.every((x, i) => (i === 1 ? x !== av[1] : x === av[i])), 'G « Reprendre » remplace la photo à sa place, les autres ne bougent pas', { av, ap, v: await V(p), importe: await p.evaluate(() => document.querySelectorAll('[data-atv-reprendre]').length) });
     dit(!p.erreurs.length, 'A aucune erreur de page', p.erreurs); await ctx.close();
   }
   if (quoi.includes('U')) { // U

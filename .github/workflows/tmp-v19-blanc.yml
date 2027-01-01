@@ -16,4 +16,4 @@ jobs:
           cache: npm
       - run: npm ci
       - run: bash scripts/ci-installer-navigateurs.sh webkit
-      - run: NAVIGATEUR=webkit SCENES=A DETAIL=1 timeout 400 node scripts/bancs/appareil-suite.cjs
+      - run: NAVIGATEUR=webkit timeout 900 node scripts/bancs/appareil-suite.cjs

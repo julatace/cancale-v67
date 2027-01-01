@@ -39,7 +39,7 @@ export function Appareil({ ouvert, onFermer, onTerminer, reste = Infinity }) {
   const [flash, setFlash] = React.useState(0);
   const refVideo = React.useRef(null), refFlux = React.useRef(null), refBoite = React.useRef(null), refDeclencheur = React.useRef(null), refBande = React.useRef(null);
   const enVol = React.useRef(0);                         // prises dont le JPEG n'est pas encore rendu (le plafond les compte)
-  const refPrises = useDernier(prises);
+  const refPrises = React.useRef(prises);                // la liste fait foi ICI, jamais recopiée de l'état pendant un rendu (src/atelier/Studio.jsx dit pourquoi)
   const [essai, setEssai] = React.useState(0);
 
   React.useEffect(() => {
@@ -75,7 +75,7 @@ export function Appareil({ ouvert, onFermer, onTerminer, reste = Infinity }) {
 
   // Les aperçus de la bande sont libérés au démontage (les Blob restent : ils sont rendus à l'écran qui les traite).
   React.useEffect(() => () => { for (const p of refPrises.current) { try { URL.revokeObjectURL(p.url); } catch (_) {} } }, []); // eslint-disable-line react-hooks/exhaustive-deps
-  React.useEffect(() => { if (!ouvert) { for (const p of refPrises.current) { try { URL.revokeObjectURL(p.url); } catch (_) {} } setPrises([]); enVol.current = 0; } }, [ouvert]); // eslint-disable-line react-hooks/exhaustive-deps
+  React.useEffect(() => { if (!ouvert) { for (const p of refPrises.current) { try { URL.revokeObjectURL(p.url); } catch (_) {} } refPrises.current = []; setPrises([]); enVol.current = 0; } }, [ouvert]); // eslint-disable-line react-hooks/exhaustive-deps
   React.useEffect(() => { if (ouvert && monte) { const d = refDeclencheur.current || refBoite.current; if (d) { try { d.focus({ preventScroll: true }); } catch (_) {} } } }, [ouvert, monte, etat]);
   React.useEffect(() => { const b = refBande.current; if (b) b.scrollTo({ left: b.scrollWidth, behavior: mouvementReduit() ? 'auto' : 'smooth' }); }, [prises.length]);
 
