@@ -148,7 +148,6 @@
 /* <c9-29> */ `
   .carte button[data-offres-vitrine].vt6-l { all: unset; grid-column: 1 / -1; box-sizing: border-box; cursor: pointer; display: flex; align-items: center; gap: 12px; width: calc(100% - 32px); max-width: 560px; min-height: 60px; margin: 0 16px 16px; padding: 10px 12px;
     border-radius: 14px; background: var(--vf-carte); color: var(--vf-encre); box-shadow: inset 0 0 0 1px rgba(45,212,191,.32); font: 15px/1.35 -apple-system, Inter, system-ui, sans-serif; transition: box-shadow 160ms ease-out, transform 90ms ease-out; }
-  .carte .mz > button[data-offres-vitrine].vt6-l { width: 100%; max-width: none; margin: 0; }
   .carte button[data-offres-vitrine].vt6-l:hover { box-shadow: inset 0 0 0 1px rgba(45,212,191,.6), 0 0 18px rgba(45,212,191,.12); }
   .carte button[data-offres-vitrine].vt6-l:active { filter: brightness(.94); }`,
 /* <c9-30> */ `
@@ -1322,8 +1321,13 @@
   .vx6 [data-auto-groupe-page] .au6-d :is([data-rp-detail], [data-rr-detail], [data-bm-detail]) > .note5 { margin: 14px 16px !important; padding: 14px 16px !important; border: 1px solid color-mix(in srgb, var(--n-encre) 9%, transparent) !important; border-radius: 14px !important; }}`,
 /* <c9-106> */ `@layer vrm-ordi {
   .vx6 .aa9 :is(.ac9-st, .ac9-h, h4, h3) { padding-left: 0 !important; margin-left: 0 !important; }}`,
-/* <c9-107> */ `/* (1er janv. 2027) les sous-pages ont la MÊME tête que les pages (titre et compte, puis « Mis à jour ») : l'ancienne tête à une ligne
-   laissait la pastille du compte et celle du jour écraser le titre. */`,
+/* <c9-107> */ `
+  /* (1er janv. 2027) Les sous-pages ont la MÊME tête que les pages (titre et compte, puis « Mis à jour ») : l'ancienne tête à une ligne
+     laissait la pastille du compte et celle du jour écraser le titre. 16 px : le plus long des titres tient en entier à 390. */
+  @media (max-width: 760px) { .carte[data-grand] .vx6[data-sous9] .tete6.tete6 > h1 { font-size: 16px !important; letter-spacing: -.01em; } }`,
+/* <c9-108> */ `
+  /* (1er janv. 2027) la carte « Avec … » de l'Accueil est aussi large que les autres. */
+  .carte .mz > button[data-offres-vitrine].vt6-l { width: 100%; max-width: none; margin: 0; }`,
 /* <c9-109> */ `
   @layer vrm-ordi { @media (min-width: 761px) {
     .vx6:not([data-tel10]) .fav6-table .ph6 { display: block !important; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 400 13.5px/20px var(--n-police) !important; color: var(--ro-t2) !important; }

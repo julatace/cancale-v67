@@ -128,11 +128,11 @@ async function calme(pg, max = 3500) {
 
 // Un monde neuf : le fond, la page, le panneau ouvert ; `chemin` = les touchers qui mènent à l'écran.
 // Le fond (vm) est fait UNE fois : chaque monde neuf repart de SON stockage de départ (une écriture d'un toucher ne fuit pas au suivant).
-let FOND = null, STOCK0 = null, ABO = null;
+let FOND = null, STOCK0 = null, LIGNES0 = null, ABO = null;
 async function monde(nav, chemin) {
   if (!ABO && process.argv.includes('--donnees')) ABO = await require('./ext-tour-complet.cjs').vrmDe('plein');
-  if (!FOND) { FOND = await P.monde({ ...(process.argv.includes('--donnees') ? { lignes: require('./ext-tour-complet.cjs').lignesDe('plein', Date.now()), vrm: async (q) => (q.mode === 'abonnement' ? ABO : FOND ? FOND.sv.vrm(q) : null) } : {}), store: { vrmChoixComptes: { [P.UID]: { choix: 'oui', login: 'shop_sophie', at: Date.now() - P.J } } } }); STOCK0 = JSON.stringify(FOND.f.store); }
-  else { const st = FOND.f.store; for (const k of Object.keys(st)) delete st[k]; Object.assign(st, JSON.parse(STOCK0)); }
+  if (!FOND) { FOND = await P.monde({ ...(process.argv.includes('--donnees') ? { lignes: require('./ext-tour-complet.cjs').lignesDe('plein', Date.now()), vrm: async (q) => (q.mode === 'abonnement' ? ABO : FOND ? FOND.sv.vrm(q) : null) } : {}), store: { vrmChoixComptes: { [P.UID]: { choix: 'oui', login: 'shop_sophie', at: Date.now() - P.J } } } }); STOCK0 = JSON.stringify(FOND.f.store); LIGNES0 = JSON.stringify(FOND.base.lignes); }
+  else { const st = FOND.f.store; for (const k of Object.keys(st)) delete st[k]; Object.assign(st, JSON.parse(STOCK0)); const L = FOND.base.lignes; for (const k of Object.keys(L)) delete L[k]; Object.assign(L, JSON.parse(LIGNES0)); }   // la base aussi (une déclaration annulée ne fuit pas au suivant)
   const m = FOND;
   const t = await P.ouvrir(nav, m, MOBILE ? { largeur: 390, hauteur: 844, mobile: true, orion: !process.argv.includes('--complet'), complet: true } : { largeur: TAILLE, hauteur: 900, complet: true });
   for (const a of DESTRUCTIF) t.forcer[a] = ARRET;
