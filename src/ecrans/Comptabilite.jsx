@@ -769,7 +769,6 @@ import { motifDeLApercu, alerteArnaque } from "../antiArnaque.js";
 import { variantesLues } from "../variantesMessage.js";
 // ⟦← App.jsx #117⟧   // (11 nov.) stockage protégé (Safari privé, quota)
 import { creerMagasinPartage } from "../magasinPartage.js";
-import { garderIdentites } from "../identites.js";
 // ⟦← App.jsx #118⟧
 import { fusionnerVersements, garderDatesConnues } from "../versementsConnus.js";
 // (11 déc., demarrage-30ko) src/collerPrixAchat.js (et ce qu'il tire : la recherche, la lecture d'un fichier d'achats) arrive avec
@@ -6950,7 +6949,7 @@ const _CACHE_V = 3;
 // Les règles de `loadOrders` ne changent pas (échecs nommés, relecture discrète qui garde ce
 // qu'on montrait d'un compte raté, seule la lecture la plus récente écrit — désormais pour TOUS
 // les moteurs). `_commandesLuesA` : l'heure de la dernière lecture finie, par sorte.
-const _magasinCommandes = creerMagasinPartage({ garder: garderIdentites });
+const _magasinCommandes = creerMagasinPartage();
 const _commandesLuesA = {};
 const cleMagasinCommandes = (type) => `${type}|${(AUTH.user && AUTH.user.id) || ''}`;
 const useEtatPartage = (magasin, cle, init) => {
