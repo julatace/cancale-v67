@@ -15,7 +15,7 @@ const TB = require('./tous-boutons.cjs');
         await pg.goto(`http://localhost:${TB.PORT}/?tab=${tab}`,{waitUntil:'domcontentloaded'});
         await TB.attendreCoque(pg);
         if(process.env.BUREAU_MUTATION==='fil-etroit') await pg.addStyleTag({content:'html body .vrm-message-workspace{grid-template-columns:300px minmax(0,1fr) 280px!important}html body .vrm-message-workspace>.vrm-msg-fiche{display:flex!important}'});
-        if(process.env.BUREAU_MUTATION==='journee-etroite') await pg.addStyleTag({content:'html body .vrm-main [data-v3-journee]{max-width:700px!important}'});
+        if(process.env.BUREAU_MUTATION==='journee-etroite') await pg.waitForSelector('[data-v3-journee]').then((e)=>e.evaluate((x)=>x.style.setProperty('width','700px','important')));
         if(process.env.BUREAU_MUTATION==='geste-sur-chiffre') await pg.addStyleTag({content:'html body .vrm-main [data-v2-geste-jour]{position:relative!important;left:-700px!important}'});
         await pg.waitForTimeout(450);
         const box = await pg.evaluate(() => {
