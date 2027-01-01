@@ -57,6 +57,6 @@ const fermer = async (pg) => { const p = await pg.evaluate(() => { const c = [..
     const v = await pg.evaluate(() => window.__vus), lv = Object.keys(v).filter((x) => b[x] != null && Math.abs(v[x] - b[x]) > 24).map((x) => ({ t: x.slice(0, 26), de: v[x], a: b[x] }));
     dit(!lv.length, `S2 ${t} : l'écran déjà montré bouge encore`, lv.slice(0, 8));
     const communs = Object.keys(a).filter((x) => a[x] != null && b[x] != null), l = communs.filter((x) => Math.abs(a[x] - b[x]) > 24).map((x) => ({ t: x.slice(0, 26), de: a[x], a: b[x] }));
-    dit(!l.length, `S1 ${t} : ce qui était lisible saute`, l.slice(0, 8)); console.log(`   ${t} : ${communs.length} textes comparés sur ${Object.keys(a).length}`); await pg.context().close(); }
+    dit(!l.length, `S1 ${t} : ce qui était lisible saute`, l.slice(0, 8)); console.log(`   ${t} : ${communs.length} textes comparés sur ${Object.keys(a).length} · écran vrai : ${Object.keys(v).filter((x) => b[x] != null).length} suivis`); await pg.context().close(); }
   await nav.close(); P.srv.close(); console.log(`\n${ko ? '✗' : '✅'} banc iphone-ressenti (${NAVIGATEUR}) : ${ok} vert(s), ${ko} rouge(s)`); process.exit(ko ? 1 : 0);
 })().catch((e) => { console.error(e); process.exit(2); });

@@ -140,13 +140,16 @@ const ouvrirToutVaBien = () => { poserOuverte(false); try { window.dispatchEvent
 // (1er janv. 2027, iphone) Sur Favoris, la ligne n'est en tête que s'il y a une alerte : elle arrivait une fois l'écran montré et le poussait de
 // 54 px. Il y en avait une à la dernière visite (cet appareil) ⇒ sa place est tenue dès l'ouverture, quatre secondes au plus.
 const CLE_ALERTE_FAV = 'vrm_place_favoris-alerte';
-export function PlaceAlerteFavoris() {
+function usePlaceAlerte() {
   const n = React.useSyncExternalStore(sAbonner, nombreAlertes, () => 0);
   const [tenue, setTenue] = React.useState(() => { try { return localStorage.getItem(CLE_ALERTE_FAV) === '1'; } catch (_) { return false; } });
   const noter = (v) => { try { if (localStorage.getItem(CLE_ALERTE_FAV) !== v) localStorage.setItem(CLE_ALERTE_FAV, v); } catch (_) { /* rien gardé */ } };
   React.useEffect(() => { if (n > 0) { noter('1'); setTenue(false); return undefined; } const t = setTimeout(() => { noter('0'); setTenue(false); }, 4000); return () => clearTimeout(t); }, [n]);
-  return tenue && !n ? <div className="vfi-place-alerte" aria-hidden="true"><span className="n-os"/></div> : null;
+  return tenue && !n;
 }
+export function PlaceAlerteFavoris() { return usePlaceAlerte() ? <div className="vfi-place-alerte" aria-hidden="true"><span className="n-os"/></div> : null; }
+// La même ligne au pied de Favoris : elle se tait tant que l'alerte attendue en tête n'est pas arrivée (sinon elle part et la suite remonte).
+export function LigneAlertesPied({ Icon = null }) { return usePlaceAlerte() ? null : <LigneAlertes Icon={Icon}/>; }
 export function LigneAlertes({ Icon = null }) {
   const n = React.useSyncExternalStore(sAbonner, nombreAlertes, () => 0);
   const pub = useARegler();
