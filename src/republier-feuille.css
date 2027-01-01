@@ -86,7 +86,7 @@ html body .rg2-feuille button.rg2-tuile-b {
   touch-action: manipulation; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; cursor: pointer;
 }
 .rg2-ap-calque { position: absolute; inset: 0; display: block; overflow: hidden; background: #fff; }   /* le blanc de la toile exportée (dessinerPhotoReglee) */
-.rg2-ap-calque img { display: block; will-change: filter, transform; -webkit-user-drag: none; }
+.rg2-ap-calque img { display: block; will-change: transform; -webkit-user-drag: none; }
 .rg2-ap-avant { opacity: 0; transition: opacity 120ms ease-out; }
 .rg2-avant-apres[data-rg-vue="avant"] .rg2-ap-avant { opacity: 1; }
 .rg2-ap-etiquette, .rg2-ap-aide {
@@ -482,7 +482,7 @@ html body .rg2-feuille .rgm-suivi-geste { margin-top: 4px; font: 600 13px/18px s
 .vrm-ed-scene { display: flex; align-items: center; justify-content: center; min-height: 0; min-width: 0; padding: 8px 16px; container-type: size; }
 /* le plus grand 4:5 qui tient dans la scène (largeur ET hauteur) : jamais rogné, jamais débordant */
 .vrm-ed-cadre { position: relative; width: min(100cqw, 80cqh); aspect-ratio: 4 / 5; flex: none; overflow: hidden; border-radius: 4px; background: #141416; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
-.vrm-ed-cadre img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; transition: filter .12s linear; }
+.vrm-ed-cadre img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; transition: none; }
 .vrm-ed-tiers { position: absolute; inset: 0; pointer-events: none; box-shadow: inset 0 0 0 1px rgb(255 255 255 / .7);
   background: linear-gradient(to right, transparent calc(33.33% - .5px), rgb(255 255 255 / .55) calc(33.33% - .5px), rgb(255 255 255 / .55) calc(33.33% + .5px), transparent calc(33.33% + .5px), transparent calc(66.66% - .5px), rgb(255 255 255 / .55) calc(66.66% - .5px), rgb(255 255 255 / .55) calc(66.66% + .5px), transparent calc(66.66% + .5px)),
               linear-gradient(to bottom, transparent calc(33.33% - .5px), rgb(255 255 255 / .55) calc(33.33% - .5px), rgb(255 255 255 / .55) calc(33.33% + .5px), transparent calc(33.33% + .5px), transparent calc(66.66% - .5px), rgb(255 255 255 / .55) calc(66.66% - .5px), rgb(255 255 255 / .55) calc(66.66% + .5px), transparent calc(66.66% + .5px)); }

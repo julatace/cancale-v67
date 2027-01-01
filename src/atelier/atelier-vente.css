@@ -268,7 +268,7 @@
   .atv-grande-vide-ic { width: 64px; height: 64px; border-radius: 50%; display: grid; place-items: center; margin-bottom: 8px; background: var(--n-v3-surface-2, var(--n-carte-2)); color: var(--n-v3-encre, var(--n-encre)); }
   .atv-grande-vide b { font: 700 20px/26px var(--n-police); color: var(--n-v3-encre, var(--n-encre)); }
   .atv-grande-vide small { max-width: 260px; font: 400 14px/19px var(--n-police); color: var(--n-v3-gris, var(--n-encre-2)); }
-  .atv-grande[data-atv-grande-etat="file"] img { filter: saturate(.6) brightness(.8); transition: filter .2s cubic-bezier(.23, 1, .32, 1); }
+  .atv-grande[data-atv-grande-etat="file"] img { filter: saturate(.6) brightness(.8); transition: none; }
   .atv-grande-gestes { position: absolute; left: 12px; right: 12px; bottom: 12px; display: flex; justify-content: flex-end; gap: 8px; pointer-events: none; }
   .atv-grande-geste { pointer-events: auto; position: relative; display: flex; align-items: center; gap: 6px; min-height: 44px !important; padding: 0 14px; border: 0; border-radius: 999px; cursor: pointer;   /* !important : la base de l'app (hors couche) pose 34 px à tout bouton */
     background: rgb(11 11 13 / .72); color: #F5F5F7; font: 600 14px/1 var(--n-police); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); transition: transform .1s cubic-bezier(.23, 1, .32, 1);
@@ -692,7 +692,7 @@
   .pg-anneau.is-fini .pg-anneau-coeur { color: var(--n-vert); animation: pg-coche 420ms cubic-bezier(.23, 1, .32, 1) both; }
   @keyframes pg-coche { from { transform: scale(.6); opacity: 0; } }
   .pg-anneau.is-cours svg { animation: pg-lueur 1800ms ease-in-out infinite alternate; }
-  @keyframes pg-lueur { to { filter: drop-shadow(0 0 6px color-mix(in srgb, var(--n-encre) 30%, transparent)); } }
+  @keyframes pg-lueur { to { opacity: .72; } }
   .pg-carte-enligne { display: grid; grid-template-columns: 96px minmax(0, 1fr); gap: 12px; margin-top: 10px; padding: 10px; border-radius: 12px; background: var(--n-carte-2);
     border: 1px solid var(--n-bord); color: var(--n-encre); text-decoration: none; min-height: 44px; transform-origin: 50% 0; perspective: 800px;
     animation: pg-retourne 620ms cubic-bezier(.23, 1, .32, 1) both; }
