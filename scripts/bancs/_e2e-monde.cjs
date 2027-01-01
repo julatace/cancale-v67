@@ -23,7 +23,7 @@ const { servir } = require('./_minipgrest.cjs');
 const { metaVersData } = require('./_meta.cjs');
 
 const SUPA = 'lgonxzrzjcqthjtbdpzo.supabase.co';
-const HOTES = ['vrm.center', SUPA, 'www.vinted.fr', 'images1.vinted.net'];
+const HOTES = ['vrm.center', SUPA, 'www.vinted.fr', 'images1.vinted.net', 'kops.gg', 'api.kops.gg'];   // (1er janv. 2027) kops : servis quand le banc pose `st.kops`
 
 const b64u = (o) => Buffer.from(JSON.stringify(o)).toString('base64').replace(/=+$/, '').replace(/\+/g, '-').replace(/\//g, '_');
 const jwt = (p) => `${b64u({ alg: 'HS256', typ: 'JWT' })}.${b64u(p)}.c2lnbmF0dXJl`;
@@ -169,6 +169,7 @@ function monde({ tls, port, dist, comptes, journal, vintedPlus, pagePlus, bearer
       if (req.method === 'OPTIONS') return rep(res, 204, '');
       if (p === '/api/sante') return rep(res, 200, { ok: true });
       const u = qui(req);
+      if (st.compte && p === '/api/compte' && st.compte(req, res, url, corps, { u, rep, noter })) return undefined;   // (1er janv. 2027) une vraie route de api/, posée par le banc
       if (p === '/api/compte' && url.searchParams.get('mode') === 'equipe') return rep(res, 200, { ok: false, erreur: 'non-installe' });
       if (p === '/api/compte' && url.searchParams.get('mode') === 'abonnement') return rep(res, 200, { ok: true, proprietaire: true, acces: true, statut: 'active', configure: true });
       if (p === '/api/compte' && url.searchParams.get('mode') === 'session-extension') {
@@ -292,6 +293,7 @@ document.querySelector('[data-testid=upload-form-save-button]').addEventListener
       try {
         if (host === SUPA) return supabase(req, res, url, corps);
         if (host === 'vrm.center') return vrm(req, res, url, corps);
+        if (/^(api\.)?kops\.gg$/.test(host)) { if (!st.kops) return req.socket.destroy(); return st.kops(req, res, url, corps, rep); }
         if (host === 'www.vinted.fr') return vinted(req, res, url, corps);
         // (27 déc.) L'hôte d'API de Vinted, à la demande du banc (`st.api`) : le même serveur, avec le CORS de la page ; sinon injoignable, comme avant.
         if (/^api(\.www)?\.vinted\.fr$/.test(host)) { if (!st.api) return req.socket.destroy(); res.__cors = String(req.headers.origin || 'https://www.vinted.fr'); if (req.method === 'OPTIONS') return rep(res, 204, ''); return vinted(req, res, url, corps); }

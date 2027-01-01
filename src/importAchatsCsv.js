@@ -27,7 +27,7 @@
 //     (le sien) l'est.
 // ═══════════════════════════════════════════════════════════════════════════
 
-import { etatKops, PHRASE_ETAT, plusFrais, porteEtat, phraseVintedDe } from './kopsEtats.js';
+import { etatKops, PHRASE_ETAT, plusFrais, porteEtat, phraseVintedDe, phraseAuPoint } from './kopsEtats.js';
 export { porteEtat };
 
 export const LIGNE_IMPORT = 'vrm_achats_importes';
@@ -442,7 +442,9 @@ const euros = (c) => (Number.isSafeInteger(c) ? (c / 100).toFixed(2) : null);
 export function suiviDeRec(rec) {
   if (!rec) return null;
   const ek = rec.via ? etatKops(rec) : null;
-  const s = ek ? (ek.etat === 'retirer' ? PHRASE_ETAT.retirer : '') : statutTexte(rec);
+  // (1er janv. 2027, lot kops-direct) + la phrase de Vinted quand l'outil ne dit qu'un groupe (« in_progress » + « Le colis est disponible au
+  // point relais ») : sans elle, le colis au point n'avait ni preuve d'arrivée (« À vérifier ») ni lieu (« Lieu à confirmer »).
+  const s = ek ? (ek.etat === 'retirer' || phraseAuPoint(phraseVintedDe(rec, ek)) ? PHRASE_ETAT.retirer : '') : statutTexte(rec);
   const aRetirer = rangStatut(s) === 3;
   const t = {
     suivi: rec.suivi || '', carrier: rec.transporteur || '',

@@ -14,6 +14,7 @@
   .n-tt-article-meta { display: flex; align-items: center; gap: 0; min-width: 0; font: 400 13px/16px var(--n-police); color: var(--n-encre-2); white-space: nowrap; overflow: hidden; }
   .n-tt-article-meta > * { flex: 0 0 auto; min-width: 0; }
   .n-tt-article-meta > * + *::before { content: '·'; display: inline-block; margin: 0 6px; color: var(--n-encre-3, var(--n-encre-2)); }
+  .n-tt-article-meta > .n-tt-article-outil { display: inline-flex; align-items: center; }   /* le logo de l'outil, au milieu de la ligne */
   .n-tt-article-meta > .n-tt-article-reste { flex: 0 1 auto; overflow: hidden; text-overflow: ellipsis; }
   .n-tt-article-prix { font-weight: 600; color: var(--n-encre); font-variant-numeric: tabular-nums; }
   .n-tt-article-qui { display: inline-flex; align-items: center; gap: 4px; max-width: 160px; }

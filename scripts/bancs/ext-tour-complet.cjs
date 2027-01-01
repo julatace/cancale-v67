@@ -9,7 +9,9 @@
 //   L3 aucun texte par défaut du navigateur (une classe sans feuille : police à empattement ou `em` en italique) ;
 //   L4 (un même fait dit le même nombre partout) : `ext-verite-panneau.cjs` ;
 //   L5 aucune erreur de page, aucun message muet ;
-//   L6 texte ≥ 12 px.
+//   L6 texte ≥ 12 px ;
+//   L7 aucun texte sous une étiquette, un bouton ou un autre texte ;
+//   L8 un seul trait entre deux lignes.
 //  Usage : node scripts/bancs/ext-tour-complet.cjs [--mondes=plein,vide] [--tailles=1512,390] [--themes=sombre,clair] [--ecrans=ventes] [--bas]
 //  `BANC_EXT=<arbre d'avant>/vinted-sync-extension` : la preuve sur le code d'avant. Captures : $BANC_CAPTURES/ext-tour-complet/.
 // ════════════════════════════════════════════════════════════════════════════
@@ -67,6 +69,7 @@ const MESURE = () => {
     if (cache || defile) continue;
     const m = `« ${t.slice(0, 40)} » <${e.tagName.toLowerCase()}.${String(e.className).slice(0, 24)}>`;
     const tronque = (() => { let q = e; for (let i = 0; i < 3 && q; i++, q = q.parentElement) if (getComputedStyle(q).textOverflow === 'ellipsis') return true; return false; })();
+    if (!e.closest('.th6r')) for (const q of rg.getClientRects()) if (q.width > 2) vus.push({ e, b: q, m });   // ligne par ligne
     if (b.right > bm.right + 1 && !tronque) out.deborde.push(m);
     if (coupe && !tronque) out.coupe.push(m);
     if (b.left < bm.left + 8 && b.left >= bm.left - 1) out.bord.push(m + ' ' + Math.round(b.left - bm.left));
@@ -74,7 +77,16 @@ const MESURE = () => {
     const m0 = e.ownerSVGElement && e.getScreenCTM ? e.getScreenCTM() : null;   // un texte de dessin : sa taille À L'ÉCRAN
     if (parseFloat(cs.fontSize) * (m0 ? Math.hypot(m0.a, m0.b) : 1) < 11.9) out.petit.push(m + ' ' + cs.fontSize);
   }
-  void vus; for (const k of Object.keys(out)) out[k] = Array.from(new Set(out[k])).slice(0, 6);
+  // L7 : aucun texte sous une étiquette ou un bouton d'à côté (le N° posé sur le titre)
+  out.dessus = []; const boites = Array.from(main.querySelectorAll('button, a, input, [class]')).filter((x) => { const q = x.getBoundingClientRect(), c = getComputedStyle(x); return q.height > 8 && q.height < 60 && q.width > 8 && q.width < 320 && parseFloat(c.borderTopWidth) > 0 && Number(c.opacity) > 0 && !/^(checkbox|radio)$/.test(x.type || '') && c.borderTopStyle !== 'none' && c.visibility !== 'hidden' && c.position !== 'fixed'; });
+  for (const { e, b, m } of vus) { const x = boites.find((q) => { if (q.contains(e) || e.contains(q)) return false; const r2 = q.getBoundingClientRect(); return Math.min(b.right, r2.right) - Math.max(b.left, r2.left) > 3 && Math.min(b.bottom, r2.bottom) - Math.max(b.top, r2.top) > 1; }); if (x) out.dessus.push(m + ' ⨯ ' + x.tagName.toLowerCase() + '.' + String(x.className).slice(0, 24) + ' « ' + String(x.value || x.textContent || '').trim().slice(0, 20) + ' »'); }
+  for (let i = 0; i < vus.length; i++) for (let j = i + 1; j < Math.min(vus.length, i + 12); j++) { const A = vus[i], B = vus[j]; if (A.e.contains(B.e) || B.e.contains(A.e)) continue;
+    if (Math.min(A.b.right, B.b.right) - Math.max(A.b.left, B.b.left) > 3 && Math.min(A.b.bottom, B.b.bottom) - Math.max(A.b.top, B.b.top) > 1) out.dessus.push(A.m + ' ⨯ ' + B.m); }
+  // L8 : un seul trait entre deux lignes (le bas de l'une ET le haut de la suivante : deux traits collés)
+  const trait = (x, c, v) => parseFloat(getComputedStyle(x)[c]) > 0 && !/, 0\)$|transparent|\/ 0\)$/.test(getComputedStyle(x)[v]);
+  out.double = Array.from(main.querySelectorAll('li + li')).filter((x) => { const a = x.previousElementSibling, q = x.getBoundingClientRect(), p = a.getBoundingClientRect(); if (!q.height || q.top - p.bottom > 3 || q.top < p.bottom - 1) return false;
+    const f = x.firstElementChild, av = f && getComputedStyle(f, '::before'); return trait(a, 'borderBottomWidth', 'borderBottomColor') && (trait(x, 'borderTopWidth', 'borderTopColor') || (av && av.content !== 'none' && av.display !== 'none' && av.position === 'absolute' && av.height === '1px')); }).map((x) => x.textContent.trim().slice(0, 30));
+  for (const k of Object.keys(out)) out[k] = Array.from(new Set(out[k])).slice(0, 6);
   return out;
 };
 
@@ -103,6 +115,9 @@ if (require.main === module) (async () => {
         dit(!v.deborde.length && !v.coupe.length, `L1 ${nom} · ${p} : rien ne dépasse, rien de coupé`, [...v.deborde, ...v.coupe].join(' | '));
         dit(!v.bord.length, `L2 ${nom} · ${p} : aucun texte collé au bord`, v.bord.join(' | '));
         dit(!v.brut.length, `L3 ${nom} · ${p} : aucun texte sans mise en forme`, v.brut.join(' | '));
+        dit(!v.double.length, `L8 ${nom} · ${p} : un seul trait entre deux lignes`, v.double.join(' | '));
+        dit(!v.dessus.length, `L7 ${nom} · ${p} : aucun texte sous une étiquette ou un bouton`, v.dessus.join(' | '));
+        if (process.env.BANC_HTML) fs.writeFileSync(path.join(process.env.BANC_HTML, `${nom}-${p}.html`), await t.pg.evaluate(() => document.getElementById('vrm-badge').shadowRoot.querySelector('.main6').innerHTML));
         dit(!v.petit.length, `L6 ${nom} · ${p} : texte ≥ 12 px`, v.petit.join(' | '));
       }
       dit(!t.erreurs.length, `L5 ${nom} : aucune erreur de page`, t.erreurs.slice(0, 3).join(' | '));
