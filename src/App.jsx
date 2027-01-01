@@ -576,6 +576,8 @@ import { vueAchatsVitrine, useVueAchatsVitrine } from "./achats/vitrineRetraits.
 const Operations = lazySur(() => import("./operations/Operations.jsx"));
 // (19 déc., extension-etat-visible) LE VOYANT de l'extension : la tête (téléphone), le pied de la colonne (ordinateur). Place réservée.
 const BoutonVoyant = lazySur(() => import('./etatExtension/VoyantExtension.jsx').then((m) => ({ default: m.BoutonVoyant })));
+import GardePassages, { entreesPassages, marquerLusLocaux, EVT_PASSAGES } from './etatExtension/GardePassages.jsx';   // (v25-direct) l'extension revient en ligne
+import { lirePassages, nonLusPassages } from './etatExtension/passages.js';
 // (20 déc., suite-trains) Le voyant est un repère, pas l'écran : son morceau raté (hors ligne, jamais rangé) ne fait RIEN tomber —
 // il se tait (banc pannes-balayage « hors ligne » : la coque d'Annonces passait à « Mettre à jour VRM »).
 class FiletVoyant extends React.Component {
@@ -585,6 +587,9 @@ class FiletVoyant extends React.Component {
   componentDidCatch(err) { try { noterPlantage(err, { origine: 'secondaire', ecran: 'voyant', version: typeof __BUILD__ !== 'undefined' ? String(__BUILD__) : '' }); } catch (_) {} }
   render() { return this.state.rate ? null : this.props.children; }
 }
+// (1er janv. 2027, v25-direct) « EN DIRECT », à droite du titre (src/activite/) : rendu seulement quand une action tourne ; son morceau raté se tait.
+const ActiviteTitre = lazySur(() => import('./activite/Activite.jsx'));
+export const activiteApp = (lieu, aide = null) => <FiletVoyant><Suspense fallback={aide}><ActiviteTitre lieu={lieu} aide={aide} Icon={Icon} base={`${SUPABASE_URL}/rest/v1`} entetes={sbAuth}/></Suspense></FiletVoyant>;
 const voyantApp = (forme) => <FiletVoyant><Suspense fallback={<span aria-hidden="true" data-voyant-place={forme} className={forme === 'tete' ? 'n-voyant' : undefined} style={forme === 'tete' ? { width: 44, height: 44, flex: 'none' } : { display: 'block', height: 52 }}>{forme === 'tete' ? <span className="n-bouton-icone n-voyant-rond"><Icon name="ordi" size={18}/></span> : null}</span>}><BoutonVoyant base={`${SUPABASE_URL}/rest/v1`} entetes={sbAuth} Icon={Icon} onMaj={ouvrirPageExtension} forme={forme}/></Suspense></FiletVoyant>;
 const Communaute = lazySur(() => import("./communaute/Communaute.jsx"));
 // (30 nov., marque-lue) « Préparer mes photos » d'un geste (le « + » de la barre, la barre latérale, le Menu) — chargé au 1er toucher.
@@ -18990,6 +18995,7 @@ function RondsBarreHaut({ onChercher, sansLoupe = false }) {
   const nb = useNbNotifsNonLues();
   return (
     <div className="vrm-barre-haut-ronds" data-barre-haut-ronds="">
+      {activiteApp('barre')}
       <Panneau.MajTete/>
       {/* (31 déc., v19-onglets) La recherche est en tête de la colonne (« Chercher »), comme dans le panneau : la loupe ne reste que sans colonne dépliée (panneau.css). */}
       {sansLoupe ? null : <Natif.BoutonIcone libelle={tr('menu.chercher')} icone={<Icon name="search" size={18}/>} onClick={onChercher} className="n-tb-rond" attrs={{ 'data-tete-chercher': '', 'data-recherche-zone': '' }}/>}
@@ -20507,7 +20513,7 @@ function TeteNative({ tab, setTab, ordi, titre, nonLus = 0, rechercheOuverte = f
   // (23 nov., audit démo) À l'ordinateur, Aujourd'hui pose SON titre (date et ronds, src/natif/ecrans/Aujourdhui.jsx ;
   // `sj-titre` pour un compte neuf) : la coque n'en ajoute pas un second (banc titre-unique).
   return (
-    v3 ? <Natif.TetePage v3 serre={tab === 'journee' ? 1 : 0} aide={aideV4} titre={reglagesV3 && tab === 'settings' ? (titreReglages || tr('ecran.settings')) : pageArg ? tr(pageArg === 'factures' ? 'v4.ar.factures' : pageArg === 'prix' ? 'v4a.st.prix' : 'v4.ar.stats') : (ajouteSansTitre && !sousV4 && !stockV4 ? '' : titreV3Ici || (tab === 'journee' ? tr('nav.journee.court') : argentTab ? tr('nav.compta') : sousV4 === 'litiges' ? tr('lit2.titre') : titre))} gauche={enEspace && !(reglagesV3 && niveauReglages === 'sous') ? null : (gaucheArg || gaucheV3)} titreDessous={(reglagesV3 && String(titreReglages || '').length > 24) /* (26 déc.) Paramètres : le retour et le titre sur UNE bande ; dessous seulement si le titre n'y tient pas */ || !!pageV4 || !!sousV4 || !!pageArg || (stockV4 && !(titreStock && titreStock.centre))} actions={actions} attrs={{ 'data-tete-native': 'v3', 'data-v3-bande': reglagesV3 ? '' : undefined, 'data-v4-sous': sousV4 || undefined, 'data-v4-page': pageV4 || undefined, 'data-v4-page-argent': pageArg || undefined, 'data-v4st-centre': stockV4 && titreStock && titreStock.centre ? '' : undefined }}/>
+    v3 ? <Natif.TetePage v3 serre={tab === 'journee' ? 1 : 0} aide={activiteApp('titre', aideV4)} titre={reglagesV3 && tab === 'settings' ? (titreReglages || tr('ecran.settings')) : pageArg ? tr(pageArg === 'factures' ? 'v4.ar.factures' : pageArg === 'prix' ? 'v4a.st.prix' : 'v4.ar.stats') : (ajouteSansTitre && !sousV4 && !stockV4 ? '' : titreV3Ici || (tab === 'journee' ? tr('nav.journee.court') : argentTab ? tr('nav.compta') : sousV4 === 'litiges' ? tr('lit2.titre') : titre))} gauche={enEspace && !(reglagesV3 && niveauReglages === 'sous') ? null : (gaucheArg || gaucheV3)} titreDessous={(reglagesV3 && String(titreReglages || '').length > 24) /* (26 déc.) Paramètres : le retour et le titre sur UNE bande ; dessous seulement si le titre n'y tient pas */ || !!pageV4 || !!sousV4 || !!pageArg || (stockV4 && !(titreStock && titreStock.centre))} actions={actions} attrs={{ 'data-tete-native': 'v3', 'data-v3-bande': reglagesV3 ? '' : undefined, 'data-v4-sous': sousV4 || undefined, 'data-v4-page': pageV4 || undefined, 'data-v4-page-argent': pageArg || undefined, 'data-v4st-centre': stockV4 && titreStock && titreStock.centre ? '' : undefined }}/>
     : <Natif.TetePage titre={!natif && !ordi && !ECRANS_TITRE_COQUE.has(tab) ? '' : tab === 'journee' ? tr('nav.journee.court') : argentTab ? tr('nav.compta') : titre} grandTitre={natif || (ECRANS_TITRE_COQUE.has(tab) && !ordi)} gauche={gauche} actions={actions} attrs={{ 'data-tete-native': natif ? 'grand' : 'barre' }}/>
   );
 }
@@ -24265,6 +24271,7 @@ function SourceAgir({ comptesVinted }) {
   const { etats: etatsCR } = useComptesBloques();   // (5.553) la ligne `panel_comptes_etat` : restreint / suspendu / banni
   const sansSouris = useSansSouris();
   const [presences, setPresences] = useState(undefined);
+  const presencesA = React.useRef(0);
   const [appareils, setAppareils] = useState(undefined);
   const [autres] = useComptesAutresSites(true);
   const [tic, setTic] = useState(0);
@@ -24295,6 +24302,7 @@ function SourceAgir({ comptesVinted }) {
       if (enVol) return; enVol = true;
       try {
         const p = await lirePresencesAgir(depAgir()).catch(() => null);
+        if (!mort && Array.isArray(p)) presencesA.current = Date.now();   // (v25-direct) l'heure de la dernière liste LUE : « hors ligne » ne se dit que sur elle
         if (!mort) setPresences((x) => (p === null && Array.isArray(x) ? x : p));   // une relecture ratée ne fait pas oublier
       } finally { enVol = false; }
     };
@@ -24338,7 +24346,7 @@ function SourceAgir({ comptesVinted }) {
     // (30 déc., banc onglets-v3 V1 à 1512) `nomsSus` : la liste des comptes est-elle LUE (Vinted, Leboncoin, Vestiaire) ? Le voyant de la
     // colonne ne resserre sa pile (« aucun compte ») qu'une fois la liste lue : pendant la lecture, la place des trois comptes reste tenue.
     const nomsSus = Array.isArray(comptesVinted) && !!autres && autres.leboncoin !== undefined && autres.vestiaire !== undefined;
-    poserFaitsAgir({ ...faitsExtensionApp(sansSouris), presences, appareils, toutArrete: tout && tout.on === true ? { on: true, at: Number(tout.at) || 0, vacances: tout.vacances === true } : null, ebay, noms, nomsSus, restrictions });
+    poserFaitsAgir({ ...faitsExtensionApp(sansSouris), presences, presencesA: presencesA.current, appareils, toutArrete: tout && tout.on === true ? { on: true, at: Number(tout.at) || 0, vacances: tout.vacances === true } : null, ebay, noms, nomsSus, restrictions });
   });
   void tic;
   return null;
@@ -32217,7 +32225,7 @@ const lireLuNotifs = async () => {
 };
 const chargerCentreNotifs = async () => {
   const [j, lu] = await Promise.all([lireLigneNotifs('push_journal'), lireLuNotifs()]);
-  return { journal: j ? ((j.ligne && j.ligne.data) || {}) : null, lu };
+  return { journal: j ? ((j.ligne && j.ligne.data) || {}) : null, lu, locales: entreesPassages(AUTH.user && AUTH.user.id) };
 };
 // (5 nov., intégration) Écrire « lu » sans écraser un autre appareil : relire,
 // FUSIONNER (union, `fusionnerLus`), écrire en comparer-et-échanger sur
@@ -32298,7 +32306,7 @@ function CentreNotifsCoque({ onReglages, enTete = null, sansBouton = false }) {
   const [ouvert, setOuvert] = useState(false);
   useEffect(() => {
     let vivant = true;
-    const compter = () => { if (document.visibilityState === 'hidden') return; try { rythme().noter('cloche'); } catch (_) {} /* (1er janv. 2027) lue à l'instant : le tic de 5 min compte d'ici (il relisait 60 s après l'ouverture) */ compterNonLuesNotifs().then((v) => { if (vivant) { setNonLues(v); publierNotifsNonLues(v); } }); };
+    const compter = () => { if (document.visibilityState === 'hidden') return; try { rythme().noter('cloche'); } catch (_) {} /* (1er janv. 2027) lue à l'instant : le tic de 5 min compte d'ici (il relisait 60 s après l'ouverture) */ compterNonLuesNotifs().then((v) => { if (!vivant) return; if (v !== null) v += nonLusPassages(lirePassages(AUTH.user && AUTH.user.id)); setNonLues(v); publierNotifsNonLues(v); }); };
     compter();
     // (6 nov., charge) La pastille se recompte toutes les 5 min (au lieu de 2),
     // au rythme commun ; une notification arrive d'abord sur le téléphone, et
@@ -32308,16 +32316,17 @@ function CentreNotifsCoque({ onReglages, enTete = null, sansBouton = false }) {
     try { if (sessionStorage.getItem('vrm_ouvrir_cloche') === '1') ouvrir(); } catch (_) {}
     window.addEventListener('focus', compter);
     document.addEventListener('visibilitychange', compter);
-    window.addEventListener('vrm:notifs-lues', compter);
+    window.addEventListener('vrm:notifs-lues', compter); window.addEventListener(EVT_PASSAGES, compter);
     window.addEventListener('vrm:centre-notifs', ouvrir);
-    return () => { vivant = false; clearInterval(t); window.removeEventListener('focus', compter); document.removeEventListener('visibilitychange', compter); window.removeEventListener('vrm:notifs-lues', compter); window.removeEventListener('vrm:centre-notifs', ouvrir); };
+    return () => { vivant = false; clearInterval(t); window.removeEventListener('focus', compter); document.removeEventListener('visibilitychange', compter); window.removeEventListener('vrm:notifs-lues', compter); window.removeEventListener(EVT_PASSAGES, compter); window.removeEventListener('vrm:centre-notifs', ouvrir); };
   }, []);
   const fermer = React.useCallback(() => setOuvert(false), []);
   const aller = React.useCallback((q) => { try { window.dispatchEvent(new CustomEvent('vrm:aller', { detail: q })); } catch (_) {} }, []);
   return (
     <>
       {sansBouton ? null : <BoutonCentreNotifs nonLues={nonLues} onOuvrir={() => setOuvert(true)} Icon={Icon} alerte={alerteFraicheur} alerteNom={alerteFraicheur ? tr('coque.aRevoir') : ''}/>}
-      {ouvert && <FeuilleCentreNotifs onFermer={fermer} charger={chargerCentreNotifs} ecrireLu={ecrireLuNotifs} onAller={aller} onReglages={onReglages} Fermer={FermeAuRetour} Icon={Icon}
+      <GardePassages owner={AUTH.user && AUTH.user.id} lirePrefs={() => lireReglage('push_prefs')}/>
+      {ouvert && <FeuilleCentreNotifs onFermer={fermer} charger={chargerCentreNotifs} ecrireLu={ecrireLuNotifs} ecrireLuLocal={(ids) => marquerLusLocaux(AUTH.user && AUTH.user.id, ids)} onAller={aller} onReglages={onReglages} Fermer={FermeAuRetour} Icon={Icon}
         enTete={alerteFraicheur && typeof enTete === 'function' ? enTete(fermer) : null}/>}
     </>
   );

@@ -463,7 +463,9 @@ sans la fonction.
 ---
 
 ## 9. État actuel et décisions récentes
+- **1er janv. · Ventes** : « Terminées » compte au jour de l'argent REÇU (jour pas lu ⇒ « sans date ») ; « Retours et litiges » = une liste par avancement ; « En ligne » sans les annonces en vérification · `historique-interface-stock.md`, fin.
 - **1er janv. · Règles par article, filigrane sur TOUT envoi** : porte `src/filigraneGarde.js` (`audit-filigrane-chemins`), vrac reconnu par son filigrane · `2027-01-01-publier-regles-filigrane.md` · reste : l'extension (« À corriger »).
+- **1er janv. · « En direct » à droite du titre (Julien : « voir en temps réel ce qui est fait »)**, extension en ligne / hors ligne + une notification par retour, ajout d'un compte par lien RETIRÉ (ne pas le remettre) · `2027-01-01-v25-direct.md` · geste : aucun.
 - **1er janv. · API eBay revue** ; étiquette prépayée : aucun PDF par l'API ; Trading s'arrête le 30 juin 2027 · `2027-01-01-ebay-api.md`.
 - **1er janv. · Écrans justes** : tous les écrans revus, banc `tour-visuel` · `2027-01-01-v22-ecrans.md` · geste : aucun.
 - **1er janv. · Caisse FERMÉE par défaut** (`VRM_PAIEMENTS_OUVERTS=1` sur Vercel, sur le mot de Julien) ; droits de chaque offre contrôlés route par route (`audit-offres-routes`, `audit-offres-textes`) · `2027-01-01-offres-*.md`.

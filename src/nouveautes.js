@@ -41,6 +41,10 @@ export { POUR, MODES, TITRE_MOTS_MAX, PHRASE_MOTS_MAX, SITES, SITES_DEPUIS, CART
 
 
 export const NOUVEAUTES = Object.freeze([
+  // (1er janv. 2027, v25-direct) docs/passation/2027-01-01-v25-direct.md
+  { id: 'activite-titre', date: '2027-01-01', titre: 'En direct, à côté du titre', phrase: 'Republication, messages, prix : ce qui tourne, et où.', tab: 'annonces', pour: 'tous', mode: 'tous', sites: ['extension'] },
+  { id: 'extension-en-ligne', date: '2027-01-01', titre: 'L’extension dit quand elle revient', phrase: 'Navigateur, ordinateur, en ligne ou hors ligne depuis quand.', tab: 'extension', pour: 'tous', mode: 'tous', sites: ['extension'] },
+  { id: 'ajout-sans-lien', date: '2027-01-01', titre: 'Ajouter un compte : ouvre-le, c’est tout', phrase: 'Vinted avec l’extension, eBay par sa connexion officielle.', tab: 'vintedaccounts', pour: 'tous', mode: 'tous', sites: ['tous'] },
   // (1er janv., v20-iphone) Le contenu d'une feuille, liste en haut, se tire vers le bas ; la croix reste là ; la loupe tient sous l'encoche.
   { id: 'annonces-etat-visible', date: '2027-01-01', titre: 'Annonces : masquée, en vérification, vu d’emblée', phrase: 'L’état est sur chaque annonce. « En vérification » a son filtre.', tab: 'annonces', pour: 'tous', mode: 'tous', sites: ['vinted'] },
   { id: 'compte-choisi-photo', date: '2027-01-01', titre: 'Le compte choisi, avec sa photo', phrase: 'Annonces, Ventes, Achats et Stock montrent quel compte tu regardes.', tab: 'annonces', pour: 'tous', mode: 'tous', sites: ['tous'] },
@@ -1860,8 +1864,6 @@ export const NOUVEAUTES = Object.freeze([
   { id: 'frise-deux-temoins', date: '2026-12-02', titre: 'Suivi du colis : chaque étape une fois', phrase: 'Vinted et le transporteur réunis ; « Pourquoi ? » dit la source.', tab: 'achats', pour: 'tous', mode: 'tous', sites: ['tous'] },
   // (2 déc., lot achats-kops) docs/passation/2026-12-02-achats-kops.md : onglets de statut, code de retrait, frise du colis.
   { id: 'achats-onglets-suivi', date: '2026-12-02', titre: 'Achats par statut, suivi en frise', phrase: 'Onglets à compteurs, code près de la date, étapes du colis.', titreArt: 'Achats par statut, suivi en frise', phraseArt: 'Onglets à compteurs, code près de la date, étapes du colis.', tab: 'achats', pour: 'tous', mode: 'tous', sites: ['tous'] },
-  // (2 déc., lot ajout-compte) docs/passation/2026-12-02-ajout-compte.md : un compte ajouté par son lien, avant même d'être connecté.
-  { id: 'ajout-compte', date: '2026-12-02', titre: 'Ajouter un compte par son lien', phrase: 'Colle le lien du profil : il apparaît tout de suite.', tab: 'adistance', pour: 'tous', mode: 'tous' },
   // (2 déc., lot bordereau-format) docs/passation/2026-12-02-bordereau-format.md : en imprimante classique, l'étiquette 10×15 sur une A4, le N° en grand.
   { id: 'bordereau-a4', date: '2026-12-02', titre: 'Bordereaux : la vraie feuille A4', phrase: 'L’aperçu montre la page imprimée, N° en grand.', tab: 'ventes', pour: 'tous', mode: 'tous' },
   // (2 déc., lot argent-v2) docs/passation/2026-12-02-argent-visuel.md : Factures et Prix qui marche en images (anneaux, graphique, top 3).

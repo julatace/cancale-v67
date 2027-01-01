@@ -58,6 +58,7 @@ export function entreesDuJournal(data) {
 // Lue ? Toute entrée jusqu'à `luJusqua`, plus celles touchées une par une.
 export function estLue(e, lu) {
   if (!e) return true;
+  if (e.local) return e.lue === true;   // (1er janv. 2027) une notification de CET appareil (src/etatExtension/passages.js) : lue ici, jamais dans le journal du serveur
   const l = lu && typeof lu === 'object' ? lu : {};
   return e.seq <= ent(l.luJusqua) || (Array.isArray(l.lus) && l.lus.includes(e.seq));
 }
