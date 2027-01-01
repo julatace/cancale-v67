@@ -674,10 +674,11 @@
   :root:root body .n-mail-boite[data-mail-v4] .n-mail-txt > .n-mail-date { grid-area: date !important; display: flex !important; align-items: center !important; gap: 4px !important; margin: 0 !important; font: 400 13px/20px var(--n-police) !important; color: var(--n-v3-gris) !important; font-variant-numeric: tabular-nums !important; }
   :root:root body .n-mail-boite[data-mail-v4] .n-mail-txt > .n-mail-v4-2 { grid-area: sous !important; font: 400 13px/18px var(--n-police) !important; margin-top: 2px !important; }
   :root:root body .n-mail-boite[data-mail-v4] .n-mail-item > .n-mail-action { width: 32px !important; max-width: 32px !important; justify-content: flex-end !important; }
+  /* Ligne sans geste : l'heure reste à la même place que sur les autres (largeur du chevron et son écart). */
+  :root:root body .n-mail-boite[data-mail-v4] .n-mail-item > .n-mail-ligne:last-child > .n-mail-txt { padding-right: 44px !important; }
+  /* Le « ? » est dans la barre (src/App.jsx, aideV4) : l'ancienne tête ne tient plus une rangée à elle seule. */
+  :root:root:root body .vrm-main .v2-tete-tache[data-mail-tete-v2] { display: none !important; }
   :root:root body .n-mail-boite[data-mail-v4] .ro-mc { width: 100% !important; }
-  /* Le « ? » monte sur la ligne du titre, à gauche du « ⋯ » : il tenait seul une rangée de 40 px au-dessus des filtres. */
-  :root:root body .v2-tete-tache[data-mail-tete-v2] { position: relative !important; z-index: 32 !important; height: 0 !important; min-height: 0 !important; margin: 0 0 8px !important; padding: 0 !important; border: 0 !important; }
-  :root:root body .v2-tete-tache[data-mail-tete-v2] .v2-aide { position: absolute !important; right: 60px !important; top: -52px !important; margin: 0 !important; }
   :root:root body .n-mail-boite[data-mail-v4] .n-mail-v4-boite { margin: 12px 6px 28px !important; }
   /* (15 déc., revue-parfaite-c) la carte d'état (panne, vide) au même bord que les pilules, les listes et « Ma boîte e-mail » (6 px) */
   :root:root body .n-mail-boite[data-mail-v4] .n-mail-etat { margin-left: 6px !important; margin-right: 6px !important; }

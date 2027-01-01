@@ -149,7 +149,7 @@ const MESURES = () => {
       fond: st ? st.backgroundColor : null, marque: !!(tuile && tuile.querySelector('[data-marque-site] svg path')), premiere: t[0] || '', texte: t.join(' | '), type: !!b.querySelector('[data-boite-type]'), h: Math.round(b.getBoundingClientRect().height) };
   });
   // M4 · le « ? » du titre
-  const aide = document.querySelector('.vrm-main[data-ecran="emails"] :is([data-v2-mail-titre], .vrm-tache-tete) [data-aide-ouvrir]');
+  const aide = [...document.querySelectorAll('.vrm-main[data-ecran="emails"] :is([data-v2-mail-titre], .vrm-tache-tete, [data-v3-aide]) [data-aide-ouvrir]')].find(vis) || null;
   let aideM = null;
   if (aide && vis(aide)) { const r = aide.getBoundingClientRect(); const s = getComputedStyle(aide); const svg = aide.querySelector('svg'); const rs = svg ? svg.getBoundingClientRect() : r;
     const aplat = rgb(s.backgroundColor); aideM = { w: Math.round(r.width), h: Math.round(r.height), disque: Math.round(Math.max(rs.width, rs.height)), aplat: !!(aplat && (aplat.length < 4 || aplat[3] > 0.05)) }; }
