@@ -17,7 +17,6 @@
 // règles pures ./tableau.js sur la liste fermée ./cles.js) — « Aujourd'hui : … » en tête (gestes FAITS aujourd'hui, par SA clé),
 // le dernier geste ou l'arrêt de chaque automatisme dans sa feuille, et LE journal filtré (`JournalVrm` de Réglages, prop `auto`).
 import { ouvrirCompleter } from '../completer/porte.js';   // (29 déc., revue automatisations n° 16) « Articles sans prix mini » ouvre la saisie en série
-import '../natif/lisible-reglages.css';   // (1er janv.) 15 px et de l'encre : plus de petit gris
 import React from 'react';
 import { lazySur } from '../chargementSur.js';
 import { Page, Groupe, Rangee, Bouton, Feuille, useOrdinateur } from '../natif/index.js';

@@ -1,5 +1,4 @@
 import { ouvrirCompleter as ouvrirCompleterMini } from '../completer/porte.js';   // (29 déc., revue automatisations n° 16) « Articles sans prix mini »
-import '../natif/lisible-reglages.css';   // (1er janv.) 15 px et de l'encre : plus de petit gris
 import { poserPushIci, usePushIci, recoitRien, avecDelai } from '../notifications/iciEtat.js';   // (31 déc., revue)
 import { MQ_CONTENU_LARGE, MQ_TELEPHONE } from '../coque.js';
 import { plateformeCachee, filtrerVisibles } from '../plateformesVisibles.js';   // (30 déc., lancement) Leboncoin et Vestiaire cachés à l'écran
