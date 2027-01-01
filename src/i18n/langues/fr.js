@@ -467,6 +467,7 @@ import ecran_ext_accueil from './fr/extAccueil.js';
 import ecran_ebay_plus_22 from './fr/ebayPlus22.js';
 import ecran_ebay_controle from './fr/ebayControle.js';   // (28 déc., v18-ebay2) le contrôle eBay
 import ecran_publier_deux from './fr/publierDeux.js';   // (23 déc., publier-deux-sites)
+import ecran_vers_ebay from './fr/versEbay.js';   // (1er janv. 2027, v22-vers-ebay)
 import ecran_fiche_ebay_23 from './fr/ficheEbay23.js';   // (23 déc., fiche eBay)
 import ecran_ebay_finitions2 from './fr/ebayFinitions2.js';   // (24 déc., ebay-finitions2) offres, premier article, première connexion, textes
 import ecran_ebay_finitions3 from './fr/ebayFinitions3.js';   // (24 déc., ebay-finitions3) prix mini du premier article, remise en vente à un autre prix
@@ -1375,11 +1376,20 @@ export default {
   "partout.etat.refuse": "Refusé",
   "partout.etat.pasEnvoye": "Pas envoyé",
   "partout.bilan": "{publies} publiée(s) · {aFinir} à finir sur le site · {refuses} refusée(s)",
+  "partout.etat.prepare": "Préparation…",
+  "partout.etat.brouillon": "Brouillon eBay",
+  "partout.brouillon.pret": "prêt : mets-le en ligne depuis tes brouillons eBay",
+  "partout.brouillon.choisir": "à compléter : {liste}",
+  "partout.brouillon.finir": "à compléter dans tes brouillons eBay",
+  "partout.brouillon.deja": "déjà dans tes brouillons eBay",
+  "partout.bilan.brouillons": {"one": "{n} brouillon eBay préparé", "other": "{n} brouillons eBay préparés"},
+  "partout.bilan.refuses": {"one": "{n} refusé", "other": "{n} refusés"},
+  "partout.suivi.titre": "Préparer tes brouillons eBay",
   "partout.garde": "Un site après l’autre, par ses voies habituelles : compte connecté dans l’onglet, 50 actions par heure, une annonce à la fois. eBay : un brouillon, mis en ligne depuis tes brouillons ; l’acheteur paie le port.",
   "partout.garde@unSite": "Une annonce à la fois. {seul} : un brouillon, mis en ligne depuis tes brouillons ; l’acheteur paie le port.",
-  "partout.enCours": "Envoi en cours…",
-  "partout.lancer": {"one": "Publier · {n} case sur {sites} site", "other": "Publier · {n} cases sur {sites} site(s)"},
-  "partout.lancer@unSite": {"one": "Publier {n} article sur {seul}", "other": "Publier {n} articles sur {seul}"},
+  "partout.enCours": "Préparation…",
+  "partout.lancer": {"one": "Préparer {n} brouillon eBay", "other": "Préparer {n} brouillons eBay"},
+  "partout.lancer@unSite": {"one": "Préparer {n} brouillon {seul}", "other": "Préparer {n} brouillons {seul}"},
   "partout.rienCoche": "Coche au moins un site",
   "partout.rienCoche@unSite": "Coche au moins une case",
   "partout.entree": "Publier partout",
@@ -3108,6 +3118,7 @@ export default {
   ...ecran_ebay_finitions2,
   ...ecran_ebay_finitions3,
   ...ecran_publier_deux,
+  ...ecran_vers_ebay,
   ...ecran_ebay_controle,
   ...ecran_ia_trois_idees,
   ...ecran_ia_cinq,

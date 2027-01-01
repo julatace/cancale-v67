@@ -53,12 +53,22 @@ function importeursStatiques(textes) {
 }
 
 // ── A2 ─ le lien simple vers un écran sans Comptabilite ──────────────────────
+// Les chemins d'Argent, lus dans src/argent.js (un objet de littéraux).
+function cheminsArgent() {
+  const t = fs.readFileSync(path.join(process.env.AUDIT_RACINE || path.join(__dirname, '..'), 'src', 'argent.js'), 'utf8');
+  const m = /export const CHEMINS_ARGENT = (?:Object\.freeze\()?(\{[\s\S]*?\n\})\)?;/.exec(t); if (!m) throw new Error('CHEMINS_ARGENT');
+  return vm.runInNewContext('(' + m[1] + ')');
+}
 function lienSimple(app) {
   const ecrans = /\nconst ECRANS_SANS_COMPTA = (\[[^\]]*\]);/.exec(app);
   const copie = /\nconst ECRANS_COPIE = (\[[^\]]*\]);/.exec(app);
   const fn = /\nfunction ongletLienSimple\(search\) \{[\s\S]*?\n\}/.exec(app);
   if (!ecrans || !fn) return { lu: false };
-  const ctx = { URLSearchParams, ECRANS_SANS_COMPTA: vm.runInNewContext(ecrans[1]), ECRANS_COPIE: copie ? vm.runInNewContext(copie[1]) : [] };
+  // (1er janv. 2027) + les anciens noms d'écran (`ONGLETS_DEPLACES`, lus dans l'app) : la fonction les traduit d'abord.
+  const dep = /\nconst ONGLETS_DEPLACES = (?:Object\.freeze\()?(\{[\s\S]*?\n\})\)?;/.exec(app);
+  let deplaces = null; try { deplaces = dep ? vm.runInNewContext('(' + dep[1] + ')', { CHEMINS_ARGENT: cheminsArgent() }) : null; } catch (_) { deplaces = null; }
+  if (/ONGLETS_DEPLACES/.test(fn[0]) && !deplaces) return { lu: false };
+  const ctx = { URLSearchParams, ONGLETS_DEPLACES: deplaces || {}, ID_PAIRES: 'paires', dernierePaire: () => 'annonces', ongletColisLien: () => null, ECRANS_SANS_COMPTA: vm.runInNewContext(ecrans[1]), ECRANS_COPIE: copie ? vm.runInNewContext(copie[1]) : [] };
   vm.createContext(ctx);
   vm.runInContext(fn[0] + '\nthis.ongletLienSimple = ongletLienSimple;', ctx);
   const rendu = ctx.ECRANS_SANS_COMPTA.map((t) => [t, ctx.ongletLienSimple('?tab=' + t)]);

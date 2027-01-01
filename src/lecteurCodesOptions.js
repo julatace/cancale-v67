@@ -16,7 +16,9 @@
 // Les formats IMPRIMÉS sur les étiquettes (Code 128 : Mondial Relay, Chronopost, Colissimo, Vinted Go ; DataMatrix :
 // Chronopost, DPD, Colissimo ; QR : Vinted Go, Relais Colis, codes de retrait), plus EAN-13 (la boîte : « pas un n° de
 // suivi », dit) et les 1D bon marché (Code 39, ITF).
-export const FORMATS_LECTEUR = ['Code128', 'DataMatrix', 'QRCode', 'EAN13', 'Code39', 'ITF'];
+// (1er janv. 2027, lot v22-scan) + Aztec : le code CARRÉ des étiquettes Chronopost et Colissimo. MESURÉ sur de vrais bordereaux filmés de
+// travers (20° et 35°) ou flous : il se lit là où le grand code-barres ne se lit plus. Il n'était pas demandé au lecteur.
+export const FORMATS_LECTEUR = ['Code128', 'DataMatrix', 'QRCode', 'Aztec', 'EAN13', 'Code39', 'ITF'];
 export const SYMBOLES_PAR_IMAGE = 4;
 export const OPTIONS_LECTEUR = Object.freeze({
   formats: FORMATS_LECTEUR, tryHarder: true, tryRotate: true, tryInvert: true, tryDownscale: true,

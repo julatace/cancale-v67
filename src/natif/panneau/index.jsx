@@ -73,7 +73,8 @@ export function suivreTitre(barre) {
   const drapeau = () => main.toggleAttribute('data-px-maj-tableau', !!main.querySelector('[data-tt-maj-bloc]'));
   // (1er janv.) Ce qui suit le titre change de largeur SANS changer de nombre (la place tenue devient « Vinted lu à 15:01 ») : sa taille est suivie,
   // sinon « Comptes » se posait par-dessus.
-  const suivis = new WeakSet(), roS = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(() => poser(true)) : null;
+  let imS = 0;
+  const suivis = new WeakSet(), roS = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(() => { if (!imS) imS = requestAnimationFrame(() => { imS = 0; poser(true); }); }) : null;   // à l'image suivante : écrire ici même bouclait sous Safari (src/tailleObservee.js)
   const suivre = () => { if (roS) for (const a of main.querySelectorAll(SUITE)) if (!suivis.has(a)) { suivis.add(a); roS.observe(a); } };
   const poser = (force) => {
     suivre();
@@ -95,5 +96,5 @@ export function suivreTitre(barre) {
   let im = 0; const mo = new MutationObserver(() => { if (!im) im = requestAnimationFrame(() => { im = 0; poser(); }); });
   mo.observe(main, { childList: true, subtree: true, attributes: true, attributeFilter: ['data-ecran'] }); poser(true);
   window.addEventListener('resize', force); if (document.fonts && document.fonts.ready) document.fonts.ready.then(force).catch(() => {});
-  return () => { mo.disconnect(); if (roS) roS.disconnect(); arreter(); window.removeEventListener('resize', force); if (im) cancelAnimationFrame(im); };
+  return () => { mo.disconnect(); if (roS) roS.disconnect(); if (imS) cancelAnimationFrame(imS); arreter(); window.removeEventListener('resize', force); if (im) cancelAnimationFrame(im); };
 }

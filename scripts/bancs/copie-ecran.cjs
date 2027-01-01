@@ -41,7 +41,8 @@ const srv = http.createServer((q, r) => {
 }).listen(PORT);
 
 // L'état du banc : lectures tenues ? comptes en panne ? écritures vues.
-const etat = { tenir: false, attente: [], panneComptes: false, ecritures: [], session: [] };
+const { OFFRE } = require('./_offre-servie.cjs');   // (1er janv. 2027) sans `plan`, Argent dit « VRM n'a pas pu lire ton offre » : la copie n'avait aucun montant à garder
+const etat = { tenir: false, attente: [], panneComptes: false, ecritures: [], ouverture: 0, session: [] };
 async function preparer(ctx) {
   await ctx.addInitScript(() => { try { localStorage.setItem('vrm_acces_direct', '1'); } catch (_) {} });
   await ctx.route(/^https?:\/\/(?!localhost|127\.0\.0\.1)/i, (r) => r.abort());
@@ -62,9 +63,12 @@ async function preparer(ctx) {
     // partie au montage de l'app (la porte d'action lit la date du jeton), jamais un geste — notée à part, comme la vérification.
     if (rq.method() !== 'GET' && /mode=appareils/.test(u) && /"verifier"/.test(rq.postData() || '')) etat.session.push(u);
     else if (rq.method() === 'POST' && /\/api\/ebay(\?|$)/.test(u) && (() => { try { return JSON.parse(rq.postData() || '{}').action === 'status'; } catch (_) { return false; } })()) etat.session.push(u);
+    // (1er janv. 2027) Le signal d'OUVERTURE de l'app (`lecture-ponctuelle`, 22 déc. : corps vide, aucune ligne écrite, une fois par ouverture — avec ou
+    // sans copie) n'est pas un geste de la copie. Compté à part : plus d'un par page, ou un corps qui porte quelque chose, reste une écriture.
+    else if (rq.method() === 'POST' && /mode=lecture-ponctuelle/.test(u) && (rq.postData() || '') === '{}' && etat.ouverture === 0) etat.ouverture++;
     else if (rq.method() !== 'GET' && !/mode=(confidentialite|equipe|abonnement)/.test(u)) etat.ecritures.push(rq.method() + ' ' + u.replace(/^.*\/api\//, 'api/').slice(0, 80));
     const corps = /mode=equipe/.test(u) ? { ok: true, equipe: [], invitations: [], membreDe: [], aBoutique: true }
-      : /mode=abonnement/.test(u) ? { ok: true, acces: true, statut: 'active', configure: true } : { pret: true, devices: 1 };
+      : /mode=abonnement/.test(u) ? OFFRE : { pret: true, devices: 1 };
     return r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(corps) });
   });
 }
@@ -106,7 +110,7 @@ async function visiter(ctx, ecran) {
     // ── A) Une copie n'écrit rien et ne décide rien ──
     console.log('A) une copie n\'écrit rien, ne décide rien');
     {
-      etat.ecritures = []; etat.tenir = true;
+      etat.ecritures = []; etat.ouverture = 0; etat.tenir = true;
       const pg = await ctx.newPage();
       const url0 = `http://localhost:${PORT}/?tab=annonces`;
       await pg.goto(url0, { waitUntil: 'domcontentloaded', timeout: 120000 });
@@ -158,7 +162,7 @@ async function visiter(ctx, ecran) {
       await pgB.close();
       dit(nA2 === 1 && bdi > 0, `D1' la copie d'Argent garde ses montants <bdi> (${bdi})`);
       // D2 — lectures tenues : la copie de Ma journée est montrée ; un toucher dessus n'envoie rien et dit « relecture en cours ».
-      etat.ecritures = []; etat.tenir = true;
+      etat.ecritures = []; etat.ouverture = 0; etat.tenir = true;
       const pg = await ctx.newPage();
       await pg.goto(`http://localhost:${PORT}/?tab=journee`, { waitUntil: 'domcontentloaded', timeout: 120000 });
       const vue = await pg.waitForSelector('#root [data-copie-ecran="journee"][data-copie-contenu]', { timeout: 60000 }).then(() => true, () => false);
@@ -171,7 +175,7 @@ async function visiter(ctx, ecran) {
       // D3 — la copie d'un AUTRE build qui écrit un numéro de version : la phrase est masquée (sa place gardée).
       const pose = await pg.evaluate(() => new Promise((ok) => { try { const rq = indexedDB.open('vrm-copies-ecrans', 1); rq.onsuccess = () => { try { const st = rq.result.transaction('copies', 'readwrite').objectStore('copies'); const g = st.getAll(); g.onsuccess = () => { const cj = g.result.find((x) => x.ecran === 'journee'); if (!cj) return ok(false); cj.html = '<p data-banc-version="" style="height:20px">installe la 5.465.0</p>' + cj.html; cj.build = 'build-d-avant'; st.put(cj).onsuccess = () => ok(true); }; } catch (_) { ok(false); } }; rq.onerror = () => ok(false); } catch (_) { ok(false); } }));
       dit(pose, 'D3 copie d\'un autre build posée (inventée : « installe la 5.465.0 »)');
-      await pg.reload({ waitUntil: 'domcontentloaded' }).catch(() => {});
+      etat.ouverture = 0; await pg.reload({ waitUntil: 'domcontentloaded' }).catch(() => {});
       await pg.waitForSelector('#root [data-copie-ecran="journee"][data-copie-contenu]', { timeout: 60000 }).catch(() => {});
       const v = await pg.evaluate(() => { const e = document.querySelector('#root [data-copie-ecran="journee"] [data-banc-version]'); return e ? { masque: e.hasAttribute('data-copie-version-masquee'), vis: getComputedStyle(e).visibility, h: e.getBoundingClientRect().height } : null; });
       dit(!!v && v.masque && v.vis === 'hidden' && v.h >= 19, `D3 la version écrite par l'autre build n'est pas montrée, sa place reste (${JSON.stringify(v)})`);

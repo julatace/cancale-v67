@@ -49,6 +49,7 @@ export default {
   "scan.r.etat.aExpedier": "To ship · label not received yet",
   "scan.r.etat.aExpedierPret": "To ship · label ready",
   "scan.r.etat.colisFait": "Packed · waiting for the carrier",
+  "scan.r.etat.ventePasLue": "Sale not read on Vinted yet",
   "scan.r.etat.aRetirer": "To collect",
   "scan.r.etat.retire": "Collected",
   "scan.r.etat.limite": "Until {date}",

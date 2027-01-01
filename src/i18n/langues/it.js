@@ -462,6 +462,7 @@ import ecran_ext_accueil from './it/extAccueil.js';
 import ecran_ebay_plus_22 from './it/ebayPlus22.js';
 import ecran_ebay_controle from './it/ebayControle.js';   // (28 déc., v18-ebay2) le contrôle eBay
 import ecran_publier_deux from './it/publierDeux.js';   // (23 déc., publier-deux-sites)
+import ecran_vers_ebay from './it/versEbay.js';   // (1er janv. 2027, v22-vers-ebay)
 import ecran_fiche_ebay_23 from './it/ficheEbay23.js';   // (23 déc., fiche eBay)
 import ecran_ebay_finitions2 from './it/ebayFinitions2.js';   // (24 déc., ebay-finitions2) offres, premier article, première connexion, textes
 import ecran_ebay_finitions3 from './it/ebayFinitions3.js';   // (24 déc., ebay-finitions3) prix mini du premier article, remise en vente à un autre prix
@@ -1370,11 +1371,20 @@ export default {
   "partout.etat.refuse": "Rifiutato",
   "partout.etat.pasEnvoye": "Non inviato",
   "partout.bilan": "{publies} pubblicato/i · {aFinir} da finire sul sito · {refuses} rifiutato/i",
+  "partout.etat.prepare": "Preparazione…",
+  "partout.etat.brouillon": "Bozza eBay",
+  "partout.brouillon.pret": "pronta: mettila online dalle tue bozze eBay",
+  "partout.brouillon.choisir": "da completare: {liste}",
+  "partout.brouillon.finir": "da completare nelle tue bozze eBay",
+  "partout.brouillon.deja": "già nelle tue bozze eBay",
+  "partout.bilan.brouillons": {"one": "{n} bozza eBay preparata", "other": "{n} bozze eBay preparate"},
+  "partout.bilan.refuses": {"one": "{n} rifiutata", "other": "{n} rifiutate"},
+  "partout.suivi.titre": "Prepara le tue bozze eBay",
   "partout.garde": "Un sito dopo l’altro, con le vie abituali: account connesso nella scheda, 50 azioni l’ora, un annuncio alla volta. eBay: una bozza, pubblicata dalle tue bozze; l’acquirente paga la spedizione.",
   "partout.garde@unSite": "Un annuncio alla volta. {seul}: una bozza, pubblicata dalle tue bozze; l’acquirente paga la spedizione.",
-  "partout.enCours": "Invio in corso…",
-  "partout.lancer": {"one": "Pubblica · {n} casella su {sites} sito", "other": "Pubblica · {n} caselle su {sites} sito/i"},
-  "partout.lancer@unSite": {"one": "Pubblica {n} articolo su {seul}", "other": "Pubblica {n} articoli su {seul}"},
+  "partout.enCours": "Preparazione…",
+  "partout.lancer": {"one": "Prepara {n} bozza eBay", "other": "Prepara {n} bozze eBay"},
+  "partout.lancer@unSite": {"one": "Prepara {n} bozza {seul}", "other": "Prepara {n} bozze {seul}"},
   "partout.rienCoche": "Spunta almeno un sito",
   "partout.rienCoche@unSite": "Spunta almeno una casella",
   "partout.entree": "Pubblica ovunque",
@@ -3103,6 +3113,7 @@ export default {
   ...ecran_ebay_finitions2,
   ...ecran_ebay_finitions3,
   ...ecran_publier_deux,
+  ...ecran_vers_ebay,
   ...ecran_ebay_controle,
   ...ecran_ia_trois_idees,
   ...ecran_ia_cinq,

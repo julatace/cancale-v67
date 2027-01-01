@@ -418,7 +418,9 @@ export const derniereLue = () => _derniereLue;
 // périodiques qu'elle COUVRE (âge des ventes `harvest_*_orders_sold`, version de `main`) se taisent et réagissent à ses
 // signaux (`vrm:neuf`). Veille muette (base injoignable, déconnexion, banc sans veille) ⇒ elles reprennent seules.
 // Les relectures « au réveil » (retour sur l'onglet, la main qui revient) ne passent jamais par cette règle.
-export const VEILLE_VIVANTE_MS = 5 * 60000;
+// (1er janv. 2027) 6 min, pas 5 : sans geste depuis 10 min, la veille sonde elle-même toutes les 5 min. À égalité, elle passait pour muette
+// juste avant sa sonde, une fois sur deux, et TOUTES les sondes qu'elle couvre relisaient d'un coup (11 lectures).
+export const VEILLE_VIVANTE_MS = 6 * 60000;
 // Temps réel PROUVÉ et prise JOINTE (posé par VeilleTempsReel à chaque tic) : les signaux arrivent en direct et la sonde
 // ralentit à 2 min (× 5 sans geste depuis 10 min) — la veille reste vivante jusqu'à `VEILLE_VIVANTE_RT_MS` sans réponse.
 // Prise coupée ⇒ la règle des 5 min, aussitôt.

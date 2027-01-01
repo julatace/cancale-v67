@@ -7,6 +7,7 @@ import { createRoot } from 'react-dom/client';
 import { ICON_PATHS } from 'vrm-icones-app';
 import { ajouterSourceApp } from '../../src/i18n/index.js';
 import frNatif from '../../src/i18n/langues/fr/natif.js';
+import frCVE from '../../src/i18n/langues/fr/versEbay.js';   // (1er janv. 2027)
 import frEA from '../../src/i18n/langues/fr/enAttente.js';
 import frATV from '../../src/i18n/langues/fr/atelierVente.js';
 import frAgir from '../../src/i18n/langues/fr/agir.js';
@@ -15,7 +16,7 @@ import { poserIcone } from '../../src/natif/index.js';
 import AtelierVente from '../../src/atelier/Atelier.jsx';
 import { EVT_ATELIER_VENTE, ouvrirAtelierVente } from '../../src/atelier/ouvrir.js';
 
-ajouterSourceApp(frNatif); ajouterSourceApp(frEA); ajouterSourceApp(frATV); ajouterSourceApp(frAgir); ajouterSourceApp(frDepot);
+ajouterSourceApp(frNatif); ajouterSourceApp(frCVE); ajouterSourceApp(frEA); ajouterSourceApp(frATV); ajouterSourceApp(frAgir); ajouterSourceApp(frDepot);
 const Icon = ({ name, size = 24 }) => { const d = ICON_PATHS[name]; if (!d) return null;
   return <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{d}</svg>; };
 poserIcone(Icon);

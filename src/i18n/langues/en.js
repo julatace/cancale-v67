@@ -462,6 +462,7 @@ import ecran_ext_accueil from './en/extAccueil.js';
 import ecran_ebay_plus_22 from './en/ebayPlus22.js';
 import ecran_ebay_controle from './en/ebayControle.js';   // (28 déc., v18-ebay2) le contrôle eBay
 import ecran_publier_deux from './en/publierDeux.js';   // (23 déc., publier-deux-sites)
+import ecran_vers_ebay from './en/versEbay.js';   // (1er janv. 2027, v22-vers-ebay)
 import ecran_fiche_ebay_23 from './en/ficheEbay23.js';   // (23 déc., fiche eBay)
 import ecran_ebay_finitions2 from './en/ebayFinitions2.js';   // (24 déc., ebay-finitions2) offres, premier article, première connexion, textes
 import ecran_ebay_finitions3 from './en/ebayFinitions3.js';   // (24 déc., ebay-finitions3) prix mini du premier article, remise en vente à un autre prix
@@ -1370,11 +1371,20 @@ export default {
   "partout.etat.refuse": "Refused",
   "partout.etat.pasEnvoye": "Not sent",
   "partout.bilan": "{publies} published · {aFinir} to finish on the site · {refuses} refused",
+  "partout.etat.prepare": "Preparing…",
+  "partout.etat.brouillon": "eBay draft",
+  "partout.brouillon.pret": "ready: put it live from your eBay drafts",
+  "partout.brouillon.choisir": "to complete: {liste}",
+  "partout.brouillon.finir": "to complete in your eBay drafts",
+  "partout.brouillon.deja": "already in your eBay drafts",
+  "partout.bilan.brouillons": {"one": "{n} eBay draft prepared", "other": "{n} eBay drafts prepared"},
+  "partout.bilan.refuses": {"one": "{n} refused", "other": "{n} refused"},
+  "partout.suivi.titre": "Prepare your eBay drafts",
   "partout.garde": "One site after another, through their usual paths: account signed in in the tab, 50 actions per hour, one listing at a time. eBay: a draft, put live from your drafts; the buyer pays shipping.",
   "partout.garde@unSite": "One listing at a time. {seul}: a draft, put live from your drafts; the buyer pays shipping.",
-  "partout.enCours": "Sending…",
-  "partout.lancer": {"one": "Publish · {n} box on {sites} site", "other": "Publish · {n} boxes on {sites} site(s)"},
-  "partout.lancer@unSite": {"one": "Publish {n} item on {seul}", "other": "Publish {n} items on {seul}"},
+  "partout.enCours": "Preparing…",
+  "partout.lancer": {"one": "Prepare {n} eBay draft", "other": "Prepare {n} eBay drafts"},
+  "partout.lancer@unSite": {"one": "Prepare {n} {seul} draft", "other": "Prepare {n} {seul} drafts"},
   "partout.rienCoche": "Tick at least one site",
   "partout.rienCoche@unSite": "Tick at least one box",
   "partout.entree": "Publish everywhere",
@@ -3103,6 +3113,7 @@ export default {
   ...ecran_ebay_finitions2,
   ...ecran_ebay_finitions3,
   ...ecran_publier_deux,
+  ...ecran_vers_ebay,
   ...ecran_ebay_controle,
   ...ecran_ia_trois_idees,
   ...ecran_ia_cinq,

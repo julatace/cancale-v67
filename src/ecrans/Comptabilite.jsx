@@ -311,7 +311,7 @@ import { trj } from '../i18n/react.js';
 import { useComptesBloques } from '../compteBloqueEtat.js';
 import { CLE_PLATEFORMES, plateformesAffichees } from '../plateformesAffichage.js';
 import { fusionArchive, comptesAArchive, lireArchive } from '../messages/archiveBoite.js';   // (24 déc., train ext 19) au-delà de 300 conversations
-import { numEbayAVerifier, numLotEbay, noterDepuisEbay, dernierDoigt, instantMono, ventesAuVersement, txnBloqueEnvoi, txnPartiPlusFrais, CarteFeteEbay, lecturesVentesVinted, useMailsVente, RepriseAppareil, lireModelesRanges, prendreVue, NET_VENTES, CLE_FORFAIT_EMBALLAGE, CartePremiersPasApp, CarteMesSitesApp, QuestionAvisApp, avecRafaleEtiquettes, ACHATS_MASQUES, ACTIONS_REPUB, ARegler, AUTH, AchatsTableau, AideEcran, ApercuAvantImpression, ArgentAVenirCarte, Avancement, BENEF_CHAMPS, BarreHautSlot, BlocARetirerAilleurs, Bouton, BoutonBordereau, BoutonImprimerVc, imprimerBordereauVc, BoutonRappel, BoutonToutGenerer, C, CARRIERS, CLES_PREPAREES, CLE_ACCT_OUBLIS, CLE_A_ECRIRE, CLE_INDEX_ARRIVEE, CLOISONNE, COLIS_DEJA_BOUGE, CYCLE_DECISIONS, CacheSiV2, CarteColisVc, CarteStatsApp, CompteVente, DEFAULT_QUICK_REPLIES, DEMANDE_ACTION_ANNONCES, DEMANDE_DECLARATION, DEMANDE_REGLAGE_SOUS, DEMANDE_EBAY_CIBLE, DEMANDE_EBAY_MSG, DEMANDE_EBAY_PAIRE, DEMANDE_LBC_FICHE, DEMANDE_PERIODE_VENTES, DEMANDE_REPUB_MAIN, DEMANDE_SAISIE_PRIX, DEMANDE_STOCK_CHERCHE, DEMANDE_STOCK_INVENTAIRE, DEMANDE_VC_PAIRE, DEMANDE_VUE, DEPS_FACTURE, ENLIGNE_FRAIS_MS, ENTREPRISE_VIDE, ETAPES_REPUB, EXT_ATTENDUE, EXT_CAPACITES, FURN_TYPES, FermeAuRetour, FeuilleFusionLazy, FeuilleRecuAchat, FilsTous, GESTES_RAPPEL, GuideDemarrageApp, INV_STATUS, Icon, JOURNAL_REPUB, JourneePersoSetting, LBC_ORANGE, LBC_VC_COLIS_FAIT_RETIRE, LignePanne, LigneSansDate, LiveStatsCarte, MAG_FUSIONS, MP_PLACES, MULTI_USER, MicDictee, Montant, NAV, NOM_RECU_ACHAT, nomRecuAchat, NUMEROS_PERIMES_IMPRESSION, NUM_A_VERIFIER_ANNULE, NUM_OK, NotePaireCoque, ONGLETS_DEPLACES, OUTILS_AUJOURDHUI, OngletManque, PROFIL_VENDEUR, PeriodePicker, PhotoVente, PhotoVinted, PhraseEcran, Pourquoi, PuceProposition, RA, REGLES_CARTE, REGLES_JOURNAL, RELIER_VENTES, REPERE_MIN, RETOURS_ACHAT_CACHE, RetoursVentes, RetraitsPoints, RienARetirer, SB_CONFLICT, SEL_EBAY_COMMANDES, SERIE_DECLARATION, STUDIO_BASE, SUPABASE_URL, ScreenHead, Segmente, SheetShell, Skeleton, StatBox, StudioPhoto, TXN_ETATS, TXN_ETATS_LU, VENTES_MASQUEES_AUCUNE, VENTES_NATIF, VUS_EN_LIGNE, VentesNatif, VuesVentes, Z_CONFIRMATION, _CACHE_TTL, __repubVivant, __vmrEtat, __vmrJobs, __vmrPlusieurs, _acctCache, _apercuEcrit, _ecoutesApercuEcrit, _ecrivainVrm, _genLectures, _gestes, _harvestSeen, poserHarvestSeen, _lecturesEcrit, _nnListener, _pdfEtiquettes, _pdfVus, _pendingBordPrint, _persistAcctCache, _persistAcctCacheBientot, _poserVisionneuse, _rowCache, _rtListener, _verNum, _visionneuse, aExpedier, aLaDemande, aLaDemandeDiscret, aLaDemandeFeuille, aPayerUrssaf, achatDuNumeroLu, achatsMasques, ajouterNumerosHorsEcran, alerteLocale, annonceDeclareePartie, annonceLbcEnVente, annoncesLbcVendues, annotateAndDownloadBordereau, appelEbay, archiveNumeros, articlesTeteRA, askChoix, askConfirm, askText, assurerVersionNumerotation, autresPresents, avecDatesLbc, avecNumerosVc, b64ToBytes, beneficeVide, bilanLignes, bilanThermique, bordereauFormatKey, buildFacturXBytes, caDeclarableParMois, caLigne, cachedRow, cadrePhoto, carrierKey, carrierName, chargerPhotoBoite, chargerPublie, choisirTampon, classifyOrderStatus, clavierNum, cleComptesVinted, cleDeclarationPartie, cleJourLocal, cleNum, cleanLieu, codePerime, codeRetrait, colisKey, commandeEbayEngagee, composerBordereaux, compressImage, comptaChargesAnnee, compteCarte, compteEcarteChoix, compteEffectif, comptesLbcProuves, comptesLbcSession, confirmerNumerosAVerifier, conflitsDeNumeros, connexionExtensionVrm, corpsCompteEbay, coupureNumerotation, couvertureBenefice, dateCourteFr, dateFr, dateJourFr, dateLocaleISO, dateMiseEnLigneMs, datePremiereMiseEnLigneMs, defaireVc, deleteVintedAccount, demanderDeclaration, demanderVue, depuisFr, dessinerPdf, detailsAchatScan, doublesVenteLbc, doublonsAReattribuer, ecrireJournalRepub, ecrireLocalJson, ecrireReglageTampons, emettreClesRelues, enTeteSession, entForInvoice, entreePool, estIOS, estOctetsPdf, estTamponAnnule, etapeAchat, etapeVente, etatCibleRappel, etatColisEmail, etatRegleOffre, etatRelais, etatTxn, exemplesActuels, extEstEnRetard, extSait, extSaitLireCodes, extractBrand, extractColors, extractModel, extractSize, extrasImpression, familleArticle, fetchBillingRows, fetchEmailAchats, fetchEmailBordereaux, fetchEmailTracking, fetchHarvest, fetchMemo, fetchRetoursAchat, fetchTranspLignes, fetchTxnItemIds, fetchVersementsVinted, fetchVintedConversations, fetchVintedListings, fetchVintedOrders, fetchWalletEscrow, ficheAVerifier, ficheUniqueDuNumero, filtreInventaire, finsColis, fmt, generateAchatJustificatif, gesteCorbeille, gesteMorceaux, gesteRA, gesteVrm, harvestTs, horsLigneMaintenant, iconeApp, idCompteLbcApp, imprMode, isAtRelayStatus, isCloudReady, isColisActive, isColisEnAttente, isColisRetirable, jourClef, joursAvant, joursAvantVc, lbcAnnoncesSession, lbcAnnulee, lbcExpediee, lbcFinalisee, lbcListingsSession, lbcPostesEncoreEnVente, libelleRegime, libelleRelais, libelleSourceAchat, libererNumeroDuPlan, libererOngletPdf, lienItemEbay, ligneDeSaSession, limiteVcTexte, lireArriveesANumeroter, lireBaseRelue, lireBeneficeJours, lireDatesLbc, lireDeclarations, lireEbayEnLigne, lireEbayParCompte, lireEbayTous, lireEmpreintesPhotos, lireExtrasRepartition, lireFichesPage, lireFreinsVus, lireLbcDone, lireLbcEnVente, lireLocalJson, lireMisDeCote, lireMontantSaisi, lireNumeroEcrit, lireObjet, lirePdfLigne, lireReglageCarte, lireReglesEbay, lireReleveVentes, lireShipDone, lireStockImporte, lireSupprimeesTous, lireTout, lireVcDone, lireVentesImportees, load, loadCollected, loadRoomPlan, majRA, marcheEbayDeRef, marquerVc, marqueurNumerotation, masqueesPresentes, messagePdfManquant, messagesRetires, modifierCle, moisDeclare, montantCommande, montantCommandeLu, montantRecuEbay, moyennesParModele, mpChoisi, needsBordereau, nomCompteEbay, nonCompteesDe, nonLusVestiaire, normTitle, normalizePlan, noterArrivees, numDeSkuEbay, numEbayLu, numLigneEbay, numeroEcritActif, numeroExterne, numeroLbcIdentite, numeroReprenable, numeroVcIdentite, numerosLbcSortis, numerosReserves, numerosServisLus, numerosVcEffectifs, numerotationPermise, onCleRelue, onCloudReady, onVersionNumerotation, onVmrExt, optsNumeroVerif, orderPhoto, ouDansMeubles, ouEstNumero, ouNumeroEcrit, ouStockNumero, oublierCommandesCompte, oublierDressing, ouvrirAtelier, ouvrirAtelierArrivee, ouvrirEmailsRelier, ouvrirPdfOnglet, ouvrirPorteDressings, pairesAFinirIci, payeDe, pctFr, phaseAchat, photoKey, phraseNonComptees, phrasePersonne, placesAnnonces, pointAvant, posePrefsImpression, poserAchatsMasques, poserBordereau, poserCible, poserDureeProchainGeste, poserGroupesDeuxFois, poserPendingBordPrint, poserToastNumeros, prefixeNumeros, prixAchatDe, prixAchatHorsNombre, prixCompatibleRegle, prixCourt, prixLigneExt, prochainLibre, proposerFusion, publierATrancher, qrImage, rafraichirGestesHL, raisonExtGlobale, rangementDuNum, readPdfFirstPageSize, reattribueAEcrire, recusAchatDe, refusHorsLigne, regimeFiscal, reglageImpressionChoisi, reglageTamponsChoisi, regrouperSignaux, relaisVivant, relierBoiteDe, reserverOngletPdf, resultatReviseEbay, resumeBenefice, sansFonctions, save, saveRoomPlan, saveTout, sbAuth, sensColis, signalerBordereauImprime, sitesRA, sonderPonts, stockGestes, tailleEnFin, taillePicto, tamponPourPage, tamponnerBordereau, tauxUrssaf, telechargerFichier, texteSansBalises, toast, triNum, triPool, tsCommande, txRecuAchat, txnAnnuleeAvantEnvoi, urlPhotoVc, urssafConcerne, useBeneficeJournee, useComptesARelier, useEstProprietaire, useEtatEmailsComptes, useExcluAutre, useExtVivante, useHorsLigne, useJourneePerso, useLigneSynchro, useLigneUrssaf, useMisDeCote, useNumerotationVestiaire, useObjectifMois, useOrdinateur, useProfilVendeur, useQuoiDeNeuf, useRA, useRappels, useSansSouris, useSourcesCarte, useStateCle, useVcLocal, useVentesEmailEtat, useVentesEmailSites, useVentesVestiaireBrut, useVoixExt, useVueSession, vcCarte, vendActuel, venduEtat, venteFinalisee, ventesAilleursDe, useTxnItemVer, ventesDeclarables, ventesFaites, ventesVcDeMemo, ventilationRecuAchat, verifierVersionNumerotation, versExtension, viaOrdinateur, viderCacheLignes, viderLecturesMemo, viderMemoLignes, vintedAgissant, vintedApiCall, vintedDeChrome, vmrCmd, vmrExec, vmrExtPresent, vmrExtVersion, vmrPdfLbc, voirAbonnement, withOwner, ymDeTs, signalerDemandeSite, lireBordereauxCaptes, reponsesParDefaut, lienInstallerIci, marquerPhotoStudio, jamaisLuEbay, relireTxnItemDe } from '../App.jsx';
+import { lireDatesAnnonces, numEbayAVerifier, numLotEbay, noterDepuisEbay, dernierDoigt, instantMono, ventesAuVersement, txnBloqueEnvoi, txnPartiPlusFrais, CarteFeteEbay, lecturesVentesVinted, useMailsVente, RepriseAppareil, lireModelesRanges, prendreVue, NET_VENTES, CLE_FORFAIT_EMBALLAGE, CartePremiersPasApp, CarteMesSitesApp, QuestionAvisApp, avecRafaleEtiquettes, ACHATS_MASQUES, ACTIONS_REPUB, ARegler, AUTH, AchatsTableau, AideEcran, ApercuAvantImpression, ArgentAVenirCarte, Avancement, BENEF_CHAMPS, BarreHautSlot, BlocARetirerAilleurs, Bouton, BoutonBordereau, BoutonImprimerVc, imprimerBordereauVc, BoutonRappel, BoutonToutGenerer, C, CARRIERS, CLES_PREPAREES, CLE_ACCT_OUBLIS, CLE_A_ECRIRE, CLE_INDEX_ARRIVEE, CLOISONNE, COLIS_DEJA_BOUGE, CYCLE_DECISIONS, CacheSiV2, CarteColisVc, CarteStatsApp, CompteVente, DEFAULT_QUICK_REPLIES, DEMANDE_ACTION_ANNONCES, DEMANDE_DECLARATION, DEMANDE_REGLAGE_SOUS, DEMANDE_EBAY_CIBLE, DEMANDE_EBAY_MSG, DEMANDE_EBAY_PAIRE, DEMANDE_LBC_FICHE, DEMANDE_PERIODE_VENTES, DEMANDE_REPUB_MAIN, DEMANDE_SAISIE_PRIX, DEMANDE_STOCK_CHERCHE, DEMANDE_STOCK_INVENTAIRE, DEMANDE_VC_PAIRE, DEMANDE_VUE, DEPS_FACTURE, ENLIGNE_FRAIS_MS, ENTREPRISE_VIDE, ETAPES_REPUB, EXT_ATTENDUE, EXT_CAPACITES, FURN_TYPES, FermeAuRetour, FeuilleFusionLazy, FeuilleRecuAchat, FilsTous, GESTES_RAPPEL, GuideDemarrageApp, INV_STATUS, Icon, JOURNAL_REPUB, JourneePersoSetting, LBC_ORANGE, LBC_VC_COLIS_FAIT_RETIRE, LignePanne, LigneSansDate, LiveStatsCarte, MAG_FUSIONS, MP_PLACES, MULTI_USER, MicDictee, Montant, NAV, NOM_RECU_ACHAT, nomRecuAchat, NUMEROS_PERIMES_IMPRESSION, NUM_A_VERIFIER_ANNULE, NUM_OK, NotePaireCoque, ONGLETS_DEPLACES, OUTILS_AUJOURDHUI, OngletManque, PROFIL_VENDEUR, PeriodePicker, PhotoVente, PhotoVinted, PhraseEcran, Pourquoi, PuceProposition, RA, REGLES_CARTE, REGLES_JOURNAL, RELIER_VENTES, REPERE_MIN, RETOURS_ACHAT_CACHE, RetoursVentes, RetraitsPoints, RienARetirer, SB_CONFLICT, SEL_EBAY_COMMANDES, SERIE_DECLARATION, STUDIO_BASE, SUPABASE_URL, ScreenHead, Segmente, SheetShell, Skeleton, StatBox, StudioPhoto, TXN_ETATS, TXN_ETATS_LU, VENTES_MASQUEES_AUCUNE, VENTES_NATIF, VUS_EN_LIGNE, VentesNatif, VuesVentes, Z_CONFIRMATION, _CACHE_TTL, __repubVivant, __vmrEtat, __vmrJobs, __vmrPlusieurs, _acctCache, _apercuEcrit, _ecoutesApercuEcrit, _ecrivainVrm, _genLectures, _gestes, _harvestSeen, poserHarvestSeen, _lecturesEcrit, _nnListener, _pdfEtiquettes, _pdfVus, _pendingBordPrint, _persistAcctCache, _persistAcctCacheBientot, _poserVisionneuse, _rowCache, _rtListener, _verNum, _visionneuse, aExpedier, aLaDemande, aLaDemandeDiscret, aLaDemandeFeuille, aPayerUrssaf, achatDuNumeroLu, achatsMasques, ajouterNumerosHorsEcran, alerteLocale, annonceDeclareePartie, annonceLbcEnVente, annoncesLbcVendues, annotateAndDownloadBordereau, appelEbay, archiveNumeros, articlesTeteRA, askChoix, askConfirm, askText, assurerVersionNumerotation, autresPresents, avecDatesLbc, avecNumerosVc, b64ToBytes, beneficeVide, bilanLignes, bilanThermique, bordereauFormatKey, buildFacturXBytes, caDeclarableParMois, caLigne, cachedRow, cadrePhoto, carrierKey, carrierName, chargerPhotoBoite, chargerPublie, choisirTampon, classifyOrderStatus, clavierNum, cleComptesVinted, cleDeclarationPartie, cleJourLocal, cleNum, cleanLieu, codePerime, codeRetrait, colisKey, commandeEbayEngagee, composerBordereaux, compressImage, comptaChargesAnnee, compteCarte, compteEcarteChoix, compteEffectif, comptesLbcProuves, comptesLbcSession, confirmerNumerosAVerifier, conflitsDeNumeros, connexionExtensionVrm, corpsCompteEbay, coupureNumerotation, couvertureBenefice, dateCourteFr, dateFr, dateJourFr, dateLocaleISO, dateMiseEnLigneMs, datePremiereMiseEnLigneMs, defaireVc, deleteVintedAccount, demanderDeclaration, demanderVue, depuisFr, dessinerPdf, detailsAchatScan, doublesVenteLbc, doublonsAReattribuer, ecrireJournalRepub, ecrireLocalJson, ecrireReglageTampons, emettreClesRelues, enTeteSession, entForInvoice, entreePool, estIOS, estOctetsPdf, estTamponAnnule, etapeAchat, etapeVente, etatCibleRappel, etatColisEmail, etatRegleOffre, etatRelais, etatTxn, exemplesActuels, extEstEnRetard, extSait, extSaitLireCodes, extractBrand, extractColors, extractModel, extractSize, extrasImpression, familleArticle, fetchBillingRows, fetchEmailAchats, fetchEmailBordereaux, fetchEmailTracking, fetchHarvest, fetchMemo, fetchRetoursAchat, fetchTranspLignes, fetchTxnItemIds, fetchVersementsVinted, fetchVintedConversations, fetchVintedListings, fetchVintedOrders, fetchWalletEscrow, ficheAVerifier, ficheUniqueDuNumero, filtreInventaire, finsColis, fmt, generateAchatJustificatif, gesteCorbeille, gesteMorceaux, gesteRA, gesteVrm, harvestTs, horsLigneMaintenant, iconeApp, idCompteLbcApp, imprMode, isAtRelayStatus, isCloudReady, isColisActive, isColisEnAttente, isColisRetirable, jourClef, joursAvant, joursAvantVc, lbcAnnoncesSession, lbcAnnulee, lbcExpediee, lbcFinalisee, lbcListingsSession, lbcPostesEncoreEnVente, libelleRegime, libelleRelais, libelleSourceAchat, libererNumeroDuPlan, libererOngletPdf, lienItemEbay, ligneDeSaSession, limiteVcTexte, lireArriveesANumeroter, lireBaseRelue, lireBeneficeJours, lireDatesLbc, lireDeclarations, lireEbayEnLigne, lireEbayParCompte, lireEbayTous, lireEmpreintesPhotos, lireExtrasRepartition, lireFichesPage, lireFreinsVus, lireLbcDone, lireLbcEnVente, lireLocalJson, lireMisDeCote, lireMontantSaisi, lireNumeroEcrit, lireObjet, lirePdfLigne, lireReglageCarte, lireReglesEbay, lireReleveVentes, lireShipDone, lireStockImporte, lireSupprimeesTous, lireTout, lireVcDone, lireVentesImportees, load, loadCollected, loadRoomPlan, majRA, marcheEbayDeRef, marquerVc, marqueurNumerotation, masqueesPresentes, messagePdfManquant, messagesRetires, modifierCle, moisDeclare, montantCommande, montantCommandeLu, montantRecuEbay, moyennesParModele, mpChoisi, needsBordereau, nomCompteEbay, nonCompteesDe, nonLusVestiaire, normTitle, normalizePlan, noterArrivees, numDeSkuEbay, numEbayLu, numLigneEbay, numeroEcritActif, numeroExterne, numeroLbcIdentite, numeroReprenable, numeroVcIdentite, numerosLbcSortis, numerosReserves, numerosServisLus, numerosVcEffectifs, numerotationPermise, onCleRelue, onCloudReady, onVersionNumerotation, onVmrExt, optsNumeroVerif, orderPhoto, ouDansMeubles, ouEstNumero, ouNumeroEcrit, ouStockNumero, oublierCommandesCompte, oublierDressing, ouvrirAtelier, ouvrirAtelierArrivee, ouvrirEmailsRelier, ouvrirPdfOnglet, ouvrirPorteDressings, pairesAFinirIci, payeDe, pctFr, phaseAchat, photoKey, phraseNonComptees, phrasePersonne, placesAnnonces, pointAvant, posePrefsImpression, poserAchatsMasques, poserBordereau, poserCible, poserDureeProchainGeste, poserGroupesDeuxFois, poserPendingBordPrint, poserToastNumeros, prefixeNumeros, prixAchatDe, prixAchatHorsNombre, prixCompatibleRegle, prixCourt, prixLigneExt, prochainLibre, proposerFusion, publierATrancher, qrImage, rafraichirGestesHL, raisonExtGlobale, rangementDuNum, readPdfFirstPageSize, reattribueAEcrire, recusAchatDe, refusHorsLigne, regimeFiscal, reglageImpressionChoisi, reglageTamponsChoisi, regrouperSignaux, relaisVivant, relierBoiteDe, reserverOngletPdf, resultatReviseEbay, resumeBenefice, sansFonctions, save, saveRoomPlan, saveTout, sbAuth, sensColis, signalerBordereauImprime, sitesRA, sonderPonts, stockGestes, tailleEnFin, taillePicto, tamponPourPage, tamponnerBordereau, tauxUrssaf, telechargerFichier, texteSansBalises, toast, triNum, triPool, tsCommande, txRecuAchat, txnAnnuleeAvantEnvoi, urlPhotoVc, urssafConcerne, useBeneficeJournee, useComptesARelier, useEstProprietaire, useEtatEmailsComptes, useExcluAutre, useExtVivante, useHorsLigne, useJourneePerso, useLigneSynchro, useLigneUrssaf, useMisDeCote, useNumerotationVestiaire, useObjectifMois, useOrdinateur, useProfilVendeur, useQuoiDeNeuf, useRA, useRappels, useSansSouris, useSourcesCarte, useStateCle, useVcLocal, useVentesEmailEtat, useVentesEmailSites, useVentesVestiaireBrut, useVoixExt, useVueSession, vcCarte, vendActuel, venduEtat, venteFinalisee, ventesAilleursDe, useTxnItemVer, ventesDeclarables, ventesFaites, ventesVcDeMemo, ventilationRecuAchat, verifierVersionNumerotation, versExtension, viaOrdinateur, viderCacheLignes, viderLecturesMemo, viderMemoLignes, vintedAgissant, vintedApiCall, vintedDeChrome, vmrCmd, vmrExec, vmrExtPresent, vmrExtVersion, vmrPdfLbc, voirAbonnement, withOwner, ymDeTs, signalerDemandeSite, lireBordereauxCaptes, reponsesParDefaut, lienInstallerIci, marquerPhotoStudio, jamaisLuEbay, relireTxnItemDe } from '../App.jsx';
 import { BienDemarrerApp, CarteParrainageApp, BlocBarrerVc, BlocComptesMuets, BulleConv, CoutAchatVente, FeuilleCreerVinted, FicheConvVolet, FraicheurAnnonces, GardeEcranAllume, LigneConv, LigneRelais, LigneVenteCompacte, PhotoArticleAgrandissable, QrColis, RepartitionsVentes, TamponPose, TeteFil } from './PiecesEcrans.jsx';   // (28 déc., decoupe) sorties d'App.jsx, chargées avec cet écran
 
 // ⟦← App.jsx #1⟧
@@ -523,6 +523,7 @@ import { ordreDesGroupes, ordonnerLot } from "../lotTransporteurs.js";
 import { trouverParScan, candidatsRetrait, lireCodeColis } from "../scanColis.js";
 import { suiteAchatScan, numerosDeLAchat, numerosVendus } from '../scanAchatSuite.js';
 import { chercherCodeDansEtiquettes } from "../etiquettesScan.js";
+import { lireCodesRanges, rangerCodes, ventesDuCode, aIndexer, codesGardables } from "../codesEtiquettes.js";   // (1er janv. 2027) les codes de chaque bordereau, gardés après le retrait du PDF
 // ⟦← App.jsx #66⟧
 import { entreeEnvoiQr, CLE_ENVOIS_QR, classerEnvoi } from "../envoiDepot.js";   // (9 déc., envois sans impression)
 import { ligneLotAutre, cochesParDefaut, selectionImprimable, texteSansBordereau, resumeLot, nombreAImprimer, libelleImprimer, texteExclus, limiteLigneLot } from "../lotSelection.js";
@@ -4699,6 +4700,7 @@ const DEMANDE_RELIER = { d: null, at: 0 };
 // lecteur sans IA du serveur (api/_lib/texte-pdf.js, chargé à la demande), gardé en mémoire pour la séance.
 // `null` = pas su (lecture ratée, PDF illisible) ; jamais rangé nulle part (il porte une adresse).
 const TEXTES_ETIQUETTES = new Map();
+let _codesIndexEnCours = false;   // (1er janv. 2027) une seule lecture des codes de bordereaux à la fois, toutes instances confondues
 async function texteEtiquetteScan(capteRow, mailRow, { codes: avecCodes = false } = {}) {
   const k = `${capteRow || ''}|${mailRow || ''}|${avecCodes ? 'c' : ''}`;
   if (TEXTES_ETIQUETTES.has(k)) return TEXTES_ETIQUETTES.get(k);
@@ -7478,12 +7480,9 @@ function Comptabilite({ besoins = null, filtreNatif = null, accounts, only, gara
   const [listingDatesLu, setListingDatesLu] = useState(undefined);
   useEffect(() => { (async () => {
     try {
-      const r = await fetchMemo(`${SUPABASE_URL}/rest/v1/app_data?id=eq.vinted_listing_dates&select=data`, {
-        headers: sbAuth(),
-      });
-      if (!r.ok) { setListingDatesLu(null); return; }
-      const rows = await r.json();
-      setListingDates((rows && rows[0] && rows[0].data) || {});
+      const d = await lireDatesAnnonces();   // (1er janv. 2027) UNE lecture pour cet écran et la publication « Gestion »
+      if (!d) { setListingDatesLu(null); return; }
+      setListingDates(d);
       setListingDatesLu(true);
     } catch (_) { setListingDatesLu(null); /* pas de date connue : l'âge restera « inconnu » */ }
   })(); }, []);
@@ -7909,7 +7908,12 @@ function Comptabilite({ besoins = null, filtreNatif = null, accounts, only, gara
   // Bordereaux captés par l'extension, indexés par n° de TRANSACTION : c'est ce
   // qui permet de mettre « 🖨 Imprimer » sur LA bonne ligne (identité certaine),
   // au lieu du bandeau générique « un bordereau a été téléchargé quelque part ».
-  const [labelsCaptes, setLabelsCaptes] = useState({});
+  // (1er janv. 2027) La dernière lecture ENTIÈRE, gardée 3 min en mémoire de la page (src/memoireEcrans.js, comme `emailBords` juste au-dessus), pour les
+  // MÊMES comptes seulement : Ventes ouvert après Aujourd'hui repartait de « pas lu » et pouvait attendre cette relecture. Elle repart toujours derrière
+  // et remplace en place.
+  const labelsSouvenir = useRef(undefined); const cleComptesLabels = accounts.map((a) => String(a.vinted_user_id)).sort().join();
+  if (labelsSouvenir.current === undefined) { const m = accounts.length ? souvenir('labelsCaptes', AUTH.user?.id) : null; labelsSouvenir.current = m && m.comptes === cleComptesLabels ? m : null; }
+  const [labelsCaptes, setLabelsCaptes] = useState(() => (labelsSouvenir.current ? labelsSouvenir.current.idx : {}));
   // ⚠️ « PAS ENCORE LU » N'EST PAS « AUCUN ». `labelsCaptes` part à `{}` et
   //    n'est rempli que par l'écran Colis : partout ailleurs, la moitié
   //    « bordereau capté par l'extension » de la règle « prêt à imprimer »
@@ -7918,8 +7922,8 @@ function Comptabilite({ besoins = null, filtreNatif = null, accounts, only, gara
   //    imprimer », Colis « 9 », sur la même formule et les mêmes données.
   //    Ce drapeau dit si la lecture a eu lieu ; sans lui on ne peut pas
   //    distinguer « zéro capté » de « jamais demandé ».
-  const [labelsPrets, setLabelsPrets] = useState(false);
-  const [labelsTentes, setLabelsTentes] = useState(false);
+  const [labelsPrets, setLabelsPrets] = useState(() => !!labelsSouvenir.current);
+  const [labelsTentes, setLabelsTentes] = useState(() => !!labelsSouvenir.current);
   const identitesBornees = useAttenteDepassee(true, 20000);
   // Relire les bordereaux captés — tous les comptes, ou UN seul quand
   // l'extension vient d'en ranger un (on ne relit pas les neuf pour une ligne).
@@ -7937,6 +7941,9 @@ function Comptabilite({ besoins = null, filtreNatif = null, accounts, only, gara
           idx[String(meta.tx)] = { uid: a.vinted_user_id, acc: a, row: meta.id, capturedAt: meta.capturedAt || null, item: meta.item || '' };
         }
       });
+      // Gardée : une lecture entière ; ou le compte relu d'une lecture entière déjà gardée (le bordereau qui vient d'arriver).
+      const dejaGardee = souvenir('labelsCaptes', AUTH.user?.id);
+      if (metas.every((m) => Array.isArray(m)) && (!seulUid || (dejaGardee && dejaGardee.comptes === cleComptesLabels))) retenir('labelsCaptes', AUTH.user?.id, { comptes: cleComptesLabels, idx });
       return idx;
     });
     // ⚠️ « Lu » seulement si TOUT a été lu : sinon « N prêts à imprimer » serait
@@ -24101,11 +24108,33 @@ function Comptabilite({ besoins = null, filtreNatif = null, accounts, only, gara
     return { sorte: 'vente', site: 'vinted', cle: 'v:' + tx, suivis: [...new Set([b && b.suivi, b && b.suiviPdf, sEt].filter(Boolean))], titre: titreLotDe(o) || o.title || '', num: numeroVente(o, b), photo: orderPhoto(o) || null,
       taille: titreLotDe(o) ? '' : (e.taille ? String(e.taille) : '') || String(o.size_title || o.size || ''), compte: o && o._acc && typeof o._acc === 'object' ? accName(o._acc) : '', etat, aFaire, lien: `?tab=ventes&site=vinted&cible=vente&tx=${encodeURIComponent(tx)}` };
   };
+  // (1er janv. 2027, lot v22-scan) Un bordereau reçu par e-mail dont la VENTE n'est pas encore lue chez Vinted : le scan le
+  // reconnaît quand même, par SON n° (celui de l'e-mail ou de l'étiquette). Le titre est celui de l'e-mail ; ni photo ni N° devinés (§5).
+  const enregBordSeul = (tx, b) => ({ sorte: 'vente', site: 'vinted', cle: 'v:' + tx, suivis: [...new Set([b.suivi, b.suiviPdf].filter(Boolean))], titre: b.modele || b.article || '', num: '', photo: null,
+    taille: b.taille ? String(b.taille) : '', compte: '', etat: tr('scan.r.etat.ventePasLue'), aFaire: false, lien: `?tab=ventes&site=vinted&cible=vente&tx=${encodeURIComponent(tx)}` });
+  // Les codes-barres de chaque bordereau, gardés (src/codesEtiquettes.js) : undefined = pas encore lu · null = pas su.
+  const codesRanges = React.useRef(undefined);
+  const baseCodes = () => ({ base: SUPABASE_URL, entetes: (x) => sbAuth(x), filtre: AUTH.user && AUTH.user.id ? `&owner=eq.${encodeURIComponent(AUTH.user.id)}` : '', estampille: withOwner });
+  const lireCodes = async () => { if (codesRanges.current === undefined || codesRanges.current === null) codesRanges.current = await lireCodesRanges(baseCodes()); return codesRanges.current; };
+  const candidatsEtiquettes = () => {
+    const parTx = new Map((Array.isArray(sales.items) ? sales.items : []).filter((o) => o && o.transaction_id != null).map((o) => [String(o.transaction_id), o]));
+    return [...new Set([...Object.keys(bordsParTxn), ...Object.keys(labelsCaptes || {})])].map((tx) => {
+      const b = bordsParTxn[tx], capte = labelsCaptes[tx], o = parTx.get(tx) || null;
+      return { tx, o, pdfMail: b && b.hasPdf ? b._row : null, pdfCapte: capte && capte.row ? capte.row : null, aFaire: !!(o && aExpedier(o) && !isShipDone(o)), t: Date.parse((b && b.receivedAt) || (capte && capte.capturedAt) || (o && o.date) || '') || 0 };
+    });
+  };
   // Les étiquettes candidates : d'abord les ventes à expédier, puis les plus récentes (21 jours) ; une étiquette
   // = le PDF capté par l'extension (`harvest_{uid}_label_{tx}`) ou celui de l'e-mail (`email_bord_{tx}`).
   // Le texte de chaque étiquette lue est gardé en mémoire pour la séance (par ligne) : un second scan ne relit rien.
   const chercherVenteParEtiquette = async (code, opts = {}) => {
     const ventes = Array.isArray(sales.items) ? sales.items : [];
+    const optsCode = { brut: opts && opts.brut, suivi: opts && opts.suivi, extraire: lireCodeColis };
+    // (1er janv. 2027) D'abord les codes GARDÉS : toutes les ventes, même parties, même PDF retiré — une lecture, aucune image.
+    const gardes = ventesDuCode(await lireCodes(), code, optsCode);
+    if (gardes.length) {
+      const L = gardes.map((tx) => { const o = ventes.find((x) => x && String(x.transaction_id) === tx); return o ? enregVenteScan(o) : bordsParTxn[tx] ? enregBordSeul(tx, bordsParTxn[tx]) : null; }).filter(Boolean);
+      if (L.length) return { etat: L.length > 1 ? 'plusieurs' : 'un', enregistrements: L, pasLus: 0 };
+    }
     const recent = Date.now() - 21 * 864e5;
     const cands = [];
     for (const o of ventes) {
@@ -24119,7 +24148,7 @@ function Comptabilite({ besoins = null, filtreNatif = null, accounts, only, gara
       cands.push({ o, tx, pdfMail, pdfCapte, aFaire, t: Number.isFinite(t) ? t : 0 });
     }
     cands.sort((a, b) => (b.aFaire - a.aFaire) || (b.t - a.t));
-    const r = await chercherCodeDansEtiquettes(code, cands, (c) => texteEtiquetteScan(c.pdfCapte, c.pdfMail, { codes: c.aFaire }), { brut: opts && opts.brut, suivi: opts && opts.suivi, extraire: lireCodeColis });
+    const r = await chercherCodeDansEtiquettes(code, cands, (c) => texteEtiquetteScan(c.pdfCapte, c.pdfMail, { codes: true }), optsCode);
     return { etat: r.etat, enregistrements: r.trouves.map((c) => enregVenteScan(c.o)), pasLus: r.pasLus };
   };
   const sourceRetrouver = React.useRef(null);
@@ -24177,6 +24206,11 @@ function Comptabilite({ besoins = null, filtreNatif = null, accounts, only, gara
         if (!x.suivis.length) continue;
         E.push(x);
       }
+      // (1er janv. 2027) Les bordereaux dont la vente n'est pas encore lue.
+      if (ventesLues && bordsLus) {
+        const lues = new Set(sales.items.filter((o) => o && o.transaction_id != null).map((o) => String(o.transaction_id)));
+        for (const [tx, b] of Object.entries(bordsParTxn)) { if (lues.has(tx)) continue; const x = enregBordSeul(tx, b); if (x.suivis.length) E.push(x); }
+      }
       // Vestiaire (ventes) : son n° de suivi lu.
       for (const c of colisScannables()) {
         if (c.site !== 'vestiaire' || !c.v || !c.suivis.length) continue;
@@ -24229,6 +24263,38 @@ function Comptabilite({ besoins = null, filtreNatif = null, accounts, only, gara
       // étiquettes de SES ventes (src/etiquettesScan.js) — une identité exacte, l'étiquette de CETTE transaction.
       chercher: ventesLues ? (code, opts) => chercherVenteParEtiquette(code, opts) : null };
   };
+  // (1er janv. 2027, lot v22-scan) AU REPOS, quelques bordereaux par passage : leurs codes sont lus et gardés tant que le PDF existe.
+  // Une instance seule, app visible et en ligne ; un PDF illisible n'est pas noté (relu une autre fois), un PDF sans code l'est.
+  const indexerCodes = React.useRef(null);
+  indexerCodes.current = async () => {
+    if (!CLOISONNE && !(AUTH.user && AUTH.user.id)) return 0;
+    const ix = await lireCodes(); if (!ix) return 0;
+    const lot = aIndexer(candidatsEtiquettes(), ix); if (!lot.length) return 0;
+    const neufs = {};
+    for (const c of lot) {
+      if (typeof document !== 'undefined' && document.visibilityState === 'hidden') break;
+      const l = await texteEtiquetteScan(c.pdfCapte, c.pdfMail, { codes: true });
+      if (l === '') neufs[c.tx] = [];   // lu, plus de PDF (retiré) : noté une fois, jamais redemandé
+      else if (l && Array.isArray(l.codes)) neufs[c.tx] = codesGardables(l.codes);
+    }
+    if (!Object.keys(neufs).length) return 0;
+    const r = await rangerCodes(baseCodes(), neufs);
+    if (r && r.ok && r.data && r.data.c) codesRanges.current = r.data.c;
+    return r && r.ok ? Object.keys(neufs).length : 0;
+  };
+  const codesAIndexer = only === 'bordereaux' && emailBords !== null && Array.isArray(sales.items);
+  useEffect(() => {
+    if (!codesAIndexer) return undefined;
+    let vivant2 = true, t = null;
+    const passer = async () => {
+      if (!vivant2) return;
+      let n = 0;
+      if (!_codesIndexEnCours && document.visibilityState !== 'hidden' && navigator.onLine !== false) { _codesIndexEnCours = true; try { n = await indexerCodes.current(); } catch (_) { n = 0; } finally { _codesIndexEnCours = false; } }
+      if (vivant2) t = setTimeout(passer, n ? 20000 : 300000);
+    };
+    t = setTimeout(passer, 25000);
+    return () => { vivant2 = false; clearTimeout(t); };
+  }, [codesAIndexer]);
   useEffect(() => {
     if (only !== 'bordereaux') return undefined;
     return enregistrerSourceColis('comptabilite:' + (colisDans || 'colis'), () => sourceRetrouver.current());
@@ -25890,7 +25956,7 @@ function Comptabilite({ besoins = null, filtreNatif = null, accounts, only, gara
       const menu = [site(l), l.recu ? { cle: 'pas-recu', libelle: tr('vr.g.pasRecu'), onClick: () => basculerRetourRecu(l.cle) } : null, { cle: 'ignorer', libelle: tr('vr.g.ignorer'), onClick: () => masquerRetour(l.cle) }].filter(Boolean);
       const pt = sv && sv.point ? sv.point : null;
       const sous = [phraseSuivi(sv, l), pt && pt.code ? tr('vr.suivi.code', { code: pt.code }) : '', pseudoAcheteur(l.vente), compte(l), pt && pt.nom ? pt.nom : '',
-        l.livreeSelonVinted && !l.recu && !(sv && sv.suivi) ? tr('vr.note.livree') : '', l.origine === 'non-reclamee' ? tr('vr.note.nonReclamee') : '', !l.num ? tr('vr.note.sansNum') : ''].filter(Boolean).join(' · ');
+        l.livreeSelonVinted && !l.recu && !(sv && sv.suivi) ? tr('vr.note.livree', { site: l.plateforme === 'ebay' ? 'eBay' : 'Vinted' }) : '', l.origine === 'non-reclamee' ? tr('vr.note.nonReclamee') : '', !l.num ? tr('vr.note.sansNum') : ''].filter(Boolean).join(' · ');
       out.push({ cle: l.cle, tx: l.plateforme === 'ebay' ? '' : String(l.tx || ''), site: l.plateforme || 'vinted', compte: typeof l.compte === 'string' ? l.compte : '', compteCle: l.compte && l.compte.vinted_user_id != null ? 'vinted:' + String(l.compte.vinted_user_id) : '', num: l.num || '', titre: l.titre || '', photo: l.vente ? (orderPhoto(l.vente) || '') : '', sous, etape, ancien: !!l.ancien, action, menu,
         suivi: sv && l.plateforme === 'vinted' ? { etapes: sv.etapes, suivi: sv.suivi, transporteur: sv.transporteur, point: pt, lien: sv.suivi ? trackUrl(carrierKey(sv.transporteur || '') || '', sv.suivi) : '' } : null,
         attrs: { 'data-retour': l.cle, 'data-retour-etape': l.etape, 'data-retour-num': l.num || '', 'data-retour-plateforme': l.plateforme,
@@ -29411,6 +29477,9 @@ function Comptabilite({ besoins = null, filtreNatif = null, accounts, only, gara
             } catch (_) { return { etat: 'passu', lignes: [] }; }
           };
           return (<>
+            {/* (1er janv. 2027) « Ta première vente eBay ! » : la bande flottante (portail sur <body>, rien ne bouge dans l'écran). Elle n'était
+                rendue que par l'ancien dessin, plus bas, que plus personne ne voit. */}
+            {!baseKO ? <CarteFeteEbay onNav={onNav}/> : null}
             {/* (20 nov.) LE sélecteur de plateforme en tête d'Aujourd'hui : les chiffres suivent le site choisi. */}
             <AujourdhuiAvecChiffresV2 liveStats={liveStats} onNav={onNav} titre={tr('nav.journee.court')} Photo={PhotoVinted} Icon={Icon} aide={<AideEcran cle="journee"/>}
               bas={!baseKO ? <><QuestionAvisApp/><CarteParrainageApp onNav={onNav} masquable/></> : null}

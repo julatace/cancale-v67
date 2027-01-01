@@ -124,11 +124,10 @@ export default {
   "acc.creer.vinted.apres": { "one": "{n} bozza pronta su Vinted", "other": "{n} bozze pronte su Vinted" },
   "acc.creer.vinted.ensuite": "rileggerle su Vinted",
 
-  "acc.publier.partout.avant": { "one": "{n} pubblicazione, un sito dopo l’altro, al prezzo impostato per ciascuno.", "other": "{n} pubblicazioni, un sito dopo l’altro, al prezzo impostato per ciascuno." },
-  "acc.publier.partout.avant@unSite": {"one": "{n} pubblicazione su {seul}, al prezzo impostato.", "other": "{n} pubblicazioni su {seul}, al prezzo impostato."},
+  "acc.publier.partout.avant": {"one": "{n} bozza, al prezzo impostato. Niente va online adesso.", "other": "{n} bozze, al prezzo impostato. Niente va online adesso."},
   "acc.publier.partout.pas": "Il tuo annuncio Vinted non cambia.",
-  "acc.publier.partout.apres": { "one": "{n} pubblicazione fatta", "other": "{n} pubblicazioni fatte" },
-  "acc.publier.partout.ensuite": "vedere i tuoi annunci",
+  "acc.publier.partout.apres": {"one": "{n} bozza eBay preparata", "other": "{n} bozze eBay preparate"},
+  "acc.publier.partout.ensuite": "vedere le tue bozze eBay",
 
   "acc.publier.ebay.avant": "L’annuncio viene preparato su eBay, al prezzo che vedi.",
   "acc.publier.ebay.pas": "L’acquirente paga la spedizione: VRM non compra nessuna etichetta.",

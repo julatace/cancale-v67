@@ -49,6 +49,7 @@ export default {
   "scan.r.etat.aExpedier": "Por enviar · etiqueta aún no recibida",
   "scan.r.etat.aExpedierPret": "Por enviar · etiqueta lista",
   "scan.r.etat.colisFait": "Paquete hecho · esperando al transportista",
+  "scan.r.etat.ventePasLue": "Venta aún no leída en Vinted",
   "scan.r.etat.aRetirer": "Por recoger",
   "scan.r.etat.retire": "Recogido",
   "scan.r.etat.limite": "Hasta el {date}",

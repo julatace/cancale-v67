@@ -16,6 +16,7 @@
 //      chose qu'une attente — la coque et SON instantané, une connexion, une porte) ;
 //    · AUCUNE écriture, aucune requête vers la base : il ne fait que lire l'appareil.
 // ════════════════════════════════════════════════════════════════════════════
+import { feuilleEnRoute } from './feuillesEnRoute.js';
 import React from 'react';
 import { createRoot } from 'react-dom/client';
 import { flushSync } from 'react-dom';
@@ -39,7 +40,7 @@ function chargerFeuille(href) {
     const deja = document.querySelector(`link[href="${href}"][rel="stylesheet"]`);
     if (deja) { if (deja.sheet) ok(); else { deja.addEventListener('load', ok); deja.addEventListener('error', ko); } return; }
     const l = document.createElement('link');
-    l.rel = 'stylesheet'; l.crossOrigin = ''; l.href = href;
+    l.rel = 'stylesheet'; l.crossOrigin = ''; l.href = href; feuilleEnRoute(l);
     l.addEventListener('load', ok); l.addEventListener('error', ko);
     document.head.appendChild(l);
   });

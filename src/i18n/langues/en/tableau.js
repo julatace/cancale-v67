@@ -217,7 +217,7 @@ export default {
   "vr.g.annulerRemise": "Undo back in stock",
   "vr.voirAnciens": {"one": "Show {n} old one", "other": "Show the {n} old ones"},
   "vr.masquerAnciens": "Hide the old ones",
-  "vr.note.livree": "delivered according to Vinted",
+  "vr.note.livree": "delivered according to {site}",
   "vr.note.nonReclamee": "not collected",
   "vr.note.sansNum": "not linked to a No.",
   "vr.note.aNumeroter": "to number",
