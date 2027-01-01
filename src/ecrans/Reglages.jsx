@@ -2271,7 +2271,7 @@ function PushPrefsSetting({ comptes, onMuets }) {
             {CAPTE_TYPES.map(t => { const on = capteActif(prefs || {}, t.id); const nom = tr(`reglages.push.capte.${t.id}`); return (
               <div key={t.id} className="vrm-np-ligne" data-np-capte={t.id} data-np-capte-etat={on ? 'on' : 'off'}>
                 <span className="vrm-np-lib">{nom}<small>{t.id === 'ventes' ? tr('notifFam.court.capteVentes') : tr(`reglages.push.capte.${t.id}Desc`)}</small>{t.id === 'ventes' ? <PourquoiNatif attrs={{ 'data-notif-pourquoi': 'capte-ventes' }}>{tr('reglages.push.capte.ventesDesc')}</PourquoiNatif> : null}</span>
-                <Interrupteur on={on} onClick={() => ecrirePrefs({ ...(prefs || {}), capte: { ...((prefs && prefs.capte) || {}), [t.id]: !on } }, `« ${nom} »`)} disabled={!prefs || busy} label={tr(on ? 'reglages.push.capte.on' : 'reglages.push.capte.off', { quoi: nom })}/>
+                <Interrupteur on={on} onClick={() => ecrirePrefs({ ...(prefs || {}), capte: { ...((prefs && prefs.capte) || {}), [t.id]: !on } }, `« ${nom} »`)} disabled={!prefs || busy} pasSu={!prefs && nom} label={tr(on ? 'reglages.push.capte.on' : 'reglages.push.capte.off', { quoi: nom })}/>
               </div>); })}
             <div style={{fontSize:12,color:C.muted,lineHeight:1.4,padding:'6px 0 2px'}} data-np-capte-note=""><PourquoiNatif>{tr('reglages.push.capte.note')}</PourquoiNatif></div>
           </div>
@@ -2285,7 +2285,7 @@ function PushPrefsSetting({ comptes, onMuets }) {
             {TYPES_FLUX_VRM.map(t => { const on = typeFluxAllume(prefs, t); const nom = tr(`flux.${t}`); return (
               <div key={t} className="vrm-np-ligne" data-np-flux={t} data-np-flux-etat={on ? 'on' : 'off'}>
                 <span className="vrm-np-lib">{nom}<small>{tr(`flux.${t}.court`)}</small></span>
-                <Interrupteur on={on} onClick={() => { const v = { ...((prefs && prefs.vintedFlux) || {}) }; if (on) delete v[t]; else v[t] = true; ecrirePrefs({ ...(prefs || {}), vintedFlux: v }, `« ${nom} »`); }} disabled={!prefs || busy} label={tr(on ? 'reglages.push.capte.on' : 'reglages.push.capte.off', { quoi: nom })}/>
+                <Interrupteur on={on} onClick={() => { const v = { ...((prefs && prefs.vintedFlux) || {}) }; if (on) delete v[t]; else v[t] = true; ecrirePrefs({ ...(prefs || {}), vintedFlux: v }, `« ${nom} »`); }} disabled={!prefs || busy} pasSu={!prefs && nom} label={tr(on ? 'reglages.push.capte.on' : 'reglages.push.capte.off', { quoi: nom })}/>
               </div>); })}
           </div>
         </section>
@@ -2300,7 +2300,7 @@ function PushPrefsSetting({ comptes, onMuets }) {
             {['repetitions', 'favoris'].map((k) => { const on = !(prefs && prefs.finSeries && prefs.finSeries[k] === false); const nom = tr('reglages.push.fin.' + k); return (
               <div key={k} className="vrm-np-ligne" data-np-fin={k} data-np-fin-etat={on ? 'on' : 'off'}>
                 <span className="vrm-np-lib">{nom}<small>{tr('reglages.push.fin.desc')}</small></span>
-                <Interrupteur on={on} onClick={() => ecrirePrefs({ ...(prefs || {}), finSeries: { ...((prefs && prefs.finSeries) || {}), [k]: !on } }, `« ${nom} »`)} disabled={!prefs || busy} label={tr(on ? 'reglages.push.capte.on' : 'reglages.push.capte.off', { quoi: nom })}/>
+                <Interrupteur on={on} onClick={() => ecrirePrefs({ ...(prefs || {}), finSeries: { ...((prefs && prefs.finSeries) || {}), [k]: !on } }, `« ${nom} »`)} disabled={!prefs || busy} pasSu={!prefs && nom} label={tr(on ? 'reglages.push.capte.on' : 'reglages.push.capte.off', { quoi: nom })}/>
               </div>); })}
           </div>
         </section>
@@ -2311,28 +2311,28 @@ function PushPrefsSetting({ comptes, onMuets }) {
             {(() => { const on = !!(prefs && prefs.essouffle === true); const nom = tr('ess.notif.titre'); return (
               <div className="vrm-np-ligne" data-np-essouffle={on ? 'on' : 'off'} style={{borderTop:0}}>
                 <span className="vrm-np-lib">{nom}<small>{tr('notifFam.court.essouffle')}</small></span>
-                <Interrupteur on={on} onClick={() => ecrirePrefs({ ...(prefs || {}), essouffle: !on }, `« ${nom} »`)} disabled={!prefs || busy} label={tr(on ? 'ess.notif.on' : 'ess.notif.off', { quoi: nom })}/>
+                <Interrupteur on={on} onClick={() => ecrirePrefs({ ...(prefs || {}), essouffle: !on }, `« ${nom} »`)} disabled={!prefs || busy} pasSu={!prefs && nom} label={tr(on ? 'ess.notif.on' : 'ess.notif.off', { quoi: nom })}/>
               </div>); })()}
             {/* (22 déc., finitions-22dec — Julien : « alerte sur les articles qui stagnent ») « Un article dort » : ÉTEINTE par défaut
                 (seul `push_prefs.dort === true` l'allume), une par article, une par jour au plus — décidé par le serveur (api/_lib/dort-notif.js). */}
             {(() => { const on = !!(prefs && prefs.dort === true); const nom = tr('dort.notif.titre'); return (
               <div className="vrm-np-ligne" data-np-dort={on ? 'on' : 'off'}>
                 <span className="vrm-np-lib">{nom}<small>{tr('dort.notif.court')}</small><PourquoiNatif attrs={{ 'data-notif-pourquoi': 'dort' }}>{tr('dort.notif.desc')}</PourquoiNatif></span>
-                <Interrupteur on={on} onClick={() => { const suite = { ...(prefs || {}) }; if (on) delete suite.dort; else suite.dort = true; ecrirePrefs(suite, `« ${nom} »`); }} disabled={!prefs || busy} label={tr(on ? 'ess.notif.on' : 'ess.notif.off', { quoi: nom })}/>
+                <Interrupteur on={on} onClick={() => { const suite = { ...(prefs || {}) }; if (on) delete suite.dort; else suite.dort = true; ecrirePrefs(suite, `« ${nom} »`); }} disabled={!prefs || busy} pasSu={!prefs && nom} label={tr(on ? 'ess.notif.on' : 'ess.notif.off', { quoi: nom })}/>
               </div>); })()}
             {/* (1er déc., lot baisse-notif) « Personne n'a vu cette annonce depuis N jours → baisser à X € ? » : ALLUMÉE par défaut
                 (seul `push_prefs.baisse === false` l'éteint), une par annonce et par période — décidé par le serveur (api/_lib/baisse-notif.js). */}
             {(() => { const on = !(prefs && prefs.baisse === false); const nom = tr('baisseProp.notif.titre'); return (
               <div className="vrm-np-ligne" data-np-baisse={on ? 'on' : 'off'}>
                 <span className="vrm-np-lib">{nom}<small>{tr('notifFam.court.baisse')}</small><PourquoiNatif attrs={{ 'data-notif-pourquoi': 'baisse' }}>{tr('baisseProp.notif.desc')}</PourquoiNatif></span>
-                <Interrupteur on={on} onClick={() => { const suite = { ...(prefs || {}) }; if (on) suite.baisse = false; else delete suite.baisse; ecrirePrefs(suite, `« ${nom} »`); }} disabled={!prefs || busy} label={tr(on ? 'baisseProp.notif.on' : 'baisseProp.notif.off', { quoi: nom })}/>
+                <Interrupteur on={on} onClick={() => { const suite = { ...(prefs || {}) }; if (on) suite.baisse = false; else delete suite.baisse; ecrirePrefs(suite, `« ${nom} »`); }} disabled={!prefs || busy} pasSu={!prefs && nom} label={tr(on ? 'baisseProp.notif.on' : 'baisseProp.notif.off', { quoi: nom })}/>
               </div>); })()}
             {/* (15 déc., publier-prepare-robot) « N° 12 en ligne sur Vinted » : un article préparé VU en ligne, ALLUMÉE par défaut (seul
                 `push_prefs.enligne === false` l'éteint), une fois par article et par site — décidé par le serveur (api/_lib/enligne-notif.js). */}
             {(() => { const on = !(prefs && prefs.enligne === false); const nom = tr('pubr.notif.titre'); return (
               <div className="vrm-np-ligne" data-np-enligne={on ? 'on' : 'off'}>
                 <span className="vrm-np-lib">{nom}<small>{tr('pubr.notif.desc')}</small></span>
-                <Interrupteur on={on} onClick={() => { const suite = { ...(prefs || {}) }; if (on) suite.enligne = false; else delete suite.enligne; ecrirePrefs(suite, `« ${nom} »`); }} disabled={!prefs || busy} label={tr(on ? 'ess.notif.on' : 'ess.notif.off', { quoi: nom })}/>
+                <Interrupteur on={on} onClick={() => { const suite = { ...(prefs || {}) }; if (on) suite.enligne = false; else delete suite.enligne; ecrirePrefs(suite, `« ${nom} »`); }} disabled={!prefs || busy} pasSu={!prefs && nom} label={tr(on ? 'ess.notif.on' : 'ess.notif.off', { quoi: nom })}/>
               </div>); })()}
           </div>
         </section>
@@ -2353,7 +2353,7 @@ function PushPrefsSetting({ comptes, onMuets }) {
       </summary>
       <div className="vrm-np-ligne" data-np-calme={calme.actif?'on':'off'}>
         <span className="vrm-np-lib">{tr('l13.np.calme')}<small>{tr('l13.np.calmeSous')}</small></span>
-        <Interrupteur on={calme.actif} onClick={()=>poserCalme({ actif: !calme.actif })} disabled={!prefs||busy} label={tr('l13.np.calmeEtat', { etat: tr(calme.actif ? 'l13.np.activees' : 'l13.np.desactivees') })}/>
+        <Interrupteur on={calme.actif} onClick={()=>poserCalme({ actif: !calme.actif })} disabled={!prefs||busy} pasSu={!prefs && tr('v4.pm.np.calme')} label={tr('l13.np.calmeEtat', { etat: tr(calme.actif ? 'l13.np.activees' : 'l13.np.desactivees') })}/>
       </div>
       {calme.actif && (
         <div className="vrm-np-heures" data-np-heures={`${calme.debut}-${calme.fin}`}>
@@ -2364,14 +2364,14 @@ function PushPrefsSetting({ comptes, onMuets }) {
       {calme.actif && (
         <div className="vrm-np-ligne" data-np-calme-dv={calme.sauf.includes('doublevente')?'on':'off'}>
           <span className="vrm-np-lib">{tr('l13.np.dvQuandMeme')}</span>
-          <Interrupteur on={calme.sauf.includes('doublevente')} onClick={()=>poserCalme({ sauf: calme.sauf.includes('doublevente') ? calme.sauf.filter((x)=>x!=='doublevente') : [...calme.sauf, 'doublevente'] })} disabled={!prefs||busy} label={tr('td.doubleVenteSonnePendant')}/>
+          <Interrupteur on={calme.sauf.includes('doublevente')} onClick={()=>poserCalme({ sauf: calme.sauf.includes('doublevente') ? calme.sauf.filter((x)=>x!=='doublevente') : [...calme.sauf, 'doublevente'] })} disabled={!prefs||busy} pasSu={!prefs && tr('td.doubleVenteSonnePendant')} label={tr('td.doubleVenteSonnePendant')}/>
         </div>
       )}
       {/* (11 nov., lot `notifs-groupees`) Les JOURS calmes (api/_lib/notif-textes.js, `jourCalme`) :
           seul l'urgent sonne ; le reste part groupé au premier matin non calme. */}
       <div className="vrm-np-ligne" data-np-weekend={weekend?'on':'off'}>
         <span className="vrm-np-lib">{tr('l13.np.weekend')}<small>{tr('l13.np.weekendSous')}</small></span>
-        <Interrupteur on={weekend} onClick={()=>poserCalme({ jours: weekend ? jc.jours.filter((x)=>x!=='sam'&&x!=='dim') : [...new Set([...jc.jours,'sam','dim'])] })} disabled={!prefs||busy} label={tr('l13.np.weekendEtat', { etat: tr(weekend ? 'l13.np.active' : 'l13.np.desactive') })}/>
+        <Interrupteur on={weekend} onClick={()=>poserCalme({ jours: weekend ? jc.jours.filter((x)=>x!=='sam'&&x!=='dim') : [...new Set([...jc.jours,'sam','dim'])] })} disabled={!prefs||busy} pasSu={!prefs && tr('l13.np.weekend')} label={tr('l13.np.weekendEtat', { etat: tr(weekend ? 'l13.np.active' : 'l13.np.desactive') })}/>
       </div>
       <div className="vrm-np-ligne vrm-np-ligne-col" data-np-jours={jc.jours.join(',') || 'aucun'} data-np-jour-calme={aujourdhuiCalme?'oui':'non'}>
         <span className="vrm-np-lib">{tr('l13.np.jours')}<small>{aujourdhuiCalme ? tr('l13.np.aujourdhuiCalme') : tr('l13.np.seulUrgent')}</small></span>
@@ -2421,7 +2421,7 @@ function PushPrefsSetting({ comptes, onMuets }) {
       {(() => { const on = avisTousAllume(prefs || {}); const nom = tr('avisRecus.titre'); return (
         <div className="vrm-np-ligne" data-np-avis-tous={on ? 'on' : 'off'}>
           <span className="vrm-np-lib">{nom}<small>{tr('avisRecus.desc')}</small></span>
-          <Interrupteur on={on} onClick={() => { const suite = { ...(prefs || {}) }; if (on) suite.avisTous = false; else delete suite.avisTous; ecrirePrefs(suite, `« ${nom} »`); }} disabled={!prefs || busy} label={tr(on ? 'avisRecus.on' : 'avisRecus.off', { quoi: nom })}/>
+          <Interrupteur on={on} onClick={() => { const suite = { ...(prefs || {}) }; if (on) suite.avisTous = false; else delete suite.avisTous; ecrirePrefs(suite, `« ${nom} »`); }} disabled={!prefs || busy} pasSu={!prefs && nom} label={tr(on ? 'avisRecus.on' : 'avisRecus.off', { quoi: nom })}/>
         </div>); })()}
       {/* (11 nov., lot `notifs-groupees`) La fenêtre du résumé (api/_lib/notif-groupe.js) :
           la première sonne, les suivantes partent ensemble. L'urgent passe tout de suite. */}
@@ -2452,7 +2452,7 @@ function NotifDecoComptes({ prefs, busy, ecrirePrefs }) {
         {ids.map((u) => { const on = !(prefs && prefs.decoComptes && prefs.decoComptes[u] === false); const nom = String(noms[u] || u); return (
           <div key={u} className="vrm-np-ligne" data-np-deco={u} data-np-deco-etat={on ? 'on' : 'off'}>
             <span className="vrm-np-lib"><span className="vrm-sensible">{nom}</span><small>{tr('reglages.push.deco.desc')}</small></span>
-            <Interrupteur on={on} onClick={() => ecrirePrefs({ ...(prefs || {}), decoComptes: { ...((prefs && prefs.decoComptes) || {}), [u]: !on } }, `« ${nom} »`)} disabled={!prefs || busy} label={tr(on ? 'reglages.push.capte.on' : 'reglages.push.capte.off', { quoi: nom })}/>
+            <Interrupteur on={on} onClick={() => ecrirePrefs({ ...(prefs || {}), decoComptes: { ...((prefs && prefs.decoComptes) || {}), [u]: !on } }, `« ${nom} »`)} disabled={!prefs || busy} pasSu={!prefs && nom} label={tr(on ? 'reglages.push.capte.on' : 'reglages.push.capte.off', { quoi: nom })}/>
           </div>); })}
       </div>
     </section>
@@ -2466,7 +2466,7 @@ function NotifParSite({ prefs, busy, ecrirePrefs }) {
   const [ouvert, setOuvert] = useState(null);   // l'id de l'événement dont la feuille est ouverte
   const sitesOn = (e) => (lu ? e.sites.filter((s) => siteNotifActif(prefs, e.id, s)) : []);
   const resume = (e) => {
-    if (!lu) return prefs === undefined ? '…' : REGLAGE_PAS_LU;
+    if (!lu) return prefs === undefined ? '…' : '—';   // la raison est dite UNE fois, sous le titre du groupe (§7)
     const on = sitesOn(e);
     if (!on.length) return tr('notifSites.aucun');
     if (on.length === SITES_NOTIF.length) return tr('notifSites.tous');
@@ -2476,6 +2476,7 @@ function NotifParSite({ prefs, busy, ecrirePrefs }) {
   return (
     <section data-notif-sites="" className="vrm-notif-groupe vrm-np-sites" data-notif-sites-resume={lu ? String(EVENEMENTS_SITES.filter((e) => evtNotifActif(prefs, e.id)).length) : 'pas-su'}>
       <h4 className="vrm-notif-groupe-titre">{tr('notifSites.titre')}</h4>
+      {prefs === null ? <p className="vrm-np-relance" data-notif-sites-pas-lu="">{REGLAGE_PAS_LU}</p> : null}
       <div className="vrm-notif-groupe-corps vrm-np-sites-corps">
         {EVENEMENTS_SITES.map((e, i) => { const nomEvt = tr('notifSites.evt.' + e.id); const on = lu ? !!evtNotifActif(prefs, e.id) : false; return (
           <div key={e.id} className="vrm-np-ligne vrm-np-evt" data-notif-site-evt={e.id} data-np-evt-etat={!lu ? 'pas-su' : on ? 'on' : 'off'} style={i === 0 ? {borderTop:0} : undefined}>
@@ -2483,7 +2484,7 @@ function NotifParSite({ prefs, busy, ecrirePrefs }) {
               <span className="vrm-np-lib">{nomEvt}<small data-np-evt-resume={e.id}>{resume(e)}</small></span>
               <span className="vrm-np-evt-chev" aria-hidden="true"><Icon name="chevron" size={14}/></span>
             </button>
-            <Interrupteur on={on} onClick={() => ecrirePrefs(basculerEvt(prefs, e.id), `« ${nomEvt} »`)} disabled={!lu || busy} label={tr('notifSites.etatEvt', { evt: nomEvt, etat: tr(on ? 'l13.np.active' : 'l13.np.desactive') })}/>
+            <Interrupteur on={on} onClick={() => ecrirePrefs(basculerEvt(prefs, e.id), `« ${nomEvt} »`)} disabled={!lu || busy} pasSu={!lu && nomEvt} label={tr('notifSites.etatEvt', { evt: nomEvt, etat: tr(on ? 'l13.np.active' : 'l13.np.desactive') })}/>
           </div>); })}
       </div>
       <Feuille ouverte={!!evtOuvert} onFermer={() => setOuvert(null)} titre={evtOuvert ? tr('notifSites.evt.' + evtOuvert.id) : ''} terminer={tr('notifSites.ok')} attrs={{ 'data-np-feuille': evtOuvert ? evtOuvert.id : '' }}>
@@ -2494,7 +2495,7 @@ function NotifParSite({ prefs, busy, ecrirePrefs }) {
                 <div key={s} className="vrm-np-ligne vrm-np-site" data-np-site={`${e.id}:${s}`} data-np-site-etat={!lu ? 'pas-su' : on ? 'on' : 'off'} style={i === 0 ? {borderTop:0} : undefined}>
                   <span className="vrm-np-site-logo" aria-hidden="true"><LogoSite site={s} taille={20}/></span>
                   <span className="vrm-np-lib">{nom}</span>
-                  <Interrupteur on={on} onClick={() => ecrirePrefs(basculerSite(prefs, e.id, s), `« ${nomEvt} · ${nom} »`)} disabled={!lu || busy} label={tr('notifSites.etat', { evt: nomEvt, site: nom, etat: tr(on ? 'l13.np.active' : 'l13.np.desactive') })}/>
+                  <Interrupteur on={on} onClick={() => ecrirePrefs(basculerSite(prefs, e.id, s), `« ${nomEvt} · ${nom} »`)} disabled={!lu || busy} pasSu={!lu && `${nomEvt} · ${nom}`} label={tr('notifSites.etat', { evt: nomEvt, site: nom, etat: tr(on ? 'l13.np.active' : 'l13.np.desactive') })}/>
                 </div>); })}
             </div>
             {e.sites.length < SITES_NOTIF.length ? <p className="vrm-np-site-absent" data-np-site-absent={e.id}>{tr('notifSites.autres')}</p> : null}
@@ -6472,7 +6473,9 @@ function NumeroSurVinted() {
 // « ON / OFF » en boutons pleins faisaient « page bricolée »). Un vrai
 // `role="switch"` : les bancs le cherchent ainsi, et un lecteur d'écran le dit.
 // (17 déc., finitions) Le dessin : L'interrupteur partagé (src/natif/Interrupteur.jsx), un bouton `role="switch"`.
-function Interrupteur({ on, onClick, label, disabled, ...rest }) {
+// (1er janv. 2027) `pasSu` = le nom du réglage quand sa ligne n'a pas été lue : le pouce au milieu, jamais « activé » ni « désactivé ».
+function Interrupteur({ on, onClick, label, disabled, pasSu, ...rest }) {
+  if (pasSu) return <InterrupteurPasSu label={pasSu}/>;
   return <InterrupteurVRM element="bouton" on={!!on} onClick={onClick} label={label} disabled={disabled} className="vrm-switch" {...rest}/>;
 }
 // ⟦← App.jsx #42⟧

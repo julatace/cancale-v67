@@ -105,7 +105,8 @@ const ouvrirNotifications = async (ctx) => {
   await pg.waitForFunction(() => document.querySelector('.vrm-main') || /pas pu s'afficher/.test(document.body.innerText), null, { timeout: 20000 }).catch(() => {});
   await pg.waitForTimeout(2500);
   // (13 déc.) Par catégorie : « Notifications », où le panneau du téléphone est DANS la page (ou derrière sa rangée).
-  const vu = '[data-push-ici]';
+  // Le titre du bloc se cache quand la page le dit déjà : l'écran, c'est le PANNEAU qui le porte, visible.
+  const vu = '.vrm-set-panneau:has([data-push-ici])';
   const visible = () => pg.evaluate((s) => [...document.querySelectorAll(s)].some((e) => e.getClientRects().length), vu);
   const cat = pg.locator('[data-categorie-ouvrir="notifications"]:visible').first();
   await cat.waitFor({ state: 'visible', timeout: 10000 }).catch(() => {});
@@ -118,7 +119,7 @@ const ouvrirNotifications = async (ctx) => {
 };
 const mesureGuide = (pg) => pg.evaluate(() => {
   const g = document.querySelector('[data-guide-iphone]');
-  const page = { docW: document.documentElement.scrollWidth, vw: innerWidth, ligneInstall: (document.body.innerText.match(/Non disponible ici/g) || []).length, ecran: [...document.querySelectorAll('[data-push-ici]')].some((e) => e.getClientRects().length > 0) };
+  const page = { docW: document.documentElement.scrollWidth, vw: innerWidth, ligneInstall: (document.body.innerText.match(/Non disponible ici/g) || []).length, ecran: [...document.querySelectorAll('.vrm-set-panneau:has([data-push-ici])')].some((e) => e.getClientRects().length > 0) };
   if (!g) return { present: false, ...page };
   const r = g.getBoundingClientRect();
   const etapes = [...g.querySelectorAll('[data-guide-etape]')].map((e) => {
@@ -128,11 +129,13 @@ const mesureGuide = (pg) => pg.evaluate(() => {
   const petits = [...g.querySelectorAll('h3, p, b, span')].filter((x) => x.childNodes.length && [...x.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim())).map((x) => parseFloat(getComputedStyle(x).fontSize)).filter((f) => f < 12);
   const f = g.querySelector('[data-guide-iphone-fermer]'); const fq = f ? f.getBoundingClientRect() : null;
   const hit = fq ? document.elementFromPoint(fq.left + fq.width / 2, fq.top + fq.height / 2) : null;
-  const cs = getComputedStyle(g); const titre = g.querySelector('h3');
+  // `fond` = le fond PEINT : un voile translucide se pose sur ce qu'il y a dessous.
+  const titre = g.querySelector('h3');
   return {
     present: true, visible: r.width > 0 && r.height > 0, largeur: Math.round(r.width), deborde: g.scrollWidth > g.clientWidth + 1, ...page, etapes, petits,
     fermer: fq ? { w: Math.round(fq.width), h: Math.round(fq.height), touche: !!hit && f.contains(hit) } : null,
-    fond: cs.backgroundColor, encre: titre ? getComputedStyle(titre).color : '',
+    fond: (() => { const couches = []; for (let e = g; e; e = e.parentElement) { const n = (getComputedStyle(e).backgroundColor.match(/[\d.]+/g) || []).map(Number); if (n.length < 3) continue; const a = n.length > 3 ? n[3] : 1; if (a > 0) couches.push([n[0], n[1], n[2], a]); if (a >= 1) break; } let c = [255, 255, 255]; for (const [x, y, z, a] of couches.reverse()) c = [x, y, z].map((v, i) => Math.round(v * a + c[i] * (1 - a))); return `rgb(${c.join(', ')})`; })(),
+    encre: titre ? getComputedStyle(titre).color : '',
   };
 });
 const lum = (rgb) => { const m = /(\d+)\D+(\d+)\D+(\d+)/.exec(rgb || ''); if (!m) return null; return (0.2126 * m[1] + 0.7152 * m[2] + 0.0722 * m[3]) / 255; };
