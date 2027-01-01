@@ -37,11 +37,12 @@ const REG_PARTICULIER = [{ principal: true, pseudo: 'atelier_perso', type: 'part
 // Les profils Vinted (la forme réelle : `payload.user.business`, mesurée le 22 déc. — 17 false, 3 true, 2 sans le champ).
 const PROFIL = (uid, login, business) => ({ id: `harvest_${uid}_profile`, data: { uid, payload: { user: { login, ...(business === undefined ? {} : { business, business_account: business ? { id: 9 } : null, business_account_id: business ? 9 : null }) } } } });
 const PROFILS_PART = [PROFIL('111', 'atelier_test', false)];
-const mainDe = (extra = {}) => ({ vinted_regime: 'micro', vinted_urssaf_taux: 12.3, vinted_urssaf_freq: 'mensuel', ...extra });
+const mainDe = (extra = {}) => ({ vrm_questions_posees: { q: { 'comptePro:222': { at: 1 } } }, vinted_regime: 'micro', vinted_urssaf_taux: 12.3, vinted_urssaf_freq: 'mensuel', ...extra });
 
 let ko = 0;
 const dit = (c, m, d) => { if (!c) ko++; console.log((c ? 'OK  ' : 'KO  ') + m + (!c && d ? ' — ' + d : '')); };
-const essaie = async (nom, f) => { try { await f(); } catch (e) { dit(false, nom + ' — le contrôle a pu s’exécuter', String(e && e.message).split('\n')[0].slice(0, 160)); } };
+const SEUL = process.env.CAS ? new RegExp(process.env.CAS) : null;   // CAS='^B' : quelques scénarios seulement (mise au point)
+const essaie = async (nom, f) => { if (SEUL && !SEUL.test(nom)) return; try { await f(); } catch (e) { dit(false, nom + ' — le contrôle a pu s’exécuter', String(e && e.message).split('\n')[0].slice(0, 160)); } };
 const types = { '.js': 'text/javascript', '.css': 'text/css', '.html': 'text/html', '.png': 'image/png', '.svg': 'image/svg+xml', '.json': 'application/json', '.webmanifest': 'application/json', '.woff2': 'font/woff2', '.onnx': 'application/octet-stream' };
 const srv = http.createServer((q, r) => {
   let f = q.url.split('?')[0]; if (f === '/' || !path.extname(f)) f = '/index.html';
@@ -70,9 +71,9 @@ async function rendre(b, vp, opts) {
   const pg = await ctx.newPage();
   const errs = []; pg.on('pageerror', (e) => errs.push(e.message));
   await pg.clock.setFixedTime(new Date(opts.maintenant || MAINTENANT));
-  await pg.addInitScript(() => { try { localStorage.setItem('vrm_acces_direct', '1'); } catch (_) {} });
+  await pg.addInitScript(() => { try { localStorage.setItem('vrm_acces_direct', '1'); localStorage.removeItem('vrm_banc_dom_ancien'); } catch (_) {} });   // l'écran SERVI, jamais le DOM d'avant que la porte des bancs pose
   if (opts.clair) await pg.addInitScript(() => { try { localStorage.setItem('vrm_apparence', JSON.stringify('clair')); } catch (_) {} });   // sinon : sombre (le défaut)
-  await pg.route(/^https?:\/\/(?!localhost|127\.0\.0\.1)/i, (r) => (['image', 'media', 'font'].includes(r.request().resourceType()) ? r.abort() : r.continue()));
+  await pg.route(/^https?:\/\/(?!localhost|127\.0\.0\.1)/i, (r) => r.abort());   // rien ne sort d'ici : les routes servies sont posées ensuite
   const ROWS = [{ id: 'ebay_comptes', data: { comptes: opts.registre } }, { id: 'ebay_orders', data: { orders: [] } }, { id: 'lbc_ventes', data: { ventes: {} } }, ...(opts.profils || PROFILS_PART)];
   await pg.route('**/rest/v1/**', (route) => {
     const u = decodeURIComponent(metaVersData(route.request().url()));
@@ -92,15 +93,14 @@ async function rendre(b, vp, opts) {
     return j([]);
   });
   await pg.route('**/api/**', (r) => r.fulfill({ status: 200, contentType: 'application/json', body: '{"pret":true}' }));
+  await require('./_ebay-ouvert.cjs').ebayOuvertBanc(pg);   // (31 déc.) Argent attend l'offre LUE : le propriétaire abonné, comme declare-urssaf
   return { ctx, pg, errs };
 }
 const ouvrirDeclarer = async (pg) => {
-  await pg.goto(`http://localhost:${PORT}/?tab=compta`, { waitUntil: 'domcontentloaded' });
-  await pg.waitForFunction(() => document.querySelector('[data-compta-urssaf],[data-arg-pilules]') || /pas pu s'afficher/.test(document.body.innerText), null, { timeout: 25000 }).catch(() => {});
-  await pg.waitForTimeout(2500);
-  await allerSegment(pg, 'declarer', { attendre: 8000 });
-  await pg.waitForFunction(() => [...document.querySelectorAll('[data-cot]')].some((x) => x.getClientRects().length), null, { timeout: 15000 }).catch(() => {});
-  await pg.waitForTimeout(900);
+  await pg.goto(`http://localhost:${PORT}/?tab=argent_declarer`, { waitUntil: 'domcontentloaded' });
+  await pg.waitForFunction(() => [...document.querySelectorAll('[data-cot]')].some((x) => x.getClientRects().length) || /pas pu s'afficher/.test(document.body.innerText), null, { timeout: 90000 }).catch(() => {});
+  await pg.waitForTimeout(3500);   // les types des comptes, la publication ; « Bravo, compte Pro » (une feuille à part) se ferme comme lui
+  for (let k = 0; k < 4 && await pg.locator('.n-feuille-couche:visible').count(); k++) { await pg.keyboard.press('Escape'); await pg.waitForTimeout(700); }
 };
 // L'écran « Cotisations » tel que rendu : son état, ses nombres (centimes), une ligne par compte, son bouton.
 const vue = (pg) => pg.evaluate(() => {
@@ -111,7 +111,9 @@ const vue = (pg) => pg.evaluate(() => {
     toi: vus('[data-cot-toi="fait"]', e).length, geste: g ? g.getAttribute('data-cot-geste') : null, cumul: vus('[data-cot-cumul]', e).map((x) => x.getAttribute('data-cot-cumul'))[0], part: Number(e.querySelector('[data-cot-part]').getAttribute('data-cot-part')), suivante: vus('[data-cot-suivante]', e).map((x) => x.getAttribute('data-cot-suivante'))[0] || null,
     pleins: vus('.cot-b.is-plein', e).length, hG: h(g), hR: vus('.cot-r', e).map(h), centre: c ? c.innerText : '', question: !!document.querySelector('[data-cot="question"]'), liens: vus('a.cot-r', e).map((x) => x.getAttribute('href')) };
 });
-const toucher = async (pg, s) => { const l = pg.locator(s).filter({ visible: true }).first(); await l.scrollIntoViewIfNeeded().catch(() => {}); await l.click({ timeout: 8000 }); await pg.waitForTimeout(700); };
+// Une écriture part au nuage après un court regroupement : on attend l'effet (20 s au plus), jamais un délai fixe (§6.5).
+const jusqua = async (pg, f) => { let x = null; for (let i = 0; i < 50; i++) { x = await f(); if (x) return x; await pg.waitForTimeout(400); } return x; };
+const toucher = async (pg, s) => { const l = pg.locator(s).filter({ visible: true }).first(); await l.scrollIntoViewIfNeeded().catch(() => {}); await l.click({ timeout: 25000, noWaitAfter: true }); await pg.waitForTimeout(900); };
 const sain = async (pg, quoi, errs) => {
   const r = await pg.evaluate(() => ({ sw: document.documentElement.scrollWidth, cw: document.documentElement.clientWidth, t: document.body.innerText }));
   dit(r.sw <= r.cw + 1, `${quoi} : aucun débordement horizontal`, `${r.sw} > ${r.cw}`);
@@ -154,10 +156,12 @@ const capture = async (pg, nom) => {
       });
       await essaie(`B réglages ${T}`, async () => {
         const opts = { maintenant: f1, registre: [], profils: PROS, main: main(L27(f1, JAN)) }, { ctx, pg, errs } = await rendre(b, vp, opts); await ouvrirDeclarer(pg); await toucher(pg, '[data-cot-compte="Vinted:222"]');
-        const tx = pg.locator('[data-retenue-taux]').filter({ visible: true }).first(); dit((await tx.inputValue()) === '', `B réglages ${T} : le taux de secours reste vide tant qu'il ne l'a pas tapé`); await tx.fill('13,4'); await tx.press('Enter'); await pg.waitForTimeout(1200);
-        let r = (((opts.main || {}).vrm_urssaf_retenues || {})['Vinted:222'] || {})['2027-01']; dit(r && r.e === 'oui' && r.taux === 13.4 && (await vue(pg)).comptes['pros Vinted:222'] === 'fait|8040||≈', `B réglages ${T} : SON taux ⇒ 80,40 €, écrit dans son compte`, J_(r || null));
-        await pg.locator('[data-precompte-champ-cot]').filter({ visible: true }).first().fill('81,30'); await toucher(pg, '[data-precompte-enregistrer]'); await pg.waitForTimeout(1200); r = (((opts.main || {}).vrm_urssaf_precompte || {})['2027-01'] || {}).Vinted; dit(r && r.cot === 81.3 && (await vue(pg)).comptes['pros Vinted:222'] === 'fait|8130||', `B réglages ${T} : le montant de son espace URSSAF remplace l'estimation`, J_(r || null));
-        await toucher(pg, '[data-retenue-changer]'); await toucher(pg, '[data-cot-choix="sans"]'); const c = await vue(pg); dit(c.ventes === '75000' && c.couvert === '0', `B réglages ${T} : « aucun taux ce mois-ci » ⇒ les 750 € sont à déclarer`, J_(c)); await sain(pg, `B réglages ${T}`, errs); await ctx.close();
+        const tx = pg.locator('[data-retenue-taux]').filter({ visible: true }).first(); dit((await tx.inputValue()) === '', `B réglages ${T} : le taux de secours reste vide tant qu'il ne l'a pas tapé`); await tx.fill('13,4'); await tx.press('Enter');
+        const ecrit = (k, a, b2) => ((((opts.main || {})[k] || {})[a] || {})[b2]), ligneV = async () => (await vue(pg)).comptes['pros Vinted:222'];
+        let r = await jusqua(pg, async () => { const x = ecrit('vrm_urssaf_retenues', 'Vinted:222', '2027-01'); return x && x.e === 'oui' && x.taux === 13.4 && (await ligneV()) === 'fait|8040||≈' ? x : null; }); dit(!!r, `B réglages ${T} : SON taux ⇒ 80,40 €, écrit dans son compte`, J_([ecrit('vrm_urssaf_retenues', 'Vinted:222', '2027-01'), await ligneV()]));
+        await pg.locator('[data-precompte-champ-cot]').filter({ visible: true }).first().fill('81,30'); await toucher(pg, '[data-precompte-enregistrer]');
+        r = await jusqua(pg, async () => { const x = ecrit('vrm_urssaf_precompte', '2027-01', 'Vinted'); return x && x.cot === 81.3 && (await ligneV()) === 'fait|8130||' ? x : null; }); dit(!!r, `B réglages ${T} : le montant de son espace URSSAF remplace l'estimation`, J_([ecrit('vrm_urssaf_precompte', '2027-01', 'Vinted'), await ligneV()]));
+        await toucher(pg, '[data-retenue-changer]'); await toucher(pg, '[data-cot-choix="sans"]'); const c = await jusqua(pg, async () => { const x = await vue(pg); return x.ventes === '75000' ? x : null; }) || await vue(pg); dit(c.ventes === '75000' && c.couvert === '0', `B réglages ${T} : « aucun taux ce mois-ci » ⇒ les 750 € sont à déclarer`, J_(c)); await sain(pg, `B réglages ${T}`, errs); await ctx.close();
       });
       await ouvrir('Z autre activité', { maintenant: f1, main: main(L27(f1, M27('2027-01', 600, 0))) }, async (c) => dit(c.etat === 'rien' && c.zero, `Z ${T} : rien à déclarer, mais un autre compte existe ⇒ « Valide quand même 0 € » est dit`, J_(c)));
       await ouvrir('Z mois vide', { maintenant: f1, profils: [PRO], main: main(L27(f1, DEC, { ym: '2027-01', n: 0, ca: 0, par: {} })) }, async (c) => dit(c.etat !== 'rien', `Z ${T} : un mois sans aucune vente payée ne dit jamais « Rien à déclarer »`, J_(c)));

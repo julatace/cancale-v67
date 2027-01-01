@@ -45,7 +45,7 @@ const SANS = { ok: true, acces: true, configure: true, mentionsCompletes: true, 
     } catch (e) { J.dit(vue, 'B a levé', false, e && e.message); }
     try { // ── C · la marque invisible
       const { pg, ctx, J: L } = await page({ ok: true, acces: true, statut: 'active', configure: true, plan: 'pro', actif: true });
-      await B.demarrer(pg, ICI, 'annonces'); const ouvrir = async () => { await pg.evaluate(() => window.dispatchEvent(new CustomEvent('vrm:preparer-photos', { detail: {} }))); await pg.waitForSelector('[data-ea-marquer]', { timeout: 20000 }); await pg.waitForTimeout(900); };
+      await B.demarrer(pg, ICI, 'annonces'); const ouvrir = async () => { await pg.evaluate(() => window.dispatchEvent(new CustomEvent('vrm:preparer-photos', { detail: {} }))); await B.unePhoto(pg); await pg.waitForSelector('[data-ea-marquer]', { timeout: 20000 }); await pg.waitForTimeout(900); };
       await ouvrir(); J.dit(vue, 'photos : l’invitation est là la première fois', (await pg.locator('[data-dcv-invite="prepa"]').count()) === 1); await pg.locator('[data-dcv-invite="prepa"]').scrollIntoViewIfNeeded().catch(() => {}); await cap(pg, 'invite');
       await pg.locator('[data-dcv-voir]').click(); await pg.waitForSelector('[data-dcv-etat="lue"]', { timeout: 30000 }).catch(() => {});
       const ex = await pg.evaluate(() => { const d = document.querySelector('[data-dcv]'); return { etat: d && d.getAttribute('data-dcv-etat'), vues: d ? [...d.querySelectorAll('[data-dcv-vue] img')].length : 0, etapes: d ? d.querySelectorAll('[data-dcv-etape]').length : 0, limites: !!(d && d.querySelector('[data-dcv-limites]')) }; });

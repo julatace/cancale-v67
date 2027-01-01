@@ -7,6 +7,7 @@
 import ecran_ebayInnov from './fr/ebayInnov.js';   // (30 déc., v18-allege) eBay : envoi hors UE, qualité, vendre en Europe — avec sa langue (plus les cinq dans le morceau d'eBay)
 import ecran_coupDoeil from './fr/coupDoeil.js';   // (31 déc., stats-simples) Tous tes comptes — en un coup d'œil
 import ecran_revue_ebay_annonces from './fr/revueEbayAnnonces.js';   // (29 déc.) revue eBay · Annonces
+import ecran_accompagne from './fr/accompagne.js';   // (31 déc., revue critique)
 import ecran_propositions101 from './fr/propositions101.js';   // (24 déc.) propositions 101 à 113 : colis, impression, offres, prix
 import ecran_affiliation from './fr/affiliation.js';   // (23 déc.) l'affiliation
 import ecran_adminStats from './fr/adminStats.js';   // (22 déc., lot admin-stats) Statistiques de l'Administration
@@ -208,7 +209,9 @@ import tout_supprimer from './fr/toutSupprimer.js';   // (1er déc.) « Tout sup
 import ecran_apresFinale from './fr/apresFinale.js';   // (22 nov.) après la finale : Statistiques neuves, reprise, plus vue
 import ecran_styleClarte from './fr/styleClarte.js';
 import ecran_coqueRevue from './fr/coqueRevue.js';   // (29 déc.) revue coque : textes de la coque
+import ecran_panneau from './fr/panneau.js';
 import ecran_moinsTexte from './fr/moinsTexte.js';
+import ecran_reglagesV20 from './fr/reglagesV20.js';
 import ecran_revueUx from './fr/revueUx.js';   // (23 nov.) revue UX   // (22 nov.) style et clarté : tableau de bord, état de l’extension
 import ecran_lotachat from './fr/lotAchat.js';   // (22 nov.) achats en lot : diviser un achat
 import ecran_etatchoisi from './fr/etatChoisi.js';   // (27 déc.) l'état de l'article, son choix
@@ -1663,7 +1666,7 @@ export default {
   "sante.etat.forme": "En forme",
   "sante.etat.surveiller": "À surveiller",
   "sante.etat.passu": "Pas assez lu",
-  "sante.lus": "{n} points lus sur {sur} · aucun ne passe son seuil",
+  "sante.lus": "{n} sur {sur} points lus · aucun ne passe son seuil",
   "sante.voir": "Voir",
   "sante.vu.titre": "Vu sur Vinted",
   "sante.vu.avis": "Évaluations captées",
@@ -1741,7 +1744,7 @@ export default {
   "sante.ps.etat": "État du compte pas encore lu.",
   "sante.ps.encours": "Chargement…",
   "reglages.santecomptes.lib": "Santé des comptes",
-  "reglages.santecomptes.desc": "Pour chaque compte Vinted : note, envois, annulations, modération.",
+  "reglages.santecomptes.desc": "Pour chaque compte Vinted : note, envois, annulations.",
   // ── photosComptes (11 nov., lot photos-comptes)
   "photosComptes.titre": "Photos en double entre comptes",
   "photosComptes.outil": "Photos en double",
@@ -2230,10 +2233,7 @@ export default {
   "delai.aria.retraitEstime": {"one": "Environ {n} jour pour le retirer (date estimée), vers le {date}", "other": "Environ {n} jours pour le retirer (date estimée), vers le {date}"},
   "delai.aria.envoi": {"one": "Encore {n} jour pour l’envoyer, jusqu’au {date}", "other": "Encore {n} jours pour l’envoyer, jusqu’au {date}"},
   "delai.aria.envoiEstime": {"one": "Environ {n} jour pour l’envoyer (date estimée), vers le {date}", "other": "Environ {n} jours pour l’envoyer (date estimée), vers le {date}"},
-  "horsligne.badge": "Hors ligne",
   "horsligne.badge.vuA": "Dernières informations captées à {heure}",
-  "horsligne.badge.donnees": "données de {heure}",
-  "horsligne.badge.donneesJour": "données du {jour} à {heure}",
   "horsligne.coque.vuInconnu": "Hors ligne · dernier état gardé sur cet appareil",
   "horsligne.coque.envoi": { one: "Envoi de {n} geste…", other: "Envoi de {n} gestes…" },
   "horsligne.coque.envoyes": "Envoyés ✓",
@@ -2862,7 +2862,9 @@ export default {
   ...ecran_apresFinale,
   ...ecran_styleClarte,
   ...ecran_coqueRevue,
+  ...ecran_panneau,
   ...ecran_moinsTexte,
+  ...ecran_reglagesV20,
   ...ecran_revueUx,
   ...ecran_relier_retires,
   ...ecran_fiched,
@@ -3085,6 +3087,7 @@ export default {
   ...ecran_parametresRefaits,
   ...ecran_ebayInnov,
   ...ecran_coupDoeil,
+  ...ecran_accompagne,
   ...ecran_propositions101,
   ...ecran_affiliation,
   ...ecran_plateformesBientot,

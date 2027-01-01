@@ -4,6 +4,7 @@ export default {
   "agir.raison.site": "Action not allowed here",
   "agir.raison.geste": "Action not allowed here",
   "agir.raison.compte": "Unknown account: nothing is sent",
+  "agir.raison.hors-ligne": "Offline: available again when you are back online",
   "agir.raison.tout-arrete": "Everything is stopped: tap Resume",
   "agir.raison.ebay-jeton": "eBay not linked: link {compte} in Settings",
   "agir.raison.ebay-passu": "eBay connection to check: actions off",

@@ -21,7 +21,9 @@
 // ════════════════════════════════════════════════════════════════════════════
 const BASE_IDB = 'vrm-lectures';
 const MAGASIN = 'r';
-export const TAILLE_MAX = 1500000;   // 1,5 Mo par réponse
+// (31 déc., v19) 6 Mo (1,5 avant) : une page de commandes de plusieurs comptes (mesuré sur une copie de ses données : ~750 Ko par compte)
+// dépassait la borne ⇒ jamais gardée ⇒ « — » hors ligne chez qui a le plus de données.
+export const TAILLE_MAX = 6000000;
 export const NB_MAX = 800;
 
 let _db = null;
@@ -69,11 +71,15 @@ export const cleLecture = (uid, url, entetes) => `${uid}|${normaliserAdresse(url
 // Seules les lectures de la base : `/rest/v1/…`, méthode GET.
 export const estLectureBase = (url, methode, base) => String(methode || 'GET').toUpperCase() === 'GET' && !!base && String(url || '').indexOf(String(base).replace(/\/+$/, '') + '/rest/v1/') === 0;
 
+// (31 déc., v19) L'ÉPOQUE : une déconnexion efface tout ; une réponse encore en route à ce moment-là (corps lu après) n'est plus rangée.
+let _epoque = 0;
 export async function garderReponse({ uid, url, entetes, reponse }) {
+  const epoque = _epoque;
   try {
     if (!uid || !reponse || !reponse.ok || reponse.status === 204) return false;
     const corps = await reponse.text();
     if (corps.length > TAILLE_MAX || /"pdfB64"/.test(corps)) return false;
+    if (epoque !== _epoque) return false;
     const v = { uid, at: Date.now(), status: reponse.status, cr: reponse.headers.get('content-range') || '', ct: reponse.headers.get('content-type') || 'application/json', corps };
     await tx('readwrite', (st) => st.put(v, cleLecture(uid, url, entetes)));
     _ecrits++;
@@ -86,9 +92,10 @@ async function elaguer() {
   try {
     const cles = await tx('readonly', (st) => st.getAllKeys());
     if (!Array.isArray(cles) || cles.length <= NB_MAX) return;
-    const vals = await tx('readonly', (st) => st.getAll());
-    if (!Array.isArray(vals)) return;
-    const ordre = cles.map((k, i) => [k, (vals[i] && vals[i].at) || 0]).sort((a, b) => a[1] - b[1]);
+    // Une à la fois (curseur) : relire les 800 réponses d'un coup remplissait la mémoire du téléphone.
+    const ordre = [];
+    await tx('readonly', (st) => { const c = st.openCursor(); c.onsuccess = () => { const x = c.result; if (!x) return; ordre.push([x.key, (x.value && x.value.at) || 0]); x.continue(); }; return null; });
+    ordre.sort((x, y) => x[1] - y[1]);
     const partir = ordre.slice(0, ordre.length - NB_MAX).map((x) => x[0]);
     await tx('readwrite', (st) => { partir.forEach((k) => st.delete(k)); return null; });
   } catch (_) {}
@@ -107,5 +114,6 @@ export async function reponseGardee({ uid, url, entetes }) {
 }
 
 export async function effacerLectures() {
+  _epoque++;
   try { await tx('readwrite', (st) => st.clear()); } catch (_) {}
 }

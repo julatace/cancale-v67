@@ -2,6 +2,7 @@
 import ecran_ebayInnov from './en/ebayInnov.js';   // (30 déc., v18-allege) eBay : envoi hors UE, qualité, vendre en Europe — avec sa langue (plus les cinq dans le morceau d'eBay)
 import ecran_coupDoeil from './en/coupDoeil.js';   // (31 déc., stats-simples) Tous tes comptes — en un coup d'œil
 import ecran_revue_ebay_annonces from './en/revueEbayAnnonces.js';   // (29 déc.) revue eBay · Annonces
+import ecran_accompagne from './en/accompagne.js';   // (31 déc., revue critique)
 import ecran_propositions101 from './en/propositions101.js';   // (24 déc.) propositions 101 à 113 : colis, impression, offres, prix
 import ecran_affiliation from './en/affiliation.js';   // (23 déc.) l'affiliation
 import ecran_adminStats from './en/adminStats.js';   // (22 déc., lot admin-stats) Statistiques de l'Administration
@@ -203,7 +204,9 @@ import tout_supprimer from './en/toutSupprimer.js';   // (1er déc.) « Tout sup
 import ecran_apresFinale from './en/apresFinale.js';   // (22 nov.) après la finale : Statistiques neuves, reprise, plus vue
 import ecran_styleClarte from './en/styleClarte.js';
 import ecran_coqueRevue from './en/coqueRevue.js';   // (29 déc.) revue coque : textes de la coque
+import ecran_panneau from './en/panneau.js';
 import ecran_moinsTexte from './en/moinsTexte.js';
+import ecran_reglagesV20 from './en/reglagesV20.js';
 import ecran_revueUx from './en/revueUx.js';   // (23 nov.) revue UX   // (22 nov.) style et clarté : tableau de bord, état de l’extension
 import ecran_lotachat from './en/lotAchat.js';   // (22 nov.) achats en lot : diviser un achat
 import ecran_etatchoisi from './en/etatChoisi.js';   // (27 déc.) l'état de l'article, son choix
@@ -1736,7 +1739,7 @@ export default {
   "sante.ps.etat": "Account status not read yet.",
   "sante.ps.encours": "Loading…",
   "reglages.santecomptes.lib": "Account health",
-  "reglages.santecomptes.desc": "For each Vinted account: rating, shipping, cancellations, moderation.",
+  "reglages.santecomptes.desc": "For each Vinted account: rating, shipments, cancellations.",
   // ── photosComptes (11 nov., lot photos-comptes)
   "photosComptes.titre": "Duplicate photos across accounts",
   "photosComptes.outil": "Duplicate photos",
@@ -2225,10 +2228,7 @@ export default {
   "delai.aria.retraitEstime": {"one": "About {n} day left to pick it up (estimated), around {date}", "other": "About {n} days left to pick it up (estimated), around {date}"},
   "delai.aria.envoi": {"one": "{n} day left to send it, until {date}", "other": "{n} days left to send it, until {date}"},
   "delai.aria.envoiEstime": {"one": "About {n} day left to send it (estimated), around {date}", "other": "About {n} days left to send it (estimated), around {date}"},
-  "horsligne.badge": "Offline",
   "horsligne.badge.vuA": "Latest information captured at {heure}",
-  "horsligne.badge.donnees": "data from {heure}",
-  "horsligne.badge.donneesJour": "data from {jour} at {heure}",
   "horsligne.coque.vuInconnu": "Offline · last state kept on this device",
   "horsligne.coque.envoi": { one: "Sending {n} action…", other: "Sending {n} actions…" },
   "horsligne.coque.envoyes": "Sent ✓",
@@ -2857,7 +2857,9 @@ export default {
   ...ecran_apresFinale,
   ...ecran_styleClarte,
   ...ecran_coqueRevue,
+  ...ecran_panneau,
   ...ecran_moinsTexte,
+  ...ecran_reglagesV20,
   ...ecran_revueUx,
   ...ecran_relier_retires,
   ...ecran_fiched,
@@ -3080,6 +3082,7 @@ export default {
   ...ecran_parametresRefaits,
   ...ecran_ebayInnov,
   ...ecran_coupDoeil,
+  ...ecran_accompagne,
   ...ecran_propositions101,
   ...ecran_affiliation,
   ...ecran_plateformesBientot,

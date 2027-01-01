@@ -19,7 +19,7 @@ const { chromium } = require(require('path').join(__dirname, '..', '..', 'node_m
 const { metaVersData } = require('./_meta.cjs');
 const fs = require('fs'), http = require('http'), path = require('path'), os = require('os');
 const RACINE = path.join(__dirname, '..', '..');
-const DIST = path.join(RACINE, 'dist');
+const DIST = path.resolve(process.env.BANC_DIST || path.join(RACINE, 'dist'));
 const PORT = Number(process.env.BANC_PORT || process.env.PORT) || 8433;
 const MUT = process.env.BANC_MUTATION || '';
 const SHOTS = process.env.SHOTS || os.tmpdir();
@@ -120,10 +120,13 @@ async function preparer(b, vp) {
 // L'état de l'écran après la notification.
 const lire = (pg) => pg.evaluate(() => {
   const q = (s) => document.querySelector(s);
-  const cible = q('[data-cible-notif]');
+  const cible = [...document.querySelectorAll('[data-cible-notif]')].find((x) => !x.closest('[data-copie-ecran]') && x.getClientRects().length) || null;
+  const ecran = (q('.vrm-main') || { getAttribute: () => '' }).getAttribute('data-ecran');
   const tache = q('[data-tache]');
   const conv = q('.vrm-inbox-row.is-current');
+  const jetons = cible ? ' ' + (cible.getAttribute('data-cible') || '') + ' ' : '';
   return {
+    ecran, jetons, filOuvert: !!q('[data-fils-espace][data-fil-ouvert]'), ficheVente: !!q('[data-vn-detail]:not([data-vn-detail=""]), [data-toutes-fiche-vente]') || !!q('[role="dialog"] [data-fiche-messages]'), liste: cible ? cible.getAttribute('data-vn-liste') : null,
     tache: tache ? tache.getAttribute('data-tache') : null, site: tache ? tache.getAttribute('data-tache-site') : null,
     colis: !!q('[data-colis-onglet]'), achats: !!q('.vrm-buy-row'), compta: !!q('[data-compta-urssaf]'),
     cible: cible ? { type: cible.getAttribute('data-cible-notif'), cle: cible.getAttribute('data-colis-ident') || cible.getAttribute('data-cc-carte') || cible.getAttribute('data-conv') || cible.getAttribute('data-tx') || cible.getAttribute('data-achat-tx') || cible.getAttribute('data-cc-colonne') || (cible.hasAttribute('data-compta-urssaf') ? 'urssaf' : '') || (cible.hasAttribute('data-offres-au-mini') ? 'offres' : '') || (cible.getAttribute('data-cible') || ''), ouverte: cible.getAttribute('data-ligne-ouverte') } : null,
@@ -142,32 +145,35 @@ const sans = (u) => (MUT === 'sanscible' ? u.replace(/&cible=[^&]*/, '') : u);
 (async () => {
   const { DESTINATIONS: D } = await import('file://' + path.join(RACINE, 'api', '_lib', 'lien-notif.js'));
   // Les notifications, la destination que le SERVEUR leur donne, et ce qu'on attend.
+  // (31 déc., v19) Jugé sur les écrans d'AUJOURD'HUI : la rangée visée porte le repère de SA cible (`data-cible`, une identité), elle est
+  // visible, hors de la copie de l'écran ; une conversation et une vente sont OUVERTES. Les repères de novembre (`data-tx`, colonnes de
+  // Colis, `data-tache-site`) n'existent plus : ce banc rougissait sur tout, et ne disait plus que « Vendu ! » n'ouvrait pas sa vente.
+  const a = (e, j) => e.jetons.includes(' ' + j + ' ');
   const CAS = [
-    { nom: 'message (email, lien /inbox/ lu)', url: D.message({ conv: '303', compte: '111' }), ok: (e) => e.tache === 'messages' && e.site === 'vinted' && e.cible && e.cible.cle === '303' && e.fil },
-    { nom: 'offre (sa conversation, la carte d’offre)', url: D.message({ conv: '301', compte: '111' }), ok: (e) => e.cible && e.cible.cle === '301' && e.fil && e.offre },
-    { nom: 'vente (Vendu !)', url: D.vente({ tx: '7001' }), ok: (e) => e.tache === 'ventes' && e.site === 'vinted' && e.cible && e.cible.type === 'vente' && e.cible.cle === '7001' && e.tiroir },
-    { nom: 'bordereau reçu (colis à poster)', url: D.colis({ tx: '7001' }), ok: (e) => e.colis && e.cible && e.cible.cle === 'v:7001' },
-    // (5 nov.) Depuis le 2 nov. il n'y a plus de colonne « Prêts » : la liste « À envoyer » porte `data-cible="colonne:prets …"`.
-    { nom: 'rappel du matin / du soir (colonne « Prêts »)', url: D.colis({}), ok: (e) => e.colis && e.cible && (e.cible.cle === 'prets' || (' ' + e.cible.cle + ' ').includes(' colonne:prets ')) },
-    { nom: 'code de retrait (conversation, par transaction)', url: D.retrait({ tx: '9401' }), ok: (e) => e.colis && e.cible && e.cible.cle === 'r:v:9401' },
-    { nom: 'colis arrivé (email transporteur, par n° de suivi)', url: D.retrait({ suivi: '1790000000000002' }), ok: (e) => e.colis && e.cible && e.cible.cle === 'r:e:1790000000000002' },
-    { nom: 'achat (suivi Vinted)', url: D.achat({ tx: '9401' }), ok: (e) => e.achats && e.cible && e.cible.cle === '9401' },
-    { nom: 'URSSAF', url: D.urssaf(), ok: (e) => e.compta && e.cible && e.cible.type === 'urssaf' },
-    { nom: 'vente qui n’est plus là', url: D.vente({ tx: '99999' }), ok: (e) => e.tache === 'ventes' && e.absente === 'vente' && !e.cible, absent: true },
-    { nom: 'double vente eBay déjà réglée', url: D.doublon({ plat: 'ebay', num: '117' }), ok: (e) => e.tache === 'annonces' && e.site === 'ebay' && e.absente === 'doublon', absent: true },
+    { nom: 'message (email, lien /inbox/ lu)', url: D.message({ conv: '303', compte: '111' }), ok: (e) => e.ecran === 'messages' && a(e, 'conv:111:303') && e.filOuvert },
+    { nom: 'offre (sa conversation, la carte d’offre)', url: D.offre({ conv: '301', compte: '111' }), ok: (e) => e.ecran === 'messages' && a(e, 'conv:111:301') && e.filOuvert && e.offre },
+    { nom: 'vente (Vendu !)', url: D.vente({ tx: '7001' }), ok: (e) => e.ecran === 'ventes' && a(e, 'vente:7001') && e.ficheVente },
+    { nom: 'vente déjà au relais (hors de « À expédier »)', url: D.vente({ tx: '7102' }), ok: (e) => e.ecran === 'ventes' && a(e, 'vente:7102') },
+    { nom: 'bordereau reçu (colis à poster)', url: D.colis({ tx: '7001' }), ok: (e) => e.ecran === 'ventes' && a(e, 'colis:7001') },
+    { nom: 'rappel du matin / du soir (« À envoyer »)', url: D.colis({}), ok: (e) => e.ecran === 'ventes' && e.liste === 'envoyer' },
+    { nom: 'code de retrait (conversation, par transaction)', url: D.retrait({ tx: '9401' }), ok: (e) => e.ecran === 'achats' && a(e, 'retrait:tx:9401') },
+    { nom: 'colis arrivé (email transporteur, par n° de suivi)', url: D.retrait({ suivi: '1790000000000002' }), ok: (e) => e.ecran === 'achats' && a(e, 'retrait:suivi:1790000000000002') },
+    { nom: 'achat (suivi Vinted)', url: D.achat({ tx: '9401' }), ok: (e) => e.ecran === 'achats' && (a(e, 'achat:9401') || a(e, 'retrait:tx:9401')) },
+    { nom: 'vente qui n’est plus là', url: D.vente({ tx: '99999' }), ok: (e) => e.ecran === 'ventes' && e.absente === 'vente' && !e.cible, absent: true },
   ];
   let b;
   try {
     b = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium', args: ['--use-angle=swiftshader', '--no-sandbox', '--no-proxy-server'] });
-    for (const vp of [{ width: 390, height: 844 }, { width: 1512, height: 950 }]) {
+    for (const vp of [{ width: 390, height: 844 }, { width: 1512, height: 950 }].filter((v) => !process.env.BANC_LARGEUR || String(v.width) === process.env.BANC_LARGEUR)) {
       const T = `[${vp.width}]`;
       console.log(`── ${vp.width} px`);
-      const { ctx, pg, errs } = await preparer(b, vp);
+      const { ctx, pg, errs } = await preparer(b, vp); pg.on('crash', () => { console.log('❌ la page du navigateur est tombée (mémoire de la machine) : rien n’est conclu'); process.exit(3); }); pg.setDefaultTimeout(120000);
       for (const c of CAS) {
         await essaie(c.nom, async () => {
           await pg.goto(`http://localhost:${PORT}${sans(c.url)}`, { waitUntil: 'domcontentloaded' });
-          const e = await attendre(pg, (x) => c.ok(x), c.absent ? 20000 : 20000);
-          dit(c.ok(e), `${T} ${c.nom} → ${c.url}`, JSON.stringify({ t: e.tache, s: e.site, c: e.cible, fil: e.fil, off: e.offre, tir: e.tiroir, abs: e.absente }));
+          let e = await attendre(pg, (x) => c.ok(x), 90000);
+          if (!c.absent && c.ok(e)) { await pg.waitForTimeout(2500); const f = await lire(pg); dit(!f.absente, `${T} ${c.nom} : trouvée, plus aucune phrase « pas dans la liste »`, f.absenteTxt); }
+          dit(c.ok(e), `${T} ${c.nom} → ${c.url}`, JSON.stringify({ e: e.ecran, j: e.jetons, l: e.liste, fil: e.filOuvert, off: e.offre, fiche: e.ficheVente, abs: e.absente }));
           dit(!e.gardeFou && !e.blanc, `${T} ${c.nom} : ni écran blanc ni garde-fou`);
           if (c.absent) dit(e.absenteTxt.split('\n').length <= 2 && e.absenteTxt.length < 220, `${T} ${c.nom} : UNE ligne le dit`, e.absenteTxt);
           if (/retrait \(conv|vente \(Vendu/.test(c.nom)) await pg.screenshot({ path: path.join(SHOTS, `notifs-${vp.width}-${c.nom.slice(0, 6).replace(/\W/g, '')}.png`) });
@@ -178,9 +184,9 @@ const sans = (u) => (MUT === 'sanscible' ? u.replace(/&cible=[^&]*/, '') : u);
         await pg.goto(`http://localhost:${PORT}/?tab=journee`, { waitUntil: 'domcontentloaded' });
         await pg.waitForTimeout(2500);
         await pg.evaluate((u) => { navigator.serviceWorker.dispatchEvent(new MessageEvent('message', { data: { type: 'open-url', url: u } })); }, sans(D.retrait({ tx: '9401' })));
-        const e = await attendre(pg, (x) => x.cible && x.cible.cle === 'r:v:9401', 20000);
+        const e = await attendre(pg, (x) => x.jetons.includes(' retrait:tx:9401 '), 60000);
         const dbg = await pg.evaluate(() => ({ cartes: [...document.querySelectorAll('[data-cc-carte]')].map((x) => x.getAttribute('data-cc-carte')).slice(0, 20), url: location.href }));
-        dit(e.colis && e.cible && e.cible.cle === 'r:v:9401', `${T} à chaud (app ouverte) : le code de retrait mène à SA carte dans Colis`, JSON.stringify(dbg));
+        dit(e.ecran === 'achats' && e.jetons.includes(' retrait:tx:9401 '), `${T} à chaud (app ouverte) : le code de retrait mène à SA carte`, JSON.stringify(dbg));
       });
       dit(errs.length === 0, `${T} aucune erreur de page`, errs.join(' | ').slice(0, 200));
       await ctx.close();

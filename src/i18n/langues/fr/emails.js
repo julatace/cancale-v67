@@ -86,7 +86,7 @@ export default {
   "emails.ca2": "Et si ce n’est pas ça ?",
   "emails.eMailsVrm": "Tes e-mails, ce que VRM en a fait",
   "emails.eMails2": "Tes e-mails, un par un",
-  "emails.plusRecentAbord": "Le plus récent d’abord. En ambre : un geste à faire.",
+  "emails.plusRecentAbord": "Le plus récent d’abord. En gras : un geste à faire.",
   "emails.filtrerEMails": "Filtrer les e-mails",
   "emails.type": "Type",
   "emails.compteAdresse": "Compte / adresse",

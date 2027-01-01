@@ -154,7 +154,8 @@ async function confirmer(page, tactile, i, prix) {
   // (28 déc., bancs v18) Depuis le 22 déc. (autonomie : marque et taille JAMAIS devinées sans deux lectures concordantes), la taille
   // proposée par l'IA seule n'est pas posée : relire un article, c'est aussi choisir SA taille (son toucher, comme le prix).
   if (!(await page.$('[data-se-relu] [data-na-choix="taille"][aria-checked="true"]')) && await page.$('[data-se-relu] [data-na-choix="taille"][data-na-valeur="42"]')) await toucher(page, tactile, '[data-se-relu] [data-na-choix="taille"][data-na-valeur="42"]');
-  await toucher(page, tactile, '[data-se-valider]');
+  await toucher(page, tactile, '[data-se-valider]'); await page.waitForTimeout(400); if (await page.$('[data-se-vue="article"]')) await toucher(page, tactile, '[data-se-retour]');   // (31 déc.) valider mène au suivant à vérifier : retour à la grille
+   
   await page.waitForSelector('[data-se-vue="grille"]');
 }
 

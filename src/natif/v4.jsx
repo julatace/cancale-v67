@@ -108,7 +108,7 @@ export function EmplacementValeur({ valeur = '', date = '', defaut = false, ancr
 // « pas su », ni morceau de ligne (un 0 dessiné y dirait « aucune vente ») ; la lettre allumée est AUJOURD'HUI ; le toucher s'arrête à
 // aujourd'hui ; la valeur au repos se pose au-dessus du point du jour (pas au bord droit). `va` (le même jour de la semaine passée) :
 // un trait pointillé discret, seulement s'il a au moins deux jours lus. Le lundi matin, un seul point : voulu (le point d'encre).
-export function CourbeSept({ jours = null, libelle = '', attrs = null, valeurDefaut = false, semaine = false }) {
+export function CourbeSept({ jours = null, libelle = '', attrs = null, valeurDefaut = false, semaine = false, lecture = false }) {
   const L = Array.isArray(jours) ? jours.slice(-7) : [];
   const avenir = L.map((j) => !!(semaine && j && j.avenir));
   const vals = L.map((j, i) => (!avenir[i] && j && j.v != null && Number.isFinite(Number(j.v)) ? Number(j.v) : null));
@@ -120,11 +120,10 @@ export function CourbeSept({ jours = null, libelle = '', attrs = null, valeurDef
   // Le toucher s'arrête à aujourd'hui (rien n'est vendu demain).
   const ti = ti0 != null && semaine ? (iAuj >= 0 ? Math.min(ti0, iAuj) : null) : ti0;
   const tj = ti != null ? L[ti] : null;
-  // (31 déc.) La phrase du jour sous le doigt, à la place fixe de la légende. Trop longue pour le téléphone : « sem. passée ».
+  // (31 déc.) La phrase du jour sous le doigt, sur la ligne qui lui est gardée au-dessus des colonnes. Trop longue pour le téléphone : « sem. passée ».
   const passee = tj && avecAvant ? valeurTexte(valsA[ti]) : '', jourDit = tj ? dateLoc(tj.de, { weekday: 'long', day: 'numeric' }) : '';
   const phraser = (c) => [jourDit, valeurTexte(vals[ti]), passee ? tr(c ? 'v4.courbe.jourPasseCourt' : 'v4.courbe.jourPasse', { v: passee }) : ''].filter(Boolean).join(' · ');
   const lire = !tj ? '' : phraser(false).length > 46 ? phraser(true) : phraser(false);
-  const courtV = (v) => (v >= 1000 ? monnaie(Math.round(v), 'EUR', { minimumFractionDigits: 0, maximumFractionDigits: 0 }) : valeurTexte(v));
   const iDer = (() => { for (let k = vals.length - 1; k >= 0; k--) if (vals[k] != null) return k; return -1; })();
   const repos = valeurDefaut && iDer >= 0 ? ' · ' + valeurTexte(vals[iDer]) + ' · ' + (new Date(L[iDer].de).toDateString() === new Date().toDateString() ? tr('v4.courbe.auj') : dateLoc(L[iDer].de, { weekday: 'long' })) : '';
   const cases = (L.length ? L : Array.from({ length: 7 }, () => null)).map((j) => ({ cle: j ? j.cle || String(j.de) : '', lettre: j ? jourLettre(j) : ' ' }));
@@ -132,7 +131,7 @@ export function CourbeSept({ jours = null, libelle = '', attrs = null, valeurDef
     <figure className={cx('n-v4-graphe', 'gs', tj && 'is-touche')} role="img" aria-label={libelle + (tj ? ' · ' + lire : repos)} {...tAttrs} data-v4-courbe={vals.map((v) => (v == null ? '' : String(Math.round(v * 100)))).join(',')}
       data-v4-courbe-jours={semaine ? L.map((j) => (j ? j.cle : '')).join(',') : undefined} data-v4-courbe-avenir={semaine ? avenir.map((a) => (a ? '1' : '0')).join(',') : undefined}
       data-v4-courbe-auj={semaine ? String(iAuj) : undefined} data-v4-courbe-avant={avecAvant ? valsA.map((v) => (v == null ? '' : String(Math.round(v * 100)))).join(',') : undefined} {...(attrs || {})}>
-      <DessinSemaine jours={cases} vals={L.length ? vals : cases.map(() => null)} avant={valsA} avecAvant={avecAvant} avenir={L.length ? avenir : cases.map(() => true)} auj={L.length ? iAuj : -1} choisi={ti != null ? ti : null} lire={lire} ecrire={courtV}/>
+      <DessinSemaine jours={cases} vals={L.length ? vals : cases.map(() => null)} avant={valsA} avecAvant={avecAvant} avenir={L.length ? avenir : cases.map(() => true)} auj={L.length ? iAuj : -1} choisi={ti != null ? ti : null} lire={lire} lecture={lecture}/>
     </figure>
   );
 }
@@ -207,14 +206,14 @@ export function BoutonBlanc({ icone = null, onClick = null, attrs = null, etat =
 
 // (10 déc., bugs iPhone) L'ÉTAT VIDE v4 : un titre, UNE ligne grise (≤ 8 mots), LE bouton blanc. Pour un écran qui n'a rien à
 // montrer et le SAIT (jamais pendant une lecture : c'est le squelette) — ex. aucun compte relié sur aucun site.
-export function VideV4({ titre, ligne = '', bouton = '', icone = null, onClick = null, attrs = null }) {
+export function VideV4({ titre, ligne = '', bouton = '', icone = null, onClick = null, attrs = null, attrsGeste = null }) {
   return (
     <div className="n-v4-vide" {...(attrs || {})}>
       {/* (22 déc., accessibilite-22dec) Un <div>, pas un <p> grossi (axe « p-as-heading », Stock au téléphone) : l'état vide n'ouvre
           aucune section, il ne prend pas de niveau de titre (le plan des titres de l'écran reste celui de son h1). */}
       {titre ? <div className="n-v4-vide-titre">{titre}</div> : null}
       {ligne ? <p className="n-v4-vide-ligne">{ligne}</p> : null}
-      {bouton ? <BoutonBlanc icone={icone} onClick={onClick} attrs={{ 'data-v4-vide-geste': '' }}>{bouton}</BoutonBlanc> : null}
+      {bouton ? <BoutonBlanc icone={icone} onClick={onClick} attrs={{ 'data-v4-vide-geste': '', ...(attrsGeste || {}) }}>{bouton}</BoutonBlanc> : null}
     </div>
   );
 }
@@ -260,16 +259,18 @@ export function Lab({ children, attrs = null }) { return <p className="n-v4-lab 
 
 // QUATRE PHOTOS : la rangée est réservée dès la première image. (9 déc., capture de Julien : des carrés gris vides) Une case sans
 // vente n'est dessinée qu'en lecture (`attente` : le squelette) ; lue, elle n'existe pas (17 déc.) — jamais un carré vide.
-export function PhotosQuatre({ children, attrs = null, attente = false, pied = null }) {
-  const enfants = React.Children.toArray(children).slice(0, 4);
+// (31 déc.) `n` : six photos à l'ordinateur ; quatre ailleurs, comme avant.
+export function PhotosQuatre({ children, attrs = null, attente = false, pied = null, n = 4 }) {
+  const places = Array.from({ length: n }, (_, k) => k);
+  const enfants = React.Children.toArray(children).slice(0, n);
   return (
     <>
       <div className="n-v4-photos" role="group" {...(attrs || {})}>
         {/* (17 déc., revue du coordinateur : un 4e carré gris vide à côté de 3 ventes) Lue, une case sans vente n'est PAS rendue : 3 ventes
             = 3 cases (la grille garde ses 4 pistes, les cases leur taille) ; le squelette (`attente`) seul tient les 4 places. */}
-        {attente ? [0, 1, 2, 3].map((k) => enfants[k] || <span key={'v' + k} className="n-v4-ph n-v4-ph-vide" aria-hidden="true"/>) : enfants}
+        {attente ? places.map((k) => enfants[k] || <span key={'v' + k} className="n-v4-ph n-v4-ph-vide" aria-hidden="true"/>) : enfants}
       </div>
-      {Array.isArray(pied) ? <div className="n-v4-photos-pied" aria-hidden="true">{[0, 1, 2, 3].map((k) => <span key={k}>{pied[k] || ''}</span>)}</div> : null}
+      {Array.isArray(pied) ? <div className="n-v4-photos-pied" aria-hidden="true">{places.map((k) => <span key={k}>{pied[k] || ''}</span>)}</div> : null}
     </>
   );
 }

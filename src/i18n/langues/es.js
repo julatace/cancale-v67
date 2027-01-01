@@ -2,6 +2,7 @@
 import ecran_ebayInnov from './es/ebayInnov.js';   // (30 déc., v18-allege) eBay : envoi hors UE, qualité, vendre en Europe — avec sa langue (plus les cinq dans le morceau d'eBay)
 import ecran_coupDoeil from './es/coupDoeil.js';   // (31 déc., stats-simples) Tous tes comptes — en un coup d'œil
 import ecran_revue_ebay_annonces from './es/revueEbayAnnonces.js';   // (29 déc.) revue eBay · Annonces
+import ecran_accompagne from './es/accompagne.js';   // (31 déc., revue critique)
 import ecran_propositions101 from './es/propositions101.js';   // (24 déc.) propositions 101 à 113 : colis, impression, offres, prix
 import ecran_affiliation from './es/affiliation.js';   // (23 déc.) l'affiliation
 import ecran_adminStats from './es/adminStats.js';   // (22 déc., lot admin-stats) Statistiques de l'Administration
@@ -203,7 +204,9 @@ import tout_supprimer from './es/toutSupprimer.js';   // (1er déc.) « Tout sup
 import ecran_apresFinale from './es/apresFinale.js';   // (22 nov.) après la finale : Statistiques neuves, reprise, plus vue
 import ecran_styleClarte from './es/styleClarte.js';
 import ecran_coqueRevue from './es/coqueRevue.js';   // (29 déc.) revue coque : textes de la coque
+import ecran_panneau from './es/panneau.js';
 import ecran_moinsTexte from './es/moinsTexte.js';
+import ecran_reglagesV20 from './es/reglagesV20.js';
 import ecran_revueUx from './es/revueUx.js';   // (23 nov.) revue UX   // (22 nov.) style et clarté : tableau de bord, état de l’extension
 import ecran_lotachat from './es/lotAchat.js';   // (22 nov.) achats en lot : diviser un achat
 import ecran_etatchoisi from './es/etatChoisi.js';   // (27 déc.) l'état de l'article, son choix
@@ -1658,7 +1661,7 @@ export default {
   "sante.etat.forme": "En forma",
   "sante.etat.surveiller": "A vigilar",
   "sante.etat.passu": "Datos insuficientes",
-  "sante.lus": "{n} puntos leídos de {sur} · ninguno supera su umbral",
+  "sante.lus": "{n} de {sur} puntos leídos · ninguno supera su umbral",
   "sante.voir": "Ver",
   "sante.vu.titre": "Visto en Vinted",
   "sante.vu.avis": "Valoraciones captadas",
@@ -1736,7 +1739,7 @@ export default {
   "sante.ps.etat": "Estado de la cuenta aún no leído.",
   "sante.ps.encours": "Cargando…",
   "reglages.santecomptes.lib": "Salud de las cuentas",
-  "reglages.santecomptes.desc": "Para cada cuenta de Vinted: nota, envíos, cancelaciones, moderación.",
+  "reglages.santecomptes.desc": "Para cada cuenta de Vinted: valoración, envíos, cancelaciones.",
   // ── photosComptes (11 nov., lot photos-comptes)
   "photosComptes.titre": "Fotos repetidas entre cuentas",
   "photosComptes.outil": "Fotos repetidas",
@@ -2225,10 +2228,7 @@ export default {
   "delai.aria.retraitEstime": {"one": "Queda unos {n} día para recogerlo (estimado), hacia el {date}", "other": "Quedan unos {n} días para recogerlo (estimado), hacia el {date}"},
   "delai.aria.envoi": {"one": "Queda {n} día para enviarlo, hasta el {date}", "other": "Quedan {n} días para enviarlo, hasta el {date}"},
   "delai.aria.envoiEstime": {"one": "Queda unos {n} día para enviarlo (estimado), hacia el {date}", "other": "Quedan unos {n} días para enviarlo (estimado), hacia el {date}"},
-  "horsligne.badge": "Sin conexión",
   "horsligne.badge.vuA": "Últimos datos captados a las {heure}",
-  "horsligne.badge.donnees": "datos de las {heure}",
-  "horsligne.badge.donneesJour": "datos del {jour} a las {heure}",
   "horsligne.coque.vuInconnu": "Sin conexión · último estado guardado en este dispositivo",
   "horsligne.coque.envoi": { one: "Enviando {n} acción…", other: "Enviando {n} acciones…" },
   "horsligne.coque.envoyes": "Enviados ✓",
@@ -2857,7 +2857,9 @@ export default {
   ...ecran_apresFinale,
   ...ecran_styleClarte,
   ...ecran_coqueRevue,
+  ...ecran_panneau,
   ...ecran_moinsTexte,
+  ...ecran_reglagesV20,
   ...ecran_revueUx,
   ...ecran_relier_retires,
   ...ecran_fiched,
@@ -3080,6 +3082,7 @@ export default {
   ...ecran_parametresRefaits,
   ...ecran_ebayInnov,
   ...ecran_coupDoeil,
+  ...ecran_accompagne,
   ...ecran_propositions101,
   ...ecran_affiliation,
   ...ecran_plateformesBientot,

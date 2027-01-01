@@ -222,7 +222,7 @@ export function PaysSetting({ actuel, range, poser, devine = null, source = 'par
     <div className="vrm-pays-reglage" data-reglage-pays-choix={range || ''} style={{ display: 'flex', flexDirection: 'column', gap: 8, padding: '4px 0' }}>
       <ChoixPays valeur={choix} onChange={(p) => { setChoix(p); setMsg(''); }} style={{ fontSize: 16, padding: '8px 10px', borderRadius: 12 }}/>
       {!range && devine ? <small data-pays-devine="">{tr('pays.devine')}</small> : null}
-      {aConfirmer ? <button type="button" className="sb-btn-plein" data-pays-confirmer="" onClick={confirmer} style={{ minHeight: 44, alignSelf: 'flex-start' }}>{tr('pays.confirmer')}</button> : null}
+      {aConfirmer ? <button type="button" className="rv20-plein" data-pays-confirmer="" onClick={confirmer}>{tr('pays.confirmer')}</button> : null}
       {msg ? <small role="status" data-pays-msg="">{msg}</small> : null}
       <Pourquoi label={tr('natif.pourquoi')}><p style={{ margin: 0 }}>{tr('pays.pourquoi')}</p></Pourquoi>
     </div>

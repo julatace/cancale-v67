@@ -245,8 +245,6 @@ export default {
   "v4.pm.zeroLu": "Saldo letto su Vinted",
   "v4.pm.zeroIlYa": {"one": "Saldo letto {n} giorno fa", "other": "Saldo letto {n} giorni fa"},
   "v4.courbe.auj": "oggi",
-  "v4.courbe.cette": "Questa settimana",
-  "v4.courbe.passee": "Settimana scorsa",
   "v4.courbe.jourPasse": "{v} la settimana scorsa",
   "v4.courbe.jourPasseCourt": "{v} sett. scorsa",
   "v4.courbe.semaine": "Venduto al giorno, questa settimana, da lunedì a domenica",

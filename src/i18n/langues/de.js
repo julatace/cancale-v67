@@ -2,6 +2,7 @@
 import ecran_ebayInnov from './de/ebayInnov.js';   // (30 déc., v18-allege) eBay : envoi hors UE, qualité, vendre en Europe — avec sa langue (plus les cinq dans le morceau d'eBay)
 import ecran_coupDoeil from './de/coupDoeil.js';   // (31 déc., stats-simples) Tous tes comptes — en un coup d'œil
 import ecran_revue_ebay_annonces from './de/revueEbayAnnonces.js';   // (29 déc.) revue eBay · Annonces
+import ecran_accompagne from './de/accompagne.js';   // (31 déc., revue critique)
 import ecran_propositions101 from './de/propositions101.js';   // (24 déc.) propositions 101 à 113 : colis, impression, offres, prix
 import ecran_affiliation from './de/affiliation.js';   // (23 déc.) l'affiliation
 import ecran_adminStats from './de/adminStats.js';   // (22 déc., lot admin-stats) Statistiques de l'Administration
@@ -203,7 +204,9 @@ import tout_supprimer from './de/toutSupprimer.js';   // (1er déc.) « Tout sup
 import ecran_apresFinale from './de/apresFinale.js';   // (22 nov.) après la finale : Statistiques neuves, reprise, plus vue
 import ecran_styleClarte from './de/styleClarte.js';
 import ecran_coqueRevue from './de/coqueRevue.js';   // (29 déc.) revue coque : textes de la coque
+import ecran_panneau from './de/panneau.js';
 import ecran_moinsTexte from './de/moinsTexte.js';
+import ecran_reglagesV20 from './de/reglagesV20.js';
 import ecran_revueUx from './de/revueUx.js';   // (23 nov.) revue UX   // (22 nov.) style et clarté : tableau de bord, état de l’extension
 import ecran_lotachat from './de/lotAchat.js';   // (22 nov.) achats en lot : diviser un achat
 import ecran_etatchoisi from './de/etatChoisi.js';   // (27 déc.) l'état de l'article, son choix
@@ -1736,7 +1739,7 @@ export default {
   "sante.ps.etat": "Kontostatus noch nicht gelesen.",
   "sante.ps.encours": "Wird geladen…",
   "reglages.santecomptes.lib": "Konto-Gesundheit",
-  "reglages.santecomptes.desc": "Für jedes Vinted-Konto: Bewertung, Versand, Stornierungen, Moderation.",
+  "reglages.santecomptes.desc": "Für jedes Vinted-Konto: Bewertung, Versand, Stornierungen.",
   // ── photosComptes (11 nov., lot photos-comptes)
   "photosComptes.titre": "Doppelte Fotos zwischen Konten",
   "photosComptes.outil": "Doppelte Fotos",
@@ -2225,10 +2228,7 @@ export default {
   "delai.aria.retraitEstime": {"one": "Etwa {n} Tag zum Abholen (geschätzt), um den {date}", "other": "Etwa {n} Tage zum Abholen (geschätzt), um den {date}"},
   "delai.aria.envoi": {"one": "Noch {n} Tag zum Versenden, bis {date}", "other": "Noch {n} Tage zum Versenden, bis {date}"},
   "delai.aria.envoiEstime": {"one": "Etwa {n} Tag zum Versenden (geschätzt), um den {date}", "other": "Etwa {n} Tage zum Versenden (geschätzt), um den {date}"},
-  "horsligne.badge": "Offline",
   "horsligne.badge.vuA": "Zuletzt erfasste Daten um {heure}",
-  "horsligne.badge.donnees": "Daten von {heure}",
-  "horsligne.badge.donneesJour": "Daten vom {jour}, {heure}",
   "horsligne.coque.vuInconnu": "Offline · letzter Stand auf diesem Gerät",
   "horsligne.coque.envoi": { one: "{n} Aktion wird gesendet…", other: "{n} Aktionen werden gesendet…" },
   "horsligne.coque.envoyes": "Gesendet ✓",
@@ -2857,7 +2857,9 @@ export default {
   ...ecran_apresFinale,
   ...ecran_styleClarte,
   ...ecran_coqueRevue,
+  ...ecran_panneau,
   ...ecran_moinsTexte,
+  ...ecran_reglagesV20,
   ...ecran_revueUx,
   ...ecran_relier_retires,
   ...ecran_fiched,
@@ -3080,6 +3082,7 @@ export default {
   ...ecran_parametresRefaits,
   ...ecran_ebayInnov,
   ...ecran_coupDoeil,
+  ...ecran_accompagne,
   ...ecran_propositions101,
   ...ecran_affiliation,
   ...ecran_plateformesBientot,
