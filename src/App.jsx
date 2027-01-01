@@ -11408,15 +11408,15 @@ const vintedApiCall = async (account, endpoint, opts = {}) => {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', ...enTeteSession() },
       body: JSON.stringify({ uid: String(account.vinted_user_id || ''), host, endpoint }),
+      // (1er janv. 2027) Ce relais LIT Vinted ; il n'écrit en base que son frein, son bail et les jetons (api/vinted-proxy.js), jamais une ligne
+      // que l'app relit : sans cette déclaration, chaque appel faisait oublier TOUTES les lectures déjà faites.
+      vrmEcritLignes: ['vrm_frein_relais_', 'vinted_renouv_', 'vrm_pause_vinted_', 'ext_fork_frein'],
     });
     const json = await res.json();
     // Le serveur tient la réserve du COMPTE (tous appareils) : freiné ⇒ un échec dit.
     if (json && json.erreur === 'frein') return { ok: false, error: 'frein', frein: true };
     // Le proxy a du rafraichir le token expire : on persiste les nouveaux tokens.
     if (json && json.refreshed) await persistRefreshedTokens(account, json.refreshed);
-      // (1er janv. 2027) Ce relais LIT Vinted ; il n'écrit en base que son frein, son bail et les jetons (api/vinted-proxy.js), jamais une ligne
-      // que l'app relit : sans cette déclaration, chaque appel faisait oublier TOUTES les lectures déjà faites.
-      vrmEcritLignes: ['vrm_frein_relais_', 'vinted_renouv_', 'vrm_pause_vinted_', 'ext_fork_frein'],
     return json; // { status, ok, data, refreshed? }
   } catch (err) {
     return { ok: false, error: String(err) };
@@ -29794,12 +29794,6 @@ const beneficeAnneePub = ({ pub: pubBrut, compta, ligneUrssaf, regime }) => {
 // secondes au téléphone). Maintenant : une lecture EN COURS est rejointe ; finie et COMPLÈTE, elle sert 10 min au même vendeur ;
 // oubliée à tout signal de l'extension (ses lignes ont changé de version) et au retour du réseau ; un autre vendeur relit. Une lecture dont une partie est « pas su » n'est jamais gardée (le suivant relit).
 const _memoExtras = creerMemoCourt({ dureeMs: 10 * 60 * 1000 });
-// Ces lignes (`harvest_*_txn_*`, `harvest_*_listings`, `vinted_listing_dates`) ne sont écrites que par l'extension, dont le
-// signal (`vrm:ext`) dit qu'elles ont changé : PAS d'abonnement aux écritures de l'app (le partage des lectures prévient tous
-// ses abonnés à chaque écriture qu'il ne sait pas lire — mesuré : la lecture repartait après chaque publication).
-try {
-  if (typeof window !== 'undefined') { window.addEventListener('vrm:ext', () => { _memoExtras.oublier(); _memoDatesAnnonces.oublier(); }); window.addEventListener('online', () => { _memoExtras.oublier(); _memoDatesAnnonces.oublier(); }); }
-} catch (_) {}
 // (1er janv. 2027) Les dates de mise en ligne : l'écran Ventes les lit à son montage, la publication « Gestion » les relisait 30 s plus tard. UNE
 // lecture pour les deux, oubliée comme `_memoExtras` (seule l'extension écrit cette ligne). `null` = pas su, jamais gardé ; `{}` = lu, aucune.
 const _memoDatesAnnonces = creerMemoCourt({ dureeMs: ROW_TTL_MS });
@@ -29808,6 +29802,12 @@ const lireDatesAnnonces = () => _memoDatesAnnonces.lire(AUTH.user?.id || '', asy
   const j = r.ok ? await r.json() : null;
   return Array.isArray(j) ? ((j[0] && j[0].data) || {}) : null;
 }).catch(() => null);
+// Ces lignes (`harvest_*_txn_*`, `harvest_*_listings`, `vinted_listing_dates`) ne sont écrites que par l'extension, dont le
+// signal (`vrm:ext`) dit qu'elles ont changé : PAS d'abonnement aux écritures de l'app (le partage des lectures prévient tous
+// ses abonnés à chaque écriture qu'il ne sait pas lire — mesuré : la lecture repartait après chaque publication).
+try {
+  if (typeof window !== 'undefined') { window.addEventListener('vrm:ext', () => { _memoExtras.oublier(); _memoDatesAnnonces.oublier(); }); window.addEventListener('online', () => { _memoExtras.oublier(); _memoDatesAnnonces.oublier(); }); }
+} catch (_) {}
 const lireExtrasRepartition = async () => {
   const owner = AUTH.user?.id;
   if (!owner) return {txn:null,items:null,dates:null};
