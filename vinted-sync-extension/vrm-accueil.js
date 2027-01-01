@@ -396,7 +396,7 @@ a.ac-rg:active{background:var(--n-carte-2,#202024)}
     const portee = d.portee && d.portee.compte ? `<p class="mz-portee" data-mz-portee="compte">${T('portee_compte', { c: d.portee.compte })}</p>` : '';
     // (30 déc., Julien : « limiter les écritures ») « Aujourd'hui » : ce qu'« À faire » ne dit pas déjà — en vente, favoris, vues (sommes lues) ;
     //   une valeur pas lue ⇒ la case ne s'affiche pas (moins de cases, jamais une répétition). Hors Pro : les ventes du jour d'avant.
-    const nombres = `${portee}<div class="mz-ks">${d.vendu === undefined ? nombre('v6_ventes_jour', I.ventes, K.ventesJour, 'ventes') : ''}${nombre('v6_en_vente', I.annonce, K.enVente, 'annonces')}${K.favoris != null ? nombre('favoris', I.coeur, K.favoris, 'annonces') : ''}${K.vues != null ? nombre('vues', I.oeil, K.vues, 'annonces') : ''}</div>`;
+    const nombres = `${portee}<div class="mz-ks">${d.vendu === undefined ? nombre('v6_ventes_jour', I.ventes, K.ventesJour, 'ventes') : ''}${nombre('v6_en_vente', I.annonce, K.enVente, 'annonces')}${K.favoris != null || d.charge ? nombre('favoris', I.coeur, K.favoris, 'annonces') : ''}${K.vues != null || d.charge ? nombre('vues', I.oeil, K.vues, 'annonces') : ''}</div>`;
 
     // 2. LES VENTES, JOUR PAR JOUR
     const pj = parJour(d.ventes, d.jours, d.maintenant), max = pj ? Math.max(1, ...pj.jours.map((j) => j.n)) : 1;
@@ -425,7 +425,7 @@ a.ac-rg:active{background:var(--n-carte-2,#202024)}
       F.aRetirer ? geste('retirer', I.retirer, T(F.aRetirer > 1 ? 'f_retirer' : 'f_retirer_1', { n: F.aRetirer }), (F.pointDit ? esc(F.pointDit) : ''), voir('achats', 'achats:retirer')) : '',
       ...(F.rappels || []).map((r) => geste('rappel', I.colis, T('f_rappel'), esc(r.titre || ''), voir('ventes'))),
     ].filter(Boolean);
-    const aFaire = (lignes.length ? `<ul class="mz-f">${lignes.join('')}</ul>` : `${F.su ? `<p class="mz-vide">${I.fait + T('rien_a_faire')}</p>` : F.manque && F.manque.length ? `<p class="mz-vide mz-manque" data-mz-manque="${esc(F.manque.map((x) => x[0]).join(' '))}"><span>${T('manque')}</span>${F.manque.map(([k, nom]) => `<button type="button" class="vu-btn vu-sec" data-onglet-b="${esc(k)}">${esc(nom)}</button>`).join('')}</p>` : attente(`<p class="mz-vide">— ${T('pas_lu')}</p>`, 174)}${F.su && K.ventesJour === 0 && !(d.ventes && (d.ventes.liste || []).length) && H.publier ? `<div class="mz-lance" data-mz-lance><p>${esc(TU('sx_acc_vendre'))}</p><button type="button" class="vu-btn vu-plein" data-onglet-b="publier">${esc(TU('ann9_creer'))}</button></div>` : ''}`) + (H.etatImpression || '');
+    const aFaire = (lignes.length ? `<ul class="mz-f">${lignes.join('')}</ul>` : `${F.su ? `<p class="mz-vide">${I.fait + T('rien_a_faire')}</p>` : F.manque && F.manque.length ? `<p class="mz-vide mz-manque" data-mz-manque="${esc(F.manque.map((x) => x[0]).join(' '))}"><span>${T('manque')}</span>${F.manque.map(([k, nom]) => `<button type="button" class="vu-btn vu-sec" data-onglet-b="${esc(k)}">${esc(nom)}</button>`).join('')}</p>` : attente(`<p class="mz-vide">— ${T('pas_lu')}</p>`, 168)}${F.su && K.ventesJour === 0 && !(d.ventes && (d.ventes.liste || []).length) && H.publier ? `<div class="mz-lance" data-mz-lance><p>${esc(TU('sx_acc_vendre'))}</p><button type="button" class="vu-btn vu-plein" data-onglet-b="publier">${esc(TU('ann9_creer'))}</button></div>` : ''}`) + (H.etatImpression || '');
 
     // 4. À 19,99 € ET PLUS : LES CHIFFRES
     const P = d.chiffres || {};

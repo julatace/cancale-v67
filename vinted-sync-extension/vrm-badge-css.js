@@ -1036,7 +1036,7 @@
   .carte .sr30-ctl::before { content: ''; position: absolute; inset: 4px 0; border-radius: 10px; box-shadow: inset 0 0 0 1px var(--n-trait); }
   .carte .sr30-ctl svg { width: 14px; height: 14px; fill: currentColor; }
   @media (hover: hover) { .carte .sr30-ctl:hover { color: var(--n-encre); } .carte .sr30-ctl:hover::before { background: var(--sr-g); } }
-  .carte .sr30-ctl:active { transform: scale(.97); }
+  .carte .sr30-ctl:active { filter: brightness(.93); }
   .carte .sr18-seg { display: flex; gap: 4px; height: 6px; }
   .carte .sr18-seg i { position: relative; flex: 1 1 0; border-radius: 999px; background: var(--n-neutre, var(--n-trait)); overflow: hidden; }
   .carte .sr18-seg i[data-k="fait"] { background: var(--sr-t); }
@@ -1107,7 +1107,7 @@
   .carte .sr18-qb { display: flex; gap: 8px; }
   .carte .rq9-suivi.sr18 .sr18-qb .vu-btn, .carte[data-grand] .vx6 .geste6.sr18 .sr18-qb .vu-btn { min-height: 44px; padding: 0 18px; border-radius: 10px; background-color: color-mix(in srgb, var(--n-encre) 9%, transparent) !important; box-shadow: none !important; color: var(--n-encre) !important; font: 500 14px/20px var(--n-police); width: auto; flex: none; }
   .carte .rq9-suivi.sr18 .sr18-qb [data-sr18-arret-oui], .carte[data-grand] .vx6 .geste6.sr18 .sr18-qb [data-sr18-arret-oui] { font-weight: 600; background-color: color-mix(in srgb, var(--n-encre) 16%, transparent) !important; }
-  .carte .rq9-suivi.sr18 .sr18-qb .vu-btn:active { transform: scale(.97); }
+  .carte .rq9-suivi.sr18 .sr18-qb .vu-btn:active { filter: brightness(.93); }
   /* la file : les photos en couleur, un badge au coin, l'article de la rangée héros cerclé ; une touche le montre */
   .carte .sr30-file { display: flex; gap: 6px; margin: 0 -8px; padding: 6px 8px 2px; overflow-x: auto; scroll-snap-type: x proximity; scroll-padding: 0 8px; scrollbar-width: none; }
   .carte .sr30-file::-webkit-scrollbar { display: none; }
@@ -1115,7 +1115,7 @@
   .carte .sr30-v { flex: none; scroll-snap-align: start; display: grid; justify-items: center; gap: 2px; width: 72px; min-height: 44px; padding: 4px 0 6px; border: 0; border-radius: 14px; background: transparent; color: inherit; font: inherit; cursor: pointer; -webkit-tap-highlight-color: transparent; }
   @media (hover: hover) { .carte .sr30-v:hover { background: var(--sr-g); } }
   .carte .sr30-v:focus-visible { outline: 2px solid var(--sr-t); outline-offset: 0; }
-  .carte .sr30-v:active .sr18-fph { transform: scale(.96); }
+  .carte .sr30-v:active .sr18-fph { filter: brightness(.93); }
   .carte .sr18-fph { position: relative; display: block; width: 52px; height: 52px; transition: transform 120ms var(--sr-e); }
   .carte .sr18-mini { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 11px; object-fit: cover; background: var(--n-carte-2); box-shadow: inset 0 0 0 1px var(--n-trait); box-sizing: border-box; font: 600 15px/1 var(--n-police); color: var(--n-encre-2); }
   .carte .sr30-v .sr18-mini { width: 52px; height: 52px; border-radius: 14px; }
@@ -1162,7 +1162,7 @@
   .carte .rq9-suivi.sr18 .sr18-voir { color: var(--n-encre-2); border-radius: 12px; }
   .carte .rq9-suivi.sr18 .sr18-voir svg { width: 20px; height: 20px; }
   @media (hover: hover) { .carte .rq9-suivi.sr18 .sr18-voir:hover { background: var(--n-carte-2); color: var(--n-encre); } }
-  .carte .rq9-suivi.sr18 .sr18-voir:active { transform: scale(.96); }
+  .carte .rq9-suivi.sr18 .sr18-voir:active { filter: brightness(.93); }
   @media (max-width: 520px) {
     .carte .sr18-carte { padding: 16px 16px 4px; gap: 14px; }
     .carte .sr30-hero, .carte .sr30-sans { grid-template-columns: 60px minmax(0, 1fr); column-gap: 14px; align-items: start; }

@@ -1803,7 +1803,7 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
   .ex6-db { flex: 1 1 0; min-width: 0; min-height: 44px; padding: 0 14px; border-radius: 12px; cursor: pointer; font: 600 15px/1.2 -apple-system, Inter, system-ui, sans-serif;
     border: 1px solid color-mix(in srgb, var(--vif, #0B7A82) 38%, transparent); background: color-mix(in srgb, var(--vif, #0B7A82) 12%, transparent); color: var(--vif, #0B7A82); transition: transform .12s ease, opacity .12s ease; }
   .ex6-db.ex6-db-plein { background: var(--vif, #0B7A82); border-color: var(--vif, #0B7A82); color: var(--n-carte, #fff); }
-  .ex6-db:active { transform: scale(.98); }
+  .ex6-db:active { filter: brightness(.93); }
   .ex6-db:disabled { opacity: .5; cursor: default; }
   .ex6-db:focus-visible, .ex6-an:focus-visible { outline: 2px solid var(--vif, #0B7A82); outline-offset: 2px; }
   .ex6-an { flex: none; min-height: 44px; padding: 0 8px; background: none; border: 0; cursor: pointer; font: 500 15px/1 -apple-system, Inter, system-ui, sans-serif; color: var(--n-encre-2); }
@@ -2280,7 +2280,7 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
   .mm30-seg { display: inline-flex; flex-wrap: wrap; gap: 4px; padding: 3px; border-radius: 10px; background: var(--mm-c); }
   .mm30-seg > button { min-height: 36px; padding: 0 12px; border: 0; border-radius: 8px; background: transparent; color: var(--n-encre-2); font: 500 13.5px/1 var(--n-police, system-ui); cursor: pointer; transition: background .18s, color .18s, transform .12s; }
   .mm30-seg > button[aria-checked="true"] { background: var(--n-carte, #fff); color: var(--n-encre); box-shadow: 0 1px 2px rgba(0,0,0,.18), inset 0 -2px 0 var(--mm-t); }
-  .mm30-seg > button:active { transform: scale(.97); }
+  .mm30-seg > button:active { filter: brightness(.93); }
   .mm30-in { box-sizing: border-box; width: min(100%, 360px); min-height: 40px; padding: 9px 12px; border: 1px solid var(--mm-f); border-radius: 10px; background: var(--mm-c); color: var(--n-encre); font: 400 14px/20px var(--n-police, system-ui); resize: vertical; }
   .mm30-in:focus { outline: 2px solid var(--mm-t); outline-offset: 1px; }
   textarea.mm30-in { width: 100%; }
@@ -2299,7 +2299,7 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
   .mm30-ma, .mm30-ga { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; justify-self: end; }
   .mm30-chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0; }
   .mm30-chip { min-height: 32px; padding: 0 11px; border: 1px solid var(--mm-f); border-radius: 16px; background: transparent; color: var(--n-encre); font: 500 13px/1 var(--n-police, system-ui); cursor: pointer; transition: border-color .15s, transform .12s; }
-  .mm30-chip::before { content: '+ '; color: var(--mm-t); } .mm30-chip:hover { border-color: var(--mm-t); } .mm30-chip:active { transform: scale(.96); }
+  .mm30-chip::before { content: '+ '; color: var(--mm-t); } .mm30-chip:hover { border-color: var(--mm-t); } .mm30-chip:active { filter: brightness(.93); }
   .mm30-ap { display: grid; gap: 4px; margin: 4px 0 8px; }
   .mm30-nv { display: grid; gap: 4px; justify-items: start; }
   .mm30-mode { display: grid; gap: 6px; } .mm30-bil { margin: 0; font-variant-numeric: tabular-nums; color: var(--n-encre-2); }
@@ -2577,7 +2577,7 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
   .fv29-rb { padding: 0; border-color: color-mix(in srgb, var(--fv-t) 38%, transparent); }
   .fv29-rb > button { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; margin: -6px 0; padding: 0 12px; border: 0; border-radius: 999px; background: transparent; color: var(--n-encre-2); font: inherit; text-align: left; cursor: pointer; transition: background-color 160ms ease, transform 120ms ease; }
   .fv29-rb > button > i { display: grid; font-style: normal; color: var(--fv-t); } .fv29-rb u { color: var(--fv-t); text-decoration-thickness: 1px; text-underline-offset: 2px; }
-  .fv29-rb > button:hover { background: color-mix(in srgb, var(--fv-t) 9%, transparent); } .fv29-rb > button:active { transform: scale(.97); }
+  .fv29-rb > button:hover { background: color-mix(in srgb, var(--fv-t) 9%, transparent); } .fv29-rb > button:active { filter: brightness(.93); }
   .fv29-ht { display: flex; align-items: center; gap: 10px; min-width: 0; } .fv29-hi { flex: none; display: grid; place-items: center; width: 36px; height: 36px; border-radius: 10px; color: var(--fv-t); background: color-mix(in srgb, var(--fv-t) 14%, transparent); font-style: normal; }
   .fv29-hi svg { width: 18px; height: 18px; } .fv29-ht > span { display: grid; min-width: 0; }
   .fv29 .av17-n, .fv29 .av17-p { display: none; }
@@ -2641,7 +2641,7 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
   :is(.ux-vive, .ux-ligne) .sw7, .ux-h > .sw7 { pointer-events: auto; }
   .ux-vive { display: flex; flex-direction: column; gap: 12px; min-height: 172px; padding: 16px 16px 12px; border: 1px solid var(--t17b); border-radius: 16px; background: var(--n-carte); box-shadow: 0 1px 2px rgb(16 24 40 / .04), 0 4px 14px rgb(16 24 40 / .05); animation: tu17-v 260ms cubic-bezier(.23, 1, .32, 1); }
   @keyframes tu17-v { from { opacity: 0; transform: translateY(4px); } }
-  .ux-vive:has(> .tu17-b:active), .ux-ligne:has(> .tu17-b:active) { transform: scale(.99); }
+  .ux-vive:has(> .tu17-b:active), .ux-ligne:has(> .tu17-b:active) { filter: brightness(.93); }
   .ux-h { display: flex; align-items: flex-start; gap: 12px; } .ux-h .tu17-i { width: 36px; height: 36px; border-radius: 10px; background: var(--t17f); color: var(--t17); }
   .ux-ph, .tu17-fh h2 { margin: 0; } .ux-ph { flex: 1; min-width: 0; padding-top: 1px; font: 600 14.5px/20px var(--n-police); color: var(--n-encre); }</style><style data-c9="87"></style><style>
   .ux-chiffre { display: flex; align-items: baseline; gap: 8px; margin: auto 0 0; } .ux-chiffre b { font: 700 30px/1 var(--n-police); letter-spacing: -.03em; font-variant-numeric: tabular-nums; color: var(--n-encre); }
@@ -2681,7 +2681,7 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
   .pm17 { padding: 4px 16px 24px !important; max-width: none !important; } .pm17 .tu17-i { flex: none; display: grid !important; place-items: center; } .pm17 .tu17-i svg { display: block; margin: 0; } .pm17-v small { display: inline !important; white-space: nowrap; } .pm17 > div, .pm17 > section { margin: 0 0 24px; }
   .pm17-d { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; } .pm17-c { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; } .pm17-x { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 12px; }
   .pm17 :is(.pm17-g, .pm17-a, .pm17-t, .pm17-m) { appearance: none; position: relative; display: flex; align-items: center; gap: 14px; width: 100%; min-height: 72px; margin: 0; padding: 16px 18px; border: 1px solid var(--t17l); border-radius: 14px; background: var(--n-carte); color: var(--n-encre); text-align: left; font: inherit; cursor: pointer; transition: transform 90ms ease-out, border-color 200ms ease-out; }
-  .pm17 :is(.pm17-g, .pm17-a, .pm17-t, .pm17-m):active { transform: scale(.985); } .pm17 :is(.pm17-g, .pm17-a, .pm17-t, .pm17-m):focus-visible { outline: 2px solid var(--t17); outline-offset: 2px; }
+  .pm17 :is(.pm17-g, .pm17-a, .pm17-t, .pm17-m):active { filter: brightness(.93); } .pm17 :is(.pm17-g, .pm17-a, .pm17-t, .pm17-m):focus-visible { outline: 2px solid var(--t17); outline-offset: 2px; }
   .pm17 :is(.pm17-g, .pm17-a)[data-on] { border-color: var(--t17b); } .pm17 :is(.pm17-g, .pm17-a)[data-on] .tu17-i, .pm17-a .tu17-i { background: var(--t17); color: var(--n-carte); }
   .pm17 :is(.pm17-g, .pm17-a) > span:not(.tu17-i) { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; } .pm17 b { font: 650 15px/20px var(--n-police); color: var(--n-encre); } .pm17-g b { font-size: 17px; line-height: 22px; font-weight: 700; }
   .pm17 small { font: 400 12.5px/17px var(--n-police); color: var(--n-encre-2); } .pm17-g { padding: 20px !important; } .pm17-g .tu17-i { width: 52px; height: 52px; }
@@ -4696,7 +4696,8 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
       + `<label class="per6"><span>${esc(TU('f6_periode'))}</span><select data-fav6-periode>${PERIODES_F6.map(([k]) => `<option value="${k}"${favPeriode === k ? ' selected' : ''}>${esc(TU('f6_p_' + k))}</option>`).join('')}</select></label>`
       + `<button type="button" class="vu-btn vu-sec reg6" data-fav6-reglages aria-haspopup="dialog" aria-label="${esc(TU('f6_reglages'))}">${IC6F.reglages}<span class="t6">${esc(TU('f6_reglages'))}</span></button></div>`;
     const total = Number(a.totalTous) || tous.length;
-    { fav31Tete = `<header class="ux-tete mt31" data-ft31="${total}"><div><strong>${esc(TU(total === 1 ? 'ft31_aiment_1' : 'ft31_aiment', { n: total.toLocaleString(LOC6()) }))}</strong></div></header>`; }   // 31 déc. : l'en-tête d'état (au-dessus des deux vues)
+    { fav31Tete = `<header class="ux-tete mt31" data-ft31="${total}"><div><strong>${esc(TU(total === 1 ? 'ft31_aiment_1' : 'ft31_aiment', { n: total.toLocaleString(LOC6()) }))}</strong><span class="ux-s" aria-hidden="true">\u00a0</span></div></header>`; }   // même hauteur que l'en-tête de Messages : passer de l'un à l'autre ne bouge pas la rangée
+      // 31 déc. : l'en-tête d'état (au-dessus des deux vues)
     // 12 déc. : « 73 favoris » sous « Tous 73 » — le même nombre deux fois ; il ne s'écrit que s'il dit autre chose (recherche, article).
     const nDit = !!(String(favCherche || '').trim() || favPeriode !== 'tout' || filtreAnnonce || total > tous.length || vus.length !== Number(parGroupe[favFiltre]));
     const ligneN = `<div class="n6"><span data-fav6-n="${vus.length}"${nDit ? '' : ' hidden'}>${esc(vus.length === 1 ? TU('f6_n1') : TU('f6_n', { n: vus.length.toLocaleString('fr-FR') }))}${total > tous.length ? ' · ' + esc(TU('fl_plus', { n: tous.length, total: total.toLocaleString('fr-FR') })) : ''}</span><span class="n6-d">${filtreAnnonce ? `<button type="button" class="vu-lien" data-fav6-annonce-tout>${esc(TU('fl_toutes'))}</button>` : ''}${cochablesVus.length ? `<button type="button" class="vu-lien tout6" data-fav-tout="${tout ? 'aucun' : 'tous'}">${esc(TU(tout ? 'fl_rien' : 'fl_tout'))}</button>` : ''}</span></div>`;
@@ -5367,7 +5368,8 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
     // 31 déc. (audit #2, « rien lu ≠ rien ») : PROUVÉ ⇒ « N t'attendent » ; un non-lu dont l'auteur du dernier message n'est pas prouvé ⇒ « pas su »
     //   (« 2 non lus · ouvre-les pour savoir ») ; « Personne… » seulement quand AUCUN n'est pas su. Liste pas lue : le corps le dit (sx_msg_ko).
     const att = m.liste.filter(aRepondreMf), ps = m.liste.filter((x) => attenteMf(x) === null).length, o = offresConvs6(), no = o ? att.filter((x) => o.has(String(x.conv))).length : 0, n = att.length;
-    const sous = [no ? TU(no === 1 ? 'mt31_offre_1' : 'mt31_offres', { n: no }) : '', n && ps ? TU('mt31_ps', { n: ps }) : ''].filter(Boolean);
+    // (1er janv. 2027) les offres se lisent APRÈS la liste : leur ligne garde sa place dès le premier rendu (vide sinon), la liste ne saute plus.
+    const sous = [n && ps ? TU('mt31_ps', { n: ps }) : '', no ? TU(no === 1 ? 'mt31_offre_1' : 'mt31_offres', { n: no }) : '\u00a0'].filter(Boolean);
     return `<header class="ux-tete mt31" data-mt31="${n || !ps ? n : ''}" data-mt31-ps="${ps}"><div><strong>${esc(n ? TU(n === 1 ? 'mt31_att_1' : 'mt31_att', { n }) : ps ? TU('mt31_ps', { n: ps }) : TU('mt31_rien'))}</strong>${sous.map((t) => `<span class="ux-s">${esc(t)}</span>`).join('')}</div></header>`;
   }
   function ongMessages17() {
@@ -8252,11 +8254,13 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
     if (d && (Number(d.at) || 0) >= (Number(x.at) || 0) - 120000) return d.systeme === true;
     return x.systeme === true;
   }
+  // (1er janv. 2027) Tant que le tri n'est pas LU (tcEtat null), un non-lu sans auteur prouvé est « pas su » : l'écran disait « 2 messages
+  //    t'attendent », puis se reprenait (« 2 non lus · ouvre-les ») une fois le tri arrivé. Le repli ne vaut que si le tri a été refusé.
   function aRepondreMf(x) {
     if (systemeMf(x)) return false;
     if (etatMf(x) === 'repondre') return true;
     const c = tcEtat && tcEtat.par ? tcEtat.par.get(String(x.conv)) : null;
-    return !!c && (c.groupe === 'litige' || (c.groupe === 'repondre' && dernierMf(x).deMoi !== true)) || (!(tcEtat && tcEtat.par) && vrmALire(x) && dernierMf(x).deMoi !== true);
+    return !!c && (c.groupe === 'litige' || (c.groupe === 'repondre' && dernierMf(x).deMoi !== true)) || (!!tcEtat && !tcEtat.par && vrmALire(x) && dernierMf(x).deMoi !== true);
   }
   // Trois états (audit #2) : true = l'acheteur a écrit en dernier (prouvé) · false = rien à répondre (prouvé, ou déjà lu) · null = non lu, l'auteur
   //   du dernier message pas prouvé (ni le fil ni la boîte ne le disent) — compté « pas su », jamais « personne ».
@@ -11008,6 +11012,7 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
       for (const x of autos) if (x.on === true) { if (vide({ favoris: 'favori', lot: 'favori', offres: 'offre', baisse: '' }[x.id])) x.retenu = 'mz_quota_fini'; } }   // 29 déc. : sans message à lui, les messages ÉCRITS PAR VRM partent (`lotFavoriServi`) — plus jamais « message à écrire » ni retenu
     const st = (e && e.site) || {};
     const d = { maintenant: Date.now(), langue: LOC6(), jours: accJours9, pro, portee: (l.plateforme || (e && e.plateforme)) === 'vinted' && nomCompte !== '—' ? { compte: nomCompte } : null, offre: o && o.etat === 'lu' && ['extension', 'pro', 'solo', 'illimite'].includes(o.plan) ? { plan: o.plan, nom: TU(NOM_OFFRE[o.plan]), comptes: o.comptes || null, ia: chiffres9 && chiffres9.ia ? chiffres9.ia : null } : null, ventes: l.ventes || null,
+      charge: !listes,   // (1er janv. 2027) les listes sont en route : chaque case garde sa place
       nombres: { favoris: somme9('favoris'), vues: somme9('vues'), ventesJour, ventesJourAuMoins, aExpedier, nonLus, nonLusAuMoins: !!(l.messages && l.messages.nonlusAuMoins), enVente, offres: offresL ? offresL.length : null, aRetirer: relais ? relais.length : null },
       afaire: { su: l.plateforme === 'vinted' ? !!vl && !!offresL && nonLus != null && relais !== null : !!vl, manque: vl && l.plateforme === 'vinted' ? [offresL && nonLus != null ? '' : 'messages', relais !== null ? '' : 'achats'].filter(Boolean).map((k) => [k, nomPage6(k)]) : null, prets: prets6.map((x) => String(x.tx)), lot: lotImp9(prets6).map((x) => String(x.tx)), sansBordereau: sansB.length, arretes: sansB.filter((x) => x.garde).length, offres: offresL ? offresL.length : 0, offreDit: offresL && offresL[0] ? `${euroTxt(offresL[0].prix)} · ${offresL[0].titre || ''}` : '',
         nonLus: nonLus || 0, messageDit: msgs ? (() => { const m = msgs.find(vrmALire); return m ? `${m.qui || ''}${TU('dp')}${m.texte || ''}` : ''; })() : '', aRetirer: relais ? relais.length : 0, pointDit: relais && relais[0] ? relais[0].relais || '' : '', rappels: vl ? vl.filter((x) => x.rappel && x.rappel.du) : [] },
