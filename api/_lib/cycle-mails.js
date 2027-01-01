@@ -50,6 +50,7 @@ import { finPeriode, stripeApi as stripeReel, stripePret } from './stripe.js';
 import { fetchAvecDelai } from './fetch-delai.js';
 import { lignesSemaine, chiffresSurs } from './bilan-semaine-mail.js';
 import { enfilerMail } from './mails-file.js';   // (24 déc., mails-lissage) les e-mails non vitaux partent par la file
+import { mailPermis } from './ouverture-paiements.js';   // (1er janv. 2027) caisse fermée : aucun e-mail qui vend
 import { ordreDuJour } from './cron-lots.js';   // (14 déc., défaut 68) l'ordre tourne chaque jour
 import { lireLigneLettre, optinActif, lienDesinscriptionLettre } from './lettre-choix.js';   // (24 déc.) lettre et « préviens-moi »
 import { NOMS_OFFRES } from './plan-offres.js';
@@ -450,6 +451,7 @@ export function depsReelles(env = process.env) {
 export async function envoyerCycle({ owner, type, cle, vars = {}, maintenant = Date.now(), deps, jusqua = null }) {
   const M = MODELES[type];
   if (!M || !UUID.test(String(owner || '')) || !cle) return 'invalide';
+  if (!mailPermis(type)) return 'paiements fermés';   // avant toute réservation : la clé reste libre
   if (!deps.cfg.pret) return 'envoi non configuré';
   if (M.optin) {
     // (24 déc., arrivee-client) Un e-mail DEMANDÉ (lettre, « préviens-moi ») : relu au moment d'envoyer — pas inscrit ⇒ rien.

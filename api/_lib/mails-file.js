@@ -29,6 +29,7 @@ import { sbCle } from './cle.js';
 import { fetchAvecDelai } from './fetch-delai.js';
 import { PROPRIETAIRE_NEUTRE } from './proprietaire-email.js';
 import { modifierNeutre as modifierNeutreReel } from './neutre-cas.js';
+import { mailPermis } from './ouverture-paiements.js';
 import { reserverMemo, modifierLigneCas } from './cas.js';
 import { envoyerSmtp } from './smtp.js';
 import { gabaritMail } from './mail-gabarit.js';
@@ -235,7 +236,8 @@ export async function passageFile({ maintenant = Date.now(), heure = maintenant,
     const items = file && Array.isArray(file.items) ? file.items : [];
     if (!items.length) continue;
     // Ce qui n'a plus de sens (passé sa date, ou 30 jours sans pouvoir partir) : retiré, et dit.
-    const vieux = items.filter((x) => (Number.isFinite(x.jusqua) && x.jusqua <= maintenant) || maintenant - Number(x.depuis || maintenant) > JOURS_GARDE * JOUR);
+    // (1er janv. 2027) … et un e-mail qui vend, entré quand la caisse était ouverte, si elle est fermée depuis (`mailPermis`).
+    const vieux = items.filter((x) => !mailPermis(x.nature, env) || (Number.isFinite(x.jusqua) && x.jusqua <= maintenant) || maintenant - Number(x.depuis || maintenant) > JOURS_GARDE * JOUR);
     let vivants = items.filter((x) => !vieux.includes(x));
     // Déjà tenté : un autre passage l'envoie en ce moment ⇒ on attend ; coupé depuis ⇒ il a PU partir, retiré, jamais renvoyé.
     const tentes = vivants.filter((x) => Number(x.tente) > 0);

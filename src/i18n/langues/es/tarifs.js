@@ -38,7 +38,7 @@ export default {
   "tarifs.stripe": "Pago con Stripe: VRM nunca ve el número de tu tarjeta.",
   "tarifs.accueil": "Inicio",
   // (21 déc., landing-seo) Le titre et la description de /tarifs (les montants viennent de la source).
-  "tarifs.meta": "Ofertas de VRM: {nomGratuit} (0 €), {nomExt} a {ext} al mes y {nomPro} a {pro} al mes, o al año. Prueba gratis, sin compromiso mensual.",
+  "tarifs.meta": "Ofertas de VRM: {nomGratuit} (0 €), {nomExt} a {ext} al mes y {nomPro} a {pro} al mes, o al año. Prueba gratis cuando abran las suscripciones, sin compromiso mensual.",
   "tarifs.cmp.gestes": "Republicar, ofertas, favoritos",
   "tarifs.cmp.ia": "IA",
   "tarifs.cmp.non": "—",

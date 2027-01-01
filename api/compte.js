@@ -85,7 +85,7 @@ import { statutVrm, pauseDe, pauseEnCours, pausePossible, propositionsPause, mon
 import { routePause, routeReprendrePause } from './_lib/pause-abonnement.js';
 import { passageCalculsDe, marquerPassageVu } from './_lib/passage-calculs.js';   // (24 déc., passage-1999) le passage à l'offre des calculs, une fois   // (16 nov.) le rappel 3 jours avant un prélèvement
 import { lireMentions, mentionsManquantes } from './_lib/mentions-legales.js';
-import { etatOuverture, lireWebhooksStripe, EVENEMENTS_ANNULATION } from './_lib/ouverture-paiements.js';   // (12 nov.) « Ouvrir les paiements »
+import { etatOuverture, lireWebhooksStripe, EVENEMENTS_ANNULATION, paiementsOuverts, REFUS_PAIEMENTS_FERMES, OFFRE_FERMEE } from './_lib/ouverture-paiements.js';   // (12 nov.) « Ouvrir les paiements »
 import { sbCle } from './_lib/cle.js';
 import { iaOuverteAuxClients } from './_lib/ia-ouverture.js';   // (26 déc.) les cartes ne promettent l'IA en ligne que quand elle répond
 import { proLePlusUtilise } from './_lib/plus-utilise.js';   // (26 déc.) « Le plus utilisé » seulement quand c'est vrai
@@ -466,7 +466,10 @@ async function lirePrixIllimite() {
   const p = r.ok && r.data && Array.isArray(r.data.data) ? r.data.data[0] : null;
   return p && p.id && p.active !== false && p.lookup_key === CLE_PRIX_ILLIMITE ? { id: p.id, lookup_key: p.lookup_key, ...lirePrixStripe(p) } : null;
 }
-async function offreIllimite() {
+// (1er janv. 2027) CAISSE FERMÉE (`paiementsOuverts`, api/_lib/ouverture-paiements.js) ⇒ raison 'ferme', AVANT tout appel à Stripe.
+// `brut` : l'état du prix LUI-MÊME, pour la liste du propriétaire et pour « Garder mon offre » d'un abonné — jamais pour vendre.
+async function offreIllimite({ brut = false } = {}) {
+  if (!brut && !paiementsOuverts()) return OFFRE_FERMEE;
   if (!stripePret()) return { ouvert: false, raison: 'stripe', texte: null };
   const p = await lirePrixIllimite();
   if (!p) return { ouvert: false, raison: 'sans-prix-stripe', texte: null };
@@ -478,7 +481,8 @@ async function lirePrixExtension() {
   const p = r.ok && r.data && Array.isArray(r.data.data) ? r.data.data[0] : null;
   return p && p.id && p.active !== false && p.lookup_key === CLE_PRIX_EXTENSION ? { id: p.id, lookup_key: p.lookup_key, ...lirePrixStripe(p) } : null;
 }
-async function offreExtension() {
+async function offreExtension({ brut = false } = {}) {
+  if (!brut && !paiementsOuverts()) return OFFRE_FERMEE;
   if (!stripePret()) return { ouvert: false, raison: 'stripe', texte: null };
   const p = await lirePrixExtension();
   if (!p) return { ouvert: false, raison: 'sans-prix-stripe', texte: null };
@@ -504,7 +508,8 @@ async function lirePrixPro() {
 // L'offre Pro, telle que l'app la montre : ouverte (avec son prix) ou fermée,
 // avec la RAISON (le geste du propriétaire). Rien n'est appelé chez Stripe si
 // le prix n'est pas posé.
-async function offrePro() {
+async function offrePro({ brut = false } = {}) {
+  if (!brut && !paiementsOuverts()) return OFFRE_FERMEE;
   if (!stripePret()) return { ouvert: false, raison: 'stripe', texte: null };
   const p = await lirePrixPro();
   // Sans `STRIPE_PRIX_PRO` : le prix `vrm_toutes_mensuel` pas encore créé ⇒ « sans-prix-stripe » (le geste de Julien) ;
@@ -538,7 +543,8 @@ async function lirePrixAnnuel(plan) {
   return p && p.id && p.active !== false && p.lookup_key === cle ? { id: p.id, lookup_key: p.lookup_key, ...lirePrixStripe(p) } : null;
 }
 // L'offre annuelle d'un plan : { ouvert, texte, id, raison, texteStripe } — fermée sans Stripe, sans prix, ou prix ≠ 10 × mois.
-async function offreAnnuelle(plan) {
+async function offreAnnuelle(plan, { brut = false } = {}) {
+  if (!brut && !paiementsOuverts()) return OFFRE_FERMEE;
   if (!stripePret()) return { ouvert: false, raison: 'stripe', texte: null };
   const p = await lirePrixAnnuel(plan);
   if (!p) return { ouvert: false, raison: 'sans-prix-stripe', texte: null };
@@ -1184,11 +1190,11 @@ async function routeLibererPlace(req, res) {
 // (1er janv. 2027) LE PAIEMENT EST-IL OUVERT, pour les pages publiques : la MÊME règle que `offres.*.ouvert` de `mode=abonnement` (le prix conforme
 // chez Stripe). `null` = pas su. L'accueil et /tarifs ne promettent l'essai comme disponible qu'à `true`.
 async function paiementOuvertPublic() {
-  if (!stripePret()) return false;
+  if (!paiementsOuverts() || !stripePret()) return false;
   try { const o = await Promise.all([offreExtension(), offrePro()]); return o.some((x) => !!(x && x.ouvert)); } catch (_) { return null; }
 }
 async function routePlacesLancement(req, res) {
-  const l = stripePret() ? await placesLancement(stripeApi).catch(() => null) : null;
+  const l = paiementsOuverts() && stripePret() ? await placesLancement(stripeApi).catch(() => null) : null;   // caisse fermée : aucune remise à annoncer
   try { res.setHeader('Cache-Control', 'public, s-maxage=60, stale-while-revalidate=300'); } catch (_) {}
   return repondre(res, 200, { ok: true, paiementOuvert: await paiementOuvertPublic(), prixGaranti: lancementEnCours(), proLePlusUtilise: await proLePlusUtilise({ url: SUPABASE_URL }), iaEnLigne: await iaOuverteAuxClients(), lancement: l === null ? null : {
     premiers: { places: PLACES_PREMIERS, restantes: l.restantesPremiers, pourcent: REMISE_PREMIERS_POURCENT },
@@ -1206,9 +1212,11 @@ async function abonnement(req, res) {
   // (23 déc., « Voir comme ») La ligne d'abonnement d'un client de CE plan, jamais lue ni écrite en base.
   const ligne = acc && acc.voirComme ? ligneSimulee(acc.voirComme) : ligneLue;
   if (acc === undefined || ligne === undefined) return repondre(res, 503, { erreur: 'base-injoignable', message: "Je n'ai pas pu lire ton abonnement. Réessaie dans un instant." });
+  // (1er janv. 2027) LA CAISSE : fermée ⇒ aucun prix n'est lu chez Stripe pour vendre ; SON abonnement, lui, est toujours lu.
+  const caisse = paiementsOuverts();
   // Le prix de l'OFFRE (clé `vrm_mensuel`) et celui de SON abonnement, lus
   // ensemble : ce ne sont pas les mêmes quand l'offre a changé depuis.
-  const [prix, sub, pro, anPro, ext, anExt, ill, anIll] = stripePret() ? await Promise.all([lirePrix(), abonnementStripeDe(ligne), offrePro(), offreAnnuelle(PLAN_PRO), offreExtension(), offreAnnuelle(PLAN_EXTENSION), offreIllimite(), offreAnnuelle(PLAN_ILLIMITE)]) : [null, null, await offrePro(), await offreAnnuelle(PLAN_PRO), await offreExtension(), await offreAnnuelle(PLAN_EXTENSION), await offreIllimite(), await offreAnnuelle(PLAN_ILLIMITE)];
+  const [prix, sub, pro, anPro, ext, anExt, ill, anIll] = stripePret() ? await Promise.all([caisse || acc.proprietaire ? lirePrix() : null, abonnementStripeDe(ligne), offrePro(), offreAnnuelle(PLAN_PRO), offreExtension(), offreAnnuelle(PLAN_EXTENSION), offreIllimite(), offreAnnuelle(PLAN_ILLIMITE)]) : [null, null, await offrePro(), await offreAnnuelle(PLAN_PRO), await offreExtension(), await offreAnnuelle(PLAN_EXTENSION), await offreIllimite(), await offreAnnuelle(PLAN_ILLIMITE)];
   const prixAbo = prixPreleveDe(sub, ligne && ligne.fin_periode);   // (29 déc., revue abonnement) ce qui sera VRAIMENT prélevé, remises comprises
   // (9 nov.) LE PLAN : lu du PRIX Stripe réel de son abonnement (jamais d'un
   // champ du navigateur). Propriétaire : Pro. Pas su ⇒ `null` (rien n'est bridé).
@@ -1227,10 +1235,10 @@ async function abonnement(req, res) {
   const places = maxComptes != null && !acc.proprietaire && !acc.voirComme ? await placesOffreDe(u.id, maxComptes) : null;
   const comptesVinted = maxComptes != null ? { plafond: maxComptes, utilises: places ? places.utilises : (Array.isArray(comptesPris) ? Math.min(comptesPris.length, maxComptes) : null),
     places: places ? places.places : null, gelees: places ? places.gelees : null } : null;
-  const lancement = stripePret() ? await placesLancement(stripeApi) : null;
+  const lancement = caisse && stripePret() ? await placesLancement(stripeApi) : null;
   // (23 déc., piège légal n° 5) La remise que le paiement posera à CE compte (la même règle que `mode=checkout`) : l'écran dit
   // le prix réduit juste avant « S'abonner ». Déjà client Stripe, propriétaire, ou pas su ⇒ `null` (aucune remise dite).
-  const remise1 = stripePret() && !acc.proprietaire && !(ligne && ligne.client_stripe)
+  const remise1 = caisse && stripePret() && !acc.proprietaire && !(ligne && ligne.client_stripe)
     ? await remisePremierPaiement({ partenaire: () => couponDuFilleul(u.id), filleul: () => remiseFilleul(u.id), codePartenaire: () => remiseCodePartenaire(u.id), stripeApi, places: () => lancement }).catch(() => null) : null;   // (29 déc., revue abonnement) les places lues UNE fois (ligne du dessus)
   // Trois états : `true` le prix de Stripe est celui des CGV · `false` il en
   // diffère (le paiement est fermé) · `null` pas su (Stripe muet ou pas branché).
@@ -1255,7 +1263,8 @@ async function abonnement(req, res) {
   // ont jamais eu. Table pas lue (063 absente) ⇒ pas d'essai annoncé.
   // (29 déc., revue abonnement) En « Voir comme », l'essai est SIMULÉ (comme les quotas) : le registre des essais n'est jamais lu
   // pour le propriétaire déguisé (son e-mail et ses vrais comptes Vinted n'ont rien à y faire).
-  const essaiDispo = acc.voirComme ? (!dejaAbo && ps.essai === null)
+  // Caisse fermée : pas d'essai (il serait le seul, brûlé pendant que VRM est gratuit).
+  const essaiDispo = !caisse ? false : acc.voirComme ? (!dejaAbo && ps.essai === null)
     : (!acc.proprietaire && !dejaAbo && ps.essai === null)
     ? (await essaiDejaUtilise(u.email, await lireVintedIds(u.id))) === false
     : false;
@@ -1264,11 +1273,14 @@ async function abonnement(req, res) {
   let ouverture;
   if (acc.proprietaire) {
     const webhookLu = stripePret() ? await lireWebhooksStripe(stripeApi) : null;
+    // Caisse fermée : les prix EUX-MÊMES sont relus ici (jamais pour vendre), la liste dit ce qui est prêt et ce qui ferme.
+    const [proL, extL, illL] = caisse ? [pro, ext, ill] : await Promise.all([offrePro({ brut: true }), offreExtension({ brut: true }), offreIllimite({ brut: true })]);
     ouverture = etatOuverture({
+      caisse,
       cle: stripePret(), modeTest: stripePret() ? stripeModeTest() : null,
       secret: /^whsec_/.test(String(process.env.STRIPE_WEBHOOK_SECRET || '').trim()),
       webhook: webhookLu,
-      pro, extension: ext, illimite: ill, manque, contact: contactEmail(),
+      pro: proL, extension: extL, illimite: illL, manque, contact: contactEmail(),
       editeurEmail: lues && lues.editeur ? (typeof lues.editeur.email === 'string' ? lues.editeur.email : '') : null,
     });
   }
@@ -1328,7 +1340,10 @@ async function abonnement(req, res) {
     //    prix » : l'app dirait 9,99 € à côté de CGV à 12,99 €. Elle dit alors
     //    le prix des CGV et ne propose pas de payer (`prixConforme: false`).
     prix: prix && conforme ? { montant: prix.montant, devise: prix.devise, intervalle: prix.intervalle } : null,
-    prixConforme: conforme,
+    // (1er janv. 2027) CAISSE FERMÉE ⇒ `false`, le mot que TOUS les écrans lisent déjà comme « paiement fermé » : l'app, la porte
+    // et le panneau de l'extension publiée (`paiementOuvert`) suivent sans nouvelle version. `paiementsOuverts` dit lequel des deux.
+    prixConforme: caisse ? conforme : false,
+    paiementsOuverts: caisse,
     // Le prix réglé chez Stripe, au SEUL propriétaire, quand il diffère :
     // c'est lui qui le corrige dans son tableau de bord. `texte` est écrit ICI
     // (`prixTexte` : montant, DEVISE et RYTHME) et l'app l'affiche tel quel —
@@ -1412,7 +1427,7 @@ async function abonnement(req, res) {
     // (24 déc., prix garanti) SON abonnement est-il garanti (lu de SON abonnement chez Stripe, marque posée par le serveur) ;
     // et un abonnement souscrit MAINTENANT le serait-il (lancement en cours, jamais abonné) — `null` = pas su / sans objet.
     prixGaranti: sub ? prixGaranti(sub).garanti : null,
-    prixGarantiNouveau: acc.proprietaire ? null : (lancementEnCours() && !(ligne && ligne.client_stripe)),
+    prixGarantiNouveau: acc.proprietaire || !caisse ? null : (lancementEnCours() && !(ligne && ligne.client_stripe)),
     remisePremierMois: remise1 && !remise1.pasSu ? { source: remise1.source, pourcent: remise1.pourcent, premierMoisSeul: remise1.premierMoisSeul } : null,
     lancement: lancement === null ? null : { places: PLACES_LANCEMENT, restantes: lancement.restantes, pourcent: REMISE_LANCEMENT_POURCENT, premiers: { places: PLACES_PREMIERS, restantes: lancement.restantesPremiers, pourcent: REMISE_PREMIERS_POURCENT } },
     offres: {
@@ -1497,6 +1512,8 @@ async function checkout(req, res) {
   if (acc.proprietaire) return repondre(res, 409, { erreur: 'proprietaire', message: 'Ton compte est gratuit : rien à payer.' });
   // Jamais deux abonnements pour un vendeur : déjà actif ⇒ on l'envoie gérer.
   if (ligne && abonnementActif(ligne.statut)) return repondre(res, 409, { erreur: 'deja', message: 'Tu es déjà abonné.' });
+  // (1er janv. 2027) LA CAISSE EST FERMÉE : rien n'est vendu, rien n'est lu ni écrit chez Stripe.
+  if (!paiementsOuverts()) return repondre(res, 503, REFUS_PAIEMENTS_FERMES);
   // (21 déc.) Une offre qui ne se vend pas (l'ancienne `solo` à 15 €) est refusée AVANT tout le reste : rien ne part.
   if (corps && corps.plan != null && corps.plan !== '' && !PLANS_PAYANTS.includes(corps.plan)) return repondre(res, 400, { erreur: 'plan', message: 'Offre inconnue.' });
   // ⚠️ 22 oct. — LES MENTIONS DE L'ÉDITEUR SONT VIDES (mesuré : 10 champs sur
@@ -1731,6 +1748,8 @@ async function prixOuvertsPortail() {
   return lus.map((r) => (r && r.ok && r.data && r.data.id && r.data.active !== false ? { id: r.data.id, product: r.data.product } : null)).filter(Boolean);
 }
 async function configurationPortailVrm() {
+  // (1er janv. 2027) Caisse fermée : le portail reste ouvert (carte, factures, résilier), sans changement d'offre.
+  if (!paiementsOuverts()) return assurerConfigurationPortail({ sansOffres: true, retour: `${APP_URL}/?tab=settings&vue=abonnement`, stripeApi });
   const prix = await prixOuvertsPortail();
   if (!prix.length) return null;
   return assurerConfigurationPortail({ prix, retour: `${APP_URL}/?tab=settings&vue=abonnement`, stripeApi });
@@ -1749,7 +1768,7 @@ async function portail(req, res) {
   const corpsP = await lireCorpsJson(req).catch(() => null);
   const flux = (req.query && req.query.flux) || (corpsP && corpsP.flux);
   const sessionPortail = { customer: ligne.client_stripe, return_url: `${APP_URL}/?tab=settings&vue=abonnement` };
-  if (flux === 'formule' && ligne.abonnement_stripe && abonnementActif(ligne.statut)) {
+  if (flux === 'formule' && paiementsOuverts() && ligne.abonnement_stripe && abonnementActif(ligne.statut)) {
     const sub = await abonnementStripeDe(ligne);
     if (sub && sub.id) sessionPortail.flow_data = { type: 'subscription_update', subscription_update: { subscription: sub.id } };
   }
@@ -1843,10 +1862,12 @@ async function changerPlan(req, res) {
   // (26 déc., ro-prorata — Julien : « mets aussi le prorata, si une personne change l'abonnement ») `apercu: true` : COMBIEN ÇA COÛTE,
   // lu de Stripe avec les paramètres du vrai changement — rien n'est écrit, aucune case à cocher pour regarder.
   const apercu = !!(corps && corps.apercu === true && !garder);
+  // (1er janv. 2027) Caisse fermée : aucun changement d'offre (une montée prélève) ; « Garder mon offre » ne vend rien et reste permis.
+  if (!garder && !paiementsOuverts()) return repondre(res, 503, REFUS_PAIEMENTS_FERMES);
   if (!corps || (corps.cgv !== true && !garder && !apercu)) return repondre(res, 400, { erreur: 'cgv', message: "Coche « J'accepte les conditions générales de vente » avant de changer d'offre." });
   let prix;
   if (cible === PLAN_PRO) {
-    const pro = await offrePro();
+    const pro = await offrePro({ brut: garder });
     if (!pro.ouvert) return repondre(res, 503, { erreur: 'pro-ferme', message: "L'offre Pro n'est pas encore ouverte : rien n'a changé, rien n'a été prélevé." });
     prix = await lirePrixPro();
     if (!prix || !prixProConforme(prix)) return repondre(res, 503, { erreur: 'pro-ferme', message: "L'offre Pro n'est pas encore ouverte : rien n'a changé, rien n'a été prélevé." });
@@ -1877,7 +1898,7 @@ async function changerPlan(req, res) {
   if (ivDemande && ivDemande !== ivActuel && lu.plan !== cible) return repondre(res, 400, { erreur: 'intervalle', message: "Change d'abord d'offre, puis de rythme (au mois, à l'année) : rien n'a changé." });
   const intervalleCible = ivDemande || ivActuel;
   if (intervalleCible === 'year') {
-    const an = await offreAnnuelle(cible);
+    const an = await offreAnnuelle(cible, { brut: garder });
     if (!an.ouvert) return repondre(res, 503, { erreur: 'annuel-ferme', message: "Cette offre n'existe pas encore à l'année : rien n'a changé, rien n'a été prélevé." });
     prix = { id: an.id, centimes: an.centimes, devise: an.devise };
   }
@@ -3525,7 +3546,7 @@ async function configPourProprietaire(req) {
   if (!proprio || String(u.id).toLowerCase() !== proprio) return undefined;
   // (24 déc., lot ebay-europe-24dec, n° 71) Le jeton eBay est-il chiffré dans la base ? 'actif' · 'absente' · 'mal-formee'
   // (le NOM de la variable seulement, jamais sa valeur ; le propriétaire seul le voit, dans « Tout va bien ? »).
-  return { stripe: stripePret(), stripeWebhook: !!process.env.STRIPE_WEBHOOK_SECRET, relancesEssai: configurationRelances().pret, jetonEbay: etatChiffrement() };
+  return { stripe: stripePret(), paiementsOuverts: paiementsOuverts(), stripeWebhook: !!process.env.STRIPE_WEBHOOK_SECRET, relancesEssai: configurationRelances().pret, jetonEbay: etatChiffrement() };
 }
 async function sante(req, res) {
   res.setHeader('Referrer-Policy', 'no-referrer');

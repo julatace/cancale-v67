@@ -8,7 +8,7 @@
 import { tr, langueCourante } from '../i18n/index.js';
 
 export const CODES_TRADUITS = Object.freeze(['session', 'stripe', 'base-injoignable', 'voir-comme', 'proprietaire', 'deja', 'cgv', 'risques',
-  'plateforme', 'mentions-legales', 'prix-cgv', 'non-configure', 'pro-ferme', 'extension-ferme', 'illimite-ferme', 'annuel-ferme', 'bientot']);
+  'plateforme', 'mentions-legales', 'prix-cgv', 'non-configure', 'pro-ferme', 'extension-ferme', 'illimite-ferme', 'annuel-ferme', 'bientot', 'ferme']);
 
 export function messageServeur(j, repliCle, langue = langueCourante()) {
   const m = j && typeof j.message === 'string' && j.message.trim() ? j.message.trim() : '';

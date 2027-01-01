@@ -89,5 +89,6 @@ export default {
   "ab29.err.extension-ferme": "Dieses Angebot ist noch nicht geöffnet. Nichts wurde geändert.",
   "ab29.err.illimite-ferme": "Dieses Angebot ist noch nicht geöffnet. Nichts wurde geändert.",
   "ab29.err.annuel-ferme": "Das Jahresabo ist noch nicht geöffnet. Nichts wurde geändert.",
+  "ab29.err.ferme": "Die Zahlung ist noch nicht geöffnet: VRM bleibt vorerst kostenlos, es wurde nichts abgebucht.",
   "ab29.err.bientot": "Diese Seite kommt bald. Nichts wurde geändert.",
 };

@@ -41,6 +41,7 @@ import { sitesRelies } from './sites-relies.js';
 import { stripeApi, stripePret } from './stripe.js';
 import { CLE_PRIX_PRO } from './plan-regle.js';
 import { lireMentions, mentionsManquantes } from './mentions-legales.js';
+import { paiementsOuverts } from './ouverture-paiements.js';   // (1er janv. 2027) l'interrupteur de la caisse
 
 // Les étapes qui promettent l'essai ou les offres : elles exigent un paiement ouvert.
 export const PROMETTENT_L_OFFRE = new Set(['ins-j3', 'ins-j7', 'ins-j30']);
@@ -138,6 +139,7 @@ async function relieReel(owner) {
 // sinon `vrm_toutes_mensuel`. L'ancienne variable `STRIPE_PRICE_LOOKUP` (prix à 15 € / 20 €, archivés) n'est plus lue : posée en
 // production, elle faisait dire « offre fermée » aux e-mails d'inscription alors que le paiement est ouvert (audit-inscrits-mails).
 export async function offreOuverteReelle() {
+  if (!paiementsOuverts()) return false;   // (1er janv. 2027) caisse fermée : aucun e-mail ne promet l'essai ni les offres
   try {
     if (!stripePret()) return false;
     const manque = mentionsManquantes(await lireMentions());

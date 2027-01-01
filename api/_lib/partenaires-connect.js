@@ -20,6 +20,7 @@ import { chiffresPartenaire, moisParis, typePartenaire } from './partenaires-reg
 import { decisionPassageAcces, decisionVersementAuto, issueTransfert, connectPret, PHRASES_PREVENIR } from './partenaires-suivi.js';
 import { lireReglages, partenaireDuJeton, ORIGINE } from './partenaires.js';
 import { tm, langueMail, dateMail } from './mail-textes.js';
+import { paiementsOuverts } from './ouverture-paiements.js';
 import { virementsAutoPermis } from './affiliation-reglages.js';   // (23 déc.) l'interrupteur maître (variable d'environnement)
 
 const SUPABASE_URL = () => process.env.SUPABASE_URL || 'https://lgonxzrzjcqthjtbdpzo.supabase.co';
@@ -199,7 +200,8 @@ export function mailPartenaire({ sujet, texte, quoi, langue }) {
 async function prevenirCreateur(p, sorte, envoyerMail, envoyerMailCle = null) {
   if (!p.acces_compte) return false;
   // (23 déc.) Dans la langue de SON compte quand l'appelant sait le faire (les mêmes phrases, en 5 langues).
-  if (envoyerMailCle) { try { return !!(await envoyerMailCle(p.acces_compte, `aff.${sorte}.sujet`, `aff.${sorte}.texte`, { date: p.acces_echeance || null, code: p.code })); } catch (_) { return false; } }
+  // (1er janv. 2027) Caisse fermée : la phrase sans « Tu peux t'abonner » (`part.j0.p`, 5 langues).
+  if (envoyerMailCle) { try { return !!(await envoyerMailCle(p.acces_compte, `aff.${sorte}.sujet`, sorte === 'j0' && !paiementsOuverts() ? 'part.j0.p' : `aff.${sorte}.texte`, { date: p.acces_echeance || null, code: p.code })); } catch (_) { return false; } }
   if (!envoyerMail) return false;
   const date = p.acces_echeance ? new Intl.DateTimeFormat('fr-FR', { timeZone: 'Europe/Paris', day: 'numeric', month: 'long' }).format(new Date(p.acces_echeance)) : '';
   const texte = PHRASES_PREVENIR[sorte].replace('{date}', date);
