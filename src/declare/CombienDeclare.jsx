@@ -19,7 +19,7 @@ import { tr, monnaie, nombre, date, ajouterTextes } from '../i18n/index.js';
 import { useLangue } from '../i18n/react.js';
 import ChoixLangue from '../i18n/ChoixLangue.jsx';
 import { LogoSite } from '../natif/LogoSite.jsx?copie-page';
-import { useEtatOffres } from '../abonnement/mentionPro.js';
+import { useEtatOffres } from '../abonnement/mentionPro.js?copie-page';   // la MÊME copie que offrePublique.js : une seule lecture du paiement
 import { phraseEssaiPrix } from '../offrePublique.js?copie-page';   // (18 déc., B4) l'essai et le prix : la phrase de l'accueil et de /tarifs
 import { calculDeclare, STATUTS, TAUX_PROPOSES, COMPTES_VINTED, detailTauxStandard, lireTaux, DAC7, SOURCES_FRAIS, SOURCES_OFFICIELLES, SOURCES_SEUILS, SITES } from './regleDeclare.js';
 import fr from '../i18n/langues/fr/declare.js';
