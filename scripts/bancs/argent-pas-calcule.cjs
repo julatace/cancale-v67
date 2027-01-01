@@ -77,6 +77,8 @@ const HEROS = () => {
       await pg.addInitScript(`(() => { try { if (!sessionStorage.getItem('__pc')) { sessionStorage.setItem('__pc', '1'); for (const k of Object.keys(localStorage)) if (/vrm_benefice_jours/.test(k)) localStorage.removeItem(k); } } catch (_) {}
         const H = ${HEROS.toString()}; window.__vus = new Set(); const g = () => { try { const h = document.querySelector('[data-arg-heros]'); if (h && h.getClientRects().length && h.innerText.trim()) { const r = h.querySelector('[data-arg-raison]'); window.__vus.add(r ? r.getAttribute('data-arg-raison') : 'aucune'); if (/compte[s]? pas lu/i.test(h.innerText)) window.__vus.add('comptes'); } } catch (_) {} requestAnimationFrame(g); }; requestAnimationFrame(g); const f = () => { try { const h = document.querySelector('[data-arg-heros]'); if (h && h.getClientRects().length && h.querySelector('[data-arg-raison]') && h.innerText.trim()) { window.__heros1 = H(); return; } } catch (_) {} requestAnimationFrame(f); }; requestAnimationFrame(f); })();`);
       await pg.evaluate(() => { try { sessionStorage.removeItem('__pc'); } catch (_) {} });
+      // (1er janv. 2027) BANC_CPU=4 : un processeur ralenti reproduit la CI (« Pas encore calculé » peint pendant que le calcul tournait).
+      if (Number(process.env.BANC_CPU) > 1) { const c = await ctx.newCDPSession(pg); await c.send('Emulation.setCPUThrottlingRate', { rate: Number(process.env.BANC_CPU) }); }
       await pg.reload({ waitUntil: 'domcontentloaded' });
       // Le héros posé avec sa raison (jamais « lecture… ») : l'état, 40 s au plus.
       // (24 déc.) … et PEINT : à 390, la raison était déjà posée (data-arg-raison="comptes", data-arg-pas-lus="1") quand le héros n'était pas
