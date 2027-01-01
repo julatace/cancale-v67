@@ -1,6 +1,7 @@
 // de · (24 déc., ebay-traduction) les phrases d'échec de la route eBay (la source : src/i18n/langues/fr/ebayServeur.js,
 // refabriquée par scripts/ebay-textes-serveur.cjs). Une phrase ajoutée au serveur ⇒ sa traduction ici (audit-traduction D2).
 export default {
+  "ebs.autoriseEnvoyerPhotoReconnecte": "eBay hat VRM nicht erlaubt, ein Foto zu senden. Verbinde dein eBay-Konto neu.",
   "ebs.abonnementPlusActif": "Dein VRM-Abo ist nicht mehr aktiv.",
   "ebs.accepteAnnonceRelueMontre": "eBay hat angenommen, aber das neu gelesene Angebot zeigt nicht alles – sieh es dir bei eBay an.",
   "ebs.accepteAnnonceRelueMontre2": "eBay hat angenommen, aber das neu gelesene Angebot zeigt diese Fotos nicht – sieh es dir bei eBay an.",

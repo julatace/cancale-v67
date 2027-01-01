@@ -55,6 +55,7 @@ export const CODES_TEXTE_EBAY = Object.freeze({
  "Aucune annonce à regarder.": "aucuneAnnonceRegarder",
  "L’auteur de l’évaluation ne correspond pas : rien n’a été envoyé.": "auteurEvaluationCorrespondEnvoye",
  "eBay n'a pas autorisé VRM pour cela : reconnecte ton compte eBay.": "autoriseCelaReconnecteCompte",
+ "eBay n'a pas autorisé VRM à envoyer une photo. Reconnecte ton compte eBay.": "autoriseEnvoyerPhotoReconnecte",
  "eBay n’a pas autorisé VRM à envoyer une vidéo. Reconnecte ton compte eBay.": "autoriseEnvoyerVideoReconnecte",
  "eBay n’a pas autorisé VRM à lire tes frais : reconnecte ton compte eBay.": "autoriseLireFraisReconnecte",
  "eBay n'a pas autorisé VRM à lire tes frais : reconnecte ton compte eBay.": "autoriseLireFraisReconnecte2",

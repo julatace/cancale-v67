@@ -54,6 +54,7 @@ export default {
   "ebs.aucuneAnnonceRegarder": "Aucune annonce à regarder.",
   "ebs.auteurEvaluationCorrespondEnvoye": "L’auteur de l’évaluation ne correspond pas : rien n’a été envoyé.",
   "ebs.autoriseCelaReconnecteCompte": "eBay n'a pas autorisé VRM pour cela : reconnecte ton compte eBay.",
+  "ebs.autoriseEnvoyerPhotoReconnecte": "eBay n'a pas autorisé VRM à envoyer une photo. Reconnecte ton compte eBay.",
   "ebs.autoriseEnvoyerVideoReconnecte": "eBay n’a pas autorisé VRM à envoyer une vidéo. Reconnecte ton compte eBay.",
   "ebs.autoriseLireFraisReconnecte": "eBay n’a pas autorisé VRM à lire tes frais : reconnecte ton compte eBay.",
   "ebs.autoriseLireFraisReconnecte2": "eBay n'a pas autorisé VRM à lire tes frais : reconnecte ton compte eBay.",
