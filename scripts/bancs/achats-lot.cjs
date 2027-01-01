@@ -53,7 +53,7 @@ const mesureFeuille = () => {
   const modes = [...f.querySelectorAll('[data-lot-mode]')].map((e) => e.getAttribute('data-lot-mode'));
   const choisi = (f.querySelector('[data-lot-mode][aria-checked="true"], [data-lot-mode][aria-selected="true"], [data-lot-mode][aria-pressed="true"]') || { getAttribute: () => '' }).getAttribute('data-lot-mode');
   const tot = f.querySelector('[data-lot-total]'), reste = f.querySelector('[data-lot-reste]'), apres = f.querySelector('[data-lot-apres]'), val = f.querySelector('[data-lot-valider]');
-  const petits = [...f.querySelectorAll('button, input, [role="button"], a[href]')].filter((e) => e.getClientRects().length && getComputedStyle(e).visibility !== 'hidden').map((e) => { const r = e.getBoundingClientRect(); return { h: Math.round(r.height), w: Math.round(r.width), t: (e.getAttribute('aria-label') || e.textContent || e.tagName).trim().slice(0, 30) }; }).filter((x) => x.h > 0 && (x.h < 43.5 || x.w < 43.5));
+  const petits = [...f.querySelectorAll('button, input, [role="button"], a[href]')].filter((e) => e.getClientRects().length && getComputedStyle(e).visibility !== 'hidden').map((e) => { const r = e.getBoundingClientRect(); return { h: Math.round(r.height), w: Math.round(r.width), t: (e.getAttribute('aria-label') || e.textContent || e.tagName).trim().slice(0, 30) }; }).filter((x) => x.h > 0 && (x.h < (innerWidth < 600 ? 43.5 : 29.5) || x.w < (innerWidth < 600 ? 43.5 : 29.5)));   // §7 : 44 px AU DOIGT ; à la souris le segment fait 30 px
   return { lignes, modes, choisi, total: tot ? tot.getAttribute('data-lot-total') : null, reste: reste ? reste.getAttribute('data-lot-reste') : null, apres: apres ? apres.getAttribute('data-lot-apres') : null,
     valider: val ? val.getAttribute('data-lot-valider') : null, etat: (f.querySelector('[data-lot-etat]') || { getAttribute: () => '' }).getAttribute('data-lot-etat'), petits, deborde: document.documentElement.scrollWidth - innerWidth,
     texte: (f.textContent || '').replace(/\s+/g, ' ').slice(0, 400) };
@@ -95,11 +95,12 @@ const fermer = async (pg) => { if (await pg.evaluate(() => !!document.querySelec
         return { lot: de(a), titre: de(b), simple: de(c) };
       }, [TX_LOT, TX_TITRE, TX_SIMPLE]);
       if (tel) {
-        await attendre(pg, (tx) => { const r = document.querySelector(`[data-achat-tx="${tx}"] [data-achat-lot]`); return !!r && r.getAttribute('data-achat-lot') === 'prouve'; }, 20000, TX_LOT);
-        const l2 = await pg.evaluate((tx) => { const e = document.querySelector(`[data-achat-tx="${tx}"] [data-achat-lot]`); return e ? e.getAttribute('data-achat-lot') + ':' + e.getAttribute('data-achat-lot-n') : ''; }, TX_LOT);
-        dit(l2 === 'prouve:3', 'L le lot dont SA transaction dit 3 articles : « Lot de 3 articles »', l2);
-        dit(lab.titre && lab.titre.etat === 'peutEtre', 'L « Lot 2 articles » sans transaction lue : seulement « Peut-être un lot »', lab.titre);
-        dit(lab.simple && lab.simple.etat === '', 'L l’achat simple : aucune étiquette', lab.simple);
+        // (v19) La phrase de la carte : « … · Lot de 3 articles · 3 articles à relier ».
+        await attendre(pg, (tx) => /Lot de 3 articles/.test((document.querySelector(`[data-achat-tx="${tx}"]`) || {}).textContent || ''), 20000, TX_LOT);
+        const t2 = await pg.evaluate((l) => l.map((tx) => ((document.querySelector(`[data-achat-tx="${tx}"]`) || {}).textContent || '').replace(/\s+/g, ' ')), [TX_LOT, TX_TITRE, TX_SIMPLE]);
+        dit(/Lot de 3 articles/.test(t2[0]), 'L le lot dont SA transaction dit 3 articles : « Lot de 3 articles »', t2[0]);
+        dit(/Peut-être un lot/.test(t2[1]) && !/Lot de 2 articles/.test(t2[1]), 'L « Lot 2 articles » sans transaction lue : seulement « Peut-être un lot »', t2[1]);
+        dit(t2[2] && !/Peut-être un lot|Lot de/.test(t2[2]), 'L l’achat simple : aucune étiquette', t2[2]);
       } else {
         await attendre(pg, (tx) => /Lot de 3 articles/.test((document.querySelector(`[data-achat-tx="${tx}"]`) || {}).textContent || ''), 20000, TX_LOT);
         const t2 = await pg.evaluate(([a, b, c]) => [a, b, c].map((tx) => ((document.querySelector(`[data-achat-tx="${tx}"]`) || {}).textContent || '').replace(/\s+/g, ' ')), [TX_LOT, TX_TITRE, TX_SIMPLE]);
@@ -109,6 +110,25 @@ const fermer = async (pg) => { if (await pg.evaluate(() => !!document.querySelec
       }
       await pg.screenshot({ path: path.join(SHOTS, `achats-lot-${W}-liste.png`) });
 
+      if (tel) {
+        // (17 déc., docs/passation/2026-12-17-lots-achetes.md) Au téléphone, toucher un lot ouvre SON SUIVI : ses cases, son prix entier, et « Diviser »
+        // n'y est plus (« un lot n'est jamais divisé »). La division (F, D, R, S) se juge à l'ordinateur, où la ligne la porte encore dans « ⋯ ».
+        const touche = async (tx) => { await pg.evaluate((tx) => { const r = document.querySelector(`[data-achat-tx="${tx}"]`); const b = r && (r.matches('button') ? r : r.querySelector('.ak-ct-ouvrir, button')); if (b) { b.scrollIntoView({ block: 'center' }); b.click(); } }, tx); };
+        await touche(TX_LOT);
+        const suivi = await attendre(pg, () => [...document.querySelectorAll('[role="dialog"]')].some((e) => /Lot de 3/.test(e.innerText)), 15000);
+        await pg.waitForTimeout(1200);
+        const f = await pg.evaluate(() => { const e = [...document.querySelectorAll('[role="dialog"]')].find((x) => /Lot de 3/.test(x.innerText)); if (!e) return null;
+          const petits = [...e.querySelectorAll('button, input, a[href]')].filter((x) => x.getClientRects().length).map((x) => { const r = x.getBoundingClientRect(); return { h: Math.round(r.height), w: Math.round(r.width), t: (x.textContent || x.getAttribute('aria-label') || '').slice(0, 30) }; }).filter((x) => x.h < 44 || x.w < 44);
+          return { t: e.innerText.replace(/\s+/g, ' '), petits, deborde: document.documentElement.scrollWidth - innerWidth }; });
+        await pg.screenshot({ path: path.join(SHOTS, `achats-lot-${W}-suivi.png`) });
+        dit(suivi && f && /sur 90 €/.test(f.t) && [1, 2, 3].every((k) => new RegExp('Case ' + k + ' · à relier').test(f.t)) && !/Case 4/.test(f.t), 'T toucher le lot : son suivi, 3 cases à relier, le prix ENTIER (90 €)', f && f.t.slice(0, 400));
+        dit(f && !/Diviser/.test(f.t) && !/45,00|27,00|18,00|30 €/.test(f.t), 'T jamais divisé : ni « Diviser », ni un prix par article', f && f.t.slice(0, 400));
+        dit(f && !f.petits.length, 'G toutes les cibles de la feuille font 44 px au doigt', f && f.petits.slice(0, 6));
+        dit(f && f.deborde <= 0, 'G aucun débordement horizontal', f && f.deborde);
+        const ecrit = (await lire(pg, 'vrm_achats_divises')) || {}; dit(!ecrit[TX_LOT], 'T regarder un lot n’écrit aucune division');
+        dit(!A.erreurs.length, 'G aucune erreur de page', A.erreurs.slice(0, 3));
+        await A.ctx.close(); continue;
+      }
       // F — la feuille du lot prouvé.
       const ouverte = await ouvrirFeuille(pg, TX_LOT, tel);
       dit(ouverte, 'F la feuille « Diviser cet achat » s’ouvre (un toucher sur l’étiquette / le menu de la ligne)');
@@ -123,7 +143,7 @@ const fermer = async (pg) => { if (await pg.evaluate(() => !!document.querySelec
       dit(m && m.lignes.map((x) => x.prix).join(',') === '4500,2700,1800' && m.total === '9000' && m.apres === '9000', 'F au prorata des prix affichés : 45 · 27 · 18 € = 90 € (avant / après)', m && { l: m.lignes.map((x) => x.prix), total: m.total, apres: m.apres });
       dit(m && m.lignes.every((x) => x.num), 'F chaque part montre SON nouveau N° (à la suite)', m && m.lignes.map((x) => x.num));
       dit(m && m.valider === 'pret', 'F « Diviser en 3 » prêt', m && m.valider);
-      dit(m && !m.petits.length, 'G toutes les cibles de la feuille font 44 px', m && m.petits.slice(0, 6));
+      dit(m && !m.petits.length, 'G cibles de la feuille : 44 px au doigt, 30 px au moins à la souris', m && m.petits.slice(0, 6));
       dit(m && m.deborde <= 0, 'G aucun débordement horizontal', m && m.deborde);
       // À la main : le reste en direct, bloqué tant qu'il n'est pas 0.
       await pg.evaluate(() => { const b = document.querySelector('[data-lot-mode="main"]'); if (b) b.click(); });
