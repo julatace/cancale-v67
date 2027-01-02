@@ -169,7 +169,7 @@ const aConfirmer = (k, r) => { if (k !== 'gestionLire' || !r || typeof r !== 'ob
   console.log('R — l’achat relié à un article de B');
   { const m = monde(B), sb = m.f.ctx.sbGet; let panne = null;
     // La fausse base ignore `cs.` : on l'applique (un objet du tableau porte cette clé), sinon « pas de ce compte » ne se jugerait pas.
-    m.f.ctx.sbGet = async (u, ...x) => { u = String(u); if (panne && panne.test(u)) return null; const c = /id=eq\.(harvest_\d+_\w+)&data->payload->(\w+)=cs\.([^&]+)/.exec(u); if (!c) return sb(u, ...x);
+    m.f.ctx.sbGet = async (u, ...x) => { u = String(u); if (panne && panne.test(u)) return null; const c = /id=eq\.(harvest_\d+_\w+)&data->payload->"?(\w+)"?=cs\.([^&]+)/.exec(u); if (!c) return sb(u, ...x);
       const [o] = JSON.parse(decodeURIComponent(c[3])), [k, v] = Object.entries(o)[0], l = m.f.lignes[c[1]], L0 = (l && ((l.data || l).payload || {})[c[2]]) || []; return L0.some((y) => y && y[k] === v) ? [{ id: c[1] }] : []; };
     const dem = (cle, extra) => avant(m.f.envoyer(Object.assign({ from: 'vrm-badge', action: 'achatRelie', cle }, extra || {}), ONGLET), 8000).catch((e) => ({ err: String(e) })), un = (r) => (r && r.ok && Array.isArray(r.achats) && r.achats.length === 1 ? r.achats[0] : null);
     const r1 = await dem(`a:${pre[B]}000001`), a1 = un(r1);

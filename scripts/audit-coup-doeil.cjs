@@ -80,7 +80,7 @@ function controles(M, { app = lire('src/natif/CoupDoeil.jsx'), ext = lire('vinte
   // (1er janv. 2027, <un-compte-regle> — Julien : « Pas les autres. ») le panneau ne montre plus ces six chiffres : ils vivent dans l'app, le
   //   panneau y mène par une rangée en bas de Statistiques, et le fond ne lit plus `cg`.
   dit(!/coupDoeilPanneau|ge_cg_|\.cg\b/.test(ex) && !/cg:data->cg/.test(sansCommentaires(lire('vinted-sync-extension/background.js'))), 'R6 le panneau ne lit ni ne montre plus les chiffres de tous les comptes');
-  dit(/\?tab=dashboard/.test(ex) && /ge_tous_vrm/.test(ex) && (ex.match(/tousVrm\(\)/g) || []).length >= 2, 'R6 une rangée « Tous tes comptes dans VRM » mène aux Statistiques de l’app, période vide comprise');
+  dit(/\?tab=dashboard/.test(ex) && /ge_tous_vrm/.test(ex) && /cols \+ tousVrm\(\);/.test(ex) && !/data-ge-vide="\$\{/.test(ex)   /* (2 janv. 2027) une seule page, mêmes cases, période vide comprise */, 'R6 une rangée « Tous tes comptes dans VRM » mène aux Statistiques de l’app, période vide comprise');
   const CLES6 = ['recupere', 'retirer', 'route', 'aVenir', 'stock', 'achats'];
   // (1er janv.) Les tuiles sont rangées par groupes : chaque clé doit être dans UN groupe, et chaque groupe dessiné.
   let groupes6 = []; try { groupes6 = JSON.parse(((ap.match(/const GROUPES = (.*);/) || [])[1] || '[]').replace(/'/g, '"')).flatMap((g) => g[1]); } catch (_) {}

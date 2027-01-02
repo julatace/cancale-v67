@@ -58,6 +58,7 @@ function monde(capAnnonces = 20 * 60000) {
   f.ctx.compteConnecte = async () => '111';
   f.relectures = 0;
   f.ctx.retourSurVinted = async () => { f.relectures++; return { ok: true }; };
+  f.ctx.relireDepuisPanneau = async () => { f.relectures++; return true; };   // (2 janv. 2027) la relecture légère, sur l'onglet qui demande
   return f;
 }
 
@@ -128,10 +129,10 @@ function monde(capAnnonces = 20 * 60000) {
     const f = monde(30 * H);
     const r = await f.envoyer({ from: 'vrm-badge', action: 'carteListes' }, ONGLET);
     dit(r.annonces && r.annonces.aConfirmer === true, 'dressing lu il y a 30 h ⇒ « à confirmer », jamais « en ligne »', JSON.stringify(r.annonces && r.annonces.aConfirmer));
-    dit(f.relectures === 1 && r.annonces.relecture === true, 'lu il y a plus d’une heure ⇒ une relecture (budget de lecture : `retourSurVinted`)', String(f.relectures));
-    const f2 = monde();
+    dit(f.relectures === 1 && r.annonces.relecture === true, 'lu il y a plus d’une heure ⇒ une relecture (budget de lecture : `relireDepuisPanneau`)', String(f.relectures));
+    const f2 = monde(12 * 60000);   // (2 janv. 2027) relue au-delà de 15 min (`RELECTURE_VINTED_MS`), une lecture légère
     await f2.envoyer({ from: 'vrm-badge', action: 'carteListes' }, ONGLET);
-    dit(f2.relectures === 0, 'lu il y a 20 min ⇒ pas de relecture', String(f2.relectures));
+    dit(f2.relectures === 0, 'lu il y a 12 min ⇒ pas de relecture', String(f2.relectures));
   });
 
   // 5.564 (revue, défauts 15, 16, 17) :

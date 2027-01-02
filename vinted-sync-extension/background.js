@@ -53316,7 +53316,7 @@ async function achatRelie(msg, sender, deps = {}) {
   const s = await loadSession().catch(() => null); if (!(s && s.user_id && !s.mort)) return { ok: false, code: 'connexion' };
   const uid = await (deps.compteIci || relierCompteIci)(sender); if (!uid) return { ok: true, compte: null, achats: [] };
   const KO = { ok: false, code: 'lecture' }, PAS = { ok: false, code: 'pas-du-compte' }, lire = (q) => sbGet(q).catch(() => null);
-  const dans = async (type, champ, o) => { const r = await lire(`app_data?id=eq.harvest_${uid}_${type}&data->payload->${champ}=cs.${encodeURIComponent(JSON.stringify([o]))}&select=id`); return Array.isArray(r) ? r.length > 0 : null; };
+  const dans = async (type, champ, o) => { const r = await lire(`app_data?id=eq.harvest_${uid}_${type}&data->payload->"${champ}"=cs.${encodeURIComponent(JSON.stringify([o]))}&select=id`); return Array.isArray(r) ? r.length > 0 : null; };
   let tx = '', items = [];
   if (m[1] === 'v') {
     tx = m[2];
@@ -53327,7 +53327,7 @@ async function achatRelie(msg, sender, deps = {}) {
     const arts = (Array.isArray(r.arts) ? r.arts : []).map((x) => String((x && x.id) || '')).filter((x) => /^\d{4,20}$/.test(x));
     items = arts.length > 1 ? [...new Set(arts)].slice(0, 20) : r.lot !== 'true' && /^\d{4,20}$/.test(String(r.item || '')) ? [String(r.item)] : [];
   } else items = [m[2]];
-  const [M, X] = await Promise.all([lire(`app_data?id=eq.main&select=lu:data->${RELIER_DELTAS.CLE_LIENS_LU}${tx ? `,v:data->vinted_sale_overrides->"${tx}"` : ''}${items.map((id, i) => `,f${i}:data->vinted_annonce_numeros->"${id}"`).join('')}`), lire(`app_data?id=eq.${RELIER_DELTAS.LIGNE_LIENS_EXT}&select=l:data->l`)]);
+  const [M, X] = await Promise.all([lire(`app_data?id=eq.main&select=lu:data->"${RELIER_DELTAS.CLE_LIENS_LU}"${tx ? `,v:data->vinted_sale_overrides->"${tx}"` : ''}${items.map((id, i) => `,f${i}:data->vinted_annonce_numeros->"${id}"`).join('')}`), lire(`app_data?id=eq.${RELIER_DELTAS.LIGNE_LIENS_EXT}&select=l:data->l`)]);
   if (!Array.isArray(M) || !M[0] || !Array.isArray(X)) return KO;
   const fiches = items.map((_, i) => M[0]['f' + i] || null);
   if (m[1] === 'a' && !(fiches[0] && String(fiches[0].accountId || '') === uid)) { if (fiches[0] && fiches[0].accountId) return PAS; const v = await dans('listings', 'items', { id: Number(m[2]) }); if (v === null) return KO; if (!v) return PAS; }
