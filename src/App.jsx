@@ -31470,6 +31470,14 @@ function ongletLienSimple(search) {
     // (1er janv. 2027, banc cases-fixes) Paramètres aussi : son lien montrait l'en-tête de Ma journée 100 ms, puis le sien.
     return ECRANS_COPIE.includes(v) || ECRANS_SANS_COMPTA.includes(v) || v === 'settings' ? v : null; } catch (_) { return null; }
 }
+// (2 janv., Julien : « le squelette de l'application ne bouge pas ») TOUT lien connu ouvre la coque sur SON écran : `?tab=menu`, `plat_ebay`,
+// `dashboard`, `litiges`, ou un lien à site (`?tab=annonces&site=ebay`) montraient d'abord la tête d'Aujourd'hui, puis la leur. Ici on ne
+// choisit que l'écran de départ ; `goto` (au montage) lit toujours la section, la cible et le reste. Un écran fermé à l'offre montre la sienne.
+function ongletDuLien(search) {
+  try { const p = new URLSearchParams(search || ''); const t = p.get('tab'); if (!t || !ONGLETS_LIENS.includes(t) || t === 'paires') return null;
+    const v = vueDuSite(t, p.get('site')) || VUES_DEPLACEES[t] && { tab: VUES_DEPLACEES[t][0], sub: null } || { tab: t, sub: p.get('section') };
+    const r = redirigerOnglet(v.tab, v.sub, ONGLETS_DEPLACES); return r && r.tab ? r : null; } catch (_) { return null; }
+}
 const ESSENTIELS_ECRAN = {
   // (21 nov., lot journee-stats — captures de Julien : « Mis à jour il y a 2 h » et la roue, longtemps) Ma journée n'attend
   // plus neuf lectures derrière une copie datée : chaque carte réserve SA place et dit « lecture… » (rien ne saute).
@@ -32003,13 +32011,13 @@ function AppCoeur() {
   // (12 déc., une-verite) Le site d'un écran demandé exprès (voir `setTab`) ; un lien `?tab=plat_ebay` le pose dès l'ouverture.
   const [reprise0]=useState(()=>{ try{ const owner=AUTH.user?.id||readSession()?.user?.id||''; const st=stockageParcours(); return ecranAOuvrir({ carte:carteReprise(), locale:st?repriseLocale(st,owner):null, ongletsOk:ONGLETS_LIENS, search:search0 }); }catch(_){ return null; } });
   // (15 déc., repub-sites) … et, sans lien reçu, l'écran du site où il était (la reprise, `vue`) : la feuille de cet écran peut revenir.
-  const [vueSite,setVueSite]=useState(()=>{ try{ const m=/^plat_(leboncoin|ebay|vestiaire)$/.exec(new URLSearchParams(search0).get('tab')||''); if(m) return { id:m[0], site:m[1] }; if(!lienRecu(search0) && reprise0 && reprise0.vue) return { id:'plat_'+reprise0.vue, site:reprise0.vue }; return null; }catch(_){ return null; } });
+  const [vueSite,setVueSite]=useState(()=>{ try{ const q0=new URLSearchParams(search0), v0=vueDuSite(q0.get('tab')||'', q0.get('site')); const m=/^plat_(leboncoin|ebay|vestiaire)$/.exec(v0?v0.tab:q0.get('tab')||''); if(m) return { id:m[0], site:m[1] }; if(!lienRecu(search0) && reprise0 && reprise0.vue) return { id:'plat_'+reprise0.vue, site:reprise0.vue }; return null; }catch(_){ return null; } });
   // (11 nov., lot DJ3) Une reprise sur l'ancien onglet Colis rouvre sa moitié : Ventes ou Achats.
   // (21 nov., fluidité — Julien : « des écrans qui se superposent quand ça charge ») Un lien SIMPLE vers un onglet
   // (`?tab=ventes`, seul paramètre : l'ouverture de l'app installée, la reprise, le banc) ouvre la coque DIRECTEMENT sur
   // lui : avant, elle partait sur Aujourd'hui, le montait, puis le remplaçait par l'onglet du lien (mesuré à 1512 px :
   // Ma journée vue ~1 s avant Annonces). Un lien qui porte autre chose (section, cible, notif…) passe par `goto`, comme avant.
-  const [tab,setTabBrut]=useState(()=>{ { const t=ongletLienSimple(search0); if(t) return t; const pc=ongletColisLien(search0); if(pc){ if(pc.onglet==='retirer') demanderRetirer(); return pc.tab; } } if(!reprise0) return 'journee'; const pl=placeDesColis({ tab:reprise0.tab, sub:reprise0.sub, onglet:reprise0.colis }); if(pl&&pl.onglet==='retirer') demanderRetirer(); return pl?pl.tab:reprise0.tab; });
+  const [tab,setTabBrut]=useState(()=>{ { const t=ongletLienSimple(search0); if(t) return t; const pc=ongletColisLien(search0); if(pc){ if(pc.onglet==='retirer') demanderRetirer(); return pc.tab; } const td=ongletDuLien(search0); if(td) return td.tab; } if(!reprise0) return 'journee'; const pl=placeDesColis({ tab:reprise0.tab, sub:reprise0.sub, onglet:reprise0.colis }); if(pl&&pl.onglet==='retirer') demanderRetirer(); return pl?pl.tab:reprise0.tab; });
   // (17 nov., nouveau design) Annonces au téléphone : la tête de la coque ne prend plus de bande (la cloche seule, sur la ligne du
   // titre ; la recherche est le champ de l'écran ; le profil est ailleurs — Paramètres par le menu ☰ et les autres écrans).
   // (17 nov., nouveau design — Messages) La même tête sur Messages : le grand titre et la cloche sur UNE ligne.
@@ -32123,6 +32131,7 @@ function AppCoeur() {
   //    qui rend les écrans détaillés À L'INTÉRIEUR de l'onglet (mêmes composants,
   //    aucune duplication §11) au lieu d'envoyer vers un autre onglet.
   const [platSub,setPlatSub]=useState(()=>{
+    { const t0=ongletLienSimple(search0)||ongletColisLien(search0) ? null : ongletDuLien(search0); if(t0) return t0.sub||(estTacheSite(t0.tab)?(filtreRetenuCompte(t0.tab)||siteDeTache(t0.tab,null)):'ventes'); }   // (2 janv.) le site du lien, dès la première image
     if(!reprise0) return 'ventes';
     if(reprise0.sub) return reprise0.sub;
     return estTacheSite(reprise0.tab)?(filtreRetenuCompte(reprise0.tab)||siteDeTache(reprise0.tab,null)):'ventes';

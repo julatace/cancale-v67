@@ -90,7 +90,8 @@ function sonde() {
           for (const [g, sel] of GROUPES) for (const e of main.parentElement.querySelectorAll(sel)) {
             if (!vu(e, true) || e.closest('.n-feuille, [role="dialog"]')) continue;
             const r = e.getBoundingClientRect(); if (r.width < 4 || r.height < 4) continue;
-            const base = g + '|' + [...e.attributes].filter((a) => a.name.startsWith('data-') && !/-n$|-n-|valeur|compte|vu|entree|choix|montant|attente|chiffres|principal|prets|lot|pret|occupe|geste|qr|fsc-deborde|fsc-serre|affiche/.test(a.name)).map((a) => a.name).sort().join(',') + '|' + String(e.className && e.className.baseVal == null ? e.className : '').split(' ').filter((c) => c && !/^is-|actif|eteint|attente|os/.test(c)).sort().join('.');
+            // (2 janv.) Une puce de statut porte SA clé : la reconnaître par elle (un repère ajouté en cours de route la faisait prendre pour sa voisine).
+            const base = e.dataset.stcCle ? g + '||stc-puce.' + e.dataset.stcCle : g + '|' + [...e.attributes].filter((a) => a.name.startsWith('data-') && !/-n$|-n-|valeur|compte|vu|entree|choix|montant|attente|chiffres|principal|prets|lot|pret|occupe|geste|qr|fsc-deborde|fsc-serre|affiche/.test(a.name)).map((a) => a.name).sort().join(',') + '|' + String(e.className && e.className.baseVal == null ? e.className : '').split(' ').filter((c) => c && !/^is-|actif|eteint|attente|os/.test(c)).sort().join('.');
             const k = base + '#' + (rang[base] = (rang[base] || 0) + 1);
             const b = [Math.round(r.left), Math.round(r.top), Math.round(r.width), Math.round(r.height)];
             const avant = S.boites[k];
