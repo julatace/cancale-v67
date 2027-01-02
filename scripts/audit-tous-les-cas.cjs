@@ -31,7 +31,7 @@ let F, FP, FA, FX;   // les vraies règles du serveur
 // ── Le monde : Vinted, VRM, Chrome ────────────────────────────────────────────
 function monde(o = {}) {
   const m = { dec: 0, lignes: { main: { capturedAt: new Date().toISOString(), vinted_annonce_numeros: {} }, vinted_item_details: {}, vrm_vinted_modele: {} }, pas: [], mal: [], compte: UID, nJeton: 1, rechargements: 0, arrets: [], lots: 0, nJ: 0, file: null, auto: { actif: false },
-    onglets: [{ id: 7, url: 'https://www.vinted.fr/member/111-shop', status: 'complete', active: true, windowId: 1 }], v: { anciennes: {}, brouillons: {}, nPhoto: 500, nDraft: 88000, crees: {}, suppr: {}, publ: {}, messages: {}, offres: {} } };
+    onglets: [{ id: 7, url: 'https://www.vinted.fr/member/111-shop', status: 'complete', active: true, windowId: 1 }], v: { anciennes: {}, brouillons: {}, nPhoto: 500, nDraft: 88000, crees: {}, suppr: {}, publ: {}, messages: {}, offres: {}, convs: {} } };
   m.t = () => Date.now() + m.dec;
   IDS.forEach((id, i) => { m.v.anciennes[id] = 'en-ligne'; m.lignes.main.vinted_annonce_numeros[id] = { numero: String(400 + i) };
     m.lignes[`coffre_${UID}_${id}`] = { id, uid: UID, title: 'Article test ' + id, price: 60, desc: 'Très bon état, peu porté', photos: [1, 2, 3].map((k) => photo(i, k)) };
@@ -44,7 +44,8 @@ function monde(o = {}) {
 }
 const S = (m) => m.store.vrmAtelierRepub || null, FC = (m) => m.store.vrmFavorisCarte || null, ATT = (m) => Object.values(m.store.vrmRepubAttente || {});
 const enLigne = (m, id) => (m.v.anciennes[id] === 'en-ligne' ? 1 : 0) + Object.values(m.v.brouillons).filter((b) => b.de === id && b.etat === 'en-ligne').length;
-const ETAPE = (e) => { const c = e.chemin; if (e.methode === 'POST') return /\/attributes$/.test(c) ? 'attributs' : /\/api\/v2\/photos$/.test(c) ? 'photo' : /\/drafts$/.test(c) ? 'brouillon' : /items\/\d+\/delete$/.test(c) ? 'suppression' : /\/completion$/.test(c) ? 'mise-en-ligne' : /\/conversations$/.test(c) ? 'conversation' : /\/offers$/.test(c) ? 'offre' : /\/replies$/.test(c) ? 'message' : 'autre'; return /\/item_upload\/items\/91\d+$/.test(c) ? 'lecture' : 'autre'; };
+const ETAPE = (e) => { const c = e.chemin; if (e.methode === 'POST') return /\/attributes$/.test(c) ? 'attributs' : /\/api\/v2\/photos$/.test(c) ? 'photo' : /\/drafts$/.test(c) ? 'brouillon' : /items\/\d+\/delete$/.test(c) ? 'suppression' : /\/completion$/.test(c) ? 'mise-en-ligne' : /\/inquiries$|\/conversations$/.test(c) ? 'conversation' : /\/offers$/.test(c) ? 'offre' : /\/replies$/.test(c) ? 'message' : 'autre'; return /\/item_upload\/items\/91\d+$/.test(c) ? 'lecture' : 'autre'; };
+const UU = (i) => `0000000${i}-71a1-4c2b-9d3e-0123456789ab`, UI = (c) => Number((/conversations\/0000000(\d)-/.exec(c) || [])[1]);
 const conv = (i) => ({ id: 3000 + i, opposite_user: { id: 7000 + i, login: 'membre_' + i }, transaction: { id: 5000 + i, item_id: 9000 + i, item_title: 'Baskets ' + (36 + i) }, allow_reply: true, messages: [] });
 function vinted(m, e) {
   const v = m.v, t = ETAPE(e), c = e.chemin; let x;
@@ -54,12 +55,16 @@ function vinted(m, e) {
   if (t === 'brouillon') { const d = JSON.parse(e.corps).draft, de = String(d.title).slice(13), id = ++v.nDraft; v.brouillons[id] = { de, etat: 'brouillon', photos: (d.assigned_photos || []).map((p) => p.id) }; v.crees[de] = (v.crees[de] || 0) + 1; return ok({ draft: { id } }); }
   if (t === 'suppression') { const id = /items\/(\d+)\/delete/.exec(c)[1]; if (v.anciennes[id] !== 'en-ligne') return { status: 404, body: {} }; if (!Object.values(v.brouillons).some((b) => b.de === id)) m.mal.push('I3 supprimée sans brouillon ' + id); v.anciennes[id] = 'partie'; v.suppr[id] = (v.suppr[id] || 0) + 1; return ok({ code: 0 }); }
   if (t === 'mise-en-ligne') { const id = /drafts\/(\d+)\/completion/.exec(c)[1], b = v.brouillons[id]; if (!b) return { status: 404, body: {} }; if (b.etat === 'en-ligne') { m.mal.push('I3 deux mises en ligne ' + b.de); return { status: 400, body: {} }; } b.etat = 'en-ligne'; v.publ[b.de] = (v.publ[b.de] || 0) + 1; if (enLigne(m, b.de) > 1) m.mal.push('I3 deux en ligne ' + b.de); return ok({ item: { id: Number(id) } }); }
+  if (t === 'conversation' && /inquiries$/.test(c)) { const b = JSON.parse(e.corps || '{}'), i = Number((b.item_ids || [])[0]) - 9000, neuve = !v.convs[i]; if (Number(b.receiver_id) !== 7000 + i) m.mal.push('I3 mauvaise personne'); v.convs[i] = v.convs[i] || { msgs: [] }; return { status: neuve ? 201 : 200, body: { inquiry_id: 'q' + i, transaction_id: 5000 + i, conversation_id: UU(i), read_after_write_token: 'x.y.z' } }; }
+  if (t === 'message' && /messaging/.test(c)) { const i = UI(c), k = 3000 + i; let txt = ''; try { txt = JSON.parse(e.corps).content; } catch (_) {} v.messages[k] = (v.messages[k] || 0) + 1; if (v.messages[k] > 1) m.mal.push('I3 deux messages au même acheteur ' + k); v.convs[i].msgs.push({ id: 'm' + k + v.messages[k], entity_type: 'message', user_id: Number(UID), content: txt }); return { status: 201, body: { conversation_id: UU(i), data: { content: txt } } }; }
+  if (t === 'autre' && /\/messaging\/main\/conversations\/[0-9a-f-]{36}$/.test(c.split('?')[0])) { const i = UI(c); return v.convs[i] ? ok({ conversation: { id: UU(i), core_id_deprecated: 3000 + i, allow_reply: true, opposite_users: [{ id: 7000 + i, login: 'membre_' + i }], data: { transaction_id: 5000 + i, items: [{ id: 9000 + i }] }, messages: v.convs[i].msgs } }) : { status: 404, body: {} }; }
+  if (/phone_verification/.test(c)) return ok({ code: 0 });
   if (t === 'conversation') { let b = {}; try { b = JSON.parse(e.corps || '{}'); } catch (_) {} return ok({ code: 0, conversation: conv(Number(b.item_id) - 9000) }); }
   if (t === 'offre') { const k = (/transactions\/(\d+)/.exec(c) || [])[1] || c; v.offres[k] = (v.offres[k] || 0) + 1; return ok({ code: 0 }); }
   if (t === 'message') { const k = (/conversations\/(\d+)/.exec(c) || [])[1] || c; v.messages[k] = (v.messages[k] || 0) + 1; if (v.messages[k] > 1) m.mal.push('I3 deux messages au même acheteur ' + k); return ok({ code: 0 }); }
   if (/\/inbox-notifications\/v1\/notifications/.test(c)) return ok({ notifications: [0, 1, 2, 3, 4, 5, 6, 7, 8].map((i) => ({ id: 'n' + i, entry_type: 20 })) });
   if ((x = /\/api\/v2\/conversations\/(\d+)$/.exec(c))) return ok({ conversation: conv(Number(x[1]) - 3000) });
-  if ((x = /\/api\/v2\/transactions\/(\d+)$/.exec(c))) { const i = Number(x[1]) - 5000; return ok({ transaction: { id: 5000 + i, item_id: 9000 + i, item: { id: 9000 + i, price: { amount: '50.0', currency_code: 'EUR' } } } }); }
+  if ((x = /\/api\/v2\/transactions\/(\d+)$/.exec(c))) { const i = Number(x[1]) - 5000; return ok({ transaction: { id: 5000 + i, item_id: 9000 + i, buyer_id: 7000 + i, seller_id: Number(UID), item_title: 'Baskets ' + (36 + i), item: { id: 9000 + i, price: { amount: '50.0', currency_code: 'EUR' } } } }); }
   if ((x = /\/item_upload\/items\/(\d+)$/.exec(c))) { if (v.anciennes[x[1]] === 'en-ligne') return ok({ item: item(x[1]) }); const b = v.brouillons[x[1]]; return b ? ok({ item: Object.assign(item(b.de), { id: Number(x[1]), is_draft: b.etat !== 'en-ligne', photos: b.photos.map((p) => ({ id: p, orientation: 0 })) }) }) : { status: 404, body: {} }; }
   if (/\/wardrobe\//.test(c)) { const l = [...Object.entries(v.brouillons).map(([id, b]) => ({ id: Number(id), title: 'Article test ' + b.de, is_draft: b.etat !== 'en-ligne', is_closed: false, is_hidden: false, price: PRIX, url: 'https://www.vinted.fr/items/' + id, photos: b.photos.slice(0, 1).map((p) => ({ id: p })) })).reverse(), ...IDS.filter((i) => v.anciennes[i] === 'en-ligne').map((i) => ({ id: Number(i), title: 'Article test ' + i, is_draft: false, is_closed: false, is_hidden: false, price: PRIX, url: 'https://www.vinted.fr/items/' + i, photos: [{ id: Number(i) * 10 + 1 }] }))]; return ok({ items: l, pagination: { total_entries: l.length } }); }
   return { status: 404, body: {} };
@@ -101,7 +106,7 @@ function vrm(m) {
 const BLOQUE = () => new Promise(() => {});
 // Un fond neuf sur le même monde : Chrome qui relance le service worker, une mise à jour, le navigateur rouvert.
 function fond(m) {
-  let mort = false; m.store.__repubRequetes = true; m.store.__commeBleamDefaut = true;
+  let mort = false; m.store.__repubRequetes = true; m.store.__favorisRequetes = true; m.store.__commeBleamDefaut = true;
   const f = faireFond({ src: BG, lignes: m.lignes, connecte: UID, store: m.store, onglets: m.onglets, cdn: () => (m.reseau ? { status: 0 } : { status: 200 }), comptes: [{ vinted_user_id: UID, login: 'shop_banc', domain: 'www.vinted.fr', access_token: 'jeton' }],
     lectureKO: () => !!(m.baseMuette || m.reseau), ecritureKO: () => !!(m.baseMuette || m.reseau), vrm: vrm(m),
     vinted: async (e) => {
