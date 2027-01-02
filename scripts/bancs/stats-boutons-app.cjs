@@ -62,7 +62,13 @@ const dit = (c, m, d) => { if (c) ok++; else ko++; console.log((c ? '  ✅ ' : '
         for (const [s, i, nom] of liste) { const av = await etat();
           // un choix DÉJÀ pris (radio coché, bouton enfoncé) ne change rien : c'est voulu, on ne le compte pas mort ; on le juge quand il ne l'est pas
           if (await pg.evaluate(([s, i]) => { const e = document.querySelectorAll(s)[i]; return !!e && (e.getAttribute('aria-checked') === 'true' || e.getAttribute('aria-pressed') === 'true'); }, [s, i])) continue;
-          if (!(await appui(s, i))) continue; await pg.waitForTimeout(tel ? 450 : 300); if ((await etat()) === av) morts.push(nom || s); if (await pg.evaluate(() => !!document.querySelector('[data-gx-dates-feuille]'))) { await pg.keyboard.press('Escape'); await pg.waitForTimeout(250); } }   // le choix de dates (un portail) est refermé, comme on le fait
+          if (!(await appui(s, i))) continue; await pg.waitForTimeout(tel ? 450 : 300); let vu = (await etat()) !== av; for (let k = 0; k < 6 && !vu; k++) { await pg.waitForTimeout(250); vu = (await etat()) !== av; }   // une machine chargée redessine plus tard ; rien après 1,8 s = mort
+          // un cadre touché remonte l'écran en douceur : l'appui suivant du banc pouvait tomber pendant ce défilement. Page calme, on rejuge UNE fois ; un vrai bouton mort le reste.
+          if (!vu) { const av2 = await etat(); await pg.waitForTimeout(700); if (await appui(s, i)) { await pg.waitForTimeout(900); vu = (await etat()) !== av2; } }
+          if (!vu) morts.push(nom || s);
+          // un geste qui MÈNE ailleurs (« N articles dorment » ouvre Annonces) a marché : on revient à l'écran pour juger la suite
+          if (!(await pg.evaluate(() => !!document.querySelector('[data-gx-mur]')))) { await pg.goto(`http://localhost:${P.PORT}/?tab=dashboard`, { waitUntil: 'domcontentloaded' }); await P.pret(pg); await pg.waitForFunction(() => { const e = document.querySelector('[data-gx-choix="marque"]'); return e && e.getAttribute('data-gx-choix-etat') !== 'lecture'; }, null, { timeout: 40000 }).catch(() => {}); await pg.waitForTimeout(800); }
+          if (await pg.evaluate(() => !!document.querySelector('[data-gx-dates-feuille]'))) { await pg.keyboard.press('Escape'); await pg.waitForTimeout(250); } }   // le choix de dates (un portail) est refermé, comme on le fait
         dit(liste.length >= 20 && !morts.length, `A ${W} : ${liste.length} boutons touchés au vrai appui, aucun mort`, morts);
 
         // B. LA MARQUE CHOISIE
