@@ -223,15 +223,22 @@ async function transporteurs(nav, port, W, sombre) {
   try {
     await A.pg.waitForSelector('[data-pt-bloc="ventes"]', { timeout: 10000 }).catch(() => {});
     await A.pg.screenshot({ path: path.join(SHOTS, `stats-transporteurs-${W}-${th}.png`), fullPage: true });
-    const r = await A.pg.evaluate(() => {
+    const lireSens = () => A.pg.evaluate(() => {
       const fin = new Date(window.__MAINTENANT); fin.setHours(0, 0, 0, 0); fin.setDate(fin.getDate() + 1); const de = new Date(fin); de.setDate(de.getDate() - 30);
       const ligne = (sens, cle) => { const b = document.querySelector(`[data-pt-bloc="${sens}"]`); const x = b && b.querySelector(`[data-pt-ligne="${cle}"]`); if (!x) return null;
         return Object.fromEntries([...x.attributes].filter((a) => a.name.startsWith('data-pt-')).map((a) => [a.name.slice(8), a.value])); };
       const bloc = (sens) => { const b = document.querySelector(`[data-pt-bloc="${sens}"]`); return b ? { total: b.getAttribute('data-pt-total'), lignes: b.getAttribute('data-pt-lignes') } : null; };
       return { de: de.getTime(), fin: fin.getTime(), VT: window.__VT, AT: window.__AT, bv: bloc('ventes'), ba: bloc('achats'),
         mr: ligne('ventes', 'mondialrelay'), vg: ligne('ventes', 'vinted'), co: ligne('ventes', 'colissimo'), inc: ligne('ventes', 'pas-lu'), aut: ligne('ventes', 'autre'),
-        amr: ligne('achats', 'mondialrelay'), arc: ligne('achats', 'relaiscolis'), table: !!document.querySelector('.n-pt-tableau[role="table"]'), note: !!document.querySelector('[data-pt-note]') };
+        amr: ligne('achats', 'mondialrelay'), arc: ligne('achats', 'relaiscolis'), table: !!document.querySelector('.n-pt-tableau[role="table"]'), note: !!document.querySelector('[data-pt-note]'), blocs: [...document.querySelectorAll('[data-pt-bloc]')].map((b) => b.getAttribute('data-pt-bloc')).join() };
     });
+    // (2 janv., Julien : « c'est soit ce qu'on a reçu, soit ce qu'on a expédié ») : un sens à la fois, au choix.
+    const r = await lireSens();
+    await A.pg.locator('[data-pt-sens] [role="radio"], [data-pt-sens] button').nth(1).click().catch(() => {}); await A.pg.waitForTimeout(250);
+    await A.pg.screenshot({ path: path.join(SHOTS, `stats-transporteurs-recus-${W}-${th}.png`), fullPage: true });
+    const r2 = await lireSens(); Object.assign(r, { ba: r2.ba, amr: r2.amr, arc: r2.arc });
+    dit(r.blocs === 'ventes' && r2.blocs === 'achats', `T0 ${ou} : « Expédiés » ou « Reçus », jamais les deux listes à la fois`, [r.blocs, r2.blocs]);
+    await A.pg.locator('[data-pt-sens] [role="radio"], [data-pt-sens] button').nth(0).click().catch(() => {}); await A.pg.waitForTimeout(250);
     const dans = (t) => t != null && t >= r.de && t < r.fin;
     const V = r.VT.filter((x) => dans(x.venteAt)), Ach = r.AT.filter((x) => dans(x.payeAt));
     const compte = (L) => { const m = {}; for (const x of L) m[x.t] = (m[x.t] || 0) + 1; return Object.entries(m).sort((a, b) => b[1] - a[1] || (a[0] < b[0] ? -1 : 1)); };
