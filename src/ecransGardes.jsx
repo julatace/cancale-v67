@@ -78,7 +78,9 @@ export const memeJour = (a, b) => { const x = new Date(a), y = new Date(b); retu
 // la même source) faisaient remonter Achats et Ventes à CHAQUE retour — mesuré (banc onglets-rapides, 390 ×4) : 7 à 11 s
 // de calcul au lieu de l'écran gardé. Son seul lecteur (`useATrancher`) l'écoute en direct (`vrm:save`) : un écran gardé
 // qui le montre se met à jour à son retour, rien n'y est périmé.
-export const CLES_NEUTRES = ['vinted_analyse_open', 'vinted_tips_open', 'vinted_off_open', 'vrm_reprise_ecrans', 'vrm_a_trancher'];
+// (2 janv. 2027) + `vrm_robot_conseil_jour` : la mémoire du conseil du robot s'écrit seule, une fois par jour, en plein usage ; tous les écrans gardés
+// repartaient alors de zéro (Ventes : 4,5 s au lieu de 1,4, 390 ×2). Ses lecteurs sont abonnés en direct (src/robot/conseils/memoireJour.js).
+export const CLES_NEUTRES = ['vinted_analyse_open', 'vinted_tips_open', 'vinted_off_open', 'vrm_reprise_ecrans', 'vrm_a_trancher', 'vrm_robot_conseil_jour'];
 // Signaux de données (même sans sauvegarde) : l'écran caché ne les a pas suivis.
 const SIGNAUX = ['vrm:transp-maj', 'vrm:ebay-maj', 'vrm:suivis-relire', 'vrm:suivis-manuels', 'vrm-prefixe', 'vrm-numero-ecrit'];
 // (27 déc.) Ceux que les écrans gardés RATTRAPENT à leur retour (`ecouteRattrapee`) : ils ne font plus remonter l'écran.
@@ -123,6 +125,12 @@ const navigationSimple = (id) => NAV.id === id && Date.now() - NAV.at < 3000;
 
 // Les écrans prêts à revenir tels quels (relevé pour le banc et le diagnostic).
 const PRETS = new Map();   // tab → { gen, quitte }
+// (2 janv. 2027, vitesse) L'écran reviendra-t-il TEL QUEL à ce toucher ? Les mêmes conditions que `garder` (EcransGardes), lues au toucher :
+// la coque le demande alors d'un bloc, sans transition (App.jsx, `demanderEcran`). Un doute ⇒ non.
+export function ecranPretARevenir(id) {
+  const p = PRETS.get(id), t = Date.now();
+  return !!p && p.gen === remontage && t - p.quitte < AGE_MAX_GARDE_MS && memeJour(p.quitte, t);
+}
 
 // ── Ce que voit un composant d'un écran gardé ─────────────────────────────
 //  `useVivant()` : null hors d'un écran gardé ; sinon un objet STABLE (aucun

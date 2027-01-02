@@ -2612,7 +2612,7 @@ import { enregistrerGaleries, ouvrirVisionneuse, galerieDe, origineVignette } fr
 import { noterPhotos, photoPour, photoAssez, largeurPhoto, largeurReelle, besoinAffiche, facteurEcran, ecouterTailles } from "./photoTaille.js";   // (23 nov., photos-nettes)
 import { poserPhotosNettes } from "./photoNetteGlobale.js";   // (29 déc., photos-nettes-29dec)
 import { noterSuspens } from "./journalSuspens.js";
-import { EcransGardes, noterNavigationSimple, useVivant, estCache, ecouteRattrapee, useEcranGardeMontre, generationDonnees, AGE_MAX_CACHE_MS } from "./ecransGardes.jsx";
+import { EcransGardes, noterNavigationSimple, ecranPretARevenir, useVivant, estCache, ecouteRattrapee, useEcranGardeMontre, generationDonnees, AGE_MAX_CACHE_MS } from "./ecransGardes.jsx";
 import { numDataGardable, numDataFrais } from "./histoireGardee.js";   // (17 nov., lot vitesse-cache) l'histoire des N° gardée entre deux fiches
 import { fonduEntree } from "./passageOnglet.js";
 import { echelleTexte, marquerGrandTexte } from "./grandTexte.js";
@@ -14558,10 +14558,11 @@ function useVoixExt(code) {
   React.useLayoutEffect(() => {
     if (!code || !el) { setVisible(false); return undefined; }
     const voir = () => setVisible(boiteVisible(el));
-    voir();
-    let ro = null;
+    // (2 janv. 2027, vitesse) AVANT L'IMAGE, plus dans la pose : ici, la question forçait la mise en page de tout l'écran qui revient (0,42 s à ×4).
+    let image = 0, ro = null;
+    try { image = requestAnimationFrame(() => { image = 0; voir(); }); } catch (_) { voir(); }
     try { ro = new ResizeObserver(voir); ro.observe(el); } catch (_) {}
-    return () => { try { if (ro) ro.disconnect(); } catch (_) {} };
+    return () => { if (image) cancelAnimationFrame(image); try { if (ro) ro.disconnect(); } catch (_) {} };
   }, [code, el]);
   React.useEffect(() => {
     if (!code || !visible) return undefined;
@@ -19570,7 +19571,9 @@ function demanderEcran(tab, faire, site = '', sub = null) {   // `sub` : la sect
     if (NAV_TACHE.jeton !== jeton) return;
     noterNavigationSimple(tab);
     if (!NAV_TACHE.montre || NAV_TACHE.montre === tab) { faire(); return; }
-    React.startTransition(faire);
+    // (2 janv. 2027, vitesse) UN ÉCRAN GARDÉ REVIENT D'UN BLOC. En transition, React ne travaillait que 5 ms par image et recommençait à chaque
+    // lecture arrivée : Ventes, déjà prête, attendait le filet (1,5 s) qui jetait ce travail et la posait d'un bloc. Il n'y a là rien à découper.
+    if (ecranPretARevenir(tab)) faire(); else React.startTransition(faire);
     NAV_TACHE.filet = setTimeout(() => { if (NAV_TACHE.jeton === jeton && NAV_TACHE.montre !== tab && !window.__vrmSansSecours) { noterSuspens('secours', tab); noterNavigationSimple(tab); try { flushSync(faire); } catch (_) { faire(); } } }, 1500);
   });
 }
@@ -20824,7 +20827,7 @@ function BottomBar({tab,setTab,sites,badges,espSite='',espOnglet='',idsBarre='',
   const enCoursRef=React.useRef(false); React.useLayoutEffect(()=>{ enCoursRef.current=enCours; });
   const secoursRef=React.useRef(0);
   React.useEffect(()=>()=>clearTimeout(secoursRef.current),[]);
-  React.useEffect(()=>{ if(!enCours){ try{ if(window.__vrmTransitionOnglet){ noterSuspens('transition-aboutie', window.__vrmTransitionOnglet.id); window.__vrmTransitionOnglet=null; } }catch(_){} } },[enCours]);
+  React.useEffect(()=>{ if(!enCours){ try{ if(window.__vrmTransitionOnglet){ noterSuspens('transition-aboutie', window.__vrmTransitionOnglet.id); window.__vrmTransitionOnglet=null; } }catch(_){} } },[enCours,tab]);
   // (22 nov., latence-totale) L'IMAGE D'ABORD, L'ÉCRAN ENSUITE. Mesuré (banc fluidite-generale, 390 ×4) : la transition
   // partait dans le même tour que le toucher ; un écran gardé qui revient se valide d'un bloc (rattacher son DOM, son style,
   // sa mise en page : 0,3 à 0,7 s) et la première image — celle qui allume l'onglet — attendait la fin de la validation.
@@ -20834,7 +20837,7 @@ function BottomBar({tab,setTab,sites,badges,espSite='',espOnglet='',idsBarre='',
   const allerA=(id)=>{ fermerDemandeEcran(); noterNavigationSimple(id); poserApercuEcran(id); const jeton=++attenteOngletRef.current; setVise(id); try{ window.__vrmTransitionOnglet={ id, t: Date.now() }; }catch(_){} noterSuspens('transition-partie', id);
     let parti=false;
     const partir=()=>{ if(parti) return; parti=true; if(attenteOngletRef.current!==jeton) return; attenteOngletRef.current=0;
-      demarrer(()=>setTab(id));
+      if(ecranPretARevenir(id)) setTab(id); else demarrer(()=>setTab(id));   // (2 janv.) un écran gardé revient d'un bloc (voir `demanderEcran`)
       clearTimeout(secoursRef.current);
       secoursRef.current=setTimeout(()=>{ if(enCoursRef.current && !window.__vrmSansSecours){ try{ window.__vrmSecoursOnglet=(window.__vrmSecoursOnglet||0)+1; }catch(_){} noterSuspens('secours', id); try{ flushSync(()=>setTab(id)); }catch(_){ setTab(id); } } },1500); };
     apresLImage(partir); };   // (17 nov.) l'anneau posé au repos : un toucher ne l'insère plus (ondulation.js)

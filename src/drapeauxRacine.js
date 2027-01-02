@@ -74,12 +74,26 @@ const RACINES = new Set(['html', 'body', '#root', '.vrm-app-shell', '.vrm-main']
 const FLAGS = DRAPEAUX.map((d) => {
   const m = motsDe(d.s), a = motsDe(d.a);
   const classes = new Set([...m.classes, ...a.classes]), attributs = new Set([...m.attributs, ...a.attributs]), ids = new Set([...m.ids, ...a.ids]);
-  const sel = [...[...classes].map((c) => '.' + echapper(c)), ...[...attributs].map((x) => '[' + x + ']'), ...[...ids].map((i) => '#' + echapper(i))].join(',');
   const locale = !RACINES.has(d.a) && !/[\s>+~:()]/.test(d.a.replace(/\[[^\]]*\]/g, '')) && !/^\s*[+~]/.test(d.s);
-  return { d, classes, attributs, ids, sel, locale };
+  return { d, classes, attributs, ids, locale };
 });
 let ecarts = 0;
-const dans = (n, sel) => { if (!sel) return false; try { return n.matches(sel) || !!n.querySelector(sel); } catch (_) { return true; } };
+// (2 janv. 2027, vitesse) UN SEUL PARCOURS PAR MORCEAU ARRIVÉ OU RETIRÉ. Un écran gardé qui revient est un seul nœud de plusieurs milliers
+// d'éléments : chaque drapeau y cherchait ses mots à son tour (137 `querySelector`, 0,25 à 0,3 s à chaque toucher d'onglet, 390 ×4). Ses mots
+// sont relevés UNE fois (`UNION` : exactement les mots de tous les drapeaux), puis rendus à leurs drapeaux par `PAR_MOT`. Même réponse.
+const PAR_MOT = new Map();
+FLAGS.forEach((f, i) => { const poser = (k) => { if (!PAR_MOT.has(k)) PAR_MOT.set(k, []); PAR_MOT.get(k).push(i); }; f.classes.forEach((c) => poser('.' + c)); f.attributs.forEach((x) => poser('[' + x.toLowerCase())); f.ids.forEach((x) => poser('#' + x)); });
+const relever = (e, mots) => {
+  for (const c of e.classList) if (PAR_MOT.has('.' + c)) mots.add('.' + c);
+  for (const x of e.getAttributeNames()) if (PAR_MOT.has('[' + x)) mots.add('[' + x);
+  if (e.id && PAR_MOT.has('#' + e.id)) mots.add('#' + e.id);
+};
+// null = pas su (un sélecteur refusé) : tous les drapeaux sont reposés, comme avant.
+function motsPortes(n) {
+  const mots = new Set();
+  try { relever(n, mots); for (const e of n.querySelectorAll(UNION)) relever(e, mots); } catch (_) { return null; }
+  return mots;
+}
 function evaluerSelon(records) {
   if (!DRAPEAUX.length || typeof document === 'undefined') return 0;
   const touches = new Array(FLAGS.length).fill(false); let nTouches = 0;
@@ -101,7 +115,7 @@ function evaluerSelon(records) {
     const noeuds = [];
     for (const n of r.addedNodes) if (n.nodeType === 1) { noeuds.push(n); arrives.push(n); }
     for (const n of r.removedNodes) if (n.nodeType === 1) noeuds.push(n);
-    for (const n of noeuds) { if (nTouches === FLAGS.length) break; if (!touche(n)) continue; for (let i = 0; i < FLAGS.length; i++) if (!touches[i] && dans(n, FLAGS[i].sel)) toucher(i); }
+    for (const n of noeuds) { if (nTouches === FLAGS.length) break; const mots = motsPortes(n); if (mots === null) { for (let i = 0; i < FLAGS.length; i++) toucher(i); break; } if (!mots.size) continue; for (const k of mots) for (const i of PAR_MOT.get(k) || []) toucher(i); }
   }
   if (!nTouches) return 0;
   evaluations++;
@@ -129,7 +143,6 @@ function evaluerSelon(records) {
   try { if (window.__VRM_DRAPEAUX_VERIF) { const e = evaluerDrapeaux(); evaluations--; ecarts += e; if (e) console.warn('[drapeaux] passe ciblée incomplète :', e); } } catch (_) {}
   return change;
 }
-const touche = (n) => { try { return n.nodeType === 1 && (n.matches(UNION) || !!n.querySelector(UNION)); } catch (_) { return true; } };
 let observateur = null;
 // À appeler avant une MESURE faite dans le même rendu validé qu'un changement du DOM (l'observateur, lui, ne répond
 // qu'à la micro-tâche suivante). Ne coûte rien quand rien de concerné n'a changé.
