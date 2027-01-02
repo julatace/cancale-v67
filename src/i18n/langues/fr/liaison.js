@@ -59,6 +59,7 @@ export default {
   "liaison.couleur.marron": "marron",
   "glisser.entree": "Relier achats et ventes",
   "glisser.titre": "Relier achats et ventes",
+  "glisser.comptesReunis": "Tes {n} comptes réunis",
   "glisser.aide": "Touche un achat, puis la vente ou l’annonce à relier. Tu peux aussi le glisser.",
   "glisser.aideChoisi": "Touche la vente ou l’annonce à relier.",
   "glisser.liste": "Liste",

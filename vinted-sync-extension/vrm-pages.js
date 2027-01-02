@@ -79,15 +79,12 @@
      elle se pose entre le compte et la croix)] · croix poussée à droite. La pastille du jour et « Relier » passent sur la ligne « Mis à jour »
      (après .esp6, qui casse la ligne), devant « ? » et la loupe ; « Mis à jour… » se coupe en points de suspension. Cibles de 44 px gardées. Hors de @layer (le reste de css31 y est) : ces règles doivent l'emporter sur la tête du panneau. */
   @media (max-width: 760px) {
-    .carte[data-grand] .vx6 .tete6.tete6 > :is(.vj6-t, .rl31-e) { order: 6; margin: 0; }
+    .carte[data-grand] .vx6 .tete6.tete6 > .vj6-t { order: 6; margin: 0; }
     .carte[data-grand] .vx6 .tete6.tete6 > :is(.pg12, .ch12-m) { order: 7; }
     .carte[data-grand] .vx6 .tete6.tete6 > .maj6 { flex: 1 1 0; min-width: 0; justify-content: flex-start; }
     .carte[data-grand] .vx6 .tete6.tete6 > .maj6 > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     /* (1er janv. 2027) à côté de « Relier », « Mis à jou… » ne disait rien : l'âge seul, en entier (« il y a 20 min » ; le lecteur d'écran garde la phrase). */
     .carte[data-grand] .vx6 .tete6.tete6 > .maj6 { padding: 0 2px 0 10px; } .carte[data-grand] .vx6 .tete6.tete6 > .maj6 > svg { flex: none; }
-    .carte[data-grand] .vx6 .tete6.tete6 > .rl31-e { padding: 0 11px; }
-    .carte[data-grand] .vx6 .tete6.tete6:has(> .rl31-e) > .maj6[data-court] > span { position: absolute; width: 1px; height: 1px; clip-path: inset(50%); }
-    .carte[data-grand] .vx6 .tete6.tete6:has(> .rl31-e) > .maj6[data-court]::after { content: attr(data-court) / ""; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .carte[data-grand] .vx6 .tete6.tete6 > .maj6:not([data-court]) > span { white-space: normal; line-height: 15px; text-align: left; }
     /* (v25) « Nicht / gelesen » (360 px) : le second mot se coupait de 3 px ; l'icône se rapproche, rien d'autre ne bouge. */
     .carte[data-grand] .vx6 .tete6.tete6 > .maj6:not([data-court]) { padding: 0 0 0 6px; gap: 4px; }
@@ -104,7 +101,7 @@
   @media (min-width: 761px) and (max-width: 1359px) {
     .carte[data-grand] .vx6 .tete6.tete6 > .pl { position: static; flex: none; } .carte[data-grand] .vx6 .tete6.tete6 .pl-eta-c { display: none; }
     .carte[data-grand] .vx6 .tete6.tete6 .pl-pop { left: auto; right: 12px; top: 60px; max-width: calc(100% - 24px); }
-    .carte[data-grand] .vx6 .tete6.tete6 > :is(.rond6, .rl31-e, .maj6) { flex: none; } .carte[data-grand] .vx6 .tete6.tete6 > .maj6 > span { min-width: 0; }
+    .carte[data-grand] .vx6 .tete6.tete6 > :is(.rond6, .maj6) { flex: none; } .carte[data-grand] .vx6 .tete6.tete6 > .maj6 > span { min-width: 0; }
     .carte[data-grand] .vx6 .tete6.tete6 > .maj6[data-court] > span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
     .carte[data-grand] .vx6 .tete6.tete6 > .maj6[data-court]::before { content: attr(data-court) / ""; white-space: nowrap; }
     .carte[data-grand] .vx6 .tete6.tete6 > .maj6:not([data-court]) > span { max-width: 150px; white-space: normal; line-height: 16px; text-align: right; }
@@ -113,7 +110,7 @@
     .carte[data-grand] .vx6 .tete6.tete6 { flex-wrap: wrap; height: auto; row-gap: 0; }
     .carte[data-grand] .vx6 .tete6.tete6 > h1 { flex: none; } .carte[data-grand] .vx6 .tete6.tete6 > .pc9 { flex: 0 1 auto; min-width: 0; margin-right: 0; }
     .carte[data-grand] .vx6 .tete6.tete6 > .fermer { margin-left: auto; } .carte[data-grand] .vx6 .tete6.tete6 > .esp6 { order: 5; flex: 1 1 100%; height: 0; }
-    .carte[data-grand] .vx6 .tete6.tete6 > :is(.vj6-t, .rl31-e, .maj6) { order: 6; } .carte[data-grand] .vx6 .tete6.tete6 > .maj6 { margin-left: auto; }
+    .carte[data-grand] .vx6 .tete6.tete6 > :is(.vj6-t, .maj6) { order: 6; } .carte[data-grand] .vx6 .tete6.tete6 > .maj6 { margin-left: auto; }
   }
   @media (min-width: 761px) and (max-width: 860px) { .carte[data-grand] .vx6 .tete6.tete6 > .pc9 > b { display: none; } }
   @media (min-width: 761px) and (max-width: 940px) { .carte[data-grand] .vx6 .tete6.tete6 > .pl .pl-t { display: none; } }
@@ -346,36 +343,9 @@
   :is(#z9, .vx6) .ir9-3 [data-ir9-page].vu-btn { min-height: 44px !important; padding: 0 6px 0 12px !important; border: 0 !important; background: none !important; box-shadow: none !important; }
     :is(#z9, .vx6) [data-par-sous] .grp5.aide6 { padding: 0 !important; border: 0 !important; border-radius: 0 !important; background: none !important; }
     :is(#z9, .vx6) [data-par-sous] .grp5.aide6 > .rg5 { width: auto !important; margin: 24px 0 0 !important; padding: 10px 16px !important; min-height: 64px !important; border: 1px solid color-mix(in srgb, var(--vif, #5BC6CC) 40%, transparent) !important; border-radius: 14px !important; }
-  /* (31 déc., relierpanneau) LE tableau « Relier » (vrm-relier.js) : deux colonnes, comme l'app ; noir #0B0B0D la nuit, accent sarcelle, 44 px. */
-  .rl31-o { position: absolute; inset: 0; z-index: 72; }
-  .rl31-voile { position: absolute; inset: 0; background: rgb(0 0 0 / .5); }
-  .rl31 { --rl-a: #7CC9CE; --rl-f: #0B0B0D; --rl-s: #17171A; position: absolute; top: 24px; left: 50%; transform: translateX(-50%); display: flex; flex-direction: column; box-sizing: border-box; width: min(960px, calc(100% - 32px)); max-height: calc(100% - 48px); border: 1px solid color-mix(in srgb, var(--n-encre) 14%, transparent); border-radius: 14px; background: var(--rl-f); color: var(--n-encre); box-shadow: 0 16px 48px rgb(0 0 0 / .28); overflow: hidden; }
-  :host([data-theme="clair"]) .rl31 { --rl-a: #0D6A6B; --rl-f: #FFFFFF; --rl-s: #F1F3F6; }
-  @media (prefers-color-scheme: light) { :host([data-theme="auto"]) .rl31 { --rl-a: #0D6A6B; --rl-f: #FFFFFF; --rl-s: #F1F3F6; } }
-  .rl31-h { display: flex; align-items: center; gap: 12px; padding: 10px 8px 10px 16px; border-bottom: 1px solid color-mix(in srgb, var(--n-encre) 10%, transparent); }
-  .rl31-h > span { flex: 1; min-width: 0; display: grid; } .rl31-h h2 { margin: 0; font: 650 17px/22px var(--n-police, system-ui); } .rl31-h small { font: 400 12.5px/17px var(--n-police, system-ui); color: var(--n-encre-2); }
-  .rl31-x { width: 44px; height: 44px; flex: none; font-size: 20px; }
-  .rl31-c { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
-  .rl31-col { min-height: 0; overflow: auto; overscroll-behavior: contain; padding: 12px 12px 16px; } .rl31-col + .rl31-col { border-left: 1px solid color-mix(in srgb, var(--n-encre) 10%, transparent); }
-  .rl31-col .ux-titre { margin: 8px 4px 6px !important; } .rl31-col .ux-titre:first-child { margin-top: 0 !important; }
-  .rl31-u { list-style: none; margin: 0 0 8px; padding: 0; display: grid; gap: 2px; border-radius: 10px; background: var(--rl-s); overflow: hidden; }
-  .rl31-u > li { display: flex; align-items: center; gap: 4px; padding-right: 6px; }
-  .rl31-r { flex: 1; min-width: 0; display: flex; align-items: center; gap: 10px; min-height: 56px; padding: 8px 10px; border: 0; border-radius: 10px; background: transparent; color: inherit; text-align: left; cursor: pointer; font: inherit; }
-  .rl31-r:hover { background: color-mix(in srgb, var(--n-encre) 5%, transparent); }
-  .rl31-r[aria-pressed="true"] { background: color-mix(in srgb, var(--rl-a) 16%, transparent); box-shadow: inset 3px 0 0 var(--rl-a); }
-  .rl31-r:focus-visible, .rl31 .vu-btn:focus-visible, .rl31-autres:focus-visible { outline: 2px solid var(--rl-a); outline-offset: 2px; }
-  .rl31-r > img, .rl31-r > span[aria-hidden] { flex: none; width: 40px; height: 40px; border-radius: 8px; object-fit: cover; background: color-mix(in srgb, var(--n-encre) 8%, transparent); }
-  .rl31-r > span:not([aria-hidden]) { min-width: 0; display: grid; gap: 2px; } .rl31-r b { font: 600 14px/19px var(--n-police, system-ui); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .rl31-r small { font: 400 12.5px/17px var(--n-police, system-ui); color: var(--n-encre-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  li[data-rl31-relie] .rl31-r small { color: var(--rl-a); font-weight: 600; }
-  .rl31 .vu-btn { min-height: 44px; } .rl31-d { flex: none; }
-  .rl31-v { margin: 6px 4px 12px; font: 400 13px/18px var(--n-police, system-ui); color: var(--n-encre-2); } .rl31 > .rl31-v { padding: 24px 16px; }
-  .rl31-f { display: flex; align-items: center; gap: 8px; padding: 10px 12px; border-top: 1px solid color-mix(in srgb, var(--n-encre) 10%, transparent); }
-  .rl31-q { flex: 1 1 auto; min-width: 0; margin: 0; font: 500 14px/19px var(--n-police, system-ui); }
-  .rl31-f > .vu-btn { flex: none !important; width: auto !important; min-width: 88px; }
-  .rl31-autres { display: flex; align-items: center; min-height: 44px; padding: 0 16px 6px; font: 400 12.5px/17px var(--n-police, system-ui); color: var(--n-encre-2) !important; text-decoration: none; } .rl31-autres:hover { color: var(--rl-a) !important; }
+  /* (2 janv.) « Relier » de la fiche ouverte : il mène à l’app, tous les comptes réunis (vrm-relier.js). */
   .rl31-ligne { display: flex; align-items: center; gap: 10px; padding: 8px 16px 12px; font: 600 13px/18px var(--n-police, system-ui); color: #7CC9CE; } :host([data-theme="clair"]) .rl31-ligne { color: #0D6A6B; } @media (prefers-color-scheme: light) { :host([data-theme="auto"]) .rl31-ligne { color: #0D6A6B; } }
-  .rl31-e { margin-right: 6px; }
-  @media (max-width: 760px) { .rl31 { top: 8px; width: calc(100% - 16px); max-height: calc(100% - 16px); } .rl31-c { grid-template-columns: minmax(0, 1fr); overflow: auto; } .rl31-col { overflow: visible; } .rl31-col + .rl31-col { border-left: 0; border-top: 1px solid color-mix(in srgb, var(--n-encre) 10%, transparent); } }
+  .rl31-ligne > a { min-height: 44px; display: inline-flex; align-items: center; text-decoration: none; }
   /* VENTES « À EXPÉDIER » (31 déc., l'ancien écran Bordereaux) : les deux puces et l'état des bordereaux sur UNE ligne. */
   :is(#z9, .vx6) .bv31 { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; margin: 0 16px 12px; & > .ven6-sous { margin: 0 !important; }
     & > .bt31 { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 8px; margin: 0; font: 400 13px/18px var(--n-police); color: var(--n-encre-2); & > b { font-weight: 600; color: var(--n-encre); } & > span::before { content: "·"; margin-right: 8px; } } }

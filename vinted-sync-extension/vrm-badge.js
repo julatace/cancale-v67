@@ -5465,7 +5465,7 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
   //    les 5 langues (scripts/audit-statut-commandes.cjs X1). Avant : « Action requise : à expédier », « En route : rien à
   //    faire »… ici, d'autres mots ailleurs dans le même panneau.
   const ETAT_VENTE = new Proxy({}, { get: (_, k) => (typeof k === 'string' && ETAT_V6[k] ? TU(ETAT_V6[k][0]) : undefined) });
-  let relectureEssais = 0;
+  let relectureEssais = 0, relectureTemps = 0;
   // 5.810 (<boite-entiere-regle>) : combien de conversations le panneau demande ; « Voir plus » en demande 100 de plus, une recherche toutes.
   let msgN = 100, msgNAvant = 0;   // (27 déc., audit) une recherche regarde TOUT ce qui est rangé (300 au plus avant), puis la liste reprend sa taille
   // 5.811 (<relire-vinted-regle>) : « Mis à jour » relit VINTED (la boîte et la cloche d'abord, puis annonces, ventes, achats), en deux temps : la page
@@ -5531,8 +5531,9 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
         // 5.410.2 : le dressing de CE compte est en relecture (budget de lecture, compte de l'onglet, une requête à la
         // fois — `retourSurVinted` du fond) ⇒ la liste est redemandée seule quand elle a eu le temps d'arriver (3 fois au
         // plus) : ses annonces redeviennent « En vente » sans geste.
-        if (r && r.ok && r.annonces && r.annonces.relecture && !LISTES && relectureEssais < 3) { relectureEssais++; setTimeout(() => { if (carte.classList.contains('on')) chargerListes(true); }, 25000); }
-        else if (r && r.ok && r.annonces && !r.annonces.relecture) relectureEssais = 0;
+        // (2 janv.) Puis toutes les 2 min tant que le panneau reste ouvert et que la liste est vieille : elle revient seule, sans geste.
+        if (r && r.ok && r.annonces && !LISTES && (r.annonces.relecture || r.annonces.relectureCode)) { const lent = relectureEssais >= 3 || !r.annonces.relecture; relectureEssais++; clearTimeout(relectureTemps); relectureTemps = setTimeout(() => { if (carte.classList.contains('on')) chargerListes(true); }, lent ? 125000 : 25000); }
+        else if (r && r.ok && r.annonces) { relectureEssais = 0; clearTimeout(relectureTemps); }
         if (LISTES) rendreListesSeules(); else if (carte.classList.contains('on')) rendre();
       });
     } catch (_) { listesEnVol = false; }
@@ -7316,9 +7317,11 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
     const n = joursDepuis5(listes && listes.annonces && listes.annonces.lu);
     return n ? TU('s_pas_revue_j', { n }) : TU('s_pas_revue');
   }
+  // (2 janv.) ce qui retient la relecture, dit (les mots du bouton « Mis à jour ») ; un autre compte ou personne ⇒ le geste.
+  const RELU_CODES5 = { 'vinted-pause': 's_relu_pause', pause: 's_relu_pause', prudence: 's_relu_prudence', budget: 's_relu_bientot', favoris: 's_relu_bientot', muet: 's_relu_bientot', partiel: 's_relu_bientot', base: 's_relu_bientot', 'secu-robot': 'rl11_verif', robot: 'rl11_verif' };
   function noteRevue5(a) {
     if (!a || !(a.statuts ? a.statuts.a_confirmer > 0 : a.aConfirmer)) return '';
-    return `<p class="note5 revue6" data-pas-revue="${a.relecture ? 'relecture' : 'geste'}">${esc(TU(a.relecture ? 's_relecture' : 's_ouvre_compte'))}</p>`;
+    return `<p class="note5 revue6" data-pas-revue="${a.relecture ? 'relecture' : a.relectureCode ? esc(a.relectureCode) : 'geste'}">${esc(TU(a.relecture ? 's_relecture' : RELU_CODES5[a.relectureCode] || 's_ouvre_compte'))}</p>`;
   }
   const IC_ANN6 = {
     republier: '<path d="M4 12a8 8 0 0 1 13.7-5.6L20 9M20 4v5h-5M20 12a8 8 0 0 1-13.7 5.6L4 15M4 20v-5h5"/>',

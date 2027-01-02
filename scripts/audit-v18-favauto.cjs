@@ -132,7 +132,7 @@ const offres = (w) => ecrits(w, /offers$/).map((v) => { try { const b = JSON.par
   await essai('E', async () => {
     // E : la langue du message — vinted.fr (acheteur de langue inconnue) ⇒ français ; jamais l'anglais par défaut pour un site français.
     const m = /const LANGUE_DOMAINE = (\(dom\) => \{[^\n]*?\});/.exec(lire('vinted-sync-extension/background.js'));
-    const LD = m ? eval(m[1]) : null;
+    const langueVendeurSue = () => 'fr', LD = m ? eval(m[1]) : null; void langueVendeurSue;
     dit(LD && LD('www.vinted.fr') === 'fr' && LD('www.vinted.be') === 'fr' && LD('') === 'fr', 'E1 vinted.fr / .be / domaine inconnu ⇒ français', m && m[1].slice(0, 80));
     const w = await monde({ offre: OFFRE5, lancer: ['n0', 'n1'] }); await tours(w, 10);
     const en = textes(w).filter((t) => /\b(?:the|you|your|thanks|thank|hello|hi|offer|item)\b/i.test(t));

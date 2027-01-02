@@ -59,6 +59,7 @@ export default {
   "liaison.couleur.marron": "braun",
   "glisser.entree": "Käufe und Verkäufe verknüpfen",
   "glisser.titre": "Käufe und Verkäufe verknüpfen",
+  "glisser.comptesReunis": "Deine {n} Konten zusammen",
   "glisser.aide": "Tippe einen Kauf an, dann den Verkauf oder die Anzeige. Du kannst ihn auch ziehen.",
   "glisser.aideChoisi": "Tippe den Verkauf oder die Anzeige an.",
   "glisser.liste": "Liste",

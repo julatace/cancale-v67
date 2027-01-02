@@ -59,6 +59,7 @@ export default {
   "liaison.couleur.marron": "marrón",
   "glisser.entree": "Vincular compras y ventas",
   "glisser.titre": "Vincular compras y ventas",
+  "glisser.comptesReunis": "Tus {n} cuentas reunidas",
   "glisser.aide": "Toca una compra y luego la venta o el anuncio que vincular. También puedes arrastrarla.",
   "glisser.aideChoisi": "Toca la venta o el anuncio que vincular.",
   "glisser.liste": "Lista",
