@@ -7783,6 +7783,7 @@ const ecouteurMessages = (msg, sender, sendResponse) => {
       carteAchats(msg, sender).then(sendResponse, () => sendResponse({ ok: false, code: 'erreur' }));
       return true;
     }
+    if (msg && msg.from === 'vrm-badge' && (msg.action === 'achatRelie' || msg.action === 'factureAchat')) { (msg.action === 'achatRelie' ? achatRelie : factureAchat)(msg, sender).then(sendResponse, () => sendResponse({ ok: false, code: 'erreur' })); return true; }   // <achat-relie-regle>
     // (31 déc., `relierpanneau`) LE tableau « Relier » du panneau : le compte de l'onglet seul ; SON « Oui », « Annuler », « Délier ».
     if (msg && msg.from === 'vrm-badge' && (msg.action === 'relierTableau' || msg.action === 'relierPoser')) { (msg.action === 'relierTableau' ? relierTableau : relierPoser)(msg, sender).then(sendResponse, () => sendResponse({ ok: false, code: 'erreur' })); return true; }
     // 5.744 : SON toucher « Relier » / « Non » sur une suggestion Kops (rangé dans l'extension, rien n'est envoyé à Vinted).
@@ -52996,6 +52997,71 @@ async function recuAchat(msg) {
   if (!Array.isArray(r)) return { ok: false, code: 'lecture' };
   return r[0] ? { ok: true, tx, article: sansBlancs(r[0].article, 160), texte: String(r[0].texte || '').slice(0, 12000), compte: sansBlancs(r[0].compte, 60), recu: r[0].recu || '', pdf: typeof r[0].pdf === 'string' && r[0].pdf.length > 100 ? r[0].pdf : '' } : { ok: false, code: 'absent' };
 }
+// <achat-relie-regle> (2 janv., Julien) L'ACHAT RELIÉ D'UN ARTICLE DU COMPTE DE L'ONGLET, même fait sur Kops, eBay ou un AUTRE de ses comptes :
+//   prix, provenance, titre, date, et s'il y a une facture (`achat_facture_tx_*`, jointe par lui) ou un reçu (`email_achat_*`). C'est la seule chose
+//   d'un autre compte que <un-compte-regle> laisse passer : elle est écrite sur SA fiche (`buyFromId` + l'instantané `buyFrom`), jamais cherchée
+//   ailleurs, jamais par ressemblance. L'article est PROUVÉ de ce compte avant toute lecture du lien. Scalaires seulement ; la pièce se lit au clic.
+// Le lien d'UN article (fonction PURE). Le plus récent des liens posés par l'extension et pas repris par l'app, sinon la vente, sinon la fiche.
+function achatRelieDe({ tx = '', item = '', fiche = null, vente = null, parNum = null, ext = null, lu = 0, uid = '' } = {}) {
+  const obj = (x) => (x && typeof x === 'object' && !Array.isArray(x) ? x : null), plein = (v) => v != null && String(v).trim() !== '';
+  const nb = (v) => { if (!plein(v)) return null; const n = Number(String(v).replace(/\s/g, '').replace(',', '.')); return Number.isFinite(n) && n >= 0 && n < 1e6 ? Math.round(n * 100) / 100 : null; };
+  let f = obj(fiche); if (f && plein(f.accountId) && String(f.accountId) !== String(uid)) f = null;   // la fiche d'un autre compte : rien
+  const o = obj(vente), L = obj(ext) || {};
+  const pend = [tx ? 'v:' + tx : '', item ? 'a:' + item : ''].filter(Boolean).map((c) => RELIER_DELTAS.entreeLienValide(c, L[c])).filter((x) => x && x.at > (Number(lu) || 0) && x.compte === String(uid)).sort((a, b) => b.at - a.at)[0] || null;
+  const dateMs = (v) => Date.parse(String(v || '')) || null;
+  if (pend && pend.op === 'relier') return { achat: pend.achat, titre: pend.achatVu.titre, date: dateMs(pend.achatVu.date), prix: null, source: 'vinted', compte: pend.achatVu.compte };
+  const e = o && plein(o.buyFromId) ? o : f && plein(f.buyFromId) ? f : null;
+  if (!e || (pend && pend.op === 'delier' && pend.achat === String(e.buyFromId))) return null;
+  const id = String(e.buyFromId).trim(), bf = obj(e.buyFrom) || {}, site = (/^(lbc|vc|ebay):/.exec(id) || [])[1];
+  // Le prix : celui de l'article (la vente d'abord, comme `fusionEntreeVente`), sinon celui de son N°, sinon celui de l'instantané. Rien ⇒ null (« — »).
+  const prix = [o && o.buyPrice, f && f.buyPrice, parNum, Number(bf.price) > 0 ? bf.price : null].map(nb).find((v) => v != null);
+  return { achat: id, titre: achatTxt(bf.title, 120), date: dateMs(bf.date), prix: prix == null ? null : prix,
+    source: e.buyFromKops || bf.via === 'kops' ? 'kops' : site === 'ebay' ? 'ebay' : site === 'lbc' ? 'leboncoin' : site === 'vc' ? 'vestiaire' : 'vinted', compte: achatTxt(bf.account, 60) };
+}
+const cleFactureAchat = (achat) => { const i = String(achat || '').replace(/[^\w-]/g, '').slice(0, 64); return i ? 'achat_facture_tx_' + i : ''; };   // src/factureAchat.js `cleFacture`
+// { ok, compte, achats: [{ …, piece: 'facture' | 'recu' | '' | null (pas su) }] } ; une lecture ratée ⇒ ok:false (« — »), jamais « pas relié ».
+async function achatRelie(msg, sender, deps = {}) {
+  const m = /^(a|v):(\d{4,20})$/.exec(String((msg && msg.cle) || '')); if (!m) return { ok: false, code: 'entree' };
+  const s = await loadSession().catch(() => null); if (!(s && s.user_id && !s.mort)) return { ok: false, code: 'connexion' };
+  const uid = await (deps.compteIci || relierCompteIci)(sender); if (!uid) return { ok: true, compte: null, achats: [] };
+  const KO = { ok: false, code: 'lecture' }, PAS = { ok: false, code: 'pas-du-compte' }, lire = (q) => sbGet(q).catch(() => null);
+  const dans = async (type, champ, o) => { const r = await lire(`app_data?id=eq.harvest_${uid}_${type}&data->payload->${champ}=cs.${encodeURIComponent(JSON.stringify([o]))}&select=id`); return Array.isArray(r) ? r.length > 0 : null; };
+  let tx = '', items = [];
+  if (m[1] === 'v') {
+    tx = m[2];
+    const t = await lire(`app_data?id=eq.harvest_${uid}_txn_${tx}&select=cote:data->payload->transaction->>user_side,item:meta->>item_id,lot:data->payload->transaction->>is_bundle,arts:data->payload->transaction->order->items`);
+    if (!Array.isArray(t)) return KO;
+    const r = t[0] || {}; if (r.cote && r.cote !== 'seller') return PAS;
+    if (!r.cote) { const v = await dans('orders_sold', 'my_orders', { transaction_id: Number(tx) }); if (v === null) return KO; if (!v) return PAS; }
+    const arts = (Array.isArray(r.arts) ? r.arts : []).map((x) => String((x && x.id) || '')).filter((x) => /^\d{4,20}$/.test(x));
+    items = arts.length > 1 ? [...new Set(arts)].slice(0, 20) : r.lot !== 'true' && /^\d{4,20}$/.test(String(r.item || '')) ? [String(r.item)] : [];
+  } else items = [m[2]];
+  const [M, X] = await Promise.all([lire(`app_data?id=eq.main&select=lu:data->${RELIER_DELTAS.CLE_LIENS_LU}${tx ? `,v:data->vinted_sale_overrides->"${tx}"` : ''}${items.map((id, i) => `,f${i}:data->vinted_annonce_numeros->"${id}"`).join('')}`), lire(`app_data?id=eq.${RELIER_DELTAS.LIGNE_LIENS_EXT}&select=l:data->l`)]);
+  if (!Array.isArray(M) || !M[0] || !Array.isArray(X)) return KO;
+  const fiches = items.map((_, i) => M[0]['f' + i] || null);
+  if (m[1] === 'a' && !(fiches[0] && String(fiches[0].accountId || '') === uid)) { if (fiches[0] && fiches[0].accountId) return PAS; const v = await dans('listings', 'items', { id: Number(m[2]) }); if (v === null) return KO; if (!v) return PAS; }
+  const base = { uid, ext: (X[0] && X[0].l) || {}, lu: M[0].lu }, cibles = items.length > 1 ? [{ tx }, ...items.map((item, i) => ({ item, fiche: fiches[i] }))] : [{ tx, item: items[0] || '', fiche: fiches[0] || null }];
+  const L = [], vus = new Set();
+  for (const c of cibles) {
+    const x = { ...base, ...c, vente: c.tx ? M[0].v : null }; let a = achatRelieDe(x); if (!a || vus.has(a.achat)) continue;
+    const num = String((c.fiche && c.fiche.numero) || (x.vente && x.vente.numero) || '').trim();
+    if (a.prix == null && /^[A-Za-z0-9]{1,12}$/.test(num)) { const p = await lire(`app_data?id=eq.main&select=p:data->vinted_buyprice_by_num->"${num}"`); if (!Array.isArray(p)) return KO; a = achatRelieDe({ ...x, parNum: p[0] && p[0].p }); }
+    vus.add(a.achat); L.push(a);
+  }
+  if (L.length) {
+    const [F, R] = await Promise.all([lire(`app_data?id=in.(${L.map((a) => cleFactureAchat(a.achat)).join(',')})&select=id,type:data->>type,ote:data->>supprime`), recusDesAchats([{ achats: L.map((a) => ({ tx: a.achat })) }]).catch(() => null)]);
+    for (const a of L) a.piece = Array.isArray(F) && F.some((x) => x && x.id === cleFactureAchat(a.achat) && x.ote !== 'true' && (x.type === 'pdf' || x.type === 'image')) ? 'facture' : R && R.has(a.achat) ? 'recu' : Array.isArray(F) && R ? '' : null;
+  }
+  return { ok: true, compte: uid, achats: L };
+}
+// LA FACTURE qu'il a jointe à cet achat (src/FactureAchat.jsx), lue par son identifiant, au clic.
+async function factureAchat(msg) {
+  const s = await loadSession().catch(() => null); if (!(s && s.user_id && !s.mort)) return { ok: false, code: 'connexion' };
+  const achat = String((msg && msg.tx) || ''); if (!/^(?:(?:lbc|vc|ebay):)?[\w-]{1,40}$/.test(achat)) return { ok: false, code: 'entree' };
+  const r = await sbGet(`app_data?id=eq.${cleFactureAchat(achat)}&select=b64:data->>b64`).catch(() => null); if (!Array.isArray(r)) return { ok: false, code: 'lecture' };
+  const b = /^data:(application\/pdf|image\/(?:jpeg|png|webp));base64,([A-Za-z0-9+/=\s]+)$/.exec(String((r[0] && r[0].b64) || '')); return b ? { ok: true, tx: achat, mime: b[1], pdf: b[2] } : { ok: false, code: 'absent' };
+}
+// </achat-relie-regle>
 // 5.813 (27 déc., Julien : « on doit voir les bordereaux de retour, sur les achats à retourner ») <retours-achat-panneau> : chaque achat EN RETOUR reçoit
 //   SA date limite et SON bordereau, par IDENTITÉ seulement — le n° de transaction (bordereau reçu par e-mail, PDF lu sur Kops, PDF ouvert sur Vinted),
 //   ou SA conversation (l'avis « Retourne ta commande »), jamais le titre. Scalaires seulement ; le PDF se lit au moment d'imprimer. Lecture ratée ⇒

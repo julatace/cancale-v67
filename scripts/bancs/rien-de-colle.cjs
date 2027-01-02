@@ -6,12 +6,12 @@ require('./_porte-banc.cjs');
 const fs = require('fs'), path = require('path'), P = require('./design-passe.cjs'), { fabriquer } = require('./_base-volume.cjs');
 const G = fs.readFileSync(path.join(__dirname, 'graphes.cjs'), 'utf8'), base = new Function('fabriquer', G.slice(G.indexOf('function base(neuf)'), G.indexOf('const lire = (pg)')) + '\nreturn base;')(fabriquer);
 const ONGLETS = (process.env.ONGLETS || 'accueil,vinted_annonces,ventes,achats,messages,favoris,stock,argent,dashboard,compta,colis,ebay,settings').split(',');
-let ko = 0; const dit = (c, m, d) => { if (!c) ko++; console.log(`  ${c ? '✅' : '❌'} ${m}${c ? '' : ' — ' + JSON.stringify(d).slice(0, 400)}`); };
+let ko = 0; const dit = (c, m, d) => { if (!c) ko++; console.log(`  ${c ? '✅' : '❌'} ${m}${c ? '' : ' — ' + String(JSON.stringify(d)).slice(0, 400)}`); };
 (async () => {
   await new Promise((r) => P.srv.listen(P.PORT, r));
   const nav = await P.chromium.launch({ executablePath: '/opt/pw-browsers/chromium', args: ['--use-angle=swiftshader', '--no-sandbox', '--no-proxy-server'] });
   for (const W of (process.env.LARGEURS || '1512,390').split(',').map(Number)) {
-    const { ctx, pg } = await P.ouvrir(nav, { W, sombre: true, b: base(false), url: '/?tab=' + ONGLETS[0], ls: { vrm_configuration: JSON.stringify({ etat: 'fait', at: '2026-11-09T10:00:00Z', v: 1 }), vrm_design_v2: '1', vrm_banc_dom_ancien: '0' } });
+    const { ctx, pg } = await P.ouvrir(nav, { W, sombre: true, b: base(false), url: '/?tab=' + ONGLETS[0], ls: { vrm_je_vends: JSON.stringify({ choix: 'auto', vu: 'banc' }), vrm_design_v2: '1', vrm_banc_dom_ancien: '0' } });
     await pg.setViewportSize({ width: W, height: W > 600 ? 900 : 844 });
     for (const o of ONGLETS) {
       await pg.goto(`http://localhost:${P.PORT}/?tab=${o}`, { waitUntil: 'domcontentloaded' }); await P.pret(pg); await pg.waitForTimeout(1800);

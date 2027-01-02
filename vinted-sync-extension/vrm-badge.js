@@ -7098,7 +7098,7 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
     try { brancherOffreAch(R); } catch (_) {}   // 5.474
     try { const dv = depotVue(); if (dv) dv.lier(R); } catch (_) {}   // 5.429
     try { const pv = publierVue(); if (pv) pv.lier(R); } catch (_) {}   // 5.656
-    try { if (globalThis.VRM_RELIER && !LISTES) globalThis.VRM_RELIER.lier(R, { onglet: ongletListe }); } catch (_) {}   // (31 déc.) `relierpanneau`
+    try { if (globalThis.VRM_RELIER && !LISTES) globalThis.VRM_RELIER.lier(R, { onglet: ongletListe, piece: ouvrirPiece9 }); } catch (_) {}   // (31 déc.) `relierpanneau`
     try { if (ongletListe === 'regleoffres' && offresVue9()) offresVue9().lier(R); if (ongletListe === 'publier' && vracVue()) vracVue().lier(R); if (ongletListe === 'parrainage' && parrainageVue()) parrainageVue().lier(R); if (ongletListe === 'cloud' && cloudVue9()) cloudVue9().lier(R); if (ongletListe === 'parametres' && parSous === 'filigrane' && filigraneVue9()) filigraneVue9().lier(R); if (PAGES9.includes(ongletListe)) brancherPages9(R); } catch (e) { try { console.warn('[VRM] page', e); } catch (_) {} }   // (26 déc.)
     R.querySelectorAll('[data-repub-direct-b]').forEach((b) => b.addEventListener('click', () => republierDirect6([b.getAttribute('data-repub-direct-b')])));   // 5.429
     try { brancherModif6(R); } catch (_) {}
@@ -11187,7 +11187,7 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
   const lienAc9 = (a) => (a.tx ? `${VINTED_ICI}/transactions/${encodeURIComponent(a.tx)}` : '');
   // Le reçu, tel que l'e-mail de Vinted l'écrit : le montant payé et ses lignes, l'article, la date, le n° de transaction. Rien n'est calculé.
   function ecrireRecu9(w, r) {
-    if (r.pdf) { try { const o = Uint8Array.from(atob(r.pdf), (c) => c.charCodeAt(0)); w.location.href = URL.createObjectURL(new Blob([o], { type: 'application/pdf' })); return; } catch (_) { /* le texte ci-dessous */ } }
+    if (r.pdf) { try { const o = Uint8Array.from(atob(r.pdf), (c) => c.charCodeAt(0)); w.location.href = URL.createObjectURL(new Blob([o], { type: r.mime || 'application/pdf' })); return; } catch (_) { /* le texte ci-dessous */ } }
     const D = w.document, E = (t, txt, css) => { const n = D.createElement(t); if (txt != null) n.textContent = txt; if (css) n.style.cssText = css; return n; };
     D.title = `${TU('ac9_recu_t')} · ${r.article || r.tx}`;
     D.body.replaceChildren(); D.body.style.cssText = "margin:0;background:#fff;color:#111;font:15px/22px system-ui,-apple-system,'Segoe UI',sans-serif";
@@ -11445,15 +11445,16 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
     return `<div class="ac9-kops" data-kops-bloc="oui"><h3 class="ac9-h">Kops</h3>${tete}${seuls}</div>`;
   }
   // SON toucher « Relier » / « Non » : rangé par le fond (`achatsLier`), puis la liste est relue.
+  // Le reçu (`recuAchat`) ou la facture jointe (`factureAchat`) de CET achat : la fenêtre s'ouvre DANS le geste (sinon le navigateur la bloque), puis se remplit.
+  function ouvrirPiece9(b, action, tx) {
+    let w = null; try { w = window.open('', '_blank'); } catch (_) { w = null; }
+    b.disabled = true;
+    const rate = () => { b.disabled = false; b.textContent = TU('ac9_recu_ko'); try { if (w) w.close(); } catch (_) {} };
+    try { chrome.runtime.sendMessage({ from: LISTES ? 'cancale-popup' : 'vrm-badge', action, tx }, (r) => { void chrome.runtime.lastError; if (!r || !r.ok || !w) return rate(); b.disabled = false; ecrireRecu9(w, r); }); } catch (_) { rate(); }
+  }
   function brancherAchatsLier(R) {
     if (!R) return;
-    R.querySelectorAll('[data-achat-recu]').forEach((b) => b.addEventListener('click', () => {
-      // La fenêtre s'ouvre DANS le geste (sinon le navigateur la bloque), puis se remplit.
-      let w = null; try { w = window.open('', '_blank'); } catch (_) { w = null; }
-      b.disabled = true;
-      const rate = () => { b.disabled = false; b.textContent = TU('ac9_recu_ko'); try { if (w) w.close(); } catch (_) {} };
-      try { chrome.runtime.sendMessage({ from: LISTES ? 'cancale-popup' : 'vrm-badge', action: 'recuAchat', tx: b.getAttribute('data-achat-recu') }, (r) => { void chrome.runtime.lastError; if (!r || !r.ok || !w) return rate(); b.disabled = false; ecrireRecu9(w, r); }); } catch (_) { rate(); }
-    }));
+    R.querySelectorAll('[data-achat-recu]').forEach((b) => b.addEventListener('click', () => ouvrirPiece9(b, 'recuAchat', b.getAttribute('data-achat-recu'))));
     R.querySelectorAll('[data-achats-lier]').forEach((b) => b.addEventListener('click', (ev) => {
       ev.preventDefault(); ev.stopPropagation();
       const decision = b.getAttribute('data-achats-lier'), kops = b.getAttribute('data-kops') || '', tx = b.getAttribute('data-tx') || '';
