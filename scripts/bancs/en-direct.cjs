@@ -114,6 +114,7 @@ const lire = (pg) => pg.evaluate(() => {
           dit(l.touche && l.r.h >= 44 && !l.surTitre && !l.sur && l.large <= 0 && (!l.titre || !l.titre.coupe), 'S3 à sa place : 44 px, rien de recouvert ni coupé', l);
           if (!c.pres && !tel) { dit((c.geste ? [c.geste] : []).join() === t.g.join() && t.tout <= 1, c.geste ? 'S4 UN bouton, le bon' : 'S4 aucun bouton quand ça repart seul', t); dit(t.taches === '1' && !t.carte, 'S5 une seule voix : ni « Tâches », ni la carte d’Aujourd’hui', t); if (t.rg) dit(t.rg.h >= 44 && t.rg.x >= t.ra.r, 'S4b à côté, 44 px', t); }
           else dit(t.g.length === 0, 'S4 un autre ordinateur la mène : aucun bouton qui ne ferait rien', t);
+          if (!vu) { await ctx.close(); continue; } // sans pastille, rien à ouvrir : les rouges ci-dessus le disent
           await pg.locator('[data-activite]').filter({ visible: true }).first().click();
           const f = await attendreQue(pg, () => { const x = document.querySelector('[data-activite-feuille]'), y = x && x.querySelector('[data-act-ligne="republier"]'); return y ? { t: y.innerText.replace(/\s+/g, ' '), g: [...y.querySelectorAll('[data-act-geste]')].map((b) => b.getAttribute('data-act-geste')), masque: !!y.querySelector('[data-act-masquer]'), pas: y.querySelector('[data-act-pas]') && y.querySelector('[data-act-pas]').textContent } : null; });
           await attendre(900); await B.photo(pg, `serie-feuille-${q}-${ec}-${forme}-${TON}`);
