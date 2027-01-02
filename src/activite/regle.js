@@ -49,12 +49,20 @@ export function activite(F, maintenant = Date.now()) {
       poser({ ...base, sorte: 'favoris', fait: n(f.fait), total: n(f.total), uid: str(f.uid), num: '', prochain: attend ? n(f.prochain) : 0,
         etat: f.verification ? 'verification' : f.pause || n(f.vintedJusqua) > maintenant ? 'pause' : attend ? 'prochain' : 'cours' });
     }
+    // (2 janv. 2027, Julien : « on ne sait pas du tout quand est-ce que ça part ») les favoris AUTOMATIQUES de ce navigateur (`agentFavoris`,
+    //   la même avance que la barre de Favoris) : le prochain et son heure, envoyés / total. En veille, éteint ou à l'arrêt ⇒ rien ne tourne.
+    for (const x of (!(f && f.actif) && Array.isArray(p.agentFavoris) ? p.agentFavoris : [])) {
+      const v = x && x.avance, q = v && v.prochain && n(v.prochain.at), ralentit = v && v.etat === 'arret' && v.code === 'vinted' && n(v.jusqua) > maintenant;
+      if (!v || [...par.values()].some((y) => y.sorte === 'favoris' && y.uid === str(x.uid)) || !(ralentit || (v.etat === 'marche' && ['prochain', 'tri'].includes(v.code)))) continue;
+      const k = 'favoris|' + nav0 + '|' + str(x.uid), quand = n(v.jusqua) > maintenant ? n(v.jusqua) : q > maintenant ? q : 0;
+      par.set(k, { ...base, sorte: 'favoris', fait: n(v.envoyes), total: n(v.total), uid: str(x.uid), num: '', prochain: ralentit ? 0 : quand, etat: ralentit ? 'pause' : quand ? 'prochain' : 'cours' });
+    }
     const r = p.robot;
     if (r && frais(r.at) && /^m_cours(_|$)/.test(str(r.cle))) poser({ ...base, sorte: sorteDe(r.s), fait: 0, total: 0, uid: '', num: str(r.n), prochain: 0, etat: 'cours' });
     // Une commande prise, sans autre nouvelle de ce navigateur : un geste est en cours, sa sorte n'est pas publiée.
     if (p.enCours && par.size === avant && ![...par.values()].some((x) => x.nav0 === nav0)) poser({ ...base, sorte: 'autre', fait: 0, total: 0, uid: '', num: '', prochain: 0, etat: 'cours' });
   }
-  const actions = [...par.values()].map(({ nav0, ...x }) => ({ cle: x.sorte + ':' + nav0, ...x, fait: x.total ? Math.min(x.fait, x.total) : x.fait }))
+  const actions = [...par.values()].map(({ nav0, ...x }) => ({ cle: x.sorte + ':' + nav0 + (x.sorte === 'favoris' && x.uid ? ':' + x.uid : ''), ...x, fait: x.total ? Math.min(x.fait, x.total) : x.fait }))
     .sort((x, y) => RANG[x.etat] - RANG[y.etat] || Number(y.ici) - Number(x.ici) || y.total - x.total);
   if (actions.length) return { code: 'cours', actions };
   if (F.presences === undefined) return { code: 'lecture', actions };

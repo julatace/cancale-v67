@@ -1,7 +1,7 @@
 // ── src/favorisPilote/EnvoiAuto.jsx — « ENVOI AUTOMATIQUE » ET SON SUIVI (1er janv. 2027) ──
 // Julien : « que l'on puisse activer l'envoi des messages aux favoris automatique depuis l'application VRM et qu'on puisse avoir un vrai suivi ».
 // L'interrupteur pilote le réglage EXISTANT du serveur (`auto_regler` / `auto_stop`, le même que le panneau de l'extension) : aucun second
-// moteur, aucun plafond changé. Allumer demande toujours ; éteindre est immédiat, même sans extension. Le suivi : ./suivi.js.
+// moteur, aucun plafond changé. (2 janv.) Un toucher suffit, dans les deux sens : la phrase dessous dit ce qui part ; éteindre marche même sans extension. Le suivi : ./suivi.js.
 import React from 'react';
 import { tr, localeCourante, nombre } from '../i18n/index.js';
 import { Interrupteur } from '../natif/Interrupteur.jsx';
@@ -49,11 +49,11 @@ export function ListeSuivi({ cle: k, suivi }) {
   </div>;
 }
 
-// L'interrupteur seul (la ligne du téléphone et la carte). `auto` : { actif (null = pas su), lecture, porte, vol, erreur, reglages, basculer }.
+// L'interrupteur seul (la ligne du téléphone et la carte). `auto` : { actif (null = pas su), lecture, porte, erreur, parHeure, parJour, basculer }.
 export function BoutonAuto({ auto }) {
-  const ferme = auto.actif === null || auto.vol || (!auto.actif && !!auto.porte);
+  const ferme = auto.actif === null || (!auto.actif && !!auto.porte);
   return <span className="eva-bouton"><Interrupteur element="bouton" actif={auto.actif === null ? undefined : auto.actif} indisponible={ferme} onChange={(v) => auto.basculer(v)} libelle={tr('eva.titre')}
-    attrs={{ 'data-eva-bouton': auto.actif === null ? 'passu' : auto.actif ? 'oui' : 'non', 'data-eva-permis': ferme ? 'non' : 'oui', 'aria-busy': auto.vol ? 'true' : undefined }}/></span>;
+    attrs={{ 'data-eva-bouton': auto.actif === null ? 'passu' : auto.actif ? 'oui' : 'non', 'data-eva-permis': ferme ? 'non' : 'oui'}}/></span>;
 }
 
 export default function EnvoiAuto({ auto, suivi, avance = null, robot = null, maintenant, onReprendre, ouvert = '', sansTitre = false, sansRaison = false, compte = '', children = null }) {
