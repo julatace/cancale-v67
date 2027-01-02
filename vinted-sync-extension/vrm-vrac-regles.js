@@ -498,6 +498,11 @@ var __VRM_VRAC_REGLES = (() => {
     return { lu: true, mesures: mes, champs: out };
   }
 
+  // src/filigraneRegle.js
+  var CHOIX_FILIGRANE = Object.freeze(["avec", "sans"]);
+  var SORTES_FILIGRANE = Object.freeze(["reco", "visible"]);
+  var VISIBLE_PAR_SITE = Object.freeze({ vinted: true, ebay: false, leboncoin: false, vestiaire: false });
+
   // src/depot/regles.js
   var COLIS_DEPOT = Object.freeze({ petit: 1, moyen: 2, grand: 3 });
   var ETATS_DEPOT = Object.freeze(["Neuf avec étiquette", "Neuf sans étiquette", "Très bon état", "Bon état", "Satisfaisant"]);

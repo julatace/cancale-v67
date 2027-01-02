@@ -34,7 +34,7 @@ export function visibleVoulu({ general = false, exception = null } = {}) {
 }
 // Ce que l'extension de ce navigateur sait faire du filigrane visible de CET article.
 //   `pose`    : extSait('filigranevisible') — elle le pose (5.824.0) ;
-//   `parArticle` : elle lit l'exception d'un article (capacité 'filigranearticle', pas encore publiée).
+//   `parArticle` : elle lit l'exception d'un article (capacité 'filigranearticle', 5.827.0).
 // Rend '' (rien ne s'y oppose) ou la raison : 'ext-pose' (trop ancienne : elle enverrait SANS lui) · 'ext-article' (elle ignorerait
 // l'exception) · 'vide' (« avec » demandé, mais ni texte ni logo réglés pour ce compte).
 export function refusVisible({ general = false, montrable = general, exception = null, pose = 'ok', parArticle = false } = {}) {
