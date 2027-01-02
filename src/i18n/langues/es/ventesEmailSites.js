@@ -29,7 +29,7 @@ export default {
   "gve.etape": "Paso {n}",
   "gve.icloud.1": "icloud.com/mail → ⚙︎ → Ajustes → Reglas → Añadir una regla",
   "gve.icloud.2": "«Es de» contiene «{mot}» → «Reenviar a» tu dirección VRM",
-  "gve.icloud.3": "Repítela con «{mot1}» y luego «{mot2}»",
+  "gve.icloud.3": "Repítela con «{mot1}»",
   "gve.gmail.1": "⚙︎ → Reenvío y correo POP/IMAP → añade tu dirección VRM",
   "gve.gmail.2": "Pega en Gmail el código que aparece en VRM (E-mails)",
   "gve.gmail.3": "Filtros → Crear un filtro → «De»: pega el filtro → Reenviar",
