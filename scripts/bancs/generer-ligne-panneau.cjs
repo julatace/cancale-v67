@@ -81,7 +81,7 @@ async function ouvrir(nav, { scheme = 'light', largeur = 1512, hauteur = 900, mo
           if (msg.action === 'etat') rep = copie(window.__etat || e);
           else if (msg.action === 'carteListes') rep = copie(L);
           else if (msg.action === 'capteLot') rep = { ok: true, lot: null };
-          else if ((msg.action === 'bordereauCarte' || msg.action === 'bordereauxUnPdf')) rep = { ok: true, pdfs: (msg.txs || []).map((tx) => ({ tx, b64: 'JVBERi0xLjQKJcOkw7zDtsOfCjEgMCBvYmoKPDwvVHlwZS9DYXRhbG9nPj4KZW5kb2JqCnRyYWlsZXIKPDwvUm9vdCAxIDAgUj4+CiUlRU9GCg==' })), manque: [], passu: [] };
+          else if ((msg.action === 'bordereauCarte' || msg.action === 'imprimerOuvrir')) rep = { ok: true, pdfs: (msg.txs || []).map((tx) => ({ tx, b64: 'JVBERi0xLjQKJcOkw7zDtsOfCjEgMCBvYmoKPDwvVHlwZS9DYXRhbG9nPj4KZW5kb2JqCnRyYWlsZXIKPDwvUm9vdCAxIDAgUj4+CiUlRU9GCg==' })), manque: [], passu: [] };
           else if (msg.action === 'bordereauxCommander') rep = msg.confirme === true ? { ok: true, acceptes: (msg.txs || []).map((tx) => ({ tx, etape: 'file' })), refus: [] } : { ok: false, raison: 'non' };
           else if (msg.action === 'favorisCarte' && msg.quoi === 'apercu') rep = { ok: true, uid: '111', apercu: copie(ap) };
           else if (msg.action === 'favorisCarte' && msg.quoi === 'lancer') rep = window.__refusLancer ? copie(window.__refusLancer) : msg.confirme === true ? { ok: true } : { ok: false };

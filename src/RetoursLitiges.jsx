@@ -305,17 +305,18 @@ export function CarteRenvoyer({ c, onImprimer, onPreparer = null, onDepose = nul
     // commande) ; sinon « Voir sur Vinted », un lien discret.
     v: c.vinted ? (f) => <LienBouton key="v" href={c.vinted} icone={IC.externe} forme={f} attrs={{ 'data-retour-vinted': c.tx || c.conv || '' }}>{tr(aDeposer && !c.pdf && !(c.sansPdf && c.sansPdf.raison === 'outil-pas-recupere') && !(c.sansPdf && c.sansPdf.raison === 'contredit') ? 'rt.a.telecharger' : 'rt.a.voirVinted')}</LienBouton> : null,
     o: !c.pdf && c.sansPdf && c.sansPdf.raison === 'outil-pas-recupere' && c.sansPdf.lien ? (f) => <LienBouton key="o" href={c.sansPdf.lien} icone={IC.externe} forme={f} attrs={{ 'data-retour-outil-lien': c.tx || '' }}>{tr('retourAF.ouvrirDans', { o: c.via === 'souk' ? 'Souk' : 'Kops' })}</LienBouton> : null,
-    i: c.pdf && aDeposer ? (f) => <Imprimer key="i" c={c} onImprimer={onImprimer} onPreparer={onPreparer} forme={f} onEtat={setEtatImpr}/> : null,
+    // (2 janv. 2027) Parti (prouvé, ou SON « C'est déjà parti ») ⇒ plus aucune demande d'imprimer.
+    i: c.pdf && c.etape === 'a-deposer' ? (f) => <Imprimer key="i" c={c} onImprimer={onImprimer} onPreparer={onPreparer} forme={f} onEtat={setEtatImpr}/> : null,
     // « Déposé » : SON geste tant qu'aucun fait du transporteur n'est lu ; un fait lu le remplace.
-    d: onDepose && aDeposer && !c.faits && (c.pdf || c.depose) ? (f) => (
+    d: onDepose && aDeposer && !c.faits ? (f) => (
       <span key="d" className={'n-bouton-bloc vrm-rt-geste is-' + f}>
-        <button type="button" className="n-bouton n-action vrm-renv-depose" data-n-variante={VARIANTE[f] || 'teinte'} aria-pressed={c.depose ? 'true' : 'false'} data-retour-depose={c.cle} onClick={() => onDepose(c.cle)}>
-          {f !== 'lien' || c.depose ? <span className="n-bouton-icone" aria-hidden="true">{IC.depose}</span> : null}<span className="n-bouton-libelle">{tr('rt.a.depose')}</span>
+        <button type="button" className="n-bouton n-action vrm-renv-depose" data-n-variante={VARIANTE[f] || 'teinte'} aria-pressed={c.depose ? 'true' : 'false'} data-retour-depose={c.cle} onClick={() => onDepose(c.cle, c)}>
+          {f !== 'lien' && !c.depose ? <span className="n-bouton-icone" aria-hidden="true">{IC.depose}</span> : null}<span className="n-bouton-libelle">{tr(c.depose ? 'rt.a.partiAnnuler' : 'rt.a.parti')}</span>
         </button>
       </span>) : null,
     s: suivre && c.etape !== 'a-deposer' ? (f) => <LienBouton key="s" href={suivre} icone={IC.suivre} forme={f} attrs={{ 'data-retour-suivre': suivre }}>{tr('rt.a.suivre')}</LienBouton> : null,
   };
-  const ordre = aDeposer && depasse ? 'vid' : c.etape === 'a-deposer' ? 'iodv' : c.etape === 'depose' ? 'sdiv' : 'sv';
+  const ordre = aDeposer && depasse ? 'vid' : c.etape === 'a-deposer' ? 'iodv' : c.etape === 'depose' ? 'sdv' : 'sv';
   // Le bouton plein n'est QUE pour un vrai geste (imprimer, ouvrir le bordereau dans l'outil, le télécharger) ; « Voir sur Vinted » reste un lien.
   const vraiGeste = (k) => k === 'i' || k === 'o' || k === 'd' || k === 's' || (k === 'v' && aDeposer && !c.pdf && !(c.sansPdf && (c.sansPdf.raison === 'outil-pas-recupere' || c.sansPdf.raison === 'contredit')));
   const gestes = [...ordre].filter((k) => G[k]).map((k, n) => G[k](n === 0 && vraiGeste(k) ? (principal ? 'plein' : 'contour') : 'lien'));

@@ -24,6 +24,18 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     it: ['Classifica: un podio e medaglie', 'I primi tre sul loro gradino, gli altri in elenco.'],
     de: ['Rangliste: ein Podest und Medaillen', 'Die ersten drei auf ihren Stufen, der Rest als Liste.'],
   },
+  'achat-confirmer-vrai': {
+    en: ['Everything is fine: VRM confirms the purchase', 'The extension does it on Vinted, then checks the order.'],
+    es: ['Todo está bien: VRM confirma la compra', 'La extensión lo hace en Vinted y relee la compra.'],
+    it: ['È tutto a posto: VRM conferma l’acquisto', 'L’estensione lo fa su Vinted, poi rilegge l’acquisto.'],
+    de: ['Alles in Ordnung: VRM bestätigt den Kauf', 'Die Erweiterung macht es auf Vinted und prüft nach.'],
+  },
+  'retour-deja-parti': {
+    en: ['Return already sent: no more label request', 'Seen by the carrier, or your tap on “Already sent”.'],
+    es: ['Devolución ya enviada: no se pide etiqueta', 'Visto en el transportista, o tu toque en «Ya enviado».'],
+    it: ['Reso già spedito: niente più etichetta', 'Visto dal corriere, o il tuo tocco su «Già spedito».'],
+    de: ['Rücksendung schon weg: kein Etikett mehr', 'Beim Versanddienst gesehen, oder dein Tipp „Schon weg“.'],
+  },
   'ecran-stable': {
     en: ['The screen no longer moves while loading', 'Every box keeps its place, only the figures arrive.'],
     es: ['La pantalla ya no se mueve al cargar', 'Cada casilla mantiene su lugar, solo llegan las cifras.'],

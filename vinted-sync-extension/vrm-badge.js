@@ -6584,7 +6584,7 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
     if (p.etat === 'attente') {
       const dec = progDecale6 && progDecale6.id === p.id ? progDecale6 : null;
       const decH = dec ? `<div class="rg6" data-prog-decaler-form="${id}"><label><span><b>${esc(TU('g6_prog_heure'))}</b></span><input type="datetime-local" class="prix6 heure6" data-prog-decaler-at="${id}" value="${esc(dec.at)}" min="${esc(valeurLocale6(Date.now() + PROG_AVANCE_MIN))}" max="${esc(valeurLocale6(Date.now() + PROG_AVANCE_MAX))}" aria-label="${esc(TU('g6_prog_heure'))}"></label></div>${dec.conf ? `<div class="conf5" role="alertdialog" data-prog-decaler-conf="${id}"><p>${esc(TU('g6_prog_decaler_q', { quand: quandProg6(atDe6(dec.at)) }))}</p><div class="outils"><button type="button" class="vu-btn" data-prog-decaler-non>${esc(TU('ra_annuler'))}</button><button type="button" class="vu-btn vu-plein" data-prog-decaler-oui="${id}"${dis}>${esc(TU('g6_prog_decaler'))}</button></div></div>` : `<div class="pied6"><button type="button" class="vu-btn" data-prog-decaler-non>${esc(TU('ra_annuler'))}</button><button type="button" class="vu-btn vu-plein" data-prog-decaler-ok="${id}"${dis}>${esc(TU('g6_prog_decaler'))}</button></div>`}` : '';
-      return `<div class="prog6-c" data-atelier-prog="attente" data-prog-id="${id}" data-atelier-prog-at="${esc(String(p.at))}"><div class="rg6"><span><b data-atelier-prog-phrase>${esc(n === 1 ? TU('g6_prog_attente_un', { p: pairesTxt6(1), quand: quandProg6(p.at) }) : TU('g6_prog_attente', { p: pairesTxt6(n), quand: quandProg6(p.at), e: espaceTxt6(e) }))}</b></span></div>${dec ? decH : `<div class="pied6"><button type="button" class="vu-btn" data-prog-decaler="${id}"${dis}>${esc(TU('g6_prog_decaler'))}</button><button type="button" class="vu-btn" data-atelier-prog-annuler="${id}"${dis}>${esc(TU('g6_prog_annuler'))}</button></div>`}</div>`;
+      return `<div class="prog6-c" data-atelier-prog="attente" data-prog-id="${id}" data-atelier-prog-at="${esc(String(p.at))}"><div class="rg6"><span><b data-atelier-prog-phrase>${esc(n === 1 ? TU('g6_prog_attente_un', { p: pairesTxt6(1), quand: quandProg6(p.at) }) : TU('g6_prog_attente', { p: pairesTxt6(n), quand: quandProg6(p.at), e: espaceTxt6(e) }))}</b>${p.attend && Number(p.attend.jusqua) > Date.now() ? `<small data-prog-attend="${esc(p.attend.code)}">${esc(TU(p.attend.code === 'en-cours' ? 'g6_prog_at_en_cours' : 'g6_prog_at_onglet', { h: heureFl(Number(p.attend.jusqua)) }))}</small>` : ''}</span></div>${dec ? decH : `<div class="pied6"><button type="button" class="vu-btn" data-prog-decaler="${id}"${dis}>${esc(TU('g6_prog_decaler'))}</button><button type="button" class="vu-btn" data-atelier-prog-annuler="${id}"${dis}>${esc(TU('g6_prog_annuler'))}</button></div>`}</div>`;
     }
     if (p.etat === 'pas-partie') {
       const code = ['ferme', 'onglet', 'compte', 'en-cours', 'stockage', 'pause', 'offre'].includes(p.code) ? p.code.replace('-', '_') : 'ferme';
@@ -7627,11 +7627,12 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
   // ══ 5.410.2 — LE BORDEREAU ET LE LIVREUR DE CHAQUE VENTE (Julien, 20 nov. : « quand j'ai fait une vente, on doit (récit : historique)
   const venSel = new Set();
   let impEtat = null, impEnVol = false;
-  // 5.813 (audit du panneau) CE QUI A DÉJÀ ÉTÉ IMPRIMÉ (noté par le fond, sur CET ordinateur) : range seulement — au-delà de 10 prêts, « Imprimer »
+  // 5.813 (audit du panneau) CE QUI A DÉJÀ ÉTÉ IMPRIMÉ (noté par le fond, sur CET ordinateur) : range seulement — au-delà de 20 prêts, « Imprimer »
   //    prend d'abord ceux qui ne l'ont pas été. Un bordereau imprimé reste montré, compté et imprimable.
   let dejaImp9 = {};
   try { chrome.storage.local.get('vrmBordImprimes', (g) => { void chrome.runtime.lastError; dejaImp9 = (g && g.vrmBordImprimes) || {}; }); chrome.storage.onChanged.addListener((ch, z) => { if (z === 'local' && ch.vrmBordImprimes) dejaImp9 = ch.vrmBordImprimes.newValue || {}; }); } catch (_) {}
-  const lotImp9 = (l) => { if (l.length <= 10) return l; const t = (x) => Number(dejaImp9[String(x.tx)]) || 0, neufs = l.filter((x) => !t(x)); return (neufs.length ? neufs : l.slice().sort((a, b) => t(a) - t(b))).slice(0, 10); };
+  //    20 = BORDEREAU_CARTE_MAX du fond.
+  const lotImp9 = (l) => { if (l.length <= 20) return l; const t = (x) => Number(dejaImp9[String(x.tx)]) || 0, neufs = l.filter((x) => !t(x)); return (neufs.length ? neufs : l.slice().sort((a, b) => t(a) - t(b))).slice(0, 20); };
   const imprimable = (x) => !!(x && listes && listes.plateforme === 'vinted' && x.etat === 'a_expedier' && !x.depose && x.bordereau === true && /^\d{1,20}$/.test(String(x.tx || '')));   // 5.478 : déposé (transporteur) ⇒ plus « à imprimer »
   const deposeTxt7 = (x) => (x && x.depose ? TU('dep7_depose', { t: (x.depose.carrier && U.nomTransp ? U.nomTransp(x.depose.carrier) : '') || x.transporteur || TU('dep7_transporteur'), j: jourCourt5(x.depose.at) }) : '');   // Leboncoin / Vestiaire : leurs bordereaux restent sur le site
   const transpHtml6 = (x, taille) => (x.transporteurCle && U.logoTransp ? `<span class="tr-l6">${U.logoTransp(x.transporteurCle, taille || 18)}<span>${esc(x.transporteur || U.nomTransp(x.transporteurCle))}</span></span>` : x.transporteur ? `<span class="tr-l6"><span>${esc(x.transporteur)}</span></span>` : '<span class="gris6">—</span>')
@@ -7716,16 +7717,6 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
     if (x && x.actions && typeof x.actions.pourquoi === 'string' && !x.actions.imprimer && !x.actions.commander) return court ? `<span class="gris6" data-ven-pourquoi="${esc(x.actions.pourquoi)}" title="${esc(TU('cmd_pq_' + x.actions.pourquoi))}">—</span>` : `<span class="pas6 pq6" data-ven-pourquoi="${esc(x.actions.pourquoi)}">${esc(TU('cmd_pq_' + x.actions.pourquoi))}</span>`;
     return '<span class="gris6">—</span>';
   }
-  function pdfDepuisB64(b64) { const bin = atob(String(b64 || '')); const u8 = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i); return new Blob([u8], { type: 'application/pdf' }); }
-  // 5.420 (`bordereauxunpdf`, Julien, 21 nov.) : deux bordereaux ou plus ⇒ UN fichier (une étiquette par page, l'ordre de la
-  // sélection), ouvert dans un onglet pour l'impression. Le fond rend les PDF déjà rangés et charge la bibliothèque PDF
-  // (`vrm-pdf.js`, pdf-lib) dans CET onglet ; un bordereau illisible n'entre pas dans le fichier : il s'ouvre seul, dit.
-  // Bibliothèque absente (navigateur qui refuse) ⇒ les fichiers un par un, comme avant, et c'est dit.
-  async function unSeulPdf(r) {
-    const A = globalThis.__vrmAssemblerPdf;
-    if (!r || r.assembler !== true || typeof A !== 'function') return null;
-    try { const x = await A((r.pdfs || []).map((p) => ({ tx: String(p.tx), b64: p.b64, tampon: p.tampon || null })), { contexte: r.contexteTampon || null }); return x && (x.ok || x.code === 'illisibles') ? x : null; } catch (_) { return null; }   // (30 déc.) le tampon de l'app, par son code (vrm-tampon-app.js)
-  }
   // 5.450 (§3, audit-confiance-publique G5) : un fichier pour LUI se télécharge par le service worker (`chrome.downloads`,
   //    permission « downloads » déjà là) ; le contenu voyage en data: (le worker ne lit pas une adresse blob: de la page).
   // 5.545 (4 déc., A4) : `fin(ok)` — vrai seulement quand le téléchargement est PARTI (le fond l'a dit) ; « pas su » = faux.
@@ -7741,102 +7732,27 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
   // (26 déc., Julien : « la première fois qu'il imprime ») Jamais choisi ce qui s'écrit ⇒ la feuille s'ouvre d'abord, puis imprime.
   //    Le réglage n'a pas pu être lu ⇒ on imprime comme avant, et c'est dit (`et_sans_texte`).
   function imprimerBordereaux(txs) {
-    const ids = [...new Set(txs.map(String).filter((t) => /^\d{1,20}$/.test(t)))].slice(0, 10);
+    const ids = [...new Set(txs.map(String).filter((t) => /^\d{1,20}$/.test(t)))].slice(0, 20);
     if (!ids.length || impEnVol) return;
-    if (!ET9() || !listes || listes.plateforme !== 'vinted' || (etq9 && etq9.vu)) { imprimerTout9(ids); return; }
-    if (etq9 && etq9.vu === false) { ouvrirEtq9(ids); return; }
-    lireEtq9((v) => { if (v && v.vu === false) ouvrirEtq9(ids); else imprimerTout9(ids); });
+    // Une offre qui donne les N° de VRM (19,99 €, 24,99 €) écrit toujours le N° : rien à demander. À 9,99 €, UNE fois, puis rangé.
+    const suite = (v) => { if (v && v.vu === false && v.vrmPermis !== true && v.offreLue !== false) ouvrirEtq9(ids); else imprimerTout9(ids); };
+    if (!ET9() || !listes || listes.plateforme !== 'vinted') imprimerTout9(ids); else if (etq9 && (etq9.vu || etq9.vrmPermis)) imprimerTout9(ids); else lireEtq9(suite);   // pas encore choisi ICI : relu, l'app a pu le demander entre-temps
   }
-  // (28 déc., lot tampon) UN N° DOUTEUX DEMANDE AVANT D'ÊTRE TAMPONNÉ — la question de l'app (`confirmerNumerosAVerifier`, ses mots
-  //    recopiés : `tp_*`) : deux articles sous ce N° d'abord, puis un N° pas encore vérifié. « Annuler » ⇒ rien n'est imprimé, dit.
-  let tpQ9 = null;   // { dt, etape: 'doubles' | 'doute', suite }
-  function poserQuestion9() {
-    let v = carte.querySelector(':scope > .tpq9-voile');
-    if (!tpQ9) { if (v) v.remove(); return; }
-    const d = tpQ9.dt || {}, doubles = d.doubles || [], doute = d.doute || [];
-    if (tpQ9.etape === 'doubles' && !doubles.length) tpQ9.etape = 'doute';
-    if (tpQ9.etape === 'doute' && !doute.length) { const f = tpQ9.suite; tpQ9 = null; poserQuestion9(); if (f) f(); return; }
-    const annuler = () => { tpQ9 = null; poserQuestion9(); impEtat = { ton: 'ambre', texte: TU('tp_annulee') }; rendre(); };
-    if (!v) {
-      v = document.createElement('div'); v.className = 'vt6-voile ri17-voile tpq9-voile'; v.setAttribute('role', 'alertdialog'); v.setAttribute('aria-modal', 'true'); v.setAttribute('data-tampon-question', '');
-      v.addEventListener('keydown', (ev) => { if (ev.key === 'Escape') annuler(); });
-      carte.appendChild(v);
-    }
-    const art = TU('tp_unArticle'), dbl = tpQ9.etape === 'doubles';
-    const titre = dbl ? (doubles.length > 1 ? TU('tp_doublesN', { n: doubles.length }) : TU('tp_doubleUn', { num: doubles[0].num }))
-      : (doute.length > 1 ? TU('tp_douteN', { n: doute.length }) : TU('tp_douteUn', { num: doute[0].num }));
-    const liste = dbl ? doubles.map((x) => `N°${x.num}${TU('dp')}${(x.titres || []).map((t) => t || art).join(' · ')}`) : doute.map((x) => `N°${x.num} · ${x.titre || art}`);
-    const desc = dbl ? [TU('tp_doubleDesc')] : [TU('tp_douteDesc'), TU('tp_douteEtiquette')];
-    v.setAttribute('data-tampon-etape', tpQ9.etape); v.setAttribute('aria-label', titre);
-    v.innerHTML = `<div class="vt6-f"><section class="ri17"><h3>${esc(titre)}</h3>${liste.map((l) => `<p class="ri17-n" data-tp-num><b>${esc(l)}</b></p>`).join('')}${desc.map((t) => `<p class="ri17-n">${esc(t)}</p>`).join('')}<div class="ri17-b"><button type="button" class="vu-btn" data-tp-non>${esc(TU('tp_annuler'))}</button><button type="button" class="vu-btn vu-plein" data-tp-oui>${esc(TU(dbl ? 'tp_doubleOk' : 'tp_douteOk'))}</button></div></section></div>`;
-    v.querySelector('[data-tp-non]').addEventListener('click', annuler);
-    v.querySelector('[data-tp-oui]').addEventListener('click', () => { if (!tpQ9) return; if (tpQ9.etape === 'doubles') { tpQ9.etape = 'doute'; poserQuestion9(); return; } const f = tpQ9.suite; tpQ9 = null; poserQuestion9(); if (f) f(); });
-    try { v.querySelector('[data-tp-non]').focus({ preventScroll: true }); } catch (_) {}
-  }
-  function imprimerTout9(ids, demande) {   // `demande` (5.813) : un bordereau de RETOUR, lu par SON n° d'achat
+  // (2 janv. 2027, Julien : « ça me fait une page blanche About Blank […] on voit pas du tout l'animation comme dans l'application »)
+  //    La page d'impression de l'extension (imprimer.html) s'ouvre tout de suite, par le fond : elle montre le déroulé, pose la question
+  //    d'un N° douteux, réunit les bordereaux et les imprime. Ici, seulement le toucher. `retour` : { tx, compte, titre } d'un achat.
+  function imprimerTout9(ids, retour) {
     if (impEnVol) return;
-    impEnVol = true; impEtat = { ton: '', texte: TU(ids.length > 1 ? 'imp_un_pdf_en_cours' : 'imp_en_cours', { n: ids.length }) }; rendre();
-    // Ouvert DANS le geste (un onglet vide d'abord : le navigateur ne bloque pas la fenêtre), rempli à la réponse.
-    let fen = null; try { fen = window.open('', '_blank'); } catch (_) { fen = null; }
-    const nomDe = (tx) => { const v = listes && listes.ventes && (listes.ventes.liste || []).find((y) => y.tx === tx); return `${demande ? 'retour' : 'bordereau'}-${v && v.num ? String(v.num).replace(/[^\w-]/g, '') : tx}.pdf`; };
-    let premierPris = false;
-    const ouvrir = (blob, nom) => {
-      let url = ''; try { url = URL.createObjectURL(blob); } catch (_) { return ''; }
-      setTimeout(() => { try { URL.revokeObjectURL(url); } catch (_) {} }, 120000);
-      if (!premierPris && fen) { premierPris = true; try { fen.location.href = url; return 'ouvert'; } catch (_) {} }
-      // 5.450 : téléchargé par le service worker (`chrome.downloads`), jamais un clic simulé dans la page (§3).
-      telechargerParExtension(blob, nom); return 'telecharge';
-    };
-    const fini = (r, un) => {
-      impEnVol = false;
-      const pdfs = Array.isArray(r.pdfs) ? r.pdfs : [];
-      let ouverts = 0, telecharges = 0, dansUn = 0, pages = 0, unOuvert = false;
-      // Les bordereaux qui ne sont PAS dans le fichier unique : illisibles, ou tous si le fichier n'a pas pu être fait.
-      const seuls = un ? new Set((un.illisibles || []).map(String)) : null;
-      if (un && un.ok) {
-        const o = ouvrir(new Blob([un.octets], { type: 'application/pdf' }), un.inclus.length === 1 ? nomDe(String(un.inclus[0].tx)) : `bordereaux-${un.inclus.length}.pdf`); 
-        if (o) { dansUn = un.inclus.length; pages = un.pages; unOuvert = o === 'ouvert'; }
-      }
-      for (const p of pdfs) {
-        if (un && un.ok && dansUn && !seuls.has(String(p.tx))) continue;
-        let blob = null; try { blob = pdfDepuisB64(p.b64); } catch (_) { continue; }
-        const o = ouvrir(blob, nomDe(p.tx));
-        if (o === 'ouvert') ouverts++; else if (o === 'telecharge') telecharges++;
-      }
-      if (fen && !premierPris) { try { fen.close(); } catch (_) {} }
-      const manque = (r.manque || []).length, passu = (r.passu || []).length, illisibles = un && dansUn ? seuls.size : 0;
-      const parts = [];
-      // 22 déc. : UN bordereau passe aussi par l'assembleur (le fichier demande une seule face) ; il se dit comme avant.
-      if (dansUn === 1 && unOuvert) ouverts++; else if (dansUn === 1) telecharges++;
-      if (dansUn > 1) parts.push(TU(unOuvert ? 'imp_un_pdf' : 'imp_un_pdf_telecharge', { n: dansUn, p: pages }));
-      else if (ouverts) parts.push(TU('imp_ouvert'));
-      if (telecharges) parts.push(TU('imp_telecharges', { n: telecharges }));
-      if (illisibles) parts.push(TU('imp_illisibles', { n: illisibles }));
-      if (pdfs.length > 1 && !dansUn) parts.push(TU('imp_un_pdf_absent'));
-      if (manque) parts.push(TU('imp_manque', { n: manque }));
-      if (passu) parts.push(TU('imp_passu'));
-      // (28 déc., lot tampon) À 9,99 €, le titre est CE qui s'écrit (repli `offre`) : ce n'est pas un repli à dire. L'offre pas lue, si.
-      const replis = pdfs.filter((p) => p.etiquette && p.etiquette.repli && !['offre', 'offre-pas-lue'].includes(p.etiquette.repli)).length, voulus = pdfs.filter((p) => p.tampon).length;   // (30 déc.) voulus = ceux que le tampon de l'app devait poser
-      const offrePasLue = pdfs.some((p) => p.etiquette && p.etiquette.repli === 'offre-pas-lue');
-      if (r.etiquettePasLue || (voulus && !(dansUn && un && un.tampon === 'app'))) parts.push(TU('et_sans_texte')); else { if (offrePasLue) parts.push(TU('et_offre_passu')); if (replis) parts.push(TU('et_replis', { n: replis })); }
-      impEtat = { ton: manque || passu || illisibles ? 'ambre' : '', texte: parts.filter(Boolean).join(' · ') || TU('imp_passu'), un: dansUn, pages };
-      for (const p of pdfs) venSel.delete(String(p.tx));
+    impEnVol = true; impEtat = { ton: '', texte: TU('imp_en_cours') }; rendre();
+    const V = (listes && listes.ventes && listes.ventes.liste) || [], titres = {};
+    for (const t of ids) { const v = V.find((y) => String(y.tx) === t), nom = retour ? retour.titre : v && v.titre; if (nom) titres[t] = String(nom); }
+    const fin = (r) => {
+      impEnVol = false; const ok = !!(r && r.ok);
+      impEtat = { ton: ok ? '' : 'ambre', texte: TU(ok ? 'ip_ouverte' : 'ip_pas_ouverte') };
+      if (ok) for (const t of ids) venSel.delete(t);
       rendre();
     };
-    try {
-      // 22 déc. (Julien : « je veux pas de recto verso ») : même UN bordereau passe par l'assembleur (`vrm-pdf.js`), qui
-      //    copie ses pages telles quelles et pose `/Duplex /Simplex` — le PDF brut de Vinted ne demande rien. Bibliothèque
-      //    refusée ⇒ le PDF brut, comme avant.
-      chrome.runtime.sendMessage(demande || { from: 'vrm-badge', action: 'bordereauxUnPdf', txs: ids }, (r) => {
-        try { void chrome.runtime.lastError; } catch (_) {}
-        // (28 déc., lot tampon) Un N° douteux à tamponner : SA réponse d'abord ; « imprimer » relance le MÊME geste, N° vérifiés.
-        if (r && r.ok === false && r.code === 'douteux' && r.douteux) { impEnVol = false; try { if (fen) fen.close(); } catch (_) {} impEtat = null; tpQ9 = { dt: r.douteux, etape: 'doubles', suite: () => imprimerTout9(ids, Object.assign({}, demande || { from: 'vrm-badge', action: 'bordereauxUnPdf', txs: ids }, { numerosVerifies: true })) }; rendre(); poserQuestion9(); return; }
-        if (r && r.ok === false && r.code === 'abonnement') { impEnVol = false; try { if (fen) fen.close(); } catch (_) {} impEtat = { ton: 'ambre', texte: TU('imp_abonnement') }; rendre(); return; }   // (29 déc.) comme l'app
-        if (!r || !r.ok) { impEnVol = false; try { if (fen) fen.close(); } catch (_) {} impEtat = { ton: 'ambre', texte: TU('imp_passu') }; rendre(); return; }
-        if ((r.pdfs || []).length >= 1) unSeulPdf(r).then((un) => fini(r, un), () => fini(r, null));
-        else fini(r, null);
-      });
-    } catch (_) { impEnVol = false; impEtat = { ton: 'ambre', texte: TU('imp_passu') }; rendre(); }
+    try { chrome.runtime.sendMessage({ from: 'vrm-badge', action: 'imprimerOuvrir', txs: ids, titres, ...(retour ? { retour } : {}) }, (r) => { void chrome.runtime.lastError; fin(r); }); } catch (_) { fin(null); }
   }
   function brancherImpression(racine) {
     racine.querySelectorAll('[data-imprimer]').forEach((b) => b.addEventListener('click', (ev) => { ev.stopPropagation(); imprimerBordereaux([b.getAttribute('data-imprimer')]); }));
@@ -7939,7 +7855,7 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
     for (const t of [...venSel]) if (!v.liste.some((x) => String(x.tx) === t)) venSel.delete(t);
     const aImprimer = venSel.size ? [] : prets;   // 5.419 : une sélection ⇒ la barre du bas ; sinon « Imprimer les N » prêts, comme avant
     // 12 déc. : LE geste de la page (le seul plein) — « Imprimer les N bordereaux » prêts ; la sélection a le sien en bas.
-    const impN = aImprimer.length ? `<button type="button" class="vu-btn vu-plein impn6" data-imprimer-n="${esc(lotImp9(aImprimer).map((x) => x.tx).join(','))}"${impEnVol ? ' disabled' : ''}>${esc(aImprimer.length > 10 ? TU('imp_n_sur', { n: lotImp9(aImprimer).length, m: aImprimer.length }) : TU(aImprimer.length === 1 ? 'imp_un' : 'imp_n', { n: aImprimer.length }))}</button>` : '';
+    const impN = aImprimer.length ? `<button type="button" class="vu-btn vu-plein impn6" data-imprimer-n="${esc(lotImp9(aImprimer).map((x) => x.tx).join(','))}"${impEnVol ? ' disabled' : ''}>${esc(aImprimer.length > 20 ? TU('imp_n_sur', { n: lotImp9(aImprimer).length, m: aImprimer.length }) : TU(aImprimer.length === 1 ? 'imp_un' : 'imp_n', { n: aImprimer.length }))}</button>` : '';
     // (29 déc., revue #32) « Générer le bordereau à chaque vente » est un RÉGLAGE : il vit dans Automatisations → Après-vente (« Bordereau tout
     //    seul », le même réglage `bordereau`) ; ici il ne reste que là où il sert, sur « Sans bordereau ».
     //    à imprimer, combien attendent encore Vinted (l'en-tête de l'ancien écran Bordereaux).
@@ -11042,7 +10958,7 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
   const ET9 = () => (globalThis.VRM_ACCUEIL && globalThis.VRM_ACCUEIL.etiquette) || null;
   const envoi9 = (action, m, fin) => { try { chrome.runtime.sendMessage(Object.assign({ from: 'vrm-badge', action }, m), (r) => { void chrome.runtime.lastError; fin(r && r.ok ? r : null, r || null); }); } catch (_) { fin(null, null); } };
   function lireEtq9(fin) { etq9At = Date.now(); envoi9('etiquetteBordereau', { quoi: 'lire' }, (r) => { etq9 = r; if (fin) fin(r); }); }
-  const etqDit9 = () => { if (!etq9At && ET9()) lireEtq9((r) => { if (r && r.vu && ongletListe === 'accueil') rendre(); }); return etq9 && etq9.vu ? TU('et_ecrit', { c: TU('et_c_' + etq9.choix) }) : ''; };
+  const etqDit9 = () => { if (!etq9At && ET9()) lireEtq9((r) => { if (r && r.vu && ongletListe === 'accueil') rendre(); }); return etq9 && etq9.vu ? TU('et_ecrit', { c: TU('et_c_' + (etq9.vrmPermis && /^(titre|rien)$/.test(etq9.choix) ? 'vrm' : etq9.choix + (/^mots_/.test(etq9.choix) && etq9.mots === 1 ? '_1' : ''))) }) : ''; };
   const boutonEtq9 = () => (ET9() ? `<button type="button" class="etq-rg" data-etq-ouvrir title="${esc(TU('et_reglage'))}" aria-label="${esc(TU('et_reglage'))}">${globalThis.VRM_ACCUEIL.ICO_PAGE.reglage}</button>` : '');
   const autoBord9 = () => { const b = bmLu('bordereau'); return b ? b.actif === true : null; };
   const jour9 = (d) => { try { return new Date(d + 'T12:00:00').toLocaleDateString(LOC6(), { weekday: 'long', day: 'numeric', month: 'long' }); } catch (_) { return d; } };
@@ -11054,7 +10970,7 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
   }
   function ouvrirEtq9(attente, auto) {
     etqF9 = { attente: attente || [], choix: (etq9 && etq9.choix) || 'titre', mots: (etq9 && etq9.mots) || 3, bornes: (etq9 && etq9.bornes) || { min: 1, max: 8 }, vrmPermis: !!(etq9 && etq9.vrmPermis), apercu: null, lecture: true, auto: auto === true ? true : autoBord9(), autoAvant: autoBord9(), enVol: false, erreur: '' };
-    if (!(etq9 && etq9.vu)) etqF9.choix = 'titre';   // jamais choisi : « le titre », pas le N° d'une offre qu'il n'a pas
+    if (!(etq9 && etq9.vu)) { etqF9.choix = etqF9.vrmPermis ? 'vrm' : 'titre'; etqF9.mots = 1; }   // jamais choisi : « le titre », pas le N° d'une offre qu'il n'a pas ; les mots : LE dernier (Julien, 2 janv.)
     poserEtq9();
     envoi9('etiquetteBordereau', { quoi: 'apercu', tx: (attente && attente[0]) || '' }, (r) => { if (!etqF9) return; etqF9.lecture = false; if (r) { etq9 = Object.assign({}, r, { apercu: null }); etqF9.apercu = r.apercu; etqF9.vrmPermis = r.vrmPermis; etqF9.bornes = r.bornes || etqF9.bornes; } poserEtq9(); });
   }
@@ -11426,11 +11342,42 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
   const suiviCas11 = (a) => { const k = cleTr11(a.transporteur), logo = U.logoTransp && k ? U.logoTransp(k, 24) : ''; return a.suivi || a.transporteur ? `${logo}<span>${esc(a.suivi || nomTransp9(a.transporteur) || a.transporteur)}</span>` : ''; };
   const retraitDit11 = (a) => (a.retrait ? [TU('rc11_retire'), a.retrait.ms ? jourLong11(a.retrait.ms) : TU('rc11_sans_date')] : null);
   const boutonRecu11 = (a) => (a.recu ? `<button type="button" class="vu-btn" data-achat-recu="${esc(a.tx)}">${esc(TU('ac9_recu'))}</button>` : '');
+  // 5.828 (`confirmerachat`, Julien : « confirmer sur Vinted, ça confirme vraiment ») : « Tout est conforme » ⇒ UNE confirmation (l'article, le montant
+  //   lu), puis le fond touche le vrai bouton de Vinted et RELIT l'achat. « Confirmé » seulement s'il est relu finalisé.
+  let conf11 = null;   // { tx, etat: 'demande' | 'envoi' | 'fait' | 'non', code }
+  const DIT_CONF11 = { incertain: 'rc11_incertain', bouton: 'rc11_bouton', fenetre: 'rc11_fenetre', 'pas-arrive': 'rc11_arrive' };
+  const ici11 = (g) => !!(g && g.id && achatsV && achatsV.ici && String(achatsV.ici) === String(g.id));
+  function gesteConf11(a, g) {
+    if (!a.tx || !ici11(g)) return versConv11(a, g, TU('rc11_confirmer'), false, 'data-achat-confirmer');
+    const c = etatConf11(a);
+    if (c && c.etat === 'envoi') return `<button type="button" class="vu-btn" disabled aria-busy="true" data-achat-conf="envoi">${esc(TU('rc11_envoi'))}</button>`;
+    if (c && (c.etat !== 'non' || c.code === 'incertain')) return '';   // demandé (la question est dessous, un seul « Tout est conforme »), fait, ou pas sûr : jamais retouché
+    return `<button type="button" class="vu-btn" data-achat-conforme="${esc(a.tx)}">${esc(TU('rc11_conforme'))}</button>`;
+  }
+  const etatConf11 = (a) => (conf11 && conf11.tx === a.tx ? conf11 : a.confirme ? { etat: a.confirme === 'fait' ? 'fait' : 'non', code: 'incertain' } : null);
+  const faitConf11 = (a) => { const c = etatConf11(a); return !!c && c.etat === 'fait'; };
+  // Sous la rangée : la question (l'article, le montant lu), ou ce qui s'est passé si ce n'est pas confirmé.
+  function question11(a, g) {
+    const c = ici11(g) ? etatConf11(a) : null; if (!c) return '';
+    if (c.etat === 'non') return `<div class="cf11" role="status" data-achat-conf="non" data-achat-conf-code="${esc(c.code || '')}"><p>${esc(TU(DIT_CONF11[c.code] || 'rc11_pas'))}</p>${versConv11(a, g, TU('ac9_voir'), false, 'data-achat-confirmer')}</div>`;
+    return c.etat === 'demande' ? `<div class="cf11" role="alertdialog" aria-label="${esc(TU('rc11_conforme'))}" data-achat-conf-q="${esc(a.tx)}"><p><b>${esc(a.titre || '—')}</b> ${esc(a.prix != null ? TU('rc11_conf_q', { p: eurosL(a.prix) }) : TU('rc11_conf_q0'))}</p><div class="cf11-b"><button type="button" class="vu-btn vu-plein" data-achat-conf-oui="${esc(a.tx)}" data-conv="${esc(a.conv || '')}" data-compte="${esc(g.id)}">${esc(TU('rc11_conforme'))}</button><button type="button" class="vu-btn" data-achat-conf-non>${esc(TU('ra_annuler'))}</button></div></div>` : '';
+  }
+  carte.addEventListener('click', (ev) => {
+    const t = ev.target && ev.target.closest ? ev.target.closest('[data-achat-conforme], [data-achat-conf-oui], [data-achat-conf-non]') : null; if (!t || t.disabled) return; ev.preventDefault(); ev.stopPropagation();
+    if (conf11 && conf11.etat === 'envoi') return;   // une confirmation à la fois
+    if (t.hasAttribute('data-achat-conf-non')) { conf11 = null; rendre(); return; }
+    if (t.hasAttribute('data-achat-conforme')) { const tx = t.getAttribute('data-achat-conforme'); conf11 = conf11 && conf11.tx === tx ? null : { tx, etat: 'demande' }; rendre(); return; }
+    const tx = t.getAttribute('data-achat-conf-oui'); conf11 = { tx, etat: 'envoi' }; rendre();
+    const fin = (r) => { conf11 = r && r.ok === true ? { tx, etat: 'fait' } : { tx, etat: 'non', code: (r && r.code) || 'incertain' };
+      if (r && r.ok === true) for (const g of (achatsV && achatsV.groupes) || []) for (const a of g.achats || []) if (a.tx === tx) a.confirme = 'fait';
+      rendre(); };
+    try { chrome.runtime.sendMessage({ from: 'vrm-badge', action: 'confirmerAchat', tx, conv: t.getAttribute('data-conv'), compte: t.getAttribute('data-compte'), confirme: true }, (r) => { void chrome.runtime.lastError; fin(r); }); } catch (_) { fin(null); }
+  }, true);
   const cartesCas11 = (l, sorte) => `<div class="ca11" data-achats-cas="${sorte}" data-n="${l.length}">${l.map(({ a, g }) => carteCas11({ attrs: `data-achat-cas="${esc(a.tx)}" data-achat-etat="${esc(a.etat)}" title="${esc(luAc9(a.luAt))}"`, photo: a.photo, titre: a.titre, sous: [g.nom, sorte === 'litiges' ? '' : a.prix != null ? eurosL(a.prix) : ''],
     faits: sorte === 'litiges' ? [[TU('rc11_ou'), a.statutVinted || TU('ac9_s_litige')], [TU('rt11_prix'), a.prix != null ? eurosL(a.prix) : ''], [TU('ac9_c_point'), '', suiviCas11(a), true]]
       : [retraitDit11(a) || [TU('ac9_c_statut'), a.statutVinted || TU('ac9_s_' + a.etat)], [TU('ac9_c_point'), '', suiviCas11(a)], [TU('rc11_point'), casse11(a.relais || '') || (a.domicile ? TU('ac9_domicile') : TU('rc11_point_non')), '', true]],
     pied: sorte === 'litiges' ? '' : boutonRecu11(a),
-    geste: sorte === 'litiges' ? versConv11(a, g, TU('rc11_repondre'), true, 'data-litige-repondre') : sorte === 'confirmer' ? versConv11(a, g, TU('rc11_confirmer'), true, 'data-achat-confirmer') : lienCas11(lienAc9(a), TU('ac9_voir')) })).join('')}</div>`;
+    geste: sorte === 'litiges' ? versConv11(a, g, TU('rc11_repondre'), true, 'data-litige-repondre') : sorte === 'confirmer' ? gesteConf11(a, g) : lienCas11(lienAc9(a), TU('ac9_voir')) })).join('')}</div>`;
   // Les retirés, du plus récent au plus ancien, par mois ; une date pas lue passe à la fin, dite.
   let retMax11 = 60;
   carte.addEventListener('click', (ev) => { const b = ev.target && ev.target.closest ? ev.target.closest('[data-ret-plus]') : null; if (!b) return; ev.stopPropagation(); retMax11 += 60; rendre(); }, true);
@@ -11452,22 +11399,35 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
       // 5.818 : le chemin d'un retour, dans les mots de Vinted. « Annuler et garder la commande » n'est jamais proposé : c'est SON choix, chez Vinted.
       const st = String(a.statutVinted || ''), suspendu = !r.pdf && !r.limite && /suspend|on hold/i.test(st), reparti = !r.pdf && /non\s*r[ée]clam|retourn[ée]e?s?\s+[àa]\s+l/i.test(st), litige = !r.pdf && !suspendu && !r.limite && a.etat === 'litige';
       const avant = r.limite ? jourLong11(Date.parse(r.limite + 'T12:00:00')) : '';
-      const etape = r.depose ? TU('rt11_depose', { d: jourLong11(Date.parse(r.depose)) || '—' }) : r.pdf ? (avant ? TU('rt11_deposer', { d: avant }) : TU('rt11_pret')) : suspendu ? TU(r.vendeur ? 'rt11_vendeur' : 'rt11_suspendue') + ' · ' + TU('rt11_sans_bord') : reparti ? TU('rt11_reparti') : litige ? TU('ac9_s_litige') : r.pasLu ? TU('rt11_passu') : TU('rt11_choisir');
-      const cle = r.depose ? 'depose' : r.pdf ? 'a-deposer' : suspendu ? (r.vendeur ? 'attente-vendeur' : 'suspendue') : reparti ? 'reparti' : litige ? 'litige' : r.pasLu ? 'pas-su' : 'a-demander';
+      // 5.828 : où il en est = la règle du fond (`jugerRetours`) ; parti ⇒ ni « à imprimer », ni date limite, ni bordereau.
+      const parti = r.etape ? r.etape !== 'a-deposer' : !!r.depose, MOT = { 'relais-vendeur': 'rt11_relais', 'recu-vendeur': 'rt11_recu', revient: 'rt11_revient' };
+      const etape = parti ? TU(MOT[r.etape] || 'rt11_en_route') : r.pdf ? (avant ? TU('rt11_deposer', { d: avant }) : TU('rt11_pret')) : suspendu ? TU(r.vendeur ? 'rt11_vendeur' : 'rt11_suspendue') + ' · ' + TU('rt11_sans_bord') : reparti ? TU('rt11_reparti') : litige ? TU('ac9_s_litige') : r.pasLu ? TU('rt11_passu') : TU('rt11_choisir');
+      const cle = parti ? r.etape || 'depose' : r.pdf ? 'a-deposer' : suspendu ? (r.vendeur ? 'attente-vendeur' : 'suspendue') : reparti ? 'reparti' : litige ? 'litige' : r.pasLu ? 'pas-su' : 'a-demander';
       const ou = cle !== 'a-demander' ? '' : outil ? TU('rt11_ou_outil', { via: r.via }) : TU('rt11_ou_vinted');
-      const geste = r.pdf ? `<button type="button" class="vu-btn${r.depose ? '' : ' vu-plein'}" data-retour-bord="${esc(a.tx)}" data-retour-titre="${esc(a.titre || '')}" data-compte="${esc((g && g.id) || '0')}"${impEnVol ? ' disabled' : ''}>${esc(TU('rt11_imprimer'))}</button>`
+      const bParti = a.tx || a.conv ? (v) => `<button type="button" class="vu-btn" data-retour-parti="${v ? '1' : '0'}" data-retour-tx="${esc(a.tx || '')}" data-retour-conv="${esc(a.conv || '')}">${esc(TU(v ? 'rt11_parti' : 'rt11_parti_annuler'))}</button>` : () => '';
+      const geste = parti ? (r.source === 'clic' ? bParti(false) : conv ? versConv11(a, g, TU('ac9_voir'), false, '') : '') : r.pdf ? `<button type="button" class="vu-btn vu-plein" data-retour-bord="${esc(a.tx)}" data-retour-titre="${esc(a.titre || '')}" data-compte="${esc((g && g.id) || '0')}"${impEnVol ? ' disabled' : ''}>${esc(TU('rt11_imprimer'))}</button>`
         : suspendu || litige ? versConv11(a, g, TU('rt11_litige'), false, 'data-litige-repondre') : reparti ? versConv11(a, g, TU('ac9_voir'), false, '')
         : outil ? lienCas11(r.lien, TU('rt11_ouvrir_outil', { via: r.via }), true, 'data-retour-outil') : conv ? versConv11(a, g, TU(r.pasLu ? 'ac9_voir' : 'rt11_obtenir'), !r.pasLu, 'data-retour-obtenir') : '';
+      const gestes = geste + (!parti && ['a-deposer', 'a-demander', 'pas-su', 'litige'].includes(cle) ? bParti(true) : '');
       const k = cleTr11(r.transporteur), logo = U.logoTransp && k ? U.logoTransp(k, 24) : '';
       void logo; void ou;
       // (30 déc.) LA rangée (rangeeAc12) : l'étape en étiquette, SA date limite, le point de dépôt et le transporteur, le geste au bout.
-      return rangeeAc12({ attrs: `data-achat-retour="${esc(a.tx || 'c:' + a.conv)}" data-retour-etape="${cle}" data-bordereau="${r.pdf ? 'pret' : r.pasLu ? 'pas-su' : 'a-obtenir'}"${r.depose ? ' data-depose' : ''} data-ra12-mode="retours"`,
+      return rangeeAc12({ attrs: `data-achat-retour="${esc(a.tx || 'c:' + a.conv)}" data-retour-etape="${cle}" data-bordereau="${r.pdf ? 'pret' : r.pasLu ? 'pas-su' : 'a-obtenir'}"${parti ? ' data-depose' : ''} data-ra12-mode="retours"`,
         photo: a.photo, titre: a.titre || TU('rt11_article'), taille: a.taille || '', transp: r.transporteur || a.transporteur, point: r.point ? casse11(r.point) : a.relais ? casse11(a.relais) : '', num: a.num || '',
-        etat: etape, ton: ['a-deposer', 'litige', 'a-demander'].includes(cle) ? 'geste' : 'teal', date: avant && !r.depose ? TU('v_avant', { d: avant }) : '', geste }); }).join('')}</div>`;
+        etat: etape, ton: ['a-deposer', 'litige', 'a-demander'].includes(cle) ? 'geste' : 'teal', date: parti ? (r.partiLe ? jourC12(Date.parse(r.partiLe)) : '') : avant ? TU('v_avant', { d: avant }) : '', geste: gestes }); }).join('')}</div>`;
   }
   carte.addEventListener('click', (ev) => {
     const b = ev.target && ev.target.closest ? ev.target.closest('[data-retour-bord]') : null; if (!b || impEnVol) return; ev.preventDefault(); ev.stopPropagation();
-    const tx = b.getAttribute('data-retour-bord'); imprimerTout9([tx], { from: 'vrm-badge', action: 'bordereauRetour', tx, compte: b.getAttribute('data-compte'), titre: b.getAttribute('data-retour-titre') || '' });   // le titre : seulement écrit, jamais une identité
+    const tx = b.getAttribute('data-retour-bord'); imprimerTout9([tx], { tx, compte: b.getAttribute('data-compte'), titre: b.getAttribute('data-retour-titre') || '' });   // le titre : seulement écrit, jamais une identité
+  }, true);
+  // 5.828 : SON « C'est déjà parti » (annulable) — rangé dans SA ligne par le fond, puis la rangée se redessine ; pas écrit ⇒ dit, rien ne change.
+  carte.addEventListener('click', (ev) => {
+    const b = ev.target && ev.target.closest ? ev.target.closest('[data-retour-parti]') : null; if (!b || b.disabled) return; ev.preventDefault(); ev.stopPropagation(); b.disabled = true;
+    const tx = b.getAttribute('data-retour-tx'), conv = b.getAttribute('data-retour-conv'), parti = b.getAttribute('data-retour-parti') === '1';
+    const fin = (r) => { if (!r || r.ok !== true) { b.disabled = false; b.textContent = TU('rt11_parti_rate'); return; }
+      for (const g of (achatsV && [...(achatsV.groupes || []), { achats: achatsV.retoursSeuls || [] }]) || []) for (const a of g.achats || []) if (a.retour && (tx ? a.tx === tx : a.conv === conv)) Object.assign(a.retour, { depose: r.le || '', etape: parti ? 'depose' : 'a-deposer', source: parti ? 'clic' : '', partiLe: r.le || '' });
+      rendre(); };
+    try { chrome.runtime.sendMessage({ from: 'vrm-badge', action: 'retourParti', tx, conv, parti }, (r) => { void chrome.runtime.lastError; fin(r); }); } catch (_) { fin(null); }
   }, true);
   // L'argent de l'onglet, en UNE ligne, seulement quand un prix est connu (jamais « — » dans une case).
   function argentAc11(on, gs, colis) {
@@ -12216,11 +12176,11 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
     if (!l.length) return '';
     return `<div class="ra12-l" role="list" data-achats-rangees="${sorte}" data-n="${l.length}">${l.map(({ a, g }) => {
       const [cle, ton] = ETAT12[sorte] || ['', 'gris'];
-      const etat = sorte === 'route' ? TU('ac9_s_' + (a.etat === 'expedie' ? 'expedie' : 'paye')) : cle ? TU(cle) : '';
+      const etat = sorte === 'route' ? TU('ac9_s_' + (a.etat === 'expedie' ? 'expedie' : 'paye')) : sorte === 'confirmer' && faitConf11(a) ? TU('rc11_fait') : cle ? TU(cle) : '';
       const quand = sorte === 'confirmer' && a.retrait && a.retrait.ms ? a.retrait.ms : a.date || a.luAt || 0;
       return rangeeAc12({ attrs: `data-achat="${esc(a.tx || a.cle || '')}" data-achat-etat="${esc(a.etat || '')}" data-ra12-mode="${sorte}"`, photo: a.photo, titre: a.titre, taille: a.taille || '', transp: a.transporteur,
         point: a.relais ? casse11(a.relais) : a.domicile ? TU('ac9_domicile') : '', num: a.num || '', etat, ton: sorte === 'route' && a.etat !== 'expedie' ? 'gris' : ton, date: jourC12(quand), titreLu: luAc9(a.luAt),
-        lien: lienAc9(a), geste: sorte === 'confirmer' ? versConv11(a, g, TU('rc11_confirmer'), true, 'data-achat-confirmer') : '' });
+        lien: lienAc9(a), geste: sorte === 'confirmer' ? gesteConf11(a, g) : '' }) + (sorte === 'confirmer' ? question11(a, g) : '');
     }).join('')}</div>`;
   }
   function achatsHtml() {
@@ -12235,7 +12195,7 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
     const colis = retirerAc9(gs, kopsOk, v.kops);
     const de = (k) => gs.flatMap((g) => (g.achats || []).filter((a) => caseAc11(a) === k).map((a) => ({ a, g })));
     // Les retours : le plus pressé d'abord (date limite LUE), puis sans date, puis ceux qu'il a déjà déposés.
-    const presse = (x) => ((x.a.retour || {}).depose ? '~' : '') + ((x.a.retour || {}).limite || '9'), nomDe = (c) => gs.find((g) => c && String(g.nom || '').toLowerCase() === String(c).toLowerCase()) || null;
+    const presse = (x) => (((x.a.retour || {}).etape || 'a-deposer') !== 'a-deposer' || (x.a.retour || {}).depose ? '~' : '') + ((x.a.retour || {}).limite || '9'), nomDe = (c) => gs.find((g) => c && String(g.nom || '').toLowerCase() === String(c).toLowerCase()) || null;
     // (30 déc.) Plus de « Retirés » : un achat retiré et fini est une « Vente finalisée » (comme l'app, src/achats/ongletsAchats.js).
     const L = { route: de('route'), confirmer: de('confirmer'), retours: [...de('retours'), ...(Array.isArray(v.retoursSeuls) ? v.retoursSeuls : []).map((a) => ({ a, g: nomDe(a.compte) }))].sort((x, y) => presse(x).localeCompare(presse(y))), annules: de('annules'), termines: [...de('termines'), ...de('retires')] };
     const aRelier = kopsOk && !horsPro9() ? gs.flatMap((g) => g.kopsSeuls || []).filter((k) => k.suggestion || (Array.isArray(k.possibles) && k.possibles.length > 1)) : [];
@@ -13747,7 +13707,6 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
     poserFeuilleUpsell6();
     poserFeuilleOffres8(); retourOffres8(); poserEtq9();
     riLire17(); if (ri17 && !carte.querySelector(':scope > .ri17-voile')) poserRisques17();
-    if (tpQ9 && !carte.querySelector(':scope > .tpq9-voile')) poserQuestion9();   // (28 déc.) la question du N° douteux survit à un rendu   // la feuille du risque survit à un rendu
     try { lierLundi6(); lierBravoReglage6(); ileBravo6(etat); } catch (_) {}
     try { if (globalThis.VRM_ACCUEIL && ongletListe === 'accueil') globalThis.VRM_ACCUEIL.apres(contenu); } catch (_) {}
     if (CADRE) { if (!cadreDitPrete) { cadreDitPrete = true; direAuSite({ __vrmCarte: 'hauteur', h: Math.ceil(hote.getBoundingClientRect().height) + 6 }); direAuSite({ __vrmCarte: 'prete' }); } return; }

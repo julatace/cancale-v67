@@ -3653,3 +3653,12 @@ audit-vocabulaire-article, audit-article-pas-paire.
 (règle du 21 déc.) — aligner (cacher le prix) ou permettre la conversation pour le titre de l'e-mail Vinted « ici » (sa conversation
 EST celle de l'achat, une identité de Vinted) ; (b) proposition : l'extension lit le QR de la page de commande vinted.fr (lecture pure,
 budget de lecture, garde du compte de l'onglet) — non faite.
+
+
+## 2 janv. 2027 · Retour déjà parti, et « Tout est conforme » qui confirme vraiment
+
+**Julien** : « mon manteau noir là en retour, ça me demande encore d'imprimer le bordereau […] j'ai déjà réexpédié l'article » ; « confirmer sur Vinted, ça confirme vraiment au lieu d'envoyer sur la confirmation ».
+
+- **Retour** : une seule règle, `api/_lib/retour-suivi.js` `etapeDuRetour` (transporteur par le n° EXACT, statut Vinted, SA conversation, ou SON « C'est déjà parti », annulable, synchronisé). Parti ⇒ plus aucune demande d'imprimer (panneau, Achats, feuille, « Tout imprimer », rappels). Le panneau écrit `vrm_retours_deposes_ext` (jamais `main`), l'app la relit. « Retour expédié » passait « En livraison » : c'est un retour (`ACHAT_A_RENVOYER`). `audit-retour-parti`.
+- **« Tout est conforme »** : `confirmerAchatVinted` (extension, capacité `confirmerachat` 5.828.0), depuis le panneau et Achats → « À valider ». Une question (article, montant lu), la transaction relue AVANT (acheteur, livré, ni retour ni litige), le vrai bouton de la page touché (`ETAPES.confirmerAchat`), la transaction relue APRÈS : « Confirmé » seulement si elle est finalisée. Registre persistant `vrmConfirmes` : pas sûr ⇒ jamais retouché, seulement relu. Aucune adresse Vinted inventée. `audit-confirmer-achat`.
+- ⚠️ **Jamais observé côté acheteur** : le nom exact du bouton et la fenêtre de Vinted. Bouton pas reconnu ⇒ rien touché, et c'est dit. À vérifier au premier vrai achat.

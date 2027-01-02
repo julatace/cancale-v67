@@ -182,16 +182,19 @@ async function derouler(m) {
     const n = monter(); const at = Date.now() + 3600e3;
     await prog(n, at);
     n.f.ctx.chrome.tabs.query = async () => [];
-    const r = await n.f.ctx.atelierProgDepart(creneaux(n.f)[0].id, at + 1000);
-    dit(r.etat === 'pas-partie' && r.code === 'onglet' && !n.f.store.vrmAtelierRepub, 'aucun onglet vinted.fr : rien ne part (« onglet »)', JSON.stringify(r));
+    const ra = await n.f.ctx.atelierProgDepart(creneaux(n.f)[0].id, at + 1000), rc = { ...creneaux(n.f)[0] };   // 2 janv. (<coupures-regle>) : dans les 10 min, il attend et le dit
+    await n.f.ctx.atelierProgTick(at + 11 * 60000); const r = creneaux(n.f)[0];
+    dit(ra.etat === 'attend' && rc.etat === 'attente' && rc.attend.code === 'onglet' && r.etat === 'pas-partie' && r.code === 'onglet' && !n.f.store.vrmAtelierRepub, 'aucun onglet vinted.fr : rien ne part (« onglet »)', JSON.stringify(r));
     const n2 = monter(); await prog(n2, at);
     n2.f.ctx.activeAccountId = async () => '999';
-    const r2 = await n2.f.ctx.atelierProgDepart(creneaux(n2.f)[0].id, at + 1000);
-    dit(r2.etat === 'pas-partie' && r2.code === 'compte' && !n2.f.store.vrmAtelierRepub, 'l’onglet sur un AUTRE compte : rien ne part (« compte »)', JSON.stringify(r2));
+    const r2a = await n2.f.ctx.atelierProgDepart(creneaux(n2.f)[0].id, at + 1000), r2c = { ...creneaux(n2.f)[0] };   // 2 janv. (<coupures-regle>) : dans les 10 min, il attend et le dit
+    await n2.f.ctx.atelierProgTick(at + 11 * 60000); const r2 = creneaux(n2.f)[0];
+    dit(r2a.etat === 'attend' && r2c.etat === 'attente' && r2c.attend.code === 'compte' && r2.etat === 'pas-partie' && r2.code === 'compte' && !n2.f.store.vrmAtelierRepub, 'l’onglet sur un AUTRE compte : rien ne part (« compte »)', JSON.stringify(r2));
     const n3 = monter(); await prog(n3, at);
     n3.f.store.vrmAtelierRepub = { v: 1, uid: UID, ids: ['5000000009'], i: 0, etat: 'cours', espacement: { mode: 'fixe', min: 3, max: 3 }, paires: {} };
-    const r3 = await n3.f.ctx.atelierProgDepart(creneaux(n3.f)[0].id, at + 1000);
-    dit(r3.etat === 'pas-partie' && r3.code === 'en-cours' && JSON.stringify(n3.f.store.vrmAtelierRepub.ids) === '["5000000009"]', 'un atelier déjà en cours : rien ne part, il n’est pas remplacé', JSON.stringify(r3));
+    const r3a = await n3.f.ctx.atelierProgDepart(creneaux(n3.f)[0].id, at + 1000), r3c = { ...creneaux(n3.f)[0] };   // 2 janv. (<coupures-regle>) : dans les 10 min, il attend et le dit
+    await n3.f.ctx.atelierProgTick(at + 11 * 60000); const r3 = creneaux(n3.f)[0];
+    dit(r3a.etat === 'attend' && r3c.etat === 'attente' && r3c.attend.code === 'en-cours' && r3.etat === 'pas-partie' && r3.code === 'en-cours' && JSON.stringify(n3.f.store.vrmAtelierRepub.ids) === '["5000000009"]', 'un atelier déjà en cours : rien ne part, il n’est pas remplacé', JSON.stringify(r3));
   }
 
   console.log('\nP8. Annulée ⇒ rien à l’heure');

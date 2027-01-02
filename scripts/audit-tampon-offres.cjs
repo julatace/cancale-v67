@@ -17,6 +17,7 @@
 'use strict';
 const fs = require('fs'), path = require('path'), vm = require('vm'), os = require('os'), { spawnSync } = require('child_process');
 const EXT = path.join(__dirname, '..', 'vinted-sync-extension');
+const parPage = require('./_imprimer-page.cjs');   // (2 janv. 2027) le chemin d'« Imprimer » : imprimerOuvrir, puis la page
 const { faireFond, cheminSource } = require('./_fond-vm.cjs');
 const SRC = cheminSource();
 
@@ -83,7 +84,7 @@ const ouvreN = (a) => !!a && a.ok === true && (a.proprietaire === true || a.obli
     const f = faireFond({ src: SRC, lignes, store: { vrmCloisonne: true }, connecte: U, vinted: () => ({ status: 200, body: { code: 0 } }) });
     f.ctx.chrome.scripting.executeScript = async () => [];
     f.ctx.offrePanneau = async () => JSON.parse(JSON.stringify(offre));
-    const r = await f.envoyer({ from: 'vrm-badge', action: 'bordereauxUnPdf', txs: ['901'] }, ongletV).catch((e) => ({ erreur: String(e && e.message || e) }));
+    const r = await parPage(f, { txs: ['901'] }, ongletV).catch((e) => ({ erreur: String(e && e.message || e) }));
     const p = r && Array.isArray(r.pdfs) ? r.pdfs[0] : null, e = (p && p.etiquette) || {}, t = (p && p.tampon) || null;
     const ab = r && r.contexteTampon ? r.contexteTampon.abonnement : undefined;
     const nom = `${nomO} · réglage ${nomR} · ${avecNum ? 'N° 564 connu' : 'sans N°'}`;

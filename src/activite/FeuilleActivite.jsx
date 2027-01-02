@@ -15,7 +15,7 @@ import { avancement, FRAIS_MS } from './regle.js';
 
 const RobotMaintenant = lazySur(() => import('../robot/RobotMaintenant.jsx'));
 const SANS_COMPTE = [];
-const GESTES = new Set(['repondre', 'accepter', 'refuser', 'contreOffre', 'prix', 'modifier', 'photo', 'lot', 'remettre', 'masquer', 'afficher', 'republier', 'bordereau', 'relire', 'favoris', 'favorisPilote', 'pauseTout', 'vacances', 'creer', 'pause', 'supprimer', 'publier', 'offre', 'aimes']);
+const GESTES = new Set(['repondre', 'accepter', 'refuser', 'contreOffre', 'prix', 'modifier', 'photo', 'lot', 'remettre', 'confirmerAchat', 'masquer', 'afficher', 'republier', 'bordereau', 'relire', 'favoris', 'favorisPilote', 'pauseTout', 'vacances', 'creer', 'pause', 'supprimer', 'publier', 'offre', 'aimes']);
 const aller = (q) => { try { window.dispatchEvent(new CustomEvent('vrm:aller', { detail: q })); } catch (_) {} };
 
 function Action({ a, F, Icon }) {

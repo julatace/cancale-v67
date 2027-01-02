@@ -12,6 +12,7 @@
 'use strict';
 const fs = require('fs'), path = require('path'), vm = require('vm'), os = require('os'), { spawnSync } = require('child_process');
 const R = path.join(__dirname, '..'), EXT = path.join(R, 'vinted-sync-extension');
+const parPage = require('./_imprimer-page.cjs');   // (2 janv. 2027) le chemin d'« Imprimer » : imprimerOuvrir, puis la page
 const { faireFond, cheminSource } = require('./_fond-vm.cjs');
 const SRC = cheminSource(), lireExt = (f) => fs.readFileSync(path.join(path.dirname(SRC), f), 'utf8');
 const arg = (k) => { const i = process.argv.indexOf(k); return i > 0 ? process.argv[i + 1] : null; };
@@ -87,7 +88,7 @@ function monde({ ventes = [], plan = 'pro', tampons = null, fiches = null, plus 
   const { avecChoixEtiquette } = await import(path.join(R, 'src/etiquetage/etiquetteBordereau.js'));
   const choix = (k, m) => avecChoixEtiquette(aEcrire(reglageTampons(null)), k, m);
   const V = [vente('801', 5001, 'Nike Air Max 90 blanches 42'), vente('802', 5002, 'Nike Air Max 90 blanches 42'), vente('803', 5003, 'Veste en jean bleue'), vente('804', 5001, 'Nike Air Max 90 blanches 42')];
-  const imprime = async (o = {}, txs = ['801', '802', '803'], extra = {}) => { const f = monde({ ventes: V, pdf: o.pdf || A4, ...o }); const r = await f.envoyer({ from: 'vrm-badge', action: 'bordereauxUnPdf', txs, ...extra }, ongletV); return { f, r, e: Object.fromEntries(((r && r.pdfs) || []).map((x) => [x.tx, x.etiquette || null])) }; };
+  const imprime = async (o = {}, txs = ['801', '802', '803'], extra = {}) => { const f = monde({ ventes: V, pdf: o.pdf || A4, ...o }); const r = await parPage(f, { txs, ...extra }, ongletV); return { f, r, e: Object.fromEntries(((r && r.pdfs) || []).map((x) => [x.tx, x.etiquette || null])) }; };
   const gr = (e) => (e && e.grand) || '';
   const sortie = {};
   // ── A. LES VENTES, PAR OFFRE
@@ -137,7 +138,7 @@ function monde({ ventes = [], plan = 'pro', tampons = null, fiches = null, plus 
   } catch (e) { dit(false, 'B — exception', e && e.stack); }
   // ── C. LES RETOURS
   try {
-    const retour = async (plan, tx, o = {}) => { const f = monde({ plan, pdf: o.pdf || A4, ...o }); return f.envoyer({ from: 'vrm-badge', action: 'bordereauRetour', tx, compte: U, titre: 'Veste en jean' }, ongletV); };
+    const retour = async (plan, tx, o = {}) => { const f = monde({ plan, pdf: o.pdf || A4, ...o }); return parPage(f, { retour: { tx, compte: U, titre: 'Veste en jean' } }, ongletV); };
     const lg = (r) => (r && r.pdfs && r.pdfs[0] && r.pdfs[0].etiquette && r.pdfs[0].etiquette.lignes || []).map((x) => x.t);
     let r = await retour('pro', '7001');
     dit(r && r.ok && lg(r).join('|') === 'RETOUR|N° 330|Veste en jean|Achat renvoyé · pas une vente' && r.pdfs[0].etiquette.cadre === true, 'Pro, achat relié ⇒ « RETOUR », « N° 330 », le titre, « pas une vente », cerné', lg(r));

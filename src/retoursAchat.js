@@ -17,7 +17,7 @@ import { retourClos } from '../api/_lib/suivi-colis.js';
 // Module PUR. Exécuté par scripts/audit-retours-litiges.cjs.
 // (15 nov., lot retours-suivi) Les faits du transporteur PAR LE N° EXACT du bordereau de retour
 // (api/_lib/retour-suivi.js, la règle partagée avec le serveur) font avancer la carte toute seule.
-import { faitsRetour, suivisPartages, normaliserSuiviRetour } from '../api/_lib/retour-suivi.js';
+import { faitsRetour, suivisPartages, normaliserSuiviRetour, etapeDuRetour, depotDit } from '../api/_lib/retour-suivi.js';
 // (15 nov., lot retour-parfait) Le transporteur d'un n° par SA FORME, la règle du scanner (src/scanColis.js, la
 // MÊME — fichier identique à `claude/scanner-colis`) : S10 à clé UPU JUSTE + préfixes/suffixes Chronopost
 // mesurés (187 n° rangés sur 187), 8 chiffres Mondial Relay. Seulement quand l'étiquette n'a rien dit.
@@ -84,9 +84,8 @@ const jourCourt = (iso) => { const t = Date.parse(str(iso)); if (!isFinite(t)) r
 // même libellé. Deux candidats ⇒ deux cartes (jamais une cachée : un retour caché est un
 // retour perdu). Le sens « achat » est PROUVÉ côté serveur (api/_lib/retour-email.js) ; un n°
 // qui est une de SES VENTES contredit l'e-mail ⇒ la carte le dit et n'imprime rien.
-export const ACHAT_A_RENVOYER = /retour\s*initi|retour\s+en\s+cours|retour\s+demand/i;
-const RE_ARRIVE_VENDEUR = /livr[ée]|distribu[ée]|remis au destinataire|re[çc]u par le vendeur/i;
-const RE_EN_ROUTE = /d[ée]pos[ée]|pris en charge|achemin|transit|en cours de livraison|en route/i;
+// (2 janv. 2027) Le retour déjà PARTI (« Retour expédié », « en transit ») est toujours un retour : il était rangé « En livraison », comme un colis qui arrive.
+export const ACHAT_A_RENVOYER = /retour\s*initi|retour\s+en\s+cours|retour\s+demand|retour\s+(?:exp[ée]di|en\s+transit|en\s+route|d[ée]pos)|colis\s+de\s+retour/i;
 const norme = (s) => str(s).normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
 
 // L'heure limite en clair (Paris) : « 10 h », « 23 h 59 » ; '' si la source n'a pas d'heure.
@@ -140,7 +139,7 @@ export function bordereauDuGarde(row, lireBordereauRetour) {
 // departs : Map n° → ligne `depart_` (la lecture chez le transporteur d'un colis qu'il poste) — null pas su
 // (15 nov., lot retour-parfait) trackEnCours : les e-mails du transporteur pas ENCORE lus — un retour qui a un n° n'est
 //          alors pas dit « à déposer » en tête de Ma journée (il est peut-être déjà parti : jamais un faux rappel).
-export function retoursAchat({ bords, demandes = [], achats, remb, transp, track = [], trackEnCours = false, departs = null, deposes = null, ventesTx = null, numeroDe = null, montantDe = null, luDe = null, maintenant } = {}) {
+export function retoursAchat({ bords, demandes = [], achats, remb, transp, track = [], trackEnCours = false, departs = null, deposes = null, fils = null, ventesTx = null, numeroDe = null, montantDe = null, luDe = null, maintenant } = {}) {
   const now = isFinite(maintenant) ? maintenant : Date.now();
   if (bords === undefined) return { etat: 'encours', cartes: [], anciennes: [], aRenvoyer: [], manques: [] };
   if (bords === null && !Array.isArray(achats)) return { etat: 'passu', cartes: [], anciennes: [], aRenvoyer: [], manques: ['tes bordereaux de retour'] };
@@ -180,7 +179,9 @@ export function retoursAchat({ bords, demandes = [], achats, remb, transp, track
   const partages = suivisPartages((Array.isArray(bords) ? bords : []).filter(Boolean).reduce((acc, b) => {
     const tx = str(b.tx || b.transaction).trim(); if (tx && !acc.some((x) => x.tx === tx)) acc.push({ tx, suivi: b.suivi }); return acc; }, []));
   const etape = (c) => {
-    c.depose = dep[c.cle] ? { le: str(dep[c.cle]) } : null;
+    // SON toucher, sous tous les noms de ce retour (la carte d'un avis change de clé quand son achat est lu : le toucher tient).
+    const dit = str(dep[c.cle]) || depotDit(dep, { tx: c.tx, conv: c.conv, avisId: c.avis && c.avis.id });
+    c.depose = dit ? { le: dit } : null;
     const lib = c.statut && c.statut.etat === 'ok' ? str(c.statut.libelle) : '';
     // Les faits du transporteur, par le n° EXACT (e-mails du transporteur, lecture du départ) : `pas su` ⇒ rien.
     const k = normaliserSuiviRetour(c.suivi);
@@ -189,12 +190,11 @@ export function retoursAchat({ bords, demandes = [], achats, remb, transp, track
     c.faitsPasSu = !!(k && !c.suiviPartage && !c.faits && (track === null || departs === null));
     c.faitsEnCours = !!(k && !c.suiviPartage && !c.faits && trackEnCours);
     if (c.faits && c.faits.carrier && !c.transporteur) c.transporteur = c.faits.carrier;
-    // L'étape : PROUVÉE (remboursement lu, fait du transporteur lu), sinon SON clic « Déposé ».
-    c.etape = c.rembourse.etat === 'oui' ? 'rembourse'
-      : c.faits ? c.faits.etape
-      : RE_ARRIVE_VENDEUR.test(lib) ? 'recu-vendeur'
-      : RE_EN_ROUTE.test(lib) ? 'en-route'
-      : c.depose ? 'depose' : 'a-deposer';
+    // L'étape : PROUVÉE (remboursement lu), sinon LA règle partagée avec le panneau et le serveur (api/_lib/retour-suivi.js
+    // `etapeDuRetour`) : le transporteur, ce que Vinted dit de CETTE commande (statut, conversation), SON toucher.
+    const e = etapeDuRetour({ faits: c.faits, libelle: lib, statut: c.achat ? c.achat.status : '', fil: fils && typeof fils.get === 'function' ? fils.get(c.tx || c.cle) || null : null, depose: dit });
+    c.etape = c.rembourse.etat === 'oui' ? 'rembourse' : e.etape;
+    c.etapeSource = c.rembourse.etat === 'oui' ? '' : e.source;
   };
   const finir = (c, recuLe) => {
     dates(c); etape(c);
@@ -249,6 +249,7 @@ export function retoursAchat({ bords, demandes = [], achats, remb, transp, track
     c.avis = { id: str(d.id), recuLe: str(d.recuLe) };
     if (!c.limiteIso) { c.limiteIso = d.limiteIso; c.limiteJour = d.limiteJour || jourParis(Date.parse(d.limiteIso)); c.limiteTexte = jourCourt(d.limiteIso); dates(c); }
     if (!c.compte && d.account) c.compte = str(d.account);
+    etape(c);   // l'avis porte peut-être SON toucher
     dejaD.add(d);
   };
   for (const d of D) {

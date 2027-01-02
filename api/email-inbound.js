@@ -41,7 +41,7 @@ import { avecAvertissement } from './_lib/vinted-flux.js';   // (22 déc.) « �
 import { estSuppressionLbc, lireSuppressionLbc, texteSuppressionLbc, jourParis, CAT_LBC_SUPPRESSION, FAMILLE_LBC_SUPPRESSION } from './_lib/lbc-suppression.js';
 // (5 nov.) Les textes des notifications : fabriqués là où l'aperçu de Paramètres → Notifications les lit.
 import { texteVendu, texteArgentRecu, texteVenduVestiaire, texteBordereau, texteOffre, texteMessage, texteAnnulation, texteLitige, texteRetourAchat, texteRetourDepose, texteRetourLivre, texteRembourse, texteVenduSite } from './_lib/notif-apercus.js';
-import { retourDuSuivi, etapeRetourDuSuivi, ID_RETOURS_DEPOSES_CHAMP } from './_lib/retour-suivi.js';   // (15 nov., lot retours-suivi)
+import { retourDuSuivi, etapeRetourDuSuivi, ID_RETOURS_DEPOSES_CHAMP, LIGNE_DEPOSES_EXT, deposesVus, depotDit } from './_lib/retour-suivi.js';   // (15 nov., lot retours-suivi)
 // (9 nov., transporteurs inconnus) Le transporteur NOMMÉ dans le PDF du bordereau (sans IA, api/_lib/transporteur-pdf.js).
 import { transporteurDuPdf, champsPdf } from './_lib/transporteur-pdf.js';
 import { estEtiquetteEbay, lireEtiquetteEbay, idEtiquetteEbay, estEmailEbayAApprendre, formeEmailEbay, fusionFormesEbay, ID_FORMES_EMAIL_EBAY, indexSuivisEbay } from './_lib/ebay-livraison.js';
@@ -288,14 +288,16 @@ async function repondre(res, code, corps) {
     // (api/_lib/resume-email.js) : le journal « Tes emails, ce que VRM en a
     // fait » le dit en une phrase. Une raison « à vérifier » (N° retrouvé par le
     // titre, reçu sans n° de transaction…) range l'email « à vérifier ».
-    const resume = resumeClassement(incident ? 500 : code, corps, contexte.resumeExtra);
+    // (2 janv. 2027) Un avis eBay n'est pas une vente : « Information » dans E-mails, jamais « Vente », jamais « à vérifier ».
+    const avis = corps.avis === true && !incident, typeVu = avis ? 'information' : String(corps.type || 'information');
+    const resume = resumeClassement(incident ? 500 : code, avis ? { ok: true, type: 'information' } : corps, avis ? undefined : contexte.resumeExtra);
     const verification = corps.quarantaine || corps.garde || corps.type === "ignoré" || !!resume.av;
     const cle = empreinteEmail(contexte.messageId);
     const texte = !incident ? texteBorne(contexte.texte) : '';
     const range = await supabaseUpsert([{id: `email_reception_${cle}`, data: {
       ...contexte.reception, at: new Date().toISOString(),
       etat: incident ? "erreur" : verification ? "a-verifier" : "integre",
-      type: String(corps.type || "information"),
+      type: typeVu,
       raison: incident ? "Le rangement n’a pas été confirmé. Le collecteur doit réessayer." : verification ? "Le contenu est conservé pour vérification, sans intégration métier complète." : "",
       documentsVerifies: false, suppressionAutorisee: false,
       resume,
@@ -308,7 +310,7 @@ async function repondre(res, code, corps) {
     // confirmé, et à part : c'est un confort d'affichage — une écriture ratée ici ne
     // fait pas répondre 503 (l'e-mail EST rangé, son texte aussi) ; l'écran retombe
     // sur le texte remis en forme.
-    if (range && !incident) await garderHtmlOrigine(cle, String(corps.type || 'information'), resume, contexte.html);
+    if (range && !incident) await garderHtmlOrigine(cle, typeVu, resume, contexte.html);
   }
   if (code === 503 && corps && corps.erreur === 'authentification-absente') await noterScriptCollectif();
   else if (code === 503 || (code < 400 && ecritureRatee())) await noter503();
@@ -2966,6 +2968,10 @@ async function traiterVenteSite(res, corpsBrut, mail, corpsTexte, now, cls) {
   }
   const estVente = FAMILLES_VENTE.includes(cls.evenement), estFin = FAMILLES_FIN.includes(cls.evenement);
   if (cls.issue === 'exclu' || cls.issue === 'inconnu' || (!estVente && !estFin)) return false;
+  // ⚠️ (2 janv. 2027, Julien : « la vente ne peut pas être faite parce qu'un mail est envoyé ») UNE VENTE eBAY NE VIENT QUE D'eBAY (connexion
+  // directe : api/_lib/ebay-direct-route.js la lit et la notifie). L'avis reçu n'est qu'une TRACE, que rien ne lit comme une vente
+  // (`SITES_VENTE_PAR_EMAIL`) : ni notification, ni retrait ailleurs, ni « à vérifier », et « Information » dans E-mails.
+  const avisSeul = cls.site === 'ebay';
   const emailAt = dateDeLEmail(corpsBrut) || now;
   const messageId = String(mail.messageId || '').slice(0, 300);
   const c = cls.champs || {};
@@ -3030,7 +3036,7 @@ async function traiterVenteSite(res, corpsBrut, mail, corpsTexte, now, cls) {
   // (18 déc., vendue-retirer-partout) UNE VENTE LEBONCOIN OU eBAY SÛRE (expéditeur signé) : l'annonce vendue ⇒ son N° par
   // identité (lien posé, référence VRM, SKU traduit — jamais le titre) ⇒ retirée d'eBay par le serveur (vente Leboncoin), et
   // « à retirer sur les autres » (la ligne que l'app joint, la notification). Pas de N° prouvé ⇒ rien, la vente reste dite.
-  if (estVente && cls.issue === 'sure' && nouvelle && (cls.site === 'leboncoin' || cls.site === 'ebay') && /^[\w-]{3,40}$/.test(String(c.annonce || ''))) {
+  if (estVente && !avisSeul && cls.issue === 'sure' && nouvelle && cls.site === 'leboncoin' && /^[\w-]{3,40}$/.test(String(c.annonce || ''))) {
     // (29 déc., revue #32) une lecture « pas su » (sonde, `main`, marqueur 013) rend un objet SANS `numLbc`/`numEbay` : c'est
     // « pas su », jamais « pas de N° » — 503, l'e-mail revient, la vente n'est pas marquée faite.
     let lu = null;
@@ -3047,7 +3053,7 @@ async function traiterVenteSite(res, corpsBrut, mail, corpsTexte, now, cls) {
     } catch (_) {}
   }
   // « Nouvelle vente Vestiaire · 120 € » : une fois par vente (son identité), seulement pour une vente SÛRE qui naît.
-  if (estVente && cls.issue === 'sure' && nouvelle) {
+  if (estVente && !avisSeul && cls.issue === 'sure' && nouvelle) {
     const m = c.montant || {};
     const montant = [m.net, m.prix, m.total].find((x) => x && x.devise === 'EUR');
     const tagId = String(id).slice(PREFIXE_VENTE_EMAIL.length);
@@ -3056,7 +3062,7 @@ async function traiterVenteSite(res, corpsBrut, mail, corpsTexte, now, cls) {
   }
   if (cls.issue === 'probable') {
     // « À confirmer » : l'e-mail est gardé ENTIER (il sert à apprendre), jamais jeté.
-    await garderInconnu(corpsBrut, mail, `${cls.site} : vente à confirmer (${cls.raison || 'indices insuffisants'})`, '', true);
+    await garderInconnu(corpsBrut, mail, `${cls.site} : vente à confirmer (${cls.raison || 'indices insuffisants'})`, avisSeul ? 'avis eBay' : '', !avisSeul);
     if (ecritureRatee()) { await ko503(); return true; }
   }
   // (#33) Les effets d'une vente sûre sont partis : la naissance est faite (jamais refaite). Écriture ratée ⇒ 503, le rejeu
@@ -3066,8 +3072,8 @@ async function traiterVenteSite(res, corpsBrut, mail, corpsTexte, now, cls) {
     if (rf === null) { await ko503(); return true; }
   }
   { const st = contexteVendeur.getStore(); if (st) st.resumeExtra = { article: c.titre || '' }; }
-  await logEmail({ type: 'vente-site', subject, from: mail.from, site: cls.site, issue: cls.issue, evenement: cls.evenement, nouvelle });
-  await repondre(res, 200, { ok: true, type: 'vente-site', site: cls.site, issue: cls.issue, evenement: cls.evenement, ligne: id, nouvelle, rejeu: r === false,
+  await logEmail(avisSeul ? { type: 'information', subject, from: mail.from, site: cls.site } : { type: 'vente-site', subject, from: mail.from, site: cls.site, issue: cls.issue, evenement: cls.evenement, nouvelle });
+  await repondre(res, 200, { ok: true, type: 'vente-site', avis: avisSeul || undefined, site: cls.site, issue: cls.issue, evenement: cls.evenement, ligne: id, nouvelle, rejeu: r === false,
     commande: c.commande || '', annonce: c.annonce || '', limite: c.limite || '', score: cls.score, vestiaire: nouvelleVc ? 'nouvelle' : undefined });
   return true;
 }
@@ -3908,8 +3914,8 @@ export async function traiterEmail(req, res) {
       if (retourLie && !ecritureRatee()) try {
         const et = etapeRetourDuSuivi(track.status);
         if (et === 'depose') {
-          const dep = await lireLignes(`id=eq.main&select=d:data->${ID_RETOURS_DEPOSES_CHAMP}`);
-          const lui = Array.isArray(dep) && dep[0] && dep[0].d && typeof dep[0].d === 'object' && dep[0].d['r:' + retourLie.tx];
+          const [dep, ext] = await Promise.all([lireLignes(`id=eq.main&select=d:data->${ID_RETOURS_DEPOSES_CHAMP},lu:data->vrm_retours_deposes_lu`), lireLignes(`id=eq.${LIGNE_DEPOSES_EXT}&select=l:data->l`)]);
+          const lui = Array.isArray(dep) && depotDit(deposesVus(dep[0] && dep[0].d, dep[0] && dep[0].lu, Array.isArray(ext) && ext[0] && ext[0].l).deposes, { tx: retourLie.tx });
           if (Array.isArray(dep) && !lui) await pushOnce({ ...texteRetourDepose({ article: retourLie.article, transporteur: nomTransporteur(carrier) }), tag: `retour-depose-${retourLie.tx}`, url: DESTINATIONS.retour({ tx: retourLie.tx }) }, 'colis');
         } else if (et === 'livre') {
           await pushOnce({ ...texteRetourLivre({ article: retourLie.article }), tag: `retour-livre-${retourLie.tx}`, url: DESTINATIONS.retour({ tx: retourLie.tx }) }, 'colis');

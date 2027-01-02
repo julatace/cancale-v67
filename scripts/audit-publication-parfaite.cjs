@@ -150,7 +150,7 @@ async function partieP() {
     dit(l.fiches.f41.etape === 'fait' && seq(f.j) === 'PPPBM', 'P5 l’achat rangé par N° (62 €) ne fait plus de plancher : la publication part', l.fiches.f41); }
   // P6 le plancher pas relu : rien ne part.
   { const f = monter({ lectureKO: (u) => /vinted_buyprice_by_num/.test(u) }); const { l } = await publier(f);
-    dit(l.fiches.f41.etape === 'arret' && gestes(f.j).length === 0, 'P6 le plancher n’a pas pu être relu : rien ne part', l.fiches.f41); }
+    dit(l.fiches.f41.etape === 'attente' && /rien n’est parti/i.test(l.fiches.f41.raison) && gestes(f.j).length === 0, 'P6 le plancher n’a pas pu être relu : rien ne part', l.fiches.f41); }
   // P7 au-dessus du plancher : part sans rien demander.
   { const f = monter({ fiches: { f41: FICHE('f41', '41', { min: '60' }) } }); const { l } = await publier(f);
     dit(l.fiches.f41.etape === 'fait' && seq(f.j) === 'PPPBM', 'P7 65 € au-dessus du prix mini 60 € : part, aucune question', seq(f.j)); }

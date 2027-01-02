@@ -29,7 +29,7 @@
 //     l'e-mail et la lecture du transporteur ne sonnent jamais tous les deux ;
 //   · « pas su » n'annonce rien (une lecture ratée ⇒ aucune notification).
 // Jamais « à retirer » : le colis d'un retour est SORTANT (il le dépose, le vendeur le retire).
-import { faitsRetour, normaliserSuiviRetour, suivisPartages } from './retour-suivi.js';
+import { faitsRetour, normaliserSuiviRetour, suivisPartages, depotDit, etapeRetourDuStatut } from './retour-suivi.js';
 
 export const NOTIF_RETOUR_AGE_MAX_MS = 72 * 3600000;
 const str = (v) => String(v == null ? '' : v);
@@ -62,7 +62,7 @@ export function notifsRetours({ bords, track = [], departs = null, deposes = {},
     if (rembTx && typeof rembTx.has === 'function' && rembTx.has(b.tx)) continue;
     const k = normaliserSuiviRetour(b.suivi);
     const f = k && !partages.has(k) ? faitsRetour(k, { track: Array.isArray(track) ? track : null, departs: departs instanceof Map ? departs : null }) : null;
-    const lui = !!(deposes && typeof deposes === 'object' && deposes['r:' + b.tx]);
+    const lui = !!depotDit(deposes, { tx: b.tx });
     const article = str(b.article).slice(0, 160);
     if (f) {
       const transporteur = str(b.transporteurPdf || f.carrier);
@@ -88,6 +88,7 @@ export function notifsRetours({ bords, track = [], departs = null, deposes = {},
 //   texte(n) → { title, body } ; active() → bool (la famille « colis »).
 export const REQ_BORDS_RETOUR = 'app_data?id=like.email_bordretour_%25&select=tx:meta->>transaction,suivi:meta->>suivi,article:meta->>article,dateLimiteIso:meta->>dateLimiteIso,dateLimite:meta->>dateLimite,sens:meta->>sens,transporteurPdf:meta->>transporteurPdf';
 export const reqTrackRetours = (suivis) => `app_data?id=like.email_track_%25&meta->>suivi=in.(${suivis.map(encodeURIComponent).join(',')})&select=suivi:meta->>suivi,status:meta->>status,emailAt:meta->>emailAt,at:meta->>receivedAt,retire:meta->>retireLe,carrier:meta->>carrier`;
+export const REQ_ACHATS_STATUT = 'app_data?id=like.harvest_%25_orders_purchased&select=v:data->payload->my_orders';
 export const REQ_REMB = 'app_data?id=like.email_rembachat_%25&select=tx:meta->>transaction';
 export async function passeNotifsRetours({ moment = 'matin', maintenant = Date.now(), lire, lireDeparts, lireDeposes, reserver, envoyer, texte, active, lien }) {
   if (!(await active())) return { fait: true, raison: 'désactivé par le vendeur', n: 0 };
@@ -103,7 +104,15 @@ export async function passeNotifsRetours({ moment = 'matin', maintenant = Date.n
   const rembTx = new Set(remb.map((r) => str(r && r.tx).trim()).filter(Boolean));
   const liste = notifsRetours({ bords, track, departs, deposes: deposes || {}, rembTx, moment, maintenant });
   let envoyees = 0, deja = 0, passu = 0;
+  // (2 janv. 2027) Un rappel va partir : ce que Vinted dit de CETTE commande (« Retour expédié »…) l'annule. Pas lu ⇒ le rappel part
+  // (un retour manqué coûte l'article). Cette lecture ne se fait que le jour où il y a un rappel.
+  const partis = new Set();
+  if (liste.some((n) => n.sorte === 'retourRappel')) {
+    const r = await lire(REQ_ACHATS_STATUT);
+    for (const l of Array.isArray(r) ? r : []) for (const o of Array.isArray(l && l.v) ? l.v : []) if (o && o.transaction_id != null && etapeRetourDuStatut(o.status)) partis.add(str(o.transaction_id));
+  }
   for (const n of liste) {
+    if (n.sorte === 'retourRappel' && partis.has(n.tx)) continue;
     const r = await reserver(n.cle);
     if (r === null) { passu++; continue; }
     if (r === false) { deja++; continue; }
