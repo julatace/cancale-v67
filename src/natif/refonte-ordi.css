@@ -218,6 +218,15 @@
   .vrm-main.vrm-main.vrm-main [data-vq-autres] .n-v3-liste { border: 1px solid var(--ro-filet) !important; border-radius: 12px !important; background: transparent !important; background-image: none !important; box-shadow: none !important; overflow: hidden !important; }
   .vrm-main.vrm-main.vrm-main [data-vq-autres] .n-v3-ligne { background: transparent !important; background-image: none !important; box-shadow: none !important; border-radius: 0 !important; }
   .vrm-main.vrm-main.vrm-main [data-vq-autres] .n-v3-ligne + .n-v3-ligne { border-top: 1px solid var(--ro-filet) !important; }
+  /* (2 janv. 2027) Les blocs sous le tableau (annulation demandée, autres en cours, acheteurs qui n'ont pas payé) ont SES bords : 16 px de retrait en trop, deux retraits de titre. */
+  .vrm-main.vrm-main.vrm-main [data-ebay-ne-pas-poster] .n-v3-liste { border: 1px solid var(--ro-filet) !important; border-radius: 12px !important; background: transparent !important; background-image: none !important; box-shadow: none !important; overflow: hidden !important; }
+  .vrm-main.vrm-main.vrm-main [data-ebay-ne-pas-poster] .n-v3-ligne { background: transparent !important; background-image: none !important; box-shadow: none !important; border-radius: 0 !important; padding-right: 16px !important; }
+  .vrm-main.vrm-main.vrm-main [data-ebay-ne-pas-poster] .n-v3-ligne + .n-v3-ligne { border-top: 1px solid var(--ro-filet) !important; }
+  .vrm-main.vrm-main.vrm-main :is([data-ebay-ne-pas-poster], [data-vq-autres]) > .n-v4-col { padding-inline: 0 !important; }
+  .vrm-main.vrm-main.vrm-main :is([data-ebay-ne-pas-poster], [data-vq-autres]) .n-v3-liste { margin-inline: 0 !important; }
+  .vrm-main.vrm-main.vrm-main .eif-impayes .n-groupe.n-groupe { margin-inline: 0 !important; }
+  .vrm-main.vrm-main.vrm-main .eif-impayes .n-groupe-carte { margin-inline: 0 !important; border: 1px solid var(--ro-filet) !important; border-radius: 12px !important; background: transparent !important; }
+  .vrm-main.vrm-main.vrm-main .eif-impayes :is(.n-groupe-tete, .n-groupe-pied) { padding-inline: 0 !important; margin-inline: 0 !important; }
 
   @media (hover: hover) and (pointer: fine) {
     .n-laterale .n-laterale-entree { min-height: 32px !important; height: 32px !important; }
