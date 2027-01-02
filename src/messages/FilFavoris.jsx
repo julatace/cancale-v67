@@ -183,7 +183,7 @@ export default function FilFavoris({ uid, setUid, comptes = [], personnes = [], 
         {autoVue && autoVue.erreur ? <p className="eva-erreur" role="alert" data-eva-erreur="">{autoVue.erreur}</p> : null}</div>}
       {/* L'extension publie une série sans réglage automatique lu : la phrase du robot, telle quelle (RobotAgent.jsx). */}
       {avance || surEbay ? null : robot}
-      {porte ? <p className="vfi-porte" role="status" data-vmf-raison={porte}>{Icon ? <Icon name="lock" size={14}/> : null}<span>{tr('fp.raison.' + porte)} · {tr('mf.lectureSeule')}</span></p> : null}
+      {porte ? <p className="vfi-porte" role="status" data-vmf-raison={porte}>{Icon ? <Icon name="lock" size={14}/> : null}<span>{tr('fp.raison.' + porte) + ' · ' + tr('mf.lectureSeule')}</span></p> : null}
       {/* Les offres pas encore lues : la place de la dernière fois est gardée (rien ne descend quand elles arrivent). */}
       {!offres && nOffres > 0 && !surEbay ? <section className="vfi-offres" aria-hidden="true" data-vfi-offres-place=""><h3 className="vfi-h"><span>{tr('vfi.offres')}</span></h3><div className="vfi-offre is-place"/></section> : null}
       {offres && offres.lignes.length && !surEbay ? (
