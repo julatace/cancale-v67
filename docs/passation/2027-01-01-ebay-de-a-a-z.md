@@ -94,7 +94,7 @@ ni compte relié ne voit pas d'onglet eBay (contrôle P0).
   « Terminées » des ventes payées pas parties, et la facture du téléphone sur la fiche (elle est derrière « ⋯ », maquette du 9 déc.). Le clic forcé
   est retiré. C6 : 44 px au doigt, 36 px à la souris (densité de l'ordinateur). Un vrai défaut trouvé et corrigé : « New Balancext-6 · 40 » (A0).
 - `retours-vente-suivi` : déjà vert sur claude/v25 (44).
-- Reste rouge sur claude/v25 SANS ce lot : `ebay-telephone` E2 (Retours : texte coupé) et E6 (la 1re rangée monte de 63 px au chargement).
+- (2 janv.) `ebay-telephone` E2 et E6 CORRIGÉS : au téléphone le nom et la ligne d’un retour passent à la ligne ; « Répondre à un retour… » n’apparaît qu’une fois la liste du dessus lue ou refusée (20 s au plus), l’attente a la taille des vraies rangées. Avant : 488 → 181 → 425 px ; après : posé une fois. Banc 113/0. Reste : si des retours ET des litiges existent, la ligne des filtres ajoute environ 52 px à l’arrivée (inconnu avant la lecture).
 - TVA sur marge d'une vente envoyée hors de l'Union européenne : VRM la compte comme les autres. Pas vérifié sur une source officielle.
 - `scripts/bancs/ebay-parcours.mjs` s'arrête sur `relireCommandesCompte` absent de son bac à sable : banc ancien, hors des 15, pas réparé.
 
