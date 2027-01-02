@@ -213,7 +213,7 @@ function faireFond({ src, lignes = {}, vinted = () => ({ status: 404, body: {} }
     URL, URLSearchParams, TextDecoder, TextEncoder, Buffer, AbortController, AbortSignal, FormData, Blob, Intl, crypto: require('crypto').webcrypto,
     btoa: (s) => Buffer.from(s, 'binary').toString('base64'), atob: (s) => Buffer.from(s, 'base64').toString('binary'),
     chrome: {
-      runtime: { onInstalled: { addListener(fn) { (j.surInstalle = j.surInstalle || []).push(fn); } }, onStartup: { addListener() {} },
+      runtime: { onInstalled: { addListener(fn) { (j.surInstalle = j.surInstalle || []).push(fn); } }, onStartup: { addListener(fn) { (j.surDemarrage = j.surDemarrage || []).push(fn); } },
         // (24 déc., audit-installation-extension) la page ouverte à la désinstallation est NOTÉE.
         setUninstallURL: (u, cb) => { (j.desinstallation = j.desinstallation || []).push(String(u)); if (typeof cb === 'function') cb(); }, onMessage: { addListener(fn) { ecouteur = fn; } },
         getManifest: () => (manifeste ? copie(manifeste) : { version: '5.162.0' }), lastError: null, id: 'x', getURL: (p) => 'chrome-extension://x/' + p },
