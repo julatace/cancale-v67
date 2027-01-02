@@ -10,7 +10,7 @@ export default {
   "direct.arret.captcha": "Pausiert: Vinted-Überprüfung",
   "direct.arret.moderation": "Pausiert: Vinted hat dieses Konto moderiert",
   "direct.arret.deconnecte": "Pausiert: Konto von vinted.fr abgemeldet",
-  "direct.pause": "Diskretionspause bis {heure}, ich mache von selbst weiter",
+  "direct.pause": "Kurze Wartezeit: weiter um {heure}",
   "direct.muette": "— · nichts von der Erweiterung seit {heure}",
   "direct.republier.n": "Stellt neu ein {n}/{total}",
   "direct.republier.encours": "Stellt einen Artikel neu ein",

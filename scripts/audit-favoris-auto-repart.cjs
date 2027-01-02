@@ -14,7 +14,7 @@
 //   R6 aucun onglet vinted.fr ⇒ le vrai `piloteFavorisTick` n'envoie rien et range la raison « onglet » ; le panneau dit « Ouvre vinted.fr »
 //   R7 CHAQUE état que le fond ou le serveur peut rendre a SA raison en mots (jamais « tour fini », jamais un code brut)
 //   R9 l'état en direct de l'agent (`vrmFavorisDirect`) pour la pastille du haut du panneau
-//   R8 ses mots : « En pause · Limite de 30 messages sur 24 h. · Reprend seul à 13:48 » quand la limite est là
+//   R8 ses mots : « En pause · Limite de 30 messages sur 24 h. · Prochain message à 13:48 » quand la limite est là
 //  `--racine <arbre>` : le code d'un autre arbre (preuve sur l'avant, §6.1) ; `--mutation=nom` ; `--prouve`.
 // ════════════════════════════════════════════════════════════════════════════
 'use strict';
@@ -159,9 +159,9 @@ function panneau() {
     const html = VF ? VF.hero({ actif: true, envoyes: 0, parHeure: 10, journal: [], dernier: { etat: 'quota_jour', at: t - 2 * MIN, jusqua: j, limite: 30 }, avance: { avenir: 54 } }) : '';
     const txt = html.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ');
     const hj = new Date(j).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
-    dit(/En pause/.test(txt) && /Limite de 30 messages sur 24 h\./.test(txt) && txt.includes('Reprend seul à ' + hj) && /54 En file/.test(txt) && /0\/10 Cette heure/.test(txt), `R8 « En pause · Limite de 30 messages sur 24 h. · Reprend seul à ${hj} » + envoyés · en file · cette heure`, txt);
+    dit(/En pause/.test(txt) && /Limite de 30 messages sur 24 h\./.test(txt) && txt.includes('Prochain message à ' + hj) && /54 En file/.test(txt) && /0\/10 Cette heure/.test(txt), `R8 « En pause · Limite de 30 messages sur 24 h. · Prochain message à ${hj} » + envoyés · en file · cette heure`, txt);
     const m = VF ? VF.hero({ actif: true, envoyes: 3, journal: [], dernier: { etat: 'attente_favori', at: t }, avance: { avenir: 2, prochain: { at: t + 40000 } } }) : '';
-    dit(/Automatique/.test(m) && /Prochain message vers/.test(m) && /data-fz="marche"/.test(m), 'R8 en marche : « Automatique », la pastille vive, « Prochain message vers HH:MM »', m.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' '));
+    dit(/Automatique/.test(m) && /Prochain message à/.test(m) && /data-fz="marche"/.test(m), 'R8 en marche : « Automatique », la pastille vive, « Prochain message à HH:MM »', m.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' '));
   }
   console.log(`\n${ko ? '❌' : '✅'} favoris automatiques qui repartent : ${ok} ✅ · ${ko} ❌`);
   process.exit(ko ? 1 : 0);
