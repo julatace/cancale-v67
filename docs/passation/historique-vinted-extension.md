@@ -2102,3 +2102,18 @@ Tels quels ; le code n'a pas changé.
 //   · rien de nouveau, lecture ratée, réglage coupé ⇒ rien (jamais « 0 »).
 // Aucune requête : le stockage de l'extension seulement (Chrome, Edge, Firefox, Orion).
 ```
+
+## 2 janv. 2027 — Chrome quitté : tout repart seul (`<coupures-regle>`, `audit-coupures-toutes`)
+Julien : « Tout doit vraiment être parfait, tu dois pouvoir envisager tous les cas de figure possibles. Qu'un mec qui quitte l'extension, pour que
+l'extension se reprenne après. » La republication en série était déjà couverte (`audit-serie-tient`) ; un audit unique juge maintenant le RESTE,
+travail × coupure, en exécutant le vrai fond (30 cases ; 14 rouges sur le code d'avant).
+
+| travail | cassé avant | maintenant |
+|---|---|---|
+| Favoris | quitter Chrome comptait comme « il a fermé l'onglet de travail » ⇒ envoi arrêté ; au retour, l'ancien numéro d'onglet pouvait désigner un AUTRE site, ramené sur Vinted | fenêtre fermée ≠ arrêt : attend un onglet Vinted (dit), repart ; numéro oublié à l'ouverture de Chrome. Fermer l'onglet seul reste un arrêt |
+| Republication programmée | à l'heure dite sans onglet / autre compte / série en cours ⇒ « pas partie » tout de suite | attend dans SES 10 min (le panneau dit quoi ouvrir), part une fois ; après : « pas partie » et la vraie raison |
+| Publier en série | un fond tué, l'onglet fermé ou la base muette arrêtaient tout le lot | rien parti ⇒ l'article attend (heure dite) et le lot finit ; coupé avant « Sauvegarder » ⇒ repris UNE fois ; pas su ⇒ mis de côté (« regarde tes brouillons »), jamais renvoyé, les autres continuent ; 24 h d'attente au plus. Les lots « sur tes autres sites » et la prudence gardent l'arrêt |
+| File des gestes | un geste mort restait « en cours » à l'écran et tenait l'onglet du mode ordinateur | dit au redémarrage : « regarde sur le site » ou « rien n'est parti », jamais refait seul |
+
+Jugés sains, prouvés par l'audit : réponses automatiques (jamais renvoyées, 12 h au plus), bordereaux préparés seuls.
+Non prouvable ici : un vrai Chrome quitté, Orion (pas vérifié : s'il ne dit pas `isWindowClosing`, l'envoi aux favoris s'y arrête comme avant), le vrai Vinted.

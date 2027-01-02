@@ -35,7 +35,7 @@ const MUTATIONS = {
   'lot-n-attend-pas': ['D', "if (a.aussi || !DEPOT_ATTEND.has(code)) return 0;", 'return 0;'],
   'attente-sans-fin': ['D', "if (t - depuis > DEPOT_ATTENTE_MAX_MS) return 0;", ''],
   'reponse-renvoyee': ['R', "if ((await raNoter(uid, { id: du.id, etat: 'envol', envolAt: Date.now() }, 'prevu')) !== true) return 0;", ''],
-  'reponse-vieille-part': ['R', 'const DECISION_MAX_MS = 12 * 3600000', 'const DECISION_MAX_MS = 9e9'],
+  'reponse-vieille-part': ['R', 'DECISION_MAX_MS = 12 * 3600000;', 'DECISION_MAX_MS = 9e9;'],
   'bordereau-deux-fois': ['B', "await chrome.storage.local.set({ vrmBordFaits: memo });\n      const r = await genererBordereau(", "const r = await genererBordereau("],
 };
 if (process.argv.includes('--prouve')) {
