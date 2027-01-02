@@ -28,6 +28,8 @@ export function texteEtape(e) {
   if (e.etape === 'perime') return tr('ru.perime');
   return tr('ru.initie');
 }
+// (2 janv. 2027) Un retour parti ne demande plus rien : ni impression, ni date limite.
+const PARTIS = new Set(['depose', 'en-route', 'relais-vendeur', 'recu-vendeur', 'revient']);
 const PRESSES = new Set(['a-deposer', 'litige', 'retour']);
 
 // ── (29 déc., Julien : « Retours, améliorer un peu le design ») LA FRISE D'UN RETOUR, dans l'esprit des rangées « En chemin » :
@@ -63,11 +65,11 @@ function CarteRetour({ e, Photo, plusieursComptes, avatar, ouvrir, onImprimer, o
   const montantDit = c && c.rembourse && c.rembourse.etat === 'oui' && Number(c.rembourse.montant) > 0 ? { cle: 'rembourse', m: monnaie(Number(c.rembourse.montant)) }
     : e.montant != null && Number(e.montant) > 0 && !(t && t.prix) ? { cle: 'paye', m: monnaie(Number(e.montant)) } : null;
   const gestes = [
-    c && c.pdf && aDeposer && onImprimer ? <button key="i" type="button" className="sb-touche apt-touche" data-ru-bordereau={e.tx} disabled={etat === 'occupe'} onClick={async () => { setEtat('occupe'); let r = ''; try { r = await onImprimer(c); } catch (_) { r = 'passu'; } setEtat(r === 'passu' ? 'passu' : ''); }}><IconeV3 nom="imprimer" taille={16}/><span>{tr('lsi.b.bordereau')}</span></button> : null,
+    c && c.pdf && c.etape === 'a-deposer' && onImprimer ? <button key="i" type="button" className="sb-touche apt-touche" data-ru-bordereau={e.tx} disabled={etat === 'occupe'} onClick={async () => { setEtat('occupe'); let r = ''; try { r = await onImprimer(c); } catch (_) { r = 'passu'; } setEtat(r === 'passu' ? 'passu' : ''); }}><IconeV3 nom="imprimer" taille={16}/><span>{tr('lsi.b.bordereau')}</span></button> : null,
     // (1er janv. 2027) Lu sur Kops ou Souk, son bordereau pas encore récupéré : le même geste que SA feuille (« Ouvrir dans Kops »), plus Vinted.
-    c && !c.pdf && aDeposer && c.sansPdf && c.sansPdf.raison === 'outil-pas-recupere' && c.sansPdf.lien ? <a key="o" className="sb-touche apt-touche" data-ru-outil={e.tx} href={c.sansPdf.lien} target="_blank" rel="noopener noreferrer"><span>{tr('retourAF.ouvrirDans', { o: c.via === 'souk' ? 'Souk' : 'Kops' })}</span></a> : null,
+    c && !c.pdf && c.etape === 'a-deposer' && c.sansPdf && c.sansPdf.raison === 'outil-pas-recupere' && c.sansPdf.lien ? <a key="o" className="sb-touche apt-touche" data-ru-outil={e.tx} href={c.sansPdf.lien} target="_blank" rel="noopener noreferrer"><span>{tr('retourAF.ouvrirDans', { o: c.via === 'souk' ? 'Souk' : 'Kops' })}</span></a> : null,
     lien && e.etape !== 'rembourse' ? <a key="v" className="sb-touche apt-touche" data-ru-vinted={e.tx} href={lien} target="_blank" rel="noopener noreferrer"><span>{tr(c && !c.pdf && e.etape === 'a-deposer' ? 'ru.obtenir' : ['litige', 'suspendue'].includes(e.etape) ? 'ru.litige' : 'ru.conversation')}</span></a> : null,
-    c && aDeposer && !c.faits && onDepose && (c.pdf || c.depose) ? <button key="d" type="button" className="sb-touche apt-touche" data-ru-depose={c.cle} aria-pressed={c.depose ? 'true' : 'false'} onClick={() => onDepose(c.cle)}><IconeV3 nom="coche" taille={16}/><span>{tr('rt.a.depose')}</span></button> : null,
+    c && aDeposer && !c.faits && onDepose ? <button key="d" type="button" className="sb-touche apt-touche" data-ru-depose={c.cle} aria-pressed={c.depose ? 'true' : 'false'} onClick={() => onDepose(c.cle, c)}>{c.depose ? null : <IconeV3 nom="coche" taille={16}/>}<span>{tr(c.depose ? 'rt.a.partiAnnuler' : 'rt.a.parti')}</span></button> : null,
     (e.perime || (c && e.depassee && !c.faits)) && onRegle ? <button key="r" type="button" className="sb-touche apt-touche" data-ru-regle={c.cle} onClick={() => onRegle(c.cle)}><IconeV3 nom="coche" taille={16}/><span>{tr('rt.v.regle')}</span></button> : null,
   ].filter(Boolean);
   // Suspendue : le mot de la liste, puis celui du fil dès qu'il est lu (une lecture, de CETTE conversation).
@@ -84,9 +86,9 @@ function CarteRetour({ e, Photo, plusieursComptes, avatar, ouvrir, onImprimer, o
     : e.etape === 'a-deposer' ? tr('lit2.etape.a-deposer') : ['depose', 'en-route', 'revient', 'relais-vendeur', 'recu-vendeur'].includes(e.etape) ? tr('lit2.etape.' + e.etape)
     : e.etape === 'suspendue' ? tr('ru.suspendue') : ['litige', 'annulation'].includes(e.etape) ? tr('lsi.cas.achat.' + e.etape) : e.etape === 'reparti' ? tr('ru.reparti') : e.etape === 'perime' ? tr('ru.perime') : tr('ru.initie');
   const ton = e.etape === 'rembourse' || e.etape === 'perime' ? 'gris' : PRESSES.has(e.etape) || e.depassee ? 'geste' : 'teal';
-  const date = e.limiteIso ? tr('ru.avant', { d: jourCourt(e.limiteIso) }) : quand;
+  const date = PARTIS.has(e.etape) ? (c && (c.faits && c.faits.deposeAt || c.depose && c.depose.le) ? jourCourt(c.faits && c.faits.deposeAt || c.depose.le) : '') : e.limiteIso ? tr('ru.avant', { d: jourCourt(e.limiteIso) }) : quand;
   const phrase = [vendeur ? tr('ru.vendeur') : texteEtape(e), e.etape === 'suspendue' ? tr('ru.sansBordereau') : ''].filter(Boolean).join(' · ');   // la phrase entière (titre de la date, lecteur d'écran)
-  const geste = gestes.length ? <span className="ru-gestes">{gestes[0]}</span> : null;
+  const geste = gestes.length ? <span className="ru-gestes">{e.etape === 'depose' ? gestes.filter((g) => g.key === 'd') : e.etape === 'a-deposer' ? gestes.filter((g, i) => i === 0 || g.key === 'd') : gestes[0]}</span> : null;
   return (<>
     <RangeeAchat photos={[e.photo || '']} Photo={Photo} titre={titre} taille={(t && t.taille) || ''} transp={transpCle ? { cle: transpCle, nom: nomDuTransporteur(transpCle) || transp } : null} point={point}
       num={t && t.num ? String(t.num) : ''} etat={{ cle: e.etape, texte: court, ton }} date={date} dateTitre={phrase} onToucher={ouvrir || null} geste={geste}

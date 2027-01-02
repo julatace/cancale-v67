@@ -164,7 +164,7 @@ function Situation({ sit, F, enCours, maintenant, onMaj, ouverts = [] }) {
 }
 
 // 2 · CE QUI L'ATTEND
-const NOMS_GESTES = new Set(['repondre', 'accepter', 'refuser', 'contreOffre', 'prix', 'modifier', 'photo', 'lot', 'remettre', 'masquer', 'afficher', 'republier', 'bordereau', 'relire', 'favoris', 'favorisPilote', 'pauseTout', 'vacances', 'creer', 'pause', 'supprimer', 'publier', 'offre', 'aimes']);
+const NOMS_GESTES = new Set(['repondre', 'accepter', 'refuser', 'contreOffre', 'prix', 'modifier', 'photo', 'lot', 'remettre', 'confirmerAchat', 'masquer', 'afficher', 'republier', 'bordereau', 'relire', 'favoris', 'favorisPilote', 'pauseTout', 'vacances', 'creer', 'pause', 'supprimer', 'publier', 'offre', 'aimes']);
 function Gardes({ g, sit, maintenant }) {
   const retour = sit.code === 'eteint';
   if (g ? !g.n : !retour) return null;   // rien en attente : rien à dire ; « pas su » ne se dit que si elle est éteinte

@@ -11418,11 +11418,42 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
   const suiviCas11 = (a) => { const k = cleTr11(a.transporteur), logo = U.logoTransp && k ? U.logoTransp(k, 24) : ''; return a.suivi || a.transporteur ? `${logo}<span>${esc(a.suivi || nomTransp9(a.transporteur) || a.transporteur)}</span>` : ''; };
   const retraitDit11 = (a) => (a.retrait ? [TU('rc11_retire'), a.retrait.ms ? jourLong11(a.retrait.ms) : TU('rc11_sans_date')] : null);
   const boutonRecu11 = (a) => (a.recu ? `<button type="button" class="vu-btn" data-achat-recu="${esc(a.tx)}">${esc(TU('ac9_recu'))}</button>` : '');
+  // 5.828 (`confirmerachat`, Julien : « confirmer sur Vinted, ça confirme vraiment ») : « Tout est conforme » ⇒ UNE confirmation (l'article, le montant
+  //   lu), puis le fond touche le vrai bouton de Vinted et RELIT l'achat. « Confirmé » seulement s'il est relu finalisé.
+  let conf11 = null;   // { tx, etat: 'demande' | 'envoi' | 'fait' | 'non', code }
+  const DIT_CONF11 = { incertain: 'rc11_incertain', bouton: 'rc11_bouton', fenetre: 'rc11_fenetre', 'pas-arrive': 'rc11_arrive' };
+  const ici11 = (g) => !!(g && g.id && achatsV && achatsV.ici && String(achatsV.ici) === String(g.id));
+  function gesteConf11(a, g) {
+    if (!a.tx || !ici11(g)) return versConv11(a, g, TU('rc11_confirmer'), false, 'data-achat-confirmer');
+    const c = etatConf11(a);
+    if (c && c.etat === 'envoi') return `<button type="button" class="vu-btn" disabled aria-busy="true" data-achat-conf="envoi">${esc(TU('rc11_envoi'))}</button>`;
+    if (c && (c.etat !== 'non' || c.code === 'incertain')) return '';   // demandé (la question est dessous, un seul « Tout est conforme »), fait, ou pas sûr : jamais retouché
+    return `<button type="button" class="vu-btn" data-achat-conforme="${esc(a.tx)}">${esc(TU('rc11_conforme'))}</button>`;
+  }
+  const etatConf11 = (a) => (conf11 && conf11.tx === a.tx ? conf11 : a.confirme ? { etat: a.confirme === 'fait' ? 'fait' : 'non', code: 'incertain' } : null);
+  const faitConf11 = (a) => { const c = etatConf11(a); return !!c && c.etat === 'fait'; };
+  // Sous la rangée : la question (l'article, le montant lu), ou ce qui s'est passé si ce n'est pas confirmé.
+  function question11(a, g) {
+    const c = ici11(g) ? etatConf11(a) : null; if (!c) return '';
+    if (c.etat === 'non') return `<div class="cf11" role="status" data-achat-conf="non" data-achat-conf-code="${esc(c.code || '')}"><p>${esc(TU(DIT_CONF11[c.code] || 'rc11_pas'))}</p>${versConv11(a, g, TU('ac9_voir'), false, 'data-achat-confirmer')}</div>`;
+    return c.etat === 'demande' ? `<div class="cf11" role="alertdialog" aria-label="${esc(TU('rc11_conforme'))}" data-achat-conf-q="${esc(a.tx)}"><p><b>${esc(a.titre || '—')}</b> ${esc(a.prix != null ? TU('rc11_conf_q', { p: eurosL(a.prix) }) : TU('rc11_conf_q0'))}</p><div class="cf11-b"><button type="button" class="vu-btn vu-plein" data-achat-conf-oui="${esc(a.tx)}" data-conv="${esc(a.conv || '')}" data-compte="${esc(g.id)}">${esc(TU('rc11_conforme'))}</button><button type="button" class="vu-btn" data-achat-conf-non>${esc(TU('ra_annuler'))}</button></div></div>` : '';
+  }
+  carte.addEventListener('click', (ev) => {
+    const t = ev.target && ev.target.closest ? ev.target.closest('[data-achat-conforme], [data-achat-conf-oui], [data-achat-conf-non]') : null; if (!t || t.disabled) return; ev.preventDefault(); ev.stopPropagation();
+    if (conf11 && conf11.etat === 'envoi') return;   // une confirmation à la fois
+    if (t.hasAttribute('data-achat-conf-non')) { conf11 = null; rendre(); return; }
+    if (t.hasAttribute('data-achat-conforme')) { const tx = t.getAttribute('data-achat-conforme'); conf11 = conf11 && conf11.tx === tx ? null : { tx, etat: 'demande' }; rendre(); return; }
+    const tx = t.getAttribute('data-achat-conf-oui'); conf11 = { tx, etat: 'envoi' }; rendre();
+    const fin = (r) => { conf11 = r && r.ok === true ? { tx, etat: 'fait' } : { tx, etat: 'non', code: (r && r.code) || 'incertain' };
+      if (r && r.ok === true) for (const g of (achatsV && achatsV.groupes) || []) for (const a of g.achats || []) if (a.tx === tx) a.confirme = 'fait';
+      rendre(); };
+    try { chrome.runtime.sendMessage({ from: 'vrm-badge', action: 'confirmerAchat', tx, conv: t.getAttribute('data-conv'), compte: t.getAttribute('data-compte'), confirme: true }, (r) => { void chrome.runtime.lastError; fin(r); }); } catch (_) { fin(null); }
+  }, true);
   const cartesCas11 = (l, sorte) => `<div class="ca11" data-achats-cas="${sorte}" data-n="${l.length}">${l.map(({ a, g }) => carteCas11({ attrs: `data-achat-cas="${esc(a.tx)}" data-achat-etat="${esc(a.etat)}" title="${esc(luAc9(a.luAt))}"`, photo: a.photo, titre: a.titre, sous: [g.nom, sorte === 'litiges' ? '' : a.prix != null ? eurosL(a.prix) : ''],
     faits: sorte === 'litiges' ? [[TU('rc11_ou'), a.statutVinted || TU('ac9_s_litige')], [TU('rt11_prix'), a.prix != null ? eurosL(a.prix) : ''], [TU('ac9_c_point'), '', suiviCas11(a), true]]
       : [retraitDit11(a) || [TU('ac9_c_statut'), a.statutVinted || TU('ac9_s_' + a.etat)], [TU('ac9_c_point'), '', suiviCas11(a)], [TU('rc11_point'), casse11(a.relais || '') || (a.domicile ? TU('ac9_domicile') : TU('rc11_point_non')), '', true]],
     pied: sorte === 'litiges' ? '' : boutonRecu11(a),
-    geste: sorte === 'litiges' ? versConv11(a, g, TU('rc11_repondre'), true, 'data-litige-repondre') : sorte === 'confirmer' ? versConv11(a, g, TU('rc11_confirmer'), true, 'data-achat-confirmer') : lienCas11(lienAc9(a), TU('ac9_voir')) })).join('')}</div>`;
+    geste: sorte === 'litiges' ? versConv11(a, g, TU('rc11_repondre'), true, 'data-litige-repondre') : sorte === 'confirmer' ? gesteConf11(a, g) : lienCas11(lienAc9(a), TU('ac9_voir')) })).join('')}</div>`;
   // Les retirés, du plus récent au plus ancien, par mois ; une date pas lue passe à la fin, dite.
   let retMax11 = 60;
   carte.addEventListener('click', (ev) => { const b = ev.target && ev.target.closest ? ev.target.closest('[data-ret-plus]') : null; if (!b) return; ev.stopPropagation(); retMax11 += 60; rendre(); }, true);
@@ -11444,22 +11475,35 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
       // 5.818 : le chemin d'un retour, dans les mots de Vinted. « Annuler et garder la commande » n'est jamais proposé : c'est SON choix, chez Vinted.
       const st = String(a.statutVinted || ''), suspendu = !r.pdf && !r.limite && /suspend|on hold/i.test(st), reparti = !r.pdf && /non\s*r[ée]clam|retourn[ée]e?s?\s+[àa]\s+l/i.test(st), litige = !r.pdf && !suspendu && !r.limite && a.etat === 'litige';
       const avant = r.limite ? jourLong11(Date.parse(r.limite + 'T12:00:00')) : '';
-      const etape = r.depose ? TU('rt11_depose', { d: jourLong11(Date.parse(r.depose)) || '—' }) : r.pdf ? (avant ? TU('rt11_deposer', { d: avant }) : TU('rt11_pret')) : suspendu ? TU(r.vendeur ? 'rt11_vendeur' : 'rt11_suspendue') + ' · ' + TU('rt11_sans_bord') : reparti ? TU('rt11_reparti') : litige ? TU('ac9_s_litige') : r.pasLu ? TU('rt11_passu') : TU('rt11_choisir');
-      const cle = r.depose ? 'depose' : r.pdf ? 'a-deposer' : suspendu ? (r.vendeur ? 'attente-vendeur' : 'suspendue') : reparti ? 'reparti' : litige ? 'litige' : r.pasLu ? 'pas-su' : 'a-demander';
+      // 5.828 : où il en est = la règle du fond (`jugerRetours`) ; parti ⇒ ni « à imprimer », ni date limite, ni bordereau.
+      const parti = r.etape ? r.etape !== 'a-deposer' : !!r.depose, MOT = { 'relais-vendeur': 'rt11_relais', 'recu-vendeur': 'rt11_recu', revient: 'rt11_revient' };
+      const etape = parti ? TU(MOT[r.etape] || 'rt11_en_route') : r.pdf ? (avant ? TU('rt11_deposer', { d: avant }) : TU('rt11_pret')) : suspendu ? TU(r.vendeur ? 'rt11_vendeur' : 'rt11_suspendue') + ' · ' + TU('rt11_sans_bord') : reparti ? TU('rt11_reparti') : litige ? TU('ac9_s_litige') : r.pasLu ? TU('rt11_passu') : TU('rt11_choisir');
+      const cle = parti ? r.etape || 'depose' : r.pdf ? 'a-deposer' : suspendu ? (r.vendeur ? 'attente-vendeur' : 'suspendue') : reparti ? 'reparti' : litige ? 'litige' : r.pasLu ? 'pas-su' : 'a-demander';
       const ou = cle !== 'a-demander' ? '' : outil ? TU('rt11_ou_outil', { via: r.via }) : TU('rt11_ou_vinted');
-      const geste = r.pdf ? `<button type="button" class="vu-btn${r.depose ? '' : ' vu-plein'}" data-retour-bord="${esc(a.tx)}" data-retour-titre="${esc(a.titre || '')}" data-compte="${esc((g && g.id) || '0')}"${impEnVol ? ' disabled' : ''}>${esc(TU('rt11_imprimer'))}</button>`
+      const bParti = a.tx || a.conv ? (v) => `<button type="button" class="vu-btn" data-retour-parti="${v ? '1' : '0'}" data-retour-tx="${esc(a.tx || '')}" data-retour-conv="${esc(a.conv || '')}">${esc(TU(v ? 'rt11_parti' : 'rt11_parti_annuler'))}</button>` : () => '';
+      const geste = parti ? (r.source === 'clic' ? bParti(false) : conv ? versConv11(a, g, TU('ac9_voir'), false, '') : '') : r.pdf ? `<button type="button" class="vu-btn vu-plein" data-retour-bord="${esc(a.tx)}" data-retour-titre="${esc(a.titre || '')}" data-compte="${esc((g && g.id) || '0')}"${impEnVol ? ' disabled' : ''}>${esc(TU('rt11_imprimer'))}</button>`
         : suspendu || litige ? versConv11(a, g, TU('rt11_litige'), false, 'data-litige-repondre') : reparti ? versConv11(a, g, TU('ac9_voir'), false, '')
         : outil ? lienCas11(r.lien, TU('rt11_ouvrir_outil', { via: r.via }), true, 'data-retour-outil') : conv ? versConv11(a, g, TU(r.pasLu ? 'ac9_voir' : 'rt11_obtenir'), !r.pasLu, 'data-retour-obtenir') : '';
+      const gestes = geste + (!parti && ['a-deposer', 'a-demander', 'pas-su', 'litige'].includes(cle) ? bParti(true) : '');
       const k = cleTr11(r.transporteur), logo = U.logoTransp && k ? U.logoTransp(k, 24) : '';
       void logo; void ou;
       // (30 déc.) LA rangée (rangeeAc12) : l'étape en étiquette, SA date limite, le point de dépôt et le transporteur, le geste au bout.
-      return rangeeAc12({ attrs: `data-achat-retour="${esc(a.tx || 'c:' + a.conv)}" data-retour-etape="${cle}" data-bordereau="${r.pdf ? 'pret' : r.pasLu ? 'pas-su' : 'a-obtenir'}"${r.depose ? ' data-depose' : ''} data-ra12-mode="retours"`,
+      return rangeeAc12({ attrs: `data-achat-retour="${esc(a.tx || 'c:' + a.conv)}" data-retour-etape="${cle}" data-bordereau="${r.pdf ? 'pret' : r.pasLu ? 'pas-su' : 'a-obtenir'}"${parti ? ' data-depose' : ''} data-ra12-mode="retours"`,
         photo: a.photo, titre: a.titre || TU('rt11_article'), taille: a.taille || '', transp: r.transporteur || a.transporteur, point: r.point ? casse11(r.point) : a.relais ? casse11(a.relais) : '', num: a.num || '',
-        etat: etape, ton: ['a-deposer', 'litige', 'a-demander'].includes(cle) ? 'geste' : 'teal', date: avant && !r.depose ? TU('v_avant', { d: avant }) : '', geste }); }).join('')}</div>`;
+        etat: etape, ton: ['a-deposer', 'litige', 'a-demander'].includes(cle) ? 'geste' : 'teal', date: parti ? (r.partiLe ? jourC12(Date.parse(r.partiLe)) : '') : avant ? TU('v_avant', { d: avant }) : '', geste: gestes }); }).join('')}</div>`;
   }
   carte.addEventListener('click', (ev) => {
     const b = ev.target && ev.target.closest ? ev.target.closest('[data-retour-bord]') : null; if (!b || impEnVol) return; ev.preventDefault(); ev.stopPropagation();
     const tx = b.getAttribute('data-retour-bord'); imprimerTout9([tx], { from: 'vrm-badge', action: 'bordereauRetour', tx, compte: b.getAttribute('data-compte'), titre: b.getAttribute('data-retour-titre') || '' });   // le titre : seulement écrit, jamais une identité
+  }, true);
+  // 5.828 : SON « C'est déjà parti » (annulable) — rangé dans SA ligne par le fond, puis la rangée se redessine ; pas écrit ⇒ dit, rien ne change.
+  carte.addEventListener('click', (ev) => {
+    const b = ev.target && ev.target.closest ? ev.target.closest('[data-retour-parti]') : null; if (!b || b.disabled) return; ev.preventDefault(); ev.stopPropagation(); b.disabled = true;
+    const tx = b.getAttribute('data-retour-tx'), conv = b.getAttribute('data-retour-conv'), parti = b.getAttribute('data-retour-parti') === '1';
+    const fin = (r) => { if (!r || r.ok !== true) { b.disabled = false; b.textContent = TU('rt11_parti_rate'); return; }
+      for (const g of (achatsV && [...(achatsV.groupes || []), { achats: achatsV.retoursSeuls || [] }]) || []) for (const a of g.achats || []) if (a.retour && (tx ? a.tx === tx : a.conv === conv)) Object.assign(a.retour, { depose: r.le || '', etape: parti ? 'depose' : 'a-deposer', source: parti ? 'clic' : '', partiLe: r.le || '' });
+      rendre(); };
+    try { chrome.runtime.sendMessage({ from: 'vrm-badge', action: 'retourParti', tx, conv, parti }, (r) => { void chrome.runtime.lastError; fin(r); }); } catch (_) { fin(null); }
   }, true);
   // L'argent de l'onglet, en UNE ligne, seulement quand un prix est connu (jamais « — » dans une case).
   function argentAc11(on, gs, colis) {
@@ -12208,11 +12252,11 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
     if (!l.length) return '';
     return `<div class="ra12-l" role="list" data-achats-rangees="${sorte}" data-n="${l.length}">${l.map(({ a, g }) => {
       const [cle, ton] = ETAT12[sorte] || ['', 'gris'];
-      const etat = sorte === 'route' ? TU('ac9_s_' + (a.etat === 'expedie' ? 'expedie' : 'paye')) : cle ? TU(cle) : '';
+      const etat = sorte === 'route' ? TU('ac9_s_' + (a.etat === 'expedie' ? 'expedie' : 'paye')) : sorte === 'confirmer' && faitConf11(a) ? TU('rc11_fait') : cle ? TU(cle) : '';
       const quand = sorte === 'confirmer' && a.retrait && a.retrait.ms ? a.retrait.ms : a.date || a.luAt || 0;
       return rangeeAc12({ attrs: `data-achat="${esc(a.tx || a.cle || '')}" data-achat-etat="${esc(a.etat || '')}" data-ra12-mode="${sorte}"`, photo: a.photo, titre: a.titre, taille: a.taille || '', transp: a.transporteur,
         point: a.relais ? casse11(a.relais) : a.domicile ? TU('ac9_domicile') : '', num: a.num || '', etat, ton: sorte === 'route' && a.etat !== 'expedie' ? 'gris' : ton, date: jourC12(quand), titreLu: luAc9(a.luAt),
-        lien: lienAc9(a), geste: sorte === 'confirmer' ? versConv11(a, g, TU('rc11_confirmer'), true, 'data-achat-confirmer') : '' });
+        lien: lienAc9(a), geste: sorte === 'confirmer' ? gesteConf11(a, g) : '' }) + (sorte === 'confirmer' ? question11(a, g) : '');
     }).join('')}</div>`;
   }
   function achatsHtml() {
@@ -12227,7 +12271,7 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
     const colis = retirerAc9(gs, kopsOk, v.kops);
     const de = (k) => gs.flatMap((g) => (g.achats || []).filter((a) => caseAc11(a) === k).map((a) => ({ a, g })));
     // Les retours : le plus pressé d'abord (date limite LUE), puis sans date, puis ceux qu'il a déjà déposés.
-    const presse = (x) => ((x.a.retour || {}).depose ? '~' : '') + ((x.a.retour || {}).limite || '9'), nomDe = (c) => gs.find((g) => c && String(g.nom || '').toLowerCase() === String(c).toLowerCase()) || null;
+    const presse = (x) => (((x.a.retour || {}).etape || 'a-deposer') !== 'a-deposer' || (x.a.retour || {}).depose ? '~' : '') + ((x.a.retour || {}).limite || '9'), nomDe = (c) => gs.find((g) => c && String(g.nom || '').toLowerCase() === String(c).toLowerCase()) || null;
     // (30 déc.) Plus de « Retirés » : un achat retiré et fini est une « Vente finalisée » (comme l'app, src/achats/ongletsAchats.js).
     const L = { route: de('route'), confirmer: de('confirmer'), retours: [...de('retours'), ...(Array.isArray(v.retoursSeuls) ? v.retoursSeuls : []).map((a) => ({ a, g: nomDe(a.compte) }))].sort((x, y) => presse(x).localeCompare(presse(y))), annules: de('annules'), termines: [...de('termines'), ...de('retires')] };
     const aRelier = kopsOk && !horsPro9() ? gs.flatMap((g) => g.kopsSeuls || []).filter((k) => k.suggestion || (Array.isArray(k.possibles) && k.possibles.length > 1)) : [];
