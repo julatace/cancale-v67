@@ -36,7 +36,9 @@ var __vrmGestionRegles = (() => {
     preparer: () => preparer,
     quatreCarres: () => quatreCarres,
     serieCases: () => serieCases,
+    siteDe: () => siteDe,
     sommePoints: () => sommePoints,
+    statsDuCompte: () => statsDuCompte,
     svgAnneau: () => svgAnneau,
     svgPoints: () => svgPoints
   });
@@ -2252,11 +2254,34 @@ var __vrmGestionRegles = (() => {
     }
     return { cles, at };
   }
+  function statsDuCompte(s, cible) {
+    if (!s || !Array.isArray(s.v) || !s.d || !cible || !cible.site) return null;
+    const noms = (cible.noms || []).map(String).filter(Boolean), vinted = cible.site === "Vinted";
+    if (vinted && !noms.length) return null;
+    const iS = (s.d.site || []).indexOf(cible.site), aLui = (c) => !vinted || noms.includes(String(c || ""));
+    const v = iS < 0 ? [] : s.v.filter((t) => t[2] === iS && aLui((s.d.cpt || [])[t[3]])).map((t) => {
+      const x = t.slice();
+      x[2] = 0;
+      x[3] = 0;
+      return x;
+    });
+    const rj = {};
+    for (const [k, J3] of Object.entries(objet2(s.rj))) {
+      const i = k.indexOf("|");
+      if (k.slice(0, i) === cible.site && aLui(k.slice(i + 1))) for (const [j, x] of Object.entries(objet2(J3))) {
+        const y = rj[j] || (rj[j] = [0, 0]);
+        y[0] += Number(x[0]) || 0;
+        y[1] += Number(x[1]) || 0;
+      }
+    }
+    return { d: { ...s.d, site: [cible.site], cpt: [vinted ? noms[0] : ""] }, v, coupe: s.coupe || 0, top: (Array.isArray(s.top) ? s.top : []).filter((t) => t[5] === cible.site && (!vinted || t[7] != null && aLui(t[7]))), pts: null, stock: null, tr: null, env: null, off: null, rj: s.rj ? rj : null, seul: { site: cible.site, nom: vinted ? noms[0] : "" } };
+  }
   var superposerDeltas = (main, ext) => ({ ...objet2(main), ...gestesARependre(main, ext).cles });
 
   // src/gestionExt/publication.js
   var cleMois = (ym) => "m" + String(ym).replace("-", "_");
   var SITES = ["Vinted", "Leboncoin", "eBay", "Vestiaire", "Ailleurs"];
+  var siteDe = (i) => typeof i === "number" ? SITES[i] : String(i || "");
   var deplier = (t, ym) => ({ id: t[0], plateforme: typeof t[1] === "number" ? SITES[t[1]] : t[1], ts: t[2], ym, eur: t[3], ...t[4] == null ? {} : { ca: t[4] }, frais: t[5] == null ? void 0 : t[5], dateVente: t[6] ? new Date(t[6]).toISOString() : "", declaree: String(t[7]).includes("d"), apres: String(t[7]).includes("a"), ymVers: t[8] || "", titre: t[10] || "" });
   function declDuMois(pub, ym) {
     if (!pub || !pub.m) return null;
@@ -2945,18 +2970,19 @@ var __vrmGestionRegles = (() => {
     const V = T ? T.filter(dans) : null, hors = comptesHorsTotaux(Array.isArray(m.vinted_accounts_hidden) ? m.vinted_accounts_hidden : [], m.vrm_roles_comptes);
     const A = an ? caAnnee(ligne, Number(p)) : null, x = !an && ligne ? ligne.mois.find((q) => q && q.ym === p) : null, r0 = !ligne ? null : an ? A ? A.ca : null : ligne.recu && ligne.recu[p] != null ? nombre2(ligne.recu[p]) : 0;
     const avant = (t2) => Number(t2) > 0 && moisLu(t2).slice(0, p.length) < p, luDepuis = ligne && ligne.luDepuis;
-    const r = r0 === 0 && ligne && (avant(ligne.at) || zeroPasSuPeriode(0, luDepuis, p)) ? null : r0;
+    const rj = s && s.seul ? s.rj || null : void 0, recuSeul = !rj ? null : Object.entries(rj).filter(([j]) => j.slice(0, p.length) === p).reduce((q, [, e]) => ({ c: q.c + e[0], n: q.n + e[1] }), { c: 0, n: 0 });
+    const r = rj !== void 0 ? !recuSeul || !recuSeul.n && (avant(pub && pub.at) || zeroPasSuPeriode(0, luDepuis, p)) ? null : recuSeul.c / 100 : r0 === 0 && ligne && (avant(ligne.at) || zeroPasSuPeriode(0, luDepuis, p)) ? null : r0;
     const v0 = V && !V.length && (avant(pub && pub.at) || zeroPasSuPeriode(0, luDepuis, p));
     const P = pm && Array.isArray(pm.lignes) ? porteMonnaieParCompte({ billing: pm.lignes, releves: [], comptes: (pm.comptes || []).map((c) => ({ uid: c.uid, nom: c.login })), ecarte: (u) => hors.has(String(u)), maintenant }) : null, t = P && P.etat === "lu" ? P.total : null;
     const ats = P && P.lignes ? P.lignes.filter((l) => !l.exclu && !l.jamais && l.at).map((l) => l.at) : [];
     const J3 = an ? null : Array.from({ length: new Date(Number(p.slice(0, 4)), Number(p.slice(5)), 0).getDate() }, (_, i) => {
       const j = `${p}-${deuxChiffres(i + 1)}`;
-      return { j, v: V ? V.filter((l) => jourVente(l.ts) === j).reduce((q, l) => q + Math.round(l.eur * 100), 0) : null, r: ligne && ligne.recuJours ? Math.round((Number(ligne.recuJours[j]) || 0) * 100) : null, futur: j > jourVente(maintenant) };
+      return { j, v: V ? V.filter((l) => jourVente(l.ts) === j).reduce((q, l) => q + Math.round(l.eur * 100), 0) : null, r: rj !== void 0 ? rj ? (rj[j] || [0])[0] : null : ligne && ligne.recuJours ? Math.round((Number(ligne.recuJours[j]) || 0) * 100) : null, futur: j > jourVente(maintenant) };
     });
     return {
       periode: p,
       vendu: V && !v0 ? { v: V.reduce((q, l) => q + Math.round(l.eur * 100), 0) / 100, n: V.length, L: V.slice().sort((a, b) => b.ts - a.ts) } : null,
-      recu: r == null ? null : { v: r, n: an ? A.n : x ? Number(x.n) || 0 : 0, partiel: an ? A.partiel : !!(ligne.aDater && ligne.aDater.parMois && ligne.aDater.parMois[p]) },
+      recu: r == null ? null : { v: r, n: recuSeul ? recuSeul.n : an ? A.n : x ? Number(x.n) || 0 : 0, partiel: an ? !!(A && A.partiel) : !!(ligne && ligne.aDater && ligne.aDater.parMois && ligne.aDater.parMois[p]) },
       attente: t && t.attente != null ? { v: t.attente } : null,
       dispo: t && t.dispo != null ? { v: t.dispo } : null,
       pm: t ? { lus: t.lus, sur: t.sur, at: ats.length ? Math.min(...ats) : null, L: P.lignes.filter((l) => !l.exclu && !l.jamais) } : null,
@@ -3122,7 +3148,10 @@ var __vrmGestionRegles = (() => {
     for (const l of L) if (l.acheteur != null) parAch.set(l.acheteur, (parAch.get(l.acheteur) || 0) + 1);
     const fois = [...parAch.values()], ymsP = moisDeBornes(b, maintenant), off = s.off ? ymsP.map((ym) => s.off[ym]).filter(Boolean) : [], so = (i) => off.reduce((t, x) => t + (Number(x[i]) || 0), 0);
     const m = main ? preparer({ main, pub, ext }) : null, ligne = m ? ligneDe(m) : null, regime = m ? regimeFiscal() : null, ann = m && benefDe(m) ? m.vrm_benefice_jours.annulees || null : null;
-    const benef = m && benefDe(m) && !site ? ymsP.map((ym) => {
+    const benef = s.seul ? ymsP.map((ym) => {
+      const k = cascade(A.filter((l) => jourVente(l.ts).slice(0, 7) === ym));
+      return { ym, v: k && k.k ? k.reste / 100 : null, k: k ? k.k : 0, n: k ? k.n : 0 };
+    }) : m && benefDe(m) && !site ? ymsP.map((ym) => {
       const B = beneficeDuMoisPub({ pub: benefDe(m), compta: m.vrm_compta || null, ligneUrssaf: ligne, regime }, ym, finDuMois(ym) > maintenant ? maintenant : null);
       return { ym, v: B ? B.netFinal != null ? B.netFinal : B.netConnu : null, k: B ? B.nCout : 0, n: B ? B.n : 0 };
     }) : null;
@@ -3163,7 +3192,7 @@ var __vrmGestionRegles = (() => {
       acheteurs: { lus: fois.reduce((x, y) => x + y, 0), gens: fois.length, reviennent: fois.filter((x) => x > 1).length, C: [1, 2, 3, 4].map((n) => fois.filter((x) => n === 4 ? x >= 4 : x === n).length) },
       offres: off.length ? { recues: so(0), acceptees: so(1), parOffre: so(2), cout: so(3) } : null,
       benefice: benef,
-      annulations: ann && (!site || site === "Vinted") ? ymsP.map((ym) => ({ ym, n: Array.isArray(ann[ym]) ? Number(ann[ym][0]) || 0 : 0 })) : null
+      annulations: !s.seul && ann && (!site || site === "Vinted") ? ymsP.map((ym) => ({ ym, n: Array.isArray(ann[ym]) ? Number(ann[ym][0]) || 0 : 0 })) : null
     };
   }
   var moisDeBornes = (b, maintenant) => {

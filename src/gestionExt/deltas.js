@@ -25,6 +25,17 @@ export function gestesARependre(main, ext) {
   for (const [k, permis] of Object.entries(REGLAGES_EXT)) { const x = objet(e.g)[k]; if (x && Number(x.at) > lu && permis.includes(x.v)) { cles[k] = x.v; at = Math.max(at, Number(x.at)); } }
   return { cles, at };
 }
+// (2 janv. 2027 — Julien : « que les données de l'extension soient que pour le compte là précis ») LES STATISTIQUES D'UN SEUL COMPTE : les lignes de
+// `vrm_gestion.s` du compte de l'onglet (`cible` : { site, noms: [son pseudo, son identifiant] }), AVANT de les donner au panneau. Ce qui est
+// publié pour tous les comptes ensemble (points relais, transporteurs, envois, offres, stock) n'est pas à ce compte : retiré, jamais deviné.
+export function statsDuCompte(s, cible) {
+  if (!s || !Array.isArray(s.v) || !s.d || !cible || !cible.site) return null;
+  const noms = (cible.noms || []).map(String).filter(Boolean), vinted = cible.site === 'Vinted'; if (vinted && !noms.length) return null;
+  const iS = (s.d.site || []).indexOf(cible.site), aLui = (c) => !vinted || noms.includes(String(c || ''));
+  const v = iS < 0 ? [] : s.v.filter((t) => t[2] === iS && aLui((s.d.cpt || [])[t[3]])).map((t) => { const x = t.slice(); x[2] = 0; x[3] = 0; return x; });
+  const rj = {}; for (const [k, J] of Object.entries(objet(s.rj))) { const i = k.indexOf('|'); if (k.slice(0, i) === cible.site && aLui(k.slice(i + 1))) for (const [j, x] of Object.entries(objet(J))) { const y = rj[j] || (rj[j] = [0, 0]); y[0] += Number(x[0]) || 0; y[1] += Number(x[1]) || 0; } }
+  return { d: { ...s.d, site: [cible.site], cpt: [vinted ? noms[0] : ''] }, v, coupe: s.coupe || 0, top: (Array.isArray(s.top) ? s.top : []).filter((t) => t[5] === cible.site && (!vinted || (t[7] != null && aLui(t[7])))), pts: null, stock: null, tr: null, env: null, off: null, rj: s.rj ? rj : null, seul: { site: cible.site, nom: vinted ? noms[0] : '' } };
+}
 export const superposerDeltas = (main, ext) => ({ ...objet(main), ...gestesARependre(main, ext).cles });
 
 // La ligne d'après un geste. `lu` et les dates déjà rangées bornent l'heure : une horloge en retard n'efface jamais le geste.
