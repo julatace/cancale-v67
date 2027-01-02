@@ -24,7 +24,7 @@ const fond = (cookies) => {
   // B. les gestes et les lectures du panneau, envoyés depuis l'onglet vinted.be
   const DEM = [{ action: 'analyseFavoris' }, { action: 'exempleFavoriIa', itemId: '7001' }, { action: 'atelierVerifier', ids: ['1'], tous: ['1'] }, { action: 'publierAussiApercu', id: '7001' },
     { action: 'favorisPerso', quoi: 'lire' }, { action: 'etiquetteBordereau', quoi: 'apercu' }, { action: 'membresExclus' }, { action: 'filVintedCarte', conv: '9001' }, { action: 'noteAcheteur', acheteur: '901' },
-    { action: 'offreCarte', conv: '9001', quoi: 'accept', confirme: true }, { action: 'publierCarte', confirme: true, id: '1' }, { action: 'sauvegardeReglages', quoi: 'lire' }, { action: 'bordereauxUnPdf', txs: ['91'] }];
+    { action: 'offreCarte', conv: '9001', quoi: 'accept', confirme: true }, { action: 'publierCarte', confirme: true, id: '1' }, { action: 'sauvegardeReglages', quoi: 'lire' }, { action: 'imprimerOuvrir', txs: ['91'] }];
   for (const m of DEM) {
     const f = fond({ [FR]: '111', [BE]: '555' }), vus = []; const vrai = f.ctx.activeAccountId;
     f.ctx.activeAccountId = async (d) => { const u = await vrai(d); vus.push(u); return u; };

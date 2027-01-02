@@ -288,14 +288,16 @@ async function repondre(res, code, corps) {
     // (api/_lib/resume-email.js) : le journal « Tes emails, ce que VRM en a
     // fait » le dit en une phrase. Une raison « à vérifier » (N° retrouvé par le
     // titre, reçu sans n° de transaction…) range l'email « à vérifier ».
-    const resume = resumeClassement(incident ? 500 : code, corps, contexte.resumeExtra);
+    // (2 janv. 2027) Un avis eBay n'est pas une vente : « Information » dans E-mails, jamais « Vente », jamais « à vérifier ».
+    const avis = corps.avis === true && !incident, typeVu = avis ? 'information' : String(corps.type || 'information');
+    const resume = resumeClassement(incident ? 500 : code, avis ? { ok: true, type: 'information' } : corps, avis ? undefined : contexte.resumeExtra);
     const verification = corps.quarantaine || corps.garde || corps.type === "ignoré" || !!resume.av;
     const cle = empreinteEmail(contexte.messageId);
     const texte = !incident ? texteBorne(contexte.texte) : '';
     const range = await supabaseUpsert([{id: `email_reception_${cle}`, data: {
       ...contexte.reception, at: new Date().toISOString(),
       etat: incident ? "erreur" : verification ? "a-verifier" : "integre",
-      type: String(corps.type || "information"),
+      type: typeVu,
       raison: incident ? "Le rangement n’a pas été confirmé. Le collecteur doit réessayer." : verification ? "Le contenu est conservé pour vérification, sans intégration métier complète." : "",
       documentsVerifies: false, suppressionAutorisee: false,
       resume,
@@ -308,7 +310,7 @@ async function repondre(res, code, corps) {
     // confirmé, et à part : c'est un confort d'affichage — une écriture ratée ici ne
     // fait pas répondre 503 (l'e-mail EST rangé, son texte aussi) ; l'écran retombe
     // sur le texte remis en forme.
-    if (range && !incident) await garderHtmlOrigine(cle, String(corps.type || 'information'), resume, contexte.html);
+    if (range && !incident) await garderHtmlOrigine(cle, typeVu, resume, contexte.html);
   }
   if (code === 503 && corps && corps.erreur === 'authentification-absente') await noterScriptCollectif();
   else if (code === 503 || (code < 400 && ecritureRatee())) await noter503();
@@ -3071,7 +3073,7 @@ async function traiterVenteSite(res, corpsBrut, mail, corpsTexte, now, cls) {
   }
   { const st = contexteVendeur.getStore(); if (st) st.resumeExtra = { article: c.titre || '' }; }
   await logEmail(avisSeul ? { type: 'information', subject, from: mail.from, site: cls.site } : { type: 'vente-site', subject, from: mail.from, site: cls.site, issue: cls.issue, evenement: cls.evenement, nouvelle });
-  await repondre(res, 200, { ok: true, type: 'vente-site', site: cls.site, issue: cls.issue, evenement: cls.evenement, ligne: id, nouvelle, rejeu: r === false,
+  await repondre(res, 200, { ok: true, type: 'vente-site', avis: avisSeul || undefined, site: cls.site, issue: cls.issue, evenement: cls.evenement, ligne: id, nouvelle, rejeu: r === false,
     commande: c.commande || '', annonce: c.annonce || '', limite: c.limite || '', score: cls.score, vestiaire: nouvelleVc ? 'nouvelle' : undefined });
   return true;
 }

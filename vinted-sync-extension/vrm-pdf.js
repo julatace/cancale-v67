@@ -3,9 +3,8 @@
 //
 //  Julien, 21 nov. : « Imprimer N bordereaux » (Commandes, sélection) doit donner UN fichier, une étiquette par page,
 //  ouvert pour l'impression — plus N fichiers téléchargés à la suite.
-//  Injecté À LA DEMANDE par le service worker (`bordereauxUnPdf`, `chrome.scripting.executeScript`, monde isolé de
-//  l'extension, l'onglet vinted.fr du panneau), juste après `pdf-lib.min.js` (pdf-lib 1.17.1, MIT — voir
-//  pdf-lib.LICENSE.txt). Rien n'est chargé sur une page tant qu'il ne touche pas « Imprimer ».
+//  Chargé par la page d'impression du paquet (`imprimer.html`), juste après `pdf-lib.min.js` (pdf-lib 1.17.1, MIT — voir
+//  pdf-lib.LICENSE.txt), jamais dans une page de Vinted (2 janv. 2027 : un onglet caché ne dessine rien, voir imprimer.js).
 //  ⚠️ LECTURE SEULE : il ne reçoit QUE les PDF que VRM a déjà rangés (`bordereauCarte` : compte de l'onglet, aucune
 //     requête vers Vinted, rien d'acheté) ; il ne fabrique aucune page, ne redessine rien, ne touche à aucun code :
 //     chaque page du fichier est une page d'un bordereau, dans l'ORDRE de la sélection (26 déc. : SON texte, s'il en a choisi un).
@@ -13,7 +12,7 @@
 //     fichier — il est rendu à part (`illisibles`) et le panneau l'ouvre seul, dit ; jamais une page blanche à sa place.
 // ════════
 (() => {
-  if (globalThis.__vrmAssemblerPdf && globalThis.__vrmAssemblerPdfV === 5) return;   // 2 (22 déc.) : une seule face ; 3 (26 déc.) : SON texte en haut ; 4 (28 déc.) : le cartouche RETOUR ; 5 (30 déc.) : LE TAMPON DE L'APP, par son code
+  if (globalThis.__vrmAssemblerPdf && globalThis.__vrmAssemblerPdfV === 6) return;   // 6 (2 janv.) : `opts.etape` ; 2 (22 déc.) : une seule face ; 3 (26 déc.) : SON texte en haut ; 4 (28 déc.) : le cartouche RETOUR ; 5 (30 déc.) : LE TAMPON DE L'APP, par son code
   const PAGES_MAX = 6;            // un bordereau de Vinted : l'étiquette (+ parfois une page d'instructions)
   const OCTETS_MAX = 6 * 1024 * 1024;
   // 22 déc. (Julien : « je veux pas de recto verso ») : le fichier DEMANDE une seule face — `/Duplex /Simplex`, que la
@@ -54,6 +53,8 @@
     const app = !!(T && ctx && typeof T.composerBordereaux === 'function');
     if (app) T.poserContexte(ctx);
     const out = await L.PDFDocument.create();
+    // `opts.etape({ cle, ok })` : chaque bordereau, quand il est VRAIMENT posé (le déroulé de la page suit le travail réel).
+    const etape = (cle, ok) => { if (typeof opts.etape === 'function') { try { opts.etape({ cle: String(cle), ok }); } catch (_) {} } };
     const inclus = [], illisibles = [];
     const valides = [];
     for (const x of Array.isArray(liste) ? liste : []) {
@@ -62,14 +63,14 @@
       try { const n = (await L.PDFDocument.load(versOctets(b64), { updateMetadata: false })).getPageCount(); if (n < 1 || n > PAGES_MAX) { illisibles.push(tx); continue; } } catch (_) { illisibles.push(tx); continue; }
       valides.push(x);
     }
-    const copier = async (doc, tx, ecrit, mode) => { const pages = await out.copyPages(doc, doc.getPageIndices()); for (const p of pages) out.addPage(p); inclus.push({ tx, pages: pages.length, ecrit, mode }); };
+    const copier = async (doc, tx, ecrit, mode) => { const pages = await out.copyPages(doc, doc.getPageIndices()); for (const p of pages) out.addPage(p); inclus.push({ tx, pages: pages.length, ecrit, mode }); etape(tx, true); };
     // Les ventes tamponnées, À LA SUITE, en UN appel au lot de l'app (la planche « 4 par page » se fait sur tout le lot).
     const ventes = app ? valides.filter((x) => x.tampon && !x.tampon.retour) : [];
     let lot = null;
     if (ventes.length) {
       try {
         lot = await T.composerBordereaux(ventes.map((x) => { const t = x.tampon || {}, nv = t.itemId ? T.numeroVendeurDe('vinted', t.itemId) : '';
-          return { numero: t.numero || '', title: t.title || '', itemId: t.itemId || undefined, ...(typeof t.description === 'string' ? { description: t.description } : {}), ...(nv ? { numeroVendeur: nv } : {}), ...(Array.isArray(t.lot) && t.lot.length > 1 ? { lot: t.lot } : {}), site: t.site || 'vinted', pdfBuf: versOctets(x.b64), cle: String(x.tx) }; }), null, { apercu: false });
+          return { numero: t.numero || '', title: t.title || '', itemId: t.itemId || undefined, ...(typeof t.description === 'string' ? { description: t.description } : {}), ...(nv ? { numeroVendeur: nv } : {}), ...(Array.isArray(t.lot) && t.lot.length > 1 ? { lot: t.lot } : {}), site: t.site || 'vinted', pdfBuf: versOctets(x.b64), cle: String(x.tx) }; }), null, { apercu: false, etape: (e) => etape(e.cle, e.ok) });
       } catch (_) { lot = null; }
     }
     const docLot = lot ? await L.PDFDocument.load(lot.bytes) : null;
@@ -96,5 +97,5 @@
     const octets = await out.save();
     return { ok: true, octets, pages: out.getPageCount(), inclus, illisibles, tampon: app ? 'app' : 'aucun', offrePasLue: !!(lot && lot.offrePasLue) };
   };
-  globalThis.__vrmAssemblerPdfV = 5;
+  globalThis.__vrmAssemblerPdfV = 6;
 })();

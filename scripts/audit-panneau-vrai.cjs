@@ -111,13 +111,13 @@ const base = (x) => Object.assign({ main: { vinted_annonce_numeros: {} }, vinted
     dit(k.messages.nonlusAuMoins === true && k.messages.nonlus === 34 && /34\+/.test(accueil(k, { achats: LU }).html), 'P4 · la suite pas lue : « 34+ », jamais 34 tout court', { n: k.messages.nonlus, am: k.messages.nonlusAuMoins });
   });
   await essai('P5', async () => {
-    const V = Array.from({ length: 14 }, (_, i) => ({ tx: String(600 + i), etat: 'a_expedier', bordereau: true, date: T - i * 1000, titre: 'a' })), L = { plateforme: 'vinted', ventes: { lu: T, total: 14, liste: V, comptes: { sans_bord: 0, bord_pret: 14 } }, messages: { lu: T, liste: [] }, annonces: { lu: T, statuts: { en_vente: 0 }, toutes: [] }, offres: [] };
+    const V = Array.from({ length: 24 }, (_, i) => ({ tx: String(600 + i), etat: 'a_expedier', bordereau: true, date: T - i * 1000, titre: 'a' })), L = { plateforme: 'vinted', ventes: { lu: T, total: 24, liste: V, comptes: { sans_bord: 0, bord_pret: 24 } }, messages: { lu: T, liste: [] }, annonces: { lu: T, statuts: { en_vente: 0 }, toutes: [] }, offres: [] };
     const lot = (deja) => (/data-imprimer-n="([^"]*)"/.exec(accueil(L, { achats: LU, deja }).html) || [])[1].split(',');
-    const un = lot({}), deux = lot(Object.fromEntries(un.map((t) => [t, T]))), trois = lot(Object.fromEntries(V.map((x, i) => [x.tx, i < 10 ? T : T - 5000])));
-    dit(un.length === 10 && deux.length === 4 && !deux.some((t) => un.includes(t)), 'P5 · 14 prêts : les 10 premiers, puis les 4 autres', { un, deux });
-    dit(trois.length === 10 && ['610', '611', '612', '613'].every((t) => trois.includes(t)), 'P5 · tous imprimés : encore imprimables, les plus anciens d’abord', trois);
-    const f = monde({ main: {} }); f.ctx.bordereauCarte = async () => ({ ok: true, pdfs: [{ tx: '601', b64: 'JVBERi0x' }] }); await f.envoyer({ from: 'vrm-badge', action: 'bordereauxUnPdf', txs: ['601'] }, ON); await new Promise((r) => setTimeout(r, 30));
-    const g = await f.ctx.chrome.storage.local.get('vrmBordImprimes'); dit(g && g.vrmBordImprimes && g.vrmBordImprimes['601'] > 0, 'P5 · un bordereau remis est noté sur cet ordinateur', g);
+    const un = lot({}), deux = lot(Object.fromEntries(un.map((t) => [t, T]))), trois = lot(Object.fromEntries(V.map((x, i) => [x.tx, i < 20 ? T : T - 5000])));
+    dit(un.length === 20 && deux.length === 4 && !deux.some((t) => un.includes(t)), 'P5 · 24 prêts : les 20 premiers, puis les 4 autres', { un, deux });
+    dit(trois.length === 20 && ['620', '621', '622', '623'].every((t) => trois.includes(t)), 'P5 · tous imprimés : encore imprimables, les plus anciens d’abord', trois);
+    const f = monde({ main: {} }); let pg = ''; f.ctx.chrome.runtime.id = 'vrm'; f.ctx.chrome.tabs.create = async (o) => { pg = o.url; return { id: 9 }; }; const o = await f.envoyer({ from: 'vrm-badge', action: 'imprimerOuvrir', txs: ['601'] }, ON); await f.envoyer({ from: 'vrm-imprimer', id: pg.split('?t=')[1], quoi: 'fait', txs: ['601', '999'] }, { id: 'vrm', url: pg, tab: { id: 9, url: pg } }); if (!o || !o.ok) console.log('    ', JSON.stringify(o)); await new Promise((r) => setTimeout(r, 30));
+    const g = await f.ctx.chrome.storage.local.get('vrmBordImprimes'); dit(g && g.vrmBordImprimes && g.vrmBordImprimes['601'] > 0 && !g.vrmBordImprimes['999'], 'P5 · un bordereau imprimé est noté (jamais un qui n’est pas de la demande) sur cet ordinateur', g);
   });
   await essai('P6', async () => {
     const jours = {}; for (let i = 20; i < 50; i++) jours[clef(T - i * J)] = [2, 10000, 0, 2, 4000, 10000, 0, 0];
