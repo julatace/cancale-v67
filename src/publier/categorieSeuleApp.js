@@ -1,7 +1,7 @@
 // ── LA CATÉGORIE SANS LA DEMANDER, CÔTÉ APP (2 janv. 2027, Julien : « Ça me demande de trouver la catégorie. Donc ce n'est pas à
 // moi de faire ça. ») La règle est src/publier/categorieSeule.js (la même dans l'extension). Ici : la liste à lire, l'analyse d'un
 // article, et les fiches déjà préparées sans catégorie. Une catégorie posée par lui n'est jamais réécrite.
-import { choisirCategorieSeule, passeDesFiches, reparerFiche } from './categorieSeule.js';
+import { choisirCategorieSeule, passeDesFiches, reparerFiche, demandeIACategorie } from './categorieSeule.js';
 
 // La liste de Vinted : celle captée par l'extension ; pas lue ⇒ l'arbre public relevé (src/ebay/arbreVinted.js). L'extension
 // revérifie toujours contre la liste du jour avant d'envoyer.
@@ -44,6 +44,21 @@ export async function categorieDepuisSaisie(article, fiches, sauf = '') {
 // une catégorie écrite par lui, jamais sans un titre ou une marque. Rend le nombre de fiches complétées.
 export const aReparer = (f) => !!(f && typeof f === 'object' && f.id && !f.retireeAt && !f.posteAt && !f.publieAt && (plein(f.titre) || plein(f.marque))
   && (!plein(f.categorie) || (f.remplisVRM && f.remplisVRM.categorie)));
+// L'IA que SON offre permet (la porte unique src/publier/moteurIA.js : en ligne, ou celle de Chrome déjà prête) choisit parmi les
+// meilleures feuilles RÉELLES ; porte fermée, silence, hors liste ⇒ null : la règle garde la main.
+async function categorieParIA(M, fiche, feuilles, passe) {
+  const d = demandeIACategorie({ feuilles, article: fiche, passe }); if (!d) return null;
+  let session = null, P = null;
+  try {
+    P = await import('./categoriePropose.js');
+    const mo = typeof M.moteurIA === 'function' ? await M.moteurIA() : await (await import('./moteurIA.js')).moteurIA({ sorte: 'categorie', numero: fiche.numero || null, brouillon: fiche.id });
+    if (!mo || !mo.api || mo.telecharger) return null;
+    session = await P.ouvrir(mo.api, 'vinted', false); if (!session) return null;
+    const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), 20000);
+    try { const i = await P.choisirUn(session, P.resumeArticle(fiche) + '\nWhich Vinted category?', d.candidates.map((c) => c.chemin), { signal: ctl.signal }); return i >= 0 ? d.candidates[i] : null; } finally { clearTimeout(t); }
+  } catch (_) { return null; } finally { if (session && P) P.fermer(session); }
+}
+export const IA_PAR_OUVERTURE = 10;
 let enVol = null;
 export function reparerFichesSansCategorie(M) {
   if (enVol) return enVol;
@@ -52,8 +67,11 @@ export function reparerFichesSansCategorie(M) {
     const fiches = M.load('vrm_fiches_neuves', {}) || {}, l = Object.values(fiches).filter(aReparer);
     if (!l.length) return 0;
     const feuilles = await feuillesPourChoisir(typeof M.feuillesVinted === 'function' ? await M.feuillesVinted() : null); if (!feuilles) return 0;   // pas lue : la prochaine ouverture réessaie
-    const passe = passeDesFiches(fiches); let n = 0;
-    for (const f of l) { const r = reparerFiche({ fiche: f, feuilles, passe }); if (!r) continue; const patch = { categorie: r.categorie, catalogId: r.catalogId, remplisVRM: r.remplisVRM, majChamps: { ...(f.majChamps || {}), categorie: 1 } };   // l'heure la plus ancienne : SON choix dans le panneau gagne toujours
+    const passe = passeDesFiches(fiches); let n = 0, ia = 0;
+    for (const f of l) { const r = reparerFiche({ fiche: f, feuilles, passe }); if (!r) continue;
+      const x = ia++ < IA_PAR_OUVERTURE ? await categorieParIA(M, f, feuilles, passe) : null; if (x) { r.categorie = x.chemin; r.catalogId = x.id; }
+      const la = (M.load('vrm_fiches_neuves', {}) || {})[f.id]; if (!la || String(la.categorie || '') !== String(f.categorie || '')) continue;   // il l'a choisie pendant ce temps
+      const patch = { categorie: r.categorie, catalogId: r.catalogId, remplisVRM: { ...(la.remplisVRM || {}), categorie: 'verifier' }, majChamps: { ...(la.majChamps || {}), categorie: 1 } };   // l'heure la plus ancienne : SON choix dans le panneau gagne toujours
       if (M.modifierArticleEnAttente(f.id, patch)) n++; }
     return n;
   })().catch(() => 0).finally(() => { enVol = null; });

@@ -25270,7 +25270,7 @@ async function choisirCategorieExt({ uid, acc = null, cle, article, identite = '
 // La taille d'une AUTRE catégorie ne suit pas (ses identifiants n'y valent rien). Rend le choix, ou { ok: false }.
 async function poserCategorieSeule(uid, acc, it, ids, ctx = {}) {
   const avant = Number(it && it.catalog_id) || 0, cle = 'v:' + String(ctx.draftId || ctx.id || (ids || [])[0] || '');
-  const num = priaIdentite(ctx.num), identite = num || (/^\d{4,15}$/.test(String(ctx.id || '')) ? 'annonce:' + ctx.id : '');
+  const num = priaIdentite(ctx.num), identite = num || ([ctx.id, ctx.draftId].map((v) => String(v || '')).filter((v) => /^\d{4,15}$/.test(v)).map((v) => 'annonce:' + v)[0] || '');
   const c = await choisirCategorieExt({ uid, acc, cle, identite, article: { titre: it.title, marque: typeof it.brand === 'string' ? it.brand : (it.brand && it.brand.title) || '', description: it.description } });
   if (!c.ok) return c;
   if (avant > 0 && avant !== Number(c.id)) it.item_attributes = (Array.isArray(it.item_attributes) ? it.item_attributes : []).filter((x) => x && x.code !== 'size');
@@ -70262,6 +70262,7 @@ var __gardesApp = (() => {
     decouperParties: () => decouperParties,
     defautsFavorisSansOffre: () => defautsFavorisSansOffre,
     dejaAussi: () => dejaAussi,
+    demandeIACategorie: () => demandeIACategorie,
     departsParSuivi: () => departsParSuivi,
     deposesVus: () => deposesVus,
     depotDit: () => depotDit,
@@ -70377,7 +70378,7 @@ var __gardesApp = (() => {
     relireFormulaire: () => relireFormulaire,
     rendreRetouche: () => rendreRetouche,
     reparerFiche: () => reparerFiche,
-    repondreCategorie: () => repondreCategorie,
+    reponseIACategorie: () => reponseIACategorie,
     reponsesAgent: () => reponsesAgent,
     reponsesDe: () => reponsesDe,
     reponsesDepuisIds: () => reponsesDepuisIds,
@@ -82697,6 +82698,32 @@ ${[...new Set(reste)].join("\n")}`;
     const reste = F.filter((f) => f.autre && genreVa(gv, f.genre) > 0).sort((p, q) => p.prof - q.prof)[0] || F.find((f) => f.autre) || F[0];
     return rend(reste, "rayon");
   }
+  var CANDIDATES_IA = 40;
+  function demandeIACategorie({ feuilles, article = {}, passe = [], exclues = [] } = {}) {
+    const l = choisirCategorieSeule({ feuilles, article, passe, exclues, max: CANDIDATES_IA });
+    if (!Array.isArray(l) || l.length < 2) return null;
+    const a = article || {}, ligne = (n, v2, k = 200) => str16(v2) ? `${n} : ${str16(v2).slice(0, k)}
+` : "";
+    return {
+      candidates: l,
+      consigne: "Tu ranges un article d’occasion dans le catalogue de Vinted. Tu choisis UNIQUEMENT un identifiant de la liste, celui de la catégorie qui correspond le mieux ; aucune ne va : une chaîne vide.",
+      texte: ligne("Titre", a.titre) + ligne("Marque", a.marque) + ligne("Modèle", a.modele) + ligne("Taille", a.taille, 40) + ligne("Catégorie dite", a.categorie) + ligne("Description", a.description, 600) + "Catégories (identifiant = chemin) :\n" + l.map((x) => `${x.id} = ${x.chemin}`).join("\n"),
+      schema: { type: "object", properties: { choix: { type: "string", enum: [...l.map((x) => x.id), ""] } }, required: ["choix"] }
+    };
+  }
+  function reponseIACategorie(brut, demande) {
+    let o = brut;
+    if (typeof brut === "string") {
+      const i = brut.indexOf("{"), j = brut.lastIndexOf("}");
+      try {
+        o = i >= 0 && j > i ? JSON.parse(brut.slice(i, j + 1)) : null;
+      } catch (_) {
+        o = null;
+      }
+    }
+    const f = o && typeof o === "object" && demande ? demande.candidates.find((x) => x.id === str16(o.choix)) : null;
+    return f ? { id: f.id, chemin: f.chemin, sur: false, par: "ia" } : null;
+  }
   function passeDesFiches(fiches, sauf = "") {
     return Object.values(fiches || {}).filter((f) => f && f.id !== sauf && str16(f.categorie) && !(f.remplisVRM && f.remplisVRM.categorie)).slice(-400).map((f) => ({ titre: f.titre, modele: f.modele, marque: f.marque, categorie: f.categorie, catalogId: f.catalogId }));
   }
@@ -82709,14 +82736,6 @@ ${[...new Set(reste)].join("\n")}`;
     const r = choisirCategorieSeule({ feuilles, article: { ...f, catalogId: "" }, passe, exclues });
     if (!r) return null;
     return { categorie: r.chemin, catalogId: r.id, remplisVRM: { ...f.remplisVRM && typeof f.remplisVRM === "object" ? f.remplisVRM : {}, categorie: "verifier" }, par: r.par };
-  }
-  function repondreCategorie({ question, article, passe = [], arbre = null } = {}) {
-    const q = question && typeof question === "object" ? question : null;
-    if (!q || q.champ !== "catalog_id" || !Array.isArray(q.options) || !q.options.length) return null;
-    const noms = new Map(preparer(arbre).map((f) => [f.id, f.chemin]));
-    const options = q.options.filter(Array.isArray).map(([id, t]) => ({ id: str16(id), chemin: noms.get(str16(id)) || str16(t) }));
-    const r = choisirCategorieSeule({ feuilles: options, article, passe });
-    return r ? { v: r.id, t: r.chemin, par: r.par } : null;
   }
 
   // src/publier/pretRobot.js

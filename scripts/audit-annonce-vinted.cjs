@@ -14,7 +14,7 @@
 //        de la page, sans « Authorization » ; le corps porte les valeurs EXACTES de
 //        Vinted ; le brouillon est rangé (`parVRM`, fiche, N°) ; le N° est LIÉ à
 //        l'identifiant rendu (`panel_num_reserves.items`) ; UNE action comptée.
-//     E2–E5 une catégorie / une taille / un état inconnus ⇒ la QUESTION avec les
+//     E2 une catégorie inconnue ⇒ choisie par VRM ; E3–E5 une taille / un état inconnus ⇒ la QUESTION avec les
 //        valeurs de Vinted, AUCUN geste ; une réponse hors liste ⇒ redemandée ;
 //        « je le choisirai sur Vinted » ⇒ champ vide et DIT.
 //     G1–G8 gardes : sans confirmation, autre compte, sans onglet, N° déjà porté,
@@ -94,14 +94,13 @@ async function partieE(src) {
     dit(actions(f) === 1, 'E1h UNE action comptée dans les 50/h du compte', actions(f));
     const r2 = await creer(f, { reponses: rep1 });
     dit(r2.accepte === false && r2.code === 'deja' && seq(f.j) === 'PPB', 'E1i un second clic sur la même fiche n’envoie rien (« déjà son brouillon »)', r2); }
-  // E2 — la catégorie inconnue : la question, avec le catalogue de Vinted, aucun geste.
+  // E2 — (2 janv. 2027, Julien : « ce n'est pas à moi de faire ça ») la catégorie inconnue : VRM choisit une VRAIE feuille, aucune question.
+  const corpsDe = (f) => { try { return JSON.parse(gestes(f.j).find((v) => /drafts/.test(v.chemin)).corps).draft; } catch (_) { return {}; } };
   { const f = monter({ src }); const r = await creer(f);
-    const q = r.question || {};
-    const ids = (q.options || []).map((o) => o[0]).sort().join(',');
-    dit(r.accepte === false && r.code === 'question' && q.champ === 'catalog_id' && ids === '1234,1242,1243' && (q.options || []).some((o) => o[1] === 'Hommes > Chaussures > Baskets') && gestes(f.j).length === 0, 'E2 catégorie inconnue ⇒ la question avec les catégories FINALES du catalogue Vinted (chemin entier), aucun geste', { code: r.code, q, n: gestes(f.j).length }); }
-  // E2b — « Baskets » seul : deux catégories de Vinted ⇒ jamais choisi.
+    dit(r.etape === 'fait' && corpsDe(f).catalog_id === 1242, 'E2 catégorie inconnue ⇒ choisie par VRM dans le catalogue de Vinted, le brouillon part', { r, code: r.code, c: corpsDe(f).catalog_id }); }
+  // E2b — « Baskets » seul : deux catégories de Vinted ⇒ la taille 42 et ses mots décident, toujours une des deux.
   { const f = monter({ src }); const r = await creer(f, { fiche: FICHE({ categorie: 'Baskets' }) });
-    dit(r.code === 'question' && r.question && r.question.champ === 'catalog_id', 'E2b « Baskets » (Hommes ET Femmes chez Vinted) ⇒ demandé, jamais choisi', r.code);
+    dit(r.etape === 'fait' && corpsDe(f).catalog_id === 1242, 'E2b « Baskets » (Hommes ET Femmes chez Vinted) ⇒ choisi, sans question', r.code || corpsDe(f).catalog_id);
     const f2 = monter({ src }); const r2 = await creer(f2, { fiche: FICHE({ categorie: 'Hommes > Chaussures > Baskets' }) });
     dit(r2.etape === 'fait' && JSON.parse(gestes(f2.j).find((v) => /drafts/.test(v.chemin)).corps).draft.catalog_id === 1242, 'E2c le chemin exact du catalogue ⇒ posé sans question', r2.code || r2.etape); }
   // E3 — une taille hors grille : la question avec la grille de la catégorie.
@@ -119,7 +118,7 @@ async function partieE(src) {
     dit(r2.code === 'question' && r2.question.champ === 'color' && r2.question.options.some((o) => o[1] === 'Blanc') && gestes(f.j).length === 0, 'E4b puis la couleur « Blanc cassé » ⇒ demandée avec la liste de Vinted', r2.question && r2.question.champ); }
   // E5 — une réponse HORS liste ⇒ redemandée ; « je le choisirai sur Vinted » ⇒ vide et dit.
   { const f = monter({ src }); const r = await creer(f, { reponses: { catalog_id: '999999' } });
-    dit(r.code === 'question' && r.question.champ === 'catalog_id' && gestes(f.j).length === 0, 'E5 une réponse qui n’est pas une valeur de Vinted n’est jamais posée (redemandée)', r.code);
+    dit(r.etape === 'fait' && corpsDe(f).catalog_id === 1242, 'E5 une réponse qui n’est pas une valeur de Vinted n’est jamais posée (VRM choisit une vraie feuille)', corpsDe(f).catalog_id);
     const f2 = monter({ src }); const r2 = await creer(f2, { reponses: { ...rep1, color: 'vinted' }, fiche: FICHE({ couleur: 'Blanc cassé' }) });
     const d = r2.etape === 'fait' ? JSON.parse(gestes(f2.j).find((v) => /drafts/.test(v.chemin)).corps).draft : {};
     dit(r2.etape === 'fait' && JSON.stringify(d.color_ids) === '[]' && r2.aFinir.includes('la couleur'), 'E5b « je la choisirai sur Vinted » ⇒ couleur vide dans le brouillon, et c’est DIT', { aFinir: r2.aFinir, c: d.color_ids }); }
