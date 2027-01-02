@@ -25168,9 +25168,10 @@ async function optionsQuestion(uid, champ, it) {
     const m = (r && r[0] && r[0].data) || {};
     const ids = new Set();
     for (const k of Object.keys(m)) { const e = m[k]; if (!e || !e.corps || (e.uid && String(e.uid) !== String(uid))) continue; try { const o = JSON.parse(e.corps); const d = o && (o.item || o.draft); if (d && Number(d.catalog_id) > 0) ids.add(Number(d.catalog_id)); } catch (_) {} }
-    if (!ids.size) return null;
     try { await chargerCataloguesPlateformes(); } catch (_) {}
-    const o = [...ids].map((id) => [String(id), cheminCatalogueVinted(_catVinted, id)]).filter(([, t]) => t).sort((a, b) => a[1].localeCompare(b[1], 'fr'));
+    // <categorie-seule-regle> + les plus proches de la liste RÉELLE (avant : SES catégories seulement, parfois aucune).
+    const pres = GARDES_APP.choisirCategorieSeule({ feuilles: feuillesCatalogueVinted(_catVinted), article: { titre: it && it.title, marque: it && typeof it.brand === 'string' ? it.brand : '', description: it && it.description }, max: 15 });
+    const o = [...new Set([...(Array.isArray(pres) ? pres.map((x) => Number(x.id)) : []), ...ids])].slice(0, 40).map((id) => [String(id), feuilleVintedPar(id)]).filter(([, t]) => t).sort((a, b) => a[1].localeCompare(b[1], 'fr'));
     return o.length ? o.slice(0, 40) : null;
   }
   return null;
@@ -25205,6 +25206,105 @@ async function appliquerReponses(uid, it, reponses) {
   if (poses.length) noterDiag('reponse_posee_' + poses.join('_'));
   return poses;
 }
+// <categorie-seule-regle> 2 janv. 2027 (Julien : « Ça me demande de trouver la catégorie. Donc ce n'est pas à moi de faire ça. […] c'est à
+//    l'intelligence artificielle de tout faire. ») : la catégorie n'est plus JAMAIS une question. Dans l'ordre : l'IA en ligne (le serveur
+//    tient la porte de SON offre et le compte), l'IA de Chrome prête ici (la même porte), puis la règle `choisirCategorieSeule`
+//    (src/publier/categorieSeule.js) — toujours une feuille de la liste RÉELLE de Vinted, « à vérifier ». La liste inconnue se LIT chez
+//    Vinted ; pas lisible ⇒ dit, rien ne part, et le prochain passage relit. Une catégorie que Vinted vient de refuser n'est pas reprise.
+//    `vrmCatSeule` : ce qui est choisi pour CET article (un même article n'interroge l'IA qu'une fois).
+const CAT_SEULE = 'vrmCatSeule';
+const sigCatSeule = (a) => [a.titre, a.marque, a.modele, a.taille, a.categorie].map((v) => String(v == null ? '' : v).trim().toLowerCase().slice(0, 120)).join('|');
+async function catSeuleLue() { try { const m = (await chrome.storage.local.get(CAT_SEULE))[CAT_SEULE]; return m && typeof m === 'object' ? m : {}; } catch (_) { return {}; } }
+async function catSeulePoser(cle, e) {
+  try { const m = await catSeuleLue(); m[cle] = Object.assign({ at: Date.now() }, e); const k = Object.keys(m); if (k.length > 400) for (const c of k.sort((x, y) => Number(m[x].at) - Number(m[y].at)).slice(0, k.length - 400)) delete m[c]; await chrome.storage.local.set({ [CAT_SEULE]: m }); } catch (_) {}
+}
+// Les catégories que Vinted a REFUSÉES (un refus réel, 7 j, qui nomme la catégorie).
+async function categoriesRefusees() {
+  try { const m = (await chrome.storage.local.get(REFUS_REPUB))[REFUS_REPUB] || {}; return [...new Set(Object.values(m).filter((e) => e && Number(e.cat) > 0 && Array.isArray(e.champs) && e.champs.includes('catalog_id') && Date.now() - Number(e.at) < REFUS_REPUB_MS).map((e) => String(e.cat)))]; } catch (_) { return []; }
+}
+// SES annonces déjà acceptées par Vinted (titre, marque, catégorie) : le passé de la règle. Illisible ⇒ [] (la règle s'en passe).
+let _catPasse = null;
+async function passeCategories(uid) {
+  if (_catPasse && _catPasse.uid === String(uid) && Date.now() - _catPasse.at < 600000) return _catPasse.l;
+  let r; try { r = await sbGet('app_data?id=eq.vrm_vinted_modele&select=data'); } catch (_) { r = null; }
+  if (!Array.isArray(r)) return [];
+  const m = (r[0] && r[0].data) || {}, l = [];
+  for (const k of Object.keys(m)) { const e = m[k]; if (!e || !e.corps || (uid && e.uid && String(e.uid) !== String(uid))) continue; try { const o = JSON.parse(e.corps), d = o && (o.item || o.draft); if (d && Number(d.catalog_id) > 0) l.push({ titre: d.title, marque: d.brand, catalogId: String(d.catalog_id) }); } catch (_) {} }
+  _catPasse = { uid: String(uid), at: Date.now(), l: l.slice(-400) };
+  return _catPasse.l;
+}
+// UNE question à l'IA permise (courte liste d'identifiants réels). Aucune porte ouverte, muette, hors liste ⇒ null.
+async function categorieParIA(dem, article) {
+  const d = GARDES_APP.demandeIACategorie(dem); if (!d || !article) return null;
+  try {
+    const e = await raAppelEnLigne({ action: 'etat' });
+    if (e && e.ok === true && e.actif === true && e.branche === true) {
+      const j = await raAppelEnLigne({ action: 'demande', sorte: 'categorie', article, generation: vracGeneration(), texte: d.texte, images: [], schema: d.schema, contexte: null, memoire: null });
+      const x = j && j.ok === true ? GARDES_APP.reponseIACategorie(j.texte, d) : null; if (x) return x;
+    }
+    if ((await priaEtatChrome('fr')) !== 'available') return null;
+    if (!priaPlace(await raAppelEnLigne({ action: 'chrome', sorte: 'categorie', article, generation: vracGeneration() })).ok) return null;
+    return GARDES_APP.reponseIACategorie(await fiaAvecDelai(priaChrome('fr', d.texte, d.consigne, d.schema), 30000), d);
+  } catch (_) { return null; }
+}
+// LA CATÉGORIE de cet article. `acc` : le compte de l'onglet (la liste peut alors être LUE chez Vinted) ; `ia` : l'IA permise est demandée.
+// Rend { ok, id, chemin, par, sur } — ou { ok: false, code, raison } (liste pas lue : jamais une catégorie inventée).
+async function choisirCategorieExt({ uid, acc = null, cle, article, identite = '', exclues = null, passe = null, ia = true }) {
+  try { await chargerCataloguesPlateformes(); } catch (_) {}
+  let feuilles = feuillesCatalogueVinted(_catVinted), lu = null;
+  if (!feuilles.length && acc) { lu = await lireCatalogueVintedIci(uid, acc).catch(() => null); if (lu && lu.ok) feuilles = feuillesCatalogueVinted(_catVinted); }
+  if (!feuilles.length) { noterDiag('categorie_seule_sans_liste'); return { ok: false, code: (lu && lu.code) || 'catalogue-absent', raison: `VRM n’a pas encore lu les catégories de Vinted${lu && lu.raison ? ` (${lu.raison})` : ''} : ouvre vinted.fr, il réessaie seul` }; }
+  const non = exclues || await categoriesRefusees(), sig = sigCatSeule(article), k = String(cle);
+  const avant = (await catSeuleLue())[k];
+  if (avant && avant.sig === sig && (avant.ia === true || !ia) && !non.includes(String(avant.id)) && feuilles.some(([id]) => id === String(avant.id))) return { ok: true, id: String(avant.id), chemin: avant.chemin, par: avant.par, sur: false };
+  const dem = { feuilles, article, passe: passe || await passeCategories(uid), exclues: non };
+  let c = GARDES_APP.choisirCategorieSeule(dem);
+  if (!c) return { ok: false, code: 'catalogue-absent', raison: 'cet article n’a ni titre ni marque : VRM ne peut pas choisir sa catégorie' };
+  let parIA = false;
+  if (ia && !c.sur) { const x = await categorieParIA(dem, identite); parIA = true; if (x) c = x; }
+  if (!c.sur) await catSeulePoser(k, { sig, id: c.id, chemin: c.chemin, par: c.par, ...(parIA ? { ia: true } : {}) });
+  noterDiag('categorie_seule_' + c.par);
+  return { ok: true, id: c.id, chemin: c.chemin, par: c.par, sur: c.sur };
+}
+// Le corps d'une annonce ou d'un brouillon Vinted SANS catégorie (ou avec celle que Vinted vient de refuser) : elle est posée ici.
+// La taille d'une AUTRE catégorie ne suit pas (ses identifiants n'y valent rien). Rend le choix, ou { ok: false }.
+async function poserCategorieSeule(uid, acc, it, ids, ctx = {}) {
+  const avant = Number(it && it.catalog_id) || 0, cle = 'v:' + String(ctx.draftId || ctx.id || (ids || [])[0] || '');
+  const num = priaIdentite(ctx.num), identite = num || (/^\d{4,15}$/.test(String(ctx.id || '')) ? 'annonce:' + ctx.id : '');
+  const c = await choisirCategorieExt({ uid, acc, cle, identite, article: { titre: it.title, marque: typeof it.brand === 'string' ? it.brand : (it.brand && it.brand.title) || '', description: it.description } });
+  if (!c.ok) return c;
+  if (avant > 0 && avant !== Number(c.id)) it.item_attributes = (Array.isArray(it.item_attributes) ? it.item_attributes : []).filter((x) => x && x.code !== 'size');
+  it.catalog_id = Number(c.id);
+  return c;
+}
+// Une fiche « En attente » SANS catégorie : elle en a une partout où l'extension la voit (panneau, file, dépôt), « à vérifier ». Aucune
+// requête chez Vinted ; la liste n'est relue que pour une fiche encore jamais vue. Une catégorie posée (la sienne) ne bouge jamais.
+async function fichesAvecCategorie(fiches) {
+  const ouvertes = Object.values(fiches || {}).filter((f) => f && typeof f === 'object' && f.id && !f.retireeAt && !f.posteAt && !(f.vinted && f.vinted.draftId) && (String(f.titre || '').trim() || String(f.marque || '').trim()));
+  if (!ouvertes.length) return fiches;
+  const m = await catSeuleLue();
+  // Sans catégorie ; ou une catégorie que le dépôt n'a pas trouvée dans la liste de Vinted et a déjà remplacée (gardée pour ce texte-là).
+  const vides = ouvertes.filter((f) => !String(f.categorie || '').trim() || (m['f:' + f.id] && m['f:' + f.id].sig === sigCatSeule(f)));
+  if (!vides.length) return fiches;
+  const out = Object.assign({}, fiches); let passe = null;
+  for (const f of vides.slice(0, 60)) {
+    let e = m['f:' + f.id];
+    if (!e || e.sig !== sigCatSeule(f)) { if (!passe) passe = GARDES_APP.passeDesFiches(fiches, ''); const c = await choisirCategorieExt({ uid: '', cle: 'f:' + f.id, article: f, passe, ia: false }); if (!c.ok) break; e = c; }
+    out[f.id] = Object.assign({}, f, { categorie: e.chemin, catalogId: String(e.id), remplisVRM: Object.assign({}, f.remplisVRM && typeof f.remplisVRM === 'object' ? f.remplisVRM : {}, { categorie: 'verifier' }) });
+  }
+  return out;
+}
+// Juste avant le dépôt d'une fiche dont VRM choisit la catégorie : l'IA permise est demandée une fois (le reste du temps, la règle seule).
+async function affinerCategorieFiche(uid, acc, ficheId) {
+  try {
+    const m = await lireMain(['vrm_fiches_neuves']); const L = m ? await lireModifsFichesExt() : null; if (!m || !L) return;
+    const eff = GARDES_APP.prEffectives(m.vrm_fiches_neuves || {}, L), f = eff[String(ficheId)];
+    if (!f || String(f.categorie || '').trim()) return;
+    const e = (await catSeuleLue())['f:' + f.id]; if (e && e.ia === true && e.sig === sigCatSeule(f)) return;
+    await choisirCategorieExt({ uid, acc, cle: 'f:' + f.id, article: f, identite: priaIdentite(f.numero), passe: GARDES_APP.passeDesFiches(eff, f.id) });
+  } catch (_) {}
+}
+// </categorie-seule-regle>
 // Tout en un : réponses, puis vérification ; ce qui manque est complété UNE fois
 // par identité, revérifié ; il manque encore quelque chose ⇒ la question.
 // Rend { manque: [libellés], question|null, completes: [codes], reponses: [codes] }.
@@ -25223,8 +25323,15 @@ async function reglerAvant(uid, acc, it, ids, reponses, ctx = {}) {
     completes.push(...faits);
     codes = []; manque = await champsManquantsAvant(uid, acc, it, ids, { cacheSeul: !ctx.lirePage, codesManque: codes });
   }
+  // <categorie-seule-regle> un BROUILLON sans catégorie en reçoit une (`ctx.categorieSeule`) ; celle que Vinted a refusée est remplacée
+  //    partout. Une annonce en ligne que Vinted n'a pas su rendre reste un arrêt de lecture (rien à recopier : <copie-pure-regle>).
+  let categorie = null;
+  if ((codes.includes('catalog_id') && ctx.categorieSeule) || (Number(it.catalog_id) > 0 && !poses.includes('catalog_id') && await categorieDejaRefusee(it.catalog_id))) {
+    categorie = await poserCategorieSeule(uid, acc, it, ids, ctx);
+    if (categorie.ok) { codes = []; manque = await champsManquantsAvant(uid, acc, it, ids, { cacheSeul: !ctx.lirePage, codesManque: codes }); }
+  }
   const question = manque.length ? await questionRepub(uid, it, codes, ctx) : null;
-  return { manque, question, completes, reponses: poses };
+  return { manque, question, completes, reponses: poses, categorie };
 }
 function phraseQuestion(q, avant) {
   if (!q) return '';
@@ -28637,12 +28744,15 @@ async function publierBrouillon(msg) {
     } }
   if (b.extra) poserExtras(r.d, b.extra);   // (26 déc.) ce que la catégorie propose et que le formulaire n'a pas tapé
   { const avant2 = signatureCorps(r.d) + JSON.stringify(r.d.item_attributes || []);
-    const rg2 = await reglerAvant(uid, acc, r.d, [b.ancienId, id], msg.reponses, { id: b.ancienId, draftId: id, num: msg.num });
+    const rg2 = await reglerAvant(uid, acc, r.d, [b.ancienId, id], msg.reponses, { id: b.ancienId, draftId: id, num: msg.num, categorieSeule: true });
+    r.categorie = rg2.categorie && rg2.categorie.ok ? { id: rg2.categorie.id, chemin: rg2.categorie.chemin } : null;   // choisie par VRM : dite « à vérifier » dans VRM
     // <copie-pure-regle> 30 déc. : la liste de VRM n'arrête plus le brouillon (Vinted seul refuse, cité) — sauf la catégorie que Vinted
     //    n'a pas rendue (rien à recopier : SA question).
     const manque2 = rg2.manque.filter((m) => m === 'la catégorie');
     if (!manque2.length && (signatureCorps(r.d) + JSON.stringify(r.d.item_attributes || [])) !== avant2) { try { await rangerBrouillon(id, { corps: JSON.stringify({ ...JSON.parse(b.corps), draft: r.d }) }); } catch (_) {} }
     const q2 = rg2.question ? { ...rg2.question, num: msg.num ? String(msg.num) : '' } : null;
+    // La liste des catégories n'est pas lisible : une panne, jamais une question — dite avec le geste, relue au prochain essai.
+    if (manque2.length && rg2.categorie && !rg2.categorie.ok) return { accepte: false, code: rg2.categorie.code, passager: true, raison: `${rg2.categorie.raison}. Rien n'a été touché.` };
     if (manque2.length) return { accepte: false, code: 'incomplet', question: q2, raison: `Vinted refuserait ce brouillon : il manque ${manque2.join(', ')}. ${q2 && q2.options ? 'Choisis dans VRM : il est mis en ligne sur ta réponse (ou finis-le sur Vinted : Mes brouillons → « Modifier »).' : 'Finis-le sur Vinted (Mes brouillons → « Modifier »), puis réessaie.'} Rien n'a été touché.` };
     const dv2 = await refusDejaVu('b' + id, r.d);
     if (dv2) {
@@ -28728,10 +28838,10 @@ async function publierBrouillon(msg) {
     //    Vinted » ; sinon l'annonce relue par SON identifiant (une lecture) : en vérification ⇒ idem ; en ligne ⇒ « fait » ;
     //    pas relue ⇒ « publiée, à relire » (jamais « en ligne ✓ » sur « pas su »). Rien n'est jamais renvoyé.
     const verifB = enVerificationLue(it) === true ? 'verification' : await annonceParId(acc, itemId).catch(() => null);
-    if (verifB === 'verification') { noterDiag('brouillon_publier_verification'); return { accepte: true, etape: 'verification', verifLue: true, itemId, titre: r.titre, prix: r.prix, raison: PHRASE_PUBLIEE_VERIF }; }
+    if (verifB === 'verification') { noterDiag('brouillon_publier_verification'); return { accepte: true, etape: 'verification', verifLue: true, itemId, titre: r.titre, prix: r.prix, ...(r.categorie ? { categorie: r.categorie } : {}), raison: PHRASE_PUBLIEE_VERIF }; }
     if (verifB !== 'en-ligne') { noterDiag('brouillon_publier_a_relire'); return { accepte: true, etape: 'a-relire', itemId, titre: r.titre, prix: r.prix, raison: 'Publiée : Vinted a accepté. VRM la relira à la prochaine lecture de ton dressing pour dire « En ligne » — rien n’est renvoyé.' }; }
     noterDiag('brouillon_publier_ok');
-    return { accepte: true, etape: 'fait', itemId, titre: r.titre, prix: r.prix };
+    return { accepte: true, etape: 'fait', itemId, titre: r.titre, prix: r.prix, ...(r.categorie ? { categorie: r.categorie } : {}) };
   });
 }
 // 5.414 — LA MISE EN LIGNE D'UN BROUILLON PAR SA PAGE (« Modifier » → « Ajouter »), comme le ferait sa main : d'abord
@@ -29133,7 +29243,7 @@ async function refaireBrouillon(msg) {
   // est complété UNE fois depuis l'identité de l'annonce, ou demandé — avant tout envoi.
   if (d) {
     const phD = d.assigned_photos; d.assigned_photos = [{ id: 1 }];
-    const rgR = await reglerAvant(uid, acc, d, [id, vb.draftId], msg.reponses, { id, num: msg.num });
+    const rgR = await reglerAvant(uid, acc, d, [id, vb.draftId], msg.reponses, { id, num: msg.num, categorieSeule: true });
     d.assigned_photos = phD;
     const qR = rgR.question ? { ...rgR.question, num: msg.num ? String(msg.num) : '' } : null;
     if (rgR.manque.length) noterDiag('refaire_manque_ignore');   // <copie-pure-regle> 30 déc. : VRM ne bloque plus sur SA liste de champs — seul le refus réel de Vinted, cité
@@ -29723,6 +29833,7 @@ async function verifierRepub(msg) {
     const rg = await reglerAvant(uid, acc, it, [id], rep, { id, lirePage: false });
     const corrections = [];
     if (tailleDe(it) !== t0 && !(rep && rep.size)) corrections.push({ champ: 'size', nom: 'la taille', raison: "sa taille n'est plus dans la grille de Vinted pour cette catégorie : la même taille (même libellé) de la grille d'aujourd'hui est posée" });
+    if (rg.categorie && rg.categorie.ok) corrections.push({ champ: 'catalog_id', nom: 'la catégorie', raison: `Vinted ne propose plus l’ancienne : VRM a choisi « ${String(rg.categorie.chemin).split(' > ').slice(-2).join(' > ')} » — à vérifier` });
     for (const c of rg.completes) corrections.push({ champ: c, nom: NOM_QUESTION[c] || c, raison: 'repris de cette même annonce' });
     // <copie-pure-regle> 30 déc. : la liste de VRM (« il manque la couleur, la taille… ») n'arrête plus rien ; seuls un refus DÉJÀ rendu
     //    par Vinted (la catégorie) et l'absence de toute photo restent dits.
@@ -32845,7 +32956,14 @@ const NOM_CHAMP_FICHE = { catalog_id: 'la catégorie', size: 'la taille', condit
 // Casse, accents, blancs et apostrophes mis à part — rien d'autre (« Très bon état » = « tres bon etat »).
 const libFiche = (s) => String(s == null ? '' : s).normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[’`]/g, "'").replace(/\s+/g, ' ').trim();
 // Les catégories FINALES du catalogue Vinted capté (`vinted_catalogue`), avec leur chemin.
+const feuilleVintedPar = (id) => (feuillesCatalogueVinted(_catVinted).find(([x]) => x === String(id)) || ['', ''])[1];
+const _feuillesDe = new WeakMap();   // une liste par catalogue lu (jamais rebâtie à chaque question)
 function feuillesCatalogueVinted(catalogue) {
+  if (!catalogue || typeof catalogue !== 'object') return [];
+  let l = _feuillesDe.get(catalogue); if (!l) { l = batirFeuillesVinted(catalogue); _feuillesDe.set(catalogue, l); }
+  return l;
+}
+function batirFeuillesVinted(catalogue) {
   if (!catalogue || !Array.isArray(catalogue.catalogs)) return [];
   const out = []; const pile = catalogue.catalogs.map((c) => [c, '']);
   let n = 0;
@@ -33040,9 +33158,17 @@ async function creerVintedFiche(msg, suivi) {
     if (r && options && options.some(([id]) => id === r)) { poser(champ, r, options); continue; }
     if (r) noterDiag('fiche_reponse_refusee_' + champ);
     if (champ === 'brand' && !String(texte.brand || '').trim()) continue;   // pas de marque dans la fiche : rien à demander
-    const exact = options ? valeurExacteFiche(options, texte[champ], champ) : '';
+    let exact = options ? valeurExacteFiche(options, texte[champ], champ) : '';
+    // Celle que VRM avait choisie et que Vinted vient de refuser n'est pas renvoyée ; la SIENNE ne change jamais.
+    if (exact && champ === 'catalog_id' && f.remplisVRM && f.remplisVRM.categorie && (await categoriesRefusees()).includes(String(exact))) exact = '';
     if (exact) { poser(champ, exact, options); continue; }
     if (champ === 'size' && ctx.grille && ctx.grille.sansTaille) continue;   // catégorie sans taille
+    // <categorie-seule-regle> absente ou pas dans la liste de Vinted ⇒ VRM la choisit, jamais une question.
+    if (champ === 'catalog_id' && options && options.length) {
+      const c = await choisirCategorieExt({ uid, acc, cle: 'f:' + ficheId, article: { ...f, catalogId: '' }, identite: sansNum ? '' : priaIdentite(numero), passe: GARDES_APP.passeDesFiches(main.vrm_fiches_neuves || {}, ficheId) });
+      if (c.ok && options.some(([id]) => id === String(c.id))) { poser(champ, c.id, options); continue; }
+      return { accepte: false, code: c.code || 'catalogue-absent', raison: `${c.raison || 'VRM n’a pas pu choisir la catégorie'}. Rien n’a été envoyé.` };
+    }
     if (options && options.length) return question(champ, options.slice(0, 4000));
     if (champ === 'catalog_id') return { accepte: false, code: ctx.catalogueLu && ctx.catalogueLu.code ? ctx.catalogueLu.code : 'catalogue-absent', raison: `VRM ne connaît pas encore les catégories de Vinted, et ${(ctx.catalogueLu && ctx.catalogueLu.raison) || 'elles n’ont pas pu être lues'}. Rien n’a été envoyé.` };
     aFinir.push(NOM_CHAMP_FICHE[champ]);
@@ -33349,6 +33475,7 @@ async function depotTick(maintenant = Date.now()) {
       return reprise;
     };
     await modifierDepot((x) => { x.fiches[id] = Object.assign({}, x.fiches[id] || {}, { etape: 'cours', at: Date.now(), preuves: {} }); delete x.attente; delete x.fiches[id].raison; });
+    await affinerCategorieFiche(String(a.uid), ((await compteRepub(String(a.uid)).catch(() => null)) || {}).acc || null, id);   // <categorie-seule-regle> l'IA permise, une fois
     // La fiche RELUE à son tour (l'app a pu la changer) et ses photos du studio, dans SON ordre, la couverture en 1re.
     const l = await fichesDepotLues();
     const x = l ? l.find((y) => y.id === id) : null;
@@ -34239,7 +34366,7 @@ async function finRepubBrouillon(acc, job) {
     if (corpsCV && corpsCV.draft) {
       const lu = appliquerBrouillonLu(corpsCV.draft, rlB, draftId);
       try { PHOTOS_DE.set(corpsCV, lu.photos > 0 ? 'relu' : 'televerse'); } catch (_) {}
-      const rgF = lu.photos === 0 ? { manque: ['les photos'], question: await questionRepub(uid, corpsCV.draft, ['photos'], { id, draftId }) } : await reglerAvant(uid, acc, corpsCV.draft, [id, draftId], null, { id, draftId });
+      const rgF = lu.photos === 0 ? { manque: ['les photos'], question: await questionRepub(uid, corpsCV.draft, ['photos'], { id, draftId }) } : await reglerAvant(uid, acc, corpsCV.draft, [id, draftId], null, { id, draftId, num: job.num, categorieSeule: true });
       const manqueF = rgF.manque;
       const dvF = manqueF.length ? null : await refusDejaVu('b' + draftId, corpsCV.draft);
       if (dvF) {
@@ -44802,6 +44929,23 @@ function fichePourFile(main, id) {
   const b = main && main.vrm_partout_fiches && main.vrm_partout_fiches[k];
   return b && typeof b === 'object' && b.origine === 'partout' && !b.retireeAt ? b : null;
 }
+// <categorie-seule-regle> une publication Vinted arrêtée SUR LA CATÉGORIE (« à choisir », « la catégorie manque ») repart toute seule : la
+//    fiche en a une maintenant. Son accord, son compte et son heure ne bougent pas. Liste pas lue ⇒ rien n'est remis en route ; un même
+//    article n'est réveillé qu'une fois par demi-heure (jamais une boucle).
+const surCategorie = (j) => j && j.site === 'vinted' && j.etat === 'a-choisir' && Array.isArray(j.questions) && j.questions.some((q) => q && ['categorie', 'catalog_id'].includes(q.champ));
+async function reveillerCategorie(ligne) {
+  const l = Object.entries(faLigne(ligne).jobs).filter(([, j]) => surCategorie(j) && !(Number(j.catReveil) > Date.now() - 30 * 60000));
+  if (!l.length) return 0;
+  try { await chargerCataloguesPlateformes(); } catch (_) {}
+  if (!feuillesCatalogueVinted(_catVinted).length) return 0;
+  let n = 0;
+  for (const [cle] of l) {
+    const ok = await faEcrire(cle, (x) => { if (!surCategorie(x)) return null; const y = Object.assign(x, { etat: 'attente', raison: '', catReveil: Date.now(), maj: Date.now() }); delete y.code; delete y.questions; return y; });
+    if (ok === true) { n++; Object.assign(ligne.jobs[cle], { etat: 'attente', raison: '', catReveil: Date.now() }); delete ligne.jobs[cle].questions; }
+  }
+  if (n) { noterDiag('categorie_seule_reveil'); try { notifierApp({ type: 'maj', quoi: 'aussifile' }); } catch (_) {} }
+  return n;
+}
 async function aussiFileTickUn() {
   const moi = await relaisSessionOwner();
   if (!moi) return { saute: 'session' };
@@ -44817,6 +44961,7 @@ async function aussiFileTickUn() {
   // 5.656 : SON « Mettre en ligne » touché dans VRM (extension allumée) sur un brouillon de la file — d'abord, un à la fois.
   { const e = await faEnLigneTick(ligne); if (e) return e; }
   try { await faRelectureAussiTick(ligne); } catch (_) {}   // (23 déc., ext-publication) Leboncoin, Vestiaire : relus en ligne
+  await reveillerCategorie(ligne);
   const attente = Object.values(faLigne(ligne).jobs).filter((j) => j.etat === 'attente');
   if (!attente.length) return closes ? { closes } : { rien: true };
   // 5.760 (`publierprog`) : des tâches PROGRAMMÉES qui ne sont pas encore dues (SON heure, SA plage, SON écart) ne font rien lire.
@@ -44948,6 +45093,17 @@ async function faVintedTache(p, main) {
   if (!Array.isArray(st)) return { lu: false };
   const ph = GARDES_APP.photosDepot(fiche, st);
   const mq = GARDES_APP.manquesDepot(fiche, ph.erreur ? 0 : ph.photos.length, 'publier', await grilleDepot(fiche));
+  // <categorie-seule-regle> la catégorie manque encore : la liste de Vinted n'était pas lue. Elle se lit ici ; sinon la tâche ATTEND (dit),
+  //    et le prochain passage relit — jamais « à choisir ».
+  if (mq.manque.includes('categorie')) {
+    const acc = (await compteRepub(String(ici)).catch(() => ({}))).acc || null;
+    const c = acc ? await choisirCategorieExt({ uid: String(ici), acc, cle: 'f:' + fiche.id, article: fiche, identite: priaIdentite(fiche.numero) }) : { ok: false, raison: 'le compte de l’onglet n’a pas pu être lu : VRM réessaie seul' };
+    if (c.ok || mq.manque.length === 1) {
+      if (!c.ok) await faEcrire(p.cle, (y) => (y.etat === 'attente' && y.raison !== c.raison ? Object.assign(y, { raison: c.raison, maj: Date.now() }) : null));
+      return { site: 'vinted', etat: 'attente' };
+    }
+    mq.manque = mq.manque.filter((k) => k !== 'categorie');
+  }
   if (mq.manque.length) {
     await faEcrire(p.cle, (y) => (y.etat === 'attente' ? faApres(y, { etat: 'a-choisir', questions: mq.manque.map((k) => ({ site: 'vinted', champ: k })), raison: 'il manque ' + mq.manque.map((k) => NOMS_CHAMP_DEPOT[k] || k).join(', ') + ' — rien n’est parti' }, Date.now()) : null));
     return { site: 'vinted', etat: 'a-choisir' };
@@ -45001,7 +45157,7 @@ async function lireModifsFichesExt() {
 // Les fiches « En attente » vues à travers ce que le panneau a préparé ; null = pas su (rien ne part).
 async function fichesEffectivesExt(fiches) {
   const L = await lireModifsFichesExt();
-  return L === null ? null : GARDES_APP.prEffectives(fiches || {}, L);
+  return L === null ? null : fichesAvecCategorie(GARDES_APP.prEffectives(fiches || {}, L));   // <categorie-seule-regle>
 }
 async function prSerieLue() { try { const s = (await chrome.storage.local.get(PR_SERIE))[PR_SERIE]; return s && s.v === 1 && Array.isArray(s.cles) ? s : null; } catch (_) { return null; } }
 async function prSeriePoser(s) { try { await chrome.storage.local.set({ [PR_SERIE]: s }); return true; } catch (_) { return false; } }
@@ -70067,6 +70223,7 @@ var __gardesApp = (() => {
     catalogueAGarder: () => catalogueAGarder,
     champsGrilleVinted: () => champsGrilleVinted,
     chercherMarques: () => chercherMarques,
+    choisirCategorieSeule: () => choisirCategorieSeule,
     choixEtiquette: () => choixEtiquette,
     cibleExtension: () => cibleExtension,
     classifyOrderStatus: () => classifyOrderStatus,
@@ -70141,6 +70298,7 @@ var __gardesApp = (() => {
     pairesAuDepart: () => pairesAuDepart,
     panneCle: () => panneCle,
     partiraPas: () => partiraPas,
+    passeDesFiches: () => passeDesFiches,
     payloadDepot: () => payloadDepot,
     pbGeste: () => pbGeste,
     pbGestesDe: () => pbGestesDe,
@@ -70199,6 +70357,8 @@ var __gardesApp = (() => {
     relireEnLigneAussi: () => relireEnLigneAussi,
     relireFormulaire: () => relireFormulaire,
     rendreRetouche: () => rendreRetouche,
+    reparerFiche: () => reparerFiche,
+    repondreCategorie: () => repondreCategorie,
     reponsesAgent: () => reponsesAgent,
     reponsesDe: () => reponsesDe,
     reponsesDepuisIds: () => reponsesDepuisIds,
@@ -70728,8 +70888,8 @@ var __gardesApp = (() => {
       if (x.etat !== void 0 && x.etat !== null && vide(x.etat)) pose("etat", "État absent");
     }
     const aLire = [x.titre, x.description].filter((v2) => typeof v2 === "string").join("\n");
-    const mots2 = aLire ? risquesAnnonce(aLire, site) : [];
-    if (mots2.length) out.unshift(...mots2.map((r) => ({ code: "motsRisque", sorte: r.code, texte: r.texte, geste: GESTE_ANNONCE, pourquoi: phraseRisqueAnnonce(site === "lbc" ? "leboncoin" : site), ambre: true })));
+    const mots3 = aLire ? risquesAnnonce(aLire, site) : [];
+    if (mots3.length) out.unshift(...mots3.map((r) => ({ code: "motsRisque", sorte: r.code, texte: r.texte, geste: GESTE_ANNONCE, pourquoi: phraseRisqueAnnonce(site === "lbc" ? "leboncoin" : site), ambre: true })));
     return out;
   }
 
@@ -73098,8 +73258,8 @@ ${lettre[1]}`;
     }
     if (besoins.includes("etat") && !v(f, "etat")) q.push(Q("etat", ETATS2.slice()));
     const cands = v(f, "categorie") ? [v(f, "categorie")] : arr(f.candidates);
-    const chaussure = cands.length > 0 && cands.every((k) => CATEGORIES_VRM[k] && CATEGORIES_VRM[k].famille === "chaussures");
-    if (besoins.includes("pointure") && chaussure && !v(f, "pointure")) q.push(Q("pointure", [], { saisie: "pointure" }));
+    const chaussure2 = cands.length > 0 && cands.every((k) => CATEGORIES_VRM[k] && CATEGORIES_VRM[k].famille === "chaussures");
+    if (besoins.includes("pointure") && chaussure2 && !v(f, "pointure")) q.push(Q("pointure", [], { saisie: "pointure" }));
     if (besoins.includes("marque") && !v(f, "marque")) q.push(Q("marque", [], { saisie: "texte" }));
     return q;
   }
@@ -73569,9 +73729,9 @@ ${lettre[1]}`;
     }
     if (site === "vestiaire" && !s3.marque) questions.push({ champ: "marque", site, choix: [], bloque: true, raison: "marque-pas-lue" });
     const C2 = fiche.champs.categorie ? CATEGORIES_VRM[fiche.champs.categorie.v] : null;
-    const chaussure = !C2 || C2.famille === "chaussures";
+    const chaussure2 = !C2 || C2.famille === "chaussures";
     const pointureFiche = fiche.champs.pointure ? fiche.champs.pointure.v : null;
-    if (chaussure && !pointureFiche && !questions.some((q) => q.champ === "pointure" || q.champ === "taille")) questions.push({ champ: "pointure", site: "", choix: POINTURES_CHOIX.slice(), bloque: true });
+    if (chaussure2 && !pointureFiche && !questions.some((q) => q.champ === "pointure" || q.champ === "taille")) questions.push({ champ: "pointure", site: "", choix: POINTURES_CHOIX.slice(), bloque: true });
     for (const q of questions) if (q.champ === "pointure" && !(q.choix && q.choix.length)) q.choix = POINTURES_CHOIX.slice();
     const bloquantes = questions.filter((q) => q.bloque);
     const aChoisir = (champ) => bloquantes.find((q) => Q_CHAMP[q.champ] === champ) || null;
@@ -74472,11 +74632,11 @@ ${desc}`);
   ]);
   function phraseDeDefaut(phrase) {
     const p = " " + norm3(phrase).replace(/[^a-z0-9' ]+/g, " ").replace(/\s+/g, " ") + " ";
-    const mots2 = p.trim().split(" ");
+    const mots3 = p.trim().split(" ");
     return TOUS.some((m) => {
       const k = m.replace(/[^a-z0-9' ]+/g, " ").trim();
       if (k.includes(" ")) return p.includes(" " + k + " ");
-      return RACINES.has(k) ? mots2.some((w) => w.startsWith(k)) : mots2.includes(k);
+      return RACINES.has(k) ? mots3.some((w) => w.startsWith(k)) : mots3.includes(k);
     });
   }
 
@@ -78144,7 +78304,7 @@ ${[...new Set(reste)].join("\n")}`;
       parts.push({ ...a, id: String(a.id), numero: str11(f.numero) || str11(a.numero), cles });
     }
     const parent = parts.map((_, i) => i);
-    const racine = (i) => {
+    const racine2 = (i) => {
       while (parent[i] !== i) {
         parent[i] = parent[parent[i]];
         i = parent[i];
@@ -78154,13 +78314,13 @@ ${[...new Set(reste)].join("\n")}`;
     const parCle = /* @__PURE__ */ new Map();
     parts.forEach((p, i) => {
       for (const k of p.cles) {
-        if (parCle.has(k)) parent[racine(i)] = racine(parCle.get(k));
+        if (parCle.has(k)) parent[racine2(i)] = racine2(parCle.get(k));
         else parCle.set(k, i);
       }
     });
     const groupes = /* @__PURE__ */ new Map();
     parts.forEach((p, i) => {
-      const r = racine(i);
+      const r = racine2(i);
       if (!groupes.has(r)) groupes.set(r, []);
       groupes.get(r).push(p);
     });
@@ -78542,11 +78702,11 @@ ${[...new Set(reste)].join("\n")}`;
         return;
       }
       mesurees++;
-      const mots2 = [];
-      if (q.v === V_QUALITE && q.sombre) mots2.push("sombre");
-      if (q.v === V_QUALITE && q.flou) mots2.push("floue");
-      if (q.taille && q.taille.petite) mots2.push("petite");
-      if (mots2.length) aRevoir.push({ i, mots: mots2, w: q.taille ? q.taille.w : null, h: q.taille ? q.taille.h : null });
+      const mots3 = [];
+      if (q.v === V_QUALITE && q.sombre) mots3.push("sombre");
+      if (q.v === V_QUALITE && q.flou) mots3.push("floue");
+      if (q.taille && q.taille.petite) mots3.push("petite");
+      if (mots3.length) aRevoir.push({ i, mots: mots3, w: q.taille ? q.taille.w : null, h: q.taille ? q.taille.h : null });
     });
     return { aRevoir, mesurees, pasSu, enCours };
   }
@@ -81635,9 +81795,9 @@ ${[...new Set(reste)].join("\n")}`;
     return out;
   }
   function derniersMots(texte3, n = MOTS_SKU.defaut, max = MAX_TITRE_SANS_NUM) {
-    const mots2 = String(texte3 == null ? "" : texte3).split(/\s+/).filter((m) => /[\p{L}\p{N}]/u.test(m)).slice(-n);
-    while (mots2.length > 1 && mots2.join(" ").length > max) mots2.shift();
-    return titreCourt(mots2.join(" "), max);
+    const mots3 = String(texte3 == null ? "" : texte3).split(/\s+/).filter((m) => /[\p{L}\p{N}]/u.test(m)).slice(-n);
+    while (mots3.length > 1 && mots3.join(" ").length > max) mots3.shift();
+    return titreCourt(mots3.join(" "), max);
   }
   function lireSku(etiquetage, { titre = "", description, numeroVendeur = "" } = {}) {
     const e = etiquetageLu(etiquetage);
@@ -81747,8 +81907,8 @@ ${[...new Set(reste)].join("\n")}`;
     };
   }
   function finDeTitre(titre) {
-    const mots2 = String(titre == null ? "" : titre).trim().split(/\s+/);
-    const m = (mots2[mots2.length - 1] || "").replace(/^[(\[«"'#]+/, "").replace(/[)\]»"'.,;:!?]+$/, "");
+    const mots3 = String(titre == null ? "" : titre).trim().split(/\s+/);
+    const m = (mots3[mots3.length - 1] || "").replace(/^[(\[«"'#]+/, "").replace(/[)\]»"'.,;:!?]+$/, "");
     if (!m || m.length > MAX_VALEUR) return null;
     if (/^[A-Za-z]{1,3}-?\d{1,6}$/.test(m)) return m;
     if (/^\d{3,6}$/.test(m) && !/^(19[9]\d|20[0-3]\d)$/.test(m)) return m;
@@ -81824,10 +81984,10 @@ ${[...new Set(reste)].join("\n")}`;
     const choix = c.sku ? REGLES_NUMERO.includes(e.regle) ? "numero" : e.regle : c.num ? "vrm" : c.titre ? "titre" : "rien";
     return { choix, mots: e.mots, vu: e.vu === true };
   }
-  function avecChoixEtiquette(brut, choix, mots2) {
+  function avecChoixEtiquette(brut, choix, mots3) {
     if (!CHOIX_ETIQUETTE.includes(choix)) return null;
     let r = reglageTampons(brut);
-    const n = Number(mots2), regle = choix === "numero" ? REGLES_NUMERO.includes(r.etiquetage.regle) && r.a4.sku ? r.etiquetage.regle : "numero" : /^mots_/.test(choix) ? choix : r.etiquetage.regle;
+    const n = Number(mots3), regle = choix === "numero" ? REGLES_NUMERO.includes(r.etiquetage.regle) && r.a4.sku ? r.etiquetage.regle : "numero" : /^mots_/.test(choix) ? choix : r.etiquetage.regle;
     r = avecEtiquetage(r, { regle, vu: true, ...Number.isInteger(n) && n >= MOTS_SKU.min && n <= MOTS_SKU.max ? { mots: n } : {} });
     r = avecCasesEtiquetage(r, { num: choix === "vrm", sku: choix === "numero" || /^mots_/.test(choix), titre: choix === "titre" || choix === "vrm" });
     return aEcrire(r);
@@ -82003,14 +82163,14 @@ ${[...new Set(reste)].join("\n")}`;
     const plats = jetons.filter((j) => j !== "_").flat();
     return { texte: motLisible(x), apres, jetons, garde: new Set(plats.filter((m) => VIDES.has(m))), nonDedans: plats.some((m) => NEGATIONS.has(m) || m === "n" || m === "ne" || m === "plus" || m === "mehr") };
   }
-  function suit(mots2, i, jetons) {
+  function suit(mots3, i, jetons) {
     let k = i;
     for (let j = 0; j < jetons.length; j++) {
       if (jetons[j] === "_") {
-        if (k < mots2.length && !(jetons[j + 1] || []).some((v2) => motVaut(mots2[k], v2)) && !PAS_DE_TROU.has(mots2[k])) k++;
+        if (k < mots3.length && !(jetons[j + 1] || []).some((v2) => motVaut(mots3[k], v2)) && !PAS_DE_TROU.has(mots3[k])) k++;
         continue;
       }
-      if (k >= mots2.length || !jetons[j].some((v2) => motVaut(mots2[k], v2))) return -1;
+      if (k >= mots3.length || !jetons[j].some((v2) => motVaut(mots3[k], v2))) return -1;
       k++;
     }
     return k;
@@ -82018,14 +82178,14 @@ ${[...new Set(reste)].join("\n")}`;
   var ATTENTE = /* @__PURE__ */ new Set(["attends", "attendre", "esperar", "espera", "warten", "aspettare", "patiente", "attendere"]);
   var AVANT_ATTENTE = /* @__PURE__ */ new Set(["j", "je", "hate", "can", "cant", "a", "la", "kaum", "ich", "vais", "puis"]);
   function trouver2(tous, r) {
-    const mots2 = tous.filter((m) => !VIDES.has(m) || r.garde.has(m));
-    for (let i = 0; i < mots2.length; i++) {
-      const fin = suit(mots2, i, r.jetons);
+    const mots3 = tous.filter((m) => !VIDES.has(m) || r.garde.has(m));
+    for (let i = 0; i < mots3.length; i++) {
+      const fin = suit(mots3, i, r.jetons);
       if (fin < 0) continue;
-      if (!r.nonDedans && (mots2.slice(Math.max(0, i - 3), i).some((m) => NEGATIONS.has(m)) || ["pas", "nicht"].includes(mots2[fin]))) continue;
-      if (r.jetons.length === 1 && ATTENTE.has(mots2[i]) && AVANT_ATTENTE.has(mots2[i - 1])) continue;
-      if (mots2[i] === "plus" && mots2[i - 1] === "a") continue;
-      return mots2.slice(i, fin).join(" ");
+      if (!r.nonDedans && (mots3.slice(Math.max(0, i - 3), i).some((m) => NEGATIONS.has(m)) || ["pas", "nicht"].includes(mots3[fin]))) continue;
+      if (r.jetons.length === 1 && ATTENTE.has(mots3[i]) && AVANT_ATTENTE.has(mots3[i - 1])) continue;
+      if (mots3[i] === "plus" && mots3[i - 1] === "a") continue;
+      return mots3.slice(i, fin).join(" ");
     }
     return "";
   }
@@ -82036,7 +82196,7 @@ ${[...new Set(reste)].join("\n")}`;
   function dateDite(texte3, at) {
     if (!(Number(at) > 0)) return null;
     const base = new Date(Number(at)).toLocaleDateString("sv-SE", { timeZone: "Europe/Paris" });
-    const B = Date.parse(base + "T00:00:00Z"), an = Number(base.slice(0, 4)), t = plat4(texte3), mots2 = enMots(texte3), vues = /* @__PURE__ */ new Set();
+    const B = Date.parse(base + "T00:00:00Z"), an = Number(base.slice(0, 4)), t = plat4(texte3), mots3 = enMots(texte3), vues = /* @__PURE__ */ new Set();
     let douteux = false;
     const poser = (a, m, j) => {
       const d = new Date(Date.UTC(a, m, j));
@@ -82053,17 +82213,17 @@ ${[...new Set(reste)].join("\n")}`;
       const r = /^(\d{1,2})(?:er|st|nd|rd|th)?$/.exec(String(x || "")), n = r ? Number(r[1]) : 0;
       return n >= 1 && n <= 31 ? n : 0;
     };
-    for (let i = 0; i < mots2.length; i++) {
-      const m = MOIS2.findIndex((l) => l.includes(mots2[i]));
+    for (let i = 0; i < mots3.length; i++) {
+      const m = MOIS2.findIndex((l) => l.includes(mots3[i]));
       if (m < 0) continue;
-      const j = jour(mots2[i - 1]) || (["de", "of"].includes(mots2[i - 1]) ? jour(mots2[i - 2]) : 0) || jour(mots2[i + 1]);
+      const j = jour(mots3[i - 1]) || (["de", "of"].includes(mots3[i - 1]) ? jour(mots3[i - 2]) : 0) || jour(mots3[i + 1]);
       if (!j) continue;
-      const ou = mots2.slice(Math.max(0, i - 3), i - 1).findIndex((x) => ["ou", "or", "o", "oder", "et"].includes(x));
+      const ou = mots3.slice(Math.max(0, i - 3), i - 1).findIndex((x) => ["ou", "or", "o", "oder", "et"].includes(x));
       if (ou >= 0) {
         douteux = true;
         continue;
       }
-      if (/^20\d\d$/.test(mots2[i + 1] || "")) poser(Number(mots2[i + 1]), m, j);
+      if (/^20\d\d$/.test(mots3[i + 1] || "")) poser(Number(mots3[i + 1]), m, j);
       else sansAn(m, j);
     }
     for (const r of t.matchAll(/(?:^|[^\d/.,])(\d{1,2})\s?[/.]\s?(\d{1,2})(?:\s?[/.]\s?(20\d\d|\d\d))?(?![\d/])/g)) {
@@ -82073,7 +82233,7 @@ ${[...new Set(reste)].join("\n")}`;
       else sansAn(m, j);
     }
     if (!vues.size && !douteux) {
-      const js = [...new Set(mots2.map((x) => JOURS.findIndex((l) => l.includes(x))).filter((x) => x >= 0))];
+      const js = [...new Set(mots3.map((x) => JOURS.findIndex((l) => l.includes(x))).filter((x) => x >= 0))];
       if (js.length !== 1) return null;
       const n = (js[0] - new Date(B).getUTCDay() + 7) % 7;
       if (!n) return null;
@@ -82289,6 +82449,255 @@ ${[...new Set(reste)].join("\n")}`;
       L5[k] = { ...sans(revive(L5[k]), "pause", "progGarde", "confirme", "confirmePar"), attendre: true, prog: { a: Math.round(a), e: Math.round(e), j: 0, id }, maj: t };
     });
     return { ok: true, jobs: L5, n: l.length, refuses: vues.length - l.length };
+  }
+
+  // src/publier/categorieIA.js
+  var norm4 = (s3) => String(s3 == null ? "" : s3).replace(/›/g, ">").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[’`]/g, "'").replace(/\s*>\s*/g, " > ").replace(/\s+/g, " ").trim();
+  function feuillesDe(source) {
+    if (!source) return [];
+    if (Array.isArray(source)) {
+      return source.filter((f) => f && /^\d{1,9}$/.test(String(f.id || "")) && String(f.chemin || "").trim()).map((f) => ({ id: String(f.id), noms: String(f.chemin).split(/\s*[>›]\s*/).map((x) => x.trim()).filter(Boolean) }));
+    }
+    if (Array.isArray(source.racines)) {
+      const out = [];
+      const marcher = (l, ids, noms) => {
+        for (const nd of l || []) {
+          const n2 = [...noms, nd.t];
+          if (nd.e) marcher(nd.e, [...ids, nd.id], n2);
+          else if (!nd.vide) out.push({ id: String(nd.id), ids: [...ids, nd.id], noms: n2 });
+        }
+      };
+      marcher(source.racines, [], []);
+      return out;
+    }
+    return [];
+  }
+  function categorieVersArbre(source, proposition) {
+    const p = norm4(proposition);
+    if (!p) return null;
+    const feuilles = feuillesDe(source);
+    if (!feuilles.length) return null;
+    const exacte = feuilles.find((f) => norm4(f.noms.join(" > ")) === p);
+    if (exacte) return { id: exacte.id, chemin: exacte.noms.join(" > "), noms: exacte.noms, exact: true };
+    const crans = p.split(" > ").filter(Boolean);
+    const dernier = crans[crans.length - 1];
+    if (!dernier) return null;
+    const mots3 = crans.slice(0, -1).join(" ").split(" ").filter((w) => w.length > 1);
+    let l = feuilles.filter((f) => norm4(f.noms[f.noms.length - 1]) === dernier && mots3.every((w) => norm4(f.noms.join(" ")).includes(w)));
+    if (!l.length) {
+      const sing = (t) => t.split(/[\s>]+/).map((w) => w.replace(/[sx]$/, "")).join(" "), d1 = sing(dernier), m1 = mots3.map(sing);
+      l = feuilles.filter((f) => sing(norm4(f.noms[f.noms.length - 1])) === d1 && m1.every((w) => sing(norm4(f.noms.join(" "))).includes(w)));
+    }
+    if (l.length !== 1) return null;
+    return { id: l[0].id, chemin: l[0].noms.join(" > "), noms: l[0].noms, exact: false };
+  }
+
+  // src/publier/categorieSeule.js
+  var str16 = (v2) => String(v2 == null ? "" : v2).replace(/\s+/g, " ").trim();
+  var plat5 = (s3) => str16(s3).replace(/›/g, ">").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/[’`]/g, "'").replace(/\s*>\s*/g, " > ");
+  var VIDES2 = new Set("les des une pour avec sans par sur dans aux est son ses mes tes nos vos leur cette ces tres bon bonne bien etat neuf neuve neuves porte portee jamais peu excellent parfait taille pointure couleur prix envoi rapide vend vends vente lot vintage original originale authentique the and for with autre autres divers diverse noir noire blanc blanche bleu rouge vert gris rose beige marron jaune black white blue red green homme hommes femme femmes enfant enfants fille filles garcon garcons bebe men women mens womens kids vinted article".split(" "));
+  var racine = (m) => m.length > 3 && /[sx]$/.test(m) ? m.slice(0, -1) : m;
+  var mots2 = (t) => [...new Set(plat5(t).replace(/\bt[\s-]?shirts?\b/g, "tshirt").replace(/\btee[\s-]?shirts?\b/g, "tshirt").split(/[^a-z0-9]+/).filter((m) => m.length >= 3 && !VIDES2.has(m) && !/^\d+$/.test(m)).map(racine))];
+  var chaussure = (c) => /> (chaussures|baskets)\b/.test(c);
+  var DITS = [
+    [/\b(survetements?|tracksuits?|tech fleece|ensemble jogging)\b/, /survetements?$|sport.* > ensembles?$/, 12],
+    [/\b(joggings?|joggers?|bas de survet\w*|sweatpants)\b/, /> jogging$|vetements de sport > pantalons & leggings$|> pantalons de jogging$/, 11],
+    [/\b(hoodies?|sweats? (a )?capuches?|zip hoodie|pulls? (a )?capuches?)\b/, /> pulls et pulls a capuche$|> sweats & sweats a capuche$|> sweats? .*capuche$|sweats a capuche$/, 12],
+    [/\b(sweats?|sweatshirts?|crewnecks?)\b/, /> sweats$|> sweats & sweats a capuche$|> sweat-?shirts?/, 9],
+    [/\b(pulls?|pullovers?|sweaters?|knits?|mailles?)\b/, /> pulls ras de cou$|> pulls d'hiver$|> pulls?$/, 8],
+    [/\b(maillots? de bain|bikinis?|swim\w*)\b/, /maillots? de bain/, 14],
+    [/\b(maillots?|jerseys?)\b/, /vetements de sport[^>]* > maillots$/, 14],
+    [/\b(t-?\s?shirts?|tee-?\s?shirts?|tees?)\b/, /> t-shirts$|> autres t-shirts$|> t-shirts imprimes$/, 10],
+    [/\bpolos?\b/, /> polos$|> polos?\b/, 11],
+    [/\b(chemises?|(?<![t-])(?<!tee )(?<!sweat)shirts? (oxford|flanelle))\b/, /> chemises$|> autres chemises$|> chemises unies$/, 9],
+    [/\b(doudounes?|puffers?|nuptse|down jackets?)\b/, /> doudounes$/, 13],
+    [/\b(parkas?)\b/, /> parkas$/, 13],
+    [/\b(trenchs?|trench-?coats?)\b/, /> trenchs$/, 13],
+    [/\b(coupe-?vents?|windbreakers?|k-?way)\b/, /> vestes coupe-vent$/, 12],
+    [/\b(polaires?|fleeces?)\b/, /> vestes polaires$/, 11],
+    [/\b(perfectos?|blousons? (en )?cuir)\b/, /> perfectos et blousons/, 13],
+    [/\b(bombers?|aviateurs?)\b/, /> blousons aviateur$/, 12],
+    [/\b(teddys?|varsity)\b/, /> blousons teddy$/, 12],
+    [/\b(vestes?|blousons?|jackets?) (en )?(jeans?|denim)\b/, /> vestes en jean$/, 20],
+    [/\brobes? longues?\b/, /> robes longues$/, 10],
+    [/\b(vestes?|jackets?|blousons?)\b/, /manteaux et vestes > vestes > (vestes coupe-vent|vestes militaires|vestes chemises)/, 6],
+    [/\b(manteaux?|coats?|pardessus)\b/, /> pardessus et manteaux longs$/, 9],
+    [/\b(jeans?|denim|levi'?s 5\d\d|501)\b/, /> jeans droits$|> jeans coupe droite$|> jeans$/, 9],
+    [/\b(pantalons?|chinos?|cargos?|trousers|pants)\b/, /> autres pantalons$|> chinos$/, 8],
+    [/\bleggings?\b/, /> leggings$/, 12],
+    [/\b(shorts?|bermudas?)\b/, /vetements > shorts > autres shorts$/, 9],
+    [/\b(robes?|dress)\b/, /> robes > autres robes$|> robes casual$/, 7],
+    [/\b(jupes?|skirts?)\b/, /> jupes$/, 9],
+    [/\b(casquettes?|caps?|snapbacks?|59fifty|new era)\b/, /> casquettes$/, 13],
+    [/\b(bonnets?|beanies?)\b/, /> bonnets$/, 13],
+    [/\b(bobs?|bucket)\b/, /> (bobs|chapeaux)$/, 11],
+    [/\b(sacoches?|bandouli\w+|crossbody|messenger)\b/, /> sacs a bandouliere$|> sacoches/, 11],
+    [/\b(sacs? a dos|backpacks?|cartables?|eastpak)\b/, /> sacs a dos$/, 14],
+    [/\b(sacs? a main|handbags?|speedy|neverfull)\b/, /> sacs a main$/, 14],
+    [/\b(sacs? bananes?)\b/, /> sacs banane$/, 14],
+    [/\bsacs?\b/, /femmes > sacs > sacs a main$|sacs et sacoches/, 6],
+    [/\b(porte-?feuilles?|wallets?|porte-?cartes?)\b/, /> porte-?feuilles?|> porte-monnaie$/, 13],
+    [/\bceintures?\b/, /> ceintures$/, 13],
+    [/\b(montres?|watch|g-?shock|casio|seiko)\b/, /> montres$/, 11],
+    [/\b(lunettes?( de soleil)?|sunglasses|ray-?ban)\b/, /> lunettes de soleil$/, 11],
+    [/\bchaussettes?\b/, /> chaussettes$/, 11],
+    [/\b(escarpins?|talons?|heels)\b/, /> chaussures a talons$/, 12],
+    [/\b(mocassins?|loafers?)\b/, /> mocassins/, 13],
+    [/\b(claquettes?|tongs?|slides?|yeezy slide|adilette)\b/, /> claquettes/, 14],
+    [/\b(sandales?|birkenstock)\b/, /> sandales$/, 12],
+    [/\b(crocs?|sabots?|mules?|boston)\b/, /> mules et sabots$/, 13],
+    [/\b(chaussons?|pantoufles?)\b/, /> chaussons et pantoufles$/, 13],
+    [/\b(bottines?|boots?|dr\.? martens|timberland)\b/, /> bottines( chelsea.*| a lacets)?$/, 11],
+    [/\bbottes?\b/, /> bottes hautes$|> bottes mi-hautes$/, 9],
+    [/\b(derby|derbies|richelieus?|oxfords?)\b/, /> chaussures (habillees|a lacets)$/, 12],
+    [/\b(crampons?|mercurial|predator|phantom gt|tiempo)\b/, /> chaussures de foot$/, 14],
+    [/\b(baskets?|sneakers?|tennis|runners?|trainers)\b/, /> baskets( > baskets a lacets)?$/, 11],
+    [/\b(dunks?|jordans? ?\d*|air ?force|af1|air ?max|blazer mid|vapormax|cortez|p-?6000|vomero|tn|requin|sambas?|gazelles?|campus|stan ?smith|superstars?|spezial|ultra ?boost|yeezys?|forum (low|mid)|ozweego|nmd|new balance|nb ?\d{3,4}|xt-?6|speedcross|gel-\w+|kayano|old ?skool|chuck|all ?star|sk8|veja|autry|hoka|on cloud\w*|onitsuka|tiger|990|2002r|1906r?|550|9060|530|shox|huarache|foam runner|triple s|slip-?on)\b/, /> baskets( > baskets a lacets)?$/, 9],
+    [/\b(coques?|housses?|etuis?) .*(iphone|samsung|galaxy|telephone)/, /> (coques|etuis|housses)[^>]*$/, 24],
+    [/\b(casques?(?! (gaming|moto|velo|ski|de))|ecouteurs?|airpods?|headphones?)\b/, /> casques audio et ecouteurs$/, 13],
+    [/\bpoussettes?\b/, /> poussettes?\b/, 13],
+    [/\b(foulards?|echarpes?|carre hermes|scarf)\b/, /accessoires > (foulards|echarpes)/, 12],
+    [/\b(iphones?|smartphones?|galaxy s\d+|pixel \d|xiaomi|redmi)\b/, /> (smartphones|telephones portables|telephones mobiles)$|telephones portables et .* > telephones/, 13],
+    [/\b(ps[345]|playstation|xbox|switch|nintendo|game ?boy|consoles?)\b/, /> consoles/, 9],
+    [/\b(jeux? (ps\d|switch|xbox|videos?)|jeux?)\b/, /jeux video et consoles > jeux/, 7],
+    [/\b(pokemon|yu-?gi-?oh|cartes? (a )?(jouer|collection\w*))\b/, /cartes a collectionner > (cartes a l'unite|cartes)/, 11],
+    [/\b(romans?|livres?|tomes?|mangas?|bd|bandes? dessinees?)\b/, /livres et medias > livres > (litterature|fiction|romans|autres)/, 9],
+    [/\b(parfums?|eau de (toilette|parfum))\b/, /> parfums?$/, 13],
+    [/\blego\b/, /jeux de construction|> lego/, 12],
+    [/\b(nike|adidas|puma|reebok|asics|saucony|salomon|converse|vans|diadora|mizuno|le coq sportif|fila|jordan)\b/, /> baskets( > baskets a lacets)?$/, 2.5]
+  ];
+  var CONTEXTES = [/\b(animaux|chiens?|chats?)\b/, /\b(maternite|grossesse|allaitement)\b/, /\b(deguisements?|costumes et tenues particulieres|vetements specialises)\b/, /\b(pieces|entretien|coques?|etuis?|housses?|supports?|chargeurs?)\b/, /\b(outils?|bricolage|quincaillerie|fabrication|loisirs creatifs)\b/, /\b(accessoires de jeux|rangements?)\b/, /\b(poupees?|figurines?)\b/, /\bconnectee?s?\b/, /\b(equitation|ski|snowboard|moto|cyclisme|danse|golf|escalade|patins?|basketball|handball|rugby|hockey)\b/, /\bsoins?\b/];
+  var GENRES2 = [
+    ["femme", /\b(femmes?|women'?s?|wmns|dames?|feminin|ladies)\b/, /^femmes\b/],
+    ["homme", /\b(hommes?|men'?s?|masculin)\b/, /^hommes\b/],
+    ["fille", /\b(filles?|girls?)\b/, /> vetements pour filles/],
+    ["garcon", /\b(garcons?|boys?)\b/, /> vetements pour garcons/],
+    ["enfant", /\b(enfants?|kids?|junior|bebes?|baby|toddler|ps\b|gs\b)\b/, /^enfants\b/]
+  ];
+  var PETITS = ["fille", "garcon", "enfant"];
+  var genreTexte = (t) => {
+    const l = GENRES2.filter(([, re]) => re.test(t)).map(([g]) => g);
+    const f = l.filter((g) => g !== "enfant");
+    return f.length === 1 ? f[0] : l.length === 1 ? l[0] : "";
+  };
+  var genreChemin = (c) => {
+    for (const g of ["fille", "garcon", "femme", "homme", "enfant"]) if (GENRES2.find((x) => x[0] === g)[2].test(c)) return g;
+    return "";
+  };
+  var genreVa = (voulu, f) => !voulu || !f ? 0 : voulu === f ? 4 : PETITS.includes(voulu) && PETITS.includes(f) ? voulu === "enfant" || f === "enfant" ? 3 : -8 : -14;
+  var prets = /* @__PURE__ */ new WeakMap();
+  function preparer(source) {
+    if (!Array.isArray(source)) return [];
+    let p = prets.get(source);
+    if (p) return p;
+    p = source.map((f) => Array.isArray(f) ? { id: str16(f[0]), chemin: str16(f[1]) } : { id: str16(f && f.id), chemin: str16(f && f.chemin) }).filter((f) => /^\d{1,9}$/.test(f.id) && f.chemin).map((f) => {
+      const c = plat5(f.chemin), niv = c.split(" > "), fin = niv[niv.length - 1];
+      return { id: f.id, chemin: f.chemin, c, fin: mots2(fin), tout: new Set(mots2(niv.slice(1, -1).join(" "))), genre: genreChemin(c), autre: /^autres?\b/.test(fin), hors: CONTEXTES.map((re) => re.test(c)), prof: niv.length };
+    });
+    prets.set(source, p);
+    return p;
+  }
+  var communs = (a, b) => a.reduce((n, m) => n + (b.has(m) ? 1 : 0), 0);
+  var rend = (f, par, sur = false) => ({ id: f.id, chemin: f.chemin, sur, par });
+  function choisirCategorieSeule({ feuilles, article = {}, passe = [], exclues = [], max = 0 } = {}) {
+    const non = new Set((exclues || []).map(str16));
+    const F = preparer(feuilles).filter((f) => !non.has(f.id));
+    if (!F.length) return null;
+    const a = article && typeof article === "object" ? article : {};
+    const parId = new Map(F.map((f) => [f.id, f]));
+    const idv = str16(a.catalogId);
+    if (parId.has(idv)) return rend(parId.get(idv), "connue", true);
+    const dit2 = plat5(a.categorie), exact = dit2 ? F.find((f) => f.c === dit2) : null;
+    if (exact) return rend(exact, "connue", true);
+    const pr = dit2 ? categorieVersArbre(F, a.categorie) : null;
+    if (pr && parId.has(pr.id)) return rend(parId.get(pr.id), "dite");
+    const titre = plat5([a.titre, a.modele].map(str16).join(" ")), marque = plat5(a.marque), desc = plat5(str16(a.description).slice(0, 600));
+    const tete = `${titre} ${marque} ${dit2}`.trim(), tout = `${tete} ${desc}`;
+    const connus = (Array.isArray(passe) ? passe : []).map((x) => {
+      const f = x && (parId.get(str16(x.catalogId)) || (x.categorie ? F.find((y) => y.c === plat5(x.categorie)) : null));
+      return f ? { f, m: mots2([x.titre, x.modele].map(str16).join(" ")), marque: plat5(x.marque) } : null;
+    }).filter(Boolean);
+    if (!tete.trim() && !desc && !connus.length) return null;
+    const mT = new Set(mots2(titre)), mD = new Set(mots2(dit2)), mX = new Set(mots2(desc));
+    const nT = Number((str16(a.taille).match(/\d{2}(?:[.,]\d)?/) || [""])[0].replace(",", ".")) || 0;
+    let genre = genreTexte(tete) || genreTexte(desc);
+    const regles = DITS.map(([re, va, n]) => re.test(titre) || re.test(dit2) ? [va, n] : re.test(marque) ? [va, Math.min(n, 9)] : re.test(desc) ? [va, n * 0.3] : null).filter(Boolean);
+    const absents = CONTEXTES.map((re) => !re.test(tout));
+    const bonus = /* @__PURE__ */ new Map(), plus = (f, n) => bonus.set(f.id, Math.max(bonus.get(f.id) || 0, n));
+    const foisM = /* @__PURE__ */ new Map(), fois = /* @__PURE__ */ new Map();
+    for (const x of connus) {
+      fois.set(x.f.id, (fois.get(x.f.id) || 0) + 1);
+      if (marque && x.marque === marque) foisM.set(x.f.id, (foisM.get(x.f.id) || 0) + 1);
+      const n = communs([...mT], new Set(x.m));
+      if (n >= 2 && n / mT.size >= 0.66) plus(x.f, 9 + 5 * (n / mT.size));
+      else if (n >= 2) plus(x.f, 3);
+    }
+    const tete1 = (m) => [...m.entries()].sort((p, q) => q[1] - p[1])[0] || null;
+    const hM = tete1(foisM), h = tete1(fois);
+    if (hM) bonus.set(hM[0], (bonus.get(hM[0]) || 0) + 1.5);
+    if (!genre && h) {
+      const par = {};
+      for (const [id, n] of fois) {
+        const g2 = parId.get(id).genre;
+        if (g2) par[g2] = (par[g2] || 0) + n;
+      }
+      const g = Object.entries(par).sort((p, q) => q[1] - p[1])[0];
+      if (g && g[1] / connus.length > 0.6) genre = "~" + g[0];
+    }
+    const doux = genre.startsWith("~") || !genre, gv = genre.replace("~", "") || "homme";
+    let best = null;
+    const notes = [];
+    for (const f of F) {
+      let n = bonus.get(f.id) || 0;
+      for (const [va, v2] of regles) if (va.test(f.c)) n += v2;
+      const c1 = communs(f.fin, mT), c2 = communs(f.fin, mD), c3 = communs(f.fin, mX);
+      if (c1) n += 4 * c1 + (c1 === f.fin.length ? 2 : 0) - Math.min(2, f.fin.length - c1);
+      n += 5 * c2 + Math.min(1.5, c3 * 0.5);
+      if (!n) continue;
+      n += Math.min(3, communs([...f.tout], mT)) + Math.min(6, communs([...f.tout], mD) * 2);
+      n += doux ? genreVa(gv, f.genre) * 0.35 : genreVa(gv, f.genre);
+      if (nT && chaussure(f.c)) {
+        if (nT < 35) n += PETITS.includes(f.genre) ? 9 : -4;
+        else if (PETITS.includes(f.genre)) n -= 6;
+        if (doux && nT < 39 && nT >= 35 && f.genre === "femme") n += 2;
+      }
+      f.hors.forEach((o, i) => {
+        if (o && absents[i]) n -= 6;
+      });
+      if (/^sport\b/.test(f.c) && !/\bsports?\b/.test(tout)) n -= 3;
+      if (f.autre) n -= 0.5;
+      n -= f.prof * 0.05;
+      if (max && n > 0) notes.push({ f, n });
+      if (!best || n > best.n) best = { f, n };
+    }
+    if (max) return notes.sort((p, q) => q.n - p.n || p.f.chemin.localeCompare(q.f.chemin, "fr")).slice(0, max).map((x) => ({ id: x.f.id, chemin: x.f.chemin }));
+    if (best && best.n >= 3) return rend(best.f, (bonus.get(best.f.id) || 0) >= 9 ? "pareille" : "mots");
+    if (hM) return rend(parId.get(hM[0]), "marque");
+    if (best) return rend(best.f, "mots");
+    if (h) return rend(parId.get(h[0]), "habitude");
+    const reste = F.filter((f) => f.autre && genreVa(gv, f.genre) > 0).sort((p, q) => p.prof - q.prof)[0] || F.find((f) => f.autre) || F[0];
+    return rend(reste, "rayon");
+  }
+  function passeDesFiches(fiches, sauf = "") {
+    return Object.values(fiches || {}).filter((f) => f && f.id !== sauf && str16(f.categorie) && !(f.remplisVRM && f.remplisVRM.categorie)).slice(-400).map((f) => ({ titre: f.titre, modele: f.modele, marque: f.marque, categorie: f.categorie, catalogId: f.catalogId }));
+  }
+  function reparerFiche({ fiche, feuilles, passe = [], exclues = [] } = {}) {
+    const f = fiche && typeof fiche === "object" ? fiche : null;
+    const F = preparer(feuilles);
+    if (!f || !F.length) return null;
+    const c = plat5(f.categorie), ok = c ? F.find((x) => x.c === c) : null;
+    if (ok && !(exclues || []).map(str16).includes(ok.id)) return null;
+    const r = choisirCategorieSeule({ feuilles, article: { ...f, catalogId: "" }, passe, exclues });
+    if (!r) return null;
+    return { categorie: r.chemin, catalogId: r.id, remplisVRM: { ...f.remplisVRM && typeof f.remplisVRM === "object" ? f.remplisVRM : {}, categorie: "verifier" }, par: r.par };
+  }
+  function repondreCategorie({ question, article, passe = [], arbre = null } = {}) {
+    const q = question && typeof question === "object" ? question : null;
+    if (!q || q.champ !== "catalog_id" || !Array.isArray(q.options) || !q.options.length) return null;
+    const noms = new Map(preparer(arbre).map((f) => [f.id, f.chemin]));
+    const options = q.options.map((o) => ({ id: str16(o && o.v), chemin: noms.get(str16(o && o.v)) || str16(o && o.t) }));
+    const r = choisirCategorieSeule({ feuilles: options, article, passe });
+    return r ? { v: q.options.find((o) => str16(o.v) === r.id).v, t: r.chemin, par: r.par } : null;
   }
 
   // src/publier/pretRobot.js
@@ -82520,10 +82929,10 @@ ${[...new Set(reste)].join("\n")}`;
   }
 
   // api/_lib/retour-suivi.js
-  var str16 = (v2) => String(v2 == null ? "" : v2);
-  var normaliserSuiviRetour = (v2) => str16(v2).toUpperCase().replace(/[\s -]+/g, "").trim();
+  var str17 = (v2) => String(v2 == null ? "" : v2);
+  var normaliserSuiviRetour = (v2) => str17(v2).toUpperCase().replace(/[\s -]+/g, "").trim();
   function etapeRetourDuSuivi(status) {
-    const s3 = str16(status);
+    const s3 = str17(status);
     if (s3 === "transit") return "depose";
     if (s3 === "available") return "relais";
     if (s3 === "delivered") return "livre";
@@ -82531,7 +82940,7 @@ ${[...new Set(reste)].join("\n")}`;
     return null;
   }
   var msDe2 = (v2) => {
-    const t = Date.parse(str16(v2));
+    const t = Date.parse(str17(v2));
     return isFinite(t) ? t : null;
   };
   var RANG = { "en-route": 1, "relais-vendeur": 2, "recu-vendeur": 3, revient: 4 };
@@ -82546,14 +82955,14 @@ ${[...new Set(reste)].join("\n")}`;
       const e = ETAPE_TRACK[etapeRetourDuSuivi(t.status)];
       if (!e) continue;
       const at = (e === "recu-vendeur" ? msDe2(t.retire) : null) ?? msDe2(t.emailAt) ?? msDe2(t.at);
-      faits.push({ etape: e, at, source: "email", carrier: str16(t.carrier) });
+      faits.push({ etape: e, at, source: "email", carrier: str17(t.carrier) });
     }
     const d = departs instanceof Map ? departs.get(k) : null;
     if (d) {
       const prise = msDe2(d.priseAt);
-      if (prise != null) faits.push({ etape: "en-route", at: prise, source: "transporteur", carrier: str16(d.carrier) });
-      const e = ETAPE_DEPART[str16(d.etat)];
-      if (e && !(e === "en-route" && d.detail === "prepare") && (e !== "en-route" || prise != null)) faits.push({ etape: e, at: msDe2(d.etatAt) ?? prise, source: "transporteur", carrier: str16(d.carrier) });
+      if (prise != null) faits.push({ etape: "en-route", at: prise, source: "transporteur", carrier: str17(d.carrier) });
+      const e = ETAPE_DEPART[str17(d.etat)];
+      if (e && !(e === "en-route" && d.detail === "prepare") && (e !== "en-route" || prise != null)) faits.push({ etape: e, at: msDe2(d.etatAt) ?? prise, source: "transporteur", carrier: str17(d.carrier) });
     }
     if (!faits.length) return null;
     const haut = faits.reduce((a, b) => RANG[b.etape] > RANG[a.etape] || RANG[b.etape] === RANG[a.etape] && (b.at || 0) > (a.at || 0) ? b : a);
@@ -82577,7 +82986,7 @@ ${[...new Set(reste)].join("\n")}`;
     }
     return new Set([...vus.entries()].filter(([, n]) => n > 1).map(([k]) => k));
   }
-  var net = (v2) => str16(v2).normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/[’`]/g, "'").replace(/\s+/g, " ").trim();
+  var net = (v2) => str17(v2).normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/[’`]/g, "'").replace(/\s+/g, " ").trim();
   var RE_MOT_RETOUR = /\b(retour|renvoi|return|devolucion|reso|restituzione|rucksendung|ruckgabe|retoure)\b/;
   var RE_PAS_PARTI = /\b(attente|pas|non|not|no|nicht|avant|dois|doit|a (?:expedier|envoyer|renvoyer|deposer|imprimer)|initie|demande|refuse|annule|awaiting|waiting|must|to (?:be )?(?:ship(?:ped)?|sen[dt]|drop|return(?:ed)?)|requested|initiated|cancell?ed|pendiente|por (?:enviar|devolver)|solicitad[ao]|in attesa|da (?:spedire|inviare)|richiest[ao]|ausstehend|beantragt|zu (?:senden|versenden))\b/;
   var RE_A_L_EXPEDITEUR = /a l'?expediteur|to (?:the )?sender|al remitente|al mittente|an (?:den )?absender/;
@@ -82590,9 +82999,9 @@ ${[...new Set(reste)].join("\n")}`;
   }
   function etapeRetourDuFil(messages) {
     for (let i = (Array.isArray(messages) ? messages : []).length - 1; i >= 0; i--) {
-      const m = messages[i] || {}, e = m.entity || {}, groupe = str16(m.event_group || e.event_group) === "return_shipment", t = net(e.title || e.status_title);
+      const m = messages[i] || {}, e = m.entity || {}, groupe = str17(m.event_group || e.event_group) === "return_shipment", t = net(e.title || e.status_title);
       if (!groupe && !RE_MOT_RETOUR.test(t)) continue;
-      const ev = str16(m.event_type || e.event_type);
+      const ev = str17(m.event_type || e.event_type);
       if (groupe && /^(delivered|received)$/.test(ev)) return "recu-vendeur";
       if (groupe && /^(shipped|sent|in_transit|dropped_off|picked_up)$/.test(ev)) return "en-route";
       return etapeDuTexte(t);
@@ -82603,10 +83012,10 @@ ${[...new Set(reste)].join("\n")}`;
     const t = net(l);
     return /\bpas encore\b|\bnot yet\b/.test(t) ? null : RE_LIVRE.test(t) ? "recu-vendeur" : RE_PARTI.test(t) || /achemin/.test(t) ? "en-route" : null;
   };
-  var clesDepot = ({ tx = "", conv = "", avisId = "" } = {}) => [str16(tx).trim() && "r:" + str16(tx).trim(), str16(conv).trim() && "c:" + str16(conv).trim().toLowerCase(), str16(avisId).trim() && "d:" + str16(avisId).trim()].filter(Boolean);
+  var clesDepot = ({ tx = "", conv = "", avisId = "" } = {}) => [str17(tx).trim() && "r:" + str17(tx).trim(), str17(conv).trim() && "c:" + str17(conv).trim().toLowerCase(), str17(avisId).trim() && "d:" + str17(avisId).trim()].filter(Boolean);
   var depotDit = (deposes, ids) => {
     const d = deposes && typeof deposes === "object" ? deposes : {};
-    for (const k of clesDepot(ids)) if (d[k]) return str16(d[k]);
+    for (const k of clesDepot(ids)) if (d[k]) return str17(d[k]);
     return "";
   };
   function etapeDuRetour({ faits = null, libelle = "", statut = "", fil = null, depose = "" } = {}) {
@@ -82615,7 +83024,7 @@ ${[...new Set(reste)].join("\n")}`;
     if (l) return { etape: l, source: "transporteur", at: null };
     const v2 = [etapeRetourDuStatut(statut), fil].filter(Boolean).sort((a, b) => RANG[b] - RANG[a])[0];
     if (v2) return { etape: v2, source: "vinted", at: null };
-    return depose ? { etape: "depose", source: "clic", at: str16(depose) } : { etape: "a-deposer", source: "", at: null };
+    return depose ? { etape: "depose", source: "clic", at: str17(depose) } : { etape: "a-deposer", source: "", at: null };
   }
   var LIGNE_DEPOSES_EXT = "vrm_retours_deposes_ext";
   var RE_CLE_DEPOT = /^(?:r:\d{4,20}|c:[\w-]{4,60})$/;

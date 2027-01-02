@@ -89,6 +89,7 @@ export { lireNumeroEcrit, lireReglageNumeroEcrit as reglageNumeroEcrit } from '.
 export { reglageTampons, aEcrire as tamponsAEcrire, MOTS_SKU } from './src/impression/tampons.js';
 export { jugerConversation, reglageGarde, motsDeFamille, motAffiche, FAMILLES_GARDE } from './src/bordereaux/gardeConversation.js';   // (26 déc.) les mots qui arrêtent le bordereau automatique
 export { pbLibre, pbGestesDe, pbListe, pbNombre, pbPeutBouger, pbGeste, pbPourCompte } from './src/enAttente/publications.js';   // (27 déc.) la liste « Publications en attente »
+export { choisirCategorieSeule, reparerFiche, passeDesFiches, repondreCategorie } from './src/publier/categorieSeule.js';   // (2 janv. 2027) la catégorie se choisit seule, jusqu'à la feuille
 export { sitesProposes as sitesProposesPO } from './api/_lib/plateformes-ouvertes.js';   // (28 déc.) « Retirée partout » du panneau : les sites ouverts (Vinted, eBay), la seule liste
 export { PR_ORDRE, prEtat, prNPhotos, prDescriptionType, prAvecDescriptionType, prPoserDescriptionType, prProchainDelai, prArreter, PR_ID, PR_CHAMPS, PR_COLIS, prValeur, prLigne, prModifier, prFicheEffective, prEffectives, prAttend, prPretsPour, prConfirmer, prSerie } from './src/publier/pretRobot.js';
 export { etapeDuRetour, faitsRetour, suivisPartages, normaliserSuiviRetour, etapeRetourDuFil, ligneAvecDepot, deposesVus, depotDit, LIGNE_DEPOSES_EXT } from './api/_lib/retour-suivi.js';   // (2 janv. 2027) un retour est-il déjà parti ? la règle de l'app et du serveur
