@@ -88,3 +88,8 @@ ni compte relié ne voit pas d'onglet eBay (contrôle P0).
 - L'onglet « À expédier 3 » compte aussi la commande à annuler, la tête dit « 2 à expédier » : laissé tel quel, à trancher.
 - TVA sur marge d'une vente envoyée hors de l'Union européenne : VRM la compte comme les autres. Pas vérifié sur une source officielle.
 - `scripts/bancs/ebay-parcours.mjs` s'arrête sur `relireCommandesCompte` absent de son bac à sable : banc ancien, hors des 15, pas réparé.
+
+**Passage final (2 janv., même construction)** : les 15 bancs verts (`suivi-urssaf` : un délai dépassé à 1512 quand trois bancs tournent ensemble, vert seul),
+`frais-carte` complet 92, `ebay-apres-vente-vendeur` vert, `audit-ebay-sans-vinted` vert. `audit-coherence` ne conclut rien ici (historique de `main` absent).
+Rouges **avant et après**, hors des 15, pas triés : `facture-acheteur-pro-bouton` (14), `retours-vente-suivi` (18).
+L'extension n'est pas touchée ; `audit-gestion-egalite` est vert : ses copies suivent les règles de l'app.
