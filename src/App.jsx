@@ -32150,7 +32150,7 @@ function AppCoeur() {
   //    qui rend les écrans détaillés À L'INTÉRIEUR de l'onglet (mêmes composants,
   //    aucune duplication §11) au lieu d'envoyer vers un autre onglet.
   const [platSub,setPlatSub]=useState(()=>{
-    { const t0=ongletLienSimple(search0)||ongletColisLien(search0) ? null : ongletDuLien(search0); if(t0) return t0.sub||(estTacheSite(t0.tab)?(filtreRetenuCompte(t0.tab)||siteDeTache(t0.tab,null)):'ventes'); }   // (2 janv.) le site du lien, dès la première image
+    { const t0=ongletLienSimple(search0)||ongletColisLien(search0) ? null : ongletDuLien(search0); if(t0) return t0.sub==='ebay.agent' ? 'ebay' /* l'ancien « À traiter » : l'effet du lien le repose, et SA redirection vers Retours part (posé d'avance, elle était avalée) */ : t0.sub||(estTacheSite(t0.tab)?(filtreRetenuCompte(t0.tab)||siteDeTache(t0.tab,null)):'ventes'); }   // (2 janv.) le site du lien, dès la première image
     if(!reprise0) return 'ventes';
     if(reprise0.sub) return reprise0.sub;
     return estTacheSite(reprise0.tab)?(filtreRetenuCompte(reprise0.tab)||siteDeTache(reprise0.tab,null)):'ventes';
