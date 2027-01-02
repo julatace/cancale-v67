@@ -71,7 +71,8 @@ const fileCours = () => ({ v: 1, pause: '', pauseAt: 0, entrees: [{ id: 'f1', so
 (async () => {
   console.log('V1 — une action de la file en cours');
   {
-    const f = veille({ store: { vrmFile: fileCours() } });
+    const f = veille();
+    f.store.vrmFile = fileCours(); f.store.vrmFile.entrees[0].inst = require('vm').runInContext('FILE_INSTANCE', f.ctx);   // un geste du fond VIVANT : celui d'un fond mort est dit et retiré au démarrage (<coupures-regle>)
     for (let i = 0; i < 3; i++) await f.tick();
     const e = f.store.vrmServeurEtat || {};
     dit(f.recharges.length === 0, 'trois lectures ratées pendant l’action : l’onglet n’est PAS rechargé', JSON.stringify({ recharges: f.recharges, e }));
