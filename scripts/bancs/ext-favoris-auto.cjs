@@ -168,7 +168,7 @@ const AGENT = (t) => ({ actif: true, pause: false, envoyes: 0, parHeure: 10, pro
         await montrer(t.pg, mobile); await versFavoris(t.pg);
         const c = await sr(t.pg, 'const s = r.querySelector("[data-fz]"); if (!s) return null; s.scrollIntoView({ block: "start" }); const b = s.getBoundingClientRect(); return { genre: s.getAttribute("data-fz"), raison: s.getAttribute("data-fz-raison"), t: s.innerText.replace(/\\s+/g, " ").trim(), w: Math.round(b.width), vu: b.width > 0 && b.height > 0 };');
         const hj = new Date(ag.dernier.jusqua).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
-        dit(c && c.vu && c.genre === 'pause' && c.raison === 'fz_r_quota_jour' && /En pause/.test(c.t) && /Limite de 30 messages sur 24 h\./.test(c.t) && c.t.includes('Reprend seul à ' + hj), `${T} la carte dit « En pause · Limite de 30 messages sur 24 h. · Reprend seul à ${hj} »`, JSON.stringify(c));
+        dit(c && c.vu && c.genre === 'pause' && c.raison === 'fz_r_quota_jour' && /En pause/.test(c.t) && /Limite de 30 messages sur 24 h\./.test(c.t) && c.t.includes('Prochain message à ' + hj), `${T} la carte dit « En pause · Limite de 30 messages sur 24 h. · Prochain message à ${hj} »`, JSON.stringify(c));
         dit(c && /0 Envoyés aujourd’hui/.test(c.t) && /54 En file/.test(c.t) && /0\/10 Cette heure/.test(c.t), `${T} … envoyés aujourd’hui · en file · cette heure n/limite`, c && c.t);
         dit(!(await sr(t.pg, 'return /tour fini/i.test(r.textContent);')), `${T} … jamais « tour fini »`);
         await t.pg.waitForTimeout(150); await cap(t.pg, N);
@@ -182,7 +182,7 @@ const AGENT = (t) => ({ actif: true, pause: false, envoyes: 0, parHeure: 10, pro
       const t = await ouvrir(nav, { scheme: 'dark', largeur: 1440, hauteur: 900, E: etatAvec(ag) }); await t.pg.evaluate((m) => { window.__membres = m; }, MEMBRES);
       await montrer(t.pg, false); await versFavoris(t.pg);
       const c = await sr(t.pg, 'const s = r.querySelector("[data-fz]"); return s ? { g: s.getAttribute("data-fz"), t: s.innerText.replace(/\\s+/g, " ") } : null;');
-      dit(c && c.g === 'marche' && /Automatique/.test(c.t) && /Prochain message vers/.test(c.t) && /Un nouveau favori attend 20 à 60 s\./.test(c.t), '1440 sombre en marche : « Automatique », « Prochain message vers HH:MM »', JSON.stringify(c));
+      dit(c && c.g === 'marche' && /Automatique/.test(c.t) && /Prochain message à/.test(c.t) && /Un nouveau favori attend 20 à 60 s\./.test(c.t), '1440 sombre en marche : « Automatique », « Prochain message à HH:MM »', JSON.stringify(c));
       await cap(t.pg, 'ext-favoris-auto-marche-1440-sombre');
       await t.ctx.close();
       const t2 = await ouvrir(nav, { scheme: 'dark', largeur: 1440, hauteur: 900, E: etatAvec(Object.assign(AGENT(t0), { dernier: { etat: 'onglet', at: t0, uid: '111' } })) });

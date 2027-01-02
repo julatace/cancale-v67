@@ -3,7 +3,7 @@
 //  fausse page vinted.fr ; le faux `chrome` rend la FORME de `carteListes` (l'atelier, son `eta`). Données INVENTÉES.
 //  Julien, 31 déc. : « un pop-up à côté de DF35, à côté du nom du compte, plutôt qu'en bas une file … voir les actions menées en
 //  temps réel là-haut ». À 1440 sombre et clair, 390 sombre :
-//   P1 rien ne tourne ⇒ aucune pastille · P2 la série : « Republie 2/6 · … » + « ≈ 50 min », À CÔTÉ de la puce du compte (même ligne)
+//   P1 rien ne tourne ⇒ « Rien en cours », discret (2 janv. 2027, Julien : sa place ne disparaît pas) · P2 la série : « Republie 2/6 · … » + « ≈ 50 min », À CÔTÉ de la puce du compte (même ligne)
 //   P3 en pause : « Pause · reprend HH:MM » · P4 arrêtée : « Arrêté · 1/6 », « Reprendre » dans le pop-up
 //   P5 la carte de la série n'est PLUS dans la liste ; la pastille l'ouvre (pop-up : temps, intervalle, la carte, Voir le détail)
 //   P6 l'intervalle « + » ⇒ UNE demande `atelierIntervalle` (min + 1) ; Échap et un toucher dehors ferment ; cibles ≥ 44 px
@@ -78,7 +78,7 @@ const R = (pg, f, a) => pg.evaluate(f, a);
           const b = (el) => { if (!el) return null; const x = el.getBoundingClientRect(); return { l: x.left, r: x.right, t: x.top, h: x.height, w: x.width }; };
           const liste = S.querySelector('.corps6 [data-atelier-etat]');
           return { k: p ? p.getAttribute('data-pl') : '', txt: p ? (p.querySelector('[data-pl-t]') || {}).innerText || '' : '', eta: p && p.querySelector('[data-pl-eta-c]') ? p.querySelector('[data-pl-eta-c]').innerText : '', pb: b(p && p.querySelector('[data-pl-b]')), cb: b(c), dansListe: !!liste }; });
-        if (nom === 'repos') dit(!r.k && !r.dansListe, `${X} · P1 rien ne tourne : aucune pastille`, JSON.stringify(r));
+        if (nom === 'repos') dit(r.k === 'rien' && r.pb && r.pb.h >= 44 && !r.dansListe, `${X} · P1 rien ne tourne : « Rien en cours », à sa place`, JSON.stringify(r));
         else {
           dit(r.k === (nom === 'cours' ? 'cours' : nom), `${X} · la pastille dit l’état « ${nom} »`, JSON.stringify(r));
           dit(r.pb && r.cb && r.pb.l >= r.cb.r - 1 && Math.abs((r.pb.t + r.pb.h / 2) - (r.cb.t + r.cb.h / 2)) < 8 && r.pb.h >= 44, `${X} · P2 à côté de la puce du compte, même ligne, 44 px`, JSON.stringify([r.pb, r.cb]));
