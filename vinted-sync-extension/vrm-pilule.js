@@ -97,6 +97,29 @@
     pl_f_auj: ['{n} envoyés aujourd’hui', '{n} sent today', '{n} enviados hoy', '{n} inviati oggi', '{n} heute gesendet'],
     pl_f_file: ['{n} en file', '{n} queued', '{n} en cola', '{n} in coda', '{n} in der Schlange'],
     pl_s: ['{s} s', '{s} s', '{s} s', '{s} s', '{s} s'],
+    // <tableau-bord-regle> 2 janv. 2027 : le petit tableau de bord en haut d'Annonces et de Favoris.
+    tb_repub: ['Republication', 'Relisting', 'Republicación', 'Ripubblicazione', 'Neu einstellen'],
+    tb_rang: ['article {f} sur {n}', 'item {f} of {n}', 'artículo {f} de {n}', 'articolo {f} di {n}', 'Artikel {f} von {n}'],
+    tb_enligne: ['{f} en ligne sur {n}', '{f} online of {n}', '{f} en línea de {n}', '{f} online su {n}', '{f} von {n} online'],
+    tb_e_coffre: ['Garde une copie de l’annonce', 'Saves a copy of the listing', 'Guarda una copia del anuncio', 'Salva una copia dell’annuncio', 'Sichert eine Kopie der Anzeige'],
+    tb_e_brouillon: ['Prépare la nouvelle annonce', 'Prepares the new listing', 'Prepara el anuncio nuevo', 'Prepara il nuovo annuncio', 'Bereitet die neue Anzeige vor'],
+    tb_e_supprimee: ['Retire l’ancienne annonce', 'Removes the old listing', 'Retira el anuncio antiguo', 'Rimuove il vecchio annuncio', 'Entfernt die alte Anzeige'],
+    tb_e_enligne: ['Met l’article en ligne', 'Puts the item online', 'Publica el artículo', 'Mette l’articolo online', 'Stellt den Artikel online'],
+    tb_ensuite: ['Ensuite : {t}', 'Next: {t}', 'Después: {t}', 'Poi: {t}', 'Danach: {t}'],
+    tb_dernier: ['C’est le dernier article', 'This is the last item', 'Es el último artículo', 'È l’ultimo articolo', 'Das ist der letzte Artikel'],
+    tb_attendent: ['{n} articles attendent', '{n} items waiting', '{n} artículos esperan', '{n} articoli in attesa', '{n} Artikel warten'],
+    tb_attend1: ['1 article attend', '1 item waiting', '1 artículo espera', '1 articolo in attesa', '1 Artikel wartet'],
+    tb_cote1: ['1 à reprendre', '1 to resume', '1 por reanudar', '1 da riprendere', '1 fortzusetzen'],
+    tb_coten: ['{n} à reprendre', '{n} to resume', '{n} por reanudar', '{n} da riprendere', '{n} fortzusetzen'],
+    tb_arretee: ['Série arrêtée', 'Series stopped', 'Serie detenida', 'Serie fermata', 'Serie gestoppt'],
+    tb_relancer: ['Relancer', 'Restart', 'Relanzar', 'Rilancia', 'Neu starten'],
+    tb_auj1: ['1 envoyé aujourd’hui', '1 sent today', '1 enviado hoy', '1 inviato oggi', '1 heute gesendet'],
+    tb_serie_finie1: ['Dernière série : 1 article en ligne', 'Last series: 1 item online', 'Última serie: 1 artículo en línea', 'Ultima serie: 1 articolo online', 'Letzte Serie: 1 Artikel online'],
+    tb_serie_finien: ['Dernière série : {n} articles en ligne', 'Last series: {n} items online', 'Última serie: {n} artículos en línea', 'Ultima serie: {n} articoli online', 'Letzte Serie: {n} Artikel online'],
+    tb_msg_fini: ['Dernier message : {p}', 'Last message: {p}', 'Último mensaje: {p}', 'Ultimo messaggio: {p}', 'Letzte Nachricht: {p}'],
+    tb_vol: ['Un instant…', 'One moment…', 'Un momento…', 'Un attimo…', 'Einen Moment…'],
+    tb_ko: ['Pas fait : réessaie', 'Not done: try again', 'No hecho: inténtalo', 'Non fatto: riprova', 'Nicht erledigt: erneut versuchen'],
+    tb_repris: ['Repris : VRM continue', 'Resumed: VRM carries on', 'Reanudado: VRM sigue', 'Ripreso: VRM continua', 'Fortgesetzt: VRM macht weiter'],
   };
   if (U.MOTS) for (const [k, v] of Object.entries(MP)) if (!U.MOTS[k]) U.MOTS[k] = Object.fromEntries(L.map((l, i) => [l, v[i]]));
   const T = (k, p) => U.T(k, p), esc = U.esc;
@@ -119,13 +142,22 @@
     return [d, T('pl_fin_vers', { h: hm(finArrondie(e.finLe)) }), e.demain ? T('pl_jour', { a: e.aujourdhui, b: e.demain }) : ''].filter(Boolean).join(' · ');
   }
   const photoOk = (u) => /^https:\/\/images\d*\.vinted\.net\/[^\s"'<>]{1,400}$/i.test(String(u || ''));
+  let serieS = null, H = {};   // la série telle que le fond l'a rangée ; les crochets du panneau (`brancher`)
   let dernierL = null, dernierE = null, ouvert = '', direct = null, etapeF = null, action = null, ivVol = null, ivQ = null, ivKo = false, etaAvantCle = '', etaAvant = null, dernierA = null;
-  const CLES_DIRECT = ['vrmActionEnCours', 'vrmFavorisDirect', 'vrmFavorisEtape'];
-  const prendre = (k, v) => { if (k === CLES_DIRECT[0]) action = v || null; else if (k === CLES_DIRECT[1]) direct = v || null; else etapeF = v || null; };
+  const CLES_DIRECT = ['vrmActionEnCours', 'vrmFavorisDirect', 'vrmFavorisEtape', 'vrmAtelierRepub'];
+  const prendre = (k, v) => { if (k === CLES_DIRECT[0]) action = v || null; else if (k === CLES_DIRECT[1]) direct = v || null; else if (k === CLES_DIRECT[3]) serieS = v || null; else etapeF = v || null; };
   try {
     chrome.storage.local.get(CLES_DIRECT, (r) => { void chrome.runtime.lastError; for (const k of CLES_DIRECT) prendre(k, r && r[k]); majAutres(); });
     chrome.storage.onChanged.addListener((c) => { let vu = false; for (const k of CLES_DIRECT) if (c && c[k]) { prendre(k, c[k].newValue); vu = true; } if (vu) majAutres(); });
   } catch (_) {}
+  // <tableau-bord-regle> LA SÉRIE DE CE COMPTE : celle que le fond a RANGÉE (le coffre local : toujours là, panneau rouvert, page rechargée, fond
+  //    endormi, listes pas relues), sinon celle des listes. Une autre boutique, ou un compte pas su ⇒ celle des listes seulement (<un-compte-regle>).
+  function serieDe(l, e) {
+    const L1 = l && l.atelier, u = (e && e.plateforme === 'vinted' && e.site && e.site.id) || (l && l.plateforme === 'vinted' && l.compte && l.compte.id) || '';
+    if (!serieS || serieS.v !== 1 || !Array.isArray(serieS.ids) || !serieS.ids.length || !u || String(serieS.uid) !== String(u)) return L1 || null;
+    return L1 && L1.eta && serieS.etat === 'cours' && Number(L1.lanceLe) === Number(serieS.lanceLe) ? Object.assign({}, serieS, { eta: L1.eta }) : serieS;
+  }
+  const voix = (a) => (a && Array.isArray(a.ids) ? U.serieVoix(a, { raison: H.raison }) : null);
   // <pilule-favoris-regle> — CE QUE FAIT L'ENVOI AUX FAVORIS, de ce que le fond a posé (rien d'inventé, aucune lecture) :
   //   1. une étape VRAIE de moins de 90 s (l'envoi à la main : `vrmActionEnCours` ; l'automatique : `vrmFavorisEtape`) ; 2. « Envoyé à … » 4 s ;
   //   3. le compte à rebours du prochain message ; 4. sinon l'état de l'agent. Éteint, ou pas lu ⇒ null. Un autre compte ⇒ null.
@@ -134,9 +166,28 @@
   const dansTexte = (ms) => { const s = Math.max(1, Math.ceil(ms / 1000)); return s < 100 ? T('pl_s', { s }) : T('pl_min', { m: Math.ceil(s / 60) }); };
   const attend = (at, t) => (at - t > 3600000 ? { t: T('pl_f_a', { h: hm(at) }), c: hm(at) } : { t: T('pl_f_dans', { d: dansTexte(at - t) }), c: dansTexte(at - t) });
   const annonce = (id) => { const an = (dernierL && dernierL.annonces) || {}; return ((an.toutes || an.liste) || []).find((y) => String(y.id) === String(id)) || {}; };
+  // L'agent des favoris : son dernier tour (`vrmFavorisDirect`) ; pas encore rangé ⇒ ce que le panneau a lu du fond. SON geste (interrupteur,
+  //    Pause, Reprendre) l'emporte tant que l'agent n'a pas refait un tour : jamais « en cours » après qu'il l'a mis en pause.
+  let tenu = null, allumeVu = 0;
+  function agentDe(e, u, t) {
+    let d = direct && direct[u] && typeof direct[u] === 'object' ? direct[u] : null;
+    const a = H.auto ? H.auto() || {} : {}, ag = (e && e.site && e.site.favoris && e.site.favoris.agent) || null;
+    if (a.vol === false) return null;
+    if ((!d || !Number(d.at) || d.etat === 'eteint') && (a.on === true || a.vol === true)) {
+      const x = ag && ag.actif !== false && ag.dernier && Number(ag.dernier.at) > 0 && !['eteint', 'depart'].includes(ag.dernier.etat) ? ag.dernier : null, av = (ag && ag.avance) || {}, F = globalThis.VRM_FAVAUTO;
+      if (x) { const g = F ? F.etat(Object.assign({}, ag, { actif: true }), t).genre : 'marche';
+        d = { at: Number(x.at), etat: g, code: x.etat === 'garde' ? 'garde_' + String(x.quoi || '') : String(x.etat || ''), raison: x.raison || '', jusqua: Number(x.jusqua) || (av.prochain && Number(av.prochain.at)) || 0, qui: av.prochain ? { pseudo: av.prochain.nom, titre: av.prochain.titre, itemId: av.prochain.itemId } : null, enFile: Number.isInteger(av.avenir) ? av.avenir : null, envoyesJour: Number(ag.envoyes) || 0, heure: { max: Number(ag.parHeure) || null } }; }
+      else { if (!allumeVu) allumeVu = t; d = t - allumeVu < 120000 ? { at: t, etat: 'marche', code: 'depart', neuf: 1 } : { at: allumeVu, etat: 'pause', code: 'lecture' }; }
+    } else allumeVu = 0;
+    if (!d || d.etat === 'eteint') return d;
+    if (e && e.toutArrete === true) return Object.assign({}, d, { etat: 'arret', code: 'tout-arrete', jusqua: 0 });
+    if (tenu && (tenu.u !== u || Number(d.at) > tenu.at || t - tenu.at > 120000)) tenu = null;
+    if (tenu ? tenu.pause : ag && ag.pause === true) return Object.assign({}, d, { etat: 'pause', code: 'pause_agent', jusqua: 0 });
+    return tenu ? Object.assign({}, d, { at: t, etat: 'marche', code: 'depart', jusqua: 0, neuf: 1 }) : d;
+  }
   function favorisDe(e, t) {
     const u = e && e.plateforme === 'vinted' && e.site && e.site.id ? String(e.site.id) : ''; if (!u) return null;
-    const d = direct && direct[u] && typeof direct[u] === 'object' ? direct[u] : null, main = action && String(action.uid) === u && action.sorte === 'favoris' && action.actif === true && t - Number(action.maj) < 180000 ? action : null;
+    const d = agentDe(e, u, t), main = action && String(action.uid) === u && action.sorte === 'favoris' && action.actif === true && t - Number(action.maj) < 180000 ? action : null;
     const nJ = d ? Number(d.envoyesJour) || 0 : 0, tot = main ? Number(main.total) || 0 : d && Number.isInteger(d.enFile) ? nJ + d.enFile : 0;
     const compte = (f) => (tot > 1 || (main && tot) ? `${Math.min(tot, f)}/${tot}` : '');
     const fait = main ? Number(main.fait) || 0 : nJ, base = { sorte: 'favoris', d, u };
@@ -152,6 +203,7 @@
       return Object.assign(base, { k: main.attente ? 'pause' : 'cours', t: T(main.attente ? 'pl_f_attend' : 'pl_f_prepare'), n: compte(fait), photo: im });
     }
     if (!d || d.etat === 'eteint' || !Number(d.at)) return null;
+    if (d.neuf) return Object.assign(base, { k: 'cours', t: T('pl_f_depart') });   // tout juste allumé : aucun tour encore
     const q = d.qui || {}, suite = { n: compte(nJ), photo: q.photo || annonce(q.itemId).photo, titre: q.titre, pseudo: q.pseudo }, code = String(d.code || ''), j = Number(d.jusqua) > t ? Number(d.jusqua) : 0;
     const F = globalThis.VRM_FAVAUTO, v = F && F.direct ? F.direct(d, t) : null, raison = v ? v.cle : '';
     if (d.etat === 'arret') return Object.assign(base, suite, { k: 'arret', t: T('pl_f_arret'), raison });
@@ -181,14 +233,13 @@
   }
   // CE qui tourne, de la source qui le sait. Rend null si rien.
   function etatDe(listes, e) {
-    const a = listes && listes.atelier;
-    const V = a && Array.isArray(a.ids) ? U.serieVoix(a) : null;
+    const a = serieDe(listes, e), V = voix(a);
     if (V) {
       const id = V.idCours || V.idArret || V.idSuivant || a.ids[Math.min(a.ids.length - 1, Number(a.i) || 0)];
       const nom = ((a.noms || {})[id]) || {};
       const f = Math.min(V.n, V.f + (V.k === 'cours' ? 1 : 0)), now = Date.now();
       const court = String(V.phrase || '').split(/\s+[—·]\s+/)[0].replace(/\.$/, '');
-      const pause = V.mot === 'pause' || Number(a.pauseJusqua) > now;
+      const pause = V.mot === 'pause' || (V.vivante && Number(a.pauseJusqua) > now);
       if (V.k === 'fin') return { k: 'fin', sorte: 'repub', t: T('pl_fini', { n: V.n }), photo: nom.photo, a, V };
       if (V.k === 'arret' || V.k === 'stop') return { k: 'arret', sorte: 'repub', t: T('pl_arrete', { f: V.f, n: V.n }), pourquoi: court, photo: nom.photo, a, V };
       // une pause au temps compté (429, plafond) dit SON heure ; sinon la phrase de la carte (« Recharge l'onglet… ») — jamais une heure
@@ -226,10 +277,10 @@
   function html(listes, e, serie, rendre) {
     if (typeof rendre === 'function') rendreP = rendre;
     lier();
-    dernierA = listes && listes.atelier; dernierL = listes || dernierL; dernierE = e || dernierE;
+    dernierA = serieDe(listes, e); dernierL = listes || dernierL; dernierE = e || dernierE;
     let s = etatDe(listes, e);
     const carte = s && typeof serie === 'function' ? serie() : '';
-    if (s && s.k === 'fin' && !carte) s = null;
+    if (s && ((s.k === 'fin' && !carte) || fermee(s.a, s.V))) s = null;
     serieVue = !!s;
     const L2 = autres(); if (ouvert && ouvert !== 'repub' && !L2.some((x) => x.sorte === ouvert)) ouvert = ''; if (ouvert === 'repub' && !s) ouvert = '';
     return (s ? une(s, carte) : '') + L2.map((x) => une(x, '')).join('');
@@ -264,9 +315,10 @@
   }
   // EN DIRECT : le fond écrit l'étape, la pastille change SUR PLACE (jamais un rendu du panneau) ; la seconde ne change que le texte.
   let battement = 0;
-  function armer() { if (!battement && typeof setInterval === 'function') battement = setInterval(() => { const r = racine(); if (!r || !r.querySelector('.pl')) { clearInterval(battement); battement = 0; return; } if (!document.hidden) majAutres(); }, 1000); }
+  function armer() { if (!battement && typeof setInterval === 'function') battement = setInterval(() => { const r = racine(); if (!r || !r.querySelector('.pl, .tb')) { clearInterval(battement); battement = 0; return; } if (!document.hidden) majAutres(); }, 1000); }
   function majAutres() {
     const r = racine(); if (!r || !dernierE) return;
+    majTableau(r);
     const la = [...r.querySelectorAll('.pl')]; if (!la.length) return;
     const ils = la.filter((x) => x.getAttribute('data-pl-sorte') !== 'repub'), L2 = autres();
     L2.forEach((s, i) => {
@@ -319,6 +371,7 @@
     const r = racine(); if (!r || lie === r) return; lie = r;
     r.addEventListener('click', (ev) => {
       const t = ev.target && ev.target.closest ? ev.target : null; if (!t) return;
+      const tb = t.closest('[data-tb-g]'); if (tb) { ev.preventDefault(); ev.stopPropagation(); gesteTableau(tb); return; }
       if (t.closest('[data-pl-b]')) { ev.stopPropagation(); const q = t.closest('.pl').getAttribute('data-pl-sorte'); basculer(ouvert !== q, q); return; }
       // (2 janv., Julien : « je n'ai pas de bouton pour relancer, aucune information ») « Reprendre » À CÔTÉ de la pastille : le même geste que dans sa carte.
       const rp = t.closest('[data-pl-reprendre]');
@@ -392,6 +445,136 @@
     const quoi = b.slice(0, 3).map((id) => [nom(id), (P[id].manque || [])[0] || ((P[id].corrections || [])[0] || {}).nom || ''].filter(Boolean).join(' — ')).filter(Boolean).join(' · ');
     return `<div class="pl-bloque" role="alert" data-pl-bloque="${b.length}"><p>${esc(T(b.length === 1 ? 'pl_bloque1' : 'pl_bloquen', { n: b.length, t: quoi || T('g6_v_a_corriger') }))}<small>${esc(T('pl_sans_lui'))}</small></p><button type="button" class="pl-l pl-oui" data-pl-corriger="${esc(b[0])}">${esc(T('pl_corriger'))}</button></div>`;
   }
+  // ══ <tableau-bord-regle> (2 janv. 2027, Julien : « il faut quand même avoir le petit tableau de bord qui explique ce que VRM est en train de
+  //    faire, c'est important » ; « quand les republications ont coupé, il était plus là et on pouvait plus reprendre ») ══
+  //  En haut d'Annonces et de Favoris, toujours : UNE ligne par travail (la republication, les messages aux favoris), la même règle que la
+  //  pastille (`serieVoix`, `favorisDe`) — ce que VRM fait, sur quoi, l'avancée, la suite et quand, pourquoi ça attend, et LE geste.
+  //  Une série coupée, arrêtée ou muette y RESTE, avec sa cause et « Reprendre », jusqu'à sa reprise, sa fin, ou SON « Fermer ».
+  //  Rien ne tourne ⇒ une ligne calme, avec le dernier travail fini s'il est connu. Jamais la file de vignettes (refusée le 31 déc.).
+  //  Chaque état a la même hauteur ; la seconde qui passe ne change qu'un texte. Banc : scripts/bancs/ext-tableau-bord.cjs.
+  const brancher = (h) => { H = h || {}; };
+  const FINI_MS = 12 * 3600000, GESTE_MAX = 130000;
+  let tbPage = '', tbVol = null, tbDit = null, tbApres = 0;   // le geste en vol { s, g, at } ; sa réponse { s, t, at }
+  const cleFermee = (a, V) => `${Number(a.lanceLe) || 0}:${V.n}:${V.k}:${Number(a.finLe) || 0}`;
+  function fermee(a, V) { return !!(a && V && !V.vivante && ((H.ferme && H.ferme() === cleFermee(a, V)) || (V.k === 'fin' && H.finVue && H.finVue() === `${Number(a.lanceLe) || Number(a.finLe) || ''}:${V.n}`))); }
+  const nomDe = (a, id) => { const x = Object.assign({}, annonce(id), Object.fromEntries(Object.entries((a.noms || {})[id] || {}).filter(([, v]) => v))); return { t: [x.num ? 'N° ' + x.num : '', x.titre || ''].filter(Boolean).join(' · ') || T('ar_article'), photo: x.photo }; };
+  const bt = (g, k, plein) => ({ g, k, plein });
+  function ligneSerie(t) {
+    const a = serieDe(dernierL, dernierE), V = voix(a); if (!V || fermee(a, V) || (V.k === 'fin' && t - Number(a.finLe || 0) > FINI_MS)) return null;
+    const P = (id) => (a.paires && a.paires[id]) || {}, rangs = a.ids.map((id) => V.etatDe(id)), id = V.id || V.idSuivant || '', p = P(id), attente = a.ids.filter((x) => V.etatDe(x) !== 'fait' && V.etatDe(x) !== 'verif' && x !== id && P(x).etape !== 'arret' && P(x).etape !== 'planifiee').length;
+    const cote = a.ids.filter((x) => P(x).etape === 'arret' && !P(x).reprise && x !== id).length, cachee = a.ids.some((x) => P(x).cachee === true && P(x).etape !== 'fait') || (a.arretPar === 'tout' && a.ids.some((x) => P(x).etape === 'planifiee'));
+    const fin = a.eta && a.eta.finLe ? T('pl_fin_vers', { h: hm(finArrondie(a.eta.finLe)) }) : '', suiv = V.idSuivant && V.idSuivant !== id ? V.idSuivant : a.ids.find((x) => V.etatDe(x) === 'attente' && x !== id) || '';
+    const reprises = cote ? T(cote === 1 ? 'tb_cote1' : 'tb_coten', { n: cote }) : '', restent = attente ? T(attente === 1 ? 'tb_attend1' : 'tb_attendent', { n: attente }) : '';
+    const l = { s: 'repub', k: 'cours', titre: T('tb_repub'), rang: T('tb_enligne', { f: V.f, n: V.n }), fait: V.phrase, quoi: id ? nomDe(a, id).t : '', photo: id ? nomDe(a, id).photo : '', suite: '', seg: rangs, g: [] };
+    const arreter = bt('arreter', 'g6_arreter'), reprendre = bt('repartir', 'g6_reprendre', 1), vinted = bt('vinted', 'f6_ouvrir_vinted', 1);
+    if (V.k === 'cours' || V.k === 'verif') l.rang = T('tb_rang', { f: Math.max(1, a.ids.indexOf(id) + 1), n: V.n });
+    if (V.k === 'fin') return Object.assign(l, { k: 'fin', quoi: '', photo: nomDe(a, a.ids[a.ids.length - 1]).photo, suite: Number(a.finLe) ? hm(a.finLe) : '', g: [bt('fermer:' + cleFermee(a, V), 'm3_fermer')] });
+    if (V.muette) return Object.assign(l, { k: 'arret', suite: [restent, reprises].filter(Boolean).join(' · '), g: [bt('repartir', 'tb_relancer', 1), arreter] });
+    if (V.session) return Object.assign(l, { k: 'pause', suite: restent, g: p.sessionToi === true ? [vinted, arreter] : [arreter] });
+    if (V.k === 'verif24') return Object.assign(l, { k: 'pause', suite: restent, g: [bt('verif', 'g6_reprendre', 1), arreter] });
+    if (V.vivante) {
+      l.k = V.mot === 'pause' ? 'pause' : V.mot === 'cours' ? 'cours' : 'attend'; if (Number(a.pauseJusqua) > t && V.mot !== 'prevue') l.k = 'pause';
+      if (V.mot === 'cours' && l.k === 'cours') { const m = action && action.sorte === 'republier' && action.modif && String(action.modif.id) === String(id) && String(action.uid) === String(a.uid) ? action : null;
+        const r = U.etapeRepub ? U.etapeRepub({ preuves: Object.assign({}, p.preuves, m && m.modif.preuves), modif: !!m, repub: m && m.repub, id }) : { k: 'coffre' }; l.fait = T('tb_e_' + (r.k || 'enligne')); }
+      if (l.k === 'pause' && V.du && Number(P(id).du) === V.du) l.suite = T('sr_reprend_seul', { h: hm(V.du), d: dansTexte(V.du - t) });
+      else l.suite = [suiv ? T('tb_ensuite', { t: nomDe(a, suiv).t }) : V.mot === 'cours' && !attente ? T('tb_dernier') : '', reprises, fin].filter(Boolean).join(' · ');
+      // Arrêtée par lui pendant qu'un article attend sa mise en ligne : elle est dite, et la suite reste à portée.
+      return Object.assign(l, a.etat === 'cours' ? { g: [arreter] } : { rang: T('tb_arretee'), suite: [restent, reprises].filter(Boolean).join(' · '), g: attente ? [reprendre] : [] });
+    }
+    // Arrêtée, coupée : la cause, ce qui attend, « Reprendre » — et « Fermer » si aucune annonce n'est restée hors ligne.
+    const prevue = a.ids.find((x) => P(x).etape === 'planifiee' && Number(P(x).du) > t), robot = /^(verification|secu-robot|captcha|robot)$/.test(String(p.code || '')) || p.cause === 'captcha';
+    l.k = 'arret'; l.suite = [V.k === 'arret' ? (cachee ? T('rs_cachee') : ['supprimee', 'enligne'].includes(p.derniere) ? '' : T('sr_intacte')) : '', prevue && a.arretPar !== 'tout' ? T('sr_enligne_a', { h: hm(P(prevue).du), d: dansTexte(P(prevue).du - t) }) : '', restent, reprises].filter(Boolean).slice(0, 2).join(' · ');
+    const peut = V.k === 'arret' || (a.etat === 'arretee' && Number(a.i) < a.ids.length);
+    l.g = [peut ? (V.k === 'arret' ? bt('reprendre:' + V.idArret, 'g6_reprendre', 1) : reprendre) : null, robot ? bt('vinted', 'f6_ouvrir_vinted') : null, cachee ? null : bt('fermer:' + cleFermee(a, V), 'm3_fermer')].filter(Boolean);
+    return l;
+  }
+  const OUVRE = ['fz_r_onglet', 'fz_r_session', 'fz_r_verification', 'fz_r_cloche', 'fz_r_verifier'];
+  function ligneFavoris(t) {
+    const s = favorisDe(dernierE, t); if (!s) return null;
+    const d = s.d || {}, F = globalThis.VRM_FAVAUTO, v = F && F.direct && Number(d.at) && !d.neuf ? F.direct(d, t) : null, main = !!(action && String(action.uid) === s.u && action.sorte === 'favoris' && action.actif === true && t - Number(action.maj) < 180000);
+    const n = Number(d.envoyesJour) || 0, raison = s.raison && !s.etape ? T(s.raison, { n: (v && v.n) || (d.heure && d.heure.max) || '' }).replace(/\.$/, '') : '', m = /^(\d+)\/(\d+)$/.exec(s.n || '');
+    const compte = [Number(d.at) && !d.neuf ? (n === 1 ? T('tb_auj1') : T('pl_f_auj', { n })) : '', Number.isInteger(d.enFile) ? T('pl_f_file', { n: d.enFile }) : ''].filter(Boolean).join(' · ');
+    const qui = [s.pseudo ? '@' + s.pseudo : '', s.titre].filter(Boolean).join(' · '), muet = s.k === 'pause' && s.raison === 'fz_r_onglet' && t - Number(d.at) > 12 * 60000;
+    const g = [], r = String(s.raison || ''), pauseLui = r === 'fz_r_ta_pause';
+    if (main) { if (r === 'fz_r_verification' || action.verification) g.push(bt('vinted', 'f6_ouvrir_vinted', 1)); g.push(bt('favarret', 'g6_arreter')); }
+    else if (r === 'fz_r_tout') g.push(bt('tout', 'g6_reprendre', 1));
+    else if (pauseLui) g.push(bt('agent:reprendre', 'g6_reprendre', 1));
+    else if (muet) g.push(bt('agent:reprendre', 'tb_relancer', 1));
+    else if (r === 'fz_r_message') g.push(bt('ecrire', 'fh_ecrire', 1));
+    else if (s.k === 'arret') { if (OUVRE.includes(r)) g.push(bt('vinted', 'f6_ouvrir_vinted', 1)); }
+    else g.push(bt('agent:pause', 'afv_pause'));
+    // arrêté ou en pause : la cause en grand ; sinon ce que VRM fait, la raison (s'il attend) en petit.
+    const grand = (s.k === 'arret' || pauseLui) && raison ? raison : s.t, petit = raison && grand !== raison && !['fz_r_part', 'fz_r_envoye', 'fz_r_espacement', 'fz_r_depart'].includes(r) ? raison : '';
+    return { s: 'favoris', k: s.k, titre: T('pl_f_titre'), rang: compte, fait: grand, quoi: petit ? petit : qui, photo: s.photo, suite: petit ? qui : '', part: m ? Number(m[1]) / Math.max(1, Number(m[2])) : n && Number.isInteger(d.enFile) ? n / (n + d.enFile) : 0, at: s.at, depuis: s.depuis, g };
+  }
+  function ligneCalme(t) {
+    const a = serieDe(dernierL, dernierE), V = voix(a), u = String((dernierE && dernierE.site && dernierE.site.id) || ''), e = etapeF && etapeF.nom === 'envoye' && String(etapeF.uid) === u ? etapeF : null;
+    const S = V && V.k === 'fin' && Number(a.finLe) ? { at: Number(a.finLe), t: T(V.n === 1 ? 'tb_serie_finie1' : 'tb_serie_finien', { n: V.n }) } : null, M = e && e.pseudo ? { at: Number(e.at), t: T('tb_msg_fini', { p: '@' + e.pseudo }) } : null;
+    const x = S && M ? (S.at > M.at ? S : M) : S || M, jour = (q) => { try { return new Date(q).toDateString() === new Date(t).toDateString() ? hm(q) : new Date(q).toLocaleDateString(LOC(), { day: 'numeric', month: 'short' }) + ' ' + hm(q); } catch (_) { return ''; } };
+    return { s: 'rien', k: 'rien', titre: '', fait: T('pl_rien'), quoi: x ? x.t + ' · ' + jour(x.at) : '', g: [] };
+  }
+  const ICO = { repub: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 10.500A7.500 7.500 0 0 1 18 7.500M19.500 13.500A7.500 7.500 0 0 1 6 16.500M18 3.500v4h-4M6 20.500v-4h4"/></svg>', favoris: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19.500 5 12.700a4.400 4.400 0 0 1 6.200-6.200l.8.800.8-.8a4.400 4.400 0 0 1 6.200 6.200z"/></svg>' };
+  function ligneHtml(l) {
+    const vol = tbVol && tbVol.s === l.s ? tbVol : null, dit1 = tbDit && tbDit.s === l.s && Date.now() - tbDit.at < 60000 ? tbDit.t : '';
+    const signe = l.k === 'cours' ? '<i class="pl-o" aria-hidden="true"></i>' : l.k === 'attend' ? `<i class="pl-m" aria-hidden="true" style="--p:${part(l)}"></i>` : `<i class="pl-d" data-k="${l.k}" aria-hidden="true">${l.k === 'fin' ? '✓' : l.k === 'arret' ? '!' : ''}</i>`;
+    const b = (x) => { const c = x.g.startsWith('fermer:'), ici = vol && vol.g === x.g; return `<button type="button" class="tb-b${x.plein ? ' tb-plein' : ''}${c ? ' tb-x' : ''}" data-tb-g="${esc(x.g)}"${vol ? ' disabled' : ''}${ici ? ' aria-busy="true"' : ''}${c ? ` aria-label="${esc(T(x.k))}" title="${esc(T(x.k))}"` : ''}>${c ? '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m7 7 10 10M17 7 7 17"/></svg>' : esc(ici ? T('tb_vol') : T(x.k))}</button>`; };
+    const barre = l.s === 'rien' ? '' : l.seg ? `<div class="tb-p" role="progressbar" aria-valuemin="0" aria-valuemax="${l.seg.length}" aria-valuenow="${l.seg.filter((q) => q === 'fait' || q === 'verif').length}" aria-label="${esc(l.titre)}">${l.seg.map((q) => `<i data-q="${q}"></i>`).join('')}</div>` : `<div class="tb-p" aria-hidden="true"><i data-q="part" style="--f:${Math.round((l.part || 0) * 100)}%"></i></div>`;
+    return `<div class="tb-l" data-tb-l="${l.s}" data-tb-k="${l.k}">${l.s === 'rien' ? '' : photoOk(l.photo) ? `<img class="tb-i" src="${esc(l.photo)}" alt="" referrerpolicy="no-referrer" decoding="async">` : `<span class="tb-i">${ICO[l.s]}</span>`}`
+      + `<div class="tb-t">${l.titre ? `<p class="tb-s"><b>${esc(l.titre)}</b>${l.rang ? ` · <span data-tb-rang>${esc(l.rang)}</span>` : ''}</p>` : ''}<p class="tb-f">${signe}<span data-tb-fait>${esc(l.fait)}</span></p></div>`
+      + `<div class="tb-q"><p data-tb-quoi>${esc(l.quoi)}</p>${l.s === 'rien' ? '' : `<p data-tb-suite${dit1 ? ' data-tb-dit' : ''}>${esc(dit1 || l.suite)}</p>`}</div>${l.g.length ? `<div class="tb-g">${l.g.map(b).join('')}</div>` : ''}${barre}</div>`;
+  }
+  function lignesTableau() {
+    const t = Date.now(), l = [ligneSerie(t), ligneFavoris(t)].filter(Boolean);
+    return l.length ? l : [ligneCalme(t)];
+  }
+  function tableau(listes, e, page) {
+    if (!e || e.plateforme !== 'vinted' || !(e.site && e.site.id)) return '';
+    dernierL = listes || dernierL; dernierE = e; tbPage = page; lier(); armer();
+    return `<section class="tb" data-tb="${esc(page)}" role="status" aria-live="off" aria-label="${esc(T('pl_ouvrir'))}"><style>${CSS}${CSS_TB}</style>${lignesTableau().map(ligneHtml).join('')}</section>`;
+  }
+  // La ligne change SUR PLACE : les textes seuls si rien d'autre n'a bougé (le bouton sous son doigt reste le même).
+  function majTableau(r) {
+    const s = r.querySelector('.tb'); if (!s) return;
+    const L1 = lignesTableau(), la = [...s.querySelectorAll('.tb-l')];
+    L1.forEach((l, i) => {
+      const t = document.createElement('template'); t.innerHTML = ligneHtml(l); const n = t.content.firstElementChild, v = la[i];
+      if (!v) { s.append(n); return; }
+      const nu = (x) => { const c = x.cloneNode(true); for (const q of c.querySelectorAll('[data-tb-fait],[data-tb-quoi],[data-tb-suite],[data-tb-rang]')) q.textContent = ''; for (const q of c.querySelectorAll('.pl-m')) q.removeAttribute('style'); return c.outerHTML; };
+      if (nu(v) !== nu(n)) { const f = r.activeElement && v.contains(r.activeElement); v.replaceWith(n); if (f) { const b = n.querySelector('button:not([disabled])'); if (b) b.focus({ preventScroll: true }); } return; }
+      const A = v.querySelectorAll('[data-tb-fait],[data-tb-quoi],[data-tb-suite],[data-tb-rang],.pl-m'); n.querySelectorAll('[data-tb-fait],[data-tb-quoi],[data-tb-suite],[data-tb-rang],.pl-m').forEach((q, j) => { if (q.className === 'pl-m') A[j].setAttribute('style', q.getAttribute('style')); else if (A[j].textContent !== q.textContent) A[j].textContent = q.textContent; });
+    });
+    la.slice(L1.length).forEach((x) => x.remove());
+  }
+  // SON toucher : la ligne répond tout de suite, le fond fait, l'écran montre la suite — ou dit pourquoi pas.
+  function gesteTableau(b) {
+    const g = b.getAttribute('data-tb-g'), l = b.closest('.tb-l'), s = l ? l.getAttribute('data-tb-l') : ''; if (b.disabled || tbVol || Date.now() < tbApres) return;
+    const [q, x] = [g.split(':')[0], g.slice(g.indexOf(':') + 1)], u = String((dernierE && dernierE.site && dernierE.site.id) || '');
+    if (q === 'fermer') { if (H.fermer) H.fermer(x); return; }
+    if (q === 'ecrire') { if (H.ecrire) H.ecrire(); return; }
+    const M = { arreter: { action: 'atelierArreter' }, reprendre: { action: 'atelierReprendre', id: x, confirme: true }, repartir: { action: 'serieRepartir', confirme: true }, verif: { action: 'atelierVerifReprendre', confirme: true }, vinted: { action: 'montrerVinted' }, tout: { action: 'toutArreter', on: false }, favarret: { action: 'favorisCarte', quoi: 'arreter', uid: u }, agent: { action: 'agentFavoris', quoi: x } }[q]; if (!M) return;
+    const vol = tbVol = { s, g, at: Date.now() }; tbDit = null; majAutres();
+    const finir = (r) => {
+      if (tbVol !== vol) return; tbVol = null; clearTimeout(delai); tbApres = Date.now() + 500;   // un double toucher ne fait pas l'inverse
+      const ok = !!(r && (r.ok || Number(r.attente) > 0));
+      if (r && r.atelier && r.atelier.v === 1) serieS = r.atelier;
+      if (ok && q === 'agent') tenu = { u, at: Date.now(), pause: x === 'pause' };
+      if (ok && q === 'tout' && dernierE) { dernierE.toutArrete = false; dernierE.arretTout = null; tenu = { u, at: Date.now(), pause: false }; }
+      if (ok && q === 'vinted' && H.fermerPanneau) { H.fermerPanneau(); return; }   // l'onglet Vinted est derrière le panneau
+      if (!ok) tbDit = { s, at: Date.now(), t: (H.raison && H.raison(r)) || T('tb_ko') }; else if (['repartir', 'verif'].includes(q)) tbDit = { s, at: Date.now() - 50000, t: T('tb_repris') };
+      majAutres(); if (H.recharger) H.recharger();
+    };
+    const delai = setTimeout(() => finir(null), GESTE_MAX);
+    try { chrome.runtime.sendMessage(Object.assign({ from: 'vrm-badge' }, M), (r) => { void chrome.runtime.lastError; finir(r || null); }); } catch (_) { finir(null); }
+  }
+  const CSS_TB = '.tb{margin:12px 0;border:1px solid var(--n-trait,#2A2A2F);border-radius:12px;background:var(--n-carte,#17171A);color:var(--n-encre,#F4F4F5);font:500 14px/20px var(--n-police,system-ui);overflow:hidden}.tb p{margin:0}'
+    + '.tb-l{position:relative;display:grid;grid-template-columns:44px minmax(0,1fr) minmax(0,1.1fr) auto;align-items:center;gap:0 14px;min-height:76px;box-sizing:border-box;padding:12px 16px 14px}.tb-l+.tb-l{border-top:1px solid var(--n-trait,#2A2A2F)}'
+    + '.tb-i{width:44px;height:44px;border-radius:10px;object-fit:cover;display:grid;place-items:center;background:color-mix(in srgb,var(--n-encre,#F4F4F5) 7%,transparent)}.tb-i svg{width:22px;height:22px;fill:none;stroke:var(--n-encre-2,#A1A1AA);stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}'
+    + '.tb-t,.tb-q{min-width:0}.tb p{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-variant-numeric:tabular-nums}.tb-s{font-size:13px;line-height:18px;color:var(--n-encre-2,#A1A1AA)}.tb-s b{font-weight:600}.tb .tb-f{display:flex;align-items:center;gap:8px;min-height:24px;font-size:15px;line-height:22px;font-weight:650}.tb-f span{min-width:0;overflow:hidden;text-overflow:ellipsis}'
+    + '.tb-q p:first-child{min-height:20px}.tb-q p+p{min-height:18px;font-size:13px;line-height:18px;color:var(--n-encre-2,#A1A1AA)}.tb-q [data-tb-dit]{color:var(--n-encre,#F4F4F5);font-weight:600}'
+    + '.tb-g{display:flex;gap:8px}.tb-b{appearance:none;min-width:44px;min-height:44px;margin:0;padding:0 16px;border-radius:10px;border:1px solid var(--n-trait,#2A2A2F);background:transparent;color:var(--n-encre,#F4F4F5);font:600 14px/18px var(--n-police,system-ui);white-space:nowrap;cursor:pointer}.tb-b:hover{border-color:var(--n-encre-2,#A1A1AA)}.tb-b:focus-visible{outline:2px solid #5EC8CF;outline-offset:2px}.tb-b:disabled{opacity:.55;cursor:default}.tb-plein{border-color:transparent;background:#5EC8CF;color:#0B0B0D}.tb-x{padding:0;border-color:transparent}.tb-x svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;vertical-align:middle}'
+    + '.tb-p{position:absolute;left:0;right:0;bottom:0;display:flex;gap:2px;height:3px}.tb-p i{flex:1;background:color-mix(in srgb,var(--n-encre,#F4F4F5) 14%,transparent)}.tb-p :is([data-q=fait],[data-q=verif]){background:#5EC8CF}.tb-p :is([data-q=cours],[data-q=prevue]){background:color-mix(in srgb,#5EC8CF 50%,transparent)}.tb-p [data-q=arret]{background:var(--n-encre,#F4F4F5)}.tb-p [data-q=part]{background:linear-gradient(90deg,#5EC8CF var(--f),color-mix(in srgb,var(--n-encre,#F4F4F5) 14%,transparent) 0)}'
+    + '.tb-l[data-tb-l=rien]{grid-template-columns:minmax(0,auto) minmax(0,1fr)}.tb-l[data-tb-l=rien] .tb-f{font-weight:500}.tb-l[data-tb-l=rien] .tb-q{color:var(--n-encre-2,#A1A1AA);font-size:14px}.tb[data-tb=annonces] .tb-l[data-tb-l=rien]{min-height:48px;padding:6px 16px}'
+    + '@media (max-width:820px){.tb-l{grid-template-columns:44px minmax(0,1fr) auto;gap:0 12px;min-height:106px;padding:10px 12px 13px;align-content:center}.tb-i{grid-row:1/3;align-self:start}.tb-t{grid-column:2}.tb-q{grid-column:2}.tb-g{grid-column:3;grid-row:1/3;flex-direction:column-reverse;gap:0;align-items:stretch}.tb-b{padding:0 12px}.tb-l[data-tb-l=rien]{grid-template-columns:minmax(0,1fr)}.tb-l[data-tb-l=rien] :is(.tb-t,.tb-q){grid-column:1}}';
   const CSS = '.pl{position:relative;display:inline-flex;align-items:center;margin-left:6px;min-width:0}'
     + '.pl-b{appearance:none;display:inline-flex;align-items:center;gap:8px;min-height:44px;max-width:min(360px,46vw);padding:0 14px 0 8px;border-radius:22px;border:1px solid var(--n-trait,#2A2A2F);background:var(--n-carte,#17171A);color:var(--n-encre,#F4F4F5);font:600 13px/1.2 -apple-system,Inter,system-ui,sans-serif;cursor:pointer;transition:background-color .2s,border-color .2s}'
     + '.pl-b:hover{border-color:color-mix(in srgb,#5EC8CF 45%,transparent)}.pl-b:focus-visible{outline:2px solid #5EC8CF;outline-offset:2px}'
@@ -422,5 +605,5 @@
     + '.pl-avant{margin:8px 0 0;font:600 14px/20px -apple-system,Inter,system-ui,sans-serif;color:var(--n-encre-2,#A1A1AA);text-align:right}'
     + '@media (max-width:940px){.pl[data-pl-sorte=favoris] .pl-c{display:inline}}@media (max-width:560px){.pl[data-pl=attend] .pl-ph{display:none}.pl-b{max-width:44vw;padding-right:10px}.pl-eta-c,.pl-b .pl-pq,.pl-rep{display:none}}@media (max-width:760px){.pl-pop{position:fixed;left:8px;right:8px;top:64px;width:auto}}'
     + '@media (prefers-reduced-motion:reduce){.pl-o{animation:none;border-color:#5EC8CF}.pl-pop{animation:none}.pl-b,.pl-t{transition:none}}';
-  globalThis.VRM_PILULE = Object.freeze({ html, avant, trier, libelle, partants, haut, etaTexte, duree, ouvert: () => !!ouvert, basculer, favorisDe: (e, t, x) => { if (x) { action = x.action || null; direct = x.direct || null; etapeF = x.etape || null; } return favorisDe(e, t); } });
+  globalThis.VRM_PILULE = Object.freeze({ html, tableau, brancher, serieDe, cleFermee, avant, trier, libelle, partants, haut, etaTexte, duree, ouvert: () => !!ouvert, basculer, favorisDe: (e, t, x) => { if (x) { action = x.action || null; direct = x.direct || null; etapeF = x.etape || null; } return favorisDe(e, t); } });
 })();

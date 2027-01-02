@@ -137,6 +137,8 @@
     const fin = opts && opts.apres ? String(opts.apres) : '';
     // SON geste : « Pause » / « Reprendre » (le même bouton que l'agent, `data-ag7-geste`), à droite du titre.
     const geste = a.actif === true && !(opts && opts.dans) ? `<button type="button" class="vu-btn fz-b" data-ag7-geste="${a.pause ? 'reprendre' : 'pause'}"${opts && opts.vol ? ' disabled' : ''}>${esc(T(a.pause ? 'afv_reprendre' : 'afv_pause'))}</button>` : '';
+    // <tableau-bord-regle> 2 janv. : l'état, la raison et l'heure sont dans le tableau de bord, en haut de la même page ; ici les nombres seuls.
+    if (opts && opts.bord) return chiffres ? `<section class="fz fz-in" data-fz="${s.genre}" data-fz-bord>${chiffres}${fin}</section>` : fin;
     return `<section class="fz${opts && opts.dans ? ' fz-in' : ''}" data-fz="${s.genre}" data-fz-raison="${esc(s.cle)}"${s.jusqua ? ` data-fz-jusqua="${s.jusqua}"` : ''} role="status" aria-live="polite">`
       + `<div class="fz-t"><span class="fz-d" aria-hidden="true"></span><b>${esc(T(titre))}</b>${lu}${geste}</div>`
       + `<p class="fz-r">${esc(phrase(s))}</p>${quand ? `<p class="fz-q" data-fz-quand>${esc(quand)}</p>` : ''}${chiffres}${fin}</section>`;

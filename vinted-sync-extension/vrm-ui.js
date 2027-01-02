@@ -2922,6 +2922,8 @@ function plateformeCachee(site) { const p = plateformeBientotDe(site); return !!
     sr_intacte: { fr: "Ton annonce est intacte", en: "Your listing is intact", es: "Tu anuncio está intacto", it: "Il tuo annuncio è intatto", de: "Deine Anzeige ist unverändert" },
     sr_arreter_q: { fr: "Arrêter la série ? Les articles faits restent en ligne.", en: "Stop the series? Done items stay online.", es: "¿Detener la serie? Los artículos hechos siguen publicados.", it: "Fermare la serie? Gli articoli fatti restano online.", de: "Serie stoppen? Erledigte Artikel bleiben online." },
     sr_continuer: { fr: "Continuer", en: "Keep going", es: "Continuar", it: "Continua", de: "Weiter" },
+    sr_coupee: { fr: "La série s’est coupée en route.", en: "The series was cut off midway.", es: "La serie se cortó a medias.", it: "La serie si è interrotta a metà.", de: "Die Serie wurde unterwegs unterbrochen." },
+    sr_muette: { fr: "VRM n’avance plus depuis {h}", en: "VRM has not moved since {h}", es: "VRM no avanza desde {h}", it: "VRM non avanza da {h}", de: "VRM kommt seit {h} nicht weiter" },
     sr_arretee_toi: { fr: "Série arrêtée. Les autres articles n’ont pas bougé.", en: "Series stopped. The other items were not touched.", es: "Serie detenida. Los demás artículos no se han tocado.", it: "Serie fermata. Gli altri articoli non sono stati toccati.", de: "Serie gestoppt. Die anderen Artikel blieben unberührt." },
     sr_fin_prix: { fr: "Prix : {d} au total", en: "Prices: {d} in total", es: "Precios: {d} en total", it: "Prezzi: {d} in totale", de: "Preise: {d} insgesamt" },
     sr_fin_un: { fr: "1 article republié", en: "1 item relisted", es: "1 artículo republicado", it: "1 articolo ripubblicato", de: "1 Artikel neu eingestellt" },
@@ -7283,7 +7285,9 @@ function plateformeCachee(site) { const p = plateformeBientotDe(site); return !!
     if (!a || !Array.isArray(a.ids) || !a.ids.length) return null;
     const now = Number(o && o.maintenant) || Date.now(), ids = a.ids, n = ids.length, cours = a.etat === 'cours', vf = a.verif && cours ? a.verif : null;
     const P = (x) => (a.paires && a.paires[x]) || null, et = (x) => (P(x) ? P(x).etape : 'attente'), f1 = (t) => ids.find(t) || null;
-    const idArret = f1((x) => et(x) === 'arret' && !P(x).reprise), idCours = f1((x) => et(x) === 'cours' && (cours || P(x).reprise)) || (a.arretPar === 'tout' && !cours ? null : f1((x) => et(x) === 'planifiee'));   // <arret-net-regle> tout arrêté : sa mise en ligne est tenue, elle n'est pas « en cours »
+    const 
+      // 2 janv. (<tableau-bord-regle>) une série ARRÊTÉE sur un article le dit, même si un autre attend encore sa mise en ligne : sinon « Reprendre » disparaissait.
+      idArret = f1((x) => et(x) === 'arret' && !P(x).reprise), idCours = f1((x) => et(x) === 'cours' && (cours || P(x).reprise)) || (!cours && (idArret || a.arretPar === 'tout') ? null : f1((x) => et(x) === 'planifiee'));   // <arret-net-regle> tout arrêté : sa mise en ligne est tenue, elle n'est pas « en cours »
     const k = ids.every((x) => et(x) === 'fait') && !cours ? 'fin' : vf ? (vf.aToi ? 'verif24' : 'verif') : idCours ? 'cours' : cours ? 'entre' : idArret ? 'arret' : 'stop';
     const idVerif = vf ? f1((x) => P(x) && String(P(x).nouvelId || '') === String(vf.nouvelId || '')) || f1((x) => String(x) === String(vf.id || '')) : null;
     const idSuivant = f1((x) => et(x) === 'attente' && x !== idCours);
@@ -7301,9 +7305,14 @@ function plateformeCachee(site) { const p = plateformeBientotDe(site); return !!
         if (g) { ph = ((g.limite && limiteDite(g.limite)) || T('sr_garde_' + g.cle)) + ' ' + T('sr_reprend_seul', { h: hm(g.du), d: dans(g.du) }); du = g.du; garde = g.cle; }
         else { ph = pv || (t > now ? T('sr_prochaine_dans', { d: dans(t) }) : T('sr_entre')); du = !pv && t > now ? t : 0; } } }
     else if (k === 'arret') { const p = P(idArret) || {}; id = idArret; ph = String((p.cause && MOTS['rt_c_' + p.cause] ? T('rt_c_' + p.cause) : '') || (o && o.raison && o.raison(p)) || p.raison || T('rz_autre')).split(/\s+—\s+/)[0]; }
-    else if (k === 'stop') ph = T(a.arretPar === 'tout' ? 'sr_tout_arrete_toi' : 'sr_arretee_toi');
+    else if (k === 'stop') ph = a.arretPar === 'tout' ? T('sr_tout_arrete_toi') : a.arretPar ? T('sr_arretee_toi') : String((o && o.raison && a.arret && o.raison(a.arret)) || (a.arret && a.arret.raison) || T('sr_coupee')).split(/\s+—\s+/)[0];   // jamais « arrêtée par toi » quand ce n'est pas lui
     else { mot = 'fait'; ph = n === 1 ? T('sr_fin_un') : T('rq9_n_en_ligne', { n }); }
-    return { k, f: k === 'fin' ? n : ids.filter((x) => ['fait', 'verif'].includes(etatDe(x))).length, n, id: id || '', mot, phrase: ph, du, session, garde, vivante: ['cours', 'verif', 'verif24', 'entre'].includes(k), idCours, idArret, idVerif, idSuivant, etatDe };
+    // <serie-muette-regle> 2 janv. : « en cours » mais plus AUCUN signe (ni article, ni heure prévue, ni pause) depuis 25 min — fond arrêté, file en
+    //    pause, ordinateur rouvert : la série ne se dit plus « en cours », elle dit depuis quand, et se relance.
+    const signe = cours && !vf && !session ? Math.max(Number(a.prochain) || 0, Number(a.pauseJusqua) || 0, Number(a.lanceLe) || 0, ...ids.map((x) => Math.max(Number(P(x) && P(x).at) || 0, Number(P(x) && P(x).du) || 0, ...Object.values((P(x) && P(x).preuves) || {}).map((v) => Number(v) || 0)))) : 0;
+    const muette = signe > 0 && now - signe > 25 * 60000 ? signe : 0;
+    if (muette) { mot = 'pause'; ph = T('sr_muette', { h: now - muette > 20 * 3600000 ? new Date(muette).toLocaleDateString(LANGUE || 'fr', { day: 'numeric', month: 'short' }) + ' ' + hm(muette) : hm(muette) }); du = 0; garde = ''; }
+    return { muette, k, f: k === 'fin' ? n : ids.filter((x) => ['fait', 'verif'].includes(etatDe(x))).length, n, id: id || '', mot, phrase: ph, du, session, garde, vivante: ['cours', 'verif', 'verif24', 'entre'].includes(k), idCours, idArret, idVerif, idSuivant, etatDe };
   }
   globalThis.VRM_UI = Object.freeze({ plateformeCachee, PLATEFORMES_BIENTOT, etapeRepub: etapeRepubUne, resteSerie, serieVoix, gardeSerie, limiteDite, armerDelibere, gesteDelibere, boutonArret, arretEnVol: () => _arretVol, iaClair, aideExt, telephone, retour, rfTexte, segs, ile, ileHtml, ileOuvrir, ileFermer, ileMesurer, CSS_ILE, T, raisonFileFav, MOTS, LANGUES, langue: () => LANGUE, duree, esc, CSS, CSS_PAGE, CSS_COULEURS_APP, CSS_TOUCHES, STATUTS_TOUCHE, APP_CLAIR, APP_SOMBRE, couleursApp, monter, police, habiller, etiquette, barre, logoTransp, nomTransp, cleTransp, MODIF, noteAcheteur, nomLangue, traduction, PRIX_MINI });
 })();
