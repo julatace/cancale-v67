@@ -2,7 +2,7 @@
 export default {
   "eva.titre": "Invio automatico",
   "eva.eteint": "Spento",
-  "eva.eteintAide": "Scrive da solo ai preferiti recenti, con il tuo messaggio",
+  "eva.eteintAide": "Scrive da solo, col tuo messaggio",
   "eva.lecture": "Leggo questo account…",
   "eva.passu": "Impostazione non letta: riprova.",
   "eva.regle": "Il tuo messaggio va ai preferiti recenti: al massimo {h} all’ora, {j} al giorno",

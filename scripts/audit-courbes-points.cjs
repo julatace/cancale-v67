@@ -32,8 +32,8 @@ const MUT = {
   perte_a_zero: ['points', (s) => s.replace("lo = Math.min(0, ...vals) / 100", "lo = 0")],
   point_isole_cache: ['points', (s) => s.replace("idx.filter((i, k) => vis || k === idx.length - 1)", "idx.filter((i, k) => vis || i === n - 1)")],
   // (28 déc., 2e tour) le grand chiffre au repos, le pluriel, l'écart avec la période d'avant
-  colonnes_meilleur_jour: ['graphes', (s) => s.replace("val: x.partiel && !tot ? '—' : auM(mC(tot)),", "val: f ? mC(f.c) : '—',")],
-  camembert_premiere_part: ['graphes', (s) => s.replace("return lu(id, { nom: nomDe(id, x), val: tot,", "return lu(id, { nom: nomDe(id, x), val: L[0].nom,")],
+  colonnes_meilleur_jour: ['graphes', (s) => s.replace("val: sur1 ? mC(sur1.c) : '—'", "val: mC(T.C.reduce((t, c) => t + c.c, 0))")],
+  camembert_premiere_part: ['graphes', (s) => s.replace("return lu(id, { nom: tr('gx.n.' + id + 'V'), val: tot,", "return lu(id, { nom: tr('gx.n.' + id + 'V'), val: L[0].nom,")],
   panneau_1_ventes: ['panneau', (s) => s.replace("dit: nV(p.n) + ' · ' + val(p)", "dit: nb(p.n) + ' ventes · ' + val(p)")],
   panneau_premiere_part: ['panneau', (s) => s.replace("L.push(sujet(id, T('ge_g_' + id), tot,", "L.push(sujet(id, T('ge_g_' + id), nm(Q.parts[0]),")],
   choix_sans_retour: ['pieces', (s) => s.replace("ok === v ? null : ok", "ok")],
@@ -42,6 +42,7 @@ const MUT = {
   ecart_zero_divise: ['memePoint', (s) => s.replace("if (!(p > 0)) return tait('vide');", "")],
   ecart_tous_les_sites: ['cote', (s) => s.replace("return L.filter((l) => l && l.site === p);", "return L;")],
   ecart_cote_ignore: ['compta', (s) => s.replace("lire: (de, a) => entre(tousV, de, a), lignes: tousV", "lire: (de, a) => entre(VL ? listeVendu(VL, { de: 0, a: Infinity }) : null, de, a), lignes: tousV")],
+  recu_inconnu_dit_zero: ['carres', (s) => s.replace('const recu = !recuInconnu && J.some', 'const recu = J.some')],
   ecart_carre_tait: ['carres', (s) => s.replace("{x.ecart !== undefined ? <Ecart e={x.ecart}/> : null}", "")],
 };
 async function charger(mut) {
@@ -177,6 +178,8 @@ function juger(M) {
   const ya = MP.comparaisonMemePoint({ maintenant: NOW, mode: 'annee', cur: { valeur: 10, partiel: false }, recuEntre: (de, a) => ({ valeur: new Date(a).getMonth() === 11 && new Date(a).getDate() === 15 && new Date(de).getFullYear() === 2025 ? 5 : 1 }), couvert: () => true });
   dit(ya.pct === 100, 'P11 l’année : du 1er janvier au même jour de l’année d’avant (15 déc. 2025)', ya);
   dit(/lire: \(de, a\) => entre\(tousV, de, a\), lignes: tousV/.test(X.compta) && /const tousV = duCote\(/.test(X.compta), 'P11 Argent : l’écart d’un côté lit les lignes de CE côté');
+  // (2 janv. 2027) « Reçu — · ventes pas encore lues » et, dessous, « Rien vendu ni reçu » : un reçu PAS SU n'est jamais dit nul.
+  dit(/const recu = !recuInconnu && J\.some/.test(X.carres) && /recuInconnu=\{Q4\.some\(\(q\) => q\.cle === 'recu' && q\.valeur == null\)\}/.test(fs.readFileSync(path.join(R, 'src/natif/ecrans/ArgentV4.jsx'), 'utf8')), 'P12 un reçu pas lu : le graphique ne parle que du vendu');
   dit(/\{x\.ecart !== undefined \? <Ecart e=\{x\.ecart\}\/> : null\}/.test(X.carres) && /q4\.pasDeComparaison/.test(X.carres), 'P11 le carré dit l’écart, ou « pas de comparaison »');
   // P9
   for (const tab of ['dashboard', 'compta']) {

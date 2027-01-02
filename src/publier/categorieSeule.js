@@ -21,6 +21,7 @@ const mots = (t) => [...new Set(plat(t).replace(/\bt[\s-]?shirts?\b/g, 'tshirt')
 const chaussure = (c) => /> (chaussures|baskets)\b/.test(c);
 
 // Ce que les vendeurs écrivent ⇒ la feuille de Vinted (motif sur le chemin). Une marque seule pèse peu : Nike fait aussi des sweats.
+// Jamais de lookbehind `(?<!…)` : Safari < 16.4 refuse de lire tout le fichier (audit-safari).
 const DITS = [
   [/\b(survetements?|tracksuits?|tech fleece|ensemble jogging)\b/, /survetements?$|sport.* > ensembles?$/, 12],
   [/\b(joggings?|joggers?|bas de survet\w*|sweatpants)\b/, /> jogging$|vetements de sport > pantalons & leggings$|> pantalons de jogging$/, 11],
@@ -31,7 +32,7 @@ const DITS = [
   [/\b(maillots?|jerseys?)\b/, /vetements de sport[^>]* > maillots$/, 14],
   [/\b(t-?\s?shirts?|tee-?\s?shirts?|tees?)\b/, /> t-shirts$|> autres t-shirts$|> t-shirts imprimes$/, 10],
   [/\bpolos?\b/, /> polos$|> polos?\b/, 11],
-  [/\b(chemises?|(?<![t-])(?<!tee )(?<!sweat)shirts? (oxford|flanelle))\b/, /> chemises$|> autres chemises$|> chemises unies$/, 9],
+  [/\bchemises?\b|^(?!.*\b(?:t|tee)[- ]?shirts? (?:oxford|flanelle)).*\bshirts? (?:oxford|flanelle)\b/, /> chemises$|> autres chemises$|> chemises unies$/, 9],
   [/\b(doudounes?|puffers?|nuptse|down jackets?)\b/, /> doudounes$/, 13],
   [/\b(parkas?)\b/, /> parkas$/, 13], [/\b(trenchs?|trench-?coats?)\b/, /> trenchs$/, 13],
   [/\b(coupe-?vents?|windbreakers?|k-?way)\b/, /> vestes coupe-vent$/, 12], [/\b(polaires?|fleeces?)\b/, /> vestes polaires$/, 11],

@@ -33,6 +33,8 @@ export const NOTIF_ATTENTE_MS=3*60000;
 export const ARRETS_FILE=Object.freeze(['tout_arrete','vinted_robot','texte_refuse','texte_interdit']);   // un texte que Vinted refuse : chaque favori suivant le serait aussi (après son offre) ⇒ arrêt, le geste dit
 export const ATTENTES_FILE=Object.freeze(['pause_vinted','vinted_frein','onglet_vinted','compte_vinted_absent','compte_vinted_different','session_extension','autorisation_expiree','extension_indisponible','trop_tard','vrm_attend','exclusion_pas_sue','vrm_muet','creation_non_confirmee']);   // 2 janv. 2027 (<tous-les-cas-regle>) : la demande coupée par le réseau (ni offre ni message) attend, elle aussi
 export const ATTENTE_FILE_MS=60000;
+// (2 janv. 2027, cause vraie) Un nouvel essai attend de plus en plus : 1, 2, puis 4 minutes.
+export const attenteReessai=(n)=>ATTENTE_FILE_MS*2**Math.max(0,Math.min(2,(Number(n)||1)-1));
 export const NOTIF_ATTENTES_MAX=1;
 export function delaiFavori(min,max,jeton){
   const a=Number(min),b=Number.isInteger(max)&&max>a?max:a;
@@ -408,7 +410,7 @@ export function terminerFile(d,{owner,jeton,resultat,maintenant,raison,ecrits=nu
   //    (3 fois au plus) : la file ATTEND, elle ne refuse pas. Jamais deux fois : un favori « à vérifier » ou refusé après une
   //    écriture reste connu (`connus`).
   else if(!j.auto&&!['envoye','ignore'].includes(resultat)&&!ARRETS_FILE.includes(raison)&&!refusLocal({resultat,raison,ecrits:j.ecrits,cause:j.cause,etape:j.etape})&&(g.jobs.some(x=>x!==j&&x.etat==='attente')||(resultat==='refuse'&&ATTENTES_FILE.includes(raison)&&(j.ecrits===0||j.aucunEnvoi===true)&&(Number(j.reessais)||0)<3))){   // le 3ᵉ refus « local » de suite garde son arrêt (plus bas) ; le DERNIER favori garde la phrase précise d'avant
-    if(resultat==='refuse'&&ATTENTES_FILE.includes(raison)&&(j.ecrits===0||j.aucunEnvoi===true)&&(Number(j.reessais)||0)<3){j.etat='attente';delete j.raison;delete j.traiteLe;j.reessais=(Number(j.reessais)||0)+1;if(rouvre)g.active=true;g.prochain=Math.max(g.prochain||0,fin+ATTENTE_FILE_MS);d.prochainGlobal=g.prochain;g.raison='Une attente de Vinted ou de l’extension : ce favori repart tout seul dans un instant.';}
+    if(resultat==='refuse'&&ATTENTES_FILE.includes(raison)&&(j.ecrits===0||j.aucunEnvoi===true)&&(Number(j.reessais)||0)<3){j.etat='attente';delete j.raison;delete j.traiteLe;j.reessais=(Number(j.reessais)||0)+1;if(rouvre)g.active=true;g.prochain=Math.max(g.prochain||0,fin+attenteReessai(j.reessais));d.prochainGlobal=g.prochain;g.raison='Une attente de Vinted ou de l’extension : ce favori repart tout seul dans un instant.';}
     else if(!g.jobs.some(x=>x.etat==='attente')){g.active=false;g.raison='Sélection traitée ou file arrêtée.';g.raisonCode='traitee';}
     else g.raison=RAISONS_FAVORIS[raison]?`${RAISONS_FAVORIS[raison]} VRM continue avec les favoris suivants.`:resultat==='incertain'?'Réponse incertaine pour un favori : vérifie sa conversation sur Vinted. VRM continue avec les suivants.':'Un favori n’est pas parti : VRM continue avec les suivants.';
   }

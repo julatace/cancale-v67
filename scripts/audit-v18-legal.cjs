@@ -81,7 +81,8 @@ async function controles() {
   dit(app.split('risques: true, plan').length - 1 === 3 && !/risques: true \}\)|useState\(\{[^}]*risques: true/.test(app + reg) && /casesPaiementCochees = \(c\) => casesCgvCochees\(c\) && c\.risques === true/.test(app) && /of8Cases = \{ cgv: false, acces: false, risques: false \}/.test(badge), 'R4 jamais précochée, exigée sur chaque écran de paiement');
   const oui = [...new Set([...(badge + lire('vinted-sync-extension/vrm-offres.js')).matchAll(/data-(ra|bm|ag|of9|ir9)-oui/g)].map((m) => m[0]))];
   const garde = (/const RI_OUI17 = '([^']*)'/.exec(badge) || [])[1] || '';
-  dit(oui.length >= 5 && oui.every((k) => garde.includes(`[${k}]`)) && /ombre\.addEventListener\('click', \(ev\) => \{\s*const b = [^\n]*RI_OUI17/.test(badge), 'R4 panneau : chaque « Oui, allumer » passe d’abord par l’accord', oui.join(' ') + ' | ' + garde);
+  // (2 janv. 2027) l'envoi automatique aux favoris n'a plus de « Oui, allumer » : ses deux interrupteurs éteints passent par l'accord.
+  dit(oui.length >= 4 && ['[data-ag-switch="off"]', '[data-rf-auto][aria-pressed="false"]'].every((k) => garde.includes(k)) && oui.every((k) => garde.includes(`[${k}]`)) && /ombre\.addEventListener\('click', \(ev\) => \{\s*const b = [^\n]*RI_OUI17/.test(badge), 'R4 panneau : chaque « Oui, allumer » passe d’abord par l’accord', oui.join(' ') + ' | ' + garde);
   const portes = ['src/automatisations/FeuilleGuide.jsx', 'src/ebay/AutomatismesEbay.jsx', 'src/ebay/MessageApresVente.jsx', 'src/offres/OffresAutoUnEcran.jsx', 'src/publier/ReglagesPublier.jsx', 'src/App.jsx'];
   dit(portes.every((f) => /await avecRisques\(/.test(lire(f))), 'R4 app : chaque allumage passe par l’accord', portes.filter((f) => !/await avecRisques\(/.test(lire(f))).join(', '));
   // R5

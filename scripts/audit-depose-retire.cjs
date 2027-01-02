@@ -54,7 +54,7 @@ function juger(app, natif, bavard = true) {
   dit(!/'Marquer comme posté'/.test(lbc), 'écran Leboncoin : plus de « Marquer comme posté »');
   dit(!/\{v\.aExpedier \? <Bouton[^\n]*data-vc-fait/.test(vc), 'écran Vestiaire : plus de « Colis fait »');
   // Gardé exprès : « Déposé » d'un RETOUR d'achat (un autre geste, il le garde).
-  dit(/data-retour-depose=\{c\.cle\} onClick=\{\(\) => onDepose\(c\.cle\)\}/.test(fs.readFileSync(path.join(R, 'src', 'RetoursLitiges.jsx'), 'utf8')), '« Déposé » d’un retour d’achat reste (un autre geste)');
+  dit(/data-retour-depose=\{c\.cle\} onClick=\{\(\) => onDepose\(c\.cle(?:, c)?\)\}/.test(fs.readFileSync(path.join(R, 'src', 'RetoursLitiges.jsx'), 'utf8')), '« Déposé » d’un retour d’achat reste (un autre geste)');
   dit(/const TOURNEE_DEPOT_RETIREE = true;/.test(A) && /const tourneeEl = TOURNEE_DEPOT_RETIREE \? null :/.test(A), 'la tournée de dépôt n’est plus montrée');
   dit(!/r\.gestes\.depose \? \{ cle: 'depose'/.test(N) || /depose: null,/.test(A), 'le balayage de Ventes natif n’a plus de « Déposé » (geste nul)');
   // Rien de perdu : une marque notée avant reste LUE.

@@ -216,7 +216,9 @@ if(appNeedsBord&&bgShipConst){
         for (const c of caps) {
           const fn = FONCTIONS[c.nom];
           if (!fn) continue;
-          const sans = versionsSans(pub, fn).filter((v) => cmpVer(c.v, v) <= 0);
+          // (2 janv. 2027) Une capacité dont la fonction a changé de nom : une version publiée l'a si elle porte L'UN des deux noms.
+          const AVANT = { bordereauxunpdf: 'bordereauxUnPdf' }[c.nom], ancien = AVANT ? new Set(versionsSans(pub, AVANT)) : null;
+          const sans = versionsSans(pub, fn).filter((v) => cmpVer(c.v, v) <= 0 && (!ancien || ancien.has(v)));
           if (sans.length) fautes.push(`${c.nom} ${c.v} ≤ ${sans.sort(cmpVer).join(', ')} (publiée${sans.length > 1 ? 's' : ''} sans \`${fn}\`)`);
         }
         dit(!fautes.length, `aucune capacité n'est promise à une version PUBLIÉE qui ne l'a pas (${pub.commits.length} commits de ${pub.ref} lus)`, fautes.join(' · '));

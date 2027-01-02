@@ -125,7 +125,7 @@ const heureParis = (t) => { try { return new Intl.DateTimeFormat('fr-FR', { time
 export function texteArret(nom, a) {
   const n = nom ? `${nom} : ` : '';
   if (a.quoi === 'frein') return { title: 'Pause de prudence', body: `${n}Vinted a demandé de ralentir : reprise à ${heureParis(a.heure) || '—'}, rien à faire.` };   // 28 déc. (robot-limites) : la même phrase que le robot, jamais « freine » ; courte, pour que le NOM du compte tienne (90 caractères)
-  if (a.quoi === 'forme') return { title: 'Vinted a changé une page', body: `${n}VRM ne lit plus cette page ; installe la mise à jour dès que VRM la propose.` };
+  if (a.quoi === 'forme') return { title: 'Une page Vinted n’est plus lue', body: `${n}VRM ne lit plus cette page ; installe la mise à jour dès que VRM la propose.` };
   return { title: 'Tout est encore arrêté', body: `${n}aucun geste automatique ; touche Reprendre dans VRM.` };
 }
 

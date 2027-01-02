@@ -2,7 +2,7 @@
 export default {
   "eva.titre": "Envoi automatique",
   "eva.eteint": "Éteint",
-  "eva.eteintAide": "Écrit seul à tes favoris récents, avec ton message",
+  "eva.eteintAide": "Écrit seul, avec ton message",
   "eva.lecture": "Je lis ce compte…",
   "eva.passu": "Réglage pas lu : réessaie.",
   "eva.regle": "Ton message part à tes favoris récents : {h} par heure, {j} par jour au plus",

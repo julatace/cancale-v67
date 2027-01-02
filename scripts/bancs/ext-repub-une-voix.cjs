@@ -158,6 +158,9 @@ const lirePage = (q) => {
       //    seule (panneau ouvert), rien d'autre ailleurs.
       if (fin && vue === 'accueil') dit(voix.length <= 1 && voix.every((x) => x.ou === 'pilule' && /\b2\b/.test(x.texte)), `V1 ${nom} · ${vue} : série finie, au plus la pastille du compte (« 2 en ligne »), rien d'autre`, voix.map((s) => s.ou + ': ' + s.texte.slice(0, 160)).join(' ‖ '));
       else if (fin && vue !== 'annonces') dit(voix.length === 0, `V1 ${nom} · ${vue} : série finie, rien d'autre que la carte n'en parle`, voix.map((s) => s.ou + ': ' + s.texte.slice(0, 160)).join(' ‖ '));
+      // 2 janv. 2027 (Julien : « il faut quand même avoir le petit tableau de bord qui explique ce que VRM est en train de faire ») : sur Annonces, le
+      //    tableau de bord est là, TOUJOURS, et la carte détaillée dans le pop-up que le banc vient d'ouvrir. Deux surfaces, la même règle, le même mot.
+      else if (vue === 'annonces') dit(voix.length === 2 && voix.map((x) => x.ou).sort().join() === 'carte,panneau' && ['Connecte-toi', 'En ligne à', 'republiés'].every((m) => voix[0].texte.includes(m) === voix[1].texte.includes(m)), `V1 ${nom} · ${vue} : le tableau de bord et la carte du pop-up, d'accord, et rien d'autre`, voix.map((s) => s.ou + ': ' + s.texte.slice(0, 160)).join(' ‖ '));
       else dit(voix.length === 1 && voix[0].ou === (vue === 'annonces' ? 'carte' : vue === 'accueil' ? 'pilule' : 'ecran'), `V1 ${nom} · ${vue} : UNE seule surface parle de la republication (${vue === 'annonces' ? 'la carte, dans le pop-up de la pastille' : vue === 'accueil' ? 'la pastille à côté du compte' : 'la pastille de la page'})`, voix.map((s) => s.ou + ': ' + s.texte.slice(0, 160)).join(' ‖ '));
       const s = voix[0];
       if (!s) continue;

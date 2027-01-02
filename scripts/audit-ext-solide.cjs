@@ -163,7 +163,7 @@ const nVinted = (f) => { const j = f.j || {}; for (const k of ['vinted', 'requet
     const n0 = n;
     const r = await f.ctx.gardeStricte(UID, f.acc, { reserve: 5, sorte: 'baisse_prix', secu: { sorte: 'baisse', mode: 'serie' } });
     dit(r && r.code === 'forme' && r.rienParti === true && r.fonction === 'baisse', 'la baisse de prix ne démarre pas (code « forme », rien n’est parti)', r);
-    dit(r && /Vinted a changé sa réponse/.test(String(r.error || '')) && /rien n’est parti/.test(String(r.error || '')), 'la raison est dite en mots simples', r && r.error);
+    dit(r && /réponse de Vinted pas reconnue/.test(String(r.error || '')) && /rien n’est parti/.test(String(r.error || '')), 'la raison est dite en mots simples', r && r.error);
     const r2 = await f.ctx.gardeStricte(UID, f.acc, { reserve: 5, recu: {}, sorte: 'modif_annonce', secu: { sorte: 'republication', mode: 'serie' } });
     dit(r2 && r2.code === 'forme' && r2.fonction === 'modifier', 'la modification d’annonce non plus', r2);
     dit(n === n0, 'aucune requête de plus chez Vinted', { avant: n0, apres: n });

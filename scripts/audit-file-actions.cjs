@@ -14,7 +14,7 @@
 //   F5  une étape « page pas prête » (élément pas encore là) est réessayée (une fois ici), la phrase est rangée ; UN seul
 //       envoi de la page
 //   F6  JAMAIS de nouvel essai d'un geste parti ou incertain (`sans-reponse`, `parti`) ni d'un captcha : une seule étape
-//   F7  deux nouveaux essais ratés ⇒ arrêt « rien n'est parti » avec la raison (élément nommé, essais dits)
+//   F7  deux nouveaux essais ratés ⇒ arrêt « rien n'est parti » sans nom de code à l'écran ; l'élément et les essais restent au diagnostic (2 janv.)
 //   F8  une pause de Vinted (429) posée pendant l'étape ⇒ aucun nouvel essai
 //   F9  l'élément manquant est APPRIS de son clic (onglet de travail devant), puis l'étape réussit ; la signature reste
 //       dans chrome.storage.local de CE navigateur — rien dans la base
@@ -137,8 +137,8 @@ const envoiPage = async (f, d) => { const r = await f.ctx.fetch(`/api/v2/convers
   { const f = fond();
     const et = page(f, async (etape) => (etape === 'message' ? { ok: false, code: 'selecteur', manque: 'evaluation-etoile' } : { ok: true }));
     const r = await repondre(f);
-    dit(r && r.ok === false && r.rienParti === true && et.filter((x) => x.etape === 'message').length === 3 && !f.vus.length && /evaluation-etoile/.test(String(r.raison || '')) && /2 nouveaux essais/.test(String(r.raison || '')),
-      'F7 — deux nouveaux essais ratés ⇒ arrêt « rien n’est parti », l’élément nommé et les essais dits', JSON.stringify({ r: r && { ok: r.ok, raison: r.raison }, n: et.length })); }
+    dit(r && r.ok === false && r.rienParti === true && et.filter((x) => x.etape === 'message').length === 3 && !f.vus.length && /rien n’est parti/.test(String(r.raison || '')) && !/evaluation-etoile|Vinted a chang/.test(String(r.raison || '')) && r.manque === 'evaluation-etoile' && Number(r.essais) === 2 && f.j.diags.includes('manque_evaluation_etoile'),
+      'F7 — deux nouveaux essais ratés ⇒ arrêt « rien n’est parti », jamais le nom de code à l’écran ; l’élément et les essais au diagnostic', JSON.stringify({ r: r && { ok: r.ok, raison: r.raison }, n: et.length })); }
   // ── F8
   { const f = fond();
     const et = page(f, async (etape) => { if (etape === 'message') { await f.ctx.poserPauseVinted(429, 'formulaire', 600000); return { ok: false, code: 'selecteur', manque: 'message-envoyer' }; } return { ok: true }; });

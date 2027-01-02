@@ -206,6 +206,11 @@ const COUPS = {
     if (e !== 'attente') m.coup = uneFois(e, async (t, req, mm) => { await eteindre(); return appliquer(mm, req); });
     await derouler(m, { minutes: 420, geste: async (f, mm) => { f0 = f; if (e === 'attente' && !m.coupe && Object.keys(mm.store.vrmRepubAttente || {}).length) await eteindre(); } });
     const r = verdict(m); dit(m.coupe && n >= 4 && codes.every((x) => x === 'ok') && r.ok && !(m.store.vrmToutArrete || {}).on && !(m.store.vrmFile || {}).pause, `${nom} : la série va au bout, rien d’autre n’est arrêté`, JSON.stringify(codes) + r.pb); });
+  // <tableau-bord-regle> 2 janv. (Julien : « on pouvait plus reprendre les republications ») : la série reste « en cours » sans avancer (file en
+  //    pause) ; SON « Relancer » du tableau de bord la fait repartir et finir. Et rien ne part avant ce toucher.
+  await cas('M1 série muette, file en pause 3 h', async (nom) => { const m = monde(); let avant = -1, apres = -1, rep = null;
+    await derouler(m, { minutes: 700, geste: async (f, mm, t) => { if (t === 14) await f.ctx.fileGeste({ quoi: 'pause' }); if (t === 60) avant = mm.pas.length; if (t === 374) { apres = mm.pas.length; rep = await f.ctx.serieRepartir({ confirme: true }); } } });
+    const r = verdict(m); dit(avant >= 0 && apres === avant && rep && rep.ok && r.ok, `${nom} : rien ne part pendant la pause, « Relancer » la fait finir, 10 en ligne une fois chacun`, JSON.stringify([avant, apres, rep]) + r.pb); });
   // « TOUT ARRÊTER » pendant chaque étape : la requête en vol finit, plus AUCUNE autre ; puis « Reprendre » ⇒ la série finit.
   for (const e of [...ETAPES, 'attente']) await cas(`R1 « Tout arrêter » · ${e}`, async (nom) => {
     const m = monde(); let f0 = null, apres = -1, repris = false, zero = null;

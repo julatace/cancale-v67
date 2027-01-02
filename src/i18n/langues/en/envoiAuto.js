@@ -2,7 +2,7 @@
 export default {
   "eva.titre": "Automatic sending",
   "eva.eteint": "Off",
-  "eva.eteintAide": "Writes to your recent favourites with your message",
+  "eva.eteintAide": "Writes alone, with your message",
   "eva.lecture": "Reading this account…",
   "eva.passu": "Setting not read: try again.",
   "eva.regle": "Your message goes to your recent favourites: at most {h} an hour, {j} a day",
