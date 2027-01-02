@@ -755,6 +755,10 @@ body { -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; 
 [data-apercu] [data-apercu-floute]:not(#_):not(#_) { filter: blur(7px) saturate(.7) !important; opacity: .45 !important; -webkit-user-select: none !important; user-select: none !important; pointer-events: none !important; }
 /* (21 déc., Julien : « tout sera flouté ») Les nombres des barres de navigation (« Ventes 3 ») et des pastilles de l'en-tête
    (« 2 » messages) sont des données : cachés en aperçu. */
+/* (2 janv.) la pastille rouge des onglets (24 déc.) et son texte lu à voix haute : un nombre réel, caché comme l'ancienne pastille ; abonnement fini : sur tous les écrans */
+body:is([data-vrm-apercu], [data-vrm-sans-abo]) .vrm-nav-nouveaux:not(#_):not(#_), body:is([data-vrm-apercu], [data-vrm-sans-abo]) .vrm-nav-nouveaux + .vrm-sr-seul:not(#_):not(#_), body[data-vrm-sans-abo] .n-pastille:not(#_):not(#_) { visibility: hidden !important; }
+/* (2 janv.) une couche ouverte par-dessus l'écran (src/abonnement/couchesApercu.js) est floutée : la carte passe devant, sinon le flou resterait sans explication */
+body[data-vrm-apercu-couche] [data-offres-vitrine][data-proposer-offre].po-flottante { z-index: 32000; }
 body[data-vrm-apercu] .n-pastille:not(#_):not(#_), body[data-vrm-apercu] .n-onglets .n-lu-seul:not(#_):not(#_) { visibility: hidden !important; }
 .vrm-apercu-carte { position: fixed; left: 50%; bottom: calc(24px + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); z-index: 900; box-sizing: border-box; width: min(440px, calc(100vw - 32px)); padding: var(--d-e-5) var(--d-e-5) var(--d-e-4); border-radius: var(--d-r-carte); background: color-mix(in srgb, var(--d-carte) 84%, transparent); -webkit-backdrop-filter: blur(24px) saturate(180%); backdrop-filter: blur(24px) saturate(180%); box-shadow: var(--d-ombre-flottant); text-align: center; color: var(--d-encre); }
 .vrm-apercu-titre { font-size: var(--d-t-17); font-weight: 700; letter-spacing: -0.012em; line-height: 1.3; }
