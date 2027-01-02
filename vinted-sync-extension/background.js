@@ -54379,8 +54379,16 @@ async function gestionLire(msg, sender) {
   }
   if (msg.quoi === 'stats') {
     // <un-compte-regle> « Tous tes comptes » (`cg`) n'est plus lu ici : il est dans VRM seul (1er janv. 2027).
+    // (2 janv. 2027 — Julien : « que les données de l'extension soient que pour le compte là précis ») les lignes du compte de L'ONGLET seul,
+    //    retirées ICI, avant de partir au panneau (GESTION_DELTAS.statsDuCompte, src/gestionExt/deltas.js) ; compte pas su ⇒ rien, et c'est dit.
+    const o = ongletCarte(sender), pf = o ? plateformeDe(o.url) : '', site = { vinted: 'Vinted', ebay: 'eBay', leboncoin: 'Leboncoin', vestiaire: 'Vestiaire' }[pf] || '';
+    const c = pf === 'vinted' ? await compteVintedDeLOnglet(sender).catch(() => null) : null;
+    if (!site || (pf === 'vinted' && !c)) return { ok: true, at: null, s: null, inconnu: true };
+    let login = c ? await loginVu(c.uid).catch(() => '') : '';
+    if (c && !login) { const a = await sbGet(`vinted_accounts?vinted_user_id=eq.${c.uid}&select=login`).catch(() => null); login = String((a && a[0] && a[0].login) || ''); }
+    const noms = c ? [login, c.uid].filter(Boolean) : [];
     const r = await sbGet('app_data?id=eq.vrm_gestion&select=at:data->at,s:data->s');
-    return r === null ? { ok: false, code: 'lecture' } : { ok: true, at: r[0] ? r[0].at : null, s: r[0] ? r[0].s || null : null };
+    return r === null ? { ok: false, code: 'lecture' } : { ok: true, at: r[0] ? r[0].at : null, noms, s: r[0] && r[0].s ? GESTION_DELTAS.statsDuCompte(r[0].s, { site, noms }) : null };
   }
   // (27 déc.) + le porte-monnaie LU de chaque compte (scalaires, jamais `data` entier) : « En attente » et « Disponible », comme dans l'app.
   // <un-compte-regle> le porte-monnaie du compte de L'ONGLET seul (filtré AVANT la lecture) ; pas su ⇒ aucun (« — »).
@@ -54418,6 +54426,7 @@ var GESTION_DELTAS = (() => {
     REGLAGES_EXT: () => REGLAGES_EXT,
     gestesARependre: () => gestesARependre,
     ligneAvecGeste: () => ligneAvecGeste,
+    statsDuCompte: () => statsDuCompte,
     superposerDeltas: () => superposerDeltas
   });
   var LIGNE_EXT = "vrm_gestion_ext";
@@ -54446,6 +54455,28 @@ var GESTION_DELTAS = (() => {
       }
     }
     return { cles, at };
+  }
+  function statsDuCompte(s, cible) {
+    if (!s || !Array.isArray(s.v) || !s.d || !cible || !cible.site) return null;
+    const noms = (cible.noms || []).map(String).filter(Boolean), vinted = cible.site === "Vinted";
+    if (vinted && !noms.length) return null;
+    const iS = (s.d.site || []).indexOf(cible.site), aLui = (c) => !vinted || noms.includes(String(c || ""));
+    const v = iS < 0 ? [] : s.v.filter((t) => t[2] === iS && aLui((s.d.cpt || [])[t[3]])).map((t) => {
+      const x = t.slice();
+      x[2] = 0;
+      x[3] = 0;
+      return x;
+    });
+    const rj = {};
+    for (const [k, J] of Object.entries(objet(s.rj))) {
+      const i = k.indexOf("|");
+      if (k.slice(0, i) === cible.site && aLui(k.slice(i + 1))) for (const [j, x] of Object.entries(objet(J))) {
+        const y = rj[j] || (rj[j] = [0, 0]);
+        y[0] += Number(x[0]) || 0;
+        y[1] += Number(x[1]) || 0;
+      }
+    }
+    return { d: { ...s.d, site: [cible.site], cpt: [vinted ? noms[0] : ""] }, v, coupe: s.coupe || 0, top: (Array.isArray(s.top) ? s.top : []).filter((t) => t[5] === cible.site && (!vinted || t[7] != null && aLui(t[7]))), pts: null, stock: null, tr: null, env: null, off: null, rj: s.rj ? rj : null, seul: { site: cible.site, nom: vinted ? noms[0] : "" } };
   }
   var superposerDeltas = (main, ext) => ({ ...objet(main), ...gestesARependre(main, ext).cles });
   function ligneAvecGeste(ext, { declare = null, annuler = null, reglage = null, lu = 0, maintenant = Date.now() } = {}) {

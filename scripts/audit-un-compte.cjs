@@ -121,7 +121,7 @@ const ACTIONS = [['etat'], ['carteListes', { tous: true }], ['carteAchats'], ['s
   ['commeBleamLire'], ['offreCarte'], ['noteAcheteur'], ['prixMiniCarte'], ['vcSupprEtat'], ['lundiLu'], ['observation'], ['accueilVu'], ['capteReglage'], ['reglagesFavoris']];
 // Ce que Julien doit encore confirmer (montré, dit) : la tuile « Tous tes comptes » (Gestion → `cg`), les chiffres de SA compta (URSSAF : une
 // personne, tous comptes) — retirés du contrôle, et nommés dans le rapport.
-const aConfirmer = (k, r) => { if (k !== 'gestionLire' || !r || typeof r !== 'object') return r; const c = JSON.parse(JSON.stringify(r)); for (const x of ['cg', 'main', 'pub', 'ext', 's']) if (c.d && x in c.d) delete c.d[x]; for (const x of ['cg', 'main', 'pub', 'ext', 's']) delete c[x]; return c; };
+const aConfirmer = (k, r) => { if (k !== 'gestionLire' || !r || typeof r !== 'object') return r; const c = JSON.parse(JSON.stringify(r)); for (const x of ['cg', 'main', 'pub', 'ext']) if (c.d && x in c.d) delete c.d[x]; for (const x of ['cg', 'main', 'pub', 'ext']) delete c[x]; return c; };
 
 (async () => {
   console.log('U — les réponses du fond, onglet sur B (shop_beta)');
@@ -183,6 +183,15 @@ const aConfirmer = (k, r) => { if (k !== 'gestionLire' || !r || typeof r !== 'ob
     x = new Function('action', `const U = { serieVoix: () => null }, T = (k) => k, hm = String;\n${VP.slice(i, j)}\nreturn etatDe(null, { plateforme: 'vinted', site: { id: '${B}' } });`)(store().vrmActionEnCours);
   } catch (e) { x = String(e && e.message); }
   dit(x === null, 'P1 la pastille ne dit pas le geste en cours d’un AUTRE compte (A baisse ses prix)', x);
+  // (2 janv. 2027 — « 109 000 € » dans les Statistiques du panneau) trois comptes publiés ensemble : le fond n'en donne qu'UN, au centime.
+  console.log('S — les Statistiques du panneau : un seul compte');
+  { const B3 = require('./bancs/_gestion-donnees.cjs').base('gros', { maintenant: Date.parse('2026-12-26T17:00:00Z') }), g = B3.ventes.filter((v) => v.compte === 'so_vintage'), c = (L) => L.reduce((t, v) => t + Math.round(v.prix * 100), 0);
+    const R = require('esbuild').buildSync({ entryPoints: [require('path').join(__dirname, '..', 'src/gestionExt/deltas.js')], bundle: true, write: false, format: 'cjs' }).outputFiles[0].text, X = { exports: {} }; new Function('module', 'exports', R)(X, X.exports);
+    const m = monde(B), D = m.f.ctx.GESTION_DELTAS || X.exports, s1 = D.statsDuCompte(B3.s, { site: 'Vinted', noms: ['so_vintage', '9'] }), recu = Object.values(s1.rj).reduce((t, x) => t + x[0], 0), fin = g.filter((v) => v.verse && !v.sansDate);
+    dit(s1.v.length === g.length && s1.v.reduce((t, x) => t + x[1], 0) === c(g) && g.length < B3.ventes.length, `S1 ${g.length} ventes sur ${B3.ventes.length}, ${c(g) / 100} € (pas ${c(B3.ventes) / 100} €)`, [s1.v.length, g.length]);
+    dit(recu === c(fin), 'S2 le reçu de ce compte, au centime', [recu, c(fin)]);
+    dit(!/shop_sophie|atelier_sophie/.test(JSON.stringify(s1)) && s1.pts == null && s1.off == null, 'S3 aucun autre compte nommé, rien de commun à tous'); dit(s1.top.length > 0 && s1.top.every((t) => t[7] === 'so_vintage'), 'S4 ses meilleures ventes seulement');
+    dit(D.statsDuCompte(B3.s, { site: 'Vinted', noms: [] }) === null, 'S5 compte pas su ⇒ rien'); }
   console.log(`\n${ko ? '❌' : '✅'} un compte au panneau : ${ok} vert(s), ${ko} rouge(s)`);
   process.exit(ko ? 1 : 0);
 })().catch((e) => { console.error(e); process.exit(1); });

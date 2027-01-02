@@ -2,6 +2,13 @@
 (() => {
   const U = globalThis.VRM_UI; if (!U || !U.MOTS || U.MOTS.ge_lecture) return;
   const L = ['fr', 'en', 'es', 'it', 'de'], M = {
+    ge_ce_compte: ['Seulement ce compte : {c}', 'This account only: {c}', 'Solo esta cuenta: {c}', 'Solo questo account: {c}', 'Nur dieses Konto: {c}'],
+    ge_portee_compta: ['Tous tes comptes : une seule déclaration pour toi', 'All your accounts: a single declaration for you', 'Todas tus cuentas: una sola declaración para ti', 'Tutti i tuoi account: una sola dichiarazione per te', 'Alle deine Konten: eine einzige Meldung für dich'],
+    ge_vendu_ici: ['Vendu, ce compte', 'Sold, this account', 'Vendido, esta cuenta', 'Venduto, questo account', 'Verkauft, dieses Konto'],
+    ge_brut_sur: ['{n} ventes sur {m} ont leur prix d’achat', '{n} of {m} sales have their purchase price', '{n} de {m} ventas tienen su precio de compra', '{n} vendite su {m} hanno il prezzo d’acquisto', '{n} von {m} Verkäufen mit Einkaufspreis'],
+    ge_brut_mois: ['Bénéfice brut par mois', 'Gross profit per month', 'Beneficio bruto por mes', 'Guadagno lordo per mese', 'Bruttogewinn pro Monat'],
+    ge_se_remplit: ['Chaque case se remplit avec tes ventes.', 'Each box fills up with your sales.', 'Cada casilla se llena con tus ventas.', 'Ogni riquadro si riempie con le tue vendite.', 'Jedes Feld füllt sich mit deinen Verkäufen.'],
+    ge_compte_inconnu: ['Ouvre ton compte sur ce site, puis relis.', 'Open your account on this site, then read again.', 'Abre tu cuenta en este sitio y vuelve a leer.', 'Apri il tuo account su questo sito, poi rileggi.', 'Öffne dein Konto auf dieser Seite und lies neu.'],
     ge_portee: ['Tous tes comptes VRM', 'All your VRM accounts', 'Todas tus cuentas VRM', 'Tutti i tuoi account VRM', 'Alle deine VRM-Konten'],
     ge_tous_vrm: ['Tous tes comptes dans VRM', 'All your accounts in VRM', 'Todas tus cuentas en VRM', 'Tutti i tuoi account in VRM', 'Alle deine Konten in VRM'],
     ge_pourquoi: ['Pourquoi ?', 'Why?', '¿Por qué?', 'Perché?', 'Warum?'],

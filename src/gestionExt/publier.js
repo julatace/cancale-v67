@@ -3,6 +3,7 @@
 //  Appelé par l'écran Ventes quand SES lignes sont complètes (les mêmes gardes que `vinted_urssaf_mois`). Une écriture au plus toutes les
 //  10 minutes, seulement si le contenu a changé : une ligne à part, jamais `main`.
 // ════════════════════════════════════════════════════════════════════════════
+import { jourVente } from '../ventesJours.js';
 import { publicationMois, statsPubliees, LIGNE_GESTION } from './publication.js';
 import { articlesDuVendu } from '../graphes/calculs.js';
 import { lignesDuReleve } from '../lignesReleve.js';
@@ -21,6 +22,11 @@ let minuteur = null, derniere = 0, empreinte = '', enVol = false;
 const lireLocal = (k) => { try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch (_) { return null; } };
 const hacher = (t) => { let h = 5381; for (let i = 0; i < t.length; i++) h = ((h * 33) ^ t.charCodeAt(i)) >>> 0; return h.toString(36) + '.' + t.length; };
 
+// (2 janv. 2027) LE REÇU DE CHAQUE COMPTE, au jour du versement : les lignes mêmes de la compta (`ventesDeclarables`), rangées par compte.
+export function recusParCompte(lignes, compteDe) {
+  const m = {}; for (const l of lignes) { if (!l || l.eur == null || !l.ts && !l.ym) continue; const k = (l.plateforme || '') + '|' + String(compteDe(l) || ''), j = l.ts ? jourVente(l.ts) : l.ym; if (!j) continue; const o = m[k] || (m[k] = {}), x = o[j] || (o[j] = [0, 0]); x[0] += Math.round(l.eur * 100); x[1] += 1; }
+  return m;
+}
 // Le détail et les statistiques, à partir de ce que l'écran Ventes a déjà calculé. Pur, sauf la lecture des points relais (cet appareil).
 export function construire({ lignes, vendus, releve, compteDe, extras, table, choixCat, outils, pc, fe, pays, stock, points, transp, envoi, offres, annee }) {
   const m = publicationMois({ lignes, releve, compteDe, depuis: `${annee - 1}-01` }); if (!m) return null;
@@ -31,7 +37,8 @@ export function construire({ lignes, vendus, releve, compteDe, extras, table, ch
     const photoDe = (tx) => { const t = extras.txn ? extras.txn[tx] : null, it = t && t.item ? items[t.item] : null; return it && /^https:/.test(it.photo || '') ? it.photo : ''; };
     const V = vendus.filter((l) => l && Number.isFinite(l.ts) && l.eur != null), P = articlesDuVendu(V, A, extras, outils.dateMiseEnLigneMs);
     const L = P.length === V.length ? V.map((l, i) => { const r = R.get(l.plateforme + '|' + l.tx), f = l.tx ? famDe(l.plateforme, l.tx) : ''; return { ...P[i], ...l, cat: (f && f.famille) || '', achat: r ? r[5] : null, frais: r ? r[6] : null, ...lusSur(P[i].item), acheteur: l.plateforme === 'Vinted' && extras.txn && extras.txn[l.tx] ? extras.txn[l.tx].acheteur || '' : '' }; }) : null;
-    s = statsPubliees({ L, points, stock, transp, envoi, offres, top: releve.filter((r) => r[4] != null).map((r) => [r[3], Math.round(r[4] * 100), String(r[7] || ''), String(r[8] || ''), beneficeReleve(r) == null ? null : Math.round(beneficeReleve(r) * 100), r[0], r[0] === 'Vinted' ? photoDe(String(r[2])) : '']) });
+    const cptDe = new Map(V.map((l) => [l.plateforme + '|' + l.tx, String(l.compte || '')]));
+    s = statsPubliees({ L, recus: recusParCompte(lignes, compteDe), points, stock, transp, envoi, offres, top: releve.filter((r) => r[4] != null).map((r) => [r[3], Math.round(r[4] * 100), String(r[7] || ''), String(r[8] || ''), beneficeReleve(r) == null ? null : Math.round(beneficeReleve(r) * 100), r[0], r[0] === 'Vinted' ? photoDe(String(r[2])) : '', cptDe.get(r[0] + '|' + String(r[2]).replace(/^\w+:/, '')) || '']) });
   }
   return { v: 1, pays, pc, fe: fe || null, m, s };
 }
