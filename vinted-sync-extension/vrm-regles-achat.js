@@ -110,7 +110,7 @@ var __vrmReglesAchat = (() => {
   }
 
   // src/ebay/argentDevise.js
-  var RAISON = Object.freeze({ deviseCompte: "devise-compte", montant: "montant-recu", frais: "frais", rembourse: "rembourse-partiel", pasDatee: "pas-datee" });
+  var RAISON = Object.freeze({ deviseCompte: "devise-compte", montant: "montant-recu", frais: "frais", pasSur: "montant pas sûr", rembourse: "rembourse-partiel", pasDatee: "pas-datee" });
   var lu = (m) => m && typeof m === "object" && m.value != null && String(m.value).trim() !== "" && isFinite(Number(m.value)) ? m : null;
   var centimes2 = (m) => Math.round(Number(m.value) * 100);
   function recuEbayEn(o, devise) {
@@ -141,6 +141,7 @@ var __vrmReglesAchat = (() => {
           portC = p;
         }
       }
+      if (ecart > 2) return { montant: null, devise: dev, raison: RAISON.pasSur };
     }
     const nC = dC - portC - taxeC - (net ? 0 : fC);
     return { montant: nC / 100, devise: dev, raison: "", brut: (nC + fC) / 100, ...portC ? { portRetire: portC / 100 } : {}, ...taxeC ? { taxeRetiree: taxeC / 100 } : {}, ...net ? { fraisDejaRetires: true } : {} };

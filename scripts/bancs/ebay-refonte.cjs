@@ -176,7 +176,7 @@ const formes = (pg) => pg.evaluate(() => {
   const boutons = [...racine.querySelectorAll('button, a[role="button"], [role="radio"], [role="tab"]')].filter(vis);
   const PERMIS = /\b(sb-btn-plein|sb-touche|sb-rond|sb-lien)\b/;
   // Une rangée, une case ou une tuile entière qui se touche (§7) : les rangées de liste, les cases, les vignettes, les choix (tuiles).
-  const ENTIER = /\b(n-v3-ligne|n-v3-ligne-corps|vrm-esc-case|n-inventaire-case|n-v4-ph|n-v3-pilule|n-v3-capsule-choix|n-v3-compteur|n-v4-case|n-v4a-|ebv-|vrm-eb|ebr-|ebe-|ebt-|eba-|ebc-|n-segmente|n-ligne|n-rangee|n-v4-|vrm-ebay|vrm-plat|vrm-av|vrm-lbc|n-champ|n-interrupteur|n-bouton|vrm-market|vrm-ln|vrm-fu|vrm-a-|vrm-ui-afaire|vrm-ios-rangee|n-switch|vrm-ios-switch)/;
+  const ENTIER = /\b(n-v3-ligne|n-v3-ligne-corps|vrm-esc-case|n-inventaire-case|n-v4-ph|n-v3-pilule|n-v3-capsule-choix|n-v3-compteur|n-v4-case|n-v4a-|ebv-|vrm-eb|ebr-|ebe-|ebt-|eba-|ebc-|eimp-entree|n-segmente|n-ligne|n-rangee|n-v4-|vrm-ebay|vrm-plat|vrm-av|vrm-lbc|n-champ|n-interrupteur|n-bouton|vrm-market|vrm-ln|vrm-fu|vrm-a-|vrm-ui-afaire|vrm-ios-rangee|n-switch|vrm-ios-switch)/;
   const capsules = [], hors = [], blancs = [];
   for (const b of boutons) {
     const r = b.getBoundingClientRect(), st = getComputedStyle(b);

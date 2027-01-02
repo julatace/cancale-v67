@@ -155,11 +155,11 @@ async function verifier(SRC, NOUV, BR) {
   }
   // B
   const sc = sansCommentaires(BR.compta);
-  dit(/retoursBloc=\{<>\{!baseKO \? blocLitigesSites\('vente', siteDeLEspace\(\) \|\| siteColis, 'retours'\)/.test(sc), 'B Ventes · Retours et litiges : le côté vente du site montré');
+  dit(/retoursBloc=\{!baseKO \? retoursAssemblesVentes\(siteDeLEspace\(\) \|\| siteColis, retoursRangsN\) : null\}/.test(sc) && /litigesSiteSens\(s, 'vente'\)/.test(sc), 'B Ventes · Retours et litiges : le côté vente du site montré');
   dit(BR.ventes.includes("{retoursBloc}</div> : null}</div><DonneesDu"), 'B le côté litiges (et les colis retour) DANS `vv-tete` : jamais caché par la section des colis sous une case de liste');
   dit(/const site = siteDeLEspace\(\) \|\| 'vinted', lu = (?:retoursPrets \? )?litigesSiteSens\(site, 'achat'\)/.test(sc) && !/litigesSiteSens\('(achat|vente)'/.test(sc), 'B litigesSiteSens(site, sens) : jamais le sens à la place du site (le nombre de l’onglet Retours était 0)');
   dit(/retoursLitiges=\{baseKO \? null : retoursLitigesAchats\}/.test(sc) && /return \{ fiches: r \? r\.fiches : \[\], cartes: v \? cartesDuCompte\(retoursAchatVus\.cartes\)/.test(sc), 'B Achats · Retours : le côté achat (Vinted et Kops)');
-  dit(/onBordereau=\{sens === 'achat' \? \(c\) => imprimerRetourAchat\(c\)/.test(sc), 'B « Bordereau de retour » = le chemin des bordereaux de retour (tamponné RETOUR)');
+  dit(/gestes: \{[^\n]*imprimer: imprimerRetourAchat,/.test(sc), 'B « Bordereau de retour » = le chemin des bordereaux de retour (tamponné RETOUR)');
   dit(/useNouveautes\('litiges_ebay_vente'/.test(sansCommentaires(BR.ebay)) && /MarqueNouveau genre="litiges_ebay_vente"/.test(BR.ebay), 'B eBay · Retours pose le genre « Nouveau »');
   const cles = [...new Set((BR.composant.match(/tr\(\s*['`]lsi\.[^'`$]+/g) || []).map((x) => x.replace(/^tr\(\s*['`]/, '')))];
   const clesFixes = cles.filter((k) => !k.endsWith('.'));
@@ -176,7 +176,7 @@ async function verifier(SRC, NOUV, BR) {
 (async () => {
   const SRC = lire('src/litiges/litigesSite.js');
   const NOUV = lire('src/vu/nouveaute.js');
-  const BR = { ventes: lire('src/natif/ecrans/Ventes.jsx'), compta: lire('src/ecrans/Comptabilite.jsx'), ebay: lire('src/ebayGestion.jsx'), composant: lire('src/litiges/LitigesSite.jsx') };
+  const BR = { ventes: lire('src/natif/ecrans/Ventes.jsx'), compta: lire('src/ecrans/Comptabilite.jsx'), ebay: lire('src/ebayGestion.jsx'), composant: lire('src/litiges/LitigesSite.jsx') + lire('src/ventes/RetoursAssembles.jsx') };
   const ko = await verifier(SRC, NOUV, BR);
   if (!PROUVE) { console.log(ko ? `\n❌ audit-litiges-sites : ${ko} contrôle(s) rouge(s)` : '\n✅ audit-litiges-sites : tout est vert'); process.exit(ko ? 1 : 0); }
   if (ko) { console.log(`❌ --prouve : l'audit est déjà rouge (${ko}) sur le code tel quel`); process.exit(1); }

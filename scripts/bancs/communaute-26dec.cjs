@@ -2,7 +2,7 @@
 //  BANC : LA COMMUNAUTÉ DU 26 DÉC. — classement par catégorie, carte au hasard, étape d'arrivée, lien de groupe, porte-monnaie
 //    npx vite --port 5317 &  puis  BANC_PORT=5317 node scripts/bancs/communaute-26dec.cjs     (serveur de développement)
 //    ou, après `npm run build` :  node scripts/bancs/communaute-26dec.cjs                       (dist/)
-//    CAPTURES=dossier · SCENES=carte,classement,groupes,etape,reglage,argent · FORMATS=1440s,1280s,1440c,390s
+//    CAPTURES=dossier · SCENES=carte,classement,podium,groupes,etape,reglage,argent · FORMATS=1440s,1280s,1440c,390s
 //  Serveur INVENTÉ (pseudos, villes, montants, photos dessinées) ; réseau fermé ; rien n'est écrit nulle part.
 // ════════════════════════════════════════════════════════════════════════════
 'use strict';
@@ -13,10 +13,10 @@ const RACINE = path.join(__dirname, '..', '..');
 const { chromium } = require(path.join(RACINE, 'node_modules', 'playwright'));
 const { fixtureCarte } = require('./_carte-fond.cjs');
 let FIX = null;
-const DIST = path.join(RACINE, 'dist'), CAPTURES = process.env.CAPTURES || '';
+const DIST = process.env.BANC_DIST || path.join(RACINE, 'dist'), CAPTURES = process.env.CAPTURES || '';
 const VITE = Number(process.env.BANC_PORT) || 0;
 const veut = (v, d) => String(process.env[v] || d).split(',').map((x) => x.trim()).filter(Boolean);
-const SCENES = veut('SCENES', 'carte,classement,groupes,annuaire,etape,lien,reglage,argent'), FORMATS = veut('FORMATS', '1440s,1280s,1440c,390s');
+const SCENES = veut('SCENES', 'carte,classement,podium,groupes,annuaire,etape,lien,reglage,argent'), FORMATS = veut('FORMATS', '1440s,1280s,1440c,390s');
 const NOUV = [...fs.readFileSync(path.join(RACINE, 'src/nouveautes.js'), 'utf8').matchAll(/\bid: '([a-z0-9-]+)'/g)].map((m) => m[1]);   // déjà vues : l'île « Nouveau » ne couvre pas les captures
 let PORT = VITE, ok = 0, ko = 0;
 const dit = (c, m, d) => { if (c) ok++; else ko++; console.log((c ? '  ✅ ' : '  ❌ ') + m + (d !== undefined && !c ? ' — ' + String(d).slice(0, 260) : '')); };
@@ -37,7 +37,9 @@ function serveur(o) {
   const etat = { moi: o.moi !== false, inscrit: o.inscrit !== false, partage: o.partage !== false, cree: false, appels: [] };
   const profils = () => PROFILS.filter((p) => etat.moi || !p.moi);
   const valeurs = { vendu: [3120, 8450.5, 6210, 5104.2, 3920, 2980, 2511, 2210, 1804, 1320, 990, null], panier_vente: [41.5, 96.4, 81, 77.2, 64, 58, 49.9, 44, 38, 32, 29, null], depense: [1480, 4310, 3890, 2904, 2210, 1980, 1511, 1210, 904, 720, 410, 0], panier_achat: [22, 61.4, 52, 47, 38, 34, 31, 27, 19, 17, 14, null], achats: [66, 141, 122, 98, 71, 62, 54, 41, 33, 28, 19, 4], ventes: [74, 188, 161, 140, 96, 71, 60, 52, 44, 31, 18, 6] };
-  const lignes = (cle) => { const l = profils().filter((p) => !p.moi || etat.inscrit).map((p) => ({ pid: p.pid, pseudo: p.pseudo, ville: p.ville, pays: 'FR', avatar: p.avatar, moi: p.moi, valeur: valeurs[cle][NOMS.indexOf(p.pseudo)], manque: cle === 'vendu' && p.pseudo === 'miko_shop' ? 3 : 0 }));
+  // (1er janv. 2027) `o.ventes` : { pseudo: nombre } — un petit classement choisi, rangs comme `rank()` en SQL (ex æquo : 1, 1, 3).
+  const peu = () => { const l = PROFILS.filter((p) => p.pseudo in o.ventes).map((p) => ({ pid: p.pid, pseudo: p.pseudo, ville: p.ville, pays: 'FR', avatar: p.avatar, moi: p.moi, valeur: o.ventes[p.pseudo], manque: 0 })).sort((a, b) => b.valeur - a.valeur); return l.map((x) => ({ ...x, rang: 1 + l.filter((y) => y.valeur > x.valeur).length })); };
+  const lignes = (cle) => { if (o.ventes) return peu(); const l = profils().filter((p) => !p.moi || etat.inscrit).map((p) => ({ pid: p.pid, pseudo: p.pseudo, ville: p.ville, pays: 'FR', avatar: p.avatar, moi: p.moi, valeur: valeurs[cle][NOMS.indexOf(p.pseudo)], manque: cle === 'vendu' && p.pseudo === 'miko_shop' ? 3 : 0 }));
     l.sort((a, b) => (b.valeur ?? -1) - (a.valeur ?? -1)); let r = 0; return l.map((x) => ({ ...x, rang: x.valeur === null ? null : ++r })); };
   const G = { id: G1, nom: 'Atelier du banc', code: CODE_GROUPE, description: 'Quatre semaines pour vendre régulièrement.', visibilite: 'invitation', regles: 'Respect. Un bilan par semaine.', plafond: 5000, membres: 24, attente: 2, coachs: 1, partagent: 17, silencieux: 7, role: 'proprietaire', createur_moi: true, cree_le: '2026-12-01T00:00:00Z' };
   const repondre = (c) => {
@@ -194,6 +196,33 @@ const SCENE = {
         const y = await lire(pg, () => { const b = document.querySelector('[data-pm-moi]').getBoundingClientRect(); return b.top >= -1 && b.bottom <= innerHeight + 1; }); dit(y, `${f} : ma place reste visible en bas du tableau`); }
     });
     await ctx.close();
+  },
+  // (1er janv. 2027, Julien : « une liste avec un podium, avec une petite médaille de numéro 1, 2, 3 ») Zéro, un, deux vendeurs, ex æquo.
+  async podium(nav, f) {
+    const CAS = [
+      ['zéro vente', { banc_moi: 0, 'atelier.nord': 0 }, [], 0],
+      ['un seul', { 'atelier.nord': 7, banc_moi: 0 }, [1], 0],
+      ['deux', { 'atelier.nord': 7, banc_moi: 4 }, [1, 2], 0],
+      ['ex æquo en tête', { 'atelier.nord': 7, lea_revend: 7, banc_moi: 4, miko_shop: 1 }, [1, 1, 3], 0],
+      ['ex æquo à la 3e place', { 'atelier.nord': 9, lea_revend: 7, banc_moi: 4, miko_shop: 4, nina: 1 }, [1, 2, 3], 1],
+    ];
+    for (const [nom, ventes, rangs, enListe] of CAS) {
+      const { ctx, pg, erreurs, tel } = await ouvrir(nav, f, { serv: { ventes } });
+      await essaie(`${f} podium ${nom}`, async () => {
+        await attend(pg, '[data-cm-vue="classement"]'); await pg.click('[data-cm-vue="classement"]'); await attend(pg, '[data-cr-critere="ventes"]'); await pg.waitForTimeout(700);
+        await vue(pg, `podium-${nom.replace(/\W+/g, '-')}-${f}`, { entier: tel });
+        const e = await lire(pg, () => { const R = (x) => x.getBoundingClientRect(); const m = [...document.querySelectorAll('.cr-marche')];
+          return { rangs: m.map((x) => Number(x.getAttribute('data-cm-podium'))), med: m.map((x) => Number((x.querySelector('[data-cr-medaille]') || { getAttribute: () => 0 }).getAttribute('data-cr-medaille'))),
+            noms: m.map((x) => (x.querySelector('[data-cr-medaille]') || { getAttribute: () => '' }).getAttribute('aria-label')), h: m.map((x) => Math.round(R(x.querySelector('.cr-socle')).height)), bas: new Set(m.map((x) => Math.round(R(x).bottom))).size,
+            liste: document.querySelectorAll('.cr-ligne [data-cr-medaille]').length, lignes: document.querySelectorAll('.cr-ligne').length, couvre: m.some((x) => { const a = R(x.querySelector('[data-cr-medaille]')), b = R(x.querySelector('.cr-nom')); return a.bottom > b.top + 1; }), deborde: document.documentElement.scrollWidth - innerWidth }; });
+        dit(JSON.stringify(e.rangs) === JSON.stringify(rangs) && JSON.stringify(e.med) === JSON.stringify(rangs), `${f} ${nom} : marches et médailles = les rangs ${JSON.stringify(rangs)}`, JSON.stringify(e));
+        dit(e.liste === enListe && e.rangs.length + e.lignes === Object.keys(ventes).length, `${f} ${nom} : personne en double ni perdu, ${enListe} médaille(s) dans la liste`, JSON.stringify(e));
+        dit(e.h.every((h, i) => i === 0 || (e.rangs[i] === e.rangs[i - 1] ? h === e.h[i - 1] : h < e.h[i - 1])) && e.bas <= 1, `${f} ${nom} : même rang, même hauteur ; le bas est commun`, JSON.stringify(e.h));
+        dit(e.noms.every((x) => x && x.length > 5) && !e.couvre && e.deborde <= 1, `${f} ${nom} : chaque médaille se dit, n'écrit sur aucun nom, rien ne déborde`, JSON.stringify(e.noms));
+        dit(!erreurs.length, `${f} ${nom} : aucune erreur`, erreurs[0]);
+      });
+      await ctx.close();
+    }
   },
   async groupes(nav, f) {
     const { ctx, pg, erreurs, S, tel } = await ouvrir(nav, f, { serv: { sansGroupe: true } });

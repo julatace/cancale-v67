@@ -121,6 +121,7 @@ export default {
   "ea.ebay.preteManque": "Bozza eBay pronta · da completare: {l}",
   "ea.ebay.refus.prix": "Aggiungi il prezzo di vendita: non è partito nulla",
   "ea.ebay.refus.numero": "Un N. con lettere non è uno SKU eBay: non è partito nulla",
+  "ea.ebay.refus.filigrane": "Filigrana non applicata: niente inviato",
   "ea.ebay.refus.photosPasLues": "Foto non lette: non è partito nulla, riprova",
   "ea.ebay.refus.aucunePhoto": "Nessuna foto per questo articolo: non è partito nulla",
   "ea.ebay.refus.photoRefusee": "eBay non ha accettato una foto: nessuna bozza salvata",

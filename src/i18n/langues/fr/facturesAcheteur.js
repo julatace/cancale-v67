@@ -117,6 +117,11 @@ export default {
   "fa.attente.geste": "Ouvre « Mes ventes » sur Vinted, sur chaque compte.",
   // (30 nov., lot facture-acheteur-pro-bouton)
   "fa.revoir": "Revoir",
+  "fa.retour": "Bon de retour",
+  "fa.retour.instant": "Un instant…",
+  "fa.retour.illisible": "Le bon de retour n’a pas pu être lu : réessaie dans un instant.",
+  "fa.retour.ilManque": "Bon de retour : il manque {quoi} (Argent → Factures → Ma facture).",
+  "fa.retour.ko": "Le bon de retour n’a pas pu être préparé : réessaie.",
   "fa.ilManque": "Il manque : {quoi}",
   "fa.champ.nom": "ton nom",
   "fa.champ.forme": "la forme (EI, SASU…)",

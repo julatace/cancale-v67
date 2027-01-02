@@ -155,7 +155,7 @@ async function parcours(b, vp, sombre, nom) {
     dit(s.prix === '98' && s.frais === '12.6' && s.eur === '85.4', `V1 ${nom} : la vente — prix 98, frais 12,60, reçu 85,40 (aux data-*)`, JSON.stringify(s));
     dit(/Prix 98,00\s?€/.test(s.txt) && /Frais 12,60\s?€/.test(s.txt) && /85,40\s?€/.test(s.txt), `V2 ${nom} : la rangée l’écrit (prix, frais, reçu)`, s.txt);
     dit(s.benef === '—' && s.raison === 'passu' && /Bénéfice —/.test(s.txt), `V3 ${nom} : bénéfice pas su ⇒ « — » et la raison, jamais 0`, s.txt);
-    dit(/vers/i.test(s.txt) && /5 d[ée]c/i.test(s.txt), `V4 ${nom} : la date du versement lue chez eBay`, s.txt);
+    dit(/vers[ée]e? le 5 d[ée]c|vir[ée]e? le 5 d[ée]c/i.test(s.txt), `V4 ${nom} : la date du versement lue chez eBay`, s.txt);
     const sf = s.ec.find((x) => x.id === '07-22222-33333'), gb = s.ec.find((x) => x.id === '07-55555-66666');
     dit(!s.lignes.includes('07-22222-33333') && !!sf && /—/.test(sf.t), `Z1 ${nom} : frais pas rendus ⇒ écartée, « — »`, JSON.stringify(s.ec));
     dit(!!gb && /GBP/.test(gb.t), `Z2 ${nom} : la commande en livres écartée et nommée`, JSON.stringify(gb));

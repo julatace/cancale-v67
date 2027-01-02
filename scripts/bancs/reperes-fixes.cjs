@@ -146,6 +146,7 @@ function sonde(duree) {
           if (onglet !== 'ventes') { await o.pg.goto(URL(onglet), { waitUntil: 'domcontentloaded' }); await o.pg.waitForTimeout(6000); }
         }
         await o.pg.addInitScript(sonde, DUREE);
+        if (process.env.RETENUE_WEBKIT) await o.pg.addInitScript(require('./_feuilles-webkit.cjs'));   // la règle de Safari pour deux feuilles en route, jouée dans Chromium
         if (s) await s.send('Emulation.setCPUThrottlingRate', { rate: CPU });
         retenir = lent ? +(process.env.BANC_RETENUE || (profil === 'neuf-lent' ? 3000 : 2200)) : 0;   // `neuf-lent` : aucune copie, le chargeur de Vite décide seul (deux morceaux, une même feuille)
         retenues = 0;

@@ -121,6 +121,7 @@ export default {
   "ea.ebay.preteManque": "Borrador de eBay listo · por completar: {l}",
   "ea.ebay.refus.prix": "Añade tu precio de venta: no se envió nada",
   "ea.ebay.refus.numero": "Un N.º con letras no es un SKU de eBay: no se envió nada",
+  "ea.ebay.refus.filigrane": "Marca de agua sin poner: no se envió nada",
   "ea.ebay.refus.photosPasLues": "Fotos no leídas: no se envió nada, reinténtalo",
   "ea.ebay.refus.aucunePhoto": "Ninguna foto para este artículo: no se envió nada",
   "ea.ebay.refus.photoRefusee": "eBay no aceptó una foto: no se guardó ningún borrador",

@@ -1,6 +1,7 @@
 // ── src/litiges/LitigesSite.jsx — « RETOURS ET LITIGES » D'UN SITE, CÔTÉ VENTES OU CÔTÉ ACHATS (24 déc. 2026, lot litiges-sites) ──
 // Julien : « Pour les ventes ET les achats, il faut un côté litiges, à chaque fois, dans chaque plateforme » ; « pour un achat, il
 // n'y a pas forcément besoin d'un dossier de preuves ; il faut que tout soit adapté au cas ».
+// (1er janv. 2027) La LISTE est src/ventes/RetoursAssembles.jsx (ventes) et src/natif/ecrans/CasRetours.jsx (achats) ; ici, la FEUILLE d'un cas.
 // UNE liste (une rangée par identité : photo, titre, ce qui se passe · la date limite LUE, sinon « — ») ; la rangée ouvre SA feuille,
 // qui ne montre QUE les champs de SON cas (src/litiges/litigesSite.js `CHAMPS_DU_CAS`) et SES gestes :
 //   vente : la réclamation, la date limite pour répondre, le retour à recevoir, les preuves rangées, « Dossier PDF », le lien du site
@@ -11,13 +12,9 @@
 // AUCUNE RÈGLE ICI. « Nouveau » : le registre unique (src/vu/nouveaute.js), genre `litiges_{site}_{sens}` — la pastille de l'onglet
 // Ventes (ou Commandes · Retours) ou Achats de CE site.
 import React from 'react';
-import { usePublierMontrees } from './montresVentes.js';
 import { tr } from '../i18n/index.js';
 import { localeCourante } from '../i18n/index.js';
-import { Groupe, Rangee, Vignette, Feuille, Faits, Fait, Actions, TIRET } from '../natif/index.js';
-import { useNouveautes, MarqueNouveau } from '../vu/Nouveaute.jsx';
-import { genreLitige } from '../vu/nouveaute.js';
-import { itemsNouveaute } from './litigesSite.js';
+import { Vignette, Faits, Fait, Actions, TIRET } from '../natif/index.js';
 import { IconeCompte } from '../natif/RangeeArticle.jsx';
 import { gesteDansVrm, clicGeste } from '../ebay/gesteLitige.js';
 import './litiges-site.css';
@@ -28,12 +25,12 @@ const euros = (v) => { try { return Number(v).toLocaleString(localeCourante(), {
 
 // La phrase de la date limite (LUE) ou « — ».
 export const phraseLimiteSite = (f) => (f && f.limite ? tr('lsi.lim.' + (f.limite.sorte || 'agir'), { d: f.limite.texte }) : tr('lsi.lim.nonLue'));
-const libCas = (f) => tr(`lsi.cas.${f.sens}.${f.cas}`);
+export const libelleCas = (f) => tr(`lsi.cas.${f.sens}.${f.cas}`);
 // Ce que la rangée dit sous le titre : le cas, puis l'étape (achat : « À déposer », vente : l'étape du retour), puis la date.
-function sousTitre(f) {
+export function sousTitreLitige(f) {
   const etape = f.sens === 'achat' && f.cas === 'retour' ? (f.etatRetour ? tr('lit2.etape.' + f.etatRetour) : '') : f.sens === 'vente' && f.retourARecevoir && f.retourARecevoir.etape ? f.retourARecevoir.etape : '';
   const conf = f.sens === 'vente' && f.reclamation && f.reclamation.aConfirmer ? tr('lsi.aConfirmer') : '';
-  return [libCas(f), etape, conf, f.cas === 'rembourse' || !f.limite ? '' : phraseLimiteSite(f)].filter(Boolean).join(' · ');
+  return [libelleCas(f), etape, conf, f.cas === 'rembourse' || !f.limite ? '' : phraseLimiteSite(f)].filter(Boolean).join(' · ');
 }
 
 // (31 déc., v19-ventes — « il faudrait afficher le compte ») Le compte de la vente, dessiné comme sur les rangées de Ventes.
@@ -44,7 +41,7 @@ function Champs({ f }) {
   const L = [];
   for (const k of f.champs || []) {
     if (k === 'reclamation') {
-      L.push(<Fait key="rec" libelle={tr('lsi.f.reclamation')} valeur={libCas(f)} attrs={{ 'data-lsi-champ': 'reclamation' }}/>);
+      L.push(<Fait key="rec" libelle={tr('lsi.f.reclamation')} valeur={libelleCas(f)} attrs={{ 'data-lsi-champ': 'reclamation' }}/>);
       if (f.reclamation && f.reclamation.raison) L.push(<Fait key="raison" libelle={tr('lsi.f.raison')} valeur={f.reclamation.raison} attrs={{ 'data-lsi-champ': 'raison' }}/>);
     } else if (k === 'limite') {
       L.push(<Fait key="lim" libelle={tr('lsi.f.limite.' + ((f.limite && f.limite.sorte) || (f.sens === 'achat' ? 'renvoyer' : 'repondre')))} valeur={f.limite ? f.limite.texte : TIRET}
@@ -57,7 +54,7 @@ function Champs({ f }) {
       L.push(<Fait key="pr" libelle={tr('lsi.f.preuves')} valeur={p.length ? tr('lsi.preuves.n', { n, t: p.length }) : TIRET}
         detail={p.filter((x) => x.etat === 'ok').map((x) => tr('lsi.preuve.' + x.cle)).join(', ')} attrs={{ 'data-lsi-champ': 'preuves', 'data-lsi-preuves': String(n) }}/>);
     } else if (k === 'etat') {
-      L.push(<Fait key="etat" libelle={tr('lsi.f.etat')} valeur={libCas(f)} attrs={{ 'data-lsi-champ': 'etat' }}/>);
+      L.push(<Fait key="etat" libelle={tr('lsi.f.etat')} valeur={libelleCas(f)} attrs={{ 'data-lsi-champ': 'etat' }}/>);
     } else if (k === 'etatRetour') {
       L.push(<Fait key="er" libelle={tr('lsi.f.etatRetour')} valeur={f.etatRetour === 'rembourse' ? tr('lsi.etape.rembourse') : tr('lit2.etape.' + f.etatRetour)} attrs={{ 'data-lsi-champ': 'etatRetour', 'data-lsi-etape': f.etatRetour }}/>);
     } else if (k === 'bordereau') {
@@ -130,49 +127,5 @@ export function FeuilleLitige({ f, onFermer, Icon, Photo, onBordereau, onDossier
       {etatB === 'bouton' ? <p className="lsi-note" role="status" data-lsi-bord-pret="">{tr('renv.pdf.pret')}</p> : null}
       {etatD === 'passu' ? <p className="lsi-note" data-lsi-dossier-passu="">{tr('lsi.dossier.passu')}</p> : null}
     </div>
-  );
-}
-
-// `r` : `litigesDuSiteSens(...)` ; `site`, `sens` ; `onBordereau(carte)` (achat : 'ok' | 'bouton' | 'passu') ; `onDossier(carte)` (vente).
-export default function LitigesSite({ r, site, sens, Icon = null, Photo = null, onBordereau = null, onDossier = null, ouvertDefaut = true, attrs = null, laCase = '', avecCompte = false }) {
-  const [choisie, setChoisie] = React.useState(null);
-  const [ouvert, setOuvert] = React.useState(!!ouvertDefaut);
-  const genre = genreLitige(site, sens) || 'litiges';
-  const fiches = r && Array.isArray(r.fiches) ? r.fiches : null;
-  const items = React.useMemo(() => (fiches ? itemsNouveaute(fiches) : null), [fiches]);
-  useNouveautes(genre, items);
-  usePublierMontrees(sens === 'vente' && ouvert && fiches ? fiches.filter((x) => x.identite.sorte === 'transaction').map((x) => x.identite.valeur) : []);
-  if (!r || r.etat === 'encours') return null;
-  const nom = NOM_SITE[site] || site;
-  const L = fiches || [];
-  // Côté vente, le groupe des colis retour (« Retours et litiges ») est juste dessous : celui-ci dit ce qu'il porte — les réclamations.
-  // (27 déc.) Sous l'onglet « Litiges » ou « À retourner », le groupe porte le nom de SON onglet, jamais « Retours et litiges ».
-  const titre = laCase && sens !== 'vente' ? [tr('a3.retoursCourt'), nom].join(' · ') : tr(sens === 'vente' ? 'lsi.titreSite.vente' : 'lsi.titreSite', { site: nom });
-  const base = { 'data-lsi': site + ':' + sens, 'data-lsi-etat': r.etat, 'data-lsi-n': String(L.length), ...(attrs || {}) };
-  // Rien lu de CE site (aucune règle ne le lit encore, ou la lecture a raté) : une rangée le dit — jamais « aucun ».
-  if (!L.length && (r.etat === 'jamais-vu' || r.etat === 'passu')) {
-    return <Groupe titre={titre} attrs={base}>
-      <Rangee icone={Icon ? <Icon name="undo" size={22}/> : null} titre={TIRET + ' ' + tr(r.etat === 'jamais-vu' ? 'lsi.jamaisVu' : 'lsi.passu', { site: nom })} sousTitre={r.raison || ''} sousLignes={2} attrs={{ 'data-lsi-vide': r.etat }}/>
-    </Groupe>;
-  }
-  // Tout ce qu'il y avait est déjà montré par l'autre groupe de l'écran (les colis retour) : rien à redire, et surtout pas « aucun ».
-  if (!L.length && r.nDejaMontres > 0) return null;
-  if (!L.length) return <Groupe titre={titre} attrs={base}><Rangee icone={Icon ? <Icon name="check" size={22}/> : null} titre={tr('lsi.vide.' + sens)} attrs={{ 'data-lsi-vide': 'aucun' }}/></Groupe>;
-  const f = choisie ? L.find((x) => x.cle === choisie) || null : null;
-  return (
-    <>
-      <Groupe titre={titre} repli={{ ouvert, n: L.length, onBascule: () => setOuvert((v) => !v) }} attrs={base}>
-        {L.map((x) => (
-          <Rangee key={x.cle} vignette={x.photo ? <Vignette src={x.photo} alt="" taille={44}/> : null} icone={x.photo ? null : (Icon ? <Icon name={x.sens === 'achat' ? 'undo' : 'alert'} size={22}/> : null)}
-            titre={<><MarqueNouveau genre={genre} id={x.cle} t={x.t}/>{x.titre || (x.num ? 'N° ' + x.num : tr('lsi.sansTitre'))}</>} sousTitre={avecCompte && x.compte ? <><span className="lsi-sous">{sousTitre(x)}</span><CompteFiche nom={x.compte}/></> : sousTitre(x)} sousLignes={2} fin="chevron"
-            ton={x.presse ? 'ambre' : 'neutre'} onClick={() => setChoisie(x.cle)}
-            attrs={{ 'data-lsi-ligne': x.cle, 'data-lsi-cas': x.cas, 'data-lsi-id': x.identite.sorte + ':' + x.identite.valeur, 'data-lsi-limite': x.limite ? x.limite.iso.slice(0, 10) : '',
-              'data-lsi-bord': x.bordereau ? x.bordereau.etat : undefined, 'data-lsi-presse': x.presse ? '1' : undefined, 'aria-haspopup': 'dialog' }}/>
-        ))}
-      </Groupe>
-      <Feuille ouverte={!!f} onFermer={() => setChoisie(null)} titre={f ? libCas(f) : ''} detente="moitie" attrs={{ 'data-lsi-feuille-hote': f ? f.cle : '' }}>
-        {f ? <FeuilleLitige f={f} onFermer={() => setChoisie(null)} Icon={Icon} Photo={Photo} onBordereau={onBordereau} onDossier={onDossier}/> : null}
-      </Feuille>
-    </>
   );
 }

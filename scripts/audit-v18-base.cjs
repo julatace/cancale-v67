@@ -112,6 +112,19 @@ const places = (v) => v.filter((x) => (decodeURIComponent(x.url).match(/my_order
     dit(n <= 12 && dits.filter(Boolean).length === 1, 'D4 app : une minute de panne, 12 lectures au plus, dit UNE fois', { n, dits }); 
     { const avant = n; const r = await b.fetch('https://b.t/rest/v1/app_data?select=id&id=eq.__sonde__&limit=1').catch((x) => x); dit(r && r.status === 522 && n === avant + 1, 'D6 app : la question « la base répond-elle ? » part même pendant la pause (retenue, un simple 429 passait pour « hors ligne »)', { status: r && r.status, parties: n - avant }); }
     casse = false; t += 200000; await g(); dit(dits.at(-1) === false && (await g()) !== null, 'D5 app : elle repart seule');
+    // D7 (1er janv. 2027) LE TOUR DE PAROLE : base lente (chaque lecture TENUE), 12 en vol, 40 secondaires en file ; celles dont dépendent les chiffres de
+    // vente, demandées APRÈS, partent dès la première place rendue, dans leur ordre ; jamais plus de 12 à la fois ; aucune perdue.
+    { const U = (q) => 'https://b.t/rest/v1/' + q, parties = [], tenues = []; let vol = 0, max = 0;
+      const b2 = B.creerBaseDouce((u) => { parties.push(decodeURIComponent(u)); vol++; max = Math.max(max, vol); return new Promise((ok) => tenues.push(() => { vol--; ok(new Response('[]')); })); }, 'https://b.t', { maintenant: () => t, alea: () => 0.5 });
+      const P = []; for (let i = 0; i < 52; i++) P.push(b2.fetch(U('app_data?id=eq.vrm_secondaire_' + i + '&select=data')));
+      const AV = ['app_data?id=like.vente_annulee_email_*&select=tx:meta->>tx', 'app_data?id=like.harvest_*_profile&select=id,uid:data->>uid,login:data->payload->user->>login,business:data->payload', 'app_data?id=like.harvest_%25_txn_%25&or=(updated_at.gte.%222027%22)', 'app_data?id=in.(harvest_31_orders_sold,harvest_31_orders_purchased)&select=id'];
+      for (const q of AV) P.push(b2.fetch(U(q)));
+      for (let i = 0; i < 4; i++) { tenues.shift()(); await new Promise((r) => setTimeout(r, 2)); }
+      const suite = parties.slice(12, 16); const bon = ['vente_annulee', '_profile', '_txn_', 'orders_sold'].every((m, i) => suite[i] && suite[i].includes(m));
+      dit(bon, 'D7 app : les lectures des chiffres de vente passent devant 40 secondaires en file, dans leur ordre', suite);
+      while (tenues.length) { tenues.shift()(); await new Promise((r) => setTimeout(r, 0)); } await Promise.all(P);
+      dit(max === B.VOL_MAX && parties.length === 56, 'D8 app : jamais plus de 12 à la fois, aucune lecture perdue ni ajoutée', { max, n: parties.length });
+      dit(typeof B.lectureDAbord === 'function' && !B.lectureDAbord(U('app_data?id=like.photo_marque_*&select=id')) && !B.lectureDAbord(U('app_data?id=like.harvest_*_listings&select=id,n:data->>nItems')), 'D9 app : une lecture secondaire ne passe pas devant'); }
     const bloc = (f) => { const s = fs.readFileSync(path.join(RACINE, f), 'utf8'); return s.slice(s.indexOf('// <tranches-regle>'), s.indexOf('// </tranches-regle>')); }, mot = (f) => /function motifIdExact[\s\S]*?\n\}/.exec(fs.readFileSync(f, 'utf8'))[0];
     dit(bloc('src/tranches.js') === bloc('vinted-sync-extension/background.js') && mot(path.join(RACINE, 'src/baseDouce.js')) === mot(path.join(RACINE, 'vinted-sync-extension/background.js')), 'E1 les deux copies (app, extension) sont identiques');
   } else dit(false, 'D4 l’app n’a aucune protection');

@@ -238,16 +238,18 @@ const modeAction = async (pg, k) => {
   return pg.waitForFunction((k) => !!document.querySelector(`[data-eg-ecran][data-eg-selection="${k}"]`), k, { timeout: 5000 }).then(() => true).catch(() => false); };
 // (30 déc.) Les masquées montrées (règle du 27 déc. : hors d'« En ligne ») : téléphone, la pilule « Toutes » ; ordinateur, « Filtres » →
 // statut « Masquée » coché, lu, puis décoché (le tableau revient à SES statuts par défaut). Rend les articles vus pendant ce temps.
-const voirMasquees = async (pg, tel) => {
-  if (tel) { await segment(pg, tel, 'toutes'); await pg.waitForFunction(() => [...document.querySelectorAll('[data-eg-article="vinted#9110"]')].some((x) => x.getClientRects().length), null, { timeout: 8000 }).catch(() => {});
-    const a = await articles(pg); await segment(pg, tel, 'enligne'); return a; }
-  const basculer = async () => { await geste(pg, false, '[data-tt-ouvre="filtres"]'); await pg.locator('[data-tt-statut="masquee"]:visible').first().waitFor({ timeout: 5000 }).catch(() => {});
-    await geste(pg, false, '[data-tt-statut="masquee"]'); await pg.keyboard.press('Escape').catch(() => {}); await pg.waitForTimeout(500); };
-  await basculer();
-  await pg.waitForFunction(() => [...document.querySelectorAll('[data-eg-article="vinted#9110"]')].some((x) => x.getClientRects().length), null, { timeout: 8000 }).catch(() => {});
-  const a = await articles(pg);
-  await basculer();
-  await pg.waitForFunction(() => ![...document.querySelectorAll('[data-eg-article="vinted#9110"]')].some((x) => x.getClientRects().length), null, { timeout: 8000 }).catch(() => {});
+// (1er janv. 2027) « En vérification » a SON filtre, elle n'est plus sous « En ligne » : même aller-retour, sur son choix à elle ;
+// `pendant` lit l'écran tant que le filtre est posé.
+const voirVerification = async (pg, tel, pendant) => { return voirMasquees(pg, tel, { statut: 'verification', id: '9104', etatTel: 'verification', pendant }); };
+const voirMasquees = async (pg, tel, { statut = 'masquee', id = '9110', etatTel = 'toutes', pendant = null } = {}) => {
+  const attendre = (la) => pg.waitForFunction(([id, la]) => [...document.querySelectorAll(`[data-eg-article="vinted#${id}"]`)].some((x) => x.getClientRects().length) === la, [id, la], { timeout: 8000 }).catch(() => {});
+  if (tel) { await segment(pg, tel, etatTel); await attendre(true);
+    const a = await articles(pg); if (pendant) await pendant(); await segment(pg, tel, 'enligne'); return a; }
+  const basculer = async () => { await geste(pg, false, '[data-tt-ouvre="filtres"]'); await pg.locator(`[data-tt-statut="${statut}"]:visible`).first().waitFor({ timeout: 5000 }).catch(() => {});
+    await geste(pg, false, `[data-tt-statut="${statut}"]`); await pg.keyboard.press('Escape').catch(() => {}); await pg.waitForTimeout(500); };
+  await basculer(); await attendre(true);
+  const a = await articles(pg); if (pendant) await pendant();
+  await basculer(); await attendre(false);
   return a; };
 const cocher = async (pg, tel, id) => (tel ? geste(pg, true, `[data-eg-article="vinted#${id}"]`) : pg.evaluate((id) => { const l = [...document.querySelectorAll('[data-tt-ligne]')].find((x) => x.getAttribute('data-eg-article') === 'vinted#' + id && x.getClientRects().length); const c = l && l.querySelector('[data-tt-coche], input[type="checkbox"]'); if (c) c.click(); return !!c; }, id));
 const lancer = (pg, tel, k) => pg.evaluate(([tel, k]) => { const b = [...document.querySelectorAll(tel ? `[data-eg-lancer="${k}"]` : `[data-tt-action-directe="${k}"]`)].find((x) => x.getClientRects().length);
@@ -316,9 +318,10 @@ const dialogueHorsChoix = () => [...document.querySelectorAll('[role="dialog"], 
           dit(L['9102'] && L['9102'].etat === 'enligne' && !L0['9110'] && L['9110'] && L['9110'].etat === 'masquee' && L['9102'].compte === 'vinted:111' && L['9301'] && L['9301'].compte === 'vinted:222' && L['9110'].compte === 'vinted:111', `S ${T} en ligne et masquée, chacune avec son état et SON compte (la masquée hors d’« En ligne »)`, JSON.stringify({ enLigne: Object.keys(L0), toutes: Object.values(L).map((a) => a.id + ':' + a.etat + ':' + a.compte) }));
           // (23 déc., en vérification — Julien : « pas la même chose que masqué ») 9104 (`is_processing` lu) porte SON état
           // `verification`, jamais `masquee` ni `enligne` ; sa puce dit « Pourquoi ? » (title) ; masquée, en ligne : les leurs.
-          { const V = await pg.evaluate(() => { const x = [...document.querySelectorAll('[data-eg-article="vinted#9104"]')].find((e) => e.getClientRects().length);
-              const t = x ? [...x.querySelectorAll('[title]')].map((e) => e.getAttribute('title')).find((v) => /Vinted vérifie/.test(v || '')) || '' : ''; return { vu: !!x, titre: t }; });   // (1er janv.) la RAISON, pas le titre « Vinted » du logo du site, qui suffisait par hasard
-            dit(L['9104'] && L['9104'].etat === 'verification' && L['9110'].etat === 'masquee' && L['9102'].etat === 'enligne' && V.vu && /Vinted/.test(V.titre),
+          { let V = { vu: false, titre: '' }; const lireV = async () => { V = await pg.evaluate(() => { const x = [...document.querySelectorAll('[data-eg-article="vinted#9104"]')].find((e) => e.getClientRects().length);
+              const t = x ? [...x.querySelectorAll('[title]')].map((e) => e.getAttribute('title')).find((v) => /Vinted vérifie/.test(v || '')) || '' : ''; return { vu: !!x, titre: t }; }); };
+            const LV = Object.fromEntries((await voirVerification(pg, tel, lireV)).map((a) => [a.id, a])); L['9104'] = LV['9104'];   // (1er janv.) la RAISON, pas le titre « Vinted » du logo du site, qui suffisait par hasard
+            dit(!L0['9104'] && L['9104'] && L['9104'].etat === 'verification' && L['9110'].etat === 'masquee' && L['9102'].etat === 'enligne' && V.vu && /Vinted/.test(V.titre),
               `S ${T} en vérification ≠ masquée ≠ en ligne : 9104 « verification » avec son « Pourquoi ? »`, JSON.stringify({ e9104: L['9104'] && L['9104'].etat, e9110: L['9110'] && L['9110'].etat, V })); }
           // (9 déc., décision de Julien — maquette 02) UNE liste et un filtre de compte, plus de groupes par compte. La même règle, sous
           // sa forme v4 : chaque rangée dit SON compte (jamais « tous » ni vide), et le filtre de compte ne montre que les rangées de ce compte.
@@ -483,13 +486,14 @@ const dialogueHorsChoix = () => [...document.querySelectorAll('[role="dialog"], 
           } else {
             // A (ordinateur) — le tableau : la sélection, puis les actions directes du bas (`data-tt-action-directe`).
             // S — « en vérification par Vinted » : cochée seule, aucune action Vinted ne la prend (« Republier » éteint, rien compté).
-            {
+            // (1er janv. 2027) elle a son propre statut : il est coché dans « Filtres » le temps du contrôle.
+            await voirVerification(pg, tel, async () => {
               const L0 = Object.fromEntries((await articles(pg)).map((a) => [a.id, a]));
               await cocher(pg, tel, '9104');
               const l0 = await lancer(pg, tel, 'recreer');
               dit(!!L0['9104'] && !!l0 && l0.off && l0.n !== '1', `S ${T} « en vérification par Vinted » : là, et « Republier » ne la prend pas`, JSON.stringify({ vue: !!L0['9104'], l0 }));
               await cocher(pg, tel, '9104');
-            }
+            });
             await cocher(pg, tel, '9102'); await cocher(pg, tel, '9301');
             let l = await lancer(pg, tel, 'recreer');
             dit(!!l && !l.off && l.n === '2', `A ${T} deux comptes mélangés ⇒ « Republier » ouvre le choix`, JSON.stringify(l));

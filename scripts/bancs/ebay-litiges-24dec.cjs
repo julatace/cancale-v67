@@ -86,7 +86,7 @@ const confirmer = async (pg, motOk) => { const b = pg.getByRole('button', { name
       // ── R + A : Ma journée → À répondre → CE retour / CE litige dans VRM ──
       {
         envois.length = 0;
-        const { ctx, pg, erreurs } = await P.ouvrir(nav, { W, sombre, b: base(), url: '/?tab=journee', api, ls: { vrm_design_v2: '1' } });
+        const { ctx, pg, erreurs } = await P.ouvrir(nav, { W, sombre, b: base(), url: '/?tab=journee', api, ls: { vrm_design_v2: '1', vrm_banc_dom_ancien: '' } });
         try {
           await pg.waitForFunction(() => document.querySelector('[data-cm-ligne="ebayRepondre"] button'), null, { timeout: 60000 }).catch(() => {});
           await pg.locator('[data-cm-ligne="ebayRepondre"] button').first().click({ timeout: 15000 });
@@ -130,7 +130,7 @@ const confirmer = async (pg, motOk) => { const b = pg.getByRole('button', { name
       // ── D : « Ventes eBay en direct » dans la feuille de connexion ──
       {
         envois.length = 0;
-        const { ctx, pg, erreurs } = await P.ouvrir(nav, { W, sombre, b: base(), url: '/?ebay=connecte&compte=boutique_test', api, ls: { vrm_design_v2: '1' } });
+        const { ctx, pg, erreurs } = await P.ouvrir(nav, { W, sombre, b: base(), url: '/?ebay=connecte&compte=boutique_test', api, ls: { vrm_design_v2: '1', vrm_banc_dom_ancien: '' } });
         try {
           await pg.waitForSelector('[data-ecx-direct] [data-edirect]', { timeout: 45000 }).catch(() => {});
           const d = await pg.evaluate(() => { const e = document.querySelector('[data-ecx-direct] [data-edirect]'); return e ? { etat: e.getAttribute('data-edirect'), compte: e.getAttribute('data-edirect-compte'), dansFeuille: !!e.closest('[data-ecx-feuille="retour"]') } : null; });
@@ -148,7 +148,7 @@ const confirmer = async (pg, motOk) => { const b = pg.getByRole('button', { name
       // ── E : transporteur ajouté, pays exclus ──
       {
         envois.length = 0;
-        const { ctx, pg, erreurs } = await P.ouvrir(nav, { W, sombre, b: base(), url: '/?tab=settings', api, ls: { vrm_design_v2: '1' } });
+        const { ctx, pg, erreurs } = await P.ouvrir(nav, { W, sombre, b: base(), url: '/?tab=settings', api, ls: { vrm_design_v2: '1', vrm_banc_dom_ancien: '' } });
         try {
           await pg.waitForTimeout(2500);
           await pg.evaluate(() => window.dispatchEvent(new Event('vrm:ebay-vente')));

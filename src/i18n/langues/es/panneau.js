@@ -22,6 +22,7 @@ export default {
   "px.an.toutes": "Todos",
   "px.auMoins": "al menos",
   "px.ve.premier": "El primero sale antes del {date}",
+  "px.ve.retard": "{n} con retraso, envíalo primero",
   "px.ve.sur": "Tus paquetes",
   "px.ve.surRoute": "Tus paquetes enviados",
   "px.ve.unite": "por enviar",

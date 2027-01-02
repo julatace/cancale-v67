@@ -827,7 +827,10 @@ export function FactureCellule({ vente, deps, forme = 'cellule' }) {
   const attrs = { 'data-fa-cellule': forme, 'data-fa-site': 'vinted', 'data-fa-tx': tx, 'data-fiche-ligne-ignore': '', 'data-sans-glisse': '',
     // Les clics et touches DANS la feuille (un portail) remontent l'arbre React : ils ne doivent pas ouvrir la rangée.
     onClick: (ev) => { try { ev.stopPropagation(); } catch (_) {} }, onKeyDown: (ev) => { try { if (ev.key !== 'Escape') ev.stopPropagation(); } catch (_) {} } };   // (1er janv. 2027) Échap passe : il ferme la fiche
-  let corps;
+  // (11 nov., Julien : « il doit y avoir à côté de chaque vente le bon de retour pour toutes les ventes sur un compte professionnel » ; remis
+  // le 1er janv. 2027) Il ne vivait plus que dans l'ancienne liste, jamais affichée : dans la fiche de la vente, à côté de la facture.
+  const retour = (preuve) => (forme === 'fiche' ? <BonRetour vente={venteF} preuve={preuve} facture={f} deps={deps} cellule/> : null);
+  let corps, preuveV = null;
   if (emise) {
     const e = etatEnvoiFacture(f, { avoir: av, vue: vues ? vues[`email_invoice_tx${tx}`] : null, lien: f.lienExp ? { exp: Number(f.lienExp) } : null });
     corps = <button type="button" className={`vrm-fa-cel is-${e.cle}${AMBRE.has(e.cle) ? ' is-ambre' : ''}`} data-fa-etat={e.cle} onClick={(ev) => { stop(ev); setOuverte(true); }} aria-label={`${tr('fa.facture', { numero: f.numero })} · ${phraseEtat(e)}`}>
@@ -840,6 +843,7 @@ export function FactureCellule({ vente, deps, forme = 'cellule' }) {
     // règle (la fiche « Ma facture » sur le champ, ou la feuille qui dit pourquoi l'acheteur n'est pas prouvé). Rien ne part
     // sans son toucher dans la feuille ; le serveur refait la preuve et la fiche avant d'émettre (règle `boutonFactureVente`).
     const preuve = preuveAcheteur({ tx, mails, commandes, transactions: d.transactions || [], brouillon: f, adresseLisible: adresseVintedLisible });
+    preuveV = preuve;
     const bt = boutonFactureVente({ cfg, emise: false, preuve });
     if (bt.cle === 'lecture') return null;
     const sous = bt.cle === 'manque' ? tr('fa.ilManque', { quoi: bt.champs.map((c) => tr('fa.champ.' + c)).join(', ') })
@@ -852,11 +856,12 @@ export function FactureCellule({ vente, deps, forme = 'cellule' }) {
       aria-label={sous ? `${tr('fa.envoyer')} · ${sous}` : undefined} onClick={toucher}>
       <span className="vrm-fa-envoyer-t">{tr('fa.envoyer')}</span>{sous ? <small className="vrm-fa-envoyer-s">{sous}</small> : null}
     </button>;
-    if (ouverte) return <span {...attrs}>{forme === 'fiche' ? <span className="vrm-fa-fiche-t">{tr('fa.col')}</span> : null}{corps}<FeuilleFactureVente vente={venteF} preuve={preuve} facture={f} avoir={av} deps={deps} fermer={() => setOuverte(false)}/></span>;
+    if (ouverte) return <span {...attrs}>{forme === 'fiche' ? <span className="vrm-fa-fiche-t">{tr('fa.col')}</span> : null}{corps}{retour(preuve)}<FeuilleFactureVente vente={venteF} preuve={preuve} facture={f} avoir={av} deps={deps} fermer={() => setOuverte(false)}/></span>;
   }
   return <span {...attrs}>
     {forme === 'fiche' ? <span className="vrm-fa-fiche-t">{tr('fa.col')}</span> : null}
     {corps}
+    {retour(preuveV)}
     {ouverte && emise ? <FeuilleFactureVente vente={venteF} preuve={null} facture={f} avoir={av} deps={deps} fermer={() => setOuverte(false)}/> : null}
     {fiche ? <Feuille titre={tr('fd.maFacture')} fermer={() => { setFiche(null); relireEtatEnvoi(deps); }} deps={deps} large data={{ 'data-fp-feuille-fiche': '' }}><FicheFacturation deps={deps} focus={fiche} surPrete={() => setFiche(null)}/></Feuille> : null}
   </span>;
@@ -898,7 +903,7 @@ async function ouvrirOctetsPdf(deps, octets, nom, titre) {
   document.body.appendChild(a); a.click(); a.remove();
   setTimeout(() => URL.revokeObjectURL(url), 60000);
 }
-function BonRetour({ vente, preuve, facture, deps, ligne }) {
+function BonRetour({ vente, preuve, facture, deps, ligne, cellule }) {
   const cfg = useFicheFacturation(deps);
   const [occupe, setOccupe] = React.useState(false);
   const tx = String(vente.tx);
@@ -914,15 +919,15 @@ function BonRetour({ vente, preuve, facture, deps, ligne }) {
           await ouvrirOctetsPdf(deps, o, (r[0].nom || `Formulaire-retour-${tx}.pdf`).replace(/[^\w.-]/g, '-'), 'Bon de retour');
           return;
         }
-        if (r === null) { deps.toast("Le bon de retour n'a pas pu être lu — réessaie dans un instant."); return; }
+        if (r === null) { deps.toast(tr('fa.retour.illisible')); return; }
       }
       const { contenuBonRetour, pdfBonRetour, nomFichierBonRetour } = await import('./facturePro/bonRetour.js');
       const c = contenuBonRetour(cfg || {}, { tx, designation: (preuve && preuve.designation) || vente.titre, venteLe: (preuve && preuve.venteLe) || vente.venteLe });
-      if (!c.ok) { deps.toast(`Bon de retour : il manque ${c.manque.join(', ')} (Argent → Factures → Ma facture).`); return; }
+      if (!c.ok) { deps.toast(tr('fa.retour.ilManque', { quoi: c.manque.join(', ') })); return; }
       await ouvrirOctetsPdf(deps, await pdfBonRetour(c), nomFichierBonRetour(c), 'Bon de retour');
-    } catch (_) { deps.toast("Le bon de retour n'a pas pu être préparé — réessaie."); } finally { setOccupe(false); }
+    } catch (_) { deps.toast(tr('fa.retour.ko')); } finally { setOccupe(false); }
   };
-  return <button type="button" className={`vrm-b vrm-b-secondaire${ligne ? ' vrm-fp-ligne-bouton' : ' vrm-b-plein'}`} data-fp-bon-retour={deVinted ? 'vinted' : 'vrm'} data-sans-glisse="" disabled={occupe} onClick={ouvrir}>{occupe ? 'Un instant…' : 'Bon de retour'}</button>;
+  return <button type="button" className={cellule ? 'vrm-fa-envoyer vrm-fa-retour' : `vrm-b vrm-b-secondaire${ligne ? ' vrm-fp-ligne-bouton' : ' vrm-b-plein'}`} data-n-famille={cellule ? 'second' : undefined} data-fp-bon-retour={deVinted ? 'vinted' : 'vrm'} data-sans-glisse="" disabled={occupe} onClick={ouvrir}>{occupe ? tr('fa.retour.instant') : tr('fa.retour')}</button>;
 }
 
 // (1er déc.) LA PUCE DE LANGUE : la langue choisie par la destination, changeable d'un toucher (un vrai

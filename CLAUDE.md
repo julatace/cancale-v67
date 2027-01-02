@@ -463,30 +463,31 @@ sans la fonction.
 ---
 
 ## 9. État actuel et décisions récentes
+- **1er janv. · Favoris : « Envoi automatique » s'allume depuis l'app, avec son suivi** ; un compte choisi sous un site est de CE site · `2027-01-01-favoris-envoi-auto.md`.
+- **1er janv. · Ventes** : « Terminées » compte au jour de l'argent REÇU (jour pas lu ⇒ « sans date ») ; « Retours et litiges » = une liste par avancement ; « En ligne » sans les annonces en vérification · `historique-interface-stock.md`, fin.
+- **1er janv. · Règles par article, filigrane sur TOUT envoi** : porte `src/filigraneGarde.js` (`audit-filigrane-chemins`), vrac reconnu par son filigrane · `2027-01-01-publier-regles-filigrane.md` · reste : l'extension (« À corriger »).
+- **1er janv. · « En direct » à droite du titre (Julien : « voir en temps réel ce qui est fait »)**, extension en ligne / hors ligne + une notification par retour, ajout d'un compte par lien RETIRÉ (ne pas le remettre) · `2027-01-01-v25-direct.md` · geste : aucun.
 - **1er janv. · Stock 3D RETIRÉ (Julien : « Retirer le Stock 3D »)** ; les plans rangés restent lus (`vrm_room`), ne pas le remettre (`audit-stock-2d`).
 - **1er janv. soir · Extension 5.826.0** : Kops de bout en bout, paquet contrôlé comme Google · `2027-01-01-conformite.md`, `2027-01-01-boutique.md`.
 - **1er janv. · API eBay revue** ; étiquette prépayée : aucun PDF par l'API ; Trading s'arrête le 30 juin 2027 · `2027-01-01-ebay-api.md`.
 - **1er janv. · eBay de A à Z** : reçu, taxe, mois, année corrigés · `2027-01-01-ebay-de-a-a-z.md`.
 - **1er janv. · Écrans justes** : tous les écrans revus, banc `tour-visuel` · `2027-01-01-v22-ecrans.md` · geste : aucun.
 - **1er janv. · Caisse FERMÉE par défaut** (`VRM_PAIEMENTS_OUVERTS=1` sur Vercel, sur le mot de Julien) ; droits de chaque offre contrôlés route par route (`audit-offres-routes`, `audit-offres-textes`) · `2027-01-01-offres-*.md`.
-- **1er janv. · Extension 5.825.0** : chaque fonction à son offre, un article compté une fois ; zones v20 et v21 : `2027-01-01-*.md` ; 5.824.0 : paquet de la boutique à part (aucun message automatique, rien de Vinted ne part avant SON « Oui » : `2027-01-01-conformite.md`) · geste : installer 5.825.0, déposer `public/VRM-extension-webstore.zip` en suivant `docs/web-store/SOUMETTRE.md`.
 - **1er janv. · Vinted vers eBay, toutes les catégories (Julien : « l'application doit pouvoir s'adapter »)** : la plus proche choisie, « à vérifier » ; auto : même famille, sinon UNE question par catégorie (`vrm_ebay_reponses`) ; 2 519 feuilles, 0 bloquée · `2027-01-01-vers-ebay.md` · geste : l'essai de `2027-01-01-essai-vers-ebay.md`.
-- **1er janv. · Scan des bordereaux de vente** : grand code et code carré Chronopost/Colissimo, codes gardés après le retrait du PDF (`vrm_codes_etiquettes`) · `2027-01-01-scan-bordereaux.md` · geste : scanner un colis de chaque transporteur.
 - **1er janv. · Créer une annonce (Julien : « tout pu la merde ici »)** : gros plans jamais détourés (`jugerMasque`), l'IA en ligne dit enfin marque et catégorie (`PRECISION_LISTES`), plus de fausse pause · `2027-01-01-publier-photos-ia.md` · geste : relancer le banc qualité de l'IA
-- **31 déc. · Montée en douceur des comptes neufs RETIRÉE (Julien : « même pour les nouveaux »)** : SA cadence (50/h) dès le 1er jour (`MONTEE_RETIREE`) ; restent réserve 5, prudence 20/h, captcha, 403/429 ; « démarrer doucement » éteint par défaut · audits `plafond-dit`, `discretion`, `robot-limites` ; détail : `historique-divers.md`, fin.
 - **31 déc. · Le panneau ne montre QUE le compte Vinted de l'onglet (Julien : « il n'y ait vraiment que les gens du compte Vinted connecté. Pas les autres. »)** : remplace §3 « Messages, comptes » pour l'EXTENSION seule (l'app garde tous les comptes) ; filtré AVANT de lire (`<un-compte-regle>`) ; N° toujours globaux (pool, `prochainLibre`, doublons) ; à confirmer : tuile « Tous tes comptes » de Gestion, compta, Mes comptes · `audit-un-compte` · geste : aucun.
 
 Une ligne par chantier ou décision, le plus récent d'abord (les lignes du 17 au 22 nov. : `historique-divers.md`, fin). Détail : le fichier
 d'historique du thème (cherche le titre ou la date).
 
-**Extension servie : 5.826.0** (1er janv. ; avant : `historique-divers.md`). **À lire en premier : `docs/passation/2026-12-31-passation-generale.md`, puis `docs/passation/2026-12-27-dossier-nuit-5818.md`** (la 5.818 en cours : demandes, branches, reste à faire) puis `2026-12-23-nuit-en-cours.md` et `2026-12-23-demandes-julien.md` ; les plus anciennes : `historique-divers.md`, « À lire en premier ». **Production** : https://vrm.center,
+**Extension servie : 5.827.0** (1er janv. ; avant : `historique-divers.md`). **À lire en premier : `docs/passation/2026-12-31-passation-generale.md`, puis `docs/passation/2026-12-27-dossier-nuit-5818.md`** (la 5.818 en cours : demandes, branches, reste à faire) puis `2026-12-23-nuit-en-cours.md` et `2026-12-23-demandes-julien.md` ; les plus anciennes : `historique-divers.md`, « À lire en premier ». **Production** : https://vrm.center,
 vérifier par `curl https://vrm.center/api/sante`.
 
 ### Gestes encore attendus de Julien
 - (24 déc., train app 7) Relancer le **banc qualité de l'IA** (Administration) ; poser `VRM_COFFRE_CLE` et `EBAY_JETON_CLE` sur Vercel ; l'URL des CGV dans Stripe → Checkout (sinon paiement refusé) ; Supabase « Secure email change ».
 - Affiliation (072 appliquée) : poser `AFFILIATION_IBAN_CLE` sur Vercel (`2026-12-23-affiliation.md`).
 - Appliquer la migration 066 (`066-droits-restants.sql`), puis le Security Advisor (`2026-12-22-securite-rls.md`).
-- Installer l’extension **5.826.0** (1er janv. ; avant : `historique-divers.md`, « Installer l’extension — 5.771 » ; remplacer le dossier, ⟳ dans CHAQUE Chrome ; Orion : `VRM-Orion-dossier.zip`).
+- Installer l’extension **5.827.0** (1er janv. ; avant : `historique-divers.md`, « Installer l’extension — 5.771 » ; remplacer le dossier, ⟳ dans CHAQUE Chrome ; Orion : `VRM-Orion-dossier.zip`).
 - Valider les CGV (`2027-01-01-cgv-a-valider.md`, 10 points) AVANT d'ouvrir la caisse ; `editeur.js` et `src/contact.js` sont remplis.
 ---
 

@@ -24,6 +24,7 @@ export default {
   "ebl.imp.pourquoi": "Le réglage « Assistant impayés » d’eBay, lu chez eBay et relu après chaque changement. eBay accepte un délai de 4 à 30 jours. VRM n’annule rien lui-même : c’est eBay qui le fait.",
   "ebl.relais": "Point relais choisi par l’acheteur · {service}",
   "ebl.etiquette.ebay": "L’étiquette d’eBay est prête à télécharger sur eBay",
+  "ebl.auth": "Part vers l’authentificateur d’eBay, pas chez l’acheteur",
   "ebl.lien.releves": "Relevés et factures eBay",
   "ebl.lien.brouillons": "Brouillons enregistrés sur eBay",
   "ebl.lien.surEbay": "eBay ne les donne qu’à son site",

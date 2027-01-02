@@ -70,7 +70,7 @@ function mesure() {
     const gestes = [...r.querySelectorAll('[data-vr-geste]')].filter(vis);
     const pleins = [...r.querySelectorAll('button, a')].filter(vis).filter((b) => { const cs = getComputedStyle(b); const m = cs.backgroundColor.match(/\d+(\.\d+)?/g) || []; const a = m.length > 3 ? Number(m[3]) : 1;
       if (a < 0.5) return false; const l = (0.2126 * m[0] + 0.7152 * m[1] + 0.0722 * m[2]) / 255; const ld = document.documentElement.matches('[data-theme="dark"], .dark') || matchMedia('(prefers-color-scheme: dark)').matches; return ld ? l > 0.8 : l < 0.25; });
-    const et = r.querySelector('[data-vr-etape], .n-pastille'); return { cle: r.getAttribute('data-vr-rang'), gestes: gestes.length, geste: gestes[0] ? gestes[0].textContent.trim() : '', classe: gestes.every((x) => x.classList.contains('n-vr-geste')), pleins: pleins.length, etape: et ? et.textContent.trim() : '' };
+    const et = r.querySelector('.vra-mot, [data-vr-etape], .n-pastille'); return { cle: r.getAttribute('data-vr-rang'), gestes: gestes.length, geste: gestes[0] ? gestes[0].textContent.trim() : '', classe: gestes.every((x) => x.classList.contains('n-vr-geste')), pleins: pleins.length, etape: et ? et.textContent.trim() : '' };
   });
   return { anciens, groupe: g ? g.getAttribute('data-vr-groupe') : null, n: g ? Number(g.getAttribute('data-vr-n')) : null, rangs,
     bouton: (document.querySelector('[data-vr-anciens]') || { getAttribute: () => null }).getAttribute('data-vr-anciens') };
@@ -153,7 +153,7 @@ const segment = async (pg, i) => { await pg.locator('[data-vn="ventes"] .n-segme
       if (tel) {
         const c = await pg.evaluate(() => ({ n: (document.querySelector('[data-vq-case="retours"]') || { getAttribute: () => null }).getAttribute('data-colis-onglet-n'), liste: [...document.querySelectorAll('[data-toutes-vente]')].filter((e) => e.getClientRects().length).length }));
         dit(c.n === '11' && m.groupe === 'ouvert' && m.n === 11, `la case « Retours 11 » ouvre « Retours et litiges · 11 », déplié (${c.n} · ${m.groupe} · ${m.n})`);
-        dit(m.rangs.length + c.liste === 11, `chaque retour une seule fois : ${m.rangs.length} en cartes + ${c.liste} dans la liste = 11`);
+        dit(m.rangs.length + Number(m.bouton) === 11 && c.liste === 0, `chaque retour une seule fois : ${m.rangs.length} en cartes + ${m.bouton} repliés = 11, aucun redit dans la liste (${c.liste})`);
       } else {
         dit(m.groupe === 'replie' && m.n === 11, `UN groupe « Retours et litiges · 11 », replié (${m.groupe} · ${m.n})`);
         await pg.locator('[data-vr-groupe] .n-groupe-repli').first().click({ timeout: 5000 }).catch(() => {});
@@ -172,6 +172,13 @@ const segment = async (pg, i) => { await pg.locator('[data-vn="ventes"] .n-segme
       if (!tel) dit(m2.rangs.every((r) => r.gestes <= 1 && r.classe && r.pleins === 0), 'au plus UNE action par rangée, en bouton texte, aucun plein', m2.rangs);
       else dit(m2.rangs.every((r) => r.gestes === 0 && r.pleins === 0), 'téléphone : rangées natives, aucun bouton dans la rangée', m2.rangs);
       dit(m2.bouton === '6', `« Voir les 6 anciens » (${m2.bouton})`);
+      if (tel) {   // (1er janv. 2027) UNE liste rangée par avancement : chaque étape a son titre et son nombre, et sa puce la montre seule.
+        const gr = () => pg.evaluate(() => [...document.querySelectorAll('[data-vra-etape]')].filter((e) => e.getClientRects().length).map((e) => e.getAttribute('data-vra-etape') + ':' + e.getAttribute('data-vra-n') + ':' + e.querySelectorAll('[data-vra-ligne]').length));
+        const g0 = await gr(); dit(g0.join() === 'arrive:1:1,chemin:2:2,attente:2:2,fini:6:0', 'rangés par avancement : arrivés 1, en chemin 2, sans suivi 2, terminés 6 (repliés)', g0);
+        await pg.locator('[data-vra-puce="chemin"]').first().click({ timeout: 5000 }).catch(() => {}); await pg.waitForTimeout(500);
+        const g1 = await gr(); dit(g1.join() === 'chemin:2:2', 'la puce « En chemin » ne laisse que ceux qui arrivent', g1); await pg.screenshot({ path: path.join(SHOTS, `retours-${W}-${th}-chemin.png`) });
+        await pg.locator('[data-vra-puce="chemin"]').first().click({ timeout: 5000 }).catch(() => {}); await pg.waitForTimeout(500);
+      }
       await pg.locator('[data-vr-anciens]').first().click({ timeout: 5000 }).catch(() => {});
       await pg.waitForTimeout(500);
       const m3 = await pg.evaluate(mesure);

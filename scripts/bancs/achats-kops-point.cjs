@@ -67,11 +67,11 @@ async function ouvrirSuivi(pg, tx) {
 }
 // Téléphone : la vitrine (rangées par paquets, « Voir plus » ; chaque segment du haut essayé) puis la fiche de l'achat.
 async function ouvrirFiche(pg, tx) {
-  const segs = await pg.evaluate(() => [...document.querySelectorAll('[role="tab"], [data-av-segment], [data-ak-onglet]')].filter((e) => e.getClientRects().length).length);
+  const segs = await pg.evaluate(() => [...document.querySelectorAll('[role="tab"], [data-av-segment], [data-ak-onglet], [data-av3-tuile]')].filter((e) => e.getClientRects().length).length);
   for (let i = -1; i < segs; i++) {
-    if (i >= 0) { await pg.evaluate((k) => { const l = [...document.querySelectorAll('[role="tab"], [data-av-segment], [data-ak-onglet]')].filter((e) => e.getClientRects().length); if (l[k]) l[k].click(); }, i); await pg.waitForTimeout(700); }
+    if (i >= 0) { await pg.evaluate((k) => { const l = [...document.querySelectorAll('[role="tab"], [data-av-segment], [data-ak-onglet], [data-av3-tuile]')].filter((e) => e.getClientRects().length); if (l[k]) l[k].click(); }, i); await pg.waitForTimeout(700); }
     const vu = await attendre(pg, (t) => {
-      const e = document.querySelector(`[data-av-rangee-tx="${t}"], .ak-carte-tel[data-achat-tx="${t}"] .n-ct-ouvrir, [data-av-tuile="${t}"] .n-v3-ligne-corps, [data-achat-tx="${t}"]`);
+      const e = document.querySelector(`[data-av-rangee-tx="${t}"] .apt-ouvrir, button[data-av-rangee-tx="${t}"], .ak-carte-tel[data-achat-tx="${t}"] .n-ct-ouvrir, [data-av-tuile="${t}"] .ra-zone, [data-av-tuile="${t}"] .n-v3-ligne-corps, [data-achat-tx="${t}"]`);
       if (!e) { document.querySelectorAll('[data-av-plus]').forEach((b) => b.click()); return false; }
       e.scrollIntoView({ block: 'center' }); e.click(); return true; }, 5000, String(tx));
     if (vu && await attendre(pg, () => !!document.querySelector('[data-fd-arrive-a] [data-arrive-a], [data-fd-arrive-a][data-arrive-a], [data-ak-suivi] [data-arrive-a]'), 8000)) return true;
@@ -99,14 +99,22 @@ async function fermer(pg) { await pg.keyboard.press('Escape').catch(() => {}); a
         const rv = await pg.evaluate((t) => { const e = [...document.querySelectorAll(`[data-av-rangee-tx="${t}"]`)].find((x) => x.getClientRects().length); return e ? { compte: e.getAttribute('data-av-compte'), code: (e.getAttribute('data-av-rangee-code') || '').replace(/\s/g, ''), verif: e.getAttribute('data-av-verif-raison') || '', date: e.getAttribute('data-av-date') || '', lue: !!e.querySelector('[data-av-limite-texte="lue"]') } : null; }, K1.tx);
         dit(rv && rv.compte === '1' && rv.code === K1.codeRetrait && !rv.verif && /^\d{4}-\d{2}-\d{2}/.test(rv.date) && rv.lue, `Q4 (vitrine) l'achat Kops « prêt à retirer » compté sous « À retirer », SON code (${rv && rv.code}), SA date limite lue (${rv && rv.date}), jamais « à vérifier » (${rv && rv.verif})`, rv);
         await pg.screenshot({ path: path.join(SHOTS, `vitrine-retirer-${W}.png`) });
-        await pg.evaluate(() => { try { localStorage.setItem('vrm_achats_vue_tel_v3', '1'); localStorage.setItem('vrm_achats_vue_tel_v4', '1'); localStorage.setItem('vrm_achats_vue_tel', 'tableau'); window.dispatchEvent(new Event('vrm:achats-vue')); } catch (_) {} });
-        await attendre(pg, () => !!document.querySelector('[data-achats-tableau], [data-ak-onglet]'), 15000);
-        await pg.waitForTimeout(900);
       }
       // Q1
-      let vu = tel ? await ouvrirFiche(pg, K1.tx) : await ouvrirSuivi(pg, K1.tx); await pg.waitForTimeout(500);
+      // (v25) Au téléphone, toucher un colis à retirer ouvre « Au comptoir » (le grand code), pas la fiche : SON point se lit en tête de son groupe
+      // (nom court, adresse entière) puis au comptoir. La fiche « Arrive à » reste jugée en Q2 (en livraison) et sur l'ordinateur.
+      if (tel) {
+        const g = await pg.evaluate((t) => { const e = [...document.querySelectorAll(`[data-av-rangee-tx="${t}"]`)].find((x) => x.getClientRects().length); let n = e; while (n && !/\d{5}/.test(n.innerText || '')) n = n.parentElement; const txt = n ? n.innerText.replace(/\s+/g, ' ') : ''; const b = e && e.querySelector('.apt-ouvrir'); if (b) b.click(); return { txt: txt.slice(0, 200), points: n ? (n.innerText.match(/\b\d{5}\s+\S+/g) || []).length : 0 }; }, K1.tx);
+        await pg.waitForSelector('[data-gc]', { timeout: 10000 }).catch(() => {});
+        const c = await pg.evaluate(() => { const e = document.querySelector('[data-gc]'); return e ? e.innerText.replace(/\s+/g, ' ') : ''; });
+        dit(/Banc Gare/.test(g.txt) && /3 Place de la Gare Banc, 75010 Paris/i.test(g.txt) && g.points === 1 && /Banc Gare/.test(c) && c.replace(/\s/g, '').includes(K1.codeRetrait) && /consigne/i.test(c), `Q1 à retirer : SON point de Kops en tête de groupe (adresse entière), puis au comptoir avec son code`, { g, c });
+        await pg.screenshot({ path: path.join(SHOTS, `comptoir-k1-${W}.png`) });
+        await pg.keyboard.press('Escape').catch(() => {}); await pg.waitForTimeout(700);
+        await pg.evaluate(() => { const b = document.querySelector('[data-av3-tuile="route"]'); if (b) b.click(); }); await pg.waitForTimeout(900);
+      }
+      let vu = tel ? false : await ouvrirSuivi(pg, K1.tx); await pg.waitForTimeout(500);
       const c1 = vu ? await pg.evaluate(releve) : null;
-      dit(c1 && c1.etat === 'connu' && c1.source === 'outil' && c1.sorte === 'consigne' && /Locker Banc Gare/i.test(c1.nom) && /75010/.test(c1.adresse), `Q1 à retirer : SON point de Kops (« ${c1 && c1.nom} · ${c1 && c1.adresse} », ${c1 && c1.source}, ${c1 && c1.sorte})`, c1);
+      if (!tel) dit(c1 && c1.etat === 'connu' && c1.source === 'outil' && c1.sorte === 'consigne' && /Locker Banc Gare/i.test(c1.nom) && /75010/.test(c1.adresse), `Q1 à retirer : SON point de Kops (« ${c1 && c1.nom} · ${c1 && c1.adresse} », ${c1 && c1.source}, ${c1 && c1.sorte})`, c1);
       if (vu) {
         await pg.evaluate(() => { const e = [...document.querySelectorAll('[data-ak-suivi] [data-arrive-a], [data-fd-arrive-a]')].pop(); if (e) e.scrollIntoView({ block: 'center' }); });
         await pg.screenshot({ path: path.join(SHOTS, `suivi-k1-${W}.png`) });
@@ -128,6 +136,12 @@ async function fermer(pg) { await pg.keyboard.press('Escape').catch(() => {}); a
       // transporteur, est « À retirer » — pas « À vérifier » : l'état « au point » lu par l'outil sur CET achat (son n° de
       // transaction) est la preuve d'arrivée (§5). Jugé sur l'onglet où tombe la ligne de l'achat (data-*), jamais un libellé.
       // (un onglet absent — « À vérifier » vide n'est pas montré — ne contient pas la ligne : rien n'est cliqué, réponse « non »)
+      // (v25) la fiche se juge sur le VRAI écran du téléphone (la vitrine) ; l'ancien tableau, que plus personne n'ouvre, n'est posé qu'ici, pour Q4.
+      if (tel) {
+        await pg.evaluate(() => { try { localStorage.setItem('vrm_achats_vue_tel_v3', '1'); localStorage.setItem('vrm_achats_vue_tel_v4', '1'); localStorage.setItem('vrm_achats_vue_tel', 'tableau'); window.dispatchEvent(new Event('vrm:achats-vue')); } catch (_) {} });
+        await attendre(pg, () => !!document.querySelector('[data-achats-tableau], [data-ak-onglet]'), 15000);
+        await pg.waitForTimeout(900);
+      }
       const ongletDe = async (o) => { const la = await pg.evaluate((x) => { const b = document.querySelector(`[data-ak-onglet="${x}"]`); if (b) b.click(); return !!b; }, o); if (!la) return false; await pg.waitForTimeout(900);
         return pg.evaluate((t) => [...document.querySelectorAll(`[data-achat-tx="${t}"]`)].some((e) => e.getClientRects().length), K1.tx); };
       const enVerif = await ongletDe('averifier');

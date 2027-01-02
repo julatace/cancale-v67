@@ -9,7 +9,7 @@ require('./_porte-banc.cjs');
 //  Mesures RENDUES (data-*) :
 //    V1 Vinted · Ventes · case « Retours et litiges » : le côté vente de Vinted (`data-lsi="vinted:vente"`), une rangée par n° ;
 //    V2 sa feuille : les champs du cas (réclamation, date limite) et, pour une vente, « Dossier PDF » ;
-//    A1 Vinted · Achats · case « Retours » : le côté achat de Vinted (`data-lsi="vinted:achat"`), les retours Kops (par SON n°) ;
+//    A1 Vinted · Achats · onglet « Retour / litige » : les retours Kops et le litige d'achat, une rangée par commande (par SON n°) ;
 //    A2 le retour Kops au PDF rangé : feuille « Bordereau de retour » (bouton), bordereau « prêt », JAMAIS « Dossier PDF » ;
 //    A3 le retour Kops sans PDF : « pas encore récupéré » + « Ouvrir dans Kops », aucun bouton de bordereau ;
 //    Q  aucune erreur de page, aucun défilement horizontal ; rangées ≥ 44 px.
@@ -123,46 +123,42 @@ if (require.main === module) (async () => {
         dit(!erreurs.length, `Q aucune erreur de page (${erreurs.length})`, erreurs);
         await ctx.close();
       }
-      // ── Vinted · Achats : « À renvoyer » (bordereaux Kops, en tête) puis la case « Retours » (le côté litiges, sans redite) ──
-      console.log(`\n── Vinted · Achats · À renvoyer + Retours · ${nom}`);
+      // ── Vinted · Achats · « Retour / litige » ──
+      // (1er janv. 2027) LE CHEMIN DES VENDEURS : depuis le 30 déc. (six onglets), « À retourner » et « Litiges » sont UN onglet, une rangée par
+      // commande (`data-ru-tx`), le détail dans SA feuille. Les règles A1 à A3 sont les mêmes.
+      console.log(`\n── Vinted · Achats · Retour / litige · ${nom}`);
       {
         const { ctx, pg, erreurs } = await monter(nav, W, sombre, '/?tab=achats');
         await attendre(pg, () => !!document.querySelector('[data-av3]'), 60000);
-        // (27 déc., Julien : « un onglet pour les retours ») « À renvoyer » est DANS l'onglet Retours : on l'ouvre d'abord.
         const vu = await choisirCase(pg, '[data-v3-achats="retours"]');
-        await attendre(pg, () => document.querySelectorAll('[data-retour-achat]').length >= 2, 30000);
+        const lu = vu && await attendre(pg, () => [...document.querySelectorAll('[data-ru-tx]')].filter((x) => x.getClientRects().length).length >= 3, 40000);
         await pg.waitForTimeout(1200);
-        const ar = await pg.evaluate(() => [...document.querySelectorAll('[data-retour-achat]')].filter((x) => x.getClientRects().length).map((x) => ({ tx: x.getAttribute('data-retour-achat'), pdf: x.getAttribute('data-retour-pdf'), via: x.getAttribute('data-retour-via'),
-          imprimer: !!x.querySelector('button') && /imprimer/i.test(x.textContent || ''), outil: /ouvrir dans kops/i.test(x.textContent || '') })));
-        const k1 = ar.find((x) => x.tx === R1.tx), k2 = ar.find((x) => x.tx === R2.tx);
-        dit(k1 && k1.imprimer && k2 && k2.outil && !k2.imprimer, `A1 « À renvoyer » (dans l'onglet Retours) : le retour Kops au PDF rangé ⇒ « Imprimer », sans PDF ⇒ « Ouvrir dans Kops » (${JSON.stringify(ar.map((x) => x.tx))})`, ar);
+        const ar = await pg.evaluate(() => [...document.querySelectorAll('[data-ru-tx]')].filter((x) => x.getClientRects().length).map((x) => { const q = (s) => x.querySelector(s), o = q('[data-ru-outil]'), b = q('.ru-gestes > *'), t = q('.ra-titre'), R = (e) => e && e.getBoundingClientRect();
+          return { tx: x.getAttribute('data-ru-tx'), etape: x.getAttribute('data-ru-etape'), limite: x.getAttribute('data-ru-limite'), imprimer: !!q('button[data-ru-bordereau]'), outil: o ? o.getAttribute('href') : '', h: b ? Math.round(R(b).height) : 0, gB: b ? Math.round(R(b).left) : null, gT: t ? Math.round(R(t).left) : null }; }));
+        const un = (tx) => ar.filter((x) => x.tx === tx), k1 = un(R1.tx)[0], k2 = un(R2.tx)[0], k3 = un(A3.tx)[0];
+        dit(k1 && k1.imprimer && !k1.outil && k2 && k2.outil === PAGE && !k2.imprimer, `A1 le retour Kops au PDF rangé ⇒ « Bordereau de retour », sans PDF ⇒ « Ouvrir dans Kops » (${ar.map((x) => x.tx).join(', ')})`, { lu, ar });
+        dit(k1 && k1.limite === LIM1 && k2 && k2.limite === LIM2, `A1 chacun SA date limite (${k1 && k1.limite}, ${k2 && k2.limite})`, ar);
+        dit(ar.length > 0 && ar.every((x) => x.h >= 44 && (W >= 600 || x.gB === x.gT)), 'A1 chaque geste : 44 px, au téléphone sous le titre', ar);
+        const nRet = await pg.evaluate(() => { const e = [...document.querySelectorAll('[data-v3-achats="retours"]')].find((x) => x.getClientRects().length); return e ? e.getAttribute('data-av-n') : null; });
+        dit(nRet != null && Number(nRet) === ar.length && ar.length === 3, `A1b l'onglet « Retour / litige » dit ce qui est montré (${nRet} = ${ar.length})`);
+        dit(k3 && k3.etape === 'suspendue', `A2 le litige d'achat est dans l'onglet, par SON n° (${k3 && k3.etape})`, ar);
+        dit([R1, R2, A3].every((x) => un(x.tx).length === 1), 'A2 une place par commande, aucune redite', ar.map((x) => x.tx));
         await pg.evaluate(() => window.scrollTo(0, 0));
-        await shot(pg, `achats-a-renvoyer-${nom}`);
-        const nRet = await pg.evaluate(() => { const e = [...document.querySelectorAll('[data-v3-achats="retours"]')].find((x) => x.getClientRects().length); return [e ? e.getAttribute('data-av-n') : null, [...document.querySelectorAll('[data-retour-achat]')].filter((x) => x.getClientRects().length).length]; });
-        dit(Number(nRet[0]) === nRet[1] && nRet[1] >= 2, `A1b l'onglet « À retourner » dit ce qui est montré (${nRet.join(' = ')})`);
-        // (27 déc. soir, Julien : « une catégorie litige ») le litige d'achat est dans SON onglet.
-        const vuL = await choisirCase(pg, '[data-v3-achats="litiges"]');
-        const g = vu && vuL && await attendre(pg, () => !!document.querySelector('[data-lsi="vinted:achat"][data-lsi-etat]'), 40000);
-        await pg.waitForTimeout(1200);
-        const r = g ? await pg.evaluate(releveLsi, 'vinted:achat') : null;
-        const ids = r ? r.lignes.map((l) => l.id) : [];
-        dit(r && ids.includes('transaction:' + A3.tx), `A2 Achats · Litiges : le côté litiges de Vinted, le litige d'achat (jamais montré avant), par SON n° (${ids.join(', ')})`, { vu, r });
-        dit(r && !ids.includes('transaction:' + R1.tx) && !ids.includes('transaction:' + R2.tx), 'A2 les retours déjà « À renvoyer » ne sont pas redits (une place par retour)', ids);
-        const nOnglet = await pg.evaluate(() => { const e = [...document.querySelectorAll('[data-v3-achats="litiges"]')].find((x) => x.getClientRects().length); return e ? e.getAttribute('data-av-n') : null; });
-        const nTuiles = await pg.evaluate(() => [...document.querySelectorAll('[data-av3-liste="renvoyer"],[data-av3-liste="litiges"],[data-av3-liste="retours-autres"]')].filter((x) => x.getClientRects().length).reduce((t, x) => t + (Number(x.getAttribute('data-av-grille')) || 0), 0) + [...document.querySelectorAll('[data-retour-achat]')].filter((x) => x.getClientRects().length).length);
-        dit(nOnglet != null && r && Number(nOnglet) === r.lignes.length + nTuiles, `A2 l'onglet Litiges dit ce qui est montré : ${nOnglet} = ${r && r.lignes.length} (côté litiges) + ${nTuiles} (rangées)`);
-        await pg.evaluate(() => { const e = document.querySelector('[data-lsi="vinted:achat"]'); if (e) e.scrollIntoView({ block: 'start' }); window.scrollBy(0, -90); });
         await shot(pg, `achats-retours-${nom}`);
-        const l3 = r && r.lignes.find((l) => l.id === 'transaction:' + A3.tx);
-        if (l3) {
-          await pg.click(`[data-lsi-ligne="${l3.cle}"]`).catch(() => {});
-          await attendre(pg, () => !!document.querySelector('[data-lsi-feuille]'), 8000);
-          await pg.waitForTimeout(700);
-          const f = await pg.evaluate(releveFeuille);
-          dit(f && f.sens === 'achat' && !f.dossier && !f.champs.includes('preuves') && !f.bordereau && f.prochain && !f.champs.includes('etat'), `A3 la feuille d'un achat suspendu : LE prochain geste (jamais un champ « État » qui redit le titre), le lien de Vinted — ni dossier ni preuves (${f && f.cas} · ${f && f.champs.join(', ')})`, f);
-          await shot(pg, `achats-litige-feuille-${nom}`);
+        const ouvrirCas = async (tx, sel) => { await pg.click(`[data-ru-tx="${tx}"] .ra-zone`).catch(() => {}); const o = await attendre(pg, (s) => [...document.querySelectorAll(s)].some((e) => e.getClientRects().length), 12000, sel); await pg.waitForTimeout(900); return o; };
+        for (const [x, pdf] of [[R1, true], [R2, false]]) {
+          await ouvrirCas(x.tx, `[data-ru-feuille] [data-retour-achat="${x.tx}"]`);
+          const f = await pg.evaluate((tx) => { const c = document.querySelector(`[data-ru-feuille] [data-retour-achat="${tx}"]`); if (!c) return null; const o = c.querySelector('[data-retour-outil-lien]'); return { pdf: !!c.querySelector('[data-retour-imprimer]'), outil: o ? o.getAttribute('href') : '', dossier: !!document.querySelector('[data-ru-feuille] [data-lsi-dossier]') }; }, x.tx);
+          dit(f && f.pdf === pdf && (pdf ? !f.outil : f.outil === PAGE) && !f.dossier, `A2 sa feuille : ${pdf ? '« Imprimer »' : '« Ouvrir dans Kops », aucun bouton de bordereau'}, jamais « Dossier PDF »`, f);
+          await shot(pg, `achats-retour-feuille-${pdf ? 'pdf' : 'kops'}-${nom}`);
           await fermer(pg);
         }
+        await ouvrirCas(A3.tx, '[data-ru-feuille] [data-lsi-prochain], [data-lsi-feuille]');
+        const f3 = await pg.evaluate(() => { const h = [...document.querySelectorAll('[data-ru-feuille], [data-lsi-feuille]')].filter((e) => e.getClientRects().length && e.querySelector('[data-lsi-prochain]')).pop(); if (!h) return null;
+          const q = (s) => h.querySelector(s), g = q('[data-lsi-geste]'); return { champs: [...h.querySelectorAll('[data-lsi-champ]')].map((x) => x.getAttribute('data-lsi-champ')), dossier: !!q('[data-lsi-dossier]'), bordereau: !!q('[data-lsi-bordereau]'), geste: g ? g.getAttribute('data-lsi-geste') : '', prochain: q('[data-lsi-prochain]').textContent.trim() }; });
+        dit(f3 && !f3.dossier && !f3.champs.includes('preuves') && !f3.bordereau && !!f3.prochain && f3.geste === 'site' && !f3.champs.includes('etat'), `A3 la feuille d'un achat suspendu : LE prochain geste (jamais un champ « État » qui redit le titre), le lien de Vinted — ni dossier ni preuves`, f3);
+        await shot(pg, `achats-litige-feuille-${nom}`);
+        await fermer(pg);
         const larg = await pg.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
         dit(larg <= 1, `Q aucun défilement horizontal (${larg})`);
         dit(!erreurs.length, `Q aucune erreur de page (${erreurs.length})`, erreurs);

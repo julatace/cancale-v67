@@ -121,6 +121,7 @@ export default {
   "ea.ebay.preteManque": "eBay-Entwurf bereit · zu ergänzen: {l}",
   "ea.ebay.refus.prix": "Gib deinen Verkaufspreis an: nichts wurde gesendet",
   "ea.ebay.refus.numero": "Eine Nr. mit Buchstaben ist keine eBay-SKU: nichts wurde gesendet",
+  "ea.ebay.refus.filigrane": "Wasserzeichen nicht gesetzt: nichts gesendet",
   "ea.ebay.refus.photosPasLues": "Fotos nicht gelesen: nichts gesendet, versuch es erneut",
   "ea.ebay.refus.aucunePhoto": "Kein Foto für diesen Artikel: nichts gesendet",
   "ea.ebay.refus.photoRefusee": "eBay hat ein Foto nicht angenommen: kein Entwurf gespeichert",

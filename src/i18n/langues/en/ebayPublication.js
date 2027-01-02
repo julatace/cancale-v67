@@ -12,6 +12,7 @@ export default {
   "ebpub.liv.gereeSansColis": "The buyer pays postage to eBay, based on the parcel set on eBay.",
   "ebpub.liv.pasGeree": "This account is not on eBay-managed shipping.",
   "ebpub.liv.pourquoi": "The buyer pays postage to eBay; eBay gives you the prepaid label; VRM prints it for you. eBay works out the postage from the parcel's weight and size: VRM sets no amount, never sets “free postage” and never pays for a label. The postage paid then shows in the sale, for information.",
+  "ebpub.bordereau.manque": "Not received: print it on eBay.",
   "ebpub.bordereau.pourquoi": "The buyer pays postage to eBay; eBay gives you the prepaid label; VRM prints it for you. If it arrives by email, it is in “Print labels”. Otherwise “eBay label” opens this order's shipping page on eBay: print it there, at no cost.",
 
   "ebay.err.doublon": "eBay sees an identical listing already live.",

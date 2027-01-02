@@ -116,6 +116,8 @@ function rpEtatSite({ item, registre, masquees, reglage, ebay }) {
   if (item.site === 'leboncoin' && !reg.leboncoin) return 'eteint';
   return 'attente';
 }
+// (1er janv. 2027) Une annonce SANS N° : SA rangée, par identité — le lien prouvé publié par l'app (`parLien`), sinon l'annonce elle-même ;
+// jamais toutes ensemble sur une rangée au N° vide. `cle` : l'identité de la rangée ; `titre` : montré seulement quand le N° manque.
 // Le tableau : une rangée par PAIRE (N°), une case par AUTRE site, et ce qui est en retard (> 30 min, risque de double
 // vente). `depuis` : la 1re fois que l'extension a vu ce retrait à faire (registre), sinon rien (pas de retard inventé).
 // `sites` (28 déc.) : les sites MONTRÉS (l'écran passe les sites ouverts : Vinted et eBay) ; absent ⇒ tous. Rien d'autre ne change.
@@ -129,16 +131,17 @@ function rpTableau({ liste, registre, masquees, reglage, maintenant, ebay, sites
     if (!e || typeof e !== 'object' || !RP_SITES.includes(e.site) || e.id == null) continue;
     if (Array.isArray(sites) && !sites.includes(e.site)) continue;
     const num = String(e.num || '');
-    if (!parNum.has(num)) parNum.set(num, { num, venduSur: String(e.venduSur || ''), sites: [] });
+    const cle = num || (e.parLien ? 'lien:' + String(e.parLien) : rpCle(e.site, e.id));
+    if (!parNum.has(cle)) parNum.set(cle, { cle, num, titre: String(e.titre || '').slice(0, 80), venduSur: String(e.venduSur || ''), sites: [] });
     const etat = rpEtatSite({ item: e, registre, masquees, reglage, ebay });
     const r = registre && typeof registre === 'object' ? registre[rpCle(e.site, e.id)] : null;
     const depuis = r && Number(r.depuis) > 0 ? Number(r.depuis) : null;
     const retard = !RP_ETATS_FAITS.includes(etat) && etat !== 'eteint' && etat !== 'ebay' && depuis != null && t - depuis > RP_ALERTE_MS;
     if (retard) enRetard++;
     if (etat === 'attente' && RP_SITES_EXTENSION.includes(e.site)) attente[e.site] = (attente[e.site] || 0) + 1;
-    parNum.get(num).sites.push({ site: e.site, id: String(e.id), etat, depuis, retard, raison: r && r.raison ? String(r.raison).slice(0, 40) : '' });
+    parNum.get(cle).sites.push({ site: e.site, id: String(e.id), etat, depuis, retard, raison: r && r.raison ? String(r.raison).slice(0, 40) : '' });
   }
-  const lignes = [...parNum.values()].sort((a, b) => a.num.localeCompare(b.num, 'fr', { numeric: true }));
+  const lignes = [...parNum.values()].sort((a, b) => (a.num ? 0 : 1) - (b.num ? 0 : 1) || (a.num || a.cle).localeCompare(b.num || b.cle, 'fr', { numeric: true }));
   return { lignes, enRetard, attente, lu: true };
 }
 // </retirer-partout-regle>
@@ -173,7 +176,7 @@ export function listeRetirerPartout(data, maintenant = Date.now(), { vintedCompt
     if (vus.has(cle)) continue;
     vus.add(cle);
     items.push({ site, id: String(l.id), compte: String(l.compte || '').slice(0, 64), num: String(l.numero || '').slice(0, 24), venduSur: String(ailleurs[0].plateforme).slice(0, 20),
-      enLigne: l.enLigne === true ? true : l.enLigne === false ? false : null, titre: String(l.titre || '').slice(0, 80), ...enrichir(l, ailleurs[0]) });
+      enLigne: l.enLigne === true ? true : l.enLigne === false ? false : null, titre: String(l.titre || '').slice(0, 80), ...(l.numero || l.plateforme !== 'eBay' || !/^\d{4,15}$/.test(String(ailleurs[0].id)) ? {} : { parLien: String(ailleurs[0].id) }), ...enrichir(l, ailleurs[0]) });
   }
   // (9 déc.) PAS SÛR : une annonce peut-être remise en vente (`aConfirmer`) n'est JAMAIS dans `items` (rien d'automatique) ; elle
   // est nommée à part pour que le guide « Retirée partout » demande SON toucher en le disant. Une extension ne lit que `items`.

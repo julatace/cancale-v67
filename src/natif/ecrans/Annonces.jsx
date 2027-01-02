@@ -73,6 +73,8 @@ import { useArrive } from '../Jeu.jsx';
 import { FiltrePlateformes } from '../FiltrePlateformes.jsx';   // (25 nov.) le filtre par plateforme de l'onglet (règle : src/filtrePlateforme.js)
 import { Pilule, IconeV3, LienEntete, BoutonTexteV3 } from '../v3.jsx';   // (8 déc., onglets v3) la rangée des pilules, le « ⋯ » rond, l'en-tête d'un compte
 import { Puce } from '../Puce.jsx';
+import { etatAMontrer, IconeEtat } from '../EtatAnnonce.jsx';   // (1er janv. 2027) l'état d'une annonce, d'un coup d'œil
+import { BadgeCompte } from '../BadgeCompte.jsx';   // (1er janv. 2027) le compte choisi, avec sa photo
 import { groupesFeuillePlus, groupesActionsTableau, LIB_GROUPE } from '../groupesActions.js';
 import { FeuilleFiltres, ChoixRegroupe } from './FeuilleFiltres.jsx';
 import { FeuilleCompte, FeuillePlus, FeuilleV4, GroupeV4, RangV4, IcoV4 } from './AnnoncesV4.jsx';
@@ -112,14 +114,14 @@ function BarreActifs({ facettes, tri = null, onTri = null, attrs = null, gauche 
     const lib = k === NON_F ? (s === 'taille' ? tr('va.sans.taille') : (s === 'etat' ? tr('va.par.etat') : tr('v4a.f.' + s)) + ' · ' + tr('v4a.f.non')) : facettes.libelle(s, k);
     puces.push({ cle: s + ':' + k, s, k, lib });
   }
-  for (const x of comptes || []) puces.unshift({ cle: 'compte:' + x.cle, lib: x.lib, agir: x.retirer });   // (31 déc.) un compte coché se retire ici aussi
+  for (const x of comptes || []) puces.unshift({ cle: 'compte:' + x.cle, lib: x.lib, agir: x.retirer, qui: x.qui });   // (31 déc.) un compte coché se retire ici aussi
   const retirer = (p) => (p.agir ? p.agir() : facettes.onChoix({ ...c, [p.s]: (c[p.s] || []).filter((x) => x !== p.k) }));
   return (
     <div className={onRegroupe ? "n-af-barre a-ranger" : "n-af-barre"} data-af-barre="" data-af-actifs={String(puces.length)} {...(attrs || {})}>
       {/* (17 déc., revue 2) les puces d'abord, le tri à droite de la MÊME ligne quand il y tient (sa ligne seulement si elles passent à la ligne). */}
       {puces.length ? <div className="n-af-actifs" role="group" aria-label={tr('v4a.f.actifs', { n: puces.length })}>
         {puces.map((p) => <button key={p.cle} type="button" className="n-af-actif" onClick={() => retirer(p)} aria-label={tr('v4a.f.retirer', { v: p.lib })} data-af-actif={p.cle}>
-          <span className="n-af-actif-t">{p.lib}</span><IcoCroix/></button>)}
+          {p.qui ? <BadgeCompte comptes={[p.qui]} taille={20} sansNom/> : null}<span className="n-af-actif-t">{p.lib}</span><IcoCroix/></button>)}
         <button type="button" className="n-af-effacer" onClick={() => (onToutEffacer ? onToutEffacer() : facettes.onChoix({}))} aria-label={tr('v4a.f.toutEffacer')} title={tr('v4a.f.toutEffacer')} data-af-effacer=""><IcoCroix/></button>
       </div> : null}
       {/* (23 déc., offres-v3 — Julien : « le 47 favoris, mets-le en filtre ») les pastilles de filtre AVEC leur nombre (favoris
@@ -391,9 +393,17 @@ export default function VueAnnonces({ articles: articlesLus, jamaisLu = null, pi
     if (!ordinateur) {
       const vue = [tri, puce, filtre.site, filtre.etat, recherche, facettes ? facettes.sig : ''].join('|');
       const R = ordreVu.current;
-      if (R.vue !== vue) { R.vue = vue; R.rang = new Map(); }
+      if (R.vue !== vue) { R.vue = vue; R.rang = new Map(); R.des = Date.now(); }
       const rang = R.rang;
-      l.forEach((a) => { if (!rang.has(a.cle)) rang.set(a.cle, rang.size); });
+      // (1er janv., banc temps-reel) Sauf une annonce MISE EN LIGNE pendant que l'écran est ouvert : sous « Plus récentes » elle arrive en
+      // tête — rangée après les autres, elle tombait tout en bas de la liste. Une date inconnue ou d'avant l'ouverture ne bouge rien.
+      if (tri === 'recent' && rang.size) {
+        const msDe = (v) => { const t = Number(v); return v == null || !Number.isFinite(t) ? 0 : t < 1e12 ? t * 1000 : t; };
+        const neuves = l.filter((a) => !rang.has(a.cle) && msDe(a.depuis) >= R.des - 60000).sort((x, y) => msDe(y.depuis) - msDe(x.depuis));
+        if (neuves.length) { const min = Math.min(...rang.values()); neuves.forEach((a, i) => rang.set(a.cle, min - neuves.length + i)); }
+      }
+      let fin = rang.size ? Math.max(...rang.values()) + 1 : 0;
+      l.forEach((a) => { if (!rang.has(a.cle)) rang.set(a.cle, fin++); });
       l = l.slice().sort((x, y) => rang.get(x.cle) - rang.get(y.cle));
     }
     return l;
@@ -664,10 +674,11 @@ export default function VueAnnonces({ articles: articlesLus, jamaisLu = null, pi
         {/* (17 déc., annonces-filtres, revue) « Nouvel article » monte dans l'île du titre, à côté de la cloche : seul sur une
             2e ligne de la barre d'outils, il avait l'air cassé. Sans île (écran gardé caché, tablette), il reste dans la barre. */}
         {/* (31 déc., v19-onglets) « Créer une nouvelle annonce » est LE geste de l'écran, à côté du chiffre (AnnoncesTableau, `tetiere`). */}
-        <AnnoncesTableau aRelire={comptes && comptes[filtre.site] && !comptes[filtre.site].enligne ? comptes[filtre.site].aconfirmer : 0} site={travail.site || 'tous'} Logo={Logo} dortDe={dortDe} plusVueDe={plusVueDe} Photo={Photo} liaison={liaison} articles={listeTableau} filtres={travail.filtres || []} compte={travail.compte === null ? null : (travail.compte || '')} majLe={travail.majLe} onRafraichir={travail.onRafraichir} rafraichit={!!travail.rafraichit}
+        {/* (1er janv. 2027) rien d'affiché ET un site pas lu : « VRM n'a pas pu lire », jamais « Aucune annonce » (la règle du téléphone, 20 nov.) */}
+        <AnnoncesTableau aRelire={comptes && comptes[filtre.site] && !comptes[filtre.site].enligne ? comptes[filtre.site].aconfirmer : 0} site={travail.site || 'tous'} Logo={Logo} dortDe={dortDe} plusVueDe={plusVueDe} Photo={Photo} liaison={liaison} articles={Array.isArray(listeTableau) && !listeTableau.length && manque && !recherche ? null : listeTableau} filtres={travail.filtres || []} compte={travail.compte === null ? null : (travail.compte || '')} majLe={travail.majLe} vendues={travail.vendues} onRafraichir={travail.onRafraichir} rafraichit={!!travail.rafraichit}
           actions={actionsTableau} actionsPlus={miniTableau} grouperActions={grouperTableau} onAction={onAction} onOuvrir={(a) => { if (onFiche && a.numero) onFiche(a); else setOuvert(a.cle); }} saisir={saisir} onNumero={onNumero} onPrix={onPrix} onRelier={onRelier} onRelierAchat={onRelierAchat} onFiche={onFiche}
           onPublier={onPublier || null} onEcranSite={onEcranSite} ecransRelies={ecransRelies}
-          haut={<>{/* (21 déc., niveau Revolut — Julien : « écrit de manière bizarre ») plus la ligne des comptes : l'heure de lecture est dans « Comptes » */}{parMailHaut}{aReglerHaut}{aReglerV2 && !A ? aReglerV2 : null}{enAttente && !A ? enAttente : null}{dorment && dorment.entree && !A ? dorment.entree : null}</>} pied={jamaisLu ? '' : [manque, piedJamais].filter(Boolean).join(' · ')} pasSu={jamaisLu ? jamaisLu.phrase : ''} actionPasSu={jamaisLu ? jamaisLu.action : null} onAutomatisations={travail.onAutomatisations || null} euros={euros} depuisTexte={depuisTexte} nomSite={nomSite} Icon={Icon} sites={sites}
+          haut={<>{/* (21 déc., niveau Revolut — Julien : « écrit de manière bizarre ») plus la ligne des comptes : l'heure de lecture est dans « Comptes » */}{parMailHaut}{aReglerHaut}{aReglerV2 && !A ? aReglerV2 : null}{enAttente && !A ? enAttente : null}{dorment && dorment.entree && !A ? dorment.entree : null}</>} pied={jamaisLu ? '' : [manque, piedJamais].filter(Boolean).join(' · ')} pasSu={jamaisLu ? jamaisLu.phrase : manque ? tr('egalite.pasSu.court') : ''} actionPasSu={jamaisLu ? jamaisLu.action : null} onAutomatisations={travail.onAutomatisations || null} euros={euros} depuisTexte={depuisTexte} nomSite={nomSite} Icon={Icon} sites={sites}
           recherche={onRecherche ? recherche : undefined} onRecherche={onRecherche || null} triVue={triTableau} onTriVue={onTriTableau}
           statutsVue={travail.statuts} onStatutsVue={travail.onStatuts || null}
           filtrer={facettes ? { n: nFiltres, onOuvrir: () => setFiltresOrdi(true), actifs: nFacettes ? <BarreActifs facettes={facettes} attrs={{ 'data-af-barre-ordi': '' }}/> : null } : null}/>
@@ -861,7 +872,7 @@ export default function VueAnnonces({ articles: articlesLus, jamaisLu = null, pi
   if (listeSue && PILULES_V4.every((e) => nCompte(e) != null)) {
     const o = {}; for (const e of PILULES_V4) o[e] = String(nombreI18n(nCompte(e))).replace(/\D/g, '').length;
     // (26 déc., chargement à sa place) la rangée « Avec favoris · Sans favoris » et la largeur de ses nombres (0 : pastille absente)
-    if (!A) { const nf = (t) => { const k = liste.filter(t).length; return k ? String(nombreI18n(k)).replace(/\D/g, '').length : 0; }; o.af = nf((a) => Number.isFinite(a.favoris) && a.favoris > 0); o.sf = nf((a) => a.favoris === 0); }
+    if (!A) { const nf = (t) => { const k = liste.filter(t).length; return k ? String(nombreI18n(k)).replace(/\D/g, '').length : 0; }; o.af = nf((a) => Number.isFinite(a.favoris) && a.favoris > 0); o.sf = nf((a) => a.favoris === 0); o.vf = nCompte('verification') ? 1 : 0; }
     const j = JSON.stringify(o); if (j !== vusTxt) { try { localStorage.setItem('vrm_annonces_pilules_ch', j); } catch (_) {} }
   }
   const pilV4 = (e, libelle) => { const k = nCompte(e); const ch = Math.max(2, Math.min(5, Number(chiffresVus[e]) || (e === 'apublier' ? 2 : 3)));   // (27 déc.) jamais vu : trois chiffres, comme la forme d'attente (« En ligne 214 » poussait ses voisines)
@@ -875,7 +886,7 @@ export default function VueAnnonces({ articles: articlesLus, jamaisLu = null, pi
     pilV4('apublier', tr('v4a.brouillons')),
     pilV4('toutes', tr('v4a.toutes')),
     // L'état choisi dans Filtres qui n'est pas une des trois : SA pilule, posée seulement quand on l'a choisi.
-    ...(PILULES_V4.includes(filtre.etat) || ['dorment', 'arepublier', 'masquees'].includes(filtre.etat) ? [] : [{ cle: filtre.etat, libelle: filtre.etat === 'photodouble' ? tr('v4a.photoDouble') : tr('egalite.etat.' + filtre.etat), attrs: (() => { const o = optionsEtat.find((x) => x.cle === filtre.etat);
+    ...(PILULES_V4.includes(filtre.etat) || ['dorment', 'arepublier', 'masquees', 'verification'].includes(filtre.etat) ? [] : [{ cle: filtre.etat, libelle: filtre.etat === 'photodouble' ? tr('v4a.photoDouble') : tr('egalite.etat.' + filtre.etat), attrs: (() => { const o = optionsEtat.find((x) => x.cle === filtre.etat);
       // (23 déc., train ext 16 — banc republier-priorite) La pilule de l'état choisi portait seulement son nom : le nombre (« À republier »
       // · 10, celui de la publication) n'allait plus au lecteur d'écran ni dans `data-eg-segment-n` depuis la v4. Repris d'`optionsEtat`.
       return o ? { 'data-eg-segment': filtre.etat, 'data-eg-segment-n': o.attrs['data-eg-segment-n'], 'aria-label': o.attrs['aria-label'] } : { 'data-eg-segment': filtre.etat }; })() }]),
@@ -900,7 +911,8 @@ export default function VueAnnonces({ articles: articlesLus, jamaisLu = null, pi
   const nRetireesV = comptes && comptes.vinted && comptes.vinted.retirees > 0 ? comptes.vinted.retirees : 0;
   // (27 déc.) « En ligne » ne compte plus les masquées (84, comme Aujourd'hui) : elles ont leur choix, avec leur nombre.
   const nMasqueesV = comptes ? Number((comptes[siteV4] || comptes.tous || {}).masquees) || 0 : 0;
-  const ETATS_V4 = ['enligne', 'apublier', 'toutes', ...(nMasqueesV || filtre.etat === 'masquees' ? ['masquees'] : []), ...(nBloque || filtre.etat === 'bloque' ? ['bloque'] : []), ...(nRetireesV || filtre.etat === 'retirees' ? ['retirees'] : [])];
+  const nVerifV = comptes ? Number((comptes[siteV4] || comptes.tous || {}).verification) || 0 : 0;
+  const ETATS_V4 = ['enligne', 'apublier', 'toutes', ...(nVerifV || filtre.etat === 'verification' ? ['verification'] : []), ...(nMasqueesV || filtre.etat === 'masquees' ? ['masquees'] : []), ...(nBloque || filtre.etat === 'bloque' ? ['bloque'] : []), ...(nRetireesV || filtre.etat === 'retirees' ? ['retirees'] : [])];
   const etatsV4 = ETATS_V4.map((e) => ({ cle: e, n: nCompte(e), libelle: e === 'apublier' ? tr('v4a.brouillons') : e === 'toutes' ? tr('v4a.toutes') : tr('egalite.etat.' + e) }));
   const etatV4 = ['dorment', 'arepublier', 'photodouble'].includes(filtre.etat) ? 'enligne' : filtre.etat;
   const ancienneteV4 = filtre.etat === 'dorment' ? 'dorment' : filtre.etat === 'arepublier' ? 'arepublier' : 'toutes';
@@ -953,15 +965,17 @@ export default function VueAnnonces({ articles: articlesLus, jamaisLu = null, pi
   // Aucune entrée retirée : les mêmes objets, les mêmes chemins (src/natif/groupesActions.js `groupesFeuillePlus`).
   const plusGroupes = groupesFeuillePlus({ haut: plusHaut, bas: plusBas, outils: plusOutils }, tr);
   // (31 déc.) UNE fonction rend une liste d'articles, à plat ou dans un groupe : la grille à trois colonnes ou les rangées, virtualisées.
-  const etatCase = (a) => (a.etat && a.etat !== 'enligne' && filtre.etat === 'toutes' ? tr('tableau.etat.' + a.etat) : '');
-  const caseTel = (a, rv = null) => <CaseAnnonce sites={sitesMeles} key={a.cle} a={a} comptes={comptesDe1(a)} euros={euros} etat={etatCase(a)} brouillon={brouillonDe && a.etat === 'brouillon' ? brouillonDe(a) : null} onOuvrir={ouvrir} onGestes={(x) => setGestesDe(x.cle)} revele={rv}
+  // (1er janv. 2027) Le mot de l'état, sauf quand le filtre posé le dit déjà (« Masquées », « En vérification ») : la photo garde son signe.
+  const ETAT_DU_FILTRE = { masquees: 'masquee', verification: 'verification', vendues: 'vendue', retirees: 'retiree', apublier: 'brouillon' }[filtre.etat] || '';
+  const etatCase = (a) => { const e = etatAMontrer(a); return e && e !== ETAT_DU_FILTRE && e !== 'bloque' ? e : ''; };
+  const caseTel = (a, rv = null) => <CaseAnnonce sites={sitesMeles} key={a.cle} a={a} comptes={comptesDe1(a)} euros={euros} etat={etatCase(a)} signe={etatAMontrer(a)} brouillon={brouillonDe && a.etat === 'brouillon' ? brouillonDe(a) : null} onOuvrir={ouvrir} onGestes={(x) => setGestesDe(x.cle)} revele={rv}
     selection={A ? { cochee: sel.has(a.cle), cochable: cochable(a), onBascule: () => basculer(a) } : null}
     attrs={{ 'data-eg-article': a.cle, 'data-eg-sites': a.sites.join(','), 'data-eg-numero': a.numero || '', 'data-eg-coche': A ? (sel.has(a.cle) ? '1' : '0') : undefined, 'data-eg-compte': compteParCle.get(a.cle) || 'tous' }}/>;
   const rendreListe = (l, g = null) => { const A0 = g ? {} : { 'data-eg-groupe': 'tous', 'data-eg-groupe-n': String(l.length) }; return (vueG
     ? <div className="n-v4a-grille"><section className="n-ad-section" {...A0}><GrilleInventaire items={l} cle={(a) => a.cle} rendu={(a, i, rv) => caseTel(a, rv)} colonnesTel={3} gap={8} corps={44} revele={!g && enArrivee} attrs={{ 'data-ad-grille': g ? g.cle : 'tous' }}/></section></div>
-    : <div className="n-v4a-liste"><section className="n-ad-section" {...A0}><GrilleInventaire items={l} {...geoCarteTel(!!A)} cle={(a) => a.cle} rendu={(a, i, rv) => rangeeTel(a, compteParCle.get(a.cle) || 'tous', rv, null, true)} revele={!g && enArrivee} className="n-ar-liste" attrs={{ 'data-ad-forme': formeRangee, 'data-ad-liste-compte': g ? g.cle : 'tous' }}/></section></div>); };
+    : <div className="n-v4a-liste"><section className="n-ad-section" {...A0}><GrilleInventaire items={l} {...geoCarteTel(!!A)} cle={(a) => a.cle} rendu={(a, i, rv) => rangeeTel(a, compteParCle.get(a.cle) || 'tous', rv, ETAT_DU_FILTRE ? { cle: ETAT_DU_FILTRE, tous: true } : null, true)} revele={!g && enArrivee} className="n-ar-liste" attrs={{ 'data-ad-forme': formeRangee, 'data-ad-liste-compte': g ? g.cle : 'tous' }}/></section></div>); };
   const groupesVus = regroupe && grouper && !A ? grouper(listeVue, regroupe) : null;
-  const listeV4 = <div data-eg-liste="" data-eg-groupes={groupesVus ? String(groupesVus.length) : '1'} data-ad-liste={vueG ? 'grille' : 'liste'} data-inv-arrivee={enArrivee ? '1' : undefined}>
+  const listeV4 = <div key={articles === undefined ? 'attente' : 'liste'} data-eg-liste="" data-eg-groupes={groupesVus ? String(groupesVus.length) : '1'} data-ad-liste={vueG ? 'grille' : 'liste'} data-inv-arrivee={enArrivee ? '1' : undefined}>
     {groupesVus ? <ListeRangee groupes={groupesVus} rendre={rendreListe} cleVue={regroupe + '|' + filtre.etat}/> : rendreListe(listeVue)}</div>;
   // ── LA VUE D'ENSEMBLE (31 déc.) ── six chiffres sous les pilules (qui disent déjà En ligne, Brouillons, Toutes) ; chacun ouvre SA liste.
   const allerEtat = (e, t = null) => { if (onRecherche && recherche) onRecherche(''); setPuce(''); if (t) setTri(t); onFiltre({ ...filtre, etat: e }); };
@@ -978,8 +992,12 @@ export default function VueAnnonces({ articles: articlesLus, jamaisLu = null, pi
     ...(priorite ? [{ cle: 'arepublier', lib: tr('va.aRepublier'), v: nb(priorite.n), actif: filtre.etat === 'arepublier', onClick: () => basculerEtat('arepublier'), attrs: { 'data-eg-segment': 'arepublier', 'data-eg-segment-n': Number.isFinite(priorite.n) ? String(priorite.n) : undefined } }] : []),
     { cle: 'masquees', lib: tr('va.masquees'), v: E ? nb(E.masquees) : null, actif: filtre.etat === 'masquees', onClick: () => basculerEtat('masquees'), attrs: { 'data-eg-segment': 'masquees', 'data-eg-segment-n': E && E.masquees != null ? String(E.masquees) : undefined } },
   ];
+  // (1er janv. 2027) « En vérification » : une ligne au pied de la bande, seulement quand Vinted en vérifie (rare) ; sa place est gardée à
+  // l'ouverture si cet appareil en avait vu la dernière fois. Masquées a déjà sa case, juste au-dessus.
+  const nVerif = nCompte('verification');
+  const ligneVerif = nVerif || filtre.etat === 'verification' || (articles === undefined && chiffresVus.vf) ? { cle: 'verification', icone: <IconeEtat etat="verification" taille={17}/>, lib: tr('egalite.etat.verification'), v: nVerif != null ? nombreI18n(nVerif) : null, actif: filtre.etat === 'verification', onClick: () => basculerEtat('verification'), attrs: { 'data-eg-segment': 'verification', 'data-eg-segment-n': segN('verification'), title: tr('egalite.verif.pourquoi') } } : null;
   // Sur « Brouillons » elle se tait : ses chiffres sont ceux des annonces en ligne.
-  const bande = !A && !jamaisLu && ensemble !== undefined && filtre.etat !== 'apublier' ? <BandeEnsemble cases={casesEns} attente={articles === undefined} onDetail={grouper ? () => setV4Detail(true) : null}/> : null;
+  const bande = !A && !jamaisLu && ensemble !== undefined && filtre.etat !== 'apublier' ? <BandeEnsemble cases={casesEns} attente={articles === undefined} onDetail={grouper ? () => setV4Detail(true) : null} bas={ligneVerif}/> : null;
   // La répartition : sur la liste de l'écran (état, comptes, filtres posés) ; toucher une ligne = filtrer (marque, taille, compte) ou ranger.
   const repartition = v4Detail && grouper ? Object.fromEntries(['marque', 'taille', 'compte', 'prix', 'anciennete', 'etat'].map((k) => [k, grouper(liste, k)])) : null;
   if (repartition) { if (!repartition.taille.some((g) => SANS_TAILLE.includes(g.sec))) repartition.etat = null; repartition.nonLues = facettes ? facettes.nonLues || 0 : 0; }   // l'état : pour qui vend des livres, jeux, déco…
@@ -988,7 +1006,7 @@ export default function VueAnnonces({ articles: articlesLus, jamaisLu = null, pi
     else if (g.par === 'compte' && sc && !g.non) sc.onComptes([g.cle]);
     else setRegroupe(g.par); };
   // Ce qui est posé, avec sa croix : les comptes, le site relié, l'état d'une vue à part, le regroupement (marque, taille, couleur : `facettes`).
-  const comptesPoses = sc ? (sc.choixComptes || []).map((k) => ({ cle: k, lib: ((sc.comptes || []).find((c) => c.cle === k) || {}).libelle || k, retirer: () => sc.onComptes((sc.choixComptes || []).filter((x) => x !== k)) })) : [];
+  const comptesPoses = sc ? (sc.choixComptes || []).map((k) => ({ cle: k, qui: (sc.comptes || []).find((c) => c.cle === k) || { cle: k }, lib: ((sc.comptes || []).find((c) => c.cle === k) || {}).libelle || k, retirer: () => sc.onComptes((sc.choixComptes || []).filter((x) => x !== k)) })) : [];
   const actifsFeuille = [
     ...comptesPoses.map((c) => ({ ...c, cle: 'compte:' + c.cle })),
     ...(facettes ? SECTIONS_F.flatMap((s) => (facettes.choix[s] || []).map((k) => ({ cle: s + ':' + k, lib: k === NON_F ? (s === 'taille' ? tr('va.sans.taille') : (s === 'etat' ? tr('va.par.etat') : tr('v4a.f.' + s)) + ' · ' + tr('v4a.f.non')) : facettes.libelle(s, k), retirer: () => facettes.onChoix({ ...facettes.choix, [s]: (facettes.choix[s] || []).filter((x) => x !== k) }) }))) : []),

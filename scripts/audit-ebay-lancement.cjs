@@ -227,8 +227,9 @@ async function juger() {
   dit(r1.relais === true && r1.service === 'FR_MondialRelay' && r2.relais === false && r3.relais === null, 'X1 point relais : code de retrait ⇒ oui ; autre code ⇒ non ; aucun code ⇒ « pas su » (rien dit)', [r1, r2, r3]);
   const cx = EX.colisEbay([ord('FR_MondialRelay')], T0);
   dit(cx && cx.aPoster.length === 1 && cx.aPoster[0].relais.relais === true && !/Nom Acheteur|1 rue X/.test(JSON.stringify(cx.aPoster[0].relais)), 'X2 le colis à poster porte son point relais — le code du service seulement, jamais le nom ni l’adresse');
-  const compta = L('src/ecrans/Comptabilite.jsx') || '';
-  dit(/data-colis-ebay-relais=\{rl\.service/.test(compta) && /rl && rl\.relais === true \?/.test(compta), 'X3 la ligne du colis eBay le dit (seulement quand c’est un relais LU)');
+  // (1er janv. 2027) la ligne vit dans src/ebay/EnvoiHorsUE.jsx (`AvantDePosterEbay`), rendue par Ventes et la fiche ; Comptabilite l'importe.
+  const compta = /AvantDePosterEbay/.test(L('src/ecrans/Comptabilite.jsx') || '') ? L('src/ebay/EnvoiHorsUE.jsx') || '' : '';
+  dit(/data-colis-ebay-relais=\{rl\.service/.test(compta) && /const rl = x\.relais && x\.relais\.relais === true \? x\.relais : null;/.test(compta) && /\{rl \? <div data-colis-ebay-relais/.test(compta), 'X3 la ligne du colis eBay le dit (seulement quand c’est un relais LU)');
   dit(/data-ebg-lien': 'releves'/.test(ecran) && /data-ebg-lien': 'brouillons'/.test(ecran), 'X4 ce qu’eBay garde pour son site (relevés, brouillons) : la page exacte, d’un toucher');
 }
 

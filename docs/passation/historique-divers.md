@@ -5101,3 +5101,16 @@ banc `scripts/bancs/ext-relier.cjs` (1440/390, sombre/clair). À livrer dans l'e
 
 ## Ligne de §9 déplacée (version suivant la 5.826.0)
 - **31 déc. nuit · 5.823.3** : série de republication coupée ⇒ reprend seule, au même article et à la même étape ; VRM recharge SON onglet de travail (jamais le sien) ; « Tout arrêter » tient (`2026-12-31-republication-tient.md`) ; chiffres vérifiés un par un (`2026-12-31-verite.md`) ; ⚠️ une étiquette n'imprime JAMAIS un N° pas sûr : elle attend puis demande (`audit-tampon-attend`).
+
+### Ligne déplacée de CLAUDE.md §9 telle quelle (1er janv. 2027, v25-publier)
+- **31 déc. · Montée en douceur des comptes neufs RETIRÉE (Julien : « même pour les nouveaux »)** : SA cadence (50/h) dès le 1er jour (`MONTEE_RETIREE`) ; restent réserve 5, prudence 20/h, captcha, 403/429 ; « démarrer doucement » éteint par défaut · audits `plafond-dit`, `discretion`, `robot-limites` ; détail : `historique-divers.md`, fin.
+
+### Lignes de CLAUDE.md §9 déplacées telles quelles (1er janv. 2027, soir)
+- **31 déc. · Montée en douceur des comptes neufs RETIRÉE (Julien : « même pour les nouveaux »)** : SA cadence dès le 1er jour, autres freins gardés · `historique-divers.md`, fin.
+- **1er janv. · Scan des bordereaux de vente** : grand code et code carré Chronopost/Colissimo, codes gardés après le retrait du PDF (`vrm_codes_etiquettes`) · `2027-01-01-scan-bordereaux.md` · geste : scanner un colis de chaque transporteur.
+- **1er janv. · API eBay revue** ; étiquette prépayée : aucun PDF par l'API ; Trading s'arrête le 30 juin 2027 · `2027-01-01-ebay-api.md`.
+- **31 déc. · Dossier de passation générale (29-31 déc.)** : chacune des 176 demandes avec son état, chantier par chantier, décisions, reste à faire, 53 captures inventées · `docs/passation/2026-12-31-passation-generale.md` · geste : les décisions de sa §4.
+- **1er janv. · Écrans justes** : tous les écrans revus, banc `tour-visuel` · `2027-01-01-v22-ecrans.md` · geste : aucun.
+
+## Ligne de §9 déplacée telle quelle (5.827.0)
+- **1er janv. · Extension 5.825.0** : chaque fonction à son offre, un article compté une fois ; zones v20 et v21 : `2027-01-01-*.md` ; 5.824.0 : paquet de la boutique à part (aucun message automatique, rien de Vinted ne part avant SON « Oui » : `2027-01-01-conformite.md`) · geste : installer 5.825.0, déposer `public/VRM-extension-webstore.zip` en suivant `docs/web-store/SOUMETTRE.md`.

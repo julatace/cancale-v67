@@ -117,6 +117,11 @@ export default {
   "fa.attente.geste": "Apri «Le mie vendite» su Vinted, su ogni account.",
   // (30 nov., lot facture-acheteur-pro-bouton)
   "fa.revoir": "Rivedi",
+  "fa.retour": "Modulo di reso",
+  "fa.retour.instant": "Un attimo…",
+  "fa.retour.illisible": "Impossibile leggere il modulo di reso: riprova tra un attimo.",
+  "fa.retour.ilManque": "Modulo di reso: manca {quoi} (Soldi → Fatture → La mia fattura).",
+  "fa.retour.ko": "Impossibile preparare il modulo di reso: riprova.",
   "fa.ilManque": "Manca: {quoi}",
   "fa.champ.nom": "il tuo nome",
   "fa.champ.forme": "la forma giuridica",

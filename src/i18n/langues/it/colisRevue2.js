@@ -30,12 +30,13 @@ export default {
   "crv2.recap.sitePasLu": "vendite {site} non lette per ora",
   "crv2.eb.nePas.titre1": "Non spedire questo pacco eBay",
   "crv2.eb.nePas.titreN": "Non spedire questi {n} pacchi eBay",
-  "crv2.eb.nePas.geste": {
-    "one": "L’acquirente ha chiesto l’annullamento: rispondi in eBay → Da gestire. Tieni il pacco fino ad allora.",
-    "other": "Gli acquirenti hanno chiesto l’annullamento: rispondi in eBay → Da gestire. Tieni i pacchi fino ad allora."
+  "ebAnn.titre": {
+    "one": "{n} annullamento richiesto · rispondi prima di spedire",
+    "other": "{n} annullamenti richiesti · rispondi prima di spedire"
   },
+  "ebAnn.garde": "Tieni il pacco",
+  "ebAnn.repondre": "Rispondi",
   "crv2.eb.commande": "Ordine {id}",
-  "crv2.eb.ouvrirATraiter": "Apri eBay → Da gestire",
   "crv2.eb.aVerif.titre1": "Un ordine eBay da verificare prima di spedire",
   "crv2.eb.aVerif.titreN": "{n} ordini eBay da verificare prima di spedire",
   "crv2.eb.aVerif.phrase": "Né annullato né partito: guardalo in eBay prima di decidere se spedire.",

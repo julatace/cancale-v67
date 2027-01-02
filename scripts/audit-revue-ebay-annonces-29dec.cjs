@@ -129,7 +129,7 @@ function fichiers(dir, out = []) {
   // ── H
   const card = bloc(E, 'function EbayAnnonceCard(', '\nfunction ');
   dit(/const choix = React\.useMemo\(\(\) => \{\s*if \(!relierOuvert\) return \[\];/.test(card), 'H1 « Relier » : les propositions calculées seulement panneau ouvert');
-  dit(!/surVinted=\{n \? surVintedDuNumero\(\{ enLigne, fiches: load\(/.test(E) && /surVinted=\{n \? surVintedDe\(n\) : null\}/.test(E), 'H2 « Aussi sur Vinted ? » : plus une copie des fiches par carte');
+  dit(!/surVinted=\{n \? surVintedDuNumero\(\{ enLigne, fiches: load\(/.test(E) && /surVinted=\{surVintedDe\(it\)\}/.test(E) && /const surVintedDe = React\.useMemo\(/.test(E), 'H2 « Aussi sur Vinted ? » : plus une copie des fiches par carte');
   try {
     const V = await imp('src/ebay/versVinted.js');
     const fiches = {}; for (let i = 1; i <= 50; i++) fiches['a' + i] = { numero: String(i), titre: 'Nike Air Max 90 42' };

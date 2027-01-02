@@ -8,24 +8,45 @@
 :root:root body .cr .vrm-cm-avatar img { border-radius: inherit !important; }
 /* Les trois premiers : 2 · 1 · 3, posés sur leurs marches. L'ordre de lecture reste 1, 2, 3. */
 :root:root body .cr-podium { display: grid; grid-template-columns: 1fr 1.16fr 1fr; align-items: end; gap: 8px; margin: 24px 0 0 !important; }
-:root:root body .cr-podium[data-n="2"] { grid-template-columns: 1.16fr 1fr; }
+/* (1er janv. 2027) `p1…p3` = la PLACE dans la rangée ; `m1…m3` = le RANG (ex æquo : même marche, même médaille). */
+:root:root body .cr-podium[data-n="2"] { grid-template-columns: repeat(2, minmax(0, 150px)); justify-content: center; }
+:root:root body .cr-podium[data-n="1"] { grid-template-columns: minmax(0, 190px); justify-content: center; }
 :root:root body .cr-marche { order: 3; min-width: 0; display: flex; flex-direction: column; align-items: center; text-align: center; }
-:root:root body .cr-marche.m1 { order: 2; }
-:root:root body .cr-marche.m2 { order: 1; }
-:root:root body .cr-podium[data-n="2"] .m1 { order: 1; }
-:root:root body .cr-podium[data-n="2"] .m2 { order: 2; }
+:root:root body .cr-marche.p1 { order: 2; }
+:root:root body .cr-marche.p2 { order: 1; }
+:root:root body .cr-podium[data-n="2"] .p1 { order: 1; }
+:root:root body .cr-podium[data-n="2"] .p2 { order: 2; }
 :root:root body .cr-marche .vrm-cm-avatar { width: 64px !important; height: 64px !important; border-radius: 12px !important; font-size: 20px !important; }
-:root:root body .cr-marche.m1 .vrm-cm-avatar { width: 100px !important; height: 100px !important; font-size: 28px !important; box-shadow: 0 0 0 4px var(--n-fond), 0 0 0 7px var(--n-teal) !important; }
-:root:root body .cr-nom { display: block; width: 100%; margin-top: 12px !important; font: 600 14px/20px var(--n-police); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-:root:root body .cr-marche.m1 .cr-nom { margin-top: 16px !important; font-size: 17px; line-height: 22px; }
+:root:root body .cr-marche.m1 .vrm-cm-avatar { width: 96px !important; height: 96px !important; border-radius: 12px !important; font-size: 28px !important; box-shadow: 0 0 0 4px var(--n-fond), 0 0 0 7px var(--n-teal) !important; }
+/* Deux premiers ex æquo : deux grandes photos côte à côte, avec de l'air entre leurs cadres. */
+:root:root body .cr-podium[data-ex] .m1 .vrm-cm-avatar { width: 84px !important; height: 84px !important; }
+/* La médaille : or, argent, bronze — la matière de la médaille, nulle part ailleurs dans VRM. Le numéro est écrit : la couleur ne dit rien seule. */
+:root:root body .cr-medaille { --md-1: #F1E391; --md-2: #AB9A2B; --md-t: #352E00; position: relative; display: inline-block; flex: none; width: 24px; height: 30px; }
+:root:root body .cr-medaille[data-cr-medaille="2"] { --md-1: #F1F3F5; --md-2: #9BA3AD; --md-t: #23282E; }
+:root:root body .cr-medaille[data-cr-medaille="3"] { --md-1: #DDB596; --md-2: #946145; --md-t: #2B1508; }
+:root:root body .cr-medaille svg { display: block; width: 100%; height: 100%; overflow: visible; }
+:root:root body .cr-ruban { fill: var(--n-teal); }
+:root:root body .cr-disque { fill: var(--md-2); }
+:root:root body .cr-cercle { fill: var(--md-1); }
+:root:root body .cr .cr-medaille b { position: absolute; left: 0; right: 0; top: 62.5%; transform: translateY(-50%); color: var(--md-t); font: 800 12px/1 var(--n-police); text-align: center; letter-spacing: 0; }
+:root:root body .cr-photo .cr-medaille { position: absolute; left: 50%; bottom: -18px; margin-left: -15px; width: 30px; height: 37.5px; filter: drop-shadow(0 2px 3px rgb(0 0 0 / .28)); }
+:root:root body .cr .cr-photo .cr-medaille b { font-size: 15px; }
+:root:root body .cr-photo .cr-medaille[data-grande] { bottom: -24px; margin-left: -20px; width: 40px; height: 50px; }
+:root:root body .cr .cr-photo .cr-medaille[data-grande] b { font-size: 20px; }
+:root:root body .cr-nom { display: block; width: 100%; margin-top: 24px !important; font: 600 14px/20px var(--n-police); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+:root:root body .cr-marche.m1 .cr-nom { margin-top: 30px !important; font-size: 17px; line-height: 22px; }
 :root:root body .cr-ville { display: block; width: 100%; font: 400 12px/16px var(--n-police); color: var(--cr-g); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-:root:root body .cr-socle { width: 100%; margin-top: 12px; padding: 14px 6px 0; box-sizing: border-box; display: flex; flex-direction: column; align-items: center; justify-content: space-between; height: 96px; overflow: hidden; border-radius: 14px 14px 0 0; background: linear-gradient(var(--cr-c), color-mix(in srgb, var(--cr-c) 30%, var(--n-fond))); box-shadow: inset 0 1px 0 var(--cr-b); }
-:root:root body .m1 .cr-socle { height: 140px; background: linear-gradient(var(--n-teal-fond), color-mix(in srgb, var(--n-teal-fond) 25%, var(--n-fond))); box-shadow: inset 0 1px 0 var(--n-teal-bord); }
-:root:root body .m2 .cr-socle { height: 112px; }
+/* La marche : une face claire sur le dessus, et la valeur partagée, gravée dessus. Première plus haute ; le bas est commun aux trois. */
+:root:root body .cr-socle { width: 100%; margin-top: 10px; padding: 18px 6px 0; box-sizing: border-box; display: flex; flex-direction: column; align-items: center; height: 64px; overflow: hidden; border-radius: 12px 12px 0 0; background: linear-gradient(color-mix(in srgb, var(--cr-e) 15%, var(--cr-c)) 0 7px, color-mix(in srgb, var(--cr-e) 5%, var(--cr-c)) 7px, var(--cr-c)); transform-origin: bottom; animation: cr-monte 280ms cubic-bezier(.2, .8, .2, 1) both; }
+:root:root body .m2 .cr-socle { height: 84px; }
+:root:root body .m1 .cr-socle { height: 116px; background: linear-gradient(var(--n-teal) 0 7px, var(--n-teal-fond) 7px, color-mix(in srgb, var(--n-teal-fond) 45%, var(--cr-c))); }
+:root:root body .cr-podium { border-bottom: 1px solid var(--cr-b); }
 :root:root body .cr-socle .cr-val { font: 700 17px/22px var(--n-police); }
 :root:root body .m1 .cr-socle .cr-val { font-size: 24px; line-height: 30px; }
-:root:root body .cr-socle .cr-rang { font: 700 54px/44px var(--n-police); letter-spacing: -.04em; color: var(--cr-e); opacity: .16; }
-:root:root body .m1 .cr-socle .cr-rang { font-size: 78px; line-height: 62px; opacity: .22; color: var(--n-teal); }
+:root:root body .cr-marche .cr-photo { animation: cr-pose 260ms 60ms cubic-bezier(.2, .8, .2, 1) both; }
+@keyframes cr-monte { from { transform: scaleY(.35); opacity: 0; } }
+@keyframes cr-pose { from { transform: translateY(10px); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { :root:root body :is(.cr-socle, .cr-marche .cr-photo) { animation: none; } }
 :root:root body .cr-val { font-variant-numeric: tabular-nums; white-space: nowrap; }
 :root:root body .cr-aumoins { font: 400 12px/16px var(--n-police); color: var(--cr-g); }
 /* Ta place : la seule carte pleine. */
@@ -85,4 +106,8 @@
   :root:root body .cr-podium { padding: 0 40px !important; gap: 12px; }
   :root:root body .cr-marche .vrm-cm-avatar { width: 72px !important; height: 72px !important; }
   :root:root body .cr-marche.m1 .vrm-cm-avatar { width: 152px !important; height: 152px !important; font-size: 40px !important; }
+  :root:root body .cr-photo .cr-medaille[data-grande] { bottom: -32px; margin-left: -27px; width: 54px; height: 67.5px; }
+  :root:root body .cr .cr-photo .cr-medaille[data-grande] b { font-size: 26px; }
+  :root:root body .cr-marche.m1 .cr-nom { margin-top: 38px !important; }
+  :root:root body .cr-podium[data-ex] .m1 .vrm-cm-avatar { width: 120px !important; height: 120px !important; }
 }

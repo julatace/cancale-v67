@@ -1,4 +1,5 @@
 import {centimes,beneficePaire} from './beneficePaire.js';
+import { prixLigneEbay } from './ebay/prixLigne.js';
 export function cibleEbay(compte,t){
  if(!t || !['ventes','messages','offres','annonces'].includes(t.section))return null;
  const id=t.targetId || (typeof t.id==='string' && t.id.includes(':')?t.id.slice(t.id.indexOf(':')+1):null);
@@ -15,7 +16,7 @@ export function bilanCommandeEbay(order,costs={}){
  const line=lines[0];
  // `total` peut inclure le port payé par l’acheteur. Utiliser le prix
  // de l’article après remise, et refuser une remise dont le résultat manque.
- const price=line.discountedLineItemCost || (line.discounts?.length?null:line.lineItemCost);
+ const price=prixLigneEbay(line, order);
  if(price?.currency!=='EUR' || centimes(price?.value)==null)return {benefice:null,cle:'prixEuros',raison:'Prix de l’article en euros non fourni par eBay.'};
  const fee=order.totalMarketplaceFee;
  const commissionAuto=fee?.currency==='EUR' && centimes(fee?.value)!=null?fee.value:null;

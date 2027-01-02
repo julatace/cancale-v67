@@ -4,8 +4,8 @@
 // La forme seulement : la règle est src/comptesAjoutes.js (pure, exécutée par scripts/audit-ajout-compte.cjs).
 //   · `useComptesAjoutes`  la ligne `vrm_comptes_ajoutes` (lireLigne/modifierLigne, src/ligneCas.js : à SON nom par
 //                          withOwner, comparer-et-échanger, lecture ratée ⇒ rien écrit) ; montrée TOUT DE SUITE ;
-//   · `FeuilleAjout`       plateforme (4 logos) puis le lien du profil ou le pseudo ; l'identifiant trouvé est montré
-//                          avant d'ajouter ; aucun champ de mot de passe, jamais ;
+//   · `FeuilleAjout`       le site, puis le VRAI geste : ouvrir Vinted avec l'extension, ou la connexion officielle d'eBay ;
+//                          (1er janv. 2027, Julien) plus jamais un lien ni un pseudo à coller, aucun champ ;
 //   · `FeuilleConnecter`   un compte « Pas encore connecté » : l'animation en 3 temps, « Ouvrir », « C'est lui » (SON
 //                          toucher relie un pseudo à un compte vu), « Retirer de VRM » (rien n'est supprimé ailleurs) ;
 //   · `Coche`, `useGlisse` la réussite : la coche se dessine, la rangée glisse vers « Connectés ».
@@ -14,11 +14,14 @@
 // ═══════════════════════════════════════════════════════════════════════════
 import React from 'react';
 import { tr } from '../i18n/index.js';
-import { Groupe, Rangee, Bouton, Feuille, LogoSite, Champ } from '../natif/index.js';
+import { Groupe, Rangee, Bouton, Feuille, LogoSite } from '../natif/index.js';
 import { Pourquoi } from '../natif/Actions.jsx';
 import { lireLigne, modifierLigne } from '../ligneCas.js';
 import { annoncerComptes } from '../compteAjoute/bus.js';   // (19 déc., compte-ajoute) l'animation « Compte ajouté »
-import { LIGNE_COMPTES_AJOUTES, SITES_AJOUT, lireSaisieCompte, comptesDeLigne, ajouterCompte, retirerCompte, confirmerCompte } from '../comptesAjoutes.js';
+import { LIGNE_COMPTES_AJOUTES, SITES_AJOUT, comptesDeLigne, ajouterCompte, retirerCompte, confirmerCompte } from '../comptesAjoutes.js';
+
+import { parmiProposes } from '../sitesProposes.js';
+import { useFaitsAgir } from '../agir/porte.js';
 
 export const NOMS = { vinted: 'Vinted', leboncoin: 'Leboncoin', vestiaire: 'Vestiaire Collective', ebay: 'eBay' };
 export const URLS = { vinted: 'https://www.vinted.fr', leboncoin: 'https://www.leboncoin.fr/compte/part/mes-annonces', vestiaire: 'https://www.vestiairecollective.com/', ebay: 'https://www.ebay.fr/' };
@@ -101,38 +104,6 @@ export function IllustrationVide() {
   );
 }
 
-// ── « OÙ COPIER LE LIEN » : un téléphone stylisé — profil, partager, copier le lien (boucle douce de 6 s) ──────────
-// `fixe` (1|2|3) : une image fixe de l'étape (mouvement réduit, ou les trois côte à côte).
-function Telephone({ fixe = 0, site }) {
-  return (
-    <div className="n-aj-tel" data-aj-fixe={fixe || undefined} data-aj-anime={fixe ? undefined : '1'} aria-hidden="true">
-      <div className="n-aj-tel-ecran">
-        <div className="n-aj-tel-haut"><LogoSite site={site} taille={16}/><span className="n-aj-tel-partager"><span/><span/></span></div>
-        <div className="n-aj-tel-avatar"/>
-        <div className="n-aj-tel-barre n-aj-tel-barre-1"/>
-        <div className="n-aj-tel-barre n-aj-tel-barre-2"/>
-        <div className="n-aj-tel-grille"><span/><span/><span/><span/></div>
-        <div className="n-aj-tel-feuille">
-          <div className="n-aj-tel-ligne n-aj-tel-ligne-copier"><span className="n-aj-tel-icone"/>{tr('aj.anim.copier')}</div>
-          <div className="n-aj-tel-ligne"><span className="n-aj-tel-icone"/><span className="n-aj-tel-ligne-vide"/></div>
-        </div>
-        <div className="n-aj-tel-toast"><Coche taille={12}/>{tr('aj.anim.copie')}</div>
-      </div>
-      <span className="n-aj-doigt"/>
-    </div>
-  );
-}
-export function AnimLienProfil({ site = 'vinted' }) {
-  const etapes = ['profil', 'partager', 'copier'];
-  return (
-    <figure className="n-aj-anim" data-aj-anim="lien" role="img" aria-label={tr('aj.anim.lienNom')}>
-      <div className="n-aj-anim-joue"><Telephone site={site}/></div>
-      <div className="n-aj-anim-fixes">{[1, 2, 3].map((n) => <Telephone key={n} fixe={n} site={site}/>)}</div>
-      <ol className="n-aj-etapes" aria-hidden="true">{etapes.map((k, i) => <li key={k} data-aj-etape={i + 1}><span className="n-aj-etape-n">{i + 1}</span>{tr('aj.anim.' + k)}</li>)}</ol>
-    </figure>
-  );
-}
-
 // ── « COMMENT LE CONNECTER » : vinted.fr ouvert sur ce compte, l'extension VRM, puis la coche dans VRM (boucle de 6 s) ─
 function Scene({ fixe = 0, site, initiale }) {
   return (
@@ -166,35 +137,41 @@ export function AnimConnecter({ site = 'vinted', nom = '' }) {
   );
 }
 
-// ── LA FEUILLE D'AJOUT ─────────────────────────────────────────────────────
-export function FeuilleAjout({ ouverte, onFermer, onAjouter }) {
+// ── LA FEUILLE D'AJOUT (1er janv. 2027) ─────────────────────────────────────
+// Aucun lien, aucun pseudo à donner. Seulement les sites OUVERTS (src/sitesProposes.js : ni Leboncoin ni Vestiaire tant
+// qu'ils « arrivent bientôt ») :
+//   · Vinted : l'animation en trois temps, l'état de l'extension dans CE navigateur, et « Ouvrir Vinted ». Le compte
+//     apparaît seul dès que l'extension le voit ; sans extension ici (ou au téléphone), le plein mène à l'extension ;
+//   · eBay : la connexion officielle (Paramètres → eBay), rien d'autre.
+export function FeuilleAjout({ ouverte, onFermer, onExtension, onEbay }) {
   const [site, setSite] = React.useState('');
-  const [texte, setTexte] = React.useState('');
-  React.useEffect(() => { if (!ouverte) { setSite(''); setTexte(''); } }, [ouverte]);
-  const s = site ? lireSaisieCompte(site, texte) : null;
-  const montrer = s && (s.ok || (s.raison !== 'vide' && texte.trim().length > 2));
+  const F = useFaitsAgir();
+  const ext = F && F.ext;
+  // présente (elle a répondu) · absente (le délai est passé sans réponse) · pas su (on attend encore) — jamais « oui » par défaut.
+  const ici = ext && ext.present === true ? 'oui' : ext && ext.present === false && ext.appelsFinis ? (F.telephone ? 'ordi' : 'non') : 'passu';
+  React.useEffect(() => { if (!ouverte) setSite(''); }, [ouverte]);
+  const choisir = (k) => { if (k === 'ebay') { onFermer(); onEbay && onEbay(); } else setSite(k); };
+  const ouvrir = () => { try { window.open(URLS[site], '_blank', 'noopener'); } catch (_) { /* rien */ } };
+  const versExtension = () => { onFermer(); onExtension && onExtension(); };
+  const pied = !site ? null : ici === 'non' || ici === 'ordi'
+    ? <Bouton variante="plein" onClick={versExtension} attrs={{ 'data-aj-extension': ici }}>{tr(ici === 'ordi' ? 'aj.ext.brancher' : 'aj.ext.ajouter')}</Bouton>
+    : <Bouton variante="plein" onClick={ouvrir} attrs={{ 'data-aj-ouvrir': site }}>{tr('aj.co.ouvrirSite', { site: NOMS[site] })}</Bouton>;
   return (
-    <Feuille ouverte={ouverte} onFermer={onFermer} titre={tr('aj.ajouter')} attrs={{ 'data-aj-feuille': site ? 'lien' : 'site' }}
-      pied={site ? <Bouton variante="plein" indisponible={!(s && s.ok)} raison={s && !s.ok && s.raison !== 'vide' ? tr('aj.err.' + s.raison) : ''} onClick={async () => { const r = await onAjouter(s); if (r !== 'base') onFermer(); }} attrs={{ 'data-aj-valider': '' }}>{tr('aj.ajouterBouton')}</Bouton> : null}>
+    <Feuille ouverte={ouverte} onFermer={onFermer} titre={tr('aj.ajouter')} attrs={{ 'data-aj-feuille': site || 'site' }} pied={pied}>
       {!site ? (
         <div className="n-aj-sites" role="group" aria-label={tr('aj.site.titre')} data-aj-sites="">
-          {SITES_AJOUT.map((k) => (
-            <button key={k} type="button" className="n-aj-site" onClick={() => setSite(k)} data-aj-site={k}>
-              <LogoSite site={k} taille={32}/><span className="n-aj-site-nom">{NOMS[k]}</span>
+          {parmiProposes(SITES_AJOUT).map((k) => (
+            <button key={k} type="button" className="n-aj-site" onClick={() => choisir(k)} data-aj-site={k}>
+              <LogoSite site={k} taille={32}/><span className="n-aj-site-nom">{NOMS[k]}</span><span className="n-aj-site-sous">{tr('aj.par.' + k)}</span>
             </button>
           ))}
         </div>
       ) : (
         <>
-          <AnimLienProfil site={site}/>
-          <Groupe attrs={{ 'data-aj-saisie': site }}>
-            <Rangee icone={<LogoSite site={site} taille={22} nom={NOMS[site]}/>} titre={NOMS[site]} valeur={tr('aj.changer')} fin="chevron" onClick={() => { setSite(''); setTexte(''); }} attrs={{ 'data-aj-changer': '' }}/>
-            <Champ libelle={tr('aj.lien.libelle')} valeur={texte} onChange={setTexte} inputMode="url" placeholder={site === 'vinted' ? 'vinted.fr/member/123456-pseudo' : tr('aj.lien.exemple')}
-              attrs={{ 'data-aj-champ': '', autoCapitalize: 'none', autoCorrect: 'off', spellCheck: false, enterKeyHint: 'done', name: 'vrm-profil' }}/>
-            {montrer ? (s.ok
-              ? <Rangee icone={s.id ? <Coche taille={22} joue/> : null} titre={s.id ? `n° ${s.id}` : (s.pseudo || '')} sousTitre={s.id && s.pseudo ? s.pseudo : ''}
-                  valeur={<span className="n-br-etiq" data-br-etiq={s.id ? 'fait' : 'neutre'} data-aj-lu={s.id ? 'id' : 'aconfirmer'}>{tr(s.id ? 'aj.trouve' : 'aj.e.aconfirmer')}</span>}/>
-              : <Rangee titre={tr('aj.err.' + s.raison)} attrs={{ 'data-aj-erreur': s.raison }}/>) : null}
+          <AnimConnecter site={site}/>
+          <Groupe>
+            <Rangee icone={<LogoSite site={site} taille={22} nom={NOMS[site]}/>} titre={NOMS[site]} valeur={tr('aj.changer')} fin="chevron" onClick={() => setSite('')} attrs={{ 'data-aj-changer': '' }}/>
+            <Rangee icone={<span className="n-aj-diode" data-aj-diode={ici} aria-hidden="true"/>} titre={tr('aj.ext.titre')} valeur={tr('aj.ext.' + ici)} fin="chevron" onClick={versExtension} attrs={{ 'data-aj-ext': ici }}/>
           </Groupe>
           <div className="n-aj-pourquoi"><Pourquoi attrs={{ 'data-aj-pourquoi': 'ajout' }}><p>{tr('aj.pourquoi.ajout')}</p></Pourquoi></div>
         </>

@@ -25,7 +25,7 @@ import { avecDouane } from '../douaneAchat.js';   // (24 déc., compta-juste-2, 
 import { CLE_VENTES_PERSO, estPersoDe } from '../ventePersonnelle.js';   // (24 déc., compta-juste-2, 165) les ventes « affaire personnelle », hors CA
 const ventesPersoLues = () => { try { return estPersoDe(load(CLE_VENTES_PERSO, null)); } catch (_) { return null; } };
 import { ouvrirPreparerPhotos } from '../enAttente/preparer.js';   // (23 déc., créer-une-annonce)
-import { LigneEnvoiEbay } from '../ebay/EnvoiHorsUE.jsx';   // (23 déc., ebay-innov) l'envoi à l'étranger expliqué
+import { AvantDePosterEbay } from '../ebay/EnvoiHorsUE.jsx';   // (23 déc., ebay-innov) l'envoi à l'étranger expliqué
 import { filigraneIci } from '../abonnement/filigraneOffre.js';   // (21 déc.) le filigrane de VRM : Tout VRM seul
 import { numeroVendeurDe } from '../etiquetage/numeroVendeurApp.js';   // (22 déc., lot extension-etiquetage) SON N° tamponné
 import { achatHorsComptes, achatsRetenus, coutAchatRetenu, montantAchat } from '../achatsRetenus.js';   // (12 déc., lot chiffres-alignes) les achats qui comptent, leur coût
@@ -415,7 +415,7 @@ import { CLE_SANTE, publierSante } from "../santeDonnees.js";
 // ⟦← App.jsx #26⟧
 import { litigesEtRetours } from '../litigesTousSites.js';   // (23 nov., lot litiges-retours)
 import { litigesDuSiteSens } from '../litiges/litigesSite.js';   // (24 déc., lot litiges-sites) « Retours et litiges » par site, ventes et achats
-import LitigesSite from '../litiges/LitigesSite.jsx';
+import RetoursAssembles from '../ventes/RetoursAssembles.jsx';   // (1er janv. 2027) « Retours et litiges » : une seule liste, par avancement
 import { lireEspacePage } from '../navigation/espaces.js';   // (24 déc., litiges-sites) le site de l'espace montré (Vinted · Ventes ⇒ « vinted »)
 // (28 nov., main-vert — budget-vitesse) Les blocs « Retours et litiges » (src/RetoursLitiges.jsx, ~15 Ko compressés et sa
 // feuille de style) : chargés quand un écran en montre un (rien pendant le chargement), plus au démarrage d'Aujourd'hui.
@@ -713,6 +713,7 @@ import { PhotosEntreComptesDetail, textePhotosComptes } from "../PhotosEntreComp
 import { groupesParCompte, initialeCompte, remisesSurVignettes } from "../annoncesGrille.js";   // (10 nov., lot AM) Annonces en grille, par compte
 import { EnLigneDeuxFoisDetail, EnLigneDeuxFoisAlerte } from "../EnLigneDeuxFois.jsx";
 import { doublonsMemeCompte, republicationsEnCours, texteDoublonsCompte } from "../doublonsCompte.js";   // (16 nov.) deux annonces d’un même compte, une paire
+import { identiteParLien, liensDesBrouillons, Q_BROUILLONS_EBAY } from '../ebay/liensEbayVinted.js';   // (1er janv. 2027) un article sans N° : ses deux annonces reliées par identifiants
 import { groupesDeuxComptes, memesPairesFiches, CLE_REFUS_DEUX_COMPTES, CLE_RETRAITS_DEUX_COMPTES, marquesUtiles, reglees as retraitsRegles, texteDeuxComptes } from "../deuxComptes.js";
 import { DeuxComptesDetail, DeuxComptesAlerte, texteEtDe } from "../DeuxComptes.jsx";
 // ⟦← App.jsx #97⟧
@@ -879,7 +880,7 @@ import { NoteMembreVu, NoteAcheteurOuVu } from '../NoteMembreVuApp.jsx';   // (1
 import { etatChezMoi, publierChezMoi, etatAchatChezMoi } from '../achatChezMoi.js';   // (22 nov., intégration finale)
 import { avecRemboursements, coutAchatNet, enAttenteDe, publierRemboursements, coutFicheNet, entreeAchatNet, rembFiche, texteRembPose } from '../coutAchatNet.js';   // (22 nov., intégration finale)
 import { publierAchatsSite, publierComptesAchats, usePartageAchats } from '../achats/nombresAchatsSites.js';
-import { useChoixAchats, voitCompte, voitSite as voitSiteAchats } from '../achats/FiltreAchats.jsx';   // (5 déc.) la rangée Plateformes · Comptes d'Achats
+import { useChoixAchats, voitCompte, voitSource } from '../achats/FiltreAchats.jsx';   // (5 déc.) la rangée Plateformes · Comptes d'Achats
 import { useEtatEgal, useMemoStable as useMemo, useIdentiteStable } from '../poseEgale.js';   // (30 nov., lot S2b) une pose d'état au même contenu garde la valeur d'avant
 import { InputDiffere } from '../composants/saisieDifferee.jsx';   // (28 nov., vitesse-fluide) la lettre d'abord, l'écran ensuite   // (25 nov.) le nombre d'achats Vinted montrés, pour le filtre par plateforme d'Achats
 
@@ -907,6 +908,9 @@ const CasRetours = aLaDemande(() => import('../natif/ecrans/CasRetours.jsx'));
 const AnnulerCommandeEbayLazy = aLaDemandeDiscret(() => import('../ebay/GestesApresVenteEbay.jsx').then((m) => ({ default: m.AnnulerCommandeEbay })));
 // (22 déc. soir, lot ebay-fini) + « Étiquette eBay » (achat sur SON réglage, src/ebay/EtiquettesEbay.jsx), seulement sans étiquette rangée.
 const RangeeEtiquetteEbayLazy = aLaDemandeDiscret(() => import('../ebay/EtiquettesEbay.jsx').then((m) => ({ default: m.RangeeEtiquetteEbay })));
+// (1er janv. 2027) CE QU'IL FAUT SAVOIR AVANT DE POSTER (douane hors UE et ses papiers, point relais, authentificateur d'eBay) ne vivait plus que dans la
+// liste d'avant « VRM natif », jamais affichée : la fiche de la vente le redit, sous « Bordereau eBay ».
+const ebayEnvoiDeRang = (r) => (r && r.ebayCommande && r.ebayCommande.colis ? <AvantDePosterEbay colis={r.ebayCommande.colis}/> : null);
 const ebayGestesDeRang = (r) => (r && r.ebayCommande && r.ebayCommande.orderId ? <>
   <RangeeEtiquetteEbayLazy compte={r.ebayCommande.compte || 'principal'} orderId={r.ebayCommande.orderId} headers={enTeteSession} confirm={askConfirm} aDeja={!!r.pdf} domaine={(marcheEbayDeRef(r.ebayCommande.compte) || {}).domaine || 'www.ebay.fr'}/>
   <AnnulerCommandeEbayLazy compte={r.ebayCommande.compte || 'principal'} orderId={r.ebayCommande.orderId} headers={enTeteSession} confirm={askConfirm}/>
@@ -9800,7 +9804,9 @@ function Comptabilite({ besoins = null, filtreNatif = null, accounts, only, gara
   useEffect(() => () => { if (publieAchatsV) for (const s of ['vinted', 'kops']) publierComptesAchats(s, 'liste', null); }, [publieAchatsV]);
   const choixAchatsSC = useChoixAchats();
   // (18 déc.) + le SITE de l'achat (Kops ou Vinted) : choisir Kops ne montre que les achats lus sur Kops.
-  const compteAchatVu = (o) => voitSiteAchats(choixAchatsSC.sites, 'vinted') && voitCompte(choixAchatsSC.comptes, { compte: o && o._acc ? accNameOf(o._acc) : '', compteCle: cleCompteAchatV(o) });
+  // (1er janv. 2027, v25) La SOURCE, comme la vitrine (`voitSource` : le site de l'achat OU l'outil qui l'a lu). Demander « vinted » seul
+  // vidait la liste sous « Kops » : le nombre Kops tombait à 0, le filtre sautait, la liste revenait… et l'écran finissait à 0 partout.
+  const compteAchatVu = (o) => voitSource(choixAchatsSC.sites, { site: 'vinted', outil: o ? siteAchatDe(o) : '' }) && voitCompte(choixAchatsSC.comptes, { compte: o && o._acc ? accNameOf(o._acc) : '', compteCle: cleCompteAchatV(o) });
   // (5 nov.) LES ACHATS, PUBLIÉS JOUR PAR JOUR (`vrm_achats_jours`, synchronisé) et
   // achat par achat (`vrm_achats_releve`, cet appareil) — la règle de « Dépensé »
   // (hors annulés, `achatAnnule`, `montantCommande`, date de l'achat), son
@@ -23210,16 +23216,13 @@ function Comptabilite({ besoins = null, filtreNatif = null, accounts, only, gara
     <RetoursAchatBloc r={retoursAchatVus} filtrer={cartesDuCompte} sansAchatsSeuls={sansAchatsSeuls} sansAnciens={sansAnciens} onImprimer={imprimerRetourAchat} onPreparer={preparerRetourPdf} onDepose={basculerRetourDepose} Photo={PhotoVinted}/>
     <RetoursAVerifier perimes={cartesDuCompte(retoursClasses.perimes)} onRegle={marquerRetourRegle} Photo={PhotoVinted}/>
   </>;
-  // Le côté de CE sens pour le site montré (son espace), ou chaque site qui a quelque chose sous « Tous les sites ».
-  const blocLitigesSites = (sens, siteMontre, laCase = '') => {
-    const sites = siteMontre && siteMontre !== 'toutes' ? [siteMontre] : ['vinted', 'ebay', 'leboncoin', 'vestiaire'];
-    const L = sites.map((s) => [s, sens === 'achat' && s === 'vinted' && curSub === 'achats' ? litigesDuCompte(litigesSiteSens(s, sens)) : litigesSiteSens(s, sens)]).filter(([s, r]) => (sites.length === 1 && !(laCase && r && r.etat === 'lu')) || (r && r.fiches && r.fiches.length));   // une case lue et vide : la phrase de la case suffit
-    if (!L.length) return null;
-    const blocs = (LL, avecCompte = false) => (LL.length ? <div className="lsi-blocs" data-lsi-blocs={sens}>{LL.map(([s, r]) => <LitigesSite key={s} r={r} site={s} sens={sens} laCase={laCase} avecCompte={avecCompte} Icon={Icon} Photo={PhotoVinted}
-      onBordereau={sens === 'achat' ? (c) => imprimerRetourAchat(c) : null} onDossier={sens === 'vente' ? (c) => fabriquerDossierLitige(c) : null}/>)}</div> : null);
-    if (sens !== 'vente') return blocs(L);
-    // (31 déc., v19-ventes) Les cartes suivent le filtre Plateformes · Comptes de Ventes, comme la liste et ses nombres.
-    return <SelonFiltreVentes vendeur={AUTH.user?.id || ''} plusieurs={(accounts || []).length > 1}>{(garder, plusieurs) => blocs(L.map(([s, r]) => { const fiches = r && Array.isArray(r.fiches) ? r.fiches.filter(garder) : null; return !fiches || fiches.length === r.fiches.length ? [s, r] : fiches.length ? [s, { ...r, fiches, nPresses: fiches.filter((f) => f.presse).length }] : null; }).filter(Boolean), plusieurs)}</SelonFiltreVentes>;
+  // (1er janv. 2027, Julien : « tu dois les assembler, et on doit voir lesquelles sont en train d'arriver ») L'onglet de Ventes : les
+  // réclamations et les retours dans UNE liste rangée par avancement ; mêmes lectures, mêmes filtres Plateformes · Comptes.
+  const retoursAssemblesVentes = (siteMontre, rangsR) => {
+    const seul = !!(siteMontre && siteMontre !== 'toutes'), L = (seul ? [siteMontre] : ['vinted', 'ebay', 'leboncoin', 'vestiaire']).map((s) => [s, litigesSiteSens(s, 'vente')]);
+    return <SelonFiltreVentes vendeur={AUTH.user?.id || ''} plusieurs={(accounts || []).length > 1}>{(garder) => <RetoursAssembles rangs={(rangsR || []).filter(garder)}
+      litiges={L.map(([s, r]) => [s, { ...(r || {}), etat: seul || ((r && r.fiches) || []).length ? (r ? r.etat : 'passu') : 'lu', fiches: ((r && r.fiches) || []).filter((f) => garder({ site: s, ...f })) }])}
+      passSu={retoursSuivis && retoursSuivis.etat === 'passu' ? tr('vr.passu') : ''} Icon={Icon} Photo={PhotoVinted} onDossier={(c) => fabriquerDossierLitige(c)}/>}</SelonFiltreVentes>;
   };
   // (17 déc., retours-litiges) UN cas par vente (identité : transaction Vinted, retour eBay) : les litiges lus ET le colis qui
   // revient (`retoursEnCours`), assemblés par src/retoursLitigesCas.js — aucune règle neuve ; calculé sur l'écran seulement.
@@ -25822,7 +25825,7 @@ function Comptabilite({ besoins = null, filtreNatif = null, accounts, only, gara
             return { prix: Number.isFinite(c) ? montant(c / 100) : '', vendueLe: o.dateVente || (x.txId != null && datesLbc ? datesLbc[String(x.txId)] : null) || null }; })() : {}),
           ...(e.__autre === 'eb' ? { pdf: !!e.etiquette, imprime: !!(e.etiquette && (vcCarte('vrm_ebay_imprimes') || {})[String(x.orderId)]),
             // (28 déc., v18) la date de la commande et le pseudo de l'acheteur, LUS avec elle (la fiche disait « Vendue », sans date ni acheteur)
-            vendueLe: (x.ordre && x.ordre.creationDate) || null, acheteur: String((x.ordre && x.ordre.buyer && x.ordre.buyer.username) || ''), detail: detailEbayNatif(x.ordre), prix: prixVenteEbay(x.ordre), autreDevise: (() => { const m = argentEbayColis(x.ordre); return m.devise !== 'EUR' && m.n != null ? { v: m.n, devise: m.devise } : null; })(), ebayCommande: x.orderId ? { orderId: String(x.orderId), compte: x.compte || 'principal' } : null,
+            vendueLe: (x.ordre && x.ordre.creationDate) || null, acheteur: String((x.ordre && x.ordre.buyer && x.ordre.buyer.username) || ''), detail: detailEbayNatif(x.ordre), prix: prixVenteEbay(x.ordre), autreDevise: (() => { const m = argentEbayColis(x.ordre); return m.devise !== 'EUR' && m.n != null ? { v: m.n, devise: m.devise } : null; })(), ebayCommande: x.orderId ? { orderId: String(x.orderId), compte: x.compte || 'principal', colis: { destination: x.destination, envoi: x.envoi, commande: x.ordre || null, relais: x.relais || relaisEbay(x.ordre), etiquette: x.etiquette || null, authentification: !!x.authentification } } : null,
             delai: (() => { const d = delaiEnvoiEbay(x.limite, Date.now()); return { texte: texteDelaiEbay(d, tr), ms: d ? d.ms : null, passe: !!(d && d.passe), lu: !!d }; })() } : {}),
           ligneLot: lotPar.get(cle) || null, lotEnLecture, coches, place: num ? (() => { try { return emplacementVente(ouDansMeubles(num)); } catch (_) { return null; } })() : null,
           fiche: attrsFicheLigne({ contexte: 'colis', site, cle: 'c' + cle, nums: num ? [num] : [], photo: typeof photo === 'string' ? photo : '', titre }),
@@ -25964,7 +25967,10 @@ function Comptabilite({ besoins = null, filtreNatif = null, accounts, only, gara
       const aRecep = retourAReceptionner(l);
       const sv = l.suiviRetour || null;
       const etape0 = aRecep || l.etape === 'en-route' ? (l.recu ? 'recu' : 'enroute') : l.etape === 'rembourse' ? (l.recu ? 'recu' : 'rembourse') : l.recu ? 'recu' : 'initie';
-      const etape = !l.recu && sv && ETAPE_SUIVI[sv.etape] && (etape0 === 'enroute' || etape0 === 'initie') ? ETAPE_SUIVI[sv.etape] : etape0;
+      // (1er janv. 2027) Le site dit l'article REVENU (eBay `ITEM_DELIVERED`, Vinted « livrée » d'un retour) et aucun transporteur ne dit l'inverse :
+      // « Arrivé, à confirmer », plus « En route vers toi » à côté de « livré selon eBay », et il ne compte plus dans « Retours en route ».
+      const arrive = !l.recu && l.etape !== 'rembourse' && !!l.livreeSelonVinted && !(sv && sv.suivi);
+      const etape = arrive ? 'arrive' : !l.recu && sv && ETAPE_SUIVI[sv.etape] && (etape0 === 'enroute' || etape0 === 'initie') ? ETAPE_SUIVI[sv.etape] : etape0;
       const action = aRecep ? { cle: 'recu', libelle: tr('vr.g.recu'), onClick: () => remettreDepuisCarte(l) }
         : l.recu && l.num ? { cle: 'stock', libelle: tr('vr.g.stock'), onClick: () => remettreEnStock(l) }
         : !l.recu ? { cle: 'recu', libelle: tr('vr.g.recu'), onClick: () => basculerRetourRecu(l.cle) } : null;
@@ -26981,6 +26987,8 @@ function Comptabilite({ besoins = null, filtreNatif = null, accounts, only, gara
         `owner=eq.${encodeURIComponent(owner)}&id=in.(vc_listings,vc_ventes)&select=id,owner,items:data->items,liens:data->liens,capturedAt:data->>capturedAt,ventes:data->ventes`,
         { strict: true },
       ),
+      // (1er janv. 2027, v25-deux-sens) Les annonces Vinted créées depuis eBay : l'identité d'un article SANS N°.
+      lireTout(`owner=eq.${encodeURIComponent(owner)}&${Q_BROUILLONS_EBAY}`, { strict: true }),
     ]);
     if (AUTH.user?.id !== owner) throw Error("Session modifiée");
     const rows = resultats[0].status === "fulfilled" ? resultats[0].value : null;
@@ -27106,6 +27114,7 @@ function Comptabilite({ besoins = null, filtreNatif = null, accounts, only, gara
               ":" +
               String(li.lineItemId || li.legacyItemId || ""),
             numero: numLigneEbay(o, li),
+            itemId: String(li.legacyItemId || ""),   // (1er janv. 2027) l'identité d'un article sans N° : son annonce eBay
             plateforme: "eBay",
             engagee: true,
           });
@@ -27211,7 +27220,11 @@ function Comptabilite({ besoins = null, filtreNatif = null, accounts, only, gara
       ...Object.values(ventesL || {}).map((v) => (v && v.isSeller === true && v.itemId != null ? 'leboncoin-' + String(v.itemId) : '')),
       ...[...commandesEbay].map((x) => 'ebay-' + x),
     ].filter(Boolean));
-    return { numeros, annonces, ventes, manques, completes, memes, commandesEbay, ventesLues };
+    // Lecture ratée ⇒ les liens rangés servent seuls, et la liste n'est pas dite complète (rien n'est remis en vue).
+    const brE = resultats[4] && resultats[4].status === "fulfilled" && Array.isArray(resultats[4].value) ? liensDesBrouillons(resultats[4].value) : null;
+    if (!brE) manques.push("Brouillons Vinted non relus");
+    const lien = identiteParLien(load('vrm_ebay_liens', {}) || {}, { brouillons: brE || [], fiches: numeros });
+    return { numeros, annonces, ventes, manques, completes, memes, lien, commandesEbay, ventesLues };
   };
   // (2 nov., audit « plateformes » P2, GRAVE) LA GARDE DES OFFRES AUTOMATIQUES.
   // Moteur allumé ⇒ l'app publie les annonces Vinted vendues AILLEURS (eBay,
@@ -34988,7 +35001,10 @@ function Comptabilite({ besoins = null, filtreNatif = null, accounts, only, gara
                   const rangsNV = rangsEnvoyerNatif();
                   ventesNatifRef.current = {
                     // (1er janv. 2027) `comptesPasLus` : les comptes Vinted dont les ventes ne sont pas lues — une liste vide dit alors LEUR nom, jamais « Rien à envoyer ».
-                    m: { onglet: toutesSeules ? ongletListe : onglet, comptesPasLus: comptesPasLusV, vendeur: AUTH.user?.id || '', nEnv: nTete, nEnvEnCours: !achatsSec && nTete == null && envEnCours, montantEnv: achatsSec ? null : montantEnv, auMoins: !!(envPartiel && nTete != null), manque: envPartiel && nTete != null ? nomsManqueVinted(pubEnv) : [], nRoute: nEnvoyes, urgent: !!urgentEnv, presses: pressesTete,
+                    m: { onglet: toutesSeules ? ongletListe : onglet,
+                      // (2 janv. 2027) l'annulation demandée par l'acheteur, colis pas parti (`colisEbay`, api/_lib/ebay-a-expedier.js — la règle d'Aujourd'hui et du widget)
+                      annulations: voitSite('ebay') && colisEb ? colisEb.nePasPoster.map((x) => { const id = identiteCompteVente('ebay', x.ordre || {}); return { cle: 'ebay:' + x.orderId, ident: 'e:' + x.compte + ':' + x.orderId, orderId: x.orderId, site: 'ebay', compteCle: id ? 'ebay:' + id : '', num: x.ordre ? (numLigneEbay(x.ordre, (x.ordre.lineItems || [])[0]) || '') : '', titre: x.titre || tr('crv2.eb.commande', { id: x.orderId }) }; }) : [],
+                      comptesPasLus: comptesPasLusV, vendeur: AUTH.user?.id || '', nEnv: nTete, nEnvEnCours: !achatsSec && nTete == null && envEnCours, montantEnv: achatsSec ? null : montantEnv, auMoins: !!(envPartiel && nTete != null), manque: envPartiel && nTete != null ? nomsManqueVinted(pubEnv) : [], nRoute: nEnvoyes, urgent: !!urgentEnv, presses: pressesTete,
                       envoyer: { lu: siteColis === 'ebay' ? Array.isArray(ebayCmd) && !ebayJamais /* (27 déc.) l'espace eBay disait « Rien à envoyer » avant d'avoir lu eBay */ : !voitSite('vinted') || (Array.isArray(sales.items) && !sales.loading), erreur: siteColis === 'ebay' ? ebayCmd === null || ebayJamais : !!(voitSite('vinted') && sales.error && !(sales.items || []).length),
                         rangs: rangsNV, ecart: ecartNomme(rangsNV, nCochesV), plein: pleinImprimer({ nC: nCochesV, nR: nNR, occupe: !!batchBusy || !!imprBusy, total: resLot.total + Lret.length, pret: nImpr > 0 && !!sigDefaut && !!pretPour(sigDefaut) }),
                         retours: Lret.map((l) => ({ cle: l.cle, tx: l.tx, num: l.num || '', titre: l.titre || '', vendeur: l.vendeur || '', on: choixNR.has(l.cle) })),
@@ -35009,7 +35025,7 @@ function Comptabilite({ besoins = null, filtreNatif = null, accounts, only, gara
                       site: siteImpose,   // (26 déc.) l'espace d'un site : les notes d'un AUTRE site se taisent
                       prixAchat: Array.isArray(sales.items) && !sales.error ? bandeauPrixAchat(sales.items, { annulee: (o) => classifyOrderStatus(o.status) === 'cancelled', masquee: (o) => !voitSite('vinted') || isHidden(o),
                         achatConnu: (o) => beneficeLigneVente(o.price?.amount, effEntry(o), { annulee: false }).achat != null }) : null },   // (11 déc.) les listes de ventes en retard · (10 déc. après-midi) « En cours » montre aussi les ventes en route, sous celles à envoyer
-                    g: { onglet: (v) => onOngletColis && onOngletColis(v),
+                    g: { repondreAnnulation: onNav ? () => onNav('ebay_agent') : null, onglet: (v) => onOngletColis && onOngletColis(v),
                       saisieSerie: () => setFillBuyOpen(true),   // (22 déc.) la saisie en série des prix d'achat (feuille portée vers body)
                       basculer: (cle) => setCochesVentes((c) => basculerCoche(Ltous, c, cle)), basculerRetour: (cle) => setCochesRetours((c) => basculerCoche(Lret, c, cle)),
                       // LE PLEIN : rien touché ⇒ le lot d'office (le PDF préparé d'avance part dans CE toucher) ; une case changée ⇒ SA sélection.
@@ -35062,8 +35078,8 @@ function Comptabilite({ besoins = null, filtreNatif = null, accounts, only, gara
                     // (14 déc., audit #24) `?tab=colis` défile jusqu'à cette ancre : sans marge, les tuiles passaient SOUS la barre de titre.
                     // La marge couvre la barre (comme l'ancre d'Achats) ; en tête d'écran, le défilement s'arrête simplement en haut.
                     return (<div id={ID_SECTION_COLIS.ventes} data-colis-section="ventes" data-colis-barre="" data-colis-onglet={toutesSeules ? ongletListe : onglet} style={{ scrollMarginTop: 160 }}>
-                      <VentesNatif m={ventesNatifRef.current.m} g={{ ...ventesNatifRef.current.g, fiche: ficheDe, facture: factureDeRang, ebayGestes: ebayGestesDeRang, parcours: (r) => (r && r.envoi ? <ParcoursEnvoi parcours={r.envoi.parcours} transporteur={r.envoi.transporteur} lien={r.envoi.lien} cle={r.tx || r.cle}/> : null) }} Icon={Icon} Logo={{ nom: nomPlateforme }} Photo={PhotoVinted} plateforme={filtreNatif}
-                        Generer={BoutonGenererNatif} emailSites={!baseKO && (vemSite === undefined ? placeVemTenue(ordiCompta) > 0 : !!vemSite && vemSite.nMontrer > 0) ? { n: vemSite ? vemSite.nMontrer : 1, sures: vemSite && Array.isArray(vemSite.sures) ? vemSite.sures.filter((x) => x && !x.parti).map((x) => x.site) : null, noeud: <PlaceVentesEmail etat={vemSite} ordi={!!ordiCompta}/> } : null} retoursBloc={<>{!baseKO ? blocLitigesSites('vente', siteDeLEspace() || siteColis, 'retours') : null}{retoursN}</>} nRetoursAvant={(retoursRangsN || []).length + ((retoursSuivis && retoursSuivis.etat === 'passu') ? 1 : 0)} avant={!baseKO ? <><ARegler onglet="ventes" Icon={Icon} Photo={PhotoVinted} ouvertDefaut={!ordiCompta} site={siteImpose || (siteColis === 'toutes' ? '' : siteColis)}/>{retoursN}{ordiCompta ? relancesN : null}</> : null} relances={!baseKO && !ordiCompta ? relancesN : null}/>
+                      <VentesNatif m={ventesNatifRef.current.m} g={{ ...ventesNatifRef.current.g, fiche: ficheDe, facture: factureDeRang, ebayGestes: ebayGestesDeRang, ebayEnvoi: ebayEnvoiDeRang, parcours: (r) => (r && r.envoi ? <ParcoursEnvoi parcours={r.envoi.parcours} transporteur={r.envoi.transporteur} lien={r.envoi.lien} cle={r.tx || r.cle}/> : null) }} Icon={Icon} Logo={{ nom: nomPlateforme }} Photo={PhotoVinted} plateforme={filtreNatif}
+                        Generer={BoutonGenererNatif} emailSites={!baseKO && (vemSite === undefined ? placeVemTenue(ordiCompta) > 0 : !!vemSite && vemSite.nMontrer > 0) ? { n: vemSite ? vemSite.nMontrer : 1, sures: vemSite && Array.isArray(vemSite.sures) ? vemSite.sures.filter((x) => x && !x.parti).map((x) => x.site) : null, noeud: <PlaceVentesEmail etat={vemSite} ordi={!!ordiCompta}/> } : null} retoursBloc={!baseKO ? retoursAssemblesVentes(siteDeLEspace() || siteColis, retoursRangsN) : null} nRetoursAvant={(retoursRangsN || []).length + ((retoursSuivis && retoursSuivis.etat === 'passu') ? 1 : 0)} avant={!baseKO ? <><ARegler onglet="ventes" Icon={Icon} Photo={PhotoVinted} ouvertDefaut={!ordiCompta} site={siteImpose || (siteColis === 'toutes' ? '' : siteColis)}/>{retoursN}{ordiCompta ? relancesN : null}</> : null} relances={!baseKO && !ordiCompta ? relancesN : null}/>
                       <ChiffreConseil cle="colis.imprimer" valeur={baseKO ? null : { nLot, presse: !!gesteEnvoi({ aImprimer: bordereauxAImprimer(lignesImpr).map((l) => ({ jours: l.e && Number.isFinite(l.e.dl) ? l.e.dl : null })) }, { urgentSeul: true }) }}/>
                     </div>);
                   }
@@ -35444,21 +35460,8 @@ function Comptabilite({ besoins = null, filtreNatif = null, accounts, only, gara
         {/* ⚠️ « Pas su » se DIT : sans cette ligne, une lecture ratée des emails
             rangeait chaque colis en « en attente de bordereau » avec le bouton
             « Générer », alors que son PDF était en base (§4.1 retourné). */}
-        {/* ── « NE POSTE PAS » — COMMANDE eBAY DONT L'ACHETEUR A DEMANDÉ
-            L'ANNULATION (19 oct.). En tête de Colis : un colis posté quand même,
-            c'est une paire partie pour rien. La règle est `colisEbay` (§11) ; le
-            geste (accepter / refuser) vit dans eBay → À traiter. */}
-        {voitSite('ebay') && colisEb && colisEb.nePasPoster.length>0 && (
-          <div data-ebay-ne-pas-poster={colisEb.nePasPoster.length} style={{border:`1px solid ${C.warn}66`,background:`${C.warn}10`,borderRadius:12,padding:'11px 13px',marginBottom:12}}>
-            <div style={{fontSize:13,fontWeight:700,color:C.text}}>{colisEb.nePasPoster.length>1 ? tr('crv2.eb.nePas.titreN', { n: colisEb.nePasPoster.length }) : tr('crv2.eb.nePas.titre1')}</div>
-            <div style={{fontSize:12,color:C.muted,marginTop:3,lineHeight:1.45}}>{tr('crv2.eb.nePas.geste', { n: colisEb.nePasPoster.length })}</div>
-            {colisEb.nePasPoster.map(x => {
-              const num = x.ordre ? (numLigneEbay(x.ordre, (x.ordre.lineItems || [])[0]) || '') : '';
-              return <div key={x.compte+':'+x.orderId} data-ebay-ne-pas-poster-cmd={x.orderId} data-colis-ident={'e:'+x.compte+':'+x.orderId} data-numero={num} style={{fontSize:12,color:C.text,marginTop:6}}>{num?<b>N°{num} · </b>:null}{x.titre || tr('crv2.eb.commande', { id: x.orderId })}</div>;
-            })}
-            <button type="button" onClick={()=>onNav&&onNav('ebay_agent')} style={{marginTop:8,border:`1px solid ${C.border}`,background:C.card,color:C.text,borderRadius:12,padding:'0 12px',minHeight:44,fontSize:13,fontWeight:600,cursor:'pointer',fontFamily:'inherit'}}>{tr('crv2.eb.ouvrirATraiter')}</button>
-          </div>
-        )}
+        {/* ── « NE POSTE PAS » (commande eBay dont l'acheteur a demandé l'annulation) : depuis le 2 janv. 2027, SA ligne est dans la
+            liste « À expédier » (src/natif/ecrans/Ventes.jsx `groupeAnnul`), hors du nombre, avec son geste. Plus de carte en double ici. */}
         {/* (19 oct., revue « argent ») Une commande eBay ni annulée, ni
             remboursée en entier, ni partie, mais que VRM ne sait pas dire « à
             poster » (remboursée en partie, paiement pas confirmé, état
@@ -36089,7 +36092,7 @@ function Comptabilite({ besoins = null, filtreNatif = null, accounts, only, gara
                     return <CarteColisSite ident={e.key} site="ebay" photo={x.ordre ? photoCommande(x.ordre) : null} titre={x.titre || `Commande ${x.orderId}`} num={num}
                       sous={`eBay · ${urgTxt}${plusieurs ? ` · ${x.pseudo || x.compte}` : ''}`} sousAmbre={dl != null && dl <= 1} transporteur={e.tr} frise={friseColisFusion({}, { geste: dl != null && dl <= 1 })}
                       attrs={{ 'data-colis-ebay-cmd': x.orderId, 'data-numero': num, 'data-jours': dl == null ? '' : String(dl), 'data-compte': x.compte }}
-                      detail={<><LigneEnvoiEbay d={x.destination} envoi={x.envoi} commande={x.ordre || null}/>{(() => { const rl = x.relais || relaisEbay(x.ordre); return rl && rl.relais === true ? <div data-colis-ebay-relais={rl.service || ''} style={{fontSize:12,color:'var(--n-encre)',marginTop:4,lineHeight:1.45}}>{trTexte('ebl.relais', { service: rl.service || '' })}</div> : null; })()}{x.etiquette ? <div data-colis-ebay-etiquette={x.etiquette} style={{fontSize:12,color:C.text,marginTop:4,lineHeight:1.45}}>{trTexte('ebl.etiquette.ebay')}</div> : null}{x.authentification ? <div data-colis-ebay-auth="" style={{fontSize:12,color:C.text,marginTop:4,lineHeight:1.45}}>Part vers l'authentificateur d'eBay, pas chez l'acheteur.</div> : null}</>}
+                      detail={<AvantDePosterEbay colis={{ destination: x.destination, envoi: x.envoi, commande: x.ordre || null, relais: x.relais || relaisEbay(x.ordre), etiquette: x.etiquette || null, authentification: !!x.authentification }}/>}
                       primaire={<a data-lien-etiquette-ebay="" href={lienCommandeEbay(x.orderId, x.compte)} target="_blank" rel="noreferrer" className="vrm-colis-primaire" title={tr('td.etiquetteSePrendEbay')} style={primaireBleu}><Icon name="printer" size={16}/><span className="vrm-lib-long">Étiquette sur eBay</span><span className="vrm-lib-court">Étiquette</span></a>}
                       gestes={<button type="button" data-gerer-ebay={x.orderId} className="vrm-colis-sec" onClick={()=>{ DEMANDE_EBAY_CIBLE.compte = x.compte; DEMANDE_EBAY_CIBLE.id = x.orderId; DEMANDE_EBAY_CIBLE.at = Date.now(); onNav && onNav('ebay_ventes'); }}
                         style={{...sec,border:`1px solid ${C.border}`,background:'transparent',color:C.text}}>Suivi et message à l'acheteur</button>}/>;

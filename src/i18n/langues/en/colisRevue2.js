@@ -30,12 +30,13 @@ export default {
   "crv2.recap.sitePasLu": "{site} sales not read for now",
   "crv2.eb.nePas.titre1": "Don’t post this eBay parcel",
   "crv2.eb.nePas.titreN": "Don’t post these {n} eBay parcels",
-  "crv2.eb.nePas.geste": {
-    "one": "The buyer asked to cancel: reply in eBay → To handle. Keep the parcel until then.",
-    "other": "The buyers asked to cancel: reply in eBay → To handle. Keep the parcels until then."
+  "ebAnn.titre": {
+    "one": "{n} cancellation requested · reply before posting",
+    "other": "{n} cancellations requested · reply before posting"
   },
+  "ebAnn.garde": "Keep the parcel",
+  "ebAnn.repondre": "Reply",
   "crv2.eb.commande": "Order {id}",
-  "crv2.eb.ouvrirATraiter": "Open eBay → To handle",
   "crv2.eb.aVerif.titre1": "One eBay order to check before posting",
   "crv2.eb.aVerif.titreN": "{n} eBay orders to check before posting",
   "crv2.eb.aVerif.phrase": "Neither cancelled nor sent: look at it in eBay before deciding to post.",

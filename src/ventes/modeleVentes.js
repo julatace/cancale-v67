@@ -172,7 +172,9 @@ export function rangeeEnvoyer(f = {}) {
     annulEmail: Array.isArray(f.annulEmail) && f.annulEmail.length ? f.annulEmail : null,
     preuve: preuveDe(f.preuve, str(f.site) || 'vinted'),   // (9 déc.) la « Photo du colis » de CETTE vente
     // (11 déc., lot ebay-tout-dans-vrm) eBay : SA commande (n° lu, compte) — « Annuler la commande » dans la fiche. Rien d'autre.
-    ebayCommande: f.ebayCommande && str(f.ebayCommande.orderId) ? { orderId: str(f.ebayCommande.orderId), compte: str(f.ebayCommande.compte) || 'principal' } : null,
+    ebayCommande: f.ebayCommande && str(f.ebayCommande.orderId) ? { orderId: str(f.ebayCommande.orderId), compte: str(f.ebayCommande.compte) || 'principal',
+      // (1er janv. 2027) où part ce colis, LU dans la commande : hors UE (douane), point relais, authentificateur d'eBay (src/ebay/EnvoiHorsUE.jsx `AvantDePosterEbay`)
+      colis: f.ebayCommande.colis || null } : null,
   };
 }
 

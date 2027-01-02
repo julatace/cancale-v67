@@ -26,7 +26,9 @@ export function resumeAvance(a, maintenant) {
   const at = a.prochain && a.prochain.at > m ? a.prochain.at : 0;
   return { texte: a.prochain ? (at ? tr('vfi.auto.part', { quand: aH(at, m) }) : tr('vfi.auto.maintenant')) : tr(a.code === 'tri' ? 'vfi.auto.tri' : a.code === 'occupe' ? 'vfi.auto.occupe' : 'vfi.auto.veille'), geste: null };
 }
-export default function AvanceFavoris({ avance: a, maintenant, onReprendre }) {
+// (1er janv. 2027) `tuiles` : dans la carte « Envoi automatique » (EnvoiAuto.jsx), ses cinq nombres prennent la place des trois d'ici ; le nom
+// est déjà dit par la carte, et les écartés se comptent sur la ligne qui les explique.
+export default function AvanceFavoris({ avance: a, maintenant, onReprendre, tuiles = null }) {
   const [vol, setVol] = React.useState(false);
   const [, battre] = React.useState(0);
   const at = a && a.prochain && a.prochain.at > 0 ? a.prochain.at : 0;
@@ -38,20 +40,21 @@ export default function AvanceFavoris({ avance: a, maintenant, onReprendre }) {
   const geste = a.geste === 'reprendre' ? onReprendre : a.geste === 'reprendre_tout' ? () => reprendreTout(a.depuis) : null;
   const toucher = async () => { if (vol || !geste) return; setVol(true); try { await geste(); } finally { setVol(false); } };
   return (
-    <section className="vav" data-vav={a.etat} data-vav-code={a.code} aria-label={tr('favav.titre')}>
-      <h3 className="vav-h">{tr('favav.titre')}</h3>
+    <section className={tuiles ? 'vav is-dans' : 'vav'} data-vav={a.etat} data-vav-code={a.code} aria-label={tr('favav.titre')}>
+      {tuiles ? null : <h3 className="vav-h">{tr('favav.titre')}</h3>}
       {/* 28 déc. (Julien : « je sais pas si les messages favoris vont partir ») : LA réponse, en une ligne, avant tout le reste. */}
       <p className="vav-oui" role="status" aria-live="polite" data-vav-verdict={verdict}>{tr(VERDICTS[verdict], { h: at > m ? aH(at, m) : '' })}</p>
-      <div className="vav-n">
+      {tuiles ? null : <div className="vav-n">
         {[['envoyes', a.envoyes], ['avenir', a.avenir], ['ecartes', a.ecartes]].map(([k, v]) => <div key={k}><b data-vav-n={k}>{v == null ? '—' : v}</b><small>{mot((k === 'ecartes' && v === 1 ? 'ecartes_1' : k))}</small></div>)}
-      </div>
+      </div>}
       <div className="vav-b" role="progressbar" aria-valuemin={0} aria-valuemax={a.total || 1} aria-valuenow={a.envoyes} aria-valuetext={tr('favav.barre', { f: a.envoyes, n: a.total })} aria-label={tr('favav.titre')}><i style={{ width: a.pct + '%' }}/></div>
       {p ? <div className="vav-p" data-vav-prochain=""><span><small>{tr(a.ia ? 'favav.ia_ecrit' : 'favav.prochain')}</small> <b>{p.nom || '—'}</b>{p.titre ? <em>{p.titre}</em> : null}</span><span className="vav-t">{at > m ? tr('favav.dans', { d: dans(at - m) }) : tr('favav.maintenant')}</span></div>
         : x ? <div className="vav-p" role="status" data-vav-arret={a.code}><span className="vav-a"><b>{x.t}</b>{x.g ? <small>{x.g}</small> : null}</span>{geste ? <button type="button" className="sb-touche" disabled={vol} data-vav-reprendre={a.geste} onClick={toucher}>{tr('favav.reprendre')}</button> : null}</div>
           : a.code === 'tri' ? <div className="vav-p" data-vav-attend="tri"><span className="vav-a"><small>{tr('favav.g_tri')}</small></span></div> : null}
-      {a.derniers && a.derniers.length ? <div className="vav-d" data-vav-derniers={a.derniers.length}><small>{tr('favav.derniers')}</small><ul>{a.derniers.map((y) => <li key={y.at}><b>{y.nom || '—'}</b><span>{h(y.at)}</span></li>)}</ul></div> : null}
+      {tuiles}
+      {!tuiles && a.derniers && a.derniers.length ? <div className="vav-d" data-vav-derniers={a.derniers.length}><small>{tr('favav.derniers')}</small><ul>{a.derniers.map((y) => <li key={y.at}><b>{y.nom || '—'}</b><span>{h(y.at)}</span></li>)}</ul></div> : null}
       {a.verifier ? <p className="vav-v">{tr('favav.verifier', { n: a.verifier })}</p> : null}
-      {a.sautes && a.sautes.length ? <details className="vav-e"><summary>{tr('favav.pourquoi')}</summary><ul>{a.sautes.map((y) => <li key={y.r}><span>{mot('r_' + y.r)}</span><b>{y.n}</b></li>)}</ul></details> : null}
+      {a.sautes && a.sautes.length ? <details className="vav-e"><summary>{tr('favav.pourquoi')}{tuiles ? <b data-vav-n="ecartes">{a.ecartes}</b> : null}</summary><ul>{a.sautes.map((y) => <li key={y.r}><span>{mot('r_' + y.r)}</span><b>{y.n}</b></li>)}</ul></details> : null}
     </section>
   );
 }

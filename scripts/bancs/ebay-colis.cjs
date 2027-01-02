@@ -108,6 +108,7 @@ async function preparer(b, vp, { ebayKO = false } = {}) {
     return j([]);
   });
   await pg.route('**/api/**', (r) => r.fulfill({ status: 200, contentType: 'application/json', body: '{"pret":true}' }));
+  await require('./_ebay-ouvert.cjs').ebayOuvertBanc(pg);   // (1er janv. 2027) les chiffres et l'écran eBay attendent l'offre LUE
   return { ctx, pg, errs };
 }
 async function sain(pg, ecran) {
@@ -123,10 +124,11 @@ const lireColis = (pg) => pg.evaluate(() => {
   return {
     recap: rc ? rc.getAttribute('data-colis-recap') : null, recapEbay: rc ? rc.getAttribute('data-colis-recap-ebay') : null,
     bloc: bl ? bl.getAttribute('data-colis-ebay') : null,
-    cmds: [...document.querySelectorAll('[data-colis-ebay-cmd]')].map((x) => ({ id: x.getAttribute('data-colis-ebay-cmd'), num: x.getAttribute('data-numero'), j: x.getAttribute('data-jours'),
-      auth: !!x.querySelector('[data-colis-ebay-auth]'), dest: (x.querySelector('[data-colis-ebay-dest]') || { getAttribute: () => null }).getAttribute('data-colis-ebay-dest'), destTxt: (x.querySelector('[data-colis-ebay-dest]') || {}).innerText || '', lien: (x.querySelector('[data-lien-etiquette-ebay]') || {}).href || '' })),
+    // (1er janv. 2027) la liste native de « À envoyer » : une rangée par colis, son N° et sa date limite LUS.
+    cmds: [...document.querySelectorAll('[data-vn-rang^="e:"]')].filter((x) => x.getClientRects().length).map((x) => ({ id: x.getAttribute('data-vn-rang').split(':').pop(), num: x.getAttribute('data-vn-num'), j: x.getAttribute('data-vn-limite-code'), lue: x.getAttribute('data-vn-limite') })),
     ne: ne ? [...ne.querySelectorAll('[data-ebay-ne-pas-poster-cmd]')].map((x) => x.getAttribute('data-ebay-ne-pas-poster-cmd')) : null,
-    phrases: (document.body.innerText.match(/L['’]étiquette se prend dans eBay : elle est prépayée/g) || []).length,
+    etiquettes: [...document.querySelectorAll('button, a')].filter((x) => x.getClientRects().length && /^Étiquettes sur eBay/.test(x.innerText.trim())).map((x) => x.innerText.replace(/\s+/g, ' ').trim()),
+    autres: /Autres en cours · \d+/.exec(document.body.innerText) ? /Autres en cours · \d+/.exec(document.body.innerText)[0] : '',
   };
 });
 
@@ -140,30 +142,17 @@ const lireColis = (pg) => pg.evaluate(() => {
       let total = null;
       await essaie('Colis', async () => {
         await pg.goto(`http://localhost:${PORT}/?tab=cat_bord`, { waitUntil: 'domcontentloaded' });
-        await pg.waitForSelector('[data-colis-recap]', { timeout: 15000 });
+        await pg.waitForSelector('[data-colis-recap]', { timeout: 15000, state: 'attached' });
         await pg.waitForTimeout(3500);
         const c = await lireColis(pg);
         total = Number(c.recap);
         dit(c.recap === '3' && c.recapEbay === '2', 'Colis : le total du haut = 1 colis Vinted + 2 ventes eBay', JSON.stringify({ recap: c.recap, ebay: c.recapEbay }));
         const ids = c.cmds.map((x) => x.id).sort().join(',');
-        dit(c.bloc === '2' && ids === 'E-1,E-2', 'Colis : le bloc eBay nomme EXACTEMENT E-1 et E-2 (ni expédiée, ni retrait, ni annulée, ni impayée)', ids);
+        dit(ids === 'E-1,E-2', 'Colis : la liste nomme EXACTEMENT E-1 et E-2 (ni expédiée, ni retrait, ni annulée, ni impayée)', ids);
         const e1 = c.cmds.find((x) => x.id === 'E-1') || {}, e2 = c.cmds.find((x) => x.id === 'E-2') || {};
         dit(e1.num === '12' && e2.num === '13', 'Colis : le N° vient du SKU VRM-{n°}', JSON.stringify([e1.num, e2.num]));
-        dit(e1.j === '-1' && e2.j === '1', 'Colis : les jours viennent de la date limite d\'eBay (en retard · demain)', JSON.stringify([e1.j, e2.j]));
-        dit(e1.dest === 'douane' && /Royaume-Uni/.test(e1.destTxt) && /CN22/.test(e1.destTxt), 'Colis : vente vers le Royaume-Uni ⇒ « International — Royaume-Uni », déclaration en douane', JSON.stringify([e1.dest, e1.destTxt]));
-        dit(e2.dest == null, 'Colis : rien d\'international sur la vente authentifiée (centre en France)', String(e2.dest));
-        dit(!/Londres|Inventé/.test(e1.destTxt), 'Colis : ni le nom ni la ville de l\'acheteur dans la ligne');
-        // (23 déc., ebay-innov chantier 12) « Que faire ? » : les étapes de l'envoi hors UE, les papiers, les sources officielles.
-        await pg.click('[data-colis-ebay-cmd="E-1"] [data-colis-ebay-envoi-ouvrir]'); await pg.waitForSelector('[data-colis-ebay-envoi="douane"]', { timeout: 6000 });
-        const et = await pg.$$eval('[data-envoi-etape]', (l) => l.map((x) => x.getAttribute('data-envoi-etape')));
-        const src = await pg.$$eval('[data-envoi-source]', (l) => l.map((x) => x.getAttribute('data-envoi-source')));
-        const feuille = await pg.$eval('[data-colis-ebay-envoi]', (x) => x.innerText);
-        dit(/^douane\.cn(22|23|-valeur)$/.test(et[0]) && et.includes('douane.facture') && et.includes('douane.gb') && src.join(',') === 'laposte,douane,uk,ebay' && !/Londres|Inventé/.test(feuille), '« Que faire ? » : déclaration, facture, règle britannique, sources officielles — sans nom ni ville', JSON.stringify({ et, src }));
-        await pg.screenshot({ path: path.join(os.tmpdir(), 'ebay-colis-horsue-' + vp.width + '.png') }).catch(() => {});
-        await pg.keyboard.press('Escape'); await pg.waitForTimeout(400);
-        dit(e2.auth && !e1.auth, 'Colis : l\'authentificateur d\'eBay signalé sur E-2 seulement');
-        dit(/ebay\.fr\/.*orderid=E-1/.test(e1.lien), 'Colis : le lien mène à la commande E-1 sur ebay.fr', e1.lien);
-        dit(c.phrases === 1, 'Colis : la phrase « l\'étiquette se prend dans eBay » est dite UNE fois (§7)', `${c.phrases} fois`);
+        dit(e1.j === 'retard' && e2.j === 'demain' && e1.lue === 'lue' && e2.lue === 'lue', 'Colis : la date limite LUE chez eBay (en retard · demain)', JSON.stringify([e1, e2]));
+        dit(c.etiquettes.length === 1 && / · 2$/.test(c.etiquettes[0]), 'Colis : « Étiquettes sur eBay · 2 », UNE fois', JSON.stringify(c.etiquettes));
         dit(Array.isArray(c.ne) && c.ne.join(',') === 'E-4', 'Colis : « Ne poste pas » nomme E-4 (annulation demandée)', JSON.stringify(c.ne));
         await pg.screenshot({ path: path.join(os.tmpdir(), 'ebay-colis-' + vp.width + '.png'), fullPage: true }).catch(() => {});
         await sain(pg, 'Colis');
@@ -179,14 +168,35 @@ const lireColis = (pg) => pg.evaluate(() => {
         dit(t.ne === '1', 'Ma journée : l\'action « Ne poste pas » (1 commande eBay)', String(t.ne));
         await sain(pg, 'Ma journée');
       });
-      await essaie('Suivi et message', async () => {
+      // (1er janv. 2027) LA FICHE de chaque colis eBay : ce qu'il faut savoir AVANT de poster (douane, authentificateur) était perdu depuis
+      // « VRM natif » (la liste d'avant, jamais affichée, le portait seule). Rouge sur le code d'avant.
+      const fiche = async (id) => {
         await pg.goto(`http://localhost:${PORT}/?tab=cat_bord`, { waitUntil: 'domcontentloaded' });
-        await pg.waitForSelector('[data-gerer-ebay="E-1"]', { timeout: 15000 });
-        await pg.click('[data-gerer-ebay="E-1"]');
-        await pg.waitForSelector('[data-ebay-vente]', { timeout: 15000 });
-        await pg.waitForTimeout(800);
-        const v = await pg.evaluate(() => [...document.querySelectorAll('[data-ebay-vente]')].map((x) => x.getAttribute('data-ebay-vente')));
-        dit(v.length === 1 && v[0] === 'E-1', '« Suivi et message à l\'acheteur » ouvre eBay → Ventes sur CETTE commande', JSON.stringify(v));
+        await pg.waitForSelector(`[data-vn-rang="e:principal:${id}"]`, { timeout: 20000 }); await pg.waitForTimeout(2500);
+        await pg.locator(`[data-vn-rang="e:principal:${id}"]`).first().click();
+        await pg.waitForSelector(`[data-vn-ebay-envoi="e:principal:${id}"]`, { timeout: 8000 }).catch(() => {});
+        await pg.waitForTimeout(700);
+        return pg.evaluate(() => { const v = (q) => [...document.querySelectorAll(q)].filter((x) => x.getClientRects().length); const d = v('[data-colis-ebay-dest]')[0];
+          return { dest: d ? d.getAttribute('data-colis-ebay-dest') : null, txt: d ? d.innerText : '', auth: v('[data-colis-ebay-auth]').length, lien: (v('[data-href*="/ship/single/"]')[0] || { getAttribute: () => '' }).getAttribute('data-href') }; });
+      };
+      await essaie('Fiche E-1', async () => {
+        const f = await fiche('E-1');
+        dit(f.dest === 'douane' && /Royaume-Uni/.test(f.txt) && /CN22/.test(f.txt) && !f.auth, 'Fiche E-1 : Royaume-Uni, hors UE, déclaration en douane', JSON.stringify(f));
+        dit(!/Londres|Inventé/.test(f.txt), 'Fiche E-1 : ni le nom ni la ville de l’acheteur dans la ligne');
+        if (vp.width < 600) dit(/ebay\.fr\/ship\/single\/E-1$/.test(f.lien), 'Fiche E-1 : « Bordereau eBay » mène à CETTE commande', f.lien);
+        await pg.screenshot({ path: path.join(process.env.SHOTS || os.tmpdir(), 'ebay-colis-fiche-' + vp.width + '.png') }).catch(() => {});
+        // (23 déc., ebay-innov chantier 12) « Que faire ? » : les étapes de l'envoi hors UE, les papiers, les sources officielles.
+        await pg.locator('[data-colis-ebay-envoi-ouvrir]').filter({ visible: true }).first().click(); await pg.waitForSelector('[data-colis-ebay-envoi="douane"]', { timeout: 6000 });
+        const et = await pg.$$eval('[data-envoi-etape]', (l) => l.map((x) => x.getAttribute('data-envoi-etape')));
+        const src = await pg.$$eval('[data-envoi-source]', (l) => l.map((x) => x.getAttribute('data-envoi-source')));
+        const feuille = await pg.$eval('[data-colis-ebay-envoi]', (x) => x.innerText);
+        dit(/^douane\.cn(22|23|-valeur)$/.test(et[0]) && et.includes('douane.facture') && et.includes('douane.gb') && src.join(',') === 'laposte,douane,uk,ebay' && !/Londres|Inventé/.test(feuille), '« Que faire ? » : déclaration, facture, règle britannique, sources officielles, sans nom ni ville', JSON.stringify({ et, src }));
+        await pg.waitForTimeout(600);
+        await pg.screenshot({ path: path.join(process.env.SHOTS || os.tmpdir(), 'ebay-colis-horsue-' + vp.width + '.png') }).catch(() => {});
+      });
+      await essaie('Fiche E-2', async () => {
+        const f = await fiche('E-2');
+        dit(f.auth === 1 && f.dest == null, 'Fiche E-2 : part vers l’authentificateur d’eBay, rien d’international (centre en France)', JSON.stringify(f));
       });
       dit(errs.length === 0, 'aucune erreur de page', errs.join(' | ').slice(0, 200));
       await ctx.close();
@@ -194,7 +204,7 @@ const lireColis = (pg) => pg.evaluate(() => {
       const k = await preparer(b, vp, { ebayKO: true });
       await essaie('pas su', async () => {
         await k.pg.goto(`http://localhost:${PORT}/?tab=cat_bord`, { waitUntil: 'domcontentloaded' });
-        await k.pg.waitForSelector('[data-colis-recap]', { timeout: 15000 });
+        await k.pg.waitForSelector('[data-colis-recap]', { timeout: 15000, state: 'attached' });
         await k.pg.waitForTimeout(3500);
         const c = await lireColis(k.pg);
         dit(c.recapEbay === 'passu' && c.bloc === 'passu' && c.cmds.length === 0, 'pas su : Colis le dit (aucune vente eBay inventée, aucun « 0 »)', JSON.stringify({ e: c.recapEbay, b: c.bloc }));

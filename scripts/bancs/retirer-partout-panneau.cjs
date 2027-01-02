@@ -26,7 +26,7 @@ let ko = 0, ok = 0;
 const dit = (bon, quoi, detail) => { if (bon) { ok++; console.log(`  ✅ ${quoi}`); } else { ko++; console.log(`  ❌ ${quoi}${detail ? ' — ' + String(detail).slice(0, 400) : ''}`); } };
 const MIN = 60000, H = 3600000, T0 = Date.now();
 
-const RETRAITS = { lu: true, n: 3, enRetard: 1, attente: { leboncoin: 2 }, reglage: { leboncoin: false, vestiaire: true, vinted: true, ebay: true },
+const RETRAITS = { sites: ['vinted', 'ebay', 'leboncoin', 'vestiaire'], lu: true, n: 3, enRetard: 1, attente: { leboncoin: 2 }, reglage: { leboncoin: false, vestiaire: true, vinted: true, ebay: true },
   lignes: [
     { num: '17', venduSur: 'Vinted', sites: [{ site: 'leboncoin', id: '2600000017', etat: 'attente', depuis: T0 - 40 * MIN, retard: true }, { site: 'vestiaire', id: '71000017', etat: 'a-faire', depuis: T0 - 10 * MIN, retard: false }, { site: 'ebay', id: '3990017', etat: 'ebay', depuis: null, retard: false }] },
     { num: '23', venduSur: 'Leboncoin', sites: [{ site: 'vinted', id: '9105000023', etat: 'retiree', depuis: null, retard: false }] },
@@ -99,17 +99,14 @@ const lire = (pg) => pg.evaluate(() => {
       try {
         const t = await ouvrir(nav, site, { scheme, largeur, hauteur, mobile });
         await montrer(t.pg, mobile);
-        await clic(t.pg, '[data-onglet-b="accueil"]');
-        await t.pg.waitForTimeout(250);
-        let a = await lire(t.pg);
-        await t.pg.screenshot({ path: path.join(SORTIE, `${largeur}-${site}-${scheme}-accueil.png`) });
-        dit(a.accueil && a.rangs.join(' | ') === '17=leboncoin:attente!,vestiaire:a-faire!,ebay:ebay | 23=vinted:retiree | B125=leboncoin:attente!,vinted:hors-ligne', `${T} : Accueil — une rangée par paire, une étiquette par site, ambre = encore à retirer`, JSON.stringify(a.rangs));
-        dit(a.attente.length === 1 && /^leboncoin:2:2 retrait\(s\) en attente : ouvre Leboncoin$/.test(a.attente[0]) && /30 min/.test(a.retard), `${T} : « 2 retrait(s) en attente : ouvre Leboncoin » et le retard de plus de 30 min, dits`, JSON.stringify({ at: a.attente, r: a.retard }));
+        // (1er janv. 2027) Le tableau vit dans la feuille « Retirer partout » d'Automatisations (l'Accueil ne le montre plus).
         await clic(t.pg, '[data-onglet-b="automatisations"]');
-        await clic(t.pg, '[data-auto-choix="retirer"]');
-        a = await lire(t.pg);
+        await clic(t.pg, '[data-tu17-ouvrir="retirer"]');
+        let a = await lire(t.pg);
+        dit( a.rangs.join(' | ') === '17=leboncoin:attente!,vestiaire:a-faire!,ebay:ebay | 23=vinted:retiree | B125=leboncoin:attente!,vinted:hors-ligne', `${T} : le tableau — une rangée par paire, une étiquette par site, ambre = encore à retirer`, JSON.stringify(a.rangs));
+        dit(a.attente.length === 1 && /^leboncoin:2:2 retrait\(s\) en attente : ouvre Leboncoin$/.test(a.attente[0]) && /30 min/.test(a.retard), `${T} : « 2 retrait(s) en attente : ouvre Leboncoin » et le retard de plus de 30 min, dits`, JSON.stringify({ at: a.attente, r: a.retard }));
         await t.pg.screenshot({ path: path.join(SORTIE, `${largeur}-${site}-${scheme}-automatisations.png`) });
-        dit(a.detail && a.reglages.join(',') === 'vinted:on,leboncoin:false,vestiaire:true,ebay:on', `${T} : « Retirer partout » — Vinted activé, Leboncoin éteint, Vestiaire allumé, eBay lu`, JSON.stringify(a.reglages));
+        dit(a.detail && a.reglages.join(',') === 'vinted:on,ebay:on,leboncoin:false,vestiaire:true', `${T} : « Retirer partout » — Vinted activé, Leboncoin éteint, Vestiaire allumé, eBay lu`, JSON.stringify(a.reglages));
         dit(/ne permet pas de mettre UNE annonce en pause/.test(a.vcNote), `${T} : Vestiaire dit qu’il ne sait pas mettre UNE annonce en pause (rien n’est cliqué)`, a.vcNote);
         await clic(t.pg, '[data-rp-bascule="leboncoin"]');
         a = await lire(t.pg);
@@ -125,6 +122,18 @@ const lire = (pg) => pg.evaluate(() => {
         dit(!a.debord, `${T} : rien ne déborde`);
         dit(t.erreurs.length === 0, `${T} : aucune erreur de page`, JSON.stringify(t.erreurs));
         await t.ctx.close();
+        // (1er janv. 2027) Deux articles SANS N° : deux rangées, chacune avec SON titre à la place de la plaque.
+        const garde = SITES[site].listes.retraits;
+        SITES[site].listes.retraits = Object.assign({}, RETRAITS, { lignes: [{ cle: 'vestiaire:71000001', num: '', titre: 'Sweat gris à capuche, très long titre qui doit rester lisible', venduSur: 'eBay', sites: [{ site: 'vestiaire', id: '71000001', etat: 'a-faire', depuis: T0, retard: false }] }, { cle: 'vestiaire:71000002', num: '', titre: 'Lampe de bureau', venduSur: 'eBay', sites: [{ site: 'vestiaire', id: '71000002', etat: 'a-faire', depuis: T0, retard: false }] }] });
+        try {
+          const u = await ouvrir(nav, site, { scheme, largeur, hauteur, mobile });
+          await montrer(u.pg, mobile); await clic(u.pg, '[data-onglet-b="automatisations"]'); await clic(u.pg, '[data-tu17-ouvrir="retirer"]'); await u.pg.waitForTimeout(250);
+          const sn = await u.pg.evaluate(() => Array.from(document.getElementById('vrm-badge').shadowRoot.querySelectorAll('[data-rp-num=""]')).map((x) => x.getAttribute('data-rp-cle') + '|' + x.textContent.trim()));
+          const d2 = await lire(u.pg);
+          await u.pg.screenshot({ path: path.join(SORTIE, `${largeur}-${site}-${scheme}-sans-numero.png`) });
+          dit(sn.length === 2 && /^vestiaire:71000001\|Sweat gris/.test(sn[0]) && /^vestiaire:71000002\|Lampe de bureau/.test(sn[1]) && !d2.debord, `${T} : sans N° — une rangée par article, avec son titre, rien ne déborde`, JSON.stringify(sn));
+          await u.ctx.close();
+        } finally { SITES[site].listes.retraits = garde; }
       } catch (e) { ko++; console.log(`  ❌ ${T} — a levé : ${String(e && e.message).slice(0, 220)}`); }
     }
   } finally { await nav.close(); }

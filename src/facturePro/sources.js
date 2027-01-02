@@ -47,6 +47,7 @@
 // colis ou à partager.
 
 import { vcVenteAnnulee } from '../../api/_lib/vestiaire-regle.js';
+import { prixLigneEbay } from '../ebay/prixLigne.js';
 
 export const PLATEFORMES = {
   leboncoin: { l: 'Leboncoin', prefixe: 'lbc' },
@@ -110,8 +111,8 @@ export function venteEbay(o) {
   for (const l of li) {
     if (!l || typeof l !== 'object') return non('articles', 'un article de la commande n’est pas lu');
     if (l.quantity != null && Number(l.quantity) !== 1) return non('articles', 'la commande porte plusieurs exemplaires d’un article (pas encore pris en charge)');
-    const cout = l.lineItemCost && typeof l.lineItemCost === 'object' ? l.lineItemCost : null;
-    if (!cout || cout.value == null || String(cout.value).trim() === '') return non('prix', li.length > 1 ? 'le prix d’un des articles n’est pas lu' : 'le prix de l’article n’est pas lu');
+    const cout = prixLigneEbay(l, o);   // le prix APRÈS la remise du vendeur ; une remise pas attribuable ⇒ pas de facture
+    if (!cout) return non('prix', li.length > 1 ? 'le prix d’un des articles n’est pas lu' : 'le prix de l’article n’est pas lu');
     if (txt(cout.currency).toUpperCase() !== 'EUR') return non('devise', `la commande est en ${txt(cout.currency) || 'devise inconnue'} : VRM ne facture qu’en euros`);
     const lc = Math.round(Number(String(cout.value).replace(',', '.')) * 100);
     if (!(Number.isInteger(lc) && lc > 0)) return non('prix', li.length > 1 ? 'le prix d’un des articles n’est pas lu' : 'le prix de l’article n’est pas lu');

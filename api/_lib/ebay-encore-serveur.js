@@ -104,11 +104,11 @@ export async function retirerEcart(client, e, { mk, appel = () => true }) {
   const x = sansVariations(g.xml);
   if (balise(x, 'ListingStatus') !== 'Active') return { raison: 'deja-finie' };
   if (/<Variations>/.test(g.xml)) return { raison: 'variantes' };
-  const n = cleNum(e.num);
+  const n = cleNum(e.num), sans = !n && /^\d{4,15}$/.test(String(e.parLien || ''));   // (1er janv. 2027) sans N° : l'identité est l'annonce eBay elle-même, reliée à l'annonce Vinted vendue
   const debut = Date.parse(balise(x, 'StartTime') || '');
   if (e.venteLe && !(debut < Date.parse(e.venteLe))) return { raison: 'mise-en-ligne-apres' };   // (31 déc.) remise en ligne après la vente : pas la même mise en vente
   const lu = numeroExterne(numDeSku(balise(x, 'SKU')), e.itemId, 'ebayAnnonces', Number.isFinite(debut) ? debut : null, mk || null);
-  if (!n || !lu || lu !== n) return { raison: 'sku-different' };            // identité : SON SKU = le N° de la liste, sinon rien
+  if (sans ? !!lu : (!n || !lu || lu !== n)) return { raison: 'sku-different' };            // identité : SON SKU = le N° de la liste, sinon rien
   const q = lireQuantite(g.xml);
   if (q.dispo == null) return { raison: 'quantite-pas-lue' };
   if (q.dispo === 0) return { raison: 'deja-zero' };
@@ -206,10 +206,10 @@ export async function controleVendeur(owner, deps) {
     const k = clients.get(e.compte);
     if (!k) { raison('compte-pas-lu'); continue; }
     gestes++;
-    const x = await retirerEcart(k.client, { ...e, venteLe: (parIdListe.get(e.itemId) || {}).venteLe }, { mk, appel });
+    const x = await retirerEcart(k.client, { ...e, venteLe: (parIdListe.get(e.itemId) || {}).venteLe, parLien: (parIdListe.get(e.itemId) || {}).parLien }, { mk, appel });
     if (!x.fait) { raison(x.raison); continue; }
     if (x.fait === 'fin') await deps.modifierDonnee('ebay_listings' + k.suffixe, owner, (d) => (!d || !Array.isArray(d.items) || !d.items.some((y) => y && String(y.itemId) === e.itemId)) ? undefined : { ...d, items: d.items.filter((y) => !(y && String(y.itemId) === e.itemId)) });
-    const entree = { itemId: e.itemId, sku: 'VRM-' + cleNum(e.num), titre: String(e.titre || '').slice(0, 140), at: maintenant, ou: String(e.venduSur || ''), par: 'serveur-controle', mode: x.fait, rupture: x.rupture,
+    const entree = { itemId: e.itemId, sku: cleNum(e.num) ? 'VRM-' + cleNum(e.num) : '', titre: String(e.titre || '').slice(0, 140), at: maintenant, ou: String(e.venduSur || ''), par: 'serveur-controle', mode: x.fait, rupture: x.rupture,
       ...(x.fait === 'pause' ? { quantiteAvant: x.quantiteAvant } : {}) };
     await deps.modifierDonnee('ebay_retraits_auto' + k.suffixe, owner, (d) => ({ ...(d || {}), items: [entree, ...((d && Array.isArray(d.items)) ? d.items : [])].slice(0, 50) }));
     faits.set(e.itemId, x.fait);

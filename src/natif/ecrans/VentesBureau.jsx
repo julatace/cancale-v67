@@ -202,8 +202,10 @@ export default function VentesBureau({ m, g, Icon, Logo, Photo, Generer, segment
   // (31 déc., v19-onglets) LE CHIFFRE : ce qu'il y a à expédier (ou en route), la date LUE la plus proche, et LE geste, « Imprimer N ».
   for (const c of colonnes) if (['prix', 'date', 'numero', 'limite', 'transporteur'].includes(c.cle)) c.trierMenu = true;
   const lues = surEnvoyer ? rangsVus.map((r) => r.echeance).filter((e) => e && e.code === 'date' && e.sorte === 'lue' && e.jours != null && e.jours >= 0).sort((a, b) => a.jours - b.jours) : [];
+  // (1er janv. 2027) Un colis dont la date est PASSÉE passe d'abord : « le premier part avant le 12 » à côté d'un retard se lisait « tout va bien ».
+  const nRetard = surEnvoyer ? rangsVus.filter((r) => r.echeance && r.echeance.code === 'retard').length : 0;
   const sansBord = surEnvoyer ? rangsVus.filter((r) => statutEnvoyer(r) === 'attente').length : 0;
-  const tetiere = () => <HerosListe surtitre={lues.length ? tr('px.ve.premier', { date: lues[0].texte }) : tr(surEnvoyer ? 'px.ve.sur' : 'px.ve.surRoute')} valeur={erreur ? null : !lu ? undefined : rangsVus.length} plancher={m.auMoins && surEnvoyer && rangsVus.length ? tr('px.auMoins') : ''}
+  const tetiere = () => <HerosListe surtitre={nRetard ? tr('px.ve.retard', { n: nRetard }) : lues.length ? tr('px.ve.premier', { date: lues[0].texte }) : tr(surEnvoyer ? 'px.ve.sur' : 'px.ve.surRoute')} valeur={erreur ? null : !lu ? undefined : rangsVus.length} plancher={m.auMoins && surEnvoyer && rangsVus.length ? tr('px.auMoins') : ''}
     unite={tr(surEnvoyer ? 'px.ve.unite' : 'px.ve.uniteRoute')} sous={sansBord ? tr('px.ve.sansBord', { n: sansBord }) : surEnvoyer && lu && !erreur && rangsVus.length && !E.bordsPasSu && rangsVus.every((r) => ['pret', 'imprime'].includes(statutEnvoyer(r))) ? tr('px.ve.tousPrets') : ''} geste={imprimerTout} attrs={{ 'data-px-heros-de': 'ventes-' + m.onglet }}/>;
   const rangements = React.useMemo(() => rangementsVentes(), []);
   return (

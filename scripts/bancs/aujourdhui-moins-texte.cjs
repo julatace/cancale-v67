@@ -151,6 +151,11 @@ const MESURER = () => {
   const main = document.querySelector('.vrm-main') || document.body;
   // Les mots VUS : le texte réservé au lecteur d'écran (1 px, découpé) ne compte pas — il est retiré le temps de la lecture.
   const caches = [...main.querySelectorAll('*')].filter((e) => { const r = e.getBoundingClientRect(); const cs = getComputedStyle(e); return r.width <= 1 && r.height <= 1 && (cs.clipPath !== 'none' || cs.clip !== 'auto') && cs.position === 'absolute'; });
+  // (v25) Deux cartes DE PASSAGE, que le vendeur ferme ou qui s'en vont seules (« Ton bilan de décembre », les premiers jours du mois ; « Relie tes
+  // sites », avec son ×) : comptées à part, chacune sous SON budget (M2), jamais dans celui de l'écran de tous les jours.
+  const nbMots = (e) => (e.innerText || '').split(/\s+/).filter((w) => /[\p{L}\p{N}]/u.test(w)).length;
+  const passage = [...main.querySelectorAll('[data-bilan-rappel], [data-ms-carte]')].filter((e) => e.getClientRects().length).map((e) => ({ quoi: e.hasAttribute('data-ms-carte') ? 'sites' : 'bilan', n: nbMots(e) }));
+  caches.push(...main.querySelectorAll('[data-bilan-rappel], [data-ms-carte]'));
   const avant = caches.map((e) => e.style.display); caches.forEach((e) => { e.style.display = 'none'; });
   const texte = main.innerText || '';
   caches.forEach((e, i) => { e.style.display = avant[i]; });
@@ -184,7 +189,7 @@ const MESURER = () => {
   // Ce qui a été RETIRÉ sur sa demande et ne doit pas revenir, alors que la base porte toujours 12 N° à écrire et 5 annonces disparues :
   // « C'est écrit » (11 déc. : « pas la suggestion de les écrire ») et l'alerte de modération (17 déc. : « arrête la modération »).
   const revenus = ['[data-numeros-ecrits]', '[data-moderation-disparues]'].filter((q) => g(q));
-  return { revenus, mots: mots.length, texte, coupes, ecart, sites, nSites, doubles, gestes, ecran: !!ecran, debord: document.documentElement.scrollWidth > window.innerWidth + 1 };
+  return { revenus, passage, mots: mots.length, texte, coupes, ecart, sites, nSites, doubles, gestes, ecran: !!ecran, debord: document.documentElement.scrollWidth > window.innerWidth + 1 };
 };
 
 // P : la carte « Tout arrêter », là où le vendeur la trouve (dans la feuille des alertes).
@@ -227,6 +232,7 @@ if (require.main === module) (async () => {
         dit(!erreurs.length, 'aucune erreur JS', erreurs);
         dit(!r.debord, 'aucun défilement de côté');
         dit(r.mots <= MOTS_MAX(W), `M mots rendus ${r.mots} ≤ ${MOTS_MAX(W)}`);
+        dit(r.passage.every((x) => x.n <= 14) && r.passage.length <= 2, `M2 cartes de passage : ${r.passage.map((x) => `${x.quoi} ${x.n} mots`).join(', ') || 'aucune'} (14 au plus chacune)`);
         dit(!r.coupes.length, 'T aucun chiffre ni titre coupé', r.coupes);
         dit(!!r.ecart && r.ecart.v === '0', 'Z la base sert un écart nul (data-v4-ecart="0")', r.ecart);
         if (r.ecart && r.ecart.v === '0') dit(!/hausse|n-v4-bon/.test(r.ecart.cls) && !r.ecart.signe && !!r.ecart.txt && !/[▲▼↑↗]/.test(r.ecart.txt + r.ecart.avant) && !r.ecart.vert, 'Z ±0 % sans flèche ni couleur de hausse', r.ecart);

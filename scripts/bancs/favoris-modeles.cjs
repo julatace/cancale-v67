@@ -110,6 +110,13 @@ const curseur = (pg, n, pos) => pg.evaluate(([n, pos]) => { const t = document.q
   console.log(`app ${DIST}`);
   const ouvrir = async (ctx) => { const pg = await ctx.newPage(); if (process.env.DEBUG) pg.on('pageerror', (e) => console.log('   PAGEERROR', String(e).slice(0, 300))); await pg.goto('https://vrm.center/?tab=favoris', { waitUntil: 'domcontentloaded' }); return pg; };
   const ouvrirModeles = async (pg) => {
+    // (1er janv. 2027) Au téléphone, l'éditeur est dans la feuille « Envoi automatique » → « Tes messages » (l'écran du 31 déc. n'a plus le bouton).
+    if (await attendreQue(pg, () => { const b = document.querySelector('[data-vfi-etat-ouvrir]'), r = document.querySelector('[data-favoris-pilote]'); return r && r.getAttribute('data-fp-lecture') === 'non' && (b || document.querySelector('.vfp-v4 [data-vmf-retour-vue]')) ? 'tel' : document.querySelector('[data-fpm-ouvrir]') ? 'ordi' : null; }, null, 60000) === 'tel') {
+      const toucher = (s) => attendreQue(pg, (s) => { const e = [...document.querySelectorAll(s)].filter((x) => x.getClientRects().length).pop(); if (e) e.click(); return !!e; }, s, 15000);
+      if (await pg.evaluate(() => !!document.querySelector('[data-vmf-retour-vue]'))) { await toucher('[data-vmf-retour-vue]'); await attendre(900); }
+      await attendre(800); await toucher('[data-vfi-etat-ouvrir]'); await attendre(900); await toucher('[data-eva-messages] .n-rangee-corps');
+      return attendreQue(pg, () => { const r = document.querySelector('[data-fpm-editeur]'); return r && r.getAttribute('data-fpm-source') ? true : null; }, null, 30000);
+    }
     await attendreQue(pg, () => { const b = document.querySelector('[data-fpm-ouvrir]'); const r = document.querySelector('[data-favoris-pilote]'); return b && r && r.getAttribute('data-fp-lecture') === 'non' ? true : null; }, null, 60000);
     await pg.click('[data-fpm-ouvrir]');
     return attendreQue(pg, () => { const r = document.querySelector('[data-fpm-editeur]'); return r && r.getAttribute('data-fpm-source') ? true : null; }, null, 30000);

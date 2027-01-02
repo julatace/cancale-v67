@@ -13,7 +13,7 @@ const CAS = [
   ['06', 25, 70, 0, false, 8.4, 'FULFILLED', 'FULLY_REFUNDED', '', 'EUR'],    // remboursée en entier : rien de vendu
   ['07', 26, 90, 0, false, 10.8, 'FULFILLED', 'PARTIALLY_REFUNDED', '', 'EUR'],// remboursée en partie : écartée et dite
   ['08', 28, 55, 0, false, 6.6, 'NOT_STARTED', 'PAID', 'CANCELED', 'EUR'],    // annulée, encore PAID
-  ['09', 29, 65, 0, false, 7.8, 'FULFILLED', 'PAID', 'CANCEL_REJECTED', 'EUR'],// annulation REFUSÉE : une vente
+  ['09', 27, 65, 0, false, 7.8, 'FULFILLED', 'PAID', 'CANCEL_REJECTED', 'EUR'],// annulation REFUSÉE : une vente (27 j : à 29 j, elle sortait des 30 jours civils entre minuit et 1 h)
   ['10', 40, 100, 0, false, 12, 'FULFILLED', 'PAID', '', 'GBP'],              // livres, compte en euros : jamais convertie
   ['11', 75, 210, 0, false, 25.2, 'FULFILLED', 'PAID', '', 'EUR'],
   ['12', 200, 19.99, 0, false, 2.4, 'FULFILLED', 'PAID', '', 'EUR'],

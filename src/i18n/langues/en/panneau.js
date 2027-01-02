@@ -22,6 +22,7 @@ export default {
   "px.an.toutes": "All",
   "px.auMoins": "at least",
   "px.ve.premier": "First one ships by {date}",
+  "px.ve.retard": "{n} overdue, send first",
   "px.ve.sur": "Your parcels",
   "px.ve.surRoute": "Your sent parcels",
   "px.ve.unite": "to ship",

@@ -1,6 +1,6 @@
 # Déposer VRM sur le Chrome Web Store
 
-Extension **5.826.0** · compte 45 minutes · suis les étapes dans l'ordre. Un cadre gris se copie en entier (bouton à droite du cadre).
+Extension **5.827.0** · compte 45 minutes · suis les étapes dans l'ordre. Un cadre gris se copie en entier (bouton à droite du cadre).
 
 ## Ce soir, et la suite
 
@@ -47,7 +47,7 @@ Ouvre **https://chrome.google.com/webstore/devconsole**, accepte le contrat, pai
 
 **+ Nouvel élément** (New item) → choisis `VRM-extension-webstore.zip` → **Importer**.
 
-Vérifie : **VRM — outil du revendeur**, version **5.826.0**. Une autre version, ou 5.823.3 ? Arrête-toi : ce n'est pas le bon fichier.
+Vérifie : **VRM — outil du revendeur**, version **5.827.0**. Une autre version, ou 5.823.3 ? Arrête-toi : ce n'est pas le bon fichier.
 
 ## 4. La fiche (Store listing)
 

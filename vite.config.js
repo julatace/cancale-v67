@@ -425,7 +425,7 @@ const prechargerApp = () => ({
 // (1er janv. 2027) Deux morceaux, une même feuille : le second attend aussi qu'elle arrive (scripts/_feuille-partagee.cjs).
 const feuillePartagee = () => ({ name: 'vrm-feuille-partagee', apply: 'build', transform(code, id) { return id.includes('vite/preload-helper') ? { code: feuillePartageeCorrigee(code), map: null } : null; } });
 export default defineConfig({
-  plugins: [feuillePartagee(), francaisDiffere(), nouveautesRecentes(), copiePage(), sectionsDifferees(), piecesEclatees(), react(), allegerIndex(), versionEtat(), nouveautesPubliques(), versionApp(), prechargerApp(), prechargeTete(), listeHorsLigne(), nomsCourts(), pagesPubliques()],
+  plugins: [francaisDiffere(), feuillePartagee(), nouveautesRecentes(), copiePage(), sectionsDifferees(), piecesEclatees(), react(), allegerIndex(), versionEtat(), nouveautesPubliques(), versionApp(), prechargerApp(), prechargeTete(), listeHorsLigne(), nomsCourts(), pagesPubliques()],
   // (20 nov., affichage instantané) `VRM_COPIE_MUTATION=compte|panne` : la MUTATION des bancs copie-ecran (rouge attendu) ;
   // vide en production (le code mutant disparaît au build).
   define: { __BUILD__: JSON.stringify(BUILD), __VRM_COPIE_MUTATION__: JSON.stringify(process.env.VRM_COPIE_MUTATION || '') },

@@ -10,6 +10,7 @@ import React from 'react';
 import { LogoTransporteur } from '../../PastilleTransporteur.jsx';
 import { LogoSite } from '../LogoSite.jsx';
 import { tr } from '../../i18n/index.js';
+import { pastilleSouk } from '../../achats/pastilleSouk.js';
 import { IconeV3 } from '../v3.jsx';
 import './rangee-achat.css';
 
@@ -46,7 +47,7 @@ export default function RangeeAchat({ photos = [], Photo = null, titre, taille =
       </span>
       {l3 ? <span className="ra-l3">
         {compte ? <span className="ra-compte" data-ra-compte={compte}>{avatar}<span className="ra-compte-nom">{nomSecable(compte)}</span></span> : null}
-        {outil === 'kops' ? <span className="ra-outil" data-ra-outil="kops"><LogoSite site="kops" taille={14} nom={tr('kops.pastille')}/></span> : null}
+        {outil === 'kops' || outil === 'souk' ? <span className="ra-outil" data-ra-outil={outil}><LogoSite site={outil} taille={14} nom={outil === 'kops' ? tr('kops.pastille') : pastilleSouk()}/></span> : null}{/* (1er janv.) Souk aussi, comme le tableau */}
         {dateDite || date ? <span className="ra-date" title={dateTitre || undefined}>{dateDite || date}</span> : null}
       </span> : null}
     </span>

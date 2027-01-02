@@ -18,6 +18,8 @@
 .vco-lib, .vco-sous { font: 400 12px/15px var(--n-police); color: var(--vco-t2); white-space: nowrap; }
 .vco-val { font: 700 17px/22px var(--n-police); letter-spacing: -.01em; font-variant-numeric: tabular-nums; white-space: nowrap; color: var(--vco-t); }
 .vco-cellules > .vco-porte { cursor: pointer; }
+/* Le cadre coupe ce qui dépasse : au clavier, le repère se dessine DANS la case. */
+.vco-cellules > .vco-porte:focus-visible { outline-offset: -3px; border-radius: 10px; }
 .vco-porte .vco-sous { text-decoration: underline; text-underline-offset: 2px; }
 @media (hover: hover) { .vco-puces .vco-puce:hover, .vco-cellules > .vco-porte:hover { background: var(--ro-2, var(--n-carte-2)); } }
 /* Écran très étroit ou très grand texte : deux rangées de deux plutôt qu'un nombre coupé. */

@@ -120,7 +120,7 @@ async function retirerUne(l, v) {
       return r && r.ok ? { ok: true } : { ok: false, texte: tr('rpg.raison.refuse') };
     }
     if (l.site === 'ebay') {
-      const r = await appelEbay({ action: 'retirer', itemId: String(l.id), confirme: true, pause: true, sku: 'VRM-' + String(v.num).split('+')[0], titre: l.titre || '', ou: NOM_SITE[String(v.venduSur || '').toLowerCase()] || v.venduSur || 'Vinted', ...corpsCompteEbay(l.compte) });
+      const r = await appelEbay({ action: 'retirer', itemId: String(l.id), confirme: true, pause: true, sku: v.num ? 'VRM-' + String(v.num).split('+')[0] : '', titre: l.titre || '', ou: NOM_SITE[String(v.venduSur || '').toLowerCase()] || v.venduSur || 'Vinted', ...corpsCompteEbay(l.compte) });
       return r && r.j && r.j.ok ? { ok: true } : { ok: false, texte: (r && r.j && r.j.error) ? String(r.j.error).slice(0, 120) : tr('rpg.raison.refuse') };
     }
   } catch (_) { /* coupé : dit */ }
@@ -213,7 +213,7 @@ function Ligne({ l, v, envoi, ouvert, onOuvrir, onFait, anime }) {
 export function FeuilleRetrait({ num, onFermer }) {
   useFaitsAgir();
   const { guide, lu } = useGuide();
-  const v = (guide || []).find((x) => x.num === num) || null;
+  const v = (guide || []).find((x) => x.cle === num || (x.num && x.num === num)) || null;
   const [envois, setEnvois] = React.useState({});      // site:id → { etat:'encours' } | { etat:'echec', texte }
   const [ouvert, setOuvert] = React.useState(null);
   const [confirme, setConfirme] = React.useState(false);
@@ -396,15 +396,15 @@ export function CarteRetraits({ marge = false, rangee = false } = {}) {
     <>
       <section className={'rpg-carte' + (rangee ? ' rpg-carte-rangee' : '') + (marge ? ' rpg-carte-marge' : '')} aria-label={tr('rpg.nom')} data-rpg-carte={l.length}>
         {l.slice(0, 4).map((v) => (
-          <div key={v.num} className="rpg-carte-l rpg-carte-vente" data-rpg-carte-num={v.num} data-rpg-carte-fini="0">
-            <button type="button" className="rpg-carte-ouvrir" onClick={(e) => { e.stopPropagation(); setNum(v.num); }} aria-label={`${tr('rpg.vendueSur', { site: v.venduSur || '—' })} · ${titreTaille(v.titre, v.taille)}`}>
+          <div key={v.cle || v.num} className="rpg-carte-l rpg-carte-vente" data-rpg-carte-num={v.num} data-rpg-carte-fini="0">
+            <button type="button" className="rpg-carte-ouvrir" onClick={(e) => { e.stopPropagation(); setNum(v.cle || v.num); }} aria-label={`${tr('rpg.vendueSur', { site: v.venduSur || '—' })} · ${titreTaille(v.titre, v.taille)}`}>
               <span className="rpg-photo" aria-hidden="true">{v.photo ? <img src={v.photo} alt="" loading="lazy" decoding="async"/> : null}</span>
               <span className="rpg-ligne-milieu">
                 <span className="rpg-ligne-titre">{tr('rpg.vendueSur', { site: v.venduSur || '—' })}</span>
                 <small className="rpg-carte-sous">{titreTaille(v.titre, v.taille)}</small>
               </span>
             </button>
-            <GesteCarte v={v} lu={lu} onFeuille={() => setNum(v.num)}/>
+            <GesteCarte v={v} lu={lu} onFeuille={() => setNum(v.cle || v.num)}/>
           </div>
         ))}
       </section>
