@@ -222,6 +222,8 @@ export function marquerApercu(racine, style = (el) => { try { return getComputed
       if (e.hasAttribute('data-vrm-ts')) e.querySelectorAll('[data-apercu-floute]').forEach(deflouter);
     }
   }
+  // (2 janv.) Les onglets de vue gardés touchables pour un ancien abonné (« À envoyer 3 · Toutes 41 ») : leur nom reste net, leur NOMBRE est une donnée.
+  racine.querySelectorAll('[data-apercu-garde="nav"] *').forEach((e) => { if (!e.children.length && /\d/.test(e.textContent || '') && !e.closest('[data-apercu-floute]')) flouter(e); });
   tairePhrases(racine);
   return bilan;
 }

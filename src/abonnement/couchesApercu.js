@@ -16,8 +16,10 @@ export const COUCHES = '[role="dialog"], .vrm-global-search, .v2-feuille-hote, .
 export const COUCHES_COQUE = '.vrm-global-search, [data-centre-notifs], [data-ea-creer], [data-pub-feuille], [data-fgs], [data-cloud], [data-voyant-feuille], [data-scan-r]';
 export const LIBRES = '[data-carte-apercu], [data-apercu-libre], [data-esp-feuille-plus], [data-ie-feuille], [data-proposer-feuille], [data-risques-feuille], [data-retr-etape], [data-od-feuille], [data-quelle-plateforme], [data-offres-vitrine]';
 const FERMER = '.n-feuille-croix, .n-feuille-poignee, .n-feuille-terminer';
-// Un bouton dont le nom EST « Fermer » (les cinq langues de VRM) : seul geste qui reste avec les offres.
+// Le seul geste qui reste avec les offres : un bouton nommé « Fermer », ou dont l'étiquette commence ainsi (« Fermer le scanner » : une croix
+// sans texte), dans les cinq langues. Un bouton au TEXTE plus long (« Fermer l'accès ») est une action : arrêté.
 const MOT_FERMER = /^(fermer|close|cerrar|chiudi|schließen)$/i;
+const CROIX_FERMER = /^(fermer|close|cerrar|chiudi) |schließen$/i;
 
 export const couchesFermees = (x) => abonnementFiniDe(x) || (!!x && typeof x === 'object' && !x.proprietaire && x.plan === 'gratuit' && !!x.finAncien);
 
@@ -33,7 +35,7 @@ export function suivreCouches({ tab, netLigne = null, surCouche, surGeste }) {
   const suivies = new Map();
   let rendu = 0, mort = false, n = -1;
   const garder = (r) => r.querySelectorAll('button, [role="button"]').forEach((b) => {
-    if (b.matches(FERMER) || MOT_FERMER.test((b.getAttribute('aria-label') || b.textContent || '').trim())) b.setAttribute('data-apercu-garde', 'fermer');
+    if (b.matches(FERMER) || MOT_FERMER.test((b.getAttribute('aria-label') || b.textContent || '').trim()) || (!(b.textContent || '').trim() && CROIX_FERMER.test(b.getAttribute('aria-label') || ''))) b.setAttribute('data-apercu-garde', 'fermer');
   });
   const garderLibres = (r) => r.querySelectorAll(LIBRES).forEach((b) => { if (!b.hasAttribute('data-apercu-garde')) b.setAttribute('data-apercu-garde', 'offre'); });
   const passer = () => {
@@ -60,4 +62,13 @@ export function suivreCouches({ tab, netLigne = null, surCouche, surGeste }) {
   obs.observe(document.body, { childList: true, subtree: true, characterData: true });
   passer();
   return () => { mort = true; obs.disconnect(); if (rendu) cancelAnimationFrame(rendu); for (const [e, s] of suivies) { s.defaire(); effacerApercu(e); } suivies.clear(); surCouche(0); };
+}
+
+// « Reprendre l'abonnement » touché pendant qu'une couche est ouverte : elle se ferme d'abord (sa croix, sinon Échap), pour que l'écran
+// Abonnement soit devant.
+export function fermerCouches(tab) {
+  for (const e of couchesOuvertes(document, tab)) {
+    const croix = e.querySelector('.n-feuille-croix, .n-feuille-terminer') || e.querySelector('[data-apercu-garde="fermer"]:not(.n-feuille-poignee)');
+    if (croix) croix.click(); else e.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }));
+  }
 }

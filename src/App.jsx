@@ -1765,7 +1765,7 @@ import { CLE_ACCUEIL_COMMUNAUTE, COMPTES_DEPUIS as COMMUNAUTE_DEPUIS, etapeAMont
 import { garderParrainPremier, arriveeParrain, envoyerAttribution } from "./affiliation/lienUniversel.js";   // (23 déc.) premier lien, sources
 import { arriveeCodePartenaire } from "./partenaires/lien.js";
 import { marquerApercu, effacerApercu, bloquerGestes } from "./abonnement/apercu.js";
-import { suivreCouches, couchesFermees } from "./abonnement/couchesApercu.js";   // (2 janv.) recherche, feuilles, notifications : la même règle que l'écran
+import { suivreCouches, couchesFermees, fermerCouches } from "./abonnement/couchesApercu.js";   // (2 janv.) recherche, feuilles, notifications : la même règle que l'écran
 import { porteCompta } from "./abonnement/comptaOffre.js";   // (23 déc.) totaux, analyses et compta dès 19,99 €
 import { apercuDeLEcran, netParDate, NAV_ZONES, offreDeLEcran } from "./abonnement/offresApp.js";   // (20 déc.) offres 10/15/20 : Extension hors pilotage, ancien abonné
 import { calculsDansOffreApp, calculsOuvertsApp, OFFRE_CIBLE_CALCULS } from './abonnement/calculsOffre.js';
@@ -21479,7 +21479,7 @@ function ApercuSansAbonnement({ tab, setTab }) {
       <ProposerOffre key={signe} raison="apercu" cible="pro" className="po-flottante" devant sansOffre
         titre={tr('abopause.apercu.titre', { date: quand })} titreAttrs={{ id: 'vrm-apercu-titre', 'data-apercu-pause': '' }}
         phrase={tr('abopause.apercu.phrase')} attrs={{ ...attrsCarte, 'data-apercu-raison': 'pause' }}
-        action={{ libelle: tr('abopause.apercu.voir'), onClick: () => voirAbonnement(setTab), attrs: { 'data-apercu-reprendre': '' } }}/></React.Suspense>, document.body);
+        action={{ libelle: tr('abopause.apercu.voir'), onClick: () => { fermerCouches(tab); voirAbonnement(setTab); }, attrs: { 'data-apercu-reprendre': '' } }}/></React.Suspense>, document.body);
   }
   // (23 déc., offre-999-parcours) « Reprendre » vise SON offre : celle d'un impayé (toujours la sienne), celle qu'un ancien
   // abonné avait (`planAncien`, rangé par le serveur) ; une nouvelle cliente ou « pas su » ⇒ Tout VRM, comme avant.
@@ -21488,6 +21488,7 @@ function ApercuSansAbonnement({ tab, setTab }) {
   const cibleReprise = ['extension', 'pro', 'illimite'].includes(planSien) ? planSien : 'pro';
   const reprendre = async () => {
     if (e.impaye) { setOccupe(true); const m = await ouvrirStripe('portail'); if (m) { toast(m); setOccupe(false); } return; }
+    fermerCouches(tab);
     poserOffreDemandee(e.nouveau ? offreDeLEcran(tab) : cibleReprise); voirAbonnement(setTab);
   };
   return createPortal(<React.Suspense fallback={null}>

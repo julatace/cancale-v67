@@ -17,6 +17,9 @@ require('./_porte-banc.cjs');
 //      bouton qui mènerait nulle part quand Stripe n'est pas branché ;
 //    · le parrainage : le lien et « 2 inscrits, 1 a payé » — des nombres ;
 //    · 390 px tactile et 1512 px, clair et sombre : rien ne déborde.
+//    · (2 janv. 2027) ce qui s'ouvre PAR-DESSUS l'écran (recherche, notifications, feuilles) suit la même règle.
+//  BANC_SEUL=<morceaux séparés par des virgules> (chacun en quelques minutes) : forfait · proposer · essai · ventes · achats · annonces ·
+//    dashboard · journee · parametres · couches · nettes · etats · neuf · parrainage ; vide = tout. Un nom inconnu est un rouge.
 //  Aucune fixture : tout est inventé ici (le dépôt est public).
 // ════════════════════════════════════════════════════════════════════════════
 const PX = require('./_prix-offres.cjs');   // (20 déc.) les prix des offres, lus de la source unique (api/_lib/plan-offres.js)
@@ -34,16 +37,21 @@ const PRIX = { montant: PX.PRO.montant, devise: 'eur', intervalle: 'month' };
 const base = { ok: true, proprietaire: false, configure: true, modeTest: true, obligatoire: true, prix: PRIX, prixConforme: true, prixStripe: null, statut: null, finPeriode: null, annuleFinPeriode: false, peutGerer: false, actif: false, acces: true, lecture: true, lectureSeule: false, mentionsCompletes: true, essaiDispo: false, essaiJours: PX.ESSAI_JOURS, prixAbonnement: null };
 const ABO = { montant: PX.PRO.montant, devise: 'eur', intervalle: 'month', texte: PX.PRO.texte };
 const essai = (j, extra = {}) => ({ ...base, statut: 'trialing', finPeriode: finDans(j), finEssai: finDans(j), peutGerer: true, actif: true, prixAbonnement: ABO, ...extra });
+const OUVERTES = { extension: { ouvert: true }, pro: { ouvert: true }, illimite: { ouvert: true } };
 const ETATS = {
   essai5: essai(5), essai3: essai(3), essai1: essai(1), essai1Resilie: essai(1, { annuleFinPeriode: true }),
   actif: { ...base, statut: 'active', finPeriode: finDans(20), peutGerer: true, actif: true, prixAbonnement: ABO },
   resilie: { ...base, statut: 'active', finPeriode: finDans(20), annuleFinPeriode: true, peutGerer: true, actif: true, prixAbonnement: ABO },
   impaye: { ...base, statut: 'past_due', peutGerer: true, actif: true },
-  expire: { ...base, statut: 'canceled', peutGerer: true, acces: false, lecture: true, lectureSeule: true },
+  // (2 janv. 2027) La forme que le serveur rend VRAIMENT (api/compte.js : `plan` 'gratuit', `planAncien`, `finAncien`) : sans `plan`, l'app
+  // disait « offre pas lue » et Argent ne montait rien. La fin est loin avant les données de l'exemple : aucune ligne « d'avant la fin ».
+  expire: { ...base, statut: 'canceled', peutGerer: true, acces: false, lecture: true, lectureSeule: true, plan: 'gratuit', planAncien: 'pro', finAncien: new Date(Date.now() - 400 * J).toISOString() },
+  impayeFini: { ...base, statut: 'past_due', peutGerer: true, acces: false, lecture: true, lectureSeule: true, plan: 'pro' },
   expireSans027: { ...base, statut: 'canceled', peutGerer: true, acces: false, lecture: false },
-  // (21 déc., Julien : « tu peux aller sur VRM, mais en gros, tout sera flouté ») Le Gratuit et l'offre Extension : le même aperçu.
+  // (23 déc., Julien, remplace l'aperçu du 21 pour ces deux offres) Le Gratuit jamais abonné : le DÉTAIL est net, toute SOMME fermée.
   gratuit: { ...base, acces: false, lecture: true, statut: null, plan: 'gratuit', essaiDispo: true, finAncien: null },
-  extension: { ...base, acces: false, lecture: true, plan: 'extension', statut: 'active', peutGerer: true, prixAbonnement: ABO },
+  // (24 déc., Julien : « 9,99 € = l'extension seule ») Starter Vinted, payé : Ventes n'est pas monté dans l'app.
+  starter: { ...base, statut: 'active', actif: true, plan: 'extension', plateformeSolo: { id: 'vinted' }, peutGerer: true, finPeriode: finDans(20), prixAbonnement: ABO },
   stripeAbsent: { ...base, configure: false, modeTest: null, prix: null, prixConforme: null, obligatoire: false },
 };
 const FACTURES = { ok: true, carte: { marque: 'visa', fin: '4242', mois: 12, annee: 2027 }, factures: [{ id: 'in_1', numero: 'VRM-0001', date: '2026-10-04T10:00:00.000Z', montant: PX.PRO.montant, devise: 'eur', statut: 'paid', pdf: 'https://pay.stripe.com/invoice/x/in_1/pdf', page: null }] };
@@ -93,7 +101,7 @@ async function ouvrir(nav, { abo, tab = 'settings', largeur = 1512, sombre = fal
   const ctx = await nav.newContext({ viewport: video ? { width: video.w, height: video.h } : { width: largeur, height: mobile ? 844 : 950 }, isMobile: mobile, hasTouch: mobile, colorScheme: sombre ? 'dark' : 'light', ...(video ? { recordVideo: { dir: video.dir, size: { width: video.w, height: video.h } } } : {}) });
   const pg = await ctx.newPage();
   const erreurs = []; pg.on('pageerror', (e) => erreurs.push(e.message));
-  await pg.addInitScript(({ s, vue, sombre, nouveau }) => { try { localStorage.setItem('vrm_session', JSON.stringify(s)); localStorage.setItem('vrm_mfa_plus_tard_' + s.user.id, String(Date.now())); if (vue) localStorage.setItem('vrm_reglages_vue', vue); localStorage.setItem('vinted_dark', sombre ? 'true' : 'false'); if (!nouveau) { localStorage.setItem('vrm_configuration', JSON.stringify({ etat: 'fait', at: '2026-11-01T10:00:00.000Z', statut: null, version: 1 })); localStorage.setItem('vrm_parcours_plus_tard', (() => { const t = new Date().toISOString(); return JSON.stringify({ extension: t, emails: t, vinted: t, premiere: t, configuration: t }); })()); } } catch (_) {} }, { s: SESSION, vue, sombre, nouveau });
+  await pg.addInitScript(({ s, vue, sombre, nouveau }) => { try { localStorage.setItem('vrm_session', JSON.stringify(s)); localStorage.setItem('vrm_mfa_plus_tard_' + s.user.id, String(Date.now())); if (vue) localStorage.setItem('vrm_reglages_vue', vue); localStorage.setItem('vinted_dark', sombre ? 'true' : 'false'); if (nouveau) { localStorage.setItem('vrm_banc_bienvenue', '1'); if (/"banc"/.test(localStorage.getItem('vrm_bienvenue_vue') || '')) localStorage.removeItem('vrm_bienvenue_vue'); } if (!nouveau) { localStorage.setItem('vrm_configuration', JSON.stringify({ etat: 'fait', at: '2026-11-01T10:00:00.000Z', statut: null, version: 1 })); localStorage.setItem('vrm_parcours_plus_tard', (() => { const t = new Date().toISOString(); return JSON.stringify({ extension: t, emails: t, vinted: t, premiere: t, configuration: t }); })()); } } catch (_) {} }, { s: SESSION, vue, sombre, nouveau });
   await pg.route(/^https?:\/\/(?!localhost|127\.0\.0\.1)/i, (r) => ['image', 'media', 'font'].includes(r.request().resourceType()) ? r.abort() : r.continue());
   await pg.route('**/auth/v1/**', (r) => r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ access_token: 'jeton-de-banc', refresh_token: 'r', expires_in: 3600, user: SESSION.user }) }));
   const rest = { lectures: 0, ecritures: 0, origine: '' };
@@ -121,6 +129,8 @@ async function ouvrir(nav, { abo, tab = 'settings', largeur = 1512, sombre = fal
   await pg.route('**/api/**', (r) => {
     const u = r.request().url();
     if (/mode=abonnement/.test(u)) return r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(abo) });
+    if (nouveau && /mode=proprietaire/.test(u)) return r.fulfill({ status: 200, contentType: 'application/json', body: '{"ok":true,"proprietaire":false}' });   // (2 janv.) sans elle : « pas su », et l'arrivée ne s'ouvre jamais
+    if (nouveau && /\/api\/ebay/.test(u)) return r.fulfill({ status: 200, contentType: 'application/json', body: '{"ok":true,"connecte":false,"comptes":[]}' });
     if (/mode=factures/.test(u)) return r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(FACTURES) });
     if (/mode=parrainage/.test(u)) { appels.push({ mode: 'parrainage', m: r.request().method(), corps: r.request().postData() || '' }); return r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(parrain) }); }
     if (/mode=essai/.test(u)) { appels.push({ mode: 'essai' }); return r.fulfill({ status: 200, contentType: 'application/json', body: '{"ok":true}' }); }
@@ -179,75 +189,69 @@ const capture = (pg, nom) => pg.screenshot({ path: path.join(CAPTURES, nom + '.p
   await new Promise((res, rej) => { srv.once('error', rej); srv.listen(PORT, res); }).catch((e) => { console.log('❌ port ' + PORT + ' pris (' + e.code + ')'); process.exit(1); });
   const nav = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium', args: ['--use-angle=swiftshader', '--no-sandbox', '--no-proxy-server'] });
   try {
-    const SEUL = process.env.BANC_SEUL || '';
+    const SEUL = (process.env.BANC_SEUL || '').split(',').map((x) => x.trim()).filter(Boolean);
+    const MORCEAUX = ['forfait', 'proposer', 'essai', 'ventes', 'achats', 'annonces', 'dashboard', 'journee', 'parametres', 'couches', 'nettes', 'etats', 'neuf', 'parrainage'];
+    const inconnus = SEUL.filter((x) => !MORCEAUX.includes(x)); if (inconnus.length) dit(false, 'BANC_SEUL : morceau inconnu', inconnus.join(', '));
+    const veut = (m) => !SEUL.length || SEUL.includes(m);
     // (21 déc. soir, Julien) « CHOISIS TON OFFRE » : trois tuiles, une carte par offre (glissées au téléphone, côte à côte à
     // l'ordinateur), UN bouton plein (celui de l'offre choisie), l'essai de la durée de la SOURCE, le paiement pas ouvert dit
     // une fois, la zone sombre aux couleurs de l'écran des offres. Serveur : les deux offres ouvertes, l'annuel ouvert.
-    if (!SEUL || SEUL === 'forfait') {
+    if (veut('forfait') || veut('proposer')) {
       console.log('\n── Choisis ton offre');
       const an = (px) => ({ ouvert: true, texte: px.texte, moisOfferts: PX.MOIS_OFFERTS });
       const ouvertes = { ...base, essaiDispo: true, lancement: null, offres: { extension: { ouvert: true, annuel: an(PX.EXTENSION_AN) }, pro: { ouvert: true, annuel: an(PX.PRO_AN) }, illimite: { ouvert: true, annuel: an(PX.ILLIMITE_AN) } } };
       const fermees = { ...base, essaiDispo: true, offres: { extension: { ouvert: false }, pro: { ouvert: false }, illimite: { ouvert: false } } };
+      // ⚠️ (2 janv. 2027, banc remis à l'heure) L'écran jugé ici a été REMPLACÉ le 26 déc. (Julien : « c'est ça que je veux, un truc comme ça, en
+      // noir avec le bleu » — src/abonnement/CartesOffres.jsx) : trois cartes (Starter, Pro, Elite) et Gratuit en rangée dessous, plus de tuiles ni
+      // de piste à glisser ; au départ AUCUNE carte allumée, Pro mentionnée, le paiement prêt sous Pro. Mêmes règles qu'avant, sur ce dessin :
+      // un seul bouton plein, celui de l'offre à payer ; prix entiers ; même hauteur, boutons alignés ; rien ne déborde.
+      const GRANDES = ['extension', 'pro', 'illimite'];
       const lire = (pg) => pg.evaluate(() => {
         const z = document.querySelector('[data-offres-vitrine]'); if (!z) return null;
-        const cartes = [...z.querySelectorAll('[data-offre]')].map((c) => ({ k: c.getAttribute('data-offre'), r: c.getBoundingClientRect(), ch: c.hasAttribute('data-offre-choisie') }));
-        const pleins = [...document.querySelectorAll('[data-vf-plein]')].filter((b) => b.getClientRects().length);
-        const vus = (s) => [...z.querySelectorAll(s)].filter((b) => b.getClientRects().length).length;
-        return { tuilesPrix: [...z.querySelectorAll('[data-tuile]')].filter((t) => /€|\d/.test(t.innerText)).length, tuiles: z.querySelectorAll('[data-tuile]').length, choisie: (z.querySelector('[data-tuile][data-choisie]') || {}).dataset?.tuile || null,
-          cartes: cartes.map((c) => ({ k: c.k, ch: c.ch, x: Math.round(c.r.left), w: Math.round(c.r.width), top: Math.round(c.r.top) })),
-          pleins: pleins.length, plein: pleins[0] ? pleins[0].closest('[data-offre]')?.getAttribute('data-offre') : null,
-          essai: (z.querySelector('[data-essai-sans-carte]') || {}).innerText || '', ferme: vus('[data-forfait-ferme]'),
-          reco: (z.querySelector('[data-recommandee]') || {}).dataset?.offre || null, fond: getComputedStyle(z).backgroundColor,
-          // (24 déc., nouveau-client D5) Les pastilles « Choisis ton site » (`.vs-t` : « 9,99 € · Vinted ») visibles dont le prix est
-          // ROGNÉ (ellipsis) — c'est ce qui donnait « 9,… » au téléphone (deux colonnes trop étroites).
-          prixCoupe: [...z.querySelectorAll('.vs-t')].filter((t) => t.getClientRects().length && t.scrollWidth > t.clientWidth + 1).map((t) => t.textContent.trim()),
-          texte: z.innerText, deborde: document.documentElement.scrollWidth - window.innerWidth };
+        const r = (e) => e.getBoundingClientRect(), vu = (e) => e.getClientRects().length > 0;
+        const cartes = [...z.querySelectorAll('.co-carte[data-offre]')].map((c) => { const bt = [...c.querySelectorAll('.co-pied :is(a, button)')].filter(vu).pop(); return { k: c.getAttribute('data-offre'), allumee: c.hasAttribute('data-allumee'), choisie: c.hasAttribute('data-offre-choisie'),
+          x: Math.round(r(c).left), w: Math.round(r(c).width), h: Math.round(r(c).height), top: Math.round(r(c).top), bas: bt ? Math.round(r(bt).bottom) : null, prix: (c.querySelector('[data-montant]') || {}).innerText || '', prixH: Math.round(r(c.querySelector('.co-prix')).height), suite: (c.querySelector('.co-suite') || {}).innerText || '', lignes: [...c.querySelectorAll('.co-lignes li')].filter(vu).length, paiement: !!c.querySelector('.co-payer') }; });
+        const pleins = [...document.querySelectorAll('[data-vf-plein]')].filter(vu), g = z.querySelector('[data-offre="gratuit"]');
+        const coupe = (e) => e.scrollWidth > e.clientWidth + 1;
+        return { cartes, gratuit: g ? { top: Math.round(r(g).top), texte: g.innerText } : null, pleins: pleins.length, plein: pleins[0] ? (pleins[0].closest('[data-offre]') || z.querySelector('[data-offre-choisie]') || document.body).getAttribute('data-offre') : null,
+          essai: (z.querySelector('[data-essai-sans-carte]') || {}).innerText || '', ferme: [...z.querySelectorAll('[data-forfait-ferme]')].filter(vu).length, mention: (z.querySelector('[data-mention-pro]') || { closest: () => null }).closest('[data-offre]')?.getAttribute('data-offre') || null,
+          prixCoupe: [...z.querySelectorAll('.co-prix, .co-site button, .co-site label, .vs-t')].filter((t) => vu(t) && coupe(t)).map((t) => t.textContent.trim()),
+          rassure: [...z.querySelectorAll('[data-rassure-ligne]')].filter(vu).length, texte: z.innerText, deborde: document.documentElement.scrollWidth - window.innerWidth };
       });
+      if (veut('forfait')) {
       for (const sombre of [false, true]) {
         await essaie('forfait 1512 ' + sombre, async () => {
           const { ctx, pg, erreurs } = await ouvrir(nav, { abo: ouvertes, largeur: 1512, sombre });
-          await pg.waitForSelector('[data-offres-vitrine]', { timeout: 10000 }).catch(() => {});
-          const o = await lire(pg);
-          const nom = `1512${sombre ? ' sombre' : ' clair'}`;
-          if (process.env.DEBUG_ANC) console.log(await pg.evaluate(() => { const r = []; let e = document.querySelector('[data-offres-vitrine]'); while (e && e !== document.body) { const cs = getComputedStyle(e); r.push(`${e.tagName}.${String(e.className).slice(0,40)} w=${Math.round(e.getBoundingClientRect().width)} d=${cs.display} mw=${cs.maxWidth} wd=${cs.width}`); e = e.parentElement; } return r.join('\n'); }));
-          dit(o && o.tuilesPrix === 0, `${nom} : les tuiles disent le nom seul (le prix une fois, sur la carte)`, JSON.stringify(o && o.tuilesPrix));
-          dit(o && o.tuiles === 3 && o.cartes.length === 3 && erreurs.length === 0, `${nom} : trois tuiles, trois cartes`, JSON.stringify(o && { t: o.tuiles, c: o.cartes.length, e: erreurs.join('|') }));
-          dit(o && new Set(o.cartes.map((c) => c.top)).size === 1 && o.cartes.every((c) => c.w >= 260) && o.cartes[0].x < o.cartes[1].x && o.cartes[1].x < o.cartes[2].x, `${nom} : les trois cartes côte à côte (≥ 260 px chacune)`, JSON.stringify(o && o.cartes));
-          dit(o && o.pleins === 1 && o.plein === 'pro' && o.choisie === 'pro' && o.reco === 'pro', `${nom} : UN bouton plein, celui de Tout VRM choisi (recommandé)`, JSON.stringify(o && { p: o.pleins, pl: o.plein, c: o.choisie, r: o.reco }));
+          await pg.waitForSelector('.co-carte', { timeout: 10000 }).catch(() => {});
+          await pg.waitForTimeout(500);
+          const o = await lire(pg), nom = `1512${sombre ? ' sombre' : ' clair'}`;
+          dit(o && o.cartes.map((c) => c.k).join() === GRANDES.join() && o.gratuit && erreurs.length === 0, `${nom} : trois cartes (Starter, Pro, Elite), et Gratuit`, JSON.stringify(o && { c: o.cartes.map((c) => c.k), g: !!o.gratuit, e: erreurs.join('|') }));
+          dit(o && new Set(o.cartes.map((c) => c.top)).size === 1 && o.cartes.every((c) => c.w >= 240) && o.cartes[0].x < o.cartes[1].x && o.cartes[1].x < o.cartes[2].x && o.gratuit.top > o.cartes[0].top + o.cartes[0].h, `${nom} : les trois cartes côte à côte, Gratuit dessous`, JSON.stringify(o && o.cartes.map((c) => [c.k, c.x, c.w, c.top])));
+          dit(o && [PX.EXTENSION, PX.PRO, PX.ILLIMITE].every((p, i) => o.cartes[i].prix.includes(p.virgule)) && o.cartes.every((c) => c.prixH < 70) && o.prixCoupe.length === 0, `${nom} : le prix de chaque offre (la source), entier, sur une ligne`, JSON.stringify(o && { p: o.cartes.map((c) => c.prix), coupe: o.prixCoupe }));
+          dit(o && o.pleins === 1 && o.plein === 'pro' && o.mention === 'pro' && !o.cartes.some((c) => c.allumee) && o.cartes.filter((c) => c.paiement).map((c) => c.k).join() === 'pro', `${nom} : UN bouton plein, celui de Pro (mentionné) ; aucune carte allumée avant son choix`, JSON.stringify(o && { p: o.pleins, pl: o.plein, m: o.mention, a: o.cartes.filter((c) => c.allumee).map((c) => c.k) }));
           dit(o && new RegExp(`${PX.ESSAI_JOURS} jours`).test(o.essai) && !/7 jours/.test(o.texte), `${nom} : l’essai de ${PX.ESSAI_JOURS} jours (la source), jamais 7`, o && o.essai);
-          dit(o && /^rgb\(11, 13, 16\)$/.test(o.fond) && o.deborde <= 0, `${nom} : la zone sombre des offres, rien ne déborde`, JSON.stringify(o && { f: o.fond, d: o.deborde }));
+          dit(o && o.deborde <= 0, `${nom} : rien ne déborde`, String(o && o.deborde));
           await pg.locator('[data-offres-vitrine]').scrollIntoViewIfNeeded().catch(() => {});
           await capture(pg, `forfait-1512-${sombre ? 'sombre' : 'clair'}`);
-          await pg.setViewportSize({ width: 1512, height: 1700 }); await pg.waitForTimeout(400);
-          await pg.locator('[data-offres-vitrine]').screenshot({ path: path.join(CAPTURES, `forfait-1512-${sombre ? 'sombre' : 'clair'}-entier.png`) }).catch(() => {});
           await ctx.close();
         });
       }
-      for (const sombre of [false, true]) for (const cle of ['gratuit', 'extension', 'pro', 'illimite']) {   // (22 déc.) + Illimité
-        await essaie(`forfait 390 ${cle} ${sombre}`, async () => {
-          const { ctx, pg } = await ouvrir(nav, { abo: ouvertes, largeur: 390, sombre });
-          await pg.waitForSelector('[data-offres-vitrine]', { timeout: 10000 }).catch(() => {});
-          await pg.locator(`[data-tuile="${cle}"]`).click();
-          await pg.waitForTimeout(900);
-          const o = await lire(pg);
-          const vue = o && o.cartes.find((c) => c.k === cle);
+      for (const sombre of [false, true]) await essaie(`forfait 390 ${sombre}`, async () => {
+        const { ctx, pg } = await ouvrir(nav, { abo: ouvertes, largeur: 390, sombre });
+        await pg.waitForSelector('.co-carte', { timeout: 10000 }).catch(() => {});
+        for (const cle of GRANDES) {   // (26 déc.) toucher une carte n'importe où la choisit ; plus de tuile ni de glissement
           const nom = `390 ${cle}${sombre ? ' sombre' : ''}`;
-          dit(o && o.choisie === cle && vue && vue.x >= 0 && vue.x + vue.w <= 390 && o.deborde <= 0, `${nom} : la tuile touchée amène SA carte (entière à l’écran)`, JSON.stringify(o && { c: o.choisie, v: vue }));
-          dit(o && o.pleins === (cle === 'gratuit' ? 0 : 1) && (cle === 'gratuit' || o.plein === cle), `${nom} : au plus un bouton plein, sur la carte choisie`, JSON.stringify(o && { p: o.pleins, pl: o.plein }));
-          // (24 déc., nouveau-client D5) Les offres payantes à UN site (9,99 € / 19,99 €) montrent le PRIX ENTIER de chaque version.
-          if (cle === 'extension' || cle === 'pro') dit(o && (o.prixCoupe || []).length === 0, `${nom} : le prix des versions de site est entier (pas « 9,… »)`, JSON.stringify(o && o.prixCoupe));
-          await pg.locator('[data-offres-vitrine]').scrollIntoViewIfNeeded().catch(() => {});
+          await pg.locator(`.co-carte[data-offre="${cle}"] .co-pour`).tap({ timeout: 5000 });
+          await pg.waitForTimeout(600);
+          const o = await lire(pg), vue = o && o.cartes.find((c) => c.k === cle);
+          dit(vue && vue.allumee && o.cartes.filter((c) => c.allumee).length === 1 && vue.x >= 0 && vue.x + vue.w <= 390 && o.deborde <= 0, `${nom} : toucher la carte l’allume, elle seule, entière à l’écran`, JSON.stringify(o && { a: o.cartes.filter((c) => c.allumee).map((c) => c.k), v: vue && [vue.x, vue.w], d: o.deborde }));
+          dit(o && o.pleins === 1 && o.plein === cle && vue && vue.paiement, `${nom} : un seul bouton plein, sur la carte choisie`, JSON.stringify(o && { p: o.pleins, pl: o.plein }));
+          // (24 déc., nouveau-client D5) le PRIX ENTIER de chaque version de site (« 9,… » au téléphone).
+          dit(o && o.prixCoupe.length === 0, `${nom} : prix et sites entiers (pas « 9,… »)`, JSON.stringify(o && o.prixCoupe));
           await capture(pg, `forfait-390-${cle}-${sombre ? 'sombre' : 'clair'}`);
-          await ctx.close();
-        });
-      }
-      await essaie('forfait glisser', async () => {
-        const { ctx, pg } = await ouvrir(nav, { abo: ouvertes, largeur: 390 });
-        await pg.waitForSelector('[data-forfait-piste]', { timeout: 10000 }).catch(() => {});
-        await pg.evaluate(() => { const p = document.querySelector('[data-forfait-piste]'); const c = p.querySelector('[data-offre="gratuit"]'); p.scrollLeft = c.offsetLeft - (p.clientWidth - c.offsetWidth) / 2; });
-        await pg.waitForTimeout(900);
-        const o = await lire(pg);
-        dit(o && o.choisie === 'gratuit', '390 : glisser jusqu’à Gratuit ⇒ la tuile Gratuit suit', o && o.choisie);
+        }
+        const g = await lire(pg);
+        dit(g && g.gratuit && /0/.test(g.gratuit.texte) && g.gratuit.top > g.cartes[2].top, `390${sombre ? ' sombre' : ''} : Gratuit, une rangée sous les trois cartes, sans bouton plein`, JSON.stringify(g && g.gratuit));
         await ctx.close();
       });
       await essaie('forfait ferme', async () => {
@@ -258,43 +262,37 @@ const capture = (pg, nom) => pg.screenshot({ path: path.join(CAPTURES, nom + '.p
         await capture(pg, 'forfait-1512-ferme');
         await ctx.close();
       });
-      // (21 déc. nuit, « encore mieux ») Les cartes riches (illustration, mini-icônes, « ce que tu gagnes »), les boutons alignés
-      // en bas à hauteur égale, l'annuel « 8,33 €/mois · 100 €/an », « Comparer en détail » qui s'ouvre, la ligne qui rassure,
-      // la FAQ. Puis, si BANC_VIDEO est posé, une courte vidéo à 430 × 900 (changer d'offre, Mensuel ↔ Annuel).
+      // (26 déc., même dessin) Cartes de même hauteur, lignes et boutons alignés, ce qui rassure, « Comparer en détail », les trois questions, l'année.
       await essaie('forfait plus', async () => {
         const { ctx, pg, erreurs } = await ouvrir(nav, { abo: ouvertes, largeur: 1512, sombre: true });
-        await pg.waitForSelector('[data-offres-vitrine]', { timeout: 10000 }).catch(() => {});
+        await pg.waitForSelector('.co-carte', { timeout: 10000 }).catch(() => {});
         await pg.waitForTimeout(900);
-        const m = await pg.evaluate(() => {
-          const z = document.querySelector('[data-offres-vitrine]');
-          const cartes = [...z.querySelectorAll('[data-offre]')];
-          const bas = cartes.map((c) => { const bs = c.querySelectorAll('[data-forfait-pied] button'); const b = bs[bs.length - 1]; return b ? Math.round(b.getBoundingClientRect().bottom) : null; });
-          return { heros: z.querySelectorAll('.vf-hero').length, minis: z.querySelectorAll('.vf-mini').length, gains: [...z.querySelectorAll('[data-forfait-gain]')].map((e) => e.innerText.trim()).filter(Boolean).length,
-            hauteurs: cartes.map((c) => Math.round(c.getBoundingClientRect().height)), bas, rassure: z.querySelectorAll('[data-forfait-rassure] li').length, faq: z.querySelectorAll('[data-faq]').length,
-            table: Math.round(((z.querySelector('[data-forfait-table]') || {}).closest?.('.vf-depli') || { getBoundingClientRect: () => ({ height: -1 }) }).getBoundingClientRect().height) };
-        });
-        dit(m.heros === 3 && m.minis >= 15 && m.gains === 3 && erreurs.length === 0, 'plus : une illustration par carte, une mini-icône par ligne, « ce que tu gagnes » sur chaque carte', JSON.stringify({ ...m, e: erreurs.join('|') }));
-        dit(new Set(m.hauteurs).size === 1 && m.bas.every((b) => b != null && Math.abs(b - m.bas[0]) <= 1), 'plus : cartes de même hauteur, boutons alignés en bas', JSON.stringify({ h: m.hauteurs, b: m.bas }));
-        dit(m.rassure === 3 && m.faq === 3, 'plus : la ligne qui rassure (3) et trois questions', JSON.stringify(m));
-        await pg.locator('[data-formule="annuel"]').first().click().catch(() => {});
-        await pg.waitForTimeout(800);
-        const a = await pg.evaluate(() => [...document.querySelectorAll('[data-offres-vitrine] [data-offre]')].map((c) => ({ k: c.getAttribute('data-offre'), p: (c.querySelector('[data-prix-texte]') || {}).getAttribute?.('data-prix-texte'), an: (c.querySelector('[data-prix-an]') || {}).innerText || '' })));
-        const ex = a.find((x) => x.k === 'extension'), pr = a.find((x) => x.k === 'pro');
-        dit(ex && /8,33/.test(ex.p) && /100/.test(ex.an) && /\/\s*an|an\b/.test(ex.an) && pr && /16,67/.test(pr.p) && /200/.test(pr.an), 'plus : à l’année, le prix par mois en grand (8,33 / 16,67) et le total dessous (100 / 200 € par an)', JSON.stringify(a));
-        await pg.locator('[data-forfait-comparer]').click();
-        await pg.waitForTimeout(700);
-        const t = await pg.evaluate(() => Math.round(document.querySelector('[data-forfait-table]').closest('.vf-depli').getBoundingClientRect().height));
-        dit(m.table <= 2 && t > 200, '« Comparer en détail » : fermé d’abord, le tableau s’ouvre au toucher', JSON.stringify({ avant: m.table, apres: t }));
-        await pg.locator('[data-faq="1"]').click(); await pg.waitForTimeout(500);
-        await pg.setViewportSize({ width: 1512, height: 2400 }); await pg.waitForTimeout(400);
-        await pg.locator('[data-offres-vitrine]').screenshot({ path: path.join(CAPTURES, 'forfait-1512-sombre-plus.png') }).catch(() => {});
+        const o = await lire(pg);
+        const faq = await pg.locator('[data-offres-vitrine] [data-faq]').count();
+        dit(o && o.cartes.every((c) => c.lignes === 8) && erreurs.length === 0, 'plus : la même liste de huit lignes dans chaque carte (ce qui manque y est dit)', JSON.stringify(o && { l: o.cartes.map((c) => c.lignes), e: erreurs.join('|') }));
+        // Le bouton de Pro est remplacé par son paiement (sous les cartes) : l'alignement se juge sur les boutons des cartes.
+        const bas = o ? o.cartes.map((c) => c.bas).filter((b) => b != null) : [];
+        dit(o && new Set(o.cartes.map((c) => c.h)).size === 1 && bas.length >= 2 && bas.every((b) => Math.abs(b - bas[0]) <= 1), 'plus : cartes de même hauteur, boutons alignés en bas', JSON.stringify(o && { h: o.cartes.map((c) => c.h), b: o.cartes.map((c) => c.bas) }));
+        dit(o && o.rassure === 3 && faq === 3, 'plus : la ligne qui rassure (3) et trois questions', JSON.stringify({ r: o && o.rassure, faq }));
+        await pg.locator('[data-formule="annuel"]').first().click({ timeout: 5000 }); await pg.waitForTimeout(600);
+        const a = await lire(pg);
+        // (26 déc.) Le montant PRÉLEVÉ (l'année) en grand, « soit … par mois » dessous : l'inverse du 21 déc., les deux toujours dits.
+        dit(a && a.cartes[0].prix.includes(PX.EXTENSION_AN.virgule) && /8,33/.test(a.cartes[0].suite) && a.cartes[1].prix.includes(PX.PRO_AN.virgule) && /16,67/.test(a.cartes[1].suite), 'plus : à l’année, le montant prélevé (la source) et ce que ça fait par mois (8,33 / 16,67)', JSON.stringify(a && a.cartes.map((c) => [c.prix, c.suite])));
+        const hautTable = () => pg.evaluate(() => { const t = document.querySelector('[data-forfait-table]'); return t ? Math.round((t.closest('.vf-depli') || t).getBoundingClientRect().height) : 0; });
+        const avant = await hautTable();
+        await pg.locator('[data-forfait-comparer]').click({ timeout: 5000 }); await pg.waitForTimeout(800);
+        const apres = await hautTable();
+        dit(avant <= 2 && apres > 200, '« Comparer en détail » : fermé d’abord, le tableau s’ouvre au toucher', JSON.stringify({ avant, apres }));
+        await capture(pg, 'forfait-1512-sombre-comparer');
         await ctx.close();
       });
-      // La proposition d'offre de l'app (`ProposerOffre`) : l'aperçu flouté de l'offre Extension sur Ventes — une carte, sombre
-      // en clair comme en sombre, Tout VRM et son prix, un seul bouton en dégradé.
+      }
+      if (veut('proposer')) {
+      // La proposition d'offre de l'app (`ProposerOffre`) : l'aperçu flouté sur Ventes — une carte, Pro et son prix, un seul bouton plein.
+      // (2 janv. 2027) Jugée sur un abonnement FINI : Starter n'est plus en aperçu depuis le 22 déc. au soir (`apercuDeLEcran`).
       for (const largeur of [390, 1512]) for (const sombre of [false, true]) {
         await essaie(`proposer ${largeur} ${sombre}`, async () => {
-          const { ctx, pg } = await ouvrir(nav, { abo: { ...ouvertes, plan: 'extension', actif: true, statut: 'active' }, tab: 'ventes', largeur, sombre });
+          const { ctx, pg } = await ouvrir(nav, { abo: { ...ouvertes, ...ETATS.expire }, tab: 'ventes', largeur, sombre });
           await pg.waitForSelector('[data-proposer-offre]', { timeout: 12000 }).catch(() => {});
           await pg.waitForTimeout(900);
           const q = await pg.evaluate(() => { const c = [...document.querySelectorAll('[data-proposer-offre]')]; const k = c[0]; if (!k) return { n: 0 };
@@ -318,7 +316,10 @@ const capture = (pg, nom) => pg.screenshot({ path: path.join(CAPTURES, nom + '.p
         await ctx.close();
       });
       for (const [largeur, sombre] of [[390, true], [1512, false]]) await essaie(`proposer filigrane ${largeur}`, async () => {
-        const { ctx, pg } = await ouvrir(nav, { abo: { ...ouvertes, plan: 'extension', actif: true, statut: 'active' }, largeur, sombre });
+        // (2 janv. 2027) Jugé sur le Gratuit : à 9,99 € Vinted le scanner ne s'ouvre plus dans l'app (1er janv., FEUILLES_DE_DONNEES). Les DROITS sont
+        // ceux de la règle du serveur, que la route rend toujours : sans eux l'app dit « pas su » et ne propose rien.
+        const { droitsDuPlan } = await import(require('url').pathToFileURL(path.join(__dirname, '..', '..', 'api', '_lib', 'plan-regle.js')).href);
+        const { ctx, pg } = await ouvrir(nav, { abo: { ...ouvertes, plan: 'gratuit', droits: droitsDuPlan('gratuit', null) }, largeur, sombre });
         await pg.waitForSelector('[data-offres-vitrine], [data-abonnement]', { timeout: 12000 }).catch(() => {});
         await pg.waitForTimeout(800);
         await pg.evaluate(() => { try { window.dispatchEvent(new Event('vrm:scanner-filigrane')); } catch (_) {} });
@@ -331,7 +332,7 @@ const capture = (pg, nom) => pg.screenshot({ path: path.join(CAPTURES, nom + '.p
       });
       // Ventes en aperçu : le geste du vide est une touche, la proposition porte le seul plein.
       await essaie('aperçu ventes, un seul plein', async () => {
-        const { ctx, pg } = await ouvrir(nav, { abo: { ...ouvertes, plan: 'extension', actif: true, statut: 'active' }, tab: 'ventes', largeur: 390, sombre: true });
+        const { ctx, pg } = await ouvrir(nav, { abo: { ...ouvertes, ...ETATS.expire }, tab: 'ventes', largeur: 390, sombre: true });
         await pg.waitForSelector('[data-proposer-offre]', { timeout: 12000 }).catch(() => {});
         await pg.waitForTimeout(800);
         const q = await pg.evaluate(() => ({ plein: document.querySelectorAll('.n-v4-plein').length, touche: !!document.querySelector('[data-vide-apercu] .sb-touche'), vide: !!document.querySelector('[data-ux-vide-ecran="ventes"]') }));
@@ -343,17 +344,18 @@ const capture = (pg, nom) => pg.screenshot({ path: path.join(CAPTURES, nom + '.p
         const { ctx: c2, pg } = await ouvrir(nav, { abo: ouvertes, largeur: 390, sombre: true, video: { dir, w: 430, h: 900 } });
         await pg.waitForSelector('[data-offres-vitrine]', { timeout: 10000 }).catch(() => {});
         await pg.locator('[data-offres-vitrine]').scrollIntoViewIfNeeded().catch(() => {});
-        await pg.evaluate(() => { const z = document.querySelector('[data-offres-vitrine] .vf-tuiles'); if (z) z.scrollIntoView({ block: 'start' }); window.scrollBy(0, -20); });
+        await pg.evaluate(() => { const z = document.querySelector('[data-offres-vitrine] .co-grille'); if (z) z.scrollIntoView({ block: 'start' }); window.scrollBy(0, -20); });
         await pg.waitForTimeout(900);
-        for (const k of ['extension', 'gratuit', 'pro']) { await pg.locator(`[data-tuile="${k}"]`).click(); await pg.waitForTimeout(900); }
+        for (const k of ['extension', 'illimite', 'pro']) { await pg.locator(`[data-co-choisir="${k}"]`).click(); await pg.waitForTimeout(900); }
         await pg.locator('[data-formule="annuel"]').first().click().catch(() => {}); await pg.waitForTimeout(1100);
-        await pg.locator('[data-tuile="extension"]').click(); await pg.waitForTimeout(800);
+        await pg.locator('[data-co-choisir="extension"]').click(); await pg.waitForTimeout(800);
         await pg.locator('[data-formule="mensuel"]').first().click().catch(() => {}); await pg.waitForTimeout(1000);
         const v = pg.video(); await c2.close();
         console.log('VIDEO ' + (v ? await v.path() : 'aucune'));
       });
     }
-    if (!SEUL) {
+    }
+    if (veut('essai')) {
     console.log('\n── L’essai');
     await essaie('J-5', async () => {
       const { ctx, pg, erreurs } = await ouvrir(nav, { abo: ETATS.essai5 });
@@ -459,8 +461,10 @@ const capture = (pg, nom) => pg.screenshot({ path: path.join(CAPTURES, nom + '.p
         deborde: document.documentElement.scrollWidth - window.innerWidth,
       };
     }, { tab, secrets });
-    for (const [tab, largeur, sombre, plan = 'expire'] of [['ventes', 1512, false], ['achats', 1512, false], ['annonces', 390, true], ['ventes', 390, false], ['dashboard', 1512, true], ['journee', 390, false, 'gratuit'], ['ventes', 1512, false, 'extension']]) {
-      if (SEUL && !SEUL.split(',').includes(tab)) continue;
+    for (const [tab, largeur, sombre, plan = 'expire'] of [['ventes', 1512, false], ['achats', 1512, false], ['annonces', 390, true], ['ventes', 390, false], ['dashboard', 1512, true], ['dashboard', 390, false, 'impayeFini'], ['journee', 390, false], ['journee', 1512, true], ['journee', 390, false, 'impayeFini']]) {
+      // (2 janv. 2027) Le Gratuit jamais abonné et Starter ne sont plus en aperçu (23 et 24 déc., Julien) : jugés au morceau « nettes ».
+      // Aujourd'hui, lui, est jugé sur un abonnement fini et un impayé : il ne l'était que sur le Gratuit.
+      if (!veut(tab)) continue;
       await essaie(`aperçu ${tab} ${largeur} ${plan}`, async () => {
         const { ctx, pg, rest, erreurs } = await ouvrir(nav, { abo: ETATS[plan], tab, vue: 'reglages', largeur, sombre, donnees: tab === 'ventes' && largeur > 600 ? 'plus' : true });
         await pg.waitForTimeout(1500);
@@ -473,22 +477,29 @@ const capture = (pg, nom) => pg.screenshot({ path: path.join(CAPTURES, nom + '.p
         dit(a && !a.porte && a.coque && a.apercu && erreurs.length === 0, `${nom} : l’app s’ouvre en APERÇU (pas la porte), sur des données lues`, JSON.stringify(a && { porte: a.porte, coque: a.coque, apercu: a.apercu, lectures: rest.lectures }) + ' ' + erreurs.join('|'));
         // Une liste de 4 lignes ou plus (Ventes, Annonces, Ma journée dans l'exemple) : l'extrait.
         // (21 déc., Julien : « tout sera flouté ») : des lignes rangées, et AUCUNE nette (les 3 premières non plus).
-        dit(a && a.rangees >= 1 && a.lignesNettes.length === 0, '  AUCUNE ligne nette : chaque ligne de chaque liste floutée, les 3 premières aussi', JSON.stringify(a && { rangees: a.rangees, nettes: a.lignesNettes.slice(0, 4) }));
+        // Argent et Aujourd'hui sont faits de cartes, pas de listes : aucune ligne rangée n'y est exigée (leurs textes sont jugés juste après).
+        dit(a && (a.rangees >= 1 || ['dashboard', 'journee'].includes(tab)) && a.lignesNettes.length === 0, '  AUCUNE ligne nette : chaque ligne de chaque liste floutée, les 3 premières aussi', JSON.stringify(a && { rangees: a.rangees, nettes: a.lignesNettes.slice(0, 4) }));
         dit(a && a.nChiffres === 0, '  aucun chiffre lisible (montant, nombre d’un onglet, code de retrait, date)', JSON.stringify(a && a.chiffres));
         dit(a && a.pastilles.length === 0, '  aucun nombre seul lisible dans toute la page (barres de navigation, pastille de l’en-tête, écran)', JSON.stringify(a && a.pastilles));
         dit(a && a.donnees.length === 0, '  aucune donnée lisible (titre d’article, pseudo, point relais, code)', JSON.stringify(a && { donnees: a.donnees.slice(0, 6), lisibles: a.lisibles }));
         dit(a && a.floutes > 0 && a.inertes && /blur/.test(a.flou) && a.nPasFlous === 0 && a.selection === 'none', '  le reste flouté fort (chaque partie), `inert` + `aria-hidden`, non sélectionnable', JSON.stringify(a && { n: a.floutes, inertes: a.inertes, flou: a.flou, pasFlous: a.nPasFlous, ex: a.pasFlous, sel: a.selection }));
         const copie = await pg.evaluate((tab) => { const f = document.querySelector('[data-attente-ecran="' + tab + '"] [data-apercu-floute]'); if (!f) return null; const ev = new Event('copy', { bubbles: true, cancelable: true }); f.dispatchEvent(ev); return ev.defaultPrevented; }, tab);
         dit(copie === true, '  copier dans l’écran est refusé', String(copie));
-        if (plan === 'expire') dit(a && /Ton abonnement a pris fin/.test(a.carte) && /rien n'est supprimé/.test(a.carte) && /Reprendre l'abonnement/.test(a.carte), '  la carte nette : « a pris fin · rien n’est supprimé · Reprendre l’abonnement »', a && a.carte.replace(/\n/g, ' · '));
+        if (plan === 'impayeFini') dit(a && /pas passé|paiement/i.test(a.carte) && a.carteBouton, '  la carte nette d’un impayé : le paiement, et son bouton', a && a.carte.replace(/\n/g, ' · '));
+        else if (plan === 'expire') dit(a && /Ton abonnement a pris fin/.test(a.carte) && /rien n'est supprimé/.test(a.carte) && /Reprendre l'abonnement/.test(a.carte), '  la carte nette : « a pris fin · rien n’est supprimé · Reprendre l’abonnement »', a && a.carte.replace(/\n/g, ' · '));
         else dit(a && a.carte.length > 0 && a.carteBouton, `  la carte nette de l’offre (${plan}) et son bouton`, a && a.carte.replace(/\n/g, ' · '));
         dit(a && a.deborde <= 0, '  rien ne déborde', String(a && a.deborde));
         await capture(pg, `apercu-${tab}-${largeur}${sombre ? '-sombre' : ''}${plan !== 'expire' ? '-' + plan : ''}`);
         // Aucune action : un clic sur un bouton NET de l'écran est arrêté.
+        // (2 janv. 2027) Les onglets de vue de Ventes restent touchables pour un ancien abonné (20 déc. : relire ses ventes d'AVANT la fin). Ici tout est
+        // d'APRÈS la fin : chaque onglet touché doit rester flouté.
+        const vues = await pg.locator(`[data-attente-ecran="${tab}"] [data-apercu-garde="nav"]:visible`).count(), fuites = [];
+        for (let i = 0; i < vues; i++) { await pg.locator(`[data-attente-ecran="${tab}"] [data-apercu-garde="nav"]:visible`).nth(i).click({ timeout: 3000 }).catch(() => {}); await pg.waitForTimeout(900); const v = await lireApercu(pg, tab, secretsDe(await exemple(tab === 'ventes' && largeur > 600))); if (!v || v.nChiffres || v.donnees.length || v.lignesNettes.length) fuites.push([i, v && v.chiffres, v && v.donnees.slice(0, 3), v && v.lignesNettes]); }
+        if (tab === 'ventes') dit(vues > 1 && fuites.length === 0, `  chaque onglet de vue touché (${vues}) : toujours rien de lisible`, JSON.stringify(fuites));
         const avant = { ecr: rest.ecritures, url: pg.url() };
         // Un bouton NET (ni flouté ni dans un bloc flouté) ; s'il n'y en a aucun (tout bouton flouté, 20 déc.), un élément net
         // de l'écran (titre, ligne de l'extrait) : le geste doit être arrêté pareil, et faire signe à la carte.
-        const PAS_FLOU = ':not([data-apercu-floute]):not([data-apercu-floute] *):not([inert] *)';
+        const PAS_FLOU = ':not([data-apercu-garde]):not([data-apercu-floute]):not([data-apercu-floute] *):not([inert] *)';
         let b = pg.locator(`[data-attente-ecran="${tab}"] button${PAS_FLOU}:visible`).first();
         if (!(await b.count())) b = pg.locator(`[data-attente-ecran="${tab}"] :is(h1, h2, h3, tr, li, [role="row"])${PAS_FLOU}:visible`).first();
         const nb = await b.count();
@@ -499,6 +510,10 @@ const capture = (pg, nom) => pg.screenshot({ path: path.join(CAPTURES, nom + '.p
         else {
           const pt = await pg.evaluate((tab) => { const e = [...document.querySelectorAll('[data-attente-ecran="' + tab + '"] [data-apercu-rang]')].find((x) => { const q = x.getBoundingClientRect(); return q.width > 20 && q.height > 10 && q.top > 0 && q.bottom < innerHeight - 200; }); if (!e) return null; const q = e.getBoundingClientRect(); return { x: q.left + q.width / 2, y: q.top + q.height / 2 }; }, tab);
           if (pt) { await pg.mouse.click(pt.x, pt.y); cible = 'ligne floutée'; }
+          else {   // (2 janv.) un écran de cartes (Argent) : sa première partie floutée, dégagée de la carte
+            const pf = await pg.evaluate((tab) => { const r = document.querySelector('[data-attente-ecran="' + tab + '"]'); for (const e of r.querySelectorAll('[data-apercu-floute]')) { const q = e.getBoundingClientRect(), x = q.left + Math.min(20, q.width / 2), y = q.top + q.height / 2; if (q.width > 20 && q.height > 8 && y > 0 && y < innerHeight && r.contains(document.elementFromPoint(x, y))) return { x, y }; } return null; }, tab);
+            if (pf) { await pg.mouse.click(pf.x, pf.y); cible = 'partie floutée'; }
+          }
         }
         await pg.waitForTimeout(700);
         const apres = await pg.evaluate(() => ({ signe: (document.querySelector('[data-carte-apercu]') || {}).getAttribute ? document.querySelector('[data-carte-apercu]').getAttribute('data-signe') : null, feuille: !!document.querySelector('[role="dialog"]:not([data-carte-apercu])') }));
@@ -519,7 +534,116 @@ const capture = (pg, nom) => pg.screenshot({ path: path.join(CAPTURES, nom + '.p
         await ctx.close();
       });
     }
-    if (!SEUL) {
+    // (2 janv. 2027) CE QUI S'OUVRE PAR-DESSUS L'ÉCRAN. La fuite trouvée ce jour-là : la recherche (Ctrl+K), posée hors de l'écran, listait titres,
+    // N°, prix de vente et d'achat en clair à un abonnement fini, et la feuille d'outils de Ventes laissait toucher « Exporter les ventes ».
+    // Jugé : toute la page (pas l'écran seul), texte, infobulles et noms lus à voix haute ; la carte devant ; fermer et « Reprendre » marchent.
+    if (veut('couches')) {
+      console.log('\n── Par-dessus l’écran');
+      const lirePageEntiere = (pg, secrets, tab) => pg.evaluate(({ secrets, tab }) => {
+        const vu = (e) => { if (!e.getClientRects().length) return false; for (let x = e; x && x.nodeType === 1; x = x.parentElement) { const c = getComputedStyle(x); if (c.visibility === 'hidden' || c.display === 'none' || Number(c.opacity) < 0.05) return false; } return true; };
+        const LIBRE = '[data-apercu-floute], [data-carte-apercu], [data-ie-etat], [data-ie-feuille], .n-laterale-carte, style, script, template, noscript';
+        const noms = [...new Set([...document.querySelectorAll('.n-laterale-carte, [data-ie-feuille]')].map((e) => e.textContent).join(' ').split(/\s+/))];
+        const s = secrets.filter((x) => !noms.includes(x)), donnees = [], chiffres = [], dits = [];
+        const ecran = document.querySelector('[data-attente-ecran]'), horsReglages = tab !== 'settings';
+        const m = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+        for (let n = m.nextNode(); n; n = m.nextNode()) { const t = (n.nodeValue || '').trim(), e = n.parentElement; if (!t || !e || e.closest(LIBRE) || !vu(e)) continue;
+          if (!horsReglages && ecran && ecran.contains(e)) continue;
+          if (s.some((x) => t.includes(x)) && !/^vendeuse_[ab]$/.test(t)) donnees.push(t.slice(0, 50)); if (/\d/.test(t)) chiffres.push(t.slice(0, 40)); }
+        for (const e of document.querySelectorAll('[title], [aria-label], [alt]')) { if (e.closest(LIBRE) || !vu(e) || (!horsReglages && ecran && ecran.contains(e))) continue; for (const k of ['title', 'aria-label', 'alt']) { const v = e.getAttribute(k) || ''; if (s.some((x) => v.includes(x)) && !/vendeuse_[ab]/.test(v)) dits.push(k + ' : ' + v.slice(0, 50)); } }
+        const carte = document.querySelector('[data-carte-apercu]'), b = carte && carte.querySelector('[data-apercu-reprendre]'), q = b && b.getBoundingClientRect();
+        const dessus = q && document.elementFromPoint(q.left + q.width / 2, q.top + q.height / 2);
+        return { donnees: donnees.slice(0, 6), chiffres: chiffres.slice(0, 6), dits: dits.slice(0, 4), couche: !!document.querySelector('[role="dialog"][data-apercu], .vrm-global-search[data-apercu]'), carteDevant: !!b && !!dessus && b.contains(dessus) };
+      }, { secrets, tab });
+      const lateral = (t) => async (pg) => { await pg.locator('.n-laterale').getByText(t, { exact: true }).first().click({ timeout: 5000 }); };
+      const chercher = (q) => async (pg) => { await pg.locator('.n-laterale').getByText('Chercher', { exact: true }).first().click({ timeout: 5000 }); await pg.waitForTimeout(900); const i = pg.locator('input:focus'); if (q) await i.fill(q, { timeout: 5000 }); };
+      const telephoneMenu = async (pg) => { await pg.locator('[data-v4-rond="menu"]:visible').first().tap({ timeout: 5000 }); };
+      for (const [nom, tab, largeur, plan, geste] of [
+        ['la recherche, une lettre', 'journee', 1512, 'expire', chercher('a')], ['la recherche, une marque', 'ventes', 1512, 'impayeFini', chercher('asics')],
+        ['la recherche vide (dernières ventes, exports)', 'ventes', 1512, 'expire', chercher('')], ['la recherche depuis Paramètres', 'settings', 1512, 'expire', chercher('a')],
+        ['les notifications', 'ventes', 1512, 'expire', async (pg) => { await pg.locator('button[aria-label*="otif"]:visible').first().click({ timeout: 5000 }); }],
+        ['« Créer une nouvelle annonce »', 'ventes', 1512, 'expire', lateral('Créer une nouvelle annonce')], ['« Publications »', 'ventes', 1512, 'expire', lateral('Publications')],
+        ['l’extension', 'ventes', 1512, 'expire', async (pg) => { await pg.getByText('Extension en ligne').first().click({ timeout: 5000 }); }], ['le Cloud, par son lien', 'cloud', 1512, 'expire', async () => {}],
+        ['les outils de Ventes (« Exporter les ventes »)', 'ventes', 390, 'expire', telephoneMenu], ['les outils d’Annonces', 'annonces', 390, 'expire', telephoneMenu], ['la recherche au téléphone (Menu)', 'menu', 390, 'expire', async (pg) => { await pg.getByText('Chercher dans VRM').first().tap({ timeout: 5000 }); await pg.waitForTimeout(900); await pg.locator('[data-recherche-champ]').first().fill('a', { timeout: 5000 }); }],
+      ]) await essaie('couche ' + nom, async () => {
+        const { ctx, pg, rest, erreurs } = await ouvrir(nav, { abo: ETATS[plan], tab, vue: 'reglages', largeur, donnees: true });
+        await pg.waitForTimeout(600); await geste(pg); await pg.waitForTimeout(1500);
+        const r = await lirePageEntiere(pg, secretsDe(await exemple(false)), tab);
+        dit(r.couche && !r.donnees.length && !r.chiffres.length && !r.dits.length && !erreurs.length, `${nom} (${largeur}, ${plan}) : ouverte, et rien de réel lisible dans toute la page`, JSON.stringify({ ...r, e: erreurs.join('|') }));
+        // Un geste dans la couche, à un endroit dégagé de la carte : rien ne s'ouvre, rien n'est téléchargé ni écrit ; la carte fait signe.
+        let fichier = false; pg.on('download', () => { fichier = true; });
+        const pt = await pg.evaluate(() => { const c = document.querySelector('[role="dialog"][data-apercu], .vrm-global-search[data-apercu]'); if (!c) return null; for (const e of [...c.querySelectorAll('[data-apercu-floute]')]) { const q = e.getBoundingClientRect(), x = q.left + q.width / 2, y = q.top + q.height / 2; if (q.width > 10 && y > 0 && y < innerHeight && c.contains(document.elementFromPoint(x, y))) return { x, y }; } return null; });
+        if (pt) { await pg.mouse.click(pt.x, pt.y); await pg.waitForTimeout(700); }
+        const signe = await pg.evaluate(() => (document.querySelector('[data-carte-apercu]') || { getAttribute: () => null }).getAttribute('data-signe'));
+        dit(r.carteDevant && (!pt || !!signe) && !fichier && rest.ecritures === 0, '  la carte est devant ; toucher la couche ne fait que la montrer (ni export, ni écriture)', JSON.stringify({ devant: r.carteDevant, touche: !!pt, signe, fichier, ecritures: rest.ecritures }));
+        await capture(pg, `couche-${nom.replace(/[^a-zà-ÿ]+/gi, '-').slice(0, 30)}-${largeur}`);
+        await pg.keyboard.press('Escape'); await pg.waitForTimeout(900);
+        const ferme = await pg.evaluate(() => !document.querySelector('[role="dialog"][data-apercu], .vrm-global-search[data-apercu]'));
+        dit(ferme, '  elle se ferme (Échap) : jamais un cul-de-sac');
+        await ctx.close();
+      });
+      await essaie('couche, la croix et Reprendre', async () => {
+        const { ctx, pg } = await ouvrir(nav, { abo: ETATS.expire, tab: 'ventes', vue: 'reglages', largeur: 1512, donnees: true });
+        await lateral('Publications')(pg); await pg.waitForTimeout(1200);
+        await pg.locator('.n-feuille-croix').click({ timeout: 5000 }); await pg.waitForTimeout(900);
+        dit((await pg.locator('.n-feuille').count()) === 0, 'la croix ferme la feuille floutée');
+        await lateral('Publications')(pg); await pg.waitForTimeout(1200);
+        await pg.locator('[data-apercu-reprendre]').click({ timeout: 5000 }); await pg.waitForTimeout(2500);
+        const o = await pg.evaluate(() => ({ abo: !!document.querySelector('[data-abonnement]'), couche: !!document.querySelector('.n-feuille[data-apercu]') }));
+        dit(o.abo && !o.couche, '« Reprendre l’abonnement », une feuille ouverte derrière : l’écran Abonnement, rien devant', JSON.stringify(o));
+        await ctx.close();
+      });
+      await essaie('pastilles', async () => {
+        for (const [plan, attendu] of [['expire', 0], ['actif', 1]]) {
+          const { ctx, pg } = await ouvrir(nav, { abo: ETATS[plan], tab: 'settings', vue: 'reglages', largeur: 1512, donnees: true });
+          const n = await pg.evaluate(() => [...document.querySelectorAll('.vrm-nav-nouveaux, .vrm-nav-nouveaux + .vrm-sr-seul')].filter((e) => getComputedStyle(e).visibility !== 'hidden' && e.getClientRects().length).length);
+          dit(attendu ? n > 0 : n === 0, attendu ? 'abonné : la pastille rouge des onglets est bien là (le contrôle sait la voir)' : 'abonnement fini : aucune pastille d’onglet, Paramètres compris', String(n));
+          await ctx.close();
+        }
+      });
+    }
+    // (23 et 24 déc., Julien) LES DEUX OFFRES QUI NE SONT PLUS EN APERÇU. Gratuit jamais abonné : « tu peux voir tes achats et tes ventes, mais pas la
+    // somme de tout ça » ⇒ le détail net et utilisable, chaque somme fermée, recherche comprise. Starter Vinted : Ventes n'est pas monté.
+    if (veut('nettes')) {
+      console.log('\n── Gratuit et Starter');
+      await essaie('gratuit, Aujourd’hui', async () => {
+        const { ctx, pg, erreurs } = await ouvrir(nav, { abo: ETATS.gratuit, tab: 'journee', vue: 'reglages', largeur: 390, donnees: true });
+        await pg.waitForTimeout(1500);
+        const r = await pg.evaluate(() => { const e = document.querySelector('[data-attente-ecran="journee"]'); return e ? { apercu: e.hasAttribute('data-apercu'), carte: !!document.querySelector('[data-carte-apercu]'), texte: e.innerText, montants: (e.innerText.match(/\d[\d\s.,]*€/g) || []), fermes: [...e.querySelectorAll('svg')].length } : null; });
+        dit(r && !r.apercu && !r.carte && /À envoyer/.test(r.texte) && /imprimer/i.test(r.texte) && !erreurs.length, 'Gratuit, Aujourd’hui : le détail net (colis, bordereau), pas d’aperçu', JSON.stringify(r && { a: r.apercu, c: r.carte, t: r.texte.replace(/\n/g, ' ').slice(0, 200) }));
+        dit(r && /Inclus dans Pro/.test(r.texte) && !/Vendu[^€]{0,20}\d+[,.]\d\d\s?€/.test(r.texte.replace(/\n/g, ' ')), '  aucune somme : vendu, reçu et bénéfice fermés (« Inclus dans Pro »)', JSON.stringify(r && r.montants));
+        await capture(pg, 'nettes-journee-390-gratuit'); await ctx.close();
+      });
+      await essaie('gratuit, Argent', async () => {
+        const { ctx, pg } = await ouvrir(nav, { abo: ETATS.gratuit, tab: 'dashboard', vue: 'reglages', largeur: 390, donnees: true });
+        const t = await pg.evaluate(() => (document.querySelector('.vrm-main') || document.body).innerText);
+        const m = (t.match(/\d[\d\s]*(?:[.,]\d+)?\s?€/g) || []).filter((x) => !/^(0|9,99|19,99|24,99)\s?€/.test(x.trim()));
+        dit(/Pro/.test(t) && m.length === 0, 'Gratuit, Argent : l’offre à la place, aucun montant à lui', JSON.stringify({ m, t: t.replace(/\n/g, ' ').slice(0, 160) }));
+        await capture(pg, 'nettes-argent-390-gratuit'); await ctx.close();
+      });
+      // (2 janv. 2027) La contre-épreuve des couches : qui a le droit de lire garde sa recherche NETTE, sans carte (sinon « tout flouter » serait vert).
+      // `ancien` : résilié AUJOURD'HUI, ses lignes d'avant la fin restent nettes dans Ventes (20 déc., CGV).
+      for (const plan of ['actif', 'gratuit']) await essaie('recherche nette ' + plan, async () => {
+        const { ctx, pg } = await ouvrir(nav, { abo: ETATS[plan], tab: 'ventes', vue: 'reglages', largeur: 1512, donnees: true });
+        await pg.locator('.n-laterale').getByText('Chercher', { exact: true }).first().click({ timeout: 5000 }); await pg.waitForTimeout(900);
+        await pg.locator('input:focus').fill('asics', { timeout: 5000 }); await pg.waitForTimeout(1500);
+        const r = await pg.evaluate(() => { const c = document.querySelector('.vrm-global-search'); return { c: !!c, asics: ((c && c.innerText) || '').match(/Asics/g)?.length || 0, floutes: c ? c.querySelectorAll('[data-apercu-floute]').length : -1, carte: !!document.querySelector('[data-carte-apercu]') }; });
+        dit(r.c && r.asics > 0 && r.floutes === 0 && !r.carte, `${plan} : sa recherche reste nette et utilisable, aucune carte`, JSON.stringify(r)); await ctx.close();
+      });
+      await essaie('ancien abonné, lignes d’avant la fin', async () => {
+        const { ctx, pg } = await ouvrir(nav, { abo: { ...ETATS.expire, finAncien: new Date(Date.now() - 36e5).toISOString() }, tab: 'ventes', vue: 'reglages', largeur: 1512, donnees: true });
+        await pg.locator('[data-attente-ecran="ventes"] [data-colis-onglet-choix="toutes"]:visible').first().click({ timeout: 5000 }); await pg.waitForTimeout(1500);
+        const r = await pg.evaluate(() => { const e = document.querySelector('[data-attente-ecran="ventes"]'); const l = [...e.querySelectorAll('[data-apercu-rang]')]; return { n: l.length, nettes: l.filter((x) => !x.hasAttribute('data-apercu-floute') && !x.querySelector('[data-apercu-floute]') && !x.closest('[data-apercu-floute]')).length, carte: !!document.querySelector('[data-carte-apercu]') }; });
+        dit(r.n > 0 && r.nettes > 0 && r.carte, 'ancien abonné : ses ventes d’avant la fin restent lisibles (CGV), la carte avec', JSON.stringify(r)); await capture(pg, 'nettes-ancien-1512'); await ctx.close();
+      });
+      await essaie('starter, Ventes', async () => {
+        const { ctx, pg, erreurs } = await ouvrir(nav, { abo: ETATS.starter, tab: 'ventes', vue: 'reglages', largeur: 1512, donnees: true });
+        const sx = secretsDe(await exemple(false));
+        const r = await pg.evaluate((sx) => { const m = document.querySelector('.vrm-main') || document.body, t = m.innerText; return { monte: !!document.querySelector('[data-attente-ecran="ventes"]'), donnees: sx.filter((x) => t.includes(x) && !/^vendeuse_/.test(x)).slice(0, 5), carte: !!document.querySelector('[data-carte-apercu]'), t: t.replace(/\n/g, ' ').slice(0, 200), deborde: document.documentElement.scrollWidth - innerWidth }; }, sx);
+        dit(!r.monte && /dans l’extension/.test(r.t) && !r.donnees.length && !r.carte && r.deborde <= 0 && !erreurs.length, 'Starter, Ventes : « Ton VRM est dans l’extension », l’écran n’est pas monté, aucune carte « a pris fin »', JSON.stringify(r));
+        await capture(pg, 'nettes-ventes-1512-starter'); await ctx.close();
+      });
+    }
+    if (veut('parametres')) {
     await essaie('aperçu : Paramètres', async () => {
       const { ctx, pg } = await ouvrir(nav, { abo: ETATS.expire, tab: 'settings', donnees: true });
       const q = await lirePage(pg);
@@ -537,7 +661,7 @@ const capture = (pg, nom) => pg.screenshot({ path: path.join(CAPTURES, nom + '.p
     });
     }
 
-    if (!SEUL) {
+    if (veut('etats')) {
     console.log('\n── Les autres états');
     for (const [nom, fin, verifie] of [
       ['actif', 'actif', (p) => new RegExp(String.raw`Abonné · ${PX.PRO.virgule}`).test(p.texte) && /Prochain prélèvement le/.test(p.texte) && p.boutons.includes('Résilier') && p.boutons.some((x) => /carte/i.test(x))],
@@ -561,19 +685,23 @@ const capture = (pg, nom) => pg.screenshot({ path: path.join(CAPTURES, nom + '.p
       dit(conf > 0, 'clic 1 : la rangée « Résilier » ouvre la confirmation (clic 2) — rien ne part avant');
       await ctx.close();
     });
+    }
+    if (veut('neuf')) {
     // (12 nov.) LE COMPTE NEUF VOIT L'OFFRE D'ESSAI : « Tu vends quoi ? » (et le parcours d'arrivée) d'abord, en
     // plein écran ; « Plus tard » s'y trouve toujours, et l'offre « 7 jours gratuits » est alors à portée de doigt.
     for (const largeur of [390, 1512]) {
       await essaie('compte neuf ' + largeur, async () => {
-        const { ctx, pg, appels } = await ouvrir(nav, { abo: { ...base, essaiDispo: true }, largeur, nouveau: true });
-        const cfg = await pg.locator('[data-configuration-plus-tard]').count();
-        dit(cfg > 0, `${largeur} px : compte neuf ⇒ « Tu vends quoi ? » d’abord (le parcours d’arrivée n’est pas cassé)`);
-        if (cfg) { await pg.locator('[data-configuration-plus-tard]').first().click(); await pg.locator('.vrm-cfg').first().waitFor({ state: 'detached', timeout: 15000 }).catch(() => {}); }
-        for (let i = 0; i < 6; i++) {
-          const pt = pg.locator('[data-parcours-plus-tard]:visible, [data-guide-plus-tard]:visible');
-          if (!(await pt.count())) break;
-          await pt.first().click(); await pg.waitForTimeout(300);
-        }
+        const { ctx, pg, appels } = await ouvrir(nav, { abo: { ...base, essaiDispo: true, offres: OUVERTES }, largeur, nouveau: true });
+        // (2 janv. 2027, banc remis à l'heure) Depuis le 15 nov. le PARCOURS D'UN NOUVEAU (src/parcoursNouveau/) remplace « Tu vends quoi ? » à
+        // l'arrivée, et depuis le 22 déc. cette question ne s'ouvre plus seule. La règle jugée n'a pas bougé : l'arrivée d'abord, écartable.
+        const arrivee = pg.locator('[data-parcours-nouveau], [data-pps-sites]');
+        await arrivee.first().waitFor({ state: 'visible', timeout: 10000 }).catch(() => {});
+        const la = await arrivee.count();
+        dit(la > 0, `${largeur} px : compte neuf ⇒ le parcours d’arrivée d’abord`);
+        await capture(pg, `compte-neuf-arrivee-${largeur}`);
+        if (la) {   // son accueil (src/premiersPas/AccueilSites.jsx), « Passer », puis le parcours lui-même, « Plus tard »
+          for (const sel of ['[data-pps-passer]:visible', '[data-pn-plus-tard]:visible']) { const b = pg.locator(sel).first(); await b.waitFor({ state: 'visible', timeout: 6000 }).catch(() => {}); if (await b.count()) { await b.click({ timeout: 5000 }); await pg.waitForTimeout(600); } } await arrivee.first().waitFor({ state: 'detached', timeout: 15000 }).catch(() => {}); }
+        dit((await arrivee.count()) === 0, `${largeur} px : « Passer » et « Plus tard » l’écartent`);
         // (20 déc., offres 10/15/20) L'essai est SANS CARTE : son propre bouton (`data-essai-sans-carte`), à côté de « S'abonner ».
         const offre = pg.locator('[data-abonnement] [data-essai-sans-carte]');
         await offre.first().waitFor({ state: 'visible', timeout: 8000 });
@@ -588,6 +716,8 @@ const capture = (pg, nom) => pg.screenshot({ path: path.join(CAPTURES, nom + '.p
       });
     }
 
+    }
+    if (veut('parrainage')) {
     console.log('\n── Le parrainage');
     for (const [largeur, sombre] of [[1512, false], [390, true]]) {
       await essaie('parrainage ' + largeur, async () => {
