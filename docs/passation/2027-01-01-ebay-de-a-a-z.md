@@ -85,7 +85,16 @@ ni compte relié ne voit pas d'onglet eBay (contrôle P0).
 
 **À savoir** :
 - La définition du prix après remise (`discountedLineItemCost`) n'a pas pu être relue chez eBay (site bloqué d'ici) ; l'app l'appliquait déjà au bénéfice.
-- L'onglet « À expédier 3 » compte aussi la commande à annuler, la tête dit « 2 à expédier » : laissé tel quel, à trancher.
+- **Tranché le 2 janv. : UN seul nombre.** L'onglet « À expédier » dit 2, comme la tête, la liste et Aujourd'hui. La commande dont l'acheteur
+  demande l'annulation sort du nombre et garde SA ligne sous la liste (« 1 annulation demandée · réponds avant d'envoyer », « Répondre » ⇒
+  eBay → À traiter), au téléphone comme à l'ordinateur (`groupeAnnul`, `src/natif/ecrans/Ventes.jsx`). La règle reste `colisEbay().nePasPoster` ;
+  l'ancienne carte « Ne poste pas ce colis eBay » de Ventes est remplacée par cette ligne. Banc `ebay-apres-vente-vendeur` (N) : rouge avant, vert après.
+  Le widget, la notification du matin et Aujourd'hui avaient déjà cette règle ; l'extension n'a aucune liste eBay « à expédier ».
+- `facture-acheteur-pro-bouton` (14 rouges) : banc périmé, porté (110 verts). Il touchait DE FORCE sous « Compte pro détecté », cherchait sous
+  « Terminées » des ventes payées pas parties, et la facture du téléphone sur la fiche (elle est derrière « ⋯ », maquette du 9 déc.). Le clic forcé
+  est retiré. C6 : 44 px au doigt, 36 px à la souris (densité de l'ordinateur). Un vrai défaut trouvé et corrigé : « New Balancext-6 · 40 » (A0).
+- `retours-vente-suivi` : déjà vert sur claude/v25 (44).
+- Reste rouge sur claude/v25 SANS ce lot : `ebay-telephone` E2 (Retours : texte coupé) et E6 (la 1re rangée monte de 63 px au chargement).
 - TVA sur marge d'une vente envoyée hors de l'Union européenne : VRM la compte comme les autres. Pas vérifié sur une source officielle.
 - `scripts/bancs/ebay-parcours.mjs` s'arrête sur `relireCommandesCompte` absent de son bac à sable : banc ancien, hors des 15, pas réparé.
 
