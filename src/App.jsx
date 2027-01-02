@@ -1,8 +1,6 @@
 // (8 nov., démarrage léger) Les feuilles de style de l'app EN PREMIER (déplacées de src/main.jsx,
 // même ordre) : elles viennent avec ce morceau au lieu de bloquer index.html.
 // (30 nov., S5) EN PREMIER : l'enveloppe des écritures du stockage est posée avant tout module qui écrit.
-import { useRetoursSuivis } from './ventes/retoursSuivisSites.js';
-import { useNombresListeVentes } from './ventes/nombresListeVentes.js';   // (2 janv. 2027) « Répondre à un retour » attend la liste du dessus
 import { lireValeur } from './memoireLocale.js';
 import { ventesDesComptes as ventesDesComptesLues } from './ventesDesComptes.js';   // (29 déc.) une relecture ratée n'efface plus les ventes d'un compte
 import { lireLignesLitiges, litigesParTransaction, txnAvecLitige, ventesEtatRelu, achatsEtatRelu, listeGardeSonEtat, avecHeureLitige, FILTRE_LITIGES_CONV, SELECT_LITIGES_CONV } from './litigeFil.js';   // (28 déc.) le litige lu dans la conversation
@@ -398,6 +396,8 @@ import { AnnoncesCacheesCtx } from './annoncesCachees.js';   // (23 nov., latenc
 // l'écran, gardée par compte VRM dans IndexedDB, montrée INERTE et datée à la place du squelette (src/CopieEcran.jsx).
 import { copieDAutreCase } from './achats/caseAchats.js';
 import { ongletVentesDepart, ongletVentesSur, ecrireCaseVentes, caseDOnglet } from './ventes/caseVentes.js';   // (10 déc. après-midi) la case de Ventes : SON dernier choix
+import { useRetoursSuivis } from './ventes/retoursSuivisSites.js';
+import { useNombresListeVentes } from './ventes/nombresListeVentes.js';   // (2 janv. 2027) « Répondre à un retour » attend la liste du dessus
 import { parMorceaux } from './calculMorceaux.js';
 import { contexteCopie, ctxAPrendre } from './cleCopie.js';   // (31 déc.) la clé d'une copie d'écran : site, onglet, comptes, filtres, offre
 import { capturerCopie, capturerParPas, ecrireCopie, perimerCopie, copieEnMemoire, copiesEnMemoire, copieMontrable, prechargerCopies, effacerCopiesEcrans, ECRANS_COPIE, chargerFeuillesCopie, feuillesPosees, copieAnnoncee } from './copieEcran.js';

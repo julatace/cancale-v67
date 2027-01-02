@@ -68,6 +68,7 @@ import SousVente, { TitreVente } from "../ventes/SousVente.jsx";
 import { useLotsVentes } from '../ventes/lotsVentes.js';
 import { PileLot, TitreLot } from '../natif/ArticlesLot.jsx';   // (1er janv. 2027) un lot : ses photos, ses deux articles
 import { useRetoursSuivis, nombreRetours } from '../ventes/retoursSuivisSites.js';
+import { useCartesRetours, useReclamationsVues, filtresDeLaDerniereFois } from '../ventes/cartesRetours.js';
 import { gardeFiltre } from '../ventes/SelonFiltreVentes.jsx';
 import { publierNombresListeVentes } from "../ventes/nombresListeVentes.js";
 import { quatreCases, caseVente } from "../ventes/quatreCases.js";   // (10 déc. après-midi) les quatre cases de Ventes : UNE règle
@@ -621,8 +622,31 @@ function VentesToutes({ sites: sitesTous, seulSite = null, ventesVinted, ventesK
   // (29 déc., revue « ventes ») L'instance CACHÉE qui ne sert qu'à publier les nombres des onglets (`compteSeul`, src/App.jsx) : tous
   // les calculs et la publication ci-dessus ont tourné ; elle ne dessine AUCUNE liste (ni tableau de 100 rangées, ni 60 rangées au
   // téléphone) et ne lit pas les factures Pro.
+  const cartesR = useCartesRetours(), reclamR = useReclamationsVues();
+  const [tropLongR, setTropLongR] = React.useState(false);
+  React.useEffect(() => { if (compteSeul || caseL !== 'retours') return undefined; setTropLongR(false); const t = setTimeout(() => setTropLongR(true), 20000); return () => clearTimeout(t); }, [caseL, compteSeul]);
   if (compteSeul) return null;
   const retoursEbay = caseL === 'retours' && (seulSite ? seulSite.size === 1 && seulSite.has('ebay') : !!sitesTous && sitesTous.size === 1 && sitesTous.has('ebay'));
+  // (2 janv. 2027) « Retours et litiges » d'eBay : la même attente que les cartes du dessus (retours ET litiges), 20 s au plus ; la place des
+  // filtres est gardée s'il y en avait la dernière fois. Et « aucun retour ni litige » ne se dit que si tout est LU et à zéro.
+  const attenteR = retoursEbay && !videPeriode && !tropLongR && ((enCours && !lignes.length) || !cartesR || (!cartesR.n && (cartesR.etat === 'encours' || !!(suivisR && suivisR.enCours))));
+  const rienR = caseL === 'retours' && !lignes.length && !enCours && etats.every((e) => e[1] === 'lu' || (e[1] === 'jamais' && PLATEFORMES_BIENTOT_PUBLIC.includes(e[0]))) && !!cartesR && cartesR.etat === 'lu' && !cartesR.n && !reclamR;
+  const os = (h, st) => ({ display: 'block', height: h, margin: '0 0 8px', ...st });
+  const attenteRetours = attenteR ? <div data-toutes-attente="" role="status" aria-busy="true" aria-label={PAS_SU.enCours}><div aria-hidden="true" data-toutes-attente-retours="" style={{ boxSizing: 'border-box', padding: ordiT ? '1px 16px 0' : '12px 16px 0' }}>
+    {filtresDeLaDerniereFois('ebay') ? <span data-attente-filtres="" style={{ display: 'flex', gap: 6, margin: ordiT ? '0 0 22px' : '-16px 0 27px' }}>{[112, 136].map((w) => <span key={w} className="n-os" style={{ display: 'block', width: w, height: ordiT ? 36 : 44, borderRadius: 10, margin: 0 }}/>)}</span> : null}
+    <span className="n-os" style={os(14, { width: 140, margin: ordiT ? '14px 0 11px' : '3px 0 7px' })}/>{[0, 1, 2].map((k) => <span key={k} data-attente-rang="" className="n-os" style={os(84, { borderRadius: 12 })}/>)}</div></div> : null;
+  const phraseRienR = rienR ? <p className="vrm-toutes-vide-titre" data-toutes-vide-case="retours">{tr('vq.vide.retours')}</p> : null;
+  if (ordiT && caseL === 'retours' && !videPeriode && (attenteR || (!lignes.length && !enCours))) return (
+    <div className="vrm-ventes-toutes" data-ventes-toutes={attenteR ? 'lecture' : 'lu'} data-n="0" data-ventes-liste="retours">
+      {repliJamais && !enBas ? <div style={{ padding: '0 16px' }}>{repliJamais}</div> : null}
+      {attenteRetours}
+      {phraseRienR ? <div className="vrm-toutes-vide" data-toutes-vide="">{phraseRienR}</div> : null}
+      {!attenteR && visibles.length ? <p data-toutes-etat-retours="" style={{ margin: 0, padding: '8px 16px', fontSize: 13, color: C.muted }}>{visibles.map(([, , txt]) => txt).join(' ')}</p> : null}
+      {cachesSC}
+      {repliJamais && enBas ? <div style={{ padding: '12px 16px 0' }}>{repliJamais}</div> : null}
+      {feuilleEbay}<PisteVenteOuverte/>
+    </div>
+  );
   if (ordiT) {
     // (11 déc., train #1869) Ma journée « N ventes à vérifier sur Vinted › » à l'ordinateur : le tableau aussi n'a que celles-là
     // (`douteEnvoi`), et le filtre est DIT dans la barre (« À vérifier », retirable) — jamais un filtre caché.
@@ -666,17 +690,17 @@ function VentesToutes({ sites: sitesTous, seulSite = null, ventesVinted, ventesK
         </div>
       )}
       {enBas ? null : repliJamais}
-      {videPeriode ? videPeriode : lignes.length === 0 && enCours ? <div data-toutes-attente="" role="status" aria-busy="true" aria-label={PAS_SU.enCours}>{visiblesHaut.length
+      {videPeriode ? videPeriode : attenteRetours ? attenteRetours : lignes.length === 0 && enCours ? <div data-toutes-attente="" role="status" aria-busy="true" aria-label={PAS_SU.enCours}>{visiblesHaut.length
         ? <div aria-hidden="true" style={{ display: 'grid', gap: 8, padding: '0 16px' }}>{[0, 1, 2, 3, 4].map((k) => <span key={k} className="n-os" style={{ height: 84, borderRadius: 10, margin: 0 }}/>)}</div>
-        : retoursEbay ? <div aria-hidden="true" data-toutes-attente-retours="" style={{ boxSizing: 'border-box', padding: '12px 16px 0' }}>{/* (2 janv. 2027) son titre et des retours à la taille des vrais. « Répondre à un retour » n'arrive qu'après (src/App.jsx `CommandesEbayDetail`) : combien de retours, personne ne le sait avant la lecture */}
-            <span className="n-os" style={{ display: 'block', width: 140, height: 14, margin: '3px 0 7px' }}/>{[0, 1, 2].map((k) => <span key={k} data-attente-rang="" className="n-os" style={{ display: 'block', height: 84, borderRadius: 12, margin: '0 0 8px' }}/>)}</div>
         : <AttenteSuite ecran="ventes"/>}</div>
         : lignesTel.length === 0 && lignesAnnul.length > 0 ? null
-        : lignes.length === 0 && sitesTous && sitesTous.size === 1 && sitesTous.has('ebay') && ebayTous && Array.isArray(ebayTous.items) && !(ebayTous.illisibles || []).length ? null   /* (31 déc.) eBay sans vente : le bloc de src/ebay/stats/SansVente.jsx, jamais « sur tous tes sites » */
+        : caseL === 'retours' && lignes.length === 0 && !enCours && !rienR && !visibles.length ? null   /* des cartes au-dessus, ou pas encore tout lu : jamais « aucun » */
+        : lignes.length === 0 && sitesTous && sitesTous.size === 1 && sitesTous.has('ebay') && ebayTous && Array.isArray(ebayTous.items) && !(ebayTous.illisibles || []).length && !(rienR && ebayTous.items.length) ? null   /* (31 déc.) eBay sans vente : le bloc de src/ebay/stats/SansVente.jsx, jamais « sur tous tes sites » */
         : lignes.length === 0
         ? <div data-toutes-vide="" className="vrm-toutes-vide" data-acc-vide="ventes">
             {enCours ? <p>{PAS_SU.enCours}</p>
-              : caseL && lignesF.length ? <p className="vrm-toutes-vide-titre" data-toutes-vide-annulees={caseL === 'annulees' ? '' : undefined} data-toutes-vide-case={caseL}>{tr(caseL === 'annulees' ? 'fsc.annulees.vide' : caseL === 'retours' ? 'vq.vide.retours' : 'vq.vide.terminees')}</p>
+              : rienR ? phraseRienR
+              : caseL && caseL !== 'retours' && lignesF.length ? <p className="vrm-toutes-vide-titre" data-toutes-vide-annulees={caseL === 'annulees' ? '' : undefined} data-toutes-vide-case={caseL}>{tr(caseL === 'annulees' ? 'fsc.annulees.vide' : 'vq.vide.terminees')}</p>
               : visibles.some((e) => e[1] === 'pas-su' || e[1] === 'partiel') ? <p>Aucune vente lue : une lecture a échoué (ci-dessus). Rien n’est perdu.</p>
               : sansCompteVinted ? <><p className="vrm-toutes-vide-titre">Tes ventes arriveront ici</p><p data-toutes-etat-site="vinted" data-etat="jamais" data-acc-vide-pourquoi="">Vinted : aucun compte relié. Installe l’extension VRM {ouExtensionIci()}, puis ouvre vinted.fr.</p><AccVide cle="ventes" lien="?tab=settings&reglage=verifier" sansPourquoi/></>
               : <><p className="vrm-toutes-vide-titre">Aucune vente pour l’instant</p><p data-acc-vide-pourquoi="">Dès qu’un article part, il apparaît ici, sur tous tes sites.</p><AccVide cle="ventes" lien="?tab=settings&reglage=verifier" sansPourquoi/></>}
