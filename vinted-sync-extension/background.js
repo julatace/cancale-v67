@@ -39271,6 +39271,8 @@ async function exempleFavoriIa(msg, sender) {
 //    message groupé, un message de « Tes 30 messages » (à la main comme en automatique), ou le message enregistré dans ses réglages.
 //    Deux cas ne sont PAS un choix : la liste de VRM jamais touchée devant un acheteur d'un autre pays LU (son réglage « dans la langue de
 //    l'acheteur »), et un texte de VRM enregistré dans une AUTRE langue que la sienne (pré-rempli en anglais depuis vinted.com).
+// Une liste « Tes 30 messages » retouchée par lui, ou une IA choisie par lui. Pas lu ⇒ non (ses modèles partent).
+async function listeOuIaChoisie(uid) { const [l, i] = await Promise.all([lotFavoriLu(uid).catch(() => undefined), lotFavoriChoix(uid).catch(() => undefined)]); return i === 'chrome' || i === 'vrm' || !!(l && l.ia === 'ecrit'); }
 async function favoriChoisi({ uid, r, avecIa, pays, acc }) {
   const v = r.version;
   if (v.defautSansOffre === true || v.naturel === true) return false;
@@ -39301,7 +39303,8 @@ async function choixMessageFavori(x) {
   if (r.ok) noterDiag('favori_perso_' + r.source + '_' + r.cas);
   // 5.801 (`favorisia`) : 19,99 € et plus (le serveur l'a dit) ⇒ le texte ÉCRIT PAR L'IA pour CE favori remplace celui du
   //    modèle ; la clé de version reste celle du modèle tiré (« jamais la même » et les statistiques ne bougent pas).
-  if (r.ok && avecIa) {
+  //    (2 janv. 2027) … sauf SES modèles (« Mes modèles ») : tant qu'il n'a ni gardé une liste à lui ni choisi une IA, ce sont eux qui partent.
+  if (r.ok && avecIa && !(r.source === 'perso' && !(await listeOuIaChoisie(uid)))) {
     const sur = (t) => texteSurVinted(t).ok, refusee = (m) => !!(refusees && refusees.has(empreinteMessage(m))) || (x.sansAnnonceOffre === true && annonceOffreFavori(m));
     const ia = await texteFavoriIa({ uid, body, fav, op, r, perso, lotPermis, lotTexte, sur, refusee }).catch(() => null);
     if (ia) { r.version = Object.assign({}, r.version, { texte: ia.texte, modele: ia.modele, ia: true }, ia.duLot ? { duLot: ia.duLot } : {}); r.ia = true; }

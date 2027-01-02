@@ -32,6 +32,7 @@ const MUTATIONS = {
   'pendant-un-article': [B, "if (republieMaintenant()) { st.prochain = maintenant + 5000;", "if (false) { st.prochain = maintenant + 5000;"],
   'rebours-tu': [P, "if (j) return Object.assign(base, suite, { k: 'attend', at: j,", "if (false) return Object.assign(base, suite, { k: 'attend', at: j,"],
   'choisi-remplace': [B, 'await favoriChoisi({ uid, r, avecIa, pays, acc: x.acc })', 'false'],
+  'modeles-ignores': [B, " && !(r.source === 'perso' && !(await listeOuIaChoisie(uid)))", ''],
   'montre-autre-chose': [B, "if (!lot || lot.defaut !== true || (lot.langue && lot.langue !== 'fr')) return lot;", 'return lot;'],
   'eteint-ignore': [B, 'return Number(m && m[String(uid)]) > _autoEnVolDebut - 60000;', 'return false;'],
   'voile-garde': [B, "sansRejet(fermerTravailApresArret(), 'autoeteint'); return true;", 'return true;'],
@@ -222,6 +223,7 @@ function panneau() {
     const h = await mondeAuto({ dom: 'www.vinted.com', message: en }); await allumer(h); await h.tour(); const ph = parti(h); dit(ph && !EN.test(ph), 'D8f un texte pré-rempli en anglais par l’ancien défaut ne part plus en anglais', { en, ph });
     const mod = { vrm_reglages_auto: { v: 1, cles: { vinted_bleam: { v: 1, comptes: { [UID]: { favMessages: { v: 1, un: [{ id: 'v1', texte: choisis[0] }, { id: 'v2', texte: moi }] } } } } } } };
     const k = await essais(3, { lignes: mod }, [choisis[0], moi]); dit(!k.mauvais.length, 'D8g « Mes modèles » : l’un des siens, mot pour mot', k);
+    const km = await essais(4, { ia: true, lignes: Object.assign({}, reglages(), mod) }, [choisis[0], moi]); dit(!km.mauvais.length, 'D8j « Mes modèles » allumés, à 19,99 € : ce sont eux qui partent, pas la liste de VRM', km);
     for (const [nom, texte] of [['un texte pris dans la liste', choisis[1]], ['un texte tapé', 'Hello {pseudo}, dispo ce soir ?']]) {
       const w = await monde({ dom: 'www.vinted.com', offre: { mode: 'pct', valeur: 10, arrondi: false }, lancer: ['n0'], lignes: reglages() }); w.sv.ia = true;
       const s2 = await w.f.ctx.apiFavorisCarte(UID, 'suivant'), x = await w.f.ctx.executerPourAppCoeur({ uid: UID, method: 'POST', endpoint: '/vrm/favoris', body: s2.json.travail, __carte: true, __manuel: true, __premier: true, __texte: texte });

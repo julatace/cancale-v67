@@ -25,6 +25,7 @@ L'envoi tirait bien l'un des siens, puis un dernier pas le reconnaissait comme �
 « Mes modèles » et le texte choisi à la main étaient remplacés aussi quand ils venaient de la liste.
 
 - **Ce qu'il a choisi part mot pour mot** (`favoriChoisi`, `<favori-choisi>` dans background.js), à la main comme en automatique : sa liste, ses modèles, son message enregistré, le texte tapé. Ni remplacé, ni traduit.
+- **« Mes modèles » passent devant la liste de VRM**, à 19,99 € aussi : avant, l’IA ou la liste les remplaçait. Une liste retouchée par lui ou une IA choisie garde la main.
 - **La liste montrée est celle qui part** (`fnLotMontre`, src/favorisNaturels.js) : tant qu'il n'a rien touché, panneau et app montrent les 30 messages naturels du 30 déc. (les anciens, jugés « IA », n'étaient plus envoyés mais encore affichés).
 - Deux exceptions voulues : liste jamais touchée **et** pays de l'acheteur lu différent ⇒ sa langue (réglage « dans la langue de l'acheteur ») ; un ancien défaut anglais pré-rempli ⇒ français.
 - Reste : sur la page de la *demande* (le message part avant l'offre), si tous ses textes annoncent l'offre, VRM prend un texte sans offre (décision du 4 déc., inchangée).
@@ -32,4 +33,4 @@ L'envoi tirait bien l'un des siens, puis un dernier pas le reconnaissait comme �
 ## Éteindre arrête tout de suite (`<auto-eteint-regle>`)
 Son toucher est rangé avant la réponse de VRM ; l'envoi en cours le relit avant la demande, l'offre et le message, et s'arrête là. Voile et onglet de travail rendus aussitôt, sauf si une republication ou une autre action s'en sert.
 Une offre déjà faite : son message attend le rallumage (jamais parti par une série à la main). Rallumer lève l'arrêt de l'onglet.
-Preuve : `audit-favoris-direct` D8 et D9, rouges sur le code d'avant, 14 mutations.
+Preuve : `audit-favoris-direct` D8 et D9, rouges sur le code d'avant, 15 mutations.
