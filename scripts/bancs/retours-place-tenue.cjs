@@ -4,6 +4,9 @@
 //   P3  une réclamation « objet non reçu » seule ⇒ jamais « Aucun retour ni litige »
 //   P4  la 1re rangée arrive à la place tenue (2 px) : une étape · plusieurs étapes (la rangée des filtres), à la 2e visite de cet appareil
 //   P5  les commandes lues AVANT les retours : l'attente tient jusqu'aux cartes, aucun trou
+//   P6  « Répondre… » FERMÉ : une réclamation ou un litige de paiement ouvert chez eBay se voit et s'ouvre, jamais « aucun »
+//   P7  ces litiges pas lus ⇒ « Pas lu » et « Réessayer », jamais « aucun » ; relus et vides ⇒ « Aucun retour ni litige. »
+//   P8  des retours lus ⇒ aucune lecture de plus
 // Données INVENTÉES. BANC_PORT=6852 node scripts/bancs/retours-place-tenue.cjs ; SHOTS=dossier.
 'use strict';
 const B = require('./_ebay-telephone-base.cjs'), path = require('path'), fs = require('fs');
@@ -35,7 +38,17 @@ const retours = B.LISTES.retours.map((r) => ({ ...r })), L = B.LISTES, reclamati
     { const o = await B.ouvrir(nav, { W, H, section: 'agent' }); await fin(o.pg); const a = await voir(o.pg); await photo(o, 'rien'); dit(a.rien === 1 && !a.aucune, `P2 [${W}] tout lu, rien : « Aucun retour ni litige. » une fois`, a); await o.ctx.close(); }
     L.reclamations = reclamations;
     { const o = await B.ouvrir(nav, { W, H, section: 'agent' }); await fin(o.pg); const a = await voir(o.pg); await photo(o, 'reclamation'); dit(a.rien === 0 && !a.aucune, `P3 [${W}] une réclamation seule : jamais « aucun »`, a); await o.ctx.close(); }
-    L.retours = retours;
+    const fermer = async (o) => { for (let i = 0; i < 2; i++) { const b = o.pg.locator('[data-ebay-detail-ouvrir="apres-vente"][aria-expanded="true"]').first(); if (await b.count()) await b.click(); await o.pg.waitForTimeout(900); } };
+    const etatL = (pg) => pg.evaluate(() => { const v = (s) => [...document.querySelectorAll(s)].filter((e) => e.getClientRects().length); const c = v('[data-vq-case="retours"]')[0]; return { litiges: v('[data-litige-ebay]').map((e) => e.getAttribute('data-litige-ebay')), texte: v('[data-litiges-ebay-avoir]').map((e) => e.innerText.replace(/\s+/g, ' ')).join(' '), bord: v('[data-litiges-ebay-avoir] .n-groupe-carte').map((e) => { const r = e.getBoundingClientRect(); return [Math.round(r.left), Math.round(innerWidth - r.right)]; }), couleur: v('[data-litige-ebay]').map((e) => getComputedStyle(e).opacity), relire: v('[data-litiges-ebay-relire]').length, n: c ? c.getAttribute('data-colis-onglet-n') : null }; });
+    for (const quoi of ['reclamation', 'paiement']) { L.reclamations = quoi === 'reclamation' ? reclamations : []; L.paiement = quoi === 'paiement' ? [{ id: 'PD-1', orderId: '12-77777-88888', etat: 'ACTION_NEEDED', repondreAvant: null }] : [];
+      const o = await B.ouvrir(nav, { W, H, section: 'agent' }); await fin(o.pg); await fermer(o); const a = await voir(o.pg), l = await etatL(o.pg); await photo(o, 'ferme-' + quoi);
+      dit(!a.rien && !a.aucune && l.litiges.join() === quoi && l.n !== '0', `P6 [${W}, ${quoi}] bloc fermé : le litige est montré, jamais « aucun » ni 0`, [a, l]); if (W < 600) dit(l.bord.length === 1 && l.bord[0].join() === '16,16', `P6 [${W}, ${quoi}] à 16 px des deux bords`, l.bord); await o.ctx.close(); }
+    L.reclamations = []; L.paiement = []; L.koLitiges = true;
+    { const o = await B.ouvrir(nav, { W, H, section: 'agent' }); await fin(o.pg); await fermer(o); const a = await voir(o.pg), l = await etatL(o.pg); await photo(o, 'pas-lu'); dit(!a.rien && l.relire === 1 && /Pas lu/.test(l.texte) && l.n !== '0', `P7 [${W}] litiges pas lus : dit, avec son geste`, [a, l]);
+      L.koLitiges = false; await o.pg.click('[data-litiges-ebay-relire]', { timeout: 4000 }).catch(() => {}); await o.pg.waitForTimeout(1500); const c = await voir(o.pg), m = await etatL(o.pg);
+      dit(c.rien === 1 && m.relire === 0, `P7 [${W}] relus, et vides : « Aucun retour ni litige. »`, [c, m]); dit(o.recus.filter((x) => x.action === 'litiges').length === 2, `P7 [${W}] un appel par lecture (2)`, o.recus.filter((x) => x.action === 'litiges').length); dit(!o.erreurs.length, `Z [${W}] aucune erreur de page`, o.erreurs); await o.ctx.close(); }
+    L.reclamations = reclamations; L.retours = retours;
+    { const o = await B.ouvrir(nav, { W, H, section: 'agent' }); await fin(o.pg); const n = o.recus.filter((x) => x.action === 'litiges').length; dit(n === 0, `P8 [${W}] des retours lus : aucune lecture de plus`, n); await o.ctx.close(); }
     { const o = await B.ouvrir(nav, { W, H, section: 'agent', etat: 'panne' }); await fin(o.pg); const a = await voir(o.pg); await photo(o, 'panne'); dit(a.rien === 0 && !a.aucune, `P2 [${W}] eBay refuse : jamais « aucun »`, a); await o.ctx.close(); }
   } } catch (e) { dit(false, 'le banc s’est déroulé', String((e && e.stack) || e)); }
   await nav.close(); B.srv.close(); console.log(`\nretours-place-tenue : ${ok} ✅ · ${ko} ❌ (captures : ${SHOTS})`); process.exit(ko ? 1 : 0); })();

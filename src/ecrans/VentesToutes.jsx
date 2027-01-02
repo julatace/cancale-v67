@@ -16,7 +16,7 @@ const retourVintedTxn = (o) => retourParTransaction(o, etatTxn);
 // (29 déc., revue « ventes ») le dernier état des factures Pro (par vendeur) : la colonne Facture ne s'insère plus en retard à chaque visite.
 const PRO_F_DERNIER = { qui: null, v: null };
 import { formaterMontantEbay } from '../montantsEbay.js';
-import { prendreVue } from '../App.jsx';   // (8 déc.) départs et ventes « à vérifier » publiés (src/departVente.js)
+import { prendreVue, enTeteSession } from '../App.jsx';   // (8 déc.) départs et ventes « à vérifier » publiés (src/departVente.js)
 import { montant } from '../format.js';
 import { L, PAS_SU } from '../libelles.js';
 import { AccVide } from '../ui/Accompagne.jsx';
@@ -68,6 +68,7 @@ import SousVente, { TitreVente } from "../ventes/SousVente.jsx";
 import { useLotsVentes } from '../ventes/lotsVentes.js';
 import { PileLot, TitreLot } from '../natif/ArticlesLot.jsx';   // (1er janv. 2027) un lot : ses photos, ses deux articles
 import { useRetoursSuivis, nombreRetours } from '../ventes/retoursSuivisSites.js';
+import { useLitigesEbay, LitigesEbayAVoir } from '../ventes/litigesEbayVides.jsx';
 import { useCartesRetours, useReclamationsVues, filtresDeLaDerniereFois } from '../ventes/cartesRetours.js';
 import { gardeFiltre } from '../ventes/SelonFiltreVentes.jsx';
 import { publierNombresListeVentes } from "../ventes/nombresListeVentes.js";
@@ -477,7 +478,15 @@ function VentesToutes({ sites: sitesTous, seulSite = null, ventesVinted, ventesK
     .map((l) => ({ cle: l.cle, site: l.site, titre: l.titre || '', photo: typeof l.photo === 'string' && l.photo ? l.photo : null, etat: l.etat ? motEtatVente(l.etat) : '', prix: prix(l), eur: l.devise === 'EUR' ? l.prix : null, autreDevise: l.prix != null && l.devise !== 'EUR' ? { v: l.prix, devise: l.devise } : null, horsTotaux: !!(NET_VENTES.horsTotaux && NET_VENTES.horsTotaux(l)), t: l.t, aVerifier: Q.aVerifier.includes(l),
       emailBloc: !!l.parEmail && l.etat === L.aEnvoyer })), [Q]);   // eslint-disable-line react-hooks/exhaustive-deps
   const autresSC = enCours ? null : autresTousSC;
-  const nRetoursSC = nombreRetours(Q.retours, suivisVus, gardeFiltre(sitesP, comptesP, tousComptesT));
+  // (2 janv. 2027) Tout le reste LU et à zéro : les litiges ouverts chez eBay (réclamations, paiements, cas) sont lus avant de conclure.
+  const cartesR = useCartesRetours(), reclamR = useReclamationsVues();
+  const nCartesR = nombreRetours(Q.retours, suivisVus, gardeFiltre(sitesP, comptesP, tousComptesT));
+  const resteVideR = caseL === 'retours' && nCartesR === 0 && !lignes.length && !enCours && etats.every((e) => e[1] === 'lu' || (e[1] === 'jamais' && PLATEFORMES_BIENTOT_PUBLIC.includes(e[0]))) && !!cartesR && cartesR.etat === 'lu' && !cartesR.n;
+  const comptesLitE = resteVideR && voit('ebay') && (!sitesP.length || sitesP.includes('ebay')) && ebayTous && Array.isArray(ebayTous.lignes) ? ebayTous.lignes.filter((x) => x && x.ligne && x.compte).map((x) => String(x.compte.ref || 'principal')) : [];
+  const [litLusE, relireLitE] = useLitigesEbay({ qui: AUTH.user?.id || '', comptes: comptesLitE, lire: resteVideR && !compteSeul, entetes: enTeteSession });
+  const litE = comptesLitE.length ? litLusE : { lignes: [], ko: [] };
+  const rienR = resteVideR && !!litE && !litE.lignes.length && !litE.ko.length && !reclamR;
+  const nRetoursSC = nCartesR === 0 && resteVideR && !rienR ? (litE && litE.lignes.length) || null : nCartesR;
   // (11 déc., ventes-vide — capture de Julien : les quatre cases à « — » alors que des ventes, dont celles connues par e-mail, étaient
   // là) §5 « Les chiffres » : un total partiel se dit « au moins », le manque NOMMÉ ; jamais « — » quand des ventes sont connues, jamais un
   // total complet quand un site manque. `manqueSC` : les sites que la liste dit déjà en lecture, pas lus ou lus en partie (`visibles`,
@@ -622,24 +631,24 @@ function VentesToutes({ sites: sitesTous, seulSite = null, ventesVinted, ventesK
   // (29 déc., revue « ventes ») L'instance CACHÉE qui ne sert qu'à publier les nombres des onglets (`compteSeul`, src/App.jsx) : tous
   // les calculs et la publication ci-dessus ont tourné ; elle ne dessine AUCUNE liste (ni tableau de 100 rangées, ni 60 rangées au
   // téléphone) et ne lit pas les factures Pro.
-  const cartesR = useCartesRetours(), reclamR = useReclamationsVues();
   const [tropLongR, setTropLongR] = React.useState(false);
   React.useEffect(() => { if (compteSeul || caseL !== 'retours') return undefined; setTropLongR(false); const t = setTimeout(() => setTropLongR(true), 20000); return () => clearTimeout(t); }, [caseL, compteSeul]);
   if (compteSeul) return null;
   const retoursEbay = caseL === 'retours' && (seulSite ? seulSite.size === 1 && seulSite.has('ebay') : !!sitesTous && sitesTous.size === 1 && sitesTous.has('ebay'));
   // (2 janv. 2027) « Retours et litiges » d'eBay : la même attente que les cartes du dessus (retours ET litiges), 20 s au plus ; la place des
   // filtres est gardée s'il y en avait la dernière fois. Et « aucun retour ni litige » ne se dit que si tout est LU et à zéro.
-  const attenteR = retoursEbay && !videPeriode && !tropLongR && ((enCours && !lignes.length) || !cartesR || (!cartesR.n && (cartesR.etat === 'encours' || !!(suivisR && suivisR.enCours))));
-  const rienR = caseL === 'retours' && !lignes.length && !enCours && etats.every((e) => e[1] === 'lu' || (e[1] === 'jamais' && PLATEFORMES_BIENTOT_PUBLIC.includes(e[0]))) && !!cartesR && cartesR.etat === 'lu' && !cartesR.n && !reclamR;
+  const attenteR = retoursEbay && !videPeriode && !tropLongR && ((enCours && !lignes.length) || !cartesR || (!cartesR.n && (cartesR.etat === 'encours' || !!(suivisR && suivisR.enCours))) || (resteVideR && !litE));
   const os = (h, st) => ({ display: 'block', height: h, margin: '0 0 8px', ...st });
   const attenteRetours = attenteR ? <div data-toutes-attente="" role="status" aria-busy="true" aria-label={PAS_SU.enCours}><div aria-hidden="true" data-toutes-attente-retours="" style={{ boxSizing: 'border-box', padding: ordiT ? '1px 16px 0' : '12px 16px 0' }}>
     {filtresDeLaDerniereFois('ebay') ? <span data-attente-filtres="" style={{ display: 'flex', gap: 6, margin: ordiT ? '0 0 22px' : '-16px 0 27px' }}>{[112, 136].map((w) => <span key={w} className="n-os" style={{ display: 'block', width: w, height: ordiT ? 36 : 44, borderRadius: 10, margin: 0 }}/>)}</span> : null}
     <span className="n-os" style={os(14, { width: 140, margin: ordiT ? '14px 0 11px' : '3px 0 7px' })}/>{[0, 1, 2].map((k) => <span key={k} data-attente-rang="" className="n-os" style={os(84, { borderRadius: 12 })}/>)}</div></div> : null;
+  const aVoirR = resteVideR && !rienR && litE && (litE.ko.length || litE.lignes.length) ? <LitigesEbayAVoir litiges={reclamR ? { ...litE, lignes: litE.lignes.filter((l) => l.sorte !== 'reclamation') } : litE} onRelire={relireLitE} ordinateur={ordiT}/> : null;
   const phraseRienR = rienR ? <p className="vrm-toutes-vide-titre" data-toutes-vide-case="retours">{tr('vq.vide.retours')}</p> : null;
   if (ordiT && caseL === 'retours' && !videPeriode && (attenteR || (!lignes.length && !enCours))) return (
     <div className="vrm-ventes-toutes" data-ventes-toutes={attenteR ? 'lecture' : 'lu'} data-n="0" data-ventes-liste="retours">
       {repliJamais && !enBas ? <div style={{ padding: '0 16px' }}>{repliJamais}</div> : null}
       {attenteRetours}
+      {attenteR ? null : aVoirR}
       {phraseRienR ? <div className="vrm-toutes-vide" data-toutes-vide="">{phraseRienR}</div> : null}
       {!attenteR && visibles.length ? <p data-toutes-etat-retours="" style={{ margin: 0, padding: '8px 16px', fontSize: 13, color: C.muted }}>{visibles.map(([, , txt]) => txt).join(' ')}</p> : null}
       {cachesSC}
@@ -690,7 +699,7 @@ function VentesToutes({ sites: sitesTous, seulSite = null, ventesVinted, ventesK
         </div>
       )}
       {enBas ? null : repliJamais}
-      {videPeriode ? videPeriode : attenteRetours ? attenteRetours : lignes.length === 0 && enCours ? <div data-toutes-attente="" role="status" aria-busy="true" aria-label={PAS_SU.enCours}>{visiblesHaut.length
+      {videPeriode ? videPeriode : attenteRetours ? attenteRetours : aVoirR ? aVoirR : lignes.length === 0 && enCours ? <div data-toutes-attente="" role="status" aria-busy="true" aria-label={PAS_SU.enCours}>{visiblesHaut.length
         ? <div aria-hidden="true" style={{ display: 'grid', gap: 8, padding: '0 16px' }}>{[0, 1, 2, 3, 4].map((k) => <span key={k} className="n-os" style={{ height: 84, borderRadius: 10, margin: 0 }}/>)}</div>
         : <AttenteSuite ecran="ventes"/>}</div>
         : lignesTel.length === 0 && lignesAnnul.length > 0 ? null
