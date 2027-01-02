@@ -11422,13 +11422,19 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
   const ici11 = (g) => !!(g && g.id && achatsV && achatsV.ici && String(achatsV.ici) === String(g.id));
   function gesteConf11(a, g) {
     if (!a.tx || !ici11(g)) return versConv11(a, g, TU('rc11_confirmer'), false, 'data-achat-confirmer');
-    const c = conf11 && conf11.tx === a.tx ? conf11 : a.confirme ? { etat: a.confirme === 'fait' ? 'fait' : 'non', code: 'incertain' } : null;
-    if (c && c.etat === 'fait') return `<small class="cc11-autre" role="status" data-achat-conf="fait">${esc(TU('rc11_fait'))}</small>`;
+    const c = etatConf11(a);
     if (c && c.etat === 'envoi') return `<button type="button" class="vu-btn" disabled aria-busy="true" data-achat-conf="envoi">${esc(TU('rc11_envoi'))}</button>`;
-    if (c && c.etat === 'non') return `<small class="cc11-autre" role="status" data-achat-conf="non" data-achat-conf-code="${esc(c.code || '')}">${esc(TU(DIT_CONF11[c.code] || 'rc11_pas'))}</small>${versConv11(a, g, TU('ac9_voir'), false, 'data-achat-confirmer')}`;
-    return `<button type="button" class="vu-btn" data-achat-conforme="${esc(a.tx)}" aria-expanded="${!!c}">${esc(TU('rc11_conforme'))}</button>`;
+    if (c && (c.etat !== 'non' || c.code === 'incertain')) return '';   // demandé (la question est dessous, un seul « Tout est conforme »), fait, ou pas sûr : jamais retouché
+    return `<button type="button" class="vu-btn" data-achat-conforme="${esc(a.tx)}">${esc(TU('rc11_conforme'))}</button>`;
   }
-  const question11 = (a, g) => (conf11 && conf11.tx === a.tx && conf11.etat === 'demande' && ici11(g) ? `<div class="conf5" role="alertdialog" aria-label="${esc(TU('rc11_conforme'))}" data-achat-conf-q="${esc(a.tx)}"><b>${esc(a.titre || '—')}</b><p>${esc(a.prix != null ? TU('rc11_conf_q', { p: eurosL(a.prix) }) : TU('rc11_conf_q0'))}</p><div class="outils"><button type="button" class="vu-btn vu-plein" data-achat-conf-oui="${esc(a.tx)}" data-conv="${esc(a.conv || '')}" data-compte="${esc(g.id)}">${esc(TU('rc11_conforme'))}</button><button type="button" class="vu-btn" data-achat-conf-non>${esc(TU('ra_annuler'))}</button></div></div>` : '');
+  const etatConf11 = (a) => (conf11 && conf11.tx === a.tx ? conf11 : a.confirme ? { etat: a.confirme === 'fait' ? 'fait' : 'non', code: 'incertain' } : null);
+  const faitConf11 = (a) => { const c = etatConf11(a); return !!c && c.etat === 'fait'; };
+  // Sous la rangée : la question (l'article, le montant lu), ou ce qui s'est passé si ce n'est pas confirmé.
+  function question11(a, g) {
+    const c = ici11(g) ? etatConf11(a) : null; if (!c) return '';
+    if (c.etat === 'non') return `<div class="cf11" role="status" data-achat-conf="non" data-achat-conf-code="${esc(c.code || '')}"><p>${esc(TU(DIT_CONF11[c.code] || 'rc11_pas'))}</p>${versConv11(a, g, TU('ac9_voir'), false, 'data-achat-confirmer')}</div>`;
+    return c.etat === 'demande' ? `<div class="cf11" role="alertdialog" aria-label="${esc(TU('rc11_conforme'))}" data-achat-conf-q="${esc(a.tx)}"><p><b>${esc(a.titre || '—')}</b> ${esc(a.prix != null ? TU('rc11_conf_q', { p: eurosL(a.prix) }) : TU('rc11_conf_q0'))}</p><div class="cf11-b"><button type="button" class="vu-btn vu-plein" data-achat-conf-oui="${esc(a.tx)}" data-conv="${esc(a.conv || '')}" data-compte="${esc(g.id)}">${esc(TU('rc11_conforme'))}</button><button type="button" class="vu-btn" data-achat-conf-non>${esc(TU('ra_annuler'))}</button></div></div>` : '';
+  }
   carte.addEventListener('click', (ev) => {
     const t = ev.target && ev.target.closest ? ev.target.closest('[data-achat-conforme], [data-achat-conf-oui], [data-achat-conf-non]') : null; if (!t || t.disabled) return; ev.preventDefault(); ev.stopPropagation();
     if (conf11 && conf11.etat === 'envoi') return;   // une confirmation à la fois
@@ -12243,7 +12249,7 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
     if (!l.length) return '';
     return `<div class="ra12-l" role="list" data-achats-rangees="${sorte}" data-n="${l.length}">${l.map(({ a, g }) => {
       const [cle, ton] = ETAT12[sorte] || ['', 'gris'];
-      const etat = sorte === 'route' ? TU('ac9_s_' + (a.etat === 'expedie' ? 'expedie' : 'paye')) : cle ? TU(cle) : '';
+      const etat = sorte === 'route' ? TU('ac9_s_' + (a.etat === 'expedie' ? 'expedie' : 'paye')) : sorte === 'confirmer' && faitConf11(a) ? TU('rc11_fait') : cle ? TU(cle) : '';
       const quand = sorte === 'confirmer' && a.retrait && a.retrait.ms ? a.retrait.ms : a.date || a.luAt || 0;
       return rangeeAc12({ attrs: `data-achat="${esc(a.tx || a.cle || '')}" data-achat-etat="${esc(a.etat || '')}" data-ra12-mode="${sorte}"`, photo: a.photo, titre: a.titre, taille: a.taille || '', transp: a.transporteur,
         point: a.relais ? casse11(a.relais) : a.domicile ? TU('ac9_domicile') : '', num: a.num || '', etat, ton: sorte === 'route' && a.etat !== 'expedie' ? 'gris' : ton, date: jourC12(quand), titreLu: luAc9(a.luAt),
