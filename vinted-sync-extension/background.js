@@ -11840,8 +11840,13 @@ function formeRequete(methode, adresse) {
 //  Rien ne change à la pause 429/403, aux plafonds, au rythme, à « une requête à la fois », au compte de l'onglet.
 const SAS_FAVORIS_AVANT_MS = 90000, SAS_FAVORIS_MAX_MS = 15 * 60000;
 const RAISON_SAS_FAVORIS = "Envoi aux favoris en cours : VRM ne fait rien d'autre chez Vinted pendant ce temps — rien n'est parti, réessaie dans quelques minutes.";
+// <favoris-et-republier-regle> 2 janv. (Julien : « j'ai republié 11 articles, pas une qui a fonctionné », série arrêtée « vinted-pause » à 0 sur 11
+//    pendant ses favoris automatiques) : les deux tournent ENSEMBLE, chacun son tour. Un article en main ⇒ le favori suivant attend qu'il ait
+//    fini ; un favori en vol ⇒ l'article suivant attend quelques secondes. La retenue de VRM n'est jamais prise pour une pause de Vinted.
+function republieMaintenant() { try { return _repubVivantes > 0 || !!_miseEnLigneEnCours; } catch (_) { return false; } }
 async function sasFavorisActif(maintenant = Date.now()) {
   try { if (typeof _bailsFavori !== 'undefined' && _bailsFavori.size > 0) return true; } catch (_) {}
+  if (republieMaintenant()) return false;   // <favoris-et-republier-regle> un article en main finit d'abord ; le favori suivant attend son tour
   let st = null; try { st = await lireEtatFavorisCarte(); } catch (_) { st = null; }
   if (!st || !st.actif || st.attente || st.robot) return false;
   if (!(maintenant - Number(st.majAt || 0) < SAS_FAVORIS_MAX_MS)) return false;   // une série figée (worker mort) ne tient rien
@@ -21542,7 +21547,7 @@ async function relectureVintedUn(domaine, tab, source) {
   const prochain = t + tirerRelecture(RELECTURE_VINTED_MS);
   const ok = await majRelectureFond((st) => { st.s[cle] = Object.assign({}, st.s[cle] || {}, { essai: t, prochain }); });
   if (!ok) return { saute: 'stockage' };
-  const L = await gardeLecture(uid, { domain: domaine }, 'essentiel');
+  const L = await gardeLecture(uid, { domain: domaine }, 'dressing');
   if (L) { await noterRelectureRefus(cle, L.code === 'stockage' ? 'stockage' : L.code === 'vinted-pause' ? 'pause' : 'budget', 0); return { saute: 'budget' }; }
   noterDiag('relecture_fond_vinted');
   let knownPid = null; try { knownPid = await lastProfileId(uid); } catch (_) {}
@@ -21583,8 +21588,13 @@ async function relireDepuisPanneau(sender, uid) {
   if (!tab || tab.id == null || !VINTED_DOMAINS.includes(dom) || !/^\d{1,20}$/.test(String(uid || ''))) return false;
   const etat = await lireRelectureFond(); if (!etat) return false;
   const e0 = etat.s['vinted:' + uid] || {};
-  if (Date.now() - (Number(e0.essai) || 0) < RELECTURE_REESSAI_MS) return false;
-  if (_relectureFondEnVol || _moissonEnCours) return false;
+  // (2 janv.) « VRM relit en ce moment » ne se dit que si une lecture PART ou tourne ; sinon ce qui l'empêche, jamais la même phrase 45 h.
+  if (_moissonEnCours) return true;
+  const g = await gardeRelectureDressing(uid, dom);
+  if (g) return { code: String(g.code || 'refus') };
+  const recent = Date.now() - (Number(e0.essai) || 0) < RELECTURE_REESSAI_MS;
+  if (recent) return e0.code && Number(e0.codeAt) >= Number(e0.essai) ? { code: String(e0.code) } : !(Number(e0.lu) >= Number(e0.essai));
+  if (_relectureFondEnVol) { _relectureFondEnVol.then(async () => { const s2 = await lireRelectureFond(), e2 = (s2 && s2.s['vinted:' + uid]) || {}; if (Date.now() - (Number(e2.essai) || 0) >= RELECTURE_REESSAI_MS) await relectureVintedUn(dom, tab, 'forcer'); }).catch(() => {}); return true; }   // un autre compte est lu : le sien juste après
   sansRejet(relectureVintedUn(dom, tab, 'forcer'), 'relu_panneau');
   return true;
 }
@@ -36405,7 +36415,7 @@ const LECTURES_RESERVES = Object.freeze({ clic: { cle: 'cli', max: Infinity }, c
 const LECTURES_ENVOI_MAX_HEURE = 120;   // au moins deux relectures pour chacun des gestes d'une heure
 const LECTURES_PARTS = Object.freeze(['fil', 'ess', 'sui', 'vei', 'env', 'cli', 'col', 'imp', 'dat']);
 const partLecture = (k) => { const m = /^(fil|ess|sui|vei|env|cli|col|imp|dat)(\d{1,20})$/.exec(String(k)); return m ? { cle: m[1], uid: m[2] } : null; };
-const lecturesAPart = () => ({ envoi: { cle: 'env', max: LECTURES_ENVOI_MAX_HEURE }, fil: { cle: 'fil', max: LECTURES_FILS_MAX_HEURE }, essentiel: { cle: 'ess', max: LECTURES_ESSENTIEL_MAX_HEURE }, dates: { cle: 'dat', max: LECTURES_DATES_MAX_HEURE },
+const lecturesAPart = () => ({ envoi: { cle: 'env', max: LECTURES_ENVOI_MAX_HEURE }, fil: { cle: 'fil', max: LECTURES_FILS_MAX_HEURE }, essentiel: { cle: 'ess', max: LECTURES_ESSENTIEL_MAX_HEURE }, dressing: { cle: 'ess', max: LECTURES_ESSENTIEL_MAX_HEURE }, dates: { cle: 'dat', max: LECTURES_DATES_MAX_HEURE },
   suiviachat: { cle: 'sui', max: SUIVI_MAX_HEURE }, suivicolis: { cle: 'sui', max: SUIVI_MAX_HEURE } });
 // `plafond` : la part du budget que CETTE lecture a le droit d'atteindre (les
 // photos s'arrêtent avant la réserve de l'argent et des colis, voir plus bas).
@@ -36569,7 +36579,9 @@ async function gardeLecture(uid, acc, classe = 'photos', plafondMax = LECTURES_M
 }
 async function gardeLectureBrute(uid, acc, classe = 'photos', plafondMax = LECTURES_MAX_HEURE) {
   { const rb = await secuRobotDit('vinted', uid); if (rb) return rb; }   // (5.366) vérification anti-robot : aucune nouvelle tentative
-  if (classe !== 'clic' && (await arretNetDepuis()) > 0) return { ok: false, code: 'tout-arrete', error: RAISON_ARRET_NET };   // <arret-net-regle>
+  // (2 janv., Julien : « mise à jour il y a 45 heures […] ça devrait être mis à jour tout seul ») `dressing` : la relecture de SES annonces
+  //    (profil + dressing, jamais un geste) continue sous « Tout arrêter » (décision des 23 et 29 déc.) ; cette porte, posée le 31 déc., la figeait.
+  if (classe !== 'clic' && classe !== 'dressing' && (await arretNetDepuis()) > 0) return { ok: false, code: 'tout-arrete', error: RAISON_ARRET_NET };   // <arret-net-regle>
   const p = await pauseVinted();
   if (p) return { ok: false, code: 'vinted-pause', error: raisonPauseVinted(p) };
   const actif = await compteOuvertPour(acc);
@@ -38477,12 +38489,23 @@ function fnLangueEnvoi(pays, acc, reglage) {
 // La version naturelle (gabarit : {pseudo} et {prix} posés à l'envoi par personnaliserMessageFavori) ou null (rien remplacé).
 // La langue d'écriture du prix : celle d'un modèle NATUREL de VRM seulement (ses modèles à lui gardent « 60,80 € », comme avant).
 function fnLangueVersion(v) { return v && v.naturel === true && typeof v.langue === 'string' ? v.langue : ''; }
+// (2 janv.) Un texte par défaut de VRM ENREGISTRÉ tel quel dans ses réglages (pré-rempli en anglais depuis vinted.com) reste un défaut : la langue se
+//    rejuge à l'envoi. Un texte qu'IL a écrit ou modifié ne correspond à aucun ⇒ jamais touché.
+async function fnDefautEnregistre(version, uid) {
+  const e = fnEmpreinte((version && (version.modele || version.texte)) || ''); if (!e) return false;
+  let owner = ''; try { const s0 = await authToken(); owner = String((s0 && s0.user_id) || ''); } catch (_) { owner = ''; }
+  for (const g of [owner, String(uid || '')]) if (g) for (const l of ['en', 'es', 'it', 'de', 'fr']) for (const f of [GARDES_APP.defautsFavorisSansOffre, GARDES_APP.defautsFavorisUniques]) {
+    try { for (const n of [3, 5]) if (typeof f === 'function' && f(g, l, n).some((t) => fnEmpreinte(t) === e)) return true; } catch (_) {}
+  }
+  return false;
+}
 async function fnVersionNaturelle(x) {
   const o = x && typeof x === 'object' ? x : {};
-  if (!fnEstDefautVrm(o.version)) return null;
+  if (!fnEstDefautVrm(o.version) && !(await fnDefautEnregistre(o.version, o.uid))) return null;
   const uid = String(o.uid || '');
   let reglage = o.reglage;
   if (reglage === undefined) { const B = await bleamCompte(uid).catch(() => null); reglage = B && B.mesMessages ? B.mesMessages : null; }
+  if (!_langueVendeur) await langueNotif().catch(() => '');
   const langue = fnLangueEnvoi(o.pays, o.acc, reglage), k = 'vrmFnDernier';
   let m = {}; try { m = (await chrome.storage.local.get(k))[k] || {}; } catch (_) { m = {}; }
   for (let essai = 0; essai < 4; essai++) {
@@ -38865,6 +38888,7 @@ async function lotFavoriServi(uid, offre, frais) {
 }
 // (30 déc.) La langue du SITE de CE compte (son domaine : vinted.it ⇒ 'it', vinted.fr / .be / .lu ⇒ 'fr', un autre pays ⇒ 'en') ; pas su ⇒ 'fr' (comme avant).
 async function langueSiteFavori(uid) {
+  if (!_langueVendeur) await langueNotif().catch(() => '');
   try { const l = await getStoredAccounts({ ouNull: true }), a = Array.isArray(l) ? l.find((x) => String(x && x.vinted_user_id) === String(uid)) : null; return a && a.domain ? LANGUE_DOMAINE(a.domain) : 'fr'; } catch (_) { return 'fr'; }
 }
 async function duLotFavori(uid, offre, convient) {
@@ -39118,7 +39142,11 @@ async function choixMessageSansOffre(x, sansOffre, acc) {
 }
 // 5.534 : une version par défaut SANS offre pour la page de la demande — tirée de la graine de SON compte VRM (jamais la même
 //    d'un vendeur à l'autre), dans la langue du site, sûre pour Vinted, jamais une version refusée ; dite une fois au journal.
-const LANGUE_DOMAINE = (dom) => { const d = String(dom || ''); return /\.it$/.test(d) ? 'it' : /\.de$|\.at$/.test(d) ? 'de' : /\.es$/.test(d) ? 'es' : /^$|\.(?:fr|be|lu)$/.test(d) ? 'fr' : 'en'; };   // (27 déc.) Irlande, Portugal, Pays-Bas… : l'anglais, jamais du français
+// (2 janv., Julien : « les messages favoris sont en anglais ») vinted.com n'est PAS un pays : un vendeur français y est aussi connecté. « .com ⇒ anglais »
+//    écrivait en anglais à des acheteurs français. Là, c'est SA langue (`vrm_langue`, sinon celle de Chrome) ; un pays LU de l'acheteur gagne toujours.
+let _langueVendeur = '';
+const langueVendeurSue = () => _langueVendeur || langueFond();
+const LANGUE_DOMAINE = (dom) => { const d = String(dom || ''); return /\.it$/.test(d) ? 'it' : /\.de$|\.at$/.test(d) ? 'de' : /\.es$/.test(d) ? 'es' : /^$|\.(?:fr|be|lu)$/.test(d) ? 'fr' : /\.com$/.test(d) ? langueVendeurSue() : 'en'; };   // (27 déc.) Irlande, Portugal, Pays-Bas… : l'anglais, jamais du français
 async function defautSansOffreFavori(uid, acc, refusees) {
   let owner = ''; try { const s0 = await authToken(); owner = String((s0 && s0.user_id) || ''); } catch (_) { owner = ''; }
   if (!owner) return null;
@@ -42754,6 +42782,8 @@ async function atelierRepubTick(maintenant = Date.now()) {
     //    AVANT : toute la série s'arrêtait là, jusqu'à SON « Reprendre ». MAINTENANT : l'article repart SEUL de son étape PROUVÉE
     //    (`reprendreRepub` : ce qui était en vol est relu chez Vinted, rien de prouvé n'est refait), dans toutes les gardes.
     if (a.paires[id] && a.paires[id].etape === 'cours') return atelierInterrompue(a, id, maintenant);
+    // <favoris-et-republier-regle> un favori est en train de partir : cet article commence juste après lui.
+    if (_bailsFavori.size > 0) { a.prochain = maintenant + tirerEntre(10000, 20000); return { etat: (await rangerAtelierEnCours(a)) ? 'apres-favori' : 'rien' }; }
     // 5.805 (26 déc., « réessayer, ça marche pas ») : Vinted a demandé une pause et RIEN n'est parti pour cette annonce ⇒ la série
     //    ATTEND la fin de la pause et repart seule (avant : elle s'arrêtait, 0 sur 3, et chaque « Réessayer » échouait). La pause
     //    elle-même n'est ni raccourcie ni contournée : aucune requête ne part avant son heure.
@@ -42855,7 +42885,8 @@ async function atelierRepubTick(maintenant = Date.now()) {
       // <serie-tient-regle> 31 déc. : une coupure ne compte plus ses essais (avant : un seul nouvel essai sur une coupure réseau, trois sur
       //    un onglet) — l'article ATTEND, de plus en plus espacé (jusqu'à 15 min), 24 h au plus, et repart seul. Un essai ne part jamais
       //    à l'aveugle : un geste en vol est RELU d'abord (`aRelire`). Une photo ou une annonce illisible : 4 essais, puis de côté.
-      const PASSAGE = ['onglet', 'onglet-vinted', 'en-cours', 'lecture', 'stockage', 'serveur', 'ecriture', 'coffre-lecture', 'coffre-ecriture', 'fiche-lecture', 'modele-lecture', 'filigrane-lecture', 'file', 'file-occupee', 'tour', 'ventes-pas-sues'];
+      //    « pause » sans pause posée = la retenue de VRM (un favori en vol) ou une pause finie entre-temps : l'article attend, la série tient.
+      const PASSAGE = [...(pz ? [] : ['vinted-pause', 'pause']), 'onglet', 'onglet-vinted', 'en-cours', 'lecture', 'stockage', 'serveur', 'ecriture', 'coffre-lecture', 'coffre-ecriture', 'fiche-lecture', 'modele-lecture', 'filigrane-lecture', 'file', 'file-occupee', 'tour', 'ventes-pas-sues'];
       const COUPURES = ['incertain', 'incertaine', 'sans-reponse', 'reseau', 'timeout', 'interrompue', 'interrompu', 'pas-su', 'brouillon-pas-su', 'ancienne-pas-sure', 'recreer-incertaine', 'a-reprendre'];
       const QUELQUES = ['photo-sans-reponse', 'photo-illisible', 'lecture-annonce', 'erreur'];
       // un code rendu AVANT tout envoi (la garde, la lecture des comptes…) ne touche rien chez Vinted, par construction
@@ -42870,7 +42901,7 @@ async function atelierRepubTick(maintenant = Date.now()) {
       const jl = { at: t0, id: String(id), code: codeR.slice(0, 40), statut: Number(r.statut) || Number(pz && pz.statut) || 0, etape: etapeJ.slice(0, 20), ...(pr ? { req: pr } : {}) };
       if (pauseSite ? (Number(a2.reports) || 0) < 48 : reseau) {
         const jusqua = pauseSite ? Number(pz.jusqua) + tirerEntre(20000, 90000) : compteIllu ? t0 + (codeR === 'compte-pas-lu' ? tirerEntre(30000, 90000) : essaisReseau < 2 ? tirerEntre(15000, 45000) : tirerEntre(180000, 360000)) : t0 + Math.min(15 * 60000, tirerEntre(45000, 150000) * Math.min(essaisReseau + 1, 8));
-        const causeA = pauseSite ? (Number(jl.statut) === 403 ? 'bloque' : 'pause') : compteIllu ? 'compte' : PASSAGE.includes(codeR) ? (/onglet/.test(codeR) ? 'onglet' : codeR === 'en-cours' ? 'occupe' : 'vrm') : 'reseau';
+        const causeA = pauseSite ? (Number(jl.statut) === 403 ? 'bloque' : 'pause') : compteIllu ? 'compte' : PASSAGE.includes(codeR) ? (/onglet/.test(codeR) ? 'onglet' : ['en-cours', 'vinted-pause', 'pause'].includes(codeR) ? 'occupe' : 'vrm') : 'reseau';
         a2.paires[id] = { etape: 'attente', at: t0, du: jusqua, ...(avecBrouillon || aRelire ? { reprise: true, relance: true, draftId: draft || '' } : {}), ...(reseau ? { essaisReseau: essaisReseau + 1, empecheDepuis: depuisE } : essaisReseau ? { essaisReseau } : {}), cause: causeA };
         a2.reports = (Number(a2.reports) || 0) + 1; a2.prochain = jusqua;
         if (pauseSite) a2.pauseJusqua = Number(pz.jusqua);
@@ -42987,7 +43018,8 @@ async function atelierReveils(a, maintenant) {
     const c0 = String(a.arret.code || '');
     let pret = false;
     try {
-      if (['vinted-autre', 'autre-compte'].includes(c0)) { const acc = ((await getStoredAccounts({ ouNull: true })) || []).find((x) => String(x.vinted_user_id) === String(a.uid)); pret = !!acc && String((await compteOuvertPour(acc)) || '') === String(a.uid); }
+      if (['vinted-pause', 'pause'].includes(c0)) pret = !(await pauseVinted());   // <favoris-et-republier-regle> arrêtée pour une pause qui n'est plus (ou n'a jamais été) posée
+      else if (['vinted-autre', 'autre-compte'].includes(c0)) { const acc = ((await getStoredAccounts({ ouNull: true })) || []).find((x) => String(x.vinted_user_id) === String(a.uid)); pret = !!acc && String((await compteOuvertPour(acc)) || '') === String(a.uid); }
       else if (['verification', 'secu-robot'].includes(c0)) { const cap = (await lireLocal('vrmCaptcha'))[String(a.uid)]; pret = !(cap && Number(cap.depuis) > 0) && !(await robotDeLaRequete(String(a.uid))); }
       if (pret && (await toutArreteDepuis(null)) > 0) pret = false;
     } catch (_) { pret = false; }
@@ -46969,6 +47001,9 @@ async function tickFavorisCarte() {
       if (!st || !st.actif) return;
       if (tour === 0) await battreActionEnCours(st.uid);
       const attendre = async (code) => { if (st.attente !== code) { st.attente = code; st.attenteAt = Date.now(); await poserEtatFavorisCarte(st); } };
+      // <favoris-et-republier-regle> un article est en main : le favori suivant part juste après (dit à l'écran : `apresRepub`).
+      if (republieMaintenant()) { if (!st.apresRepub) { st.apresRepub = Date.now(); await poserEtatFavorisCarte(st); } setTimeout(() => { sansRejet(tickFavorisCarte(), 'favoris_apres_repub'); }, 5000); return; }
+      if (st.apresRepub) { delete st.apresRepub; await poserEtatFavorisCarte(st); }
       // 5.520 : les autres Chrome / profils du compte, lus UNE fois par tour (le drapeau et la vérification s'y lisent comme
       //    dans la porte — jamais une règle ici et une autre là).
       let autres = null; try { autres = await actionsAutresNavigateurs(st.uid); } catch (_) { autres = null; }
@@ -53586,11 +53621,12 @@ async function carteListes(msg, sender) {
       }
     } catch (_) {}
     // Lue il y a plus d'une heure ⇒ relue, dans le budget de LECTURE, depuis l'onglet.
-    if (!o.fenetre && (!isFinite(capL) || maintenant - capL > CARTE_RELIRE_MS)) { annonces.relecture = true; retourSurVinted(sender).catch(() => {}); }
+    // (2 janv.) Toujours la relecture LÉGÈRE, sur l'onglet qui demande (vinted.com comme vinted.fr). Au-delà d'une heure partait la moisson complète
+    //    (`retourSurVinted`) : plafonnée à 4/h, elle lisait le PREMIER pays ouvert, et « relit en ce moment » s'affichait même quand rien ne partait.
     // 29 déc. (<relu-a-l-ouverture>) : le panneau s'ouvre sur une lecture plus vieille que la cadence de la relecture de fond
     //    (10–15 min, `RELECTURE_VINTED_MS`) ⇒ UNE relecture du dressing du compte de l'onglet part tout de suite (mêmes gardes,
     //    même budget de lecture, jamais deux à la suite : 2 min). La liste d'avant reste affichée ; « relecture en cours » le dit.
-    else if (!o.fenetre && isFinite(capL) && (maintenant - capL > RELECTURE_VINTED_MS[1] || (maintenant - capL > RETOUR_VINTED_MS && await repubAttendIci(u)))) { if (await relireDepuisPanneau(sender, u)) annonces.relecture = true; }   // <repub-relu-regle> une republication attend : relu dès 3 min
+    if (!o.fenetre && (!isFinite(capL) || maintenant - capL > RELECTURE_VINTED_MS[1] || (maintenant - capL > RETOUR_VINTED_MS && await repubAttendIci(u)))) { const rl = await relireDepuisPanneau(sender, u); if (rl === true) annonces.relecture = true; else if (rl && rl.code) annonces.relectureCode = rl.code; }   // <repub-relu-regle> une republication attend : relu dès 3 min
   }
   // ── ventes
   let ventes = null;
@@ -54870,7 +54906,7 @@ function noterEnvoiVrm(entrees, ok, statut) {
 // Une lecture identique à celle déjà rangée : rien n'est réécrit, et le robot le dit (« rien de neuf »).
 function noterRienDeNeuf(p, c, s) { if (RJ_LUS_FOND.includes(s)) sansRejet(noterRobot('rien', { s }, p, cleCompteCapte(c)), 'robot_journal'); }
 // La sorte d'une lecture d'après la classe de sa garde (`gardeLecture`).
-const SORTE_CLASSE = { envoi: 'messages', fil: 'messages', argent: 'versements', dates: 'versements', essentiel: 'ventes', colis: 'codes', suivicolis: 'colis', suiviachat: 'colis', suivi: 'colis', enligne: 'annonces', import: 'ventes', photos: 'annonces' };
+const SORTE_CLASSE = { envoi: 'messages', fil: 'messages', argent: 'versements', dates: 'versements', essentiel: 'ventes', dressing: 'annonces', colis: 'codes', suivicolis: 'colis', suiviachat: 'colis', suivi: 'colis', enligne: 'annonces', import: 'ventes', photos: 'annonces' };
 // Le code du refus de `gardeLecture` ramené à la raison que le robot dit (une autre ⇒ rien : ce n'est pas un saut de lecture).
 const SAUT_CODE = { 'secu-robot': 'captcha', 'verification': 'captcha', 'vinted-pause': 'pause', 'vinted-absent': 'compte', 'autre-compte': 'compte',
   'prudence': 'prudence', 'trop-de-lectures': 'budget', 'lectures-reservees': 'budget', 'stockage': 'stockage' };
@@ -84791,9 +84827,9 @@ const LANGUE_NOTIF = 'vrmLangueNotif';
 async function langueNotif() {
   const ok = (v) => ['fr', 'en', 'es', 'it', 'de'].includes(v);
   let m = null; try { m = (await chrome.storage.local.get(LANGUE_NOTIF))[LANGUE_NOTIF] || null; } catch (_) { m = null; }
-  if (m && ok(m.l) && Date.now() - Number(m.at || 0) < 3600000 && Number(m.at) <= Date.now() + 60000) return m.l;
+  if (m && ok(m.l) && Date.now() - Number(m.at || 0) < 3600000 && Number(m.at) <= Date.now() + 60000) { _langueVendeur = m.l; return m.l; }
   let lu = null; try { lu = await lireMain(['vrm_langue']); } catch (_) { lu = null; }
-  if (lu && ok(lu.vrm_langue)) { try { await chrome.storage.local.set({ [LANGUE_NOTIF]: { l: lu.vrm_langue, at: Date.now() } }); } catch (_) {} return lu.vrm_langue; }
+  if (lu && ok(lu.vrm_langue)) { _langueVendeur = lu.vrm_langue; try { await chrome.storage.local.set({ [LANGUE_NOTIF]: { l: lu.vrm_langue, at: Date.now() } }); } catch (_) {} return lu.vrm_langue; }
   return m && ok(m.l) ? m.l : langueFond();
 }
 function annoncerModerationVc(evts) {

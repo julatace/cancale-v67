@@ -170,7 +170,9 @@ export default function PointsRelais({ lignes, depuisStats = false, enTete = tru
       <li className="n-pr-point" data-pr-point={x.cle} data-pr-n={String(x.n)} data-pr-part={x.part == null ? '' : String(x.part)} data-pr-nr={String(x.nonRetires)} data-choisi={ouv ? '' : undefined}>
         <button type="button" className="n-pr-rang" data-pr-leg={x.cle} aria-expanded={ouv} aria-pressed={ouv} onClick={() => choisir(x.cle)}>
           <span className={`n-pr-pastille ${i == null ? 'n-pr-part-autres' : classePart(x.cle, i)}`} aria-hidden="true"/>
-          <span className="n-pr-quoi"><span className="n-pr-nom">{titrePoint(x)}</span>
+          <span className="n-pr-quoi"><span className="n-pr-nom-l">{/* (2 janv., Julien : « avec les points relais, tu peux mettre les logos des transporteurs à côté ») */}
+            {x.transporteurs.length ? <span className="n-pr-logos" role="img" aria-label={x.transporteurs.map(nomTr).join(', ')} title={x.transporteurs.map(nomTr).join(', ')} data-pr-logos={x.transporteurs.join(',')}>{x.transporteurs.slice(0, 2).map((t) => <LogoTransporteur key={t} cle={t} taille={20}/>)}</span> : null}
+            <span className="n-pr-nom">{titrePoint(x)}</span></span>
             <span className="n-pr-ville">{S.plusUtilise === x.cle ? <span className="n-pr-etiquette" data-pr-plus-utilise={x.cle}>{tr('pr.plusUtilise')}</span> : null}{[x.nom ? x.rue : '', ville(x)].filter(Boolean).join(', ')}</span></span>
           <b className="n-pr-n">{nombre(x.n)}</b><small className="n-pr-pct">{p(x.part)}</small>
         </button>

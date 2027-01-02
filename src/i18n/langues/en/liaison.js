@@ -59,6 +59,7 @@ export default {
   "liaison.couleur.marron": "brown",
   "glisser.entree": "Link purchases and sales",
   "glisser.titre": "Link purchases and sales",
+  "glisser.comptesReunis": "Your {n} accounts together",
   "glisser.aide": "Tap a purchase, then the sale or listing to link. You can also drag it.",
   "glisser.aideChoisi": "Tap the sale or listing to link.",
   "glisser.liste": "List",

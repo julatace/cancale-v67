@@ -26,10 +26,13 @@ const MUTATIONS = {
   'prevue-pour-toujours': ["if ((g[REPUB_ATTENTE] || {})[k]) continue;", 'continue;'],
   'refus-en-ligne-sans-fin': ["&& a.refusEnLigne < 2)", ')'],
   'photos-refaites': ['const dejaPh = await photosGardees(clePh, signePh);', 'const dejaPh = null;'],
+  'retenue-prise-pour-pause': ["...(pz ? [] : ['vinted-pause', 'pause']), 'onglet',", "'onglet',"],
+  'arretee-par-pause-reste': ["pret = !(await pauseVinted());   // <favoris", "pret = false;   // <favoris"],
+  'favoris-coupent-l-article': ["  if (republieMaintenant()) return false;", "  if (false) return false;"],
   'arret-pas-net': ["return debut <= at;", "return false;"],
   'arret-perd-le-job': ["if (n) plancher = 30000;\n          if (!seul) break;", "for (const k of Object.keys(await chrome.storage.local.get('x'))) void k; await modifierAttente((cur) => { for (const k of Object.keys(cur)) delete cur[k]; }); break;"],
 };
-const CIBLES = { 'interrompue-arrete': 'avant Vinted · photo', 'session-jamais': 'expirée · photo', 'brouillon-aveugle': 'perdue · brouillon', 'verrou-reste': 'tué avant Vinted · mise', 'de-cote-arrete': 'P1', 'prevue-pour-toujours': 'Q1', 'refus-en-ligne-sans-fin': 'P3', 'arret-pas-net': 'R1', 'arret-perd-le-job': 'arrêter » · attente', 'photos-refaites': 'avant Vinted · photo' };
+const CIBLES = { 'retenue-prise-pour-pause': 'F2', 'arretee-par-pause-reste': 'F3', 'favoris-coupent-l-article': 'F4', 'interrompue-arrete': 'avant Vinted · photo', 'session-jamais': 'expirée · photo', 'brouillon-aveugle': 'perdue · brouillon', 'verrou-reste': 'tué avant Vinted · mise', 'de-cote-arrete': 'P1', 'prevue-pour-toujours': 'Q1', 'refus-en-ligne-sans-fin': 'P3', 'arret-pas-net': 'R1', 'arret-perd-le-job': 'arrêter » · attente', 'photos-refaites': 'avant Vinted · photo' };
 if (process.argv.includes('--prouve')) {
   let rates = 0; const src = fs.readFileSync(BG0, 'utf8');
   for (const [m, [a, b]] of Object.entries(MUTATIONS)) {   // chaque mutation : seulement les cas qui la jugent (`CIBLES`)
@@ -179,6 +182,18 @@ const COUPS = {
     await derouler(m, { minutes: 420 }); const r = verdict(m, { deCote: ['9103'] }), p = m.store.vrmAtelierRepub.paires['9103'] || {}; dit(r.ok && p.etape === 'arret' && p.deCote === true && m.v.anciennes['9103'] === 'en-ligne', `${nom} : mis de côté, resté en ligne, les 9 autres finis`, r.pb + JSON.stringify(p)); });
   await cas('P2 trois refus de suite', async (nom) => { const m = monde(); m.coup = (t) => (t === 'brouillon' ? { status: 400, body: { errors: [{ field: 'title', value: 'non' }] } } : undefined); await derouler(m, { minutes: 420 }); const a = m.store.vrmAtelierRepub; dit(a.etat === 'arretee' && m.pas.filter((p) => p.t === 'brouillon').length === 3 && IDS.every((i) => m.v.anciennes[i] === 'en-ligne'), `${nom} : la série s’arrête, rien de supprimé`, a.etat + m.pas.filter((p) => p.t === 'brouillon').length); });
   await cas('P3 mises en ligne refusées', async (nom) => { const m = monde(); m.coup = (t) => (t === 'mise-en-ligne' ? { status: 422, body: { code: 99, message: 'non' } } : undefined); await derouler(m, { minutes: 420 }); const a = m.store.vrmAtelierRepub, hors = IDS.filter((i) => enLigne(m, i) === 0); dit(a.etat === 'arretee' && hors.length <= 3 && !m.pire && m.pas.filter((p) => p.t === 'suppression').length <= 3, `${nom} : aucune annonce de plus n’est retirée après le premier refus, puis la série s’arrête`, a.etat + ' ' + hors.join()); });
+  // <favoris-et-republier-regle> 2 janv. (Julien : 11 articles, 0 republié) : SES favoris automatiques tournent PENDANT la série. VRM leur réservait Vinted
+  //    et prenait sa propre retenue pour une pause de Vinted : « vinted-pause », série arrêtée à 0 sur 11.
+  const favActifs = (m) => { const t = Date.now() + m.dec; m.store.vrmFavorisCarte = { v: 1, uid: UID, dom: 'www.vinted.fr', actif: true, debut: t - 60000, majAt: t, total: 20, sel: [], items: [], attente: null, prochain: t + 30000, enCours: null, fin: null }; };
+  await cas('F1 favoris automatiques allumés pendant toute la série', async (nom) => { const m = monde(); await derouler(m, { minutes: 420, geste: (f, mm) => { f.ctx.tickFavorisCarte = async () => {}; favActifs(mm); } }); const r = verdict(m); dit(r.ok, `${nom} : 10 articles en ligne, la série ne s’arrête pas`, r.pb); });
+  await cas('F2 un favori en vol au milieu d’un article', async (nom) => { const m = monde(); let n = 0;
+    await derouler(m, { minutes: 420, geste: (f, mm, t) => { m.coup = (e) => { if (e === 'photo' && ++n === 8) { vm.runInContext("globalThis.__b = { jeton: 'x', debut: Date.now(), ok: Date.now() }; _bailsFavori.add(__b)", f.ctx); mm.finBail = t + 3; } return undefined; }; if (mm.finBail && t >= mm.finBail) { vm.runInContext('_bailsFavori.clear()', f.ctx); mm.finBail = 0; mm.coupe = true; } } });
+    const r = verdict(m); dit(m.coupe && r.ok, `${nom} : l’article attend son tour et la série finit`, r.pb); });
+  await cas('F3 série déjà arrêtée par ce défaut (0 sur 10)', async (nom) => { const m = monde(); const a = m.store.vrmAtelierRepub, t = Date.now(); Object.assign(a, { etat: 'arretee', finLe: t - 60000, arret: { id: IDS[0], code: 'vinted-pause', raison: '' }, paires: { [IDS[0]]: { etape: 'arret', at: t - 60000, code: 'vinted-pause', derniere: 'coffre' } } });
+    m.encore = () => Date.now() + m.dec < t + 5 * 60000; await derouler(m, { minutes: 420 }); const r = verdict(m); dit(r.ok, `${nom} : elle repart seule et finit`, r.pb); });
+  await cas('F4 le favori suivant attend l’article en main', async (nom) => { const m = monde(); const f = fond(m); await wait(5); favActifs(m); m.store.vrmFavorisCarte.prochain = 1;
+    const sas = await vm.runInContext('sasFavorisActif()', f.ctx), pendant = await vm.runInContext('avecTemoinRepub(async () => { const s = await sasFavorisActif(); await tickFavorisCarte(); return s; })', f.ctx), st = m.store.vrmFavorisCarte;
+    dit(sas === true && pendant === false && st.apresRepub > 0 && st.actif === true && !st.attente && m.pas.length === 0, `${nom} : rien ne part des favoris, l’article garde Vinted, et c’est dit`, JSON.stringify([sas, pendant, st.apresRepub, st.attente, m.pas.length])); });
   // « TOUT ARRÊTER » pendant chaque étape : la requête en vol finit, plus AUCUNE autre ; puis « Reprendre » ⇒ la série finit.
   for (const e of [...ETAPES, 'attente']) await cas(`R1 « Tout arrêter » · ${e}`, async (nom) => {
     const m = monde(); let f0 = null, apres = -1, repris = false, zero = null;

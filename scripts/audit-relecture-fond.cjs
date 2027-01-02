@@ -30,13 +30,17 @@ const MUTATIONS = {
   // l'heure suivante n'est plus respectée
   heure: [[`  if (Number(e0.prochain) > t && source !== 'forcer') return { saute: 'pas-encore' };\n  if (_moissonEnCours)`, `  if (_moissonEnCours)`]],
   // le budget de lecture n'est plus demandé
-  budget: [[`  const L = await gardeLecture(uid, { domain: domaine }, 'enligne');\n  if (L) {`, `  const L = null;\n  if (L) {`]],
+  budget: [[`  const L = await gardeLecture(uid, { domain: domaine }, 'dressing');\n  if (L) {`, `  const L = null;\n  if (L) {`]],
   // l'heure suivante vit en variable de module (perdue au redémarrage du fond)
   module: [[`  const etat = await lireRelectureFond(); if (!etat) return { saute: 'stockage' };\n  const e0 = etat.s[cle] || {};\n  const t = Date.now();`, `  const etat = { s: {} };\n  const e0 = etat.s[cle] || {};\n  const t = Date.now();`]],
   // la pause n'est plus regardée avant de lire
   pause: [[`  const g = await gardeRelectureDressing(uid, domaine);\n  if (g) {`, `  const g = null;\n  if (g) {`]],
   // les nouvelles annonces ne sont plus annoncées
   nouvelles: [[`  if (neufs && neufs.length) await annoncerNouvelles('vinted', uid, neufs, domaine, tab.id);`, ``]],
+  // (2 janv.) « Tout arrêter » fige de nouveau ses annonces
+  arret: [[` && classe !== 'dressing' && (await arretNetDepuis()) > 0`, ` && (await arretNetDepuis()) > 0`]],
+  // (2 janv.) « relit en ce moment » dit alors que rien ne part
+  promesse: [[`  if (g) return { code: String(g.code || 'refus') };\n  const recent`, `  if (g) return true;\n  const recent`]],
   // deux comptes relus au même réveil
   uncompte: [[`    if (r && r.lu) break;   // une relecture par réveil`, `    if (false) break;   // une relecture par réveil`]],
 };
@@ -267,6 +271,22 @@ const etatRel = (f) => (f.store.vrmRelectureFond || { s: {}, g: {} });
     dit(((f.store.vrmLectures || {})['lbc:aaaa-bbbb-cccc'] || []).length === 1, 'une lecture du budget du compte Leboncoin');
     await f.ctx.relectureFondTick('alarme');
     dit(ouverts === 1, 'au plus une fois par heure', String(ouverts));
+  });
+
+  console.log('\n10. (2 janv.) « Mis à jour il y a 45 h » : rien ne fige ses annonces, et le panneau ne promet que ce qui part');
+  await essaie('tout arrêter', async () => {
+    const t = Date.now(), f = monter({ etat: { liste: ANCIENS }, store: { vrmMinuteries: Object.fromEntries(PERIODES.map((k) => [k, t])), vrmToutArrete: { on: true, at: t - 45 * 3600e3 } } });
+    await reveil(f);
+    dit(pagesDressing(f) === 2 && idsRanges(f).length === 60, '« Tout arrêter » posé il y a 45 h : le dressing est quand même relu et rangé', `${pagesDressing(f)} pages, ${idsRanges(f).length} rangées, ${JSON.stringify(etatRel(f).s)}`);
+    dit((await f.ctx.arretNetDepuis()) > 0, '  et l’arrêt des gestes reste posé');
+  });
+  await essaie('panneau sur vinted.com', async () => {
+    const f = monter({ etat: { liste: ANCIENS }, onglets: [{ id: 7, url: 'https://www.vinted.fr/', status: 'complete' }, { id: 8, url: 'https://www.vinted.com/member/222', status: 'complete' }] });
+    const uidDe = (d) => (/vinted\.com/.test(String(d || '')) ? '222' : UID); f.ctx.activeUidForDomain = async (d) => uidDe(d); f.ctx.compteConnecte = async (d) => uidDe(d); f.ctx.activeAccountId = async (d) => uidDe(d);
+    const s8 = { tab: { id: 8, url: 'https://www.vinted.com/member/222' }, frameId: 0 }, r = await f.ctx.relireDepuisPanneau(s8, '222'); await attendre(600);
+    dit(r === true && idsRanges(f, '222').length === 60 && ligne(f).capturedAt === VIEUX, 'panneau ouvert sur vinted.com : CE compte est relu (222), pas celui de vinted.fr', JSON.stringify({ r, com: idsRanges(f, '222').length, e: etatRel(f).s }));
+    f.store.vrmRelectureFond.s['vinted:222'].essai = 0; f.store.vrmPauseVinted = { jusqua: Date.now() + 30 * 60000, statut: 429, depuis: Date.now() }; const n = pagesDressing(f), r2 = await f.ctx.relireDepuisPanneau(s8, '222'); await attendre(200);
+    dit(r2 && r2.code === 'vinted-pause' && pagesDressing(f) === n, 'Vinted a demandé une pause : rien ne part, et le panneau reçoit la raison au lieu de « relit en ce moment »', JSON.stringify(r2));
   });
 
   console.log('\n9. L’app : la règle qui dit « relu » et « pourquoi pas » (src/etatExtension/relecture.js)');
