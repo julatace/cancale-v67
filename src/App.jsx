@@ -13815,7 +13815,9 @@ function sessExtAttendSonGeste() { return !!(__sessExtErreur && SESS_EXT_GESTES[
 function texteGesteSessExt() { return sessExtAttendSonGeste() ? tr(SESS_EXT_GESTES[__sessExtErreur.erreur]) : ''; }
 function voieConnexionExt() {
   const ancienne = extSait('liaison') !== 'ok';
-  if (ancienne && !connexionParLaPage()) return 'retard';
+  // (2 janv. 2027) Depuis le 29 déc. (`SESSION_PAR_LA_PAGE = false`, plus bas) VRM n'envoie plus RIEN à une extension d'avant la
+  // 5.171 : « je la connecte d'ici, sans rien à taper » serait une promesse jamais tenue. La mise à jour, ou son mot de passe.
+  if (ancienne && (!SESSION_PAR_LA_PAGE || !connexionParLaPage())) return 'retard';
   if (sessExtAttendSonGeste()) return 'compte';
   if (__sessExtErreur) return 'serveur';
   return ancienne ? 'page' : 'app';
