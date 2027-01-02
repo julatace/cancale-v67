@@ -18,3 +18,18 @@ Julien : « dès que ça s'allume, hop, ça reprend » · « pause de discrétio
 **Contrôles** : `audit-favoris-direct` (`--prouve`), `audit-serie-tient` F5, bancs `ext-favoris-direct`, `ext-pilule`, `favoris-envoi-auto`. `ext-repub-une-voix` a 2 rouges qui existaient avant.
 
 **Reste** : le numéro de version de l'extension et ses zips (au chantier qui publie).
+
+## « Ça nous demande de choisir des questions, mais ça envoie pas ces questions-là, ça envoie des questions en anglais »
+**Cause, rejouée sur le code d'avant** (compte ouvert sur vinted.com) : trois messages gardés dans « Tes 30 messages », et il part « Hi …, an offer just for you: €45 ».
+L'envoi tirait bien l'un des siens, puis un dernier pas le reconnaissait comme « un texte de VRM » et le remplaçait par un autre, tiré ailleurs, dans la langue du site (.com ⇒ anglais).
+« Mes modèles » et le texte choisi à la main étaient remplacés aussi quand ils venaient de la liste.
+
+- **Ce qu'il a choisi part mot pour mot** (`favoriChoisi`, `<favori-choisi>` dans background.js), à la main comme en automatique : sa liste, ses modèles, son message enregistré, le texte tapé. Ni remplacé, ni traduit.
+- **La liste montrée est celle qui part** (`fnLotMontre`, src/favorisNaturels.js) : tant qu'il n'a rien touché, panneau et app montrent les 30 messages naturels du 30 déc. (les anciens, jugés « IA », n'étaient plus envoyés mais encore affichés).
+- Deux exceptions voulues : liste jamais touchée **et** pays de l'acheteur lu différent ⇒ sa langue (réglage « dans la langue de l'acheteur ») ; un ancien défaut anglais pré-rempli ⇒ français.
+- Reste : sur la page de la *demande* (le message part avant l'offre), si tous ses textes annoncent l'offre, VRM prend un texte sans offre (décision du 4 déc., inchangée).
+
+## Éteindre arrête tout de suite (`<auto-eteint-regle>`)
+Son toucher est rangé avant la réponse de VRM ; l'envoi en cours le relit avant la demande, l'offre et le message, et s'arrête là. Voile et onglet de travail rendus aussitôt, sauf si une republication ou une autre action s'en sert.
+Une offre déjà faite : son message attend le rallumage (jamais parti par une série à la main). Rallumer lève l'arrêt de l'onglet.
+Preuve : `audit-favoris-direct` D8 et D9, rouges sur le code d'avant, 14 mutations.

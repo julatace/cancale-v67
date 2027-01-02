@@ -10,6 +10,9 @@
 //   D5 les mots : ouverture ≠ frein de Vinted ; jamais « discrétion »
 //   D6 un article en main : le favori automatique attend, c'est dit ; puis part
 //   D7 depuis VRM : `favorisRelire` / le geste distant `relire` préviennent le pilote
+//   D8 « ça nous demande de choisir des questions, mais ça n'envoie pas ces questions-là, ça envoie des questions en anglais » : le message
+//      parti (POST …/replies) EST l'un de ceux qu'il a choisis ou que VRM lui montre, mot pour mot, en automatique et à la main
+//   D9 il éteint pendant un envoi : plus aucune écriture chez Vinted, le voile et l'onglet rendus aussitôt ; une republication garde tout
 //   `--racine=<arbre>` : le code d'avant ⇒ rouge. `--prouve` : chaque règle réaffaiblie ⇒ rouge.
 'use strict';
 const fs = require('fs'), path = require('path'), os = require('os'), cp = require('child_process'), vm = require('vm'), { pathToFileURL } = require('url');
@@ -28,6 +31,11 @@ const MUTATIONS = {
   'envoye-tu': [B, "await noterEtapeDirect(uid, envoye ? 'envoye' : 'passe', tr);", ''],
   'pendant-un-article': [B, "if (republieMaintenant()) { st.prochain = maintenant + 5000;", "if (false) { st.prochain = maintenant + 5000;"],
   'rebours-tu': [P, "if (j) return Object.assign(base, suite, { k: 'attend', at: j,", "if (false) return Object.assign(base, suite, { k: 'attend', at: j,"],
+  'choisi-remplace': [B, 'await favoriChoisi({ uid, r, avecIa, pays, acc: x.acc })', 'false'],
+  'montre-autre-chose': [B, "if (!lot || lot.defaut !== true || (lot.langue && lot.langue !== 'fr')) return lot;", 'return lot;'],
+  'eteint-ignore': [B, 'return Number(m && m[String(uid)]) > _autoEnVolDebut - 60000;', 'return false;'],
+  'voile-garde': [B, "sansRejet(fermerTravailApresArret(), 'autoeteint'); return true;", 'return true;'],
+  'voile-pris-a-la-repub': [B, "if ((at && at.etat === 'cours') || (a && a.actif === true && actionVivante(a)) || (c && c.actif)) return false;", ''],
   'ouverture-dite-frein': [A, "ouverture: 'fz_r_ouverture'", "ouverture: 'fz_r_prudence'"],
 };
 if (process.argv.includes('--prouve')) {
@@ -66,6 +74,7 @@ async function serveur() {
       else if (c.action === 'reprendre') r = F.reprendreFile(d, { owner: OWNER, maintenant: now });
       else return { status: 200, body: { ok: true, uid: UID } };
       if (r.data) d = r.data;
+      if (s.ia && r.valeur && r.valeur.travail) r.valeur.travail.messageIa = r.valeur.travail.sansIa !== true;   // 19,99 € : comme api/_lib/favoris.js
       const comp = ['suivant', 'consommer', 'verifier'].includes(c.action), v = comp ? r.valeur.vue : r.valeur;
       return { status: 200, body: Object.assign({ ok: true, uid: UID, serveur: now }, comp ? r.valeur : { vue: r.valeur }, v && v.jobs ? { carte: carte(v) } : {}) };
     } catch (e) { return { status: e.status || 503, body: { message: String(e.message) } }; }
@@ -83,20 +92,21 @@ function vinted(req) {
   return { status: 404, body: {} };
 }
 const sender = { tab: { id: 7, url: 'https://www.vinted.fr/inbox' } };
-async function monde({ offre = null, mini = {}, lancer = null, etat = {}, store = {} } = {}) {
+async function monde({ dom = 'www.vinted.fr', lignes = {}, vt = vinted, offre = null, mini = {}, lancer = null, etat = {}, store = {} } = {}) {
   const sv = await serveur(); sv.offre = offre; if (lancer) sv.lancer(lancer);
   const st = lancer ? { vrmFavorisCarte: Object.assign({ v: 1, uid: UID, dom: 'www.vinted.fr', actif: true, debut: Date.now(), total: lancer.length, sel: lancer, items: [], attente: null, prochain: null, fin: null, premierFait: false }, etat) } : {};
-  const f = faireFond({ src: BG, connecte: UID, comptes: [{ vinted_user_id: UID, domain: 'www.vinted.fr', access_token: 'jeton' }], store: Object.assign({ __commeBleamDefaut: true }, st, store),
-    lignes: { main: { vinted_annonce_numeros: Object.fromEntries([0, 1, 2, 3, 4, 5, 6].map((i) => [String(9000 + i), Object.assign({ numero: String(40 + i) }, mini[i] ? { min: String(mini[i]) } : {})])) } }, vrm: sv.vrm, vinted });
+  const f = faireFond({ src: BG, connecte: UID, comptes: [{ vinted_user_id: UID, domain: dom, access_token: 'jeton' }], store: Object.assign({ __commeBleamDefaut: true }, st, store),
+    lignes: { main: { vinted_annonce_numeros: Object.fromEntries([0, 1, 2, 3, 4, 5, 6].map((i) => [String(9000 + i), Object.assign({ numero: String(40 + i) }, mini[i] ? { min: String(mini[i]) } : {})])) }, ...lignes }, vrm: sv.vrm, vinted: vt });
   f.ctx.notifierApp = async () => {};
   return { f, sv, st: () => f.store.vrmFavorisCarte || {} };
 }
 
 const nul = (o) => { if (!o || typeof o !== 'object') return; for (const k of Object.keys(o)) { if (/^prochain/.test(k) && typeof o[k] === 'number') o[k] = 0; else nul(o[k]); } };
 // L'automatique : SON réglage chez VRM (`allume`), deux favoris automatiques en file ; `auto` (le tour du serveur) dit « à réserver ».
-async function mondeAuto({ allume = true, store = {} } = {}) {
-  const w = await monde({ offre: { mode: 'pct', valeur: 10, arrondi: false }, store: Object.assign({ vrmPiloteFavoris: { prochain: Date.now() + 4 * MIN, dernier: { uid: UID, etat: 'eteint', at: Date.now() - MIN }, relu: { [UID]: { actif: false, at: Date.now() - MIN } } } }, store) });
-  const sv = w.sv; sv.auto = { actif: allume };
+async function mondeAuto({ allume = true, store = {}, message = '', ia = false, ...plus } = {}) {
+  const w = await monde({ ...plus, offre: { mode: 'pct', valeur: 10, arrondi: false }, store: Object.assign({ vrmPiloteFavoris: { prochain: Date.now() + 4 * MIN, dernier: { uid: UID, etat: 'eteint', at: Date.now() - MIN }, relu: { [UID]: { actif: false, at: Date.now() - MIN } } } }, store) });
+  const sv = w.sv; sv.auto = { actif: allume }; if (message) sv.message = message;
+  sv.ia = ia;
   sv.lancer(['n0', 'n1']); const g = sv.d().groupes[OWNER]; g.auto = { reglages: (await imp('src/favorisAuto.js')).validerAutoFavoris({ actif: true }), allumeLe: Date.now() - 864e5, journal: [] }; g.jobs.forEach((j) => { Object.assign(j, { lot: 'auto', auto: true, le: new Date(Date.now() - 3600000).toISOString() }); });
   const C = w.f.ctx, vrai = C.apiFavorisCarte, quoi = []; w.quoi = quoi;
   const vueAuto = () => ({ reglages: { ...(sv.regles || {}), actif: sv.auto.actif }, aVenir: g.jobs.filter((j) => j.etat === 'attente').length, suivant: (() => { const j = sv.d().groupes[OWNER].jobs.find((x) => x.etat === 'attente'); return j ? { n: j.notificationId, nom: 'membre_' + j.notificationId.slice(1), itemId: j.itemId } : null; })() });
@@ -187,6 +197,60 @@ function panneau() {
     const AD = lire('src/aDistance.js'), PF = lire('src/favorisPilote/PiloteFavoris.jsx');
     dit(n === 1 && r && r.etat === 'fait', 'D7a le geste « relire » venu de VRM prévient le pilote', { r, n });
     dit(/relire/.test(AD) && /prevenirExtension\(pour\)/.test(PF) && !/eva\.conf/.test(PF), 'D7b VRM prévient l’extension dès que c’est rangé, sans question');
+  });
+  // Allumé : la marque de SON toucher ; sur un code d'avant elle (`--racine`), l'état qu'il donnait : allumé, intervalle passé.
+  const allumer = (w) => (V(w, "typeof pilotePrevenu === 'function'") ? V(w, 'pilotePrevenu')(UID, true) : w.f.ctx.chrome.storage.local.set({ vrmPiloteFavoris: { prochain: 1, relu: { [UID]: { actif: true, at: Date.now() } } } }));
+  const parti = (w) => { const l = w.f.j.vinted.filter((v) => v.methode === 'POST' && /\/replies$/.test(v.chemin)); if (!l.length) return ''; const c = typeof l[l.length - 1].corps === 'string' ? JSON.parse(l[l.length - 1].corps) : l[l.length - 1].corps; return String((c.reply && c.reply.body) || ''); };
+  const rendu = (t) => String(t).replace(/\{pseudo\}/g, 'membre_0').replace(/\{prix(?:_offre)?\}/g, '45 €').replace(/\{article\}/g, 'Baskets 36');
+  const reglages = (x) => ({ ['vrm_favoris_reglages_' + UID]: Object.assign({ version: 1, message: 'x', offreMode: 'pct', offreValeur: 10, style: { adresse: 'tu', ton: 'simple' } }, x) });
+  const pays = (p) => (req) => { const r = vinted(req); const c = r.body && r.body.conversation; if (c && c.opposite_user) c.opposite_user.country_code = p; return r; };
+  const EN = /\b(?:hi|hello|you|your|thanks|would|offer)\b/i;
+  await essai('D8', async () => {
+    const montre = async (w) => { w.f.ctx.ongletCarte = () => ({ id: 7, url: 'https://www.vinted.com/inbox' }); w.f.ctx.compteConnecte = async () => UID; const r = await w.f.ctx.favorisLotCarte({ quoi: 'lire' }, sender); return r && r.lot ? r.lot.textes : []; };
+    const essais = async (n, o, liste) => { const mauvais = []; let nb = 0; for (let i = 0; i < n; i++) { const w = await mondeAuto(Object.assign({ dom: 'www.vinted.com' }, o)), L = liste || await montre(w), t = (await allumer(w), await w.tour()), p = parti(w); nb = L.length; if (!L.map(rendu).includes(p)) mauvais.push({ etat: t && t.etat, r: t && t.raison, p }); } return { mauvais, nb }; };
+    const a = await essais(5, { ia: true, lignes: reglages() });
+    dit(a.nb === 30 && !a.mauvais.length, 'D8a « Tes 30 messages », rien touché, compte ouvert sur vinted.com : le message parti est l’un des 30 montrés, mot pour mot', a);
+    const w0 = await mondeAuto({ ia: true, lignes: reglages() }), choisis = (await montre(w0)).slice(3, 6), lot = { ['vrm_favoris_lot_' + UID]: { v: 1, ia: 'ecrit', lot: { at: 1, offre: true, style: { adresse: 'tu', ton: 'simple' }, textes: choisis, ia: 'ecrit' } } };
+    const b = await essais(5, { ia: true, lignes: Object.assign({}, reglages(), lot) }, choisis);
+    dit(choisis.length === 3 && !b.mauvais.length, 'D8b il en a gardé 3 : seuls ces 3-là partent', b);
+    const c = await essais(3, { ia: true, lignes: Object.assign({}, reglages(), lot), vt: pays('IT') }, choisis);
+    dit(!c.mauvais.length, 'D8c … même à un acheteur italien : ce qu’il a choisi n’est ni traduit ni remplacé', c);
+    const g = await mondeAuto({ ia: true, lignes: reglages(), vt: pays('IT') }); await allumer(g); await g.tour(); const pg = parti(g);
+    dit(/\b(?:ciao|ehi|grazie|ti|per)\b/i.test(pg), 'D8d rien touché et acheteur italien LU : en italien, comme son réglage « dans la langue de l’acheteur »', pg);
+    const D = V(w0, 'GARDES_APP').defautsFavorisSansOffre, moi = 'Coucou {pseudo}, mon texte à moi à {prix}.', fr = D(UID, 'fr', 3)[0], en = D(UID, 'en', 3)[0];
+    const e = await essais(3, { message: moi }, [moi]), f = await essais(3, { message: fr }, [fr]); dit(!e.mauvais.length && !f.mauvais.length, 'D8e « Mon message » enregistré (le sien, ou un texte de VRM qu’il a gardé) : mot pour mot', { e: e.mauvais[0], f: f.mauvais[0], fr });
+    const h = await mondeAuto({ dom: 'www.vinted.com', message: en }); await allumer(h); await h.tour(); const ph = parti(h); dit(ph && !EN.test(ph), 'D8f un texte pré-rempli en anglais par l’ancien défaut ne part plus en anglais', { en, ph });
+    const mod = { vrm_reglages_auto: { v: 1, cles: { vinted_bleam: { v: 1, comptes: { [UID]: { favMessages: { v: 1, un: [{ id: 'v1', texte: choisis[0] }, { id: 'v2', texte: moi }] } } } } } } };
+    const k = await essais(3, { lignes: mod }, [choisis[0], moi]); dit(!k.mauvais.length, 'D8g « Mes modèles » : l’un des siens, mot pour mot', k);
+    for (const [nom, texte] of [['un texte pris dans la liste', choisis[1]], ['un texte tapé', 'Hello {pseudo}, dispo ce soir ?']]) {
+      const w = await monde({ dom: 'www.vinted.com', offre: { mode: 'pct', valeur: 10, arrondi: false }, lancer: ['n0'], lignes: reglages() }); w.sv.ia = true;
+      const s2 = await w.f.ctx.apiFavorisCarte(UID, 'suivant'), x = await w.f.ctx.executerPourAppCoeur({ uid: UID, method: 'POST', endpoint: '/vrm/favoris', body: s2.json.travail, __carte: true, __manuel: true, __premier: true, __texte: texte });
+      dit(parti(w) === rendu(texte), `D8h à la main, ${nom} : mot pour mot`, { p: parti(w), x: x && x.data }); }
+    const wm = await monde({ dom: 'www.vinted.com', offre: { mode: 'pct', valeur: 10, arrondi: false }, lancer: ['n0'], lignes: Object.assign({}, reglages(), lot) }); wm.sv.ia = true;
+    const sm = await wm.f.ctx.apiFavorisCarte(UID, 'suivant'); await wm.f.ctx.executerPourAppCoeur({ uid: UID, method: 'POST', endpoint: '/vrm/favoris', body: sm.json.travail, __carte: true, __manuel: true, __premier: true });
+    dit(choisis.map(rendu).includes(parti(wm)), 'D8i à la main sans rien retaper : l’un des 3 qu’il a gardés', parti(wm));
+  });
+  await essai('D9', async () => {
+    const ecrits = (w, x) => w.f.j.vinted.filter((v) => v.methode === 'POST' && x.test(v.chemin)).length;
+    const scene = async (quand, avant) => {
+      const w = await mondeAuto(), C = w.f.ctx; C.ongletCarte = () => ({ id: 7 }); C.compteConnecte = async () => UID;
+      let libere = 0, ferme = 0; C.libererVoileTravail = async () => { libere++; }; const f0 = C.fermerTravailApresArret; C.fermerTravailApresArret = () => { ferme++; return f0(); };
+      await C.chrome.storage.local.set({ vrmOngletTravail: { tabId: 55, uid: UID, maj: Date.now() } }); if (avant) await avant(w);
+      let rep = null, aTemps = null; const set = C.chrome.storage.local.set;
+      // VRM met du temps à répondre : rien ne doit attendre sa réponse.
+      const api = C.apiFavorisCarte; C.apiFavorisCarte = async (u, q, c) => { if (q === 'auto_regler') { await wait(60); } return api(u, q, c); };
+      C.chrome.storage.local.set = function (o, ...r) { const x = set.call(this, o, ...r); if (!rep && o && o.vrmFavorisEtape && o.vrmFavorisEtape.nom === quand) { rep = C.favorisAutoCarte({ actif: false }, sender); } return x; };
+      const pf = C.pauseFavori; C.pauseFavori = async (...a) => { await wait(15); return pf(...a); };
+      await allumer(w); const t = await w.tour(); const r = rep ? await rep : null; await wait(30);
+      return { w, t, r, libere, ferme, offres: ecrits(w, /\/offers$/), messages: ecrits(w, /\/replies$/), travail: w.f.store.vrmOngletTravail };
+    };
+    const a = await scene('conversation'); dit(a.r && a.r.ok && a.r.actif === false && a.offres === 0 && a.messages === 0, 'D9a éteint pendant que la conversation s’ouvre : ni offre ni message', { o: a.offres, m: a.messages, t: a.t, r: a.r });
+    dit(a.ferme === 1 && a.libere >= 1, 'D9b … le voile part et l’onglet de travail est rendu', { f: a.ferme, l: a.libere });
+    const b = await scene('offre'); dit(b.r && b.r.ok && b.messages === 0, 'D9c éteint pendant l’offre : le message ne part pas', { o: b.offres, m: b.messages, t: b.t });
+    const c = await scene('conversation', async (w) => { const k = V(w, 'ATELIER_CLE'); await w.f.ctx.chrome.storage.local.set({ [k]: { v: 1, etat: 'cours', uid: UID, liste: [] } }); });
+    const at = c.w.f.store[V(c.w, 'ATELIER_CLE')]; dit(c.messages === 0 && c.ferme === 0 && c.libere === 0 && at && at.etat === 'cours', 'D9d une republication en cours garde sa série, son voile et son onglet', { f: c.ferme, l: c.libere, at: at && at.etat });
+    const w = await mondeAuto(); await w.f.ctx.chrome.storage.local.set({ vrmOngletTravail: { tabId: null, uid: UID, arretParLui: Date.now(), maj: Date.now() } }); await allumer(w); await wait(20);
+    dit(!(Number(w.f.store.vrmOngletTravail.arretParLui) > 0), 'D9e rallumé : l’onglet de travail peut se rouvrir tout de suite', w.f.store.vrmOngletTravail);
   });
   console.log(`${ko ? '❌' : '✅'} audit-favoris-direct : ${ok} vert(s), ${ko} rouge(s)`); process.exit(ko ? 1 : 0);
 })();
