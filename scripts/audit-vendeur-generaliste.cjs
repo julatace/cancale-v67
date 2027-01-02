@@ -33,6 +33,8 @@ const { sourceApp } = require('./_source-app.cjs');
 
 // Les textes de chaussure PERMIS hors garde « sneakers » (fichier, motif, raison).
 const PERMIS = [
+  // (2 janv. 2027) Une liste de mots VIDES (« taille », « pointure », « prix »…) que la recherche de catégorie ignore : jamais affichée.
+  ['src/publier/categorieSeule.js', /^const VIDES = new Set\('/, 'mots ignorés par la recherche de catégorie, jamais à l’écran', true],
   // (24 déc., publier-masse) « Mes modèles d'annonce » : une famille par sorte d'article (chaussures, vêtements, sacs, accessoires) —
   // « Chaussures » est UNE famille parmi d'autres, et son exemple inventé est une chaussure.
   ['src/i18n/langues/fr/masse.js', /^"pmasse\.mod\.f\.chaussures":/, 'la famille « Chaussures » parmi vêtements, sacs, accessoires (Mes modèles d’annonce)', true],

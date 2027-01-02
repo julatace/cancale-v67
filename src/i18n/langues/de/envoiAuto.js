@@ -2,7 +2,7 @@
 export default {
   "eva.titre": "Automatischer Versand",
   "eva.eteint": "Aus",
-  "eva.eteintAide": "Schreibt neuen Favoriten allein, mit deiner Nachricht",
+  "eva.eteintAide": "Schreibt allein, mit deiner Nachricht",
   "eva.lecture": "Konto wird gelesen…",
   "eva.passu": "Einstellung nicht gelesen: erneut versuchen.",
   "eva.regle": "Deine Nachricht geht an neue Favoriten: höchstens {h} pro Stunde, {j} pro Tag",
