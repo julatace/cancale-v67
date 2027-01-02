@@ -463,7 +463,7 @@ sans la fonction.
 ---
 
 ## 9. État actuel et décisions récentes
-- **2 janv. · Extension 5.828.0** : Statistiques = le seul compte de l'onglet (compta = tous), TOUTES les cases même vides, catégorie jamais demandée, achat relié et sa facture, favoris automatiques et série en direct, « Relancer » seulement si VRM n'a rien répondu · `2027-01-02-journee.md` · geste : installer, ouvrir l'app une fois.
+- **2 janv. · Extension 5.828.0** : chiffres du seul compte de l'onglet (compta = tous), toutes les cases, catégorie jamais demandée, achat relié, favoris et série INDÉPENDANTS (l'un ne coupe plus l'autre), **tableau de bord en haut d'Annonces et Favoris** (cause + « Reprendre »), la VRAIE cause dite et un plan B (`audit-cause-vraie`, `audit-tous-les-cas`) · `2027-01-02-journee.md` · suite : titre/catégorie trouvés par Vinted (`claude/v27-suggestions-vinted`) · geste : installer, ouvrir l'app une fois.
 - **2 janv. · L'écran ne bouge plus au chargement**, conversation iPhone, tous les boutons (`tour-feuilles`, `conversation-clavier`) · `historique-interface-stock.md`, fin · geste : aucun.
 - **1er janv. · Favoris : « Envoi automatique » s'allume depuis l'app, avec son suivi** ; un compte choisi sous un site est de CE site · `2027-01-01-favoris-envoi-auto.md`.
 - **1er janv. · Ventes** : « Terminées » compte au jour de l'argent REÇU (jour pas lu ⇒ « sans date ») ; « Retours et litiges » = une liste par avancement ; « En ligne » sans les annonces en vérification · `historique-interface-stock.md`, fin.
