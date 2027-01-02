@@ -24357,14 +24357,15 @@ function SourceAgir({ comptesVinted }) {
     return () => { mort = true; clearInterval(t); window.removeEventListener('vrm:ebay-comptes', f); };
   }, []);
   useEffect(() => {
-    let mort = false, enVol = false;
+    let mort = false, enVol = false, encore = false;
     const lire = async () => {
-      if (enVol) return; enVol = true;
+      // (2 janv. 2027) Un signal arrivé PENDANT une lecture n'est plus perdu (« fini » restait « en cours » jusqu'à 45 s) : relu une fois après.
+      if (enVol) { encore = true; return; } enVol = true;
       try {
         const p = await lirePresencesAgir(depAgir()).catch(() => null);
         if (!mort && Array.isArray(p)) presencesA.current = Date.now();   // (v25-direct) l'heure de la dernière liste LUE : « hors ligne » ne se dit que sur elle
         if (!mort) setPresences((x) => (p === null && Array.isArray(x) ? x : p));   // une relecture ratée ne fait pas oublier
-      } finally { enVol = false; }
+      } finally { enVol = false; if (encore && !mort) { encore = false; lire(); } }
     };
     const lireApp = async () => {
       let q = null; try { q = (await import('./connexions/connexions.js')).requeteConnexions((AUTH.user && AUTH.user.id) || ''); } catch (_) { q = null; }

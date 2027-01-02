@@ -572,7 +572,7 @@
     const delai = setTimeout(() => finir(null), GESTE_MAX);
     try { chrome.runtime.sendMessage(Object.assign({ from: 'vrm-badge' }, M), (r) => { void chrome.runtime.lastError; finir(r || null); }); } catch (_) { finir(null); }
   }
-  const CSS_TB = '.tb{margin:12px 16px;border:1px solid var(--n-trait,#2A2A2F);border-radius:12px;container-type:inline-size;background:var(--n-carte,#17171A);color:var(--n-encre,#F4F4F5);font:500 14px/20px var(--n-police,system-ui);overflow:hidden}.tb p{margin:0}'
+  const CSS_TB = '.tb{margin:12px 16px 18px;border:1px solid var(--n-trait,#2A2A2F);border-radius:12px;container-type:inline-size;background:var(--n-carte,#17171A);color:var(--n-encre,#F4F4F5);font:500 14px/20px var(--n-police,system-ui);overflow:hidden}.tb p{margin:0}'
     + '.tb-l{position:relative;display:grid;grid-template-columns:44px minmax(0,1.4fr) minmax(0,1fr) auto;align-items:center;gap:0 14px;min-height:76px;box-sizing:border-box;padding:12px 16px 14px}.tb-l+.tb-l{border-top:1px solid var(--n-trait,#2A2A2F)}'
     + '.tb-i{width:44px;height:44px;border-radius:10px;object-fit:cover;display:grid;place-items:center;background:color-mix(in srgb,var(--n-encre,#F4F4F5) 7%,transparent)}.tb-i svg{width:22px;height:22px;fill:none;stroke:var(--n-encre-2,#A1A1AA);stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}'
     + '.tb-t,.tb-q{min-width:0}.tb p{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-variant-numeric:tabular-nums}.tb-s{font-size:13px;line-height:18px;color:var(--n-encre-2,#A1A1AA)}.tb-s b{font-weight:600}.tb .tb-f{display:flex;align-items:center;gap:8px;min-height:24px;font-size:15px;line-height:22px;font-weight:650}.tb-f span{min-width:0;overflow:hidden;text-overflow:ellipsis}'
