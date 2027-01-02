@@ -41109,15 +41109,78 @@ function signalerDirect() {
 //   action  l'action en cours ou finie (`vrmActionEnCours` : sorte, fait/total, prochain pas, vérification, fin, maj) ;
 //   tout    « Tout arrêter » en cours depuis (ms) ou 0 ; arret  l'arrêt (vérification, modération, déconnecté) du compte
 //   de l'onglet. `null` d'un champ = pas su. L'app en tire UNE phrase (src/extension/enDirect.js), jamais « tout va bien ».
+//   serie   la série de republications de l'atelier (<serie-direct-regle>), ou null.
+// <serie-direct-regle> 2 janv. 2027 (Julien : « dans l'application, sur l'ordi, on voit pas quand il y a une action qui est en ligne ou que
+//    quelque chose ne marche pas […] on sait pas forcément comment ça peut repartir ») — 5.828 (`seriedirect`) : la série dite à l'app en
+//    CODES (elle les traduit), la même lecture que la voix du panneau (`serieVoix`, `gardeSerie` de vrm-ui.js ; `audit-en-direct` les compare) :
+//      k 'cours' | 'entre' | 'verif' | 'verif24' | 'arret' | 'stop' · f / n · rang (l'article en main) · m le motif · du l'heure dite ·
+//      pas (0 à 3, l'étape) · num · par ('tout', 'lui') · raison (un article arrêté) · id de la série (lancement). Ni titre, ni photo.
+const SD_CAUSES = ['pause', 'bloque', 'reseau', 'compte', 'onglet', 'occupe', 'vrm', 'interrompue', 'reprise'];
+const SD_GARDES = { 'frein-refus': 'frein', plafond: 'heure', 'plafond-bordereaux': 'heure', 'plafond-trop-bas': 'heure', 'plafond-jour': 'jour', 'trop-de-lectures': 'lecture', 'lectures-reservees': 'lecture', budget: 'lecture', tour: 'compte', prudence: 'prudence' };
+const SD_DISCRETION = { serie: 'serie', 'autre-compte': 'compte', ouverture: 'ouverture', calme: 'calme' };
+function serieEnBref(a, now = Date.now()) {
+  if (!a || !Array.isArray(a.ids) || !a.ids.length || !/^\d{1,20}$/.test(String(a.uid || ''))) return null;
+  const ids = a.ids.map(String), n = ids.length, cours = a.etat === 'cours', vf = cours && a.verif ? a.verif : null;
+  const P = (x) => (a.paires && a.paires[x]) || null, et = (x) => (P(x) ? P(x).etape : 'attente'), f1 = (t) => ids.find(t) || null;
+  const idArret = f1((x) => et(x) === 'arret' && !P(x).reprise), idCours = f1((x) => et(x) === 'cours' && (cours || P(x).reprise)) || (a.arretPar === 'tout' && !cours ? null : f1((x) => et(x) === 'planifiee'));
+  const k = ids.every((x) => et(x) === 'fait') && !cours ? 'fin' : vf ? (vf.aToi ? 'verif24' : 'verif') : idCours ? 'cours' : cours ? 'entre' : idArret ? 'arret' : 'stop';
+  if (k === 'fin') return null;
+  const idVerif = vf ? f1((x) => P(x) && String(P(x).nouvelId || '') === String(vf.nouvelId || '')) || f1((x) => x === String(vf.id || '')) : null;
+  const pj = Number(a.pauseJusqua) > now ? Number(a.pauseJusqua) : 0, ses = (q) => (q.sessionToi === true ? 's.toi' : 's.seul');
+  let id = idVerif || '', m = '', du = 0;
+  if (k === 'cours') { const p = P(idCours) || {}; id = idCours;
+    if (p.session === true) m = ses(p); else if (p.etape === 'planifiee' && Number(p.du) > now) { m = 'enligne'; du = Number(p.du); } else if (pj) { m = 'c.pause'; du = pj; } }
+  else if (k === 'entre') { const x = f1((y) => et(y) === 'attente' && P(y) && Number(P(y).du) > 0), q = x ? P(x) : null, at = a.attente; id = x || f1((y) => et(y) === 'attente') || '';
+    if (q && q.session === true) m = ses(q);
+    else if (q && Number(q.du) > now) { m = 'c.' + (SD_CAUSES.includes(q.cause) ? q.cause : 'pause'); du = Number(q.du); }
+    else if (pj) { m = 'c.pause'; du = pj; }
+    else { du = Number(a.prochain) > now ? Number(a.prochain) : 0;
+      if (at && typeof at === 'object' && !at.id && Number(at.jusqua) > now && Number(at.jusqua) === Number(a.prochain)) m = 'g.' + (at.code === 'discretion' ? SD_DISCRETION[String(at.quoi || '')] || 'autre' : SD_GARDES[String(at.code || '')] || 'autre'); } }
+  else if (k === 'arret') id = idArret;
+  const p = P(id) || {}, x = (a.noms || {})[id] || {}, mot = (v) => String(v || '').replace(/[^a-z0-9_-]/gi, '').slice(0, 40);
+  return { v: 1, serie: Number(a.lanceLe) || 0, uid: String(a.uid), k, n, f: ids.filter((y) => et(y) === 'fait' || y === idVerif).length, rang: k === 'cours' ? ids.indexOf(id) + 1 : 0, m, du,
+    pas: k === 'cours' ? etapeRepubUne({ preuves: p.preuves, id }).i : -1, num: String(x.num || '').slice(0, 12), par: a.arretPar === 'tout' ? 'tout' : a.arretPar === 'lui' ? 'lui' : '', fin: !cours ? Number(a.finLe) || 0 : 0,
+    cause: k === 'arret' ? mot(p.cause) : '', code: k === 'arret' ? mot(p.code) : '', raison: k === 'arret' ? String(p.raison || '').split(/\s+—\s+/)[0].slice(0, 160) : '' };
+}
+async function seriePourApp() {
+  const a = await atelierEtat(), s = serieEnBref(a);
+  if (!s) return null;
+  if ((await comptesDunAutre()).has(s.uid)) return null;   // la série d'un AUTRE vendeur VRM de ce Chrome ne se dit pas à celui-ci
+  const e = a.etat === 'cours' ? await avecDelai(etaAtelier(a), 120, null).catch(() => null) : null;
+  return Object.assign(s, { finLe: e && Number(e.finLe) > 0 ? Number(e.finLe) : 0, demain: e ? Number(e.demain) || 0 : 0 });
+}
+// Chaque pas de la série est dit tout de suite : à l'app d'ici (« direct ») et à ses autres appareils (la présence, regroupée à 2 s).
+try { chrome.storage.onChanged.addListener((ch, zone) => { if (zone === 'local' && ch && ch[ATELIER_CLE]) { signalerDirect(); signalerPresenceFavoris(); } }); } catch (_) {}
+// SON « Reprendre » (ou « Ouvrir Vinted ») dans l'app : le chemin du panneau (`serieRepartir`, `atelierReprendre`), ses gardes inchangées.
+//    La reprise d'un article relit Vinted (jusqu'à une minute) : l'app a sa réponse en 6 s, l'état suit par « direct ».
+async function serieReprendreApp(msg) {
+  if (!msg || msg.confirme !== true) return { ok: false, code: 'confirmation' };
+  const a = await atelierEtat(), s = serieEnBref(a);
+  if (!s || (msg.serie && Number(msg.serie) !== s.serie)) return { ok: false, code: 'rien' };
+  if (a.etat === 'arretee') { const r = await serieRepartir({ confirme: true }); if (r && r.ok) return r; }
+  if (s.k === 'verif24') { const t = await ongletVinted(); return t ? atelierVerifReprendre({ confirme: true }, { tab: t }) : { ok: false, code: 'onglet' }; }   // la vérification de Vinted qui dure : SON geste
+  const id = (a.ids || []).map(String).find((x) => { const p = (a.paires || {})[x]; return p && (p.etape === 'arret' || (p.session === true && ['attente', 'planifiee'].includes(p.etape))); });
+  if (!id) return { ok: false, code: 'rien' };
+  const tab = await ongletVinted(); if (!tab) return { ok: false, code: 'onglet' };
+  const suite = atelierReprendre({ id }, { tab }).then((r) => ({ ok: !!(r && (r.ok || r.attente)), code: (r && r.code) || '' }), () => ({ ok: false, code: 'erreur' }));
+  return avecDelai(suite, 6000, { ok: true, code: 'parti' });
+}
+// L'onglet Vinted déjà ouvert, montré ; aucun ⇒ l'app l'ouvre elle-même (jamais deux).
+async function vintedMontrerApp() {
+  const t = await ongletVinted(); if (!t || t.id == null) return { ok: false, code: 'onglet' };
+  try { await chrome.tabs.update(t.id, { active: true }); if (t.windowId != null && chrome.windows && chrome.windows.update) await chrome.windows.update(t.windowId, { focused: true }); return { ok: true }; } catch (_) { return { ok: false, code: 'onglet' }; }
+}
 async function etatDirectPourApp(uid) {
   const a = await lireActionEnCours();
   const action = a ? { sorte: String(a.sorte || ''), actif: a.actif === true, enCours: a.enCours === true, fait: Number(a.fait) || 0, total: Number(a.total) || 0,
     prochain: Number(a.prochain) || null, verification: a.verification === true, attente: String(a.attente || '').slice(0, 30), uid: String(a.uid || ''), maj: Number(a.maj) || 0,
+    pauseJusqua: Number(a.pauseVintedJusqua) || 0,
     fin: a.fin && typeof a.fin === 'object' ? { at: Number(a.fin.at) || 0, raison: String(a.fin.raison || '').slice(0, 30) } : null } : null;
+  const serie = await seriePourApp().catch(() => undefined);   // pas lue ⇒ champ absent, jamais « aucune série »
   let tout = null; try { tout = await toutArreteDepuis(null); } catch (_) { tout = null; }
   let arret = null;
   if (/^\d{1,20}$/.test(String(uid || ''))) { try { const e = (await lireLocal('vrmCaptcha'))[String(uid)]; arret = e && Number(e.depuis) > 0 ? { quoi: ARRETS.includes(e.quoi) ? e.quoi : 'captcha', depuis: Number(e.depuis) } : false; } catch (_) { arret = null; } }
-  return { v: 1, at: Date.now(), action, tout, arret };
+  return { v: 1, at: Date.now(), action, tout, arret, serie };
 }
 // 30 déc. (Julien : « on comprend rien ») — « AUJOURD'HUI : 12 ENVOYÉS · 2 SAUTÉS » sur la fenêtre : les favoris de CE compte vus « envoyé » (relu)
 //    ou « sauté » / « pas envoyé » aujourd'hui, comptés par LEUR notification (jamais deux fois, d'une série à l'autre), dans le stockage
@@ -56261,8 +56324,10 @@ async function executerCommande(msg) {
   if (msg && msg.cmd === 'secuArret') return await secuPoserArret(msg.arret === true, 'app');
   // 5.433 (`pauseapres`) : « Pause après celle-ci » / « Reprendre » depuis la ligne « En direct » de l'app (SON toucher).
   // 26 déc. (`taches`) : la même liste de tâches dans VRM (lecture locale), et SES gestes : annuler ce qui attend, effacer ce qui est fini.
-  if (msg && msg.cmd === 'taches') { const v = await vueTaches(); return v ? { accepte: true, etape: 'fait', taches: v } : { accepte: false, code: 'stockage', raison: RAISON_STOCKAGE }; }
-  if (msg && msg.cmd === 'tachesGeste') { const r = await tachesGeste(msg, null); return Object.assign({ accepte: r.ok === true, etape: 'fait' }, r); }
+  if (msg && msg.cmd === 'serieReprendre') { const r = await serieReprendreApp(msg); return { accepte: r.ok === true, etape: 'fait', code: r.code || '' }; }   // 5.828 (`seriedirect`)
+  if (msg && msg.cmd === 'vintedMontrer') { const r = await vintedMontrerApp(); return { accepte: r.ok === true, etape: 'fait', code: r.code || '' }; }
+  if (msg && msg.cmd === 'taches') { const v = await vueTaches(); return v ? { accepte: true, etape: 'fait', taches: msg.sansSerie === true ? await sansLaSerie(v).catch(() => v) : v } : { accepte: false, code: 'stockage', raison: RAISON_STOCKAGE }; }
+  if (msg && msg.cmd === 'tachesGeste') { const r = await tachesGeste(msg, null); if (msg.sansSerie === true && r && r.taches) r.taches = await sansLaSerie(r.taches).catch(() => r.taches); return Object.assign({ accepte: r.ok === true, etape: 'fait' }, r); }
   if (msg && msg.cmd === 'fileFile') { const q = String(msg.quoi || ''); if (!['pause', 'reprendre'].includes(q)) return { accepte: false, code: 'invalide', raison: 'geste inconnu' }; const r = await fileGeste({ quoi: q }, null); return r.ok ? { accepte: true, etape: 'fait', file: r.file } : { accepte: false, code: r.code || 'refus', raison: r.raison }; }
   if (msg && msg.cmd === 'republierVinted') { if (msg.confirme === true && /^\d{1,20}$/.test(String(msg.uid || ''))) await travailDabord({ uid: String(msg.uid), dom: msg.domain || 'www.vinted.fr' }, null); const r = await avecActionPlein('republier', msg, () => avecTemoinRepub(() => republierVinted(msg))); await journalCommande(msg, r); return r; }
   // 10 nov. (5.336) : baisser UN prix, sur son clic (une commande par annonce, voir `baisserPrixVinted`).
@@ -58237,6 +58302,7 @@ async function publierPresence(moi, force, ouvertsDeja) {
   const serveur = await serveurPourPresence().catch(() => ({ on: false }));   // 5.469 : « Mode ordinateur allumé »
   const autreVendeur = await comptesDunAutre();   // (27 déc.) les envois d'un AUTRE vendeur VRM de ce Chrome ne vont pas dans SA présence
   const favoris = await favorisPourPresence().then((x) => (x && autreVendeur.has(String(x.uid)) ? null : x)).catch(() => null);   // 5.560 (`favorispilote`) : l'envoi aux favoris, en direct
+  const serie = await seriePourApp().catch(() => null);   // 5.828 (`seriedirect`) : la série de republications, dite sur ses autres appareils
   const agentFavoris = (await agentPourPresence().catch(() => [])).filter((x) => !autreVendeur.has(String(x && x.uid)));   // 15 déc. (`robotfavoris`) : la série de l'agent, par compte
   // 5.670 (`robotjournal`) : Maintenant, Pourquoi ? et le journal, en codes (l'app les traduit). La signature ne prend que ce qui
   //    se lit (les phrases et les identités des faits) : un fait qui revient (×2) ne réécrit pas la ligne.
@@ -58252,12 +58318,12 @@ async function publierPresence(moi, force, ouvertsDeja) {
   // 23 déc. (`pausetout`) : « Tout mettre en pause » de CE navigateur (depuis quand, combien de choses sautées) — l'app le dit et propose « Reprendre ».
   const pv = await pauseToutVue().catch(() => null);
   const pt = pv ? (pv.on ? { on: true, depuis: pv.depuis, n: pv.sautees.length + (pv.plus || 0) } : { on: false }) : null;
-  const sig = JSON.stringify([comptes, retenues, _distEnCours, _distCanal.etat, serveur, favoris, agentFavoris, sigRobot, relecture, sigHeure, copie, pt]);
+  const sig = JSON.stringify([comptes, retenues, _distEnCours, _distCanal.etat, serveur, favoris, agentFavoris, sigRobot, relecture, sigHeure, copie, pt, serie ? [serie.serie, serie.k, serie.f, serie.rang, serie.m, serie.pas, Math.round(serie.du / 60000)] : null]);
   const age = t - Number(pres.at || 0);
   if (pres.owner === moi && age < DIST_PRES_MS && (sig === pres.sig || age < (force === 'net' ? 0 : force ? 1500 : DIST_PRES_MIN_MS))) return false;   // 5.560 : 'net' — l'envoi aux favoris a changé, écrit sans attendre (déjà regroupé à 2 s)
   let ver = ''; try { ver = String(chrome.runtime.getManifest().version || ''); } catch (_) {}
   const data = { v: 1, at: new Date(t).toISOString(), atMs: t, ver, code: CODE_VERSION, ...(PAQUET_BOUTIQUE === true ? { boutique: true } : {}), appareil: decrireAppareil(), comptes, retenues, enCours: _distEnCours, rt: _distCanal.etat, lus: local[COMPTES_VUS_STORE] || {}, serveur,
-    ...(favoris ? { favoris: Object.assign({}, favoris, { maj: t }) } : {}), ...(agentFavoris.length ? { agentFavoris } : {}), ...(robot ? { robot } : {}), ...(relecture ? { relecture } : {}), ...(heure ? { heure } : {}), ...(copie ? { copie } : {}), ...(pt ? { pt } : {}) };
+    ...(favoris ? { favoris: Object.assign({}, favoris, { maj: t }) } : {}), ...(agentFavoris.length ? { agentFavoris } : {}), ...(robot ? { robot } : {}), ...(relecture ? { relecture } : {}), ...(heure ? { heure } : {}), ...(copie ? { copie } : {}), ...(pt ? { pt } : {}), ...(serie ? { serie } : {}) };
   const ok = await supabaseUpsert('app_data', [{ id: `presence_${id}`, data }], 'id');
   if (ok) { try { await chrome.storage.local.set({ [DIST_PRES]: { at: t, sig, owner: moi } }); } catch (_) {} }
   return ok;

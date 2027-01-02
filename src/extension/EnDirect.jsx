@@ -44,6 +44,8 @@ export default function EnDirect({ lieu = 'journee', etatForce } = {}) {
   };
   // « Tout est arrêté » a DÉJÀ son bandeau (la coque, avec « Reprendre ») et son avertissement sur la page Extension :
   // rien en double — la ligne « En direct » se tait tant que tout est arrêté (rien ne tourne).
+  // (2 janv. 2027) La série de republications est dite par la pastille en haut (src/activite/) : où elle en est, pourquoi, « Reprendre ».
+  if (lieu === 'journee' && etat && etat.direct && etat.direct.serie) return <span hidden data-direct="serie" data-direct-lieu={lieu}/>;
   if (vm.code === 'tout') return <span hidden data-direct="tout" data-direct-lieu={lieu}/>;
   // (22 nov., style-clarte — Julien : deux messages « extension » sur le même écran, « c'est moche et pas visuel ») Quand
   // RIEN ne tourne (pas d'extension ici, une ancienne, pas de réponse) : UNE ligne courte, sans en-tête, qui ouvre LA

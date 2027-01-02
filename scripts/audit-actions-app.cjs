@@ -57,6 +57,8 @@ const NON_GESTES = {
   autoriserEbay: '« Autoriser eBay » (23 déc., 5.783 `ebayoptionnel`) : ouvre la page de l’extension qui DEMANDE l’autorisation facultative au navigateur — rien ne part chez une plateforme',
   autoriserSites: '« Autoriser Leboncoin / Vestiaire » (5.793 `lbcvcoptionnel`) : ouvre la page de l’extension qui DEMANDE l’autorisation facultative au navigateur — rien ne part chez une plateforme',
   pauseTout: '« Tout mettre en pause » / « Reprendre » (23 déc., `pausetout`) : un état de la file de CE navigateur, rien ne part chez une plateforme',
+  serieReprendre: 'SON « Reprendre » de la série qu’il a déjà lancée (la pastille « En direct », 5.828 `seriedirect`) : confirmé, derrière peutAgir, le chemin du panneau et ses gardes',
+  vintedMontrer: 'l’onglet Vinted déjà ouvert, montré : rien n’est envoyé',
   pauseToutVu: '« OK » sur la liste de ce qui a été sauté pendant la pause : un état local',
   gestesAnnulables: 'la liste des gestes encore annulables (lecture locale, `vrmAnnulables`)',
   bordereau: 'générer un bordereau et lire son PDF : autorisé et automatique (CLAUDE.md §3)',

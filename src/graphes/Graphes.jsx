@@ -409,9 +409,9 @@ function Mur({ V, A, extras, blocs, periode = null, partiel = false, ecarte = nu
   const tableT = useTableTailles(x ? x.E : null, blocs.includes('taille'));
   const tete = React.useRef(null);
   React.useEffect(() => { const t = tete.current, q = t && t.querySelector('.gx-quand'); if (!t || t.scrollWidth <= t.clientWidth) return; t.scrollLeft = P.type === 'tout' || !q ? 0 : Math.max(0, q.offsetLeft + q.offsetWidth - t.offsetLeft - t.clientWidth); }, [P.type]);
-  // (31 déc., revue) Une seule année de ventes : « Meilleure année » et l'année comparée répéteraient le total — elles arrivent à la deuxième.
+  // (31 déc., revue) Une seule année de ventes : « Meilleure année » répéterait le total — elle arrive à la deuxième. (2 janv.) Les autres cases ne changent pas d'une période à l'autre.
   const uneAnnee = React.useMemo(() => { const Y = Array.isArray(V) ? K.annees(V, now) : []; return Y.length === 1; }, [V, now]);
-  const vus = blocs.filter((k) => BLOCS[k] && !(uneAnnee && groupes == null && (k === 'annees' || (k === 'comparer' && P.type !== 'mois'))) && !(k === 'annees' && P.type !== 'tout') && !(k === 'finMois' && !(P.type === 'mois' && P.annee === d0.getFullYear() && P.mois === d0.getMonth())));
+  const vus = blocs.filter((k) => BLOCS[k] && !(uneAnnee && groupes == null && k === 'annees') && !(k === 'finMois' && !(P.type === 'mois' && P.annee === d0.getFullYear() && P.mois === d0.getMonth())));
   const ouvrirDates = React.useCallback(() => setDates(true), []);
   const D = React.useMemo(() => (V === undefined ? vus.map((k) => lecture(k, { P, argent: !!groupes })) : V === null ? vus.map((k) => passu(k, { P, argent: !!groupes }, tr('gx.passuVentes'))) : vus.map((k) => avecDates(k, BLOCS[k]({ ...x, pub, anC, setAnC, famT, setFamT, tableT, mq, setMq, ordre, setOrdre, journal, stock, objectif, recu, aVenir, manqueV, nonCompteesV, familles, argent: !!groupes }), x.periode, ouvrirDates))),
     [x, V, pub, anC, famT, tableT, mq, ordre, journal, stock, objectif, aVenir, familles, recu && recu.valeur, recu && recu.points && recu.points.length, vus.join()]);   // eslint-disable-line react-hooks/exhaustive-deps

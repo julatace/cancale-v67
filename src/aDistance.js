@@ -538,7 +538,7 @@ export function robotEnBref(r) {
   const v = m.v && typeof m.v === 'object' ? m.v : {};
   return { at, cle: String(m.cle), s: /^[a-z]{1,20}$/.test(String(v.s || '')) ? String(v.s) : '', n: /^[A-Z]{0,2}\d{1,8}$/i.test(String(v.n || '')) ? String(v.n) : '' };
 }
-export const SELECT_PRESENCE = 'id,atMs:meta->>atMs,ver:meta->>ver,enCours:meta->>enCours,rt:meta->>rt,appareil:data->appareil,comptes:data->comptes,retenues:data->retenues,serveur:data->serveur,favoris:data->favoris,robotM:data->robot->g->m,robotA:data->robot->at,agentFavoris:data->agentFavoris,relecture:data->relecture';   // (20 déc., ext. 5.728) la relecture sans naviguer, par compte
+export const SELECT_PRESENCE = 'id,atMs:meta->>atMs,ver:meta->>ver,enCours:meta->>enCours,rt:meta->>rt,appareil:data->appareil,comptes:data->comptes,retenues:data->retenues,serveur:data->serveur,favoris:data->favoris,robotM:data->robot->g->m,robotA:data->robot->at,agentFavoris:data->agentFavoris,relecture:data->relecture,serie:data->serie';   // (20 déc., ext. 5.728) la relecture sans naviguer, par compte
 
 // Les quatre groupes de la file (« En attente / En cours / Fait / Refusé »), du plus récent au plus ancien.
 export function groupesFile(vues, maintenant = Date.now()) {
@@ -637,7 +637,7 @@ export async function lirePresences(dep, maintenant = Date.now()) {
     }
     rows = await presencesEnCours;
   }
-  return rows ? rows.map((r) => { const p = adistPresence(r, maintenant); return p ? { ...p, robot: robotEnBref(r) } : p; }).filter(Boolean) : null;
+  return rows ? rows.map((r) => { const p = adistPresence(r, maintenant); return p ? { ...p, robot: robotEnBref(r), serie: r.serie && typeof r.serie === 'object' ? r.serie : null } : p; }).filter(Boolean) : null;
 }
 // Dépose UNE commande. Une commande qui attend déjà pour le MÊME geste sur la MÊME chose (`cle`) n'est pas doublée :
 // la plus ancienne reste (rien n'est écrit, elle est rendue). Rend { id, data } ou { deja } ou null (pas su ⇒ rien écrit).
