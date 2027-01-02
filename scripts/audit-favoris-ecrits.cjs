@@ -38,7 +38,8 @@ const UID = '111', S = { tab: { id: 7, url: 'https://www.vinted.fr/' } }, iso = 
     f.ctx.iaDansOffre = async () => f.offre || 'oui'; f.ctx.raAppelEnLigne = async (c) => { if (c.action === 'demande') appels.push(c.sorte); return { ok: false, raison: 'pas-prete' }; };
     f.ctx.fiaMoteurChrome = async () => { appels.push('chrome'); return null; }; f.ctx.fiaMoteurEnLigne = async () => { appels.push('ligne'); return null; }; return Object.assign(f, { appels }); };
   const envoi = (f) => f.ctx.texteFavoriIa({ uid: UID, body: { messageIa: true, itemId: '7001', recipientId: '9', notificationId: 'n1', message: 'Bonjour' }, fav: { article: 'Blazer banc', titre: 'Blazer banc', marque: 'Banc', pseudo: 'lea' }, op: null, r: { ok: true, cas: 'x', version: { modele: 'Bonjour', texte: 'Bonjour', n: 1 } }, perso: null, lotPermis: false, sur: () => true, refusee: () => false });
-  const D0 = typeof F.lotEcritParVrm === 'function' ? (F.lotEcritParVrm(false, null) || { textes: [] }).textes : [];
+  const FN = await import('file://' + path.join(R, 'src/favorisNaturels.js'));
+  const D0 = typeof F.lotEcritParVrm === 'function' ? (FN.fnLotMontre ? FN.fnLotMontre(F.lotEcritParVrm(false, null)) : F.lotEcritParVrm(false, null) || { textes: [] }).textes : [];   // (2 janv. 2027) la liste MONTRÉE, qui part mot pour mot
   { const f = monter(); let r = null; try { r = await envoi(f); } catch (e) { r = { err: String(e && e.message) }; }
     const modele = r && r.modele;
     dit(!!modele && D0.includes(modele) && !/\{prix_offre\}/.test(r.texte) && f.appels.length === 0, 'B rien choisi, aucun lot : un message ÉCRIT PAR VRM part ({pseudo} et {article} posés à l’envoi), AUCUNE IA appelée', { r, a: f.appels });

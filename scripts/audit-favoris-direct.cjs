@@ -204,7 +204,7 @@ function panneau() {
   const rendu = (t) => String(t).replace(/\{pseudo\}/g, 'membre_0').replace(/\{prix(?:_offre)?\}/g, '45 €').replace(/\{article\}/g, 'Baskets 36');
   const reglages = (x) => ({ ['vrm_favoris_reglages_' + UID]: Object.assign({ version: 1, message: 'x', offreMode: 'pct', offreValeur: 10, style: { adresse: 'tu', ton: 'simple' } }, x) });
   const pays = (p) => (req) => { const r = vinted(req); const c = r.body && r.body.conversation; if (c && c.opposite_user) c.opposite_user.country_code = p; return r; };
-  const EN = /\b(?:hi|hello|you|your|thanks|would|offer)\b/i;
+  const EN = /\b(?:you|your|thanks|thank|would|the|let|can)\b/i;
   await essai('D8', async () => {
     const montre = async (w) => { w.f.ctx.ongletCarte = () => ({ id: 7, url: 'https://www.vinted.com/inbox' }); w.f.ctx.compteConnecte = async () => UID; const r = await w.f.ctx.favorisLotCarte({ quoi: 'lire' }, sender); return r && r.lot ? r.lot.textes : []; };
     const essais = async (n, o, liste) => { const mauvais = []; let nb = 0; for (let i = 0; i < n; i++) { const w = await mondeAuto(Object.assign({ dom: 'www.vinted.com' }, o)), L = liste || await montre(w), t = (await allumer(w), await w.tour()), p = parti(w); nb = L.length; if (!L.map(rendu).includes(p)) mauvais.push({ etat: t && t.etat, r: t && t.raison, p }); } return { mauvais, nb }; };
