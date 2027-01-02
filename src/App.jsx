@@ -1765,6 +1765,7 @@ import { CLE_ACCUEIL_COMMUNAUTE, COMPTES_DEPUIS as COMMUNAUTE_DEPUIS, etapeAMont
 import { garderParrainPremier, arriveeParrain, envoyerAttribution } from "./affiliation/lienUniversel.js";   // (23 déc.) premier lien, sources
 import { arriveeCodePartenaire } from "./partenaires/lien.js";
 import { marquerApercu, effacerApercu, bloquerGestes } from "./abonnement/apercu.js";
+import { suivreCouches, couchesFermees } from "./abonnement/couchesApercu.js";   // (2 janv.) recherche, feuilles, notifications : la même règle que l'écran
 import { porteCompta } from "./abonnement/comptaOffre.js";   // (23 déc.) totaux, analyses et compta dès 19,99 €
 import { apercuDeLEcran, netParDate, NAV_ZONES, offreDeLEcran } from "./abonnement/offresApp.js";   // (20 déc.) offres 10/15/20 : Extension hors pilotage, ancien abonné
 import { calculsDansOffreApp, calculsOuvertsApp, OFFRE_CIBLE_CALCULS } from './abonnement/calculsOffre.js';
@@ -21415,6 +21416,7 @@ function ApercuSansAbonnement({ tab, setTab }) {
   const ap = apercuDeLEcran(x, tab);
   const actif = ap.actif;
   const finAncien = x && typeof x === 'object' && typeof x.finAncien === 'string' ? x.finAncien : '';
+  const [couche, setCouche] = React.useState(false);
   const [pourquoi, setPourquoi] = React.useState(false);
   React.useEffect(() => {
     if (!actif) return undefined;
@@ -21452,7 +21454,15 @@ function ApercuSansAbonnement({ tab, setTab }) {
     try { document.body.setAttribute('data-vrm-apercu', ''); } catch (_) {}
     return () => { try { document.body.removeAttribute('data-vrm-apercu'); } catch (_) {} mort = true; if (obs) obs.disconnect(); if (rendu) cancelAnimationFrame(rendu); if (defaire) defaire(); if (racine) { racine.querySelectorAll('[data-apercu-garde="nav"], [data-apercu-garde="zone"]').forEach((b) => b.removeAttribute('data-apercu-garde')); effacerApercu(racine); } };
   }, [actif, tab, finAncien, ap.zoneNette]);
-  if (!actif) return null;
+  // (2 janv.) Abonnement fini : ce qui s'ouvre PAR-DESSUS l'écran (recherche, feuilles, notifications) suit la même règle, et la carte passe devant.
+  const finies = couchesFermees(x === null ? undefined : x);
+  React.useEffect(() => {
+    if (!finies) return undefined;
+    try { document.body.setAttribute('data-vrm-sans-abo', ''); } catch (_) {}
+    const fin = suivreCouches({ tab, netLigne: finAncien ? netParDate(finAncien) : null, surCouche: (n) => { setCouche(n > 0); try { document.body.toggleAttribute('data-vrm-apercu-couche', n > 0); } catch (_) {} }, surGeste: () => setSigne((n) => n + 1) });
+    return () => { fin(); try { document.body.removeAttribute('data-vrm-sans-abo'); } catch (_) {} };
+  }, [finies, tab, finAncien]);
+  if (!actif && !couche) return null;
   // (21 déc. nuit, Julien : « c'est moche ») LA proposition de l'app (`ProposerOffre`), flottante en bas : Tout VRM visé, ses
   // avantages, un seul bouton. Mêmes mots qu'avant pour une fin d'abonnement, un impayé, une nouvelle cliente.
   const attrsCarte = { role: 'region', 'data-carte-apercu': '', 'data-signe': signe || undefined };

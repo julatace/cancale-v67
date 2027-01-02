@@ -104,8 +104,22 @@ function rendreStyle(e) {
   e.removeAttribute('data-apercu-avant');
   try { for (const [k, v, p] of JSON.parse(avant)) { if (v) e.style.setProperty(k, v, p || ''); else e.style.removeProperty(k); } } catch (_) {}
 }
+// (2 janv.) Un conteneur resté net dont les enfants sont floutés gardait son infobulle (« Tu as le code — … chez <le point relais> ») et
+// son nom lu à voix haute (« Adidas…, 45 € ») : rangés à côté, rendus par `effacerApercu`. Un nom sans chiffre (un bouton) reste.
+function tairePhrases(racine) {
+  racine.querySelectorAll('[title], [aria-label]').forEach((e) => {
+    if (e.closest('[data-apercu-floute], [data-apercu-garde]')) return;
+    for (const k of ['title', 'aria-label']) {
+      const v = e.getAttribute(k);
+      if (v && (k === 'title' || /\d/.test(v))) { e.setAttribute('data-apercu-' + k, v); e.removeAttribute(k); }
+    }
+  });
+}
 export function effacerApercu(racine) {
   if (!racine) return;
+  for (const k of ['title', 'aria-label']) racine.querySelectorAll('[data-apercu-' + k + ']').forEach((e) => {
+    if (!e.hasAttribute(k)) e.setAttribute(k, e.getAttribute('data-apercu-' + k)); e.removeAttribute('data-apercu-' + k);
+  });
   racine.querySelectorAll('[data-apercu-floute], [data-apercu-avant]').forEach((e) => {
     e.removeAttribute('data-apercu-floute'); e.removeAttribute('aria-hidden'); e.removeAttribute('inert');
     try { e.inert = false; } catch (_) {}
@@ -208,6 +222,7 @@ export function marquerApercu(racine, style = (el) => { try { return getComputed
       if (e.hasAttribute('data-vrm-ts')) e.querySelectorAll('[data-apercu-floute]').forEach(deflouter);
     }
   }
+  tairePhrases(racine);
   return bilan;
 }
 
