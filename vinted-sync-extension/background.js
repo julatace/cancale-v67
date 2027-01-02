@@ -36303,10 +36303,13 @@ async function porteDiscretion(uid, sorte, opts = {}) {
   //    partir ») : l'attente après l'ouverture (2 à 6 min) retient les gestes AUTOMATIQUES ; un envoi qu'IL vient de
   //    lancer de son toucher (`manuel`) n'attend pas — il est devant l'écran, c'est son geste. Le reste de la porte
   //    (Tout arrêter, vérification, 15/h, autre compte, même série ailleurs) tient pour lui aussi.
-  let ouv = opts.manuel ? null : (await lireLocal('vrmOuverture'))[u];
+  // ⚠️ 2 janv. (<premier-favori-regle>, Julien : « dès que ça s'allume, hop, ça reprend ») `premier` : le PREMIER message aux favoris après SON
+  //    allumage est son geste aussi — ni l'attente d'ouverture, ni l'écart « même série » (tirés par VRM). Tout le reste tient : Tout arrêter,
+  //    vérification, limite de l'heure, un compte à la fois (ici et ailleurs), réglages relus, plafonds. Les suivants : comme avant.
+  let ouv = opts.manuel || opts.premier ? null : (await lireLocal('vrmOuverture'))[u];
   // 14 déc. (constat 4) : réveil de veille, onglet Vinted resté ouvert (aucune page rechargée) ⇒ l'attente « après
   //    l'ouverture » est tirée aussi pour un geste AUTOMATIQUE de Vinted. Son toucher (`manuel`) et les bordereaux : inchangés.
-  if (!opts.manuel && siteDiscretion(u) === 'vinted') { const w = await reveilNonVu(u, ouv, t); if (w) ouv = await ouvertureAuReveil(u, w); }
+  if (!opts.manuel && !opts.premier && siteDiscretion(u) === 'vinted') { const w = await reveilNonVu(u, ouv, t); if (w) ouv = await ouvertureAuReveil(u, w); }
   if (ouv && Number(ouv.depuis) + Number(ouv.attente || 0) > t) { const ms = Number(ouv.depuis) + Number(ouv.attente) - t; return att(ms, 'ouverture', `${siteDiscretion(u) === 'vc' ? 'Vestiaire' : siteDiscretion(u) === 'lbc' ? 'Leboncoin' : 'Vinted'} vient d’être ouvert : VRM attend ${minutes(ms)} min avant d’agir seul.`); }
   const v = await lireLocal(cleVerrouCompte(u));
   if (v.uid && String(v.uid) !== u && Number(v.jusqua) > t) { const ms = Number(v.jusqua) - t; return att(ms, 'autre-compte', `Un autre compte vient d’agir dans ce navigateur : VRM attend ${minutes(ms)} min.`); }
@@ -36315,7 +36318,7 @@ async function porteDiscretion(uid, sorte, opts = {}) {
   //    n'attend plus l'écart de discrétion « la même série vient de passer sur un autre compte » (20 à 60 min tirées) : SON écart est
   //    le délai. Reste : un compte à la fois (le TOUR d'un autre compte qui agit en ce moment, `autre-compte`, tenu ci-dessous), les
   //    plafonds, la pause 403/429, le frein après un vrai refus, l'arrêt au captcha. Les séries automatiques (baisses, favoris) gardent l'écart.
-  const serieLui = sorte === 'republier' && await serieAtelierDe(u, opts.cle).catch(() => false);
+  const serieLui = (opts.premier === true && sorte === 'favori') || (sorte === 'republier' && await serieAtelierDe(u, opts.cle).catch(() => false));
   if (SORTES_SERIE.includes(sorte) && !serieLui) {
     const s = (await lireLocal('vrmSeries'))[cleSerie(u, sorte)];
     if (s && String(s.uid) !== u && Number(s.dernier) + Number(s.ecart) > t) { const ms = Number(s.dernier) + Number(s.ecart) - t; return att(ms, 'serie', `La même série vient de passer sur un autre compte : VRM attend ${minutes(ms)} min.`); }
@@ -36719,7 +36722,7 @@ async function gardeStricte(uid, acc, opts = {}) {
   // 5.370 (discrétion) : un geste AUTOMATIQUE d'une série (`sorte`) passe d'abord la porte
   //    (vérification, ouverture, autre compte, même série ailleurs, rythme).
   // 14 déc. (constat 3) : tout refus d'après `secuGeste` RETIRE son entrée (`secuRendre`) — jamais un geste fantôme.
-  if (opts.sorte) { const p = await porteDiscretion(uid, opts.sorte, { rythme: !!opts.rythme, manuel: !!opts.manuel, cle: opts.cle, permis: opts.permis }); if (p) { await secuRendre(secuR.secu); return p.quoi === 'offre' && p.code === 'tout-arrete' && opts.sorte === 'republier' ? { ...p, code: p.raison === 'quota' ? 'quota' : 'offre' } : sessionPasVerif(p, opts.sorte); } }   // (27 déc.) la vraie raison, jamais « Tu as tout arrêté »
+  if (opts.sorte) { const p = await porteDiscretion(uid, opts.sorte, { rythme: !!opts.rythme, manuel: !!opts.manuel, premier: opts.premier === true, cle: opts.cle, permis: opts.permis }); if (p) { await secuRendre(secuR.secu); return p.quoi === 'offre' && p.code === 'tout-arrete' && opts.sorte === 'republier' ? { ...p, code: p.raison === 'quota' ? 'quota' : 'offre' } : sessionPasVerif(p, opts.sorte); } }   // (27 déc.) la vraie raison, jamais « Tu as tout arrêté »
   const c = await compterAction(String(uid), ACTIONS_MAX_HEURE - reserve, nA, false, { sorte: opts.sorte || (opts.secu && opts.secu.sorte) || null });
   if (!c.ok) await secuRendre(secuR.secu);
   else if (opts.recu && typeof opts.recu === 'object') opts.recu.secu = secuR.secu || null;
@@ -36768,7 +36771,7 @@ async function executerPourApp(msg, sender) {
   if (!ORIGINE_APP.test(src)) return { ok: false, code: 'origine', error: 'origine non autorisee' };
   // 5.419 : les drapeaux d'un envoi lancé par SON toucher dans le panneau (`__manuel`, `__premier`, `__texte`) ne viennent
   //    jamais de l'app : seul `tickFavorisCarte` (ce fond) les pose.
-  return executerPourAppCoeur(Object.assign({}, msg, { __manuel: false, __premier: false, __texte: null, __sansOffre: false }));
+  return executerPourAppCoeur(Object.assign({}, msg, { __manuel: false, __premier: false, __premierAuto: false, __texte: null, __sansOffre: false }));
 }
 // (5.376) La porte commune : une commande de l'app (origine vérifiée ci-dessus) ou un
 // message aux favoris lancé par SON clic dans la carte du logo (`__carte`) — mêmes
@@ -36837,7 +36840,7 @@ async function executerPourAppCoeur(msg) {
     if (arret) return null;
     if(permis.favorisOuvrir)return ouvrirFavoriNatif(msg.uid,acc,msg.body);
     if(permis.favorisListe)return lirePageFavoris(msg.uid,acc,msg.body);
-    if(permis.favori)return executerMessageFavori(msg.uid,acc,msg.body,{manuel:msg.__manuel===true,premier:msg.__premier===true,texte:typeof msg.__texte==='string'?msg.__texte:null,sansOffre:msg.__sansOffre===true});
+    if(permis.favori)return executerMessageFavori(msg.uid,acc,msg.body,{manuel:msg.__manuel===true,premier:msg.__premier===true,premierAuto:msg.__premierAuto===true,texte:typeof msg.__texte==='string'?msg.__texte:null,sansOffre:msg.__sansOffre===true});
     if (methode === 'GET' && /^\/api\/v\d+\/inbox(?:\?|$)/.test(String(msg.endpoint || ''))) return lireBoitePourApp(acc, msg.endpoint, msg.uid);   // 5.676
     // 5.817 : LE FIL demandé par l'app (il l'ouvre) se lit comme dans le panneau : à la bonne adresse, depuis la page, puis rangé.
     { const mc = methode === 'GET' && /^\/api\/v2\/conversations\/([\w-]{1,40})$/.exec(String(msg.endpoint || ''));
@@ -39715,7 +39718,7 @@ async function executerMessageFavori(uid,acc,body,opts={}){
   {const RBf=await bleamCompte(uid).catch(()=>null);if(RBf&&RBf.favoris&&RBf.favoris.actif){const rf=favoriFiltre({item:body.itemId,acheteur:body.recipientId},Object.assign({},RBf.favoris,{noteMin:0,apresMin:0,periodeJours:0}),await contactsFavoris(String(uid)),Date.now());if(rf){noterDiag('favori_filtre_'+rf);return rep('ignore',0,'filtre_'+rf);}}}
   // 14 déc. (constat 2) : `depuis` = l'heure juste avant la garde, pour retirer la « favori » notée (15 / h) si rien ne part.
   const recu={depuis:Date.now()};
-  const arretPlafond=await gardeStricte(uid,acc,{reserve:RESERVE_GESTES,actions:nA,recu,sorte:'favori',cle:'fav:'+jeton,manuel,secu:{sorte:'favori',mode:body&&body.auto===true?'auto':'serie'}});
+  const arretPlafond=await gardeStricte(uid,acc,{reserve:RESERVE_GESTES,actions:nA,recu,sorte:'favori',cle:'fav:'+jeton,manuel,premier:!!(opts&&opts.premierAuto)&&body?.auto===true,secu:{sorte:'favori',mode:body&&body.auto===true?'auto':'serie'}});
   if(arretPlafond){const at=attenteDeRefus(arretPlafond);if(at>0)apresMs=at;}
   if(arretPlafond)return rep('refuse',0,['plafond','plafond-bordereaux','plafond-jour','discretion',...SECU_ATTENTES].includes(arretPlafond.code)?'quota_extension':arretPlafond.quoi==='offre'&&arretPlafond.raison==='pas-su'?'vrm_muet':arretPlafond.code==='verification'?'vinted_robot':arretPlafond.code==='vinted-pause'?'pause_vinted':arretPlafond.code==='vinted-autre'?'compte_vinted_different':arretPlafond.code==='vinted-absent'?'compte_vinted_absent':'vrm_attend');
   const tRes=Number(recu.at)||0;
@@ -40859,7 +40862,7 @@ function quoiAttente(r) {
 // `{ ms, quoi }` (attendre ms) ou `{ stop: code }` (rien ne repart seul : vérification,
 // « Tout arrêter », prudence…). Rien n'est pris, rien n'est écrit, aucune requête Vinted.
 async function attenteAvantFavori(uid, nA = 3, opts = {}) {
-  const p = await porteDiscretion(uid, 'favori', { manuel: !!(opts && opts.manuel), sansPrendre: true, ...(opts && opts.autres ? { autres: opts.autres } : {}) });
+  const p = await porteDiscretion(uid, 'favori', { manuel: !!(opts && opts.manuel), premier: !!(opts && opts.premier), sansPrendre: true, ...(opts && opts.autres ? { autres: opts.autres } : {}) });
   // (28 déc.) VRM muet sur SON offre : la porte donne maintenant une heure de reprise — ce n'est pas pour autant un refus de l'offre. La carte
   // attend « VRM » et réessaie, comme avant ; elle ne dit jamais « ton offre » sur une réponse pas reçue.
   if (p && p.quoi === 'offre' && p.raison === 'pas-su') return { stop: 'permis-pas-su' };
@@ -46254,6 +46257,7 @@ async function favorisAutoCarte(msg, sender) {
   try { const st = (await chrome.storage.local.get(PILOTE_FAV))[PILOTE_FAV] || {}; st.relu = Object.assign({}, st.relu || {}, { [String(uid)]: { actif: v.actif, lot: v.lot !== false, at: Date.now() } }); await chrome.storage.local.set({ [PILOTE_FAV]: st }); } catch (_) {}
   _autoFavMemo.set(String(uid), { at: Date.now(), v: autoFavNet(v) });
   if (!v.actif) await rfNoter(String(uid), { quoi: 'eteint' });
+  if (v.actif !== (a.actif === true)) await pilotePrevenu(String(uid), v.actif);   // <premier-favori-regle> : SON toucher part tout de suite
   return { ok: true, actif: v.actif, lot: v.lot !== false, auto: autoFavNet(v) };
 }
 // ══ 5.410 — LE PILOTE DU MODE AUTO DES FAVORIS, DANS LE FOND ══
@@ -46300,11 +46304,30 @@ function bilanPiloteFavoris(b0, uid, quoi, raison, t) {
   return b;
 }
 const PILOTE_ECART_MS = [2 * 60000, 5 * 60000], PILOTE_RELECTURE_MS = 30 * 60000;
+// ══ <premier-favori-regle> (2 janv. 2027, Julien : « dès que c'est appuyé, ça réfléchit même pas ; dès que ça s'allume, hop, ça reprend ») ══
+//   SON toucher sur l'interrupteur (panneau, ou VRM par le pont / la commande `relire`) est rangé À PART (`vrmFavPremier` : { [uid]: { at, sur } }),
+//   jamais dans l'état du pilote : un tour déjà parti le réécrit. Le pilote fait alors un tour tout de suite, RELIT le réglage chez VRM, et le
+//   premier message n'attend ni l'ouverture de Vinted ni l'écart entre deux comptes (`porteDiscretion` `premier`). La marque tombe au premier
+//   message traité, à l'extinction, ou après 10 min. Rien d'autre ne change : 429/403, captcha, prudence, plafonds, réserve, compte de l'onglet.
+const FAV_PREMIER = 'vrmFavPremier', FAV_PREMIER_MS = 10 * 60000;
+let _pilotePrevenu = false;
+async function premiersFavoris(t = Date.now()) { const m = await lireLocal(FAV_PREMIER); return Object.fromEntries(Object.entries(m && typeof m === 'object' ? m : {}).filter(([u, x]) => /^\d{1,20}$/.test(u) && x && t - Number(x.at) >= -60000 && t - Number(x.at) < FAV_PREMIER_MS)); }
+async function oublierPremier(uid) { const m = await premiersFavoris(); if (!m[uid]) return; delete m[uid]; try { await chrome.storage.local.set({ [FAV_PREMIER]: m }); } catch (_) {} }
+// `sur` : true (allumé ici), false (éteint ici), null (VRM dit « le réglage a changé » : le tour le relit).
+async function pilotePrevenu(uid, sur) {
+  const u = String(uid || ''); if (!/^\d{1,20}$/.test(u)) return false;
+  const m = await premiersFavoris(); m[u] = { at: Date.now(), sur };
+  const o = { [FAV_PREMIER]: m };
+  try { const d = (await chrome.storage.local.get(FAV_DIRECT))[FAV_DIRECT] || {}; if (sur !== null) o[FAV_DIRECT] = Object.assign({}, d, { [u]: Object.assign({}, d[u] || {}, { at: Date.now(), etat: sur ? 'marche' : 'eteint', code: sur ? 'depart' : 'eteint', raison: '', jusqua: 0, prochain: 0 }) }); } catch (_) {}   // la pastille le dit tout de suite
+  try { await chrome.storage.local.set(o); } catch (_) { return false; }
+  _pilotePrevenu = true; planifierPilote(50);
+  return true;
+}
 let _piloteEnVol = false, _piloteMinuteur = null;
 // 5.459.1 : le prochain tour de l'agent à l'heure dite (≤ 5 min ; au-delà, le réveil de Chrome le porte).
 function planifierPilote(ms) {
   try { if (_piloteMinuteur) clearTimeout(_piloteMinuteur); } catch (_) {}
-  _piloteMinuteur = setTimeout(() => { _piloteMinuteur = null; sansRejet(piloteFavorisTick(), 'pilotefavoris'); }, Math.max(1000, Math.min(PILOTE_ECART_MS[1], Number(ms) || 0)));
+  _piloteMinuteur = setTimeout(() => { _piloteMinuteur = null; sansRejet(piloteFavorisTick(), 'pilotefavoris'); }, Math.max(50, Math.min(PILOTE_ECART_MS[1], Number(ms) || 0)));
 }
 // 5.459.1 — L'AGENT DES FAVORIS, VU DU PANNEAU (compte de l'onglet) : allumé (relu chez VRM), en pause (son toucher), envoyés
 //    aujourd'hui, prochain tour, dernier état, le journal. Lecture locale, aucune requête.
@@ -46534,11 +46557,12 @@ async function signalerArretAuto(st, uid, code, jusqua, maintenant) {
 async function piloteFavorisTick(maintenant = Date.now()) {
   if (!messageAutoPermis('pilote_favoris')) return { etat: 'boutique' };   // 29 déc. : paquet de la boutique
   if (_piloteEnVol) return { etat: 'en-vol' };
-  _piloteEnVol = true;
+  _piloteEnVol = true; _pilotePrevenu = false;
   try {
+    const premiers = await premiersFavoris(maintenant);   // <premier-favori-regle>
     let st = {}; try { st = (await chrome.storage.local.get(PILOTE_FAV))[PILOTE_FAV] || {}; } catch (_) { return { etat: 'stockage' }; }
     const dernierAt = Number(st.dernier && st.dernier.at) || 0;   // (14 déc.) le tour d'avant : un réveil se voit à l'écart
-    if (Number(st.prochain) > maintenant) return { etat: 'attente' };
+    if (Number(st.prochain) > maintenant && !Object.values(premiers).some((x) => x.at > dernierAt)) return { etat: 'attente' };
     st.prochain = maintenant + PILOTE_ECART_MS[0] + Math.floor(Math.random() * (PILOTE_ECART_MS[1] - PILOTE_ECART_MS[0]));
     const fin = async (etat, extra) => { st.dernier = Object.assign({ etat, at: maintenant }, extra || {}); try { await chrome.storage.local.set({ [PILOTE_FAV]: st, ...(await directFavoris(st, maintenant)) }); } catch (_) {} return st.dernier; };
     if (horsLigne()) return fin('reseau');
@@ -46568,17 +46592,19 @@ async function piloteFavorisTick(maintenant = Date.now()) {
     // (revue) la pause est tenue CHEZ VRM (`auto_pause` ⇒ l'état « pause_agent » du tour) ; ce navigateur n'en garde que le reflet.
     st.relu = st.relu && typeof st.relu === 'object' ? st.relu : {};
     let r = st.relu[uid];
-    if (!r || !(maintenant - Number(r.at) < PILOTE_RELECTURE_MS)) {
+    const prevenu = premiers[uid] || null;
+    if (!r || prevenu || !(maintenant - Number(r.at) < PILOTE_RELECTURE_MS)) {
       const g = await apiFavorisCarte(uid, null);
       if (g.ok && g.json && g.json.vue) { const a = g.json.vue.auto; r = { actif: !!(a && a.reglages && a.reglages.actif === true), pause: !!(a && a.pauseAgent), lot: !(a && a.reglages && a.reglages.lot === false), at: maintenant }; st.relu[uid] = r; rangerAutoFav(st, uid, a, maintenant); await migrerPlageFavoris(uid, a && a.reglages); }
       else if (!r) return fin('vrm', { uid });          // pas su : rien n'est demandé
     }
-    if (!r.actif) { await rfNoter(uid, { quoi: 'eteint' }); return fin('eteint', { uid }); }
+    if (!r.actif) { await rfNoter(uid, { quoi: 'eteint' }); if (prevenu) await oublierPremier(uid); return fin('eteint', { uid }); }
+    const premier = !!prevenu;
     if (await precieuxBloque(uid, 'favoris-auto')) { await rfNoter(uid, { quoi: 'arret', code: 'precieux' }); return fin('precieux', { uid }); }
-    let av = await attenteAvantFavori(uid, 3);
+    let av = await attenteAvantFavori(uid, 3, { premier });
     // v18 : une session Vinted expirée n'est pas une vérification ⇒ VRM la renouvelle d'abord (un essai toutes les 10 min) ; sinon, dit tel quel.
     if (av && av.stop === 'verification' && av.arret === 'deconnecte') {
-      if (await renouvelerSessionPage({ vinted_user_id: uid, domain: 'www.vinted.fr' })) av = await attenteAvantFavori(uid, 3);
+      if (await renouvelerSessionPage({ vinted_user_id: uid, domain: 'www.vinted.fr' })) av = await attenteAvantFavori(uid, 3, { premier });
       if (av && av.stop === 'verification' && av.arret === 'deconnecte') { await rfNoter(uid, { quoi: 'arret', code: 'session' }); await signalerArretAuto(st, uid, 'session', 0, maintenant); return fin('session_vinted', { uid, raison: 'session_vinted' }); }
     }
     // ⚠️ 5.794 (`arretvisible`, 23 déc. — mesuré chez Julien : favoris plus relus depuis le 21 déc., un « Tout arrêter » d'un
@@ -46593,6 +46619,7 @@ async function piloteFavorisTick(maintenant = Date.now()) {
     //   avec SON nom et l'heure de reprise — la limite des messages (15/h, ou ralentie par la note du compte), celle des ACTIONS de l'heure
     //   (jamais appelée « messages »), la prudence, un compte récent, et les courtes attentes de la discrétion (ouverture de Vinted, autre
     //   compte, même série ailleurs). La règle : `rfArretDeGarde` (src/robotFavoris.js). Avant, ouverture/autre compte/série se taisaient.
+    if (av && av.ms > 0 && av.ms < PILOTE_ECART_MS[1]) { st.prochain = maintenant + av.ms + 500; planifierPilote(av.ms + 500); }   // 2 janv. : l'heure DITE est l'heure tenue (les gardes sont relues à ce tour-là)
     if (av && av.ms > 0) { const ce = av.quoi === 'sorte' ? await cadenceEffective(uid).catch(() => null) : null; const ev = GARDES_APP.rfArretDeGarde(av, ce, maintenant); if (ev) await rfNoter(uid, ev); if (av.quoi === 'jour') await signalerArretAuto(st, uid, 'jour', maintenant + av.ms, maintenant); return fin('garde', { uid, quoi: av.quoi, jusqua: maintenant + av.ms, ...(Number(av.limite) > 0 ? { limite: Number(av.limite) } : {}) }); }
     const t = await apiFavorisCarte(uid, 'auto', { extension: { disponible: true } });
     if (!t.ok || !t.json) return fin('vrm', { uid });
@@ -46616,7 +46643,9 @@ async function piloteFavorisTick(maintenant = Date.now()) {
     const tr = s2.ok && s2.json && s2.json.travail;
     // Pas réservé (réseau, liste d'exclusion pas lue, espacement) : le favori reste en file ; l'agent redemande dans une minute.
     if (!tr || typeof tr.jeton !== 'string') { st.prochain = maintenant + 60000; planifierPilote(60000); return fin('pret', { uid, ...(s2.json && s2.json.vue && s2.json.vue.raison ? { raison: String(s2.json.vue.raison).slice(0, 200) } : {}) }); }
-    let x = null; try { x = await avecBailFavori(uid, tr.jeton, () => executerPourAppCoeur({ uid, method: 'POST', endpoint: '/vrm/favoris', body: tr, __carte: true })); } catch (_) { x = null; }
+    // 2 janv. : la pastille du haut dit QUI reçoit le message pendant qu'il part (lu de la file, aucune requête).
+    try { await chrome.storage.local.set(await directFavoris(Object.assign({}, st, { prochain: 0, dernier: { uid, etat: 'envoi', at: Date.now() } }), Date.now())); } catch (_) {}
+    let x = null; try { x = await avecBailFavori(uid, tr.jeton, () => executerPourAppCoeur({ uid, method: 'POST', endpoint: '/vrm/favoris', body: tr, __carte: true, ...(premier ? { __premierAuto: true } : {}) })); } catch (_) { x = null; }
     const brut = x ? { ok: !!x.ok, code: x.code || undefined, data: x.data || null } : {};
     await terminerFavoriServeur(uid, tr.jeton, brut);
     // 5.437 : le BILAN du mode auto (par compte et par jour) — envoyés, sautés avec leur raison (vendu, sous le prix mini,
@@ -46632,6 +46661,7 @@ async function piloteFavorisTick(maintenant = Date.now()) {
     if (!Array.isArray(attentesAuto)) attentesAuto = ['onglet_vinted', 'compte_vinted_absent', 'compte_vinted_different', 'quota_extension', 'extension_indisponible', 'session_extension', 'autorisation_expiree'];
     if (!envoye && attentesAuto.includes(raison)) { const dAtt = ['lot_pas_su', 'vrm_muet', 'historique_non_verifie', 'exclusion_pas_sue'].includes(raison) ? 60000 : 5000; st.prochain = maintenant + dAtt; planifierPilote(dAtt);   // 29 déc. : une lecture ratée attend 1 min, jamais une boucle de 5 s
     return fin('attente_garde', { uid, raison }); }
+    if (premier && envoye) await oublierPremier(uid);   // le premier est parti : la cadence au hasard reprend
     st.bilan = bilanPiloteFavoris(st.bilan, uid, envoye ? 'envoye' : 'saute', raison, maintenant);
     { const a = st.auto && st.auto[uid]; if (a) st.auto = Object.assign({}, st.auto, { [uid]: Object.assign({}, a, { suivant: null, aVenir: a.aVenir > 0 ? a.aVenir - 1 : a.aVenir }) }); }   // celui-ci est traité : le prochain tour (3 s) dit le suivant
     // 15 déc. (`robotfavoris`) : « envoyé » seulement quand l'extension l'a relu (`resultat: 'envoye'`) ; un lot couvre ses articles.
@@ -46646,7 +46676,7 @@ async function piloteFavorisTick(maintenant = Date.now()) {
     // Le favori suivant : demandé tout de suite au serveur (qui rend l'espacement tiré au hasard, 20–60 s).
     st.prochain = maintenant + 3000; planifierPilote(3000);
     return fin(envoye ? 'envoye' : 'refuse', { uid, raison });
-  } finally { _piloteEnVol = false; }
+  } finally { _piloteEnVol = false; if (_pilotePrevenu) planifierPilote(50); }   // touché pendant ce tour : un autre part tout de suite
 }
 // ══ 5.410 — LA VEILLE DES REPUBLICATIONS PROGRAMMÉES, DANS LE FOND ══
 // Retirée de l'app (actions-extension). LA RÈGLE DE L'APP, recopiée (`GARDES_APP` : decision, conditionsDepart,
@@ -55974,6 +56004,8 @@ async function executerCommande(msg) {
   if (msg && msg.cmd === 'toutArreter') { const r = msg.on === true ? await arreterToutPartout(null) : await poserToutArrete(false); if (r.ok && msg.on !== true) relancerFavorisApresReprise();   /* 30 déc. (<arret-total>) : le même arrêt que le voile */ return r.ok ? { accepte: true, etape: 'fait', on: r.on, at: r.at } : { accepte: false, code: 'stockage', raison: RAISON_STOCKAGE }; }
   if (msg && msg.cmd === 'annulerBaisses') return await annulerBaisses(msg);
   // 23 déc. (`pausetout`) : « Tout mettre en pause » / « Reprendre » depuis l'app (ce navigateur) ; l'état et ce qui a été sauté.
+  // <premier-favori-regle> (2 janv.) : VRM vient d'allumer (ou d'éteindre) l'envoi automatique des favoris de CE compte : le pilote relit tout de suite.
+  if (msg && msg.cmd === 'favorisRelire') { const ok = await pilotePrevenu(String(msg.uid || ''), null); return ok ? { accepte: true, etape: 'fait' } : { accepte: false, code: 'invalide', raison: 'compte inconnu' }; }
   if (msg && msg.cmd === 'pauseTout') { const r = await poserPauseTout(msg.on === true, 'app'); return r.ok ? { accepte: true, etape: 'fait', etat: r.etat, vue: r.vue } : { accepte: false, code: r.code, raison: r.raison }; }
   if (msg && msg.cmd === 'pauseToutVu') { const r = await pauseToutVu(); return r.ok ? { accepte: true, etape: 'fait' } : { accepte: false, code: 'stockage', raison: RAISON_STOCKAGE }; }
   // 23 déc. (`annulergeste`) : les gestes encore annulables (10 min) et « Annuler » (SON toucher).
@@ -56927,7 +56959,7 @@ const ADIST_RE_PHOTO_URL = /^https:\/\/[a-z0-9-]+\.vinted\.net\/[^\s"'<>\\]{4,50
 const ADIST_RE_UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 // Les gestes qui engagent l'argent ou ne se défont pas (§2.10 : la SEULE confirmation) :
 // accepter vend la paire ; republier supprime l'ancienne annonce.
-const ADIST_PILOTE = ['pause', 'reprendre', 'arreter'];   // 5.560 : les gestes de `favorisPilote`
+const ADIST_PILOTE = ['pause', 'reprendre', 'arreter', 'relire'];   // 5.560 : les gestes de `favorisPilote` ; `relire` (2 janv.) : l'envoi automatique vient d'être allumé ou éteint dans VRM
 const ADIST_CONFIRMER = ['accepter', 'republier', 'favoris', 'supprimer', 'modifier', 'lot', 'remettre'];   // 5.783 : le lot écrit à une personne   // 5.770 : remettre en vente un retour (une publication)   // 5.450 : écrire à des personnes ; supprimer (sans retour) ; 5.569 : modifier une annonce
 // Les raisons où RIEN n'est parti et où le geste redeviendra possible tout seul (le bon compte
 // ouvert, une place dans l'heure, la fin d'une pause, la vérification faite) : il ATTEND.
@@ -57756,6 +57788,7 @@ async function distFavorisPilote(uid, quoi) {
   const st = await lireEtatFavorisCarte();
   const ici = !!(st && String(st.uid) === String(uid));
   noterDiag('favoris_pilote_' + String(quoi || '').replace(/[^a-z]/g, ''));
+  if (quoi === 'relire') return (await pilotePrevenu(String(uid), null)) ? { etat: 'fait', code: '', raison: '' } : { etat: 'refuse', code: 'stockage', raison: RAISON_STOCKAGE };   // <premier-favori-regle> : rien n'est envoyé ici, le pilote relit SON réglage
   if (quoi === 'pause' || quoi === 'reprendre') {
     if (!ici || !st.actif) return { etat: 'refuse', code: 'rien', raison: RAISON_REFUS_DIST.rien };
     if (quoi === 'reprendre' && !(await filePausee())) { signalerPresenceFavoris(); return { etat: 'fait', code: 'deja', raison: '' }; }
