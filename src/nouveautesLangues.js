@@ -6,6 +6,18 @@
 // (`SITES_DEPUIS`), chaque nouveauté DOIT avoir ses quatre traductions (scripts/audit-quoi-de-neuf.cjs).
 // Chargé avec src/nouveautes.js (à la demande), jamais au démarrage.
 export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
+  'extension-tableau-bord': {
+    en: ['The extension shows what it is doing', 'The current item, what’s next, and “Resume” if it stops.'],
+    es: ['La extensión dice lo que hace, arriba', 'El artículo en curso, lo siguiente y «Reanudar» si se para.'],
+    it: ['L’estensione dice cosa fa, in alto', 'L’articolo in corso, il seguito e «Riprendi» se si ferma.'],
+    de: ['Die Erweiterung zeigt oben, was sie tut', 'Der aktuelle Artikel, das Nächste und „Fortsetzen“ bei einem Stopp.'],
+  },
+  'republications-tiennent': {
+    en: ['Stopping favourites no longer stops reposting', 'Outage, sleep, Chrome closed: the batch waits, then resumes.'],
+    es: ['Parar los favoritos ya no para las republicaciones', 'Corte, reposo, Chrome cerrado: la serie espera y sigue.'],
+    it: ['Fermare i preferiti non ferma più le ripubblicazioni', 'Interruzione, riposo, Chrome chiuso: la serie attende e riprende.'],
+    de: ['Favoriten stoppen stoppt das Neueinstellen nicht mehr', 'Ausfall, Ruhezustand, Chrome zu: Die Serie wartet und läuft weiter.'],
+  },
   'categorie-seule': {
     en: ['The category chooses itself', 'Drafts, batches, eBay: VRM finds it, you check it if you like.'],
     es: ['La categoría se elige sola', 'Borradores, serie, eBay: VRM la encuentra, tú la revisas si quieres.'],
