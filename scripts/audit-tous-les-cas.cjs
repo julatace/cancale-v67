@@ -94,6 +94,8 @@ function vrm(m) {
       else if (a === 'consommer') r = F.consommerFile(m.file, { owner: OWNER, jeton: c.jeton, maintenant: now });
       else if (a === 'verifier') r = F.verifierReservation(m.file, { owner: OWNER, jeton: c.jeton, maintenant: now });
       else if (a === 'terminer') { const t = FP.traduireResultatFavori(c.brut); (m.fins = m.fins || []).push(t.resultat + ':' + t.raison + ':' + JSON.stringify(c.brut).slice(0, 160)); r = F.terminerFile(m.file, { owner: OWNER, jeton: c.jeton, resultat: t.resultat, raison: t.raison, maintenant: now, ecrits: Number.isInteger(t.ecrits) ? t.ecrits : null, apresMs: t.apresMs, aucunEnvoi: t.aucunEnvoi === true, offreFaite: t.offreFaite === true }); }
+      else if (a === 'trancher') r = F.trancherIncertain(m.file, { owner: OWNER, notificationId: c.notificationId, parti: c.parti, maintenant: now, preuve: c.preuve });
+      else if (a === 'prolonger') r = F.prolongerFile(m.file, { owner: OWNER, jeton: c.jeton, maintenant: now });
       else if (a === 'arreter') r = F.arreterFile(m.file, OWNER);
       else if (a === 'reprendre') r = F.reprendreFile(m.file, { owner: OWNER, maintenant: now });
       else return { status: 200, body: { ok: true, uid: UID } };
@@ -130,7 +132,7 @@ function fond(m) {
   c.compteDuPays = async (h) => (/vinted\.fr$/.test(String(h)) ? la() : null);
   c.compteConnecte = async () => la(); c.ongletCarte = (s) => (s && s.tab) || m.onglets[0] || null; c.notifierApp = async () => {};
   c.compteVintedDeLOnglet = async (s) => { const t = (s && s.tab) || m.onglets[0]; return t && la() ? { uid: la(), dom: 'www.vinted.fr', tab: t } : null; };
-  c.compteOngletPourAuto = async () => (m.onglets.length && la() === UID && !(await c.pauseVinted()) ? UID : null);
+  c.compteOngletPourAuto = async () => (m.onglets.length && la() === UID && !(await c.pauseVinted()) && !(await c.secuRobotDit('vinted', UID)) ? UID : null);
   c.clocheAgentSiDue = async () => {}; c.precieuxBloque = async () => false; c.apercuModif = async () => null; c.atelierVerifAvantSuite = async () => null;
   c.apercuCarteFrais = async () => ({ ok: true, apercu: { reglages: { offreMode: 'aucune' }, items: [] } }); c.cochablesApercu = () => [0, 1, 2, 3, 4, 5, 6, 7, 8].map((i) => 'n' + i);
   c.planifierPilote = () => {}; c.planifierFavorisCarte = () => {};   // le temps du monde appelle les tours lui-même
@@ -148,6 +150,8 @@ const fermerOnglet = async (m, f, tous) => { const ids = m.onglets.map((t) => t.
 const rouvrir = (m) => { if (!m.onglets.length) m.onglets.push({ id: 70 + (++m.nJ), url: 'https://www.vinted.fr/', status: 'complete', active: true, windowId: 1 }); };
 const lancerMain = (m, f, ids) => f.ctx.favorisCarte({ quoi: 'lancer', uid: m.compte, confirme: true, selection: ids.map((i) => 'n' + i), reglages: { offreMode: 'aucune', message: 'Bonjour {pseudo} !' }, sansOffre: true }, de(m));
 const coupe = (rep) => { let n = 0; return (m) => { const c0 = m.coup; m.coup = (t, e) => (t !== 'autre' && !n++ ? rep() : undefined); void c0; }; };
+// SA page Vinted rechargée par lui : elle rend ses données, l'extension les capte (lecture passive).
+const saPage = async (f) => { await f.ctx.noterLuNormal(UID); await f.ctx.secuLectureNormale('vinted', UID); };
 const EVENEMENTS = {
   'rien': {},
   'favoris auto allumés': { fait: async (m, f) => { rangerAuto(m, [0, 1]); m.attendus = [0, 1]; m.r = await f.ctx.favorisAutoCarte({ actif: true, confirme: true }, de(m)); } },
@@ -168,12 +172,12 @@ const EVENEMENTS = {
   'fond tué après': { tue: true, fait: async (m) => { m.tuer(); } },
   'Chrome fermé 30 h puis rouvert': { tue: true, fait: async (m) => { m.tuer(); m.dec += 30 * 3600000; m.onglets.splice(0); m.demarre = true; m.neuf(); }, apres: 2, fin: rouvrir },
   'veille 2 h': { fait: async (m) => { m.dec += 2 * 3600000; } },
-  'veille 2 h, fond tué': { tue: true, fait: async (m) => { m.tuer(); m.dec += 2 * 3600000; m.expire = true; } },
+  'veille 2 h, fond tué': { tue: true, fait: async (m) => { m.tuer(); m.dec += 2 * 3600000; m.expire = true; }, apres: 130, fin: async (m, f) => { if (m.expire) { m.neuf(); await saPage(f); } } },
   'autre compte 40 min': { fait: async (m) => { m.compte = AUTRE; m.neuf(); }, apres: 40, fin: (m) => { m.compte = UID; m.neuf(); } },
-  'session expirée, VRM la renouvelle': { avant: true, fait: async (m) => { m.expire = true; } },
-  'session expirée, à toi, 3 h': { avant: true, fait: async (m) => { m.expire = true; m.renouvelle = false; }, apres: 180, fin: (m) => { m.neuf(); m.renouvelle = true; } },
-  'session expirée, à toi, 30 h': { avant: true, fait: async (m) => { m.expire = true; m.renouvelle = false; }, apres: 1800, fin: (m) => { m.neuf(); m.renouvelle = true; } },
-  'captcha, fait après 50 min': { avant: true, fait: async (m) => { m.captcha = true; }, apres: 50, fin: async (m, f) => { m.captcha = false; m.dec += MIN; await f.ctx.noterLuNormal(UID); await f.ctx.secuLectureNormale('vinted', UID); } },
+  'session expirée, VRM la renouvelle': { avant: true, fait: async (m) => { m.expire = true; }, apres: 90, fin: async (m, f) => { if (m.expire) { m.neuf(); await saPage(f); } } },
+  'session expirée, à toi, 3 h': { avant: true, fait: async (m) => { m.expire = true; m.renouvelle = false; }, apres: 180, fin: async (m, f) => { m.neuf(); m.renouvelle = true; await saPage(f); } },
+  'session expirée, à toi, 30 h': { avant: true, fait: async (m) => { m.expire = true; m.renouvelle = false; }, apres: 1800, fin: async (m, f) => { m.neuf(); m.renouvelle = true; await saPage(f); } },
+  'captcha, fait après 50 min': { avant: true, fait: async (m) => { m.captcha = true; }, apres: 50, fin: async (m, f) => { m.captcha = false; m.dec += MIN; await saPage(f); } },
   '403': { avant: true, rep: () => ({ status: 403, body: {} }) },
   '429': { avant: true, rep: () => ({ status: 429, body: {}, headers: { 'retry-after': '60' } }) },
   'réseau coupé 20 min': { avant: true, fait: async (m) => { m.reseau = true; m.perdue = true; }, apres: 20, fin: (m) => { m.reseau = false; } },
@@ -239,7 +243,7 @@ async function jouer(cas) {
       if (fait && ev.rep) { m.coup = (() => { let k = 0; return () => (k++ ? undefined : ev.rep()); })(); }
     }
     if (fait && ev.fin && !fini && m.t() - depuis >= (ev.apres || 0) * MIN) { fini = true; await ev.fin(m, f); }
-    await vivant(() => f.ctx.atelierRepubTick()); await vivant(() => f.ctx.miseEnLigneTick()); await vivant(() => f.ctx.tickFavorisCarte()); await vivant(() => f.ctx.piloteFavorisTick());
+    await vivant(() => f.ctx.atelierRepubTick()); await vivant(() => f.ctx.miseEnLigneTick()); await vivant(() => f.ctx.tickFavorisCarte()); await vivant(() => f.ctx.piloteFavorisTick()); if (t % 4 === 0) await vivant(() => f.ctx.verifierFavorisAVerifier());
     if (f.vif()) verite();
     // SON arrêt : rien ne part pendant 40 min ; puis il touche « Reprendre ».
     if (apresStop && !repris && m.t() - apresStop.at > 40 * MIN && f.vif()) {
@@ -260,6 +264,10 @@ async function jouer(cas) {
       }
       apresStop = null;
     }
+    // L'envoi à la main fini sans tout envoyer : la carte montre « Reprendre » (onglet fermé) ou « Renvoyer » avec ces favoris — il le touche, et ça doit partir.
+    { const c = FC(m), reste = T.main || m.attendusMain ? restent(m.attendusMain) : [];
+      if (fait && (!ev.fin || fini) && !apresStop && !m.mainArrete && c && !c.actif && c.fin && reste.length && !hors()) { m.finMain = m.finMain || m.t();
+        if (m.t() - m.finMain > 70 * MIN && (m.boutonsMain = (m.boutonsMain || 0) + 1) <= 2) { const r = await lancerMain(m, f, reste); R0.notes.push('bouton envoi ' + JSON.stringify(r).slice(0, 200)); m.finMain = 0; } } else m.finMain = 0; }
     if (fait && (!ev.fin || fini) && (!ev.voulu || repris) && serieFinie() && favFinis()) break;
     // Arrêtée sans lui et la cause partie : elle doit repartir seule. 90 min plus tard, toujours arrêtée ⇒ il touche LE bouton, et il doit marcher.
     const a = S(m);
