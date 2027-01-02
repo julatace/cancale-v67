@@ -1223,7 +1223,7 @@ function clocheFavorisNative(activer=false,origine){
       const a = c && Array.isArray(c.attributes) ? c.attributes.filter((x) => x && x.code === 'category') : [];
       const cat = a.length === 1 && Array.isArray(a[0].value) && a[0].value.length === 1 ? Number(a[0].value[0]) : 0;
       if (!(cat > 0)) return;
-      Promise.resolve().then(lireTexte).then((tx) => { if (typeof tx === 'string' && tx.length <= 200000) post({ kind: 'grilleTailles', cat, body: tx, status: st }); }).catch(() => {});
+      Promise.resolve(lireTexte()).then((tx) => { if (typeof tx === 'string' && tx.length <= 200000) post({ kind: 'grilleTailles', cat, body: tx, status: st }); }).catch(() => {});
     } catch (_) {}
   };
   // <suggestion-page-regle> 2 janv. 2027 (Julien : « Vinted maintenant arrive à trouver la catégorie et le titre tout seul juste à base des
@@ -1273,8 +1273,10 @@ function clocheFavorisNative(activer=false,origine){
       if (U.protocol !== 'https:' || (U.hostname !== location.hostname && U.hostname !== location.hostname.replace(/^www\./, 'api.'))) return;
       const m = String(method || 'GET').toUpperCase(), envoi = texteSugg(corps);
       if (m === 'POST' && /^\/api\/v\d+\/photos\/?$/.test(U.pathname)) {
-        Promise.resolve().then(lireTexte).then((t) => {
-          const j = JSON.parse(t), p = j && j.photo && typeof j.photo === 'object' ? j.photo : j, n = p && p.id != null ? String(p.id) : '';
+        // La copie du corps est prise TOUT DE SUITE : la page lit le sien juste après (une copie tardive échoue).
+        Promise.resolve(lireTexte()).then((t) => {
+          let j = null; try { j = JSON.parse(t); } catch (_) { return; }
+          const p = j && j.photo && typeof j.photo === 'object' ? j.photo : j, n = p && p.id != null ? String(p.id) : '';
           if (!/^\d{1,19}$/.test(n)) return;
           const session = (/(?:^|&)photo\[temp_uuid\]=([\w-]{8,64})/.exec(envoi) || [])[1] || (typeof p.temp_uuid === 'string' && /^[\w-]{8,64}$/.test(p.temp_uuid) ? p.temp_uuid : '');
           for (const cle of [n, session, ...['url', 'full_size_url'].map((k) => (/^https:\/\//.test(String(p[k] || '')) ? String(p[k]) : ''))]) if (cle) photosVente.set(cle, [...new Set([...(photosVente.get(cle) || []), n])].slice(-30));
@@ -1289,9 +1291,10 @@ function clocheFavorisNative(activer=false,origine){
       if (!cites.size) return;
       let demande = null; try { demande = JSON.parse(envoi); } catch (_) { demande = null; }
       if (/[?&](?:catalog|category)_?ids?=\d/i.test(U.search) || (demande && proposeSugg(demande).cats.length)) return;   // la page a déjà une catégorie : la réponse la répète
-      Promise.resolve().then(lireTexte).then((t) => {
+      Promise.resolve(lireTexte()).then((t) => {
         if (typeof t !== 'string' || !t || t.length > 500000) return;
-        const p = proposeSugg(JSON.parse(t));
+        let j = null; try { j = JSON.parse(t); } catch (_) { return; }
+        const p = proposeSugg(j);
         if (!p.cats.length && !p.couples.length && !p.titre) return;
         post({ kind: 'suggestionVinted', photos: [...cites].slice(0, 30), ...p, st: Number(status),
           forme: { m, h: U.hostname, p: obsChemin(ch), q: [...U.searchParams.keys()].slice(0, 10).map(obsCle), corps: obsCorps(corps) } });

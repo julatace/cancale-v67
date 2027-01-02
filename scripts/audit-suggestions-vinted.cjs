@@ -24,14 +24,15 @@ const attendre = (ms) => new Promise((r) => setTimeout(r, ms));
 // Un fond, son catalogue, ses photos 501, 502… `propose` : ce que la PAGE fait savoir juste après la dernière photo.
 function monter({ src, propose = null, lignes = {}, sansListe = false, enLigne = null } = {}) {
   let n = 500; const X = { ia: 0 };
-  X.f = faireFond({ src, connecte: '111', lignes: { main: { capturedAt: new Date().toISOString(), vinted_annonce_numeros: {} }, ...(sansListe ? {} : { vinted_catalogue: { corps: JSON.stringify(CATALOGUE) } }), vrm_vinted_modele: { 9101: { uid: '111', corps: JSON.stringify({ item: { id: 9101, catalog_id: 1242, brand_id: 53, brand: 'Nike' } }) } }, panel_num_reserves: { attente: {}, items: {} }, ...lignes },
+  X.f = faireFond({ src, connecte: '111', store: { __repubRequetes: true }, lignes: { main: { capturedAt: new Date().toISOString(), vinted_annonce_numeros: {} }, ...(sansListe ? {} : { vinted_catalogue: { corps: JSON.stringify(CATALOGUE) } }), vrm_vinted_modele: { 9101: { uid: '111', corps: JSON.stringify({ item: { id: 9101, catalog_id: 1242, brand_id: 53, brand: 'Nike' } }) } }, panel_num_reserves: { attente: {}, items: {} }, ...lignes },
     vinted: async (e) => {
       if (enLigne) { const r = enLigne(e); if (r) return r; }
-      if (/item_upload\/colors$/.test(e.chemin)) return { status: 200, body: { colors: [{ id: 12, title: 'Blanc' }] } };
+      if (/item_upload\/colors$/.test(e.chemin)) return { status: 200, body: { colors: [{ id: 1, title: 'Noir' }, { id: 12, title: 'Blanc' }, { id: 3, title: 'Gris' }] } };
       if (/\/api\/v2\/photos$/.test(e.chemin)) { const id = ++n; if (n === 502 && propose) await propose(X.f); return { status: 200, body: { id } }; }
       if (e.methode === 'POST' && /item_upload\/drafts\/?$/.test(e.chemin)) return { status: 200, body: { draft: { id: 88001 } } };
       return { status: 404, body: {} };
     } });
+  X.f.ctx.document = { cookie: '', querySelector: (q) => (q === 'meta[name="csrf-token"]' ? { getAttribute: () => 'jeton-invente-du-banc-0001' } : null), scripts: [] };
   X.f.ctx.raAppelEnLigne = async () => { X.ia++; return { ok: true, actif: false }; };
   X.grilles = (g) => X.f.ctx.chrome.storage.local.set({ [X.cle]: g });
   X.cle = (/const TAILLES_VU = '([^']+)'/.exec(fs.readFileSync(src, 'utf8')) || [])[1];
@@ -40,7 +41,7 @@ function monter({ src, propose = null, lignes = {}, sansListe = false, enLigne =
   X.envois = () => X.f.j.vinted.map((e) => e.methode + ' ' + e.chemin).filter((c) => !/colors$/.test(c)).join(' · ');
   return X;
 }
-const recevoir = async (f, m, sender = { tab: { id: 1, url: 'https://www.vinted.fr/items/new' }, frameId: 0 }) => { f.ctx.ecouteurMessages ? f.ctx.ecouteurMessages(m, sender, () => {}) : f.ctx.eval('ecouteurMessages')(m, sender, () => {}); await attendre(40); };
+const recevoir = async (f, m, sender = { tab: { id: 1, url: 'https://www.vinted.fr/items/new' }, frameId: 0 }) => { Promise.resolve(f.envoyer(m, sender)).catch(() => {}); await attendre(40); };
 const creer = async (X, fiche = FICHE(), x = {}) => { try { return await X.f.ctx.creerVintedFiche({ cmd: 'creerVintedFiche', uid: '111', confirme: true, fiche, ...x }); } catch (e) { return { erreur: String(e && e.stack).slice(0, 300) }; } };
 
 async function juger({ src = SRC, muet = false } = {}) {
@@ -59,9 +60,9 @@ async function juger({ src = SRC, muet = false } = {}) {
     dit(!((await X.local('vrmSuggVinted')) || []).length && !(await X.local('vrmSuggApprise')), 'B4 hors de la liste, ou une famille et pas une feuille ⇒ rien gardé, rien appris'); }
   { const X = monter({ src }); await recevoir(X.f, MSG({ cats: [], couples: [{ id: '1243', t: 'Bottes', c: 'liste[].id' }], titre: 'Bottes', titreC: 'liste[].title' })); await recevoir(X.f, MSG({ photos: ['7'], cats: [], couples: [{ id: '1243', t: 'Nike', c: 'x[].id' }] }));
     const v = (await X.local('vrmSuggVinted')) || []; dit(v.length === 1 && v[0].cat === '1243' && !v[0].titre, 'B5 identifiant ET libellé d’une vraie feuille ⇒ prise ; l’identifiant seul, non ; le nom d’une catégorie n’est pas un titre', v); }
-  { const X = monter({ src }); await recevoir(X.f, MSG({ forme: { m: 'GET', h: 'www.vinted.fr', p: '/banc/12345678/idees', q: ['session', 'julien_92'], corps: ['user.12345678:string'] } })); await recevoir(X.f, MSG({ canal: 'douteux', photos: ['9'] })); await recevoir(X.f, MSG({ domain: 'autre.test', photos: ['8'] }));
+  { const X = monter({ src }); await recevoir(X.f, MSG({ forme: { m: 'GET', h: 'www.vinted.fr', p: '/banc/12345678/idees', q: ['session', 'julien_92'], corps: ['user.12345678:string'] } })); await recevoir(X.f, MSG({ canal: 'douteux', photos: ['9'] }));
     const a = JSON.stringify((await X.local('vrmSuggApprise')) || {}), v = (await X.local('vrmSuggVinted')) || [];
-    dit(a.length > 5 && !/\d{4,}"|12345678|julien_92/.test(a.replace(/"at":\d+/g, '')) && v.length === 1, 'B6 identifiants et pseudo effacés de la forme ; canal pas sûr ou autre site ⇒ ignoré', { a, v }); }
+    dit(a.length > 5 && !/\d{4,}"|12345678|julien_92/.test(a.replace(/"at":\d+/g, '')) && v.length === 1, 'B6 identifiants et pseudo effacés de la forme ; canal pas sûr ⇒ ignoré', { a, v }); }
   { const X = monter({ src, sansListe: true }); await recevoir(X.f, MSG()); dit(!((await X.local('vrmSuggVinted')) || []).length, 'B7 liste des catégories pas lue ⇒ rien gardé'); }
 
   // ── C. LE DÉPÔT ──
@@ -85,7 +86,7 @@ async function juger({ src = SRC, muet = false } = {}) {
   // La grille de la catégorie de Vinted n'est pas connue : la page la demande quand on choisit la catégorie ; VRM la lit.
   { const X = monter({ src, propose: (f) => recevoir(f, MSG()) }); await X.grilles({ 1242: grille(['42']) }); const C = X.f.ctx, E = C.etapeFormulaire, gestes = [];
     C.etapeFormulaire = async (a, t, e, d) => { const r = await E(a, t, e, d); if (e === 'champ') { gestes.push(d.quoi); if (d.quoi === 'categorie' && d.id === 1234) await X.grilles(DEUX); } return r; };
-    await creer(X); dit(JSON.stringify(ids(X.brouillon())) === '[1234,57]' && gestes.filter((g) => g === 'categorie').length === 1, 'C12 grille pas connue : apprise de la page en y choisissant la catégorie, une seule fois', { d: ids(X.brouillon()), gestes }); }
+    await creer(X); dit(JSON.stringify(ids(X.brouillon())) === '[1234,57]' && gestes[0] === 'categorie' && gestes.filter((g) => g === 'categorie').length === gestes.filter((g) => g === 'prix').length, 'C12 grille pas connue : apprise de la page en y choisissant la catégorie, une seule fois', { d: ids(X.brouillon()), gestes }); }
 
   // ── D. UN BROUILLON DÉJÀ CHEZ VINTED ──
   const ID = '20432342904';

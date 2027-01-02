@@ -25402,11 +25402,8 @@ async function reglerAvant(uid, acc, it, ids, reponses, ctx = {}) {
     categorie = await poserCategorieSeule(uid, acc, it, ids, ctx);
     if (categorie.ok) { codes = []; manque = await champsManquantsAvant(uid, acc, it, ids, { cacheSeul: !ctx.lirePage, codesManque: codes }); }
   }
-  // <suggestion-vinted-regle> un brouillon SANS titre prend celui que Vinted a proposé pour ses photos (dit, à vérifier) ; un titre ne bouge jamais.
-  let titreVinted = '';
-  if (codes.includes('title') && ctx.categorieSeule) { const sv = await suggestionPourPhotos((Array.isArray(it.assigned_photos) ? it.assigned_photos : []).map((p) => p && p.id)); if (sv && sv.titre) { it.title = titreVinted = sv.titre; codes = []; manque = await champsManquantsAvant(uid, acc, it, ids, { cacheSeul: !ctx.lirePage, codesManque: codes }); } }
   const question = manque.length ? await questionRepub(uid, it, codes, ctx) : null;
-  return { manque, question, completes, reponses: poses, categorie, ...(titreVinted ? { titreVinted } : {}) };
+  return { manque, question, completes, reponses: poses, categorie };
 }
 function phraseQuestion(q, avant) {
   if (!q) return '';
@@ -28778,6 +28775,8 @@ async function publierBrouillon(msg) {
     const couleurs = await couleursConnues(uid, acc);
     if (couleurs[ch]) r.d.color_ids = [ch];
   }
+  // <suggestion-vinted-regle> sans titre, chez Vinted non plus : celui que Vinted avait proposé pour SES photos (dit, à vérifier) ; un titre ne bouge jamais.
+  if (manqueLu && !r.titre) { const sv = await suggestionPourPhotos((Array.isArray(r.d.assigned_photos) ? r.d.assigned_photos : []).map((p) => p && p.id)); if (sv && sv.titre) { r.d.title = r.titre = r.titreVinted = sv.titre; manque.splice(manque.indexOf('un titre'), 1); } }
   if (manque.length) return { accepte: false, code: 'incomplet', raison: manqueLu ? `ce brouillon n'a pas ${manque.join(', ')}, chez Vinted non plus — finis-le sur Vinted (« Modifier »), puis réessaie. Rien n'a été touché.` : `ce brouillon n'a pas ${manque.join(', ')} dans VRM, et ${raisonLectureB(rlB)}. Rien n'a été touché.` };
   // (29 oct.) Tout ce que Vinted exige est vérifié AVANT d'envoyer : la taille
   // fausse est corrigée au libellé exact de la paire ; le reste est nommé.
@@ -28821,7 +28820,6 @@ async function publierBrouillon(msg) {
   { const avant2 = signatureCorps(r.d) + JSON.stringify(r.d.item_attributes || []);
     const rg2 = await reglerAvant(uid, acc, r.d, [b.ancienId, id], msg.reponses, { id: b.ancienId, draftId: id, num: msg.num, categorieSeule: true });
     r.categorie = rg2.categorie && rg2.categorie.ok ? { id: rg2.categorie.id, chemin: rg2.categorie.chemin } : null;   // choisie par VRM : dite « à vérifier » dans VRM
-    if (rg2.titreVinted) { r.titre = rg2.titreVinted; r.titreVinted = rg2.titreVinted; }
     // <copie-pure-regle> 30 déc. : la liste de VRM n'arrête plus le brouillon (Vinted seul refuse, cité) — sauf la catégorie que Vinted
     //    n'a pas rendue (rien à recopier : SA question).
     const manque2 = rg2.manque.filter((m) => m === 'la catégorie');
