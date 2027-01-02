@@ -25,6 +25,7 @@ require('./_porte-banc.cjs');
 'use strict';
 const path = require('path'), fs = require('fs'), os = require('os');
 const P = require('./design-passe.cjs');
+const F = require('./_cellule-facture.cjs');   // (2 janv. 2027) Ventes → « Terminées » ; au téléphone la facture est sur la fiche de la vente
 const { ouvrir, base, srv, PORT, chromium } = P;
 const SHOTS = process.env.SHOTS || path.join(os.tmpdir(), 'banc-facture-pro-bouton');
 fs.mkdirSync(SHOTS, { recursive: true });
@@ -44,6 +45,7 @@ const TB = '7712345001', TC = '7712345002', CONV = 990001;
 
 function baseFactures({ incomplete = false } = {}) {
   const b = base();
+  F.dejaVuPro(b.main[0].data, b.accounts.map((x) => x.vinted_user_id));   // « Compte pro détecté » (une fois) déjà répondu : sa feuille couvrait l'écran et le banc touchait DESSOUS
   const a0 = b.accounts[0], a1 = b.accounts[1], uid = String(a0.vinted_user_id);
   const sold = b.rows.find((r) => r.id === `harvest_${uid}_orders_sold`);
   const ventes = sold.data.payload.my_orders;
@@ -86,7 +88,7 @@ const fermerFeuille = async (pg, sel) => {
   if (await pg.locator(sel).count()) { await pg.locator('[data-feuille-croix]').last().click({ timeout: 3000 }).catch(() => {}); await pg.waitForTimeout(500); }
   return (await pg.locator(sel).count()) === 0;
 };
-const toucher = async (l) => { await l.scrollIntoViewIfNeeded().catch(() => {}); await l.click({ timeout: 5000 }).catch(() => l.evaluate((x) => x.click())); };
+const toucher = async (l) => { await l.scrollIntoViewIfNeeded().catch(() => {}); await l.click({ timeout: 8000 }); };   // (2 janv. 2027) jamais un clic forcé sous une feuille : ce qu'un doigt ne peut pas toucher est rouge
 const mesure = (pg) => pg.evaluate(() => {
   const vw = window.innerWidth;
   const vis = (e) => { const r = e.getBoundingClientRect(); return r.width > 0 && r.height > 0 && getComputedStyle(e).visibility !== 'hidden'; };
@@ -96,6 +98,11 @@ const mesure = (pg) => pg.evaluate(() => {
 const ongletVentes = async (pg, n) => {
   await pg.locator('[data-vn="ventes"] .n-segmente [role="radio"], .n-vt-segment .n-segmente [role="radio"], [data-vn="ventes"] .n-segmente button').nth(n).click({ timeout: 8000 }).catch(() => {});
   await pg.waitForTimeout(1500);
+};
+
+const toutes = async (pg) => {
+  const t = pg.locator('[data-vq-toutes], [data-colis-onglet-choix="toutes"]').filter({ visible: true }).first();
+  await t.waitFor({ timeout: 20000 }); await t.click({ timeout: 8000 }); await pg.waitForTimeout(1500);
 };
 
 (async () => {
@@ -117,6 +124,12 @@ const ongletVentes = async (pg, n) => {
           await rang.waitFor({ timeout: 20000 });
           // Le toucher sur le TITRE de la vente (au milieu de la rangée du tableau, il y a le champ « prix d’achat »).
           if (tel) await toucher(rang); else { await rang.scrollIntoViewIfNeeded().catch(() => {}); await rang.click({ position: { x: 220, y: 30 }, timeout: 5000 }); }
+          if (tel) {   // (9 déc., maquette v4 07 validée) au téléphone la facture est derrière « ⋯ » de la vente ouverte
+            const plus = pg.locator('[data-vn-v4-plus-fiche]').first(); await plus.waitFor({ timeout: 10000 });
+            const titre = (await pg.locator('[data-vn-detail-tete] .n-v3-ligne-titre').first().innerText()).replace(/\s+/g, ' ').trim(), attendu = b.rows.flatMap((r) => (r.data && r.data.payload && r.data.payload.my_orders) || []).find((o) => String(o.transaction_id) === TA).title.replace(/\s+taille\s+\S+$/i, '');
+            dit(titre.startsWith(attendu + ' · '), 'A0 le titre de la fiche se lit avec ses espaces', `${titre} / ${attendu}`);
+            await toucher(plus);
+          }
           const cel = pg.locator(`[data-fa-cellule="fiche"][data-fa-tx="${TA}"]`).first();
           await cel.waitFor({ timeout: 30000 }).catch(async (e) => { await pg.screenshot({ path: path.join(SHOTS, `fpb-A-echec-${nom}.png`) }); throw e; });
           const e = await cel.locator('[data-fa-etat]').first().getAttribute('data-fa-etat');
@@ -134,7 +147,7 @@ const ongletVentes = async (pg, n) => {
           const conf = pg.locator('.vrm-confirmation').last();
           await conf.waitFor({ timeout: 6000 });
           dit(envois(journal).length === 0, 'A3 une confirmation d’abord (« Envoyer la facture ? »), rien n’est parti');
-          await toucher(conf.locator('button').last());
+          await toucher(conf.getByRole('button', { name: /^Envoyer/ }).first());   // le geste par SON nom (l'ordre des boutons a changé)
           await pg.waitForTimeout(1500);
           const E = envois(journal);
           dit(E.length === 2 && E[0].action === 'emettre' && E[1].action === 'envoyer' && E.every((x) => x.tx === TA && x.confirme === true), 'A4 SON « Envoyer » : UNE émission puis UN envoi, pour CETTE vente', E);
@@ -144,18 +157,21 @@ const ongletVentes = async (pg, n) => {
         if (ETAPES.includes('B')) await essaie('B', async () => {
           journal.length = 0;
           await pg.goto(`http://127.0.0.1:${PORT}/?tab=ventes`).catch(() => {}); await pg.waitForTimeout(3000);
-          await ongletVentes(pg, 2);
+          await toutes(pg);   // TB et TC sont payées, pas parties : « À expédier » et « Toutes », plus sous « Terminées »
           const cel = (tx) => pg.locator(`[data-fa-cellule][data-fa-tx="${tx}"]`).first();
-          await cel(TB).waitFor({ timeout: 20000 });
+          await F.celluleFacture(pg, TB, { tel });
           const eb = await cel(TB).locator('[data-fa-etat]').first().getAttribute('data-fa-etat');
           dit(eb === 'a-faire', 'B1 vente vue par e-mail, TRANSACTION Vinted lue (même acheteur) : « Envoyer la facture », prouvée', eb);
+          await F.celluleFacture(pg, TC, { tel });
           const ec = await cel(TC).locator('[data-fa-etat]').first().getAttribute('data-fa-etat');
           const tc = await cel(TC).innerText();
           dit(ec === 'pas-prouvee' && /Envoyer la facture/.test(tc) && /Vinted n’a rien transmis/.test(tc), 'B2 rien de Vinted : le bouton reste, la raison dessous', `${ec} ${tc}`);
+          const m0 = await mesure(pg); dit(m0.deb <= 1 && !m0.hors.length, 'K2 rien ne déborde (pas prouvée)', m0);
+          await F.celluleFacture(pg, TD, { tel });
           const td = await cel(TD).innerText();
           dit(/Envoyée le/.test(td) && (tel ? /Revoir/.test(td) : true), `B3 facture envoyée : « Envoyée le … »${tel ? ' · Revoir' : ''}`, td);
           const m = await mesure(pg); dit(m.deb <= 1 && !m.hors.length, 'K2 rien ne déborde', m);
-          await cel(TC).scrollIntoViewIfNeeded();
+          await F.celluleFacture(pg, TC, { tel });
           await pg.screenshot({ path: path.join(SHOTS, `fpb-terminees-${nom}.png`) });
           await toucher(cel(TC).locator('button').first());
           const f = pg.locator(`[data-fp-feuille-vente="${TC}"]`);
@@ -164,6 +180,7 @@ const ongletVentes = async (pg, n) => {
             'B4 son toucher dit POURQUOI (rien transmis par Vinted) et le geste ; aucun bouton d’envoi');
           await pg.screenshot({ path: path.join(SHOTS, `fpb-pourquoi-${nom}.png`) });
           await fermerFeuille(pg, `[data-fp-feuille-vente="${TC}"]`);
+          await F.celluleFacture(pg, TD, { tel });
           await toucher(cel(TD).locator('button').first());
           await pg.locator(`[data-fp-feuille-vente="${TD}"]`).waitFor({ timeout: 10000 });
           await pg.waitForTimeout(500);
@@ -198,15 +215,15 @@ const ongletVentes = async (pg, n) => {
           // (5 déc., Julien : « un logo facture à la place de Pourquoi et Envoyer ») C6 : aucune ligne ne porte de bouton TEXTE « Pourquoi » /
           // « Envoyer » ; chaque ligne porte UN bouton icône facture, son état (`data-fa-icone-etat`) = celui de la vente, 44 px ; le titre dit
           // « Factures acheteurs » (`data-fa-titre-acheteurs`).
-          const c6 = await s.evaluate((d) => {
+          const c6 = await s.evaluate((d, min) => {   // 44 px au doigt ; 36 px à la souris (densité de l'ordinateur, src/natif/refonte-ordi.css)
             const ETAT = { 'a-envoyer': 'prete', 'pas-prouvee': 'attente', 'a-annuler': 'avoir' };
             const L = [...d.querySelectorAll('[data-fa-ligne]')];
             return { n: L.length, titre: !!d.querySelector('[data-fa-titre-acheteurs]'),
               texte: L.flatMap((l) => [...l.querySelectorAll('button')].filter((b) => /^(Pourquoi|Envoyer)$/i.test((b.innerText || '').trim())).map(() => l.getAttribute('data-fa-ligne'))),
               faux: L.filter((l) => { const ic = l.querySelectorAll('button[data-fa-icone-etat]'); const e = l.getAttribute('data-fp-a-envoyer-etat');
                 const r = ic[0] && ic[0].getBoundingClientRect();
-                return ic.length !== 1 || ic[0].getAttribute('data-fa-icone-etat') !== (ETAT[e] || 'verifier') || !r || r.width < 43.5 || r.height < 43.5 || !ic[0].querySelector('svg'); }).map((l) => l.getAttribute('data-fa-ligne')) };
-          });
+                return ic.length !== 1 || ic[0].getAttribute('data-fa-icone-etat') !== (ETAT[e] || 'verifier') || !r || r.width < min || r.height < min || !ic[0].querySelector('svg'); }).map((l) => l.getAttribute('data-fa-ligne')) };
+          }, tel ? 43.5 : 35.5);
           const c7 = await s.evaluate((d) => { const f = (e) => { if (!e) return null; const cs = getComputedStyle(e); return { bg: cs.backgroundColor, op: cs.opacity, color: cs.color, cl: e.className }; };
             const disque = (k) => { const b = d.querySelector(`[data-fa-icone-etat="${k}"]`); return b ? (b.querySelector('.vrm-fa-icone-disque') || b) : null; };
             return { prete: f(disque('prete')), attente: f(disque('attente')) }; });
@@ -214,7 +231,7 @@ const ongletVentes = async (pg, n) => {
             const parcourt = (rules) => { for (const r of rules) { if (r.cssRules && !r.selectorText) parcourt(r.cssRules); else if (r.selectorText) { try { if (el.matches(r.selectorText) && /background/.test(r.style.cssText)) out.push(r.selectorText.slice(0, 160) + ' => ' + r.style.cssText.slice(0, 120)); } catch (_) {} } } };
             for (const sh of document.styleSheets) { try { parcourt(sh.cssRules); } catch (_) {} } return out; })));
           dit(!!c7.prete && !!c7.attente && (c7.prete.bg !== c7.attente.bg || c7.prete.op !== c7.attente.op) && c7.prete.op === '1', 'C7 prête = icône pleine, en attente = icône atténuée (fond ou opacité différents)', c7);
-          dit(c6.n >= 3 && c6.titre && !c6.texte.length && !c6.faux.length, 'C6 chaque ligne : UN bouton icône facture (son état, 44 px), aucun bouton texte « Pourquoi »/« Envoyer » ; titre « Factures acheteurs »', c6);
+          dit(c6.n >= 3 && c6.titre && !c6.texte.length && !c6.faux.length, `C6 chaque ligne : UN bouton icône facture (son état, ${tel ? 44 : 36} px), aucun bouton texte « Pourquoi »/« Envoyer » ; titre « Factures acheteurs »`, c6);
           const m = await mesure(o.pg); dit(m.deb <= 1 && !m.hors.length, 'K4 Factures : rien ne déborde', m);
           if (tel) { const h = await s.locator('[data-fa-ligne-geste]').first().evaluate((x) => x.getBoundingClientRect().height); dit(h >= 43.5, 'K5 le geste de rangée : 44 px au doigt', h); }
           await s.scrollIntoViewIfNeeded();
@@ -231,9 +248,9 @@ const ongletVentes = async (pg, n) => {
         const o = await ouvrir(nav, { W: vue, sombre, b, url: '/?tab=ventes', dsf: DSF, api: api(journal) });
         await essaie('D', async () => {
           await o.pg.waitForTimeout(2500);
-          await ongletVentes(o.pg, 2);
+          await toutes(o.pg);
           const cel = o.pg.locator(`[data-fa-cellule][data-fa-tx="${TB}"]`).first();
-          await cel.waitFor({ timeout: 20000 });
+          await F.celluleFacture(o.pg, TB, { tel });
           const bt = cel.locator('[data-fa-etat]').first();
           const e = await bt.getAttribute('data-fa-etat'); const mq = await bt.getAttribute('data-fa-manque'); const t = await cel.innerText();
           dit(e === 'manque' && /siret/.test(mq) && /tva_regime/.test(mq) && /Il manque : ton SIRET, ton régime de TVA/.test(t), 'D1 « Ma facture » incomplète : le bouton dit le manque exact', { e, mq, t });
