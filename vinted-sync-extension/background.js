@@ -33819,7 +33819,7 @@ async function serieRepartir(msg) {
   const a = await atelierEtat(); if (!a) return { ok: false, code: 'rien' };
   // <tableau-bord-regle> 2 janv. 2027 : SON « Relancer » / « Reprendre » lève aussi la pause simple de la file (elle retenait la série sans le dire) ;
   //    une série restée « en cours » qui n'avance plus refait son tour tout de suite — jamais avant une heure prévue, dans toutes ses gardes.
-  if (await filePausee().catch(() => false)) { const f = await fileGeste({ quoi: 'reprendre' }).catch(() => null); if (!(f && f.ok)) return f || { ok: false, code: 'stockage', raison: RAISON_STOCKAGE }; }
+  { const l = await leverPauseFile(); if (!l.ok) return l; }
   if (a.etat === 'cours') { if (Number(a.prochain) > Date.now()) return { ok: true, attente: Number(a.prochain) }; sansRejet(miseEnLigneTick(), 'tableau_relance'); sansRejet(atelierRepubTick(), 'tableau_relance'); noterDiag('atelier_relance_clic'); return { ok: true }; }
   if ((await toutArreteDepuis(null).catch(() => 0)) > 0) { const r = await poserToutArrete(false); if (r && r.ok) relancerFavorisApresReprise(); if (a.arretPar === 'tout' || !(r && r.ok)) return r; }
   return { ok: await relancerSerieDe(a, 'atelier_reprend_clic') };
@@ -43483,6 +43483,7 @@ async function repriseSessionAtelier(a, id, p) {
 async function atelierReprendre(msg, sender) {
   const id = String((msg && msg.id) || '');
   const lacher = tenirEveille(); _reprisesAtelier.add(id);
+  if (msg && msg.confirme === true) await leverPauseFile();   // 2 janv. (<tableau-bord-regle>) : SON « Reprendre » reprend aussi la file qu'il avait mise en pause
   try { return await atelierReprendreUn(msg, sender); } finally { _reprisesAtelier.delete(id); lacher(); }
 }
 async function atelierReprendreUn(msg, sender) {
