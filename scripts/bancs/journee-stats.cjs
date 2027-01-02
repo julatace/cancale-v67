@@ -281,7 +281,8 @@ async function transporteurs(nav, port, W, sombre) {
     // (21 déc., argent-tuiles) « Un banc ne meurt pas, il rapporte » (CLAUDE.md §6) : une partie qui plante (Ma journée, périmée sur
     // main : un clic qui attend 30 s un contrôle disparu) est comptée ROUGE avec son message, et les parties suivantes (Statistiques,
     // Livreurs) tournent quand même — avant, le premier plantage arrêtait tout le banc avant les Statistiques.
-    const partie = async (nom, f, W, th) => { try { await f(nav, port, W, th === 'sombre'); } catch (e) { dit(false, `${nom} ${W} ${th} : la partie a tourné jusqu’au bout`, String(e && e.message || e).split('\n')[0].slice(0, 300)); } };
+    const PARTIES = process.env.PARTIES ? liste('PARTIES', '') : null;   // PARTIES=Livreurs : cette partie seule (défaut : toutes)
+    const partie = async (nom, f, W, th) => { if (PARTIES && !PARTIES.includes(nom)) return; try { await f(nav, port, W, th === 'sombre'); } catch (e) { dit(false, `${nom} ${W} ${th} : la partie a tourné jusqu’au bout`, String(e && e.message || e).split('\n')[0].slice(0, 300)); } };
     for (const W of LARGEURS) for (const th of THEMES) { await partie('Ma journée', journee, W, th); await partie('Statistiques', stats, W, th); await partie('Livreurs', transporteurs, W, th); }
   } finally { await nav.close(); s.close(); }
   console.log(`\n${ko ? '❌' : '✅'} banc journee-stats${MUT ? ' [MUTATION=' + MUT + ']' : ''} : ${ok} verts, ${ko} rouge(s) · captures : ${SHOTS}`);
