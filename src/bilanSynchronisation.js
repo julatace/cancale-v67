@@ -94,11 +94,15 @@ export const numerosSync = (v) => [
 // deux n'est pas ambigu), et la vente de l'une sur un compte Vinted fait « à retirer » l'autre,
 // encore en ligne sur un AUTRE compte Vinted. Sans `memes`, rien ne change : deux annonces du
 // même site sous un N° restent ambiguës, et une vente Vinted ne vise que les autres sites.
+// (1er janv. 2027, v25-deux-sens) `lien` : `identiteParLien` (src/ebay/liensEbayVinted.js) — une annonce eBay et une annonce Vinted
+// reliées par leurs IDENTIFIANTS, pour un article SANS N° (offre sans numérotation). Ne sert que si l'un des deux n'a pas de N° :
+// avec deux N°, la règle d'avant décide seule. Sans `lien`, rien ne change.
 export function articlesVendusAilleurs({
   numeros = {},
   ventes = [],
   annonces = [],
   memes = [],
+  lien = null,
 }) {
   const racineMeme = new Map();
   for (const m of Array.isArray(memes) ? memes : []) {
@@ -147,6 +151,12 @@ export function articlesVendusAilleurs({
     const g = ks.map(groupeUn);
     return g.every(Boolean) ? g : null;
   };
+  const cleLien = (x, id) => (!lien || !x ? "" : x.plateforme === "eBay" ? lien.deEbay(id) : x.plateforme === "Vinted" ? lien.deVinted(id) : "");
+  const memeLien = (v, a) => {
+    if (!lien || (numerosSync(v.numero).length && numerosSync(a.numero).length)) return false;
+    const c = cleLien(a, a.id);
+    return !!c && c === cleLien(v, v.itemId != null ? v.itemId : v.id);
+  };
   const croise = (a, b) => !!a && !!b && a.some((k) => b.includes(k));
   const retour = [],
     vus = new Set();
@@ -154,14 +164,15 @@ export function articlesVendusAilleurs({
   for (const a of annonces) {
     if (a.active !== true) continue;
     const n = groupe(a.numero);
-    if (!n) {
-      if (a.numero) ambigus++;
+    if (!n && a.numero) {
+      ambigus++;
       continue;
     }
+    if (!n && !cleLien(a, a.id)) continue;
     const ventesLiees = ventes.filter(
       (v) =>
         v.engagee === true &&
-        ((v.plateforme !== a.plateforme && croise(groupe(v.numero), n)) ||
+        ((v.plateforme !== a.plateforme && (croise(groupe(v.numero), n) || memeLien(v, a))) ||
           // Deux comptes Vinted, une paire : la vente de l'une, l'autre encore en ligne.
           (v.plateforme === "Vinted" && a.plateforme === "Vinted" && memePaire(v.id, a.id))),
     );
@@ -180,12 +191,12 @@ export function articlesVendusAilleurs({
           // L'annonce elle-même (encore en ligne sur l'autre compte) n'est pas une remise en vente.
           String(x.id) !== String(a.id) &&
           !memePaire(x.id, v.id) &&
-          croise(groupe(x.numero), groupe(v.numero)),
+          (croise(groupe(x.numero), groupe(v.numero)) || (x.plateforme === "Vinted" && v.plateforme === "Vinted" && !!cleLien(x, x.id) && cleLien(x, x.id) === cleLien(v, v.id))),
       ),
     );
     retour.push({
       ...a,
-      numero: n.join("+"),
+      numero: n ? n.join("+") : "",
       ventes: ventesLiees,
       aConfirmer: remiseEnVente,
       observeAt: Date.now(),

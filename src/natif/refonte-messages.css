@@ -648,11 +648,11 @@
   .vrm-main.vrm-main.vrm-main .ro-ebay-barre .vrm-pf-resume > *, .vrm-main.vrm-main.vrm-main .ro-ebay-barre .vrm-pf-resume > * > * { display: flex !important; flex-direction: column-reverse !important; align-items: flex-start !important; justify-content: center !important; gap: 0 !important; width: 100% !important; min-width: 0 !important; height: auto !important; min-height: 0 !important; margin: 0 !important; padding: 0 !important; background: transparent !important; border: 0 !important; box-shadow: none !important; }
   .vrm-main.vrm-main.vrm-main .ro-ebay-barre .vrm-pf-resume > *::before, .vrm-main.vrm-main.vrm-main .ro-ebay-barre .vrm-pf-resume > *::after { display: none !important; }
 
-  .vrm-main.vrm-main.vrm-main .ro-eba-tete { display: grid !important; grid-template-columns: 56px minmax(0, 1fr) 170px 120px 110px 132px !important; gap: 0 16px !important; align-items: center !important; height: 38px !important; padding: 0 12px !important; border-bottom: 1px solid var(--ro-filet) !important; font: 500 12.5px/17px var(--n-police) !important; color: var(--ro-t3) !important; }
+  .vrm-main.vrm-main.vrm-main .ro-eba-tete { display: grid !important; grid-template-columns: 56px minmax(0, 1fr) 170px 120px 110px 214px !important; gap: 0 16px !important; align-items: center !important; height: 38px !important; padding: 0 12px !important; border-bottom: 1px solid var(--ro-filet) !important; font: 500 12.5px/17px var(--n-police) !important; color: var(--ro-t3) !important; }
   .vrm-main.vrm-main.vrm-main .ro-eba-tete > :nth-child(5) { text-align: right !important; }
   .vrm-main.vrm-main.vrm-main [data-ebay-vue-liste="liste"] { border: 1px solid var(--ro-filet) !important; border-radius: 12px !important; overflow: hidden !important; }
   .vrm-main.vrm-main.vrm-main [data-ebay-vue-liste="liste"] [data-ebay-annonce]:last-child { border-bottom: 0 !important; }
-  .vrm-main.vrm-main.vrm-main .vrm-eb-tete.ro-eba { display: grid !important; grid-template-columns: minmax(0, 1fr) 132px !important; gap: 0 16px !important; align-items: center !important; min-height: 72px !important; padding: 8px 12px !important; }
+  .vrm-main.vrm-main.vrm-main .vrm-eb-tete.ro-eba { display: grid !important; grid-template-columns: minmax(0, 1fr) 214px !important; gap: 0 16px !important; align-items: center !important; min-height: 72px !important; padding: 8px 12px !important; }
   .vrm-main.vrm-main.vrm-main .ro-eba .vrm-eb-ouvrir { display: grid !important; grid-template-columns: 56px minmax(0, 1fr) 170px 120px 110px !important; gap: 0 16px !important; align-items: center !important; width: 100% !important; min-height: 56px !important; padding: 0 !important; background: transparent !important; border: 0 !important; text-align: left !important; }
   .vrm-main.vrm-main.vrm-main .ro-eba .vrm-eb-ouvrir > .ro-eba-photo, .vrm-main.vrm-main.vrm-main .ro-eba .ro-eba-photo > * { width: 56px !important; height: 56px !important; border-radius: 8px !important; overflow: hidden !important; display: block !important; }
   .vrm-main.vrm-main.vrm-main .ro-eba .ro-eba-photo img { width: 100% !important; height: 100% !important; object-fit: cover !important; border-radius: inherit !important; }
@@ -663,6 +663,7 @@
   .vrm-main.vrm-main.vrm-main .ro-eba .ro-eba-etat small { font: 400 12.5px/17px var(--n-police) !important; color: var(--ro-t3) !important; }
   .vrm-main.vrm-main.vrm-main .ro-eba .ro-eba-obs { color: var(--ro-t2) !important; font-variant-numeric: tabular-nums; }
   .vrm-main.vrm-main.vrm-main .ro-eba .vrm-eb-gestes { min-width: 0 !important; }
+  .vrm-main.vrm-main.vrm-main .ro-eba .vrm-eb-gestes > button, .vrm-main.vrm-main.vrm-main .ro-eba .vrm-eb-gestes > button * { white-space: nowrap !important; flex: none !important; }   /* (1er janv. 2027) « Vinted » et « Relier » côte à côte, jamais coupés */
   .vrm-main.vrm-main.vrm-main .ro-eba .vrm-eb-prix { min-width: 0 !important; font-weight: 600 !important; }
 
   .vrm-main.vrm-main.vrm-main [data-ebay-vue-liste="grille"] { display: grid !important; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)) !important; gap: 16px !important; }

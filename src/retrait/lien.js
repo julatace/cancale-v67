@@ -4,7 +4,7 @@ export const NUM_RETRAIT_LIEN = (() => {
   try {
     const p = new URLSearchParams(typeof location !== 'undefined' ? location.search : '');
     const n = p.get('cible') === 'retirerpartout' ? String(p.get('num') || '') : '';
-    return /^[A-Za-z0-9+-]{1,24}$/.test(n) ? n : null;
+    return /^[A-Za-z0-9+:-]{1,32}$/.test(n) ? n : null;
   } catch (_) { return null; }
 })();
 // (11 déc., ebay-vendue-ailleurs-serveur) La notification « vendu ailleurs, encore en vente sur eBay » (api/_lib/ebay-encore-serveur.js)

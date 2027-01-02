@@ -5252,6 +5252,7 @@ const SYNC_KEYS = [
   'vrm_soldes',
   // (11 nov. soir) … et TOUS les paramètres de publication par défaut, par site (src/publierPartout.js).
   'vrm_partout_params',
+  'vrm_ebay_vers_vinted',  // (1er janv. 2027, v25-deux-sens) SES catégories Vinted retenues par catégorie eBay (src/ebay/versVintedCategorie.js)
   'vrm_ebay_reponses',     // (1er janv. 2027, v22-vers-ebay) SES réponses aux caractéristiques d'eBay, par catégorie eBay et valeur Vinted (src/ebay/versEbay.js)
   'vrm_correspondances',   // (15 nov.) SES réponses « quelle catégorie chez Leboncoin / Vestiaire / eBay ? », par catégorie Vinted
   'vrm_agent_publier',     // (19 nov.) l'agent « Publier sur… » : SES réponses (par article, catégorie VRM, marque) et les envois à relire (src/publier/agent.js)
@@ -15462,6 +15463,12 @@ async function numeroterSites(aVinted = null) {
         lireEnVol('panel_num_reserves', () => lireBaseRelue(`${SUPABASE_URL}/rest/v1/app_data?id=eq.panel_num_reserves&select=data`)),
       ]);
       if (!ls || !ls.items || !Array.isArray(vr) || !eb || !Array.isArray(jr)) return 0;
+      // (1er janv. 2027, v25-deux-sens) une annonce eBay déjà partie vers Vinted SANS N° : SON article est l'annonce Vinted créée, qui a (ou aura)
+      // son N° ⇒ jamais un 2ᵉ N° pour le même article. Brouillons pas lus ⇒ rien n'est donné.
+      const LV = await import('./ebay/liensEbayVinted.js');
+      const br = (eb.items || []).length ? await lireBaseRelue(`${SUPABASE_URL}/rest/v1/app_data?${LV.Q_BROUILLONS_EBAY}`).catch(() => null) : [];
+      if (!Array.isArray(br)) return 0;
+      const versVinted = new Map(LV.liensDesBrouillons(br).filter((b) => b.sansNumero).map((b) => [b.ebay, b.vinted]));
       if (!numerotationPermise() || !isCloudReady()) return 0;
       if (CLES_ECRITURE_NUMEROS.some((k) => _saveTimers[k])) { if (!_numSitesRelance) _numSitesRelance = setTimeout(() => { _numSitesRelance = null; numeroterSites(aVinted); }, 1500); return 0; }
       const vendues = annoncesLbcVendues((vr[0] && vr[0].ventes) || {});
@@ -15479,7 +15486,7 @@ async function numeroterSites(aVinted = null) {
         vueDe: (ad) => vueDansLectureLbc(ad, ls.lectures || {}) });
       const luDe = new Map((eb.lignes || []).map(({ compte, ligne }) => [compte && compte.ref, ligne && ligne.capturedAt ? (Number(ligne.capturedAt) || Date.parse(ligne.capturedAt)) : NaN]));
       const ebay = annoncesEbay((eb.items || []).map((x) => { const t = luDe.get(x && x._compte); return { ...x, frais: Number.isFinite(t) && Date.now() - t >= 0 && Date.now() - t < 24 * 3600 * 1000 }; }),
-        { numeroDe: (x) => numEbayLu(x && x.sku, x && x.itemId, null, x && x.depuis) || '', vintedDe: (x) => (lienEbay(x && x.itemId) ? String(lienEbay(x.itemId).pairId) : ''), propreDe: (x) => propre('eBay', x && x.itemId) });
+        { numeroDe: (x) => numEbayLu(x && x.sku, x && x.itemId, null, x && x.depuis) || '', vintedDe: (x) => (lienEbay(x && x.itemId) ? String(lienEbay(x.itemId).pairId) : versVinted.get(String(x && x.itemId)) || ''), propreDe: (x) => propre('eBay', x && x.itemId) });
       // (23 déc., 22 h 30, lot ebay-complet) eBay : le FILIGRANE d'abord (le N° de l'article), l'attente de la lecture des photos,
       // puis le N° NEUF pour une annonce publiée depuis la décision de Julien (src/ebay/numeroEbay.js). Lecture ratée ⇒ rien.
       const NE = await import('./ebay/numeroEbay.js');

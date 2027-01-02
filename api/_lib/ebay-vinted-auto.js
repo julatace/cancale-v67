@@ -42,6 +42,7 @@ import { cheminArbreVinted } from '../../src/ebay/arbreVinted.js';
 import { lireMemoire as lireCorrespondances } from '../../src/correspondances.js';
 import { photosAnnonce, completerPhotosFiches } from '../../src/photosAnnonce.js';   // (27 déc., vers-ebay)
 import { lireAspects } from './ebay-parametres.js';
+import { identiteParLien, liensDesBrouillons, Q_BROUILLONS_EBAY } from '../../src/ebay/liensEbayVinted.js';   // (1er janv. 2027) jamais recréer sur eBay ce qui en vient
 import { copiesMarqueesEbay, lecteurPhotos } from './ebay-copie-marquee.js';
 
 const obj = (v) => (v && typeof v === 'object' && !Array.isArray(v) ? v : null);
@@ -56,14 +57,15 @@ const ID_VINTED = /^\d{1,15}$/;
 // `lireP(chemin)` : les lignes de CE vendeur (le filtre `owner` est posé par l'appelant) ou `undefined` (pas su).
 export async function lectureVinted(lireP, maintenant = Date.now()) {
   if (typeof lireP !== 'function') return undefined;
-  const [L, P, S, M, RF] = await Promise.all([
+  const [L, P, S, M, RF, BR] = await Promise.all([
     lireP('app_data?id=like.harvest_%25_listings&select=id,cap:data->>capturedAt,items:data->payload->items'),
     lireP('app_data?id=like.harvest_%25_enligne&select=id,cap:data->>capturedAt,complet:data->complet,ids:data->ids,items:data->items'),
     lireP('app_data?id=like.harvest_%25_supprimees&select=id,ids:data->ids'),
-    lireP('app_data?id=eq.main&select=fiches:data->vinted_annonce_numeros,masques:data->vinted_accounts_hidden,agent:data->vrm_agent_publier,corr:data->vrm_correspondances,rep:data->vrm_ebay_reponses,defaut:data->vrm_ebay_publication_defaut,liv:data->vrm_ebay_livraison,cleMarque:data->vrm_cle_marque->>cle'),
+    lireP('app_data?id=eq.main&select=fiches:data->vinted_annonce_numeros,liens:data->vrm_ebay_liens,masques:data->vinted_accounts_hidden,agent:data->vrm_agent_publier,corr:data->vrm_correspondances,rep:data->vrm_ebay_reponses,defaut:data->vrm_ebay_publication_defaut,liv:data->vrm_ebay_livraison,cleMarque:data->vrm_cle_marque->>cle'),
     Promise.resolve().then(() => lireP('app_data?id=eq.vrm_prix_ref&select=refs:data->refs')).catch(() => null),   // (23 déc.) le prix de référence (base de SA règle générale)
+    lireP('app_data?' + Q_BROUILLONS_EBAY.replace(/\*/g, '%25')),   // (1er janv. 2027) les annonces Vinted créées DEPUIS eBay
   ]);
-  if (!Array.isArray(L) || !Array.isArray(S) || !Array.isArray(M)) return undefined;
+  if (!Array.isArray(L) || !Array.isArray(S) || !Array.isArray(M) || !Array.isArray(BR)) return undefined;
   const m0 = M[0] || {};
   const fiches = m0.fiches == null ? null : json(m0.fiches);
   if (fiches === undefined) return undefined;
@@ -86,6 +88,8 @@ export async function lectureVinted(lireP, maintenant = Date.now()) {
     comptes: [...parCompte.entries()].map(([uid, res]) => ({ uid, res })),
     prixRefs: Array.isArray(RF) && RF[0] && RF[0].refs && typeof RF[0].refs === 'object' ? json(RF[0].refs) : null,
     fiches: fiches || {},
+    // (1er janv. 2027, v25-deux-sens) L'identité entre les deux sites : une annonce née d'eBay n'y est jamais recréée.
+    lien: identiteParLien(json(m0.liens) || {}, { brouillons: liensDesBrouillons(BR), fiches: fiches || {} }),
     masques: Array.isArray(masques) ? masques.map(String) : [],
     agent: m0.agent == null ? null : json(m0.agent),
     corr: m0.corr == null ? null : json(m0.corr),
@@ -241,7 +245,8 @@ export async function etapeVintedVersEbay(k, h) {
     if (reste <= 0 || !peut('vinted')) break;
     const { id, num, item } = cand;
     if (h.bilan && cand.stock) h.bilan.stockAttente = Math.max(0, (h.bilan.stockAttente || 0) - 1);
-    if (presEbay.has(num)) {
+    const surEbayParLien = lu.lien ? lu.lien.ebayDe(id).length > 0 : false;
+    if (presEbay.has(num) || surEbayParLien) {
       // Déjà sur eBay (SKU VRM-{n°}) : laissée telle quelle, et jamais publiée seule ensuite.
       if (!(await noter((c, j) => { c.vve = { ...(c.vve || {}), faits: { ...((c.vve && c.vve.faits) || {}), [id]: { num, etat: 'deja', at: t } } }; j({ at: t, moteur: 'vinted', vinted: id, num, etat: 'saute', raison: 'deja-sur-ebay' }); }))) return;
       continue;

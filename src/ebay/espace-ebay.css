@@ -479,6 +479,9 @@ button.ebt-rangee:active, a.ebt-rangee:active { transform: scale(.985); }
   :root:root:root:root:root:root:root:root body .vrm-ebe .ebe-a .ebe-a-ligne .ebv-sous { display: block !important; }
   :root:root:root:root:root:root:root:root body .vrm-ebe .ebe-a .ebe-a-relier { position: absolute !important; right: 16px !important; bottom: 10px !important; z-index: 1; min-height: 36px !important; height: 36px !important; padding: 0 16px !important; border-radius: 999px !important; }
   :root:root:root:root:root:root:root:root body .vrm-ebe .ebe-a .ebe-a-relier::after { content: ''; position: absolute; inset: -4px; }   /* cible de 44 */
+  :root:root:root:root:root:root:root:root body .vrm-ebe .ebe-a .ebe-a-vinted { position: absolute !important; right: 16px !important; bottom: 10px !important; z-index: 1; min-height: 36px !important; height: 36px !important; padding: 0 16px !important; border-radius: 999px !important; white-space: nowrap !important; }   /* (1er janv. 2027) « Vinted », à gauche de « Relier » */
+  :root:root:root:root:root:root:root:root body .vrm-ebe .ebe-a .ebe-a-vinted::after { content: ''; position: absolute; inset: -4px; }
+  :root:root:root:root:root:root:root:root body .vrm-ebe .ebe-a .ebe-a-vinted + .ebe-a-relier { right: 108px !important; }
   :root:root:root:root:root:root:root:root body .vrm-ebe .ebe-a-liste .vrm-eb-panneau { margin: 0 16px 12px !important; }
   /* La barre de recherche de la liste : un champ en pilule, sans bouton carré à côté. */
   :root:root:root:root:root:root:root:root body .vrm-ebe .vrm-ebay-annonces .vrm-pf-barre-ebay input { border-radius: 999px !important; }
@@ -497,6 +500,8 @@ button.ebt-rangee:active, a.ebt-rangee:active { transform: scale(.985); }
     :root:root:root:root:root:root:root:root body .vrm-ebe .ebe-a .ebe-a-ligne { grid-template-columns: minmax(0, 1fr) 140px !important; grid-template-areas: none !important; min-height: 84px !important; padding-right: 128px !important; }
     :root:root:root:root:root:root:root:root body .vrm-ebe .ebe-a .ebe-a-ligne .ebv-c-montant { align-self: center !important; }
     :root:root:root:root:root:root:root:root body .vrm-ebe .ebe-a .ebe-a-relier { top: calc(50% - 18px) !important; bottom: auto !important; transform: none !important; }
+    :root:root:root:root:root:root:root:root body .vrm-ebe .ebe-a .ebe-a-vinted { top: calc(50% - 18px) !important; bottom: auto !important; transform: none !important; }
+    :root:root:root:root:root:root:root:root body .vrm-ebe .ebe-a:has(.ebe-a-vinted + .ebe-a-relier) .ebe-a-ligne { padding-right: 224px !important; }
     :root:root body .ebe-int-geste { width: 360px; margin: 22px auto 0; }
   }
 }
@@ -664,7 +669,7 @@ textarea.ebt-europe-saisie { resize: vertical; min-height: 120px; }
 @media (prefers-reduced-motion: reduce) { .vrm-ebe .vrm-ebe-onglet { transition: none !important; } }
 @layer vrm-v3 { html:root:root:root:root:root:root body .vrm-ebe .vrm-ebe-publier-neuf { margin: 0 0 24px !important; } }
 /* (20 déc., refonte) « Relier » sur une annonce : une touche au rayon 10, pas une capsule (la règle d'avant est très précise : un cran de plus). */
-@layer vrm-v3 { :root:root:root:root:root:root:root:root:root body .vrm-ebe .ebe-a .ebe-a-relier { border-radius: var(--vrm-ebe-r, 10px) !important; } }
+@layer vrm-v3 { :root:root:root:root:root:root:root:root:root body .vrm-ebe .ebe-a :is(.ebe-a-relier, .ebe-a-vinted) { border-radius: var(--vrm-ebe-r, 10px) !important; } }
 
 /* (20 déc., refonte) Vendeur neuf : le plein « Publier un article » à l'encre, à sa largeur (pas une barre grise en travers). */
 @layer vrm-v3 { html:root:root:root:root:root:root body .vrm-ebe .vrm-ebe-publier-neuf { display: flex !important; max-width: 960px !important; } }

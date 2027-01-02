@@ -12,6 +12,7 @@ export default {
   "ebpub.liv.gereeSansColis": "L'acquirente paga la spedizione a eBay, in base al pacco impostato su eBay.",
   "ebpub.liv.pasGeree": "Questo account non usa la spedizione gestita da eBay.",
   "ebpub.liv.pourquoi": "L'acquirente paga la spedizione a eBay; eBay ti dà l'etichetta prepagata; VRM te la stampa. eBay calcola la spedizione in base a peso e dimensioni del pacco: VRM non fissa alcun importo, non imposta mai «spedizione gratuita» e non paga mai un'etichetta. La spedizione pagata compare poi nella vendita, a titolo informativo.",
+  "ebpub.bordereau.manque": "Non ricevuta: stampala su eBay.",
   "ebpub.bordereau.pourquoi": "L'acquirente paga la spedizione a eBay; eBay ti dà l'etichetta prepagata; VRM te la stampa. Se arriva per e-mail, è in «Stampa etichette». Altrimenti «Etichetta eBay» apre la pagina di spedizione di questo ordine su eBay: stampala lì, senza pagare nulla.",
 
   "ebay.err.doublon": "eBay vede un annuncio identico già online.",

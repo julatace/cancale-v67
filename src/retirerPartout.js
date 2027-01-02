@@ -173,7 +173,7 @@ export function listeRetirerPartout(data, maintenant = Date.now(), { vintedCompt
     if (vus.has(cle)) continue;
     vus.add(cle);
     items.push({ site, id: String(l.id), compte: String(l.compte || '').slice(0, 64), num: String(l.numero || '').slice(0, 24), venduSur: String(ailleurs[0].plateforme).slice(0, 20),
-      enLigne: l.enLigne === true ? true : l.enLigne === false ? false : null, titre: String(l.titre || '').slice(0, 80), ...enrichir(l, ailleurs[0]) });
+      enLigne: l.enLigne === true ? true : l.enLigne === false ? false : null, titre: String(l.titre || '').slice(0, 80), ...(l.numero || l.plateforme !== 'eBay' || !/^\d{4,15}$/.test(String(ailleurs[0].id)) ? {} : { parLien: String(ailleurs[0].id) }), ...enrichir(l, ailleurs[0]) });
   }
   // (9 déc.) PAS SÛR : une annonce peut-être remise en vente (`aConfirmer`) n'est JAMAIS dans `items` (rien d'automatique) ; elle
   // est nommée à part pour que le guide « Retirée partout » demande SON toucher en le disant. Une extension ne lit que `items`.
