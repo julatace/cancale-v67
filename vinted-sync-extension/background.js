@@ -39644,7 +39644,7 @@ async function executerMessageFavori(uid,acc,body,opts={}){
   //    la toute première étape). Avant : « incertain », la file bloquée sur « vérifie sur Vinted » un envoi qui n'a jamais eu lieu.
   }catch{noterDiag('favori_autorisation_injoignable');return rep('refuse',0,'autorisation_expiree','autorisation');}
   if(!grant?.ok||String(grant.uid)!==String(uid)||!grant.travail)return rep('refuse');
-  const etape=nom=>{etapeNom=String(nom);noterEtapeFavori(nom);if(grant.suivi)notifierApp({type:'favoris',uid:String(uid),suivi:grant.suivi,etape:nom});};
+  const etape=nom=>{etapeNom=String(nom);noterEtapeFavori(nom);if(body&&body.auto===true)noterEtapeDirect(uid,nom,body);if(grant.suivi)notifierApp({type:'favoris',uid:String(uid),suivi:grant.suivi,etape:nom});};
   body=grant.travail;
   etape('autorisation');
   if(!body||!id(body.itemId)||!id(body.recipientId)||String(uid)===body.recipientId||typeof body.initiator!=='string'||!body.initiator||body.initiator.length>80||typeof body.message!=='string'||!body.message.trim()||body.message.length>2000||body.variantes!=null&&(!Array.isArray(body.variantes)||body.variantes.length>VARIANTES_MAX-1||body.variantes.some(v=>typeof v!=='string'||v.length>2000)))return rep('refuse',400);
@@ -41006,6 +41006,26 @@ function estimerFinSerie({ reste, maintenant, prochain, pauseMin, pauseMax, parH
 function noterEtapeFavori(nom) {
   const n = String(nom || '').replace(/[^a-z_]/g, '').slice(0, 20);
   _chaineEtapeAction = _chaineEtapeAction.then(async () => { const a = await lireActionEnCours(); if (a && a.actif === true && a.sorte === 'favoris' && a.etapeFav !== n) await poserAction(Object.assign({}, a, { etapeFav: n, etapeAt: Date.now() })); }).then(() => {}, () => {});
+}
+// 2 janv. 2027 <favoris-etapes> (Julien : « on voit quand ça fait l'offre, quand on envoie le message, quand on voit la conversation ») :
+//   l'étape VRAIE d'un message automatique, telle que l'envoi vient de l'annoncer (`etape` de `executerMessageFavori`), pour la pastille du haut :
+//   `vrmFavorisEtape` = { uid, nom, at, n, vus: [étapes passées], item: { id, titre, photo }, pseudo }. Un envoi à la main garde la sienne
+//   (`vrmActionEnCours.etapeFav`). Lu du dressing rangé et de la file : aucune requête.
+const FAV_ETAPE = 'vrmFavorisEtape';
+let _chaineEtapeDirect = Promise.resolve();
+function noterEtapeDirect(uid, nom, body) {
+  const u = String(uid || ''), k = String(nom || '').replace(/[^a-z_]/g, '').slice(0, 20), n = String((body && body.notificationId) || '').slice(0, 160), id = String((body && body.itemId) || ''), at = Date.now();
+  _chaineEtapeDirect = _chaineEtapeDirect.then(async () => {
+    const a = await lireLocal(FAV_ETAPE), suite = a.uid === u && a.n === n && !!n;
+    if (suite && a.nom === k) return;
+    let item = suite ? a.item : null, pseudo = suite ? a.pseudo : '';
+    if (!suite) {
+      const x = await apercuModif(u, id).catch(() => null); item = { id, titre: String((x && x.titre) || ''), photo: String((x && x.photo) || '') };
+      const st = await lireLocal(PILOTE_FAV), s = st.auto && st.auto[u] && st.auto[u].suivant; pseudo = s && String(s.itemId) === id ? String(s.nom || '').slice(0, 60) : '';
+    }
+    await chrome.storage.local.set({ [FAV_ETAPE]: { uid: u, nom: k, at, n, vus: (suite ? a.vus || [] : []).concat(suite && !(a.vus || []).includes(a.nom) ? [a.nom] : []).slice(-12), item, pseudo } });
+  }).then(() => {}, () => {});
+  return _chaineEtapeDirect;
 }
 async function poserActionEnCours(st) {
   if (!st || !st.uid) return;
@@ -46376,8 +46396,9 @@ async function directFavoris(st, t) {
   const code = String(d.etat || ''), jusqua = Number(d.jusqua) > t ? Number(d.jusqua) : 0, onglet = code === 'onglet' && /pause_vinted/.test(String(d.raison || ''));
   const etat = !r || r.actif !== true ? 'eteint' : r.pause || (st.pause && st.pause[u]) ? 'pause' : DIRECT_ARRETS.includes(code) && !onglet ? 'arret' : DIRECT_PAUSES.includes(code) || onglet || (jusqua && !['espacement', 'attente_favori', 'tri', 'a_reserver'].includes(code)) ? 'pause' : 'marche';
   const s = a.suivant && typeof a.suivant === 'object' ? a.suivant : null;
+  const ap = s && s.itemId ? await apercuModif(u, s.itemId).catch(() => null) : null;   // 2 janv. : le titre et la photo, du dressing rangé
   const v = { at: t, etat, code: code === 'garde' ? 'garde_' + String(d.quoi || '').replace(/[^a-z-]/g, '').slice(0, 20) : code.slice(0, 30), ...(d.raison ? { raison: String(d.raison).replace(/[^a-z_]/g, '').slice(0, 40) } : {}), jusqua,
-    qui: s ? { pseudo: String(s.nom || '').slice(0, 60), titre: String(s.titre || '').slice(0, 120), itemId: String(s.itemId || '') } : null,
+    qui: s ? { pseudo: String(s.nom || '').slice(0, 60), titre: String(s.titre || (ap && ap.titre) || '').slice(0, 120), photo: String((ap && ap.photo) || ''), itemId: String(s.itemId || '') } : null,
     enFile: Number.isInteger(a.aVenir) ? a.aVenir : null, envoyesJour: b && b.j === jourParis(t) ? Number(b.envoyes) || 0 : 0,
     heure: { n: j.filter((x) => x && x.etat === 'envoye' && t - Number(x.at) < 3600000).length, max: Number(a.parHeure) || null }, prochain: Number(st.prochain) > t ? Number(st.prochain) : 0 };
   let av = {}; try { av = (await chrome.storage.local.get(FAV_DIRECT))[FAV_DIRECT] || {}; } catch (_) { av = {}; }
@@ -46660,7 +46681,9 @@ async function piloteFavorisTick(maintenant = Date.now()) {
     let attentesAuto = null; try { attentesAuto = GARDES_APP.AUTO_ATTENTES; } catch (_) { attentesAuto = null; }
     if (!Array.isArray(attentesAuto)) attentesAuto = ['onglet_vinted', 'compte_vinted_absent', 'compte_vinted_different', 'quota_extension', 'extension_indisponible', 'session_extension', 'autorisation_expiree'];
     if (!envoye && attentesAuto.includes(raison)) { const dAtt = ['lot_pas_su', 'vrm_muet', 'historique_non_verifie', 'exclusion_pas_sue'].includes(raison) ? 60000 : 5000; st.prochain = maintenant + dAtt; planifierPilote(dAtt);   // 29 déc. : une lecture ratée attend 1 min, jamais une boucle de 5 s
+    await noterEtapeDirect(uid, 'passe', tr);
     return fin('attente_garde', { uid, raison }); }
+    await noterEtapeDirect(uid, envoye ? 'envoye' : 'passe', tr);   // « Envoyé à … » seulement quand l'extension l'a relu
     if (premier && envoye) await oublierPremier(uid);   // le premier est parti : la cadence au hasard reprend
     st.bilan = bilanPiloteFavoris(st.bilan, uid, envoye ? 'envoye' : 'saute', raison, maintenant);
     { const a = st.auto && st.auto[uid]; if (a) st.auto = Object.assign({}, st.auto, { [uid]: Object.assign({}, a, { suivant: null, aVenir: a.aVenir > 0 ? a.aVenir - 1 : a.aVenir }) }); }   // celui-ci est traité : le prochain tour (3 s) dit le suivant
