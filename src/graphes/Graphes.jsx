@@ -34,6 +34,7 @@ import ChoixDates, { nomPlage } from './ChoixDates.jsx';
 import { Cadre, Mini, useLargeur, Courbe, Colonnes, Points, Anneau, Barres, Cascade, Entonnoir, Piles } from './pieces.jsx';
 import './graphes.css';
 import { MQ_ORDINATEUR } from '../coque.js';   // (29 déc.) LA règle de coque : le calendrier sur deux mois dans la coque d'ordinateur
+import { useCalcul, usePatience } from '../calculs/useCalcul.js';
 
 const SITES = ['Vinted', 'eBay', 'Leboncoin', 'Vestiaire', 'Ailleurs'];
 const TON_SITE = { Vinted: 1, eBay: 2, Leboncoin: 3, Vestiaire: 4, Ailleurs: 5 };
@@ -367,12 +368,16 @@ const lireP = () => { try { const v = localStorage.getItem(CLE_P); return K.VUES
 function AvecReleve(props) {
   const R = useReleveStats();
   const A = React.useMemo(() => articlesVendus(R.brutes), [R.brutes]);   // la taille nue : le graphique range lui-même par famille
-  const dit = React.useMemo(() => (!props.dire ? null : R.extras === undefined || !Array.isArray(R.lignes) ? undefined : conclusionsStats({ lignes: R.lignes, arts: A, dort: R.stock && R.stock.dort })), [props.dire, R.lignes, A, R.stock, R.extras]);
+  // (2 janv., chargement stable) Tant que le relevé ou le stock se calculent encore (20 s au plus), on LIT : dites en deux fois, les phrases
+  // disparaissaient puis revenaient une à une, et tout l'écran descendait à chaque fois.
+  const ditAttend = !!props.dire && props.calcule === true && !(R.releve && R.stock);
+  const dit = React.useMemo(() => (!props.dire ? null : ditAttend || R.extras === undefined || !Array.isArray(R.lignes) ? undefined : conclusionsStats({ lignes: R.lignes, arts: A, dort: R.stock && R.stock.dort })), [props.dire, R.lignes, A, R.stock, R.extras, ditAttend]);
   return <Mur {...props} A={A} extras={R.extras} stockPub={R.stock} dit={dit}/>;
 }
+function AvecCalcul(props) { const c = useCalcul(), attend = usePatience('dit', 20000); return <AvecReleve {...props} calcule={c.enCours && attend}/>; }
 export default function Graphes(props) {
   const blocs = props.blocs || BLOCS_STATS;
-  return blocs.some((k) => AVEC_RELEVE.has(k)) ? <AvecReleve {...props} blocs={blocs}/> : <Mur {...props} blocs={blocs} A={null} extras={null}/>;
+  return props.dire ? <AvecCalcul {...props} blocs={blocs}/> : blocs.some((k) => AVEC_RELEVE.has(k)) ? <AvecReleve {...props} blocs={blocs}/> : <Mur {...props} blocs={blocs} A={null} extras={null}/>;
 }
 
 function Mur({ V, A, extras, blocs, periode = null, partiel = false, ecarte = null, owner = '', onAchats = null, onPrix = null, avant = null, benefice = null, groupes = null, seulSite = '', recu = null, aVenir = undefined, manqueV = [], nonCompteesV = [], stockPub = null, suite = undefined, dit = null, onDorment = null }) {
@@ -409,9 +414,9 @@ function Mur({ V, A, extras, blocs, periode = null, partiel = false, ecarte = nu
   const tableT = useTableTailles(x ? x.E : null, blocs.includes('taille'));
   const tete = React.useRef(null);
   React.useEffect(() => { const t = tete.current, q = t && t.querySelector('.gx-quand'); if (!t || t.scrollWidth <= t.clientWidth) return; t.scrollLeft = P.type === 'tout' || !q ? 0 : Math.max(0, q.offsetLeft + q.offsetWidth - t.offsetLeft - t.clientWidth); }, [P.type]);
-  // (31 déc., revue) Une seule année de ventes : « Meilleure année » et l'année comparée répéteraient le total — elles arrivent à la deuxième.
+  // (31 déc., revue) Une seule année de ventes : « Meilleure année » répéterait le total — elle arrive à la deuxième. (2 janv.) Les autres cases ne changent pas d'une période à l'autre.
   const uneAnnee = React.useMemo(() => { const Y = Array.isArray(V) ? K.annees(V, now) : []; return Y.length === 1; }, [V, now]);
-  const vus = blocs.filter((k) => BLOCS[k] && !(uneAnnee && groupes == null && (k === 'annees' || (k === 'comparer' && P.type !== 'mois'))) && !(k === 'annees' && P.type !== 'tout') && !(k === 'finMois' && !(P.type === 'mois' && P.annee === d0.getFullYear() && P.mois === d0.getMonth())));
+  const vus = blocs.filter((k) => BLOCS[k] && !(uneAnnee && groupes == null && k === 'annees') && !(k === 'finMois' && !(P.type === 'mois' && P.annee === d0.getFullYear() && P.mois === d0.getMonth())));
   const ouvrirDates = React.useCallback(() => setDates(true), []);
   const D = React.useMemo(() => (V === undefined ? vus.map((k) => lecture(k, { P, argent: !!groupes })) : V === null ? vus.map((k) => passu(k, { P, argent: !!groupes }, tr('gx.passuVentes'))) : vus.map((k) => avecDates(k, BLOCS[k]({ ...x, pub, anC, setAnC, famT, setFamT, tableT, mq, setMq, ordre, setOrdre, journal, stock, objectif, recu, aVenir, manqueV, nonCompteesV, familles, argent: !!groupes }), x.periode, ouvrirDates))),
     [x, V, pub, anC, famT, tableT, mq, ordre, journal, stock, objectif, aVenir, familles, recu && recu.valeur, recu && recu.points && recu.points.length, vus.join()]);   // eslint-disable-line react-hooks/exhaustive-deps
@@ -427,7 +432,7 @@ function Mur({ V, A, extras, blocs, periode = null, partiel = false, ecarte = nu
         {sites.length > 1 && !seulSite ? <div className="gx-seg gx-sites" role="radiogroup" aria-label={tr('gx.t.site')}>{['', ...sites].map((s) => <button key={s || '_'} type="button" role="radio" aria-checked={s === site ? 'true' : 'false'} className="gx-choix" onClick={() => setSite(s)} data-gx-site-choix={s}>{LOGO[s] ? <LogoSite site={LOGO[s]} taille={16}/> : null}<span>{s ? nomSite(s) : tr('gx.tousSites')}</span></button>)}</div> : null}
       </div>}
       {/* (1er janv.) SOUS le choix de la période : il arrive avec les chiffres et poussait le choix de 190 px sous le doigt. */}
-      {dit === undefined || (dit && dit.length) ? <Conclusions L={dit} attendu={Array.isArray(V) && V.length >= 10 ? 2 : 0} onChoisir={(id) => { setChoisi(id); const m = document.querySelector('[data-gx-poste]'); if (m) m.scrollIntoView({ block: 'start', behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); }} onDorment={onDorment}/> : null}
+      {dit === undefined || (dit && dit.length) ? <Conclusions L={dit} attendu={!Array.isArray(V) || V.length >= 10 ? 2 : 0} onChoisir={(id) => { setChoisi(id); const m = document.querySelector('[data-gx-poste]'); if (m) m.scrollIntoView({ block: 'start', behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); }} onDorment={onDorment}/> : null}
       {typeof avant === 'function' ? avant(P.type === 'tout' ? { type: 'tout', de: 0, a: K.bornesG(P, [], now).a } : K.bornesG(P, [], now)) : avant}
       {dates ? <ChoixDates P={P} now={now} large={!!(typeof window !== 'undefined' && window.matchMedia && window.matchMedia(MQ_ORDINATEUR).matches)} onChoisir={choisirDates} onFermer={() => setDates(false)}/> : null}
       <Poste D={D} choisi={choisi} setChoisi={setChoisi} groupes={blocs === BLOCS_STATS ? GROUPES_STATS : groupes} suite={suite}/>
@@ -442,7 +447,7 @@ function Conclusions({ L, onChoisir, onDorment, attendu = 0 })   // (1er janv.) 
  {
   const [ouvert, setOuvert] = React.useState(false);
   React.useEffect(() => { if (L) try { localStorage.setItem(CLE_N_DIT, String(L.length)); } catch (_) { /* une commodité */ } }, [L]);
-  if (!L) { let n = 0; try { const g = localStorage.getItem(CLE_N_DIT); n = g == null ? attendu : Math.min(3, Number(g) || 0); } catch (_) { n = 0; } return n ? <div className="gx-dit" aria-busy="true" data-gx-dit="lecture" style={{ minHeight: 61 + n * 62 }}/> : null; }
+  if (!L) { let n = 0; try { const g = localStorage.getItem(CLE_N_DIT); n = g == null ? attendu : Math.min(3, Number(g) || 0); } catch (_) { n = 0; } return n ? <div className="gx-dit" aria-busy="true" data-gx-dit="lecture" style={{ '--gx-dit-n': n }}/> : null; }
   const texte = { racheter: (c) => [tr('gx.dit.racheter', { x: c.nom }), lie(tr('gx.dit.vendu', { n: nombre(Math.max(1, Math.round(c.jours))) }), tr('gx.dit.sur', { n: c.n })), `+${mC(c.c)}`, tr('gx.dit.parArticle')],
     dort: (c) => [tr('gx.dit.dort', { n: c.n }), c.k ? lie(tr('gx.dit.bloque', { v: mC(c.c) }), c.k < c.n ? tr('gx.dit.prixConnus', { k: nombre(c.k), n: nombre(c.n) }) : '') : tr('gx.dit.sansPrix'), nombre(c.n), tr('gx.dit.plusDe', { n: c.jours })],
     reste: (c) => [tr('gx.dit.reste'), tr('gx.dit.sur', { n: c.k }), mC(c.sur100 * 100), tr('gx.dit.pour100')] };
@@ -470,10 +475,11 @@ function Tuiles({ L, prendre }) {
 function Poste({ D, choisi, setChoisi, groupes, suite }) {
   const [ref, w] = useLargeur(), haut = React.useRef(null), large = w >= 760, [vides, setVides] = React.useState(false);
   const d0 = D.find((q) => q.id === choisi) || D[0]; if (!d0) return null;
-  // (1er janv. 2027) Rien de vendu : « Aucune vente » en grand et ce qui va se passer, jamais un « — » géant. Les sujets sans donnée se
-  // rangent sous une seule ligne (« Pas encore de données · 12 »), un toucher les montre : jamais un mur de tirets.
+  // (1er janv. 2027) Rien de vendu : « Aucune vente » en grand et ce qui va se passer, jamais un « — » géant.
+  // ⚠️ (2 janv. 2027 — Julien : « on doit voir toutes les cases, même si elles n'ont pas de données ») Chaque sujet garde SA case, à SA place, dans
+  // le mois comme dans l'année : vide, elle dit pourquoi. Seul un compte qui n'a JAMAIS rien vendu range encore ses sujets sous une ligne.
   const d = d0.id === 'cumul' && d0.etat === 'passu' && !d0.val && d0.couv ? { ...d0, val: tr('gx.rien.titre'), couv: d0.rienDuTout ? tr('gx.rien.suite') : d0.couv } : d0, rien = d !== d0;
-  const plie = (q) => q.etat === 'passu' && q.id !== d.id, nPlies = D.filter(plie).length, plier = nPlies >= 3;
+  const plie = (q) => q.etat === 'passu' && q.id !== d.id, nPlies = D.filter(plie).length, neuf = !!d0.rienDuTout || !!(D[0] && D[0].rienDuTout), plier = neuf && nPlies >= 3;
   const G = (groupes || [['', D.map((q) => q.id)]]).map(([g, L]) => [g, L.map((k) => D.find((q) => q.id === k)).filter(Boolean)]).filter(([, L]) => L.length), Gv = plier ? G.map(([g, L]) => [g, L.filter((q) => !plie(q))]).filter(([, L]) => L.length) : G;
   const liste = (D.length - (plier && !vides ? nPlies - 1 : plier ? -1 : 0)) * H_LIGNE + (groupes ? Gv.length * H_GROUPE : 0) + 2, table = !!(d.table && large && liste > 560);
   const tuiles = d.id === 'cumul' ? TUILES.map((k) => D.find((q) => q.id === k)).filter((q) => q && !(rien && q.etat === 'passu')) : [], enTuile = new Set(tuiles.map((q) => q.id));
@@ -485,8 +491,8 @@ function Poste({ D, choisi, setChoisi, groupes, suite }) {
           {/* (29 déc., chiffres) ce qui précise le nombre (« · déc. 2024 », « · marque connue ») se lit sur sa propre ligne, jamais coupé par « … ». */}
           <span className="gx-ligne-nom">{String(q.nom || '').split(' · ')[0]}{String(q.nom || '').includes(' · ') ? <small className="gx-ligne-sous">{String(q.nom).split(' · ').slice(1).join(' · ')}</small> : null}</span>{q.mini ? <Mini m={q.mini}/> : <span/>}<b>{q.etat === 'lecture' || (q.id === d.id && (q.etat === 'lu' || rien)) || enTuile.has(q.id) ? '\u00a0' : q.val || '—'}</b></button>);
   // LA GRILLE : tous les autres sujets, dans le même dessin, visibles en défilant ; un cadre touché passe en grand, en haut. Un sujet sans rien
-  // de lu reste dans la liste seulement (jamais un mur de tirets).
-  const autres = D.filter((q) => q.id !== d.id && q.etat === 'lu'), monter = (id) => { setChoisi(id); if (haut.current) haut.current.scrollIntoView({ block: 'start', behavior: window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); };
+  // de lu garde son cadre (la raison dedans) : rien n'apparaît ni ne disparaît d'une période à l'autre.
+  const autres = D.filter((q) => q.id !== d.id && (q.etat === 'lu' || !neuf)), monter = (id) => { setChoisi(id); if (haut.current) haut.current.scrollIntoView({ block: 'start', behavior: window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); };
   const grille = w && autres.length ? <div className="gx gx-suite" data-gx-suite={String(autres.length)}><div className="gx-grille">{autres.map((q) => <div key={q.id} className="gx-cadre" data-gx-cadre={q.id} onClick={(e) => { if (!e.target.closest('button, a, select')) monter(q.id); }}>
     <Cadre d={{ ...q, choix: null, geste: null }} h={large ? 200 : 180} agrandir={() => monter(q.id)} sansVal/></div>)}</div></div> : null;
   return (<>

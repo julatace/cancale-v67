@@ -13,12 +13,12 @@ import { regleGeneraleApp } from '../plancherPrix.js';
 import React from 'react';
 import { noterUsage } from '../usage/noter.js';
 import { tr, localeCourante } from '../i18n/index.js';
-import { Icon, askConfirm, sbAuth, load, save, lireBaseRelue, SUPABASE_URL, AUTH, lireEbayTous, SEL_EBAY_ANNONCES } from '../App.jsx';
+import { Icon, askConfirm, sbAuth, load, save, lireBaseRelue, SUPABASE_URL, AUTH, lireEbayTous, SEL_EBAY_ANNONCES, vmrCmd } from '../App.jsx';
 import { Feuille } from '../natif/Feuille.jsx';
 import { Groupe as GroupeNatif } from '../natif/Groupe.jsx';
 import { Rangee as RangeeNatif } from '../natif/Rangee.jsx';
 import { Actions } from '../natif/Actions.jsx';
-import { useFaitsAgir, usePeutAgir, envoyerGeste, useSuiviCommande } from '../agir/porte.js';
+import { useFaitsAgir, usePeutAgir, envoyerGeste, agirMaintenant, useSuiviCommande } from '../agir/porte.js';
 import { issueTexte } from '../agir/Agir.jsx';   // (7 déc., revue n° 53) un geste refusé DIT pourquoi et quoi faire
 import { requeteJsonBornee } from '../requeteJsonBornee.js';
 import { relireSiVisible } from '../rythmeLectures.js';
@@ -147,6 +147,15 @@ const garder = (uid, k, v) => {
   clearTimeout(aEcrire.get(uid)); const owner = moi();
   aEcrire.set(uid, setTimeout(() => { aEcrire.delete(uid); if (owner === moi()) ecrireCopie(copieDe({ owner, uid: String(uid), apercu: d.apercu, vue: d.vue, reponses: d.reponses, at: d.at })); }, 1200));
 };
+// L'extension relit SON réglage tout de suite : par le pont de CE navigateur, sinon par la file de l'ordinateur allumé. Un refus (ancienne
+// extension, aucun ordinateur) ne change rien : le réglage est rangé, elle le lira à son tour suivant.
+function prevenirExtension(uid) {
+  try {
+    const v = agirMaintenant('vinted', uid, 'favorisPilote', 'file');
+    if (v && v.ok && v.voie === 'ici') { Promise.resolve(vmrCmd({ cmd: 'favorisRelire', uid: String(uid) })).catch(() => {}); return; }
+    if (v && v.ok) envoyerGeste({ site: 'vinted', compte: uid, geste: 'favorisPilote', distGeste: 'favorisPilote', args: { quoi: 'relire' } }).catch(() => {});
+  } catch (_) { /* rien */ }
+}
 export default function PiloteFavoris({ comptes = [], uidInitial = '', v4 = false, feuilleV4 = false, fermerFeuilleV4 = null, piedFeuille = null, vueMessages = false, offres = null, achatsDe = null }) {
   const idRaison = React.useId();   // la pilule « pourquoi » des gestes éteints (`eteint`, plus bas)
   const faits = useFaitsAgir();
@@ -307,7 +316,7 @@ export default function PiloteFavoris({ comptes = [], uidInitial = '', v4 = fals
     : p.etat === 'pause' ? <><IcPause/>{tr('fp.tete.pause')}</>
     : p.etat === 'pauseApres' ? <><IcPause/>{tr('fp.tete.pauseApres')}</>
     : p.etat === 'prochain' ? <><Icon name="clock" size={15}/>{tr('fp.tete.prochain')}</>
-    : p.etat === 'rien' ? null : tr('fp.tete.' + p.etat);
+    : p.etat === 'rien' ? null : p.etat === 'attente' && p.live && p.live.attente === 'apres_repub' ? tr('favav.apres_repub') : tr('fp.tete.' + p.etat);
   const enCommande = suivi && ['attente', 'pris'].includes(suivi.etat);
   // ⚠️⚠️ (17 déc., favoris-app-17dec — Julien : « voir absolument tout », « mieux sélectionner », téléphone et ordinateur) LE CENTRE
   // des favoris remplace la liste « À écrire » du téléphone (v4 du 9 déc.) et le tableau de l'ordinateur (FavorisTableau, 7 déc.) :
@@ -400,25 +409,32 @@ export default function PiloteFavoris({ comptes = [], uidInitial = '', v4 = fals
     await relireFile();   // relu : la carte dit ce que VRM a vraiment rangé
   };
   const achats = React.useMemo(() => (typeof achatsDe === 'function' && uid ? achatsProuves(achatsDe(uid)) : null), [achatsDe, uid]);
-  // ── (1er janv. 2027) « ENVOI AUTOMATIQUE » : le réglage du serveur, celui du panneau de l'extension. Allumer : la porte ouverte ET son « Allumer » ;
-  //    éteindre : tout de suite, même sans extension (le serveur retire le message pas encore parti).
-  const [autoVol, setAutoVol] = React.useState(''), [autoErreur, setAutoErreur] = React.useState({ uid: '', t: '' });
-  const actifAuto = autoAllume(vue), reglesAuto = { ...AUTO_DEFAUT, ...((vue && vue.auto && vue.auto.reglages) || {}) };
+  // ── « ENVOI AUTOMATIQUE » : le réglage du serveur, celui du panneau de l'extension. (2 janv. 2027, Julien : « dès que c'est appuyé, ça
+  //    réfléchit même pas ») UN toucher : l'écran d'abord, l'écriture derrière ; son toucher EST l'accord (la phrase dessous dit ce qui part).
+  //    Une écriture à la fois, la DERNIÈRE volonté est écrite ; un refus remet l'état relu et dit pourquoi. Allumé ⇒ l'extension est prévenue
+  //    (elle relit SON réglage chez VRM et part), sinon elle ne l'apprenait qu'à sa relecture suivante. Éteindre : même sans extension.
+  const [autoVeut, setAutoVeut] = React.useState(null), [autoErreur, setAutoErreur] = React.useState({ uid: '', t: '' }), autoVol = React.useRef({});
+  const actifAuto = autoVeut && autoVeut.uid === uid ? autoVeut.v : autoAllume(vue), reglesAuto = { ...AUTO_DEFAUT, ...((vue && vue.auto && vue.auto.reglages) || {}) };
   const basculerAuto = async (sur) => {
-    const pour = uid; if (autoVol || actifAuto === null || (sur && p.porte)) return;
-    if (sur) {
-      const ok = await askConfirm({ title: tr('eva.conf.titre', { compte: nomCompte }), desc: tr('eva.conf.desc', { h: parHeureAuto(reglesAuto), j: reglesAuto.parJour }), ok: tr('eva.conf.oui'), cancel: tr('eva.conf.non') });
-      if (!ok || uidRef.current !== pour) return;
+    const pour = uid, V = autoVol.current; if (actifAuto === null || (sur && p.porte)) return;
+    setAutoVeut({ uid: pour, v: sur }); setAutoErreur({ uid: '', t: '' });
+    if (V[pour]) { V[pour].veut = sur; return; }
+    const vol = V[pour] = { veut: sur, ecrit: null }; let r = null;
+    while (vol.ecrit !== vol.veut) {
+      const v = vol.veut; r = null;
+      try { r = await requeteJsonBornee(`/api/compte?mode=favoris&uid=${encodeURIComponent(pour)}`, { method: 'POST', headers: { ...sbAuth(), 'Content-Type': 'application/json' }, cache: 'no-store', body: JSON.stringify(v ? { action: 'auto_regler', reglages: { ...reglesAuto, actif: true }, confirme: true } : { action: 'auto_stop' }) }, 15000); } catch (_) { r = null; }
+      if (!(r && r.ok)) { if (vol.veut === v) break; continue; }   // refusé : le dernier toucher est-il encore celui-là ?
+      vol.ecrit = v;
     }
-    setAutoVol(pour); setAutoErreur({ uid: '', t: '' });
-    let r = null;
-    try { r = await requeteJsonBornee(`/api/compte?mode=favoris&uid=${encodeURIComponent(pour)}`, { method: 'POST', headers: { ...sbAuth(), 'Content-Type': 'application/json' }, cache: 'no-store', body: JSON.stringify(sur ? { action: 'auto_regler', reglages: { ...reglesAuto, actif: true }, confirme: true } : { action: 'auto_stop' }) }, 15000); } catch (_) { r = null; }
-    if (r && r.ok) { try { window.dispatchEvent(new CustomEvent('vrm:favoris-auto', { detail: {} })); } catch (_) { /* rien */ } }
-    else setAutoErreur({ uid: pour, t: (r && r.json && typeof r.json.message === 'string' && r.json.message) || tr('eva.refus') });
+    delete V[pour];
+    if (r && r.ok) {
+      try { window.dispatchEvent(new CustomEvent('vrm:favoris-auto', { detail: {} })); } catch (_) { /* rien */ }
+      prevenirExtension(pour);
+    } else setAutoErreur({ uid: pour, t: (r && r.json && typeof r.json.message === 'string' && r.json.message) || tr('eva.refus') });
     if (uidRef.current === pour) await relireFile();   // relu : l'interrupteur dit ce que VRM a vraiment rangé
-    setAutoVol('');
+    if (!V[pour]) setAutoVeut((x) => (x && x.uid === pour ? null : x));
   };
-  const autoVue = { actif: actifAuto, lecture: vue === undefined, porte: p.porte, vol: autoVol === uid, erreur: autoErreur.uid === uid ? autoErreur.t : '', parHeure: parHeureAuto(reglesAuto), parJour: reglesAuto.parJour, basculer: basculerAuto };
+  const autoVue = { actif: actifAuto, lecture: vue === undefined && actifAuto === null, porte: p.porte, erreur: autoErreur.uid === uid ? autoErreur.t : '', parHeure: parHeureAuto(reglesAuto), parJour: reglesAuto.parJour, basculer: basculerAuto };
   const suiviM = React.useMemo(() => suiviFavoris({ vue, personnes, lecture: p.lecture, pasSu: p.pasSu, reponses, maintenant: Date.now() }), [vue, personnes, p.lecture, p.pasSu, reponses]);
   const robotSeul = !avance && RobotAgent({ presences, uid, Icon }) ? <RobotAgent presences={presences} uid={uid} Icon={Icon}/> : null;
   const carteAuto = (o) => <EnvoiAuto auto={autoVue} suivi={suiviM} avance={avance} robot={robotSeul} maintenant={maintenant} onReprendre={reprendreAuto} {...(o || {})}/>;

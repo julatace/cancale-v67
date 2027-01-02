@@ -44,6 +44,7 @@ function monde({ reglageKO = false, n = N } = {}) {
   const f = faireFond({ src: SRC, connecte: '111', lignes, comptes: [{ vinted_user_id: '111', login: 'shop_sophie', domain: 'www.vinted.fr' }] });
   f.ctx.compteConnecte = async () => '111';
   f.ctx.retourSurVinted = async () => ({ ok: true });
+  f.ctx.relireDepuisPanneau = async () => true;   // (2 janv. 2027) la relecture passe par là : hors de ce compteur, comme avant
   // Le compteur : chaque lecture du réglage (les deux lignes que `lireMain([vinted_bleam])` lit).
   f.lectReglage = [];
   const fetch0 = f.ctx.fetch;

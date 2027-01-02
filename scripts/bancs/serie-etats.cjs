@@ -104,8 +104,9 @@ async function jouer(nav, { nom, largeur, tactile, sombre }, jeu) {
       await page.waitForTimeout(150);
       const haut = await page.evaluate(() => { const c = document.querySelector('[data-se] .n-feuille-corps'); return c ? Math.round(c.scrollTop) : -1; });
       const cat = ["Femmes > Vêtements > Robes > Robes d'été", 'Hommes > Chaussures > Baskets', 'Enfants > Filles > Robes', 'Divertissement > Livres > Littérature et fiction'][i];
-      const pc = await page.evaluate(() => [...document.querySelectorAll('[data-se-cat]')].map((b) => b.getAttribute('data-se-cat')));
-      if (i !== 1) { dit(pc.join('|') === cat, `${nom} C${i + 1} : la catégorie lue est proposée, un toucher (jamais SA catégorie habituelle à la place)`, pc); await cap(`3-cat-${i + 1}`); if (pc.length) await toucher('[data-se-cat]'); }
+      // (2 janv. 2027, Julien : « ce n'est pas à moi de faire ça ») la catégorie lue est POSÉE, « à vérifier » : plus rien à toucher.
+      const pc = await page.evaluate(() => ({ demande: document.querySelectorAll('[data-se-cat]').length, dite: (document.querySelector('[data-se-relu] [data-na-champ="categorie"]') || {}).innerText || '' }));
+      if (i !== 1) { dit(!pc.demande && pc.dite.includes(cat.split(' > ').pop()), `${nom} C${i + 1} : la catégorie lue est posée sans être demandée (jamais SA catégorie habituelle à la place)`, pc); await cap(`3-cat-${i + 1}`); }
       await page.waitForFunction((k) => (k ? !!document.querySelector('[data-se-relu] [data-na-choix="taille"]') : !!document.querySelector('[data-se-relu] [data-na-taille="sans"]')), choix[i], { timeout: 8000 }).catch(() => {});
       const t = await page.evaluate(() => ({ opts: [...document.querySelectorAll('[data-se-relu] [data-na-choix="taille"]')].map((b) => b.getAttribute('data-na-valeur')), sans: !!document.querySelector('[data-se-relu] [data-na-taille="sans"]') }));
       dit(choix[i] ? attendues[i].every((x) => t.opts.includes(x)) && !t.sans : t.sans && !t.opts.length, `${nom} S${i + 1} : ${choix[i] ? 'tailles de sa catégorie (' + attendues[i].join(', ') + ')' : 'le livre : aucune taille demandée'}`, t);

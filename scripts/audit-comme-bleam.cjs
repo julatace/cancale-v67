@@ -120,7 +120,7 @@ async function auditerRepub() {
   // R11 — un sélecteur introuvable : arrêt propre, la raison dite, l'ancienne intacte
   { const f = monterRepub({ page: (e, d) => (e === 'champ' && d.quoi === 'taille' ? { ok: false, code: 'selecteur', manque: 'taille-option' } : undefined) });
     const r = await recreer(f);
-    dit(r && r.etape === 'echec' && r.code === 'selecteur' && /Vinted a changé sa page/.test(r.raison) && /taille-option/.test(r.raison) && /intacte/.test(r.raison) && !pasNoms(f).includes('brouillon') && f.v.ancienne === 'en-ligne' && places(f) === 0, 'R11 — élément introuvable ⇒ « Vinted a changé sa page (taille-option) », rien créé ni supprimé', JSON.stringify(r)); }
+    dit(r && r.etape === 'echec' && r.code === 'selecteur' && !/Vinted a chang|taille-option/.test(r.raison) && r.manque === 'taille-option' && /intacte/.test(r.raison) && !pasNoms(f).includes('brouillon') && f.v.ancienne === 'en-ligne' && places(f) === 0, 'R11 — élément introuvable ⇒ la raison dite sans accuser Vinted ni nom de code (2 janv., cause vraie), rien créé ni supprimé', JSON.stringify(r)); }
 
   // R12 — le brouillon de la page ne ressemble pas à la fiche : arrêt AVANT la suppression
   { const f = monterRepub({ page: (e, d, ff) => { if (e === 'champ' && d.quoi === 'categorie') { ff.saisis.categorie = { ...d, id: 9999 }; return { ok: true }; } return undefined; } });

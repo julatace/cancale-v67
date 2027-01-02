@@ -14,7 +14,7 @@
 // Le serveur ne contacte jamais Vinted : c'est l'extension, depuis l'onglet
 // vinted.fr de CE compte, qui envoie (comme pour un envoi sur son clic).
 // « Pas su » ne vaut pas « oui » : toute lecture ratée ⇒ rien n'est ajouté.
-import {initialiserFile,vueFile,RefusFavoris,abandonRetient,archiverTraites,traitesDe,GARDES_FILE} from './favoris-file.js';
+import {initialiserFile,autoRienParti,vueFile,RefusFavoris,abandonRetient,archiverTraites,traitesDe,GARDES_FILE} from './favoris-file.js';
 import {AUTO_SAUTS_PASSAGERS,parHeureAuto,AUTO_ATTENTES,AUTO_CAPTURE_MAX_MS,AUTO_ESSAIS,DEMANDES_AUTO,ETATS_DEMANDE,validerAutoFavoris,dansPlageAuto,limiteJourAuto,attenteFavoriMs,AUTO_FAVORI_MAX_MS,fenetreFavoriMs,AUTO_RECONTACT_MS,AUTO_AVANT_ECRITURE,AUTO_JOUR_MS,AUTO_HEURE_MS,etatDressingAuto,etatAnnonceAuto} from '../../src/favorisAuto.js';
 import {favoriRejouable} from '../../src/favorisProgression.js';   // (27 déc.) un saut où rien n'est parti n'est pas un contact
 import {gardeRefuse} from '../../src/offresGarde.js';
@@ -28,7 +28,7 @@ const ENVOI_FAIT=['envoye','incertain','reserve','verifie','ignore'];
 // repris que tant qu'il lui reste un essai (AUTO_ESSAIS en tout), puis il est traité.
 // (14 déc.) Un refus PASSAGER (`AUTO_ATTENTES` : onglet, compte, session, autorisation, plafond), rien d'écrit, reste toujours
 // reprenable : il n'use aucun essai (le favori expire à 72 h).
-export const reprenable=j=>j.etat==='annule'||j.auto===true&&j.etat==='ignore'&&j.ecrits===0&&AUTO_SAUTS_PASSAGERS.includes(j.raison)||j.etat==='refuse'&&j.ecrits===0&&(AUTO_ATTENTES.includes(j.raison)||AUTO_AVANT_ECRITURE.includes(j.raison)&&(Number(j.essais)||1)<AUTO_ESSAIS);
+export const reprenable=j=>j.etat==='annule'||j.auto===true&&j.etat==='ignore'&&j.ecrits===0&&AUTO_SAUTS_PASSAGERS.includes(j.raison)||j.etat==='refuse'&&j.ecrits===0&&(AUTO_ATTENTES.includes(j.raison)||AUTO_AVANT_ECRITURE.includes(j.raison)&&(Number(j.essais)||1)<AUTO_ESSAIS)||autoRienParti(j);
 export function coupleDejaTraite(d,itemId,recipientId,quand){
   const id=itemId+':'+recipientId;
   return Object.values(d?.groupes||{}).some(g=>(g.jobs||[]).some(j=>j.id===id&&!reprenable(j))||Array.isArray(g.traites?.[id])   // (27 déc., revue) les archivés aussi

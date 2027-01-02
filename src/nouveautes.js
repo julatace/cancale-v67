@@ -41,6 +41,14 @@ export { POUR, MODES, TITRE_MOTS_MAX, PHRASE_MOTS_MAX, SITES, SITES_DEPUIS, CART
 
 
 export const NOUVEAUTES = Object.freeze([
+  // (2 janv. 2027) docs/passation/historique-interface-stock.md, fin
+  // (2 janv. 2027) docs/passation/2027-01-02-tableau-bord.md · -tous-les-cas.md · -verite-planb.md
+  { id: 'extension-tableau-bord', date: '2027-01-02', titre: 'L’extension dit ce qu’elle fait, en haut', phrase: 'L’article en cours, la suite, et « Reprendre » si ça s’arrête.', tab: 'extension', pour: 'tous', mode: 'tous', sites: ['vinted'] },
+  { id: 'republications-tiennent', date: '2027-01-02', titre: 'Couper les favoris ne coupe plus les republications', phrase: 'Coupure, veille, Chrome fermé : la série attend puis reprend.', tab: 'extension', pour: 'tous', mode: 'tous', sites: ['vinted'] },
+  { id: 'categorie-seule', date: '2027-01-02', titre: 'La catégorie se choisit toute seule', phrase: 'Brouillons, série, eBay : VRM la trouve, tu vérifies si tu veux.', tab: 'annonces', pour: 'tous', mode: 'tous', sites: ['vinted', 'ebay'] },
+  { id: 'achat-confirmer-vrai', date: '2027-01-02', titre: 'Tout est conforme : VRM confirme l’achat', phrase: 'L’extension le fait sur Vinted, puis relit l’achat.', tab: 'achats', pour: 'tous', mode: 'tous', sites: ['vinted'] },
+  { id: 'retour-deja-parti', date: '2027-01-02', titre: 'Retour déjà parti : plus de bordereau demandé', phrase: 'Vu chez le transporteur, ou ton toucher « C’est déjà parti ».', tab: 'achats', pour: 'tous', mode: 'tous', sites: ['vinted'] },
+  { id: 'ecran-stable', date: '2027-01-02', titre: 'L’écran ne bouge plus en chargeant', phrase: 'Chaque case garde sa place, seuls les chiffres arrivent.', tab: 'journee', pour: 'tous', mode: 'tous', sites: ['tous'] },
   // (1er janv. 2027, v25-direct) docs/passation/2027-01-01-v25-direct.md
   { id: 'activite-titre', date: '2027-01-01', titre: 'En direct, à côté du titre', phrase: 'Republication, messages, prix : ce qui tourne, et où.', tab: 'annonces', pour: 'tous', mode: 'tous', sites: ['extension'] },
   { id: 'extension-en-ligne', date: '2027-01-01', titre: 'L’extension dit quand elle revient', phrase: 'Navigateur, ordinateur, en ligne ou hors ligne depuis quand.', tab: 'extension', pour: 'tous', mode: 'tous', sites: ['extension'] },

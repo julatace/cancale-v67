@@ -3,9 +3,10 @@
 //  fausse page vinted.fr ; le faux `chrome` rend la FORME de `carteListes` (l'atelier, son `eta`). Données INVENTÉES.
 //  Julien, 31 déc. : « un pop-up à côté de DF35, à côté du nom du compte, plutôt qu'en bas une file … voir les actions menées en
 //  temps réel là-haut ». À 1440 sombre et clair, 390 sombre :
-//   P1 rien ne tourne ⇒ aucune pastille · P2 la série : « Republie 2/6 · … » + « ≈ 50 min », À CÔTÉ de la puce du compte (même ligne)
+//   P1 rien ne tourne ⇒ « Rien en cours », discret (2 janv. 2027, Julien : sa place ne disparaît pas) · P2 la série : « Republie 2/6 · … » + « ≈ 50 min », À CÔTÉ de la puce du compte (même ligne)
 //   P3 en pause : « Pause · reprend HH:MM » · P4 arrêtée : « Arrêté · 1/6 », « Reprendre » dans le pop-up
-//   P5 la carte de la série n'est PLUS dans la liste ; la pastille l'ouvre (pop-up : temps, intervalle, la carte, Voir le détail)
+//   P5 (2 janv. 2027, Julien : « il faut quand même avoir le petit tableau de bord ») le tableau de bord est en haut, UNE ligne par travail ; la
+//      grande carte et sa file de vignettes restent hors de la liste (refusées le 31 déc.) ; la pastille l'ouvre (pop-up : temps, intervalle, la carte, Voir le détail)
 //   P6 l'intervalle « + » ⇒ UNE demande `atelierIntervalle` (min + 1) ; Échap et un toucher dehors ferment ; cibles ≥ 44 px
 //  Captures à REGARDER : $BANC_CAPTURES/ext-pilule/ (ext-pilule-*.png). `BANC_EXT=<arbre d'avant>` : rouge attendu.
 // ════════════════════════════════════════════════════════════════════════
@@ -77,15 +78,19 @@ const R = (pg, f, a) => pg.evaluate(f, a);
         const r = await R(t.pg, () => { const S = document.getElementById('vrm-badge').shadowRoot; const p = S.querySelector('[data-pl]'), c = S.querySelector('[data-pc9]');
           const b = (el) => { if (!el) return null; const x = el.getBoundingClientRect(); return { l: x.left, r: x.right, t: x.top, h: x.height, w: x.width }; };
           const liste = S.querySelector('.corps6 [data-atelier-etat]');
-          return { k: p ? p.getAttribute('data-pl') : '', txt: p ? (p.querySelector('[data-pl-t]') || {}).innerText || '' : '', eta: p && p.querySelector('[data-pl-eta-c]') ? p.querySelector('[data-pl-eta-c]').innerText : '', pb: b(p && p.querySelector('[data-pl-b]')), cb: b(c), dansListe: !!liste }; });
-        if (nom === 'repos') dit(!r.k && !r.dansListe, `${X} · P1 rien ne tourne : aucune pastille`, JSON.stringify(r));
+          return { k: p ? p.getAttribute('data-pl') : '', txt: p ? (p.querySelector('[data-pl-t]') || {}).innerText || '' : '', eta: p && p.querySelector('[data-pl-eta-c]') ? p.querySelector('[data-pl-eta-c]').innerText : '', pb: b(p && p.querySelector('[data-pl-b]')), cb: b(c), dansListe: !!liste, tb: S.querySelectorAll('.tb [data-tb-l="repub"]').length }; });
+        if (nom === 'repos') dit(r.k === 'rien' && r.pb && r.pb.h >= 44 && !r.dansListe, `${X} · P1 rien ne tourne : « Rien en cours », à sa place`, JSON.stringify(r));
         else {
           dit(r.k === (nom === 'cours' ? 'cours' : nom), `${X} · la pastille dit l’état « ${nom} »`, JSON.stringify(r));
           dit(r.pb && r.cb && r.pb.l >= r.cb.r - 1 && Math.abs((r.pb.t + r.pb.h / 2) - (r.cb.t + r.cb.h / 2)) < 8 && r.pb.h >= 44, `${X} · P2 à côté de la puce du compte, même ligne, 44 px`, JSON.stringify([r.pb, r.cb]));
-          dit(!r.dansListe, `${X} · P5 la carte de la série n’est plus dans la liste`);
+          dit(!r.dansListe && r.tb === 1, `${X} · P5 UNE ligne au tableau de bord, la grande carte n’est pas dans la liste`, r.tb);
           if (nom === 'cours') { dit(/^Republie 2\/6/.test(r.txt), `${X} · P2 « Republie 2/6 · … »`, r.txt); if (!o.mobile) dit(r.eta === '≈ 50 min', `${X} · P2 « ≈ 50 min » (arrondi à 5 min)`, r.eta); }
           if (nom === 'pause') dit(new RegExp('^Pause · reprend ' + hm(T0 + 12 * MIN)).test(r.txt), `${X} · P3 « Pause · reprend ${hm(T0 + 12 * MIN)} »`, r.txt);
-          if (nom === 'arret') dit(/^Arrêté · 1\/6/.test(r.txt), `${X} · P4 « Arrêté · 1/6 »`, r.txt);
+          if (nom === 'arret') { dit(/^Arrêté · 1\/6/.test(r.txt), `${X} · P4 « Arrêté · 1/6 »`, r.txt);
+            // (2 janv., Julien : « pas de bouton pour relancer, aucune information sur le panneau ») la raison et « Reprendre » SANS rien ouvrir.
+            const d = await R(t.pg, () => { const S = document.getElementById('vrm-badge').shadowRoot, b = S.querySelector('[data-pl-reprendre]'), q = S.querySelector('[data-pl-pourquoi]'); const x = b && b.getBoundingClientRect(); return { b: b && b.innerText, h: x && x.height, dedans: x && x.right <= innerWidth + 1, pq: q ? q.innerText : '', vu: !!(q && q.getClientRects().length) }; });
+            if (!o.mobile) dit(d.b === 'Reprendre' && d.h >= 44 && d.dedans, `${X} · P7 « Reprendre » à côté de la pastille, 44 px, dans l’écran`, JSON.stringify(d));
+            if (!o.mobile) dit(d.vu && d.pq.length > 8, `${X} · P7 la raison est écrite sans rien ouvrir`, JSON.stringify(d)); }
         }
         await t.pg.screenshot({ path: path.join(SORTIE, `ext-pilule-${T}-${nom}.png`) });
         if (nom !== 'repos') {
@@ -100,6 +105,8 @@ const R = (pg, f, a) => pg.evaluate(f, a);
           if (nom === 'arret') dit(q && q.boutons.includes('Reprendre') && !q.iv, `${X} · P4 « Reprendre » dans le pop-up, pas d’intervalle (rien ne tourne)`, JSON.stringify(q && q.boutons));
           dit(q && !q.petits.length, `${X} · P6 cibles ≥ 44 px (40 au moins dans les segments)`, JSON.stringify(q && q.petits));
           await t.pg.screenshot({ path: path.join(SORTIE, `ext-pilule-${T}-${nom}-ouvert.png`) });
+          if (nom === 'arret' && !o.mobile) { await clic(t.pg, '[data-pl-b]'); await t.pg.waitForTimeout(200); await clic(t.pg, '[data-pl-reprendre]'); await t.pg.waitForTimeout(400);
+            const env = await R(t.pg, () => window.__envoyes.filter((m) => m.action === 'atelierReprendre')); dit(env.length === 1 && env[0].confirme === true, `${X} · P7 « Reprendre » ⇒ UNE demande de reprise`, JSON.stringify(env)); }
           if (nom === 'cours') {
             await clic(t.pg, '[data-pl-iv="min:1"]'); await t.pg.waitForTimeout(800);
             const env = await R(t.pg, () => window.__envoyes.filter((m) => m.action === 'atelierIntervalle'));

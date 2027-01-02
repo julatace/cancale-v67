@@ -74,6 +74,7 @@ const ADIST_GESTES = {
   //    une ligne `cmd_photo_*` (compressée dans le navigateur, empreinte SHA-256, effacée quand la commande finit) ou par l'adresse
   //    vinted.net d'une photo de SON annonce. Rien d'autre (jamais un fichier dans la commande elle-même, jamais `main`).
   photo: ['vinted'],
+  confirmerAchat: ['vinted'],   // 5.828 (`confirmerachat`) : SON « Tout est conforme » sur UN achat reçu, confirmé (irréversible)
   // 5.783 (`lotgroupe`, 23 déc., Julien : « vas-y fais tout ») : SON « Envoyer le lot » depuis Favoris dans VRM — le chemin du
   // panneau (`envoyerLotFavoriSuivi` : tout recalculé, liste et prix vus comparés, garde du prix, exclusions, rythme), confirmé.
   lot: ['vinted'],
@@ -89,8 +90,8 @@ const ADIST_RE_PHOTO_URL = /^https:\/\/[a-z0-9-]+\.vinted\.net\/[^\s"'<>\\]{4,50
 const ADIST_RE_UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 // Les gestes qui engagent l'argent ou ne se défont pas (§2.10 : la SEULE confirmation) :
 // accepter vend la paire ; republier supprime l'ancienne annonce.
-const ADIST_PILOTE = ['pause', 'reprendre', 'arreter'];   // 5.560 : les gestes de `favorisPilote`
-const ADIST_CONFIRMER = ['accepter', 'republier', 'favoris', 'supprimer', 'modifier', 'lot', 'remettre'];   // 5.783 : le lot écrit à une personne   // 5.770 : remettre en vente un retour (une publication)   // 5.450 : écrire à des personnes ; supprimer (sans retour) ; 5.569 : modifier une annonce
+const ADIST_PILOTE = ['pause', 'reprendre', 'arreter', 'relire'];   // 5.560 : les gestes de `favorisPilote` ; `relire` (2 janv.) : l'envoi automatique vient d'être allumé ou éteint dans VRM
+const ADIST_CONFIRMER = ['accepter', 'republier', 'favoris', 'supprimer', 'modifier', 'lot', 'remettre', 'confirmerAchat'];   // 5.828 : l'argent part au vendeur   // 5.783 : le lot écrit à une personne   // 5.770 : remettre en vente un retour (une publication)   // 5.450 : écrire à des personnes ; supprimer (sans retour) ; 5.569 : modifier une annonce
 // Les raisons où RIEN n'est parti et où le geste redeviendra possible tout seul (le bon compte
 // ouvert, une place dans l'heure, la fin d'une pause, la vérification faite) : il ATTEND.
 const ADIST_ATTENDRE = ['absent', 'autre-compte', 'deux-comptes', 'onglet', 'pause', 'verification', 'plafond', 'plafond-jour', 'quota-jour',
@@ -358,6 +359,11 @@ function adistCommande(d) {
     if (!(geste === 'pause' ? /^\d{6,12}$/ : /^\d{1,20}$/).test(id)) return { refus: 'arguments' };
     return out({ id }, id);
   }
+  if (geste === 'confirmerAchat') {   // 5.828 : UN achat, par SON n° de transaction (et SA conversation quand elle est lue)
+    const tx = String(a.tx == null ? '' : a.tx), conv = String(a.conv == null ? '' : a.conv).toLowerCase();
+    if (!/^[1-9]\d{3,19}$/.test(tx) || (conv && !adistConv(conv))) return { refus: 'arguments' };
+    return out(Object.assign({ tx }, conv ? { conv } : {}), tx);
+  }
   if (geste === 'remettre') {   // 5.770 (`remettreretour`)
     const id = String(a.id == null ? '' : a.id);
     if (!/^\d{4,15}$/.test(id)) return { refus: 'arguments' };
@@ -532,7 +538,7 @@ export function robotEnBref(r) {
   const v = m.v && typeof m.v === 'object' ? m.v : {};
   return { at, cle: String(m.cle), s: /^[a-z]{1,20}$/.test(String(v.s || '')) ? String(v.s) : '', n: /^[A-Z]{0,2}\d{1,8}$/i.test(String(v.n || '')) ? String(v.n) : '' };
 }
-export const SELECT_PRESENCE = 'id,atMs:meta->>atMs,ver:meta->>ver,enCours:meta->>enCours,rt:meta->>rt,appareil:data->appareil,comptes:data->comptes,retenues:data->retenues,serveur:data->serveur,favoris:data->favoris,robotM:data->robot->g->m,robotA:data->robot->at,agentFavoris:data->agentFavoris,relecture:data->relecture';   // (20 déc., ext. 5.728) la relecture sans naviguer, par compte
+export const SELECT_PRESENCE = 'id,atMs:meta->>atMs,ver:meta->>ver,enCours:meta->>enCours,rt:meta->>rt,appareil:data->appareil,comptes:data->comptes,retenues:data->retenues,serveur:data->serveur,favoris:data->favoris,robotM:data->robot->g->m,robotA:data->robot->at,agentFavoris:data->agentFavoris,relecture:data->relecture,serie:data->serie';   // (20 déc., ext. 5.728) la relecture sans naviguer, par compte
 
 // Les quatre groupes de la file (« En attente / En cours / Fait / Refusé »), du plus récent au plus ancien.
 export function groupesFile(vues, maintenant = Date.now()) {
@@ -613,7 +619,9 @@ export async function lireUneCommande(dep, id, maintenant = Date.now()) {
 // (25 nov., budget-vitesse) UNE lecture des présences partagée : la porte d'« agir » (App.jsx `SourceAgir`) et « À distance » la
 // demandaient chacune au même moment (lecture en double). Une lecture en cours sert tous ceux qui la demandent ; une lecture
 // RÉUSSIE sert 5 s ; une lecture ratée (null, « pas su ») n'est jamais gardée.
-let presencesEnCours = null, presencesLues = null;
+let presencesEnCours = null, presencesLues = null, presencesSignal = 0;
+// (2 janv. 2027, en direct) Une présence vient de changer : la liste gardée 5 s ne vaut plus, ni celle dont la lecture était déjà partie.
+if (typeof window !== 'undefined' && window.addEventListener) window.addEventListener('vrm:ligne', (e) => { const d = e && e.detail; if (d && /^presence/.test(String(d.id || ''))) { presencesLues = null; presencesSignal += 1; } }, true);
 export const PRESENCES_ORDRE = 'meta->>atMs.desc.nullslast,id.asc';   // `atMs` : 13 chiffres ⇒ l'ordre du texte est celui du nombre
 export const PRESENCES_MAX = 50;
 export async function lirePresences(dep, maintenant = Date.now()) {
@@ -625,13 +633,14 @@ export async function lirePresences(dep, maintenant = Date.now()) {
       // profil Chrome qui a porté l'extension garde SA ligne) : sans ordre, `limit` rendait N lignes AU HASARD de la table —
       // au-delà, l'ordinateur allumé pouvait manquer (« aucun ordinateur allumé », geste éteint) alors qu'il tournait.
       // Allumé = vu il y a moins de 3 min : les éteintes ferment la liste, jamais une allumée.
+      const signal = presencesSignal;
       presencesEnCours = (async () => json(await appel(dep, `app_data?id=like.presence_*&select=${SELECT_PRESENCE}&order=${PRESENCES_ORDRE}&limit=${PRESENCES_MAX}`, { headers: dep.entetes(), cache: 'no-store' })))()
-        .then((r) => { if (Array.isArray(r)) presencesLues = { at: Date.now(), rows: r }; return r; }, () => null)
+        .then((r) => { if (Array.isArray(r) && signal === presencesSignal) presencesLues = { at: Date.now(), rows: r }; return r; }, () => null)
         .finally(() => { presencesEnCours = null; });
     }
     rows = await presencesEnCours;
   }
-  return rows ? rows.map((r) => { const p = adistPresence(r, maintenant); return p ? { ...p, robot: robotEnBref(r) } : p; }).filter(Boolean) : null;
+  return rows ? rows.map((r) => { const p = adistPresence(r, maintenant); return p ? { ...p, robot: robotEnBref(r), serie: r.serie && typeof r.serie === 'object' ? r.serie : null } : p; }).filter(Boolean) : null;
 }
 // Dépose UNE commande. Une commande qui attend déjà pour le MÊME geste sur la MÊME chose (`cle`) n'est pas doublée :
 // la plus ancienne reste (rien n'est écrit, elle est rendue). Rend { id, data } ou { deja } ou null (pas su ⇒ rien écrit).

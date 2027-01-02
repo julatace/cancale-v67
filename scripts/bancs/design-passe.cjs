@@ -94,7 +94,10 @@ function base(opts = null) {
 }
 async function rest(route, b) {
   // (24 nov., livrable) `BANC_LENT=ms` : chaque réponse de la base tenue ce délai — pour REGARDER les états de chargement.
-  if (Number(process.env.BANC_LENT) > 0) await new Promise((ok) => setTimeout(ok, Number(process.env.BANC_LENT)));
+  // (2 janv.) `BANC_LENT_MAX=ms` : chaque lecture SON délai (tiré de son adresse et de `BANC_GRAINE`, rejouable) — la vraie base répond dans le
+  // désordre ; un délai égal pour tous ne voyait pas les lignes et les blocs qui arrivent après les autres.
+  if (Number(process.env.BANC_LENT_MAX) > 0) { let h = Number(process.env.BANC_GRAINE || 1) * 7919; for (const c of route.request().url()) h = (h * 31 + c.charCodeAt(0)) >>> 0; await new Promise((ok) => setTimeout(ok, h % Number(process.env.BANC_LENT_MAX))); }
+  else if (Number(process.env.BANC_LENT) > 0) await new Promise((ok) => setTimeout(ok, Number(process.env.BANC_LENT)));
   // (24 nov., livrable) `BANC_PANNE=1` : la base répond 503 à tout — pour REGARDER l'écran de panne.
   if (process.env.BANC_PANNE) return route.fulfill({ status: 503, contentType: 'application/json', body: '{"message":"indisponible"}' });
   const req = route.request(), m = req.method();

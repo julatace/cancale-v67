@@ -31,6 +31,7 @@ const RACINE = path.join(__dirname, '..');
 const argBg = (() => { const i = process.argv.indexOf('--bg'); return i > 0 ? process.argv[i + 1] : ''; })();
 let BG = argBg ? path.resolve(argBg) : path.join(RACINE, 'vinted-sync-extension', 'background.js');
 const MUTATIONS = {
+  'voile-dit-panne': ["r.absent === true ? cs29(geste === 'favoriListe' ? 'favori_pas_vu' : 'favori_plus_bas') : r.raison", 'r.raison'],
   'sans-lien-direct': ["if(page&&!profond){noterDiag('favori_lien_direct');", "if(false){"],
   // 5.476 : « trop ancien » conclu sans que la page ait lu TOUTES les pages de la liste.
   'liste-premiere-page': ["for(let k=1;k<=jusqua;k++)if(!par[k])return {};", ""],
@@ -127,6 +128,9 @@ const jouer = (f) => f.ctx.executerMessageFavori(UID, ACC, { jeton: JETON }).cat
   { const f = monter(); const r = await jouer(f);
     dit(r && r.json && r.json.resultat === 'envoye' && seq(f) === 'COM' && pas(f).join() === 'favoriOuvrir', 'K1 témoin : la ligne est dans la cloche ⇒ conversation, offre, message (5.476 : l’offre d’abord)', `${seq(f)} ${pas(f)} ${JSON.stringify(r && (r.json || r.erreur)).slice(0, 200)}`); }
 
+  { // K2b (2 janv., photo de Julien : « Vinted a changé sa page (élément « favori-notification »…) : VRM s'arrête », alors qu'il continuait)
+    const f = monter({ cloche: 'absente' }); const dits = []; f.ctx.marquerOngletTravail = async (t, r) => { dits.push(String(r || '')); }; const r = await jouer(f);
+    dit(r && r.json && r.json.resultat === 'envoye' && dits.length > 0 && !dits.some((t) => /changé sa page|élément|favori-notification|s'arrête/.test(t)) && dits.some((t) => /plus bas/.test(t)) && dits[dits.length - 1] === '', 'K2b le voile dit la suite (« plus bas dans la liste »), jamais un arrêt ni un nom de code ; effacé au geste d’après', JSON.stringify(dits)); }
   { const f = monter({ cloche: 'absente' }); const r = await jouer(f);
     dit(r && r.json && r.json.resultat === 'envoye' && seq(f) === 'COM', 'K2 absente de la liste de la cloche ⇒ trouvée sur la page complète : le message et l’offre partent, UNE conversation', `${seq(f)} ${JSON.stringify(r && (r.json || r.erreur)).slice(0, 300)}`);
     dit(pas(f).join() === 'favoriOuvrir,favoriListe', 'K2 la cloche est lue UNE fois, puis la page complète (aucun réessai de la liste courte)', pas(f).join());

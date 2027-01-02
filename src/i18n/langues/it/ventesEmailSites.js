@@ -29,7 +29,7 @@ export default {
   "gve.etape": "Passo {n}",
   "gve.icloud.1": "icloud.com/mail → ⚙︎ → Impostazioni → Regole → Aggiungi una regola",
   "gve.icloud.2": "«Proviene da» contiene «{mot}» → «Inoltra a» il tuo indirizzo VRM",
-  "gve.icloud.3": "Ripetila con «{mot1}», poi «{mot2}»",
+  "gve.icloud.3": "Ripetila con «{mot1}»",
   "gve.gmail.1": "⚙︎ → Inoltro e POP/IMAP → aggiungi il tuo indirizzo VRM",
   "gve.gmail.2": "Incolla in Gmail il codice mostrato in VRM (E-mail)",
   "gve.gmail.3": "Filtri → Crea un filtro → «Da»: incolla il filtro → Inoltra",

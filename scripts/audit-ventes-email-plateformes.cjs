@@ -381,6 +381,14 @@ const faireRes = () => { const x = { code: null, corps: null }; x.status = (c) =
     dit(base.get(k(J, 'email_sites_vus')) && base.get(k(J, 'email_sites_vus')).vestiaire, 'M4 Vestiaire par le relais Apple : noté');
   });
 
+  // ── Z (2 janv. 2027, Julien : « la fausse vente eBay qui hante toute l'application ») un avis eBay n'a AUCUN effet ──
+  await essaie('Z — avis eBay sans effet', async () => {
+    for (const m of [EBAY.texte, EBAY.moderne]) { base = new Map(); await envoyer(m);
+      const cles = (base.get(k(J, 'push_dedup')) || {}).keys || [], j = lignes('email_reception_').map((x) => x.d.type);
+      dit(!cles.length && !j.includes('vente-site'), 'Z1 avis eBay : ni notification, ni « vente » dans E-mails', JSON.stringify({ cles, j })); }
+    base = new Map(); await envoyer(LBC.texte); dit(((base.get(k(J, 'push_dedup')) || {}).keys || []).length > 0, 'Z2 témoin : la vente Leboncoin sonne toujours');
+  });
+
   // ── I : le conseil « pas encore vendu » d'eBay et ses négations (28 déc., mail-ebay) ──────────────────────────
   {
     const pub = (subject) => mail({ from: 'eBay <ebay@ebay.com>', auth: AUTH('ebay.com'), subject,
@@ -444,7 +452,7 @@ const faireRes = () => { const x = { code: null, corps: null }; x.status = (c) =
       const now = Date.parse('2026-12-28T12:00:00Z');
       const vide = { id: 'vente_email_ebay_a' + EB.itm, site: 'ebay', commande: '', annonce: EB.itm, titre: '', limite: '', issue: 'sure', vente: 'true', venduLe: '2026-12-28T11:40:04.000Z', montant: { net: null, prix: null, total: null }, ev: { vente: '2026-12-28T11:40:04.000Z' }, sujet: 'Cet objet n’a pas encore été vendu ?' };
       const pleine = { ...vide, id: 'vente_email_ebay_c12_34567_89012', commande: EB.cmd, titre: 'Nike Air Max 1', montant: { net: { valeur: 80, devise: 'EUR' }, prix: { valeur: 89, devise: 'EUR' }, total: null } };
-      const l = S.ventesEmailSites({ lignes: [vide, pleine], ebay: [], maintenant: now });
+      const l = S.ventesEmailSites({ sites: S.SITES_EMAIL, lignes: [vide, pleine], ebay: [], maintenant: now });
       const av = l.aConfirmer.find((x) => x.cle === vide.id);
       dit(!l.sures.some((x) => x.cle === vide.id) && av && av.aVerifier === true && av.sujet === vide.sujet, 'I vide ⇒ « à vérifier » avec son sujet, hors des sûres', JSON.stringify(l).slice(0, 260));
       dit(l.sures.length === 1 && l.sures[0].cle === pleine.id, 'I une vraie vente reste sûre');

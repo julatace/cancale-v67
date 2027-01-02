@@ -31,8 +31,10 @@ export const QUOTA_ATTENTES_MAX=12;
 export const NOTIF_ATTENTE_MS=3*60000;
 // 5.459.1 : ce qui ARRÊTE une file (son geste, ou la vérification de Vinted) ; ce qui la fait ATTENDRE (rien d'écrit, le favori repart).
 export const ARRETS_FILE=Object.freeze(['tout_arrete','vinted_robot','texte_refuse','texte_interdit']);   // un texte que Vinted refuse : chaque favori suivant le serait aussi (après son offre) ⇒ arrêt, le geste dit
-export const ATTENTES_FILE=Object.freeze(['pause_vinted','vinted_frein','onglet_vinted','compte_vinted_absent','compte_vinted_different','session_extension','autorisation_expiree','extension_indisponible','trop_tard','vrm_attend','exclusion_pas_sue','vrm_muet']);
+export const ATTENTES_FILE=Object.freeze(['pause_vinted','vinted_frein','onglet_vinted','compte_vinted_absent','compte_vinted_different','session_extension','autorisation_expiree','extension_indisponible','trop_tard','vrm_attend','exclusion_pas_sue','vrm_muet','creation_non_confirmee']);   // 2 janv. 2027 (<tous-les-cas-regle>) : la demande coupée par le réseau (ni offre ni message) attend, elle aussi
 export const ATTENTE_FILE_MS=60000;
+// (2 janv. 2027, cause vraie) Un nouvel essai attend de plus en plus : 1, 2, puis 4 minutes.
+export const attenteReessai=(n)=>ATTENTE_FILE_MS*2**Math.max(0,Math.min(2,(Number(n)||1)-1));
 export const NOTIF_ATTENTES_MAX=1;
 export function delaiFavori(min,max,jeton){
   const a=Number(min),b=Number.isInteger(max)&&max>a?max:a;
@@ -218,7 +220,7 @@ export function expirerBail(d,maintenant){
   const e=d&&d.enCours;if(!e||e.abandonne||!bailExpire(e,maintenant))return false;
   const autre=d.groupes[e.owner],j=autre?.jobs.find(x=>x.id===e.id);
   if(j&&j.etat==='reserve')j.etat='incertain';
-  if(autre){autre.raison='Réponse interrompue : vérifie la conversation sur Vinted. Aucun renvoi automatique.';if(!autre.jobs.some(x=>x.etat==='attente'))autre.active=false;}
+  if(autre){autre.raison='Réponse interrompue : vérifie la conversation sur Vinted. Aucun renvoi automatique.';if(!autre.jobs.some(x=>x.etat==='attente')){if(autre.active)e.seuleEnVol=true;autre.active=false;}}
   e.abandonne=true;e.abandonneLe=Number(maintenant)||0;return true;
 }
 // 5.459.1 (revue 2, défaut 3) : la grâce se compte depuis le DERNIER signe de la tentative — son dernier renouvellement, ou le
@@ -231,7 +233,14 @@ export const abandonRetient=(e,maintenant)=>!!(e&&e.abandonne&&maintenant-finBai
 //    `aucunEnvoi`) : le favori reste envoyable.
 // 5.564 (revue, défauts 6 et 7) : aussi l'onglet perdu, le frein de Vinted sur une RELECTURE et la demande sans réponse lue,
 //    APRÈS la seule demande `inquiries` (`ecrits` vaut 1, mais ni offre ni message ne sont partis) : remis en attente, envoyable.
-export const RIEN_PARTI_RELANCABLE=['offre_refusee','offre_prix_inconnu','onglet_vinted','pause_vinted','vinted_frein','creation_non_confirmee'];
+export const RIEN_PARTI_RELANCABLE=['offre_refusee','offre_prix_inconnu','onglet_vinted','pause_vinted','vinted_frein','creation_non_confirmee',
+  // 2 janv. 2027 (<tous-les-cas-regle>) : la session expirée, l'autre compte, la veille, SON arrêt ENTRE la conversation ouverte et le message.
+  'vrm_attend','autorisation_expiree','session_extension','compte_vinted_absent','compte_vinted_different','vrm_muet','tout_arrete'];
+// Un favori AUTOMATIQUE dont seule la conversation a été ouverte revient lui aussi, 5 fois au plus (avant : perdu à la première coupure).
+export const AUTO_RIEN_PARTI_MAX=6;
+export const autoRienParti=j=>!!j&&j.auto===true&&j.etat==='refuse'&&j.aucunEnvoi===true&&j.raison!=='tout_arrete'&&ATTENTES_FILE.includes(j.raison)&&(Number(j.essais)||1)<AUTO_RIEN_PARTI_MAX
+  // « à vérifier », relu en entier chez Vinted : aucun message de lui ⇒ il repart.
+  ||!!j&&j.auto===true&&j.etat==='refuse'&&j.raison==='pas_vu_page'&&(Number(j.essais)||1)<AUTO_RIEN_PARTI_MAX;
 export function prolongerFile(d,{owner,jeton,maintenant}){
   d=initialiserFile(d);const e=d.enCours;
   if(!e||e.owner!==owner||e.jeton!==jeton||!d.groupes[owner]?.active&&!e.abandonne)throw new RefusFavoris('La tentative n’est plus en cours.');
@@ -272,8 +281,8 @@ export function reserverFile(d,{owner,maintenant,jeton,suivi='',exclus=new Set()
   const t=d.tentatives.filter(x=>x>maintenant-3600000);
   const prochain=Math.max(g.prochain||0,d.prochainGlobal||0);
   if(maintenant<prochain)return {valeur:{vue:{...vueFile(d,owner),prochain}}};
-  // (27 déc., audit) Un favori automatique RETENU (« Pause » de l'agent ; son offre faite, la pause de Vinted en cours) ne barre pas la route aux favoris qu'IL a choisis.
-  const horsAuto=g.auto?.reglages?.actif===true&&((d.pauseAutoJusqua||0)>maintenant||!dansPlageAuto(g.auto.reglages,maintenant));
+  // (27 déc., audit ; 2 janv. : éteint, son message attend que l'envoi automatique soit rallumé) Un favori automatique RETENU (« Pause » de l'agent ; son offre faite, la pause de Vinted en cours) ne barre pas la route aux favoris qu'IL a choisis.
+  const horsAuto=!!g.auto&&g.auto.reglages?.actif!==true||g.auto?.reglages?.actif===true&&((d.pauseAutoJusqua||0)>maintenant||!dansPlageAuto(g.auto.reglages,maintenant));
   const retenu=x=>x.auto&&(!!g.auto?.pauseAgent||x.offreFaite===true&&horsAuto);
   const j=g.jobs.find(x=>x.etat==='attente'&&!retenu(x))||g.jobs.find(x=>x.etat==='attente');
   if(!j){g.active=false;return {data:d,valeur:{vue:vueFile(d,owner)}};}
@@ -307,6 +316,8 @@ export function terminerFile(d,{owner,jeton,resultat,maintenant,raison,ecrits=nu
   if(!e||e.owner!==owner||e.jeton!==jeton)return {valeur:vueFile(d,owner)};
   const j=g.jobs.find(x=>x.id===e.id);
   const etaitActive=g.active===true;
+  // 2 janv. 2027 (<tous-les-cas-regle>) : la file fermée par le SEUL abandon de cette tentative (Chrome coupé) se rouvre si elle doit repartir ; jamais après SON arrêt.
+  const rouvre=e.seuleEnVol===true;
   if(!j)throw new RefusFavoris('La tentative enregistrée nécessite une vérification.');
   if(!['envoye','ignore','refuse','incertain'].includes(resultat))throw new RefusFavoris('Accusé invalide.',400);
   if(['envoye','ignore'].includes(resultat)&&!e.autorise)throw new RefusFavoris('Cette tentative n’a pas été autorisée par le serveur.');
@@ -335,8 +346,8 @@ export function terminerFile(d,{owner,jeton,resultat,maintenant,raison,ecrits=nu
   if(j.auto&&(['refuse','ignore'].includes(resultat)&&j.ecrits===0||attendMessage)&&Number(e.at)>0&&Array.isArray(d.autoEnvois)){const i=d.autoEnvois.indexOf(e.at);if(i>=0)d.autoEnvois.splice(i,1);}
   // 5.459.1 (revue 2, défaut 4) : ni offre ni message partis (la conversation seule ouverte : offre refusée, 404, prix ou transaction
   //    pas prouvés) ⇒ ce favori RESTE envoyable (« Pas envoyé · la raison », « Envoyer ») ; jamais deux fois une offre ou un message
-  //    réellement partis. Un favori automatique n'en profite jamais (aucune boucle de l'agent).
-  if(!j.auto&&resultat==='refuse'&&aucunEnvoi===true&&RIEN_PARTI_RELANCABLE.includes(raison))j.aucunEnvoi=true;else delete j.aucunEnvoi;
+  //    réellement partis. Un favori automatique : seulement une attente, bornée (`autoRienParti`).
+  if((!j.auto||ATTENTES_FILE.includes(raison))&&resultat==='refuse'&&aucunEnvoi===true&&RIEN_PARTI_RELANCABLE.includes(raison))j.aucunEnvoi=true;else delete j.aucunEnvoi;
   j.traiteLe=fin;if(resultat==='envoye')j.envoyeLe=fin;
   // (2 nov.) Un frein de Vinted (429/403, captcha, « activité automatisée ») :
   // le mode AUTO de ce compte Vinted se met en pause 24 h, pour tous les
@@ -353,7 +364,7 @@ export function terminerFile(d,{owner,jeton,resultat,maintenant,raison,ecrits=nu
     const passager=resultat==='ignore'&&j.ecrits===0&&AUTO_SAUTS_PASSAGERS.includes(j.raison);
     // Relu plus tard, jamais en boucle : ce favori laisse passer les autres (45 min).
     if(passager)g.auto.ecartes={...(g.auto.ecartes||{}),[j.id]:{raison:j.raison,at:fin,jusqua:fin+AUTO_SAUT_PASSAGER_MS}};
-    const reprise=attendMessage||resultat==='refuse'&&j.ecrits===0&&(AUTO_ATTENTES.includes(j.raison)||AUTO_AVANT_ECRITURE.includes(j.raison)&&(Number(j.essais)||1)<AUTO_ESSAIS);
+    const reprise=attendMessage||resultat==='refuse'&&j.ecrits===0&&(AUTO_ATTENTES.includes(j.raison)||AUTO_AVANT_ECRITURE.includes(j.raison)&&(Number(j.essais)||1)<AUTO_ESSAIS)||resultat==='refuse'&&autoRienParti({...j,etat:'refuse'});
     const epuise=resultat==='refuse'&&j.ecrits===0&&AUTO_AVANT_ECRITURE.includes(j.raison)&&!reprise;
     g.auto.journal=[{at:fin,notificationId:j.notificationId,itemId:j.itemId,...(nom?{nom}:{}),etat:resultat,raison:resultat==='envoye'?(raison==='lot_propose'?'lot_propose':'envoye'):epuise?'essais_epuises':(raison||resultat),...(reprise?{reprise:true}:{})},...(g.auto.journal||[])].slice(0,200);
     // Un refus qu'un geste de Julien réglerait : VRM le lui DEMANDE (une fois).
@@ -399,7 +410,7 @@ export function terminerFile(d,{owner,jeton,resultat,maintenant,raison,ecrits=nu
   //    (3 fois au plus) : la file ATTEND, elle ne refuse pas. Jamais deux fois : un favori « à vérifier » ou refusé après une
   //    écriture reste connu (`connus`).
   else if(!j.auto&&!['envoye','ignore'].includes(resultat)&&!ARRETS_FILE.includes(raison)&&!refusLocal({resultat,raison,ecrits:j.ecrits,cause:j.cause,etape:j.etape})&&(g.jobs.some(x=>x!==j&&x.etat==='attente')||(resultat==='refuse'&&ATTENTES_FILE.includes(raison)&&(j.ecrits===0||j.aucunEnvoi===true)&&(Number(j.reessais)||0)<3))){   // le 3ᵉ refus « local » de suite garde son arrêt (plus bas) ; le DERNIER favori garde la phrase précise d'avant
-    if(resultat==='refuse'&&ATTENTES_FILE.includes(raison)&&(j.ecrits===0||j.aucunEnvoi===true)&&(Number(j.reessais)||0)<3){j.etat='attente';delete j.raison;delete j.traiteLe;j.reessais=(Number(j.reessais)||0)+1;g.prochain=Math.max(g.prochain||0,fin+ATTENTE_FILE_MS);d.prochainGlobal=g.prochain;g.raison='Une attente de Vinted ou de l’extension : ce favori repart tout seul dans un instant.';}
+    if(resultat==='refuse'&&ATTENTES_FILE.includes(raison)&&(j.ecrits===0||j.aucunEnvoi===true)&&(Number(j.reessais)||0)<3){j.etat='attente';delete j.raison;delete j.traiteLe;j.reessais=(Number(j.reessais)||0)+1;if(rouvre)g.active=true;g.prochain=Math.max(g.prochain||0,fin+attenteReessai(j.reessais));d.prochainGlobal=g.prochain;g.raison='Une attente de Vinted ou de l’extension : ce favori repart tout seul dans un instant.';}
     else if(!g.jobs.some(x=>x.etat==='attente')){g.active=false;g.raison='Sélection traitée ou file arrêtée.';g.raisonCode='traitee';}
     else g.raison=RAISONS_FAVORIS[raison]?`${RAISONS_FAVORIS[raison]} VRM continue avec les favoris suivants.`:resultat==='incertain'?'Réponse incertaine pour un favori : vérifie sa conversation sur Vinted. VRM continue avec les suivants.':'Un favori n’est pas parti : VRM continue avec les suivants.';
   }
@@ -469,6 +480,7 @@ export function arreterFile(d,owner){
   d=initialiserFile(d);const g=d.groupes[owner];if(!g)return {valeur:vueFile(d,owner)};
   g.active=false;g.raison='File arrêtée. Une tentative déjà partie peut encore aboutir.';
   for(const j of g.jobs)if(j.etat==='attente')j.etat='annule';
+  if(d.enCours?.owner===owner)delete d.enCours.seuleEnVol;
   return {data:d,valeur:vueFile(d,owner)};
 }
 // 5.407 (Julien, 17 nov. : « Arrêté : Vinted demande une vérification ») : après une vérification de

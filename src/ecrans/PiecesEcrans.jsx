@@ -422,7 +422,7 @@ function CadreFil({ etiquette, onFermer, refPanneau, attrs, children }) {
     </div></ResponsiveChatPortal></AvecCssConversationV4>
   );
 }
-function TeteFil({ onFermer, photo, nom, sensible = false, titre, compte, title, libelleFermer = null, sousV4 = null, children }) {
+function TeteFil({ onFermer, photo, nom, sensible = false, titre, compte, title, libelleFermer = null, sousV4 = null, sousSansCarte = false, children }) {
   return (
     <div className="vrm-chat-head" style={{borderBottom:`1px solid ${C.border}`,background:C.card}} title={title}>
       <button type="button" className="vrm-chat-back" aria-label={libelleFermer || tr('dv17.fermerConv')} onClick={onFermer} style={{color:C.accentTexte}}>
@@ -438,6 +438,8 @@ function TeteFil({ onFermer, photo, nom, sensible = false, titre, compte, title,
             titre de la paire se coupe, le nom du compte reste lisible. */}
         <div className="vrm-chat-head-s" style={{color:C.muted}}>{titre&&<span className="vrm-chat-head-titre">{titre}</span>}{titre&&compte&&<span aria-hidden="true" className="vrm-chat-head-sep"> · </span>}{compte&&<span className="vrm-chat-head-compte" data-fil-compte="">{compte}</span>}</div>
         {/* (9 déc., v4 maquette 20) Au téléphone, sous le nom : la note de l'acheteur (« ★ 4,9 · 132 ») ; la paire et le compte sont dans la carte. */}
+        {/* (2 janv.) Sans carte de l'article dessous, la tête dit DE QUOI on parle et sur quel compte. */}
+        {sousSansCarte && (titre || compte) ? <div className="vrm-chat-head-v4 vrm-chat-head-sujet" data-fil-tete-sujet="">{[titre, compte].filter(Boolean).join(' · ')}</div> : null}
         {sousV4 ? <div className="vrm-chat-head-v4" data-fil-tete-v4="">{sousV4}</div> : null}
       </div>
       {children}

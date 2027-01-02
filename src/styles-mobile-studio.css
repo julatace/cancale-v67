@@ -134,8 +134,6 @@
  .vrm-chat-panel .vrm-chat-head{background:var(--vrm-ink)!important;color:var(--vrm-bg)!important;border-color:#ffffff15!important;}
  .vrm-chat-panel .vrm-chat-head :is(button,.vrm-chat-head-n){color:#F2F2F7!important;}
  .vrm-chat-panel .vrm-chat-head-s{color:#D1D1D6!important;}
- .vrm-chat-panel .vrm-chat-shortcuts{background:#E5E5EA;border-color:#D1D1D6!important;}
- .vrm-chat-panel .vrm-chat-shortcuts button{color:var(--vrm-ink)!important;font-size:12px;}
  .vrm-chat-panel .vrm-bulle{background:var(--vrm-surface)!important;border:1px solid #E5E5EA!important;font-size:15px;box-shadow:0 1px 2px #1D1D1F04;}
  .vrm-chat-panel .vrm-bulle-moi>.vrm-bulle{background:var(--vrm-ink)!important;color:var(--vrm-bg)!important;border-color:var(--vrm-ink)!important;}
  .vrm-chat-panel .vrm-chat-event-colis{background:#E5E5EA!important;border:1px solid #E5E5EA!important;border-radius:12px;}

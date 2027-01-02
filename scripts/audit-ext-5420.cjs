@@ -1,7 +1,7 @@
 // ════════════════════════════════════════════════════════════════════════════
 //  EXTENSION 5.420.0 (21 nov.) — le VRAI background.js (scripts/_fond-vm.cjs, base inventée) et le VRAI vrm-pdf.js +
 //  pdf-lib.min.js du paquet (un faux monde isolé de l'onglet) :
-//   P. « Imprimer N bordereaux » en UN PDF (`bordereauxUnPdf`) : les fichiers de la bibliothèque injectés dans CET onglet ;
+//   P. « Imprimer N bordereaux » en UN PDF, dans la page du paquet (imprimer.html, 2 janv. 2027) : RIEN n'est injecté dans Vinted ;
 //      le fichier unique porte une page par bordereau, dans l'ORDRE de la sélection ; une commande sans bordereau, un
 //      PDF abîmé, un e-mail d'un autre compte n'y entrent jamais ; hors vinted.fr : rien ;
 //   V. le mode vacances (`vacancesCarte`) : SA confirmation exigée, l'onglet vinted.fr seul, déjà dans l'état ⇒ rien ;
@@ -68,25 +68,27 @@ const vinted = { tab: { id: 7, url: 'https://www.vinted.fr/member/111' }, frameI
       [`email_bord_9106`]: { uid: UID, pdfB64: C },
     };
     const f = faireFond({ src: SRC, connecte: UID, lignes });
-    if (typeof f.ctx.bordereauxUnPdf !== 'function') { dit(false, 'bordereauxUnPdf existe'); }
+    if (typeof f.ctx.imprimerOuvrir !== 'function') { dit(false, 'imprimerOuvrir existe'); }
     else {
-      // Le monde isolé de l'onglet : les fichiers injectés y sont EXÉCUTÉS (le vrai pdf-lib, le vrai vrm-pdf.js).
+      // La page d'impression : SES fichiers, lus dans imprimer.html, y sont EXÉCUTÉS (le vrai pdf-lib, le vrai vrm-pdf.js).
       const page = { atob: (s) => Buffer.from(s, 'base64').toString('binary'), console, Uint8Array, setTimeout, clearTimeout, TextEncoder, TextDecoder };
       page.globalThis = page; page.self = page; vm.createContext(page);
       const inj = [];
       const avant = f.ctx.chrome.scripting.executeScript;
-      f.ctx.chrome.scripting.executeScript = async (o) => { if (Array.isArray(o.files) && o.files.includes('pdf-lib.min.js')) { inj.push(o); for (const fi of o.files) vm.runInContext(fs.readFileSync(fi === 'vrm-pdf.js' ? PDFJS : path.join(EXT, fi), 'utf8'), page, { filename: fi }); return [{ result: undefined }]; } return avant(o); };
-      const r = await f.ctx.bordereauxUnPdf({ txs: ['9102', '9101', '9103', '9104', '9105', '9106', '9107'] }, vinted);
+      f.ctx.chrome.scripting.executeScript = async (o) => { if (Array.isArray(o.files) && o.files.some((x) => /pdf/.test(x))) { inj.push(o); return [{ result: undefined }]; } return avant(o); };
+      const fichiers = [...fs.readFileSync(path.join(EXT, 'imprimer.html'), 'utf8').matchAll(/<script src="([^"]+)"><\/script>/g)].map((m) => m[1]), moteur = fichiers.filter((x) => /pdf|tampon/.test(x));
+      for (const fi of moteur) vm.runInContext(fs.readFileSync(fi === 'vrm-pdf.js' ? PDFJS : path.join(EXT, fi), 'utf8'), page, { filename: fi });
+      const r = await require('./_imprimer-page.cjs')(f, { txs: ['9102', '9101', '9103', '9104', '9105', '9106', '9107'] }, vinted);
       // (30 déc., v18-tampon) + pdf.js 3.11.174 (retouché sans eval, scripts/recopier-pdfjs-extension.cjs) et le moteur du tampon de l'app
       //   (vrm-tampon-app.js) : le tampon de l'extension EST celui de l'app (rendu pour la zone libre). Liste exacte, rien d'autre.
-      dit(r && r.ok && r.assembler === true && inj.length === 1 && inj[0].target.tabId === 7 && JSON.stringify(inj[0].files) === '["pdf-lib.min.js","pdf.min.js","pdf.worker.min.js","vrm-tampon-app.js","vrm-pdf.js"]', 'P1 la bibliothèque PDF et l’assembleur sont injectés dans CET onglet (et seulement là)', JSON.stringify({ r: r && { ok: r.ok, assembler: r.assembler }, inj: inj.map((x) => x.files) }));
+      dit(r && r.ok && inj.length === 0 && JSON.stringify(moteur) === '["pdf-lib.min.js","pdf.min.js","pdf.worker.min.js","vrm-tampon-app.js","vrm-pdf.js"]' && fichiers[fichiers.length - 1] === 'imprimer.js', 'P1 la bibliothèque PDF et l’assembleur sont ceux de la page d’impression ; rien n’est injecté dans Vinted', JSON.stringify({ ok: r && r.ok, fichiers, inj: inj.map((x) => x.files) }));
       dit(r && (r.manque || []).includes('9103') && (r.manque || []).includes('9105') && !(r.pdfs || []).some((p) => ['9103', '9105'].includes(String(p.tx))), 'P2 une commande sans bordereau, l’e-mail d’un autre compte : jamais dans le fichier', JSON.stringify(r && { manque: r.manque, pdfs: (r.pdfs || []).map((p) => p.tx) }));
       const un = await page.__vrmAssemblerPdf((r.pdfs || []).map((p) => ({ tx: String(p.tx), b64: p.b64 })));
       const lu = un && un.ok ? await PDFLib.PDFDocument.load(un.octets) : null;
       dit(un && un.ok && un.pages === 4 && lu && lu.getPageCount() === 4 && JSON.stringify(un.inclus.map((x) => x.tx)) === '["9102","9101","9106"]', 'P3 UN fichier, une page par page de bordereau, dans l’ordre de la sélection (9102 ×2, 9101, 9106)', JSON.stringify(un && { ok: un.ok, pages: un.pages, inclus: un.inclus }));
       dit(un && JSON.stringify(un.illisibles) === '["9104","9107"]', 'P4 un PDF abîmé ou de 9 pages n’entre pas : rendu à part (ouvert seul)', JSON.stringify(un && un.illisibles));
-      const r2 = await f.ctx.bordereauxUnPdf({ txs: ['9101', '9102'] }, { tab: { id: 8, url: 'https://www.leboncoin.fr/' } });
-      dit(r2 && !r2.ok && inj.length === 1, 'P5 hors vinted.fr : rien (aucune injection)', JSON.stringify(r2));
+      const r2 = await require('./_imprimer-page.cjs')(f, { txs: ['9101', '9102'] }, { tab: { id: 8, url: 'https://www.leboncoin.fr/' } });
+      dit(r2 && !r2.ok && r2.code === 'origine' && inj.length === 0, 'P5 hors vinted.fr : rien', JSON.stringify(r2));
     }
   }
   // ── V ──────────────────────────────────────────────────────────────────────

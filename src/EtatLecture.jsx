@@ -142,13 +142,18 @@ function poserEspaceFlottant() {
 }
 function useEspaceFlottant(ref, actif) {
   const vivant = useVivant();
-  React.useEffect(() => {
+  // Avant la première peinture (useLayoutEffect) : cachée dès sa naissance, jamais un éclair au mauvais endroit.
+  React.useLayoutEffect(() => {
     if (!actif) return undefined;
     const cle = {};
     // Caché : sa ligne n'est pas dans la page — compté 0 une fois (l'attribut suit l'écran montré), puis plus aucun relevé.
-    const voir = () => { if (estCache(vivant)) { if (FLOTTANTES.get(cle)) { FLOTTANTES.set(cle, 0); poserEspaceFlottant(); } return; } const el = ref.current; const r = el && el.getClientRects().length ? el.getBoundingClientRect() : null; const h = r && r.height > 0 ? r.height : 0; if ((FLOTTANTES.get(cle) || 0) !== h) { FLOTTANTES.set(cle, h); poserEspaceFlottant(); } };
+    const voir = () => { if (estCache(vivant)) { if (FLOTTANTES.get(cle)) { FLOTTANTES.set(cle, 0); poserEspaceFlottant(); } return; } const el = ref.current; const r = el && el.getClientRects().length ? el.getBoundingClientRect() : null; const h = r && r.height > 0 ? r.height : 0; if ((FLOTTANTES.get(cle) || 0) !== h) { FLOTTANTES.set(cle, h); poserEspaceFlottant(); } poser(el); };
+    // (2 janv. 2027) Posée sous le DERNIER contenu, elle descendait à chaque bloc qui se remplit (Favoris, 390 : CLS 0,10). Elle se peint
+    // quand sa place n'a plus bougé d'un relevé à l'autre ; `visibility` garde sa place et son espace.
+    let haut = null, posee = false;
+    const poser = (el) => { if (!el || posee) return; const y = el.offsetTop; posee = haut === y; haut = y; el.style.visibility = posee ? '' : 'hidden'; };
     voir(); const t = setInterval(voir, 250);
-    return () => { clearInterval(t); FLOTTANTES.delete(cle); poserEspaceFlottant(); };
+    return () => { clearInterval(t); if (ref.current) ref.current.style.visibility = ''; FLOTTANTES.delete(cle); poserEspaceFlottant(); };
   }, [ref, actif]);
 }
 export function EtatLecture({ ecran, comptes, lire, tard = false, fetcher = (typeof fetch === 'function' ? fetch.bind(globalThis) : null) }) {

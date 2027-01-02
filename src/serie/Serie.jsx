@@ -59,6 +59,7 @@ import { phraseFiligrane, phraseRefusFile } from '../filigranePhrase.js';
 const ModelesAnnonce = lazySur(() => import('../masse/ModelesAnnonce.jsx'));   // jamais React.lazy nu (audit-ouverture)
 
 const rendre = () => new Promise((ok) => setTimeout(ok, 0));
+const enCoursCat = (p) => !!(p && !p.fini);
 // (24 déc., publier-masse) Un article dont le robot a une QUESTION (étiquette, défaut, catégorie : src/publier/autonomie.js) n'est
 // pas « prêt » tant qu'il ne l'a pas regardé — la grille, le bilan et le bouton disent la même chose.
 const etatSerie = (x) => { const e = etatArticle(x); return e === 'pret' && x && x.question && !x.envoye && !x.ficheId ? 'verifier' : e; };
@@ -461,6 +462,16 @@ export default function Serie({ M: M0 = null, ouverte = true, fichiers = null, o
   // (27 déc., Julien : « après on les affiche tous et il peut en régénérer un qui ne lui convient pas ») REFAIRE UN article (ou UN champ, `seul`) :
   // la même analyse, sur lui seul. Ce que VRM avait posé est remplacé ; ce qu'IL a tapé (sans marque VRM) ne bouge jamais ; le prix non plus.
   // Une réponse vide ⇒ rien ne change, et c'est dit.
+  // (2 janv. 2027) Un titre ou une marque écrits sur un article sans catégorie : elle se remplit seule, « à vérifier » ; jamais si c'est lui qui l'a vidée.
+  const sansCat = enCoursCat(prog) ? '' : (articles || []).map((x, i) => (x && !x.phase && !x.erreur && !x.envoye && !x.ficheId && !(x.champs || {}).categorie && !(x.edite || {}).categorie && ((x.champs || {}).titre || (x.champs || {}).marque) ? i + ':' + x.champs.titre + '|' + x.champs.marque : '')).filter(Boolean).join('\n');
+  React.useEffect(() => {
+    if (!sansCat) return undefined; let vivant = true;
+    const t = setTimeout(async () => { try { const K = await import('../publier/categorieSeuleApp.js'); const f = (M.load && M.load('vrm_fiches_neuves', {})) || {};
+      for (const k of sansCat.split('\n')) { const i = Number(k.split(':')[0]), x = refArts.current[i]; if (!x || (x.champs || {}).categorie) continue;
+        const c = await K.categorieDepuisSaisie(x.champs, f); if (!vivant || !c) continue;
+        changerArt(i, (o) => (o.champs.categorie ? o : { ...o, champs: { ...o.champs, ...c }, marques: { ...o.marques, categorie: 'verifier' } })); } } catch (_) {} }, 900);
+    return () => { vivant = false; clearTimeout(t); };
+  }, [sansCat]); // eslint-disable-line react-hooks/exhaustive-deps
   const [refait, setRefait] = React.useState('');   // 'i' ou 'i:champ'
   const refaire = async (i, seul = '') => {
     const o0 = refArts.current[i]; if (refait || !o0 || o0.phase || o0.envoye || o0.ficheId || (prog && !prog.fini)) return;

@@ -38,3 +38,15 @@
 @keyframes n-act-arrive { from { opacity: 0; transform: translateY(3px); } }
 @keyframes n-act-tourne { to { transform: rotate(360deg); } }
 @media (prefers-reduced-motion: reduce) { :root:root body button.n-act, :root:root body .n-act-rond > svg { animation: none !important; } :root:root body .n-act-arc, :root:root body .n-act-barre > span { transition: none !important; } }
+/* (2 janv. 2027) Arrêté, en attente, hors ligne : le rail seul, l'icône d'état ; et le geste, à côté, à l'ordinateur. */
+@layer vrm-v3 {
+:root:root body .n-act-rond:is([data-act-etat="arret"], [data-act-etat="hors"]) .n-act-arc { stroke: var(--n-encre-3); }
+:root:root body button.n-act-geste { flex: none !important; box-sizing: border-box !important; width: auto !important; min-width: 44px !important; height: 44px !important; min-height: 44px !important; margin: 0 0 0 8px !important; padding: 0 16px !important; border: 0 !important; border-radius: 999px !important; background: var(--n-carte) !important; box-shadow: none !important; color: var(--n-accent) !important; font: 600 13px/17px var(--n-police) !important; white-space: nowrap; cursor: pointer; }
+@media (hover: hover) { :root:root body button.n-act-geste:hover { background: var(--n-appui) !important; } }
+:root:root body button.n-act-geste:focus-visible { outline: 2px solid var(--n-accent) !important; outline-offset: -2px !important; }
+:root:root body button.n-act-geste:disabled { color: var(--n-encre-3) !important; cursor: default; }
+:root:root body .n-act-carte p.n-act-pas, :root:root body .n-act-carte p.n-act-pourquoi { margin-top: 6px; font: var(--n-t-second); color: var(--n-encre-2); font-variant-numeric: tabular-nums; }
+:root:root body .n-act-pourquoi b { font-weight: 600; color: var(--n-encre); }
+:root:root body .n-act-gestes { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; margin-top: 10px; }
+:root:root body .n-act-gestes > p { flex: 1 1 100%; font: var(--n-t-second); color: var(--n-encre-2); }
+}

@@ -10,6 +10,7 @@
 // `--src <background.js>` : une autre copie (rouge sur le code d'avant). `--prouve` : les mutations rougissent. Tout est inventé.
 'use strict';
 const fs = require('fs'), os = require('os'), path = require('path'), { spawnSync } = require('child_process');
+const parPage = require('./_imprimer-page.cjs');   // (2 janv. 2027) le chemin d'« Imprimer » : imprimerOuvrir, puis la page
 const { faireFond, cheminSource } = require('./_fond-vm.cjs');
 const R = path.join(__dirname, '..'), SRC = cheminSource();
 if (process.argv.includes('--prouve')) {
@@ -51,8 +52,8 @@ const ACC = { vinted_user_id: U, login: 'compte_banc', domain: 'www.vinted.fr', 
     f.ctx.chrome.scripting.executeScript = async () => [];
     return f;
   };
-  const imprimer = (f) => f.envoyer({ from: 'vrm-badge', action: 'bordereauxUnPdf', txs: ['8010'] }, onglet);
-  const retour = (f) => f.envoyer({ from: 'vrm-badge', action: 'bordereauRetour', tx: '8020', compte: U, titre: 'Veste' }, onglet);
+  const imprimer = (f) => parPage(f, { txs: ['8010'] }, onglet);
+  const retour = (f) => parPage(f, { retour: { tx: '8020', compte: U, titre: 'Veste' } }, onglet);
   const sort = (r) => !!(r && r.ok && r.pdfs && r.pdfs.length === 1);
   const refuse = (r) => !!(r && r.ok === false && r.code === 'abonnement');
   const G = offreDit('gratuit');

@@ -65,7 +65,7 @@ const SENDER = { tab: { id: 7, url: 'https://www.vinted.fr/member/111', status: 
     try { await ctx.majRelectureFond((st) => { st.s['vinted:111'] = { essai: Date.now() - 30000 }; }); } catch (_) {}
     let b = null; try { b = typeof ctx.relireDepuisPanneau === 'function' ? await ctx.relireDepuisPanneau(SENDER, '111') : 'absente'; } catch (e) { b = 'erreur ' + e.message; }
     await attendre(20);
-    dit(b === false && un.length === 1, 'L4 · relecture essayée il y a 30 s : rien de plus', JSON.stringify({ b, n: un.length }));
+    dit(b === true && un.length === 1, 'L4 · relecture commencée il y a 30 s : elle est dite en cours, rien de plus ne part', JSON.stringify({ b, n: un.length }));
   }
   console.log('La frise de l’atelier suit les réponses de Vinted');
   {

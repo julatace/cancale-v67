@@ -20,7 +20,7 @@
   const euros = (n) => { try { return Number(n).toLocaleString(U.langue(), { style: 'currency', currency: 'EUR' }); } catch (_) { return n + ' €'; } };
   const etape = (x) => { const e = x.etape || {}; return n1('e_' + e.c, e.n, { k: e.k, h: e.h ? heure(e.h) : '' }); };
   // La raison d'un échec : celle de la file, ou le code du favori dit avec les mots de l'écran « action en cours ».
-  const raison = (x) => { const r = x.rfav ? (U.MOTS['fa_r_' + x.rfav] ? T('fa_r_' + x.rfav) : '') : String(x.raison || ''); return r ? r.charAt(0).toUpperCase() + r.slice(1) : ''; };
+  const raison = (x) => { const r = x.rfav ? (U.MOTS['fa_r_' + x.rfav] ? T('fa_r_' + x.rfav) : '') : String(x.raison || ''); return r ? r.charAt(0).toUpperCase() + r.slice(1) : x.type === 'favori' && x.statut === 'echec' ? T('tch_fav_sans_raison') : ''; };
   const ROND = { attente: '<circle cx="8" cy="8" r="6.25"/>', cours: '<circle cx="8" cy="8" r="6.25" opacity=".25"/><path class="tourne" d="M8 1.75A6.25 6.25 0 0 1 14.25 8"/>', fait: '<circle cx="8" cy="8" r="6.25"/><path d="M5.4 8.2l1.8 1.8 3.5-3.8"/>', echec: '<circle cx="8" cy="8" r="6.25"/><path d="M8 4.9v3.7M8 11h.01"/>', annule: '<circle cx="8" cy="8" r="6.25"/><path d="M5.5 8h5"/>' };
   const rond = (s) => `<svg class="rond" data-rond="${esc(s)}" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true">${ROND[s] || ROND.attente}</svg>`;
   const CHEVRON = '<svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M4.5 6.5L8 10l3.5-3.5"/></svg>';
@@ -118,6 +118,11 @@
   // ── OÙ IL SE POSE (27 déc., photos de Julien : il couvrait « Faire une offre ») ────────
   //  SA place d'abord (déplacé à la main, retenue). Sinon le premier coin qui ne cache AUCUN bouton, lien ni champ du site, ni le logo, le robot
   //  ou la carte de VRM ; aucun coin libre à cette taille ⇒ il se réduit en pastille, puis le coin qui en cache le moins.
+  //  (2 janv., photos de Julien : « ça fait que bouger, j'appuie à droite et ça se met à gauche ») OUVERT, il reste accroché au coin de sa
+  //  pastille : même bord, même hauteur. Seule la pastille choisit un coin, et elle garde le sien tant qu'il est libre.
+  let ancre = null;   // { d: distance au bord droit | g: au bord gauche, h: distance du haut | b: du bas }
+  const ancrer = (x, y, w, h) => { ancre = Object.assign(x + w / 2 > innerWidth / 2 ? { d: innerWidth - x - w } : { g: x }, y + h / 2 < innerHeight / 2 ? { h: y } : { b: innerHeight - y - h }); };
+  const aAncre = (w, h) => [Math.max(8, Math.min(ancre.d != null ? innerWidth - ancre.d - w : ancre.g, innerWidth - w - 8)), Math.max(8, Math.min(ancre.h != null ? ancre.h : innerHeight - ancre.b - h, innerHeight - h - 8))];
   let pos = null, tasse = false;   // pos : { x: 0..1, y: 0..1 } — la part de la fenêtre, tenue quand elle change de taille
   const COMMANDE = 'button, a[href], input, textarea, select, [role="button"], [contenteditable="true"]';
   const rectDe = (id) => { const e = document.getElementById(id), q = e && e.getBoundingClientRect(); return q && q.width > 0 && q.width < 160 && q.height < 160 ? q : null; };
@@ -145,8 +150,10 @@
     hote.style.setProperty('--place', Math.max(220, innerHeight - 120) + 'px');
     const q = c.getBoundingClientRect(), w = q.width || 200, h = q.height || 44;
     if (pos) { poserA(Math.max(8, Math.min(pos.x * innerWidth, innerWidth - w - 8)), Math.max(8, Math.min(pos.y * innerHeight, innerHeight - h - 8))); return false; }
-    let mieux = null; for (const [x, y] of coins(w, h)) { const n = cache(x, y, w, h, a); if (!mieux || n < mieux.n) mieux = { x, y, n }; if (!n) break; }
-    poserA(mieux.x, mieux.y); hote.setAttribute('data-cache', String(mieux.n)); return mieux.n > 0;
+    const plie = !!c.querySelector('.plie');
+    if (ancre && !plie) { const [x, y] = aAncre(w, h), n = cache(x, y, w, h, a); poserA(x, y); hote.setAttribute('data-cache', String(n)); return n > 0; }
+    let mieux = null; for (const [x, y] of (ancre ? [aAncre(w, h)] : []).concat(coins(w, h))) { const n = cache(x, y, w, h, a); if (!mieux || n < mieux.n) mieux = { x, y, n }; if (!n) break; }
+    poserA(mieux.x, mieux.y); ancrer(mieux.x, mieux.y, w, h); hote.setAttribute('data-cache', String(mieux.n)); return mieux.n > 0;
   }
   let placeVue = '', placeAt = 0, signeVu = '', montreAt = 0, survole = false, rangee = false;
   const MONTRE_MS = 8000;

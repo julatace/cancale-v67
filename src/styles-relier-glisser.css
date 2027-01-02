@@ -7,6 +7,8 @@
   padding: env(safe-area-inset-top, 0) 0 env(safe-area-inset-bottom, 0); box-sizing: border-box; overscroll-behavior: contain; }
 .vrm-rg-tete { display: flex; align-items: center; gap: 8px; padding: 10px 16px 8px; flex: none; }
 .vrm-rg-tete-texte { flex: 1; min-width: 0; }
+.vrm-rg-comptes { display: flex; gap: 6px; min-width: 0; max-width: 100%; margin: 2px 0 0; font-size: 13px; line-height: 18px; font-weight: 600; white-space: nowrap; }
+.vrm-rg-comptes > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; font-weight: 400; color: var(--rg-gris, #6e6e73); }
 .vrm-rg-h { margin: 0; font-size: 20px; font-weight: 700; letter-spacing: -.01em; }
 .vrm-rg-aide { margin: 2px 0 0; font-size: 13px; line-height: 1.35; color: var(--rg-gris, #6e6e73); }
 .vrm-rg-lien { flex: none; min-height: 44px; padding: 0 10px; border: 0; background: transparent; color: var(--rg-accent, #16181D); font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; }

@@ -2,6 +2,8 @@
 // Julien : « une seule liste de tâches, la même aux deux endroits, avec le vrai résultat ». La liste est celle de l'extension de
 // CE navigateur (commande `taches` : background.js, bloc <taches-regle>), le même bloc que sur la page Vinted (vrm-taches.js).
 // Ici : le dessin et SES touches. Annuler et effacer repartent vers l'extension (`tachesGeste`), qui refait ses gardes.
+// (2 janv. 2027) `sansSerie` : la série de republications est dite par la pastille « En direct » (src/activite/), une seule fois ; une
+// extension d'avant 5.828, que la pastille ne lit pas, ignore ce mot et la laisse ici.
 // Une extension qui ne connaît pas la commande, ou qui ne répond pas ⇒ rien n'est montré (« pas su » n'est pas « rien »).
 import React from 'react';
 import { createPortal } from 'react-dom';
@@ -128,7 +130,7 @@ export default function Taches() {
   const lire = React.useCallback(async () => {
     if (enVol.current || document.hidden) return;
     enVol.current = true; luAt.current = Date.now();
-    let r = null; try { r = await vmrCmd({ cmd: 'taches' }, 9000); } catch (_) { r = null; }
+    let r = null; try { r = await vmrCmd({ cmd: 'taches', sansSerie: true }, 9000); } catch (_) { r = null; }
     enVol.current = false;
     if (r && r.taches && r.taches.v === 1 && Array.isArray(r.taches.taches)) setV(r.taches);
   }, []);
@@ -157,7 +159,7 @@ export default function Taches() {
     if (ui.vol) return;
     const ids = v.taches.filter((x) => (quoi === 'annuler' ? x.annulable : x.statut !== 'cours' && x.statut !== 'attente')).map((x) => x.id);
     poser({ vol: true, menu: '', mot: '' });
-    let r = null; try { r = await vmrCmd({ cmd: 'tachesGeste', quoi, ids }, 60000); } catch (_) { r = null; }
+    let r = null; try { r = await vmrCmd({ cmd: 'tachesGeste', quoi, ids, sansSerie: true }, 60000); } catch (_) { r = null; }
     if (r && r.taches && Array.isArray(r.taches.taches)) setV(r.taches);
     poser({ vol: false, filtre: 'tous', mot: r && r.ok ? '' : (r && r.raison) || tr('taches.ko') });
   };

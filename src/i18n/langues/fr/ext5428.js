@@ -10,7 +10,7 @@ export default {
   "direct.arret.captcha": "En pause : vérification Vinted",
   "direct.arret.moderation": "En pause : Vinted a modéré ce compte",
   "direct.arret.deconnecte": "En pause : compte déconnecté de vinted.fr",
-  "direct.pause": "Pause de discrétion jusqu’à {heure}, je reprends seul",
+  "direct.pause": "Petite attente : reprise à {heure}",
   "direct.muette": "— · l’extension ne dit plus rien depuis {heure}",
   "direct.republier.n": "Republie {n}/{total}",
   "direct.republier.encours": "Republie une annonce",

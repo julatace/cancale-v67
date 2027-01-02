@@ -6,6 +6,7 @@ import { tr, localeCourante } from '../i18n/index.js';
 import { AUTH, SUPABASE_URL, sbAuth } from '../App.jsx';
 import { iaOuverte } from '../abonnement/porteIa.js';
 import { lotFavoriQuiSert, sourceLotFavori, styleFavoriPropre, STYLE_FAVORI_DEFAUT } from '../favorisIa.js';
+import { fnLotMontre } from '../favorisNaturels.js';
 
 const euros = (n) => `${n.toLocaleString(localeCourante(), { minimumFractionDigits: Number.isInteger(n) ? 0 : 2, maximumFractionDigits: 2 })} €`;
 
@@ -21,7 +22,7 @@ export async function lireLotFavoris({ base, headers, owner, uid, fetcher = fetc
     if (!Array.isArray(l) || !Array.isArray(x)) return undefined;
     const y = l[0] || {}, t = (Array.isArray(y.t) ? y.t : []).filter((v) => typeof v === 'string' && v).slice(0, 30), rg = x[0] || {};
     const stocke = t.length ? { textes: t, offre: y.lo === 'true', ia: y.li || '' } : null, offre = ['pct', 'euros', 'prix'].includes(rg.om);
-    const servi = lotFavoriQuiSert(stocke, y.i || '', offre, styleFavoriPropre(rg.s) || STYLE_FAVORI_DEFAUT), textes = servi ? servi.textes.slice(0, 30) : [];
+    const servi = fnLotMontre(lotFavoriQuiSert(stocke, y.i || '', offre, styleFavoriPropre(rg.s) || STYLE_FAVORI_DEFAUT)), textes = servi ? servi.textes.slice(0, 30) : [];
     return avecSource ? { textes, source: sourceLotFavori(y.i || '') } : textes;
   } catch (_) { return undefined; }
 }

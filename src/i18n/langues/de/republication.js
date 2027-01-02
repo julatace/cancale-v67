@@ -26,6 +26,7 @@ export default {
   "rep.pb.arretee": "unterwegs gestoppt",
   "rep.pb.pasPartie": "nicht gestartet: auf Vinted hat sich nichts geändert",
   "rep.geste.choisir": "Auswählen",
+  "cats.choisie": "Gewählte Kategorie: {c}, zu prüfen",
   "rep.geste.reprendre": "Fortsetzen",
   "rep.geste.refaire": "Aus dem Tresor neu erstellen",
   "rep.geste.reessayer": "Erneut versuchen",

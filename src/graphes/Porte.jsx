@@ -4,6 +4,7 @@ import React from 'react';
 import { lazySur } from '../chargementSur.js';
 import { chargerMur } from './chargerMur.js';
 const Mur = lazySur(() => chargerMur(), { raison: 'fond' });
-export function PorteGraphes({ place = 420, ...props }) {
-  return <React.Suspense fallback={<div style={{ minHeight: place }} data-gx-attente="" aria-busy="true"/>}><Mur {...props}/></React.Suspense>;
+// (2 janv., chargement stable) `attente` : les cases de l'écran pendant ce temps (jamais un vide).
+export function PorteGraphes({ place = 420, attente = null, ...props }) {
+  return <React.Suspense fallback={<div style={{ minHeight: place }} data-gx-attente="" aria-busy="true">{attente}</div>}><Mur {...props}/></React.Suspense>;
 }

@@ -8,6 +8,7 @@
 'use strict';
 const fs = require('fs'), path = require('path'), vm = require('vm'), { spawnSync } = require('child_process');
 const R = path.join(__dirname, '..'), EXT = path.join(R, 'vinted-sync-extension');
+const parPage = require('./_imprimer-page.cjs');   // (2 janv. 2027) le chemin d'« Imprimer » : imprimerOuvrir, puis la page
 const { faireFond, cheminSource } = require('./_fond-vm.cjs');
 const { liste, NORMALES } = require('./mots-bordereau.cjs');
 const SRC = cheminSource(), lireExt = (f) => fs.readFileSync(path.join(path.dirname(SRC), f), 'utf8');
@@ -59,12 +60,12 @@ const G = (f) => f.store.vrmBordGarde && f.store.vrmBordGarde[U] ? f.store.vrmBo
   try {
     const V = [vente('801', 5001, 'Nike Air Max 90 blanches 42'), vente('802', 5002, 'Nike Air Max 90 blanches 42'), vente('803', 5999, 'Veste en jean bleue'), vente('804', 5001, 'Lot de 2 articles')];
     const plus = { [`harvest_${U}_txn_804`]: { payload: { transaction: { id: 804, item_id: 5001, is_bundle: true } } } }; for (const v of V) plus[`harvest_${U}_label_${v.transaction_id}`] = { pdfB64: PDF, tx: String(v.transaction_id), item: String(v.item_id), items: [String(v.item_id)] };
-    const imprime = async (choix, mots, plan) => { const f = monde({ ventes: V, plus, plan }); f.ctx.chrome.scripting.executeScript = async () => []; const p = await f.envoyer({ from: 'vrm-badge', action: 'etiquetteBordereau', quoi: 'poser', choix, mots }, ongletV); const r = await f.envoyer({ from: 'vrm-badge', action: 'bordereauxUnPdf', txs: ['801', '802', '803', '804'] }, ongletV); return { p, f, e: Object.fromEntries(((r && r.pdfs) || []).map((x) => [x.tx, x.etiquette || null])) }; };
+    const imprime = async (choix, mots, plan) => { const f = monde({ ventes: V, plus, plan }); f.ctx.chrome.scripting.executeScript = async () => []; const p = await f.envoyer({ from: 'vrm-badge', action: 'etiquetteBordereau', quoi: 'poser', choix, mots }, ongletV); const r = await parPage(f, { txs: ['801', '802', '803', '804'] }, ongletV); return { p, f, e: Object.fromEntries(((r && r.pdfs) || []).map((x) => [x.tx, x.etiquette || null])) }; };
     const f0 = monde({ ventes: V, plus }), l0 = await f0.envoyer({ from: 'vrm-badge', action: 'etiquetteBordereau', quoi: 'lire' }, ongletV);
     dit(l0 && l0.ok && l0.vu === false, 'jamais choisi ⇒ l’extension demande', l0);
     // (28 déc., lot tampon — Julien : « dans l'extension, il n'y a pas de tamponnage » ; « si je choisis pas, juste le titre ») jamais
     //    choisi ⇒ le réglage de l'app par défaut, comme l'app : à 9,99 € (le monde de ce banc) SON numéro écrit dans SON annonce (lireNumeroEcrit, comme l'app), sinon le titre ; jamais un N° de VRM. Détail : audit-tampon-extension.
-    { const r = await f0.envoyer({ from: 'vrm-badge', action: 'bordereauxUnPdf', txs: ['801'] }, ongletV), e = r && r.pdfs && r.pdfs[0] && r.pdfs[0].etiquette; dit(e && e.grand === 'N° 117' && e.petit === 'Nike Air Max 90 blanches 42' && !/204/.test(JSON.stringify(e)), 'jamais choisi ⇒ le réglage de l’app : à 9,99 €, SON numéro marqué dans SON annonce (« N°117 ») et le titre, jamais le N° de VRM', e); }
+    { const r = await parPage(f0, { txs: ['801'] }, ongletV), e = r && r.pdfs && r.pdfs[0] && r.pdfs[0].etiquette; dit(e && e.grand === 'N° 117' && e.petit === 'Nike Air Max 90 blanches 42' && !/204/.test(JSON.stringify(e)), 'jamais choisi ⇒ le réglage de l’app : à 9,99 €, SON numéro marqué dans SON annonce (« N°117 ») et le titre, jamais le N° de VRM', e); }
     { const a = await f0.envoyer({ from: 'vrm-badge', action: 'etiquetteBordereau', quoi: 'apercu', tx: '801' }, ongletV); dit(a && a.apercu && a.apercu.mots_titre[2].grand === '90 blanches 42' && a.apercu.titreSeul.grand === 'Nike Air Max 90 blanches 42' && a.apercu.vrm === null, 'aperçu de chaque choix sur la vraie vente ; le N° de VRM n’est pas montré à 9,99 €', a && a.apercu); }
     let r = await imprime('titre'); dit(r.p && r.p.ok && r.p.vu === true && r.e[801] && r.e[801].grand === 'Nike Air Max 90 blanches 42', 'choix « titre » retenu et écrit', r.p);
     { const l = await r.f.envoyer({ from: 'vrm-badge', action: 'etiquetteBordereau', quoi: 'lire' }, ongletV); dit(l && l.vu === true && l.choix === 'titre', 'le choix est relu, plus jamais redemandé', l); }

@@ -12,6 +12,7 @@
 //   · au clavier / lecteur d'écran (et au simple toucher) : TOUCHER un achat le sélectionne,
 //     chaque cible offre alors « Relier ici » (la même confirmation). La liste reste aussi.
 //   · la vibration seulement si `navigator.vibrate` existe (pas sur iPhone : le soulèvement la remplace).
+import { zoneAuDessusDuClavier, suivreClavier } from './clavierVisible.js';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { paletteV4 } from './natif/paletteV4.js';
 import { createPortal } from 'react-dom';
@@ -168,7 +169,7 @@ const jourCourt = (d) => { const t = Date.parse(d || ''); if (!Number.isFinite(t
 export default function RelierGlisser({ achats, liens, tresProbables = null, cibles = [], prixDe, compteDe = () => '', photoDe = () => '', tailleDe = () => '',
   onRelier, onListe = null, onFermer, Photo, Icon, Retour = null, zIndex = 1400, C = {}, achatInitial = '', cibleInitiale = '', filtreInitial = '',
   details = undefined, marqueDe = null, couleursDe = null, recuDe = null, siteDe = () => 'vinted', ciblesPretes = true,
-  compteCleDe = null, statutAchatDe = null, gestes = null, onDelier = null,
+  comptesReunis = null, compteCleDe = null, statutAchatDe = null, gestes = null, onDelier = null,
   // (31 déc., v19-relier) les suggestions pour l'article choisi (`regles` : les lectures de l'app ; `refus` : « Pas celui-ci ») et les gestes de
   // l'ancienne feuille que le tableau avait perdus : prendre un achat déjà relié ailleurs (détaché APRÈS sa confirmation), « Je l'ai retiré ».
   refus = null, regles = null, onEcarter = null, dejaRelie = null, onRetire = null, horsTotaux = null }) {
@@ -210,10 +211,7 @@ export default function RelierGlisser({ achats, liens, tresProbables = null, cib
   // visible (hauteur et haut), rien ne se cache dessous ; clavier fermé ⇒ la feuille reprend tout l'écran.
   const [clavier, setClavier] = useState(null);   // null | { h, t }
   useEffect(() => {
-    const vv = typeof window !== 'undefined' ? window.visualViewport : null; if (!vv) return undefined;
-    const f = () => { const h = Math.round(vv.height), t = Math.round(vv.offsetTop || 0); setClavier((c) => (window.innerHeight - h > 80 ? (c && c.h === h && c.t === t ? c : { h, t }) : null)); };
-    vv.addEventListener('resize', f); vv.addEventListener('scroll', f); f();
-    return () => { vv.removeEventListener('resize', f); vv.removeEventListener('scroll', f); };
+    return suivreClavier(() => { const z = zoneAuDessusDuClavier(); setClavier((c) => (z ? (c && c.h === z.h && c.t === z.y ? c : { h: z.h, t: z.y }) : null)); });
   }, []);
   const [feuille, setFeuille] = useState('');   // 'achats' | 'cibles' : la feuille « Filtres » ouverte
   const poserChoix = (cote, f) => { setChoix((c) => { const n = { ...c, [cote]: choixPropre(f(c[cote] || {})) }; garderChoix(n); return n; }); if (cote === 'achats') setNVusA(60); else setNVusC(60); };
@@ -517,6 +515,8 @@ export default function RelierGlisser({ achats, liens, tresProbables = null, cib
       <header className="vrm-rg-tete" onPointerDown={tirerDebut} onPointerUp={tirerFin} onPointerCancel={() => { tirer.current = null; }}>
         <div className="vrm-rg-tete-texte">
           <h2 className="vrm-rg-h">{tr(pose === 'achats' ? 'relierTout.titreFeuille' : 'glisser.titre')}</h2>
+          {/* (2 janv., Julien : « il faut bien que l'on comprenne que c'est toutes les données regroupées si on a plusieurs comptes ») */}
+          {Array.isArray(comptesReunis) && comptesReunis.length > 1 ? <p className="vrm-rg-comptes" data-glisser-comptes={comptesReunis.length} title={comptesReunis.join(', ')}>{tr('glisser.comptesReunis', { n: String(comptesReunis.length) })}<span>{comptesReunis.join(', ')}</span></p> : null}
           <p className="vrm-rg-aide" data-glisser-aide="">{choisi ? tr('glisser.aideChoisi') : cibleChoisie ? tr('glisser.aideCible') : tr('glisser.aideCourt')}</p>
           {/* (8 déc., lot relier-colonnes) Une phrase visible (≤ 8 mots, §7) ; le mode d'emploi entier et « N achats sans taille lue »
               derrière « Pourquoi ? » — le long paragraphe ne se coupe plus sous la barre du clavier. */}

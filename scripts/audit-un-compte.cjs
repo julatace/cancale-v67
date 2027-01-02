@@ -21,6 +21,9 @@
 //   N2 un doublon de N° entre A et B se voit onglet B ouvert (le titre de A n'est pas dit : « un article ») ;
 //   P1 le panneau (vrm-badge.js, vrm-pilule.js) : plus de « Tous mes comptes », le vendu du jour et le bénéfice sont ceux de CE compte
 //      (jamais le chiffre de l'app pour tous), le geste en cours d'un autre compte ne s'affiche pas.
+//   R  (2 janv., Julien : « on verra bien la facture d'achat ») <achat-relie-regle> L'EXCEPTION, et elle seule : l'article de B relié DANS L'APP à un
+//      achat Kops, eBay ou d'un autre de ses comptes dit CET achat (prix, provenance, compte acheteur, date, titre, facture ou reçu) —
+//      par le lien de SA fiche ou de SA vente, jamais le titre ; rien d'autre de A ; l'article de A, lui, ne répond rien ; lecture ratée ⇒ dite.
 //  §6.1 : `--src <arbre d'avant>/vinted-sync-extension/background.js` ⇒ ROUGE ; `--mutation` : chaque règle réaffaiblie ⇒ ROUGE.
 'use strict';
 const fs = require('fs'), path = require('path'), os = require('os'), { spawnSync } = require('child_process');
@@ -31,22 +34,31 @@ const EXT = path.dirname(SRC);
 const MUTATIONS = {
   autres: ['background.js', '  const autres = null;', "  const autres = msg && msg.tous ? await lignesComptesCarte(owner, d && d.uid).catch(() => null) : null;"],
   achatsTous: ['background.js', "const comptes = [{ id: uidIci, nom: '' }]", "const comptes = (await getStoredAccounts()).map((a) => ({ id: String(a.vinted_user_id), nom: a.login || '' }))"],
-  santeTous: ['background.js', "const s = ici ? await santeComptes(String(ici)) : { comptes: [] };", 'const s = await santeComptes();'],
+  santeTous: ['background.js', "const s = ici ? await santeComptes(String(ici)) : { comptes: [] };", 'const s = await santeComptes();',
+    "comptes: ici ? (s.comptes || []).filter((c) => c && String(c.uid) === String(ici)) : [], vcFavDiag", 'vcFavDiag'],   // deux verrous : les deux tombent
   fileTous: ['background.js', "fileDuCompte(await vueFile(), await compteVintedDeLOnglet(sender).catch(() => null))", 'await vueFile()'],
   retraitsTous: ['background.js', "if (v) return v === uidIci;", 'if (v) return true;'],
   numeroDuCompte: ['background.js', "for (const e of Object.values((main && main.vinted_annonce_numeros) || {})) add(e && e.numero);", "for (const e of Object.values((main && main.vinted_annonce_numeros) || {})) add(e && String(e.accountId) === '70000002' && e.numero);"],
   doublonDuCompte: ['background.js', "GARDES_APP.numerosDouteux({ fiches: fiches || {},", "GARDES_APP.numerosDouteux({ fiches: Object.fromEntries(Object.entries(fiches || {}).filter(([, f]) => !ici || String(f && f.accountId) === String(ici))),"],
   venduTous: ['vrm-badge.js', "const l = lues9(listes), c = ventesJour9(l), h = ventesJour9(l, Date.now() - 864e5)", "lireChiffres9(); const x0 = chiffres9 && chiffres9.benefice; if (x0 && x0.auj) return { ca: x0.auj.ca, n: x0.auj.n, hier: null, age: '', compte: 'tous' }; const l = lues9(listes), c = ventesJour9(l), h = ventesJour9(l, Date.now() - 864e5)"],
+  statsTous: ['background.js', "t[2] === iS && aLui((s.d.cpt || [])[t[3]])", 't[2] === iS'],
+  relieArticleDAutrui: ['background.js', "if (m[1] === 'a' && !(fiches[0]", 'if (false && !(fiches[0]'],
+  relieVenteDAutrui: ['background.js', "if (v === null) return KO; if (!v) return PAS; }\n    const arts", "}\n    const arts"],
+  relieFicheDAutrui: ['background.js', "if (f && plein(f.accountId) && String(f.accountId) !== String(uid)) f = null;", ''],
+  relieParTitre: ['background.js', "const e = o && plein(o.buyFromId) ? o : f && plein(f.buyFromId) ? f : null;", "const e = o && plein(o.buyFromId) ? o : f && (plein(f.buyFromId) || f.title) ? { buyFromId: '81300001', buyFrom: {}, ...f } : null;"],
+  relieLectureRatee: ['background.js', "if (!Array.isArray(M) || !M[0] || !Array.isArray(X)) return KO;", 'if (!Array.isArray(M) || !M[0] || !Array.isArray(X)) return { ok: true, compte: uid, achats: [] };'],
+  relieRecuDevine: ['background.js', ": R && R.has(a.achat) ? 'recu'", ": R ? 'recu'"],
+  relieSansProvenance: ['background.js', "source: e.buyFromKops || bf.via === 'kops' ? 'kops' : ", 'source: '],
   piluleTous: ['vrm-pilule.js', "const x = action && e && e.plateforme === 'vinted' && e.site && e.site.id && String(action.uid) === String(e.site.id) ? action : null;", 'const x = action;'],
 };
 if (args.includes('--mutation')) {
   let rates = 0;
-  for (const [k, [f, a, b]] of Object.entries(MUTATIONS)) {
+  for (const [k, [f, a, b, a2, b2]] of Object.entries(MUTATIONS)) {
     const d = fs.mkdtempSync(path.join(process.env.TMPDIR || os.tmpdir(), 'un-compte-'));
     try {
       for (const x of fs.readdirSync(EXT)) fs.symlinkSync(path.join(EXT, x), path.join(d, x));
-      const s = fs.readFileSync(path.join(EXT, f), 'utf8'); if (s.split(a).length !== 2) { console.log(`❌ ${k} : règle introuvable`); rates++; continue; }
-      fs.unlinkSync(path.join(d, f)); fs.writeFileSync(path.join(d, f), s.replace(a, () => b));
+      const s = fs.readFileSync(path.join(EXT, f), 'utf8'); if (s.split(a).length !== 2 || (a2 && s.split(a2).length !== 2)) { console.log(`❌ ${k} : règle introuvable`); rates++; continue; }
+      fs.unlinkSync(path.join(d, f)); fs.writeFileSync(path.join(d, f), (a2 ? s.replace(a2, () => b2) : s).replace(a, () => b));
       const r = spawnSync(process.execPath, [__filename, '--src', path.join(d, 'background.js')], { encoding: 'utf8', timeout: 300000 });
       const rouge = r.status === 1 && /❌/.test(r.stdout || '');
       console.log(`${rouge ? '✅' : '❌'} mutation ${k} ${rouge ? '⇒ rouge' : 'passe ENCORE'}`); if (!rouge) rates++;
@@ -74,15 +86,23 @@ const inbox = (u) => [{ id: Number(pre[u] + '20000' + 0), unread: true, updated_
 const fiches = {};
 for (let n = 1; n <= 40; n++) { const u = n <= 20 ? A : C; fiches[`${pre[u]}7${String(n).padStart(4, '0')}`] = { numero: String(n), accountId: u, title: `${nomArt[u]} rangée ${n}` }; }
 fiches[`${pre[B]}000000`] = { numero: '5', accountId: B, title: 'Beta basket 0' };
+// (2 janv.) l'article 1 de B : relié DANS L'APP à l'achat de A ; l'article 2 : à un achat Kops. Le n° 9 de A : relié aussi, jamais montré ici.
+const LA = `${pre[A]}300001`, KO_TX = '5550000001', JA = iso(T - 20 * 864e5);
+fiches[`${pre[B]}000001`] = { accountId: B, title: 'Beta basket 1', buyPrice: '12,00', buyFromId: LA, buyFrom: { title: 'Alpha achetée', date: JA, price: 12, account: NOMS[A] } };
+fiches[`${pre[B]}000002`] = { accountId: B, title: 'Beta basket 2', buyPrice: '', buyFromId: KO_TX, buyFromKops: 'tx:' + KO_TX, buyFrom: { title: 'Sac vu dans Kops', date: JA, price: 8.5, via: 'kops' } };
+fiches[`${pre[A]}000001`] = { accountId: A, title: 'Alpha basket 1', buyPrice: '913,13', buyFromId: '5550000009', buyFrom: { title: 'Alpha autre', account: NOMS[A] } };
 const lignes = () => {
   const L = {
-    main: { vinted_annonce_numeros: JSON.parse(JSON.stringify(fiches)), vinted_used_numeros: [], vinted_sale_overrides: {},
+    main: { vinted_annonce_numeros: JSON.parse(JSON.stringify(fiches)), vinted_used_numeros: [], vinted_sale_overrides: { [`${pre[B]}100001`]: { buyPrice: '7,00', buyFromId: 'ebay:110-1', buyFrom: { title: 'Pull eBay', date: JA } } },
       // Ce que l'APP publie pour TOUS les comptes : jamais au panneau d'un compte.
       vrm_benefice_jours: { v: 4, at: T, jours: { [iso(T).slice(0, 10)]: [3, 913131, 0, 3, 1000, 913131, 0, 0] }, encours: {} },
       vrm_colis_retirer: { at: T - H, total: 3, vus: [], finis: [], colis: [
         [iso(T + 3 * 864e5).slice(0, 10), T - 2 * H, 'mondialrelay', `v:${A}:${pre[A]}300001`, 1, '', '', 'Alpha achetée', 0, [A, `${pre[A]}300001`, 913.13, '']],
         [iso(T + 3 * 864e5).slice(0, 10), T - 2 * H, 'mondialrelay', `v:${C}:${pre[C]}300001`, 1, '', '', 'Gamma achetée', 0, [C, `${pre[C]}300001`, 937.37, '']],
         [iso(T + 3 * 864e5).slice(0, 10), T - 2 * H, 'mondialrelay', `v:${B}:${pre[B]}300001`, 1, '', '', 'Beta achetée', 0, [B, `${pre[B]}300001`, 42, '']]] } },
+    [`email_achat_1`]: { transaction: LA, subject: 'Ton reçu', article: 'Alpha achetée', texte: 'Montant payé : 12,00 €', account: NOMS[A] },
+    [`email_achat_2`]: { transaction: '5550000077', subject: 'Ton reçu', article: 'Un autre achat' },
+    [`achat_facture_tx_ebay110-1`]: { type: 'pdf', nom: 'f.pdf', b64: 'data:application/pdf;base64,JVBERi0xLjQ=' },
     widget_stats: { mois: { ca: 913131, n: 77 }, capturedAt: iso(T) },
   };
   for (const u of [A, B, C]) {
@@ -121,7 +141,7 @@ const ACTIONS = [['etat'], ['carteListes', { tous: true }], ['carteAchats'], ['s
   ['commeBleamLire'], ['offreCarte'], ['noteAcheteur'], ['prixMiniCarte'], ['vcSupprEtat'], ['lundiLu'], ['observation'], ['accueilVu'], ['capteReglage'], ['reglagesFavoris']];
 // Ce que Julien doit encore confirmer (montré, dit) : la tuile « Tous tes comptes » (Gestion → `cg`), les chiffres de SA compta (URSSAF : une
 // personne, tous comptes) — retirés du contrôle, et nommés dans le rapport.
-const aConfirmer = (k, r) => { if (k !== 'gestionLire' || !r || typeof r !== 'object') return r; const c = JSON.parse(JSON.stringify(r)); for (const x of ['cg', 'main', 'pub', 'ext', 's']) if (c.d && x in c.d) delete c.d[x]; for (const x of ['cg', 'main', 'pub', 'ext', 's']) delete c[x]; return c; };
+const aConfirmer = (k, r) => { if (k !== 'gestionLire' || !r || typeof r !== 'object') return r; const c = JSON.parse(JSON.stringify(r)); for (const x of ['cg', 'main', 'pub', 'ext']) if (c.d && x in c.d) delete c.d[x]; for (const x of ['cg', 'main', 'pub', 'ext']) delete c[x]; return c; };
 
 (async () => {
   console.log('U — les réponses du fond, onglet sur B (shop_beta)');
@@ -145,6 +165,42 @@ const aConfirmer = (k, r) => { if (k !== 'gestionLire' || !r || typeof r !== 'ob
   // (à confirmer par Julien) la compta de Gestion (URSSAF, CA déclaré : UNE personne, tous ses comptes) relit `main` — retirée du contrôle.
   const autresLus = lus.map(decodeURIComponent).filter((u) => !/vinted_urssaf_mois/.test(u)).filter((u) => new RegExp(`harvest_(${A}|${C})_|vrm_benefice_jours|widget_stats`).test(u));
   dit(!autresLus.length, 'U3 aucune ligne d’un autre compte lue, ni le bénéfice ni le mois de TOUS les comptes (filtrer AVANT de lire)', autresLus.map(decodeURIComponent).slice(0, 6));
+
+  console.log('R — l’achat relié à un article de B');
+  { const m = monde(B), sb = m.f.ctx.sbGet; let panne = null;
+    // La fausse base ignore `cs.` : on l'applique (un objet du tableau porte cette clé), sinon « pas de ce compte » ne se jugerait pas.
+    m.f.ctx.sbGet = async (u, ...x) => { u = String(u); if (panne && panne.test(u)) return null; const c = /id=eq\.(harvest_\d+_\w+)&data->payload->"?(\w+)"?=cs\.([^&]+)/.exec(u); if (!c) return sb(u, ...x);
+      const [o] = JSON.parse(decodeURIComponent(c[3])), [k, v] = Object.entries(o)[0], l = m.f.lignes[c[1]], L0 = (l && ((l.data || l).payload || {})[c[2]]) || []; return L0.some((y) => y && y[k] === v) ? [{ id: c[1] }] : []; };
+    const dem = (cle, extra) => avant(m.f.envoyer(Object.assign({ from: 'vrm-badge', action: 'achatRelie', cle }, extra || {}), ONGLET), 8000).catch((e) => ({ err: String(e) })), un = (r) => (r && r.ok && Array.isArray(r.achats) && r.achats.length === 1 ? r.achats[0] : null);
+    const r1 = await dem(`a:${pre[B]}000001`), a1 = un(r1);
+    dit(a1 && a1.prix === 12 && a1.source === 'vinted' && a1.compte === NOMS[A] && a1.titre === 'Alpha achetée' && a1.date === Date.parse(JA) && a1.piece === 'recu', 'R1 relié à l’achat d’un AUTRE compte : 12 €, Vinted, le compte acheteur, la date, le titre, son reçu', r1);
+    dit(r1 && r1.ok && !FUITE.test(JSON.stringify(r1).replace(LA, '').replace(NOMS[A], '').replace('Alpha achetée', '')), 'R1 … et rien d’autre de cet autre compte', r1);
+    const a2 = un(await dem(`a:${pre[B]}000002`));
+    dit(a2 && a2.source === 'kops' && a2.prix === 8.5 && a2.titre === 'Sac vu dans Kops' && a2.piece === '', 'R2 relié à un achat Kops : 8,50 €, « Kops », pas de reçu rangé ⇒ aucun bouton', a2);
+    const a3 = un(await dem(`v:${pre[B]}100001`));
+    dit(a3 && a3.source === 'ebay' && a3.prix === 7 && a3.piece === 'facture', 'R3 une vente reliée à un achat eBay : 7 €, la facture qu’il a jointe', a3);
+    const f3 = await avant(m.f.envoyer({ from: 'vrm-badge', action: 'factureAchat', tx: 'ebay:110-1' }, ONGLET), 8000), r3 = await avant(m.f.envoyer({ from: 'vrm-badge', action: 'recuAchat', tx: LA }, ONGLET), 8000);
+    dit(f3 && f3.ok && f3.mime === 'application/pdf' && f3.pdf === 'JVBERi0xLjQ=' && r3 && r3.ok && /12,00/.test(r3.texte), 'R3 au clic : la facture (PDF) et le reçu se lisent', [f3, r3]);
+    const TXN = (t) => ({ capturedAt: iso(T), payload: { transaction: t } });
+    m.f.lignes[`harvest_${B}_txn_${pre[B]}100000`] = TXN({ user_side: 'seller', item_id: Number(pre[B] + '000001') });
+    m.f.lignes[`harvest_${B}_txn_${pre[B]}100009`] = TXN({ user_side: 'seller', is_bundle: true, order: { items: [{ id: Number(pre[B] + '000001') }, { id: Number(pre[B] + '000002') }, { id: Number(pre[B] + '000000') }] } });
+    m.f.lignes[`harvest_${B}_txn_${pre[B]}300001`] = TXN({ user_side: 'buyer', item_id: Number(pre[B] + '000001') });
+    const v1 = un(await dem(`v:${pre[B]}100000`)), v2 = await dem(`v:${pre[B]}100009`), v3 = await dem(`v:${pre[B]}300001`);
+    dit(v1 && v1.achat === LA && v1.prix === 12, 'R3 une vente sans lien à elle : celui de la fiche de L’ANNONCE de sa transaction', v1);
+    dit(v2 && v2.ok && v2.achats.map((x) => x.achat).join() === [LA, KO_TX].join(), 'R3 une vente en lot : l’achat de chacun de ses articles reliés', v2);
+    dit(v3 && v3.code === 'pas-du-compte', 'R3 une transaction où il est l’ACHETEUR n’est pas une vente', v3);
+    const r4 = await dem(`a:${pre[B]}000000`); dit(r4 && r4.ok && r4.achats.length === 0, 'R4 un article de B sans lien : rien, jamais proposé par le titre', r4);
+    const r5 = [await dem(`a:${pre[A]}000001`), await dem(`v:${pre[A]}100000`), await dem(`a:${pre[C]}000001`)];
+    dit(r5.every((r) => r && r.ok === false && r.code === 'pas-du-compte') && !FUITE.test(JSON.stringify(r5)), 'R5 un article ou une vente d’un AUTRE compte : refusé, rien de dit', r5);
+    { const P = m.f.ctx.achatRelieDe, x = P ? P({ item: '1', uid: B, fiche: { accountId: A, buyFromId: LA, buyFrom: { title: 'Alpha achetée' } } }) : 'absent'; dit(x === null, 'R5 la fiche d’un autre compte ne dit jamais son achat', x); }
+    const r6 = []; for (const p of [/id=eq\.main&select=lu/, /vrm_liens_ext&/]) { panne = p; r6.push(await dem(`a:${pre[B]}000001`)); }
+    panne = /email_achat_/; const a6 = un(await dem(`a:${pre[B]}000001`)); panne = null;
+    dit(r6.every((r) => r && r.ok === false && r.code === 'lecture') && a6 && a6.piece === null && a6.prix === 12, 'R6 lecture ratée ⇒ « pas lu », jamais « pas relié » ni « pas de reçu »', [r6, a6]);
+    m.f.lignes.vrm_liens_ext = { v: 1, l: { [`a:${pre[B]}000000`]: { at: T, op: 'relier', achat: `${pre[B]}300001`, compte: B, achatVu: { titre: 'Beta achetée', date: JA, compte: NOMS[B] } }, [`a:${pre[B]}000001`]: { at: T, op: 'delier', achat: LA, compte: B } } };
+    const p1 = un(await dem(`a:${pre[B]}000000`)), p2 = await dem(`a:${pre[B]}000001`);
+    dit(p1 && p1.achat === `${pre[B]}300001` && p1.titre === 'Beta achetée' && p1.prix === null && p2 && p2.ok && !p2.achats.length, 'R7 un lien (ou un « Délier ») posé par l’extension et pas encore repris par l’app compte ; son prix : « — »', [p1, p2]);
+    const lourds = m.lus.map(decodeURIComponent).filter((u) => /select=data(?:&|$)/.test(u) || /pdfB64|b64:/.test(u) && /email_achat_\*&data->>transaction=in/.test(u));
+    dit(m.lus.length > 0 && !lourds.length, 'R8 que des projections : jamais `select=data`, la pièce seulement au clic', lourds.slice(0, 3)); }
 
   console.log('U4 — onglet dont le compte n’est pas su');
   { const m = monde(null); m.f.ctx.compteConnecte = async () => null;
@@ -180,9 +236,18 @@ const aConfirmer = (k, r) => { if (k !== 'gestionLire' || !r || typeof r !== 'ob
   let x = 'absent';
   try {
     const i = VP.indexOf('  function etatDe('), j = VP.indexOf('\n  }\n', i) + 4;
-    x = new Function('action', `const U = { serieVoix: () => null }, T = (k) => k, hm = String;\n${VP.slice(i, j)}\nreturn etatDe(null, { plateforme: 'vinted', site: { id: '${B}' } });`)(store().vrmActionEnCours);
+    x = new Function('action', `const U = { serieVoix: () => null }, T = (k) => k, hm = String, voix = () => null, serieDe = () => null /* 2 janv. : la série vient du coffre, son compte vérifié (banc ext-tableau-bord B4) */;\n${VP.slice(i, j)}\nreturn etatDe(null, { plateforme: 'vinted', site: { id: '${B}' } });`)(store().vrmActionEnCours);
   } catch (e) { x = String(e && e.message); }
   dit(x === null, 'P1 la pastille ne dit pas le geste en cours d’un AUTRE compte (A baisse ses prix)', x);
+  // (2 janv. 2027 — « 109 000 € » dans les Statistiques du panneau) trois comptes publiés ensemble : le fond n'en donne qu'UN, au centime.
+  console.log('S — les Statistiques du panneau : un seul compte');
+  { const B3 = require('./bancs/_gestion-donnees.cjs').base('gros', { maintenant: Date.parse('2026-12-26T17:00:00Z') }), g = B3.ventes.filter((v) => v.compte === 'so_vintage'), c = (L) => L.reduce((t, v) => t + Math.round(v.prix * 100), 0);
+    const R = require('esbuild').buildSync({ entryPoints: [require('path').join(__dirname, '..', 'src/gestionExt/deltas.js')], bundle: true, write: false, format: 'cjs' }).outputFiles[0].text, X = { exports: {} }; new Function('module', 'exports', R)(X, X.exports);
+    const m = monde(B), D = m.f.ctx.GESTION_DELTAS || X.exports, s1 = D.statsDuCompte(B3.s, { site: 'Vinted', noms: ['so_vintage', '9'] }), recu = Object.values(s1.rj).reduce((t, x) => t + x[0], 0), fin = g.filter((v) => v.verse && !v.sansDate);
+    dit(s1.v.length === g.length && s1.v.reduce((t, x) => t + x[1], 0) === c(g) && g.length < B3.ventes.length, `S1 ${g.length} ventes sur ${B3.ventes.length}, ${c(g) / 100} € (pas ${c(B3.ventes) / 100} €)`, [s1.v.length, g.length]);
+    dit(recu === c(fin), 'S2 le reçu de ce compte, au centime', [recu, c(fin)]);
+    dit(!/shop_sophie|atelier_sophie/.test(JSON.stringify(s1)) && s1.pts == null && s1.off == null, 'S3 aucun autre compte nommé, rien de commun à tous'); dit(s1.top.length > 0 && s1.top.every((t) => t[7] === 'so_vintage'), 'S4 ses meilleures ventes seulement');
+    dit(D.statsDuCompte(B3.s, { site: 'Vinted', noms: [] }) === null, 'S5 compte pas su ⇒ rien'); }
   console.log(`\n${ko ? '❌' : '✅'} un compte au panneau : ${ok} vert(s), ${ko} rouge(s)`);
   process.exit(ko ? 1 : 0);
 })().catch((e) => { console.error(e); process.exit(1); });

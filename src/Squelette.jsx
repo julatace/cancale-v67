@@ -18,6 +18,7 @@ import { tr } from './i18n/index.js';
 import { ongletVentesDepart } from './ventes/caseVentes.js';
 import { lireEspacePage } from './navigation/espaces.js';
 import { listeReserveLaPlace } from './retrait/placeReservee.js';
+import { MQ_ORDINATEUR } from './coque.js';
 
 const px = (v) => (typeof v === 'number' ? v + 'px' : v);
 export function SqBarre({ l = '60%', h = 12, r = 6, style }) {
@@ -150,6 +151,27 @@ const formeV4 = (f, retraits = false) => { const d = retraits ? DECAL_RETRAITS :
     </React.Fragment>)}
   </span>)}
 </div>; };
+// (2 janv., chargement stable) STATISTIQUES. Mesuré sur l'écran vrai à 390 et 1512 (banc chargement-stable, `dashboard`). `mur` : dessinée DANS
+// l'écran déjà posé, à partir du choix de la période. Le nombre de phrases de « Ce que tes chiffres disent » est celui de la dernière fois
+// (src/graphes/Graphes.jsx `CLE_N_DIT`).
+export const estOrdiSquelette = () => { try { return window.matchMedia(MQ_ORDINATEUR).matches; } catch (_) { return false; } };
+export function FormeStats({ ordi = false, mur = false }) {
+  let n = 2; try { const g = localStorage.getItem('vrm_gx_conclusions'); if (g != null) n = Math.min(3, Number(g) || 0); } catch (_) { n = 2; }
+  const x = mur ? 0 : ordi ? 0 : 16, y = mur ? 0 : ordi ? 127 : 28, large = `calc(100% - ${2 * x}px)`, L = [];
+  const pose = (cle, top, left, width, height, r = 12) => L.push(<span key={cle} className="n-os" data-sq-repere={cle} style={{ position: 'absolute', top: y + top, left: typeof left === 'number' ? left + x : left, width, height, borderRadius: r, margin: 0 }}/>);
+  if (ordi && !mur) pose('nav', 65 - y, 0, 420, 36, 10);
+  const pilules = ordi ? [62, 74, 135, 91] : [62, 74, 135, 69];
+  pilules.reduce((a, w, i) => { pose('periode' + i, 0, a, w, ordi ? 36 : 44, 10); return a + w + 6; }, 0);
+  const hDit = n ? (44 + (ordi ? 62 : 58) * n) : 0, h0 = ordi ? 50 : 58, b = h0 + (n ? hDit + 14 : 0);
+  if (n) pose('dit', h0, 0, large, hDit);
+  pose('titre', b + 7, 0, 170, 18, 9); pose('comptes', b + (ordi ? 2 : 0), `calc(100% - ${153 + x}px)`, 153, 32, 16);
+  const [g1, h1, g2, h2, p, hp] = ordi ? [75, 142, 255, 142, 419, 742] : [70, 185, 293, 127, 442, 542];
+  pose('achatsT', b + g1 - 23, 0, 80, 12, 6); pose('achats', b + g1, 0, large, h1);
+  pose('argentT', b + g2 - 23, 0, 80, 12, 6); pose('argent', b + g2, 0, large, h2);
+  pose('courbe', b + p, 0, ordi ? 'calc(100% - 376px)' : large, hp);
+  if (ordi) pose('liste', b + p, 'calc(100% - 360px)', 360, hp);
+  return <div aria-hidden="true" data-sq-stats="" style={{ position: 'relative', height: y + b + p + hp }}>{L}</div>;
+}
 export const FORMES = {
   journee: ({ ordi } = {}) => (!ordi ? formeJournee() : <>
     <Attente forme="affiche"/>
@@ -173,6 +195,8 @@ export const FORMES = {
   communaute: () => <>{segmente}<Attente forme="rangees" n={6} vignette={44} titre/></>,
   // (17 déc., finitions) Paramètres au téléphone : sa forme v4 (à l'ordinateur, deux colonnes : les rangées, comme avant).
   settings: ({ ordi } = {}) => (ordi ? FORME_GENERIQUE() : formeV4(V4.settings)),
+  // (2 janv., chargement stable) Statistiques : UNE forme, aux places de l'écran vrai (période, deux phrases, tuiles, courbe), du premier squelette au contenu.
+  dashboard: ({ ordi } = {}) => <FormeStats ordi={ordi}/>,
   compta: ({ ordi } = {}) => (!ordi ? formeSite('compta') : <>
     <Attente forme="affiche"/>
     <Attente forme="faits" n={3} colonnes={3}/>

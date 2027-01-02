@@ -293,21 +293,21 @@ function poser({ resume = true, tx = false } = {}) {
     };
     posees();
     const w = lireW(await widget());
-    dit(w && w.parEmail && w.parEmail.total === 2 && w.parEmail.leboncoin === 1 && w.parEmail.ebay === 1, 'widget : 2 colis connus par e-mail (Leboncoin, eBay) — la capturée, la « peut-être déjà », la « à confirmer » et la partie n’y sont pas', JSON.stringify(w && w.parEmail));
+    dit(w && w.parEmail && w.parEmail.total === 1 && w.parEmail.leboncoin === 1 && !w.parEmail.ebay, 'widget : 1 colis connu par e-mail (Leboncoin ; eBay jamais, 2 janv.) — la capturée, la « peut-être déjà », la « à confirmer » et la partie n’y sont pas', JSON.stringify(w && w.parEmail));
     const txW = w ? w.total : null;
     posees(); pannes.add('vente_email_');
     const w2 = lireW(await widget());
-    dit(w2 && w2.parEmail === null && w2.total === txW - 2, 'widget : e-mails des autres sites illisibles ⇒ rien ajouté (jamais un zéro inventé), le widget répond', JSON.stringify(w2 && { p: w2.parEmail, t: w2.total, avant: txW }));
+    dit(w2 && w2.parEmail === null && w2.total === txW - 1, 'widget : e-mails des autres sites illisibles ⇒ rien ajouté (jamais un zéro inventé), le widget répond', JSON.stringify(w2 && { p: w2.parEmail, t: w2.total, avant: txW }));
     posees();
     const dC = await contexteVendeur.run({ owner: A }, () => SR._banc.lireDonneesColis());
     const tC = SR._banc.txsAExpedier(dC);
     const dB = await contexteVendeur.run({ owner: A }, () => SR._banc.lireDonneesBilan());
     const tB = SR._banc.txsAExpedier(dB);
-    dit(tC && tC.email && tC.email.total === 2 && tB && tB.email && tB.email.total === 2, 'rappels du matin / du soir et bilan : les mêmes 2 colis e-mail que le widget', JSON.stringify({ c: tC && tC.email, b: tB && tB.email }));
+    dit(tC && tC.email && tC.email.total === 1 && tB && tB.email && tB.email.total === 1, 'rappels du matin / du soir et bilan : le même colis e-mail que le widget', JSON.stringify({ c: tC && tC.email, b: tB && tB.email }));
     const nC = SR._banc.colisAExpedier(dC);
-    dit(Number.isInteger(nC) && nC === tC.vinted.size + (tC.ebay ? tC.ebay.total : 0) + (tC.leboncoin ? tC.leboncoin.total : 0) + (tC.vestiaire ? tC.vestiaire.total : 0) + 2, 'rappels : le nombre « à envoyer » les compte (+2)', JSON.stringify({ nC }));
+    dit(Number.isInteger(nC) && nC === tC.vinted.size + (tC.ebay ? tC.ebay.total : 0) + (tC.leboncoin ? tC.leboncoin.total : 0) + (tC.vestiaire ? tC.vestiaire.total : 0) + 1, 'rappels : le nombre « à envoyer » le compte (+1)', JSON.stringify({ nC }));
     const refs = (dB.ventesEmailVendu || []).map((x) => x.ref).sort();
-    dit(JSON.stringify(refs) === JSON.stringify(['12-11111-11111', '12-34567-89012', '2600123456']) && dB.ventesEmailVendu.every((x) => x.source === 'email'), 'bilan : VENDU reçoit les 3 ventes sûres (partie comprise) — jamais la capturée ni la « peut-être déjà » ni la « à confirmer »', JSON.stringify(refs));
+    dit(JSON.stringify(refs) === JSON.stringify(['2600123456']) && dB.ventesEmailVendu.every((x) => x.source === 'email'), 'bilan : VENDU reçoit la vente sûre Leboncoin, jamais un e-mail eBay — jamais la capturée ni la « peut-être déjà » ni la « à confirmer »', JSON.stringify(refs));
   });
 
   console.log(ko ? `\n❌ ${ko} contrôle(s) rouge(s).` : '\n✅ Widget, rappels et bilan comptent les ventes vues par e-mail dont le bordereau est là — le nombre de Ma journée.');

@@ -1,4 +1,4 @@
-// ── src/GuideVentesEmail.jsx — « Recevoir tes ventes Vestiaire, Leboncoin et eBay par e-mail » (10 déc.) ─────────────────
+// ── src/GuideVentesEmail.jsx — « Recevoir tes ventes Vestiaire et Leboncoin par e-mail » (eBay : connexion directe, 2 janv.) (10 déc.) ─────────────────
 // Julien : « je veux déjà que tu puisses lire le mail de la vente » — encore faut-il que l'e-mail ARRIVE : mesuré le 10 déc.,
 // aucun e-mail Vestiaire ni Leboncoin n'est jamais arrivé (la règle iCloud ne vise que « vinted »). Ce guide dit les gestes
 // exacts (iCloud, Gmail), en mots simples, avec SON adresse VRM à copier, et l'état de chaque site, PROUVÉ par ce que le serveur
@@ -17,7 +17,7 @@ import { LogoSite } from './natif/LogoSite.jsx';
 import { useAdresseVrm, Copier } from './RelierMaBoite.jsx';
 import { lireTout, sbAuth } from './App.jsx';
 import './natif/ventes-lisibles.css';   // .n-vem-logo et .n-gve-* (le guide s'ouvre aussi hors de Ventes)
-import { NOM_SITE, SITES_EMAIL } from '../api/_lib/ventes-email-sites.js';
+import { NOM_SITE, SITES_VENTE_PAR_EMAIL } from '../api/_lib/ventes-email-sites.js';
 
 import { etatSitesEmail, MOT_REGLE, FILTRE_GMAIL, CLE_PROPOSE } from './guideVentesEmailEtat.js';
 export { etatSitesEmail, MOT_REGLE, FILTRE_GMAIL, CLE_PROPOSE };
@@ -43,12 +43,12 @@ export function GuideVentesEmail({ onFermer, ouverte = true, onAdresseVrm = null
   const adresse = d && d.pret ? String(d.adresse || '') : '';
   const [boite, setBoite] = React.useState('icloud');
   const etapes = boite === 'icloud'
-    ? [tr('gve.icloud.1'), tr('gve.icloud.2', { mot: MOT_REGLE.vestiaire }), tr('gve.icloud.3', { mot1: MOT_REGLE.leboncoin, mot2: MOT_REGLE.ebay })]
+    ? [tr('gve.icloud.1'), tr('gve.icloud.2', { mot: MOT_REGLE.vestiaire }), tr('gve.icloud.3', { mot1: MOT_REGLE.leboncoin })]
     : [tr('gve.gmail.1'), tr('gve.gmail.2'), tr('gve.gmail.3')];
   return (
     <Feuille ouverte={ouverte} onFermer={onFermer} titre={tr('gve.titre')} detente="pleine" attrs={{ 'data-guide-ventes-email': '' }}>
       <ListeGroupee titre={tr('gve.etat')} attrs={{ 'data-gve-etat': '' }}>
-        {SITES_EMAIL.map((s) => (
+        {SITES_VENTE_PAR_EMAIL.map((s) => (
           <LigneListe key={s} image={<span className="n-vem-logo"><LogoSite site={s} taille={22} nom={NOM_SITE[s]}/></span>} titre={NOM_SITE[s]}
             sous={texteEtat(s, etat === undefined ? undefined : etat[s])} valeur={etat && etat[s] > 0 ? '✓' : null}
             attrs={{ 'data-gve-site': s, 'data-gve-recu': etat === undefined ? 'lecture' : etat[s] === null ? 'pas-su' : etat[s] > 0 ? 'oui' : 'non' }}/>
@@ -86,7 +86,7 @@ export function ProposerGuideVentesEmail({ site }) {
   const etat = useEtatSitesEmail();
   const [vu, setVu] = React.useState(() => !!lirePropose()[site]);
   const [ouverte, setOuverte] = React.useState(false);
-  if (!SITES_EMAIL.includes(site)) return null;
+  if (!SITES_VENTE_PAR_EMAIL.includes(site)) return null;
   const montrer = !vu && etat && etat[site] === 0;
   return (
     <>

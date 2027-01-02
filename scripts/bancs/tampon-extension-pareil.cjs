@@ -8,7 +8,7 @@
 //   · APP : le VRAI code de l'app, empaqueté depuis src/ (src/ecrans/Impression.js `composerBordereaux` — le lot de l'app,
 //     composerLot ; src/App.jsx `tamponPourPage` + `tamponnerBordereau` + `posePrefsImpression` — le retour, preparerRetourPdf),
 //     la mémoire posée dans localStorage, l'offre publiée par `publierAbonnement`, pdf.js 3.11.174 (celui que l'app charge) ;
-//   · EXTENSION : les fichiers que le fond injecte dans l'onglet (`FICHIERS_PDF`, background.js), dans leur ordre, puis
+//   · EXTENSION : les fichiers que charge la page d'impression (imprimer.html), dans leur ordre, puis
 //     `__vrmAssemblerPdf(liste, { contexte })` comme le panneau (vrm-badge.js `unSeulPdf`).
 // Chaque page des deux PDF est rendue par le même pdf.js et comparée PIXEL POUR PIXEL (0 pixel différent exigé), le texte
 // aussi. Cas : A4 de chaque transporteur, étiquettes 10×15 (posées sur A4), offre lue Pro 19,99 € / Elite 24,99 € /
@@ -29,10 +29,10 @@ let ok = 0, ko = 0;
 const limite = (p, ms, quoi) => Promise.race([p, new Promise((_, ko) => setTimeout(() => ko(new Error(quoi + ' : pas de réponse en ' + ms / 1000 + ' s')), ms))]);
 const dit = (c, m, d) => { if (c) ok++; else ko++; console.log((c ? '  ✅ ' : '  ❌ ') + m + (d ? ' — ' + d : '')); };
 
-// Les fichiers que le fond injecte (lus dans background.js : la liste réelle, pas une copie).
+// Les fichiers de la page d'impression (lus dans imprimer.html : la liste réelle, pas une copie).
 const BG = fs.readFileSync(path.join(EXT, 'background.js'), 'utf8');
-const mF = /const FICHIERS_PDF = (\[[^\]]*\])/.exec(BG);
-const FICHIERS = mF ? JSON.parse(mF[1].replace(/'/g, '"')) : [];
+const PAGE_IMPR = path.join(EXT, 'imprimer.html'), mF = /const FICHIERS_PDF = (\[[^\]]*\])/.exec(BG);   // l'extension d'avant les injectait
+const FICHIERS = fs.existsSync(PAGE_IMPR) ? [...fs.readFileSync(PAGE_IMPR, 'utf8').matchAll(/<script src="([^"]*(?:pdf|tampon)[^"]*)">/g)].map((m) => m[1]) : mF ? JSON.parse(mF[1].replace(/'/g, '"')) : [];
 // pdf.js de l'app (App.jsx `PDFJS_V`), servi depuis la copie de l'extension (même version, vérifiée par le recopieur), sinon npm.
 const APPJSX = fs.readFileSync(path.join(RACINE, 'src', 'App.jsx'), 'utf8');
 const PDFJS_V = (/const PDFJS_V = '([^']+)'/.exec(APPJSX) || [])[1] || '';
@@ -67,7 +67,7 @@ const PRO = { ok: true, plan: 'pro' }, ELITE = { ok: true, plan: 'illimite' }, E
 
 (async () => {
   console.log('Banc tampon-extension-pareil');
-  dit(FICHIERS.length >= 2 && FICHIERS.every((f) => fs.existsSync(path.join(EXT, f))), 'les fichiers que le fond injecte existent', FICHIERS.join(', '));
+  dit(FICHIERS.length >= 2 && FICHIERS.every((f) => fs.existsSync(path.join(EXT, f))), 'les fichiers de la page d’impression existent', FICHIERS.join(', '));
   const { fabriquer, fabriquerFormats } = require('./_bordereaux-inventes.cjs');
   const A = await fabriquer(), F = await fabriquerFormats();
   const b64 = (o) => Buffer.from(o).toString('base64');

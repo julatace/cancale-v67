@@ -124,7 +124,7 @@ const J = 864e5;
     if (nM) {
       await appui('[data-ge-graphe="marque"] .ge-ag'); await w(350);
       const marques = await R(() => [...document.getElementById('vrm-badge').shadowRoot.querySelectorAll('[data-ge-scene] [data-ge-marque]')].map((e) => e.getAttribute('data-ge-marque')));
-      ok(marques.length >= 2, `${vue} : la carte Marques en grand liste des marques à choisir`, marques);
+      ok(marques.length >= 1, `${vue} : la carte Marques en grand liste les marques de la période (une seule en début d’année)`, marques);
       if (marques.length) {
         const m = marques[0]; await appui(`[data-ge-scene] [data-ge-marque="${m.replace(/"/g, '\\"')}"]`); await w(350);
         const f = await R(() => { const e = document.getElementById('vrm-badge').shadowRoot.querySelector('[data-ge-fiche-marque]'); return e ? { m: e.getAttribute('data-ge-fiche-marque'), n: e.getAttribute('data-ge-n'), c: e.getAttribute('data-ge-c'), k: e.getAttribute('data-ge-k'), t: e.innerText.replace(/\s+/g, ' ') } : null; });

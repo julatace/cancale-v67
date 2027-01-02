@@ -109,7 +109,6 @@ export default {
   "rac.prop.pqEnLigne": "VRM ne lit cette conversation que si tu touches « Rédiger avec l’IA » (une réponse de ton forfait).",
   "rac.sujet.coupe": "la coupe",
   "rac.sujet.pointure": "la pointure",
-  "rac.prop.rolePasSu": "Pas sûr que ce soit ta vente : à toi.",
   "rac.prop.etatSansMsg": "Offre partie, message pas parti",
   "rac.prop.etatAttente": "Offre encore en file",
   "rac.prop.etatAVerifier": "Offre peut-être partie : vérifie sur Vinted avant de recommencer",

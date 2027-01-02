@@ -11,7 +11,7 @@ const aH = (t, m) => { if (!(Number(t) > 0)) return ''; const d = new Date(Numbe
   return tr('favav.a_hj', { j: new Intl.DateTimeFormat(localeCourante(), Math.abs(m - d) < 6 * 864e5 ? { weekday: 'long' } : { day: 'numeric', month: 'short' }).format(d), h: h(t) }); };
 const dans = (ms) => { const s = Math.max(1, Math.round(ms / 1000)); if (s < 60) return s + ' s'; const m = Math.round(s / 60); return m < 60 ? m + ' min' : Math.floor(m / 60) + ' h ' + String(m % 60).padStart(2, '0'); };
 const mot = (k, v) => tr('favav.' + k, v);   // une clé choisie par un code fermé (raison, arrêt)
-const VERDICTS = { oui_h: 'favav.v_oui_h', oui_0: 'favav.v_oui_0', tri: 'favav.tri', occupe: 'favav.occupe', veille: 'favav.v_veille', non: 'favav.v_non' };
+const VERDICTS = { oui_h: 'favav.v_oui_h', oui_0: 'favav.v_oui_0', tri: 'favav.tri', occupe: 'favav.occupe', veille: 'favav.v_veille', non: 'favav.v_non', apres_repub: 'favav.apres_repub' };
 const SEULS = ['vinted', 'heure', 'jour', 'horaires', 'reseau', 'serveur', 'attente'];
 function motsArret(a, m) {
   const c = a.code, quand = c === 'endormi' ? (a.depuis ? h(a.depuis) : '') : aH(a.depuis, m);
@@ -24,7 +24,7 @@ export function resumeAvance(a, maintenant) {
   const m = Math.max(Number(maintenant) || 0, Date.now());
   if (a.etat === 'arret' || a.etat === 'passu') return { texte: motsArret(a, m).t, geste: a.geste === 'reprendre' ? (f) => f : a.geste === 'reprendre_tout' ? () => () => reprendreTout(a.depuis) : null };
   const at = a.prochain && a.prochain.at > m ? a.prochain.at : 0;
-  return { texte: a.prochain ? (at ? tr('vfi.auto.part', { quand: aH(at, m) }) : tr('vfi.auto.maintenant')) : tr(a.code === 'tri' ? 'vfi.auto.tri' : a.code === 'occupe' ? 'vfi.auto.occupe' : 'vfi.auto.veille'), geste: null };
+  return { texte: a.prochain ? (at ? tr('vfi.auto.part', { quand: aH(at, m) }) : tr('vfi.auto.maintenant')) : tr(a.code === 'tri' ? 'vfi.auto.tri' : a.code === 'apres_repub' ? 'favav.apres_repub' : a.code === 'occupe' ? 'vfi.auto.occupe' : 'vfi.auto.veille'), geste: null };
 }
 // (1er janv. 2027) `tuiles` : dans la carte « Envoi automatique » (EnvoiAuto.jsx), ses cinq nombres prennent la place des trois d'ici ; le nom
 // est déjà dit par la carte, et les écartés se comptent sur la ligne qui les explique.
@@ -36,7 +36,7 @@ export default function AvanceFavoris({ avance: a, maintenant, onReprendre, tuil
   if (!a) return null;
   const m = Math.max(Number(maintenant) || 0, Date.now()), p = a.etat !== 'arret' && a.prochain ? a.prochain : null, x = p || a.etat === 'marche' ? null : motsArret(a, m);
   // La réponse : oui (un message est prévu, avec son heure), le tri en cours, rien de nouveau, ton envoi d'abord, ou non (la raison suit).
-  const verdict = p ? (at > m ? 'oui_h' : 'oui_0') : a.etat === 'marche' ? (a.code === 'tri' ? 'tri' : a.code === 'occupe' ? 'occupe' : 'veille') : 'non';
+  const verdict = p ? (at > m ? 'oui_h' : 'oui_0') : a.etat === 'marche' ? (a.code === 'tri' ? 'tri' : a.code === 'occupe' || a.code === 'apres_repub' ? a.code : 'veille') : 'non';
   const geste = a.geste === 'reprendre' ? onReprendre : a.geste === 'reprendre_tout' ? () => reprendreTout(a.depuis) : null;
   const toucher = async () => { if (vol || !geste) return; setVol(true); try { await geste(); } finally { setVol(false); } };
   return (

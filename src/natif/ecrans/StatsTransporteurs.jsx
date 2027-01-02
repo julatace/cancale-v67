@@ -164,18 +164,25 @@ export default function StatsTransporteurs({ T = null, etats = {}, NR = null, f 
   const site = etats.site || 'toutes';
   const presents = SITES_ORDRE.filter((k) => (T && T.ventes && T.ventes.sites.includes(k)) || (T && T.achats && T.achats.sites.includes(k)) || k === site);
   const pasLus = etats.pasLus || {};
+  // (2 janv., Julien : « pour les transporteurs, c'est soit ce qu'on a reçu, soit ce qu'on a expédié ») UN sens à la fois, SON dernier choix gardé.
+  const [sens, setSens] = React.useState(() => { try { return localStorage.getItem('vrm_pt_sens') === 'achats' ? 'achats' : 'ventes'; } catch (_) { return 'ventes'; } });
+  const choisir = (v) => { setSens(v); try { localStorage.setItem('vrm_pt_sens', v); } catch (_) { /* rien */ } };
   return (
     <>
+      <Colonne pleine><div className="n-pt-sens" data-pt-sens={sens} style={{ margin: '0 var(--n-marge)' }}>
+        <Segmente libelle={tr('v2.pt.sens')} valeur={sens} onChange={choisir} options={[{ cle: 'ventes', libelle: tr('v2.pt.sens.ventes'), n: T && T.ventes ? T.ventes.total : undefined }, { cle: 'achats', libelle: tr('v2.pt.sens.achats'), n: T && T.achats ? T.achats.total : undefined }]}/>
+      </div></Colonne>
       {ordinateur && etats.setSite && presents.length > 1 ? (
         <Colonne pleine><div className="n-pt-filtre" data-pt-filtre={site}>
           <Segmente libelle={tr('v2.pt.site')} valeur={site} onChange={etats.setSite} options={[{ cle: 'toutes', libelle: tr('v2.pt.site.toutes') }, ...presents.map((k) => ({ cle: k, libelle: tr('v2.pt.site.' + k) }))]}/>
         </div></Colonne>
       ) : null}
-      <Partie sens="ventes" P={T ? T.ventes : null} etat={etats.ventes || 'encours'} pasLus={site === 'toutes' ? (pasLus.ventes || []) : (pasLus.ventes || []).filter((k) => k === site)}/>
+      {sens === 'ventes' ? <Partie sens="ventes" P={T ? T.ventes : null} etat={etats.ventes || 'encours'} pasLus={site === 'toutes' ? (pasLus.ventes || []) : (pasLus.ventes || []).filter((k) => k === site)}/> : <>
       <Partie sens="achats" P={T ? T.achats : null} etat={etats.achats || 'encours'} pasLus={site === 'toutes' ? (pasLus.achats || []) : (pasLus.achats || []).filter((k) => k === site)}/>
       <NonRetires NR={NR} etat={etats.nonRetires || 'encours'} f={f}/>
       {/* (1er déc., achats-suivi-complet) Points relais : la même section qu'Achats → Points relais (src/statsPointsRelais.js). */}
       <Colonne pleine><PointsRelais lignes={PR} depuisStats/></Colonne>
+      </>}
       <Colonne pleine><p className="n-pt-note" data-pt-note="">{tr('v2.pt.note2')}</p></Colonne>
     </>
   );

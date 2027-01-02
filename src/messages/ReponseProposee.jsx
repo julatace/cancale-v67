@@ -83,9 +83,7 @@ export default function ReponseProposee({ conv, uid = '', messages = [], article
     window.addEventListener('vrm:agir-reponse-faite', f);
     return () => window.removeEventListener('vrm:agir-reponse-faite', f);
   }, [conv, owner, save, load]);
-  // (29 déc., revue messages n° 0) <ra-role-regle> : pas su si la conversation est SA vente ⇒ aucune réponse, et c'est DIT.
-  if (role === 'pas_su' && der && der.deMoi === false) return (
-    <div className="n-rac-prop" data-rac-prop="role" role="status"><span className="n-rac-prop-titre">{tr('rac.prop.titre')}</span><span className="n-rac-prop-sous">{tr('rac.prop.rolePasSu')}</span></div>);
+  // (2 janv., capture de Julien : « on ne comprend rien ») pas su si c'est SA vente ⇒ rien : ni proposition, ni encart qui le dit.
   if (res === null || cache || !der || der.deMoi !== false) return null;
   // (29 déc., revue messages) rien tant que la proposition se calcule : l'encart n'apparaît plus pour disparaître ou changer de taille
   //    (la conversation et le champ ne sautent plus) ; il s'insère une fois, quand il y a quelque chose à proposer.

@@ -11,6 +11,7 @@
 //   K  les écrans gardés (src/ecransGardes.jsx) ne sont plus remontés par la publication « À trancher » que
 //      chaque écran réécrit en passant (`vrm_a_trancher` parmi les clés neutres) — et son seul lecteur l'écoute
 //      en direct (`useATrancher` : `vrm:save`), sinon un écran gardé la montrerait périmée.
+//   R  (2 janv. 2027) un écran gardé, prêt, revient d'un bloc (sans transition ni filet de 1,5 s), ses mots relevés en un seul parcours.
 // `--prouve` : chaque mutation affaiblit une règle ; l'audit doit devenir ROUGE.
 'use strict';
 const fs = require('fs'), path = require('path'), os = require('os');
@@ -21,8 +22,13 @@ const R = process.env.AUDIT_RACINE || path.join(__dirname, '..');
 const MUTS = {
   'anneau-reinsere': ['src/design/ondulation.js', 'if (anneau && anneau.isConnected) return anneau;', ''],
   'mise-en-page-forcee': ['src/design/ondulation.js', "    clearTimeout(main.__sbEntree);\n", "    clearTimeout(main.__sbEntree); void main.offsetWidth;\n"],
-  'a-trancher-perime': ['src/ecransGardes.jsx', ", 'vrm_reprise_ecrans', 'vrm_a_trancher'];", ", 'vrm_reprise_ecrans'];"],
-  'lecteur-fige': ['src/App.jsx', "if (k === CLE_A_TRANCHER) setPubs(lirePubs());", "if (false) setPubs(lirePubs());"],
+  'a-trancher-perime': ['src/ecransGardes.jsx', ", 'vrm_reprise_ecrans', 'vrm_a_trancher', ", ", 'vrm_reprise_ecrans', "],
+  'conseil-perime': ['src/ecransGardes.jsx', "'vrm_a_trancher', 'vrm_robot_conseil_jour'];", "'vrm_a_trancher'];"],
+  'garde-en-transition': ['src/App.jsx', 'if (ecranPretARevenir(tab)) faire(); else React.startTransition(faire);', 'React.startTransition(faire);'],
+  'garde-en-transition-barre': ['src/App.jsx', 'if(ecranPretARevenir(id)) setTab(id); else demarrer(', 'demarrer('],
+  'perime-d-un-bloc': ['src/ecransGardes.jsx', 'return !!p && p.gen === remontage && ', 'return !!p && '],
+  'un-parcours-par-drapeau': ['src/drapeauxRacine.js', 'const mots = motsPortes(n);', 'n.querySelector(UNION); const mots = motsPortes(n);'],
+  'lecteur-fige': ['src/App.jsx', 'ecouterSauvegarde(CLE_A_TRANCHER, maj)', "ecouterSauvegarde('rien', maj)"],
   'en-vol-oublie': ['src/lectureEnVol.js', '  enVol.set(k, p);\n', ''],
   'en-vol-garde': ['src/lectureEnVol.js', 'const fin = () => { if (enVol.get(k) === p) enVol.delete(k); };', 'const fin = () => {};'],
   'reserves-en-direct': ['src/App.jsx', "        lireEnVol('panel_num_reserves', () => lireBaseRelue(`${SUPABASE_URL}/rest/v1/app_data?id=eq.panel_num_reserves&select=data`)),", '        lireBaseRelue(`${SUPABASE_URL}/rest/v1/app_data?id=eq.panel_num_reserves&select=data`),'],
@@ -34,7 +40,7 @@ if (process.argv.includes('--prouve')) {
   let n = 0;
   for (const k of Object.keys(MUTS)) {
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'onglets-mut-'));
-    for (const f of ['src/design/ondulation.js', 'src/ecransGardes.jsx', 'src/App.jsx', 'src/SanteDonnees.jsx', 'src/aTrancher.js', 'src/lectureEnVol.js']) { fs.mkdirSync(path.dirname(path.join(dir, f)), { recursive: true }); if (fs.existsSync(path.join(R, f))) fs.copyFileSync(path.join(R, f), path.join(dir, f)); }
+    for (const f of ['src/design/ondulation.js', 'src/ecransGardes.jsx', 'src/App.jsx', 'src/SanteDonnees.jsx', 'src/aTrancher.js', 'src/lectureEnVol.js', 'src/drapeauxRacine.js', 'src/robot/conseils/memoireJour.js', 'src/conseils/LigneConseil.jsx']) { fs.mkdirSync(path.dirname(path.join(dir, f)), { recursive: true }); if (fs.existsSync(path.join(R, f))) fs.copyFileSync(path.join(R, f), path.join(dir, f)); }
     const [f, t] = muter(k); fs.writeFileSync(path.join(dir, f), t);
     let code = 0; try { execFileSync(process.execPath, [__filename], { stdio: 'pipe', env: { ...process.env, AUDIT_RACINE: dir } }); } catch (e) { code = e.status; }
     console.log(`${code === 1 ? '✅' : '❌'} mutation « ${k} » ⇒ ${code === 1 ? 'ROUGE' : 'pas attrapée (' + code + ')'}`); if (code === 1) n++;
@@ -108,6 +114,22 @@ const sansCommentaires = (t) => t.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[
   const pas = (p) => { for (const f of fs.readdirSync(p, { withFileTypes: true })) { const q = path.join(p, f.name); if (f.isDirectory()) pas(q); else if (/\.(jsx?|mjs)$/.test(f.name) && !/aTrancher\.js$|App\.jsx$|ecransGardes\.jsx$/.test(f.name)) { const t = sansCommentaires(fs.readFileSync(q, 'utf8')); if (/lirePublications|vrm_a_trancher/.test(t)) { lecteursAilleurs.push(path.relative(R, q)); if (!((/addEventListener\('vrm:save'/.test(t) && /k === CLE_A_TRANCHER/.test(t)) || ecouteParCle(t))) figes.push(path.relative(R, q)); } } } };
   try { pas(path.join(R, 'src')); } catch (_) {}
   dit(!figes.length, 'K3 tout autre lecteur l’écoute aussi en direct (un lecteur figé la montrerait périmée)', (lecteursAilleurs.join(', ') || 'aucun') + (figes.length ? ' — figés : ' + figes.join(', ') : ''));
+  // ── R : un écran gardé revient d'un bloc (2 janv. 2027) ──
+  console.log('R — un écran gardé revient tout de suite');
+  dit(neutres.includes('vrm_robot_conseil_jour') && /abonnes\.forEach\(/.test(lire('src/robot/conseils/memoireJour.js') || ''), 'R1 la mémoire du conseil du jour, écrite seule, ne fait remonter aucun écran gardé ; ses lecteurs sont abonnés en direct');
+  const iP = gs.indexOf('export function ecranPretARevenir('); const corpsP = iP >= 0 ? gs.slice(iP, gs.indexOf('\n}', iP) + 2).replace('export ', '') : '';
+  let pretOk = false, detailP = 'fonction absente';
+  if (corpsP) {
+    const PRETS = new Map(), t = Date.now(), H = 3600e3;
+    const f = new Function('PRETS', 'remontage', 'AGE_MAX_GARDE_MS', 'memeJour', corpsP + '; return ecranPretARevenir;')(PRETS, 4, 2 * H, (x, y) => Math.abs(x - y) < 20 * H);
+    PRETS.set('ventes', { gen: 4, quitte: t - 1000 }); PRETS.set('achats', { gen: 3, quitte: t - 1000 }); PRETS.set('messages', { gen: 4, quitte: t - 3 * H });
+    const r = ['ventes', 'achats', 'messages', 'compta'].map(f); detailP = r.join(' · '); pretOk = r.join() === 'true,false,false,false';
+  }
+  dit(pretOk, 'R2 prêt = gardé, rien de changé depuis, pas trop vieux ; périmé, trop vieux ou jamais vu : non', detailP);
+  dit(/if \(ecranPretARevenir\(tab\)\) faire\(\); else React\.startTransition\(faire\);/.test(a) && /if\(ecranPretARevenir\(id\)\) setTab\(id\); else demarrer\(/.test(a), 'R3 les deux barres le demandent sans transition (la transition attendait le filet de 1,5 s)');
+  // R4 : la forme seulement ; que chaque drapeau dise vrai est jugé dans le navigateur par le banc drapeaux-justes.
+  const dr = sansCommentaires(lire('src/drapeauxRacine.js') || ''); const boucle = (dr.match(/for \(const n of noeuds\) \{[^\n]*/) || [''])[0];
+  dit((boucle.match(/motsPortes\(n\)/g) || []).length === 1 && !/querySelector|matches\(/.test(boucle) && /PAR_MOT\.get\(k\)/.test(boucle), 'R4 les mots d’un écran qui revient sont relevés en un seul parcours, pas un par drapeau');
   // ── L : une lecture en vol par ligne (`panel_num_reserves` lue 5 fois à l'ouverture d'Achats) ──
   console.log('L — une lecture en vol par ligne');
   const srcL = lire('src/lectureEnVol.js');

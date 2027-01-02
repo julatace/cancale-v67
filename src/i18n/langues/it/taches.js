@@ -30,6 +30,7 @@ export default {
   "taches.n_articles": "{n} articoli",
   "taches.n_articles_1": "1 articolo",
   "taches.reprendre": "Riprendi",
+  "taches.fav_sans_raison": "questo messaggio non è partito, i prossimi continuano",
   "taches.titre_echec": "Da controllare",
   "taches.voir": "Apri su Vinted",
   "taches.ko": "Non è cambiato nulla. Riprova.",

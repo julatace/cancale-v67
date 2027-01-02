@@ -267,6 +267,7 @@
   "src/propositionsSites.js": 5,
   "src/publier/agent.js": 1,
   "src/publier/categoriePropose.js": 3,
+  "src/publier/categorieSeule.js": 2,
   "src/publier/listes.js": 2,
   "src/publier/tables.js": 6,
   "src/publierAilleurs.js": 10,

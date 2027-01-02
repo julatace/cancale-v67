@@ -3,6 +3,7 @@
 // `useTelephoneV4()` : vrai au téléphone (≤ 759 px, la même limite que src/natif/v4.css) — l'écran y montre SEULEMENT ce que la
 // maquette montre ; le reste d'hier passe dans la feuille du « ⋯ » (rien n'est perdu). À l'ordinateur, rien ne change.
 import React from 'react';
+import { zoneAuDessusDuClavier, suivreClavier } from '../clavierVisible.js';
 import { MQ_TELEPHONE } from '../coque.js';   // (17 déc., tablette) LA règle de coque, src/coque.js
 // (10 déc., budget de vitesse) La feuille de la liste (src/natif/v4-messages.css) n'est plus importée ici (ce module part au
 // démarrage, par Agir et Comptabilité) : l'écran FilsTous, chargé à la demande, l'importe et elle arrive AVEC lui. Celle d'une
@@ -21,11 +22,11 @@ let vvMontees = 0, vvArret = null;
 function suivreZoneVisible() {
   vvMontees += 1;
   if (vvMontees > 1 || typeof window === 'undefined') return;
-  const vv = window.visualViewport; if (!vv) return;
+  // (2 janv.) SEULEMENT tant que le clavier est là (src/clavierVisible.js) ; sinon la conversation prend tout l'écran (100dvh).
   const racine = document.documentElement;
-  const poser = () => { racine.style.setProperty('--vrm-vv-h', Math.round(vv.height) + 'px'); racine.style.setProperty('--vrm-vv-y', Math.max(0, Math.round(vv.offsetTop)) + 'px'); };
-  poser(); vv.addEventListener('resize', poser); vv.addEventListener('scroll', poser);
-  vvArret = () => { vv.removeEventListener('resize', poser); vv.removeEventListener('scroll', poser); racine.style.removeProperty('--vrm-vv-h'); racine.style.removeProperty('--vrm-vv-y'); };
+  const oter = () => { racine.style.removeProperty('--vrm-vv-h'); racine.style.removeProperty('--vrm-vv-y'); };
+  const arreter = suivreClavier(() => { const z = zoneAuDessusDuClavier(); if (!z) { oter(); return; } racine.style.setProperty('--vrm-vv-h', z.h + 'px'); racine.style.setProperty('--vrm-vv-y', z.y + 'px'); });
+  vvArret = () => { arreter(); oter(); };
 }
 function lacherZoneVisible() { vvMontees = Math.max(0, vvMontees - 1); if (!vvMontees && vvArret) { vvArret(); vvArret = null; } }
 export function AvecCssConversationV4({ children }) {

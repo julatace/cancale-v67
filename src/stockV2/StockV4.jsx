@@ -330,6 +330,11 @@ function Ranger({ s, file, lettres, fermer, publierTitre }) {
 
 // ── L'ÉCRAN ─────────────────────────────────────────────────────────────────────────────────────────────────────────────
 // `ranger` : les clés « à ranger » (figées à l'ouverture de Ranger) ; `ouvrirFiche(cle)` : LA fiche de la paire.
+// (2 janv., chargement stable) « En ligne » était-il sous « Articles » la dernière fois, sur cet appareil ? (jamais vu : oui)
+const CLE_EN_LIGNE_VU = 'vrm_stock_en_ligne_vu';
+const enLigneVuAvant = () => { try { return localStorage.getItem(CLE_EN_LIGNE_VU) !== '0'; } catch (_) { return true; } };
+function NoterEnLigne({ vu }) { React.useEffect(() => { try { localStorage.setItem(CLE_EN_LIGNE_VU, vu ? '1' : '0'); } catch (_) { /* rien */ } }, [vu]); return null; }
+
 export default function StockV4({ s, aRangerCles, nAffiche, ouvrirFiche, ouvrirPlus, vueDemandee = null, tailles = [], ouvrirTaille = null, regler = null }) {
   const [vue, setVue] = React.useState(null);            // null = vue d'ensemble · { m: id } = un meuble ouvert · { ranger: [...] }
   const [choisie, setChoisie] = React.useState(null);    // la case touchée du meuble ouvert
@@ -469,6 +474,10 @@ export default function StockV4({ s, aRangerCles, nAffiche, ouvrirFiche, ouvrirP
   const nTotal = nAffiche == null ? null : Math.max(nAffiche, s.lignes.length);
   const nEnLigne = nAffiche == null ? null : compterStatuts(s.lignes).enligne;   // (27 déc., chiffres) le nombre de l'ordinateur : un article vendu, à envoyer, n'est plus « en ligne »
   const memeNombre = !lit && !litVentes && !arPasSu && !(ar && ar.auMoins) && nTotal != null && nTotal > 0 && nTotal === aRangerCles.length;
+  // (2 janv., chargement stable) « En ligne » n'arrivait qu'après les ventes et la légende montait de 80 px : sa case est là dès la lecture, vide,
+  // sauf si elle n'y était pas la dernière fois sur cet appareil.
+  const enLigneMontre = !lit && nAffiche != null && nAffiche !== nTotal;
+  const enLigneAttendu = (lit || litVentes) && enLigneVuAvant();
   // (31 déc., revue, constat 15) « À ranger 103 » à côté de « 15 places libres » : VRM fait la soustraction et propose le geste. Seulement quand
   // les deux nombres sont SUS (jamais sur un « au moins » ni pendant une lecture).
   const libresTotal = lit ? null : s.meubles.reduce((t, m) => { const p = placesMeuble(s, m); return t + Math.max(0, p.t - p.n); }, 0);
@@ -488,8 +497,10 @@ export default function StockV4({ s, aRangerCles, nAffiche, ouvrirFiche, ouvrirP
           <h2 className="ro-c-nom">{s.mots.Noms}</h2>
           <p className="ro-val" data-v4st-paires={memeNombre || nTotal != null ? String(nTotal) : ''} data-v4st-a-ranger={memeNombre ? arAttr : undefined}>{lit ? <span className="n-v4-os n-v4-os-case" aria-hidden="true"/> : nTotal == null ? '—' : nombre(nTotal)}</p>
           {!lit && !memeNombre && nTotal > 0 && !arPasSu && !litVentes ? <span className="ro-pile" aria-hidden="true"><i data-ton="enligne" style={{ width: (Math.max(0, nTotal - aRangerCles.length) / nTotal * 100).toFixed(2) + '%' }}/>{aRangerCles.length ? <i style={{ width: (Math.min(nTotal, aRangerCles.length) / nTotal * 100).toFixed(2) + '%' }}/> : null}</span> : null}
+          {lit || litVentes ? null : <NoterEnLigne vu={enLigneMontre}/>}
           <div className="ro-legende">
-            {!lit && nAffiche != null && nAffiche !== nTotal ? <span className="ro-leg" data-v4st-en-ligne={String(nEnLigne)}><i data-ton="enligne" aria-hidden="true"/><span>{tr('et.statut.enligne')}</span><b>{nombre(nEnLigne)}</b></span> : null}
+            {!lit && nAffiche != null && nAffiche !== nTotal ? <span className="ro-leg" data-v4st-en-ligne={String(nEnLigne)}><i data-ton="enligne" aria-hidden="true"/><span>{tr('et.statut.enligne')}</span><b>{nombre(nEnLigne)}</b></span>
+              : enLigneAttendu ? <span className="ro-leg" aria-hidden="true" data-v4st-en-ligne-place=""><i data-ton="enligne"/><span>{tr('et.statut.enligne')}</span><b>{'\u00a0'}</b></span> : null}
             {memeNombre ? <button type="button" className="ro-leg" onClick={lancerRanger} data-v4-case="paires"><i aria-hidden="true"/><span>{tr('v4st.aucunRange')}</span><em className="v4st-aller">{tr('v4st.ranger')}</em></button>
               : <button type="button" className="ro-leg" onClick={aRangerCles.length ? lancerRanger : undefined} disabled={!aRangerCles.length} title={aRangerCles.length ? undefined : tr(lit || litVentes || arPasSu || (ar && ar.attente) ? 'v4st.aRangerPasSu' : 'v4st.aRangerRien')} data-v4-case="aranger" data-v4st-a-ranger={lit ? '' : arAttr}><i aria-hidden="true"/><span>{tr('v4st.aRanger')}</span><b>{lit || litVentes ? <span className="n-v4-os n-v4-os-case" aria-hidden="true"/> : arValeur == null ? '—' : arValeur}</b></button>}
           </div>

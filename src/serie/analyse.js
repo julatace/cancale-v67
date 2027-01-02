@@ -71,7 +71,13 @@ export async function analyserArticle({ couverture, photos = null, mode, fiches 
     const catIa = iaDe('categorie'), hab = val(pr.categorie);
     const catRegles = rr.categorie.length ? [rr.categorie[0]] : hab && (!catIa || AU.concordent('categorie', catIa, hab)) ? [hab] : [];
     const dc = AU.doubleLecture('categorie', { ia: catIa, regles: catRegles }); catProposees = dc.doute ? dc.propositions : [];
-    plan = AU.planAnnonce({ lectures: { categorie: { ia: catIa, regles: catRegles }, marque: { ia: iaDe('marque'), regles: rr.marque }, taille: { ia: iaDe('taille'), regles: rr.taille } }, defauts: etatMode === 'toujours' ? [] : defautsVus });   // « Toujours » : un repère, jamais une question
+    const pl0 = AU.planAnnonce({ lectures: { categorie: { ia: catIa, regles: catRegles }, marque: { ia: iaDe('marque'), regles: rr.marque }, taille: { ia: iaDe('taille'), regles: rr.taille } }, defauts: etatMode === 'toujours' ? [] : defautsVus });   // « Toujours » : un repère, jamais une question
+    plan = pl0;
+    // (2 janv. 2027, Julien : « ce n'est pas à moi de faire ça ») La catégorie n'est jamais une question : la feuille la plus proche, « à vérifier ».
+    const K = await import('../publier/categorieSeuleApp.js'); const S = await import('../publier/categorieSeule.js'); const vq = (k) => (props[k] ? String(props[k].valeur || '') : '');
+    const c1 = K.categorieSansQuestion({ plan: pl0, pose: props.categorie, dites: [catIa, ...catRegles, ...(rr.categorie || [])], feuilles: await K.feuillesPourChoisir(feuilles), passe: S.passeDesFiches(fiches),
+      article: { titre: vq('titre'), marque: vq('marque'), modele: vq('modele'), taille: vq('taille'), description: vq('description') } });
+    plan = c1.plan; if (c1.categorie) { props = { ...props, categorie: c1.categorie }; catProposees = []; }
   } catch (_) { plan = null; }
   const champs = {}, marques = {};
   for (const k of ORDRE_ANALYSE) {

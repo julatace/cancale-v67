@@ -135,7 +135,16 @@ function fnIaAppliquer(texte, reglage) {
   return { ok: true, texte: t };
 }
 // Le texte d'un message PAR DÉFAUT de VRM (le lot écrit par VRM, d'avant ou de maintenant) : seul celui-là est remplacé, jamais SES modèles.
+// (2 janv. 2027, Julien : « ça nous demande de choisir des questions, mais au final ça n'envoie pas ces questions-là ») LE LOT QU'IL VOIT = LE LOT
+//    QUI PART. Tant qu'il n'a rien changé, « Tes 30 messages » montrait les textes relus d'avant et l'envoi les remplaçait par les modèles
+//    naturels ci-dessus : la liste montrée EST maintenant ces modèles (français, son tu / vous), puis ils partent mot pour mot. SA copie, le lot
+//    d'une IA choisie et les séries des autres langues ne changent pas.
+function fnLotMontre(lot) {
+  if (!lot || lot.defaut !== true || (lot.langue && lot.langue !== 'fr')) return lot;
+  const fr = FN_MODELES.fr, r = lot.style && lot.style.adresse === 'tu' ? fr.tu : fr.vous;
+  return Object.assign({}, lot, { textes: r[lot.offre === true ? 'offre' : 'sans'].g.slice(0, 30) });
+}
 function fnEmpreinte(t) { const s = String(t == null ? '' : t).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z{}_]+/g, ''); let h = 5381; for (let i = 0; i < s.length; i++) h = ((h * 33) ^ s.charCodeAt(i)) >>> 0; return h.toString(36); }
 // </favoris-naturels-regle>
 
-export { fnIaAppliquer, FN_LANGUES, FN_PAYS, FN_MODELES, fnLangue, fnNomCourt, fnPrix, fnReglage, fnModeles, fnChoisir, fnEmpreinte };
+export { fnLotMontre, fnIaAppliquer, FN_LANGUES, FN_PAYS, FN_MODELES, fnLangue, fnNomCourt, fnPrix, fnReglage, fnModeles, fnChoisir, fnEmpreinte };

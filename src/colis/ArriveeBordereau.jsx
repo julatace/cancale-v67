@@ -60,6 +60,11 @@ export function Etiquette({ x, plus }) {
   );
 }
 
+// L'écran se remplit-il encore ? (les blocs d'attente et la ligne d'état de la coque, VISIBLES)
+function enLecture() {
+  try { return [...document.querySelectorAll('.vrm-main :is([data-etat-lecture], .n-os, .vrm-sq-barre, [data-squelette]), [data-copie-ecran]')].some((e) => e.getClientRects().length > 0); } catch (_) { return false; }
+}
+
 // `nouveaux` : [{ id, titre, num, transporteur, transporteurCle, photo, limite }] — les rangées « Nouveau » de la liste, dans son ordre.
 export default function ArriveeBordereau({ nouveaux = [] }) {
   const [scene, setScene] = React.useState(null);   // { lot, phrase }
@@ -71,7 +76,12 @@ export default function ArriveeBordereau({ nouveaux = [] }) {
     const phrase = lot.length === 1 ? (lot[0].num ? tr('ab.capteN', { n: lot[0].num }) : tr('ab.capte')) : tr('ab.captesN', { n: lot.length });
     // (29 déc., revue colis) Le lot n'est noté « joué » qu'au DÉPART de la scène : une liste qui change dans les 350 ms annule le
     // minuteur, et la course suivante reprend ces bordereaux avec les nouveaux (avant : notés joués, jamais montrés).
-    const t = setTimeout(() => { for (const x of lot) _jouesPage.add(String(x.id)); ecrireJoues(lot.map((x) => String(x.id))); setScene({ lot, phrase }); }, 350);   // la liste se pose d'abord
+    const jouer = () => { for (const x of lot) _jouesPage.add(String(x.id)); ecrireJoues(lot.map((x) => String(x.id))); setScene({ lot, phrase }); };
+    // (2 janv., Julien : « ça bouge dans tous les sens pendant le chargement ») jamais PENDANT le chargement : la scène attend que l'écran
+    // soit posé (plus un bloc gris, plus de « lecture en cours »), 20 s au plus ; la liste se pose d'abord (350 ms).
+    const t0 = Date.now(); let t = 0, calme = 0;
+    const voir = () => { calme = enLecture() ? 0 : calme + 1; if (calme >= 2 || Date.now() - t0 > 20000) jouer(); else t = setTimeout(voir, 350); };
+    t = setTimeout(voir, 1);
     return () => clearTimeout(t);
   }, [cle]);   // eslint-disable-line react-hooks/exhaustive-deps
 

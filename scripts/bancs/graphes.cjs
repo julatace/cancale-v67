@@ -62,6 +62,11 @@ const lire = (pg) => pg.evaluate(() => {
           await pg.waitForTimeout(2500);
           const L = await pg.evaluate(() => [...document.querySelectorAll('[data-gx-choix]')].map((e) => ({ id: e.getAttribute('data-gx-choix'), v: e.getAttribute('data-gx-choix-val') })));   // (29 déc., revue argent n° 8) la ligne choisie laisse son nombre à la grande carte : sa valeur se lit dans son attribut
           const nom = `${mode} ${lieu}`; dit(L.length >= 7, `${nom} : la liste (${L.length} graphiques)`, L); if (!L.length) { if (SHOTS) await pg.screenshot({ path: path.join(SHOTS, `${mode}-${lieu}-vide.png`) }); continue; }
+          // (2 janv. 2027, Julien : « toutes les cases, même si elles n'ont pas de données ») chaque sujet a sa ligne ET son cadre, à chaque période ; un cadre vide dit pourquoi.
+          if (lieu === 'stats' && qui === 'gros') for (const p of ['mois', 'annee']) { await pg.evaluate((p) => { const b = document.querySelector(`[data-gx-p="${p}"]`); if (b) b.click(); }, p); await pg.waitForTimeout(700);
+            const z = await pg.evaluate(() => ({ lignes: document.querySelectorAll('[data-gx-choix]').length, cadres: document.querySelectorAll('[data-gx-cadre]').length, muets: [...document.querySelectorAll('[data-gx-cadre] [data-gx-case-vide]')].filter((e) => !e.textContent.trim()).length, plie: !!document.querySelector('[data-gx-vides]') }));
+            dit(z.cadres === L.length - 1 && z.lignes === L.length && !z.plie && !z.muets, `G8 ${nom} ${p} : ${z.cadres + 1} cases pour ${L.length} sujets, rien de plié, chaque case vide dit pourquoi`, z);
+            if (SHOTS) { const b = await pg.$('.gx-suite'); if (b) await b.screenshot({ path: path.join(SHOTS, `cases-${W}-${p}.png`) }).catch(() => {}); await pg.screenshot({ path: path.join(SHOTS, `haut-${W}-${p}.png`) }); } }
           const premier = await pg.evaluate(() => [...document.querySelectorAll('[data-gx-choix]')].filter((e) => e.getBoundingClientRect().bottom <= innerHeight).length);
           // (28 déc., bancs v18) Argent v4 (27 déc., 0ff98b9fb7) range la liste sous les quatre carrés et la courbe, derrière « Plus » : ouverte, elle
           // COMMENCE sur le premier écran (une rangée au moins) ; Statistiques, dont c'est tout l'écran, en montre cinq à l'ordinateur.

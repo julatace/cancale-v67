@@ -10,7 +10,7 @@ export const MOTIF_JOURNAL = Object.freeze({
 });
 // Ce que l'on recopie dans les règles : le mot de l'expéditeur.
 export const MOT_REGLE = Object.freeze({ vestiaire: 'vestiairecollective', leboncoin: 'leboncoin', ebay: 'ebay' });
-export const FILTRE_GMAIL = 'from:(vestiairecollective.com OR leboncoin.fr OR ebay.fr OR ebay.com)';
+export const FILTRE_GMAIL = 'from:(vestiairecollective.com OR leboncoin.fr)';
 export const CLE_PROPOSE = 'vrm_guide_ventes_email_propose';
 
 // L'ÉTAT de chaque site : { [site]: ms du 1er e-mail | 0 (aucun) | null (pas su) } ; `undefined` pendant la lecture.

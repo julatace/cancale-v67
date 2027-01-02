@@ -29,12 +29,12 @@ async function verifier(mut = {}) {
   const dfil = ligne(c, 'const proposeeDuFil=');
   const corpsDuFil = c.slice(c.indexOf('const proposeeDuFil='), c.indexOf('const rendreConversation='));
 
-  await essai('M0', '<ra-role-regle> dans l’app : il achète ⇒ rien ; pas su ⇒ dit, sans texte', async () => {
+  await essai('M0', '<ra-role-regle> dans l’app : il achète ⇒ rien ; pas su ⇒ rien', async () => {
     const ra = await moduleDe(lire, RA);
     const regle = ra.raRoleConv({ achat: true, item: '9' }, { 9: {} }) === 'achat' && ra.raRoleConv({ item: '9' }, null) === 'pas_su' && ra.raRoleConv({ item: '9' }, { 9: {} }) === 'vend';
     const branche = /raRoleConv\(\{ achat: t\.current_user_side==='buyer', vend: t\.current_user_side==='seller', item: itP \}/.test(corpsDuFil) && /if\(role==='achat'\) return null;/.test(corpsDuFil) && /if\(role!=='vend'\) return Object\.assign\(communs, \{ role: 'pas_su' \}\)/.test(corpsDuFil);
-    const dit = /role === 'pas_su' && der && der\.deMoi === false\) return \(/.test(p) && p.includes("tr('rac.prop.rolePasSu')") && /role === 'pas_su'\) \{ setRes\(null\)/.test(p);
-    return (regle && branche && dit) || { regle, branche, dit }; });
+    const tait = !/rolePasSu/.test(p) && !/data-rac-prop="role"/.test(p) && /role === 'pas_su'\) \{ setRes\(null\)/.test(p);   // (2 janv., Julien : « on ne comprend rien ») l'encart est retiré
+    return (regle && branche && tait) || { regle, branche, tait }; });
 
   await essai('M1', 'le plancher : SA fiche, sinon SA règle générale sur le prix affiché — jamais la table des prix d’achat', async () => {
     const ok = /plancherDe\(numeros\[itP\]\|\|\{\}, regleGeneraleApp\(\), prixOk\)/.test(corpsDuFil) && !/plancherDe\([^)]*buyByNum/.test(c);

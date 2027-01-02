@@ -227,7 +227,7 @@ const T2 = {
   fr: {
     // (23 déc., ext. 5.779 `arretpush`) L'extension s'est arrêtée seule et ne repart pas sans lui : le geste à faire.
     arretFrein: 'Pause de prudence', arretFreinCorps: (h) => `Vinted a demandé de ralentir : reprise à ${h}, rien à faire.`,
-    arretForme: 'Vinted a changé une page', arretFormeCorps: 'VRM ne lit plus cette page ; installe la mise à jour dès que VRM la propose.',
+    arretForme: 'Une page Vinted n’est plus lue', arretFormeCorps: 'VRM ne lit plus cette page ; installe la mise à jour dès que VRM la propose.',
     arretUrgence: 'Tout est encore arrêté', arretUrgenceCorps: 'aucun geste automatique ; touche Reprendre dans VRM.',
     dernier: 'Dernier jour', demain: 'Demain dernier jour', colisDe: (n) => `Colis ${n}`,
     aujourdhui: 'À retirer aujourd’hui', demainQuand: 'À retirer demain', avantH: (h) => ` avant ${h}`,
@@ -248,7 +248,7 @@ const T2 = {
   },
   en: {
     arretFrein: 'Safety pause', arretFreinCorps: (h) => `Vinted asked to slow down: resumes at ${h}, nothing to do.`,
-    arretForme: 'Vinted changed a page', arretFormeCorps: 'VRM can’t read this page; install the update as soon as VRM offers it.',
+    arretForme: 'A Vinted page is not being read', arretFormeCorps: 'VRM can’t read this page; install the update as soon as VRM offers it.',
     arretUrgence: 'Everything is still stopped', arretUrgenceCorps: 'no automatic action; tap Resume in VRM.',
     dernier: 'Last day', demain: 'Last day tomorrow', colisDe: (n) => `${n} parcel`,
     aujourdhui: 'Pick up today', demainQuand: 'Pick up tomorrow', avantH: (h) => ` by ${h}`,
@@ -268,7 +268,7 @@ const T2 = {
   },
   es: {
     arretFrein: 'Pausa de prudencia', arretFreinCorps: (h) => `Vinted pidió ir más despacio: sigue a las ${h}, nada que hacer.`,
-    arretForme: 'Vinted cambió una página', arretFormeCorps: 'VRM ya no lee esta página; instala la actualización cuando VRM la proponga.',
+    arretForme: 'Una página de Vinted no se lee', arretFormeCorps: 'VRM ya no lee esta página; instala la actualización cuando VRM la proponga.',
     arretUrgence: 'Todo sigue parado', arretUrgenceCorps: 'ningún gesto automático; toca Reanudar en VRM.',
      dernier: 'Último día', demain: 'Mañana último día', colisDe: (n) => `Paquete ${n}`,
     aujourdhui: 'Recoger hoy', demainQuand: 'Recoger mañana', avantH: (h) => ` antes de las ${h}`,
@@ -288,7 +288,7 @@ const T2 = {
   },
   it: {
     arretFrein: 'Pausa di prudenza', arretFreinCorps: (h) => `Vinted chiede di rallentare: riprende alle ${h}, niente da fare.`,
-    arretForme: 'Vinted ha cambiato una pagina', arretFormeCorps: 'VRM non legge più questa pagina; installa l’aggiornamento appena VRM lo propone.',
+    arretForme: 'Una pagina di Vinted non viene letta', arretFormeCorps: 'VRM non legge più questa pagina; installa l’aggiornamento appena VRM lo propone.',
     arretUrgence: 'È ancora tutto fermo', arretUrgenceCorps: 'nessun gesto automatico; tocca Riprendi in VRM.',
     dernier: 'Ultimo giorno', demain: 'Domani ultimo giorno', colisDe: (n) => `Pacco ${n}`,
     aujourdhui: 'Da ritirare oggi', demainQuand: 'Da ritirare domani', avantH: (h) => ` entro le ${h}`,
@@ -308,7 +308,7 @@ const T2 = {
   },
   de: {
     arretFrein: 'Vorsichtspause', arretFreinCorps: (h) => `Vinted bat um weniger Tempo: weiter um ${h}, nichts zu tun.`,
-    arretForme: 'Vinted hat eine Seite geändert', arretFormeCorps: 'VRM liest diese Seite nicht mehr; installiere das Update, sobald VRM es anbietet.',
+    arretForme: 'Eine Vinted-Seite wird nicht gelesen', arretFormeCorps: 'VRM liest diese Seite nicht mehr; installiere das Update, sobald VRM es anbietet.',
     arretUrgence: 'Alles ist noch gestoppt', arretUrgenceCorps: 'keine automatische Aktion; tippe in VRM auf Fortsetzen.',
     dernier: 'Letzter Tag', demain: 'Morgen letzter Tag', colisDe: (n) => `Paket ${n}`,
     aujourdhui: 'Heute abholen', demainQuand: 'Morgen abholen', avantH: (h) => ` bis ${h}`,

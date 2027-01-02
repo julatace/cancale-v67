@@ -85,6 +85,15 @@
      posés par AvecCssConversationV4 tant qu'une conversation est ouverte ; le champ reste au-dessus du clavier, la tête en haut. */
   :root:root:root:root body .vrm-chat-overlay:has(> .vrm-chat-panel) { top: var(--vrm-vv-y, 0px) !important; bottom: auto !important; height: var(--vrm-vv-h, 100dvh) !important; max-height: var(--vrm-vv-h, 100dvh) !important; }
   :root:root:root:root body .vrm-chat-overlay > .vrm-chat-panel { height: 100% !important; max-height: 100% !important; }
+  /* (2 janv., capture de Julien) Sans carte d'article : le sujet sous le nom, l'état en deux lignes au plus (le texte entier est dans le
+     fil), « Retrait et suivi » dans les couleurs du panneau. */
+  :root:root:root:root body .vrm-chat-panel .vrm-chat-head-sujet { overflow: hidden !important; text-overflow: ellipsis !important; white-space: nowrap !important; max-width: 100% !important; font: 400 13px/17px var(--n-police) !important; color: var(--n-v3-gris, var(--n-encre-2)) !important; }
+  :root:root:root:root body .vrm-chat-panel > .vrm-chat-negociation-etat { display: block !important; padding: 10px 16px !important; }
+  :root:root:root:root body .vrm-chat-panel > .vrm-chat-negociation-etat > b { display: block !important; font: 600 15px/20px var(--n-police) !important; color: var(--n-v3-encre, var(--n-encre)) !important; }
+  :root:root:root:root body .vrm-chat-panel > .vrm-chat-negociation-etat > small { display: -webkit-box !important; -webkit-box-orient: vertical !important; -webkit-line-clamp: 2 !important; overflow: hidden !important; margin-top: 2px !important; font: 400 13px/18px var(--n-police) !important; color: var(--n-v3-gris, var(--n-encre-2)) !important; }
+  :root:root:root:root body .vrm-chat-panel > .vrm-chat-negociation-etat > small::before { content: none !important; }
+  :root:root:root:root body .vrm-chat-panel > .vrm-chat-shortcuts { background: transparent !important; border-color: var(--n-v3-trait, var(--n-bord)) !important; }
+  :root:root:root:root body .vrm-chat-panel > .vrm-chat-shortcuts button { min-height: 44px !important; color: var(--n-accent) !important; font: 600 14px/20px var(--n-police) !important; }
   /* La tête : 56 px. */
   :root:root:root:root body .vrm-chat-panel .vrm-chat-head { min-height: 56px !important; padding: 6px 16px !important; }
   /* L'article : une carte compacte (vignette 52, titre, N° + compte, prix à droite) — le fil garde la place. */
@@ -134,3 +143,5 @@
 :root:root:root:root body .vrm-chat-panel .vrm-chat-foot .vrm-mp-puces .vrm-mp-rr::after { content: "" !important; position: absolute !important; inset: -5px 0 !important; display: block !important; background: none !important; border: 0 !important; }
 :root:root:root:root body .vrm-chat-panel .vrm-mp-offre-fil .vrm-mp-contre-autre .n-bouton::after { content: "" !important; position: absolute !important; inset: -2px 0 !important; display: block !important; background: none !important; border: 0 !important; }
 :root:root:root:root body .vrm-chat-panel .vrm-mp-offre-fil details.n-pourquoi > summary::before { content: "" !important; position: absolute !important; inset: -6px 0 !important; display: block !important; background: none !important; border: 0 !important; }
+/* (2 janv. 2027) « Proposer une offre » dans la feuille « ⋯ » : la marge de la feuille, comme le groupe au-dessus (il touchait les deux bords). */
+.n-feuille-corps > .vrm-chat-faire-offre { padding-inline: 16px; box-sizing: border-box; }

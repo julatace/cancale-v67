@@ -43,7 +43,7 @@ import { etatCommandeEbay as etatCommandeEbayServeur } from './_lib/ebay-etat-co
 import { passeNotifsRetours } from './_lib/retour-notifs.js';   // (15 nov., lot retour-parfait)
 import { passeColisDanger } from './_lib/colis-danger.js';
 import { passeSuiviEnvoi } from './_lib/suivi-envoi.js';   // (24 nov., lot suivi-ventes) « au point », « retiré »   // (23 nov., « Colis en danger »)
-import { ID_RETOURS_DEPOSES_CHAMP } from './_lib/retour-suivi.js';
+import { ID_RETOURS_DEPOSES_CHAMP, LIGNE_DEPOSES_EXT, CLE_DEPOSES_LU, deposesVus } from './_lib/retour-suivi.js';
 import { modifierCas } from './_lib/suivi-vinted.js';
 import { notifierFluxVinted } from './_lib/vinted-flux-notif.js';   // (22 déc.) le flux de notifications de Vinted
 import { nomTransporteur } from './_lib/transporteurs.js';
@@ -1244,7 +1244,8 @@ async function notifsRetoursAchat(moment = 'matin', maintenant = instantNotif())
     moment, maintenant,
     lire: (q) => fetchPaginated(scoped(q)),
     lireDeparts: async () => { const rows = await fetchPaginated(scoped(`app_data?id=like.depart_%25&select=${SELECT_DEPART_META}`)); return Array.isArray(rows) ? (departsParSuivi(rows) || new Map()) : null; },
-    lireDeposes: async () => { const m = await getRowProjete('main', [ID_RETOURS_DEPOSES_CHAMP]); if (m === undefined) return undefined; const d = m && m[ID_RETOURS_DEPOSES_CHAMP]; return d && typeof d === 'object' ? d : null; },
+    // Les DEUX endroits où il dit « C'est déjà parti » : l'app et le panneau (pas encore repris) — une seule règle (`deposesVus`).
+    lireDeposes: async () => { const [m, x] = await Promise.all([getRowProjete('main', [ID_RETOURS_DEPOSES_CHAMP, CLE_DEPOSES_LU]), getRowProjete(LIGNE_DEPOSES_EXT, ['l'])]); if (m === undefined || x === undefined) return undefined; return deposesVus(m && m[ID_RETOURS_DEPOSES_CHAMP], m && m[CLE_DEPOSES_LU], x && x.l).deposes; },
     reserver: async (cle) => {
       const r = await modifierCas('push_dedup', (d) => { const ks = (d && Array.isArray(d.keys)) ? d.keys.filter((x) => typeof x === 'string') : []; if (ks.includes(cle)) return undefined; return { ...(d || {}), keys: [cle, ...ks].slice(0, 300) }; });
       return r === true ? true : r === false ? false : null;

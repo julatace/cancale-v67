@@ -9,6 +9,7 @@
 export const LIGNE_GESTION = 'vrm_gestion';
 export const cleMois = (ym) => 'm' + String(ym).replace('-', '_');
 const SITES = ['Vinted', 'Leboncoin', 'eBay', 'Vestiaire', 'Ailleurs'];
+export const siteDe = (i) => (typeof i === 'number' ? SITES[i] : String(i || ''));
 const nb = (x) => (x == null || !Number.isFinite(Number(x)) ? null : Math.round(Number(x) * 100) / 100);
 
 // Une ligne de `ventesDeclarables` → [id, site, ts, reçu €, prix € | null, frais € | null, date de vente ms | null, drapeaux, mois du versement, compte]
@@ -36,10 +37,11 @@ export const relevesDuMois = (pub, ym) => { const x = pub && pub.m ? pub.m[cleMo
 //   mise en ligne (s) | 0, achat (centimes) | null, frais (centimes) | null]], top: [[…]], pts: les points relais, stock }
 // `L` : les lignes VENDU portant marque, taille, pays, mise en ligne (`articlesDuVendu`, src/graphes/calculs.js) et `cat`, `achat`, `frais`.
 export const MAX_VENTES = 6000, MAX_TOP = 10;
-// Une ligne de `top` : [ms, centimes, titre, N°, marge (centimes) | null, site, photo].
+// Une ligne de `top` : [ms, centimes, titre, N°, marge (centimes) | null, site, photo, compte].
+// `recus` (2 janv. 2027) : { 'Site|compte': { 'AAAA-MM-JJ': [centimes, ventes] } } — le REÇU de chaque compte, au jour du versement (un mois seul : sa clé).
 export const triMarge = (X) => X.filter((t) => t[4] != null).sort((a, b) => b[4] - a[4] || b[0] - a[0]).slice(0, MAX_TOP);
 export const triTop = (X) => X.slice().sort((a, b) => b[1] - a[1] || b[0] - a[0]).slice(0, MAX_TOP);
-export function statsPubliees({ L, top = [], points = null, stock = null, transp = null, envoi = null, offres = null }) {
+export function statsPubliees({ L, top = [], points = null, stock = null, transp = null, envoi = null, offres = null, recus = null }) {
   if (!Array.isArray(L)) return null;
   const D = { site: [], cpt: [], mq: [], tl: [], cat: [], pays: [], ach: [] }, I = {}, idx = (k, v) => { const s = String(v || '').trim(); const m = I[k] || (I[k] = new Map()); if (!m.has(s)) { m.set(s, D[k].length); D[k].push(s); } return m.get(s); };
   const T = L.slice().sort((a, b) => b.ts - a.ts), c = (x) => (x == null || !Number.isFinite(Number(x)) ? null : Math.round(Number(x) * 100));
@@ -47,7 +49,7 @@ export function statsPubliees({ L, top = [], points = null, stock = null, transp
   // Les plus belles ventes de CHAQUE mois (10) : celles d'une année ou de toujours sont forcément parmi elles.
   const parMois = {}; for (const t of top) { const d = new Date(t[0]), k = d.getFullYear() * 12 + d.getMonth(); (parMois[k] || (parMois[k] = [])).push(t); }
   delete D.ach;   // les acheteurs : un rang, jamais leur identifiant
-  return { d: D, v, coupe: T.length > MAX_VENTES ? T.length - MAX_VENTES : 0, top: Object.values(parMois).flatMap((X) => [...new Set([...triTop(X), ...triMarge(X)])]), pts: points, stock, tr: transp, env: envoi, off: offres };
+  return { d: D, v, coupe: T.length > MAX_VENTES ? T.length - MAX_VENTES : 0, top: Object.values(parMois).flatMap((X) => [...new Set([...triTop(X), ...triMarge(X)])]), pts: points, stock, tr: transp, env: envoi, off: offres, ...(recus ? { rj: recus } : {}) };
 }
 // Le retour : les lignes telles que les calculs de l'app les attendent.
 export function ventesDeStats(s) {

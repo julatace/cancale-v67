@@ -134,6 +134,9 @@ with zipfile.ZipFile(root/'public/VRM-Orion-reference-5.319.0.xpi') as ancien, z
     membres_attendus -= {'vrm-mails.js', 'vrm-mails-regles.js'}
     # 5.824 (lot filigrane du 30 déc., réuni le 1er janv.) : le filigrane visible dessiné sur les photos qui partent, éteint par défaut ; chargé par le fond.
     membres_attendus |= {'vrm-filigrane.js'}
+    # 5.828 (2 janv. 2027, « 2 bordereaux, 2 PDF, page blanche ») : `imprimer.html`, `imprimer.js` (la page d'impression de l'extension), `imprimer-app.js` et
+    # `imprimer-app.css` (le dessin et les textes de l'app, recopiés par scripts/recopier-page-impression-extension.cjs) — page de l'extension, aucun droit.
+    membres_attendus |= {'imprimer.html', 'imprimer.js', 'imprimer-app.js', 'imprimer-app.css'}
     BLOC_5823 = ['vrm-depot.js', 'vrm-publier.js', 'vrm-badge-css.js', 'vrm-vrac-regles.js', 'vrm-annonce-form.js', 'vrm-vrac.js', 'vrm-parrainage.js',
                  'vrm-pages.js', 'vrm-relier.js', 'vrm-gestion-regles.js', 'vrm-gestion-mots.js', 'vrm-gestion.js', 'vrm-cloud.js', 'vrm-filigrane.js', 'vrm-fav-auto.js',
                  'vrm-pilule.js', 'vrm-offres.js']   # l'ordre EXACT du bloc du panneau (5.823 ; 5.824 : + vrm-filigrane.js)

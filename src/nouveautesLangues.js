@@ -6,6 +6,24 @@
 // (`SITES_DEPUIS`), chaque nouveauté DOIT avoir ses quatre traductions (scripts/audit-quoi-de-neuf.cjs).
 // Chargé avec src/nouveautes.js (à la demande), jamais au démarrage.
 export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
+  'extension-tableau-bord': {
+    en: ['The extension shows what it is doing', 'The current item, what’s next, and “Resume” if it stops.'],
+    es: ['La extensión dice lo que hace, arriba', 'El artículo en curso, lo siguiente y «Reanudar» si se para.'],
+    it: ['L’estensione dice cosa fa, in alto', 'L’articolo in corso, il seguito e «Riprendi» se si ferma.'],
+    de: ['Die Erweiterung zeigt oben, was sie tut', 'Der aktuelle Artikel, das Nächste und „Fortsetzen“ bei einem Stopp.'],
+  },
+  'republications-tiennent': {
+    en: ['Stopping favourites no longer stops reposting', 'Outage, sleep, Chrome closed: the batch waits, then resumes.'],
+    es: ['Parar los favoritos ya no para las republicaciones', 'Corte, reposo, Chrome cerrado: la serie espera y sigue.'],
+    it: ['Fermare i preferiti non ferma più le ripubblicazioni', 'Interruzione, riposo, Chrome chiuso: la serie attende e riprende.'],
+    de: ['Favoriten stoppen stoppt das Neueinstellen nicht mehr', 'Ausfall, Ruhezustand, Chrome zu: Die Serie wartet und läuft weiter.'],
+  },
+  'categorie-seule': {
+    en: ['The category chooses itself', 'Drafts, batches, eBay: VRM finds it, you check it if you like.'],
+    es: ['La categoría se elige sola', 'Borradores, serie, eBay: VRM la encuentra, tú la revisas si quieres.'],
+    it: ['La categoria si sceglie da sola', 'Bozze, serie, eBay: VRM la trova, tu la controlli se vuoi.'],
+    de: ['Die Kategorie wählt sich von selbst', 'Entwürfe, Serie, eBay: VRM findet sie, du prüfst sie bei Bedarf.'],
+  },
   'annonces-etat-visible': {
     en: ['Listings: hidden or under review, at a glance', 'The status is on every listing. “Under review” has its own filter.'],
     es: ['Anuncios: oculto o en revisión, a la vista', 'El estado está en cada anuncio. «En revisión» tiene su filtro.'],
@@ -23,6 +41,24 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     es: ['Clasificación: un podio y medallas', 'Los tres primeros en su escalón, el resto en lista.'],
     it: ['Classifica: un podio e medaglie', 'I primi tre sul loro gradino, gli altri in elenco.'],
     de: ['Rangliste: ein Podest und Medaillen', 'Die ersten drei auf ihren Stufen, der Rest als Liste.'],
+  },
+  'achat-confirmer-vrai': {
+    en: ['Everything is fine: VRM confirms the purchase', 'The extension does it on Vinted, then checks the order.'],
+    es: ['Todo está bien: VRM confirma la compra', 'La extensión lo hace en Vinted y relee la compra.'],
+    it: ['È tutto a posto: VRM conferma l’acquisto', 'L’estensione lo fa su Vinted, poi rilegge l’acquisto.'],
+    de: ['Alles in Ordnung: VRM bestätigt den Kauf', 'Die Erweiterung macht es auf Vinted und prüft nach.'],
+  },
+  'retour-deja-parti': {
+    en: ['Return already sent: no more label request', 'Seen by the carrier, or your tap on “Already sent”.'],
+    es: ['Devolución ya enviada: no se pide etiqueta', 'Visto en el transportista, o tu toque en «Ya enviado».'],
+    it: ['Reso già spedito: niente più etichetta', 'Visto dal corriere, o il tuo tocco su «Già spedito».'],
+    de: ['Rücksendung schon weg: kein Etikett mehr', 'Beim Versanddienst gesehen, oder dein Tipp „Schon weg“.'],
+  },
+  'ecran-stable': {
+    en: ['The screen no longer moves while loading', 'Every box keeps its place, only the figures arrive.'],
+    es: ['La pantalla ya no se mueve al cargar', 'Cada casilla mantiene su lugar, solo llegan las cifras.'],
+    it: ['Lo schermo non si muove più in caricamento', 'Ogni casella resta al suo posto, arrivano solo le cifre.'],
+    de: ['Der Bildschirm springt beim Laden nicht mehr', 'Jedes Feld bleibt an seinem Platz, nur die Zahlen kommen.'],
   },
   'activite-titre': {
     en: ['Live, next to the title', 'Relisting, messages, prices: what is running, and where.'],

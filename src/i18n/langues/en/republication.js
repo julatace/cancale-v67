@@ -26,6 +26,7 @@ export default {
   "rep.pb.arretee": "stopped on the way",
   "rep.pb.pasPartie": "not started: nothing changed on Vinted",
   "rep.geste.choisir": "Choose",
+  "cats.choisie": "Category chosen: {c}, to check",
   "rep.geste.reprendre": "Resume",
   "rep.geste.refaire": "Recreate from the vault",
   "rep.geste.reessayer": "Try again",

@@ -11,6 +11,9 @@
   .n-retour-af-lieu { display: flex; align-items: center; gap: 6px; margin: 0; font: var(--n-t-second, 14px/1.35 system-ui); color: var(--n-encre-2); overflow-wrap: anywhere; }
   .n-retour-af-bouton { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; padding: 0 16px; align-self: flex-start; font-weight: 600; }
   .n-retour-af-sanspdf { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; margin: 0; font: var(--n-t-second, 14px/1.35 system-ui); color: var(--n-encre-2); }
+  .n-retour-af-parti { display: inline-flex; align-items: center; align-self: flex-start; min-height: 44px; }
+  .n-confirmer-achat { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; min-width: 0; }
+  .n-confirmer-raison { margin: 0 0 8px; padding: 0 16px; } @media (min-width: 900px) { .n-confirmer-raison { padding: 0; } }
   .n-retour-af-sanspdf .sb-lien { display: inline-flex; align-items: center; min-height: 44px; }
   @keyframes n-retour-af-entree { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
   @media (prefers-reduced-motion: reduce) { .n-retour-af-carte { animation: none; } }

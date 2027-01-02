@@ -59,6 +59,7 @@ export default {
   "liaison.couleur.marron": "marrone",
   "glisser.entree": "Collega acquisti e vendite",
   "glisser.titre": "Collega acquisti e vendite",
+  "glisser.comptesReunis": "I tuoi {n} account insieme",
   "glisser.aide": "Tocca un acquisto, poi la vendita o l’annuncio da collegare. Puoi anche trascinarlo.",
   "glisser.aideChoisi": "Tocca la vendita o l’annuncio da collegare.",
   "glisser.liste": "Elenco",

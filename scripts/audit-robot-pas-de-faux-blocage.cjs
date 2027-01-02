@@ -55,7 +55,7 @@ const BLOCAGE = /bloqu|blocked|bloquead|bloccat|gesperrt|Sperre(?! deines)|frein
   for (const st of [403, 429]) {
     const f = Object.assign({}, base, { sante: { raison: 'ok' }, pause: { jusqua: T0 + 900e3, statut: st } });
     const r = texte(f, 'fr');
-    dit(r.cle === 'm_pause_' + st && /Vinted/.test(r.t) && /pause/i.test(r.t) && /rien à faire/.test(r.t), `B ${st} réel : « pause » + Vinted nommé + rien à faire`, r.t);
+    dit(r.cle === 'm_pause_' + st && /Vinted/.test(r.t) && /reprise à \d/.test(r.t) && !/discrétion/.test(r.t) && /rien à faire/.test(r.t), `B ${st} réel : Vinted nommé + l’heure de reprise + rien à faire (2 janv. : plus « pause de discrétion »)`, r.t);
     dit(LANGUES.every((l) => !BLOCAGE.test(texte(f, l).t)), `B ${st} réel : jamais « bloqué » ni « freine » (5 langues)`, LANGUES.map((l) => texte(f, l).t).join(' | '));
   }
   // ── C. Les arrêts des favoris qui sont NOS limites ne parlent pas d'un refus de Vinted ───────────────────────────────────────

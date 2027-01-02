@@ -62,6 +62,7 @@
     lotCours: { fr: 'Dépôt en cours · {f} sur {n}', en: 'Posting · {f} of {n}', es: 'Publicando · {f} de {n}', it: 'Deposito in corso · {f} di {n}', de: 'Wird eingestellt · {f} von {n}' },
     lotFini: { fr: 'Dépôt fini · {f} sur {n} déposées', en: 'Done · {f} of {n} posted', es: 'Terminado · {f} de {n} publicadas', it: 'Finito · {f} di {n} depositate', de: 'Fertig · {f} von {n} eingestellt' },
     lotArrete: { fr: 'Dépôt arrêté · {f} sur {n} déposées', en: 'Stopped · {f} of {n} posted', es: 'Detenido · {f} de {n} publicadas', it: 'Fermato · {f} di {n} depositate', de: 'Gestoppt · {f} von {n} eingestellt' },
+    attend: { fr: 'En attente · repart seul vers {h}', en: 'Waiting · starts again on its own around {h}', es: 'En espera · sigue solo hacia las {h}', it: 'In attesa · riparte da solo verso le {h}', de: 'Wartet · geht gegen {h} von selbst weiter' },
     prochain: { fr: 'La suivante vers {h}', en: 'Next around {h}', es: 'La siguiente hacia las {h}', it: 'La prossima verso le {h}', de: 'Die nächste gegen {h}' },
     arreter: { fr: 'Arrêter le dépôt', en: 'Stop posting', es: 'Detener', it: 'Ferma il deposito', de: 'Einstellen stoppen' },
     fermerBilan: { fr: 'Fermer le bilan', en: 'Close the summary', es: 'Cerrar el resumen', it: 'Chiudi il riepilogo', de: 'Übersicht schließen' },
@@ -232,7 +233,7 @@
           + (fi.raison ? `<p class="dp-raison"${fi.etape !== 'fait' ? ' data-ton="ambre"' : ''} data-depot-raison>${esc(fi.raison)}</p>` : '')
           + bilan + (voir ? `<div class="dp-actions"><a class="vu-lien" href="${esc(voir)}" target="_blank" rel="noopener" data-depot-voir="${esc(id)}">${esc(T('voirVinted'))}</a></div>` : '') + '</li>';
       };
-      return `<div class="dp-tete" data-depot-lot="${esc(lot.etat)}"${lot.auto ? ' data-depot-auto' : ''}><b>${esc(tete)}</b><span class="dp-sous">${lot.auto ? esc(T('brSeul')) + ' · ' : ''}${esc(T(lot.mode === 'publier' ? 'modePublier' : 'modeBrouillon'))}${lot.etat === 'cours' && Number(lot.prochain) > Date.now() ? ' · ' + esc(T('prochain', { h: heure(lot.prochain) })) : ''}</span></div>`
+      return `<div class="dp-tete" data-depot-lot="${esc(lot.etat)}"${lot.auto ? ' data-depot-auto' : ''}><b>${esc(tete)}</b><span class="dp-sous">${lot.auto ? esc(T('brSeul')) + ' · ' : ''}${esc(T(lot.mode === 'publier' ? 'modePublier' : 'modeBrouillon'))}${lot.etat === 'cours' && Number(lot.prochain) > Date.now() ? ' · ' + esc(T(lot.attente ? 'attend' : 'prochain', { h: heure(lot.prochain) })) : ''}</span></div>`
         + `<div class="dp-pied">${UI && UI.barre ? UI.barre(pc, ' data-depot-barre') : ''}</div>`
         + (lot.arret && lot.arret.raison ? `<p class="dp-err" data-depot-arret="${esc(lot.arret.code || '')}">${esc(lot.arret.raison)}</p>` : '')
         + `<ol class="dp-lot">${ids.map(ligne).join('')}</ol>`

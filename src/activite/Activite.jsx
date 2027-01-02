@@ -9,7 +9,9 @@ import { useLangue } from '../i18n/react.js';
 import { useFaitsAgir } from '../agir/porte.js';
 import { relireEtatExtBientot } from '../App.jsx';
 import { lazySur } from '../chargementSur.js';
-import { activite, avancement, formePastille } from './regle.js';
+import { activite, avancement, formePastille, empreinteAct } from './regle.js';
+import { dureeArrondie } from './serie.js';
+import { useReprise, lireMasquees } from './reprise.js';
 import './activite.css';
 
 const FeuilleActivite = lazySur(() => import('./FeuilleActivite.jsx'));
@@ -17,7 +19,18 @@ export const ICONES_ACT = { republier: 'sync', favoris: 'heart', baisse: 'tag', 
 
 // Ce que fait l'action, en mots courts ; l'état quand ce n'est pas « ça avance ».
 export const nomAction = (a) => tr('act.s.' + a.sorte);
-export const phraseEtat = (a) => (a.etat === 'verification' ? tr('act.verification') : a.etat === 'pause' ? tr('act.pause') : a.etat === 'prochain' ? tr('act.prochain', { h: heureLoc(a.prochain) }) : '');
+export const duree = (fin) => { const d = fin > Date.now() ? dureeArrondie(fin - Date.now()) : null; return d ? '≈ ' + (d.h ? d.m ? tr('act.dureeHm', { h: d.h, m: String(d.m).padStart(2, '0') }) : tr('act.dureeH', { h: d.h }) : tr('act.dureeM', { m: d.m })) : ''; };
+// Pourquoi elle attend ou s'est arrêtée, en mots simples (`act.m.*`, une clé choisie par un code fermé).
+export const motifAct = (a) => (a.motif && a.motif !== 'enligne' ? tr('act.m.' + a.motif) : '');
+export const phraseEtat = (a) => { const h = a.prochain ? heureLoc(a.prochain) : '';
+  return a.etat === 'verification' ? tr('act.verification') : a.etat === 'arret' || a.etat === 'hors' ? motifAct(a)
+    : a.etat === 'apres' ? tr('favav.apres_repub')
+    : a.etat === 'pause' ? [h ? tr('act.reprend', { h }) : '', motifAct(a)].filter(Boolean).join(' · ') || tr('act.pause')
+      : [a.etat === 'prochain' ? tr('act.prochain', { h }) : a.motif === 'enligne' && h ? tr('act.enLigneA', { h }) : '', duree(a.fin)].filter(Boolean).join(' · '); };
+const MOT_ETAT = { arret: 'act.arrete', pause: 'act.enPause', hors: 'act.hors' };   // l'état d'abord, quand ça n'avance pas
+const nomPastille = (a) => (MOT_ETAT[a.etat] ? tr(MOT_ETAT[a.etat]) : a.serie ? tr('act.c.republier') : nomAction(a));
+const ICONE_ETAT = { arret: 'alert', pause: 'clock', hors: 'cloudOff', verification: 'alert' };
+export const iconeAct = (a) => ICONE_ETAT[a.etat] || ICONES_ACT[a.sorte] || 'pulse';
 export const nomCompteAct = (F, uid) => str(uid && F && F.noms && F.noms.vinted && F.noms.vinted[uid]);
 const COURTS = new Set(['republier', 'favoris', 'baisse', 'publier', 'bordereau']);   // le mot court, quand la place manque (sinon « un geste »)
 const str = (v) => String(v || '');
@@ -41,7 +54,10 @@ export function useActivite(horsIci = false) {
   React.useEffect(() => { const f = (e) => { const d = e && e.detail; setMaintenant(Date.now()); if (d && d.type === 'maj' && (d.quoi === 'direct' || d.quoi === 'discretion')) relireEtatExtBientot(); };
     window.addEventListener('vrm:ext', f); return () => window.removeEventListener('vrm:ext', f); }, []);
   const vm = React.useMemo(() => activite(F, Math.max(maintenant, Date.now() - 1000)), [F, maintenant]);
-  return { F, vm, actions: horsIci ? vm.actions.filter((a) => !a.ici) : vm.actions };
+  const [masquees, relire] = React.useReducer(lireMasquees, undefined, lireMasquees);
+  React.useEffect(() => { window.addEventListener('vrm:act-masquee', relire); return () => window.removeEventListener('vrm:act-masquee', relire); }, []);
+  // Aujourd'hui, à l'ordinateur : la carte « En direct » dit les favoris d'ici ; la série, et tout ce qui s'est arrêté, n'est dit que par la pastille.
+  return { F, vm, actions: vm.actions.filter((a) => !masquees.includes(empreinteAct(a)) && (!horsIci || !a.ici || a.serie || a.etat === 'arret')) };
 }
 
 // La place libre à droite du titre, mesurée avant d'être peinte : la ligne moins ce qu'elle porte déjà.
@@ -75,23 +91,25 @@ export default function Activite({ lieu = 'titre', aide = null, Icon = null, bas
   const [ouverte, setOuverte] = React.useState(false);
   const ref = React.useRef(null);
   const a = actions[0] || null;
-  const px = usePlace(ref, !!a, lieu === 'barre' || lieu === 'journee' ? 260 : 0);
+  const px = usePlace(ref, !!a, lieu === 'barre' || lieu === 'journee' ? 280 : 0);
   const forme = formePastille(px), v = a && avancement(a), compte = a ? nomCompteAct(F, a.uid) : '', etat = a ? phraseEtat(a) : '';
-  const texte = a ? [nomAction(a), v ? tr('act.nSur', v) : a.num ? tr('act.num', { n: a.num }) : '', etat, compte, a.nav].filter(Boolean).join(' · ') : '';
+  const reprise = useReprise(a, F), seule = reprise && reprise.ici && vm.code !== 'arret' && lieu !== 'titre';   // tout arrêté : le bandeau de la coque a déjà « Reprendre »
+  const texte = a ? [MOT_ETAT[a.etat] && a.etat !== 'pause' ? tr(MOT_ETAT[a.etat]) : '', nomAction(a), v ? tr('act.nSur', v) : a.num ? tr('act.num', { n: a.num }) : '', etat, compte, a.nav].filter(Boolean).join(' · ') : '';
   const sous = a ? etat || compte || a.nav.split(' · ')[0] || tr('act.enCours') : '';
   return (
     <>
       {a ? <button ref={ref} type="button" className="n-act" data-activite={a.sorte} data-act-forme={forme} data-act-lieu={lieu} data-act-etat={a.etat} data-act-n={actions.length} data-act-av={v ? `${v.n}/${v.total}` : ''} data-act-uid={a.uid || undefined}
         style={{ maxWidth: px }} aria-haspopup="dialog" aria-label={tr('act.ouvrir', { quoi: texte })} title={texte} onClick={() => setOuverte(true)}>
-        <Anneau a={a} icone={ICONES_ACT[a.sorte] || 'pulse'} Icon={Icon}/>
-        {forme === 'texte' ? <span className="n-act-t"><span className="n-act-l1"><span className="n-act-nom">{nomAction(a)}</span>{v ? <b>{v.n}/{v.total}</b> : a.num ? <b>{tr('act.num', { n: a.num })}</b> : null}</span>
+        <Anneau a={a} icone={iconeAct(a)} Icon={Icon}/>
+        {forme === 'texte' ? <span className="n-act-t"><span className="n-act-l1"><span className="n-act-nom">{nomPastille(a)}</span>{v ? <b>{v.n}/{v.total}</b> : a.num ? <b>{tr('act.num', { n: a.num })}</b> : null}</span>
           <span className={'n-act-l2' + (!etat && compte ? ' vrm-sensible' : '')}>{sous}{actions.length > 1 ? ' · +' + (actions.length - 1) : ''}</span></span>
-          : forme === 'court' ? <span className="n-act-t">{v ? <b className="n-act-c">{v.n}/{v.total}</b> : a.num ? <b className="n-act-c">{tr('act.num', { n: a.num })}</b> : null}<span className="n-act-l2">{etat || tr('act.c.' + (COURTS.has(a.sorte) ? a.sorte : 'autre'))}</span></span>
+          : forme === 'court' ? <span className="n-act-t">{v ? <b className="n-act-c">{v.n}/{v.total}</b> : a.num ? <b className="n-act-c">{tr('act.num', { n: a.num })}</b> : null}<span className="n-act-l2">{MOT_ETAT[a.etat] ? tr(MOT_ETAT[a.etat]) : a.fin ? duree(a.fin) : etat || tr('act.c.' + (COURTS.has(a.sorte) ? a.sorte : 'autre'))}</span></span>
             : forme === 'compte' && v ? <b className="n-act-c">{v.n}/{v.total}</b> : null}
       </button> : aide}
+      {a && seule ? <button type="button" className="n-act-geste" data-act-geste={reprise.geste} disabled={reprise.vol} aria-busy={reprise.vol || undefined} title={reprise.raison || undefined} onClick={async () => { if (!(await reprise.faire())) setOuverte(true); }}>{reprise.mot}</button> : null}
       {/* L'état se dit une fois au lecteur d'écran quand il change de travail, jamais à chaque pas. */}
-      <span className="vrm-sr" role="status">{a ? nomAction(a) : ''}</span>
-      {ouverte ? <React.Suspense fallback={null}><FeuilleActivite F={F} vm={vm} aide={a ? aide : null} Icon={Icon} base={base} entetes={entetes} onFermer={() => setOuverte(false)}/></React.Suspense> : null}
+      <span className="vrm-sr" role="status">{a ? [nomAction(a), MOT_ETAT[a.etat] ? tr(MOT_ETAT[a.etat]) : ''].filter(Boolean).join(' · ') : ''}</span>
+      {ouverte ? <React.Suspense fallback={null}><FeuilleActivite F={F} vm={{ ...vm, actions: lieu === 'journee' ? vm.actions : actions }} aide={a ? aide : null} Icon={Icon} base={base} entetes={entetes} onFermer={() => setOuverte(false)}/></React.Suspense> : null}
     </>
   );
 }

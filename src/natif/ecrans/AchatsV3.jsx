@@ -68,6 +68,7 @@ import { lieuExactDuPoint, ouvertureLueDuPoint, heureDite } from '../../colis/li
 import { enteteDuPoint } from '../../colis/enteteRetrait.js';   // (22 déc.) l'en-tête d'un point : la ville · le commerce   // (21 déc.) « Nouveau » : un colis à retirer pas encore vu (variante forte)
 import { carteAchatsAttendue, noterFormeVue } from '../../attente/formesVues.js';   // (28 déc., v18-visuel2) la place de la carte, par case
 // (30 déc., Julien : « le retrait par jour… je vais l'enlever ») « Retraits par jour » n'est plus rendu dans Achats (src/natif/ecrans/RetraitsJours.jsx reste).
+import { ConfirmerAchat, RaisonConfirmer, achatAConfirmerIci } from '../../agir/ConfirmerAchat.jsx';
 import RangeeAchat, { ListeRangees } from './RangeeAchat.jsx';   // (30 déc.) LA rangée de toutes les listes d'Achats sauf « À retirer »
 import { partagerRetours } from '../../achats/ongletsAchats.js';
 import { ColisStatsEntree } from './ColisStatsEntree.jsx';   // (30 déc., colisstats) « Arrivés et retirés »
@@ -711,7 +712,7 @@ export default function AchatsV3({ P, nCours = null, nRelier = 0, gestes = {}, v
   // (« au-point ») garde ses cartes, inchangées.
   const MODE_LISTE = { route: 'route', confirmer: 'confirmer', finalises: 'termines', probables: 'probables', annules: 'annules' };
   const rangee = (t, m) => { const f = champsRangee(t, m);
-    return <RangeeAchat key={t.cle} {...f} Photo={Photo} titre={titreAvecNouveau(t, f.titre)} onToucher={toucher(t) || null} recu={g.onRecu && t.ligne && t.ligne.o && !t.ligne.lot && m !== 'annules' ? { lu: t.ligne.recuEtat === 'la', libelle: tr(t.ligne.recuEtat === 'la' ? 'ra.recu' : 'ra.recuPasLu'), ouvrir: () => g.onRecu(t.ligne) } : null} compte={plusieursComptes ? t.compte || '' : ''} avatar={plusieursComptes && t.compte ? <AvatarRangee t={t}/> : null} libelle={[f.titre, f.taille, f.prix, plusieursComptes ? t.compte : '', f.transp && f.transp.nom, f.point, f.etat && f.etat.texte, f.dateDite].filter(Boolean).join(' · ')}
+    return <RangeeAchat key={t.cle} {...f} geste={m === 'confirmer' && achatAConfirmerIci(t.ligne) ? <ConfirmerAchat l={t.ligne} rangee/> : f.geste || null} Photo={Photo} titre={titreAvecNouveau(t, f.titre)} onToucher={toucher(t) || null} recu={g.onRecu && t.ligne && t.ligne.o && !t.ligne.lot && m !== 'annules' ? { lu: t.ligne.recuEtat === 'la', libelle: tr(t.ligne.recuEtat === 'la' ? 'ra.recu' : 'ra.recuPasLu'), ouvrir: () => g.onRecu(t.ligne) } : null} compte={plusieursComptes ? t.compte || '' : ''} avatar={plusieursComptes && t.compte ? <AvatarRangee t={t}/> : null} libelle={[f.titre, f.taille, f.prix, plusieursComptes ? t.compte : '', f.transp && f.transp.nom, f.point, f.etat && f.etat.texte, f.dateDite].filter(Boolean).join(' · ')}
       attrs={{ 'data-av-tuile': t.cle, 'data-av-cat': t.cat, 'data-av-tuile-site': t.site || 'vinted', 'data-av-tuile-compte': t.compteCle || '', 'data-ra-mode': m, ...attrsNouveau(t) }}/>; };
   const liste = (l, cle, mode = '') => (l.length ? (cle !== 'au-point' ? (
     <ListeRangees attrs={{ 'data-av3-liste': cle, 'data-av-grille': String(l.length) }}>{l.slice(0, voir).map((t) => rangee(t, MODE_LISTE[cle] || ''))}</ListeRangees>
@@ -838,7 +839,7 @@ export default function AchatsV3({ P, nCours = null, nRelier = 0, gestes = {}, v
   const retiresJour = [...aConfirmer, ...finalises, ...probables].filter((t) => { const r = Number(t.ligne && t.ligne.retrait && t.ligne.retrait.ms); return r > 0 && jourDuMs(r) === jourDuMs(Date.now()); }).length;
   const contenuConfirmer = (<>
     {surTotal(aConfirmer.length, O.n.confirmer, 'confirmer')}
-    {aConfirmer.length ? <>{/* le nombre de l'onglet ne se redit pas sous l'onglet (sa capture : « Terminés · 1862 » deux fois) */ retiresJour ? lab(tr('ra.retiresJour', { n: retiresJour }), { 'data-av4-groupe': 'confirmer', 'data-av-retires-jour': String(retiresJour) }) : null}{liste(aConfirmer, 'confirmer')}{plus(aConfirmer.length)}</> : cochesVus.length ? null : vide('a3.o.rienConfirmer')}
+    {aConfirmer.length ? <>{/* le nombre de l'onglet ne se redit pas sous l'onglet (sa capture : « Terminés · 1862 » deux fois) */ retiresJour ? lab(tr('ra.retiresJour', { n: retiresJour }), { 'data-av4-groupe': 'confirmer', 'data-av-retires-jour': String(retiresJour) }) : null}<RaisonConfirmer lignes={aConfirmer.map((t) => t.ligne)}/>{liste(aConfirmer, 'confirmer')}{plus(aConfirmer.length)}</> : cochesVus.length ? null : vide('a3.o.rienConfirmer')}
     {/* (30 déc.) Un colis marqué « Retiré » qu'aucun achat ne porte : à valider (rien ne prouve la finalisation), sa rangée et « Remettre à retirer ». */}
     {cochesVus.length ? <ListeRangees attrs={{ 'data-av3-liste': 'coches-seuls' }}>{cochesVus.map((c) => { const nomT = (nomTransp && nomTransp(c.transp)) || '';
       return <RangeeAchat key={c.cle} photos={['']} titre={c.titre || (nomT ? tr('retraits.longue.colisDe', { t: nomT }) : tr('retraits.g.colis'))} transp={c.transp ? { cle: c.transp, nom: nomT } : null} point={c.lieu || ''}

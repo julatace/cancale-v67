@@ -109,7 +109,6 @@ export default {
   "rac.prop.pqEnLigne": "VRM liest diese Unterhaltung nur, wenn du „Mit KI schreiben“ tippst (eine Antwort deines Tarifs).",
   "rac.sujet.coupe": "die Passform",
   "rac.sujet.pointure": "die Schuhgröße",
-  "rac.prop.rolePasSu": "Nicht sicher, ob das dein Verkauf ist: du entscheidest.",
   "rac.prop.etatSansMsg": "Angebot raus, Nachricht nicht raus",
   "rac.prop.etatAttente": "Angebot noch in der Warteschlange",
   "rac.prop.etatAVerifier": "Angebot vielleicht raus: prüfe auf Vinted, bevor du es erneut versuchst",

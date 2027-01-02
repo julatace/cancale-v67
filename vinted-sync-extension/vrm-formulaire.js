@@ -25,7 +25,7 @@
 //  formulaire et la réponse attendue.
 // ════════
 (() => {
-  if (globalThis.__vrmFormulaire && globalThis.__vrmFormulaireV === 7.9) return;
+  if (globalThis.__vrmFormulaire && globalThis.__vrmFormulaireV === 8) return;
   const SEL = Object.freeze({
     vendre: 'a[data-testid="header-upload-item-button"]',
     photos: 'input[data-testid="add-photos-input"]',
@@ -233,7 +233,7 @@
   //   · jamais pour une vérification (captcha) : `attendre` s'arrête dessus avant de chercher quoi que ce soit.
   let APPRIS = {};
   const VIA_APPRIS = new WeakMap();
-  const IRREVERSIBLE_APPRIS = /^(supprimer|supprimer-confirmation|ajouter|brouillon|message-envoyer|offre-valider|offre-accepter|offre-refuser|bordereau-bouton|bordereau-confirmer|evaluation-envoyer|enregistrer)$/;
+  const IRREVERSIBLE_APPRIS = /^(supprimer|supprimer-confirmation|ajouter|brouillon|message-envoyer|offre-valider|offre-accepter|offre-refuser|bordereau-bouton|bordereau-confirmer|evaluation-envoyer|enregistrer|achat-conforme)$/;
   function apprisEl(nom) {
     const sp = APPRIS[nom];
     if (!sp || !sp.sig || !globalThis.__vrmAppris) return null;
@@ -398,6 +398,9 @@
 
   const RE_BORDEREAU = /^(obtenir le bordereau|generer le bordereau|imprimer le bordereau|obtenir l'etiquette|generer l'etiquette|obtenir le bordereau d'envoi|get shipping label|get label|generate label|print shipping label|ottieni l'etichetta|genera l'etichetta|obtener la etiqueta|generar etiqueta|versandetikett erhalten|versandetikett erstellen)$/;
   const RE_CONFIRMER_BORDEREAU = /^(confirmer|continuer|valider|obtenir le bordereau|generer le bordereau|confirm|continue|get label|conferma|continua|confirmar|continuar|bestatigen|weiter)$/;
+  // 5.828 (`confirmerachat`) : « Tout est OK » d'un achat reçu (l'action `all_is_good` de Vinted), nom accessible EXACT, 5 langues.
+  const RE_CONFORME = /^(tout est ok|tout est conforme|tout est bon|confirmer la reception|everything is ok|everything's ok|everything is okay|everything is good|everything is fine|all good|tutto ok|e tutto ok|va tutto bene|tutto a posto|todo ok|todo esta bien|todo correcto|todo esta ok|alles ok|alles okay|alles in ordnung|alles ist in ordnung|alles gut)$/;
+  const RE_CONFORME_OUI = /^(confirmer|oui|oui, tout est ok|oui, confirmer|confirm|yes|yes, everything is ok|conferma|si|si, conferma|confirmar|si, confirmar|bestatigen|ja|ja, bestatigen)$/;
   const RE_EVALUER = /^(laisser une evaluation|evaluer|laisser un avis|leave feedback|leave a review|rate|lascia un feedback|valuta|dejar una valoracion|valorar|bewertung abgeben|bewerten)$/;
   const RE_ENVOYER_EVAL = /^(envoyer|publier|valider|send|submit|post|invia|pubblica|enviar|publicar|senden|absenden|veroffentlichen)$/;
   // La fenêtre (dialogue) de Vinted ouverte : une seule visible, sinon rien.
@@ -1319,6 +1322,39 @@
       const v = await attendre(() => (parNom(re, document, null, null).el ? null : true), 10000);
       return { ok: true, rep: r, vu: v.el === true, autre };
     },
+    // 5.828 (`confirmerachat`, Julien : « confirmer sur Vinted, ça confirme vraiment ») : « Tout est OK » d'UN achat, sur la page de SA
+    //    conversation : le vrai bouton (un seul, reconnu par son nom exact ou par l'action de Vinted), puis la confirmation de Vinted s'il en
+    //    montre une. L'adresse que la page appelle n'a jamais été observée : elle est ÉCOUTÉE et rendue, jamais composée ici. Pas reconnu
+    //    ⇒ rien touché. C'est la relecture du fond qui dit « confirmé », jamais cette étape.
+    async confirmerAchat(d) {
+      const conv = String((d && d.conv) || ''), tx = String((d && d.tx) || '');
+      if (!/^[1-9]\d{0,19}$/.test(conv) || !/^[1-9]\d{0,19}$/.test(tx)) return { ok: false, code: 'etape' };
+      if (!(await attendreConv(conv, d, 8000))) return { ok: false, code: 'identite', chemin: location.pathname };
+      const TID = /all[-_]?is[-_]?good/i, NON = /issue|problem|cancel|close|report/i;
+      const b = await attendreN('achat-conforme', () => { const x = parNom(RE_CONFORME, document, TID, NON); return x.el || (x.ambigu ? 'AMBIGU' : null); }, 20000);
+      if (b.captcha) return vuCaptcha(); if (b.absent) return manque('achat-conforme'); if (b.el === 'AMBIGU') return manque('achat-conforme-ambigu');
+      if (!surConv(conv, d)) return { ok: false, code: 'identite', chemin: location.pathname };
+      if (captcha()) return vuCaptcha();
+      ecouter();
+      try { if (d && d.cle) sessionStorage.removeItem('vrm_form_' + d.cle); } catch (_) {}
+      const liste = globalThis.__vrmFormAttentes = globalThis.__vrmFormAttentes || [], deTx = new RegExp(`(^|[^0-9])${tx}([^0-9]|$)`);
+      let rep = null, ecrit = false;
+      const f = (e) => { if (!e || e.methode === 'GET' || !deTx.test(String(e.chemin) + ' ' + String(e.corps || ''))) return; ecrit = true; if (!rep) rep = { status: e.status, ok: e.status >= 200 && e.status < 300, json: e.json, corps: e.corps, texte: e.texte || '', dd: !!e.dd, ra: String(e.ra || '').slice(0, 40), chemin: e.chemin, methode: e.methode }; };
+      liste.push(f);
+      const fin = (x) => { const i = liste.indexOf(f); if (i >= 0) liste.splice(i, 1); return x; };
+      clic(b.el);
+      // La fenêtre de Vinted : le même « Tout est OK », ou son « Confirmer » — jamais une fenêtre qui demande autre chose (un choix, un texte).
+      let inconnue = false;
+      const c = await attendre(() => { if (rep) return 'PARTI'; const dl = dialogue(); if (!dl) return null; if (dl.querySelector('textarea, input[type="radio"], input[type="text"], select')) { inconnue = true; return null; }
+        const x = parNom(RE_CONFORME, dl, TID, NON, true); if (x.el) return x.el; const y = x.ambigu ? { el: null } : parNom(RE_CONFORME_OUI, dl, /confirm/i, NON, true); inconnue = !y.el; return y.el || null; }, 5000);
+      if (c.el && c.el !== 'PARTI') { inconnue = false; if (captcha()) return fin(Object.assign(vuCaptcha(), ecrit ? { parti: true } : {})); clic(c.el); }
+      else if (!rep && inconnue && dialogue()) return fin(Object.assign(manque('achat-conforme-fenetre'), { absent: true }));   // rien envoyé : la fenêtre attend un choix, il est à lui
+      const v = await attendre(() => (rep ? true : null), 20000);
+      fin();
+      if (v.captcha) return Object.assign(vuCaptcha(), { parti: true });
+      if (!rep) return { ok: false, code: 'sans-reponse', parti: true };
+      return { ok: true, rep, vu: false };
+    },
     async masquer(d) {
       const id = String((d && d.id) || ''), voulu = !!(d && d.voulu);
       if (!/^\d{4,15}$/.test(id)) return { ok: false, code: 'etape' };
@@ -1487,7 +1523,7 @@
       return x ? { ok: true, rep: x } : { ok: false, code: 'sans-reponse' };
     },
   };
-  globalThis.__vrmFormulaireV = 7.9;   // 5.565 : 7.9 (les deux 7.8 réunies : celle de #1622, un 429/403 reçu par la page arrête l'étape avant le geste, `refusPageVu`, et celle de 5.530)   // 5.530 : 7.8 (la réponse rangée d'un essai précédent est effacée avant chaque geste)   // 5.486 : 7.7 (`lirecloche` : la liste des notifications lue PAR LA PAGE jusqu'à sa dernière page)   // 5.476 : 7.6 (`favorispage` : lire la conversation et l'article PAR LA PAGE, la liste des notifications que la page a reçue)   // 5.453.2 : 7.5 (frappe par la commande d'édition, fenêtre d'offre du favori, « pas parti » certain)   // 5.453 : 7.4 (gestes d'un favori comme une personne : regarder, hésiter, taper, puis « Envoyer »)   // 5.440.2 : 7.3 (ligne du favori par ses deux identités, page complète lue jusqu'au bout)   // 5.440.1 : 7.2 (conversation ouverte relue de l'adresse à chaque tour) ; 7.1 (ligne du favori par `user_id`)   // 5.440 : 7 (couche de repérage, nouvelle messagerie)   // 5.438 : 6 (cloche robuste, `favoriListe`)   // 5.437 : 5 (rythme de frappe, description collée ou tapée par rafales)   // 5.433 : 4 (éléments appris)   // 5.414 : la version des étapes (une page qui porte l’ancienne la remplace) ; 5.420 : 3 (`vacances`)
+  globalThis.__vrmFormulaireV = 8;   // 5.828 : 8 (`confirmerAchat`)   // 5.565 : 7.9 (les deux 7.8 réunies : celle de #1622, un 429/403 reçu par la page arrête l'étape avant le geste, `refusPageVu`, et celle de 5.530)   // 5.530 : 7.8 (la réponse rangée d'un essai précédent est effacée avant chaque geste)   // 5.486 : 7.7 (`lirecloche` : la liste des notifications lue PAR LA PAGE jusqu'à sa dernière page)   // 5.476 : 7.6 (`favorispage` : lire la conversation et l'article PAR LA PAGE, la liste des notifications que la page a reçue)   // 5.453.2 : 7.5 (frappe par la commande d'édition, fenêtre d'offre du favori, « pas parti » certain)   // 5.453 : 7.4 (gestes d'un favori comme une personne : regarder, hésiter, taper, puis « Envoyer »)   // 5.440.2 : 7.3 (ligne du favori par ses deux identités, page complète lue jusqu'au bout)   // 5.440.1 : 7.2 (conversation ouverte relue de l'adresse à chaque tour) ; 7.1 (ligne du favori par `user_id`)   // 5.440 : 7 (couche de repérage, nouvelle messagerie)   // 5.438 : 6 (cloche robuste, `favoriListe`)   // 5.437 : 5 (rythme de frappe, description collée ou tapée par rafales)   // 5.433 : 4 (éléments appris)   // 5.414 : la version des étapes (une page qui porte l’ancienne la remplace) ; 5.420 : 3 (`vacances`)
   globalThis.__vrmFormulaireSel = SEL;
   globalThis.__vrmFormulaire = async (etape, d) => {
     if (!/(^|\.)vinted\.(fr|com|it|de|be|nl|es|pt|at|lu|ie|fi|sk|lt|gr|hr)$/i.test(location.hostname)) return { ok: false, code: 'hors-vinted' };

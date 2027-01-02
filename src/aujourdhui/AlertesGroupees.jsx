@@ -137,10 +137,17 @@ const aReglerAilleurs = (pub) => (pub && Number.isFinite(pub.n) && pub.n > 0 ? p
 const ouvrirToutVaBien = () => { poserOuverte(false); try { window.dispatchEvent(new CustomEvent('vrm:aller', { detail: '?tab=settings&section=toutvabien' })); } catch (_) {} };
 
 // LA ligne : toujours là, à la même place, la même hauteur.
-export function LigneAlertes({ Icon = null }) {
+// (2 janv., chargement stable) OÙ EST LA LIGNE SUR FAVORIS (téléphone) : en haut si elle comptait à l'ouverture (ou la dernière fois sur cet
+// appareil), sinon au PIED de l'écran (src/messages/FilFavoris.jsx). Décidé UNE fois par visite : une alerte lue après coup s'écrit à la place déjà
+// tenue — elle s'insérait en tête et toute la liste descendait de 54 px.
+let hautFavoris = true;
+export const alertesEnHautSurFavoris = () => hautFavoris;
+const deciderHautFavoris = (n) => { let vu = false; try { vu = localStorage.getItem('vrm_alertes_vue') === '1'; } catch (_) { vu = false; } hautFavoris = n > 0 || vu; return hautFavoris; };
+export function LigneAlertes({ Icon = null, sousFavoris = false }) {
   const n = React.useSyncExternalStore(sAbonner, nombreAlertes, () => 0);
+  const enHaut = React.useMemo(() => !sousFavoris || deciderHautFavoris(n), [sousFavoris]);   // eslint-disable-line react-hooks/exhaustive-deps
   // (1er janv.) En a-t-elle compté, la dernière fois, sur cet appareil : Favoris garde alors sa place en haut dès l'ouverture (src/messages/FilFavoris.jsx).
-  React.useEffect(() => { const t = setTimeout(() => { try { localStorage.setItem('vrm_alertes_vue', n > 0 ? '1' : '0'); } catch (_) { /* rien */ } }, n > 0 ? 0 : 3000); return () => clearTimeout(t); }, [n]);   // une alerte se note tout de suite ; son absence, une fois sûre
+  React.useEffect(() => { const t = setTimeout(() => { try { localStorage.setItem('vrm_alertes_vue', n > 0 ? '1' : '0'); } catch (_) { /* rien */ } }, n > 0 ? 0 : 30000); return () => clearTimeout(t); }, [n]);   // une alerte se note tout de suite ; son absence, une fois sûre
   const pub = useARegler();
   const ailleurs = aReglerAilleurs(pub);
   // (15 déc., revue-parfaite-c) « Tout va bien ? » n'a pas publié son nombre (jamais ouvert, plus vieux que 24 h) : on NE SAIT PAS
@@ -156,6 +163,7 @@ export function LigneAlertes({ Icon = null }) {
   // (12 déc., revue) …et la ligne se TAIT : l'état vide de l'écran (« Relie ton premier compte ») le dit déjà, une seule fois.
   if (!n && aucun) return null;
   if (pasSu && n === 0) return null;
+  if (!enHaut) return null;
   const versTvb = !n && !aucun && (ailleurs > 0 || inconnu);
   // (29 déc., revue Aujourd'hui) Des alertes ICI et des choses à régler dans « Tout va bien ? » : les DEUX nombres, chacun de son
   // propriétaire (« 1 alerte · 4 choses à régler ») — la ligne ne taisait plus le nombre de l'Aide dès qu'une carte était là.

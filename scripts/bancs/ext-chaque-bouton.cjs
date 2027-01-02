@@ -37,7 +37,7 @@ const DESTRUCTIF = ['republier', 'republierLbcCarte', 'remettreLbcCarte', 'masqu
   'lbcOffreCarte', 'vcOffreCarte', 'repondreCarte', 'repondreAcheteurs', 'relancesEnvoyer', 'favorisLot', 'atelierLancer', 'atelierProgrammer', 'atelierReprendre', 'depotLancer',
   'depotPublierUn', 'publierAussiLancer', 'pretPublier', 'iaEnvoyerPrepare', 'bravoRepondre', 'ecrireInteressesLbc', 'seDeconnecter', 'bordereauxCommander', 'publierCarte',
   'publierFicheCarte', 'exclureMembre', 'toutArreter', 'pauseTout', 'secuArret', 'vacancesCarte', 'vacancesVrm', 'iaJournalEffacer', 'apprisOublier', 'authLogin', 'authCodeDemande',
-  'reparer', 'telecharger', 'bordereauxUnPdf', 'exportAnnonces', 'lierAvecVRM', 'oauthDepart', 'voirComme', 'repubReprendre', 'repubLaisser', 'annulerGeste', 'arreter'];
+  'reparer', 'telecharger', 'imprimerOuvrir', 'exportAnnonces', 'lierAvecVRM', 'oauthDepart', 'voirComme', 'repubReprendre', 'repubLaisser', 'annulerGeste', 'arreter'];
 const ARRET = { ok: false, code: 'banc', raison: 'geste arrêté par le banc (rien n’est exécuté)' };
 
 let ko = 0, ok = 0;

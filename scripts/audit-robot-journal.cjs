@@ -88,7 +88,7 @@ const journal = async (f) => { for (let i = 0; i < 30; i++) { const j = await f.
     dit(j2.length === 1 && j2[0].id === (e[0] || {}).id, 'J1 la même pause reposée ⇒ même fait (même id : jamais redit)', j2);
     const r = await f.ctx.robotEtat('https://www.vinted.fr/member/' + UID, 1, 'fr');
     const pp = await f.ctx.pauseVinted();
-    dit(r && r.maintenant && r.maintenant.texte === `Pause de discrétion jusqu’à ${hm(pp.jusqua)} · Vinted a demandé de ralentir, je laisse passer un peu de temps · rien à faire, je reprends seul`, 'J2 « Maintenant » ⇒ « Pause de discrétion jusqu’à HH:MM · Vinted a demandé de ralentir, je laisse passer un peu de temps · rien à faire, je reprends seul » (28 déc. : au calme ; 29 déc. : rassurant)', r && r.maintenant);
+    dit(r && r.maintenant && r.maintenant.texte === `Vinted a demandé de ralentir : reprise à ${hm(pp.jusqua)} · rien à faire`, 'J2 « Maintenant » ⇒ « Vinted a demandé de ralentir : reprise à HH:MM · rien à faire » (28 déc. : au calme ; 29 déc. : rassurant)', r && r.maintenant);
     // 26 déc. (<robot-parle-vrai>) : « rien à faire, ça reprend seul » ⇒ dans la fiche et le journal, plus à voix haute.
     dit(r && r.aDire.length === 0 && (r.journal || []).some((x) => x.texte === `Pause de prudence jusqu’à ${hm(Number(e[0] && e[0].v.h))} · Vinted a demandé de ralentir · ça reprend seul`), 'J2 la pause se lit dans son journal, sans être dite', r && { aDire: r.aDire, journal: r.journal });
     await f.ctx.dansFile({ sorte: 'republier', site: 'vinted', uid: UID, num: 'B12' }, async () => ({ ok: false, code: 'plafond', error: 'limite' }));
