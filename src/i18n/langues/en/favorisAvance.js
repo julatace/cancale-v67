@@ -11,6 +11,7 @@ export default {
   "favav.dans": "in {d}",
   "favav.maintenant": "now",
   "favav.veille": "Waiting for a new favourite",
+  "favav.apres_repub": "Next message after the current item",
   "favav.occupe": "Your own sending goes first",
   "favav.verifier": "{n} to check on Vinted",
   "favav.reprendre": "Resume",

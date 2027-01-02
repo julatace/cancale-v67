@@ -17,7 +17,7 @@ export const ICONES_ACT = { republier: 'sync', favoris: 'heart', baisse: 'tag', 
 
 // Ce que fait l'action, en mots courts ; l'état quand ce n'est pas « ça avance ».
 export const nomAction = (a) => tr('act.s.' + a.sorte);
-export const phraseEtat = (a) => (a.etat === 'verification' ? tr('act.verification') : a.etat === 'pause' ? tr('act.pause') : a.etat === 'prochain' ? tr('act.prochain', { h: heureLoc(a.prochain) }) : '');
+export const phraseEtat = (a) => (a.etat === 'verification' ? tr('act.verification') : a.etat === 'apres' ? tr('favav.apres_repub') : a.etat === 'pause' ? tr('act.pause') : a.etat === 'prochain' ? tr('act.prochain', { h: heureLoc(a.prochain) }) : '');
 export const nomCompteAct = (F, uid) => str(uid && F && F.noms && F.noms.vinted && F.noms.vinted[uid]);
 const COURTS = new Set(['republier', 'favoris', 'baisse', 'publier', 'bordereau']);   // le mot court, quand la place manque (sinon « un geste »)
 const str = (v) => String(v || '');

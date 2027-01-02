@@ -3198,6 +3198,7 @@ function plateformeCachee(site) { const p = plateformeBientotDe(site); return !!
     av17_v_oui_0: { fr: "Oui : les messages partent", en: "Yes: messages are going out", es: "Sí: los mensajes salen", it: "Sì: i messaggi partono", de: "Ja: die Nachrichten gehen raus" },
     av17_v_non: { fr: "Rien ne part pour l’instant", en: "Nothing is going out for now", es: "Nada sale por ahora", it: "Per ora non parte nulla", de: "Gerade geht nichts raus" },
     av17_v_veille: { fr: "Rien à envoyer : aucun nouveau favori", en: "Nothing to send: no new favourite", es: "Nada que enviar: ningún favorito nuevo", it: "Niente da inviare: nessun nuovo preferito", de: "Nichts zu senden: kein neuer Favorit" },
+    av17_apres_repub: { fr: "Prochain message après l’article en cours", en: "Next message after the current item", es: "Próximo mensaje tras el artículo actual", it: "Prossimo messaggio dopo l’articolo in corso", de: "Nächste Nachricht nach dem aktuellen Artikel" },
     av17_occupe: { fr: "Ton envoi passe d’abord", en: "Your own sending goes first", es: "Tu envío va primero", it: "Prima passa il tuo invio", de: "Dein Versand geht vor" },
     av17_verifier: { fr: "{n} à vérifier sur Vinted", en: "{n} to check on Vinted", es: "{n} por revisar en Vinted", it: "{n} da controllare su Vinted", de: "{n} auf Vinted prüfen" },
     av17_reprendre: { fr: "Reprendre", en: "Resume", es: "Reanudar", it: "Riprendi", de: "Fortsetzen" },

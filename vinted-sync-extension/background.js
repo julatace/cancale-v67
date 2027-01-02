@@ -41074,7 +41074,7 @@ async function poserActionEnCours(st) {
   if (resteF > 0) { try { const cad = await cadenceCompte(st.uid); finEstimee = estimerFinSerie({ reste: resteF, maintenant: Date.now(), prochain: Number(st.prochain) || 0, pauseMin: cad.pauseMin, pauseMax: cad.pauseMax, parHeure: cad.favorisHeure }); } catch (_) { finEstimee = null; } }
   await poserAction({ ...(lignes ? { lignes } : {}), ...(jourF ? { jour: jourF } : {}), reste: resteF, ...(finEstimee ? { finEstimee } : {}), ...(garderEtape ? { etapeFav: avant.etapeFav, etapeAt: avant.etapeAt } : {}), actif: true, sorte: 'favoris', uid: String(st.uid), debut: Number(st.debut) || Date.now(),
     fait: Number(fi.envoyes) || 0, total: Number(fi.total) || Number(st.total) || 0, pas: (Number(fi.refuses) || 0) + (Number(fi.ignores) || 0) + (Number(fi.incertains) || 0),
-    enCours: !!st.enCours, prochain: Number(st.prochain) || null, quoi: String(st.quoi || ''), ...(Number(st.limite) > 0 ? { limite: Number(st.limite) } : {}), attente: String(st.attente || ''),
+    enCours: !!st.enCours, prochain: Number(st.prochain) || null, quoi: String(st.quoi || ''), ...(Number(st.limite) > 0 ? { limite: Number(st.limite) } : {}), attente: String(st.attente || ''), ...(st.apresRepub ? { apresRepub: true } : {}),
     verification: st.attente === 'verification', robot: !!st.robot && st.robot.quoi !== 'deconnecte', robotAt: st.robot ? Number(st.robot.at) || null : null, item,
     // 5.450 : « En pause (Vinted) jusqu'à … » — l'heure de la pause POSÉE (`vrmPauseVinted`), jamais devinée.
     // 5.473 (Julien, 1er déc. : « c'est quoi la pause ») : et SA CAUSE telle qu'elle a été posée (le code de Vinted, la
@@ -46653,6 +46653,8 @@ async function piloteFavorisTick(maintenant = Date.now()) {
     }
     if (!r.actif) { await rfNoter(uid, { quoi: 'eteint' }); if (prevenu) await oublierPremier(uid); return fin('eteint', { uid }); }
     const premier = !!prevenu;
+    // <favoris-et-republier-regle> (2 janv.) un article est en main chez Vinted : le message suivant part juste après — et c'est DIT (`apres_repub`).
+    if (republieMaintenant()) { st.prochain = maintenant + 5000; planifierPilote(5000); return fin('apres_repub', { uid }); }
     if (await precieuxBloque(uid, 'favoris-auto')) { await rfNoter(uid, { quoi: 'arret', code: 'precieux' }); return fin('precieux', { uid }); }
     let av = await attenteAvantFavori(uid, 3, { premier });
     // v18 : une session Vinted expirée n'est pas une vérification ⇒ VRM la renouvelle d'abord (un essai toutes les 10 min) ; sinon, dit tel quel.
@@ -57884,7 +57886,7 @@ async function favorisPourPresence() {
   const fi = st.file || {};
   return { uid: String(st.uid), actif: st.actif === true, fait: Number(fi.envoyes) || 0, total: Number(fi.total) || Number(st.total) || 0,
     cours: st.actif && st.enCours ? String(st.cours || '').slice(0, 160) : '', pause: st.actif ? pause : '', vintedJusqua: vj, verification: !!(st.actif && st.robot && st.robot.quoi !== 'deconnecte'),
-    attente: st.actif ? String(st.attente || '').slice(0, 24) : '', prochain: st.actif ? Number(st.prochain) || 0 : 0,
+    attente: st.actif ? String(st.attente || (st.apresRepub ? 'apres_repub' : '')).slice(0, 24) : '', prochain: st.actif ? Number(st.prochain) || 0 : 0,
     fin: !st.actif && st.fin ? String(st.fin.raison || '').slice(0, 24) : '', finAt: !st.actif && st.fin ? Number(st.fin.at) || 0 : 0 };
 }
 // Un changement de l'envoi ⇒ la présence réécrite (2 s après, regroupé ; publierPresence garde ses 1,5 s au moins entre deux).
@@ -71978,7 +71980,7 @@ ${lettre[1]}`;
     if (code === "heure" || code === "jour") return arret(code, { jusqua, max: avEnt(d.limite), sur: d.etat === "garde" && d.quoi !== "sorte" ? "actions" : "favoris" });
     if (code === "eteint") return Object.assign(r, { etat: "eteint", code });
     if (code) return arret(code, { jusqua });
-    if (d.etat === "occupe") return Object.assign(r, { code: "occupe" });
+    if (d.etat === "occupe" || d.etat === "apres_repub") return Object.assign(r, { code: d.etat });
     if (d.etat === "tri") return Object.assign(r, { code: "tri", jusqua });
     const p = s3.suivant && (s3.suivant.nom || s3.suivant.titre || s3.suivant.itemId) ? s3.suivant : null, at = Math.max(p ? avEnt(p.at) : 0, jusqua);
     if (p || avenir && at) {

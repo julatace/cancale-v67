@@ -316,7 +316,7 @@ export default function PiloteFavoris({ comptes = [], uidInitial = '', v4 = fals
     : p.etat === 'pause' ? <><IcPause/>{tr('fp.tete.pause')}</>
     : p.etat === 'pauseApres' ? <><IcPause/>{tr('fp.tete.pauseApres')}</>
     : p.etat === 'prochain' ? <><Icon name="clock" size={15}/>{tr('fp.tete.prochain')}</>
-    : p.etat === 'rien' ? null : tr('fp.tete.' + p.etat);
+    : p.etat === 'rien' ? null : p.etat === 'attente' && p.live && p.live.attente === 'apres_repub' ? tr('favav.apres_repub') : tr('fp.tete.' + p.etat);
   const enCommande = suivi && ['attente', 'pris'].includes(suivi.etat);
   // ⚠️⚠️ (17 déc., favoris-app-17dec — Julien : « voir absolument tout », « mieux sélectionner », téléphone et ordinateur) LE CENTRE
   // des favoris remplace la liste « À écrire » du téléphone (v4 du 9 déc.) et le tableau de l'ordinateur (FavorisTableau, 7 déc.) :

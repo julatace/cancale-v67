@@ -6,7 +6,7 @@
 //     (la sorte et le N°, sans compteur : l'extension ne le publie pas), une commande prise (« un geste », sans plus).
 // Une action sans nouvelle depuis 3 min n'est plus dite « en cours ». Un même travail vu par deux sources = UNE ligne.
 //   activite(F, maintenant) → { code: 'lecture' | 'passu' | 'arret' | 'rien' | 'cours', actions: [{ cle, sorte, fait, total, uid, num,
-//     etat: 'cours' | 'prochain' | 'pause' | 'verification', prochain, nav, ici }] }
+//     etat: 'cours' | 'prochain' | 'apres' | 'pause' | 'verification', prochain, nav, ici }] }
 // « Pas su » n'est jamais « rien » : présences illisibles ou relues il y a trop longtemps, et aucune action vue ⇒ 'passu'.
 import { nomAppareil } from '../extension/peutFaire.js';
 
@@ -18,7 +18,7 @@ export const SORTES_ACT = Object.freeze(['republier', 'favoris', 'baisse', 'masq
 const sorteDe = (s) => { const x = SORTE[s] || String(s || ''); return SORTES_ACT.includes(x) ? x : 'autre'; };
 const str = (v) => String(v == null ? '' : v);
 const n = (v) => { const x = Number(v); return Number.isFinite(x) && x > 0 ? Math.round(x) : 0; };
-const RANG = { verification: 0, cours: 1, prochain: 2, pause: 3 };
+const RANG = { verification: 0, cours: 1, prochain: 2, apres: 2, pause: 3 };   // apres : le message suivant part après l'article en cours
 
 export function activite(F, maintenant = Date.now()) {
   if (!F) return { code: 'lecture', actions: [] };
@@ -47,15 +47,15 @@ export function activite(F, maintenant = Date.now()) {
     if (f && f.actif && (!f.maj || frais(f.maj))) {
       const attend = !f.cours && n(f.prochain) > maintenant;
       poser({ ...base, sorte: 'favoris', fait: n(f.fait), total: n(f.total), uid: str(f.uid), num: '', prochain: attend ? n(f.prochain) : 0,
-        etat: f.verification ? 'verification' : f.pause || n(f.vintedJusqua) > maintenant ? 'pause' : attend ? 'prochain' : 'cours' });
+        etat: f.verification ? 'verification' : f.pause || n(f.vintedJusqua) > maintenant ? 'pause' : attend ? 'prochain' : f.attente === 'apres_repub' ? 'apres' : 'cours' });
     }
     // (2 janv. 2027, Julien : « on ne sait pas du tout quand est-ce que ça part ») les favoris AUTOMATIQUES de ce navigateur (`agentFavoris`,
     //   la même avance que la barre de Favoris) : le prochain et son heure, envoyés / total. En veille, éteint ou à l'arrêt ⇒ rien ne tourne.
     for (const x of (!(f && f.actif) && Array.isArray(p.agentFavoris) ? p.agentFavoris : [])) {
       const v = x && x.avance, q = v && v.prochain && n(v.prochain.at), ralentit = v && v.etat === 'arret' && v.code === 'vinted' && n(v.jusqua) > maintenant;
-      if (!v || [...par.values()].some((y) => y.sorte === 'favoris' && y.uid === str(x.uid)) || !(ralentit || (v.etat === 'marche' && ['prochain', 'tri'].includes(v.code)))) continue;
+      if (!v || [...par.values()].some((y) => y.sorte === 'favoris' && y.uid === str(x.uid)) || !(ralentit || (v.etat === 'marche' && ['prochain', 'tri', 'apres_repub'].includes(v.code)))) continue;
       const k = 'favoris|' + nav0 + '|' + str(x.uid), quand = n(v.jusqua) > maintenant ? n(v.jusqua) : q > maintenant ? q : 0;
-      par.set(k, { ...base, sorte: 'favoris', fait: n(v.envoyes), total: n(v.total), uid: str(x.uid), num: '', prochain: ralentit ? 0 : quand, etat: ralentit ? 'pause' : quand ? 'prochain' : 'cours' });
+      par.set(k, { ...base, sorte: 'favoris', fait: n(v.envoyes), total: n(v.total), uid: str(x.uid), num: '', prochain: ralentit ? 0 : quand, etat: ralentit ? 'pause' : v.code === 'apres_repub' ? 'apres' : quand ? 'prochain' : 'cours' });
     }
     const r = p.robot;
     if (r && frais(r.at) && /^m_cours(_|$)/.test(str(r.cle))) poser({ ...base, sorte: sorteDe(r.s), fait: 0, total: 0, uid: '', num: str(r.n), prochain: 0, etat: 'cours' });

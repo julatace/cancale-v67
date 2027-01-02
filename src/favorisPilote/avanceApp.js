@@ -15,7 +15,7 @@ export function avanceApp({ auto, presences, uid, maintenant, apercu } = {}) {
   const vintedJusqua = Number(auto.pauseJusqua) > maintenant ? Number(auto.pauseJusqua) : 0;
   // 28 déc. : le TRI en cours (serveur) se dit tel quel, avec l'heure du tour suivant.
   const tri = auto.etat === 'tri' && Number(auto.prochain) > maintenant - 5 * 60000;
-  const dernier = vintedJusqua ? { etat: 'pause', at: maintenant, jusqua: vintedJusqua } : ici && ici.a.etat === 'marche' ? { etat: ici.a.code === 'occupe' ? 'occupe' : tri || ici.a.code === 'tri' ? 'tri' : 'veille', at: maintenant, ...(tri && Number(auto.prochain) > maintenant ? { jusqua: Number(auto.prochain) } : {}) } : null;
+  const dernier = vintedJusqua ? { etat: 'pause', at: maintenant, jusqua: vintedJusqua } : ici && ici.a.etat === 'marche' ? { etat: ['occupe', 'apres_repub'].includes(ici.a.code) ? ici.a.code : tri || ici.a.code === 'tri' ? 'tri' : 'veille', at: maintenant, ...(tri && Number(auto.prochain) > maintenant ? { jusqua: Number(auto.prochain) } : {}) } : null;
   const r = favorisAvance({ actif: true, pause: auto.pauseAgent || false, toutArrete: ici && ici.a.code === 'tout' ? { at: ici.a.depuis, ou: ici.a.ou } : null, dernier, jour: auto.jour || null, envoyes: 0,
     avenir: auto.aVenir, suivant, ia: auto.reglages.ia !== false, derniers: avanceDerniers(auto.journal) }, maintenant);
   // L'arrêt vu par l'ordinateur (session, vérification, onglet, limite) : tel quel, avec les nombres du serveur.

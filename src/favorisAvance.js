@@ -74,7 +74,7 @@ export function favorisAvance(f, maintenant) {
   if (code === 'heure' || code === 'jour') return arret(code, { jusqua, max: avEnt(d.limite), sur: d.etat === 'garde' && d.quoi !== 'sorte' ? 'actions' : 'favoris' });
   if (code === 'eteint') return Object.assign(r, { etat: 'eteint', code });
   if (code) return arret(code, { jusqua });
-  if (d.etat === 'occupe') return Object.assign(r, { code: 'occupe' });
+  if (d.etat === 'occupe' || d.etat === 'apres_repub') return Object.assign(r, { code: d.etat });   // 2 janv. : un article se republie, le message suivant part après
   // 28 déc. : le serveur TRIE encore des favoris pas vus (5 par tour, toutes les 30 s) — jamais « J'attends un nouveau favori » à la place.
   if (d.etat === 'tri') return Object.assign(r, { code: 'tri', jusqua });
   const p = s.suivant && (s.suivant.nom || s.suivant.titre || s.suivant.itemId) ? s.suivant : null, at = Math.max(p ? avEnt(p.at) : 0, jusqua);

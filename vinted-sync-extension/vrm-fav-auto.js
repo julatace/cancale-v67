@@ -74,7 +74,7 @@
   const RAISONS = {
     envoye: ['marche', 'fz_r_envoye'], fait: ['marche', 'fz_r_envoye'], pret: ['marche', 'fz_r_part'], a_reserver: ['marche', 'fz_r_part'], libre: ['marche', 'fz_r_part'],
     veille: ['marche', 'fz_r_veille'], rien: ['marche', 'fz_r_veille'], '': ['marche', 'fz_r_veille'], capture_ancienne: ['marche', 'fz_r_cloche'],
-    attente_favori: ['marche', 'fz_r_attente_favori'], espacement: ['marche', 'fz_r_espacement'], tri: ['marche', 'fz_r_tri'], occupe: ['marche', 'fz_r_occupe'],
+    attente_favori: ['marche', 'fz_r_attente_favori'], espacement: ['marche', 'fz_r_espacement'], tri: ['marche', 'fz_r_tri'], occupe: ['marche', 'fz_r_occupe'], apres_repub: ['marche', 'av17_apres_repub'],
     en_vol: ['marche', 'fz_r_occupe'], refuse: ['marche', 'fz_r_refuse'], saute: ['marche', 'fz_r_refuse'], annule: ['marche', 'fz_r_veille'], attente_garde: ['pause', 'fz_r_attente'], attente: ['pause', 'fz_r_attente'],
     quota_heure: ['pause', 'fz_r_quota_heure'], quota_jour: ['pause', 'fz_r_quota_jour'], hors_horaires: ['pause', 'fz_r_horaires'],
     pause: ['pause', 'fz_r_prudence'], pause_vinted: ['pause', 'fz_r_prudence'], pause_agent: ['pause', 'fz_r_ta_pause'],

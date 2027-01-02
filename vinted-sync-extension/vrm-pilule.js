@@ -140,6 +140,7 @@
       const at = Number(main.prochain) || 0, s0 = Array.isArray(main.suivants) ? main.suivants[0] : null, im = s0 && (s0.photo || annonce(s0.id).photo);
       if (main.attente === 'pause') return Object.assign(base, { k: 'pause', t: Number(main.pauseVintedJusqua) > t ? T('pl_f_vinted', { h: hm(main.pauseVintedJusqua) }) : T('pl_f_vinted_0'), n: compte(fait), photo: im });
       if (main.verification) return Object.assign(base, { k: 'arret', t: T('pl_f_arret'), raison: 'fz_r_verification', n: compte(fait), photo: im });
+      if (main.apresRepub && !main.attente) return Object.assign(base, { k: 'attend', t: T('av17_apres_repub'), n: compte(fait), photo: im });
       if (at > t) return Object.assign(base, { k: 'attend', at, depuis: Number(main.maj) || t, n: compte(fait), photo: im, titre: s0 && s0.titre, pseudo: s0 && s0.pseudo }, attend(at, t));
       return Object.assign(base, { k: main.attente ? 'pause' : 'cours', t: T(main.attente ? 'pl_f_attend' : 'pl_f_prepare'), n: compte(fait), photo: im });
     }
@@ -147,6 +148,7 @@
     const q = d.qui || {}, suite = { n: compte(nJ), photo: q.photo || annonce(q.itemId).photo, titre: q.titre, pseudo: q.pseudo }, code = String(d.code || ''), j = Number(d.jusqua) > t ? Number(d.jusqua) : 0;
     const F = globalThis.VRM_FAVAUTO, v = F && F.direct ? F.direct(d, t) : null, raison = v ? v.cle : '';
     if (d.etat === 'arret') return Object.assign(base, suite, { k: 'arret', t: T('pl_f_arret'), raison });
+    if (code === 'apres_repub') return Object.assign(base, suite, { k: 'attend', t: T('av17_apres_repub') });   // <favoris-et-republier-regle>
     if (code === 'depart' && t - Number(d.at) < 120000) return Object.assign(base, suite, { k: 'cours', t: T('pl_f_depart') });
     if (v && v.vinted) return Object.assign(base, suite, { k: 'pause', t: j ? T('pl_f_vinted', { h: hm(j) }) : T('pl_f_vinted_0'), raison });
     if (raison === 'fz_r_ta_pause') return Object.assign(base, suite, { k: 'pause', t: T('pl_f_pause'), raison });
@@ -246,7 +248,7 @@
     + (s.sorte === 'repub' ? intervalleHtml(s.a) : s.sorte === 'favoris' ? popFavoris(s) : `<p class="pl-eta">${esc(s.t)}</p>`)
     + `<div class="pl-carte">${carte}</div>` + (carte ? `<button type="button" class="pl-l pl-det" data-pl-detail>${esc(T('pl_detail'))}</button>` : '');
   // Ce qui change l'image (pas la seconde qui passe) : sert à ne toucher que le texte entre deux états.
-  const cleDe = (s) => [s.k, s.sorte, s.etape || '', s.photo || '', s.n || '', s.at || '', s.k === 'attend' ? '' : s.t, s.raison || ''].join('|');
+  const cleDe = (s) => [s.k, s.sorte, s.etape || '', s.photo || '', s.n || '', s.at || '', s.k === 'attend' && s.at ? '' : s.t, s.raison || ''].join('|');
   function une(s, carte) {
     if (s.sorte !== 'repub') armer();
     const o = ouvert === s.sorte;
@@ -265,7 +267,7 @@
       if (!n) { const t = document.createElement('template'); t.innerHTML = une(s, ''); const d = ils[i - 1] || la[la.length - 1]; if (t.content.firstElementChild) { ils[i] = t.content.firstElementChild; d.after(ils[i]); } return; }
       const b = n.querySelector('[data-pl-b]');
       if (n.getAttribute('data-pl-cle') === k) {
-        if (s.k !== 'attend') return;
+        if (s.k !== 'attend' || !s.at) return;
         const tx = b.querySelector('[data-pl-t]'), c = b.querySelector('[data-pl-c]'), m = b.querySelector('.pl-m');
         if (tx && tx.textContent !== s.t) { tx.textContent = s.t; b.title = s.t; } if (c && c.textContent !== s.c) c.textContent = s.c; if (m) m.style.setProperty('--p', part(s));
         return;
