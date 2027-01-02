@@ -141,6 +141,7 @@ import { lireVuesFavoris, EVT_VUES_FAVORIS } from '../vuesFavoris.js';
 import { EcartPuce, JaugeCouverture, EvolutionCarte, RepartitionCarte } from '../natif/ecrans/StatsPanorama.jsx';   // (1er déc.) « plus visuel »
 import { serieEvolution, repartitionSites, ecartSur, GRAINS, serieTuile } from '../statsPanorama.js';   // (13 nov., lot 36-27) « Tes comptes Vinted » sur 30 j / 90 j / année
 import { Etincelle } from '../natif/Graphe.jsx';   // (17 déc., stats-tous-sites) la petite courbe des tuiles
+import { FormeStats, estOrdiSquelette } from '../Squelette.jsx';
 import '../stats-vitrine.css';   // (1er janv. 2027) sa feuille, avec lui : elle n'est plus dans celle de l'app
 // Les fenêtres de l'Aperçu (la liste de src/aujourdhui/pilotage.js `FENETRES`, recopiée pour ne pas charger tout le pilotage ici).
 const FENETRES = ['7', '30', '90', '365'];
@@ -811,7 +812,7 @@ function Dashboard({pilotage=null,catalog,sales,garageGrid,invoices,liveStats,on
   const venduG = !liveStats ? undefined : liveStats.venduPasSu ? null : liveStats.venduLignes;
   const basculerDetail = () => setDetailG((o) => { try { localStorage.setItem(CLE_DETAIL_ST, o ? '0' : '1'); } catch (_) { /* une commodité */ } return !o; });
   const murG = pilotage ? <div className="vrm-stats-mur" data-stats-mur="">
-    <PorteGraphes place={1200} dire avant={(b) => cgDe(b, '')} onDorment={onGo ? () => { demanderVue('dorment'); onGo('vinted_annonces'); } : null} V={venduG} partiel={!!(liveStats && ((liveStats.venduManque || []).length || liveStats.venduEnAttente))} ecarte={ecarteG} owner={(AUTH.user && AUTH.user.id) || ''} onPrix={versSaisiePrix} onAchats={onGo ? () => onGo('achats') : null}/>
+    <PorteGraphes place={1200} attente={<FormeStats ordi={estOrdiSquelette()} mur/>} dire avant={(b) => cgDe(b, '')} onDorment={onGo ? () => { demanderVue('dorment'); onGo('vinted_annonces'); } : null} V={venduG} partiel={!!(liveStats && ((liveStats.venduManque || []).length || liveStats.venduEnAttente))} ecarte={ecarteG} owner={(AUTH.user && AUTH.user.id) || ''} onPrix={versSaisiePrix} onAchats={onGo ? () => onGo('achats') : null}/>
     <div className="vrm-stats-portes">
       <RangeeTouchable className="vrm-stats-porte" onClick={() => setMcDirect(true)} attrs={{ 'data-stats-mes-chiffres': '' }}><span>{tr('gx.detail.mesChiffres')}</span><i aria-hidden="true">›</i></RangeeTouchable>
       <RangeeTouchable className="vrm-stats-porte" onClick={basculerDetail} attrs={{ 'aria-expanded': detailG ? 'true' : 'false', 'data-stats-detail': detailG ? '1' : '0' }}><span>{tr('gx.detail.titre')}</span><i aria-hidden="true">{detailG ? '−' : '+'}</i></RangeeTouchable>

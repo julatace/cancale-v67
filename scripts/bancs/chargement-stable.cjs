@@ -42,7 +42,7 @@ const { fabriquerDemo } = require('./_base-demo-v4.cjs');
 const pw = require(path.join(__dirname, '..', '..', 'node_modules', 'playwright'));
 // `compta:sansargent` : Argent sur la même base SANS la lecture du porte-monnaie (`harvest_*_billing`) ⇒ la ligne
 // « Porte-monnaie en cours de lecture » naît pendant le chargement (10 déc. : elle poussait l'écran de ~70 px).
-const ONGLETS = String(process.env.ONGLETS || 'journee,annonces,ventes,achats,compta,compta:sansargent,plat_ebay,menu,ventes:sites,annonces:sites').split(',').filter(Boolean);
+const ONGLETS = String(process.env.ONGLETS || 'journee,annonces,ventes,achats,compta,compta:sansargent,plat_ebay,menu,ventes:sites,annonces:sites,messages,favoris,dashboard,garage,settings').split(',').filter(Boolean);
 const PROFILS = String(process.env.PROFILS || 'neuf,retour').split(',').filter(Boolean);
 const CPU = Number(process.env.CPU || 4);
 const DUREE = Number(process.env.BANC_DUREE || 14000);
@@ -53,7 +53,7 @@ function sonde() {
   const S = window.__cs = { cls: 0, shifts: [], actif: null, changes: [], voileMax: 0, vide: [], videDebut: null, montre: null, demarrage: null, pret: null, utile: null, geste: false, boites: {}, bouge: [], nBouge: 0, nPlaces: 0, marques: [] };
   for (const ev of ['pointerdown', 'keydown', 'touchstart']) addEventListener(ev, () => { S.geste = true; }, true);
   try { new PerformanceObserver((l) => { for (const e of l.getEntries()) { if (e.hadRecentInput) continue; S.cls += e.value;
-    if (S.shifts.length < 6) S.shifts.push(Math.round(e.startTime) + 'ms ' + (e.sources || []).slice(0, 2).map((s) => { const n = s.node; return (n && n.nodeType === 1 ? n.tagName.toLowerCase() + '.' + String(n.className || '').split(' ')[0] : '#texte') + ` y${Math.round(s.previousRect.y)}→${Math.round(s.currentRect.y)}`; }).join(' ; ')); } }).observe({ type: 'layout-shift', buffered: true }); } catch (_) {}
+    if (S.shifts.length < 6) S.shifts.push(Math.round(e.startTime) + 'ms ' + (e.sources || []).slice(0, 3).map((s) => { const n = s.node; const A = s.previousRect, B = s.currentRect; return (n && n.nodeType === 1 ? n.tagName.toLowerCase() + '.' + String(n.className.baseVal == null ? n.className || '' : n.className.baseVal).split(' ')[0] : '#texte') + ` y${Math.round(A.y)}→${Math.round(B.y)}` + (Math.round(A.y) === Math.round(B.y) ? ` x${Math.round(A.x)}→${Math.round(B.x)} l${Math.round(A.width)}→${Math.round(B.width)}` : '') + (n && n.textContent ? ` « ${n.textContent.trim().slice(0, 24)} »` : ''); }).join(' ; ')); } }).observe({ type: 'layout-shift', buffered: true }); } catch (_) {}
   const CASES = '.n-v3-pilule, .n-v3-capsule-choix, .n-v3-tuile, [data-av3-tuile], [data-n-pilule], .n-segmente-choix, [data-n-puce]';
   // (une COPIE d'écran est inerte mais MONTRÉE : elle compte pour S4 ; S2 ne juge que l'écran vrai)
   const vu = (e, copieAussi = false) => { if (!e.getClientRects().length || e.closest(copieAussi ? '[hidden],.vrm-attente-cache,.n-feuille,[role="dialog"]' : '[hidden],[inert],.vrm-attente-cache,.n-feuille,[role="dialog"]')) return false; let op = 1; for (let q = e; q && q !== document.documentElement; q = q.parentElement) { op *= parseFloat(getComputedStyle(q).opacity); if (op < 0.05) return false; } const r = e.getBoundingClientRect(); return r.bottom > 0 && r.top < innerHeight; };

@@ -215,7 +215,7 @@ export default function FilFavoris({ uid, setUid, comptes = [], personnes = [], 
       {/* pas sous la liste d'attente : il remontait avec elle */ onToutVoir && !(lecture && vide && !surEbay) ? <button type="button" className="vfi-lien vfi-autres" data-vmf-tout-voir="" onClick={onToutVoir}>{tr('mf.toutVoir')}</button> : null}
       </>}
       {/* La ligne « À vérifier » / « Tout va bien » de Messages, au pied tant qu'elle ne compte rien ; une vraie alerte reste en haut. */}
-      <div className="vfi-alertes"><LigneAlertes Icon={Icon}/></div>
+      {/* (2 janv.) pas sous la liste d'attente : elle remontait avec elle */ lecture && vide && !surEbay ? null : <div className="vfi-alertes"><LigneAlertes Icon={Icon}/></div>}
 
       <Feuille ouverte={etatOuvert} onFermer={() => setEtatOuvert(false)} titre={tr('eva.titre')} detente="auto" attrs={{ 'data-vfi-feuille-etat': '' }}>
         <div className="vfi-feuille">
