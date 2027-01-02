@@ -326,6 +326,6 @@ function prouver() {
   let ok = 0, ko = 0, k = 0; const t0 = Date.now();
   const un = async () => { while (k < l.length) { const c = l[k++]; let r; try { r = await (c.petit ? PETITS.jouer(c) : jouer(c)); } catch (e) { r = { mal: ['LEVÉ ' + String(e && e.stack).slice(0, 400)], notes: [] }; } if (r.mal.length) { ko++; console.log('❌ ' + c.nom + '\n     ' + r.mal.slice(0, 5).join('\n     ') + (process.env.VOIR ? '\n     ' + r.notes.join(' · ') : '')); } else ok++; } };
   await Promise.all(Array.from({ length: Number(arg('ensemble')) || 6 }, un));
-  if (pn > 1) console.log(`Part ${pi} sur ${pn} (un cas sur ${pn}, chaque travail et chaque évènement) : ${l.length} cas sur ${CAS.length}. Tout : CAS_PART=1/${pn} … ${pn}/${pn}, chacune seule ; ou CAS_PART=tout.`);
+  if (pn > 1) console.log(`Part ${pi} sur ${pn} (un cas sur ${pn}) : ${l.length} cas sur ${CAS.length}. Tout : CAS_PART=1/${pn} … ${pn}/${pn}, chacune seule ; ou CAS_PART=tout.`);
   console.log(`${ko ? '❌' : '✅'} audit-tous-les-cas${pn > 1 ? ` ${pi}/${pn}` : ''} : ${ok} combinaison(s) tenue(s), ${ko} rouge(s) · ${Math.round((Date.now() - t0) / 1000)} s`); process.exit(ko ? 1 : 0);
 })();

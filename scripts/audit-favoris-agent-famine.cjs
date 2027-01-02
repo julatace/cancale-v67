@@ -234,7 +234,7 @@ const MUTATIONS = [
   ['api/_lib/favoris-auto.js', "...(pas?{jusqua:maintenant+ECART_PASSAGER_MS}:{})", "", 'écart passager devenu définitif'],
   ['api/_lib/favoris-auto.js', "(AUTO_ATTENTES.includes(j.raison)||AUTO_AVANT_ECRITURE.includes(j.raison)&&(Number(j.essais)||1)<AUTO_ESSAIS)", "AUTO_AVANT_ECRITURE.includes(j.raison)&&(Number(j.essais)||1)<AUTO_ESSAIS", 'refus passager use un essai (reprenable)'],
   ['api/_lib/favoris-auto.js', "+(passager?0:1)", "+1", 'refus passager compté comme essai'],
-  ['api/_lib/favoris-file.js', "const reprise=resultat==='refuse'&&j.ecrits===0&&(AUTO_ATTENTES.includes(j.raison)||AUTO_AVANT_ECRITURE.includes(j.raison)&&(Number(j.essais)||1)<AUTO_ESSAIS);", "const reprise=resultat==='refuse'&&j.ecrits===0&&AUTO_AVANT_ECRITURE.includes(j.raison)&&(Number(j.essais)||1)<AUTO_ESSAIS;", 'terminer : refus passager dit « essais épuisés »'],
+  ['api/_lib/favoris-file.js', "const reprise=attendMessage||resultat==='refuse'&&j.ecrits===0&&(AUTO_ATTENTES.includes(j.raison)||AUTO_AVANT_ECRITURE.includes(j.raison)&&(Number(j.essais)||1)<AUTO_ESSAIS)", "const reprise=resultat==='refuse'&&j.ecrits===0&&AUTO_AVANT_ECRITURE.includes(j.raison)&&(Number(j.essais)||1)<AUTO_ESSAIS", 'terminer : refus passager dit « essais épuisés »'],
   ['api/_lib/favoris.js', "const captureAncienne=captureAncienneAuto(archive,capture0,maintenant);", "const captureAncienne=false;", 'cloche ancienne prise pour « rien »'],
   ['api/_lib/favoris-auto.js', "return ts.length>0&&maintenant", "return maintenant", 'aucune date lue prise pour « ancienne »'],
 ];
