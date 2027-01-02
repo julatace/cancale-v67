@@ -56490,7 +56490,7 @@ const PRIX_ATT_SITES = ['vinted', 'leboncoin', 'vestiaire'];
 // bon compte ouvert, une place dans l'heure, la fin d'une pause) : elle ATTEND.
 // Tout autre refus est une issue (dite), jamais une attente.
 const PRIX_ATT_ATTENDRE = {
-  vinted: ['vinted-absent', 'vinted-autre', 'vinted-pause', 'onglet-vinted', 'absente', 'plafond', 'plafond-bordereaux', 'plafond-jour', 'quota-jour', 'discretion', 'tour', 'prudence', 'frein-refus', 'stockage', 'coffre-lecture', 'modele-lecture', 'filigrane-lecture'],
+  vinted: ['vinted-absent', 'vinted-autre', 'vinted-pause', 'onglet-vinted', 'absente', 'plafond', 'plafond-bordereaux', 'plafond-jour', 'quota-jour', 'discretion', 'tour', 'prudence', 'frein-refus', 'stockage', 'coffre-lecture', 'modele-lecture'],
   leboncoin: ['en-cours', 'lbc-pause', 'lbc-absent', 'autre-compte', 'entetes', 'plafond', 'stockage', 'lecture'],
   vestiaire: ['en-cours', 'vc-pause', 'vc-absent', 'autre-compte', 'annonce-non-vue', 'entetes', 'plafond', 'stockage', 'lecture'],
 };
