@@ -169,7 +169,7 @@ export default function StatsTransporteurs({ T = null, etats = {}, NR = null, f 
   const choisir = (v) => { setSens(v); try { localStorage.setItem('vrm_pt_sens', v); } catch (_) { /* rien */ } };
   return (
     <>
-      <Colonne pleine><div className="n-pt-sens" data-pt-sens={sens}>
+      <Colonne pleine><div className="n-pt-sens" data-pt-sens={sens} style={{ margin: '0 var(--n-marge)' }}>
         <Segmente libelle={tr('v2.pt.sens')} valeur={sens} onChange={choisir} options={[{ cle: 'ventes', libelle: tr('v2.pt.sens.ventes'), n: T && T.ventes ? T.ventes.total : undefined }, { cle: 'achats', libelle: tr('v2.pt.sens.achats'), n: T && T.achats ? T.achats.total : undefined }]}/>
       </div></Colonne>
       {ordinateur && etats.setSite && presents.length > 1 ? (

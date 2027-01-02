@@ -5,7 +5,7 @@
 //  On EXÉCUTE le vrai code : le bloc du fond (background.js, de <relier-deltas> à `relierPoser`), le vrai panneau (vrm-relier.js)
 //  et la vraie reprise de l'app (src/relierExt/deltas.js). Base inventée, en mémoire (le dépôt est public).
 //   P1 la copie <relier-deltas> du fond = src/relierExt/deltas.js
-//   P2 choisir un achat puis un article n'envoie RIEN ; seul « Oui » écrit, UN lien, par identité (cible + n° de transaction)
+//   P2 (2 janv.) le panneau ne relie plus : il ouvre LE tableau de l'app sur CET article, tous les comptes réunis, et n'écrit rien
 //   P3 la ligne s'écrit en comparer-et-échanger (rev + 1), jamais `main`
 //   P4 l'app reprend : buyFromId posé sur la fiche de CET article, aucun prix (le reçu le pose ensuite)
 //   P5 « Annuler » : le lien d'avant revient (rien ⇒ plus de lien ; un autre achat ⇒ cet achat)
@@ -19,11 +19,10 @@
 const fs = require('fs'), path = require('path'), vm = require('vm');
 const RACINE = path.join(__dirname, '..'), EXT = path.join(RACINE, 'vinted-sync-extension');
 const MUTATIONS = {
-  choisirEcrit: ['vrm-relier.js', "S.confirmer = !!(S.achat && S.art); peindre(); }\n  function choisirArticle", "S.confirmer = !!(S.achat && S.art); peindre(); if (S.confirmer) oui(); }\n  function choisirArticle"],
+  lienFaux: ['vrm-relier.js', "encodeURIComponent(RE_CIBLE.test(String(c || '')) ? c : 'tout')", "encodeURIComponent('tout')"],
   lectureLigne: ['background.js', "!Array.isArray(ext) || ", '!Array.isArray(ext = ext || []) || '],
   autreCompteAchats: ['background.js', "(carte.groupes || []).find((x) => x && x.ici && String(x.id) === uid) || null", '{ ...(carte.groupes || [])[0], achats: (carte.groupes || []).flatMap((x) => x.achats || []) }'],
   autreComptePrep: ['background.js', "String(f.compte || '') === uid && ", ''],
-  annulerFaux: ['vrm-relier.js', "const m = d.avant ? { geste: 'annuler', op: 'relier', cible: d.cible, achat: d.avant } :", "const m = false ? 0 :"],
   lotPrix: ['src/relierExt/deltas.js', "...(x.lot ? { lot: true, aSaisir: true } : {})", '...(x.lot ? {} : {})'],
   horsTableau: ['background.js', "const a = t.achats.find((x) => x.tx === achat), art = [...t.ventes, ...t.enligne, ...t.preparees].find((x) => x.cle === cible);", "const a = t.achats.find((x) => x.tx === achat) || { tx: achat, compte: t.compte.id, titre: '' }, art = [...t.ventes, ...t.enligne, ...t.preparees].find((x) => x.cle === cible) || { cle: cible, compte: t.compte.id, titre: '' };"],
 };
@@ -86,51 +85,38 @@ function reprendre(B) {
   for (const o of r.ops) { const m = B.main[o.k]; if (o.type === 'champs') { const n = { ...m[o.id] }; for (const [c, v] of Object.entries(o.apres)) { if (v === undefined) delete n[c]; else n[c] = v; } m[o.id] = n; } else if (o.apres === undefined) delete m[o.id]; else m[o.id] = o.apres; }
   if (r.at > B.main.vrm_liens_ext_lu) B.main.vrm_liens_ext_lu = r.at; return r;
 }
-// Le panneau (vrm-relier.js) sur un faux DOM minimal : on compte ce qu'il envoie au fond.
-function panneau(F, B) {
-  const env = [];
-  const el = () => ({ addEventListener() {}, querySelector() { return null; }, querySelectorAll() { return []; }, replaceWith() {}, appendChild() {}, remove() {}, set innerHTML(v) { this._h = v; }, get firstElementChild() { return el(); } });
-  const MOTS = {};
-  const ctx = { console, Date, JSON, Object, Array, String, Number, Promise, Math, setTimeout, encodeURIComponent,
-    document: { createElement: el }, VRM_UI: { MOTS, T: (k, x) => (MOTS[k] ? MOTS[k].fr : k).replace(/\{(\w+)\}/g, (_, n) => (x && x[n] != null ? x[n] : '')), esc: (s) => String(s), langue: () => 'fr' } };
+// Le panneau (vrm-relier.js, 2 janv. : plus de tableau ici) sur un faux DOM : ce qu'il envoie, ce qu'il ouvre.
+function panneau() {
+  const env = [], ouverts = [], MOTS = {}, clics = [];
+  const acc = { addEventListener: (t, f) => clics.push(f) };
+  const ctx = { console, Date, JSON, Object, Array, String, Number, Promise, Math, setTimeout, encodeURIComponent, RegExp,
+    window: { open: (u) => ouverts.push(u) }, document: { createElement: () => ({ setAttribute() {} }) },
+    VRM_UI: { MOTS, T: (k) => (MOTS[k] ? MOTS[k].fr : k), esc: (x) => String(x), langue: () => 'fr' } };
   ctx.globalThis = ctx; vm.createContext(ctx); vm.runInContext(lireF('vrm-relier.js'), ctx);
   const P = ctx.VRM_RELIER;
-  P.lier({ querySelector: () => null, querySelectorAll: () => [], appendChild() {} }, { onglet: 'ventes', envoyer: (m, cb) => { env.push(copie(m)); (m.action === 'relierTableau' ? F.relierTableau(m, {}) : F.relierPoser(m, {})).then(cb, () => cb(null)); } });
-  return { P, env, S: () => P._etat() };
+  P.lier({ querySelector: () => null, querySelectorAll: (q) => (/accueil/.test(q) ? [acc] : []) }, { onglet: 'accueil', envoyer: (m, cb) => { env.push(copie(m)); cb(null); } });
+  return { P, env, ouverts, clics };
 }
 (async () => {
-  // P2–P4 : choisir puis « Oui »
-  { const B = base(), F = fond(B), { P, env, S } = panneau(F, B);
-    await P.ouvrir('a:7001');
-    const t = S().d;
-    ok(t && t.ok && t.compte && t.compte.id === '111', 'le tableau : le compte de l’onglet (111)', t && t.compte);
-    P._choisirAchat('5000000002'); await new Promise((r) => setTimeout(r, 20));
-    const poses0 = env.filter((m) => m.action === 'relierPoser').length;
-    ok(poses0 === 0 && S().confirmer === true && B.ecritures === 0, 'P2 choisir un achat puis un article : rien n’est envoyé, la question « Oui » est posée', { poses0, ecritures: B.ecritures });
-    await P._oui();
-    const poses = env.filter((m) => m.action === 'relierPoser');
-    const l = B.ligne && B.ligne.l ? B.ligne.l : {};
-    ok(poses.length === 1 && poses[0].geste === 'oui' && B.ecritures === 1 && Object.keys(l).length === 1 && l['a:7001'] && l['a:7001'].achat === '5000000002' && l['a:7001'].op === 'relier' && l['a:7001'].compte === '111',
-      'P2 « Oui » écrit UN lien : a:7001 → 5000000002, au nom du compte 111', { poses, l });
-    ok(B.rev === 1 && B.ecritMain === 0 && !JSON.stringify(poses).includes('Basket'), 'P3 la ligne vrm_liens_ext en comparer-et-échanger (rev 1), jamais main ; aucun titre envoyé comme identité', { rev: B.rev });
+  // P2 : le panneau mène à l'app, posé sur CET article ; il n'écrit rien.
+  { const { P, env, ouverts, clics } = panneau();
+    P.ouvrir('a:7001'); P.ouvrir('v:9100000001'); P.ouvrir('"><script>'); clics.forEach((f) => f({ stopPropagation() {} }));
+    ok(ouverts[0] === 'https://vrm.center/?relier=a%3A7001' && ouverts[1] === 'https://vrm.center/?relier=v%3A9100000001' && ouverts[2] === 'https://vrm.center/?relier=tout' && ouverts[3] === 'https://vrm.center/?relier=tout' && !env.length,
+      'P2 « Relier » ouvre l’app sur CET article (identité seule) ; rien n’est écrit depuis le panneau', { ouverts, env });
+    ok(!/relierPoser/.test(lireF('vrm-relier.js')), 'P2 le panneau ne sait plus poser un lien'); }
+  // Les liens posés par une extension d'avant restent repris par l'app (P3, P4, P5, P9).
+  { const B = base(), F = fond(B), r = await F.relierPoser({ geste: 'oui', cible: 'a:7001', achat: '5000000002' }, {}), l = (B.ligne && B.ligne.l) || {};
+    ok(r.ok && B.ecritures === 1 && Object.keys(l).length === 1 && l['a:7001'] && l['a:7001'].achat === '5000000002' && l['a:7001'].compte === '111' && B.rev === 1 && B.ecritMain === 0, 'P3 UN lien, en comparer-et-échanger (rev 1), jamais main', { l, rev: B.rev });
     reprendre(B); const f = B.main.vinted_annonce_numeros['7001'];
     ok(f.buyFromId === '5000000002' && (f.buyPrice == null || f.buyPrice === '') && f.buyFrom && f.buyFrom.price === null && B.main.vinted_annonce_numeros['7002'].buyFromId == null, 'P4 l’app reprend : buyFromId sur la fiche de CET article, aucun prix posé', f);
-    ok((S().d.enligne.find((x) => x.cle === 'a:7001') || {}).lien && S().d.enligne.find((x) => x.cle === 'a:7001').lien.achat === '5000000002', '  la ligne montre « Relié · <achat> » après la relecture');
-    // P5 : Annuler (pas de lien avant ⇒ plus de lien)
-    await P._annuler(); reprendre(B);
-    ok(B.main.vinted_annonce_numeros['7001'].buyFromId == null, 'P5 « Annuler » : plus aucun lien (il n’y en avait pas avant)', B.main.vinted_annonce_numeros['7001']);
-  }
-  // P5 bis : un article déjà relié à un autre achat ⇒ « Annuler » remet CET achat
-  { const B = base(), F = fond(B), { P, S } = panneau(F, B);
-    await P.ouvrir('a:7003'); P._choisirAchat('5000000002'); await P._oui(); reprendre(B);
-    ok(B.main.vinted_annonce_numeros['7003'].buyFromId === '5000000002', '  changer l’achat d’un article déjà relié');
-    await P._annuler(); reprendre(B);
-    ok(B.main.vinted_annonce_numeros['7003'].buyFromId === '5000000009', 'P5 « Annuler » remet l’achat d’avant (5000000009)', B.main.vinted_annonce_numeros['7003']);
-    // P9 Délier
-    await P._delier('a:7003'); reprendre(B);
-    ok(B.main.vinted_annonce_numeros['7003'].buyFromId == null && B.main.vinted_annonce_numeros['7001'].buyFromId == null, 'P9 « Délier » retire CE lien seulement', B.main.vinted_annonce_numeros['7003']);
-    void S;
-  }
+    await F.relierPoser({ geste: 'annuler', op: 'delier', cible: 'a:7001', achat: '5000000002' }, {}); reprendre(B);
+    ok(B.main.vinted_annonce_numeros['7001'].buyFromId == null, 'P5 « Annuler » : plus aucun lien', B.main.vinted_annonce_numeros['7001']); }
+  { const B = base(), F = fond(B);
+    await F.relierPoser({ geste: 'oui', cible: 'a:7003', achat: '5000000002' }, {}); reprendre(B); const mi = B.main.vinted_annonce_numeros['7003'].buyFromId;
+    await F.relierPoser({ geste: 'annuler', op: 'relier', cible: 'a:7003', achat: '5000000009' }, {}); reprendre(B);
+    ok(mi === '5000000002' && B.main.vinted_annonce_numeros['7003'].buyFromId === '5000000009', 'P5 « Annuler » remet l’achat d’avant (5000000009)', B.main.vinted_annonce_numeros['7003']);
+    await F.relierPoser({ geste: 'delier', cible: 'a:7003', achat: '5000000009' }, {}); reprendre(B);
+    ok(B.main.vinted_annonce_numeros['7003'].buyFromId == null, 'P9 « Délier » retire CE lien seulement', B.main.vinted_annonce_numeros['7003']); }
   // P6 : une lecture ratée n'écrit rien
   for (const k of ['main', 'ligne', 'achats']) { const B = base(), F = fond(B); B.rate[k] = true; const r = await F.relierPoser({ geste: 'oui', cible: 'a:7001', achat: '5000000002' }, {});
     ok(!r.ok && B.ecritures === 0 && B.ligne === null, `P6 lecture ratée (${k}) : rien n’est écrit`, { r, e: B.ecritures }); }
@@ -155,8 +141,5 @@ function panneau(F, B) {
   // Compte de l'onglet inconnu : le tableau le dit, rien n'est relié
   { const B = base(); const F = fond(B); const t = await F.relierTableau({}, {}, { compteIci: async () => '' }); const r = await F.relierPoser({ geste: 'oui', cible: 'a:7001', achat: '5000000002' }, {}, { compteIci: async () => '' });
     ok(t.ok && t.compte === null && !r.ok && r.code === 'compte' && B.ecritures === 0, 'compte de l’onglet inconnu : aucune colonne, rien relié', { t, r }); }
-  // Le panneau sans le fond (lecture ratée) : aucune colonne, aucune écriture possible
-  { const B = base(); B.rate.main = true; const F = fond(B), { P, S, env } = panneau(F, B); await P.ouvrir('a:7001'); P._choisirAchat('5000000002'); await P._oui();
-    ok(S().d && S().d.ok === false && !env.some((m) => m.action === 'relierPoser'), '  le tableau pas lu : rien à choisir, rien envoyé'); }
   console.log(rouges ? `\n❌ ${rouges} rouge(s)` : '\n✅ relier dans le panneau : tout vert'); process.exit(rouges ? 1 : 0);
 })().catch((e) => { console.log('❌ ' + (e && e.stack)); process.exit(1); });

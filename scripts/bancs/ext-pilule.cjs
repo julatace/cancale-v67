@@ -85,7 +85,11 @@ const R = (pg, f, a) => pg.evaluate(f, a);
           dit(!r.dansListe, `${X} · P5 la carte de la série n’est plus dans la liste`);
           if (nom === 'cours') { dit(/^Republie 2\/6/.test(r.txt), `${X} · P2 « Republie 2/6 · … »`, r.txt); if (!o.mobile) dit(r.eta === '≈ 50 min', `${X} · P2 « ≈ 50 min » (arrondi à 5 min)`, r.eta); }
           if (nom === 'pause') dit(new RegExp('^Pause · reprend ' + hm(T0 + 12 * MIN)).test(r.txt), `${X} · P3 « Pause · reprend ${hm(T0 + 12 * MIN)} »`, r.txt);
-          if (nom === 'arret') dit(/^Arrêté · 1\/6/.test(r.txt), `${X} · P4 « Arrêté · 1/6 »`, r.txt);
+          if (nom === 'arret') { dit(/^Arrêté · 1\/6/.test(r.txt), `${X} · P4 « Arrêté · 1/6 »`, r.txt);
+            // (2 janv., Julien : « pas de bouton pour relancer, aucune information sur le panneau ») la raison et « Reprendre » SANS rien ouvrir.
+            const d = await R(t.pg, () => { const S = document.getElementById('vrm-badge').shadowRoot, b = S.querySelector('[data-pl-reprendre]'), q = S.querySelector('[data-pl-pourquoi]'); const x = b && b.getBoundingClientRect(); return { b: b && b.innerText, h: x && x.height, dedans: x && x.right <= innerWidth + 1, pq: q ? q.innerText : '', vu: !!(q && q.getClientRects().length) }; });
+            if (!o.mobile) dit(d.b === 'Reprendre' && d.h >= 44 && d.dedans, `${X} · P7 « Reprendre » à côté de la pastille, 44 px, dans l’écran`, JSON.stringify(d));
+            if (!o.mobile) dit(d.vu && d.pq.length > 8, `${X} · P7 la raison est écrite sans rien ouvrir`, JSON.stringify(d)); }
         }
         await t.pg.screenshot({ path: path.join(SORTIE, `ext-pilule-${T}-${nom}.png`) });
         if (nom !== 'repos') {
@@ -100,6 +104,8 @@ const R = (pg, f, a) => pg.evaluate(f, a);
           if (nom === 'arret') dit(q && q.boutons.includes('Reprendre') && !q.iv, `${X} · P4 « Reprendre » dans le pop-up, pas d’intervalle (rien ne tourne)`, JSON.stringify(q && q.boutons));
           dit(q && !q.petits.length, `${X} · P6 cibles ≥ 44 px (40 au moins dans les segments)`, JSON.stringify(q && q.petits));
           await t.pg.screenshot({ path: path.join(SORTIE, `ext-pilule-${T}-${nom}-ouvert.png`) });
+          if (nom === 'arret' && !o.mobile) { await clic(t.pg, '[data-pl-b]'); await t.pg.waitForTimeout(200); await clic(t.pg, '[data-pl-reprendre]'); await t.pg.waitForTimeout(400);
+            const env = await R(t.pg, () => window.__envoyes.filter((m) => m.action === 'atelierReprendre')); dit(env.length === 1 && env[0].confirme === true, `${X} · P7 « Reprendre » ⇒ UNE demande de reprise`, JSON.stringify(env)); }
           if (nom === 'cours') {
             await clic(t.pg, '[data-pl-iv="min:1"]'); await t.pg.waitForTimeout(800);
             const env = await R(t.pg, () => window.__envoyes.filter((m) => m.action === 'atelierIntervalle'));

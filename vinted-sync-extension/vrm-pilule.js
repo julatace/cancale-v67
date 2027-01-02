@@ -177,7 +177,7 @@
   function popFavoris(s) {
     const qui = [s.pseudo ? '@' + s.pseudo : '', s.titre].filter(Boolean).join(' · '), d = s.d || {}, n = [d.at ? T('pl_f_auj', { n: Number(d.envoyesJour) || 0 }) : '', Number.isInteger(d.enFile) ? T('pl_f_file', { n: d.enFile }) : ''].filter(Boolean).join(' · ');
     const F = globalThis.VRM_FAVAUTO, v = F && F.direct && d.at ? F.direct(d, Date.now()) : null, r = s.raison && !s.etape ? T(s.raison, { n: (v && v.n) || (d.heure && d.heure.max) || '' }) : '';
-    return `<p class="pl-eta">${esc(T('pl_f_titre'))}</p>${qui ? `<p class="pl-qui">${esc(qui)}</p>` : ''}${etapesHtml(s)}${r ? `<p class="pl-pq" data-pl-raison="${esc(s.raison)}">${esc(r)}</p>` : ''}${s.at ? `<p class="pl-pq">${esc(T('pl_f_a', { h: hm(s.at) }))}</p>` : ''}${n ? `<p class="pl-nb">${esc(n)}</p>` : ''}`;
+    return `<p class="pl-eta">${esc(T('pl_f_titre'))}</p>${qui ? `<p class="pl-qui">${esc(qui)}</p>` : ''}${etapesHtml(s)}${r ? `<p class="pl-pr" data-pl-raison="${esc(s.raison)}">${esc(r)}</p>` : ''}${s.at ? `<p class="pl-pr">${esc(T('pl_f_a', { h: hm(s.at) }))}</p>` : ''}${n ? `<p class="pl-nb">${esc(n)}</p>` : ''}`;
   }
   // CE qui tourne, de la source qui le sait. Rend null si rien.
   function etatDe(listes, e) {
@@ -247,7 +247,7 @@
     const ph = photoOk(s.photo) ? `<img class="pl-ph" src="${esc(s.photo)}" alt="" referrerpolicy="no-referrer" decoding="async">` : '';
     const anneau = s.k === 'cours' ? '<i class="pl-o" aria-hidden="true"></i>' : s.k === 'attend' ? `<i class="pl-m" aria-hidden="true" style="--p:${part(s)}"></i>` : `<i class="pl-d" data-k="${s.k}" aria-hidden="true">${s.k === 'fin' ? '✓' : s.k === 'arret' ? '!' : ''}</i>`;
     const c = s.c || (s.sorte === 'favoris' && s.k === 'cours' ? s.n : '');
-    return `${anneau}${ph}<span class="pl-t" data-pl-t>${esc(s.t)}</span>${c ? `<small class="pl-c" data-pl-c>${esc(c)}</small>` : ''}${eta || s.n ? `<small class="pl-eta-c"${eta ? ' data-pl-eta-c' : ' data-pl-n'}>${esc(eta || s.n)}</small>` : ''}`;
+    return `${anneau}${ph}<span class="pl-t" data-pl-t>${esc(s.t)}${s.sorte === 'repub' && s.k === 'arret' && s.pourquoi && !/^Arr[êe]t/i.test(s.pourquoi) && s.pourquoi !== s.t ? `<small class="pl-pq" data-pl-pourquoi>${esc(s.pourquoi)}</small>` : ''}</span>${c ? `<small class="pl-c" data-pl-c>${esc(c)}</small>` : ''}${eta || s.n ? `<small class="pl-eta-c"${eta ? ' data-pl-eta-c' : ' data-pl-n'}>${esc(eta || s.n)}</small>` : ''}`;
   }
   const part = (s) => { const d = Number(s.at) - Number(s.depuis); return d > 0 ? Math.max(0, Math.min(100, Math.round((Date.now() - Number(s.depuis)) / d * 100))) : 0; };
   const dit = (s) => { const eta = s.eta ? etaTexte(s.eta, true) : ''; return T('pl_ouvrir') + ' · ' + s.t + (s.n ? ' · ' + s.n : '') + (eta ? ' · ' + T('pl_env') + ' ' + eta.replace('≈ ', '') : ''); };
@@ -259,7 +259,7 @@
   function une(s, carte) {
     if (s.sorte !== 'repub') armer();
     const o = ouvert === s.sorte;
-    return `<span class="pl" data-pl="${s.k}" data-pl-sorte="${s.sorte}" data-pl-cle="${esc(cleDe(s))}"><style>${CSS}</style><button type="button" class="pl-b" data-pl-b aria-haspopup="dialog" aria-expanded="${o}" aria-label="${esc(dit(s))}" title="${esc(s.pourquoi || s.t)}">${dedans(s)}</button>`
+    return `<span class="pl" data-pl="${s.k}" data-pl-sorte="${s.sorte}" data-pl-cle="${esc(cleDe(s))}"><style>${CSS}</style><button type="button" class="pl-b" data-pl-b aria-haspopup="dialog" aria-expanded="${o}" aria-label="${esc(dit(s))}" title="${esc(s.pourquoi || s.t)}">${dedans(s)}</button>${s.sorte === 'repub' && s.k === 'arret' && /data-atelier-reprendre|data-sr30-repartir/.test(carte) ? `<button type="button" class="pl-rep" data-pl-reprendre>${esc(T('g6_reprendre'))}</button>` : ''}`
       + `<div class="pl-pop" role="dialog" aria-label="${esc(T('pl_ouvrir'))}" data-pl-pop${o ? '' : ' hidden'}>${popDe(s, carte)}</div></span>`;
   }
   // EN DIRECT : le fond écrit l'étape, la pastille change SUR PLACE (jamais un rendu du panneau) ; la seconde ne change que le texte.
@@ -320,6 +320,9 @@
     r.addEventListener('click', (ev) => {
       const t = ev.target && ev.target.closest ? ev.target : null; if (!t) return;
       if (t.closest('[data-pl-b]')) { ev.stopPropagation(); const q = t.closest('.pl').getAttribute('data-pl-sorte'); basculer(ouvert !== q, q); return; }
+      // (2 janv., Julien : « je n'ai pas de bouton pour relancer, aucune information ») « Reprendre » À CÔTÉ de la pastille : le même geste que dans sa carte.
+      const rp = t.closest('[data-pl-reprendre]');
+      if (rp) { ev.stopPropagation(); if (rp.disabled) return; const b = r.querySelector('[data-pl-pop] [data-sr30-repartir], [data-pl-pop] [data-atelier-reprendre]'); if (b && !b.disabled) { rp.disabled = true; rp.setAttribute('aria-busy', 'true'); b.click(); } return; }
       if (t.closest('[data-pl-detail]')) { const d = r.querySelector('[data-pl-pop] details'); if (d) { d.open = true; d.scrollIntoView({ block: 'nearest' }); } return; }
       const m = t.closest('[data-pl-iv-mode]');
       const a = dernierA, e0 = Object.assign({ mode: 'fixe', min: 8, max: 8 }, (a && a.espacement) || {}, ivVol ? ivVol.espacement : {});
@@ -393,13 +396,15 @@
     + '.pl-b{appearance:none;display:inline-flex;align-items:center;gap:8px;min-height:44px;max-width:min(360px,46vw);padding:0 14px 0 8px;border-radius:22px;border:1px solid var(--n-trait,#2A2A2F);background:var(--n-carte,#17171A);color:var(--n-encre,#F4F4F5);font:600 13px/1.2 -apple-system,Inter,system-ui,sans-serif;cursor:pointer;transition:background-color .2s,border-color .2s}'
     + '.pl-b:hover{border-color:color-mix(in srgb,#5EC8CF 45%,transparent)}.pl-b:focus-visible{outline:2px solid #5EC8CF;outline-offset:2px}'
     + '.pl-t{min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;transition:opacity .2s}.pl-eta-c{flex:none;color:var(--n-encre-2,#A1A1AA);font-weight:500}'
+    + '.pl-pq{display:block;margin-top:2px;overflow:hidden;text-overflow:ellipsis;font-weight:500;font-size:12px;color:var(--n-encre-2,#A1A1AA)}'
+    + '.pl-rep{appearance:none;flex:none;min-height:44px;margin-left:8px;padding:0 16px;border:0;border-radius:22px;background:#5EC8CF;color:#0B0B0D;font:600 13px/1 -apple-system,Inter,system-ui,sans-serif;cursor:pointer}.pl-rep:disabled{opacity:.5;cursor:default}.pl-rep:focus-visible{outline:2px solid #5EC8CF;outline-offset:2px}'
     + '.pl-ph{flex:none;width:26px;height:26px;border-radius:7px;object-fit:cover}'
     + '.pl-o{flex:none;width:16px;height:16px;border-radius:50%;border:2px solid color-mix(in srgb,#5EC8CF 30%,transparent);border-top-color:#5EC8CF;animation:plTourne 1s linear infinite}'
     + '.pl-d{flex:none;display:inline-grid;place-items:center;width:18px;height:18px;border-radius:50%;font:700 11px/1 system-ui;font-style:normal;background:var(--n-trait,#2A2A2F);color:var(--n-encre,#F4F4F5)}.pl-d[data-k=fin]{background:#5EC8CF;color:#0B0B0D}.pl-d[data-k=pause]::before{content:"";width:6px;height:8px;border-left:2px solid currentColor;border-right:2px solid currentColor}'
     + '.pl-m{flex:none;width:18px;height:18px;border-radius:50%;background:conic-gradient(#5EC8CF calc(var(--p,0)*1%),color-mix(in srgb,#5EC8CF 26%,transparent) 0);-webkit-mask:radial-gradient(farthest-side,transparent calc(100% - 3px),#000 calc(100% - 2.5px));mask:radial-gradient(farthest-side,transparent calc(100% - 3px),#000 calc(100% - 2.5px))}'
     + '.pl-t,.pl-c,.pl-eta-c{font-variant-numeric:tabular-nums}.pl-c{display:none;flex:none;font:600 13px/1.2 system-ui}'
     + '.pl[data-pl=rien] .pl-b,.pl[data-pl=veille] .pl-b{border-color:transparent;background:transparent;color:var(--n-encre-2,#A1A1AA);font-weight:500}.pl-d[data-k=rien],.pl-d[data-k=veille]{width:8px;height:8px;margin:0 5px;background:var(--n-encre-2,#A1A1AA);opacity:.6}.pl-d[data-k=veille]{background:#5EC8CF;opacity:1}'
-    + '.pl-qui{margin:-4px 4px 10px;color:var(--n-encre-2,#A1A1AA);font:500 14px/20px system-ui;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.pl-pq,.pl-nb{margin:0 4px 8px;font:500 14px/20px system-ui}.pl-nb{color:var(--n-encre-2,#A1A1AA);font-variant-numeric:tabular-nums}'
+    + '.pl-qui{margin:-4px 4px 10px;color:var(--n-encre-2,#A1A1AA);font:500 14px/20px system-ui;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.pl-pr,.pl-nb{margin:0 4px 8px;font:500 14px/20px system-ui}.pl-nb{color:var(--n-encre-2,#A1A1AA);font-variant-numeric:tabular-nums}'
     + '.pl-es{list-style:none;margin:0 4px 10px;padding:0;display:grid;gap:8px}.pl-es li{display:flex;align-items:center;gap:10px;font:500 14px/20px system-ui;color:var(--n-encre-2,#A1A1AA)}.pl-es i{flex:none;display:grid;place-items:center;width:18px;height:18px;box-sizing:border-box;border-radius:50%;border:2px solid var(--n-trait,#2A2A2F);font:700 11px/1 system-ui}.pl-es [data-q=cours]{color:var(--n-encre,#F4F4F5);font-weight:650}.pl-es [data-q=cours] i{border-color:#5EC8CF}.pl-es [data-q=fait] i{background:#5EC8CF;border-color:#5EC8CF;color:#0B0B0D}'
     + '.pl:not([data-pl-sorte=repub]) .pl-pop{width:min(340px,92vw)}'
     + '@keyframes plTourne{to{transform:rotate(360deg)}}'
@@ -415,7 +420,7 @@
     + '.pl-l{appearance:none;min-height:44px;padding:0 14px;border-radius:12px;border:1px solid var(--n-trait,#2A2A2F);background:none;color:inherit;font:600 13px system-ui;cursor:pointer}.pl-oui{border-color:#5EC8CF}.pl-det{width:100%;margin-top:8px}'
     + '.pl-carte:empty{display:none}.pl-carte>section{margin:0;border:0!important;box-shadow:none!important;background:transparent!important;padding-left:2px;padding-right:2px}'
     + '.pl-avant{margin:8px 0 0;font:600 14px/20px -apple-system,Inter,system-ui,sans-serif;color:var(--n-encre-2,#A1A1AA);text-align:right}'
-    + '@media (max-width:940px){.pl[data-pl-sorte=favoris] .pl-c{display:inline}}@media (max-width:560px){.pl[data-pl=attend] .pl-ph{display:none}.pl-b{max-width:44vw;padding-right:10px}.pl-eta-c{display:none}}@media (max-width:760px){.pl-pop{position:fixed;left:8px;right:8px;top:64px;width:auto}}'
+    + '@media (max-width:940px){.pl[data-pl-sorte=favoris] .pl-c{display:inline}}@media (max-width:560px){.pl[data-pl=attend] .pl-ph{display:none}.pl-b{max-width:44vw;padding-right:10px}.pl-eta-c,.pl-b .pl-pq,.pl-rep{display:none}}@media (max-width:760px){.pl-pop{position:fixed;left:8px;right:8px;top:64px;width:auto}}'
     + '@media (prefers-reduced-motion:reduce){.pl-o{animation:none;border-color:#5EC8CF}.pl-pop{animation:none}.pl-b,.pl-t{transition:none}}';
   globalThis.VRM_PILULE = Object.freeze({ html, avant, trier, libelle, partants, haut, etaTexte, duree, ouvert: () => !!ouvert, basculer, favorisDe: (e, t, x) => { if (x) { action = x.action || null; direct = x.direct || null; etapeF = x.etape || null; } return favorisDe(e, t); } });
 })();

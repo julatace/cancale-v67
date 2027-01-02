@@ -5136,6 +5136,7 @@ function plateformeCachee(site) { const p = plateformeBientotDe(site); return !!
     tch_n_articles: { fr: "{n} articles", en: "{n} items", es: "{n} artículos", it: "{n} articoli", de: "{n} Artikel" },
     tch_n_articles_1: { fr: "1 article", en: "1 item", es: "1 artículo", it: "1 articolo", de: "1 Artikel" },
     tch_reprendre: { fr: "Reprendre", en: "Resume", es: "Reanudar", it: "Riprendi", de: "Fortsetzen" },
+    tch_fav_sans_raison: { fr: "ce message n’est pas parti, les suivants continuent", en: "this message wasn’t sent, the next ones continue", es: "este mensaje no salió, los siguientes continúan", it: "questo messaggio non è partito, i prossimi continuano", de: "diese Nachricht ging nicht raus, die nächsten laufen weiter" },
     tch_titre_echec: { fr: "À regarder", en: "To check", es: "Por revisar", it: "Da controllare", de: "Bitte prüfen" },
     tch_voir: { fr: "Ouvrir sur Vinted", en: "Open on Vinted", es: "Abrir en Vinted", it: "Apri su Vinted", de: "Auf Vinted öffnen" },
     tch_ko: { fr: "Rien n’a changé. Réessaie.", en: "Nothing changed. Try again.", es: "No ha cambiado nada. Inténtalo de nuevo.", it: "Non è cambiato nulla. Riprova.", de: "Nichts geändert. Versuche es erneut." },

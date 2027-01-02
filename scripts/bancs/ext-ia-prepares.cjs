@@ -11,7 +11,7 @@
 //   P5. « Envoyer » part par la commande des Messages (conversation, texte rempli, confirmé) ; « Envoi… » tant que la réponse n'est
 //       pas revenue (jamais supposé) ; puis « Envoyé ✓ HH:MM » ;
 //   P6. un refus dit SA raison ; P7. un texte long demande d'abord (rien ne part avant « Oui ») ; P8. une variable pas remplie : rien ne
-//       part, la raison est dite ; P9. un favori : « Envoyer depuis Favoris » ; P10. cibles de 44 px.
+//       part, la raison est dite ; P9. un favori : « Envoyer depuis Favoris » ; P10. cibles de 44 px ; P11. « Répondre sur Vinted » ne recouvre rien.
 //  Captures : captures/ext-ia-prepares/<largeur>-*.png — à REGARDER. `BANC_EXT=<arbre d'avant>/vinted-sync-extension` : rouge.
 // ════════════════════════════════════════════════════════════════════════
 require('./_porte-banc.cjs');
@@ -121,6 +121,9 @@ async function un(nav, largeur, hauteur, mobile) {
   dit(x && /\{prix\}/.test(x.ko) && n8 === 0, `${tag} : P8 une variable pas remplie : rien ne part, la raison est dite`, x && x.ko);
   await R(() => { const e = document.getElementById('vrm-badge').shadowRoot.querySelector('.ij'); if (e) e.scrollIntoView({ block: 'start' }); }); await t.pg.waitForTimeout(200);
   await t.pg.screenshot({ path: path.join(SORTIE, `${tag}-apres.png`) });
+  // P11 (2 janv., photo de Julien) « À toi » : le bouton à droite de la ligne n'écrase ni la pastille ni le texte
+  const p11 = await R(() => [...document.getElementById('vrm-badge').shadowRoot.querySelectorAll('[data-ia18-bloc="atoi"] li')].filter((li) => li.querySelector('.av6') && li.querySelector('.iav-g')).map((li) => { const B = (e) => e.getBoundingClientRect(), g = B(li.querySelector('.iav-g')), sur = [...li.children].filter((e) => !e.classList.contains('iav-g')).filter((e) => { const q = B(e); return q.width > 0 && q.left < g.right - 1 && q.right > g.left + 1 && q.top < g.bottom - 1 && q.bottom > g.top + 1; }).map((e) => e.className); const q = B(li.children[1]), b = li.querySelector('.iav-g .vu-btn'); return { sur, deborde: g.right > B(li).right + 1, apres: g.left >= q.right - 1 || g.top >= q.bottom - 1, coupe: b.scrollWidth > b.clientWidth + 1 || B(b).width > g.width + 1 || B(b).height > 50 }; }));
+  dit(p11.length > 0 && p11.every((y) => !y.sur.length && !y.deborde && y.apres && !y.coupe), `${tag} : P11 « Répondre sur Vinted » ne recouvre rien dans « À toi »`, p11);
   dit(!t.erreurs.length, `${tag} : aucune erreur de page`, t.erreurs);
   await t.ctx.close();
 }
