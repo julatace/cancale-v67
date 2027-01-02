@@ -71,7 +71,7 @@ const defiler = (pg, y) => pg.evaluate((y) => { const l = [...document.querySele
         if (i) { if (!(await defiler(o.pg, pas === 3 && i === 2 ? 1e6 : i * 700))) break; await o.pg.waitForTimeout(pub ? 900 : 500); }
         const m = await o.pg.evaluate(F.mesurerPage, { tactile: o.tel, zone: pub ? ['#root'] : ['.vrm-main', '[role=dialog]', '.vrm-hdr', 'nav[data-n-onglets]', '[data-n-laterale]'], surveilles: [], vraieBoite: true });
         if (!i) dit(m.racines > 0, `${tag} : l'écran est rendu`, 'rien');
-        if (m.debordePage) vu.D.add(m.debordePage); m.deborde.forEach((x) => vu.D.add(x)); m.chevauche.forEach((x) => vu.C.add(x)); if (o.tel) m.cibles.forEach((x) => vu.T.add(x));
+        if (m.debordePage) vu.D.add(m.debordePage); m.deborde.forEach((x) => vu.D.add(x)); m.chevauche.filter((x) => !/ ⟂ caption «/.test(x)).forEach((x) => vu.C.add(x)); /* un `caption` est lu par les lecteurs d’écran seuls (`.n-lu-seul`) */ if (o.tel) m.cibles.forEach((x) => vu.T.add(x));
         (await o.pg.evaluate(T.coupesNettes)).forEach((x) => vu.K.add(x)); (await o.pg.evaluate(T.colles)).forEach((x) => vu.B.add(x)); (await o.pg.evaluate(T.motsInterdits)).forEach((x) => vu.X.add(x));
         if (OUT && (pas > 3 || i < 2)) await o.pg.screenshot({ path: `${OUT}/${tag}${i ? '-' + i : ''}.png` });
       }

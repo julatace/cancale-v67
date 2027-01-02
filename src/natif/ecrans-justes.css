@@ -50,7 +50,8 @@
   @media (max-width: 743px) {
     /* Un compte neuf : sur Ventes les étapes allaient d'un bord à l'autre ; « Relier un compte » s'arrêtait 38 px avant la carte du dessous (Aujourd'hui garde la sienne). */
     html:root:root:root body .vrm-main [data-colis-sans-compte] > .va-suite { margin-inline: 16px !important; }
-    html:root:root:root:root body .vrm-main :is(.va, .n-arg, [data-ms-sans-compte]) [data-v4-vide="sans-compte"] .n-v4-plein { width: 100% !important; height: 54px !important; }
+    html:root:root:root:root body .vrm-main:not([data-ecran="journee"]) :is(:is(.va, .n-arg, [data-ms-sans-compte]) [data-v4-vide="sans-compte"], [data-colis-sans-compte]) .n-v4-plein { width: 100% !important; height: 54px !important; min-height: 54px !important; }
+    html:root:root:root:root body .vrm-main [data-colis-sans-compte] :is(.n-vide-action, .vrm-empty-actions, .vrm-vide-plein) { width: 100% !important; max-width: none !important; }
     /* (v25) « 1 demain » sous les ventes touchait les deux bords ; « Ventes en cours de lecture » avait une case dans sa case. */
     html:root:root:root body .vrm-main[data-ecran="ventes"] [data-colis-recap] { margin-inline: 16px !important; }
     html:root:root:root:root:root:root body .vrm-main[data-ecran="ventes"] .vrm-etat-lecture[data-etat-lecture-flottante] .n-v3-alerte { border: 0 !important; background: transparent !important; box-shadow: none !important; }

@@ -79543,13 +79543,14 @@ ${[...new Set(reste)].join("\n")}`;
     // e-mail : ouvre Vinted pour confirmer ». Les sites et le N° seulement (jamais un identifiant d'annonce, jamais un pseudo).
     venduRetirer: (d, T3) => {
       const nums = (Array.isArray(d.numeros) ? d.numeros : []).map(num2).filter(Boolean);
-      if (!nums.length) return null;
+      const sansN = !nums.length && d.sansNumero === true && nomCourt(d.titre);
+      if (!nums.length && !sansN) return null;
       const noms = (l) => (Array.isArray(l) ? l : []).map((x) => PLATEFORME_COURTE[str13(x)]).filter(Boolean).join(", ");
       const a = nomCourt(d.titre), site = PLATEFORME_COURTE[str13(d.venduSur)] || "Vinted";
       const en = noms(d.enLigne), ret = (Array.isArray(d.retires) ? d.retires : []).map((x) => PLATEFORME_COURTE[str13(x)]).filter(Boolean), ver = noms(d.aVerifier);
       if (!en && !ret.length && !ver) return null;
       const corps = joindre(en ? T3.vrRetirer(en) : "", ...ret.map((x) => T3.vrRetire(x)), ver ? T3.vrVerifier(ver) : "", d.email ? T3.vrEmail(site) : "");
-      return { title: joindre(T3.vr(nums.join(", ")), a), body: corps.charAt(0).toUpperCase() + corps.slice(1), ligne: joindre(nums.join(", "), a) };
+      return { title: sansN ? T3.vr(a) : joindre(T3.vr(nums.join(", ")), a), body: corps.charAt(0).toUpperCase() + corps.slice(1), ligne: sansN ? a : joindre(nums.join(", "), a) };
     },
     litige: (d, T3, ctx) => {
       const a = nomCourt(d.article);
