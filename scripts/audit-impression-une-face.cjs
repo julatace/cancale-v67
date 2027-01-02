@@ -134,7 +134,8 @@ const copieAffaiblie = (rel, de, vers) => {
     const badge = lire(`${EXT}/vrm-badge.js`) || '';
     // (2 janv. 2027) Le panneau n'imprime plus lui-même : il ouvre la page du paquet, qui n'a QU'UN chemin vers un fichier — l'assembleur.
     const page = (lire(`${EXT}/imprimer.js`) || '').replace(/\/\/ .*$/gm, '');
-    dit(/action: 'imprimerOuvrir'/.test(badge) && !/window\.open\(''/.test(badge) && !/application\/pdf/.test(badge), 'D4. « Imprimer » du panneau ouvre la page d’impression, même pour UN bordereau ; jamais un PDF brut ni une page blanche');
+    const iI = badge.indexOf('function imprimerTout9('), geste = iI < 0 ? '' : badge.slice(iI, badge.indexOf('\n  }\n', iI));
+    dit(/action: 'imprimerOuvrir'/.test(geste) && !/window\.open|application\/pdf/.test(geste), 'D4. « Imprimer » du panneau ouvre la page d’impression, même pour UN bordereau ; jamais un PDF brut ni une page blanche');
     dit((page.match(/poserUrl\(r\.octets\)/g) || []).length === 2 && !/poserUrl\((?!r\.octets|octets\))/.test(page) && /const assembler = [^\n]*__vrmAssemblerPdf/.test(page), 'D5. et tout fichier imprimé sort de l’assembleur, dès UN PDF, retour compris');
   });
 
