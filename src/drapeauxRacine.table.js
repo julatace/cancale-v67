@@ -151,5 +151,6 @@ export const DRAPEAUX = [ { "m": "d1", "a": ".vrm-main", "s": ".vrm-sel-barre" }
  { "m": "d149", "a": ".v4st", "s": "[data-v4-vide=\"stock\"]" },
  { "m": "d150", "a": ".v4st", "s": ".n-v4-os" },
  { "m": "d151", "a": ".vrm-market-space", "s": ".vrm-noacc" },
- { "m": "d152", "a": "[data-fa-cellule=\"fiche\"]", "s": ".vrm-fa-retour" }
+ { "m": "d152", "a": "[data-fa-cellule=\"fiche\"]", "s": ".vrm-fa-retour" },
+ { "m": "d153", "a": ".ebe-a", "s": ".ebe-a-vinted+.ebe-a-relier" }
 ];

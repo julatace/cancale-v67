@@ -501,7 +501,7 @@ button.ebt-rangee:active, a.ebt-rangee:active { transform: scale(.985); }
     :root:root:root:root:root:root:root:root body .vrm-ebe .ebe-a .ebe-a-ligne .ebv-c-montant { align-self: center !important; }
     :root:root:root:root:root:root:root:root body .vrm-ebe .ebe-a .ebe-a-relier { top: calc(50% - 18px) !important; bottom: auto !important; transform: none !important; }
     :root:root:root:root:root:root:root:root body .vrm-ebe .ebe-a .ebe-a-vinted { top: calc(50% - 18px) !important; bottom: auto !important; transform: none !important; }
-    :root:root:root:root:root:root:root:root body .vrm-ebe .ebe-a:has(.ebe-a-vinted + .ebe-a-relier) .ebe-a-ligne { padding-right: 224px !important; }
+    :root:root:root:root:root:root:root:root body .vrm-ebe .ebe-a[data-vrm-d153]:not(._) .ebe-a-ligne { padding-right: 224px !important; }
     :root:root body .ebe-int-geste { width: 360px; margin: 22px auto 0; }
   }
 }
