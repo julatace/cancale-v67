@@ -62,7 +62,8 @@ const mesurer = (tel) => {
     const champ = /^(INPUT|SELECT|TEXTAREA)$/.test(e.tagName) && !/hidden|checkbox|radio|file|range/.test(e.type || '');
     const cadre = e.tagName === 'BUTTON' && (c.backgroundColor !== 'rgba(0, 0, 0, 0)' || parseFloat(c.borderLeftWidth) > 0) && (r.width < q.width - 1 || parseFloat(c.borderTopLeftRadius) >= 12);   // une rangée pleine largeur est carrée ; un bouton arrondi collé aux bords est un défaut
     if ((champ && parseFloat(c.borderLeftWidth) > 0) || cadre) b = r;
-    if (b && b.width > 3 && !defile(e)) { const g = b.left - q.left, d = q.right - b.right; if (g < 10 || d < (T && !champ && !cadre ? 6 : 8)) out.push(`G ${nom(e)} à ${Math.round(Math.min(g, d))} px du bord`); if (b.right > vw + 1 || b.left < -1) out.push(`D ${nom(e)} sort de l'écran`); }
+    if (b && b.width > 3 && !defile(e)) { const g = b.left - q.left, d = q.right - b.right; const M = !tel && cadre ? 4 : !tel ? 8 : 10;   // à l'ordinateur, le choix d'un menu déroulant garde 6 px (le menu de macOS)
+      if (g < M || d < (T && !champ && !cadre ? 6 : Math.min(8, M))) out.push(`G ${nom(e)} à ${Math.round(Math.min(g, d))} px du bord`); if (b.right > vw + 1 || b.left < -1) out.push(`D ${nom(e)} sort de l'écran`); }
     if (e.tagName === 'BUTTON' && /%/.test(c.borderTopLeftRadius) && parseFloat(c.borderTopLeftRadius) >= 40 && r.width > r.height * 1.25 && (c.backgroundColor !== 'rgba(0, 0, 0, 0)' || parseFloat(c.borderLeftWidth) > 0)) out.push(`O ${nom(e)} ovale ${Math.round(r.width)}×${Math.round(r.height)}`);
     if (T) { const a = rgb(c.webkitTextFillColor || c.color), z = fond(e); if (a && z && !e.closest('[disabled],[aria-disabled="true"]')) { const x = lum(a), y = lum(z), k = (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05); if (k < 3) out.push(`V ${nom(e)} illisible (${k.toFixed(1)})`); } }
   }
