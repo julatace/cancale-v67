@@ -7603,8 +7603,8 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
   //    prend d'abord ceux qui ne l'ont pas été. Un bordereau imprimé reste montré, compté et imprimable.
   let dejaImp9 = {};
   try { chrome.storage.local.get('vrmBordImprimes', (g) => { void chrome.runtime.lastError; dejaImp9 = (g && g.vrmBordImprimes) || {}; }); chrome.storage.onChanged.addListener((ch, z) => { if (z === 'local' && ch.vrmBordImprimes) dejaImp9 = ch.vrmBordImprimes.newValue || {}; }); } catch (_) {}
-  const IMP_MAX9 = 20;   // BORDEREAU_CARTE_MAX du fond
-  const lotImp9 = (l) => { if (l.length <= IMP_MAX9) return l; const t = (x) => Number(dejaImp9[String(x.tx)]) || 0, neufs = l.filter((x) => !t(x)); return (neufs.length ? neufs : l.slice().sort((a, b) => t(a) - t(b))).slice(0, IMP_MAX9); };
+  //    20 = BORDEREAU_CARTE_MAX du fond.
+  const lotImp9 = (l) => { if (l.length <= 20) return l; const t = (x) => Number(dejaImp9[String(x.tx)]) || 0, neufs = l.filter((x) => !t(x)); return (neufs.length ? neufs : l.slice().sort((a, b) => t(a) - t(b))).slice(0, 20); };
   const imprimable = (x) => !!(x && listes && listes.plateforme === 'vinted' && x.etat === 'a_expedier' && !x.depose && x.bordereau === true && /^\d{1,20}$/.test(String(x.tx || '')));   // 5.478 : déposé (transporteur) ⇒ plus « à imprimer »
   const deposeTxt7 = (x) => (x && x.depose ? TU('dep7_depose', { t: (x.depose.carrier && U.nomTransp ? U.nomTransp(x.depose.carrier) : '') || x.transporteur || TU('dep7_transporteur'), j: jourCourt5(x.depose.at) }) : '');   // Leboncoin / Vestiaire : leurs bordereaux restent sur le site
   const transpHtml6 = (x, taille) => (x.transporteurCle && U.logoTransp ? `<span class="tr-l6">${U.logoTransp(x.transporteurCle, taille || 18)}<span>${esc(x.transporteur || U.nomTransp(x.transporteurCle))}</span></span>` : x.transporteur ? `<span class="tr-l6"><span>${esc(x.transporteur)}</span></span>` : '<span class="gris6">—</span>')
@@ -7704,7 +7704,7 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
   // (26 déc., Julien : « la première fois qu'il imprime ») Jamais choisi ce qui s'écrit ⇒ la feuille s'ouvre d'abord, puis imprime.
   //    Le réglage n'a pas pu être lu ⇒ on imprime comme avant, et c'est dit (`et_sans_texte`).
   function imprimerBordereaux(txs) {
-    const ids = [...new Set(txs.map(String).filter((t) => /^\d{1,20}$/.test(t)))].slice(0, IMP_MAX9);
+    const ids = [...new Set(txs.map(String).filter((t) => /^\d{1,20}$/.test(t)))].slice(0, 20);
     if (!ids.length || impEnVol) return;
     // Une offre qui donne les N° de VRM (19,99 €, 24,99 €) écrit toujours le N° : rien à demander. À 9,99 €, UNE fois, puis rangé.
     const suite = (v) => { if (v && v.vu === false && v.vrmPermis !== true && v.offreLue !== false) ouvrirEtq9(ids); else imprimerTout9(ids); };
@@ -7827,7 +7827,7 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
     for (const t of [...venSel]) if (!v.liste.some((x) => String(x.tx) === t)) venSel.delete(t);
     const aImprimer = venSel.size ? [] : prets;   // 5.419 : une sélection ⇒ la barre du bas ; sinon « Imprimer les N » prêts, comme avant
     // 12 déc. : LE geste de la page (le seul plein) — « Imprimer les N bordereaux » prêts ; la sélection a le sien en bas.
-    const impN = aImprimer.length ? `<button type="button" class="vu-btn vu-plein impn6" data-imprimer-n="${esc(lotImp9(aImprimer).map((x) => x.tx).join(','))}"${impEnVol ? ' disabled' : ''}>${esc(aImprimer.length > IMP_MAX9 ? TU('imp_n_sur', { n: lotImp9(aImprimer).length, m: aImprimer.length }) : TU(aImprimer.length === 1 ? 'imp_un' : 'imp_n', { n: aImprimer.length }))}</button>` : '';
+    const impN = aImprimer.length ? `<button type="button" class="vu-btn vu-plein impn6" data-imprimer-n="${esc(lotImp9(aImprimer).map((x) => x.tx).join(','))}"${impEnVol ? ' disabled' : ''}>${esc(aImprimer.length > 20 ? TU('imp_n_sur', { n: lotImp9(aImprimer).length, m: aImprimer.length }) : TU(aImprimer.length === 1 ? 'imp_un' : 'imp_n', { n: aImprimer.length }))}</button>` : '';
     // (29 déc., revue #32) « Générer le bordereau à chaque vente » est un RÉGLAGE : il vit dans Automatisations → Après-vente (« Bordereau tout
     //    seul », le même réglage `bordereau`) ; ici il ne reste que là où il sert, sur « Sans bordereau ».
     //    à imprimer, combien attendent encore Vinted (l'en-tête de l'ancien écran Bordereaux).

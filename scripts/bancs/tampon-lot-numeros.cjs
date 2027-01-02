@@ -31,8 +31,8 @@ let ok = 0, ko = 0;
 const dit = (c, m, d) => { if (c) ok++; else ko++; console.log((c ? '  ✅ ' : '  ❌ ') + m + (d ? ' — ' + d : '')); };
 
 const BG = fs.readFileSync(path.join(EXT, 'background.js'), 'utf8');
-const mF = /const FICHIERS_PDF = (\[[^\]]*\])/.exec(BG);
-const FICHIERS = mF ? JSON.parse(mF[1].replace(/'/g, '"')) : ['pdf-lib.min.js', 'vrm-pdf.js'];
+const PAGE_IMPR = path.join(EXT, 'imprimer.html'), mF = /const FICHIERS_PDF = (\[[^\]]*\])/.exec(BG);   // l'extension d'avant les injectait
+const FICHIERS = fs.existsSync(PAGE_IMPR) ? [...fs.readFileSync(PAGE_IMPR, 'utf8').matchAll(/<script src="([^"]*(?:pdf|tampon)[^"]*)">/g)].map((m) => m[1]) : mF ? JSON.parse(mF[1].replace(/'/g, '"')) : ['pdf-lib.min.js', 'vrm-pdf.js'];
 
 // Inventé : deux articles d'un lot, un article seul (titres longs comme sur Vinted).
 const T1 = 'Polaire sherpa moutarde et écru – Femme M';

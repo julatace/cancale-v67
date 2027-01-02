@@ -101,7 +101,7 @@ const OFFRES = {
       const o = await imprimer([TX(0), TX(1)]); dit(!!o && /^chrome-extension:\/\/[a-z]+\/imprimer\.html/.test(o.url()), 'A1 l’onglet ouvert est la page d’impression de VRM, jamais about:blank', o && o.url());
       if (!o) return;
       const r = await suivre(o, 30000);
-      dit(r.vus.some((x) => /^lecture:/.test(x)) && r.vus.some((x) => /^(tampon|fin):/.test(x)), `A2 le déroulé se voit : ${r.vus.join(' → ')}`, r);
+      dit(r.vus.some((x) => /^lecture:/.test(x)) && r.vus.some((x) => /^(tampon|fin):[1-9]\d*:[1-9]/.test(x)), `A2 le déroulé se voit : ${r.vus.join(' → ')}`, r);
       dit(r.fin && r.fin.pret === 2, 'A3 deux bordereaux prêts, sans question', r.fin); if (!r.fin || !r.fin.pret) return;
       const t = await lirePdf(o); dit(porte(t, '300') && porte(t, '301'), `A4 dans le PDF (${t.length} p.) : le N° 300 et le N° 301`, t);
       await jusqua(() => o.evaluate(() => [...document.querySelectorAll('.vrm-impr-vignette-cadre')].every((x) => x.getAttribute('data-etat') === 'pret'))); await cap(o, 'pret');
@@ -114,6 +114,10 @@ const OFFRES = {
       const t2 = await lirePdf(o); dit(porte(t2, '301') && !porte(t2, '300'), 'A7 « Il en manque » : seul le N° 301 repart', t2);
       const note = await dansSW(async () => JSON.stringify(await chrome.storage.local.get(null))); dit(String(note).includes(TX(0)), 'A8 les bordereaux imprimés sont notés');
       const sel = await R(() => document.getElementById('vrm-badge').shadowRoot.querySelectorAll('[data-ven-sel]:checked').length); dit(sel === 0, 'A9 la sélection du panneau est vidée', sel);
+    });
+    await essai('T', async () => {   // l'état de Julien : le choix déjà fait (« le titre »), deux bordereaux
+      poserMain({ tampons: { v: 1, a4: { num: true, titre: true }, th: { num: true, titre: true }, place: 'auto', texte: 'M', types: {}, formes: {}, etiquetage: { vu: true, mots: 3, regle: 'titre', prefixe: '' } } }); await ouvrirVentes();
+      const o = await imprimer([TX(0), TX(1)]); await attendre(300); dit(!!o && /imprimer\.html/.test(o.url()), 'T choix déjà fait : la page de VRM tout de suite, pas une page blanche', o && o.url()); poserMain();
     });
     await essai('B', async () => { await ouvrirVentes(); const o = await imprimer([TX(2)]); const r = o && await suivre(o, 30000); dit(r && r.fin && r.fin.pret === 1 && porte(await lirePdf(o), '302'), 'B 1 bordereau : le N° 302', r); });
     await essai('C', async () => { await ouvrirVentes(); const t0 = Date.now(); const o = await imprimer(Array.from({ length: 20 }, (_, i) => TX(i))); const r = o && await suivre(o, 120000), t = r && r.fin && r.fin.pret ? await lirePdf(o) : []; dit(r && r.fin && r.fin.pret === 20 && Array.from({ length: 20 }, (_, i) => porte(t, String(300 + i))).every(Boolean), `C 20 bordereaux d’un coup, chacun son N° (${t.length} p., ${((Date.now() - t0) / 1000).toFixed(1)} s)`, r && r.fin); if (o) await cap(o, 'vingt'); });
