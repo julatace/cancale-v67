@@ -156,16 +156,22 @@ function secretsDe(ex) {
   for (const l of ex.base.lignes) marche(l.data, '');
   return [...out];
 }
-const lirePage = (pg) => pg.evaluate(() => {
+// (2 janv. 2027, décision de Julien : « une ligne ») Au téléphone le bandeau d'essai tient sur une ligne ; la TOUCHER rend la phrase entière
+// (date, prix, rien de prélevé). `t` est la phrase après ce toucher, refermée ensuite ; `court` : la ligne seule, avant.
+const lirePage = (pg) => pg.evaluate(async () => {
+  const court = [...document.querySelectorAll('[data-bandeau-abonnement] [data-essai-court]')].find((x) => x.offsetParent) || null, avant = court ? court.closest('[data-bandeau-abonnement]').innerText : null;
+  if (court) { court.click(); await new Promise((r) => setTimeout(r, 120)); }
   const w = document.querySelector('[data-abonnement]');
   const b = document.querySelector('[data-bandeau-abonnement]');
-  return {
+  const lu = {
     etat: w && w.getAttribute('data-abonnement'), fin: w && w.getAttribute('data-abonnement-etat'), jours: w && w.getAttribute('data-essai-jours'),
     texte: w ? w.innerText : '', boutons: w ? [...w.querySelectorAll('button')].map((x) => x.innerText.trim()) : [],
-    bandeau: b ? { type: b.getAttribute('data-bandeau-abonnement'), seuil: b.getAttribute('data-seuil'), t: b.innerText } : null,
+    bandeau: b ? { type: b.getAttribute('data-bandeau-abonnement'), seuil: b.getAttribute('data-seuil'), t: b.innerText, court: avant, haut: null } : null,
     porte: !!document.querySelector('[data-abonnement-requis]'), coque: !!document.querySelector('.vrm-app-shell'),
     deborde: document.documentElement.scrollWidth - window.innerWidth,
   };
+  if (court) { court.click(); await new Promise((r) => setTimeout(r, 120)); if (lu.bandeau) lu.bandeau.haut = Math.round(b.getBoundingClientRect().height); }
+  return lu;
 });
 const capture = (pg, nom) => pg.screenshot({ path: path.join(CAPTURES, nom + '.png'), fullPage: false }).catch(() => {});
 
@@ -362,6 +368,7 @@ const capture = (pg, nom) => pg.screenshot({ path: path.join(CAPTURES, nom + '.p
         const { ctx, pg } = await ouvrir(nav, { abo: ETATS[nom], tab: 'dashboard', vue: 'reglages', largeur: 390 });
         const p = await lirePage(pg);
         dit(p.bandeau && p.bandeau.type === 'essai' && p.bandeau.seuil === seuil && re.test(p.bandeau.t) && new RegExp(String.raw`${PX.PRO.virgule}`).test(p.bandeau.t), `J-${j} : une ligne discrète dans la coque (« ${re.source} »)`, JSON.stringify(p.bandeau));
+        dit(p.bandeau && p.bandeau.court && p.bandeau.court.includes(String(j)) && /Gérer/.test(p.bandeau.court) && p.bandeau.haut <= 64, '  390 px : UNE ligne avant le toucher, les jours et « Gérer »', JSON.stringify(p.bandeau));
         dit(p.deborde <= 0, `  390 px : rien ne déborde`, String(p.deborde));
         await capture(pg, `essai-j${j}-390`);
         await pg.locator('[data-bandeau-abonnement] button', { hasText: 'Gérer' }).first().click(); await pg.waitForTimeout(1500);

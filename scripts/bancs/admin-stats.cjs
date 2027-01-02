@@ -289,7 +289,13 @@ async function proprietaire(nav, W, theme) {
 
 async function vendeur(nav, W, theme) {
   const sombre = theme === 'sombre', T = `[vendeur ${W}px ${theme}]`;
-  const o = await ouvrir(nav, { W, sombre, tab: 'journee', proprio: false, creeIlYa: 8 });
+  // (2 janv. 2027) La question attend qu'une vente ou une annonce soit réellement LUE : sans lecture, rien ; avec une lecture, elle vient.
+  const vide = await ouvrir(nav, { W, sombre, tab: 'journee', proprio: false, creeIlYa: 8 });
+  await vide.pg.waitForTimeout(6000);
+  dit(!(await visible(vide.pg, '[data-question-semaine="question"]')), `${T} Q1 rien de lu : VRM ne demande pas comment s'est passée la semaine`);
+  await vide.ctx.close();
+  const annonce = { id: 7700000001, title: 'Article de banc', price: { amount: '20.0', currency_code: 'EUR' } };
+  const o = await ouvrir(nav, { W, sombre, tab: 'journee', proprio: false, creeIlYa: 8, lignes: [{ id: 'harvest_9001_listings', data: { uid: '9001', capturedAt: iso(0), nItems: 1, payload: { items: [annonce] } } }] });
   dit(!(await o.pg.$('[data-reglage-admin-stats]')), `${T} Q0 aucune entrée « Statistiques »`);
   await attendre(o.pg, () => visible(o.pg, '[data-question-semaine="question"]'), 15000);
   const vue = await visible(o.pg, '[data-question-semaine="question"]');
