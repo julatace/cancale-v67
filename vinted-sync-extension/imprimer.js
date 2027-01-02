@@ -156,7 +156,7 @@
   function notes(r) {
     const et = regles.pdfs.map((p) => p.etiquette).filter(Boolean);
     if (regles.etiquettePasLue && !E.notes.length) E.notes.push(T('et_sans_texte'));
-    else if (et.some((e) => e.repli === 'offre-pas-lue')) E.notes.push(T('et_offre_passu'));
+    else if (regles.offrePasLue || et.some((e) => e.repli === 'offre-pas-lue')) E.notes.push(T('et_offre_passu'));
     const k = et.filter((e) => e.repli && !['offre', 'offre-pas-lue'].includes(e.repli)).length; if (k) E.notes.push(T('et_replis', { n: k }));
     for (const m of ['marge', 'fiche']) if (r.inclus.some((i) => i.mode === m)) E.notes.push(A('tampons.apx.' + m));
   }
@@ -181,7 +181,7 @@
     if (!E.fait) { entete(T('ip_rien')); $('corps').innerHTML = `<div class="centre" data-rien>${absents()}</div>`; return; }
     const F = E.fait;
     entete(A('tampons.apx.titre'), `<a class="b" data-telecharger href="${E.url}" download="${E.retour ? 'retour' : F.n > 1 ? `bordereaux-${F.n}` : 'bordereau'}.pdf">${esc(A('popups.vis.telecharger'))}</a><button type="button" class="b plein" data-imprimer>${esc(A('tampons.apx.imprimer', { n: F.n }))}</button>`);
-    $('corps').innerHTML = `<div class="pret" data-pret="${F.n}" data-pages="${F.pages}"><div class="cote vrm-apx-corps"><p class="vrm-apx-phrase" data-phrase>${esc(A('tampons.apx.phrase'))}</p>${E.notes.map((n) => `<p class="vrm-apx-note" data-note>${esc(n)}</p>`).join('')}${absents()}<div data-apres></div><div class="vrm-impr-vignettes" role="group">${F.txs.map((x) => `<button type="button" class="vrm-impr-vignette" data-vignette="${esc(x)}" title="${esc(E.b[x].ecrit || E.titres[x] || '')}" disabled><span class="vrm-impr-vignette-cadre" data-etat="charge"><canvas data-tx="${esc(x)}" aria-hidden="true"></canvas></span><span class="vrm-impr-vignette-num">${esc(E.b[x].num || E.b[x].ecrit || A('impr.sansNum'))}</span><span class="vrm-impr-diode" aria-hidden="true" hidden></span></button>`).join('')}</div></div><iframe data-pdf title="${esc(A('popups.vis.bordereau'))}" src="${E.url}#toolbar=0&navpanes=0"></iframe></div>`;
+    $('corps').innerHTML = `<div class="pret" data-pret="${F.n}" data-pages="${F.pages}"><div class="cote vrm-apx-corps"><p class="vrm-apx-phrase" data-phrase>${esc(A('tampons.apx.phrase'))}</p>${E.notes.map((n) => `<p class="vrm-apx-note" data-note>${esc(n)}</p>`).join('')}${absents()}<div data-apres></div><div class="vrm-impr-vignettes" role="group">${F.txs.map((x) => `<button type="button" class="vrm-impr-vignette" data-vignette="${esc(x)}" title="${esc(E.b[x].ecrit || E.titres[x] || '')}" disabled><span class="vrm-impr-vignette-cadre" data-etat="charge"><canvas data-tx="${esc(x)}" aria-hidden="true"></canvas></span><span class="vrm-impr-vignette-num">${esc(E.b[x].num || E.b[x].ecrit || A('impr.sansNum'))}</span><span class="vrm-impr-diode" aria-hidden="true" hidden></span></button>`).join('')}</div></div><iframe data-pdf title="${esc(A('popups.vis.bordereau'))}" src="${E.url}#toolbar=0&navpanes=0&view=FitH"></iframe></div>`;
     vignettes();
   }
   function apres() {
@@ -200,7 +200,7 @@
   async function reimprimer() {
     const l = E.fait.txs.filter((x) => E.manque.has(x)), r = await assembler(l, true, null); if (!r || !r.ok) return arret('erreur');
     poserUrl(r.octets); const f = $('corps').querySelector('[data-pdf]'); E.manque = null;
-    f.addEventListener('load', () => setTimeout(lancer, 450), { once: true }); f.src = `${E.url}#toolbar=0&navpanes=0`;
+    f.addEventListener('load', () => setTimeout(lancer, 450), { once: true }); f.src = `${E.url}#toolbar=0&navpanes=0&view=FitH`;
   }
   document.addEventListener('click', (ev) => {
     const c = ev.target.closest && ev.target.closest('button,a'); if (!c) return; const a = (n) => c.hasAttribute(n);

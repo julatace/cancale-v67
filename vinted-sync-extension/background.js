@@ -51991,6 +51991,8 @@ async function reglesBordereaux(r, msg, sender) {
     const dt = msg.numerosVerifies === true ? null : douteDesNumeros(pdfs.map((p) => numeroEcritSur(p.etiquette)), ctx.fiches, ((await compteVintedDeLOnglet(sender).catch(() => null)) || {}).uid);
     if (dt) { try { noterDiag('bordereaux_numero_douteux'); } catch (_) {} return { ok: false, code: 'douteux', douteux: dt, txs: pdfs.map((p) => p.tx) }; }
   } else if (!ctx) r.etiquettePasLue = true;
+  // L'offre pas lue ⇒ jamais un N° de VRM, et c'est dit même quand il a choisi « le titre » (à 19,99 € et plus, il attend son N°).
+  if (ctx && ctx.offreLue === false && ['titre', 'vrm', 'rien'].includes(ctx.choix)) r.offrePasLue = true;
   return r;
 }
 // ══ 26 déc. (Julien : le bordereau à 9,99 €, « la 1re fois qu'il imprime, on demande ce qui s'écrit ») <etiquette-bordereau> ══════

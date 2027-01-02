@@ -50,7 +50,7 @@ const OFFRES = {
   poserMain();
   poser(`harvest_${UID}_orders_sold`, { capturedAt: iso(T0 - 60000), nItems: N, payload: { my_orders: ventes } });
   poser('vinted_item_details', Object.fromEntries(ventes.map((v, i) => [String(v.item_id), { title: v.title, description: `Très bon état, peu porté. Rangement K${i + 1}` }])));
-  ventes.forEach((v, i) => { poser(`harvest_${UID}_txn_${v.transaction_id}`, { capturedAt: iso(T0 - 60000), payload: { transaction: { id: v.transaction_id, item_id: v.item_id, item_title: v.title, status: 230, transaction_user_status: 'needs_action' } } }); poser(`email_bord_${v.transaction_id}`, { uid: UID, transaction: v.transaction_id, capturedAt: iso(T0), receivedAt: iso(T0), filename: 'bordereau.pdf', pdfB64: i === N - 1 ? Buffer.from('%PDF-1.4 abîmé').toString('base64') : pdfs[i % pdfs.length] }); });
+  ventes.forEach((v, i) => { poser(`harvest_${UID}_txn_${v.transaction_id}`, { capturedAt: iso(T0 - 60000), payload: { transaction: { id: v.transaction_id, item_id: v.item_id, item_title: v.title, status: 230, transaction_user_status: 'needs_action' } } }); poser(`email_bord_${v.transaction_id}`, { uid: UID, transaction: v.transaction_id, capturedAt: iso(T0), receivedAt: iso(T0), filename: 'bordereau.pdf', pdfB64: i === N - 1 ? Buffer.from('%PDF-1.4\n' + 'abime '.repeat(900)).toString('base64') : pdfs[i % pdfs.length] }); });
   M.st.tables.vinted_accounts.push({ id: 1, owner: U.id, vinted_user_id: UID, login: 'banc_imprimer', domain: 'www.vinted.fr' });
   const EXT = path.join(TMP, 'ext'); fs.cpSync(EXT0, EXT, { recursive: true });
   for (const f of fs.readdirSync(EXT)) if (/^vrm-.*\.js$/.test(f)) { const p = path.join(EXT, f), s = fs.readFileSync(p, 'utf8'); if (s.includes("mode: 'closed'")) fs.writeFileSync(p, s.replaceAll("mode: 'closed'", "mode: 'open'")); }   // lisible par le banc
@@ -59,7 +59,7 @@ const OFFRES = {
     args: ['--no-sandbox', '--no-proxy-server', '--ignore-certificate-errors', `--host-resolver-rules=${HOTES.map((h) => `MAP ${h} 127.0.0.1:${PORT}`).concat(['MAP * ~NOTFOUND']).join(', ')}`, '--use-angle=swiftshader', '--disable-gpu', '--disable-dev-shm-usage', '--renderer-process-limit=3', '--lang=fr-FR', `--disable-extensions-except=${EXT}`, `--load-extension=${EXT}`] });
   // L'impression du navigateur est comptée (le panneau du système n'existe pas ici) ; `cache` : la page se croit cachée, comme un vrai onglet derrière.
 
-  await ctx.addInitScript(() => { window.__imprime = 0; try { window.print = () => { window.__imprime++; }; } catch (_) {} if (location.protocol === 'chrome-extension:' && sessionStorage.getItem('__cache') === '1') { Object.defineProperty(document, 'hidden', { get: () => true }); Object.defineProperty(document, 'visibilityState', { get: () => 'hidden' }); window.requestAnimationFrame = () => 0; } });
+  await ctx.addInitScript(() => { window.__imprime = 0; try { window.print = () => { window.__imprime++; }; } catch (_) {} if (location.protocol === 'chrome-extension:' && sessionStorage.getItem('__lent') === '1') { const f = chrome.runtime.sendMessage.bind(chrome.runtime); let n = 0; chrome.runtime.sendMessage = (m, cb) => { const k = m && m.quoi === 'pdf' ? 900 * ++n : 0; setTimeout(() => f(m, cb), k); }; } if (location.protocol === 'chrome-extension:' && sessionStorage.getItem('__cache') === '1') { Object.defineProperty(document, 'hidden', { get: () => true }); Object.defineProperty(document, 'visibilityState', { get: () => 'hidden' }); window.requestAnimationFrame = () => 0; } });
   const sw = async (ms = 90000) => { const t0 = Date.now(); while (Date.now() - t0 < ms) { for (const s of ctx.serviceWorkers().filter((x) => x.url().startsWith(`chrome-extension://${ID}/`)).reverse()) if (await Promise.race([s.evaluate(() => typeof loadSession === 'function').catch(() => false), attendre(2500).then(() => false)])) return s; await attendre(200); } return null; };
   const dansSW = async (fn, a) => { const s = await sw(); return s ? s.evaluate(fn, a).catch((e) => ({ erreur: String(e.message || e).slice(0, 300) })) : { erreur: 'pas de worker' }; };
   const erreurs = [];
@@ -71,14 +71,15 @@ const OFFRES = {
   const jusqua = async (fn, ms = 30000) => { const t0 = Date.now(); let v = null; while (Date.now() - t0 < ms) { v = await Promise.resolve(fn()).catch(() => null); if (v) return v; await attendre(200); } return v; };
   const ouvrirVentes = async () => {
     await pg.goto('https://www.vinted.fr/'); await pg.bringToFront();
-    await jusqua(() => R(() => { const h = document.getElementById('vrm-badge'); return !!(h && h.shadowRoot && h.shadowRoot.querySelector('.btn')); })); await attendre(800);
-    await clic('.btn'); await attendre(800);
+    await jusqua(() => R(() => { const h = document.getElementById('vrm-badge'); return !!(h && h.shadowRoot && h.shadowRoot.querySelector('.btn')); })); await attendre(1500);
+    const vu = () => R(() => { const r = document.getElementById('vrm-badge').shadowRoot; return [...r.querySelectorAll('[data-onglet-b="ventes"]')].some((x) => x.getClientRects().length); });   // le panneau se rouvre parfois seul : jamais refermé par le banc
+    for (let i = 0; i < 4 && !(await vu()); i++) { await clic('.btn'); await attendre(1200); }
     await jusqua(() => clic('[data-onglet-b="ventes"]'), 15000);
     return jusqua(() => R(() => document.getElementById('vrm-badge').shadowRoot.querySelectorAll('[data-ven-sel]').length), 30000);
   };
   const cocher = (l) => R((ids) => { const r = document.getElementById('vrm-badge').shadowRoot; let n = 0; for (const k of ids) { const c = r.querySelector(`[data-ven-sel="${k}"]`); if (c && !c.checked) { c.checked = true; c.dispatchEvent(new Event('change', { bubbles: true })); n++; } } return n; }, l);
   // « Imprimer » ⇒ l'onglet qui s'ouvre. Rend la page et le déroulé relevé toutes les 15 ms.
-  const ouvrirOnglet = async (geste, ms = 15000) => { const p = ctx.waitForEvent('page', { timeout: ms }).catch(() => null); await geste(); const o = await p; if (o) { o.on('pageerror', (e) => erreurs.push(String(e).slice(0, 200))); o.on('console', (m) => { if (m.type() === 'error' && /Content Security|Refused/.test(m.text())) erreurs.push(m.text().slice(0, 200)); }); } return o; };
+  const ouvrirOnglet = async (geste, ms = 15000) => { const p = ctx.waitForEvent('page', { timeout: ms }).catch(() => null); await geste(); const o = await p; if (o) { await o.waitForURL(/imprimer\.html|^blob:/, { timeout: 6000, waitUntil: 'commit' }).catch(() => {}); o.on('pageerror', (e) => erreurs.push(String(e).slice(0, 200))); o.on('console', (m) => { if (m.type() === 'error' && /Content Security|Refused/.test(m.text())) erreurs.push(m.text().slice(0, 200)); }); } return o; };
   const suivre = async (o, ms = 60000) => { const vus = []; let fin = null; const t0 = Date.now(); while (Date.now() - t0 < ms) { const e = await o.evaluate(() => { const a = document.querySelector('[data-attente]'), q = (s) => document.querySelector(s); return { a: a && a.getAttribute('data-phase') + ':' + a.getAttribute('data-fait') + ':' + a.querySelectorAll('.vrm-apx-tampon').length, pret: q('[data-pret]') && Number(q('[data-pret]').getAttribute('data-pret')), question: q('[data-question]') && q('[data-question]').getAttribute('data-question'), arret: q('[data-arret]') && q('[data-arret]').getAttribute('data-arret'), rien: !!q('[data-rien]') }; }).catch(() => null); if (e && e.a && vus[vus.length - 1] !== e.a) vus.push(e.a); if (e && (e.pret || e.question || e.arret || e.rien)) { fin = e; break; } await attendre(15); } return { vus, fin, url: o.url() }; };
   // Le vrai fichier : ses pages et ce qui est écrit dessus (pdf.js du paquet, la copie de la page).
   const lirePdf = (o) => o.evaluate(async () => { const f = document.querySelector('[data-pdf]'), b = await (await fetch(f.src.split('#')[0])).arrayBuffer(), d = await pdfjsLib.getDocument({ data: new Uint8Array(b), isEvalSupported: false }).promise, l = []; for (let i = 1; i <= d.numPages; i++) { const p = await d.getPage(i); l.push((await p.getTextContent()).items.map((x) => x.str).join(' ')); } return l; }).catch((e) => String(e));
@@ -121,6 +122,11 @@ const OFFRES = {
       await o.evaluate(() => sessionStorage.setItem('__cache', '1')); await o.reload(); const r = await suivre(o, 30000);
       dit(await o.evaluate(() => document.hidden) && r.fin && r.fin.pret === 2 && porte(await lirePdf(o), '301'), 'D page cachée pendant le travail, rechargée : le PDF se prépare quand même', r);
     });
+    await essai('L', async () => {   // les PDF arrivent un par un : ce qu'il voit pendant ce temps
+      await ouvrirVentes(); const o = await imprimer(Array.from({ length: 10 }, (_, i) => TX(i))); if (!o) return dit(false, 'L pas d’onglet'); await suivre(o, 60000);
+      await o.evaluate(() => sessionStorage.setItem('__lent', '1')); await o.reload(); await jusqua(() => o.evaluate(() => document.querySelectorAll('[data-carte][data-etat="lu"]').length >= 4)); await cap(o, 'deroule'); if (SORTIE) { await o.emulateMedia({ colorScheme: 'dark' }); await cap(o, 'deroule-sombre'); await o.emulateMedia({ colorScheme: 'light' }); }
+      const r = await suivre(o, 60000); dit(r.fin && r.fin.pret === 10 && r.vus.filter((x) => /^lecture:/.test(x)).length >= 3, `L le déroulé avance bordereau par bordereau : ${r.vus.join(' → ')}`, r);
+    });
     await essai('E', async () => {
       await ouvrirVentes(); const o = await imprimer([TX(0), TX(N - 1), TX(1)]); const r = o && await suivre(o, 30000); const m = o && await o.evaluate(() => [...document.querySelectorAll('[data-manque-tx]')].map((x) => [x.getAttribute('data-manque-tx'), x.getAttribute('data-raison'), x.innerText]));
       dit(r && r.fin && r.fin.pret === 2 && m.length === 1 && m[0][0] === TX(N - 1) && m[0][1] === 'illisible' && /Article inventé 21/.test(m[0][2]), 'E un bordereau illisible est nommé, les 2 autres s’impriment', { f: r && r.fin, m }); if (o) await cap(o, 'absent');
@@ -128,14 +134,14 @@ const OFFRES = {
     await essai('F', async () => {
       poserMain(); await etiquette(OFFRES.starter); await ouvrirVentes();
       const avant = ctx.pages().length; await cocher([TX(0), TX(1)]); await attendre(300); await clic('[data-ven-imprimer]');
-      const q = await jusqua(() => R(() => { const r = document.getElementById('vrm-badge').shadowRoot, l = [...r.querySelectorAll('input[name="etq9"],[data-etq-choix]')].filter((x) => x.getClientRects().length || x.closest('label')); return l.length ? { ordre: l.map((x) => x.value || x.getAttribute('data-etq-choix')), texte: (l[0].closest('[role="dialog"],[role="alertdialog"]') || r).textContent.slice(0, 900) } : null; }), 12000);
+      const q = await jusqua(() => R(() => { const r = document.getElementById('vrm-badge').shadowRoot, l = [...r.querySelectorAll('input[name="etq9"],[data-etq-choix]')].filter((x) => x.getClientRects().length || x.closest('label')); return l.length ? { ordre: l.map((x) => x.value || x.getAttribute('data-etq-choix')), texte: l.map((x) => (x.closest('li,label') || x).innerText).join(' | ') } : null; }), 12000);
       dit(!!q && ctx.pages().length === avant, 'F1 9,99 € : la question d’abord, aucun onglet', q); if (!q) return; if (SORTIE) await pg.screenshot({ path: path.join(SORTIE, 'question-999.png') });
       dit(q.ordre[0] === 'titre' && q.ordre[1] === 'mots_desc' && /dernier mot de la description/i.test(q.texte), 'F2 « le titre », puis « le dernier mot de la description »', q);
       await R(() => { const r = document.getElementById('vrm-badge').shadowRoot, x = r.querySelector('input[name="etq9"][value="mots_desc"],[data-etq-choix="mots_desc"]'); x.click(); }); await attendre(400);
       const o = await ouvrirOnglet(() => R(() => { const r = document.getElementById('vrm-badge').shadowRoot, b = r.querySelector('[data-etq-valider],[data-etq-ok],[data-etq-poser]'); if (b) b.click(); }));
       const r = o && await suivre(o, 30000), t = r && r.fin && r.fin.pret ? await lirePdf(o) : null;
       dit(r && r.fin && r.fin.pret === 2 && porte(t, 'K1') && porte(t, 'K2') && !porte(t, 'N° 300'), 'F3 sa règle est dans le PDF (K1, K2), jamais le N° de VRM', { f: r && r.fin, t });
-      const rg = ((ligne('main') || {}).data || {}).vrm_tampons; dit(A.some((x) => JSON.stringify(x.data || {}).includes('"vu":true')), 'F4 le choix est rangé dans la base, lu par l’app', rg);
+      const rg = A.filter((x) => JSON.stringify(x.data || {}).includes('"vu":true')).map((x) => x.id); dit(rg.length > 0, `F4 le choix est rangé dans la base (${rg.join(', ')})`, rg);
       if (o) await o.close(); await ouvrirVentes(); const o2 = await imprimer([TX(2)]), r2 = o2 && await suivre(o2, 30000); dit(r2 && r2.fin && r2.fin.pret === 1 && porte(await lirePdf(o2), 'K3'), 'F5 la fois d’après : aucune question, K3 écrit', r2);
       await etiquette(OFFRES.pro); await ouvrirVentes(); const o3 = await imprimer([TX(3)]), r3 = o3 && await suivre(o3, 30000); dit(r3 && r3.fin && r3.fin.pret === 1 && porte(await lirePdf(o3), '303'), 'F6 passé à 19,99 € : le N° de VRM, sans question', r3);
       await etiquette(OFFRES.illimite); poserMain();
@@ -145,8 +151,10 @@ const OFFRES = {
       poserMain();
     });
     await essai('H', async () => {
-      await etiquette(null); await ouvrirVentes(); await cocher([TX(0)]); await attendre(300); const o = await ouvrirOnglet(() => clic('[data-ven-imprimer]')); const r = o && await suivre(o, 30000), t = r && r.fin && r.fin.pret ? await lirePdf(o) : null, note = o && await o.evaluate(() => [...document.querySelectorAll('[data-note]')].map((x) => x.textContent));
-      dit(r && r.fin && r.fin.pret === 1 && !porte(t, 'N° 300') && note.length > 0, 'H offre pas lue : jamais le N°, et c’est dit', { f: r && r.fin, t, note }); await etiquette(OFFRES.illimite);
+      for (let i = A.length - 1; i >= 0; i--) if (A[i].id !== 'main' && JSON.stringify(A[i].data || {}).includes('"vu":true')) A.splice(i, 1);   // jamais choisi
+      poserMain(); await etiquette(null); await ouvrirVentes(); await cocher([TX(0)]); await attendre(300); const o = await ouvrirOnglet(() => clic('[data-ven-imprimer]')); const r = o && await suivre(o, 30000), t = r && r.fin && r.fin.pret ? await lirePdf(o) : null, note = o && await o.evaluate(() => [...document.querySelectorAll('[data-note]')].map((x) => x.textContent));
+      if (process.env.VOIR) console.log('   ', JSON.stringify(await dansSW(async () => { const x = await etiquetteContexte(); return { l: x.offreLue, c: x.choix, v: x.vu, p: x.vrmPermis, o: await offrePanneau() }; })).slice(0, 500));
+      dit(r && r.fin && r.fin.pret === 1 && !porte(t, 'N° 300') && note.length > 0, 'H offre pas lue : jamais le N°, et c’est dit', { note, t: porte(t, 'N° 300'), titre: porte(t, 'Article inventé 1'), f: r && r.fin }); await etiquette(OFFRES.illimite);
     });
     dit(!erreurs.length, 'Z aucune erreur dans la page d’impression', erreurs);
   } catch (e) { dit(false, 'le banc a levé', String(e && e.stack || e)); }

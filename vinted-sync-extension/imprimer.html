@@ -36,6 +36,7 @@
     .pret { flex: 1 1 auto; display: grid; grid-template-columns: minmax(280px, 380px) minmax(0, 1fr); gap: 20px; min-height: 0; width: 100%; max-width: 1400px; margin: 0 auto; }
     .cote { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
     .vrm-impr-vignette { overflow: hidden; }
+    .vrm-impr-vignette:disabled { opacity: 1; cursor: default; }   /* un aperçu tant qu'il n'a rien à désigner : jamais grisé */
     .vrm-impr-vignette-num { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .vrm-apx-manque-titre { max-width: 100%; }
     .vrm-apx-manque .b { align-self: flex-start; margin-top: 6px; }
