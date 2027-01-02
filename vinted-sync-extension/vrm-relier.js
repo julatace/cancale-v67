@@ -31,7 +31,7 @@
   const SITES = { kops: 'Kops', vinted: 'Vinted', ebay: 'eBay', leboncoin: 'Leboncoin', vestiaire: 'Vestiaire' };
   const LOC = { fr: 'fr-FR', en: 'en-GB', es: 'es-ES', it: 'it-IT', de: 'de-DE' }, loc = () => LOC[U.langue ? U.langue() : 'fr'] || 'fr-FR';
   const euros = (n) => (typeof n === 'number' && Number.isFinite(n) ? n.toLocaleString(loc(), { style: 'currency', currency: 'EUR' }) : '—');
-  const jour = (t) => { const d = new Date(t); return t && !isNaN(d) ? d.toLocaleDateString(loc(), { timeZone: 'Europe/Paris', day: 'numeric', month: 'short', ...(d.getFullYear() === new Date().getFullYear() ? {} : { year: 'numeric' }) }) : ''; };
+  const jour = (t) => { const d = new Date(t); return t && !isNaN(d) ? d.toLocaleDateString(loc(), { timeZone: 'Europe/Paris', day: 'numeric', month: 'short', ...(d.getFullYear() === new Date().getFullYear() ? {} : { year: 'numeric' }) }).replace(/ /g, '\u00a0') : ''; };
   function charger(k) {
     if (vols.has(k)) return; vols.add(k);
     const fin = (r) => { vols.delete(k); lus.set(k, { at: Date.now(), r: r && typeof r === 'object' ? r : { ok: false } }); if (R0) R0.querySelectorAll('[data-rl31-ligne]').forEach((x) => x.remove()); decorer(); };
@@ -51,7 +51,7 @@
       div.innerHTML = (r && !r.ok && r.code !== 'pas-du-compte' ? `<div class="rl31-a" data-rl31-pas-lu><span><b>${esc(T('rl31_achat'))} : —</b><small>${esc(T('rl31_pas_lu'))}</small></span></div>` : L.map(achatHtml).join(''))
         + `<a class="vu-btn vu-sec" href="${esc(lienApp(k))}" target="_blank" rel="noopener" data-rl31-app>${esc(T(L.length ? 'rl31_changer' : 'rl31_relier'))} ›</a>`;
       div.querySelectorAll('[data-rl31-piece]').forEach((b) => b.addEventListener('click', (e) => { e.stopPropagation(); if (piece) piece(b, b.getAttribute('data-rl31-piece') === 'facture' ? 'factureAchat' : 'recuAchat', b.getAttribute('data-rl31-tx')); }));
-      const g = f.querySelector('.g5'), t = L.length === 1 && L[0].prix != null && f.querySelector('[data-fait="achat"]'); if (t) t.hidden = true;   // le prix est dans la ligne : jamais deux fois
+      const g = f.querySelector('.g5'), t = L.length === 1 && L[0].prix != null && f.querySelector('[data-fait="achat"]'); if (t) { t.hidden = true; if (g && g.lastElementChild) g.lastElementChild.setAttribute('data-rl31-large', ''); }   // le prix est dans la ligne : jamais deux fois ; la dernière case prend sa place (pas de trou)
       if (g) g.after(div); else f.appendChild(div);
     });
   }
