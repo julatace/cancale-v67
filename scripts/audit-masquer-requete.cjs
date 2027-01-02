@@ -43,9 +43,11 @@ async function jouer(src) {
     dit(ecr(f).length === 1 && ecr(f)[0].corps === '{"is_hidden":false}' && f.etat[A2].is_hidden === false, 'Q4 vente annulée ⇒ remise en vue (réversible)', ecr(f)); }
   { const cas = [['aucune vente prouvée', { vendues: [] }], ['annonce d’un autre compte', { vendues: [{ id: A1, uid: UID2 }] }], ['autre compte dans l’onglet', { connecte: UID2 }], ['captcha', { store: { vrmCaptcha: { [UID]: { depuis: Date.now() - 60000 } } } }],
       ['pause 429/403', { store: { vrmPauseVinted: { jusqua: Date.now() + H, depuis: Date.now() } } }], ['plafond 45/h', { store: { vrmActions: { [UID]: Array.from({ length: 45 }, (_, i) => Date.now() - 60000 + i) } } }],
-      ['liste périmée', { l: { at: Date.now() - 50 * H } }], ['dressing de plus de 24 h', { age: 30 * H }], ['sans jeton de la page', { jeton: false }]];
+      ['liste périmée', { l: { at: Date.now() - 50 * H } }], ['dressing de plus de 24 h', { age: 30 * H }]];
     const rates = []; for (const [n, o] of cas) { const f = monter(src, o); await tick(f); if (ecr(f).length) rates.push(n); }
     dit(!rates.length, `Q5 rien n’est écrit (${cas.length} cas)`, rates); }
+  // (2 janv., cause vraie) sans jeton, la requête de VRM ne part pas : le bouton de la page, une fois.
+  { const f = monter(src, { jeton: false }); await tick(f); dit(ecr(f).length === 1 && !(ecr(f)[0].entetes && ecr(f)[0].entetes['x-csrf-token']) && f.etat[A1].is_hidden === true && f.etat[A2].is_hidden === false, 'Q5b sans jeton de la page ⇒ le bouton de la page, une fois, cet article seul', ecr(f)); }
   { const f = monter(src, {}); f.etat[A1].is_closed = true; await tick(f); const g = monter(src, {}); g.etat[A1].is_hidden = true; await tick(g);
     dit(!ecr(f).length && !ecr(g).length && reg(g) && reg(g).etat === 'masquee', 'Q6 lue fermée chez Vinted ⇒ rien ; déjà masquée ⇒ rien d’écrit, noté', { f: reg(f), g: reg(g) }); }
   { const f = monter(src, { rep: { ignore: true, sansEtat: true } }); await tick(f); dit(ecr(f).length === 1 && reg(f) && reg(f).etat === 'envoye', 'Q7 acceptée sans état lisible ⇒ « envoyé », jamais « masquée »', reg(f)); }

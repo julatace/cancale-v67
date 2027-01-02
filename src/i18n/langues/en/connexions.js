@@ -27,7 +27,7 @@ export default {
   "cnx.lit.vinted": "Vinted: {comptes}",
   "cnx.lit.site": "{site} read {age}",
   "cnx.lit.rien": "No account read",
-  "cnx.arret.champ-introuvable": "{site} changed its page: fix on the way",
+  "cnx.arret.champ-introuvable": "A field is missing on {site}: fix on the way",
   "cnx.arret.supprimer-confirmation-ambigu": "Deletion not confirmed: nothing was sent",
   "cnx.arret.version-depassee": "Outdated version: update the extension",
   "cnx.arret.captcha": "{site} asks for a check",

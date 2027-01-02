@@ -15,7 +15,7 @@
 //   Q4  SON délai de mise en ligne (2 min par défaut depuis le 31 déc., 80–120 %) ; « Publier automatiquement » éteint ⇒ le brouillon reste
 //   Q5  « fait » seulement VU dans le dressing ; absente ou pas lue ⇒ « incertain », jamais « fait »
 //   Q6  brouillon refusé, brouillon sans identifiant, photo refusée ⇒ AUCUNE suppression
-//   Q7  le coffre pas écrit ⇒ RIEN ne part chez Vinted ; sans jeton de la page ⇒ rien ne part ; sans confirmation ⇒ rien
+//   Q7  le coffre pas écrit ⇒ RIEN ne part chez Vinted ; sans jeton de la page ⇒ le formulaire de la page (2 janv.) ; sans confirmation ⇒ rien
 //   Q8  la porte (`vintedPageRepub`) refuse toute autre écriture (prix, mise à jour, favoris) : rien ne part
 //   Q9  403 sur une photo ⇒ pause posée, ni brouillon ni suppression ; « Dupliquer » ⇒ jamais de suppression
 //   Q10 `vrmRepubChemin: 'formulaire'` (d'avant) IGNORÉ (22 déc., aucun choix) ; `methode: 'formulaire'` interne ⇒ le formulaire
@@ -185,7 +185,8 @@ const pauses = (f) => (f.ctx.__vrmPausesVues || []).filter((p) => /^repubpage_/.
   { const g = monter({ coffreKO: true }); const rr = await republier(g);
     dit(ecr(g).length === 0 && rr.etape === 'echec', 'Q7 coffre pas écrit ⇒ aucune écriture chez Vinted', `${seq(g)} ${JSON.stringify(rr).slice(0, 200)}`); }
   { const g = monter({ sansJeton: true }); const rr = await republier(g);
-    dit(ecr(g).length === 0 && rr.accepte === false, 'Q7 sans jeton de la page ⇒ rien ne part, c’est dit', `${seq(g)} ${JSON.stringify(rr).slice(0, 200)}`); }
+    // (2 janv., cause vraie : « si une méthode marche pas, elle en teste plusieurs ») la requête de VRM ne part pas sans jeton ; l'autre voie, les boutons de la page.
+    dit(g.j.vinted.every((v) => v.methode === 'GET' || !(v.entetes && v.entetes['x-csrf-token'])) && rr.methode === 'formulaire' && (seq(g).match(/B/g) || []).length === 1 && (seq(g).match(/S/g) || []).length === 1, 'Q7 sans jeton de la page ⇒ aucune requête de VRM ; le formulaire de la page prend le relais, UN brouillon, UNE suppression', `${seq(g)} ${JSON.stringify(rr).slice(0, 200)}`); }
   { const g = monter(); const rr = await republier(g, { confirme: false });
     dit(ecr(g).length === 0 && rr.accepte === false, 'Q7 sans SA confirmation ⇒ rien ne part', `${seq(g)} ${JSON.stringify(rr).slice(0, 200)}`); }
   console.log('Q8 · la porte n’ouvre que cinq écritures');

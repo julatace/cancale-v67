@@ -27,7 +27,7 @@ export default {
   "cnx.lit.vinted": "Vinted: {comptes}",
   "cnx.lit.site": "{site} gelesen {age}",
   "cnx.lit.rien": "Kein Konto gelesen",
-  "cnx.arret.champ-introuvable": "{site} hat die Seite geändert: Korrektur läuft",
+  "cnx.arret.champ-introuvable": "Auf {site} fehlt ein Feld: Korrektur läuft",
   "cnx.arret.supprimer-confirmation-ambigu": "Löschen nicht bestätigt: nichts gesendet",
   "cnx.arret.version-depassee": "Veraltete Version: Erweiterung aktualisieren",
   "cnx.arret.captcha": "{site} verlangt eine Prüfung",

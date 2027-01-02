@@ -145,7 +145,7 @@ async function scenario(b, scen, largeur, sombre) {
       const f = pg.locator('[data-forme-vinted="journee"]');
       await f.waitFor({ timeout: 10000 }).catch(() => {});
       const t = (await f.count()) ? await f.innerText() : '';
-      dit((await f.locator('[data-forme-page]').count()) === 1 && /Vinted a changé sa page des ventes : VRM ne la lit plus, on corrige/.test(t), `${nom} : Ma journée dit « Vinted a changé sa page des ventes… » une fois (deux comptes)`, t);
+      dit((await f.locator('[data-forme-page]').count()) === 1 && /VRM ne lit plus la page des ventes de Vinted : on corrige/.test(t), `${nom} : Ma journée dit « Vinted a changé sa page des ventes… » une fois (deux comptes)`, t);
       await pg.screenshot({ path: path.join(CAPT, `tout-va-bien-forme-journee-${nom}.png`) });
       if (await f.count()) await f.locator('[data-forme-compris]').click();
       await pg.waitForTimeout(300);
