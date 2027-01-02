@@ -24,6 +24,12 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     it: ['Classifica: un podio e medaglie', 'I primi tre sul loro gradino, gli altri in elenco.'],
     de: ['Rangliste: ein Podest und Medaillen', 'Die ersten drei auf ihren Stufen, der Rest als Liste.'],
   },
+  'ecran-stable': {
+    en: ['The screen no longer moves while loading', 'Every box keeps its place, only the figures arrive.'],
+    es: ['La pantalla ya no se mueve al cargar', 'Cada casilla mantiene su lugar, solo llegan las cifras.'],
+    it: ['Lo schermo non si muove più in caricamento', 'Ogni casella resta al suo posto, arrivano solo le cifre.'],
+    de: ['Der Bildschirm springt beim Laden nicht mehr', 'Jedes Feld bleibt an seinem Platz, nur die Zahlen kommen.'],
+  },
   'activite-titre': {
     en: ['Live, next to the title', 'Relisting, messages, prices: what is running, and where.'],
     es: ['En directo, junto al título', 'Republicación, mensajes, precios: qué está en marcha y dónde.'],

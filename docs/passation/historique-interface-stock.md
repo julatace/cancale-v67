@@ -4887,3 +4887,12 @@ n'apparaît que par `vinted_nums_physiques` (publication d'Annonces, clé de l'a
 - **Retours et litiges** : deux blocs (« Réclamations », « Retours et litiges ») deviennent UNE liste rangée par avancement (`src/ventes/etapesRetours.js`,
   `RetoursAssembles.jsx`) : réponse attendue · arrivés · en chemin · sans suivi · terminés ; quatre points = le trajet PROUVÉ. Une vente (SON n°) une fois.
 - Preuves : `audit-retours-assembles` (7 mutations), `audit-ventes-coherentes` T10–T12 (5 mutations), bancs `ventes-retours`, `ventes-coherentes`.
+
+## 2 janv. 2027 · L'écran ne bouge plus pendant le chargement ; conversation et feuilles ; tous les boutons (branche `claude/v26-ecran-stable`)
+Julien : « le squelette de l'application ne bouge pas. C'est que les données à l'intérieur » ; « On ne comprend rien » (capture d'une conversation) ; « tu dois regarder absolument tous les boutons ».
+- **Conversation à mi-écran, feuille « ⋯ » flottante** : clavier refermé, Safari garde parfois `visualViewport` réduit. Le clavier n'est cru que si un champ a le focus ET que la zone a perdu de la hauteur (`src/clavierVisible.js`, une règle, quatre lecteurs). Banc `conversation-clavier` : 2 rouges avant, 0 après.
+- **Un lien `?tab=`** ouvre directement SON écran (`ongletDuLien`, `src/App.jsx`) : la tête d'« Aujourd'hui » passait d'abord, puis celle du bon écran.
+- **La scène du bordereau** (`ArriveeBordereau`) attend que l'écran soit posé (20 s au plus) : elle animait la 1re ligne de Ventes pendant le chargement.
+- **Feuilles « Dates » et « Objectif »** : marges de 16 px, « Appliquer » en pilule ; « Proposer une offre » ne touche plus les bords.
+- Encart « Pas sûr que ce soit ta vente » retiré des conversations (il ne disait rien à faire).
+- Bancs : `tour-feuilles` (chaque bouton visible mesuré, chaque forme de bouton touchée, chaque feuille ouverte mesurée) ; `design-passe` sait répondre dans le désordre (`BANC_LENT_MAX`, `BANC_GRAINE`) comme la vraie base ; `chargement-stable` reconnaît une puce par SA clé.

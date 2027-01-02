@@ -118,7 +118,7 @@ const sansCommentaires = (s) => s.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[
     // (11 nov., lot DJ3) La reprise sur l'ancien onglet Colis rouvre sa moitié (placeDesColis) ; sans reprise, toujours Ma journée.
     // (24 nov., main-vert) Un lien simple (`?tab=…`, ongletLienSimple) passe AVANT ; sans lien ni reprise : Ma journée.
     // (30 nov., bugs-iphone) + un ancien lien de Colis (`ongletColisLien`, la règle de placeDesColis) pris au premier rendu.
-    dit(/useState\(\(\)=>\{ (?:\{ const t=ongletLienSimple\(search0\); if\(t\) return t; (?:const pc=ongletColisLien\(search0\); if\(pc\)\{ if\(pc\.onglet==='retirer'\) demanderRetirer\(\); return pc\.tab; \} )?\} )?if\(!reprise0\) return 'journee'; const pl=placeDesColis\(/.test(app), 'sans reprise : Ma journée');
+    dit(/useState\(\(\)=>\{ (?:\{ const t=ongletLienSimple\(search0\); if\(t\) return t; (?:const pc=ongletColisLien\(search0\); if\(pc\)\{ if\(pc\.onglet==='retirer'\) demanderRetirer\(\); return pc\.tab; \} (?:const td=ongletDuLien\(search0\); if\(td\) return td\.tab; )?)?\} )?if\(!reprise0\) return 'journee'; const pl=placeDesColis\(/.test(app), 'sans reprise : Ma journée');
     // (15 déc., repub-sites) + l'écran d'un site (`vue`, `vueSite`) dans la même écriture.
     dit(/garderReprise\(stockageParcours\(\),[^)]*\{ tab, sub:platSub, colis:ongletColis(?:, vue:vueSite\?vueSite\.site:undefined)? \}, ONGLETS_LIENS\);[\s\S]{0,260}?\},\[tab,platSub,ongletColis(?:,vueSite)?\]\)/.test(app), 'la reprise est rangée à chaque changement d’écran, de section, d’onglet de Colis');
     dit(/const TABS_OK=ONGLETS_LIENS;/.test(app), 'les liens ?tab= et la reprise partagent la même liste blanche');

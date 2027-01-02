@@ -143,3 +143,5 @@
 :root:root:root:root body .vrm-chat-panel .vrm-chat-foot .vrm-mp-puces .vrm-mp-rr::after { content: "" !important; position: absolute !important; inset: -5px 0 !important; display: block !important; background: none !important; border: 0 !important; }
 :root:root:root:root body .vrm-chat-panel .vrm-mp-offre-fil .vrm-mp-contre-autre .n-bouton::after { content: "" !important; position: absolute !important; inset: -2px 0 !important; display: block !important; background: none !important; border: 0 !important; }
 :root:root:root:root body .vrm-chat-panel .vrm-mp-offre-fil details.n-pourquoi > summary::before { content: "" !important; position: absolute !important; inset: -6px 0 !important; display: block !important; background: none !important; border: 0 !important; }
+/* (2 janv. 2027) « Proposer une offre » dans la feuille « ⋯ » : la marge de la feuille, comme le groupe au-dessus (il touchait les deux bords). */
+.n-feuille-corps > .vrm-chat-faire-offre { padding-inline: 16px; box-sizing: border-box; }

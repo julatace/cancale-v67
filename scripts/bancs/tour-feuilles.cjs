@@ -41,7 +41,7 @@ const boutons = (tel) => {
       const k0 = q.textOverflow === 'ellipsis' || (q.webkitLineClamp && q.webkitLineClamp !== 'none');
       if (peint && !k0 && (b.left < r.left - 1 || b.right > r.right + 1 || b.top < r.top - 3 || b.bottom > r.bottom + 3)) out.push(`K ${nom} : son texte sort du bouton`);
       if (e.disabled || e.getAttribute('aria-disabled') === 'true') continue;
-      const a = rgb(q.color), z = fond(t); if (a && z) { const u = lum(a), v = lum(z), k = (Math.max(u, v) + 0.05) / (Math.min(u, v) + 0.05); if (k < 3) out.push(`V ${nom} illisible (${k.toFixed(1)})`); } }
+      const a = rgb(q.webkitTextFillColor || q.color), z = fond(t); if (a && z) { const u = lum(a), v = lum(z), k = (Math.max(u, v) + 0.05) / (Math.min(u, v) + 0.05); if (k < 3) out.push(`V ${nom} illisible (${k.toFixed(1)})`); } }
   }
   return { n, out: [...new Set(out)] };
 };
@@ -60,11 +60,11 @@ const mesurer = (tel) => {
     const T = [...e.childNodes].find((n) => n.nodeType === 3 && n.textContent.trim()); let b = null;
     if (T) { const g = document.createRange(); g.selectNodeContents(T); b = g.getBoundingClientRect(); }
     const champ = /^(INPUT|SELECT|TEXTAREA)$/.test(e.tagName) && !/hidden|checkbox|radio|file|range/.test(e.type || '');
-    const cadre = e.tagName === 'BUTTON' && (c.backgroundColor !== 'rgba(0, 0, 0, 0)' || parseFloat(c.borderLeftWidth) > 0) && r.width < q.width - 1;
+    const cadre = e.tagName === 'BUTTON' && (c.backgroundColor !== 'rgba(0, 0, 0, 0)' || parseFloat(c.borderLeftWidth) > 0) && (r.width < q.width - 1 || parseFloat(c.borderTopLeftRadius) >= 12);   // une rangée pleine largeur est carrée ; un bouton arrondi collé aux bords est un défaut
     if ((champ && parseFloat(c.borderLeftWidth) > 0) || cadre) b = r;
     if (b && b.width > 3 && !defile(e)) { const g = b.left - q.left, d = q.right - b.right; if (g < 10 || d < (T && !champ && !cadre ? 6 : 8)) out.push(`G ${nom(e)} à ${Math.round(Math.min(g, d))} px du bord`); if (b.right > vw + 1 || b.left < -1) out.push(`D ${nom(e)} sort de l'écran`); }
     if (e.tagName === 'BUTTON' && /%/.test(c.borderTopLeftRadius) && parseFloat(c.borderTopLeftRadius) >= 40 && r.width > r.height * 1.25 && (c.backgroundColor !== 'rgba(0, 0, 0, 0)' || parseFloat(c.borderLeftWidth) > 0)) out.push(`O ${nom(e)} ovale ${Math.round(r.width)}×${Math.round(r.height)}`);
-    if (T) { const a = rgb(c.color), z = fond(e); if (a && z && !e.closest('[disabled],[aria-disabled="true"]')) { const x = lum(a), y = lum(z), k = (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05); if (k < 3) out.push(`V ${nom(e)} illisible (${k.toFixed(1)})`); } }
+    if (T) { const a = rgb(c.webkitTextFillColor || c.color), z = fond(e); if (a && z && !e.closest('[disabled],[aria-disabled="true"]')) { const x = lum(a), y = lum(z), k = (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05); if (k < 3) out.push(`V ${nom(e)} illisible (${k.toFixed(1)})`); } }
   }
   return { titre: (f.getAttribute('aria-label') || (f.querySelector('h1,h2,h3,.n-feuille-titre') || {}).textContent || '').trim().slice(0, 40), out: [...new Set(out)], n: F.length };
 };
@@ -101,6 +101,6 @@ const mesurer = (tel) => {
     } catch (e) { r++; console.log(`❌ ${tag} : l'écran s'ouvre — ${String(e && e.message || e).split('\n')[0]}`); } finally { if (o) await o.ctx.close().catch(() => {}); }
   }
   await nav.close().catch(() => {}); P.srv.close();
-  if (!feuilles) { r++; console.log('❌ aucune feuille ouverte'); }
+  if (!feuilles && SUR === 1) { r++; console.log('❌ aucune feuille ouverte'); }
   console.log(`\n${nb} boutons mesurés · ${sautes} touchers non joués (temps) · ${feuilles} feuilles ouvertes · ${v} ✅ · ${r} ❌`); process.exitCode = r ? 1 : 0;
 })();
