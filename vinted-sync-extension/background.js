@@ -31383,6 +31383,7 @@ async function causeArret(ctx) {
   if (reg.reserve) return rend('article-reserve');
   if (reg.acheteur) return rend('acheteur');
   if (o.code === 'script' || o.code === 'onglet') return rend('onglet-recharge');
+  if (o.code === 'selecteur' && o.manque) noterDiag('manque_' + String(o.manque).toLowerCase().replace(/[^a-z]+/g, '_').slice(0, 40));   // le nom de code : au diagnostic seulement, jamais à l'écran
   if (o.code === 'selecteur' && o.manque && !/ambigu/.test(String(o.manque))) {
     const n = await noterManquePage(ctx.etape + ':' + String(o.manque).replace(/[^a-z-]/g, '').slice(0, 40));
     if (n >= 2 && reg.pret === true && Number(reg.n) >= 8 && Number(ctx.essais) > 0) return rend('bouton');
