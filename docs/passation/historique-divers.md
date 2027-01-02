@@ -5114,3 +5114,10 @@ banc `scripts/bancs/ext-relier.cjs` (1440/390, sombre/clair). À livrer dans l'e
 
 ## Ligne de §9 déplacée telle quelle (5.827.0)
 - **1er janv. · Extension 5.825.0** : chaque fonction à son offre, un article compté une fois ; zones v20 et v21 : `2027-01-01-*.md` ; 5.824.0 : paquet de la boutique à part (aucun message automatique, rien de Vinted ne part avant SON « Oui » : `2027-01-01-conformite.md`) · geste : installer 5.825.0, déposer `public/VRM-extension-webstore.zip` en suivant `docs/web-store/SOUMETTRE.md`.
+
+
+## Lignes de CLAUDE.md §9 déplacées telles quelles le 2 janv. 2027
+- **1er janv. soir · Extension 5.826.0** : Kops de bout en bout, paquet contrôlé comme Google · `2027-01-01-conformite.md`, `2027-01-01-boutique.md`.
+- **1er janv. · API eBay revue** ; étiquette prépayée : aucun PDF par l'API ; Trading s'arrête le 30 juin 2027 · `2027-01-01-ebay-api.md`.
+- **1er janv. · eBay de A à Z** : reçu, taxe, mois, année corrigés · `2027-01-01-ebay-de-a-a-z.md`.
+- **1er janv. · Écrans justes** : tous les écrans revus, banc `tour-visuel` · `2027-01-01-v22-ecrans.md` · geste : aucun.
