@@ -696,7 +696,7 @@
          Achats, Messages, Favoris) : leur forme est écrite par public/demarrage-titres.js (`formes`, une source, la même que le squelette
          de l'app) — les vrais boutons, les vrais noms, les nombres et les lignes gris ; ici ses styles, relevés sur l'écran vrai à 390
          (banc squelette-a-sa-place). Au-dessus du titre, la tête de l'espace (« ‹ … ⋯ », 60 px, src/navigation/espaces.css). */
-      html[data-vrm-boot-fe] .vrm-boot-sq .bs-liste,html[data-vrm-boot-tab] .vrm-boot-sq .bs-liste,html[data-vrm-boot-fe] .vrm-boot-sq .bs-v4-compta{display:none !important}
+      html[data-vrm-boot-fe] .vrm-boot-sq .bs-liste,html[data-vrm-boot-tab] .vrm-boot-sq .bs-liste,html[data-vrm-boot-fe] .vrm-boot-sq :is(.bs-v4-compta,.bs-v4-jour){display:none !important}
       /* (26 déc., refonte du téléphone) la tête d'un écran de site : UNE ligne de 60 px (la flèche, le titre, « ? », les icônes nues) */
       html[data-vrm-boot-une] .vrm-boot-sq .bs-haut{height:60px;padding:0}
       html[data-vrm-boot-une] .vrm-boot-sq .bs-ecran > .bs-titre{display:none !important}
@@ -722,6 +722,13 @@
       .vrm-boot-sq .fe-ch{display:flex;align-items:center;gap:16px;box-sizing:border-box;padding-left:15px;border:1px solid var(--fe-cadre);border-radius:8px;background:var(--fe-1);color:var(--fe-faible);font-size:16px}
       .vrm-boot-sq .fe-rd{display:grid;place-items:center;box-sizing:border-box;width:44px;height:44px;border:1px solid var(--fe-cadre);border-radius:8px;background:var(--fe-1)}
       .vrm-boot-sq .fe-plein{display:flex;align-items:center;justify-content:center;gap:10px;height:48px;border-radius:8px;background:var(--fe-plein);color:var(--fe-inv);font-weight:600;font-size:16px;line-height:20px}
+      .vrm-boot-sq{--fe-doux:#6B6B73;--fe-m:500 13px/19px -apple-system,"SF Pro Text","Inter",system-ui,sans-serif;--fe-d:600 15px/18px -apple-system,"SF Pro Text","Inter",system-ui,sans-serif}
+      html[data-theme="dark"] .vrm-boot-sq{--fe-doux:#9A9AA1}
+      .vrm-boot-sq .fe-jc{display:flex;align-items:center;gap:14px;font-size:16px;line-height:20px;letter-spacing:-.2px}
+      .vrm-boot-sq .fe-jc::before{content:"";position:absolute;inset:0 -16px;border-radius:25px;background:var(--bs-carte)}
+      .vrm-boot-sq .fe-jc>*{position:relative}
+      .vrm-boot-sq .fe-jc svg:first-child{color:var(--fe-plein)}
+      .vrm-boot-sq .fe-jc svg:last-child{margin:0 -4px 0 auto;color:#7C7C84}
       .vrm-boot-sq .fe-15{gap:8px;font-size:15px;letter-spacing:-.1px}
       .vrm-boot-sq .fe-l{left:0;right:0;display:flex;gap:6px;height:44px;padding:0 16px;overflow:hidden}
       .vrm-boot-sq .fe-p{position:relative;flex:none;box-sizing:border-box;display:flex;align-items:center;justify-content:center;gap:6px;height:44px;padding:0 13px;border:0;color:var(--fe-gris);font-size:14px;line-height:20px;font-weight:500}

@@ -133,6 +133,10 @@
   .vrm-main:is([data-ecran="annonces"], [data-ecran="ventes"]) .vv-tete > .vq-cases-tel > .stc-b { margin-top: 4px !important; }
   .vrm-main:is([data-ecran="annonces"], [data-ecran="ventes"]) .vq-cases-tel > .stc-b > .stc-defile { padding: 0 16px !important; scroll-padding-inline: 16px !important; gap: 6px !important; margin: 0 !important; }
   .vrm-main:is([data-ecran="annonces"], [data-ecran="ventes"]) .vq-cases-tel .vq-toutes-ligne { margin: 0 !important; padding: 0 16px !important; min-height: 44px !important; display: flex !important; align-items: center !important; }
+  /* (2 janv., banc onglets-v3 V1) « Toutes · au moins N · Pourquoi ? · Tous les comptes » tient sur SA ligne de 44 : pendant la lecture, « Pourquoi ? »
+     passait dessous et poussait le bouton et la liste de 54 px, puis les laissait remonter. C'est le choix des comptes qui se resserre. */
+  .vrm-main:is([data-ecran="annonces"], [data-ecran="ventes"]) .vq-cases-tel .vq-toutes-ligne:not(:has(> .n-pourquoi[open], > .vq-toutes-filtre)) { flex-wrap: nowrap !important; }
+  .vrm-main:is([data-ecran="annonces"], [data-ecran="ventes"]) .vq-cases-tel .vq-toutes-ligne > .n-pourquoi:not([open]) { flex: none !important; padding: 0 !important; white-space: nowrap !important; }
   .vrm-main:is([data-ecran="annonces"], [data-ecran="ventes"]) .vq-toutes-ligne .vq-toutes { height: 44px !important; padding: 0 !important; border-radius: 8px !important; }
   .vrm-main:is([data-ecran="annonces"], [data-ecran="ventes"]) .vq-toutes-ligne .vq-toutes :is(span, .n-bouton-libelle) { font: 400 13px/18px var(--n-police) !important; color: var(--ro-t2) !important; }
   .vrm-main:is([data-ecran="annonces"], [data-ecran="ventes"]) [data-vn="ventes"] .n-v4-col { padding: 0 16px !important; margin: 0 !important; }

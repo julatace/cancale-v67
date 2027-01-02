@@ -72,6 +72,7 @@ const TRACES = {
   vueLignes: '<path d="M4 6h16M4 12h16M4 18h16"/>', vueGrille: '<path d="M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z"/>',   // src/natif/ecrans/AnnoncesV4.jsx IcoV4
   tri: '<path d="M7 4v16M3.5 7.5 7 4l3.5 3.5M17 20V4M13.5 16.5 17 20l3.5-3.5"/>',
   chevron: '<path d="M6 9l6 6 6-6"/>',
+  imprimante: '<path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><path d="M6 9V3a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v6"/><rect x="6" y="14" width="12" height="8" rx="1"/>', photo: '<path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z"/><circle cx="12" cy="13" r="3"/>',   // Aujourd'hui : les icônes de ses deux gestes (`printer`, `camera`)
   imprimer: '<path d="M7 9V4h10v5M7 17H4v-7h16v7h-3M7 14h10v6H7z"/>',
   alerte: '<path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4"/><path d="M12 17h.01"/>',
   suite: '<path d="m9 18 6-6-6-6"/>',
@@ -96,7 +97,8 @@ async function dictionnaires() {
 // (26 déc., chargement à sa place) + les boutons des écrans d'un site : LEURS clés, dessinés pour de vrai par `formes` (plus bas).
 const ONGLETS_ETAT = ['vq.expedier', 'vv.seg.route', 'vq.terminees', 'vq.retours', 'vq.annulees', 'vq.toutes', 'vv.seg.label', 'v4.imprimer', 'a3.o.retirer', 'a3.o.route', 'a3.o.confirmer', 'a3.o.finalisee',
   'egalite.etat.enligne', 'v4a.brouillons', 'v4a.toutes', 'v4a.chercher', 'ea.nouveau', 'v4a.tri.recent', 'va.regrouperCourt', 'fsc.toutesCourt', 'onglets.site.vinted', 'onglets.site.ebay',
-  'esp.o.commandes', 'verre2.msg.toutes', 'verre2.msg.aRepondre', 'verre2.msg.nonLues'];
+  'esp.o.commandes', 'verre2.msg.toutes', 'verre2.msg.aRepondre', 'verre2.msg.nonLues',
+  'v4.vendu.semaine', 'v2.creerAnnonce', 'v2.dv.titre'];
 function cles() { return [...new Set([...Object.values(ECRANS).map((e) => e.k), ...ONGLETS_ETAT])].sort(); }
 
 // (26 déc., Julien : « Au chargement, c'est pas possible, les boutons ont une place précise ») LA FORME DES ÉCRANS D'UN SITE (Annonces,
@@ -219,6 +221,22 @@ function formes() {
   // la rangée des vues (Mois · Année · Depuis le début · Déclarer), le mois, le côté Vinted · eBay · les deux s'il était là la dernière fois
   // (`vrm_argent_cote_vu`, src/natif/ecrans/ArgentV4.jsx `CLE_COTE_VU`), les QUATRE carrés, puis le cadre des points « Vendu et reçu ». Avant :
   // un graphique et une liste d'un autre écran ; tout changeait à l'arrivée de l'écran.
+  // (2 janv., ouverture au téléphone) AUJOURD'HUI n'avait que des os : 300 à 780 ms après la barre du bas, l'écran n'avait encore aucun mot. Ses
+  // mots FIXES (le titre du vendu, ses deux gestes, « Dernières ventes ») sont écrits dès la première image, aux places de l'écran vrai ; tout
+  // ce qui se lit (montants, courbe, photos) reste gris — jamais un chiffre, même ancien. Le bouton est gris aussi : il ne se touche pas encore (banc chargement-couleurs C4). `retraits` : la rangée « Retirée partout » est
+  // réservée, tout descend de 84 px (src/Squelette.jsx). Les mêmes os que `V4.journee`, qui reste le secours si ce script manque.
+  F.journee = function (retraits) {
+    var d = retraits ? 84 : 0, g = T('v2.creerAnnonce'), s = retraits ? os('retraits', 22, 24, 346, 72, 22) : '', i;
+    var mot = function (repere, y, k, o) { o.top = y + d; o.left = 22; return bloc('fe-m', repere, o, '<em>' + T(k) + '</em>'); };
+    s += mot('lab', 23.5, 'v4.vendu.semaine', { font: 'var(--fe-m)', color: 'var(--fe-doux)', 'letter-spacing': '.065px' });
+    s += os('gros', 22, 59 + d, 150, 52, 12) + os('sous', 22, 129 + d, 130, 14, 7) + os('graphe', 0, 149 + d, 390, 131, 0);
+    s += bloc('fe-plein', 'plein', { top: 336 + d, left: 22, right: 22, height: 54, 'border-radius': 12, background: 'var(--bs-os)', color: 'var(--fe-gris)' }, svg('imprimante', 19, 1.5) + '<em>' + T('v4.imprimer') + '</em>');
+    s += bloc('fe-jc', 'jcreer', { top: 424 + d, left: 38, right: 38, height: 50 }, svg('photo', 15, 1.5) + '<em>' + g + '</em>' + svg('suite', 16, 1.5));
+    for (i = 0; i < 2; i++) s += os('case', 22 + 179 * i, 502 + d, 167, 97, 12);
+    s += mot('lab', 632.5, 'v2.dv.titre', { font: 'var(--fe-d)', 'letter-spacing': '-.15px' });
+    for (i = 0; i < 4; i++) s += os('photo', [22, 111, 199, 288][i], 659 + d, 81, 81, 14);
+    return s + os('indseg', 22, 795 + d, 346, 38, 19);
+  };
   F.compta = function () {
     var s = '', P = [[16, 56], [76, 66], [146, 125], [275, 79]], i;
     // (31 déc., v18-fluide) La rangée des vues mesure 36 de haut, 4 plus bas (reperes-fixes R3 : « os 56×44 ∉ vrai 338×36 »).
@@ -250,7 +268,7 @@ function formes() {
     for (var g = 0; g < 5; g++) { var gy = y + 148 + 72 * g; s += os('', 31, gy + 8, 56, 56, 8) + os('', 99, gy + 20, 120, 12, 4) + os('', 99, gy + 42, 190, 10, 4); }
     return s;
   };
-  return function (tab, site) { try { return Object.prototype.hasOwnProperty.call(F, tab) ? '<div class="fe">' + F[tab](site || '') + '</div>' : ''; } catch (e) { return ''; } };
+  return function (tab, site) { try { return Object.prototype.hasOwnProperty.call(F, tab) ? '<div class="fe"' + (tab === 'journee' ? ' style="height:850px"' : '') + '>' + F[tab](site || '') + '</div>' : ''; } catch (e) { return ''; } };
 }
 
 // La langue de l'app et la lecture de l'appareil (copiées telles quelles en tête du fichier servi) : `corps` et `formes` s'en servent.
@@ -328,7 +346,7 @@ function corps() {
     h.setAttribute('data-vrm-boot-entete', E.d ? 'd' : 'o');
     if (esp) h.setAttribute('data-vrm-boot-espace', esp === '?' ? 'attente' : esp);
     // La forme de l'écran (`formes`, la même que le squelette de l'app) à la place de la liste générique.
-    var fe = E.e || E.u ? forme(tab, esp === '?' ? 'vinted' : esp) : '', boite = fe && sq.querySelector('.bs-corps');
+    var fe = tab === 'journee' ? forme(tab, h.hasAttribute('data-vrm-boot-retraits') ? '1' : '') : E.e || E.u ? forme(tab, esp === '?' ? 'vinted' : esp) : '', boite = fe && sq.querySelector('.bs-corps');
     if (boite) { var fb = document.createElement('div'); fb.className = 'bs-fe'; fb.innerHTML = fe; boite.appendChild(fb); h.setAttribute('data-vrm-boot-fe', ''); }
     // La barre d'onglets (24 déc., navigation « comme Boursorama ») : SÛRE seulement d'après la copie que l'app a notée, et pour SES
     // barres du téléphone d'aujourd'hui (`vrm_barres`.tel, src/navigation/espaces.js `CLE_BARRES` ; la même lecture que
@@ -542,13 +560,14 @@ function executer(code, { ls = {}, search = '', forme = 'liste', largeur = 390, 
   //      au téléphone seulement ; la même fonction pour l'app (`window.__vrmFormeEcran`) ; aucun chiffre ; un souvenir abîmé ne casse rien.
   const sansBalise = (h) => String(h).replace(/<[^>]*>/g, '|');
   const NOMS = { ventes: ['vq.expedier', 'vv.seg.route', 'vq.terminees', 'vq.retours', 'vq.annulees', 'vq.toutes', 'v4.imprimer'], annonces: ['v4a.chercher', 'ea.nouveau', 'egalite.etat.enligne', 'v4a.brouillons', 'v4a.toutes', 'v4a.tri.recent'],
-    achats: ['a3.o.route', 'a3.o.retirer', 'a3.o.confirmer', 'a3.o.finalisee'], messages: ['verre2.msg.toutes', 'verre2.msg.aRepondre', 'verre2.msg.nonLues'] };
+    achats: ['a3.o.route', 'a3.o.retirer', 'a3.o.confirmer', 'a3.o.finalisee'], messages: ['verre2.msg.toutes', 'verre2.msg.aRepondre', 'verre2.msg.nonLues'],
+    journee: ['v4.vendu.semaine', 'v4.imprimer', 'v2.creerAnnonce', 'v2.dv.titre'] };
   const e9 = [];
   for (const [t, ks] of Object.entries(NOMS)) for (const L of ['fr', 'de']) {
     const r = executer(code, { ls: { ...session, vrm_langue: JSON.stringify(L) }, search: '?tab=' + t }), x = sansBalise(r.formeHtml);
     for (const k of ks) if (!x.includes('|' + D[L][k] + '|')) e9.push(t + ':' + L + ':' + k);
     if (/\d/.test(x)) e9.push(t + ' : un chiffre écrit');
-    if (r.formeHtml !== '' && r.formeEcran(t, 'vinted') !== r.formeHtml) e9.push(t + ' : l’app ne dessine pas la même');
+    if (r.formeHtml !== '' && r.formeEcran(t, t === 'journee' ? '' : 'vinted') !== r.formeHtml) e9.push(t + ' : l’app ne dessine pas la même');
   }
   const abime = executer(code, { ls: { ...session, vrm_formes_vues: '{"ventes":{"r":[["x",9]],"l":"<b>"}}', vrm_annonces_pilules_ch: '[]', vrm_tetes_vues: '{"ventes:toutes":"<i>"}' }, search: '?tab=ventes' });
   dit(!e9.length && !ordi.formeHtml && abime.attrs['data-vrm-boot-espace'] === 'attente' && abime.formeHtml && !/<b>"|NaN|<i>"/.test(abime.formeHtml), 'E9 la forme des écrans d’un site : les vrais noms dans la langue de l’app (téléphone), aucun chiffre, la même pour l’app ; un souvenir abîmé ⇒ le défaut', { e9, abime: abime.attrs });

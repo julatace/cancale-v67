@@ -904,7 +904,9 @@ export default function AchatsV3({ P, nCours = null, nRelier = 0, gestes = {}, v
     const enVue = (cle) => { choisir('retirer'); setTimeout(() => { try { const el = document.querySelector(`[data-av-point="${String(cle).replace(/["\\]/g, '')}"]`); if (el && el.scrollIntoView) el.scrollIntoView({ block: 'start', behavior: 'smooth' }); } catch (_) { /* rien */ } }, 30); };
     const avecColis = points.map((p) => ({ ...p, n: p.n + nPrets(p.g.cle) })).filter((p) => p.n > 0);
     const pretsPoints = groupesArrivee(prets).filter((x) => x.l.some((t) => t.ligne.pretVinted.compte));   // (27 déc., audit) les points « prêts, d'après Vinted » manquaient : la liste disait 3 colis sur 8
-    const pointsCarte = avecColis.length || pretsPoints.length ? (
+    // (2 janv., banc onglets-v3 V1) Tant que la lecture n'est pas finie (`attente`), un colis dont le lieu n'est pas encore lu est au « Point pas encore
+    // connu » : les vrais points s'inséraient au-dessus et la ligne descendait de 88 px. La liste se montre une fois lue (la carte tient sa place au-dessus).
+    const pointsCarte = attente ? null : avecColis.length || pretsPoints.length ? (
       <div className="av3-carte av3-points-carte" data-av3-points="">
         <h3 className="av3-carte-titre">{tr('pr.titre')}</h3>
         {avecColis.map(({ g: gp, n, nom }) => (
