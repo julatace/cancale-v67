@@ -3,6 +3,10 @@ export default {
   // (24 déc., barre-sites) un site hors de SON offre : la feuille de montée (src/navigation/MonteeSite.jsx).
   "esp.offre.sup": "Offre supérieure",
   "esp.offre.groupe": "Avec l’offre supérieure",
+  "esp.offre.auChoix": "Un site au choix : Vinted ou eBay",
+  "esp.offre.auChoixCourt": "Vinted ou eBay",
+  "esp.offre.ensemble": "{a} et {b} ensemble : {offre}",
+  "esp.offre.des": "Dès l’offre {offre}",
   "esp.offre.titre": "Ajoute {site} à ton offre",
   "esp.offre.changer": "Changer plutôt de site",
   "esp.offre.changerSous": "Une fois tous les 30 jours.",

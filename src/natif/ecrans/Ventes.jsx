@@ -20,6 +20,7 @@ import { AnneauDelai } from '../AnneauDelai.jsx';   // (17 déc.) le délai d'en
 import { DELAI_EXPEDITION_J } from '../../../api/_lib/limite-envoi.js';
 import { montant } from '../../format.js';
 import { useBaseKO } from '../../baseJoignable.js';   // (17 déc., etats-erreur) base injoignable ⇒ « — », jamais un squelette sans fin
+import { useRienLuDit } from '../../rienLu.js';
 import { VideRienLu } from '../../premiersPas/VideRienLu.jsx';   // (1er janv., v25) relié mais rien de lu ≠ lecture ratée
 import { tr, localeCourante, date as dateLangue } from '../../i18n/index.js';
 import { lienConvVente } from '../../ventes/modeleVentes.js';
@@ -1000,7 +1001,8 @@ export default function VentesNatif({ m, g, Icon, Logo = null, Photo = null, Gen
   const plancherV = (n) => (auMoinsV && n === 0 ? null : n);
   // Les mêmes noms et le même ordre que l'extension (vinted-sync-extension/vrm-badge.js `FILTRES_V9`).
   const CASES_V = [['envoyer', 'envoyer', tr('vq.expedier'), plancherV(nExpedierV)], ['route', 'envoyes', tr('vv.seg.route'), plancherV(nEnRouteV)], ['terminees', 'terminees', tr('vq.terminees'), plancherV(nbV('terminees'))], ['retours', 'retours', tr('vq.retours'), plancherV(nbV('retours'))], ['annulees', 'annulees', tr('vq.annulees'), plancherV(nbV('annulees'))]];
-  const pourquoiManque = auMoinsV ? <Pourquoi attrs={{ 'data-vq-manque': manqueV.join(',') }}>{tr('vq.manque', { sites: manqueV.map((x) => (Logo && Logo.nom ? Logo.nom(x) : '') || NOM_SITE_V[x] || x).join(', ') })}</Pourquoi> : null;
+  const rienLuDit = useRienLuDit('ventes');   // (2 janv., v25) « pas encore lues » le dit déjà, avec son geste : pas un second « Pourquoi ? »
+  const pourquoiManque = auMoinsV && !rienLuDit ? <Pourquoi attrs={{ 'data-vq-manque': manqueV.join(',') }}>{tr('vq.manque', { sites: manqueV.map((x) => (Logo && Logo.nom ? Logo.nom(x) : '') || NOM_SITE_V[x] || x).join(', ') })}</Pourquoi> : null;
   React.useEffect(() => { try { window.__vrmVq = { toutes: NL.toutes, cours: NL.cours, terminees: NL.terminees, annulees: NL.annulees, retours: NL.retours, autres: nAutresV, coursMontre: nCoursV, auMoins: auMoinsV, manque: manqueV, provisoire: !!provV }; } catch (_) {} });   // (10 déc.) pour les bancs
   const attrsCaseV = (c, o, n) => ({ 'data-vq-case': c, 'data-colis-onglet-choix': o, 'data-colis-onglet-n': n != null ? String(n) : '', 'data-vq-au-moins': auMoinsV && n != null ? '1' : undefined,
     ...(o === 'envoyer' || o === 'envoyes' ? { 'data-vq-sous': o, 'data-vq-sous-n': (o === 'envoyer' ? nEnvMontre : nRouteMontre) != null ? String(o === 'envoyer' ? nEnvMontre : nRouteMontre) : '', 'data-vq-envoyer-n': o === 'envoyer' && nEnvP != null ? String(nEnvP) : undefined, 'data-fp-filtre': filtreP ? effP : undefined } : {}) });
@@ -1093,7 +1095,7 @@ export default function VentesNatif({ m, g, Icon, Logo = null, Photo = null, Gen
       options={[...CASES_V.map(([c, o, lib, n]) => ({ cle: o, libelle: lib, n: comptesPrets && n ? n : undefined, retenir: true, pret: !!comptesPrets, attrs: attrsCaseV(c, o, n) })),
         // « Toutes » : la somme des quatre (la liste entière, son tableau) — après les cases, jamais une case de plus.
         { cle: 'toutes', libelle: tr('vq.toutes'), n: comptesPrets && nToutesV && !auMoinsV ? nToutesV : undefined, retenir: true, pret: !!comptesPrets,   /* « au moins N » : dit une fois, sur la ligne dessous (§7) */ attrs: { 'data-colis-onglet-choix': 'toutes', 'data-colis-onglet-n': nToutesV != null ? String(nToutesV) : '', 'data-vq-toutes': '', 'data-vq-au-moins': auMoinsV ? '1' : undefined } }]}/>
-    {comptesPrets && auMoinsV ? <span className="vq-au-moins" data-vq-au-moins-ligne=""><span className="vq-au-moins-mot">{tr('vq.toutes') + ' · ' + tr('vq.auMoinsN', { n: nToutesV.toLocaleString(localeCourante()) })}</span>{pourquoiManque}</span> : null}
+    {comptesPrets && auMoinsV && !(rienLuDit && !nToutesV) ? <span className="vq-au-moins" data-vq-au-moins-ligne=""><span className="vq-au-moins-mot">{tr('vq.toutes') + (nToutesV ? ' · ' + tr('vq.auMoinsN', { n: nToutesV.toLocaleString(localeCourante()) }) : '')}</span>{pourquoiManque}</span> : null}
   </>;
   // (10 déc. après-midi) Les quatre cases en DEUX rangées de deux (le nom entier de chaque case, dans les cinq langues), comme Achats.
   // (13 déc., Julien : « en route, litige, annulé, essaye de faire ça sur une seule ligne ») UNE ligne de pilules (le nom entier et
@@ -1225,7 +1227,7 @@ export default function VentesNatif({ m, g, Icon, Logo = null, Photo = null, Gen
         principaux={['envoyer', 'envoyes', 'terminees']}
         options={[...CASES_V.map(([c, o, lib, n]) => ({ cle: o, libelle: lib, n: comptesPrets && n != null ? n : undefined, attrs: attrsCaseV(c, o, n) })),
           ...(formeStc === 'b' ? [] : [{ cle: 'toutes', libelle: tr('vq.toutes'), n: comptesPrets && nToutesV != null && !auMoinsV ? nToutesV : undefined, attrs: { 'data-colis-onglet-choix': 'toutes', 'data-colis-onglet-n': nToutesV != null ? String(nToutesV) : '', 'data-vq-toutes': '', 'data-vq-au-moins': auMoinsV ? '1' : undefined } }])]}/>
-      {formeStc === 'b' ? toutesLigneV : m.onglet === 'toutes' && comptesPrets && auMoinsV ? <span className="vq-au-moins stc-note" data-vq-au-moins-ligne=""><span className="vq-au-moins-mot">{tr('vq.toutes') + ' · ' + tr('vq.auMoinsN', { n: nToutesV.toLocaleString(localeCourante()) })}</span>{pourquoiManque}</span> : null}
+      {formeStc === 'b' ? toutesLigneV : m.onglet === 'toutes' && comptesPrets && auMoinsV ? <span className="vq-au-moins stc-note" data-vq-au-moins-ligne=""><span className="vq-au-moins-mot">{tr('vq.toutes') + (nToutesV ? ' · ' + tr('vq.auMoinsN', { n: nToutesV.toLocaleString(localeCourante()) }) : '')}</span>{pourquoiManque}</span> : null}
     </> : tuilesCases;
     const peutImprimer = (P.n > 0 || P.occupe) && (P.dispo || P.occupe);
     // (11 déc., ventes-vide — capture de Julien : un bouton gris « Aucun bordereau à imprimer » pleine largeur) §7 : aucun bouton qui ne

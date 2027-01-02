@@ -5,11 +5,12 @@ import React from 'react';
 import { tr } from '../i18n/index.js';
 import { Icon } from '../App.jsx';
 import { Vide, Bouton } from '../natif/index.js';
-import { useRienLu, useGesteRienLu } from '../rienLu.js';
+import { useRienLu, useGesteRienLu, useDireRienLu } from '../rienLu.js';
 
 export function VideRienLu({ ecran = 'ventes', rate = null }) {
   const rien = useRienLu();
   const g = useGesteRienLu();
+  useDireRienLu(ecran, rien === true);
   if (rien !== true) return rate;
   return <div data-rien-lu={ecran}><Vide icone={<Icon name="eye" size={40}/>} phrase={tr('rienlu.' + ecran)} detail={tr('rienlu.' + ecran + '.detail')}
     action={<Bouton variante="plein" onClick={g.faire} attrs={{ 'data-rien-lu-geste': g.cle }}>{tr(g.cle === 'ebay' ? 'v4.vide.rienLu.ebay' : g.cle === 'ouvrir' ? 'v4.vide.rienLu.ouvrir' : 'v4.vide.rienLu.brancher')}</Bouton>}/></div>;

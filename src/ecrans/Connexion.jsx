@@ -970,7 +970,7 @@ function AuthScreen() {
                 disabled={busy} value={codeCreateur} onChange={e=>setCodeCreateur(e.target.value.toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,16))} style={field}/>
             </label>
           ) : (
-            <button type="button" className="sb-lien" style={{alignSelf:'flex-start',minHeight:44,marginBottom:6}} onClick={()=>setVoirCode(true)} data-cx-jai-un-code="" data-code-createur-ouvrir="">{tr('partenaires.codeCreateur.ouvrir')}</button>
+            <button type="button" className="sb-lien" style={{display:'flex',justifyContent:'center',margin:'0 auto 6px',minHeight:44}} onClick={()=>setVoirCode(true)} data-cx-jai-un-code="" data-code-createur-ouvrir="">{tr('partenaires.codeCreateur.ouvrir')}</button>
           ))}
           {mode==='up' && confirmRequired() && (
             <p data-cx-confirmer-avant="" style={{fontSize:13,color:C.muted,margin:'10px 0 0',lineHeight:1.45,textAlign:'center'}}>
@@ -1012,7 +1012,7 @@ function AuthScreen() {
             </div>
           )}
 
-          <div className="vrm-cx-liens" style={{display:mode==='newpw'?'none':'flex',justifyContent:'space-between',alignItems:'center',gap:10,marginTop:8,flexWrap:'wrap'}}>
+          <div className="vrm-cx-liens" data-cx-liens={mode} style={{display:mode==='newpw'?'none':'flex',justifyContent:mode==='up'?'center':'space-between',alignItems:'center',gap:10,marginTop:8,flexWrap:'wrap'}}>
             {/* ⚠️ INSCRIPTIONS FERMÉES tant que la base ne sépare pas les
                 vendeurs. Sinon la première personne qui crée un compte tombe
                 directement dans les données de Julien : son garage, ses ventes,

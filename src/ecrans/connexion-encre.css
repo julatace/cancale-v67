@@ -124,6 +124,8 @@
 
   /* La ligne du bas : « Créer un compte » à l'encre, « Mot de passe oublié ? » en gris — chacun une cible de 44 px. */
   :root:root:root:root:root:root:root:root body .vrm-cx[data-cx-direction="encre"] .vrm-cx-liens { margin-top: 14px !important; justify-content: space-between !important; flex-wrap: nowrap !important; gap: 12px !important; }
+  /* (2 janv. 2027, v25) À l'inscription, « J'ai déjà un compte » est seul sur sa ligne : centré, comme tout le reste. */
+  :root:root:root:root:root:root:root:root body .vrm-cx[data-cx-direction="encre"] .vrm-cx-liens[data-cx-liens="up"] { justify-content: center !important; }
   :root:root:root:root:root:root:root:root body .vrm-cx[data-cx-direction="encre"] .vrm-cx-liens button {
     min-height: 44px !important; padding: 0 !important; border: 0 !important; background: transparent !important; box-shadow: none !important;
     font: 600 15px/1.2 var(--n-police, inherit) !important; color: var(--n-v3-encre) !important; text-align: left !important;

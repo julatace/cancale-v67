@@ -1512,7 +1512,8 @@ import { cleTete, teteVue, noterTete, noterTetesSues } from './navigation/tetesV
 import { noterFormeVue } from './attente/formesVues.js';
 import { poserEspaceAttendu, ongletDeLEcran, ID_ADMIN, poserProprietaireBarre, proprietaireDeLaBarre } from './navigation/espaces.js';
 import { sitesBarreOffre, sitesAutres } from './navigation/espaces.js';   // (24 déc., barre-sites) la barre = les sites de SON offre ; les autres floutés au Menu
-import { sitesDeLOffreIci, fonctionFermeeIci } from './abonnement/plateformeOffre.js';
+import { sitesDeLOffreIci, fonctionFermeeIci, motSiteHors } from './abonnement/plateformeOffre.js';
+import { useVenteOuAnnonceLue } from './rienLu.js';
 import { plateformesOuvertesIci } from './plateformesOuvertesApp.js';
 import { plateformeCachee, filtrerVisibles, PLATEFORMES_BIENTOT, nomsAffiches, groupesAffiches } from './plateformesVisibles.js';   // (30 déc., lancement) Leboncoin et Vestiaire cachés à l'écran
 import { HoteChoixMenu, ouvrirChoixMenu } from './navigation/ChoixMenu.jsx';
@@ -20609,7 +20610,7 @@ function groupesMenu({ tab, setTab, badges, sites, taille = 22, ordi = false, id
       onChoisir: bientot ? () => { revenirSurOnglet(); ouvrirEcranMenu(cible, setTab); } : () => ouvrirMonteeSite(id),
       attrs: { 'aria-label': nom + ' · ' + tr(bientot ? 'pf.bientot' : 'esp.offre.sup'), 'data-n-plus-entree': (bientot ? 'bientot-' : 'offre-') + id, 'data-site-floute': etat,
         ...(bientot ? { 'data-plateforme-bientot': id, 'data-menu-bientot': id } : { 'data-site-offre': id }) } }; };
-  const groupeOffre = (() => { const t = autresSites.filter((x) => x.etat === 'offre').map(tuileAutre); return t.length ? [{ titre: tr('esp.offre.groupe'), cle: 'offre-sup', tuiles: t }] : []; })();
+  const groupeOffre = (() => { const t = autresSites.filter((x) => x.etat === 'offre').map(tuileAutre); return t.length ? [{ titre: tr(t.every((x) => (motSiteHors(x.cle.slice(6)) || {}).cle === 'choix') ? 'esp.offre.auChoixCourt' : 'esp.offre.groupe'), cle: 'offre-sup', tuiles: t }] : []; })();
   const groupeBientot = [...groupeOffre, ...(() => { const t = autresSites.filter((x) => x.etat === 'bientot').map(tuileAutre); return t.length ? [{ titre: tr('pf.bientot'), cle: 'bientot', tuiles: t }] : []; })()];
   // ⚠️ (1er déc., nav-favoris — Julien : « enlève les notifications, ça sert à rien, ça doit être favoris ») L'entrée
   // « Notifications » est RETIRÉE du menu et de la barre latérale ; « Favoris » prend SA place, dans Gestion (téléphone et
@@ -21313,6 +21314,7 @@ function PorteBandeauVacances({ tab }) {
 function BandeauAbonnement({ setTab }) {
   const [x, setX] = React.useState(() => abonnementPublie());
   const [ferme, setFerme] = React.useState(0);
+  const [entier, setEntier] = React.useState(false);
   React.useEffect(() => suivreAbonnement(setX), []);
   // Le parrainage gardé depuis le lien : présenté UNE fois au serveur (qui
   // décide tout). Un refus définitif l'efface ; « pas su » (503) le garde.
@@ -21361,7 +21363,9 @@ function BandeauAbonnement({ setTab }) {
   if (vu || ferme) return null;
   return (
     <div data-bandeau-abonnement="essai" data-essai-jours={r.jours} data-seuil={r.seuil} role="status" className="vrm-bandeau-abo">
-      <span className="vrm-bandeau-abo-texte">{texteRappelEssai(r)}</span>
+      {/* (2 janv., v25) Au téléphone, UNE ligne : « Essai : 2 jours · Gérer ». La toucher rend la phrase entière (date, prix, rien de prélevé) ; l'ordinateur la dit toujours. */}
+      <button type="button" className="vrm-bandeau-abo-court" aria-expanded={entier} data-essai-court="" onClick={() => setEntier((v) => !v)}>{r.jours === 0 ? tr('abo.rappel.court0') : tr('abo.rappel.court', { n: r.jours })}</button>
+      <span className="vrm-bandeau-abo-texte" data-essai-entier={entier ? '1' : '0'}>{texteRappelEssai(r)}</span>
       <Natif.Bouton variante="texte" taille="compact" className="vrm-bandeau-abo-geste" onClick={() => voirAbonnement(setTab)}>{tr('abo.rappel.gerer')}</Natif.Bouton>
       <button type="button" className="vrm-bandeau-abo-fermer" aria-label={tr('abo.rappel.masquer')} onClick={() => { try { localStorage.setItem(cleRappelEssai(uid, r.seuil), jourParis()); } catch (_) {} setFerme(1); }}>
         <Icon name="close" size={14}/>
@@ -31603,7 +31607,8 @@ async function ecrireLigneAMoi(id, data) {
 function NoteSatisfactionJournee() {
   const uid = AUTH.user?.id || '';
   const [semaine, setSemaine] = React.useState(undefined);   // undefined = pas lue · true = à l'écran · false = rien à demander
-  if (!uid || !CLOISONNE) return null;
+  const lue = useVenteOuAnnonceLue(!!uid && CLOISONNE);   // (2 janv., v25) pas d'avis demandé tant qu'aucune vente ni annonce n'est lue (ni « pas su »)
+  if (!uid || !CLOISONNE || lue !== true) return null;
   return <>
     <QuestionSemaine key={'qs' + uid} compteCreeLe={AUTH.user?.created_at || ''} lireEtat={lireRetourSemaine} ecrireEtat={ecrireRetourSemaine} lireAbonnement={lireAbonnement} onEtat={setSemaine}/>
     {semaine === false ? <NoteSatisfaction key={uid} compteCreeLe={AUTH.user?.created_at || ''} lireEtat={lireNoteSatisfaction} ecrireEtat={ecrireNoteSatisfaction} lireAbonnement={lireAbonnement}/> : null}

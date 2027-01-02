@@ -12,6 +12,7 @@ export default {
   "pps.brancher.ouvrir": "Apri {domaine} una volta, connesso",
   "pps.brancher.relier": "Collega il tuo account {site}, senza estensione",
   "pps.ajouter.groupe": "Altri siti",
+  "pps.ajouter.premiers": "I tuoi siti",
   "pps.ajouter.titre": "Aggiungi {site}",
   "pps.feuille.titre": "Collega {site}",
   "pps.feuille.robot": "Due passi, poi leggo {site} da solo.",

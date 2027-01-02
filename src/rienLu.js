@@ -89,3 +89,31 @@ export function useGesteRienLu(aller = null) {
     : () => { if (typeof aller === 'function') { aller('premierspas'); return; } try { window.dispatchEvent(new CustomEvent('vrm:aller', { detail: '?tab=premierspas' })); } catch (_) { /* rien */ } };
   return { cle, faire };
 }
+
+// (2 janv. 2027, v25) UNE SEULE EXPLICATION PAR ÉCRAN : tant que « pas encore lues » est à l'écran (VideRienLu), la ligne d'état de lecture
+// (src/EtatLecture.jsx, « Ventes en cours de lecture · Pourquoi ? ») se tait : elle redisait la même chose, et pas avec les mêmes mots.
+const _dits = new Set(), _ecoute = new Set();
+export function useDireRienLu(ecran, oui) {
+  React.useEffect(() => {
+    if (!oui) return undefined;
+    _dits.add(ecran); _ecoute.forEach((f) => f());
+    return () => { _dits.delete(ecran); _ecoute.forEach((f) => f()); };
+  }, [ecran, oui]);
+}
+export function useRienLuDit(ecran) {
+  const [v, setV] = React.useState(() => _dits.has(ecran));
+  React.useEffect(() => { const f = () => setV(_dits.has(ecran)); f(); _ecoute.add(f); return () => { _ecoute.delete(f); }; }, [ecran]);
+  return v;
+}
+// (2 janv. 2027, v25) « Une semaine avec VRM » attend qu'une VENTE ou une ANNONCE soit réellement lue, sur n'importe quel site. Les mêmes trois états.
+export function venteOuAnnonceLueDe(captures, autres) {
+  const L = autres && typeof autres === 'object' ? [autres.leboncoin, autres.vestiaire, autres.ebay] : [];
+  if (L.some(siteLu) || (captures && typeof captures === 'object' && (nonVide(captures.annonces) || nonVide(captures.ventes)))) return true;
+  return captures && typeof captures === 'object' && L.length === 3 && L.every((l) => Array.isArray(l)) ? false : undefined;
+}
+export function useVenteOuAnnonceLue(actif = true) {
+  const [cap, setCap] = React.useState(undefined);
+  const [autres] = useComptesAutresSites(actif);
+  React.useEffect(() => { if (!actif) return undefined; let mort = false; lireCapturesDetail().then((d) => { if (!mort) setCap(d || null); }, () => { if (!mort) setCap(null); }); return () => { mort = true; }; }, [actif]);
+  return venteOuAnnonceLueDe(cap, autres);
+}

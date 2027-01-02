@@ -3,6 +3,10 @@ export default {
   // (24 déc., barre-sites) un site hors de SON offre : la feuille de montée (src/navigation/MonteeSite.jsx).
   "esp.offre.sup": "Piano superiore",
   "esp.offre.groupe": "Con il piano superiore",
+  "esp.offre.auChoix": "Un sito a scelta: Vinted o eBay",
+  "esp.offre.auChoixCourt": "Vinted o eBay",
+  "esp.offre.ensemble": "{a} ed {b} insieme: {offre}",
+  "esp.offre.des": "Dal piano {offre}",
   "esp.offre.titre": "Aggiungi {site} al tuo piano",
   "esp.offre.changer": "Cambia sito invece",
   "esp.offre.changerSous": "Una volta ogni 30 giorni.",

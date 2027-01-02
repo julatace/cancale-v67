@@ -168,6 +168,8 @@ export default {
   "abo.ls.repriseLe": " (le {date})",
   "abo.jusqua.finEssai": "jusqu’à la fin de l’essai",
   "abo.jusqua.finPeriode": "jusqu’à la fin de la période payée",
+  "abo.rappel.court": { "one": "Essai : {n} jour", "other": "Essai : {n} jours" },
+  "abo.rappel.court0": "Essai : dernier jour",
   "abo.rappel.gerer": "Gérer",
   "abo.rappel.masquer": "Masquer pour aujourd’hui",
   // (4 déc., A4) trois catégories de Paramètres : Abonnement, E-mails, Automatismes et offres.

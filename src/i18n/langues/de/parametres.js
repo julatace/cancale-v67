@@ -168,6 +168,8 @@ export default {
   "abo.ls.repriseLe": " (am {date})",
   "abo.jusqua.finEssai": "bis zum Ende der Testphase",
   "abo.jusqua.finPeriode": "bis zum Ende des bezahlten Zeitraums",
+  "abo.rappel.court": { "one": "Testphase: {n} Tag", "other": "Testphase: {n} Tage" },
+  "abo.rappel.court0": "Testphase: letzter Tag",
   "abo.rappel.gerer": "Verwalten",
   "abo.rappel.masquer": "Für heute ausblenden",
   // (4 déc., A4) trois catégories de Paramètres : Abonnement, E-mails, Automatismes et offres.

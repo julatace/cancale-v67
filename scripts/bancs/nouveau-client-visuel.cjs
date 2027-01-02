@@ -7,6 +7,7 @@
 //  Toutes les bases sont INVENTÉES. 390 tactile et 1512, clair et sombre, et les cinq langues (`LANGUES=fr,en,es,it,de` : le choix de la langue est
 //  fermé dans l'app, `__vrmBancLangues` l'ouvre ici). À chaque écran, en haut puis plus bas, les mesures de finition-ecrans et de tour-visuel :
 //    D rien ne déborde de côté · C aucun chevauchement · T cibles ≥ 44 px au doigt · K aucun texte rogné · B rien de collé au bord · X aucune erreur.
+//    M (2 janv.) bandeau d'essai sur une ligne · eBay jamais « Inclus dans Elite » à tort · « Tes sites » · liens centrés · une explication · l'avis attend.
 //  `SHOTS=dossier` (à REGARDER) · `MONDES` `LARGEURS` `THEMES` `LANGUES` `ECRANS=regex` `BANC_SHARD=1/3`.
 // ════════════════════════════════════════════════════════════════════════════
 'use strict';
@@ -43,6 +44,8 @@ const ECRANS = {
   neuf: ONGLETS.map((t) => [t, '/?tab=' + t]), relie: ONGLETS.map((t) => [t, '/?tab=' + t]),
   article: ['journee', 'annonces', 'garage', 'espace_vinted', 'argent'].map((t) => [t, '/?tab=' + t]), vente: ['journee', 'ventes', 'annonces', 'argent', 'achats', 'espace_vinted'].map((t) => [t, '/?tab=' + t]),
 };
+const mots = () => { const vis = (e) => !!e && e.getClientRects().length > 0, q = (s) => [...document.querySelectorAll('.vrm-main ' + s)].filter(vis), b = q('[data-bandeau-abonnement]')[0], e = b && b.querySelector('.vrm-bandeau-abo-texte'), g = q('[data-pps-ajouter]')[0], eb = q('[data-pps-ajouter-site="ebay"]')[0];
+  return { bandeau: b ? Math.round(b.getBoundingClientRect().height) : 0, court: b ? ((b.querySelector('[data-essai-court]') || {}).innerText || '') : '', entier: !!b && vis(e), ajouter: g ? g.innerText.split('\n')[0].trim() : '', ebay: eb ? eb.innerText.replace(/\s+/g, ' ') : '', rienLu: q('[data-rien-lu]').length, etatLecture: q('.vrm-etat-lecture').length, manque: q('[data-vq-manque]').length, semaine: q('[data-question-semaine="question"]').length > 0 }; };
 const defiler = (pg, y) => pg.evaluate((y) => { const l = [...document.querySelectorAll('[role=dialog], [role=dialog] *, .vrm-main, .vrm-main *'), document.scrollingElement].filter((e) => e && e.scrollHeight > e.clientHeight + 40 && e.clientHeight > innerHeight * 0.4 && (e === document.scrollingElement || /auto|scroll/.test(getComputedStyle(e).overflowY))); const e = l[0]; if (!e) return false; const a = e.scrollTop; e.scrollTop = y; return e.scrollTop !== a; }, y);
 
 (async () => {
@@ -59,13 +62,21 @@ const defiler = (pg, y) => pg.evaluate((y) => { const l = [...document.querySele
       const b = base(monde), pub = monde === 'public'; if (plus) Object.assign(b.main[0].data, plus);
       o = await P.ouvrir(nav, { W, sombre: t === 'sombre', b, url: '/manifest.webmanifest', sansSession: pub, vignette: J.vignette });
       await cocherMajeur(o.pg);
-      await o.pg.addInitScript(([lg, parcours]) => { globalThis.__vrmBancLangues = true; try { localStorage.setItem('vrm_langue', lg); if (parcours) { localStorage.removeItem('vrm_bienvenue_vue'); localStorage.removeItem('vrm_visite_vue'); } } catch (_) {} }, [lg, monde === 'parcours']);
+      await o.pg.addInitScript(([lg, parcours]) => { globalThis.__vrmBancLangues = true; try { const s = JSON.parse(localStorage.getItem('vrm_session') || 'null'); if (s && s.user) { s.user.created_at = new Date(Date.now() - 10 * 864e5).toISOString(); localStorage.setItem('vrm_session', JSON.stringify(s)); } localStorage.setItem('vrm_langue', lg); if (parcours) { localStorage.removeItem('vrm_bienvenue_vue'); localStorage.removeItem('vrm_visite_vue'); } } catch (_) {} }, [lg, monde === 'parcours']);
       if (pub) await o.pg.route('**/auth/v1/signup**', (x) => x.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ id: P.UID, aud: 'authenticated', role: '', email: 'lea@exemple.test', confirmation_sent_at: maintenant(), identities: [{ id: P.UID }], user_metadata: {} }) }));
       await o.pg.goto(`http://localhost:${P.PORT}${url}`, { waitUntil: 'domcontentloaded' });
       if (pub) await o.pg.waitForTimeout(2200); else { await P.pret(o.pg).catch(() => {}); await o.pg.waitForTimeout(1500); }
       if (geste) await geste(o);
       if (monde === 'parcours') { await o.pg.locator('[data-parcours-nouveau], [data-pps-accueil]').waitFor({ timeout: 20000 }).catch(() => {}); await o.pg.waitForTimeout(700); }
       if (monde === 'parcours') dit(await o.pg.locator(nom === 'plateformes' ? '[data-pps-accueil]' : '[data-parcours-nouveau]').count() === 1, `${tag} : la mise en route est ouverte`, await o.pg.evaluate(() => document.body.innerText.slice(0, 120)));
+      // (2 janv., v25) Ce que l'écran DIT, et où : les six propositions de la passe « nouveau client ».
+      if (!pub && monde !== 'parcours') { const m = await o.pg.evaluate(mots), vraie = !!m.court || !m.bandeau;
+        if (o.tel && m.bandeau) { dit(vraie && m.bandeau <= 52 && !m.entier, `${tag} M1 le bandeau d'essai tient sur une ligne`, JSON.stringify(m));
+          if (m.court) { await o.pg.locator('.vrm-main [data-essai-court]:visible').first().click(); const e = await o.pg.evaluate(mots); dit(e.entier && e.bandeau > 52, `${tag} M1 toucher la ligne rend la phrase entière`, JSON.stringify(e)); await o.pg.locator('.vrm-main [data-essai-court]:visible').first().click(); } }
+        if (nom === 'vintedaccounts' && m.ajouter) { const neuf = monde === 'neuf'; dit(m.ebay && !/Elite/.test(m.ebay), `${tag} M2 eBay n'est jamais « Inclus dans Elite » pour une offre à un site au choix`, m.ebay); if (neuf && lg === 'fr') dit(m.ajouter === 'Tes sites', `${tag} M3 aucun site encore : jamais « D’autres sites »`, m.ajouter); }
+        if (m.rienLu) dit(m.rienLu === 1 && !m.etatLecture && !m.manque, `${tag} M5 « pas encore lues » : une seule explication`, JSON.stringify(m));
+        if (nom === 'journee') dit(m.semaine === /article|vente/.test(monde), `${tag} M6 « Une semaine avec VRM » attend une vente ou une annonce lue`, m.semaine); }
+      if (nom === 'inscription') { const d = await o.pg.evaluate(() => { const f = document.querySelector('[data-auth-valider]').getBoundingClientRect(), c = f.left + f.width / 2; return ['[data-cx-jai-un-code]', '.vrm-cx-liens button'].map((q) => { const e = document.querySelector(q); if (!e) return null; const r = document.createRange(); r.selectNodeContents(e); const b = r.getBoundingClientRect(); return Math.round(b.left + b.width / 2 - c); }); }); dit(d.every((x) => x !== null && Math.abs(x) <= 2), `${tag} M4 « J’ai un code » et « J’ai déjà un compte » centrés comme le reste`, JSON.stringify(d)); }
       const vu = { D: new Set(), C: new Set(), T: new Set(), K: new Set(), X: new Set(), B: new Set() }, pas = pub && /accueil|tarifs/.test(nom) ? 12 : 3;
       for (let i = 0; i < pas; i++) {
         if (i) { if (!(await defiler(o.pg, pas === 3 && i === 2 ? 1e6 : i * 700))) break; await o.pg.waitForTimeout(pub ? 900 : 500); }
