@@ -619,7 +619,9 @@ export async function lireUneCommande(dep, id, maintenant = Date.now()) {
 // (25 nov., budget-vitesse) UNE lecture des présences partagée : la porte d'« agir » (App.jsx `SourceAgir`) et « À distance » la
 // demandaient chacune au même moment (lecture en double). Une lecture en cours sert tous ceux qui la demandent ; une lecture
 // RÉUSSIE sert 5 s ; une lecture ratée (null, « pas su ») n'est jamais gardée.
-let presencesEnCours = null, presencesLues = null;
+let presencesEnCours = null, presencesLues = null, presencesSignal = 0;
+// (2 janv. 2027, en direct) Une présence vient de changer : la liste gardée 5 s ne vaut plus, ni celle dont la lecture était déjà partie.
+if (typeof window !== 'undefined' && window.addEventListener) window.addEventListener('vrm:ligne', (e) => { const d = e && e.detail; if (d && /^presence/.test(String(d.id || ''))) { presencesLues = null; presencesSignal += 1; } }, true);
 export const PRESENCES_ORDRE = 'meta->>atMs.desc.nullslast,id.asc';   // `atMs` : 13 chiffres ⇒ l'ordre du texte est celui du nombre
 export const PRESENCES_MAX = 50;
 export async function lirePresences(dep, maintenant = Date.now()) {
@@ -631,8 +633,9 @@ export async function lirePresences(dep, maintenant = Date.now()) {
       // profil Chrome qui a porté l'extension garde SA ligne) : sans ordre, `limit` rendait N lignes AU HASARD de la table —
       // au-delà, l'ordinateur allumé pouvait manquer (« aucun ordinateur allumé », geste éteint) alors qu'il tournait.
       // Allumé = vu il y a moins de 3 min : les éteintes ferment la liste, jamais une allumée.
+      const signal = presencesSignal;
       presencesEnCours = (async () => json(await appel(dep, `app_data?id=like.presence_*&select=${SELECT_PRESENCE}&order=${PRESENCES_ORDRE}&limit=${PRESENCES_MAX}`, { headers: dep.entetes(), cache: 'no-store' })))()
-        .then((r) => { if (Array.isArray(r)) presencesLues = { at: Date.now(), rows: r }; return r; }, () => null)
+        .then((r) => { if (Array.isArray(r) && signal === presencesSignal) presencesLues = { at: Date.now(), rows: r }; return r; }, () => null)
         .finally(() => { presencesEnCours = null; });
     }
     rows = await presencesEnCours;
