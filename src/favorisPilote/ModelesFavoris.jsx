@@ -114,7 +114,7 @@ export default function ModelesFavoris({ uid = '', favori = null }) {
         <p><span data-fpm-compteur={pleins}>{attente ? tr('eva.m.lecture') : tr('fpm.compteur', { n: pleins })}</span>
           {pleins >= 2 ? <span data-fpm-hasard="">{tr('eva.m.hasard')}</span> : null}
           {/* (24 déc., favoris-ia) Tout VRM : l'IA écrit chaque message pour CE favori, ses modèles donnent le ton ; sinon rien ne change */}
-          {!attente && iaOuverte() ? <span data-fpm-ia="" title={tr('fpm.iaPourquoi')}><Icon name="spark" size={14}/>{tr('fpm.ia')}</span> : null}</p>
+          {!attente && iaOuverte() && lu.source !== 'perso' ? <span data-fpm-ia="" title={tr('fpm.iaPourquoi')}><Icon name="spark" size={14}/>{tr('fpm.ia')}</span> : null}</p>
       </div>
       {/* Ce que la personne reçoit, comme dans sa conversation : l'article, son pseudo, la bulle, l'offre. */}
       <div className="vfm-apercu" data-fpm-apercu={ap ? (ap.ok ? 'texte' : ap.raison) : 'aucun'} aria-live="polite">

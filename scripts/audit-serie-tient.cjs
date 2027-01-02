@@ -29,10 +29,11 @@ const MUTATIONS = {
   'retenue-prise-pour-pause': ["...(pz ? [] : ['vinted-pause', 'pause']), 'onglet',", "'onglet',"],
   'arretee-par-pause-reste': ["pret = !(await pauseVinted());   // <favoris", "pret = false;   // <favoris"],
   'favoris-coupent-l-article': ["  if (republieMaintenant()) return false;", "  if (false) return false;"],
+  'eteindre-coupe-tout': ["  if (!v.actif) await rfNoter(String(uid), { quoi: 'eteint' });", "  if (!v.actif) await arreterToutPartout(null);"],
   'arret-pas-net': ["return debut <= at;", "return false;"],
   'arret-perd-le-job': ["if (n) plancher = 30000;\n          if (!seul) break;", "for (const k of Object.keys(await chrome.storage.local.get('x'))) void k; await modifierAttente((cur) => { for (const k of Object.keys(cur)) delete cur[k]; }); break;"],
 };
-const CIBLES = { 'retenue-prise-pour-pause': 'F2', 'arretee-par-pause-reste': 'F3', 'favoris-coupent-l-article': 'F4', 'interrompue-arrete': 'avant Vinted · photo', 'session-jamais': 'expirée · photo', 'brouillon-aveugle': 'perdue · brouillon', 'verrou-reste': 'tué avant Vinted · mise', 'de-cote-arrete': 'P1', 'prevue-pour-toujours': 'Q1', 'refus-en-ligne-sans-fin': 'P3', 'arret-pas-net': 'R1', 'arret-perd-le-job': 'arrêter » · attente', 'photos-refaites': 'avant Vinted · photo' };
+const CIBLES = { 'retenue-prise-pour-pause': 'F2', 'arretee-par-pause-reste': 'F3', 'favoris-coupent-l-article': 'F4', 'eteindre-coupe-tout': 'F5 favoris automatiques éteints · photo', 'interrompue-arrete': 'avant Vinted · photo', 'session-jamais': 'expirée · photo', 'brouillon-aveugle': 'perdue · brouillon', 'verrou-reste': 'tué avant Vinted · mise', 'de-cote-arrete': 'P1', 'prevue-pour-toujours': 'Q1', 'refus-en-ligne-sans-fin': 'P3', 'arret-pas-net': 'R1', 'arret-perd-le-job': 'arrêter » · attente', 'photos-refaites': 'avant Vinted · photo' };
 if (process.argv.includes('--prouve')) {
   let rates = 0; const src = fs.readFileSync(BG0, 'utf8');
   for (const [m, [a, b]] of Object.entries(MUTATIONS)) {   // chaque mutation : seulement les cas qui la jugent (`CIBLES`)
@@ -194,6 +195,17 @@ const COUPS = {
   await cas('F4 le favori suivant attend l’article en main', async (nom) => { const m = monde(); const f = fond(m); await wait(5); favActifs(m); m.store.vrmFavorisCarte.prochain = 1;
     const sas = await vm.runInContext('sasFavorisActif()', f.ctx), pendant = await vm.runInContext('avecTemoinRepub(async () => { const s = await sasFavorisActif(); await tickFavorisCarte(); return s; })', f.ctx), st = m.store.vrmFavorisCarte;
     dit(sas === true && pendant === false && st.apresRepub > 0 && st.actif === true && !st.attente && m.pas.length === 0, `${nom} : rien ne part des favoris, l’article garde Vinted, et c’est dit`, JSON.stringify([sas, pendant, st.apresRepub, st.attente, m.pas.length])); });
+  // 2 janv. (Julien : « j'ai arrêté les messages de favoris en automatique et ça a coupé les republications, je crois ») : ÉTEINDRE, mettre en pause
+  //    ou rallumer l'envoi automatique, à chaque étape d'un article, ne touche ni la série, ni « Tout arrêter », ni la file.
+  for (const e of [...ETAPES, 'attente']) await cas(`F5 favoris automatiques éteints · ${e}`, async (nom) => { const m = monde(); let f0 = null, n = 0, codes = [];
+    const eteindre = async () => { m.coupe = true; const C = f0.ctx; let actif = true;
+      C.ongletCarte = () => ({ id: 7 }); C.compteVintedDeLOnglet = async () => ({ uid: UID, tab: { id: 7 } });
+      C.apiFavorisCarte = async (u, q, c) => { if (q === 'auto_regler') actif = c.reglages.actif; n++; return { ok: true, json: { vue: { auto: { reglages: { actif } } } } }; };
+      const de = { tab: { id: 7, url: 'https://www.vinted.fr/' } }, r = [await C.favorisAutoCarte({ actif: false }, de), await C.agentFavorisGeste({ quoi: 'pause' }, de), await C.distFavorisPilote(UID, 'relire'), await C.agentFavorisGeste({ quoi: 'reprendre' }, de), await C.favorisAutoCarte({ actif: false }, de)];
+      codes = r.map((x) => (x.ok === true || x.etat === 'fait' ? 'ok' : x.code)); };
+    if (e !== 'attente') m.coup = uneFois(e, async (t, req, mm) => { await eteindre(); return appliquer(mm, req); });
+    await derouler(m, { minutes: 420, geste: async (f, mm) => { f0 = f; if (e === 'attente' && !m.coupe && Object.keys(mm.store.vrmRepubAttente || {}).length) await eteindre(); } });
+    const r = verdict(m); dit(m.coupe && n >= 4 && codes.every((x) => x === 'ok') && r.ok && !(m.store.vrmToutArrete || {}).on && !(m.store.vrmFile || {}).pause, `${nom} : la série va au bout, rien d’autre n’est arrêté`, JSON.stringify(codes) + r.pb); });
   // « TOUT ARRÊTER » pendant chaque étape : la requête en vol finit, plus AUCUNE autre ; puis « Reprendre » ⇒ la série finit.
   for (const e of [...ETAPES, 'attente']) await cas(`R1 « Tout arrêter » · ${e}`, async (nom) => {
     const m = monde(); let f0 = null, apres = -1, repris = false, zero = null;

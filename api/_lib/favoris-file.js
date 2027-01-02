@@ -272,8 +272,8 @@ export function reserverFile(d,{owner,maintenant,jeton,suivi='',exclus=new Set()
   const t=d.tentatives.filter(x=>x>maintenant-3600000);
   const prochain=Math.max(g.prochain||0,d.prochainGlobal||0);
   if(maintenant<prochain)return {valeur:{vue:{...vueFile(d,owner),prochain}}};
-  // (27 déc., audit) Un favori automatique RETENU (« Pause » de l'agent ; son offre faite, la pause de Vinted en cours) ne barre pas la route aux favoris qu'IL a choisis.
-  const horsAuto=g.auto?.reglages?.actif===true&&((d.pauseAutoJusqua||0)>maintenant||!dansPlageAuto(g.auto.reglages,maintenant));
+  // (27 déc., audit ; 2 janv. : éteint, son message attend que l'envoi automatique soit rallumé) Un favori automatique RETENU (« Pause » de l'agent ; son offre faite, la pause de Vinted en cours) ne barre pas la route aux favoris qu'IL a choisis.
+  const horsAuto=!!g.auto&&g.auto.reglages?.actif!==true||g.auto?.reglages?.actif===true&&((d.pauseAutoJusqua||0)>maintenant||!dansPlageAuto(g.auto.reglages,maintenant));
   const retenu=x=>x.auto&&(!!g.auto?.pauseAgent||x.offreFaite===true&&horsAuto);
   const j=g.jobs.find(x=>x.etat==='attente'&&!retenu(x))||g.jobs.find(x=>x.etat==='attente');
   if(!j){g.active=false;return {data:d,valeur:{vue:vueFile(d,owner)}};}

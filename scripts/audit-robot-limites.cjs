@@ -173,7 +173,7 @@ const hm = (ms, l = 'fr') => net(new Intl.DateTimeFormat(LOC[l], { hour: '2-digi
     dit(ev && ev.code === 'pause', 'L SA pause (« Pause après celle-ci ») ⇒ « En pause (ton choix) », jamais « courte pause de VRM »', ev);
     const pp = G.rjMaintenant({ site: 'vinted', relie: true, ta: 0, file: { pause: '', n: 0 }, depassee: false, sante: { etat: 'pause', raison: 'pause_vinted' }, pause: { jusqua: pz, statut: 403 } }, T0);
     const t = net(G.rjTexte(pp, base.f.ctx.rjTraduire('fr'), 'fr-FR', T0));
-    dit(pp.cle === 'm_pause_403' && t.includes(hm(pz)) && /^Pause de (prudence|discrétion) jusqu’à/.test(t) && !/bloqu/i.test(t), '« Maintenant » pendant une pause 403 ⇒ « Pause de discrétion jusqu’à HH:MM », jamais « bloqué »', t);
+    dit(pp.cle === 'm_pause_403' && t.includes(hm(pz)) && /^Vinted a refusé une demande : reprise à/.test(t) && !/bloqu/i.test(t), '« Maintenant » pendant une pause 403 ⇒ « Vinted a refusé une demande : reprise à HH:MM », jamais « bloqué »', t);
   }
 
   // ── D · « Pourquoi ? » : la cadence ralentie, ses nombres, l'heure du retour normal ─────────────────────────────────────────────

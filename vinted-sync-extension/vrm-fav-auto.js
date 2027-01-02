@@ -17,8 +17,8 @@
     fz_arret: ['Arrêté', 'Stopped', 'Detenido', 'Fermo', 'Gestoppt'],
     fz_eteint: ['Éteint', 'Off', 'Apagado', 'Spento', 'Aus'],
     fz_passu: ['État pas lu', 'State not read', 'Estado no leído', 'Stato non letto', 'Status nicht gelesen'],
-    fz_reprend: ['Reprend seul à {h}', 'Resumes by itself at {h}', 'Se reanuda solo a las {h}', 'Riprende da solo alle {h}', 'Läuft um {h} allein weiter'],
-    fz_prochain: ['Prochain message vers {h}', 'Next message around {h}', 'Próximo mensaje hacia las {h}', 'Prossimo messaggio verso le {h}', 'Nächste Nachricht gegen {h}'],
+    fz_reprend: ['Reprise à {h}', 'Back at {h}', 'Sigue a las {h}', 'Riprende alle {h}', 'Weiter um {h}'],
+    fz_prochain: ['Prochain message à {h}', 'Next message at {h}', 'Próximo mensaje a las {h}', 'Prossimo messaggio alle {h}', 'Nächste Nachricht um {h}'],
     fz_envoyes: ['Envoyés aujourd’hui', 'Sent today', 'Enviados hoy', 'Inviati oggi', 'Heute gesendet'],
     fz_avenir: ['En file', 'Queued', 'En cola', 'In coda', 'In der Warteschlange'],
     fz_heure: ['Cette heure', 'This hour', 'Esta hora', 'Quest’ora', 'Diese Stunde'],
@@ -36,8 +36,12 @@
     fz_r_quota_jour: ['Limite de {n} messages sur 24 h.', 'Limit of {n} messages in 24 h.', 'Límite de {n} mensajes en 24 h.', 'Limite di {n} messaggi in 24 h.', 'Limit von {n} Nachrichten in 24 h.'],
     fz_r_actions_heure: ['Limite des actions de l’heure.', 'Hourly action limit.', 'Límite de acciones por hora.', 'Limite di azioni dell’ora.', 'Stündliches Aktionslimit.'],
     fz_r_actions_jour: ['Plafond d’actions du jour.', 'Daily action cap.', 'Tope de acciones del día.', 'Tetto di azioni del giorno.', 'Tageslimit für Aktionen.'],
-    fz_r_discretion: ['Pause de discrétion.', 'Discretion pause.', 'Pausa de discreción.', 'Pausa di discrezione.', 'Diskretionspause.'],
-    fz_r_prudence: ['Pause de prudence demandée par Vinted.', 'Safety pause asked by Vinted.', 'Pausa de prudencia pedida por Vinted.', 'Pausa di prudenza chiesta da Vinted.', 'Vorsichtspause von Vinted.'],
+    // 2 janv. (Julien : « pause de discrétion, reprend seul à 10h25 … je comprends pas trop ce que ça veut dire ») : plus jamais ces mots —
+    //   ce qui se passe vraiment, et SEUL un vrai frein de Vinted s'appelle « Vinted a demandé de ralentir ».
+    fz_r_ouverture: ['Vinted vient d’être ouvert.', 'Vinted was just opened.', 'Vinted acaba de abrirse.', 'Vinted è stato appena aperto.', 'Vinted wurde gerade geöffnet.'],
+    fz_r_autre_compte: ['Un autre de tes comptes envoie en ce moment.', 'Another of your accounts is sending now.', 'Otra de tus cuentas envía ahora.', 'Un altro tuo account sta inviando.', 'Ein anderes deiner Konten sendet gerade.'],
+    fz_r_rythme: ['Les messages partent espacés.', 'Messages go out spaced apart.', 'Los mensajes salen espaciados.', 'I messaggi partono distanziati.', 'Nachrichten gehen mit Abstand raus.'],
+    fz_r_prudence: ['Vinted a demandé de ralentir.', 'Vinted asked to slow down.', 'Vinted ha pedido ir más lento.', 'Vinted ha chiesto di rallentare.', 'Vinted hat um langsameres Tempo gebeten.'],
     fz_r_horaires: ['Hors de tes horaires.', 'Outside your hours.', 'Fuera de tu horario.', 'Fuori dai tuoi orari.', 'Außerhalb deiner Zeiten.'],
     fz_r_ta_pause: ['Tu l’as mis en pause.', 'You paused it.', 'Lo pausaste tú.', 'L’hai messo in pausa.', 'Du hast pausiert.'],
     fz_r_onglet: ['Ouvre vinted.fr sur ce compte.', 'Open vinted.fr on this account.', 'Abre vinted.fr con esta cuenta.', 'Apri vinted.fr con questo account.', 'Öffne vinted.fr mit diesem Konto.'],
@@ -56,6 +60,7 @@
     fz_r_eteint: ['Allume-le : chaque nouveau favori reçoit ton message.', 'Turn it on: each new favourite gets your message.', 'Enciéndelo: cada favorito nuevo recibe tu mensaje.', 'Accendilo: ogni nuovo preferito riceve il messaggio.', 'Schalte ein: jeder neue Favorit bekommt deine Nachricht.'],
     fz_r_attente: ['Attente courte, sans rien à faire.', 'Short wait, nothing to do.', 'Espera corta, nada que hacer.', 'Breve attesa, niente da fare.', 'Kurze Wartezeit, nichts zu tun.'],
     fz_r_passu: ['L’agent n’a pas encore fait de tour.', 'The agent has not run yet.', 'El agente aún no ha dado una vuelta.', 'L’agente non ha ancora fatto un giro.', 'Der Agent lief noch nicht.'],
+    fz_r_depart: ['Le premier message se prépare.', 'The first message is being prepared.', 'Se prepara el primer mensaje.', 'Si prepara il primo messaggio.', 'Die erste Nachricht wird vorbereitet.'],
     fz_bascule_ko: ['Pas enregistré : réessaie.', 'Not saved: try again.', 'No guardado: inténtalo de nuevo.', 'Non salvato: riprova.', 'Nicht gespeichert: erneut versuchen.'],
   };
   for (const [k, v] of Object.entries(M)) if (!U.MOTS[k]) U.MOTS[k] = Object.fromEntries(L.map((l, i) => [l, v[i]]));
@@ -70,7 +75,7 @@
   const RAISONS = {
     envoye: ['marche', 'fz_r_envoye'], fait: ['marche', 'fz_r_envoye'], pret: ['marche', 'fz_r_part'], a_reserver: ['marche', 'fz_r_part'], libre: ['marche', 'fz_r_part'],
     veille: ['marche', 'fz_r_veille'], rien: ['marche', 'fz_r_veille'], '': ['marche', 'fz_r_veille'], capture_ancienne: ['marche', 'fz_r_cloche'],
-    attente_favori: ['marche', 'fz_r_attente_favori'], espacement: ['marche', 'fz_r_espacement'], tri: ['marche', 'fz_r_tri'], occupe: ['marche', 'fz_r_occupe'],
+    attente_favori: ['marche', 'fz_r_attente_favori'], espacement: ['marche', 'fz_r_espacement'], tri: ['marche', 'fz_r_tri'], occupe: ['marche', 'fz_r_occupe'], apres_repub: ['marche', 'av17_apres_repub'],
     en_vol: ['marche', 'fz_r_occupe'], refuse: ['marche', 'fz_r_refuse'], saute: ['marche', 'fz_r_refuse'], annule: ['marche', 'fz_r_veille'], attente_garde: ['pause', 'fz_r_attente'], attente: ['pause', 'fz_r_attente'],
     quota_heure: ['pause', 'fz_r_quota_heure'], quota_jour: ['pause', 'fz_r_quota_jour'], hors_horaires: ['pause', 'fz_r_horaires'],
     pause: ['pause', 'fz_r_prudence'], pause_vinted: ['pause', 'fz_r_prudence'], pause_agent: ['pause', 'fz_r_ta_pause'],
@@ -81,7 +86,8 @@
     vrm: ['marche', 'fz_r_vrm'], lecture: ['marche', 'fz_r_vrm'], stockage: ['marche', 'fz_r_vrm'], reseau: ['marche', 'fz_r_reseau'], eteint: ['eteint', 'fz_r_eteint'],
   };
   // Une GARDE de l'extension (`quoi`) : la vraie limite, jamais « plafond ou pause » sans dire lequel.
-  const GARDES = { sorte: 'fz_r_quota_heure', heure: 'fz_r_actions_heure', jour: 'fz_r_actions_jour', prudence: 'fz_r_prudence', 'file-pause': 'fz_r_ta_pause' };
+  const GARDES = { sorte: 'fz_r_quota_heure', heure: 'fz_r_actions_heure', jour: 'fz_r_actions_jour', prudence: 'fz_r_prudence', 'file-pause': 'fz_r_ta_pause', ouverture: 'fz_r_ouverture', 'autre-compte': 'fz_r_autre_compte', serie: 'fz_r_autre_compte', calme: 'fz_r_rythme', espace: 'fz_r_rythme', rodage: 'fz_r_actions_heure' };
+  const COURTES = ['fz_r_ouverture', 'fz_r_autre_compte', 'fz_r_rythme'];   // une attente voulue, pas une panne : l'agent marche
   // Quand le dernier tour est la lecture d'un ONGLET absent, la raison précise (`raison`) l'emporte.
   const ONGLET = { session_vinted: 'session_vinted', pause_vinted: 'pause_vinted', verification: 'verification', compte_vinted_different: 'compte_vinted_different' };
   function etat(ag, maintenant) {
@@ -90,17 +96,25 @@
     if (a.actif === false) return { genre: 'eteint', cle: 'fz_r_eteint', jusqua: 0, n: 0 };
     if (a.pause) return { genre: 'pause', cle: 'fz_r_ta_pause', jusqua: 0, n: 0 };
     const d = a.dernier && Number(a.dernier.at) > 0 ? a.dernier : null;
-    if (!d) return { genre: 'marche', cle: 'fz_r_passu', jusqua: 0, n: 0 };
+    if (!d || d.etat === 'eteint' || d.etat === 'depart') return { genre: 'marche', cle: 'fz_r_depart', jusqua: 0, n: 0 };   // 2 janv. : tout juste allumé, le premier message se prépare — jamais « éteint » ni « état pas lu »
     const e = String(d.etat || ''), r = String(d.raison || '');
     const jusqua = Number(d.jusqua) > t ? Number(d.jusqua) : 0, n = ent(d.limite);
     let x = RAISONS[(e === 'onglet' && ONGLET[r]) || e] || (r && RAISONS[r]) || null;
-    if (e === 'garde') { const k = d.prudence ? 'fz_r_prudence' : GARDES[String(d.quoi || '')] || 'fz_r_discretion'; x = ['pause', k]; }
+    if (e === 'garde') { const k = d.prudence ? 'fz_r_prudence' : GARDES[String(d.quoi || '')] || 'fz_r_rythme'; x = [COURTES.includes(k) ? 'marche' : 'pause', k]; }
     if (!x) x = jusqua ? ['pause', 'fz_r_attente'] : ['marche', 'fz_r_part'];
     let cle = x[1];
     if ((cle === 'fz_r_quota_heure' || cle === 'fz_r_quota_jour') && !n) cle = cle === 'fz_r_quota_heure' ? 'fz_r_quota_heure_0' : 'fz_r_quota_jour';
     // Une pause sans heure connue et sans geste à faire reste une « pause » ; une marche avec une heure dit le prochain envoi.
     return { genre: x[0], cle, jusqua, n, at: Number(d.at) };
   }
+  // Ce que le fond range à chaque tour (`vrmFavorisDirect`) lu par la MÊME règle, pour la pastille du haut : { cle, genre, jusqua, n, vinted }.
+  function direct(d, t) {
+    const c = String((d && d.code) || ''), g = c.startsWith('garde_');
+    const s = etat({ actif: d.etat !== 'eteint', pause: false, dernier: { etat: g ? 'garde' : c, quoi: g ? c.slice(6) : '', raison: d.raison || '', at: d.at, jusqua: d.jusqua } }, t);
+    return Object.assign(s, { vinted: s.cle === 'fz_r_prudence' });
+  }
+  // L'heure qui suit : « Reprise à » après un vrai frein (ou ses horaires), « Prochain message à » pour tout le reste.
+  const heureDite = (s) => T(s.cle === 'fz_r_prudence' || s.cle === 'fz_r_horaires' ? 'fz_reprend' : 'fz_prochain', { h: hm(s.jusqua) });
   // </fav-auto-raison-regle>
   const phrase = (s) => T(s.cle, { n: s.n || '' });
 
@@ -115,10 +129,10 @@
     const titre = { marche: 'fz_auto', pause: 'fz_pause', arret: 'fz_arret', eteint: 'fz_eteint', passu: 'fz_passu' }[s.genre];
     const av = a.avance && typeof a.avance === 'object' ? a.avance : null;
     const pa = av && av.prochain && Number(av.prochain.at) > t ? Number(av.prochain.at) : 0;
-    const quand = s.jusqua ? T('fz_reprend', { h: hm(s.jusqua) }) : s.genre === 'marche' && (pa || Number(a.prochain) > t) ? T('fz_prochain', { h: hm(pa || a.prochain) }) : '';
+    const quand = s.jusqua ? heureDite(s) : s.genre === 'marche' && (pa || Number(a.prochain) > t) ? T('fz_prochain', { h: hm(pa || a.prochain) }) : '';
     const h = heure(a, t), avenir = av && av.avenir != null && Number.isFinite(Number(av.avenir)) ? ent(av.avenir) : null;
     const chiffre = (k, v, x) => `<div data-fz-c="${k}"${x || ''}><b>${esc(v)}</b><span>${esc(T('fz_' + k))}</span></div>`;
-    const chiffres = s.genre === 'eteint' || s.genre === 'passu' ? '' : `<div class="fz-n">${chiffre('envoyes', String(ent(a.envoyes)))}${chiffre('avenir', avenir == null ? '—' : String(avenir))}${chiffre('heure', h.max ? `${h.n}/${h.max}` : String(h.n), h.max && h.n >= h.max ? ' data-fz-plein' : '')}</div>`;
+    const chiffres = s.genre === 'eteint' || s.genre === 'passu' || (a.envoyes == null && !av) ? '' : `<div class="fz-n">${chiffre('envoyes', String(ent(a.envoyes)))}${chiffre('avenir', avenir == null ? '—' : String(avenir))}${chiffre('heure', h.max ? `${h.n}/${h.max}` : String(h.n), h.max && h.n >= h.max ? ' data-fz-plein' : '')}</div>`;
     const lu = s.at ? `<small class="fz-lu">${esc(T('fz_vu', { h: hm(s.at) }))}</small>` : '';
     const fin = opts && opts.apres ? String(opts.apres) : '';
     // SON geste : « Pause » / « Reprendre » (le même bouton que l'agent, `data-ag7-geste`), à droite du titre.
@@ -133,7 +147,7 @@
     const titre = { marche: 'fz_auto', pause: 'fz_pause', arret: 'fz_arret' }[s.genre];
     const av = ag && ag.avance, pa = av && av.prochain && Number(av.prochain.at) > t ? Number(av.prochain.at) : 0;
     const bouts = [T(titre), phrase(s).replace(/\.$/, '')];
-    if (s.jusqua) bouts.push(T('fz_reprend', { h: hm(s.jusqua) })); else if (pa) bouts.push(T('fz_prochain', { h: hm(pa) }));
+    if (s.jusqua) bouts.push(heureDite(s)); else if (pa) bouts.push(T('fz_prochain', { h: hm(pa) }));
     return `<p class="fz-1" data-fz-ligne="${s.genre}"><span class="fz-d" aria-hidden="true"></span>${esc(bouts.join(' · '))}</p>`;
   }
 
@@ -141,7 +155,7 @@
   //   Un interrupteur (`role="switch"`) bascule DANS LA MÊME IMAGE que le toucher : l'état montré change tout de suite, l'écriture
   //   (le fond, VRM) suit en arrière-plan. Tant qu'elle n'a pas répondu, chaque rendu du panneau garde l'état voulu ; la réponse
   //   rend l'état RELU (le rendu le montre). Rien de relu au bout de 6 s : l'interrupteur revient à l'état relu, et UNE ligne
-  //   le dit. Un allumage qui demande d'abord SA confirmation (l'agent des favoris) n'est pas basculé : la question s'ouvre.
+  //   le dit. L'envoi automatique des favoris a sa propre bascule (<auto-tout-de-suite>, vrm-badge.js).
   const VOL = new Map();   // clé → { voulu, avant, at }
   const cleSw = (b) => Array.from(b.attributes).filter((x) => /^data-/.test(x.name) && !/^data-(vf|vol)/.test(x.name)).map((x) => x.name + '=' + x.value.replace(/^(on|off|true|false)$/, '')).sort().join(',') + '|' + (b.getAttribute('aria-label') || '');
   const lit = (b) => (b.tagName === 'INPUT' ? !!b.checked : b.getAttribute('aria-checked') === 'true');
@@ -153,7 +167,7 @@
     const b = ev.target && ev.target.closest ? ev.target.closest('[role="switch"]') : null;
     if (!b || b.disabled || b.getAttribute('aria-disabled') === 'true') return;
     const avant = lit(b), voulu = b.tagName === 'INPUT' ? b.checked : !avant;   // une case est déjà basculée par le navigateur
-    if (b.tagName !== 'INPUT' && !avant && b.hasAttribute('data-ag-switch')) return;   // allumer l'agent : SA confirmation d'abord
+    if (b.matches('[data-ag-switch], [data-rf-auto]')) return;   // 2 janv. : l'envoi automatique tient SON état lui-même (<auto-tout-de-suite>, vrm-badge.js)
     VOL.set(cleSw(b), { voulu, avant: b.tagName === 'INPUT' ? !voulu : avant, at: Date.now() });
     if (b.tagName !== 'INPUT') pose(b, voulu); else b.setAttribute('data-vf-vol', '');
   }
@@ -210,5 +224,5 @@
   .fz-ko { margin: 6px 0 0; font: 600 13px/18px var(--n-police, system-ui); color: var(--n-encre, #16181D); }
   @media (prefers-reduced-motion: reduce) { .fz-d { animation: none !important; } [data-vf-vol] { transition: none; } }
   `;
-  globalThis.VRM_FAVAUTO = Object.freeze({ etat, hero, ligne, apres, RAISONS, CSS });
+  globalThis.VRM_FAVAUTO = Object.freeze({ etat, direct, hero, ligne, apres, RAISONS, CSS });
 })();

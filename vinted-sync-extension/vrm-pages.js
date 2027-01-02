@@ -294,6 +294,7 @@
     & > header { display: contents !important; & small { display: none !important; } & b { font: 600 14px/19px var(--n-police) !important; white-space: nowrap; } & .fv29-hi { width: 28px !important; height: 28px !important; border-radius: 8px !important; } & > .fv29-ht { flex: none !important; order: 1; } & > .ag6-int { order: 3; flex: none; margin-left: auto !important; } }
     & > .fv29-res { order: 2; flex: 1 1 0 !important; padding: 0 !important; border: 0 !important; }
     &::after { content: ""; order: 4; flex: 1 1 100%; height: 0; }
+    & > .au9-dit { order: 4; padding: 0 !important; } & > .fz { order: 5; padding: 12px 0 8px !important; }
     & > .fa11-b { order: 5; flex: none !important; padding: 0 !important; border: 0 !important; }
     & > .fv29-pli:not([open]) { order: 5; & > summary::after { content: none; } flex: none !important; border: 0 !important; background: none !important; & > summary { min-height: 40px !important; padding: 0 12px !important; border: 1px solid var(--ro-f, var(--n-trait)) !important; border-radius: 8px !important; & .fv29-pi { display: none !important; } & small { display: none !important; } & b { font: 500 13px/18px var(--n-police) !important; } } }
     & > :is(.fv29-pli[open], .ag6-conf, .ia9-ex, .fa11-lt, .fa11-l, .fa11-v) { order: 6; } & .fv29-res { display: flex !important; flex-wrap: wrap; gap: 6px !important; } }

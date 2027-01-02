@@ -24,6 +24,7 @@ export const duree = (fin) => { const d = fin > Date.now() ? dureeArrondie(fin -
 export const motifAct = (a) => (a.motif && a.motif !== 'enligne' ? tr('act.m.' + a.motif) : '');
 export const phraseEtat = (a) => { const h = a.prochain ? heureLoc(a.prochain) : '';
   return a.etat === 'verification' ? tr('act.verification') : a.etat === 'arret' || a.etat === 'hors' ? motifAct(a)
+    : a.etat === 'apres' ? tr('favav.apres_repub')
     : a.etat === 'pause' ? [h ? tr('act.reprend', { h }) : '', motifAct(a)].filter(Boolean).join(' · ') || tr('act.pause')
       : [a.etat === 'prochain' ? tr('act.prochain', { h }) : a.motif === 'enligne' && h ? tr('act.enLigneA', { h }) : '', duree(a.fin)].filter(Boolean).join(' · '); };
 const MOT_ETAT = { arret: 'act.arrete', pause: 'act.enPause', hors: 'act.hors' };   // l'état d'abord, quand ça n'avance pas

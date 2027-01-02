@@ -6,7 +6,7 @@
 //     (la sorte et le N°, sans compteur : l'extension ne le publie pas), une commande prise (« un geste », sans plus).
 // Une action sans nouvelle depuis 3 min n'est plus dite « en cours ». Un même travail vu par deux sources = UNE ligne.
 //   activite(F, maintenant) → { code: 'lecture' | 'passu' | 'arret' | 'rien' | 'cours', actions: [{ cle, sorte, fait, total, uid, num,
-//     etat: 'cours' | 'prochain' | 'pause' | 'verification' | 'arret' | 'hors', prochain, nav, ici, motif, geste, serie, rang, fin }] }
+//     etat: 'cours' | 'prochain' | 'apres' | 'pause' | 'verification' | 'arret' | 'hors', prochain, nav, ici, motif, geste, serie, rang, fin }] }
 // (2 janv. 2027) La série de republications (./serie.js) reste dite quand elle attend, s'arrête ou que son ordinateur s'éteint : pourquoi, et
 // comment ça repart. Un envoi aux favoris coupé aussi. Ce qu'il a arrêté lui-même dans les favoris ne revient pas.
 // « Pas su » n'est jamais « rien » : présences illisibles ou relues il y a trop longtemps, et aucune action vue ⇒ 'passu'.
@@ -21,7 +21,7 @@ export const SORTES_ACT = Object.freeze(['republier', 'favoris', 'baisse', 'masq
 const sorteDe = (s) => { const x = SORTE[s] || String(s || ''); return SORTES_ACT.includes(x) ? x : 'autre'; };
 const str = (v) => String(v == null ? '' : v);
 const n = (v) => { const x = Number(v); return Number.isFinite(x) && x > 0 ? Math.round(x) : 0; };
-const RANG = { verification: 0, arret: 1, cours: 2, prochain: 3, pause: 4, hors: 5 };
+const RANG = { verification: 0, arret: 1, cours: 2, prochain: 3, apres: 3, pause: 4, hors: 5 };   // apres : le message suivant part après l'article en cours
 // Un envoi aux favoris coupé sans lui : ce que l'extension a écrit en le fermant (jamais 'fini', ni son arrêt à lui).
 const FIN_COUPEE = { robot: 'r.captcha', verification: 'r.captcha', interrompu: 'r.coupee', travail_ferme: 'r.onglet' };
 const coupe = (fin, at, fait, total, maintenant) => (FIN_COUPEE[fin] && n(at) > 0 && maintenant - n(at) < OUBLI_HORS_MS && !(n(total) > 0 && n(fait) >= n(total)) ? FIN_COUPEE[fin] : '');
@@ -71,7 +71,15 @@ export function activite(F, maintenant = Date.now()) {
     if (f && f.actif && (!f.maj || frais(f.maj))) {
       const attend = !f.cours && n(f.prochain) > maintenant;
       poser({ ...base, sorte: 'favoris', fait: n(f.fait), total: n(f.total), uid: str(f.uid), num: '', prochain: attend ? n(f.prochain) : 0,
-        etat: f.verification ? 'verification' : f.pause || n(f.vintedJusqua) > maintenant ? 'pause' : attend ? 'prochain' : 'cours' });
+        etat: f.verification ? 'verification' : f.pause || n(f.vintedJusqua) > maintenant ? 'pause' : attend ? 'prochain' : f.attente === 'apres_repub' ? 'apres' : 'cours' });
+    }
+    // (2 janv. 2027, Julien : « on ne sait pas du tout quand est-ce que ça part ») les favoris AUTOMATIQUES de ce navigateur (`agentFavoris`,
+    //   la même avance que la barre de Favoris) : le prochain et son heure, envoyés / total. En veille, éteint ou à l'arrêt ⇒ rien ne tourne.
+    for (const x of (!(f && f.actif) && Array.isArray(p.agentFavoris) ? p.agentFavoris : [])) {
+      const v = x && x.avance, q = v && v.prochain && n(v.prochain.at), ralentit = v && v.etat === 'arret' && v.code === 'vinted' && n(v.jusqua) > maintenant;
+      if (!v || [...par.values()].some((y) => y.sorte === 'favoris' && y.uid === str(x.uid)) || !(ralentit || (v.etat === 'marche' && ['prochain', 'tri', 'apres_repub'].includes(v.code)))) continue;
+      const k = 'favoris|' + nav0 + '|' + str(x.uid), quand = n(v.jusqua) > maintenant ? n(v.jusqua) : q > maintenant ? q : 0;
+      par.set(k, { ...base, sorte: 'favoris', fait: n(v.envoyes), total: n(v.total), uid: str(x.uid), num: '', prochain: ralentit ? 0 : quand, etat: ralentit ? 'pause' : v.code === 'apres_repub' ? 'apres' : quand ? 'prochain' : 'cours' });
     }
     else if (f && !f.actif) { const m = coupe(str(f.fin), f.finAt, f.fait, f.total, maintenant);
       if (m) poser({ ...base, sorte: 'favoris', fait: n(f.fait), total: n(f.total), uid: str(f.uid), num: '', prochain: 0, etat: 'arret', motif: m, geste: 'favoris', coupeLe: n(f.finAt) }); }
@@ -80,7 +88,7 @@ export function activite(F, maintenant = Date.now()) {
     // Une commande prise, sans autre nouvelle de ce navigateur : un geste est en cours, sa sorte n'est pas publiée.
     if (p.enCours && par.size === avant && ![...par.values()].some((x) => x.nav0 === nav0)) poser({ ...base, sorte: 'autre', fait: 0, total: 0, uid: '', num: '', prochain: 0, etat: 'cours' });
   }
-  const actions = [...par.values()].map(({ nav0, ...x }) => ({ cle: (x.serie ? 'serie' : x.sorte) + ':' + nav0, ...x, fait: x.total ? Math.min(x.fait, x.total) : x.fait }))
+  const actions = [...par.values()].map(({ nav0, ...x }) => ({ cle: (x.serie ? 'serie' : x.sorte) + ':' + nav0 + (x.sorte === 'favoris' && x.uid ? ':' + x.uid : ''), ...x, fait: x.total ? Math.min(x.fait, x.total) : x.fait }))
     .sort((x, y) => RANG[x.etat] - RANG[y.etat] || Number(y.ici) - Number(x.ici) || y.total - x.total);
   if (tout) return { code: 'arret', actions };
   if (actions.length) return { code: 'cours', actions };

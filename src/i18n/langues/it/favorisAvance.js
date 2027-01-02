@@ -11,6 +11,7 @@ export default {
   "favav.dans": "tra {d}",
   "favav.maintenant": "adesso",
   "favav.veille": "In attesa di un nuovo preferito",
+  "favav.apres_repub": "Prossimo messaggio dopo l’articolo in corso",
   "favav.occupe": "Prima passa il tuo invio",
   "favav.verifier": "{n} da controllare su Vinted",
   "favav.reprendre": "Riprendi",
