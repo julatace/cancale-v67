@@ -345,7 +345,7 @@
     :is(#z9, .vx6) [data-par-sous] .grp5.aide6 > .rg5 { width: auto !important; margin: 24px 0 0 !important; padding: 10px 16px !important; min-height: 64px !important; border: 1px solid color-mix(in srgb, var(--vif, #5BC6CC) 40%, transparent) !important; border-radius: 14px !important; }
   /* (2 janv.) « Relier » de la fiche ouverte : il mène à l’app, tous les comptes réunis (vrm-relier.js). */
   .rl31-ligne { display: flex; align-items: center; gap: 10px; padding: 8px 16px 12px; font: 600 13px/18px var(--n-police, system-ui); color: #7CC9CE; } :host([data-theme="clair"]) .rl31-ligne { color: #0D6A6B; } @media (prefers-color-scheme: light) { :host([data-theme="auto"]) .rl31-ligne { color: #0D6A6B; } }
-  .rl31-ligne > a { min-height: 44px; display: inline-flex; align-items: center; text-decoration: none; }
+  .rl31-ligne > span { min-width: 0; flex: 0 1 auto; } .rl31-ligne > a { flex: none; white-space: nowrap; min-height: 44px; display: inline-flex; align-items: center; text-decoration: none; }
   /* VENTES « À EXPÉDIER » (31 déc., l'ancien écran Bordereaux) : les deux puces et l'état des bordereaux sur UNE ligne. */
   :is(#z9, .vx6) .bv31 { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; margin: 0 16px 12px; & > .ven6-sous { margin: 0 !important; }
     & > .bt31 { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 8px; margin: 0; font: 400 13px/18px var(--n-police); color: var(--n-encre-2); & > b { font-weight: 600; color: var(--n-encre); } & > span::before { content: "·"; margin-right: 8px; } } }

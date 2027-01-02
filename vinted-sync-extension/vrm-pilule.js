@@ -149,7 +149,7 @@
       + (s.sorte === 'repub' ? intervalleHtml(s.a) : `<p class="pl-eta">${esc(s.t)}</p>`)
       + `<div class="pl-carte">${carte}</div>`
       + (carte ? `<button type="button" class="pl-l pl-det" data-pl-detail>${esc(T('pl_detail'))}</button>` : '') + '</div>';
-    return `<span class="pl" data-pl="${s.k}" data-pl-sorte="${s.sorte}"><style>${CSS}</style><button type="button" class="pl-b" data-pl-b aria-haspopup="dialog" aria-expanded="${ouvert}" aria-label="${esc(T('pl_ouvrir') + ' · ' + s.t + (eta ? ' · ' + T('pl_env') + ' ' + eta.replace('≈ ', '') : ''))}" title="${esc(s.pourquoi || s.t)}">${anneau}${ph}<span class="pl-t" data-pl-t>${esc(s.t)}</span>${eta ? `<small class="pl-eta-c" data-pl-eta-c>${esc(eta)}</small>` : ''}</button>${pop}</span>`;
+    return `<span class="pl" data-pl="${s.k}" data-pl-sorte="${s.sorte}"><style>${CSS}</style><button type="button" class="pl-b" data-pl-b aria-haspopup="dialog" aria-expanded="${ouvert}" aria-label="${esc(T('pl_ouvrir') + ' · ' + s.t + (eta ? ' · ' + T('pl_env') + ' ' + eta.replace('≈ ', '') : ''))}" title="${esc(s.pourquoi || s.t)}">${anneau}${ph}<span class="pl-t" data-pl-t>${esc(s.t)}${s.k === 'arret' && s.pourquoi && !/^Arr[êe]t/i.test(s.pourquoi) && s.pourquoi !== s.t ? `<small class="pl-pq" data-pl-pourquoi>${esc(s.pourquoi)}</small>` : ''}</span>${eta ? `<small class="pl-eta-c" data-pl-eta-c>${esc(eta)}</small>` : ''}</button>${s.k === 'arret' && /data-atelier-reprendre|data-sr30-repartir/.test(carte) ? `<button type="button" class="pl-rep" data-pl-reprendre>${esc(T('g6_reprendre'))}</button>` : ''}${pop}</span>`;
   }
   // ── Les touchers : délégués à la racine du panneau (le panneau se redessine, eux restent) ──
   const racine = () => { const h = document.getElementById('vrm-badge'); return h && h.shadowRoot; };
@@ -185,6 +185,9 @@
     r.addEventListener('click', (ev) => {
       const t = ev.target && ev.target.closest ? ev.target : null; if (!t) return;
       if (t.closest('[data-pl-b]')) { ev.stopPropagation(); basculer(!ouvert); return; }
+      // (2 janv., Julien : « je n'ai pas de bouton pour relancer, aucune information ») « Reprendre » À CÔTÉ de la pastille : le même geste que dans sa carte.
+      const rp = t.closest('[data-pl-reprendre]');
+      if (rp) { ev.stopPropagation(); if (rp.disabled) return; const b = r.querySelector('[data-pl-pop] [data-sr30-repartir], [data-pl-pop] [data-atelier-reprendre]'); if (b && !b.disabled) { rp.disabled = true; rp.setAttribute('aria-busy', 'true'); b.click(); } return; }
       if (t.closest('[data-pl-detail]')) { const d = r.querySelector('[data-pl-pop] details'); if (d) { d.open = true; d.scrollIntoView({ block: 'nearest' }); } return; }
       const m = t.closest('[data-pl-iv-mode]');
       const a = dernierA, e0 = Object.assign({ mode: 'fixe', min: 8, max: 8 }, (a && a.espacement) || {}, ivVol ? ivVol.espacement : {});
@@ -258,6 +261,8 @@
     + '.pl-b{appearance:none;display:inline-flex;align-items:center;gap:8px;min-height:44px;max-width:min(360px,46vw);padding:0 14px 0 8px;border-radius:22px;border:1px solid var(--n-trait,#2A2A2F);background:var(--n-carte,#17171A);color:var(--n-encre,#F4F4F5);font:600 13px/1.2 -apple-system,Inter,system-ui,sans-serif;cursor:pointer;transition:background-color .2s,border-color .2s}'
     + '.pl-b:hover{border-color:color-mix(in srgb,#5EC8CF 45%,transparent)}.pl-b:focus-visible{outline:2px solid #5EC8CF;outline-offset:2px}'
     + '.pl-t{min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;transition:opacity .2s}.pl-eta-c{flex:none;color:var(--n-encre-2,#A1A1AA);font-weight:500}'
+    + '.pl-pq{display:block;margin-top:2px;overflow:hidden;text-overflow:ellipsis;font-weight:500;font-size:12px;color:var(--n-encre-2,#A1A1AA)}'
+    + '.pl-rep{appearance:none;flex:none;min-height:44px;margin-left:8px;padding:0 16px;border:0;border-radius:22px;background:#5EC8CF;color:#0B0B0D;font:600 13px/1 -apple-system,Inter,system-ui,sans-serif;cursor:pointer}.pl-rep:disabled{opacity:.5;cursor:default}.pl-rep:focus-visible{outline:2px solid #5EC8CF;outline-offset:2px}'
     + '.pl-ph{flex:none;width:26px;height:26px;border-radius:7px;object-fit:cover}'
     + '.pl-o{flex:none;width:16px;height:16px;border-radius:50%;border:2px solid color-mix(in srgb,#5EC8CF 30%,transparent);border-top-color:#5EC8CF;animation:plTourne 1s linear infinite}'
     + '.pl-d{flex:none;display:inline-grid;place-items:center;width:18px;height:18px;border-radius:50%;font:700 11px/1 system-ui;font-style:normal;background:var(--n-trait,#2A2A2F);color:var(--n-encre,#F4F4F5)}.pl-d[data-k=fin]{background:#5EC8CF;color:#0B0B0D}.pl-d[data-k=pause]::before{content:"";width:6px;height:8px;border-left:2px solid currentColor;border-right:2px solid currentColor}'
@@ -274,7 +279,7 @@
     + '.pl-l{appearance:none;min-height:44px;padding:0 14px;border-radius:12px;border:1px solid var(--n-trait,#2A2A2F);background:none;color:inherit;font:600 13px system-ui;cursor:pointer}.pl-oui{border-color:#5EC8CF}.pl-det{width:100%;margin-top:8px}'
     + '.pl-carte:empty{display:none}.pl-carte>section{margin:0;border:0!important;box-shadow:none!important;background:transparent!important;padding-left:2px;padding-right:2px}'
     + '.pl-avant{margin:8px 0 0;font:600 14px/20px -apple-system,Inter,system-ui,sans-serif;color:var(--n-encre-2,#A1A1AA);text-align:right}'
-    + '@media (max-width:560px){.pl-b{max-width:44vw;padding-right:10px}.pl-eta-c{display:none}}@media (max-width:760px){.pl-pop{position:fixed;left:8px;right:8px;top:64px;width:auto}}'
+    + '@media (max-width:560px){.pl-b{max-width:44vw;padding-right:10px}.pl-eta-c,.pl-pq,.pl-rep{display:none}}@media (max-width:760px){.pl-pop{position:fixed;left:8px;right:8px;top:64px;width:auto}}'
     + '@media (prefers-reduced-motion:reduce){.pl-o{animation:none;border-color:#5EC8CF}.pl-pop{animation:none}.pl-b,.pl-t{transition:none}}';
   globalThis.VRM_PILULE = Object.freeze({ html, avant, trier, libelle, partants, haut, etaTexte, duree, ouvert: () => ouvert, basculer });
 })();

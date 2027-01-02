@@ -30,6 +30,7 @@ export default {
   "taches.n_articles": "{n} Artikel",
   "taches.n_articles_1": "1 Artikel",
   "taches.reprendre": "Fortsetzen",
+  "taches.fav_sans_raison": "diese Nachricht ging nicht raus, die nächsten laufen weiter",
   "taches.titre_echec": "Bitte prüfen",
   "taches.voir": "Auf Vinted öffnen",
   "taches.ko": "Nichts geändert. Versuche es erneut.",
