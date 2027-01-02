@@ -27,7 +27,7 @@ const photo = (i, k) => `https://images1.vinted.net/t/0${k}_0121e_test${String.f
 const PRIX = { amount: '60.0', currency_code: 'EUR' };
 const item = (id) => ({ id: Number(id), user_id: Number(UID), title: 'Article test ' + id, description: 'Très bon état, peu porté', price: '60.0', currency: 'EUR', catalog_id: 1234, brand_id: 53, color_ids: [1], item_attributes: [{ code: 'size', ids: [56] }, { code: 'condition', ids: [2] }], package_size_id: 1, is_draft: false, is_closed: false, is_hidden: false, is_reserved: false,
   photos: [1, 2, 3].map((k) => ({ id: Number(id) * 10 + k, orientation: 0, url: photo(Number(id) - 9101, k), full_size_url: photo(Number(id) - 9101, k) })) });
-let F, FP, FA;   // les vraies règles du serveur
+let F, FP, FA, FX;   // les vraies règles du serveur
 // ── Le monde : Vinted, VRM, Chrome ────────────────────────────────────────────
 function monde(o = {}) {
   const m = { dec: 0, lignes: { main: { capturedAt: new Date().toISOString(), vinted_annonce_numeros: {} }, vinted_item_details: {}, vrm_vinted_modele: {} }, pas: [], mal: [], compte: UID, nJeton: 1, rechargements: 0, arrets: [], lots: 0, nJ: 0, file: null, auto: { actif: false },
@@ -74,6 +74,7 @@ function vrm(m) {
     const c = req.corps || {}, now = m.t();
     if (req.mode === 'permis') return { status: 200, body: { ok: true, plan: 'pro' } };
     if (req.mode !== 'favoris') return { status: 404, body: {} };
+    if (c.action === 'auto' && m.file) for (const j of m.file.groupes[OWNER].jobs) if (j.auto && FX.reprenable(j)) { j.etat = 'attente'; delete j.raison; }   // comme api/_lib/favoris-auto.js : un refus passager, rien d'écrit, est remis en file
     const jobs = () => (m.file && m.file.groupes && m.file.groupes[OWNER] ? m.file.groupes[OWNER].jobs : []), aVenir = jobs().filter((j) => j.auto && j.etat === 'attente');
     const vueAuto = { reglages: { actif: m.auto.actif }, aVenir: aVenir.length, suivant: aVenir[0] ? { n: aVenir[0].notificationId, nom: 'membre', itemId: aVenir[0].itemId } : null };
     const carte = (v) => ({ total: v.jobs.length, envoyes: v.jobs.filter((j) => j.etat === 'envoye').length, active: v.active });
@@ -167,7 +168,7 @@ const EVENEMENTS = {
   'session expirée, VRM la renouvelle': { avant: true, fait: async (m) => { m.expire = true; } },
   'session expirée, à toi, 3 h': { avant: true, fait: async (m) => { m.expire = true; m.renouvelle = false; }, apres: 180, fin: (m) => { m.neuf(); m.renouvelle = true; } },
   'session expirée, à toi, 30 h': { avant: true, fait: async (m) => { m.expire = true; m.renouvelle = false; }, apres: 1800, fin: (m) => { m.neuf(); m.renouvelle = true; } },
-  'captcha, fait après 50 min': { avant: true, fait: async (m) => { m.captcha = true; }, apres: 50, fin: async (m, f) => { m.captcha = false; m.dec += MIN; await f.ctx.noterLuNormal(UID); } },
+  'captcha, fait après 50 min': { avant: true, fait: async (m) => { m.captcha = true; }, apres: 50, fin: async (m, f) => { m.captcha = false; m.dec += MIN; await f.ctx.noterLuNormal(UID); await f.ctx.secuLectureNormale('vinted', UID); } },
   '403': { avant: true, rep: () => ({ status: 403, body: {} }) },
   '429': { avant: true, rep: () => ({ status: 429, body: {}, headers: { 'retry-after': '60' } }) },
   'réseau coupé 20 min': { avant: true, fait: async (m) => { m.reseau = true; m.perdue = true; }, apres: 20, fin: (m) => { m.reseau = false; } },
@@ -190,7 +191,7 @@ const CAS = []; for (const [tr, T] of Object.entries(TRAVAUX)) for (const et of 
 // ── Une combinaison ───────────────────────────────────────────────────────────
 async function jouer(cas) {
   const { T, et, ev } = cas, m = monde({ serie: T.serie }), R0 = { boutons: 0, notes: [] };
-  let f = fond(m), fait = false, depuis = 0, apresStop = null, repris = false, n = { photo: 0 }, fini = false, derAct = m.t(), dernierPas = 0;
+  let f = fond(m), fait = false, depuis = 0, apresStop = null, repris = false, n = { photo: 0 }, fini = false, derAct = m.t(), dernierPas = '';
   await wait(4);
   if (T.auto) { rangerAuto(m, [0, 1, 2]); m.attendus = [0, 1, 2]; m.auto.actif = true; await f.ctx.pilotePrevenu(UID, true); }
   if (T.main) { m.attendusMain = [3, 4]; const r = await lancerMain(m, f, [3, 4]); if (!r || !r.ok) m.mal.push('MONTAGE envoi à la main refusé ' + JSON.stringify(r)); }
@@ -213,7 +214,7 @@ async function jouer(cas) {
   const favFinis = () => (cas.evn === 'favoris auto éteints' || !m.attendus || !restent(m.attendus).length) && (m.mainArrete || !m.attendusMain || !restent(m.attendusMain).length);
   const verite = () => {   // I4
     const a = S(m), now = m.t();
-    if (m.pas.length !== dernierPas) { dernierPas = m.pas.length; derAct = now; }
+    const sg = m.pas.length + JSON.stringify(a && [a.etat, a.i, a.prochain, a.paires]); if (sg !== dernierPas) { dernierPas = sg; derAct = now; }
     if (T.serie && a && IDS.some((id) => enLigne(m, id) !== 1 || m.v.anciennes[id] === 'en-ligne')) {
       const b = vm.runInContext('serieEnBref', f.ctx)(copie(a), now);
       if (!b) m.mal.push('I4 série pas finie et muette : ' + a.etat);
@@ -270,7 +271,7 @@ async function jouer(cas) {
 }
 // ── Lancement ─────────────────────────────────────────────────────────────────
 (async () => {
-  const imp = (x) => import(pathToFileURL(path.join(R, x)).href); F = await imp('api/_lib/favoris-file.js'); FP = await imp('src/favorisProgression.js'); FA = await imp('src/favorisAuto.js');
+  const imp = (x) => import(pathToFileURL(path.join(R, x)).href); F = await imp('api/_lib/favoris-file.js'); FP = await imp('src/favorisProgression.js'); FA = await imp('src/favorisAuto.js'); FX = await imp('api/_lib/favoris-auto.js');
   const [pi, pn] = (arg('part') || '1/1').split('/').map(Number), seul = arg('seul').split('|').filter(Boolean);
   const l = CAS.filter((c, i) => i % pn === pi - 1 && (!seul.length || seul.some((s) => c.nom.includes(s))));
   if (process.argv.includes('--liste')) { for (const c of l) console.log(c.nom); console.log(l.length); return; }
