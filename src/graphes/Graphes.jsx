@@ -34,6 +34,7 @@ import ChoixDates, { nomPlage } from './ChoixDates.jsx';
 import { Cadre, Mini, useLargeur, Courbe, Colonnes, Points, Anneau, Barres, Cascade, Entonnoir, Piles } from './pieces.jsx';
 import './graphes.css';
 import { MQ_ORDINATEUR } from '../coque.js';   // (29 déc.) LA règle de coque : le calendrier sur deux mois dans la coque d'ordinateur
+import { useCalcul, usePatience } from '../calculs/useCalcul.js';
 
 const SITES = ['Vinted', 'eBay', 'Leboncoin', 'Vestiaire', 'Ailleurs'];
 const TON_SITE = { Vinted: 1, eBay: 2, Leboncoin: 3, Vestiaire: 4, Ailleurs: 5 };
@@ -367,12 +368,16 @@ const lireP = () => { try { const v = localStorage.getItem(CLE_P); return K.VUES
 function AvecReleve(props) {
   const R = useReleveStats();
   const A = React.useMemo(() => articlesVendus(R.brutes), [R.brutes]);   // la taille nue : le graphique range lui-même par famille
-  const dit = React.useMemo(() => (!props.dire ? null : R.extras === undefined || !Array.isArray(R.lignes) ? undefined : conclusionsStats({ lignes: R.lignes, arts: A, dort: R.stock && R.stock.dort })), [props.dire, R.lignes, A, R.stock, R.extras]);
+  // (2 janv., chargement stable) Tant que le relevé ou le stock se calculent encore (20 s au plus), on LIT : dites en deux fois, les phrases
+  // disparaissaient puis revenaient une à une, et tout l'écran descendait à chaque fois.
+  const ditAttend = !!props.dire && props.calcule === true && !(R.releve && R.stock);
+  const dit = React.useMemo(() => (!props.dire ? null : ditAttend || R.extras === undefined || !Array.isArray(R.lignes) ? undefined : conclusionsStats({ lignes: R.lignes, arts: A, dort: R.stock && R.stock.dort })), [props.dire, R.lignes, A, R.stock, R.extras, ditAttend]);
   return <Mur {...props} A={A} extras={R.extras} stockPub={R.stock} dit={dit}/>;
 }
+function AvecCalcul(props) { const c = useCalcul(), attend = usePatience('dit', 20000); return <AvecReleve {...props} calcule={c.enCours && attend}/>; }
 export default function Graphes(props) {
   const blocs = props.blocs || BLOCS_STATS;
-  return blocs.some((k) => AVEC_RELEVE.has(k)) ? <AvecReleve {...props} blocs={blocs}/> : <Mur {...props} blocs={blocs} A={null} extras={null}/>;
+  return props.dire ? <AvecCalcul {...props} blocs={blocs}/> : blocs.some((k) => AVEC_RELEVE.has(k)) ? <AvecReleve {...props} blocs={blocs}/> : <Mur {...props} blocs={blocs} A={null} extras={null}/>;
 }
 
 function Mur({ V, A, extras, blocs, periode = null, partiel = false, ecarte = null, owner = '', onAchats = null, onPrix = null, avant = null, benefice = null, groupes = null, seulSite = '', recu = null, aVenir = undefined, manqueV = [], nonCompteesV = [], stockPub = null, suite = undefined, dit = null, onDorment = null }) {
@@ -427,7 +432,7 @@ function Mur({ V, A, extras, blocs, periode = null, partiel = false, ecarte = nu
         {sites.length > 1 && !seulSite ? <div className="gx-seg gx-sites" role="radiogroup" aria-label={tr('gx.t.site')}>{['', ...sites].map((s) => <button key={s || '_'} type="button" role="radio" aria-checked={s === site ? 'true' : 'false'} className="gx-choix" onClick={() => setSite(s)} data-gx-site-choix={s}>{LOGO[s] ? <LogoSite site={LOGO[s]} taille={16}/> : null}<span>{s ? nomSite(s) : tr('gx.tousSites')}</span></button>)}</div> : null}
       </div>}
       {/* (1er janv.) SOUS le choix de la période : il arrive avec les chiffres et poussait le choix de 190 px sous le doigt. */}
-      {dit === undefined || (dit && dit.length) ? <Conclusions L={dit} attendu={Array.isArray(V) && V.length >= 10 ? 2 : 0} onChoisir={(id) => { setChoisi(id); const m = document.querySelector('[data-gx-poste]'); if (m) m.scrollIntoView({ block: 'start', behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); }} onDorment={onDorment}/> : null}
+      {dit === undefined || (dit && dit.length) ? <Conclusions L={dit} attendu={!Array.isArray(V) || V.length >= 10 ? 2 : 0} onChoisir={(id) => { setChoisi(id); const m = document.querySelector('[data-gx-poste]'); if (m) m.scrollIntoView({ block: 'start', behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); }} onDorment={onDorment}/> : null}
       {typeof avant === 'function' ? avant(P.type === 'tout' ? { type: 'tout', de: 0, a: K.bornesG(P, [], now).a } : K.bornesG(P, [], now)) : avant}
       {dates ? <ChoixDates P={P} now={now} large={!!(typeof window !== 'undefined' && window.matchMedia && window.matchMedia(MQ_ORDINATEUR).matches)} onChoisir={choisirDates} onFermer={() => setDates(false)}/> : null}
       <Poste D={D} choisi={choisi} setChoisi={setChoisi} groupes={blocs === BLOCS_STATS ? GROUPES_STATS : groupes} suite={suite}/>
@@ -442,7 +447,7 @@ function Conclusions({ L, onChoisir, onDorment, attendu = 0 })   // (1er janv.) 
  {
   const [ouvert, setOuvert] = React.useState(false);
   React.useEffect(() => { if (L) try { localStorage.setItem(CLE_N_DIT, String(L.length)); } catch (_) { /* une commodité */ } }, [L]);
-  if (!L) { let n = 0; try { const g = localStorage.getItem(CLE_N_DIT); n = g == null ? attendu : Math.min(3, Number(g) || 0); } catch (_) { n = 0; } return n ? <div className="gx-dit" aria-busy="true" data-gx-dit="lecture" style={{ minHeight: 61 + n * 62 }}/> : null; }
+  if (!L) { let n = 0; try { const g = localStorage.getItem(CLE_N_DIT); n = g == null ? attendu : Math.min(3, Number(g) || 0); } catch (_) { n = 0; } return n ? <div className="gx-dit" aria-busy="true" data-gx-dit="lecture" style={{ '--gx-dit-n': n }}/> : null; }
   const texte = { racheter: (c) => [tr('gx.dit.racheter', { x: c.nom }), lie(tr('gx.dit.vendu', { n: nombre(Math.max(1, Math.round(c.jours))) }), tr('gx.dit.sur', { n: c.n })), `+${mC(c.c)}`, tr('gx.dit.parArticle')],
     dort: (c) => [tr('gx.dit.dort', { n: c.n }), c.k ? lie(tr('gx.dit.bloque', { v: mC(c.c) }), c.k < c.n ? tr('gx.dit.prixConnus', { k: nombre(c.k), n: nombre(c.n) }) : '') : tr('gx.dit.sansPrix'), nombre(c.n), tr('gx.dit.plusDe', { n: c.jours })],
     reste: (c) => [tr('gx.dit.reste'), tr('gx.dit.sur', { n: c.k }), mC(c.sur100 * 100), tr('gx.dit.pour100')] };

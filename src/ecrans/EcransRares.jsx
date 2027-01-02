@@ -22,6 +22,7 @@ import { useArgentLarge } from '../natif/ecrans/argentQuestion.js';
 import { useDesignV2 } from '../designV2/reglage.js';
 import * as Natif from '../natif/index.js';
 import { tr } from '../i18n/index.js';
+import { Squelette, estOrdiSquelette } from '../Squelette.jsx';
 import { AUTH, AchatsSiteLazy, Bouton, BoutonComptesArgent, C, CE_QUE_VOIT_UN_MEMBRE, DEMANDE_ADRESSES, DEMANDE_SAISIE_PRIX, EQUIPE_NON_INSTALLE_AIDE, EQUIPE_NON_INSTALLE_GESTE_AIDE, Icon, LiveStatsCarte, ONGLET_PARAMETRES, OUTILS_AUJOURDHUI, PhotoVinted, REGLES_CARTE, SUPABASE_URL, ScreenHead, VrmLogo, actionEquipe, boiteEquipe, cadreEquipe, casesPaiementCochees, demanderVue, enTeteSession, groupesMenu, lireBaseRelue, load, nomDuMenu, onCloudReady, ouvrirCentreNotifs, ouvrirEntree, ouvrirResiliation, ouvrirStripe, poserMontants, poserPresentation, poserStream, save, sbAuth, seDeconnecter, useAbonnementLu, useCompteVcOuvert, useComptesARelier, useEcransVusTick, useEstProprietaire, useEtatActionsVu, useMontantsCaches, useNbNotifsNonLues, usePresentation, useProfilVendeur, useSourcesCarte, useStateCle, useStream, voyantApp } from '../App.jsx';
 import { CaseCgv, TeteEquipe } from './PiecesEcrans.jsx';   // (28 déc., decoupe) sorties d'App.jsx, chargées avec cet écran
 
@@ -158,11 +159,12 @@ function EcranMenu({ tab, setTab, badges, sites, entreprise, streamVisible = fal
 // la règle `etatStatsNouveau` (src/statsNouveau.js) : 'attente' (squelette), 'pasSu' (pas pu lire + Réessayer), 'vide'
 // (le `Vide` : icône, une phrase, « Relier un compte »). La tête (titre et segments d'Argent) reste la même que l'écran plein.
 function StatsNouveau({ etat, onNav, sousNav = null }) {
+  // (2 janv., chargement stable) On lit encore : la forme de l'écran plein, la même qu'avant et qu'après — jamais un second squelette.
+  if (etat === 'attente') return <div data-stats-nouveau="attente"><Squelette ecran="dashboard" ordi={estOrdiSquelette()}/></div>;
   return (
     <div className="vrm-finance-page vrm-statistiques-premium" data-espace="argent" data-stats-nouveau={etat} style={{padding:16,display:'flex',flexDirection:'column',gap:18}}>
       <ScreenHead titreCoque icon="euro" title={L.argent} phrase="dashboard" sous={sousNav ? <div className="vrm-stats-sous-nav" data-stats-sous-nav="">{sousNav}</div> : null}/>
-      {etat === 'attente' ? <Natif.Attente forme="faits" n={4} colonnes={2}/>
-        : etat === 'pasSu' ? <div className="ux-vide-hote" data-ux-vide=""><Natif.Vide icone={<Icon name="cloudOff" size={40}/>} phrase={tr('af.stats.pasSu')} detail={tr('af.stats.pasSuDetail')}
+      {etat === 'pasSu' ? <div className="ux-vide-hote" data-ux-vide=""><Natif.Vide icone={<Icon name="cloudOff" size={40}/>} phrase={tr('af.stats.pasSu')} detail={tr('af.stats.pasSuDetail')}
             action={<Bouton variante="secondaire" icone="sync" data-stats-reessayer="" onClick={() => { try { window.location.reload(); } catch (_) {} }}>{tr('af.stats.reessayer')}</Bouton>}/></div>
         : <div data-ux-vide=""><VideAccompagne ecran="stats" attrsGeste={{ 'data-stats-relier': '' }} ligne={tr('va.l.stats')} arrive={tr('va.a.stats')} onRelier={onNav ? () => onNav('messites') : null}/></div>}
     </div>

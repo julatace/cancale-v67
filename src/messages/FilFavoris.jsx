@@ -23,7 +23,7 @@ import { BoutonAuto, TuilesSuivi } from '../favorisPilote/EnvoiAuto.jsx';
 import { useEspacePage } from '../navigation/hooks.js';
 import { raisonTexte, gesteTexte } from '../favorisPilote/Centre.jsx';
 import { gesteRaison } from '../favorisPilote/centre.js';
-import { LigneAlertes } from '../aujourdhui/AlertesGroupees.jsx';
+import { LigneAlertes, alertesEnHautSurFavoris } from '../aujourdhui/AlertesGroupees.jsx';
 import { observateursAnnonce, observateursDe } from '../ebay/espace.js';
 import { LogoSite } from '../natif/LogoSite.jsx';
 import { ExclureMembre } from '../exclusion/ExclureMembre.jsx';
@@ -158,10 +158,7 @@ export default function FilFavoris({ uid, setUid, comptes = [], personnes = [], 
   React.useEffect(() => { if (nLues != null) try { localStorage.setItem('vrm_favoris_offres_n', String(nLues)); } catch (_) { /* rien */ } }, [nLues]);
   // La ligne « À vérifier » de Messages, quand elle ne compte RIEN, passe du haut au pied de l'écran (`vfi-alertes`).
   const racine = React.useRef(null);
-  React.useLayoutEffect(() => { const e = racine.current && racine.current.closest('.vrm-main'); if (!e) return undefined; e.setAttribute('data-vfi-ecran', '');
-    // (1er janv.) Une alerte y était la dernière fois : la ligne garde sa place en haut dès l'ouverture (elle arrivait après et descendait tout de 54 px).
-    try { if (localStorage.getItem('vrm_alertes_vue') === '1') e.setAttribute('data-vfi-alerte-haut', ''); } catch (_) { /* rien */ }
-    return () => { e.removeAttribute('data-vfi-ecran'); e.removeAttribute('data-vfi-alerte-haut'); }; }, []);
+  const alertesEnBas = !alertesEnHautSurFavoris();
 
   const rangee = (g) => {
     const x = g.tete, plus = g.articles.length - 1, prise = choisie(g, choix), nom = g.pseudo || tr('mf.quelquun');
@@ -183,7 +180,7 @@ export default function FilFavoris({ uid, setUid, comptes = [], personnes = [], 
         {autoVue && autoVue.erreur ? <p className="eva-erreur" role="alert" data-eva-erreur="">{autoVue.erreur}</p> : null}</div>}
       {/* L'extension publie une série sans réglage automatique lu : la phrase du robot, telle quelle (RobotAgent.jsx). */}
       {avance || surEbay ? null : robot}
-      {porte ? <p className="vfi-porte" role="status" data-vmf-raison={porte}>{Icon ? <Icon name="lock" size={14}/> : null}<span>{tr('fp.raison.' + porte)} · {tr('mf.lectureSeule')}</span></p> : null}
+      {porte ? <p className="vfi-porte" role="status" data-vmf-raison={porte}>{Icon ? <Icon name="lock" size={14}/> : null}<span>{tr('fp.raison.' + porte) + ' · ' + tr('mf.lectureSeule')}</span></p> : null}
       {/* Les offres pas encore lues : la place de la dernière fois est gardée (rien ne descend quand elles arrivent). */}
       {!offres && nOffres > 0 && !surEbay ? <section className="vfi-offres" aria-hidden="true" data-vfi-offres-place=""><h3 className="vfi-h"><span>{tr('vfi.offres')}</span></h3><div className="vfi-offre is-place"/></section> : null}
       {offres && offres.lignes.length && !surEbay ? (
@@ -215,7 +212,7 @@ export default function FilFavoris({ uid, setUid, comptes = [], personnes = [], 
       {/* pas sous la liste d'attente : il remontait avec elle */ onToutVoir && !(lecture && vide && !surEbay) ? <button type="button" className="vfi-lien vfi-autres" data-vmf-tout-voir="" onClick={onToutVoir}>{tr('mf.toutVoir')}</button> : null}
       </>}
       {/* La ligne « À vérifier » / « Tout va bien » de Messages, au pied tant qu'elle ne compte rien ; une vraie alerte reste en haut. */}
-      <div className="vfi-alertes"><LigneAlertes Icon={Icon}/></div>
+      {/* (2 janv.) pas sous la liste d'attente : elle remontait avec elle */ !alertesEnBas || (lecture && vide && !surEbay) ? null : <div className="vfi-alertes"><LigneAlertes Icon={Icon}/></div>}
 
       <Feuille ouverte={etatOuvert} onFermer={() => setEtatOuvert(false)} titre={tr('eva.titre')} detente="auto" attrs={{ 'data-vfi-feuille-etat': '' }}>
         <div className="vfi-feuille">

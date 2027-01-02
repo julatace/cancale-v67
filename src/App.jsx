@@ -1280,11 +1280,11 @@ const FeuilleRecuAchat = aLaDemande(() => import('./ecrans/Achats.jsx').then((m)
 const PublierVestiaire = aLaDemande(() => import('./ecrans/Vestiaire.jsx').then((m) => ({ default: m.PublierVestiaire })));
 const AnnoncesVestiaire = aLaDemande(() => import('./ecrans/Vestiaire.jsx').then((m) => ({ default: m.AnnoncesVestiaire })));
 const MessagesVestiaire = aLaDemande(() => import('./ecrans/Vestiaire.jsx').then((m) => ({ default: m.MessagesVestiaire })));
-const OffresVestiaireMessages = aLaDemande(() => import('./ecrans/OffresVestiaireMessages.jsx').then((m) => ({ default: m.OffresVestiaireMessages })));   // (8 déc.) son propre petit morceau (budget-vitesse Messages)   // (30 nov., 5.467) les offres Vestiaire en tête de Messages
+const OffresVestiaireMessages = aLaDemandeDiscret(() => import('./ecrans/OffresVestiaireMessages.jsx').then((m) => ({ default: m.OffresVestiaireMessages })));   // (8 déc.) son propre petit morceau (budget-vitesse Messages)   // (30 nov., 5.467) les offres Vestiaire en tête de Messages
 // (10 nov., lot AB) Messages · Tous : un fil par acheteur et par paire (src/filUnique.js).
 const FilsTous = aLaDemande(() => import('./ecrans/FilsTous.jsx').then((m) => ({ default: m.FilsTous })));
 const VentesVestiaire = aLaDemande(() => import('./ecrans/Vestiaire.jsx').then((m) => ({ default: m.VentesVestiaire })));
-const Dashboard = aLaDemande(() => import('./ecrans/Stats.jsx').then((m) => ({ default: m.Dashboard })));
+const Dashboard = aLaDemande(() => import('./ecrans/Stats.jsx').then((m) => ({ default: m.Dashboard })), false, 'dashboard');
 const ComptaPro = aLaDemande(() => import('./ecrans/Compta.jsx').then((m) => ({ default: m.ComptaPro })));
 const Invoices = aLaDemande(() => import('./ecrans/Compta.jsx').then((m) => ({ default: m.Invoices })));
 const Catalog = aLaDemande(() => import('./ecrans/Compta.jsx').then((m) => ({ default: m.Catalog })));
@@ -1829,6 +1829,7 @@ import { installerFonduPhotos } from "./fonduPhotos.js";   // (8 nov., « beaut�
 installerFonduPhotos();
 // (30 nov., apparition fluide) Les animations d'entrée de l'écran : un fondu court identique, jamais rejoué au retour.
 import { installerEntreesCalmes } from "./entreesCalmes.js";
+import "./messages/tete-tel-messages.css";   // (2 janv.) la place de la ligne d’alertes de Messages, avant sa feuille
 import { LigneAlertes, FeuilleAlertes, AlerteGroupee } from "./aujourdhui/AlertesGroupees.jsx";   // (30 nov., « ok fais tout ») les alertes d'Aujourd'hui en une ligne
 import { poserBaseKO, relancePanne, EVT_BASE_REVENUE, poserSessionRefusee, useSessionRefusee, useBaseKO, baseKOActuel, causePanne, noterCausePanne, useCausePanne } from "./baseJoignable.js";   // (12 déc., lot « pannes ») la base revient ⇒ le bandeau part seul ; « Tout va bien » jamais sur une base muette
 installerEntreesCalmes();
@@ -20276,6 +20277,8 @@ function BoutonNouveauHaut() {
     </button>
   );
 }
+// (2 janv., chargement stable) Favoris, ouvert par un lien ou rouvert : l'écran n'a pas encore publié son titre, sa tête n'a déjà pas la loupe de Messages.
+const zoneFavorisPosee = () => { try { return window.__vrmMsgZoneEspace === 'favoris'; } catch (_) { return false; } };
 function TeteNative({ tab, setTab, ordi, titre, nonLus = 0, rechercheOuverte = false, sansRecherche = false, ouvrirRecherche, gestesLoupe = null, pageArgent = '', enEspace = false, attenteEsp = false }) {
   useProfilVendeur();
   // (12 déc., premier-contact — revue) Aucun compte relié sur aucun site (PROUVÉ) : le scanner ne trouverait rien — il se tait.
@@ -20467,7 +20470,7 @@ function TeteNative({ tab, setTab, ordi, titre, nonLus = 0, rechercheOuverte = f
       let pris = false; try { const ev = new CustomEvent('vrm:v4-plus', { cancelable: true, detail: { tab: ecran } }); window.dispatchEvent(ev); pris = ev.defaultPrevented; } catch (_) {}
       if (pris) return; revenirSurOnglet(); if (setTab) setTab('menu'); }} attrs={{ 'data-v4-rond': 'plus', 'data-v4-plus': ecran }}/>;
   const actionsSousV4 = !sousV4 ? null : sousV4 === 'litiges' ? <span aria-hidden="true"/> : (<>
-    {sousV4 === 'messages' && !titreV3Ici ? <Natif.BoutonIcone libelle={tr('v4.chercher')} icone={<Natif.IconeV3 nom="loupe" taille={18}/>} onClick={() => { try { window.dispatchEvent(new CustomEvent('vrm:v4-chercher', { detail: { tab } })); } catch (_) {} }} attrs={{ 'data-v4-rond': 'chercher', 'data-v4-chercher': tab }}/> : null}
+    {sousV4 === 'messages' && !titreV3Ici && !zoneFavorisPosee() ? <Natif.BoutonIcone libelle={tr('v4.chercher')} icone={<Natif.IconeV3 nom="loupe" taille={18}/>} onClick={() => { try { window.dispatchEvent(new CustomEvent('vrm:v4-chercher', { detail: { tab } })); } catch (_) {} }} attrs={{ 'data-v4-rond': 'chercher', 'data-v4-chercher': tab }}/> : null}
     {plusV4(sousV4)}
   </>);
   const actionsV4 = actionsSousV4 || (!ongletV4 ? null : (<>
@@ -21405,7 +21408,8 @@ function PorteArgent({ tab, children }) {
   const abo = useAbonnementLu();
   const p = porteCompta(abo, tab);
   if (p === 'ouvert') return children;
-  if (p === 'attente') return <div data-porte-compta="attente" aria-busy="true" style={{ minHeight: '50vh' }}/>;
+  // (2 janv., chargement stable) La forme de l'écran, la même que celle d'avant : jamais un vide entre les deux.
+  if (p === 'attente') return <div data-porte-compta="attente" aria-busy="true" style={{ minHeight: '50vh' }}>{tab === 'dashboard' || tab === 'compta' ? <MorceauAttente ecran={tab}/> : null}</div>;
   return (
     <div data-porte-compta="ferme" data-porte-ecran={tab}>
       <ScreenHead icon="euro" title={titreEcran(tab)}/>
@@ -32232,7 +32236,10 @@ function AppCoeur() {
   const sitesN1Prouves = useSitesN1();
   const aboBarre = useAbonnementLu();
   usePlateformesOuvertes();
-  const proprioLuBarre = useProprietaireLu(), proprioBarre = proprioLuBarre === true;
+  const proprioLuBarre = useProprietaireLu();
+  // (2 janv., chargement stable) Tant que le serveur n'a pas répondu, la barre se dessine comme la dernière fois sur CET appareil (un souvenir
+  // d'affichage, aucune porte) : eBay arrivait après coup et poussait Stock et Argent.
+  const proprioBarre = proprioLuBarre === true || (proprioLuBarre === undefined && !!(AUTH.user && AUTH.user.id) && proprietaireMemorise(AUTH.user.id) === true);
   poserProprietaireBarre(proprioBarre === true);
   const sitesN1 = sitesBarreOffre({ prouves: sitesN1Prouves, offre: sitesDeLOffreIci(aboBarre), ouverts: plateformesOuvertesIci(), proprietaire: proprioBarre === true });
   const offreBarre = sitesDeLOffreIci(aboBarre), ouvertsBarre = plateformesOuvertesIci();
@@ -37840,7 +37847,7 @@ const mis=RF.fichierAbime(data.keys)?0:RF.poserFichier({ cles:Object.fromEntries
             </>}</GardeEcran>}
         {/* (8 déc., cases-fixes — Julien : « ça bouge quand ça charge ») La carte de connexion eBay arrive avec les comptes eBay, APRÈS
             l'écran : posée SOUS les messages (elle poussait toute la liste de 71 px quand elle était au-dessus). */}
-        {tab==='messages'&&designV2App&&!ordi&&<GardeEcran nom="messages:alertes"><LigneAlertes Icon={Icon}/></GardeEcran>}
+        {tab==='messages'&&designV2App&&!ordi&&<GardeEcran nom="messages:alertes"><LigneAlertes Icon={Icon} sousFavoris={zoneMsgEsp==='favoris'}/></GardeEcran>}
         {/* (18 déc., Julien : « dans les messages, je veux retrouver la partie Kops avec les différents comptes ») lu seulement. */}
         {tab==='messages'&&!baseKO&&!(ordi&&designV2App)&&<GardeEcran nom="messages:kops"><Suspense fallback={null}><MessagesKops lireTout={lireTout}/></Suspense></GardeEcran>}
         {tab==='messages'&&<GardeEcran nom="messages">{rendreTache('messages')}</GardeEcran>}

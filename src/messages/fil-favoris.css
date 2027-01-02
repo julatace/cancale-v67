@@ -4,9 +4,8 @@
    Chargée avec FilFavoris.jsx ; rien ici ne touche l'ordinateur (`.vfi` n'y est pas rendu). */
 @layer vrm-ordi {
   .vmf.vmf-tel { display: block !important; min-width: 0 !important; max-width: 100% !important; padding: 0 0 24px !important; }
-  .vrm-main[data-vfi-ecran]:not([data-vfi-alerte-haut]) [data-alertes-ligne="0"]:not(.vfi-alertes > *), .vrm-main[data-vfi-alerte-haut] .vfi-alertes > *, .vfi-alertes > :not([data-alertes-ligne="0"]) { display: none !important; }
   .vfi-alertes { margin-top: 12px; }
-  .vrm-main[data-vfi-ecran][data-ecran] .vfi-alertes > .n-groupe[data-alertes-ligne] { margin: 0 !important; }
+  .vrm-main[data-ecran="messages"] .vfi .vfi-alertes > .n-groupe[data-alertes-ligne] { margin: 0 !important; }
   .vfi { --vfi-haut: calc(env(safe-area-inset-top, 0px) + 60px); min-width: 0; max-width: 100%; --vfi-t: 600 15px/20px var(--n-police); color: var(--ro-t); font: 400 15px/20px var(--n-police); overflow-anchor: none; }
   .vfi :is(.vfi-etat-corps, .vfi-lien, .vfi-filtre) { background: none !important; box-shadow: none !important; border: 0 !important; border-radius: 0 !important; }
   .vfi button { -webkit-tap-highlight-color: transparent; }
