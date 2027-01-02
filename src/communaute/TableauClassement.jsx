@@ -18,11 +18,23 @@ import './classement.css';
 export const VARIANTE = 'podium';
 const varianteIci = () => { try { const v = new URLSearchParams(window.location.search).get('classement'); return v === 'course' || v === 'podium' ? v : VARIANTE; } catch (_) { return VARIANTE; } };
 
+// (1er janv. 2027, Julien : « une liste avec un podium, avec une petite médaille de numéro 1, 2, 3 ») LA MÉDAILLE : sa matière et son
+// numéro viennent du RANG rendu par la base, jamais de la position. Ex æquo ⇒ la même médaille et la même marche (1, 1, 3). Rien à
+// récompenser (0, ou « pas su ») ⇒ pas de médaille : tous les inscrits sont classés, même ceux qui n'ont encore rien vendu.
+export const aMedaille = (l) => !!l && l.rang !== null && l.rang >= 1 && l.rang <= 3 && lu(l.valeur) && Number(l.valeur) > 0;
+// Les marches : les trois premiers médaillés. Un seul ⇒ une marche ; aucun ⇒ pas de podium, la liste seule.
+export const marchesDe = (lignes) => (Array.isArray(lignes) ? lignes : []).filter(aMedaille).sort((a, b) => a.rang - b.rang).slice(0, 3);
+export function Medaille({ rang, grande = false }) {
+  return <span className="cr-medaille" data-cr-medaille={rang} data-grande={grande ? '' : undefined} role="img" aria-label={tr('cr.place.' + rang)}>
+    <svg viewBox="0 0 32 40" aria-hidden="true" focusable="false"><path className="cr-ruban" d="M8 0h7l3.6 13h-7.2zM24 0h-7l-3.6 13h7.2z"/><circle className="cr-disque" cx="16" cy="25" r="14"/><circle className="cr-cercle" cx="16" cy="25" r="10.8"/></svg>
+    <b aria-hidden="true">{rang}</b></span>;
+}
+
 export default function TableauClassement({ critere, titre, periode, n, lignes, moi, inscrit = null, Avatar, famille = 'pm', pied = null, attrs = null }) {
   const v = varianteIci();
   const val = (l) => valeurTexte(critere, l.valeur);
   const auMoins = (l) => (l.manque > 0 && lu(l.valeur) ? <small className="cr-aumoins" title={tr('pm.manque', { n: l.manque })}>{tr('pm.auMoins')} </small> : null);
-  const podium = v === 'podium' && n >= 2 ? lignes.filter((l) => l.rang !== null && l.rang <= 3).slice(0, 3) : [];
+  const podium = v === 'podium' ? marchesDe(lignes) : [];
   const suite = lignes.filter((l) => !podium.includes(l));
   const max = Math.max(0, ...lignes.map((l) => (lu(l.valeur) ? Number(l.valeur) : 0)));
   const dessus = versLaPlaceDuDessus(lignes, moi);
@@ -30,12 +42,12 @@ export default function TableauClassement({ critere, titre, periode, n, lignes, 
   return (
     <section className="cr" data-cr={v} data-cr-critere={critere} data-cr-n={n} aria-label={titre} {...(attrs || {})}>
       <header className="cr-tete"><h2>{titre}</h2><p>{periode} · {tr('l13.cm.nMembres', { n })}</p></header>
-      {podium.length ? <ol className="cr-podium" data-n={podium.length} aria-label={tr('td.premieresPlaces')}>
-        {podium.map((l, i) => <li key={l.pid} className={'cr-marche m' + (i + 1)} data-moi={l.moi ? '' : undefined} {...{ ['data-' + famille + '-podium']: l.rang, 'data-cm-ligne-ventes': famille === 'cm' ? l.valeur : undefined, 'data-cm-ligne-moi': famille === 'cm' ? (l.moi ? 'oui' : 'non') : undefined }}>
-          <span className="cr-photo">{Avatar ? <Avatar profil={l} grand/> : null}</span>
+      {podium.length ? <ol className="cr-podium" data-n={podium.length} data-ex={podium[1] && podium[1].rang === 1 ? '' : undefined} aria-label={tr('td.premieresPlaces')}>
+        {podium.map((l, i) => <li key={l.pid} className={'cr-marche p' + (i + 1) + ' m' + l.rang} data-moi={l.moi ? '' : undefined} {...{ ['data-' + famille + '-podium']: l.rang, 'data-cm-ligne-ventes': famille === 'cm' ? l.valeur : undefined, 'data-cm-ligne-moi': famille === 'cm' ? (l.moi ? 'oui' : 'non') : undefined }}>
+          <span className="cr-photo">{Avatar ? <Avatar profil={l} grand/> : null}<Medaille rang={l.rang} grande={l.rang === 1}/></span>
           <b className="cr-nom" title={l.pseudo}>{l.moi ? tr('cr.toi') : l.pseudo}</b>
           <small className="cr-ville">{l.ville || '\u00a0'}</small>
-          <span className="cr-socle"><b className="cr-val">{auMoins(l)}{val(l)}</b><span className="cr-rang">{l.rang}</span></span>
+          <span className="cr-socle"><b className="cr-val">{auMoins(l)}{val(l)}</b></span>
         </li>)}
       </ol> : null}
       {moi ? <div className="cr-moi" data-cr-moi={moi.rang === null ? 'sans-rang' : moi.rang} {...{ ['data-' + (famille === 'pm' ? 'pm-moi' : 'cm-rang-moi')]: moi.rang === null ? 'sans-rang' : moi.rang }}>
@@ -46,7 +58,7 @@ export default function TableauClassement({ critere, titre, periode, n, lignes, 
       </div> : inscrit === false ? <p className="cr-note" data-pm-moi="absent">{tr('cr.absent')}</p> : null}
       {suite.length ? <ol className="cr-liste" data-cr-liste={suite.length}>
         {suite.map((l) => <li key={l.pid} className="cr-ligne" data-moi={l.moi ? '' : undefined} {...{ ['data-' + famille + '-ligne']: l.pid, ['data-' + famille + '-rang']: l.rang === null ? 'sans' : l.rang, 'data-cm-ligne-ventes': famille === 'cm' ? l.valeur : undefined, 'data-cm-ligne-moi': famille === 'cm' ? (l.moi ? 'oui' : 'non') : undefined }}>
-          <span className="cr-rang">{l.rang === null ? '—' : l.rang}</span>
+          <span className="cr-rang">{l.rang === null ? '—' : aMedaille(l) ? <Medaille rang={l.rang}/> : l.rang}</span>
           <span className="cr-photo">{Avatar ? <Avatar profil={l}/> : null}</span>
           <span className="cr-qui"><b>{l.moi ? tr('cr.toi') : l.pseudo}</b><small>{l.ville || '\u00a0'}</small>
             {v === 'course' ? <i className="cr-barre" aria-hidden="true"><i style={{ width: (max > 0 && lu(l.valeur) ? Math.max(2, (Number(l.valeur) / max) * 100) : 0) + '%' }}/></i> : null}</span>

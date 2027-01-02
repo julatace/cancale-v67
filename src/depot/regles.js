@@ -14,6 +14,7 @@
 //   rendu pour CE fichier) — « pas su » ne vaut pas « bon ».
 
 import { idsPourDepot } from '../publier/catalogueVinted.js';
+import { exceptionFiligrane } from '../filigraneRegle.js';
 
 const str = (v) => String(v == null ? '' : v).trim();
 const plat = (s) => str(s).normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[’`]/g, "'").replace(/\s+/g, ' ');
@@ -114,6 +115,8 @@ export function payloadDepot(fiche, photos) {
     // (20 déc., catalogue-vinted) Les identifiants de Vinted choisis dans la fiche (catégorie, marque, taille, état, couleurs, attributs),
     // seulement ceux dont le libellé est encore celui de la fiche ; le dépôt les valide contre les listes de Vinted.
     ...(idsPourDepot(f) ? { ids: idsPourDepot(f) } : {}),
+    // (1er janv. 2027) L'exception de CET article (filigrane « avec » / « sans ») : l'extension la lit (`filigranearticle`).
+    ...(exceptionFiligrane(f.filigrane) ? { filigrane: exceptionFiligrane(f.filigrane) } : {}),
     prix: prixDe(f.prix), photos: (Array.isArray(photos) ? photos : []).map((p) => (typeof p === 'string' ? p : p && p.img)).filter((u) => typeof u === 'string').slice(0, PHOTOS_DEPOT_MAX),
   };
 }

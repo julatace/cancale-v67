@@ -1091,8 +1091,11 @@ html:root:root:root:root:root:root:root:root body .stc-b .stc-defile > .n-fsc-fu
    chiffres de même chasse : un nombre qui change ne décale rien) ; à droite ce qui manque (« 2 montants inconnus », « 27 dates limites
    à vérifier »), qui se coupe d'un « … » plutôt que de passer à la ligne (la liste dessous ne bouge jamais ; le texte entier dans `title`). */
 @layer vrm-v3 {
-  :root:root body [data-vn-v4-section="envoyer"] .n-v4-lab.n-vq-tete-env { display: flex !important; justify-content: space-between !important; align-items: baseline !important; gap: 12px !important; font-variant-numeric: tabular-nums !important; white-space: nowrap !important; min-width: 0 !important; }
-  :root:root body .n-vq-tete-env .n-vq-env-g { flex: 0 1 auto; min-width: 0; white-space: normal; }   /* (1er janv.) « Au moins · 2 comptes pas lus » passait sous « Scanner » : il va à la ligne */
+  :root:root body [data-vn-v4-section="envoyer"] .n-v4-lab.n-vq-tete-env { display: flex !important; flex-wrap: nowrap !important; justify-content: space-between !important; align-items: baseline !important; gap: 12px !important; font-variant-numeric: tabular-nums !important; white-space: nowrap !important; min-width: 0 !important; }
+  /* (1er janv. 2027, banc cases-fixes) Le nombre et le montant ne cèdent jamais leur ligne : « 63 dates limites à vérifier », lu après, les pliait en deux et
+     poussait la liste de 14 px ; c'est LUI qui se coupe d'un « … ». Seul « Au moins · 2 comptes pas lus » va à la ligne (il passait sous « Scanner »). */
+  :root:root body .n-vq-tete-env .n-vq-env-g { flex: 0 0 auto; min-width: 0; white-space: nowrap; }
+  :root:root body [data-vn-au-moins] .n-vq-tete-env .n-vq-env-g { flex: 0 1 auto; white-space: normal; }
   :root:root body .n-vq-tete-env .n-vq-env-montant { font-weight: 600; color: var(--n-v3-encre, var(--n-encre)); font-variant-numeric: tabular-nums; }
   :root:root body .n-vq-tete-env .n-vq-env-d { flex: 0 1 auto; min-width: 0; white-space: normal; text-align: end; }   /* (1er janv.) « 1 montant inconnu · 27 dates limites à … » : la suite passe à la ligne, jamais coupée */
   :root:root body .n-vq-tete-env .n-vq-env-d .n-vn-a-verifier-n { display: inline !important; white-space: normal !important; }

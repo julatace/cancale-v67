@@ -11,6 +11,7 @@ import { tr, nombre } from '../i18n/index.js';
 import { BoutonIcone } from '../natif/index.js';
 import { ecouterLue, derniereLue } from '../tempsReel.js';
 import { suivreNotifsNonLues, notifsNonLues } from '../notifsCompte.js';
+import { activiteApp } from '../App.jsx';
 import { useRienLu } from '../rienLu.js';
 import { useHeureDonnees, quandLu, vendSurVinted } from '../heureDonnees.js';
 
@@ -32,7 +33,7 @@ export function ilYaLu(at, maintenant = Date.now()) {
 // (24 déc., nouvel-utilisateur) Rien n'a jamais été lu (src/rienLu.js, PROUVÉ) : « Mis à jour à l'instant » disait une mise à jour
 // qui n'a pas eu lieu (seule la veille avait répondu). L'heure et « Relire » se taisent, comme sans compte.
 export const RELIRE_GARDE_MS = 20000;
-export default function TeteDroite({ Icon, sansCompte: sansCompte0 = false }) {
+export default function TeteDroite({ Icon, sansCompte: sansCompte0 = false, directIci = false }) {
   const rienLu = useRienLu();
   const sansCompte = sansCompte0 || rienLu === true;
   const [lue, setLue] = React.useState(() => derniereLue());
@@ -65,6 +66,8 @@ export default function TeteDroite({ Icon, sansCompte: sansCompte0 = false }) {
   const nb = Number.isFinite(n) && n > 0 ? n : 0;
   return (
     <div className="n-tb-droite" data-tete-droite="">
+      {/* (1er janv. 2027, v25-direct) « En direct » ; `directIci` : la carte de l'en-tête dit déjà CE navigateur, la pastille ne dit que les autres. */}
+      {activiteApp(directIci ? 'journee' : 'barre')}
       {/* (8 déc., onglets v3 — « rien ne bouge ») Pas encore de réponse : la MÊME ligne, invisible, tient sa place (elle arrivait et
           poussait « Extension… » de 149 px vers la gauche). Rien n'est écrit tant que rien n'est lu (invisible, hors lecteurs d'écran).
           (1er janv.) La place est celle de la phrase qui vient (« Vinted lu à 02:28 ») : plus large, elle faisait glisser « Relire ». */}

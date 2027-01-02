@@ -121,6 +121,7 @@ const clone = (x) => (x == null ? x : JSON.parse(JSON.stringify(x)));
     if (/id=like\.harvest_%25_listings/.test(ch)) return pannes.dressing ? undefined : [{ id: 'harvest_' + dressing.uid + '_listings', cap: dressing.cap, items: clone(dressing.items).map((x) => { delete x._num; return x; }) }];
     if (/id=like\.harvest_%25_enligne/.test(ch)) return [];
     if (/id=like\.harvest_%25_supprimees/.test(ch)) return [];
+    if (/id=like\.vinted_brouillon_%25/.test(ch)) return pannes.brouillonsV ? undefined : clone(store.brouillonsV || []);   // (1er janv. 2027) annonces Vinted nées d'eBay
     if (/id=eq\.main/.test(ch)) return [{ fiches: clone(store.main.vinted_annonce_numeros), masques: clone(store.main.vinted_accounts_hidden), agent: clone(store.main.vrm_agent_publier), corr: null, defaut: null, liv: clone(store.main.vrm_ebay_livraison === undefined ? null : store.main.vrm_ebay_livraison) }];
     if (/id=eq\.vinted_item_details/.test(ch)) {
       if (pannes.details) return undefined;

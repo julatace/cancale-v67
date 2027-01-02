@@ -184,13 +184,14 @@ const SORTES_BASE = {
   // e-mail : ouvre Vinted pour confirmer ». Les sites et le N° seulement (jamais un identifiant d'annonce, jamais un pseudo).
   venduRetirer: (d, T) => {
     const nums = (Array.isArray(d.numeros) ? d.numeros : []).map(num).filter(Boolean);
-    if (!nums.length) return null;
+    const sansN = !nums.length && d.sansNumero === true && nomCourt(d.titre);   // (1er janv. 2027) un article sans N° : nommé par son titre
+    if (!nums.length && !sansN) return null;
     const noms = (l) => (Array.isArray(l) ? l : []).map((x) => PLATEFORME_COURTE[str(x)]).filter(Boolean).join(', ');
     const a = nomCourt(d.titre), site = PLATEFORME_COURTE[str(d.venduSur)] || 'Vinted';
     const en = noms(d.enLigne), ret = (Array.isArray(d.retires) ? d.retires : []).map((x) => PLATEFORME_COURTE[str(x)]).filter(Boolean), ver = noms(d.aVerifier);
     if (!en && !ret.length && !ver) return null;
     const corps = joindre(en ? T.vrRetirer(en) : '', ...ret.map((x) => T.vrRetire(x)), ver ? T.vrVerifier(ver) : '', d.email ? T.vrEmail(site) : '');
-    return { title: joindre(T.vr(nums.join(', ')), a), body: corps.charAt(0).toUpperCase() + corps.slice(1), ligne: joindre(nums.join(', '), a) };
+    return { title: sansN ? T.vr(a) : joindre(T.vr(nums.join(', ')), a), body: corps.charAt(0).toUpperCase() + corps.slice(1), ligne: sansN ? a : joindre(nums.join(', '), a) };
   },
   litige: (d, T, ctx) => {
     const a = nomCourt(d.article);

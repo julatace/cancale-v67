@@ -3,6 +3,10 @@ export default {
   // (24 déc., barre-sites) un site hors de SON offre : la feuille de montée (src/navigation/MonteeSite.jsx).
   "esp.offre.sup": "Higher plan",
   "esp.offre.groupe": "With the higher plan",
+  "esp.offre.auChoix": "One site of your choice: Vinted or eBay",
+  "esp.offre.auChoixCourt": "Vinted or eBay",
+  "esp.offre.ensemble": "{a} and {b} together: {offre}",
+  "esp.offre.des": "From the {offre} plan",
   "esp.offre.titre": "Add {site} to your plan",
   "esp.offre.changer": "Switch site instead",
   "esp.offre.changerSous": "Once every 30 days.",

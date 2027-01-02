@@ -6,6 +6,7 @@
 .av3 { --apt-carte: var(--n-v3-surface, #17171A); --apt-encre: var(--n-v3-encre, #fff); --apt-gris: var(--n-v3-gris, #9a9aa2); --apt-filet: color-mix(in srgb, var(--apt-encre) 13%, transparent); --apt-creux: color-mix(in srgb, var(--apt-encre) 6%, transparent); --apt-r: 12px; --apt-marge: 16px; }
 .apt-liste, .apt-attente { display: grid; gap: 12px; margin: 0 var(--apt-marge) 10px; min-width: 0; }
 .apt-carte { box-sizing: border-box; position: relative; min-width: 0; border: 1px solid var(--apt-filet); border-radius: var(--apt-r); background: var(--apt-carte); overflow: hidden; color: var(--apt-encre); font-family: var(--n-police); content-visibility: auto; contain-intrinsic-size: auto 220px; }
+@media (min-width: 900px) { .apt-carte.apt-colis { content-visibility: visible; } }   /* (1er janv. 2027, banc cases-fixes) à l’ordinateur la carte fait 308 px : tenue à 220 une image, tout sautait de 88 px */
 .apt-tete { display: grid; grid-template-columns: 96px minmax(0, 1fr); gap: 14px; padding: 14px; align-items: start; }
 .apt-photo { position: relative; display: block; width: 96px; height: 96px; border-radius: 8px; overflow: hidden; background: var(--apt-creux); }
 .apt-photo > *, .apt-photo img, .apt-photo .av3-photo-achat { width: 100% !important; height: 100% !important; }

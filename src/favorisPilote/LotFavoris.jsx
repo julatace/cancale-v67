@@ -25,12 +25,16 @@ export async function lireLotFavoris({ base, headers, owner, uid, fetcher = fetc
     return avecSource ? { textes, source: sourceLotFavori(y.i || '') } : textes;
   } catch (_) { return undefined; }
 }
+// (1er janv. 2027) Gardés par compte le temps de la page : changer de compte et revenir ne fait ni disparaître ni sauter la liste.
+const MEMOIRE = new Map();
 export default function LotFavoris({ uid = '', favori = null }) {
-  const [textes, setTextes] = React.useState(null);   // null : on lit · undefined : pas su · liste
-  const [source, setSource] = React.useState('');
+  const cle = String(AUTH.user?.id || '') + ':' + uid, garde = MEMOIRE.get(cle);   // l'appelant monte une liste par compte (`key`)
+  const [textes, setTextes] = React.useState(garde ? garde.textes : null);   // null : on lit · undefined : pas su · liste
+  const [source, setSource] = React.useState(garde ? garde.source : '');
   const ouvert = iaOuverte();
-  React.useEffect(() => { let vivant = true; setTextes(null); if (uid && ouvert) lireLotFavoris({ base: SUPABASE_URL, headers: sbAuth(), owner: AUTH.user?.id, uid, avecSource: true }).then((l) => { if (vivant) { setTextes(l ? l.textes : l); setSource(l ? l.source : ''); } }); return () => { vivant = false; }; }, [uid, ouvert]);
-  if (!ouvert || !uid || textes === null) return null;
+  React.useEffect(() => { let vivant = true; if (uid && ouvert) lireLotFavoris({ base: SUPABASE_URL, headers: sbAuth(), owner: AUTH.user?.id, uid, avecSource: true }).then((l) => { if (l) MEMOIRE.set(cle, l); if (!vivant) return; if (l) { setTextes(l.textes); setSource(l.source); } else setTextes((x) => x || undefined); }); return () => { vivant = false; }; }, [uid, ouvert]);   // eslint-disable-line react-hooks/exhaustive-deps
+  if (!ouvert || !uid) return null;
+  if (textes === null) return <section className="vfm vfl" data-vfl="lecture" aria-busy="true"><p className="vfl-n vfl-attend">{tr('eva.m.lecture')}</p></section>;
   if (textes === undefined) return <section className="vfm vfl" data-vfl="pas-su"><p className="vfl-n">{tr('fpm.lot.pasSu')}</p></section>;
   if (!textes.length) return null;
   // 5.818 (28 déc.) : l'aperçu prend les valeurs de SON favori le plus récent ; une valeur pas sue reste un repère « [pseudo] » (jamais un pseudo ou

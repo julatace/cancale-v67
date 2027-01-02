@@ -186,7 +186,10 @@ const lire = (pg) => pg.evaluate(() => {
         if (W >= 760) dit(L.gaucheNav != null && Math.abs(L.gaucheGuide - L.gaucheNav) <= 2, `${tag} : le guide commence dans la colonne des onglets`, { g: L.gaucheGuide, n: L.gaucheNav });
         dit(!L.versement, `${tag} : jamais « versement » (l'argent est REÇU), même sous « Pourquoi ? »`);
         dit(!L.interdites.length, `${tag} : ni orange ni violet`, L.interdites);
-        dit(!L.touchesContour.length, `${tag} : les touches du guide ont un fond calme, sans contour`, L.touchesContour);
+        // (31 déc., Julien : à l'ordinateur « les mêmes designs que sur l'extension… Et pareil pour les boutons », panneau.css §4) le filet
+        // de 1 px du panneau, jamais d'ombre ni un trait plus épais ; au téléphone, toujours aucun contour (17 déc.).
+        const mauvais = W >= 760 ? L.touchesContour.filter((t) => !/ \| none \| 1px solid /.test(t)) : L.touchesContour;
+        dit(!mauvais.length, `${tag} : les touches du guide — ${W >= 760 ? 'le filet de 1 px du panneau, sans ombre' : 'fond calme, sans contour'}`, mauvais);
         dit(L.pleins <= 1, `${tag} : un seul bouton plein à l'écran`, L.pleins);
         dit(!L.deborde.length, `${tag} : rien ne déborde du guide`, L.deborde);
         dit(!L.doublons.length, `${tag} : aucun ancien bloc URSSAF montré en double`, L.doublons);

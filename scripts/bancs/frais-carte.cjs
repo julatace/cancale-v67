@@ -27,6 +27,9 @@
 //  Un banc ne meurt pas : il rapporte.
 // ════════════════════════════════════════════════════════════════════════════
 'use strict';
+// (1er janv. 2027) L'heure du banc est figée au 14 décembre : « cette année » est presque vide un 1er janvier et des ventes tombaient dans le futur.
+if (!process.env.FAUSSE_HEURE) process.env.FAUSSE_HEURE = '2026-12-14T15:00:00Z';
+require('./_horloge-fausse.cjs');
 process.env.BANC_PORT = process.env.BANC_PORT || String(9300 + Math.floor(Math.random() * 600));
 const path = require('path'), fs = require('fs');
 const NV = require('./nouveau-vendeur.cjs');
@@ -123,7 +126,11 @@ async function routeTxn(pg) {
     const sel = (/[?&]select=([^&]*)/.exec(u) || [])[1] || 'data';
     const tout = txns.map((r) => projette(r, sel));
     const rg = /^(\d+)-(\d+)$/.exec(req.headers()['range'] || '');
-    const de = rg ? +rg[1] : 0, a = rg ? Math.min(+rg[2], tout.length - 1) : tout.length - 1;
+    // (1er janv. 2027) `lireTout` pagine maintenant par `limit` et `offset` dans l'adresse, comme par `Range` : sans eux, chaque page rendait
+    // tout le lot, la lecture ne finissait jamais et la carte disait « pas lu » (le banc, pas l'app).
+    const lim = Number((/[?&]limit=(\d+)/.exec(u) || [])[1]) || 0, off = Number((/[?&]offset=(\d+)/.exec(u) || [])[1]) || 0;
+    const de = rg ? +rg[1] : off, a = Math.min(rg ? +rg[2] : lim ? off + lim - 1 : Infinity, tout.length - 1);
+    if (!rg && de >= tout.length) return route.fulfill({ status: 200, contentType: 'application/json', headers: { ...CORS, 'content-range': `*/${tout.length}` }, body: '[]' });
     if (rg && de >= tout.length && de > 0) return route.fulfill({ status: 416, headers: { 'content-range': `*/${tout.length}`, ...CORS }, body: '' });
     const page = tout.slice(de, a + 1);
     return route.fulfill({ status: 200, contentType: 'application/json', headers: { ...CORS, 'content-range': `${de}-${de + page.length - 1}/${tout.length}` }, body: req.method() === 'HEAD' ? '' : JSON.stringify(page) });
@@ -156,11 +163,12 @@ async function routesCarte(pg, FIX, BAN) {
 
 async function passe(nav, FIX, { W, theme }) {
   const sombre = theme === 'sombre', T = `[${W}px ${theme}]`, nomS = (x) => `frais-carte-${W}-${theme}-${x}`;
-  const o = await NV.ouvrir(nav, { W, sombre, base: { lignes: lignes(), comptes: NV.JEU_COMPTES, ecritures: 0 }, tab: 'stats' });
+  const o = await NV.ouvrir(nav, { W, sombre, base: { lignes: lignes(), comptes: NV.JEU_COMPTES, ecritures: 0 }, tab: 'stats', proprio: true });   // (1er janv. 2027) le propriétaire : Leboncoin n'est nommé qu'à qui il est ouvert (22 déc.)
   const pg = o.pg;
   const BAN = [];
   await routesCarte(pg, FIX, BAN);
   // Le relevé de Ventes, forme réelle, rangé sur cet appareil (l'écran Ventes le publie) ; puis on recharge.
+  // (5 déc., Argent lisible) la carte n'a plus son propre choix de période : elle suit « Semaine · Mois · Année » de Statistiques.
   await pg.evaluate((r) => { try { localStorage.setItem('vrm_stats_ventes', JSON.stringify({ v: 1, l: r, at: Date.now() })); } catch (_) {} }, releve);
   await pg.reload({ waitUntil: 'domcontentloaded' });
   await pg.waitForSelector('.vrm-main', { timeout: 20000 }).catch(() => {});
@@ -186,8 +194,10 @@ async function passe(nav, FIX, { W, theme }) {
     const somme = F.rows.reduce((t, r) => t + (r.eur ? Number(r.eur) : 0), 0);
     dit(Number(F.total) === somme && F.auMoins === '1' && /au moins/.test(F.grand), `${T} F · total = somme des sites connus, « au moins »`, F);
     const lb = F.rows.find((r) => r.site === 'Leboncoin') || {};
-    dit(lb.etat === 'inconnu' && lb.eur === '' && lb.raison === 'optionsPasLues' && lb.val.trim() === '—', `${T} F · Leboncoin, rien de noté : « — » et la raison, jamais 0`, lb);
-    dit(F.rows.length >= 3 && F.rows.every((r) => r.eur !== '' || !/\d/.test(r.val)), `${T} F · un site aux frais inconnus n’écrit jamais un nombre`, F.rows);
+// (22 et 24 déc.) Leboncoin n'est nommé sur aucune rangée (`fondreCachees`, src/plateformesVisibles.js) ; ses frais jamais notés ne deviennent
+    // pas un 0 : le total reste « au moins », sans rangée qui dirait un nombre.
+    dit(!lb.site && !F.rows.some((r) => r.site === 'autres' && /\d/.test(r.val)) && F.auMoins === '1', `${T} F · Leboncoin fermé : pas nommé, aucun nombre à sa place, total « au moins »`, F.rows);
+    dit(F.rows.length >= 2 && F.rows.every((r) => r.eur !== '' || !/\d/.test(r.val)), `${T} F · un site aux frais inconnus n’écrit jamais un nombre`, F.rows);
     await pg.locator('[data-frais-annee]').first().scrollIntoViewIfNeeded().catch(() => {});
     await capture(pg, nomS('frais'), await pg.$('[data-frais-annee]'));
   }
@@ -217,9 +227,9 @@ async function passe(nav, FIX, { W, theme }) {
     let cdp = null;
     if (process.env.PROFIL) { cdp = await pg.context().newCDPSession(pg); await cdp.send('Profiler.enable'); await cdp.send('Profiler.setSamplingInterval', { interval: 500 }); await cdp.send('Profiler.start'); }
     const mesure = await pg.evaluate(() => new Promise((ok) => {
-      const s = document.querySelector('[data-carte-ventes]'), b = document.querySelector('[data-cv-periode="tout"]');
+      const s = document.querySelector('[data-carte-ventes]'), b = [...document.querySelectorAll('[data-sv-choix="annee"]')].find((x) => x.getClientRects().length);   // « Semaine · Mois · Année » de l'écran
       if (!s || !b) return ok({ ok: false, ms: -1 });
-      const fini = () => +s.getAttribute('data-cv-n') >= 1900 && document.querySelectorAll('[data-cv-bulle]').length >= 8;
+      const fini = () => +s.getAttribute('data-cv-n') >= 1000 && document.querySelectorAll('[data-cv-bulle]').length >= 8;
       const t0 = performance.now();
       const mo = new MutationObserver(() => { if (fini()) { mo.disconnect(); clearTimeout(t); ok({ ok: true, ms: Math.round(performance.now() - t0) }); } });
       mo.observe(s, { subtree: true, childList: true, attributes: true });
@@ -239,8 +249,7 @@ async function passe(nav, FIX, { W, theme }) {
       console.log('  profil (ms propres) :', [...soi.entries()].sort((a, b) => b[1] - a[1]).slice(0, 15).map(([k, v]) => `${Math.round(v / 1000)} ${k}`).join(' | '));
     }
     const nTout = await pg.evaluate(() => +document.querySelector('[data-carte-ventes]').getAttribute('data-cv-n'));
-    dit(toutOk && ms2 < 1000, `${T} C · « Tout » : ${nTout} ventes agrégées et reposées en ${ms2} ms (< 1 000)`, ms2);
-    await pg.locator('[data-cv-periode="12m"]').first().click().catch(() => {});
+    dit(toutOk && ms2 < 1000, `${T} C · l’année : ${nTout} ventes agrégées et reposées en ${ms2} ms (< 1 000)`, ms2);
     await pg.waitForTimeout(400);
     await pg.waitForSelector('[data-cv-fond="pret"]', { timeout: 15000 }).catch(() => {});
     const C = await pg.evaluate(() => {

@@ -34,6 +34,7 @@ import { useFileAussi } from './fileAussiApp.js';
 import { filtrerVisibles } from '../plateformesVisibles.js';
 import { estPropose, parmiProposes } from '../plateformesOuvertesApp.js';   // (27 déc., Julien) seuls les sites proposés
 import { bleamDe } from '../reglagesAutoLigne.js';
+import { phraseRefusFile } from '../filigranePhrase.js';   // (1er janv. 2027) un envoi arrêté par le filigrane se dit
 import { FA_SITES, FA_SITES_AUSSI, faCle } from './fileAussi.js';
 import { resumePublication } from '../atelier/publier.js';   // (14 déc., publier-article) l'état d'une publication lancée, d'un mot
 import { partir, issueTache, NOM_SITE_VOYAGE } from '../natif/voyage.js';   // (3 déc., animations-voyage) l'article voyage vers le site, PROUVÉ seulement
@@ -1818,7 +1819,7 @@ function Article({ M, f, vignette, etat, onFermer, maj, aConfirmerVinted = false
           for (const s of sitesV) voys.current[s] = v;
           const r = await FA.mettre(d);
           if (r && r.ok) dire(tr('fa.enFile', { n: String(d.length) }));
-          else if (v) for (const s of sitesV) { v.retour(s, tr('fa.pasEcrit'), gesteFa(tr('voy.act.reessayer'))); delete voys.current[s]; }
+          else if (v) for (const s of sitesV) { v.retour(s, phraseRefusFile(r, tr('fa.pasEcrit')), gesteFa(tr('voy.act.reessayer'))); delete voys.current[s]; }
           return r; }} onFermer={() => setAussi(false)}/></React.Suspense> : null}
       {ebayConf ? <><Groupe titre={tr('ea.ebay.confTitre')} attrs={{ 'data-ea-ebay-conf': '' }}>
         <Rangee icone={<Glyphe nom="send" taille={22}/>} titre={ebayEnvoi ? tr('ea.ebay.envoi') : tr('ea.ebay.confirmer', { prix: eur(f.prix) })} fin={ebayEnvoi ? null : 'chevron'} onClick={ebayEnvoi ? undefined : envoyerEbay} attrs={{ 'data-ea-ebay-confirmer': String(f.prix) }}/>

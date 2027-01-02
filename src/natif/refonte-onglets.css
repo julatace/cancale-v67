@@ -470,7 +470,7 @@
     /* (27 déc., banc reperes-fixes `garage`) la hauteur de la rangée REMPLIE (« En ligne » et « À ranger », ou les tailles), tenue dès le
        premier dessin : elle passait de 151 à 216 puis 257 px pendant la lecture, et poussait toute la page. */
     .v4st .ro-ts { min-height: 257px; }
-    .v4st .ro-ts-art { width: 148px; } .v4st .ro-ts-meu { width: 200px; }   /* (v20-stock) 272 : le nombre de places de chaque meuble tombait hors de l'écran */ .v4st .ro-ts-tai { width: auto; min-width: 236px; }
+    .v4st .ro-ts-art { width: 148px; } .v4st .ro-ts-meu { width: 200px; }   /* (v20-stock) 272 : le nombre de places de chaque meuble tombait hors de l'écran */ .v4st .ro-ts-tai { width: auto; min-width: 236px; } .v4st .ro-ts-place { width: 236px; }
     /* (1er janv.) Une tuile seule (ni meuble, ni taille) : toute la largeur. Avant : deux cases
        empilées dans un tiers de l'écran, du vide à droite. La hauteur reste tenue tant que la lecture n'est pas finie. */
     .v4st .ro-ts > .ro-ts-art:only-child { flex: 1 1 100%; width: auto; }
@@ -482,6 +482,7 @@
     @media (pointer: coarse) { .v4st .ro-ts-tai .ro-cols { grid-template-columns: repeat(var(--ro-n), 44px); gap: 0; } }
     .v4st .ro-ts-art { display: flex; flex-direction: column; } .v4st .ro-ts-art .ro-legende { margin: auto -14px -12px; border-top: 1px solid var(--rg-trait); }
     .v4st .ro-ts-art .ro-leg { grid-template-columns: minmax(0, 1fr) !important; gap: 0 !important; padding: 12px 14px !important; border-radius: 0 0 10px 10px !important; } .v4st .ro-ts-art .ro-leg > i { display: none; }
+    .v4st .ro-ts-art .ro-leg[data-v4-case="paires"] { min-height: 80px !important; align-content: start !important; }   /* (1er janv. 2027) la hauteur de « À ranger » : la même case, avant et après la lecture */
     .v4st .ro-ts-art .ro-leg > span { font: 500 14px/20px var(--n-police); } .v4st .ro-ts-art .ro-leg > b { font: 650 28px/36px var(--n-police); letter-spacing: -.025em; } .v4st button.ro-leg { min-height: 44px !important; }
     .v4st .ro-barres { max-height: 132px; overflow-y: auto; } .v4st .ro-barre { min-height: 44px !important; }
     .v4st .ro-cols { height: 160px; }
@@ -522,6 +523,10 @@
 
     /* E-mails : le titre entier sur deux lignes ; le code et le geste sous lui, jamais à sa place */
     .vrm-main[data-ecran="emails"] .n-mail-boite[data-mail-v4] .n-mail-sujet { white-space: normal !important; display: -webkit-box !important; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden !important; overflow-wrap: anywhere; font: 500 15px/20px var(--n-police) !important; }
+    .vrm-main[data-ecran="emails"] .n-mail-boite[data-mail-v4] .n-mail-item[data-pas-lu] .n-mail-sujet { font-weight: 650 !important; }   /* (1er janv., v25) non lu = le titre en gras (22 déc.) : la ligne au-dessus l'effaçait, rien ne distinguait plus un non-lu */
+    .vrm-main[data-ecran="emails"] .n-mail-boite[data-mail-v4] .n-mail-pile { align-items: stretch !important; }   /* une pile : sa tête et ses lignes au même bord que les autres rangées */
+    .vrm-main[data-ecran="emails"] .n-mail-boite[data-mail-v4] .n-mail-pile-avatar { flex: none !important; width: 44px !important; height: 44px !important; }
+    .vrm-main[data-ecran="emails"] .n-mail-boite[data-mail-v4] .n-mail-pile-liste { margin: 0 -14px !important; padding: 0 !important; background: transparent !important; border-top: 1px solid var(--rg-bord) !important; }
     .vrm-main[data-ecran="emails"] .n-mail-boite[data-mail-v4] .n-mail-v4-2 { white-space: normal !important; font: 400 13px/18px var(--n-police) !important; }
     .vrm-main[data-ecran="emails"] .n-mail-boite[data-mail-v4] .n-mail-item:has(> .n-mail-code) { flex-wrap: wrap !important; }
     .vrm-main[data-ecran="emails"] .n-mail-boite[data-mail-v4] .n-mail-item[data-vrm-d120] > .n-mail-ligne { flex: 1 0 100% !important; }

@@ -51,7 +51,7 @@
 
 /* L'article, à droite : sa photo (par identité), sinon le glyphe « image » sur un carré neutre ; son N° gravé dessous. */
 [data-fils-tous] .vrm-kr .vrm-kr-art { flex: none; align-self: center; position: relative; width: var(--kr-art); height: var(--kr-art); padding-bottom: 0; }
-[data-fils-tous] .vrm-kr .vrm-kr-art-ph { width: var(--kr-art); height: var(--kr-art); display: grid; place-items: center; overflow: hidden; border-radius: 10px;
+[data-fils-tous] .vrm-kr .vrm-kr-art-ph { width: var(--kr-art); height: var(--kr-art); display: grid; grid-template: minmax(0, 1fr) / minmax(0, 1fr); place-items: center; overflow: hidden; border-radius: 10px;
   background: var(--n-carte-2, rgb(118 118 128 / .08)); box-shadow: inset 0 0 0 1px var(--n-bord); color: var(--n-encre-3, var(--n-encre-2)); }
 [data-fils-tous] .vrm-kr .vrm-kr-art-ph img { width: 100%; height: 100%; object-fit: cover; display: block; border-radius: 10px; }
 [data-fils-tous] .vrm-kr .vrm-kr-art-ph .vrm-mb-repli { width: 20px; height: 20px; opacity: .7; }

@@ -21,6 +21,7 @@ export default {
   "rart.base": "La base de VRM no respondió: no se guardó nada",
   "rart.pourquoi": "Guardadas para ESTE anuncio (su número), en tu cuenta. La respuesta automática las usa primero, palabra por palabra; si el comprador pregunta otra cosa, la conversación queda para ti. El panel de la extensión te las propone en la conversación de este artículo.",
   "lotg.titre": "Lotes para proponer",
+  "lotg.aime": {"one": "Le gusta {n} artículo", "other": "Le gustan {n} artículos"},
   "lotg.n": { one: "{n} artículo", other: "{n} artículos" },
   "lotg.suite": { one: "y {n} artículo más", other: "y {n} artículos más" },
   "lotg.sous": "{n} artículos · {prix} en lugar de {somme}",

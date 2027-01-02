@@ -28,6 +28,7 @@
 // Le N° n'est dit que s'il vient de l'identité (Vestiaire : `num` de `ventesVcDe`) ; eBay et
 // Leboncoin : pas de N° (un SKU d'avant la remise à zéro désigne l'ancienne paire) — un blanc.
 
+import { prixLigneEbay } from '../../src/ebay/prixLigne.js';
 export const MEMO_VENTES_SITES = 'vrm_ventes_sites_vues';
 export const FRAICHEUR_MS = 72 * 3600 * 1000;
 const MAX_VUS = 5000;
@@ -57,7 +58,7 @@ export function ventesDesSites({ lbc, ebay, vestiaire }, R) {
     out.ebay = ebay.filter((o) => o && ID.test(txt(o.orderId))).map((o) => {
       const e = R.etatCommandeEbay(o);
       const li = (Array.isArray(o.lineItems) ? o.lineItems : [])[0] || {};
-      const c = o.lineItems && o.lineItems.length === 1 ? (li.lineItemCost || {}) : {};
+      const c = o.lineItems && o.lineItems.length === 1 ? (prixLigneEbay(li, o) || {}) : {};
       const eur = String(c.currency || '').toUpperCase() === 'EUR' ? Number(c.value) : NaN;
       return { site: 'ebay', id: txt(o.orderId), compte: txt(o._compte) || 'principal', titre: txt(li.title), eur: Number.isFinite(eur) && eur > 0 ? eur : null,
         t: datee(o.creationDate), engagee: !['cancelled', 'refunded', 'payment'].includes(e.kind), tag: `vendu-ebay-${txt(o.orderId)}`, num: '' };

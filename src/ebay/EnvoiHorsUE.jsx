@@ -64,4 +64,20 @@ export function LigneEnvoiEbay({ d, envoi: e0, commande = null }) {
     </div>
   );
 }
+// (1er janv. 2027) Tout ce que la commande LUE dit du colis avant de le poster, une ligne par fait ; rien à dire ⇒ rien.
+export function AvantDePosterEbay({ colis }) {
+  const x = colis || {};
+  const envoi = x.envoi === undefined ? envoiHorsUE(x.destination, x.commande) : x.envoi;
+  const rl = x.relais && x.relais.relais === true ? x.relais : null;
+  if (!envoi && !rl && !x.etiquette && !x.authentification) return null;
+  const S = { fontSize: 12, color: 'var(--n-encre)', marginTop: 4, lineHeight: 1.45 };
+  return (
+    <div data-colis-ebay-avant="">
+      <LigneEnvoiEbay d={x.destination} envoi={envoi || null} commande={x.commande || null}/>
+      {rl ? <div data-colis-ebay-relais={rl.service || ''} style={S}>{tr('ebl.relais', { service: rl.service || '' })}</div> : null}
+      {x.etiquette ? <div data-colis-ebay-etiquette={x.etiquette} style={S}>{tr('ebl.etiquette.ebay')}</div> : null}
+      {x.authentification ? <div data-colis-ebay-auth="" style={S}>{tr('ebl.auth')}</div> : null}
+    </div>
+  );
+}
 export default LigneEnvoiEbay;

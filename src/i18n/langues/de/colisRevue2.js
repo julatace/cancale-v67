@@ -30,12 +30,13 @@ export default {
   "crv2.recap.sitePasLu": "{site}-Verkäufe vorerst nicht gelesen",
   "crv2.eb.nePas.titre1": "Verschicke dieses eBay-Paket nicht",
   "crv2.eb.nePas.titreN": "Verschicke diese {n} eBay-Pakete nicht",
-  "crv2.eb.nePas.geste": {
-    "one": "Der Käufer hat die Stornierung beantragt: antworte in eBay → Zu erledigen. Behalte das Paket bis dahin.",
-    "other": "Die Käufer haben die Stornierung beantragt: antworte in eBay → Zu erledigen. Behalte die Pakete bis dahin."
+  "ebAnn.titre": {
+    "one": "{n} Stornierung angefragt · vor dem Versand antworten",
+    "other": "{n} Stornierungen angefragt · vor dem Versand antworten"
   },
+  "ebAnn.garde": "Paket behalten",
+  "ebAnn.repondre": "Antworten",
   "crv2.eb.commande": "Bestellung {id}",
-  "crv2.eb.ouvrirATraiter": "eBay öffnen → Zu erledigen",
   "crv2.eb.aVerif.titre1": "Eine eBay-Bestellung vor dem Versand prüfen",
   "crv2.eb.aVerif.titreN": "{n} eBay-Bestellungen vor dem Versand prüfen",
   "crv2.eb.aVerif.phrase": "Weder storniert noch verschickt: sieh sie in eBay an, bevor du entscheidest.",

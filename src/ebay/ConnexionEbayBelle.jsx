@@ -55,7 +55,7 @@ function Ic({ nom, taille = 20 }) {
   const t = TRACES[nom]; if (!t) return null;
   return <svg className="ecx-ic" width={taille} height={taille} viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" dangerouslySetInnerHTML={{ __html: t }}/>;
 }
-const ICONES_ETAPE = { annonces: 'liste', numeros: 'lien', politiques: 'doc', automatismes: 'reglage', fini: 'coche' };
+const ICONES_ETAPE = { annonces: 'liste', vinted: 'liste', numeros: 'lien', politiques: 'doc', automatismes: 'reglage', fini: 'coche' };
 
 // Une rangée « ce que VRM pourra / ne fera jamais » : une tuile d'icône, une phrase courte. `barre` : l'icône est barrée.
 function RangeePromesse({ icone, texte, barre = false, i = 0, attrs = null }) {

@@ -745,12 +745,6 @@ export default function EcranADistance({ comptesVinted, ecarte = () => false, on
     .map((r, i) => ({ r, i })).sort((a, b) => (ORDRE_STATUT[a.r.statut] - ORDRE_STATUT[b.r.statut]) || (a.i - b.i)).map((x) => x.r);
   useGlisse('[data-adist-groupe="comptes"]', visibles.map((r) => r.cle).join('|'));
   const [toastAjout, setToastAjout] = React.useState(null);
-  const ajouterCompteIci = async (saisie) => {
-    const r = await gestesAjout.ajouter(saisie);
-    setToastAjout({ id: Date.now(), message: tr(r === 'ok' ? 'aj.ajoute' : r === 'rien' ? 'aj.deja' : 'aj.base') });
-    if (r === 'ok') setSegComptes('tous');
-    return r;
-  };
   const retirerCompteIci = async (c) => {
     setAConnecter(null);
     const ent = (Array.isArray(ajoutes) ? ajoutes : []).find((e) => (e.id != null ? `${e.site}:id:${e.id}` : `${e.site}:p:${String(e.pseudo).toLowerCase()}`) === c.cle);
@@ -864,7 +858,7 @@ export default function EcranADistance({ comptesVinted, ecarte = () => false, on
       </Groupe> : null}
       {autresS.length ? <Groupe titre={tr('v4.comptes.autres')} attrs={{ 'data-v4-comptes': 'autres' }}>{autresS.map(ligneCompteV4)}</Groupe> : null}
       {/* (20 déc., premiers-pas-sites) Les sites que VRM gère et où aucun compte n'est vu — seulement quand TOUT est lu (pas su ⇒ rien). */}
-      {toutLu ? <React.Suspense fallback={null}><GroupeSitesAAjouter onOuvrir={setSiteBrancher}
+      {toutLu ? <React.Suspense fallback={null}><GroupeSitesAAjouter onOuvrir={setSiteBrancher} premiers={!toutes.length}
         sites={parmiProposes(sitesAAjouter(Object.fromEntries(['vinted', 'leboncoin', 'vestiaire', 'ebay'].map((x) => [x, toutes.filter((r) => r.site === x).length])), (lirePlateformes(load(CLE_PLATEFORMES, null)) || {}).sites || null))}/></React.Suspense> : null}
       {siteBrancher ? <React.Suspense fallback={null}><FeuilleBrancherSite site={siteBrancher} onFermer={() => setSiteBrancher(null)}
         onEbay={() => { try { window.dispatchEvent(new CustomEvent('vrm:aller', { detail: LIEN_RELIER_EBAY })); } catch (_) {} }}
@@ -892,7 +886,7 @@ export default function EcranADistance({ comptesVinted, ecarte = () => false, on
       {comptesV4 ? <NoteVentesVieilles lieu="comptes"/> : null}
       {/* (23 déc., ext. 5.779 `bilansemaine`) « Cette semaine : N republications, M messages aux favoris, V ventes, dont X après… » :
           les lignes `vrm_semaine_{uid}` de l'extension, additionnées pour les comptes SÉLECTIONNÉS (src/semaine/BilanSemaine.jsx). */}
-      {comptesV4 && Array.isArray(comptesVinted) ? <React.Suspense fallback={null}><BilanSemaine lireTout={lireTout} Icon={Icon} useSignal={useSignal}
+      {comptesV4 && Array.isArray(comptesVinted) && comptesVinted.length ? <React.Suspense fallback={null}><BilanSemaine lireTout={lireTout} Icon={Icon} useSignal={useSignal}
         comptes={comptesVinted.filter((a) => a && a.vinted_user_id != null && !ecarte(String(a.vinted_user_id))).map((a) => String(a.vinted_user_id))}/></React.Suspense> : null}
       {restreint ? <Groupe titre={tr('adist.groupe.comptes')} attrs={{ 'data-adist-groupe': 'comptes-agir' }}>
         {comptesVinted === undefined ? <Attente forme="rangees" n={2}/>
@@ -1002,7 +996,8 @@ export default function EcranADistance({ comptesVinted, ecarte = () => false, on
         {aAnnuler ? <Groupe><Rangee titre={phraseEtat(aAnnuler, ordis, maintenant).texte} lignes={2}/></Groupe> : null}
       </Feuille>
       <FeuilleCompteMail compte={compteMail} comptesVinted={Array.isArray(comptesVinted) ? comptesVinted : []} emails={mails.emails} onFermer={() => setCompteMail(null)} onChoix={choixMail}/>
-      <FeuilleAjout ouverte={ajoutOuvert} onFermer={() => setAjoutOuvert(false)} onAjouter={ajouterCompteIci}/>
+      <FeuilleAjout ouverte={ajoutOuvert} onFermer={() => setAjoutOuvert(false)} onExtension={() => { if (onNav) onNav('extension'); }}
+        onEbay={() => { try { window.dispatchEvent(new CustomEvent('vrm:aller', { detail: LIEN_RELIER_EBAY })); } catch (_) {} }}/>
       <FeuilleConnecter compte={aConnecter} propositions={propositionsCompte(aConnecter, toutes)} horsOffre={aConnecter ? horsOffreDe(aConnecter) : false}
         onFermer={() => setAConnecter(null)} onRetirer={retirerCompteIci} onConfirmer={confirmerCompteIci}/>
       {toastAjout ? <Toast key={toastAjout.id} message={toastAjout.message} duree={toastAjout.annuler ? 6000 : 2500} onAnnuler={toastAjout.annuler || undefined} onFin={() => setToastAjout(null)}/> : null}

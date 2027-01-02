@@ -15,6 +15,7 @@ import { tr } from '../i18n/index.js';
 import { useLangue } from '../i18n/react.js';
 import { RangeeVerrou } from '../abonnement/ProposerOffre.jsx';
 import { siteFermeIci, fonctionFermeeIci } from '../abonnement/plateformeOffre.js';
+import { phraseSiteHors } from '../abonnement/phraseSiteHors.js';
 import { Page, Groupe, Rangee, Attente, Progression, Actions, Pourquoi, BoutonIcone, Glyphe, LogoSite } from '../natif/index.js';
 import { Icon, load, save, useStateCle, useEstProprietaire, AUTH, ouvrirEmailsRelier } from '../App.jsx';
 import { LIEN_RELIER_EBAY } from '../liensEcrans.js';
@@ -102,6 +103,8 @@ export function EcranPremiersPas({ comptesVinted, ecarte }) {
     const maintenant = !etat.fini && cour && cour.cle === x.cle;
     // (1er janv. 2027) Un site ou un outil d'achat hors de SON offre : la rangée le dit et ouvre l'offre qui l'a (le serveur refuserait).
     const horsOffre = fait ? null : SITES.has(x.cle) && x.cle !== 'vinted' && siteFermeIci(x.cle) ? 'sites' : x.cle === 'kops' && fonctionFermeeIci('kops') ? 'kops' : null;
+    // (2 janv., v25) eBay au choix de son offre : la phrase vraie (src/abonnement/phraseSiteHors.js), jamais « Elite » seul au bout de la rangée.
+    if (horsOffre === 'sites') return <RangeeVerrou key={x.cle} raison="sites" titre={tr('pp.t.' + x.cle)} sousTitre={phraseSiteHors(x.cle)} valeur={null} attrs={{ 'data-pp-etape': x.cle, 'data-pp-etat': 'offre' }}/>;
     if (horsOffre) return <RangeeVerrou key={x.cle} raison={horsOffre} titre={tr('pp.t.' + x.cle)} attrs={{ 'data-pp-etape': x.cle, 'data-pp-etat': 'offre' }}/>;
     return (
       <Rangee key={x.cle} icone={iconeEtape(x.cle)} titre={tr('pp.t.' + x.cle)} sousTitre={maintenant ? tr('pp.maintenant') : phrase(x)}

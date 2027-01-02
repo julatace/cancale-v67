@@ -9,6 +9,7 @@
 //  Rien ne part d'ici : l'app écrit SON geste (comparer-et-échanger), l'extension publie quand CE compte est ouvert.
 // ══════════════════════════════════════════════════════════════════════════════════════════════════════════════════
 import React from 'react';
+import { phraseRefusFile } from '../filigranePhrase.js';   // (1er janv. 2027) un envoi arrêté par le filigrane se dit
 import { Feuille, Glyphe, Bouton, CompteV4 } from '../natif/index.js';
 import { tr, localeCourante, langueCourante } from '../i18n/index.js';
 import { useFileAussi, gesteFileAussi, mettreEnFileAussi } from './fileAussiApp.js';
@@ -115,7 +116,7 @@ export default function Publications({ M, ouverte, onFermer }) {
 
   const tout = [...lignes, ...libres];
   const choisies = sel ? tout.filter((x) => sel.has(x.cle)) : [];
-  const finir = (r, n) => { setDit(r && r.ok ? (r.refuses ? tr('pubf.faitN', { n: r.n, r: r.refuses }) : tr('pubf.fait', { n: r.n || n })) : tr(KO[r && r.raison] || 'pubf.rate')); if (r && r.ok) { setSel(null); } };
+  const finir = (r, n) => { setDit(r && r.raison === 'filigrane' ? phraseRefusFile(r, '') : r && r.ok ? (r.refuses ? tr('pubf.faitN', { n: r.n, r: r.refuses }) : tr('pubf.fait', { n: r.n || n })) : tr(KO[r && r.raison] || 'pubf.rate')); if (r && r.ok) { setSel(null); } };
   const geste = async (l, quoi, p = {}) => {
     if (occupe || !l.length) return;
     if (quoi === 'heure' && !(Number(p.a) > Date.now() + 60000 && Number(p.a) < Date.now() + 7 * 86400000)) { setDit(tr('pubf.heureKo')); return; }

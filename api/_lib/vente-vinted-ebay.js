@@ -21,6 +21,7 @@ import { cleNum } from './numerotation.js';
 import { classifyOrderStatus } from './ventes-regle.js';
 import { numeroAnnonceEbay } from './double-vente.js';
 import { unSeulArticle, racineRepublication } from './famille-republication.js';
+import { identiteParLien, liensDesBrouillons, Q_BROUILLONS_EBAY } from '../../src/ebay/liensEbayVinted.js';   // (1er janv. 2027) un article SANS N°
 
 export const FENETRE_VENTES_MS = 4 * 24 * 3600000;    // les ventes dont l'état a bougé depuis 4 jours (le passage est horaire)
 export const VENTES_MAX = 300;
@@ -38,25 +39,28 @@ export function venteProuvee(v) {
 
 // Le plan. `annonces` : [{ itemId, sku, depuis, title, photo, variantes, compte }] ; rend { items, pasSurs } au format de
 // `vrm_retirer_partout` ({ site:'ebay', id, compte, num, venduSur:'Vinted', titre, photo, venteLe, raison? }).
-export function planVentesVinted({ ventes, annonces, fiches, mk, liensEbay }) {
+export function planVentesVinted({ ventes, annonces, fiches, mk, liensEbay, brouillons = [] }) {
   const F = fiches && typeof fiches === 'object' ? fiches : {};
-  const items = [], pasSurs = [], parNum = new Map(), porteurs = new Map();
+  const items = [], pasSurs = [], numerotees = new Set(), parNum = new Map(), porteurs = new Map();
   for (const a of annonces || []) {
     if (!a || !ID_EBAY.test(String(a.itemId || ''))) continue;
     const variantes = Array.isArray(a.variantes) && a.variantes.length ? a.variantes : null;
     for (const x of variantes || [a]) {
       const n = numeroAnnonceEbay(variantes ? { itemId: a.itemId, sku: x && x.sku, depuis: a.depuis } : a, mk, F, variantes ? null : liensEbay);
-      if (n) { if (!parNum.has(n)) parNum.set(n, []); parNum.get(n).push({ a, variante: !!variantes }); }
+      if (n) { numerotees.add(String(a.itemId)); if (!parNum.has(n)) parNum.set(n, []); parNum.get(n).push({ a, variante: !!variantes }); }
     }
   }
-  if (!parNum.size) return { items, pasSurs };
+  // (1er janv. 2027, v25-deux-sens) SANS N° : l'annonce Vinted vendue et l'annonce eBay sont reliées par leurs identifiants (publiée de l'un
+  // à l'autre par VRM). Deux annonces eBay pour une annonce Vinted ⇒ `ebayDe` en rend deux ⇒ « à vérifier ».
+  const lien = identiteParLien(liensEbay, { brouillons, fiches: F });
+  const parLien = (v) => lien.ebayDe(v.it).map((id) => (annonces || []).find((a) => a && String(a.itemId) === id)).filter((a) => a && !numerotees.has(String(a.itemId))).map((a) => ({ a, variante: !!(Array.isArray(a.variantes) && a.variantes.length) }));
   for (const [id, f] of Object.entries(F)) { const n = f && f.numero != null ? cleNum(f.numero) : ''; if (n && parNum.has(n)) { if (!porteurs.has(n)) porteurs.set(n, []); porteurs.get(n).push(id); } }
   const vus = new Set();
   for (const v of ventes || []) {
     const n = F[v.it] && F[v.it].numero != null ? cleNum(F[v.it].numero) : '';
-    const hits = n ? parNum.get(n) || [] : [];
+    const parN = n ? parNum.get(n) : null, hits = parN || parLien(v), sans = !parN;
     if (!hits.length) continue;
-    const ids = porteurs.get(n) || [];
+    const ids = sans ? [v.it] : porteurs.get(n) || [];
     // Une annonce née de l'annonce VENDUE (republiée après) : l'article est peut-être revenu.
     const revenu = ids.some((id) => { if (id === v.it) return false; let p = id; for (let k = 0; k < 40 && F[p]; k++) { const q = String(F[p].recreeDe || F[p].repriseDe || ''); if (!q) return false; if (q === v.it) return true; p = q; } return false; });
     for (const { a, variante } of hits) {
@@ -64,7 +68,7 @@ export function planVentesVinted({ ventes, annonces, fiches, mk, liensEbay }) {
       if (Number.isFinite(debut) && v.at != null && debut > v.at) continue;   // mise en ligne APRÈS cette vente : ce n'est pas la même mise en vente
       const raison = !unSeulArticle(ids, F) || !racineRepublication(v.it, F) ? 'numero-double' : revenu ? 'remis-en-vente' : hits.length > 1 ? 'plusieurs-annonces'
         : variante ? 'variante' : v.at == null || !Number.isFinite(debut) ? 'date-pas-sue' : '';
-      const e = { site: 'ebay', id: String(a.itemId), compte: String(a.compte || 'principal'), num: n, venduSur: 'Vinted', titre: String(a.title || '').slice(0, 140), photo: a.photo || null,
+      const e = { site: 'ebay', id: String(a.itemId), compte: String(a.compte || 'principal'), num: sans ? '' : n, ...(sans ? { parLien: v.it } : {}), venduSur: 'Vinted', titre: String(a.title || '').slice(0, 140), photo: a.photo || null,
         ...(v.at != null ? { venteLe: new Date(v.at).toISOString() } : {}), tx: v.tx, ...(raison ? { raison } : {}) };
       if (vus.has(e.id)) continue;
       vus.add(e.id);
@@ -92,14 +96,15 @@ export async function lireVentesVinted(owner, { lireProjection, mk, vues = {}, m
   if (!Array.isArray(T)) return undefined;
   const ventes = T.map((v) => { const p = venteProuvee(v); return p ? { ...p, maj: Date.parse(v.maj || '') || 0 } : null; }).filter((v) => v && !(Number(vues[v.tx]) > 0));
   if (!ventes.length) return { plan: null, tx: [], depuisMs: 0 };
-  const [M, L] = await Promise.all([
+  const [M, L, B] = await Promise.all([
     lireProjection(owner, 'app_data?id=eq.main&select=fiches:data->vinted_annonce_numeros,liens:data->vrm_ebay_liens'),
     lireProjection(owner, 'app_data?id=like.ebay_listings*&select=id,items:data->items'),
+    lireProjection(owner, 'app_data?' + Q_BROUILLONS_EBAY),
   ]);
-  if (!Array.isArray(M) || !Array.isArray(L)) return undefined;
+  if (!Array.isArray(M) || !Array.isArray(L) || !Array.isArray(B)) return undefined;
   const fiches = M[0] && M[0].fiches && typeof M[0].fiches === 'object' ? M[0].fiches : null;
   if (!fiches) return undefined;                                       // sans fiches, aucun N° n'est sûr
   const annonces = L.flatMap((l) => { const s = /^ebay_listings(?:_([a-z0-9]+))?$/.exec(String((l && l.id) || '')); return s && Array.isArray(l.items) ? l.items.map((a) => ({ ...a, compte: s[1] || 'principal' })) : []; });
-  const plan = planVentesVinted({ ventes, annonces, fiches, mk, liensEbay: (M[0] && M[0].liens) || {} });
+  const plan = planVentesVinted({ ventes, annonces, fiches, mk, liensEbay: (M[0] && M[0].liens) || {}, brouillons: liensDesBrouillons(B) });
   return { plan, tx: ventes.map((v) => v.tx), depuisMs: Math.max(0, ...ventes.map((v) => v.maj)) };
 }

@@ -2,6 +2,9 @@
 export default {
   "conf.retirer": "Mich entfernen",
   "conf.oui": "Ja, weiter",
+  "cr.place.1": "1. Platz, Goldmedaille",
+  "cr.place.2": "2. Platz, Silbermedaille",
+  "cr.place.3": "3. Platz, Bronzemedaille",
   "cr.toi": "Du",
   "cr.taPlace": "Du bist {rang} von {n}",
   "cr.pasEncore": "Noch nicht platziert",

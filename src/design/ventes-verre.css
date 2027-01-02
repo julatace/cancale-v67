@@ -333,7 +333,9 @@
      (`.n-tt-ordi`) : il lui faut toute la largeur. Les deux colonnes le serraient dans la colonne de droite (≈ 60 %) : colonne
      Article sortie du cadre, prix rognés, moitié gauche vide sous les codes dès qu'on défile (le design le garde TOUJOURS ouvert).
      Avec le tableau, pas de grille : les codes « À retirer » passent au-dessus, pleine largeur (banc largeur-ordi). */
-  :root:root:root:root:root:root:root:root body .vrm-tache[data-tache="achats"]:not(:has(.n-tt-ordi)) { display: grid !important; grid-template-columns: minmax(360px, 440px) minmax(0, 1fr) !important; column-gap: 20px !important; row-gap: 0 !important; align-items: start !important; }
+  /* (1er janv. 2027, banc cases-fixes) Plus de grille quand le tableau ou l'écran v3 est là : tout y prend déjà toute la largeur, et le passage bloc → grille → bloc
+     pendant la lecture faisait redessiner « Comptes » (deux sauts mesurés). */
+  :root:root:root:root:root:root:root:root body .vrm-tache[data-tache="achats"]:not(:has(.n-tt-ordi, .av3, [data-achats-v3], [data-fsc-attente])) { display: grid !important; grid-template-columns: minmax(360px, 440px) minmax(0, 1fr) !important; column-gap: 20px !important; row-gap: 0 !important; align-items: start !important; }
   :root:root:root:root:root:root:root:root body .vrm-tache[data-tache="achats"] > * { grid-column: 1 / -1 !important; min-width: 0 !important; }
   :root:root:root:root:root:root:root:root body .vrm-tache[data-tache="achats"] > .vrm-achats-retirer-repli[data-retirer-repli="ouvert"] { grid-column: 1 !important; grid-row: 4 / 40 !important; }
   :root:root:root:root:root:root:root:root body .vrm-tache[data-tache="achats"][data-vrm-d52]:not(._) > .vrm-achats-retirer-repli ~ * { grid-column: 2 !important; }

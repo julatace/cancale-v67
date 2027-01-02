@@ -3,11 +3,15 @@
 // La bande additionne LES RANGÉES MONTRÉES (la période filtre aussi la liste) : on peut vérifier chaque nombre en la lisant.
 // AUCUNE règle neuve (§5, un seul propriétaire par notion) :
 //   · quelles ventes : la case « Terminées » (src/ventes/quatreCases.js), sites et comptes choisis ;
-//   · « Vendu » : le montant de la rangée, à la date de VENTE — ni l'argent reçu, ni le chiffre à déclarer (Argent) ;
+//   · « Reçu » : le montant de la rangée, au jour où l'argent est ARRIVÉ (1er janv. 2027 — Julien : « 30 derniers jours, 159 € de reçus, ça me
+//     paraît bizarre » : la période filtrait sur la date de VENTE, une vente de novembre payée en décembre n'y était pas). Vinted : la
+//     date de versement de SA transaction (`datesDeVersement`) ; Vestiaire : son versement ; eBay et Leboncoin : la date de la commande, la
+//     règle du « Reçu » d'Argent. Le chiffre à déclarer reste dans Argent ;
 //   · « Bénéfice » : le net de chaque vente tel que la colonne « Net » le dit (`NET_VENTES.de`, src/coutReel.js), seulement les
 //     ventes où il est su, la couverture à côté ; un frais pas confirmé ⇒ « au plus ».
 //   · autre devise : à part, dans sa devise, jamais convertie ; montant pas lu : nommé, jamais 0.
 // Module PUR (scripts/audit-ventes-coherentes.cjs, avec mutations).
+import { DELAI_VERSEMENT_MAX_J } from '../versementPeriode.js';
 export const PERIODES_TERMINEES = Object.freeze(['tout', 'j7', 'j30', 'mois', 'annee']);
 export const periodeTerminees = (v) => (PERIODES_TERMINEES.includes(v) ? v : 'tout');
 
@@ -20,8 +24,29 @@ export function debutPeriode(p, maintenant = Date.now()) {
   if (p === 'annee') return new Date(d.getFullYear(), 0, 1).getTime();
   return null;
 }
-// Une vente sans date lue n'est dans aucune période (jamais datée au hasard) ; elle reste sous « Tout ».
-export const dansPeriode = (l, depuis) => depuis == null || !!(l && Number.isFinite(l.t) && l.t >= depuis);
+// Où est une vente TERMINÉE par rapport à la période : 'dans' · 'hors' · 'passu'. `recuT` : le jour où l'argent est arrivé (lu) ; `t` : la
+// vente ; `finiA` : l'instant où elle a été vue terminée. Sans jour lu, on encadre (src/versementPeriode.js) : vendue dans la période ⇒ payée
+// dans la période (l'argent n'arrive jamais avant la vente) ; déjà terminée avant ⇒ hors. Entre les deux : « pas su », NOMMÉE — et
+// seulement si elle est plausible (DELAI_VERSEMENT_MAX_J). Jamais une date inventée ; sans aucune date, elle reste sous « Tout ».
+export function situer(l, depuis) {
+  if (depuis == null) return 'dans';
+  if (!l) return 'hors';
+  if (Number.isFinite(l.recuT)) return l.recuT >= depuis ? 'dans' : 'hors';
+  if (!Number.isFinite(l.t)) return 'hors';
+  if (l.t >= depuis) return 'dans';
+  if (Number.isFinite(l.finiA) && l.finiA < depuis) return 'hors';
+  return l.t >= depuis - DELAI_VERSEMENT_MAX_J * 864e5 ? 'passu' : 'hors';
+}
+export const dansPeriode = (l, depuis) => situer(l, depuis) === 'dans';
+// Le jour de l'argent de chaque rangée : `versements` = { tx: date } (+ `__vrmVues`) ; `dateVc(vente)` = ms | null.
+export function avecReception(l, { versements = null, dateVc = null } = {}) {
+  const ms = (x) => { const t = typeof x === 'number' ? x : Date.parse(x || ''); return Number.isFinite(t) && t > 0 ? t : null; };
+  let recuT = null, finiA = null;
+  if (l.site === 'vinted') { const v = versements && typeof versements === 'object' ? versements : {}; recuT = ms(v[String(l.id)]); finiA = v.__vrmVues instanceof Map ? ms(v.__vrmVues.get(String(l.id))) : null; }
+  else if (l.site === 'vestiaire') recuT = dateVc && l.brut ? ms(dateVc(l.brut)) : null;
+  else recuT = Number.isFinite(l.t) ? l.t : null;
+  return { ...l, recuT, finiA };
+}
 
 const cents = (v) => (v == null || !Number.isFinite(Number(v)) || Number(v) <= 0 ? null : Math.round(Number(v) * 100));
 

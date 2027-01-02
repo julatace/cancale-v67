@@ -41,6 +41,6 @@ function monde(code) {
   { const p = page('vitrine', 'autre'), g = guet(p.doc, APPLE, 30); p.finit(p.L.vitrine, 'load'); const e = suivi(g()); await new Promise((r) => setTimeout(r, 60)); dit(e.tenue && g() === null, 'Safari : une feuille qui n\'arrive jamais ne bloque pas l\'écran (borne)'); }
   dit(/const r = retenues\(\); return r \? r\.then\(\(\) => valeur\) : valeur;/.test(src), 'chaque morceau passe par ce guet (`apresFeuilles`)');
   let dite = false; try { corriger('autre chose'); } catch (_) { dite = true; } dit(dite, 'un chargeur de Vite différent arrête la construction');
-  dit(/plugins: \[feuillePartagee\(\)/.test(fs.readFileSync(path.join(RACINE, 'vite.config.js'), 'utf8')), 'vite.config.js pose la correction');
+  dit(/\n  plugins: \[[^\n]*\bfeuillePartagee\(\),/.test(fs.readFileSync(path.join(RACINE, 'vite.config.js'), 'utf8')), 'vite.config.js pose la correction');
   console.log(ko ? `❌ audit-feuille-partagee : ${ko} défaut(s)` : '✅ audit-feuille-partagee'); process.exit(ko ? 1 : 0);
 })().catch((e) => { console.log('❌ ' + (e && e.stack)); process.exit(1); });

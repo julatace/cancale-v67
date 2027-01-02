@@ -179,9 +179,9 @@ async function fermer(pg, tel) { await pg.keyboard.press('Escape').catch(() => {
       // D8 (téléphone) les vues « Toutes · Offres · Non lues » de Messages : les mêmes tuiles (rayon ≤ 12, la choisie jamais blanche, une diode de 6 px).
       if (tel) {
         const V = await m.pg.evaluate(() => { const ch = [...document.querySelectorAll('.vg-ms-vues .n-segmente-choix')].filter((x) => x.getClientRects().length); const on = ch.find((x) => x.getAttribute('aria-checked') === 'true');
-          const av = on ? getComputedStyle(on, '::before') : null;
-          return ch.length ? { rayon: Math.max(...ch.map((x) => window.__kr(x).rayon)), lum: on ? +window.__kr(on).lum.toFixed(2) : null, diode: av && av.content !== 'none' ? av.width + 'x' + av.height : '' } : null; });
-        dit(V && V.rayon <= 12 && V.lum != null && V.lum < 0.5 && V.diode === '6pxx6px', `D8 les vues de Messages : rayon ${V && V.rayon} px, choisie luminance ${V && V.lum}, diode ${V && V.diode}`, V);
+          const av = on ? getComputedStyle(on, '::before') : null; const S = on ? window.__kr(on) : null, bord = (x) => { const c = getComputedStyle(x); return c.borderTopColor + '|' + c.boxShadow; }, filet = !!on && ch.filter((x) => x !== on).every((x) => bord(x) !== bord(on));
+          return ch.length ? { rayon: Math.max(...ch.map((x) => window.__kr(x).rayon)), lum: S ? +(S.lum * S.fond[3]).toFixed(2) : null, filet, autres: ch.filter((x) => x !== on).every((x) => getComputedStyle(x).backgroundColor !== getComputedStyle(on).backgroundColor), diode: av && av.content !== 'none' ? av.width + 'x' + av.height : '' } : null; });
+        dit(V && V.rayon <= 12 && V.lum != null && V.lum < 0.5 && (V.diode === '6pxx6px' || (V.filet && V.autres)), `D8 les vues de Messages : rayon ${V && V.rayon} px, choisie luminance ${V && V.lum} (sur le noir), dite par ${V && (V.diode || 'le fond et le filet d’accent — src/natif/couleur-active.css')}`, V);
       }
       dit(D && D.tousTexte != null && !/\d/.test(D.tousTexte), `D5 « ${D && D.tousTexte} » ne répète pas le total de l'en-tête`, D && D.tousTexte);
       await m.pg.screenshot({ path: path.join(SHOTS, `messages-kops-${W}.png`) });

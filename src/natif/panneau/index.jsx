@@ -68,7 +68,7 @@ export function MajTete() {
 // Mesurée AVANT l'image (requestAnimationFrame, et seulement si le titre a changé) et écrite sur <main> (`--px-titre-fin`) : rien ne saute.
 export function suivreTitre(barre) {
   const main = barre && barre.closest('.vrm-main'); if (!main || typeof MutationObserver === 'undefined') return () => {};
-  let vu = null, cle = '';
+  let vu = null, cle = '', vuComptes = false;
   const SUITE = '.vrm-aide-bouton, .av3-puce, .vms-tuile';   // ce qui suit le titre sur sa ligne : « ? », « À jour », Conversations · Favoris
   const drapeau = () => main.toggleAttribute('data-px-maj-tableau', !!main.querySelector('[data-tt-maj-bloc]'));
   // (1er janv.) Ce qui suit le titre change de largeur SANS changer de nombre (la place tenue devient « Vinted lu à 15:01 ») : sa taille est suivie,
@@ -87,13 +87,18 @@ export function suivreTitre(barre) {
     let fin = rb.right; const cy = hb.top + hb.height / 2;
     for (const a of main.querySelectorAll(SUITE)) { const q = a.getBoundingClientRect(); if (q.width && Math.abs(q.top + q.height / 2 - cy) < 20 && q.left - fin < 64 && q.right > fin) fin = q.right; }
     const v = Math.round((fin - m.left) / z) + 'px'; if (main.style.getPropertyValue('--px-titre-fin') !== v) main.style.setProperty('--px-titre-fin', v);
+    // (1er janv. 2027) Achats : « Comptes » se montre quand le titre est mesuré AVEC la feuille de l'écran (src/natif/visuel/inventaire.css).
+    if (!vuComptes && getComputedStyle(document.documentElement).getPropertyValue('--achats-feuille').trim()) { vuComptes = true; main.style.setProperty('--px-comptes-vu', 'visible'); }
   };
   // La place que prend la barre à droite : les lignes de titre s'arrêtent avant elle (`--px-droite`), rien ne passe dessous.
   const droite = () => { const m = main.getBoundingClientRect(), b = barre.getBoundingClientRect(); if (!b.width) return; const z = (typeof main.currentCSSZoom === 'number' && main.currentCSSZoom > 0) ? main.currentCSSZoom : 1;
     const v = Math.ceil((m.right - b.left) / z) + 'px'; if (main.style.getPropertyValue('--px-droite') !== v) main.style.setProperty('--px-droite', v); };
   const arreter = observerTaille([barre], droite); droite();
   const force = () => { poser(true); droite(); };
-  let im = 0; const mo = new MutationObserver(() => { if (!im) im = requestAnimationFrame(() => { im = 0; poser(); }); });
+  // (1er janv. 2027, banc cases-fixes) Ce qui suit le titre (ou le titre) vient de NAÎTRE : la place est relue avant que l'image soit peinte ; à l'image suivante,
+  // « Comptes » se montrait une image à sa place d'avant, puis sautait de 129 px (Achats).
+  const NEUF = 'h1, .n-fsc-colle, ' + SUITE, neuf = (ms) => ms.some((m) => [...(m.addedNodes || [])].some((n) => n.nodeType === 1 && (n.matches(NEUF) || (n.childElementCount && n.querySelector(NEUF)))));
+  let im = 0; const mo = new MutationObserver((ms) => { if (neuf(ms)) { poser(true); return; } if (!im) im = requestAnimationFrame(() => { im = 0; poser(); }); });
   mo.observe(main, { childList: true, subtree: true, attributes: true, attributeFilter: ['data-ecran'] }); poser(true);
   window.addEventListener('resize', force); if (document.fonts && document.fonts.ready) document.fonts.ready.then(force).catch(() => {});
   return () => { mo.disconnect(); if (roS) roS.disconnect(); if (imS) cancelAnimationFrame(imS); arreter(); window.removeEventListener('resize', force); if (im) cancelAnimationFrame(im); };

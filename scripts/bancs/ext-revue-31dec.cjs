@@ -64,9 +64,13 @@ async function panneau(nav, opts = {}) {
       await aller('automatisations'); const page = await R(() => { const e = document.getElementById('vrm-badge').shadowRoot.querySelector('[data-tu17-allumees]'); return e && e.textContent.trim(); });
       await aller('parametres'); const par = await R(() => { const e = document.getElementById('vrm-badge').shadowRoot.querySelector('.pm17-a small'); return e && e.textContent.trim(); });
       await aller('accueil'); const acc = await R(() => { const r = document.getElementById('vrm-badge').shadowRoot, e = r.querySelector('[data-mz-automatismes]') || [...r.querySelectorAll('.mz-vide')].find((x) => /automat/i.test(x.textContent)); return e ? e.textContent.trim() : null; });
+      // (1er janv. 2027, v25) Dès qu'un automatisme tourne, l'Accueil les LISTE (un « Retirer partout » sans interrupteur compris : il tourne encore
+      // quand tout le reste est éteint). C'est donc le NOMBRE qu'on compare : la liste montrée = le nombre dit par la page.
+      const liste = await R(() => { const r = document.getElementById('vrm-badge').shadowRoot; return { allumes: [...r.querySelectorAll('[data-mz-auto]')].filter((x) => x.getAttribute('data-on') !== 'offre').map((x) => [x.getAttribute('data-mz-auto'), x.getAttribute('data-on')]), bloc: !!r.querySelector('.mz-o, [data-mz-automatismes]') }; });
       if (eteint) await capt('accueil-automatismes');
       dit(page && page === par, `C1 ${eteint ? 'rien d’allumé' : 'plusieurs allumés'} : Paramètres dit comme la page (« ${page} »)`, { page, par });
-      dit(acc === null ? !eteint : acc === page, `C2 ${eteint ? 'l’Accueil dit la même phrase' : 'l’Accueil liste, ou dit la même phrase'}`, { page, acc });
+      const nPage = Number((/\d+/.exec(page || '') || ['0'])[0]);
+      dit(acc !== null ? acc === page : liste.bloc && liste.allumes.length === nPage, `C2 ${eteint ? 'presque tout éteint' : 'plusieurs allumés'} : l’Accueil dit la même phrase, ou liste ce même nombre (${nPage})`, { page, acc, liste });
       await t.ctx.close(); }
     console.log('F — un site fermé');
     { const { t, R, capt } = await panneau(nav, { plateforme: 'leboncoin' });

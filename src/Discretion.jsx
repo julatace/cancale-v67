@@ -120,7 +120,7 @@ export function ToutArreter({ rows, variante = 'panneau' }) {
   if (variante === 'alerte' && !on && !relance) return null;
   const poser = (v) => { poserTout(v, { rows }); };
   if (variante === 'alerte') {
-    const depuis = on && Number(etat.at) > 0 ? heureLoc(Number(etat.at), { hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Paris' }) : '';
+    const depuis = on && Number(etat.at) > 0 ? heureLoc(Number(etat.at), { ...(Date.now() - Number(etat.at) > 12 * 3600000 ? { day: 'numeric', month: 'short' } : {}), hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Paris' }) : '';   // oublié depuis la veille : le jour aussi
     return (
       // (27 nov., Julien sur « ● En pause · Reprendre » : « c'est nul je ne comprends pas à quoi ça sert ») Ce qui est arrêté,
       // dit d'un coup d'œil : un titre, UNE ligne (ce qui ne part plus, depuis quand — heure de Paris) ; ce que veut dire l'arrêt

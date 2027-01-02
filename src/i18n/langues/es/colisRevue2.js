@@ -30,12 +30,13 @@ export default {
   "crv2.recap.sitePasLu": "ventas de {site} sin leer por ahora",
   "crv2.eb.nePas.titre1": "No envíes este paquete de eBay",
   "crv2.eb.nePas.titreN": "No envíes estos {n} paquetes de eBay",
-  "crv2.eb.nePas.geste": {
-    "one": "El comprador pidió la cancelación: responde en eBay → Por tratar. Guarda el paquete hasta entonces.",
-    "other": "Los compradores pidieron la cancelación: responde en eBay → Por tratar. Guarda los paquetes hasta entonces."
+  "ebAnn.titre": {
+    "one": "{n} cancelación solicitada · responde antes de enviar",
+    "other": "{n} cancelaciones solicitadas · responde antes de enviar"
   },
+  "ebAnn.garde": "Guarda el paquete",
+  "ebAnn.repondre": "Responder",
   "crv2.eb.commande": "Pedido {id}",
-  "crv2.eb.ouvrirATraiter": "Abrir eBay → Por tratar",
   "crv2.eb.aVerif.titre1": "Un pedido de eBay por revisar antes de enviar",
   "crv2.eb.aVerif.titreN": "{n} pedidos de eBay por revisar antes de enviar",
   "crv2.eb.aVerif.phrase": "Ni cancelado ni enviado: míralo en eBay antes de decidir si envías.",

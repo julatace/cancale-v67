@@ -110,9 +110,10 @@ export function guideRetraits({ liste, registre, masquees, ebay, marques, reglag
   const ajouter = (e, pasSur) => {
     if (!e || typeof e !== 'object' || !SITES_GUIDE.includes(e.site) || !(Array.isArray(sites) ? sites : SITES_GUIDE).includes(e.site) || e.id == null || !ID_OK.test(String(e.id))) return;
     const num = String(e.num || '');
-    if (!num) return;
-    if (!parNum.has(num)) parNum.set(num, { num, venduSur: String(e.venduSur || ''), venteC: Number.isInteger(e.venteC) ? e.venteC : null, titre: String(e.titre || ''), photo: e.photo || null, taille: e.taille || '', lignes: [] });
-    const g = parNum.get(num);
+    // (1er janv. 2027, v25-deux-sens) Un article SANS N° (relié par ses identifiants d'annonces) : une carte par annonce à retirer.
+    const cle = num || String(e.site) + ':' + String(e.id);
+    if (!parNum.has(cle)) parNum.set(cle, { cle, num, venduSur: String(e.venduSur || ''), venteC: Number.isInteger(e.venteC) ? e.venteC : null, titre: String(e.titre || ''), photo: e.photo || null, taille: e.taille || '', lignes: [] });
+    const g = parNum.get(cle);
     if (g.venteC == null && Number.isInteger(e.venteC)) g.venteC = e.venteC;
     if (!g.photo && e.photo) g.photo = e.photo;
     if (g.lignes.some((l) => l.site === e.site && l.id === String(e.id))) return;

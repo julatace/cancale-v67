@@ -1,29 +1,20 @@
 // ═══════════════════════════════════════════════════════════════════════════
 // LES COMPTES AJOUTÉS À LA MAIN (2 déc., lot ajout-compte) — module PUR, exécuté par scripts/audit-ajout-compte.cjs
 // ═══════════════════════════════════════════════════════════════════════════
-// Julien (2 déc., capture de l'écran « Comptes » de Kops) : « Je veux que les comptes soient ajoutés à VRM même s'ils
-// ne sont pas connectés à Vinted. » Il colle le lien de son profil (ou tape son pseudo) ; le compte apparaît TOUT DE
-// SUITE dans « Mes comptes », « Pas encore connecté », et passe « Connecté » dès que l'extension voit CE compte
-// (même identifiant) — sans geste de plus.
+// ⚠️ (1er janv. 2027, Julien : « on peut ajouter un compte en partageant le lien du pseudo, c'est totalement débile […]
+// arrête de mettre la possibilité d'ajouter des comptes juste avec un lien ») L'AJOUT PAR LIEN OU PAR PSEUDO EST RETIRÉ :
+// un compte Vinted s'ajoute en l'ouvrant avec l'extension, eBay par sa connexion officielle. La lecture d'un lien collé
+// n'existe plus (scripts/audit-ajout-compte.cjs vérifie son ABSENCE). Ce module garde ce qui a DÉJÀ été ajouté (rien n'est
+// perdu) et les comptes que SES e-mails prouvent (src/comptesMails/).
 //
-// L'IDENTITÉ (CLAUDE.md §5) : l'identifiant, jamais le pseudo seul.
-//   · Vinted : `vinted.fr/member/123456-pseudo` ⇒ 123456 (le `vinted_user_id`, celui de la table `vinted_accounts`
-//     et de `https://www.vinted.fr/member/{uid}`). C'est le SEUL lien d'où VRM tire une identité : sa forme est
-//     celle que l'app construit elle-même. Le pseudo du lien est gardé comme NOM affiché (lu dans le lien, jamais
-//     deviné) ; il ne sert jamais à relier.
-//   · Un pseudo tapé seul (ou un lien Leboncoin, eBay, Vestiaire, dont VRM n'a jamais VU que l'identifiant de leur
-//     lien est celui que l'extension relève) ⇒ le compte est ajouté « à confirmer » : il n'est relié à un compte
-//     vu par l'extension que par SON toucher (« C'est ce compte »), jamais par ressemblance du pseudo — même un
-//     pseudo identique au caractère près ne relie rien tout seul.
-//   · Un nombre tapé seul n'est PAS une identité (un pseudo peut être fait de chiffres) : « à confirmer ».
-//   · AUCUN mot de passe n'est demandé, jamais : il n'y a pas de champ pour, et un texte qui en a l'air est refusé
-//     sans être gardé (`motDePasseProbable`).
+// L'IDENTITÉ (CLAUDE.md §5) : l'identifiant, jamais le pseudo seul. Une entrée sans identifiant est « à confirmer » : elle
+// n'est reliée à un compte vu par l'extension que par SON toucher (« C'est lui »), jamais par ressemblance du pseudo.
 //
 // LA LIGNE `vrm_comptes_ajoutes` (à SON nom, par `withOwner`, comparer-et-échanger sur `data.rev`, src/ligneCas.js) :
 //   { v: 1, rev, comptes: [{ site, id, pseudo, lien, at }] }   — liste blanche (`entreeAjout`), 200 au plus.
-//   · `id`    l'identifiant tiré du lien (Vinted), ou posé par SON toucher « C'est ce compte » ; sinon null ;
-//   · `pseudo` le nom affiché (lu dans le lien ou tapé), jamais une identité ;
-//   · `lien`  le lien nettoyé (sans requête ni fragment), seulement s'il était sur le domaine du site ;
+//   · `id`    l'identifiant (tiré d'un lien avant le retrait, ou posé par SON toucher « C'est lui ») ; sinon null ;
+//   · `pseudo` le nom affiché jamais une identité ;
+//   · `lien`  le lien du profil d'un ajout d'avant le retrait, sinon null ;
 //   · `at`    l'heure de l'ajout (ms).
 // Une lecture ratée n'écrit RIEN (§5) : c'est `modifierLigne` qui relit avant d'écrire, et `ajouter`/`retirer` ici
 // rendent `undefined` quand il n'y a rien à écrire. L'extension n'écrit jamais cette ligne ; la ligne `main` n'est
@@ -46,65 +37,6 @@ export const STATUTS = Object.freeze(['connecte', 'attente', 'averifier']);
 const objet = (v) => (v && typeof v === 'object' && !Array.isArray(v) ? v : null);
 const RE_UID = /^\d{1,20}$/;
 const RE_PSEUDO = /^[\p{L}\p{N}._-]{1,40}$/u;
-// Les domaines de Vinted (le même compte n'existe que sur SON pays, l'identifiant est celui du lien).
-const RE_VINTED = /^(?:[a-z0-9-]+\.)*vinted\.(?:fr|be|es|it|de|nl|pl|lt|cz|sk|at|lu|pt|se|fi|dk|ro|hu|hr|gr|ie|co\.uk|com)$/i;
-const DOMAINES = {
-  leboncoin: /^(?:[a-z0-9-]+\.)*leboncoin\.fr$/i,
-  ebay: /^(?:[a-z0-9-]+\.)*ebay\.(?:fr|com|de|it|es|co\.uk|be|nl|at|ch|ie|pl|ca|com\.au)$/i,
-  vestiaire: /^(?:[a-z0-9-]+\.)*vestiairecollective\.(?:com|fr|it|de|es|co\.uk)$/i,
-};
-
-// Un texte qui ressemble à un mot de passe ou à des identifiants de connexion n'est jamais gardé : une adresse e-mail,
-// « mdp », « password », un « : » entre deux mots, des espaces dans un pseudo.
-export function motDePasseProbable(texte) {
-  const s = String(texte == null ? '' : texte);
-  return /mot\s*de\s*passe|\bmdp\b|passw(?:or)?[dt]|contrase|\bpwd\b/i.test(s) || /[^\s@]+@[^\s@]+\.[^\s@]+/.test(s) || /^[^\s/:]+:[^\s/]+$/.test(s.trim());
-}
-
-function urlDe(texte) {
-  const s = String(texte || '').trim();
-  if (!/[./]/.test(s) || /\s/.test(s)) return null;
-  try { const u = new URL(/^[a-z][a-z0-9+.-]*:\/\//i.test(s) ? s : 'https://' + s); return /^https?:$/.test(u.protocol) ? u : null; } catch (_) { return null; }
-}
-
-// LIRE CE QU'IL A COLLÉ OU TAPÉ. Rend :
-//   { ok: true, site, id, pseudo, lien, aConfirmer }    — `id` seulement s'il est tiré d'un lien Vinted ;
-//   { ok: false, raison: 'vide' | 'autre-site' | 'illisible' | 'secret' }.
-export function lireSaisieCompte(site, texte) {
-  if (!SITES_AJOUT.includes(site)) return { ok: false, raison: 'illisible' };
-  const s = String(texte == null ? '' : texte).trim().slice(0, 300);
-  if (!s) return { ok: false, raison: 'vide' };
-  if (motDePasseProbable(s)) return { ok: false, raison: 'secret' };
-  const u = urlDe(s);
-  if (u) {
-    const hote = u.hostname.toLowerCase();
-    const bon = site === 'vinted' ? RE_VINTED.test(hote) : DOMAINES[site].test(hote);
-    if (!bon) {
-      const autre = RE_VINTED.test(hote) || Object.values(DOMAINES).some((r) => r.test(hote));
-      return { ok: false, raison: autre ? 'autre-site' : 'illisible' };
-    }
-    const lien = `https://${hote}${u.pathname.replace(/\/+$/, '')}`.slice(0, 200);
-    const parts = u.pathname.split('/').filter(Boolean).map((x) => { try { return decodeURIComponent(x); } catch (_) { return x; } });
-    if (site === 'vinted') {
-      // /member/123456-pseudo · /member/123456 · /fr/member/123456-pseudo · /member/general/… (pas une identité)
-      const i = parts.findIndex((x) => /^members?$/i.test(x));
-      const seg = i >= 0 ? String(parts[i + 1] || '') : '';
-      const m = seg.match(/^(\d{1,20})(?:-(.+))?$/);
-      if (m) {
-        const pseudo = m[2] && RE_PSEUDO.test(m[2]) ? m[2] : null;
-        return { ok: true, site, id: m[1], pseudo, lien, aConfirmer: false };
-      }
-      return { ok: false, raison: 'illisible' };
-    }
-    // Leboncoin, eBay, Vestiaire : le dernier morceau du chemin, gardé comme NOM affiché ; jamais une identité.
-    const dernier = [...parts].reverse().find((x) => RE_PSEUDO.test(x) && !/^(?:profil|profile|usr|members?|offers|annonces|shop|str)$/i.test(x)) || null;
-    if (!dernier) return { ok: false, raison: 'illisible' };
-    return { ok: true, site, id: null, pseudo: dernier.replace(/\.shtml$/i, '').slice(0, 40), lien, aConfirmer: true };
-  }
-  if (!RE_PSEUDO.test(s)) return { ok: false, raison: 'illisible' };
-  return { ok: true, site, id: null, pseudo: s, lien: null, aConfirmer: true };
-}
-
 // UNE entrée propre (liste blanche) — `null` si elle n'a pas la forme attendue.
 export function entreeAjout(x) {
   const o = objet(x); if (!o) return null;

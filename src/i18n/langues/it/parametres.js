@@ -168,6 +168,8 @@ export default {
   "abo.ls.repriseLe": " (il {date})",
   "abo.jusqua.finEssai": "fino alla fine della prova",
   "abo.jusqua.finPeriode": "fino alla fine del periodo pagato",
+  "abo.rappel.court": { "one": "Prova: {n} giorno", "other": "Prova: {n} giorni" },
+  "abo.rappel.court0": "Prova: ultimo giorno",
   "abo.rappel.gerer": "Gestisci",
   "abo.rappel.masquer": "Nascondi per oggi",
   // (4 déc., A4) trois catégories de Paramètres : Abonnement, E-mails, Automatismes et offres.

@@ -81,9 +81,13 @@ export function sitesAAjouter(comptes = {}, plateformes = null) {
 // Un onglet absent de l'écran est sauté (jamais pointé dans le vide).
 export const VISITE_ONGLETS = Object.freeze([
   { cle: 'journee', ids: ['journee', 'today', 'dashboard'] },
+  // (1er janv., v25) Depuis les onglets de site (23 déc.), la barre du téléphone porte Vinted, eBay et Stock : la visite n'en disait que deux.
+  { cle: 'vinted', ids: ['vinted'] },
+  { cle: 'ebay', ids: ['ebay'] },
   { cle: 'annonces', ids: ['annonces', 'paires', 'listings'] },
   { cle: 'ventes', ids: ['ventes', 'sales'] },
   { cle: 'achats', ids: ['achats', 'purchases'] },
+  { cle: 'stock', ids: ['garage', 'stock'] },
   { cle: 'argent', ids: ['compta', 'argent', 'money'] },
 ]);
 export const selecteurOnglet = (e) => e.ids.map((id) => `[data-n-onglet="${id}"], [data-n-entree="${id}"], [data-nav-entree="${id}"]`).join(', ');

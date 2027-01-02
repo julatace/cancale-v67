@@ -89,6 +89,8 @@
     .carte[data-grand] .vx6 .tete6.tete6:has(> .rl31-e) > .maj6[data-court] > span { position: absolute; width: 1px; height: 1px; clip-path: inset(50%); }
     .carte[data-grand] .vx6 .tete6.tete6:has(> .rl31-e) > .maj6[data-court]::after { content: attr(data-court) / ""; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .carte[data-grand] .vx6 .tete6.tete6 > .maj6:not([data-court]) > span { white-space: normal; line-height: 15px; text-align: left; }
+    /* (v25) « Nicht / gelesen » (360 px) : le second mot se coupait de 3 px ; l'icône se rapproche, rien d'autre ne bouge. */
+    .carte[data-grand] .vx6 .tete6.tete6 > .maj6:not([data-court]) { padding: 0 0 0 6px; gap: 4px; }
     .carte[data-grand] .vx6 .tete6.tete6 .pl-b { padding: 0 6px; gap: 6px; } .carte[data-grand] .vx6 .tete6.tete6:has(> .pl) > h1 { max-width: calc(100% - 206px) !important; }
     .carte[data-grand] .vx6 .tete6.tete6 > .fermer { margin-left: auto; }
     /* La pastille d'activité (vrm-pilule.js) reste sur la ligne du titre, ramenée à son anneau et sa photo (le texte : son aria-label et sa

@@ -52,6 +52,8 @@ async function rendre(nav, etat, { mode = '', q = '', geste = null, faux = {}, s
     // fenêtre ; sans lui, « Me connecter » attend jusqu'à 12 s. Le banc sert un faux cadre qui rend un jeton inventé (le
     // service worker, faux lui aussi, ne le vérifie pas) — la fenêtre est jugée telle qu'elle marche avec vrm.center.
     if (/^https:\/\/vrm\.center\/verif-extension\.html/.test(u)) return r.fulfill({ status: 200, contentType: 'text/html', body: '<!doctype html><script>const n=new URLSearchParams(location.search).get("n");parent.postMessage({__vrmVerif:"jeton",n,jeton:"banc-jeton-inventé-0123456789abcdef"},"*");</script>' });
+    // (v25) tout autre script de popup.html est servi TEL QUEL (sinon la page lit du HTML à la place : « Unexpected token '<' »).
+    { const j = /\/([\w-]+\.js)(?:\?|$)/.exec(u); if (j && fs.existsSync(path.join(EXT, j[1]))) return r.fulfill({ status: 200, contentType: 'text/javascript', body: fs.readFileSync(path.join(EXT, j[1]), 'utf8') }); }
     return r.fulfill({ status: 200, contentType: 'text/html', body: html });
   });
   await pg.goto('https://ext.test/popup.html' + (mode ? '?mode=' + mode + (q ? '&' + q : '') : q ? '?' + q : ''));
@@ -138,6 +140,7 @@ const lire = (pg) => pg.evaluate(() => {
     envoyes: window.__envoyes, ouverts: window.__ouverts, ferme: !!window.__ferme, recharges: window.__recharges, mem: window.__mem, permis: window.__permis,
     secours: document.body.getAttribute('data-lier-secours'), reparation: document.body.getAttribute('data-reparation'),
     fournisseurs: [...document.querySelectorAll('[data-fournisseur]')].filter(vis).map((b) => b.getAttribute('data-fournisseur')),
+    noms: JSON.parse(document.body.getAttribute('data-banc-noms') || 'null'),
     cadre: { badge: window.__badgeCharge === true, drapeau: window.__vrmCadre === true, vide: document.body.children.length === 0 },
     theme: document.documentElement.getAttribute('data-theme'),
     fond: getComputedStyle(document.body).backgroundColor,
@@ -168,14 +171,16 @@ const base = (r, nom) => {
         base(r, nom);
         // 10 déc. (Julien : « UN bouton “Se connecter avec VRM” », remplace « les deux chemins à égalité » du 21 nov.) : la phrase
         //    qui dit à quoi sert l'extension, LE plein « Se connecter avec VRM » (la liaison par vrm.center), l'e-mail replié.
-        dit(r.etat === 'deconnecte' && /data-se-connecter/.test(r.pleinAttr) && r.plein === 'Se connecter avec VRM' && /Envoie tes ventes, achats et messages à VRM\./.test(r.sert), `${nom} : la phrase « à quoi sert l’extension » et LE plein « Se connecter avec VRM »`, `${r.etat} ${r.pleinAttr} ${r.plein} ${r.sert}`);
+        dit(r.etat === 'deconnecte' && /data-se-connecter/.test(r.pleinAttr) && r.plein === 'Se connecter avec VRM' && /^Connecte l’extension à ton compte VRM\.$/.test(r.sert), `${nom} : la phrase « à quoi sert l’extension » et LE plein « Se connecter avec VRM »`, `${r.etat} ${r.pleinAttr} ${r.plein} ${r.sert}`);
         dit(r.replie === 'replie' && !r.champs.length, `${nom} : « Me connecter ici avec mon e-mail » replié dessous (rien de retiré)`, `${r.replie} ${r.champs}`);
         dit(!r.ouverts.length && !r.ferme, `${nom} : rien ne s’ouvre tout seul`, JSON.stringify(r.ouverts));
       }
       const v = await rendre(nav, Object.assign({}, UN, { voulue: true }));
       const a = await rendre(nav, Object.assign({}, UN, { attenteExpiree: true }));
       const n = await rendre(nav, UN);
-      dit(v.phrase !== n.phrase && a.phrase !== n.phrase && v.phrase !== a.phrase, 'déconnectée par toi / connexion avortée / jamais reliée : trois phrases différentes', JSON.stringify([n.phrase, v.phrase, a.phrase]));
+      // (v25) 5.622 (12 déc., Julien : « la connexion : UNE surface ») : la ligne d'état n'a que trois valeurs ; déconnectée par lui ou jamais reliée, le geste
+      //   est le même et la ligne aussi. Une connexion qui n'a pas ABOUTI, elle, se dit toujours à part (sinon il croit que rien ne s'est passé).
+      dit(v.phrase === n.phrase && !!n.phrase && a.phrase !== n.phrase && /réessaie/i.test(a.phrase), 'pas connectée : une seule ligne ; une connexion avortée se dit à part, avec le geste', JSON.stringify([n.phrase, v.phrase, a.phrase]));
     });
 
     console.log('\n── « Se connecter »');
@@ -195,7 +200,9 @@ const base = (r, nom) => {
     await essaie('attente', async () => {
       const r = await rendre(nav, { ok: true, etat: 'attente', attenteJusqua: H(14) }, { capture: 'popup-attente' });
       base(r, 'attente');
-      dit(/\d{1,2}[:h]\d{2}/.test(r.texte), 'attente : l’heure de fin est dite (jamais « en cours » sans borne)', r.texte);
+      // (v25) 5.622 : plus d'heure à l'écran ; la borne reste TENUE — l'attente passée, la fenêtre le dit seule (relue toutes les 4 s), et « Annuler » est là.
+      const fin = await rendre(nav, { ok: true, etat: 'attente', attenteJusqua: H(14) }, { geste: async (pg) => { await pg.evaluate((u) => { window.__etat = u; }, Object.assign({}, UN, { attenteExpiree: true })); await pg.waitForFunction(() => document.body.getAttribute('data-connexion') === 'deconnecte', null, { timeout: 9000 }); } });
+      dit(/En attente de VRM/.test(r.phrase) && /Annuler/.test(r.texte) && fin.etat === 'deconnecte' && /réessaie/i.test(fin.phrase), 'attente : jamais sans fin — « Annuler », puis « Pas abouti » dès que le délai est passé, sans toucher', JSON.stringify([r.phrase, fin.etat, fin.phrase]));
       const b = await rendre(nav, { ok: true, etat: 'attente', attenteJusqua: H(14) }, { faux: { apres: UN }, geste: (pg) => pg.click('[data-annuler]') });
       dit(actions(b).includes('annulerLiaison') && b.etat === 'deconnecte', '« Annuler » arrête l’attente', JSON.stringify(actions(b)));
       // Le service worker range la session : le stockage change, la fenêtre se relit seule.
@@ -244,7 +251,8 @@ const base = (r, nom) => {
       const ouvrir = async (pg) => { if (pg) { await pg.click('details.cx-autre > summary'); await pg.waitForTimeout(120); } };   // 10 déc. : le formulaire est replié sous LE bouton
       const r = await rendre(nav, UN, { faux: { fournisseurs: { ok: true, google: true, discord: false } }, geste: ouvrir, capture: 'popup-recours' });
       dit(!r.erreurs.length && r.champs.join() === 'mail,pw', 'deux champs : e-mail et mot de passe VRM', JSON.stringify(r.champs));
-      dit(/pas Vinted/i.test(r.texte), 'la fenêtre dit QUEL mot de passe (VRM, pas Vinted)', r.texte.slice(0, 200));
+      const noms = await essaie('noms', async () => { const q = await rendre(nav, UN, { geste: (pg) => pg.evaluate(() => { window.__noms = ['mail', 'pw'].map((i) => { const e = document.getElementById(i); return [e.placeholder, e.getAttribute('aria-label')]; }); document.body.setAttribute('data-banc-noms', JSON.stringify(window.__noms)); }) }); return q.noms; });
+      dit(Array.isArray(noms) && noms.length === 2 && noms.every((x) => x.every((y) => /VRM/.test(y || ''))), 'chaque champ dit QUEL compte : « E-mail du compte VRM », « Mot de passe VRM » (écrit et lu à voix haute)', JSON.stringify(noms));
       dit(r.fournisseurs.join() === 'google', 'Google activé, Discord non : seul Google est proposé', JSON.stringify(r.fournisseurs));
       dit(!r.petites.length, 'recours : cibles ≥ 44 px', JSON.stringify(r.petites));
       const ps = await rendre(nav, UN, { geste: ouvrir });
@@ -285,7 +293,8 @@ const base = (r, nom) => {
     console.log('\n── La carte et la réparation (inchangées)');
     await essaie('carte', async () => {
       const c = await rendre(nav, UN, { mode: 'carte' });
-      dit(c.cadre.badge && c.cadre.drapeau && c.cadre.vide && !c.envoyes.length, 'la carte charge vrm-badge.js en cadre, rien d’autre', JSON.stringify(c.cadre));
+      dit(c.cadre.badge && c.cadre.drapeau && c.cadre.vide && !c.envoyes.filter((x) => x.action !== 'paysOnglet').length,   // `paysOnglet` : le pays de l'onglet, une lecture locale (liens vinted.fr / .it…)
+        'la carte charge vrm-badge.js en cadre, rien d’autre', JSON.stringify([c.cadre, c.envoyes]));
       const a = await rendre(nav, UN, { mode: 'reparer', faux: { code: '5.129.0' } });
       dit(a.recharges === 1 && a.reparation === 'recharge', 'réparer : code d’avant ⇒ ⟳ une fois', `${a.recharges} ${a.reparation}`);
       const b = await rendre(nav, UN, { mode: 'reparer', faux: { code: '5.129.0', stock: { vrmReparation: a.mem.vrmReparation } } });

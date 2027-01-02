@@ -726,6 +726,16 @@ body { -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; 
 .vrm-bandeau-abo-geste { flex: 0 0 auto; min-height: 44px; padding: 0 10px; white-space: nowrap; font-weight: 600; color: var(--d-accent-texte); background: none; border: 0; cursor: pointer; font: inherit; font-weight: 600; }
 .vrm-bandeau-abo-fermer { flex: 0 0 auto; width: 44px; height: 44px; display: grid; place-items: center; border: 0; background: none; color: var(--d-gris); cursor: pointer; border-radius: var(--d-r-ctrl); }
 @media (max-width: 600px) { .vrm-bandeau-abo { flex-wrap: wrap; row-gap: 0; padding-bottom: 0; } .vrm-bandeau-abo-texte { flex-basis: calc(100% - 24px); } .vrm-bandeau-abo-geste { padding-left: 0; } .vrm-bandeau-abo-point + .vrm-bandeau-abo-texte ~ .vrm-bandeau-abo-geste { margin-left: 20px; } .vrm-bandeau-abo-fermer { margin-left: auto; } }
+/* (2 janv. 2027, v25) Le bandeau d'essai au téléphone : une ligne, « Essai : 2 jours · Gérer · × » ; la phrase entière se déplie au toucher. */
+.vrm-bandeau-abo-court { display: none; }
+@media (max-width: 600px) {
+  .vrm-bandeau-abo[data-bandeau-abonnement] { padding-top: 0; }
+  .vrm-bandeau-abo-court { display: flex; align-items: center; flex: 1 1 0; min-width: 0; min-height: 44px; padding: 0; border: 0; background: none; color: inherit; font: inherit; font-weight: 600; text-align: start; white-space: nowrap; cursor: pointer; }
+  .vrm-bandeau-abo[data-bandeau-abonnement] .vrm-bandeau-abo-geste { padding-left: 10px; }
+  .vrm-bandeau-abo[data-bandeau-abonnement] .vrm-bandeau-abo-fermer { margin-left: 0; }
+  .vrm-bandeau-abo[data-bandeau-abonnement] .vrm-bandeau-abo-texte[data-essai-entier="0"] { display: none; }
+  .vrm-bandeau-abo[data-bandeau-abonnement] .vrm-bandeau-abo-texte[data-essai-entier="1"] { order: 9; padding: 0 10px 12px 0; }
+}
 .vrm-abo-tete { padding: var(--d-e-5) var(--d-e-4) var(--d-e-4); border-radius: var(--d-r-carte); background: var(--d-carte); box-shadow: var(--d-ombre-carte); }
 .vrm-abo-etat { font-size: var(--d-t-13); font-weight: 600; color: var(--d-gris); }
 .vrm-abo-titre { margin-top: 4px; font-size: var(--d-t-22); font-weight: 700; letter-spacing: -0.022em; line-height: 1.2; color: var(--d-encre); }

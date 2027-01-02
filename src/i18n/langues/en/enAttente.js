@@ -121,6 +121,7 @@ export default {
   "ea.ebay.preteManque": "eBay draft ready · to complete: {l}",
   "ea.ebay.refus.prix": "Add your selling price: nothing was sent",
   "ea.ebay.refus.numero": "A No. with letters is not an eBay SKU: nothing was sent",
+  "ea.ebay.refus.filigrane": "Watermark not applied: nothing was sent",
   "ea.ebay.refus.photosPasLues": "Photos not read: nothing was sent, try again",
   "ea.ebay.refus.aucunePhoto": "No photo for this item: nothing was sent",
   "ea.ebay.refus.photoRefusee": "eBay did not accept a photo: no draft saved",

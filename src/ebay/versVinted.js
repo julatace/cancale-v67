@@ -7,10 +7,13 @@
 // (https seulement), description en texte, marque / taille / état si eBay les porte. Rien n'est inventé : un champ
 // absent reste absent (Vinted le demandera). Le N° voyage avec la fiche : la même annonce désigne le même article
 // partout, donc « vendue sur un site ⇒ retirée des autres » marche aussi dans ce sens.
-// Refus DITS (rien ne part) : pas de N° (eBay vendrait un article que VRM ne saurait pas retirer de Vinted), pas de
-// photo https, pas de prix lisible, annonce pas en ligne.
+// ⚠️ (1er janv. 2027, v25-deux-sens) SANS N° VRM (annonce créée chez eBay, offre sans numérotation) : la fiche part quand même, sous
+// l'identifiant de l'annonce eBay (`vxebay{itemId}`, ./liensEbayVinted.js) ; l'annonce Vinted créée lui est reliée par identifiants, et
+// c'est ce lien qui la retire d'un site quand elle est vendue sur l'autre. Aucun N° n'est inventé.
+// Refus DITS (rien ne part) : pas de photo https, pas de prix lisible, pas en euros, annonce pas en ligne.
 // Module PUR : src/ecrans/Ebay.jsx et scripts/audit-ebay-vers-vinted.cjs exécutent CES fonctions.
 
+import { ficheIdEbay } from './liensEbayVinted.js';
 const s = (v) => (v == null ? '' : String(v)).trim();
 export const TITRE_VINTED_MAX = 100;
 export const PHOTOS_VINTED_MAX = 20;
@@ -50,7 +53,8 @@ const photosHttps = (it) => {
 export function ficheVintedDepuisEbay(it, numero) {
   if (!it || typeof it !== 'object' || !s(it.itemId)) return { manque: 'annonce' };
   const num = s(numero);
-  if (!num) return { manque: 'numero' };
+  const sansNumero = !num;
+  if (sansNumero && !ficheIdEbay(s(it.itemId))) return { manque: 'annonce' };
   if (it.supprimee || (it.statut && !/^active$/i.test(s(it.statut)))) return { manque: 'pas-en-ligne' };
   const photos = photosHttps(it);
   if (!photos.length) return { manque: 'photos' };
@@ -58,7 +62,7 @@ export function ficheVintedDepuisEbay(it, numero) {
   if (!Number.isFinite(prix) || prix < 1) return { manque: 'prix' };
   const d = it.detail && typeof it.detail === 'object' ? it.detail : {};
   const fiche = {
-    id: 'ebay-' + s(it.itemId), numero: num, origine: 'ebay', ebayItemId: s(it.itemId),
+    id: sansNumero ? ficheIdEbay(s(it.itemId)) : 'ebay-' + s(it.itemId), ...(sansNumero ? { sansNumero: true } : { numero: num }), origine: 'ebay', ebayItemId: s(it.itemId),
     titre: s(it.title || d.titre).slice(0, TITRE_VINTED_MAX),
     prix: Math.round(prix * 100) / 100,
     photos,
@@ -98,4 +102,16 @@ export function carteSurVinted({ enLigne, fiches, cleNum = (x) => s(x).toUpperCa
     if (n && enLigne.has(String(id))) oui.add(cleNum(n));
   }
   return (numero) => { const k = cleNum(s(numero)); if (!k || pasSu) return null; return oui.has(k) ? 'oui' : 'non'; };
+}
+
+// (1er janv. 2027) UNE annonce eBay est-elle déjà sur Vinted ? Son lien d'abord (identifiants), son N° ensuite. 'oui' · 'non' · null.
+//   · créée depuis eBay par VRM (`deEbay`, brouillon compris) ⇒ 'oui', même si Vinted n'a pas encore été relu : jamais une deuxième ;
+//   · reliée à une annonce Vinted en ligne (elle vient de Vinted) ⇒ 'oui' ;
+//   · ni lien ni N° ⇒ 'non' : VRM n'a aucune trace d'elle sur Vinted (la feuille le dit avant d'envoyer).
+export function surVintedDeAnnonce({ itemId, numero, liens, identite = null, enLigne, parNumero }) {
+  const l = liens && typeof liens === 'object' ? liens[s(itemId)] : null, v = (identite && identite.vintedDe(s(itemId))) || (l && l.pairId ? String(l.pairId) : '');
+  if (v && ((l && l.deEbay) || (identite && identite.brouillon && identite.brouillon(s(itemId))))) return 'oui';
+  if (v) { if (!enLigne || typeof enLigne.has !== 'function') return null; if (enLigne.has(v)) return 'oui'; }
+  if (s(numero)) return parNumero ? parNumero(numero) : null;
+  return identite ? 'non' : null;   // liens pas encore lus : « pas su », jamais « non »
 }

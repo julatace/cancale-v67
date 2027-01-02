@@ -3,6 +3,10 @@ export default {
   // (24 déc., barre-sites) un site hors de SON offre : la feuille de montée (src/navigation/MonteeSite.jsx).
   "esp.offre.sup": "Höheres Abo",
   "esp.offre.groupe": "Mit dem höheren Abo",
+  "esp.offre.auChoix": "Eine Seite nach Wahl: Vinted oder eBay",
+  "esp.offre.auChoixCourt": "Vinted oder eBay",
+  "esp.offre.ensemble": "{a} und {b} zusammen: {offre}",
+  "esp.offre.des": "Ab dem Abo {offre}",
   "esp.offre.titre": "Füge {site} zu deinem Abo hinzu",
   "esp.offre.changer": "Stattdessen Seite wechseln",
   "esp.offre.changerSous": "Einmal alle 30 Tage.",

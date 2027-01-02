@@ -24,7 +24,7 @@
    Annonces à l'ordinateur, dès que « À faire » est monté — la rangée remontait de 79 px, banc parties-fixes-touchables P3).
    Dans la MÊME couche (`vrm-premium`) : un `!important` d'une couche passe devant tout `!important` hors couche, quelle que soit
    sa force — c'est la force du sélecteur qui tranche ensuite. */
-@layer vrm-premium { :root:root:root:root:root:root body .vrm-attente.vrm-attente[data-attente-tot] { position: relative !important; } }
+@layer vrm-premium { :root:root:root:root:root:root body .vrm-attente.vrm-attente:is([data-attente-tot], [data-attente-instantane]) { position: relative !important; } }
 .vrm-attente[data-attente-tot] > .vrm-attente-cache { height: auto; overflow: visible; }
 /* les onglets d'état vrais sont montrés : ceux du squelette, dessous, se taisent (leurs pilules vides ne transparaissent pas) */
 .vrm-attente[data-attente-tot] > [data-squelette] [data-sq-onglets] { visibility: hidden; }

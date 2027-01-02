@@ -117,6 +117,11 @@ export default {
   "fa.attente.geste": "Open “My sales” on Vinted, on each account.",
   // (30 nov., lot facture-acheteur-pro-bouton)
   "fa.revoir": "Review",
+  "fa.retour": "Return slip",
+  "fa.retour.instant": "One moment…",
+  "fa.retour.illisible": "The return slip couldn’t be read: try again in a moment.",
+  "fa.retour.ilManque": "Return slip: missing {quoi} (Money → Invoices → My invoice).",
+  "fa.retour.ko": "The return slip couldn’t be prepared: try again.",
   "fa.ilManque": "Missing: {quoi}",
   "fa.champ.nom": "your name",
   "fa.champ.forme": "your business type",
