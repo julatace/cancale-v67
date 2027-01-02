@@ -11840,8 +11840,13 @@ function formeRequete(methode, adresse) {
 //  Rien ne change à la pause 429/403, aux plafonds, au rythme, à « une requête à la fois », au compte de l'onglet.
 const SAS_FAVORIS_AVANT_MS = 90000, SAS_FAVORIS_MAX_MS = 15 * 60000;
 const RAISON_SAS_FAVORIS = "Envoi aux favoris en cours : VRM ne fait rien d'autre chez Vinted pendant ce temps — rien n'est parti, réessaie dans quelques minutes.";
+// <favoris-et-republier-regle> 2 janv. (Julien : « j'ai republié 11 articles, pas une qui a fonctionné », série arrêtée « vinted-pause » à 0 sur 11
+//    pendant ses favoris automatiques) : les deux tournent ENSEMBLE, chacun son tour. Un article en main ⇒ le favori suivant attend qu'il ait
+//    fini ; un favori en vol ⇒ l'article suivant attend quelques secondes. La retenue de VRM n'est jamais prise pour une pause de Vinted.
+function republieMaintenant() { try { return _repubVivantes > 0 || !!_miseEnLigneEnCours; } catch (_) { return false; } }
 async function sasFavorisActif(maintenant = Date.now()) {
   try { if (typeof _bailsFavori !== 'undefined' && _bailsFavori.size > 0) return true; } catch (_) {}
+  if (republieMaintenant()) return false;   // <favoris-et-republier-regle> un article en main finit d'abord ; le favori suivant attend son tour
   let st = null; try { st = await lireEtatFavorisCarte(); } catch (_) { st = null; }
   if (!st || !st.actif || st.attente || st.robot) return false;
   if (!(maintenant - Number(st.majAt || 0) < SAS_FAVORIS_MAX_MS)) return false;   // une série figée (worker mort) ne tient rien
@@ -42754,6 +42759,8 @@ async function atelierRepubTick(maintenant = Date.now()) {
     //    AVANT : toute la série s'arrêtait là, jusqu'à SON « Reprendre ». MAINTENANT : l'article repart SEUL de son étape PROUVÉE
     //    (`reprendreRepub` : ce qui était en vol est relu chez Vinted, rien de prouvé n'est refait), dans toutes les gardes.
     if (a.paires[id] && a.paires[id].etape === 'cours') return atelierInterrompue(a, id, maintenant);
+    // <favoris-et-republier-regle> un favori est en train de partir : cet article commence juste après lui.
+    if (_bailsFavori.size > 0) { a.prochain = maintenant + tirerEntre(10000, 20000); return { etat: (await rangerAtelierEnCours(a)) ? 'apres-favori' : 'rien' }; }
     // 5.805 (26 déc., « réessayer, ça marche pas ») : Vinted a demandé une pause et RIEN n'est parti pour cette annonce ⇒ la série
     //    ATTEND la fin de la pause et repart seule (avant : elle s'arrêtait, 0 sur 3, et chaque « Réessayer » échouait). La pause
     //    elle-même n'est ni raccourcie ni contournée : aucune requête ne part avant son heure.
@@ -42855,7 +42862,8 @@ async function atelierRepubTick(maintenant = Date.now()) {
       // <serie-tient-regle> 31 déc. : une coupure ne compte plus ses essais (avant : un seul nouvel essai sur une coupure réseau, trois sur
       //    un onglet) — l'article ATTEND, de plus en plus espacé (jusqu'à 15 min), 24 h au plus, et repart seul. Un essai ne part jamais
       //    à l'aveugle : un geste en vol est RELU d'abord (`aRelire`). Une photo ou une annonce illisible : 4 essais, puis de côté.
-      const PASSAGE = ['onglet', 'onglet-vinted', 'en-cours', 'lecture', 'stockage', 'serveur', 'ecriture', 'coffre-lecture', 'coffre-ecriture', 'fiche-lecture', 'modele-lecture', 'filigrane-lecture', 'file', 'file-occupee', 'tour', 'ventes-pas-sues'];
+      //    « pause » sans pause posée = la retenue de VRM (un favori en vol) ou une pause finie entre-temps : l'article attend, la série tient.
+      const PASSAGE = [...(pz ? [] : ['vinted-pause', 'pause']), 'onglet', 'onglet-vinted', 'en-cours', 'lecture', 'stockage', 'serveur', 'ecriture', 'coffre-lecture', 'coffre-ecriture', 'fiche-lecture', 'modele-lecture', 'filigrane-lecture', 'file', 'file-occupee', 'tour', 'ventes-pas-sues'];
       const COUPURES = ['incertain', 'incertaine', 'sans-reponse', 'reseau', 'timeout', 'interrompue', 'interrompu', 'pas-su', 'brouillon-pas-su', 'ancienne-pas-sure', 'recreer-incertaine', 'a-reprendre'];
       const QUELQUES = ['photo-sans-reponse', 'photo-illisible', 'lecture-annonce', 'erreur'];
       // un code rendu AVANT tout envoi (la garde, la lecture des comptes…) ne touche rien chez Vinted, par construction
@@ -42870,7 +42878,7 @@ async function atelierRepubTick(maintenant = Date.now()) {
       const jl = { at: t0, id: String(id), code: codeR.slice(0, 40), statut: Number(r.statut) || Number(pz && pz.statut) || 0, etape: etapeJ.slice(0, 20), ...(pr ? { req: pr } : {}) };
       if (pauseSite ? (Number(a2.reports) || 0) < 48 : reseau) {
         const jusqua = pauseSite ? Number(pz.jusqua) + tirerEntre(20000, 90000) : compteIllu ? t0 + (codeR === 'compte-pas-lu' ? tirerEntre(30000, 90000) : essaisReseau < 2 ? tirerEntre(15000, 45000) : tirerEntre(180000, 360000)) : t0 + Math.min(15 * 60000, tirerEntre(45000, 150000) * Math.min(essaisReseau + 1, 8));
-        const causeA = pauseSite ? (Number(jl.statut) === 403 ? 'bloque' : 'pause') : compteIllu ? 'compte' : PASSAGE.includes(codeR) ? (/onglet/.test(codeR) ? 'onglet' : codeR === 'en-cours' ? 'occupe' : 'vrm') : 'reseau';
+        const causeA = pauseSite ? (Number(jl.statut) === 403 ? 'bloque' : 'pause') : compteIllu ? 'compte' : PASSAGE.includes(codeR) ? (/onglet/.test(codeR) ? 'onglet' : ['en-cours', 'vinted-pause', 'pause'].includes(codeR) ? 'occupe' : 'vrm') : 'reseau';
         a2.paires[id] = { etape: 'attente', at: t0, du: jusqua, ...(avecBrouillon || aRelire ? { reprise: true, relance: true, draftId: draft || '' } : {}), ...(reseau ? { essaisReseau: essaisReseau + 1, empecheDepuis: depuisE } : essaisReseau ? { essaisReseau } : {}), cause: causeA };
         a2.reports = (Number(a2.reports) || 0) + 1; a2.prochain = jusqua;
         if (pauseSite) a2.pauseJusqua = Number(pz.jusqua);
@@ -42987,7 +42995,8 @@ async function atelierReveils(a, maintenant) {
     const c0 = String(a.arret.code || '');
     let pret = false;
     try {
-      if (['vinted-autre', 'autre-compte'].includes(c0)) { const acc = ((await getStoredAccounts({ ouNull: true })) || []).find((x) => String(x.vinted_user_id) === String(a.uid)); pret = !!acc && String((await compteOuvertPour(acc)) || '') === String(a.uid); }
+      if (['vinted-pause', 'pause'].includes(c0)) pret = !(await pauseVinted());   // <favoris-et-republier-regle> arrêtée pour une pause qui n'est plus (ou n'a jamais été) posée
+      else if (['vinted-autre', 'autre-compte'].includes(c0)) { const acc = ((await getStoredAccounts({ ouNull: true })) || []).find((x) => String(x.vinted_user_id) === String(a.uid)); pret = !!acc && String((await compteOuvertPour(acc)) || '') === String(a.uid); }
       else if (['verification', 'secu-robot'].includes(c0)) { const cap = (await lireLocal('vrmCaptcha'))[String(a.uid)]; pret = !(cap && Number(cap.depuis) > 0) && !(await robotDeLaRequete(String(a.uid))); }
       if (pret && (await toutArreteDepuis(null)) > 0) pret = false;
     } catch (_) { pret = false; }
@@ -46939,6 +46948,9 @@ async function tickFavorisCarte() {
       if (!st || !st.actif) return;
       if (tour === 0) await battreActionEnCours(st.uid);
       const attendre = async (code) => { if (st.attente !== code) { st.attente = code; st.attenteAt = Date.now(); await poserEtatFavorisCarte(st); } };
+      // <favoris-et-republier-regle> un article est en main : le favori suivant part juste après (dit à l'écran : `apresRepub`).
+      if (republieMaintenant()) { if (!st.apresRepub) { st.apresRepub = Date.now(); await poserEtatFavorisCarte(st); } setTimeout(() => { sansRejet(tickFavorisCarte(), 'favoris_apres_repub'); }, 5000); return; }
+      if (st.apresRepub) { delete st.apresRepub; await poserEtatFavorisCarte(st); }
       // 5.520 : les autres Chrome / profils du compte, lus UNE fois par tour (le drapeau et la vérification s'y lisent comme
       //    dans la porte — jamais une règle ici et une autre là).
       let autres = null; try { autres = await actionsAutresNavigateurs(st.uid); } catch (_) { autres = null; }
