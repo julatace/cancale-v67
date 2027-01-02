@@ -282,7 +282,9 @@ function verifierCases(m) {
         const pannes = [...document.querySelectorAll('[data-colis-ventes="passu"]')].filter((e) => e.getClientRects().length).length;
         return { passu, maj: maj ? maj.getAttribute('data-tt-maj') : null, texte: v ? v.textContent.trim().slice(0, 80) : '', pannes, reessayer: !!document.querySelector('[data-vt-reessayer]') }; });
       dit(!verite.passu || (verite.maj !== 'lu' && verite.reessayer && verite.pannes === 0), `une seule vérité : « pas su » ⇒ jamais « Mis à jour », un « Réessayer », une seule phrase (${JSON.stringify(verite)})`);
-      dit(m.pleins === 0 && !m.desactives, `base vide : aucun plein, aucun bouton désactivé (${m.pleins})`);
+      // (1er janv., v25) « Rien n'est encore lu » PROUVÉ : UN plein, celui qui fait lire (Brancher l'extension, Ouvrir Vinted). Sinon aucun.
+      const lire = await pg.evaluate(() => document.querySelectorAll('.vrm-main [data-rien-lu] [data-n-variante="plein"]').length);
+      dit(m.pleins === lire && lire <= 1 && !m.desactives, `base vide : aucun plein, sauf LE geste qui fait lire ; aucun bouton désactivé (${m.pleins} · ${lire})`);
       dit(!m.detail.length, 'base vide : aucun volet vide');
       dit(!m.faibles.length, 'base vide : contraste', m.faibles.slice(0, 4));
       dit(!erreurs.length, 'base vide : aucune erreur', erreurs.slice(0, 3));

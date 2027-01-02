@@ -19,6 +19,9 @@
 
   /* Le geste de l'écran : une barre blanche, carrée, de 48. */
   .vrm-main:is([data-ecran="annonces"], [data-ecran="ventes"]) :is(.n-af-creer .n-bouton[data-n-variante="plein"], .n-v4-plein) { margin: 0 !important; height: 48px !important; min-height: 48px !important; border-radius: 12px !important; box-shadow: none !important; }
+  /* (1er janv., v25) « Relier un compte » d'un compte neuf : le même bouton sur Annonces, Ventes, Achats et Messages (54 px, toute la largeur). */
+  .vrm-main:is([data-ecran="annonces"], [data-ecran="ventes"]) :is([data-v4-vide="sans-compte"], [data-colis-sans-compte]) .n-v4-plein { width: 100% !important; height: 54px !important; min-height: 54px !important; }
+  .vrm-main[data-ecran="ventes"] [data-colis-sans-compte] :is(.n-vide-action, .vrm-empty-actions, .vrm-vide-plein) { width: 100% !important; max-width: none !important; }
 
   /* La liste qui se lit encore : les rangées du démarrage seules (les boutons vrais sont déjà là). */
   .fe-suite { pointer-events: none !important; }

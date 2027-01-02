@@ -32,7 +32,7 @@ require('./_garde-reseau.cjs');   // (4 déc., erreurs-prod) la garde réseau po
 const { chromium } = require('playwright');
 const http = require('http'), fs = require('fs'), path = require('path');
 
-const DIST = path.join(__dirname, '..', '..', 'dist');   // jamais un chemin absolu (§6.7)
+const DIST = process.env.BANC_DIST || path.join(__dirname, '..', '..', 'dist');   // jamais un chemin absolu (§6.7)
 const PORT = Number(process.env.BANC_PORT) || 4977;
 const SORTIE = process.env.BANC_SORTIE || path.join(require('os').tmpdir(), 'banc-vendeur-neuf');
 const MIME = { '.html':'text/html', '.js':'text/javascript', '.css':'text/css', '.json':'application/json', '.png':'image/png', '.svg':'image/svg+xml', '.webmanifest':'application/manifest+json', '.woff2':'font/woff2' };

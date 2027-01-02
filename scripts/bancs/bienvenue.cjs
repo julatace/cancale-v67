@@ -16,7 +16,7 @@ require('./_porte-banc.cjs');
 'use strict';
 const { chromium } = require('playwright');
 const http = require('http'), fs = require('fs'), path = require('path');
-const DIST = path.join(__dirname, '..', '..', 'dist');
+const DIST = process.env.BANC_DIST || path.join(__dirname, '..', '..', 'dist');
 const PORT = Number(process.env.BANC_PORT) || 4961;
 const MIME = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.png': 'image/png', '.svg': 'image/svg+xml', '.webmanifest': 'application/manifest+json', '.woff2': 'font/woff2' };
 const SESSION = { access_token: 'jeton-de-banc', refresh_token: 'r', expires_at: Date.now() + 3600e3, user: { id: '11111111-2222-3333-4444-555555555555', email: 'banc@exemple.fr' } };
@@ -139,11 +139,12 @@ async function page(nav, { telephone, comptes = [], reduit = false, tab = 'journ
         const lien = p.locator('[data-n-onglet="garage"], [data-n-entree="garage"]').first();
         await lien.click(); await p.waitForFunction(() => { const m = document.querySelector('.vrm-main'); return m && m.dataset.ecran !== 'journee'; }, null, { timeout: 10000 }).catch(() => {});
         window0 = await p.evaluate(() => { const m = document.querySelector('.vrm-main'); return { ecran: m && m.dataset.ecran, o: m ? Number(getComputedStyle(m).opacity) : 0 }; }); await p.waitForTimeout(500);
+        window0.fin = await p.evaluate(() => Number(getComputedStyle(document.querySelector('.vrm-main')).opacity));
         return p.evaluate(() => window.__anim);
       };
       const a = await anim(b.pg);
-      // (8 et 26 nov.) Le fondu de toute la page est retiré : le contenu est LISIBLE dès la première image (`mouvement-v5.css`).
-      dit(!!window0 && window0.ecran && window0.ecran !== 'journee' && window0.o === 1, `[${W}] changer d'écran : le contenu est lisible dès la première image`, JSON.stringify({ window0, a }));
+      // (8 et 26 nov.) Plus d'`animation` depuis zéro : un fondu enchaîné très court, le contenu LISIBLE dès la première image, plein ensuite.
+      dit(!!window0 && window0.ecran && window0.ecran !== 'journee' && window0.o >= 0.5 && window0.fin === 1, `[${W}] changer d'écran : le contenu est lisible dès la première image`, JSON.stringify({ window0, a }));
       await b.ctx.close();
       const c = await page(nav, { telephone, comptes: [{ vinted_user_id: '777', login: 'vendeuse', owner: SESSION.user.id }], reduit: true });
       const a2 = await anim(c.pg);
