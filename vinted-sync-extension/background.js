@@ -76151,7 +76151,7 @@ ${[...new Set(reste)].join("\n")}`;
       // 20 déc. : une réponse d'une forme inconnue (le site a changé) — rien n'est écrit, la forme part à l'apprenti.
       case "forme":
         return { cle: "e_forme", v: { l: v2.s } };
-      // 23 déc. (ext. 5.774) : « Republier en pause : réponse de Vinted pas reconnue » · « coupé par VRM pour l'instant ».
+      // 23 déc. (ext. 5.774) : « Republier en pause : Vinted a changé sa réponse » · « coupé par VRM pour l'instant ».
       case "coupee":
         return { cle: "e_coupee_" + v2.r, v: { f: v2.f } };
       case "sante":
