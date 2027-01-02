@@ -139,12 +139,12 @@ const MUT = arg('--mutation');
 
     console.log('── H. La série de republications : en cours, en attente, arrêtée, hors ligne');
     const sr = (o) => ({ v: 1, serie: 7, uid: U1, k: 'cours', n: 11, f: 2, rang: 3, m: '', du: 0, pas: 1, num: 'B12', par: '', fin: 0, cause: '', code: '', raison: '', finLe: T + 41 * MIN, demain: 0, ...o });
-    const ici = (o, plus = {}) => F({ ext: { present: true, etat: { ici: { appareil: 'ici1' }, direct: { action: null, serie: sr(o), ...plus } } } });
+    const ici = (o, plus = {}, reste = {}) => F({ ext: { present: true, etat: { ici: { appareil: 'ici1' }, direct: { action: null, serie: sr(o), ...plus } } }, ...reste });
     const un = (f, t = T) => { const x = A.activite(f, t); return x.actions.length === 1 ? x.actions[0] : { n: x.actions.length, code: x.code }; };
     let h = un(ici({}));
     dit(h.etat === 'cours' && JSON.stringify(A.avancement(h)) === '{"n":3,"total":11}' && h.fin === T + 41 * MIN && h.pas === 1, 'H1 en cours : « 3/11 », la fin estimée, l’étape', h);
     dit(JSON.stringify(SE.dureeArrondie(41 * MIN)) === '{"h":0,"m":40}' && JSON.stringify(SE.dureeArrondie(79 * MIN)) === '{"h":1,"m":20}', 'H1b le temps est arrondi : 40 min, 1 h 20');
-    h = un(ici({}, { action: { sorte: 'republier', actif: true, enCours: true, fait: 2, total: 11, uid: U1, maj: T - 1000 } }));
+    h = un(ici({}, { action: { sorte: 'republier', actif: true, enCours: true, fait: 2, total: 11, uid: U1, maj: T - 1000 } }, { presences: [pres('ici1', 9000, { robot: { at: T - 1000, cle: 'm_cours_n', s: 'republier', n: 'B12' } })] }));
     dit(h.serie === 7, 'H2 la série et son article en main : UNE ligne', h);
     h = un(ici({ k: 'entre', rang: 0, m: 'c.pause', du: T + 9 * MIN }));
     dit(h.etat === 'pause' && h.motif === 'c.pause' && h.prochain === T + 9 * MIN && !h.geste, 'H3 en pause : pourquoi, et l’heure de la reprise, sans geste', h);

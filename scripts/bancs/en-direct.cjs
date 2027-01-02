@@ -95,7 +95,7 @@ const lire = (pg) => pg.evaluate(() => {
             window.addEventListener('message', (e) => { const d = e && e.data; if (e.source !== window || !d || typeof d !== 'object') return; const dire = (o) => window.postMessage(o, '*');
               if (d.__vmr === 'ping') dire({ __vmr: 'ready', version: etat.version, id: etat.ext });
               else if (d.__vmr === 'etat' && d.reqId) dire({ __vmr: 'etat:result', reqId: d.reqId, resp: window.__etat });
-              else if (d.reqId && typeof d.__vmr === 'string' && !/:result$/.test(d.__vmr)) { const m = d.msg || d.cmd || d.payload || d, k = m && m.cmd; if (k) window.__cmds.push(m); let resp = null;
+              else if (d.reqId && typeof d.__vmr === 'string' && !/:result$/.test(d.__vmr)) { const m = (d.p && d.p.cmd && d.p) || (d.payload && d.payload.cmd && d.payload) || (d.cmd && d.cmd.cmd && d.cmd) || (d.msg && d.msg.cmd && d.msg) || d, k = m && typeof m.cmd === 'string' ? m.cmd : ''; if (k) window.__cmds.push(m); let resp = null;
                 if (k === 'taches') resp = { accepte: true, taches: taches[m.sansSerie ? 1 : 0] };
                 if (k === 'serieReprendre') { resp = { accepte: m.confirme === true, code: '' }; window.__etat = { ...window.__etat, direct: { ...window.__etat.direct, serie: { ...window.__etat.direct.serie, k: 'entre', m: 'c.reprise', du: Date.now() + 40000 } } }; }
                 if (k === 'vintedMontrer') resp = { accepte: true };
