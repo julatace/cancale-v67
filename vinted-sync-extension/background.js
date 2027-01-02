@@ -26291,7 +26291,7 @@ async function baisserPrixVinted(msg) {
     // 1. LE PRIX ACTUEL, LU chez Vinted (jamais supposé).
     const rl = await vintedPage(acc, 'GET', `/api/v2/item_upload/items/${id}`, null, { timeoutMs: 30000 });
     if (pasParti(rl)) { await rendre(); return { accepte: false, code: rl.pause ? codeRetenue(rl) : 'onglet-vinted', raison: rl.pause ? (rl.raison || 'Vinted demande de ralentir') : raisonSansPage(rl) }; }
-    if (!rl || !rl.ok) { await rendre(); return { accepte: false, code: 'lecture-refusee', status: (rl && rl.status) || 0, raison: `Vinted n'a pas montré l'annonce (${(rl && rl.status) || 'pas de réponse'}) — rien n’est parti` }; }
+    if (!rl || !rl.ok) { await rendre(); return { accepte: false, code: 'lecture-refusee', status: (rl && rl.status) || 0, raison: `Vinted n'a pas montré l'annonce (${(rl && rl.status) || 'pas de réponse'}) — rien n’est parti`, ...(!(rl && rl.status) || [401, 403, 429].includes(rl.status) || rl.status >= 500 ? { rienParti: true, attendreMs: 10 * 60000 } : {}) }; }   // <tous-les-cas-regle> réseau, session, pause, panne : rien n'est parti, la baisse ATTEND (« refusée » avant) ; 404 et le reste sont une issue
     const lue = annonceLueBaisse(rl.json);
     if (!lue) { noterDiag('baisse_forme_inconnue'); await rendre(); return { accepte: false, code: 'forme', raison: "VRM ne sait pas lire le prix de cette annonce — rien n’est parti" }; }
     if (lue.autreDevise) { await rendre(); return { accepte: false, code: 'devise', raison: `annonce en ${lue.autreDevise} : VRM ne baisse que des prix en euros — rien n’est parti` }; }
@@ -33389,7 +33389,8 @@ async function creerVintedFiche(msg, suivi) {
     if (!(await naviguerTravail(tab, `https://${domaine}/items/new`, /\/items\/new/))) return { accepte: false, code: 'onglet-vinted', raison: RAISON_ONGLET_VINTED };
     const echecF = (o) => (o.code === 'captcha' ? { accepte: false, code: 'verification', raison: `${PHRASE_CAPTCHA} Rien n’a été créé sur Vinted.` } : codeEtape(o).code ? { accepte: false, ...codeEtape(o), raison: `${sansRienParti(raisonEtape(o))} — rien n’a été créé sur Vinted.` } : o.cause || o.code === 'selecteur' ? { accepte: true, etape: 'echec', code: 'selecteur', manque: o.manque, raison: `${sansRienParti(raisonEtape(o))} — rien n’a été créé sur Vinted.` } : { accepte: true, etape: 'echec', raison: `le formulaire de Vinted n'a pas répondu (${o.code || 'onglet'}) — rien n’a été créé sur Vinted.` });
     let o = await etapeFormulaire(acc, tab, 'formulairePret'); if (!o.ok) return echecF(o);
-    o = await etapeFormulaire(acc, tab, 'photos', { photos: ph.photos }); if (!o.ok) return o.code === 'refus' ? { accepte: true, etape: 'echec', code: 'photo-refusee', raison: `Vinted n’a pas accepté une photo (${o.status || 0}) — rien n’a été créé sur Vinted. Remplace-la dans le studio (JPEG, PNG ou WEBP, nette et assez grande), puis relance.` } : echecF(o);
+    o = await etapeFormulaire(acc, tab, 'photos', { photos: ph.photos }); if (!o.ok && o.code === 'refus' && [403, 429].includes(Number(o.status))) return { accepte: false, code: 'vinted-pause', raison: 'Vinted demande de ralentir : rien n’a été créé sur Vinted.' };   // <tous-les-cas-regle> un 403/429 ne dit rien de SA photo : le lot attend la fin de la pause
+    if (!o.ok) return o.code === 'refus' ? { accepte: true, etape: 'echec', code: 'photo-refusee', raison: `Vinted n’a pas accepté une photo (${o.status || 0}) — rien n’a été créé sur Vinted. Remplace-la dans le studio (JPEG, PNG ou WEBP, nette et assez grande), puis relance.` } : echecF(o);
     const envoyes = Array.isArray(o.envoyes) ? o.envoyes : null;   // 5.429 : chaque fichier ↔ l'identifiant rendu par Vinted
     etapeRepub('f' + ficheId, 'photos', { fait: ph.photos.length, total: ph.photos.length });
     preuve('photos', { n: ph.photos.length });
@@ -33491,7 +33492,7 @@ const DEPOT_ARRET_LOT = new Set(['plafond', 'plafond-bordereaux', 'vinted-pause'
 const DEPOT_REPORT = new Set(['secu-rodage', 'secu-type', 'secu-espace']);
 // <coupures-regle> (2 janv.) CE QUI REVIENT TOUT SEUL (onglet fermé, Chrome rouvert, base ou session muette, pause de Vinted, heure pleine) et où RIEN
 //  n'est parti : l'article attend, le lot réessaie et finit — il ne s'arrête qu'après 24 h d'attente, ou sur SON « Arrêter ».
-const DEPOT_ATTEND = new Set(['onglet-vinted', 'vinted-absent', 'vinted-autre', 'vinted-pause', 'plafond', 'lecture', 'stockage', 'session', 'compte-pas-lu', 'retrait']);
+const DEPOT_ATTEND = new Set(['onglet-vinted', 'vinted-absent', 'vinted-autre', 'vinted-pause', 'plafond', 'lecture', 'stockage', 'session', 'compte-pas-lu', 'retrait', 'verification', 'secu-robot']);   // <tous-les-cas-regle> la vérification aussi : l'écran disait « VRM reprend seul » et le lot était arrêté ; la garde refuse chaque essai tant qu'elle n'est pas faite
 const DEPOT_ATTENTE_MAX_MS = 24 * 3600000;
 const NOMS_CHAMP_DEPOT = { photos: 'les photos', titre: 'le titre', description: 'la description', categorie: 'la catégorie', marque: 'la marque', taille: 'la taille', etat: "l'état", couleurs: 'la couleur', colis: 'le colis', prix: 'le prix' };
 async function depotEtat() { try { const a = (await chrome.storage.local.get(DEPOT_CLE))[DEPOT_CLE]; return a && a.v === 1 ? a : null; } catch (_) { return null; } }
@@ -33652,6 +33653,8 @@ async function depotTick(maintenant = Date.now()) {
       await modifierDepot((y) => { y.fiches[id] = Object.assign({}, y.fiches[id] || {}, { etape: 'attente', at: t, preuves: {}, raison }); if (y.etat === 'cours') { y.prochain = reprise; y.attenteDepuis = depuis; y.attente = { code, raison, jusqua: reprise }; } });
       return reprise;
     };
+    // <tous-les-cas-regle> la vérification de Vinted pas encore faite : le lot attend, AUCUN article n'est tenté (ni page ouverte, ni formulaire).
+    if (!a.aussi && ((await secuRobotDit('vinted', String(a.uid))) || Number(((await lireLocal('vrmCaptcha'))[String(a.uid)] || {}).depuis) > 0) && await attendre('verification', (a.attente && a.attente.code === 'verification' && a.attente.raison) || PHRASE_CAPTCHA)) return { etat: 'reporte', id };
     await modifierDepot((x) => { x.fiches[id] = Object.assign({}, x.fiches[id] || {}, { etape: 'cours', at: Date.now(), preuves: {} }); delete x.attente; delete x.fiches[id].raison; });
     await affinerCategorieFiche(String(a.uid), ((await compteRepub(String(a.uid)).catch(() => null)) || {}).acc || null, id);   // <categorie-seule-regle> l'IA permise, une fois
     // La fiche RELUE à son tour (l'app a pu la changer) et ses photos du studio, dans SON ordre, la couverture en 1re.
@@ -57695,6 +57698,7 @@ async function prixAttPeutPartir(c) {
       if (await pauseVinted()) return false;
       const uid = await compteConnecte('www.vinted.fr');
       if (!uid || String(uid) !== c.uid) return false;
+      if ((await secuRobotDit('vinted', c.uid)) || Number(((await lireLocal('vrmCaptcha'))[c.uid] || {}).depuis) > 0) return false;   // <tous-les-cas-regle> vérification en cours : pas prise, elle attend (« refusée » avant) ; rien ne part
       return !!(await ongletVinted());
     }
     const re = c.site === 'leboncoin' ? /^https:\/\/([a-z0-9-]+\.)*leboncoin\.fr\//i : /^https:\/\/([a-z0-9-]+\.)*vestiairecollective\.com\//i;

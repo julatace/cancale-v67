@@ -29,13 +29,13 @@ module.exports = (X) => {
   }
   const P = {
     'baisse de prix': {
-      etapes: ['file', 'lecture', 'prix', 'relecture'], poser: (m) => { m.v.prix = { 9101: 60 }; m.table = {}; posC(m); }, brancher: (m, f) => baseCommandes(m, f),
+      seul: true, etapes: ['file', 'lecture', 'prix', 'relecture'], poser: (m) => { m.v.prix = { 9101: 60 }; m.table = {}; posC(m); }, brancher: (m, f) => baseCommandes(m, f),
       tour: (m, f) => { if (!m.nT || m.t() - m.nT > 30 * MIN) { m.nT = m.t(); if (!m.expire && !m.reseau && !m.baseMuette && !m.captcha && m.onglets.length) m.lignes[`harvest_${UID}_listings`] = { capturedAt: new Date(m.t()).toISOString(), payload: { items: [{ id: 9101, title: 'Article test 9101', price: { amount: String(m.v.prix[9101]), currency_code: 'EUR' }, is_closed: false, is_hidden: false }] } }; } return f.ctx.prixAttenteTick('banc'); }, fini: (m) => m.v.prix[9101] === 50 && m.table[m.cmd].data.etat === 'fait', rendu: (m) => !['attente', 'pris'].includes(m.table[m.cmd].data.etat), dit: (m) => m.table[m.cmd].data.etat + ':' + (m.table[m.cmd].data.code || '') + ' ' + (m.table[m.cmd].data.attend || ''),
       sur: (m) => m.table[m.cmd].data.etat === 'incertain' && m.v.prix[9101] === 50, toucher: async (m) => posC(m, { args: { uid: UID, id: '9101', prix: 50, prixAvant: m.v.prix[9101] } }), ecrits: ['prix'],
       verifier: (m) => { if ((m.v.nPrix || 0) > 1) m.mal.push('I3 prix changé ' + m.v.nPrix + ' fois'); if (m.v.prix[9101] !== 60 && m.v.prix[9101] !== 50) m.mal.push('I3 prix faux'); if (m.table[m.cmd].data.etat === 'fait' && m.v.prix[9101] !== 50) m.mal.push('I4 « fait » et le prix n’a pas changé'); if (m.table[m.cmd].data.etat === 'refuse' && m.v.prix[9101] === 50 && m.table[m.cmd].data.code !== 'coupee-relue') m.mal.push('I4 « rien n’a changé » et le prix a changé : ' + m.table[m.cmd].data.code); },
     },
     'dépôt d’annonces': {
-      etapes: ['file', 'photo', 'brouillon', 'entre'],
+      seul: true, etapes: ['file', 'photo', 'brouillon', 'entre'],
       poser: (m) => { m.depots = {}; m.store.vrmDepotLot = { v: 1, uid: UID, ids: FICHES.slice(), i: 0, mode: 'brouillon', etat: 'cours', prochain: 0, lanceLe: m.t(), fiches: Object.fromEntries(FICHES.map((id, i) => [id, { etape: 'attente', numero: String(601 + i), preuves: {} }])) }; },
       brancher: (m, f) => {
         const C = f.ctx, muet = () => m.baseMuette || m.reseau, VAL = { catalog_id: 'Cat', size: 'T', condition: 'E', color: 'C', brand: 'M' };
@@ -108,6 +108,7 @@ module.exports = (X) => {
     }
     if (!fait) m.mal.push('MONTAGE étape jamais atteinte ' + m.pas.map((p) => p.t).join().slice(0, 200) + ' ' + T.dit(m));
     else if (!T.fini(m) && !T.sur(m)) m.mal.push('I2 pas fini : ' + String(T.dit(m)).slice(0, 400));
+    if (touchers && T.seul && !ev.voulu && !(ev.apres >= 1440 || /30 h/.test(cas.evn)) /* 24 h : la durée de vie d'une baisse, l'attente d'un dépôt ; dit, et le bouton relance */ && !(ev.tue && m.cmd) /* baisse coupée en plein geste : jamais rejouée, dite (14 déc.) */ && ['file', 'entre', 'lecture'].includes(et)) m.mal.push('I2 rien n’était parti et le travail ne repart pas seul : ' + notes.find((x) => /^touché/.test(x)));
     if (!favOk()) m.mal.push('I1 favoris pas finis');
     if (f.j.maxEnVol > 1) m.mal.push('I5 ' + f.j.maxEnVol + ' requêtes Vinted à la fois');
     return { mal: [...new Set(m.mal)], notes, m, touchers };

@@ -174,7 +174,7 @@ const dit = (c, m, d) => { if (c) { ok++; console.log('  ✅ ' + m); } else { ko
       dit(!r1.valeur.travail && !r2.valeur.travail && r3.valeur.travail && r3.valeur.travail.notificationId === 'n2', 'V4 la tentative abandonnée retient le compte pendant sa grâce (aucune 2ᵉ écriture en même temps), puis le favori suivant part', JSON.stringify({ r1: !!r1.valeur.travail, r2: !!r2.valeur.travail, r3: r3.valeur.travail && r3.valeur.travail.notificationId })); }
 
     console.log('\nV13. (5.564) Rien parti après la seule demande (onglet, frein sur une relecture, demande sans réponse) ⇒ le favori reste envoyable');
-    for (const [raison, attendu] of [['onglet_vinted', 'attente'], ['pause_vinted', 'attente'], ['creation_non_confirmee', 'refuse']]) {
+    for (const [raison, attendu] of [['onglet_vinted', 'attente'], ['pause_vinted', 'attente'], ['creation_non_confirmee', 'attente'] /* 2 janv. 2027 : la demande coupée par le réseau repart seule (3 essais), comme les autres attentes */]) {
       let d = F.initialiserFile(null);
       d = app(d, F.lancerFile(d, { owner: o, targets: [tgt(1)], message: 'm', intervalleMinutes: 0, maintenant: T }));
       d = app(d, F.reserverFile(d, { owner: o, maintenant: T, jeton: '00000000-0000-4000-8000-000000000001' }));

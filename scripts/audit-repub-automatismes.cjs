@@ -218,11 +218,11 @@ process.on('unhandledRejection', (e) => { dit(false, 'C0 exception', e && e.stac
     const fin = (f.store.vrmRepubFins || {})['9101'];
     dit(completions(f).length === 1 && fin && fin.etape === 'fait' && !(f.store.vrmRepubAttente || {})['9101'], 'C4 revenu sur le bon compte ⇒ la mise en ligne part UNE fois, « fait »', JSON.stringify({ n: completions(f).length, fin: fin && fin.etape })); }
   { const f = monter(); await republier(f);
-    const att = f.store.vrmRepubAttente; att['9101'] = { ...att['9101'], du: Date.now() - 1, essais: 48, premierEmpeche: Date.now() - 3600000 };
+    const att = f.store.vrmRepubAttente; att['9101'] = { ...att['9101'], du: Date.now() - 1, essais: 700, premierEmpeche: Date.now() - 3600000 };
     const cc = f.ctx.compteConnecte; f.ctx.compteConnecte = async () => '222';
     await f.ctx.miseEnLigneTick(); f.ctx.compteConnecte = cc;
     const fin = (f.store.vrmRepubFins || {})['9101'];
-    dit(!(f.store.vrmRepubAttente || {})['9101'] && fin && fin.refaire === true, 'C4 au-delà de 48 essais ⇒ le job s’arrête et c’est dit (« à reprendre »)', JSON.stringify(fin).slice(0, 200)); }
+    dit(!(f.store.vrmRepubAttente || {})['9101'] && fin && fin.refaire === true, 'C4 au-delà de 700 essais (48 avant le 2 janv. 2027 : une coupure d’un jour laissait l’article hors ligne) ⇒ le job s’arrête et c’est dit (« à reprendre »)', JSON.stringify(fin).slice(0, 200)); }
   { const f = monter(); await republier(f);
     const att = f.store.vrmRepubAttente; att['9101'].du = Date.now() - 1;
     f.store.vrmPauseVinted = undefined;

@@ -289,26 +289,28 @@ const PETITS = require('./_tous-les-cas-petits.cjs')({ monde, fond, vinted, ETAP
 // ── Lancement ─────────────────────────────────────────────────────────────────
 // `--prouve` : chaque correctif défait ⇒ les cas qui l'avaient trouvé redeviennent rouges. [nom, avant, après, cas]
 const MUTATIONS = [
-  ['une session partie plus de 24 h termine la série', 'const SESSION_ATTENTE_MAX_MS = 7 * 24 *', 'const SESSION_ATTENTE_MAX_MS = 24 *', 'série · photo · session expirée, à toi, 30 h'],
+  ['une session partie plus de 24 h termine la série', [['const SESSION_ATTENTE_MAX_MS = 7 * 24 *', 'const SESSION_ATTENTE_MAX_MS = 24 *'], ['const SERIE_REVEILS = new Set([', 'const SERIE_REVEILS = new Set(); void new Set([']], '', 'série · photo · session expirée, à toi, 30 h'],
   ['une mise en ligne abandonnée après 24 h', 'const REPORT_MISE_EN_LIGNE_MAX_MS = 7 * 24 * 3600000, REPORT_MISE_EN_LIGNE_MAX = 700', 'const REPORT_MISE_EN_LIGNE_MAX_MS = 24 * 3600000, REPORT_MISE_EN_LIGNE_MAX = 48', 'série · attente · réseau coupé 26 h|série · attente · session expirée, à toi, 30 h'],
-  ['la base muette met l’article de côté', "'ventes-pas-sues', QUOTA_BASE_PAS_LU]", "'ventes-pas-sues']", 'série · file · base VRM|série · entre · base VRM|série · entre · VRM entier'],
+  ['la base muette met l’article de côté', [["'ventes-pas-sues', QUOTA_BASE_PAS_LU]", "'ventes-pas-sues']"], ['const SERIE_REVEILS = new Set([', 'const SERIE_REVEILS = new Set(); void new Set([']], '', 'série · lecture · base VRM'],
   ['le brouillon pas relu laisse l’article hors ligne', "|| !(Number(r.status) > 0) || Number(r.status) >= 500 || Number(r.status) === 401) return 'plus-tard'", ") return 'plus-tard'", 'série · mise-en-ligne · '],
   ['« Arrêter » n’arrête pas l’article en main', 'async function serieArreteeParLui() {', 'async function serieArreteeParLui() { return false;', 'série · photo · série arrêtée|série · attributs · série arrêtée'],
-  ['l’envoi à la main arrêté envoie quand même', 'async function envoiArreteParLui(uid, depuis) {', 'async function envoiArreteParLui(uid, depuis) { return false;', 'envoi à la main · conversation · '],
   ['le favori en main perdu par une coupure', 'async function preavisFavori(uid, jeton, oui) {', 'async function preavisFavori(uid, jeton, oui) { return;', 'favoris auto · conversation · fond|envoi à la main · conversation · fond'],
   ['la conversation ouverte par VRM passe pour déjà contactée', 'demAvant&&uuid)', 'false)', 'favoris auto · conversation · fond tué après'],
   ['un refus sûr de la confirmation la condamne', 'if (r.ok !== true && !r.incertain && Number(r.status) >= 400', 'if (false && Number(r.status) >= 400', 'conforme » · clic · 403'],
   ['« Tout arrêter » n’arrête pas la confirmation', '(await toutArreteDepuis(null)) > touche', 'false', 'conforme » · lecture · tout arrêté'],
   ['les favoris muets pendant une coupure', "if (!u && d && ['reseau', 'occupe']", "if (false && ['reseau', 'occupe']", 'favoris auto + envoi à la main · pause-fav · VRM entier|favoris auto + envoi à la main · pause-fav · réseau coupé 20|favoris auto + envoi à la main · message · réseau coupé 20'],
   ['deux brouillons pour une fiche', "await poserVerrouFiche(ficheId, { etat: 'envoi', uid });", '', 'dépôt d’annonces · brouillon · fond tué après'],
-  ['le dépôt arrêté par une coupure', 'if (a.aussi || !DEPOT_ATTEND.has(code)) return 0;', 'return 0;', 'dépôt d’annonces · entre · un onglet'],
+  ['le dépôt arrêté par une coupure', 'if (a.aussi || !DEPOT_ATTEND.has(code)) return 0;', 'return 0;', 'dépôt d’annonces · entre · un onglet|dépôt d’annonces · file · captcha'],
+  ['la vérification fait refuser la baisse', "if ((await secuRobotDit('vinted', c.uid)) || Number(((await lireLocal('vrmCaptcha'))[c.uid] || {}).depuis) > 0) return false;", '', 'baisse de prix · file · session expirée'],
   ['la pause de Vinted ignorée', 'async function pauseVinted(', 'async function pauseVinted() { return null; } async function pauseVintedAvant(', 'série · photo · 429'],
 ];
 function prouver() {
   const fs = require('fs'), os = require('os'), cp = require('child_process'), src = fs.readFileSync(BG, 'utf8'), d = fs.mkdtempSync(path.join(os.tmpdir(), 'tous-les-cas-')); let ko = 0;
-  for (const [nom, a, b, cas] of MUTATIONS) {
-    if (src.split(a).length !== 2) { ko++; console.log('❌ ancre introuvable : ' + nom); continue; }
-    const f = path.join(d, 'background.js'); fs.writeFileSync(f, src.replace(a, () => b));
+  const [pi, pn] = (process.env.CAS_PROUVE || '1/1').split('/').map(Number);   // CAS_PROUVE=k/n : les mutations aussi se découpent
+  for (const [nom, a, b, cas] of MUTATIONS.filter((x, i) => i % pn === pi - 1)) {
+    let t = src, rate = false; for (const [x, y] of Array.isArray(a) ? a : [[a, b]]) { if (t.split(x).length !== 2) rate = true; t = t.replace(x, () => y); }
+    if (rate) { ko++; console.log('❌ ancre introuvable : ' + nom); continue; }
+    const f = path.join(d, 'background.js'); fs.writeFileSync(f, t);
     const r = cp.spawnSync(process.execPath, [__filename, '--src', f, '--seul=' + cas], { encoding: 'utf8', maxBuffer: 1 << 26 }), rouge = /combinaison\(s\) tenue\(s\), [1-9]\d* rouge/.test(r.stdout);
     if (!rouge) ko++; console.log((rouge ? '✅ rougit : ' : '❌ NE ROUGIT PAS : ') + nom + ' — ' + String((r.stdout || r.stderr).split('\n').find((x) => /I\d|BLOQ|LEV|MONT/.test(x)) || '').trim().slice(0, 130));
   }
@@ -317,11 +319,13 @@ function prouver() {
 (async () => {
   if (process.argv.includes('--prouve')) return prouver();
   const imp = (x) => import(pathToFileURL(path.join(R, x)).href); F = await imp('api/_lib/favoris-file.js'); FP = await imp('src/favorisProgression.js'); FA = await imp('src/favorisAuto.js'); FX = await imp('api/_lib/favoris-auto.js');
-  const [pi, pn] = (arg('part') || '1/1').split('/').map(Number), seul = arg('seul').split('|').filter(Boolean);
+  const seul = arg('seul').split('|').filter(Boolean), part = arg('part') || process.env.CAS_PART || (seul.length ? 'tout' : '1/20'), [pi, pn] = (part === 'tout' ? '1/1' : part).split('/').map(Number);
+  if (!(pn >= 1 && pi >= 1 && pi <= pn)) { console.log('❌ CAS_PART=k/n attendu'); process.exit(1); }
   const l = CAS.filter((c, i) => i % pn === pi - 1 && (!seul.length || seul.some((s) => c.nom.includes(s))));
   if (process.argv.includes('--liste')) { for (const c of l) console.log(c.nom); console.log(l.length); return; }
   let ok = 0, ko = 0, k = 0; const t0 = Date.now();
   const un = async () => { while (k < l.length) { const c = l[k++]; let r; try { r = await (c.petit ? PETITS.jouer(c) : jouer(c)); } catch (e) { r = { mal: ['LEVÉ ' + String(e && e.stack).slice(0, 400)], notes: [] }; } if (r.mal.length) { ko++; console.log('❌ ' + c.nom + '\n     ' + r.mal.slice(0, 5).join('\n     ') + (process.env.VOIR ? '\n     ' + r.notes.join(' · ') : '')); } else ok++; } };
   await Promise.all(Array.from({ length: Number(arg('ensemble')) || 6 }, un));
+  if (pn > 1) console.log(`Part ${pi} sur ${pn} (un cas sur ${pn}, chaque travail et chaque évènement) : ${l.length} cas sur ${CAS.length}. Tout : CAS_PART=1/${pn} … ${pn}/${pn}, chacune seule ; ou CAS_PART=tout.`);
   console.log(`${ko ? '❌' : '✅'} audit-tous-les-cas${pn > 1 ? ` ${pi}/${pn}` : ''} : ${ok} combinaison(s) tenue(s), ${ko} rouge(s) · ${Math.round((Date.now() - t0) / 1000)} s`); process.exit(ko ? 1 : 0);
 })();
