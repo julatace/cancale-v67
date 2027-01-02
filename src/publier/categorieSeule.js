@@ -180,13 +180,13 @@ export function reparerFiche({ fiche, feuilles, passe = [], exclues = [] } = {})
   return { categorie: r.chemin, catalogId: r.id, remplisVRM: { ...(f.remplisVRM && typeof f.remplisVRM === 'object' ? f.remplisVRM : {}), categorie: 'verifier' }, par: r.par };
 }
 
-// UNE QUESTION de catégorie posée par l'extension (`questionRepub` : options { v, t }) ⇒ la réponse de VRM, toujours une des options.
+// UNE QUESTION de catégorie posée par l'extension (`questionRepub` : options [[id, chemin]]) ⇒ la réponse de VRM, toujours une des options.
 // `arbre` : les vraies feuilles si elles sont lues — le chemin complet d'une option se lit là.
 export function repondreCategorie({ question, article, passe = [], arbre = null } = {}) {
   const q = question && typeof question === 'object' ? question : null;
   if (!q || q.champ !== 'catalog_id' || !Array.isArray(q.options) || !q.options.length) return null;
   const noms = new Map(preparer(arbre).map((f) => [f.id, f.chemin]));
-  const options = q.options.map((o) => ({ id: str(o && o.v), chemin: noms.get(str(o && o.v)) || str(o && o.t) }));
+  const options = q.options.filter(Array.isArray).map(([id, t]) => ({ id: str(id), chemin: noms.get(str(id)) || str(t) }));
   const r = choisirCategorieSeule({ feuilles: options, article, passe });
-  return r ? { v: q.options.find((o) => str(o.v) === r.id).v, t: r.chemin, par: r.par } : null;
+  return r ? { v: r.id, t: r.chemin, par: r.par } : null;
 }

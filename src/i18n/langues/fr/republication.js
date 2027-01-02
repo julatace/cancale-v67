@@ -26,6 +26,7 @@ export default {
   "rep.pb.arretee": "arrêtée en route",
   "rep.pb.pasPartie": "pas partie : rien n’a bougé sur Vinted",
   "rep.geste.choisir": "Choisir",
+  "cats.choisie": "Catégorie choisie : {c}, à vérifier",
   "rep.geste.reprendre": "Reprendre",
   "rep.geste.refaire": "Recréer depuis le coffre",
   "rep.geste.reessayer": "Réessayer",

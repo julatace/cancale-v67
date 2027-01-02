@@ -17801,6 +17801,16 @@ const questionRepubOk = (q) => !!(q && typeof q === 'object' && q.champ && Array
 // Une feuille : « Quelle est la catégorie de la N°12 ? » + un bouton par valeur.
 async function demanderQuestionRepub(q, titre) {
   if (!questionRepubOk(q)) return null;
+  // (2 janv. 2027, Julien : « Ça me demande de trouver la catégorie. Donc ce n'est pas à moi de faire ça. ») La catégorie ne se demande
+  // plus : VRM répond parmi les catégories proposées (src/publier/categorieSeule.js), et le dit. Rien de lisible ⇒ la feuille, comme avant.
+  if (q.champ === 'catalog_id') {
+    try {
+      const [S, V] = await Promise.all([import('./publier/categorieSeule.js'), import('./publier/categoriesVinted.js')]);
+      const fiches = load('vrm_fiches_neuves', {}) || {}, arbre = await V.lireFeuillesVinted().catch(() => null);
+      const c = S.repondreCategorie({ question: q, article: { titre }, passe: S.passeDesFiches(fiches), arbre });
+      if (c) { toast(tr('cats.choisie', { c: c.t.split(' > ').pop() })); return String(c.v); }
+    } catch (_) {}
+  }
   const qui = q.num ? `${motsVendeur().la} N°${q.num}` : motsVendeur().ce;
   const autres = Array.isArray(q.autres) && q.autres.length ? `\nIl manque aussi : ${q.autres.join(', ')}.` : '';
   const id = await askChoix({ title: `Choisis ${q.nom || 'la valeur'} de ${qui}`, desc: `Vinted refuse l’annonce sans ${q.nom || 'ce champ'}, et VRM ne l’a pas trouvé sur l’annonce elle-même.${titre ? `\n« ${titre} »` : ''}\nChoisis : VRM le pose et reprend, une seule fois. Rien n’a été touché.${autres}`, options: q.options.map(([i, t]) => [String(i), String(t)]), cancel: 'Pas maintenant' });

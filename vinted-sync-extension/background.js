@@ -28752,7 +28752,7 @@ async function publierBrouillon(msg) {
     if (!manque2.length && (signatureCorps(r.d) + JSON.stringify(r.d.item_attributes || [])) !== avant2) { try { await rangerBrouillon(id, { corps: JSON.stringify({ ...JSON.parse(b.corps), draft: r.d }) }); } catch (_) {} }
     const q2 = rg2.question ? { ...rg2.question, num: msg.num ? String(msg.num) : '' } : null;
     // La liste des catégories n'est pas lisible : une panne, jamais une question — dite avec le geste, relue au prochain essai.
-    if (manque2.length && rg2.categorie && !rg2.categorie.ok) return { accepte: false, code: rg2.categorie.code, passager: true, raison: `${rg2.categorie.raison}. Rien n'a été touché.` };
+    if (manque2.length && rg2.categorie && !rg2.categorie.ok) return { accepte: false, code: 'catalogue-absent', passager: true, raison: `${rg2.categorie.raison}. Rien n'a été touché.` };
     if (manque2.length) return { accepte: false, code: 'incomplet', question: q2, raison: `Vinted refuserait ce brouillon : il manque ${manque2.join(', ')}. ${q2 && q2.options ? 'Choisis dans VRM : il est mis en ligne sur ta réponse (ou finis-le sur Vinted : Mes brouillons → « Modifier »).' : 'Finis-le sur Vinted (Mes brouillons → « Modifier »), puis réessaie.'} Rien n'a été touché.` };
     const dv2 = await refusDejaVu('b' + id, r.d);
     if (dv2) {
@@ -44950,6 +44950,7 @@ async function aussiFileTickUn() {
   const moi = await relaisSessionOwner();
   if (!moi) return { saute: 'session' };
   if (_aussiEnVol) return { saute: 'en-vol' };
+  try { await brouillonsCategorieTick(); } catch (_) {}
   const rows = await sbGet(`app_data?id=eq.${FA_ID}&select=jobs:data->jobs`);
   if (rows === null) return { lu: false };
   const ligne = { jobs: rows[0] && rows[0].jobs };
@@ -51500,6 +51501,23 @@ const MASQ_CARTE_MAX = 10;
 //  l'ancienne supprimée, quota du jour, 50/h, une requête à la fois, la mise en ligne par la page), un après l'autre, sur SA
 //  confirmation ; un arrêt de Vinted (pause, vérification, quota) arrête la série.
 const BROUILLONS_CARTE_MAX = 10;
+// <categorie-seule-regle> un brouillon qu'il a CONFIRMÉ et que seule la liste des catégories (pas encore lue) a retenu : il repart seul,
+//    compte de l'onglet, par le même chemin gardé. Un par passage, 10 min entre deux essais, 24 h et 8 essais au plus.
+const BROUILLONS_CAT = 'vrmBrouillonsCategorie';
+async function brouillonsCatLus() { try { const m = (await chrome.storage.local.get(BROUILLONS_CAT))[BROUILLONS_CAT]; return m && typeof m === 'object' ? m : {}; } catch (_) { return {}; } }
+async function brouillonAttendCategorie(uid, id, dom) { try { const m = await brouillonsCatLus(), e = m[id] || { at: Date.now(), n: 0 }; m[id] = { uid, dom, at: e.at, n: Number(e.n) + 1, vu: Date.now() }; await chrome.storage.local.set({ [BROUILLONS_CAT]: m }); } catch (_) {} }
+async function brouillonsCategorieTick() {
+  const m = await brouillonsCatLus(), t = Date.now(); let change = false;
+  for (const k of Object.keys(m)) if (!m[k] || t - Number(m[k].at) > 864e5 || Number(m[k].n) >= 8) { delete m[k]; change = true; }
+  if (change) try { await chrome.storage.local.set({ [BROUILLONS_CAT]: m }); } catch (_) {}
+  const k = Object.keys(m).find((x) => t - Number(m[x].vu) > 600000); if (!k) return null;
+  const e = m[k]; if (String(await compteConnecte(e.dom || 'www.vinted.fr').catch(() => '') || '') !== String(e.uid)) return null;
+  await brouillonAttendCategorie(e.uid, k, e.dom);
+  let r = null; try { r = await executerCommande({ cmd: 'publierBrouillon', uid: String(e.uid), draftId: k, confirme: true, domain: e.dom }); } catch (_) { r = null; }
+  if (r && (r.accepte || !['catalogue-absent', 'onglet-vinted', 'vinted-pause', 'lecture'].includes(String(r.code || '')))) { const m2 = await brouillonsCatLus(); delete m2[k]; try { await chrome.storage.local.set({ [BROUILLONS_CAT]: m2 }); } catch (_) {} }
+  noterDiag('brouillon_categorie_repris');
+  return r;
+}
 async function brouillonsCarte(msg, sender) {
   const o = ongletCarte(sender);
   if (!o || o.fenetre || plateformeDe(o.url) !== 'vinted') return { ok: false, code: 'origine', raison: 'Publier les brouillons part seulement de l’onglet vinted.fr.' };
@@ -51515,7 +51533,8 @@ async function brouillonsCarte(msg, sender) {
     let r = null; try { r = await executerCommande({ cmd: 'publierBrouillon', uid: String(uid), draftId: ids[i], confirme: true, domain: dom }); } catch (_) { r = null; }
     // 5.748 : « publiée » (acceptée par Vinted) = fait, en ligne relue, en vérification par Vinted ou à relire — chacune DITE.
     const ok = !!(r && r.accepte && (r.etape === 'fait' || r.etape === 'verification' || r.etape === 'a-relire'));
-    faits.push({ id: ids[i], ok, etape: (r && r.etape) || null, raison: ok && r.etape === 'fait' ? '' : String((r && r.raison) || 'pas su').slice(0, 240) });
+    faits.push({ id: ids[i], ok, etape: (r && r.etape) || null, raison: ok && r.etape === 'fait' ? '' : String((r && r.raison) || 'pas su').slice(0, 240), ...(ok && r.categorie ? { categorie: String(r.categorie.chemin || '').split(' > ').pop().slice(0, 60) } : {}) });
+    if (r && !r.accepte && r.code === 'catalogue-absent') await brouillonAttendCategorie(String(uid), ids[i], dom);   // SA confirmation tient : il repart seul
     if (r && !r.accepte && /pause|verification|captcha|frein|quota|jour|onglet|compte|bloque/.test(String(r.code || ''))) break;
   }
   return { ok: true, faits };
@@ -82695,9 +82714,9 @@ ${[...new Set(reste)].join("\n")}`;
     const q = question && typeof question === "object" ? question : null;
     if (!q || q.champ !== "catalog_id" || !Array.isArray(q.options) || !q.options.length) return null;
     const noms = new Map(preparer(arbre).map((f) => [f.id, f.chemin]));
-    const options = q.options.map((o) => ({ id: str16(o && o.v), chemin: noms.get(str16(o && o.v)) || str16(o && o.t) }));
+    const options = q.options.filter(Array.isArray).map(([id, t]) => ({ id: str16(id), chemin: noms.get(str16(id)) || str16(t) }));
     const r = choisirCategorieSeule({ feuilles: options, article, passe });
-    return r ? { v: q.options.find((o) => str16(o.v) === r.id).v, t: r.chemin, par: r.par } : null;
+    return r ? { v: r.id, t: r.chemin, par: r.par } : null;
   }
 
   // src/publier/pretRobot.js

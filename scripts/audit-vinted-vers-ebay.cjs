@@ -319,22 +319,25 @@ const clone = (x) => (x == null ? x : JSON.parse(JSON.stringify(x)));
     store.main.vrm_agent_publier = { v: 1, cat: {} };     // AUCUNE réponse passée : la catégorie doit être vérifiée deux fois
     Object.assign(store.main.vrm_planchers_ebay.parNum, { 61: [4000, null], 62: [4000, null], 63: [4000, null], 64: [4000, null], 65: [4000, null] });
     const etats = () => store[A.ID_AUTO].comptes.principal.vve || {};
-    // H1 : la table et le titre désignent DEUX catégories ⇒ question, rien de publié.
+    // H1 (2 janv. 2027, Julien : « ce n'est pas à moi de faire ça ») : deux catégories en désaccord ⇒ la mieux notée de celles d'eBay, au journal.
     taxo = { parRequete: { 'Article inventé 9101': '11498' }, defaut: '15709' };
     ajouter('9101', '61', '60.0'); appels.length = 0;
     await passer();
-    const q1 = (etats().questions || {})['9101'];
-    dit(!adds().length && q1 && q1.champ === 'categorie' && q1.candidats.length === 2 && JSON.stringify(store[A.ID_AUTO].journal).includes('question-categorie'),
-      'H1 catégorie incertaine (la règle et le second avis en désaccord) ⇒ UNE question, rien de publié', JSON.stringify(q1));
-    // H2 : la question attend : aucune nouvelle lecture chez eBay au passage suivant, toujours rien de publié.
-    appels.length = 0; await passer();
-    dit(!adds().length && !appels.some((a) => a.appel === 'VerifyAddFixedPriceItem'), 'H2 une question posée attend sa réponse (rien ne part au passage suivant)', String(adds().length));
-    // H3 : SA réponse (la mémoire de « Publier ») ⇒ elle part, une fois, et la question s'efface.
-    store.main.vrm_agent_publier = { v: 1, cat: { 'chaussures/baskets/homme': { ebay: { id: '15709', nom: 'Baskets', chemin: 'Mode > Chaussures' } } } };
+    const a1h = adds(), j1h = (store[A.ID_AUTO].journal || []).find((e) => e.vinted === '9101' && e.etat === 'fait');
+    dit(a1h.length === 1 && /<CategoryID>(15709|11498)<\/CategoryID>/.test(a1h[0].corps) && !(etats().questions || {})['9101'] && j1h && j1h.proche && j1h.proche.id,
+      'H1 catégorie incertaine ⇒ la plus proche proposée par eBay, dite au journal, aucune question', JSON.stringify(j1h && j1h.proche));
+    // H2 : eBay n'a RIEN à proposer ⇒ la question reste (jamais une catégorie inventée), rien n'est publié, rien n'est relu au passage suivant.
+    taxo = { parRequete: {}, defaut: '' };
+    ajouter('9104', '64', '60.0'); appels.length = 0;
+    await passer();
+    const q2 = (etats().questions || {})['9104'];
+    dit(!adds().length && q2 && q2.champ === 'categorie' && !q2.candidats.length, 'H2 eBay n’a aucune catégorie ⇒ rien d’inventé, la question, rien de publié', JSON.stringify(q2));
+    // H3 : une ANCIENNE question, posée avec ses propositions, se débloque seule au passage suivant.
+    taxo = { parRequete: { 'Article inventé 9104': '11498' }, defaut: '15709' };
+    store[A.ID_AUTO].comptes.principal.vve.questions['9104'] = { ...q2, candidats: [{ id: '15709', nom: 'Baskets' }, { id: '11498', nom: 'Bottes' }] };
     appels.length = 0; await passer();
     const add3 = adds();
-    dit(add3.length === 1 && /<CategoryID>15709<\/CategoryID>/.test(add3[0].corps) && !(etats().questions || {})['9101'], 'H3 sa réponse donnée ⇒ publiée une fois, la question s’efface', String(add3.length));
-    store.main.vrm_agent_publier = { v: 1, cat: {} };
+    dit(add3.length === 1 && !(etats().questions || {})['9104'], 'H3 une ancienne question de catégorie se débloque seule, publiée une fois', String(add3.length));
     // H4 : la règle et le titre d'accord ⇒ sûre ⇒ publiée, photos = COPIES marquées envoyées chez eBay, jamais l'adresse Vinted.
     taxo = null; televerses.length = 0;
     ajouter('9102', '62', '60.0'); appels.length = 0;
