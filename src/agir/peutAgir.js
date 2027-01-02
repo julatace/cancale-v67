@@ -101,6 +101,8 @@ export const GESTES_AGIR = Object.freeze({
     vacances: { cap: 'vacances', dist: 'vacances', distCap: 'agirtout' },   // 5.783 (`vacancespage`) : le même chemin que le panneau (requêtes de la page apprises, sinon l'interrupteur)
     // 5.783 (`lotgroupe`, 23 déc. — Julien : « vas-y fais tout ») : SON « Envoyer le lot » depuis Favoris, par l'extension de CE
     //    compte (le chemin du panneau, tout recalculé) ; une extension plus ancienne ne le promet pas.
+    // 5.828 (`confirmerachat`) : « Tout est conforme » d'UN achat reçu (l'argent part au vendeur), SA confirmation ; relu avant d'être dit fait.
+    confirmerAchat: { cap: 'confirmerachat', dist: 'confirmerAchat', distCap: 'confirmerachat', capExigee: true },
     lot: { cap: 'lotgroupe', dist: 'lot', distCap: 'lotgroupe', capExigee: true },
     creer: { cap: 'creervinted', dist: 'creer', distCap: 'agirtout' },
     // 5.770 (`remettreretour`, 22 déc.) : remettre en vente un RETOUR depuis le coffre (le moteur en `dupliquer`, l'annonce vendue

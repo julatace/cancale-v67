@@ -11415,11 +11415,36 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
   const suiviCas11 = (a) => { const k = cleTr11(a.transporteur), logo = U.logoTransp && k ? U.logoTransp(k, 24) : ''; return a.suivi || a.transporteur ? `${logo}<span>${esc(a.suivi || nomTransp9(a.transporteur) || a.transporteur)}</span>` : ''; };
   const retraitDit11 = (a) => (a.retrait ? [TU('rc11_retire'), a.retrait.ms ? jourLong11(a.retrait.ms) : TU('rc11_sans_date')] : null);
   const boutonRecu11 = (a) => (a.recu ? `<button type="button" class="vu-btn" data-achat-recu="${esc(a.tx)}">${esc(TU('ac9_recu'))}</button>` : '');
+  // 5.828 (`confirmerachat`, Julien : « confirmer sur Vinted, ça confirme vraiment ») : « Tout est conforme » ⇒ UNE confirmation (l'article, le montant
+  //   lu), puis le fond touche le vrai bouton de Vinted et RELIT l'achat. « Confirmé » seulement s'il est relu finalisé.
+  let conf11 = null;   // { tx, etat: 'demande' | 'envoi' | 'fait' | 'non', code }
+  const DIT_CONF11 = { incertain: 'rc11_incertain', bouton: 'rc11_bouton', fenetre: 'rc11_fenetre', 'pas-arrive': 'rc11_arrive' };
+  const ici11 = (g) => !!(g && g.id && achatsV && achatsV.ici && String(achatsV.ici) === String(g.id));
+  function gesteConf11(a, g) {
+    if (!a.tx || !ici11(g)) return versConv11(a, g, TU('rc11_confirmer'), false, 'data-achat-confirmer');
+    const c = conf11 && conf11.tx === a.tx ? conf11 : a.confirme ? { etat: a.confirme === 'fait' ? 'fait' : 'non', code: 'incertain' } : null;
+    if (c && c.etat === 'fait') return `<small class="cc11-autre" role="status" data-achat-conf="fait">${esc(TU('rc11_fait'))}</small>`;
+    if (c && c.etat === 'envoi') return `<button type="button" class="vu-btn" disabled aria-busy="true" data-achat-conf="envoi">${esc(TU('rc11_envoi'))}</button>`;
+    if (c && c.etat === 'non') return `<small class="cc11-autre" role="status" data-achat-conf="non" data-achat-conf-code="${esc(c.code || '')}">${esc(TU(DIT_CONF11[c.code] || 'rc11_pas'))}</small>${versConv11(a, g, TU('ac9_voir'), false, 'data-achat-confirmer')}`;
+    return `<button type="button" class="vu-btn" data-achat-conforme="${esc(a.tx)}" aria-expanded="${!!c}">${esc(TU('rc11_conforme'))}</button>`;
+  }
+  const question11 = (a, g) => (conf11 && conf11.tx === a.tx && conf11.etat === 'demande' && ici11(g) ? `<div class="conf5" role="alertdialog" aria-label="${esc(TU('rc11_conforme'))}" data-achat-conf-q="${esc(a.tx)}"><b>${esc(a.titre || '—')}</b><p>${esc(a.prix != null ? TU('rc11_conf_q', { p: eurosL(a.prix) }) : TU('rc11_conf_q0'))}</p><div class="outils"><button type="button" class="vu-btn vu-plein" data-achat-conf-oui="${esc(a.tx)}" data-conv="${esc(a.conv || '')}" data-compte="${esc(g.id)}">${esc(TU('rc11_conforme'))}</button><button type="button" class="vu-btn" data-achat-conf-non>${esc(TU('ra_annuler'))}</button></div></div>` : '');
+  carte.addEventListener('click', (ev) => {
+    const t = ev.target && ev.target.closest ? ev.target.closest('[data-achat-conforme], [data-achat-conf-oui], [data-achat-conf-non]') : null; if (!t || t.disabled) return; ev.preventDefault(); ev.stopPropagation();
+    if (conf11 && conf11.etat === 'envoi') return;   // une confirmation à la fois
+    if (t.hasAttribute('data-achat-conf-non')) { conf11 = null; rendre(); return; }
+    if (t.hasAttribute('data-achat-conforme')) { const tx = t.getAttribute('data-achat-conforme'); conf11 = conf11 && conf11.tx === tx ? null : { tx, etat: 'demande' }; rendre(); return; }
+    const tx = t.getAttribute('data-achat-conf-oui'); conf11 = { tx, etat: 'envoi' }; rendre();
+    const fin = (r) => { conf11 = r && r.ok === true ? { tx, etat: 'fait' } : { tx, etat: 'non', code: (r && r.code) || 'incertain' };
+      if (r && r.ok === true) for (const g of (achatsV && achatsV.groupes) || []) for (const a of g.achats || []) if (a.tx === tx) a.confirme = 'fait';
+      rendre(); };
+    try { chrome.runtime.sendMessage({ from: 'vrm-badge', action: 'confirmerAchat', tx, conv: t.getAttribute('data-conv'), compte: t.getAttribute('data-compte'), confirme: true }, (r) => { void chrome.runtime.lastError; fin(r); }); } catch (_) { fin(null); }
+  }, true);
   const cartesCas11 = (l, sorte) => `<div class="ca11" data-achats-cas="${sorte}" data-n="${l.length}">${l.map(({ a, g }) => carteCas11({ attrs: `data-achat-cas="${esc(a.tx)}" data-achat-etat="${esc(a.etat)}" title="${esc(luAc9(a.luAt))}"`, photo: a.photo, titre: a.titre, sous: [g.nom, sorte === 'litiges' ? '' : a.prix != null ? eurosL(a.prix) : ''],
     faits: sorte === 'litiges' ? [[TU('rc11_ou'), a.statutVinted || TU('ac9_s_litige')], [TU('rt11_prix'), a.prix != null ? eurosL(a.prix) : ''], [TU('ac9_c_point'), '', suiviCas11(a), true]]
       : [retraitDit11(a) || [TU('ac9_c_statut'), a.statutVinted || TU('ac9_s_' + a.etat)], [TU('ac9_c_point'), '', suiviCas11(a)], [TU('rc11_point'), casse11(a.relais || '') || (a.domicile ? TU('ac9_domicile') : TU('rc11_point_non')), '', true]],
     pied: sorte === 'litiges' ? '' : boutonRecu11(a),
-    geste: sorte === 'litiges' ? versConv11(a, g, TU('rc11_repondre'), true, 'data-litige-repondre') : sorte === 'confirmer' ? versConv11(a, g, TU('rc11_confirmer'), true, 'data-achat-confirmer') : lienCas11(lienAc9(a), TU('ac9_voir')) })).join('')}</div>`;
+    geste: sorte === 'litiges' ? versConv11(a, g, TU('rc11_repondre'), true, 'data-litige-repondre') : sorte === 'confirmer' ? gesteConf11(a, g) : lienCas11(lienAc9(a), TU('ac9_voir')) })).join('')}</div>`;
   // Les retirés, du plus récent au plus ancien, par mois ; une date pas lue passe à la fin, dite.
   let retMax11 = 60;
   carte.addEventListener('click', (ev) => { const b = ev.target && ev.target.closest ? ev.target.closest('[data-ret-plus]') : null; if (!b) return; ev.stopPropagation(); retMax11 += 60; rendre(); }, true);
@@ -12222,7 +12247,7 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
       const quand = sorte === 'confirmer' && a.retrait && a.retrait.ms ? a.retrait.ms : a.date || a.luAt || 0;
       return rangeeAc12({ attrs: `data-achat="${esc(a.tx || a.cle || '')}" data-achat-etat="${esc(a.etat || '')}" data-ra12-mode="${sorte}"`, photo: a.photo, titre: a.titre, taille: a.taille || '', transp: a.transporteur,
         point: a.relais ? casse11(a.relais) : a.domicile ? TU('ac9_domicile') : '', num: a.num || '', etat, ton: sorte === 'route' && a.etat !== 'expedie' ? 'gris' : ton, date: jourC12(quand), titreLu: luAc9(a.luAt),
-        lien: lienAc9(a), geste: sorte === 'confirmer' ? versConv11(a, g, TU('rc11_confirmer'), true, 'data-achat-confirmer') : '' });
+        lien: lienAc9(a), geste: sorte === 'confirmer' ? gesteConf11(a, g) : '' }) + (sorte === 'confirmer' ? question11(a, g) : '');
     }).join('')}</div>`;
   }
   function achatsHtml() {

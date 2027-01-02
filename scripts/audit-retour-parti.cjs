@@ -41,7 +41,7 @@ const achats = async (f) => { const r = await f.ctx.carteAchats({}, S).catch((e)
   const st = M.etapeRetourDuStatut || (() => 'absent'), ff = M.etapeRetourDuFil || (() => 'absent');
   // ── la règle ──
   dit(['Retour expédié', 'Retour en transit', 'Colis de retour déposé', 'Return shipped', 'Devolución enviada', 'Reso spedito', 'Rücksendung verschickt'].every((s) => st(s) === 'en-route'), 'R1 le statut Vinted dit que le retour est parti (5 langues)');
-  const pas = ['Retour initié', 'Retour en cours', 'Retour demandé', 'Retour en attente d’expédition', 'Retour à expédier', 'Commande expédiée', 'Retournée à l’expéditeur', 'Return requested', 'Return to be shipped', 'Retour non expédié', 'Transaction suspendue', ''];
+  const pas = ['Retour initié', 'Retour en cours', 'Retour demandé', 'Retour en attente d’expédition', 'Retour à expédier', 'Commande expédiée', 'Retournée à l’expéditeur', 'Retour livré à l’expéditeur', 'Return requested', 'Return to be shipped', 'Retour non expédié', 'Transaction suspendue', ''];
   dit(pas.every((s) => st(s) === null), 'R2 « initié », « à expédier », la commande d’ORIGINE expédiée, « retournée à l’expéditeur » : jamais une preuve', pas.filter((s) => st(s) !== null));
   dit(st('Retour livré au vendeur') === 'recu-vendeur', 'R3 livré au vendeur ⇒ reçu');
   dit(ff(fil('shipped', 'return_shipment').payload.conversation.messages) === 'en-route' && ff(fil('delivered', 'return_shipment').payload.conversation.messages) === 'recu-vendeur' && ff(fil('shipped', 'shipment').payload.conversation.messages) === null && ff(null) === null, 'R4 SA conversation : le message de Vinted sur le RETOUR seulement ; ce qu’une personne écrit ne prouve rien');
