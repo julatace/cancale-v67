@@ -27,7 +27,7 @@ export default {
   "cnx.lit.vinted": "Vinted : {comptes}",
   "cnx.lit.site": "{site} relu {age}",
   "cnx.lit.rien": "Aucun compte lu",
-  "cnx.arret.champ-introuvable": "{site} a changé sa page : correction en cours",
+  "cnx.arret.champ-introuvable": "Un champ manque sur {site} : correction en cours",
   "cnx.arret.supprimer-confirmation-ambigu": "Suppression pas confirmée : rien n’est parti",
   "cnx.arret.version-depassee": "Version dépassée : mets l’extension à jour",
   "cnx.arret.captcha": "{site} demande une vérification",

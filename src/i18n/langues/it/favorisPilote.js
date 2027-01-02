@@ -39,7 +39,7 @@ export default {
   "fp.raison.session": "Sessione Vinted scaduta",
   "fp.raison.restreint": "Account limitato da Vinted",
   "fp.raison.bloque": "Account bloccato da Vinted",
-  "fp.raison.pageVinted": "Vinted ha cambiato la pagina",
+  "fp.raison.pageVinted": "Manca un pulsante nella pagina di Vinted",
   "fp.raison.passu": "Estensione non ancora letta: riprova",
   "fp.raison.deuxExt": "Due estensioni installate",
   "fp.raison.vrm": "Estensione non collegata al tuo VRM",

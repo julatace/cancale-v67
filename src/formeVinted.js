@@ -19,20 +19,20 @@ export const SELECT_FORMES = 'id,f:data->formes';
 // (sinon l'extension la reverrait à chaque passage) — on ne crie plus.
 export const FORME_FRAICHE_MS = 3 * 86400000;
 
-// Le nom de la page, avec le bon pronom (« ne la lit plus » / « ne le lit plus »).
+// Le nom de la page.
 const PAGES = {
-  ventes: { nom: 'sa page des ventes', pron: 'la' },
-  achats: { nom: 'sa page des achats', pron: 'la' },
-  annonces: { nom: 'sa page des annonces', pron: 'la' },
-  messagerie: { nom: 'sa messagerie', pron: 'la' },
-  profil: { nom: 'sa page du profil', pron: 'la' },
-  'porte-monnaie': { nom: 'son porte-monnaie', pron: 'le' },
+  ventes: 'la page des ventes',
+  achats: 'la page des achats',
+  annonces: 'la page des annonces',
+  messagerie: 'la messagerie',
+  profil: 'la page du profil',
+  'porte-monnaie': 'le porte-monnaie',
 };
 const ligneOk = (id) => /^harvest_\d{1,20}_forme_inconnue$/.test(String(id || ''));
 
 export function texteForme(page) {
   const p = PAGES[page];
-  return p ? `Vinted a changé ${p.nom} : VRM ne ${p.pron} lit plus, on corrige` : null;
+  return p ? `VRM ne lit plus ${p} de Vinted : on corrige` : null;   // (2 janv., cause vraie) ce que VRM constate, jamais « Vinted a changé »
 }
 
 // rows : les lignes projetées (`SELECT_FORMES`). Rend [{ page, texte, depuis, cle }].

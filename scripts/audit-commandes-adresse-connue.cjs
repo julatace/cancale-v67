@@ -207,7 +207,7 @@ const textes = (m) => m.journal().map((e) => texte(m, e));
     dit(m.cmdReqs().length > 0, 'K3 la liste a été demandée', JSON.stringify(m.reqs));
     dit(!m.f.lignes[`harvest_${UID}_orders_sold`] && !m.f.lignes[`harvest_${UID}_orders_purchased`], 'K3 rien d’écrit (jamais une liste vide à la place)', JSON.stringify(Object.keys(m.f.lignes)));
     const t = textes(m);
-    dit(t.includes('Commandes : Vinted a changé ses commandes'), `K3 le robot : « ${t.join(' » « ') || '(rien)'} »`);
+    dit(t.includes('Commandes : réponse de Vinted pas reconnue'), `K3 le robot : « ${t.join(' » « ') || '(rien)'} »`);
     dit(!t.some((x) => /ouvre Mes commandes|Commandes : pas encore lues/.test(x)), 'K3 pas « ouvre Mes commandes » (l’adresse a répondu)');
   });
 

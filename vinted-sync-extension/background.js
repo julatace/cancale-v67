@@ -5500,7 +5500,7 @@ async function rangerEscrowOrders(uid, domain, parsed, sourceUrl) {
 //     liste) ⇒ RIEN n'est écrit (la bonne lecture d'avant reste : `listePlusRiche`
 //     ne voit même pas passer la douteuse), la forme vue est rangée dans
 //     `harvest_{uid}_forme_inconnue` (sans valeur personnelle) et l'app le dit
-//     (« Vinted a changé sa page des ventes : VRM ne la lit plus, on corrige ») ;
+//     (« VRM ne lit plus la page des ventes de Vinted : on corrige ») ;
 //   · un champ FACULTATIF simplement absent ne déclenche jamais rien ;
 //   · un seul article d'une autre forme parmi des bons ne déclenche rien (Vinted
 //     varie d'un article à l'autre) : il faut qu'AUCUN ne porte la forme connue ;
@@ -27099,7 +27099,7 @@ async function vacancesCarte(msg, sender) {
   });
   if (!r || r.pasParti || pasParti(r) || r.rienParti) {
     if (recu.at) await rendreActions(u, recu.at, 1);
-    return { ok: false, code: r && r.pause ? 'pause' : r && r.sansPage === 'element' ? 'element' : r && r.sansPage === 'identite' ? 'identite' : 'onglet', manque: (r && r.manque) || '', page: pg.page, appris: pg.appris, raison: (r && r.raison) || 'L’onglet de Vinted n’a pas pu ouvrir les réglages : rien n’est parti.' };
+    return { ok: false, code: r && r.pause ? 'pause' : r && r.sansPage === 'element' ? 'element' : r && r.sansPage === 'identite' ? 'identite' : 'onglet', manque: (r && r.manque && (!r.cause || r.cause === 'bouton' || r.cause === 'pas-su') && r.manque) || '', page: pg.page, appris: pg.appris, raison: (r && r.raison) || 'L’onglet de Vinted n’a pas pu ouvrir les réglages : rien n’est parti.' };
   }
   if (r.deja) { if (recu.at) await rendreActions(u, recu.at, 1); await noterVacancesVues(u, voulu); await noterEtatVacances(u, voulu, 'relu'); return { ok: true, deja: true, uid: u, vacances: voulu }; }
   if (r.incertain) return { ok: false, code: 'incertain', raison: "Vinted n'a pas répondu clairement : regarde tes réglages sur vinted.fr (rien ne sera renvoyé)." };
@@ -29499,10 +29499,10 @@ async function reprendreRepub(msg) {
       const rd = parPage
         ? await avecVinted(async () => { etapeRepub(id, 'suppression'); await pauseRepubPage('suppression', uid); return vintedPageRepub(acc, `/api/v2/items/${id}/delete`, null, { timeoutMs: 60000 }); })
         : await avecVinted(async () => { await pauseRepub('suppression', uid); etapeRepub(id, 'suppression'); return interfaceVinted(acc, 'supprimer', { id }); });
-      if (parPage && (pasParti(rd) || (rd && rd.rienParti))) { await majVersBrouillon(uid, id, { envoi: null }); if (recu.at) await rendreActions(uid, recu.at, 2); return { accepte: false, code: rd && rd.sansPage ? 'onglet-vinted' : 'vinted-pause', raison: `${rd && rd.sansPage ? raisonSansPage(rd) : ((rd && rd.raison) || 'Vinted demande de ralentir')} — rien n'a été supprimé, ton annonce est toujours en ligne ; le brouillon attend.` }; }
+      if (parPage && (pasParti(rd) || (rd && rd.rienParti))) { await majVersBrouillon(uid, id, { envoi: null }); if (recu.at) await rendreActions(uid, recu.at, 2); return { accepte: false, code: rd && rd.sansPage ? 'onglet-vinted' : codeRetenue(rd), raison: `${rd && rd.sansPage ? raisonSansPage(rd) : ((rd && rd.raison) || 'Vinted demande de ralentir')} — rien n'a été supprimé, ton annonce est toujours en ligne ; le brouillon attend.` }; }
       if (parPage && rd && rd.ok) await preuveModif(id, 'supprimee');
       if (rd && rd.incertain) { if (recu.at) await rendreActions(uid, recu.at, 1); await poserVerrouRecreer(id); await majVersBrouillon(uid, id, { cause: 'suppression-incertaine', ...valP }); return { accepte: true, etape: 'incertain', draftId, raison: "Vinted n'a pas répondu clairement à la suppression : l'ancienne annonce est PEUT-ÊTRE encore en ligne. Regarde ton dressing avant de reprendre." }; }
-      if (pasParti(rd)) { if (recu.at) await rendreActions(uid, recu.at, 2); return { accepte: false, code: rd.sansPage ? 'onglet-vinted' : 'vinted-pause', raison: `${rd.sansPage ? raisonSansPage(rd) : (rd.raison || 'Vinted demande de ralentir')} — rien n'a été supprimé.` }; }
+      if (pasParti(rd)) { if (recu.at) await rendreActions(uid, recu.at, 2); return { accepte: false, code: rd.sansPage ? 'onglet-vinted' : codeRetenue(rd), raison: `${rd.sansPage ? raisonSansPage(rd) : (rd.raison || 'Vinted demande de ralentir')} — rien n'a été supprimé.` }; }
       if (!rd || rd.status === 0 || rd.status >= 500) { if (recu.at) await rendreActions(uid, recu.at, 1); await poserVerrouRecreer(id); await majVersBrouillon(uid, id, { cause: 'suppression-incertaine', ...valP }); return { accepte: true, etape: 'incertain', draftId, raison: "Vinted n'a pas répondu clairement à la suppression : l'ancienne annonce est PEUT-ÊTRE encore en ligne. Regarde ton dressing avant de reprendre." }; }
       let absenteR = false;
       { const s4 = parPage ? await suppression403(acc, uid, id, rd) : null;
@@ -44412,7 +44412,7 @@ async function offreCarte(msg, sender) {
     if (r && r.code === 'garde-confirmer' && r.garde) return { ok: false, code: 'garde-confirmer', garde: r.garde, raison: r.error || r.raison || '' };
     if (etat === 'incertain') return { ok: false, code: 'incertaine', raison: 'Vinted n’a pas répondu clairement : l’action est PEUT-ÊTRE faite. Regarde la conversation sur Vinted avant de réessayer (VRM ne renvoie rien sur cette conversation pendant 30 min).' };
     const natif = r && r.data && typeof r.data.message === 'string' ? r.data.message : '';
-    return { ok: false, code: (r && r.code) || 'refus', ...(r && r.avis ? { avis: r.avis } : {}), raison: (r && (r.avis || r.error)) || natif || 'Vinted a refusé : rien n’est parti.' };
+    return { ok: false, code: (r && r.code) || 'refus', ...(r && r.avis ? { avis: r.avis } : {}), raison: (r && (r.avis || r.error || r.raison)) || natif || (Number(r && r.status) >= 400 ? `Vinted a refusé (${Number(r.status)}) : rien n’est parti.` : texteCause('pas-su')) };
   } finally { _offresCarteEnVol.delete(vol); }
 }
 // 4. PUBLIER UNE ANNONCE VINTED SUR LEBONCOIN / VESTIAIRE (« Publier sur… ») : la fiche neutre et le plan du site par
@@ -57012,7 +57012,7 @@ async function executerCommande(msg) {
           const g = await genererBordereau(uid, tx, { gardeFaite: true });
           if (!g.ok && !g.deja) {
             if (await arretSiPause()) return;
-            await majCmd(jobId, { etape: 'echec', code: 'vinted-' + (g.status || '?'), raison: g.error || 'Vinted a refusé' }); return;
+            await majCmd(jobId, { etape: 'echec', code: 'vinted-' + (g.status || '?'), raison: g.error || (Number(g.status) >= 400 ? `Vinted a refusé (${Number(g.status)})` : texteCause('pas-su')) }); return;
           }
         }
         await majCmd(jobId, { etape: 'pdf' });
@@ -76151,7 +76151,7 @@ ${[...new Set(reste)].join("\n")}`;
       // 20 déc. : une réponse d'une forme inconnue (le site a changé) — rien n'est écrit, la forme part à l'apprenti.
       case "forme":
         return { cle: "e_forme", v: { l: v2.s } };
-      // 23 déc. (ext. 5.774) : « Republier en pause : Vinted a changé sa réponse » · « coupé par VRM pour l'instant ».
+      // 23 déc. (ext. 5.774) : « Republier en pause : réponse de Vinted pas reconnue » · « coupé par VRM pour l'instant ».
       case "coupee":
         return { cle: "e_coupee_" + v2.r, v: { f: v2.f } };
       case "sante":
@@ -76600,7 +76600,7 @@ ${[...new Set(reste)].join("\n")}`;
     "r.frein": "VRM attend après un refus de Vinted",
     "r.bloque": "Vinted a refusé (403), ça reprend seul",
     "r.annonce_absente": "annonce plus en ligne",
-    "r.forme": "page de Vinted changée : fonction arrêtée",
+    "r.forme": "page de Vinted pas reconnue : fonction en pause",
     "r.coupee": "fonction coupée par VRM",
     "e_plafond_lim": "Limite de l’heure : {n}/{mx} ({lc}) · reprise à {h}",
     "e_plafond_lim_s": "Limite de l’heure : {n}/{mx} ({lc}) · {so} · reprise à {h}",
@@ -76665,7 +76665,7 @@ ${[...new Set(reste)].join("\n")}`;
     "e_saute_stockage": "Lecture sautée · {l} · stockage illisible · relance le navigateur",
     "e_saute_offre": "Envoi sauté · {l} · la compta est dans l’offre Pro · rien à faire",
     "e_rien": "Lu · {l} · rien de neuf",
-    "e_forme": "Pas lu · {l} · le site a changé · rien d’écrit",
+    "e_forme": "Pas lu · {l} · page pas reconnue · rien d’écrit",
     "e_nouveau_ventes_1": "1 nouvelle vente Leboncoin · {e} €",
     "e_nouveau_ventes_1_0": "1 nouvelle vente Leboncoin",
     "e_nouveau_ventes": "{q} nouvelles ventes Leboncoin",
@@ -76687,7 +76687,7 @@ ${[...new Set(reste)].join("\n")}`;
     "l.avis": "Évaluations",
     "l.favoris": "Favoris",
     "l.lectures": "Lectures",
-    "e_cmd_forme": "Commandes : Vinted a changé ses commandes",
+    "e_cmd_forme": "Commandes : réponse de Vinted pas reconnue",
     "e_cmd_lues": "Relu sur Vinted · {l} : {q}",
     "rc_ventes_nouv_1": "1 nouvelle vente : {x}",
     "rc_ventes_nouv_n": "{n} nouvelles ventes : {x}",
@@ -76756,7 +76756,7 @@ ${[...new Set(reste)].join("\n")}`;
     "mg.pas_parti": "Ton message n’est pas parti.",
     "mg.tonmsg": "Ton message est parti.",
     // 23 déc. (ext. 5.774, src/extSolide.js) : fonction arrêtée, bilan de santé, « Que s’est-il passé ? »
-    "e_coupee_forme": "{f} en pause : Vinted a changé sa réponse · rien n’est parti · mets l’extension à jour",
+    "e_coupee_forme": "{f} en pause : réponse de Vinted pas reconnue · rien n’est parti · mets l’extension à jour",
     "e_coupee_distance": "{f} coupé par VRM pour l’instant · rien n’est parti · ça revient seul",
     "e_sante_vrm": "Bilan du jour : extension pas reliée à VRM · touche « Se connecter avec VRM »",
     "e_sante_stockage": "Bilan du jour : l’extension n’arrive plus à écrire · redémarre Chrome",
@@ -76976,7 +76976,7 @@ ${[...new Set(reste)].join("\n")}`;
     "r.frein": "VRM waits after a Vinted refusal",
     "r.bloque": "Vinted refused (403), it resumes by itself",
     "r.annonce_absente": "listing no longer live",
-    "r.forme": "Vinted page changed: feature stopped",
+    "r.forme": "Vinted page not recognised: feature paused",
     "r.coupee": "feature switched off by VRM",
     "e_plafond_lim": "Hourly limit: {n}/{mx} ({lc}) · resumes at {h}",
     "e_plafond_lim_s": "Hourly limit: {n}/{mx} ({lc}) · {so} · resumes at {h}",
@@ -77041,7 +77041,7 @@ ${[...new Set(reste)].join("\n")}`;
     "e_saute_stockage": "Read skipped · {l} · storage unreadable · restart the browser",
     "e_saute_offre": "Send skipped · {l} · accounting is in the Pro plan · nothing to do",
     "e_rien": "Read · {l} · nothing new",
-    "e_forme": "Not read · {l} · the site changed · nothing written",
+    "e_forme": "Not read · {l} · page not recognised · nothing written",
     "e_nouveau_ventes_1": "1 new Leboncoin sale · €{e}",
     "e_nouveau_ventes_1_0": "1 new Leboncoin sale",
     "e_nouveau_ventes": "{q} new Leboncoin sales",
@@ -77063,7 +77063,7 @@ ${[...new Set(reste)].join("\n")}`;
     "l.avis": "Reviews",
     "l.favoris": "Favourites",
     "l.lectures": "Reads",
-    "e_cmd_forme": "Orders: Vinted changed its orders",
+    "e_cmd_forme": "Orders: Vinted’s reply not recognised",
     "e_cmd_lues": "Read again on Vinted · {l}: {q}",
     "rc_ventes_nouv_1": "1 new sale: {x}",
     "rc_ventes_nouv_n": "{n} new sales: {x}",
@@ -77132,7 +77132,7 @@ ${[...new Set(reste)].join("\n")}`;
     "mg.pas_parti": "Your message did not go out.",
     "mg.tonmsg": "Your message went out.",
     // 23 déc. (ext. 5.774, src/extSolide.js) : fonction arrêtée, bilan de santé, « Que s’est-il passé ? »
-    "e_coupee_forme": "{f} paused: Vinted changed its reply · nothing went out · update the extension",
+    "e_coupee_forme": "{f} paused: Vinted’s reply not recognised · nothing went out · update the extension",
     "e_coupee_distance": "{f} switched off by VRM for now · nothing went out · it comes back by itself",
     "e_sante_vrm": "Daily check: extension not linked to VRM · tap “Sign in with VRM”",
     "e_sante_stockage": "Daily check: the extension can no longer write · restart Chrome",
@@ -77352,7 +77352,7 @@ ${[...new Set(reste)].join("\n")}`;
     "r.frein": "VRM espera tras un rechazo de Vinted",
     "r.bloque": "Vinted lo rechazó (403), se reanuda solo",
     "r.annonce_absente": "anuncio ya no publicado",
-    "r.forme": "página de Vinted cambiada: función detenida",
+    "r.forme": "página de Vinted no reconocida: función en pausa",
     "r.coupee": "función desactivada por VRM",
     "e_plafond_lim": "Límite por hora: {n}/{mx} ({lc}) · sigue a las {h}",
     "e_plafond_lim_s": "Límite por hora: {n}/{mx} ({lc}) · {so} · sigue a las {h}",
@@ -77417,7 +77417,7 @@ ${[...new Set(reste)].join("\n")}`;
     "e_saute_stockage": "Lectura omitida · {l} · almacenamiento ilegible · reinicia el navegador",
     "e_saute_offre": "Envío omitido · {l} · la contabilidad está en el plan Pro · nada que hacer",
     "e_rien": "Leído · {l} · nada nuevo",
-    "e_forme": "No leído · {l} · el sitio cambió · nada escrito",
+    "e_forme": "No leído · {l} · página no reconocida · nada escrito",
     "e_nouveau_ventes_1": "1 venta nueva en Leboncoin · {e} €",
     "e_nouveau_ventes_1_0": "1 venta nueva en Leboncoin",
     "e_nouveau_ventes": "{q} ventas nuevas en Leboncoin",
@@ -77439,7 +77439,7 @@ ${[...new Set(reste)].join("\n")}`;
     "l.avis": "Valoraciones",
     "l.favoris": "Favoritos",
     "l.lectures": "Lecturas",
-    "e_cmd_forme": "Pedidos: Vinted cambió sus pedidos",
+    "e_cmd_forme": "Pedidos: respuesta de Vinted no reconocida",
     "e_cmd_lues": "Releído en Vinted · {l}: {q}",
     "rc_ventes_nouv_1": "1 venta nueva: {x}",
     "rc_ventes_nouv_n": "{n} ventas nuevas: {x}",
@@ -77508,7 +77508,7 @@ ${[...new Set(reste)].join("\n")}`;
     "mg.pas_parti": "Tu mensaje no ha salido.",
     "mg.tonmsg": "Tu mensaje ha salido.",
     // 23 déc. (ext. 5.774, src/extSolide.js) : fonction arrêtée, bilan de santé, « Que s’est-il passé ? »
-    "e_coupee_forme": "{f} en pausa: Vinted cambió su respuesta · no salió nada · actualiza la extensión",
+    "e_coupee_forme": "{f} en pausa: respuesta de Vinted no reconocida · no salió nada · actualiza la extensión",
     "e_coupee_distance": "{f} desactivado por VRM de momento · no salió nada · vuelve solo",
     "e_sante_vrm": "Revisión del día: extensión sin vincular a VRM · toca «Conectarse con VRM»",
     "e_sante_stockage": "Revisión del día: la extensión ya no puede escribir · reinicia Chrome",
@@ -77728,7 +77728,7 @@ ${[...new Set(reste)].join("\n")}`;
     "r.frein": "VRM aspetta dopo un rifiuto di Vinted",
     "r.bloque": "Vinted ha rifiutato (403), riprende da solo",
     "r.annonce_absente": "annuncio non più online",
-    "r.forme": "pagina di Vinted cambiata: funzione fermata",
+    "r.forme": "pagina di Vinted non riconosciuta: funzione in pausa",
     "r.coupee": "funzione disattivata da VRM",
     "e_plafond_lim": "Limite orario: {n}/{mx} ({lc}) · riprende alle {h}",
     "e_plafond_lim_s": "Limite orario: {n}/{mx} ({lc}) · {so} · riprende alle {h}",
@@ -77793,7 +77793,7 @@ ${[...new Set(reste)].join("\n")}`;
     "e_saute_stockage": "Lettura saltata · {l} · archivio illeggibile · riavvia il browser",
     "e_saute_offre": "Invio saltato · {l} · la contabilità è nel piano Pro · niente da fare",
     "e_rien": "Letto · {l} · niente di nuovo",
-    "e_forme": "Non letto · {l} · il sito è cambiato · niente scritto",
+    "e_forme": "Non letto · {l} · pagina non riconosciuta · niente scritto",
     "e_nouveau_ventes_1": "1 nuova vendita Leboncoin · {e} €",
     "e_nouveau_ventes_1_0": "1 nuova vendita Leboncoin",
     "e_nouveau_ventes": "{q} nuove vendite Leboncoin",
@@ -77815,7 +77815,7 @@ ${[...new Set(reste)].join("\n")}`;
     "l.avis": "Valutazioni",
     "l.favoris": "Preferiti",
     "l.lectures": "Letture",
-    "e_cmd_forme": "Ordini: Vinted ha cambiato i suoi ordini",
+    "e_cmd_forme": "Ordini: risposta di Vinted non riconosciuta",
     "e_cmd_lues": "Riletto su Vinted · {l}: {q}",
     "rc_ventes_nouv_1": "1 nuova vendita: {x}",
     "rc_ventes_nouv_n": "{n} nuove vendite: {x}",
@@ -77884,7 +77884,7 @@ ${[...new Set(reste)].join("\n")}`;
     "mg.pas_parti": "Il tuo messaggio non è partito.",
     "mg.tonmsg": "Il tuo messaggio è partito.",
     // 23 déc. (ext. 5.774, src/extSolide.js) : fonction arrêtée, bilan de santé, « Que s’est-il passé ? »
-    "e_coupee_forme": "{f} in pausa: Vinted ha cambiato la risposta · non è partito nulla · aggiorna l’estensione",
+    "e_coupee_forme": "{f} in pausa: risposta di Vinted non riconosciuta · non è partito nulla · aggiorna l’estensione",
     "e_coupee_distance": "{f} spento da VRM per ora · non è partito nulla · torna da solo",
     "e_sante_vrm": "Controllo del giorno: estensione non collegata a VRM · tocca «Accedi con VRM»",
     "e_sante_stockage": "Controllo del giorno: l’estensione non riesce più a scrivere · riavvia Chrome",
@@ -78104,7 +78104,7 @@ ${[...new Set(reste)].join("\n")}`;
     "r.frein": "VRM wartet nach einer Ablehnung durch Vinted",
     "r.bloque": "Vinted hat abgelehnt (403), es geht von selbst weiter",
     "r.annonce_absente": "Anzeige nicht mehr online",
-    "r.forme": "Vinted-Seite geändert: Funktion gestoppt",
+    "r.forme": "Vinted-Seite nicht erkannt: Funktion pausiert",
     "r.coupee": "Funktion von VRM abgeschaltet",
     "e_plafond_lim": "Stundenlimit: {n}/{mx} ({lc}) · weiter um {h}",
     "e_plafond_lim_s": "Stundenlimit: {n}/{mx} ({lc}) · {so} · weiter um {h}",
@@ -78169,7 +78169,7 @@ ${[...new Set(reste)].join("\n")}`;
     "e_saute_stockage": "Lesen übersprungen · {l} · Speicher unlesbar · Browser neu starten",
     "e_saute_offre": "Senden übersprungen · {l} · Buchhaltung gibt es mit dem Tarif Pro · nichts zu tun",
     "e_rien": "Gelesen · {l} · nichts Neues",
-    "e_forme": "Nicht gelesen · {l} · Seite geändert · nichts geschrieben",
+    "e_forme": "Nicht gelesen · {l} · Seite nicht erkannt · nichts geschrieben",
     "e_nouveau_ventes_1": "1 neuer Leboncoin-Verkauf · {e} €",
     "e_nouveau_ventes_1_0": "1 neuer Leboncoin-Verkauf",
     "e_nouveau_ventes": "{q} neue Leboncoin-Verkäufe",
@@ -78191,7 +78191,7 @@ ${[...new Set(reste)].join("\n")}`;
     "l.avis": "Bewertungen",
     "l.favoris": "Favoriten",
     "l.lectures": "Lesevorgänge",
-    "e_cmd_forme": "Bestellungen: Vinted hat sie geändert",
+    "e_cmd_forme": "Bestellungen: Antwort von Vinted nicht erkannt",
     "e_cmd_lues": "Erneut auf Vinted gelesen · {l}: {q}",
     "rc_ventes_nouv_1": "1 neuer Verkauf: {x}",
     "rc_ventes_nouv_n": "{n} neue Verkäufe: {x}",
@@ -78260,7 +78260,7 @@ ${[...new Set(reste)].join("\n")}`;
     "mg.pas_parti": "Deine Nachricht ist nicht rausgegangen.",
     "mg.tonmsg": "Deine Nachricht ist rausgegangen.",
     // 23 déc. (ext. 5.774, src/extSolide.js) : fonction arrêtée, bilan de santé, « Que s’est-il passé ? »
-    "e_coupee_forme": "{f} pausiert: Vinted hat seine Antwort geändert · nichts gesendet · Erweiterung aktualisieren",
+    "e_coupee_forme": "{f} pausiert: Antwort von Vinted nicht erkannt · nichts gesendet · Erweiterung aktualisieren",
     "e_coupee_distance": "{f} vorerst von VRM abgeschaltet · nichts gesendet · kommt von selbst zurück",
     "e_sante_vrm": "Tagescheck: Erweiterung nicht mit VRM verbunden · tippe auf „Mit VRM anmelden“",
     "e_sante_stockage": "Tagescheck: Die Erweiterung kann nicht mehr schreiben · Chrome neu starten",
@@ -80500,7 +80500,7 @@ ${[...new Set(reste)].join("\n")}`;
       // (23 déc., ext. 5.779 `arretpush`) L'extension s'est arrêtée seule et ne repart pas sans lui : le geste à faire.
       arretFrein: "Pause de prudence",
       arretFreinCorps: (h) => `Vinted a demandé de ralentir : reprise à ${h}, rien à faire.`,
-      arretForme: "Vinted a changé une page",
+      arretForme: "Une page Vinted n’est plus lue",
       arretFormeCorps: "VRM ne lit plus cette page ; installe la mise à jour dès que VRM la propose.",
       arretUrgence: "Tout est encore arrêté",
       arretUrgenceCorps: "aucun geste automatique ; touche Reprendre dans VRM.",
@@ -80562,7 +80562,7 @@ ${[...new Set(reste)].join("\n")}`;
     en: {
       arretFrein: "Safety pause",
       arretFreinCorps: (h) => `Vinted asked to slow down: resumes at ${h}, nothing to do.`,
-      arretForme: "Vinted changed a page",
+      arretForme: "A Vinted page is not being read",
       arretFormeCorps: "VRM can’t read this page; install the update as soon as VRM offers it.",
       arretUrgence: "Everything is still stopped",
       arretUrgenceCorps: "no automatic action; tap Resume in VRM.",
@@ -80623,7 +80623,7 @@ ${[...new Set(reste)].join("\n")}`;
     es: {
       arretFrein: "Pausa de prudencia",
       arretFreinCorps: (h) => `Vinted pidió ir más despacio: sigue a las ${h}, nada que hacer.`,
-      arretForme: "Vinted cambió una página",
+      arretForme: "Una página de Vinted no se lee",
       arretFormeCorps: "VRM ya no lee esta página; instala la actualización cuando VRM la proponga.",
       arretUrgence: "Todo sigue parado",
       arretUrgenceCorps: "ningún gesto automático; toca Reanudar en VRM.",
@@ -80684,7 +80684,7 @@ ${[...new Set(reste)].join("\n")}`;
     it: {
       arretFrein: "Pausa di prudenza",
       arretFreinCorps: (h) => `Vinted chiede di rallentare: riprende alle ${h}, niente da fare.`,
-      arretForme: "Vinted ha cambiato una pagina",
+      arretForme: "Una pagina di Vinted non viene letta",
       arretFormeCorps: "VRM non legge più questa pagina; installa l’aggiornamento appena VRM lo propone.",
       arretUrgence: "È ancora tutto fermo",
       arretUrgenceCorps: "nessun gesto automatico; tocca Riprendi in VRM.",
@@ -80745,7 +80745,7 @@ ${[...new Set(reste)].join("\n")}`;
     de: {
       arretFrein: "Vorsichtspause",
       arretFreinCorps: (h) => `Vinted bat um weniger Tempo: weiter um ${h}, nichts zu tun.`,
-      arretForme: "Vinted hat eine Seite geändert",
+      arretForme: "Eine Vinted-Seite wird nicht gelesen",
       arretFormeCorps: "VRM liest diese Seite nicht mehr; installiere das Update, sobald VRM es anbietet.",
       arretUrgence: "Alles ist noch gestoppt",
       arretUrgenceCorps: "keine automatische Aktion; tippe in VRM auf Fortsetzen.",
@@ -88519,7 +88519,7 @@ async function offreAcheteurCarte(msg, sender) {
   if (r && r.ok === true && !r.pasVu && !r.incertain) return { ok: true, vu: true };
   if (r && r.code === 'garde-confirmer' && r.garde) return { ok: false, code: 'garde-confirmer', garde: r.garde, raison: r.error || r.raison || '' };
   if (r && r.ok === true) return { ok: false, code: 'incertaine', raison: 'Vinted n’a pas montré ton offre dans la conversation : elle est PEUT-ÊTRE partie. Regarde la conversation sur Vinted (VRM ne la renvoie pas).' };
-  return { ok: false, code: (r && r.code) || 'refus', raison: (r && (r.error || r.raison)) || 'Vinted a refusé : rien n’est parti.' };
+  return { ok: false, code: (r && r.code) || 'refus', raison: (r && (r.error || r.raison)) || (Number(r && r.status) >= 400 ? `Vinted a refusé (${Number(r.status)}) : rien n’est parti.` : texteCause('pas-su')) };
 }
 
 // ══════════════════════════════════════════════════════════════════════════

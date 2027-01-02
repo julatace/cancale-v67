@@ -12,7 +12,7 @@ export default {
   "agir.raison.retard": "Extension {version} trop ancienne : installe la {attendue}",
   "agir.raison.depassee": "Extension dépassée : mets-la à jour",
   "agir.raison.captcha": "{site} demande une vérification : ouvre {site}",
-  "agir.raison.page-vinted": "Vinted a changé sa page : rien ne part",
+  "agir.raison.page-vinted": "Un bouton manque sur la page Vinted : rien ne part",
   "agir.raison.pause": "{site} a demandé une pause : ça reprendra seul",
   "agir.raison.session": "Session {site} expirée : reconnecte {compte} sur {site}",
   "agir.raison.lecture": "On vérifie l'extension…",

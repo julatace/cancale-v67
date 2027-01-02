@@ -61,8 +61,8 @@ async function auditer(S) {
     dit(fi && !/Paire invent|123\.45|9001|9003|4444|needs_action/.test(txt), 'F3 la ligne rangée ne porte AUCUNE valeur (ni titre, ni prix, ni n°)', txt.slice(0, 300));
     // F4 : la règle de l'app dit la phrase, une fois.
     const al = regleApp && regleApp.alertesForme([{ id: `harvest_${UID}_forme_inconnue`, f: fi && fi.formes }, { id: 'harvest_222_forme_inconnue', f: fi && fi.formes }], Date.now());
-    dit(Array.isArray(al) && al.length === 1 && al[0].texte === 'Vinted a changé sa page des ventes : VRM ne la lit plus, on corrige',
-      'F4 l’app dit « Vinted a changé sa page des ventes : VRM ne la lit plus, on corrige » — une fois pour deux comptes', JSON.stringify(al));
+    dit(Array.isArray(al) && al.length === 1 && al[0].texte === 'VRM ne lit plus la page des ventes de Vinted : on corrige',
+      'F4 l’app dit « VRM ne lit plus la page des ventes de Vinted : on corrige » — une fois pour deux comptes', JSON.stringify(al));
     dit(regleApp && regleApp.alertesForme(null) === null && regleApp.alertesForme([]).length === 0, 'F5 lecture ratée ⇒ « pas su » (null), jamais « rien »');
     // F6 : la forme revient ⇒ l'alerte de cette page s'efface.
     await f.ctx.storeHarvestRow(UID, 'orders_sold', ventes([vente(), vente({ transaction_id: 9002 }), vente({ transaction_id: 9004 })]), 'www.vinted.fr');
