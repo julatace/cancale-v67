@@ -444,7 +444,7 @@ const faireRes = () => { const x = { code: null, corps: null }; x.status = (c) =
       const now = Date.parse('2026-12-28T12:00:00Z');
       const vide = { id: 'vente_email_ebay_a' + EB.itm, site: 'ebay', commande: '', annonce: EB.itm, titre: '', limite: '', issue: 'sure', vente: 'true', venduLe: '2026-12-28T11:40:04.000Z', montant: { net: null, prix: null, total: null }, ev: { vente: '2026-12-28T11:40:04.000Z' }, sujet: 'Cet objet n’a pas encore été vendu ?' };
       const pleine = { ...vide, id: 'vente_email_ebay_c12_34567_89012', commande: EB.cmd, titre: 'Nike Air Max 1', montant: { net: { valeur: 80, devise: 'EUR' }, prix: { valeur: 89, devise: 'EUR' }, total: null } };
-      const l = S.ventesEmailSites({ lignes: [vide, pleine], ebay: [], maintenant: now });
+      const l = S.ventesEmailSites({ sites: S.SITES_EMAIL, lignes: [vide, pleine], ebay: [], maintenant: now });
       const av = l.aConfirmer.find((x) => x.cle === vide.id);
       dit(!l.sures.some((x) => x.cle === vide.id) && av && av.aVerifier === true && av.sujet === vide.sujet, 'I vide ⇒ « à vérifier » avec son sujet, hors des sûres', JSON.stringify(l).slice(0, 260));
       dit(l.sures.length === 1 && l.sures[0].cle === pleine.id, 'I une vraie vente reste sûre');

@@ -65,7 +65,12 @@ const dit = (c, l, d = '') => { if (c) { ok++; console.log('✅ ' + l); } else {
   const vc1 = L({ site: 'vestiaire', cle: 'a40001234', annonce: '40001234', titre: 'Longchamp Le Pliage', montant: { net: eur(120), prix: eur(150), total: null }, limite: '2026-12-18T23:59:59+01:00' });
   const lb1 = L({ site: 'leboncoin', cle: 'c2600123456', commande: '2600123456', annonce: '2789012345', titre: 'New Balance 550', montant: { net: eur(63), prix: eur(65), total: null } });
   const eb1 = L({ site: 'ebay', cle: 'c12_34567_89012', commande: '12-34567-89012', annonce: '254433221100', titre: 'Nike Air Max 90', montant: { net: null, prix: eur(89), total: null } });
-  const base = { vc: [], lbc: [], ebay: [], maintenant: NOW };
+  const base = { vc: [], lbc: [], ebay: [], maintenant: NOW, sites: M.SITES_EMAIL };   // (les règles d'identité, les trois sites ; le DÉFAUT est jugé juste dessous)
+  { // (2 janv. 2027, Julien : « la fausse vente eBay qui hante toute l'application ») une vente eBay ne vient que d'eBay
+    const d = M.ventesEmailSites({ vc: [], lbc: [], ebay: [], maintenant: NOW, lignes: [vc1, lb1, eb1, L({ site: 'ebay', cle: 'a254433221199', annonce: '254433221199', sujet: 'Ta vente' })] });
+    const tous = [...d.sures, ...d.aConfirmer, ...d.anciennes];
+    dit(!tous.some((x) => x.site === 'ebay') && !M.aMontrer(d).some((x) => x.site === 'ebay') && (M.colisEmailAEnvoyer(d) || {}).ebay === 0, 'Z1 un e-mail eBay n’est JAMAIS une vente (ni sûre, ni à confirmer, ni à vérifier, ni un colis)', JSON.stringify(tous));
+    dit(tous.some((x) => x.site === 'leboncoin') && tous.some((x) => x.site === 'vestiaire'), 'Z2 témoin : Leboncoin et Vestiaire gardent les leurs'); }
 
   // S
   let r = M.ventesEmailSites({ ...base, lignes: [vc1, lb1, eb1] });

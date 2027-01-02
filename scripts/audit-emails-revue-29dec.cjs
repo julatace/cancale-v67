@@ -20,7 +20,7 @@ const imp = (f) => import(pathToFileURL(path.join(R, f)).href);
   const ligne = (o) => ({ site: 'ebay', vente: 'true', issue: 'sure', venduLe: '2026-12-10T10:00:00Z', montant: { net: { valeur: 80, devise: 'EUR' } }, titre: 'Article', ev: {}, ...o });
   // A1 (#0) une vente sûre de 61 jours reste dans VENDU, plus dans « à envoyer »
   {
-    const l = V.ventesEmailSites({ lignes: [ligne({ id: 'vente_email_ebay_c12_11111_11111', commande: '12-11111-11111', venduLe: '2026-10-20T10:00:00Z' })], ebay: [], maintenant: now });
+    const l = V.ventesEmailSites({ sites: V.SITES_EMAIL, lignes: [ligne({ id: 'vente_email_ebay_c12_11111_11111', commande: '12-11111-11111', venduLe: '2026-10-20T10:00:00Z' })], ebay: [], maintenant: now });
     const vendu = typeof V.venduDe === 'function' ? V.venduDe(l) : V.pourVendu(l.sures);
     verifie('A1 vente e-mail de plus de 60 j toujours dans VENDU', vendu.length === 1 && vendu[0].prix === '80', JSON.stringify(vendu));
     const c = V.colisEmailAEnvoyer(l);
@@ -30,22 +30,22 @@ const imp = (f) => import(pathToFileURL(path.join(R, f)).href);
   {
     const a = ligne({ id: 'vente_email_ebay_c12_34567_89012', commande: '12-34567-89012', annonce: '234567890123' });
     const b = ligne({ id: 'vente_email_ebay_a234567890123', commande: '', annonce: '234567890123' });
-    const l = V.ventesEmailSites({ lignes: [a, b], ebay: [], maintenant: now });
+    const l = V.ventesEmailSites({ sites: V.SITES_EMAIL, lignes: [a, b], ebay: [], maintenant: now });
     verifie('A2 une vente, pas deux (identité commande/annonce)', l.sures.length === 1 && V.pourVendu(l.sures).length === 1, String(l.sures.length));
     const bAnnulee = { ...b, vente: 'false', ev: { annulation: '2026-12-11' } };
-    const l2 = V.ventesEmailSites({ lignes: [a, bAnnulee], ebay: [], maintenant: now });
+    const l2 = V.ventesEmailSites({ sites: V.SITES_EMAIL, lignes: [a, bAnnulee], ebay: [], maintenant: now });
     verifie('A2b une annulation qui ne porte que l\'annonce défait la vente', l2.sures.length === 0, String(l2.sures.length));
     const c2 = ligne({ id: 'vente_email_ebay_c12_22222_22222', commande: '12-22222-22222', annonce: '234567890123' });
-    const l3 = V.ventesEmailSites({ lignes: [a, c2, b], ebay: [], maintenant: now });
+    const l3 = V.ventesEmailSites({ sites: V.SITES_EMAIL, lignes: [a, c2, b], ebay: [], maintenant: now });
     verifie('A2c annonce seule portée par deux commandes : rien deviné, hors totaux', l3.sures.length === 2 && l3.aConfirmer.length === 1, `${l3.sures.length}/${l3.aConfirmer.length}`);
   }
   // A3 (#7) eBay : la commande B d'une annonce à 2 exemplaires, l'objet capté par la commande A, reste comptée
   {
     const b = ligne({ id: 'vente_email_ebay_c12_22222_22222', commande: '12-22222-22222', annonce: '234567890123' });
-    const l = V.ventesEmailSites({ lignes: [b], ebay: [{ orderId: '12-11111-11111', lineItems: [{ legacyItemId: '234567890123' }] }], maintenant: now });
+    const l = V.ventesEmailSites({ sites: V.SITES_EMAIL, lignes: [b], ebay: [{ orderId: '12-11111-11111', lineItems: [{ legacyItemId: '234567890123' }] }], maintenant: now });
     const vue = l.aConfirmer.find((x) => x.commande === '12-22222-22222');
     verifie('A3 commande eBay lue, objet capté par une autre commande : visible « à confirmer », jamais cachée', !l.sures.length && !!vue && vue.peutEtreDeja === true, JSON.stringify(l).slice(0, 160));
-    const l2 = V.ventesEmailSites({ lignes: [b], ebay: [{ orderId: '12-22222-22222', lineItems: [] }], maintenant: now });
+    const l2 = V.ventesEmailSites({ sites: V.SITES_EMAIL, lignes: [b], ebay: [{ orderId: '12-22222-22222', lineItems: [] }], maintenant: now });
     verifie('A3b la capture de la même commande gagne', l2.sures.length === 0);
   }
   // A4 (#1) écriture : la ligne déjà rangée se trouve par les champs

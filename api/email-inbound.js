@@ -2966,6 +2966,10 @@ async function traiterVenteSite(res, corpsBrut, mail, corpsTexte, now, cls) {
   }
   const estVente = FAMILLES_VENTE.includes(cls.evenement), estFin = FAMILLES_FIN.includes(cls.evenement);
   if (cls.issue === 'exclu' || cls.issue === 'inconnu' || (!estVente && !estFin)) return false;
+  // ⚠️ (2 janv. 2027, Julien : « la vente ne peut pas être faite parce qu'un mail est envoyé ») UNE VENTE eBAY NE VIENT QUE D'eBAY (connexion
+  // directe : api/_lib/ebay-direct-route.js la lit et la notifie). L'avis reçu n'est qu'une TRACE, que rien ne lit comme une vente
+  // (`SITES_VENTE_PAR_EMAIL`) : ni notification, ni retrait ailleurs, ni « à vérifier », et « Information » dans E-mails.
+  const avisSeul = cls.site === 'ebay';
   const emailAt = dateDeLEmail(corpsBrut) || now;
   const messageId = String(mail.messageId || '').slice(0, 300);
   const c = cls.champs || {};
@@ -3030,7 +3034,7 @@ async function traiterVenteSite(res, corpsBrut, mail, corpsTexte, now, cls) {
   // (18 déc., vendue-retirer-partout) UNE VENTE LEBONCOIN OU eBAY SÛRE (expéditeur signé) : l'annonce vendue ⇒ son N° par
   // identité (lien posé, référence VRM, SKU traduit — jamais le titre) ⇒ retirée d'eBay par le serveur (vente Leboncoin), et
   // « à retirer sur les autres » (la ligne que l'app joint, la notification). Pas de N° prouvé ⇒ rien, la vente reste dite.
-  if (estVente && cls.issue === 'sure' && nouvelle && (cls.site === 'leboncoin' || cls.site === 'ebay') && /^[\w-]{3,40}$/.test(String(c.annonce || ''))) {
+  if (estVente && !avisSeul && cls.issue === 'sure' && nouvelle && cls.site === 'leboncoin' && /^[\w-]{3,40}$/.test(String(c.annonce || ''))) {
     // (29 déc., revue #32) une lecture « pas su » (sonde, `main`, marqueur 013) rend un objet SANS `numLbc`/`numEbay` : c'est
     // « pas su », jamais « pas de N° » — 503, l'e-mail revient, la vente n'est pas marquée faite.
     let lu = null;
@@ -3047,7 +3051,7 @@ async function traiterVenteSite(res, corpsBrut, mail, corpsTexte, now, cls) {
     } catch (_) {}
   }
   // « Nouvelle vente Vestiaire · 120 € » : une fois par vente (son identité), seulement pour une vente SÛRE qui naît.
-  if (estVente && cls.issue === 'sure' && nouvelle) {
+  if (estVente && !avisSeul && cls.issue === 'sure' && nouvelle) {
     const m = c.montant || {};
     const montant = [m.net, m.prix, m.total].find((x) => x && x.devise === 'EUR');
     const tagId = String(id).slice(PREFIXE_VENTE_EMAIL.length);
@@ -3056,7 +3060,7 @@ async function traiterVenteSite(res, corpsBrut, mail, corpsTexte, now, cls) {
   }
   if (cls.issue === 'probable') {
     // « À confirmer » : l'e-mail est gardé ENTIER (il sert à apprendre), jamais jeté.
-    await garderInconnu(corpsBrut, mail, `${cls.site} : vente à confirmer (${cls.raison || 'indices insuffisants'})`, '', true);
+    await garderInconnu(corpsBrut, mail, `${cls.site} : vente à confirmer (${cls.raison || 'indices insuffisants'})`, avisSeul ? 'avis eBay' : '', !avisSeul);
     if (ecritureRatee()) { await ko503(); return true; }
   }
   // (#33) Les effets d'une vente sûre sont partis : la naissance est faite (jamais refaite). Écriture ratée ⇒ 503, le rejeu
@@ -3066,7 +3070,7 @@ async function traiterVenteSite(res, corpsBrut, mail, corpsTexte, now, cls) {
     if (rf === null) { await ko503(); return true; }
   }
   { const st = contexteVendeur.getStore(); if (st) st.resumeExtra = { article: c.titre || '' }; }
-  await logEmail({ type: 'vente-site', subject, from: mail.from, site: cls.site, issue: cls.issue, evenement: cls.evenement, nouvelle });
+  await logEmail(avisSeul ? { type: 'information', subject, from: mail.from, site: cls.site } : { type: 'vente-site', subject, from: mail.from, site: cls.site, issue: cls.issue, evenement: cls.evenement, nouvelle });
   await repondre(res, 200, { ok: true, type: 'vente-site', site: cls.site, issue: cls.issue, evenement: cls.evenement, ligne: id, nouvelle, rejeu: r === false,
     commande: c.commande || '', annonce: c.annonce || '', limite: c.limite || '', score: cls.score, vestiaire: nouvelleVc ? 'nouvelle' : undefined });
   return true;

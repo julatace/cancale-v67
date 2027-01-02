@@ -35,14 +35,14 @@ const imp = (f) => import(pathToFileURL(path.join(R, f)).href);
   const objetSeul = ligne('vente_email_ebay_a100000000001', { annonce: '100000000001' });
   const titreSeul = ligne('vente_email_ebay_a100000000002', { annonce: '100000000002', titre: 'Baskets inventées 42' });
   const vraie = ligne('vente_email_ebay_c10_00000_00001', { commande: '10-00000-00001', titre: 'Baskets inventées 43', montant: { net: { valeur: 40, devise: 'EUR' }, prix: { valeur: 48, devise: 'EUR' }, total: null } });
-  const L1 = VES.ventesEmailSites({ lignes: [objetSeul], ebay: [], maintenant });
+  const L1 = VES.ventesEmailSites({ sites: VES.SITES_EMAIL, lignes: [objetSeul], ebay: [], maintenant });
   t('A1 eBay : n° d’objet seul, ni commande ni montant ⇒ pas une vente sûre, rien dans VENDU', L1.sures.length === 0 && VES.pourVendu(L1.sures).length === 0, JSON.stringify(L1.sures.map((x) => x.cle)));
-  const L2 = VES.ventesEmailSites({ lignes: [titreSeul], ebay: [], maintenant });
+  const L2 = VES.ventesEmailSites({ sites: VES.SITES_EMAIL, lignes: [titreSeul], ebay: [], maintenant });
   t('A2 eBay : titre seul, ni commande ni montant ⇒ pas une vente sûre, rien dans VENDU', L2.sures.length === 0 && VES.pourVendu(L2.sures).length === 0, JSON.stringify(L2.sures.map((x) => x.cle)));
   t('A3 …mais montrée « à vérifier », jamais cachée', L1.aConfirmer.length === 1 && L1.aConfirmer[0].aVerifier === true && L2.aConfirmer.length === 1 && L2.aConfirmer[0].aVerifier === true);
-  const L3 = VES.ventesEmailSites({ lignes: [vraie], ebay: [], maintenant });
+  const L3 = VES.ventesEmailSites({ sites: VES.SITES_EMAIL, lignes: [vraie], ebay: [], maintenant });
   t('A4 témoin : un vrai avis de vente eBay (n° de commande + net) reste une vente sûre', L3.sures.length === 1 && VES.pourVendu(L3.sures).length === 1);
-  const L4 = VES.ventesEmailSites({ lignes: [vraie], ebay: [{ orderId: '10-00000-00001', lineItems: [] }], maintenant });
+  const L4 = VES.ventesEmailSites({ sites: VES.SITES_EMAIL, lignes: [vraie], ebay: [{ orderId: '10-00000-00001', lineItems: [] }], maintenant });
   t('A5 témoin : la même commande lue par eBay ⇒ la ligne e-mail sort (jamais deux ventes)', L4.sures.length === 0);
 
   // ── B. La case de la semaine ──
@@ -64,7 +64,7 @@ const imp = (f) => import(pathToFileURL(path.join(R, f)).href);
   t('B3 témoin : une vente eBay PROUVÉE de cette semaine sans montant lu compte (eBay 1)', (res2.find((r) => r.cle === 'ebay') || {}).n === 1);
   t('B4 nonComptees pas su ⇒ null (jamais une liste vide inventée)', sms ? sms(null, lundi, maintenant) === null : false);
   // La chaîne de bout en bout : l'e-mail A1 n'entre pas dans VENDU, donc ni dans les lignes ni dans les ventes sans montant.
-  t('B5 de bout en bout : l’e-mail eBay de A1 ne produit aucune entrée VENDU (ni ligne, ni « sans montant »)', VES.pourVendu(VES.ventesEmailSites({ lignes: [objetSeul, titreSeul], ebay: [], maintenant }).sures).length === 0);
+  t('B5 de bout en bout : l’e-mail eBay de A1 ne produit aucune entrée VENDU (ni ligne, ni « sans montant »)', VES.pourVendu(VES.ventesEmailSites({ sites: VES.SITES_EMAIL, lignes: [objetSeul, titreSeul], ebay: [], maintenant }).sures).length === 0);
   // Branche.jsx passe par la règle (pas un filtre recopié qui oublierait « à vérifier »).
   const branche = fs.readFileSync(path.join(R, 'src/aujourdhui/Branche.jsx'), 'utf8').replace(/\/\/[^\n]*/g, '');
   t('B6 Aujourd’hui (Branche.jsx) calcule « sans montant » par sansMontantSemaine', /comptes\.sansMontant\s*=\s*sansMontantSemaine\(/.test(branche));

@@ -19,6 +19,11 @@
 
 const str = (v) => String(v == null ? '' : v).trim();
 export const SITES_EMAIL = Object.freeze(['vestiaire', 'leboncoin', 'ebay']);
+// ⚠️⚠️ (2 janv. 2027, Julien : « la vente ne peut pas être faite parce qu'un mail est envoyé […] là, on est directement accès à
+// l'application ») UNE VENTE eBAY NE VIENT QUE D'eBAY (sa connexion directe, `ebay_commandes`) : aucune ligne `vente_email_ebay_*` n'est une
+// vente, ni « à confirmer », ni « à vérifier », nulle part (Ventes, Aujourd'hui, VENDU, widget, rappels, bilan). Leboncoin et Vestiaire, sans
+// connexion directe, gardent la leur.
+export const SITES_VENTE_PAR_EMAIL = Object.freeze(['vestiaire', 'leboncoin']);
 export const NOM_SITE = Object.freeze({ vestiaire: 'Vestiaire', leboncoin: 'Leboncoin', ebay: 'eBay' });
 export const JOURS_VENTES_EMAIL_SITES = 60;
 
@@ -114,14 +119,14 @@ export function regrouperParIdentite(lignes) {
 
 // Les ventes e-mail à MONTRER. `lignes` : les lignes projetées (`undefined` lecture, `null` pas su ⇒ aucune).
 // Rend { sures, aConfirmer } — chaque élément : { cle, site, commande, annonce, titre, limite, t, eur, issue, sujet, aVerifier }.
-export function ventesEmailSites({ lignes, vc, lbc, ebay, maintenant = Date.now() } = {}) {
+export function ventesEmailSites({ lignes, vc, lbc, ebay, maintenant = Date.now(), sites = SITES_VENTE_PAR_EMAIL } = {}) {
   const out = { sures: [], aConfirmer: [], anciennes: [] };
   if (!Array.isArray(lignes)) return out;
   const capt = identitesCapturees({ vc, lbc, ebay });
   const depuis = maintenant - JOURS_VENTES_EMAIL_SITES * 86400000;
   const vues = new Set();
   const valides = lignes.filter((l) => l && /^vente_email_(vestiaire|leboncoin|ebay)_[cam][A-Za-z0-9_]{1,60}$/.test(str(l.id))
-    && SITES_EMAIL.includes(str(l.site)) && str(l.id).startsWith(`vente_email_${str(l.site)}_`));
+    && sites.includes(str(l.site)) && str(l.id).startsWith(`vente_email_${str(l.site)}_`));
   const { absorbees, evDe, doute } = regrouperParIdentite(valides);
   for (const l of valides) {
     const site = str(l.site);
