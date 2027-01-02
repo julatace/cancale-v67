@@ -6751,7 +6751,7 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
   let tableauFerme = '';
   try { chrome.storage.local.get('vrmTableauFerme', (g) => { void chrome.runtime.lastError; tableauFerme = String((g && g.vrmTableauFerme) || ''); }); } catch (_) {}
   function brancherTableau() {
-    PL6().brancher({ raison: raisonIci, recharger: () => { chargerListes(true); rafraichir(); }, fermerPanneau: () => fermerCarte(), ferme: () => tableauFerme, finVue: () => sr18FinVue,
+    PL6().brancher({ rendre: () => rendre(), raison: raisonIci, recharger: () => { chargerListes(true); rafraichir(); }, fermerPanneau: () => fermerCarte(), ferme: () => tableauFerme, finVue: () => sr18FinVue,
       auto: () => { const r = autoFavResume(); return { on: r ? r.on : null, vol: auto9 ? auto9.veut : null }; },
       ecrire: () => { ongletListe = 'automatisations'; autoGroupe = 'favoris'; autoChoisie = 'favoris'; autoDetail = true; rendre(); },
       fermer: (cle) => { tableauFerme = String(cle); const p = tableauFerme.split(':'); try { chrome.storage.local.set({ vrmTableauFerme: tableauFerme }); if (p[2] === 'fin') { sr18FinVue = p[0] + ':' + p[1]; chrome.storage.local.set({ vrmSerieFinVue: sr18FinVue }); } } catch (_) {} rendre(); } });

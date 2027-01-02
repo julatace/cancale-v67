@@ -5,7 +5,8 @@
 //  temps réel là-haut ». À 1440 sombre et clair, 390 sombre :
 //   P1 rien ne tourne ⇒ « Rien en cours », discret (2 janv. 2027, Julien : sa place ne disparaît pas) · P2 la série : « Republie 2/6 · … » + « ≈ 50 min », À CÔTÉ de la puce du compte (même ligne)
 //   P3 en pause : « Pause · reprend HH:MM » · P4 arrêtée : « Arrêté · 1/6 », « Reprendre » dans le pop-up
-//   P5 la carte de la série n'est PLUS dans la liste ; la pastille l'ouvre (pop-up : temps, intervalle, la carte, Voir le détail)
+//   P5 (2 janv. 2027, Julien : « il faut quand même avoir le petit tableau de bord ») le tableau de bord est en haut, UNE ligne par travail ; la
+//      grande carte et sa file de vignettes restent hors de la liste (refusées le 31 déc.) ; la pastille l'ouvre (pop-up : temps, intervalle, la carte, Voir le détail)
 //   P6 l'intervalle « + » ⇒ UNE demande `atelierIntervalle` (min + 1) ; Échap et un toucher dehors ferment ; cibles ≥ 44 px
 //  Captures à REGARDER : $BANC_CAPTURES/ext-pilule/ (ext-pilule-*.png). `BANC_EXT=<arbre d'avant>` : rouge attendu.
 // ════════════════════════════════════════════════════════════════════════
@@ -77,12 +78,12 @@ const R = (pg, f, a) => pg.evaluate(f, a);
         const r = await R(t.pg, () => { const S = document.getElementById('vrm-badge').shadowRoot; const p = S.querySelector('[data-pl]'), c = S.querySelector('[data-pc9]');
           const b = (el) => { if (!el) return null; const x = el.getBoundingClientRect(); return { l: x.left, r: x.right, t: x.top, h: x.height, w: x.width }; };
           const liste = S.querySelector('.corps6 [data-atelier-etat]');
-          return { k: p ? p.getAttribute('data-pl') : '', txt: p ? (p.querySelector('[data-pl-t]') || {}).innerText || '' : '', eta: p && p.querySelector('[data-pl-eta-c]') ? p.querySelector('[data-pl-eta-c]').innerText : '', pb: b(p && p.querySelector('[data-pl-b]')), cb: b(c), dansListe: !!liste }; });
+          return { k: p ? p.getAttribute('data-pl') : '', txt: p ? (p.querySelector('[data-pl-t]') || {}).innerText || '' : '', eta: p && p.querySelector('[data-pl-eta-c]') ? p.querySelector('[data-pl-eta-c]').innerText : '', pb: b(p && p.querySelector('[data-pl-b]')), cb: b(c), dansListe: !!liste, tb: S.querySelectorAll('.tb [data-tb-l="repub"]').length }; });
         if (nom === 'repos') dit(r.k === 'rien' && r.pb && r.pb.h >= 44 && !r.dansListe, `${X} · P1 rien ne tourne : « Rien en cours », à sa place`, JSON.stringify(r));
         else {
           dit(r.k === (nom === 'cours' ? 'cours' : nom), `${X} · la pastille dit l’état « ${nom} »`, JSON.stringify(r));
           dit(r.pb && r.cb && r.pb.l >= r.cb.r - 1 && Math.abs((r.pb.t + r.pb.h / 2) - (r.cb.t + r.cb.h / 2)) < 8 && r.pb.h >= 44, `${X} · P2 à côté de la puce du compte, même ligne, 44 px`, JSON.stringify([r.pb, r.cb]));
-          dit(!r.dansListe, `${X} · P5 la carte de la série n’est plus dans la liste`);
+          dit(!r.dansListe && r.tb === 1, `${X} · P5 UNE ligne au tableau de bord, la grande carte n’est pas dans la liste`, r.tb);
           if (nom === 'cours') { dit(/^Republie 2\/6/.test(r.txt), `${X} · P2 « Republie 2/6 · … »`, r.txt); if (!o.mobile) dit(r.eta === '≈ 50 min', `${X} · P2 « ≈ 50 min » (arrondi à 5 min)`, r.eta); }
           if (nom === 'pause') dit(new RegExp('^Pause · reprend ' + hm(T0 + 12 * MIN)).test(r.txt), `${X} · P3 « Pause · reprend ${hm(T0 + 12 * MIN)} »`, r.txt);
           if (nom === 'arret') { dit(/^Arrêté · 1\/6/.test(r.txt), `${X} · P4 « Arrêté · 1/6 »`, r.txt);

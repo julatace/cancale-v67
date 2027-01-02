@@ -66,7 +66,7 @@ const R = (pg, f, a) => pg.evaluate(f, a);
 
 const QUI = { pseudo: 'membre_1', titre: NOMS[IDS[0]].titre, photo: NOMS[IDS[0]].photo, itemId: IDS[0] };
 const direct = (x) => ({ vrmFavorisDirect: { 111: Object.assign({ at: Date.now(), etat: 'marche', code: 'espacement', qui: QUI, enFile: 9, envoyesJour: 2, heure: { n: 2, max: 15 }, jusqua: Date.now() + 42000 }, x) } });
-const etape = (nom, vus) => ({ vrmFavorisEtape: { uid: '111', nom, at: Date.now(), n: 'n1', vus: vus || [], item: { id: IDS[0], titre: QUI.titre, photo: QUI.photo }, pseudo: 'membre_1' } });
+const etape = (nom, vus, at) => ({ vrmFavorisEtape: { uid: '111', nom, at: at || Date.now(), n: 'n1', vus: vus || [], item: { id: IDS[0], titre: QUI.titre, photo: QUI.photo }, pseudo: 'membre_1' } });
 
 const ranger = (pg, o) => pg.evaluate((x) => window.__ranger(x), o);
 const fait = (k, t) => ({ etape: 'fait', at: T0 - t * MIN, nouvelId: '1136318800' + k }), [A, B, C] = IDS;
@@ -75,31 +75,31 @@ const H = 60;
 // [nom, série, favoris, autre, attendu : { s: ligne de la série, f: ligne des favoris, r: ligne calme }] — [état, ce qui se lit, boutons]
 const ETATS = [
   ['repos', null, null, {}, { r: [/Rien en cours/, /^$/] }],
-  ['repos-fini', null, null, etape('envoye'), { r: [/Rien en cours/, /Dernier message : @membre_1 · /] }],
-  ['serie-cours', serie('cours', { [A]: fait(1, 9), [B]: { etape: 'cours', at: T0 - 20000, preuves: { coffre: T0 - 15000 } } }, { eta: ETA, prochain: T0 + 5 * MIN }), null, {}, { s: ['cours', /article 2 sur 6.*Prépare la nouvelle annonce.*N° 42 · Baskets.*Ensuite : N° 43 · Jean/, 'Arrêter'] }],
+  ['repos-fini', null, null, etape('envoye', [], T0 - 60 * MIN), { r: [/Rien en cours/, /Dernier message : @membre_1 · /] }],
+  ['serie-cours', serie('cours', { [A]: fait(1, 9), [B]: { etape: 'cours', at: T0 - 20000, preuves: { coffre: T0 - 15000 } } }, { eta: ETA, prochain: T0 + 5 * MIN }), null, {}, { s: ['cours', /article 2 sur 6.*Prépare la nouvelle annonce.*N° 42 · Baskets.*fini vers \d\d:\d\d · Ensuite : N° 43 · Jean/i, 'Arrêter'] }],
   ['serie-entre', serie('cours', { [A]: fait(1, 9), [B]: fait(2, 2) }, { i: 2, prochain: T0 + 5 * MIN }), null, {}, { s: ['attend', /Republication · .*6.*Jean brut/, 'Arrêter'] }],
   ['serie-pause', serie('cours', { [A]: fait(1, 9), [B]: { etape: 'attente', at: T0 - MIN, du: T0 + 12 * MIN, cause: 'pause' } }, { pauseJusqua: T0 + 12 * MIN, prochain: T0 + 12 * MIN }), null, {}, { s: ['pause', /Baskets.*Reprend/, 'Arrêter'] }],
-  ['serie-arretee', serie('arretee', { [A]: fait(1, 9), [B]: arr() }, { arret: { id: B, code: 'vinted-pause' }, finLe: T0 - MIN }), null, {}, { s: ['arret', /Vinted demande de ralentir.*Baskets.*(intacte|attendent)/, 'Reprendre|Fermer'] }],
+  ['serie-arretee', serie('arretee', { [A]: fait(1, 9), [B]: arr() }, { arret: { id: B, code: 'vinted-pause' }, finLe: T0 - MIN }), null, {}, { s: ['arret', /demande de ralentir.*Baskets.*(intacte|attendent)/, 'Reprendre|Fermer'] }],
   ['serie-hors-ligne', serie('arretee', { [A]: fait(1, 9), [B]: arr({ cachee: true, derniere: 'supprimee' }) }, { arret: { id: B }, finLe: T0 - MIN }), null, {}, { s: ['arret', /Baskets/, 'Reprendre'] }],
   ['serie-captcha', serie('arretee', { [A]: fait(1, 9), [B]: arr({ code: 'verification', cause: 'captcha', raison: 'Vinted demande une vérification' }) }, { arret: { id: B }, finLe: T0 - MIN }), null, {}, { s: ['arret', /vérification.*Baskets/, 'Reprendre|Ouvrir Vinted|Fermer'] }],
-  ['serie-par-lui', serie('arretee', { [A]: fait(1, 9) }, { arretPar: 'lui', finLe: T0 - MIN }), null, {}, { s: ['arret', /par toi.*attendent/, 'Reprendre|Fermer'] }],
-  ['serie-session', serie('cours', { [A]: fait(1, 9), [B]: { etape: 'attente', at: T0 - MIN, session: true, sessionToi: true } }), null, {}, { s: ['pause', /./, 'Ouvrir Vinted|Arrêter'] }],
-  ['serie-finie', serie('finie', Object.fromEntries(IDS.map((id, k) => [id, fait(k, 9)])), { i: 6, finLe: T0 - 2 * MIN }), null, {}, { s: ['fin', /6 (articles )?en ligne/, 'Fermer'] }],
+  ['serie-par-lui', serie('arretee', { [A]: fait(1, 9) }, { arretPar: 'lui', finLe: T0 - MIN }), null, {}, { s: ['arret', /Série arrêtée.*5 articles attendent.*Ensuite : N° 42/, 'Reprendre|Fermer'] }],
+  ['serie-session', serie('cours', { [A]: fait(1, 9), [B]: { etape: 'attente', at: T0 - MIN, du: T0 + 2 * MIN, cause: 'session', session: true, sessionToi: true } }, { prochain: T0 + 2 * MIN }), null, {}, { s: ['pause', /Connecte-toi à Vinted/, 'Ouvrir Vinted|Arrêter'] }],
+  ['serie-finie', serie('finie', Object.fromEntries(IDS.map((id, k) => [id, fait(k, 9)])), { i: 6, finLe: T0 - 2 * MIN }), null, {}, { s: ['fin', /6 en ligne sur 6.*Finie à \d\d:\d\d/, 'Fermer'] }],
   ['serie-finie-hier', serie('finie', Object.fromEntries(IDS.map((id, k) => [id, fait(k, 1500)])), { i: 6, lanceLe: T0 - 27 * H * MIN, finLe: T0 - 26 * H * MIN }), null, {}, { r: [/Rien en cours/, /Dernière série : 6 articles en ligne · /] }],
-  ['fav-cours', null, { code: 'envoi', jusqua: 0 }, etape('envoi', ['conversation', 'offre']), { f: ['cours', /Messages aux favoris · 2 envoyés aujourd’hui · 9 en file.*Envoie le message.*@membre_1 · Manteau/, 'Pause'] }],
+  ['fav-cours', null, { code: 'envoi', jusqua: 0 }, etape('envoi', ['conversation', 'offre']), { f: ['cours', /Favoris · 2 envoyés aujourd’hui.*Envoie le message.*@membre_1 · Manteau.*9 en file/, 'Pause'] }],
   ['fav-prochain', null, {}, {}, { f: ['attend', /Prochain message dans \d+ s.*@membre_1/, 'Pause'] }],
-  ['fav-limite', null, { etat: 'pause', code: 'quota_heure', jusqua: T0 + 30 * MIN }, {}, { f: ['pause|attend', /\d\d:\d\d.*(heure|limite)/i, 'Pause'] }],
+  ['fav-limite', null, { etat: 'pause', code: 'quota_heure', jusqua: T0 + 30 * MIN }, {}, { f: ['pause|attend', /30 min.*Limite de messages de l’heure/, 'Pause'] }],
   ['fav-pause-lui', null, { etat: 'pause', code: 'pause_agent', jusqua: 0 }, {}, { f: ['pause', /pause/i, 'Reprendre'] }],
-  ['fav-muet', null, { at: T0 - 3 * H * MIN }, {}, { f: ['pause', /./, 'Relancer'] }],
+  ['fav-muet', null, { at: T0 - 3 * H * MIN, jusqua: T0 - 179 * MIN }, {}, { f: ['pause', /./, 'Relancer'] }],
   ['fav-captcha', null, { etat: 'arret', code: 'verification', jusqua: 0 }, {}, { f: ['arret', /vérification/i, 'Ouvrir Vinted'] }],
   ['fav-eteint', null, { etat: 'eteint' }, {}, { r: [/Rien en cours/, /^$/] }],
   ['deux', serie('cours', { [A]: fait(1, 9), [B]: { etape: 'cours', at: T0 - 20000 } }, { prochain: T0 + 5 * MIN }), { code: 'apres_repub', jusqua: 0 }, {}, { s: ['cours', /Garde une copie.*Baskets/, 'Arrêter'], f: ['attend|cours', /après l’article en cours/, 'Pause'] }],
 ];
 // B4 — une série coupée reste, avec sa cause et « Reprendre ».
 const COUPEES = [
-  ['7 h plus tard', serie('arretee', { [A]: fait(1, 430), [B]: arr({ at: T0 - 7 * H * MIN }) }, { lanceLe: T0 - 8 * H * MIN, arret: { id: B }, finLe: T0 - 7 * H * MIN }), /Vinted demande de ralentir/, 'Reprendre'],
-  ['3 jours plus tard', serie('arretee', { [A]: fait(1, 4400), [B]: arr({ at: T0 - 72 * H * MIN }) }, { lanceLe: T0 - 73 * H * MIN, arret: { id: B }, finLe: T0 - 72 * H * MIN }), /Vinted demande de ralentir/, 'Reprendre'],
-  ['un autre encore planifié', serie('arretee', { [A]: { etape: 'planifiee', at: T0 - 9 * MIN, du: T0 + 6 * MIN, nouvelId: '11363188001' }, [B]: arr() }, { arret: { id: B }, finLe: T0 - MIN }), /Vinted demande de ralentir.*En ligne à/, 'Reprendre'],
+  ['7 h plus tard', serie('arretee', { [A]: fait(1, 430), [B]: arr({ at: T0 - 7 * H * MIN }) }, { lanceLe: T0 - 8 * H * MIN, arret: { id: B }, finLe: T0 - 7 * H * MIN }), /demande de ralentir/, 'Reprendre'],
+  ['3 jours plus tard', serie('arretee', { [A]: fait(1, 4400), [B]: arr({ at: T0 - 72 * H * MIN }) }, { lanceLe: T0 - 73 * H * MIN, arret: { id: B }, finLe: T0 - 72 * H * MIN }), /demande de ralentir/, 'Reprendre'],
+  ['un autre encore planifié', serie('arretee', { [A]: { etape: 'planifiee', at: T0 - 9 * MIN, du: T0 + 6 * MIN, nouvelId: '11363188001' }, [B]: arr() }, { arret: { id: B }, finLe: T0 - MIN }), /demande de ralentir.*En ligne à/, 'Reprendre'],
   ['sans cause rangée', serie('arretee', { [A]: fait(1, 9) }, { finLe: T0 - MIN }), /coupée en route/, 'Reprendre'],
   ['la cause sans article', serie('arretee', { [A]: fait(1, 9) }, { arret: { code: 'precieux', raison: 'Un article précieux attend ton accord' }, finLe: T0 - MIN }), /précieux/, 'Reprendre'],
   ['« en cours » sans signe depuis 3 h', serie('cours', { [A]: fait(1, 200), [B]: { etape: 'cours', at: T0 - 3 * H * MIN } }, { lanceLe: T0 - 4 * H * MIN, prochain: T0 - 3 * H * MIN }), /n’avance plus depuis \d\d:\d\d/, 'Relancer'],
@@ -126,7 +126,7 @@ const SEUL = process.env.SEUL ? new RegExp(process.env.SEUL) : null;
           const ls = r.l.find((l) => l.s === 'repub'), lf = r.l.find((l) => l.s === 'favoris'), lr = r.l.find((l) => l.s === 'rien'), va = (l, a) => l && new RegExp(`^(${a[0]})$`).test(l.k) && a[1].test(l.t) && l.g === a[2];
           dit(r.la && r.page === p && r.l.length === n && (!att.s || va(ls, att.s)) && (!att.f || va(lf, att.f)) && (!att.r || (lr && att.r[0].test(lr.fait) && att.r[1].test(lr.quoi) && !lr.g)), `${X} · B1 « ${r.l.map((l) => l.t).join(' // ')} »`, JSON.stringify(r.l));
           const q = (s) => r.pl.find((x) => x.s === s);
-          dit(r.la && (!att.s || nom === 'serie-finie' || (q('repub') && (q('repub').k === 'cours') === (ls && ls.k === 'cours'))) && (!att.f || (q('favoris') && lf && q('favoris').k === lf.k)), `${X} · B2 la pastille et le tableau disent le même état`, JSON.stringify([r.pl, r.l.map((l) => l.k)]));
+          dit(r.la && (!att.s || ['serie-finie', 'serie-entre'].includes(nom) /* entre deux articles la pastille dit « Republie 2/6 · Prochaine » : la série vit */ || (q('repub') && (q('repub').k === 'cours') === (ls && ls.k === 'cours'))) && (!att.f || (q('favoris') && lf && q('favoris').k === lf.k)), `${X} · B2 la pastille et le tableau disent le même état`, JSON.stringify([r.pl, r.l.map((l) => l.k)]));
           dit(r.la && !r.dans && r.b.l >= 0 && r.b.r <= r.vw + 1 && r.l.every((l) => !l.petits.length && !l.sort), `${X} · B3 dans l’écran, 44 px, une seule fois`, JSON.stringify(r));
           const cs = r.l.flatMap((l) => l.coupe); if (cs.length && !o.mobile) dit(false, `${X} · B3 une phrase coupée`, cs.join(' | ')); else if (cs.length) console.log(`     (390, coupé : ${cs.join(' | ')})`);
           for (const l of r.l) if (l.s !== 'rien') H1[p].add(Math.round(l.h)); if (['1440', '390'].includes(T) || /deux|arretee/.test(nom)) await photo(pg, `${T}-${p}-${nom}`, r); }
@@ -144,15 +144,15 @@ const SEUL = process.env.SEUL ? new RegExp(process.env.SEUL) : null;
     const E = Object.fromEntries(ETATS.map((x) => [x[0], x])), R1 = (x) => (r) => x.test((r.l[0] || {}).t || '');
     const enCours = serie('cours', { [A]: fait(1, 9), [B]: { etape: 'cours', at: T0 + 1 } }, { prochain: T0 + 5 * MIN }), stop = serie('arretee', { [A]: fait(1, 9) }, { arretPar: 'lui', finLe: T0 });
     for (const [nom, e, bouton, msg, apres, suite] of [
-      ['Arrêter la série', E['serie-cours'], 'Arrêter', { action: 'atelierArreter' }, { vrmAtelierRepub: stop }, R1(/Arrêtée par toi/i)],
-      ['Arrêter pendant la pause', E['serie-pause'], 'Arrêter', { action: 'atelierArreter' }, { vrmAtelierRepub: stop }, R1(/Arrêtée par toi/i)],
+      ['Arrêter la série', E['serie-cours'], 'Arrêter', { action: 'atelierArreter' }, { vrmAtelierRepub: stop }, R1(/Série arrêtée.*Reprendre/)],
+      ['Arrêter pendant la pause', E['serie-pause'], 'Arrêter', { action: 'atelierArreter' }, { vrmAtelierRepub: stop }, R1(/Série arrêtée.*Reprendre/)],
       ['Reprendre l’article arrêté', E['serie-arretee'], 'Reprendre', { action: 'atelierReprendre', id: B, confirme: true }, { vrmAtelierRepub: enCours }, R1(/article 2 sur 6.*Arrêter/)],
       ['Reprendre après son arrêt', E['serie-par-lui'], 'Reprendre', { action: 'serieRepartir', confirme: true }, { vrmAtelierRepub: enCours }, R1(/article 2 sur 6.*Arrêter/)],
       ['Reprendre une série coupée', ['', COUPEES[3][1], null, {}], 'Reprendre', { action: 'serieRepartir', confirme: true }, { vrmAtelierRepub: enCours }, R1(/article 2 sur 6.*Arrêter/)],
       ['Relancer la série muette', ['', COUPEES[5][1], null, {}], 'Relancer', { action: 'serieRepartir', confirme: true }, { vrmAtelierRepub: enCours }, R1(/article 2 sur 6.*Arrêter/)],
       ['Pause des favoris', E['fav-prochain'], 'Pause', { action: 'agentFavoris', quoi: 'pause' }, null, R1(/pause.*Reprendre/i)],
       ['Reprendre les favoris', E['fav-pause-lui'], 'Reprendre', { action: 'agentFavoris', quoi: 'reprendre' }, null, (r) => /Pause$/.test(r.l[0].g) && !/ta pause|en pause/i.test(r.l[0].t)],
-      ['Relancer les favoris', E['fav-muet'], 'Relancer', { action: 'agentFavoris', quoi: 'reprendre' }, direct({}), R1(/Prochain message.*Pause/)],
+      ['Relancer les favoris', E['fav-muet'], 'Relancer', { action: 'agentFavoris', quoi: 'reprendre' }, direct({ at: T0 + 200000 }), R1(/Prochain message.*Pause/)],
       ['Ouvrir Vinted', E['fav-captcha'], 'Ouvrir Vinted', { action: 'montrerVinted' }, null, 'ferme'],
     ]) await cas(`geste ${nom}`, async () => {
       const t = await ouvrir(nav, null, {}), pg = t.pg, X = `B5 ${nom}`; await montrer(pg); await page(pg, 'annonces'); await poser(pg, e);

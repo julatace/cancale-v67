@@ -99,6 +99,8 @@
     pl_s: ['{s} s', '{s} s', '{s} s', '{s} s', '{s} s'],
     // <tableau-bord-regle> 2 janv. 2027 : le petit tableau de bord en haut d'Annonces et de Favoris.
     tb_repub: ['Republication', 'Relisting', 'Republicación', 'Ripubblicazione', 'Neu einstellen'],
+    tb_fav: ['Favoris', 'Favourites', 'Favoritos', 'Preferiti', 'Favoriten'],
+    tb_finie_a: ['Finie à {h}', 'Finished at {h}', 'Terminada a las {h}', 'Finita alle {h}', 'Fertig um {h}'],
     tb_rang: ['article {f} sur {n}', 'item {f} of {n}', 'artículo {f} de {n}', 'articolo {f} di {n}', 'Artikel {f} von {n}'],
     tb_enligne: ['{f} en ligne sur {n}', '{f} online of {n}', '{f} en línea de {n}', '{f} online su {n}', '{f} von {n} online'],
     tb_e_coffre: ['Garde une copie de l’annonce', 'Saves a copy of the listing', 'Guarda una copia del anuncio', 'Salva una copia dell’annuncio', 'Sichert eine Kopie der Anzeige'],
@@ -142,18 +144,18 @@
     return [d, T('pl_fin_vers', { h: hm(finArrondie(e.finLe)) }), e.demain ? T('pl_jour', { a: e.aujourdhui, b: e.demain }) : ''].filter(Boolean).join(' · ');
   }
   const photoOk = (u) => /^https:\/\/images\d*\.vinted\.net\/[^\s"'<>]{1,400}$/i.test(String(u || ''));
-  let serieS = null, H = {};   // la série telle que le fond l'a rangée ; les crochets du panneau (`brancher`)
+  let serieS = null, serieVide = false, tbRendu = 0, H = {};   // la série telle que le fond l'a rangée ; les crochets du panneau (`brancher`)
   let dernierL = null, dernierE = null, ouvert = '', direct = null, etapeF = null, action = null, ivVol = null, ivQ = null, ivKo = false, etaAvantCle = '', etaAvant = null, dernierA = null;
   const CLES_DIRECT = ['vrmActionEnCours', 'vrmFavorisDirect', 'vrmFavorisEtape', 'vrmAtelierRepub'];
   const prendre = (k, v) => { if (k === CLES_DIRECT[0]) action = v || null; else if (k === CLES_DIRECT[1]) direct = v || null; else if (k === CLES_DIRECT[3]) serieS = v || null; else etapeF = v || null; };
   try {
     chrome.storage.local.get(CLES_DIRECT, (r) => { void chrome.runtime.lastError; for (const k of CLES_DIRECT) prendre(k, r && r[k]); majAutres(); });
-    chrome.storage.onChanged.addListener((c) => { let vu = false; for (const k of CLES_DIRECT) if (c && c[k]) { prendre(k, c[k].newValue); vu = true; } if (vu) majAutres(); });
+    chrome.storage.onChanged.addListener((c) => { let vu = false; for (const k of CLES_DIRECT) if (c && c[k]) { prendre(k, c[k].newValue); vu = true; } if (c && c[CLES_DIRECT[3]]) { serieVide = !serieS; const r = racine(); if (r && r.querySelector('.tb') && H.rendre) { clearTimeout(tbRendu); tbRendu = setTimeout(H.rendre, 30); } } if (vu) majAutres(); });   // la pastille de la série et le tableau changent ensemble
   } catch (_) {}
   // <tableau-bord-regle> LA SÉRIE DE CE COMPTE : celle que le fond a RANGÉE (le coffre local : toujours là, panneau rouvert, page rechargée, fond
   //    endormi, listes pas relues), sinon celle des listes. Une autre boutique, ou un compte pas su ⇒ celle des listes seulement (<un-compte-regle>).
   function serieDe(l, e) {
-    const L1 = l && l.atelier, u = (e && e.plateforme === 'vinted' && e.site && e.site.id) || (l && l.plateforme === 'vinted' && l.compte && l.compte.id) || '';
+    const L1 = serieVide ? null : l && l.atelier, u = (e && e.plateforme === 'vinted' && e.site && e.site.id) || (l && l.plateforme === 'vinted' && l.compte && l.compte.id) || '';
     if (!serieS || serieS.v !== 1 || !Array.isArray(serieS.ids) || !serieS.ids.length || !u || String(serieS.uid) !== String(u)) return L1 || null;
     return L1 && L1.eta && serieS.etat === 'cours' && Number(L1.lanceLe) === Number(serieS.lanceLe) ? Object.assign({}, serieS, { eta: L1.eta }) : serieS;
   }
@@ -227,7 +229,7 @@
     return `<ol class="pl-es">${o.filter((x, n) => n >= i || x !== 'offre' || V.includes('offre')).map((x) => { const n = o.indexOf(x), q = n < i ? 'fait' : n === i ? 'cours' : 'suite'; return `<li data-q="${q}"${q === 'cours' ? ' aria-current="step"' : ''}><i aria-hidden="true">${q === 'fait' ? '✓' : ''}</i>${esc(T('pl_f_' + x))}</li>`; }).join('')}</ol>`;
   }
   function popFavoris(s) {
-    const qui = [s.pseudo ? '@' + s.pseudo : '', s.titre].filter(Boolean).join(' · '), d = s.d || {}, n = [d.at ? T('pl_f_auj', { n: Number(d.envoyesJour) || 0 }) : '', Number.isInteger(d.enFile) ? T('pl_f_file', { n: d.enFile }) : ''].filter(Boolean).join(' · ');
+    const qui = [s.pseudo ? '@' + s.pseudo : '', sien(s.titre)].filter(Boolean).join(' · '), d = s.d || {}, n = [d.at ? T('pl_f_auj', { n: Number(d.envoyesJour) || 0 }) : '', Number.isInteger(d.enFile) ? T('pl_f_file', { n: d.enFile }) : ''].filter(Boolean).join(' · ');
     const F = globalThis.VRM_FAVAUTO, v = F && F.direct && d.at ? F.direct(d, Date.now()) : null, r = s.raison && !s.etape ? T(s.raison, { n: (v && v.n) || (d.heure && d.heure.max) || '' }) : '';
     return `<p class="pl-eta">${esc(T('pl_f_titre'))}</p>${qui ? `<p class="pl-qui">${esc(qui)}</p>` : ''}${etapesHtml(s)}${r ? `<p class="pl-pr" data-pl-raison="${esc(s.raison)}">${esc(r)}</p>` : ''}${s.at ? `<p class="pl-pr">${esc(T('pl_f_a', { h: hm(s.at) }))}</p>` : ''}${n ? `<p class="pl-nb">${esc(n)}</p>` : ''}`;
   }
@@ -457,7 +459,9 @@
   let tbPage = '', tbVol = null, tbDit = null, tbApres = 0;   // le geste en vol { s, g, at } ; sa réponse { s, t, at }
   const cleFermee = (a, V) => `${Number(a.lanceLe) || 0}:${V.n}:${V.k}:${Number(a.finLe) || 0}`;
   function fermee(a, V) { return !!(a && V && !V.vivante && ((H.ferme && H.ferme() === cleFermee(a, V)) || (V.k === 'fin' && H.finVue && H.finVue() === `${Number(a.lanceLe) || Number(a.finLe) || ''}:${V.n}`))); }
-  const nomDe = (a, id) => { const x = Object.assign({}, annonce(id), Object.fromEntries(Object.entries((a.noms || {})[id] || {}).filter(([, v]) => v))); return { t: [x.num ? 'N° ' + x.num : '', x.titre || ''].filter(Boolean).join(' · ') || T('ar_article'), photo: x.photo }; };
+  // Le titre d'un article (SES mots) est un morceau à part : lui seul se coupe (« … »), jamais les mots de VRM.
+  const sien = (x) => (x ? '\u0001' + x + '\u0002' : ''), brut = (x) => esc(x).replace(/\u0001/g, '<span>').replace(/\u0002/g, '</span>');
+  const nomDe = (a, id) => { const x = Object.assign({}, annonce(id), Object.fromEntries(Object.entries((a.noms || {})[id] || {}).filter(([, v]) => v))); return { t: [x.num ? 'N° ' + x.num : '', sien(x.titre)].filter(Boolean).join(' · ') || T('ar_article'), num: x.num || '', photo: x.photo }; };
   const bt = (g, k, plein) => ({ g, k, plein });
   function ligneSerie(t) {
     const a = serieDe(dernierL, dernierE), V = voix(a); if (!V || fermee(a, V) || (V.k === 'fin' && t - Number(a.finLe || 0) > FINI_MS)) return null;
@@ -468,7 +472,8 @@
     const l = { s: 'repub', k: 'cours', titre: T('tb_repub'), rang: T('tb_enligne', { f: V.f, n: V.n }), fait: V.phrase, quoi: id ? nomDe(a, id).t : '', photo: id ? nomDe(a, id).photo : '', suite: '', seg: rangs, g: [] };
     const arreter = bt('arreter', 'g6_arreter'), reprendre = bt('repartir', 'g6_reprendre', 1), vinted = bt('vinted', 'f6_ouvrir_vinted', 1);
     if (V.k === 'cours' || V.k === 'verif') l.rang = T('tb_rang', { f: Math.max(1, a.ids.indexOf(id) + 1), n: V.n });
-    if (V.k === 'fin') return Object.assign(l, { k: 'fin', quoi: '', photo: nomDe(a, a.ids[a.ids.length - 1]).photo, suite: Number(a.finLe) ? hm(a.finLe) : '', g: [bt('fermer:' + cleFermee(a, V), 'm3_fermer')] });
+    if (V.k === 'stop') { l.fait = V.phrase.split(/\.\s/)[0]; l.photo = nomDe(a, id).photo; }   // une phrase : la cause
+    if (V.k === 'fin') return Object.assign(l, { k: 'fin', quoi: Number(a.finLe) ? T('tb_finie_a', { h: hm(a.finLe) }) : '', photo: nomDe(a, a.ids[a.ids.length - 1]).photo, suite: reprises, g: [bt('fermer:' + cleFermee(a, V), 'm3_fermer')] });
     if (V.muette) return Object.assign(l, { k: 'arret', suite: [restent, reprises].filter(Boolean).join(' · '), g: [bt('repartir', 'tb_relancer', 1), arreter] });
     if (V.session) return Object.assign(l, { k: 'pause', suite: restent, g: p.sessionToi === true ? [vinted, arreter] : [arreter] });
     if (V.k === 'verif24') return Object.assign(l, { k: 'pause', suite: restent, g: [bt('verif', 'g6_reprendre', 1), arreter] });
@@ -477,13 +482,14 @@
       if (V.mot === 'cours' && l.k === 'cours') { const m = action && action.sorte === 'republier' && action.modif && String(action.modif.id) === String(id) && String(action.uid) === String(a.uid) ? action : null;
         const r = U.etapeRepub ? U.etapeRepub({ preuves: Object.assign({}, p.preuves, m && m.modif.preuves), modif: !!m, repub: m && m.repub, id }) : { k: 'coffre' }; l.fait = T('tb_e_' + (r.k || 'enligne')); }
       if (l.k === 'pause' && V.du && Number(P(id).du) === V.du) l.suite = T('sr_reprend_seul', { h: hm(V.du), d: dansTexte(V.du - t) });
-      else l.suite = [suiv ? T('tb_ensuite', { t: nomDe(a, suiv).t }) : V.mot === 'cours' && !attente ? T('tb_dernier') : '', reprises, fin].filter(Boolean).join(' · ');
+      else l.suite = [fin, reprises, suiv ? T('tb_ensuite', { t: nomDe(a, suiv).t }) : V.mot === 'cours' && !attente ? T('tb_dernier') : ''].filter(Boolean).join(' · ');
       // Arrêtée par lui pendant qu'un article attend sa mise en ligne : elle est dite, et la suite reste à portée.
-      return Object.assign(l, a.etat === 'cours' ? { g: [arreter] } : { rang: T('tb_arretee'), suite: [restent, reprises].filter(Boolean).join(' · '), g: attente ? [reprendre] : [] });
+      return Object.assign(l, a.etat === 'cours' ? { g: [arreter] } : !attente && !cote ? { g: [] } : { rang: T('tb_arretee'), suite: [restent, reprises].filter(Boolean).join(' · '), g: attente ? [reprendre] : [] });
     }
     // Arrêtée, coupée : la cause, ce qui attend, « Reprendre » — et « Fermer » si aucune annonce n'est restée hors ligne.
     const prevue = a.ids.find((x) => P(x).etape === 'planifiee' && Number(P(x).du) > t), robot = /^(verification|secu-robot|captcha|robot)$/.test(String(p.code || '')) || p.cause === 'captcha';
-    l.k = 'arret'; l.suite = [V.k === 'arret' ? (cachee ? T('rs_cachee') : ['supprimee', 'enligne'].includes(p.derniere) ? '' : T('sr_intacte')) : '', prevue && a.arretPar !== 'tout' ? T('sr_enligne_a', { h: hm(P(prevue).du), d: dansTexte(P(prevue).du - t) }) : '', restent, reprises].filter(Boolean).slice(0, 2).join(' · ');
+    l.k = 'arret'; l.suite = [V.k === 'arret' ? (cachee ? T('rs_cachee') : ['supprimee', 'enligne'].includes(p.derniere) ? '' : T('sr_intacte')) : '', prevue && a.arretPar !== 'tout' ? (nomDe(a, prevue).num ? 'N° ' + nomDe(a, prevue).num + ' · ' : '') + T('sr_enligne_a', { h: hm(P(prevue).du), d: dansTexte(P(prevue).du - t) }) : '', restent, reprises].filter(Boolean).slice(0, 2).join(' · ');
+    if (V.k === 'stop') { const r1 = attente + (id ? 1 : 0); l.quoi = r1 ? T(r1 === 1 ? 'tb_attend1' : 'tb_attendent', { n: r1 }) : reprises; if (!prevue) l.suite = id ? T('tb_ensuite', { t: nomDe(a, id).t }) : ''; }
     const peut = V.k === 'arret' || (a.etat === 'arretee' && Number(a.i) < a.ids.length);
     l.g = [peut ? (V.k === 'arret' ? bt('reprendre:' + V.idArret, 'g6_reprendre', 1) : reprendre) : null, robot ? bt('vinted', 'f6_ouvrir_vinted') : null, cachee ? null : bt('fermer:' + cleFermee(a, V), 'm3_fermer')].filter(Boolean);
     return l;
@@ -493,8 +499,8 @@
     const s = favorisDe(dernierE, t); if (!s) return null;
     const d = s.d || {}, F = globalThis.VRM_FAVAUTO, v = F && F.direct && Number(d.at) && !d.neuf ? F.direct(d, t) : null, main = !!(action && String(action.uid) === s.u && action.sorte === 'favoris' && action.actif === true && t - Number(action.maj) < 180000);
     const n = Number(d.envoyesJour) || 0, raison = s.raison && !s.etape ? T(s.raison, { n: (v && v.n) || (d.heure && d.heure.max) || '' }).replace(/\.$/, '') : '', m = /^(\d+)\/(\d+)$/.exec(s.n || '');
-    const compte = [Number(d.at) && !d.neuf ? (n === 1 ? T('tb_auj1') : T('pl_f_auj', { n })) : '', Number.isInteger(d.enFile) ? T('pl_f_file', { n: d.enFile }) : ''].filter(Boolean).join(' · ');
-    const qui = [s.pseudo ? '@' + s.pseudo : '', s.titre].filter(Boolean).join(' · '), muet = s.k === 'pause' && s.raison === 'fz_r_onglet' && t - Number(d.at) > 12 * 60000;
+    const compte = Number(d.at) && !d.neuf ? (n === 1 ? T('tb_auj1') : T('pl_f_auj', { n })) : '', file = Number.isInteger(d.enFile) ? T('pl_f_file', { n: d.enFile }) : '';
+    const qui = [s.pseudo ? '@' + s.pseudo : '', sien(s.titre)].filter(Boolean).join(' · '), muet = s.k === 'pause' && s.raison === 'fz_r_onglet' && t - Number(d.at) > 12 * 60000;
     const g = [], r = String(s.raison || ''), pauseLui = r === 'fz_r_ta_pause';
     if (main) { if (r === 'fz_r_verification' || action.verification) g.push(bt('vinted', 'f6_ouvrir_vinted', 1)); g.push(bt('favarret', 'g6_arreter')); }
     else if (r === 'fz_r_tout') g.push(bt('tout', 'g6_reprendre', 1));
@@ -505,7 +511,7 @@
     else g.push(bt('agent:pause', 'afv_pause'));
     // arrêté ou en pause : la cause en grand ; sinon ce que VRM fait, la raison (s'il attend) en petit.
     const grand = (s.k === 'arret' || pauseLui) && raison ? raison : s.t, petit = raison && grand !== raison && !['fz_r_part', 'fz_r_envoye', 'fz_r_espacement', 'fz_r_depart'].includes(r) ? raison : '';
-    return { s: 'favoris', k: s.k, titre: T('pl_f_titre'), rang: compte, fait: grand, quoi: petit ? petit : qui, photo: s.photo, suite: petit ? qui : '', part: m ? Number(m[1]) / Math.max(1, Number(m[2])) : n && Number.isInteger(d.enFile) ? n / (n + d.enFile) : 0, at: s.at, depuis: s.depuis, g };
+    return { s: 'favoris', k: s.k, titre: T('tb_fav'), rang: compte, fait: grand, quoi: petit ? petit : qui, photo: s.photo, suite: petit ? qui : file, part: m ? Number(m[1]) / Math.max(1, Number(m[2])) : n && Number.isInteger(d.enFile) ? n / (n + d.enFile) : 0, at: s.at, depuis: s.depuis, g };
   }
   function ligneCalme(t) {
     const a = serieDe(dernierL, dernierE), V = voix(a), u = String((dernierE && dernierE.site && dernierE.site.id) || ''), e = etapeF && etapeF.nom === 'envoye' && String(etapeF.uid) === u ? etapeF : null;
@@ -521,7 +527,7 @@
     const barre = l.s === 'rien' ? '' : l.seg ? `<div class="tb-p" role="progressbar" aria-valuemin="0" aria-valuemax="${l.seg.length}" aria-valuenow="${l.seg.filter((q) => q === 'fait' || q === 'verif').length}" aria-label="${esc(l.titre)}">${l.seg.map((q) => `<i data-q="${q}"></i>`).join('')}</div>` : `<div class="tb-p" aria-hidden="true"><i data-q="part" style="--f:${Math.round((l.part || 0) * 100)}%"></i></div>`;
     return `<div class="tb-l" data-tb-l="${l.s}" data-tb-k="${l.k}">${l.s === 'rien' ? '' : photoOk(l.photo) ? `<img class="tb-i" src="${esc(l.photo)}" alt="" referrerpolicy="no-referrer" decoding="async">` : `<span class="tb-i">${ICO[l.s]}</span>`}`
       + `<div class="tb-t">${l.titre ? `<p class="tb-s"><b>${esc(l.titre)}</b>${l.rang ? ` · <span data-tb-rang>${esc(l.rang)}</span>` : ''}</p>` : ''}<p class="tb-f">${signe}<span data-tb-fait>${esc(l.fait)}</span></p></div>`
-      + `<div class="tb-q"><p data-tb-quoi>${esc(l.quoi)}</p>${l.s === 'rien' ? '' : `<p data-tb-suite${dit1 ? ' data-tb-dit' : ''}>${esc(dit1 || l.suite)}</p>`}</div>${l.g.length ? `<div class="tb-g">${l.g.map(b).join('')}</div>` : ''}${barre}</div>`;
+      + `<div class="tb-q"><p data-tb-quoi>${brut(l.quoi)}</p>${l.s === 'rien' ? '' : `<p data-tb-suite${dit1 ? ' data-tb-dit' : ''}>${brut(dit1 || l.suite)}</p>`}</div>${l.g.length ? `<div class="tb-g">${l.g.map(b).join('')}</div>` : ''}${barre}</div>`;
   }
   function lignesTableau() {
     const t = Date.now(), l = [ligneSerie(t), ligneFavoris(t)].filter(Boolean);
@@ -541,7 +547,7 @@
       if (!v) { s.append(n); return; }
       const nu = (x) => { const c = x.cloneNode(true); for (const q of c.querySelectorAll('[data-tb-fait],[data-tb-quoi],[data-tb-suite],[data-tb-rang]')) q.textContent = ''; for (const q of c.querySelectorAll('.pl-m')) q.removeAttribute('style'); return c.outerHTML; };
       if (nu(v) !== nu(n)) { const f = r.activeElement && v.contains(r.activeElement); v.replaceWith(n); if (f) { const b = n.querySelector('button:not([disabled])'); if (b) b.focus({ preventScroll: true }); } return; }
-      const A = v.querySelectorAll('[data-tb-fait],[data-tb-quoi],[data-tb-suite],[data-tb-rang],.pl-m'); n.querySelectorAll('[data-tb-fait],[data-tb-quoi],[data-tb-suite],[data-tb-rang],.pl-m').forEach((q, j) => { if (q.className === 'pl-m') A[j].setAttribute('style', q.getAttribute('style')); else if (A[j].textContent !== q.textContent) A[j].textContent = q.textContent; });
+      const A = v.querySelectorAll('[data-tb-fait],[data-tb-quoi],[data-tb-suite],[data-tb-rang],.pl-m'); n.querySelectorAll('[data-tb-fait],[data-tb-quoi],[data-tb-suite],[data-tb-rang],.pl-m').forEach((q, j) => { if (q.className === 'pl-m') A[j].setAttribute('style', q.getAttribute('style')); else if (A[j].innerHTML !== q.innerHTML) A[j].innerHTML = q.innerHTML; });
     });
     la.slice(L1.length).forEach((x) => x.remove());
   }
@@ -557,7 +563,7 @@
       if (tbVol !== vol) return; tbVol = null; clearTimeout(delai); tbApres = Date.now() + 500;   // un double toucher ne fait pas l'inverse
       const ok = !!(r && (r.ok || Number(r.attente) > 0));
       if (r && r.atelier && r.atelier.v === 1) serieS = r.atelier;
-      if (ok && q === 'agent') tenu = { u, at: Date.now(), pause: x === 'pause' };
+      if (ok && q === 'agent') tenu = { u, at: vol.at, pause: x === 'pause' };
       if (ok && q === 'tout' && dernierE) { dernierE.toutArrete = false; dernierE.arretTout = null; tenu = { u, at: Date.now(), pause: false }; }
       if (ok && q === 'vinted' && H.fermerPanneau) { H.fermerPanneau(); return; }   // l'onglet Vinted est derrière le panneau
       if (!ok) tbDit = { s, at: Date.now(), t: (H.raison && H.raison(r)) || T('tb_ko') }; else if (['repartir', 'verif'].includes(q)) tbDit = { s, at: Date.now() - 50000, t: T('tb_repris') };
@@ -566,17 +572,17 @@
     const delai = setTimeout(() => finir(null), GESTE_MAX);
     try { chrome.runtime.sendMessage(Object.assign({ from: 'vrm-badge' }, M), (r) => { void chrome.runtime.lastError; finir(r || null); }); } catch (_) { finir(null); }
   }
-  const CSS_TB = '.tb{margin:12px 0;border:1px solid var(--n-trait,#2A2A2F);border-radius:12px;background:var(--n-carte,#17171A);color:var(--n-encre,#F4F4F5);font:500 14px/20px var(--n-police,system-ui);overflow:hidden}.tb p{margin:0}'
-    + '.tb-l{position:relative;display:grid;grid-template-columns:44px minmax(0,1fr) minmax(0,1.1fr) auto;align-items:center;gap:0 14px;min-height:76px;box-sizing:border-box;padding:12px 16px 14px}.tb-l+.tb-l{border-top:1px solid var(--n-trait,#2A2A2F)}'
+  const CSS_TB = '.tb{margin:12px 16px;border:1px solid var(--n-trait,#2A2A2F);border-radius:12px;container-type:inline-size;background:var(--n-carte,#17171A);color:var(--n-encre,#F4F4F5);font:500 14px/20px var(--n-police,system-ui);overflow:hidden}.tb p{margin:0}'
+    + '.tb-l{position:relative;display:grid;grid-template-columns:44px minmax(0,1.15fr) minmax(0,1fr) auto;align-items:center;gap:0 14px;min-height:76px;box-sizing:border-box;padding:12px 16px 14px}.tb-l+.tb-l{border-top:1px solid var(--n-trait,#2A2A2F)}'
     + '.tb-i{width:44px;height:44px;border-radius:10px;object-fit:cover;display:grid;place-items:center;background:color-mix(in srgb,var(--n-encre,#F4F4F5) 7%,transparent)}.tb-i svg{width:22px;height:22px;fill:none;stroke:var(--n-encre-2,#A1A1AA);stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}'
     + '.tb-t,.tb-q{min-width:0}.tb p{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-variant-numeric:tabular-nums}.tb-s{font-size:13px;line-height:18px;color:var(--n-encre-2,#A1A1AA)}.tb-s b{font-weight:600}.tb .tb-f{display:flex;align-items:center;gap:8px;min-height:24px;font-size:15px;line-height:22px;font-weight:650}.tb-f span{min-width:0;overflow:hidden;text-overflow:ellipsis}'
     + '.tb-q p:first-child{min-height:20px}.tb-q p+p{min-height:18px;font-size:13px;line-height:18px;color:var(--n-encre-2,#A1A1AA)}.tb-q [data-tb-dit]{color:var(--n-encre,#F4F4F5);font-weight:600}'
     + '.tb-g{display:flex;gap:8px}.tb-b{appearance:none;min-width:44px;min-height:44px;margin:0;padding:0 16px;border-radius:10px;border:1px solid var(--n-trait,#2A2A2F);background:transparent;color:var(--n-encre,#F4F4F5);font:600 14px/18px var(--n-police,system-ui);white-space:nowrap;cursor:pointer}.tb-b:hover{border-color:var(--n-encre-2,#A1A1AA)}.tb-b:focus-visible{outline:2px solid #5EC8CF;outline-offset:2px}.tb-b:disabled{opacity:.55;cursor:default}.tb-plein{border-color:transparent;background:#5EC8CF;color:#0B0B0D}.tb-x{padding:0;border-color:transparent}.tb-x svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;vertical-align:middle}'
     + '.tb-p{position:absolute;left:0;right:0;bottom:0;display:flex;gap:2px;height:3px}.tb-p i{flex:1;background:color-mix(in srgb,var(--n-encre,#F4F4F5) 14%,transparent)}.tb-p :is([data-q=fait],[data-q=verif]){background:#5EC8CF}.tb-p :is([data-q=cours],[data-q=prevue]){background:color-mix(in srgb,#5EC8CF 50%,transparent)}.tb-p [data-q=arret]{background:var(--n-encre,#F4F4F5)}.tb-p [data-q=part]{background:linear-gradient(90deg,#5EC8CF var(--f),color-mix(in srgb,var(--n-encre,#F4F4F5) 14%,transparent) 0)}'
-    + '.tb-l[data-tb-l=rien]{grid-template-columns:minmax(0,auto) minmax(0,1fr)}.tb-l[data-tb-l=rien] .tb-f{font-weight:500}.tb-l[data-tb-l=rien] .tb-q{color:var(--n-encre-2,#A1A1AA);font-size:14px}.tb[data-tb=annonces] .tb-l[data-tb-l=rien]{min-height:48px;padding:6px 16px}'
-    + '@media (max-width:820px){.tb-l{grid-template-columns:44px minmax(0,1fr) auto;gap:0 12px;min-height:106px;padding:10px 12px 13px;align-content:center}.tb-i{grid-row:1/3;align-self:start}.tb-t{grid-column:2}.tb-q{grid-column:2}.tb-g{grid-column:3;grid-row:1/3;flex-direction:column-reverse;gap:0;align-items:stretch}.tb-b{padding:0 12px}.tb-l[data-tb-l=rien]{grid-template-columns:minmax(0,1fr)}.tb-l[data-tb-l=rien] :is(.tb-t,.tb-q){grid-column:1}}';
+    + '.tb-l[data-tb-l=rien]{align-content:center;grid-template-columns:minmax(0,auto) minmax(0,1fr)}.tb-l[data-tb-l=rien] .tb-f{font-weight:500}.tb-l[data-tb-l=rien] .tb-q{color:var(--n-encre-2,#A1A1AA);font-size:14px}.tb[data-tb=annonces] .tb-l[data-tb-l=rien]{min-height:48px;padding:6px 16px}'
+    + '@media (max-width:820px){.tb{margin:12px}}@container (max-width:880px){.tb-l{grid-template-columns:44px minmax(0,1fr) auto;gap:4px 12px;min-height:132px;padding:10px 12px 13px}.tb-t{grid-column:2/4;min-height:58px;display:flex;flex-direction:column;justify-content:center}.tb-l:has(.tb-x) .tb-t{padding-right:40px}.tb .tb-f{line-height:20px;min-height:20px}.tb .tb-f span{white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}.tb-q{grid-column:1/3;grid-row:2;min-height:44px;display:flex;flex-direction:column;justify-content:center}.tb-g{grid-column:3;grid-row:2}.tb-b{padding:0 12px}.tb-x{position:absolute;top:4px;right:4px}.tb-l[data-tb-l=rien]{grid-template-columns:minmax(0,1fr)}.tb-l[data-tb-l=rien] :is(.tb-t,.tb-q){grid-column:1;min-height:0}}';
   const CSS = '.pl{position:relative;display:inline-flex;align-items:center;margin-left:6px;min-width:0}'
-    + '.pl-b{appearance:none;display:inline-flex;align-items:center;gap:8px;min-height:44px;max-width:min(360px,46vw);padding:0 14px 0 8px;border-radius:22px;border:1px solid var(--n-trait,#2A2A2F);background:var(--n-carte,#17171A);color:var(--n-encre,#F4F4F5);font:600 13px/1.2 -apple-system,Inter,system-ui,sans-serif;cursor:pointer;transition:background-color .2s,border-color .2s}'
+    + '.pl-b{appearance:none;display:inline-flex;align-items:center;gap:8px;min-height:44px;max-width:min(360px,46vw);padding:0 14px 0 8px;border-radius:22px;border:1px solid var(--n-trait,#2A2A2F);container-type:inline-size;background:var(--n-carte,#17171A);color:var(--n-encre,#F4F4F5);font:600 13px/1.2 -apple-system,Inter,system-ui,sans-serif;cursor:pointer;transition:background-color .2s,border-color .2s}'
     + '.pl-b:hover{border-color:color-mix(in srgb,#5EC8CF 45%,transparent)}.pl-b:focus-visible{outline:2px solid #5EC8CF;outline-offset:2px}'
     + '.pl-t{min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;transition:opacity .2s}.pl-eta-c{flex:none;color:var(--n-encre-2,#A1A1AA);font-weight:500}'
     + '.pl-pq{display:block;margin-top:2px;overflow:hidden;text-overflow:ellipsis;font-weight:500;font-size:12px;color:var(--n-encre-2,#A1A1AA)}'
