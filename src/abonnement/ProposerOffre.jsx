@@ -167,14 +167,14 @@ export function FeuilleOffre({ raison, plan = null, cible = null, titre = '', av
 }
 
 // Une fonction d'une autre offre, dans une liste : une rangée calme au cadenas, « Tout VRM » à droite ; toucher ⇒ la feuille.
-export function RangeeVerrou({ raison = 'apercu', plan = null, cible = null, titre, sousTitre = '', onOuvrir = null, attrs = null }) {
+export function RangeeVerrou({ raison = 'apercu', plan = null, cible = null, titre, sousTitre = '', valeur = undefined, onOuvrir = null, attrs = null }) {
   const [ouverte, setOuverte] = React.useState(false);
   const c = cible || cibleDe(raison, plan);
   const ouvrir = onOuvrir || (() => setOuverte(true));
   return (<>
     <Rangee titre={titre || tr('po.titre.' + raison, { nom: tr(cleNomOffre(c)) })} sousTitre={sousTitre} lignes={2}
       icone={<span className="po-verrou-ic" aria-hidden="true"><IconeOffre nom="cadenas" taille={18}/></span>}
-      valeur={tr(cleNomOffre(c))} fin="chevron" onClick={ouvrir}
+      valeur={valeur === undefined ? tr(cleNomOffre(c)) : valeur} fin="chevron" onClick={ouvrir}
       attrs={{ 'data-rangee-verrou': raison, 'data-proposer-cible': c, ...(attrs || {}) }}/>
     {ouverte && !onOuvrir ? <FeuilleOffre raison={raison} plan={plan} cible={c} onFermer={() => setOuverte(false)}/> : null}
   </>);

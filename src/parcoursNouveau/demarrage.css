@@ -113,6 +113,7 @@ html:root:root:root:root:root:root:root:root body .dm .dm-pied .n-bouton[data-pn
   @media (prefers-reduced-motion: reduce) { .pl-pouls.is-actif { animation: none; opacity: .7; } }
   /* (21 déc., premier lancement) L'étape offre rend le composant des offres de l'Abonnement (ChoixForfait) : dans la marge de
      16 px au téléphone ; à l'ordinateur la colonne s'élargit pour ses trois cartes côte à côte (le plein du bas garde la sienne). */
+  .dm-corps .etq-modeles { margin-inline: var(--n-marge); }   /* (1er janv., v25) la panoplie des modèles touchait les deux bords du téléphone */
   .dm-corps .pl-offre { padding-inline: 16px; box-sizing: border-box; }
   @media (min-width: 1024px) { .dm[data-pn-etape="offre"] .dm-corps .dm-colonne { max-width: 1120px; } }
 /* (23 déc., ext-accueil) Le pas-à-pas en images : une image schématique, une phrase. */

@@ -95,6 +95,11 @@ export function etatCompteVoyant(F, { site, id, nom = '' }, { captures, maintena
   return { site: s, id: i, nom: str(nom) || i, ouvert, vuAt, lu, etat, tuiles, raison: agit ? (majNon ? majNon.verdict : null) : premierNon ? premierNon.verdict : null };
 }
 
+// (1er janv. 2027, v25-direct) La liste des présences n'a pas pu être relue depuis plus de 4 min (réseau coupé, onglet resté caché) : aucun
+// ordinateur n'y paraît allumé, et pourtant rien n'a été constaté. « Hors ligne » ne se dit que sur une liste relue. `presencesA` absent
+// (appelant d'avant) : la règle d'avant.
+export const presencesVieilles = (f, maintenant = Date.now()) => Number(f && f.presencesA) > 0 && maintenant - Number(f.presencesA) >= VOYANT_ALLUME_MS;
+
 // L'ÉTAT GÉNÉRAL et les comptes. `comptes` : [{ site, id, nom }] (les identités lues, jamais un nom ressemblant).
 export function etatVoyant(F, { comptes = [], captures = undefined, maintenant = Date.now() } = {}) {
   const f = F && typeof F === 'object' ? F : null;
@@ -118,7 +123,7 @@ export function etatVoyant(F, { comptes = [], captures = undefined, maintenant =
   if (iciVivante || allumees.length) {
     const enRetard = navCode === 'retard' || (version && versionOk(attendue) && cmpVersion(version, attendue) < 0);
     niveau = enRetard ? 'retard' : 'connecte';
-  } else if (presences === undefined || presences === null) niveau = 'passu';
+  } else if (presences === undefined || presences === null || presencesVieilles(f, maintenant)) niveau = 'passu';
   else niveau = 'eteint';
   return { niveau, vuAt: niveau === 'connecte' || niveau === 'retard' ? maintenant : dernier, version, attendue, comptes: lignes,
     nAgit: lignes.filter((l) => l.etat === 'agit').length };

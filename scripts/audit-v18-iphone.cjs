@@ -15,7 +15,7 @@
 const fs = require('fs'), path = require('path'), os = require('os');
 const { pathToFileURL } = require('url');
 const R = path.resolve(__dirname, '..');
-const LUS = ['src/facturePro/envoiAcheteur.js', 'src/FacturePro.jsx', 'src/FactureAcheteur.jsx', 'src/ecrans/Comptabilite.jsx', 'src/App.jsx', 'src/styles-chargement.css', 'src/messages/messages-21dec.css', 'src/messages/BulleOffre.jsx', 'src/natif/CompteV4.jsx', 'src/natif/v4.css', 'src/composants/AideEcran.jsx', 'src/toucherCopie.js', 'src/AttenteEcran.jsx', 'src/main.jsx', 'src/ecrans/VentesToutes.jsx', 'src/natif/ecrans/RetoursVentes.jsx', 'src/litiges/LitigesSite.jsx', 'src/litiges/montresVentes.js'];
+const LUS = ['src/ventes/RetoursAssembles.jsx', 'src/facturePro/envoiAcheteur.js', 'src/FacturePro.jsx', 'src/FactureAcheteur.jsx', 'src/ecrans/Comptabilite.jsx', 'src/App.jsx', 'src/styles-chargement.css', 'src/messages/messages-21dec.css', 'src/messages/BulleOffre.jsx', 'src/natif/CompteV4.jsx', 'src/natif/v4.css', 'src/composants/AideEcran.jsx', 'src/toucherCopie.js', 'src/AttenteEcran.jsx', 'src/main.jsx', 'src/ecrans/VentesToutes.jsx', 'src/natif/ecrans/RetoursVentes.jsx', 'src/litiges/LitigesSite.jsx', 'src/litiges/montresVentes.js'];
 const sansCom = (s) => s.replace(/\{\/\*[\s\S]*?\*\/\}/g, '').replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:'"`\\])\/\/.*$/gm, '$1');
 
 async function controler(T) {
@@ -67,7 +67,7 @@ async function controler(T) {
   dit(K && ['Supprimer', 'Envoyer', 'Accepter l’offre', 'Publier', 'Imprimer 2 bordereaux', 'Delete', 'Löschen', 'Rifiuta'].every((t) => K.engage(el(t))) && !K.engage(el('À retirer 3', { 'aria-pressed': 'false' })) && !['Terminées 12', 'Filtres', 'Stock', 'En route'].some((t) => K.engage(el(t))), 'T4 un geste qui engage n’est jamais refait tout seul ; une navigation, oui');
   dit(/import '\.\/toucherCopie\.js'/.test(S['src/main.jsx']) && /touchee > 0 && hotePlein && \(tout \|\| touchee > 1\)/.test(S['src/AttenteEcran.jsx']) && Number((/PLAFOND_TOUCHEE_MS = (\d+)/.exec(S['src/AttenteEcran.jsx']) || [])[1]) <= 5000, 'T5 la copie touchée cède la place à l’écran vrai (5 s au plus)');
   // ── R ── Ventes : un retour, un litige = UNE carte, par n° de transaction.
-  dit(/!dejaHaut\.has\(l\.site === 'vinted' \? String\(l\.id\) : l\.site \+ ':' \+ l\.id\)/.test(S['src/ecrans/VentesToutes.jsx']) && /usePublierMontrees\(ouvert && [^\n]*\.map\(\(r\) => r\.montre \|\| r\.tx\)/.test(S['src/natif/ecrans/RetoursVentes.jsx']) && /usePublierMontrees\(sens === 'vente' && ouvert && [^\n]*identite\.sorte === 'transaction'/.test(S['src/litiges/LitigesSite.jsx']), 'R1 une vente déjà montrée par sa carte de retour ou de litige n’a pas une seconde rangée (n° de transaction)');
+  dit(/!dejaHaut\.has\(l\.site === 'vinted' \? String\(l\.id\) : l\.site \+ ':' \+ l\.id\)/.test(S['src/ecrans/VentesToutes.jsx']) && /usePublierMontrees\(ouvert && [^\n]*\.map\(\(r\) => r\.montre \|\| r\.tx\)/.test(S['src/natif/ecrans/RetoursVentes.jsx']) && /usePublierMontrees\(vus\.flatMap\([^\n]*identite\.sorte === 'transaction'/.test(S['src/ventes/RetoursAssembles.jsx']), 'R1 une vente déjà montrée par sa carte de retour ou de litige n’a pas une seconde rangée (n° de transaction)');
   dit(!/titre/.test(S['src/litiges/montresVentes.js']) && /par\.delete\(id\)/.test(S['src/litiges/montresVentes.js']), 'R2 jamais par titre ; la carte repliée rend sa rangée');
   // ── M ──
   const v4 = S['src/natif/v4.css'];

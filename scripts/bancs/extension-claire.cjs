@@ -10,7 +10,7 @@
 //    · tout-va-bien   extension 5.409 à jour, compte A ouvert ici, 12/50 cette heure, un 2e navigateur vu ;
 //    · aucune         pas d'extension dans ce navigateur ;
 //    · freins         compte B ouvert (A ne l'est pas), deux comptes dans les onglets, A à 45/50, B en prudence ;
-//    · pastille       depuis Ventes, toucher la pastille de la coque ouvre la page.
+//    · voyant         depuis Ventes, toucher le voyant de la colonne ouvre la feuille « Extension ».
 //  Rendu à 390 × 844 (tactile) et 1512 × 950, clair et sombre. Jugé sur les data-* de la page (codes de la
 //  règle, oui / non par geste), le débordement horizontal, les cibles ≥ 44 px, l'absence de mots techniques
 //  dans le texte rendu. Captures (BANC_CAPTURE=dossier) à REGARDER.
@@ -38,8 +38,8 @@ const dit = (bon, quoi, det) => { if (bon) { ok++; console.log(`  ✅ ${quoi}`);
 const MUTATIONS = {
   // la page ne lit plus le compte de l'onglet : tout compte paraît « pas ouvert »
   'onglet-ignore': [[/vintedPasSu\)return\{ou:"passu"\}/g, 'vintedPasSu)return{ou:"passu"};if(1)return{ou:"personne-ici"}']],
-  // la pastille rouvre l'ancien panneau au lieu de la page
-  'pastille-panneau': [[/(\w)\?\1\("extension"\):/g, '$1?$1("ventes"):']],
+  // le voyant ne répond plus au toucher
+  'voyant-muet': [[/"data-voyant-forme":/g, 'inert:"","data-voyant-forme":']],
 };
 if (process.argv.includes('--prouve')) {
   const lancer = (extra) => spawnSync(process.execPath, [__filename, ...extra], { stdio: ['ignore', 'pipe', 'pipe'], env: process.env, timeout: 900000, encoding: 'utf8' });
@@ -124,7 +124,8 @@ const lireEcran = (pg) => pg.evaluate(() => {
     // (1er déc., brancher-vrm) le pas-à-pas est la checklist « Brancher VRM » (toujours montrée) : `data-br-etape`, `data-br-etat` ; le verdict `data-br-global`.
     etapes: [...r.querySelectorAll('[data-br-etape]')].map((x) => [x.getAttribute('data-br-etape'), x.getAttribute('data-br-etat')]), global: r.getAttribute('data-br-global'), appareils: r.querySelectorAll('[data-ext-appareil]').length,
     plein: (r.querySelector('[data-ext-plein]') || { getAttribute: () => null }).getAttribute('data-ext-plein'),
-    coupes: [...r.querySelectorAll('.n-rangee-titre, .n-rangee-sous-texte')].filter((x) => x.scrollWidth > x.clientWidth + 1 || x.scrollHeight > x.clientHeight + 1).map((x) => (x.innerText || '').slice(0, 40)),
+    // (v25) dans un « Détails » fermé, un texte mesure 0 px : on l'OUVRE le temps de mesurer (rien n'est écarté), puis on le referme.
+    coupes: ((f) => { const D = [...r.querySelectorAll('details:not([open])')]; D.forEach((d) => { d.open = true; }); const v = f(); D.forEach((d) => { d.open = false; }); return v; })(() => [...r.querySelectorAll('.n-rangee-titre, .n-rangee-sous-texte')].filter((x) => x.scrollWidth > x.clientWidth + 1 || x.scrollHeight > x.clientHeight + 1).map((x) => (x.innerText || '').slice(0, 40))),
     deborde: de.scrollWidth - de.clientWidth, petites: cibles.filter((c) => c.h < 44 || c.w < 44), texte: (r.innerText || '').replace(/\s+/g, ' ') };
 }).catch(() => null);
 const attendreEcran = async (pg, bon, ms = 30000) => { const t0 = Date.now(); let e = null; while (Date.now() - t0 < ms) { e = await lireEcran(pg); if (e && bon(e)) return e; await attendre(500); } return e; };
@@ -199,16 +200,20 @@ const photo = async (pg, nom) => { if (!CAPT) return; try { fs.mkdirSync(CAPT, {
       await ctx.close();
     }
     // ── la pastille de la coque mène à la page
-    console.log('\n── pastille (1512)');
+    console.log('\n── voyant (1512)');
     semer('ok');
     { const ctx = await contexte(nav, 'ok', { mobile: false, sombre: false }); const pg = await ctx.newPage();
       await pg.goto('https://vrm.center/?tab=ventes', { waitUntil: 'domcontentloaded' });
-      await pg.waitForSelector('.vrm-etat-pastille', { timeout: 60000 }).catch(() => {});
-      const lib = await pg.evaluate(() => { const p = document.querySelector('.vrm-etat-pastille'); return p ? (p.innerText || '').replace(/\s+/g, ' ').trim() : null; }).catch(() => null);
-      await pg.click('.vrm-etat-pastille').catch(() => {});
-      const e = await attendreEcran(pg, (x) => !!x.nav, 15000);
-      dit(!!e, 'toucher la pastille ouvre la page « Extension »', JSON.stringify(lib));
-      dit(lib != null && !/Lecture seule|Extension à installer/.test(lib), 'la pastille dit un mot simple (jamais « Lecture seule »)', lib);
+      // (1er janv. 2027, v25) La pastille d'en-tête est masquée (styles-systeme.css : .vrm-hdr-etat) : c'est LE VOYANT, en bas de la colonne,
+      // qui dit l'état et qu'on touche. Il ouvre la feuille « Extension » avec les deux comptes ; rien de caché n'est jugé.
+      await pg.waitForSelector('[data-voyant][data-voyant-agit="1"]', { state: 'visible', timeout: 60000 }).catch(() => {});
+      const lib = await pg.evaluate(() => { const p = [...document.querySelectorAll('[data-voyant]')].find((x) => x.getClientRects().length); return p ? (p.innerText || p.title || '').replace(/\s+/g, ' ').trim() : null; }).catch(() => null);
+      await pg.click('[data-voyant]:visible', { timeout: 8000 }).catch(() => {});
+      await pg.waitForSelector('[data-voyant-feuille][data-fv-pret="1"]', { timeout: 15000 }).catch(() => {});
+      const f = await pg.evaluate(() => { const r = document.querySelector('[data-voyant-feuille]'); return r && r.getClientRects().length ? { niveau: r.getAttribute('data-voyant-feuille'), comptes: [...r.querySelectorAll('[data-voyant-ligne]')].map((x) => x.getAttribute('data-voyant-ligne') + '=' + x.getAttribute('data-voyant-ouvert')) } : null; }).catch(() => null);
+      await photo(pg, 'voyant-feuille');
+      dit(!!f && f.niveau === 'connecte' && f.comptes.length === 2 && f.comptes.includes(`vinted:${A}=oui`), 'toucher le voyant ouvre la feuille « Extension » : les deux comptes, celui de l’onglet ouvert', JSON.stringify({ lib, f }));
+      dit(!!lib && !/Lecture seule|Extension à installer/.test(lib), 'le voyant dit un mot simple (jamais « Lecture seule »)', lib);
       await ctx.close(); }
   } finally { await nav.close().catch(() => {}); try { M.fermer && M.fermer(); } catch (_) {} try { fs.rmSync(TMP, { recursive: true, force: true }); } catch (_) {} }
   console.log(`\n${ok} verts, ${ko} rouges.`);

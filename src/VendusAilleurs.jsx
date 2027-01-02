@@ -171,7 +171,7 @@ export function VendusAilleursDetail({ v, lire, onNav, PhotoVinted }) {
           </div>
           <div>
             <strong>
-              N°{a.numero} · {a.titre || "Article"}
+              {a.numero ? `N°${a.numero} · ` : ''}{a.titre || "Article"}
             </strong>
             <small>
               {a.aConfirmer

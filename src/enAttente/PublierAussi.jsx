@@ -3,6 +3,7 @@
 // src/publier/aussi.js), SES réponses aux champs « à choisir », puis « Mettre en file » : une tâche PAR SITE, que
 // l'extension lance seule quand un onglet de ce site est ouvert et connecté — sans limite de temps, jamais deux fois.
 import React from 'react';
+import { phraseRefusFile } from '../filigranePhrase.js';   // (1er janv. 2027) un envoi arrêté par le filigrane se dit
 import { Feuille, Groupe, Rangee, Bouton, Actions, Pastille } from '../natif/index.js';
 import { tr } from '../i18n/index.js';
 import { feuilleAussi, NOM_SITE_AUSSI, friseAussi } from '../publier/aussi.js';
@@ -101,7 +102,7 @@ export default function PublierAussi({ seul = null, brouillon, photosN = 0, tach
     setEnvoi(true); setDit('');
     const r = await onMettre(sites.map((s) => ({ site: s, brouillon: String(b.id), numero: String(b.numero), reponses: rep, pct: 0 })));
     setEnvoi(false);
-    if (r && r.ok) onFermer && onFermer(); else setDit(tr('fa.pasEcrit'));
+    if (r && r.ok) onFermer && onFermer(); else setDit(phraseRefusFile(r, tr('fa.pasEcrit')));
   };
   return (
     <Feuille ouverte onFermer={onFermer} titre={seul ? tr('fa.titreSeul', { n: String(b.numero || ''), site: NOM_SITE_AUSSI[seul] || seul }) : tr('fa.titre', { n: String(b.numero || '') })} detente="pleine" attrs={{ 'data-fa-feuille': String(b.id || ''), 'data-fa-pret': pret ? '1' : '0' }}

@@ -54,7 +54,11 @@ async function creer({ mutations = null } = {}) {
   const vue = () => {
     const t = Date.now(), S = W.SCENE, L = W.TOUS;
     const env = L.filter((x) => x.envoi === 'envoye' && !x.deja);
-    const jobs = env.map((x, i) => ({ notificationId: x.id, itemId: x.itemId, recipientId: x.acheteurId, etat: 'envoye', auto: true, lot: 'auto', envoyeLe: Date.parse(x.date) + (6 + i % 4) * MIN, offre: x.offre }));
+    // Trois envois au moins sont d'AUJOURD'HUI à toute heure : juste après minuit (Paris), « il y a 2 h » est hier et la liste du jour est vide.
+    const hms = new Intl.DateTimeFormat('fr-FR', { timeZone: 'Europe/Paris', hour: '2-digit', minute: '2-digit', second: '2-digit', hourCycle: 'h23' }).format(new Date(t)).split(':').map(Number);
+    const minuit = t - ((hms[0] * 60 + hms[1]) * 60 + hms[2]) * 1000;
+    const partiLe = (x, i) => { const v = Date.parse(x.date) + (6 + i % 4) * MIN; return i < 3 ? Math.max(v, Math.min(t - 1000, minuit + (i + 1) * 1000)) : v; };
+    const jobs = env.map((x, i) => ({ notificationId: x.id, itemId: x.itemId, recipientId: x.acheteurId, etat: 'envoye', auto: true, lot: 'auto', envoyeLe: partiLe(x, i), offre: x.offre }));
     const lot = S.lot ? L.filter((x) => x.cochable).slice(2, 5) : [];
     for (const x of lot) jobs.push({ notificationId: x.id, itemId: x.itemId, etat: 'attente', lot: 'L1' });
     const suiv = S.auto === 'marche' ? L.find((x) => x.cochable) : null;
@@ -62,7 +66,7 @@ async function creer({ mutations = null } = {}) {
     return { active: lot.length > 0, lot: lot.length ? 'L1' : null, prochain: 0, raison: '', jobs,
       auto: { reglages: { actif: S.auto !== 'eteint', ia: false }, ...(S.auto === 'pause' ? { pauseAgent: t - 42 * MIN } : {}), aVenir: S.vide ? 0 : L.filter((x) => x.cochable && t - Date.parse(x.date) < 21 * J).length,
         jour: { j: jourParis(t), envoyes: S.vide ? 0 : Math.max(3, nJour), verifier: 0, sautes: S.vide ? {} : { deja: 2, conversation_existante: 3 } },
-        journal: env.map((x, i) => ({ etat: 'envoye', at: Date.parse(x.date) + (6 + i % 4) * MIN, nom: x.pseudo, notificationId: x.id, itemId: x.itemId })),
+        journal: env.map((x, i) => ({ etat: 'envoye', at: partiLe(x, i), nom: x.pseudo, notificationId: x.id, itemId: x.itemId })),
         suivant: suiv ? { n: suiv.id, nom: suiv.pseudo, itemId: suiv.itemId, at: S.a || (S.a = t + 9 * MIN) } : null } };
   };
   W.semer = () => {
@@ -87,6 +91,8 @@ async function creer({ mutations = null } = {}) {
     if (v && !S.vide) app.push({ id: `harvest_${A}_txn_8800090`, owner: U.id, updated_at: iso(t), data: { uid: A, type: 'txn', capturedAt: iso(t - 3 * MIN), payload: { transaction: { id: 8800090, item_id: Number(v.itemId), status: 230, status_title: 'Bordereau envoyé au vendeur', user_side: 'seller', buyer_id: Number(v.acheteurId) } } } });
     // eBay : trois annonces, le nombre d'observateurs LU sur deux (la troisième ne le porte pas ⇒ « au moins »).
     if (S.ebay !== false) app.push({ id: 'ebay_listings', owner: U.id, updated_at: iso(t), data: { capturedAt: iso(t - 5 * MIN), complet: true, items: [['250000000001', 3, 58, 7], ['250000000002', 8, 69, 12], ['250000000003', 5, 99, null]].map(([itemId, m, prix, n]) => ({ itemId, title: ARTICLES[m][0], price: String(prix) + '.00', currency: 'EUR', listingStatus: 'Active', depuis: iso(t - 9 * J), photo: PHOTO(m), ...(n == null ? {} : { observateurs: n }) })) } });
+    // (1er janv. 2027) Deux lots à proposer au compte A, au prix calculé par l'extension (jamais sous le plancher).
+    if (S.lots) app.push({ id: 'vrm_lots_' + A, owner: U.id, updated_at: iso(t), data: { v: 1, uid: A, at: iso(t - 10 * MIN), ver: '5.823.2', sansPlancher: 1, exclus: 0, lots: [[3, [0, 4, 9], 17900, 20400], [11, [1, 7], 12900, 14300], [14, [2, 3, 5, 8, 11], 33900, 37300]].map(([g, ms, prixC, sommeC]) => ({ receiver: QUI(g), pseudo: GENS[g], n: ms.length, items: ms.map((m) => ({ itemId: ITEM(m), titre: ARTICLES[m][0], prix: ARTICLES[m][1] * 100 })), prixC, sommeC, plancherC: prixC - 1500 })) } });
     // Ce que l'extension publie des envois : une réponse (f12), une offre acceptée (f15), l'achat (f9).
     const e = (k, x) => { const f = W.TOUS[k]; return f ? { t: Date.parse(f.date) + 7 * MIN, k: 'v1', o: 1, p: 5, i: f.itemId, a: f.acheteurId, au: 1, l: t, ...x } : null; };
     if (!S.vide) app.push({ id: `favoris_reponses_${A}_nav1`, owner: U.id, updated_at: iso(t), data: { e: [e(3), e(5), e(6), e(9, { r: t - 3 * H }), e(12, { r: t - 5 * H }), e(15, { r: t - 8 * H, oa: 1 }), e(18), e(22)].filter(Boolean) } });
@@ -107,13 +113,20 @@ async function creer({ mutations = null } = {}) {
       const req = r.request(); let corps = null; try { corps = req.postDataJSON(); } catch (_) {}
       if (W.SCENE.tenir) await W.SCENE.tenir; if (W.SCENE.panne) return r.fulfill({ status: 503, contentType: 'application/json', body: '{"message":"banc"}' });
       const uid = new URL(req.url()).searchParams.get('uid'), autre = uid !== A;
-      if (req.method() === 'POST' && corps && corps.action === 'apercu') return r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ ok: true, uid, apercu: { etat: 'pret', reglages: { offreMode: 'pct', pourcentage: 5, arrondi: false }, tous: autre ? [] : W.TOUS } }) });
+      if (autre && W.SCENE.autreLent) await new Promise((z) => setTimeout(z, W.SCENE.autreLent));   // (1er janv. 2027) l'essai d'un autre compte, retenu
+      if (req.method() === 'POST' && corps && corps.action === 'apercu') return r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ ok: true, uid, apercu: { etat: 'pret', reglages: { offreMode: 'pct', pourcentage: 5, arrondi: false }, tous: autre ? (W.SCENE.autreListe || []) : W.TOUS } }) });
       if (req.method() === 'GET') { const v = vue(); if (autre) { v.jobs = []; v.auto = null; } return r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ ok: true, uid, vue: v, serveur: Date.now() }) }); }
-      W.postes.push(corps); return r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ ok: true }) });
+      W.postes.push(corps);
+      // (1er janv. 2027) l'interrupteur « Envoi automatique » : le faux serveur range le réglage, comme le vrai ; `SCENE.refus` : il refuse.
+      if (W.SCENE.refus) return r.fulfill({ status: 400, contentType: 'application/json', body: JSON.stringify({ ok: false, message: W.SCENE.refus }) });
+      if (!autre && corps && corps.action === 'auto_regler' && corps.confirme === true) W.SCENE.auto = corps.reglages && corps.reglages.actif ? 'marche' : 'eteint';
+      if (!autre && corps && corps.action === 'auto_stop') W.SCENE.auto = 'eteint';
+      return r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ ok: true }) });
     });
     return ctx;
   };
   W.poser = (scene, n = 200) => { W.SCENE = { auto: 'marche', offres: true, ...scene }; W.TOUS = W.SCENE.vide ? [] : favoris(n, Date.now()); W.semer(); };
+  W.desFavoris = (n) => favoris(n, Date.now());
   W.nouveau = () => { const m = 7, g = 17; W.TOUS = [{ id: 'neuf' + W.TOUS.length, itemId: ITEM(m), pseudo: GENS[g], titre: ARTICLES[m][0], prix: ARTICLES[m][1], offre: 56.05, envoi: 'a_envoyer', cochable: true, photo: PHOTO(m), acheteurId: QUI(g), date: new Date(Date.now() - 20000).toISOString() }, ...W.TOUS]; };
   W.ouvrir = async (ctx, chemin = '/?tab=favoris') => { const pg = await ctx.newPage(); W.erreurs = []; pg.on('pageerror', (e) => { W.erreurs.push(String(e)); if (process.env.DEBUG) console.log('   PAGEERROR', String(e).slice(0, 300)); }); await pg.goto('https://vrm.center' + chemin, { waitUntil: 'domcontentloaded', timeout: 180000 }); return pg; };
   W.attendreQue = async (pg, f, a, ms = 60000) => { const t0 = Date.now(); while (Date.now() - t0 < ms) { W.fraiche(); const v = await pg.evaluate(f, a).catch(() => null); if (v) return v; await attendre(250); } return null; };

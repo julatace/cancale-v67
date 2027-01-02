@@ -60,7 +60,8 @@ async function ouvrir(nav, { W = 390, H = 844, etat = 'charge', section = 'agent
   await pg.route('**/api/ebay**', (route) => { const req = route.request(); const j = (d, st) => route.fulfill({ status: st || 200, contentType: 'application/json', body: JSON.stringify(d) }).catch(() => {});
     if (req.method() !== 'POST') return j({ ok: true, ready: true, canConsent: true }); let c = {}; try { c = JSON.parse(req.postData() || '{}'); } catch (_) {} const a = c.action; recus.push(c); const L = (k) => (vide ? [] : LISTES[k]);
     if (a === 'status') return j({ ok: true, connected: true, comptes: [{ cle: 'aaaaaaaaaaaaaaa1', pseudo: 'atelier_demo', principal: true, relie: true }] });
-    const LUES = { retours: () => ({ ok: true, retours: L('retours') }), annulations: () => ({ ok: true, annulations: L('annulations') }), reclamations: () => ({ ok: true, reclamations: L('reclamations') }), evaluations: () => ({ ok: true, evaluations: L('evaluations') }),
+    const LUES = { retours: () => ({ ok: true, retours: L('retours') }), annulations: () => ({ ok: true, annulations: L('annulations') }), reclamations: () => ({ ok: true, reclamations: L('reclamations') }),
+      litiges: () => ({ ok: true, paiement: LISTES.koLitiges ? { ko: { raison: 'scope' } } : vide ? [] : LISTES.paiement || [], cas: [], reclamations: L('reclamations').map((x) => ({ id: x.id, orderId: x.orderId, etat: 'OPEN', repondreAvant: x.limite })) }), evaluations: () => ({ ok: true, evaluations: L('evaluations') }),
       taches: () => ({ ok: true, tasks: L('tasks'), sources: [{ nom: 'Commandes', ok: true, partiel: false, at: h(1) }, { nom: 'Messages', ok: true, partiel: false, at: h(1) }], journal: L('journal'), journalLisible: true }),
       messages: () => ({ ok: true, messages: L('messages'), totalPages: 1 }), offresrecues: () => ({ ok: true, offres: L('offres'), totalPages: 1 }) };
     if (!LUES[a]) return j({ ok: true, eligibles: [], complet: true });
@@ -68,7 +69,7 @@ async function ouvrir(nav, { W = 390, H = 844, etat = 'charge', section = 'agent
     return tenue(() => j(LUES[a]())); });
   await pg.goto(`http://localhost:${PORT}/?tab=plat_ebay&section=${section}`, { waitUntil: 'domcontentloaded' });
   await pg.waitForSelector('.vrm-main', { timeout: 40000 }).catch(() => {});
-  return { ctx, pg, erreurs, recus, lacher: () => { tenir = false; tenues.splice(0).forEach((f) => f()); } };
+  return { ctx, pg, erreurs, recus, retenir: () => { tenir = true; }, lacher: () => { tenir = false; tenues.splice(0).forEach((f) => f()); } };
 }
 const naviguer = () => chromium.launch({ executablePath: '/opt/pw-browsers/chromium', args: ['--use-angle=swiftshader', '--no-sandbox', '--no-proxy-server'] });
 module.exports = { ouvrir, naviguer, srv, PORT, LISTES };

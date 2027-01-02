@@ -40,7 +40,7 @@
   color: var(--vc-lien); cursor: pointer; min-height: 44px; display: inline-flex; align-items: center; vertical-align: middle;
   -webkit-tap-highlight-color: transparent; text-underline-offset: 3px;
 }
-.vrm-code-sous .vrm-code-lien { display: inline; min-height: 0; padding: 12px 0; margin: -12px 0; vertical-align: baseline; line-height: inherit; }
+.vrm-code-sous .vrm-code-lien { display: inline-block; min-width: 44px; text-align: center; min-height: 0; padding: 12px 0; margin: -12px 0; vertical-align: baseline; line-height: inherit; }
 .vrm-code-lien:hover { text-decoration: underline; }
 .vrm-code-lien:disabled { color: var(--vc-faible); cursor: default; text-decoration: none; }
 .vrm-code-lien:focus-visible, .vrm-code-retour:focus-visible, .vrm-code-pourquoi summary:focus-visible { outline: 2px solid var(--vc-encre); outline-offset: 3px; border-radius: 6px; }
@@ -90,7 +90,7 @@
 @keyframes vrmCodeRoue { to { transform: rotate(360deg); } }
 
 .vrm-code-pourquoi { margin-top: 4px; width: 100%; max-width: 340px; font-size: 13px; line-height: 18px; color: var(--vc-gris); }
-.vrm-code-pourquoi summary { list-style: none; cursor: pointer; min-height: 44px; display: inline-flex; align-items: center; justify-content: center; color: var(--vc-gris); font-weight: 500; }
+.vrm-code-pourquoi summary { list-style: none; cursor: pointer; min-height: 44px; min-width: 44px; display: inline-flex; align-items: center; justify-content: center; color: var(--vc-gris); font-weight: 500; }
 .vrm-code-pourquoi summary::-webkit-details-marker { display: none; }
 .vrm-code-pourquoi[open] summary { color: var(--vc-encre); }
 .vrm-code-pourquoi p { margin: 4px 0 0; }

@@ -40,7 +40,6 @@ const MARQUES = ['#ea4335', '#e53238', '#ff5a5f', '#f02d2d'];
 // Le plafond ne monte jamais ; un fichier qui n'est pas ici n'a droit à aucun rouge.
 const DETTE = {
   'src/App.jsx': { max: 9, pourquoi: "THEMES d'origine morts (danger écrasé par themeMineral), carte des retraits (#e5484d), cellule surlignée et pulsation du Stock, « Supprimer » d'un meuble (C.red absent), teinte de meuble, caisses « vendu » de la pièce 3D — chantiers E1 (Ma journée/Colis) et H (Stock)" },
-  'src/Room3D.jsx': { max: 5, pourquoi: 'décor de la pièce 3D (habits, caisses « vendu », surlignage) — chantier H' },
   'src/operations/operations.css': { max: 1, pourquoi: 'échéance en retard (Organisation) — chantier H' },
   'src/reception-emails.css': { max: 1, pourquoi: 'E-mails — chantier G' },
   'src/styles-gestion.css': { max: 1, pourquoi: "repli de var(--vrm-danger) sur un champ invalide (jamais dessiné : la variable existe) — chantier B" },

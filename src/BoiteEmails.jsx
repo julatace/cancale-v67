@@ -52,6 +52,7 @@ import { tr, nombre, localeCourante } from './i18n/index.js';
 import { ChoixCompte, titreCompte } from './natif/ChoixCompte.jsx';   // (4 déc., lot selecteur-comptes) LE choix de compte
 import { comptesDesAdresses, rangerComptes } from './choixCompte.js';
 import { trj } from './i18n/react.js';
+import { nomSecable } from './nomSecable.jsx';
 import './natif/refonte-onglets.css';
 import './boite-emails.css';   // le cadre du message d'origine et l'ancienne scène (adresse VRM pas ouverte)
 import './emails-mail.css';
@@ -488,6 +489,7 @@ function Pile({ p, rendre, deplie, onDeplier, lus, delies, maintenant }) {
       <span className="n-mail-pile-avatar" aria-hidden="true"><Avatar from={e.from}/><span className="n-mail-pile-n">{p.emails.length}</span></span>
       <span className="n-mail-txt">
         <span className="n-mail-de"><span className="n-mail-sujet">{tr('mail.pileSujet', { n: p.emails.length })}</span></span>
+        <span className="n-mail-v4-2">{enClair(l.titre)}</span>
         <span className="n-mail-date"><time>{h1}</time><span className="n-mail-pile-chevron" aria-hidden="true">{Ic.chevron}</span></span>
         <span className="n-mail-milieu">
           <span className="n-mail-compris"><span className="n-mail-quoi" data-boite-quoi={l.titre} data-boite-type="">{enClair(l.titre)}</span>{l.essentiel.length ? <span className="n-mail-essentiel">{l.essentiel.map(enClair).join(' · ')}</span> : null}{l.geste ? <span className="n-mail-geste" data-ambre={gesteAmbre(l.geste) ? '1' : '0'}>{enClair(l.geste.mot)}</span> : null}</span>
@@ -819,7 +821,7 @@ function Boite({ headers, delies, onAller, onNum, FermeAuRetour, onRelier, tete 
           <label className="n-mail-cherche" data-boite-cherche={cherche ? '1' : '0'} data-mail-recherche="">
             <span className="n-mail-sr">{tr('emails.chercherEMail')}</span>
             <Glyphe nom="search" taille={18}/>
-            <input type="search" value={saisie} onChange={(ev) => { setSaisie(ev.target.value); setOuvert(''); }} placeholder={tr('emails.articleCodeSuivi')} aria-label={tr('emails.chercherEMail')} data-boite-cherche-champ="" enterKeyHint="search" autoComplete="off"/>
+            <input type="search" value={saisie} onChange={(ev) => { setSaisie(ev.target.value); setOuvert(''); }} placeholder={tr('emails.articleCodeSuivi')} aria-label={tr('emails.chercherEMail')} data-boite-cherche-champ="" aria-describedby={saisie.trim().length === 1 ? 'vrm-mail-aide-recherche' : undefined} enterKeyHint="search" autoComplete="off"/>
           </label>
           {choixCompte ? <span className="n-mail-compte-choix" data-v2-mail-compte="" data-mail-filtre-compte={large ? '' : undefined}>
             <ChoixCompte comptes={choixAdr.comptes} nonRelies={choixAdr.nonRelies} valeur={adresse} onChange={(v) => { setAdresse(v || ''); setOuvert(''); }} onRelier={onRelier}/>
@@ -828,16 +830,17 @@ function Boite({ headers, delies, onAller, onNum, FermeAuRetour, onRelier, tete 
               {(adresses || []).map((a) => <option key={a.adresse} value={a.adresse}>{libelleCompte(a)}</option>)}
             </select>
           </span> : null}
-          {vieille && pages !== null ? <Bouton variante="texte" chargement={lecture} onClick={() => charger(0)} attrs={{ 'data-boite-actualiser': '', title: luA ? tr('emails.lue', { heure: String(heure(new Date(luA).toISOString())) }) : undefined }}>{tr('emails.actualiser')}</Bouton> : null}
+          {large && vieille && pages !== null ? <Bouton variante="texte" chargement={lecture} onClick={() => charger(0)} attrs={{ 'data-boite-actualiser': '', title: luA ? tr('emails.lue', { heure: String(heure(new Date(luA).toISOString())) }) : undefined }}>{tr('emails.actualiser')}</Bouton> : null}
           {large && !videRelier ? <Bouton variante="texte" onClick={onRelier} attrs={{ 'data-boite-relier': '' }}>{tr('v2.mail.relier')}</Bouton> : null}
           <BoutonIcone libelle={tr('v2.mail.plus')} icone={<Glyphe nom="more" taille={22}/>} onClick={() => setFeuille(true)} attrs={{ 'data-v2-mail-plus': '' }}/>
         </div>
-        {saisie.trim().length === 1 ? <p className="n-mail-aide" data-boite-aide-recherche="">{tr('emails.saisisMoins2')}</p> : null}
+        {saisie.trim().length === 1 ? <p className="n-mail-aide" id="vrm-mail-aide-recherche" role="status" data-boite-aide-recherche="">{tr('emails.saisisMoins2')}</p> : null}
         {/* (1er janv., v20) Au téléphone « Ventes », « Achats »… se choisissent dans « ⋯ » et n'ont pas de pastille : la liste filtrée ne disait
             pas qu'elle l'était. La même ligne que « À vérifier » la nomme, et « Tout » la rend entière. Banc ux-reglages E4. */}
-        {filtreHorsSeg || natureCachee ? <div className="n-mail-filtre" data-v2-mail-filtre="">
-          <span>{natureCachee ? MOT_NATURE[natureActive] : tr('journee.verifier')}</span>
-          <Bouton variante="texte" onClick={() => { setRubrique(''); setNonLus(false); setAVerif(false); setTri(''); setOuvert(''); }}>{tr('v2.mail.tout')}</Bouton>
+        {/* (1er janv., v25) …et le COMPTE choisi dans « ⋯ » : rien ne le disait non plus au téléphone. « Tout » rend la boîte entière. */}
+        {filtreHorsSeg || natureCachee || (!large && adresse) ? <div className="n-mail-filtre" data-v2-mail-filtre="">
+          <span>{natureCachee ? MOT_NATURE[natureActive] : filtreHorsSeg ? tr('journee.verifier') : null}{!large && adresse ? <>{natureCachee || filtreHorsSeg ? ' · ' : ''}<span className="vrm-sensible" data-stream-type="compte" data-mail-filtre-nom="">{nomSecable(nomCompte(adresse))}</span></> : null}</span>
+          <Bouton variante="texte" onClick={() => { setRubrique(''); setNonLus(false); setAVerif(false); setTri(''); if (!large) setAdresse(''); setOuvert(''); }}>{tr('v2.mail.tout')}</Bouton>
         </div> : null}
         {tete}
       </div>
@@ -855,6 +858,8 @@ function Boite({ headers, delies, onAller, onNum, FermeAuRetour, onRelier, tete 
             attrs={{ 'data-mail-v4-nature': k, 'aria-pressed': natureActive === k ? 'true' : 'false' }} onClick={() => { choisirNature(k); setFeuille(false); }}/>)}
         </Groupe> : null}
         <Groupe>
+          {/* (1er janv., v25) au téléphone la rangée d'outils est fermée : une liste de plus d'une minute n'avait AUCUN moyen de se relire. */}
+          {!large && vieille && pages !== null ? <Rangee titre={tr('emails.actualiser')} sousTitre={luA ? tr('emails.lue', { heure: String(heure(new Date(luA).toISOString())) }) : ''} attrs={{ 'data-boite-actualiser': '' }} onClick={() => { setFeuille(false); charger(0); }}/> : null}
           {lusSus && nNonLus > 0 ? <Rangee titre={filtreActif ? tr('emails.marquerCeuxCi') : tr('emails.toutMarquerLu')} attrs={{ 'data-boite-tout-lu': '' }} onClick={() => { toutMarquerLu(); setFeuille(false); }}/> : null}
           {!serie.actif && serie.total && ordreSerie.length > 1 ? <Rangee titre={tr('v2.mail.selectionner')} attrs={{ 'data-v2-mail-choix': 'selectionner' }} onClick={() => { setFeuille(false); setOuvert(''); serie.ouvrir(); }}/> : null}{/* (29 déc., #17) l'e-mail ouvert se ferme : son geste plein ne côtoie pas « Lu » */}
           {/* (19 déc., sans-doublons) À l'ordinateur, « Relier ma boîte » est déjà sur la rangée des outils : pas deux fois. */}

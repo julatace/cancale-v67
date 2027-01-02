@@ -24,6 +24,7 @@ export default {
   "ebl.imp.pourquoi": "L’impostazione «assistente mancati pagamenti» di eBay, letta su eBay e riletta dopo ogni modifica. eBay accetta da 4 a 30 giorni. VRM non annulla nulla da sé: lo fa eBay.",
   "ebl.relais": "Punto di ritiro scelto dall’acquirente · {service}",
   "ebl.etiquette.ebay": "L’etichetta di eBay è pronta da scaricare su eBay",
+  "ebl.auth": "Va all’autenticatore di eBay, non all’acquirente",
   "ebl.lien.releves": "Estratti e fatture eBay",
   "ebl.lien.brouillons": "Bozze salvate su eBay",
   "ebl.lien.surEbay": "eBay li mostra solo sul suo sito",

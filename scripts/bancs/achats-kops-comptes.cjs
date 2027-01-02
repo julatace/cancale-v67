@@ -117,18 +117,25 @@ const titresMontres = (pg) => pg.evaluate((t) => { const s = (document.querySele
       await fermer();
       // (22 déc.) les achats se rangent par statut (Salomon finalisé ⇒ « Terminés ») : UNE liste = chaque onglet de statut parcouru,
       // les titres réunis — un achat Vinted et un achat Kops du même statut sont dans le même onglet.
+      // (1er janv. 2027, v25) Depuis le 30 déc. (« un design pour tout », RangeeAchat) la marque est le LOGO (`data-ra-outil`) ; et l'écran
+      // s'ouvre sur « À retirer », qui n'a aucun de ces achats : marques et surbrillance se lisent sur CHAQUE onglet, par identité.
+      const marquesVues = new Map(), neufs = new Set();
+      const relever = async () => { const r = await pg.evaluate(() => { const v = (e) => e.getClientRects().length; const l = [...document.querySelectorAll('[data-av-tuile]')].filter(v);
+        return { m: l.map((e) => { const x = e.querySelector('[data-ra-outil], [data-av-outil-marque]'); return x && v(x) ? [e.getAttribute('data-av-tuile'), x.getAttribute('data-ra-outil') || x.getAttribute('data-av-outil-marque')] : null; }).filter(Boolean), n: l.filter((e) => e.getAttribute('data-av-nouveau') === '1').map((e) => e.getAttribute('data-av-tuile')) }; });
+        for (const [k, o] of r.m) marquesVues.set(k, o); for (const k of r.n) neufs.add(k); };
+      await relever();
       const vus0 = new Set(await titresMontres(pg));
       const ongl = await pg.evaluate(() => [...document.querySelectorAll('[data-av3-tuile]')].filter((e) => e.getClientRects().length).map((e) => e.getAttribute('data-av3-tuile')));
       const choisi0 = await pg.evaluate(() => { const e = [...document.querySelectorAll('[data-av3-tuile]')].find((x) => x.getClientRects().length && (x.getAttribute('aria-checked') === 'true' || x.getAttribute('aria-pressed') === 'true' || x.getAttribute('aria-selected') === 'true')); return e ? e.getAttribute('data-av3-tuile') : ''; });
-      for (const o of [...new Set(ongl)]) { await pg.locator(`[data-av3-tuile="${o}"]:visible`).first().click().catch(() => {}); await pg.waitForTimeout(500); for (const x of await titresMontres(pg)) vus0.add(x); }
+      for (const o of [...new Set(ongl)]) { await pg.locator(`[data-av3-tuile="${o}"]:visible`).first().click().catch(() => {}); await pg.waitForTimeout(500); await relever(); for (const x of await titresMontres(pg)) vus0.add(x); }
       // retour à l'onglet ouvert d'abord (la suite du banc lit la liste telle qu'elle s'ouvre)
       if (choisi0) { await pg.locator(`[data-av3-tuile="${choisi0}"]:visible`).first().click().catch(() => {}); await pg.waitForTimeout(600); }
       const t0 = [...vus0];
       dit(AVI.every((a) => t0.includes(a.titre)) && AK.every((a) => t0.includes(a.titre)) && t0.includes(AV[0].titre), `K1 UNE liste : Vinted, Kops et Souk ensemble (${t0.length})`, t0);
-      const marques = await pg.evaluate(() => [...document.querySelectorAll('[data-av-outil-marque]')].filter((e) => e.getClientRects().length).map((e) => e.getAttribute('data-av-outil-marque')));
-      dit(marques.filter((x) => x === 'kops').length === 3 && marques.includes('souk'), `K2 chaque achat Kops est marqué « via Kops » (${marques.join(',')})`, marques);
-      const nNeuf = await pg.evaluate(() => [...document.querySelectorAll('[data-av-nouveau="1"]')].filter((e) => e.getClientRects().length).length);
-      dit(nNeuf >= 1, `K5 les nouveaux achats en surbrillance (${nNeuf})`);
+      const marques = [...marquesVues].map(([k, o]) => k + ':' + o);
+      const mk = [...marquesVues].filter(([, o]) => o === 'kops').map(([k]) => k), ms = [...marquesVues].filter(([, o]) => o === 'souk').map(([k]) => k);
+      dit(mk.length === 3 && mk.every((k) => KOPS.has(k)) && ms.length === 1 && VT.has(ms[0]), `K2 chaque achat Kops porte la marque Kops, et lui seul (${marques.join(',')})`, marques);
+      dit(neufs.size >= 1 && [...KOPS].some((k) => neufs.has(k)), `K5 les nouveaux achats en surbrillance (${neufs.size}), ceux de Kops compris`, [...neufs]);
       dit(!(await pg.$('[data-achats-calculette]')), 'C1 aucune calculette dans Achats');
       await pg.screenshot({ path: path.join(SHOTS, `achats-liste-${W}-${th}.png`) });
       // UNE liste = chaque onglet de statut parcouru (un achat se range par statut).
@@ -140,6 +147,11 @@ const titresMontres = (pg) => pg.evaluate((t) => { const s = (document.querySele
       const enfonce = await presseKops();
       const t1 = await toute();
       dit(enfonce === 'true' && t1.length === 3 && AK.every((a) => t1.includes(a.titre)), `K2 la tuile « Kops » ⇒ les 3 achats Kops seulement (${t1.join(' · ')})`, { enfonce, t1 });
+      // (1er janv. 2027, v25) DÉFAUT RÉEL : sous « Kops », la liste se vidait seule en quelques secondes (tous les onglets à 0, les sites
+      // disparus) : la coque demandait « vinted » coché. Le nombre est suivi 12 s, chaque image : il ne bouge jamais.
+      if (!tel) { await pg.evaluate(() => { window.__nk = new Set(); const t0 = performance.now(); const f = () => { const e = [...document.querySelectorAll('[data-av3-tuile="route"]')].find((x) => x.getClientRects().length); window.__nk.add(e ? e.getAttribute('data-av-n') : 'absent'); if (performance.now() - t0 < 12000) requestAnimationFrame(f); }; f(); });
+        await pg.waitForTimeout(12500); const nk = await pg.evaluate(() => [...window.__nk]);
+        dit(nk.length === 1 && nk[0] === '3', `K6 « Kops » choisi : 3 achats, et ce nombre tient (${nk.join(' → ')})`, nk); }
       await pg.screenshot({ path: path.join(SHOTS, `achats-source-kops-${W}-${th}.png`) });
       await ouvrirPlus(); await pg.locator('[data-fsc-site="kops"]:visible').first().click(); await pg.waitForTimeout(500); await fermer(); await pg.waitForTimeout(500);
       await ouvrirPlus();

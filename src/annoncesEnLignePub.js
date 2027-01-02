@@ -14,10 +14,10 @@ export const EVT_PUB_ENLIGNE = 'vrm:annonces-enligne';
 export const PUB_ENLIGNE_MAX_MS = 12 * 3600e3;
 export const SITES_PUB = Object.freeze(['vinted', 'leboncoin', 'ebay', 'vestiaire']);
 // (29 déc., revue vinted-annonces) LA règle d'« à confirmer » est `nAConfirmer` (src/articles/modele.js) : en ligne nulle part au sens
-// du segment « En ligne » (`ETATS_FILTRE.enligne` = en ligne, en vérification — depuis le 27 déc.). Ce module, copié seul par ses
+// du segment « En ligne » (`ETATS_FILTRE.enligne`), ni en vérification (son filtre à elle depuis le 1er janv. 2027). Ce module, copié seul par ses
 // audits, n'importe pas modele.js : il en garde LA MÊME liste, et la publication prend d'abord le nombre déjà compté par le
 // propriétaire (`compte[site].aconfirmer`). Avant : masquée et pause excluaient ici, « en vérification » non — deux règles.
-const EN_VENTE = new Set(['enligne', 'verification']);   // = ETATS_FILTRE.enligne (src/articles/modele.js), audit-revue-vinted-annonces
+const EN_VENTE = new Set(['enligne', 'verification']);   // = ETATS_FILTRE.enligne + verification (`nAConfirmer`, src/articles/modele.js), audit-revue-vinted-annonces
 
 // Les articles « à confirmer » d'un site : une annonce de ce site « aconfirmer », et aucune annonce de ce site en vente.
 export function aConfirmerParSite(articles, site) {

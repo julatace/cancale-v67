@@ -167,6 +167,9 @@
   .n-fsc-colle > .n-fsc[data-fsc-attente] .n-fsc-b { visibility: visible !important; }
   /* (1er janv. 2027) Le Stock qui lit : « Comptes » attend avec les sites (il ne sert à rien avant), sinon il sautait de 108 px à leur arrivée. */
   .n-fsc-colle.sm-fsc[aria-busy="true"] > .n-fsc .n-fsc-b { visibility: hidden !important; }
+  /* (1er janv. 2027, banc cases-fixes) Achats à l'ordinateur : « Comptes » se cale sur la fin du titre, et le titre n'a sa forme qu'avec la feuille de l'écran
+     (src/natif/ecrans/achats-v3.css pose `--achats-feuille` ; la mesure suivante du titre, src/natif/panneau/index.jsx, pose `--px-comptes-vu`). Montré avant, il sautait de 129 px ; il reste touchable PENDANT la lecture (règle du 17 déc.). */
+  @media (min-width: 900px) { .vrm-main[data-ecran="achats"] .n-fsc-colle > .n-fsc[data-fsc-attente] .n-fsc-b { visibility: var(--px-comptes-vu, hidden) !important; } }
   /* (6 déc., ligne-plateforme-partout) Le Stock pose la rangée dans un parent flex (`.vrm-s2d-resume`) : sans
      min-width 0 elle y prenait sa largeur naturelle et sortait de l'écran au zoom 200 % (banc accessibilite-clavier Z1).
      Bornée au parent, ses puces défilent dedans, comme dans Ventes. */

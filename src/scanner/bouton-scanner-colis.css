@@ -10,4 +10,6 @@
   :root:root body .n-v4-col.scc-lab-scan > :is(.n-bouton-bloc, [data-scc-groupe]) { flex: 0 0 auto !important; }
   :root:root body .n-v4-col.scc-lab-scan [data-scc-groupe] { white-space: nowrap !important; }
   :root:root body [data-vn-v4-section="envoyer"] .n-v4-lab:has(.n-vn-a-verifier-n) { flex-wrap: wrap !important; row-gap: 2px !important; column-gap: 8px !important; white-space: nowrap !important; justify-content: flex-start !important; }
+  /* (1er janv. 2027, banc cases-fixes) …et la seconde phrase a toujours SA ligne : à 3 px près, un nombre qui arrivait la faisait passer dessous et poussait la liste de 14 px. */
+  :root:root body [data-vn-v4-section="envoyer"] .n-v4-lab > .n-vq-env-d:has(.n-vn-a-verifier-n) { flex: 1 0 100% !important; }
 }

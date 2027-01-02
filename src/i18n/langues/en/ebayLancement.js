@@ -24,6 +24,7 @@ export default {
   "ebl.imp.pourquoi": "eBay’s “unpaid item assistant” setting, read on eBay and read again after each change. eBay accepts 4 to 30 days. VRM cancels nothing itself: eBay does.",
   "ebl.relais": "Pickup point chosen by the buyer · {service}",
   "ebl.etiquette.ebay": "eBay’s label is ready to download on eBay",
+  "ebl.auth": "Goes to eBay’s authenticator, not to the buyer",
   "ebl.lien.releves": "eBay statements and invoices",
   "ebl.lien.brouillons": "Drafts saved on eBay",
   "ebl.lien.surEbay": "eBay only shows these on its site",

@@ -248,7 +248,11 @@ if (arg.includes('--prouve')) {
     const app = brut.replace(/\/\/[^\n]*/g, '').replace(/\/\*[\s\S]*?\*\//g, '');
     const garage = app.slice(app.indexOf('function Garage('), app.indexOf('function BackupModal('));
     dit(/<StockMeubles\b[^>]*\/>/.test(garage) && !/<RoomPlan\b/.test(garage) && !/<StockPhotos\b/.test(garage) && !/data-stock-vue=/.test(garage), 'le Stock n’a qu’une vue : les étagères 2D (ni pièce 3D, ni cases de la pièce, ni photos)');
-    const sortie = app.slice(app.indexOf('const sortirPartisDuStock'), app.indexOf('function SortisDuStock('));
+    const deb = app.indexOf('const sortirPartisDuStock'), fin = app.indexOf('\n};', deb);
+    dit(deb > 0 && fin > deb, 'la sortie automatique du Stock se lit en entier');
+    const sortie = app.slice(deb, fin);
+    // (1er janv. 2027, Julien : « Retirer le Stock 3D ») le code de la pièce est parti ; sa ligne `vrm_room` reste lue.
+    dit(!/function (RoomPlan|PlanDessus|SortisDuStock)\b|import\('\.\/Room3D/.test(app) && !fs.existsSync(path.join(RACINE, 'src', 'Room3D.jsx')) && !/"three"/.test(fs.readFileSync(path.join(RACINE, 'package.json'), 'utf8')) && /const loadRoomPlan = async/.test(app), 'le code du Stock 3D est parti, et la pièce d’hier (`vrm_room`) se lit toujours');
     dit(/libererCasesPartis\(/.test(sortie) && sortie.indexOf('libererCasesPartis(') < sortie.indexOf('loadRoomPlan('), 'la sortie automatique libère les cases des meubles (avant, et sans dépendre, de la pièce 3D)');
     const meubles = app.slice(app.indexOf('function StockMeubles('), app.indexOf('function ChoixPlanches('));
     dit(/resteAuStock\(/.test(meubles) && /etatCase\(/.test(meubles) && /remettreCase\(/.test(meubles), 'l’écran Stock filtre, allume et remet par les règles partagées');

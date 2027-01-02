@@ -17,6 +17,7 @@
 // Rien n'est perdu : « Liste » ramène le tableau détaillé (arrivés, payés, annulés, autres sites : tout y est) ; les colis « à
 // vérifier » restent dits (une ligne, ils se déplient dans leur point) ; « ⋯ » porte Ajouter, Retrouver, Arrivée, Points relais,
 // le compte et l'aide.
+import { texteContenu } from '../../contenuColis.js';
 import { nomSecable } from '../../nomSecable.jsx';
 import React from 'react';
 import { arriveePrevue } from '../../relaisPrevision.js';   // (9 déc., v4 10) « Arrivent demain » : l'arrivée LUE seulement
@@ -50,6 +51,7 @@ import { envoyerRetrait, maPosition, positionConnue, dernierePosition } from '..
 import { noterDepart } from '../Guichet.jsx';
 import { groupesArrivee, couperGroupes, couverturePoints } from '../../achats/arriveeAchat.js';
 import './achats-v3.css';
+import './carte-retraits-ordi.css';   // (1er janv. 2027, banc cases-fixes) avec l'écran : chargée avec la carte, elle changeait la largeur des colonnes et la hauteur des colis (220 → 308) une fois la liste montrée
 import './achats-design.css';   // (21 déc., achats-design) la carte de retrait, le talon, la tête en une rangée
 import { Lab, VignetteV4, titreTaille, titreTailleColle } from '../v4.jsx';
 import { Attente } from '../Attente.jsx';
@@ -89,6 +91,9 @@ const SansPhoto = () => <span className="av3-sans-photo" aria-hidden="true"><Vig
 // sa sorte LUE (consigne / point relais), ou « À domicile ». ⚠️ (26 déc., Julien : « pourquoi tu mets "détail pas encore lu" à chaque
 // fois sous chaque truc ? Ça, tu m'enlèves ça ») Rien de lu ⇒ rien d'écrit sur la rangée ; combien sont connus se dit UNE fois en tête
 // (`Couverture`), avec le geste ; la fiche de l'achat (« Arrive à ») garde sa raison. La sorte n'est jamais devinée du nom. Une seule règle pour la rangée Photos et la rangée Liste.
+const CLE_CARTE_ORDI = 'vrm_achats_carte_ordi';
+const carteOrdiAttendue = (vue) => { try { const v = (JSON.parse(localStorage.getItem(CLE_CARTE_ORDI) || 'null') || {})[vue]; return v === undefined ? vue === 'retirer' : v === 1; } catch (_) { return vue === 'retirer'; } };
+const noterCarteOrdi = (vue, la) => { try { const o = JSON.parse(localStorage.getItem(CLE_CARTE_ORDI) || 'null') || {}; if (o[vue] !== (la ? 1 : 0)) localStorage.setItem(CLE_CARTE_ORDI, JSON.stringify({ ...o, [vue]: la ? 1 : 0 })); } catch (_) { /* rien */ } };
 function ouVaAchat(t) {
   const l = (t && t.ligne) || null;
   // (la vitrine range un payé en `cat` « autre » / « relier » : c'est SON statut qui dit « payé » ou « en route » ; un achat que la règle
@@ -318,6 +323,8 @@ function RangeeCode({ c, l, Photo, nomTransp, onOuvrir, ordi = false, retirer = 
   // de l'achat (titre, photo partout ensuite). Aucune identité ⇒ le titre générique, rien proposé (19 nov. : pas de « Relier » à vide).
   const cont = c.x && c.x.contenu;
   const sansArticle = !(cont && (cont.etat === 'relie' || cont.etat === 'autre-site' || cont.etat === 'retour'));
+  // (1er janv. 2027) Le colis RETOUR d'une de SES ventes (prouvé par son n° de suivi) le DIT, avec le N° de l'article : sans cette ligne, il se lisait comme un achat.
+  const ligneRetour = cont && cont.etat === 'retour' ? <span className="av3-reach" data-av-retour={cont.tx}>{texteContenu(cont, tr)}</span> : null;
   const suiviC = String((c.x && c.x.suiviColis) || '');
   const candidats = c.x && Array.isArray(c.x.relier) && c.x.relier.length > 1 ? c.x.relier.map(String) : (c.txLie ? [String(c.txLie)] : c.compte ? candidatsAuPoint(c, prets) : null);
   const boutonRelier = sansArticle && suiviC && candidats ? (<div className="av3-relier-ligne">
@@ -392,7 +399,7 @@ function RangeeCode({ c, l, Photo, nomTransp, onOuvrir, ordi = false, retirer = 
       titre={<>{neuf}<span data-av-titre="">{l || c.contenuLu ? titreT : nomT ? tr('retraits.longue.colisDe', { t: nomT }) : tr('retraits.g.colis')}</span></>} onToucher={onFiche || onOuvrir || null} vendeur={l && l.vendeur}
       prix={prix || num ? <span className="apt-prix">{prix ? <b>{prix}</b> : null}{num ? <span>N°{num}</span> : null}</span> : null}
       meta={l && (l.compte || quandA) ? <>{l.compte ? <span className="n-tt-article-qui"><AvatarRangee t={l}/><span className="n-tt-article-qui-nom">{nomSecable(l.compte)}</span></span> : null}{quandA ? <time className="n-tt-quand">{quandA}</time> : null}</> : null}
-      plus={<>{sousT ? <span className="apt-sous">{sousT}</span> : null}{ligneReach}{ouvrirVinted}{sansArticle && suiviC && candidats && (c.txLie || (c.x && Array.isArray(c.x.relier) && c.x.relier.length > 1)) ? <button type="button" className="sb-touche apt-touche apt-relier" data-av-relier-colis={suiviC} data-av-relier-candidats={candidats.join(',')} aria-label={tr('r23.relier') + ' · ' + titre} onClick={() => demanderRelierColis({ suivi: suiviC, transporteur: transp, nom: titre, candidats })}><IconeV3 nom="lien" taille={15}/><span>{tr('r23.relier')}</span></button> : null}</>}
+      plus={<>{sousT ? <span className="apt-sous">{sousT}</span> : null}{ligneRetour}{ligneReach}{ouvrirVinted}{sansArticle && suiviC && candidats && (c.txLie || (c.x && Array.isArray(c.x.relier) && c.x.relier.length > 1)) ? <button type="button" className="sb-touche apt-touche apt-relier" data-av-relier-colis={suiviC} data-av-relier-candidats={candidats.join(',')} aria-label={tr('r23.relier') + ' · ' + titre} onClick={() => demanderRelierColis({ suivi: suiviC, transporteur: transp, nom: titre, candidats })}><IconeV3 nom="lien" taille={15}/><span>{tr('r23.relier')}</span></button> : null}</>}
       pied={aussi}
       bas={dateLue || dateEst || (mode.bouton && retirer && c.compte) ? <>{dateLue || dateEst ? <span className={'apt-delai' + (dateLue && ech.jours === 0 ? ' est-dernier' : '')} data-av-date-bloc={etatDate}>
         {part != null ? anneau : dateEst ? <span className="apt-anneau-vide" aria-hidden="true" data-anneau-estimee="">≈</span> : null}<span data-av-limite-texte={etatDate}>{dateLue ? tr('atel.jour.le', { date: jourSemaine(jourLim).replace(/ /g, '\u00a0') }) : texteDate}</span></span> : null}
@@ -415,7 +422,7 @@ function RangeeCode({ c, l, Photo, nomTransp, onOuvrir, ordi = false, retirer = 
       <button type="button" className="av3-cr-titre" title={titre} onClick={onOuvrir || undefined}>{neuf}<span data-av-titre="">{titre}</span></button>
       <span className="av3-cr-qui">{l && l.compte ? <><AvatarCompte compte={{ uid: String(l.compteCle || '').startsWith('vinted:') ? String(l.compteCle).slice(7) : '', site: 'vinted', login: l.compte }} taille={18} site={false}/><span className="av3-cr-compte">{l.compte}</span></> : null}
         {pasLu ? <span data-av-pas-lu-texte="" title={tr('retraits.c.pasLuCourt')}>{tr('retraits.c.pasLuCourt')}</span> : null}{prix ? <span className="av3-cr-prix">{prix}</span> : null}</span>
-      {ligneReach}
+      {ligneRetour}{ligneReach}
       {!c.compte ? <span className="av3-limite">{[tr(MENTION_VERIF[raison] || MENTION_VERIF.autre), tr(GESTE_VERIF[raison] || GESTE_VERIF.autre)].join(' · ')}</span> : null}
       <div className="av3-cr-code">{code ? <CodeACopier code={String(c.code)} texte={code}/>
         : qrBouton ? null : qrOu || <><span className="av3-code-lib">{tr('retraits.b.code')}</span><span className="av3-cr-sans">{tr('retraits.mc.sansCode')}</span></>}</div>
@@ -789,7 +796,11 @@ export default function AchatsV3({ P, nCours = null, nRelier = 0, gestes = {}, v
   const allerPoint = (cle, sorte) => { const cible = sorte === 'enroute' ? 'route' : 'retirer', arrivee = /^(point|seul):/.test(String(cle)); if (vue !== cible) choisir(cible);
     setTimeout(() => { if (!arrivee) { versPoint(cle); return; } try { const el = document.querySelector(`[data-av-arrivee="${String(cle).replace(/["\\]/g, '')}"]`); if (el) el.scrollIntoView({ block: 'center', behavior: 'smooth' }); } catch (_) { /* rien */ } }, 40); };
   const carteGeo0 = pointsGeo.some((x) => x.p && (x.p.repere || x.p.geocode)) ? <React.Suspense fallback={<div className="apt-geo-place-gardee" aria-hidden="true">{typeof window !== "undefined" && window.__vrmCartePhoto ? <img className="n-cp-image" alt="" src={window.__vrmCartePhoto.getAttribute("src")}/> : null}</div>}><CarteRetraitsOrdi key={vue} trajet={vue === 'retirer'} suivre={actifGeo} onReperes={surReperes} points={pointsGeo} onPoint={allerPoint}/></React.Suspense>
-    : !ordi && (attente ? carteAchatsAttendue(vue) : geoTenue && vue === 'retirer' && pointsGeo.length > 0) ? <div className="apt-geo-place-gardee" aria-hidden="true"/> : null;   // (28 déc.) seulement si CETTE case l'avait (src/attente/formesVues.js)
+    : (ordi ? attente && !!vue && carteOrdiAttendue(vue) : attente ? carteAchatsAttendue(vue) : geoTenue && vue === 'retirer' && pointsGeo.length > 0) ? <div className="apt-geo-place-gardee" aria-hidden="true"/> : null;   // (28 déc.) seulement si CETTE case l'avait (src/attente/formesVues.js)
+  // (1er janv. 2027, banc cases-fixes) À l'ordinateur, la carte est À CÔTÉ de la liste : sa colonne est tenue pendant la lecture, sinon la liste passait de 1 216 à
+  // 800 px à son arrivée. Jamais vue sur cet appareil : tenue dans « À retirer » (aucune hauteur ne dépend d'elle).
+  const carteVue = pointsGeo.some((x) => x.p && (x.p.repere || x.p.geocode));
+  React.useEffect(() => { if (!ordi || attente || !vue) return undefined; const t = setTimeout(() => noterCarteOrdi(vue, carteVue), 1800); return () => clearTimeout(t); }, [vue, attente, ordi, carteVue]);
   const grillePoints = (x) => (ordi ? <div className="av3-points-grille" data-av3-grille-points="">{x}</div> : x);
   // (27 déc., « pas de photo, je sais pas ce qu'il y a dedans ») Un colis qu'aucun achat ne porte, et des achats au point dont le n° n'est pas encore lu : le geste, UNE fois.
   const direNumeros = !!(numerosALire || []).length && O.comptes.some((c) => c && !c.tx);
@@ -893,7 +904,9 @@ export default function AchatsV3({ P, nCours = null, nRelier = 0, gestes = {}, v
     const enVue = (cle) => { choisir('retirer'); setTimeout(() => { try { const el = document.querySelector(`[data-av-point="${String(cle).replace(/["\\]/g, '')}"]`); if (el && el.scrollIntoView) el.scrollIntoView({ block: 'start', behavior: 'smooth' }); } catch (_) { /* rien */ } }, 30); };
     const avecColis = points.map((p) => ({ ...p, n: p.n + nPrets(p.g.cle) })).filter((p) => p.n > 0);
     const pretsPoints = groupesArrivee(prets).filter((x) => x.l.some((t) => t.ligne.pretVinted.compte));   // (27 déc., audit) les points « prêts, d'après Vinted » manquaient : la liste disait 3 colis sur 8
-    const pointsCarte = avecColis.length || pretsPoints.length ? (
+    // (2 janv., banc onglets-v3 V1) Tant que la lecture n'est pas finie (`attente`), un colis dont le lieu n'est pas encore lu est au « Point pas encore
+    // connu » : les vrais points s'inséraient au-dessus et la ligne descendait de 88 px. La liste se montre une fois lue (la carte tient sa place au-dessus).
+    const pointsCarte = attente ? null : avecColis.length || pretsPoints.length ? (
       <div className="av3-carte av3-points-carte" data-av3-points="">
         <h3 className="av3-carte-titre">{tr('pr.titre')}</h3>
         {avecColis.map(({ g: gp, n, nom }) => (

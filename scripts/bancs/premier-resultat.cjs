@@ -97,7 +97,9 @@ const proj = (row, sel) => {
   const out = {};
   for (const part of sel.split(',')) {
     const m = /^(?:([^:]+):)?(.+)$/.exec(part.trim()); if (!m) continue;
-    const src = m[2], al = m[1] || src.split(/->>|->/).pop();
+    // (1er janv.) La colonne `meta` (migration 004) porte les scalaires de `data` : l'app lit la date de capture par elle (`VERSION_META`).
+    // Sans elle le banc servait des lectures sans date, et VRM répondait, à raison, « Rien n'est encore lu ».
+    const src = m[2].replace(/^meta(?=->)/, 'data'), al = m[1] || src.split(/->>|->/).pop();
     if (src === 'id' || src === 'owner') { out[al] = row[src]; continue; }
     if (src === 'data') { out[al] = row.data; continue; }
     if (!/^data/.test(src)) { out[al] = row[src] === undefined ? null : row[src]; continue; }
@@ -486,7 +488,9 @@ async function partieEbayAttente(nav, W, sombre) {
   dit(!!(await pg.$('[data-prr-attend="attend"]')) && (await pg.$$('[data-prr-chiffre]')).length === 0, `${etq} import en cours ⇒ « J'attends… », aucun chiffre`);
   const sous = await pg.evaluate(() => (document.querySelector('[data-prr-attend]') || {}).innerText || '');
   dit(/eBay/.test(sous) && !/vinted/i.test(sous), `${etq} l'attente parle d'eBay, jamais de Vinted`, sous);
-  dit(await pg.getAttribute('[data-pn-plein]', 'data-prr-suite') === 'pret', `${etq} « Continuer » ⇒ « Tout est prêt » (jamais l'offre avant le résultat)`);
+  // (24 déc., accueil-installation) Sur un appareil tactile, « VRM sur ton écran d'accueil » vient une fois avant « Tout est prêt ».
+  const suite = await pg.getAttribute('[data-pn-plein]', 'data-prr-suite');
+  dit(suite === (W < 600 ? 'ecran' : 'pret'), `${etq} « Continuer » ⇒ « Tout est prêt » (par l'écran d'accueil au doigt ; jamais l'offre avant le résultat)`, suite);
   await juger(pg, etq, 'résultat en attente (eBay)', W < 600);
   await shot(pg, `e-${tagT(W, sombre)}-seul-attend`);
   dit(journal.erreurs.length === 0, `${etq} aucune erreur JS`, journal.erreurs.join(' | '));

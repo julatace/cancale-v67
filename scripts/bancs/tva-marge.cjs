@@ -107,7 +107,9 @@ const ouvrir = async (b, vp, sombre, { tab = 'cat_ventes', stream = false } = {}
   const errs = []; pg.on('pageerror', (e) => errs.push(e.message));
   pg.on('console', (m) => { if (m.type() === 'error' && /FacturePro|facture/i.test(m.text())) errs.push(m.text()); });
   await pg.clock.install({ time: maintenant });
-  await pg.addInitScript(([s, st, pub, tvm]) => { try { if (tvm) localStorage.setItem('vrm_tva_marge', JSON.stringify(tvm)); else localStorage.removeItem('vrm_tva_marge'); localStorage.setItem('vrm_acces_direct', '1'); localStorage.setItem('vinted_dark', JSON.stringify(s)); localStorage.setItem('vrm_visite_vue', '1'); if (st) localStorage.setItem('vrm_stream', '1'); if (pub) localStorage.setItem('vinted_urssaf_mois', JSON.stringify(pub)); else localStorage.removeItem('vinted_urssaf_mois'); } catch (_) {} }, [!!sombre, !!stream, PUBLIE, TVM]);
+  await pg.addInitScript(([s, st, pub, tvm]) => { try { /* (1er janv. 2027) l'offre LUE, l'app republie `vrm_tva_marge` depuis SA base inventée : ce banc juge la CARTE, la publication reste celle qu'il sert (le calcul : audit-tva-marge, banc ebay-apres-vente-vendeur) */
+    const S = Storage.prototype, poser = S.setItem, oter = S.removeItem; S.setItem = function (k, v) { if (k !== 'vrm_tva_marge') return poser.call(this, k, v); }; S.removeItem = function (k) { if (k !== 'vrm_tva_marge') return oter.call(this, k); };
+    if (tvm) poser.call(localStorage, 'vrm_tva_marge', JSON.stringify(tvm)); else oter.call(localStorage, 'vrm_tva_marge'); localStorage.setItem('vrm_acces_direct', '1'); localStorage.setItem('vinted_dark', JSON.stringify(s)); localStorage.setItem('vrm_visite_vue', '1'); if (st) localStorage.setItem('vrm_stream', '1'); if (pub) localStorage.setItem('vinted_urssaf_mois', JSON.stringify(pub)); else localStorage.removeItem('vinted_urssaf_mois'); } catch (_) {} }, [!!sombre, !!stream, PUBLIE, TVM]);
   await pg.route(/^https?:\/\/[^/]*vinted\.net\//i, (r) => { const m = /\/b(\d+)\//.exec(r.request().url()); return r.fulfill({ status: 200, contentType: 'image/svg+xml', body: photoSvg(m ? Number(m[1]) : 0) }); });
   await pg.route(/^https?:\/\/(?!localhost|127\.0\.0\.1|[^/]*vinted\.net)/i, (r) => (['image', 'media', 'font'].includes(r.request().resourceType()) || /^https?:\/\/[^/]*vinted\.net\//i.test(r.request().url()) ? r.abort() : r.continue()));
   await pg.route('**/rest/v1/**', (route) => {
@@ -153,6 +155,7 @@ const ouvrir = async (b, vp, sombre, { tab = 'cat_ventes', stream = false } = {}
     return rep(400, {});
   });
   await pg.route(/\/api\/(?!compte\?mode=facture-pro)/, (r) => r.fulfill({ status: 200, contentType: 'application/json', body: '{"pret":true}' }));
+  await require('./_ebay-ouvert.cjs').ebayOuvertBanc(pg);   // (1er janv. 2027) les chiffres et Argent attendent l'offre LUE : le banc joue le propriétaire abonné
   await pg.goto(`http://localhost:${PORT}/?tab=${tab}`, { waitUntil: 'domcontentloaded' });
   if (tab === 'cat_ventes') { await pg.locator('.vrm-sale-row[data-tx] .vrm-ledger-sale-toggle').first().waitFor({ timeout: 30000 }); await pg.waitForTimeout(1500); }
   return { ctx, pg, errs };
@@ -219,7 +222,9 @@ const mesurer = (pg, sel) => pg.evaluate((sel) => {
           dit(await ex.count() === 1 && /Asics Gel banc/.test(await ex.innerText()), '1. la vente sans prix d’achat est NOMMÉE');
           const couleur = await s.locator('.vrm-tvm-manque b').evaluate((e) => getComputedStyle(e).color);
           const [rr, gg, bb2] = (couleur.match(/\d+/g) || []).map(Number);
-          dit(rr > 150 && gg > 60 && gg < 200 && bb2 < 90, '1. ce qui manque est AMBRE (un geste), jamais rouge', couleur);
+          // (23 nov., §7 « pas d'orange ») un geste à faire = gras + l'accent (30 déc. : teal), jamais ambre ni rouge.
+          const gras = Number(await s.locator('.vrm-tvm-manque b').evaluate((e) => getComputedStyle(e).fontWeight));
+          dit(gras >= 600 && gg > rr + 40 && bb2 > rr + 40, '1. ce qui manque est en gras et à l’accent teal (un geste), jamais ambre ni rouge', couleur + ' ' + gras);
           const porte = s.locator('[data-tva-marge-porte]');
           const pb = await porte.boundingBox();
           dit(pb && (!tel || pb.height >= 43.5), '1. la porte « Saisir les prix d’achat » (44 px)', pb && String(Math.round(pb.height)));
@@ -231,7 +236,7 @@ const mesurer = (pg, sel) => pg.evaluate((sel) => {
           const pdf = fs.readFileSync(await dp.path());
           dit(dp.suggestedFilename() === 'tva-marge-2026-10.pdf' && pdf.slice(0, 5).toString() === '%PDF-' && pdf.length > 1500, '1. PDF téléchargé', `${dp.suggestedFilename()} ${pdf.length} o`);
           if (SHOTS && nom === '1512 clair') fs.writeFileSync(path.join(SHOTS, 'tvm-declaration.pdf'), pdf);
-          await s.locator('.vrm-seg-btn', { hasText: 'Trimestre' }).click();
+          await s.getByText('Trimestre', { exact: true }).first().click();
           await o.pg.waitForTimeout(200);
           dit(await s.getAttribute('data-tva-marge-periode') === '2026-T4' && await s.getAttribute('data-tva-marge-tva') === '1833', '1. Trimestre ⇒ T4 2026, le même total');
           await s.locator('[data-tva-marge-prec]').click();

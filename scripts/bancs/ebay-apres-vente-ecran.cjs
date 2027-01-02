@@ -52,6 +52,7 @@ const projette = (row, sel) => {
   }
   return out;
 };
+let promoOn = true;
 async function ouvrir(b, vp) {
   const ctx = await b.newContext({ viewport: vp, locale: 'fr-FR', ...(vp.width < 600 ? { isMobile: true, hasTouch: true } : {}) });
   const pg = await ctx.newPage();
@@ -83,7 +84,7 @@ async function ouvrir(b, vp) {
     if (a === 'status') return j({ ok: true, connected: true, comptes: [{ cle: 'aaaaaaaaaaaaaaa1', pseudo: 'paire_perso', principal: true, relie: true }] });
     if (a === 'retours') return mode === 'scope' ? j({ ok: false, reason: 'scope', error: 'eBay n’a pas autorisé VRM à lire tes demandes de retour. Reconnecte ton compte eBay (Compte → Connecter) pour donner ce droit.' }) : j({ ok: true, retours: [RETOUR, RETOUR_RECU] });
     if (a === 'annulations') return mode === 'scope' ? j({ ok: false, reason: 'pas-su', error: 'eBay n’a pas rendu tes demandes d’annulation.' }, 502) : j({ ok: true, annulations: [ANNUL] });
-    if (a === 'promotion') return j({ ok: true, campagnes: [{ id: 'C1', nom: 'VRM', taux: 5 }], promues: [{ listingId: '3001', taux: 5, campagne: 'C1' }], annonces: [{ itemId: '3001', titre: 'Salomon XT-6 noir taille 43' }, { itemId: '3002', titre: 'Nike Dunk Low panda taille 42' }] });
+    if (a === 'promotion') return j({ ok: true, reglages: { promo: { actif: promoOn, plafond: 5 } }, campagnes: [{ id: 'C1', nom: 'VRM', taux: 5 }], promues: [{ listingId: '3001', taux: 5, campagne: 'C1' }], annonces: [{ itemId: '3001', titre: 'Salomon XT-6 noir taille 43' }, { itemId: '3002', titre: 'Nike Dunk Low panda taille 42' }] });
     if (a === 'achats') return j({ ok: true, achats: [{ itemId: '4001', titre: 'Achat test Converse', vendeur: 'vendeur_x', prix: '42.00', devise: 'EUR', date: '2026-10-01T10:00:00.000Z', expedieLe: '2026-10-02T10:00:00.000Z', suivi: { numero: 'LA123456789FR', transporteur: 'Colissimo' } }, { itemId: '4002', titre: 'Achat pas payé', vendeur: 'vendeur_y', prix: '10.00', devise: 'EUR', statut: 'Incomplete' }] });
     if (a === 'agent') return j({ ok: false, reason: 'agent-arrete', error: 'L\'agent eBay est arrêté.' }, 410);
     // (16 nov., ebay-a-traiter) « Tâches à traiter » lit `taches` ; en mode « scope », la route
@@ -125,8 +126,8 @@ const deborde = (pg) => pg.evaluate(() => document.documentElement.scrollWidth -
         if (process.env.SHOT) await pg.screenshot({ path: path.join(process.env.SHOT, 'traiter-' + vp.width + '.png'), fullPage: true });
         // (29 nov., finitions-29 — vu en capture) UN grand titre « Ventes » : à 1512, la tête de l'écran eBay le réécrivait sous
         // celui de la coque, la date entre les deux.
-        const titres = await pg.$$eval('h1', (l) => l.filter((e) => e.getClientRects().length && /^Ventes$/.test(e.textContent.trim())).length);
-        dit(titres === 1, 'un seul grand titre « Ventes » sur À traiter (jamais deux)', String(titres));
+        const titres = await pg.$$eval('h1', (l) => l.filter((e) => e.getClientRects().length && /^(Ventes|Commandes)$/.test(e.textContent.trim())).map((e) => e.textContent.trim()));
+        dit(titres.length === 1 && titres[0] === 'Commandes', 'un seul grand titre « Commandes » (le nom de l’écran eBay), jamais deux', JSON.stringify(titres));
         const ret = await pg.$eval('[data-ebay-retour="5000123"]', (e) => e.innerText);
         dit(/acheteur_a/.test(ret) && /80,00\s*€/.test(ret) && /taille/.test(ret), 'le retour nomme l’acheteur, le motif et le montant à rembourser', ret.replace(/\s+/g, ' ').slice(0, 160));
         // Annuler dans la confirmation : rien ne part.
@@ -154,6 +155,12 @@ const deborde = (pg) => pg.evaluate(() => document.documentElement.scrollWidth -
         dit(e2.action === 'rembourserretour' && e2.montantVu === '80.00' && e2.devise === 'EUR' && e2.confirme === true, 'rembourser : le montant VU part (le serveur le revérifie chez eBay)', JSON.stringify(e2));
       });
       await essaie('Promotion', async () => {
+        // (23 déc.) la promotion est éteinte par défaut : bouton désactivé, la raison dite, rien n'est envoyé.
+        promoOn = false; await sousOnglet(pg, 'Promotion');
+        await pg.waitForSelector('[data-ebay-promo="3002"]', { timeout: 10000 }); await pg.waitForTimeout(800);
+        const et = await pg.$eval('[data-ebay-promo="3002"] [data-geste="promouvoir"]', (e) => ({ off: e.disabled || e.getAttribute('aria-disabled') === 'true', t: e.title || '' }));
+        dit(et.off && !!et.t, 'promotion éteinte : « Promouvoir » est désactivé et dit pourquoi', JSON.stringify(et));
+        promoOn = true; await pg.reload({ waitUntil: 'domcontentloaded' }); await pg.waitForTimeout(2500);
         await sousOnglet(pg, 'Promotion');
         await pg.waitForSelector('[data-ebay-promo="3002"]', { timeout: 10000 });
         const p = await pg.$$eval('[data-ebay-promo]', (l) => l.map((e) => [e.getAttribute('data-ebay-promo'), e.getAttribute('data-promue')]));

@@ -582,3 +582,5 @@ html:root:root body .av3-ch-liste .av3-ch-rangee { display: grid !important; gri
 @keyframes ru-entre { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
 /* Le titre d'une carte de retour : 15/600 sur une ligne (la règle des lignes v3 est en couche, d'où la première couche nommée). */
 @layer vrm-ordi { html:root:root:root:root:root:root:root body .apt-liste[data-av3-liste="retours"] .apt-retour .apt-titre { font: 600 15px/20px var(--n-police) !important; letter-spacing: 0 !important; overflow: hidden !important; text-overflow: ellipsis !important; white-space: nowrap !important; display: block !important; } }
+/* (1er janv. 2027) Cette feuille est là : voir src/natif/visuel/inventaire.css (« Comptes » d'Achats). */
+:root { --achats-feuille: visible; }

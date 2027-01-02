@@ -88,6 +88,13 @@ const secoursSite = (ecran) => { const [haut, pas, h] = SOUS_FIXE[ecran] || SOUS
 </div>; };
 const ECRANS_SITE = new Set(['annonces', 'ventes', 'achats', 'messages', 'compta', 'emails']);
 const zoneFavoris = () => { try { return window.__vrmMsgZone === 'favoris' || window.__vrmMsgZoneEspace === 'favoris'; } catch (_) { return false; } };
+// (2 janv., ouverture au téléphone) AUJOURD'HUI aussi : ses mots fixes (`F.journee`, la même source), pour que son premier contenu soit peint AVEC
+// la barre du bas. Script absent ⇒ les os de `V4.journee`, aux mêmes places.
+const formeJournee = () => {
+  const r = aDesRetraitsRanges(); let html = '';
+  try { html = window.__vrmFormeEcran ? window.__vrmFormeEcran('journee', r ? '1' : '') : ''; } catch (_) { html = ''; }
+  return html ? <div className="vrm-boot-sq fe-app" aria-hidden="true" dangerouslySetInnerHTML={{ __html: html }}/> : formeV4(V4.journee, r);
+};
 const formeSite = (ecran) => {
   let html = '';
   try {
@@ -144,7 +151,7 @@ const formeV4 = (f, retraits = false) => { const d = retraits ? DECAL_RETRAITS :
   </span>)}
 </div>; };
 export const FORMES = {
-  journee: ({ ordi } = {}) => (!ordi ? formeV4(V4.journee, aDesRetraitsRanges()) : <>
+  journee: ({ ordi } = {}) => (!ordi ? formeJournee() : <>
     <Attente forme="affiche"/>
     <Attente forme="faits" n={3} colonnes={3}/>
     <Attente forme="rangees" n={4} vignette={44} titre/>
@@ -179,7 +186,7 @@ const FORME_GENERIQUE = () => <Attente forme="rangees" n={7} titre/>;
 export function Squelette({ ecran, ordi = false, ...rest }) {
   const F = FORMES[ecran] || FORME_GENERIQUE;
   // (26 déc.) Une forme qui porte de VRAIS boutons ne pulse pas : ils pâlissaient puis revenaient (les os gardent leur reflet).
-  const vrais = !ordi && ECRANS_SITE.has(ecran);
+  const vrais = !ordi && (ecran === 'journee' || ECRANS_SITE.has(ecran));
   return <div className="vrm-squelette n-page-contenu" data-squelette={ecran} role="status" aria-busy="true" aria-label={tr('natif.attente')} style={vrais ? { animation: 'none' } : undefined} {...rest}>{F({ ordi })}</div>;
 }
 export default Squelette;

@@ -16,11 +16,11 @@ const retourVintedTxn = (o) => retourParTransaction(o, etatTxn);
 // (29 déc., revue « ventes ») le dernier état des factures Pro (par vendeur) : la colonne Facture ne s'insère plus en retard à chaque visite.
 const PRO_F_DERNIER = { qui: null, v: null };
 import { formaterMontantEbay } from '../montantsEbay.js';
-import { prendreVue } from '../App.jsx';   // (8 déc.) départs et ventes « à vérifier » publiés (src/departVente.js)
+import { prendreVue, enTeteSession } from '../App.jsx';   // (8 déc.) départs et ventes « à vérifier » publiés (src/departVente.js)
 import { montant } from '../format.js';
 import { L, PAS_SU } from '../libelles.js';
 import { AccVide } from '../ui/Accompagne.jsx';
-import { vcVenteAnnulee, numVcVente, montantRecuVc, dateVenteVc, departsVc } from '../../api/_lib/vestiaire-regle.js';
+import { vcVenteAnnulee, numVcVente, montantRecuVc, dateVenteVc, dateVersementVc, departsVc } from '../../api/_lib/vestiaire-regle.js';
 import { compteDeVente } from '../../api/_lib/comptes-exclus.js';
 import { lienCommande as lienCommandeMarche } from '../../api/_lib/ebay-marches-table.js';
 import { photoArticle, photosVenteVintedCandidates } from '../photosArticles.js';
@@ -62,12 +62,14 @@ import { ventesAnnulees } from "../ventesAnnulees.js";   // (22 nov.) les ventes
 import { etatCommandeEbay } from "../../api/_lib/ebay-etat-commande.js";
 // ⟦← App.jsx #5⟧
 import BandeTerminees from "../ventes/BandeTerminees.jsx";   // (31 déc., v19-ventes) les chiffres de « Terminées »
-import { calculerBande, debutPeriode, dansPeriode, periodeVoisine } from "../ventes/bandeTerminees.js";
+import { avecReception, calculerBande, debutPeriode, dansPeriode, periodeVoisine, situer } from "../ventes/bandeTerminees.js";
 import { usePeriodeVue, choisirPeriode } from "../ventes/periodeVue.js";
 import SousVente, { TitreVente } from "../ventes/SousVente.jsx";
 import { useLotsVentes } from '../ventes/lotsVentes.js';
 import { PileLot, TitreLot } from '../natif/ArticlesLot.jsx';   // (1er janv. 2027) un lot : ses photos, ses deux articles
 import { useRetoursSuivis, nombreRetours } from '../ventes/retoursSuivisSites.js';
+import { useLitigesEbay, LitigesEbayAVoir } from '../ventes/litigesEbayVides.jsx';
+import { useCartesRetours, useReclamationsVues, filtresDeLaDerniereFois } from '../ventes/cartesRetours.js';
 import { gardeFiltre } from '../ventes/SelonFiltreVentes.jsx';
 import { publierNombresListeVentes } from "../ventes/nombresListeVentes.js";
 import { quatreCases, caseVente } from "../ventes/quatreCases.js";   // (10 déc. après-midi) les quatre cases de Ventes : UNE règle
@@ -150,7 +152,7 @@ function LiensVenteOuverte({ lignes, cleDe }) {
   const l = (lignes || []).find((y) => cleDe(y) === x.cle);
   return l ? <DansFiche cle={x.cle} place="actions" seulementFiche><LiensDansFiche l={l}/></DansFiche> : null;
 }
-function VentesToutes({ sites: sitesTous, seulSite = null, ventesVinted, ventesKO, comptes, panelOff, lbcVentes, lbcLu, ebayTous, onOuvrir, onPro, seulesAnnulees = false, caseListe = '', ventesEmail = null, onGererEbay = null, compteSeul = false }) {
+function VentesToutes({ sites: sitesTous, seulSite = null, ventesVinted, ventesKO, comptes, panelOff, lbcVentes, lbcLu, ebayTous, onOuvrir, onPro, seulesAnnulees = false, caseListe = '', ventesEmail = null, onGererEbay = null, compteSeul = false, versements = null }) {
   // (10 déc. après-midi — Julien : « ventes annulées, en cours, litige, retour ; retour va avec litige ») `caseListe` : la liste
   // réduite à UNE case (src/ventes/quatreCases.js) — 'terminees' · 'annulees' · 'retours' ; '' : toutes. `seulesAnnulees` : l'ancien nom.
   const caseL = caseListe || (seulesAnnulees ? 'annulees' : '');
@@ -370,7 +372,8 @@ function VentesToutes({ sites: sitesTous, seulSite = null, ventesVinted, ventesK
   const surTerminees = caseL === 'terminees';
   const depuisV = surTerminees ? debutPeriode(periodeV) : null;
   const jourV = new Date().toDateString();   // la période suit le jour, pas chaque rendu
-  const lignesCase = React.useMemo(() => (caseL ? lignesF.filter(dansCase) : lignesF), [lignesF, caseL]);   // eslint-disable-line react-hooks/exhaustive-deps
+  // (1er janv. 2027) … et la période compte le jour où l'ARGENT est arrivé, pas celui de la vente : la dernière somme reçue en haut.
+  const lignesCase = React.useMemo(() => { const L0 = caseL ? lignesF.filter(dansCase) : lignesF; return surTerminees ? ordreRecent(L0.map((l) => avecReception(l, { versements, dateVc: dateVersementVc })), (l) => l.recuT ?? l.t) : L0; }, [lignesF, caseL, versements]);   // eslint-disable-line react-hooks/exhaustive-deps
   const lignes = React.useMemo(() => (depuisV == null ? lignesCase : lignesCase.filter((l) => dansPeriode(l, depuisV))), [lignesCase, periodeV, surTerminees, jourV]);   // eslint-disable-line react-hooks/exhaustive-deps
   // (5 déc.) La barre Plateformes · Comptes n'est plus posée ici : Ventes (src/natif/ecrans/Ventes.jsx) la pose TOUT EN HAUT de l'écran,
   // avec les entrées que cette liste publie (src/ventes/nombresListeVentes.js).
@@ -406,13 +409,14 @@ function VentesToutes({ sites: sitesTous, seulSite = null, ventesVinted, ventesK
   const [nAnnul, setNAnnul] = React.useState(30);
   const lignesHorsPlan = React.useMemo(() => toutesLignes.filter((l) => l.hp), [toutesLignes]);
   // (lot AJ) Où commencent les ventes sans date lue (en bas), et combien : dit une fois.
-  const sansDateT = React.useMemo(() => ({ i: debutSansDate(lignesTel, (x) => x.t), n: nbSansDate(lignesTel, (x) => x.t) }), [lignesTel]);
+  const sansDateT = React.useMemo(() => ({ i: debutSansDate(lignesTel, (x) => x.recuT ?? x.t), n: nbSansDate(lignesTel, (x) => x.recuT ?? x.t) }), [lignesTel]);
   const [n, setN] = React.useState(60);
   // (19 nov. soir) Le tableau de l'ordinateur : ses filtres et l'heure de la dernière lecture des ventes reçue.
   const [filtreT, setFiltreT] = React.useState({ site: 'tous', compte: '', periode: 'tout' });
   const [majLeT, setMajLeT] = React.useState(undefined);
   const lueVinted = useHeureDonnees('ventes');   // (31 déc., v19-vrai) « Mis à jour il y a … » : l'heure où Vinted a été LU, pas celle de la relecture par l'app
   React.useEffect(() => { if (Array.isArray(ventesVinted)) setMajLeT(Date.now()); else if (ventesVinted === null) { const c = seulSite == null && sitesTous && sitesTous.size === 1 && sitesTous.has('ebay') && ebayTous && Array.isArray(ebayTous.lignes) ? ebayTous.lignes.map((x) => Number(x.ligne && x.ligne.capturedAt) || Date.parse((x.ligne && x.ligne.capturedAt) || '')).filter((t) => t > 0) : []; setMajLeT(c.length ? Math.min(...c) : null); /* (1er janv.) l'espace eBay : l'heure de SA lecture, plus « Pas encore lu » */ } }, [ventesVinted, lbcVentes, ebayTous]);
+  const sansDateV = depuisV == null ? 0 : lignesCase.filter((l) => situer(l, depuisV) === 'passu').length;
   const bandeV = React.useMemo(() => (surTerminees ? calculerBande(lignes.filter((l) => !(NET_VENTES.horsTotaux && NET_VENTES.horsTotaux(l))), (l) => (NET_VENTES.de ? NET_VENTES.de(l) : null)) : null), [lignes, surTerminees, versionRelier, versionMemoire()]);   // eslint-disable-line react-hooks/exhaustive-deps
   const NOM = { vinted: 'Vinted', leboncoin: 'Leboncoin', ebay: 'eBay', vestiaire: 'Vestiaire' };
   // Ce que chaque site a pu lire : dit UNE fois, en tête (jamais un « 0 » inventé).
@@ -445,13 +449,13 @@ function VentesToutes({ sites: sitesTous, seulSite = null, ventesVinted, ventesK
     else if (vc === null) etats.push(['vestiaire', 'pas-su', 'Vestiaire : ventes pas lues — rien n’est perdu, réessaie dans un moment.']);
     else if (!vc.ventes) etats.push(['vestiaire', 'jamais', 'Vestiaire : jamais lu — ouvre tes ventes sur Vestiaire avec l’extension.']);
   }
-  // « aujourd'hui », « hier », sinon le jour (l'année seulement si ce n'est pas celle-ci).
+  // « aujourd'hui », « hier », sinon le jour (l'année seulement si elle manque : en janvier, « 30 déc. » suffit).
   const jour = (t) => {
     if (t == null) return 'date pas lue';
     const d = new Date(t), h = new Date(); const j0 = new Date(h.getFullYear(), h.getMonth(), h.getDate()).getTime();
     if (t >= j0 && t < j0 + 86400000) return 'aujourd’hui';
     if (t >= j0 - 86400000 && t < j0) return 'hier';
-    return d.toLocaleDateString(localeCourante(), d.getFullYear() === h.getFullYear() ? { day: 'numeric', month: 'short' } : { day: 'numeric', month: 'short', year: 'numeric' });
+    return d.toLocaleDateString(localeCourante(), d.getFullYear() === h.getFullYear() || (t < h.getTime() && h.getTime() - t < 300 * 86400000) ? { day: 'numeric', month: 'short' } : { day: 'numeric', month: 'short', year: 'numeric' });
   };
   // Une devise étrangère est DITE (« 12,50 £ » sur un compte eBay en livres), jamais convertie ; l'euro par `montant()`.
   const dit = (n, d) => (d && d !== 'EUR' ? formaterMontantEbay(Number(n).toFixed(2), d) : montant(n, { devise: 'EUR' }));
@@ -474,7 +478,15 @@ function VentesToutes({ sites: sitesTous, seulSite = null, ventesVinted, ventesK
     .map((l) => ({ cle: l.cle, site: l.site, titre: l.titre || '', photo: typeof l.photo === 'string' && l.photo ? l.photo : null, etat: l.etat ? motEtatVente(l.etat) : '', prix: prix(l), eur: l.devise === 'EUR' ? l.prix : null, autreDevise: l.prix != null && l.devise !== 'EUR' ? { v: l.prix, devise: l.devise } : null, horsTotaux: !!(NET_VENTES.horsTotaux && NET_VENTES.horsTotaux(l)), t: l.t, aVerifier: Q.aVerifier.includes(l),
       emailBloc: !!l.parEmail && l.etat === L.aEnvoyer })), [Q]);   // eslint-disable-line react-hooks/exhaustive-deps
   const autresSC = enCours ? null : autresTousSC;
-  const nRetoursSC = nombreRetours(Q.retours, suivisVus, gardeFiltre(sitesP, comptesP, tousComptesT));
+  // (2 janv. 2027) Tout le reste LU et à zéro : les litiges ouverts chez eBay (réclamations, paiements, cas) sont lus avant de conclure.
+  const cartesR = useCartesRetours(), reclamR = useReclamationsVues();
+  const nCartesR = nombreRetours(Q.retours, suivisVus, gardeFiltre(sitesP, comptesP, tousComptesT));
+  const resteVideR = caseL === 'retours' && nCartesR === 0 && !lignes.length && !enCours && etats.every((e) => e[1] === 'lu' || (e[1] === 'jamais' && PLATEFORMES_BIENTOT_PUBLIC.includes(e[0]))) && !!cartesR && cartesR.etat === 'lu' && !cartesR.n;
+  const comptesLitE = resteVideR && voit('ebay') && (!sitesP.length || sitesP.includes('ebay')) && ebayTous && Array.isArray(ebayTous.lignes) ? ebayTous.lignes.filter((x) => x && x.ligne && x.compte).map((x) => String(x.compte.ref || 'principal')) : [];
+  const [litLusE, relireLitE] = useLitigesEbay({ qui: AUTH.user?.id || '', comptes: comptesLitE, lire: resteVideR && !compteSeul, entetes: enTeteSession });
+  const litE = comptesLitE.length ? litLusE : { lignes: [], ko: [] };
+  const rienR = resteVideR && !!litE && !litE.lignes.length && !litE.ko.length && !reclamR;
+  const nRetoursSC = nCartesR === 0 && resteVideR && !rienR ? (litE && litE.lignes.length) || null : nCartesR;
   // (11 déc., ventes-vide — capture de Julien : les quatre cases à « — » alors que des ventes, dont celles connues par e-mail, étaient
   // là) §5 « Les chiffres » : un total partiel se dit « au moins », le manque NOMMÉ ; jamais « — » quand des ventes sont connues, jamais un
   // total complet quand un site manque. `manqueSC` : les sites que la liste dit déjà en lecture, pas lus ou lus en partie (`visibles`,
@@ -599,7 +611,7 @@ function VentesToutes({ sites: sitesTous, seulSite = null, ventesVinted, ventesK
   // (19 nov. soir, NATIF.md §2 bis) À l'ordinateur : le TABLEAU DE TRAVAIL (src/natif/ecrans/VentesTableau.jsx) — les MÊMES
   // lignes, la même étiquette d'état, le même ordre ; ce qui change : Statut à compteurs, colonnes, tri, sélection, et
   // « Imprimer les bordereaux » des ventes cochées (le chemin `imprimerLot` des colis, `vrm:imprimer-choix`).
-  const bande = surTerminees && (ordiT || enCours || lignes.length || !lignesCase.length || depuisV == null) ? <BandeTerminees b={lignesF.length || !enCours ? bandeV : null} enCours={enCours} periode={periodeV} ordinateur={ordiT} onCompleter={NET_VENTES.completer ? () => NET_VENTES.completer() : null}/> : null;
+  const bande = surTerminees && (ordiT || enCours || lignes.length || !lignesCase.length || depuisV == null) ? <BandeTerminees b={lignesF.length || !enCours ? bandeV : null} sansDate={sansDateV} enCours={enCours || (depuisV != null && versements === undefined && lignesCase.some((l) => l.site === 'vinted'))} periode={periodeV} ordinateur={ordiT} onCompleter={NET_VENTES.completer ? () => NET_VENTES.completer() : null}/> : null;
   // Une période vide le dit, et rend tout d'un toucher.
   // (1er janv. 2027) Le 1er du mois, « Ce mois » est vide : la période voisine qui a des ventes est proposée, avec leur nombre.
   const voisine = surTerminees && !enCours && depuisV != null && !lignes.length ? periodeVoisine(lignesCase, periodeV) : null;
@@ -619,8 +631,31 @@ function VentesToutes({ sites: sitesTous, seulSite = null, ventesVinted, ventesK
   // (29 déc., revue « ventes ») L'instance CACHÉE qui ne sert qu'à publier les nombres des onglets (`compteSeul`, src/App.jsx) : tous
   // les calculs et la publication ci-dessus ont tourné ; elle ne dessine AUCUNE liste (ni tableau de 100 rangées, ni 60 rangées au
   // téléphone) et ne lit pas les factures Pro.
+  const [tropLongR, setTropLongR] = React.useState(false);
+  React.useEffect(() => { if (compteSeul || caseL !== 'retours') return undefined; setTropLongR(false); const t = setTimeout(() => setTropLongR(true), 20000); return () => clearTimeout(t); }, [caseL, compteSeul]);
   if (compteSeul) return null;
   const retoursEbay = caseL === 'retours' && (seulSite ? seulSite.size === 1 && seulSite.has('ebay') : !!sitesTous && sitesTous.size === 1 && sitesTous.has('ebay'));
+  // (2 janv. 2027) « Retours et litiges » d'eBay : la même attente que les cartes du dessus (retours ET litiges), 20 s au plus ; la place des
+  // filtres est gardée s'il y en avait la dernière fois. Et « aucun retour ni litige » ne se dit que si tout est LU et à zéro.
+  const attenteR = retoursEbay && !videPeriode && !tropLongR && ((enCours && !lignes.length) || !cartesR || (!cartesR.n && (cartesR.etat === 'encours' || !!(suivisR && suivisR.enCours))) || (resteVideR && !litE));
+  const os = (h, st) => ({ display: 'block', height: h, margin: '0 0 8px', ...st });
+  const attenteRetours = attenteR ? <div data-toutes-attente="" role="status" aria-busy="true" aria-label={PAS_SU.enCours}><div aria-hidden="true" data-toutes-attente-retours="" style={{ boxSizing: 'border-box', padding: ordiT ? '1px 16px 0' : '12px 16px 0' }}>
+    {filtresDeLaDerniereFois('ebay') ? <span data-attente-filtres="" style={{ display: 'flex', gap: 6, margin: ordiT ? '0 0 22px' : '-16px 0 27px' }}>{[112, 136].map((w) => <span key={w} className="n-os" style={{ display: 'block', width: w, height: ordiT ? 36 : 44, borderRadius: 10, margin: 0 }}/>)}</span> : null}
+    <span className="n-os" style={os(14, { width: 140, margin: ordiT ? '14px 0 11px' : '3px 0 7px' })}/>{[0, 1, 2].map((k) => <span key={k} data-attente-rang="" className="n-os" style={os(84, { borderRadius: 12 })}/>)}</div></div> : null;
+  const aVoirR = resteVideR && !rienR && litE && (litE.ko.length || litE.lignes.length) ? <LitigesEbayAVoir litiges={reclamR ? { ...litE, lignes: litE.lignes.filter((l) => l.sorte !== 'reclamation') } : litE} onRelire={relireLitE} ordinateur={ordiT}/> : null;
+  const phraseRienR = rienR ? <p className="vrm-toutes-vide-titre" data-toutes-vide-case="retours">{tr('vq.vide.retours')}</p> : null;
+  if (ordiT && caseL === 'retours' && !videPeriode && (attenteR || (!lignes.length && !enCours))) return (
+    <div className="vrm-ventes-toutes" data-ventes-toutes={attenteR ? 'lecture' : 'lu'} data-n="0" data-ventes-liste="retours">
+      {repliJamais && !enBas ? <div style={{ padding: '0 16px' }}>{repliJamais}</div> : null}
+      {attenteRetours}
+      {attenteR ? null : aVoirR}
+      {phraseRienR ? <div className="vrm-toutes-vide" data-toutes-vide="">{phraseRienR}</div> : null}
+      {!attenteR && visibles.length ? <p data-toutes-etat-retours="" style={{ margin: 0, padding: '8px 16px', fontSize: 13, color: C.muted }}>{visibles.map(([, , txt]) => txt).join(' ')}</p> : null}
+      {cachesSC}
+      {repliJamais && enBas ? <div style={{ padding: '12px 16px 0' }}>{repliJamais}</div> : null}
+      {feuilleEbay}<PisteVenteOuverte/>
+    </div>
+  );
   if (ordiT) {
     // (11 déc., train #1869) Ma journée « N ventes à vérifier sur Vinted › » à l'ordinateur : le tableau aussi n'a que celles-là
     // (`douteEnvoi`), et le filtre est DIT dans la barre (« À vérifier », retirable) — jamais un filtre caché.
@@ -638,7 +673,7 @@ function VentesToutes({ sites: sitesTous, seulSite = null, ventesVinted, ventesK
         {resumeVc ? <div style={{ padding: '12px 16px 0' }}>{resumeVc}</div> : null}
         {bande}
         {videPeriode}
-        <VentesTableau Photo={PhotoVinted} transporteurDe={transporteurLigne} achatDe={achatToutes} netDe={sommesV ? (l) => (NET_VENTES.de ? NET_VENTES.de(l) : null) : null} euros={(c) => montant(c / 100)} lignes={lignesT} pied={etatsT} majLe={lueVinted && majLeT != null ? lueVinted : majLeT} onRafraichir={() => { setMajLeT(undefined); try { window.dispatchEvent(new Event('vrm:relire-coque')); } catch (_) {} }}
+        <VentesTableau recue={surTerminees} Photo={PhotoVinted} transporteurDe={transporteurLigne} achatDe={achatToutes} netDe={sommesV ? (l) => (NET_VENTES.de ? NET_VENTES.de(l) : null) : null} euros={(c) => montant(c / 100)} lignes={lignesT} pied={etatsT} majLe={lueVinted && majLeT != null ? lueVinted : majLeT} onRafraichir={() => { setMajLeT(undefined); try { window.dispatchEvent(new Event('vrm:relire-coque')); } catch (_) {} }}
           compte={null} filtres={filtresT} prix={prix} motEtat={motEtatVente} nomSite={nomSiteT} logoSite={(x) => <LogoSiteN site={x} taille={18} nom={NOM[x] || x}/>}
           logoTransporteur={(t) => (t && t.cle ? <LogoTransporteur cle={t.cle} taille={24}/> : null)} Icon={Icon}
           factureDe={factureDe} statutsVue={caseL ? [] : statutsV} onStatutsVue={(liste) => setVFiltre(statutsVersFiltreVentes(liste))}
@@ -664,17 +699,17 @@ function VentesToutes({ sites: sitesTous, seulSite = null, ventesVinted, ventesK
         </div>
       )}
       {enBas ? null : repliJamais}
-      {videPeriode ? videPeriode : lignes.length === 0 && enCours ? <div data-toutes-attente="" role="status" aria-busy="true" aria-label={PAS_SU.enCours}>{visiblesHaut.length
+      {videPeriode ? videPeriode : attenteRetours ? attenteRetours : aVoirR ? aVoirR : lignes.length === 0 && enCours ? <div data-toutes-attente="" role="status" aria-busy="true" aria-label={PAS_SU.enCours}>{visiblesHaut.length
         ? <div aria-hidden="true" style={{ display: 'grid', gap: 8, padding: '0 16px' }}>{[0, 1, 2, 3, 4].map((k) => <span key={k} className="n-os" style={{ height: 84, borderRadius: 10, margin: 0 }}/>)}</div>
-        : retoursEbay ? <div aria-hidden="true" data-toutes-attente-retours="" style={{ boxSizing: 'border-box', height: 278, padding: '20px 16px 0' }}>{/* (1er janv. 2027) la forme de « Retours et litiges » : son titre et deux retours. Huit cartes de vente tenaient la place, puis disparaissaient : « Répondre à un retour » remontait de 321 px */}
-            <span className="n-os" style={{ display: 'block', width: 140, height: 14, margin: '0 0 18px' }}/><span className="n-os" style={{ display: 'block', height: 226, borderRadius: 10 }}/></div>
         : <AttenteSuite ecran="ventes"/>}</div>
         : lignesTel.length === 0 && lignesAnnul.length > 0 ? null
-        : lignes.length === 0 && sitesTous && sitesTous.size === 1 && sitesTous.has('ebay') && ebayTous && Array.isArray(ebayTous.items) && !(ebayTous.illisibles || []).length ? null   /* (31 déc.) eBay sans vente : le bloc de src/ebay/stats/SansVente.jsx, jamais « sur tous tes sites » */
+        : caseL === 'retours' && lignes.length === 0 && !enCours && !rienR && !visibles.length ? null   /* des cartes au-dessus, ou pas encore tout lu : jamais « aucun » */
+        : lignes.length === 0 && sitesTous && sitesTous.size === 1 && sitesTous.has('ebay') && ebayTous && Array.isArray(ebayTous.items) && !(ebayTous.illisibles || []).length && !(rienR && ebayTous.items.length) ? null   /* (31 déc.) eBay sans vente : le bloc de src/ebay/stats/SansVente.jsx, jamais « sur tous tes sites » */
         : lignes.length === 0
         ? <div data-toutes-vide="" className="vrm-toutes-vide" data-acc-vide="ventes">
             {enCours ? <p>{PAS_SU.enCours}</p>
-              : caseL && lignesF.length ? <p className="vrm-toutes-vide-titre" data-toutes-vide-annulees={caseL === 'annulees' ? '' : undefined} data-toutes-vide-case={caseL}>{tr(caseL === 'annulees' ? 'fsc.annulees.vide' : caseL === 'retours' ? 'vq.vide.retours' : 'vq.vide.terminees')}</p>
+              : rienR ? phraseRienR
+              : caseL && caseL !== 'retours' && lignesF.length ? <p className="vrm-toutes-vide-titre" data-toutes-vide-annulees={caseL === 'annulees' ? '' : undefined} data-toutes-vide-case={caseL}>{tr(caseL === 'annulees' ? 'fsc.annulees.vide' : 'vq.vide.terminees')}</p>
               : visibles.some((e) => e[1] === 'pas-su' || e[1] === 'partiel') ? <p>Aucune vente lue : une lecture a échoué (ci-dessus). Rien n’est perdu.</p>
               : sansCompteVinted ? <><p className="vrm-toutes-vide-titre">Tes ventes arriveront ici</p><p data-toutes-etat-site="vinted" data-etat="jamais" data-acc-vide-pourquoi="">Vinted : aucun compte relié. Installe l’extension VRM {ouExtensionIci()}, puis ouvre vinted.fr.</p><AccVide cle="ventes" lien="?tab=settings&reglage=verifier" sansPourquoi/></>
               : <><p className="vrm-toutes-vide-titre">Aucune vente pour l’instant</p><p data-acc-vide-pourquoi="">Dès qu’un article part, il apparaît ici, sur tous tes sites.</p><AccVide cle="ventes" lien="?tab=settings&reglage=verifier" sansPourquoi/></>}
@@ -741,7 +776,7 @@ function RangeeToutesV4({ l, caseL = '', prix, jour, onOuvrir, attrs, plusieurs 
   // Sous une case, un état qui n'est pas celui de la case (« Suspendue » sous Retours et litiges) se dit EN ENTIER : deux lignes, la
   // date puis l'état (le compte, le moins utile, se tait) plutôt que « 11 déc. · Suspen… ».
   const motDeux = !!(caseL && mot);
-  const p = prix(l);
+  const p = prix(l), quand = caseL === 'terminees' ? (l.recuT != null ? tr('vco.recuJour', { d: jour(l.recuT) }) : l.t != null ? tr('vco.vendueJour', { d: jour(l.t) }) : jour(l.t)) : jour(l.t);
   // (31 déc., v19-ventes — « je voudrais aussi voir les transporteurs » ; « il faudrait afficher le compte ») UNE seconde ligne
   // (src/ventes/SousVente.jsx) : N° · date · logo du transporteur LU par l'identité de SA vente · compte. « Annulées » garde sa rangée (« c'est pas mal »).
   const uneLigne = caseL !== 'annulees';
@@ -755,10 +790,10 @@ function RangeeToutesV4({ l, caseL = '', prix, jour, onOuvrir, attrs, plusieurs 
       // puis le compte : à 390 px c'est le compte (le moins utile) que la ligne coupe, jamais la date. Et UN N° PARTOUT (« numéros
       // partout ») : le N° de SA vente (identité), sinon « N° ? » une fois ses sources lues (`numPasSu` : rien, jamais un « ? » d'attente).
       sous={uneLigne ? <SousVente site={l.site} nomSite={NOMS_SITE_RANGEE[l.site] || l.site} num={plaque} tr={transporteurLigne(l)} compte={plusieurs || motDeux ? l.compte : ''}
-        attrsTexte={{ 'data-vt-meta': '' }} texte={<>{jour(l.t) && !motDeux ? <span className="n-vt-jour" data-vt-jour="">{jour(l.t)}</span> : null}{mot ? <>{jour(l.t) && !motDeux ? ' · ' : ''}<span className="n-vr-etat" data-vr-etat={categorieVente(mot)}><span className="n-vr-mot">{mot}</span></span></> : null}</>}/>
+        attrsTexte={{ 'data-vt-meta': '' }} texte={<>{quand && !motDeux ? <span className="n-vt-jour" data-vt-jour="">{quand}</span> : null}{mot ? <>{quand && !motDeux ? ' · ' : ''}<span className="n-vr-etat" data-vr-etat={categorieVente(mot)}><span className="n-vr-mot">{mot}</span></span></> : null}</>}/>
         : <span className="n-v3-sous-bloc" style={{ display: 'contents' }}>{l.site ? <span className="n-vt-site-tel" data-vt-logo-site={l.site}><LogoSiteN site={l.site} taille={16} nom={NOMS_SITE_RANGEE[l.site] || l.site}/></span> : null}{plaque}<span className={'n-v3-sous-texte' + (motDeux ? ' n-vt-meta-deux' : '')} data-vt-meta="" data-vt-meta-deux={motDeux ? '' : undefined}>{jour(l.t) ? <span className="n-vt-jour" data-vt-jour="">{jour(l.t)}</span> : null}{mot ? <>{jour(l.t) ? (motDeux ? <br/> : ' · ') : ''}<span className="n-vr-etat" data-vr-etat={categorieVente(mot)}><span className="n-vr-mot">{mot}</span></span></> : null}{l.compte && !motDeux ? ((jour(l.t) || mot) ? ' · ' : '') + l.compte : ''}</span></span>}
       // L'IDENTITÉ de SA vente sur la rangée, comme la rangée d'avant (VentesTableau `LigneTermineeTel`) : site, id, date, statut.
-      attrs={{ 'data-cible': cibleRangVente({ site: l.site, id: l.id }), 'data-vt-rang': l.cle, 'data-toutes-vente': l.site, 'data-toutes-id': l.id, 'data-vrm-ts': tsLigne(l.t), 'data-toutes-compte': l.compte || '', 'data-ordre-t': l.t != null ? String(l.t) : '', 'data-vt-statut': categorieVente(motLu), 'data-vt-mot': motLu || undefined, ...(attrs || {}) }}/>
+      attrs={{ 'data-cible': cibleRangVente({ site: l.site, id: l.id }), 'data-vt-rang': l.cle, 'data-toutes-vente': l.site, 'data-toutes-id': l.id, 'data-vrm-ts': tsLigne(l.t), 'data-toutes-compte': l.compte || '', 'data-vco-recu': caseL === 'terminees' ? (l.recuT != null ? String(l.recuT) : '') : undefined, 'data-ordre-t': (caseL === 'terminees' ? l.recuT ?? l.t : l.t) != null ? String(caseL === 'terminees' ? l.recuT ?? l.t : l.t) : '', 'data-vt-statut': categorieVente(motLu), 'data-vt-mot': motLu || undefined, ...(attrs || {}) }}/>
   );
 }
 export { VentesToutes };

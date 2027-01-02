@@ -6,6 +6,7 @@ import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
 const exiger = createRequire(import.meta.url);
 const { morceaux } = exiger('./scripts/_morceaux-reunis.cjs');
+const { corriger: feuillePartageeCorrigee } = exiger('./scripts/_feuille-partagee.cjs');
 const RACINE = fileURLToPath(new URL('.', import.meta.url));
 // __BUILD__ = horodatage du build, injecté à la compilation. Sert de « version »
 // visible dans l'app pour diagnostiquer les problèmes de cache/mise à jour.
@@ -163,7 +164,7 @@ const pagesPubliques = () => ({
     }
   },
 });
-const EXCLU_HORS_LIGNE = /maplibre|three\.module|Room3D|OrbitControls|AccueilFilm|\/(?:AdminTechnique|AdminActivite|PilotageUsage|EspaceDemo|AccueilVideo|Tarifs|AccueilNouveaux|Communaute|ConnexionEbayBelle|CarteParrainage)-[A-Za-z0-9_-]{8}\.(?:js|css)$/;
+const EXCLU_HORS_LIGNE = /maplibre|AccueilFilm|\/(?:AdminTechnique|AdminActivite|PilotageUsage|EspaceDemo|AccueilVideo|Tarifs|AccueilNouveaux|Communaute|ConnexionEbayBelle|CarteParrainage)-[A-Za-z0-9_-]{8}\.(?:js|css)$/;
 const listeHorsLigne = () => ({
   name: 'vrm-liste-hors-ligne',
   apply: 'build',
@@ -321,7 +322,7 @@ const piecesEclatees = () => {
 // mais nomme les variables locales sans regarder leur usage ; terser (`mangle` SEUL : aucune
 // réécriture du code, seulement les noms locaux) les nomme par fréquence, ce que gzip compresse
 // mieux. Mesuré sur le morceau App : 1 640 → 1 589 Ko compressés (−3 %). Seuls les morceaux de
-// l'app (src/) ; les bibliothèques déjà minifiées (maplibre, three…) ne sont pas touchées.
+// l'app (src/) ; les bibliothèques déjà minifiées (maplibre…) ne sont pas touchées.
 const nomsCourts = () => ({
   name: 'vrm-noms-courts',
   apply: 'build',
@@ -421,8 +422,10 @@ const prechargerApp = () => ({
     },
   },
 });
+// (1er janv. 2027) Deux morceaux, une même feuille : le second attend aussi qu'elle arrive (scripts/_feuille-partagee.cjs).
+const feuillePartagee = () => ({ name: 'vrm-feuille-partagee', apply: 'build', transform(code, id) { return id.includes('vite/preload-helper') ? { code: feuillePartageeCorrigee(code), map: null } : null; } });
 export default defineConfig({
-  plugins: [francaisDiffere(), nouveautesRecentes(), copiePage(), sectionsDifferees(), piecesEclatees(), react(), allegerIndex(), versionEtat(), nouveautesPubliques(), versionApp(), prechargerApp(), prechargeTete(), listeHorsLigne(), nomsCourts(), pagesPubliques()],
+  plugins: [francaisDiffere(), feuillePartagee(), nouveautesRecentes(), copiePage(), sectionsDifferees(), piecesEclatees(), react(), allegerIndex(), versionEtat(), nouveautesPubliques(), versionApp(), prechargerApp(), prechargeTete(), listeHorsLigne(), nomsCourts(), pagesPubliques()],
   // (20 nov., affichage instantané) `VRM_COPIE_MUTATION=compte|panne` : la MUTATION des bancs copie-ecran (rouge attendu) ;
   // vide en production (le code mutant disparaît au build).
   define: { __BUILD__: JSON.stringify(BUILD), __VRM_COPIE_MUTATION__: JSON.stringify(process.env.VRM_COPIE_MUTATION || '') },

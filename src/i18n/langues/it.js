@@ -44,6 +44,7 @@ import ecran_espace_carre from './it/espaceCarre.js';   // (17 déc., onglet-vin
 import ecran_colis_couverture from './it/colisCouverture.js';   // (21 déc., aposter-pas-su) « au moins » : un compte Vinted pas lu
 import ecran_mes_sites from './it/mesSites.js';   // (17 déc., brancher-sites) « Mes sites »
 import ecran_etat_extension from './it/etatExtension.js';   // (19 déc., extension-etat-visible) le voyant de l'extension
+import ecran_activite from './it/activite.js';   // (1er janv. 2027, v25-direct) « En direct » à droite du titre
 import ecran_mentor from './it/mentor.js';   // (15 déc.) le conseiller : le robot et sa bulle (src/mentor/)   // (14 déc.) la feuille et l’action reprises après un rechargement
 import ecran_pilotage from './it/pilotage.js';   // (18 déc.) « Pilotage » : la mesure d'usage (src/composants/PilotageUsage.jsx)
 import ecran_adminTechnique from './it/adminTechnique.js';   // (19 déc.) « Technique et statistiques » (src/composants/AdminTechnique.jsx)
@@ -59,6 +60,7 @@ import ecran_agent_favoris_14dec from './it/agentFavoris14dec.js';   // (14 déc
 import ecran_vendre_partout_17dec from './it/vendrePartout.js';   // (17 déc.) « Vendre partout, 1 fiche »
 import ecran_bilan_dimanche from './it/bilanDimanche.js';   // (15 déc.) « Bilan du dimanche » : les gestes de la semaine
 import ecran_robot_favoris_15dec from './it/robotFavoris15dec.js';   // (15 déc.) le robot de l’agent des favoris
+import ecran_envoi_auto from './it/envoiAuto.js';   // (1er janv. 2027) l'envoi automatique aux favoris et son suivi
 import ecran_favoris_avance from './it/favorisAvance.js';   // (27 déc.) la barre des favoris automatiques
 import ecran_robot_journal from './it/robotJournal.js';   // (16 déc., robot-infos) le robot dit tout : maintenant, pourquoi, ce qu’il a fait
 import ecran_automatismes_clairs from './it/automatismesClairs.js';   // (13 déc. #2066 + 17 déc. #2157, fusionnés) l'écran Automatismes, accompagné, et sa trace
@@ -159,7 +161,8 @@ import ecran_finitions22 from './it/finitions22.js';   // (22 déc.) finitions :
 import ecran_publierGuide from './it/publierGuide.js';   // (21 déc., lot publier-refonte)
 import ecran_serie from './it/serie.js';
 import ecran_publications from './it/publications.js';
-import ecran_masse from './it/masse.js';   // (24 déc., lot publier-masse)
+import ecran_masse from './it/masse.js';
+import ecran_regles_article from './it/reglesArticle.js';   // (24 déc., lot publier-masse)
 import ecran_annonce_vinted from './it/annonceVinted.js';   // (22 déc., lot annonce-complete)   // (21 déc., lot publier-serie)
 import ecran_qualite_annonces from './it/qualiteAnnonces.js';   // (23 déc., ext-qualite) photos avant de publier, annonces qui ne plaisent pas, publiée deux fois
 import ecran_republier_stagnantes from './it/republierStagnantes.js';   // (24 déc., republier-stagnantes) « Ces N annonces stagnent »
@@ -2759,7 +2762,7 @@ export default {
   ...ecran_publierGuide,
   ...ecran_serie,
   ...ecran_publications,
-  ...ecran_masse,
+  ...ecran_masse, ...ecran_regles_article,
   ...ecran_annonce_vinted,
   ...ecran_notifSites,
   ...ecran_notifChoix,
@@ -3050,7 +3053,7 @@ export default {
   ...ecran_maSemaine17,
   ...ecran_republier_simple,
   ...ecran_retouche_photos,
-  ...ecran_robot_favoris_15dec, ...ecran_favoris_avance,
+  ...ecran_robot_favoris_15dec, ...ecran_favoris_avance, ...ecran_envoi_auto,
   ...ecran_robot_journal,
   ...ecran_ext_pratique,
   ...ecran_etats_erreur_17dec,
@@ -3077,7 +3080,7 @@ export default {
   ...ecran_scanner_colis,
   ...ecran_ticket_prix_achat,
   ...ecran_mes_sites,
-  ...ecran_etat_extension,
+  ...ecran_etat_extension, ...ecran_activite,
   ...ecran_kops_messages,
   ...ecran_kops_retours,
   ...ecran_litiges_sites,

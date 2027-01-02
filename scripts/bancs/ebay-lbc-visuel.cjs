@@ -224,7 +224,9 @@ const capture = async (pg, nom, plein = true) => {
         if (await pg.locator('[data-ebay-sans-preuve-vente]').count()) { await pg.keyboard.press('Escape').catch(() => {}); await pg.waitForSelector('[data-ebay-sans-preuve-vente]', { state: 'detached', timeout: 3000 }).catch(() => {}); }
         const maxH = tel ? 104 : 96;
         dit(m.hauteurs.length >= 1 && m.hauteurs.every((h) => h <= maxH), `${T} chaque carte fermée est basse (≤ ${maxH} px) : photo · titre · N° · prix · une ligne`, m.hauteurs);
-        dit(m.gestes.every((g) => g.n.length <= (g.relie ? 0 : 1)), `${T} une carte : « Relier » seul quand le lien manque, aucun geste en plus sur une reliée (le reste est dans « … »)`, m.gestes);
+        // (1er janv. 2027, Julien : « publier de eBay à Vinted […] dans un sens et dans l'autre ») « Vinted » s'ajoute sur une annonce
+        // qui n'y est pas encore, et sur elle seule : rien d'autre, jamais sur une annonce reliée.
+        dit(m.gestes.every((g) => g.n.filter((x) => x !== 'Vinted').length <= (g.relie ? 0 : 1) && (!g.relie || !g.n.length) && g.n.filter((x) => x === 'Vinted').length <= 1), `${T} une carte : « Relier » (et « Vinted ») seuls quand le lien manque, aucun geste en plus sur une reliée (le reste est dans « … »)`, m.gestes);
         dit(m.ambreMeta.length === 0, `${T} rien d'ambre sur la ligne d'une carte (« pas reliée » est dit une fois, pas par carte)`, m.ambreMeta);
         dit(m.regleListe === 0 && m.supprListe === 0, `${T} la règle d'offre et « Supprimer d'eBay » ne sont pas sur la liste`, { regle: m.regleListe, suppr: m.supprListe });
         dit(m.conseils.length >= 1 && m.conseils.every((c) => c.tag === 'BUTTON' && c.h >= 44) && m.filtrerBoutons === 0, `${T} « À faire » : chaque ligne est un geste (≥ 44 px), aucun bouton « Filtrer »/« Voir »`, m.conseils);

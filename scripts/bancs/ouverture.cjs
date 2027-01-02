@@ -20,7 +20,7 @@
 //
 //  Scénarios (iPhone 390 tactile, service worker actif) :
 //   1  ouverture à froid (version A) : Ma journée, aucune erreur ; l'écran de
-//      chargement porte le dégradé « Verre dépoli » et la coque le même fond ;
+//      chargement a la couleur de la page de l'app et la forme de l'écran ;
 //      la transition (une image par rAF) ne passe jamais par le blanc.
 //   2  A rangée par le service worker, puis mise en ligne de B, l'app rouverte :
 //      B s'affiche, AUCUNE erreur « default » / « preload CSS » / « dynamically
@@ -29,17 +29,17 @@
 //      ouvert (morceau à la demande absent du serveur) : UN rechargement, puis B,
 //      jamais un écran tombé ni une boucle.
 //   4  un morceau à la demande qui rate pour de vrai (même version en ligne) :
-//      l'écran « Mettre à jour VRM » avec UN bouton, aucun rechargement tout seul
+//      l'écran « Mettre à jour VRM » avec UN bouton, UN rechargement silencieux, jamais deux
 //      — jamais `undefined … default` ni « Cet écran a un souci ».
 //  10  (5 déc.) première image grise : une version noire laisse sa copie d'écran, B en ligne, réouverture ×4 CPU :
-//      aucune image plus sombre que #22262B jusqu'à l'écran prêt (film CDP). BANC_MUTANT=boot-noir ⇒ rouge.
+//      aucune image plus sombre que #0B0B0D jusqu'à l'écran prêt (film CDP). BANC_MUTANT=boot-noir ⇒ rouge.
 //   9  (5 déc.) l'app ouverte sur A, B mis en ligne, elle part au second plan et revient : B sans geste (9a) ;
 //      un champ en cours de saisie ⇒ pas de rechargement, « Mettre à jour » proposé (9b).
 //   8  la transition ralentie dix fois : une capture au milieu du fondu.
 //  14  (28 déc.) l'app ouverte sur A voit B en ligne : B est rangée avant le retour au premier plan, puis s'ouvre sans
 //      qu'aucun de ses fichiers d'ouverture passe par le serveur (A = un build qui préchauffe ; B = tout autre build).
-//   5  sombre : l'écran de chargement en bleu-nuit, la barre d'état assortie.
-//   6  réseau lent (> 8 s) : une phrase utile et UN geste « Recharger ».
+//   5  sombre : le même, en sombre (#0B0B0D), la barre d'état assortie.
+//   6  réseau lent (> 15 s sous la forme de l'écran, > 8 s le logo seul) : une phrase utile et UN geste « Recharger ».
 //   7  `prefers-reduced-motion` : rien ne bouge, la sortie est immédiate.
 //  13  (20 déc.) LES VAGUES DE LECTURES de Ventes : processeur libre, la base répond en 1 s ; au plus `VAGUES_13` (6) vagues
 //      de lectures jusqu'à l'écran prêt — des lectures remises en série ajoutent des vagues. BANC_MUTANT=serie ⇒ rouge.
@@ -282,7 +282,6 @@ async function filmer(pg) {
   return { images, garder: () => garder, arreter: async () => { try { await cdp.send('Page.stopScreencast'); } catch (_) {} } };
 }
 const purBlanc = (c) => c[0] >= 250 && c[1] >= 250 && c[2] >= 250;
-const bleu = (c) => c[2] - c[0] >= 40;   // le dégradé : nettement plus de bleu que de rouge
 // La couleur d'une image, en [r,g,b] : « blanc » = les trois au-dessus de 235.
 const rgb = (c) => { const m = /rgba?\((\d+),\s*(\d+),\s*(\d+)/.exec(String(c || '')); return m ? [+m[1], +m[2], +m[3]] : null; };
 const blanc = (c) => { const x = rgb(c); return !!x && x[0] > 235 && x[1] > 235 && x[2] > 235; };
@@ -306,10 +305,10 @@ function vagues(lect, L) {
   const regles = `MAP ${HOTE_BASE} 127.0.0.1:${PORT_BASE}, MAP *.supabase.co ~NOTFOUND, MAP *.supabase.in ~NOTFOUND, MAP vrm.center ~NOTFOUND, MAP *.vrm.center ~NOTFOUND, MAP * ~NOTFOUND, EXCLUDE localhost`;
   const nav = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium', args: ['--no-sandbox', '--no-proxy-server', '--ignore-certificate-errors', `--host-resolver-rules=${regles}`, '--use-angle=swiftshader'] });
   // (12 déc., vitesse-12dec) `ordi` : l'ordinateur (1512 × 945, souris) — scénario 11 sous `LARGEUR_11=1512`.
-  const contexte = async ({ sombre = false, reduit = false, ordi = false } = {}) => {
+  const contexte = async ({ sombre = false, clair = false, reduit = false, ordi = false } = {}) => {
     const ctx = await nav.newContext({ viewport: ordi ? { width: 1512, height: 945 } : { width: 390, height: 844 }, isMobile: !ordi, hasTouch: !ordi, deviceScaleFactor: ordi ? 1 : 2, colorScheme: sombre ? 'dark' : 'light', reducedMotion: reduit ? 'reduce' : 'no-preference' });
     await ctx.unrouteAll({ behavior: 'ignoreErrors' }).catch(() => {});
-    await ctx.addInitScript((s) => { try { localStorage.setItem('vrm_acces_direct', '1'); localStorage.setItem('vrm_visite_vue', '1'); localStorage.setItem('vrm_visite_bulles_vue', '1'); if (s) { localStorage.setItem('vinted_dark', 'true'); localStorage.setItem('vrm_apparence', JSON.stringify('sombre')); } } catch (_) {} }, sombre);
+    await ctx.addInitScript(([s, c]) => { try { localStorage.setItem('vrm_acces_direct', '1'); localStorage.setItem('vrm_visite_vue', '1'); localStorage.setItem('vrm_visite_bulles_vue', '1'); if (s) { localStorage.setItem('vinted_dark', 'true'); localStorage.setItem('vrm_apparence', JSON.stringify('sombre')); } if (c) { localStorage.setItem('vinted_dark', 'false'); localStorage.setItem('vrm_apparence', JSON.stringify('clair')); } } catch (_) {} }, [sombre, clair]);
     return ctx;
   };
   const URL0 = `http://localhost:${PORT}/?tab=journee`;
@@ -326,7 +325,7 @@ function vagues(lect, L) {
     const n = sombre ? '5' : '1';
     if (veut(n)) await essaie(n + ' ouverture à froid' + (sombre ? ' (sombre)' : ''), async () => {
       site.dist = DIST_A;
-      const ctx = await contexte({ sombre });
+      const ctx = await contexte({ sombre, clair: !sombre });   // (1er janv. 2027) « clair » se CHOISIT : sans choix, VRM s'ouvre en sombre (25 nov.)
       const { pg, vu } = await nouvellePage(ctx);
       // Le film commence au premier octet de la page (avant : la page vierge de l'onglet, qui n'est pas VRM).
       await pg.goto(URL0, { waitUntil: 'commit' });
@@ -336,26 +335,26 @@ function vagues(lect, L) {
       const boot = await pg.evaluate(() => {
         const d = document.getElementById('vrm-demarrage'); if (!d) return { absent: document.readyState + ' ' + location.href + ' ' + (document.body ? document.body.innerHTML.length : -1) + ' ' + performance.now() };
         const cs = getComputedStyle(d); const m = document.querySelector('meta[name="theme-color"]');
-        const logo = d.querySelector('img'); const r = logo ? logo.getBoundingClientRect() : null;
-        return { img: cs.backgroundImage, couleur: cs.backgroundColor, theme: m ? m.getAttribute('content') : '', racine: document.documentElement.hasAttribute('data-vrm-boot'),
-          logo: r ? [Math.round(r.left + r.width / 2), Math.round(r.top + r.height / 2), Math.round(r.width)] : null, rail: !!d.querySelector('.vrm-boot-rail'),
-          p: Number(d.style.getPropertyValue('--vrm-boot-p')) || null };
+        const os = [...d.querySelectorAll('.vrm-boot-sq i')].filter((e) => e.getClientRects().length && e.getBoundingClientRect().width > 2).length;
+        return { couleur: cs.backgroundColor, img: cs.backgroundImage, theme: m ? m.getAttribute('content') : '', racine: document.documentElement.hasAttribute('data-vrm-boot'), os };
       }).catch((e) => { if (DEBUG) console.log("   évaluation : " + String(e).slice(0, 200)); return null; });
-      // (16 nov., intégration vague B) Les valeurs FINALES de src/design/studio-verre.css (`--sv-reflet`, `--sv-haut`), plus
-      // la proposition 9 : le reflet du haut et le haut du dégradé, clair puis bleu-nuit (audit-ouverture les relit dans le CSS).
-      const attendu = sombre ? ['rgba(90, 140, 210, 0.08)', 'rgb(19, 52, 96)'] : ['rgba(120, 175, 235, 0.1)', 'rgb(37, 99, 168)'];
-      dit(!!boot && !boot.absent && attendu.every((c) => boot.img.includes(c)) && (boot.img.match(/gradient/g) || []).length === 4, n + ' l’écran de chargement porte le dégradé « Verre dépoli »' + (sombre ? ' bleu-nuit' : ''), boot ? (boot.absent || boot.img.slice(0, 120)) : 'absent');
-      dit(!!boot && boot.theme === (sombre ? '#133460' : '#2563A8'), n + ' la barre d’état (theme-color) prend le haut du dégradé pendant le démarrage', boot && boot.theme);
-      dit(!!boot && boot.racine, n + ' le fond du document est le même bleu pendant le démarrage (data-vrm-boot)');
-      dit(!!boot && boot.logo && Math.abs(boot.logo[0] - 195) <= 2 && boot.logo[2] >= 64, n + ' le logo VRM au centre', boot && JSON.stringify(boot.logo));
+      // (1er janv. 2027) Le dessin du « Verre dépoli » (dégradé bleu, logo centré avec une session) n'existe plus depuis le natif v4 : le démarrage est
+      // de la couleur EXACTE de la page de l'app (src/natif, public/demarrage-theme.js) et montre la FORME de l'écran qui vient (1er déc.). Le logo,
+      // lui, se montre sans session ou sur un lien : jugé au scénario 6.
+      const PAGE = sombre ? [11, 11, 13] : [242, 242, 244], THEME = sombre ? '#0B0B0D' : '#F2F2F4';
+      dit(!!boot && !boot.absent && boot.couleur === `rgb(${PAGE.join(', ')})` && boot.img === 'none', n + ' l’écran de chargement a la couleur de la page de l’app (' + THEME + '), sans dégradé', boot ? (boot.absent || boot.couleur + ' ' + boot.img.slice(0, 80)) : 'absent');
+      dit(!!boot && boot.theme === THEME, n + ' la barre d’état (theme-color) a cette couleur pendant le démarrage', boot && boot.theme);
+      dit(!!boot && boot.racine, n + ' le fond du document est le même pendant le démarrage (data-vrm-boot)');
+      dit(!!boot && boot.os >= 6, n + ' la forme de l’écran qui vient est dessinée (pas une page vide)', boot && boot.os + ' blocs');
       const t = await attendrePret(pg);
       await attendre(1200);
       await film.arreter();
       dit(t != null, n + ' Ma journée s’affiche', t == null ? (await etatPage(pg)).texte.slice(0, 200) : t + ' ms');
       const fin = await pg.evaluate(() => ({ fin: window.__vrmDemarrage && window.__vrmDemarrage.fin, origine: performance.timeOrigin, racine: document.documentElement.hasAttribute('data-vrm-boot'), demarrage: !!document.getElementById('vrm-demarrage'),
-        premiere: ((performance.getEntriesByName('first-paint')[0] || {}).startTime) })).catch(() => ({}));
+        theme: (document.querySelector('meta[name="theme-color"]') || {}).content, premiere: ((performance.getEntriesByName('first-paint')[0] || {}).startTime) })).catch(() => ({}));
       dit(!fin.racine && !fin.demarrage, n + ' après l’ouverture : plus d’écran de démarrage ni de fond de démarrage', JSON.stringify(fin));
-      // Le film : jamais une image d'un blanc pur ; les premières images (le démarrage) bleues.
+      dit(!!boot && fin.theme === boot.theme, n + ' l’app montée garde la couleur de la barre d’état du démarrage', (boot && boot.theme) + ' → ' + fin.theme);
+      // Le film : jamais une image d'un blanc pur ; les premières images (le démarrage) aux couleurs de la page (un os clair par-dessus : 24 au plus).
       // Les images d'AVANT la première peinture de la page sont celles de l'onglet vierge (about:blank) : sur
       // le téléphone, c'est l'image de lancement qui est là. On juge à partir de la première peinture de VRM.
       const depuis = fin.premiere != null ? fin.origine + fin.premiere - 20 : 0;
@@ -365,7 +364,7 @@ function vagues(lect, L) {
       const blanches = imgs.filter((x) => purBlanc(x.haut) || purBlanc(x.centre));
       const premieres = imgs.slice(0, Math.min(5, imgs.length));
       dit(imgs.length >= 5 && blanches.length === 0, n + ' aucune image blanche de l’ouverture à Ma journée (' + imgs.length + ' images peintes)', blanches.slice(0, 3).map((x) => 'haut ' + x.haut + ' centre ' + x.centre).join(' | '));
-      dit(premieres.length > 0 && premieres.every((x) => bleu(x.haut)), n + ' dès la première image peinte, le bleu (pas un blanc puis le bleu)', premieres.map((x) => x.haut.join(',')).join(' | '));
+      dit(premieres.length > 0 && premieres.every((x) => x.haut.every((v, k) => Math.abs(v - PAGE[k]) <= 24)), n + ' dès la première image peinte, la couleur de la page (pas une autre teinte puis elle)', premieres.map((x) => x.haut.join(',')).join(' | '));
       // Les COUCHES, image par image (rAF, dans la page) : tant que l'écran de démarrage n'est pas entièrement
       // opaque (son fondu) ou une fois parti, ce qui est dessous ne doit jamais être un blanc pur.
       const couches = await pg.evaluate(() => (window.__ouv && window.__ouv.images) || []).catch(() => []);
@@ -554,7 +553,7 @@ function vagues(lect, L) {
     // nomme est réécrit — sinon la nouvelle version, qui a la même feuille sous le même nom, la recevrait noire du cache.
     const renomme = new Map();
     for (const f of fs.readdirSync(path.join(NOIR, 'assets'))) if (/\.css$/.test(f)) {
-      const q = path.join(NOIR, 'assets', f); const t = fs.readFileSync(q, 'utf8'); const n = t.replace(/#22262b/gi, '#000000').replace(/#2e3339/gi, '#000000');
+      const q = path.join(NOIR, 'assets', f); const t = fs.readFileSync(q, 'utf8'); const n = t.replace(/#0b0b0d/gi, '#000000').replace(/#22262b/gi, '#000000').replace(/#2e3339/gi, '#000000');
       if (n !== t) { const nom = f.replace(/\.css$/, 'N.css'); fs.writeFileSync(path.join(NOIR, 'assets', nom), n); fs.unlinkSync(q); renomme.set(f, nom); }
     }
     const reecrire = (q) => { let t = fs.readFileSync(q, 'utf8'); let c = false; for (const [a, b] of renomme) if (t.includes(a)) { t = t.split(a).join(b); c = true; } if (c) fs.writeFileSync(q, t); };
@@ -564,7 +563,7 @@ function vagues(lect, L) {
     if (process.env.BANC_MUTANT === 'boot-noir') {
       distB = fs.mkdtempSync(path.join(os.tmpdir(), 'banc-ouv-bnoir-'));
       fs.cpSync(DIST_B, distB, { recursive: true });
-      const ih = path.join(distB, 'index.html'); fs.writeFileSync(ih, fs.readFileSync(ih, 'utf8').replace(/--vrm-verre-uni-nuit:#22262B/i, '--vrm-verre-uni-nuit:#000000'));
+      const ih = path.join(distB, 'index.html'); fs.writeFileSync(ih, fs.readFileSync(ih, 'utf8').replace(/--vrm-verre-uni-nuit:#0B0B0D/gi, '--vrm-verre-uni-nuit:#000000'));
     }
     site.dist = NOIR;
     const ctx = await contexte({ sombre: true });
@@ -590,13 +589,13 @@ function vagues(lect, L) {
     if (DEBUG) console.log('   chargements ' + vu.navs + ' ' + vu.versions.join(' > ') + '\n   film : ' + vu.film.join(' | '));
     if (DEBUG) console.log('   page : ' + JSON.stringify(await pg.evaluate(() => ({ feuilles: [...document.querySelectorAll('link[rel=stylesheet]')].map((l) => l.getAttribute('href')), html: getComputedStyle(document.documentElement).backgroundColor, body: getComputedStyle(document.body).backgroundColor, nfond: getComputedStyle(document.documentElement).getPropertyValue('--n-fond'), el: (() => { const e = document.elementFromPoint(4, 400); let x = e; while (x) { const c = getComputedStyle(x).backgroundColor; if (c && !/rgba\([^)]*,\s*0\)$/.test(c)) return c + '@' + String(x.className || x.tagName).slice(0, 40); x = x.parentElement; } return '-'; })() }))));
     // Les deux zones de chaque image : la marge gauche (x 0,5–3 %, y 15–85 %) et la bande du haut (y 1,5–5 %).
-    const SEUIL = [0x22 - 2, 0x26 - 2, 0x2B - 2];
+    const SEUIL = [0x0B - 2, 0x0B - 2, 0x0D - 2];   // (1er janv. 2027) la page sombre de l'app est #0B0B0D (10 déc.) : la version « noire » (#000000) reste distincte
     const sombre = (c) => c[0] < SEUIL[0] && c[1] < SEUIL[1] && c[2] < SEUIL[2];
     const noires = [];
     const vues = film.images.filter((im) => im.t >= tRouvre);
     for (const im of vues) if (sombre(im.marge) || sombre(im.haut)) noires.push({ t: im.t - tRouvre, marge: im.marge, haut: im.haut });
     dit(film.images.length > 5, `10 le film a des images (${film.images.length})`);
-    dit(noires.length === 0, `10 aucune image plus sombre que #22262B de la réouverture à l'écran prêt (${vues.length} images regardées)`, noires.slice(0, 3).map((x) => JSON.stringify(x)).join(' ¦ '));
+    dit(noires.length === 0, `10 aucune image plus sombre que #0B0B0D de la réouverture à l'écran prêt (${vues.length} images regardées)`, noires.slice(0, 3).map((x) => JSON.stringify(x)).join(' ¦ '));
     if (noires.length) { const g = film.garder().find((x) => x.t === noires[0].t + tRouvre); if (g) try { fs.writeFileSync(path.join(SHOTS, '10-premiere-noire.png'), g.buf); } catch (_) {} }
     { const apres = film.garder().filter((g) => g.t >= tRouvre); const pas = Math.max(1, Math.floor(apres.length / 8)); for (const [i, g] of apres.filter((_, k) => k % pas === 0).slice(0, 8).entries()) try { fs.writeFileSync(path.join(SHOTS, `10-rafale-${String(i).padStart(2, '0')}-${g.t - tRouvre}ms.png`), g.buf); } catch (_) {} }
     juger(10, vu, await etatPage(pg));
@@ -745,6 +744,9 @@ function vagues(lect, L) {
       await ouvrir();                       // à froid : le service worker se pose
       await coquilleRangee(pg); await attendre(8000);
       await ouvrir();                       // à chaud, une première fois (la copie d'écran se range)
+      // (1er janv. 2027) … et on ATTEND qu'elle soit rangée (1,2 s de calme après l'écran prêt) : rouverte dans la même seconde, l'app n'avait jamais de
+      // copie, et le scénario mesurait le plafond de 2,5 s d'un écran sans copie — pas une réouverture.
+      for (let i = 0; i < 60; i++) { if (await pg.evaluate(() => Object.keys(localStorage).some((k) => { if (!k.startsWith('vrm_copie_index:')) return false; try { return Object.entries(JSON.parse(localStorage.getItem(k)).ecrans || {}).some(([c, x]) => /ventes/.test(c) || (x && x.ecran === 'ventes')); } catch (_) { return false; } })).catch(() => false)) break; await attendre(500); }
       const o = await ouvrir();             // la mesure
       if (DEBUG) console.log('   schema_cloisonne=' + await pg.evaluate(() => localStorage.getItem('schema_cloisonne')).catch((e) => String(e)));
       console.log(`   13 à chaud : ${o.l.length} lectures en ${o.v.n} vagues (L = ${L} ms), ${o.etat} en ${o.pret} ms`);
@@ -864,7 +866,11 @@ function vagues(lect, L) {
     if (DEBUG) console.log('   demandes du morceau : ' + demandes);
     const boutons = await pg.evaluate(() => { const m = document.querySelector('[data-mettre-a-jour-vrm]'); return m ? [...m.querySelectorAll('button')].map((b) => b.textContent.trim()) : []; }).catch(() => []);
     dit(boutons.length === 1, '4 UN bouton, aucune phrase technique', JSON.stringify(boutons) + ' · ' + (e.texte.match(/Failed|import|module|chunk/i) || [''])[0]);
-    dit(vu.navs === 1, '4 même version en ligne : aucun rechargement tout seul', vu.navs + ' chargement(s)');
+    // (1er janv. 2027) Depuis le 17 déc. (src/chargementSur.js `relireUneFois`, l'iPhone de Julien à 20 h 41) : UN rechargement silencieux avant de montrer
+    // la carte — Safari garde un module raté pour la page, seul un rechargement le relit. Exactement un, dit « morceau-relire », puis PLUS AUCUN.
+    await attendre(5000);
+    const notes = await pg.evaluate(() => { try { return (JSON.parse(sessionStorage.getItem('vrm_recharge_version') || '{}').l || []).map((x) => x.raison); } catch (_) { return []; } }).catch(() => []);
+    dit(vu.navs === 2 && notes.join() === 'morceau-relire', '4 même version en ligne : UN rechargement silencieux, jamais deux (5 s de plus sur la carte)', vu.navs + ' chargement(s) · ' + notes.join());
     const mauvais = [...vu.erreurs, ...e.erreurs].filter((m) => /reading 'default'|\.default'|_result\.default/.test(m));
     dit(mauvais.length === 0, '4 jamais « undefined … default »', mauvais.join(' | '));
     await shot(pg, '4-mettre-a-jour');
@@ -872,7 +878,7 @@ function vagues(lect, L) {
     await pg.click('[data-mettre-a-jour-geste]').catch(() => {});
     await pg.waitForEvent('load', { timeout: 20000 }).catch(() => {});
     await attendre(2500);
-    dit(vu.navs === 2, '4 le bouton recharge la page', vu.navs + ' chargement(s)');
+    dit(vu.navs === 3, '4 le bouton recharge la page', vu.navs + ' chargement(s)');
     await ctx.close();
   });
 
@@ -884,22 +890,27 @@ function vagues(lect, L) {
     site.refuse = null; site.lent = 0; site.bloque = /\/assets\/App-[\w-]+\.js$/;   // le morceau de l'app n'arrive pas
     await pg.goto(URL0, { waitUntil: 'commit' });
     await attendre(1500); await shot(pg, '6-chargement-clair');
-    await attendre(3500);
-    const tot = await pg.evaluate(() => { const l = document.querySelector('#vrm-demarrage .vrm-boot-lent'); return l ? getComputedStyle(l).visibility : 'absent'; }).catch(() => '?');
-    await attendre(4200);
-    const l = await pg.evaluate(() => {
+    // (1er janv. 2027) Avec une session, la FORME de l'écran est là : la phrase attend 15 s (index.html, 1er déc.) ; sans elle (le logo seul), 8 s.
+    const lirePhrase = (p) => p.evaluate(() => {
       const el = document.querySelector('#vrm-demarrage .vrm-boot-lent'); if (!el) return null;
-      const cs = getComputedStyle(el); const a = el.querySelectorAll('a,button');
-      const r = a[0] ? a[0].getBoundingClientRect() : null;
-      return { vis: cs.visibility, op: Number(cs.opacity), texte: el.innerText.replace(/\s+/g, ' ').trim(), gestes: a.length, h: r ? Math.round(r.height) : 0, bas: r ? Math.round(r.bottom) : 0 };
+      const cs = getComputedStyle(el); const a = el.querySelectorAll('a,button'); const r = a[0] ? a[0].getBoundingClientRect() : null;
+      const g = document.querySelector('#vrm-demarrage .vrm-boot-logo'); const q = g && g.getClientRects().length ? g.getBoundingClientRect() : null;
+      return { t: Math.round(performance.now()), vis: cs.visibility, op: Number(cs.opacity), texte: el.innerText.replace(/\s+/g, ' ').trim(), gestes: a.length, h: r ? Math.round(r.height) : 0, bas: r ? Math.round(r.bottom) : 0, logo: q ? [Math.round(q.left + q.width / 2), Math.round(q.width)] : null };
     }).catch(() => null);
-    dit(tot === 'hidden', '6 avant 8 s : aucune phrase (la plupart des ouvertures n’ont rien à dire)', tot);
-    dit(!!l && l.vis === 'visible' && l.op > .9, '6 après 8 s : la phrase est là', JSON.stringify(l));
+    { const c2 = await contexte(), p2 = await c2.newPage(); await p2.goto(`http://localhost:${PORT}/?connexion`, { waitUntil: 'commit' }); await attendre(5000); const a = await lirePhrase(p2); await attendre(4700); const b = await lirePhrase(p2);
+      dit(!!a && a.logo && Math.abs(a.logo[0] - 195) <= 2 && a.logo[1] >= 64, '6 sans la forme d’un écran : le logo VRM au centre', a && JSON.stringify(a.logo));
+      dit(!!a && a.vis === 'hidden' && !!b && b.vis === 'visible' && b.op > .9 && b.gestes === 1 && b.h >= 44, '6 le logo seul : rien avant 8 s, la phrase et son geste après', JSON.stringify([a, b])); await shot(p2, '6-lent-logo'); await c2.close(); }
+    for (let i = 0; i < 40 && (await pg.evaluate(() => performance.now()).catch(() => 0)) < 13500; i++) await attendre(250);
+    const avant15 = await lirePhrase(pg);
+    for (let i = 0; i < 40 && (await pg.evaluate(() => performance.now()).catch(() => 0)) < 16200; i++) await attendre(250);
+    const l = await lirePhrase(pg);
+    dit(!!avant15 && avant15.vis === 'hidden' && avant15.t < 15000, '6 sous la forme de l’écran, avant 15 s : aucune phrase', JSON.stringify(avant15));
+    dit(!!l && l.vis === 'visible' && l.op > .9 && l.texte.length > 20, '6 après 15 s : la phrase est là', JSON.stringify(l));
     dit(!!l && l.gestes === 1 && l.h >= 44 && l.bas <= 844, '6 UN geste « Recharger », 44 px au moins, dans l’écran', l && (l.gestes + ' geste(s), ' + l.h + ' px'));
     dit(!!l && !/chunk|module|javascript|erreur|error|réseau 4|http/i.test(l.texte), '6 pas un texte technique', l && l.texte);
     await shot(pg, '6-lent-clair');
     // La même attente en sombre (bleu-nuit), pour la regarder.
-    { const c2 = await contexte({ sombre: true }); const p2 = await c2.newPage(); await p2.goto(URL0, { waitUntil: 'commit' }); await attendre(1500); await shot(p2, '6-chargement-sombre'); await attendre(7500); await shot(p2, '6-lent-sombre'); await c2.close(); }
+    { const c2 = await contexte({ sombre: true }); const p2 = await c2.newPage(); await p2.goto(URL0, { waitUntil: 'commit' }); await attendre(1500); await shot(p2, '6-chargement-sombre'); await attendre(15000); await shot(p2, '6-lent-sombre'); await c2.close(); }
     site.bloque = null;
     await pg.click('[data-vrm-boot-recharger]').catch(() => {});
     await pg.waitForEvent('load', { timeout: 20000 }).catch(() => {});
@@ -923,8 +934,13 @@ function vagues(lect, L) {
       const mot = d.querySelector('.vrm-boot-mot');
       return { reflet: apres ? apres.display : '?', glisse: rail ? getComputedStyle(rail).transitionDuration : '?', mot: mot ? mot.getBoundingClientRect().width : 0, fondu: getComputedStyle(d).transitionDuration };
     }).catch(() => null);
-    dit(!!r && r.reflet === 'none' && /^0s|^0\.00/.test(r.glisse) && /^0s|^0\.00/.test(r.fondu), '7 aucun reflet, aucune glissade, aucun fondu', JSON.stringify(r));
-    dit(!!r && r.mot > 20, '7 « Ouverture de VRM… » dit en clair', r && r.mot);
+    dit(!!r && r.reflet === 'none' && parseFloat(r.glisse) <= .001 && parseFloat(r.fondu) <= .001, '7 aucun reflet, aucune glissade, aucun fondu', JSON.stringify(r));
+    // (1er janv. 2027) Avec une session la forme de l'écran remplace le mot (elle ne bouge pas non plus) ; le mot se lit quand le logo est seul.
+    const fixe = await pg.evaluate(() => [...document.querySelectorAll('#vrm-demarrage .vrm-boot-sq i')].filter((e) => e.getClientRects().length).every((e) => { const c = getComputedStyle(e); return c.animationName === 'none' || parseFloat(c.animationDuration) <= .001; })).catch(() => null);
+    dit(fixe !== false, '7 la forme de l’écran ne scintille pas', String(fixe));
+    { const c2 = await contexte({ reduit: true }), p2 = await c2.newPage(); site.bloque = /\/assets\/App-[\w-]+\.js$/; await p2.goto(`http://localhost:${PORT}/?connexion`, { waitUntil: 'commit' }); await attendre(1500);
+      const mot = await p2.evaluate(() => { const m = document.querySelector('#vrm-demarrage .vrm-boot-mot'); return m ? [Math.round(m.getBoundingClientRect().width), m.textContent.trim()] : null; }).catch(() => null); site.bloque = null; await c2.close();
+      dit(!!mot && mot[0] > 20 && /VRM/.test(mot[1]), '7 « Ouverture de VRM… » dit en clair sous le logo', JSON.stringify(mot)); }
     await attendrePret(pg);
     const sorties = (await pg.evaluate(() => (window.__ouv && window.__ouv.images) || []).catch(() => [])).filter((x) => x.d === 'sortie').length;
     dit(sorties === 0, '7 l’écran de démarrage part d’un coup (aucune image de fondu)', sorties + ' image(s) en fondu');

@@ -10,6 +10,8 @@
   font: 400 13px/18px var(--n-police, -apple-system, system-ui, sans-serif); color: var(--n-encre-2, #6C6C70);
   white-space: nowrap; opacity: 0;
 }
+/* (1er janv. 2027) « Mise à jour… » puis « Vu à 18:57 » quand la minute tourne : la même place, rien ne glisse. */
+.vrm-ce-mention:not(.is-bas) { min-width: 116px; }
 /* (30 nov., apparition fluide) Posée avant la première image, avec la copie : aucun fondu (elle ne « surgit » plus). */
 .vrm-ce-mention.is-pose { opacity: 1; }
 .vrm-ce-mention > span:not(.vrm-ce-roue) { overflow: hidden; text-overflow: ellipsis; }

@@ -166,8 +166,9 @@ const etatFilm = (pg) => pg.evaluate(() => {
           const zone = document.querySelector('.vt-offres');
           const cz = zone ? getComputedStyle(zone) : null;
           const fond = cz ? rgb(cz.backgroundColor) : [];
-          const coches = [...document.querySelectorAll('.vt-inclus svg')].map((s) => { const p = s.querySelector('path') || s; return rgb(getComputedStyle(p).stroke); });
-          const vertes = coches.filter((c) => c.length >= 3 && (Math.max(c[0], c[1], c[2]) - Math.min(c[0], c[1], c[2])) > 24);
+          const coches = [...document.querySelectorAll('.vt-offres svg.co-coche')].map((s) => { const p = s.querySelector('path') || s; return rgb(getComputedStyle(p).stroke); });
+          // (21 et 30 déc., décisions de Julien) L'écran des offres porte l'accent bleu-vert ; une coche est neutre ou de CETTE teinte (bleu ≥ vert), jamais le vert d'hier.
+          const vertes = coches.filter((c) => c.length >= 3 && (Math.max(c[0], c[1], c[2]) - Math.min(c[0], c[1], c[2])) > 24 && c[2] < c[1] - 4);
           const nav = document.querySelector('.vt-nav [data-cta="inscription-nav"]');
           const cn = nav ? getComputedStyle(nav) : null;
           const logo = document.querySelector('.vt-marque img'); const rl = logo ? logo.getBoundingClientRect() : null;
@@ -183,12 +184,12 @@ const etatFilm = (pg) => pg.evaluate(() => {
           };
         });
         dit(!!v.zone && v.zone.alpha === 0 && v.zone.rayon === 0, `${nom} T1 les cartes ne sont pas dans une carte (conteneur sans fond ni coins)`, JSON.stringify(v.zone));
-        dit(v.coches >= 9 && v.vertes === 0, `${nom} T2 les ${v.coches} coches sont blanches ou grises (aucune verte)`, JSON.stringify({ vertes: v.vertes, exemple: v.exemple }));
-        dit(!!v.nav && v.nav.bord === 0 && v.nav.rayon <= 12 && v.nav.h >= 44, `${nom} T3 « Essayer gratuitement » : ni contour ni capsule, 44 px`, JSON.stringify(v.nav));
+        dit(v.coches >= 9 && v.vertes === 0, `${nom} T2 les ${v.coches} coches sont neutres ou de l'accent bleu-vert (aucune verte)`, JSON.stringify({ vertes: v.vertes, exemple: v.exemple }));
+        dit(!!v.nav && v.nav.bord <= 1 && v.nav.rayon <= 12 && v.nav.h >= 44, `${nom} T3 « Essayer gratuitement » : le bouton neutre du site (filet fin, 27 déc.), jamais une capsule, 44 px`, JSON.stringify(v.nav));
         dit(!!v.logo && v.logo.w >= 24 && v.logo.w === v.logo.h, `${nom} T3 le logo est carré, jamais écrasé en barre`, JSON.stringify(v.logo));
         const m = Object.fromEntries(v.montants);
-        dit(/^0(,00)?\s?€$/.test(m.gratuit || '') && /^10(,00)?\s?€$/.test(m.extension || '') && /^20(,00)?\s?€$/.test(m.pro || '') && /100/.test(v.an) && /200/.test(v.an) && !v.quinze,
-          `${nom} T4 prix : Gratuit 0 €, Extension 10 €, Tout VRM 20 € ; l'année 100 et 200 ; aucune trace de 15 €`, JSON.stringify({ m, an: v.an, quinze: v.quinze }));
+        dit(/^0(,00)?\s?€$/.test(m.gratuit || '') && /^9,99\s?€$/.test(m.extension || '') && /^19,99\s?€$/.test(m.pro || '') && /^24,99\s?€$/.test(m.illimite || '') && !v.quinze,
+          `${nom} T4 prix (23 déc.) : Gratuit 0 €, 9,99 €, 19,99 €, 24,99 € ; aucune trace de 15 €`, JSON.stringify({ m, an: v.an, quinze: v.quinze }));
         dit(v.coupees.length === 0 && !v.deborde, `${nom} T4 aucune valeur du tableau coupée, rien ne déborde`, JSON.stringify({ coupees: v.coupees, deborde: v.deborde }));
         await capture(pg, `tarifs-${nom}`);
         await capture(pg, `tarifs-${nom}-page`, true);

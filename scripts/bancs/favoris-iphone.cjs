@@ -11,7 +11,7 @@
 //   I5 « Choisir » : 15 au plus, la barre dit le nombre ; annuler rend tout ;
 //   I6 un favori arrive : en tête, avec la lumière « Nouveau » ; liste défilée ⇒ la rangée regardée ne bouge pas (≤ 1 px) ;
 //   I7 rouvrir l'app : la liste gardée est là AVANT toute réponse du serveur ; lecture en panne ⇒ elle reste, avec l'heure de la lecture ;
-//   I9 les nombres des filtres se somment ; I10 eBay : le compte au choix, le NOMBRE d'observateurs lu, jamais un nom ;
+//   I9 les nombres des filtres se somment ; I10 aucun compte eBay au choix sous Vinted ; les observateurs lus sont dans l'onglet eBay ;
 //   I8 filtres et recherche ; vide ⇒ une phrase ; aucune erreur de page.
 //    BANC_DIST=… BANC_CAPTURE=/tmp/x [FORMES=sombre,clair,mutation] node scripts/bancs/favoris-iphone.cjs [--mutation]
 //  --mutation : la même page, une règle cassée dans la page servie (CSS ou DOM) ⇒ SON contrôle rougit.
@@ -51,7 +51,7 @@ const MUTATIONS = {
 async function jouer(W, mut) {
   const seul = mut || '', veut = (...c) => !seul || c.includes(seul);
   const contexte = async (o) => { const c = await W.contexte({ sombre: !CLAIR, ...o }); if (mut) { const m = MUTATIONS[mut]; if (m.js) await c.addInitScript(m.js); if (m.css) await c.addInitScript((css) => { const f = () => { const s = document.createElement('style'); s.textContent = css; document.documentElement.appendChild(s); }; if (document.documentElement) f(); else document.addEventListener('readystatechange', f, { once: true }); }, m.css); } return c; };
-  const pret = (pg) => W.attendreQue(pg, () => { const r = document.querySelector('[data-vmf]'); return r && r.getAttribute('data-vmf-lecture') === 'non' && document.querySelector('[data-vfi-rangee], .vfi-vide') ? true : null; }, null, DEV ? 170000 : 60000);
+  const pret = (pg) => W.attendreQue(pg, () => { const r = document.querySelector('[data-vmf]'); return r && r.getAttribute('data-vmf-lecture') === 'non' && !r.closest('.vrm-attente-cache, [data-copie-ecran]') && r.querySelector('[data-vfi-rangee], .vfi-vide') ? true : null; }, null, DEV ? 170000 : 60000);
   const lire = (pg) => pg.evaluate(LIRE).catch(() => null);
   if (veut('I1', 'I2', 'I3', 'I4', 'I5', 'I8', 'I9')) {
     W.poser({}); const ctx = await contexte({}); const pg = await W.ouvrir(ctx); await pret(pg);
@@ -95,9 +95,12 @@ async function jouer(W, mut) {
       const max = Math.min(15, v.filtres.aecrire); dit(Number(s.n) === max && s.c === max, 'I5', `« Tout choisir » : une fois chaque personne, 15 au plus (${max})`, s);
       await clic(pg, '[data-vfi-choisir="oui"]'); await attendre(400); dit(!(await lire(pg)).barre && !(await pg.$('[data-vfi-rangee] input')), 'I5', '« Annuler » rend la liste', '');
       await clic(pg, '[data-vfi] [data-cc-bouton]'); await attendre(900); await photo(pg, 'comptes');
-      dit(await pg.evaluate(() => !!document.querySelector('[data-cc-groupe="vinted"]') && !!document.querySelector('[data-cc-groupe="ebay"] [data-cc-choix]')), 'I10', 'le choix du compte : Vinted et eBay', ''); await clic(pg, '[data-cc-groupe="ebay"] [data-cc-choix] .n-rangee-corps'); await attendre(1200); await photo(pg, 'ebay');
-      const eb = await pg.evaluate(() => { const e = document.querySelector('[data-vfi-ebay]'); return e ? { n: e.getAttribute('data-vfi-ebay'), l: [...e.querySelectorAll('[data-vfi-ebay-n]')].map((x) => x.getAttribute('data-vfi-ebay-n')).join(), t: e.innerText, etat: !!document.querySelector('[data-vfi-etat]') } : null; });
-      dit(eb && eb.n === '19' && eb.l === '12,7' && /19/.test(eb.t) && !eb.etat, 'I10', 'eBay : les nombres lus (19, dont 12 et 7), l\'annonce sans nombre pas comptée 0, jamais un nom', eb);
+      // (1er janv. 2027, Julien : « sur Vinted, j'ai la possibilité de sélectionner un compte eBay, c'est pas normal ») Favoris est un onglet de Vinted :
+      // plus de compte eBay ici. Ses observateurs se lisent dans l'onglet eBay (total et annonce par annonce).
+      const cc = await pg.evaluate(() => ({ v: document.querySelectorAll('[data-vfi] [data-cc-choix], [data-cc-groupe="vinted"] [data-cc-choix], [data-cc-choix]').length, e: !!document.querySelector('[data-cc-groupe="ebay"]') || [...document.querySelectorAll('[data-cc-choix]')].some((x) => /ebay/i.test(x.innerText)) }));
+      dit(cc.v >= 2 && !cc.e, 'I10', 'le choix du compte : Vinted seulement', cc); await pg.keyboard.press('Escape'); await attendre(700);
+      const pe = await W.ouvrir(ctx, '/?tab=plat_ebay&section=annonces'); const vus = await W.attendreQue(pe, () => { const t = [...document.querySelectorAll('.ro-eba-obs, .ebv-sous, [data-ebay-etat]')].map((x) => x.textContent).join(' | '); return /\b12\b/.test(t) && /\b7\b/.test(t) ? t.slice(0, 300) : null; }, null, 30000); await photo(pe, 'ebay');
+      dit(!!vus, 'I10', 'eBay : les observateurs lus (12 et 7) se lisent dans SON onglet, annonce par annonce', await pe.evaluate(() => document.body.innerText.slice(0, 400)).catch(() => '')); await pe.close();
       dit(!W.erreurs.length, 'I8', 'aucune erreur de page', W.erreurs.slice(0, 2));
     }
     await ctx.close();
@@ -115,6 +118,14 @@ async function jouer(W, mut) {
     dit(r.off.length >= 2 && r.off.every(Boolean) && r.dit && !r.q && !W.commandes().length, 'I2', 'extension pas connectée : gestes éteints, la raison dite, rien n\'est parti', r); await ctx.close();
   }
   if (!seul) { W.poser({ vide: true, offres: false }); const ctx = await contexte({}); const pg = await W.ouvrir(ctx); await pret(pg); await attendre(1200); await photo(pg, 'vide'); const t = await pg.evaluate(() => { const e = document.querySelector('.vfi-vide'); return e ? e.innerText.trim() : ''; }); dit(t && !/\b0\b/.test(t), 'I8', 'vide : une phrase, aucun zéro', t); await ctx.close(); }
+  // I11 (1er janv. 2027) le compte ouvert n'a aucun favori, un autre compte est essayé (réponse retenue 2,5 s) : gris, puis UN état. Jamais
+  // « aucun favori », puis gris, puis autre chose.
+  if (veut('I11')) for (const cas of ['rien nulle part', 'un autre compte en a']) {
+    W.poser({ vide: true, offres: false, autreLent: 2500, ...(cas === 'un autre compte en a' ? { autreListe: W.desFavoris(12) } : {}) });
+    const ctx = await contexte({}); await ctx.addInitScript(() => { const L = window.__etats = []; setInterval(() => { const vu = (q) => [...document.querySelectorAll(q)].some((e) => e.getClientRects().length && !e.closest('[data-copie-ecran], #vrm-apercu, #vrm-demarrage')); const e = vu('[data-vfi-rangee]') ? 'liste' : vu('.vfi-vide') ? 'vide' : vu('[data-vfi-squelette]') ? 'gris' : ''; if (e && L[L.length - 1] !== e) L.push(e); }, 16); });
+    const pg = await W.ouvrir(ctx); const fin = cas === 'rien nulle part' ? 'vide' : 'liste'; await W.attendreQue(pg, (f) => (window.__etats || []).includes(f) ? true : null, fin, 30000); await attendre(4500);
+    const L = await pg.evaluate(() => window.__etats); dit(L.join(' > ') === 'gris > ' + fin, 'I11', `${cas} : une seule transition (gris > ${fin})`, L); await ctx.close();
+  }
   if (veut('I6')) {
     W.poser({ offres: false }); const ctx = await contexte({}); const pg = await W.ouvrir(ctx); await pret(pg); await attendre(3500);
     const relire = () => pg.evaluate(() => window.dispatchEvent(new CustomEvent('vrm:exclus-change')));

@@ -2,11 +2,10 @@
 // ═══════════════════════════════════════════════════════════════════════════
 // AUDIT « AJOUTER UN COMPTE » (2 déc., lot ajout-compte) — l'identité, jamais la ressemblance ; rien écrit sur un « pas su »
 // ═══════════════════════════════════════════════════════════════════════════
-// Julien : « Je veux que les comptes soient ajoutés à VRM même s'ils ne sont pas connectés à Vinted. » Cet audit
-// EXÉCUTE la vraie règle src/comptesAjoutes.js et la vraie écriture src/ligneCas.js, et vérifie :
-//   A. l'identité tirée du lien : `vinted.fr/member/123456-pseudo` ⇒ 123456 (tous les pays, avec ou sans https, /fr/) ;
-//      un pseudo seul, un nombre tapé seul, un lien Leboncoin/eBay/Vestiaire ⇒ « à confirmer », sans identifiant ;
-//      un lien d'un autre site ⇒ refusé ; un texte qui ressemble à un mot de passe ou à un e-mail ⇒ refusé, pas gardé ;
+// (1er janv. 2027, Julien : « arrête de mettre la possibilité d'ajouter des comptes juste avec un lien ») Cet audit EXÉCUTE la
+// vraie règle src/comptesAjoutes.js et la vraie écriture src/ligneCas.js, et vérifie :
+//   A. PLUS AUCUN ajout par lien ou par pseudo (ni champ, ni lecture, ni texte, dans tout src/) ; un parcours clair à la place
+//      (Vinted ouvert avec l'extension, eBay officiel, sites fermés pas proposés) ; les comptes déjà ajoutés ainsi RESTENT ;
 //   B. jamais relié par ressemblance : 50 comptes vus au même pseudo, un ajout « à confirmer » au même pseudo ⇒ AUCUN
 //      n'est relié, l'ajout reste « Pas encore connecté » ; seul SON toucher (`confirmerCompte`) pose l'identifiant ;
 //   C. compté UNE fois : un ajout dont l'identifiant est vu par l'extension est UNE rangée (« Connecté »), les compteurs
@@ -35,11 +34,10 @@ const { pathToFileURL } = require('url');
 const MUTATIONS = {
   'pseudo-relie': ['src/comptesAjoutes.js', '    const k = cleAjout(x);\n    if (index.has(k)) continue;',
     "    const k = cleAjout(x);\n    if (index.has(k)) continue;\n    const sosie = out.find((r) => !r.ajoute && r.site === x.site && x.pseudo && String(r.nom).toLowerCase() === String(x.pseudo).toLowerCase()); if (sosie) { sosie.ajoute = true; continue; }"],
-  'nombre-identite': ['src/comptesAjoutes.js', "return { ok: true, site, id: null, pseudo: s, lien: null, aConfirmer: true };\n}", "return { ok: true, site, id: /^\\d+$/.test(s) ? s : null, pseudo: s, lien: null, aConfirmer: !/^\\d+$/.test(s) };\n}"],
   'compte-deux-fois': ['src/comptesAjoutes.js', 'if (deja) {', 'if (false) {'],
   'passu-attente': ['src/comptesAjoutes.js', "const statut = Array.isArray(liste) ? 'attente' : 'averifier';", "const statut = 'attente';"],
-  'secret-garde': ['src/comptesAjoutes.js', "if (motDePasseProbable(s)) return { ok: false, raison: 'secret' };", ''],
-  'autre-domaine': ['src/comptesAjoutes.js', "const bon = site === 'vinted' ? RE_VINTED.test(hote) : DOMAINES[site].test(hote);", 'const bon = true;'],
+  'lien-revenu': ['src/aDistance/AjoutCompte.jsx', "          <AnimConnecter site={site}/>\n          <Groupe>", "          <AnimConnecter site={site}/>\n          <Champ libelle={tr('aj.ext.titre')}/>\n          <Groupe>"],
+  'site-ferme': ['src/aDistance/AjoutCompte.jsx', 'parmiProposes(SITES_AJOUT)', 'SITES_AJOUT'],
   'achats-hors-offre': ['src/comptesAjoutes.js', "return role(r.id) === 'vente' && ", 'return '],
   'confirmer-deux': ['src/comptesAjoutes.js', 'if (l.some((x) => x.site === site && x.id === sid)) return undefined;', ''],
   'lecture-ko-ecrit': ['src/ligneCas.js', '    if (!r.ok) return null;\n    const j = await r.json();\n    if (!Array.isArray(j)) return null;\n    return { existe: !!j[0]', '    if (!r.ok) return { existe: false, data: null };\n    const j = await r.json();\n    if (!Array.isArray(j)) return null;\n    return { existe: !!j[0]'],
@@ -96,47 +94,49 @@ const sansCommentaires = (s) => String(s || '').replace(/\/\*[\s\S]*?\*\//g, '')
     if (srcPlan) { fs.mkdirSync(path.join(dir, 'api'), { recursive: true }); for (const f of fs.readdirSync(path.join(arbre, 'api/_lib'))) if (f.endsWith('.js')) fs.copyFileSync(path.join(arbre, 'api/_lib', f), path.join(dir, 'api', f)); fs.writeFileSync(path.join(dir, 'api', 'package.json'), '{"type":"module"}'); PR = await import(pathToFileURL(path.join(dir, 'api', 'plan-regle.js')).href).catch(() => null); }
   } finally { /* le dossier est retiré à la fin */ }
 
-  // ── A. L'identité tirée du lien ──
+  // ── A. Plus aucun ajout par lien ni par pseudo (1er janv. 2027, Julien : « arrête de mettre la possibilité d'ajouter des comptes juste avec un lien ») ──
+  {
+    dit(!/lireSaisieCompte|urlDe\(|RE_VINTED/.test(sansCommentaires(srcRegle || '')) && (!R || R.lireSaisieCompte === undefined), 'A la règle ne lit plus aucun lien ni pseudo collé');
+    const f = sansCommentaires(lire('src/aDistance/AjoutCompte.jsx') || '');
+    const e = sansCommentaires(lire('src/aDistance/EcranADistance.jsx') || '');
+    dit(!/<Champ\b|<input\b|<textarea\b|AnimLienProfil|data-aj-champ|data-aj-valider/.test(f), 'A la feuille « Ajouter un compte » n’a AUCUN champ (ni lien, ni pseudo, ni mot de passe)');
+    dit(!/ajouterCompteIci|onAjouter=/.test(e), 'A l’écran ne range plus un compte tapé à la main');
+    dit(/parmiProposes\(SITES_AJOUT\)/.test(f), 'A seuls les sites OUVERTS sont proposés (ni Leboncoin ni Vestiaire tant qu’ils « arrivent bientôt »)');
+    dit(/URLS\[site\]/.test(f) && /data-aj-ouvrir/.test(f) && /data-aj-extension/.test(f) && /onExtension=/.test(e), 'A Vinted : ouvrir le site avec l’extension, ou la brancher — jamais un cul-de-sac');
+    dit(/onEbay=[^]{0,140}LIEN_RELIER_EBAY/.test(e), 'A eBay : la connexion officielle');
+    dit(/'passu'/.test(f) && /appelsFinis/.test(f), 'A extension qui n’a pas encore répondu ⇒ « Pas encore su », jamais « absente »');
+    const restes = [];
+    for (const l of ['fr', 'en', 'es', 'it', 'de']) { const t = lire(`src/i18n/langues/${l}/brancher.js`) || ''; for (const k of ['aj.lien.', 'aj.err.', 'aj.anim.copier', 'aj.trouve']) if (t.includes('"' + k)) restes.push(l + ':' + k); }
+    dit(!restes.length, 'A plus aucun texte « lien du profil ou pseudo » dans les cinq langues', restes.join(' '));
+    // Partout ailleurs dans src/ : aucun autre écran n'importe l'ancienne lecture.
+    const tous = []; const parcours = (d) => { for (const x of fs.readdirSync(path.join(arbre, d), { withFileTypes: true })) { const q = d + '/' + x.name; if (x.isDirectory()) parcours(q); else if (/\.jsx?$/.test(x.name)) tous.push(q); } }; parcours('src');
+    const qui = tous.filter((q) => /\blireSaisieCompte\b|aj\.lien\.libelle/.test(fs.readFileSync(path.join(arbre, q), 'utf8')));
+    dit(tous.length > 300 && !qui.length, `A aucun des ${tous.length} fichiers de src/ ne propose l’ajout par lien`, qui.join(' '));
+  }
+  // Les comptes DÉJÀ ajoutés par un lien ou un pseudo restent : même ligne, mêmes règles. Les entrées telles qu'elles ont été rangées.
+  const S = (site, id, pseudo) => ({ ok: true, site, id, pseudo, lien: id ? `https://www.vinted.fr/member/${id}` : null });
   if (R) {
-    const L = R.lireSaisieCompte;
-    const cas = [
-      ['https://www.vinted.fr/member/123456-boutique_a', '123456', 'boutique_a'],
-      ['vinted.fr/member/123456-boutique_a', '123456', 'boutique_a'],
-      ['https://www.vinted.co.uk/member/987654321-sneaker.box?referrer=share', '987654321', 'sneaker.box'],
-      ['https://www.vinted.be/fr/member/42', '42', null],
-      ['www.vinted.de/member/77-x', '77', 'x'],
-    ];
-    for (const [t, id, pseudo] of cas) { const r = L('vinted', t); dit(r.ok && r.id === id && r.pseudo === pseudo && r.aConfirmer === false, `A lien « ${t} » ⇒ identifiant ${id}`, JSON.stringify(r)); }
-    const p = L('vinted', 'boutique_a');
-    dit(p.ok && p.id === null && p.aConfirmer === true && p.pseudo === 'boutique_a', 'A un pseudo seul ⇒ « à confirmer », sans identifiant (jamais le pseudo comme identité)', JSON.stringify(p));
-    const n = L('vinted', '123456');
-    dit(n.ok && n.id === null && n.aConfirmer === true, 'A un nombre tapé seul n’est PAS une identité (un pseudo peut être fait de chiffres) ⇒ « à confirmer »', JSON.stringify(n));
-    for (const [site, t] of [['leboncoin', 'https://www.leboncoin.fr/profil/5a1b2c3d-4e5f'], ['ebay', 'https://www.ebay.fr/usr/sneakers_julien'], ['vestiaire', 'https://www.vestiairecollective.com/profile/12345678/']]) {
-      const r = L(site, t); dit(r.ok && r.id === null && r.aConfirmer === true, `A ${site} : un lien de profil ⇒ « à confirmer » (aucune identité supposée)`, JSON.stringify(r));
-    }
-    dit(L('vinted', 'https://www.leboncoin.fr/profil/abc').raison === 'autre-site', 'A un lien Leboncoin collé sous Vinted ⇒ « lien d’un autre site »', JSON.stringify(L('vinted', 'https://www.leboncoin.fr/profil/abc')));
-    dit(L('vinted', 'https://vinted.fr.arnaque.example/member/123').ok === false, 'A un domaine qui imite Vinted n’est pas Vinted', JSON.stringify(L('vinted', 'https://vinted.fr.arnaque.example/member/123')));
-    for (const t of ['moi@exemple.fr', 'boutique_a:MonMotDePasse1', 'mot de passe : abc', 'password123']) dit(L('vinted', t).ok === false && L('vinted', t).raison === 'secret', `A « ${t} » ⇒ refusé comme secret, jamais gardé`, JSON.stringify(L('vinted', t)));
-    dit(L('vinted', '').raison === 'vide' && L('vinted', 'deux mots').ok === false, 'A vide ⇒ rien ; un texte avec espaces ⇒ illisible');
+    const l = R.comptesDeLigne({ v: 1, rev: 3, comptes: [{ site: 'vinted', id: '55', pseudo: 'x', lien: 'https://www.vinted.fr/member/55-x', at: 1 }, { site: 'leboncoin', id: null, pseudo: 'atelier', lien: 'https://www.leboncoin.fr/profil/atelier', at: 2 }, { site: 'vinted', id: null, pseudo: 'tape', lien: null, at: 3 }] });
+    dit(l.length === 3 && R.listeComptes({ vus: { vinted: [], leboncoin: [] }, ajoutes: l }).length === 3, 'A les comptes déjà ajoutés par lien ou pseudo sont toujours lus et montrés (aucun perdu)', JSON.stringify(l));
   }
 
   // ── B. Jamais relié par ressemblance ──
   if (R) {
     const vus = Array.from({ length: 50 }, (_, i) => ({ id: String(41000000 + i), nom: 'boutique', etat: 'branche' }));
-    const ajout = R.ajouterCompte(null, R.lireSaisieCompte('vinted', 'boutique'), 1000);
+    const ajout = R.ajouterCompte(null, S('vinted', null, 'boutique'), 1000);
     const l = R.listeComptes({ vus: { vinted: vus, leboncoin: [], vestiaire: [], ebay: [] }, ajoutes: R.comptesDeLigne(ajout) });
     const a = l.find((r) => r.ajoute);
     dit(l.length === 51 && a && a.statut === 'attente' && a.aConfirmer && l.filter((r) => r.ajoute).length === 1 && a.id === null,
       'B 50 comptes vus au MÊME pseudo, un ajout « à confirmer » au même pseudo ⇒ aucun relié, l’ajout reste « Pas encore connecté »', JSON.stringify(l.slice(-2)));
-    const exact = R.listeComptes({ vus: { vinted: [{ id: '7', nom: 'boutique_a', etat: 'branche' }] }, ajoutes: R.comptesDeLigne(R.ajouterCompte(null, R.lireSaisieCompte('vinted', 'boutique_a'), 1)) });
+    const exact = R.listeComptes({ vus: { vinted: [{ id: '7', nom: 'boutique_a', etat: 'branche' }] }, ajoutes: R.comptesDeLigne(R.ajouterCompte(null, S('vinted', null, 'boutique_a'), 1)) });
     dit(exact.length === 2 && exact.find((r) => r.ajoute).statut === 'attente', 'B même un pseudo identique au caractère près ne relie rien tout seul', JSON.stringify(exact));
     const prop = R.propositions(exact.find((r) => r.ajoute), exact);
     dit(prop.length === 1 && prop[0].id === '7', 'B le compte vu est PROPOSÉ (« C’est lequel ? »), c’est son toucher qui relie', JSON.stringify(prop));
-    const data = R.ajouterCompte(null, R.lireSaisieCompte('vinted', 'boutique_a'), 1);
+    const data = R.ajouterCompte(null, S('vinted', null, 'boutique_a'), 1);
     const conf = R.confirmerCompte(data, 'vinted:p:boutique_a', 'vinted', '7');
     const apres = R.listeComptes({ vus: { vinted: [{ id: '7', nom: 'boutique_a', etat: 'branche' }] }, ajoutes: R.comptesDeLigne(conf) });
     dit(!!conf && apres.length === 1 && apres[0].statut === 'connecte' && apres[0].ajoute, 'B après SON toucher (« C’est lui ») : une seule rangée, « Connecté »', JSON.stringify(apres));
-    const deux = R.ajouterCompte(R.ajouterCompte(null, R.lireSaisieCompte('vinted', 'a1'), 1), R.lireSaisieCompte('vinted', 'a2'), 2);
+    const deux = R.ajouterCompte(R.ajouterCompte(null, S('vinted', null, 'a1'), 1), S('vinted', null, 'a2'), 2);
     const c1 = R.confirmerCompte(deux, 'vinted:p:a1', 'vinted', '7');
     dit(c1 && R.confirmerCompte(c1, 'vinted:p:a2', 'vinted', '7') === undefined, 'B un identifiant ne se pose que sur UNE entrée (deux ajouts ne désignent jamais le même compte)');
     dit(R.confirmerCompte(data, 'vinted:p:boutique_a', 'leboncoin', '7') === undefined, 'B « C’est lui » refusé si le site diffère');
@@ -144,17 +144,17 @@ const sansCommentaires = (s) => String(s || '').replace(/\/\*[\s\S]*?\*\//g, '')
 
   // ── C. Compté une fois ──
   if (R) {
-    let d = R.ajouterCompte(null, R.lireSaisieCompte('vinted', 'https://www.vinted.fr/member/41000001-boutique_a'), 1);
-    d = R.ajouterCompte(d, R.lireSaisieCompte('vinted', 'https://www.vinted.fr/member/55-nouveau'), 2);
-    d = R.ajouterCompte(d, R.lireSaisieCompte('leboncoin', 'atelier_lbc'), 3);
+    let d = R.ajouterCompte(null, S('vinted', '41000001', 'boutique_a'), 1);
+    d = R.ajouterCompte(d, S('vinted', '55', 'nouveau'), 2);
+    d = R.ajouterCompte(d, S('leboncoin', null, 'atelier_lbc'), 3);
     const vus = { vinted: [{ id: '41000001', nom: 'boutique_a', etat: 'branche' }, { id: '41000002', nom: 'atelier_b', etat: 'aouvrir' }], leboncoin: [], vestiaire: [], ebay: [] };
     const l = R.listeComptes({ vus, ajoutes: R.comptesDeLigne(d) });
     const n = R.compteurs(l);
     dit(l.length === 4 && l.filter((r) => r.id === '41000001').length === 1 && l.find((r) => r.id === '41000001').statut === 'connecte' && l.find((r) => r.id === '41000001').ajoute,
       'C un ajout dont l’identifiant est vu ⇒ UNE rangée « Connecté » (jamais deux)', JSON.stringify(l.map((r) => [r.cle, r.statut])));
     dit(n.tous === 4 && n.connecte === 2 && n.attente === 2 && n.averifier === 0 && n.connecte + n.attente + n.averifier === n.tous, 'C les compteurs des onglets : Tous = Connectés + Pas encore + À vérifier', JSON.stringify(n));
-    dit(R.ajouterCompte(d, R.lireSaisieCompte('vinted', 'vinted.fr/member/55'), 9) === undefined, 'C le même compte ajouté par une autre forme du lien n’ajoute rien');
-    dit(R.ajouterCompte(d, R.lireSaisieCompte('leboncoin', 'Atelier_LBC'), 9) === undefined, 'C le même pseudo ajouté deux fois (casse) n’ajoute rien');
+    dit(R.ajouterCompte(d, S('vinted', '55', null), 9) === undefined, 'C le même compte ajouté par une autre forme du lien n’ajoute rien');
+    dit(R.ajouterCompte(d, S('leboncoin', null, 'Atelier_LBC'), 9) === undefined, 'C le même pseudo ajouté deux fois (casse) n’ajoute rien');
     const masque = R.listeComptes({ vus, ajoutes: R.comptesDeLigne(d), masques: new Set(['vinted:41000001']) });
     dit(!masque.some((r) => r.id === '41000001'), 'C un compte retiré de ses totaux n’est ni montré ni compté, même ajouté', JSON.stringify(masque.map((r) => r.cle)));
     const r = R.retirerCompte(d, 'vinted:id:55');
@@ -165,7 +165,7 @@ const sansCommentaires = (s) => String(s || '').replace(/\/\*[\s\S]*?\*\//g, '')
 
   // ── D. Pas su ≠ pas connecté ──
   if (R) {
-    const d = R.ajouterCompte(null, R.lireSaisieCompte('vinted', 'https://www.vinted.fr/member/55-nouveau'), 1);
+    const d = R.ajouterCompte(null, S('vinted', '55', 'nouveau'), 1);
     const l1 = R.listeComptes({ vus: { vinted: null }, ajoutes: R.comptesDeLigne(d) });
     const l2 = R.listeComptes({ vus: { vinted: undefined }, ajoutes: R.comptesDeLigne(d) });
     const l3 = R.listeComptes({ vus: { vinted: [] }, ajoutes: R.comptesDeLigne(d) });
@@ -202,7 +202,7 @@ const sansCommentaires = (s) => String(s || '').replace(/\/\*[\s\S]*?\*\//g, '')
         return { ok: true, status: 201, json: async () => [{ id: 'x' }] };
       };
       const ctx = { url: 'https://base.exemple', entetes: () => ({}), avecOwner: (r) => ({ ...r, owner: 'u-moi', updated_at: 't' }), owner: 'u-moi', cloisonne: true, fetcher };
-      const r = await C.modifierLigne(R.LIGNE_COMPTES_AJOUTES, (d) => R.ajouterCompte(d, R.lireSaisieCompte('vinted', 'vinted.fr/member/55-x'), 1), ctx);
+      const r = await C.modifierLigne(R.LIGNE_COMPTES_AJOUTES, (d) => R.ajouterCompte(d, S('vinted', '55', 'x'), 1), ctx);
       return { r, appels };
     };
     for (const k of ['500', 'jette']) {
@@ -239,21 +239,20 @@ const sansCommentaires = (s) => String(s || '').replace(/\/\*[\s\S]*?\*\//g, '')
   // les animations : transform et opacity seulement, la coche < 1,2 s, mouvement réduit
   const blocs = [...css.matchAll(/@keyframes\s+(nAj\w+)\s*\{([^]*?\})\s*\}/g)];
   const props = new Set(); for (const b of blocs) for (const m of b[2].matchAll(/([a-z-]+)\s*:/g)) props.add(m[1]);
-  dit(blocs.length >= 15 && [...props].every((p) => p === 'transform' || p === 'opacity'), `G ${blocs.length} animations « nAj* » : transform et opacity seulement`, [...props].join(', '));
+  dit(blocs.length >= 13 && [...props].every((p) => p === 'transform' || p === 'opacity'), `G ${blocs.length} animations « nAj* » : transform et opacity seulement`, [...props].join(', '));
   const t = (re) => { const m = css.match(re); return m ? Number(m[1]) + Number(m[2] || 0) : Infinity; };
   const fin1 = t(/\.n-aj-coche-long \{ animation: nAjLong (\d+)ms (\d+)ms/);
   const fin2 = t(/nAjEtiq (\d+)ms (\d+)ms/);
   dit(fin1 < 1200 && fin2 < 1200, `G la coche se dessine en ${fin1} ms, « Connecté » posé à ${fin2} ms (< 1,2 s)`);
   dit(/@media \(prefers-reduced-motion: reduce\)\s*\{[^]*?\.n-aj-anim-joue \{ display: none; \}[^]*?\.n-aj-anim-fixes \{ display: grid; \}/.test(css) && /reduit\(\)/.test(forme), 'G mouvement réduit : l’animation est remplacée par les trois étapes en images fixes ; le glissement aussi est coupé');
-  dit(/AnimLienProfil/.test(forme) && /AnimConnecter/.test(forme) && /data-aj-fixe/.test(forme), 'G les deux animations explicatives (où copier le lien · comment le connecter) et leurs images fixes');
+  dit(/AnimConnecter/.test(forme) && /data-aj-fixe/.test(forme), 'G l’animation « comment le connecter » et ses images fixes');
   // les textes dans les cinq langues
   const cles = [...new Set([...(ecran + forme).matchAll(/tr\('(aj\.[\w.-]+)'/g)].map((m) => m[1]).filter((k) => !k.endsWith('.')))];
-  cles.push(...['connecte', 'attente', 'aconfirmer', 'averifier', 'horsoffre'].map((k) => 'aj.e.' + k), ...['autre-site', 'illisible', 'secret'].map((k) => 'aj.err.' + k), ...['profil', 'partager', 'copier'].map((k) => 'aj.anim.' + k), ...['ouvrir', 'extension', 'connecte'].map((k) => 'aj.co.' + k), ...['tous', 'connecte', 'attente', 'averifier'].map((k) => 'aj.seg.' + k));
+  cles.push(...['connecte', 'attente', 'aconfirmer', 'averifier', 'horsoffre'].map((k) => 'aj.e.' + k), ...['vinted', 'ebay'].map((k) => 'aj.par.' + k), ...['oui', 'non', 'passu', 'ordi'].map((k) => 'aj.ext.' + k), ...['ouvrir', 'extension', 'connecte'].map((k) => 'aj.co.' + k), ...['tous', 'connecte', 'attente', 'averifier'].map((k) => 'aj.seg.' + k));
   const manque = [];
   for (const l of ['fr', 'en', 'es', 'it', 'de']) { const s = lire(`src/i18n/langues/${l}/brancher.js`) || ''; for (const k of cles) if (!s.includes(`"${k}"`)) manque.push(l + ':' + k); }
   dit(cles.length > 30 && !manque.length, `G ${cles.length} textes, chacun dans les cinq langues`, manque.slice(0, 8).join(' '));
-  dit(/id: 'ajout-compte'/.test(lire('src/nouveautes.js') || ''), 'G « Quoi de neuf » annonce l’ajout de compte');
-  dit(/aucun champ de mot de passe|jamais/i.test(srcRegle || '') && /motDePasseProbable/.test(srcRegle || ''), 'G la règle dit et applique « aucun mot de passe, jamais »');
+  dit(/id: 'ajout-sans-lien'/.test(lire('src/nouveautes.js') || '') && !/id: 'ajout-compte'/.test(lire('src/nouveautes.js') || ''), 'G « Quoi de neuf » dit le nouvel ajout et n’annonce plus l’ajout par lien');
 
   try { fs.rmSync(dir, { recursive: true, force: true }); } catch (_) {}
   fin();

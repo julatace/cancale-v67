@@ -100,7 +100,7 @@ process.env.SUPABASE_URL = 'https://banc.supabase.co'; process.env.SUPABASE_SERV
     dit(X.etiquetteDe(o('EBAY')) === 'ebay' && X.etiquetteDe(o(null)) === null && X.etiquetteDe(o('AUTRE')) === null, 'E1 « étiquette d\'eBay » seulement quand eBay le dit ; rien de lu ou valeur inconnue ⇒ rien d\'affirmé');
     const c = X.colisEbay([o('EBAY')]);
     dit(c.aPoster.length === 1 && c.aPoster[0].etiquette === 'ebay', 'E2 le colis à poster le porte', JSON.stringify(c.aPoster[0] && c.aPoster[0].etiquette));
-    dit(/data-colis-ebay-etiquette=/.test(fs.readFileSync(path.join(RACINE, 'src/ecrans/Comptabilite.jsx'), 'utf8')), 'E3 la ligne du colis eBay le dit');
+    dit(/data-colis-ebay-etiquette=/.test(fs.readFileSync(path.join(RACINE, 'src/ebay/EnvoiHorsUE.jsx'), 'utf8')) && /<AvantDePosterEbay/.test(fs.readFileSync(path.join(RACINE, 'src/ecrans/Comptabilite.jsx'), 'utf8')), 'E3 la ligne du colis eBay le dit');
   });
 
   // getPayouts : 200 par page au plus, 20 par défaut, du plus récent au plus ancien SAUF `sort=payoutDate` (croissant) — comme le dit la documentation.

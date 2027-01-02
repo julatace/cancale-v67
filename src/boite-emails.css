@@ -645,7 +645,7 @@
   :root:root body .n-mail-boite[data-mail-v4] .n-mail-natures.n-mail-natures { padding: 0 6px 28px !important; display: flex !important; flex-wrap: nowrap !important; overflow-x: auto !important; scrollbar-width: none !important; margin: 0 !important; }
   :root:root body .n-mail-boite[data-mail-v4] .n-mail-nature-point { display: none !important; }
   :root:root body .n-mail-boite[data-mail-v4]:not([data-mail-v4-cherche]) .n-mail-outils { display: none !important; }
-  :root:root body .n-mail-boite[data-mail-v4][data-mail-v4-cherche] .n-mail-outils { margin: 0 6px 20px !important; }
+  :root:root body .n-mail-boite[data-mail-v4][data-mail-v4-cherche] .n-mail-outils { margin: 0 0 14px !important; }
   :root:root body .n-mail-boite[data-mail-v4][data-mail-v4-cherche] .n-mail-outils > :not(.n-mail-cherche) { display: none !important; }
   :root:root body .n-mail-boite[data-mail-v4] .n-mail-corps, :root:root body .n-mail-boite[data-mail-v4] .n-mail-liste-col, :root:root body .n-mail-boite[data-mail-v4] .n-mail-liste { margin: 0 !important; padding: 0 !important; background: none !important; border: 0 !important; box-shadow: none !important; }
   :root:root body .n-mail-boite[data-mail-v4] .n-mail-jour { margin: 0 0 28px !important; padding: 0 !important; background: none !important; }

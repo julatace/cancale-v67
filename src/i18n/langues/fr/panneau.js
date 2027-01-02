@@ -22,6 +22,7 @@ export default {
   "px.an.toutes": "Toutes",
   "px.auMoins": "au moins",
   "px.ve.premier": "Le premier part avant le {date}",
+  "px.ve.retard": "{n} en retard, à poster d’abord",
   "px.ve.sur": "Tes colis",
   "px.ve.surRoute": "Tes colis partis",
   "px.ve.unite": "à expédier",

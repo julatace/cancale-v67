@@ -5,7 +5,8 @@
 //   2. ce qui l'attend (les gestes gardés), une fois ;
 //   3. les gestes possibles, en tuiles, une fois pour tous (1er janv. : remontés, la liste des comptes les cachait) ;
 //   4. les comptes, une rangée chacun, le plus actif d'abord ; les comptes en sommeil repliés ; toucher = tout le détail d'avant ;
-//   5. ses navigateurs, les installations dépassées repliées ; ce que l'extension vient de faire (le robot, 5.670).
+//   5. ce que l'extension vient de faire (le robot, 5.670). (1er janv. 2027, v25-direct) Ses navigateurs (en ligne, hors ligne depuis quand,
+//      les comptes ouverts en photo) sont remontés juste sous la situation ; les installations dépassées restent repliées.
 // Chaque « possible » est le verdict de la porte rendu par la règle : cet écran ne juge rien.
 import React from 'react';
 import { tr, localeCourante } from '../i18n/index.js';
@@ -27,7 +28,7 @@ import { RangeeCompte, ListeComptes } from './RangeeCompte.jsx';
 import { AvatarCompte } from '../natif/CompteV4.jsx';
 import { cmpVersion } from '../extension/peutFaire.js';
 import { lazySur } from '../chargementSur.js';
-import { jourDecale as jourVoisin } from '../dateParis.js';
+import { quandVu, heureCourte } from './quand.js';
 
 // « Maintenant » (le robot, 5.670) : chargé seulement quand la feuille s'ouvre.
 const RobotMaintenant = lazySur(() => import('../robot/RobotMaintenant.jsx'));
@@ -37,18 +38,7 @@ const LIENS = { vinted: 'https://www.vinted.fr', leboncoin: 'https://www.lebonco
 const DIODE_SIT = { marche: 'vert', retard: 'ardoise', arret: 'ardoise', 'autre-vrm': 'ardoise', 'sans-vrm': 'ardoise', plusieurs: 'ardoise', perime: 'ardoise', muette: 'ardoise' };
 const A_JOUR_MS = 24 * 3600000;   // la règle « en ligne » : au-delà de 24 h, une lecture n'est plus à jour
 const aller = (q) => { try { window.dispatchEvent(new CustomEvent('vrm:aller', { detail: q })); } catch (_) {} };
-const heureCourte = (ms) => { try { return new Date(ms).toLocaleTimeString(localeCourante(), { hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Paris' }); } catch (_) { return ''; } };
-// « aujourd'hui à 12:57 » · « hier à 18:02 » · « le 16 déc. à 09:08 », jour et heure de PARIS (revue de l'accueil #31), quel que soit l'appareil.
-const jourParis = (t) => { try { return new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Paris', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date(t)); } catch (_) { return ''; } };
-export function quandVu(ms, maintenant) {
-  if (!(Number(ms) > 0)) return '';
-  const h = heureCourte(ms), jour = jourParis(ms), auj = jourParis(maintenant);
-  if (jour && jour === auj) return tr('voy.q.auj', { h });
-  if (jour && jour === jourVoisin(auj, -1)) return tr('voy.q.hier', { h });
-  if (jour && jour === jourVoisin(auj, 1)) return tr('voy.q.demain', { h });
-  let d = ''; try { d = new Date(ms).toLocaleDateString(localeCourante(), { day: 'numeric', month: 'short', timeZone: 'Europe/Paris' }); } catch (_) {}
-  return tr('voy.q.le', { d, h });
-}
+export { quandVu };
 const nomNav = (nom) => { const [a, b] = String(nom || '').split(' · '); return a && b ? `${a} (${b})` : a || ''; };
 
 // Ce que dit la relecture sans naviguer : la prochaine (tout va bien) ou la raison pour laquelle elle n'a pas lieu.
@@ -81,12 +71,18 @@ function Navigateurs({ sit, e, maintenant }) {
   const [tous, setTous] = React.useState(false);
   const { principaux, anciens } = rangerNavigateurs(sit.navigateurs);
   if (!principaux.length) return null;
-  const noms = new Map(e.comptes.map((c) => [c.site + ':' + c.id, c.nom]));
+  const noms = new Map(e.comptes.map((c) => [c.site + ':' + c.id, c]));
   const un = (x, ancien = false) => {
     const c = ancien ? [] : x.comptes.map((k) => noms.get(k)).filter(Boolean), vieille = !ancien && x.ver && sit.attendue && cmpVersion(x.ver, sit.attendue) < 0;
-    return <Rangee key={x.id} vignette={<span className="n-fv-nav" data-fv-vif={x.allume ? '1' : '0'} aria-hidden="true"><Ordinateur vif={x.allume}/></span>} titre={nomNav(x.nom) || tr('voy.nav.sansNom')} sousLignes={2}
-      sousTitre={[x.ver ? tr('voy.version', { v: x.ver }) + (vieille ? ' (' + tr('voy.nav.maj') + ')' : '') : '', c.length ? tr(x.allume ? 'voy.nav.ouvert' : 'voy.nav.dernier', { nom: c.slice(0, 2).join(', ') + (c.length > 2 ? ' + ' + (c.length - 2) : '') }) : ''].filter(Boolean).join(' · ')}
-      valeur={x.allume ? tr('voy.nav.marche') : quandVu(x.atMs, maintenant)} attrs={{ 'data-fv-nav': x.id, 'data-fv-nav-allume': x.allume ? '1' : '0' }}/>;
+    // (1er janv. 2027) En ligne ou hors ligne se voit (la pastille), depuis quand se lit ; les comptes ouverts y sont en photo.
+    return <div key={x.id} className="n-fv-navl" data-fv-nav={x.id} data-fv-nav-allume={x.allume ? '1' : '0'}>
+      <span className="n-fv-nav" data-fv-vif={x.allume ? '1' : '0'} aria-hidden="true"><Ordinateur vif={x.allume}/></span>
+      <div className="n-fv-navl-t">
+        <p className="n-fv-navl-l1"><b>{nomNav(x.nom) || tr('voy.nav.sansNom')}</b><span className="n-fv-statut" data-fv-statut={x.allume ? 'en' : 'hors'}>{tr(x.allume ? 'voy.nav.marche' : 'voy.nav.hors')}</span></p>
+        <p className="n-fv-navl-l2">{[x.allume ? '' : tr('voy.nav.depuis', { quand: quandVu(x.atMs, maintenant) }), x.ver ? tr('voy.version', { v: x.ver }) + (vieille ? ' (' + tr('voy.nav.maj') + ')' : '') : ''].filter(Boolean).join(' · ')}</p>
+        {c.length ? <p className="n-fv-navl-c" aria-label={tr(x.allume ? 'voy.nav.ouvert' : 'voy.nav.dernier', { nom: c.map((k) => k.nom).join(', ') })}>{c.slice(0, 3).map((k) => <span key={k.site + k.id} className="n-fv-ouvert" data-fv-nav-compte={k.id}><AvatarCompte compte={{ uid: k.id, login: k.nom, site: k.site }} taille={20} site={false}/><span className="vrm-sensible">{k.nom}</span></span>)}{c.length > 3 ? <span>{'+ ' + (c.length - 3)}</span> : null}</p> : null}
+      </div>
+    </div>;
   };
   return <Groupe titre={tr('voy.nav.titre')} attrs={{ 'data-fv-navigateurs': String(principaux.length), 'data-fv-nav-anciens': String(anciens.length) }}>
     {principaux.map((x) => un(x))}
@@ -259,6 +255,7 @@ export default function FeuilleVoyant({ e, sit, F, caps, maintenant, Icon, onMaj
     <Feuille ouverte onFermer={onFermer} titre={tr('voy.titre')} attrs={{ 'data-voyant-feuille': e.niveau, 'data-fv-pret': pret ? '1' : '0' }}>
       <Situation sit={sit} F={F} ouverts={e.comptes.filter((c) => c.ouvert === true)} enCours={enCours} maintenant={maintenant} onMaj={onMaj}/>
       {!pret ? <Attente forme="rangees" n={6} vignette={44}/> : <>
+        <Navigateurs sit={sit} e={e} maintenant={maintenant}/>
         <Gardes g={gardes} sit={sit} maintenant={maintenant}/>
         {gestes.length ? <Groupe titre={tr('voy.peut')} attrs={{ 'data-fv-gestes': aucun ? 'aucun' : 'oui' }}>
           <div className="n-fv-ensemble">
@@ -273,7 +270,6 @@ export default function FeuilleVoyant({ e, sit, F, caps, maintenant, Icon, onMaj
               attrs={{ 'data-voyant-ligne': x.c.site + ':' + x.c.id, 'data-voyant-etat': x.c.etat, 'data-voyant-ouvert': x.c.ouvert === null ? 'passu' : x.c.ouvert ? 'oui' : 'non' }}>
               <Detail x={x} caps={caps} presences={presences} sit={sit} maintenant={maintenant} onMaj={onMaj} Icon={Icon} aussiGestes={!aucun}/>
             </RangeeCompte>}/>}
-        <Navigateurs sit={sit} e={e} maintenant={maintenant}/>
         {allumes.length ? <div className="n-voyant-robot"><React.Suspense fallback={null}><RobotMaintenant presences={allumes} base={base} entetes={entetes} Icon={Icon}/></React.Suspense></div> : null}
       </>}
     </Feuille>

@@ -19,7 +19,11 @@
   .vfi-temoin { flex: none; width: 8px; height: 8px; border-radius: 50%; box-shadow: inset 0 0 0 1.5px var(--ro-t3); }
   .vfi-etat[data-vfi-etat="marche"] .vfi-temoin { background: var(--vrm-vif); box-shadow: 0 0 0 4px var(--vrm-vif-fond); }
   .vfi-etat-t { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 600 14px/20px var(--n-police); font-variant-numeric: tabular-nums; }
-  .vfi-etat-n { flex: none; font: 400 13px/20px var(--n-police); color: var(--ro-t2); font-variant-numeric: tabular-nums; }
+  .vfi-etat-c { flex: 1; min-width: 0; display: grid; }
+  .vfi-etat-c > b { font: 600 15px/19px var(--n-police); white-space: nowrap; }
+  .vfi-etat-c > .vfi-etat-t { font-weight: 400; font-size: 13px; line-height: 17px; color: var(--ro-t2); }
+  .vfi-auto > .vfi-etat:has(+ .eva-tuiles) { border-radius: 10px 10px 0 0; }
+  .vfi-etat .eva-bouton { margin-right: 6px; }
   .vfi-chevron { flex: none; color: var(--ro-t3); }
   .vfi .vfi-touche { flex: none; position: relative; height: 32px !important; min-height: 0 !important; padding: 0 12px !important; border: 1px solid var(--vrm-vif-trait) !important; border-radius: 8px !important; background: var(--vrm-vif-fond) !important; color: var(--ro-t) !important; font: 600 13px/18px var(--n-police) !important; }
   .vfi-touche::after { content: ""; position: absolute; inset: -6px 0; }

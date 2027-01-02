@@ -33,6 +33,8 @@ import { etatCommandeEbay } from './ebay-etat-commande.js';
 import { numDeSku, numeroAnnonceEbay, annoncesVintedParNumero, annoncesLbcParNumero } from './double-vente.js';
 import { cleNum } from './numerotation.js';
 import { unSeulArticle } from './famille-republication.js';
+import { enLigneDesLignes } from './enligne-regle.js';
+import { identiteParLien, liensDesBrouillons, Q_BROUILLONS_EBAY } from '../../src/ebay/liensEbayVinted.js';   // (1er janv. 2027) un article SANS N°
 
 // (31 déc., v19-ebay — Julien : « vendu sur eBay ⇒ retiré de Vinted, ou alors une notification urgente ») LA LIGNE QUE L'EXTENSION LIT :
 // les annonces Vinted des ventes eBay relues. `ebay_tokens_vendu_direct` est cachée au navigateur (migration 058) : VRM fermé, rien
@@ -68,12 +70,19 @@ export function commandeProuvee(order, { orderId, itemId = '' } = {}) {
 // ── 2. CE QU'IL FAUT RETIRER, PAR IDENTITÉ (pur) ────────────────────────────
 // `annonces` : Map itemId → l'annonce rangée (`ebay_listings{suffixe}`, pour `depuis`) ;
 // `vinted`, `lbc` : Map N° → [{ id, uid? }] (null = pas su : ce site ne dit rien).
-export function aRetirer({ lignes, annonces, mk, fiches, liensEbay, vinted, lbc }) {
+export function aRetirer({ lignes, annonces, mk, fiches, liensEbay, vinted, lbc, brouillons = [], vintedParId = null }) {
+  const lien = identiteParLien(liensEbay, { brouillons, fiches });
   const numeros = [], masquer = [], retirer = [], sautes = [], pasSurs = [];
   for (const l of lignes || []) {
     const a = { ...((annonces && annonces.get(l.itemId)) || {}), itemId: l.itemId, sku: l.sku };
     const n = numeroAnnonceEbay(a, mk, fiches, liensEbay);
     if (!n || !NUM_OK.test(cleNum(n))) {
+      // (1er janv. 2027, v25-deux-sens) SANS N° : l'annonce Vinted reliée à CETTE annonce eBay par identifiants, en ligne, et seule.
+      const c = numDeSku(l.sku) ? '' : lien.deEbay(l.itemId);
+      if (c) {
+        const enV = [...(vintedParId || new Map())].filter(([id]) => lien.deVinted(id) === c);
+        if (enV.length === 1 && ID_VINTED.test(enV[0][0]) && /^\d{1,20}$/.test(String(enV[0][1]))) { if (!masquer.some((x) => x.id === enV[0][0])) masquer.push({ id: enV[0][0], uid: String(enV[0][1]), num: '' }); continue; }
+      }
       sautes.push({ itemId: l.itemId, raison: 'numero-pas-sur' });
       // (1er janv. 2027) La référence nomme un N°, mais la date de publication n'est pas sue : rien n'est retiré, et c'est DIT (« à vérifier »).
       const d = a.depuis ? '' : cleNum(numDeSku(l.sku) || '');
@@ -140,7 +149,7 @@ export function creerVenteDirect({ accessToken, lireCommande, lireIdentites, mod
     if (id === undefined) return { ok: false, rejouer: true, raison: 'base' };
     const plan = aRetirer({ lignes: p.lignes, ...id });
     const l0 = (Array.isArray(c.data.lineItems) ? c.data.lineItems : []).find((l) => l && plan.numeros.length) || {};
-    const dire = async () => { if (typeof annoncer === 'function' && plan.numeros.length) { try { await annoncer({ owner, orderId: String(orderId), plan, identites: id, titre: txt(l0.title, 80) }); } catch (_) { /* la liste, elle, est rangée */ } } };
+    const dire = async () => { if (typeof annoncer === 'function' && (plan.numeros.length || plan.masquer.length)) { try { await annoncer({ owner, orderId: String(orderId), plan, identites: id, titre: txt(l0.title, 80) }); } catch (_) { /* la liste, elle, est rangée */ } } };
     if (!plan.masquer.length && !plan.retirer.length) await dire();
     if (!plan.masquer.length && !plan.retirer.length) return { ok: true, rien: plan.numeros.length ? 'pas-ailleurs' : 'numero-pas-sur', numeros: plan.numeros, sautes: plan.sautes };
     const w = await modifierDonnee(LIGNE_VENDU_DIRECT, owner, (d) => venduDirectApres(d, { orderId: String(orderId), masquer: plan.masquer, retirer: plan.retirer, maintenant: maintenant() }));
@@ -163,7 +172,7 @@ const objetJson = (v) => {
 export function lecteurIdentites({ lirePagine, maintenant = () => Date.now() }) {
   return async (owner, suffixe = '') => {
     const q = (r) => lirePagine(owner, r);
-    const [mainL, ebL, vL, vP, vS, lbcL, lbcV, lbcA, dateL] = await Promise.all([
+    const [mainL, ebL, vL, vP, vS, lbcL, lbcV, lbcA, dateL, brL] = await Promise.all([
       q('id=eq.main&select=mk:data->vrm_numerotation,fiches:data->vinted_annonce_numeros,liensEbay:data->vrm_ebay_liens,retirees:data->vrm_annonces_retirees,liens:data->vrm_lbc_liens'),
       q(`id=eq.ebay_listings${suffixe}&select=items:data->items`),
       q('id=like.harvest_%25_listings&select=id,cap:data->>capturedAt,uid:data->uid,items:data->payload->items'),
@@ -173,8 +182,9 @@ export function lecteurIdentites({ lirePagine, maintenant = () => Date.now() }) 
       q('id=eq.lbc_ventes&select=ventes:data->ventes'),
       q('id=eq.lbc_accounts&select=accounts:data->accounts'),
       q(`id=eq.ebay_marques${suffixe}&select=depuis:data->depuis`),   // la date de publication d'une annonce déjà sortie de la liste (vendue)
+      q(Q_BROUILLONS_EBAY.replace(/\*/g, '%25')),
     ]);
-    if (!mainL || !ebL) return undefined;
+    if (!mainL || !ebL || !brL) return undefined;
     const m0 = mainL[0] || null;
     const mk = m0 ? objetJson(m0.mk) : null, fiches = m0 ? objetJson(m0.fiches) : null, liensEbay = m0 ? objetJson(m0.liensEbay) : null;
     // Le marqueur 013 ou les fiches illisibles : on ne sait pas si un SKU désigne encore sa paire ⇒ pas su.
@@ -182,14 +192,18 @@ export function lecteurIdentites({ lirePagine, maintenant = () => Date.now() }) 
     const items = ebL[0] && Array.isArray(ebL[0].items) ? ebL[0].items : [];
     const annonces = new Map(items.filter((a) => a && a.itemId).map((a) => [String(a.itemId), a]));
     for (const [k, t] of Object.entries(objetJson(dateL && dateL[0] && dateL[0].depuis) || {})) { const a = annonces.get(k); if (!a || !a.depuis) annonces.set(k, { ...(a || { itemId: k }), depuis: Number(t) || null }); }
-    let vinted = null; const vintedAConfirmer = new Map();
+    let vinted = null, vintedParId = null; const vintedAConfirmer = new Map();
     const retirees = m0 ? objetJson(m0.retirees) : null;
     if (vL && vS && retirees !== undefined) {
       const supp = new Map();
       for (const r of vS) { const k = /^harvest_(\d+)_supprimees$/.exec(String((r && r.id) || '')); const ids = objetJson(r && r.ids); if (k && ids) supp.set(k[1], ids); }
       const lignesL = vL.filter((r) => /^harvest_\d+_listings$/.test(String((r && r.id) || ''))).map((r) => ({ ...r, items: typeof r.items === 'string' ? (() => { try { return JSON.parse(r.items); } catch (_) { return null; } })() : r.items }));
-      if (lignesL.every((r) => r.items == null || Array.isArray(r.items)))
+      if (lignesL.every((r) => r.items == null || Array.isArray(r.items))) {
+        const L1 = lignesL.map((r) => ({ id: r.id, cap: r.cap, data: { uid: r.uid, capturedAt: r.cap, payload: { items: Array.isArray(r.items) ? r.items : [] } } }));
+        vintedParId = new Map();
+        for (const [uid, res] of enLigneDesLignes(L1, vP ? vP.filter((r) => /^harvest_\d+_enligne$/.test(String((r && r.id) || ''))) : null, supp, maintenant()).parCompte) if (!(retirees || {})[uid]) for (const x of res.enLigne || []) vintedParId.set(String(x.id), String(uid));
         vinted = annoncesVintedParNumero(lignesL, vP ? vP.filter((r) => /^harvest_\d+_enligne$/.test(String((r && r.id) || ''))) : null, supp, fiches, retirees || {}, maintenant(), vintedAConfirmer);
+      }
     }
     let lbc = null;
     const liens = m0 ? objetJson(m0.liens) : null;
@@ -198,6 +212,6 @@ export function lecteurIdentites({ lirePagine, maintenant = () => Date.now() }) 
       const ac = lbcA[0] ? objetJson(lbcA[0].accounts) : null, le = lbcL[0] ? objetJson(lbcL[0].lectures) : null;
       if (it !== undefined && ve !== undefined && ac !== undefined && le !== undefined) lbc = annoncesLbcParNumero(it || {}, ve || {}, liens || {}, mk, ac || {}, le || {}, maintenant());
     }
-    return { mk, fiches, liensEbay: liensEbay || {}, annonces, vinted, lbc, vintedAConfirmer };
+    return { mk, fiches, liensEbay: liensEbay || {}, annonces, vinted, lbc, vintedAConfirmer, brouillons: liensDesBrouillons(brL), vintedParId };
   };
 }

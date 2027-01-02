@@ -51,3 +51,21 @@ export function sitesDeLOffreIci(abo = undefined) {
   const pf = ps && typeof ps === 'object' ? ps.id : (typeof ps === 'string' ? ps : null);
   return SITES_OFFRE_ORDRE.filter((s) => plateformeDansOffre({ plan, plateforme: pf }, s) === true);
 }
+
+// (2 janv. 2027, v25) CE QU'ON DIT D'UN SITE HORS DE SON OFFRE. « Inclus dans Elite » était faux pour une offre à UN site (Starter, Pro :
+// Vinted OU eBay, `PLATEFORMES_EXTENSION_CHOIX`) : eBay y est, au choix. Une seule règle, quatre réponses (la phrase : `phraseSiteHors`) :
+//   null        le site est dans l'offre, ou l'offre n'est pas sue : rien à dire, rien de promis ;
+//   'choix'     une offre à un site, aucun site rangé par le serveur : « Un site au choix : Vinted ou eBay » ;
+//   'ensemble'  son site est l'autre : « Vinted et eBay ensemble : Elite » (`avec` : le sien) ;
+//   'des'       le Gratuit : la première offre vendue qui le contient (Starter, son site au choix) ;
+//   'inclus'    le reste (Leboncoin, Vestiaire) : l'offre qui l'ouvre, comme avant. Ni droit ni prix ne change ici.
+import { PLANS_UNE_PLATEFORME, PLATEFORMES_EXTENSION } from '../../api/_lib/plan-regle.js';
+export function motSiteHors(site, abo = undefined) {
+  const a = abo === undefined ? (() => { try { return abonnementPublie(); } catch (_) { return null; } })() : abo;
+  if (!siteFermeIci(site, a)) return null;
+  if (!PLATEFORMES_EXTENSION.includes(site)) return { cle: 'inclus' };
+  if (a.plan === 'gratuit') return { cle: 'des', offre: 'extension' };
+  if (!PLANS_UNE_PLATEFORME.includes(a.plan) && a.plan !== 'solo') return { cle: 'inclus' };
+  const ps = a.plateformeSolo, sien = ps && typeof ps === 'object' ? ps.id : (typeof ps === 'string' ? ps : '');
+  return sien && sien !== site ? { cle: 'ensemble', avec: sien } : { cle: 'choix' };
+}

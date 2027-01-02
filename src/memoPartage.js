@@ -100,11 +100,28 @@ export function stableParContenu(nom, v, { sauf = null } = {}) {
 // quand chaque élément a les mêmes clés et, pour chaque clé, la même valeur (même objet, ou même contenu exact pour une
 // petite valeur refaite : la paire, l'offre). Le moindre écart ⇒ la liste neuve, comme avant. Hors d'une liste : tel quel.
 const listes = new Map();   // nom → liste gardée
-function egalValeur(x, y) {
-  if (Object.is(x, y)) return true;
-  if (!x || !y || typeof x !== 'object' || typeof y !== 'object') return false;
-  try { return texteExact(x) === texteExact(y); } catch (_) { return false; }
+// (1er janv. 2027) Comparées DIRECTEMENT, plus par deux textes : ~400 conversations à chaque rendu de Messages coûtaient 77 ms (×4) rien
+// qu'à les écrire. Les mêmes règles que `texteExact` : ce qui n'est pas simple (Date, fonction, classe, Set d'objets) n'est jamais égal ;
+// l'ordre des clés compte ; `undefined` ≠ absent ; NaN = NaN ; -0 ≠ 0.
+function memeContenu(x, y, fond) {
+  if (Object.is(x, y)) return typeof x !== 'function' && typeof x !== 'symbol' && typeof x !== 'bigint';
+  if (!x || !y || typeof x !== 'object' || typeof y !== 'object' || fond > 40) return false;
+  const p = Object.getPrototypeOf(x);
+  if (p !== Object.getPrototypeOf(y)) return false;
+  if (Array.isArray(x)) { if (!Array.isArray(y) || x.length !== y.length) return false; for (let i = 0; i < x.length; i++) if (!memeContenu(x[i], y[i], fond + 1)) return false; return true; }
+  if (x instanceof Set || x instanceof Map) {
+    if (x.size !== y.size) return false;
+    const a = [...x], b = [...y];
+    if (x instanceof Set) return a.every((v, i) => simple(v) && Object.is(v, b[i]));
+    return a.every(([c, v], i) => simple(c) && Object.is(c, b[i][0]) && memeContenu(v, b[i][1], fond + 1));
+  }
+  if (p !== Object.prototype && p !== null) return false;
+  const kx = Object.keys(x), ky = Object.keys(y);
+  if (kx.length !== ky.length) return false;
+  for (let i = 0; i < kx.length; i++) if (kx[i] !== ky[i] || !memeContenu(x[kx[i]], y[kx[i]], fond + 1)) return false;
+  return true;
 }
+function egalValeur(x, y) { return Object.is(x, y) || memeContenu(x, y, 0); }
 function egalElement(x, y) {
   if (Object.is(x, y)) return true;
   if (!x || !y || typeof x !== 'object' || typeof y !== 'object' || Object.getPrototypeOf(x) !== Object.prototype || Object.getPrototypeOf(y) !== Object.prototype) return false;

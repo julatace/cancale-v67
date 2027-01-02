@@ -105,7 +105,8 @@ const pseudoCoupe = (mot) => { const out = []; for (const e of document.querySel
 const motsInterdits = () => { const t = [...document.querySelectorAll('.vrm-main, [role=dialog]')].map((e) => e.innerText).join('\n'); return [...new Set(t.match(/.{0,25}(\bNaN\b|\bundefined\b|\[object Object\]|Invalid Date|\bnull\b).{0,15}/g) || [])]; };
 const defiler = (pg, y) => pg.evaluate((y) => { const l = [document.scrollingElement, ...document.querySelectorAll('.vrm-main, .vrm-main *, [role=dialog] *')].filter((e) => e && e.scrollHeight > e.clientHeight + 40 && e.clientHeight > innerHeight * 0.5 && (e === document.scrollingElement || /auto|scroll/.test(getComputedStyle(e).overflowY))); const d = l[l.length - 1]; if (!d) return false; const a = d.scrollTop; d.scrollTop = y; return Math.abs(d.scrollTop - a) > 20; }, y);
 
-(async () => {
+module.exports = { coupesNettes, colles, motsInterdits };   // les mêmes mesures pour nouveau-client-visuel.cjs
+if (require.main === module) (async () => {
   if (OUT) fs.mkdirSync(OUT, { recursive: true });
   await new Promise((ok) => P.srv.listen(P.PORT, ok));
   const lancer = () => P.chromium.launch({ executablePath: '/opt/pw-browsers/chromium', args: ['--no-sandbox', '--use-angle=swiftshader', '--no-proxy-server', '--disable-dev-shm-usage'] });

@@ -16,6 +16,7 @@
 // etape, statut, limite 'AAAA-MM-JJ', manque, point { cle, nom, adresse, pointId, horaires, consigne, conflit }, groupe, champs }]
 // · undefined · null ; filtres ; menusPlus ; actions ; onAction ; compte ; majLe ; onRafraichir ; onOuvrir(l) ; onCode(l) ; haut ;
 // pied ; Icon ; peutRelier/onRelier ; lotDe/libelleDiviser/onDiviser ; suiviLotDe/onSuiviLot (17 déc., le suivi d'un lot acheté).
+import { useRienLu } from '../../rienLu.js';
 import { nomSecable } from '../../nomSecable.jsx';
 import { LogoSite } from '../LogoSite.jsx';
 import React from 'react';
@@ -228,6 +229,7 @@ function CarteTel({ l, x, onCode, onSuivi, Icon }) {
 }
 
 export default function AchatsTableau({ lignes, filtres = [], menusPlus = [], actions = [], onAction = null, compte = '', majLe, onRafraichir = null, onOuvrir = null, onCode = null, haut = null, pied = '', Icon = null, peutRelier = null, onRelier = null, lotDe = null, libelleDiviser = null, onDiviser = null, suiviLotDe = null, onSuiviLot = null, total = null, lireFrise = null, onExporter = null }) {
+  const rienLuA = useRienLu(lignes === null);   // (1er janv., v25) relié, rien de lu : `VideRienLu` parle seul, ni recherche ni tri sur rien
   const [onglet, setOngletBrut] = React.useState(lireOnglet);
   const setOnglet = (o) => { setOngletBrut(o); try { localStorage.setItem(MEMO_ONGLET, o); } catch (_) {} };
   const [suiviDe, setSuiviDe] = React.useState(null);
@@ -275,6 +277,7 @@ export default function AchatsTableau({ lignes, filtres = [], menusPlus = [], ac
   ];
   const statuts = CATEGORIES_ACHAT.map((c) => ({ cle: c, libelle: tr('tableau.achat.' + c), ton: TON[c] }));
   const groupe = React.useCallback((l) => (l.groupe ? { cle: l.groupe.cle, titre: (n, tot) => <TeteGroupe g={l.groupe} n={n} total={tot}/> } : null), []);
+  if (lignes === null && rienLuA === true) return null;
   return (
     <>
     <TableauTravail id="achats" titre={tr('tableau.achats.titre')} compte={compte} majLe={majLe} onRafraichir={onRafraichir} lignes={dansOnglet} statuts={statuts} statutsDefaut={[]} menuStatut={false}

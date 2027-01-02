@@ -10,6 +10,7 @@
 // « envoyé, pas encore vu chez eBay » ; un échec dit l'état réel (la raison du serveur). Composants v4 standard
 // (Groupe, Rangee, Bouton) : aucun dessin propre. Tout texte par tr() (etv.*).
 // ════════════════════════════════════════════════════════════════════════════
+import { usePublierReclamations } from '../ventes/cartesRetours.js';
 import React, { useEffect, useState } from 'react';
 import { tr, monnaie, date as dateTr } from '../i18n/index.js';
 import { appelerEbay } from '../ebayRequetes.js';
@@ -49,6 +50,7 @@ export function ReclamationsEbay({ compte = 'principal', headers, confirm, relir
   // (27 déc.) Relire garde ce qui est lu à l'écran (le groupe disparaissait puis revenait, tout glissait dessous).
   const [lecture, setLecture] = useState(true);
   useLectureEbay('reclamations', lecture);
+  usePublierReclamations(Array.isArray(l) ? l.length : 0);
   const charger = async () => {
     setLecture(true);
     try { const j = await appelerEbay('reclamations', corpsCompte(compte), headers); setL(Array.isArray(j.reclamations) ? j.reclamations : null); setRaison(''); }

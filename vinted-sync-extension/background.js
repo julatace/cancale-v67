@@ -34,7 +34,7 @@ const RAISON_BOUTIQUE = 'Dans la version du Chrome Web Store, aucun message ne p
 
 // La version écrite DANS CE FICHIER (voir `viderTampon`) — égale au manifeste
 // dans le zip livré (`audit-extension-zip.cjs`). À monter avec lui.
-const CODE_VERSION = '5.826.0';
+const CODE_VERSION = '5.827.0';
 
 // ══════════════════════════════════════════════════════════════════════════
 // LE CODE QUI TOURNE N'ÉTAIT PAS CELUI QUE LE MANIFESTE ANNONCE (11 octobre)
@@ -27336,7 +27336,7 @@ const FV = __fvRegle;
 // (30 déc., v18-filigrane) LE FILIGRANE VISIBLE de CE compte vendeur, préparé UNE fois par série (`fvPreparer`) : `null` ⇒ rien n'est
 //    posé (éteint, vide). Posé en DERNIER sur la toile de la photo qui part, juste avant l'encodage : la photo rangée ne change
 //    jamais. Le MÊME sur toutes les photos (aucun hasard, CLAUDE.md §3). Une lecture ratée du réglage ⇒ le dernier réglage lu
-//    dans CE navigateur (`FV_DERNIER`) : jamais une photo sans filigrane en silence quand il l'a allumé, jamais un filigrane deviné.
+//    dans CE navigateur (`FV_DERNIER`) : seulement s'il était ALLUMÉ ; sinon rien ne part (<filigrane-tenu-regle>).
 const FV_DERNIER = 'vrmFiligraneVisible';
 // Le panneau (vrm-filigrane.js) lit le réglage du compte de L'ONGLET : { ok, uid, nom?, reglage } ; « pas su » ⇒ ok: false (jamais un défaut
 //    montré comme s'il était lu). L'écriture passe par `reglageAuto` (clé `vrm_filigrane_visible`, comparer-et-échanger, relue).
@@ -27347,9 +27347,28 @@ async function filigraneVisibleLire(sender) {
   if (!m || typeof m !== 'object') return { ok: false, code: 'lecture', uid: u.uid };
   return { ok: true, uid: u.uid, reglage: FV.fvDe(m[FV.FV_CLE] || null, u.uid) };
 }
-async function filigranePour(uid) {
-  const u = String(uid == null ? '' : uid);
-  if (!u) return null;
+// <filigrane-tenu-regle> ══ 1er janv. 2027 (Julien : « Faut pas que tu oublies le filigrane dans n'importe quelle situation ») ══
+//  « Pas su » n'est pas « éteint ». Rend :
+//   null            — PROUVÉ éteint (réglage lu), ou cet article est « sans » ⇒ la photo part telle quelle ;
+//   la préparation  — à poser sur chaque photo ;
+//   { erreur, code, raison } — il le veut et VRM ne peut pas le poser ⇒ l'appelant s'arrête AVANT toute requête chez Vinted :
+//     'lecture'   le réglage n'a pas pu être relu et ce navigateur n'en garde aucun ALLUMÉ (un « éteint » d'avant ne prouve rien : il a
+//                 pu l'allumer depuis un autre ordinateur) · 'vide' allumé sans texte ni logo · 'logo' son logo ne s'ouvre pas (avec un
+//                 texte : il a demandé les DEUX) · 'illisible' la préparation a échoué.
+//  `exception` : l'article (`fiche.filigrane`, { visible: 'avec' | 'sans' }) gagne sur le réglage du compte.
+const FILIGRANE_RATE = "Ton filigrane n'a pas pu être posé, rien n'est parti";
+const FILIGRANE_OU = 'Paramètres → Filigrane des photos';
+const FILIGRANE_POURQUOI = {
+  lecture: "VRM n'a pas pu relire ton réglage. Réessaie dans un moment.",
+  vide: `il est allumé mais vide. Écris un texte ou ajoute un logo (${FILIGRANE_OU}).`,
+  logo: `ton logo ne s'ouvre pas. Remets-le (${FILIGRANE_OU}).`,
+  illisible: `ton réglage est illisible. Refais-le (${FILIGRANE_OU}).`,
+};
+const filigraneErreur = (erreur) => { noterDiag('filigrane_visible_arret_' + erreur); return { erreur, code: erreur === 'lecture' ? 'filigrane-lecture' : 'filigrane', raison: `${FILIGRANE_RATE} : ${FILIGRANE_POURQUOI[erreur]}` }; };
+async function filigranePour(uid, exception = null) {
+  const u = String(uid == null ? '' : uid), ex = exception && typeof exception === 'object' ? String(exception.visible || '') : '';
+  if (ex === 'sans') return null;
+  if (!u) return filigraneErreur('lecture');
   let regle;
   const m = await lireMain([FV.FV_CLE]).catch(() => null);
   if (m && typeof m === 'object') {
@@ -27357,22 +27376,35 @@ async function filigranePour(uid) {
     try { const st = (await chrome.storage.local.get(FV_DERNIER))[FV_DERNIER] || {}; st[u] = FV.fvDe(regle, u); await chrome.storage.local.set({ [FV_DERNIER]: st }); } catch (_) {}
   } else {
     noterDiag('filigrane_visible_pas_lu');
-    try { const st = (await chrome.storage.local.get(FV_DERNIER))[FV_DERNIER] || {}; regle = st[u] ? { comptes: { [u]: st[u] } } : null; } catch (_) { regle = null; }
+    let d = null; try { d = ((await chrome.storage.local.get(FV_DERNIER))[FV_DERNIER] || {})[u] || null; } catch (_) { d = null; }
+    if (!FV.fvVisible(ex === 'avec' ? Object.assign({}, d, { actif: true }) : d)) return filigraneErreur('lecture');
+    regle = { comptes: { [u]: d } };
   }
   const r = FV.fvDe(regle, u);
-  if (!FV.fvVisible(r)) return null;
+  if (ex === 'avec') r.actif = true;
+  if (r.actif !== true) return null;
+  if (!FV.fvVisible(r)) return filigraneErreur('vide');
   let prep = null;
   try { prep = await FV.fvPreparer(r); } catch (_) { prep = null; }
-  if (!prep) { noterDiag('filigrane_visible_illisible'); return null; }
-  if (prep.logoKo) noterDiag('filigrane_visible_logo_illisible');
+  if (!prep) return filigraneErreur(r.logo ? 'logo' : 'illisible');
+  if (prep.logoKo) return filigraneErreur('logo');
   return prep;
 }
-// Le geste sur la toile de la photo qui part : déjà là (republication d'une annonce qui le porte) ⇒ pas reposé.
+// L'arrêt, tel que les chemins d'envoi le rendent (null : rien ne s'y oppose). Demandé une 1re fois AVANT toute lecture chez Vinted.
+const refusFiligrane = (fv) => (fv && fv.erreur ? { accepte: false, code: fv.code, raison: fv.raison } : null);
+// La photo k (1…) sur laquelle il n'a pas pu être posé.
+const raisonFiligranePhoto = (k) => `${FILIGRANE_RATE} : la photo ${k} ne l'a pas pris. Remplace-la, puis relance.`;
+const erreurFiligrane = (e) => !!(e && e.filigrane === true);
+// Le geste sur la toile de la photo qui part : déjà là (republication d'une annonce qui le porte) ⇒ pas reposé ; ni posé ni déjà là ⇒
+//    la photo ne part PAS (l'erreur porte `filigrane`, l'appelant le dit).
 function filigraneSurToile(ctx, w, h, fv) {
   if (!fv) return;
-  const r = FV.fvPoserSurToile(ctx, w, h, fv);
-  noterDiag(r.pose ? 'filigrane_visible_pose' : r.deja ? 'filigrane_visible_deja' : 'filigrane_visible_rien');
+  let r = null; try { r = FV.fvPoserSurToile(ctx, w, h, fv); } catch (_) { r = null; }
+  if (r && (r.pose || r.deja)) { noterDiag(r.pose ? 'filigrane_visible_pose' : 'filigrane_visible_deja'); return; }
+  noterDiag('filigrane_visible_rien');
+  throw Object.assign(new Error('filigrane pas posé'), { filigrane: true });
 }
+// </filigrane-tenu-regle>
 async function photoReglee(blob, r, fv = null) {
   // (28 oct.) Le fichier part sous le nom « photo-N.jpg » : un original en WEBP
   // (la forme /f800/…webp du coffre) était envoyé tel quel, et Vinted le prenait
@@ -29014,7 +29046,7 @@ async function suppression403(acc, uid, id, rd) {
   return { absente: false };
 }
 // Un code d'arrêt qui n'a RIEN touché et qui passe (la paire se relance d'elle-même sur SON « Reprendre »).
-const ARRETS_RELANCABLES = new Set(['tout-arrete', 'verification', 'secu-robot', 'vinted-pause', 'onglet-vinted', 'frein-refus', 'interrompue', 'quota', 'quota-jour', 'plafond', 'en-cours', 'file', 'hors-file', 'offre', 'discretion']);
+const ARRETS_RELANCABLES = new Set(['tout-arrete', 'verification', 'secu-robot', 'vinted-pause', 'onglet-vinted', 'frein-refus', 'interrompue', 'quota', 'quota-jour', 'plafond', 'en-cours', 'file', 'hors-file', 'offre', 'discretion', 'filigrane', 'filigrane-lecture', 'filigrane-photo']);
 // Un passage resté « enregistre » plus de 10 min a été INTERROMPU (service
 // worker arrêté, Chrome fermé) : on ne sait pas si l'annonce a été retirée.
 const REFAIRE_INTERROMPU_MS = 10 * 60000;
@@ -29106,6 +29138,7 @@ async function refaireBrouillon(msg) {
   const planR = GARDES_APP.appliquerPlanPhotos(urlsC, [], vb.planPhotos || null, false);
   if (!planR.ok) return { accepte: false, code: planR.code, raison: `${raisonPlanPhotos(planR)} — rien n'a été touché` };
   const urls = planR.urls, retouchesR = planR.retouches;
+  const refusF0 = refusFiligrane(await filigranePour(uid)); if (refusF0) return refusF0;   // <filigrane-tenu-regle> : avant de prendre la place et le tour
   const verrou = await lireVerrouRecreer('r' + id);
   if (verrou) return { accepte: false, code: 'incertaine', raison: `un brouillon de cette annonce est parti il y a ${Math.max(1, Math.round((Date.now() - verrou) / 60000))} min sans réponse claire — regarde tes brouillons Vinted avant de réessayer` };
   // Mettre en ligne seulement si l'ancienne est retirée À COUP SÛR.
@@ -29850,6 +29883,7 @@ async function recreerVinted(msg) {
   const stop0 = await gardeStricte(uid, acc, { lecture: true });   // compte et pause d'abord, sans compter de geste
   if (stop0) return { accepte: false, code: stop0.code, raison: stop0.error };
   { const fr = await lireFreinRepub(uid); if (fr) { noterDiag('frein_repub_tenu'); return { accepte: false, code: 'frein-refus', jusqua: fr.jusqua, raison: phraseFreinRepub(fr) }; } }
+  const refusF0 = refusFiligrane(await filigranePour(uid)); if (refusF0) return refusF0;   // <filigrane-tenu-regle> : avant toute lecture chez Vinted
   // (22 déc., cloud-annonces, `remiseenvente`) La remise en vente depuis le cloud n'existe qu'en `dupliquer` (rien supprimé), et
   //    seulement pour une annonce PROUVÉE absente de la lecture complète du compte (sinon deux annonces en ligne, un N°).
   if (msg.remise === true) {
@@ -31178,7 +31212,7 @@ async function photosPourFormulaire(urls, second, reglages, origine, retouches =
     let blob = null, err = null;
     for (const u of [urls[i], (second || [])[i]].filter((u, k, t) => u && t.indexOf(u) === k)) { try { const r = await fetch(u, { signal: AbortSignal.timeout(30000) }); if (!r.ok) throw new Error('http ' + r.status); blob = await r.blob(); break; } catch (e) { err = e; blob = null; } }
     if (!blob) return { erreur: `la photo ${i + 1} n'a pas pu être lue (${String(err && err.message || err || 'photo absente').slice(0, 40)})` };
-    try { blob = await photoPourEnvoi(blob, reglages, retouches, i, fv); } catch (e) { return { erreur: String(e && e.message || e).slice(0, 80) }; }
+    try { blob = await photoPourEnvoi(blob, reglages, retouches, i, fv); } catch (e) { return erreurFiligrane(e) ? { erreur: raisonFiligranePhoto(i + 1), code: 'filigrane-photo' } : { erreur: String(e && e.message || e).slice(0, 80) }; }
     // 5.392 (`photovrm`) / 5.414 : l'empreinte du fichier PRODUIT, comme le faisait l'envoi par requête.
     if (origine) { try { const h = await empreinteDeBlob(blob); if (h) empreintes.push(h); } catch (_) {} }
     let b64 = '';
@@ -31437,7 +31471,8 @@ async function recreerParRequetes(c) {
   const sansSupp = dupliquer || c.sansSuppression === true, dejaSupp = c.dejaSupprimee === true;
   // <photos-gardees-regle> 31 déc. : une republication coupée pendant les photos reprend à la SUIVANTE — les photos déjà acceptées par
   //    Vinted (leur identifiant, le même envoi `temp_uuid`) sont gardées ici 30 min, pour CETTE annonce, les MÊMES photos et réglages.
-  const fv = await filigranePour(uid);   // (30 déc., v18-filigrane) SON filigrane visible, le même sur chaque photo (null : éteint)
+  const fv = await filigranePour(uid), refusF = refusFiligrane(fv);   // (30 déc., v18-filigrane) SON filigrane visible, le même sur chaque photo (null : éteint)
+  if (refusF) return fin(refusF);   // <filigrane-tenu-regle> : avant le coffre, avant toute requête
   // (31 déc.) le filigrane est dans la signature : changé entre les deux essais ⇒ aucune photo reprise (jamais deux moitiés différentes).
   const clePh = `${uid}_${id}`, signePh = signePhotos(JSON.stringify([urls.slice(0, 20), reglages || null, c.retouches || null, fv || null]));
   const dejaPh = await photosGardees(clePh, signePh);
@@ -31448,6 +31483,19 @@ async function recreerParRequetes(c) {
   if (c.corrige) for (const k of Object.keys(c.corrige)) if (c.corrige[k] != null) built.item[k] = c.corrige[k];
   const cat = Number(built.item.catalog_id);
   if (!(cat > 0)) return fin({ accepte: false, code: 'recette-absente', raison: "VRM ne connaît pas la catégorie de CETTE annonce. Rien n'a été touché." });
+  // Une photo lue : sa forme, sinon son autre forme ; une photo vide n'est jamais envoyée.
+  const lirePhotoR = async (i) => {
+    let err = null;
+    for (const u of [urls[i], (second || [])[i]].filter((u, k, t) => typeof u === 'string' && u && t.indexOf(u) === k)) { try { const r = await fetch(u, { signal: AbortSignal.timeout(30000) }); if (!r.ok) throw new Error('http ' + r.status); const b = await r.blob(); if (!b || !(b.size > 0)) throw new Error('photo vide'); return { blob: b }; } catch (e) { err = e; } }
+    return { blob: null, err };
+  };
+  // <filigrane-tenu-regle> SON filigrane est posé sur TOUTES les photos avant la 1re requête : une photo qui ne le prend pas arrête
+  //    tout ici (rien d'envoyé, rien de supprimé). Une photo pas lue garde ses essais et SON arrêt, plus bas.
+  const prets = [];
+  if (fv) for (let i = dejaPh ? dejaPh.longues.length : 0; i < Math.min(urls.length, 20); i++) {
+    const { blob } = await lirePhotoR(i); if (!blob) continue;
+    try { prets[i] = await photoPourEnvoi(blob, reglages, c.retouches, i, fv); } catch (e) { if (erreurFiligrane(e)) return fin({ accepte: false, code: 'filigrane-photo', photo: i + 1, raison: raisonFiligranePhoto(i + 1) }); }
+  }
   // L'annonce ENREGISTRÉE dans VRM (« Sauvegarder dans le cloud ») AVANT toute écriture chez Vinted, écriture vérifiée.
   const run = new Date().toISOString();
   const brouillonV0 = { ...built.item, id: null }; delete brouillonV0.push_up;
@@ -31476,19 +31524,18 @@ async function recreerParRequetes(c) {
   for (let i = longues.length; i < n; i++) {
     if (i > 0) await pauseRepubPage('photo', uid);
     etapeRepub(id, 'photos', { fait: i, total: n });
-    let blob = null, err = null;
+    let blob = prets[i] || null, err = null; const prete = !!blob; prets[i] = null;
     // <photo-repub-regle> 29 déc. (Julien : « Vinted n'a pas accepté la photo 12 (0) » à la reprise d'une série) : la photo LUE
     //    (deux formes, puis UN second essai après une courte pause ; une photo vide n'est jamais envoyée) ; l'envoi chez Vinted
     //    sans réponse lue (statut 0 : la page n'a rien rendu, délai dépassé) refait UNE fois la même photo — une photo envoyée
     //    sans brouillon ne crée aucune annonce. Chaque arrêt porte SON code (`photo-illisible`, `photo-sans-reponse`,
     //    `photo-refusee`) : la frise, l'étiquette et le pop-up disent la même chose. Jamais « refusée » sans réponse de Vinted.
-    const formes = [urls[i], (second || [])[i]].filter((u, k, t) => typeof u === 'string' && u && t.indexOf(u) === k);
     for (let essai = 0; essai < 2 && !blob; essai++) {
       if (essai > 0) { noterDiag('repub_req_photo_relue'); await new Promise((ok) => setTimeout(ok, tirerEntre(1500, 4000))); }
-      for (const u of formes) { try { const r = await fetch(u, { signal: AbortSignal.timeout(30000) }); if (!r.ok) throw new Error('http ' + r.status); const b = await r.blob(); if (!b || !(b.size > 0)) throw new Error('photo vide'); blob = b; break; } catch (e) { err = e; blob = null; } }
+      const l = await lirePhotoR(i); blob = l.blob; err = l.err || err;
     }
     if (!blob) { await intacte('photo-illisible'); return fin({ accepte: true, etape: 'echec', code: 'photo-illisible', photo: i + 1, raison: `la photo ${i + 1} n'a pas pu être lue (${String(err && err.message || err || 'photo absente').slice(0, 40)}) — rien n'a été créé ni supprimé, ton annonce est intacte. Touche « Reprendre ».` }); }
-    try { blob = await photoPourEnvoi(blob, reglages, c.retouches, i, fv); } catch (e) { await intacte('photo-reglage'); return fin({ accepte: true, etape: 'echec', code: 'photo-illisible', photo: i + 1, raison: `${String(e && e.message || e).slice(0, 80)} — rien n'a été créé ni supprimé, ton annonce est intacte` }); }
+    if (!prete) try { blob = await photoPourEnvoi(blob, reglages, c.retouches, i, fv); } catch (e) { await intacte('photo-reglage'); return fin({ accepte: true, etape: 'echec', code: 'photo-illisible', photo: i + 1, raison: `${String(e && e.message || e).slice(0, 80)} — rien n'a été créé ni supprimé, ton annonce est intacte` }); }
     try { const h = await empreinteDeBlob(blob); if (h) produites.push(h); } catch (_) {}
     const corpsP = await corpsPhotoRepub(blob, `photo-${i + 1}.jpg`, temp);
     let rp = await vintedPageRepub(acc, '/api/v2/photos', corpsP, { timeoutMs: 60000 });
@@ -31649,7 +31696,10 @@ async function recreerParFormulaire(c) {
   if (horsF.length) { noterDiag('formulaire_champ_hors'); return fin({ accepte: false, code: 'champ-hors-formulaire', champs: horsF, raison: `cette annonce a ${horsF.join(', ')} : VRM ne sait pas encore le remplir dans le formulaire de Vinted, et ne le perdra pas. Republie-la à la main sur Vinted. Rien n'a été touché.` }); }
   const cat = await nomCategorieVinted(attendu.categorie);
   // 1. Les photos du coffre, préparées AVANT tout geste visible.
-  const ph = await photosPourFormulaire(urls, second, reglages, { uid, src: id, n: num }, c.retouches || null, await filigranePour(uid));   // (30 déc.) SON filigrane visible
+  const fv = await filigranePour(uid), refusF = refusFiligrane(fv);   // (30 déc.) SON filigrane visible ; <filigrane-tenu-regle> pas posable ⇒ rien ne part
+  if (refusF) return fin(refusF);
+  const ph = await photosPourFormulaire(urls, second, reglages, { uid, src: id, n: num }, c.retouches || null, fv);
+  if (ph.code === 'filigrane-photo') return fin({ accepte: false, code: ph.code, raison: ph.erreur });
   if (!ph.photos) return fin({ accepte: true, etape: 'echec', raison: `${ph.erreur} — rien n'a été créé ni supprimé, ton annonce est intacte` });
   // 2. L'onglet qui travaille (le compte de l'onglet, nommé dans le panneau).
   const ot = await ongletTravailVinted(acc, uid);
@@ -32769,7 +32819,7 @@ async function photosFicheFormulaire(photos, suivi, fv = null) {
     let blob = blobPhotoFiche(photos[i]);
     if (!blob) { try { const r = await fetch(photos[i], { signal: AbortSignal.timeout(30000) }); if (r.ok) blob = await r.blob(); } catch (_) { blob = null; } }
     if (!blob) return { erreur: `la photo ${i + 1} n’a pas pu être lue` };
-    try { blob = await photoReglee(blob, reglagesPhotoSurs(null), fv); } catch (e) { return { erreur: String(e && e.message || e).slice(0, 80) }; }
+    try { blob = await photoReglee(blob, reglagesPhotoSurs(null), fv); } catch (e) { return erreurFiligrane(e) ? { erreur: raisonFiligranePhoto(i + 1), code: 'filigrane-photo' } : { erreur: String(e && e.message || e).slice(0, 80) }; }
     let b64 = '';
     try { const u8 = new Uint8Array(await blob.arrayBuffer()); let s = ''; for (let k = 0; k < u8.length; k += 0x8000) s += String.fromCharCode.apply(null, u8.subarray(k, k + 0x8000)); b64 = btoa(s); } catch (_) { return { erreur: `la photo ${i + 1} n'a pas pu être préparée` }; }
     out.push({ b64, type: blob.type || 'image/jpeg', nom: `photo-${i + 1}.jpg` });
@@ -32805,6 +32855,9 @@ async function creerVintedFiche(msg, suivi) {
   const stop0 = await gardeStricte(uid, acc, { lecture: true });
   if (stop0) return { accepte: false, code: stop0.code, raison: stop0.error };
   { const fr = await lireFreinRepub(uid); if (fr) { noterDiag('frein_fiche_tenu'); return { accepte: false, code: 'frein-refus', jusqua: fr.jusqua, raison: phraseFreinRepub(fr) }; } }
+  // <filigrane-tenu-regle> SON filigrane (l'exception de CET article gagne), préparé AVANT toute requête : pas posable ⇒ rien ne part.
+  const fv = await filigranePour(uid, f.filigrane), refusF = refusFiligrane(fv);
+  if (refusF) return refusF;
   // Sans onglet vinted.fr, rien ne part — dit AVANT toute question (aucune requête).
   { const pg = await pageVintedPour(acc); if (pg.refus) return { accepte: false, code: 'onglet-vinted', raison: raisonSansPage({ sansPage: pg.refus }) }; }
   // Jamais deux brouillons pour la même fiche (ce Chrome, puis la base : tous ses Chrome).
@@ -32898,7 +32951,8 @@ async function creerVintedFiche(msg, suivi) {
     // ⚠️ 5.414 (`toutinterface`, « on ne fait plus les requêtes ») : le brouillon PAR LE FORMULAIRE de Vinted — page
     //    « Vendre » dans l'onglet de travail, photos de la fiche déposées dans SON champ, chaque champ connu choisi / tapé,
     //    « Sauvegarder le brouillon » ; la PAGE envoie, VRM lit sa réponse et relit ce qu'elle a envoyé.
-    const ph = await photosFicheFormulaire(photos, (k, n) => etapeRepub('f' + ficheId, 'photos', { fait: k, total: n }), await filigranePour(uid));   // (30 déc.) SON filigrane visible
+    const ph = await photosFicheFormulaire(photos, (k, n) => etapeRepub('f' + ficheId, 'photos', { fait: k, total: n }), fv);   // (30 déc.) SON filigrane visible
+    if (ph.code === 'filigrane-photo') return { accepte: false, code: ph.code, raison: ph.erreur };
     if (!ph.photos) return { accepte: true, etape: 'echec', raison: `${ph.erreur} — rien n’a été créé sur Vinted` };
     const ot = await ongletTravailVinted(acc, uid);
     if (ot.refus) return { accepte: false, code: 'onglet-vinted', raison: raisonSansPage({ sansPage: ot.refus === 'travail-ferme' ? 'onglet' : ot.refus, travailFerme: ot.refus === 'travail-ferme' }) };
@@ -33003,7 +33057,7 @@ async function creerVintedFiche(msg, suivi) {
 const DEPOT_CLE = 'vrmDepotLot';
 const DEPOT_MAX = 20;
 const DEPOT_ESPACE_S = [60, 180];
-const DEPOT_ARRET_LOT = new Set(['plafond', 'plafond-bordereaux', 'vinted-pause', 'frein-refus', 'onglet-vinted', 'vinted-absent', 'vinted-autre', 'stockage', 'catalogue-absent', 'absente', 'verification', 'secu-robot', 'tout-arrete', 'compte-bloque', 'lecture', 'secu-pause', 'secu-jour', 'secu-prudence', 'secu-arret', 'prudence', 'depot-arrete']);
+const DEPOT_ARRET_LOT = new Set(['plafond', 'plafond-bordereaux', 'vinted-pause', 'frein-refus', 'onglet-vinted', 'vinted-absent', 'vinted-autre', 'stockage', 'catalogue-absent', 'absente', 'verification', 'secu-robot', 'tout-arrete', 'compte-bloque', 'lecture', 'secu-pause', 'secu-jour', 'secu-prudence', 'secu-arret', 'prudence', 'depot-arrete', 'filigrane', 'filigrane-lecture']);
 // 27 déc. : une garde PASSAGÈRE (rythme d'un compte récent, d'un type de geste, espace entre deux) ⇒ l'article attend et le lot reprend
 //  seul à l'heure dite par la garde — avant, chaque article restant échouait l'un après l'autre et rien ne le reprenait.
 const DEPOT_REPORT = new Set(['secu-rodage', 'secu-type', 'secu-espace']);
@@ -42371,7 +42425,7 @@ async function atelierApercuPhoto(msg, sender) {
   if (!/^https:\/\/images\d*\.vinted\.net\/[^\s"'<>]{1,400}$/i.test(url)) return { ok: false, code: 'adresse', raison: 'photo introuvable' };
   const reglages = msg.photos === false ? reglagesPhotoSurs(null) : reglagesPhotoSurs(msg.photo);
   // (30 déc.) L'aperçu porte aussi SON filigrane visible (celui du compte de l'onglet) : ce qui part, rien de plus.
-  let fv = null; try { const u = sender ? await compteVintedDeLOnglet(sender) : null; fv = u ? await filigranePour(u.uid) : null; } catch (_) { fv = null; }
+  let fv = null; try { const u = sender ? await compteVintedDeLOnglet(sender) : null; fv = u ? await filigranePour(u.uid) : null; if (fv && fv.erreur) fv = null; } catch (_) { fv = null; }   // l'aperçu reste muet : l'envoi, lui, s'arrête et le dit
   const cle = url + '|' + JSON.stringify(reglages) + '|' + (fv ? fv.signature : '');
   if (APERCU_PHOTO_MEMO.has(cle)) return APERCU_PHOTO_MEMO.get(cle);
   let blob = null;
@@ -42778,7 +42832,7 @@ async function atelierRepubTick(maintenant = Date.now()) {
       // <serie-tient-regle> 31 déc. : une coupure ne compte plus ses essais (avant : un seul nouvel essai sur une coupure réseau, trois sur
       //    un onglet) — l'article ATTEND, de plus en plus espacé (jusqu'à 15 min), 24 h au plus, et repart seul. Un essai ne part jamais
       //    à l'aveugle : un geste en vol est RELU d'abord (`aRelire`). Une photo ou une annonce illisible : 4 essais, puis de côté.
-      const PASSAGE = ['onglet', 'onglet-vinted', 'en-cours', 'lecture', 'stockage', 'serveur', 'ecriture', 'coffre-lecture', 'coffre-ecriture', 'fiche-lecture', 'modele-lecture', 'file', 'file-occupee', 'tour', 'ventes-pas-sues'];
+      const PASSAGE = ['onglet', 'onglet-vinted', 'en-cours', 'lecture', 'stockage', 'serveur', 'ecriture', 'coffre-lecture', 'coffre-ecriture', 'fiche-lecture', 'modele-lecture', 'filigrane-lecture', 'file', 'file-occupee', 'tour', 'ventes-pas-sues'];
       const COUPURES = ['incertain', 'incertaine', 'sans-reponse', 'reseau', 'timeout', 'interrompue', 'interrompu', 'pas-su', 'brouillon-pas-su', 'ancienne-pas-sure', 'recreer-incertaine', 'a-reprendre'];
       const QUELQUES = ['photo-sans-reponse', 'photo-illisible', 'lecture-annonce', 'erreur'];
       // un code rendu AVANT tout envoi (la garde, la lecture des comptes…) ne touche rien chez Vinted, par construction
@@ -42851,7 +42905,7 @@ async function atelierRepubTick(maintenant = Date.now()) {
 // <serie-tient-regle> ══ 31 déc. (Julien, écrit : « l'extension fait que de couper pendant les republications, c'est pas possible ») ══
 //  Une série ne s'arrête plus que sur un arrêt VOULU. Tout le reste attend et reprend seul, de l'étape prouvée.
 const SERIE_EMPECHEE_MAX_MS = 24 * 3600000, SERIE_DE_COTE_MAX = 2;   // 2 de côté de suite, le 3ᵉ arrête la série
-const ARRETS_DE_SERIE = new Set(['tout-arrete', 'verification', 'secu-robot', 'captcha', 'vinted-autre', 'autre-compte', 'compte', 'absente', 'compte-absent', 'precieux', 'offre', 'quota', 'compte-bloque', 'version', 'forme', 'coupee', 'navigateur', 'session', 'session-vinted', 'vinted-pause', 'pause', 'confirmation', 'copie-retrait', 'plafond-trop-bas', 'compte-pas-lu', 'vinted-absent', 'frein-refus']);   // « frein-refus » DATÉ attend son heure (plus haut) ; sans heure lisible ⇒ arrêt, jamais l'article suivant
+const ARRETS_DE_SERIE = new Set(['tout-arrete', 'verification', 'secu-robot', 'captcha', 'vinted-autre', 'autre-compte', 'compte', 'absente', 'compte-absent', 'precieux', 'offre', 'quota', 'compte-bloque', 'version', 'forme', 'coupee', 'navigateur', 'session', 'session-vinted', 'vinted-pause', 'pause', 'confirmation', 'copie-retrait', 'plafond-trop-bas', 'compte-pas-lu', 'vinted-absent', 'frein-refus', 'filigrane']);   // « frein-refus » DATÉ attend son heure (plus haut) ; sans heure lisible ⇒ arrêt, jamais l'article suivant
 const _reprisesAtelier = new Set();   // les articles repris PAR CE fond (« Reprendre ») : pas des interruptions
 async function atelierInterrompue(a, id, maintenant) {
   const p0 = a.paires[id];
@@ -43015,12 +43069,12 @@ async function atelierReprendreUn(msg, sender) {
   //    qui bute sur un empêchement passager (comptes pas relus, onglet pas prêt, VRM occupé, pas de réponse) AVANT tout envoi ⇒
   //    l'article retourne dans la série, qui réessaie SEULE à l'heure dite (dans les mêmes gardes) ; le bouton dit la cause et l'heure.
   { const c = String((r && r.code) || 'sans-reponse');
-    const passager = ['compte-pas-lu', 'vinted-absent', 'onglet', 'onglet-vinted', 'en-cours', 'lecture', 'stockage', 'serveur', 'ecriture', 'sans-reponse', 'reseau', 'timeout', 'incertain', 'pas-su'].includes(c);
+    const passager = ['filigrane-lecture', 'compte-pas-lu', 'vinted-absent', 'onglet', 'onglet-vinted', 'en-cours', 'lecture', 'stockage', 'serveur', 'ecriture', 'sans-reponse', 'reseau', 'timeout', 'incertain', 'pas-su'].includes(c);
     const ev1 = passager ? await etatRepubDeBase(a.uid, id).catch(() => null) : null;
     const rien = passager && (CODES_AVANT_ENVOI.includes(c) || !ev1 || (ev1.derniere === 'coffre' && !ev1.enVol) || (ev1.derniere === 'brouillon' && !ev1.enVol));
     if (rien && !(r && r.accepte) && String(a2.ids[a2.i]) === id && ['arretee', 'cours'].includes(a2.etat)) {
       const du = Date.now() + (c === 'compte-pas-lu' ? tirerEntre(30000, 90000) : tirerEntre(20000, 60000));
-      const cause = ['compte-pas-lu', 'vinted-absent'].includes(c) ? 'compte' : /onglet/.test(c) ? 'onglet' : c === 'en-cours' ? 'occupe' : ['lecture', 'stockage', 'serveur', 'ecriture'].includes(c) ? 'vrm' : 'reseau';
+      const cause = ['compte-pas-lu', 'vinted-absent'].includes(c) ? 'compte' : /onglet/.test(c) ? 'onglet' : c === 'en-cours' ? 'occupe' : ['lecture', 'stockage', 'serveur', 'ecriture', 'filigrane-lecture'].includes(c) ? 'vrm' : 'reseau';
       a2.paires[id] = { etape: 'attente', at: Date.now(), du, cause, ...(ev1 && ev1.derniere === 'brouillon' ? { reprise: true } : {}) };
       a2.etat = 'cours'; a2.prochain = du; delete a2.arret; delete a2.finLe;
       a2.journal = (Array.isArray(a2.journal) ? a2.journal : []).slice(-19).concat({ at: Date.now(), id, code: c.slice(0, 40), statut: Number(r && r.statut) || 0, etape: ev1 ? String(ev1.derniere || '') : '', suite: 'relance', jusqua: du });
@@ -44264,7 +44318,7 @@ const FA_SITES = ['leboncoin', 'vestiaire', 'vinted'];
 const FA_MAX = 200;
 const FA_ETATS = ['attente', 'a-choisir', 'en-cours', 'brouillon', 'fait', 'pas-su', 'arrete', 'annule'];
 // Les refus PASSAGERS : la tâche reste en attente (elle repartira à la prochaine ouverture du site).
-const FA_PASSAGERS = /^(onglet|autre-compte|plafond|en-cours|lbc-pause|stockage|lecture|session|canal|tout-arrete|lbc-absent|vc-absent|deux-comptes|secu-[\w-]+|file|pause|onglet-vinted|vinted-absent|vinted-autre|vinted-pause|plafond-bordereaux|depot|atelier)$/;
+const FA_PASSAGERS = /^(onglet|autre-compte|plafond|en-cours|lbc-pause|stockage|lecture|session|canal|tout-arrete|lbc-absent|vc-absent|deux-comptes|secu-[\w-]+|file|pause|onglet-vinted|vinted-absent|vinted-autre|vinted-pause|plafond-bordereaux|depot|atelier|filigrane-lecture)$/;
 const faCle = (site, numero, cleNumF) => String(site) + ':' + cleNumF(numero);
 // La ligne, toujours complète (forme fausse ⇒ ignorée).
 function faLigne(v) {
@@ -54947,6 +55001,7 @@ const CODES_AVANT_ENVOI = ['onglet', 'origine', 'compte', 'session', 'vinted-abs
   'brouillon', 'fermee', 'inconnue', 'deja', 'prix', 'sans-article', 'stockage', 'reports', 'description-absente', 'lecture-annonce', 'trop-de-lectures', 'lectures-reservees',
   // 29 déc. (<cause-arret-vrm-regle>) : rendus AVANT toute écriture chez Vinted (garde de VRM) ⇒ rien n'a bougé.
   'coffre-lecture', 'coffre-ecriture', 'fiche-lecture', 'modele-lecture', 'recette-absente', 'incomplet', 'couleur-absente', 'photos-absentes', 'forme-annonce', 'brouillon-attend',
+  'filigrane', 'filigrane-lecture', 'filigrane-photo',   // <filigrane-tenu-regle> : SON filigrane pas posable ⇒ rendu avant tout envoi
   // 30 déc. (<compte-relu-regle>) : le compte pas relu, absent de VRM, ou un autre compte dans l'onglet ⇒ rendu avant tout envoi.
   'compte-pas-lu', 'absente', 'vinted-autre'];   // reports : remise 40 fois au plafond, jamais partie (audit-prix-attente L4 : aucune relecture)
 // Ce qui ne mérite AUCUN pop-up : une question posée (SA confirmation, un chiffre à revoir), un double toucher.
@@ -54976,6 +55031,8 @@ function causeRetour(code) {
   // <photo-repub-regle> 29 déc. : la photo sans réponse lue ⇒ « le site n'a pas répondu » ; pas lue chez VRM ⇒ SA cause ; refusée ⇒ « refusé ».
   if (c === 'photo-sans-reponse') return 'reseau';
   if (c === 'photo-illisible') return 'photo';
+  if (c === 'filigrane' || c === 'filigrane-photo') return 'filigrane';   // <filigrane-tenu-regle>
+  if (c === 'filigrane-lecture') return 'vrm';
   if (['pas-su', 'lecture', 'sans-reponse', 'reseau', 'erreur', 'timeout', 'incertain', 'incertaine', 'ecriture', 'interrompue', 'interrompu'].includes(c)) return 'reseau';
   if (c === 'pas-appris') return 'appris';
   // 28 déc. (<relecture-annonce-regle>) : la session de la PAGE Vinted expirée, la relecture de l'annonce ratée, ou une annonce que
@@ -54996,7 +55053,7 @@ function causeRetour(code) {
   // </cause-arret-vrm-regle>
   return 'refus';
 }
-const GESTE_DE_CAUSE = { absente_ligne: 'aucun', compte_absent: 'connecter', retrait: 'aucun', photo: 'reprendre', fiche: 'aucun', attend: 'reprendre', session_vinted: 'ouvrir', description: 'ouvrir', session: 'connecter', onglet: 'ouvrir', compte: 'ouvrir', captcha: 'ouvrir', version: 'aucun', arret: 'aucun', appris: 'ouvrir', offre: 'aucun', quota: 'aucun' };
+const GESTE_DE_CAUSE = { absente_ligne: 'aucun', compte_absent: 'connecter', retrait: 'aucun', photo: 'reprendre', filigrane: 'reprendre', fiche: 'aucun', attend: 'reprendre', session_vinted: 'ouvrir', description: 'ouvrir', session: 'connecter', onglet: 'ouvrir', compte: 'ouvrir', captcha: 'ouvrir', version: 'aucun', arret: 'aucun', appris: 'ouvrir', offre: 'aucun', quota: 'aucun' };
 // LA RÈGLE (pure : aucune lecture ici). `ctx` :
 //   code       le code du refus ou de l'arrêt ;   envoye   false = aucune écriture partie (preuve par le chemin) ;
 //   etape      republication : 'coffre' · 'brouillon' · 'supprimee' · 'enligne' (l'étape DATÉE) ; enVol : un geste parti sans réponse ;
@@ -56876,7 +56933,7 @@ const ADIST_CONFIRMER = ['accepter', 'republier', 'favoris', 'supprimer', 'modif
 // ouvert, une place dans l'heure, la fin d'une pause, la vérification faite) : il ATTEND.
 const ADIST_ATTENDRE = ['absent', 'autre-compte', 'deux-comptes', 'onglet', 'pause', 'verification', 'plafond', 'plafond-jour', 'quota-jour',
   'discretion', 'prudence', 'frein-refus', 'stockage', 'en-cours', 'vinted-absent', 'vinted-autre', 'vinted-pause', 'onglet-vinted', 'lbc-absent', 'lbc-pause',
-  'vc-absent', 'vc-pause', 'session', 'lecture', 'coffre-lecture', 'modele-lecture', 'plafond-bordereaux',
+  'vc-absent', 'vc-pause', 'session', 'lecture', 'coffre-lecture', 'modele-lecture', 'filigrane-lecture', 'plafond-bordereaux',
   'tour'];   // 5.469 (« Mode ordinateur allumé ») : un AUTRE profil de l'ordinateur a le tour d'écriture — rien n'est parti, il attend
 // (« Tout arrêter » n'est JAMAIS une attente : un arrêt est un arrêt, la commande est refusée et dite.)
 function adistAttend(code) { const c = String(code || ''); return ADIST_ATTENDRE.includes(c) || /^secu-/.test(c); }
@@ -59337,6 +59394,8 @@ function rpEtatSite({ item, registre, masquees, reglage, ebay }) {
   if (item.site === 'leboncoin' && !reg.leboncoin) return 'eteint';
   return 'attente';
 }
+// (1er janv. 2027) Une annonce SANS N° : SA rangée, par identité — le lien prouvé publié par l'app (`parLien`), sinon l'annonce elle-même ;
+// jamais toutes ensemble sur une rangée au N° vide. `cle` : l'identité de la rangée ; `titre` : montré seulement quand le N° manque.
 // Le tableau : une rangée par PAIRE (N°), une case par AUTRE site, et ce qui est en retard (> 30 min, risque de double
 // vente). `depuis` : la 1re fois que l'extension a vu ce retrait à faire (registre), sinon rien (pas de retard inventé).
 // `sites` (28 déc.) : les sites MONTRÉS (l'écran passe les sites ouverts : Vinted et eBay) ; absent ⇒ tous. Rien d'autre ne change.
@@ -59350,16 +59409,17 @@ function rpTableau({ liste, registre, masquees, reglage, maintenant, ebay, sites
     if (!e || typeof e !== 'object' || !RP_SITES.includes(e.site) || e.id == null) continue;
     if (Array.isArray(sites) && !sites.includes(e.site)) continue;
     const num = String(e.num || '');
-    if (!parNum.has(num)) parNum.set(num, { num, venduSur: String(e.venduSur || ''), sites: [] });
+    const cle = num || (e.parLien ? 'lien:' + String(e.parLien) : rpCle(e.site, e.id));
+    if (!parNum.has(cle)) parNum.set(cle, { cle, num, titre: String(e.titre || '').slice(0, 80), venduSur: String(e.venduSur || ''), sites: [] });
     const etat = rpEtatSite({ item: e, registre, masquees, reglage, ebay });
     const r = registre && typeof registre === 'object' ? registre[rpCle(e.site, e.id)] : null;
     const depuis = r && Number(r.depuis) > 0 ? Number(r.depuis) : null;
     const retard = !RP_ETATS_FAITS.includes(etat) && etat !== 'eteint' && etat !== 'ebay' && depuis != null && t - depuis > RP_ALERTE_MS;
     if (retard) enRetard++;
     if (etat === 'attente' && RP_SITES_EXTENSION.includes(e.site)) attente[e.site] = (attente[e.site] || 0) + 1;
-    parNum.get(num).sites.push({ site: e.site, id: String(e.id), etat, depuis, retard, raison: r && r.raison ? String(r.raison).slice(0, 40) : '' });
+    parNum.get(cle).sites.push({ site: e.site, id: String(e.id), etat, depuis, retard, raison: r && r.raison ? String(r.raison).slice(0, 40) : '' });
   }
-  const lignes = [...parNum.values()].sort((a, b) => a.num.localeCompare(b.num, 'fr', { numeric: true }));
+  const lignes = [...parNum.values()].sort((a, b) => (a.num ? 0 : 1) - (b.num ? 0 : 1) || (a.num || a.cle).localeCompare(b.num || b.cle, 'fr', { numeric: true }));
   return { lignes, enRetard, attente, lu: true };
 }
 // </retirer-partout-regle>
@@ -73793,6 +73853,18 @@ ${lettre[1]}`;
     return out;
   }
 
+  // src/filigraneRegle.js
+  var CHOIX_FILIGRANE = Object.freeze(["avec", "sans"]);
+  var SORTES_FILIGRANE = Object.freeze(["reco", "visible"]);
+  var choixFiligrane = (v2) => CHOIX_FILIGRANE.includes(v2) ? v2 : "";
+  function exceptionFiligrane(brut) {
+    const o = brut && typeof brut === "object" && !Array.isArray(brut) ? brut : {};
+    const out = {};
+    for (const k of SORTES_FILIGRANE) if (choixFiligrane(o[k])) out[k] = o[k];
+    return Object.keys(out).length ? out : null;
+  }
+  var VISIBLE_PAR_SITE = Object.freeze({ vinted: true, ebay: false, leboncoin: false, vestiaire: false });
+
   // src/depot/regles.js
   var str8 = (v2) => String(v2 == null ? "" : v2).trim();
   var plat = (s3) => str8(s3).normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/[’`]/g, "'").replace(/\s+/g, " ");
@@ -73881,6 +73953,8 @@ ${desc}`);
       // (20 déc., catalogue-vinted) Les identifiants de Vinted choisis dans la fiche (catégorie, marque, taille, état, couleurs, attributs),
       // seulement ceux dont le libellé est encore celui de la fiche ; le dépôt les valide contre les listes de Vinted.
       ...idsPourDepot(f) ? { ids: idsPourDepot(f) } : {},
+      // (1er janv. 2027) L'exception de CET article (filigrane « avec » / « sans ») : l'extension la lit (`filigranearticle`).
+      ...exceptionFiligrane(f.filigrane) ? { filigrane: exceptionFiligrane(f.filigrane) } : {},
       prix: prixDe2(f.prix),
       photos: (Array.isArray(photos) ? photos : []).map((p) => typeof p === "string" ? p : p && p.img).filter((u) => typeof u === "string").slice(0, PHOTOS_DEPOT_MAX)
     };
@@ -79469,13 +79543,14 @@ ${[...new Set(reste)].join("\n")}`;
     // e-mail : ouvre Vinted pour confirmer ». Les sites et le N° seulement (jamais un identifiant d'annonce, jamais un pseudo).
     venduRetirer: (d, T3) => {
       const nums = (Array.isArray(d.numeros) ? d.numeros : []).map(num2).filter(Boolean);
-      if (!nums.length) return null;
+      const sansN = !nums.length && d.sansNumero === true && nomCourt(d.titre);
+      if (!nums.length && !sansN) return null;
       const noms = (l) => (Array.isArray(l) ? l : []).map((x) => PLATEFORME_COURTE[str13(x)]).filter(Boolean).join(", ");
       const a = nomCourt(d.titre), site = PLATEFORME_COURTE[str13(d.venduSur)] || "Vinted";
       const en = noms(d.enLigne), ret = (Array.isArray(d.retires) ? d.retires : []).map((x) => PLATEFORME_COURTE[str13(x)]).filter(Boolean), ver = noms(d.aVerifier);
       if (!en && !ret.length && !ver) return null;
       const corps = joindre(en ? T3.vrRetirer(en) : "", ...ret.map((x) => T3.vrRetire(x)), ver ? T3.vrVerifier(ver) : "", d.email ? T3.vrEmail(site) : "");
-      return { title: joindre(T3.vr(nums.join(", ")), a), body: corps.charAt(0).toUpperCase() + corps.slice(1), ligne: joindre(nums.join(", "), a) };
+      return { title: sansN ? T3.vr(a) : joindre(T3.vr(nums.join(", ")), a), body: corps.charAt(0).toUpperCase() + corps.slice(1), ligne: sansN ? a : joindre(nums.join(", "), a) };
     },
     litige: (d, T3, ctx) => {
       const a = nomCourt(d.article);
@@ -80652,6 +80727,7 @@ ${[...new Set(reste)].join("\n")}`;
           portC = p;
         }
       }
+      if (ecart > 2) return { eur: null, raison: "montant pas sûr" };
     }
     const eurC = dC - portC - taxeC - (net ? 0 : fC);
     return { eur: eurC / 100, raison: "", brut: (eurC + fC) / 100, ...portC ? { portRetire: portC / 100 } : {}, ...taxeC ? { taxeRetiree: taxeC / 100 } : {}, ...net ? { fraisDejaRetires: true } : {} };

@@ -43,7 +43,7 @@ function Frise({ sv }) {
   );
 }
 
-function Geste({ g, attrs = null }) {
+export function Geste({ g, attrs = null }) {
   if (!g) return null;
   if (g.href) return <a className="n-vr-geste" href={g.href} target="_blank" rel="noreferrer" data-vr-geste={g.cle} {...(attrs || {})}>{g.libelle}</a>;
   return <button type="button" className="n-vr-geste" data-vr-geste={g.cle} onClick={(e) => { e.stopPropagation(); g.onClick(e); }} {...(attrs || {})}>{g.libelle}</button>;
@@ -77,6 +77,35 @@ function Plus({ r, Icon }) {
 }
 
 const vignette = (r, Photo, taille) => <Vignette src={r.photo || ''} alt="" taille={taille} image={r.photo && Photo ? <Photo src={r.photo} alt="" loading="lazy" decoding="async"/> : null}/>;
+
+// La feuille d'un retour : son trajet, son suivi, ses gestes (partagée avec src/ventes/RetoursAssembles.jsx).
+// (1er janv. 2027) Le corps est partagé : une réclamation qui a aussi un colis retour montre son suivi et SES gestes sous les siens.
+export function CorpsRetour({ r, onFermer }) {
+  return (
+    <>
+        {r && r.suivi ? <Groupe attrs={{ 'data-vr-colis': r.cle }}>
+          <div className="n-vr-colis">
+            <Frise sv={r.suivi}/>
+            <p className="n-vr-colis-suivi" data-vr-colis-suivi={r.suivi.suivi || ''}>{r.suivi.suivi ? [r.suivi.transporteur, tr('vr.suivi.numero', { su: r.suivi.suivi })].filter(Boolean).join(' · ') : tr('vr.suivi.pasLu')}</p>
+            {r.suivi.point ? <p className="n-vr-colis-point" data-vr-colis-point="">{[r.suivi.point.nom, r.suivi.point.adresse].filter(Boolean).join(' · ')}</p> : null}
+            {r.suivi.point && r.suivi.point.code ? <p className="n-vr-colis-code" data-vr-colis-code={r.suivi.point.code}><span className="n-vr-colis-code-lib">{tr('vr.suivi.codeLib')}</span> <b className="n-vr-colis-code-v">{r.suivi.point.code}</b></p> : null}
+          </div>
+          {r.suivi.lien ? <Rangee titre={tr('vr.suivi.suivre')} href={r.suivi.lien} fin="chevron" attrs={{ 'data-vr-geste': 'suivre' }}/> : null}
+        </Groupe> : null}
+        {r ? <Groupe attrs={{ 'data-vr-gestes': r.cle }}>
+          {[r.action, ...(r.menu || [])].filter(Boolean).map((g) => <Rangee key={g.cle} titre={g.libelle} href={g.href || ''} fin={g.href ? 'chevron' : null}
+            onClick={g.href ? null : () => { onFermer(); g.onClick(); }} attrs={{ 'data-vr-geste': g.cle }}/>)}
+        </Groupe> : null}
+    </>
+  );
+}
+export function FeuilleRetour({ r, onFermer }) {
+  return (
+    <Feuille ouverte={!!r} onFermer={onFermer} titre={r ? (r.titre || tr('vr.titre')) : ''} detente="moitie" attrs={{ 'data-vr-feuille': r ? r.cle : '' }}>
+        <CorpsRetour r={r} onFermer={onFermer}/>
+    </Feuille>
+  );
+}
 
 export default function RetoursVentes({ rangs, passSu = '', Icon = null, Photo = null, ouvertDefaut = false, enRoute = 0 }) {
   const ordinateur = useOrdinateur();
@@ -139,21 +168,7 @@ export default function RetoursVentes({ rangs, passSu = '', Icon = null, Photo =
         {vieux.length ? <div className="n-vr-anciens"><button type="button" className="n-tt-lien" data-vr-anciens={String(vieux.length)} onClick={() => setAnciens((v) => !v)}>
           {anciens ? tr('vr.masquerAnciens') : tr('vr.voirAnciens', { n: vieux.length })}</button></div> : null}
       </Groupe>
-      {!ordinateur ? <Feuille ouverte={!!ouverte} onFermer={() => setFeuille(null)} titre={ouverte ? (ouverte.titre || tr('vr.titre')) : ''} detente="moitie" attrs={{ 'data-vr-feuille': ouverte ? ouverte.cle : '' }}>
-        {ouverte && ouverte.suivi ? <Groupe attrs={{ 'data-vr-colis': ouverte.cle }}>
-          <div className="n-vr-colis">
-            <Frise sv={ouverte.suivi}/>
-            <p className="n-vr-colis-suivi" data-vr-colis-suivi={ouverte.suivi.suivi || ''}>{ouverte.suivi.suivi ? [ouverte.suivi.transporteur, tr('vr.suivi.numero', { su: ouverte.suivi.suivi })].filter(Boolean).join(' · ') : tr('vr.suivi.pasLu')}</p>
-            {ouverte.suivi.point ? <p className="n-vr-colis-point" data-vr-colis-point="">{[ouverte.suivi.point.nom, ouverte.suivi.point.adresse].filter(Boolean).join(' · ')}</p> : null}
-            {ouverte.suivi.point && ouverte.suivi.point.code ? <p className="n-vr-colis-code" data-vr-colis-code={ouverte.suivi.point.code}><span className="n-vr-colis-code-lib">{tr('vr.suivi.codeLib')}</span> <b className="n-vr-colis-code-v">{ouverte.suivi.point.code}</b></p> : null}
-          </div>
-          {ouverte.suivi.lien ? <Rangee titre={tr('vr.suivi.suivre')} href={ouverte.suivi.lien} fin="chevron" attrs={{ 'data-vr-geste': 'suivre' }}/> : null}
-        </Groupe> : null}
-        {ouverte ? <Groupe attrs={{ 'data-vr-gestes': ouverte.cle }}>
-          {[ouverte.action, ...(ouverte.menu || [])].filter(Boolean).map((g) => <Rangee key={g.cle} titre={g.libelle} href={g.href || ''} fin={g.href ? 'chevron' : null}
-            onClick={g.href ? null : () => { setFeuille(null); g.onClick(); }} attrs={{ 'data-vr-geste': g.cle }}/>)}
-        </Groupe> : null}
-      </Feuille> : null}
+      {!ordinateur ? <FeuilleRetour r={ouverte} onFermer={() => setFeuille(null)}/> : null}
     </>
   );
 }

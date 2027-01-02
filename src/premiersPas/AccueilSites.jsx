@@ -21,9 +21,7 @@ import { MarqueSite } from '../plateformes/MarqueSite.jsx';
 import Robot from '../mentor/Robot.jsx';
 import '../mentor/conseiller.css';
 import { estPropose } from '../sitesProposes.js';
-import { RAISONS_OFFRE } from '../abonnement/ProposerOffre.jsx';
-import { cleNomOffre } from '../abonnement/offresInclus.js';
-import { siteFermeIci } from '../abonnement/plateformeOffre.js';
+import { phraseSiteHors } from '../abonnement/phraseSiteHors.js';
 import { passerPorteSite } from '../navigation/porteSite.js';
 import { SITES_ACCUEIL as SITES_TOUS, NOMS_SITES, DOMAINES, LIENS_SITES, brancherSite } from './accueilSites.js';
 import './accueil-sites.css';
@@ -123,14 +121,14 @@ export function FeuilleBrancherSite({ site, ouverte = true, onFermer, onExtensio
 // ── « D'AUTRES SITES » (Mes comptes) ─────────────────────────────────────────────────────────
 // Une rangée calme par site dont on SAIT qu'aucun compte n'est vu (./accueilSites.js `sitesAAjouter`) : la marque, « Ajouter
 // Leboncoin », un chevron. Aucune couleur, aucun badge, aucune croix : elle est là où l'on ajoute un compte, c'est tout.
-export function GroupeSitesAAjouter({ sites = [], onOuvrir }) {
+export function GroupeSitesAAjouter({ sites = [], premiers = false, onOuvrir }) {
   useLangue();
   if (!Array.isArray(sites) || !sites.length) return null;
   return (
-    <Groupe titre={tr('pps.ajouter.groupe')} attrs={{ 'data-pps-ajouter': sites.join(',') }}>
+    <Groupe titre={tr(premiers ? 'pps.ajouter.premiers' : 'pps.ajouter.groupe')} attrs={{ 'data-pps-ajouter': sites.join(',') }}>
       {sites.map((s) => (
         <Rangee key={s} icone={<MarqueSite site={s} taille={24} forme="tuile"/>} titre={tr('pps.ajouter.titre', { site: NOMS_SITES[s] })}
-          sousTitre={siteFermeIci(s) ? tr('calculs.inclusCourt', { offre: tr(cleNomOffre(RAISONS_OFFRE.sites.cible)) }) : phraseBrancher(s)} sousLignes={2} fin="chevron"
+          sousTitre={phraseSiteHors(s) || phraseBrancher(s)} sousLignes={2} fin="chevron"
           onClick={() => { if (passerPorteSite(s) && onOuvrir) onOuvrir(s); }} attrs={{ 'data-pps-ajouter-site': s }}/>
       ))}
     </Groupe>

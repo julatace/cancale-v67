@@ -65,7 +65,10 @@ async function annoncerVenteEbay({ owner, orderId, plan, identites, titre }) {
   for (const n of plan.pasSurs || []) doute.set(n, (identites.vinted && identites.vinted.get(n)) || []);
   const sur = new Map([...(identites.vinted || new Map())].filter(([n]) => !(plan.pasSurs || []).includes(n)));
   const p = planVenduRetirer({ numeros: plan.numeros, venduSur: 'ebay', prouve: true, ailleurs: { vinted: sur, leboncoin: estPropose('leboncoin') ? identites.lbc : null }, aConfirmer: { vinted: doute } });
-  const n = notifVenduRetirer(p, { titre, rediger });
+  // (1er janv. 2027, v25-deux-sens) SANS N° : l'annonce Vinted reliée par identifiants, nommée par son titre.
+  const sans = plan.masquer.filter((m) => !m.num), red = { sorte: 'venduRetirer', venduSur: 'ebay', sansNumero: true, titre: String(titre || '').slice(0, 80), enLigne: ['vinted'] };
+  const n = notifVenduRetirer(p, { titre, rediger }) || (sans.length ? { ...(rediger(red) || {}), tag: 'vr-ebay-' + sans[0].id, url: `/?tab=journee&cible=retirerpartout&num=vinted:${sans[0].id}`, urgent: true, redaction: red } : null);
+  if (n && !n.title) return;
   if (!n) return;
   await contexteVendeur.run({ owner }, async () => { if ((await reserverPush(n.tag + '-' + orderId)) === true) await sendPushToAll({ ...n, cat: 'doublevente', site: 'ebay' }); });
 }

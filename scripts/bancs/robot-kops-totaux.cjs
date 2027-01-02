@@ -113,7 +113,7 @@ async function passe(nav, { code, hote, url, nom, largeur, hauteur, mobile, rate
       await pg.goto('file://' + path.join(P.EXT || path.join(__dirname, '..', '..', 'vinted-sync-extension'), 'tiers.html') + '?outil=' + outilH + '&offre=non');
       await pg.waitForTimeout(400);
       const x = await pg.evaluate(() => ({ titre: (document.getElementById('titre') || {}).textContent || '', texte: (document.getElementById('texte') || {}).textContent || '', offre: document.body.getAttribute('data-tiers-offre') }));
-      dit(x.offre === 'non' && x.titre.includes(nomH) && /20/.test(x.texte), `T6 carte ${nomH} hors offre : elle dit l’offre à 20 €`, JSON.stringify(x));
+      dit(x.offre === 'non' && x.titre.includes(nomH) && /offre Pro\b/.test(x.texte), `T6 carte ${nomH} hors offre : elle dit l’offre qui l’ouvre (Pro, le nom du 31 déc.), plus un prix écrit en dur`, JSON.stringify(x));
       await photo(pg, `carte-${outilH}-hors-offre`);
       await pg.click('#autoriser'); await pg.waitForTimeout(300);
       const y = await pg.evaluate(() => ({ d: window.__demandes, o: window.__onglets }));

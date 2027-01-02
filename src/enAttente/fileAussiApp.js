@@ -25,6 +25,9 @@ export async function lireFileAussi(M) {
 export async function mettreEnFileAussi(M, demandes) {
   if (M && typeof M.mettreEnFileAussi === 'function') return M.mettreEnFileAussi(demandes);   // le banc (base inventée)
   if (!M || !M.SUPABASE_URL || typeof M.sbAuth !== 'function' || !proprio(M)) return { ok: false, raison: 'session' };
+  // (1er janv. 2027, v25-publier) AUCUNE photo ne part sans le filigrane demandé : vérifié (et posé) AVANT l'écriture, pour TOUS les chemins
+  // de la file ; impossible ⇒ rien n'est écrit, la raison est rendue (`filigrane`, src/filigraneGarde.js).
+  { const { refusFiligraneFile } = await import('../filigraneGarde.js'); const g = await refusFiligraneFile(M, demandes); if (g) return g; }
   const { modifierLigneCas } = await import('../ligneCas.js');
   let refus = '';
   const r = await modifierLigneCas({ base: M.SUPABASE_URL, id: FA_ID, filtre: filtreDe(M), entetes: (x) => M.sbAuth(x), estampille: (o) => (typeof M.withOwner === 'function' ? M.withOwner(o) : o),

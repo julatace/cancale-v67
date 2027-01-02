@@ -96,7 +96,6 @@ export default {
   "fd.tuile.prix": "Precio",
   "fd.tuile.publier": "En otro sitio",
   "fd.tuile.publier@unSite": "Vender en {seul}",
-  "fd.tuile.dupliquer": "Duplicar",
   "fd.tuile.taille": "Otra talla",
   "fd.tuile.bordereau": "Etiqueta",
   "fd.tuile.emballer": "Embalar",

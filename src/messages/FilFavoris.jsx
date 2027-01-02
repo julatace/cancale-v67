@@ -1,6 +1,7 @@
 // ── src/messages/FilFavoris.jsx — « FAVORIS ET OFFRES » AU TÉLÉPHONE (31 déc., lot favoris-iphone) ─────────────────────────────
 // Julien (31 déc.) : « L'onglet Favoris sur iPhone, tu peux faire beaucoup mieux. » De haut en bas :
-//   1. UNE ligne : les messages automatiques (allumés, le prochain et son heure, envoyés aujourd'hui) ; la toucher ouvre le détail ;
+//   1. UNE ligne : « Envoi automatique », son interrupteur (1er janv. 2027) et ce qui se passe ; dessous, les cinq nombres du suivi.
+//      Toucher la ligne ou un nombre ouvre le détail, avec SES messages ;
 //   2. les offres reçues à trancher (Refuser · Contre-offre · Accepter), quand il y en a ;
 //   3. la recherche, le compte, quatre filtres courts ;
 //   4. les personnes, le dernier favori d'abord : photo, pseudo, article, prix, « il y a 3 min », l'état en un mot. Toucher ouvre la
@@ -17,7 +18,9 @@ import { ChampRecherche } from '../natif/Page.jsx';
 import { ChoixCompte } from '../natif/ChoixCompte.jsx';
 import { QuandRelatif } from './QuandRelatif.jsx';
 import { MarqueNouveau } from '../vu/Nouveaute.jsx';
-import AvanceFavoris, { resumeAvance } from '../favorisPilote/AvanceFavoris.jsx';
+import { resumeAvance } from '../favorisPilote/AvanceFavoris.jsx';
+import { BoutonAuto, TuilesSuivi } from '../favorisPilote/EnvoiAuto.jsx';
+import { useEspacePage } from '../navigation/hooks.js';
 import { raisonTexte, gesteTexte } from '../favorisPilote/Centre.jsx';
 import { gesteRaison } from '../favorisPilote/centre.js';
 import { LigneAlertes } from '../aujourdhui/AlertesGroupees.jsx';
@@ -36,26 +39,24 @@ export const motFil = (f) => (f.cle === 'part' ? tr('vfi.e.part', { h: heure(f.a
 const TON = { achete: 'fort', accepte: 'fort', offre: 'fort', repondu: 'fort', part: 'vif', cours: 'vif' };
 
 // ── 1. La ligne d'état. `avance` : avanceApp() ; `auto` : undefined (on lit) · null (pas su) · la vue du serveur.
-function LigneEtat({ avance, auto, maintenant, onOuvrir, onReprendre }) {
+function LigneEtat({ avance, auto, autoVue, maintenant, onOuvrir, onReprendre }) {
   const [vol, setVol] = React.useState(false);
   const r = avance ? resumeAvance(avance, maintenant) : null;
-  const etat = auto === undefined ? 'lecture' : auto === null ? 'passu' : !avance ? 'eteint' : avance.etat === 'marche' ? 'marche' : 'arret';
-  const texte = etat === 'lecture' ? '\u00a0' : etat === 'passu' ? tr('vfi.auto.passu') : etat === 'eteint' ? tr('vfi.auto.eteint') : r.texte;
+  const etat = auto === undefined ? 'lecture' : auto === null ? 'passu' : !avance ? (autoVue && autoVue.actif ? 'marche' : 'eteint') : avance.etat === 'marche' ? 'marche' : 'arret';
+  const texte = etat === 'lecture' ? '\u00a0' : etat === 'passu' ? tr('vfi.auto.passu') : etat === 'eteint' ? tr('eva.eteint') : r ? r.texte : tr('vfi.auto.veille');
   const geste = etat === 'arret' && r.geste ? r.geste(onReprendre) : null;
   const reprendre = async () => { if (vol) return; setVol(true); try { await geste(); } finally { setVol(false); } };
   return (
     <div className="vfi-etat" data-vfi-etat={etat} data-vfi-code={avance ? avance.code : undefined}>
       <button type="button" className="vfi-etat-corps" onClick={onOuvrir} aria-haspopup="dialog" data-vfi-etat-ouvrir="">
         <span className="vfi-temoin" aria-hidden="true"/>
-        <span className="vfi-etat-t" role="status" aria-live="polite">{texte}</span>
-        {avance && !geste ? <span className="vfi-etat-n" data-vfi-envoyes={String(avance.envoyes)}>{tr('vfi.auto.envoyes', { n: avance.envoyes })}</span> : null}
-        {geste ? null : <Chevron/>}
+        <span className="vfi-etat-c" data-vfi-envoyes={avance ? String(avance.envoyes) : undefined}><b>{tr('eva.titre')}</b><span className="vfi-etat-t" role="status" aria-live="polite">{texte}</span></span>
       </button>
       {geste ? <button type="button" className="vfi-touche" disabled={vol} onClick={reprendre} data-vav-reprendre={avance.geste}>{tr('favav.reprendre')}</button> : null}
+      {autoVue ? <BoutonAuto auto={autoVue}/> : null}
     </div>
   );
 }
-const Chevron = () => <svg className="vfi-chevron" viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M6 3.5L10.5 8 6 12.5" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round"/></svg>;
 
 // ── 2. Une offre reçue. `gestes(l)` : le nœud `GestesOffreVinted` de Comptabilite (la même porte, le même plancher, la même question).
 function Offre({ o, photo, gestes, autreCompte }) {
@@ -114,12 +115,15 @@ function VueEbay({ lu, compte }) {
 }
 
 export default function FilFavoris({ uid, setUid, comptes = [], personnes = [], lecture = false, pasSu = false, porte = '', luLe = 0, choix, poserChoix, programmes = null, plein = false, onPlein,
-  avance = null, auto = null, maintenant = Date.now(), onReprendre, robot = null, reglages = null, offres = null, achats = null, enteteSession = () => ({}), onEcrire, onToutVoir, chiffres = null, mode, setMode, ebay, Icon }) {
+  avance = null, auto = null, maintenant = Date.now(), onReprendre, robot = null, autoVue = null, suivi = null, carteAuto = null, modeles = null, nLots = 0, lots = null, reglages = null, offres = null, achats = null, enteteSession = () => ({}), onEcrire, onToutVoir, chiffres = null, mode, setMode, ebay, Icon }) {
   const [filtre, setFiltre] = React.useState('tous'), [q, setQ] = React.useState('');
-  const [etatOuvert, setEtatOuvert] = React.useState(false), [ouvert, setOuvert] = React.useState(''), [exclure, setExclure] = React.useState(null);
+  const [etatOuvert, setEtatOuvert] = React.useState(false), [suiviOuvert, setSuiviOuvert] = React.useState(''), [msgOuvert, setMsgOuvert] = React.useState(false), [lotsOuverts, setLotsOuverts] = React.useState(false), [ouvert, setOuvert] = React.useState(''), [exclure, setExclure] = React.useState(null);
   const [montre, setMontre] = React.useState(PAGE), [dessus, setDessus] = React.useState(false);
   const [source, setSource] = React.useState('');   // '' : Vinted (le compte `uid`) · 'ebay:<réf>' : SES annonces eBay
-  const comptesE = ebay === null ? [{ id: 'ebay:', nom: 'eBay', site: 'ebay', sousTitre: tr('vfi.eb.passu') }] : (ebay && Array.isArray(ebay.comptes) ? ebay.comptes : []).map((c) => ({ id: 'ebay:' + String(c.ref || 'principal'), nom: c.pseudo || 'eBay', site: 'ebay' }));
+  // (1er janv. 2027, Julien : « sur Vinted, j'ai la possibilité de sélectionner un compte eBay, c'est pas normal ») Sous l'onglet Vinted, SES
+  //    comptes Vinted seulement ; la vue commune garde ses annonces eBay.
+  const esp = useEspacePage(), surVinted = !!(esp && esp.espace && esp.espace.site === 'vinted');
+  const comptesE = surVinted ? [] : ebay === null ? [{ id: 'ebay:', nom: 'eBay', site: 'ebay', sousTitre: tr('vfi.eb.passu') }] : (ebay && Array.isArray(ebay.comptes) ? ebay.comptes : []).map((c) => ({ id: 'ebay:' + String(c.ref || 'principal'), nom: c.pseudo || 'eBay', site: 'ebay' }));
   const choixComptes = [...comptes.map((c) => ({ id: String(c.uid), nom: c.nom || String(c.uid), site: 'vinted' })), ...comptesE];
   // (1er janv.) Un choix de compte à côté de la recherche, la dernière fois : la forme d'attente lui garde sa place (scripts/audit-demarrage-titres.cjs).
   const deuxCases = choixComptes.length > 1;
@@ -174,7 +178,9 @@ export default function FilFavoris({ uid, setUid, comptes = [], personnes = [], 
 
   return (
     <div className="vfi" ref={racine} data-vfi={uid} data-vfi-mode={mode ? 'choisir' : 'voir'}>
-      {surEbay ? null : <LigneEtat avance={avance} auto={auto} maintenant={maintenant} onReprendre={onReprendre} onOuvrir={() => setEtatOuvert(true)}/>}
+      {surEbay ? null : <div className="vfi-auto"><LigneEtat avance={avance} auto={auto} autoVue={autoVue} maintenant={maintenant} onReprendre={onReprendre} onOuvrir={() => { setSuiviOuvert(''); setEtatOuvert(true); }}/>
+        {suivi ? <TuilesSuivi court suivi={suivi} onChoisir={(k) => { setSuiviOuvert(k); setEtatOuvert(true); }}/> : null}
+        {autoVue && autoVue.erreur ? <p className="eva-erreur" role="alert" data-eva-erreur="">{autoVue.erreur}</p> : null}</div>}
       {/* L'extension publie une série sans réglage automatique lu : la phrase du robot, telle quelle (RobotAgent.jsx). */}
       {avance || surEbay ? null : robot}
       {porte ? <p className="vfi-porte" role="status" data-vmf-raison={porte}>{Icon ? <Icon name="lock" size={14}/> : null}<span>{tr('fp.raison.' + porte)} · {tr('mf.lectureSeule')}</span></p> : null}
@@ -199,8 +205,8 @@ export default function FilFavoris({ uid, setUid, comptes = [], personnes = [], 
           : vide ? <div className="vfi-vide" data-vmf-passu={pasSu ? '' : undefined} data-vmf-vide={pasSu ? undefined : 'nouveaux'}><p>{tr(pasSu && !personnes.length ? 'mf.pasSu' : personnes.length ? 'fc.videFiltre' : 'mf.vide.nouveaux')}</p>{!pasSu && !personnes.length ? <small>{tr('vfi.videAide')}</small> : null}</div>
           : jours.map((j, i) => <section key={j.jour} className="vfi-jour" data-vfi-jour={j.jour}>
             <h3 className="vfi-h"><span>{tr('vfi.j.' + j.jour)}</span>
-              {i === 0 && choisissables ? <span className="vfi-h-gestes">{mode ? <button type="button" className="vfi-lien" data-vmf-tout-cocher={toutPris ? 'non' : 'oui'} onClick={() => poserChoix(toutPris ? new Set() : tous)}>{tr(toutPris ? 'mf.rienCocher' : 'mf.toutCocher')}</button> : null}
-                <button type="button" className="vfi-lien" aria-pressed={mode} data-vfi-choisir={mode ? 'oui' : 'non'} onClick={() => (mode ? quitterMode() : setMode(true))}>{tr(mode ? 'vfi.annuler' : 'vfi.choisir')}</button></span> : null}</h3>
+              {i === 0 && (choisissables || (nLots && lots)) ? <span className="vfi-h-gestes">{nLots && lots && !mode ? <button type="button" className="vfi-lien" aria-haspopup="dialog" data-vfi-lots={String(nLots)} onClick={() => setLotsOuverts(true)}>{tr('eva.lots', { n: nLots })}</button> : null}{mode ? <button type="button" className="vfi-lien" data-vmf-tout-cocher={toutPris ? 'non' : 'oui'} onClick={() => poserChoix(toutPris ? new Set() : tous)}>{tr(toutPris ? 'mf.rienCocher' : 'mf.toutCocher')}</button> : null}
+                {choisissables ? <button type="button" className="vfi-lien" aria-pressed={mode} data-vfi-choisir={mode ? 'oui' : 'non'} onClick={() => (mode ? quitterMode() : setMode(true))}>{tr(mode ? 'vfi.annuler' : 'vfi.choisir')}</button> : null}</span> : null}</h3>
             <div className="vfi-carte" role="list">{j.groupes.map(rangee)}</div>
           </section>)}
         {S.groupes.length > montre ? <span ref={fin} className="vfi-fin" aria-hidden="true"/> : null}
@@ -211,13 +217,17 @@ export default function FilFavoris({ uid, setUid, comptes = [], personnes = [], 
       {/* La ligne « À vérifier » / « Tout va bien » de Messages, au pied tant qu'elle ne compte rien ; une vraie alerte reste en haut. */}
       <div className="vfi-alertes"><LigneAlertes Icon={Icon}/></div>
 
-      <Feuille ouverte={etatOuvert} onFermer={() => setEtatOuvert(false)} titre={tr('favav.titre')} detente="auto" attrs={{ 'data-vfi-feuille-etat': '' }}>
+      <Feuille ouverte={etatOuvert} onFermer={() => setEtatOuvert(false)} titre={tr('eva.titre')} detente="auto" attrs={{ 'data-vfi-feuille-etat': '' }}>
         <div className="vfi-feuille">
-          {avance ? <AvanceFavoris avance={avance} maintenant={maintenant} onReprendre={onReprendre}/> : <p className="vfi-dit">{tr(auto === undefined ? 'fc.site.lecture' : auto === null ? 'vfi.auto.passu' : 'vfi.auto.eteintAide')}</p>}
+          {carteAuto ? carteAuto({ sansTitre: true, sansRaison: false, ouvert: suiviOuvert }) : null}
+          {modeles ? <Groupe><Rangee titre={tr('eva.m.titre')} sousTitre={tr('eva.m.aide')} fin="chevron" onClick={() => setMsgOuvert(true)} attrs={{ 'data-eva-messages': '' }}/></Groupe> : null}
           {reglages}
           {chiffres ? <FavorisChiffres personnes={personnes} aEcrire={S.comptes.aecrire} ecrits={chiffres.ecrits}/> : null}
         </div>
       </Feuille>
+      {modeles ? <Feuille ouverte={msgOuvert} onFermer={() => setMsgOuvert(false)} titre={tr('eva.m.titre')} detente="auto" attrs={{ 'data-eva-feuille-messages': '' }}><div className="vfi-feuille">{msgOuvert ? modeles() : null}</div></Feuille> : null}
+
+      {lots ? <Feuille ouverte={lotsOuverts} onFermer={() => setLotsOuverts(false)} titre={tr('lotg.titre')} detente="auto" attrs={{ 'data-vfi-feuille-lots': '' }}><div className="vfi-feuille vfi-lots">{lotsOuverts ? lots() : null}</div></Feuille> : null}
 
       <Feuille ouverte={!!g0} onFermer={() => setOuvert('')} titre={fiche ? fiche.pseudo || tr('mf.quelquun') : ''} detente="auto" attrs={{ 'data-vfi-feuille-personne': fiche ? fiche.cle : '' }}
         pied={fiche && fiche.achoisir ? <Bouton variante="plein" large indisponible={!!porte} raison={porte ? tr('fp.raison.' + porte) : ''} onClick={() => ecrireA(fiche.achoisir)} attrs={{ 'data-vfi-ecrire': fiche.achoisir.id }}>{tr('vfi.ecrireA', { p: fiche.pseudo || tr('mf.quelquun') })}</Bouton> : null}>

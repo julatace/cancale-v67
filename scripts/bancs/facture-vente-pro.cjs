@@ -163,25 +163,29 @@ const ouvrir = async (b, vp, sombre, { tab = 'cat_ventes', stream = false } = {}
     return rep(400, {});
   });
   await pg.route(/\/api\/(?!compte\?mode=facture-pro)/, (r) => r.fulfill({ status: 200, contentType: 'application/json', body: '{"pret":true}' }));
+  await require('./_ebay-ouvert.cjs').ebayOuvertBanc(pg);   // (1er janv. 2027) les chiffres et Argent attendent l'offre LUE : le banc joue le propriétaire abonné
   await pg.goto(`http://localhost:${PORT}/?tab=${tab}`, { waitUntil: 'domcontentloaded' });
-  if (tab === 'cat_ventes') { await pg.locator('.vrm-sale-row[data-tx] .vrm-ledger-sale-toggle').first().waitFor({ timeout: 30000 }); await pg.waitForTimeout(1500); }
+  if (tab === 'cat_ventes') {
+    await pg.waitForSelector('.vrm-main', { timeout: 30000 }); await pg.waitForTimeout(2500);
+    // (22 déc.) « Compte pro détecté » s'ouvre une fois pour un compte LU pro : SON « Plus tard ».
+    await pg.getByText('Plus tard', { exact: true }).first().click({ timeout: 4000 }).catch(() => {});
+    await pg.waitForTimeout(600);
+    await require('./_cellule-facture.cjs').terminees(pg);
+  }
   return { ctx, pg, errs };
 };
+// (29 et 30 nov., factures-acheteur ; 1er janv. 2027) La liste des ventes est native : la facture et le bon de retour d'une vente Pro vivent dans
+// SA FICHE (`[data-fa-cellule="fiche"]`), plus dans l'ancien registre à volets. Le geste du vendeur : Terminées → la vente.
+const C = require('./_cellule-facture.cjs');
+const ligneFacture = (pg, tx) => pg.locator(`[data-fa-cellule="fiche"][data-fa-tx="${tx}"]:visible`).first();
 const ouvrirVente = async (pg, tx) => {
-  const t = pg.locator(`.vrm-sale-row[data-tx="${tx}"] .vrm-ledger-sale-toggle`).first();
-  if (await t.getAttribute('aria-expanded') !== 'true') {
-    const croix = pg.locator('.vrm-ledger-drawer-host:not([hidden]) .vrm-recap-fermer');
-    if (await croix.count()) { await croix.first().click(); await pg.locator('.vrm-ledger-drawer-host:not([hidden])').first().waitFor({ state: 'detached', timeout: 4000 }).catch(() => {}); await pg.waitForTimeout(150); }
-  }
-  await t.scrollIntoViewIfNeeded();
-  if (await t.getAttribute('aria-expanded') !== 'true') await t.click();
-  const id = await t.getAttribute('aria-controls');
-  await pg.locator(`[id="${id}"]`).waitFor({ state: 'visible', timeout: 8000 });
+  if (await ligneFacture(pg, tx).count()) return;
+  await C.fermerFiche(pg);
+  await pg.locator(`[data-toutes-id="${tx}"]:visible`).first().click({ timeout: 8000 });
+  await pg.locator('[data-fiche-paire]').first().waitFor({ timeout: 10000 });
+  await ligneFacture(pg, tx).waitFor({ timeout: 5000 }).catch(() => {});
   await pg.waitForTimeout(400);
-  return id;
 };
-const fermerVente = async (pg) => { const croix = pg.locator('.vrm-ledger-drawer-host:not([hidden]) .vrm-recap-fermer'); if (await croix.count()) { await croix.first().click(); await pg.waitForTimeout(300); } };
-const ligneFacture = (pg, tx) => pg.locator(`.vrm-sale-row[data-tx="${tx}"] [data-fp-forme="ligne"]`).first();
 
 const mesurer = (pg, sel) => pg.evaluate((sel) => {
   const d = document.querySelector(sel); if (!d) return null;
@@ -202,20 +206,23 @@ const mesurer = (pg, sel) => pg.evaluate((sel) => {
       const { ctx, pg, errs } = await ouvrir(b, vp, sombre);
       const tel = vp.width < 600; const nf = nom.replace(/\s+/g, '-');
       await essaie('V1 les lignes', async () => {
-        await ligneFacture(pg, '7001').waitFor({ timeout: 8000 });
+        await ouvrirVente(pg, '7001');
         const l1 = ligneFacture(pg, '7001');
-        dit(await l1.locator('[data-fp-vente="a-faire"]').count() === 1 && await l1.locator('[data-fp-bon-retour="vinted"]').count() === 1, 'V1 7001 prouvée : « Envoyer la facture » ET « Bon de retour » (celui de Vinted) à côté de la vente', (await l1.innerText()).replace(/\s+/g, ' '));
+        dit(await l1.locator('[data-fa-etat="a-faire"]').count() === 1 && await l1.locator('[data-fp-bon-retour="vinted"]').count() === 1, 'V1 7001 prouvée : « Envoyer la facture » ET « Bon de retour » (celui de Vinted) à côté de la vente', (await l1.innerText()).replace(/\s+/g, ' '));
+        if (SHOTS) { await pg.screenshot({ path: path.join(SHOTS, `fvp-lignes-${nf}.png`) }); }
+        const m = await mesurer(pg, `[data-fa-cellule="fiche"][data-fa-tx="7001"]`);
+        dit(m && m.deb <= 1 && !m.hors.length, 'V1 la fiche ne déborde pas', m && `${m.deb}px ${m.hors.join(' | ')}`);
+        if (tel) dit(m && !m.petites.length, 'V1 cibles de 44 px (facture, bon de retour)', m && m.petites.join(' | '));
+        await ouvrirVente(pg, '7006');
         const l6 = ligneFacture(pg, '7006');
-        dit(await l6.locator('[data-fp-vente="a-faire"]').count() === 0 && await l6.locator('[data-fp-bon-retour="vrm"]').count() === 1, 'V1 7006 (Pro, acheteur pas prouvé) : pas de facture, mais « Bon de retour » (celui de VRM)', (await l6.innerText()).replace(/\s+/g, ' '));
-        dit(await pg.locator('.vrm-sale-row[data-tx="8001"] [data-fp-forme], .vrm-sale-row[data-tx="8001"] [data-fp-bon-retour]').count() === 0, 'V1 compte PARTICULIER : ni facture ni bon de retour');
-        if (SHOTS) { await l1.scrollIntoViewIfNeeded(); await pg.waitForTimeout(300); await pg.screenshot({ path: path.join(SHOTS, `fvp-lignes-${nf}.png`) }); }
-        const m = await mesurer(pg, `.vrm-sale-row[data-tx="7001"]`);
-        dit(m && m.deb <= 1 && !m.hors.length, 'V1 la ligne ne déborde pas', m && `${m.deb}px ${m.hors.join(' | ')}`);
-        if (tel) dit(m && !m.petites.filter((x) => /Envoyer|Bon de/.test(x)).length, 'V1 cibles de 44 px (facture, bon de retour)', m && m.petites.join(' | '));
+        dit(await l6.locator('[data-fa-etat="a-faire"]').count() === 0 && await l6.locator('[data-fa-etat="pas-prouvee"] small').count() === 1 && await l6.locator('[data-fp-bon-retour="vrm"]').count() === 1, 'V1 7006 (Pro, acheteur pas prouvé) : la facture attend et dit pourquoi (30 nov.), et « Bon de retour » (celui de VRM)', (await l6.innerText()).replace(/\s+/g, ' '));
+        await ouvrirVente(pg, '8001');
+        dit(await pg.locator('[data-fiche-paire]').count() > 0 && await pg.locator('[data-fiche-paire] [data-fa-cellule], [data-fiche-paire] [data-fp-bon-retour]').count() === 0, 'V1 compte PARTICULIER : ni facture ni bon de retour');
       });
       await essaie('V2 bon de retour de Vinted', async () => {
         const avant = lectures.filter((u) => /retourB64/.test(u)).length;
         dit(avant === 0, 'V2 le formulaire de retour n’est JAMAIS lu dans la liste (§4.4)', String(avant));
+        await ouvrirVente(pg, '7001');
         const pop = ctx.waitForEvent('page', { timeout: 4000 }).catch(() => null);
         await ligneFacture(pg, '7001').locator('[data-fp-bon-retour]').click();
         await pg.waitForTimeout(800);
@@ -225,17 +232,19 @@ const mesurer = (pg, sel) => pg.evaluate((sel) => {
         await pg.getByRole('button', { name: 'Fermer' }).first().click({ timeout: 3000 }).catch(() => {});
       });
       await essaie('V3 l’e-mail arrive après l’ouverture', async () => {
+        await ouvrirVente(pg, '7010');
         const l10 = ligneFacture(pg, '7010');
-        const avant = await l10.locator('[data-fp-vente="a-faire"]').count().catch(() => 0);
+        const avant = await l10.locator('[data-fa-etat="a-faire"]').count().catch(() => 0);
         dit(avant === 0, 'V3 7010 à l’ouverture : e-mail pas encore là ⇒ pas de bouton de facture');
         mailTard = true;
         await pg.clock.fastForward(61000);
         await pg.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
-        const vu = await l10.locator('[data-fp-vente="a-faire"]').waitFor({ timeout: 8000 }).then(() => true).catch(() => false);
+        const vu = await l10.locator('[data-fa-etat="a-faire"]').waitFor({ timeout: 8000 }).then(() => true).catch(() => false);
         dit(vu, 'V3 retour sur l’app (> 1 min) : l’e-mail est relu, « Envoyer la facture » apparaît sur 7010 sans recharger');
         if (SHOTS) { await l10.scrollIntoViewIfNeeded(); await pg.waitForTimeout(300); await pg.screenshot({ path: path.join(SHOTS, `fvp-tard-${nf}.png`) }); }
       });
       await essaie('V4 bon de retour dessiné par VRM', async () => {
+        await ouvrirVente(pg, '7006');
         const avant = lectures.length;
         await ligneFacture(pg, '7006').locator('[data-fp-bon-retour="vrm"]').scrollIntoViewIfNeeded();
         await ligneFacture(pg, '7006').locator('[data-fp-bon-retour="vrm"]').click();

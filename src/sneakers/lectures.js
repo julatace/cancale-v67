@@ -5,6 +5,7 @@
 // (28 nov., lot cote-entonnoir-prix) + les ventes Leboncoin et Vestiaire, la couverture par site (./ventesSites.js) : rend
 // `{ ventes, sites }` ; l'`itemId` eBay (l'entonnoir, par identité) ; les vues et observateurs eBay des annonces.
 import { ventesLbcCote, ventesVcCote, ventesListeCote, assemblerVentes } from './ventesSites.js';
+import { prixLigneEbay } from '../ebay/prixLigne.js';
 export async function ventesSneakers(d) {
   const { SUPABASE_URL, sbAuth, lireDressings, uidsLies, comptes, lireEbayTous, SEL_EBAY_COMMANDES, SEL_EBAY_ANNONCES, load, dateMiseEnLigneMs, classifyOrderStatus, montantCommandeLu, tsCommande, numDeSkuEbay, lireLignesEnLigne, prixAchatDe, numEbayLu } = d;
       const sb=async(q)=>{ try{ const r=await fetch(`${SUPABASE_URL}/rest/v1/${q}`,{headers:sbAuth()}); return r.ok?await r.json():null; }catch(_){ return null; } };
@@ -24,7 +25,7 @@ export async function ventesSneakers(d) {
       if(eb&&Array.isArray(eb.items)) for(const o of eb.items){
         if(!o||(o.cancelStatus&&/CANCEL/i.test(String(o.cancelStatus.cancelState||'')))) continue;
         const t=Date.parse(o.creationDate||''); if(!t) continue;
-        for(const li of (Array.isArray(o.lineItems)?o.lineItems:[])){ const m=li&&li.lineItemCost; if(!m||String(m.currency||'').toUpperCase()!=='EUR') continue;
+        for(const li of (Array.isArray(o.lineItems)?o.lineItems:[])){ const m=prixLigneEbay(li,o); if(!m||String(m.currency||'').toUpperCase()!=='EUR') continue;
           const q=Number(li.quantity)||1; const v=Number(m.value); if(!Number.isFinite(v)||v<=0) continue;
           const n=numDeSkuEbay(li.sku); outEb.push({ site:'ebay', prix:Math.round(v*100/q)/100, venduMs:t, titre:li.title||'', num:n?String(n):'', itemId:li.legacyItemId!=null?String(li.legacyItemId):'' }); } }
       const lbcObj=Array.isArray(lv)?((lv[0]&&lv[0].ventes)||{}):null; const liensL=load('vrm_lbc_liens',{})||{}; const itemsL=ls&&ls.items?ls.items:null;

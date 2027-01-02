@@ -26,6 +26,7 @@ import { RAISONS_OFFRE } from '../abonnement/ProposerOffre.jsx';
 import { cleNomOffre } from '../abonnement/offresInclus.js';
 import { ouvrirOffres } from '../abonnement/ouvrirOffres.js';
 import { ouvrirMonteeSite } from '../navigation/MonteeSite.jsx';
+import { phraseSiteHors } from '../abonnement/phraseSiteHors.js';
 import { CONNEXIONS, GROUPES_CONNEXIONS, BRILLE, ESTOMPE, VERROUS, verrouDe, etatEmail, etatOrion, etatExtensionIci, etatOutil, etatSiteConnexion, gesteConnexion, bilanConnexions } from './toutesConnexions.js';
 import './connexions-tout.css';
 import { plateformeCachee } from '../plateformesVisibles.js';
@@ -118,6 +119,7 @@ function ligneDe(id, x, verrou, s) {
     if (id === 'extension' && x.ici) return tr('cxt.s.ici');
     return x.lu ? tr('cxt.s.ajour', { age: ageCourt(x.lu, s.maintenant) }) : tr('cxt.s.relie');
   }
+  if (verrou === 'sites') { const p = phraseSiteHors(id); if (p) return p; }   // (2 janv., v25) un site au choix de son offre n'est jamais « Inclus dans Elite »
   if (verrou) return tr('calculs.inclusCourt', { offre: tr(cleNomOffre(RAISONS_OFFRE[verrou].cible)) });   // le nom de l'offre qui l'ouvre, lu de la règle
   if (id === 'extension' && x.maj) return tr('cxt.s.maj');
   if (id === 'ebay' && x.etat === 'arelier') return tr('ms.s.arefaire');

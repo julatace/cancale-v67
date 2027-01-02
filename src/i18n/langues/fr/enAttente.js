@@ -121,6 +121,7 @@ export default {
   "ea.ebay.preteManque": "Brouillon eBay prêt · à compléter : {l}",
   "ea.ebay.refus.prix": "Ajoute ton prix de vente : rien n’est parti",
   "ea.ebay.refus.numero": "Un N° à lettres ne fait pas un SKU eBay : rien n’est parti",
+  "ea.ebay.refus.filigrane": "Filigrane pas posé : rien n’est parti",
   "ea.ebay.refus.photosPasLues": "Photos pas lues : rien n’est parti, réessaie",
   "ea.ebay.refus.aucunePhoto": "Aucune photo pour cet article : rien n’est parti",
   "ea.ebay.refus.photoRefusee": "eBay n’a pas pris une photo : aucun brouillon enregistré",

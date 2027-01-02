@@ -39,7 +39,7 @@ const B = require('./_base-messages-stock.cjs');
 const { fabriquerDemo } = require('./_base-demo-v4.cjs');
 const pw = require(path.join(__dirname, '..', '..', 'node_modules', 'playwright'));
 const ONGLETS = String(process.env.ONGLETS || 'journee,journee:retraits,annonces,ventes,achats,compta,messages,garage,plat_ebay').split(',').filter(Boolean);
-const PROFILS = String(process.env.PROFILS || 'neuf,retour,retour-lent').split(',').filter(Boolean);
+const PROFILS = String(process.env.PROFILS || 'neuf,retour,retour-lent,neuf-lent').split(',').filter(Boolean);
 const CPU = Number(process.env.CPU || 4);
 const DUREE = Number(process.env.BANC_DUREE || 12000);
 const NAV = process.env.NAVIGATEUR === 'webkit' ? 'webkit' : 'chromium';
@@ -126,7 +126,7 @@ function sonde(duree) {
   if (CAPTURES) fs.mkdirSync(CAPTURES, { recursive: true });
   try {
     for (const profil of PROFILS) for (const cas of ONGLETS) {
-      const [onglet, variante] = cas.split(':'); if (profil === 'retour-lent' && onglet !== 'achats') continue;
+      const [onglet, variante] = cas.split(':'); const lent = /-lent$/.test(profil); if (lent && onglet !== 'achats') continue;
       const base = fabriquerDemo();
       // (1er janv.) La base GARDE ce que l’app y écrit, comme la vraie : sinon les numéros donnés ici se relisaient absents, et le bloc
       // « Recharge pour revoir les bons numéros » couvrait l’écran au bout de 5 s — une panne fabriquée par le jeu.
@@ -141,13 +141,15 @@ function sonde(duree) {
       try {
         const s = NAV === 'chromium' ? await o.ctx.newCDPSession(o.pg) : null;
         if (s) await s.send('Emulation.setSafeAreaInsetsOverride', { insets: { top: 47, bottom: 34, left: 0, right: 0 } }).catch(() => {});
-        if (profil !== 'neuf') {
+        if (!/^neuf/.test(profil)) {
           await o.pg.goto(URL('ventes'), { waitUntil: 'domcontentloaded' }); await o.pg.waitForTimeout(6000);
           if (onglet !== 'ventes') { await o.pg.goto(URL(onglet), { waitUntil: 'domcontentloaded' }); await o.pg.waitForTimeout(6000); }
         }
         await o.pg.addInitScript(sonde, DUREE);
+        if (process.env.RETENUE_WEBKIT) await o.pg.addInitScript(require('./_feuilles-webkit.cjs'));   // la règle de Safari pour deux feuilles en route, jouée dans Chromium
         if (s) await s.send('Emulation.setCPUThrottlingRate', { rate: CPU });
-        retenir = profil === 'retour-lent' ? +(process.env.BANC_RETENUE || 2200) : 0; retenues = 0;
+        retenir = lent ? +(process.env.BANC_RETENUE || (profil === 'neuf-lent' ? 3000 : 2200)) : 0;   // `neuf-lent` : aucune copie, le chargeur de Vite décide seul (deux morceaux, une même feuille)
+        retenues = 0;
         if (retenir) { await o.pg.evaluate(async () => { for (const c of await caches.keys()) await caches.delete(c); for (const r of await navigator.serviceWorker.getRegistrations()) await r.unregister(); }).catch(() => {}); if (s) await s.send('Network.clearBrowserCache').catch(() => {}); }
         const tNav = Date.now();
         await o.pg.goto(URL(onglet), { waitUntil: 'commit' });

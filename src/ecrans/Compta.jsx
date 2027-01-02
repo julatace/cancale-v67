@@ -1246,6 +1246,8 @@ function Invoices({invoices,setInvoices,catalog,sales,invoiceSettings,setInvoice
           autres: [{ cle: 'recues', icone: 'doc', titre: tr('v4a.fac.recues'), valeur: (counters.attente || 0) + (counters.comptabilisees || 0) || null, onClick: () => setRecuesV4(true) },
             { cle: 'electronique', icone: 'doc', titre: tr('v4a.fac.electronique'), onClick: () => { try { window.dispatchEvent(new Event('vrm:fac-v4-electronique')); } catch (_) {} } }] }}/>
       </React.Suspense>
+      {/* (1er janv. 2027) En régime de la marge seulement (sinon elle ne rend rien) : au téléphone, la carte n'était plus sur aucun écran. */}
+      <TvaMargeCarte deps={DEPS_FACTURE}/>
       <ResumeRecusFactures lireAchats={lireAchatsResumeRecus}/>{/* (15 déc., mentor) en fin de page : rien dessous ne bouge quand il arrive ou part */}
       <NFeuille ouverte={recuesV4} onFermer={() => setRecuesV4(false)} titre={tr('v4a.fac.recues')} detente="pleine" attrs={{ 'data-fac-v4-recues-feuille': '' }}>{corpsFac}</NFeuille>
       <NFeuille ouverte={ficheV4} onFermer={() => setFicheV4(false)} titre={tr('compta.maFacture')} detente="pleine" attrs={{ 'data-fac-v4-fiche-feuille': '' }}><FicheFacturation deps={DEPS_FACTURE}/></NFeuille>

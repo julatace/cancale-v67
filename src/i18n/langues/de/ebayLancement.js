@@ -24,6 +24,7 @@ export default {
   "ebl.imp.pourquoi": "Die eBay-Einstellung „Assistent für unbezahlte Artikel“, bei eBay gelesen und nach jeder Änderung erneut gelesen. eBay erlaubt 4 bis 30 Tage. VRM storniert nichts selbst: das macht eBay.",
   "ebl.relais": "Vom Käufer gewählte Abholstelle · {service}",
   "ebl.etiquette.ebay": "Das eBay-Etikett steht bei eBay zum Herunterladen bereit",
+  "ebl.auth": "Geht an die Echtheitsprüfung von eBay, nicht an den Käufer",
   "ebl.lien.releves": "eBay-Abrechnungen und Rechnungen",
   "ebl.lien.brouillons": "Auf eBay gespeicherte Entwürfe",
   "ebl.lien.surEbay": "eBay zeigt sie nur auf seiner Seite",
