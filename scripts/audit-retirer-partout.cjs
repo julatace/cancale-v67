@@ -138,6 +138,18 @@ async function controles({ mut = {}, src = BG, sansA = false } = {}) {
     const f8 = (n) => R.rp.retraitsDuNumero(n, { liste: l8, registre: {}, masquees: {}, reglage: { leboncoin: true }, maintenant: Date.now() });
     dit(f8('12') && f8('15') && f8('012') && !f8('1') && !f8('125'), 'L8 un lot « 12+15 » : la fiche « 12 » (ou « 15 », « 012 ») montre ses retraits, jamais « 1 » ni « 125 »', [!!f8('12'), !!f8('15'), !!f8('1')]);
     dit(R.rp.retraitsDuNumero('17', { liste: l1, registre: {}, masquees: {}, reglage: { leboncoin: true }, maintenant: Date.now() }), 'L8b la fiche « 17 » montre toujours ses retraits');
+    // T — le tableau du panneau : une rangée par article ; sans N°, par identité (1er janv. 2027 : tous tombaient sur une seule).
+    const sansN = { v: 1, at: Date.now(), complet: true, items: [
+      { site: 'ebay', id: '330000000001', num: '', venduSur: 'Vinted', titre: 'Sweat gris', enLigne: true },
+      { site: 'ebay', id: '330000000002', num: '', venduSur: 'Vinted', titre: 'Sweat gris', enLigne: true },
+      { site: 'ebay', id: '330000000003', num: '', venduSur: 'Vinted', titre: 'Lampe', parLien: '9105000003', enLigne: true },
+      { site: 'vestiaire', id: '71000003', num: '', venduSur: 'Vinted', titre: 'Lampe', parLien: '9105000003', enLigne: true },
+      { site: 'ebay', id: '330000000017', num: '17', venduSur: 'Vinted', titre: 'Nike', enLigne: true },
+      { site: 'vestiaire', id: '71000017', num: '17', venduSur: 'Vinted', titre: 'Nike', enLigne: true }] };
+    const tT = R.rp.rpTableau({ liste: sansN, registre: {}, masquees: {}, reglage: {}, maintenant: Date.now(), ebay: {} });
+    const rangs = tT.lignes.map((l) => `${l.num || l.titre}:${l.sites.map((x) => x.id).join('+')}`).sort();
+    dit(JSON.stringify(rangs) === JSON.stringify(['17:330000000017+71000017', 'Lampe:330000000003+71000003', 'Sweat gris:330000000001', 'Sweat gris:330000000002']), 'T1 sans N° : une rangée par article, par identité (même titre ⇒ deux rangées ; même lien prouvé ⇒ une) ; le N° 17 garde la sienne', rangs);
+    dit(tT.lignes[0] && tT.lignes[0].num === '17' && new Set(tT.lignes.map((l) => l.cle)).size === 4, 'T2 les articles numérotés d’abord, chaque rangée a sa clé', tT.lignes.map((l) => l.cle));
     // F1 — le vrai fond met en pause la bonne.
     const lv = L(donnees({ vc: true }));
     const a1 = fond({ src, liste: lv, items: itemsLbc() });
@@ -232,6 +244,8 @@ async function controles({ mut = {}, src = BG, sansA = false } = {}) {
       ['annonce retirée sortie de la liste', { 'retirerPartout.js': remplace("a && a.plateforme !== 'Vinted' ? { ...a, enLigne: a.active, active: true }", "a && a.plateforme !== 'Vinted' ? { ...a, enLigne: a.active }") }],
       ['l’annonce vendue prise pour une remise en vente', { 'bilanSynchronisation.js': remplace('(x.enLigne !== undefined ? x.enLigne === true : x.active === true) &&', 'x.active === true &&') }],
       ['fiche : le lot comparé au texte entier', { 'retirerPartout.js': remplace(".split('+').map(cleNum).includes(n)", " === n") }],
+      ['sans N° : tous sur une rangée', { 'retirerPartout.js': remplace("const cle = num || (e.parLien ? 'lien:' + String(e.parLien) : rpCle(e.site, e.id));", "const cle = num;") }],
+      ['sans N° : rapprochés par le titre', { 'retirerPartout.js': remplace("(e.parLien ? 'lien:' + String(e.parLien) : rpCle(e.site, e.id))", "String(e.titre)") }],
       ['ambigu ignoré', { 'retirerPartout.js': remplace("manques.length === 0 && !(calcul.ambigus > 0)", "manques.length === 0") }],
     ];
     const bg = fs.readFileSync(BG, 'utf8');

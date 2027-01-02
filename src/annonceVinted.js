@@ -94,7 +94,7 @@ export function etatFicheVinted(fiche, items) {
 }
 
 // Les refus qui valent pour toute la série (le compte, l'onglet, le plafond).
-const ARRET = new Set(['plafond', 'plafond-bordereaux', 'vinted-pause', 'frein-refus', 'onglet-vinted', 'vinted-absent', 'vinted-autre', 'stockage', 'catalogue-absent', 'absente']);
+const ARRET = new Set(['plafond', 'plafond-bordereaux', 'vinted-pause', 'frein-refus', 'onglet-vinted', 'vinted-absent', 'vinted-autre', 'stockage', 'catalogue-absent', 'absente', 'filigrane', 'filigrane-lecture']);
 // La réponse de l'extension ⇒ l'issue du suivi (`lancerTravail`).
 export function issueCreation(r) {
   if (!r || r.sansReponse) return { etat: 'main', raison: 'l’extension n’a pas répondu à temps : elle a peut-être fini', geste: 'Regarde tes brouillons Vinted avant de relancer' };

@@ -44,7 +44,8 @@ relit, pose ce qui manque, ne pose jamais deux fois, n'écrase jamais la marque 
 `node scripts/audit-filigrane-chemins.cjs` tient cet inventaire : un appelant inconnu le rend rouge. `--prouve` : 11 mutations.
 Il prouve aussi qu'aucune publication ne supprime : ni l'app, ni le dépôt de l'extension (exécuté par `audit-ext-5429` D1, D11).
 
-## À corriger dans l'extension (NON fait ici : autre chantier ; demande une nouvelle version)
+## À corriger dans l'extension — points 1 à 6 FAITS le 1er janv. (`2027-01-01-filigrane-ext.md`, 5.827.0) ; le 7 reste
+(le texte d'origine :)
 `vinted-sync-extension/background.js`, fonction `filigranePour(uid)` et ce qui l'entoure. Aujourd'hui quatre échecs envoient SANS le
 filigrane visible, avec une simple note de diagnostic :
 1. `lireMain` rate et rien en mémoire ⇒ `regle = null` ⇒ `return null` = « éteint ». Il faut distinguer « pas su » : rendre
