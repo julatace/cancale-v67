@@ -6,11 +6,14 @@
 //    sans déplacer la page ; D3 le détail s'ouvre (en cours, avancement, « Tout arrêter ») ; D4 l'action finie ⇒ plus de pastille ;
 //    N1 hors ligne puis en ligne ⇒ UN message et UNE entrée non lue dans le centre ; N2 recharger ⇒ rien de plus ;
 //    N3 type coupé dans ses réglages ⇒ rien ; V1 la feuille : en ligne / hors ligne depuis, ses comptes.
-//    BANC_DIST=… BANC_CAPTURE=/dossier CLAIR=1 SEUL=direct,notif,voyant FORMES=390,1512 BANC_PORT=7150 node scripts/bancs/en-direct.cjs
+//    S1–S7 (2 janv. 2027) la série de republications, dite par l'extension d'ici (le pont doublé) ou par un autre ordinateur : en cours
+//    (« Republie 3/11 », ≈ 40 min, l'étape), en pause (pourquoi, à quelle heure), arrêtée (« Arrêté 0/11 », la raison, UN « Reprendre » qui
+//    marche), pas la bonne page ⇒ « Ouvrir Vinted », hors ligne, une extension plus ancienne (rien de faux), jamais deux voix.
+//    BANC_DIST=… BANC_CAPTURE=/dossier CLAIR=1 SEUL=direct,serie,notif,voyant FORMES=390,1512 BANC_PORT=7150 node scripts/bancs/en-direct.cjs
 // ════════════════════════════════════════════════════════════════════════════
 const B = require('./voyant-comptes.cjs');
 const { ACTIF, APP, attendre } = B;
-const FORMES = (process.env.FORMES || '390,1512').split(','), SEUL = (process.env.SEUL || 'direct,notif,voyant').split(','), TON = process.env.CLAIR === '1' ? 'clair' : 'sombre';
+const FORMES = (process.env.FORMES || '390,1512').split(','), SEUL = (process.env.SEUL || 'direct,serie,notif,voyant').split(','), TON = process.env.CLAIR === '1' ? 'clair' : 'sombre';
 const ECRANS = (process.env.ECRANS || 'annonces,ventes,favoris,settings,journee').split(',');
 let ok = 0, ko = 0;
 const dit = (v, quoi, det) => { if (v) { ok++; console.log('  ✅ ' + quoi); } else { ko++; console.log(`  ❌ ${quoi} — ${JSON.stringify(det === undefined ? null : det).slice(0, 500)}`); } };
@@ -71,6 +74,56 @@ const lire = (pg) => pg.evaluate(() => {
           dit(!!parti, 'D4 l’envoi fini : plus de pastille');
         }
         dit(!err.length, 'aucune erreur', err); await ctx.close();
+      }
+      if (SEUL.includes('serie')) {
+        const MIN = 60000, tel = forme === '390';
+        const sr = (o) => ({ v: 1, serie: Date.now() - 20 * MIN, uid: ACTIF, k: 'cours', n: 11, f: 2, rang: 3, m: '', du: 0, pas: 1, num: '128', par: '', fin: 0, cause: '', code: '', raison: '', finLe: Date.now() + 41 * MIN, demain: 0, ...o });
+        const direct = (serie, o) => ({ v: 1, at: Date.now(), action: null, tout: 0, arret: false, ...(serie === undefined ? {} : { serie }), ...o });
+        // Une tâche de la série et une baisse de prix : « Tâches » ne garde que la baisse quand la pastille dit la série.
+        const tache = (id, src, type) => ({ id, src, type, statut: 'cours', ronds: ['cours'], titre: 'Article inventé', site: 'vinted', itemId: '60000001', etape: { c: 'cours' } });
+        const CAS = {
+          cours: { s: sr({}), av: '3/11', etat: 'cours', mots: /Republie.*≈ 40 min/ }, pause: { s: sr({ k: 'entre', rang: 0, pas: -1, m: 'c.pause', du: Date.now() + 9 * MIN }), av: '2/11', etat: 'pause', mots: /En pause.*reprend à \d\d:\d\d · Vinted demande de ralentir/ },
+          arret: { s: sr({ k: 'arret', f: 0, rang: 0, pas: -1, cause: 'onglet', finLe: 0 }), av: '0/11', etat: 'arret', mots: /Arrêté.*la page Vinted a été fermée/, geste: 'reprendre' },
+          autre: { s: sr({ k: 'arret', f: 4, rang: 0, pas: -1, cause: 'compte', finLe: 0 }), av: '4/11', etat: 'arret', mots: /Arrêté.*un autre compte/, geste: 'vinted', onglet: '' },
+          ancienne: { s: undefined, rien: true }, loin: { s: null, pres: sr({}), av: '3/11', etat: 'cours', mots: /Republie/ }, hors: { s: null, pres: sr({}), age: 12 * MIN, av: '3/11', etat: 'hors', mots: /Hors ligne.*rouvre/ } };
+        for (const q of (process.env.CAS || (tel ? 'loin,hors' : Object.keys(CAS).join(','))).split(',')) for (const ec of q === 'arret' ? ['annonces', 'journee'] : ['annonces']) {
+          const c = CAS[q]; console.log(`\n── série ${q} · ${ec} · ${forme} · ${TON}`);
+          B.semer('navigateurs'); poser(null); const pr = pres();
+          if (c.pres) { pr.data.serie = c.pres; if (c.age) { pr.data.atMs = Date.now() - c.age; pr.data.at = new Date(pr.data.atMs).toISOString(); } }
+          const { ctx, pg, err } = await ouvrir(forme);
+          if (!c.pres) await pg.addInitScript(({ etat, taches }) => { if (location.origin !== 'https://vrm.center') return; window.__etat = etat; window.__cmds = [];
+            window.addEventListener('message', (e) => { const d = e && e.data; if (e.source !== window || !d || typeof d !== 'object') return; const dire = (o) => window.postMessage(o, '*');
+              if (d.__vmr === 'ping') dire({ __vmr: 'ready', version: etat.version, id: etat.ext });
+              else if (d.__vmr === 'etat' && d.reqId) dire({ __vmr: 'etat:result', reqId: d.reqId, resp: window.__etat });
+              else if (d.reqId && typeof d.__vmr === 'string' && !/:result$/.test(d.__vmr)) { const m = d.msg || d.cmd || d.payload || d, k = m && m.cmd; if (k) window.__cmds.push(m); let resp = null;
+                if (k === 'taches') resp = { accepte: true, taches: taches[m.sansSerie ? 1 : 0] };
+                if (k === 'serieReprendre') { resp = { accepte: m.confirme === true, code: '' }; window.__etat = { ...window.__etat, direct: { ...window.__etat.direct, serie: { ...window.__etat.direct.serie, k: 'entre', m: 'c.reprise', du: Date.now() + 40000 } } }; }
+                if (k === 'vintedMontrer') resp = { accepte: true };
+                dire({ __vmr: d.__vmr === 'exec' ? 'result' : d.__vmr + ':result', reqId: d.reqId, resp, ...(d.__vmr === 'exec' ? { result: resp, ok: !!resp } : {}) }); } }); },
+            { etat: { ok: true, version: c.s === undefined ? '5.827.0' : '5.828.0', code: c.s === undefined ? '5.827.0' : '5.828.0', codeVersion: c.s === undefined ? '5.827.0' : '5.828.0', ext: 'banc', vrm: { connecte: true, user_id: B.U.id, email: B.U.email }, vinted: c.onglet === '' ? { uid: '51009999', login: 'boutique_sud' } : { uid: ACTIF, login: 'atelier_nord' }, ici: { appareil: APP }, direct: direct(c.s) },
+              taches: [[tache('a', 'atelier', 'republier'), tache('b', 'file', 'baisse')], [tache('b', 'file', 'baisse')]].map((l) => ({ v: 1, taches: l, n: l.length, finies: 0, annulables: 0, echecs: false, par: { cours: l.length, attente: 0, echec: 0, fait: 0, annule: 0 } })) });
+          await pg.goto('https://vrm.center/?tab=' + ec, { waitUntil: 'domcontentloaded' });
+          const vu = await attendreQue(pg, () => [...document.querySelectorAll('[data-activite]')].some((x) => x.getClientRects().length), undefined, c.rien ? 9000 : 30000);
+          await attendre(1200);
+          const l = await lire(pg), t = await pg.evaluate(() => { const v = (x) => x && x.getClientRects().length > 0, a = [...document.querySelectorAll('[data-activite]')].find(v), g = [...document.querySelectorAll('button.n-act-geste')].filter(v), ta = document.querySelector('[data-taches]'); const q = (x) => { const r = x.getBoundingClientRect(); return { x: r.left, r: r.right, h: r.height, c: getComputedStyle(x).color }; };
+            return { mots: a ? a.innerText.replace(/\s+/g, ' ') : '', lu: a && a.getAttribute('aria-label'), etat: a && a.getAttribute('data-act-etat'), g: g.map((x) => x.getAttribute('data-act-geste')), rg: g[0] && q(g[0]), ra: a && q(a), taches: ta && ta.getAttribute('data-taches'), carte: [...document.querySelectorAll('[data-direct-lieu="journee"]')].filter(v).length, tout: [...document.querySelectorAll('button')].filter((x) => v(x) && x.textContent.trim() === 'Reprendre').length }; });
+          await B.photo(pg, `serie-${q}-${ec}-${forme}-${TON}`);
+          if (c.rien) { dit(!vu && l.n === 0, 'S6 une extension plus ancienne : aucun état supposé', l); dit(tel || t.taches === '2', 'S6b « Tâches » continue de dire la série', t); await ctx.close(); continue; }
+          dit(vu && l.n === 1 && l.av === c.av && t.etat === c.etat, `S1 une pastille : ${c.av}, ${c.etat}`, [l, t]);
+          dit(c.mots.test(tel ? t.lu : t.mots) || c.mots.test(t.lu), 'S2 en mots simples : ce qui se passe, pourquoi, quand', t);
+          dit(l.touche && l.r.h >= 44 && !l.surTitre && !l.sur && l.large <= 0 && (!l.titre || !l.titre.coupe), 'S3 à sa place : 44 px, rien de recouvert ni coupé', l);
+          if (!c.pres && !tel) { dit((c.geste ? [c.geste] : []).join() === t.g.join() && t.tout <= 1, c.geste ? 'S4 UN bouton, le bon' : 'S4 aucun bouton quand ça repart seul', t); dit(t.taches === '1' && !t.carte, 'S5 une seule voix : ni « Tâches », ni la carte d’Aujourd’hui', t); if (t.rg) dit(t.rg.h >= 44 && t.rg.x >= t.ra.r, 'S4b à côté, 44 px', t); }
+          else dit(t.g.length === 0, 'S4 un autre ordinateur la mène : aucun bouton qui ne ferait rien', t);
+          await pg.locator('[data-activite]').filter({ visible: true }).first().click();
+          const f = await attendreQue(pg, () => { const x = document.querySelector('[data-activite-feuille]'), y = x && x.querySelector('[data-act-ligne="republier"]'); return y ? { t: y.innerText.replace(/\s+/g, ' '), g: [...y.querySelectorAll('[data-act-geste]')].map((b) => b.getAttribute('data-act-geste')), masque: !!y.querySelector('[data-act-masquer]'), pas: y.querySelector('[data-act-pas]') && y.querySelector('[data-act-pas]').textContent } : null; });
+          await attendre(900); await B.photo(pg, `serie-feuille-${q}-${ec}-${forme}-${TON}`);
+          dit(f && /sur 11/.test(f.t) && (c.etat !== 'cours' || /étape 2 sur 4/.test(f.pas || '')) && (!c.geste || f.g.join() === c.geste) && f.masque === ['arret', 'hors'].includes(c.etat), 'S7 le détail : où elle en est, l’étape ou la raison, le geste', f);
+          if (q === 'arret') { await pg.keyboard.press('Escape'); await attendre(600); await pg.locator('button.n-act-geste').filter({ visible: true }).first().click();
+            const a = await attendreQue(pg, () => { const x = [...document.querySelectorAll('[data-activite]')].find((y) => y.getClientRects().length); return x && x.getAttribute('data-act-etat') === 'pause' && !document.querySelector('button.n-act-geste') ? { mots: x.innerText.replace(/\s+/g, ' '), cmd: window.__cmds.filter((m) => m.cmd === 'serieReprendre') } : null; }, undefined, 12000);
+            dit(a && a.cmd.length === 1 && a.cmd[0].confirme === true, 'S4c « Reprendre » : une commande, puis « la série repart », le bouton s’en va', a); await B.photo(pg, `serie-repart-${ec}-${forme}-${TON}`); }
+          if (q === 'hors') { await pg.locator('[data-act-masquer]').click(); const a = await attendreQue(pg, () => ![...document.querySelectorAll('[data-activite]')].some((y) => y.getClientRects().length), undefined, 6000); dit(!!a, 'S7b « Masquer » : elle s’en va, sur cet appareil', a); }
+          dit(!err.length, 'aucune erreur', err); await ctx.close();
+        }
       }
       if (SEUL.includes('notif')) for (const coupe of [false, true]) {
         console.log(`\n── notification · ${forme} · ${coupe ? 'type coupé' : 'réglages par défaut'}`);
