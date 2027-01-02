@@ -1771,7 +1771,7 @@ function plateformeCachee(site) { const p = plateformeBientotDe(site); return !!
     pm_garde: { fr: "Tes dernières données sont là.", en: "Your latest data is here.", es: "Tus últimos datos están aquí.", it: "I tuoi ultimi dati sono qui.", de: "Deine letzten Daten sind hier." },
     pm_rien: { fr: "VRM se reconnecte tout seul.", en: "VRM reconnects on its own.", es: "VRM se reconecta solo.", it: "VRM si riconnette da solo.", de: "VRM verbindet sich von selbst neu." },
     pm_ouvre: { fr: "J’ouvre ton panneau…", en: "Opening your panel…", es: "Abro tu panel…", it: "Apro il tuo pannello…", de: "Dein Panel wird geöffnet…" },
-    pml_titre: { fr: "VRM met du temps à répondre", en: "VRM is slow to respond", es: "VRM tarda en responder", it: "VRM risponde lentamente", de: "VRM antwortet langsam" },
+    pml_titre: { fr: "Mise à jour en cours…", en: "Updating…", es: "Actualizando…", it: "Aggiornamento in corso…", de: "Wird aktualisiert…" },
     pml_age: { fr: "Dernières données : {r}.", en: "Latest data: {r}.", es: "Últimos datos: {r}.", it: "Ultimi dati: {r}.", de: "Letzte Daten: {r}." },
     pm_reessayer: { fr: "Relancer", en: "Retry", es: "Reintentar", it: "Riprova", de: "Erneut versuchen" },
     rl11_vol: { fr: "Je relis Vinted…", en: "Reading Vinted again…", es: "Releyendo Vinted…", it: "Rileggo Vinted…", de: "Vinted wird neu gelesen…" },

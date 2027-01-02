@@ -5295,7 +5295,7 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
   // ══ 5.377 — FAVORIS · ANNONCES · VENTES, LE COMPTE DE L'ONGLET D'ABORD ══════════ (récit : historique)
   const ONGLETS5 = ['accueil', 'messages', 'regleoffres', 'annonces', 'publier', 'favoris', 'ventes', 'achats', 'automatisations', 'file', 'sante', 'parrainage', 'parametres', 'activite', 'cloud', 'statistiques', 'comptabilite', 'stock', 'moncompte', 'abonnement'];   // 5.574 : « File d’actions » (absente, son bouton ramenait à l’Accueil)
   let ficheOuverte = '';   // 'a:{id}' (une annonce) ou 'v:{tx}' (une vente) dépliée — une à la fois
-  let ongletListe = 'accueil', listes = null, listesAt = 0, listesRateAt = 0, listesParti = 0, listesMuettes = false, listesEnVol = false, listesErreur = '';
+  let listesRates = 0, ongletListe = 'accueil', listes = null, listesAt = 0, listesRateAt = 0, listesParti = 0, listesMuettes = false, listesEnVol = false, listesErreur = '';
   // 12 déc. (Julien : « cinq onglets ») — PANNEAU SIMPLE : la barre a Accueil · Favoris · Annonces · Ventes · Messages (+ Paramètres en
   //    bas). « Automatisations » vit DANS Paramètres (la page reste, ouverte depuis Paramètres) ; « File d'actions » devient la bande
   //    du haut (seulement quand quelque chose tourne) et « Santé » une ligne de l'Accueil : un onglet rangé qui les nomme est
@@ -5519,7 +5519,8 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
         void chrome.runtime.lastError;
         listesEnVol = false; listesLentes = false; clearTimeout(attenteL); clearTimeout(finL);
         const vides = !!(r && r.ok && r.plateforme === 'vinted' && r.compte && r.annonces === null && r.ventes === null);
-        listesMuettes = !(r && r.ok) || (vides && !!listes);
+        listesRates = !(r && r.ok) || vides ? listesRates + 1 : 0;   // un seul échec se retente seul, sans rien dire ; le second est dit
+        listesMuettes = (!(r && r.ok) || (vides && !!listes)) && (listesRates > 1 || !listes);
         if (r && r.ok) garderListes(r);
         if (r && r.ok) { if (!listes && achatsV === undefined) setTimeout(() => { if (achatsV === undefined && ongletListe === 'accueil' && carte.classList.contains('on')) rendre(); }, 4100); listes = r; listesAt = Date.now(); listesRateAt = 0; } else { listesErreur = TU('lw_instant'); listesRateAt = Date.now(); setTimeout(() => { if (carte.classList.contains('on') && !document.hidden) chargerListes(false); }, 8200); }
         // 5.440.4 : la feuille du prix ouverte par le lien de l'app ne garde que les annonces du compte de l'onglet (lues) ;
@@ -13328,7 +13329,7 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
   function etatPanneauHtml6(e, r) {
     if (!e || e.plateforme !== 'vinted' || !(e.vrm && e.vrm.connecte) || perime || e.bascule) return '';
     if (muet || listesMuettes) return muetHtml();
-    if (lent || attente || listesLentes) return lentHtml();
+    if (lent || attente) return lentHtml();   // des listes plus longues à lire ne disent rien : celles affichées restent, les neuves les remplacent
     const bande = (k, t, d) => `<div class="ta6" role="status" data-etat-panneau="${k}"><b>${esc(t)}</b>${d ? `<span>${esc(d)}</span>` : ''}</div>`;
     const et = etatQuatre(e, r), arret = e.site && e.site.arret;
     // <repub-une-voix> une série qui attend la session : sa carte le dit, la bande ne le redit pas.
@@ -14370,7 +14371,11 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
   }
   // La bande du haut : VRM ne répond pas, et le geste.
   const muetHtml = (raison = '') => `<div class="ta6" role="status" data-panneau-muet><div class="ta6-t"><b>${esc(raison || TU('pmu_titre'))}</b><small>${esc(TU(etat && etat.vrm && !raison ? 'pm_garde' : 'pm_rien'))}</small></div><button type="button" class="vu-btn" data-panneau-reessayer>${esc(TU('pm_reessayer'))}</button></div>`;
-  const lentHtml = () => `<div class="ta6" role="status" data-panneau-lent${lentAt ? ` data-garde-at="${esc(String(lentAt))}"` : ''}><div class="ta6-t"><b>${esc(TU('pml_titre'))}</b><small>${esc(lentAt && depuis(lentAt) ? TU('pml_age', { r: depuis(lentAt) }) : TU(etat && etat.vrm ? 'pm_garde' : 'pm_rien'))}</small></div><button type="button" class="vu-btn" data-panneau-reessayer>${esc(TU('pm_reessayer'))}</button></div>`;
+  // (2 janv. 2027 — « VRM prend du temps à répondre et ça me met relancer ») lent ≠ panne : une ligne calme (l'âge des données), AUCUN bouton — le panneau
+  //    redemande seul (`relireSeul`) jusqu'à la vraie réponse. « Relancer » ne reste que si VRM n'a pas répondu du tout.
+  const lentHtml = () => `<p class="note5" role="status" data-panneau-lent${lentAt ? ` data-garde-at="${esc(String(lentAt))}"` : ''}>${esc(TU('pml_titre'))}${lentAt && depuis(lentAt) ? ' ' + esc(TU('pml_age', { r: depuis(lentAt) })) : ''}</p>`;
+  let seulT = null, seulN = 0;
+  function relireSeul() { if (seulT || !carte.classList.contains('on')) return; seulT = setTimeout(() => { seulT = null; if (document.hidden || !carte.classList.contains('on')) return; rafraichir().catch(() => {}); }, Math.min(30000, 3000 * 2 ** Math.min(4, seulN++))); }
   carte.addEventListener('click', (ev) => { const b = ev.target && ev.target.closest ? ev.target.closest('[data-panneau-reessayer]') : null; if (!b) return; ev.stopPropagation(); muet = false; attente = false; sansReponse = 0; reponduAt = 0; listesMuettes = false; listesLentes = false; listesRateAt = 0; listesEnVol = false; rendre(); rafraichir(); chargerListes(true); }, true);
   async function rafraichir() {
     if (!vivant()) { hote.remove(); return; }          // extension rechargée : cette carte est orpheline
@@ -14378,7 +14383,7 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
     // (27 déc.) 3 s sans réponse ⇒ c'est DIT (« VRM ne répond pas », « Réessayer »), jamais « Vérification… » sans fin ; ce qui est affiché reste.
     if (!sansReponse) sansReponse = Date.now();   // depuis la PREMIÈRE demande restée sans réponse : une relecture de plus ne repousse pas la phrase
     const tour = ++tourEtat, dire = setTimeout(() => { if (sansReponse && Date.now() - sansReponse >= MUET_APRES_MS - 50 && !muet && !attente && Date.now() - reponduAt > 60000) { attente = true; rendre(); } }, Math.max(0, sansReponse + MUET_APRES_MS - Date.now())),
-      finir = setTimeout(() => { if (sansReponse && Date.now() - sansReponse >= MUET_FINAL_MS - 50 && !muet && Date.now() - reponduAt > 60000) { attente = false; muet = true; rendre(); } }, Math.max(0, sansReponse + MUET_FINAL_MS - Date.now()));
+      finir = setTimeout(() => { if (sansReponse && Date.now() - sansReponse >= MUET_FINAL_MS - 50 && !muet && Date.now() - reponduAt > 60000) { attente = false; muet = true; rendre(); relireSeul(); } }, Math.max(0, sansReponse + MUET_FINAL_MS - Date.now()));
     const r = await demander();
     clearTimeout(dire); clearTimeout(finir);
     if (r === undefined) { hote.remove(); return; }
@@ -14388,6 +14393,7 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
     lent = !!(r && r.deGarde); lentAt = lent ? Math.max(0, Number(r.gardeAt) || 0) : 0;
     if (r || tour === tourEtat) { muet = false; attente = false; sansReponse = 0; }
     pasSu = r === null;
+    if (!r || lent) relireSeul(); else { seulN = 0; clearTimeout(seulT); seulT = null; }
     if (r) garderConnu(r);
     if (r && listes && listes.compte && r.site && r.site.id && String(listes.compte.id) !== String(r.site.id) && listes.plateforme === r.plateforme) { listes = null; listesAt = 0; }   // un autre compte est ouvert : jamais les listes du précédent
     const avant = !!(etat && etat.vrm && etat.vrm.connecte === false) || ((!!formulaireEl || !!cadreEl) && !changerCompte);

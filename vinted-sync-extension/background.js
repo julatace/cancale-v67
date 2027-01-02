@@ -7430,8 +7430,7 @@ const ecouteurMessages = (msg, sender, sendResponse) => {
       avecDelai(Promise.all([etatSite(sender && sender.tab && sender.tab.url,sender?.tab?.id), avecDelai(offrePanneau().catch(() => ({ etat: 'pas-su', plan: null })), 2500, { etat: 'pas-su', raison: 'lent', plan: null })]).then(async ([e, o]) => {
         // 5.791 (`bilanplus`, `bravovente`) : la carte du lundi et la vente à fêter du compte de l'onglet (Vinted, connecté).
         if (e && typeof e === 'object' && e.plateforme === 'vinted' && e.site && e.site.id && e.vrm && e.vrm.connecte === true && sender && sender.frameId === 0) {
-          e.site.lundi = await avecDelai(lundiPourCarte(String(e.site.id)), 1500, null).catch(() => null);
-          e.bravo = await avecDelai(bravoPourCarte(String(e.site.id), o), 1500, null).catch(() => null);
+          [e.site.lundi, e.bravo] = await Promise.all([avecDelai(lundiPourCarte(String(e.site.id)), 1500, null).catch(() => null), avecDelai(bravoPourCarte(String(e.site.id), o), 1500, null).catch(() => null)]);
         }
         // 5.800 (`voircommeext`) : la vue « Voir comme » en cours (le panneau dit la bande et « Revenir à mon compte »).
         const vc = await voirCommeExt().catch(() => null);
@@ -49465,6 +49464,8 @@ async function etatSite(url,tabId) {
   //   TOUTES ; au-delà, « pas su » (`null`), comme une lecture ratée. Ce qui vient de l'appareil (session, cookie, stockage) n'attend jamais la base.
   const finEtat = Date.now() + 5000, L = (p, d = null) => avecDelai(Promise.resolve(p).catch(() => d), Math.max(60, finEtat - Date.now()), d);
   const plateforme = plateformeDe(url);
+  // (2 janv. 2027 — Julien : « VRM prend du temps à répondre et ça me met relancer ») les lectures partent TOUTES ENSEMBLE, plus l'une après l'autre.
+  const majP = L(etatMiseAJour());
   let version = ''; try { version = chrome.runtime.getManifest().version; } catch (_) {}
   // La carte sait dire « pas su pour l'instant » (`vrm: null`) : elle lit l'état
   // SANS RÉSEAU, et un renouvellement en cours n'y devient pas « pas connecté ».
@@ -49476,24 +49477,25 @@ async function etatSite(url,tabId) {
   // Le compte du SITE : sur Vinted le cookie le dit (une identité) ; sur
   // Leboncoin le dernier compte « moi » vu ; eBay et Vestiaire ne sont pas
   // encore captés par VRM — on le dit plutôt que de laisser croire.
-  let site = null;
+  let site = null, T9 = {};
   if (plateforme === 'vinted') {
     let dom = 'www.vinted.fr'; try { dom = new URL(url).hostname || dom; } catch (_) {}
     const uid = await compteConnecte(dom);
     // 5.191 : le login de la base, sinon celui lu dans `users/current` ; et le
     // choix fait dans CE Chrome (`oui` · `non` · `null` = jamais répondu).
-    site = uid ? { id: String(uid), nom: (await L(loginDe(String(uid)), '')) || (await loginVu(String(uid))), choix: await choixCompte(String(uid)), ...(PAQUET_BOUTIQUE === true ? { boutique: true } : {}) } : { id: null, nom: '' };
+    const u9 = uid ? String(uid) : ''; if (u9) { T9 = { login: L(loginDe(u9), ''), dates: L(datesPourCarte(u9)), import: L(importPourCarte(u9)), jauge: L(jaugePourCarte(u9)), heure: L(resteHeure(u9)), arret: L(arretCompteCarte(u9)), tout: L(arretToutPourCarte(u9)), secu: L(secuPourCarte(plateforme, u9)) }; }
+    site = uid ? { id: String(uid), nom: (await T9.login) || (await loginVu(String(uid))), choix: await choixCompte(String(uid)), ...(PAQUET_BOUTIQUE === true ? { boutique: true } : {}) } : { id: null, nom: '' };
     // 18 déc. : l'accord pour la session Vinted (`oui` · `non` · `null` = pas répondu).
     site.jetons = await accordJetons();
     // 5.341 : les dates de versement encore à lire sur CE compte (pas su ⇒ null).
-    if (uid) site.dates = await L(datesPourCarte(String(uid)));
+    if (uid) site.dates = await T9.dates;
     // 5.351 : « en pause car Vinted freine » — lu dans CE Chrome (stockage local,
     // aucune requête) : la pause 429/403 et le frein des mises en ligne du compte.
     if (uid) { const fr = await lireFreinRepub(String(uid)).catch(() => null); site.frein = fr ? { jusqua: Number(fr.jusqua) || 0, restreint: !!fr.restreint } : null; }
     const pz = await pauseVinted().catch(() => null);
     site.pause = pz ? { jusqua: Number(pz.jusqua) || 0 } : null;
     // 5.344 : l'historique de départ de CE compte (pas su ⇒ null).
-    if (uid) site.import = await L(importPourCarte(String(uid)));
+    if (uid) site.import = await T9.import;
   } else if (plateforme === 'leboncoin') {
     const vu=local.vrmLbcTransport?.[tabId];
     const connu=local.vrmLbcCompte;
@@ -49529,26 +49531,26 @@ async function etatSite(url,tabId) {
   // 5.370 : « Tout arrêter » (les gestes automatiques de TOUS les comptes) — l'état pour la carte.
   // 5.794 (`arretvisible`) : les AUTRES navigateurs du compte de l'onglet comptent aussi (avant : ce navigateur et l'app seuls —
   //    l'arrêt d'un vieux navigateur bloquait les favoris sans que la carte le dise) ; `arretTout` dit d'où il vient.
-  let arretTout = null; try { arretTout = await L(arretToutPourCarte(plateforme === 'vinted' && site && site.id ? String(site.id) : null)); } catch (_) { arretTout = null; }
+  let arretTout = null; try { arretTout = await (T9.tout || L(arretToutPourCarte(null))); } catch (_) { arretTout = null; }
   let toutArrete = !!arretTout; if (!toutArrete) { try { toutArrete = (await toutArreteDepuis(null)) > 0; } catch (_) {} }
   // 5.371 : la jauge, l'arrêt du compte, la nouvelle version, ce qui est à réparer, la file réseau.
   if (plateforme === 'vinted' && site && site.id) {
-    site.jauge = await L(jaugePourCarte(String(site.id)));
+    site.jauge = await T9.jauge;
     // 5.775 (`resteheure`) : « Encore N actions cette heure · M en file, prochaine vers HH:MM » — la même règle que la fenêtre
     //   de l'icône et l'app (le compteur en essai, rien pris) ; pas su ⇒ null, la carte écrit « — ».
-    site.heure = await L(resteHeure(String(site.id)));
+    site.heure = await T9.heure;
     // 5.779 (`bilansemaine`) : le bilan GARDÉ de la semaine (calculé au réveil, aucune lecture ici) ; pas de bilan ⇒ null, rien n'est écrit.
     site.semaine = await bilanSemaineGarde(String(site.id)).catch(() => null);
-    site.arret = await L(arretCompteCarte(String(site.id)));
+    site.arret = await T9.arret;
     site.reparation = await reparationEnCours(String(site.id)).catch(() => []);   // 5.802 (<reapprendre-regle>) « Lecture en réparation… »
   }
-  const maj = await L(etatMiseAJour());
+  const maj = await majP;
   const aReparer = vrm ? await avecDelai(problemesAReparer(plateforme === 'vinted' ? tabId : null), 1500, []).catch(() => []) : [];
   const enAttenteReseau = (await lireFileReseau()).length;
   // 5.376 : ce qui est capté et ce qui manque, pour CE compte et CE site — une phrase, un geste.
   const capture = vrm && vrm.connecte === true ? await capturePourCarte(plateforme, plateforme === 'vinted' && site ? site.id : null, vcCapte).catch(() => null) : null;
   // 5.366 : la sécurité du compte de l'onglet, en UNE phrase (la règle de Paramètres → Mes comptes).
-  const secu = plateforme === 'vinted' || plateforme === 'vestiaire' ? await L(secuPourCarte(plateforme, plateforme === 'vinted' && site ? site.id : null)) : null;
+  const secu = plateforme === 'vinted' || plateforme === 'vestiaire' ? await (T9.secu || L(secuPourCarte(plateforme, plateforme === 'vinted' && site ? site.id : null))) : null;
   // 5.376 : les liens du site pour le compte de l'onglet (jamais VRM) et les favoris de CE compte.
   const liens = liensCartePour(url, plateforme, site);
   if (plateforme === 'vinted' && site && site.id && vrm && vrm.connecte === true && site.choix !== 'non') site.favoris = await L(favorisPourCarte(String(site.id), true));
