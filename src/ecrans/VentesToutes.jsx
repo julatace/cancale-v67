@@ -668,8 +668,8 @@ function VentesToutes({ sites: sitesTous, seulSite = null, ventesVinted, ventesK
       {enBas ? null : repliJamais}
       {videPeriode ? videPeriode : lignes.length === 0 && enCours ? <div data-toutes-attente="" role="status" aria-busy="true" aria-label={PAS_SU.enCours}>{visiblesHaut.length
         ? <div aria-hidden="true" style={{ display: 'grid', gap: 8, padding: '0 16px' }}>{[0, 1, 2, 3, 4].map((k) => <span key={k} className="n-os" style={{ height: 84, borderRadius: 10, margin: 0 }}/>)}</div>
-        : retoursEbay ? <div aria-hidden="true" data-toutes-attente-retours="" style={{ boxSizing: 'border-box', height: 278, padding: '20px 16px 0' }}>{/* (1er janv. 2027) la forme de « Retours et litiges » : son titre et deux retours. Huit cartes de vente tenaient la place, puis disparaissaient : « Répondre à un retour » remontait de 321 px */}
-            <span className="n-os" style={{ display: 'block', width: 140, height: 14, margin: '0 0 18px' }}/><span className="n-os" style={{ display: 'block', height: 226, borderRadius: 10 }}/></div>
+        : retoursEbay ? <div aria-hidden="true" data-toutes-attente-retours="" style={{ boxSizing: 'border-box', padding: '12px 16px 0' }}>{/* (2 janv. 2027) son titre et des retours à la taille des vrais. « Répondre à un retour » n'arrive qu'après (src/App.jsx `CommandesEbayDetail`) : combien de retours, personne ne le sait avant la lecture */}
+            <span className="n-os" style={{ display: 'block', width: 140, height: 14, margin: '3px 0 7px' }}/>{[0, 1, 2].map((k) => <span key={k} data-attente-rang="" className="n-os" style={{ display: 'block', height: 84, borderRadius: 12, margin: '0 0 8px' }}/>)}</div>
         : <AttenteSuite ecran="ventes"/>}</div>
         : lignesTel.length === 0 && lignesAnnul.length > 0 ? null
         : lignes.length === 0 && sitesTous && sitesTous.size === 1 && sitesTous.has('ebay') && ebayTous && Array.isArray(ebayTous.items) && !(ebayTous.illisibles || []).length ? null   /* (31 déc.) eBay sans vente : le bloc de src/ebay/stats/SansVente.jsx, jamais « sur tous tes sites » */

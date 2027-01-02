@@ -1,6 +1,8 @@
 // (8 nov., démarrage léger) Les feuilles de style de l'app EN PREMIER (déplacées de src/main.jsx,
 // même ordre) : elles viennent avec ce morceau au lieu de bloquer index.html.
 // (30 nov., S5) EN PREMIER : l'enveloppe des écritures du stockage est posée avant tout module qui écrit.
+import { useRetoursSuivis } from './ventes/retoursSuivisSites.js';
+import { useNombresListeVentes } from './ventes/nombresListeVentes.js';   // (2 janv. 2027) « Répondre à un retour » attend la liste du dessus
 import { lireValeur } from './memoireLocale.js';
 import { ventesDesComptes as ventesDesComptesLues } from './ventesDesComptes.js';   // (29 déc.) une relecture ratée n'efface plus les ventes d'un compte
 import { lireLignesLitiges, litigesParTransaction, txnAvecLitige, ventesEtatRelu, achatsEtatRelu, listeGardeSonEtat, avecHeureLitige, FILTRE_LITIGES_CONV, SELECT_LITIGES_CONV } from './litigeFil.js';   // (28 déc.) le litige lu dans la conversation
@@ -26246,7 +26248,13 @@ const EBAY_APRES_VENTE = { ouvrir: false };
 function CommandesEbayDetail({ children, apresVente = false }) {
   const [ouvert, setOuvert] = useState(() => apresVente && EBAY_APRES_VENTE.ouvrir);
   useEffect(() => { if (apresVente) EBAY_APRES_VENTE.ouvrir = false; }, [apresVente]);
-  return <div className="ro-ebay-detail" data-ebay-detail={ouvert ? '1' : '0'}>
+  // (2 janv. 2027) Sous « Retours et litiges », ce bloc attend la liste du dessus (retours lus ou refusés, ventes lues) : il était posé tout de
+  // suite puis remontait de 63 px. Il lit déjà, caché. Une fois là, il reste (une relecture ne le retire pas) ; 20 s au plus : jamais introuvable.
+  const suivisR = useRetoursSuivis(), ventesR = useNombresListeVentes();
+  const [pose, setPose] = useState(!apresVente);
+  const pretR = !!suivisR && !suivisR.enCours && ventesR.toutes != null;
+  useEffect(() => { if (pose) return undefined; if (pretR) { setPose(true); return undefined; } const t = setTimeout(() => setPose(true), 20000); return () => clearTimeout(t); }, [pose, pretR]);
+  return <div className="ro-ebay-detail" style={pose ? undefined : { display: 'none' }} data-ebay-detail-attend={pose ? undefined : '1'} data-ebay-detail={ouvert ? '1' : '0'}>
     <button type="button" className="ro-ebay-detail-ligne" aria-expanded={ouvert} onClick={() => setOuvert((v) => !v)} data-ebay-detail-ouvrir={apresVente ? 'apres-vente' : ''}><span>{tr(apresVente ? 'ebv19.repondre' : 'verre2.eb.outils')}</span><Icon name="chevron" size={14}/></button>
     {ouvert ? <div className="ro-ebay-detail-corps">{children()}</div> : null}
   </div>;

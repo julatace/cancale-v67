@@ -7,10 +7,10 @@ import React from 'react';
 let courant;
 const abonnes = new Set();
 const prevenir = () => { for (const f of [...abonnes]) { try { f(); } catch (_) { /* un abonné qui casse n'arrête pas les autres */ } } };
-const sig = (x) => (x ? (x.su ? '1|' + x.rangs.map((r) => r.cle + ':' + r.id).join('|') : '0') : '');
+const sig = (x) => (x ? (x.enCours ? 'l' : x.su ? '1|' + x.rangs.map((r) => r.cle + ':' + r.id).join('|') : '0') : '');
 export const retoursSuivisDe = (res, ebayLu) => (res && res.etat === 'lu' && Array.isArray(ebayLu)
   ? { su: true, rangs: [...res.lignes, ...res.remises].filter((l) => l.plateforme === 'ebay').map((l) => ({ cle: String(l.cle), id: String(l.orderId || ''), site: 'ebay' })) }
-  : { su: false, rangs: [] });
+  : { su: false, rangs: [], enCours: ebayLu === undefined || !!(res && res.etat === 'encours') });   // (2 janv. 2027) `enCours` : pas encore répondu (≠ refusé)
 export function usePublierRetoursSuivis(x) {
   const s = sig(x);
   React.useEffect(() => { if (!s) return undefined; courant = x; prevenir(); return () => { if (courant === x) { courant = undefined; prevenir(); } }; }, [s]);   // eslint-disable-line react-hooks/exhaustive-deps
