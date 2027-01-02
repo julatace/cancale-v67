@@ -162,7 +162,7 @@ export function FormeStats({ ordi = false, mur = false }) {
   if (ordi && !mur) pose('nav', 65 - y, 0, 420, 36, 10);
   const pilules = ordi ? [62, 74, 135, 91] : [62, 74, 135, 69];
   pilules.reduce((a, w, i) => { pose('periode' + i, 0, a, w, ordi ? 36 : 44, 10); return a + w + 6; }, 0);
-  const hDit = n ? (ordi ? 61 + 62 * n : 44 + 58 * n) : 0, h0 = ordi ? 50 : 58, b = h0 + (n ? hDit + 14 : 0);
+  const hDit = n ? (44 + (ordi ? 62 : 58) * n) : 0, h0 = ordi ? 50 : 58, b = h0 + (n ? hDit + 14 : 0);
   if (n) pose('dit', h0, 0, large, hDit);
   pose('titre', b + 7, 0, 170, 18, 9); pose('comptes', b + (ordi ? 2 : 0), `calc(100% - ${153 + x}px)`, 153, 32, 16);
   const [g1, h1, g2, h2, p, hp] = ordi ? [75, 142, 255, 142, 419, 742] : [70, 185, 293, 127, 442, 542];
