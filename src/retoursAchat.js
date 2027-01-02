@@ -84,7 +84,8 @@ const jourCourt = (iso) => { const t = Date.parse(str(iso)); if (!isFinite(t)) r
 // même libellé. Deux candidats ⇒ deux cartes (jamais une cachée : un retour caché est un
 // retour perdu). Le sens « achat » est PROUVÉ côté serveur (api/_lib/retour-email.js) ; un n°
 // qui est une de SES VENTES contredit l'e-mail ⇒ la carte le dit et n'imprime rien.
-export const ACHAT_A_RENVOYER = /retour\s*initi|retour\s+en\s+cours|retour\s+demand/i;
+// (2 janv. 2027) Le retour déjà PARTI (« Retour expédié », « en transit ») est toujours un retour : il était rangé « En livraison », comme un colis qui arrive.
+export const ACHAT_A_RENVOYER = /retour\s*initi|retour\s+en\s+cours|retour\s+demand|retour\s+(?:exp[ée]di|en\s+transit|en\s+route|d[ée]pos)|colis\s+de\s+retour/i;
 const norme = (s) => str(s).normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
 
 // L'heure limite en clair (Paris) : « 10 h », « 23 h 59 » ; '' si la source n'a pas d'heure.

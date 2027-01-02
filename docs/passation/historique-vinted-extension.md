@@ -2102,3 +2102,8 @@ Tels quels ; le code n'a pas changé.
 //   · rien de nouveau, lecture ratée, réglage coupé ⇒ rien (jamais « 0 »).
 // Aucune requête : le stockage de l'extension seulement (Chrome, Edge, Firefox, Orion).
 ```
+
+
+## 2 janv. 2027 · `confirmerachat` (5.828.0) et `retourParti`
+
+Détail : `historique-colis-retraits.md`, fin (« Retour déjà parti, et Tout est conforme »). Étape de page `confirmerAchat` dans `vrm-formulaire.js` (`__vrmFormulaireV` = 8) ; après le premier toucher, aucun réessai ; l'élément `achat-conforme` s'apprend, sa fenêtre non.
