@@ -26727,7 +26727,8 @@ function Comptabilite({ besoins = null, filtreNatif = null, accounts, only, gara
             <TeteFil onFermer={()=>setOpenConv(null)} title={`${accName(openConv.acc)} · ${openConv.source==='extension'?'Lu sur Vinted':'Conversation enregistrée'}`}
               photo={openConv.header?.photo} nom={openConv.header?.login||'Conversation'} sensible
               titre={openConv.conversation?.transaction?.item_title||openConv.conversation?.transaction?.item?.title||openConv.header?.title} compte={accName(openConv.acc)}
-              sousV4={telV4Msg && !openConv.loading && !openConv.error && openConv.conversation?.opposite_user ? <NoteAcheteurOuVu u={openConv.conversation.opposite_user} reglage={bleamDe(load('vinted_bleam', null), String(openConv.acc?.vinted_user_id||'')).noteAcheteurs}/> : null}>
+              sousV4={telV4Msg && !openConv.loading && !openConv.error && openConv.conversation?.opposite_user ? <NoteAcheteurOuVu u={openConv.conversation.opposite_user} reglage={bleamDe(load('vinted_bleam', null), String(openConv.acc?.vinted_user_id||'')).noteAcheteurs}/> : null}
+              sousSansCarte={telV4Msg && !openConv.loading && !openConv.error && !bandeauArticleDuFil()}>
               {/* (revue) Une offre dont l'annonce est partie : LE geste est dans le
                   bloc de l'offre (« Retirer de la liste ») — pas deux fois (§7). (1er déc., debutant-2) Le bouton dit ce qu'il fait :
                   « Masquer » (la conversation sort de la liste de VRM, revient au prochain message ; rien ne change sur Vinted). */}

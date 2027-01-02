@@ -1,6 +1,7 @@
 // (8 nov., démarrage léger) Les feuilles de style de l'app EN PREMIER (déplacées de src/main.jsx,
 // même ordre) : elles viennent avec ce morceau au lieu de bloquer index.html.
 // (30 nov., S5) EN PREMIER : l'enveloppe des écritures du stockage est posée avant tout module qui écrit.
+import { hauteurClavier, suivreClavier } from './clavierVisible.js';
 import { lireValeur } from './memoireLocale.js';
 import { ventesDesComptes as ventesDesComptesLues } from './ventesDesComptes.js';   // (29 déc.) une relecture ratée n'efface plus les ventes d'un compte
 import { lireLignesLitiges, litigesParTransaction, txnAvecLitige, ventesEtatRelu, achatsEtatRelu, listeGardeSonEtat, avecHeureLitige, FILTRE_LITIGES_CONV, SELECT_LITIGES_CONV } from './litigeFil.js';   // (28 déc.) le litige lu dans la conversation
@@ -19425,13 +19426,9 @@ function Toaster() {
   // tombait derrière). (3 déc., popups-beaux) Les messages eux-mêmes passent par l'île (<Ile/>, monté ici) ; cette pile ne
   // garde que les gestes courts de l'accompagnement (AccHote : « Tout arrêter », « Réessayer »).
   React.useEffect(() => {
-    const vv = window.visualViewport;
-    const clavier = () => {
-      if (!vv) return;
-      const h = Math.max(0, Math.round(window.innerHeight - vv.height - vv.offsetTop));
-      document.documentElement.style.setProperty('--vrm-clavier', (h > 80 ? h : 0) + 'px');
-    };
-    if (vv) { vv.addEventListener('resize', clavier); vv.addEventListener('scroll', clavier); clavier(); }
+    // (2 janv.) 0 dès qu'aucun champ n'a le focus : Safari garde parfois une zone visible réduite après le clavier (src/clavierVisible.js).
+    const clavier = () => document.documentElement.style.setProperty('--vrm-clavier', hauteurClavier() + 'px');
+    const arreterClavier = suivreClavier(clavier);
     // (30 déc., iphone-stabilite) Le clavier refermé, Safari (iOS 26) laisse parfois la page DÉCALÉE vers le haut (il l'avait fait
     // glisser pour montrer le champ) : les barres fixes et les feuilles restaient au mauvais endroit, des touchers tombaient à côté.
     // Une page qui ne défile pas elle-même (la coque défile dans son écran) est remise à 0 ; une page qui défile n'est pas touchée.
@@ -19451,7 +19448,7 @@ function Toaster() {
     };
     document.addEventListener('focusout', recaler, true);
     return () => {
-      if (vv) { vv.removeEventListener('resize', clavier); vv.removeEventListener('scroll', clavier); }
+      arreterClavier();
       document.removeEventListener('focusout', recaler, true); clearTimeout(tRecale);
     };
   }, []);
@@ -30394,7 +30391,7 @@ function preposerRacine(dark) {
   const d = document.documentElement;
   // Les LECTURES d'abord (largeur, clavier, densité), puis les écritures : une lecture après une écriture recalculerait le style.
   let clavierPx = null;
-  try { const vv = window.visualViewport; if (vv) { const h = Math.max(0, Math.round(window.innerHeight - vv.height - vv.offsetTop)); clavierPx = (h > 80 ? h : 0) + 'px'; } } catch (_) {}
+  try { clavierPx = hauteurClavier() + 'px'; } catch (_) {}
   try { cleZoomPreposee = cleZoom(); applyZoom(readZoom()); } catch (_) { cleZoomPreposee = null; }
   try { if (clavierPx) d.style.setProperty('--vrm-clavier', clavierPx); } catch (_) {}
   try { poserRessortIle(); } catch (_) {}

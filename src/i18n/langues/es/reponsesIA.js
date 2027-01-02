@@ -109,7 +109,6 @@ export default {
   "rac.prop.pqEnLigne": "VRM solo lee esta conversación si tocas «Redactar con IA» (una respuesta de tu plan).",
   "rac.sujet.coupe": "la horma",
   "rac.sujet.pointure": "el número",
-  "rac.prop.rolePasSu": "No es seguro que sea tu venta: te toca.",
   "rac.prop.etatSansMsg": "Oferta enviada, mensaje no enviado",
   "rac.prop.etatAttente": "Oferta aún en cola",
   "rac.prop.etatAVerifier": "Puede que la oferta se haya enviado: compruébalo en Vinted antes de repetir",

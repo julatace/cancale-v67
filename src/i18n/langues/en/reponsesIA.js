@@ -109,7 +109,6 @@ export default {
   "rac.prop.pqEnLigne": "VRM only reads this conversation if you tap “Write with AI” (one reply from your plan).",
   "rac.sujet.coupe": "the fit",
   "rac.sujet.pointure": "the shoe size",
-  "rac.prop.rolePasSu": "Not sure this is your sale: over to you.",
   "rac.prop.etatSansMsg": "Offer sent, message not sent",
   "rac.prop.etatAttente": "Offer still queued",
   "rac.prop.etatAVerifier": "Offer may have gone: check on Vinted before trying again",

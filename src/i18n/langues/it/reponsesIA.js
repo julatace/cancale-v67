@@ -109,7 +109,6 @@ export default {
   "rac.prop.pqEnLigne": "VRM legge questa conversazione solo se tocchi «Scrivi con l’IA» (una risposta del tuo piano).",
   "rac.sujet.coupe": "la vestibilità",
   "rac.sujet.pointure": "il numero",
-  "rac.prop.rolePasSu": "Non è sicuro che sia una tua vendita: tocca a te.",
   "rac.prop.etatSansMsg": "Offerta partita, messaggio non partito",
   "rac.prop.etatAttente": "Offerta ancora in coda",
   "rac.prop.etatAVerifier": "L’offerta forse è partita: controlla su Vinted prima di riprovare",

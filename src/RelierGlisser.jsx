@@ -12,6 +12,7 @@
 //   · au clavier / lecteur d'écran (et au simple toucher) : TOUCHER un achat le sélectionne,
 //     chaque cible offre alors « Relier ici » (la même confirmation). La liste reste aussi.
 //   · la vibration seulement si `navigator.vibrate` existe (pas sur iPhone : le soulèvement la remplace).
+import { zoneAuDessusDuClavier, suivreClavier } from './clavierVisible.js';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { paletteV4 } from './natif/paletteV4.js';
 import { createPortal } from 'react-dom';
@@ -210,10 +211,7 @@ export default function RelierGlisser({ achats, liens, tresProbables = null, cib
   // visible (hauteur et haut), rien ne se cache dessous ; clavier fermé ⇒ la feuille reprend tout l'écran.
   const [clavier, setClavier] = useState(null);   // null | { h, t }
   useEffect(() => {
-    const vv = typeof window !== 'undefined' ? window.visualViewport : null; if (!vv) return undefined;
-    const f = () => { const h = Math.round(vv.height), t = Math.round(vv.offsetTop || 0); setClavier((c) => (window.innerHeight - h > 80 ? (c && c.h === h && c.t === t ? c : { h, t }) : null)); };
-    vv.addEventListener('resize', f); vv.addEventListener('scroll', f); f();
-    return () => { vv.removeEventListener('resize', f); vv.removeEventListener('scroll', f); };
+    return suivreClavier(() => { const z = zoneAuDessusDuClavier(); setClavier((c) => (z ? (c && c.h === z.h && c.t === z.y ? c : { h: z.h, t: z.y }) : null)); });
   }, []);
   const [feuille, setFeuille] = useState('');   // 'achats' | 'cibles' : la feuille « Filtres » ouverte
   const poserChoix = (cote, f) => { setChoix((c) => { const n = { ...c, [cote]: choixPropre(f(c[cote] || {})) }; garderChoix(n); return n; }); if (cote === 'achats') setNVusA(60); else setNVusC(60); };
