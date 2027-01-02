@@ -132,7 +132,7 @@
     const quand = s.jusqua ? heureDite(s) : s.genre === 'marche' && (pa || Number(a.prochain) > t) ? T('fz_prochain', { h: hm(pa || a.prochain) }) : '';
     const h = heure(a, t), avenir = av && av.avenir != null && Number.isFinite(Number(av.avenir)) ? ent(av.avenir) : null;
     const chiffre = (k, v, x) => `<div data-fz-c="${k}"${x || ''}><b>${esc(v)}</b><span>${esc(T('fz_' + k))}</span></div>`;
-    const chiffres = s.genre === 'eteint' || s.genre === 'passu' ? '' : `<div class="fz-n">${chiffre('envoyes', String(ent(a.envoyes)))}${chiffre('avenir', avenir == null ? '—' : String(avenir))}${chiffre('heure', h.max ? `${h.n}/${h.max}` : String(h.n), h.max && h.n >= h.max ? ' data-fz-plein' : '')}</div>`;
+    const chiffres = s.genre === 'eteint' || s.genre === 'passu' || (a.envoyes == null && !av) ? '' : `<div class="fz-n">${chiffre('envoyes', String(ent(a.envoyes)))}${chiffre('avenir', avenir == null ? '—' : String(avenir))}${chiffre('heure', h.max ? `${h.n}/${h.max}` : String(h.n), h.max && h.n >= h.max ? ' data-fz-plein' : '')}</div>`;
     const lu = s.at ? `<small class="fz-lu">${esc(T('fz_vu', { h: hm(s.at) }))}</small>` : '';
     const fin = opts && opts.apres ? String(opts.apres) : '';
     // SON geste : « Pause » / « Reprendre » (le même bouton que l'agent, `data-ag7-geste`), à droite du titre.
