@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>VRM</title>
+  <link rel="icon" href="logo-vrm-96.png" />
+  <link rel="stylesheet" href="imprimer-app.css" />
+  <style>
+    /* (2 janv. 2027) LA PAGE D'IMPRESSION DES BORDEREAUX. Le déroulé, les bordereaux absents et la feuille d'après sont le dessin de
+       l'app, recopié par script (imprimer-app.css) ; ici, seulement la page qui les porte et les couleurs de VRM. */
+    @font-face { font-family: "Inter VRM"; src: url("inter-vrm.woff2") format("woff2"); font-weight: 100 900; font-display: swap; }
+    :root { color-scheme: light; --fond: #F2F2F4; --n-carte: #FFFFFF; --n-carte-2: #E4E4E8; --n-encre: #16181D; --n-encre-2: #5F5F67; --n-bord: #C9C9CF; --n-plein: #0D6A6B; --sur-plein: #FFFFFF; --trait: #E0E0E5;
+      --n-police: "Inter VRM", -apple-system, BlinkMacSystemFont, system-ui, sans-serif; --vrm-police: var(--n-police); --n-t-second: 400 13px/18px var(--n-police); --n-t-corps-fort: 600 15px/21px var(--n-police);
+      --d-carte: var(--n-carte); --d-encre: var(--n-encre); --d-gris: var(--n-encre-2); --d-accent: var(--n-plein); --d-accent-texte: var(--n-plein); --vrm-focus: var(--n-plein); }
+    :root[data-theme="dark"] { color-scheme: dark; --fond: #0B0B0D; --n-carte: #17171A; --n-carte-2: #2A2A30; --n-encre: #F5F5F7; --n-encre-2: #A0A0A8; --n-bord: #46464E; --n-plein: #7CC9CE; --sur-plein: #06282A; --trait: #26262B; --d-case: #1F1F23; }
+    * { box-sizing: border-box; }
+    html, body { margin: 0; min-height: 100%; background: var(--fond); color: var(--n-encre); font: 400 15px/21px var(--n-police); }
+    body { display: flex; flex-direction: column; min-height: 100vh; }
+    header { display: flex; align-items: center; gap: 12px; padding: 12px 20px; border-bottom: 1px solid var(--trait); background: var(--n-carte); position: sticky; top: 0; z-index: 2; flex-wrap: wrap; }
+    header img { width: 32px; height: 32px; border-radius: 9px; display: block; }
+    h1 { margin: 0; font-size: 18px; line-height: 24px; font-weight: 700; letter-spacing: -.01em; flex: 1 1 auto; min-width: 0; }
+    .gestes { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .b { min-height: 44px; padding: 0 18px; border-radius: 12px; border: 1px solid var(--n-bord); background: transparent; color: var(--n-encre); font: 600 15px/1 var(--n-police); cursor: pointer; text-decoration: none; display: inline-flex; align-items: center; justify-content: center; transition: transform 160ms cubic-bezier(.23, 1, .32, 1); }
+    .b.plein { border-color: transparent; background: var(--n-plein); color: var(--sur-plein); }
+    .b:active:not(:disabled) { transform: scale(.97); }
+    .b:disabled { opacity: .5; cursor: default; }
+    .b:focus-visible { outline: 3px solid var(--n-plein); outline-offset: 2px; }
+    main { flex: 1 1 auto; display: flex; flex-direction: column; min-height: 0; padding: 20px; }
+    .centre { margin: auto; width: 100%; max-width: 460px; }
+    .carte { padding: 24px; border-radius: 18px; background: var(--n-carte); }
+    .carte h2 { margin: 0 0 12px; font-size: 20px; line-height: 27px; letter-spacing: -.01em; }
+    .carte p { margin: 0 0 10px; overflow-wrap: anywhere; }
+    .carte .gris { color: var(--n-encre-2); }
+    .carte .gestes { margin-top: 18px; justify-content: flex-end; }
+    .pret { flex: 1 1 auto; display: grid; grid-template-columns: minmax(280px, 380px) minmax(0, 1fr); gap: 20px; min-height: 0; width: 100%; max-width: 1400px; margin: 0 auto; }
+    .cote { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+    .vrm-impr-vignette { overflow: hidden; }
+    .vrm-impr-vignette-num { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .vrm-apx-manque-titre { max-width: 100%; }
+    .vrm-apx-manque .b { align-self: flex-start; margin-top: 6px; }
+    .apres { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; padding: 12px 14px; border-radius: 12px; background: var(--n-carte); }
+    iframe { width: 100%; height: 100%; min-height: calc(100vh - 110px); border: 1px solid var(--trait); border-radius: 12px; background: #fff; }
+    @media (max-width: 820px) { main { padding: 14px; } header { padding: 10px 14px; } header .gestes { width: 100%; } header .plein { flex: 1 1 auto; } .pret { grid-template-columns: minmax(0, 1fr); } iframe { min-height: 68vh; } }
+    @media (prefers-reduced-motion: reduce) { .b { transition: none; } .b:active:not(:disabled) { transform: none; } }
+    [hidden] { display: none !important; }
+  </style>
+</head>
+<body>
+  <header><img src="logo-vrm-96.png" alt="" /><h1 id="titre"></h1><div class="gestes" id="gestes"></div></header>
+  <main id="corps"></main>
+  <script src="vrm-ui.js"></script>
+  <script src="imprimer-app.js"></script>
+  <script src="pdf-lib.min.js"></script>
+  <script src="pdf.min.js"></script>
+  <script src="pdf.worker.min.js"></script>
+  <script src="vrm-tampon-app.js"></script>
+  <script src="vrm-pdf.js"></script>
+  <script src="imprimer.js"></script>
+</body>
+</html>

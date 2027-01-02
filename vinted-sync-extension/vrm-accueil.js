@@ -552,7 +552,7 @@ a.ac-rg:active{background:var(--n-carte-2,#202024)}
 (() => {
   const A = (typeof globalThis !== 'undefined' ? globalThis : window).VRM_ACCUEIL;
   if (!A) return;
-  const I = A.ICO_PAGE, CHOIX = ['titre', 'mots_titre', 'mots_desc', 'numero', 'rien', 'vrm'];
+  const I = A.ICO_PAGE, CHOIX = ['titre', 'mots_desc', 'mots_titre', 'numero', 'rien', 'vrm'];
   const texteDe = (v) => { const a = v.apercu; if (!a) return null; if (v.choix === 'rien') return { grand: '', petit: '', repli: '' }; if (v.choix === 'titre') return a.titreSeul; if (/^mots_/.test(v.choix)) return (a[v.choix] || [])[v.mots - 1] || null; return v.choix === 'vrm' ? a.vrm : a.numero; };
   const REPLI = { 'annonce-pas-lue': 'et_r_annonce', 'numero-pas-trouve': 'et_r_numero', 'numero-ambigu': 'et_r_ambigu', 'numero-vrm-absent': 'et_r_vrm' };
   const inter = (attr, on, lib) => `<button type="button" role="switch" class="etq-int" ${attr} aria-checked="${on}" aria-label="${lib}"><i></i></button>`;
@@ -560,7 +560,7 @@ a.ac-rg:active{background:var(--n-carte-2,#202024)}
     const T = (k, x) => esc(TU(k, x)), t = texteDe(v), de = (k) => { const x = texteDe(Object.assign({}, v, { choix: k })); return x && !x.repli ? x.grand : ''; };
     const ligne = (k) => {
       const ferme = k === 'vrm' && !v.vrmPermis, on = v.choix === k, ex = k === 'rien' || ferme ? '' : de(k);
-      return `<li><button type="button" class="etq-c" role="radio" aria-checked="${on}" ${ferme ? 'data-offres-ouvrir="pro" data-etq-verrou' : `data-etq-choix="${k}"`}><i class="etq-r"></i><span><b>${T('et_c_' + k)}</b>${ex ? `<small>${esc(ex)}</small>` : ''}</span>${ferme ? `<em>${I.verrou}${T('et_avec_pro')}</em>` : ''}</button>${on && /^mots_/.test(k) ? `<div class="etq-n"><span>${T('et_mots')}</span><button type="button" data-etq-mots="-1" aria-label="${T('et_moins')}"${v.mots <= v.bornes.min ? ' disabled' : ''}>−</button><b data-etq-n>${v.mots}</b><button type="button" data-etq-mots="1" aria-label="${T('et_plus')}"${v.mots >= v.bornes.max ? ' disabled' : ''}>+</button></div>` : ''}</li>`;
+      return `<li><button type="button" class="etq-c" role="radio" aria-checked="${on}" ${ferme ? 'data-offres-ouvrir="pro" data-etq-verrou' : `data-etq-choix="${k}"`}><i class="etq-r"></i><span><b>${T('et_c_' + k + (/^mots_/.test(k) && v.mots === 1 ? '_1' : ''))}</b>${ex ? `<small>${esc(ex)}</small>` : ''}</span>${ferme ? `<em>${I.verrou}${T('et_avec_pro')}</em>` : ''}</button>${on && /^mots_/.test(k) ? `<div class="etq-n"><span>${T('et_mots')}</span><button type="button" data-etq-mots="-1" aria-label="${T('et_moins')}"${v.mots <= v.bornes.min ? ' disabled' : ''}>−</button><b data-etq-n>${v.mots}</b><button type="button" data-etq-mots="1" aria-label="${T('et_plus')}"${v.mots >= v.bornes.max ? ' disabled' : ''}>+</button></div>` : ''}</li>`;
     };
     const barres = [3, 1, 2, 1, 4, 1, 1, 3, 2, 1, 1, 2, 4, 1, 3, 1, 2, 2, 1, 4, 1, 2, 1, 3, 1, 1, 2, 3, 1, 4].map((w, i) => `<i style="width:${w * 1.6}px${i % 2 ? ';background:none' : ''}"></i>`).join('');
     const papier = `<div class="etq-p" aria-hidden="true"${t && t.grand ? '' : ' data-brut'}>${t && t.grand ? `<div class="etq-t"><b>${esc(t.grand)}</b>${t.petit ? `<small>${esc(t.petit)}</small>` : ''}</div>` : ''}<div class="etq-cb">${barres}</div><div class="etq-ad"><i></i><i></i><i></i></div><div class="etq-qr"></div></div>`;

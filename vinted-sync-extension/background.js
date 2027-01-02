@@ -7735,14 +7735,11 @@ const ecouteurMessages = (msg, sender, sendResponse) => {
       vacancesCarte(msg, sender).then(sendResponse, () => sendResponse({ ok: false, code: 'erreur' }));
       return true;
     }
-    // 5.420 (`bordereauxunpdf`) : « Imprimer N bordereaux » en UN fichier (lecture seule, les PDF déjà rangés).
-    if (msg && msg.from === 'vrm-badge' && msg.action === 'bordereauRetour') { bordereauRetour(msg, sender).then(sendResponse, () => sendResponse({ ok: false, code: 'erreur' })); return true; }   // 5.813
+    // (2 janv. 2027) « Imprimer » : la page d'impression du paquet, puis ce qu'elle demande (lecture seule, les PDF déjà rangés).
+    if (msg && msg.from === 'vrm-badge' && msg.action === 'imprimerOuvrir') { imprimerOuvrir(msg, sender).then(sendResponse, () => sendResponse({ ok: false, code: 'erreur' })); return true; }
+    if (msg && msg.from === 'vrm-imprimer') { imprimerPage(msg, sender).then(sendResponse, () => sendResponse({ ok: false, code: 'erreur' })); return true; }
     // 28 déc. (`panneaudemande`) : les fichiers du panneau, injectés dans CET onglet au premier besoin (FICHIERS_PANNEAU).
     if (msg && msg.from === 'vrm-badge' && msg.action === 'chargerPanneau') { chargerPanneauOnglet(sender).then(sendResponse, () => sendResponse({ ok: false, code: 'erreur' })); return true; }
-    if (msg && msg.from === 'vrm-badge' && msg.action === 'bordereauxUnPdf') {
-      bordereauxUnPdf(msg, sender).then((r) => { sendResponse(r); if (r && r.ok) noterImprimes((r.pdfs || []).map((p) => p && p.tx)).catch(() => {}); }, () => sendResponse({ ok: false, code: 'erreur' }));
-      return true;
-    }
     // (26 déc.) L'Accueil à 19,99 € et plus : le bénéfice des 30 derniers jours, celui que l'app a publié.
     // (26 déc.) « Mon compte » du panneau : se déconnecter, sur SA confirmation (la même route que la fenêtre de l'icône).
     if (msg && msg.from === 'vrm-badge' && msg.action === 'seDeconnecter') {
@@ -51830,7 +51827,7 @@ async function panneauEtatCarte(msg, sender) {
 // retrouvé par ressemblance de titre, jamais servie — 28 déc., lot tampon2). Un PDF à la fois
 // (projection scalaire du seul champ du PDF, jamais `select=data`, §4.4). Pas de PDF ⇒ `manque` (« pas encore de
 // bordereau »), base muette ⇒ `passu` — jamais confondus.
-const BORDEREAU_CARTE_MAX = 10;
+const BORDEREAU_CARTE_MAX = 20;   // (2 janv. 2027) 10 avant : les PDF se lisent un par un, depuis la page d'impression
 // ══ 5.419 (Julien, 21 nov. : « sélectionner celles qui ne sont pas encore expédiées pour imprimer les bordereaux ») ══
 // « Commander N bordereaux » depuis Commandes : SON toucher confirmé (`confirme`), onglet vinted.fr, compte de l'onglet ;
 // seulement des ventes de CE compte, À EXPÉDIER, dont le PDF n'est pas déjà rangé — vérifié ici, par le n° de
@@ -51896,12 +51893,49 @@ async function bordereauCarte(msg, sender, opts = {}) {
 }
 // ══ 5.420 (`bordereauxunpdf`, Julien, 21 nov.) — « IMPRIMER N BORDEREAUX » EN UN SEUL PDF ═════════════════════════════
 // Les PDF sont ceux de `bordereauCarte` (les MÊMES gardes : onglet vinted.fr, compte de l'onglet, base relue par
-// projection scalaire, une page d'erreur n'est pas un bordereau, un e-mail d'un autre compte jamais) ; puis la
-// bibliothèque PDF embarquée (`pdf-lib.min.js`, MIT) et l'assembleur (`vrm-pdf.js`) sont injectés À LA DEMANDE dans le
-// monde isolé de l'extension de CET onglet — le panneau assemble, ouvre UN fichier pour l'impression. Aucune requête
-// vers Vinted, rien d'acheté, rien d'écrit. Bibliothèque pas chargée (navigateur qui refuse l'injection) ⇒ `assembler:
-// false` : le panneau ouvre les fichiers un par un, comme avant, et le dit.
-const FICHIERS_PDF = ['pdf-lib.min.js', 'pdf.min.js', 'pdf.worker.min.js', 'vrm-tampon-app.js', 'vrm-pdf.js'];   // (30 déc.) + pdf.js 3.11.174 (celui de l'app) et LE moteur du tampon de l'app
+// projection scalaire, une page d'erreur n'est pas un bordereau, un e-mail d'un autre compte jamais). Aucune requête
+// vers Vinted, rien d'acheté, rien d'écrit.
+// ⚠️⚠️ 2 janv. 2027 (Julien : « ça me fait une page blanche About Blank […] on voit pas du tout l'animation comme dans
+//    l'application ») LA CAUSE, MESURÉE : le panneau ouvrait un onglet vide puis fabriquait le PDF dans l'onglet Vinted, passé
+//    DERRIÈRE. pdf.js dessine par `requestAnimationFrame`, que Chrome n'appelle JAMAIS dans un onglet caché : le tampon attendait
+//    son dessin pour toujours, l'onglet restait « about:blank ». Plus rien ne se fabrique dans l'onglet Vinted : la page
+//    `imprimer.html` du paquet s'ouvre tout de suite, montre le déroulé de l'app, lit ses PDF ICI (un par un : ni gros message,
+//    ni travail perdu si Chrome endort le worker), tamponne par le code de l'app et montre le fichier.
+const IMPRIMER_PAGE = 'imprimer.html', IMPRIMER_PRE = 'vrmImprimer:', IMPRIMER_MS = 6 * 3600000;
+const stockImprimer = () => chrome.storage.session || chrome.storage.local;
+// Le panneau demande la page : le geste est rangé (survit au sommeil du worker et à « recharger »), puis la page s'ouvre à côté.
+async function imprimerOuvrir(msg, sender) {
+  const o = ongletCarte(sender), tab = sender && sender.tab;
+  if (!o || o.fenetre || plateformeDe(o.url) !== 'vinted' || !tab || !Number.isInteger(tab.id)) return { ok: false, code: 'origine' };
+  const retour = msg.retour && typeof msg.retour === 'object' ? { tx: String(msg.retour.tx || ''), compte: String(msg.retour.compte || ''), titre: String(msg.retour.titre || '').slice(0, 200) } : null;
+  const txs = retour ? [retour.tx] : [...new Set((Array.isArray(msg.txs) ? msg.txs : []).map(String))];
+  if (!txs.length || txs.length > BORDEREAU_CARTE_MAX || txs.some((x) => !/^\d{1,20}$/.test(x))) return { ok: false, code: 'invalide' };
+  const uid = await compteConnecte(domOnglet(sender)); if (!uid) return { ok: false, code: 'compte' };
+  const titres = {}; for (const x of txs) { const t = msg.titres && msg.titres[x]; if (typeof t === 'string') titres[x] = t.slice(0, 120); }   // montrés pendant l'attente, jamais tamponnés
+  const id = crypto.randomUUID(), st = stockImprimer();
+  const tout = await st.get(null).catch(() => ({})), vieux = Object.keys(tout || {}).filter((k) => k.startsWith(IMPRIMER_PRE) && !(Date.now() - Number(tout[k] && tout[k].at) < IMPRIMER_MS));
+  if (vieux.length) await st.remove(vieux).catch(() => {});
+  await st.set({ [IMPRIMER_PRE + id]: { at: Date.now(), uid: String(uid), txs, titres, retour, de: { url: String(sender.url || tab.url), frameId: Number(sender.frameId) || 0, tab: { id: tab.id, url: String(tab.url) } } } });
+  await chrome.tabs.create({ url: chrome.runtime.getURL(IMPRIMER_PAGE) + '?t=' + id, active: true, openerTabId: tab.id, ...(Number.isInteger(tab.index) ? { index: tab.index + 1 } : {}), ...(Number.isInteger(tab.windowId) ? { windowId: tab.windowId } : {}) });
+  try { noterDiag('imprimer_page_ouverte'); } catch (_) {}
+  return { ok: true };
+}
+// Les demandes de la page : la liste, UN PDF, les règles du tampon du lot (droit de l'offre, N° douteux), un retour, « c'est fait ».
+//   Elle agit au nom de l'onglet qui l'a ouverte et du compte qui y était connecté ALORS : un autre compte depuis ⇒ rien n'est rendu.
+async function imprimerPage(msg, sender) {
+  if (!sender || sender.id !== chrome.runtime.id || String(sender.url || '').split('?')[0] !== chrome.runtime.getURL(IMPRIMER_PAGE)) return { ok: false, code: 'origine' };
+  const id = String(msg.id || ''), cle = IMPRIMER_PRE + id, t = /^[0-9a-f-]{36}$/.test(id) ? (await stockImprimer().get(cle))[cle] : null;
+  if (!t || !(Date.now() - Number(t.at) < IMPRIMER_MS)) return { ok: false, code: 'perime' };
+  if (msg.quoi === 'liste') return { ok: true, txs: t.txs, titres: t.titres || {}, retour: !!t.retour };
+  const txs = (Array.isArray(msg.txs) ? msg.txs.map(String) : []).filter((x) => t.txs.includes(x));
+  if (msg.quoi === 'fait') { await noterImprimes(t.retour ? [] : txs); return { ok: true }; }
+  if (String(await compteConnecte(domOnglet(t.de)) || '') !== t.uid) return { ok: false, code: 'compte' };
+  if (t.retour) return msg.quoi === 'retour' ? bordereauRetour({ ...t.retour, numerosVerifies: msg.numerosVerifies === true }, t.de) : { ok: false, code: 'invalide' };
+  if (!txs.length) return { ok: false, code: 'invalide' };
+  if (msg.quoi === 'pdf') return (await abonnementFini()) ? { ok: false, code: 'abonnement' } : bordereauCarte({ txs: txs.slice(0, 1) }, t.de);
+  if (msg.quoi === 'regles') return reglesBordereaux({ ok: true, pdfs: txs.map((tx) => ({ tx })), manque: [], passu: [] }, msg, t.de);
+  return { ok: false, code: 'invalide' };
+}
 // ══ 28 déc. (`panneaudemande`, audit du panneau du 27 déc. : 4,2 Mo injectés dans CHAQUE page Vinted) — LE PANNEAU À LA DEMANDE ══
 //  Ces fichiers ne servent qu'au panneau OUVERT : ils ne sont plus dans le manifeste (ni dans les blocs Leboncoin / Vestiaire de
 //  <scripts-sites>). vrm-panneau-charge.js (injecté partout, 3 Ko) les demande au premier besoin (logo survolé ou touché, panneau
@@ -51930,16 +51964,15 @@ async function noterImprimes(txs) {
 //   Abonnement fini (lecture seule, la règle de l'app `lectureSeuleDe`) ⇒ rien ne s'imprime, comme l'app arrête le clic. Pas su ⇒ rien n'est fermé.
 //   (1er janv.) Le plan Gratuit jamais abonné n'est PAS un abonnement fini : ses bordereaux s'impriment (`abonnementFiniDe`, la règle de l'app).
 async function abonnementFini() { const o = await offrePanneau().catch(() => null); return !!o && o.abonnementFini === true && o.proprietaire !== true; }
-async function bordereauxUnPdf(msg, sender) {
-  // (28 déc., lot tampon — Julien : « dans l'extension, il n'y a pas de tamponnage ») Le réglage LU suffit, comme dans l'app : jamais
-  //   choisi ⇒ le réglage de l'app par défaut (« N° » et le titre ; à 9,99 € le titre). La feuille « Ce qui s'écrit » reste posée
-  //   avant la 1re impression par le panneau ; un chemin qui ne la montre pas tamponne quand même, comme l'app. Pas lu ⇒ rien d'écrit, dit.
-  //   (28 déc., lot tampon2) TOUJOURS le PDF d'origine (`brut`) : la copie que le serveur tamponne à l'arrivée de l'e-mail
-  //   (`email_bord_*.pdfTamponneB64`) porte un N° retrouvé par RESSEMBLANCE de titre (api/email-inbound.js `numeroDEmail`,
-  //   `parTitre`) — que l'app ne lit jamais. Réglage pas lu ⇒ le PDF tel quel, et c'est dit ; jamais le N° d'un titre (§5).
+// Ce qui se tamponne sur chaque bordereau LU (`r.pdfs`), pour tout le lot d'un coup (une lecture des réglages, UNE question).
+// (28 déc., lot tampon — Julien : « dans l'extension, il n'y a pas de tamponnage ») Le réglage LU suffit, comme dans l'app : jamais
+//   choisi ⇒ le réglage de l'app par défaut (« N° » et le titre ; à 9,99 € le titre). La feuille « Ce qui s'écrit » reste posée
+//   avant la 1re impression par le panneau ; un chemin qui ne la montre pas tamponne quand même, comme l'app. Pas lu ⇒ rien d'écrit, dit.
+//   (28 déc., lot tampon2) TOUJOURS le PDF d'origine (`brut`) : la copie que le serveur tamponne à l'arrivée de l'e-mail
+//   (`email_bord_*.pdfTamponneB64`) porte un N° retrouvé par RESSEMBLANCE de titre (api/email-inbound.js `numeroDEmail`,
+//   `parTitre`) — que l'app ne lit jamais. Réglage pas lu ⇒ le PDF tel quel, et c'est dit ; jamais le N° d'un titre (§5).
+async function reglesBordereaux(r, msg, sender) {
   const ctx = await etiquetteContexte().catch(() => null), pose = !!ctx;
-  const r = await bordereauCarte(msg, sender);
-  if (!r || !r.ok) return r || { ok: false, code: 'erreur' };
   const pdfs = Array.isArray(r.pdfs) ? r.pdfs : [];
   // (26 déc.) Ce que LUI a choisi d'écrire, bordereau par bordereau (<etiquette-bordereau>). Réglage pas lu, ou jamais choisi ⇒ rien.
   if (pdfs.length && await abonnementFini()) { try { noterDiag('bordereaux_abonnement_fini'); } catch (_) {} return { ok: false, code: 'abonnement' }; }
@@ -51958,13 +51991,7 @@ async function bordereauxUnPdf(msg, sender) {
     const dt = msg.numerosVerifies === true ? null : douteDesNumeros(pdfs.map((p) => numeroEcritSur(p.etiquette)), ctx.fiches, ((await compteVintedDeLOnglet(sender).catch(() => null)) || {}).uid);
     if (dt) { try { noterDiag('bordereaux_numero_douteux'); } catch (_) {} return { ok: false, code: 'douteux', douteux: dt, txs: pdfs.map((p) => p.tx) }; }
   } else if (!ctx) r.etiquettePasLue = true;
-  if (!pdfs.length) return Object.assign({}, r, { assembler: false });
-  const tabId = sender && sender.tab && sender.tab.id;
-  if (!Number.isInteger(tabId)) return Object.assign({}, r, { assembler: false });
-  let charge = false;
-  try { await chrome.scripting.executeScript({ target: { tabId, frameIds: [Number(sender.frameId) || 0] }, files: FICHIERS_PDF }); charge = true; } catch (_) { charge = false; }
-  try { noterDiag(charge ? 'bordereaux_un_pdf' : 'bordereaux_un_pdf_sans_lib'); } catch (_) {}
-  return Object.assign({}, r, { assembler: charge });
+  return r;
 }
 // ══ 26 déc. (Julien : le bordereau à 9,99 €, « la 1re fois qu'il imprime, on demande ce qui s'écrit ») <etiquette-bordereau> ══════
 //  Le réglage est celui de l'app (`vrm_tampons`, partagé par la ligne des réglages) et la règle aussi (`texteEtiquette`,
@@ -52811,10 +52838,8 @@ async function bordereauRetour(msg, sender) {
     const dt = msg.numerosVerifies === true ? null : douteDesNumeros([n], ctx.fiches, ((await compteVintedDeLOnglet(sender).catch(() => null)) || {}).uid);
     if (dt) { noterDiag('bordereau_retour_numero_douteux'); return { ok: false, code: 'douteux', douteux: dt, txs: [tx] }; }
   } else rep0.etiquettePasLue = true;
-  const tabId = sender && sender.tab && sender.tab.id; let charge = false;
-  if (Number.isInteger(tabId)) try { await chrome.scripting.executeScript({ target: { tabId, frameIds: [Number(sender.frameId) || 0] }, files: FICHIERS_PDF }); charge = true; } catch (_) { charge = false; }
   noterDiag('bordereau_retour_ouvert');
-  return Object.assign(rep0, { assembler: charge });
+  return rep0;
 }
 // </retours-achat-panneau>
 // ══ 5.817 (`casesachats`, Julien, 27 déc. : « les colis retirés, mets-les dans les achats ; et dans les achats, litige et annulé ») ══
