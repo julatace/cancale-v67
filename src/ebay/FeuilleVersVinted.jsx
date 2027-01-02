@@ -96,7 +96,7 @@ export default function FeuilleVersVinted({ items = [], numeroDe, surVintedDe, s
                   <span className="cve-txt"><small>{tr('ebayVinted.cat')}</small><b>{f.categorie.choisie ? fleche(f.categorie.choisie.chemin) : tr('ebayVinted.cat.choisir')}</b></span>
                   {f.aVerifier.includes('categorie') ? <span className="cve-verifier">{tr('cve.aVerifier')}</span> : null}</button>
                 {ouv ? <><ChoixCategorieVinted cat={f.categorie} onChoisir={(c) => poserCategorie(x, c)}/>
-                  <label className="cve-champ"><span>{tr('ebayVinted.champ.etat')}</span><select value={f.fiche.etat || ''} onChange={(e) => poser(x.id, { etat: e.target.value })} data-vv-etat={x.id}>
+                  <label className="cve-champ"><span>{tr('ebayVinted.champ.etat').replace(/^./, (c) => c.toUpperCase())}</span><select value={f.fiche.etat || ''} onChange={(e) => poser(x.id, { etat: e.target.value })} data-vv-etat={x.id}>
                     {f.fiche.etat ? null : <option value="">{tr('cve.q.choisir')}</option>}{ETATS_VINTED.map((e) => <option key={e} value={e}>{tr('ebayVinted.etat.' + ETATS_VINTED.indexOf(e))}</option>)}</select></label></> : null}
                 {f.aVerifier.some((k) => k !== 'categorie') ? <p className="cve-note">{tr('ebayVinted.aVerifier', { l: nommer(f.aVerifier.filter((k) => k !== 'categorie')) })}</p> : null}
                 {f.aFinir.length ? <p className="cve-note">{tr('ebayVinted.aFinir', { l: nommer(f.aFinir) })}</p> : null}
