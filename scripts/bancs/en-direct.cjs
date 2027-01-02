@@ -82,13 +82,13 @@ const lire = (pg) => pg.evaluate(() => {
         // Une tâche de la série et une baisse de prix : « Tâches » ne garde que la baisse quand la pastille dit la série.
         const tache = (id, src, type) => ({ id, src, type, statut: 'cours', ronds: ['cours'], titre: 'Article inventé', site: 'vinted', itemId: '60000001', etape: { c: 'cours' } });
         const CAS = {
-          cours: { s: sr({}), av: '3/11', etat: 'cours', mots: /Republie.*≈ 40 min/ }, pause: { s: sr({ k: 'entre', rang: 0, pas: -1, m: 'c.pause', du: Date.now() + 9 * MIN }), av: '2/11', etat: 'pause', mots: /En pause.*reprend à \d\d:\d\d · Vinted demande de ralentir/ },
+          cours: { s: sr({}), av: '3/11', etat: 'cours', mots: /Republie.*≈ 40 min/ }, pause: { s: sr({ k: 'entre', rang: 0, pas: -1, m: 'c.pause', du: Date.now() + 9 * MIN }), av: '2/11', etat: 'pause', mots: /En pause.*reprend à \d\d:\d\d · Vinted fait ralentir/ },
           arret: { s: sr({ k: 'arret', f: 0, rang: 0, pas: -1, cause: 'onglet', finLe: 0 }), av: '0/11', etat: 'arret', mots: /Arrêté.*la page Vinted a été fermée/, geste: 'reprendre' },
           autre: { s: sr({ k: 'arret', f: 4, rang: 0, pas: -1, cause: 'compte', finLe: 0 }), av: '4/11', etat: 'arret', mots: /Arrêté.*un autre compte/, geste: 'vinted', onglet: '' },
-          ancienne: { s: undefined, rien: true }, loin: { s: null, pres: sr({}), av: '3/11', etat: 'cours', mots: /Republie/ }, hors: { s: null, pres: sr({}), age: 12 * MIN, av: '3/11', etat: 'hors', mots: /Hors ligne.*rouvre/ } };
+          ancienne: { s: undefined, rien: true }, loin: { s: null, pres: sr({}), av: '3/11', etat: 'cours', mots: /Republi.*≈ 40 min/ }, hors: { s: null, pres: sr({}), age: 12 * MIN, av: '2/11', etat: 'hors', mots: /Hors ligne.*retour/ } };
         for (const q of (process.env.CAS || (tel ? 'loin,hors' : Object.keys(CAS).join(','))).split(',')) for (const ec of q === 'arret' ? ['annonces', 'journee'] : ['annonces']) {
           const c = CAS[q]; console.log(`\n── série ${q} · ${ec} · ${forme} · ${TON}`);
-          B.semer('navigateurs'); poser(null); const pr = pres();
+          B.semer('navigateurs'); poser(null); const pr = pres(); if (c.onglet === '') pr.data.comptes = [{ site: 'vinted', id: '51009999', nom: 'boutique_sud' }];
           if (c.pres) { pr.data.serie = c.pres; if (c.age) { pr.data.atMs = Date.now() - c.age; pr.data.at = new Date(pr.data.atMs).toISOString(); } }
           const { ctx, pg, err } = await ouvrir(forme);
           if (!c.pres) await pg.addInitScript(({ etat, taches }) => { if (location.origin !== 'https://vrm.center') return; window.__etat = etat; window.__cmds = [];
@@ -105,7 +105,7 @@ const lire = (pg) => pg.evaluate(() => {
           await pg.goto('https://vrm.center/?tab=' + ec, { waitUntil: 'domcontentloaded' });
           const vu = await attendreQue(pg, () => [...document.querySelectorAll('[data-activite]')].some((x) => x.getClientRects().length), undefined, c.rien ? 9000 : 30000);
           await attendre(1200);
-          const l = await lire(pg), t = await pg.evaluate(() => { const v = (x) => x && x.getClientRects().length > 0, a = [...document.querySelectorAll('[data-activite]')].find(v), g = [...document.querySelectorAll('button.n-act-geste')].filter(v), ta = document.querySelector('[data-taches]'); const q = (x) => { const r = x.getBoundingClientRect(); return { x: r.left, r: r.right, h: r.height, c: getComputedStyle(x).color }; };
+          const l = await lire(pg), t = await pg.evaluate(() => { const v = (x) => x && x.getClientRects().length > 0, a = [...document.querySelectorAll('[data-activite]')].find(v), g = [...document.querySelectorAll('button.n-act-geste')].filter(v), ta = document.querySelector('section[data-taches]'); const q = (x) => { const r = x.getBoundingClientRect(); return { x: r.left, r: r.right, h: r.height, c: getComputedStyle(x).color }; };
             return { mots: a ? a.innerText.replace(/\s+/g, ' ') : '', lu: a && a.getAttribute('aria-label'), etat: a && a.getAttribute('data-act-etat'), g: g.map((x) => x.getAttribute('data-act-geste')), rg: g[0] && q(g[0]), ra: a && q(a), taches: ta && ta.getAttribute('data-taches'), carte: [...document.querySelectorAll('[data-direct-lieu="journee"]')].filter(v).length, tout: [...document.querySelectorAll('button')].filter((x) => v(x) && x.textContent.trim() === 'Reprendre').length }; });
           await B.photo(pg, `serie-${q}-${ec}-${forme}-${TON}`);
           if (c.rien) { dit(!vu && l.n === 0, 'S6 une extension plus ancienne : aucun état supposé', l); dit(tel || t.taches === '2', 'S6b « Tâches » continue de dire la série', t); await ctx.close(); continue; }
