@@ -44,7 +44,7 @@ function monde(o = {}) {
 }
 const S = (m) => m.store.vrmAtelierRepub || null, FC = (m) => m.store.vrmFavorisCarte || null, ATT = (m) => Object.values(m.store.vrmRepubAttente || {});
 const enLigne = (m, id) => (m.v.anciennes[id] === 'en-ligne' ? 1 : 0) + Object.values(m.v.brouillons).filter((b) => b.de === id && b.etat === 'en-ligne').length;
-const ETAPE = (e) => { const c = e.chemin; if (e.methode === 'POST') return /\/attributes$/.test(c) ? 'attributs' : /\/api\/v2\/photos$/.test(c) ? 'photo' : /\/drafts$/.test(c) ? 'brouillon' : /items\/\d+\/delete$/.test(c) ? 'suppression' : /\/completion$/.test(c) ? 'mise-en-ligne' : /\/inquiries$|\/conversations$/.test(c) ? 'conversation' : /\/offers$/.test(c) ? 'offre' : /\/replies$/.test(c) ? 'message' : 'autre'; return /\/item_upload\/items\/91\d+$/.test(c) ? 'lecture' : 'autre'; };
+const ETAPE = (e) => { const c = e.chemin; if (e.methode === 'PUT') return 'prix'; if (e.methode === 'POST') return /\/attributes$/.test(c) ? 'attributs' : /\/api\/v2\/photos$/.test(c) ? 'photo' : /\/drafts$/.test(c) ? 'brouillon' : /items\/\d+\/delete$/.test(c) ? 'suppression' : /\/completion$/.test(c) ? 'mise-en-ligne' : /\/inquiries$|\/conversations$/.test(c) ? 'conversation' : /\/offers$/.test(c) ? 'offre' : /\/replies$/.test(c) ? 'message' : 'autre'; return /\/item_upload\/items\/91\d+$/.test(c) ? 'lecture' : 'autre'; };
 const UU = (i) => `0000000${i}-71a1-4c2b-9d3e-0123456789ab`, UI = (c) => Number((/conversations\/0000000(\d)-/.exec(c) || [])[1]);
 const conv = (i) => ({ id: 3000 + i, opposite_user: { id: 7000 + i, login: 'membre_' + i }, transaction: { id: 5000 + i, item_id: 9000 + i, item_title: 'Baskets ' + (36 + i) }, allow_reply: true, messages: [] });
 function vinted(m, e) {
@@ -86,7 +86,7 @@ function vrm(m) {
     try {
       if (req.methode === 'GET') { const v = F.vueFile(F.initialiserFile(m.file), OWNER); v.auto = vueAuto; return { status: 200, body: { ok: true, uid: UID, vue: v, carte: carte(v), serveur: now } }; }
       let r; const a = c.action;
-      if (a === 'auto_regler') { m.auto.actif = c.reglages.actif; vueAuto.reglages.actif = m.auto.actif; return { status: 200, body: { ok: true, uid: UID, vue: { auto: vueAuto } } }; }
+      if (a === 'auto_regler') { m.auto.actif = c.reglages.actif; if (m.file && m.file.groupes[OWNER]) { const g = m.file.groupes[OWNER]; if (g.auto) g.auto.reglages.actif = m.auto.actif; if (!m.auto.actif) for (const j of g.jobs) if (j.auto && j.etat === 'attente') { j.etat = 'annule'; j.raison = 'auto_arrete'; } }   /* comme reglerAuto */ vueAuto.reglages.actif = m.auto.actif; return { status: 200, body: { ok: true, uid: UID, vue: { auto: vueAuto } } }; }
       if (a === 'auto_pause') return { status: 200, body: { ok: true, uid: UID, vue: { auto: vueAuto } } };
       if (a === 'auto') { const V0 = m.file ? F.vueFile(m.file, OWNER) : null, pr = V0 ? Number(V0.prochain) || 0 : 0; return { status: 200, body: { ok: true, uid: UID, serveur: now, etat: !m.auto.actif ? 'eteint' : aVenir.length ? (pr > now ? 'espacement' : 'a_reserver') : 'rien', ...(pr > now ? { jusqua: pr } : {}), vue: { auto: vueAuto } } }; }
       if (a === 'lancer') { const l = (c.selection || []).map((s) => cible(Number(String(s).slice(1)))); r = F.lancerFile(m.file, { owner: OWNER, targets: l, message: 'Bonjour {pseudo} !', intervalleMinutes: 0, maintenant: now, lot: 'lot' + (++m.lots), offre: null, ajouter: c.ajouter === true }); }
@@ -114,8 +114,8 @@ function fond(m) {
     vinted: async (e) => {
       const t = ETAPE(e), id = (/items\/(9\d+)/.exec(e.chemin) || [])[1] || '', now = m.t();
       if (m.reseau) throw new TypeError('Failed to fetch');
-      m.pas.push({ t: t === 'autre' ? e.chemin.slice(0, 60) : t, ecrit: e.methode === 'POST' && t !== 'autre', id, at: now });
-      if (m.compte !== UID && e.methode === 'POST') m.mal.push('I5 écriture sur un autre compte : ' + t);
+      m.pas.push({ t: t === 'autre' ? e.chemin.slice(0, 60) : t, ecrit: e.methode !== 'GET' && t !== 'autre', id, at: now });
+      if (m.compte !== UID && e.methode !== 'GET') m.mal.push('I5 écriture sur un autre compte : ' + t);
       if (Number((m.store.vrmPauseVinted || {}).jusqua) > now + 1000 && t !== 'autre') m.mal.push('I5 requête pendant la pause de Vinted : ' + t);
       if (m.expire) return { status: 401, body: { code: 100, message_code: 'invalid_authentication_token' } };
       if (m.captcha) return { status: 403, body: '<html><script src="https://geo.captcha-delivery.com/c.js"></script></html>', headers: { 'x-datadome': 'protected' } };
@@ -166,6 +166,7 @@ const EVENEMENTS = {
   'tout arrêté puis Chrome fermé 3 h': { voulu: 'tout', fait: async (m, f) => { await f.ctx.arreterToutPartout(de(m)); m.tuer(); m.dec += 3 * 3600000; m.demarre = true; } },
   'panneau fermé': { fait: async (m, f) => { for (const a of ['panneauFerme', 'fermer']) try { f.ctx.chrome.runtime.onMessage && await f.dire && f.dire({ from: 'vrm-badge', action: a }); } catch (_) {} } },
   'un onglet fermé, rouvert après 12 min': { fait: (m, f) => fermerOnglet(m, f), apres: 12, fin: rouvrir },
+  'onglet de travail de VRM fermé, le sien reste': { fait: async (m, f) => { m.store.vrmOngletTravail = Object.assign({}, m.store.vrmOngletTravail, { tabId: 9, uid: UID, dom: 'www.vinted.fr', maj: m.t() }); for (const fn of f.j.surFerme || []) { try { await fn(9, { windowId: 1, isWindowClosing: false }); } catch (_) {} } } },
   'tous les onglets fermés 3 h': { fait: (m, f) => fermerOnglet(m, f, true), apres: 180, fin: rouvrir },
   'page rechargée': { avant: true, fait: async (m, f) => { for (const t of m.onglets) { t.status = 'loading'; } setTimeout(() => { for (const t of m.onglets) t.status = 'complete'; }, 20); m.perdue = true; } },
   'fond tué avant': { avant: true, tue: true, fait: async (m) => { m.tuer(); } },
@@ -195,6 +196,7 @@ const TRAVAUX = {
   'série + envoi à la main': { serie: true, main: true, etapes: ['photo', 'suppression', 'attente', 'mise-en-ligne', 'entre', 'message'], sans: ['favoris auto éteints', 'favoris auto éteints puis rallumés', 'envoi à la main lancé'] },
   'favoris auto': { serie: false, auto: true, etapes: ['conversation', 'message', 'pause-fav'], sans: ['favoris auto allumés', 'série arrêtée', 'série arrêtée, double toucher', 'envoi à la main arrêté'] },
   'envoi à la main': { serie: false, main: true, etapes: ['conversation', 'message', 'pause-fav'], sans: ['favoris auto éteints', 'favoris auto éteints puis rallumés', 'série arrêtée', 'série arrêtée, double toucher', 'envoi à la main lancé'] },
+  'favoris auto + envoi à la main': { serie: false, auto: true, main: true, etapes: ['message', 'pause-fav'], sans: ['favoris auto allumés', 'envoi à la main lancé', 'série arrêtée', 'série arrêtée, double toucher'] },
 };
 const CAS = []; for (const [tr, T] of Object.entries(TRAVAUX)) for (const et of T.etapes) for (const ev of Object.keys(EVENEMENTS)) if (!T.sans.includes(ev)) CAS.push({ nom: `${tr} · ${et} · ${ev}`, T, et, ev: EVENEMENTS[ev], evn: ev });
 // ── Une combinaison ───────────────────────────────────────────────────────────
@@ -204,7 +206,7 @@ async function jouer(cas) {
   await wait(4);
   if (T.auto) { rangerAuto(m, [0, 1, 2]); m.attendus = [0, 1, 2]; m.auto.actif = true; await f.ctx.pilotePrevenu(UID, true); }
   if (T.main) { m.attendusMain = [3, 4]; const r = await lancerMain(m, f, [3, 4]); if (!r || !r.ok) m.mal.push('MONTAGE envoi à la main refusé ' + JSON.stringify(r)); }
-  const agir = async () => { fait = true; depuis = m.t(); if (ev.fait) await ev.fait(m, f); if (ev.voulu) { m.stopA = m.pas.length; apresStop = { at: m.t() }; } };
+  const agir = async () => { fait = true; depuis = m.t(); if (ev.fait) await ev.fait(m, f); if (ev.voulu) { m.stopA = m.pas.length; m.autoRestait = restent(m.attendus).length; apresStop = { at: m.t() }; } };
   m.coup = async (t, e) => {
     if (fait) return undefined;
     if (t !== et) return undefined;
@@ -229,7 +231,7 @@ async function jouer(cas) {
       if (!b) m.mal.push('I4 série pas finie et muette : ' + a.etat);
       else if (a.etat === 'cours' && !(b.du > now) && !b.m && now - derAct > 16 * MIN && !apresStop && !hors()) m.mal.push(`I4 « en cours » sans rien ni raison depuis ${Math.round((now - derAct) / MIN)} min`);
     }
-    if (m.auto.actif && !apresStop && !hors() && restent(m.attendus).length) { const d = (m.store.vrmFavorisDirect || {})[UID]; if (!d || now - Number(d.at) > 20 * MIN) m.favMuet = (m.favMuet || 0) + 1; else m.favMuet = 0; if (m.favMuet > 8) { m.mal.push('I4 favoris automatiques muets'); m.favMuet = -999; } }
+    if (m.auto.actif && !apresStop && !hors() && restent(m.attendus).length) { const d = (m.store.vrmFavorisDirect || {})[UID]; if (!d || now - Number(d.at) > 20 * MIN) m.favMuet = (m.favMuet || 0) + 1; else m.favMuet = 0; if (m.favMuet > 8) { m.mal.push('I4 favoris automatiques muets ' + JSON.stringify(d || null).slice(0, 200) + ' ' + Math.round((now - Number((d || {}).at)) / MIN) + ' min · ' + JSON.stringify((m.store.vrmPiloteFavoris || {}).dernier)); m.favMuet = -999; } }
     const c = FC(m); if (c && c.actif && !apresStop && !hors() && !c.attente && !(Number(c.prochain) > now) && !c.apresRepub && now - Number(c.majAt || 0) > 16 * MIN) m.mal.push('I4 envoi à la main « en cours » sans rien');
   };
   for (let t = 0; t < 1400; t++) {
@@ -250,7 +252,7 @@ async function jouer(cas) {
       const ap = m.pas.slice(m.stopA).filter((p) => p.ecrit), fav = ap.filter((p) => ['conversation', 'offre', 'message'].includes(p.t)), ser = ap.filter((p) => !['conversation', 'offre', 'message'].includes(p.t));
       if ((ev.voulu === 'tout' || ev.voulu === 'serie') && ser.filter((p) => !(ev.voulu === 'serie' && p.t === 'mise-en-ligne')).length) m.mal.push('I2 la série continue après SON arrêt : ' + ser.map((p) => p.t).join());
       if ((ev.voulu === 'tout' || ev.voulu === 'main') && fav.length && !(ev.voulu === 'main' && T.auto)) m.mal.push('I2 les favoris continuent après SON arrêt : ' + fav.map((p) => p.t).join());
-      if (ev.voulu === 'auto' && fav.length) m.mal.push('I2 les favoris continuent après SON arrêt : ' + fav.map((p) => p.t).join());
+      if (ev.voulu === 'auto' && (T.main ? restent(m.attendus).length < m.autoRestait : fav.length)) m.mal.push('I2 les favoris continuent après SON arrêt : ' + fav.map((p) => p.t).join());
       if (ev.voulu === 'serie' && T.auto && restent(m.attendus).length) m.mal.push('I1 arrêter la série a coupé les favoris automatiques');
       if (ev.voulu === 'serie' && T.main && restent(m.attendusMain).length) m.mal.push('I1 arrêter la série a coupé l’envoi à la main');
       repris = true;
@@ -283,6 +285,7 @@ async function jouer(cas) {
   if (process.env.VOIR) R0.notes.push("fin t+" + Math.round(m.dec / MIN) + " min · pilote " + JSON.stringify(m.store.vrmPiloteFavoris).slice(0, 900), "fins " + JSON.stringify(Object.entries((m.fins || []).reduce((o, x) => { o[x] = (o[x] || 0) + 1; return o; }, {}))), "actions " + JSON.stringify(m.store.vrmActions || null).slice(0, 300), m.pas.slice(-6).map((p) => p.t + "@" + Math.round((p.at - Date.now()) / MIN)).join());
   return { mal: [...new Set(m.mal)], notes: R0.notes, m };
 }
+const PETITS = require('./_tous-les-cas-petits.cjs')({ monde, fond, vinted, ETAPE, EVENEMENTS, UID, OWNER, MIN, S, FC, lancerMain, de, wait, copie, BLOQUE }); CAS.push(...PETITS.CAS);
 // ── Lancement ─────────────────────────────────────────────────────────────────
 (async () => {
   const imp = (x) => import(pathToFileURL(path.join(R, x)).href); F = await imp('api/_lib/favoris-file.js'); FP = await imp('src/favorisProgression.js'); FA = await imp('src/favorisAuto.js'); FX = await imp('api/_lib/favoris-auto.js');
@@ -290,7 +293,7 @@ async function jouer(cas) {
   const l = CAS.filter((c, i) => i % pn === pi - 1 && (!seul.length || seul.some((s) => c.nom.includes(s))));
   if (process.argv.includes('--liste')) { for (const c of l) console.log(c.nom); console.log(l.length); return; }
   let ok = 0, ko = 0, k = 0; const t0 = Date.now();
-  const un = async () => { while (k < l.length) { const c = l[k++]; let r; try { r = await jouer(c); } catch (e) { r = { mal: ['LEVÉ ' + String(e && e.stack).slice(0, 400)], notes: [] }; } if (r.mal.length) { ko++; console.log('❌ ' + c.nom + '\n     ' + r.mal.slice(0, 5).join('\n     ') + (process.env.VOIR ? '\n     ' + r.notes.join(' · ') : '')); } else ok++; } };
+  const un = async () => { while (k < l.length) { const c = l[k++]; let r; try { r = await (c.petit ? PETITS.jouer(c) : jouer(c)); } catch (e) { r = { mal: ['LEVÉ ' + String(e && e.stack).slice(0, 400)], notes: [] }; } if (r.mal.length) { ko++; console.log('❌ ' + c.nom + '\n     ' + r.mal.slice(0, 5).join('\n     ') + (process.env.VOIR ? '\n     ' + r.notes.join(' · ') : '')); } else ok++; } };
   await Promise.all(Array.from({ length: Number(arg('ensemble')) || 6 }, un));
   console.log(`${ko ? '❌' : '✅'} audit-tous-les-cas${pn > 1 ? ` ${pi}/${pn}` : ''} : ${ok} combinaison(s) tenue(s), ${ko} rouge(s) · ${Math.round((Date.now() - t0) / 1000)} s`); process.exit(ko ? 1 : 0);
 })();

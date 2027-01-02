@@ -32767,6 +32767,7 @@ const CONFIRME_RAISONS = {
   lecture: "Vinted n'a pas rendu cet achat : rien n'est parti", 'pas-achat': "ce n'est pas un achat de ce compte : rien n'est parti", retour: "cet achat est en retour : rien n'est parti", litige: "un problème est signalé sur cet achat : rien n'est parti",
   annule: "cet achat est annulé : rien n'est parti", 'pas-arrive': "Vinted ne dit pas encore cet achat livré : rien n'est parti", conversation: "la conversation de cet achat n'est pas connue : rien n'est parti",
   fenetre: "Vinted demande autre chose dans sa fenêtre : rien n'est confirmé, termine sur Vinted",
+  'tout-arrete': "tu as tout arrêté : rien n'est confirmé", 'refus-vinted': "Vinted a refusé la demande : rien n'est confirmé, réessaie dans un moment",
   bouton: "le bouton « Tout est OK » n'a pas été reconnu sur la page de Vinted : rien n'a été touché", incertain: 'la confirmation est PEUT-ÊTRE partie : Vinted ne la montre pas encore — regarde la commande (VRM ne renvoie rien)',
 };
 async function confirmerAchatVinted(uid, a, o = {}) {
@@ -32778,6 +32779,7 @@ async function confirmerAchatVinted(uid, a, o = {}) {
   if (!ouvert) return rien('vinted-absent', { raison: 'aucun compte Vinted ouvert dans ce Chrome' });
   if (String(ouvert) !== u) return rien('vinted-autre', { raison: 'un autre compte Vinted est ouvert dans ce Chrome' });
   if (_confirmeEnVol.has(tx)) return rien('en-cours');
+  const touche = Date.now(), arreteDepuis = async () => (await toutArreteDepuis(null)) > touche;   // <tous-les-cas-regle> « Tout arrêter » touché APRÈS sa confirmation, avant le bouton de Vinted : il gagne
   _confirmeEnVol.add(tx);
   try {
     const acc = await compteDe(u); if (!acc) return rien('invalide');
@@ -32796,9 +32798,10 @@ async function confirmerAchatVinted(uid, a, o = {}) {
     const recu = {};
     const stop = await gardeStricte(u, acc, { recu, secu: { sorte: 'autre', mode: 'clic' } });
     if (stop) return rien(stop.code || 'garde', { raison: stop.error || stop.raison || '', ...(stop.attendreMs ? { attendreMs: stop.attendreMs } : {}) });
+    if (await arreteDepuis()) { if (recu.at) await rendreActions(u, recu.at, 1); return rien('tout-arrete'); }
     try { await noterConfirme(tx, u, 'envol'); } catch (_) { if (recu.at) await rendreActions(u, recu.at, 1); return rien('stockage'); }
     const r = await avecActionPlein('apresvente', { uid: u, total: 1, manuel: true }, () => avecVinted(async () => {
-      { const s2 = await gardeStricte(u, acc, { lecture: true }); if (s2) return { pasParti: true, code: s2.code, raison: s2.error || '' }; }
+      { const s2 = await gardeStricte(u, acc, { lecture: true }); if (s2) return { pasParti: true, code: s2.code, raison: s2.error || '' }; if (await arreteDepuis()) return { pasParti: true, code: 'tout-arrete', raison: CONFIRME_RAISONS['tout-arrete'] }; }
       return interfaceVinted(acc, 'confirmerAchat', { conv: String(conv), tx, ...(RE_UUID_CONV.test(conv0) ? { route: conv0 } : {}) });
     }));
     if (!r || r.pasParti || pasParti(r)) {
@@ -32810,6 +32813,9 @@ async function confirmerAchatVinted(uid, a, o = {}) {
     }
     // Ce que la page a appelé (méthode et forme du chemin, sans n°) : la première vraie confirmation l'apprend, rien n'est composé.
     if (r.chemin) noterDiag(`confirmer_achat_page_${String(r.methode || '')}_${String(r.chemin).replace(/\d+/g, 'n').replace(/[^a-z_/]/gi, '').slice(-60)}`);
+    // <tous-les-cas-regle> Vinted a RÉPONDU non (401, 403, 429, autre 4xx) : rien n'est confirmé, c'est sûr. Avant : « peut-être partie » gardé 120 jours,
+    //    et son bouton ne pouvait plus jamais confirmer cet achat. Une réponse perdue ou un 5xx reste « pas sûr », jamais retouché.
+    if (r.ok !== true && !r.incertain && Number(r.status) >= 400 && Number(r.status) < 500) { try { await noterConfirme(tx, u, null); } catch (_) {} noterDiag('confirmer_achat_refus_' + r.status); return rien('refus-vinted'); }
     try { await noterConfirme(tx, u, 'incertain'); } catch (_) {}
     for (const ms of o.attentes || [1500, 4000, 8000]) { await wait(ms); const j = await lireAchatConfirme(acc, tx); if (achatAConfirmer(j.transaction, tx) === 'fait') { logActivity('✅ Achat confirmé sur Vinted (ton toucher), relu finalisé'); return await faitPar(j, false); } if (freinVinted(j.status)) break; }
     noterDiag('confirmer_achat_pas_sur');
@@ -46930,20 +46936,24 @@ async function agentFavorisPour(uid) {
 //   Lu seulement : aucune requête, rien de deviné.
 const FAV_DIRECT = 'vrmFavorisDirect';
 const DIRECT_ARRETS = ['onglet', 'session_vinted', 'verification', 'tout-arrete', 'reglages', 'message_risque', 'capture', 'destinataire_non_prouve', 'a_verifier', 'extension', 'precieux', 'compte_vinted_different'];
-const DIRECT_PAUSES = ['garde', 'attente_garde', 'quota_heure', 'quota_jour', 'hors_horaires', 'pause', 'pause_agent', 'pause_vinted'];
+const DIRECT_PAUSES = ['garde', 'attente_garde', 'quota_heure', 'quota_jour', 'hors_horaires', 'pause', 'pause_agent', 'pause_vinted', 'reseau'];
 async function directFavoris(st, t) {
-  const d = st && st.dernier, u = String((d && d.uid) || '');
+  const d = st && st.dernier; let u = String((d && d.uid) || '');
+  // <tous-les-cas-regle> réseau coupé, ou son envoi à la main qui tient le tour : le tour ne dit pas de compte — l'état restait celui d'avant
+  //    la coupure (« en marche », vieux de 25 min). Le seul compte allumé ici est celui dont on parle.
+  let av = {}; try { av = (await chrome.storage.local.get(FAV_DIRECT))[FAV_DIRECT] || {}; } catch (_) { av = {}; }
+  const relu = (st && st.relu) || {}, allume = (k) => (av[k] && !(relu[k] && Number(relu[k].at) >= Number(av[k].at)) ? av[k].etat !== 'eteint' : !!(relu[k] && relu[k].actif === true));   // le plus récent : ce que VRM a relu, ou ce que son dernier toucher a rangé
+  if (!u && d && ['reseau', 'occupe'].includes(String(d.etat))) { const on = [...new Set([...Object.keys(relu), ...Object.keys(av)])].filter(allume); if (on.length === 1) u = on[0]; }
   if (!/^\d{1,20}$/.test(u)) return {};
   const r = st.relu && st.relu[u], a = (st.auto && st.auto[u]) || {}, b = st.bilan && st.bilan[u], j = Array.isArray(st.journal && st.journal[u]) ? st.journal[u] : [];
   const code = String(d.etat || ''), jusqua = Number(d.jusqua) > t ? Number(d.jusqua) : 0, onglet = code === 'onglet' && /pause_vinted/.test(String(d.raison || ''));
-  const etat = !r || r.actif !== true ? 'eteint' : r.pause || (st.pause && st.pause[u]) ? 'pause' : DIRECT_ARRETS.includes(code) && !onglet ? 'arret' : DIRECT_PAUSES.includes(code) || onglet || (jusqua && !['espacement', 'attente_favori', 'tri', 'a_reserver'].includes(code)) ? 'pause' : 'marche';
+  const etat = (['reseau', 'occupe'].includes(code) ? !allume(u) : !r || r.actif !== true) ? 'eteint' : (r && r.pause) || (st.pause && st.pause[u]) ? 'pause' : DIRECT_ARRETS.includes(code) && !onglet ? 'arret' : DIRECT_PAUSES.includes(code) || onglet || (code === 'occupe' && d.raison) || (jusqua && !['espacement', 'attente_favori', 'tri', 'a_reserver'].includes(code)) ? 'pause' : 'marche';
   const s = a.suivant && typeof a.suivant === 'object' ? a.suivant : null;
   const ap = s && s.itemId ? await apercuModif(u, s.itemId).catch(() => null) : null;   // 2 janv. : le titre et la photo, du dressing rangé
   const v = { at: t, etat, code: code === 'garde' ? 'garde_' + String(d.quoi || '').replace(/[^a-z-]/g, '').slice(0, 20) : code.slice(0, 30), ...(d.raison ? { raison: String(d.raison).replace(/[^a-z_]/g, '').slice(0, 40) } : {}), jusqua,
     qui: s ? { pseudo: String(s.nom || '').slice(0, 60), titre: String(s.titre || (ap && ap.titre) || '').slice(0, 120), photo: String((ap && ap.photo) || ''), itemId: String(s.itemId || '') } : null,
     enFile: Number.isInteger(a.aVenir) ? a.aVenir : null, envoyesJour: b && b.j === jourParis(t) ? Number(b.envoyes) || 0 : 0,
     heure: { n: j.filter((x) => x && x.etat === 'envoye' && t - Number(x.at) < 3600000).length, max: Number(a.parHeure) || null }, prochain: Number(st.prochain) > t ? Number(st.prochain) : 0 };
-  let av = {}; try { av = (await chrome.storage.local.get(FAV_DIRECT))[FAV_DIRECT] || {}; } catch (_) { av = {}; }
   const tout = Object.assign({}, av, { [u]: v });
   return { [FAV_DIRECT]: tout };
 }
