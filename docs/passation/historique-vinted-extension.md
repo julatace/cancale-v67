@@ -1792,7 +1792,6 @@ installer 5.710.0 sur Orion (`VRM-Orion-dossier.zip`), ouvrir vinted.fr sur chaq
 ### §8 de CLAUDE.md déplacé au train app 7 (24 déc.) — tel quel
 ⚠️⚠️ **5 déc. (Julien : « fais comme Vintex ») : les messages aux favoris repartent par les REQUÊTES DE LA PAGE vinted.fr (5.549.0, le chemin 5.455–5.475 remis par défaut ; liste blanche de 3 écritures `ECRITURES_FAVORI`, jeton de la page sinon rien ne part, « envoyé » seulement relu ; les clics restent en réserve `vrmFavorisChemin='interface'`) — remplace « aucune requête » de `favorispage` pour les favoris seulement ; banc `audit-favoris-requetes-vintex`.**
 ⚠️⚠️ **7 déc. (Julien : « tu fais tout comme Vintex, tu ajoutes juste le délai aléatoire ») : MODIFIER une annonce part par les REQUÊTES DE LA PAGE vinted.fr comme Vintex** (lu → attributs → relu → PUT en place → relu, délais au hasard ; liste blanche de 2 écritures `ECRITURES_MODIF`, corps bâti sur l'annonce relue, seuls SES champs changés ; formulaire en réserve `vrmModifChemin='interface'`) — remplace `toutinterface` pour ce geste seul ; ni coffre ni question de la garde de prix ; jamais supprimer ni créer ; `audit-modifier-annonce-vintex`.
-=======
 
 
 ### Lignes du §9 de CLAUDE.md déplacées telles quelles le 24 déc. (train ext 18)
@@ -2107,3 +2106,17 @@ Tels quels ; le code n'a pas changé.
 ## 2 janv. 2027 · `confirmerachat` (5.828.0) et `retourParti`
 
 Détail : `historique-colis-retraits.md`, fin (« Retour déjà parti, et Tout est conforme »). Étape de page `confirmerAchat` dans `vrm-formulaire.js` (`__vrmFormulaireV` = 8) ; après le premier toucher, aucun réessai ; l'élément `achat-conforme` s'apprend, sa fenêtre non.
+## 2 janv. 2027 — Chrome quitté : tout repart seul (`<coupures-regle>`, `audit-coupures-toutes`)
+Julien : « Tout doit vraiment être parfait, tu dois pouvoir envisager tous les cas de figure possibles. Qu'un mec qui quitte l'extension, pour que
+l'extension se reprenne après. » La republication en série était déjà couverte (`audit-serie-tient`) ; un audit unique juge maintenant le RESTE,
+travail × coupure, en exécutant le vrai fond (30 cases ; 14 rouges sur le code d'avant).
+
+| travail | cassé avant | maintenant |
+|---|---|---|
+| Favoris | quitter Chrome comptait comme « il a fermé l'onglet de travail » ⇒ envoi arrêté ; au retour, l'ancien numéro d'onglet pouvait désigner un AUTRE site, ramené sur Vinted | fenêtre fermée ≠ arrêt : attend un onglet Vinted (dit), repart ; numéro oublié à l'ouverture de Chrome. Fermer l'onglet seul reste un arrêt |
+| Republication programmée | à l'heure dite sans onglet / autre compte / série en cours ⇒ « pas partie » tout de suite | attend dans SES 10 min (le panneau dit quoi ouvrir), part une fois ; après : « pas partie » et la vraie raison |
+| Publier en série | un fond tué, l'onglet fermé ou la base muette arrêtaient tout le lot | rien parti ⇒ l'article attend (heure dite) et le lot finit ; coupé avant « Sauvegarder » ⇒ repris UNE fois ; pas su ⇒ mis de côté (« regarde tes brouillons »), jamais renvoyé, les autres continuent ; 24 h d'attente au plus. Les lots « sur tes autres sites » et la prudence gardent l'arrêt |
+| File des gestes | un geste mort restait « en cours » à l'écran et tenait l'onglet du mode ordinateur | dit au redémarrage : « regarde sur le site » ou « rien n'est parti », jamais refait seul |
+
+Jugés sains, prouvés par l'audit : réponses automatiques (jamais renvoyées, 12 h au plus), bordereaux préparés seuls.
+Non prouvable ici : un vrai Chrome quitté, Orion (pas vérifié : s'il ne dit pas `isWindowClosing`, l'envoi aux favoris s'y arrête comme avant), le vrai Vinted.

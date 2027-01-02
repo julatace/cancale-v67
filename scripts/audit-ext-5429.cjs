@@ -132,10 +132,10 @@ async function partieD(MD) {
   { const f = monter({ fiches: { f41: FICHE('f41', '41') }, page: { sansNoms: true } });
     await f.ctx.depotLancer({ ids: ['f41'], mode: 'brouillon', confirme: true }, SENDER); const l = await tourner(f);
     dit(l.fiches.f41.ordre === 'pas-su' && !l.fiches.f41.preuves.ordre, 'D12 noms de fichiers absents : l’ordre est « pas relu » (aucune preuve posée), jamais « bon »', l.fiches.f41); }
-  // D13 un arrêt de COMPTE arrête le lot (pas d'onglet vinted.fr : rien ne part, la 2e fiche n'est pas tentée).
+  // D13 pas d'onglet vinted.fr : rien ne part, la 2e fiche n'est pas tentée ; le lot ATTEND et le dit (2 janv., <coupures-regle> : il repart seul, audit-coupures-toutes D).
   { const f = monter({ onglets: [] });
-    const r = await f.ctx.depotLancer({ ids: ['f41', 'f42'], mode: 'brouillon', confirme: true }, SENDER); const l = await tourner(f);
-    dit(r.ok && l.etat === 'arretee' && l.fiches.f42.etape === 'attente' && gestes(f.j).length === 0, 'D13 sans onglet vinted.fr : le lot s’arrête à la 1re fiche, la suivante n’est pas tentée, rien ne part', { l, n: gestes(f.j).length }); }
+    const r = await f.ctx.depotLancer({ ids: ['f41', 'f42'], mode: 'brouillon', confirme: true }, SENDER); for (let i = 0; i < 300 && !(f.store.vrmDepotLot || {}).attente; i++) await new Promise((x) => setTimeout(x, 5)); const l = f.store.vrmDepotLot;
+    dit(r.ok && l.etat === 'cours' && l.attente && l.attente.code === 'onglet-vinted' && l.prochain > Date.now() && l.fiches.f41.etape === 'attente' && !!l.fiches.f41.raison && l.fiches.f42.etape === 'attente' && gestes(f.j).length === 0, 'D13 sans onglet vinted.fr : le lot attend (dit), la suivante n’est pas tentée, rien ne part', { l, n: gestes(f.j).length }); }
   // D14 la base ne répond pas pour les fiches : rien n'est proposé, rien ne part.
   { const f = monter({ lectureKO: (u) => /vinted_brouillon_/.test(u) });
     const l = await f.ctx.depotFichesCarte({}, SENDER); const r = await f.ctx.depotLancer({ ids: ['f41'], mode: 'brouillon', confirme: true }, SENDER);

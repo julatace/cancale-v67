@@ -30711,11 +30711,16 @@ function fermerTravailApresArret() {
 // Le n° de l'onglet change (Chrome le remplace : `onReplaced`) : le mémo SUIT, rien n'est perdu ni dit.
 try { chrome.tabs.onReplaced.addListener((ajoute, retire) => { majOngletTravail((m) => (m && m.tabId === retire ? { ...m, tabId: ajoute, anciens: [...(Array.isArray(m.anciens) ? m.anciens : []), retire].slice(-5) } : null)).then((n) => { if (n && n.tabId === ajoute) { noterDiag('travail_renumerote'); tenirOngletTravail(ajoute, true); } }).catch(() => {}); }); } catch (_) {}
 // Disparu : remplacé par VRM (le mémo pointe déjà ailleurs : rien), pendant un geste de VRM (`perduAt` : rouvert une fois), sinon HORS de ses gestes (`fermeAt`).
-try { chrome.tabs.onRemoved.addListener((tabId) => { majOngletTravail((m) => {
+// <coupures-regle> (2 janv., Julien : « un mec qui quitte l'extension, pour que l'extension se reprenne après ») : Chrome QUITTÉ (ou toute la
+//  fenêtre fermée) n'est pas « il a fermé l'onglet de travail » — l'envoi n'est pas arrêté, il attend un onglet Vinted et repart seul.
+try { chrome.tabs.onRemoved.addListener((tabId, info) => { majOngletTravail((m) => {
   if (!m || m.tabId !== tabId) return null;
+  if (info && info.isWindowClosing === true) return { ...m, tabId: null, occupe: 0, perduAt: 0, fenetreAt: Date.now() };
   const pendant = Number(m.occupe) > 0 && Date.now() - Number(m.occupe) < TRAVAIL_OCCUPE_MS;
   return pendant ? { ...m, perduAt: Date.now() } : { ...m, fermeAt: Date.now() };
 }).catch(() => {}); }); } catch (_) {}
+// Chrome rouvert : les numéros d'onglets d'avant ne désignent plus rien (un plantage ne prévient pas) — l'ancien est oublié, jamais un onglet à lui ramené sur Vinted.
+try { chrome.runtime.onStartup.addListener(() => { majOngletTravail((m) => (m && m.tabId != null ? { ...m, tabId: null, occupe: 0, perduAt: 0 } : null)).catch(() => {}); }); } catch (_) {}
 async function poserOngletTravail(o) { await majOngletTravail(() => o); }
 // L'onglet utilisé par un geste a-t-il bougé pendant ce geste (perdu, renuméroté, déchargé) ?
 async function ongletTravailBouge(tabId, depuis) {
@@ -33180,6 +33185,10 @@ const DEPOT_ARRET_LOT = new Set(['plafond', 'plafond-bordereaux', 'vinted-pause'
 // 27 déc. : une garde PASSAGÈRE (rythme d'un compte récent, d'un type de geste, espace entre deux) ⇒ l'article attend et le lot reprend
 //  seul à l'heure dite par la garde — avant, chaque article restant échouait l'un après l'autre et rien ne le reprenait.
 const DEPOT_REPORT = new Set(['secu-rodage', 'secu-type', 'secu-espace']);
+// <coupures-regle> (2 janv.) CE QUI REVIENT TOUT SEUL (onglet fermé, Chrome rouvert, base ou session muette, pause de Vinted, heure pleine) et où RIEN
+//  n'est parti : l'article attend, le lot réessaie et finit — il ne s'arrête qu'après 24 h d'attente, ou sur SON « Arrêter ».
+const DEPOT_ATTEND = new Set(['onglet-vinted', 'vinted-absent', 'vinted-autre', 'vinted-pause', 'plafond', 'lecture', 'stockage', 'session', 'compte-pas-lu', 'retrait']);
+const DEPOT_ATTENTE_MAX_MS = 24 * 3600000;
 const NOMS_CHAMP_DEPOT = { photos: 'les photos', titre: 'le titre', description: 'la description', categorie: 'la catégorie', marque: 'la marque', taille: 'la taille', etat: "l'état", couleurs: 'la couleur', colis: 'le colis', prix: 'le prix' };
 async function depotEtat() { try { const a = (await chrome.storage.local.get(DEPOT_CLE))[DEPOT_CLE]; return a && a.v === 1 ? a : null; } catch (_) { return null; } }
 // Une seule chaîne d'écriture de l'état du lot (les preuves arrivent pendant que le lot avance).
@@ -33305,25 +33314,52 @@ async function depotTick(maintenant = Date.now()) {
     if (a.fiches[id] && ['fait', 'brouillon-arret', 'arret', 'incertain', 'cours'].includes(a.fiches[id].etape)) {
       // Une fiche déjà passée n'est JAMAIS repassée ; une fiche « en cours » (le service worker est mort pendant) est
       // dite « à vérifier » : son brouillon est PEUT-ÊTRE chez Vinted (le verrou de 30 min et la base le gardent).
+      //  <coupures-regle> un lot à LUI n'est pas arrêté pour autant : « Sauvegarder » jamais touché (aucun verrou, lu) ⇒ CET article est refait, une
+      //  seule fois ; sinon il est mis de côté (« regarde tes brouillons », jamais renvoyé) et les autres continuent.
+      if (a.fiches[id].etape === 'cours' && !a.aussi) {
+        let ver = null; try { ver = ((await chrome.storage.local.get(CREER_FICHE))[CREER_FICHE] || {})[id] || undefined; } catch (_) { return { etat: 'stockage' }; }
+        const fc = a.fiches[id], rien = ver === undefined && !(fc.preuves && fc.preuves.brouillon) && !fc.reprise;
+        noterDiag(rien ? 'depot_repris' : 'depot_mis_de_cote');
+        await modifierDepot((x) => {
+          if (x.etat !== 'cours') return;
+          if (rien) { x.fiches[id] = Object.assign({}, x.fiches[id], { etape: 'attente', reprise: Date.now(), preuves: {} }); return; }
+          x.fiches[id] = Object.assign({}, x.fiches[id], { etape: 'incertain', code: 'interrompu', at: Date.now(), raison: 'interrompu pendant le dépôt : regarde tes brouillons Vinted avant de relancer cette fiche', ...(ver && ver.draftId ? { draftId: String(ver.draftId) } : {}) });
+          x.i += 1;
+          if (x.i >= x.ids.length) { x.etat = 'finie'; x.finLe = Date.now(); } else x.prochain = Date.now() + tirerEntre(DEPOT_ESPACE_S[0], DEPOT_ESPACE_S[1]) * 1000;
+        });
+        return { etat: rien ? 'repris' : 'de-cote', id };
+      }
       if (a.fiches[id].etape === 'cours') { await modifierDepot((x) => { x.fiches[id] = Object.assign({}, x.fiches[id], { etape: 'incertain', raison: 'interrompu pendant le dépôt : regarde tes brouillons Vinted avant de relancer cette fiche' }); x.etat = 'arretee'; x.finLe = Date.now(); x.arret = { id, code: 'interrompu', raison: 'Le dépôt a été interrompu : regarde tes brouillons Vinted.' }; }); return { etat: 'arretee' }; }
       await modifierDepot((x) => { x.i += 1; }); return { etat: 'deja' };
     }
     const fin = async (etape, extra, arretLot) => modifierDepot((x) => {
       x.fiches[id] = Object.assign({}, x.fiches[id] || {}, { etape, at: Date.now() }, extra || {});
       if (arretLot) { x.etat = 'arretee'; x.finLe = Date.now(); x.arret = { id, code: String(arretLot.code || ''), raison: String(arretLot.raison || '').slice(0, 240) }; return; }
-      x.i += 1;
+      x.i += 1; delete x.attenteDepuis;
       if (x.etat === 'cours') { if (x.i >= x.ids.length) { x.etat = 'finie'; x.finLe = Date.now(); } else x.prochain = Date.now() + tirerEntre(DEPOT_ESPACE_S[0], DEPOT_ESPACE_S[1]) * 1000; }
     });
+    // Rien n'est parti et ça revient tout seul : `reprise` = l'heure du prochain essai (dite), rendue `true` si le lot attend.
+    const attendre = async (code, raison, jusqua) => {
+      if (a.aussi || !DEPOT_ATTEND.has(code)) return 0;
+      const t = Date.now(), depuis = Number(a.attenteDepuis) || t;
+      if (t - depuis > DEPOT_ATTENTE_MAX_MS) return 0;
+      const reprise = Number(jusqua) > t ? Number(jusqua) + tirerEntre(20, 90) * 1000 : t + (code === 'plafond' ? 10 : 1) * 60000;
+      noterDiag('depot_attend_' + code);
+      await modifierDepot((y) => { y.fiches[id] = Object.assign({}, y.fiches[id] || {}, { etape: 'attente', at: t, preuves: {}, raison }); if (y.etat === 'cours') { y.prochain = reprise; y.attenteDepuis = depuis; y.attente = { code, raison, jusqua: reprise }; } });
+      return reprise;
+    };
     await modifierDepot((x) => { x.fiches[id] = Object.assign({}, x.fiches[id] || {}, { etape: 'cours', at: Date.now(), preuves: {} }); delete x.attente; delete x.fiches[id].raison; });
     // La fiche RELUE à son tour (l'app a pu la changer) et ses photos du studio, dans SON ordre, la couverture en 1re.
     const l = await fichesDepotLues();
     const x = l ? l.find((y) => y.id === id) : null;
+    if (!l && await attendre('lecture', 'La base VRM n’a pas répondu : VRM réessaie tout seul. Rien n’est parti.')) return { etat: 'reporte', id };
     if (!l) { await fin('arret', { raison: 'tes fiches n’ont pas pu être relues — rien n’est parti' }, { code: 'lecture', raison: 'La base VRM n’a pas répondu : le dépôt s’arrête (rien n’est parti pour cette fiche).' }); return { etat: 'arretee' }; }
     if (!x) { await fin('arret', { raison: 'fiche introuvable (retirée ?) — rien n’est parti' }); return { etat: 'suite' }; }
     if (x.depose) { await fin('arret', { raison: 'déjà déposée sur Vinted — rien n’est reparti', draftId: x.draftId }); return { etat: 'suite' }; }
     const mq = a.mode === 'publier' ? x.manquePublier : x.manqueBrouillon;
     if (mq.length) { await fin('arret', { raison: 'il manque ' + mq.map((k) => NOMS_CHAMP_DEPOT[k] || k).join(', ') + ' — rien n’est parti', manque: mq }); return { etat: 'suite' }; }
     let st; try { st = RE_VRAC_AID.test(id) ? await vracPhotosDepot(x.fiche) : await photosStudioToutes(cleNum(x.numero)); } catch (_) { st = null; }
+    if (!Array.isArray(st) && await attendre('lecture', 'La base VRM n’a pas répondu : VRM réessaie tout seul. Rien n’est parti.')) return { etat: 'reporte', id };
     if (!Array.isArray(st)) { await fin('arret', { raison: 'les photos du studio n’ont pas pu être lues — rien n’est parti' }, { code: 'lecture', raison: 'La base VRM n’a pas répondu : le dépôt s’arrête.' }); return { etat: 'arretee' }; }
     const ph = GARDES_APP.photosDepot(x.fiche, st);
     if (ph.erreur || !ph.photos.length) { await fin('arret', { raison: (ph.erreur || 'aucune photo au studio') + ' — rien n’est parti', manque: ['photos'] }); return { etat: 'suite' }; }
@@ -33335,6 +33371,7 @@ async function depotTick(maintenant = Date.now()) {
     //    (Publier, Publier en série, programmée, le panneau). Jugé AVANT toute requête ; plancher pas relu ⇒ rien ne part.
     if (a.mode === 'publier') {
       const mA = await lireMain(['vinted_buyprice_by_num']);
+      if (mA === null && await attendre('lecture', 'La base VRM n’a pas répondu : VRM réessaie tout seul. Rien n’est parti.')) return { etat: 'reporte', id };
       if (mA === null) { await fin('arret', { code: 'lecture', raison: 'ton prix minimum n’a pas pu être relu — rien n’est parti' }, { code: 'lecture', raison: 'La base VRM n’a pas répondu : le dépôt s’arrête (rien n’est parti pour cette fiche).' }); return { etat: 'arretee' }; }
       const px = GARDES_APP.prixPublicationOk(x.fiche, mA.vinted_buyprice_by_num || null);
       if (!px.ok) {
@@ -33366,6 +33403,11 @@ async function depotTick(maintenant = Date.now()) {
         noterDiag('depot_reporte');
         await modifierDepot((y) => { y.fiches[id] = Object.assign({}, y.fiches[id] || {}, { etape: 'attente', at: Date.now(), preuves: {}, raison }); if (y.etat === 'cours') { y.prochain = reprise; y.attente = { code, raison, jusqua: reprise }; } });
         return { etat: 'reporte', id, jusqua: reprise };
+      }
+      if (!(r && (r.draftId || r.etape === 'incertain'))) {
+        const jq = Number(r && r.jusqua) || (code === 'vinted-pause' ? Number(((await pauseVinted().catch(() => null)) || {}).jusqua) || 0 : 0);
+        const reprise = await attendre(code, raison, jq);
+        if (reprise) return { etat: 'reporte', id, jusqua: reprise };
       }
       // 5.589 (`vintedfile`) : la question garde ses choix (300 au plus, les plus proches de la fiche d'abord) pour SON toucher dans VRM.
       const q = r && r.question ? { champ: r.question.champ, nom: r.question.nom, texte: String(r.question.texte || '').slice(0, 60), options: faOptions(r.question.options, r.question.texte, 300) } : null;
@@ -33408,7 +33450,7 @@ async function depotTick(maintenant = Date.now()) {
       return { etat: 'fait', id };
     }
     const codeP = String((rp && rp.code) || (rp && rp.etape) || 'sans-reponse');
-    await fin(rp && rp.etape === 'incertain' ? 'incertain' : 'brouillon-arret', { ...base, raison: `brouillon rangé sur Vinted, PAS publié : ${String((rp && rp.raison) || 'pas de réponse claire').slice(0, 200)}`, code: codeP }, DEPOT_ARRET_LOT.has(codeP) || (rp && rp.etape === 'incertain') ? { code: codeP, raison: String((rp && rp.raison) || '').slice(0, 200) } : null);
+    await fin(rp && rp.etape === 'incertain' ? 'incertain' : 'brouillon-arret', { ...base, raison: `brouillon rangé sur Vinted, PAS publié : ${String((rp && rp.raison) || 'pas de réponse claire').slice(0, 200)}`, code: codeP }, (DEPOT_ARRET_LOT.has(codeP) && (a.aussi || !DEPOT_ATTEND.has(codeP))) || (rp && rp.etape === 'incertain') ? { code: codeP, raison: String((rp && rp.raison) || '').slice(0, 200) } : null);
     return { etat: 'brouillon-arret', id };
   } finally { _depotEnVol = false; }
 }
@@ -41326,6 +41368,13 @@ function nettoyerFile(f) {
   for (const e of morts) f.faites.push(Object.assign(resumeEntree(e), { fin: Date.now(), issue: e.etat === 'cours' ? 'incertaine' : 'pas-partie', raison: e.etat === 'cours' ? "L'extension a redémarré pendant cette action : regarde sur le site, VRM ne la refait pas seule." : "L'extension a redémarré avant son tour : rien n'est parti, son moteur la reproposera." }));
   return true;
 }
+// <coupures-regle> un worker neuf (Chrome rouvert, extension rechargée) DIT tout de suite ce qui était en main : avant, la ligne restait « en cours » à l'écran tant qu'aucun geste neuf n'entrait dans la file.
+async function nettoyerFileAuDemarrage() {
+  if (_fileNettoyee) return;
+  const f = await lireFileBrute();
+  if (f && f.entrees.some((e) => e.inst !== FILE_INSTANCE)) await modifierFile(() => null);
+}
+sansRejet(nettoyerFileAuDemarrage(), 'filedemarrage');   // ici et pas plus haut : `_fileNettoyee` doit déjà exister (§4.6)
 // Lire-modifier-réécrire, une écriture à la fois. `fn` rend ce que l'appelant attend ; une lecture ratée n'écrit RIEN.
 function modifierFile(fn) {
   const suite = _fileEcriture.then(async () => {
@@ -41775,6 +41824,7 @@ async function vueTaches() {
   let loc = await chrome.storage.local.get([TACHES_CLE, REPUB_ATTENTE]).catch(() => null);
   const rejeux = await chrome.storage.local.get(REJEU_CLE).then((g) => g[REJEU_CLE] || {}, () => ({}));
   if (loc && loc[TACHES_CLE] && (loc[TACHES_CLE].notees || []).some((x) => x && x.etat === 'cours' && x.inst !== FILE_INSTANCE)) { await modifierTaches(() => {}); loc = await chrome.storage.local.get([TACHES_CLE, REPUB_ATTENTE]).catch(() => null); }
+  await nettoyerFileAuDemarrage().catch(() => {});
   const file = await lireFileBrute();
   if (!loc || !file) return null;   // stockage illisible : pas su, jamais « aucune tâche »
   const [atelier, action, st, prog] = await Promise.all([atelierEtat(), lireActionEnCours(), lireEtatFavorisCarte(), atelierProgLu().catch(() => null)]);
@@ -43568,6 +43618,7 @@ async function repubReprendrePanneau(msg, sender) {
 const ATELIER_PROG = 'vrmAtelierProg';
 const ATELIER_PROG_ALARME = 'vrm-atelier-prog:';
 const ATELIER_PROG_FENETRE_MS = 10 * 60000;        // départ accepté de l'heure à +10 min (= src/repubProgramme.js)
+const ATELIER_PROG_PASSAGER = new Set(['onglet', 'compte', 'en-cours']);
 const ATELIER_PROG_AVANCE_MIN_MS = 2 * 60000;      // au moins 2 min devant soi
 const ATELIER_PROG_AVANCE_MAX_MS = 30 * 86400000;  // 23 déc. : au plus 30 jours (7 avant)
 const ATELIER_PROG_MAX = 40;                       // créneaux en attente, tous comptes
@@ -43689,7 +43740,7 @@ async function atelierProgDecaler(msg, sender) {
     const c = creneauDe(st, og.uid, msg.id); if (c.refus) return c.refus;
     const s = c.s;
     if (s.etat !== 'attente' && s.etat !== 'pas-partie') return { ok: false, code: 'etat', raison: 'Cette programmation est déjà partie ou annulée : elle ne se décale plus.' };
-    const n = Object.assign({}, s, { at, etat: 'attente' }); delete n.code; delete n.raison; delete n.finLe;
+    const n = Object.assign({}, s, { at, etat: 'attente' }); delete n.attend; delete n.code; delete n.raison; delete n.finLe;
     { const rf = await creneauRefus(st, n, s.id); if (rf) return rf; }
     st.slots[s.id] = n;
     atelierProgNoter(st, 'decale', n, { de: Number(s.at) || 0 });
@@ -43735,7 +43786,7 @@ async function atelierProgVerifierEtPartir(p) {
   return { atelier: r.atelier };
 }
 async function atelierProgPasPartie(st, p, code, maintenant) {
-  const s = Object.assign({}, p, { etat: 'pas-partie', code, raison: RAISON_PROG[code] || RAISON_PROG.ferme, finLe: maintenant });
+  const s = Object.assign({}, p, { etat: 'pas-partie', code, raison: RAISON_PROG[code] || RAISON_PROG.ferme, finLe: maintenant }); delete s.attend;
   st.slots[p.id] = s;
   atelierProgSansAlarme(p.id);
   atelierProgNoter(st, 'pas-partie', s, { code });
@@ -43755,13 +43806,24 @@ function atelierProgDepart(cle, maintenant = Date.now()) {
     if (!p) p = Object.values(st.slots).find((s) => s && s.etat === 'attente' && String(s.uid) === String(cle) && Number(s.at) <= maintenant) || null;
     if (!p || p.etat !== 'attente') { atelierProgSansAlarme(String(cle)); return { etat: 'rien' }; }
     if (maintenant < Number(p.at)) { atelierProgAlarme(p.id, Number(p.at)); return { etat: 'attente' }; }
-    if (maintenant - Number(p.at) > ATELIER_PROG_FENETRE_MS) return atelierProgPasPartie(st, p, 'ferme', maintenant);
+    if (maintenant - Number(p.at) > ATELIER_PROG_FENETRE_MS) return atelierProgPasPartie(st, p, (p.attend && p.attend.code) || 'ferme', maintenant);
     if (await pauseToutActive()) return atelierProgPasPartie(st, p, 'pause', maintenant);
     // 30 déc. (<arret-total>) : « Tout arrêter » posé ⇒ un créneau dû ne lance AUCUNE série (avant : la série démarrait, refusée annonce par annonce).
     { let ta = 1; try { ta = await toutArreteDepuis(null); } catch (_) { ta = 1; } if (ta > 0) return atelierProgPasPartie(st, p, 'arrete', maintenant); }
     const v = await atelierProgVerifierEtPartir(p);
+    // <coupures-regle> ce qui peut s'arranger tout de suite (Chrome vient de rouvrir sans onglet Vinted, compte pas encore là, une série qui finit) :
+    //    le créneau attend, dans SA fenêtre de départ seulement (`jusqua`), et repart seul au réveil suivant ; passée, « pas parti » et la raison.
+    if (ATELIER_PROG_PASSAGER.has(v.code) && maintenant < Number(p.at) + ATELIER_PROG_FENETRE_MS) {
+      if (!p.attend || p.attend.code !== v.code) {
+        st.slots[p.id] = Object.assign({}, p, { attend: { code: v.code, jusqua: Number(p.at) + ATELIER_PROG_FENETRE_MS } });
+        if (!(await atelierProgEcrire(st, maintenant))) return { etat: 'stockage' };
+        noterDiag('atelier_prog_attend_' + v.code);
+        notifierApp({ type: 'maj', quoi: 'atelierProg', uid: String(p.uid) });
+      }
+      return { etat: 'attend', code: v.code, id: p.id };
+    }
     if (v.code) return atelierProgPasPartie(st, p, v.code, maintenant);
-    const s = Object.assign({}, p, { etat: 'partie', partieLe: maintenant });
+    const s = Object.assign({}, p, { etat: 'partie', partieLe: maintenant }); delete s.attend;
     st.slots[p.id] = s;
     atelierProgSansAlarme(p.id);
     atelierProgNoter(st, 'partie', s);
@@ -58453,7 +58515,7 @@ async function serveurTravailIci(onglet, maintenant = Date.now()) {
   if (f.entrees.some((e) => e && e.etat === 'cours')) return 'file';
   const a = await lireActionEnCours();
   if (a && actionVivante(a, maintenant)) return 'action';
-  const d = await depotEtat(); if (d && d.etat === 'cours') return 'depot';
+  const d = await depotEtat(); if (d && d.etat === 'cours' && !(d.attente && Number(d.prochain) > maintenant)) return 'depot';   // <coupures-regle> un lot qui attend ne tient pas l'onglet
   const at = await atelierEtat(); if (at && at.etat === 'cours') return 'atelier';
   let m; try { m = (await chrome.storage.local.get(ONGLET_TRAVAIL))[ONGLET_TRAVAIL]; } catch (_) { return 'pas-su'; }
   if (m && m.tabId === onglet && Number(m.occupe) > 0 && maintenant - Number(m.occupe) < TRAVAIL_OCCUPE_MS) return 'travail';
