@@ -12025,7 +12025,7 @@ function renouvelerSessionPage(qui) {
 //    arrêt posé (déconnexion, vérification : levés par la lecture normale de SA page rechargée). Relu SANS AUCUNE requête toutes les
 //    30 à 90 s (au hasard) et à chaque signe de l'onglet (chargé, montré, fenêtre au premier plan, jeton changé, arrêt levé) ; prête
 //    ⇒ la MÊME étape repart seule (la mise en ligne du MÊME brouillon, relu chez Vinted avant l'envoi), après un délai tiré au
-//    hasard, dans toutes ses gardes. 24 h sans session ⇒ l'arrêt d'avant, dit. UN message pour l'événement (`attendSession`).
+//    hasard, dans toutes ses gardes. 7 jours sans session ⇒ l'arrêt d'avant, dit. UN message pour l'événement (`attendSession`).
 const SESSION_ATTENTE_MAX_MS = 7 * 24 * 3600000;   // <tous-les-cas-regle> 2 janv. 2027 : 24 h avant — un week-end sans se connecter terminait la série
 const RAISON_SESSION_ATTEND = "VRM renouvelle la session Vinted et reprend seul.";
 const RAISON_SESSION_TOI = "Connecte-toi à Vinted : VRM reprend seul.";   // 31 déc. (<session-recharge-regle>) : rechargé par VRM, Vinted veut sa connexion

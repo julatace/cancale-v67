@@ -74,7 +74,7 @@ function vrm(m) {
     const c = req.corps || {}, now = m.t();
     if (req.mode === 'permis') return { status: 200, body: { ok: true, plan: 'pro' } };
     if (req.mode !== 'favoris') return { status: 404, body: {} };
-    if (c.action === 'auto' && m.file) for (const j of m.file.groupes[OWNER].jobs) if (j.auto && FX.reprenable(j)) { j.etat = 'attente'; delete j.raison; }   // comme api/_lib/favoris-auto.js : un refus passager, rien d'écrit, est remis en file
+    if (c.action === 'auto' && m.file) for (const j of m.file.groupes[OWNER].jobs) if (j.auto && FX.reprenable(j)) { j.etat = 'attente'; delete j.raison; m.file.groupes[OWNER].active = true; m.file.groupes[OWNER].raison = ''; }   // comme api/_lib/favoris-auto.js : un refus passager, rien d'écrit, est remis en file
     const jobs = () => (m.file && m.file.groupes && m.file.groupes[OWNER] ? m.file.groupes[OWNER].jobs : []), aVenir = jobs().filter((j) => j.auto && j.etat === 'attente');
     const vueAuto = { reglages: { actif: m.auto.actif }, aVenir: aVenir.length, suivant: aVenir[0] ? { n: aVenir[0].notificationId, nom: 'membre', itemId: aVenir[0].itemId } : null };
     const carte = (v) => ({ total: v.jobs.length, envoyes: v.jobs.filter((j) => j.etat === 'envoye').length, active: v.active });
@@ -88,7 +88,7 @@ function vrm(m) {
       else if (a === 'suivant') r = F.reserverFile(m.file, { owner: OWNER, maintenant: now, jeton: `00000000-0000-4000-8000-${String(++m.nJ).padStart(12, '0')}`, suivi: 's' });
       else if (a === 'consommer') r = F.consommerFile(m.file, { owner: OWNER, jeton: c.jeton, maintenant: now });
       else if (a === 'verifier') r = F.verifierReservation(m.file, { owner: OWNER, jeton: c.jeton, maintenant: now });
-      else if (a === 'terminer') { const t = FP.traduireResultatFavori(c.brut); r = F.terminerFile(m.file, { owner: OWNER, jeton: c.jeton, resultat: t.resultat, raison: t.raison, maintenant: now, ecrits: Number.isInteger(t.ecrits) ? t.ecrits : null, apresMs: t.apresMs, aucunEnvoi: t.aucunEnvoi === true, offreFaite: t.offreFaite === true }); }
+      else if (a === 'terminer') { const t = FP.traduireResultatFavori(c.brut); (m.fins = m.fins || []).push(t.resultat + ':' + t.raison + ':' + JSON.stringify(c.brut).slice(0, 160)); r = F.terminerFile(m.file, { owner: OWNER, jeton: c.jeton, resultat: t.resultat, raison: t.raison, maintenant: now, ecrits: Number.isInteger(t.ecrits) ? t.ecrits : null, apresMs: t.apresMs, aucunEnvoi: t.aucunEnvoi === true, offreFaite: t.offreFaite === true }); }
       else if (a === 'arreter') r = F.arreterFile(m.file, OWNER);
       else if (a === 'reprendre') r = F.reprendreFile(m.file, { owner: OWNER, maintenant: now });
       else return { status: 200, body: { ok: true, uid: UID } };
@@ -129,7 +129,7 @@ function fond(m) {
   c.clocheAgentSiDue = async () => {}; c.precieuxBloque = async () => false; c.apercuModif = async () => null; c.atelierVerifAvantSuite = async () => null;
   c.apercuCarteFrais = async () => ({ ok: true, apercu: { reglages: { offreMode: 'aucune' }, items: [] } }); c.cochablesApercu = () => [0, 1, 2, 3, 4, 5, 6, 7, 8].map((i) => 'n' + i);
   c.planifierPilote = () => {}; c.planifierFavorisCarte = () => {};   // le temps du monde appelle les tours lui-même
-  c.chrome.tabs.reload = async () => { m.rechargements++; if (m.renouvelle !== false) m.neuf(); };
+  c.chrome.tabs.reload = async () => { m.rechargements++; if (m.renouvelle !== false) m.neuf(); else setTimeout(() => { m.dec += 30000; }, 6); };   // VRM attend 25 s sa session : l'heure du monde avance
   c.chrome.tabs.query = async () => m.onglets.slice();
   c.chrome.tabs.remove = async (ids) => { for (const id of [].concat(ids)) { const i = m.onglets.findIndex((t) => t.id === id); if (i >= 0) m.onglets.splice(i, 1); } };
   const es = c.chrome.scripting.executeScript; c.chrome.scripting.executeScript = async (o) => { if (!m.onglets.some((t) => t.id === o.target.tabId)) throw new Error('No tab with id'); return es(o); };
@@ -267,6 +267,7 @@ async function jouer(cas) {
     for (const id of pb) m.mal.push(`I3 ${id} en ligne ${enLigne(m, id)} brouillons ${m.v.crees[id] || 0} suppr ${m.v.suppr[id] || 0} publ ${m.v.publ[id] || 0} ${JSON.stringify((S(m).paires || {})[id] || {}).slice(0, 200)}`); }
   if (!favFinis()) m.mal.push(`I2 favoris pas finis : auto ${restent(m.attendus)} main ${restent(m.attendusMain)} ${JSON.stringify(jobs().map((j) => [j.notificationId, j.etat, j.raison])).slice(0, 200)} ${JSON.stringify(Object.assign({}, FC(m), { items: 0, jobs: 0, sel: 0 })).slice(0, 260)} ${JSON.stringify((m.store.vrmPiloteFavoris || {}).dernier)}`);
   if (f.j.maxEnVol > 1) m.mal.push('I5 ' + f.j.maxEnVol + ' requêtes Vinted à la fois');
+  if (process.env.VOIR) R0.notes.push("fin t+" + Math.round(m.dec / MIN) + " min · pilote " + JSON.stringify(m.store.vrmPiloteFavoris).slice(0, 900), "fins " + JSON.stringify(Object.entries((m.fins || []).reduce((o, x) => { o[x] = (o[x] || 0) + 1; return o; }, {}))), "actions " + JSON.stringify(m.store.vrmActions || null).slice(0, 300), m.pas.slice(-6).map((p) => p.t + "@" + Math.round((p.at - Date.now()) / MIN)).join());
   return { mal: [...new Set(m.mal)], notes: R0.notes, m };
 }
 // ── Lancement ─────────────────────────────────────────────────────────────────
