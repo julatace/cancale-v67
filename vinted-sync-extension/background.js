@@ -33980,6 +33980,10 @@ async function noterDerniereMiseEnLigne(uid) {
 async function serieRepartir(msg) {
   if (!msg || msg.confirme !== true) return { ok: false, code: 'confirmation' };
   const a = await atelierEtat(); if (!a) return { ok: false, code: 'rien' };
+  // <tableau-bord-regle> 2 janv. 2027 : SON « Relancer » / « Reprendre » lève aussi la pause simple de la file (elle retenait la série sans le dire) ;
+  //    une série restée « en cours » qui n'avance plus refait son tour tout de suite — jamais avant une heure prévue, dans toutes ses gardes.
+  { const l = await leverPauseFile(); if (!l.ok) return l; }
+  if (a.etat === 'cours') { if (Number(a.prochain) > Date.now()) return { ok: true, attente: Number(a.prochain) }; sansRejet(miseEnLigneTick(), 'tableau_relance'); sansRejet(atelierRepubTick(), 'tableau_relance'); noterDiag('atelier_relance_clic'); return { ok: true }; }
   if ((await toutArreteDepuis(null).catch(() => 0)) > 0) { const r = await poserToutArrete(false); if (r && r.ok) relancerFavorisApresReprise(); if (a.arretPar === 'tout' || !(r && r.ok)) return r; }
   return { ok: await relancerSerieDe(a, 'atelier_reprend_clic') };
 }
@@ -41459,7 +41463,7 @@ function serieEnBref(a, now = Date.now()) {
   if (!a || !Array.isArray(a.ids) || !a.ids.length || !/^\d{1,20}$/.test(String(a.uid || ''))) return null;
   const ids = a.ids.map(String), n = ids.length, cours = a.etat === 'cours', vf = cours && a.verif ? a.verif : null;
   const P = (x) => (a.paires && a.paires[x]) || null, et = (x) => (P(x) ? P(x).etape : 'attente'), f1 = (t) => ids.find(t) || null;
-  const idArret = f1((x) => et(x) === 'arret' && !P(x).reprise), idCours = f1((x) => et(x) === 'cours' && (cours || P(x).reprise)) || (a.arretPar === 'tout' && !cours ? null : f1((x) => et(x) === 'planifiee'));
+  const idArret = f1((x) => et(x) === 'arret' && !P(x).reprise), idCours = f1((x) => et(x) === 'cours' && (cours || P(x).reprise)) || (!cours && (idArret || a.arretPar === 'tout') ? null : f1((x) => et(x) === 'planifiee'));   // 2 janv. : arrêtée sur un article ⇒ dite arrêtée (la même règle que `serieVoix`)
   const k = ids.every((x) => et(x) === 'fait') && !cours ? 'fin' : vf ? (vf.aToi ? 'verif24' : 'verif') : idCours ? 'cours' : cours ? 'entre' : idArret ? 'arret' : 'stop';
   if (k === 'fin') return null;
   const idVerif = vf ? f1((x) => P(x) && String(P(x).nouvelId || '') === String(vf.nouvelId || '')) || f1((x) => x === String(vf.id || '')) : null;
@@ -43646,6 +43650,7 @@ async function repriseSessionAtelier(a, id, p) {
 async function atelierReprendre(msg, sender) {
   const id = String((msg && msg.id) || '');
   const lacher = tenirEveille(); _reprisesAtelier.add(id);
+  if (msg && msg.confirme === true) await leverPauseFile();   // 2 janv. (<tableau-bord-regle>) : SON « Reprendre » reprend aussi la file qu'il avait mise en pause
   try { return await atelierReprendreUn(msg, sender); } finally { _reprisesAtelier.delete(id); lacher(); }
 }
 async function atelierReprendreUn(msg, sender) {
