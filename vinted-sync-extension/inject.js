@@ -1226,6 +1226,79 @@ function clocheFavorisNative(activer=false,origine){
       Promise.resolve().then(lireTexte).then((tx) => { if (typeof tx === 'string' && tx.length <= 200000) post({ kind: 'grilleTailles', cat, body: tx, status: st }); }).catch(() => {});
     } catch (_) {}
   };
+  // <suggestion-page-regle> 2 janv. 2027 (Julien : « Vinted maintenant arrive à trouver la catégorie et le titre tout seul juste à base des
+  //    photos ») — CE QUE VINTED PROPOSE, LU DANS LA RÉPONSE QUE LA PAGE REÇOIT. L'adresse n'est connue de personne (aucune source publique) :
+  //    elle n'est ni écrite ici ni devinée. Une réponse ne compte que si : la page est celle de la vente ; une photo vient d'y être acceptée
+  //    par Vinted ; la demande de la page CITE cette photo (son identifiant, sa session d'envoi ou son adresse) ; elle ne porte pas déjà
+  //    une catégorie ; et la réponse en propose une (le fond la juge contre la liste réelle). Zéro requête de plus.
+  const RE_PAGE_VENTE = /^\/items\/(?:new|\d{4,15}\/edit)\/?$/;
+  const SUGG_JAMAIS = /\/item_upload\/(?:items|drafts|attributes|catalogs|colors)(?:\/|$)|\/(?:track|event|metric|log)s?(?:\/|$)/i;
+  const photosVente = new Map();   // ce qui désigne une photo acceptée (identifiant, session, adresse) → ses identifiants
+  const texteSugg = (b) => {
+    try {
+      if (typeof b === 'string') return b.slice(0, 200000);
+      if (b && typeof b.forEach === 'function') { const t = []; b.forEach((v, k) => { if (typeof v === 'string') t.push(k + '=' + v); }); return t.join('&').slice(0, 200000); }
+    } catch (_) {}
+    return '';
+  };
+  // Ce qu'un objet JSON propose : catégories (identifiants), couples identifiant + libellé, titre, marque — chacun avec son chemin de clés.
+  const proposeSugg = (racine) => {
+    const o = { cats: [], couples: [], titre: '', titreC: '', titreSur: false, marque: null };
+    const id = (v) => (/^[1-9]\d{0,8}$/.test(String(v)) ? String(v) : '');
+    const marche = (v, ch, prof) => {
+      if (prof > 7 || !v || typeof v !== 'object') return;
+      if (Array.isArray(v)) { for (const x of v.slice(0, 20)) marche(x, ch + '[]', prof + 1); return; }
+      const sousCat = /(?:catalog|categor)[a-z_]*(?:\[\])?$/i.test(ch), sousMarque = /brand[a-z_]*(?:\[\])?$/i.test(ch);
+      const lib = typeof v.title === 'string' ? v.title : typeof v.name === 'string' ? v.name : '';
+      if (sousCat && id(v.id)) o.cats.push({ id: id(v.id), c: ch + '.id' });
+      else if (sousMarque && id(v.id) && lib && !o.marque) o.marque = { id: id(v.id), nom: lib.slice(0, 80) };
+      else if (id(v.id) && lib) o.couples.push({ id: id(v.id), t: lib.slice(0, 120), c: ch + '.id' });
+      for (const k of Object.keys(v).slice(0, 60)) {
+        const x = v[k], c = ch ? ch + '.' + k : k;
+        if (/^(?:suggested_|predicted_)?(?:catalog|category)_?ids?$/i.test(k)) for (const y of (Array.isArray(x) ? x : [x]).slice(0, 10)) if (id(y)) o.cats.push({ id: id(y), c });
+        const dit = /^(?:suggested|predicted|generated|proposed)_?title$/i.test(k);
+        if (typeof x === 'string' && x.trim() && !o.titreSur && (dit || (k === 'title' && !o.titre && !id(v.id) && !/(?:catalog|categor|brand|size|color|status|condition|material)/i.test(ch)))) { o.titre = x.trim().slice(0, 100); o.titreC = c; o.titreSur = dit; }
+        if (x && typeof x === 'object') marche(x, c, prof + 1);
+      }
+    };
+    marche(racine, '', 0);
+    o.cats = o.cats.slice(0, 10); o.couples = o.couples.slice(0, 10);
+    return o;
+  };
+  const noteSuggestion = (method, url, status, lireTexte, corps) => {
+    try {
+      if (!(Number(status) >= 200 && Number(status) < 300) || !RE_PAGE_VENTE.test(location.pathname)) return;
+      let U = null; try { U = new URL(url, location.origin); } catch (_) { return; }
+      // Le site lui-même, ou l'hôte d'API du même domaine (`adresseReference` le ramène à api.vinted.*).
+      if (U.protocol !== 'https:' || (U.hostname !== location.hostname && U.hostname !== location.hostname.replace(/^www\./, 'api.'))) return;
+      const m = String(method || 'GET').toUpperCase(), envoi = texteSugg(corps);
+      if (m === 'POST' && /^\/api\/v\d+\/photos\/?$/.test(U.pathname)) {
+        Promise.resolve().then(lireTexte).then((t) => {
+          const j = JSON.parse(t), p = j && j.photo && typeof j.photo === 'object' ? j.photo : j, n = p && p.id != null ? String(p.id) : '';
+          if (!/^\d{1,19}$/.test(n)) return;
+          const session = (/(?:^|&)photo\[temp_uuid\]=([\w-]{8,64})/.exec(envoi) || [])[1] || (typeof p.temp_uuid === 'string' && /^[\w-]{8,64}$/.test(p.temp_uuid) ? p.temp_uuid : '');
+          for (const cle of [n, session, ...['url', 'full_size_url'].map((k) => (/^https:\/\//.test(String(p[k] || '')) ? String(p[k]) : ''))]) if (cle) photosVente.set(cle, [...new Set([...(photosVente.get(cle) || []), n])].slice(-30));
+          while (photosVente.size > 120) photosVente.delete(photosVente.keys().next().value);
+        }).catch(() => {});
+        return;
+      }
+      if (!photosVente.size || (m !== 'GET' && m !== 'POST') || SUGG_JAMAIS.test(U.pathname)) return;
+      let adresse = U.pathname + U.search; try { adresse = decodeURIComponent(adresse); } catch (_) {}
+      const dit = adresse + '\n' + envoi, cites = new Set(); let ch = U.pathname;
+      for (const [cle, ids] of photosVente) { const ok = /^\d+$/.test(cle) ? new RegExp('(?:^|\\D)' + cle + '(?:\\D|$)').test(dit) : dit.includes(cle); if (ok) { for (const i of ids) cites.add(i); ch = ch.split(cle).join('{photo}'); } }
+      if (!cites.size) return;
+      let demande = null; try { demande = JSON.parse(envoi); } catch (_) { demande = null; }
+      if (/[?&](?:catalog|category)_?ids?=\d/i.test(U.search) || (demande && proposeSugg(demande).cats.length)) return;   // la page a déjà une catégorie : la réponse la répète
+      Promise.resolve().then(lireTexte).then((t) => {
+        if (typeof t !== 'string' || !t || t.length > 500000) return;
+        const p = proposeSugg(JSON.parse(t));
+        if (!p.cats.length && !p.couples.length && !p.titre) return;
+        post({ kind: 'suggestionVinted', photos: [...cites].slice(0, 30), ...p, st: Number(status),
+          forme: { m, h: U.hostname, p: obsChemin(ch), q: [...U.searchParams.keys()].slice(0, 10).map(obsCle), corps: obsCorps(corps) } });
+      }).catch(() => {});
+    } catch (_) {}
+  };
+  // </suggestion-page-regle>
   const RE_BROUILLON = /^\/api\/v\d+\/item_upload\/drafts(?:\/(\d{4,15}))?\/?$/;
   // (29 oct., « elle n'a pas capté que j'avais fait passer un brouillon en ligne
   // à la main ») La mise en ligne d'un brouillon sur Vinted : `POST …/drafts/{id}/
@@ -2018,6 +2091,7 @@ function livraisonDomicile(ex) {
             noteVacances(method, url, res.status, corpsEnvoye);   // 10 nov. (5.338)
             noteBrouillon(method, url, res.status, () => res.clone().text(), corpsEnvoye);   // 28 oct.
             noteGrille(method, url, res.status, () => res.clone().text(), corpsEnvoye);   // 5.414
+            noteSuggestion(method, url, res.status, () => res.clone().text(), corpsEnvoye);   // 2 janv. : ce que Vinted propose d'après les photos
             noteCatalogueVinted(method, url, res.status, () => res.clone().text());
             noteCouleursVinted(method, url, res.status, () => res.clone().text());
             noteMarquesVinted(method, url, res.status, () => res.clone().text());   // (20 déc.) catalogue-vinted
@@ -2077,6 +2151,7 @@ function livraisonDomicile(ex) {
             noteVacances(this.__cancaleMethod, url, this.status, bodyArg);   // 10 nov. (5.338)
             noteBrouillon(this.__cancaleMethod, url, this.status, () => (typeof this.responseText === 'string' ? this.responseText : ''), bodyArg);   // 28 oct.
             noteGrille(this.__cancaleMethod, url, this.status, () => (typeof this.responseText === 'string' ? this.responseText : ''), bodyArg);   // 5.414
+            noteSuggestion(this.__cancaleMethod, url, this.status, () => { try { if (this.responseType === 'json') return JSON.stringify(this.response); return typeof this.responseText === 'string' ? this.responseText : ''; } catch (_) { return ''; } }, bodyArg);   // 2 janv.
             noteCatalogueVinted(this.__cancaleMethod, url, this.status, () => { try { if (this.responseType === 'json') return JSON.stringify(this.response); return typeof this.responseText === 'string' ? this.responseText : ''; } catch (_) { return ''; } });
             noteCouleursVinted(this.__cancaleMethod, url, this.status, () => { try { if (this.responseType === 'json') return JSON.stringify(this.response); return typeof this.responseText === 'string' ? this.responseText : ''; } catch (_) { return ''; } });
             noteMarquesVinted(this.__cancaleMethod, url, this.status, () => { try { if (this.responseType === 'json') return JSON.stringify(this.response); return typeof this.responseText === 'string' ? this.responseText : ''; } catch (_) { return ''; } });   // (20 déc.) catalogue-vinted

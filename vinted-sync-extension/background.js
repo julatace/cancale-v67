@@ -7052,7 +7052,7 @@ async function commandeParcours(msg,sender){return parcoursSerie(async()=>{
 });}
 
 // --- Messages venant de content.js ----------------------------------------
-const PAGE_SORTES_PREUVE = new Set(['label', 'receipt', 'suppression', 'vacances', 'writereq', 'fiche', 'publication', 'brouillon', 'brouillonPublie', 'formeLecture']);   // 5.718 : une adresse apprise guide les lectures suivantes
+const PAGE_SORTES_PREUVE = new Set(['label', 'receipt', 'suppression', 'vacances', 'writereq', 'fiche', 'publication', 'brouillon', 'brouillonPublie', 'formeLecture', 'suggestionVinted']);   // 5.718 : une adresse apprise guide les lectures suivantes
 function canalPageDouteux(msg) {
   if (msg && msg.canal === 'douteux') return true;
   let orion = false; try { orion = !!globalThis.__vrmOrionCompat; } catch (_) {}
@@ -8894,6 +8894,8 @@ const ecouteurMessages = (msg, sender, sendResponse) => {
     // 29 oct. : un brouillon mis en ligne sur Vinted (2xx de `…/completion`),
     // à la main ou ailleurs — VRM ne le garde plus « à mettre en ligne ».
     if (msg.draftId) noterBrouillonPublie(msg.draftId, msg.status, domain, sender);
+  } else if (msg.kind === 'suggestionVinted') {
+    if (!(sender && sender.frameId > 0)) noterSuggestionVinted(domain, msg).catch(() => {});
   } else if (msg.kind === 'grilleTailles') {
     // 5.414 (`toutinterface`) : la grille des tailles que la PAGE « Vendre » a reçue — apprise, plus jamais demandée par VRM.
     if (Number(msg.cat) > 0 && typeof msg.body === 'string' && Number(msg.status) >= 200 && Number(msg.status) < 300) { let j = null; try { j = JSON.parse(msg.body); } catch (_) { j = null; } if (j) rangerGrilleTailles(msg.cat, j).catch(() => {}); }
@@ -25270,6 +25272,14 @@ async function choisirCategorieExt({ uid, acc = null, cle, article, identite = '
 // La taille d'une AUTRE catégorie ne suit pas (ses identifiants n'y valent rien). Rend le choix, ou { ok: false }.
 async function poserCategorieSeule(uid, acc, it, ids, ctx = {}) {
   const avant = Number(it && it.catalog_id) || 0, cle = 'v:' + String(ctx.draftId || ctx.id || (ids || [])[0] || '');
+  // <suggestion-vinted-regle> ce que Vinted avait proposé pour CES photos, avant l'IA et les règles.
+  const sv = avant ? null : await suggestionPourPhotos((Array.isArray(it.assigned_photos) ? it.assigned_photos : []).map((p) => p && p.id));
+  if (sv && sv.cat && (await nomCategorieVinted(sv.cat)) && !(await categoriesRefusees()).includes(sv.cat)) {
+    it.catalog_id = Number(sv.cat);
+    if (sv.marque && !(Number(it.brand_id) > 0) && !String((it.brand && it.brand.title) || it.brand || '').trim()) { it.brand_id = Number(sv.marque.id); it.brand = sv.marque.nom; }
+    noterDiag('categorie_seule_vinted');
+    return { ok: true, id: sv.cat, chemin: (await nomCategorieVinted(sv.cat)).chemin, par: 'vinted', sur: false };
+  }
   const num = priaIdentite(ctx.num), identite = num || ([ctx.id, ctx.draftId].map((v) => String(v || '')).filter((v) => /^\d{4,15}$/.test(v)).map((v) => 'annonce:' + v)[0] || '');
   const c = await choisirCategorieExt({ uid, acc, cle, identite, article: { titre: it.title, marque: typeof it.brand === 'string' ? it.brand : (it.brand && it.brand.title) || '', description: it.description } });
   if (!c.ok) return c;
@@ -25305,6 +25315,68 @@ async function affinerCategorieFiche(uid, acc, ficheId) {
   } catch (_) {}
 }
 // </categorie-seule-regle>
+// <suggestion-vinted-regle> 2 janv. 2027 (Julien : « Vinted maintenant arrive à trouver la catégorie et le titre tout seul juste à base des
+//    photos ») : la proposition DE VINTED passe avant l'IA et les règles de VRM. VRM n'envoie RIEN pour l'avoir : le dépôt passe par la page
+//    « Vendre » de Vinted, c'est elle qui la demande après les photos ; inject.js lit la réponse, `lireRempli` ce que le formulaire affiche.
+//    Une catégorie n'est retenue que si c'est une feuille de la liste RÉELLE ; SA catégorie ne bouge jamais ; aucun prix.
+//    `vrmSuggVinted` : la proposition de chaque photo (par identifiant, 14 j). `vrmSuggApprise` : la FORME apprise (adresse sans
+//    identifiant, noms des champs, d'où vient chaque valeur) — ni jeton, ni valeur. Les deux restent dans ce navigateur.
+const SUGG_VINTED = 'vrmSuggVinted', SUGG_APPRISE = 'vrmSuggApprise', SUGG_JOURS_MS = 14 * 86400000;
+async function suggLu(cle, defaut) { try { const v = (await chrome.storage.local.get(cle))[cle]; return v && typeof v === 'object' && Array.isArray(v) === Array.isArray(defaut) ? v : defaut; } catch (_) { return defaut; } }
+let _suggChaine = Promise.resolve();
+function noterSuggestionVinted(domain, msg) {
+  const suite = _suggChaine.then(async () => {
+    if (!/(^|\.)vinted\.[a-z.]+$/i.test(String(domain || '')) || !(Number(msg.st) >= 200 && Number(msg.st) < 300)) return null;
+    const photos = [...new Set((Array.isArray(msg.photos) ? msg.photos : []).map(String).filter((x) => /^\d{1,19}$/.test(x)))].slice(0, 30), f = msg.forme && typeof msg.forme === 'object' ? msg.forme : {};
+    if (!photos.length) return null;
+    try { await chargerCataloguesPlateformes(); } catch (_) {}
+    const feuilles = new Map(feuillesCatalogueVinted(_catVinted)); if (!feuilles.size) { noterDiag('sugg_vinted_sans_liste'); return null; }
+    const l = (x) => (Array.isArray(x) ? x : []).slice(0, 10).filter((y) => y && typeof y === 'object'), feuilleDe = (i) => String(feuilles.get(String(i)) || '').split(' > ').pop();
+    // Un identifiant sous un nom de catégorie, ou un couple identifiant + libellé qui est mot pour mot une feuille de Vinted.
+    const c = l(msg.cats).find((x) => feuilles.has(String(x.id))) || l(msg.couples).find((x) => feuilles.has(String(x.id)) && libFiche(x.t) === libFiche(feuilleDe(x.id)));
+    let titre = typeof msg.titre === 'string' ? msg.titre.replace(/\s+/g, ' ').trim().slice(0, 100) : '';
+    if (titre && ((!c && msg.titreSur !== true) || [...feuilles.values()].some((ch) => ch.split(' > ').some((x) => libFiche(x) === libFiche(titre))))) titre = '';   // le nom d'une catégorie n'est pas un titre
+    if (!c && !titre) { noterDiag('sugg_vinted_hors_liste'); return null; }
+    const mq = c && msg.marque && /^[1-9]\d{0,11}$/.test(String(msg.marque.id)) && typeof msg.marque.nom === 'string' ? { id: String(msg.marque.id), nom: msg.marque.nom.slice(0, 80) } : null;
+    const t = Date.now(), e = { at: t, photos, ...(c ? { cat: String(c.id), chemin: feuilles.get(String(c.id)) } : {}), ...(titre ? { titre } : {}), ...(mq ? { marque: mq } : {}) };
+    const vus = (await suggLu(SUGG_VINTED, [])).filter((x) => x && t - Number(x.at) < SUGG_JOURS_MS).concat(e).slice(-40);
+    const formes = await suggLu(SUGG_APPRISE, {}), adr = obsFormeSure(String(f.h || '') + String(f.p || '')), m = f.m === 'POST' ? 'POST' : 'GET';
+    if (adr) {
+      const ch = (x) => String(x || '').split('.').map((k) => { const n = k.replace(/(?:\[\])+$/, ''); return (n ? obsCle(n) : '') + k.slice(n.length); }).join('.').slice(0, 120), cle = m + ' ' + adr;
+      formes[cle] = { m, adr, q: (Array.isArray(f.q) ? f.q : []).slice(0, 10).map(obsCle), corps: (Array.isArray(f.corps) ? f.corps : []).slice(0, 40).map((x) => { const i = String(x).lastIndexOf(':'); return ch(String(x).slice(0, i)) + ':' + String(x).slice(i + 1).replace(/[^a-z]/g, '').slice(0, 10); }),
+        lit: { ...(c ? { categorie: ch(c.c) } : {}), ...(titre ? { titre: ch(msg.titreC) } : {}), ...(mq ? { marque: true } : {}) }, n: (Number(formes[cle] && formes[cle].n) || 0) + 1, at: t };
+      for (const k of Object.keys(formes).sort((a, b) => Number(formes[b].at) - Number(formes[a].at)).slice(6)) delete formes[k];
+    }
+    try { await chrome.storage.local.set({ [SUGG_VINTED]: vus, [SUGG_APPRISE]: formes }); } catch (_) { return null; }
+    noterDiag('sugg_vinted_vue');
+    return e;
+  });
+  _suggChaine = suite.catch(() => null);
+  return suite;
+}
+// La proposition de CES photos, par identifiant : toutes les photos de la proposition sont les siennes (jamais celle d'un autre article).
+async function suggestionPourPhotos(ids) {
+  const s = new Set((ids || []).map(String).filter((x) => /^\d{1,19}$/.test(x))); if (!s.size) return null;
+  try { await _suggChaine; } catch (_) {}
+  const l = (await suggLu(SUGG_VINTED, [])).filter((e) => e && Array.isArray(e.photos) && e.photos.length && Date.now() - Number(e.at) < SUGG_JOURS_MS && e.photos.every((p) => s.has(String(p))));
+  return l.length ? l.reduce((a, b) => Object.assign({}, a, b), {}) : null;
+}
+// Juste après les photos d'un dépôt : la catégorie que Vinted propose (sa réponse, sinon ce que SON formulaire affiche maintenant et
+// n'affichait pas avant). Attend 3 s au plus, 7 s quand Vinted l'a déjà fait ici. Rien ⇒ null, en silence.
+async function categorieDeVinted(acc, tab, photoIds, avant) {
+  await chargerCataloguesPlateformes().catch(() => {});
+  const feuilles = feuillesCatalogueVinted(_catVinted), fin = Date.now() + (Object.keys(await suggLu(SUGG_APPRISE, {})).length ? 7000 : 3000);
+  for (;;) {
+    const s = await suggestionPourPhotos(photoIds);
+    if (s && s.cat && feuilles.some(([i]) => i === s.cat)) return s.cat;
+    const r = avant && avant.ok && !avant.categorie ? await etapeFormulaire(acc, tab, 'lireRempli', {}).catch(() => null) : null;
+    const i = r && r.ok && r.categorie ? valeurExacteFiche(feuilles, r.categorie, 'catalog_id') : '';
+    if (i) { noterDiag('sugg_vinted_formulaire'); return String(i); }
+    if (r && r.captcha === true || Date.now() >= fin) return null;
+    await new Promise((ok) => setTimeout(ok, 500));
+  }
+}
+// </suggestion-vinted-regle>
 // Tout en un : réponses, puis vérification ; ce qui manque est complété UNE fois
 // par identité, revérifié ; il manque encore quelque chose ⇒ la question.
 // Rend { manque: [libellés], question|null, completes: [codes], reponses: [codes] }.
@@ -25330,8 +25402,11 @@ async function reglerAvant(uid, acc, it, ids, reponses, ctx = {}) {
     categorie = await poserCategorieSeule(uid, acc, it, ids, ctx);
     if (categorie.ok) { codes = []; manque = await champsManquantsAvant(uid, acc, it, ids, { cacheSeul: !ctx.lirePage, codesManque: codes }); }
   }
+  // <suggestion-vinted-regle> un brouillon SANS titre prend celui que Vinted a proposé pour ses photos (dit, à vérifier) ; un titre ne bouge jamais.
+  let titreVinted = '';
+  if (codes.includes('title') && ctx.categorieSeule) { const sv = await suggestionPourPhotos((Array.isArray(it.assigned_photos) ? it.assigned_photos : []).map((p) => p && p.id)); if (sv && sv.titre) { it.title = titreVinted = sv.titre; codes = []; manque = await champsManquantsAvant(uid, acc, it, ids, { cacheSeul: !ctx.lirePage, codesManque: codes }); } }
   const question = manque.length ? await questionRepub(uid, it, codes, ctx) : null;
-  return { manque, question, completes, reponses: poses, categorie };
+  return { manque, question, completes, reponses: poses, categorie, ...(titreVinted ? { titreVinted } : {}) };
 }
 function phraseQuestion(q, avant) {
   if (!q) return '';
@@ -28746,6 +28821,7 @@ async function publierBrouillon(msg) {
   { const avant2 = signatureCorps(r.d) + JSON.stringify(r.d.item_attributes || []);
     const rg2 = await reglerAvant(uid, acc, r.d, [b.ancienId, id], msg.reponses, { id: b.ancienId, draftId: id, num: msg.num, categorieSeule: true });
     r.categorie = rg2.categorie && rg2.categorie.ok ? { id: rg2.categorie.id, chemin: rg2.categorie.chemin } : null;   // choisie par VRM : dite « à vérifier » dans VRM
+    if (rg2.titreVinted) { r.titre = rg2.titreVinted; r.titreVinted = rg2.titreVinted; }
     // <copie-pure-regle> 30 déc. : la liste de VRM n'arrête plus le brouillon (Vinted seul refuse, cité) — sauf la catégorie que Vinted
     //    n'a pas rendue (rien à recopier : SA question).
     const manque2 = rg2.manque.filter((m) => m === 'la catégorie');
@@ -28838,10 +28914,10 @@ async function publierBrouillon(msg) {
     //    Vinted » ; sinon l'annonce relue par SON identifiant (une lecture) : en vérification ⇒ idem ; en ligne ⇒ « fait » ;
     //    pas relue ⇒ « publiée, à relire » (jamais « en ligne ✓ » sur « pas su »). Rien n'est jamais renvoyé.
     const verifB = enVerificationLue(it) === true ? 'verification' : await annonceParId(acc, itemId).catch(() => null);
-    if (verifB === 'verification') { noterDiag('brouillon_publier_verification'); return { accepte: true, etape: 'verification', verifLue: true, itemId, titre: r.titre, prix: r.prix, ...(r.categorie ? { categorie: r.categorie } : {}), raison: PHRASE_PUBLIEE_VERIF }; }
+    if (verifB === 'verification') { noterDiag('brouillon_publier_verification'); return { accepte: true, etape: 'verification', verifLue: true, itemId, titre: r.titre, prix: r.prix, ...(r.categorie ? { categorie: r.categorie } : {}), ...(r.titreVinted ? { titreVinted: r.titreVinted } : {}), raison: PHRASE_PUBLIEE_VERIF }; }
     if (verifB !== 'en-ligne') { noterDiag('brouillon_publier_a_relire'); return { accepte: true, etape: 'a-relire', itemId, titre: r.titre, prix: r.prix, raison: 'Publiée : Vinted a accepté. VRM la relira à la prochaine lecture de ton dressing pour dire « En ligne » — rien n’est renvoyé.' }; }
     noterDiag('brouillon_publier_ok');
-    return { accepte: true, etape: 'fait', itemId, titre: r.titre, prix: r.prix, ...(r.categorie ? { categorie: r.categorie } : {}) };
+    return { accepte: true, etape: 'fait', itemId, titre: r.titre, prix: r.prix, ...(r.categorie ? { categorie: r.categorie } : {}), ...(r.titreVinted ? { titreVinted: r.titreVinted } : {}) };
   });
 }
 // 5.414 — LA MISE EN LIGNE D'UN BROUILLON PAR SA PAGE (« Modifier » → « Ajouter »), comme le ferait sa main : d'abord
@@ -30904,7 +30980,7 @@ async function etapeFormulaireBrute(acc, tabId, etape, d) {
 //     de Vinted (403/429) ni « Tout arrêter » (`arretFormulaire`) ;
 //   · au plus 2 nouveaux essais (au hasard 2 à 6 s avant chacun), dits dans la file et sur la frise ; après le 2e échec,
 //     l'élément manquant peut être APPRIS de son clic (choix n° 102), sinon arrêt avec la raison (« Reprendre »).
-const ETAPES_LECTURE_FORM = new Set(['formulairePret', 'grille', 'reponse', 'etat', 'lireConversation', 'lireArticle', 'lireNotifs', 'trouverConv']);   // 5.501 : + la piste d'une conversation   // 5.486 : + la liste des notifications   // 5.476 : les lectures PAR LA PAGE
+const ETAPES_LECTURE_FORM = new Set(['formulairePret', 'lireRempli', 'grille', 'reponse', 'etat', 'lireConversation', 'lireArticle', 'lireNotifs', 'trouverConv']);   // 5.501 : + la piste d'une conversation   // 5.486 : + la liste des notifications   // 5.476 : les lectures PAR LA PAGE
 const SORTE_ETAPE_FILE = { 'messageDemande': 'message', 'trouverConv': 'favori', 'ouvrirVente': 'publier', 'photos': 'publier', 'champ': 'publier', 'brouillon': 'publier', 'supprimer': 'supprimer', 'publier': 'publier', 'message': 'message', 'offre': 'offre', 'favoriOuvrir': 'favori', 'favoriLien': 'favori', 'favoriListe': 'favori', 'favoriAccueil': 'favori', 'lireNotifs': 'favori', 'repondreOffre': 'reponse', 'confirmerAchat': 'apresvente', 'masquer': 'masquer', 'prix': 'prix', 'bordereau': 'bordereau', 'evaluation': 'evaluation', 'vacances': 'vacances', 'ouvrir': 'message' };
 const REESSAIS_MAX = 2;
 const REESSAI_MS = [2000, 6000];
@@ -33133,6 +33209,7 @@ async function creerVintedFiche(msg, suivi) {
   const aFinir = []; const ctx = {};
   const texte = { catalog_id: f.categorie, size: f.taille, condition: f.etat, color: f.couleur, brand: f.marque };
   const question = async (champ, options) => ({ accepte: false, code: 'question', raison: `Choisis ${NOM_CHAMP_FICHE[champ]} sur la liste de Vinted : VRM ne l’a pas trouvé${texte[champ] ? ` (« ${String(texte[champ]).slice(0, 40)} » n’est pas une valeur de Vinted)` : ''}. Rien n’a été envoyé.`, question: { champ, nom: NOM_CHAMP_FICHE[champ], options, num: numero, fiche: ficheId, texte: texte[champ] ? String(texte[champ]).slice(0, 60) : '', autres: [] } });
+  let catParVRM = !!(f.remplisVRM && f.remplisVRM.categorie) && !(msg.reponses && msg.reponses.catalog_id != null);   // <suggestion-vinted-regle> la SIENNE ne bouge jamais
   const poser = (champ, v, options) => {
     const n = Number(v);
     if (champ === 'catalog_id') it.catalog_id = n;
@@ -33166,7 +33243,7 @@ async function creerVintedFiche(msg, suivi) {
     // <categorie-seule-regle> absente ou pas dans la liste de Vinted ⇒ VRM la choisit, jamais une question.
     if (champ === 'catalog_id' && options && options.length) {
       const c = await choisirCategorieExt({ uid, acc, cle: 'f:' + ficheId, article: { ...f, catalogId: '' }, identite: sansNum ? '' : priaIdentite(numero), passe: GARDES_APP.passeDesFiches(main.vrm_fiches_neuves || {}, ficheId) });
-      if (c.ok && options.some(([id]) => id === String(c.id))) { poser(champ, c.id, options); continue; }
+      if (c.ok && options.some(([id]) => id === String(c.id))) { catParVRM = true; poser(champ, c.id, options); continue; }
       return { accepte: false, code: c.code || 'catalogue-absent', raison: `${c.raison || 'VRM n’a pas pu choisir la catégorie'}. Rien n’a été envoyé.` };
     }
     if (options && options.length) return question(champ, options.slice(0, 4000));
@@ -33181,7 +33258,8 @@ async function creerVintedFiche(msg, suivi) {
   }
   if ([1, 2, 3].includes(Number(f.colis))) it.package_size_id = Number(f.colis); else aFinir.push('la taille du colis');
   const extraF = extrasDepot(f.ids);   // (26 déc.) matière, autres attributs, mesures : posés à la mise en ligne (le formulaire ne les tape pas)
-  if (ctx.grille && Array.isArray(ctx.grille.requis)) for (const c of ctx.grille.requis) if (!['size', 'condition', 'status', 'color', 'brand'].includes(c) && !(extraF && extraF.codes.includes(c))) aFinir.push(NOM_CHAMP_VINTED[c] || c.replace(/_/g, ' '));
+  const requisDe = (g) => (g && Array.isArray(g.requis) ? g.requis : []).filter((c) => !['size', 'condition', 'status', 'color', 'brand'].includes(c) && !(extraF && extraF.codes.includes(c))).map((c) => NOM_CHAMP_VINTED[c] || c.replace(/_/g, ' '));
+  aFinir.push(...requisDe(ctx.grille));
   // Le même corps déjà REFUSÉ par Vinted : jamais renvoyé (aucune requête).
   const sig = { ...it, assigned_photos: [{ id: 1 }] };
   const dv = await refusDejaVu('f' + ficheId, sig);
@@ -33211,14 +33289,44 @@ async function creerVintedFiche(msg, suivi) {
     if (!(await naviguerTravail(tab, `https://${domaine}/items/new`, /\/items\/new/))) return { accepte: false, code: 'onglet-vinted', raison: RAISON_ONGLET_VINTED };
     const echecF = (o) => (o.code === 'captcha' ? { accepte: false, code: 'verification', raison: `${PHRASE_CAPTCHA} Rien n’a été créé sur Vinted.` } : o.code === 'selecteur' ? { accepte: true, etape: 'echec', code: 'selecteur', manque: o.manque, raison: `${PHRASE_SELECTEUR(o.manque)} — rien n’a été créé sur Vinted.` } : { accepte: true, etape: 'echec', raison: `le formulaire de Vinted n'a pas répondu (${o.code || 'onglet'}) — rien n’a été créé sur Vinted.` });
     let o = await etapeFormulaire(acc, tab, 'formulairePret'); if (!o.ok) return echecF(o);
+    const vide0 = catParVRM && !extraF ? await etapeFormulaire(acc, tab, 'lireRempli', {}).catch(() => null) : null;
     o = await etapeFormulaire(acc, tab, 'photos', { photos: ph.photos }); if (!o.ok) return o.code === 'refus' ? { accepte: true, etape: 'echec', code: 'photo-refusee', raison: `Vinted n’a pas accepté une photo (${o.status || 0}) — rien n’a été créé sur Vinted. Remplace-la dans le studio (JPEG, PNG ou WEBP, nette et assez grande), puis relance.` } : echecF(o);
     const envoyes = Array.isArray(o.envoyes) ? o.envoyes : null;   // 5.429 : chaque fichier ↔ l'identifiant rendu par Vinted
     etapeRepub('f' + ficheId, 'photos', { fait: ph.photos.length, total: ph.photos.length });
     preuve('photos', { n: ph.photos.length });
+    // <suggestion-vinted-regle> la catégorie choisie par VRM cède à celle que VINTED propose pour ces photos, si la taille et l'état de la
+    //    fiche existent aussi dans celle-ci ; sinon celle de VRM est remise par la suite du formulaire. La sienne n'arrive jamais ici.
+    let catPosee = false, catVinted = null;
+    if (catParVRM && !extraF) {
+      const v = await categorieDeVinted(acc, tab, (envoyes || []).map((x) => x && x.id), vide0), n = v && v !== String(it.catalog_id) && !(await categoriesRefusees()).includes(v) ? await nomCategorieVinted(v) : null;
+      if (v && v === String(it.catalog_id)) noterDiag('sugg_vinted_pareille');
+      if (n) {
+        let g = await grilleTailles(uid, acc, v, { sansLecture: true }), posee = false;
+        if (g.raison) {   // la page demande elle-même la grille de cette catégorie quand on la choisit : elle est lue, jamais demandée par VRM
+          await pauseFormulaire('champ', uid);
+          const st = await arretFormulaire(uid, acc); if (st) return { accepte: false, code: st.code, raison: `${st.raison} — rien n’a été créé sur Vinted.` };
+          const oc = await etapeFormulaire(acc, tab, 'champ', { quoi: 'categorie', id: Number(v), nom: n.nom, recherche: n.nom });
+          if (!oc.ok && oc.code === 'captcha') return echecF(oc);
+          posee = oc.ok === true;
+          for (let k = 0; posee && g.raison && k < 10; k++) { await new Promise((ok) => setTimeout(ok, 400)); g = await grilleTailles(uid, acc, v, { sansLecture: true }); }
+        }
+        const de = (champ, l) => { const op = Array.isArray(l) ? l.map((x) => [String(x.id), String(x.t)]) : [], r = rep[champ] != null ? String(rep[champ]) : ''; return r && op.some(([i]) => i === r) ? r : valeurExacteFiche(op, texte[champ], champ); };
+        const ta = g.raison ? '' : de('size', g.options), et = g.raison ? '' : de('condition', g.etats), eu = champsFormulaire(it), exige = g.requis || [];
+        if (!g.raison && (ta || !(eu.taille || String(texte.size || '').trim() || exige.includes('size'))) && (et || !(eu.etat || exige.includes('condition') || exige.includes('status')))) {
+          const vieux = requisDe(ctx.grille); for (const x of vieux) { const i = aFinir.indexOf(x); if (i >= 0) aFinir.splice(i, 1); }
+          ctx.grille = g; it.catalog_id = Number(v); it.item_attributes = [];
+          if (ta) poser('size', ta); if (et) poser('condition', et);
+          aFinir.push(...requisDe(g)); sig.catalog_id = it.catalog_id; sig.item_attributes = it.item_attributes;
+          catPosee = posee; catVinted = { id: v, chemin: n.chemin };
+          await catSeulePoser('f:' + ficheId, { sig: sigCatSeule({ ...f, catalogId: '' }), id: v, chemin: n.chemin, par: 'vinted', ia: true });
+          noterDiag('sugg_vinted_prise');
+        } else noterDiag('sugg_vinted_ne_va_pas');
+      }
+    }
     const attendu = champsFormulaire(it);
     const cat = attendu.categorie ? await nomCategorieVinted(attendu.categorie) : null;
     const champs = [
-      ...(attendu.categorie && cat ? [['categorie', { id: attendu.categorie, nom: cat.nom, recherche: cat.nom }]] : []),
+      ...(attendu.categorie && cat && !catPosee ? [['categorie', { id: attendu.categorie, nom: cat.nom, recherche: cat.nom }]] : []),
       ['titre', { valeur: attendu.titre }], ['description', { valeur: attendu.description }],
       ...(attendu.marque ? [['marque', { id: attendu.marqueId, nom: attendu.marque }]] : []),
       ...(attendu.taille ? [['taille', { id: attendu.taille }]] : []),
@@ -33285,7 +33393,7 @@ async function creerVintedFiche(msg, suivi) {
     if (lien.ok === true && !sansNum) preuve('numero', { numero });
     try { notifierApp({ type: 'maj', quoi: 'brouillons', uid }); } catch (_) {}
     return { accepte: true, etape: 'fait', draftId, brouillon: true, nouveau: prix, lie: lien.ok === true, lienRaison: lien.ok ? '' : lien.raison, range: range === true, aFinir: [...new Set(aFinir)],
-      ecarts: ecartsF, relu: ecartsF === null ? null : relu, ordrePhotos: ordre.etat, ordrePremier: ordre.premier, attendu: { ...attendu, nPhotos: ph.photos.length } };
+      ...(catVinted ? { categorie: catVinted } : {}), ecarts: ecartsF, relu: ecartsF === null ? null : relu, ordrePhotos: ordre.etat, ordrePremier: ordre.premier, attendu: { ...attendu, nPhotos: ph.photos.length } };
   } finally { if (!envoye) await rendreActions(uid, tRes, 1); } });
 }
 // ══════════════════════════════════════════════════════════════════════════════
@@ -51715,7 +51823,7 @@ async function brouillonsCarte(msg, sender) {
     let r = null; try { r = await executerCommande({ cmd: 'publierBrouillon', uid: String(uid), draftId: ids[i], confirme: true, domain: dom }); } catch (_) { r = null; }
     // 5.748 : « publiée » (acceptée par Vinted) = fait, en ligne relue, en vérification par Vinted ou à relire — chacune DITE.
     const ok = !!(r && r.accepte && (r.etape === 'fait' || r.etape === 'verification' || r.etape === 'a-relire'));
-    faits.push({ id: ids[i], ok, etape: (r && r.etape) || null, raison: ok && r.etape === 'fait' ? '' : String((r && r.raison) || 'pas su').slice(0, 240), ...(ok && r.categorie ? { categorie: String(r.categorie.chemin || '').split(' > ').pop().slice(0, 60) } : {}) });
+    faits.push({ id: ids[i], ok, etape: (r && r.etape) || null, raison: ok && r.etape === 'fait' ? '' : String((r && r.raison) || 'pas su').slice(0, 240), ...(ok && r.categorie ? { categorie: String(r.categorie.chemin || '').split(' > ').pop().slice(0, 60) } : {}), ...(ok && r.titreVinted ? { titreVinted: String(r.titreVinted).slice(0, 100) } : {}) });
     if (r && !r.accepte && r.code === 'catalogue-absent') await brouillonAttendCategorie(String(uid), ids[i], dom);   // SA confirmation tient : il repart seul
     if (r && !r.accepte && /pause|verification|captcha|frein|quota|jour|onglet|compte|bloque/.test(String(r.code || ''))) break;
   }
@@ -74708,6 +74816,8 @@ ${desc}`);
       ...idsPourDepot(f) ? { ids: idsPourDepot(f) } : {},
       // (1er janv. 2027) L'exception de CET article (filigrane « avec » / « sans ») : l'extension la lit (`filigranearticle`).
       ...exceptionFiligrane(f.filigrane) ? { filigrane: exceptionFiligrane(f.filigrane) } : {},
+      // (2 janv. 2027) Une catégorie choisie par VRM et pas certaine : Vinted peut en proposer une meilleure ; la sienne part telle quelle.
+      ...f.remplisVRM && f.remplisVRM.categorie === "verifier" ? { remplisVRM: { categorie: "verifier" } } : {},
       prix: prixDe2(f.prix),
       photos: (Array.isArray(photos) ? photos : []).map((p) => typeof p === "string" ? p : p && p.img).filter((u) => typeof u === "string").slice(0, PHOTOS_DEPOT_MAX)
     };

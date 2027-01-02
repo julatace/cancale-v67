@@ -309,6 +309,7 @@ function plateformeCachee(site) { const p = plateformeBientotDe(site); return !!
     ac_publier_brouillons: { fr: "Publier les brouillons", en: "Publish drafts", es: "Publicar borradores", it: "Pubblica le bozze", de: "Entwürfe veröffentlichen" },
     ac_cloud: { fr: "Sauvegarder dans le cloud", en: "Save to the cloud", es: "Guardar en la nube", it: "Salva nel cloud", de: "In der Cloud sichern" },
     a_conf_brouillons: { fr: "Mettre en ligne {n} brouillon(s) ?", en: "Publish {n} draft(s)?", es: "¿Publicar {n} borrador(es)?", it: "Pubblicare {n} bozza/e?", de: "{n} Entwurf/Entwürfe veröffentlichen?" },
+    titre_vinted: { fr: "titre proposé par Vinted : {t}, à vérifier", en: "title suggested by Vinted: {t}, to check", es: "título propuesto por Vinted: {t}, por revisar", it: "titolo proposto da Vinted: {t}, da verificare", de: "von Vinted vorgeschlagener Titel: {t}, zu prüfen" },
     cat_choisie: { fr: "catégorie choisie : {c}, à vérifier", en: "category chosen: {c}, to check", es: "categoría elegida: {c}, por revisar", it: "categoria scelta: {c}, da verificare", de: "gewählte Kategorie: {c}, zu prüfen" },
     a_brouillons_ok: { fr: "{n} brouillon(s) publié(s)", en: "{n} draft(s) published", es: "{n} borrador(es) publicados", it: "{n} bozza/e pubblicata/e", de: "{n} Entwurf/Entwürfe veröffentlicht" },
     a_cloud_ok: { fr: "{n} annonce(s) enregistrée(s) dans VRM", en: "{n} listing(s) saved in VRM", es: "{n} anuncio(s) guardados en VRM", it: "{n} annuncio/i salvati in VRM", de: "{n} Anzeige(n) in VRM gesichert" },

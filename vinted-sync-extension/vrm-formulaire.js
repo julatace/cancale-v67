@@ -25,7 +25,7 @@
 //  formulaire et la réponse attendue.
 // ════════
 (() => {
-  if (globalThis.__vrmFormulaire && globalThis.__vrmFormulaireV === 8) return;
+  if (globalThis.__vrmFormulaire && globalThis.__vrmFormulaireV === 9) return;
   const SEL = Object.freeze({
     vendre: 'a[data-testid="header-upload-item-button"]',
     photos: 'input[data-testid="add-photos-input"]',
@@ -703,6 +703,11 @@
         if (Date.now() > fin) return { ok: false, code: 'photos-delai', n: rep.length };
         await nap(300);
       }
+    },
+    // 2 janv. (<suggestion-vinted-regle>) : ce que le formulaire AFFICHE déjà (lecture seule : aucun clic, aucune attente).
+    async lireRempli() {
+      const v = (s) => { const el = document.querySelector(s); return el && !deVrm(el) ? String(el.value || '').replace(/\s+/g, ' ').trim().slice(0, 200) : ''; };
+      return { ok: true, categorie: v(SEL.categorie), titre: v(SEL.titre), marque: v(SEL.marque) };
     },
     async champ(d) {
       const q = d && d.quoi;
@@ -1523,7 +1528,7 @@
       return x ? { ok: true, rep: x } : { ok: false, code: 'sans-reponse' };
     },
   };
-  globalThis.__vrmFormulaireV = 8;   // 5.828 : 8 (`confirmerAchat`)   // 5.565 : 7.9 (les deux 7.8 réunies : celle de #1622, un 429/403 reçu par la page arrête l'étape avant le geste, `refusPageVu`, et celle de 5.530)   // 5.530 : 7.8 (la réponse rangée d'un essai précédent est effacée avant chaque geste)   // 5.486 : 7.7 (`lirecloche` : la liste des notifications lue PAR LA PAGE jusqu'à sa dernière page)   // 5.476 : 7.6 (`favorispage` : lire la conversation et l'article PAR LA PAGE, la liste des notifications que la page a reçue)   // 5.453.2 : 7.5 (frappe par la commande d'édition, fenêtre d'offre du favori, « pas parti » certain)   // 5.453 : 7.4 (gestes d'un favori comme une personne : regarder, hésiter, taper, puis « Envoyer »)   // 5.440.2 : 7.3 (ligne du favori par ses deux identités, page complète lue jusqu'au bout)   // 5.440.1 : 7.2 (conversation ouverte relue de l'adresse à chaque tour) ; 7.1 (ligne du favori par `user_id`)   // 5.440 : 7 (couche de repérage, nouvelle messagerie)   // 5.438 : 6 (cloche robuste, `favoriListe`)   // 5.437 : 5 (rythme de frappe, description collée ou tapée par rafales)   // 5.433 : 4 (éléments appris)   // 5.414 : la version des étapes (une page qui porte l’ancienne la remplace) ; 5.420 : 3 (`vacances`)
+  globalThis.__vrmFormulaireV = 9;   // 2 janv. : 9 (`lireRempli`)   // 5.828 : 8 (`confirmerAchat`)   // 5.565 : 7.9 (les deux 7.8 réunies : celle de #1622, un 429/403 reçu par la page arrête l'étape avant le geste, `refusPageVu`, et celle de 5.530)   // 5.530 : 7.8 (la réponse rangée d'un essai précédent est effacée avant chaque geste)   // 5.486 : 7.7 (`lirecloche` : la liste des notifications lue PAR LA PAGE jusqu'à sa dernière page)   // 5.476 : 7.6 (`favorispage` : lire la conversation et l'article PAR LA PAGE, la liste des notifications que la page a reçue)   // 5.453.2 : 7.5 (frappe par la commande d'édition, fenêtre d'offre du favori, « pas parti » certain)   // 5.453 : 7.4 (gestes d'un favori comme une personne : regarder, hésiter, taper, puis « Envoyer »)   // 5.440.2 : 7.3 (ligne du favori par ses deux identités, page complète lue jusqu'au bout)   // 5.440.1 : 7.2 (conversation ouverte relue de l'adresse à chaque tour) ; 7.1 (ligne du favori par `user_id`)   // 5.440 : 7 (couche de repérage, nouvelle messagerie)   // 5.438 : 6 (cloche robuste, `favoriListe`)   // 5.437 : 5 (rythme de frappe, description collée ou tapée par rafales)   // 5.433 : 4 (éléments appris)   // 5.414 : la version des étapes (une page qui porte l’ancienne la remplace) ; 5.420 : 3 (`vacances`)
   globalThis.__vrmFormulaireSel = SEL;
   globalThis.__vrmFormulaire = async (etape, d) => {
     if (!/(^|\.)vinted\.(fr|com|it|de|be|nl|es|pt|at|lu|ie|fi|sk|lt|gr|hr)$/i.test(location.hostname)) return { ok: false, code: 'hors-vinted' };

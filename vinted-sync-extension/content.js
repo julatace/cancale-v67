@@ -146,7 +146,8 @@
     'favoriNatifClic', 'injectReady', 'receipt', 'label',
     // (24 déc., reprise de #2172 dans 5.800.0) les sortes qu'inject.js envoie depuis le 17 déc. : la forme d'une lecture (5.7xx), les marques
     // que la page a reçues (catalogue de « Vendre », 20 déc.) — absentes de la liste, elles seraient perdues sans bruit.
-    'formeLecture', 'marquesVinted']);
+    'formeLecture', 'marquesVinted',
+    'suggestionVinted']);   // 2 janv. : ce que Vinted propose d'après les photos
   surCanal((d) => {
     if (!d || d.__tag !== TAG || typeof d.kind !== 'string' || !SORTES_PAGE.has(d.kind)) return;
     if (d.kind === 'injectReady') { obsVersPage(); try { cfgVersPage(); } catch (_) {} return; }

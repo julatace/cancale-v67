@@ -117,6 +117,8 @@ export function payloadDepot(fiche, photos) {
     ...(idsPourDepot(f) ? { ids: idsPourDepot(f) } : {}),
     // (1er janv. 2027) L'exception de CET article (filigrane « avec » / « sans ») : l'extension la lit (`filigranearticle`).
     ...(exceptionFiligrane(f.filigrane) ? { filigrane: exceptionFiligrane(f.filigrane) } : {}),
+    // (2 janv. 2027) Une catégorie choisie par VRM et pas certaine : Vinted peut en proposer une meilleure ; la sienne part telle quelle.
+    ...(f.remplisVRM && f.remplisVRM.categorie === 'verifier' ? { remplisVRM: { categorie: 'verifier' } } : {}),
     prix: prixDe(f.prix), photos: (Array.isArray(photos) ? photos : []).map((p) => (typeof p === 'string' ? p : p && p.img)).filter((u) => typeof u === 'string').slice(0, PHOTOS_DEPOT_MAX),
   };
 }
