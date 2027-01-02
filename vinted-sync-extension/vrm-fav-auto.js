@@ -60,6 +60,7 @@
     fz_r_eteint: ['Allume-le : chaque nouveau favori reçoit ton message.', 'Turn it on: each new favourite gets your message.', 'Enciéndelo: cada favorito nuevo recibe tu mensaje.', 'Accendilo: ogni nuovo preferito riceve il messaggio.', 'Schalte ein: jeder neue Favorit bekommt deine Nachricht.'],
     fz_r_attente: ['Attente courte, sans rien à faire.', 'Short wait, nothing to do.', 'Espera corta, nada que hacer.', 'Breve attesa, niente da fare.', 'Kurze Wartezeit, nichts zu tun.'],
     fz_r_passu: ['L’agent n’a pas encore fait de tour.', 'The agent has not run yet.', 'El agente aún no ha dado una vuelta.', 'L’agente non ha ancora fatto un giro.', 'Der Agent lief noch nicht.'],
+    fz_r_depart: ['Le premier message se prépare.', 'The first message is being prepared.', 'Se prepara el primer mensaje.', 'Si prepara il primo messaggio.', 'Die erste Nachricht wird vorbereitet.'],
     fz_bascule_ko: ['Pas enregistré : réessaie.', 'Not saved: try again.', 'No guardado: inténtalo de nuevo.', 'Non salvato: riprova.', 'Nicht gespeichert: erneut versuchen.'],
   };
   for (const [k, v] of Object.entries(M)) if (!U.MOTS[k]) U.MOTS[k] = Object.fromEntries(L.map((l, i) => [l, v[i]]));
@@ -95,7 +96,7 @@
     if (a.actif === false) return { genre: 'eteint', cle: 'fz_r_eteint', jusqua: 0, n: 0 };
     if (a.pause) return { genre: 'pause', cle: 'fz_r_ta_pause', jusqua: 0, n: 0 };
     const d = a.dernier && Number(a.dernier.at) > 0 ? a.dernier : null;
-    if (!d) return { genre: 'marche', cle: 'fz_r_passu', jusqua: 0, n: 0 };
+    if (!d || d.etat === 'eteint' || d.etat === 'depart') return { genre: 'marche', cle: 'fz_r_depart', jusqua: 0, n: 0 };   // 2 janv. : tout juste allumé, le premier message se prépare — jamais « éteint » ni « état pas lu »
     const e = String(d.etat || ''), r = String(d.raison || '');
     const jusqua = Number(d.jusqua) > t ? Number(d.jusqua) : 0, n = ent(d.limite);
     let x = RAISONS[(e === 'onglet' && ONGLET[r]) || e] || (r && RAISONS[r]) || null;

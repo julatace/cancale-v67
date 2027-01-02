@@ -69,6 +69,13 @@
     pl_corriger: ['Corriger', 'Fix', 'Corregir', 'Correggi', 'Korrigieren'],
     pl_rien: ['Rien en cours', 'Nothing running', 'Nada en curso', 'Niente in corso', 'Nichts läuft'],
     pl_relit: ['Relit tes annonces', 'Re-reading your items', 'Relee tus anuncios', 'Rilegge i tuoi annunci', 'Liest deine Anzeigen'],
+    // Les mêmes étapes en UN mot, là où la phrase ne tient pas (téléphone, panneau étroit) : jamais un simple anneau muet.
+    pl_c_conversation: ['Ouvre', 'Opens', 'Abre', 'Apre', 'Öffnet'],
+    pl_c_offre: ['Offre', 'Offer', 'Oferta', 'Offerta', 'Angebot'],
+    pl_c_ecriture: ['Écrit', 'Writes', 'Escribe', 'Scrive', 'Schreibt'],
+    pl_c_envoi: ['Envoie', 'Sends', 'Envía', 'Invia', 'Sendet'],
+    pl_c_envoye: ['Envoyé', 'Sent', 'Enviado', 'Inviato', 'Gesendet'],
+    pl_c_apres: ['Après', 'Next', 'Después', 'Dopo', 'Danach'],
     pl_f_titre: ['Messages aux favoris', 'Messages to favourites', 'Mensajes a favoritos', 'Messaggi ai preferiti', 'Nachrichten an Favoriten'],
     pl_f_depart: ['Prépare le premier message', 'Preparing the first message', 'Prepara el primer mensaje', 'Prepara il primo messaggio', 'Bereitet erste Nachricht vor'],
     pl_f_prepare: ['Prépare le prochain message', 'Preparing the next message', 'Prepara el próximo mensaje', 'Prepara il prossimo messaggio', 'Bereitet nächste Nachricht vor'],
@@ -134,13 +141,13 @@
     const compte = (f) => (tot > 1 || (main && tot) ? `${Math.min(tot, f)}/${tot}` : '');
     const fait = main ? Number(main.fait) || 0 : nJ, base = { sorte: 'favoris', d, u };
     const pas = main ? (main.enCours ? { nom: main.etapeFav || 'autorisation', at: Number(main.etapeAt) || Number(main.maj), item: main.item, pseudo: main.item && main.item.pseudo, vus: [] } : null) : etapeF && String(etapeF.uid) === u ? etapeF : null;
-    if (pas && ETAPES[pas.nom] && t - Number(pas.at) < ETAPE_MS) { const x = ETAPES[pas.nom]; return Object.assign(base, { k: 'cours', etape: x, vus: (pas.vus || []).map((v) => ETAPES[v]), t: T('pl_f_' + x), n: compte(fait + 1), photo: pas.item && (pas.item.photo || annonce(pas.item.id).photo), titre: pas.item && pas.item.titre, pseudo: pas.pseudo }); }
-    if (pas && pas.nom === 'envoye' && t - Number(pas.at) < ENVOYE_MS) return Object.assign(base, { k: 'fin', etape: 'envoye', vus: (pas.vus || []).map((v) => ETAPES[v]), t: pas.pseudo ? T('pl_f_envoye', { p: '@' + pas.pseudo }) : T('pl_f_envoye_0'), n: compte(fait), photo: pas.item && (pas.item.photo || annonce(pas.item.id).photo), titre: pas.item && pas.item.titre, pseudo: pas.pseudo, fugace: Number(pas.at) + ENVOYE_MS });
+    if (pas && ETAPES[pas.nom] && t - Number(pas.at) < ETAPE_MS) { const x = ETAPES[pas.nom]; return Object.assign(base, { k: 'cours', etape: x, vus: (pas.vus || []).map((v) => ETAPES[v]), t: T('pl_f_' + x), c: T('pl_c_' + x), n: compte(fait + 1), photo: pas.item && (pas.item.photo || annonce(pas.item.id).photo), titre: pas.item && pas.item.titre, pseudo: pas.pseudo }); }
+    if (pas && pas.nom === 'envoye' && t - Number(pas.at) < ENVOYE_MS) return Object.assign(base, { k: 'fin', etape: 'envoye', c: T('pl_c_envoye'), vus: (pas.vus || []).map((v) => ETAPES[v]), t: pas.pseudo ? T('pl_f_envoye', { p: '@' + pas.pseudo }) : T('pl_f_envoye_0'), n: compte(fait), photo: pas.item && (pas.item.photo || annonce(pas.item.id).photo), titre: pas.item && pas.item.titre, pseudo: pas.pseudo, fugace: Number(pas.at) + ENVOYE_MS });
     if (main) {
       const at = Number(main.prochain) || 0, s0 = Array.isArray(main.suivants) ? main.suivants[0] : null, im = s0 && (s0.photo || annonce(s0.id).photo);
-      if (main.attente === 'pause') return Object.assign(base, { k: 'pause', t: Number(main.pauseVintedJusqua) > t ? T('pl_f_vinted', { h: hm(main.pauseVintedJusqua) }) : T('pl_f_vinted_0'), n: compte(fait), photo: im });
+      if (main.attente === 'pause') return Object.assign(base, { k: 'pause', c: Number(main.pauseVintedJusqua) > t ? hm(main.pauseVintedJusqua) : '', t: Number(main.pauseVintedJusqua) > t ? T('pl_f_vinted', { h: hm(main.pauseVintedJusqua) }) : T('pl_f_vinted_0'), n: compte(fait), photo: im });
       if (main.verification) return Object.assign(base, { k: 'arret', t: T('pl_f_arret'), raison: 'fz_r_verification', n: compte(fait), photo: im });
-      if (main.apresRepub && !main.attente) return Object.assign(base, { k: 'attend', t: T('av17_apres_repub'), n: compte(fait), photo: im });
+      if (main.apresRepub && !main.attente) return Object.assign(base, { k: 'attend', t: T('av17_apres_repub'), c: T('pl_c_apres'), n: compte(fait), photo: im });
       if (at > t) return Object.assign(base, { k: 'attend', at, depuis: Number(main.maj) || t, n: compte(fait), photo: im, titre: s0 && s0.titre, pseudo: s0 && s0.pseudo }, attend(at, t));
       return Object.assign(base, { k: main.attente ? 'pause' : 'cours', t: T(main.attente ? 'pl_f_attend' : 'pl_f_prepare'), n: compte(fait), photo: im });
     }
@@ -148,9 +155,9 @@
     const q = d.qui || {}, suite = { n: compte(nJ), photo: q.photo || annonce(q.itemId).photo, titre: q.titre, pseudo: q.pseudo }, code = String(d.code || ''), j = Number(d.jusqua) > t ? Number(d.jusqua) : 0;
     const F = globalThis.VRM_FAVAUTO, v = F && F.direct ? F.direct(d, t) : null, raison = v ? v.cle : '';
     if (d.etat === 'arret') return Object.assign(base, suite, { k: 'arret', t: T('pl_f_arret'), raison });
-    if (code === 'apres_repub') return Object.assign(base, suite, { k: 'attend', t: T('av17_apres_repub') });   // <favoris-et-republier-regle>
+    if (code === 'apres_repub') return Object.assign(base, suite, { k: 'attend', t: T('av17_apres_repub'), c: T('pl_c_apres') });   // <favoris-et-republier-regle>
     if (code === 'depart' && t - Number(d.at) < 120000) return Object.assign(base, suite, { k: 'cours', t: T('pl_f_depart') });
-    if (v && v.vinted) return Object.assign(base, suite, { k: 'pause', t: j ? T('pl_f_vinted', { h: hm(j) }) : T('pl_f_vinted_0'), raison });
+    if (v && v.vinted) return Object.assign(base, suite, { k: 'pause', c: j ? hm(j) : '', t: j ? T('pl_f_vinted', { h: hm(j) }) : T('pl_f_vinted_0'), raison });
     if (raison === 'fz_r_ta_pause') return Object.assign(base, suite, { k: 'pause', t: T('pl_f_pause'), raison });
     if (j) return Object.assign(base, suite, { k: 'attend', at: j, depuis: Number(d.at), raison }, code === 'tri' ? { t: T('pl_f_tri'), c: dansTexte(j - t) } : attend(j, t));
     if (t - Number(d.at) > 12 * 60000) return Object.assign(base, suite, { k: 'pause', t: T('pl_f_attend'), raison: 'fz_r_onglet' });   // plus de tour depuis 12 min : jamais « ça avance »
