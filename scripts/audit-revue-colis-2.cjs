@@ -59,7 +59,8 @@ const FRANCAIS_EN_DUR = [
   ['T9 « Lui donner un nouveau numéro » en dur', />Lui donner un nouveau numéro</],
 ];
 for (const [nom, re] of FRANCAIS_EN_DUR) dit(!re.test(C), nom + ' : plus en dur dans Comptabilite.jsx');
-const APPELS = ['crv2.eb.nePas.titreN', 'crv2.eb.nePas.geste', 'crv2.eb.aVerif.titreN', 'crv2.panne.bords.quoi', 'crv2.panne.vc.raison', 'crv2.frais.geste', 'crv2.lot.toutSel', 'crv2.lot.rienDeNeuf', 'crv2.nonPartis', 'crv2.urgence.titre', 'crv2.eb.age', 'crv2.recap.aImprimer', 'crv2.recap.sitePasLu', 'crv2.dbl.titre', 'crv2.dbl.fautive', 'crv2.dbl.nouveau'];
+// (2 janv. 2027) `crv2.eb.nePas.geste` : la carte « Ne poste pas » est devenue SA ligne dans « À expédier » (`ebAnn.*`, src/natif/ecrans/Ventes.jsx).
+const APPELS = ['crv2.eb.nePas.titreN', 'crv2.eb.aVerif.titreN', 'crv2.panne.bords.quoi', 'crv2.panne.vc.raison', 'crv2.frais.geste', 'crv2.lot.toutSel', 'crv2.lot.rienDeNeuf', 'crv2.nonPartis', 'crv2.urgence.titre', 'crv2.eb.age', 'crv2.recap.aImprimer', 'crv2.recap.sitePasLu', 'crv2.dbl.titre', 'crv2.dbl.fautive', 'crv2.dbl.nouveau'];
 dit(APPELS.every((k) => C.includes(`'${k}'`)), 'T10 chaque texte passe par tr() (' + APPELS.length + ' clés appelées)', APPELS.filter((k) => !C.includes(`'${k}'`)).join(', '));
 dit(/tr\('crv2\.frais\.geste', \{ bouton: tr\('vn\.g\.jaiLePdf'\) \}\)/.test(C), 'T11 le geste nomme LE bouton de l’écran (« J’ai le PDF du bordereau », sa clé)');
 dit(/geste: tr\('vn\.lbc\.fait'\)/.test(C), 'T12 « pas vu partir » nomme le geste d’aujourd’hui (« Colis fait »)');

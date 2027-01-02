@@ -985,8 +985,12 @@ export default function VentesNatif({ m, g, Icon, Logo = null, Photo = null, Gen
   const nEmailSures = comptesP.length ? 0 : sitesP.length ? suresEmail.filter((s) => sitesP.includes(s)).length : suresEmail.length;
   // Ce qui est MONTRÉ sous En cours : les rangées à envoyer (lues), en route (lues), les autres publiées, les ventes reçues par e-mail.
   const nEnvMontre = E.lu || E.rangs.length ? eRangsP.length : null, nRouteMontre = rRangsP ? rRangsP.length : null;
+  // (2 janv. 2027) UN SEUL NOMBRE : une commande dont l'acheteur demande l'annulation n'est pas « à expédier ». L'onglet disait 3, la liste 2 :
+  // elle sort du nombre et garde SA ligne sous la liste (`groupeAnnul`), avec son geste. Identité `ebay:n°`.
+  const annulP = garder((m.annulations || []).filter((x) => x && x.cle)), clesAnnul = new Set((m.annulations || []).map((x) => String(x.cle)));
+  const nAnnulV = autresNL ? autresNL.filter((x) => !estPartieV(x) && clesAnnul.has(String(x.cle))).length : 0;
   const nCoursV = nEnvMontre != null && nRouteMontre != null && nAutresV != null ? nEnvMontre + nRouteMontre + nAutresV + nEmailSures : null;
-  const nExpedierV = nEnvMontre != null && nAutresV != null ? nEnvMontre + nEmailSures + (nAutresV - nAutresRoute) : null, nEnRouteV = nRouteMontre != null && nAutresV != null ? nRouteMontre + nAutresRoute : null;   // leur somme = nCoursV
+  const nExpedierV = nEnvMontre != null && nAutresV != null ? nEnvMontre + nEmailSures + (nAutresV - nAutresRoute - nAnnulV) : null, nEnRouteV = nRouteMontre != null && nAutresV != null ? nRouteMontre + nAutresRoute : null;   // leur somme + `nAnnulV` = nCoursV
   const caseActive = m.onglet === 'envoyer' || m.onglet === 'envoyes' ? 'cours' : m.onglet;
   const nToutesV = nbV('toutes');
   // « Au moins » : un site manque (lecture, pas su, comptes pas lus) et un nombre est dit. Les sites NOMMÉS sous « Pourquoi ? » (§7).
@@ -1006,9 +1010,19 @@ export default function VentesNatif({ m, g, Icon, Logo = null, Photo = null, Gen
   const etapeE = etapeEffective(etapeR, luRoute);
   const rRangsE = etapeE ? luRoute.etapes[etapeE].filter((r) => rRangsP.includes(r)) : rRangsP;
   const teteRoute = surRoute && luRoute ? <TeteRoute lu={luRoute} choix={etapeE} onChoix={setEtapeR} auMoins={nAutresRoute == null || auMoinsV}/> : null;
-  const autresV = autresNL ? autresNL.filter((x) => estPartieV(x) === surRoute && (!surRoute || !etapeE || etapeRoute(x) === etapeE)).filter((x) => !q.trim() || String(x.titre || '').toLowerCase().includes(q.trim().toLowerCase())) : [];
+  const autresV = autresNL ? autresNL.filter((x) => estPartieV(x) === surRoute && (surRoute || !clesAnnul.has(String(x.cle))) && (!surRoute || !etapeE || etapeRoute(x) === etapeE)).filter((x) => !q.trim() || String(x.titre || '').toLowerCase().includes(q.trim().toLowerCase())) : [];
   // (28 déc., v18) Toucher une vente « Autres en cours » : SA fiche, celle de « Toutes » (par son identité `site:n°`, jamais son titre).
   const ouvrirAutre = (x) => { try { window.__vrmVenteAOuvrir = { cle: x.cle, at: Date.now() }; } catch (_) {} g.onglet('toutes'); setTimeout(() => { try { window.dispatchEvent(new Event('vrm:ouvrir-vente')); } catch (_) {} }, 60); };
+  const annulV = surEnvoyer ? annulP.filter((x) => !q.trim() || (x.titre + ' ' + x.num).toLowerCase().includes(q.trim().toLowerCase())) : [];
+  const groupeAnnul = (ordi) => (annulV.length ? <div data-ebay-ne-pas-poster={String(annulV.length)}>
+    <div className="n-v4-col" data-vn-v4-section="annulation"><Lab>{tr('ebAnn.titre', { n: annulV.length })}</Lab></div>
+    <ListeGroupee attrs={{ 'data-vn-liste': 'annulation' }}>
+      {annulV.map((x) => { const a = (autresNL || []).find((y) => String(y.cle) === x.cle) || {}; return <LigneListe key={x.ident} image={a.photo && Photo ? <Photo src={a.photo} alt="" loading="lazy" decoding="async"/> : null}
+        icone={<LogoSite site="ebay" taille={ordi ? 18 : 22} nom="eBay"/>} titre={x.titre} sous={joint(x.num ? tr('retours.numero', { n: x.num }) : '', tr('ebAnn.garde'))} valeur={a.prix || ''}
+        fin={g.repondreAnnulation ? <span style={{ flex: 'none', marginLeft: 10 }}><Bouton variante="teinte" onClick={g.repondreAnnulation} attrs={{ 'data-ebay-annul-repondre': x.orderId }}>{tr('ebAnn.repondre')}</Bouton></span> : null}
+        attrs={{ 'data-ebay-ne-pas-poster-cmd': x.orderId, 'data-colis-ident': x.ident, 'data-numero': x.num }}/>; })}
+    </ListeGroupee>
+  </div> : null);
   const groupeAutres = (ordi) => (autresV.length ? <div data-vq-autres={String(autresV.length)}>
     <div className="n-v4-col" data-vn-v4-section="autres"><Lab>{tr('vq.autresCours', { n: autresV.length.toLocaleString(localeCourante()) })}</Lab></div>
     <ListeGroupee attrs={{ 'data-vn-liste': 'autres' }}>
@@ -1159,7 +1173,7 @@ export default function VentesNatif({ m, g, Icon, Logo = null, Photo = null, Gen
         filtre={filtre} onOutils={() => setFeuilleGestes(true)} fp={fp}/>
         {/* (11 déc.) « Autres en cours » DANS le même chargement que le tableau : posé avant lui (forme d'attente plus courte), le groupe
             était repoussé hors de l'écran à l'arrivée du tableau (banc onglets-v3, 1512 : « Autres en cours · 12 » 897 → hors vue). */}
-        {caseActive === 'cours' ? groupeAutres(true) : null}</React.Suspense>}
+        {caseActive === 'cours' ? <>{groupeAnnul(true)}{groupeAutres(true)}</> : null}</React.Suspense>}
       {children}
       {feuilles}
       {feuilleQr}
@@ -1311,6 +1325,7 @@ export default function VentesNatif({ m, g, Icon, Logo = null, Photo = null, Gen
                 {caches}
               </>}
             {!E.rangs.length && E.retours.length ? <ListeGroupee attrs={{ 'data-vn-retours': String(E.retours.length) }}>{retoursTel}</ListeGroupee> : null}
+            {groupeAnnul(false)}
             {groupeAutres(false)}
           </> : null}
           {surRoute ? <>

@@ -35001,7 +35001,10 @@ function Comptabilite({ besoins = null, filtreNatif = null, accounts, only, gara
                   const rangsNV = rangsEnvoyerNatif();
                   ventesNatifRef.current = {
                     // (1er janv. 2027) `comptesPasLus` : les comptes Vinted dont les ventes ne sont pas lues — une liste vide dit alors LEUR nom, jamais « Rien à envoyer ».
-                    m: { onglet: toutesSeules ? ongletListe : onglet, comptesPasLus: comptesPasLusV, vendeur: AUTH.user?.id || '', nEnv: nTete, nEnvEnCours: !achatsSec && nTete == null && envEnCours, montantEnv: achatsSec ? null : montantEnv, auMoins: !!(envPartiel && nTete != null), manque: envPartiel && nTete != null ? nomsManqueVinted(pubEnv) : [], nRoute: nEnvoyes, urgent: !!urgentEnv, presses: pressesTete,
+                    m: { onglet: toutesSeules ? ongletListe : onglet,
+                      // (2 janv. 2027) l'annulation demandée par l'acheteur, colis pas parti (`colisEbay`, api/_lib/ebay-a-expedier.js — la règle d'Aujourd'hui et du widget)
+                      annulations: voitSite('ebay') && colisEb ? colisEb.nePasPoster.map((x) => { const id = identiteCompteVente('ebay', x.ordre || {}); return { cle: 'ebay:' + x.orderId, ident: 'e:' + x.compte + ':' + x.orderId, orderId: x.orderId, site: 'ebay', compteCle: id ? 'ebay:' + id : '', num: x.ordre ? (numLigneEbay(x.ordre, (x.ordre.lineItems || [])[0]) || '') : '', titre: x.titre || tr('crv2.eb.commande', { id: x.orderId }) }; }) : [],
+                      comptesPasLus: comptesPasLusV, vendeur: AUTH.user?.id || '', nEnv: nTete, nEnvEnCours: !achatsSec && nTete == null && envEnCours, montantEnv: achatsSec ? null : montantEnv, auMoins: !!(envPartiel && nTete != null), manque: envPartiel && nTete != null ? nomsManqueVinted(pubEnv) : [], nRoute: nEnvoyes, urgent: !!urgentEnv, presses: pressesTete,
                       envoyer: { lu: siteColis === 'ebay' ? Array.isArray(ebayCmd) && !ebayJamais /* (27 déc.) l'espace eBay disait « Rien à envoyer » avant d'avoir lu eBay */ : !voitSite('vinted') || (Array.isArray(sales.items) && !sales.loading), erreur: siteColis === 'ebay' ? ebayCmd === null || ebayJamais : !!(voitSite('vinted') && sales.error && !(sales.items || []).length),
                         rangs: rangsNV, ecart: ecartNomme(rangsNV, nCochesV), plein: pleinImprimer({ nC: nCochesV, nR: nNR, occupe: !!batchBusy || !!imprBusy, total: resLot.total + Lret.length, pret: nImpr > 0 && !!sigDefaut && !!pretPour(sigDefaut) }),
                         retours: Lret.map((l) => ({ cle: l.cle, tx: l.tx, num: l.num || '', titre: l.titre || '', vendeur: l.vendeur || '', on: choixNR.has(l.cle) })),
@@ -35022,7 +35025,7 @@ function Comptabilite({ besoins = null, filtreNatif = null, accounts, only, gara
                       site: siteImpose,   // (26 déc.) l'espace d'un site : les notes d'un AUTRE site se taisent
                       prixAchat: Array.isArray(sales.items) && !sales.error ? bandeauPrixAchat(sales.items, { annulee: (o) => classifyOrderStatus(o.status) === 'cancelled', masquee: (o) => !voitSite('vinted') || isHidden(o),
                         achatConnu: (o) => beneficeLigneVente(o.price?.amount, effEntry(o), { annulee: false }).achat != null }) : null },   // (11 déc.) les listes de ventes en retard · (10 déc. après-midi) « En cours » montre aussi les ventes en route, sous celles à envoyer
-                    g: { onglet: (v) => onOngletColis && onOngletColis(v),
+                    g: { repondreAnnulation: onNav ? () => onNav('ebay_agent') : null, onglet: (v) => onOngletColis && onOngletColis(v),
                       saisieSerie: () => setFillBuyOpen(true),   // (22 déc.) la saisie en série des prix d'achat (feuille portée vers body)
                       basculer: (cle) => setCochesVentes((c) => basculerCoche(Ltous, c, cle)), basculerRetour: (cle) => setCochesRetours((c) => basculerCoche(Lret, c, cle)),
                       // LE PLEIN : rien touché ⇒ le lot d'office (le PDF préparé d'avance part dans CE toucher) ; une case changée ⇒ SA sélection.
@@ -35457,21 +35460,8 @@ function Comptabilite({ besoins = null, filtreNatif = null, accounts, only, gara
         {/* ⚠️ « Pas su » se DIT : sans cette ligne, une lecture ratée des emails
             rangeait chaque colis en « en attente de bordereau » avec le bouton
             « Générer », alors que son PDF était en base (§4.1 retourné). */}
-        {/* ── « NE POSTE PAS » — COMMANDE eBAY DONT L'ACHETEUR A DEMANDÉ
-            L'ANNULATION (19 oct.). En tête de Colis : un colis posté quand même,
-            c'est une paire partie pour rien. La règle est `colisEbay` (§11) ; le
-            geste (accepter / refuser) vit dans eBay → À traiter. */}
-        {voitSite('ebay') && colisEb && colisEb.nePasPoster.length>0 && (
-          <div data-ebay-ne-pas-poster={colisEb.nePasPoster.length} style={{border:`1px solid ${C.warn}66`,background:`${C.warn}10`,borderRadius:12,padding:'11px 13px',marginBottom:12}}>
-            <div style={{fontSize:13,fontWeight:700,color:C.text}}>{colisEb.nePasPoster.length>1 ? tr('crv2.eb.nePas.titreN', { n: colisEb.nePasPoster.length }) : tr('crv2.eb.nePas.titre1')}</div>
-            <div style={{fontSize:12,color:C.muted,marginTop:3,lineHeight:1.45}}>{tr('crv2.eb.nePas.geste', { n: colisEb.nePasPoster.length })}</div>
-            {colisEb.nePasPoster.map(x => {
-              const num = x.ordre ? (numLigneEbay(x.ordre, (x.ordre.lineItems || [])[0]) || '') : '';
-              return <div key={x.compte+':'+x.orderId} data-ebay-ne-pas-poster-cmd={x.orderId} data-colis-ident={'e:'+x.compte+':'+x.orderId} data-numero={num} style={{fontSize:12,color:C.text,marginTop:6}}>{num?<b>N°{num} · </b>:null}{x.titre || tr('crv2.eb.commande', { id: x.orderId })}</div>;
-            })}
-            <button type="button" onClick={()=>onNav&&onNav('ebay_agent')} style={{marginTop:8,border:`1px solid ${C.border}`,background:C.card,color:C.text,borderRadius:12,padding:'0 12px',minHeight:44,fontSize:13,fontWeight:600,cursor:'pointer',fontFamily:'inherit'}}>{tr('crv2.eb.ouvrirATraiter')}</button>
-          </div>
-        )}
+        {/* ── « NE POSTE PAS » (commande eBay dont l'acheteur a demandé l'annulation) : depuis le 2 janv. 2027, SA ligne est dans la
+            liste « À expédier » (src/natif/ecrans/Ventes.jsx `groupeAnnul`), hors du nombre, avec son geste. Plus de carte en double ici. */}
         {/* (19 oct., revue « argent ») Une commande eBay ni annulée, ni
             remboursée en entier, ni partie, mais que VRM ne sait pas dire « à
             poster » (remboursée en partie, paiement pas confirmé, état

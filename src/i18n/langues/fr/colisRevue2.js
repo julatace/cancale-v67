@@ -30,12 +30,13 @@ export default {
   "crv2.recap.sitePasLu": "ventes {site} pas lues pour l'instant",
   "crv2.eb.nePas.titre1": "Ne poste pas ce colis eBay",
   "crv2.eb.nePas.titreN": "Ne poste pas ces {n} colis eBay",
-  "crv2.eb.nePas.geste": {
-    "one": "L'acheteur a demandé l'annulation : réponds dans eBay → À traiter. Garde le colis d'ici là.",
-    "other": "Les acheteurs ont demandé l'annulation : réponds dans eBay → À traiter. Garde le colis d'ici là."
+  "ebAnn.titre": {
+    "one": "{n} annulation demandée · réponds avant d’envoyer",
+    "other": "{n} annulations demandées · réponds avant d’envoyer"
   },
+  "ebAnn.garde": "Garde le colis",
+  "ebAnn.repondre": "Répondre",
   "crv2.eb.commande": "Commande {id}",
-  "crv2.eb.ouvrirATraiter": "Ouvrir eBay → À traiter",
   "crv2.eb.aVerif.titre1": "Une commande eBay à vérifier avant de poster",
   "crv2.eb.aVerif.titreN": "{n} commandes eBay à vérifier avant de poster",
   "crv2.eb.aVerif.phrase": "Ni annulée, ni partie : regarde-la dans eBay avant de poster ou non.",

@@ -115,6 +115,7 @@ const capture = async (pg, nom) => {
 };
 
 
+const sansFeuille = async (pg) => { for (let k = 0; k < 4 && await pg.locator('.n-feuille-couche:visible').count(); k++) { await pg.keyboard.press('Escape'); await pg.waitForTimeout(700); } };   // « Compte pro détecté » s'ouvre une fois, à son heure
 const aller = async (pg, q, sel) => { await pg.goto(`http://localhost:${PORT}/?${q}`, { waitUntil: 'domcontentloaded' }); await pg.locator(sel).filter({ visible: true }).first().waitFor({ timeout: 60000 }).catch(() => {}); await pg.waitForTimeout(2500); for (let k = 0; k < 4 && await pg.locator('.n-feuille-couche:visible').count(); k++) { await pg.keyboard.press('Escape'); await pg.waitForTimeout(700); } };
 (async () => {
   const b = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium', args: ['--use-angle=swiftshader', '--no-sandbox', '--no-proxy-server'] });
@@ -126,8 +127,18 @@ const aller = async (pg, q, sel) => { await pg.goto(`http://localhost:${PORT}/?$
       const l = await lire('[data-vn-rang^="e:"]', ['data-vn-rang', 'data-vn-num']);
       dit(l.sort().join() === `e:principal:${id(21)}|61,e:principal:${id(22)}|62`, `E ${T} : deux colis à poster, chacun son N° ; celui dont l'annulation est demandée n'y est pas`, l.join());
       const ne = await lire('[data-ebay-ne-pas-poster-cmd]', ['data-ebay-ne-pas-poster-cmd']); dit(ne.join() === id(23), `E ${T} : « Ne poste pas » nomme la commande à annuler`, ne.join());
+      // (2 janv. 2027) UN SEUL NOMBRE : l'onglet = la liste = Aujourd'hui ; l'annulation demandée a SA ligne, son geste, et n'est pas comptée.
+      const onglet = (await lire('[data-vq-case="envoyer"]', ['data-colis-onglet-n']))[0], autres = (await lire('[data-vq-autres]', ['data-vq-autres'])).join();
+      dit(onglet === '2' && l.length === 2, `N ${T} : l'onglet « À expédier » dit 2, comme sa liste`, `${onglet} · liste ${l.length}`);
+      dit(autres === '' && await pg.locator('[data-vn-liste="annulation"]').filter({ visible: true }).count() === 1, `N ${T} : l'annulation demandée a sa propre ligne, jamais redite sous « Autres en cours »`, autres);
       if (!tel) { const h = await pg.evaluate(() => { const e = [...document.querySelectorAll('[data-px-heros-de^="ventes-"]')].find((x) => x.getClientRects().length); return e ? e.innerText.replace(/\s+/g, ' ') : ''; }); dit(/1 en retard/.test(h) && !/Le premier part/.test(h), `E ${T} : la tête dit d'abord le colis en retard`, h.slice(0, 120)); }
       await sain(pg, `E ${T}`, errs); await capture(pg, `colis-${W}`);
+      await pg.waitForTimeout(2500); await sansFeuille(pg);
+      if (SHOTS) { await pg.locator('[data-vn-liste="annulation"]').scrollIntoViewIfNeeded().catch(() => {}); await pg.screenshot({ path: path.join(SHOTS, `annulation-${W}.png`) }); }
+      const rep = pg.locator('[data-ebay-annul-repondre]').filter({ visible: true }).first(), hr = Math.round((await rep.boundingBox({ timeout: 5000 })).height); dit(!tel || hr >= 44, `N ${T} : « Répondre » fait 44 px au doigt`, String(hr));
+      await rep.click(); await pg.locator('[data-ebay-retours]').filter({ visible: true }).first().waitFor({ timeout: 20000 }).catch(() => {}); dit(await pg.locator('[data-ebay-retours]').filter({ visible: true }).count() > 0, `N ${T} : « Répondre » ouvre l'endroit où répondre à eBay`);
+      await aller(pg, 'tab=journee', '[data-vn-coeur], [data-tuile="envoyer"], .vrm-main'); await pg.waitForTimeout(2500);
+      const j = await pg.evaluate(() => { try { return JSON.parse(localStorage.getItem('vrm_colis_aposter')); } catch (_) { return null; } }); dit(j && j.total === 2 && j.nePasPoster === 1, `N ${T} : Aujourd'hui et la cloche comptent 2, et 1 à ne pas poster`, JSON.stringify(j && { total: j.total, ne: j.nePasPoster }));
     });
     await essaie(`retours ${T}`, async () => {
       await aller(pg, 'tab=plat_ebay&section=agent', '[data-vr-groupe]');
