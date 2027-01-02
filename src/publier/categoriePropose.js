@@ -174,12 +174,12 @@ export async function descendreArbre(session, arbre, site, resume, { images = nu
   }
   return null;
 }
-async function ouvrir(api, site, avecImage) {
+export async function ouvrir(api, site, avecImage) {
   if (!api || typeof api.create !== 'function') return null;
   try { return await api.create({ initialPrompts: [{ role: 'system', content: consigne(site) }], ...(avecImage ? { expectedInputs: [{ type: 'text' }, { type: 'image' }] } : {}) }); }
   catch (_) { return null; }
 }
-const fermer = (s) => { try { if (s && typeof s.destroy === 'function') s.destroy(); } catch (_) {} };
+export const fermer = (s) => { try { if (s && typeof s.destroy === 'function') s.destroy(); } catch (_) {} };
 
 // ── LA PROPOSITION DE CATÉGORIE ───────────────────────────────────────────────────────────────────────────────────
 // Rend { par: 'ia'|'regles', candidates: [choix] } — `choix` : la forme de src/publier/arbres.js `choixFeuille` (id, ids, noms, at).

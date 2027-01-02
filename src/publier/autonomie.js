@@ -65,7 +65,9 @@ export function planAnnonce({ lectures = {}, defauts = [], requis = CHAMPS_DOUBL
   questions.sort((a, b) => ORDRE_QUESTIONS.indexOf(a.type) - ORDRE_QUESTIONS.indexOf(b.type));
   const question = questions[0] || null;
   if (question && question.type === 'etiquette') question.champs = questions.filter((q) => q.type === 'etiquette').map((q) => q.champ);
-  return { pret: !question, champs, question, doutes, seules };
+  // (2 janv. 2027) La question qui reste une fois la catégorie choisie par VRM (src/publier/categorieSeuleApp.js) : un défaut, ou rien.
+  const apresCategorie = questions.find((q) => q.champ !== 'categorie') || null;
+  return { pret: !question, champs, question, doutes, seules, apresCategorie };
 }
 
 // Le pas à pas : complet la 1re fois et sur demande ; sinon, tout sûr ⇒ « Prêt à publier » directement.

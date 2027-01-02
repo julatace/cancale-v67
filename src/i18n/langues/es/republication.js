@@ -26,6 +26,7 @@ export default {
   "rep.pb.arretee": "detenida a mitad",
   "rep.pb.pasPartie": "no salió: nada cambió en Vinted",
   "rep.geste.choisir": "Elegir",
+  "cats.choisie": "Categoría elegida: {c}, por revisar",
   "rep.geste.reprendre": "Reanudar",
   "rep.geste.refaire": "Recrear desde la copia",
   "rep.geste.reessayer": "Reintentar",

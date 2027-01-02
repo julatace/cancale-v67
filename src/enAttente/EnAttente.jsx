@@ -516,6 +516,7 @@ export function Creer({ M, ouverte, onFermer, onCree, global = false, appareil =
   // sous ses yeux. `touches` : les champs qu'IL a écrits (jamais réécrits) ; `pause` : il a touché un champ, le robot l'attend.
   const RB0 = { etat: 'attente', cle: '', texte: '', fait: 0, total: 0, pauseSur: '' };
   const [rb, setRb] = React.useState(RB0);
+  const refCatVRM = React.useRef(''); const refCatSaisie = React.useRef(false);   // la catégorie posée par VRM (et non par lui)
   const refRb = React.useRef({ id: 0, file: [], touches: new Set(), faits: new Set(), refaire: new Set(), ecrits: [], pause: false, pauseSur: '', court: false, fin: null });
   const refProps = React.useRef({});          // ce que l'analyse a proposé, champ par champ (« Refaire ce champ »)
   const [reprise, setReprise] = React.useState(false);   // un brouillon a été repris à l'ouverture
@@ -599,7 +600,7 @@ export function Creer({ M, ouverte, onFermer, onCree, global = false, appareil =
   // (23 déc.) Le robot s'arrête (fermeture, nouvel article) : sa file se vide, l'analyse qui l'attendait est libérée.
   const arreterRobot = () => { const R = refRb.current; R.id += 1; R.file = []; R.faits = new Set(); R.touches = new Set(); R.refaire = new Set(); R.ecrits = []; R.pause = false; R.pauseSur = '';
     const f = R.fin; R.fin = null; if (f) f('annule'); refProps.current = {}; setRb(RB0); };
-  const reinit = () => { refBid.current = ''; refPrixOui.current = null; refPrixIA.current = null; setConfPrix(false); setPrixOuvert(false); refPrixSeul.current = false; setNePlus(false); setDetour({ on: false, encours: false, rates: 0 }); libererApercus(); arreterRobot(); setReprise(false); setOffre(null); refExistant.current = null; setExistant(null); refConnues.current = []; refEtiqAttend.current = false; refFile.current = []; setPhotos([]); setV({ titre: '', marque: '', modele: '', categorie: '', catalogId: '', taille: '', etat: '', couleur: '', couleur2: '', matiere: '', description: '', prix: '', colis: '', sites: {} }); setEtape('photos'); setLoin('photos'); setPerdues(0); setMarques({}); refAn.current += 1; setAn(AN0); setRaison(''); setOu({ site: '', compte: '' }); setFait(null); setSortie('');
+  const reinit = () => { refCatVRM.current = ''; refCatSaisie.current = false; refBid.current = ''; refPrixOui.current = null; refPrixIA.current = null; setConfPrix(false); setPrixOuvert(false); refPrixSeul.current = false; setNePlus(false); setDetour({ on: false, encours: false, rates: 0 }); libererApercus(); arreterRobot(); setReprise(false); setOffre(null); refExistant.current = null; setExistant(null); refConnues.current = []; refEtiqAttend.current = false; refFile.current = []; setPhotos([]); setV({ titre: '', marque: '', modele: '', categorie: '', catalogId: '', taille: '', etat: '', couleur: '', couleur2: '', matiere: '', description: '', prix: '', colis: '', sites: {} }); setEtape('photos'); setLoin('photos'); setPerdues(0); setMarques({}); refAn.current += 1; setAn(AN0); setRaison(''); setOu({ site: '', compte: '' }); setFait(null); setSortie('');
     setPerdues(0); setPhase('photos'); setEtapes(null); setAttendMarque(false); refCree.current = null; const r = refReponse.current; refReponse.current = null; if (r) r('ferme'); };
   // `vider` : un NOUVEL article — le brouillon rangé est effacé ; `reinit` (la feuille se ferme) le garde.
   const vider = () => { reinit(); if (global) effacerBrouillon(); };
@@ -962,6 +963,12 @@ export function Creer({ M, ouverte, onFermer, onCree, global = false, appareil =
       };
       defautsVus = ia && Array.isArray(ia.defautsVus) ? ia.defautsVus : [];
       plan = planAnnonce({ lectures, defauts: etatMode === 'toujours' ? [] : defautsVus });   // « Toujours » : un repère, jamais une question
+      // (2 janv. 2027, Julien : « ce n'est pas à moi de faire ça ») La catégorie n'est jamais une question : la feuille la plus proche, « à vérifier ».
+      const K = await import('../publier/categorieSeuleApp.js'); const S = await import('../publier/categorieSeule.js');
+      const vq = (k) => String(refV.current[k] || '').trim() || (props[k] ? String(props[k].valeur || '') : '');
+      const c1 = K.categorieSansQuestion({ plan, pose: props.categorie, dites: [catIa, ...catRegles, ...(rr.categorie || [])], feuilles: await K.feuillesPourChoisir(feuilles), passe: S.passeDesFiches(fiches),
+        article: { titre: vq('titre'), marque: vq('marque'), modele: vq('modele'), taille: vq('taille'), description: vq('description') } });
+      plan = c1.plan; if (c1.categorie) { props = { ...props, categorie: c1.categorie }; refCatVRM.current = c1.categorie.valeur; }
     } catch (_) { plan = null; }
     const trouves = ORDRE_ANALYSE.filter((k) => props[k] && !String(refV.current[k] || '').trim() && !refRb.current.touches.has(k)).map((k) => ({ cle: k, valeur: props[k].valeur, sur: props[k].sur }));
     if (id !== refAn.current) return;
@@ -1045,6 +1052,19 @@ export function Creer({ M, ouverte, onFermer, onCree, global = false, appareil =
     const reste = ['categorie', 'marque', 'taille', 'etat'].filter((k) => !String(refV.current[k] || '').trim());
     setCompl(reste.length ? { etat: 'rien', manquants: reste } : null);
   };
+  // (2 janv. 2027) Le titre ou la marque écrits APRÈS (ou sans) l'analyse : la catégorie vide se remplit seule, « à vérifier », et suit ce
+  // qu'il écrit tant qu'il ne l'a pas touchée.
+  React.useEffect(() => {
+    const libre = () => { const x = String(refV.current.categorie || '').trim(); return !refRb.current.touches.has('categorie') && (!x || (x === refCatVRM.current && refCatSaisie.current)); };
+    if (an.etat === 'encours' || rb.etat === 'ecrit' || etape === 'photos' || !libre()) return undefined;
+    const i = setTimeout(async () => {
+      let c = null; try { const K = await import('../publier/categorieSeuleApp.js'); c = await K.categorieDepuisSaisie(refV.current, M.load('vrm_fiches_neuves', {}) || {}); } catch (_) { c = null; }
+      if (!c || !libre() || c.categorie === refV.current.categorie) return;
+      refCatVRM.current = c.categorie; refCatSaisie.current = true;
+      refV.current = { ...refV.current, ...c }; setV((o) => ({ ...o, ...c })); setMarques((o) => ({ ...o, categorie: 'verifier' }));
+    }, 900);
+    return () => clearTimeout(i);
+  }, [v.titre, v.marque, v.modele, v.categorie, an.etat, rb.etat, etape]); // eslint-disable-line react-hooks/exhaustive-deps
   const repondre1 = (champ, x) => { refV.current = { ...refV.current, [champ]: x }; setV((o) => ({ ...o, [champ]: x })); setMarques((o) => ({ ...o, [champ]: 'sur' })); setAuto((o) => ({ ...o, question: null })); };
   const allerA = (e) => { setEtape(e); setLoin((l) => (ETAPES_NA_ORDRE.indexOf(e) > ETAPES_NA_ORDRE.indexOf(l) ? e : l)); setRaison(''); try { const d = refDefile.current && refDefile.current.closest('.n-feuille-corps'); if (d) d.scrollTop = 0; } catch (_) {} };
   // (21 déc., publier-refonte) LE PARCOURS QUE JULIEN DÉCRIT : photos → analyse → description → titre → champs → prix → où.

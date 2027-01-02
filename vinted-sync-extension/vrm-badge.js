@@ -8229,7 +8229,7 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
             const ko1 = r && Array.isArray(r.faits) ? r.faits.find((x) => !x.ok) : null;
             // 5.748 (23 déc.) : une publiée que Vinted VÉRIFIE (lu) se dit « en vérification par Vinted », jamais « en ligne ✓ ».
             const nVerif = r && Array.isArray(r.faits) ? r.faits.filter((x) => x.ok && x.etape === 'verification').length : 0;
-            annResultat = r && r.ok && n ? { ok: true, texte: TU('a_brouillons_ok', { n }) + (nVerif ? ' — ' + TU('ev_publiee_verif', { n: nVerif }) : '') + (ko1 && ko1.raison ? ' — ' + ko1.raison : '') } : { ok: false, texte: (ko1 && ko1.raison) || raisonIci(r) || TU('ra_ko') };
+            annResultat = r && r.ok && n ? { ok: true, texte: TU('a_brouillons_ok', { n }) + (nVerif ? ' — ' + TU('ev_publiee_verif', { n: nVerif }) : '') + (() => { const c = [...new Set(r.faits.filter((x) => x.ok && x.categorie).map((x) => x.categorie))]; return c.length ? ' — ' + TU('cat_choisie', { c: c.join(', ') }) : ''; })() + (ko1 && ko1.raison ? ' — ' + ko1.raison : '') } : { ok: false, texte: (ko1 && ko1.raison) || raisonIci(r) || TU('ra_ko') };
             if (n) { annSel.clear(); chargerListes(true); }
             rendre();
           });

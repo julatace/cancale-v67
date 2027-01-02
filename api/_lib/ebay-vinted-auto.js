@@ -18,7 +18,7 @@
 //   · §2.8 : AUCUN bloc de livraison (`ShippingDetails`) — livraison gérée par eBay, l'acheteur paie le port ; aucune
 //     politique d'expédition, jamais « livraison gratuite », aucune étiquette achetée ;
 //   · la catégorie eBay vient de SES réponses passées, sinon de CE QU'eBAY PROPOSE pour la catégorie Vinted et pour le titre
-//     (1er janv. 2027, src/ebay/versEbay.js : accord, ou la plus proche dans la même famille ; sinon UNE question par catégorie) —
+//     (1er janv. 2027, src/ebay/versEbay.js : accord, ou la plus proche, dite « à vérifier » ; une question seulement si eBay n'a rien à proposer) —
 //     jamais un identifiant inventé ; un article sans état, sans description lue ou sans photo est SAUTÉ, avec le geste ;
 //   · VÉRIFIÉ À BLANC chez eBay d'abord (VerifyAddFixedPriceItem) ; refus ⇒ dit, rien n'est créé ; frais > 0 ⇒ rien
 //     (réglage « seulement sans frais », allumé par défaut) ;
@@ -236,7 +236,8 @@ export async function etapeVintedVersEbay(k, h) {
   const attente = new Map(Object.entries(vveNormal(vve).questions));
   for (const [id, q] of [...attente]) {
     const restent = [id, ...q.autres].filter((i) => present.has(i));
-    const repondue = q.champ === 'categorie' ? !!(q.catalogId && corr.cat[q.catalogId] && corr.cat[q.catalogId].ebay)
+    // (2 janv. 2027) Une ancienne question de catégorie qui portait des propositions n'attend plus : VRM prend la plus proche.
+    const repondue = q.champ === 'categorie' ? !!(q.candidats.length || (q.catalogId && corr.cat[q.catalogId] && corr.cat[q.catalogId].ebay))
       : !!q.ebay && q.manquants.length > 0 && q.manquants.every((n) => { const k = q.cles[n]; const c = reponses.asp[q.ebay.id] || {}; return !!((reponses.art[id] || {})[n] || (k && (c[plat(n)] || {})[k])); });
     if (!restent.length || repondue) { attente.delete(id); if (!(await noter((c) => { const x = { ...((c.vve && c.vve.questions) || {}) }; delete x[id]; c.vve = { ...(c.vve || {}), questions: x }; }))) return; }
   }
@@ -288,14 +289,19 @@ export async function etapeVintedVersEbay(k, h) {
       const t0 = await trouverCategorieEbay({ catalogId: plan.catalogId, chemin: plan.chemin, titre: titreV, chercher,
         ...(typeof k.iaCategorie === 'function' ? { second: (regle) => k.iaCategorie({ titre: titreV, chemin: plan.chemin || '', regle }) } : {}) });
       if (t0.etat === 'passu') { await saute('vinted', id, num, 'categorie-pas-lue'); continue; }
-      if (t0.etat !== 'exact' && t0.etat !== 'proche') {
+      // (2 janv. 2027, Julien : « Ça me demande de trouver la catégorie. Donc ce n'est pas à moi de faire ça. ») Familles différentes : la
+      // mieux notée de celles qu'eBay propose est prise, dite « à vérifier » au journal (un toucher la change). Une des deux lectures a
+      // manqué : rien n'est décidé, le passage suivant relit. Seul « eBay n'a aucune catégorie à proposer » reste une question.
+      const devinee = t0.etat === 'question' && !!t0.choix;
+      if (devinee && t0.incomplet) { await saute('vinted', id, num, 'categorie-pas-lue'); continue; }
+      if (t0.etat !== 'exact' && t0.etat !== 'proche' && !devinee) {
         const q = { num, champ: 'categorie', titre: titreV, catalogId: plan.catalogId, chemin: plan.chemin, autres: [], candidats: [t0.choix, ...t0.candidats].filter(Boolean).slice(0, 3) };
         attente.set(id, { ...q, cles: {}, manquants: [] });
         await noterQuestion(noter, id, q, t);
         await saute('vinted', id, num, 'question-categorie'); continue;
       }
-      if (t0.etat === 'proche') proche = { id: t0.choix.id, nom: t0.choix.nom };
-      plan = { ...plan, valeurs: { ...plan.valeurs, categorie: t0.choix }, origine: { ...(plan.origine || {}), categorie: t0.etat }, questions: (plan.questions || []).filter((q) => q !== qCat), etat: 'pret' };
+      if (t0.etat === 'proche' || devinee) proche = { id: t0.choix.id, nom: t0.choix.nom };
+      plan = { ...plan, valeurs: { ...plan.valeurs, categorie: t0.choix }, origine: { ...(plan.origine || {}), categorie: devinee ? 'proche' : t0.etat }, questions: (plan.questions || []).filter((q) => q !== qCat), etat: 'pret' };
     }
     const env = plan.etat === 'pret' ? envoiEbay(fiche, plan) : null;
     if (!env || !env.categorie || !/^\d{1,9}$/.test(String(env.categorie.id || ''))) {

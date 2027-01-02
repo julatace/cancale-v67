@@ -6,6 +6,7 @@
 import React from 'react';
 import { FA_ID, faLigne, faDemande, faAnnuler } from './fileAussi.js';
 import { replierModifsFiches } from '../publier/fichesModifsApp.js';
+import { reparerFichesSansCategorie } from '../publier/categorieSeuleApp.js';
 
 const proprio = (M) => (M && M.AUTH && M.AUTH.user && M.AUTH.user.id) || '';
 const filtreDe = (M) => { const o = proprio(M); return o ? `&owner=eq.${encodeURIComponent(o)}` : ''; };
@@ -105,7 +106,7 @@ export async function demanderEnLigneAussi(M, cle) {
 export function useFileAussi(M) {
   const [taches, setTaches] = React.useState(undefined);
   // (15 déc., publier-prepare-robot) Ce que le panneau de l'extension a préparé sur une fiche est replié dans VRM au passage.
-  const relire = React.useCallback(() => { replierModifsFiches(M); lireFileAussi(M).then((t) => setTaches(t)); }, [M]);
+  const relire = React.useCallback(() => { replierModifsFiches(M).then((n) => (n === null ? 0 : reparerFichesSansCategorie(M))).catch(() => 0); lireFileAussi(M).then((t) => setTaches(t)); }, [M]);
   React.useEffect(() => {
     relire();
     const v = () => { if (document.visibilityState === 'visible') relire(); };

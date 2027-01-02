@@ -6,6 +6,12 @@
 // (`SITES_DEPUIS`), chaque nouveauté DOIT avoir ses quatre traductions (scripts/audit-quoi-de-neuf.cjs).
 // Chargé avec src/nouveautes.js (à la demande), jamais au démarrage.
 export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
+  'categorie-seule': {
+    en: ['The category chooses itself', 'Drafts, batches, eBay: VRM finds it, you check it if you like.'],
+    es: ['La categoría se elige sola', 'Borradores, serie, eBay: VRM la encuentra, tú la revisas si quieres.'],
+    it: ['La categoria si sceglie da sola', 'Bozze, serie, eBay: VRM la trova, tu la controlli se vuoi.'],
+    de: ['Die Kategorie wählt sich von selbst', 'Entwürfe, Serie, eBay: VRM findet sie, du prüfst sie bei Bedarf.'],
+  },
   'annonces-etat-visible': {
     en: ['Listings: hidden or under review, at a glance', 'The status is on every listing. “Under review” has its own filter.'],
     es: ['Anuncios: oculto o en revisión, a la vista', 'El estado está en cada anuncio. «En revisión» tiene su filtro.'],
