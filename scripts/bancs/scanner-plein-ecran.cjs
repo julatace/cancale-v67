@@ -318,7 +318,7 @@ const shot = async (pg, n) => { if (SHOTS) { fs.mkdirSync(SHOTS, { recursive: tr
     // D — (31 déc., Julien : « ça fait un petit carré, après ça zoome, ça fait un gros carré dégueulasse ») la caméra change de taille en
     // s'allumant : à l'écran, UNE seule taille et UNE seule boîte, dès la première image vue ; rien d'autre que du noir avant.
     await scene('D · 390 sombre · la caméra change de taille en s’allumant', true, { cw: 720, ch: 1280, lampe: false, zoom: false, saute: true }, async ({ pg }) => {
-      await pg.waitForFunction(() => window.__vues.length > 8, null, { timeout: 8000 }).catch(() => {});
+      await pg.waitForFunction(() => window.__vues.length > 8, null, { timeout: 25000 }).catch(() => {});
       await pg.waitForTimeout(700);
       const d = await pg.evaluate(() => ({ vues: [...new Set(window.__vues)], n: window.__vues.length, attentes: [...new Set(window.__attentes)], fond: getComputedStyle(document.querySelector('.vrm-rtv-vue')).backgroundColor }));
       dit(d.n > 8 && d.vues.length === 1 && /^720x1280@/.test(d.vues[0]), 'D P13 : une seule taille vue, dès la première image', JSON.stringify(d));

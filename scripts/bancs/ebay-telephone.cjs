@@ -52,7 +52,7 @@ const mesurer = (pg) => pg.evaluate(() => {
   const boutons = tous.filter((e) => /^(BUTTON|SUMMARY)$/.test(e.tagName) && !e.disabled && !e.matches('.n-switch, .vrm-pourquoi > summary'));
   const ronds = boutons.filter((e) => cadre(e) && Math.min(parseFloat(getComputedStyle(e).borderTopLeftRadius), e.getBoundingClientRect().height / 2) > 12.5).map(nom);
   const petits = boutons.filter((e) => { const r = e.getBoundingClientRect(); return r.height < 43.5 || r.width < 43.5; }).map((e) => nom(e) + ' ' + Math.round(e.getBoundingClientRect().height));
-  return { marge, titres, coupes, champs, vides, ronds, petits, deborde: document.documentElement.scrollWidth - innerWidth, texte: mot(R).slice(0, 1500), cartes: [...R.querySelectorAll('[data-attente-suite] [data-sq-repere="rangee"]')].filter((e) => e.getClientRects().length).length, attente: [...R.querySelectorAll('.ebt-sq-ligne, .n-attente .n-rangee')].filter((e) => e.getClientRects().length).map((e) => Math.round(e.getBoundingClientRect().top)) };
+  return { marge, titres, coupes, champs, vides, ronds, petits, deborde: document.documentElement.scrollWidth - innerWidth, texte: mot(R).slice(0, 1500), cartes: [...R.querySelectorAll('[data-attente-suite] [data-sq-repere="rangee"], [data-attente-rang]')].filter((e) => e.getClientRects().length).length, attente: [...R.querySelectorAll('.ebt-sq-ligne, .n-attente .n-rangee')].filter((e) => e.getClientRects().length).map((e) => Math.round(e.getBoundingClientRect().top)) };
 });
 const juger = (t, m, er) => {
   dit(m && !m.marge.length && !m.titres.length, `E1 ${t} tout est à 16 px des deux bords`, m && { cartes: m.marge.slice(0, 5), titres: m.titres.slice(0, 5) });
@@ -94,9 +94,14 @@ const caseRetours = (pg) => pg.evaluate(() => { const vu = (e) => e.getClientRec
     { const o = await B.ouvrir(nav, { section, etat: 'attente' }); await o.pg.waitForTimeout(5000); await o.pg.screenshot({ path: path.join(SHOTS, section + '-attente.png') });
       const m = await mesurer(o.pg); juger(`[${NOM[section]}, lecture]`, m, o.erreurs);
       // (1er janv. 2027) Commandes attend sous la forme du démarrage (`AttenteSuite`, 27 déc.) : SES cartes comptent comme des rangées tenues.
-      dit(m && (section === 'ventes' ? m.cartes : m.attente.length) >= 3 && !/\b(aucune?|rien) /i.test(m.texte), `E6 [${NOM[section]}] pendant la lecture : des rangées tiennent la place, rien ne dit « aucun »`, m && [m.attente.length, m.cartes, m.texte.slice(0, 200)]);
+      dit(m && (section === 'ventes' || section === 'agent' ? m.cartes : m.attente.length) >= 3 && !/\b(aucune?|rien) /i.test(m.texte), `E6 [${NOM[section]}] pendant la lecture : des rangées tiennent la place, rien ne dit « aucun »`, m && [m.attente.length, m.cartes, m.texte.slice(0, 200)]);
+      // (2 janv. 2027) Retours : la liste assemblée est au-dessus, « Répondre… » dessous. La 1re rangée tenue = le 1er retour ; et « Répondre… », une fois
+      // montré, ne bouge plus (relevé à chaque image : il était posé pendant la lecture, puis remontait de 63 px).
+      const tenu = section === 'agent' ? await o.pg.evaluate(() => { const vu = (s) => [...document.querySelectorAll(s)].find((e) => e.getClientRects().length), y = (e) => (e ? Math.round(e.getBoundingClientRect().top + scrollY) : null);
+        window.__rep = []; const f = () => { const r = y(vu('[data-ebay-detail-ouvrir="apres-vente"]')); if (r != null && window.__rep[window.__rep.length - 1] !== r) window.__rep.push(r); requestAnimationFrame(f); }; f(); return y(vu('[data-attente-rang]')); }) : null;
       o.lacher(); await o.pg.waitForSelector(PRET[section], { timeout: 45000 }).catch(() => {}); await o.pg.waitForTimeout(1200);
-      const y = await o.pg.evaluate((s) => { const e = document.querySelector(s); return e ? Math.round(e.getBoundingClientRect().top) : null; }, { annonces: '[data-ebay-annonce]', ventes: '.x', messages: '[data-ebay-questions]', offres: '.vrm-ebay-offer-card', agent: '[data-ss-annulations] > .n-groupe-carte' }[section]);
+      const y = await o.pg.evaluate((s) => { const e = document.querySelector(s); return e ? Math.round(e.getBoundingClientRect().top) : null; }, { annonces: '[data-ebay-annonce]', ventes: '.x', messages: '[data-ebay-questions]', offres: '.vrm-ebay-offer-card', agent: '[data-vra-ligne]' }[section]);
+      if (section === 'agent') { const rep = await o.pg.evaluate(() => window.__rep); dit(rep.length === 1, `E6 [Retours] « Répondre… » arrive une fois la liste lue et ne bouge plus (${rep.join(' → ')})`, rep); m.attente = [tenu]; }
       if (section !== 'ventes') dit(m && y != null && Math.abs(y - m.attente[0]) <= (section === 'offres' ? 28 : 2), `E6 [${NOM[section]}] la 1re rangée arrive à la place tenue (${m && m.attente[0]} → ${y})`, [m && m.attente[0], y]);
       await o.ctx.close(); }
   } } catch (e) { dit(false, 'le banc s’est déroulé', String((e && e.stack) || e)); }

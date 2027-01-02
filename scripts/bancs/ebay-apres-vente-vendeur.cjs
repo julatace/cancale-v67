@@ -135,6 +135,14 @@ const aller = async (pg, q, sel) => { await pg.goto(`http://localhost:${PORT}/?$
       await sain(pg, `E ${T}`, errs); await capture(pg, `colis-${W}`);
       await pg.waitForTimeout(2500); await sansFeuille(pg);
       if (SHOTS) { await pg.locator('[data-vn-liste="annulation"]').scrollIntoViewIfNeeded().catch(() => {}); await pg.screenshot({ path: path.join(SHOTS, `annulation-${W}.png`) }); }
+      // (2 janv. 2027) LES BORDS : chaque bloc sous la liste (annulation, impayés) a les bords de la liste au-dessus (ordinateur : le tableau ;
+      // téléphone : 16 px de chaque côté), les titres ont UN seul retrait, et le bouton garde 16 px du bord de sa carte.
+      const bords = await pg.evaluate((tel) => { const vis = (e) => e && e.getClientRects().length > 0, q = (s, d = document) => [...d.querySelectorAll(s)].find(vis) || null, bo = (e) => { const r = e.getBoundingClientRect(); return [Math.round(r.left), Math.round(r.right)]; };
+        const gauche = (e) => { const w = document.createTreeWalker(e, NodeFilter.SHOW_TEXT); let n; while ((n = w.nextNode())) if (n.data.trim()) { const r = document.createRange(); r.selectNodeContents(n); return Math.round(r.getBoundingClientRect().left); } return null; };
+        const tab = tel ? null : q('.vrm-main .n-tt-cadre, .vrm-main table'), an = q('[data-vn-liste="annulation"]'), im = q('[data-eif-impayes]'), imC = im && q('.n-groupe-carte', im), rep = q('[data-ebay-annul-repondre]'), ann = im && q('button', im);
+        return { ref: tab ? bo(tab) : [16, innerWidth - 16], an: an && bo(an), im: imC && bo(imC), tAn: an && gauche(an.parentElement.querySelector('.n-v4-lab')), tIm: im && gauche(im), mRep: an && rep ? bo(an)[1] - bo(rep)[1] : null, mAnn: imC && ann ? bo(imC)[1] - bo(ann)[1] : null }; }, tel);
+      const pr = (a, b) => !!a && !!b && Math.abs(a[0] - b[0]) <= 1 && Math.abs(a[1] - b[1]) <= 1;
+      dit(pr(bords.an, bords.ref) && pr(bords.im, bords.ref) && bords.tAn != null && Math.abs(bords.tAn - bords.tIm) <= 1 && bords.mRep >= 15 && Math.abs(bords.mRep - bords.mAnn) <= 1, `N ${T} : les blocs sous la liste ont SES bords, un seul retrait de titre, le bouton loin du bord`, JSON.stringify(bords));
       const rep = pg.locator('[data-ebay-annul-repondre]').filter({ visible: true }).first(), hr = Math.round((await rep.boundingBox({ timeout: 5000 })).height); dit(!tel || hr >= 44, `N ${T} : « Répondre » fait 44 px au doigt`, String(hr));
       await rep.click(); await pg.locator('[data-ebay-retours]').filter({ visible: true }).first().waitFor({ timeout: 20000 }).catch(() => {}); dit(await pg.locator('[data-ebay-retours]').filter({ visible: true }).count() > 0, `N ${T} : « Répondre » ouvre l'endroit où répondre à eBay`);
       await aller(pg, 'tab=journee', '[data-vn-coeur], [data-tuile="envoyer"], .vrm-main'); await pg.waitForTimeout(2500);

@@ -52,8 +52,10 @@
 .vco-une { display: flex; align-items: center; gap: 7px; min-width: 0; width: 100%; white-space: nowrap; }
 .vco-une > * { flex: none; }
 .vco-une > .vco-une-texte { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+/* (2 janv. 2027) L’état est un texte comme un autre : en boîte (`inline-flex`), un état trop long disparaissait EN ENTIER (« 29 oct. · … ») au lieu de se couper à la fin. */
+:root:root body .vco-une > .vco-une-texte :is(.n-vr-etat, .n-vr-mot) { display: inline !important; }
 .vco-une-tr { display: inline-flex; }
-.vco-une > .vco-une-compte { flex: 0 1000 auto; min-width: 26px; max-width: none; font: 400 13px/18px var(--n-police); color: var(--ro-t2, var(--n-encre-2)); }
+.vco-une > .vco-une-compte { flex: 0 1000000 auto; /* à 1000, l’état perdait une fraction de pixel : « Vend… » avec de la place à côté */ min-width: 26px; max-width: none; font: 400 13px/18px var(--n-police); color: var(--ro-t2, var(--n-encre-2)); }
 .vco-une-compte .n-tt-article-qui-nom { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
 /* (1er janv. 2027) Une période vide : la phrase, puis la période voisine qui a des ventes — de l'air entre les deux. */

@@ -27,3 +27,5 @@
 @media (hover: hover) { .vra .vra-corps:hover, .vra .vra-puce:hover { background: var(--ro-2, var(--n-carte-2)); } }
 @media (min-width: 900px) { .vra { margin: 12px 16px 24px; } .vra .vra-puce { min-height: 36px; } }
 @media (prefers-reduced-motion: reduce) { .vra-repli > svg { transition: none; } }
+/* (2 janv. 2027) Au téléphone rien n'est coupé : le nom de l'article et sa ligne (« eBay · livré selon eBay · pas relié à un N° ») passent à la ligne. */
+@media (max-width: 899px) { .vra-titre, .vra-meta > .vra-sous { white-space: normal; overflow: visible; overflow-wrap: anywhere; text-wrap: pretty; } .vra-meta { align-items: flex-start; } }

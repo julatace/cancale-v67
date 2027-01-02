@@ -1,0 +1,41 @@
+// ── Banc « retours-place-tenue » (2 janv. 2027) — eBay · Commandes · « Retours et litiges », téléphone et ordinateur ─────────────
+//   P1  des retours au-dessus ⇒ jamais « Aucune vente ici », « Aucun retour », ni « 0 vente » dessous
+//   P2  tout LU et à zéro ⇒ « Aucun retour ni litige. » une fois ; une lecture refusée ou en cours ⇒ jamais
+//   P3  une réclamation « objet non reçu » seule ⇒ jamais « Aucun retour ni litige »
+//   P4  la 1re rangée arrive à la place tenue (2 px) : une étape · plusieurs étapes (la rangée des filtres), à la 2e visite de cet appareil
+//   P5  les commandes lues AVANT les retours : l'attente tient jusqu'aux cartes, aucun trou
+// Données INVENTÉES. BANC_PORT=6852 node scripts/bancs/retours-place-tenue.cjs ; SHOTS=dossier.
+'use strict';
+const B = require('./_ebay-telephone-base.cjs'), path = require('path'), fs = require('fs');
+const SHOTS = process.env.SHOTS || path.join(require('os').tmpdir(), 'banc-retours-place'); fs.mkdirSync(SHOTS, { recursive: true });
+let ok = 0, ko = 0; const dit = (c, m, d) => { if (c) { ok++; console.log('  ✅ ' + m); } else { ko++; console.log('  ❌ ' + m + (d !== undefined ? ' — ' + JSON.stringify(d).slice(0, 500) : '')); } };
+const voir = (pg) => pg.evaluate(() => { const vu = (s) => [...document.querySelectorAll(s)].filter((e) => e.getClientRects().length), y = (e) => (e ? Math.round(e.getBoundingClientRect().top + scrollY) : null), R = document.querySelector('.vrm-main'), t = R ? R.innerText.replace(/\s+/g, ' ') : '';
+  return { rang: y(vu('[data-vra-ligne]')[0]), tenu: y(vu('[data-attente-rang]')[0]), cartes: vu('[data-vra-ligne]').length, puces: vu('[data-vra-puce]').length, tenuPuces: vu('[data-attente-filtres]').length, aucune: /Aucune vente (ici|pour)/.test(t) || /\b0 vente\b/.test(t), rien: (t.match(/Aucun retour ni litige\./g) || []).length }; });
+const fin = (pg) => pg.waitForFunction(() => { const v = (s) => [...document.querySelectorAll(s)].some((e) => e.getClientRects().length); return v('[data-ebay-detail-ouvrir="apres-vente"]') && !v('[data-toutes-attente]'); }, { timeout: 30000 }).then(() => pg.waitForTimeout(1800), () => {});
+const retours = B.LISTES.retours.map((r) => ({ ...r })), L = B.LISTES, reclamations = L.reclamations;
+(async () => { await new Promise((r) => B.srv.listen(B.PORT, r)); const nav = await B.naviguer();
+  try { for (const [W, H] of [[390, 844], [1512, 900]]) { const photo = (o, n) => o.pg.screenshot({ path: path.join(SHOTS, `${n}-${W}.png`) });
+    for (const plusieurs of [false, true]) { const nom = plusieurs ? 'plusieurs étapes' : 'une étape';
+      L.retours = retours.map((r, i) => ({ ...r, etat: plusieurs && i === 1 ? 'ITEM_SHIPPED' : r.etat }));
+      const o = await B.ouvrir(nav, { W, H, section: 'agent' }); await fin(o.pg); const a = await voir(o.pg); await photo(o, plusieurs ? 'plusieurs' : 'une');
+      dit(a.cartes === 2 && (plusieurs ? a.puces > 1 : a.puces === 0), `P0 [${W}, ${nom}] les deux retours sont là`, a);
+      dit(a.cartes === 2 && !a.aucune && !a.rien, `P1 [${W}, ${nom}] rien ne dit « aucun » sous deux retours`, a);
+      // Sans la dernière image connue de l'écran (src/copieEcran.js) : posée par-dessus, elle cachait l'attente que ce banc mesure.
+      await o.pg.addInitScript(() => { try { for (const k of Object.keys(localStorage)) if (k.startsWith('vrm_copie_index:')) localStorage.removeItem(k); indexedDB.deleteDatabase('vrm-copies-ecrans'); } catch (_) { /* rien */ } });
+      o.retenir(); await o.pg.reload({ waitUntil: 'domcontentloaded' }); // une liste cachée porte aussi ces rangées : n'importe laquelle, VUE (et vite : l'app abandonne une lecture tenue trop longtemps)
+      await o.pg.waitForFunction(() => [...document.querySelectorAll('[data-attente-rang], [data-toutes-attente], .ebt-sq, .n-os')].some((e) => e.getClientRects().length), { timeout: 20000 }).catch(() => {}); await o.pg.waitForTimeout(2500); const b = await voir(o.pg); await photo(o, 'attente-' + (plusieurs ? 'plusieurs' : 'une'));
+      dit(b.cartes === 0 && !(await o.pg.$('[data-copie-ecran]')), `P0 [${W}, ${nom}] c’est bien l’attente qui est à l’écran`, b);
+      dit(!b.rien && !b.aucune, `P2 [${W}, ${nom}] pendant la lecture, rien ne dit « aucun »`, b);
+      await o.pg.evaluate(() => { window.__trou = 0; window.__y = []; const v = (s) => [...document.querySelectorAll(s)].filter((e) => e.getClientRects().length)[0]; const f = () => { const r = v('[data-vra-ligne]'), q = v('[data-attente-rang]'); if (!r && !q) window.__trou++; const y = r ? Math.round(r.getBoundingClientRect().top + scrollY) : null; if (y != null && window.__y[window.__y.length - 1] !== y) window.__y.push(y); requestAnimationFrame(f); }; f(); });
+      o.lacher(); await fin(o.pg); const c = await voir(o.pg), s = await o.pg.evaluate(() => ({ trou: window.__trou, y: window.__y }));
+      dit(b.tenu != null && s.y.length > 0 && s.y.every((y) => Math.abs(y - b.tenu) <= 2), `P4 [${W}, ${nom}] la 1re rangée arrive à la place tenue (${b.tenu} → ${s.y.join(' → ')})`, [b, c]);
+      dit(s.trou === 0, `P5 [${W}, ${nom}] l’attente tient jusqu’aux cartes (${s.trou} image sans rien)`, s);
+      dit(!o.erreurs.length, `Z [${W}, ${nom}] aucune erreur de page`, o.erreurs); await o.ctx.close(); }
+    L.retours = []; L.reclamations = [];
+    { const o = await B.ouvrir(nav, { W, H, section: 'agent' }); await fin(o.pg); const a = await voir(o.pg); await photo(o, 'rien'); dit(a.rien === 1 && !a.aucune, `P2 [${W}] tout lu, rien : « Aucun retour ni litige. » une fois`, a); await o.ctx.close(); }
+    L.reclamations = reclamations;
+    { const o = await B.ouvrir(nav, { W, H, section: 'agent' }); await fin(o.pg); const a = await voir(o.pg); await photo(o, 'reclamation'); dit(a.rien === 0 && !a.aucune, `P3 [${W}] une réclamation seule : jamais « aucun »`, a); await o.ctx.close(); }
+    L.retours = retours;
+    { const o = await B.ouvrir(nav, { W, H, section: 'agent', etat: 'panne' }); await fin(o.pg); const a = await voir(o.pg); await photo(o, 'panne'); dit(a.rien === 0 && !a.aucune, `P2 [${W}] eBay refuse : jamais « aucun »`, a); await o.ctx.close(); }
+  } } catch (e) { dit(false, 'le banc s’est déroulé', String((e && e.stack) || e)); }
+  await nav.close(); B.srv.close(); console.log(`\nretours-place-tenue : ${ok} ✅ · ${ko} ❌ (captures : ${SHOTS})`); process.exit(ko ? 1 : 0); })();

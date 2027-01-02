@@ -236,11 +236,12 @@ const toucher = async (pg, tel, sel) => { const l = pg.locator(sel).first(); if 
   await pg.waitForFunction(() => !document.querySelector('nav[data-n-onglets][data-en-cours]'), null, { timeout: 4000 }).catch(() => {}); return true; };
 // « Terminées » de Ventes (le segmenté natif) : un toucher pendant le calcul de l'écran peut se perdre — attendu, un 2ᵉ au plus (§6.5).
 const terminees = async (pg, tel) => {
-  const vu = () => pg.waitForFunction(() => [...document.querySelectorAll('[data-vn-onglet="toutes"]')].some((x) => x.getClientRects().length), null, { timeout: 3000 }).then(() => true).catch(() => false);
+  const vu = () => pg.waitForFunction(() => [...document.querySelectorAll('[data-vn-onglet="toutes"]')].some((x) => x.getClientRects().length || [...x.children].some((c) => c.getClientRects().length)), null, { timeout: 3000 }).then(() => true).catch(() => false);
   // (27 nov.) Sous charge (quatre bancs à la fois), deux touchers tombaient tous deux pendant le calcul de l'écran (capture :
   // « À envoyer » resté choisi, aucune rangée) : on attend d'abord que le segmenté soit VU, puis jusqu'à quatre touchers,
   // chacun jugé sur l'onglet montré — jamais un délai qui décide à la place de l'écran.
   await pg.waitForFunction(() => [...document.querySelectorAll('[data-colis-onglet-choix="toutes"]')].some((x) => x.getClientRects().length), null, { timeout: 15000 }).catch(() => {});
+  // (2 janv. 2027) Au téléphone l'enveloppe des cases est en `display: contents` (refonte-tel.css) : elle n'a pas de boîte, ses cases en ont une.
   for (let k = 0; k < 4; k++) { await toucher(pg, tel, '[data-colis-onglet-choix="toutes"]:visible'); if (await vu()) return true; }
   return false;
 };
@@ -368,6 +369,8 @@ const lignesToutes = (pg) => pg.evaluate(() => [...document.querySelectorAll('[d
         const memes = rows.filter((r) => r.texte.includes(MEME_TITRE.replace(/ taille \d+$/, '')));
         const parSite = rows.reduce((m, r) => { m[r.site] = (m[r.site] || 0) + 1; return m; }, {});
         const ids = rows.map((r) => r.site + ':' + r.id);
+        // (2 janv. 2027) L'état d'une vente se LIT : une boîte trop longue disparaissait en entier (« 29 oct. · … »).
+        if (tel) { const caches = await pg.evaluate(() => [...document.querySelectorAll('.vco-une-texte .n-vr-etat')].filter((e) => { const t = e.closest('.vco-une-texte').getBoundingClientRect(), r = document.createRange(); r.selectNodeContents(e); const q = r.getClientRects()[0]; return !q || getComputedStyle(e).display !== 'inline' || t.right - q.left < 24 || q.right - t.right > 0.02 && (() => { const c = e.closest('.vco-une').querySelector('.vco-une-compte'); return !!c && c.getBoundingClientRect().width > 27; })(); }).map((e) => e.textContent)); dit(caches.length === 0, W + 'l’état de chaque vente se lit sur sa rangée', JSON.stringify(caches)); }
         dit(ok && memes.length === 2 && memes.some((r) => r.site === 'vinted' && r.id === '7001') && memes.some((r) => r.site === 'leboncoin' && r.id === 'lbc-tx-1'), W + 'deux paires au même titre sur deux sites = DEUX lignes, chacune sous son site', JSON.stringify(memes.map((r) => r.site + ':' + r.id)));
         dit(parSite.vinted === 3 && parSite.leboncoin === 2 && parSite.ebay === 1 && (rouvert ? parSite.vestiaire === 1 : !parSite.vestiaire), W + (rouvert ? 'chaque vente lue est une ligne (3 Vinted, 2 Leboncoin — l’achat n’en est pas une —, 1 eBay, 1 Vestiaire)' : 'chaque vente lue est une ligne (3 Vinted, 2 Leboncoin, 1 eBay) ; Vestiaire caché'), JSON.stringify(parSite));
         dit(new Set(ids).size === ids.length, W + 'aucune ligne en double', ids.join(' '));
@@ -480,8 +483,8 @@ const lignesToutes = (pg) => pg.evaluate(() => [...document.querySelectorAll('[d
         // à l'ordinateur, sous En cours, « En route » (`envoyes`). « À retirer » n'y est jamais (il vit dans Achats).
         const ch = f.choix.split('|');
         // (27 déc., docs/passation/2026-12-27-rigueur-5807.md) UNE CASE PAR ÉTAT PROUVÉ, les mêmes que l'extension : « Litiges » a la sienne, à part des retours.
-        const attendues = ['envoyer', 'terminees', 'litiges', 'annulees', 'retours', 'toutes'];
-        dit(f.ecran === 'ventes' && attendues.every((c) => ch.includes(c)) && !ch.includes('retirer') && ch.every((c) => [...attendues, 'envoyes'].includes(c)), 'K. (lot DJ3) ?tab=cat_bord ⇒ Ventes : En cours · Terminées · Litiges · Annulées · Retours, puis Toutes (10 puis 27 déc. ; « À retirer » vit dans Achats)', JSON.stringify(f));
+        const attendues = ['envoyer', 'terminees', 'annulees', 'retours', 'toutes'];   // (1er janv. 2027, Julien : « retour et litige, c'est la même chose ») UNE case « Retours et litiges » (`retours`) ; `litiges` à part n'existe plus.
+        dit(f.ecran === 'ventes' && attendues.every((c) => ch.includes(c)) && !ch.includes('retirer') && ch.every((c) => [...attendues, 'envoyes'].includes(c)), 'K. (lot DJ3) ?tab=cat_bord ⇒ Ventes : En cours · Terminées · Annulées · Retours et litiges, puis Toutes (10 déc., puis 1er janv. ; « À retirer » vit dans Achats)', JSON.stringify(f));
         await pg.evaluate(() => window.dispatchEvent(new CustomEvent('vrm:aller', { detail: '?tab=retraits' })));
         await pg.locator('[data-colis-section="achats"]').first().waitFor({ timeout: 30000 }); await pg.waitForTimeout(1500);
         await capture(pg, `retraits-${tel ? 'tel' : 'ordi'}`);

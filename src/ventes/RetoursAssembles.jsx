@@ -15,6 +15,7 @@ import { useNouveautes, MarqueNouveau } from '../vu/Nouveaute.jsx';
 import { genreLitige } from '../vu/nouveaute.js';
 import { itemsNouveaute } from '../litiges/litigesSite.js';
 import { assembler, pointsDuTrajet } from './etapesRetours.js';
+import { usePublierCartesRetours, retenirFiltres } from './cartesRetours.js';
 import './retours-assembles.css';
 
 const ICONE = { regler: 'alert', arrive: 'box', chemin: 'truck', attente: 'clock', fini: 'check' };
@@ -57,6 +58,11 @@ export default function RetoursAssembles({ rangs = [], litiges = [], passSu = ''
   const vus = tous;
   usePublierMontrees(vus.flatMap((x) => [x.f && x.f.identite.sorte === 'transaction' ? x.f.identite.valeur : '', x.r && !ordinateur ? x.r.montre || x.r.tx : '']));
   const manque = litiges.filter(([, r]) => r && r.etat !== 'lu' && r.etat !== 'encours');
+  // (2 janv. 2027) Ce que la liste dessous doit savoir (src/ventes/cartesRetours.js) ; la place des filtres, pour la prochaine attente.
+  const etatC = litiges.some(([, r]) => !r || r.etat === 'encours') ? 'encours' : passSu || manque.length ? 'passu' : 'lu';
+  const siteC = litiges.length === 1 ? litiges[0][0] : 'tous', filtresC = pleins.length > 1;
+  usePublierCartesRetours(tous.length, etatC);
+  React.useEffect(() => { if (etatC === 'lu') retenirFiltres(siteC, filtresC); }, [etatC, siteC, filtresC]);
   const ouverte = choisie ? tous.find((x) => x.cle === choisie) || null : null, fermer = () => setChoisie('');
   if (!tous.length && !passSu && !manque.length) return null;
   return (

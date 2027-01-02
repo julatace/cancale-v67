@@ -396,6 +396,8 @@ import { AnnoncesCacheesCtx } from './annoncesCachees.js';   // (23 nov., latenc
 // l'écran, gardée par compte VRM dans IndexedDB, montrée INERTE et datée à la place du squelette (src/CopieEcran.jsx).
 import { copieDAutreCase } from './achats/caseAchats.js';
 import { ongletVentesDepart, ongletVentesSur, ecrireCaseVentes, caseDOnglet } from './ventes/caseVentes.js';   // (10 déc. après-midi) la case de Ventes : SON dernier choix
+import { useRetoursSuivis } from './ventes/retoursSuivisSites.js';
+import { useNombresListeVentes } from './ventes/nombresListeVentes.js';   // (2 janv. 2027) « Répondre à un retour » attend la liste du dessus
 import { parMorceaux } from './calculMorceaux.js';
 import { contexteCopie, ctxAPrendre } from './cleCopie.js';   // (31 déc.) la clé d'une copie d'écran : site, onglet, comptes, filtres, offre
 import { capturerCopie, capturerParPas, ecrireCopie, perimerCopie, copieEnMemoire, copiesEnMemoire, copieMontrable, prechargerCopies, effacerCopiesEcrans, ECRANS_COPIE, chargerFeuillesCopie, feuillesPosees, copieAnnoncee } from './copieEcran.js';
@@ -13813,7 +13815,9 @@ function sessExtAttendSonGeste() { return !!(__sessExtErreur && SESS_EXT_GESTES[
 function texteGesteSessExt() { return sessExtAttendSonGeste() ? tr(SESS_EXT_GESTES[__sessExtErreur.erreur]) : ''; }
 function voieConnexionExt() {
   const ancienne = extSait('liaison') !== 'ok';
-  if (ancienne && !connexionParLaPage()) return 'retard';
+  // (2 janv. 2027) Depuis le 29 déc. (`SESSION_PAR_LA_PAGE = false`, plus bas) VRM n'envoie plus RIEN à une extension d'avant la
+  // 5.171 : « je la connecte d'ici, sans rien à taper » serait une promesse jamais tenue. La mise à jour, ou son mot de passe.
+  if (ancienne && (!SESSION_PAR_LA_PAGE || !connexionParLaPage())) return 'retard';
   if (sessExtAttendSonGeste()) return 'compte';
   if (__sessExtErreur) return 'serveur';
   return ancienne ? 'page' : 'app';
@@ -26246,7 +26250,13 @@ const EBAY_APRES_VENTE = { ouvrir: false };
 function CommandesEbayDetail({ children, apresVente = false }) {
   const [ouvert, setOuvert] = useState(() => apresVente && EBAY_APRES_VENTE.ouvrir);
   useEffect(() => { if (apresVente) EBAY_APRES_VENTE.ouvrir = false; }, [apresVente]);
-  return <div className="ro-ebay-detail" data-ebay-detail={ouvert ? '1' : '0'}>
+  // (2 janv. 2027) Sous « Retours et litiges », ce bloc attend la liste du dessus (retours lus ou refusés, ventes lues) : il était posé tout de
+  // suite puis remontait de 63 px. Il lit déjà, caché. Une fois là, il reste (une relecture ne le retire pas) ; 20 s au plus : jamais introuvable.
+  const suivisR = useRetoursSuivis(), ventesR = useNombresListeVentes();
+  const [pose, setPose] = useState(!apresVente);
+  const pretR = !!suivisR && !suivisR.enCours && ventesR.toutes != null;
+  useEffect(() => { if (pose) return undefined; if (pretR) { setPose(true); return undefined; } const t = setTimeout(() => setPose(true), 20000); return () => clearTimeout(t); }, [pose, pretR]);
+  return <div className="ro-ebay-detail" style={pose ? undefined : { display: 'none' }} data-ebay-detail-attend={pose ? undefined : '1'} data-ebay-detail={ouvert ? '1' : '0'}>
     <button type="button" className="ro-ebay-detail-ligne" aria-expanded={ouvert} onClick={() => setOuvert((v) => !v)} data-ebay-detail-ouvrir={apresVente ? 'apres-vente' : ''}><span>{tr(apresVente ? 'ebv19.repondre' : 'verre2.eb.outils')}</span><Icon name="chevron" size={14}/></button>
     {ouvert ? <div className="ro-ebay-detail-corps">{children()}</div> : null}
   </div>;
