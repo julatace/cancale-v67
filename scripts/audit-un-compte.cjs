@@ -236,7 +236,7 @@ const aConfirmer = (k, r) => { if (k !== 'gestionLire' || !r || typeof r !== 'ob
   let x = 'absent';
   try {
     const i = VP.indexOf('  function etatDe('), j = VP.indexOf('\n  }\n', i) + 4;
-    x = new Function('action', `const U = { serieVoix: () => null }, T = (k) => k, hm = String;\n${VP.slice(i, j)}\nreturn etatDe(null, { plateforme: 'vinted', site: { id: '${B}' } });`)(store().vrmActionEnCours);
+    x = new Function('action', `const U = { serieVoix: () => null }, T = (k) => k, hm = String, voix = () => null, serieDe = () => null /* 2 janv. : la série vient du coffre, son compte vérifié (banc ext-tableau-bord B4) */;\n${VP.slice(i, j)}\nreturn etatDe(null, { plateforme: 'vinted', site: { id: '${B}' } });`)(store().vrmActionEnCours);
   } catch (e) { x = String(e && e.message); }
   dit(x === null, 'P1 la pastille ne dit pas le geste en cours d’un AUTRE compte (A baisse ses prix)', x);
   // (2 janv. 2027 — « 109 000 € » dans les Statistiques du panneau) trois comptes publiés ensemble : le fond n'en donne qu'UN, au centime.
