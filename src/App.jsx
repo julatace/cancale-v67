@@ -33434,6 +33434,9 @@ function AppCoeur() {
   useEffect(()=>{ suivreSiteEnCours(groupeBarre(tab,BAR_GROUPE)); },[tab]);
   // (12 déc., une-verite) Un écran de site demandé exprès (`plat_vestiaire` mène à Annonces) ouvre l'écran de CE site, pas l'écran commun.
   useEffect(()=>{ if(tab==='annonces' && vueSite && vueSite.site && annoncesAncien!==vueSite.site){ setAnnoncesAncien(vueSite.site); setPlatSub(vueSite.site); } },[tab,vueSite]);   // eslint-disable-line react-hooks/exhaustive-deps
+  // ⚠️ (2 janv. 2027, photo de Julien) L'écran propre d'un site ne survit pas au passage à un AUTRE site : eBay › Annonces puis Vinted › Annonces
+  // (même onglet `annonces`) gardait 'ebay' et montrait l'ancien écran Vinted. Banc `annonces-vrai-ecran`.
+  useEffect(()=>{ if(tab==='annonces' && annoncesAncien && !(vueSite && vueSite.site) && siteDeTache('annonces',platSub)!==annoncesAncien) setAnnoncesAncien(null); },[tab,platSub,vueSite,annoncesAncien]);
   // (29 nov., finitions-29 — bug mesuré) « Préparer sur eBay » (Publier ailleurs, fiche d'une annonce) pose sa demande
   // (`DEMANDE_EBAY_PAIRE`, de même Leboncoin et Vestiaire) puis mène à `ebay_annonces` ⇒ Annonces filtré sur le site. Depuis
   // l'écran Annonces natif (19 nov.), seul l'écran du SITE (`annoncesAncien`) monte le formulaire qui lit cette demande : la
