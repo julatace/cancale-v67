@@ -82949,7 +82949,7 @@ ${[...new Set(reste)].join("\n")}`;
     [/\b(maillots?|jerseys?)\b/, /vetements de sport[^>]* > maillots$/, 14],
     [/\b(t-?\s?shirts?|tee-?\s?shirts?|tees?)\b/, /> t-shirts$|> autres t-shirts$|> t-shirts imprimes$/, 10],
     [/\bpolos?\b/, /> polos$|> polos?\b/, 11],
-    [/\b(chemises?|(?<![t-])(?<!tee )(?<!sweat)shirts? (oxford|flanelle))\b/, /> chemises$|> autres chemises$|> chemises unies$/, 9],
+    [/\bchemises?\b|^(?!.*\b(?:t|tee)[- ]?shirts? (?:oxford|flanelle)).*\bshirts? (?:oxford|flanelle)\b/, /> chemises$|> autres chemises$|> chemises unies$/, 9],
     [/\b(doudounes?|puffers?|nuptse|down jackets?)\b/, /> doudounes$/, 13],
     [/\b(parkas?)\b/, /> parkas$/, 13],
     [/\b(trenchs?|trench-?coats?)\b/, /> trenchs$/, 13],

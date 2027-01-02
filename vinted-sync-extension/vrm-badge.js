@@ -11701,7 +11701,8 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
   //  Tout « Oui, allumer » du panneau (les quatre formes de confirmation) passe ici d'abord : déjà accepté (au paiement ou une autre
   //  fois) ⇒ rien ne se voit ; sinon une feuille, SA case non cochée, et la preuve rangée par le serveur AVANT que l'automatisme
   //  s'allume (la confirmation attend dessous). « Annuler » ⇒ rien n'est allumé. Une fois par compte VRM et par version du texte. </risques-panneau>
-  const RI_OUI17 = '[data-ra-oui], [data-bm-oui], [data-of9-oui], [data-ir9-oui]';
+  // (2 janv. 2027) L'envoi automatique aux favoris s'allume d'UN toucher (plus de « Oui, allumer ») : SON interrupteur, éteint, passe ici aussi.
+  const RI_OUI17 = '[data-ra-oui], [data-bm-oui], [data-of9-oui], [data-ir9-oui], [data-ag-switch="off"], [data-rf-auto][aria-pressed="false"]';
   let ri17 = null, riOk17 = false, riLu17 = false;   // { coche, vol, ko }
   // Accepté ⇒ la confirmation, restée ouverte dessous, se touche (jamais un clic rejoué par le code : audit-confiance-publique G5).
   const riSuite17 = () => { riOk17 = true; ri17 = null; poserRisques17(); const b = ombre.querySelector(RI_OUI17); if (b) b.focus({ preventScroll: true }); };
