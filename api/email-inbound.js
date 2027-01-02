@@ -41,7 +41,7 @@ import { avecAvertissement } from './_lib/vinted-flux.js';   // (22 déc.) « �
 import { estSuppressionLbc, lireSuppressionLbc, texteSuppressionLbc, jourParis, CAT_LBC_SUPPRESSION, FAMILLE_LBC_SUPPRESSION } from './_lib/lbc-suppression.js';
 // (5 nov.) Les textes des notifications : fabriqués là où l'aperçu de Paramètres → Notifications les lit.
 import { texteVendu, texteArgentRecu, texteVenduVestiaire, texteBordereau, texteOffre, texteMessage, texteAnnulation, texteLitige, texteRetourAchat, texteRetourDepose, texteRetourLivre, texteRembourse, texteVenduSite } from './_lib/notif-apercus.js';
-import { retourDuSuivi, etapeRetourDuSuivi, ID_RETOURS_DEPOSES_CHAMP } from './_lib/retour-suivi.js';   // (15 nov., lot retours-suivi)
+import { retourDuSuivi, etapeRetourDuSuivi, ID_RETOURS_DEPOSES_CHAMP, LIGNE_DEPOSES_EXT, CLE_DEPOSES_LU, deposesVus, depotDit } from './_lib/retour-suivi.js';   // (15 nov., lot retours-suivi)
 // (9 nov., transporteurs inconnus) Le transporteur NOMMÉ dans le PDF du bordereau (sans IA, api/_lib/transporteur-pdf.js).
 import { transporteurDuPdf, champsPdf } from './_lib/transporteur-pdf.js';
 import { estEtiquetteEbay, lireEtiquetteEbay, idEtiquetteEbay, estEmailEbayAApprendre, formeEmailEbay, fusionFormesEbay, ID_FORMES_EMAIL_EBAY, indexSuivisEbay } from './_lib/ebay-livraison.js';
@@ -3908,8 +3908,8 @@ export async function traiterEmail(req, res) {
       if (retourLie && !ecritureRatee()) try {
         const et = etapeRetourDuSuivi(track.status);
         if (et === 'depose') {
-          const dep = await lireLignes(`id=eq.main&select=d:data->${ID_RETOURS_DEPOSES_CHAMP}`);
-          const lui = Array.isArray(dep) && dep[0] && dep[0].d && typeof dep[0].d === 'object' && dep[0].d['r:' + retourLie.tx];
+          const [dep, ext] = await Promise.all([lireLignes(`id=eq.main&select=d:data->${ID_RETOURS_DEPOSES_CHAMP},lu:data->${CLE_DEPOSES_LU}`), lireLignes(`id=eq.${LIGNE_DEPOSES_EXT}&select=l:data->l`)]);
+          const lui = Array.isArray(dep) && depotDit(deposesVus(dep[0] && dep[0].d, dep[0] && dep[0].lu, Array.isArray(ext) && ext[0] && ext[0].l).deposes, { tx: retourLie.tx });
           if (Array.isArray(dep) && !lui) await pushOnce({ ...texteRetourDepose({ article: retourLie.article, transporteur: nomTransporteur(carrier) }), tag: `retour-depose-${retourLie.tx}`, url: DESTINATIONS.retour({ tx: retourLie.tx }) }, 'colis');
         } else if (et === 'livre') {
           await pushOnce({ ...texteRetourLivre({ article: retourLie.article }), tag: `retour-livre-${retourLie.tx}`, url: DESTINATIONS.retour({ tx: retourLie.tx }) }, 'colis');

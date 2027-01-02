@@ -125,6 +125,7 @@ import { ecouterSauvegarde } from '../ecouteCles.js';
 import { etatAnnonceVinted, raisonPasSelectionnable, actionsPossibles, raisonCommune, ACTIONS_TUILES, ETATS_ANNONCE, liensRepubMain, fusionLiensRecrees, candidatsNouvelle, etatSuiviMain, minisSelection, ecritureMini } from '../annoncesActions.js';
 import { phraseJournee as phraseATrancher, photosJournee as photosATrancher, typesJournee as typesATrancher, sansSourcesDites as sansSourcesDitesTrancher, sourcesDitesPar as sourcesDitesParTrancher, attendSesCartes as attendSesCartesTrancher, JOB_SOURCE as JOB_SOURCE_TRANCHER } from '../aTrancher.js';
 import ATrancher from '../ATrancher.jsx';
+import { LIGNE_DEPOSES_EXT, CLE_DEPOSES_LU, deposesVus, clesDepot, etapeRetourDuFil } from '../../api/_lib/retour-suivi.js';
 import { retoursAchat, avecRemboursementsProuves, remboursementsParTx, bordereauDuGarde, classerRetoursAchat } from '../retoursAchat.js';
 import { CLE_SOLDES, soldesARemettre } from '../soldes.js';
 import { prixAchatSaisi, ecriturePrixSaisi, effacerPrixSaisi, prixADemander, suggestionNumerotage, MONTANT_ILLISIBLE } from '../prixAuNumerotage.js';
@@ -14841,10 +14842,33 @@ function Comptabilite({ besoins = null, filtreNatif = null, accounts, only, gara
     const k = cle ? String(cle) : ''; if (!k) return;
     setRetoursRegles((prev) => { const u = { ...(prev || {}), [k]: new Date().toISOString() }; save('vrm_retours_regles', u); return u; });
   };
-  const basculerRetourDepose = (cle) => {
+  // (2 janv. 2027) « C'est déjà parti » : rangé sous TOUS les noms de ce retour (n°, conversation, avis), retiré de tous à l'annulation.
+  const basculerRetourDepose = (cle, carte = null) => {
     const k = cle ? String(cle) : ''; if (!k) return;
-    setRetoursDeposes((prev) => { const u = { ...(prev || {}) }; if (u[k]) delete u[k]; else u[k] = new Date().toISOString(); save('vrm_retours_deposes', u); return u; });
+    const c = carte || [...(retoursAchatRes.cartes || []), ...(retoursAchatRes.anciennes || [])].find((x) => x && x.cle === k) || {};
+    const ks = [...new Set([k, ...clesDepot({ tx: c.tx, conv: c.conv, avisId: c.avis && c.avis.id })])];
+    setRetoursDeposes((prev) => { const u = { ...(prev || {}) }, pose = ks.some((x) => u[x]), le = new Date().toISOString(); for (const x of ks) { if (pose) delete u[x]; else u[x] = le; } save('vrm_retours_deposes', u); return u; });
   };
+  // Ce que le PANNEAU a posé (sa ligne, jamais `main`) entre ici : au montage et au retour au premier plan, une fois lu (`deposesVus`).
+  useEffect(() => {
+    let vivant = true;
+    const reprendre = async () => {
+      if (!isCloudReady() || document.visibilityState === 'hidden') return;
+      try {
+        const r = await fetch(`${SUPABASE_URL}/rest/v1/app_data?id=eq.${LIGNE_DEPOSES_EXT}&owner=eq.${encodeURIComponent((AUTH.user && AUTH.user.id) || '')}&select=l:data->l`, { headers: sbAuth(), cache: 'no-store' });
+        const x = r.ok ? await r.json() : null; if (!vivant || !Array.isArray(x) || !x[0] || !x[0].l) return;
+        const lu = Number(load(CLE_DEPOSES_LU, 0)) || 0, v = deposesVus(load('vrm_retours_deposes', {}), lu, x[0].l);
+        if (!(v.at > lu)) return;
+        if (v.change) { save('vrm_retours_deposes', v.deposes); setRetoursDeposes(v.deposes); }
+        save(CLE_DEPOSES_LU, v.at);
+      } catch (_) { /* pas lu : rien ne change, relu au prochain retour */ }
+    };
+    const off = onCloudReady(reprendre);
+    document.addEventListener('visibilitychange', reprendre);
+    return () => { vivant = false; document.removeEventListener('visibilitychange', reprendre); if (typeof off === 'function') off(); };
+  }, []);   // eslint-disable-line react-hooks/exhaustive-deps
+  // Ce que Vinted dit dans SA conversation (« colis de retour expédié ») : lu une fois pour chaque retour qui attend encore son dépôt.
+  const [retoursFils, setRetoursFils] = useState(() => new Map());
   const litigesSuivis = useMemo(() => {
     const lu = (st, base) => st.items === null ? undefined : (st.error ? null : base);
     return litigesEnCours({
@@ -18834,7 +18858,7 @@ function Comptabilite({ besoins = null, filtreNatif = null, accounts, only, gara
     const ventesTx = Array.isArray(sales.items) ? new Set(sales.items.map((o) => String(o.transaction_id))) : null;
     const res = retoursAchat({ bords, demandes: retoursEmails.demandes === undefined ? [] : retoursEmails.demandes, achats: achatsLus, remb: retoursAchatLus.remb, transp: transp === undefined ? undefined : transpMap,
       track: retoursTrack === undefined ? [] : retoursTrack, trackEnCours: retoursTrack === undefined, departs: vcLoc0.departs instanceof Map ? vcLoc0.departs : null,
-      deposes: retoursDeposes, ventesTx, numeroDe: (tx) => (buyNumByTxn[tx] != null ? String(buyNumByTxn[tx]) : ''), montantDe: montantCommandeLu, luDe: luListeAchat });
+      deposes: retoursDeposes, fils: retoursFils, ventesTx, numeroDe: (tx) => (buyNumByTxn[tx] != null ? String(buyNumByTxn[tx]) : ''), montantDe: montantCommandeLu, luDe: luListeAchat });
     for (const c of [...res.cartes, ...res.anciennes]) {
       try { c.photo = c.achat ? orderPhoto(c.achat) || '' : ''; } catch (_) { c.photo = ''; }
       // Le compte : par l'achat (identité), sinon le compte que l'e-mail nomme.
@@ -18845,7 +18869,15 @@ function Comptabilite({ besoins = null, filtreNatif = null, accounts, only, gara
     }
     return res;
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [retoursAchatLus, retoursEmails, retoursDeposes, retoursTrack, vcLoc0.departsCle, sales.items, buys.items, buys.error, buysBase, transp, transpMap, buyNumByTxn, accounts]);
+  }, [retoursAchatLus, retoursEmails, retoursDeposes, retoursFils, retoursTrack, vcLoc0.departsCle, sales.items, buys.items, buys.error, buysBase, transp, transpMap, buyNumByTxn, accounts]);
+  useEffect(() => {
+    let vivant = true;
+    const l = (retoursAchatRes && retoursAchatRes.etat === 'lu' ? retoursAchatRes.cartes : []).filter((c) => c.etape === 'a-deposer' && c.conv && c.uid && !retoursFils.has(c.tx || c.cle)).slice(0, 6);
+    if (!l.length) return undefined;
+    Promise.all(l.map((c) => fetchHarvestConversation(c.uid, c.conv).then((x) => { const f = x && (x.conversation || x); return [c.tx || c.cle, f ? etapeRetourDuFil(f.messages) : null]; }).catch(() => [c.tx || c.cle, null])))
+      .then((r) => { if (vivant) setRetoursFils((m) => new Map([...m, ...r])); });
+    return () => { vivant = false; };
+  }, [retoursAchatRes]);   // eslint-disable-line react-hooks/exhaustive-deps
   const retoursClasses = useMemo(() => classerRetoursAchat(retoursAchatRes, { regles: retoursRegles }), [retoursAchatRes, retoursRegles]);
   // (21 déc., ext. `kopsretours`) Sur la FICHE de l'achat (par SON n°) : sa carte de retour (« Retour à faire avant le … ») et le
   // litige lu sur l'outil (src/kopsRetours.js) — la même carte que la liste des retours, jamais une seconde règle.
@@ -18910,7 +18942,7 @@ function Comptabilite({ besoins = null, filtreNatif = null, accounts, only, gara
   // (21 déc., `kopsretours`) Le bouton de la carte « Retour à faire » sur la fiche d'un achat : une RÉFÉRENCE stable (dans la clé
   // des lignes), jamais la fonction elle-même (elle lirait tout l'écran dans le calcul des lignes).
   const ouvrirRetourRef = useRef(null);
-  ouvrirRetourRef.current = imprimerRetourAchat;
+  ouvrirRetourRef.current = imprimerRetourAchat; ouvrirRetourRef.parti = basculerRetourDepose;
   // (10 nov., lot N) Les achats proposés à l'Atelier (Organisation), publiés par CET écran
   // (src/operations/atelier.js) : lus EN ENTIER seulement, sinon rien (la publication d'avant reste).
   // (24 nov., vitesse-ecran-montre) Publiée UNE fois par écran, par Achats (sa liste, pas ses outils de retrait) et par
