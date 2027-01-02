@@ -76,7 +76,7 @@ const H = 60;
 const ETATS = [
   ['repos', null, null, {}, { r: [/Rien en cours/, /^$/] }],
   ['repos-fini', null, null, etape('envoye', [], T0 - 60 * MIN), { r: [/Rien en cours/, /Dernier message : @membre_1 · /] }],
-  ['serie-cours', serie('cours', { [A]: fait(1, 9), [B]: { etape: 'cours', at: T0 - 20000, preuves: { coffre: T0 - 15000 } } }, { eta: ETA, prochain: T0 + 5 * MIN }), null, {}, { s: ['cours', /article 2 sur 6.*Prépare la nouvelle annonce.*N° 42 · Baskets.*fini vers \d\d:\d\d · Ensuite : N° 43 · Jean/i, 'Arrêter'] }],
+  ['serie-cours', serie('cours', { [A]: fait(1, 9), [B]: { etape: 'cours', at: T0 - 20000, preuves: { coffre: T0 - 15000 } } }, { eta: ETA, prochain: T0 + 5 * MIN }), null, {}, { s: ['cours', /article 2 sur 6.*Prépare la nouvelle annonce.*N° 42 · Baskets.*fini vers \d\d:\d\d/i, 'Arrêter'] }],
   ['serie-entre', serie('cours', { [A]: fait(1, 9), [B]: fait(2, 2) }, { i: 2, prochain: T0 + 5 * MIN }), null, {}, { s: ['attend', /Republication · .*6.*Jean brut/, 'Arrêter'] }],
   ['serie-pause', serie('cours', { [A]: fait(1, 9), [B]: { etape: 'attente', at: T0 - MIN, du: T0 + 12 * MIN, cause: 'pause' } }, { pauseJusqua: T0 + 12 * MIN, prochain: T0 + 12 * MIN }), null, {}, { s: ['pause', /Baskets.*Reprend/, 'Arrêter'] }],
   ['serie-arretee', serie('arretee', { [A]: fait(1, 9), [B]: arr() }, { arret: { id: B, code: 'vinted-pause' }, finLe: T0 - MIN }), null, {}, { s: ['arret', /demande de ralentir.*Baskets.*(intacte|attendent)/, 'Reprendre|Fermer'] }],
@@ -125,6 +125,7 @@ const SEUL = process.env.SEUL ? new RegExp(process.env.SEUL) : null;
         for (const E of ETATS) { const [nom, , , , att] = E; await poser(pg, E); const r = await lire(pg), X = `${T} · ${p} · ${nom}`, n = (att.s ? 1 : 0) + (att.f ? 1 : 0) || 1;
           const ls = r.l.find((l) => l.s === 'repub'), lf = r.l.find((l) => l.s === 'favoris'), lr = r.l.find((l) => l.s === 'rien'), va = (l, a) => l && new RegExp(`^(${a[0]})$`).test(l.k) && a[1].test(l.t) && l.g === a[2];
           dit(r.la && r.page === p && r.l.length === n && (!att.s || va(ls, att.s)) && (!att.f || va(lf, att.f)) && (!att.r || (lr && att.r[0].test(lr.fait) && att.r[1].test(lr.quoi) && !lr.g)), `${X} · B1 « ${r.l.map((l) => l.t).join(' // ')} »`, JSON.stringify(r.l));
+          if (nom === 'serie-cours' && !o.mobile) dit(/Ensuite : N° 43 · Jean/.test(ls && ls.t), `${X} · B1 ce qui vient ensuite (à 390, l’heure de fin passe devant)`, ls && ls.t);
           const q = (s) => r.pl.find((x) => x.s === s);
           dit(r.la && (!att.s || ['serie-finie', 'serie-entre'].includes(nom) /* entre deux articles la pastille dit « Republie 2/6 · Prochaine » : la série vit */ || (q('repub') && (q('repub').k === 'cours') === (ls && ls.k === 'cours'))) && (!att.f || (q('favoris') && lf && q('favoris').k === lf.k)), `${X} · B2 la pastille et le tableau disent le même état`, JSON.stringify([r.pl, r.l.map((l) => l.k)]));
           dit(r.la && !r.dans && r.b.l >= 0 && r.b.r <= r.vw + 1 && r.l.every((l) => !l.petits.length && !l.sort), `${X} · B3 dans l’écran, 44 px, une seule fois`, JSON.stringify(r));

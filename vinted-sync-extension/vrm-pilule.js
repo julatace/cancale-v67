@@ -610,6 +610,7 @@
     + '.pl-carte:empty{display:none}.pl-carte>section{margin:0;border:0!important;box-shadow:none!important;background:transparent!important;padding-left:2px;padding-right:2px}'
     + '.pl-avant{margin:8px 0 0;font:600 14px/20px -apple-system,Inter,system-ui,sans-serif;color:var(--n-encre-2,#A1A1AA);text-align:right}'
     + '@media (max-width:940px){.pl[data-pl-sorte=favoris] .pl-c{display:inline}}@media (max-width:560px){.pl[data-pl=attend] .pl-ph{display:none}.pl-b{max-width:44vw;padding-right:10px}.pl-eta-c,.pl-b .pl-pq,.pl-rep{display:none}}@media (max-width:760px){.pl-pop{position:fixed;left:8px;right:8px;top:64px;width:auto}}'
+    + '.pl:has(~.pl) .pl-b,.pl~.pl .pl-b{max-width:min(240px,40vw)}@media (max-width:560px){.pl:has(~.pl) .pl-b img,.pl~.pl .pl-b img{display:none}}'   // deux pastilles : la tête garde ses boutons sur une ligne
     + '@media (prefers-reduced-motion:reduce){.pl-o{animation:none;border-color:#5EC8CF}.pl-pop{animation:none}.pl-b,.pl-t{transition:none}}';
   globalThis.VRM_PILULE = Object.freeze({ html, tableau, brancher, serieDe, cleFermee, avant, trier, libelle, partants, haut, etaTexte, duree, ouvert: () => !!ouvert, basculer, favorisDe: (e, t, x) => { if (x) { action = x.action || null; direct = x.direct || null; etapeF = x.etape || null; } return favorisDe(e, t); } });
 })();
