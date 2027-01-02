@@ -68,7 +68,7 @@ async function ouvrir(nav, { W = 390, H = 844, etat = 'charge', section = 'agent
     return tenue(() => j(LUES[a]())); });
   await pg.goto(`http://localhost:${PORT}/?tab=plat_ebay&section=${section}`, { waitUntil: 'domcontentloaded' });
   await pg.waitForSelector('.vrm-main', { timeout: 40000 }).catch(() => {});
-  return { ctx, pg, erreurs, recus, lacher: () => { tenir = false; tenues.splice(0).forEach((f) => f()); } };
+  return { ctx, pg, erreurs, recus, retenir: () => { tenir = true; }, lacher: () => { tenir = false; tenues.splice(0).forEach((f) => f()); } };
 }
 const naviguer = () => chromium.launch({ executablePath: '/opt/pw-browsers/chromium', args: ['--use-angle=swiftshader', '--no-sandbox', '--no-proxy-server'] });
 module.exports = { ouvrir, naviguer, srv, PORT, LISTES };
