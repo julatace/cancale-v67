@@ -96,7 +96,7 @@ const lire = (pg) => pg.evaluate(() => {
               if (d.__vmr === 'ping') dire({ __vmr: 'ready', version: etat.version, id: etat.ext });
               else if (d.__vmr === 'etat' && d.reqId) dire({ __vmr: 'etat:result', reqId: d.reqId, resp: window.__etat });
               else if (d.reqId && typeof d.__vmr === 'string' && !/:result$/.test(d.__vmr)) { const m = (d.p && d.p.cmd && d.p) || (d.payload && d.payload.cmd && d.payload) || (d.cmd && d.cmd.cmd && d.cmd) || (d.msg && d.msg.cmd && d.msg) || d, k = m && typeof m.cmd === 'string' ? m.cmd : ''; if (k) window.__cmds.push(m); let resp = null;
-                if (k === 'taches') resp = { accepte: true, taches: taches[m.sansSerie ? 1 : 0] };
+                if (k === 'taches') resp = { accepte: true, taches: taches[m.sansSerie && etat.version !== '5.827.0' ? 1 : 0] };
                 if (k === 'serieReprendre') { resp = { accepte: m.confirme === true, code: '' }; window.__etat = { ...window.__etat, direct: { ...window.__etat.direct, serie: { ...window.__etat.direct.serie, k: 'entre', m: 'c.reprise', du: Date.now() + 40000 } } }; }
                 if (k === 'vintedMontrer') resp = { accepte: true };
                 dire({ __vmr: d.__vmr === 'exec' ? 'result' : d.__vmr + ':result', reqId: d.reqId, resp, ...(d.__vmr === 'exec' ? { result: resp, ok: !!resp } : {}) }); } }); },
