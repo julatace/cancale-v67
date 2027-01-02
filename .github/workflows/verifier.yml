@@ -260,7 +260,8 @@ jobs:
             # (31 déc., favoris-iphone) L'onglet Favoris et offres, jamais jugé sur un build en CI avant : le téléphone (sombre, clair, mutations),
             # et deux bancs voisins verts aux deux tailles ; messages-favoris-21dec, favoris-centre, favoris-depuis-vrm : verts et ajoutés le 1er janv. (docs/passation/2027-01-01-bancs-2.md).
             # (1er janv. 2027) + favoris-envoi-auto : l'interrupteur « Envoi automatique », son suivi, le changement de compte (docs/passation/2027-01-01-favoris-envoi-auto.md).
-            lot: favoris-envoi-auto@FORMES=390-sombre,390-clair favoris-envoi-auto@FORMES=1512-sombre,1512-clair favoris-iphone@FORMES=sombre,clair favoris-iphone@FORMES=mutation favoris-telephone-28dec favoris-exclus messages-favoris-21dec favoris-centre favoris-depuis-vrm
+            # (2 janv. 2027, v25) + abonnement-propre en deux morceaux : sans abonnement, rien de réel n'est lisible sur les écrans NI sur ce qui s'ouvre par-dessus (recherche, feuilles, notifications).
+            lot: favoris-envoi-auto@FORMES=390-sombre,390-clair favoris-envoi-auto@FORMES=1512-sombre,1512-clair favoris-iphone@FORMES=sombre,clair favoris-iphone@FORMES=mutation favoris-telephone-28dec favoris-exclus messages-favoris-21dec favoris-centre favoris-depuis-vrm abonnement-propre@BANC_SEUL=couches abonnement-propre@BANC_SEUL=ventes,achats,annonces,dashboard,journee
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
