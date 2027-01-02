@@ -53,7 +53,7 @@ export default function RangeeAchat({ photos = [], Photo = null, titre, taille =
     </span>
   </>;
   // Un geste sur la rangée (« Remettre à retirer », « Bordereau ») : la rangée n'est plus un bouton (jamais un bouton dans un bouton), le geste se touche seul.
-  if (geste) return <div className={'ra ra-avec-geste' + l3} role="listitem" data-ra="" {...attrs}>{onToucher ? <button type="button" className="ra-zone" onClick={onToucher} aria-label={libelle || undefined}>{contenu}</button> : <span className="ra-zone">{contenu}</span>}<span className="ra-geste-place">{geste}</span></div>;
+  if (geste) return <div className={'ra ra-avec-geste' + l3} role="listitem" data-ra="" {...attrs}>{onToucher ? <button type="button" className="ra-zone" onClick={onToucher} aria-label={libelle || undefined}>{contenu}</button> : <span className="ra-zone">{contenu}</span>}<span className="ra-geste-place">{geste}</span>{recu ? <button type="button" className="ra-recu" data-ra-recu={recu.lu ? 'lu' : 'pas-lu'} aria-label={recu.libelle} title={recu.libelle} onClick={recu.ouvrir}><IconeV3 nom="doc" taille={17}/></button> : null}</div>;
   // (31 déc., Julien : « avec la facture d'achat à côté ») LE REÇU de CET achat, au bout de la 3e ligne, au même endroit sur chaque rangée (44 px au doigt) : lu ⇒ il s'ouvre ; pas lu ⇒ le même toucher
   // ouvre l'attestation de VRM (l'action d'avant), et l'icône le dit. Son propre bouton, à côté de la rangée (jamais un bouton dans un bouton).
   if (recu && onToucher) return <div className={'ra ra-avec-recu' + l3} role="listitem" data-ra="" {...attrs}><button type="button" className="ra-zone" onClick={onToucher} aria-label={libelle || undefined}>{contenu}</button>

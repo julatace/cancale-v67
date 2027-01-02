@@ -68,6 +68,7 @@ button.ra-zone { cursor: pointer; } .ra-geste-place { flex: none; display: flex;
 .ra-avec-recu { padding: 0; } .ra-avec-recu > .ra-zone { min-height: 86px; padding: 10px 12px; box-sizing: border-box; } .ra-avec-recu .ra-l3 { padding-right: 25px; }
 .ra-avec-recu > button.ra-zone:active { background: var(--n-appui); } .ra-avec-recu > button:focus-visible { outline: 2px solid var(--n-accent); outline-offset: -2px; }
 .ra-recu { position: absolute; right: 0; bottom: 0; width: 44px; height: 44px; box-sizing: border-box; display: flex; align-items: flex-end; justify-content: flex-end; margin: 0; padding: 0 11px 11px 0; border: 0; background: transparent; color: var(--n-v3-encre, var(--n-encre)); cursor: pointer; -webkit-tap-highlight-color: transparent; }
+@media (min-width: 600px) { .ra-avec-geste > .ra-recu { position: static; flex: none; align-items: center; justify-content: center; padding: 0; } }
 .ra-recu[data-ra-recu="pas-lu"] { color: var(--n-v3-gris, var(--n-encre-2)); } .ra-recu[data-ra-recu="pas-lu"] > svg { opacity: .6; }
 /* « À valider » : un geste = gras, à l'encre — pas un aplat répété sur chaque ligne. */
 .ra-3l .ra-etat[data-ra-ton="geste"] { background: transparent !important; color: var(--n-v3-encre, var(--n-encre)) !important; padding-inline: 0; font-weight: 700; font-size: 13px; }
