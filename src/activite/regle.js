@@ -81,7 +81,8 @@ export function activite(F, maintenant = Date.now()) {
       const k = 'favoris|' + nav0 + '|' + str(x.uid), quand = n(v.jusqua) > maintenant ? n(v.jusqua) : q > maintenant ? q : 0;
       par.set(k, { ...base, sorte: 'favoris', fait: n(v.envoyes), total: n(v.total), uid: str(x.uid), num: '', prochain: ralentit ? 0 : quand, etat: ralentit ? 'pause' : v.code === 'apres_repub' ? 'apres' : quand ? 'prochain' : 'cours' });
     }
-    else if (f && !f.actif) { const m = coupe(str(f.fin), f.finAt, f.fait, f.total, maintenant);
+    // (un envoi coupé ne se dit pas quand l'automatique de ce compte a déjà repris)
+    if (f && !f.actif && ![...par.values()].some((y) => y.sorte === 'favoris' && y.nav0 === nav0 && y.uid === str(f.uid))) { const m = coupe(str(f.fin), f.finAt, f.fait, f.total, maintenant);
       if (m) poser({ ...base, sorte: 'favoris', fait: n(f.fait), total: n(f.total), uid: str(f.uid), num: '', prochain: 0, etat: 'arret', motif: m, geste: 'favoris', coupeLe: n(f.finAt) }); }
     const r = p.robot;
     if (r && frais(r.at) && /^m_cours(_|$)/.test(str(r.cle))) poser({ ...base, sorte: sorteDe(r.s), fait: 0, total: 0, uid: '', num: str(r.n), prochain: 0, etat: 'cours' });
