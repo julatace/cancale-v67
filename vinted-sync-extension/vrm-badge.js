@@ -11718,14 +11718,15 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
   const RI_OUI17 = '[data-ra-oui], [data-bm-oui], [data-of9-oui], [data-ir9-oui], [data-ag-switch="off"], [data-rf-auto][aria-pressed="false"]';
   let ri17 = null, riOk17 = false, riLu17 = false;   // { coche, vol, ko }
   // Accepté ⇒ la confirmation, restée ouverte dessous, se touche (jamais un clic rejoué par le code : audit-confiance-publique G5).
-  const riSuite17 = () => { riOk17 = true; ri17 = null; poserRisques17(); const b = ombre.querySelector(RI_OUI17); if (b) b.focus({ preventScroll: true }); };
+  const riSuite17 = () => { const auto = !!(ri17 && ri17.auto); riOk17 = true; ri17 = null; poserRisques17(); if (auto) return basculerAuto9(true);   // l'interrupteur qu'IL vient de toucher, accord donné : allumé, sans second toucher
+    const b = ombre.querySelector(RI_OUI17); if (b) b.focus({ preventScroll: true }); };
   // Lu UNE fois, panneau ouvert et relié : « déjà accepté » est su avant le premier « Oui, allumer » (rien ne se voit alors).
-  const riLire17 = () => { if (riLu17 || LISTES || !carte.classList.contains('on') || !etat || !etat.vrm || etat.vrm.connecte !== true) return; riLu17 = true; riDemander17({ quoi: 'risques-lire' }, (x) => { if (x.ok && x.accepte) riOk17 = true; }); };
+  const riLire17 = () => { if (riLu17 || LISTES || !carte.classList.contains('on') || !etat || !etat.vrm || etat.vrm.connecte !== true) return; riLu17 = true; riDemander17({ quoi: 'risques-lire' }, (x) => { if (!(x.ok && x.accepte)) return; riOk17 = true; if (ri17 && !ri17.vol) riSuite17(); }); };   // lu après son toucher : la feuille s'en va, la suite se fait
   const riDemander17 = (d, f) => { try { chrome.runtime.sendMessage(Object.assign({ from: 'vrm-badge', action: 'offresCompte' }, d), (x) => { void chrome.runtime.lastError; f(x || { ok: false }); }); } catch (_) { f({ ok: false }); } };
   ombre.addEventListener('click', (ev) => {
     const b = ev.target && ev.target.closest ? ev.target.closest(RI_OUI17) : null; if (!b || riOk17) return;
     ev.stopImmediatePropagation(); ev.preventDefault(); if (ri17) return;
-    ri17 = { coche: false, vol: false, ko: '' }; poserRisques17();
+    ri17 = { coche: false, vol: false, ko: '', auto: b.matches('[data-ag-switch], [data-rf-auto]') }; poserRisques17();
   }, true);
   function poserRisques17() {
     let v = carte.querySelector(':scope > .ri17-voile');
