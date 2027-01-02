@@ -32,8 +32,8 @@ const MUT = {
   perte_a_zero: ['points', (s) => s.replace("lo = Math.min(0, ...vals) / 100", "lo = 0")],
   point_isole_cache: ['points', (s) => s.replace("idx.filter((i, k) => vis || k === idx.length - 1)", "idx.filter((i, k) => vis || i === n - 1)")],
   // (28 déc., 2e tour) le grand chiffre au repos, le pluriel, l'écart avec la période d'avant
-  colonnes_meilleur_jour: ['graphes', (s) => s.replace("val: x.partiel && !tot ? '—' : auM(mC(tot)),", "val: f ? mC(f.c) : '—',")],
-  camembert_premiere_part: ['graphes', (s) => s.replace("return lu(id, { nom: nomDe(id, x), val: tot,", "return lu(id, { nom: nomDe(id, x), val: L[0].nom,")],
+  colonnes_meilleur_jour: ['graphes', (s) => s.replace("val: sur1 ? mC(sur1.c) : '—'", "val: mC(T.C.reduce((t, c) => t + c.c, 0))")],
+  camembert_premiere_part: ['graphes', (s) => s.replace("return lu(id, { nom: tr('gx.n.' + id + 'V'), val: tot,", "return lu(id, { nom: tr('gx.n.' + id + 'V'), val: L[0].nom,")],
   panneau_1_ventes: ['panneau', (s) => s.replace("dit: nV(p.n) + ' · ' + val(p)", "dit: nb(p.n) + ' ventes · ' + val(p)")],
   panneau_premiere_part: ['panneau', (s) => s.replace("L.push(sujet(id, T('ge_g_' + id), tot,", "L.push(sujet(id, T('ge_g_' + id), nm(Q.parts[0]),")],
   choix_sans_retour: ['pieces', (s) => s.replace("ok === v ? null : ok", "ok")],
