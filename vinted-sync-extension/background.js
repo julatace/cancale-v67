@@ -41048,8 +41048,9 @@ function noterEtapeDirect(uid, nom, body) {
     if (suite && a.nom === k) return;
     let item = suite ? a.item : null, pseudo = suite ? a.pseudo : '';
     if (!suite) {
-      const x = await apercuModif(u, id).catch(() => null); item = { id, titre: String((x && x.titre) || ''), photo: String((x && x.photo) || '') };
-      const st = await lireLocal(PILOTE_FAV), s = st.auto && st.auto[u] && st.auto[u].suivant; pseudo = s && String(s.itemId) === id ? String(s.nom || '').slice(0, 60) : '';
+      // Qui et quoi : posés par le pilote juste avant de partir (`directFavoris`, code `envoi`) ; un autre article ⇒ relu du dressing, sans pseudo.
+      const q0 = ((await lireLocal(FAV_DIRECT))[u] || {}).qui, q = q0 && String(q0.itemId) === id ? q0 : null, x = q && q.photo ? null : await apercuModif(u, id).catch(() => null);
+      item = { id, titre: String((q && q.titre) || (x && x.titre) || ''), photo: String((q && q.photo) || (x && x.photo) || '') }; pseudo = q ? String(q.pseudo || '').slice(0, 60) : '';
     }
     await chrome.storage.local.set({ [FAV_ETAPE]: { uid: u, nom: k, at, n, vus: (suite ? a.vus || [] : []).concat(suite && !(a.vus || []).includes(a.nom) ? [a.nom] : []).slice(-12), item, pseudo } });
   }).then(() => {}, () => {});
