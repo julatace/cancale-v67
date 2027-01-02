@@ -31,22 +31,24 @@ const EXT = path.dirname(SRC);
 const MUTATIONS = {
   autres: ['background.js', '  const autres = null;', "  const autres = msg && msg.tous ? await lignesComptesCarte(owner, d && d.uid).catch(() => null) : null;"],
   achatsTous: ['background.js', "const comptes = [{ id: uidIci, nom: '' }]", "const comptes = (await getStoredAccounts()).map((a) => ({ id: String(a.vinted_user_id), nom: a.login || '' }))"],
-  santeTous: ['background.js', "const s = ici ? await santeComptes(String(ici)) : { comptes: [] };", 'const s = await santeComptes();'],
+  santeTous: ['background.js', "const s = ici ? await santeComptes(String(ici)) : { comptes: [] };", 'const s = await santeComptes();',
+    "comptes: ici ? (s.comptes || []).filter((c) => c && String(c.uid) === String(ici)) : [], vcFavDiag", 'vcFavDiag'],   // deux verrous : les deux tombent
   fileTous: ['background.js', "fileDuCompte(await vueFile(), await compteVintedDeLOnglet(sender).catch(() => null))", 'await vueFile()'],
   retraitsTous: ['background.js', "if (v) return v === uidIci;", 'if (v) return true;'],
   numeroDuCompte: ['background.js', "for (const e of Object.values((main && main.vinted_annonce_numeros) || {})) add(e && e.numero);", "for (const e of Object.values((main && main.vinted_annonce_numeros) || {})) add(e && String(e.accountId) === '70000002' && e.numero);"],
   doublonDuCompte: ['background.js', "GARDES_APP.numerosDouteux({ fiches: fiches || {},", "GARDES_APP.numerosDouteux({ fiches: Object.fromEntries(Object.entries(fiches || {}).filter(([, f]) => !ici || String(f && f.accountId) === String(ici))),"],
   venduTous: ['vrm-badge.js', "const l = lues9(listes), c = ventesJour9(l), h = ventesJour9(l, Date.now() - 864e5)", "lireChiffres9(); const x0 = chiffres9 && chiffres9.benefice; if (x0 && x0.auj) return { ca: x0.auj.ca, n: x0.auj.n, hier: null, age: '', compte: 'tous' }; const l = lues9(listes), c = ventesJour9(l), h = ventesJour9(l, Date.now() - 864e5)"],
+  statsTous: ['background.js', "t[2] === iS && aLui((s.d.cpt || [])[t[3]])", 't[2] === iS'],
   piluleTous: ['vrm-pilule.js', "const x = action && e && e.plateforme === 'vinted' && e.site && e.site.id && String(action.uid) === String(e.site.id) ? action : null;", 'const x = action;'],
 };
 if (args.includes('--mutation')) {
   let rates = 0;
-  for (const [k, [f, a, b]] of Object.entries(MUTATIONS)) {
+  for (const [k, [f, a, b, a2, b2]] of Object.entries(MUTATIONS)) {
     const d = fs.mkdtempSync(path.join(process.env.TMPDIR || os.tmpdir(), 'un-compte-'));
     try {
       for (const x of fs.readdirSync(EXT)) fs.symlinkSync(path.join(EXT, x), path.join(d, x));
-      const s = fs.readFileSync(path.join(EXT, f), 'utf8'); if (s.split(a).length !== 2) { console.log(`❌ ${k} : règle introuvable`); rates++; continue; }
-      fs.unlinkSync(path.join(d, f)); fs.writeFileSync(path.join(d, f), s.replace(a, () => b));
+      const s = fs.readFileSync(path.join(EXT, f), 'utf8'); if (s.split(a).length !== 2 || (a2 && s.split(a2).length !== 2)) { console.log(`❌ ${k} : règle introuvable`); rates++; continue; }
+      fs.unlinkSync(path.join(d, f)); fs.writeFileSync(path.join(d, f), (a2 ? s.replace(a2, () => b2) : s).replace(a, () => b));
       const r = spawnSync(process.execPath, [__filename, '--src', path.join(d, 'background.js')], { encoding: 'utf8', timeout: 300000 });
       const rouge = r.status === 1 && /❌/.test(r.stdout || '');
       console.log(`${rouge ? '✅' : '❌'} mutation ${k} ${rouge ? '⇒ rouge' : 'passe ENCORE'}`); if (!rouge) rates++;

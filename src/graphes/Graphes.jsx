@@ -470,10 +470,11 @@ function Tuiles({ L, prendre }) {
 function Poste({ D, choisi, setChoisi, groupes, suite }) {
   const [ref, w] = useLargeur(), haut = React.useRef(null), large = w >= 760, [vides, setVides] = React.useState(false);
   const d0 = D.find((q) => q.id === choisi) || D[0]; if (!d0) return null;
-  // (1er janv. 2027) Rien de vendu : « Aucune vente » en grand et ce qui va se passer, jamais un « — » géant. Les sujets sans donnée se
-  // rangent sous une seule ligne (« Pas encore de données · 12 »), un toucher les montre : jamais un mur de tirets.
+  // (1er janv. 2027) Rien de vendu : « Aucune vente » en grand et ce qui va se passer, jamais un « — » géant.
+  // ⚠️ (2 janv. 2027 — Julien : « on doit voir toutes les cases, même si elles n'ont pas de données ») Chaque sujet garde SA case, à SA place, dans
+  // le mois comme dans l'année : vide, elle dit pourquoi. Seul un compte qui n'a JAMAIS rien vendu range encore ses sujets sous une ligne.
   const d = d0.id === 'cumul' && d0.etat === 'passu' && !d0.val && d0.couv ? { ...d0, val: tr('gx.rien.titre'), couv: d0.rienDuTout ? tr('gx.rien.suite') : d0.couv } : d0, rien = d !== d0;
-  const plie = (q) => q.etat === 'passu' && q.id !== d.id, nPlies = D.filter(plie).length, plier = nPlies >= 3;
+  const plie = (q) => q.etat === 'passu' && q.id !== d.id, nPlies = D.filter(plie).length, neuf = !!d0.rienDuTout || !!(D[0] && D[0].rienDuTout), plier = neuf && nPlies >= 3;
   const G = (groupes || [['', D.map((q) => q.id)]]).map(([g, L]) => [g, L.map((k) => D.find((q) => q.id === k)).filter(Boolean)]).filter(([, L]) => L.length), Gv = plier ? G.map(([g, L]) => [g, L.filter((q) => !plie(q))]).filter(([, L]) => L.length) : G;
   const liste = (D.length - (plier && !vides ? nPlies - 1 : plier ? -1 : 0)) * H_LIGNE + (groupes ? Gv.length * H_GROUPE : 0) + 2, table = !!(d.table && large && liste > 560);
   const tuiles = d.id === 'cumul' ? TUILES.map((k) => D.find((q) => q.id === k)).filter((q) => q && !(rien && q.etat === 'passu')) : [], enTuile = new Set(tuiles.map((q) => q.id));
@@ -485,8 +486,8 @@ function Poste({ D, choisi, setChoisi, groupes, suite }) {
           {/* (29 déc., chiffres) ce qui précise le nombre (« · déc. 2024 », « · marque connue ») se lit sur sa propre ligne, jamais coupé par « … ». */}
           <span className="gx-ligne-nom">{String(q.nom || '').split(' · ')[0]}{String(q.nom || '').includes(' · ') ? <small className="gx-ligne-sous">{String(q.nom).split(' · ').slice(1).join(' · ')}</small> : null}</span>{q.mini ? <Mini m={q.mini}/> : <span/>}<b>{q.etat === 'lecture' || (q.id === d.id && (q.etat === 'lu' || rien)) || enTuile.has(q.id) ? '\u00a0' : q.val || '—'}</b></button>);
   // LA GRILLE : tous les autres sujets, dans le même dessin, visibles en défilant ; un cadre touché passe en grand, en haut. Un sujet sans rien
-  // de lu reste dans la liste seulement (jamais un mur de tirets).
-  const autres = D.filter((q) => q.id !== d.id && q.etat === 'lu'), monter = (id) => { setChoisi(id); if (haut.current) haut.current.scrollIntoView({ block: 'start', behavior: window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); };
+  // de lu garde son cadre (la raison dedans) : rien n'apparaît ni ne disparaît d'une période à l'autre.
+  const autres = D.filter((q) => q.id !== d.id && (q.etat === 'lu' || !neuf)), monter = (id) => { setChoisi(id); if (haut.current) haut.current.scrollIntoView({ block: 'start', behavior: window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); };
   const grille = w && autres.length ? <div className="gx gx-suite" data-gx-suite={String(autres.length)}><div className="gx-grille">{autres.map((q) => <div key={q.id} className="gx-cadre" data-gx-cadre={q.id} onClick={(e) => { if (!e.target.closest('button, a, select')) monter(q.id); }}>
     <Cadre d={{ ...q, choix: null, geste: null }} h={large ? 200 : 180} agrandir={() => monter(q.id)} sansVal/></div>)}</div></div> : null;
   return (<>

@@ -353,7 +353,7 @@ export function Cadre({ d, h = 220, grand = false, tableVue = false, agrandir = 
       {d.choix || null}
       {entre}
       <LectureCtx.Provider value={setLu}>
-        <div key={d.periode || '_'} className="gx-corps" style={vide && !h ? { display: 'none' } : { minHeight: vide ? Math.min(h, 260) : undefined }}>{d.etat === 'lu' ? d.corps(h) : null}</div>
+        <div key={d.periode || '_'} className="gx-corps" style={vide && !h ? { display: 'none' } : { minHeight: vide ? Math.min(h, 260) : undefined }}>{d.etat === 'lu' ? d.corps(h) : d.etat === 'passu' && h ? <div className="gx-vide" data-gx-case-vide="" style={{ height: Math.min(h, 260) }}><i/><i/><i/><i/><span>{aide[0] || ''}</span></div> : null}</div>
       </LectureCtx.Provider>
       {d.geste ? <div className="gx-geste">{d.geste}</div> : null}
       {sous || (table && plus === 'table') ? <Tableau table={table} remplit={sous}/> : null}

@@ -38,7 +38,7 @@ async function retard(nav, w) {
   const t = await P.ouvrir(nav, m, { largeur: w, hauteur: 1000, mobile: w < 600, orion: false, scheme: 'dark', robot: true, complet: true, images: (u) => basketSvg(u) });
   const lire = (f, a) => t.pg.evaluate(`(${f})(${R}, ${JSON.stringify(a === undefined ? null : a)})`);
   const plage = async (j) => { await lire((r, j) => { if (!r.querySelector('[data-ge-du]')) r.querySelector('[data-ge-dates]').click(); for (const q of ['du', 'au']) { const e = r.querySelector(`[data-ge-${q}]`); e.value = j; e.dispatchEvent(new Event('input', { bubbles: true })); e.dispatchEvent(new Event('change', { bubbles: true })); } r.querySelector('[data-ge-plage-ok]').click(); }, j); await calme(t.pg);
-    return lire((r) => { const e = r.querySelector('[data-ge-vide]'), v = r.querySelector('[data-vj]'); return e && { gros: e.querySelector('.ge-gr').textContent, vendu: v && v.getAttribute('data-vj'), texte: e.textContent }; }); };
+    return lire((r) => { const e = r.querySelector('[data-ge-vide]'), v = r.querySelector('[data-vj]'); const g = e && e.querySelector('.ge-gr'); return e && { gros: g ? g.textContent : e.getAttribute('data-ge-vide') === 'zero' ? '0' : '', vendu: v && v.getAttribute('data-vj'), texte: e.textContent }; }); };
   try { await t.montrer(); await calme(t.pg);
     await lire(async (r) => { const b = () => [...r.querySelectorAll('[data-onglet-b="statistiques"]')].find((x) => x.getClientRects().length); if (!b()) { r.querySelector('[data-vx-plus]').click(); await new Promise((f) => setTimeout(f, 250)); } b().click(); }); await calme(t.pg);
     const d = new Date(), a = await plage(`${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`), b = await plage('2020-02-03');
@@ -66,7 +66,8 @@ async function lents(nav, w, colis, langue) {
     if (!colis) return;
     for (const k of ['statistiques', 'comptabilite']) { await lire(async (r, k) => { const b = () => [...r.querySelectorAll(`[data-onglet-b="${k}"]`)].find((x) => x.getClientRects().length); if (!b()) { r.querySelector('[data-vx-plus]').click(); await new Promise((f) => setTimeout(f, 250)); } b().click(); }, k); await calme(t.pg);
       const p = await lire((r) => { const e = r.querySelector('[data-ge-portee]'), q = e && e.getBoundingClientRect(), g = r.querySelector('.ge9'); return e && { t: e.textContent, vu: q.height > 10 && q.top < 400, tete: [...g.children].filter((x) => x.tagName !== 'STYLE')[0] === e }; });
-      dit(p && p.vu && p.tete && p.t === { fr: 'Tous tes comptes VRM', en: 'All your VRM accounts', es: 'Todas tus cuentas VRM', it: 'Tutti i tuoi account VRM', de: 'Alle deine VRM-Konten' }[langue || 'fr'], `V22 ${w} ${langue || 'fr'} ${k} : « Tous tes comptes VRM » en tête`, p); }
+      const att = k === 'comptabilite' ? { fr: /^Tous tes comptes/, en: /^All your accounts/, es: /^Todas tus cuentas/, it: /^Tutti i tuoi account/, de: /^Alle deine Konten/ } : { fr: /^Seulement ce compte : /, en: /^Only this account: |^This account only: /, es: /^Solo esta cuenta: /, it: /^Solo questo account: /, de: /^Nur dieses Konto: / };
+      dit(p && p.vu && p.tete && att[langue || 'fr'].test(p.t), `V22 ${w} ${langue || 'fr'} ${k} : la portée en tête (${k === 'comptabilite' ? 'une seule déclaration, tous les comptes' : 'le seul compte de l’onglet'})`, p); }
     if (w < 600) { const q = await lire(async (r) => { r.querySelector('[data-vx-plus]').click(); await new Promise((f) => setTimeout(f, 300)); const b = [...r.querySelectorAll('[data-vx-plus-feuille] [data-onglet-b="automatisations"]')].find((x) => x.getClientRects().length); if (!b) return null; const h = b.getBoundingClientRect().height; b.click(); await new Promise((f) => setTimeout(f, 400)); return { h, page: r.querySelector('.vx6').getAttribute('data-page') }; });
       dit(q && q.h >= 44 && q.page === 'automatisations', `V23 ${w} : « Automatisations » s'ouvre directement de « Plus »`, q); }
   } finally { await t.fermer(); }
@@ -138,7 +139,7 @@ async function jouer(nav, w, sansOffre) {
     dit(mc.n >= 2 && mc.ici === 1 && !mc.chiffres && mc.h >= 44 && mc.choisi, `V20 ${w} : Mon compte, l'autre compte n'est qu'un choix (son nom, sans chiffre), et il se choisit`, mc);
     await page('comptabilite');
     const cp = await lire((r) => ({ texte: r.querySelector('.corps6').innerText.replace(/\s+/g, ' '), q: [...r.querySelectorAll('.ge-q4c')].slice(0, 2).map((x) => x.querySelector('span').textContent), an: String(new Date().getFullYear()) }));
-    dit(cp.q.length === 2 && cp.q.every((x) => x.includes(cp.an)) && !/au moins( ·)? 0,00|0,00 € au moins|\b0 ventes/.test(cp.texte), `V15 ${w} : Comptabilité dit l'année, jamais « au moins 0,00 € »`, { q: cp.q, trouve: (cp.texte.match(/.{20}(au moins( ·)? 0,00|0,00 € au moins|\b0 ventes)/) || [])[0] });
+    dit(cp.q.length === 0 && cp.texte.includes(cp.an) && !/au moins( ·)? 0,00|0,00 € au moins|\b0 ventes/.test(cp.texte), `V15 ${w} : Comptabilité dit l'année, sans les quatre chiffres de Statistiques, jamais « au moins 0,00 € »`, { q: cp.q, trouve: (cp.texte.match(/.{20}(au moins( ·)? 0,00|0,00 € au moins|\b0 ventes)/) || [])[0] });
     await page('parametres');
     await lire((r) => r.querySelector('.pm17-a').click()); await calme(t.pg);
     const nAut = await lire((r) => Number((r.querySelector('[data-tu17-allumees]') || { getAttribute: () => NaN }).getAttribute('data-tu17-allumees'))), nPar = Number((String(s.auto).match(/\d+/) || [0])[0]);
