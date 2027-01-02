@@ -73,10 +73,10 @@ const caseRetours = (pg) => pg.evaluate(() => { const vu = (e) => e.getClientRec
       await o.pg.screenshot({ path: path.join(SHOTS, section + '-charge.png') }); const m = await mesurer(o.pg); juger(`[${NOM[section]}, chargé]`, m, o.erreurs);
       const absents = await o.pg.evaluate((l) => l.filter((s) => ![...document.querySelectorAll(s)].some((e) => e.getClientRects().length)), GESTES[section]);
       dit(!absents.length, `E7 [${NOM[section]}] les ${GESTES[section].length} gestes d’avant sont là`, absents);
-      if (section === 'agent') { const c = await caseRetours(o.pg); dit(c.n === '2' && c.cartes === 2 && /2$/.test(c.texte), 'E8 [Retours] la case dit le même nombre que les cartes dessous (2)', c); await o.ctx.close();
+      if (section === 'agent') { const c = await caseRetours(o.pg); dit(c.n === '3' && c.cartes === 2 && /3$/.test(c.texte), 'E8 [Retours] la case dit les deux retours et la réclamation ouverte dessous (3)', c); await o.ctx.close();
         // La même chose quand la commande d'un retour est dans ses ventes : une seule fois, sous Retours, pas aussi ailleurs.
         const p2 = await B.ouvrir(nav, { section, retourConnu: true }); await p2.pg.waitForSelector(PRET[section], { timeout: 45000 }).catch(() => {}); await p2.pg.waitForTimeout(2500); const d = await caseRetours(p2.pg);
-        await p2.pg.screenshot({ path: path.join(SHOTS, 'agent-retour-connu.png') }); dit(d.n === '2' && d.cartes === 2 && d.liste === 0 && d.somme === d.toutes + 1, 'E8 [Retours] une commande connue : comptée une fois, montrée par sa carte seule, la somme des cases tient', d); await p2.ctx.close(); }
+        await p2.pg.screenshot({ path: path.join(SHOTS, 'agent-retour-connu.png') }); /* un retour et une réclamation sans vente lue : +2 */ dit(d.n === '3' && d.cartes === 2 && d.liste === 0 && d.somme === d.toutes + 2, 'E8 [Retours] une commande connue : comptée une fois, montrée par sa carte seule, la somme des cases tient', d); await p2.ctx.close(); }
       if (section === 'annonces') {
         const y = await o.pg.$eval('[data-ebay-annonce]', (e) => Math.round(e.getBoundingClientRect().top)).catch(() => 9999); dit(y <= 422, `E5 la 1re annonce est dans la première moitié de l’écran (${y} px)`, y);
         await o.pg.click('[data-pf-afaire="ebay"]', { timeout: 4000 }).catch(() => {}); await o.pg.waitForTimeout(900);

@@ -1,4 +1,5 @@
 import {formaterMontantEbay as montant} from './montantsEbay.js';
+import { GESTE_RECONNECTER } from './ebay/gesteReconnecter.js';
 import { pucesAffichees, suggLuIci } from './messages/suggestionsSites.js';   // (31 déc.) « Réponses suggérées » d'eBay
 import { tr as trEbt, trOu as trOuEbt, monnaie as monnaieTr, localeCourante } from './i18n/index.js';
 import { planchersAPublier, seuilMiniEbay, majorationDe } from './ebay/automatismes.js';   // (9 déc., lot espace-ebay) les repères d'une offre
@@ -397,7 +398,6 @@ const signatureDemande=x=>[String(x && x.etat || ''),x && x.rembourse?'r':'',x &
 const issueTexte=(f,C)=>f==='fait'?<span role="status" className="ss-ret-issue" data-ss-issue="fait">{trEbt('ss.ret.fait')}</span>:f==='incertain'?<span role="status" className="ss-ret-issue" data-ss-issue="incertain">{trEbt('ss.ret.incertain')}</span>:null;
 // Les refus qui se règlent en reconnectant le compte eBay (droit manquant,
 // jeton expiré, compte déconnecté ou mal désigné) : un bouton y mène.
-const GESTE_RECONNECTER=new Set(['scope','compte','compte-deconnecte','compte-inconnu','reconnecter','not-connected']);
 export function EbayRetours({compte='principal',headers,confirm,theme:C,onCommandeAnnulee,onReconnecter,controle=null,relire=0,actualiserIci=true}){
  const call=(action,payload,headers,options)=>appelerEbay(action,{...payload,...(compte && compte!=='principal'?{compte}:{})},headers,options);
  const S=styleUI(C),[ret,setRet]=useState(undefined),[ann,setAnn]=useState(undefined),[message,setMessage]=useState(''),[raisons,setRaisons]=useState({}),[busy,setBusy]=useState(false),[faits,setFaits]=useState({}),[motifs,setMotifs]=useState({}),[controleId,setControleId]=useState(null),[parLigne,setParLigne]=useState({});
