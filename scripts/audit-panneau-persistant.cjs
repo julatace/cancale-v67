@@ -11,7 +11,7 @@
 //   B. le bordereau : le PDF capté (`harvest_{compte}_label_{tx}`) du COMPTE DE L'ONGLET, sinon l'e-mail du bordereau de
 //      CE compte (sa version tamponnée d'abord) ; celui d'un autre compte jamais ; une page qui n'est pas un PDF ⇒
 //      « manque » ; base muette ⇒ « passu » (jamais « manque ») ; aucune requête vers Vinted, jamais `select=data` ;
-//      hors d'un onglet Vinted ⇒ refusé ; plus de 10 ⇒ refusé.
+//      hors d'un onglet Vinted ⇒ refusé ; plus de 20 ⇒ refusé.
 //  `--prouve` : 6 mutations du fond, chacune doit rougir.  `--src <background.js>` : une autre copie (le code d'avant).
 // ════════════════════════════════════════════════════════════════════════
 const fs = require('fs'), path = require('path'), os = require('os');
@@ -97,8 +97,8 @@ async function juger(src) {
     const rk = await fk.envoyer({ from: 'vrm-badge', action: 'bordereauCarte', txs: ['9001'] }, TAB(7));
     dit(rk && rk.ok && (rk.passu || []).includes('9001') && !(rk.manque || []).includes('9001'), 'B. la base muette ⇒ « pas su », jamais « pas encore de bordereau »', JSON.stringify(rk));
     const lbc = await f.envoyer({ from: 'vrm-badge', action: 'bordereauCarte', txs: ['9001'] }, TAB(7, 'https://www.leboncoin.fr/'));
-    const trop = await f.envoyer({ from: 'vrm-badge', action: 'bordereauCarte', txs: Array.from({ length: 11 }, (_, i) => String(9100 + i)) }, TAB(7));
-    dit(lbc && lbc.ok === false && lbc.code === 'origine' && trop && trop.ok === false, 'B. hors d’un onglet Vinted ⇒ refusé ; plus de 10 ⇒ refusé', JSON.stringify([lbc, trop]));
+    const trop = await f.envoyer({ from: 'vrm-badge', action: 'bordereauCarte', txs: Array.from({ length: 21 }, (_, i) => String(9100 + i)) }, TAB(7));
+    dit(lbc && lbc.ok === false && lbc.code === 'origine' && trop && trop.ok === false, 'B. hors d’un onglet Vinted ⇒ refusé ; plus de 20 ⇒ refusé', JSON.stringify([lbc, trop]));
   }
   return res;
 }
