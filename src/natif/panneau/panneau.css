@@ -45,6 +45,8 @@
   .vrm-main .vrm-ms-stock .sr-ecran > .n-fsc-colle:not(._):not(._) { right: auto !important; }
   .vrm-main h1.n-grand-titre { font: var(--px-titre-t) !important; border-bottom: 1px solid var(--ro-filet) !important; }
   .vrm-main :is(h1.n-grand-titre, .vrm-tache-tete, .v2-tete-tache[data-tache-tete], .vrm-screen-head, .vrm-ebe-titre-ordi) { position: sticky !important; top: 0 !important; z-index: 7 !important; background: var(--ro-page) !important; }
+  /* (2 janv. 2027) Statistiques pose TOUT son contenu sous son titre (`sous`) : collé en haut, il couvrait l'écran et la page semblait ne plus défiler. */
+  .vrm-main .vrm-statistiques-premium .vrm-screen-head.vrm-screen-head { position: relative !important; top: auto !important; z-index: auto !important; }
   .vrm-main > .vrm-barre-haut { position: fixed !important; top: 0 !important; background: transparent !important; right: 24px !important; left: auto !important; z-index: 9 !important; width: auto !important; display: flex !important; gap: 8px !important; }
   .vrm-main :is(.vrm-tache-tete, .v2-tete-tache[data-tache-tete], .vrm-ms-stock .sm-tete, .v2-tete-argent > .v2-titre-ligne) { padding-right: calc(var(--px-droite, 290px) + 12px) !important; }
   .vrm-main.vrm-main .vrm-ms > .vrm-ms-nav { right: calc(var(--px-droite, 290px) + 12px) !important; }

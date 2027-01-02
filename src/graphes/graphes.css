@@ -357,7 +357,7 @@ html body .gx .gx-tuile:focus-visible { outline: 2px solid var(--vrm-vif); outli
 
 /* (31 déc., revue n° 20) « Ce que tes chiffres disent » : trois lignes, le nombre à droite. */
 .gx-dit { border: 1px solid var(--gx-bord); border-radius: 12px; overflow: hidden; background: var(--n-carte); }
-html body .gx .gx-dit.gx-dit h2 { margin: 0; padding: 14px 16px 8px; font: 600 15px/20px var(--n-police) !important; color: var(--gx-encre); }
+:root:root body .vrm-app-shell .vrm-main .gx .gx-dit.gx-dit h2, html body .gx .gx-dit.gx-dit h2 { margin: 0; padding: 14px 16px 8px; font: 600 15px/20px var(--n-police) !important; color: var(--gx-encre); }
 html body .gx .gx-dit-l.gx-dit-l { all: unset; box-sizing: border-box; display: grid; grid-template-columns: minmax(0, 1fr) auto 12px; align-items: center; gap: 12px; width: 100%; min-height: 62px; padding: 9px 16px; border-top: 1px solid var(--gx-trait); color: var(--gx-encre); }
 html body .gx button.gx-dit-l.gx-dit-l { cursor: pointer; transition: background-color .15s ease; }
 html body .gx button.gx-dit-l.gx-dit-l:active { background: var(--gx-trait); } @media (hover: hover) { html body .gx button.gx-dit-l.gx-dit-l:hover { background: var(--gx-trait); } }

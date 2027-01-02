@@ -3,7 +3,7 @@
 .n-cg { container-type: inline-size; display: flex; flex-direction: column; gap: 12px; margin: 0 0 8px; color: var(--n-encre); }
 .n-cg-tete { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; }
 .n-cg-titre-l { display: flex; align-items: baseline; gap: 10px; min-width: 0; }
-html body .n-cg .n-cg-tete.n-cg-tete h2 { margin: 0; font: 700 20px/26px var(--n-police, system-ui) !important; letter-spacing: -.01em; }
+:root:root body .vrm-app-shell .vrm-main .n-cg .n-cg-tete.n-cg-tete h2, html body .n-cg .n-cg-tete.n-cg-tete h2 { margin: 0; font: 700 20px/26px var(--n-police, system-ui) !important; letter-spacing: -.01em; }
 .n-cg-periode { color: var(--n-encre-2); font: 400 13px/18px var(--n-police, system-ui); }
 .n-cg-comptes { display: inline-flex; align-items: center; gap: 8px; min-height: 32px; padding: 0 12px 0 6px; border: 1px solid var(--n-accent-bord, var(--n-bord)); border-radius: 16px; color: var(--n-accent); font: 600 13px/18px var(--n-police, system-ui); }
 .n-cg-avatars { display: inline-flex; }
