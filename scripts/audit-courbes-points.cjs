@@ -42,6 +42,7 @@ const MUT = {
   ecart_zero_divise: ['memePoint', (s) => s.replace("if (!(p > 0)) return tait('vide');", "")],
   ecart_tous_les_sites: ['cote', (s) => s.replace("return L.filter((l) => l && l.site === p);", "return L;")],
   ecart_cote_ignore: ['compta', (s) => s.replace("lire: (de, a) => entre(tousV, de, a), lignes: tousV", "lire: (de, a) => entre(VL ? listeVendu(VL, { de: 0, a: Infinity }) : null, de, a), lignes: tousV")],
+  recu_inconnu_dit_zero: ['carres', (s) => s.replace('const recu = !recuInconnu && J.some', 'const recu = J.some')],
   ecart_carre_tait: ['carres', (s) => s.replace("{x.ecart !== undefined ? <Ecart e={x.ecart}/> : null}", "")],
 };
 async function charger(mut) {
@@ -177,6 +178,8 @@ function juger(M) {
   const ya = MP.comparaisonMemePoint({ maintenant: NOW, mode: 'annee', cur: { valeur: 10, partiel: false }, recuEntre: (de, a) => ({ valeur: new Date(a).getMonth() === 11 && new Date(a).getDate() === 15 && new Date(de).getFullYear() === 2025 ? 5 : 1 }), couvert: () => true });
   dit(ya.pct === 100, 'P11 l’année : du 1er janvier au même jour de l’année d’avant (15 déc. 2025)', ya);
   dit(/lire: \(de, a\) => entre\(tousV, de, a\), lignes: tousV/.test(X.compta) && /const tousV = duCote\(/.test(X.compta), 'P11 Argent : l’écart d’un côté lit les lignes de CE côté');
+  // (2 janv. 2027) « Reçu — · ventes pas encore lues » et, dessous, « Rien vendu ni reçu » : un reçu PAS SU n'est jamais dit nul.
+  dit(/const recu = !recuInconnu && J\.some/.test(X.carres) && /recuInconnu=\{Q4\.some\(\(q\) => q\.cle === 'recu' && q\.valeur == null\)\}/.test(fs.readFileSync(path.join(R, 'src/natif/ecrans/ArgentV4.jsx'), 'utf8')), 'P12 un reçu pas lu : le graphique ne parle que du vendu');
   dit(/\{x\.ecart !== undefined \? <Ecart e=\{x\.ecart\}\/> : null\}/.test(X.carres) && /q4\.pasDeComparaison/.test(X.carres), 'P11 le carré dit l’écart, ou « pas de comparaison »');
   // P9
   for (const tab of ['dashboard', 'compta']) {
